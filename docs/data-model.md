@@ -346,6 +346,8 @@ dly/{game}/{day}/s/{pid}: startedAt    ← ONE OFFICIAL TRY (a refresh = the sam
 dly/{game}/{day}/r/{pid}: score        ← the first finish (a transaction); h/{bucket}: count · n: finishers (THE STANDING)
 dly/{game}/{day}/p/{pid}: record       ← a JUDGED daily's record: THE PASSWORD { g: { 0: [words], 1: [words] }, e? } · COAST CLEAR { st, mv, p?, e?, o? }
 dly/coastclear/{day}/b: board          ← the day's board, built once from THE DAILY SECRET (never served)
+dly/borderline/{day}/b: set            ← BORDERLINE's five countries + five states with their questions, written on the day itself (never served) · p/{pid} { st, k, h, o?, a: ['pick,ms' …], p?, e?, hh? } (api/_lib/borderline-run.js)
+dsched/borderline: { v, n, r, q, s, day, set }   ← BORDERLINE's DECK: what was dealt, what rests (api/_lib/borderline-deck.js) — server only, never in the nightly backup
 dly/{game}/{day}/pl: { at, st, tok, n, w: { pid: place }, rq? }   ← THE PLACE BONUS (Dec 19 — api/_lib/daily-places.js): an OVER day's places settled once (a
                                           re-settle on a late finish / a release / DON'T COUNT); the places themselves: pstats/{pid}/dp/d/{day}/pb/{game} = { n, p }
 dly/{game}/{day}/c: { at, st, n, w }   ← DFIX2 — THE DAY'S CLOSE (api/_lib/daily-close.js): claimed by the first start / today after 4 am Eastern (st 'busy' → 'done'),

@@ -88,5 +88,5 @@ test('A RUN LEFT ALONE has no score, as in THE PASSWORD; one that ended without 
 
 test('THE DAY STANDS: a server that forgot everything reads the same day again; the pause needs a room that plays', async () => {
   const set = await setOf(NOW); forgetBlDays(); const again = await BORDERLINE_DAILY.load(streakDay(NOW), NOW + 5 * DAY); assert.deepEqual(again, set); await assert.rejects(BORDERLINE_DAILY.load(streakDay(NOW + 90 * DAY), NOW), /has not come/);
-  const at = NOW + 12 * DAY; await make('bl-jon', 'JON'); await D('bl-jon', { action: 'start' }, at); await rejects(D('bl-jon', { action: 'pause', room: 'WAVE' }, at + 3000), 409);
+  const at = NOW + 12 * DAY; await make('bl-jon', 'JON'); await D('bl-jon', { action: 'start' }, at); await rejects(D('bl-jon', { action: 'open', k: 99 }, at + 500), 400); assert.equal((await D('bl-jon', { action: 'start' }, at + 900)).run.next.k, 0, 'a broken first call spoils nothing'); await rejects(D('bl-jon', { action: 'pause', room: 'WAVE' }, at + 3000), 409);
 });

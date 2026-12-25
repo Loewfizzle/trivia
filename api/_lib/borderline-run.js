@@ -16,8 +16,8 @@ export const ROOM_PAUSES = 12, ROOM_PAUSE_MS = 3 * 3600_000;
 
 export const limitOf = k => (k === FIND_AT ? FIND : CLOCK);
 export const newRun = st => ({ st, k: 0, h: st, a: [] });
-/** a stored record, whole again (the database keeps no empty list) */
-const whole = r => ({ ...r, a: Array.isArray(r.a) ? r.a : r.a ? Object.values(r.a) : [] });
+/** a stored record, whole again (the database keeps no empty list; a run whose very first call was refused is kept by the module as its start alone) */
+const whole = r => ({ ...r, k: r.k || 0, h: r.h || r.st, a: Array.isArray(r.a) ? r.a : r.a ? Object.values(r.a) : [] });
 const stepOf = k => (k < FIND_AT ? { i: k >> 1, q: k & 1 } : k === FIND_AT ? { find: true } : { j: k - FIND_AT - 1 });
 const askAt = (set, k) => { const s = stepOf(k); return s.find ? null : s.j != null ? set.s[capitalOrder(set.s)[s.j]].ask : set.w[s.i].asks[s.q]; };
 
@@ -47,10 +47,10 @@ export function timeOf(r, set, now) { const o = r.o || Math.min(now, r.h + AUTO)
 /** the step that is open is settled; the next one is handed out `now` */
 function settle(r, line, now) { const { o, f, ...rest } = r, k = r.k + 1; return { ...rest, k, h: now, a: [...r.a, line], ...(k === STEPS ? { e: now } : {}) }; }
 const missed = k => (k === FIND_AT ? `....,${FIND}` : `-1,${CLOCK}`);
-/** a pause is over: every stamp of the open step moves on by as long as it lasted; one that was on the screen has been seen: its whole clock counts */
+/** a pause is over: every stamp of the open step moves on by as long as it lasted; the phone has had that step all the while: its whole clock counts */
 function wake(r, now) {
   if (!r.p || !r.p.at) return r; const n = Math.max(0, Math.min(now - r.p.at, ROOM_PAUSE_MS - (r.p.ms || 0))), { at, ...p } = r.p;
-  return { ...r, h: r.h + n, ...(r.o ? { o: r.o + n, f: 1 } : {}), p: { ...p, ms: (p.ms || 0) + n } };
+  return { ...r, h: r.h + n, ...(r.o ? { o: r.o + n } : {}), f: 1, p: { ...p, ms: (p.ms || 0) + n } };
 }
 /** `now` for a record: a pause closed, a question whose time ran out while nobody was there settled as a miss — that one alone: the next is handed out now → the same record when nothing changed */
 export function tidy(r0, now) {

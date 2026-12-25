@@ -55,6 +55,6 @@ export function spinPlan({ ms, kind, places, goal, choices = [], seen, seed = 0 
   }
   // (as the jumps begin the storm is over: what still shines goes out one after the other, the last ones just after the first jump)
   const still = lights.filter(l => l.end > alone - 60).sort((p, q) => p.end - q.end); still.forEach((l, i) => { l.end = min(l.end, max(l.at + IN + OUT * 0.7, alone - 120 + 260 * ((i + 1) / still.length))); l.out = min(OUT, l.end - l.at - IN); });
-  const at = gaps(path.length || 1, J.ms); path.forEach((p, i) => { const t = alone + at[i], next = i + 1 < path.length ? alone + at[i + 1] : ms; lights.push({ id: p.id, at: t, end: next + 150, out: 150, peak: 1, c: colour() }); if (t - tick >= TICK) { tick = t; ticks.push(t); } });
+  const at = gaps(path.length || 1, J.ms); path.forEach((p, i) => { const t = alone + at[i], next = i + 1 < path.length ? alone + at[i + 1] : ms; lights.push({ id: p.id, at: t, end: next + 150, out: 150, peak: 1, c: i % 2 }); if (t - tick >= TICK) { tick = t; ticks.push(t); } });
   return { lights, ticks, alone, path: path.map(p => p.id) };
 }

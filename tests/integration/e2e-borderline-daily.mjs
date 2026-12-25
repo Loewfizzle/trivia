@@ -4,6 +4,7 @@
 //   tunnel   no signal for 6 s at an answer: a calm wait, the answer kept, counted once · START with no signal
 //   second   another device in the middle: it goes on where the run is; the first one catches up at its next answer
 //   away     a question handed out and left alone starts its own clock: a miss, and the run goes on there
+//   turn     a run over 4 am: it goes on, and counts for the day it began
 //   short    a page of 812 on a screen of 874: every button inside what the phone shows
 //   slow     slow 3G + a server that takes 1.5 s: the picture never stands still
 // The server:  DAILY_TEST=1 DAILY_TEST_OFF=borderline DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu      (BORDERLINE's row is off: the emulators' own opener)
@@ -20,7 +21,7 @@ import { noticeSeen } from './kit/notice-seen.mjs';
 import { planned } from './kit/planned.mjs';
 import { ref, val, fb } from '../../api/_lib/fb.js';
 import { deleteApp } from 'firebase-admin/app';
-import { streakDay } from '../../js/core/streak.js';
+import { streakDay, dayNum, dayOf, dayStartAt } from '../../js/core/streak.js';
 import { capitalOrder } from '../../api/_lib/borderline-deck.js';
 import { sumOf, told, viewOf } from '../../api/_lib/borderline-run.js';
 import { dailyPoints } from '../../js/core/daily-points.js';
@@ -29,7 +30,7 @@ const A = process.argv.slice(2), arg = k => { const i = A.indexOf(k); return i <
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms)), DAY = streakDay(Date.now()); let n = 0, bad = 0;
 const ok = (c, what) => { n++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
-planned('e2e-borderline-daily', 41, () => n, { part: ONLY.length > 0 });
+planned('e2e-borderline-daily', 44, () => n, { part: ONLY.length > 0 });
 const browser = await puppeteer.launch({ executablePath: A[0], headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'], protocolTimeout: 180000 }), errors = [];
 
 async function phone(name, { w = 390, h = 844 } = {}) {
@@ -66,7 +67,10 @@ async function play(t, set, k, how = 'right') {
 async function goTo(t, set, k, from = 0) { for (let i = from; i < k; i++) { await play(t, set, i); await quick(t, i + 1); } }
 async function quick(t, next) { await until(t, `(s => ['tell', 'show', 'turn', 'gold', 'hop', 'spin', 'look', 'ask', 'q', 'end'].includes(s.run().phase))(${ST})`); for (let i = 0; i < 30; i++) { if (await t.p.evaluate(at(next))) return; await t.p.evaluate(`(s => s.skip())(${ST})`); await sleep(260); } }
 const line = (t, on) => t.cdp.send('Network.emulateNetworkConditions', { offline: !on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-const reload = async t => { await t.p.reload(); await signed(t); await open(t); };
+/** the page again · the time it took to load is taken off the server's stamps (a slow machine must not eat a question's 8 s); from the ticket on, the clock is the real one */
+const reload = async t => { const t0 = Date.now(); await t.p.reload(); await signed(t); await screen(t); await until(t, `!!document.querySelector('${TICKET}')`); const base = `dly/borderline/${DAY}/p/${t.pid}`, r = await val(base), d = Date.now() - t0; if (r && !r.e) await ref(base).update({ h: r.h + d, ...(r.o ? { o: r.o + d } : {}) }); await open(t); };
+/** the page's clock against the server's stamp of the question: how far apart they are (ms) */
+const apart = async (t, full) => { const r = await recOf(t), [left, now] = await t.p.evaluate(`[${ST}.state().left, Date.now()]`); return Math.abs(full - (now - r.o) - left); };
 const marksOf = s => [...s.marks.flat(), ...s.smarks.map(m => m[0]), ...s.smarks.map(m => m[1])];
 
 const SECTIONS = {
@@ -89,10 +93,10 @@ const SECTIONS = {
   },
   async back() {
     const t = await phone('b'); await open(t); await start(t); await until(t, at(0)); const set = await setOf();
-    await sleep(1500); await reload(t); await until(t, at(0), 20000); let s = await st(t); ok(s.left < 6600 && s.left > 0, `a refresh in a question: the same question, its clock went on (${(s.left / 1000).toFixed(1)} s left)`); await shot(t, 'back-1-question');
+    await sleep(1500); await reload(t); await until(t, at(0), 20000); let s = await st(t); const off = await apart(t, 8000); ok(s.left < 6600 && s.left > 0 && off < 800, `a refresh in a question: the same question, its clock went on (${(s.left / 1000).toFixed(1)} s left, ${Math.round(off)} ms from the server's)`); await shot(t, 'back-1-question');
     await play(t, set, 0); await until(t, `${ST}.run().phase === 'tell'`); await sleep(300); await reload(t); await until(t, at(1), 20000); s = await st(t); ok(s.marks[0][0] === true && s.i === 0 && s.q === 1, 'a refresh in a reveal: the next question, the mark is there'); ok((await t.p.evaluate(() => [...document.querySelectorAll('.bl-q-b')].map(e => e.textContent).join())).toUpperCase().includes(set.w[0].name.toUpperCase()), 'the capital question names its country'); await sleep(300); await shot(t, 'back-2-capital');
     await goTo(t, set, 4, 1); await until(t, at(4)); await reload(t); await until(t, at(4), 20000); s = await st(t); ok(marksOf(s).filter(v => v === true).length === 4, 'in the third country: every earlier mark'); await shot(t, 'back-3-country');
-    await goTo(t, set, 10, 4); await until(t, at(10), 30000); await t.p.evaluate(`${ST}.put('${set.s[0].key}')`); await sleep(1200); await reload(t); await until(t, at(10), 20000); s = await st(t); ok(s.left < 43500 && s.left > 20000, `a refresh in the five states: the map again, the clock went on (${(s.left / 1000).toFixed(1)} s left)`); await sleep(500); await shot(t, 'back-4-states');
+    await goTo(t, set, 10, 4); await until(t, at(10), 30000); await t.p.evaluate(`${ST}.put('${set.s[0].key}')`); await sleep(1200); await reload(t); await until(t, at(10), 20000); s = await st(t); const far = await apart(t, 45000); ok(s.left < 44000 && far < 800, `a refresh in the five states: the map again, the clock went on (${(s.left / 1000).toFixed(1)} s left, ${Math.round(far)} ms from the server's)`); await sleep(500); await shot(t, 'back-4-states');
     await play(t, set, 10); await until(t, `${ST}.run().phase === 'show'`, 20000); await sleep(500); await reload(t); await until(t, at(11), 25000); s = await st(t); ok(s.smarks.every(m => m[0] === true), 'a refresh in the states\' reveal: the first capital, five marks'); await sleep(300); await shot(t, 'back-5-state-capital');
     await play(t, set, 11); await quick(t, 12); await until(t, at(12)); await reload(t); await until(t, at(12), 20000); await sleep(300); await shot(t, 'back-6-state-capital-2'); await goTo(t, set, 16, 12); await until(t, `${ST}.run().phase === 'end'`, 20000); ok(sumOf(await recOf(t), set).right === 20, 'the whole run after six ways back: 20 right');
     await until(t, 'window.__borderlineDaily.finish() && window.__borderlineDaily.finish().score != null'); await t.close();
@@ -112,6 +116,13 @@ const SECTIONS = {
   async away() {
     const t = await phone('g'); await open(t); await start(t); await until(t, at(0)); const set = await setOf(); await play(t, set, 0); await until(t, `${ST}.run().phase === 'tell'`); await t.p.goto('about:blank'); const base = `dly/borderline/${DAY}/p/${t.pid}`, r = await val(base); await ref(`${base}/h`).set(r.h - 50_000);      // (fifty seconds with the app closed)
     await t.p.goto(guardUrl(`${BASE}/?emu&slot=${t.slot}`, 'e2e-borderline-daily')); await signed(t); await open(t); await until(t, at(2), 30000); const s = await st(t); ok(s.marks[0][0] === true && s.marks[0][1] === false, 'a question that was handed out and never opened: a miss, shown as one; the run is at the next'); await sleep(400); await shot(t, 'away-missed'); await t.close();
+  },
+  async turn() {
+    // (a run over 4 am: begun a minute before the day turned: what the server has of it is put on the day before, the page comes back to it)
+    const t = await phone('t'); await open(t); await start(t); await until(t, at(0)); const set = await setOf(); await play(t, set, 0); await until(t, at(1), 20000); await play(t, set, 1); await until(t, `${ST}.run().phase === 'tell'`); const was = dayOf(dayNum(DAY) - 1); await t.p.evaluate((d, w) => { for (const k of Object.keys(localStorage)) if (localStorage[k].includes(d)) localStorage[k] = localStorage[k].split(d).join(w); }, DAY, was);      /* (what this phone keeps is the day before's: js/daily/run-day.js) */ await t.p.goto('about:blank'); const a = `dly/borderline/${DAY}`, b = `dly/borderline/${was}`, begun = dayStartAt(DAY) - 60_000;
+    await ref('/').update({ [`${b}/b`]: set, [`${b}/s/${t.pid}`]: begun, [`${b}/p/${t.pid}`]: { ...(await val(`${a}/p/${t.pid}`)), h: Date.now(), st: begun }, [`${a}/s/${t.pid}`]: null, [`${a}/p/${t.pid}`]: null });
+    await t.p.goto(guardUrl(`${BASE}/?emu&slot=${t.slot}`, 'e2e-borderline-daily')); await signed(t); await open(t); if ((await st(t)).phase === 'open') await start(t); await until(t, at(2), 30000); ok(marksOf(await st(t)).filter(v => v === true).length === 2, 'after 4 am: yesterday\'s run goes on where it was'); await goTo(t, set, 16, 2); await until(t, `${ST}.run().phase === 'end'`, 20000); await until(t, 'window.__borderlineDaily.finish() && window.__borderlineDaily.finish().score != null', 20000);
+    ok(await val(`${b}/r/${t.pid}`) === 20 && await val(`${a}/r/${t.pid}`) == null, 'its score is on the day it began'); await sleep(400); await shot(t, 'turn-end'); await t.close();
   },
   async short() {
     const t = await phone('s', { w: 402, h: 812 }); await t.cdp.send('Emulation.setDeviceMetricsOverride', { width: 402, height: 812, deviceScaleFactor: 2, mobile: true, screenWidth: 402, screenHeight: 874 }); await t.p.evaluate(() => { const s = document.createElement('style'); s.textContent = '.dy-overlay { height: 874px !important; bottom: auto !important; }'; document.head.append(s); });

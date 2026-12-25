@@ -65,6 +65,9 @@ test('THE TIE: what a phone says about its time is not read; the server measures
   assert.equal(timeOf({ ...newRun(T0) }, set, T0 + 100), 0);
 });
 
+test('a first call that is refused spoils nothing: the run stands at its start', () => {
+  for (const b of [{ k: 99 }, { k: -1 }, {}, { k: 5 }]) { const r = act('open', b, { record: { st: T0 }, startedAt: T0, now: T0 + 900, set }); assert.ok(r.refused); const v = viewOf(tidy({ st: T0 }, T0 + 1000), set); assert.equal(v.next.k, 0); assert.equal(v.next.h, T0); const o = act('open', { k: 0 }, { record: { st: T0 }, startedAt: T0, now: T0 + 9000, set }); assert.equal(o.record.o, T0 + 9000); assert.equal(o.resp.left, 8000); }
+});
 test('THE HOLD: a machine\'s pace waits for the owner; a very quick person does not', () => {
   const at = (ms, find) => { const P = player(); for (let k = 0; k < STEPS; k++) P.play(k, k === FIND_AT ? find : ms); return !!P.rec.hh; }; assert.equal(at(BL_HOLD.avgMs - 20, 12000), true); assert.equal(at(BL_HOLD.avgMs + 20, 6000), false); assert.equal(at(1500, BL_HOLD.findMs - 100), true); assert.equal(at(1500, BL_HOLD.findMs + 100), false);
   const P = player(); for (let k = 0; k < STEPS; k++) P.play(k, 200, bad(k)); assert.ok(!P.rec.hh, 'tapping through a lost run is no crime'); assert.equal(tooFast({ ...P.rec, e: 0 }, set), false);
@@ -73,7 +76,7 @@ test('THE HOLD: a machine\'s pace waits for the owner; a very quick person does 
 test('THE ROOM WINS: only with the server\'s word; the clocks stand still; a question that had been seen counts its whole clock', () => {
   const P = player(); P.now += 7000; P.do('open', { k: 0 }); P.now += 2000; assert.equal(P.do('pause', {}).refused, 'pause_limit'); assert.equal(P.do('pause', { room: 'ABCD' }).resp.paused, true); P.now += 1800_000; const v = P.start(); assert.equal(v.next.k, 0); assert.equal(P.now - v.next.o, 2000);
   P.now += 1000; const r = P.do('answer', good(0)).resp; assert.equal(r.told.ok, true); assert.equal(r.told.ms, 8000); assert.equal(P.play(1, 2500).told.ms, 2500, 'the next one as ever');
-  P.do('pause', { room: 'ABCD' }); P.now += 600_000; const s = P.play(2, 1000); assert.equal(s.told.ok, true); assert.ok(s.told.ms <= 1000);
+  P.do('pause', { room: 'ABCD' }); P.now += 600_000; const s = P.play(2, 1000); assert.equal(s.told.ok, true); assert.equal(s.told.ms, 8000, 'handed out before the pause, not shown yet: ten minutes with it are not free'); assert.equal(P.play(3, 1000).told.ms, 1000);
   const Q = player(); Q.do('pause', { room: 'ABCD' }); Q.now += 5 * 3600_000; assert.equal(Q.start().told.length, 1, 'a room can not stop it for ever');
 });
 

@@ -233,6 +233,7 @@
   .bl-app:has(.bl-hud[data-mode='run']) .bl-tab { display: none; } }      /* (the lab's own tab lies over Maine there) */
 
 /* THE WAIT (the daily: its answers come from the server): what was tapped breathes, then a calm line. Nothing jumps, nothing freezes */
+.is-wait .bl-choice.is-pick { background: linear-gradient(var(--bl-cur1), var(--bl-cur2)); }
 .is-wait .bl-choice.is-pick, .is-wait.is-find .bl-lock { animation: bl-breathe 1.2s ease-in-out infinite; }
 @keyframes bl-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
 .bl-panel.is-note .bl-q-s { opacity: 1; }
