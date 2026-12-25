@@ -2481,6 +2481,15 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - **MORE BRUTES:** a big orange bruiser. He comes when you get the minigun, lightning or rockets, so there is always something to hit, and MEGA BOT smashes him too. The purple walker is gone for good.
   - The second brute (steel door) comes in P3E.
   - **ORDER (replaces P3C's):** P3D the hunters · P3E AVALANCHE, RAMPAGE, bodyguards, the frozen moon + storm world, the second brute, a better end card · then the boss + OVERTIME, leaderboards, the daily, polish.
+- **BOT BLITZ P3E — THE OWNER'S DECISIONS (Ben, Dec 24):**
+  - He played P3D: "looks, plays, feels, sounds amazing", but TOO EASY: 5:38 on his first run (score 37,594, best before 33,388). The human-like player we tuned with lasts 2:20: he was far too weak.
+  - **From now on the game is tuned with TWO players:** BEN (lasts about 5:20 on P3D) and the human-like one. Goal for BEN: a typical run of 3:00 to 3:30, about one run in five past 4:00, where the boss will stand.
+  - **Never bigger single hits.** Harder = closer math, faster, more to dodge.
+  - **MEGA BOT gets three weapons,** another one each time he appears: laser, ground slam, missile storm.
+  - **Whenever the leader's armor is really repaired, the screen says ARMOR REPAIRED.**
+  - **Best scores start fresh with this pass.**
+  - The better end card moves to the boss pass. Bodyguards are on hold: they make the game easier.
+  - **ORDER (replaces P3D's):** P3E AVALANCHE, RAMPAGE, the door brute, MEGA BOT's three weapons, the frozen moon + storm world · then the boss + OVERTIME + the end card, leaderboards, the daily, polish.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
