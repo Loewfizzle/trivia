@@ -300,6 +300,21 @@ body.bl-day.bl-gold .music-btn, body.bl-day.bl-gold[data-look="day"] .music-btn 
 body.bl-day .music-btn::before { opacity: 0 !important; }
 body.bl-day .music-btn svg, body.bl-day .music-btn .nd-cic .t, body.bl-day .music-btn .nd-cic .c { stroke: var(--bl-m) !important; filter: none; }
 
+/* STUDY (docs/borderline.md "STUDY"): the count in the header's place of the boxes, no clock, the won countries' names on the whole continent, the finish */
+.bl-count { display: none; position: absolute; left: 0; right: 0; top: 0; text-align: center; font: 700 22px/56px var(--font-ui); letter-spacing: 0.02em; color: var(--bl-text); opacity: 0; transition: opacity 0.3s ease; }
+.is-study .bl-count { display: block; } .bl-hud[data-mode='run'] .bl-count { opacity: 1; }
+.is-study .bl-marks, .is-study .bl-num, .is-study .bl-bar i { display: none; } .is-study .bl-bar { height: 0; background: none; } .is-study .bl-q h2 { flex: 1; }
+.is-study .bl-choice:disabled { pointer-events: none; }
+.bl-won { position: absolute; inset: 0; opacity: 0; font-family: var(--bl-num); transition: opacity 0.14s ease; } .bl-won.is-on { opacity: 1; transition-duration: 0.22s; }
+.bl-won b { position: absolute; left: 0; top: 0; white-space: pre; text-align: center; font-weight: 700; line-height: 1.02; letter-spacing: 0; }
+.bl-done { position: absolute; left: 0; right: 0; bottom: 0; top: calc(100% * 480 / 700); display: grid; justify-items: center; align-content: end; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); color: var(--bl-text); opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s 0.3s; }
+.bl-hud[data-mode='done'] .bl-shade:not(.is-low) { opacity: 1; top: calc(100% * 480 / 700 - 24px); height: auto; }
+.bl-hud[data-mode='done'] .bl-done { opacity: 1; visibility: visible; transition-delay: 0s; } .bl-hud[data-mode='done'] .bl-done button { pointer-events: auto; }
+.bl-done-n { font: 800 48px/0.9 var(--bl-num); color: var(--bl-hot-text); } .bl-done p { margin: 0; text-align: center; } .bl-done-f { margin-top: 5px; font: 700 18px/1.15 var(--font-ui); }
+.bl-done .bl-done-t { display: grid; place-content: center; width: min(calc(100% - 24px), 420px); height: 44px; margin-top: 8px; font: 600 17px/1.15 var(--font-ui); } .bl-done-t b { font: 800 19px/1.1 var(--bl-num); letter-spacing: 0.02em; text-transform: uppercase; } .bl-done-t b:empty { display: none; }
+.bl-done .bl-keys { margin-top: 8px; } .bl-done .bl-key { height: 54px; }
+@media (min-height: 760px) { .bl-done { align-content: center; } .bl-done .bl-done-t { margin-top: 14px; } .bl-done .bl-keys { margin-top: 14px; } }
+
 /* A MATCH (docs/borderline.md "A MATCH"): the console's two round buttons in the header's corners, the run's marks a strip 10 pt high at 12 pt, the squares under it at 27 pt: all inside the header's 56 pt */
 .bl-head.is-room { left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 56px; display: block; }
 .is-room .bl-marks { position: absolute; left: 60px; right: 60px; top: 12px; max-width: 420px; margin: 0 auto; }

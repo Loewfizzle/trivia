@@ -56,9 +56,9 @@ export const WAY = Object.freeze({ first: Object.freeze({ spin: LAND_TIMES.spin.
 export const EVERY = 5, TURN = 900, TOLD = Object.freeze([900, 1200]), OUT = 1200, WAVE = 1500;
 /** which way leads to the place a run stands at */
 export const wayOf = r => (r.i === 0 ? 'first' : r.i % EVERY === 0 || r.stops[r.i].again ? 'whole' : 'near');
-/** a step's own length; undefined: stop.js's. A miss stays until a tap, a question for as long as it takes */
+/** a step's own length; undefined: stop.js's. A miss stays until a tap (`go`: there was one), a question for as long as it takes · `calm`: reduced motion, no wave at the end */
 export function longFor(r) {
-  switch (r.phase) { case 'spin': case 'look': case 'drop': return WAY[wayOf(r)][r.phase]; case 'q': return Infinity; case 'tell': return r.ok ? TOLD[r.q] : Infinity; case 'turn': return TURN; case 'home': return OUT + WAVE; default: return undefined; }
+  switch (r.phase) { case 'spin': case 'look': case 'drop': return WAY[wayOf(r)][r.phase]; case 'q': return Infinity; case 'tell': return r.go ? 0 : r.ok ? TOLD[r.q] : Infinity; case 'turn': return TURN; case 'home': return r.calm ? 500 : OUT + WAVE; default: return undefined; }
 }
 /** the place a record stands at, as a run plays it (its buttons mixed anew). `only`: its capital alone · `again`: the one just asked, for it is the last */
 export function placeFor(S, r = Math.random, before = null) { const { key, q } = S.at; return { ...stopFor(landOf(S.id).all.find(s => s.key === key), r), only: q === 1, again: key === before }; }

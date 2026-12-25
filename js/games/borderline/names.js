@@ -34,7 +34,7 @@ export function* scan({ pose, view, head, who, up }) {
 const homely = (name, p) => { const b = HOME[name]; return !!p && p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]; };
 
 /** sums of one country's cells: any rectangle of it in four looks */
-function sums(G, id, spot = null, name = '') {
+export function sums(G, id, spot = null, name = '') {
   const W = G.w + 1, S = new Int32Array(W * (G.h + 1)); let n = 0, sx = 0, sy = 0; const far = !!HOME[name] && spot;
   for (let j = 0; j < G.h; j++) { let row = 0; for (let i = 0; i < G.w; i++) { if (G.id[j * G.w + i] === id && (!far || homely(name, spot((i + 0.5) * CELL, G.y0 + (j + 0.5) * CELL)))) { row++; n++; sx += i; sy += j; } S[(j + 1) * W + i + 1] = S[j * W + i + 1] + row; } }
   return { S, W, n, mid: n ? [(sx / n + 0.5) * CELL, G.y0 + (sy / n + 0.5) * CELL] : null, in(x0, y0, x1, y1) { const a = Math.max(0, x0), b = Math.max(0, y0), c = Math.min(G.w, x1), d = Math.min(G.h, y1); return c <= a || d <= b ? 0 : S[d * W + c] - S[b * W + c] - S[d * W + a] + S[b * W + a]; } };
@@ -92,15 +92,15 @@ function fit(G, A, name, wide, want, off) {
 }
 /**
  * EVERY PLACE A REVEAL MAY NEED. `own` / `picks[k]` = { id, name, w, h, at } (the size its tag has, the page's place of its map label — null: off the page); `wrong` = the ids of the wrong
- * choices; `next` = the ids that touch the answer; `never` = ids that get no name (still to come) ; `land(id)` = { name, un, at } ; `wide(text)` = how wide a line is; `keep` = places that are taken
+ * choices; `next` = the ids that touch the answer; `never` = ids that get no name (still to come) ; `first` = ids named before all others (STUDY: the won ones) ; `land(id)` = { name, un, at } ; `wide(text)` = how wide a line is; `keep` = places that are taken
  * → { name: { x, y }, picks: [{ x, y } | null, …], near: [for "no pick", for each pick: [{ name, lines, x, y }, …]] }
  */
 export function* plan(o) {
-  const { view, own, picks, wrong, next, never, land, wide, keep = [], spot } = o, G = yield* scan(o), memo = new Map(), of = id => { let s = memo.get(id); if (!s) memo.set(id, s = sums(G, id, spot, (land(id) || {}).name)); return s; };
+  const { view, own, picks, wrong, next, never, first = null, land, wide, keep = [], spot } = o, G = yield* scan(o), memo = new Map(), of = id => { let s = memo.get(id); if (!s) memo.set(id, s = sums(G, id, spot, (land(id) || {}).name)); return s; };
   const mine = of(own.id), all = sums(G, own.id), seen = p => p && p[0] > 4 && p[0] < view.w - 4 && p[1] > view.top + 4 && p[1] < view.bottom - 4 ? p : null, at0 = seen(own.at) || mine.mid || [view.w / 2, (view.top + view.bottom) / 2]; yield null;
   // (who is in the picture: the wrong choices first, then who touches it, the biggest first — then the others, the nearest first)
   const cells = new Map(); for (const v of G.id) if (v && v !== own.id) cells.set(v, (cells.get(v) || 0) + 1); const mid = mine.mid || at0, away = new Map(); G.id.forEach((v, q) => { if (v && v !== own.id) { const d = (q % G.w * CELL - mid[0]) ** 2 + (G.y0 + Math.floor(q / G.w) * CELL - mid[1]) ** 2; if (!(away.get(v) <= d)) away.set(v, d); } }); yield null;
-  const rank = id => (wrong.includes(id) ? 2e7 + cells.get(id) : next.includes(id) ? 1e7 + cells.get(id) : -away.get(id)), line = [...cells.keys()].filter(id => cells.get(id) > 24 && land(id) && land(id).un && !never.includes(id)).sort((a, b) => rank(b) - rank(a)); yield null;
+  const rank = id => (first && first.has(id) ? 3e7 : 0) + (wrong.includes(id) ? 2e7 + cells.get(id) : next.includes(id) ? 1e7 + cells.get(id) : -away.get(id)), line = [...cells.keys()].filter(id => cells.get(id) > 24 && land(id) && land(id).un && !never.includes(id)).sort((a, b) => rank(b) - rank(a)); yield null;
   // (where the neighbours' names would like to stand if nothing were in their way: the answer's keeps off as many as it can)
   const wish = []; for (const id of line.slice(0, 7)) { const L = land(id), A = of(id), f = A.n && fit(G, A, L.name, wide, seen(L.at) || A.mid, keep); if (f) wish.push({ id, b: f.b, worth: wrong.includes(id) ? 1.6 : 1 }); yield null; }
   const N = (yield* standOff(G, view, mine, own, at0, { off: keep, near: wish, spare: wrong.map(of), whole: all })) || stand(G, view, mine, own, at0, { off: keep, spare: wrong.map(of) }) || { x: at0[0], y: at0[1], b: box(at0[0], at0[1], own.w, own.h) }; yield null;

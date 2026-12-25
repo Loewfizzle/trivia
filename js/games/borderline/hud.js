@@ -39,7 +39,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false;
   const mark = (x, v, now) => { set(x, 'is-right', v === true); set(x, 'is-miss', v === false); set(x, 'is-now', now); };
   return {
-    el, panel, head, tags, last, open: title, start: go,
+    el, panel, head, tags, tagsBox: map, last, open: title, start: go,
     /** WHAT THIS ROUND HAS (solo: it changes from round to round): with America's five or without → did it change. Nothing stays empty where they would be */
     shape(states) { const on = states && usa > 0; if (!theirs || (theirs.style.display !== 'none') === on) return false; theirs.style.display = on ? '' : 'none'; set(marks, 'is-both', world > 0 && on); last.shape(on); return true; },
     /** every look the reveals will need, drawn once where nobody sees it (a browser prepares its shadows, dashes + dimming at their first drawing: 150 ms in the middle of a reveal) */
@@ -63,6 +63,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     /** the opener: the free part of the page between the title's foot and START (its globe stands there) */
     room() { return { top: sign.offsetTop + sign.offsetHeight, bottom: go.offsetTop }; },
     marks(r) {
+      if (r.free) return;      // (STUDY counts for itself: study-show.js)
       const live = !['open', 'end', 'home'].includes(r.phase), words = [];
       r.marks.forEach((m, i) => m.forEach((v, q) => { mark(halves[i][q], v, live && !r.leg && i === r.i && q === r.q && v == null); if (v != null) words.push(`country ${i + 1}${q ? ', capital' : ''} ${v ? 'right' : 'missed'}`); }));
       const at = r.leg ? r.order[r.j] : -1, capitals = r.leg && ['hop', 'ask', 'q', 'held', 'tell'].includes(r.phase);
@@ -72,7 +73,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     /** one half of a state's mark (the reveals, one by one) */
     markState(i, ok) { mark(halvesU[i][0], ok, false); },
     ask(r) {
-      noted = null; panel.classList.remove('is-note'); const a = askOf(r), cap = r.leg || r.q, name = r.leg ? stateNow(r).name : r.stops[r.i].name; small.textContent = cap ? `What’s the capital of${!r.leg && THE.has(name) ? ' the' : ''}` : `Country ${r.i + 1} of ${r.stops.length}`; big.textContent = cap ? `${upper(name)}?` : 'Name this country';
+      noted = null; panel.classList.remove('is-note'); const a = askOf(r), cap = r.leg || r.q, name = r.leg ? stateNow(r).name : r.stops[r.i].name; small.textContent = cap ? `What’s the capital of${!r.leg && THE.has(name) ? ' the' : ''}` : r.of || `Country ${r.i + 1} of ${r.stops.length}`; big.textContent = cap ? `${upper(name)}?` : 'Name this country';
       btns.forEach((b, i) => { const t = upper(a.choices[i]); b.firstChild.textContent = t; b.className = 'bl-choice'; set(b, 'is-long', t.length > 12); b.disabled = false; }); shownN = -1; panel.classList.add('is-on'); panel.classList.remove('is-done', 'is-late', 'is-between', 'is-find', 'is-last'); said.textContent = cap ? `${small.textContent} ${big.textContent}` : big.textContent;
     },
     locked(r) { btns.forEach((b, i) => { b.disabled = true; set(b, 'is-pick', i === r.pick); }); panel.classList.add('is-done'); set(panel, 'is-late', r.late); },

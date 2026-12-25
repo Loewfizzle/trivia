@@ -34,7 +34,7 @@ export function restPose(id, view, c = null, r = 0) {
   return { ...a, lon: a.lon + way, lat };
 }
 /** closer or farther over the ground: the place slides as the height changes, so what lies between runs to its spot on the page in one line, never past it */
-const zoom = (a, b, u, o) => { mix(a, b, u, o); const d = a.dist - b.dist, k = Math.abs(d) < 0.02 ? 1 - u : clamp((o.dist - b.dist) / d), way = Math.atan2(Math.sin(a.lon - b.lon), Math.cos(a.lon - b.lon)); o.lon = b.lon + way * k; o.lat = b.lat + (a.lat - b.lat) * k; o.px = (a.px || 0) * k; o.py = (a.py || 0) * k; return o; };
+export const zoom = (a, b, u, o) => { mix(a, b, u, o); const d = a.dist - b.dist, k = Math.abs(d) < 0.02 ? 1 - u : clamp((o.dist - b.dist) / d), way = Math.atan2(Math.sin(a.lon - b.lon), Math.cos(a.lon - b.lon)); o.lon = b.lon + way * k; o.lat = b.lat + (a.lat - b.lat) * k; o.px = (a.px || 0) * k; o.py = (a.py || 0) * k; return o; };
 /** the same shape as camera.js#trip: `spin` ends in the whole continent (`rest`), `drop` starts there. first: today's big spin over the globe, and closer in it; the others: out of the last country, and over to where the next one is */
 export function landTrip(from, rest, to, { id, kind, ms, space, way = 0, rich = null }) {
   const o = {}, drop = t => zoom(rest, to, easy(t), o), out = { axis: [0, 1, 0], sign: 1, up: rest, land: true, drop };

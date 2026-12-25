@@ -29,6 +29,8 @@ export function createSound(sfx) {
     state(i, ok, still) { const n = ok ? Math.min(right++, CLIMB.length - 1) : 0; if (still) return; if (ok) sfx.play('reveal-note', { rate: rateOf(CLIMB[n]) }); else wrong(); },
     /** the light hops from state to state, and lands */
     light(i, n) { sfx.play('tick', { db: i === n - 1 ? 7 : 4, rate: i === n - 1 ? 1.26 : 1 }); },
+    /** STUDY: the whole continent is won */
+    won() { sfx.play('perfect'); },
     end(r) { const s = scoreOf(r); sfx.play(s.right === s.of ? 'perfect' : 'finish'); },
   };
   return S;
