@@ -16,9 +16,9 @@ test('THE MATH IS THE GAME: 95 % right goes further than 75 %, that further than
 
 const lives = (opt, n) => Array.from({ length: n }, (_, i) => { const run = createRun({ seed: `hunt-${i}` }), H = createHuman(opt); while (!isOver(run)) { steer(run, H(run)); step(run); } return { t: run.t / TICK_HZ, by: run.by }; }).sort((p, q) => p.t - q.t), m = L => L[L.length >> 1].t, most = L => { const n = {}; for (const { by } of L) n[by] = (n[by] || 0) + 1; return Math.max(...Object.values(n)) / L.length; };
 test('BEN (P3E, one of the two the game is tuned with): his typical run is 3:00 to 3:40, some go past 4:00 (where the boss will stand), none ends before a minute, no one thing ends most of them', () => {
-  const L = lives(BEN, 121), over = L.filter(q => q.t > 240).length / 121, mean = L.reduce((p, q) => p + q.t, 0) / 121, say = `${m(L)} s, ${mean} on average · ${over} past 4:00 · ${most(L)}`;
-  // (his runs end in clumps, at the avalanches: the middle one of only 121 jumps between 2:48 and 3:27, the average does not. 500 runs: scripts/botblitz-hunt.mjs)
-  assert.ok(mean > 180 && mean < 225 && m(L) > 160 && m(L) < 222, say); assert.ok(over > 0.12 && over < 0.38, say); assert.ok(L[1].t >= 60, `${L[1].t}`); assert.ok(most(L) < 0.62, say);
+  const L = lives(BEN, 121), over = L.filter(q => q.t > 240).length / 121, mean = L.reduce((p, q) => p + Math.min(q.t, 240), 0) / 121, say = `${m(L)} s, ${mean} on average · ${over} past 4:00 · ${most(L)}`;
+  // (his runs end in clumps, at the avalanches: the middle one of only 121 jumps between 2:48 and 3:27, the average does not. A run counts up to 4:00, where THE BOSS stands: with his two minutes in it the same code gave 218 or 244 s, by which 121 seeds were asked; so it gives 191 – 202 on any of them. P3G. 500 runs: scripts/botblitz-hunt.mjs)
+  assert.ok(mean > 185 && mean < 210 && m(L) > 160 && m(L) < 222, say); assert.ok(over > 0.12 && over < 0.38, say); assert.ok(L[1].t >= 60, `${L[1].t}`); assert.ok(most(L) < 0.62, say);
 });
 test('THE HUMAN (P3B; the other one): his typical run is 1:40 to 2:10, hardly any is dead before a minute; dodging everything goes clearly further, never dodging clearly less far', () => {
   const h = lives({}, 81), all = lives({ blind: 0 }, 41), none = lives({ blind: 10 }, 41), say = `${[h, all, none].map(L => Math.round(m(L)))}`;

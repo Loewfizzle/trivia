@@ -234,7 +234,7 @@ test('THE LASER GATES IN THE COURSE: none in the first 50 seconds, then beside a
     assert.deepEqual([gapShare(17), gapShare(100)], [100, 70]);
   }
   assert.ok(all / 40 > 0.5 && all / 40 < 4, `${all / 40} a course: rare since P3E, the sectors belong to the hunt + the avalanche`);
-  const at = new Map(); for (const seed of ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8']) go(createRun({ seed, count: 5000 }), 9000, r => { r.count = 5000; r.cr = 0; for (const T of r.things) if (T.k === LASER && !T.st) { const key = seed + T.id, v = at.get(key) || [r.t, 0]; v[1] = r.t; at.set(key, v); } });
+  const at = new Map(); for (const seed of ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10', 'q11', 'q12']) go(createRun({ seed, count: 5000 }), 9000, r => { r.count = 5000; r.cr = 0; for (const T of r.things) if (T.k === LASER && !T.st) { const key = seed + T.id, v = at.get(key) || [r.t, 0]; v[1] = r.t; at.set(key, v); } });
   assert.ok(at.size > 3); for (const [a, b] of [...at.values()].filter(v => v[1] < 8990)) assert.ok(b - a >= 3 * TICK_HZ, `${b - a} ticks in sight`);
   // what it costs: 40 % of what stands outside at first, more by the distance alone (THE LATE RAMP), never over 70
   assert.deepEqual([10, 50, 70, 100, 140].map(K.cutAt), [40, 45, 52, 60, 70]);
@@ -334,7 +334,7 @@ test('THE SECTOR CHECK (P3A): every sector is drawn again until it is about as h
   const all = S.map(s => Array.from({ length: 11 }, (_, k) => checkOf(beats(s, k), k)));
   for (let k = 2; k < 11; k++) { if (k === BOSS_K) continue; const got = all.map(q => q[k]), B = BUDGET[Math.min(rankOf(k), BUDGET.length - 1)], off = got.map(g => Math.max(...g.map((v, j) => 100 * Math.abs(v - B[j]) / B[j]))); assert.ok(med(off) <= 35, `sector ${k}: ${med(off)} % off`); for (const j of [0, 1]) { const m = med(got.map(g => g[j])); assert.ok(m > B[j] * 0.7 && m < B[j] * 1.35, `sector ${k}: ${m} against ${B[j]}`); } }
   const plan = (s, k) => Array.from({ length: lenOf(k) }, (_, j) => planAt(s, firstOf(k) + j).plan).join('');
-  for (const s of S) { assert.equal(plan(s, 0), '0123gGREPFT_'); assert.equal(plan(s, 1), 'GfPWwBKO**T_'); for (let k = 2; k < 13; k++) assert.match(plan(s, k), k === BOSS_K ? /^Qq{29}T_$/ : hasMega(k) ? new RegExp(`^GA{${k < 5 ? 3 : k < 7 ? 4 : 5}}[PDB]+O[*]{2,3}T_?$`) : rankOf(k) % 4 === 2 ? /^G[BDf]{3}vv[PDB]*mb{2,3}[PDB]T_?$/ : /^G[BDf]{3}vv[PDB]*obb[PDB]T_?$/, `${s} ${k}`); }
+  for (const s of S) { assert.equal(plan(s, 0), '0123gGREPFT_'); assert.equal(plan(s, 1), 'GfPWwBKO**T_'); for (let k = 2; k < 13; k++) assert.match(plan(s, k), k === BOSS_K ? /^Qq{29}T_$/ : hasMega(k) ? new RegExp(`^GA{${k < 5 ? 3 : 4}}[PDB]+HO[*]{2,3}T_?$`) : rankOf(k) % 4 === 2 ? /^G[BDf]{3}vv[PDB]*mb{2,3}[PDB]T_?$/ : /^G[BDf]{3}vv[PDB]*obb[PDB]T_?$/, `${s} ${k}`); }
   const one = Array.from({ length: 160 }, (_, i) => JSON.stringify(rowAt('ahead', i))); rowAt('another', 5); for (let i = 0; i < 160; i++) { for (let q = 0; q < 50; q++) drawAhead('ahead', i); assert.equal(JSON.stringify(rowAt('ahead', i)), one[i]); }
 });
 
@@ -381,10 +381,11 @@ test('A RUN FROM A ZONE (?zone=2 … 5): it starts at that zone\'s minute with t
 });
 
 test('THE ROCKS IN THE COURSE: beside about two of five pairs, one, later up to two of the four lanes, home with time to swing back to either gate; gold ones small; ≤ 10 alive, never more things than the list holds, none through a lit pair\'s numbers', () => {
-  let near = 0, all = 0, gold = 0, num = 0, two = 0;
-  for (let s = 0; s < 60; s++) for (let i = 4; i < 100; i++) { const b = planAt(`q${s}`, i), R = b.things.filter(T => T.k === ROCK || T.k === STEEL); if (b.l && i >= 8) all++; for (const T of R) { assert.ok(ROCK_LANES.includes(T.x)); if (T.k === STEEL) assert.ok(T.n === 0 && T.v === 0, 'gray: no number, nothing in it'); else { num++; if (T.v) gold++; assert.ok(T.n >= 4 && (!T.v || T.n <= 60)); } }
+  let near = 0, all = 0, gold = 0, num = 0, two = 0, walls = 0;
+  for (let s = 0; s < 60; s++) for (let i = 4; i < 100; i++) { const b = planAt(`q${s}`, i); if (b.plan === 'H') { walls++; continue; } const R = b.things.filter(T => T.k === ROCK || T.k === STEEL); if (b.l && i >= 8) all++; for (const T of R) { assert.ok(ROCK_LANES.includes(T.x)); if (T.k === STEEL) assert.ok(T.n === 0 && T.v === 0, 'gray: no number, nothing in it'); else { num++; if (T.v) gold++; assert.ok(T.n >= 4 && (!T.v || T.n <= 60)); } }
     if (b.l && R.length) { near++; if (R.length > 1) two++; assert.ok(R.length <= 2 && (R.length < 2 || i >= 26)); assert.equal(new Set(R.map(T => T.x)).size, R.length); } }
-  assert.ok(near / all > 0.33 && near / all < 0.5, `${near / all}`); assert.ok(two > 20); assert.ok(gold / num > 0.14 && gold / num < 0.32, `${gold / num}`);
+  // (THE WALL, P3G, stands in the place of a pair with its rocks: it counts as one)
+  assert.ok((near + walls) / (all + walls) > 0.33 && (near + walls) / (all + walls) < 0.5, `${near / all}`); assert.ok(two > 20); assert.ok(gold / num > 0.14 && gold / num < 0.32, `${gold / num}`);
   for (const seed of [TOUR_SEED, 'c1', 'c2', 'c3', 'c4', 'c5']) { const run = createRun({ seed }); let past = 0; while (!isOver(run) && run.t < 12000) { run.count = Math.max(run.count, 80); steer(run, autopilot(run)); step(run); const R = run.things.filter(T => (T.k === ROCK || T.k === STEEL) && T.st < 9 && T.y > run.y); assert.ok(run.things.length <= K.THINGS && R.length <= K.ROCKS + (run.sp === MEGA || run.ms === 2 ? 14 : 6), `${seed} ${run.t}: ${R.length}`); const q = run.rows.find(r => r.l); if (q && isLit(run, q)) { for (const T of R) if (T.y > run.y + 4000 && T.y < q.y && q.y - run.y < 3500) past++; } } assert.equal(past, 0); }
   // the swing: from any rail to any gate after the rock went by
   const rocky = i => { const b = planAt('w1', i); return b.l && b.things.some(q => q.k === ROCK || q.k === STEEL); };

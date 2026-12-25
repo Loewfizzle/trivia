@@ -4,7 +4,7 @@
 import { hashString } from '../../core/rng.js';
 import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive, doorUp, aimOf } from './engine.js';
 import { CLAWS } from './fight.js';
-import { ADD, GUN, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, UF, BR, SHIELD, ROCKETS, ARC, MEGA, LEAD, LASER, LZ, BS, BOSS, RIFLE, worthAt, chipAt } from './tuning.js';
+import { ADD, GUN, LIT, ROCK_LANES, WALL, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, UF, BR, SHIELD, ROCKETS, ARC, MEGA, LEAD, LASER, LZ, BS, BOSS, RIFLE, worthAt, chipAt } from './tuning.js';
 
 /** the hits a second the army makes now, all columns */
 export const firepower = run => rateNow(run) / 60 + (run.sp === ROCKETS ? 30 : 0) + (run.sp === ARC ? 60 : 0);
@@ -32,11 +32,21 @@ const shared = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b
 
 /** THE LEADER's own width (P3C): how much he minds standing at `x` when something `w` (half) wide passes his line at `o`: 1 = it hits him, less and less up to a margin beside it — a wider one once he is cracked */
 const near = (x, o, w, margin) => { const d = Math.abs(x - o) - w - LEAD.half; return d < 0 ? 1 : d < margin ? 0.6 * (1 - d / margin) : 0; };
+/** THE WALL (P3G) as he sees it: the lane to stand before → where the leader has to be for it (FP), or null: no wall is told, or he never saw it. The lane that is open; else the rock he takes for the weakest — `noise`: he misreads each number by a bell of a third of what he misjudges a pair by (they stand side by side) + `look`: the ticks he needs to read all four */
+export function wallPlace(run, rule = 1, who = '', blind = null) {
+  let to = null, low = 1e9, left = false;
+  for (const T of run.things) if (T.k === ROCK && T.r && Math.floor(T.id / 16) === run.wi && T.y - run.y > -2500) {
+    left = true; if (T.st >= 9) continue; const v = T.hp * (typeof rule === 'object' ? ex(rule.noise / 3 * bell(`${run.seed}|${who}w${T.id}`)) : 1); if (v < low) { low = v; to = T.x; }
+  }
+  if (!left || (typeof rule === 'object' && run.things.some(T => T.k === ROCK && T.r && T.st < 9 && Math.floor(T.id / 16) === run.wi && T.y - run.y > WALL.tell - rule.look * (speedAt(run.y) + WALL.v))) || (blind && blind({ k: ROCK, id: run.wi * 16 }))) return null;
+  if (run.wo) to = ROCK_LANES.reduce((b, x, j) => (run.wo & 1 << j && (b === null || Math.abs(x - run.cx) < Math.abs(b - run.cx)) ? x : b), null);
+  return Math.round(to * Math.min(ROCK_LANES[3], reachAt(run)) / ROCK_LANES[3]);
+}
 /** where the careful bot wants to stand */
 export function wants(run, rule = 1, who = '', blind = null) {
   const n = run.count, R = reachAt(run), row = nextRow(run), fire = firepower(run), side = betterSide(run, rule, who), N = 21, mega = run.sp === MEGA, shield = run.sp === SHIELD || mega, wide = Math.max(1, leftAt(run, 0) + rightAt(run, 0)), SPEED = speedAt(run.y), him = shield || run.sf > 60 ? 0 : run.cr ? 9 : 4, room = run.cr ? 700 : 350;
   const tGate = row ? (row.y - run.y) / SPEED / 60 : 9, lit = row && isLit(run, row);
-  let best = 0, top = -1e9;
+  let best = 0, top = -1e9; const hole = mega ? null : wallPlace(run, rule, who, blind);
   for (let j = 0; j < N; j++) {
     const x = Math.round(-R + 2 * R * j / (N - 1)), a = x - leftAt(run, x), b = x + rightAt(run, x);
     let s = -Math.abs(x - run.cx) / 5000;
@@ -46,6 +56,7 @@ export function wants(run, rule = 1, who = '', blind = null) {
       // (the fire lands on the side it stands on: right over, while it counts)
       if (lit) s += (sd === side ? shared(a, b, Math.min(0, side * 4500), Math.max(0, side * 4500)) / wide : 0) * 1.5;
     }
+    if (hole !== null) s -= Math.min(9, Math.abs(x - hole) / 300);
     // THE BOSS (P3F): out of a called lane, into the gap of the MEGA LASER; between two of them he stands under ONE claw, the weaker one, until it is off
     const Q = run.boss;
     if (Q && Q.lz && !shield && !(blind && blind({ k: BOSS, id: 90000 + Q.ln }))) {
@@ -53,6 +64,7 @@ export function wants(run, rule = 1, who = '', blind = null) {
       else { const out = Math.abs(x - Q.lx) + LEAD.half - BS.gap; s -= him * (out > 0 ? 1 : out > -room / 2 ? 0.3 : 0) + 5 * (1 - shared(a, b, Q.lx - BS.gap, Q.lx + BS.gap) / (b - a)) + Math.abs(x - Q.lx) / 4000; }
     } else if (Q && Q.ph === CLAWS && !lit && Q.L > 0 && Q.R > 0 && (x > 0 ? 1 : -1) === (Q.R < Q.L ? 1 : -1)) s += 0.5;
     for (const T of run.things) {
+      if (T.r && T.k === ROCK && hole !== null) continue;
       const f = T.y - run.y; if (T.st >= 9 || f < -2500 || (blind && blind(T))) continue;
       const on = shared(a, b, T.x - T.w, T.x + T.w);
       if (T.k === STEEL) {
@@ -101,6 +113,6 @@ export const isDanger = T => T.k !== POD && T.k !== STRAY;
 /** THE OWNER as a player (P3E: the game is tuned with two: him and the human-like one above) — he lasted 5:17 on P3D, as he really did */
 export const BEN = Object.freeze({ noise: 0.5, late: 5, blind: 0, rate: 150 });
 export function createHuman({ who = '', noise = 0.7, late = 18, blind = 3, rate = 90 } = {}) {
-  const Q = [], rule = { noise }; let seed = null; const miss = T => isDanger(T) && hashString(`${seed}|${who}:${T.id}`) % 10 < blind;
+  const Q = [], rule = { noise, look: 30 + 2 * late }; let seed = null; const miss = T => isDanger(T) && hashString(`${seed}|${who}:${T.id}`) % 10 < blind;
   return run => { seed = run.seed; Q.push(Math.round(wants(run, rule, who, blind ? miss : null))); const to = Q.length > late ? Q.shift() : run.cx, d = to - run.x; return Math.round(run.x + (d > rate ? rate : d < -rate ? -rate : d)); };
 }

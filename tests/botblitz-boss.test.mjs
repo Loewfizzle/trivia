@@ -22,7 +22,7 @@ function met(o) { const run = near(o); while (!run.boss) step(run); return run; 
 
 
 test('HIS SECTOR (P3F): sector 8, all of it in the Black Hole: a SHIELD pod (5, near the middle), then only road; the 8th ship is no ride any more, the one behind him is; his pairs: two of three blue, every third red, no gun', () => {
-  assert.equal(RULES, 9); assert.equal(lenOf(BOSS_K), FIGHT + 3); assert.equal(FIGHT, 29);
+  assert.equal(RULES, 10); assert.equal(lenOf(BOSS_K), FIGHT + 3); assert.equal(FIGHT, 29);
   for (let s = 0; s < 60; s++) {
     const seed = `q${s}`, a = rowAt(seed, A), T = a.things; assert.equal(rowAt(seed, A - 1).stop, 1, 'the 8th ship banks, no ride'); assert.equal(rowAt(seed, A - 1).zone, 6);
     assert.ok(!a.l && T.length === 1 && T[0].k === POD && T[0].v === SHIELD && T[0].n === BS_POD.n && Math.abs(T[0].x) <= 1500, 'the SHIELD, nothing else'); assert.equal(planAt(seed, A).plan, 'Q');
@@ -138,7 +138,7 @@ test('THE REPLAY holds the fight: whole runs of BEN\'s, a win and a flight among
   let win = 0, off = 0; for (const r of [WON, LET]) { const run = createRun({ seed: `hunt-${r}` }), h = createHuman(BEN); while (!isOver(run) && !(run.boss && run.boss.ph === GONE && !run.dk)) { steer(run, h(run)); step(run); } if (run.met === 2) win++; else off++; const again = replay({ seed: run.seed, log: run.log, until: run.t }); assert.equal(hashOf(again), hashOf(run)); assert.equal(scoreOf(again), scoreOf(run)); assert.equal(run.lost, 0); const other = replay({ seed: run.seed, log: run.log, until: run.t }); other.boss.C++; assert.notEqual(hashOf(other), hashOf(run), 'he is in the hash'); }
   assert.deepEqual([win, off], [1, 1]);
 });
-const WON = 24, LET = 40;
+const WON = 3, LET = 10;
 
 test('THE END CARD (P3F): the record line is the first one that fits; his fight stands before how he died; every line of it exists in the lab', () => {
   const line = o => recordLine({ score: 9000, best: 40000, ...o });

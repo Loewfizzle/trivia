@@ -28,7 +28,7 @@ test('THE AVALANCHE: in every second sector from the 4th on; the shout, then mor
     for (let j = 0; j < m; j++) { const T = L[at + j].things; assert.ok(T.every(q => q.k === STEEL) && T.length % 2 === 0); for (let q = 0; q < T.length; q += 2) { assert.equal(T[q].back, T[q + 1].back); assert.ok(Math.abs(T[q].x - T[q + 1].x) === 2250 && T[q].x * T[q + 1].x > 0 && T[q].r + T[q + 1].r === 3, 'one half'); rows.push([Math.sign(T[q].x), lineOf(i0 + j) - T[q].back - Math.floor(K.ROCK_AT * K.ROCK_V / (v + K.ROCK_V))]); } }
     assert.equal(rows.length, L[at].av.n); assert.ok(k < DOORS ? rows.length === AV.first : rows.length >= 7, `sector ${k}: ${rows.length}`);
     assert.ok(rows[0][1] - L[at].av.call >= 1.5 * TICK_HZ * v, 'the warning'); assert.ok(rows.at(-1)[1] <= lineOf(i0 + m) - LIT, 'home before the next pair lights up');
-    for (let q = 1; q < rows.length; q++) { n++; if (rows[q][0] !== rows[q - 1][0]) turns++; const d = rows[q][1] - rows[q - 1][1], gap = d / v; assert.ok(k < DOORS ? Math.abs(gap - AV.step1) < 1 : gap > AV.tempo[0] - 1 && gap < AV.tempo2[1] + 1, `${gap} ticks`); assert.ok(Math.abs(d - rows[1][1] + rows[0][1]) < v, 'one steady pace'); }
+    for (let q = 1; q < rows.length; q++) { n++; if (rows[q][0] !== rows[q - 1][0]) turns++; const d = rows[q][1] - rows[q - 1][1], gap = d / v; assert.ok(k < DOORS ? Math.abs(gap - AV.step1) < 1 : gap > (k < 7 ? AV.tempo2 : AV.tempo)[0] - 1 && gap < (k < 7 ? AV.tempo2 : AV.tempo)[1] + 1, `${gap} ticks`); assert.ok(Math.abs(d - rows[1][1] + rows[0][1]) < v, 'one steady pace'); }
   }
   assert.ok(turns / n > 0.65 && turns / n < 0.75, `${turns / n}`);
 });

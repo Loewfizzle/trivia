@@ -106,7 +106,7 @@ test('ALWAYS FAIR: over whole courses the leader of 1, 50, 200 and 500 has a way
       y += speedAt(y); t++;
       for (const T of L) {
         if (T.k === LASER) { if (T.v && T.y - y < LZ.see) { T.x += T.dir * T.v; if (Math.abs(T.x) > T.far) { T.x = Math.sign(T.x) * T.far; T.dir = -T.dir; } } } else if (T.y - y <= ROCK_AT) T.y -= ROCK_V;
-        if (T.y > y) continue; T.gone = 1; if (T.k === ROCK && T.n < N) continue; n++;
+        if (T.y > y) continue; T.gone = 1; if (T.k === ROCK && (T.n < N || T.r)) continue; n++;   // (THE WALL is no thing to dodge but to break: tests/botblitz-wall.test.mjs)
         const r = Math.floor((t - last) * RATE / STEP), pre = new Int32Array(J + 1); last = t; for (let j = 0; j < J; j++) pre[j + 1] = pre[j] + can[j];
         const nx = new Uint8Array(J); let any = 0; for (let j = 0; j < J; j++) { const x = (j - M) * STEP, d = Math.abs(x - T.x); if ((T.k === LASER ? d + LEAD.half <= T.w + LZ.edge : d >= T.w + LEAD.half) && pre[Math.min(J, j + r + 1)] - pre[Math.max(0, j - r)] > 0) { nx[j] = 1; any = 1; } }
         assert.ok(any, `${seed}, beat ${T.i}: no way for the leader of ${N}`); can = nx;

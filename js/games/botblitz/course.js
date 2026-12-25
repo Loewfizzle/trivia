@@ -2,8 +2,8 @@
 // (seed, index) — any order, the same beat, on the phone and on the server. All randomness: core/rng.js. A course is written for an EXPECTED army that it works out
 // from its own pairs: it never sees the player's.
 import { hashString, rngFrom } from '../../core/rng.js';
-import { ADD, SUB, MUL, DIV, GUN, PISTOL, RIFLE, MINIGUN, GATE_FIRST, GATE_EVERY, BLOB, UFO, BRUTE, ROGUES, ROCK, STEEL, RO, POD, STRAY, SPECIALS, DOCK, RAIN, ROCK_LANES, ROCK_W, ROCK_AT, ROCK_V, UF, BR, BR_HP, BD, AV, POD_W, STRAY_W, ROCKETS, ARC, SHIELD, MEGA, LASER, LZ, LEAD, BS_POD, REACH_MIN, cutAt, ZONES_N, LANE_HALF, COLS, LIT, COUNT_MAX, worthAt } from './tuning.js';
-import { applyGate, approach, isLive, div, halfWidth, reachOf, rateOf, colsOf, speedAt } from './army.js';
+import { ADD, SUB, MUL, DIV, GUN, PISTOL, RIFLE, MINIGUN, GATE_FIRST, GATE_EVERY, BLOB, UFO, BRUTE, ROGUES, ROCK, STEEL, RO, POD, STRAY, SPECIALS, DOCK, RAIN, ROCK_LANES, ROCK_W, ROCK_AT, ROCK_V, WALL, UF, BR, BR_HP, BD, AV, POD_W, STRAY_W, chipAt, ROCKETS, ARC, SHIELD, MEGA, LASER, LZ, LEAD, BS_POD, REACH_MIN, cutAt, ZONES_N, LANE_HALF, COLS, LIT, COUNT_MAX, worthAt } from './tuning.js';
+import { applyGate, approach, isLive, div, halfWidth, reachOf, rateOf, colsOf, speedAt, wallShots } from './army.js';
 
 /** P1's course (gates only, nothing to shoot): fixed in the tests, now started from one */
 export const TEST_SEED = 'bb-test-1';
@@ -11,7 +11,7 @@ export const TEST_SEED = 'bb-test-1';
 export const TOUR_SEED = 'bb-test-2';
 /** the speed proofs' courses: a × pair every time · the same with every enemy + pod on the screen */
 export const STRESS_SEED = 'bb-stress', COMBAT_SEED = 'bb-stress-combat';
-/** a course of ONE enemy: ONLY + its internal id (tuning.js#ENEMIES), `rock`, `steel`, `laser`, `door`, `avalanche` or `both` */
+/** a course of ONE enemy: ONLY + its internal id (tuning.js#ENEMIES), `rock`, `wall`, `steel`, `laser`, `door`, `avalanche` or `both` */
 export const ONLY = 'bb-only-';
 
 // ---- what a beat is made of. A thing: { k, x, back (FP before the pair's line), w, n (its number), v (what it gives) }
@@ -45,11 +45,11 @@ export const TEST_ROWS = T1.length;
 
 // ---- THE PLAN: what each beat is. PAIRS: G = ×2 | +N · P = ÷2 | −N (what a × gave is paid back) · B = by the expected army, G or P · D = both red, an even one: ÷ | a − of about half the expected army · E = an easy pair ·
 //      K = an easy one with a deadly side · f = a SMALL − that a committed army turns blue · g = RIFLE | ×2 · m = MINIGUN | +N · 0 – 3 = the safe opening
-//      WITHOUT A PAIR: R = numbered rocks · Y = gray steel · W + w = THE ROCK STORM · F = a crowd · L = a laser gate alone · d = a SHIELD's pod + strays · o + b = ROCKETS' or the ARC's pod, then THE BRUTE + his pack (m + b: the same behind the MINIGUN's pair) · v = THE UFO's swoop · A = THE AVALANCHE · O + * = MEGA BOT's pod + HIS STRETCH · T = the
+//      WITHOUT A PAIR: R = numbered rocks · Y = gray steel · W + w = THE ROCK STORM · F = a crowd · L = a laser gate alone · d = a SHIELD's pod + strays · o + b = ROCKETS' or the ARC's pod, then THE BRUTE + his pack (m + b: the same behind the MINIGUN's pair) · v = THE UFO's swoop · A = THE AVALANCHE · H = THE WALL (P3G) · O + * = MEGA BOT's pod + HIS STRETCH · T = the
 //      mothership's stop · _ = the empty beat after a ride
 //      BESIDE A PAIR stands ONE DANGER at most (P3B): r = a numbered rock (later two) · y = gray steel · U + u = THE UFO hunts (three pairs in a row, nothing else beside them) · a = the magenta ambush · l = a laser gate · z = TWO dangers that one move dodges (P3E) · . = none
 //      (THEN: the tour's own tail, after its last beat)
-const THEN = ['GPmbbbDfFP', 'GPBvvPobbD'], THEN_D = ['.r....ry.a', 'Uuu..r...y'];
+const THEN = ['GPmbbbDfHP', 'GPBvvPobbD'], THEN_D = ['.r....ry.a', 'Uuu..r...y'];
 /** THE TOUR (~2 min): each new thing alone first, then beside a pair, then all of it */
 const TOUR = '0123gGYEPRfWwGGPBvvDFPmbbEO**PLBobbGdPDfGAAAPO***P';
 const BESIDE = { 7: 'y', 13: 'a', 14: 'U', 15: 'u', 16: 'u', 19: 'r', 21: 'y', 29: 'y', 31: 'r', 35: 'a', 37: 'l', 38: 'r', 39: 'y', 44: 'z', 49: 'r' }, TOUR_D = [...TOUR].map((r, i) => BESIDE[i] || '.').join('');
@@ -186,6 +186,12 @@ export function avalanche(seed, i0, m, first) {
 }
 /** … and the rows of its `j`th beat */
 const rowsIn = (V, i, j, m) => V.rows.filter(([, d]) => Math.min(m - 1, Math.max(0, Math.ceil(d / GATE_EVERY) - 1)) === j).flatMap(([s, d]) => wall(s, (j + 1) * GATE_EVERY - d, i));
+/** THE WALL (P3G): four numbered rocks side by side for an expected army of `a` (tuning.js#WALL): the weakest in any lane, the others a little more each, dealt anew; r: 2 = the weakest, 1 = one of the others (for the rules' own cap: nothing ever shows it) */
+export function theWall(rand, a, i) {
+  const v = speedOf(i), n = Math.max(4, div(Math.min(...[WALL.army, 100].map(q => wallShots(Math.max(1, div(a * q, 100)), RIFLE, v))) * chipAt(i) * at(rand, ...WALL.tight), 100)), N = [n, ...WALL.over.map(([p, q]) => div(n * at(rand, p, q) + 99, 100))];
+  for (let j = 1; j < 4; j++) N[j] = Math.max(N[j], N[j - 1] + 1);
+  const back = WALL.back - div(ROCK_AT * WALL.v, v + WALL.v), L = deal(rand, [0, 1, 2, 3]); return L.map((lane, j) => ({ k: ROCK, x: ROCK_LANES[lane], back, w: ROCK_W, n: N[j], v: 0, r: j ? 1 : 2 })).sort((p, q) => p.x - q.x);
+}
 /** THE ROCK STORM: two beats without a pair. Gray steel comes down the outer lanes, left, right, left, right, STORM.step ticks apart; numbered ones fill the middle between them. (`back` counts from its FIRST beat's line; all are home before
  *  the next pair lights up) */
 export const STORM = Object.freeze({ from: 10300, step: 75, to: -25500 });
@@ -233,7 +239,8 @@ function beat(S, seed, i, role, d = '.', [ja, ma] = [0, 0]) {
   const rand = rngFrom(hashString(`${seed}:${i}`)), e = S.e, swap = at(rand, 0, 1);
   let two = null, kind = role, aim = 100, T = [], next = e, his = null, av = null;
   // THE AIM: of every three pairs one is written for a smaller army than the expected one, one for it, one for a bigger one
-  if ('GPBEKDfXx'.includes(role)) { if (S.k % 3 === 0) { const o = at(rand, 0, 5); S.aims = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]][o].map(j => (i < LEAN ? AIMS : LATE)[j]); } aim = S.aims[S.k % 3]; S.k++; if (i < 22 && role === 'P' && seed !== TOUR_SEED) aim = S.f <= 0 ? AIMS[0] : 100; }
+  // (THE FIRST WALL holds the place of its pair in this round of three: what comes after it is written as before)
+  if ('GPBEKDfXx'.includes(role) || (role === 'H' && i < firstOf(5))) { if (S.k % 3 === 0) { const o = at(rand, 0, 5); S.aims = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]][o].map(j => (i < LEAN ? AIMS : LATE)[j]); } aim = S.aims[S.k % 3]; S.k++; if (i < 22 && role === 'P' && seed !== TOUR_SEED) aim = S.f <= 0 ? AIMS[0] : 100; }
   let a = Math.max(4, div(e * aim, 100)); const f = fireAt(e, i, S.gun);
   // (THE BOSS's pairs, P3F: X blue, x red, whatever the army is)
   if (role === 'X') kind = 'G'; else if (role === 'x') kind = 'P';
@@ -260,6 +267,7 @@ function beat(S, seed, i, role, d = '.', [ja, ma] = [0, 0]) {
   }
   if (role === 'R') T = rocks(rand, e, i);
   else if (role === 'Y') T = grays(rand, i);
+  else if (role === 'H') { T = theWall(rand, e, i); next = div(e * 94, 100); }
   else if (role === 'W') { T = storm(rand, e, i); next = div(e * 94, 100); }
   else if (role === 'F') { const first = !S.crowds++; T = crowd(rand, e, i, first ? BLOB : S.crowds === 2 ? ROGUES : undefined); next = div(e * 95, 100); }
   else if (role === 'o') { const s = at(rand, 0, 1) ? 1 : -1; const sp = podOf(S); S.bt = { g: i, kind: sp === ARC ? 'arc' : 'rockets', e }; T = [pod(s * at(rand, 0, 1900), at(rand, 4, 6), sp, gunBack(i))]; }
@@ -304,14 +312,16 @@ const PAIRS = 'GPBDKfmE';
 const HUNT = ['B', 'D', 'f'], REST = ['P', 'D', 'B'];
 const deal = (rand, L) => { const U = [...L]; for (let j = U.length - 1; j > 0; j--) { const p = at(rand, 0, j); [U[j], U[p]] = [U[p], U[j]]; } return U; };
 /** the sector's beats in their order (P3E, the owner's plan: ONE new thing a ship): 0 + 1 are written out · an even one = the hunt, then a gun with its brute (the MINIGUN, a pod, in turn) · an odd one = THE AVALANCHE, then MEGA BOT. `R` the roles, `D` what the hunt puts beside them */
-export const avalancheBeats = k => (k < 5 ? 3 : k < 7 ? 4 : 5);
+export const avalancheBeats = k => (k < 5 ? 3 : 4);   // (P3G: never five any more, THE WALL took the last one's place)
 function compose(rand, k) {
   const p = rankOf(k);
   if (k < 2) return { R: [...(k ? 'GfPWwBKO**' : '0123gGREPF')], D: [] };
   const n = lenOf(k) - (isRide(k) ? 2 : 1), i0 = firstOf(k), him = hasMega(k), L = deal(rand, REST), H = deal(rand, HUNT);
   const head = him ? ['G', ...'A'.repeat(avalancheBeats(p))] : ['G', ...H, ...'v'.repeat(ufoBeats(i0 + 1))], mini = !him && (p >> 1) % 2 === 1;
   const tail = him ? ['O', ...'*'.repeat(megaBeats(i0 + n - 3))] : [...(mini ? `m${'b'.repeat(bruteBeats(i0 + n - 5))}` : 'obb'), L[2]];
-  const mid = []; for (let j = 0; head.length + mid.length + tail.length < n; j++) mid.push(L[j % 2]);
+  const wall = him && k >= WALL.from ? 1 : 0, mid = []; for (let j = 0; head.length + mid.length + tail.length + wall < n; j++) mid.push(L[j % 2]);
+  // (THE WALL, right before HIS POD: in the place of a pair with its rocks, from the third on of one of the avalanche's beats)
+  if (wall) mid.push('H');
   return { R: [...head, ...mid, ...tail], D: him ? [] : ['', 'U', 'u', 'u', 'v'] };
 }
 /** THE DANGERS BESIDE THE PAIRS: one each, dealt so that their shares hold over a run (DEAL, of a hundred pairs — the first pair of a sector stays clean), never one that would meet what stands before it */
@@ -323,6 +333,8 @@ function dangers(rand, S, k, { R, D }) {
   return R.map((role, j) => {
     // (THE UFO hunts beside the three pairs before his swoop: nothing else stands there — nor beside the MINIGUN's pair)
     if (D[j]) return D[j]; if (role === 'm') return '.'; if (j === z) return 'z';
+    // (THE WALL is the numbered rocks of the pair it took the place of: it counts as them)
+    if (role === 'H') { if (k < 7) { S.dc = { ...S.dc, r: (S.dc.r || 0) + 1 }; S.dn++; } return '.'; }
     const i = firstOf(k) + j, was = R[j - 1]; if (!PAIRS.includes(role) || j === 0 || i < 8) return '.';
     let best = '.', top = -1e9;
     for (const d of Object.keys(DEAL)) {
@@ -344,6 +356,7 @@ export function paper(L, i, a, p, q) {
       else if (T.k === BLOB || T.k === ROGUES) a -= div(Math.max(0, T.n - f) * Math.min(T.k === ROGUES ? w : T.w, w), 2 * w);
       else if (T.k === UFO) a -= div(a * 12, 100);
       else if (T.k === BRUTE) a -= div(a * 6, 100);
+      else if (T.k === ROCK && T.r) a -= T.r > 1 ? div(a * WALL.most, 100) : 0;   // (who faces the weakest loses his edges)
       else if (T.k === ROCK) a -= div(T.n + div(a * 30, 100), 6);
       else if (T.k === STRAY) a += div(T.v * 2, 3);
     }
@@ -420,6 +433,7 @@ function lone(seed, i) {
   if (id === 'ufo') { const u = c % 7; return u === 0 ? { ...more(), things: hunt(rand, a) } : u === 3 || u === 4 ? only() : more(); }
   // (THE AVALANCHE: a pair, its beats, two pairs)
   if (id === 'avalanche') { const m = c < 7 ? 3 : 4, u = c < 7 ? c % 7 : (c - 7) % 7, i0 = i - u; return u < m ? { ...only(...rowsIn(avalanche(seed, i0, m, c < 7), i, u, m)), av: u ? null : (V => ({ call: V.call, end: V.end, n: V.rows.length }))(avalanche(seed, i0, m, c < 7)), plan: 'A' } : more(); }
+  if (id === 'wall') return c % 2 ? only(...theWall(rand, 60 + 6 * i, i + 40)) : more();
   if (id === 'both') return u2(c) ? { ...more(), things: both(rand, a, i, 0) } : more();
   if (id === 'brute' || id === 'door') {
     const u = c % 14, g = u < 4 ? i - u : u >= 6 && u < 9 ? i - u + 6 : u >= 10 && u < 13 ? i - u + 10 : -1, kind = u < 4 ? 'mini' : u < 9 ? 'rockets' : 'arc', b = a - 4 * (i - g);

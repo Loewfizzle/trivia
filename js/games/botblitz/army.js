@@ -1,6 +1,6 @@
 // BOT BLITZ — THE ARMY's OWN MATHS (docs/botblitz.md "THE RULES"): its width + length by its count, how far it steers, its columns, what it shoots in one approach,
 // what a gate makes of it. PURE + integers: the engine, the course (what a pair is worth at the expected army), the autopilot + the picture all read this one file.
-import { MG, LANE_HALF, COUNT_MAX, BODIES, BOT_HALF, WIDTH_K, WIDE_K, WIDE_AT, LONG, LONG_K, REACH_MIN, SQUASH, ADD, SUB, MUL, DIV, COLS, COL_W, GUNS, LIT, SPEED, FAST } from './tuning.js';
+import { MG, RANGE, ROCK_D, WALL, LANE_HALF, COUNT_MAX, BODIES, BOT_HALF, WIDTH_K, WIDE_K, WIDE_AT, LONG, LONG_K, REACH_MIN, SQUASH, ADD, SUB, MUL, DIV, COLS, COL_W, GUNS, LIT, SPEED, FAST } from './tuning.js';
 
 /** whole division, down */
 export const div = (a, b) => Math.floor(a / b);
@@ -43,6 +43,8 @@ export function approach(n, g, v = SPEED) {
   for (let c = 0; c < m; c++) if (colAt(cx, l, r, c, m) > 0) on++;
   return { all, face: m ? div(all * on, m) : 0 };
 }
+/** THE WALL (P3G): the shots an army of `n` with the gun `g` still lands on the ONE rock it faces, from `late` ticks after the wall came into reach until its front touches it (one shot less than there may be, never under one) */
+export const wallShots = (n, g, v, late = WALL.late) => Math.max(1, div(rateOf(g, colsOf(n)) * Math.max(0, div(RANGE - halfLength(n) - ROCK_D, v + WALL.v) - late), 3600) - 1);
 /** a gate on a count: ÷ floors, but never takes the leader (P3C: 1 stays 1) · a − that leaves nobody = 0 (a DIRECT HIT on him: the engine's own word for it) · never over COUNT_MAX · a gun gate leaves the count */
 export function applyGate(count, op, n) {
   const v = op === ADD ? count + n : op === SUB ? count - n : op === MUL ? count * n : op === DIV ? Math.max(count < 1 ? 0 : 1, div(count, n)) : count;

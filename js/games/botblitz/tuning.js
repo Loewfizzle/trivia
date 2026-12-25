@@ -1,7 +1,7 @@
 // BOT BLITZ — EVERY NUMBER OF THE RULES (docs/botblitz.md "THE RULES" · "THE GUNS" · "THE ENEMIES"): integers only, FP = 1000 to the unit. Nothing here knows
 // a frame, a clock or a screen; the view's own numbers live with the view.
 /** the version of these rules: in every run + its hash (a run is only ever replayed by its own) */
-export const RULES = 9;
+export const RULES = 10;
 export const TICK_HZ = 60;
 export const TICK_MS = 1000 / TICK_HZ;
 /** positions: 1000 = one unit */
@@ -62,6 +62,10 @@ export const ENEMIES = Object.freeze(['blob', 'ufo', 'brute', 'rogues'].map(id =
 export const isEnemy = k => k >= BLOB && k <= ROGUES;
 /** THE ROLLING ROCKS: four lanes, how wide (half) + deep, how fast they roll at you a tick, from how far ahead they roll (2.7 s of it; they are in sight before that), the overlap that is free */
 export const ROCK_LANES = Object.freeze([-3375, -1125, 1125, 3375]), ROCK_W = 950, ROCK_D = 900, ROCK_V = 40, ROCK_AT = 26000, ROCK_FREE = 300;
+/** THE WALL (P3G, the owner): four numbered rocks in one row, one in each lane, on a beat of their own. They roll `v` a tick and meet the army `back` before that beat's line · at `tell` ahead the numbers are set + shown · `army` % of the expected army, `late` ticks after the
+ *  wall came into reach (0.7 s), still breaks the weakest: that is its number (`tight` % of what it can shoot), the other three are `over` % of it · WHERE THE LEADER STANDS DECIDES (as with the door + THE BOSS): every gun is on the rock he faces; before a crack the fire is spread over all four · a rock shot down
+ *  opens its lane: who faces it as the wall arrives loses `most` % of the army at most · `from` = the first sector that has one */
+export const WALL = Object.freeze({ from: 3, v: 12, back: 1000, tell: 19500, army: 60, late: 42, tight: Object.freeze([84, 94]), over: Object.freeze([[118, 126], [138, 150], [160, 175]].map(Object.freeze)), most: 14 });
 /** what a rock costs (P3B: it hurts a big army too): a NUMBERED one the number left + ROCK_PCT % of the army (by the part of its number that is left), both × the share of the rock the army covers ·
  *  GRAY STEEL has no number and can't be shot: STEEL_PCT % of the army × that share, never the last drone — but it rolls on to the leader (LEAD) · only MEGA BOT breaks it, with his laser or his body */
 export const ROCK_PCT = 30, STEEL_PCT = 20;
@@ -80,7 +84,7 @@ export const BR_HP = Object.freeze({ mini: 60, rockets: 240, arc: 215, mega: 12 
 export const BD = Object.freeze({ hp: 70, swap: 75, lift: 18 });
 /** THE AVALANCHE (P3E): beats without a pair. Rows of gray steel, each fills HALF the road (two lanes that touch), `turn` % of them the other half than the row before. The shout comes `call` ticks before the pair in front of it is passed, the first row meets you `lead` ticks after that pair;
  *  `first` rows `step1` ticks apart the first time, later as many as fit, one steady pace (`tempo2` for the second one, `tempo` from the third on: from … to ticks between two rows) drawn for each · `end` = how far behind the leader the last row has to be */
-export const AV = Object.freeze({ call: 60, lead: 130, first: 5, step1: 66, tempo2: Object.freeze([46, 52]), tempo: Object.freeze([43, 50]), turn: 70, end: 2500 });
+export const AV = Object.freeze({ call: 60, lead: 130, first: 5, step1: 66, tempo2: Object.freeze([44, 48]), tempo: Object.freeze([45, 51]), turn: 70, end: 2500 });
 /** RAMPAGE (P3E): `need` right picks in a row (the first `free` pairs + the weapon gates count neither way) → `ticks` of minigun fire at the nearest enemy or numbered rock ANYWHERE across the road, else at the gate you face; the next ship pays double */
 export const RG = Object.freeze({ need: 7, free: 4, ticks: 300 });
 /** the ROGUES: they start running RUN_AT ahead, V a tick towards you, HOME a tick across */

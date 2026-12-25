@@ -13,7 +13,7 @@ export const MIN = [0, 3600, 5400, 7200, 10800, 14400], CLOCK = ['0:00', '1:00',
 const slot = t => { let j = 0; while (j < 5 && t >= MIN[j + 1]) j++; return j; };
 
 function play(E, K, B, C, w, r) {
-  const run = E.createRun({ seed: `hunt-${r}` }), h = B.createHuman({ who: '', ...WHO[w][1] }), h2 = WHO[w][2] ? B.createHuman({ who: '', ...WHO[w][2] }) : null, o = { t: 0, by: 0, tail: 0, near: 0, live: 0, gap: 0, pairs: MIN.map(() => [0, 0, 0, 0, 0]), rel: MIN.map(() => []), loss: {}, mega: 0, pods: 0, rain: [], ufo: [0, 0, 0, 0, 0, 0], stole: [], br: {}, reach: {}, guns: {}, first: 0, score: 0, top: 0, peak: 0, cracks: 0, mends: 0, crackBy: {}, late: 0 };
+  const run = E.createRun({ seed: `hunt-${r}` }), h = B.createHuman({ who: '', ...WHO[w][1] }), h2 = WHO[w][2] ? B.createHuman({ who: '', ...WHO[w][2] }) : null, o = { t: 0, by: 0, tail: 0, near: 0, live: 0, gap: 0, pairs: MIN.map(() => [0, 0, 0, 0, 0]), rel: MIN.map(() => []), loss: {}, mega: 0, pods: 0, rain: [], ufo: [0, 0, 0, 0, 0, 0], stole: [], br: {}, reach: {}, guns: {}, first: 0, score: 0, top: 0, peak: 0, cracks: 0, mends: 0, crackBy: {}, late: 0, walls: [], wt: 0 }; let W = null;
   const back = new Int32Array(180), ev = []; let calm = 0, seen = -1, rained = 0, from = 0; const met = new Map();
   while (!E.isOver(run) && run.t < 60 * 900) {
     back[run.t % 180] = run.count; E.steer(run, (h2 && run.boss ? h2 : h)(run)); ev.length = 0; E.step(run, ev);
@@ -26,6 +26,8 @@ function play(E, K, B, C, w, r) {
       // (each brute by what the army had when he came into reach — or got while he was there)
       if (T.k === K.BRUTE && T.st && !T.g) { const w = run.sp === K.ROCKETS ? 'rockets' : run.sp === K.ARC ? 'arc' : run.mini > 0 ? 'minigun' : run.sp === K.MEGA ? 'mega' : 'none', m = met.get(T.id); if (!m) met.set(T.id, { w, t: run.t, end: 0 }); else if (m.w === 'none' && w !== 'none' && run.t - m.t < 40) m.w = w; }
     }
+    // THE WALL (P3G): which rock he opened it with, what it took — and whether it was the end (the last thing that hit him before he fell, within 4 s of it)
+    if (W && (run.things.every(T => !T.r || T.k !== K.ROCK || T.y - run.y < -1200))) { W.lost = Math.max(0, W.from - run.count) / Math.max(1, W.from); o.walls.push(W); W = null; }
     if (!run.dk) { o.live++; if (danger) o.near++; } if (danger || pull) calm = 0; else o.gap = Math.max(o.gap, ++calm);
     if (lit && R.i !== seen) {
       seen = R.i; const P = C.planAt(run.seed, R.i); o.rel[slot(run.t)].push(run.count / P.e);
@@ -34,6 +36,7 @@ function play(E, K, B, C, w, r) {
     // (while a special runs: is an enemy — not a rock — within its range?)
     if (!run.dk) { const w = run.sp === K.ROCKETS ? 'rockets' : run.sp === K.ARC ? 'arc' : run.mini > 0 && !run.sp ? 'minigun' : ''; if (w) { const q = o.reach[w] || (o.reach[w] = [0, 0]); q[1]++; if (run.things.some(T => K.isEnemy(T.k) && E.isTarget(T) && T.y - run.y > -300 && T.y - run.y < K.RANGE)) q[0]++; } }
     for (const e of ev) {
+      if (e.k === 'wall') W = { from: run.count, best: 0, open: 0, cr: 0, end: 0 }; else if (W && e.k === 'down' && e.through) { W.open = 1; W.best = e.through === 2 ? 1 : 0; } else if (W && e.k === 'crack' && e.by === K.BY + K.ROCK) { W.cr = 1; o.wt = run.t; } else if (e.k === 'out' && W && e.by === K.BY + K.ROCK) { W.end = 1; }
       // THE BOSS (P3F): how he was met, how it ended
       if (e.k === 'boss') o.boss = { at: run.t, army: run.count, cr: o.fix || run.cr, sh: run.sp === K.SHIELD || !!o.pod, win: 0, away: 0, end: 0, C: 0 }; else if (!run.boss && run.bd && e.k === 'special' && e.s === K.SHIELD) o.pod = 1; else if (!run.boss && run.bd && e.k === 'repair') o.fix = 1;
       if (e.k === 'bossdown') { o.boss.win = run.boss.t; o.boss.end = run.count; } else if (e.k === 'away') { o.boss.away = 1; o.boss.end = run.count; o.boss.C = run.boss.C; }
@@ -46,6 +49,7 @@ function play(E, K, B, C, w, r) {
     }
     if (run.t % 60 === 0) for (const T of run.things) if (T.k === K.POD && T.v === K.MEGA && !T.met) { T.met = 1; o.pods++; }
   }
+  if (W) { W.lost = Math.max(0, W.from - run.count) / Math.max(1, W.from); o.walls.push(W); }
   for (const m of met.values()) (o.br[m.w] || (o.br[m.w] = [])).push([m.end ? m.end - m.t : 0, m.hit || 0]);
   o.t = run.t; o.tail = run.t > 180 ? back[run.t % 180] : 0; o.score = E.scoreOf(run); o.top = run.peak >= K.COUNT_MAX ? 1 : 0; o.peak = run.peak; o.cracks = run.cracks; o.mends = run.mends; return o;
 }
@@ -78,5 +82,6 @@ if (!isMainThread) {
     const M = L.filter(o => o.boss), W = M.filter(o => o.boss.win), Aw = M.filter(o => o.boss.away), five = (l, f = 1) => [0.1, 0.25, 0.5, 0.75, 0.9].map(p => (f === 1 ? q(l, p) : (q(l, p) / f).toFixed(1))).join(' / ');
     if (M.length) { console.log(`${''.padEnd(13)} THE BOSS: ${M.length} of ${L.length} met him (at ${clock(q(M.map(o => o.boss.at), 0.5))}) · won ${pc(W.length, M.length)} · died in the fight ${pc(M.length - W.length - Aw.length, M.length)} · he got away ${pc(Aw.length, M.length)} · a win after ${five(W.map(o => o.boss.win), 60)} s (10 / 25 / 50 / 75 / 90 %) · a winner's run ends at ${[0.25, 0.5, 0.75].map(p => clock(q(W.map(o => o.t), p))).join(' / ')}`);
       console.log(`${''.padEnd(13)} his army at the arrival ${five(M.map(o => o.boss.army))} · at the end of a won fight ${five(W.map(o => o.boss.end))} · of a lost one ${q(Aw.map(o => o.boss.end), 0.5)} (the core had ${q(Aw.map(o => o.boss.C), 0.5)} left) · cracked as his sector began ${pc(M.filter(o => o.boss.cr).length, M.length)} · took the SHIELD ${pc(M.filter(o => o.boss.sh).length, M.length)}`); }
+    const Z = L.flatMap(o => o.walls), S = l => l.sort((a, b) => a - b); if (Z.length) { const lost = S(Z.map(z => 100 * z.lost)); console.log(`${''.padEnd(13)} THE WALL: ${(Z.length / L.length).toFixed(1)} a run (${pc(L.filter(o => o.walls.length).length, L.length)} of the runs met one) · opened ${pc(Z.filter(z => z.open).length, Z.length)}, with the weakest rock ${pc(Z.filter(z => z.best).length, Z.length)} · costs ${q(lost, 0.5).toFixed(0)} % of the army (${q(lost, 0.25).toFixed(0)} – ${q(lost, 0.75).toFixed(0)}, top 5 % ${q(lost, 0.95).toFixed(0)}) · cracks him ${pc(Z.filter(z => z.cr).length, Z.length)} · the end of ${pc(L.filter(o => o.walls.some(z => z.end)).length, L.length)} of the runs`); }
   });
 }
