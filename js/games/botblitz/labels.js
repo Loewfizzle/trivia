@@ -27,7 +27,7 @@ export function createLabels(uView) {
   /** how wide "+26 BOTS" is at this height · its middle so that all of it is on the page */
   const botsW = (v, cap, sign) => { const s = cap / CAP; return wide(spell(v, sign), s) + (SPACE * CAP + BOTS_AT.w * WORD) * s; }, keep = (v, x, cap, sign) => { const w = A ? botsW(v, cap * 1.2, sign) / 2 + 8 : 60; return Math.max(w, Math.min(tag.w - w, x)); };
   const api = {
-    mesh, ready: () => !!A,
+    mesh, ready: () => !!A, signs: () => A && A.t,
     begin() { n = 0; },
     /** the whole number `v`, its middle at (x, y) css px, its digits `cap` px tall, white (or `c`) on the outline colour `ink`; `sign` 10 = + · 11 = − · 12 = × → its width */
     num(v, x, y, cap, ink, al = 1, sign = -1, c = WHITE) { if (!A || al < 0.02) return 0; const s = cap / CAP, m = spell(v, sign), w = wide(m, s); row(m, x - w / 2, y, s, c, ink, al); return w; },

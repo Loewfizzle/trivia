@@ -39,7 +39,7 @@ if (!isMainThread) {
   const got = Array.from({ length: SPREAD || WHO.length }, () => []);
   await Promise.all(jobs.filter(j => j.length).map(j => new Promise((ok, no) => { const W = new Worker(fileURLToPath(import.meta.url), { workerData: { dir, jobs: j, spread: SPREAD, cap: Number(opt('cap', 1e6)) * 60 } }); W.on('message', L => { for (const [w, r, o] of L) got[w][r] = o; ok(); }); W.on('error', no); })));
   const q = (L, p) => (L.length ? [...L].sort((a, b) => a - b)[Math.min(L.length - 1, Math.floor(L.length * p))] : 0), sum = L => L.reduce((a, b) => a + b, 0), per = (a, b) => (100 * a / Math.max(1, b)).toFixed(0);
-  const clock = t => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`, by = { 2: '−', 4: '÷', 11: 'green', 12: 'saucer', 13: 'walker', 14: 'magenta', 15: 'rock', 18: 'laser' };
+  const clock = t => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`, by = { 2: '−', 4: '÷', 11: 'green', 12: 'UFO', 13: 'brute', 14: 'magenta', 15: 'rock', 18: 'laser' };
   if (SPREAD) {
     // (a course's own difficulty = how long 24 players of the same skill live on it at the middle; what luck alone would give: the same 24 × SPREAD lives dealt out again at random)
     const med = got.map(L => q(L.map(o => o.t), 0.5)), all = got.flat().map(o => o.t); let s = 7; const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647, luck = got.map(() => q(Array.from({ length: RUNS }, () => all[Math.floor(rnd() * all.length)]), 0.5));

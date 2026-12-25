@@ -57,7 +57,7 @@ export function createHud({ src }) {
     q.geo.instanceCount = j; upload(q.a.aR, j * 4); upload(q.a.aU, j * 4); wide = w;
   }
   return {
-    scene, cam, bake, tagH: TAG_H, uView,
+    scene, cam, bake, tagH: TAG_H, uView, digits: () => tex,
     /** the special's tag at (x, y), `left` 0 … 1 of its time · not called = not there */
     special(on, x = 0, y = 0, left = 0, s = 1, a = 1) { sp.visible = on; if (on) { sU.uAt.value.set(x, y, s); sU.uBar.value = Math.max(0, left); sU.uA.value = a; } },
     size(w, h) { vw = w; vh = h; uView.value.set(2 / w, 2 / h); },

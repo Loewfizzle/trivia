@@ -66,7 +66,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     vw = Math.max(1, w); vh = Math.max(1, h); dpr = Math.min(d || 1, 3); aspect = vw / vh;
     renderer.setSize(Math.round(vw * dpr), Math.round(vh * dpr), false);
     const k = Math.min(TIERS[2].dpr, dpr, capDpr || 9); rt.setSize(Math.max(2, Math.round(vw * k)), Math.max(2, Math.round(vh * k)));
-    cam.aspect = aspect; hud.size(vw, vh); hud.bake(); sizeScene();
+    cam.aspect = aspect; hud.size(vw, vh); hud.bake(); renderer.initTexture(hud.digits()); sizeScene();
   }
   const set = (u, a) => u.value.set(a[0], a[1], a[2]);
   function zone(id) {
@@ -291,8 +291,9 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     /** every program compiled + every picture on the GPU before the first frame counts */
     warm() {
       renderer.compile(scene, cam); renderer.compile(glowScene, cam); renderer.compile(outScene, outCam); renderer.compile(hud.scene, hud.cam);
-      // (every enemy, rock, pod + effect really DRAWN once, unseen: its picture + its numbers are on the phone's GPU before the run starts — the first saucer is no hitch)
+      // (every enemy, rock, pod + effect really DRAWN once, unseen: its picture + its numbers are on the phone's GPU before the run starts — the first of each is no hitch)
       const away = foes.warm(), beams = lasers.warm(), ships = ship.warm(), ray = beam.warm(); fx.warm(); if (lead) { lead.show(true); lead.frame(0, 0, 0, 0, 0, 0.01, 0, 0, { gun: 0, run: 0, roll: 0 }); } if (mega) { mega.show(true); mega.place(0, 6, 0, 0, 0, 0.01); }
+      if (labels.signs()) renderer.initTexture(labels.signs());   // (P3D: the signs of the numbers over the enemies; the count's own digits go there as they are painted — whichever was seen first cost a frame of 33 ms on a slow phone)
       bloom.prepare(glowScene, cam);   // (always: a run that starts on Mars comes to three zones that glow)
       renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(outScene, outCam); away(); beams(); ships(); ray(); if (mega) mega.show(false);
     },
