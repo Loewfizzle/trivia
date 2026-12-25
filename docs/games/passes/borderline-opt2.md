@@ -31,6 +31,7 @@ Not changed, as decided: the outline for a missed one is not explained in words;
 - `e2e-borderline-match.mjs --only=solo` (13, three new): STUDY in a real room, a refresh, out by the menu without a question.
 - 60 fps at `--cpu 4`, 3x, half of Africa lit: HOLOGRAM 59.8, SUNRISE 59.7; the ways and the held continent with its names 59.5 to 59.9; the finish 59.9 (`borderline-study-speed.mjs`, new).
 - **THE DAILY DID NOT MOVE**: sixty playing days dealt AND played through (every step's time) by the code before this pass (bc7afb7e) and by this one: byte for byte the same. No file under `api/`, no `daily-run.js`, `countries.js`, `questions.js` changed.
+- Last, each alone, the emulator's rules the same before and after every one: the match's fast 13, next 10, ten 8, solo 13; `e2e-borderline-daily` 53, `e2e-borderline-live` 46, `daily-borderline.test` 8; the smoke test 46. The lab's checks 210. The unit suite 4,618. No red.
 - The pictures: Downloads\NEON\borderline-shots\OPT-2.
 
 ## Reds met, each with its cause
