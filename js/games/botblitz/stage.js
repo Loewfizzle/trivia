@@ -66,7 +66,7 @@ export function createStage(app, o = {}) {
   /** a word that shows for a moment, then goes (one write each way) */
   const flash = (n, ms) => { clearTimeout(n.bbT); n.classList.add('is-on'); n.bbT = setTimeout(() => n.classList.remove('is-on'), ms); }, hush = n => { clearTimeout(n.bbT); n.classList.remove('is-on'); };
   /** a word at the top, under the score, for `ticks` of the run (one at a time): MEGA BOT! · AVALANCHE! (a white word, a red edge) · RAMPAGE! (gold) */
-  function call(text, kind, ticks, low = false) { shout.textContent = text; shout.classList.toggle('is-low', low); shout.classList.toggle('is-red', kind === 'red'); shout.classList.toggle('is-gold', kind === 'gold'); shoutAt = run.t; shoutT = ticks; shout.classList.add('is-on'); }
+  function call(text, kind, ticks, low = false) { shout.textContent = text; shout.classList.toggle('is-low', low); shout.classList.toggle('is-red', kind === 'red'); shout.classList.toggle('is-gold', kind === 'gold'); shout.classList.toggle('is-dark', kind === 'dark'); shoutAt = run.t; shoutT = ticks; shout.classList.add('is-on'); }
   /** ARMOR REPAIRED (P3E, the owner): as the last plate snaps on — on a ride in the middle, under the bots she counts; else up in the sky, clear of the score + the road */
   function mended() { if (quiet || state !== 'run') return; const ride = run.dk > 0 && run.dl === DOCK.ride; mendW.classList.toggle('is-sky', !ride); flash(mendW, 1200); if (lastToo) { lastToo = false; lastWord('LAST REPAIR', !ride, true); } }
   function lastWord(text, sky, under) { lastW.textContent = text; lastW.classList.toggle('is-none', text[0] === 'N'); lastW.classList.toggle('is-sky', sky); lastW.classList.toggle('is-under', under); flash(lastW, 1250); }
@@ -156,7 +156,7 @@ export function createStage(app, o = {}) {
       }
       // THE BOSS (P3F): his word as the claws snap open · he flies off · OVERTIME, gold + big, in the ride (then it stands in the place of the word SCORE)
       if (e.k === 'boss') bossAt = run.t;
-      if (e.k === 'away') { say.textContent = 'He got away'; call('HE GOT AWAY', '', 110, true); }
+      if (e.k === 'away') { say.textContent = 'He got away'; call('HE GOT AWAY', 'dark', 110, true); }
       if (e.k === 'bossdown') say.textContent = `Boss destroyed. Plus ${nice(e.to - e.from)}`;
       if (e.k === 'core') say.textContent = 'The core'; if (e.k === 'warn') say.textContent = e.mega ? 'Mega laser. Into the gap' : `Laser ${e.x > 0 ? 'right' : 'left'}`;
       if (e.k === 'mega') { say.textContent = 'Mega bot'; call('MEGA BOT!', '', 72); }
@@ -235,7 +235,7 @@ export function createStage(app, o = {}) {
     await Promise.race([Promise.all([view.heroReady, view.foesReady, o.sound]), wait(4000)]);
     for (let i = 0; i < 60 && !view.ready(); i++) await wait(50);
     if (dead) return;
-    view.warm(); reset(!stress && !o.jump); el.classList.add('is-ready');
+    view.warm(); await card.warm(); if (dead) return; reset(!stress && !o.jump); el.classList.add('is-ready');
     if (o.show === 'ends') { title.classList.add('is-off'); ends(); } else if (stress || o.auto || o.jump) begin();
     if (combat) for (let i = 0; i < 300; i++) advance(DT + 1e-9, true);   // (full from its first frame)
     raf = requestAnimationFrame(loop);

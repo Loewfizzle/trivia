@@ -52,7 +52,9 @@ export function endCard({ onAgain }) {
     h('div.bb-fin-go', again), h('div.final-links', share, h('i.final-div', { 'aria-hidden': 'true' }), h('a.final-link', { href: '/' }, icon('city'), h('span', 'CITY')))));
   /** a line as big as it may be on ONE line: `k` = how wide one of its letters is (em) */
   const line = (n, text, k) => { n.textContent = text; n.style.setProperty('--n', String((text.length * k).toFixed(2))); };
-  return {
+  const api = {
+    /** WARMED UP while the game loads (its glows cost the graphics chip 0.2 s the first time they are drawn): drawn once, all but unseen, with every letter it may need */
+    async warm() { for (const boss of [0, 2]) { api.fill({ score: 1234567, best: 890, by: 0, boss, overtime: 60, isNew: !boss, was: 890, peak: 1234, place: 'WARP TUNNEL', ticks: 4000 }); el.classList.add('is-warm'); await new Promise(r => { const t = setTimeout(r, 250); requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); }))); }); } el.classList.remove('is-warm'); },
     el, fill(d) {
       line(cause, titleOf(d.by, d.boss), 0.86); cause.classList.toggle('is-gold', d.boss === 2); line(score, num(d.score), 0.62); line(best, recordLine(d), d.isNew ? 0.8 : 0.78); best.classList.toggle('is-new', !!d.isNew);
       time.textContent = clockOf(d.ticks || 0); place.textContent = d.place; peak.textContent = num(d.peak);
@@ -60,4 +62,5 @@ export function endCard({ onAgain }) {
     show() { el.inert = false; el.removeAttribute('aria-hidden'); el.classList.add('is-on'); }, hide() { clearTimeout(t); word.textContent = 'SHARE'; el.inert = true; el.setAttribute('aria-hidden', 'true'); el.classList.remove('is-on'); },
     dispose() { clearTimeout(t); el.remove(); },
   };
+  return api;
 }

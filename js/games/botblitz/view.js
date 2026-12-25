@@ -18,7 +18,7 @@ import { createQuake } from './quake.js';
 import { createBeam, HANG } from './beam.js';
 import { createLasers } from './lasers.js';
 import { createBoss } from './bossview.js';
-import { fighting, targetOf } from './fight.js';
+import { fighting, targetOf, DYING } from './fight.js';
 import { createShip } from './ride.js';
 import { poseOf, HOVER } from './pose.js';
 import { halfWidth, halfLength, leftAt, rightAt, colAt, isLive } from './army.js';
@@ -278,7 +278,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       fx.frame(dt, lastRoll, s.x, Math.min(R[0], 4.4), s.run ? (1 - o) * Math.min(1, Math.max(0, (army - 2) / 8)) : 0);
       aim(Math.min(dt, 0.05), s.x);
       if (boss) { boss.frame(run, s.a || 0, dt, cam, world.skyU.uTop.value, world.skyU, spotPx, labels, s.x, over === 0); shake = Math.max(shake, boss.shake()); const q = boss.aim(), row = nextRow(run); skyT = !!q && over === 0 && fighting(run) && !!targetOf(run) && !(row && isLit(run, row)); if (q) skyAt(q[0], q[1]); }
-      world.frame(dist, X[0], time); gates.frame(run.rows, s.y, time, run.boss && fighting(run) ? (run.boss.ph ? 23.6 : 23.6 * Math.max(0, (run.boss.t - 128) / 22)) : o > 0.4 ? 30 : 37 + 7 * Math.min(1, run.count / 30), LIT / FP, s.x > 0 ? 1 : -1);
+      world.frame(dist, X[0], time); gates.frame(run.rows, s.y, time, run.boss && run.boss.ph < DYING ? (run.boss.ph ? 23.6 : 23.6 * Math.max(0, (run.boss.t - 128) / 22)) : o > 0.4 ? 30 : 37 + 7 * Math.min(1, run.count / 30), LIT / FP, s.x > 0 ? 1 : -1);
 
       // the count spins to its new number; its punch + its gold / red fade
       if (spinT < SPIN_S) { spinT += dt; const t = Math.min(1, spinT / SPIN_S), e = 1 - (1 - t) * (1 - t) * (1 - t), was = shownN; shownN = t >= 1 ? toN : Math.round(fromN + (toN - fromN) * e); if (shownN !== was && onTick) onTick(shownN, toN > fromN); }

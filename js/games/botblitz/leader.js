@@ -14,8 +14,8 @@ export const HAND = Object.freeze([[0.74, 0.82, 1.0], [0.74, 0.82, 1.35], [0.8, 
 const TILT = 0.7, MID = 0.6, R = 0.411, PARTS = 12, PLATE0 = 5, GUN0 = 9;
 /** THE REPAIR: a plate starts every … s, its flight takes … */
 const SNAP = 0.085, FLY = 0.17;
-/** THE WRECK (P3F, the end card's picture): where each piece lies, from the middle of the heap (its own units): across, up, towards you, turned (x, y, z). The head's two halves lean on each other, the eye looks at you */
-const WRECK = [[0.2, 0.4, 0, -0.25, -0.1, -0.22], [-0.5, 0.24, 0.42, -0.5, 0.25, 1.5], [0.02, 0.17, 0.72, 1.25, 0.2, 0.3], [0.86, 0.19, -0.05, 0.5, 0.8, 1.3], [-0.9, 0.18, 0.3, 0.3, -0.6, -1.2], [1.12, 0.1, 0.58, 1.5, 0.3, 0.4], [-1.2, 0.1, -0.25, 1.4, 0.9, -0.3], [0.62, 0.09, 0.95, -1.4, 0.2, 0.2], [-0.55, 0.1, 0.95, 1.6, -0.5, 0.1], [0.62, 0.13, 0.42, 0, 1.15, 1.45]];
+/** THE WRECK (P3F, the end card's picture): where each piece lies, from the middle of the heap (its own units): across, up, towards you, turned (x, y, z). His head lies there tipped over, cracked down the middle, the eye looks at you */
+const WRECK = [[0.12, 0.49, 0.22, -0.35, 0.22, 0.55], [-0.28, 0.31, 0.38, -0.35, 0.22, 0.45], [0.02, 0.17, 0.72, 1.25, 0.2, 0.3], [0.86, 0.19, -0.05, 0.5, 0.8, 1.3], [-0.9, 0.18, 0.3, 0.3, -0.6, -1.2], [1.12, 0.1, 0.58, 1.5, 0.3, 0.4], [-1.2, 0.1, -0.25, 1.4, 0.9, -0.3], [0.62, 0.09, 0.95, -1.4, 0.2, 0.2], [-0.55, 0.1, 0.95, 1.6, -0.5, 0.1], [0.62, 0.13, 0.42, 0, 1.15, 1.45]];
 
 /** the pieces as one: position · normal · aK (the part, what it is: 0 his body · 1 a plate · 2 the gun's steel · 3 its dark parts) · aE (a plate: how far from its edge) */
 function build(glb) {
@@ -123,7 +123,7 @@ export async function createLeader(S) {
         E.set(p.a.x, p.a.y, p.a.z); q0.makeRotationFromEuler(E); q0.scale(dir.set(p.k, p.k, p.k)); q0.setPosition(mid[i].x, mid[i].y, mid[i].z); q1.makeTranslation(-mid[i].x, -mid[i].y, -mid[i].z); q0.multiply(q1); M[i].multiplyMatrices(root, q0); q1.makeTranslation(p.o.x, p.o.y, p.o.z); M[i].premultiply(q1);
       }
       U.uCr.value = cracked ? 1 : 0; U.uWhite.value = Math.max(white, s.blink || 0); U.uDead.value = laid; U.uPh.value = time * 11; U.uRun.value = ended ? 0 : s.run;
-      const o = cracked ? [0.9, 0.95, 1] : [0.025, 0.05, 0.19]; U.uEdge.value.set(o[0], o[1], o[2]);
+      const o = laid ? [0.42, 0.6, 0.95] : cracked ? [0.9, 0.95, 1] : [0.025, 0.05, 0.19]; U.uEdge.value.set(o[0], o[1], o[2]);
       const h = Math.max(0, 1 - y / 3); shadow.material.uniforms.uAt.value.set(x + 0.08, f - 0.06, (laid ? 3 : 1.25) * k, (laid ? 2.4 : 1.05) * k); shadow.material.uniforms.uC.value.w = h * (laid ? 0.8 : ended ? Math.max(0, 1 - ended * 3) : 1);
       ring.material.uniforms.uAt.value.set(x, f, 1.62, 1.62); const c = ring.material.uniforms.uC.value; if (cracked) c.set(1, 0.2, 0.24, 1); else c.set(0.55, 0.97, 1, 1); c.w = (s.ring == null ? 1 : s.ring) * (ended ? Math.max(0, 1 - ended * 4) : 1); ring.visible = ringG.visible = c.w > 0.01;
       return done;
