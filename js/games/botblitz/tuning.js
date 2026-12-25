@@ -1,7 +1,7 @@
 // BOT BLITZ — EVERY NUMBER OF THE RULES (docs/botblitz.md "THE RULES" · "THE GUNS" · "THE ENEMIES"): integers only, FP = 1000 to the unit. Nothing here knows
 // a frame, a clock or a screen; the view's own numbers live with the view.
 /** the version of these rules: in every run + its hash (a run is only ever replayed by its own) */
-export const RULES = 10;
+export const RULES = 11;
 export const TICK_HZ = 60;
 export const TICK_MS = 1000 / TICK_HZ;
 /** positions: 1000 = one unit */
@@ -64,8 +64,8 @@ export const isEnemy = k => k >= BLOB && k <= ROGUES;
 export const ROCK_LANES = Object.freeze([-3375, -1125, 1125, 3375]), ROCK_W = 950, ROCK_D = 900, ROCK_V = 40, ROCK_AT = 26000, ROCK_FREE = 300;
 /** THE WALL (P3G, the owner): four numbered rocks in one row, one in each lane, on a beat of their own. They roll `v` a tick and meet the army `back` before that beat's line · at `tell` ahead the numbers are set + shown · `army` % of the expected army, `late` ticks after the
  *  wall came into reach (0.7 s), still breaks the weakest: that is its number (`tight` % of what it can shoot), the other three are `over` % of it · WHERE THE LEADER STANDS DECIDES (as with the door + THE BOSS): every gun is on the rock he faces; before a crack the fire is spread over all four · a rock shot down
- *  opens its lane: who faces it as the wall arrives loses `most` % of the army at most · `from` = the first sector that has one */
-export const WALL = Object.freeze({ from: 3, v: 12, back: 1000, tell: 19500, army: 60, late: 42, tight: Object.freeze([84, 94]), over: Object.freeze([[118, 126], [138, 150], [160, 175]].map(Object.freeze)), most: 14 });
+ *  opens its lane: who faces THE WEAKEST's as the wall arrives loses nobody (P4A, the owner: a right pick costs nothing), any other's `most` % of the army at most · `paper` = what a paper army is charged for it when a sector is checked (the first wall, the later ones), %  · `from` = the first sector that has one */
+export const WALL = Object.freeze({ from: 3, v: 12, back: 1000, tell: 19500, army: 60, late: 42, tight: Object.freeze([84, 94]), over: Object.freeze([[118, 125], [138, 150], [160, 175]].map(Object.freeze)), most: 14, paper: Object.freeze([0, 16]) });
 /** what a rock costs (P3B: it hurts a big army too): a NUMBERED one the number left + ROCK_PCT % of the army (by the part of its number that is left), both × the share of the rock the army covers ·
  *  GRAY STEEL has no number and can't be shot: STEEL_PCT % of the army × that share, never the last drone — but it rolls on to the leader (LEAD) · only MEGA BOT breaks it, with his laser or his body */
 export const ROCK_PCT = 30, STEEL_PCT = 20;

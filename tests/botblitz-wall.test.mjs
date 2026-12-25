@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRun, step, steer, replay, isOver, hashOf, facing, wallAim, aimOf } from '../js/games/botblitz/engine.js';
 import * as K from '../js/games/botblitz/tuning.js';
-import { reachOf, wallShots, wallSpot, wallX } from '../js/games/botblitz/army.js';
+import { reachOf, wallShots, wallRow, wallSpot, wallX } from '../js/games/botblitz/army.js';
 import { planAt, rowAt, theWall, lineOf, speedOf, firstOf, lenOf, hasMega, isRide, sectorOf, avalancheBeats, BOSS_K, STRESS_SEED, ONLY } from '../js/games/botblitz/course.js';
 import { createHuman, wallPlace, BEN } from '../js/games/botblitz/bot.js';
 import { rngFrom, hashString } from '../js/core/rng.js';
@@ -48,24 +48,39 @@ test('FOUR DIFFERENT NUMBERS in one row, one in each lane, all as fast: the weak
 
 test('TOGETHER THEY FILL THE ROAD: the leader fits through no gap and past no edge', () => {
   const need = 2 * LEAD.half; for (let j = 1; j < 4; j++) assert.ok(ROCK_LANES[j] - ROCK_LANES[j - 1] - 2 * ROCK_W < need); assert.ok(LANE_HALF - (ROCK_LANES[3] + ROCK_W) < need);
-  // … and for real: a lone leader who only stands there is hit wherever he stands, unless he broke the rock before him
-  for (let p = -20; p <= 20; p++) { const run = scene({ n: 1, x: Math.round(reachOf(1) * p / 20) }), q = facing(run); const { open } = play(run); if (q < 0 || !(open >> q & 1)) assert.ok(run.cracks > 0, `x ${run.x}`); }
+  // … and for real: a lone leader who only stands there is hit wherever he stands, unless he broke every rock that would touch him
+  for (let p = -20; p <= 20; p++) { const run = scene({ n: 1, x: Math.round(reachOf(1) * p / 20) }); const { open } = play(run), on = ROCK_LANES.map((x, j) => j).filter(j => Math.abs(ROCK_LANES[j] - run.x) < ROCK_W + LEAD.half); assert.ok(on.length); if (!on.every(j => open >> j & 1)) assert.ok(run.cracks > 0, `x ${run.x}`); }
 });
 
 test('ALWAYS A WAY THROUGH: 1, 50, 200, 500 bots (and every size between and above), from every place on the road, facing the weakest 0.7 s after it came into reach', () => {
   for (const n of [1, 2, 3, 7, 20, 50, 100, 156, 157, 200, 300, 500, 1200, 9999]) for (const seed of SEEDS) for (const i of walls(seed).filter((_, j) => n === 1 || n === 50 || n === 200 || n === 500 || !j)) for (let weak = 0; weak < 4; weak++) for (let p = -2; p <= 2; p++) {
     const run = scene({ n, seed, i, weak, x: Math.round(reachOf(n) * p / 2) }), { open, lost } = play(run, spot(n, weak)), name = `${n} bots, beat ${i}, lane ${weak}, from ${run.log[0]}`;
     assert.ok(open >> weak & 1, `${name}: it is open`); assert.equal(run.cracks, 0, `${name}: he is whole`); assert.equal(run.st, 0);
-    // A BIG ARMY THAT PICKED RIGHT LOSES ONLY ITS EDGES
-    assert.ok(lost <= 0.151 || (n - run.count) <= Math.ceil(n * WALL.most / 100) + 3, `${name}: loses ${(100 * lost).toFixed(1)} %`);
+    // A RIGHT PICK COSTS NOTHING (P4A, the owner): at any size, and nothing red is ever said
+    assert.equal(lost, 0, `${name}: loses ${(100 * lost).toFixed(1)} %`);
   }
+});
+
+test('CLOSE NUMBERS AT EVERY SIZE (P4A): the next rock is 18 to 25 % higher than the weakest, never closer, for 1 bot as for 9,999, all four different', () => {
+  for (const n of [1, 7, 40, 100, 200, 400, 500, 1500, 9999]) for (const gun of [0, RIFLE]) for (const seed of SEEDS) for (const i of walls(seed)) {
+    const run = scene({ n, seed, i, gun }); while (run.wi < 0) step(run); const N = run.things.map(T => T.n0).sort((a, b) => a - b), w = run.things.find(T => T.r === 2); assert.equal(w.n0, N[0], 'the weakest stays the weakest');
+    assert.ok(N[1] >= N[0] * 1.18 && (N[0] < 8 || N[1] <= N[0] * 1.25), `${n} bots, gun ${gun}: ${N}`);   // (under 8, a lone PISTOL's, no whole number lies between them: the next one up) assert.equal(new Set(N).size, 4); assert.ok(N[3] <= N[0] * 1.9, `${n} bots: ${N}`);
+  }
+  for (let n = 8; n < 200; n++) for (let p = 118; p <= 125; p++) { const [a, b] = wallRow(n, [p, 140, 165]); assert.ok(b >= a * 1.18 && b <= a * 1.25, `${a} ${b}`); }
+});
+
+test('ANY OTHER ROCK COSTS WHAT IT COST: whose lane is not the weakest\'s, or who stands before a crack, still pays; the weakest shot down but another lane taken pays too', () => {
+  for (const n of [100, 200, 500]) { const run = scene({ n, weak: 0 }), { ev, open } = play(run, spot(n, 2)); assert.ok(open >> 2 & 1 && !(open & 1)); assert.equal(run.wb, 0); assert.ok(!ev.some(e => e.k === 'aside')); if (n < 500) assert.ok(ev.some(e => e.k === 'crash' && e.n > 0) && run.count < n);   // (500 bots have the fire to shoot the two beside it down as well: nothing is left to pay for)
+    assert.ok(n - run.count <= Math.ceil(n * WALL.most / 100) + 3); }
+  const run = scene({ n: 200, weak: 1, x: spot(200, 1) }), ev = []; while (!run.wo) step(run, ev); assert.equal(run.wb, 2); run.wo |= 8; steer(run, spot(200, 3)); for (let t = 0; t < 200; t++) step(run, ev); assert.ok(run.count < 200, 'he left the hole');
+  const good = scene({ n: 400, weak: 2 }), g = play(good, spot(400, 2)); assert.equal(good.count, 400); assert.ok(g.ev.filter(e => e.k === 'aside').length >= 1 && !g.ev.some(e => e.k === 'crash'));
 });
 
 test('60 % of the army the course expects breaks the weakest with its number as WRITTEN: nothing has to be taken off it', () => {
   for (const seed of SEEDS) for (const i of walls(seed)) { const P = planAt(seed, i), n = Math.max(1, Math.floor(P.e * WALL.army / 100)), w = P.things.findIndex(T => T.r === 2), run = scene({ n, seed, i }); play(run, spot(n, w)); assert.ok(run.wo >> w & 1); }
-  // … and a smaller one has it taken down to what it can do: the leader alone too, never the other three
+  // … and a smaller one has it taken down to what it can do: the leader alone too, and the other three with it (P4A)
   const run = scene({ n: 1 }), was = run.things.map(T => T.n0), now = []; for (let t = 0; t < 40; t++) { step(run); if (run.wi >= 0 && !now.length) now.push(...run.things.map(T => T.n0)); }
-  const w = run.things.findIndex(T => T.r === 2); assert.ok(now[w] < was[w] && now[w] <= wallShots(1, RIFLE, speedOf(run.wi)) * chipAt(run.wi)); was.forEach((v, j) => j !== w && assert.equal(now[j], v));
+  const w = run.things.findIndex(T => T.r === 2); assert.ok(now[w] < was[w] && now[w] <= wallShots(1, RIFLE, speedOf(run.wi)) * chipAt(run.wi)); was.forEach((v, j) => assert.ok(now[j] < v && now[j] >= now[w]));
 });
 
 test('FIRE SPREAD OVER ALL FOUR IS NOT ENOUGH: standing in the middle and waiting costs more than going for the weakest, for every size', () => {
@@ -78,7 +93,7 @@ test('FIRE SPREAD OVER ALL FOUR IS NOT ENOUGH: standing in the middle and waitin
 
 test('WHERE THE LEADER STANDS DECIDES: all the fire is on the rock he faces, before a crack it goes round all four; an army of any width can face every lane', () => {
   for (const n of [1, 60, 200, 500, 3000]) for (let q = 0; q < 4; q++) {
-    const run = scene({ n, x: spot(n, q) }); assert.equal(facing(run), q); if (Math.abs(ROCK_LANES[q]) < 2000) assert.equal(run.cx, ROCK_LANES[q], 'whatever stands straight before him is what he faces'); const all = [...run.things]; while (!all.some(T => T.hp < T.n0)) step(run);
+    const run = scene({ n, x: spot(n, q) }); assert.equal(facing(run), q); if (Math.abs(ROCK_LANES[q]) < 2000) assert.equal(run.cx, ROCK_LANES[q], 'whatever stands straight before him is what he faces'); const all = [...run.things]; while (run.wi < 0) step(run); while (!all.some(T => T.hp < T.n0)) step(run);
     for (let t = 0; t < 12 && !run.wo; t++) step(run); all.forEach((T, j) => (j === q ? assert.ok(T.hp < T.n0, `lane ${q}`) : assert.equal(T.hp, T.n0)));
   }
   const run = scene({ n: 100 }); while (!run.things.some(T => T.y - run.y <= RANGE - 5000)) step(run); assert.equal(wallAim(run, run.things), null); assert.ok(run.things.every(T => T.hp < T.n0));
@@ -121,7 +136,7 @@ test('IT IS TOLD ONCE, in whole numbers, and it is in the hash + the replay', ()
   told = ev.filter(e => e.k === 'wall').length; assert.equal(told, run.walls); assert.equal(told, 1); i = run.wi; assert.ok(isWall(planAt('w-1', i)));
   while (!isOver(run) && run.t < 9600) { steer(run, h(run)); step(run, ev); assert.ok([run.wi, run.walls, run.wo, run.wc, run.wd].every(Number.isInteger)); }
   const again = replay({ seed: 'w-1', log: run.log, until: run.t }); assert.equal(hashOf(again), hashOf(run)); assert.equal(again.walls, run.walls);
-  for (const k of ['wi', 'walls', 'wo', 'wc', 'wd']) { const was = hashOf(run); run[k]++; assert.notEqual(hashOf(run), was, k); run[k]--; }
+  for (const k of ['wi', 'walls', 'wo', 'wb', 'wc', 'wd']) { const was = hashOf(run); run[k]++; assert.notEqual(hashOf(run), was, k); run[k]--; }
   assert.equal(ev.filter(e => e.k === 'down' && e.through).length <= run.walls, true);
 });
 

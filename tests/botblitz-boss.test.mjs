@@ -22,7 +22,7 @@ function met(o) { const run = near(o); while (!run.boss) step(run); return run; 
 
 
 test('HIS SECTOR (P3F): sector 8, all of it in the Black Hole: a SHIELD pod (5, near the middle), then only road; the 8th ship is no ride any more, the one behind him is; his pairs: two of three blue, every third red, no gun', () => {
-  assert.equal(RULES, 10); assert.equal(lenOf(BOSS_K), FIGHT + 3); assert.equal(FIGHT, 29);
+  assert.equal(RULES, 11); assert.equal(lenOf(BOSS_K), FIGHT + 3); assert.equal(FIGHT, 29);
   for (let s = 0; s < 60; s++) {
     const seed = `q${s}`, a = rowAt(seed, A), T = a.things; assert.equal(rowAt(seed, A - 1).stop, 1, 'the 8th ship banks, no ride'); assert.equal(rowAt(seed, A - 1).zone, 6);
     assert.ok(!a.l && T.length === 1 && T[0].k === POD && T[0].v === SHIELD && T[0].n === BS_POD.n && Math.abs(T[0].x) <= 1500, 'the SHIELD, nothing else'); assert.equal(planAt(seed, A).plan, 'Q');

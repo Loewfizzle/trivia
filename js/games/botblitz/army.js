@@ -49,6 +49,8 @@ export function wallX(x, reach) { const a = x < 0 ? -x : x, i = ROCK_LANES[2], o
 export const wallSpot = (j, reach) => (j === 0 ? -Math.min(ROCK_LANES[3], reach) : j === 3 ? Math.min(ROCK_LANES[3], reach) : ROCK_LANES[j]);
 /** THE WALL (P3G): the shots an army of `n` with the gun `g` still lands on the ONE rock it faces, from `late` ticks after the wall came into reach until its front touches it (one shot less than there may be, never under one) */
 export const wallShots = (n, g, v, late = WALL.late) => Math.max(1, div(rateOf(g, colsOf(n)) * Math.max(0, div(RANGE - halfLength(n) - ROCK_D, v + WALL.v) - late), 3600) - 1);
+/** … and its four numbers from the weakest (`n`) + how many % of it the other three are (WALL.over): the next one is 18 to 25 % higher whatever `n` is (P4A: a big army met 19 beside 45), no two alike */
+export function wallRow(n, over) { const N = [n]; over.forEach((p, j) => N.push(Math.max(N[j] + 1, j ? div(n * p + 99, 100) : Math.max(div(n * 118 + 99, 100), Math.min(div(n * p + 99, 100), div(n * 125, 100)))))); return N; }
 /** a gate on a count: ÷ floors, but never takes the leader (P3C: 1 stays 1) · a − that leaves nobody = 0 (a DIRECT HIT on him: the engine's own word for it) · never over COUNT_MAX · a gun gate leaves the count */
 export function applyGate(count, op, n) {
   const v = op === ADD ? count + n : op === SUB ? count - n : op === MUL ? count * n : op === DIV ? Math.max(count < 1 ? 0 : 1, div(count, n)) : count;

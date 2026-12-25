@@ -330,7 +330,7 @@ test('THE SECTORS (P3A): ~30 s each, one stop at every end; SEVEN ZONES (P3E), n
 });
 
 test('THE SECTOR CHECK (P3A): every sector is drawn again until it is about as hard as its place asks for; ONE new thing a ship (P3E); the same seed = the same course, whoever draws it ahead', () => {
-  const med = L => L.sort((a, b) => a - b)[L.length >> 1], beats = (s, k) => Array.from({ length: lenOf(k) }, (_, j) => planAt(s, firstOf(k) + j)).filter(b => !'T_'.includes(b.plan)), S = SEEDS.slice(0, 30);
+  const med = L => L.sort((a, b) => a - b)[L.length >> 1], beats = (s, k) => Array.from({ length: lenOf(k) }, (_, j) => planAt(s, firstOf(k) + j)).filter(b => !'T_'.includes(b.plan)), S = SEEDS;   // (P4A: all sixty: over thirty the middle one of a late sector swung by two points on the same rules)
   const all = S.map(s => Array.from({ length: 11 }, (_, k) => checkOf(beats(s, k), k)));
   for (let k = 2; k < 11; k++) { if (k === BOSS_K) continue; const got = all.map(q => q[k]), B = BUDGET[Math.min(rankOf(k), BUDGET.length - 1)], off = got.map(g => Math.max(...g.map((v, j) => 100 * Math.abs(v - B[j]) / B[j]))); assert.ok(med(off) <= 35, `sector ${k}: ${med(off)} % off`); for (const j of [0, 1]) { const m = med(got.map(g => g[j])); assert.ok(m > B[j] * 0.7 && m < B[j] * 1.35, `sector ${k}: ${m} against ${B[j]}`); } }
   const plan = (s, k) => Array.from({ length: lenOf(k) }, (_, j) => planAt(s, firstOf(k) + j).plan).join('');

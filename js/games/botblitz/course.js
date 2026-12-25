@@ -3,7 +3,7 @@
 // from its own pairs: it never sees the player's.
 import { hashString, rngFrom } from '../../core/rng.js';
 import { ADD, SUB, MUL, DIV, GUN, PISTOL, RIFLE, MINIGUN, GATE_FIRST, GATE_EVERY, BLOB, UFO, BRUTE, ROGUES, ROCK, STEEL, RO, POD, STRAY, SPECIALS, DOCK, RAIN, ROCK_LANES, ROCK_W, ROCK_AT, ROCK_V, WALL, UF, BR, BR_HP, BD, AV, POD_W, STRAY_W, chipAt, ROCKETS, ARC, SHIELD, MEGA, LASER, LZ, LEAD, BS_POD, REACH_MIN, cutAt, ZONES_N, LANE_HALF, COLS, LIT, COUNT_MAX, worthAt } from './tuning.js';
-import { applyGate, approach, isLive, div, halfWidth, reachOf, rateOf, colsOf, speedAt, wallShots } from './army.js';
+import { applyGate, approach, isLive, div, halfWidth, reachOf, rateOf, colsOf, speedAt, wallShots, wallRow } from './army.js';
 
 /** P1's course (gates only, nothing to shoot): fixed in the tests, now started from one */
 export const TEST_SEED = 'bb-test-1';
@@ -188,8 +188,7 @@ export function avalanche(seed, i0, m, first) {
 const rowsIn = (V, i, j, m) => V.rows.filter(([, d]) => Math.min(m - 1, Math.max(0, Math.ceil(d / GATE_EVERY) - 1)) === j).flatMap(([s, d]) => wall(s, (j + 1) * GATE_EVERY - d, i));
 /** THE WALL (P3G): four numbered rocks side by side for an expected army of `a` (tuning.js#WALL): the weakest in any lane, the others a little more each, dealt anew; r: 2 = the weakest, 1 = one of the others (for the rules' own cap: nothing ever shows it) */
 export function theWall(rand, a, i) {
-  const v = speedOf(i), n = Math.max(4, div(Math.min(...[WALL.army, 100].map(q => wallShots(Math.max(1, div(a * q, 100)), RIFLE, v))) * chipAt(i) * at(rand, ...WALL.tight), 100)), N = [n, ...WALL.over.map(([p, q]) => div(n * at(rand, p, q) + 99, 100))];
-  for (let j = 1; j < 4; j++) N[j] = Math.max(N[j], N[j - 1] + 1);
+  const v = speedOf(i), n = Math.max(4, div(Math.min(...[WALL.army, 100].map(q => wallShots(Math.max(1, div(a * q, 100)), RIFLE, v))) * chipAt(i) * at(rand, ...WALL.tight), 100)), N = wallRow(n, WALL.over.map(([p, q]) => at(rand, p, q)));
   const back = WALL.back - div(ROCK_AT * WALL.v, v + WALL.v), L = deal(rand, [0, 1, 2, 3]); return L.map((lane, j) => ({ k: ROCK, x: ROCK_LANES[lane], back, w: ROCK_W, n: N[j], v: 0, r: j ? 1 : 2 })).sort((p, q) => p.x - q.x);
 }
 /** THE ROCK STORM: two beats without a pair. Gray steel comes down the outer lanes, left, right, left, right, STORM.step ticks apart; numbered ones fill the middle between them. (`back` counts from its FIRST beat's line; all are home before
@@ -267,7 +266,7 @@ function beat(S, seed, i, role, d = '.', [ja, ma] = [0, 0]) {
   }
   if (role === 'R') T = rocks(rand, e, i);
   else if (role === 'Y') T = grays(rand, i);
-  else if (role === 'H') { T = theWall(rand, e, i); next = div(e * 94, 100); }
+  else if (role === 'H') { T = theWall(rand, e, i); next = div(e * 97, 100); }
   else if (role === 'W') { T = storm(rand, e, i); next = div(e * 94, 100); }
   else if (role === 'F') { const first = !S.crowds++; T = crowd(rand, e, i, first ? BLOB : S.crowds === 2 ? ROGUES : undefined); next = div(e * 95, 100); }
   else if (role === 'o') { const s = at(rand, 0, 1) ? 1 : -1; const sp = podOf(S); S.bt = { g: i, kind: sp === ARC ? 'arc' : 'rockets', e }; T = [pod(s * at(rand, 0, 1900), at(rand, 4, 6), sp, gunBack(i))]; }
@@ -356,7 +355,7 @@ export function paper(L, i, a, p, q) {
       else if (T.k === BLOB || T.k === ROGUES) a -= div(Math.max(0, T.n - f) * Math.min(T.k === ROGUES ? w : T.w, w), 2 * w);
       else if (T.k === UFO) a -= div(a * 12, 100);
       else if (T.k === BRUTE) a -= div(a * 6, 100);
-      else if (T.k === ROCK && T.r) a -= T.r > 1 ? div(a * WALL.most, 100) : 0;   // (who faces the weakest loses his edges)
+      else if (T.k === ROCK && T.r) a -= T.r > 1 ? div(a * WALL.paper[i < firstOf(5) ? 0 : 1], 100) : 0;   // (what the wall costs on the average: a right pick nothing, a wrong one its edges)
       else if (T.k === ROCK) a -= div(T.n + div(a * 30, 100), 6);
       else if (T.k === STRAY) a += div(T.v * 2, 3);
     }
