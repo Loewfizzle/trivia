@@ -92,6 +92,8 @@
 .bb-fin-best { top: 28.1%; font: 900 min(20px, calc(92vw / var(--n, 20)))/1 var(--font-display); letter-spacing: 0.02em; color: #ffd257; text-shadow: var(--d); }
 .bb-fin-best { transition: opacity 0.13s linear; }
 .bb-fin-best.is-turn { opacity: 0; }
+.bb-fin-best.is-plain { color: #eaf4ff; }
+.bb-fin-best.is-long { --d: 1px 0 0 #050817, -1px 0 0 #050817, 0 1.5px 0 #050817, 0 -1px 0 #050817, 0 0 5px rgba(5, 8, 23, 0.9); letter-spacing: 0.04em; }   /* (a small line: a thin edge, or its letters run together) */
 .bb-fin-best.is-new { color: #ffc83c; text-shadow: var(--d), 0 0 18px rgba(255, 180, 40, 0.75); }
 .bb-fin-time { font: 700 17px/1 var(--font-ui); top: 32.9%; letter-spacing: 0.2em; color: #fff; text-shadow: var(--d); }
 .bb-fin-time b { font: 700 26px/1 var(--font-num); letter-spacing: 0.03em; color: #fff; }

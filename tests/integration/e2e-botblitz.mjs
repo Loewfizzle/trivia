@@ -61,7 +61,7 @@ async function phone(name, { auto = 'worst', cpu = CPU } = {}) {
   P.touch = async () => { for (let i = 0; i < 40; i++) { await p.touchscreen.tap(195, 560); if (await waitFor(`${G} && ${G}.stage.state() !== 'open'`, 700)) return true; } return false; };
   P.over = (ms = 300000) => waitFor(`${G} && ${G}.state().over && ${G}.stage.shown()`, ms);
   P.node = async s => { const code = await p.evaluate(`${S}.code`); return { code, node: await dbGet(`rooms/${code}/bb/${s.matchId}/${uid}`) }; };
-  P.result = async (key, ms = 30000) => { const end = Date.now() + ms; let d = null; while (Date.now() < end && !(d && d.st === 'done')) { d = await dbGet(`results/${key}`); await sleep(250); } return d; };
+  P.result = async (key, ms = 30000) => { const end = Date.now() + ms; let d = null; while (Date.now() < end && !(d && d.st === 'done')) { d = await dbGet(`results/${key}_bb`); await sleep(250); } return d; };
   P.says = (re, ms = 30000) => waitFor(`${re}.test(${LINE})`, ms);
   P.text = () => p.evaluate(LINE);
   return P;
@@ -84,7 +84,7 @@ const scene = {
     ok(!(await P.ev("/START A ROOM|MAKE A ROOM|WITH FRIENDS/.test(document.querySelector('.nd-card[data-game=\"botblitz\"]').textContent)")), 'no room is offered: SOLO only');
     if (OUT) { await P.ev("[...document.querySelectorAll('.nd-card[data-game=\"botblitz\"] button')].find(b => /HOW TO PLAY/.test(b.textContent)).click()"); await P.waitFor("[...document.querySelectorAll('.sh.is-in')].some(x => /HOW TO PLAY/.test(x.textContent) && /DRAG/i.test(x.textContent))", 10000); await sleep(900); await P.shot('p4a-help.png'); await P.ev("[...document.querySelectorAll('.sh.is-in .sh-back')].pop().click()"); await sleep(600); if (!(await P.ev("!!document.querySelector('.nd-card-sheet.is-in')"))) await P.tap('.nd-shelf-row[data-game="botblitz"]'); await P.waitFor("!!document.querySelector('.nd-card-sheet.is-in .nd-card-solo')", 10000); await sleep(600); }
     await P.tap('.nd-card-solo');
-    ok(await P.ready(), 'PLAY NOW → the game’s own screen, the title'); await sleep(600); await P.shot('p4a-start.png');
+    ok(await P.ready(), 'PLAY NOW → the game’s own screen, the title'); await P.waitFor("!!document.querySelector('.bb-stage.is-ready')", 20000); await sleep(900); await P.shot('p4a-start.png');
     ok(await P.touch() && await P.waitFor(`${G}.state().net === 'ok'`, 8000), 'the touch → THE GO: the server stamped the run');
     const s = await P.st(), at = await P.node(s); ok(at.node && at.node.sd === s.stamp.sd && s.seed === at.node.sd && at.node.go === s.stamp.go, `the course = the SERVER’s seed (${at.node && at.node.sd})`);
     await sleep(2500); await P.shot('p4a-run.png');
@@ -116,10 +116,10 @@ const scene = {
   async line() {
     const P = await phone('OFFLINE'); await P.owner(); await P.play(); P.line.dead = /bbGo/; await P.touch();
     ok(await P.waitFor(`${G}.state().net === 'net'`, 9000), 'no signal at the start: the run plays'); ok(await P.over() && await P.says('/^NOT COUNTED · NO SIGNAL$/', 5000), `it says so: “${await P.text()}”`); await P.shot('p4a-nosignal.png');
-    const s = await P.st(), k0 = await P.ev(`${G}.state().key`); await sleep(1500); ok(!(await dbGet(`results/${k0}`)) && (await plays(P.pid)) === 0, 'nothing is counted'); P.line.dead = null;
+    const s = await P.st(), k0 = await P.ev(`${G}.state().key`); await sleep(1500); ok(!(await dbGet(`results/${k0}_bb`)) && (await plays(P.pid)) === 0, 'nothing is counted'); P.line.dead = null;
     // no signal at the END
     await P.tap('.bb-final .final-bar'); await P.waitFor(`${G} && ${G}.state().matchId !== '${s.matchId}' && ${G}.state().net === 'ok'`, 30000); P.line.dead = /./; ok(await P.over(), 'the line dies in the middle: the run ends as ever');
-    const e = await P.st(); await sleep(1500); ok(await P.ev(`!!localStorage.getItem('parcel:${e.key}')`) && !(await dbGet(`results/${e.key}`)), `the log is kept on the phone · the card: “${await P.text()}”`);
+    const e = await P.st(); await sleep(1500); ok(await P.ev(`!!localStorage.getItem('parcel:${e.key}')`) && !(await dbGet(`results/${e.key}_bb`)), `the log is kept on the phone · the card: “${await P.text()}”`);
     P.line.dead = null; await P.ev("window.dispatchEvent(new Event('online'))"); const D = await P.result(e.key, 60000); ok(D && D.st === 'done', 'the line is back: it is sent and counted');
     await P.waitFor(`!localStorage.getItem('parcel:${e.key}')`, 15000); const before = JSON.stringify(await dbGet(`pstats/${P.pid}`));
     const twice = await P.ev(`import('/js/profile/api.js').then(async A => { const s = ${G}.state(), c = '${e.key}'.slice(0, 4), m = '${e.matchId}'; const a = await A.api('report', { bbEnd: m, code: c, l: 'AA', t: 5, w: '0000000000000000', ...s.stamp }).catch(e => ({ e: e.code })); const b = await A.api('report', { code: c, matchId: m }).catch(e => ({ e: e.code })); return [a, b]; })`);

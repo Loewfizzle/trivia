@@ -62,7 +62,7 @@ export function endCard({ onAgain, onCity = null, onBoard = null }) {
     },
     /** THE RECORD LINE (P4A): it changes once, when the server has answered: in its own place, a breath of a fade, nothing moves */
     say(L, soft = false) {
-      const put = () => { line(best, L.text, L.isNew ? 0.8 : 0.78); best.classList.toggle('is-new', !!L.isNew); best.classList.remove('is-turn'); }; clearTimeout(turn);
+      const put = () => { line(best, L.text, L.isNew ? 0.8 : 0.78); best.classList.toggle('is-new', !!L.isNew); best.classList.toggle('is-plain', !!L.plain); best.classList.toggle('is-long', L.text.length > 26); best.classList.remove('is-turn'); }; clearTimeout(turn);
       if (!soft || best.textContent === L.text) { put(); return; } best.classList.add('is-turn'); turn = setTimeout(put, 130);
     },
     show() { el.inert = false; el.removeAttribute('aria-hidden'); el.classList.add('is-on'); }, hide() { clearTimeout(t); word.textContent = 'SHARE'; el.inert = true; el.setAttribute('aria-hidden', 'true'); el.classList.remove('is-on'); },

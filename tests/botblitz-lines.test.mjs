@@ -35,7 +35,7 @@ test('every line of the end card, in the owner’s order', () => {
 });
 test('nothing is claimed that the server could refuse: until its answer is there the line is plain', () => {
   for (const score of [25000, 70000, 24200]) { const L = endLine({ state: 'wait', score, best: 24100, people: P }); assert.equal(L.text, 'YOUR BEST 24,100'); assert.equal(L.isNew, false); }
-  assert.equal(endLine({ state: 'wait', score: 5, best: 0 }).text, 'CHECKING YOUR SCORE'); for (const k of Object.keys(NOT)) assert.equal(endLine({ state: k, score: 9e5, best: 1, record: true, people: P }).isNew, false);
+  assert.equal(endLine({ state: 'wait', score: 5, best: 0 }).text, 'SENDING YOUR SCORE'); for (const k of Object.keys(NOT)) assert.equal(endLine({ state: k, score: 9e5, best: 1, record: true, people: P }).isNew, false);
 });
 test('every line stays on ONE line at 375 points with a 12-letter name (its letters are counted: css sizes them by --n)', () => {
   const Q = peopleOf({ table: table(['WWWWWWWWWWWW', 1204880], ['Me', 1190000, 1]) });

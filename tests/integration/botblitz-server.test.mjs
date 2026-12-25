@@ -22,9 +22,11 @@ import { autopilot } from '../../js/games/botblitz/bot.js';
 import { RULES } from '../../js/games/botblitz/tuning.js';
 import { BOARD, HOLD } from '../../js/games/botblitz/lines.js';
 import { packLog, sealOf } from '../../js/games/botblitz/runlog.js';
-import { lengthMs, CLOCK } from '../../api/_lib/botblitz.js';
+import { extractMatch } from '../../js/core/match-report.js';
+import { nightPoints } from '../../js/core/night.js';
+import { lengthMs, CLOCK, STARTS } from '../../api/_lib/botblitz.js';
 
-const NODES = ['profiles', 'uids', 'pstats', 'ppriv', 'pkeys', 'tags', 'rl', 'lb', 'results', 'audit', 'rooms', 'progress', 'seats', 'ffheld', 'switches', 'testAdmins', 'testBotblitzCounts', 'testReportAll', 'pfr'];
+const NODES = ['profiles', 'uids', 'pstats', 'ppriv', 'pkeys', 'tags', 'rl', 'lb', 'results', 'audit', 'rooms', 'progress', 'seats', 'ffheld', 'switches', 'testAdmins', 'testBotblitzCounts', 'testReportAll', 'testHostTrustOff', 'pfr'];
 let clock = Date.UTC(2026, 11, 25, 18, 0, 0), codeN = 0;   // (a fixed test clock)
 const tick = (ms = 60_000) => (clock += ms);
 before(async () => { await ref('/').update(Object.fromEntries(NODES.map(n => [n, null]))); });
@@ -86,7 +88,7 @@ test('THE CHEATS: a made-up score, a changed log, another seed, too fast, no sta
   // (somebody else's honest run, sent as mine: with the room gone the ticket names its player)
   const A = await player('bb-hon', 'HONEST'), R = await room('bb-hon', 'stolen'), G = await go(R), run = play(G.seed); tick(lengthMs(run.t) + 500); assert.ok(A); await ref(`rooms/${R.code}`).remove();
   assert.equal((await bbEnd('bb-cheat', parcel(R, G, run), clock)).code, 'no_match', 'a stolen ticket'); for (const o of [{ go: G.go - 1000 }, { sd: 'rmine' }, { rs: RULES + 1 }, { tk: `${G.tk}`.replace(/.$/, c => (c === '0' ? '1' : '0')) }]) assert.equal((await bbEnd('bb-hon', parcel(R, G, run, o), clock)).code, 'no_match', JSON.stringify(o));
-  assert.equal(await val(`results/${R.code}_${R.m}`), null); assert.equal(await val(`pstats/${pid}/b/${BOARD}`), null);
+  assert.equal(await val(`results/${R.code}_${R.m}_bb`), null); assert.equal(await val(`pstats/${pid}/b/${BOARD}`), null);
 });
 
 test('NO SIGNAL AT THE END: the room is gone when the log comes → the signed ticket: judged, counted once, on its own day; after seven days too old', async () => {
@@ -102,6 +104,42 @@ test('LATE = HELD, never refused: the /admin row says why; nothing on the board 
 });
 
 test('THE SWITCH: `switches/botblitz` = false in the database closes the counting at once (no deploy): WOULD COUNT, nothing written', async () => {
-  const pid = await player('bb-off2', 'SWITCH'); await ref('switches/botblitz').set(false); const W = await whole('bb-off2'); assert.equal(W.rep.status, 'would_count'); assert.equal(W.rep.outcome.would.score, W.res.score); assert.equal(await val(`pstats/${pid}/b`), null); assert.equal(await val(`results/${W.R.code}_${W.R.m}`), null);
+  const pid = await player('bb-off2', 'SWITCH'); await ref('switches/botblitz').set(false); const W = await whole('bb-off2'); assert.equal(W.rep.status, 'would_count'); assert.equal(W.rep.outcome.would.score, W.res.score); assert.equal(await val(`pstats/${pid}/b`), null); assert.equal(await val(`results/${W.R.code}_${W.R.m}_bb`), null);
   await ref('switches/botblitz').remove(); const Z = await whole('bb-off2'); assert.equal(Z.rep.status, 'counted');
+});
+
+// ————— THE CHEAT REVIEW's three findings (Dec 25), each one its own test —————
+test('A RUN NEVER STANDS IN ANOTHER MATCH’S PLACE: a host leaves a BOT BLITZ log under the id of a match to come — that match is counted as ever, its winner paid', async () => {
+  await ref('testHostTrustOff').set(true);
+  const final = (m, A, B) => ({ id: 'prism', matchId: m, phase: 'final', mode: 'rush', settings: { mode: 'rush' }, phaseStartAt: clock, participants: { [A]: true, [B]: true }, results: { [A]: { sc: 100, ln: 1 }, [B]: { sc: 5000, ln: 30 } } });
+  const xp = {};
+  for (const how of ['plain', 'garbage', 'a real run']) {
+    const n = how.replace(/ /g, ''), A = `bb-h${n}`, B = `bb-w${n}`, m = `pd${n}`.slice(0, 16); await player(A, 'BADHOST'); const pb = await player(B, 'WINNER', false), R = await room(A, m);
+    if (how !== 'plain') {
+      const G = await go(R), run = play(G.seed); tick(lengthMs(run.t) + 1000); const P = parcel(R, G, run, { o: 1, ...(how === 'garbage' ? { w: '0'.repeat(16) } : {}) });
+      assert.equal((await bbEnd(A, P, clock)).ok, true); assert.equal(await val(`results/${R.code}_${m}`), null, 'the match’s own record is not touched');
+    }
+    tick(180_000); const g = final(m, A, B), p = nightPoints(Object.entries(extractMatch(g, {}).rows).map(([uid, x]) => ({ uid, rank: x.rank })), { solo: false });
+    await ref(`rooms/${R.code}`).update({ game: g, players: { [A]: { name: 'H', joinedAt: 0 }, [B]: { name: 'W', joinedAt: 1 } }, [`night/${m}`]: { g: 'prism', at: clock, p, n: { [A]: 'H', [B]: 'W' } }, [`prism/${m}`]: { [A]: { st: 'out', at: clock }, [B]: { st: 'out', at: clock } } });
+    const rep = await processReport(B, { code: R.code, matchId: m }, clock); assert.equal(rep.status, 'counted', how); xp[how] = (await val(`pstats/${pb}/xp`)) || 0; tick(120_000);
+  }
+  assert.ok(xp.plain > 0); assert.equal(xp.garbage, xp.plain); assert.equal(xp['a real run'], xp.plain); await ref('testHostTrustOff').remove();
+});
+
+test('SEED SHOPPING: many starts, the best one sent in — a run whose account took another start before it was over is refused, in the room and with the ticket; one after the other counts; a lid on the starts', async () => {
+  const pid = await player('bb-shop', 'SHOPPER'), runs = [];
+  for (let i = 0; i < 3; i++) { const R = await room('bb-shop', `shop${i}`), G = await go(R); assert.equal(G.ok, true); runs.push([R, G, play(G.seed)]); tick(400); }
+  tick(6 * 60_000);
+  { const [R, G, run] = runs[0]; assert.equal((await bbEnd('bb-shop', parcel(R, G, run), clock)).ok, true); await podium(R); const r = await report(R).catch(e => e); assert.ok(!(r.outcome && r.outcome.pbs && r.outcome.pbs.length)); tick(60_000); }
+  { const [R, G, run] = runs[1]; assert.equal((await bbEnd('bb-shop', parcel(R, G, run, { o: 1 }), clock)).ok, true); await report(R).catch(e => e); tick(60_000); }
+  assert.equal(await val(`pstats/${pid}/b/${BOARD}`), null, 'neither is on the board');
+  // (the next start the moment a run is over = every honest PLAY AGAIN)
+  for (let i = 0; i < 2; i++) { const W = await whole('bb-shop', { late: 100, m: `honest${i}` }); assert.equal(W.rep.status, 'counted'); assert.equal(W.rep.outcome.sc, W.res.score); clock -= 119_000; }
+  tick(STARTS.keepMs); let said = 0; for (let i = 0; i < STARTS.max + 3; i++) { const G = await go(await room('bb-shop', `lid${i}`)); if (G.ok) said++; else { assert.equal(G.code, 'slow_down'); assert.equal(G.seed, undefined); } tick(1000); }
+  assert.equal(said, STARTS.max); const Q = await room('bb-shop', 'lidx'); assert.equal((await go(Q)).code, 'slow_down'); assert.equal((await go(Q)).code, 'slow_down', 'asked again at once: still no seed'); tick(STARTS.windowMs); assert.equal((await go(await room('bb-shop', 'lidy'))).ok, true);
+});
+
+test('THE SWITCH is asked when a run is COUNTED: a log handed in before it was closed is not counted after', async () => {
+  tick(STARTS.keepMs); const pid = await player('bb-leak', 'LEAKY'), R = await room('bb-leak', 'leak1'), G = await go(R), run = play(G.seed); tick(lengthMs(run.t) + 1000); await ref(`rooms/${R.code}`).remove(); assert.equal((await bbEnd('bb-leak', parcel(R, G, run), clock)).ok, true);
+  await ref('switches/botblitz').set(false); const r = await report(R); await ref('switches/botblitz').remove(); assert.equal(r.status, 'would_count'); assert.ok(r.outcome.would); assert.equal(await val(`pstats/${pid}/b`), null);
 });

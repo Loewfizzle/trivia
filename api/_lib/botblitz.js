@@ -30,6 +30,19 @@ export function goStep(cur, { m, uid, seed, now, keep = KEEP }) {
   for (const k of Object.keys(all).sort((a, b) => goOf(b) - goOf(a)).slice(keep)) delete all[k];
   return { next: all, node, again: false };
 }
+/**
+ * THE STARTS of one account (PURE): `cur` = { t, n, g: [the server's times of its starts] } → { ok, next }. The same start asked again changes nothing; more than STARTS.max in
+ * STARTS.windowMs = no seed. Kept as long as a run that is counted at once can still be on its way (12 minutes × 1.25 + 60 s); a later one is HELD anyway.
+ */
+export const STARTS = Object.freeze({ max: 40, windowMs: 10 * 60_000, keepMs: 20 * 60_000 });
+export function startStep(cur, { go, now }) {
+  const g = Object.values((cur && cur.g) || {}).map(Number).filter(x => x > now - STARTS.keepMs);
+  if (g.includes(go)) return { ok: true, next: undefined };
+  if (g.filter(x => x > now - STARTS.windowMs).length >= STARTS.max) return { ok: false, next: undefined };
+  return { ok: true, next: { t: now, n: g.length + 1, g: [...g, go] } };
+}
+/** did the account take another start while this run was still going? (nobody plays two at once; a run's last two seconds are THE CLOCK's grace) */
+export const overlaps = (cur, go, ticks) => Object.values((cur && cur.g) || {}).some(x => Number(x) > go && Number(x) < go + lengthMs(ticks) - CLOCK.fast);
 /** the END, checked before anything is kept → { l, t, w } | null */
 export function endOf(body) {
   const l = body && body.l, t = Number(body && body.t), w = String((body && body.w) || '');
@@ -45,6 +58,7 @@ export function judge(node) {
   if (!node || !(Number(node.go) > 0) || typeof node.sd !== 'string') return no('no go');
   if (node.rs !== RULES) return no('old rules');
   if (typeof node.l !== 'string' || !(Number(node.at) > 0)) return no('no log');
+  if (node.ov) return no('two at once');
   const E = endOf(node); if (!E) return no('bad log');
   const took = Number(node.at) - Number(node.go), len = lengthMs(E.t);
   if (took < len - CLOCK.fast) return no('too fast');

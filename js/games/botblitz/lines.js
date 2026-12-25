@@ -45,9 +45,9 @@ export const NEAR = 4;
  */
 export function endLine({ state = 'ok', score = 0, best = 0, record = false, people = null, boss = 0, fight = null, overtime = 0 }) {
   const say = (text, isNew = false) => ({ text, isNew, was: isNew ? best : 0 });
-  if (NOT[state]) return say(NOT[state]);
+  if (NOT[state]) return { ...say(NOT[state]), plain: true };   // (white: gold is a prize)
   const his = bossLine({ boss, fight, overtime });
-  if (state === 'wait') return say(his || (best > 0 ? `YOUR BEST ${num(best)}` : 'CHECKING YOUR SCORE'));
+  if (state === 'wait') return his || best > 0 ? say(his || `YOUR BEST ${num(best)}`) : { ...say('SENDING YOUR SCORE'), plain: true };
   if (record) {
     const over = passedOf(people, best, score); if (over) return say(`NEW RECORD · PASSED ${over.n}`, true);
     return say(best > 0 ? `NEW RECORD · WAS ${num(best)}` : 'FIRST SCORE · NOW BEAT IT', true);

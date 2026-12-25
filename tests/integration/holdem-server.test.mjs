@@ -46,7 +46,7 @@ let clock = Date.UTC(2026, 10, 10, 23, 0, 0);
 const COST = { calls: 0, cpu: 0, wall: 0, hands: 0, byOp: {}, pub: 0, rec: 0, hole: 0, n: 0 };
 
 before(async () => {
-  env = await initializeTestEnvironment({ projectId: NS, database: { rules, host: '127.0.0.1', port: 9000 } });
+  env = await initializeTestEnvironment({ projectId: NS, database: { rules, host: '127.0.0.1', port: Number(process.env.FIREBASE_DATABASE_EMULATOR_HOST.split(':')[1]) } });
   setTestClock(() => clock);
   await ref('/').update(Object.fromEntries(['hrec', 'hole', 'rooms', 'results', 'rl', 'profiles', 'uids', 'pstats', 'ppriv', 'pkeys', 'tags', 'lb', 'seats', 'members', 'audit'].map(n => [n, null])));
 });

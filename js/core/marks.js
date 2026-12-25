@@ -105,12 +105,12 @@ export const MARKS = {
     { d: 'M50 70 V92', col: '#b8b0a8', w: 5 },
   ] },
   // BOT BLITZ (P4A): THE LEADER's round head with his ONE eye — blue + white, his gold crown-lamp on top, his two ears
-  botblitz: { blade: 'BOT BLITZ', w: 6.5, small: true, tubes: [   // (small: thin parts — their glow is given the whole tile, never cut square)
-    { d: 'M50 24 A31 31 0 1 1 49.9 24 Z', col: '#3b8bff' },
-    { d: 'M50 39 A16 16 0 1 1 49.9 39 Z', col: '#f2fbff', o: '#3b8bff' },
-    { d: 'M52 49 A6 6 0 0 1 57 54', col: '#7fe8ff', w: 5 },
-    { d: 'M12 47 V63 M88 47 V63', col: '#f2fbff', o: '#3b8bff' },
-    { d: 'M50 8 V15', col: '#ffc23d', w: 8 },
+  botblitz: { blade: 'BOT BLITZ', w: 6.5, small: true, tubes: [   // (his white dome over the blue body, one eye, the gold ball on top · small: thin parts — their glow is given the whole tile, never cut square)
+    { d: 'M20 62 A31 31 0 0 0 80 62', col: '#3b8bff' },
+    { d: 'M19.4 50 A31 31 0 0 1 80.6 50', col: '#f2fbff', o: '#3b8bff' },
+    { d: 'M50 40 A15 15 0 1 1 49.9 40 Z', col: '#3fc8ff' },
+    { d: 'M50 51 A4 4 0 1 1 49.9 51 Z', col: '#f2fbff', o: '#3b8bff', w: 5 },
+    { d: 'M50 11 A3 3 0 1 1 49.9 11 Z', col: '#ffc23d' },
   ] },
   // THE PASSWORD (PW1): a keyhole — the round eye and the slot below it, a key's tip at the door
   password: { blade: 'PASSWORD', tubes: [

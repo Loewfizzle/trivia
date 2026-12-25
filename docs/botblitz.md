@@ -312,7 +312,7 @@ bots + a rifle unless told) · `?seed=` · `?slow=1` · `?stress=300|combat` · 
 
 ## THE GAME
 P4A. A cartridge (docs/cartridge.md), SOLO only (`SOLO_ONLY`: its card offers PLAY NOW, no room). ONE game: `screen.js` runs the lab's own `stage.js` and gives it the site's half. Everything loads when it is played: nothing at boot.
-- **START:** the title stands there → the touch asks the server for the course (THE PROOF) → the run. MUSIC: the site's own late-night songs under the game's sounds; music off = off. No day or night look.
+- **START:** the title stands there → the touch asks the server for the course (THE PROOF) → the run. MUSIC: the site's own under the game's sounds (`index.js#musicFor` asks for `mood:late`; the song that already plays goes on); music off = off. No day or night look.
 - **PLAY AGAIN** = the next match at once (`kit/again.js`), a new course, the scene stays warm. CITY goes home. **BOARD** opens the console's one block (`ui/end-board.js`) in a sheet: GLOBAL TOP 10, ☐ FRIENDS ONLY = YOUR TABLE.
 - **A LOCKED PHONE, an app switch:** the world stands still; back = PAUSED · 3 · 2 · 1. **A REFRESH in the middle:** the same course from the kept steps (`bb:run`, written down as the page hides or goes), after PAUSED · 3 · 2 · 1; it counts. Steps gone = NOT COUNTED · PAGE RELOADED. A refresh on the end card shows the card again.
 
@@ -323,14 +323,17 @@ P4A; `api/_lib/botblitz.js` (pure judge) + `api/report.js` (`bbStart`, `bbEnd`).
 - **THE CLOCK:** faster than its own length less 2 s = refused · later than 1.25 × its length + 60 s = HELD. **THE HOLD** (`/admin`'s HELD LIST; the card says YOUR SCORE IS BEING CHECKED): late, more than 183,228 points (1.5 × the best of BEN's 500 runs), longer than 12 minutes.
 - **NO SIGNAL:** no answer in 4 s at the start = the run plays, NOT COUNTED · NO SIGNAL. At the end the log is written down first (`profile/queue.js#keepParcel`), sent when the line is back, for seven days, counted once (`o: 1` + the ticket when the room is gone).
 - **THE SWITCH:** `switches/botblitz` = false in the database stops the counting at once, no deploy (NOT COUNTED · BOARD CLOSED). While the game is hidden only the owner's runs count.
-- **THE COST:** a 5.8-minute run replays in 0.21 s cold, 0.03 s warm; 9.5 minutes 0.35 / 0.04 s; see the pass log for 12.
+- **THE COST:** a 5.8-minute run replays in 0.21 s cold, 0.03 s warm; 9.5 minutes 0.35 / 0.04 s, 12.5 minutes 0.28 / 0.04 s.
+- **ITS OWN RECORD** (the cheat review): a run's result lies under `results/{CODE}_{matchId}_bb` (`report.js#bbKey`), read by its own player alone. Under the match's plain name a host's run could stand in the place of a match to come: its winner got nothing.
+- **ONE RUN AT A TIME** (seed shopping): `rl/bb_{account}` keeps the times of an account's starts (20 minutes, server-only). A run during which the same account took another start is refused (`two at once`); at most 40 starts in 10 minutes (`botblitz.js#STARTS`).
+- **WHAT NO CHECK STOPS:** a script that works out a good run from its seed and sends it in real time. THE HOLD is the net.
 
 ## THE BOARD
 `botblitz-r11` (`lines.js#BOARD`), BEST SCORE, one row a player. **EVERY CHANGE OF THE RULES STARTS A FRESH BOARD (the owner, Dec 25):** RULES up → a new id, the old one into `RETIRED_BOARDS` (rows kept, never shown); tests/botblitz-lines.test.mjs holds the two together. The tab opens on your own row with the player above in sight (`near`, core/boards.js + board/view.js: rows down to yours are fetched at once; past the 100th the foot says your place).
 
 ## THE RIVAL
 P4A, the owner: "I got to beat Bill's high score". `lines.js`, pure. THE RIVAL = the friend with the lowest best above yours; no friends or none above = the next name on the board of all. Names are asked ONCE, as the run starts.
-- **THE END CARD, one line, the first that fits:** NOT COUNTED · … / YOUR SCORE IS BEING CHECKED · NEW RECORD · PASSED BILL · FIRST SCORE · NOW BEAT IT · NEW RECORD · WAS 26,404 · the boss's lines · BILL · 640 TO GO (within 25 % of this run) · TOP OF YOUR TABLE (without friends TOP OF THE BOARD) · YOUR BEST …. Until the server answers: CHECKING YOUR SCORE or the plain line; it changes once, in its place.
+- **THE END CARD, one line, the first that fits:** NOT COUNTED · … / YOUR SCORE IS BEING CHECKED · NEW RECORD · PASSED BILL · FIRST SCORE · NOW BEAT IT · NEW RECORD · WAS 26,404 · the boss's lines · BILL · 640 TO GO (within 25 % of this run) · TOP OF YOUR TABLE (without friends TOP OF THE BOARD) · YOUR BEST …. Until the server answers: SENDING YOUR SCORE or the plain line; it changes once, in its place.
 - **THE RUN, in the place of the word SCORE:** within 2,000 points BILL · 640 TO GO; past him PASSED BILL for 3 s, then the next or SCORE. No sound, no flash, not in the boss fight, not in OVERTIME.
 
 ## THE SPEED

@@ -238,10 +238,13 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   const matchId = String(body.matchId || '');
   // (APP FIXES: any A–Z — a HUSH WORD uses every letter; the old random codes' alphabet (no I / O) refused rooms like MOON or COIN)
   if (!/^[A-Z]{4}$/.test(code) || !/^[a-z0-9]{3,16}$/.test(matchId)) throw new ApiError(400, 'bad_match');
-  const key = `${code}_${matchId}`;
+  const key0 = `${code}_${matchId}`; let key = key0;
   const myPid = await pidOf(uid);
   if (myPid && ip) await noteSeen(myPid, ip, now);   // (CITY I — SECOND ACCOUNTS: the hashed address noted at a report — api/_lib/seen.js; never throws)
-  const done = await val(`results/${key}`);
+  let done = await val(`results/${key}`);
+  // (BOT BLITZ P4A — the cheat review: a solo run has a record of its OWN (bbKey), read by its own player alone. Kept under the match's plain name, a host's run under the id of
+  //  a match to come stood there first: that match was "already checked" and its winner got nothing)
+  if (!done) { const b = await val(`results/${bbKey(key0)}`); if (b && b.by === uid) { done = b; key = bbKey(key0); } }
   if (done && done.st === 'done') return { ok: true, status: done.pre ? 'before_reset' : 'done', outcome: myPid ? (done.o && done.o[myPid]) || null : null };
   // THE DROP A Group 0 (c) — THE LOST RUN: a match the server already VERIFIED and held for a resend (M4's 'retry') carries its checked extract
   // (`xs` — the server's own, server-only node): the resend credits from it, never from the room — a solo room closed by BACK TO THE CITY (or
@@ -253,6 +256,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
     try { x = JSON.parse(done.xs); } catch { x = null; }
     if (x && x.ex && x.ex.rows) {
       if (!x.ex.rows[uid]) throw new ApiError(403, 'not_in_match');
+      if (x.src === 'ticket' && !(await botblitzCounts())) return { ok: true, status: 'would_count', outcome: { none: true, would: { off: 1 } } };   // (THE SWITCH is asked when the run is COUNTED, never only when its log came)
       // (Dec 22: asked again, by the same rule — a card dropped or never played since is not written to: the match goes to the one its device is on now)
       const pids = { ...(x.pids || {}) };
       for (const [u, p] of Object.entries(pids)) if (!(done.o && done.o[p] && !done.o[p].skip)) { const to = await payeeOf(u, Number(x.at) || now); if (to) pids[u] = to; else if (!(await val(`profiles/${p}/n`))) delete pids[u]; }
@@ -268,7 +272,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   // AFTER the big read is remembered for a minute (this uid + this match — refusedRead): the same answer, nothing read again.
   const memo = readMemo(), rd = memo.rd;
   const R0 = `rooms/${code}`;
-  const again = await refusedRead.get(uid, key, now);
+  const again = await refusedRead.get(uid, key0, now);
   if (again) throw new ApiError(again.s, again.c, again.m);
   const [night, gid0, gm0, mySeat, myPart, resetAt] = await Promise.all([rd(`${R0}/night/${matchId}`), rd(`${R0}/game/id`), rd(`${R0}/game/matchId`), rd(`${R0}/players/${uid}`), rd(`${R0}/game/participants/${uid}`), val(RESET_AT)]);
   const inRoom0 = gm0 === matchId;
@@ -294,6 +298,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   // clamped to ≤ now — and one that FINISHED BEFORE THE PROGRESS RESET is never paid in the new epoch: sealed done (never retried), the phone
   // told quietly ('before_reset' — no outcome, no message)
   const at = Math.min(night.at, now);
+  if (night.g === 'botblitz') key = bbKey(key0);
   // HIGH RISE S4A — THE SWITCH, asked ONCE (the fresh-eyes review: before the one earlier write a HIGH RISE match could reach)
   const hrOff = !!SWITCHED[night.g] && !(await SWITCHED[night.g].counts());   // (FREEFALL F4A: + FREEFALL — its own switch, the same path)
   if (Number(resetAt) > 0 && at < Number(resetAt)) {
@@ -305,7 +310,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   const [game, players, meta] = await Promise.all([rd(`${R0}/game`), rd(`${R0}/players`), rd(`${R0}/meta`)]);
   return processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, game, night, players, meta, at, hrOff }).catch(async e => {
     // (remembered only when the refused read was BIG — an honest match's whole tree is a few KB; a blob is what this stops re-reading)
-    if (e instanceof ApiError && e.status !== 425 && e.status !== 429 && e.code !== 'slow_down' && (await readBytes(memo)) > REFUSED_BIG) await refusedRead.put(uid, key, now, e).catch(() => {});
+    if (e instanceof ApiError && e.status !== 425 && e.status !== 429 && e.code !== 'slow_down' && (await readBytes(memo)) > REFUSED_BIG) await refusedRead.put(uid, key0, now, e).catch(() => {});
     throw e;
   });
 }
@@ -734,6 +739,10 @@ export async function prismStart(uid, body, now = Date.now()) {
  * again at once (its answer got lost): then the first stamp + the first seed are told again.
  */
 const BB_MATCH = /^[a-z0-9]{3,16}$/;
+/** the record of a BOT BLITZ run: its own name, never the match's plain one (processReport says why) */
+export const bbKey = key => `${key}_bb`;
+/** THE STARTS an account took lately (rl/bb_{account} — server-only, pruned like every rl/ row): one run at a time, and a lid on them (botblitz.js#startStep) */
+const bbStarts = async uid => ref(`rl/bb_${(await pidOf(uid)) || uid}`);
 export async function bbStart(uid, body, now = Date.now()) {
   if (Number(body.rs) !== BB.RULES) return { ok: false, code: 'old_rules', rs: BB.RULES };
   if (body.bbGo === '') return { ok: true, rs: BB.RULES };
@@ -742,12 +751,15 @@ export async function bbStart(uid, body, now = Date.now()) {
   const [id, seat, mine] = await Promise.all([val(`rooms/${code}/game/id`), val(`rooms/${code}/players/${uid}/name`), reportableGame('botblitz', uid)]);
   if (id !== 'botblitz' || seat == null) return { ok: false, code: 'no_match' };
   if (!mine) return { ok: false, code: 'not_reportable' };
-  if (await val(`results/${code}_${m}/st`)) return { ok: false, code: 'again' };
+  if (await val(`results/${bbKey(`${code}_${m}`)}/st`)) return { ok: false, code: 'again' };
   const seed = `r${randomBytes(8).toString('hex').slice(0, 12)}`;
   let G = null;
   await ref(`rooms/${code}/bb`).transaction(cur => { G = BB.goStep(cur, { m, uid, seed, now }); return G.next; });
   if (!G || (G.again && (G.node.l || now - G.node.go > BB.GO_AGAIN_MS))) return { ok: false, code: 'again' };
   const { go, sd, rs } = G.node;
+  // (every seed handed out is on the account's list BEFORE the phone hears it: an answer that says no here tells nothing)
+  let L = null; await (await bbStarts(uid)).transaction(cur => { L = BB.startStep(cur, { go, now }); return L.next; });
+  if (!L || !L.ok) return { ok: false, code: 'slow_down' };
   return { ok: true, seed: sd, go, rs, tk: BB.ticketOf(fb().pepper, { code, m, uid, go, sd, rs }) };
 }
 /** how long a log may be on its way (a phone off for days): its run is HELD by then (THE CLOCK), its day is the day it was played on */
@@ -763,16 +775,20 @@ export async function bbEnd(uid, body, now = Date.now()) {
   if (!/^[A-Z]{4}$/.test(code) || !BB_MATCH.test(m)) return { ok: false, code: 'no_match' };
   if (!E) return { ok: false, code: 'bad_log' };
   const path = `rooms/${code}/bb/${m}/${uid}`;
-  if (!body.o && Number(await val(`${path}/go`)) > 0) {
+  // (SEED SHOPPING — the cheat review: many starts at once, all played by a script, the best one sent in. A run whose account took ANOTHER start before it was over is no run)
+  const ovOf = async go => (BB.overlaps(await (await bbStarts(uid)).get().then(s => s.val()), go, E.t) ? { ov: 1 } : {});
+  const go1 = body.o ? 0 : Number(await val(`${path}/go`));
+  if (go1 > 0) {
+    const ov = await ovOf(go1);
     let again = false, gone = false;
-    await ref(path).transaction(cur => { again = false; gone = !cur; if (!cur) return cur; if (cur.l != null) { again = true; return undefined; } return { ...cur, ...E, at: now }; });
+    await ref(path).transaction(cur => { again = false; gone = !cur; if (!cur) return cur; if (cur.l != null) { again = true; return undefined; } return { ...cur, ...E, ...ov, at: now }; });
     if (!gone) return { ok: true, ...(again ? { again: 1 } : {}) };
   }
-  const go = Number(body.go), sd = String(body.sd || ''), rs = Number(body.rs), key = `${code}_${m}`;
+  const go = Number(body.go), sd = String(body.sd || ''), rs = Number(body.rs), key = bbKey(`${code}_${m}`);
   if (!BB.ticketOk(fb().pepper, body.tk, { code, m, uid, go, sd, rs })) return { ok: false, code: 'no_match' };
   if (await val(`results/${key}/st`)) return { ok: true, again: 1 };
   // (its first arrival is the one that counts for THE CLOCK, when the node still has it)
-  const kept = await val(path), node = kept && kept.l != null ? kept : { go, sd, rs, ...E, at: now }, at = Math.min(now, go + BB.lengthMs(node.t));
+  const kept = await val(path), node = kept && kept.l != null ? kept : { go, sd, rs, ...E, ...(await ovOf(go)), at: now }, at = Math.min(now, go + BB.lengthMs(node.t));
   if (now - at > BB_LATE_MS || at < Number((await val(RESET_AT)) || 0)) return { ok: false, code: 'too_old' };
   if (!(await reportableGame('botblitz', uid))) return { ok: false, code: 'not_reportable' };
   if (!(await botblitzCounts())) return { ok: false, code: 'off' };

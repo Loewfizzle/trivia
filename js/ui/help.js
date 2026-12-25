@@ -445,7 +445,7 @@ RULES.botblitz = {
   goal: 'Grow your army. Best score wins.',
   sections: [['HOW TO PLAY', [
     'DRAG left or right. Your bots shoot by themselves.',
-    'SHOOT a gate and its number goes UP. Take the better one.',
+    'SHOOT a + or − gate: its number goes UP. Take the better one.',
     'DODGE the gray rocks. Your guns can’t break them.',
     'THE MOTHERSHIP turns your bots into POINTS.',
   ]]],
@@ -453,7 +453,7 @@ RULES.botblitz = {
 RULES.botblitz.pics = [[
   svg('<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>', '#3fe8ff'),
   svg('<path d="M4 4h16v16H4z"/><path d="M12 8v8M8 12h8"/>', '#5aa0ff'),
-  svg('<path d="M6 19 3 12l5-7h8l5 7-3 7z"/><path d="M9 10l3 3 4-2"/>', '#b8c4d6'),
+  svg('<path d="M4 6h16v12H4z"/><path d="M10 6v12M14 6v12M7 9v.1M7 15v.1M17 9v.1M17 15v.1"/>', '#b8c4d6'),
   svg('<path d="M3 9h18l-4 4H7z"/><path d="M9 16l-2 5M15 16l2 5M12 16v5"/>', '#ffc23d'),
 ]];
 
