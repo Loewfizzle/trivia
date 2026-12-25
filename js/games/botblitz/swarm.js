@@ -40,11 +40,13 @@ export function packSlots(n = MOST, gap = GAP, row = ROW) {
 export function tailSlots(n = MOST - PACK) {
   const W = halfWidth(WIDE) / FP, B = halfLength(WIDE) / FP, dx = GAP * 0.93, df = ROW * 0.93, out = new Float32Array(n * 2), side = W - 0.3; let k = 0, q = 7;
   const rnd = () => { q = (q * 16807) % 2147483647; return q / 2147483647 - 0.5; };
-  for (let j = 0; k < n; j++) { const f = -1.5 - j * df, m = Math.floor((side - (j & 1) * dx / 2) / dx), L = []; for (let i = -m - (j & 1); i <= m; i++) L.push((i + (j & 1) * 0.5) * dx);
-    L.sort((a, b) => Math.abs(a) - Math.abs(b)); for (const x of L) { const e = x * x / (W * W) + f * f / (B * B); if (e < 1.06 || k >= n) continue; out[k * 2] = (x + rnd() * dx * 0.24) / W; out[k * 2 + 1] = f + rnd() * df * 0.3; k++; } }
+  for (let j = 0; k < n; j++) { const f = -1.3 - j * df, m = Math.floor((side - (j & 1) * dx / 2) / dx), L = []; for (let i = -m - (j & 1); i <= m; i++) L.push((i + (j & 1) * 0.5) * dx);
+    L.sort((a, b) => Math.abs(a) - Math.abs(b)); for (const x of L) { const e = x * x / (W * W) + f * f / (B * B); if (e < 0.86 || k >= n) continue; out[k * 2] = (x + rnd() * dx * 0.24) / W; out[k * 2 + 1] = f + rnd() * df * 0.3; k++; } }
   return out;
 }
-export const IN = 0, COMING = 1, GONE = 2, EXTRA = 3, LIFTED = 4;
+export const IN = 0, COMING = 1, GONE = 2, EXTRA = 3, LIFTED = 4, WALLED = 5;
+/** THE ARMY SAVES YOU (P4B): the wall they pile up into, before him: bots a row · rows · from one to the next (units) · how far before him · how much bigger they stand there */
+export const PILE = Object.freeze({ m: 7, rows: 5, dx: 0.6, dy: 0.56, f: 1.35, k: 1.45 });
 /** how the lost leave: over a gate's rail · up a beam · thrown out from a point (a stomp, a crowd) · sliced off: what stands furthest outside a laser gate's gap */
 export const BY_SIDE = 0, BY_BEAM = 1, BY_POINT = 2, BY_CUT = 3;
 
@@ -67,7 +69,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   const free = new Uint8Array(MOST), score = new Float32Array(CAP), order = [];
   // the front: the two foremost bodies of every column of the army's width
   const COLS = 24, F1 = new Int16Array(COLS), F2 = new Int16Array(COLS), front = new Int16Array(COLS * 2 + 1);
-  let fronts = 0;
+  let fronts = 0, piled = 0; const wx = new Float32Array(CAP), wf = new Float32Array(CAP), wq = new Float32Array(CAP);
 
   function add(state, sx, sf, s) {
     if (n >= CAP) return -1;
@@ -137,6 +139,24 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
     for (let k = 0; out < show && k < order.length; k++) { const i = order[k]; if (st[i] === GONE || st[i] === LIFTED) continue; const c = add(GONE, x[i], f[i], -1); if (c < 0) break; big[c] = big[i]; leave(c, how, side, px, pf, rnd() * 0.2); out++; }
     return out;
   }
+  /** THE ARMY SAVES YOU: the ones nearest to the blow leap before him and pile up (35 of them, fewer when there are fewer: then copies jump with them) */
+  function wall() {
+    order.length = 0; for (let i = 0; i < n; i++) if (st[i] === IN && slot[i] && slot[i] < PACK) { score[i] = f[i] - Math.abs(x[i] - cx) * 0.4; order.push(i); } order.sort((a, b) => score[b] - score[a]); const all = PILE.m * PILE.rows; piled = 0;
+    for (let k = 0; k < all; k++) { let i = order[k]; if (i == null) { i = add(IN, cx + (rnd() - 0.5) * 2, -rnd() * 1.5, -1); if (i < 0) break; } st[i] = WALLED; wx[i] = x[i]; wf[i] = f[i]; wq[i] = piled; age[i] = 0; wait[i] = 0; piled++; }
+  }
+  /** … how far they are (0 … 1, the page's own clock): the lowest row lands first; at 1 the wall stands · `dent` = the blow pushes it back at him */
+  function pile(t, dent = 0) {
+    for (let i = 0; i < n; i++) if (st[i] === WALLED) {
+      const k = wq[i], row = Math.floor(k / PILE.m), c = (k % PILE.m) - (PILE.m - 1) / 2, e0 = Math.max(0, Math.min(1, (t * 1.55 - row * 0.12) / 1.05)), e = e0 * e0 * (3 - 2 * e0), tx = cx + (c + (row & 1 ? 0.25 : -0.25)) * PILE.dx * (1 - row * 0.05), tf = PILE.f - 0.05 * c * c * 0.5 - dent * 0.35 * Math.max(0, 1 - Math.abs(c) / 3);
+      x[i] = wx[i] + (tx - wx[i]) * e; f[i] = wf[i] + (tf - wf[i]) * e; y[i] = row * PILE.dy * e + 1.1 * Math.sin(Math.PI * e0) * (1 - 0.15 * row); vx[i] = vf[i] = vy[i] = 0; fl[i] = 2 + Math.max(0, e0 - 0.7) * 1.2;
+    }
+  }
+  /** THE BLOW LANDS: the wall flies off to both sides, half of the army with it (the bodies of `to` stay + close round him) */
+  function smash(to) {
+    for (let i = 0; i < n; i++) if (st[i] === WALLED) { const s = x[i] > cx ? 1 : -1, c = Math.abs(x[i] - cx), had = slot[i]; if (had > 0 && had < bodiesOf(to)) { const q = add(COMING, cx + s * (0.9 + rnd()), -0.8 - rnd() * 1.6, had); if (q >= 0) age[q] = 0.1; } st[i] = GONE; age[i] = 0; wait[i] = 0; slot[i] = -1; fl[i] = 2.3; vx[i] = s * (6 + c * 2.5 + rnd() * 6); vf[i] = -0.5 + rnd() * 3; vy[i] = 3.5 + rnd() * 5; spin[i] = -s * (5 + rnd() * 9); }
+    piled = 0; const m = bodiesOf(to), out = pack - m; for (let i = 0, k = 0; i < n && k < Math.min(40, out); i++) if (st[i] === IN && slot[i] >= m) { k++; const s = slot[i] & 1 ? 1 : -1, c = add(GONE, x[i], f[i], -1); if (c < 0) break; fl[c] = 0; big[c] = big[i]; vx[c] = s * (6 + rnd() * 6); vf[c] = rnd() * 3; vy[c] = 3 + rnd() * 4; spin[c] = -s * (5 + rnd() * 8); }
+    for (let i = n - 1; i >= 0; i--) if (st[i] !== GONE && st[i] !== LIFTED && slot[i] >= m) drop(i); total = Math.max(0, to); pack = Math.min(pack, m); if (to > 0 && m > pack) grow(to, cx, 1.4);
+  }
   /** MEGA BOT: `k` 0 … 1 = how far everybody has run together into him; `on` = he stands there (the bodies are inside him) */
   function gather(k, on) { one = k; whole = on; }
   /** … and THE BURST: all of them out of him at once, back to their places */
@@ -156,7 +176,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
     turn += (turnTo - turn) * Math.min(1, dt * 7);
     // the grid
     head.fill(-1);
-    for (let i = 0; i < n; i++) { if (st[i] === GONE || st[i] === LIFTED || wait[i] > 0) { next[i] = -2; continue; } const gx = Math.min(GX - 1, Math.max(0, Math.floor((x[i] + 5.2) / CELL))), gf = Math.min(GF - 1, Math.max(0, Math.floor((f[i] + BACK) / CELL))), c = gf * GX + gx; next[i] = head[c]; head[c] = i; }
+    for (let i = 0; i < n; i++) { if (st[i] === GONE || st[i] === LIFTED || st[i] === WALLED || wait[i] > 0) { next[i] = -2; continue; } const gx = Math.min(GX - 1, Math.max(0, Math.floor((x[i] + 5.2) / CELL))), gf = Math.min(GF - 1, Math.max(0, Math.floor((f[i] + BACK) / CELL))), c = gf * GX + gx; next[i] = head[c]; head[c] = i; }
     // apart: two bodies nearer than their gap push each other away (half each)
     const D = Math.max(GAP * 0.93 * kin, 0.55) * in1, D2 = D * D, push2 = Math.min(1, dt * 26) * 0.5;   // (0.55: the ring round the leader is where they would crowd)
     for (let i = 0; i < n; i++) {
@@ -171,7 +191,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
       }
     }
     for (let i = n - 1; i >= 0; i--) {
-      if (fl[i] > 0) fl[i] = Math.max(0, fl[i] - dt * 8);
+      if (st[i] === WALLED) continue; if (fl[i] > 1.5) fl[i] = Math.max(2, fl[i] - dt * 8); else if (fl[i] > 0) fl[i] = Math.max(0, fl[i] - dt * 8);
       if (wait[i] > 0) {
         // (its turn has not come: a new bot waits in the gate's line, which rolls by; a lost one still stands where it was hit)
         wait[i] -= dt;
@@ -247,6 +267,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
       if (first && slot[i] === 0 && st[i] === IN) continue;   // (THE LEADER: leader.js draws him)
       const o = k * 4, g = st[i] === GONE || st[i] === LIFTED;
       let s = size * big[i] * size1; if (!slot[i] && st[i] === IN) s *= 2.35;   // (his model is not to be had: the first bot is still the big one)
+      if (st[i] === WALLED) s *= 1 + (PILE.k - 1) * Math.min(1, fl[i] > 2 ? 1 : 0.4);
       if (st[i] === COMING || st[i] === EXTRA) s *= Math.min(1, 0.25 + age[i] * 6);
       if (st[i] === EXTRA && age[i] > 0.8) s *= Math.max(0, 1 - (age[i] - 0.8) * 4);
       if (st[i] === LIFTED) s *= Math.max(0.25, 1 - y[i] * 0.24); else if (g && age[i] > 1.1) s *= Math.max(0, 1 - (age[i] - 1.1) * 2.5);
@@ -260,6 +281,6 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   /** how far the bodies reach: [the front, the back, the left, the right] — THE SHAPE IN FRONT, never its tail (the count's tag, the shield, the checks) */
   const box = new Float32Array(4), ONE2 = [0, 0];
   function reach() { if (whole) { box[0] = 0.8; box[1] = -0.7; box[2] = cx - 1.1; box[3] = cx + 1.1; return box; } let a = -9, b = 9, l = 9, r = -9; for (let i = 0; i < n; i++) if (st[i] === IN && slot[i] < PACK) { if (f[i] > a) a = f[i]; if (f[i] < b) b = f[i]; if (x[i] < l) l = x[i]; if (x[i] > r) r = x[i]; } box[0] = a < -8 ? 0 : a; box[1] = b > 8 ? 0 : b; box[2] = l > 8 ? 0 : l; box[3] = r < -8 ? 0 : r; return box; }
-  return { stand, grow, shrink, kick, gather, burst, mid, step, fire, write, reach, face(a, now = false) { turnTo = a; if (now) turn = a; }, count: () => n, pack: () => pack, squash: () => squash,
-    kin: () => size1, /** where the last body of the tail is (units ahead: below 0), how far its bodies stand across there */ end() { let b = 0; for (let i = 0; i < n; i++) if (st[i] === IN && f[i] < b) b = f[i]; return b; }, /** the first place's bot: [x, f] */ first() { for (let i = 0; i < n; i++) if (slot[i] === 0 && st[i] < GONE) { ONE2[0] = x[i]; ONE2[1] = f[i]; return ONE2; } return null; }, states: () => { const o = [0, 0, 0, 0, 0]; for (let i = 0; i < n; i++) o[st[i]]++; return o; }, at: i => [x[i], f[i], y[i], st[i]] };
+  return { stand, grow, shrink, wall, pile, smash, walled: () => piled, kick, gather, burst, mid, step, fire, write, reach, face(a, now = false) { turnTo = a; if (now) turn = a; }, count: () => n, pack: () => pack, squash: () => squash,
+    kin: () => size1, /** where the last body of the tail is (units ahead: below 0), how far its bodies stand across there */ end() { let b = 0; for (let i = 0; i < n; i++) if (st[i] === IN && f[i] < b) b = f[i]; return b; }, /** the first place's bot: [x, f] */ first() { for (let i = 0; i < n; i++) if (slot[i] === 0 && st[i] < GONE) { ONE2[0] = x[i]; ONE2[1] = f[i]; return ONE2; } return null; }, states: () => { const o = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < n; i++) o[st[i]]++; return o; }, at: i => [x[i], f[i], y[i], st[i]] };
 }

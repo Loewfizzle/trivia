@@ -13,3 +13,7 @@ export function poseOf(t, ride, o = {}) {
   o.warp = ride ? Math.min(soft((t - 1.06) / 0.28), 1 - soft((t - 1.78) / 0.3)) : 0;
   return o;
 }
+/** THE ARMY SAVES YOU (P4B), on the page's own clock (s): the bots are piled up at LEAP_S, the blow lands at BLOW_S, everything runs at its own speed again at SLOW_S */
+export const LEAP_S = 0.2, BLOW_S = 0.26, SLOW_S = 0.55;
+/** how fast the world runs `t` s into it — ONE number for the picture AND the rules, so nothing runs ahead and nothing has to catch up: it stands nearly still while they leap, then it picks up again */
+export const slowAt = t => (t >= SLOW_S ? 1 : t < BLOW_S ? 0.08 : 0.2 + 0.8 * soft((t - BLOW_S) / (SLOW_S - BLOW_S)) ** 2);

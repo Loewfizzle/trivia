@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { ADDITIVE, hull, still } from './glsl.js';
 import { readGlb, HERO_URL } from './model.js';
 import { BOT_K } from './botmesh.js';
+import { SAVE_C } from './look.js';
 
 /** his size: this many times a drone's (the owner: 2.2 to 2.5) · the hole he stands in (units: across, along): no drone comes nearer */
 export const LEAD_X = 2.35, LEAD_K = BOT_K * LEAD_X, HOLE = Object.freeze([0.88, 0.84]);
@@ -100,8 +101,8 @@ export async function createLeader(S) {
     end(side = 0) { if (ended) return; ended = 1e-4; white = 0.6; hurt = 9; for (let i = 0; i < PARTS; i++) if (at[i].m !== 2) fling(i, i < 2 ? 2.3 : 4.2, side * 0.8); },
     /** THE WRECK: the pieces lie where the end card shows them */
     wreck() { ended = Math.max(ended, 1); laid = 1; white = hurt = 0; }, laid: () => laid > 0,
-    kick() { kick = 1; },
-    /** ONE FRAME: his place (x, up, ahead), his turn, size, roll + pitch; `s` = { gun 0 – 2, run 0 – 1, roll: how far the ground came back, blink 0 – 1, ring 0 – 1 } → 1 the frame the last plate is back */
+    kick() { kick = 1; }, /** (his army leaps before him: he is seen in front of the blow) */ brace() { hurt = 0.5; white = 0.15; },
+    /** ONE FRAME: his place (x, up, ahead), his turn, size, roll + pitch; `s` = { gun 0 – 2, run 0 – 1, roll: how far the ground came back, blink 0 – 1, ring 0 – 1, safe: his army would save him now — the ring is BLUE, not red } → 1 the frame the last plate is back */
     frame(dt, x, y, f, turn, size, roll, pitch, s) {
       const k = size, time = S.uTime.value; let done = 0; kick = Math.max(0, kick - dt * 11); white = Math.max(0, white - dt * 4.5); hurt = Math.max(0, hurt - dt); U.uNear.value = hurt > 0 ? 3.4 : 1.15;   // (in the blow, and as he breaks, he stands before the very thing that hit him)
       gunN = s.gun; core = 0.5 + 0.5 * Math.sin(time * 9); U.uCore.value = core;
@@ -125,7 +126,7 @@ export async function createLeader(S) {
       U.uCr.value = cracked ? 1 : 0; U.uWhite.value = Math.max(white, s.blink || 0); U.uDead.value = laid; U.uPh.value = time * 11; U.uRun.value = ended ? 0 : s.run;
       const o = laid ? [0.42, 0.6, 0.95] : cracked ? [0.9, 0.95, 1] : [0.025, 0.05, 0.19]; U.uEdge.value.set(o[0], o[1], o[2]);
       const h = Math.max(0, 1 - y / 3); shadow.material.uniforms.uAt.value.set(x + 0.08, f - 0.06, (laid ? 3 : 1.25) * k, (laid ? 2.4 : 1.05) * k); shadow.material.uniforms.uC.value.w = h * (laid ? 0.8 : ended ? Math.max(0, 1 - ended * 3) : 1);
-      ring.material.uniforms.uAt.value.set(x, f, 1.62, 1.62); const c = ring.material.uniforms.uC.value; if (cracked) c.set(1, 0.2, 0.24, 1); else c.set(0.55, 0.97, 1, 1); c.w = (s.ring == null ? 1 : s.ring) * (ended ? Math.max(0, 1 - ended * 4) : 1); ring.visible = ringG.visible = c.w > 0.01;
+      ring.material.uniforms.uAt.value.set(x, f, 1.62, 1.62); const c = ring.material.uniforms.uC.value; if (cracked && s.safe) c.set(SAVE_C[0], SAVE_C[1], SAVE_C[2], 1); else if (cracked) c.set(1, 0.2, 0.24, 1); else c.set(0.55, 0.97, 1, 1); c.w = (s.ring == null ? 1 : s.ring) * (ended ? Math.max(0, 1 - ended * 4) : 1); ring.visible = ringG.visible = c.w > 0.01;
       return done;
     },
     dispose() { G.geo.dispose(); G.line.dispose(); for (const m of [body, line, lit, shadow, ring, ringG]) m.material.dispose(); for (const m of [shadow, ring, ringG]) m.geometry.dispose(); },

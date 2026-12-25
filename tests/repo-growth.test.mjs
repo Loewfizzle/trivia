@@ -94,11 +94,11 @@ const HW = 'JAYWALK SEASONS 2 — a BAKED model the site loads on a Halloween da
 const LO = 'LIGHTS OUT P3 — a PACKED model the site loads (scripts/build-lightsout-assets.py: decimated, quantized, the clips baked as poses; the raw delivery stays in Downloads/grok/last-call)';
 const SW = 'SIDEWAYS P1 — the car the lab loads (309 KB, 3,735 triangles, no textures: "80s Car" by Nick Ladd, CC BY 3.0 — assets/sideways/models/CREDITS.md; the owner\'s delivery stays in Downloads/grok/sideways-car)';
 const SW2 = 'SIDEWAYS P2B — the street lamp + the chevron sign\'s frame the lab loads (9 KB + 14 KB, 92 + 144 triangles, no textures: Kenney "City Kit (Roads)", CC0 — the owner\'s delivery byte for byte, Downloads/grok/sideways/models; assets/sideways/models/CREDITS.md)';
-const BB = 'BOT BLITZ P1 + P2 — a PACKED file the lab loads (scripts/build-botblitz-assets.py: the hero bot, the supply pod, the mothership + (P2B) MEGA BOT, (P3D) the UFO + the brute, (P3F) THE BOSS quantized, their pictures small, 136 – 293 KB each; the two skies at 2048 × 1024, 248 + 138 KB; the raw delivery stays in Downloads/grok)';
+const BB = 'BOT BLITZ P1 + P2 — a PACKED file the lab loads (scripts/build-botblitz-assets.py: the hero bot, the mothership + (P2B) MEGA BOT, (P3D) the UFO + the brute, (P3F) THE BOSS quantized, their pictures small, 136 – 293 KB each; the two skies at 2048 × 1024, 248 + 138 KB; the raw delivery stays in Downloads/grok)';
 const RAW_ALLOWED = Object.fromEntries([...['bare-tree', 'gravestone-a', 'gravestone-b', 'gravestone-c', 'jack-o-lantern', 'pumpkin'].map(n => [`assets/jaywalk/halloween/${n}.glb`, HW]),
   ...['trooper', 'walker', 'swarmer', 'brute', 'overlord', 'mothership', 'scout'].map(n => [`assets/lightsout/models/${n}.glb`, LO]),
   ['assets/sideways/models/car.glb', SW], ['assets/sideways/models/lamp.glb', SW2], ['assets/sideways/models/sign.glb', SW2],
-  ...['models/hero-bot.glb', 'models/ufo.glb', 'models/brute.glb', 'models/supply-pod.glb', 'models/mothership.glb', 'models/megabot.glb', 'models/boss.glb', 'sky/night.webp', 'sky/day.webp'].map(f => [`assets/botblitz/${f}`, BB])]);
+  ...['models/hero-bot.glb', 'models/ufo.glb', 'models/brute.glb', 'models/mothership.glb', 'models/megabot.glb', 'models/boss.glb', 'sky/night.webp', 'sky/day.webp'].map(f => [`assets/botblitz/${f}`, BB])]);
 
 test('RAW ART OFF GIT: no NEW raw-source file (a model, a .psd, an audio master …) and no new non-audio file over 2 MB in git — the frozen list or a named row; the bake + asset builders read their sources through the ONE path setting and stop loudly when one is missing', async () => {
   const files = execSync('git ls-files', { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(Boolean);

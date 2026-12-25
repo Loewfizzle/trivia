@@ -7,14 +7,15 @@ import { createBots, BOT_K, MAGENTA, spikeGeometry } from './botmesh.js';
 import { packSlots } from './swarm.js';
 import { halfWidth } from './army.js';
 import { isMega, doorUp } from './engine.js';
-import { loadModel } from './model.js';
+import { createPods, sizeOf as podSize, GLASS, SIDE } from './pods.js';
 import { createUfo, createBrutes, DUST } from './hunters.js';
 import { FOE, BLUE } from './look.js';
 import { FP, BLOB, UFO, BRUTE, ROGUES, ROCK, ROCK_W, ROCK_V, STEEL, POD, STRAY, LASER, UF, BLOB_D, WALL } from './tuning.js';
 
 const JELLY = 260, ROG = 80, RIVALS = 160, BOULDERS = 16, PLATED = 48, GATE_H = 3.05;
-const POD_S = 1.4, WALL_R = 1.13;   // (THE WALL, P3G: its four rocks a little bigger than one on its own: they touch each other + both rails)
+const WALL_R = 1.13;   // (THE WALL, P3G: its four rocks a little bigger than one on its own: they touch each other + both rails)
 const c3 = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
+const POD_INK = c3(0x061f86);
 const INK = { [BLOB]: c3(0x04330f), [UFO]: c3(0x02330f), [BRUTE]: c3(0x3a1200), [ROGUES]: c3(0x44052f), [ROCK]: c3(0x2a170c), [POD]: c3(0x10142c) };
 
 /** a jelly: a dome that sits flat on the causeway */
@@ -100,16 +101,12 @@ export function createFoes(S, fx, labels) {
     vertexShader: 'uniform vec4 uAt; varying vec3 vN, vP; void main() { vP = position; vec3 p = position * vec3(uAt.z, uAt.z * 0.62, uAt.w); vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * viewMatrix * vec4(p.x + uAt.x, p.y, p.z - uAt.y, 1.0); }',
     fragmentShader: 'precision highp float; uniform float uTime, uA, uNight; varying vec3 vN, vP; void main() { float e = 1.0 - abs(normalize(vN).z), h = step(0.86, max(fract(vP.x * 4.0 + vP.z * 2.3), fract(vP.z * 4.6))), s = smoothstep(0.1, 0.0, abs(fract(vP.y - uTime * 0.6) - 0.5)); float a = (0.07 + 0.85 * pow(e, 2.6) + 0.13 * h + 0.16 * s) * uA; gl_FragColor = vec4(mix(vec3(0.25, 0.85, 1.0), vec3(1.0), e * 0.6) * a, a * mix(0.9, 0.4, uNight)); }' })));
   dome.renderOrder = 9; dome.visible = false; group.add(dome);
-  // ---- the models: they arrive when they arrive (a thing without its model still has its number + its ring)
-  const M = {}, gone = { v: false };
-  const ship = createUfo(S, fx), men = createBrutes(S, fx); group.add(ship.group, men.group); glow.add(ship.glow, men.glow);
-  const ready = Promise.all([ship.ready, men.ready, ...[['supply-pod', POD, 4, [0.7, 0.95, 1]]].map(async ([f, k, n, rim]) => {
-    const L = await loadModel(f, S, n, { rim, outline: 0.045 }); if (!L) return; if (gone.v) { L.dispose(); return; }
-    M[k] = L; for (const o of L) { group.add(o.group); glow.add(o.glow); }
-  })]);
+  // ---- the pods (P4B: pods.js) · the models: they arrive when they arrive (a thing without its model still has its number + its ring)
+  const pods = createPods(S), ship = createUfo(S, fx), men = createBrutes(S, fx); group.add(pods.group, ship.group, men.group); glow.add(pods.glow, ship.glow, men.glow);
+  const ready = Promise.all([ship.ready, men.ready]);
 
   // ---- a thing's own picture: its smoothed place, the light of a hit, how many of its bodies stood at the start
-  const seen = new Map(), dying = [], thrown = [];
+  const seen = new Map(), dying = [], thrown = [], held = [];
   let jn = 0, rn = 0, wn = 0, sn = 0, bn = 0, tick = 0, squads = 1;
   const vis = T => {
     let v = seen.get(T.id); if (!v) { v = { x: T.x / FP, f: 0, hp: T.hp, hit: 0, n0: 0, alive: 0, spots: null, r: 0, on: 0, t: 0, see: 0, now: 0 }; seen.set(T.id, v); }
@@ -133,8 +130,7 @@ export function createFoes(S, fx, labels) {
   function frame(run, y, dt, time, a, place, army, strays, left = 1, zapped = null) {
     army.y = y;
     tick++; jn = rn = wn = sn = bn = 0; let sN = 0, sq = 0; for (const T of run.things) if (T.k === ROGUES && T.st < 9 && T.y / FP - y < 44) sq++; squads = Math.max(1, sq);
-    if (M[POD]) for (const o of M[POD]) o.used = false; ship.begin(); men.begin(); const lit = run.rows.some(r => r.l && r.y > run.y);
-    const model = k => { if (M[k]) for (const o of M[k]) if (!o.used) { o.used = true; return o; } return null; };
+    pods.begin(); ship.begin(); men.begin(); const lit = run.rows.some(r => r.l && r.y > run.y);
     gn = un = 0; for (const r of run.rows) { const f = r.y / FP - y; if (!r.l || f < 0 || f > 46 || gn > 7) continue; place(0, GATE_H, f, at); gs[gn * 2] = at[1]; place(0, 0, f, at); gs[gn * 2 + 1] = at[1]; gn++; }   // (the gates' signs on the screen)
     // (MEGA BOT breaks a dozen things a second: only the three nearest say their numbers, the rest are just hit)
     near.length = 0; if (isMega(run)) for (const T of run.things) if (T.st < 9 && T.hp > 0 && T.y > run.y && (T.k === BLOB || T.k === ROGUES || T.k === BRUTE || T.k === ROCK)) { near.push(T.y); near.sort((p, q) => p - q); if (near.length > 3) near.length = 3; }
@@ -191,9 +187,12 @@ export function createFoes(S, fx, labels) {
         // (P3E: two that touch are ONE roller: a third drum fills the gap between them, so a row reads as one wall with one open half)
         for (const O of run.things) if (O.k === STEEL && O.st < 9 && O.x > T.x && O.x - T.x < 2.6 * T.w && Math.abs(O.y - T.y) < 60 && sn < PLATED) { Pq.a.aP.array.set([(T.x + O.x) / 2 / FP, r * 0.98, f - (T.tm ? a * ROCK_V / FP : 0), turn + T.id % 7], sn * 4); Pq.a.aS.array.set([r * 0.8 * come, 0, 1, 0], sn * 4); sn++; break; }
       } else if (T.k === POD) {
-        if (!T.st) { const o = model(POD); if (f < -0.2) { const left = Math.max(0, 1 + (f + 0.2) / 0.7); come = Math.min(come, left); al *= left; }   // (one that was not opened in time is swept away)
-          if (o) { o.show(true); o.place(v.x, 0.05 + Math.abs(Math.sin(time * 3)) * 0.06, f, 0.25 + Math.sin(time * 1.1) * 0.12, POD_S * come, 0, 0); o.white(white * 0.5); }
-          place(lx, 0.8, f, at); const foot = at[1]; place(lx, 2.45, f, at); labels.icon(T.v, at[0], at[1] - cap * 0.75, cap * 1.7, BLUE, al * see(v, at[1] - cap * 0.75, cap, dt, foot + cap * 0.3)); ly = 0.8;
+        if (!T.st) {
+          if (f < -0.2) { const left = Math.max(0, 1 + (f + 0.2) / 0.7); come = Math.min(come, left); al *= left; }   // (one that was not opened in time is swept away)
+          // (what it holds on the upper half of its glass, its hits on the lower one: as big as the glass is on the page, never too small to read)
+          const s = podSize(T.v), up = 0.04 + Math.abs(Math.sin(time * 3)) * 0.05; pods.put(v.x, up, f, 0.1 * Math.sin(time * 1.1), s * come, white * 0.5);
+          const ff = f - SIDE * s; place(lx, up + GLASS[0] * s, ff, at); const low = at[1]; place(lx, up + GLASS[1] * s, ff, at); const H = Math.max(34, low - at[1]), mid = low - (low - at[1]) / 2, see1 = al * see(v, mid - H / 2, cap, dt, low), c = Math.max(16, Math.min(33, H * 0.32));
+          labels.icon(T.v, at[0], mid - H * 0.2, Math.max(26, H * 0.56), POD_INK, see1); labels.num(shown, at[0], mid + H * 0.27, c * (1 + 0.1 * v.hit), POD_INK, see1); continue;
         } else {
           // (what came out of it: the icon, turning up + down over a ring on the causeway, waiting to be touched)
           tag = false; fx.zone(v.x, f, 0.85, 0.01, [0.3, 0.92, 1], 0.9); place(v.x, 1.05 + Math.sin(time * 4) * 0.14, f, at); labels.icon(T.v, at[0], at[1], 52, BLUE, 1);
@@ -229,8 +228,9 @@ export function createFoes(S, fx, labels) {
       else if (g.k === ROCK && wn < BOULDERS) { Q.a.aP.array.set([px, r + py, g.f + g.t * 2, sp], wn * 4); Q.a.aS.array.set([r, Math.max(0, 0.7 - g.t * 5), 0.4, g.g], wn * 4); wn++; }
       else if (g.k === BLOB && jn < JELLY) { J.a.aP.array.set([px, py, g.f + g.t * 2, sp], jn * 4); J.a.aS.array.set([g.s, Math.max(0, 0.6 - g.t * 5), 0, 0], jn * 4); jn++; }
     }
-    ship.end(); men.end(dt);
-    if (M[POD]) for (const o of M[POD]) if (!o.used) o.show(false);
+    // (THE ARMY SAVES YOU, P4B: what came at him is still seen until its blow lands — pushed back a step by the bots that jump in)
+    for (const g of held) { g.f -= y - g.y0; g.y0 = y; const r = ROCK_W / FP * (g.w ? WALL_R : 1), px = g.x, pf = g.f; if (g.k === STEEL && sn < PLATED) { Pq.a.aP.array.set([px, r * 0.98, pf, g.r], sn * 4); Pq.a.aS.array.set([r, 0, 1, 0], sn * 4); sn++; } else if (g.k === ROCK && wn < BOULDERS) { Q.a.aP.array.set([px, r * 0.94, pf, g.r], wn * 4); Q.a.aS.array.set([r * 1.02, 0, 0.7, 0], wn * 4); wn++; } }
+    pods.end(); ship.end(); men.end(dt);
     if (tick % 60 === 0) for (const [id, v] of seen) if (v.on < tick - 30) seen.delete(id);
     J.geo.instanceCount = jn; jelly.visible = jellyG.visible = jn > 0; if (jn) { upload(J.a.aP, jn * 4); upload(J.a.aS, jn * 4); }
     rogue.done(rn);
@@ -239,7 +239,9 @@ export function createFoes(S, fx, labels) {
     BE.geo.instanceCount = bn; beamM.visible = beamG.visible = bn > 0; if (bn) { upload(BE.a.aP, bn * 4); upload(BE.a.aS, bn * 4); }
   }
   return {
-    group, glow, ready, frame, INK, clear() { seen.clear(); dying.length = thrown.length = 0; },
+    group, glow, ready, frame, INK, clear() { seen.clear(); dying.length = thrown.length = held.length = 0; },
+    /** THE ARMY SAVES YOU: these stay where they are (`k` at [x …], f ahead) … · … pushed back to `f` · the blow has landed: they are gone → where they were */
+    hold(k, xs, f, y, w = 0) { held.length = 0; for (const x of xs) held.push({ k, x, f, y0: y, r: 0.4, w }); }, push(f) { for (const g of held) if (g.f < f) g.f = f; }, letGo() { const out = held.slice(); held.length = 0; return out; },
     /** THE SLAM threw it: `k` at (x, f), `m` bodies of it */
     fling(k, x, f, y, m = 1, gold = 0) { for (let i = 0; i < m && thrown.length < 26; i++) { const d = (x + (i % 3 - 1) * 0.5) > 0 ? 1 : -1, z = (thrown.length * 0.618) % 1; thrown.push({ k, x: x + (m > 1 ? (i / m - 0.5) * 2.4 : 0), f: f + (m > 1 ? z - 0.5 : 0), vx: d * (3.5 + 3.5 * z), vy: 8.5 + 2.5 * z, t: 0, y0: y, r: z * 6, g: gold ? 1 : 0, s: 0.8 + 0.3 * z }); } },
     /** one of the two hunters is shot down: he takes `d` s to fall → where he stands [x, y, f], or null when he was never drawn (then he bursts at once) */
@@ -253,10 +255,10 @@ export function createFoes(S, fx, labels) {
     /** THE WARM-UP: one of everything drawn once before a run (its picture, its numbers + its program are on the GPU then) → a function that puts it all away */
     warm() {
       const on = [jelly, jellyG, rocks, rocksG, plates, platesG, platesO, beamM, beamG, dome, rogue.body, rogue.shadow, rogue.glow], was = on.map(m => m.visible); for (const m of on) m.visible = true;
-      for (const g of [J.geo, Q.geo, Pq.geo, BE.geo]) g.instanceCount = 1; rogue.done(1); for (const L of Object.values(M)) for (const o of L) { o.show(true); o.place(0, 0, 6, 0, 0.01); } ship.warm(); men.warm();
-      return () => { on.forEach((m, i) => { m.visible = was[i]; }); for (const g of [J.geo, Q.geo, Pq.geo, BE.geo]) g.instanceCount = 0; rogue.done(0); for (const L of Object.values(M)) for (const o of L) o.show(false); ship.cool(); men.cool(); };
+      for (const g of [J.geo, Q.geo, Pq.geo, BE.geo]) g.instanceCount = 1; rogue.done(1); pods.warm(); ship.warm(); men.warm();
+      return () => { on.forEach((m, i) => { m.visible = was[i]; }); for (const g of [J.geo, Q.geo, Pq.geo, BE.geo]) g.instanceCount = 0; rogue.done(0); pods.begin(); pods.end(); ship.cool(); men.cool(); };
     },
-    tris: () => ({ jelly: J.geo.index ? J.geo.index.count / 3 : 0, models: { ...Object.fromEntries(Object.entries(M).map(([k, L]) => [k, L.tris])), [UFO]: ship.tris(), [BRUTE]: men.tris() } }),
-    dispose() { gone.v = true; ship.dispose(); men.dispose(); for (const L of Object.values(M)) L.dispose(); for (const g of [J.geo, Q.geo, Pq.geo, BE.geo, dome.geometry]) g.dispose(); },
+    tris: () => ({ jelly: J.geo.index ? J.geo.index.count / 3 : 0, models: { [POD]: pods.tris, [UFO]: ship.tris(), [BRUTE]: men.tris() } }),
+    dispose() { pods.dispose(); ship.dispose(); men.dispose(); for (const g of [J.geo, Q.geo, Pq.geo, BE.geo, dome.geometry]) g.dispose(); },
   };
 }

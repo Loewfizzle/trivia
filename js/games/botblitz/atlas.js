@@ -12,6 +12,8 @@ export const MORE = [(6 * CW + 4) / SIZE, (CH + 32 + 16) / TALL, (2 * CW - 8) / 
 /** the last row: BOTS (P3C: what comes or goes always says so) · the comma ("4,650") */
 const WORD_Y = 1048;
 export const BOTS = [4 / SIZE, WORD_Y / TALL, (3 * CW - 8) / SIZE, CH / TALL], BOTS_W = 330, COMMA = 14;
+/** THE SMALL LINE UNDER THE COUNT (P4B): 200 BOTS SAVE YOU · LAST SAVE — each its own words on a solid plate, on the word row's free half: [u, v, w, h], w : h */
+const LINE_W = 496, LINE_H = 88; export const LINES = [0, 1].map(i => [(4 * CW + 8) / SIZE, (WORD_Y + 2 + i * 98) / TALL, LINE_W / SIZE, LINE_H / TALL]), LINE_K = LINE_W / LINE_H;
 export const iconCell = s => [((s - 1) * 256 + 8) / SIZE, ICON_Y / TALL, 240 / SIZE, 240 / TALL];
 
 const poly = (c, ...pts) => { c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); };
@@ -62,6 +64,11 @@ async function paint() {
     c.font = '700 176px "Chakra Petch", "Arial Narrow", sans-serif'; const w = c.measureText('BOTS').width, sx = Math.min(1, 330 / w), y = WORD_Y + 16 + CAP;
     for (const [ch, x, k] of [['BOTS', 1.5 * CW, sx], [',', 3.5 * CW, 1]]) for (const [style, line] of [['#0f0', 34], ['#f00', 5]]) { c.save(); c.translate(x, y); c.scale(k, sy); c.strokeStyle = c.fillStyle = style; c.lineWidth = line; c.strokeText(ch, 0, 0); c.fillText(ch, 0, 0); c.restore(); }
     adv[COMMA] = c.measureText(',').width; BOTS_AT.w = w * sx;
+  }
+  { // (the two small lines: G = the plate, R = the words)
+    c.font = '700 60px "Chakra Petch", "Arial Narrow", sans-serif'; ['200 BOTS SAVE YOU', 'LAST SAVE'].forEach((t, i) => {
+      const x = 4 * CW + 8, y = WORD_Y + 2 + i * 98, w = c.measureText(t).width, k = Math.min(1, (LINE_W - 56) / w), half = Math.min(LINE_W / 2 - 3, w * k / 2 + 24), m = x + LINE_W / 2;
+      c.fillStyle = '#0f0'; c.beginPath(); poly(c, m - half + 14, y + 4, m + half, y + 4, m + half, y + LINE_H - 18, m + half - 14, y + LINE_H - 4, m - half, y + LINE_H - 4, m - half, y + 18); c.fill(); c.save(); c.translate(m, y + 65); c.scale(k, 1); c.fillStyle = c.strokeStyle = '#f00'; c.lineWidth = 1.5; c.strokeText(t, 0, 0); c.fillText(t, 0, 0); c.restore(); });
   }
   const shape = (x, y, k, draw) => { for (const [style, line] of [['#0f0', 30], ['#00f', 13], ['#f00', 3]]) { c.save(); c.translate(x, y); c.scale(k, k); c.strokeStyle = c.fillStyle = style; c.lineWidth = line / k; c.beginPath(); draw(c); c.globalCompositeOperation = 'lighten'; c.stroke(); c.fill(); c.restore(); } };
   c.font = '700 124px "Chakra Petch", "Arial Narrow", sans-serif';

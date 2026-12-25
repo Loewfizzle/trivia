@@ -88,8 +88,8 @@ function out(run, by, ev, at) { run.st = ST_OUT; run.by = by; say(ev, { k: 'out'
 const covered = run => run.sp === SHIELD || run.sp2 === SHIELD || run.sp === MEGA || run.dk > 0;
 /** does a thing `w` (half) wide at `x` cover his own width? */
 const onHim = (run, x, w) => (x > run.cx ? x - run.cx : run.cx - x) < w + LEAD.half;
-/** the things that came to the army in one row with `T`: they are ONE hit (an avalanche's row, a wall over half the road, THE WALL) */
-const rowOf = (run, T) => (T.k === STEEL || T.k === ROCK ? run.things.filter(o => o.k === T.k && o.y === T.y) : [T]);
+/** the things that came to the army in one row with `T`: they are ONE hit (an avalanche's row, a wall over half the road, THE WALL). They roll one after another within a tick: one that has not moved yet stands a step further out, one that has a step nearer */
+const rowOf = (run, T) => { const v = T.k === ROCK && T.r ? WALL.v : ROCK_V; return T.k === STEEL || T.k === ROCK ? run.things.filter(o => o.k === T.k && o.y - T.y <= v && T.y - o.y <= v) : [T]; };
 /** as a hit first touches the army: how many he had — what the screen showed as this tick began, or as the first of its row did */
 function touched(run, T) { if (!T.c1) T.c1 = Math.max(run.n0, run.count, ...rowOf(run, T).map(o => o.c1 || 0)); }
 /** a crowd: how many bots it still takes from where they stand now */

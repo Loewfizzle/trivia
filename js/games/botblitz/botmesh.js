@@ -87,7 +87,7 @@ void botAt(inout vec3 p, inout vec3 n) {
   float cy = cos(aF.x), sy = sin(aF.x);
   p.xz = vec2(cy * p.x + sy * p.z, -sy * p.x + cy * p.z); n.xz = vec2(cy * n.x + sy * n.z, -sy * n.x + cy * n.z);
   p = p * aF.y + vec3(aP.x, aP.y - drop(aP.z), -aP.z);
-  vGlow = aBit.x; vFlash = max(0.0, aF.z); vCut = step(aF.z, -0.5);
+  vGlow = aBit.x; vFlash = aF.z > 1.5 ? aF.z - 2.0 : max(0.0, aF.z); vCut = step(aF.z, -0.5) - step(1.5, aF.z);
 }`;
 
 /** THE CEL SHADE (the army + the hero): three hard steps of light, one hard highlight, the team-cyan rim — on three.js's own toon material */
@@ -112,7 +112,7 @@ export function celMaterial(U, { xf = null, glowMap = null, own = false, parts =
         outgoingLight += uRim * uRimK * ${xf ? '0.7 * smoothstep(0.3, 0.34, 1.0 - bbN) * (1.0 - smoothstep(0.42, 0.46, 1.0 - bbN)) * smoothstep(0.42, 0.5, normal.y - normal.x * 0.45)' : 'smoothstep(0.58, 0.64, 1.0 - bbN) * smoothstep(-0.12, 0.1, normal.y)'};
         outgoingLight = mix(outgoingLight, vec3(0.72, 0.93, 1.0), ${xf ? '0.8 * smoothstep(0.962, 0.974,' : `${shine.toFixed(2)} * smoothstep(0.972, 0.984,`} dot(normal, normalize(uKeyV + bbV))));
         outgoingLight = mix(outgoingLight, mix(${own ? 'bbL' : 'uGlowC'}, vec3(1.0), 0.12 + 0.88 * bbF), bbG);
-        outgoingLight = mix(outgoingLight, vec3(1.0), uWhite) + uRim * bbF * 0.1;${xf ? ' outgoingLight = mix(outgoingLight, vec3(1.0, 0.018, 0.035) * (bbN > 0.5 ? 1.0 : 0.3), vCut * 0.94); outgoingLight *= 1.0 - uOff * (0.6 + 0.3 * vGlow);' : ''}
+        outgoingLight = mix(outgoingLight, vec3(1.0), uWhite) + uRim * bbF * 0.1;${xf ? ' outgoingLight = mix(outgoingLight, vec3(1.0, 0.018, 0.035) * (bbN > 0.5 ? 1.0 : 0.3), max(0.0, vCut) * 0.94); outgoingLight = mix(outgoingLight, vec3(0.006, 0.105, 1.0) * (bbN > 0.5 ? 1.0 : 0.25) + vec3(0.25, 0.5, 0.4) * vGlow, max(0.0, -vCut) * 0.72); outgoingLight *= 1.0 - uOff * (0.6 + 0.3 * vGlow);' : ''}
         ${paint ? `${paint} outgoingLight = pow(mix(bbPaint, vec3(1.0), uWhite), vec3(2.2));` : ''}   // (its colour is said as the screen shows it)
         #include <opaque_fragment>`)
       .replace('#include <colorspace_fragment>', 'gl_FragColor.rgb = bbShow(gl_FragColor.rgb);');

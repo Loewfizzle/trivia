@@ -3,7 +3,6 @@
 - `models/hero-bot.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its pictures re-packed, its glow map ours.
 - `models/ufo.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its picture re-packed, its glow map ours.
 - `models/brute.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its picture re-packed, its glow map ours.
-- `models/supply-pod.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
 - `models/mothership.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its pictures re-packed, its glow map ours.
 - `models/megabot.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
 - `models/boss.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Repainted, simplified, quantized, its pictures re-packed, its glow map ours.

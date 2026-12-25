@@ -65,9 +65,9 @@ export async function createBoss(S) {
   const sky = skyM(0), skyG = skyM(1); sky.renderOrder = skyG.renderOrder = 6.55; group.add(sky); glow.add(skyG); let n = 0;
   const quad = (x0, y0, x1, y1, w0, w1, k, l, c, al) => { if (n >= MAXQ || al < 0.004) return; const o = n++ * 4; A[o] = x0; A[o + 1] = y0; A[o + 2] = x1; A[o + 3] = y1; B4[o] = w0; B4[o + 1] = w1; B4[o + 2] = k; B4[o + 3] = l; C4[o] = c[0]; C4[o + 1] = c[1]; C4[o + 2] = c[2]; C4[o + 3] = al; };
   // ---- THE ROAD: a claw's lane · the flood with its gap · his shadow. Once under the crowd, once thin over it (a warning is seen through five hundred bots)
-  const rg = new THREE.PlaneGeometry(1, 1, 1, 60), rU = { uBend: S.uBend, uTime: S.uTime, uKind: { value: 0 }, uX: { value: 0 }, uP: { value: 0 }, uBurn: { value: 0 }, uA: { value: 1 }, uShade: { value: -99 } }, R0 = -7, R1 = 57;
+  const rg = new THREE.PlaneGeometry(1, 1, 1, 60), rU = { uBend: S.uBend, uTime: S.uTime, uKind: { value: 0 }, uX: { value: 0 }, uP: { value: 0 }, uBurn: { value: 0 }, uA: { value: 1 }, uShade: { value: -99 }, uStop: { value: 0 }, uLead: { value: 0 } }, R0 = -7, R1 = 57;
   const road = (over, k) => still(new THREE.Mesh(rg, new THREE.ShaderMaterial({ uniforms: rU, ...ADDITIVE, side: THREE.DoubleSide, depthTest: !over, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, vertexShader: `${BEND} varying vec2 vP; void main() { float f = mix(${R0.toFixed(1)}, ${R1.toFixed(1)}, position.y + 0.5); vP = vec2(position.x * 8.96, f); gl_Position = projectionMatrix * viewMatrix * vec4(vP.x, 0.035 - drop(f), -f, 1.0); }`,
-    fragmentShader: `precision highp float; uniform float uTime, uKind, uX, uP, uBurn, uA, uShade; varying vec2 vP;
+    fragmentShader: `precision highp float; uniform float uTime, uKind, uX, uP, uBurn, uA, uShade, uStop, uLead; varying vec2 vP;
       void main() { float x = vP.x, f = vP.y, d = abs(x - uX), ax = fwidth(x) + 0.004, ay = fwidth(f) + 0.01; vec4 o = vec4(0.0);
         if (uShade > -50.0) { float q = (f - uShade) / 9.0, w = 1.0 - 0.25 * cos(x * 0.7); float s = 1.0 - smoothstep(0.55, 1.0, max(abs(q), abs(x) / (4.6 * w))); s = max(s, (1.0 - smoothstep(0.6, 0.9, abs(q + 0.5))) * smoothstep(1.4, 1.9, abs(x)) * (1.0 - smoothstep(3.6, 4.2, abs(x)))); o = vec4(0.0, 0.0, 0.0, 0.97 * s); }
         if (uKind > 0.5 && uKind < 1.5 && d < 1.5) { float e = 1.5 - d, front = mix(${R1.toFixed(1)}, ${R0.toFixed(1)}, uP), full = smoothstep(front - ay, front + ay, f), rim = 1.0 - smoothstep(0.15, 0.15 + ax, e);
@@ -78,6 +78,7 @@ export async function createBoss(S) {
           else { float side = x < uX ? (x + 4.48) / max(0.02, uX - 1.5 + 4.48) : (4.48 - x) / max(0.02, 4.48 - uX - 1.5), full = 1.0 - smoothstep(uP - 0.02, uP + 0.02, side); vec3 c = mix(vec3(0.42, 0.0, 0.03), vec3(1.0, 0.07, 0.1), full); c = mix(c, vec3(1.0, 0.7, 0.6), full * (1.0 - uBurn) * smoothstep(uP - 0.09, uP - 0.03, side)); c = mix(c, vec3(0.13, 0.0, 0.015), (1.0 - smoothstep(0.13, 0.13 + ax, -into)));
             if (uBurn > 0.0) { float wd = x < uX ? uX - 1.5 + 4.48 : 4.48 - uX - 1.5, w = abs(side - 0.5) * 2.0 + 0.05 * sin(f * 1.7 - uTime * 60.0); c = mix(vec3(1.0, 0.95, 0.88), vec3(1.0, 0.16, 0.12), smoothstep(0.5, 0.5 + 0.35 / max(0.5, wd), w)); c = mix(c, vec3(0.45, 0.0, 0.03), 1.0 - smoothstep(0.1, 0.16, -into)); }
             o = vec4(c, 1.0) * uA * ${over ? 'mix(0.2, 0.82, uBurn)' : '0.94'}; } }
+        if (uStop > 0.5 && uKind > 0.5) { float e = f - ${over ? '4.6' : '1.5'} - 0.5 * (x - uLead) * (x - uLead) * 0.25; if (abs(x - uLead) < 2.4 && e < 0.0) discard; ${over ? '' : 'o.rgb = mix(o.rgb, vec3(1.0), step(abs(x - uLead), 2.4) * (1.0 - smoothstep(0.0, 1.6, e)) * uBurn);'} }   // (THE ARMY SAVES YOU: his light ends at the wall of bots; what lies over them ends higher, or it would hide the wall)
         o *= smoothstep(${R0.toFixed(1)}, ${(R0 + 1.5).toFixed(1)}, f); if (o.a < 0.004) discard; ${k ? 'gl_FragColor = vec4(o.rgb * (0.18 + 0.4 * uBurn), 0.0);' : 'gl_FragColor = o;'} }` })));
   const under = road(0, 0), over = road(1, 0), roadG = road(0, 1); under.renderOrder = 1.6; over.renderOrder = 6.2; roadG.renderOrder = 1.6; group.add(under, over); glow.add(roadG);
 
@@ -94,6 +95,8 @@ export async function createBoss(S) {
     group, glow, trophy, trophyG, pose: POSE, tris: g.geo.index.count / 3, tip, mouth,
     size(w, h, safeT) { W = w; H = h; k390 = Math.min(1.25, w / 390); uV.value.set(2 / w, 2 / h); api.top = safeT; },
     clear() { for (const p of P) p.t = p.l = 9; for (const L of [hurt, broke, smoke, aimOn]) L.fill(0); hintT = -1; fade = 0; lastL = null; wasOpen = bare = 0; boomN = 0; quake = 0; target = 0; rU.uShade.value = -99; },
+    /** THE ARMY SAVES YOU (P4B): his beam ends at the wall before the leader at `x` (units) · null = it runs through */
+    shield(x) { rU.uStop.value = x == null ? 0 : 1; if (x != null) rU.uLead.value = x; },
     /** THE TROPHY lies beside the leader's place `x` (units), or is gone */
     claw(on, x = 0) { trophy.visible = trophyG.visible = on; if (on) lay(x, CLAW.size); },
     /** THE HINT: a minute before, his dark shape glides once across the bright ring */

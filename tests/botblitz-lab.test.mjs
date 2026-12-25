@@ -58,8 +58,8 @@ test('THE WORKING LABEL is shown nowhere; no emoji; NO PILLS (no radius over 12 
 test('ONLY THIS ZONE\'s SKY + THE NEXT ONE\'s are ever on the phone, the old one is freed; the credits are on the served page (a .md never ships); the models the lab loads are the packed ones', () => {
   const w = code(`${BB}world.js`); assert.equal([...w.matchAll(/new THREE\.Texture\(/g)].length, 1, 'one place makes a painting'); assert.match(w, /old\.dispose\(\)/); assert.match(w, /initTexture\(t\)/, 'on the GPU before it is needed');
   for (const Z of Object.values(ZONES)) assert.ok(statSync(new URL(`../assets/botblitz/sky/${Z.sky}`, import.meta.url)).size < 260_000, Z.sky);
-  assert.match(code(`${BB}lab.js`), /Hero bot, UFO, brute, supply pod, mothership, MEGA BOT and the boss: 3D models generated with Meshy/); assert.match(code(`${BB}lab.js`), /The seven skies: made with Grok for this game/);
-  for (const f of ['hero-bot', 'ufo', 'brute', 'supply-pod', 'mothership', 'megabot', 'boss']) assert.ok(statSync(new URL(`../assets/botblitz/models/${f}.glb`, import.meta.url)).size < 330_000, `${f}: small enough for a phone`);
+  assert.match(code(`${BB}lab.js`), /Hero bot, UFO, brute, mothership, MEGA BOT and the boss: 3D models generated with Meshy/); assert.match(code(`${BB}lab.js`), /The seven skies: made with Grok for this game/);
+  for (const f of ['hero-bot', 'ufo', 'brute', 'mothership', 'megabot', 'boss']) assert.ok(statSync(new URL(`../assets/botblitz/models/${f}.glb`, import.meta.url)).size < 330_000, `${f}: small enough for a phone`);
 });
 
 const swarm = (n, at = 0) => { const P = new Float32Array(CAP * 4), F = new Float32Array(CAP * 4), S = createSwarm({ P, F, size: 0.54, onShot: (x, f, k, far, gun) => shots.push([x, f, far, gun]) }), shots = []; S.stand(n, at); return { S, P, F, shots, run(s, x = at, push = 0, roll = 0.12) { let t = 0; for (let i = 0; i < s * 60; i++) S.step(1 / 60, x, push, roll, t += 1 / 60); } }; };
@@ -68,9 +68,9 @@ test('THE SWARM: one body a bot up to twelve, then fewer + bigger ones with gaps
   assert.equal(packSlots().length, MOST * 2); assert.deepEqual([PACK, bodiesOf(150), bodiesOf(300), bodiesOf(500)], [61, 61, 115, 187]); for (let n = 0; n <= 12; n++) assert.equal(bodiesOf(n), n); for (let n = 1; n < 400; n++) assert.ok(bodiesOf(n) >= bodiesOf(n - 1)); assert.equal(bodiesOf(1999), MOST); assert.equal(MOST, 187);
   const { S, run } = swarm(10), m = bodiesOf(65);
   assert.equal(S.count(), 10);
-  S.grow(65, -2.25, 1.6); assert.equal(S.pack(), m); assert.deepEqual(S.states(), [10, m - 10, 0, 0, 0], 'the new ones are COMING');
+  S.grow(65, -2.25, 1.6); assert.equal(S.pack(), m); assert.deepEqual(S.states(), [10, m - 10, 0, 0, 0, 0], 'the new ones are COMING');
   for (let i = 10; i < m; i++) { const [x, f] = S.at(i); assert.ok(Math.abs(x + 2.25) <= 1.61 && f >= 0 && f < 0.3, 'born in the gate\'s own line'); }
-  run(2); assert.deepEqual(S.states(), [m, 0, 0, 0, 0]);
+  run(2); assert.deepEqual(S.states(), [m, 0, 0, 0, 0, 0]);
   S.grow(1812, 2.25, 1.6, 60); assert.equal(S.pack(), MOST); run(2.5); assert.equal(S.count(), MOST, 'the spray past the cap joined the crowd');
 });
 
@@ -84,7 +84,7 @@ test('CLEAR GAPS: two neighbours of a settled army stand a body or more apart, a
 test('THE SWARM: the lost leave over the rail on the side that was hit, a loss the bodies hide is still seen, and everybody can go', () => {
   for (const side of [-1, 1]) {
     const { S, run } = swarm(100), a = bodiesOf(100), b = bodiesOf(40);
-    S.shrink(40, side, a - b); assert.deepEqual(S.states(), [b, 0, a - b, 0, 0]);
+    S.shrink(40, side, a - b); assert.deepEqual(S.states(), [b, 0, a - b, 0, 0, 0]);
     run(0.6); let out = 0, n = 0; for (let i = 0; i < S.count(); i++) { const q = S.at(i); if (q[3] === 2) { n++; if (q[0] * side > 0.5) out++; } }
     assert.ok(out > n * 0.8, `${out} of ${n} went to that side`);
     run(1.8); assert.equal(S.count(), b);
@@ -108,7 +108,7 @@ test('MEGA BOT\'S JOIN + BURST, the bodies: they run together on the spot (nobod
   const { S, run } = swarm(300), m = bodiesOf(300), wide = () => { const r = S.reach(); return r[3] - r[2]; }, w0 = wide();
   S.gather(1, false); run(0.8); assert.ok(wide() < w0 * 0.4, `${wide()} of ${w0}`); assert.equal(S.write(0), m); S.gather(1, true); assert.equal(S.write(0), 0, 'he stands for all of them'); assert.ok(wide() < 2.3);
   S.shrink(200, 1, 20); assert.ok(S.write(0) >= 20, 'what is lost is seen leaving him'); S.grow(300, 2.25, 1.6); run(2.4); assert.equal(S.write(0), 0);
-  S.burst(); S.gather(0, false); assert.equal(S.write(0), m); run(1); assert.deepEqual(S.states(), [m, 0, 0, 0, 0]); assert.ok(Math.abs(wide() - w0) < 0.5);
+  S.burst(); S.gather(0, false); assert.equal(S.write(0), m); run(1); assert.deepEqual(S.states(), [m, 0, 0, 0, 0, 0]); assert.ok(Math.abs(wide() - w0) < 0.5);
 });
 
 test('A LASER GATE takes the OUTER ones: whoever stands furthest outside the gap leaves, over that side', () => {
@@ -184,7 +184,7 @@ test('THE COLOURS: blue + red gates, the count fades through WHITE, the enemies\
 });
 
 test('THE COUNT HANGS UNDER THE ARMY: from the last row down, inside the screen, above the home bar', () => {
-  const s = code(`${BB}view.js`); assert.match(s, /foot = Math\.min\(-0\.86, R\[1\]\)/, 'a leader alone stands over it too'); assert.match(s, /E2\[1\] \+ hud\.tagH \/ 2 \+ 13/); assert.match(s, /vh - Math\.max\(safeB, 10\) - hud\.tagH \/ 2/);
+  const s = code(`${BB}view.js`); assert.match(s, /foot = Math\.min\(-0\.86, R\[1\]\)/, 'a leader alone stands over it too'); assert.match(s, /E2\[1\] \+ hud\.tagH \/ 2 \+ 13/); assert.match(s, /vh - Math\.max\(safeB, 6\) - hud\.tagH \/ 2/);
 });
 
 test('NO NAMES YET: no enemy\'s working name in anything the page can show', () => {
@@ -215,7 +215,7 @@ test('THE GATES ON THE SCREEN: glass that ticks against metal that is locked, di
 
 test('THE HUNT, the pictures (P3B): ?enemy=steel, ?show=storm, P3E\'s six with their buttons; a gun\'s gate is steel like × + ÷; numbers always white; the death told from the run\'s own numbers; three big flashes a second at most', () => {
   const l = code(`${BB}lab.js`), s = code(`${BB}stage.js`), v = code(`${BB}view.js`), g = code(`${BB}gates.js`), css = read('css/botblitz.css');
-  for (const m of [/'rock', 'steel', 'laser'/, /'storm', 'ufo', 'brute', 'armor', 'avalanche', 'rampage', 'door', 'mega', 'slam', 'missiles', 'boss', 'core', 'overtime', 'ends', 'wall'\]/, /whole\('zone', 1, 7\)/, /'AVALANCHE', \{ show: 'avalanche'/, /'RAMPAGE', \{ show: 'rampage'/, /'THE DOOR', \{ show: 'door'/, /'LASER', \{ show: 'mega'/, /'GROUND SLAM', \{ show: 'slam'/, /'MISSILE STORM', \{ show: 'missiles'/, /'THE UFO', \{ show: 'ufo'/, /'THE BRUTE', \{ show: 'brute'/, /'ROCK STORM', \{ show: 'storm'/, /'THE BOSS', \{ show: 'boss'/, /'HIS CORE', \{ show: 'core'/, /'OVERTIME', \{ show: 'overtime'/, /'END CARDS', \{ show: 'ends'/, /'GRAY ROCKS', \{ enemy: 'steel'/]) assert.match(l, m);
+  for (const m of [/'rock', 'steel', 'laser'/, /'storm', 'ufo', 'brute', 'armor', 'avalanche', 'rampage', 'door', 'mega', 'slam', 'missiles', 'boss', 'core', 'overtime', 'ends', 'wall', 'saved', 'column', 'pods'\]/, /'IT SAVES YOU', \{ show: 'saved'/, /'THE COLUMN', \{ show: 'column'/, /'THE PODS', \{ show: 'pods'/, /whole\('zone', 1, 7\)/, /'AVALANCHE', \{ show: 'avalanche'/, /'RAMPAGE', \{ show: 'rampage'/, /'THE DOOR', \{ show: 'door'/, /'LASER', \{ show: 'mega'/, /'GROUND SLAM', \{ show: 'slam'/, /'MISSILE STORM', \{ show: 'missiles'/, /'THE UFO', \{ show: 'ufo'/, /'THE BRUTE', \{ show: 'brute'/, /'ROCK STORM', \{ show: 'storm'/, /'THE BOSS', \{ show: 'boss'/, /'HIS CORE', \{ show: 'core'/, /'OVERTIME', \{ show: 'overtime'/, /'END CARDS', \{ show: 'ends'/, /'GRAY ROCKS', \{ enemy: 'steel'/]) assert.match(l, m);
   // (the sum + the other gate's rest are the event's: what stood there, what the gate said, what the other would have left — nothing is worked out for show)
   assert.match(s, /\.miss > 0/); assert.match(s, /leftN\.textContent = `= \$\{nice\(e\.miss\)\}`/); assert.doesNotMatch(s, /'LEFT'|'RIGHT'/, 'the other gate says a number, never a word that could be a direction'); assert.match(css, /\.bb-sum \{/); assert.match(css, /\.bb-left-in \{/); assert.doesNotMatch(s, /Math\.random/);
   assert.match(v, /time - bigAt < FLASH_GAP/); const gap = Number((v.match(/FLASH_GAP = ([\d.]+)/) || [])[1]); assert.ok(gap >= 0.33, `${gap} s between two big flashes`);

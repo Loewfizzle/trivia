@@ -1,6 +1,6 @@
 // BOT BLITZ — RE-RECORDS THE 12-MINUTE RUN (tests/fixtures/botblitz-twelve.json; tests/botblitz-proof.test.mjs): a real run far past every bot, for the server's check of the longest logs. Only after the rules were
 // changed ON PURPOSE. The careful autopilot plays, three seconds at a time: from
-// the best few places so far it tries some detours each, and goes on from the ones with the most bots (140 are enough: the score stays under THE HOLD, the length is what it is for) and a whole armour (a beam search).
+// the best few places so far it tries some detours each, and goes on from the ones with the most bots (70 are enough: the score stays under THE HOLD, the length is what it is for) and a whole armour (a beam search).
 //   node scripts/botblitz-twelve.mjs [seed]
 import { writeFileSync } from 'node:fs';
 import { createRun, step, steer, isOver, resultOf, replay, hashOf } from '../js/games/botblitz/engine.js';
@@ -8,11 +8,11 @@ import { autopilot } from '../js/games/botblitz/bot.js';
 import { RULES, STEEL } from '../js/games/botblitz/tuning.js';
 import { packLog, sealOf } from '../js/games/botblitz/runlog.js';
 
-const GOAL = 12.1 * 3600, SEG = 180, WIDE = 14, TRY = 16, seed = process.argv[2] || 'twelve';
+const GOAL = 12.05 * 3600, SEG = 180, WIDE = 14, TRY = 16, seed = process.argv[2] || 'twelve';
 let r = 7; const rnd = n => { r = (r * 1103515245 + 12345) & 0x7fffffff; return (r >> 8) % n; };
 /** a copy of a run that shares its log so far (a chain of pieces: a run of 12 minutes has thousands of steps) */
 const copy = n => { const { log } = n.run; n.run.log = []; const run = structuredClone(n.run); n.run.log = log; return run; };
-const worth = run => Math.min(140, run.count) * (run.cr ? 0.55 : 1) + (run.cr ? 0 : 60) + 40 * (2 - run.saves) - 25 * run.mends, whole = n => { const L = []; for (; n; n = n.from) L.unshift(n.log); return L.flat(); };
+const worth = run => Math.min(70, run.count) * (run.cr ? 0.55 : 1) + (run.cr ? 0 : 60) + 40 * (2 - run.saves) - 25 * run.mends, whole = n => { const L = []; for (; n; n = n.from) L.unshift(n.log); return L.flat(); };
 /** half of the tries weave through gray steel: to the free half of the next row, as near to the middle as it goes */
 const weave = run => { let T = null; for (const q of run.things) if (q.k === STEEL && q.st < 9 && q.y - run.y > -1300 && (!T || q.y < T.y)) T = q; return T && T.y - run.y < 9000 ? (T.x > 0 ? -1 : 1) * (run.count > 60 ? 1000 : 700) : autopilot(run); };
 let beam = [{ run: createRun({ seed }), log: [], from: null }];

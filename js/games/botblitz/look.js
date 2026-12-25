@@ -6,6 +6,8 @@ export const hex3 = c;
 /** the gates' two colours (the owner, P2: good = ELECTRIC BLUE — a royal blue, never the army's cyan — bad = hot RED; green, magenta, purple are the enemies') */
 export const BLUE = c(0x1f55ff), RED = c(0xff2436), TEAM = c(0x37e6ff);
 /** a PRIZE (P3C, the owner): the weapon gates' frame, the gold rock + its pieces — nothing else is gold · plain stone, the numbered rocks' */
+/** THE ARMY SAVES YOU (P4B): the blue of the broken frame, the ring, the glow — deeper than the whole frame's cyan, never near the red */
+export const SAVE_C = c(0x2a86ff);
 export const PRIZE = c(0xffbe1a), STONE = c(0xb08a63);
 /** the enemies' own: the jelly + the beam · the brute · the rival bots */
 export const FOE = Object.freeze({ green: c(0x4dff5a), orange: c(0xff7a14), magenta: c(0xff3fd0) });

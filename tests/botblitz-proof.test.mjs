@@ -46,7 +46,7 @@ test('a 12-MINUTE run (nobody dies: the longest log there can be is judged in we
   assert.ok(ms / long.t * HOLD.ticks < 5000, `a 12-minute run would take ${(ms / long.t * HOLD.ticks).toFixed(0)} ms of work`);
 });
 
-test('a REAL run of 12:29 (tests/fixtures/botblitz-twelve.json: steered past every danger, written down as it was played): the same score + ticks, HELD for its length; one step out = refused', () => {
+test('a REAL run of 12:20 (tests/fixtures/botblitz-twelve.json: steered past every danger, written down as it was played): the same score + ticks, HELD for its length; one step out = refused', () => {
   const F = JSON.parse(readFileSync(new URL('./fixtures/botblitz-twelve.json', import.meta.url))), go = 1_800_000_000_000, N = { go, sd: F.seed, rs: F.rules, l: F.l, t: F.t, w: F.w, at: go + lengthMs(F.t) + 900 };
   assert.equal(F.rules, RULES, 'a change of the rules = a new recording (scratch: steer, step back when he falls)'); assert.ok(F.t > 12 * 3600 && F.l.length < LOG_MAX / 10);
   const v = judge(N); assert.equal(v.ok, true, v.why); assert.equal(v.R.score, F.score); assert.equal(v.R.ticks, F.t); assert.equal(v.held, 'long');
@@ -88,7 +88,7 @@ test('THE HOLD: a score over the line, a run over 12 minutes → HELD: the row s
   assert.equal(ex.rejected.length, 1); const r = ex.rejected[0]; assert.equal(r.v, 'held'); assert.equal(r.g, 'botblitz'); assert.equal(r.f, resultOf(run).score);
   const ok = extractMatch(botblitzSolo({ matchId: 'm1', uid: 'u', node: nodeOf(run) }).game); assert.deepEqual(ok.rows.u.rec, { 'botblitz-r12': resultOf(run).score }); assert.equal(ok.rows.u.sv, 1); assert.equal(ok.rows.u.solo, true);
   const no = extractMatch(botblitzSolo({ matchId: 'm1', uid: 'u', node: nodeOf(run, { rs: 1 }) }).game); assert.deepEqual(no.rows.u.rec, {}); assert.equal(no.rejected[0].v, 'old rules'); assert.ok(!no.rows.u.sv);
-  assert.deepEqual(HOLD, { score: 195738, ticks: 43200 });
+  assert.deepEqual(HOLD, { score: 185408, ticks: 43200 });
 });
 
 test('a phone left on the table (nobody steers) is no counted play · a record of two is refused', () => {

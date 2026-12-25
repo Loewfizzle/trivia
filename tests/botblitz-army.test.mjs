@@ -56,6 +56,13 @@ test('… then the usual 3 s of safety, the row is thrown aside; at most twice a
   const whole = scene({ count: 400, things: [steel(0, 5000)] }); go(whole, 80); assert.deepEqual([whole.saves, whole.cr, whole.cracks], [0, 1, 1], 'whole: his armour first, as always');
 });
 
+test('TWO SIDE BY SIDE ARE ONE HIT: whatever stands next to the one that would end him, in whatever order they roll — half of what he had as the row touched the army, never more', () => {
+  for (const xs of [[-1125, 1125], [1125, -1125], [...K.ROCK_LANES], [...K.ROCK_LANES].reverse()]) for (const x of [-900, 0, 700]) for (const count of [200, 320, 500]) for (const r of [0, 1]) {   // (r = 1: an avalanche's row)
+    const run = scene({ count, cr: 1, things: xs.map(q => steel(q, 9000, { r })) }); run.cx = x; steer(run, x); const ev = go(run, 200), s = of(ev, 'save');
+    assert.equal(s.length, 1, `${xs} ${x} ${count}`); assert.equal(s[0].n1, count); assert.equal(s[0].to, count - Math.floor(count / 2), `${xs} ${x} ${count}`); assert.equal(run.count, s[0].to, 'and nothing after it');
+  }
+});
+
 test('A GATE THAT TAKES EVERYBODY is his own choice: nobody saves him from it, whatever he has', () => {
   for (const n of [200, 500, 1500]) { const run = scene({ count: n, cr: 1, rows: [{ y: 600, l: gate(SUB, 1999), r: gate(ADD, 5) }] }); steer(run, -900); run.cx = -900; go(run, 20); assert.deepEqual([run.st, run.saves, run.by], [ST_OUT, 0, SUB], `${n}`); }
 });

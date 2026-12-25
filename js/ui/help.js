@@ -446,7 +446,7 @@ RULES.botblitz = {
   sections: [['HOW TO PLAY', [
     'DRAG left or right. Your bots shoot by themselves.',
     'SHOOT a + or − gate: its number goes UP. Take the better one.',
-    'DODGE the gray rocks. Your guns can’t break them.',
+    'DODGE the gray steel. With 200 bots, your army saves you.',
     'THE MOTHERSHIP turns your bots into POINTS.',
   ]]],
 };

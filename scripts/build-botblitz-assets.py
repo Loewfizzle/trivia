@@ -2,13 +2,12 @@
 """BOT BLITZ — THE PACKER: the owner's delivered model + skies → small game files. Modelled on scripts/build-lightsout-assets.py
 (quantized, uint16 indices, WebP inside the GLB). The originals are only READ.
 
-    python -P -E scripts/build-botblitz-assets.py [--out=<folder>] [--only=hero-bot,ufo,brute,supply-pod,mothership,megabot,boss,night,day]
+    python -P -E scripts/build-botblitz-assets.py [--out=<folder>] [--only=hero-bot,ufo,brute,mothership,megabot,boss,night,day]
 
   models\\hero-bot.glb   → models/hero-bot.glb   Meshy: the four parts kept apart (body · emissive_eye · emissive_band · emissive_antenna),
                                                 every delivered triangle, ONE 512 albedo + ONE 256 glow; the normal + ORM maps dropped
   models\\villain-ufo.glb → models/ufo.glb       P3D: THE UFO, five parts on their pivots + the tank's glass as a part of its own (it is drawn see-through); flat colours, the green lit
   models\\brute.glb      → models/brute.glb     P3D: THE BRUTE, eight parts on their pivots, + brute-door.glb as the ninth (P3E: its picture shrunk into his, a thick dark rim painted on, the stripe lit); flat colours, his eyes white + lit (a white spot is painted into his picture for them)
-  models\\supply-pod.glb → models/supply-pod.glb 12,149 → 5,000 triangles (simplify); the two bands whole rings by place
   models\\mothership-v2.glb → models/mothership.glb   as delivered (P3's)
   models\\megabot.glb    → models/megabot.glb    P2B: his seven parts apart, each on its own pivot (the node's offset), the lamps' cuts joined to their part; the cannon's BACK end dark
   models\\boss.glb       → models/boss.glb       P3F: THE BOSS, four parts (the lamps joined to theirs), pivots at the claws' shoulders; REPAINTED: charcoal, crimson claws, a white-hot core
@@ -230,7 +229,7 @@ def hero_bot(manifest):
     print(f'  read back: positions off by ≤ {err:.2e} · normals ≤ {nerr:.2f}° · UV ≤ {uerr:.2e} · box {np.round(lo, 4)} … {np.round(hi, 4)} · eye at {np.round(eye, 3)}')
 
 
-# ---------------------------------------------------------------- P2: the supply pod, the mothership
+# ---------------------------------------------------------------- P2: the mothership
 def join(parts):
     """the parts → one list of vertices (a WEDGE = a part's vertex: a place + a UV) + the place each one sits on"""
     P, UV, F, part, o = [], [], [], [], 0
@@ -362,11 +361,6 @@ def tint(c, t): return np.array(c, np.float64)[None, None] * t[:, :, None]
 
 # a paint: (the albedo, covered?, the place) → (the albedo, how lit 0 … 1, the light's colour) — what is lit follows the COLOUR (as the hero's does):
 # the delivered parts are cut roughly, the painted lamps are whole
-def paint_pod(A, have, X):
-    """kept: white, the dark lines, the glass; the two bands one orange-gold"""
-    x = np.abs(X[:, :, 0]); band = np.maximum(((x > 0.355) & (x < 0.533)).astype(np.float64), ramp(A[:, :, 0] - A[:, :, 2], 60, 150) * ((x > 0.32) & (x < 0.56)))   # (two rings, whole)
-    stray = (A[:, :, 0] - A[:, :, 2] > 60) & (band == 0); A = np.where(stray[:, :, None], np.array([60.0, 60.0, 66.0]), A)
-    return A * (1 - band[:, :, None]) + np.array([255.0, 158.0, 22.0]) * band[:, :, None], band, np.array([255.0, 176.0, 46.0])
 
 
 def paint_mothership(A, have, X):
@@ -395,7 +389,6 @@ FLIP = 0.35                 # a face never turns further than this (a cosine) in
 
 # gain = what a lamp smaller than a glow texel gets back
 P2 = {
-    'supply-pod': dict(src='supply-pod.glb', parts=['body', 'emissive_bands'], tris=5000, gain=1, paint=paint_pod, soft=(0.4, 34), q=(90, 90)),
     'mothership': dict(src='mothership-v2.glb', parts=['body', 'emissive_rim', 'emissive_ring'], tris=12500, gain=2.2, paint=paint_mothership, soft=None, q=(88, 90)),
     # (`join`: the lamps' own cuts go to the part they sit on — the glow is a map; the parts keep their pivots)
     'megabot': dict(src='megabot.glb', parts=['torso', 'head', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'cannon'], tris=8600, gain=1.2, paint=paint_mega, soft=None, q=(86, 90), join=True),
@@ -524,7 +517,6 @@ CREDITS_MD = """# BOT BLITZ — the packed files' credits (written by scripts/bu
 - `models/hero-bot.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its pictures re-packed, its glow map ours.
 - `models/ufo.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its picture re-packed, its glow map ours.
 - `models/brute.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its picture re-packed, its glow map ours.
-- `models/supply-pod.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
 - `models/mothership.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its pictures re-packed, its glow map ours.
 - `models/megabot.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
 - `models/boss.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Repainted, simplified, quantized, its pictures re-packed, its glow map ours.

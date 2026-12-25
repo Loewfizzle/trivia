@@ -3,9 +3,9 @@
 // One draw, made anew each frame, nothing kept.
 import * as THREE from 'three';
 import { ADDITIVE, still, instanced, upload } from './glsl.js';
-import { signAtlas, iconCell, MORE, MORE_W, BOTS, BOTS_AT, COMMA, CW, CH, CAP } from './atlas.js';
+import { signAtlas, iconCell, MORE, MORE_W, BOTS, BOTS_AT, COMMA, CW, CH, CAP, LINES, LINE_K } from './atlas.js';
 
-const MAXQ = 170, WORD = 0.8, SPACE = 0.26, WHITE = [1, 1, 1], INK = [0.02, 0.04, 0.12], POP_INK = [0.1, 0.32, 0.95], LOST = [0.9, 0.05, 0.13], LOST_INK = [1, 1, 1];   // (red in a white line: read on a rock's red seam + in the red flash too)
+const MAXQ = 170, WORD = 0.8, SPACE = 0.26, WHITE = [1, 1, 1], INK = [0.02, 0.04, 0.12], POP_INK = [0.1, 0.32, 0.95], LOST = [0.9, 0.05, 0.13], LOST_INK = [1, 1, 1], LINE_INK = [0.02, 0.05, 0.2], LINE_PT = 31;   // (red in a white line: read on a rock's red seam + in the red flash too)
 /** a loss that comes this soon after the last one (s) adds to its number · how long the number stands · a gain stands HOLD s, then flies FLY s */
 export const ADD_UP = 0.8, LOSS_S = 1.15, HOLD = 0.42, FLY = 0.3;
 export function createLabels(uView) {
@@ -15,7 +15,7 @@ export function createLabels(uView) {
     fragmentShader: 'precision highp float; uniform sampler2D tT; varying vec2 vUv; varying vec4 vC, vI; void main() { vec4 t = texture2D(tT, vUv, -0.6); float o = smoothstep(0.35, 0.6, t.g), l = smoothstep(0.38, 0.6, t.r); if (o < 0.004) discard; gl_FragColor = vec4(mix(vI.rgb, vC.rgb, l), 1.0) * o * vC.a; }' })));
   mesh.renderOrder = 2;
   let A = null, n = 0; signAtlas().then(x => { A = x; U.tT.value = x.t; });
-  const chars = new Int8Array(16), more = { v: 0, x: 0, y: 0, at: 9 }, sumUp = { v: 0, at: 9, x: 0, y: 0 }, gains = [0, 1].map(() => ({ v: 0, x: 0, y: 0, at: 9 })), gone = { v: 0, at: 9 }, tag = { x: 0, y: 0, half: 40, h: 28, foot: 0, w: 390 };
+  const chars = new Int8Array(16), more = { v: 0, x: 0, y: 0, at: 9 }, sumUp = { v: 0, at: 9, x: 0, y: 0 }, gains = [0, 1].map(() => ({ v: 0, x: 0, y: 0, at: 9 })), gone = { v: 0, at: 9 }, line = { k: 0, on: -1 }, tag = { x: 0, y: 0, half: 40, h: 28, foot: 0, w: 390 };
   function quad(x, y, w, h, u, c, ink, al) {
     if (n >= MAXQ) return; const q = n * 4, R = a.aR.array, T = a.aU.array, C = a.aC.array, I = a.aI.array; n++;
     R[q] = x; R[q + 1] = y; R[q + 2] = w; R[q + 3] = h; T[q] = u[0]; T[q + 1] = u[1]; T[q + 2] = u[2]; T[q + 3] = u[3]; C[q] = c[0]; C[q + 1] = c[1]; C[q + 2] = c[2]; C[q + 3] = al; I[q] = ink[0]; I[q + 1] = ink[1]; I[q + 2] = ink[2]; I[q + 3] = 1;
@@ -45,24 +45,30 @@ export function createLabels(uView) {
     gain(v, x, y) { let g = gains.find(q => q.at < HOLD); if (g) { g.v += v; g.at = Math.min(g.at, 0.1); return; } g = gains[0].at > gains[1].at ? gains[0] : gains[1]; g.v = v; g.x = x; g.y = y; g.at = 0; },
     /** "-54 BOTS": ONE red number, it adds up while the hits come close together → true when it is a new one (the tag shakes) */
     loss(v) { if (gone.at < ADD_UP) { gone.v += v; gone.at = Math.min(gone.at, 0.16); return false; } gone.v = v; gone.at = 0; return true; },
+    /** (THE ARMY SAVES YOU) what it cost: this number and no other · 0 = nothing stands there until the blow lands */
+    cost(v) { gone.v = v; gone.at = v ? 0 : 9; },
+    /** THE SMALL LINE under the count: -1 none · 0 "200 BOTS SAVE YOU" · 1 "LAST SAVE". One line at a time stands there: a loss or a gain goes first */
+    line(i) { line.want = i; }, saying: () => (line.k > 0.5 ? line.on : -1),
     /** how wide "465 BOTS × 10" is */
     wideBots: (v, cap, tail) => (A ? botsW(v, cap, -1) + SPACE * cap + wide(spell(tail, 12), cap / CAP) : 0),
     /** "+15 MORE", small + white, on the side that was missed: 0.7 s, no buzz, no shake */
     more(v, x, y) { more.v = v; more.x = x; more.y = y; more.at = 0; },
     /** WHAT MEGA BOT RAINED, one number that adds up under the count: `add` more now, it stands at (x, y); 0.9 s after the last one it flies into the count, the next starts anew */
     tally(add, x, y, dt) { if (add) { if (sumUp.at > 0.9) sumUp.v = 0; sumUp.v += add; sumUp.at = 0; } else sumUp.at += dt; const t = sumUp.at; if (!sumUp.v || t > 0.9 + FLY) return; if (t > 0.9) { fly(sumUp, (t - 0.9) / FLY, 32); return; } sumUp.x = x; sumUp.y = y; api.bots(sumUp.v, x, y, 32 * (1 + 0.28 * Math.max(0, 1 - t * 6)), POP_INK, 1, 10); },
-    clear() { for (const g of gains) g.at = 9; more.at = sumUp.at = gone.at = 9; sumUp.v = gone.v = 0; },
+    clear() { line.k = 0; line.want = -1; for (const g of gains) g.at = 9; more.at = sumUp.at = gone.at = 9; sumUp.v = gone.v = 0; },
     end(dt) {
       for (const g of gains) {
         if (g.at > HOLD + FLY) continue; g.at += dt; const t = g.at; if (t > HOLD) { fly(g, Math.min(1, (t - HOLD) / FLY), 27); continue; }
         const q = Math.min(1, t / 0.14); api.bots(g.v, keep(g.v, g.x, 27, 10), g.y - 18 * (1 - (1 - q) * (1 - q)), 27 * (q < 1 ? 0.6 + 0.6 * q : 1.2 - Math.min(0.2, (t - 0.14) * 2)), POP_INK, 1, 10);
       }
       if (A && gone.at < LOSS_S) {
-        gone.at += dt; const t = gone.at, q = Math.min(1, t / 0.16), e = 1 - (1 - q) * (1 - q), al = t > LOSS_S - 0.25 ? Math.max(0, (LOSS_S - t) / 0.25) : 1, cap = 25 * (1 + 0.3 * Math.max(0, 1 - t * 5)), w = botsW(gone.v, 25, 11), low = tag.y + tag.h + 26;
+        gone.at += dt; const t = gone.at, q = Math.min(1, t / 0.16), e = 1 - (1 - q) * (1 - q), al = t > LOSS_S - 0.25 ? Math.max(0, (LOSS_S - t) / 0.25) : 1, cap = 25 * (1 + 0.3 * Math.max(0, 1 - t * 5)), w = botsW(gone.v, 25, 11), low = tag.y + tag.h + 20;
         // (it drops out under the tag; a tag that hangs at the foot of the screen has no room there: then it comes out beside it, or over it when it is too wide for that)
-        let x = tag.x, y = low; if (low + 14 > tag.foot) { const l = tag.x - tag.half - 12, r = tag.w - tag.x - tag.half - 12; if (Math.max(l, r) > w + 6) { x = r >= l ? tag.x + tag.half + 12 + w / 2 : tag.x - tag.half - 12 - w / 2; y = tag.y; } else y = tag.y - tag.h - 24; }
+        let x = tag.x, y = low; if (low + 13 > tag.foot) { const l = tag.x - tag.half - 12, r = tag.w - tag.x - tag.half - 12; if (Math.max(l, r) > w + 6) { x = r >= l ? tag.x + tag.half + 12 + w / 2 : tag.x - tag.half - 12 - w / 2; y = tag.y; } else y = tag.y - tag.h - 24; }
         x = keep(gone.v, x, 25, 11); const under = y === low; api.bots(gone.v, under ? x : tag.x + (x - tag.x) * (0.6 + 0.4 * e), under ? y - 9 * (1 - e) : y, cap, LOST_INK, al * q, 11, LOST);
       }
+      { const busy = gone.at < LOSS_S || (sumUp.v > 0 && sumUp.at < 0.9 + FLY), on = line.want >= 0 && !busy && (line.on === line.want || line.k < 0.02); if (on) line.on = line.want; line.k = Math.max(0, Math.min(1, line.k + (on ? dt : -dt) * 7));
+        if (A && line.k > 0.02 && line.on >= 0) { const w = LINE_PT * LINE_K, x = Math.max(w / 2 - 4, Math.min(tag.w - w / 2 + 4, tag.x)); quad(x - w / 2, tag.y + tag.h + 4 + 4 * (1 - line.k), w, LINE_PT, LINES[line.on], WHITE, LINE_INK, line.k); } }
       if (A && more.at < 0.7) {
         more.at += dt; const t = more.at / 0.7, al = t > 0.72 ? Math.max(0, (1 - t) / 0.28) : 1, k = 22, y = more.y - 10 * t, w = MORE_W * k / CAP, nw = wide(spell(more.v, 10), k / CAP), x = more.x - (nw + w) / 2; api.num(more.v, x + nw / 2, y, k, INK, al, 10); quad(x + nw, y - CH * k / CAP / 2, w + 8, CH * k / CAP, MORE, WHITE, INK, al);
       }

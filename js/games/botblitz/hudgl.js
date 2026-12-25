@@ -5,12 +5,13 @@
 import * as THREE from 'three';
 import { ADDITIVE, still, instanced, upload } from './glsl.js';
 import { glyphSet } from '../kit/hudpaint.js';
+import { COUNT_MAX } from './tuning.js';
 
 const PAD = 17, TAG_H = 56, MAXQ = 24;
 /** the special's tag: its width */
 export const SP_W = 66;
 const TAG_F = /* glsl */`
-precision highp float; uniform vec2 uSize; uniform vec3 uEdge, uInk; uniform float uA, uTip, uBar, uBroke, uGold, uPop; varying vec2 vUv;
+precision highp float; uniform vec2 uSize; uniform vec3 uEdge, uInk; uniform float uA, uTip, uBar, uBroke, uGold, uPop, uPlate; varying vec2 vUv;
 float seg(vec2 p, vec2 n, float d) { return dot(p, n) - d; }
 void main() {
   vec2 p = (vUv - 0.5) * (uSize + vec2(24.0, 40.0)); p.y = -p.y; vec2 h = uSize * 0.5;
@@ -25,7 +26,7 @@ void main() {
   // (CRACKED: the frame has two gaps, its pieces stand a little out of line, and a jagged split runs in from each)
   float cr = 0.0; if (uBroke > 0.5) { float zig = abs(fract(p.y * 0.105) - 0.5) * 9.0, a1 = p.x - h.x * 0.36 - zig, a2 = p.x + h.x * 0.44 - zig, k1 = step(p.y, -h.y * 0.35), k2 = step(h.y * 0.3, p.y);
     float g1 = (1.0 - smoothstep(2.4, 3.6, abs(a1))) * k1, g2 = (1.0 - smoothstep(2.4, 3.6, abs(a2))) * k2, g3 = (1.0 - smoothstep(4.0, 5.2, abs(p.y + 4.0 + abs(fract(lean * 0.12) - 0.5) * 7.0))) * step(h.x - 9.0, abs(lean)) * step(0.0, lean); cr = max(g1, max(g2, g3)); }
-  vec4 c = vec4(uInk, 1.0) * out1 * 0.9; c = mix(c, vec4(uInk * 1.3, 1.0) * 0.86, fill); c = mix(c, vec4(uEdge, 1.0), max(edge, max(bar, bar2))); if (lit > 0.5) c = lit > 1.5 ? vec4(1.0) : vec4(uEdge * 0.28, 1.0);
+  vec4 c = vec4(uInk, 1.0) * out1 * 0.9; c = mix(c, vec4(uInk * 1.3, 1.0) * uPlate, fill); c = mix(c, vec4(uEdge, 1.0), max(edge, max(bar, bar2))); if (lit > 0.5) c = lit > 1.5 ? vec4(1.0) : vec4(uEdge * 0.28, 1.0);
   c *= 1.0 - cr;
   // THE STREAK (P3E): the frame fills in SEVEN GOLD pieces, clockwise from the count's bottom left corner — whole, and over a cracked red frame just the same; in RAMPAGE they drain as its timer (uGold: how many, uPop: the newest one flashes)
   if (uGold > 0.001) { float hx = h.x, hy = h.y, B = 7.0, H = 2.0 * (hy - B), W = 2.0 * (hx - B), dx = hx - abs(lean), dy = hy - abs(p.y), X = max(0.0, dx - B), Y = max(0.0, dy - B), s;
@@ -38,9 +39,9 @@ void main() {
 export function createHud({ src }) {
   const scene = new THREE.Scene(), cam = new THREE.Camera(), uView = { value: new THREE.Vector2(1, 1) };
   const place = 'uniform vec2 uView; vec4 bbAt(vec2 p) { return vec4(p.x * uView.x - 1.0, 1.0 - p.y * uView.y, 0.0, 1.0); }';
-  const tU = { uView, uAt: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector2() }, uEdge: { value: new THREE.Vector3() }, uInk: { value: new THREE.Vector3(0.02, 0.03, 0.09) }, uA: { value: 1 }, uTip: { value: 0 }, uBar: { value: -1 }, uBroke: { value: 0 }, uGold: { value: 0 }, uPop: { value: 0 } };
+  const tU = { uView, uAt: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector2() }, uEdge: { value: new THREE.Vector3() }, uInk: { value: new THREE.Vector3(0.02, 0.03, 0.09) }, uA: { value: 1 }, uTip: { value: 0 }, uBar: { value: -1 }, uBroke: { value: 0 }, uGold: { value: 0 }, uPop: { value: 0 }, uPlate: { value: 0.86 } };
   const mkTag = uniforms => still(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms, ...ADDITIVE, depthTest: false, vertexShader: `${place} uniform vec3 uAt; uniform vec2 uSize; varying vec2 vUv; void main() { vUv = uv; gl_Position = bbAt(uAt.xy + vec2(position.x, -position.y) * (uSize + vec2(24.0, 40.0)) * uAt.z); }`, fragmentShader: TAG_F })));
-  const tag = mkTag(tU), sU = { uView, uAt: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector2(SP_W, TAG_H) }, uEdge: { value: new THREE.Vector3(0.22, 0.9, 1) }, uInk: tU.uInk, uA: { value: 1 }, uTip: { value: 0 }, uBar: { value: 1 }, uBroke: { value: 0 }, uGold: { value: 0 }, uPop: { value: 0 } }, sp = mkTag(sU);
+  const tag = mkTag(tU), sU = { uView, uAt: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector2(SP_W, TAG_H) }, uEdge: { value: new THREE.Vector3(0.22, 0.9, 1) }, uInk: tU.uInk, uA: { value: 1 }, uTip: { value: 0 }, uBar: { value: 1 }, uBroke: { value: 0 }, uGold: { value: 0 }, uPop: { value: 0 }, uPlate: { value: 0.86 } }, sp = mkTag(sU);
   tag.renderOrder = sp.renderOrder = 0; sp.visible = false; scene.add(tag, sp);
   const q = instanced(new THREE.PlaneGeometry(1, 1), MAXQ, { aR: 4, aU: 4 }), nU = { uView, uAt: tU.uAt, tT: { value: null }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uA: tU.uA };
   const nums = still(new THREE.Mesh(q.geo, new THREE.ShaderMaterial({ uniforms: nU, ...ADDITIVE, depthTest: false, vertexShader: `${place} uniform vec3 uAt; attribute vec4 aR, aU; varying vec2 vUv; void main() { vec2 k = vec2(position.x + 0.5, 0.5 - position.y); vUv = mix(aU.xy, aU.zw, k); gl_Position = bbAt(uAt.xy + (aR.xy + k * aR.zw) * uAt.z); }`,
@@ -49,15 +50,15 @@ export function createHud({ src }) {
   let G = null, tex = null, shown = -1, wide = 0, vw = 1, vh = 1;
   const codes = new Uint8Array(8);
   function bake() {
-    G = glyphSet(src, '0123456789,'); if (tex) tex.dispose();
+    G = glyphSet(src, '0123456789,MAX'); if (tex) tex.dispose();
     tex = new THREE.CanvasTexture(G.cv); tex.flipY = false; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; nU.tT.value = tex; shown = -1;
     G.cells = [...G.chars].map(ch => ({ per: G.map.get(ch), adv: G.m.measureText(ch).width }));
     const z = G.map.get('0'); G.up = z[z.length - 1].a;
   }
-  // the number → its cells (4,812: a comma from a thousand on); every layer of the style under the next one's
+  // the number → its cells (1,204: a comma from a thousand on; at the most there can be it says MAX); every layer of the style under the next one's
   function lay(v) {
     let n = 0, k = v;
-    do { if (n === 3) codes[n++] = 10; codes[n++] = k % 10; k = Math.floor(k / 10); } while (k > 0);
+    if (v >= COUNT_MAX) { codes[n++] = 13; codes[n++] = 12; codes[n++] = 11; } else do { if (n === 3) codes[n++] = 10; codes[n++] = k % 10; k = Math.floor(k / 10); } while (k > 0);
     let w = 0; for (let i = 0; i < n; i++) w += G.cells[codes[i]].adv + G.ls; w -= G.ls;
     let j = 0;
     for (let L = 0; L < G.layers.length; L++) { let x = -w / 2; for (let i = n - 1; i >= 0; i--) { const c = G.cells[codes[i]], p = c.per[L]; if (p && j < MAXQ) { const o = j * 4, R = q.a.aR.array, U = q.a.aU.array; R[o] = x - p.bx; R[o + 1] = G.up / 2 - p.by; R[o + 2] = p.w; R[o + 3] = p.h; U[o] = p.u0; U[o + 1] = p.v0; U[o + 2] = p.u1; U[o + 3] = p.v1; j++; } x += c.adv + G.ls; } }
@@ -70,11 +71,11 @@ export function createHud({ src }) {
     size(w, h) { vw = w; vh = h; uView.value.set(2 / w, 2 / h); },
     /** half the tag's width for the count `v` (laid now: the special's tag stands beside the number shown THIS frame) */
     half(v) { if (G && v !== shown) { shown = v; lay(v); } return wide / 2 + PAD + 8; },
-    /** the count `v` in its tag, its middle at (x, y) css px, `tip` = the pointer's place from the middle, `s` its punch, `a` its alpha, `broke` = the leader's armour is cracked: its frame is broken · `gold` = how many of its seven pieces are gold (THE STREAK), `pop` = the newest one's flash */
-    frame(v, x, y, tip, s, a, edge, tint, broke = false, gold = 0, pop = 0) {
+    /** the count `v` in its tag, its middle at (x, y) css px, `tip` = the pointer's place from the middle, `s` its punch, `a` its alpha, `broke` = the leader's armour is cracked: its frame is broken · `gold` = how many of its seven pieces are gold (THE STREAK), `pop` = the newest one's flash · `plate` = how solid its dark plate is (P4B: over the army's tail it hides what is behind it) */
+    frame(v, x, y, tip, s, a, edge, tint, broke = false, gold = 0, pop = 0, plate = 0.86) {
       if (!G) return false;
       if (v !== shown) { shown = v; lay(v); }
-      tU.uAt.value.set(x, y, s); tU.uSize.value.set(wide + PAD * 2, TAG_H); tU.uTip.value = tip; tU.uA.value = a; tU.uBroke.value = broke ? 1 : 0; tU.uGold.value = gold; tU.uPop.value = pop; tU.uEdge.value.set(edge[0], edge[1], edge[2]); nU.uTint.value.set(tint[0], tint[1], tint[2]);
+      tU.uAt.value.set(x, y, s); tU.uSize.value.set(wide + PAD * 2, TAG_H); tU.uTip.value = tip; tU.uA.value = a; tU.uBroke.value = broke ? 1 : 0; tU.uGold.value = gold; tU.uPop.value = pop; tU.uPlate.value = plate; tU.uEdge.value.set(edge[0], edge[1], edge[2]); nU.uTint.value.set(tint[0], tint[1], tint[2]);
       tag.visible = nums.visible = a > 0.01;
       return a > 0.01;
     },
