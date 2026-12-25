@@ -213,7 +213,8 @@ try {
     // (SIDEWAYS P4A: + SIDEWAYS — BEING BUILT, hidden (the owner's live test only) — 11: this host is no owner, so it can not start it either)
     // (SIDEWAYS's GO-LIVE, Dec 6: playable — the ten frozen games stay hidden)
     // (BOT BLITZ P4A: + BOT BLITZ — hidden (the owner's phone only) until its go-live — 11: this host is no owner)
-    ok(ids.length === 11 && ids.includes('botblitz') && !ids.includes('sideways') && !ids.includes('freefall') && !ids.includes('highrise') && !ids.includes('jaywalk') && !ids.includes('holdem') && res.every(r => r === false) && g === null,   // (HIGH RISE's GO-LIVE: playable — the ten frozen games stay hidden)
+    // (BORDERLINE MULTIPLAYER 1, Dec 25: + BORDERLINE — BEING BUILT, hidden (the owner's live test only) — 12 with BOT BLITZ: this host is no owner)
+    ok(ids.length === 12 && ids.includes('botblitz') && ids.includes('borderline') && !ids.includes('sideways') && !ids.includes('freefall') && !ids.includes('highrise') && !ids.includes('jaywalk') && !ids.includes('holdem') && res.every(r => r === false) && g === null,   // (HIGH RISE's GO-LIVE: playable — the ten frozen games stay hidden)
       `HIDDEN GAMES: none of the ${ids.length} hidden games starts (${res.filter(r => r !== false).length} started; game ${g})`);
     // (LOBBY 2.0 A: in City 2.0 the room is the live city — its GAMES sheet lists the games; City 1.0's lobby keeps its cards)
     let cards = await host.$$eval('.lobby-screen .game-card', els => els.map(e => e.dataset.theme));
