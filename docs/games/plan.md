@@ -2521,6 +2521,15 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - **NEXT, P4C, THE BOSS AND THE LOOK:** his lasers become real beams in the air (today they lie flat on the road, Ben saw it), LAST CHANCE! before he leaves, shots that visibly bounce off his closed core, the new icon THE SQUAD, an iPhone that drops the graphics.
   - **P4D, THE FRIENDS:** a private test link for 3 or 4 friends, every test run kept, a file with all of them. P4C and P4D may run side by side.
   - Then the daily, polish + share card (ask Ben about enemy names), go live.
+- **BOT BLITZ P4C, THE OWNER'S DECISIONS (Ben, Dec 25), after playing P4B:**
+  - His army felt bigger and he fought to keep it: that part works and stays.
+  - He did NOT know when the next hit would end his run. So the danger must be felt, not read: RED = one hit on him ends the run, BLUE = the army saves him.
+  - The boss's lasers look like paint lying flat on the road. They become real beams through the air.
+  - STORM WORLD looked cheap: bolts and swirl were painted in for good. New sky, real lightning as an effect. No thunder.
+  - The shuffle was not even (THE WALL opened about half of the runs, THE BRUTE never). It becomes even.
+  - The big army's tail has a hole behind the round crowd. It closes.
+  - The boss's claws and rules stay. The words 200 BOTS SAVE YOU and LAST SAVE are replaced.
+  - NEXT: P4D, HIS FRIENDS (private test link, kept runs, the icon THE SQUAD, lost graphics on an iPhone). Then no rule changes until about 20 real runs are in, then the daily, polish + share card (ask Ben about enemy names), go live.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
