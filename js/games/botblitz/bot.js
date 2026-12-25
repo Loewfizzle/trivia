@@ -3,7 +3,8 @@
 // PURE: a run → where the centre should be (FP).
 import { hashString } from '../../core/rng.js';
 import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive, doorUp, aimOf } from './engine.js';
-import { ADD, GUN, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, UF, BR, SHIELD, ROCKETS, ARC, MEGA, LEAD, LASER, LZ, RIFLE, worthAt, chipAt } from './tuning.js';
+import { CLAWS } from './fight.js';
+import { ADD, GUN, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, UF, BR, SHIELD, ROCKETS, ARC, MEGA, LEAD, LASER, LZ, BS, BOSS, RIFLE, worthAt, chipAt } from './tuning.js';
 
 /** the hits a second the army makes now, all columns */
 export const firepower = run => rateNow(run) / 60 + (run.sp === ROCKETS ? 30 : 0) + (run.sp === ARC ? 60 : 0);
@@ -45,6 +46,12 @@ export function wants(run, rule = 1, who = '', blind = null) {
       // (the fire lands on the side it stands on: right over, while it counts)
       if (lit) s += (sd === side ? shared(a, b, Math.min(0, side * 4500), Math.max(0, side * 4500)) / wide : 0) * 1.5;
     }
+    // THE BOSS (P3F): out of a called lane, into the gap of the MEGA LASER; between two of them he stands under ONE claw, the weaker one, until it is off
+    const Q = run.boss;
+    if (Q && Q.lz && !shield && !(blind && blind({ k: BOSS, id: 90000 + Q.ln }))) {
+      if (Q.lk === 1) s -= 5 * shared(a, b, Q.lx - BS.lane, Q.lx + BS.lane) / (b - a) + him * near(x, Q.lx, BS.lane, room);
+      else { const out = Math.abs(x - Q.lx) + LEAD.half - BS.gap; s -= him * (out > 0 ? 1 : out > -room / 2 ? 0.3 : 0) + 5 * (1 - shared(a, b, Q.lx - BS.gap, Q.lx + BS.gap) / (b - a)) + Math.abs(x - Q.lx) / 4000; }
+    } else if (Q && Q.ph === CLAWS && !lit && Q.L > 0 && Q.R > 0 && (x > 0 ? 1 : -1) === (Q.R < Q.L ? 1 : -1)) s += 0.5;
     for (const T of run.things) {
       const f = T.y - run.y; if (T.st >= 9 || f < -2500 || (blind && blind(T))) continue;
       const on = shared(a, b, T.x - T.w, T.x + T.w);
@@ -76,7 +83,7 @@ export function wants(run, rule = 1, who = '', blind = null) {
         else if (T.st === 1 || T.st === 4 || (T.st === 0 && f < 18000)) s += (T.st === 4 ? 3 : 2.4) * on / (2 * T.w) - (T.st === 1 && f < 9000 ? Math.abs(x) / 9000 : 0);
         else if ((T.st === 2 || T.st === 3) && !shield) s -= 4 * shared(a, b, T.ax - T.w, T.ax + T.w) / (2 * T.w) + him * near(x, T.ax, T.w, room);
       }
-      else if (T.k === POD) { if (f > (mega ? 1e9 : 0) && f < 17000) s += on > 0 ? (T.v === MEGA ? 1.8 : T.v === SHIELD ? 1.1 : 2) : 0; }
+      else if (T.k === POD) { if (f > (mega ? 1e9 : 0) && f < 17000) s += on > 0 ? (T.v === MEGA ? 1.8 : T.v === SHIELD ? (run.bd ? (run.cr ? 6 : 2) * on / (2 * T.w) : 1.1) : 2) : 0; }   // (THE BOSS's SHIELD: he aims at it, most of all when his armour is cracked)
       else if (T.k === STRAY && f > -500 && f < 9000) s += on > 0 ? Math.min(1.2, 12 * T.v / Math.max(10, n)) : 0;
     }
     if (s > top) { top = s; best = x; }

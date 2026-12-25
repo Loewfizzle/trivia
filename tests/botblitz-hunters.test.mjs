@@ -96,7 +96,7 @@ test('A WAY THROUGH: THE LEADER dodges every missile + every charge from ANY pla
 
 test('IN THE COURSE: the hunt = three pairs with nothing beside them, then the swoop, two beats or more without a pair; the brute comes after EVERY minigun gate, ROCKETS + LIGHTNING pod with a pack, one gun a sector; no gold rock holds a gun', () => {
   let hunts = 0, brutes = 0; const kinds = {};
-  for (let s = 0; s < 40; s++) for (let i = 0; i < 126; i++) {
+  for (let s = 0; s < 40; s++) for (let i = 0; i < 157; i++) {
     const b = planAt(`q${s}`, i); for (const T of b.things) if (T.k === ROCK) assert.ok(T.v >= 0 || -T.v === SHIELD, 'strays or a SHIELD only');
     if (b.danger === 'U') { hunts++; for (const j of [0, 1, 2]) { const c = planAt(`q${s}`, i + j); assert.ok(c.l, 'a pair'); assert.equal(c.things.filter(T => T.k !== UFO).length, 0, 'alone'); } for (const j of [3, 4]) { const c = planAt(`q${s}`, i + j); assert.ok(!c.l && !c.things.length && c.plan === 'v', 'the swoop'); } assert.ok(!hasMega(sectorOf(i)) && sectorOf(i) >= 2); assert.equal(planAt(`q${s}`, i + 3).plan, 'v'); }
     const gun = [b.l, b.r].some(g => g && g[0] === GUN && g[1] === MINIGUN) ? 'mini' : (b.things.find(T => T.k === POD && (T.v === ROCKETS || T.v === ARC)) || {}).v; if (!gun) continue; kinds[gun] = (kinds[gun] || 0) + 1; brutes++;

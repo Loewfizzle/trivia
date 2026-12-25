@@ -91,7 +91,7 @@ test('RAMPAGE PAYS: the next ship banks every bot twice, once — in real runs o
 });
 
 test('THE DOOR BRUTE: he takes the plain one\'s place from the 5th sector on, 70 % of his health, down the middle, never after you; the door starts on YOUR side, he swaps it every 75 ticks and lifts it 18 before', () => {
-  let doors = 0; for (let s = 0; s < 30; s++) for (let i = 0; i < 130; i++) for (const T of planAt(`q${s}`, i).things) if (T.k === BRUTE) { assert.equal(T.dr !== 0, sectorOf(i) >= DOORS, `beat ${i}`); if (T.dr) { doors++; assert.equal(T.x, 0); } } assert.ok(doors > 60);
+  let doors = 0; for (let s = 0; s < 30; s++) for (let i = 0; i < 161; i++) for (const T of planAt(`q${s}`, i).things) if (T.k === BRUTE) { assert.equal(T.dr !== 0, sectorOf(i) >= DOORS, `beat ${i}`); if (T.dr) { doors++; assert.equal(T.x, 0); } } assert.ok(doors > 60);
   assert.deepEqual([BD.hp, BD.swap, BD.lift], [70, 75, 18]);
   for (const side of [-1, 1]) {
     const run = scene({ count: 60, cold: true, things: [door({ st: 0, y: BR.at + 200, acc: 0, dr: 1 })] }); steer(run, side * 1500); run.cx = side * 1500; const T = run.things[0], seen = [], up = []; let was = 0, t0 = 0;
