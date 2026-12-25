@@ -8,7 +8,7 @@
 //          stopped — iOS's way) and woken (the catch-up: the blackout takes the kid — the run ends there)
 //   match  three phones (ALICE 4× · BOB 6× · CHARLIE 4×), the planner on each; BOB's phone LOCKED 60 s mid-run and woken; the others played
 //          on; then let go → the podium; THE SERVER's own match (jaywalkMatch) = the podium; the match COUNTED
-//   daily  (a DAILY_TEST server — `DAILY_TEST=1 node scripts/serve.mjs 5181 --emu`; `--base`): a try at 6× CPU, the planner, past index 100
+//   daily  (a DAILY_TEST server — `DAILY_TEST=1 DAILY_TEST_PAIR=off node scripts/serve.mjs 5181 --emu`; `--base`): a try at 6× CPU, the planner, past index 100
 //          → let go → the server closes it; its lanes = the phone's; the node inside THE WRITE BOUND (D6)
 //   node tests/integration/e2e-jaywalk-clock.mjs "<chromium>" [outDir] --only=solo|match|daily [--base http://localhost:5181]
 import { planned } from './kit/planned.mjs';

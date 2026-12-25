@@ -3,7 +3,7 @@
 // real phone (Chromium, 390 × 844, touch) plays THREE TRIES with the greedy bot: START → the hop chunks land on its proof node with the
 // DATABASE's server timestamps → FINISH / HIDDEN → the server's lanes = the phone's (REPLAY = LIVE) → the best counts → the 4th refused; the
 // record + the chunks checked in the database; the page's LOCAL JUDGE (the owner's phone link) once; a screenshot of each for the look.
-//   DAILY_TEST=1 node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-jaywalk-daily.mjs "<browser>" [--base http://localhost:<port>] [--shots <dir>]
+//   DAILY_TEST=1 DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-jaywalk-daily.mjs "<browser>" [--base http://localhost:<port>] [--shots <dir>]
 // The schedule is removed at the end (the server's 30 s cache: run e2e-daily BEFORE this, never right after).
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';

@@ -14,7 +14,7 @@
 //     old views through three churns, then freed them by itself ~12 s later (probed: [0,1,3,5,7,8,9] → [8,9] at t+12 s, flat to t+90 s;
 //     Chromium's forced GC keeps only the current view — nothing in the code holds them). Every view count waits for a SETTLED GC (churn
 //     until ≤ 3, up to SETTLE_MS) — the limit stays 3. --daily: JAYWALK's DAILY, 3 tries in a row (TRY AGAIN) — the same count (needs
-//     `DAILY_TEST=1 node scripts/serve.mjs` — the row is opened from today on the emulators, then closed again)
+//     `DAILY_TEST=1 DAILY_TEST_PAIR=off node scripts/serve.mjs` — the row is opened from today on the emulators, then closed again)
 //   node tests/integration/wk-jaywalk-mem.mjs [outDir] [--runs=10] [--no-match] [--no-leave] [--leave-only] [--daily] [--daily-only]     (exit 0 + "SKIPPED" where ~/wk is not installed: the cloud)
 import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';

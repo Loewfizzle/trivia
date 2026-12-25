@@ -12,7 +12,7 @@
 //   J5 FAST TAPS (real CDP touches, ~12 a second for 3 s) + the JavaScript STOPPED 8 s (a locked phone's stall) at 4× CPU, then its end
 //   J6 THE ROOM WINS mid-try (a host starts a game — the screens' roomWins: the server ends the try) — the last moves still land
 // (J1 + J3 were RED on the code before THE BOOT HANG PASS: c/N refused by `!e`, the try scored on 19 of 30 hops)
-//   DAILY_TEST=1 node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-jaywalk-daily-clock.mjs "<browser>" [./shots-dir]   (E2E_BASE)
+//   DAILY_TEST=1 DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-jaywalk-daily-clock.mjs "<browser>" [./shots-dir]   (E2E_BASE)
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';

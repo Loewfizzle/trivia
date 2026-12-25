@@ -1375,11 +1375,11 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   430, night + day, with and without the hint.
 - `/api`: `node --test daily-jaywalk.test.mjs` in tests/integration — its OWN file (`DAILY_TEST_OFF=jaywalk` opens the OFF row; the other
   suites' lists stay as they are). Unit: `tests/jaywalk-daily.test.mjs`, `tests/daily-best.test.mjs`. Rules: `rules.test.mjs` "DAILY A".
-- DAILY B — `e2e-jaywalk-daily-run.mjs "<browser>" [shots-dir]` — the REAL screens (on a `DAILY_TEST=1 … --emu` server; it schedules JAYWALK +
+- DAILY B — `e2e-jaywalk-daily-run.mjs "<browser>" [shots-dir]` — the REAL screens (on a `DAILY_TEST=1 DAILY_TEST_PAIR=off … --emu` server; it schedules JAYWALK +
   THE DROP from today — `progress/dlive` — and removes both at its end; run it AFTER e2e-daily): the 4-ticket FIT at three phones × both looks
   (the preview page), then a player's day — 4 tickets + 4 segments, 3 tries (STOP, a refresh, THE ROOM WINS), ADMITTED only at the end, YOUR
   BEST from the daily, SHARE TODAY's 4 sections. Unit: `tests/daily-b.test.mjs`.
-- `e2e-jaywalk-daily.mjs "<browser>" [--base …] [--shots …]` — on a `DAILY_TEST=1 … --emu` server; it opens the row through THE SCHEDULED
+- `e2e-jaywalk-daily.mjs "<browser>" [--base …] [--shots …]` — on a `DAILY_TEST=1 DAILY_TEST_PAIR=off … --emu` server; it opens the row through THE SCHEDULED
   GO-LIVE (`progress/dlive/jaywalk` — removed at its end; the server caches it ~30 s, so run e2e-daily BEFORE it, never right after).
 
 ## HIGH RISE — THE ANTI-CHEAT (Nov 29 2026 — docs/games/passes/highrise-anticheat.md)
@@ -1671,7 +1671,7 @@ same limit. The unit suite in shards on this PC: `--test-concurrency=4` with fou
 - `tests/daily-release.test.mjs` (the pure halves: the row, the refusals, AS IF NEVER HELD, THE GAUNTLET, DAILY BEST in day order, THE RACE, an older week, the ONE wording, the wiring).
 - `node --test daily-release.test.mjs` (emulators; fixed week of Dec 7 2026): each held daily released = a control player's never-held day to the millisecond; twice · two at once · a
   call that died half-way; after the close (PENTHOUSE); after the crowning; a 3-weeks-old day; too old; the 3-try days; /admin.
-- `node e2e-daily-release.mjs "<chromium>" --base … --shots …` on a `DAILY_TEST=1 … --emu` server: a held ticket → RELEASE → its place, FREEFALL's tries, JAYWALK's finished ticket + its
+- `node e2e-daily-release.mjs "<chromium>" --base … --shots …` on a `DAILY_TEST=1 DAILY_TEST_PAIR=off … --emu` server: a held ticket → RELEASE → its place, FREEFALL's tries, JAYWALK's finished ticket + its
   sheet, COUNTS FROM TOMORROW on the tickets + three end cards. Preview: daily-preview.html `&tap=<id>` · `?view=end&game=…&counted=new|held|yes`. SIDEWAYS' (`&game=sideways`, DAILY B POLISH): a REAL try behind the card (the look's own crashed scene, ~8 s); `&swover=1` = a try that ended elsewhere (the card on the stage's black dip).
 
 ## THE OLD REDS (Nov 29)

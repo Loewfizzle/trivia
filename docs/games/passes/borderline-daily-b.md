@@ -32,6 +32,8 @@ Star of the screen: yes. The score at every moment: yes, in every look and turn.
 - Speed, CPU slowed 4 x, on a quiet PC: the end screen's turn 59.9 fps, worst frame 18 ms; twelve taps that send the globe round 59.9 fps, worst 33 ms (HOLOGRAM and SUNRISE). With another session's simulations running on the same PC single frames took up to 134 ms; the code from before this pass showed the same in the Northeast's box.
 - A red found and fixed on the way: a big country's place on the end's globe (Russia: 23 ms on a slowed phone) was worked out at the tap; it is worked out during the questions now.
 
+- THE FIRST PUSH'S CLOUD RED (run 51737865470, one job of nine): `e2e-days.test.mjs`: the server JAYWALK's daily clock suite asks for in its header would be shut every other day from Dec 28. JAYWALK takes turns now, so its suites start their server with `DAILY_TEST_PAIR=off`, as COAST CLEAR's; two more JAYWALK suites had the same header and are in the check too. Not run before the push: my miss.
+
 ## Not tested
 A real iPhone (the turn, the taps, the sheet), and the real 4 am on Mon Dec 28.
 
