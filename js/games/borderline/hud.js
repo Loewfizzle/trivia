@@ -18,7 +18,7 @@ export const upper = s => s.toLocaleUpperCase('en');
 export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onName, onLock, onShut, onBox, onShare, onHome, again = 'AGAIN', leave = '', room = false, who = null }) {
   const set = (el_, c, on) => el_.classList.toggle(c, on), pair = () => [h('i'), h('i')], tap = f => e => { e.stopPropagation(); f(); };
   const halves = Array.from({ length: world }, pair), halvesU = Array.from({ length: usa }, pair);
-  const group = l => h('div.bl-marks-g', { style: { '--n': l.length } }, l.map(p => h('span.bl-mark', p))), marks = h('div.bl-marks', { role: 'img', 'aria-label': 'Nothing answered yet' }, [halves, halvesU].filter(l => l.length).map(group)); set(marks, 'is-both', world > 0 && usa > 0);
+  const group = l => (l.length ? h('div.bl-marks-g', { style: { '--n': l.length } }, l.map(p => h('span.bl-mark', p))) : null), theirs = group(halvesU), marks = h('div.bl-marks', { role: 'img', 'aria-label': 'Nothing answered yet' }, [group(halves), theirs].filter(Boolean)); set(marks, 'is-both', world > 0 && usa > 0);
   const back = h('button.bl-back', { type: 'button', 'aria-label': 'Back', onclick: onBack, [HTML]: BACK }), head = h(`header.bl-head${room ? (who ? '.is-room' : '.is-room.is-alone') : ''}`, room ? null : back, marks, who);
   const small = h('span.bl-q-s', '\u00a0'), big = h('span.bl-q-b', '\u00a0'),      // (never empty: the panel's height is measured before the first question)
      num = h('b.bl-num', { 'aria-hidden': 'true' }), bar = h('i'), said = h('p.bl-sr', { role: 'status', 'aria-live': 'polite' });
@@ -39,7 +39,9 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false;
   const mark = (x, v, now) => { set(x, 'is-right', v === true); set(x, 'is-miss', v === false); set(x, 'is-now', now); };
   return {
-    el, panel, head, tags, last,
+    el, panel, head, tags, last, open: title, start: go,
+    /** WHAT THIS ROUND HAS (solo: it changes from round to round): with America's five or without → did it change. Nothing stays empty where they would be */
+    shape(states) { const on = states && usa > 0; if (!theirs || (theirs.style.display !== 'none') === on) return false; theirs.style.display = on ? '' : 'none'; set(marks, 'is-both', world > 0 && on); last.shape(on); return true; },
     /** every look the reveals will need, drawn once where nobody sees it (a browser prepares its shadows, dashes + dimming at their first drawing: 150 ms in the middle of a reveal) */
     warm() {
       const w = h('div.bl-warm', { 'aria-hidden': 'true', inert: '' }), looks = (p, sel, list) => p.querySelectorAll(sel).forEach((x, i) => { const s = x.querySelector('span'); if (s) s.textContent = 'ABC'; x.classList.add(list[i % list.length]); });

@@ -17,7 +17,7 @@ export const REQUIRED = Object.freeze({
   livePaths: 'function',        // livePaths(game) → { name: 'path/under/room' } — the player-written data to mirror into state.live
   createView: 'function',       // lazyView(() => import('./view.js'), gameSheets('<id>')) — { mount(el, state), update(state), unmount() }
   DEFAULT_SETTINGS: 'object',   // the options sheet's defaults
-  OPTIONS: 'array',             // [{ key, label, type, choices, hint?, when?(onlineCount) }]
+  OPTIONS: 'array',             // [{ key, label, type, choices, hint?, when?(onlineCount), tell? (every phone reads the choice at the start) }]
   estimateMinutes: 'function',  // estimateMinutes(settings, _, { players }?) → minutes (the options sheet's EST. MATCH LENGTH) — or a word (HE3: HOLD'EM's CASH → 'OPEN'); HE10: the connected count rides the optional third argument
   finalRanks: 'function',       // finalRanks(game) → [{ uid, rank }] — GAME NIGHT's points, THE WINNER's BANNER, the night's champion
 });

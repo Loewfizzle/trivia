@@ -533,6 +533,11 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
   //   joiner / a new host lands on the same frame); opacity only; nothing reads layout. Reduced motion: the lit sign by a plain fade + the fade.
   let goFx = null;
   const tubeDelay = i => (i * 137 + (i % 3) * 61) % 460;   // (each tube catches on its own beat — the same on every phone)
+  // (BORDERLINE OPTIONS 1: an option marked `tell` = every phone reads what the host picked under the game's name, before it begins)
+  function sayChoice() {
+    const g = st.game; if (goFx.said || !g || g.matchId !== goFx.m || g.mode === 'solo') return; goFx.said = true;
+    const o = ((META[g.id] || {}).OPTIONS || []).find(x => x.tell), c = o && o.choices.find(x => x.value === (g.settings || {})[o.key]); if (c) goFx.tonight.append(h('b.rc-tonight-w', c.label));
+  }
   function startFx() {
     const ss = startShow(st.meta, st.game, serverNow());
     // (past the start with the match still being prepared — a slow bank / song: the veil holds WHILE THE STAMP IS UP, at most GO_DEAD_MS (FR6
@@ -543,7 +548,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
       if (goFx && !(st.meta && st.meta.status === 'playing') && !waiting) { const m = goFx.m; endFx(); startDied(m); }
       return;
     }
-    if (goFx && goFx.m === ss.m) return;
+    if (goFx && goFx.m === ss.m) { sayChoice(); return; }
     if (goFx) endFx();
     const g = GAMES.find(x => x.id === ss.g) || { id: ss.g, name: ss.g };
     const age = Math.round(ss.age), quick = ss.kind === 'quick' || ss.kind === 'solo';   // (PLAY NOW: THE SOLO START — the sign lit at once, the short walk)

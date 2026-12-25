@@ -7,12 +7,13 @@ const prClean = (s = {}, players = 0) => { let mode = PR_MODES.includes(s.mode) 
 const HE_MODES = ['tournament', 'cash'], HE_SPEEDS = ['turbo', 'standard', 'deep'], HE_DEF = { mode: 'tournament', speed: 'turbo' }, HE_END = 8;
 const heClean = (s = {}) => ({ mode: HE_MODES.includes(s.mode) ? s.mode : HE_DEF.mode, speed: HE_SPEEDS.includes(s.speed) ? s.speed : HE_DEF.speed });
 const HE_LENGTHS = { turbo: { 2: 11, 4: 15, 6: 19, 8: 20 }, standard: { 2: 31, 4: 41, 6: 46, 8: 54 }, deep: { 2: 42, 4: 67, 6: 95, 8: 111 } };
+// (BORDERLINE: choices.js#LIST — a test holds the two together)
+const BL = { full: ['THE FULL GAME', '20 questions'], world: ['THE WHOLE WORLD', '147 countries'], africa: ['AFRICA', '44 countries'], asia: ['ASIA + OCEANIA', '42 countries'], europe: ['EUROPE', '37 countries'], americas: ['THE AMERICAS', '24 countries'] };
+const blClean = s => ({ what: s && Object.hasOwn(BL, s.what) ? s.what : 'full' });
 // (JAYWALK + HIGH RISE: shut while your run is live (count + play), open once it ended (its `e`) or you watch)
 const runLocked = (game, uid, live) => { if (game.phase !== 'count' && game.phase !== 'play') return false; if (!game.participants || !game.participants[uid]) return false; const r = live && live.runs ? live.runs[uid] : undefined; return !(r && r.e); };
 
-// (CITY PART 2 — THE END NEON: NEON = the end screen's coloured neon, ONE row per game — name: [[word, colour, its outer glow]…] (the game's
-//  sign colours) · mode: '· SOLO / · MATCH' softer · line: the RESULT line (the accent) · day: paint inks where the end stands on a light ground
-//  — ui/fin-neon.js reads it; docs/match-kit.md "THE END NEON")
+// (NEON = the end screen's coloured neon, ONE row per game: ui/fin-neon.js; its parts: docs/match-kit.md "THE END NEON")
 export const META = Object.freeze({
   // OVERCLOCK — THE TIMINGS ARE THE OWNER's (Nov 4): never change them (tests/overclock-oc1.test.mjs pins every one)
   overclock: Object.freeze({
@@ -100,7 +101,7 @@ export const META = Object.freeze({
     cleanSettings: () => ({}), OPTIONS: [], estimateMinutes: () => 3, chatLocked: runLocked,
   }),
   borderline: Object.freeze({
-    DEFAULT_SETTINGS: {}, SOLO: true, UNCOUNTED: true, MUSIC: 'mood:evening', BANNER_NAME: 'BORDERLINE', LOOKS: ['night'], ACCENT: '#2f8dff', NEON: { name: [['BORDERLINE', '#46f08a', '#1fbf62']], mode: ['#bfe0ff', '#2f8dff'], line: ['#46f08a', '#1fbf62'] },
-    cleanSettings: () => ({}), OPTIONS: [], estimateMinutes: () => 5, chatLocked: game => !/final|solo/.test(game.phase) && globalThis.__blTell !== game.matchId,
+    DEFAULT_SETTINGS: { what: 'full' }, SOLO: true, UNCOUNTED: true, MUSIC: 'mood:evening', BANNER_NAME: 'BORDERLINE', LOOKS: ['night'], ACCENT: '#2f8dff', NEON: { name: [['BORDERLINE', '#46f08a', '#1fbf62']], mode: ['#bfe0ff', '#2f8dff'], line: ['#46f08a', '#1fbf62'] },
+    cleanSettings: blClean, OPTIONS: [{ key: 'what', label: 'WHAT YOU PLAY', type: 'list', tell: 1, when: n => n > 1, choices: Object.keys(BL).map(value => ({ value, label: BL[value][0], sub: BL[value][1] })) }], estimateMinutes: s => (blClean(s).what === 'full' ? 5 : 2), chatLocked: game => !/final|solo/.test(game.phase) && globalThis.__blTell !== game.matchId,
   }),
 });

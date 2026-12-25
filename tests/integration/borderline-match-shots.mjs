@@ -13,6 +13,7 @@ async function one({ size, look, n }) {
   await p.evaluate(() => { window.seek = (f, most = 120000) => { const s = window.__bl; for (let t = 0; t < most; t += 100) { if (f()) return true; s.play(100); } return false; }; window.G = () => window.__blRoom.R.game; window.P = () => window.__bl.run().phase; window.right = () => window.__bl.answer(window.__bl.ask().right); });
   const shot = async name => { await new Promise(r => setTimeout(r, 420)); await p.screenshot({ path: `${OUT}/${tag}-${name}.png` }); }, want = s => SCENES.includes(s), go = async (what, f, ...x) => { if (!await p.evaluate(f, ...x)) { bad++; console.log(tag, what, 'NEVER CAME', JSON.stringify(await p.evaluate(() => window.__bl.state()))); } };
   if (n === 'solo') {
+    await p.evaluate(() => { window.__bl.play(20); document.querySelector('.bl-open .bl-start').click(); });      // (solo opens on its START screen)
     await go('the end', () => { const s = window.__bl; return window.seek(() => { const r = s.run(); if (r.phase === 'q') s.answer((r.i + r.q + r.j) % 3 ? s.ask().right : 0); if (r.phase === 'find') { for (const q of r.states.slice(0, 5)) if (r.find.put.includes(null)) s.put(q.key); s.lock(); } return r.phase === 'end'; }, 400000); }); await p.evaluate(() => window.__bl.play(1500)); await shot('solo-end'); await ctx.close(); return;
   }
   if (want('think')) { await go('think', () => window.seek(() => window.P() === 'q') && !!window.__bl.play(1000)); await shot('1-think'); }

@@ -17,7 +17,7 @@ export function createEnd({ world, usa, again = '', leave = '', onAgain, onShare
   const K = again ? null : endKeys('bl', { onShare, onBack, make: (a, w) => h('button', { ...a, class: `${a.class} bl-key ${w === 'share' ? 'is-share' : 'bl-start'}` }, w === 'share' ? 'SHARE' : 'BACK TO THE DAILIES') });
   const rec = K ? K.rec : h('div.bl-end-rec'), keys = h('div.bl-keys', K ? [K.share, K.back] : h('button.bl-start.bl-key', { type: 'button', onclick: e => { e.stopPropagation(); onAgain(); } }, again), !K && leave ? h('button.bl-key.is-share', { type: 'button', onclick: e => { e.stopPropagation(); onBack(); } }, leave) : null);
   const el = h('div.bl-end', score, h('div.bl-end-line', pts, rec), rows, told, keys);
-  let E = null, cur = -1, rects = null, guard = null, L = { edge: 1, top: 1 };
+  const asked = k => [...rows.children].filter((_, i) => i > 1).forEach(r => { r.style.display = k ? '' : 'none'; }); let own = boxes, E = null, cur = -1, rects = null, guard = null, L = { edge: 1, top: 1 };
   const ring = k => boxes.forEach((x, i) => x.b.classList.toggle('is-cur', i === k));
   function choose(k) {
     if (!E || el.parentNode.dataset.mode !== 'end') return; cur = k; ring(k); el.classList.toggle('is-told', k >= 0); if (k < 0) { onBox(-1); return; }
@@ -25,6 +25,8 @@ export function createEnd({ world, usa, again = '', leave = '', onAgain, onShare
   }
   return {
     el, keys, rows, rec, share: K && K.share, back: K && K.back, get box() { return boxes[cur] || null; }, get at() { return L; },
+    /** a round without America: its two rows are not there, nor their boxes (the last ten) */
+    shape(on) { asked(on); own = on ? boxes : boxes.filter(x => x.row < 2); },
     /** a run begins: from here on the fingers are counted (the buttons will come up under one) */
     watch() { if (guard) guard.off(); guard = tapGuard(keys); },
     /** the end shows: `E_` = end-view.js's shape · `line`: what stands under the score */
@@ -34,7 +36,7 @@ export function createEnd({ world, usa, again = '', leave = '', onAgain, onShare
     },
     arm() { if (!guard) this.watch(); guard.arm(el); },
     /** the finger: on (or near) the boxes → true; it rings the one it means, and lifting chooses it */
-    down(x, y) { rects = boxes.map(q => q.b.getBoundingClientRect()).map(r => ({ x: r.left, y: r.top, w: r.width, h: r.height })); const k = boxAt(rects, x, y); if (k < 0) { rects = null; return false; } ring(k); return true; },
+    down(x, y) { rects = own.map(q => q.b.getBoundingClientRect()).map(r => ({ x: r.left, y: r.top, w: r.width, h: r.height })); const k = boxAt(rects, x, y); if (k < 0) { rects = null; return false; } ring(k); return true; },
     move(x, y) { if (rects) ring(boxAt(rects, x, y)); },
     up(x, y, ok) { if (!rects) return; const k = ok ? boxAt(rects, x, y) : -1; rects = null; if (k < 0) ring(cur); else choose(k); },
     clear() { if (cur >= 0) choose(-1); },

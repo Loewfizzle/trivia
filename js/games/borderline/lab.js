@@ -1,11 +1,12 @@
 // BORDERLINE — THE LAB (/borderline-lab; docs/borderline.md "THE LAB"): OPEN, unlisted (noindex, linked from nowhere), NEVER COUNTS, ZERO SERVER CALLS — no Firebase, no /api, nothing kept but SOUND ON / OFF and which countries + states this phone has had (the others are dealt first).
-//   SWITCHES   ?room=2 … 8 (a whole match with pretend players: lab-room.js) · ?solo=1 (solo as in a room: solo.js) · ?look=hologram|aurora|candy|blackout|sunrise|ice (without it AGAIN moves on to the next look) · ?part=all|world|america · ?country=<name> (any of them: it leads) · ?state=<name> (it is among the five) · ?sound=0 · ?stops=1|5 · ?slow=1 · ?autoplay=right|wrong|mix · ?fps=1 · ?tier=0|1|2 · ?panel=1 · ?seed=<word>
+//   SWITCHES   ?room=2 … 8 (a whole match with pretend players: lab-room.js) · ?solo=1 (solo as in a room: solo.js) · with either: ?what=full|world|africa|asia|europe|americas (what is played: choices.js) · ?look=hologram|aurora|candy|blackout|sunrise|ice (without it AGAIN moves on to the next look) · ?part=all|world|america · ?country=<name> (any of them: it leads) · ?state=<name> (it is among the five) · ?sound=0 · ?stops=1|5 · ?slow=1 · ?autoplay=right|wrong|mix · ?fps=1 · ?tier=0|1|2 · ?panel=1 · ?seed=<word>
 import { h, HTML } from '../../ui/dom.js';
 import { createStage } from './stage.js';
 import { labRoom, corners } from './lab-room.js';
 import { mountSolo } from './solo.js';
 import { STOPS } from './questions.js';
 import { phoneHad } from './had.js';
+import { LIST } from './choices.js';
 import { STATES } from './states.js';
 import { HOLOGRAM, LOOKS, lookBy } from './look.js';
 import { installAudio, audioHushed } from '../../audio/engine.js';
@@ -57,6 +58,7 @@ const panel = h('div.bl-panel-lab.bl-lab', { id: 'bl-panel', hidden: q.get('pane
   group('COUNTRY', pickCountry),
   group('WHAT IS PLAYED', link('ALL 20', { part: null }), link('THE WORLD', { part: 'world' }), link('AMERICA', { part: 'america' })),
   group('TOGETHER', link('ALONE', { room: null, solo: null }), link('2 PLAYERS', { room: '2', solo: null }), link('4 PLAYERS', { room: '4', solo: null }), link('8 PLAYERS', { room: '8', solo: null }), link('SOLO', { solo: '1', room: null })),
+  group('TOGETHER OR SOLO: WHAT', ...LIST.map(c => link(c.name, { what: c.id }))),
   group('STOPS', link('5', { stops: null }), link('1', { stops: '1' })),
   group('SPEED', link('NORMAL', { slow: null }), link('SLOW', { slow: '1' })),
   group('WHO PLAYS', link('YOU', { autoplay: null }), link('ALL RIGHT', { autoplay: 'right' }), link('ALL WRONG', { autoplay: 'wrong' }), link('A MIX', { autoplay: 'mix' })),
@@ -68,10 +70,10 @@ const panel = h('div.bl-panel-lab.bl-lab', { id: 'bl-panel', hidden: q.get('pane
 const tab = h('button.bl-tab.bl-lab', { type: 'button', 'aria-expanded': String(!panel.hidden), 'aria-controls': 'bl-panel', onclick: () => { panel.hidden = !panel.hidden; tab.setAttribute('aria-expanded', String(!panel.hidden)); } }, h('span', 'LAB'));
 
 (async () => {
-  app.replaceChildren(); const picked = q.get('look') ? look : null, back = () => { location.href = 'borderline-lab'; }, people = Number(/^[2-8]$/.test(q.get('room') || '') ? q.get('room') : 0), page = { autoplay: opt.autoplay, fps: opt.fps, tier: opt.tier, slow: opt.slow, sound, paintOn: document.documentElement, onGold: on => document.body.classList.toggle('bl-gold', on) };
+  app.replaceChildren(); const picked = q.get('look') ? look : null, what = word('what', LIST.map(c => c.id)), back = () => { location.href = 'borderline-lab'; }, people = Number(/^[2-8]$/.test(q.get('room') || '') ? q.get('room') : 0), page = { autoplay: opt.autoplay, fps: opt.fps, tier: opt.tier, slow: opt.slow, sound, paintOn: document.documentElement, onGold: on => document.body.classList.toggle('bl-gold', on) };
   if (people || q.get('solo') === '1') {
     document.body.append(...corners());
-    if (people) { const L = labRoom(app, { n: people, seed: opt.seed || String(Date.now()), look: picked && picked.id, stage: page, onBack: back }); window.__blRoom = L; stage = L.stage; } else { const { paintOn, ...rest } = page; stage = mountSolo(app, { look: picked, paintOn, onBack: back, stage: { ...rest, seed: opt.seed } }); }
+    if (people) { const L = labRoom(app, { n: people, what, seed: opt.seed || String(Date.now()), look: picked && picked.id, stage: page, onBack: back }); window.__blRoom = L; stage = L.stage; } else { const { paintOn, ...rest } = page; stage = mountSolo(app, { look: picked, what, paintOn, onBack: back, stage: { ...rest, seed: opt.seed } }); }
     window.__bl = stage; stage.sfx = sfx; await stage.ready; document.body.dataset.ready = '1'; return;
   }
   stage = createStage(app, { ...opt, look, paintOn: document.documentElement, onAgain: () => (chosen ? null : choose(nextLook(1), false)), sound, had: real ? () => H.had : null, onHad: real ? H.add : null, keep: () => { const b = tab.getBoundingClientRect(); return b.width ? [[b.left, b.top, b.right, b.bottom]] : []; }, onHome: () => { location.href = '/'; } }); app.append(tab, flip, panel); window.__bl = stage; stage.sfx = sfx;

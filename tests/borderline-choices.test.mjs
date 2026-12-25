@@ -121,3 +121,17 @@ test('ONE PHONE, no match: a round of ten runs to its end on its own; the full g
   for (const c of LIST) { const D = dealChoice('solo', c), run = createRun({ ...D, times: timesOf(c) }, 0); assert.equal(D.stops.length, 5); assert.equal(D.states.length, c.states ? 5 : 0); assert.ok(start(run, 0)); if (c.states) continue; let t = 0; for (let i = 0; i < 20000 && run.phase !== 'end'; i++) { t += 16; step(run, t); if (run.phase === 'q') answer(run, run.stops[run.i].asks[run.q].right, t); } assert.equal(run.phase, 'end'); assert.deepEqual([scoreOf(run).right, scoreOf(run).of], [10, 10]); }
   const had = { c: new Set([GROUPS[0][0].key]), s: new Set() }; assert.deepEqual(dealChoice('q', FULL, had), { ...deal('q', { had }), n: 0 }); assert.deepEqual(dealChoice('q', LIST[1], had).stops, dealWorld('q', 5, null, had.c));
 });
+
+// ---- GROUP 3: the list on the screen
+test('THE LIST: the room\'s own sheet (metas.js, at boot) says the same as choices.js; only known choices come through; solo gets no second list', async () => {
+  const { META } = await import('../js/games/metas.js'), M = META.borderline, O = M.OPTIONS.find(o => o.key === 'what');
+  assert.deepEqual(O.choices.map(c => [c.value, c.label, c.sub]), LIST.map(c => [c.id, c.name, sizeLine(c)]));
+  assert.equal(O.when(1), false); assert.equal(O.when(2), true); assert.ok(O.tell); assert.equal(M.DEFAULT_SETTINGS.what, 'full');
+  for (const c of LIST) assert.deepEqual(M.cleanSettings({ what: c.id, x: 1 }), { what: c.id });
+  for (const v of [undefined, null, {}, { what: 'mars' }, { what: 'constructor' }, { what: 7 }]) assert.deepEqual(M.cleanSettings(v), { what: 'full' });
+  assert.ok(M.estimateMinutes({ what: 'africa' }) < M.estimateMinutes({ what: 'full' }));
+});
+test('THE LIST never calls the full game "daily", and says that some are left out', async () => {
+  const src = f => readFileSync(new URL(`../js/games/borderline/${f}`, import.meta.url), 'utf8'), shown = src('start.js').split('\n').filter(l => !l.startsWith('//')).join('\n');
+  assert.doesNotMatch(shown, /daily/i); for (const c of LIST) assert.doesNotMatch(c.name, /daily/i); assert.match(shown, /left out, like South Africa/); assert.match(src('match/rules-words.js'), /left out, like South Africa/);
+});

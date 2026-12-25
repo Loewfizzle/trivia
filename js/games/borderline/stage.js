@@ -15,15 +15,18 @@ import { plan } from './names.js';
 import { spinPlan, level, pop, richOf } from './casino.js';
 import { createAmerica } from './america.js';
 import { HOLOGRAM, cssOf, rgb, tall } from './look.js';
+import { TURN, faint, swayAt } from './continent.js';
 import { endOfRun, countryOfBox, faceOf, globePose, radiusOf, turnTo, sizeOn, nameBeside, breadthOf, EDGE, NARROW, TINY } from './end-view.js';
 
 const D2R = Math.PI / 180, QUIET = { play() {}, quiet() {}, frame() {}, load() {} };
 /** createStage(app, { part, country, state, stops, slow, autoplay ('right' | 'wrong' | 'mix'), fps, tier, seed, sound, look (look.js: HOLOGRAM), paintOn (whose CSS variables the look's colours are: app), onAgain (() => another look, or nothing), onHome, had (() => { c, s }: what this phone has had), onHad (kind, key), keep (() => the places of the page a name keeps off), endLine (E → the line under the score: a daily's), onShare (SHARE + BACK TO THE DAILIES stand at the end; without it: AGAIN), ended (a finished run as end-view.js tells it: the stage is its end screen, nothing else),
  *  source: WHERE THE STEPS COME FROM (none: the lab deals for itself) = { begin() → the judge's view of the run, or null (steps.js), open(k) → { k, left }, answer(k, { i } | { put }) → { k, told, next }, lost() → is the signal gone, done(v) } — each one asks until it is through ·
- *  A MATCH's source is `live: true` (match/source.js): everybody's steps stand on the server's clock; the run is taken up wherever the match is, at any moment · room: the room's own buttons stand in the header's corners (no back arrow), `who`: what stands under the marks · podium: the end is the console's (this stage only turns the globe behind it) · onPut (the five states as they stand now) }) */
+ *  A MATCH's source is `live: true` (match/source.js): everybody's steps stand on the server's clock; the run is taken up wherever the match is, at any moment · room: the room's own buttons stand in the header's corners (no back arrow), `who`: what stands under the marks · podium: the end is the console's (this stage only turns the globe behind it) · onPut (the five states as they stand now) ·
+ *  WHAT IS PLAYED (solo.js; choices.js + continent.js; nobody else sets them): round(seed) → { stops, states, times }: this round, dealt by the caller — with America's five or without, as it comes · land(world) → the continent it is about, or null: the opener's globe stands turned to it */
 export function createStage(app, o = {}) {
   let fixed = null, mute = false;   // (the checks' own clock: `play`)
-  const calm = reducedMotion(), part = o.part || 'all', nStops = part === 'america' ? 0 : o.stops || 5, nStates = part === 'world' ? 0 : 5, t0 = Date.now(), now = () => (fixed != null ? fixed : o.slow ? t0 + (Date.now() - t0) * 0.35 : Date.now());
+  const calm = reducedMotion(), part = o.part || 'all', nStops = part === 'america' ? 0 : o.stops || 5, t0 = Date.now(), now = () => (fixed != null ? fixed : o.slow ? t0 + (Date.now() - t0) * 0.35 : Date.now());
+  let nStates = part === 'world' ? 0 : 5;
   const canvas = h('canvas.bl-canvas', { 'aria-label': 'The globe' }), snd = o.sound || QUIET;
   let run = null, G = null, world = null, usa = null, A = null, dead = false, raf = 0, hold = false, last = 0, frames = 0, work = 0, seed = o.seed || String(Date.now()), pose = null, space = null, opener = null, look = o.look || HOLOGRAM, view = { w: 1, h: 1, top: 80, bottom: 500 }, way = 1;
   let T = null, dest = null, near = 0, autoAt = 0, cut = 0, casino = null, colours = null, golden = false;
@@ -52,29 +55,41 @@ export function createStage(app, o = {}) {
   const rest = async () => { do { await new Promise(r => requestAnimationFrame(r)); if (dead) throw new Error('gone'); } while (!hold && run && !['open', 'q', 'held', 'tell', 'end'].includes(run.phase)); };
   /** America: its files, its things on the GPU, its layout at this size — all of it long before the flight there */
   async function fetchUsa() { if (A) return; usaP ||= loadUsa().then(async u => { if (dead) return; const F = await G.land(u, rest); usa = u; A = createAmerica({ usa: u, F, G, hud, now, calm, snd, lines: outlines(u.info, u.sheets) }); A.fit(view); }); const p = usaP; try { await p; } catch (e) { usaP = null; throw e; } }
+  let drawn = false;
+  /** … and drawn once, unseen, in a quiet moment: its first real frame is no hitch */
+  const readyUsa = async () => { await sure(fetchUsa); if (dead || !A || drawn) return; drawn = true; await rest(); if (!flatOn()) A.warm(pose, show); };
   /** asked for until it is here (a dead spot on the line never ends a run) */
   const sure = async (get, on = () => true) => { for (;;) { try { return await get(); } catch (e) { if (dead || !on()) return null; await new Promise(r => setTimeout(r, 1500)); } } };
   /** the stops of this run, the next ones asked for ahead (one after another: the first is what the player waits for), then America */
-  const fresh = () => { seed = o.seed || `${Date.now()}`; run = live ? J.deal(now()) : J ? farRun(now()) : createRun(deal(seed, { part, n: nStops, country: o.country, state: o.state, had: o.had ? o.had() : null }), now()); };
+  const fresh = () => { seed = o.seed || `${Date.now()}`; run = live ? J.deal(now()) : J ? farRun(now()) : createRun(o.round ? o.round(seed) : deal(seed, { part, n: nStops, country: o.country, state: o.state, had: o.had ? o.had() : null }), now()); if (o.round || live) { nStates = run.states.length; if (hud.shape(nStates > 0) && G) { edges = null; hud.last.fit(view.w, view.h); } } };
   const had = (kind, key) => { if (o.onHad) o.onHad(kind, key); };
   function deck(keepRun = false) {
     if (!keepRun) fresh(); names = null; leaveEnd(); hud.marks(run); hud.quiet(); hud.coming(null); hud.ring(null); hud.gold(false); golden = false; hud.mode('open'); hud.tagsOff(); hud.over(false); if (A) A.clear(); unlens();
     if (!J || live) (async () => { const mine = run, P = live && J.where(now()), from = P && P.k < FIND_AT ? P.k >> 1 : 0; for (const s of [...mine.stops.slice(from), ...mine.stops.slice(0, from)]) {      // (a match that is on: the country that is asked now first)
-       await sure(() => fetchStop(s.key), () => run === mine); if (dead || run !== mine) return; } if (mine.states.length) await sure(fetchUsa, () => run === mine); })();
+       await sure(() => fetchStop(s.key), () => run === mine); if (dead || run !== mine) return; } if (mine.states.length) { await sure(fetchUsa, () => run === mine); if (o.round && warmed) await readyUsa(); } })();
     const keep = new Set(run.stops.map(s => s.key)); if (!(J && keepRun)) for (const [k, g] of GL) if (!keep.has(k) && G.stop() !== g) { G.free(g); GL.delete(k); maps.delete(k); }
   }
   /** a stop's two poses at this size — where it is (the country question), and close up (its capital) —, each worked out once, ahead of its use */
   const asks = new Map(), poses = new Map(), once = (m, k, f) => { let p = m.get(k); if (!p) m.set(k, p = f()); return p; };
   const closeFor = m => once(poses, m.key, () => stopPose(m.head, view));
   const idOf = name => (world.country(name) || {}).id, poseFor = m => once(asks, m.key, () => askPose(m.head, view, { space, must: ((byKey(m.key) || {}).countries || []).slice(1).map(idOf).filter(Boolean) }));
-  let want = 0;
-  function go(dir) { way = dir; if (live) { if (!want) { want = 1; snd.load(); hud.mode('run'); } return; } if (J) { if (run.phase === 'open' && !want) { want = 1; snd.load(); arrive(); } return; } want = 1; snd.load(); const p = run.stops.length ? 'spin' : 'fly'; if (start(run, now(), ready)) { want = 0; began(p); } }
+  let want = 0, stale = false;
+  /** SOLO: something else is to be played (on the opener): it is dealt now, or as soon as the first round's maps are through */
+  function change() { if (run && run.phase !== 'open') return; aimGlobe(); if (warmed) deck(); else stale = true; }
+  function go(dir) { way = dir; if (stale) { want = 1; return; } if (live) { if (!want) { want = 1; snd.load(); hud.mode('run'); } return; } if (J) { if (run.phase === 'open' && !want) { want = 1; snd.load(); arrive(); } return; } want = 1; snd.load(); const p = run.stops.length ? 'spin' : 'fly'; if (start(run, now(), ready)) { want = 0; began(p); } }
   function home() {
     want = 0; snd.quiet(); if (run.phase === 'open') { if (o.onHome) o.onHome(); return; } homeward();
   }
   function homeward() {
     snd.quiet();
-    to('lift', 0, 300); to('mood', 0, 500); to('half', 0, 500); to('limeK', 0, 300); to('crest', 0, 200); fold(700); const flat = ch.flat.v > 0.01; deck(); T = { spin: flat ? back(pose, opener) : mover(pose, opener), t: now(), ms: 1100 };
+    to('lift', 0, 300); to('mood', 0, 500); to('half', 0, 500); to('limeK', 0, 300); to('crest', 0, 200); fold(700); const flat = ch.flat.v > 0.01; deck(); T = { spin: flat ? back(pose, opener) : mover(pose, opener), t: now(), ms: 1100 }; aimGlobe(1100);
+  }
+  // ---- THE OPENER's GLOBE turned to a continent (continent.js): there in 0.7 s, its countries come up from the middle out and stay faintly lit, then it sways. No continent: it turns on, as ever
+  let facing = null;
+  function aimGlobe(wait = 0) { const L = o.land && world ? o.land(world) : null; facing = L && { L, at: now() + wait, from: null }; }
+  function face_(t) {
+    const { L, at } = facing; if (t < at) return; facing.from ||= { ...pose }; const u = calm ? 1 : clamp((t - at) / TURN), to_ = { ...opener, lon: L.lon, lat: L.lat }; if (u < 1) { pose = glide(facing.from, to_, easy(u), {}); return; } if (F.on) return;
+    const lon = L.lon + (calm ? 0 : swayAt(t - at - TURN)), d = Math.atan2(Math.sin(lon - pose.lon), Math.cos(lon - pose.lon)), k = facing.there ? 0.08 : 1; pose = { ...to_, lon: Math.abs(d) < 0.02 ? lon : pose.lon + d * k, lat: Math.abs(L.lat - pose.lat) < 0.02 ? L.lat : pose.lat + (L.lat - pose.lat) * k }; facing.there = true;      // (after a finger has turned it: back, softly)
   }
   // ---- A RUN THAT IS JUDGED ELSEWHERE (steps.js): the way in (a new run, or one that goes on somewhere in the middle), what is sent, what comes back
   let landing = null, slow = 0, warmed = false;
@@ -344,7 +359,7 @@ export function createStage(app, o = {}) {
   const tellTag = () => !run.ok && !run.late;
   function fit() {
     const w = el.clientWidth, H = el.clientHeight; if (!w || !H) return; poses.clear(); asks.clear(); hud.resized(); view = { w, h: H, top: hud.head.offsetTop + hud.head.offsetHeight, bottom: hud.panel.offsetTop }; hud.last.fit(w, H); unlens(); G.resize(w, H, devicePixelRatio || 1);
-    space = spacePose(w, H, pose ? pose.lon : 0.35, pose ? pose.lat : 0.24); opener = openPose(w, H, space.lon, space.lat, hud.room()); if (!pose) pose = { ...opener }; if (A) A.fit(view);
+    space = spacePose(w, H, pose ? pose.lon : 0.35, pose ? pose.lat : 0.24); opener = openPose(w, H, space.lon, space.lat, hud.room()); if (!pose) pose = { ...opener }; if (facing) opener = { ...opener, lon: facing.L.lon, lat: facing.L.lat }; if (A) A.fit(view);
     if (!run) return; const P = run.phase;
     if (P === 'open') pose = { ...opener }; else if (E && (P === 'end' || P === 'home')) { face = sailing = null; pose = endPose(); const q = P === 'end' && hud.last.box; if (q) { tellBox(q.row, q.i); if (told) { sailing = null; pose = { ...told.pose }; told.at = 0; } } }
     else if (flatOn()) { if (P !== 'fly' && P !== 'home') { walk = null; pose = { ...(['ask', 'q', 'held', 'tell'].includes(P) ? leanPose(A.L, usa.info, stateNow(run).key) : A.L.pose) }; if (P === 'hop') pose = { ...leanPose(A.L, usa.info, stateNow(run).key) }; } }
@@ -377,9 +392,9 @@ export function createStage(app, o = {}) {
   function turnLights(t, dt) {
     let any = false; const looking = run.phase === 'look';
     if (casino) any = casinoLights(t);
-    const keep = looking || run.phase === 'drop' ? M().head.id : 0, u = run.phase === 'drop' ? partOf(run, t) : 0, beat = looking && !calm ? 0.74 + 0.26 * Math.cos(clamp((t - run.at - 320) / 540) * Math.PI * 2) : 1;      // (it lands and stays; one breath; then the fall)
+    const keep = looking || run.phase === 'drop' ? M().head.id : 0, u = run.phase === 'drop' ? partOf(run, t) : 0, from_ = run.phase === 'open' && facing ? t - facing.at : -1, beat = looking && !calm ? 0.74 + 0.26 * Math.cos(clamp((t - run.at - 320) / 540) * Math.PI * 2) : 1;      // (it lands and stays; one breath; then the fall)
     for (let i = 1; i < 256; i++) {
-      const v = glowOf[i]; let g = v; if (i !== keep) g = v < 0.012 ? 0 : v * Math.exp(-dt / 0.16); else if (looking) g = beat; else if (u > 0) g = 1 - smooth((u - 0.52) / 0.3) * 0.999; if (g !== v || G.palette[i * 4] !== Math.round(g * 255)) { glowOf[i] = g < 0.003 ? 0 : g; const b = Math.round(glowOf[i] * 255); if (b !== G.palette[i * 4]) { G.palette[i * 4] = b; any = true; } }
+      const v = glowOf[i]; let g = v; if (from_ >= 0 && facing.L.ids.has(i)) g = Math.max(faint(facing.L, i, from_, calm), v * Math.exp(-dt / 0.16)); else if (i !== keep) g = v < 0.012 ? 0 : v * Math.exp(-dt / 0.16); else if (looking) g = beat; else if (u > 0) g = 1 - smooth((u - 0.52) / 0.3) * 0.999; if (g !== v || G.palette[i * 4] !== Math.round(g * 255)) { glowOf[i] = g < 0.003 ? 0 : g; const b = Math.round(glowOf[i] * 255); if (b !== G.palette[i * 4]) { G.palette[i * 4] = b; any = true; } }
     }
     if (any) G.paint();
   }
@@ -392,7 +407,7 @@ export function createStage(app, o = {}) {
     }
   }
   function frame(t, dt) {
-    if (live) match(t); else if (J) { if (landing && landing.ok()) touchdown(t); } else if (want && start(run, t, ready)) { want = 0; began(run.phase); } if (!live) waiting(t, dt);
+    if (live) match(t); else if (J) { if (landing && landing.ok()) touchdown(t); } else if (want && !stale && start(run, t, ready)) { want = 0; began(run.phase); } if (!live) waiting(t, dt);
     if (cutDo && t >= cut) { const f = cutDo; cutDo = null; f(); requestAnimationFrame(() => { canvas.style.opacity = '1'; }); }
     if (o.autoplay) autoplay(t);
     if (o.still && t - run.last >= 1000 && ['q', 'find'].includes(run.phase)) run.at += t - run.last;      // (solo: a page nobody sees has no clock)
@@ -401,7 +416,7 @@ export function createStage(app, o = {}) {
     if (sailing && (P === 'home' || P === 'end')) { const q = clamp((t - sailing.at) / sailing.ms); pose = { ...sailing.f(q) }; if (q >= 1) { sailing = null; if (G.stop()) G.use(null); } }
     else if (P === 'end') { if (!F.on && !told && !calm) pose.lon += 0.1 * dt; if (!F.on && !told && face) pose.lat += (face[1] - pose.lat) * Math.min(1, dt * 0.5); }
     if (told && !told.done && t >= told.at) named();
-    if (P === 'open') { if (T) { const q = clamp((t - T.t) / T.ms); pose = { ...T.spin(q) }; if (q >= 1) { T = null; G.use(null); } } else { if (!F.on && !hold) { const sea = calm ? 0 : clamp((24 - landAt()(pose.lon, pose.lat)) / 10); idle += ((calm ? 0.03 : J && want ? 1.5 : 0.11 + 0.75 * smooth(sea)) - idle) * Math.min(1, dt * 2); pose.lon += idle * dt; }      // (over the open Pacific the globe hurries: there is always land to look at)
+    if (P === 'open') { if (T) { const q = clamp((t - T.t) / T.ms); pose = { ...T.spin(q) }; if (q >= 1) { T = null; G.use(null); } } else if (facing) face_(t); else { if (!F.on && !hold) { const sea = calm ? 0 : clamp((24 - landAt()(pose.lon, pose.lat)) / 10); idle += ((calm ? 0.03 : J && want ? 1.5 : 0.11 + 0.75 * smooth(sea)) - idle) * Math.min(1, dt * 2); pose.lon += idle * dt; }      // (over the open Pacific the globe hurries: there is always land to look at)
       if (!F.on) pose.lat += (0.24 - pose.lat) * Math.min(1, dt * 0.5); } }
     else if (!calm && T && P === 'spin') { pose = { ...T.spin(u) }; if (G.stop() && G.stop() !== M() && near < 0.01 && ch.lift.v < 0.01) swap(M()); } else if (!calm && T && P === 'drop') pose = { ...T.drop(u) }; else if (!calm && T && P === 'fly') { pose = { ...T.spin(u) }; if (P === 'fly' && G.stop() && near < 0.01) G.use(null); }
     if (walk && !(P === 'spin' || P === 'fly')) { const w = clamp((t - walk.at) / walk.ms); pose = glide(walk.a, walk.b, easy(w), {}); if (w >= 1) { pose = { ...walk.b }; walk = null; } }
@@ -460,13 +475,13 @@ export function createStage(app, o = {}) {
     world = await sure(loadWorld); if (dead) return; try { G = createGlobe(canvas, world, look); } catch (e) { if (!o.ended) el.append(h('p.bl-wait', 'This phone can’t draw the globe (no WebGL).')); throw e; }
     if (o.tier != null) G.tier(o.tier);
     if (o.ended) { E.list.forEach(homeAt); setGold(false); fit(); frame(now(), 0.016); el.classList.add('is-ready'); seen(); ro.observe(el); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); return; }
-    fresh(); fit(); ro.observe(el); hud.mode('open'); hud.marks(run);
+    aimGlobe(); fresh(); fit(); ro.observe(el); hud.mode('open'); hud.marks(run);
     frame(now(), 0.016); el.classList.add('is-ready'); seen(); performance.mark('bl-globe'); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); snd.load();
     // (the first stop: here before anybody can ask; its picture drawn once, unseen, so the first spin is no hitch)
     if (run.stops.length) { const first = J && !live ? 'newzealand' : run.stops[0].key;      // (a run judged elsewhere: nobody here knows its first country; the lightest map makes everything ready)
       await sure(() => fetchStop(first)); if (dead) return; G.use(GL.get(first)); closeFor(GL.get(first)); G.warm(poseFor(GL.get(first)), show); G.use(null); G.frame(pose, show); }
-    if (nStates) { const w = async () => { await sure(fetchUsa); if (dead || !A) return; await rest(); if (!flatOn()) A.warm(pose, show); }; if (run.stops.length) w(); else await w(); }
-    if (!calm) rehearse(); warmed = true; deck(true); if (J && want) hud.mode('run'); if (o.autoplay || live || o.goesOn) go(0);
+    if (nStates) { if (run.stops.length) readyUsa(); else await readyUsa(); }
+    if (!calm) rehearse(); warmed = true; deck(!stale); stale = false; if (J && want) hud.mode('run'); if (o.autoplay || live) go(0);
   })();
   return {
     el, ready: readyP, run: () => run, globe: () => G, pose: () => pose, usa: () => A, usaInfo: () => usa.info, world: () => world, view: () => view, show, channels: ch, go, put, lens: () => LK, names: () => names, fingers: T2, aim: () => aim, box: () => ({ on: BX.on, ready: BX.ready(now()), open: A ? A.open : 0 }), openBox: on => box(on), name: i => { const ok = choose(run, i, now()); hud.found(run); return ok; }, lock: () => { if (lockIn(run, now())) { began('fheld'); return true; } return false; }, state: () => ({ phase: run && run.phase, i: run && run.i, q: run && run.q, j: run && run.j, leg: run && run.leg, ok: run && run.ok, marks: run && run.marks, left: run && leftOf(run, now()), ...(G ? G.info() : {}) }),
@@ -475,7 +490,7 @@ export function createStage(app, o = {}) {
     /** … on to a step (question `q`), drawing nothing on the way but its last moment */
     until(phase, q = null, most = 200000) { const ok = () => run.phase === phase && (q == null || (run.leg ? 1 : run.q) === q); if (fixed == null) { fixed = now(); hold = true; } mute = true; for (let i = 0; i < most / 16.667 && !ok(); i++) { fixed += 16.667; frame(fixed, 0.016667); } mute = false; frame(fixed + 0.01, 0.00001); return ok(); }, ask: () => askOf(run), /** another country leads, from the opener: no page load in between */ async visit(country) { o.country = country; T = walk = null; pose = { ...opener }; hud.mode('open'); ch.lift.v = ch.lift.b = ch.mood.v = ch.mood.b = ch.limeK.v = ch.limeK.b = 0; G.use(null); deck(); while (!GL.has(country)) await new Promise(r => setTimeout(r, 10)); }, live() { fixed = null; hold = false; last = 0; },
     end: () => ({ E, told: told && { name: told.name, tiny: told.tiny, done: told.done, box: told.B }, sailing: !!sailing, face, ...hud.last.at, radius: radiusOf(view.w, edge()), line: hud.last.el.querySelector('.bl-pts').textContent }), hud: () => hud,
-    clock: () => now(), here: () => warmed && run.stops.every(s => GL.has(s.key)) && (!nStates || !!A), anew, waits: () => slow, loaded: () => run.stops.every(s => GL.has(s.key)) && (!nStates || !!A), hold(v = true) { hold = v; if (!v) last = 0; }, answer: i => { if (answer(run, i, now())) { began('held'); return true; } return false; }, skip: skipNow, space: () => space, lonLat, look: () => look, wear,
+    clock: () => now(), here: () => warmed && run.stops.every(s => GL.has(s.key)) && (!nStates || !!A), anew, waits: () => slow, loaded: () => run.stops.every(s => GL.has(s.key)) && (!nStates || !!A), hold(v = true) { hold = v; if (!v) last = 0; }, answer: i => { if (answer(run, i, now())) { began('held'); return true; } return false; }, skip: skipNow, space: () => space, lonLat, look: () => look, wear, change, toStart: homeward, facing: () => facing,
     meter: { start() { M_.n = 0; M_.on = true; }, stop() { M_.on = false; const a = [...M_.a.subarray(0, M_.n)], s = a.reduce((x, y) => x + y, 0); return { frames: M_.n, fps: 1000 * M_.n / s, p50: quantile(a, 0.5), p95: quantile(a, 0.95), over20: 100 * a.filter(x => x > 20).length / Math.max(1, a.length), max: Math.max(0, ...a), tier: G.info().tier }; } },
     dispose() { dead = true; snd.quiet(); cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('keydown', key); document.removeEventListener('visibilitychange', hid); removeEventListener('pagehide', away_); removeEventListener('blur', away_); for (const n of NO) document.removeEventListener(n, never); for (const n of ['touchstart', 'touchmove']) document.removeEventListener(n, two); hud.last.off(); canvas.removeEventListener('webglcontextlost', lostGl); if (G) G.dispose(); el.remove(); },
   };

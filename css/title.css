@@ -1115,6 +1115,7 @@ body.nd-idle .rc-tags { opacity: 1; }
 .rc-tonight-k { font: 800 12px/1 var(--font-ui); letter-spacing: 0.5em; padding-left: 0.5em; color: #fff; text-shadow: 0 0 8px rgba(255, 46, 151, 0.95), 0 0 18px rgba(255, 46, 151, 0.6); }
 .rc-full .rc-tonight-k { opacity: 0; animation: rc-tube-on 0.7s linear calc(var(--rc-age, 0ms) + var(--rc-sign, 560ms) + 160ms) both; }
 .rc-tonight-logo { width: 100%; }
+.rc-tonight-w { font: 700 21px/1 var(--font-ui); letter-spacing: 0.12em; color: #fff; text-shadow: 0 0 10px rgba(255, 46, 151, 0.8); animation: rc-fade-in 0.3s ease both; }
 .rc-tonight-logo svg { display: block; width: 100%; height: auto; }
 /* THE IGNITION (the full start): the glass shows first (dark tubes), then each tube catches on its own beat (--d) — a real neon strike:
    a stutter, a dip, then steady, and it HOLDS (opacity only, each tube's light group) */
