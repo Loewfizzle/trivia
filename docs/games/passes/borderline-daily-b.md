@@ -26,3 +26,18 @@ Star of the screen: yes. The score at every moment: yes, in every look and turn.
 - Found on the way and fixed: while one miss among the states was told, two names still waiting could print over each other (ILLINOIS and KANSAS); they keep apart now (`america.js#labels`). The check looks at the whole reveal instead of one moment of it.
 - Not changed, because Ben decided them: a tapped state gives words alone; a tapped missed country is filled while it is shown; the outline is 2 pt; the globe turns evenly, so the Pacific comes by.
 
+## Proof (this PC, Dec 25)
+- The emulators with the clock moved (`e2e-borderline-live.mjs`): 48 of 48. Sun Dec 27 JAYWALK, 3:59 and 4:00 on Mon Dec 28 (the ticket changes, the notice comes once), Tue JAYWALK, Wed BORDERLINE with another look and other questions, six tickets each day; a whole daily from the ticket to SHARE and back, a second device, the sheet opened and closed twenty times; nothing right, 20 of 20, held, begun before 4 am, left.
+- BORDERLINE's own daily suite, COAST CLEAR 45 of 45, the dailies 176 of 176, the smoke test 46 of 46; the server: daily-jaywalk 9, daily-week 9, daily-release 13, daily-borderline 8, daily-turn 21, all green. The lab's checks, all parts. The new unit tests also on one core.
+- Speed, CPU slowed 4 x, on a quiet PC: the end screen's turn 59.9 fps, worst frame 18 ms; twelve taps that send the globe round 59.9 fps, worst 33 ms (HOLOGRAM and SUNRISE). With another session's simulations running on the same PC single frames took up to 134 ms; the code from before this pass showed the same in the Northeast's box.
+- A red found and fixed on the way: a big country's place on the end's globe (Russia: 23 ms on a slowed phone) was worked out at the tap; it is worked out during the questions now.
+
+## Not tested
+A real iPhone (the turn, the taps, the sheet), and the real 4 am on Mon Dec 28.
+
+## OPEN FOR BEN
+1. A tapped state: the words alone, as decided. The reviewer expected the globe to fly to America and light the state. Leave it, or build that later?
+2. A missed country is filled in the answer's colour while it is shown, as decided. The reviewer read that as "I got it". Leave it, or only a bright outline?
+3. The missed countries' 2 pt outline is easy to overlook among the borders. Leave it, or 3 pt?
+
+The pictures: Downloads\NEON\borderline-shots\DAILY-B.
