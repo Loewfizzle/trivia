@@ -50,7 +50,7 @@ test('THE PODS: an upright six-sided glass canister built in code, never the old
 });
 
 test('HIS LIGHT ENDS AT THE WALL: THE BOSS\'s beam stops before the bots that stand in it for him, only while he is being saved', () => {
-  assert.match(code('bossview.js'), /shield\(x\) \{ wall = x; \}/); assert.match(code('bossview.js'), /if \(wall != null\) \{ spot\(wall, 0, 4\.6, E\)/); assert.match(code('ray.js'), /if \(abs\(w\) < 1\.0\) e = min\(e, uWall\.z \+ 10\.0 \* w \* w - vP\.y\)/); assert.match(code('view.js'), /boss\.shield\(sv\.e && over === 0 && run\.boss && \(sv\.on \|\| \(run\.sf > 0 && run\.boss\.lz === 2\)\) \? lastX : null\)/);
+  assert.match(code('bossview.js'), /shield\(x\) \{ wall = x; \}/); assert.match(code('bossview.js'), /if \(wall != null\) \{ spot\(wall, 0, 4\.6, E\)/); assert.match(code('ray.js'), /if \(abs\(w\) < 1\.0\) e = min\(e, uWall\.y \* 0\.95 \* \(1\.0 - sqrt\(1\.0 - w \* w\)\) - y1\)/); assert.match(code('view.js'), /boss\.shield\(sv\.e && over === 0 && run\.boss && \(sv\.on \|\| \(run\.sf > 0 && run\.boss\.lz === 2\)\) \? lastX : null\)/);
 });
 
 test('HOW TO PLAY: four lines, the third one names the gray steel + the army; a friend\'s table: YOU LEAD YOUR FRIENDS', () => {
