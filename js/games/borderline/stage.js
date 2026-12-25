@@ -121,7 +121,7 @@ export function createStage(app, o = {}) {
   /** the question is on the screen: the judge is told, and says how much of its clock is left */
   function shown() { const mine = run, k = stepOf(run); J.open(k).then(v => { if (!dead && run === mine && v) clockIs(run, k, v.k === k ? v.left : 0, now()); }); }
   /** THE WAIT, said calmly: nothing for the first moment, then the button breathes, then a line. Never a frozen screen: the globe goes on */
-  const LINES = { answer: ['Checking your answer', 'No signal. Your answer is kept.'], next: ['The next one is on its way', 'No signal. The next one is coming.'], begin: ['Getting your questions', 'No signal. Still trying.'] };
+  const LINES = { answer: ['Checking your answer', 'No signal. Still sending it.'], next: ['The next one is on its way', 'No signal. The next one is coming.'], begin: ['Getting your questions', 'No signal. Still trying.'] };
   function waiting(t, dt) {      // (the lab + solo ask nobody: there it only ever says how to go on)
     const P = run.phase, kind = !J ? '' : run.wait && (P === 'held' || P === 'fheld') ? 'answer' : run.wait && P === 'tell' ? 'next' : want ? 'begin' : ''; slow = kind ? slow + dt * 1000 : 0; hud.waits(kind === 'answer' && slow > 250);
     if (kind && slow > (kind === 'answer' ? 1300 : 1800)) hud.note(LINES[kind][J.lost() ? 1 : 0]); else hud.note(tapOn && !run.wait ? 'Tap to go on' : null, true);
