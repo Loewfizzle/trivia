@@ -2608,6 +2608,18 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **REAL EARTH IS CUT (Ben, Dec 25).** Six looks it is. It is off the roadmap.
 - **WITH THE SECOND MULTIPLAYER PASS:** the end screen pays off (the boxes fill while the number counts up). After that pass BORDERLINE is finished; on Jan 11 only the points are checked.
 - **ORDER** (replaces the one above): FIX 2 (this) · multiplayer 2 with the end screen's payoff · done.
+- **BORDERLINE GETS OPTIONS (Ben, Dec 25), for solo + a match; THE DAILY NEVER CHANGES.** ONE LIST, one tap: THE FULL GAME (the default: the same shape as the daily, 20 questions; never called "daily" on the screen, or people think
+  it is the real one) · THE WHOLE WORLD · AFRICA 44 · ASIA + OCEANIA 42 · EUROPE 37 · THE AMERICAS 24 · THE 50 STATES. All but the first: a round of 5 places, name then capital = 10 questions.
+- **WHO CHOOSES:** in a match the host picks and everybody sees it before the start. Solo remembers the last choice. The list says that some countries are left out (South Africa has three capitals).
+- **THE GLOBE WITH A CONTINENT:** one big spin first, it stops with the continent in the middle; only that continent's countries flash; the light lands on one; a slow zoom in. For the next four it eases back out to the whole continent,
+  the lights flash again, it zooms in. Europe is small: the globe comes closer. Asia + Oceania does not fit one side: the globe drifts toward the next country while the lights flash.
+- **OPTIONS 2 = STUDY (solo):** a switch 5 AT A TIME / STUDY ALL 44; no clock; a missed one comes back about five places later until name and capital are both right; quick glides after the first show; quit any time and GO ON;
+  the map fills in: won = lit, calmer, stays lit; missed or half right = dark with a bright outline; every fifth place the camera backs out; a name on the whole map only where it fits inside its country, all names hidden while a
+  question stands; the end: a wave of light, "31 right first time", tap a country for its name. Missed ones do NOT come back in the rounds of five.
+- **OPTIONS 3 = THE 50 STATES:** a state lights up, name it from four, then its capital; a slight zoom (1.5x) for most, the Northeast opens by itself for the eight small ones; STUDY for the 50 too. The daily and THE FULL GAME keep the placing.
+- **THEN MULTIPLAYER PASS 2** (friends' picks, the scoreboard, the end's payoff, rematch, levels, going live in GAMES), then BORDERLINE is finished.
+- **A PLACED STATE ON SUNRISE AND ICE** gets a stronger colour (it looked switched off).
+- **ORDER** (replaces the one above): OPTIONS 1 (this: the list, the rounds of five, the continents) · OPTIONS 2 (STUDY) · OPTIONS 3 (THE 50 STATES) · multiplayer 2 · done.
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
