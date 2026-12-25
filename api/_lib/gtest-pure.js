@@ -14,8 +14,8 @@ export const newSecret = () => randomBytes(24).toString('base64url');
 const SECRET = /^[A-Za-z0-9_-]{32}$/;
 /** the same time for every wrong one */
 export function sameSecret(a, b) {
-  if (!SECRET.test(String(a || '')) || !SECRET.test(String(b || ''))) return false;
-  const h = x => createHash('sha256').update(String(x)).digest(); return timingSafeEqual(h(a), h(b));
+  if (typeof a !== 'string' || typeof b !== 'string' || !SECRET.test(a) || !SECRET.test(b)) return false;   // (never String(x) of what a phone sent: one that throws inside a transaction hangs the server for everybody)
+  const h = x => createHash('sha256').update(x).digest(); return timingSafeEqual(h(a), h(b));
 }
 export const isIn = (cur, pid) => !!(pid && cur && cur.in && Object.prototype.hasOwnProperty.call(cur.in, pid) && cur.in[pid]);
 /** MAKE LINK: a new secret, the old one is dead; who is in stays in */

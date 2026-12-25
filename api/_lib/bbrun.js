@@ -10,6 +10,8 @@ import { openRow, closeRow, isClosed, stateOf, toDrop, phoneOf, lineOfPlayer, OP
 
 const commit = () => String(process.env.VERCEL_GIT_COMMIT_SHA || 'local').slice(0, 10);
 const WAIT_MS = 2500;
+/** a refused run's log is kept up to this many letters (a long honest one has about 40,000): junk does not fill the database */
+export const REFUSED_LOG = 60_000;
 /** a record that fails or hangs is a line in the log, never more */
 const safe = (what, f) => { let t = null; return Promise.race([Promise.resolve().then(f), new Promise(r => { t = setTimeout(() => r(null), WAIT_MS); })]).catch(e => { console.warn('bbrun', what, (e && e.message) || e); return null; }).finally(() => clearTimeout(t)); };
 const on = () => isHidden('botblitz');
@@ -22,17 +24,17 @@ async function prune(pid, now) { const drop = toDrop((await val(`bbrun/x/${pid}`
 
 /** GO: the row opens; the one before it, still open, is LEFT — `was` = [its match, the tick he was at], when the phone could still say it */
 export const opened = ({ pid, key, go, sd, rs, was, now }) => (on() && pid ? safe('go', async () => {
-  const N = await numberOf(pid, key, now); if (!N) return;
+  const N = await numberOf(pid, key, now); if (!N) return; const at = Array.isArray(was) && typeof was[0] === 'string' && typeof was[1] === 'number' && was[1] > 0 && N.last.includes(`_${was[0]}_`) ? Math.min(1e6, Math.floor(was[1])) : 0;   // (read BEFORE the transaction: what a phone sent may throw)
   await ref().update({ [`bbrun/x/${pid}/${key}`]: go, [`bbrun/r/${pid}/${key}`]: openRow({ num: N.num, go, sd, rs, commit: commit() }) });
-  if (N.last) await ref(`bbrun/r/${pid}/${N.last}`).transaction(cur => (cur == null ? null : cur.st !== 'open' ? undefined : { ...cur, st: 'left', ...(Array.isArray(was) && N.last.includes(`_${was[0]}_`) && Number(was[1]) > 0 ? { lt: Math.min(1e6, Math.floor(Number(was[1]))) } : {}) }));
+  if (N.last) await ref(`bbrun/r/${pid}/${N.last}`).transaction(cur => (cur == null ? null : cur.st !== 'open' ? undefined : { ...cur, st: 'left', ...(at ? { lt: at } : {}) }));
   await prune(pid, now);
 }) : null);
 /** what the phone said about itself, with its END (a note) */
-export const noted = ({ pid, key, ph }) => { const p = on() && pid ? phoneOf(ph) : null; return p ? safe('phone', () => ref(`bbrun/r/${pid}/${key}`).transaction(cur => (cur == null ? null : { ...cur, ph: p }))) : null; };
+export const noted = ({ pid, key, ph }) => { let p = null; try { p = on() && pid ? phoneOf(ph) : null; } catch { /* nonsense: no note */ } return p ? safe('phone', () => ref(`bbrun/r/${pid}/${key}`).transaction(cur => (cur == null ? null : { ...cur, ph: p }))) : null; };
 /** THE END: the judge's answer + what the watcher saw. Once: a closed row stays as it is */
 export const closed = ({ pid, key, node, J, W, off = false, now }) => (on() && pid ? safe('end', async () => {
   const have = await val(`bbrun/r/${pid}/${key}`); if (isClosed(have)) return;
-  const N = have ? null : await numberOf(pid, key, now), l = typeof node.l === 'string' ? node.l.slice(0, 200_000) : '';
+  const N = have ? null : await numberOf(pid, key, now), l = typeof node.l === 'string' && node.l.length <= (J && J.ok ? 200_000 : REFUSED_LOG) ? node.l : '';
   await ref().update({ [`bbrun/x/${pid}/${key}`]: (have && have.go) || Number(node.go) || now, [`bbrun/l/${pid}/${key}`]: l });
   await ref(`bbrun/r/${pid}/${key}`).transaction(cur => (isClosed(cur) ? undefined : closeRow(cur, { num: N ? N.num : 0, go: node.go, sd: node.sd, rs: node.rs, commit: commit(), J, W, l, off, now })));
 }) : null);

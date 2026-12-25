@@ -21,6 +21,9 @@ const isOwner = async pid => !!pid && (adminPids().includes(pid) || (emulated() 
 /** may this player's run of the hidden game be counted? (the owner · its testers — asked by pid: a held run's release) */
 export const mayPlay = async (gid, pid) => (await isOwner(pid)) || (await isTester(gid, pid)) || (emulated() && !!(await val('testReportAll')));
 
+/** a live game pays everybody; a hidden one only who may play it — asked for the account that is PAID, not only the one the phone wears as it asks */
+export const mayBePaid = async (gid, pid) => !isHidden(gid) || (await mayPlay(gid, pid));
+
 /** a wrong one costs a try — too many: slow down, whatever the next one is */
 async function tooMany(uid, ip, now) {
   const h = addrHash(ip, fb().pepper), [u, a] = await Promise.all([val(`rl/gtu_${keyOf(uid)}`), h ? val(`rl/gta_${h}`) : null]);
@@ -30,21 +33,23 @@ async function wrong(uid, ip, now) {
   const h = addrHash(ip, fb().pepper); await Promise.all([take(`gtu_${keyOf(uid)}`, TRIES.uid.max, TRIES.uid.windowMs, now), h ? take(`gta_${h}`, TRIES.addr.max, TRIES.addr.windowMs, now) : null]);
   return { ok: false, code: 'off' };
 }
+/** the secret a phone sent, as plain letters BEFORE any transaction sees it */
+const saidOf = body => (body && typeof body.s === 'string' ? body.s.slice(0, 64) : '');
 /** which game a phone asks for: only one has a link now */
-const gameOf = body => { const g = String((body && body.g) || TEST_GAMES[0]); return TEST_GAMES.includes(g) && isHidden(g) ? g : null; };
+const gameOf = body => { const g = (body && body.g) || TEST_GAMES[0]; return TEST_GAMES.includes(g) && isHidden(g) ? g : null; };
 /** /api/profile testLook { s }: is this link on? (before anybody signs up) — no profile needed, nothing written */
 export async function testLook(uid, pid, body, ip, now) {
   if (await tooMany(uid, ip, now)) return { ok: false, code: 'slow_down', retryAfter: 60_000 };
   const g = gameOf(body), cur = g && (await val(`gtest/${g}`)); if (!g) return { ok: false, code: 'off' };
   if (isIn(cur, pid) || (await isOwner(pid))) return { ok: true, g, in: 1 };
-  return opens(cur, body && body.s) ? { ok: true, g } : wrong(uid, ip, now);
+  return opens(cur, saidOf(body)) ? { ok: true, g } : wrong(uid, ip, now);
 }
 /** /api/profile testJoin { s }: the player of this phone is written down as a tester */
 export async function testJoin(uid, pid, body, ip, now) {
   if (await tooMany(uid, ip, now)) return { ok: false, code: 'slow_down', retryAfter: 60_000 };
   const g = gameOf(body); if (!g) return { ok: false, code: 'off' };
   if (await isOwner(pid)) return { ok: true, g, tests: await testsOf(pid) };
-  let R = null; const t = await ref(`gtest/${g}`).transaction(cur => { if (cur == null) { R = { ok: false }; return null; } R = joinStep(cur, { s: body && body.s, pid, now }); return R.next; });
+  let R = null; const s = saidOf(body), t = await ref(`gtest/${g}`).transaction(cur => { if (cur == null) { R = { ok: false }; return null; } R = joinStep(cur, { s, pid, now }); return R.next; });
   if (!R || !R.ok || (R.next && !t.committed)) return wrong(uid, ip, now);
   return { ok: true, g, tests: await testsOf(pid) };
 }

@@ -29,7 +29,7 @@ import { jaywalkSolo, jaywalkMatch, setAntiCheat as setJwAntiCheat } from './_li
 import { highriseSolo, highriseMatch, HIGHRISE_COUNTS, setAntiCheat as setHrAntiCheat } from './_lib/highrise.js';
 import { freefallSolo, freefallMatch, FREEFALL_COUNTS } from './_lib/freefall.js';
 import { sidewaysSolo, sidewaysMatch, sidewaysLive, sidewaysCalls, SIDEWAYS_COUNTS } from './_lib/sideways.js';   // (SIDEWAYS P4A — the solo run's proof node; its counting ON since THE GO-LIVE, Dec 6)   // (FREEFALL F4A — the solo run's proof node; its counting ON since THE GO-LIVE)
-import * as KEPT from './_lib/bbrun.js'; import { isTester, isHidden } from './_lib/gtest.js';   // (BOT BLITZ P4D: every run is kept while it is hidden · THE PRIVATE TEST's players)
+import * as KEPT from './_lib/bbrun.js'; import { isTester, isHidden, mayBePaid } from './_lib/gtest.js';   // (BOT BLITZ P4D: every run is kept while it is hidden · THE PRIVATE TEST's players)
 import * as BB from './_lib/botblitz.js'; import { botblitzSolo, botblitzMatch } from './_lib/botblitz.js';   // (BOT BLITZ P4A — the solo run's log replayed; its GO + its END come in through THIS function: bbStart + bbEnd)
 import { overclockSolo, whyCode } from './_lib/overclock.js';   // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: the solo run's proof node judged — its matches stay host-graded)
 import { loVerdict, loMatchId } from './_lib/lightsout.js';   // (LIGHTS OUT P1 — THE NETWORK SPIKE: the lockstep log's replay; judged, shown in the lab only)
@@ -265,6 +265,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
       // (Dec 22: asked again, by the same rule — a card dropped or never played since is not written to: the match goes to the one its device is on now)
       const pids = { ...(x.pids || {}) };
       for (const [u, p] of Object.entries(pids)) if (!(done.o && done.o[p] && !done.o[p].skip)) { const to = await payeeOf(u, Number(x.at) || now); if (to) pids[u] = to; else if (!(await val(`profiles/${p}/n`))) delete pids[u]; }
+      if (x.ex.gid === 'botblitz' && !(await mayBePaid('botblitz', pids[uid]))) { await KEPT.settled({ pid: pids[uid], key, st: 'shut' }); return { ok: true, status: 'would_count', outcome: { none: true, would: { off: 1 } } }; }   // (P4D: … and for the account that is paid)
       dedupePids(x.ex.rows, pids);
       return credit({ key, uid, myPid, ex: x.ex, pids, now, room: { code, meta: { hostId: x.mh || null, createdAt: x.mc || 0 }, win: x.win || null }, at: x.at, src: x.src || 'room' });
     }
@@ -385,7 +386,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     //  podium — or a run kept on purpose for a day without one). A minute for the last challenge's own screens)
     if (night.g === 'overclock' && node && node.c) { const last = Math.max(0, ...Object.values(node.c).map(L => Number(L && L.at) || 0)); if (last > 0) at = Math.min(at, last + 60_000); }
     judged = J.game.results[uid];
-    if (night.g === 'botblitz' && node) await KEPT.closed({ pid: await payee(uid), key, node, J: J.v, W: J.v.seen, off: hrOff, now });   // (P4D: kept before it is counted: a refused one too)
+    if (night.g === 'botblitz') { const to = await payee(uid); if (to && !(await mayBePaid('botblitz', to))) { await KEPT.settled({ pid: to, key, st: 'shut' }); throw new ApiError(409, 'not_reportable', 'This game can’t be counted.'); } if (node) await KEPT.closed({ pid: to, key, node, J: J.v, W: J.v.seen, off: hrOff, now }); }   // (P4D: kept before it is counted: a refused one too)
     if (night.g === 'overclock') { ocScore = J.v && J.v.ok ? J.v.score : null; ocWhy = J.v && !J.v.ok ? whyCode(J.v.why) : null; }
     swSig = J.sig || null; swRuns = J.runs || null;
     if (!J.v.ok) console.warn(`${night.g} run refused`, `${code}_${matchId}`, J.v.why);
@@ -749,7 +750,8 @@ const BB_MATCH = /^[a-z0-9]{3,16}$/;
 /** the record of a BOT BLITZ run: its own name, never the match's plain one (processReport says why) */
 export const bbKey = key => `${key}_bb`;
 /** THE STARTS an account took lately (rl/bb_{account} — server-only, pruned like every rl/ row): one run at a time, and a lid on them (botblitz.js#startStep) */
-const bbStarts = async uid => ref(`rl/bb_${(await pidOf(uid)) || uid}`);
+// (P4D — the second cheat review: AND the device's own list: six starts under one account, the best one sent in under another, was a run that counted)
+const bbStarts = async uid => [ref(`rl/bb_${(await pidOf(uid)) || uid}`), ref(`rl/bbu_${uid}`)];
 export async function bbStart(uid, body, now = Date.now()) {
   if (Number(body.rs) !== BB.RULES) return { ok: false, code: 'old_rules', rs: BB.RULES };
   if (body.bbGo === '') return { ok: true, rs: BB.RULES };
@@ -765,8 +767,8 @@ export async function bbStart(uid, body, now = Date.now()) {
   if (!G || (G.again && (G.node.l || now - G.node.go > BB.GO_AGAIN_MS))) return { ok: false, code: 'again' };
   const { go, sd, rs } = G.node;
   // (every seed handed out is on the account's list BEFORE the phone hears it: an answer that says no here tells nothing)
-  let L = null; await (await bbStarts(uid)).transaction(cur => { L = BB.startStep(cur, { go, now }); return L.next; });
-  if (!L || !L.ok) return { ok: false, code: 'slow_down' };
+  const lids = await Promise.all((await bbStarts(uid)).map(async r => { let L = null; await r.transaction(cur => { L = BB.startStep(cur, { go, now }); return L.next; }); return !!(L && L.ok); }));
+  if (!lids.every(Boolean)) return { ok: false, code: 'slow_down' };
   await KEPT.opened({ pid: await pidOf(uid), key: bbKey(`${code}_${m}`), go, sd, rs, was: body.was, now });   // (P4D)
   return { ok: true, seed: sd, go, rs, tk: BB.ticketOf(fb().pepper, { code, m, uid, go, sd, rs }) };
 }
@@ -784,7 +786,7 @@ export async function bbEnd(uid, body, now = Date.now()) {
   if (!E) return { ok: false, code: 'bad_log' };
   const path = `rooms/${code}/bb/${m}/${uid}`;
   // (SEED SHOPPING — the cheat review: many starts at once, all played by a script, the best one sent in. A run whose account took ANOTHER start before it was over is no run)
-  const ovOf = async go => (BB.overlaps(await (await bbStarts(uid)).get().then(s => s.val()), go, E.t) ? { ov: 1 } : {});
+  const ovOf = async go => ((await Promise.all((await bbStarts(uid)).map(async r => BB.overlaps((await r.get()).val(), go, E.t)))).some(Boolean) ? { ov: 1 } : {});
   const go1 = body.o ? 0 : Number(await val(`${path}/go`));
   if (body.ph) await KEPT.noted({ pid: await pidOf(uid), key: bbKey(`${code}_${m}`), ph: body.ph });   // (P4D: what the phone says about itself, a note)
   if (go1 > 0) {
@@ -803,6 +805,7 @@ export async function bbEnd(uid, body, now = Date.now()) {
   if (!(await botblitzCounts())) return { ok: false, code: 'off' };
   const pid = await payeeOf(uid, at);
   if (!pid) return { ok: false, code: 'no_profile' };
+  if (!(await mayBePaid('botblitz', pid))) { await KEPT.settled({ pid, key, st: 'shut' }); return { ok: false, code: 'not_reportable' }; }   // (P4D: … and for the account that is paid)
   const J = BB.botblitzSolo({ matchId: m, uid, node, kept: isHidden('botblitz') }), ex = extractMatch(J.game, {});
   await KEPT.closed({ pid, key, node, J: J.v, W: J.v.seen, now });
   if (!J.v.ok) console.warn('botblitz run refused', key, J.v.why); else if (ex.rows[uid]) ex.rows[uid].sc = J.v.R.score;

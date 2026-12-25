@@ -36,6 +36,7 @@ function run(secret) {
   let gone = false, busy = false, sign = null; const g = gameRow(GAME), box = h('div.tl'), alive = () => !gone;
   const sheet = openSheet({ title: g.name, kicker: 'PRIVATE TEST', label: `${g.name}, private test`, theme: g.theme, cls: 'tl-sheet', body: box, onClose: () => { gone = true; forget(); if (up === sheet) up = null; } }); up = sheet;
   const paint = (cls, ...kids) => { box.className = `tl ${cls}`; box.replaceChildren(h('i.tl-mark', { [HTML]: markSvg(g, 'tl-svg'), 'aria-hidden': 'true' }), ...kids.filter(Boolean)); };
+  const under = (b, line) => { b.append(h('small', line)); b.classList.add('has-sub'); return b; };   // (what the button does: nobody makes a second player by mistake)
   const big = (label, onClick, kind = 'main', cls = '') => tubeButton(label, { kind, block: true, onClick, cls: `tl-go ${cls}`.trim() });
   const say = (cls, head, line, ...more) => paint(cls, h('h2.tl-h', { role: 'status' }, head), line ? h('p.tl-p', line) : null, ...more);
   const name = () => { const p = loadProfile(), m = loadMe(); return (p && p.name) || (m && m.profile && m.profile.n) || ''; };
@@ -62,7 +63,7 @@ function run(secret) {
 
   function known() { const n = name(); paint('is-known', h('p.tl-p', 'A NEW GAME, BEFORE IT IS OUT.'), h('h2.tl-h', 'JOIN AS ', h('b', n.toUpperCase()), '?'), big('JOIN', join)); }
   function stranger() {
-    paint('is-new', h('p.tl-p', 'A NEW GAME, BEFORE IT IS OUT.'), h('h2.tl-h', 'HAVE YOU PLAYED ON NEON SPEAKEASY BEFORE?'), big('I’M NEW', signUp), big('I PLAY HERE ALREADY', bring, 'secondary'));
+    paint('is-new', h('p.tl-p', 'A NEW GAME, BEFORE IT IS OUT.'), h('h2.tl-h', 'HAVE YOU PLAYED ON NEON SPEAKEASY BEFORE?'), under(big('I’M NEW', signUp), 'MAKES A NEW PLAYER'), under(big('I PLAY HERE ALREADY', bring, 'secondary'), 'WITH YOUR KEY OR PASSKEY'));
   }
   async function bring() { const B = await lazyImport(import('./bring.js'), './bring.js', import.meta.url); if (alive()) B.openBring({ onDone: () => join() }); }
   async function signUp() {

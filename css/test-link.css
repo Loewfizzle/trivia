@@ -9,3 +9,5 @@
 .tl.is-in .tl-h { font-size: clamp(30px, 9vw, 38px); color: #7dffb2; }
 .tl-sign .form { flex: none; }
 .tl-sign .form-cta { background: linear-gradient(transparent, #0b0c1a 35%); }
+.tl .tl-go.has-sub { flex-direction: column; gap: 4px; min-height: 68px; }
+.tl .tl-go small { font: 600 13px/1.2 var(--font-ui); letter-spacing: 0.06em; color: var(--text-dim); }
