@@ -41,7 +41,7 @@ BEN = the bot that plays like the owner, 500 runs. The shuffle: 2,000 seeds.
 - **New tests:** -danger 6 (199, 200, 201 bots; SHIELD; 0, 1, 2 saves; 52 whole runs of both players never died of a hit while blue; red from the crack on; heart and pulse only in red; one line), -ray 3 (the beam's width against the rules' at 1, 50, 200, 500 bots on both sizes; LAST CHANCE! once, only when true; the shut core), -strike 4, -army's tail and swing. On ONE core first: 29 of 29.
 - **Updated on purpose, for the new behaviour:** -saved, -sound, -lab, -boss, -proof, -army, -engine, -wall, -hunt.
 - **All of BOT BLITZ's unit files** green; replay + hash, the server's replay = the phone's.
-- **Server** (`botblitz-server.test.mjs`) 9 of 9 · **browser** (`e2e-botblitz.mjs`) 55 of 55, on emulators of their own · **smoke** 46 of 46 · the whole unit suite in four shards green.
+- **Server** (`botblitz-server.test.mjs`) 9 of 9 · **browser** (`e2e-botblitz.mjs`) 55 of 55, on emulators of their own · **smoke** 46 of 46 · the whole unit suite in four shards: 4,603 of 4,603.
 - **Speed** (the lab, 390 × 844 at 3 ×, `--cpu 4`): a claw laser and the MEGA LASER with 40, 300 and 500 bots, the save under the MEGA LASER, the red pulse (twice) and in an avalanche with 150, a strike with 500: 60 fps, p95 16.8 ms, no frame over 20 ms. One long frame in a first run beside other work; alone: none.
 - **Pictures** + the order of events of ten runs: Downloads\NEON\botblitz-shots\P4C.
 
