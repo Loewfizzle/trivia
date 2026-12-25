@@ -10,7 +10,7 @@ const STEEL = [0.8, 0.88, 1];
 const SPARKS = 420, RINGS = 8, FLASHES = 5, ROCKS = 24, LINKS = 36, N = BOLTS * 2 + 12 + SPARKS + RINGS + FLASHES + ROCKS * 4 + LINKS + 12;
 /** a bolt: its speed, how far it goes, its size */
 export const BOLT = Object.freeze({ v: 34, reach: 16, w: 0.4, l: 2.1 });
-const KIND = { bolt: 0, spark: 1, chunk: 1.3, ring: 2, aim: 3, flash: 4, star: 4.5, zone: 5, line: 6, smoke: 7, timer: 8 };
+const KIND = { bolt: 0, spark: 1, chunk: 1.3, ring: 2, aim: 3, flash: 4, star: 4.5, zone: 5, line: 6, smoke: 7, timer: 8, missile: 9.5 };
 const V = /* glsl */`
 attribute vec4 aP, aS, aC; ${BEND}
 varying vec2 vQ; varying vec4 vC; varying float vK;
@@ -37,6 +37,8 @@ void main() { vec3 vC2 = vC.rgb; float a = 0.0, w = 0.0, k = 0.0; vec2 q = abs(v
     if (big > 1.0) { vec2 m = q * big; float p = max(m.x, m.y), o = min(m.x, m.y), e = (p - 1.02) * 0.95 - o; if (e > 0.0 && p < 1.4) { a = 1.0; k = max(1.0 - smoothstep(0.045, 0.065, e), smoothstep(1.31, 1.33, p)); } } }
   else if (vK > 5.95 && vK < 6.5) { a = (1.0 - smoothstep(0.55, 1.0, q.x)) * (1.0 - smoothstep(0.94, 1.0, q.y)); w = 1.0 - smoothstep(0.34, 0.5, q.x); }
   // (THE MINIGUN's TIME: a ring under the army that drains, clockwise from the top)
+  // (HIS MISSILES, P3E: a white body with a blue nose + fins, a hard dark outline — a thing that flies, not a streak of light)
+  else if (vK > 9.2) { float y = vQ.y, b = y > 0.38 ? 0.4 * sqrt(max(0.0, 1.0 - (y - 0.38) / 0.58)) : 0.4, r = b + (y < -0.3 ? min(0.5, (-0.3 - y) * 1.1) : 0.0); if (y < -0.92 || r - q.x < 0.0) discard; float in1 = min((r - q.x) * 1.0, y + 0.92); vec3 c = y > 0.36 || q.x > 0.42 ? vec3(0.1, 0.36, 1.0) : y < -0.62 ? vec3(0.24, 0.85, 1.0) : vec3(0.96, 0.98, 1.0) * (vQ.x > 0.14 ? 0.74 : 1.0); c = mix(vec3(0.02, 0.04, 0.12), c, step(0.13, in1)); gl_FragColor = vec4(c * (1.0 - 0.75 * uGlow), 1.0) * vC.a; return; }
   else if (vK > 7.95) { float d = length(vQ), t = vK - 8.0, an = fract(atan(vQ.x, vQ.y) / 6.28318 + 1.0); float r = smoothstep(0.905, 0.915, d) * (1.0 - smoothstep(0.985, 1.0, d)); a = r * (an < t ? 1.0 : 0.3); w = an < t ? 0.75 * smoothstep(0.925, 0.935, d) * (1.0 - smoothstep(0.96, 0.97, d)) * uNight : 0.0; k = an < t ? 1.0 - smoothstep(0.92, 0.93, d) * (1.0 - smoothstep(0.968, 0.978, d)) : 0.8; }
   // (COLD SMOKE: matte, it covers what is under it + gives no light)
   else if (vK > 7.6) { float d = length(vQ); a = (1.0 - smoothstep(0.45, 0.95, d)) * vC.a; if (a < 0.004) discard; gl_FragColor = vec4(vC2 * (1.0 + 0.12 * vQ.y) * (1.0 - uGlow), 1.0) * a; return; }
@@ -125,7 +127,7 @@ export function createFx(S, onMetal = null) {
         rk[o + 5] += dt; const t = rk[o + 5] / rk[o + 6]; if (t >= 1) { rk[o + 8] = 0; continue; } const h = rh[i];
         const at = q => { const u = q < 0 ? 0 : q; A[0] = rk[o] + (rk[o + 2] - rk[o]) * u + rk[o + 7] * Math.sin(u * 3.1416); A[1] = (h || 0.5) + (rk[o + 3] - (h || 0.5)) * (h ? u * u : u) + 1.5 * Math.sin(u * 3.1416); A[2] = rk[o + 1] + (rk[o + 4] - rk[o + 1]) * u * (0.55 + 0.45 * u); };
         for (let k = 3; k >= 1; k--) { at(t - k * (h ? 0.055 : 0.09)); if (h) put(A[0], A[1], A[2], k * 2, 0.62 - k * 0.12, 0.62 - k * 0.12, KIND.smoke + (k > 1 ? 0.7 : 0.4), 1, k > 1 ? 0.86 : 1, k > 1 ? 0.92 : 0.6, k > 1 ? 1 : 0.12, 0.95 - k * 0.2); else put(A[0], A[1], A[2], 0, 1.0 - k * 0.16, 1.0 - k * 0.16, KIND.smoke, 1, 1, 0.5, 0.08, 0.95 - k * 0.18); }
-        at(t); const x = A[0], y = A[1], f = A[2]; at(t + 0.02); put(x, y, f, Math.atan2(-(A[0] - x), A[2] - f), h ? 0.8 : 1.1, h ? 1.9 : 2.7, KIND.bolt, 0, h ? 0.3 : 1, h ? 0.85 : 0.56, h ? 1 : 0.1, 1);
+        at(t); const x = A[0], y = A[1], f = A[2]; at(t + 0.02); put(x, y, f, Math.atan2(-(A[0] - x), A[2] - f), h ? 1.05 : 1.1, h ? 1.9 : 2.7, h ? KIND.missile : KIND.bolt, 0, h ? 0.3 : 1, h ? 0.85 : 0.56, h ? 1 : 0.1, 1);
       }
       // THE ARC = CHAIN LIGHTNING: a thick jagged bolt a link (a white core in a cyan sheath), a burst where it strikes; it dies away before the next one
       for (let i = 0; i < ln; i++) {

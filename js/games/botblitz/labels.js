@@ -34,7 +34,7 @@ export function createLabels(uView) {
     /** … and the word: "+26 BOTS" · `tail` = "× 10" after it (the bank) */
     bots(v, x, y, cap, ink, al = 1, sign = -1, c = WHITE, tail = 0) {
       if (!A || al < 0.02) return 0; const s = cap / CAP, z = s * WORD, gap = SPACE * CAP * s, bw = BOTS[2] / A.cell(0)[2] * CW * z; let w = botsW(v, cap, sign); if (tail) w += gap + wide(spell(tail, 12), s);
-      let px = row(spell(v, sign), x - w / 2, y, s, c, ink, al) + gap; quad(px + BOTS_AT.w * z / 2 - bw / 2, y + CAP * (s - z) / 2 - CH * z / 2, bw, CH * z, BOTS, c, ink, al); px += BOTS_AT.w * z + gap; if (tail) row(spell(tail, 12), px, y, s, c, ink, al);
+      let px = row(spell(v, sign), x - w / 2, y, s, c, ink, al) + gap; quad(px + BOTS_AT.w * z / 2 - bw / 2, y + CAP * (s - z) / 2 - CH * z / 2, bw, CH * z, BOTS, c, ink, al); px += BOTS_AT.w * z + gap; if (tail) row(spell(tail, 12), px, y, s, tail > 10 ? [1, 0.8, 0.2] : c, tail > 10 ? [0.14, 0.06, 0] : ink, al);   // (× 20: a RAMPAGE's prize, in gold)
       return w;
     },
     /** a special's icon, `d` px across */

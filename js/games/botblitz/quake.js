@@ -4,17 +4,19 @@ import * as THREE from 'three';
 import { BEND, ADDITIVE, still } from './glsl.js';
 
 /** how long the slabs glow (s) · the patch: behind him + ahead of him (units) */
-const COOL = 1.15, BACK = 3.2, AHEAD = 11.4, HALF = 4.45;
+const COOL = 1.15, BACK = 4.4, AHEAD = 11.4, HALF = 4.45;
 
 export function createQuake(S) {
   const group = new THREE.Group(), glow = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1, 1, 26), wall = new THREE.PlaneGeometry(1, 1, 36, 1);
   const V = `${BEND} uniform vec4 uAt; varying vec2 vP; void main() { float x = position.x * ${(HALF * 2).toFixed(2)}, k = position.y + 0.5, f = uAt.y + mix(${(-BACK).toFixed(2)}, ${AHEAD.toFixed(2)}, k); vP = vec2(x - uAt.x, f - uAt.y); gl_Position = projectionMatrix * viewMatrix * vec4(x, 0.03 - drop(f), -f, 1.0); }`;
   // (jagged spokes out of the place he hit, twice as many further out, two broken rings between them: a dark gap with white-blue light in it)
   const CRACK = (k) => `precision highp float; uniform vec4 uAt; varying vec2 vP;
-    float spokes(float r, float an, float n, float s) { float j = (abs(fract(r * 0.42 + s) - 0.5) - 0.25) * 1.5 + (abs(fract(r * 1.05 + s * 2.3) - 0.5) - 0.25) * 0.55, q = an * n * 0.159155 + s + j / max(1.2, r) * n * 0.159155; float c = floor(q), w = fract(sin((c + s) * 91.7) * 437.5); return abs(fract(q) - 0.5) * 6.28318 * r / n + step(3.0 + 8.0 * w, r) * 9.0; }
+    float spokes(float r, float an, float n, float s) { float j = (abs(fract(r * 0.42 + s) - 0.5) - 0.25) * 1.5 + (abs(fract(r * 1.05 + s * 2.3) - 0.5) - 0.25) * 0.55, q = an * n * 0.159155 + s + j / max(1.2, r) * n * 0.159155; float c = floor(q), w = fract(sin((c + s) * 91.7) * 437.5); return abs(fract(q) - 0.5) * 6.28318 * r / n + 0.3 * smoothstep(1.8 + 7.0 * w, 4.4 + 8.0 * w, r) + step(4.4 + 8.0 * w, r) * 9.0; }
+    float arc(float v, float a) { return 0.3 * (1.0 - smoothstep(a, a + 0.14, v)) + 0.3 * smoothstep(0.86, 1.0, v); }
     void main() { float r = length(vP), an = atan(vP.x, vP.y); if (r > uAt.w) discard;
       float d = min(spokes(r, an, 9.0, 0.3), spokes(r, an, 17.0, 0.7) + step(r, 2.6) * 9.0), z = 0.28 * sin(an * 5.0 + 1.0) + 0.2 * sin(an * 11.0);
-      d = min(d, min(abs(r - 2.3 - z) + step(0.35, fract(an * 0.8 + 0.2)) * 9.0, abs(r - 5.4 - z * 1.7) + step(0.4, fract(an * 0.95)) * 9.0));
+      d = min(d, min(abs(r - 2.3 - z) + arc(fract(an * 0.8 + 0.2), 0.6), abs(r - 5.4 - z * 1.7) + arc(fract(an * 0.95), 0.55)));
+      d += 0.32 * (1.0 - smoothstep(0.0, 1.5, min(4.45 - abs(vP.x + uAt.x), min(vP.y + 4.40, 11.40 - vP.y))));   // (every crack runs out thin before the patch ends)
       float w = 0.17 * (1.0 - 0.05 * r) * (0.55 + 0.45 * uAt.z), dark = 1.0 - smoothstep(w * 1.6, w * 2.0, d), lit = 1.0 - smoothstep(w * 0.75, w, d), hot = 1.0 - smoothstep(w * 0.2, w * 0.45, d); vec3 c = mix(vec3(0.1, 0.72, 1.0), vec3(1.0), hot);
       ${k ? 'gl_FragColor = vec4(c * lit * uAt.z * 0.8, 0.0);' : 'float a = max(dark * 0.85 * min(1.0, uAt.z * 2.0), 0.0); vec3 o = mix(vec3(0.01, 0.02, 0.06), c, lit * uAt.z); gl_FragColor = vec4(o * a, a);'} }`;
   const P = [0, 1].map(() => {

@@ -28,8 +28,9 @@ void main() {
   vec4 c = vec4(uInk, 1.0) * out1 * 0.9; c = mix(c, vec4(uInk * 1.3, 1.0) * 0.86, fill); c = mix(c, vec4(uEdge, 1.0), max(edge, max(bar, bar2))); if (lit > 0.5) c = lit > 1.5 ? vec4(1.0) : vec4(uEdge * 0.28, 1.0);
   c *= 1.0 - cr;
   // THE STREAK (P3E): the frame fills in SEVEN GOLD pieces, clockwise from the count's bottom left corner — whole, and over a cracked red frame just the same; in RAMPAGE they drain as its timer (uGold: how many, uPop: the newest one flashes)
-  if (uGold > 0.001) { float hx = h.x, hy = h.y, s, top = hy - abs(p.y), side = hx - abs(lean); if (side < top) s = lean < 0.0 ? hy - p.y : 2.0 * hy + 2.0 * hx + p.y + hy; else s = p.y < 0.0 ? 2.0 * hy + lean + hx : 4.0 * hy + 2.0 * hx + hx - lean;
-    float u = clamp(s / (4.0 * (hx + hy)), 0.0, 0.9999) * 7.0, k = floor(u), px = 4.0 * (hx + hy) / 7.0, gap = min(fract(u), 1.0 - fract(u)) * px, on = step(u, uGold) * smoothstep(1.2, 2.2, gap), band = smoothstep(-6.6, -5.6, d) * (1.0 - smoothstep(1.2, 2.2, d)), ink = smoothstep(-8.4, -7.4, d) * (1.0 - smoothstep(2.2, 3.4, d)) * step(k, uGold - 0.001);
+  if (uGold > 0.001) { float hx = h.x, hy = h.y, B = 7.0, H = 2.0 * (hy - B), W = 2.0 * (hx - B), dx = hx - abs(lean), dy = hy - abs(p.y), X = max(0.0, dx - B), Y = max(0.0, dy - B), s;
+    if (p.y < 0.0) s = lean < 0.0 ? H + X - Y : H + W + Y - X; else if (lean > 0.0) s = 2.0 * H + W + X - Y; else { s = Y - X + (min(dy, B) - min(dx, B)) * (1.0 - smoothstep(B, B * 3.0, max(dx, dy))); if (s < 0.0) s += 2.0 * (H + W); }   // (round the cut corners without a jump: every notch is there at every width)
+    float u = clamp(s / (2.0 * (H + W)), 0.0, 0.9999) * 7.0, k = floor(u), px = 2.0 * (H + W) / 7.0, gap = min(fract(u), 1.0 - fract(u)) * px, on = step(u, uGold) * smoothstep(1.2, 2.2, gap), band = smoothstep(-6.6, -5.6, d) * (1.0 - smoothstep(1.2, 2.2, d)), ink = smoothstep(-8.4, -7.4, d) * (1.0 - smoothstep(2.2, 3.4, d)) * step(k, uGold - 0.001);
     float core = smoothstep(-3.6, -2.4, d) * (1.0 - smoothstep(-1.4, -0.2, d)), new1 = step(uGold - 1.01, k) * uPop; vec3 g = mix(vec3(1.0, 0.72, 0.08), vec3(1.0, 0.95, 0.68), core); g = mix(g, vec3(1.0), clamp(new1, 0.0, 1.0));
     c = mix(c, vec4(uInk * 0.6, 1.0), ink * 0.9); c = mix(c, vec4(g, 1.0), band * on); }
   gl_FragColor = c * uA; }`;

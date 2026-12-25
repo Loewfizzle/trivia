@@ -24,7 +24,7 @@ if (pageBeacon) navigator.sendBeacon = (u, d) => (toApi(u) ? true : pageBeacon(u
 
 const whole = (k, lo, hi) => { const v = q.get(k); return v != null && /^\d{1,5}$/.test(v) ? Math.max(lo, Math.min(hi, Number(v))) : null; };
 const word = (k, list) => { const v = q.get(k); return list.includes(v) ? v : null; };
-const enemy = word('enemy', [...ENEMIES.map(e => e.id), 'rock', 'steel', 'laser']), gunName = word('gun', GUNS.map(g => g.name.toLowerCase())), podName = word('pod', SPECIALS.filter(Boolean).map(s => s.id));
+const enemy = word('enemy', [...ENEMIES.map(e => e.id), 'rock', 'steel', 'laser', 'avalanche', 'door', 'both']), gunName = word('gun', GUNS.map(g => g.name.toLowerCase())), podName = word('pod', SPECIALS.filter(Boolean).map(s => s.id));
 const opt = {
   zone: whole('zone', 1, 7) || 0, show: word('show', ['stop', 'ride', 'storm', 'ufo', 'brute', 'armor', 'avalanche', 'rampage', 'door', 'mega', 'slam', 'missiles']), weapon: Math.max(0, ['laser', 'slam', 'missiles'].indexOf(q.get('weapon'))), counts: [...q.keys()].every(k => k === 'sound' || k === 'panel'), count: whole('count', 1, COUNT_MAX) || (enemy ? 40 : null), gun: gunName ? GUNS.findIndex(g => g.name.toLowerCase() === gunName) : enemy ? 1 : 0, special: podName ? SPECIALS.findIndex(s => s && s.id === podName) : 0,
   slow: q.get('slow') === '1', stress: q.get('stress') === 'combat' ? 'combat' : q.has('stress') ? whole('stress', 1, COUNT_MAX) || 300 : 0, fps: q.get('fps') === '1',

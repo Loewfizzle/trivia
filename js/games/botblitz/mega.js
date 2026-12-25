@@ -23,7 +23,7 @@ const NAMES = ['torso', 'head', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'cannon'];
 /** → null when the file can't be had: the army then stays drawn as it is, only narrow */
 export async function createMega(S) {
   const g = await loadParts('megabot', S, NAMES, 0.03); if (!g) return null;
-  const { M, pivot, group, glow } = g, root = new THREE.Matrix4(), a = new THREE.Matrix4(), b = new THREE.Matrix4(), e = new THREE.Euler();
+  const { M, pivot, group, glow } = g, root = new THREE.Matrix4(), hip = new THREE.Vector3(), a = new THREE.Matrix4(), b = new THREE.Matrix4(), e = new THREE.Euler();
   const shadow = still(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { uAt: { value: new THREE.Vector4() }, uK: S.uShadow }, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: 'uniform vec4 uAt; varying vec2 vQ; void main() { vQ = position.xy * 2.0; gl_Position = projectionMatrix * viewMatrix * vec4(uAt.x + position.x * uAt.z, 0.014, -uAt.y + position.y * uAt.w, 1.0); }',
     fragmentShader: 'uniform float uK; varying vec2 vQ; void main() { float d = length(vQ); if (d > 1.0) discard; gl_FragColor = vec4(0.0, 0.01, 0.05, 1.0) * (uK * 1.2 * (1.0 - smoothstep(0.6, 0.98, d))); }' })));
   shadow.renderOrder = 2; group.add(shadow);
@@ -41,6 +41,7 @@ export async function createMega(S) {
       const w = step * Math.PI, sw = Math.cos(w), lift = Math.abs(Math.sin(w)), s = MEGA_SIZE * size;
       const slam = wp === 1, q = slam ? slamPose(p, J) : null, b1 = slam ? q.busy : 0, k = 1 - b1, st = wp === 2 ? p : 0;
       e.set(slam ? q.torso : 0.1 + 0.16 * st, sw * 0.1 * k, sw * 0.045 * k + lean * 0.1); root.makeRotationFromEuler(e); root.setPosition(0, lift * 0.16 * k, 0);
+      if (slam) { const hy = (pivot[4][1] + pivot[5][1]) / 2; hip.set(0, hy, 0).applyMatrix4(root); root.elements[12] -= hip.x * b1; root.elements[13] += (hy - hip.y - 0.22 * q.sq) * b1; root.elements[14] -= hip.z * b1; }   // (he bends at the hips: his body stays on his legs)
       put(0, root, 0, 0, 0); put(1, root, 0.12, -sw * 0.1, 0);
       put(2, root, slam ? mix(sw * 0.42 - 0.12, q.arms, b1) : sw * 0.42 * (1 - 0.7 * st) - 0.12 - 0.5 * st, 0, -TUCK * (1 - 0.6 * b1)); put(3, root, slam ? mix(-sw * 0.42 - 0.12, q.arms, b1) : -sw * 0.42 * (1 - 0.7 * st) - 0.12 - 0.5 * st, 0, TUCK * (1 - 0.6 * b1));
       put(6, root, -0.1, -sw * 0.1, 0, -0.3 * fire);

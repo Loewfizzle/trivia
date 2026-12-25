@@ -31,7 +31,7 @@
 .bb-shout.is-red { font-size: clamp(34px, 10.4vw, 52px); letter-spacing: 0.01em; text-shadow: 3px 0 0 #d8081f, -3px 0 0 #d8081f, 0 3px 0 #d8081f, 0 -3px 0 #d8081f, 2.2px 2.2px 0 #d8081f, -2.2px 2.2px 0 #d8081f, 2.2px -2.2px 0 #d8081f, -2.2px -2.2px 0 #d8081f, 0 6px 0 #33020b; }
 .bb-shout.is-gold { color: #ffd23c; text-shadow: 3px 0 0 #3a1c00, -3px 0 0 #3a1c00, 0 3px 0 #3a1c00, 0 -3px 0 #3a1c00, 2.2px 2.2px 0 #3a1c00, -2.2px 2.2px 0 #3a1c00, 2.2px -2.2px 0 #3a1c00, -2.2px -2.2px 0 #3a1c00, 0 6px 0 #1c0d00; }
 /* the new zone's name, once, after a ride */
-.bb-place { top: calc(env(safe-area-inset-top, 0px) + 74px); font-size: clamp(32px, 10vw, 50px); letter-spacing: 0.05em; }
+.bb-place { top: calc(env(safe-area-inset-top, 0px) + 74px); font-size: clamp(27px, 8.7vw, 46px); letter-spacing: 0.02em; }
 /* ARMOR REPAIRED (P3E: as the last plate snaps on) · LAST REPAIR (the 4th mothership) · NO REPAIRS (a later one, while he is cracked): on a ride in the middle, under the bots she counts; else in the sky, under the score */
 .bb-mend { top: calc(50% + 32px); font-size: clamp(28px, 8.5vw, 42px); letter-spacing: 0.01em; text-shadow: 3px 0 0 #0787b4, -3px 0 0 #0787b4, 0 3px 0 #0787b4, 0 -3px 0 #0787b4, 2.2px 2.2px 0 #0787b4, -2.2px 2.2px 0 #0787b4, 2.2px -2.2px 0 #0787b4, -2.2px -2.2px 0 #0787b4, 0 6px 0 #04222f; }
 .bb-mend.is-sky { top: calc(env(safe-area-inset-top, 0px) + 122px); }

@@ -6,7 +6,7 @@ import { BEND, ADDITIVE, instanced, still, hull, upload } from './glsl.js';
 import { createBots, BOT_K, MAGENTA, spikeGeometry } from './botmesh.js';
 import { packSlots } from './swarm.js';
 import { halfWidth } from './army.js';
-import { isMega } from './engine.js';
+import { isMega, doorUp } from './engine.js';
 import { loadModel } from './model.js';
 import { createUfo, createBrutes, DUST } from './hunters.js';
 import { FOE, BLUE } from './look.js';
@@ -170,10 +170,10 @@ export function createFoes(S, fx, labels) {
         const p = men.frame(T, v, a, dt, time, f, white * 0.3, zapped && zapped.k > 0 && zapped.ids.includes(T.id) ? zapped.k : 0, come, run.t + a); v.tx = p.x; v.ty = p.y; v.tz = p.f; v.ts = p.s; v.r2 = T.r;
         if (p.walks && p.foot && p.f < 30) { fx.puffs(2, p.x, 0.1, p.f - 0.3, 1.6, DUST, { wide: 1.8, up: 0.5, life: 0.45, size: 0.7, cold: true }); fx.ring(p.x, p.f, 3.2, 0.28, DUST); if (p.f < 17) army.stomp = 1; }
         if (v.push > 0.25 && p.walks && dt > 0 && (v.sk = (v.sk || 0) + dt) > 0.05) { v.sk = 0; fx.puffs(1, p.x + (tick & 1 ? 0.55 : -0.55), 0.05, p.f - 0.5, 1, DUST, { wide: 0.3, up: 0.6, life: 0.35, size: 0.6, cold: true }); if (run.mini > 0) fx.sparks(3, p.x, 1.5, p.f - 0.8, 6, [1, 0.8, 0.45], { wide: 1.3, up: 3.5, life: 0.35 }); }
-        if (T.st === 4 && v.dizzy > 0.3) for (let i = 0; i < 3; i++) { const an = time * 4.6 + i * 2.0944; fx.star(p.x + Math.cos(an) * 1.25, p.y + 2.5 * p.s + 0.28 * Math.sin(an * 2), p.f + Math.sin(an) * 0.5, 0.95 * v.dizzy, Math.sin(time * 5 + i) * 0.4, STARS); }   // (stunned: stars round his head)
-        // (his number on his chest: he leans + sways, it goes with him)
-        lx = p.x; ly = (v.door ? 2.35 : 1.7) * p.s + p.y; lf = p.f - 0.85 * p.s; tag = hp > 0 && T.st < 9;
-        if (v.door) { v.ox = (v.ox || 0) + ((p.open || 0) - (v.ox || 0)) * (fresh ? 1 : Math.min(1, dt * 12)); lx += v.ox * 1.0 * p.s; if (T.st === 3) ly = 2.9 * p.s; }   // (THE DOOR, P3E: the number stands on the half you can hit — in the charge over his head: nothing hurts him)
+        if (T.st === 4 && v.dizzy > 0.3) for (let i = 0; i < 3; i++) { const an = time * 4.6 + i * 2.0944; fx.star(p.x + Math.cos(an) * 1.25, p.y + 2.6 * p.s + 0.28 * Math.sin(an * 2), p.f + Math.sin(an) * 0.5, 1.3 * v.dizzy, Math.sin(time * 5 + i) * 0.4, STARS); }   // (stunned: stars round his head)
+        // (P3E: his number stands OVER his head, never on what you shoot at: he leans + sways, it goes with him)
+        lx = p.x; ly = (v.door ? 1.7 : T.st === 4 ? 3.8 : 3.5) * p.s + p.y; lf = p.f - 0.85 * p.s; tag = hp > 0 && T.st < 9;
+        if (v.door) { v.ox = (v.ox || 0) + ((p.open || 0) - (v.ox || 0)) * (fresh ? 1 : Math.min(1, dt * 12)); v.oy = (v.oy || 0) + ((T.st > 2 ? 0 : doorUp(T) ? 1.75 : 1) - (v.oy || 0)) * (fresh ? 1 : Math.min(1, dt * 12)); lx += v.ox * 1.05 * p.s; ly += v.oy * 2.55 * p.s; if (T.st === 3) ly = 3.4 * p.s; if (T.st === 4) ly = 3.8 * p.s; }   // (THE DOOR, P3E: the number stands over the half you can hit, never on it; over the door while it is up — in the charge over his head: nothing hurts him)
       } else if (T.k === ROCK) {
         // (it rolls: as far as it went, less the ground's own way; its number faces you on its front)
         if (!v.n0) v.n0 = Math.max(1, T.n0); const r = ROCK_W / FP, turn = (T.tm + (T.tm ? a : 0)) * ROCK_V / FP / r;
