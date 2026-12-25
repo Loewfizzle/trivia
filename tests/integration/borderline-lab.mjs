@@ -1,6 +1,6 @@
 // BORDERLINE — THE LAB, LOOKED AT (docs/borderline.md "THE PROOF"): the real page in a real browser, its clock moved by hand (stage.js#play) so every picture is the same moment every
 // time. No emulators, no server: scripts/serve.mjs alone.
-//   node tests/integration/borderline-lab.mjs "<chrome>" [--base http://localhost:5273] [--out <folder>] [--only open,spin,chad,tells,wave,end,sizes,checks] [--size 402x874] [--dsf 3] [--part sizes,names,tags,covers,switch,skips,hidden,context,calm,finger,box,near,plates,taps,sound,late]
+//   node tests/integration/borderline-lab.mjs "<chrome>" [--base http://localhost:5273] [--out <folder>] [--only open,spin,chad,tells,wave,end,sizes,checks] [--size 402x874] [--dsf 3] [--part sizes,names,tags,covers,switch,skips,hidden,context,calm,finger,box,near,plates,taps,end,sound,late]
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -118,5 +118,5 @@ if (sheet) {
 const NAMED = Object.keys(jobs), run = ONLY.length ? NAMED.filter(want) : [];
 // (four pages at a time: the clock is by hand, so a busy machine changes nothing in them)
 const queue = [...run]; await Promise.all([0, 1, 2, 3].map(async () => { while (queue.length) { const k = queue.shift(); try { await jobs[k](); ok(true, k); } catch (e) { ok(false, `${k}: ${e.message}`); } } }));
-if (!ONLY.length || ONLY.includes('checks')) await (await import('./borderline-checks.mjs')).checks({ open, ok, part: opt('part', '') ? opt('part').split(',') : null });
+if (!ONLY.length || ONLY.includes('checks')) await (await import('./borderline-checks.mjs')).checks({ open, ok, wholeRun, part: opt('part', '') ? opt('part').split(',') : null });
 await browser.close(); console.log(`${n - bad} of ${n}`); process.exit(bad ? 1 : 0);

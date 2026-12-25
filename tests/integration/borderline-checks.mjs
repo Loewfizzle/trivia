@@ -3,7 +3,7 @@
 const SIZES = [[390, 844], [402, 874], [430, 932], [375, 667], [1440, 900]];
 /** what sticks out of the picture, out of its button, or is too small for a finger */
 const FITS = `(() => { const W = innerWidth, H = innerHeight, bad = [], seen = e => { const c = getComputedStyle(e); return c.visibility !== 'hidden' && e.getClientRects().length; };
-  for (const b of document.querySelectorAll('.bl-hud button, .bl-tab')) { if (!seen(b)) continue; const r = b.getBoundingClientRect(); if (r.left < -0.5 || r.right > W + 0.5 || r.top < 0 || r.bottom > H + 0.5) bad.push('out: ' + b.textContent); if (r.width < 44 || r.height < 44) bad.push('small: ' + b.textContent + ' ' + r.width + 'x' + r.height);
+  for (const b of document.querySelectorAll('.bl-hud button, .bl-tab')) { if (!seen(b)) continue; const r = b.getBoundingClientRect(); if (r.left < -0.5 || r.right > W + 0.5 || r.top < 0 || r.bottom > H + 0.5) bad.push('out: ' + b.textContent); if ((r.width < 44 || r.height < 44) && !b.matches('.bl-box')) bad.push('small: ' + b.textContent + ' ' + r.width + 'x' + r.height);
     const s = b.querySelector('span'); if (s && b.matches('.bl-choice, .bl-name, .bl-lock')) { const g = document.createRange(); g.selectNodeContents(s); const t = g.getBoundingClientRect(); if (t.width > r.width - 8 || s.offsetHeight > r.height - 6) bad.push('tight: ' + s.textContent + ' ' + t.width.toFixed(0) + ' x ' + s.offsetHeight + ' in ' + r.width.toFixed(0) + ' x ' + r.height.toFixed(0)); } }
   const q = document.querySelector('.bl-q-b'), n = document.querySelector('.bl-num'); if (seen(q)) { const g = document.createRange(); g.selectNodeContents(q); if (g.getBoundingClientRect().right > n.getBoundingClientRect().left - 4) bad.push('the question meets the clock: ' + q.textContent); }
   return bad; })()`;
@@ -12,7 +12,7 @@ const TAGS = `(() => { const a = [...document.querySelectorAll('.bl-hud .bl-tag.
   a.forEach((x, i) => { if (x.l < 0 || x.r > innerWidth || x.d > top + 2 || x.u < 50) bad.push('out: ' + x.t + ' ' + [x.l, x.u, x.r, x.d, top].map(Math.round)); a.slice(i + 1).forEach(y => { if (x.l < y.r - 2 && y.l < x.r - 2 && x.u < y.d - 3 && y.u < x.d - 3) bad.push(x.t + ' over ' + y.t); }); }); return bad; })()`;
 
 const where2 = (g, k) => g.ev(`(async () => { const { project, onTable } = await import('/js/games/borderline/table.js'), s = __bl, L = s.usa().L; return project(L, onTable(L.put.main, s.usaInfo().states['${k}'].label)); })()`).then(p => [...p, true]);
-export async function checks({ open, ok, part = null }) {
+export async function checks({ open, ok, wholeRun, part = null }) {
   const all = [], page = async (...a) => { const g = await open(...a); all.push(g); return g; }, is = g => g.ev('window.__bl.state()'), sleep = ms => new Promise(r => setTimeout(r, ms)), landed = g => g.ev("Promise.all(document.querySelector('.bl-hud').getAnimations({ subtree: true }).map(a => a.finished.catch(() => 0))).then(() => 1)");
   const J = {
     async sizes() {
@@ -21,7 +21,7 @@ export async function checks({ open, ok, part = null }) {
         ok(panel === await g.ev("document.querySelector('.bl-panel').offsetTop"), `${at}: the room for the country is measured right from the start (${panel})`); ok(!bad.length, `${at}: everything whole, in its place, big enough for a finger ${bad.join(' · ')}`); await g.close();
         // (AMERICA at this size: the five names, all placed with two misses, the reveals, a capital, the end)
         const u = await page('part=america&state=massachusetts&seed=a', size, { dsf: 1 }), no = []; await u.start(); await u.until('find', null, 500); await landed(u); no.push(...await u.ev(FITS)); await u.place([1, 3]); await u.play(500); await landed(u); no.push(...await u.ev(TAGS), ...await u.ev(FITS)); await u.ev('__bl.lock()'); await u.until('show', null, 4600); await landed(u); no.push(...await u.ev(TAGS)); await u.until('q', 1, 300); await landed(u); no.push(...await u.ev(FITS)); await u.pick(false); await u.until('tell', 1, 1500); await landed(u); no.push(...await u.ev(TAGS)); await u.until('end', null, 700); await landed(u); no.push(...await u.ev(FITS));
-        const over = await u.ev("(() => { const q = s => document.querySelector(s).getBoundingClientRect(), a = q('.bl-score'), b = q('.bl-rows'), c = q('.bl-end .bl-start'); return b.top < a.bottom || c.top < b.bottom || c.bottom > innerHeight; })()"); ok(!no.length && !over, `${at}: America whole, every name in its place ${no.join(' · ')}`); await u.close();
+        const over = await u.ev("(() => { const q = s => document.querySelector(s).getBoundingClientRect(), a = q('.bl-score'), b = q('.bl-rows'), c = q('.bl-end .bl-start'); return b.top < a.bottom - 0.5 || c.top < b.bottom || c.bottom > innerHeight; })()"); ok(!no.length && !over, `${at}: America whole, every name in its place ${no.join(' · ')}`); await u.close();
       }
     },
     async names() {
@@ -161,6 +161,16 @@ export async function checks({ open, ok, part = null }) {
       await g.p.click('.bl-back'); await sleep(1500); const c = await g.ev("({ phase: __bl.run().phase, mode: document.querySelector('.bl-hud').dataset.mode, stop: !!__bl.globe().stop() })"); ok(c.phase === 'open' && c.mode === 'open' && !c.stop, 'BACK: the opener again'); await g.p.tap('.bl-start'); await g.p.waitForFunction("__bl.run().phase === 'spin'", { timeout: 5000 }); ok(true, 'START starts it');
       await g.until('q', 0, 300); await landed(g); await g.p.tap('.bl-choice:nth-child(3)'); const d = await g.ev('({ p: __bl.run().phase, k: __bl.run().pick })'); ok(d.p === 'held' && d.k === 2, 'a tap answers, at once'); await g.until('tell', 0, 400); await g.p.touchscreen.tap(195, 300); ok((await is(g)).phase === 'turn', 'a tap on the picture skips the reveal');
       await g.until('end', null, 700); await landed(g); await g.p.tap('.bl-end .bl-start'); await g.play(50); await g.ev('(async () => { for (let i = 0; i < 100 && __bl.run().phase === "open"; i++) { await new Promise(r => setTimeout(r, 50)); __bl.play(1); } })()'); const e = await is(g); ok(e.phase === 'spin' && e.marks.flat().every(m => m == null), 'AGAIN: a new run, its marks empty'); await g.close();
+    },
+    /** THE END SCREEN at every size: all of it on the page, nothing over another, the two lines' room kept; the globe; the boxes; the still one */
+    async end() {
+      const { linesOf } = await import('../../js/games/borderline/end-view.js');
+      await Promise.all([[375, 667], [402, 700], [390, 844], [430, 932], [1440, 900]].map(async size => {
+        const calm = size[0] === 430, g = await page('seed=a', size, { dsf: 1, calm }), at = size.join('x'); await wholeRun(g, 14); await g.until('end', null, 4000);
+        const bad = await g.ev(`(() => { const W = innerWidth, H = innerHeight, out = [], r = s => document.querySelector('.bl-end ' + s).getBoundingClientRect(), L = ['.bl-score', '.bl-end-line', '.bl-rows', '.bl-told', '.bl-keys'].map(r); L.forEach((b, i) => { if (b.left < 0 || b.right > W || b.bottom > H || b.top < 0) out.push('out ' + i); if (i > 1 && b.top < L[i - 1].bottom - 0.5) out.push('over ' + i); }); if (L[3].height < 44) out.push('the two lines ' + L[3].height); const e = document.querySelector('.bl-end'); if (e.scrollHeight > e.clientHeight + 1) out.push('scrolls'); return out; })()`); ok(!bad.length, `${at}: the end screen, all of it on the page ${bad.join(' · ')}`);
+        const E = await g.ev('__bl.end().E'), wrong = []; for (let row = 0; row < 4; row++) for (let i = 0; i < 5; i++) { await g.box(row, i, (row % 2 ? 9 : -9), (i % 2 ? 12 : -12)); const l = await g.ev("[...document.querySelectorAll('.bl-end .bl-told-w > *')].map(e => e.textContent)"); if (l.join('|') !== linesOf(E, row, i).join('|')) wrong.push(`${row}/${i}: ${l.join(' ')}`); } ok(!wrong.length, `${at}: a finger near a box takes the nearest one, its two lines ${wrong.join(' · ')}`);
+        if (calm) { const lon = () => g.ev('__bl.pose().lon'); await g.play(1500); const a = await lon(); await g.play(1500); ok(a === await lon(), `${at}: reduced motion: the globe stands still`); } await g.close();
+      }));
     },
     /** THE FINGER ON THE MAP, with real pointer events, at 390 + 375 + the owner's iPhone in Safari: 200 taps round the middle of each of the twelve smallest states (the eight of the Northeast: in the open box), the lens, the slide, a lost finger */
     async taps() {

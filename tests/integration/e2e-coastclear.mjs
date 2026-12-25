@@ -9,7 +9,7 @@
 // that the record hasn't opened. THE NUMBERS: the dig round trip (p50 / p95) on the emulators + with 150 ms added, the calls + the record's size.
 // CC2: THE SWEEP (a beam lands on the light — a tap during it still works; the lamp + the clock jump when it lands) · LOOK FLIPS mid-dig, mid-flood,
 // mid-sweep + on the end screen (nothing resets) · THE WIN (COAST CLEAR, the sign steps aside, one big time, the line, the shrunk harbor with
-// every light, SHARE, NEXT HARBOR IN; the board + the switch gone) · RESUME onto the end screen · CAUGHT (three beams converge, no big time) ·
+// every light, SHARE, NEXT HARBOR: its day; the board + the switch gone) · RESUME onto the end screen · CAUGHT (three beams converge, no big time) ·
 // the lights REVEALED only once a run is over · the share's inputs (no board) + the 1080 × 1350 image · 60 fps through the sweep, the catch +
 // the lighthouse (the preview page — real frame timing, also at 4× CPU).
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
@@ -274,7 +274,7 @@ await H.run(async () => {
   }));
   const end = await endOf(p);
   ok(fin.o === 'clear' && rep && score === rep.score && end.t === 'COAST CLEAR' && end.line === '1 SPOTTED · +30 s · 1 PAUSE · +15 s' && end.n === `${Math.floor(score / 60)}:${String(score % 60).padStart(2, '0')}`, `COAST CLEAR: the server's score ${score} = its replay = the big time (${end.n}) — "${end.line}"`);
-  ok(end.gone && end.inFace && end.lh && end.share && /^NEXT HARBOR IN \d+:\d\d:\d\d$/.test(end.next) && !end.pill, `THE WIN SCREEN (THE RADAR): the green COAST CLEAR wash swept the board, then the board + the glass gone, the result ON THE SCREEN FACE, SHARE, ${end.next} — no capsule${end.gone && end.inFace && end.lh && end.share && !end.pill ? '' : ` [${JSON.stringify({ gone: end.gone, inFace: end.inFace, lh: end.lh, share: end.share, pill: end.pill })}]`}`);
+  ok(end.gone && end.inFace && end.lh && end.share && /^NEXT HARBOR: (SUN|MON|TUES|WEDNES|THURS|FRI|SATUR)DAY$/.test(end.next) && !end.pill, `THE WIN SCREEN (THE RADAR): the green COAST CLEAR wash swept the board, then the board + the glass gone, the result ON THE SCREEN FACE, SHARE, ${end.next} — no capsule${end.gone && end.inFace && end.lh && end.share && !end.pill ? '' : ` [${JSON.stringify({ gone: end.gone, inFace: end.inFace, lh: end.lh, share: end.share, pill: end.pill })}]`}`);
   { const E = await endsOf(p, '.cc-end'); ok(endsMachine(E, 'glass'), `THE END: SHARE + BACK TO THE DAILIES = the two wells' glass (${JSON.stringify(E && [E.s, E.k])})`); }
   const kinds = k => end.map.filter(c => c.includes(`is-${k}`)).length;
   ok(end.map.length === 108 && kinds('spot') === 1 && kinds('buoy') === 17 && kinds('open') === 108 - 18 && end.buoys === 17 && !/null|undefined/.test(end.text), `THE FINISHED HARBOR shrunk: 90 open (numbers), 1 gold light, 17 buoys — every light shown (deduced on a clear)`);

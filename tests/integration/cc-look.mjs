@@ -8,7 +8,7 @@
 //           taken back, a chord, a spot — the drone's spotlight —, the last dig) up to the end screen's start: p95, NO LAYOUT, NO IMAGE DECODE
 //           + (RADAR POLISH) two steady windows: mid-game with TWO lamps breathing, the CAUGHT end screen with all three breathing
 //   ENDS    (RADAR POLISH) THE END STACK at every size the owner named, caught + clear, both looks (PNGs in <dir>/ends): the title, the line, the
-//           harbor, NEXT HARBOR IN stacked on the face above the buttons — nothing overlapping, nothing scrolling, square cells; the harbor's
+//           harbor, NEXT HARBOR: ITS DAY stacked on the face above the buttons — nothing overlapping, nothing scrolling, square cells; the harbor's
 //           square TODAY (the old CSS clamp, computed from the same fit) → NOW, ≥ 1.5 × at 390 × 844; the preview's DAY / NIGHT tag never on a
 //           button or text
 import puppeteer from './kit/puppeteer.mjs';

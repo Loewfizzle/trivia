@@ -577,10 +577,11 @@ the top mark (99 at most below it), 10 any played day, a better run never fewer 
   (the emulators: the run time, the tie → the faster run, once, the minimums, held → released, DON'T COUNT, Sunday before the crown) ·
   `e2e-week-points.mjs` section 5 (the row, the lines, the height, 375 / 390 / 430 / 1440, a dropped day's three places).
 
-## BORDERLINE'S ROW (Dec 24 2026 — BORDERLINE DAILY A; docs/borderline.md "THE DAILY"; `on: false`, no liveFrom, no pair yet)
-A JUDGED daily like THE PASSWORD + COAST CLEAR (one move at a time: `open` / `answer`), slot order 6 (FREEFALL's), its ink. Score = the right answers, 0 to 20, higher is better; the
+## BORDERLINE'S ROW (Dec 24 2026 — BORDERLINE DAILY A + B; docs/borderline.md "THE DAILY"; LIVE from `liveFrom: 'd20261228'`, Mon Dec 28, taking turns with JAYWALK)
+A JUDGED daily like THE PASSWORD + COAST CLEAR (one move at a time: `open` / `answer`), slot order 4 (JAYWALK's), JAYWALK's red. Score = the right answers, 0 to 20, higher is better; the
 tie = the answering time on the server's two stamps, shorter first; a superhuman pace is HELD. Points (the dailies chat, an estimate until two weeks of real runs): 0 = 10, 4 = 20,
-12 = 67, 20 = 100, straight lines between, both curves the same. The week's measure = the right answers ("14 RIGHT"). DAILY B: the pair with FREEFALL, the week's help line, going live.
+12 = 67, 20 = 100, straight lines between, both curves the same. The week's measure = the right answers ("14 RIGHT"). **THE FOURTH PAIR** = BORDERLINE / JAYWALK, BORDERLINE first (`BORDERLINE_SWITCH`, one value, the row's liveFrom held to it by a test; Sun Dec 27 plays JAYWALK: no back-to-back); both take the pair's best 3 / ranked from 2 from the week of Dec 28; the week help's line `PAIR_RULE_BL`. FREEFALL plays every day.
+**THE DAY IT IS REALLY BACK** (`js/daily/back-day.js`, pure): a daily that takes turns never promises "4 am tomorrow". `backWord(id, day)` = the weekday it plays next, counted from the run's OWN day; `noTriesLine` = "NO TRIES LEFT TODAY — BACK WEDNESDAY" (JAYWALK, SIDEWAYS); COAST CLEAR's end says "NEXT HARBOR: SATURDAY".
 
 ## THE ALTERNATING PAIRS + BREACH THE DAILY (Dec 20 2026 — BREACH P4a; the owner: docs/games/plan.md "BREACH — P4a"; the pass: docs/games/passes/breach-p4a.md)
 **THE ALTERNATING PAIRS** (`js/core/alt-pairs.js` — PURE, ONE source for the phone + the server; `js/core/daily.js` re-exports it): a pair =

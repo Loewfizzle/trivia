@@ -1,8 +1,8 @@
-# BORDERLINE — a geography daily (HIDDEN: /borderline-lab; its daily is built, its row is OFF)
+# BORDERLINE — a geography daily (LIVE from Mon Dec 28 2026, 4 am New York, taking turns with JAYWALK; the lab: /borderline-lab)
 
 A globe spins, lands on a country; name it, then name its capital: five times. Then America: find five states on a map without names, then name their capitals. Twenty questions. The owner's decisions: docs/games/plan.md "BORDERLINE (Ben, Dec 24)".
-Passes: **P1** the globe + one full stop (docs/games/passes/borderline-p1.md) · **P2** the camera fix, America, the sounds (docs/games/passes/borderline-p2.md) · **P3** more time, the pinch, neighbour names, clearer results, the whole world (docs/games/passes/borderline-p3.md) · **P4** the title, a clear miss, seven looks, THE CASINO SPIN (docs/games/passes/borderline-p4.md) · **DAILY A** the server, the daily's page (off), a louder spin, six looks (docs/games/passes/borderline-daily-a.md) · **FIX 1** the Northeast fills the map, 10 s for a country (docs/games/passes/borderline-fix-1.md).
-Still to come: the real end screen, the ticket's art, share, going live (DAILY B), multiplayer, REAL EARTH. The lab asks no server. Every question: docs/borderline-questions.md (generated: `node scripts/borderline-questions.mjs`).
+Passes: **P1** the globe + one full stop (docs/games/passes/borderline-p1.md) · **P2** the camera fix, America, the sounds (docs/games/passes/borderline-p2.md) · **P3** more time, the pinch, neighbour names, clearer results, the whole world (docs/games/passes/borderline-p3.md) · **P4** the title, a clear miss, seven looks, THE CASINO SPIN (docs/games/passes/borderline-p4.md) · **DAILY A** the server, the daily's page (off), a louder spin, six looks (docs/games/passes/borderline-daily-a.md) · **FIX 1** the Northeast fills the map, 10 s for a country (docs/games/passes/borderline-fix-1.md) · **DAILY B** the end screen, share, the ticket, going live (docs/games/passes/borderline-daily-b.md).
+Still to come: multiplayer (two passes, solo in the first), REAL EARTH. The lab asks no server. Every question: docs/borderline-questions.md (generated: `node scripts/borderline-questions.mjs`).
 
 ## THE FILES
 | file | what |
@@ -18,7 +18,9 @@ Still to come: the real end screen, the ticket's art, share, going live (DAILY B
 | `stage.js` | the loop: a step begins → channels move → one frame; the finger, the size, the tiers |
 | `globe.js` · `glsl.js` | the picture, its shaders |
 | `steps.js` | a run that is judged elsewhere: the judge's answers written into the run of `stop.js` (pure) |
-| `daily-run.js` · `meta.js` | THE DAILY's page: the stage with the server as its source · its line on the ticket |
+| `daily-run.js` · `meta.js` | THE DAILY's page: the stage with the server as its source, and the finished ticket's sheet (`finishedEnd`) · its line on the ticket, the time in words (`clockLine`) |
+| `end-view.js` · `end.js` | THE END SCREEN: its numbers, words + poses (pure) · its page |
+| `daily-share.js` · `credits.js` | SHARE: what a card may know, the card, the section, the line · the credits, also for the site's CREDITS |
 | `api/_lib/borderline-deck.js` · `borderline-near.js` · `borderline-run.js` · `borderline-daily.js` | THE SERVER: the deck · which names a reveal shows (generated) · the judge (both pure) · the daily cartridge |
 | `look.js` | **THE ONE PLACE EVERY COLOUR COMES FROM**: the six looks, the look of a day, widths + tiers (pure) |
 | `title.js` | BORDER / LINE and the seam between them (pure) |
@@ -28,7 +30,7 @@ Still to come: the real end screen, the ticket's art, share, going live (DAILY B
 | `mix.js` · `sound.js` · `sfx.js` · `sfx-set.js` | the levels (pure) · what sounds when (pure) · the player · the files' list (generated) |
 | `scripts/build-borderline-maps.py` → `assets/borderline/` | THE MAP BAKE |
 | `scripts/build-borderline-sounds.py` → `assets/borderline/sound/` | THE SOUND BAKE |
-| `tests/borderline-deck.test.mjs` + `borderline-run` + `borderline-steps` · `tests/integration/daily-borderline.test.mjs` + `e2e-borderline-daily.mjs` | THE DAILY's PROOF |
+| `tests/borderline-deck.test.mjs` + `borderline-run` + `borderline-steps` · `borderline-end` · `tests/integration/daily-borderline.test.mjs` + `e2e-borderline-daily.mjs` + `e2e-borderline-live.mjs` | THE DAILY's PROOF |
 | `tests/borderline.test.mjs` + `borderline-america` + `borderline-finger` + `borderline-world` + `borderline-sound` + `borderline-look` · `tests/integration/borderline-lab.mjs` + `borderline-checks.mjs` | THE PROOF |
 
 ## THE MAPS
@@ -105,11 +107,11 @@ named (its own terms page was not read, only NASA's line for this picture).
 - **THE PINCH** (`finger.js`): two fingers open the same lens at 2x round their middle; it stays open; a tap places the lit name and the map eases back; pinching in closes it. No panning. A second finger cancels the first one's aim, and nothing is
   placed until all fingers are up and a new tap comes. While it is open: no taps on the Northeast's box, Alaska + Hawaii; their names hide. Zero, a resize, leaving the page close it. Reduced motion: it jumps. Safari's own page zoom never starts.
 - **A PLACED STATE IS PALE** (white-violet, its name on it) until it is told; lime means right, nothing else.
-- **THE REVEALS**: right 0.7 s, solid lime; a miss 1.5 s, the true state FILLED with its name + the tapped one an outline with its name under "your pick", then that one fades away whole: no shape is ever left without a name; the last look = the five true states, the missed ones a strong bright outline. Then one gold wave, the light hops (8 lights in 1.5 s, then 5 in 0.8 s, slower and slower) to the easiest capital first, the camera leans in.
+- **THE REVEALS**: right 0.7 s, solid lime; a miss 2 s, the true state FILLED with its name + the tapped one an outline with its name under "your pick", then that one fades away whole: no shape is ever left without a name; the last look = the five true states, the missed ones a strong bright outline. Then one gold wave, the light hops (8 lights in 1.5 s, then 5 in 0.8 s, slower and slower) to the easiest capital first, the camera leans in.
 - **A MISS IN THE NORTHEAST IS TOLD IN THE OPEN BOX** (`america.js#wide`): when the true state or the picked one is one of the eight and both stand on its sheet, the box opens by itself for that one alone and shuts again (at real size two shapes of 12 pt side by side could not be told apart). A right one stays in the small box.
   Its two names are placed together (`pairOf`): on neither shape, not on each other, each nearer its own. That is worked out in the pause after LOCK IN, one small piece a frame (`api.ahead`): in the frame that shows it, it was a hitch of 80 ms. The pick's dashes keep their 7 pt as the box grows.
 - **THE DEAL** (`questions.js#TIERS`): one state from each of five groups of ten, easy to hard.
-- **THE HEADER**: ten marks of two halves (country + capital, state + capital), a gap between the fives. **THE END** (a stand-in): the globe, "16 of 20", the answering time, four rows of five blocks.
+- **THE HEADER**: ten marks of two halves (country + capital, state + capital), a gap between the fives.
 
 ## THE SOUND
 - **THE BAKE** (`python -P -E scripts/build-borderline-sounds.py`): the owner's seventeen picks, from the raw takes, each checked against the take he chose. Nothing of his folder is changed.
@@ -158,13 +160,27 @@ picture, leaning less. **THE CAPITAL** (`stopPose`): the wave turns the planet g
 - **A NEW LOOK** = one row in `look.js`; the unit test says what is missing, what does not read (4.5 to 1 small, 3 to 1 big, both halves) and whether the answer jumps out.
 Choices + the clock: Saira Condensed, as in the approved pictures. Right / missed are SHAPES: solid / an open frame (the header), solid / dashed (the buttons), filled / a dashed outline (the map).
 
+## THE END SCREEN
+One code (`end.js` + `end-view.js`) for the daily's end, the finished ticket's sheet and the lab (which has AGAIN in the buttons' place and no points line).
+- **THE GLOBE IS THE STAR**: its radius is 0.655 of the page's width (`WIDE`), it runs off both sides, its lower edge stands behind the lower half of the big number. It comes there from the last question in one move and turns slowly. It starts where most of the right countries can be seen (`faceOf`); with none right, at the first country.
+- **SOLID = RIGHT, HOLLOW = MISSED**, on the globe too: a country whose NAME was right is filled in the answer colour, a missed one is a 2 pt outline. What is lit has faded out by the top of the number, in every look.
+- **THE LINE**: "84 points · Back Wednesday" (`daily-points.js`, without the place bonus; the day from `js/daily/back-day.js`). A held run says YOUR SCORE IS BEING CHECKED there.
+- **THE BOXES**: twenty, all of them can be tapped. The nearest one to the finger counts (`boxAt`), sliding moves the ring, lifting chooses; more than 10 pt outside them = back to the turn. Two lines take the hint's place: the answer, then what you did (`linesOf`). For a country or its capital the globe turns there; one narrower than 24 pt also gets a ring.
+- **THE ROOM**: `ROOM` keeps 44 pt for the two lines always; a short page shrinks the number (112, 96, 80), never the boxes or the words. Reduced motion: the globe stands still.
+- **THE PICKS** are kept in the run itself (`stop.js` picks + spicks; the server's `past` on a way back), so a run finished after 4 am still has its answers. Only the finished ticket asks the server's `ended`.
+- **THE FINISHED TICKET** (`js/daily/end-sheet.js` → `daily-run.js#finishedEnd`): the same screen in a full sheet; closing it gives the picture's memory back (`forceContextLoss`).
+- **THE BUTTONS** (SHARE, BACK TO THE DAILIES): `js/daily/end-keys.js`: no tap counts before they stand and every finger has lifted once.
+
+## SHARE
+`daily-share.js#blInputs` lets through the count, the time, the twenty boxes and the day, nothing else: no country, state, capital, key or place can reach a card (tested on every input). Its own card: "16 OF 20", "ANSWERED IN 1:21", four rows with their labels, in the day's look. SHARE TODAY: two rows of ten in EARTH's green. The text line: "BORDERLINE · 16 OF 20 · neonspeakeasy.com"; SHARE sends that alone while the card is not ready. The time is rounded once, before it is split.
+
 ## THE LAB
 `/borderline-lab` (open, noindex, linked from nowhere): `?look=hologram|aurora|candy|blackout|sunrise|ice` (without it AGAIN moves on to the next look; the LOOK row and the left / right switch on the opening screen choose one and keep it) · `?part=all|world|america` · `?state=<name>` (it is among the five) · `?sound=0` · `?country=<name>` (any of the 147: it leads) · `?stops=1|5` · `?slow=1` · `?autoplay=right|wrong|mix` · `?fps=1` · `?tier=0|1|2` ·
 `?seed=<word>` · `?panel=1`. The LAB tab holds them, SOUND ON / OFF and what the phone has had, with a button that forgets it (both kept on the phone). `window.__bl`: `play(ms)` (the clock by hand), `draw()`, `live()`, `state()`, `meter`, `visit(country)` (the next one, no reload).
 ZERO SERVER CALLS: no Firebase, every `/api/` request is refused on the page. BACK on the opener goes to `/`.
 
 ## THE DAILY
-20 questions, the same for everyone, ONE try, judged by the server. Its row in `config.js#DAILIES` is **off** (DAILY B turns it on). RE-PUBLISH: NO: every node is the server's own.
+20 questions, the same for everyone, ONE try, judged by the server. **THE GO-LIVE IS ONE VALUE**: `alt-pairs.js#BORDERLINE_SWITCH` (`d20261228`): the pair with JAYWALK, the console's notice and the first day of the looks (`look.js#FIRST`) read it; the row's `liveFrom` in `config.js` (which imports nothing) is the same day, and a test holds it there. JAYWALK's slot (4) and its ticket red; the icon, EARTH, keeps its own blue and green (`ticket-art.js#EARTH`). The console's mood music plays under it. RE-PUBLISH: NO: every node is the server's own.
 
 **HOW A RUN TRAVELS** (`api/_lib/borderline-run.js`; the phone: `daily-run.js` + `steps.js`):
 1. START → the server hands out step 0: the country's map file + four names. Nothing else of the day.
@@ -184,10 +200,11 @@ ZERO SERVER CALLS: no Firebase, every `/api/` request is refused on the page. BA
   `borderline-near.js` = the names a reveal can show beside a country, read from the real page (`tests/integration/borderline-near.mjs`), so a reveal never names a country still to come.
 - **POINTS** (`daily-points.js`, the dailies chat's marks): 0 right = 10, 4 = 20, 12 = 67, 20 = 100, straight lines between. The week's measure: the right answers.
 - **THE PAGE** stands only in the height the phone shows (`js/daily/foot.js`): every button inside 812 on a screen of 874.
-- **The end card is a stand-in** (BACK TO THE DAILIES); a run left unfinished has no score, as in THE PASSWORD.
+- A run left unfinished has no score, as in THE PASSWORD.
 - **On the emulators**: `DAILY_TEST=1 DAILY_TEST_OFF=borderline DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu`.
 
 ## THE PROOF
+- **GOING LIVE, with the clock moved**: `node tests/integration/e2e-borderline-live.mjs "<chrome>" [--only days,whole,perfect,none,held,over4,left]` starts its own server (`kit/moved-clock.mjs`): the four days round the switch, 3:59 to 4:00 on an open screen, the notice once, a whole daily from the ticket to the finished ticket, 0 and 20 right, held, over 4 am.
 - **THE DAILY**: `tests/borderline-deck.test.mjs` (400 playing days, eight secrets), `borderline-run` (the clock's edges, a double send, the tie, every reply searched), `borderline-steps` (the phone's half with the real judge, a way back at every step); on the emulators `daily-borderline.test.mjs` (/api) and `e2e-borderline-daily.mjs` (the real page; `--only whole,back,tunnel,second,away,short,slow`, each apart, at the same time if you like).
 - `node --test tests/borderline*.test.mjs`: the files, the block, the capitals inside their borders, the deal, the steps, a skip at every moment, a page that was away, the frames, two fingers, the deal over 20,000 runs, every question's shape, the names' rules, Crimea + Western Sahara, the page as source.
 - `node tests/integration/borderline-lab.mjs "<chrome>" --only checks` (`--part sizes,names,tags,covers,pinch,skips,hidden,context,calm,finger,box,miss,near,plates,taps,sound,late`; `tags` = every country's reveal at 375 + 390: no two names touch; `taps` = 200 taps on each of the twelve smallest states at 390 + 375 + 402 x 700, the eight in the open box, + 20 each through the lens; `box` = everything that opens + shuts the Northeast; `plates` = one plate round "capital" + its city): needs only `node scripts/serve.mjs 5273`. Every country, looked at: `--sheet all --shots q,wrong,right,cap,capwrong,capright --out <folder>` (half a minute). Every look: `--only looks --looks a,b [--moments …]`; the spin: `--only casino --looks a,b --kind first|hop|last`. The box: `--only box --looks a,b [--state connecticut]`. Pictures: `--only open,look,push,pinch,misses,fly,map,ne,reveals,statecap,end --out <folder>`.

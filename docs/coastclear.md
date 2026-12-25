@@ -72,8 +72,8 @@ clock, the pauses stopped, + 30 s a spot + 15 s a pause) · a small line (`endLi
 sound. **CAUGHT** = big red neon, NO big time — one small line ("3 SPOTTED · 1:58"), the sign stays, the harbor dimmed. **Both:** THE FINISHED HARBOR
 shrunk (`endMap` — 9 × 12 at 15–24 pt: the numbers in their colours, gold where a light found you, buoys, every other light as a pale lamp — the
 server REVEALS the lights once the run is over; on a clear the phone buoys every shut cell) animated in row by row after the headline · SHARE (the one
-main tube, a modest radius) · "NEXT HARBOR IN 13:06:44" (to the next 4 am Eastern, ticking on the SERVER's clock — DFIX1; a run that crossed the turn reads
-"TODAY'S HARBOR IS OPEN"). The leftover space at the FOOT (never top-heavy). A resume /
+main tube, a modest radius) · "NEXT HARBOR: SATURDAY" (the day it is really back, `js/daily/back-day.js` — it takes turns with GLOW WORDS; until Dec 25 a clock to the next 4 am; a run that crossed
+the turn reads "TODAY'S HARBOR IS OPEN", only on a day it plays). The leftover space at the FOOT (never top-heavy). A resume /
 a re-mount onto a finished run lands on the end screen STILL (`is-still` — no motion replayed).
 
 **THE TWO LOOKS (CC2):** every colour a `--cc-*` token; `body[data-look="day"]` RETOKENS it — THE SUNNY HARBOR, THE PASSWORD's "C1 clear morning sky"
@@ -193,7 +193,7 @@ LOOK + SOUND ONLY (RE-PUBLISH: NO). It changes four things on THE RADAR above:
   The dailies' sound engine plays a SYNTH entry (`js/daily/sfx.js` — `{ synth(ctx, out, { gain, rate }) }`: the same gate, gap, first-tap catch
   + log). It still sounds when the server's answer lands (a dig can't know a spot before). cc-dig-1..4 gone (the set 135 KB).
 - **THE END STACK** (`fit.js#endFitOf` — pure; the CSS reads the same numbers × `--u`): the headline (a clear's time ON ITS ROW, the headline's
-  face + size — the big time used to take a row of its own) · the line · the finished harbor · NEXT HARBOR IN (· NOT RECORDED) centred on the whole
+  face + size — the big time used to take a row of its own) · the line · the finished harbor · NEXT HARBOR: its day (· NOT RECORDED) centred on the whole
   face (Dec 24: nothing rises over it any more); the harbor's squares as big as the room gives, at most the in-game square (the in-game side margins), the in-game gap,
   square. The table (the old end board → now, pt): 375 × 548 10.00 → 18.11 · 375 × 667 17.03 → 28.02 · 390 × 664 16.44 → 27.16 · 390 × 844
   21.12 → 31.83 (1.51 ×) · 430 × 746 22.38 → 32.34 · 430 × 932 25.71 → 35.84 · 1440 × 900 26.00 → 39.61. Since Dec 24 (the whole face), never smaller: 375 × 667 30.8 · 390 × 664 30.9 · 390 × 844 32.33 · 430 × 746 35.42 · 402 × 812 33.2. THE COUNTDOWN is DRAWN too (a glyph

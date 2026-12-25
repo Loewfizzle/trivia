@@ -31,7 +31,7 @@ export function createStage(app, o = {}) {
   const el = h('div.bl-stage', canvas, hud.el); app.append(el);
   /** another look, at once: numbers in the picture, variables on the page — nothing is loaded, compiled or laid out again */
   function wear(l) { look = l; colours = null; const to_ = o.paintOn || app; for (const [k, v] of Object.entries(cssOf(l))) to_.style.setProperty(k, v); hud.wear(l); if (G) G.wear(l); } wear(look);
-  const warm = hud.warm(); el.append(warm); setTimeout(() => warm.remove(), 1500);      // (while the maps are on their way)
+  if (!o.ended) { const warm = hud.warm(); el.append(warm); setTimeout(() => warm.remove(), 1500); }      // (while the maps are on their way)
 
   // ---- the channels: value, from, to, when, how long
   const ch = {}, chan = (k, v) => { ch[k] = { v, a: v, b: v, at: 0, ms: 0, e: smooth }; };
@@ -199,6 +199,7 @@ export function createStage(app, o = {}) {
   }
   /** a box is chosen (row, its number) or let go (−1) */
   function tellBox(row, i) {
+    if (!G) return;      // (its words stand; the globe goes there as it comes: fit)
     hud.tag('name', null); hud.ring(null); const name = row >= 0 && countryOfBox(E, row, i), H = name && world.home(name); if (!H) { told = null; return; }
     const to_ = turnTo(view, edge(), H.at, over_() / 2), B = sizeOn(H.points, to_, view), tiny = !!B && Math.min(B.w, B.h) < TINY && Math.max(B.w, B.h) < TINY * 1.8, same = told && told.name === name; told = { id: idOf(name), name, tiny, done: false, xy: B && [B.x, B.y], B, pose: to_ };
     if (!same || sailing) sail({ ...pose }, to_, 420); told.at = now() + (sailing ? sailing.ms - 160 : 180);
@@ -280,7 +281,7 @@ export function createStage(app, o = {}) {
   /** … and what it would PLACE there: one of the eight only in the open box; on the big map such a finger opens it */
   const meant_ = () => (way_ || !small(aim) ? aim : null);
   const down = e => {
-    if (e.target.closest('.bl-lab')) return; const btn = e.target.closest('button, a'); if (run.phase === 'end' && !btn && e.isPrimary && hud.last.down(e.clientX, e.clientY)) { boxed = e.pointerId; return; }
+    if (e.target.closest('.bl-lab')) return; const btn = e.target.closest('button, a'); if (run.phase === 'end' && !btn && e.isPrimary && hud.last.down(e.clientX, e.clientY)) { boxed = e.pointerId; return; } if (!G) return;
     if (finding()) { const x = e.clientX, y = e.clientY; if (T2.down(e.pointerId, x, y, now(), btn || y > view.bottom + 6 ? 'off' : way_ ? (BX.ready(now()) ? 'sheet' : 'off') : T2.open ? 'map' : within(A.L.frame, x, y, 4) ? 'box' : y < A.L.frame.y - 4 ? 'map' : 'side', e.isPrimary)) { snd.play('tap'); box(true); } aimed(); return; }
     if (btn) return; F.on = true; F.id = e.pointerId; F.x = F.x0 = e.clientX; F.y = F.y0 = e.clientY; F.t = e.timeStamp; F.vx = F.vy = F.far = 0;
   };
@@ -420,13 +421,13 @@ export function createStage(app, o = {}) {
   const lostGl = e => { e.preventDefault(); el.classList.add('is-lost'); }, backGl = () => { el.classList.remove('is-lost'); }, hid = () => { if (document.hidden) { snd.quiet(); away_(); } }, away_ = () => { unlens(); if (finding()) { pose = { ...A.L.pose }; hud.over(true); } };
   canvas.addEventListener('webglcontextlost', lostGl); canvas.addEventListener('webglcontextrestored', backGl); document.addEventListener('visibilitychange', hid); addEventListener('pagehide', away_); addEventListener('blur', away_);
 
+  // (A FINISHED RUN: its end screen alone — no questions, no country's own map, nothing of America. The score and the boxes stand at once, the globe comes behind them)
+  if (o.ended) { E = o.ended; run = farRun(now()); run.leg = 1; run.phase = 'end'; hud.end(E, o.endLine ? o.endLine(E) : ''); if (el.clientWidth) hud.last.fit(el.clientWidth, el.clientHeight); hud.mode('end'); }
   const readyP = (async () => {
     for (const w of [700, 800]) document.fonts.load(`${w} 25px 'Saira Condensed'`).catch(() => {});      // (the question's own letters: here long before the first question)
-    world = await sure(loadWorld); if (dead) return; try { G = createGlobe(canvas, world, look); } catch (e) { el.append(h('p.bl-wait', 'This phone can’t draw the globe (no WebGL).')); throw e; }
+    world = await sure(loadWorld); if (dead) return; try { G = createGlobe(canvas, world, look); } catch (e) { if (!o.ended) el.append(h('p.bl-wait', 'This phone can’t draw the globe (no WebGL).')); throw e; }
     if (o.tier != null) G.tier(o.tier);
-    if (o.ended) {      // (A FINISHED RUN: its end screen alone — no questions, no country's own map, nothing of America)
-      run = farRun(now()); run.leg = 1; run.phase = 'open'; hud.mode('open'); E = o.ended; fit(); run.phase = 'end'; pose = endPose(); began('end'); frame(now(), 0.016); el.classList.add('is-ready'); ro.observe(el); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); return;
-    }
+    if (o.ended) { setGold(false); fit(); frame(now(), 0.016); el.classList.add('is-ready'); ro.observe(el); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); return; }
     fresh(); fit(); ro.observe(el); hud.mode('open'); hud.marks(run);
     frame(now(), 0.016); el.classList.add('is-ready'); performance.mark('bl-globe'); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); snd.load();
     // (the first stop: here before anybody can ask; its picture drawn once, unseen, so the first spin is no hitch)

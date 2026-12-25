@@ -8,6 +8,8 @@ import { BORDERLINE_SWITCH } from '../../core/alt-pairs.js';
 
 const c = h => (typeof h === 'string' ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) : h), x = (h, k) => c(h).map(v => v * k);
 export const rgb = c;
+/** a colour's own clear end (a canvas fades through grey to plain `transparent`) */
+export const clearOf = v => { const s = typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16)) : typeof v === 'string' ? null : v.map(n => Math.round(Math.max(0, Math.min(1, n)) * 255)); return s ? `rgba(${s.join(', ')}, 0)` : 'transparent'; };
 /** a colour of the picture (a hex, or three numbers 0 … 1) as the page's or a canvas's own word for it */
 export const inCss = v => (typeof v === 'string' ? v : `rgb(${v.map(n => Math.round(Math.max(0, Math.min(1, n)) * 255)).join(', ')})`);
 export const alpha = (h, a) => `rgba(${c(h).map(v => Math.round(v * 255)).join(', ')}, ${a})`;
