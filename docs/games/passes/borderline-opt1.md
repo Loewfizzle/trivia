@@ -19,6 +19,7 @@ The game's doc: docs/borderline.md ("WHAT YOU PLAY", "A CONTINENT ON THE GLOBE",
 - A continent's lights are held to stricter limits than the whole globe's: the globe fills the page, so the limit counts the page too (a twentieth of it).
 - The Americas and Africa move the globe a little for a country at their rim (Canada, Argentina, Madagascar); the brief asked for it for Asia only. Without it Canada landed under the header.
 - The ring also stands round a long thin country (Panama, Cuba, North Korea, Bangladesh), not only round one under 24 pt.
+- THE PER-GAME BUDGET, raised by name: BORDERLINE 52 → 55 modules, 470 → 500 KB of raw source (`choices.js`, `continent.js`, `start.js` are new: 458 → 488 KB). The boot's limits stand.
 - The room's sheet says "The same questions for everyone" instead of the number 20.
 
 ## The review (a helper who did not build it, at real phone size, neutral file names)
