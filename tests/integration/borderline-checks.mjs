@@ -83,6 +83,22 @@ export async function checks({ open, ok, wholeRun, part = null }) {
       const h = await page('country=chad&part=world&stops=1&seed=b', [390, 844], { dsf: 1 }); await h.start(); await h.until('q', 0, 400); await h.pick(true); await h.until('turn', null, 0);
       await h.play(230); await h.ev('__bl.skip()'); await h.play(700); const s = await h.ev('({ wave: __bl.show.wave, mood: __bl.show.mood, fill: __bl.show.fill, crest: __bl.show.crest, phase: __bl.run().phase })'); ok(s.wave > 0.5 && s.mood === 1 && s.fill === 0 && s.crest === 0 && s.phase === 'q', `a skipped change is simply done: dark + gold, the block hollow (${JSON.stringify(s)})`); await g.close(); await h.close();
     },
+    /** A NEW QUESTION HOLDS NOTHING OF THE LAST REVEAL (FIX 2: a missed state capital left its glow on the next state's right city): in the lab, solo and a match; after a right answer, a miss, no answer, a skipped reveal; every question, from its first frame to its end */
+    async clear() {
+      const run_ = (g, shift) => g.p.evaluate(async n => {
+        const s = window.__bl, bad = [], how = ['right', 'miss', 'none', 'right+skip', 'miss+skip'], after = {}; let seen = '', last = 'the start', plan = '', asked = 0; const id = r => `${r.leg ? `state ${r.j + 1}` : `country ${r.i + 1}.${r.q + 1}`}`;
+        const look = when => { const c = s.channels, P = s.globe().palette, on = ['burst', 'race', 'limeK', 'crest', 'kick', 'flash'].filter(k => c[k].v !== 0 || c[k].b !== 0); let picks = 0; for (let i = 0; i < 256; i++) picks += P[i * 4 + 1] + P[i * 4 + 2]; if (picks) on.push('the wrong pick'); if (s.show.usa && (s.show.usa.burst || s.show.usa.race)) on.push('the map'); if (on.length) bad.push(`${id(s.run())} after ${last}, ${when}: ${on.join(' ')}`); };
+        for (let t = 0; t < 700000; t += 50) {
+          const r = s.run(); if (['home', 'end'].includes(r.phase)) break; if (r.phase === 'find') { for (const [i, q] of r.states.entries()) if (r.find.put[i] !== q.key) { s.name(i); s.put(q.key); } s.lock(); }
+          if (r.phase === 'q' && seen !== id(r)) { seen = id(r); plan = how[(asked++ + n) % 5]; s.play(17); look('at once'); s.play(900); look('0.9 s on'); if (r.leg) after[last] = (after[last] || 0) + 1; if (plan !== 'none') { const a = s.ask(); s.answer(/right/.test(plan) ? a.right : (a.right + 1) % 4); } last = plan; }
+          else if (r.phase === 'q' && plan === 'none' && t % 1000 === 0) look('later'); if (r.phase === 'tell' && /skip/.test(plan)) { s.play(260 + (asked % 3) * 420); s.skip(); } s.play(50);
+        }
+        return { bad, after, asked, end: s.run().phase };
+      }, shift);
+      await Promise.all([['the lab', 'seed=a', 0], ['the lab', 'seed=b', 2], ['the lab', 'seed=c&look=sunrise', 4], ['solo', 'solo=1&seed=a', 1], ['a match', 'room=2&seed=a', 0], ['a match', 'room=3&seed=b', 3]].map(async ([name, qs, n]) => {
+        const g = await page(`${qs}&sound=0`, [402, 700], { dsf: 1 }); if (name === 'the lab') await g.start(); const r = await run_(g, n); ok(r.asked === 15 && !r.bad.length, `${name} (${qs}): fifteen questions, each one clear of the reveal before it (state capitals after ${Object.entries(r.after).map(([k, v]) => `${k} ${v}`).join(', ')}) ${r.bad.slice(0, 5).join(' · ')}`); await g.close();
+      }));
+    },
     async hidden() {
       const g = await page('country=nepal&part=world&stops=1&seed=a', [390, 844], { dsf: 1 }); await g.ev('__bl.go(1)'); await g.p.waitForFunction("__bl.run().phase === 'q'", { timeout: 20000 }); await g.ev('__bl.hold(true)'); await sleep(2600); await g.ev('__bl.hold(false)'); await sleep(250); const a = await is(g); ok(a.phase === 'q' && a.left < 7600 && a.left > 5000, `away 2.6 s in a question: the clock kept running (${Math.round(a.left)} ms left)`);
       await g.ev('__bl.hold(true)'); await sleep(a.left + 1500); await g.ev('__bl.hold(false)'); await g.p.waitForFunction("__bl.run().phase === 'tell'", { timeout: 6000 }); const b = await is(g); ok(b.marks[0][0] === false && b.q === 0, 'away past its end: a miss, told now');

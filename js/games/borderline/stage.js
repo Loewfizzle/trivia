@@ -190,7 +190,7 @@ export function createStage(app, o = {}) {
     else if (p === 'show') A.show(run);
     else if (p === 'gold') { A.gold(run); hud.between(); hud.marks(run); waveOn = now() + 200; to('half', 1, 900, { wait: 200 }); to('mood', 1, 0); to('crest', 1, 300, { wait: 200, from: 0 }); to('wave', A.edge, LONG.gold - 350, { wait: 200, from: 0.05, ease: grow(0.05, A.edge) }); }
     else if (p === 'hop') { if (way_) { unlens(); pose = { ...A.L.pose }; }
-      goldDone(); hud.over(false); hud.marks(run); hud.tagsOff(); hud.between(); to('limeK', 0, 200); const ms = longOf(run); A.hop(run, ms); walkTo(leanPose(A.L, usa.info, stateNow(run).key), (run.j ? ms : ms * 0.5) + LONG.ask - 20, run.j ? 0 : ms * 0.5);
+      goldDone(); hud.over(false); hud.marks(run); hud.tagsOff(); hud.between(); to('limeK', 0, 200); to('burst', 0); to('race', 0); const ms = longOf(run); A.hop(run, ms); walkTo(leanPose(A.L, usa.info, stateNow(run).key), (run.j ? ms : ms * 0.5) + LONG.ask - 20, run.j ? 0 : ms * 0.5);
     } else if (p === 'ask') { goldDone(); hud.ask(run); hud.marks(run); A.land(run); }
     else if (p === 'q') { ahead(); if (walk) { pose = { ...walk.b }; walk = null; } }
     else if (p === 'held') { hud.locked(run); hud.clock(run, now()); }
