@@ -10,6 +10,7 @@ import { deal } from '../js/games/borderline/questions.js';
 import { LONG, EACH } from '../js/games/borderline/stop.js';
 import { trip, spacePose, stopPose, eyeOf, spot, dirOf, OPEN_SEA, RUSH } from '../js/games/borderline/camera.js';
 import { stopOf } from '../js/games/borderline/maps.js';
+import { SEAM, FROM, DRAWS, RUNS, AGAIN as EVERY, way, heightAt, titleMarkup } from '../js/games/borderline/title.js';
 
 const at = p => new URL(`../${p}`, import.meta.url), read = p => readFileSync(at(p), 'utf8'), J = 'js/games/borderline/', code = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 const HALVES = LOOKS.flatMap(l => [[`${l.id} country`, l.a, l], [`${l.id} capital`, l.b, l]]);
@@ -33,6 +34,18 @@ test('NO STRAY COLOURS: not in the page\'s css, not in the shaders, not in the s
   for (const f of [...readdirSync(at(J)), ...readdirSync(at(`${J}match`)).map(f => `match/${f}`)].filter(f => f.endsWith('.js') && f !== 'look.js')) { const s = code(read(J + f)); assert.doesNotMatch(s, /#[0-9a-fA-F]{6}\b|['"`(\s]#[0-9a-fA-F]{3}['"`;\s]|\brgba?\(|\bhsla?\(/, f); }
   for (const f of ['glsl.js', 'glsl-flat.js']) for (const m of code(read(J + f)).matchAll(/vec3\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)/g)) assert.ok(m[1] === m[2] && m[2] === m[3] || /^0\.299|^0\.2126/.test(m[1]), `${f}: ${m[0]} is a colour of its own`);
   const used = new Set([...css.matchAll(/var\((--bl-[a-z0-9-]+)/g)].map(m => m[1])), given = new Set([...Object.keys(cssOf(HOLOGRAM)), ...[...`${css} ${[...readdirSync(at(J)), ...readdirSync(at(`${J}match`)).map(f => `match/${f}`)].filter(f => f.endsWith('.js')).map(f => read(J + f)).join(' ')}`.matchAll(/(--bl-[a-z0-9-]+)['"]?\s*[:,]/g)].map(m => m[1])]); for (const v of used) assert.ok(given.has(v), `${v} is used, nobody sets it`);
+});
+test('THE TITLE\'S LINE (FIX 2): the look\'s own colour, never white, and it reads on its casing, the casing on both words; the spark is white on a dark look and coloured on a bright one', () => {
+  for (const l of LOOKS) {
+    const t = l.title, ink = solid(l.a.ink), word = (a, b) => Math.max(ratio(ink, rgb(t[a])), ratio(ink, rgb(t[b]))); assert.notEqual(t.line, '#ffffff', l.id); assert.ok(ratio(rgb(t.line), ink) >= 3, `${l.id}: the line on its casing ${ratio(rgb(t.line), ink).toFixed(2)}`); assert.ok(word('up1', 'up2') >= 3 && word('low1', 'low2') >= 3, `${l.id}: the casing between the words`);
+    if (l.a.paper) { assert.equal(t.head, l.a.crest, `${l.id}: a white spark would vanish`); assert.equal(t.trail, l.a.crest); } else assert.equal(t.head, '#ffffff'); assert.equal(t.core, '#ffffff'); assert.equal(cssOf(l)['--bl-t-bloom'], l.a.paper ? '0.5' : '1');
+  }
+});
+test('THE SPARK runs along the border itself: its keyframes are the border\'s own points, left to right, even in x; transform + opacity only; 1.1 s once, then 1.2 s of every 4', () => {
+  const p = way(), own = [...SEAM.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m => [+m[1], +m[2]]); assert.equal(p.length, own.length); p.forEach((q, i) => { assert.ok(!i || q[0] > p[i - 1][0], 'one height for every x'); assert.ok(Math.abs(q[0] - own[i][0]) <= 1 && q[1] === own[i][1], `point ${i} stays where it is`); });
+  assert.deepEqual([FROM, DRAWS, RUNS, EVERY], [250, 1100, 1200, 4000]); const html = titleMarkup(), style = /<style>(.*)<\/style>/.exec(html)[1]; assert.doesNotMatch(style.replace(/@keyframes [\w-]+/g, '').replace(/(transform|opacity|translateX?|rotate|deg)/g, ''), /[a-z]/, 'transform and opacity, nothing else');
+  for (const m of style.matchAll(/([\d.]+)%(?:,100%)?\{/g)) assert.ok(+m[1] >= 0 && +m[1] <= 100, m[0]); for (const [name, part] of [[1, 1], [2, 0.3]]) { const f = new RegExp(`@keyframes bl-t-head${name}\\{(.*?\\})\\}`).exec(style)[1], steps = [...f.matchAll(/([\d.]+)%\{transform:translate\((-?[\d.]+)%,(-?[\d.]+)%\)/g)].map(m => [+m[1] / 100 / part, +m[2] / 100 * 36 - 22, +m[3] / 100 * 36]); assert.ok(steps.length >= own.length); for (const [u, x, y] of steps) { assert.ok(Math.abs(x - (-22 + 374 * u)) < 0.05, 'even in x'); assert.ok(Math.abs(y - heightAt(x)) < 0.05, 'on the line'); } }
+  const css = read('css/borderline.css'); for (const m of css.matchAll(/@keyframes bl-t-[^{]+\{(.*)\}/g)) assert.doesNotMatch(m[1], /filter|dash|shadow|left|width/); assert.doesNotMatch(css.split('\n').filter(l => /\.bl-t-/.test(l)).join('\n'), /filter:|stroke-dash/);
 });
 test('IT READS, in both halves of every look: 4.5 to 1 for small text, 3 to 1 for big', () => {
   for (const [n, h, l] of HALVES) {

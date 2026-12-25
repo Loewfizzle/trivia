@@ -15,7 +15,7 @@ export async function open(qs, size = SIZE, more = {}) {
   const ctx = await browser.createBrowserContext(), p = await ctx.newPage(), errs = [], asked = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); // THE DOOR: this page + its files, the fonts, three.js — nothing else ever leaves a test's browser (BACK on the opener goes to /: the site's own page would sign in to the real Firebase)
   const mine = u => /^(data|blob|about):/.test(u) || (u.startsWith(BASE) && !/\/api\//.test(u) && new URL(u).pathname !== '/') || /^https:\/\/(cdn\.jsdelivr\.net\/npm\/three@|fonts\.(googleapis|gstatic)\.com\/)/.test(u); let fails = more.fails || 0;
   await p.setRequestInterception(true); p.on('request', r => { const u = r.url(); asked.push(u); if (!mine(u) || (more.fail && fails > 0 && more.fail.test(u) && fails--)) r.abort(); else r.continue(); });
-  await p.setViewport({ width: size[0], height: size[1], deviceScaleFactor: more.dsf || DSF, isMobile: true, hasTouch: true }); if (more.calm) await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await p.setViewport({ width: size[0], height: size[1], deviceScaleFactor: more.dsf || DSF, isMobile: true, hasTouch: true }); if (more.calm) await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); if (more.hidden) await p.evaluateOnNewDocument(() => Object.defineProperty(document, 'hidden', { value: true, configurable: true }));
   await p.goto(`${BASE}/borderline-lab?${qs}`, { waitUntil: 'domcontentloaded' }); await p.waitForFunction("document.body.dataset.ready === '1'", { timeout: 25000 }); await p.evaluate('document.fonts.ready'); if (!more.fail) await p.waitForFunction('window.__bl.loaded()', { timeout: 25000 });      // (the clock by hand never waits for a file: every map first)
   const go = { p, errs, asked, ev: js => p.evaluate(js), play: ms => p.evaluate(m => window.__bl.play(m), ms),
     /** play on until the step `phase` (question `q`) has begun, then `ms` more */
@@ -100,6 +100,15 @@ const jobs = {
       await g.until('find', null, 60); await g.place([]); await g.ev('__bl.lock()'); for (let j = 0; j < 5; j++) { await g.until('q', 1, 60); await g.pick(true); await g.until('tell', 1); } await g.until('end', null, 1800); await g.shot(`${l}-missed-0`);
       for (const i of [1, 2, 3, 4, 0]) { await g.box(0, i); await g.play(1900); await g.shot(`${l}-missed-${i || 'right'}`); } await g.close();
     }));
+  },
+  /** THE TITLE (--looks … · --sizes …), its own clock set by hand: at rest, the first draw half way, the pulse, the spark at a quarter, a half, three quarters; reduced motion */
+  async title() {
+    const { FROM, DRAWS, PULSE, RUNS, AGAIN } = await import('../../js/games/borderline/title.js'), second = FROM + DRAWS + AGAIN - RUNS, at = [['rest', FROM + DRAWS + PULSE + 500], ['draw', FROM + DRAWS / 2], ['pulse', FROM + DRAWS + PULSE * 0.4], ['quarter', second + RUNS / 4], ['half', second + RUNS / 2], ['threequarters', second + RUNS * 0.75], ['after', second + RUNS * 1.12]];
+    const todo = opt('looks', 'hologram').split(',').flatMap(l => opt('sizes', '402x700').split(',').flatMap(s => [false, true].map(calm => async () => {
+      const g = await open(`look=${l}&country=${opt('country', 'turkey')}&seed=a`, s.split('x').map(Number), { calm }); await g.play(400); if (calm) { await g.shot(`title-${l}-${s}-calm`); await g.close(); return; }
+      await g.ev("(() => { const e = document.querySelector('.bl-stage'), t = document.querySelector('.bl-title'); e.classList.remove('is-seen'); t.offsetWidth; e.classList.add('is-seen'); window.__t = t.getAnimations({ subtree: true }); __t.forEach(a => a.pause()); })()");      // (all of them caught before the first one is over: an animation that has ended is in no list)
+      for (const [k, t] of at) { await g.ev(`__t.forEach(a => { a.currentTime = ${t}; })`); await g.shot(`title-${l}-${s}-${k}`); } await g.close();
+    }))); await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) await todo.shift()(); }));
   },
   /** THE EIGHT SMALL STATES (--looks … · --sizes …): the open box with nothing placed, Maryland placed, zoomed by a finger that rests on it, zoomed by two */
   async small() {

@@ -440,7 +440,7 @@ export function createStage(app, o = {}) {
     return ms => { R[i] = ms; i = (i + 1) % 600; if (n < 600) n++; const p = performance.now(); if (p - at < 500 || n < 30) return; at = p; const a = [...R.subarray(0, n)], sum = a.reduce((x, y) => x + y, 0), I = G.info(); box.textContent = `${Math.round(1000 * n / sum)} FPS\np95 ${quantile(a, 0.95).toFixed(1)} ms\n>20 ms ${(100 * a.filter(x => x > 20).length / n).toFixed(1)} %\ntier ${I.tier}  ${I.dpr}x`; };
   }
   const ro = new ResizeObserver(() => { if (G) fit(); });
-  const lostGl = e => { e.preventDefault(); el.classList.add('is-lost'); }, backGl = () => { el.classList.remove('is-lost'); }, hid = () => { if (document.hidden) { snd.quiet(); away_(); } }, away_ = () => { unlens(); if (finding()) { pose = { ...A.L.pose }; hud.over(true); } };
+  const lostGl = e => { e.preventDefault(); el.classList.add('is-lost'); }, backGl = () => { el.classList.remove('is-lost'); }, seen = () => { if (!document.hidden && el.classList.contains('is-ready')) el.classList.add('is-seen'); }, hid = () => { seen(); if (document.hidden) { snd.quiet(); away_(); } }, away_ = () => { unlens(); if (finding()) { pose = { ...A.L.pose }; hud.over(true); } };
   canvas.addEventListener('webglcontextlost', lostGl); canvas.addEventListener('webglcontextrestored', backGl); document.addEventListener('visibilitychange', hid); addEventListener('pagehide', away_); addEventListener('blur', away_);
 
   // (A FINISHED RUN: its end screen alone — no questions, no country's own map, nothing of America. The score and the boxes stand at once, the globe comes behind them)
@@ -449,9 +449,9 @@ export function createStage(app, o = {}) {
     for (const w of [700, 800]) document.fonts.load(`${w} 25px 'Saira Condensed'`).catch(() => {});      // (the question's own letters: here long before the first question)
     world = await sure(loadWorld); if (dead) return; try { G = createGlobe(canvas, world, look); } catch (e) { if (!o.ended) el.append(h('p.bl-wait', 'This phone can’t draw the globe (no WebGL).')); throw e; }
     if (o.tier != null) G.tier(o.tier);
-    if (o.ended) { E.list.forEach(homeAt); setGold(false); fit(); frame(now(), 0.016); el.classList.add('is-ready'); ro.observe(el); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); return; }
+    if (o.ended) { E.list.forEach(homeAt); setGold(false); fit(); frame(now(), 0.016); el.classList.add('is-ready'); seen(); ro.observe(el); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); return; }
     fresh(); fit(); ro.observe(el); hud.mode('open'); hud.marks(run);
-    frame(now(), 0.016); el.classList.add('is-ready'); performance.mark('bl-globe'); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); snd.load();
+    frame(now(), 0.016); el.classList.add('is-ready'); seen(); performance.mark('bl-globe'); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); snd.load();
     // (the first stop: here before anybody can ask; its picture drawn once, unseen, so the first spin is no hitch)
     if (run.stops.length) { const first = J && !live ? 'newzealand' : run.stops[0].key;      // (a run judged elsewhere: nobody here knows its first country; the lightest map makes everything ready)
       await sure(() => fetchStop(first)); if (dead) return; G.use(GL.get(first)); closeFor(GL.get(first)); G.warm(poseFor(GL.get(first)), show); G.use(null); G.frame(pose, show); }
