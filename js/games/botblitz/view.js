@@ -30,13 +30,13 @@ import { FP, MUL, GUN, isGood, RK, LIT, MINI_TICKS, SPECIALS, SHIELD, ARC, MEGA,
 export const TIERS = Object.freeze([{ dpr: 1.2, bloom: false }, { dpr: 1.5, bloom: true }, { dpr: 2, bloom: true }]);
 const WHITE = [1, 1, 1], RED1 = [1, 0.06, 0.1], OFF_C = [0.36, 0.42, 0.54], DUST = [0.86, 0.74, 0.6], SMOKE = [0.7, 0.76, 0.87], FIRE_C = [1, 0.6, 0.18], BLAST = [1, 0.42, 0.1], SPARK = [0.45, 0.68, 1], EMBER = [1, 0.74, 0.38], PLATE = [0.8, 0.84, 0.92], GOLD = [1, 0.8, 0.2], INK_GOLD = [0.14, 0.06, 0], SEAM = [1, 0.16, 0.22], FLASH_GAP = 0.36, SPIN_S = 0.45, OPEN_S = 0.95;
 
-export function createView({ canvas, src, reduced = false, onTick = null, onLost = null, onMended = null }) {
+export function createView({ canvas, src, reduced = false, strikes = 0, onTick = null, onLost = null, onMended = null }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   renderer.autoClear = false; renderer.info.autoReset = false; renderer.setPixelRatio(1);
   const v3 = () => ({ value: new THREE.Vector3() });
   const S = { uTime: { value: 0 }, uBend: { value: 0.006 }, uCrest: { value: 60 }, uHaze: v3(), uRim: v3(), uRimK: { value: 0.8 }, uGlowC: { value: new THREE.Vector3(0.5, 0.96, 1) }, uKeyV: v3(), uShadow: { value: 0.5 }, uInk: v3(), uNight: { value: 1 }, uPanel: { value: 0.34 } };
   const scene = new THREE.Scene(), glowScene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(CAM.fov, 1, CAM.near, CAM.far);
-  const world = createWorld(S, renderer), ship = createShip(S, reduced), gates = createGates(S), bots = createBots(CAP, S), fx = createFx(S, x => { const r = nextRow(run); if (r && !isLive((x > 0 ? r.r : r.l).op)) gates.dent(r.i, x > 0 ? 1 : 0); }), hud = createHud({ src }), labels = createLabels(hud.uView), foes = createFoes(S, fx, labels), lasers = createLasers(S), beam = createBeam(S), quake = createQuake(S), bloom = createBloom(renderer);
+  const world = createWorld(S, renderer, reduced, strikes), ship = createShip(S, reduced), gates = createGates(S), bots = createBots(CAP, S), fx = createFx(S, x => { const r = nextRow(run); if (r && !isLive((x > 0 ? r.r : r.l).op)) gates.dent(r.i, x > 0 ? 1 : 0); }), hud = createHud({ src }), labels = createLabels(hud.uView), foes = createFoes(S, fx, labels), lasers = createLasers(S), beam = createBeam(S), quake = createQuake(S), bloom = createBloom(renderer);
   const key = new THREE.DirectionalLight(0xffffff, 2.5), amb = new THREE.AmbientLight(0xffffff, 1.2); key.position.set(-5, 6.2, 0.6);
   hud.scene.add(labels.mesh);
   scene.add(world.group, bots.shadow, bots.body, foes.group, lasers.mesh, beam.mesh, quake.group, gates.group, fx.mesh, ship.group, key, key.target, amb); glowScene.add(world.glow, bots.glow, foes.glow, lasers.glow, beam.glow, quake.glow, gates.glow, fx.glow, ship.glow);
@@ -140,7 +140,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     /** the screen's own foot (the home bar): the count stays above it */
     foot(px, top = 0) { safeB = px; safeT = top; },
     /** the zone after this one: its painting is made ready */
-    next(id) { world.ready(ZONES[id]); }, skies: () => world.has(),
+    next(id) { world.ready(ZONES[id]); }, skies: () => world.has(), storm: () => world.storm,
     tier(t) { tier = t; sizeScene(); }, dprCap(d) { capDpr = d; if (vw) resize(vw, vh, dpr); },
     ready: () => gates.ready() && labels.ready() && world.skyU.uHave.value > 0,
     /** a new run stands at the line: `n` bots at `x` (units); `pose` = the opening (the hero close up, everybody facing you) */
@@ -296,7 +296,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       fx.frame(dt, lastRoll, s.x, Math.min(R[0], 4.4), s.run ? (1 - o) * Math.min(1, Math.max(0, (army - 2) / 8)) : 0);
       aim(Math.min(dt, 0.05), s.x);
       if (boss) { boss.shield(sv.e && over === 0 && run.boss && (sv.on || (run.sf > 0 && run.boss.lz === 2)) ? lastX : null); boss.frame(run, s.a || 0, dt, cam, world.skyU.uTop.value, world.skyU, spotPx, labels, s.x, over === 0); shake = Math.max(shake, boss.shake()); const q = boss.aim(), row = nextRow(run), shutT = over === 0 && !!s.run && atShutters(run) && !isMega(run), k = boss.knock(shutT); skyT = shutT || (!!q && over === 0 && fighting(run) && !!targetOf(run) && !(row && isLit(run, row))); if (skyT) skyAt(shutT ? k[0] : q[0], shutT ? k[1] : q[1]); }
-      world.frame(dist, X[0], time); gates.frame(run.rows, s.y, time, run.boss && run.boss.ph < DYING ? (run.boss.ph ? 23.6 : 23.6 * Math.max(0, (run.boss.t - 128) / 22)) : o > 0.4 ? 30 : 37 + 7 * Math.min(1, run.count / 30), LIT / FP, s.x > 0 ? 1 : -1);
+      world.frame(dist, X[0], time, over > 0); gates.frame(run.rows, s.y, time, run.boss && run.boss.ph < DYING ? (run.boss.ph ? 23.6 : 23.6 * Math.max(0, (run.boss.t - 128) / 22)) : o > 0.4 ? 30 : 37 + 7 * Math.min(1, run.count / 30), LIT / FP, s.x > 0 ? 1 : -1);
 
       // the count spins to its new number; its punch + its gold / red fade
       if (spinT < SPIN_S) { spinT += dt; const t = Math.min(1, spinT / SPIN_S), e = 1 - (1 - t) * (1 - t) * (1 - t), was = shownN; shownN = t >= 1 ? toN : Math.round(fromN + (toN - fromN) * e); if (shownN !== was && onTick) onTick(shownN, toN > fromN); }

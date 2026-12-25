@@ -2,10 +2,11 @@
 // seams are its shader's, so it never ends and never loads), the glowing rails, the pylons that stream past. One causeway, seven looks (look.js#ZONES); on two of them it snows or rains (one draw, placed by its shader).
 import * as THREE from 'three';
 import { BEND, ADDITIVE, QUAD_V, instanced, still, upload } from './glsl.js';
+import { createStorm, FOOT } from './strike.js';
 
 const DIR = new URL('../../../assets/botblitz/sky/', import.meta.url);
 /** a sky replaced → bump */
-export const SKY_REV = 1;
+export const SKY_REV = 2;
 export const SKY_URL = f => new URL(`${f}?v=${SKY_REV}`, DIR).href;
 /** the ground's pattern repeats every ROLL units (its shader is handed the army's distance modulo this: no far-out float ever reaches a phone) */
 export const ROLL = 36;
@@ -51,7 +52,7 @@ void main() {
 }`;
 const BACKDROP = /* glsl */`
 precision highp float;
-uniform sampler2D tSky; uniform float uHave, uTop, uRow, uPan, uWide, uTall, uRoll, uNight, uStar, uStreak, uTime, uAsp; uniform vec3 uHaze, uBelow, uFar;
+uniform sampler2D tSky; uniform float uHave, uTop, uRow, uPan, uWide, uTall, uRoll, uNight, uStar, uStreak, uTime, uAsp; uniform vec3 uHaze, uBelow; uniform sampler2D tBolt; uniform vec4 uStrike, uCloud;
 varying vec2 vUv;
 float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 void main() {
@@ -69,20 +70,32 @@ void main() {
   // THE WARP TUNNEL: streaks out of the crest's middle, past you (long, soft at both ends: they flow)
   if (uStreak > 0.0) { vec2 w = vec2((vUv.x - 0.5) * uAsp, uTop - s); float r = length(w), an = (atan(w.y, w.x) / 6.28318 + 0.5) * 60.0, id = floor(an), h = h1(vec2(id, 3.0)), z = fract(log(max(r, 0.01)) * 0.5 + h * 7.0 - uTime * (0.7 + 0.35 * h));
     c += uStreak * step(0.45, h) * (1.0 - smoothstep(0.08, 0.22, abs(fract(an) - 0.5))) * smoothstep(0.0, 0.55, z) * (1.0 - smoothstep(0.8, 1.0, z)) * smoothstep(0.04, 0.3, r) * vec3(0.62, 0.66, 0.74) * mix(0.75, 0.5, up); }
-  // STORM WORLD: far lightning, a soft glow INSIDE the clouds (uFar: where across, how high, how strong) — no bolt, no flash
-  if (uFar.z > 0.0) { vec2 w = vec2((vUv.x - uFar.x) * uAsp, (s / uTop - uFar.y) * 0.34); c += up * uFar.z * vec3(0.34, 0.62, 0.6) * exp(-dot(w, w) * 26.0) * (0.45 + 1.6 * c.g); }
+  // STORM WORLD's LIGHTNING (P4C, strike.js): uStrike = where across, which bolt, mirrored (−1), how bright · uCloud = the light in the clouds, where across, where it comes down, the bolts are here
+  if (uCloud.x > 0.0) {
+    // the clouds light up from INSIDE, their bright edges most · the water under it, for a moment
+    vec2 w = vec2((vUv.x - uCloud.y) * uAsp, (s / uTop - 0.5) * uTop); float in2 = exp(-dot(w, w) * 95.0), e = smoothstep(0.1, 0.62, c.g);
+    c += up * uCloud.x * in2 * vec3(0.42, 0.92, 0.88) * (0.07 + 1.05 * e);
+    float d = (vUv.x - uCloud.z) * uAsp / (0.55 + 2.2 * k); c += (1.0 - up) * uCloud.x * vec3(0.3, 0.72, 0.68) * exp(-d * d * 900.0) * exp(-k * 9.0) * (0.35 + 2.4 * c.g);
+  }
+  if (uCloud.w > 0.5) {
+    // the bolt: out of the clouds down to the horizon, its top lost in the cloud (its black falls away: the light is added)
+    float t = (s / uTop - 0.34) / 0.66, bx = (vUv.x - uStrike.x) * uAsp / (uTop * 0.66 * 0.4583) * uStrike.z + 0.5;
+    float b = texture2D(tBolt, vec2((clamp(bx, 0.01, 0.99) + uStrike.y) / 3.0, clamp(t, 0.0, 1.0) * 0.984)).r * up * step(0.0, t) * step(abs(bx - 0.5), 0.49) * uStrike.w;
+    c += (vec3(0.24, 0.72, 0.68) * smoothstep(0.02, 0.5, b) + vec3(0.76, 0.5, 0.5) * smoothstep(0.42, 0.85, b)) * smoothstep(0.0, 0.34, t);
+  }
   c += uHaze * exp(-abs(s - uTop) * mix(16.0, 26.0, uNight)) * mix(0.12, 0.55, uNight);
   gl_FragColor = vec4(c, 1.0);
 }`;
 
-export function createWorld(S, renderer) {
+/** `reduced` = reduced motion · `every` = the lab: a strike every so many s */
+export function createWorld(S, renderer, reduced = false, every = 0) {
   const group = new THREE.Group(), glow = new THREE.Group();
-  const skyU = { tSky: { value: null }, uHave: { value: 0 }, uTop: { value: 0.25 }, uRow: { value: 0.5 }, uPan: { value: 0.3 }, uWide: { value: 0.46 }, uTall: { value: 1 }, uRoll: { value: 0 }, uNight: { value: 1 }, uStar: { value: 1 }, uStreak: { value: 0 }, uAsp: { value: 0.46 }, uTime: S.uTime, uHaze: S.uHaze, uFar: { value: new THREE.Vector3() }, uBelow: { value: new THREE.Vector3() } };
+  const skyU = { tSky: { value: null }, uHave: { value: 0 }, uTop: { value: 0.25 }, uRow: { value: 0.5 }, uPan: { value: 0.3 }, uWide: { value: 0.46 }, uTall: { value: 1 }, uRoll: { value: 0 }, uNight: { value: 1 }, uStar: { value: 1 }, uStreak: { value: 0 }, uAsp: { value: 0.46 }, uTime: S.uTime, uHaze: S.uHaze, tBolt: { value: null }, uStrike: { value: new THREE.Vector4(0, 0, 1, 0) }, uCloud: { value: new THREE.Vector4() }, uBelow: { value: new THREE.Vector3() } };
   const sky = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: BACKDROP, uniforms: skyU, depthTest: false, depthWrite: false })));
   sky.renderOrder = -10; group.add(sky);
 
   // THE CAUSEWAY: one strip from behind the army to past the crest
-  const gU = { uBend: S.uBend, uCrest: S.uCrest, uRoll: { value: 0 }, uGlow: { value: 0 }, uPulse: { value: 0 }, uStreak: skyU.uStreak, uRush: { value: 0 }, uSnow: { value: 0 }, uThin: { value: 0 }, uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() }, uSeam: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3() }, uHaze: S.uHaze };
+  const gU = { uBend: S.uBend, uCrest: S.uCrest, uRoll: { value: 0 }, uGlow: { value: 0 }, uPulse: { value: 0 }, uStreak: skyU.uStreak, uRush: { value: 0 }, uSnow: { value: 0 }, uStorm: { value: 0 }, uThin: { value: 0 }, uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() }, uSeam: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3() }, uHaze: S.uHaze };
   const gv = `${BEND}\nuniform float uCrest; varying vec2 vP;\nvoid main() { float f = mix(-${BACK}.0, uCrest * 1.12, position.y); vP = vec2(position.x, f); gl_Position = projectionMatrix * viewMatrix * vec4(position.x, -drop(f), -f, 1.0); }`;
   const ggeo = strip(-4.62, 4.62, 80), gmat = new THREE.ShaderMaterial({ vertexShader: gv, fragmentShader: GROUND, uniforms: gU });
   const ground = still(new THREE.Mesh(ggeo, gmat)); ground.renderOrder = 0; group.add(ground);
@@ -96,10 +109,11 @@ export function createWorld(S, renderer) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(kind, 1)); g.setIndex(idx); rail.push(g); }
   const rU = { ...gU, uRail: { value: new THREE.Vector3() }, uTube: { value: new THREE.Vector3() }, uGlow: { value: 0 } };
   const rv = `${BEND}\nuniform float uCrest; attribute float aK; varying float vK, vF, vX;\nvoid main() { float f = mix(-${BACK}.0, uCrest * 1.12, position.y); vK = aK; vF = f; vX = position.x; gl_Position = projectionMatrix * viewMatrix * vec4(position.x, position.z - drop(f), -f, 1.0); }`;
-  const rf = /* glsl */`precision highp float; uniform float uRoll, uCrest, uGlow, uThin, uSnow; uniform vec3 uRail, uTube, uHaze; varying float vK, vF, vX;
+  const rf = /* glsl */`precision highp float; uniform float uRoll, uCrest, uGlow, uThin, uSnow, uStorm; uniform vec3 uRail, uTube, uHaze; varying float vK, vF, vX;
     void main() { float far = clamp(vF / uCrest, 0.0, 1.0), y = vF + uRoll, lit = step(0.6, vK) * step(vK, 1.6) * step(abs(abs(vX) - 4.64), mix(1.0, 0.03, uThin)), gap = step(0.14, mod(y, 6.0));
       vec3 c = uRail * (vK < 0.6 ? 0.62 : vK < 2.5 ? 1.0 : 0.45); c *= 1.0 - 0.35 * step(mod(y, 1.5), 0.16) * (1.0 - lit) * (1.0 - far);
       c = mix(c, vec3(0.93, 0.97, 1.0), uSnow * step(0.6, vK) * (1.0 - lit * gap) * step(0.0, sin(y * 0.698) + 0.75));
+      if (uStorm != 0.0) c += vec3(0.2, 0.46, 0.44) * abs(uStorm) * step(0.0, vX * uStorm) * step(0.6, vK) * smoothstep(0.02, 0.5, far);   // (P4C: a strike's faint light on the rail of its side)
       c = mix(c, mix(uTube, vec3(1.0), 0.45), lit * gap); c = mix(c, uHaze, smoothstep(0.4, 1.02, far) * 0.9);
       gl_FragColor = vec4(mix(c, uTube * lit * gap * 0.62 * (1.0 - 0.7 * far), uGlow), 1.0); }`;
   const rails = still(new THREE.Mesh(rail[0], new THREE.ShaderMaterial({ vertexShader: rv, fragmentShader: rf, uniforms: rU, side: THREE.DoubleSide }))); rails.renderOrder = 1; group.add(rails);
@@ -127,39 +141,43 @@ void main() { vQ = position.xy; float z = 0.45 + 0.55 * aS.z; vec2 p;
   const v3 = (u, a) => u.value.set(a[0], a[1], a[2]);
   let L = null, tex = null, want = '', next = null;
   /** a painting: fetched + decoded off the page's own thread, so putting it on the GPU is all a frame ever pays (an old phone: a plain picture) */
-  async function load(file) {
+  async function load(file, small = false) {
     const url = SKY_URL(file); let img;
     try { const r = await fetch(url); if (!r.ok) throw 0; img = await createImageBitmap(await r.blob()); } catch { img = new Image(); img.src = url; try { await img.decode(); } catch { return null; } }
-    const t = new THREE.Texture(img); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
+    const t = new THREE.Texture(img); t.flipY = false; t.generateMipmaps = small; t.magFilter = THREE.LinearFilter; t.minFilter = small ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
     if (gone) return null; renderer.initTexture(t); if (img.close) img.close(); return t;
   }
-  let gone = false; const drop = t => { if (t) t.dispose(); };
+  let gone = false; const drop = t => { if (t) { t.dispose(); if (t.bolts) t.bolts.dispose(); } };
+  /** a zone's painting — and with STORM WORLD's its three bolts: fetched, shown and freed together (no bolts = the clouds alone) */
+  const paint = l => (l.fall !== 2 ? load(l.sky) : Promise.all([load(l.sky), load('bolts.webp', true)]).then(([t, b]) => { if (t) t.bolts = b; else drop(b); return t; }));
+  const storm = createStorm({ every, soft: reduced }); let strikeU = 0;
   return {
-    group, glow, skyU,
+    group, glow, skyU, storm,
     /** (warm: what falls is drawn once, hidden or not) */
     warm(on) { fallM.visible = on || !!(L && L.fall); },
     /** a look: its colours at once, its painting at once too when it was made ready (ready) — else when it is here; the old one is freed → a promise */
     look(l) {
       L = l; v3(gU.uA, l.road[0]); v3(gU.uB, l.road[1]); v3(gU.uC, l.road[2]); v3(gU.uD, l.road[3]); v3(gU.uSeam, l.seam); v3(gU.uMid, l.mid); v3(rU.uRail, l.rail); v3(rU.uTube, l.railGlow); v3(skyU.uBelow, l.below);
-      skyU.uRow.value = l.row; skyU.uNight.value = l.glow ? 1 : 0; skyU.uStar.value = l.star; skyU.uStreak.value = l.streak; gU.uThin.value = l.thin; gU.uSnow.value = l.fall === 1 ? 1 : 0; fU.uRain.value = l.fall === 2 ? 1 : 0; fg.instanceCount = l.fall === 1 ? 40 : FALL; fallM.visible = !!l.fall; skyU.uFar.value.z = 0;
+      skyU.uRow.value = l.row; skyU.uNight.value = l.glow ? 1 : 0; skyU.uStar.value = l.star; skyU.uStreak.value = l.streak; gU.uThin.value = l.thin; gU.uSnow.value = l.fall === 1 ? 1 : 0; fU.uRain.value = l.fall === 2 ? 1 : 0; fg.instanceCount = l.fall === 1 ? 40 : FALL; fallM.visible = !!l.fall; skyU.uCloud.value.set(0, 0, 0, 0); gU.uStorm.value = 0;
       if (want === l.sky) return Promise.resolve();
       want = l.sky; skyU.uHave.value = 0;
-      const mine = next && next.sky === l.sky && !next.bad ? next : { sky: l.sky, p: load(l.sky), t: null }; if (next && next !== mine) next.p.then(drop); next = null;
-      const put = t => { if (want !== l.sky || gone) { drop(t); return; } if (!t) return; const old = tex; tex = t; skyU.tSky.value = t; skyU.uHave.value = 1; if (old && old !== t) old.dispose(); };
+      const mine = next && next.sky === l.sky && !next.bad ? next : { sky: l.sky, p: paint(l), t: null }; if (next && next !== mine) next.p.then(drop); next = null;
+      const put = t => { if (want !== l.sky || gone) { drop(t); return; } if (!t) return; const old = tex; tex = t; skyU.tSky.value = t; skyU.tBolt.value = t.bolts || null; skyU.uHave.value = 1; if (old && old !== t) drop(old); };
       if (mine.t) { put(mine.t); return Promise.resolve(); }
       return mine.p.then(put);
     },
     /** THE NEXT ZONE's painting, made ready while this one is played (only these two are ever on the phone; one that failed is asked for again at the change) */
-    ready(l) { if (!l || l.sky === want || (next && next.sky === l.sky)) return; if (next) next.p.then(drop); const n = next = { sky: l.sky, p: null, t: null }; n.p = load(l.sky).then(t => { n.bad = !t; return (n.t = t); }); },
+    ready(l) { if (!l || l.sky === want || (next && next.sky === l.sky)) return; if (next) next.p.then(drop); const n = next = { sky: l.sky, p: null, t: null }; n.p = paint(l).then(t => { n.bad = !t; return (n.t = t); }); },
     has: () => [want, next && next.t ? next.sky : ''],
     /** the crest's row on screen (`top` = the share of the height above it) + the painting's shape for this screen */
     frameSky(top, w, h) { skyU.uTop.value = top; skyU.uAsp.value = w / h; const wide = w / (h * top / L.row * 2); skyU.uWide.value = Math.min(0.96, wide); skyU.uTall.value = Math.min(1, 0.96 / wide); },   // (a wide screen: the whole width, less of its top — never stretched)
-    /** ONE FRAME: the army's distance (units), its centre, the clock */
-    frame(dist, cx, time) {
+    /** ONE FRAME: the army's distance (units), its centre, the clock, the run is over (no bolt behind its end card) */
+    frame(dist, cx, time, over = false) {
       const r = dist % ROLL; gU.uRoll.value = r; skyU.uRoll.value = dist % 970; gU.uPulse.value = (time * 14) % 9; gU.uRush.value = (time * 26) % 90;
       const half = skyU.uWide.value / 2; skyU.uPan.value = Math.max(half + 0.01, Math.min(0.99 - half, L.pan + cx * 0.0065));
-      // (the far glow: every 6 to 9 s, up in 0.25 s, gone over a second, now here, now there)
-      if (L.fall === 2) { const n = Math.floor(time / 7.5), h = k => { const v = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, t = time - n * 7.5 - h(1) * 1.5; skyU.uFar.value.set(0.12 + 0.76 * h(2), 0.35 + 0.35 * h(3), t < 0 || t > 1.5 ? 0 : 0.55 * Math.min(1, t / 0.25) * Math.exp(-Math.max(0, t - 0.25) * 2.6)); }
+      // (a strike stands still in the SKY, not on the page: it moves with the clouds when he steers)
+      if (L.fall === 2 && skyU.uHave.value) { const K = storm.frame(time, over), wide = skyU.uWide.value; if (K.fresh) strikeU = skyU.uPan.value + (K.x - 0.5) * wide; const x = 0.5 + (strikeU - skyU.uPan.value) / wide, m = K.flip ? -1 : 1, foot = x + (K.kind < 0 ? 0 : m * FOOT[K.kind] * skyU.uTop.value * 0.66 * 0.4583 / skyU.uAsp.value);
+        skyU.uCloud.value.set(K.cloud * (K.kind < 0 ? 0.8 : 1), x, foot, K.bolt > 0 && tex && tex.bolts ? 1 : 0); skyU.uStrike.value.set(x, Math.max(0, K.kind), m, K.bolt); gU.uStorm.value = (x < 0.5 ? -1 : 1) * K.cloud; }
       const o = pa.aO.array, off = dist % PYLON; let k = 0;
       for (let i = 0; i < N / 2; i++) { const f = (i - 1) * PYLON - off; for (let s = -1; s <= 1; s += 2) { o[k++] = s; o[k++] = f; o[k++] = 0; } }
       upload(pa.aO, k); pg.instanceCount = N;

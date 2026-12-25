@@ -40,7 +40,7 @@ export const ZONES = Object.freeze({
   }),
   // (a deep teal, wet: nothing in it is as bright as the gates or the gray steel)
   5: Object.freeze({
-    name: 'STORM WORLD', warp: [c(0x19c9b4)], sky: 'storm.webp', row: 0.525, pan: 0.5, haze: c(0x1f5a5e), below: c(0x04161b), glow: true, star: 0, thin: 0.25, streak: 0, fall: 2,
+    name: 'STORM WORLD', warp: [c(0x19c9b4)], sky: 'storm.webp', row: 0.521, pan: 0.5, haze: c(0x1f5a5e), below: c(0x04161b), glow: true, star: 0, thin: 0.25, streak: 0, fall: 2,
     road: [c(0x15393f), c(0x102d33), c(0x2c5a60), c(0x06161a)], seam: c(0xe6f2ee), mid: c(0xf4fffb), rail: c(0x274b50), railGlow: c(0xe6f2ee),
     ink: c(0x040d10), panel: 0.74, drain: [1, 0.95, 0.75], key: [0.95, 1.0, 1.0], keyI: 2.55, amb: 0xb4d6dc, ambI: 1.3, rim: [0.25, 0.95, 1.0], rimK: 0.95, shadow: 0.6, bolt: c(0x4fdcff),
   }),

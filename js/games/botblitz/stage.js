@@ -23,7 +23,7 @@ const DT = 1 / TICK_HZ, SMOOTH_S = 0.08, PUSH_MAX = 1.6, END_AFTER_S = 1.15, FEL
 /** the best SCORE on this phone (P3E, the owner: a harder game starts fresh — what stood under 'bb:score10' and before is not looked at) */
 const BEST_KEY = 'bb:score-p3e';
 /** the lab's ?show=: the zone it starts from when none is asked for */
-const SHOWN = Object.freeze({ stop: 5, mega: 2, avalanche: 4, slam: 4, door: 5, missiles: 5, boss: 6, core: 6, overtime: 6, wall: 4, saved: 4, column: 2, pods: 2, danger: 5, claw: 6, megalaser: 6, lastchance: 6, strike: 5 }), PARADE = Object.freeze(['column', 'pods', 'danger']), BOSS_BOTS = 40, COLUMN = Object.freeze([150, 300, 500]);
+const SHOWN = Object.freeze({ stop: 5, mega: 2, avalanche: 4, slam: 4, door: 5, missiles: 5, boss: 6, core: 6, overtime: 6, wall: 4, saved: 4, column: 2, pods: 2, danger: 5, claw: 6, megalaser: 6, lastchance: 6, strike: 5 }), PARADE = Object.freeze(['column', 'pods', 'danger', 'strike']), BOSS_BOTS = 40, COLUMN = Object.freeze([150, 300, 500]);
 /** THE LAB's ?show=ends: every end card there is, one after the other */
 const ENDS = Object.freeze([
   { zone: 1, by: SUB, score: 860, ticks: 2520, peak: 41, isNew: true, was: 0 }, { zone: 2, by: BY + UFO, score: 14310, ticks: 6840, peak: 138, isNew: true, was: 12120 }, { zone: 3, by: BY + ROCK, score: 21450, ticks: 9420, peak: 212, best: 22690 },
@@ -54,7 +54,7 @@ export function createStage(app, o = {}) {
   const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, shout, big.boss, big.thru, big.saved, big.chance, place, mendW, lastW, sum, leftBox, holdEl, say);
   app.append(el);
   let view, lost = 0;
-  try { view = createView({ canvas, src: num, reduced: reducedMotion(), onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; }, onMended: () => mended() }); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
+  try { view = createView({ canvas, src: num, reduced: reducedMotion(), strikes: o.show === 'strike' ? 2 : 0, onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; }, onMended: () => mended() }); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
   let kept = null, run = null, zone = 0, state = 'open', shown = false, filled = false, endI = 0, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false, fell = null, stopT = 0, saveT = 9, stopAt = -99, shoutT = 72, lastToo = false, bossAt = 0, hintAt = 0, wait0 = null, told = false, chase = null, chance = 0, word = '', paused = false, countT = 0, rung = false;
   /** the end card stands ready from the start, unseen */
   const card = endCard({ onAgain: () => { if (o.show === 'ends') ends(); else if (G) G.again(); else { reset(false); begin(); } }, onCity: G ? () => G.city() : null, onBoard: G ? () => G.board() : null });
@@ -120,10 +120,11 @@ export function createStage(app, o = {}) {
   /** (THE LAB'S ARMOUR SCENE) gray steel right across the causeway, a few seconds ahead + before the mothership: whatever you do, it hits him; she mends him */
   function wall(at) { run.cr = run.sf = 0; run.rows = run.rows.filter(r => r.i >= at.i); run.things = ROCK_LANES.map((x, i) => ({ id: at.i * 16 + 13 + i, k: STEEL, y: run.y + 19000, x, w: ROCK_W, d: ROCK_D, hp: 0, m: 0, n0: 0, st: 0, tm: 0, ax: x, got: 0, acc: 0, turn: 0, v: 0, dir: 1, r: 0, g: 0, dr: 0, sw: 0 })); }
   /** (THE LAB, P4B) nothing on the road but what is shown: ?show=column = 150, 300, 500 bots, five seconds each, round and round · ?show=pods = the four pods one after the other, each beside gray steel
-   *  · ?show=danger (P4C) = THE WARNING: he cracks with 120 bots (red), then 230 (blue), then the same 230 with no save left (red), seven seconds each */
+   *  · ?show=danger (P4C) = THE WARNING: he cracks with 120 bots (red), then 230 (blue), then the same 230 with no save left (red), seven seconds each · ?show=strike = STORM WORLD's lightning, one every two seconds */
   let paradeN = 0; const WARNED = 420;
   function parade(first = false) {
-    run.rows = []; if (first) { run.things = []; paradeN = 0; run.count = run.peak = o.show === 'pods' ? o.count || 60 : o.show === 'danger' ? 120 : COLUMN[0]; run.av = 0; return; }
+    run.rows = []; if (first) { run.things = []; paradeN = 0; run.count = run.peak = o.show === 'pods' ? o.count || 60 : o.show === 'danger' ? 120 : o.show === 'strike' ? o.count || 120 : COLUMN[0]; run.av = 0; return; }
+    if (o.show === 'strike') { run.things = []; run.av = run.ae = run.mini = 0; ev.length = 0; return; }
     if (o.show === 'danger') {
       run.things = []; run.av = run.ae = 0; const t = run.t % (3 * WARNED), k = Math.floor(run.t / WARNED) % 3; if (t === 1) { run.count = run.peak = 120; run.cr = run.sf = run.saves = 0; view.reset(run, px, false); } if (t === 40) { run.cr = 1; run.sf = 180; ev.push({ k: 'crack', by: BY + STEEL, x: run.cx + 900 }); }
       if (k && run.count < 230) { ev.push({ k: 'stray', from: run.count, to: 230, n: 230 - run.count, x: run.cx, f: 0 }); run.count = run.peak = 230; } if (k === 2) run.saves = 2; return;

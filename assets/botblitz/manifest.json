@@ -620,6 +620,12 @@
   "width": 2048,
   "height": 1024
  },
+ "sky/bolts.webp": {
+  "bytes": 11250,
+  "sha256": "ed166b76fe043c32c72ff1a6524fb7ff4008cc1fff3775873caec59b79ee86ee",
+  "width": 528,
+  "height": 384
+ },
  "sky/city.webp": {
   "bytes": 92298,
   "sha256": "2b3a6bcab4c47ffa3bffa7c5ad10e0eaa4cb62623a9479b2b79a3c238d2019ea",
@@ -645,8 +651,8 @@
   "height": 1024
  },
  "sky/storm.webp": {
-  "bytes": 50516,
-  "sha256": "466a374aaacb36eb34225e54009cc59ca76acd06a86f467bde9d6839c31d85b4",
+  "bytes": 130664,
+  "sha256": "01fb82652a76458129cc04c5741a3184464acd511fe65709e8c506b9b386659b",
   "width": 2048,
   "height": 1024
  },

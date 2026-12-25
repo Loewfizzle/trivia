@@ -14,7 +14,8 @@
   sky\\night-space.png   → sky/night.webp        4096 × 2048 → 2048 × 1024 (equirectangular, 2:1)
   sky\\day-mars.png      → sky/day.webp          the same
   sky\\zone3-city.png, zone4-blackhole.png, overtime-warp.png → sky/city, blackhole, warp.webp   the same; the warp's bright middle a little darker (DIM)
-  sky\\zone-frozen-v2.png, zone-storm.png → sky/frozen, storm.webp   the same (P3E)
+  sky\\zone-frozen-v2.png, zone-storm-v2.png → sky/frozen, storm.webp   the same (P3E; the storm's new painting: P4C)
+  sky\\bolt-1.png, bolt-2.png, bolt-3.png → sky/bolts.webp   P4C: STORM WORLD's three bolts side by side, only their light (gray), small: the main stem drawn again at 3 px of the phone, bolt-2's finest twigs left out
 
 THE PARTS ARE CUT ROUGHLY (as delivered): the lower half of the antenna's ball + the rims of the band belong to `body`, two slices of the
 band belong to `emissive_eye`. So the GLOW is a MAP, not a part: it follows what is PALE in the delivered albedo (the only pale things on
@@ -46,7 +47,7 @@ GLOW, GLOW_Q = 256, 90      # the glow map's
 GLOW_COL = {'eye': (0.65, 0.98, 1.0), 'ball': (0.55, 0.95, 1.0)}   # (linear — the delivery's own emissive factors: eye, band + antenna)
 PALE = (70, 130)            # the albedo's red: the blues sit under 45, the white + the cyan over 130
 BALL_Y = 1.074              # the antenna's ball starts here (the stem's top)
-SKIES = {'night': ('night-space.png', 95), 'day': ('day-mars.png', 95), 'city': ('zone3-city.png', 93), 'blackhole': ('zone4-blackhole.png', 95), 'warp': ('overtime-warp.png', 90), 'frozen': ('zone-frozen-v2.png', 93), 'storm': ('zone-storm.png', 93)}
+SKIES = {'night': ('night-space.png', 95), 'day': ('day-mars.png', 95), 'city': ('zone3-city.png', 93), 'blackhole': ('zone4-blackhole.png', 95), 'warp': ('overtime-warp.png', 90), 'frozen': ('zone-frozen-v2.png', 93), 'storm': ('zone-storm-v2.png', 93)}
 DIM = {'warp': (0.5, 0.52, 0.42)}     # (P3A, the owner: the warp's bright middle a little darker — where across, where down, how much; the far gates stand in front of it)
 CALM = {'frozen': (0.24, 0.92, 0.555, 0.86)}   # (P3E: the soft dark smudges on the ice beside the road, painted for a wide picture: magnified there they read as dirt — left, right, top, bottom)
 SKY = (2048, 1024)
@@ -512,6 +513,36 @@ def sky(name, manifest):
     print(f'sky/{name}.webp: {file} → {SKY[0]} × {SKY[1]} → {os.path.getsize(out) / 1024:.0f} KB')
 
 
+
+# (STORM WORLD's lightning, P4C: a cell is one bolt, about 140 px high on a phone's page — so 2.7 of its texels are one px. Stems painted under 1 px turn to mush: the main one is found (the brightest unbroken way down) + drawn again)
+BOLTS, CELL, STEM, FINE = ['bolt-1.png', 'bolt-2.png', 'bolt-3.png'], (176, 384), (5.0, 4.2), {'bolt-2.png': 7}
+
+
+def bolts(manifest):
+    from PIL import ImageFilter
+    W, H = CELL; out = np.zeros((H, W * len(BOLTS)))
+    for n, file in enumerate(BOLTS):
+        im = Image.open(art_src.need(os.path.join(SRC, 'sky', file))).convert('L')
+        if file in FINE: im = im.filter(ImageFilter.MinFilter(FINE[file])).filter(ImageFilter.MaxFilter(FINE[file]))
+        A = np.asarray(im, np.float64) / 255; on = np.where(A.max(1) > 0.35)[0]; A = A[on[0]:on[-1] + 1]; h, w = A.shape
+        # the main stem: the brightest way from the top to the lowest tip, at most a step aside a row (in quarter size)
+        q = np.asarray(pic(A * 255).resize((w // 4, h // 4), Image.BOX), np.float64) / 255; cost = (1 - q) ** 2 + 0.002; T = cost.copy(); back = np.zeros(q.shape, int)
+        for y in range(1, len(q)):
+            best = np.stack([np.pad(T[y - 1], (3, 3), constant_values=1e9)[3 + d:3 + d + q.shape[1]] for d in (0, -1, 1, -2, 2)]); k = best.argmin(0); back[y] = np.arange(q.shape[1]) + np.array([0, -1, 1, -2, 2])[k]; T[y] += best.min(0)
+        x = int(T[-1].argmin()); way = np.zeros(len(q))
+        for y in range(len(q) - 1, -1, -1): way[y] = x; x = back[y][x]
+        # into the cell: as high as the cell, its middle in the middle, never squeezed
+        s = (H - 6) / h; full = Image.new('L', (int(W / s), h)); mid = (way.min() + way.max()) * 2; full.paste(pic(A * 255), (int(W / s / 2 - mid), 0))
+        twig = np.asarray(full.resize((W, H - 6), Image.BOX), np.float64) / 255; twig = np.clip(twig * 1.9, 0, 0.62)
+        y = np.arange(H - 6); cx = np.interp(y, (np.arange(len(way)) * 4 + 2) * s, (way * 4 + 2 - mid) * s + W / 2); X = np.arange(W)[None, :] + 0.0; t = (y / (H - 6))[:, None]
+        half = STEM[0] + (STEM[1] - STEM[0]) * t; slope = np.sqrt(1 + np.clip(np.gradient(cx), -1.5, 1.5) ** 2)[:, None]; d = np.abs(X - cx[:, None]) / slope
+        stem = np.clip(half + 0.7 - d, 0, 1); body = np.maximum(stem, twig); C = np.zeros((H, W)); C[:H - 6] = body
+        soft = lambda r: np.asarray(pic(C * 255).filter(ImageFilter.GaussianBlur(r)), np.float64) / 255
+        C = np.maximum(C, np.clip(soft(4) * 0.55 + soft(11) * 0.7, 0, 0.42)); X = np.arange(W); C *= (ramp(X, 0, 9) * (1 - ramp(X, W - 10, W - 1)))[None, :]; out[:, n * W:(n + 1) * W] = C
+        print(f'  {file}: its stem from {cx[0]:.0f} to {cx[-1]:.0f} of {W}, {2 * STEM[0] / 2.7:.1f} → {2 * STEM[1] / 2.7:.1f} px wide on the phone')
+    p = os.path.join(OUT, 'sky', 'bolts.webp'); open(p, 'wb').write(webp(pic(out * 255).convert('RGB'), 88)); manifest['sky/bolts.webp'] = entry(p, width=W * len(BOLTS), height=H); print(f'sky/bolts.webp: {W * len(BOLTS)} × {H} → {os.path.getsize(p) / 1024:.1f} KB')
+
+
 CREDITS_MD = """# BOT BLITZ — the packed files' credits (written by scripts/build-botblitz-assets.py)
 
 - `models/hero-bot.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its pictures re-packed, its glow map ours.
@@ -520,7 +551,7 @@ CREDITS_MD = """# BOT BLITZ — the packed files' credits (written by scripts/bu
 - `models/mothership.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its pictures re-packed, its glow map ours.
 - `models/megabot.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
 - `models/boss.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Repainted, simplified, quantized, its pictures re-packed, its glow map ours.
-- `sky/night.webp` · `sky/day.webp` · `sky/city.webp` · `sky/blackhole.webp` · `sky/warp.webp` · `sky/frozen.webp` · `sky/storm.webp` — the seven skies: original art made with Grok for this game (owned).
+- `sky/night.webp` · `sky/day.webp` · `sky/city.webp` · `sky/blackhole.webp` · `sky/warp.webp` · `sky/frozen.webp` · `sky/storm.webp` — the seven skies, `sky/bolts.webp` — STORM WORLD's lightning: original art made with Grok for this game (owned).
 - `sound/*.mp3` — **the sounds and the announcer: generated with ElevenLabs** (Ben's paid plan: a commercial licence), picked by Ben, built by scripts/build-botblitz-sounds.py. The announcer's voice was designed from a written description: nobody is cloned or imitated.
 """
 
@@ -535,6 +566,7 @@ def main():
         if not ONLY or name in ONLY: flat(name, manifest)
     for name in SKIES:
         if not ONLY or name in ONLY: sky(name, manifest)
+    if not ONLY or 'bolts' in ONLY: bolts(manifest)
     with open(os.path.join(OUT, 'CREDITS.md'), 'w', newline='\n', encoding='utf-8') as f: f.write(CREDITS_MD)
     with open(man, 'w', newline='\n', encoding='utf-8') as f: json.dump({k: manifest[k] for k in sorted(manifest)}, f, indent=1); f.write('\n')
 
