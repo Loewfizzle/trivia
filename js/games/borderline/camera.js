@@ -93,26 +93,36 @@ export function askPose(m, view, { must = [], space, lean = 24 } = {}) {
   }
   p.dist = best.dist; p.lon = lon - best.dx * p.dist / f / max(0.3, cos(lat)); p.lat = lat; p.sy = mid / h + best.dy / h; return p;
 }
-/** THE WHIRL's speed over its time: up fast, then slower and slower — a table of how far it has come (0 … 1) */
-const WHIRL = (() => { const n = 256, a = new Float64Array(n + 1); for (let i = 1; i <= n; i++) { const u = (i - 0.5) / n; a[i] = a[i - 1] + smooth(u / 0.16) * (1 - u) ** 1.1 + 0.0006; } for (let i = 1; i <= n; i++) a[i] /= a[n]; return a; })();
-export const whirl = t => { const x = clamp(t) * 256, i = min(255, Math.floor(x)); return lerp(WHIRL[i], WHIRL[i + 1], x - i); };
 const wrap = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI;
 /** the lens, the lean, the height: between two poses (the height as we feel it: by ratio) */
 export const mix = (a, b, t, o = {}) => { o.dist = exp(lerp(log(a.dist), log(b.dist), t)); o.tilt = lerp(a.tilt, b.tilt, t); o.fov = lerp(a.fov, b.fov, t); o.sy = lerp(a.sy, b.sy, t); return o; };
 /** from one place to another, straight over the ground (short ways: the push-in, the lean over the flat map) */
 export const glide = (a, b, t, o = {}) => { mix(a, b, t, o); const d = wrap(b.lon - a.lon); o.lon = a.lon + d * t; o.lat = lerp(a.lat, b.lat, t); o.px = lerp(a.px || 0, b.px || 0, t); o.py = lerp(a.py || 0, b.py || 0, t); return o; };
+/** a stretch of a path from a (at speed va) to b (at speed vb) in T, no jerk at its ends → the place at x = 0 … T */
+const reach = (a, va, b, vb, T, x) => { const u = clamp(x / T), d = b - a, p = va * T, q = vb * T, u3 = u * u * u; return a + p * u + u3 * ((10 * d - 6 * p - 4 * q) + u * ((-15 * d + 8 * p + 7 * q) + u * (6 * d - 3 * p - 3 * q))); };
+/** how long each kind takes (stop.js#LONG.spin) · when the globe has arrived · when it is out in space (ms) · the least it turns · the open sea: a view with fewer countries than this · how long it may be on the page (ms) · the fastest it turns (radians a frame) */
+const WAY = { first: { ms: 3500, there: 2950, out: 800, least: 98 }, hop: { ms: 1900, there: 1560, out: 520, least: 50 }, last: { ms: 2800, there: 2380, out: 560, least: 90 } };
+export const OPEN_SEA = 14, RUSH = 330, FASTEST = 0.078;
 /**
- * THE TRIP to a stop, from wherever the camera is: `spin(t)` → `drop(t)`, t = 0 … 1 each. first + last: out to space, one calm turn round the axis — slow enough to see the countries flash
- * (casino.js) —, never less than WHIRL_MIN (`way` = +1 / −1: a flick's own way; 0: the shorter one that is long enough), the target slides
- * under the middle at the end. hop: out to the whole globe, along the shortest line over the ground. Every spin ends in `space` over the stop: THE LOOK; the drop starts there.
+ * THE TRIP to a stop, from wherever the camera is: `spin(t)` → `drop(t)`, t = 0 … 1 each. Out to space, then over the globe BY WAY OF ONE PLACE, chosen here among many: the one that keeps the
+ * most countries on the page while they flash (casino.js; `rich(lon, lat)` = how many a view shows), and crosses the open sea in no more than RUSH ms. first + last turn at least WAY.least degrees; `way` = +1 / −1: a flick's own way
+ * comes first; 0: any. Every spin ends in `space` over the stop: THE LOOK; the drop starts there.
  */
-export function trip(from, to, { kind, space, way = 0 }) {
-  const o = {}, A = dirOf(from.lon, from.lat), B = dirOf(to.lon, to.lat), ang = between(A, B);
-  if (kind === 'hop') {
-    const up = space, s = sin(ang) || 1;
-    const axis = ang > 1e-4 ? cross(A, B).map(v => v / s) : [0, 1, 0];
-    return { axis, up, spin(t) { mix(from, up, easy(t * 2.1), o); const e = easy(t * 1.3), p = ang > 1e-4 ? [0, 1, 2].map(i => (A[i] * sin((1 - e) * ang) + B[i] * sin(e * ang)) / s) : B, l = lonLat(p); o.lon = l[0]; o.lat = l[1]; return o; }, drop(t) { mix(up, to, easy(t), o); o.lon = to.lon; o.lat = to.lat; return o; } };
+export function trip(from, to, { kind, space, way = 0, rich = null }) {
+  const o = {}, W = WAY[kind], R = PI / 180, lonB = from.lon + wrap(to.lon - from.lon), F = 1000 / 60, storm = W.ms * (kind === 'first' ? 0.4 : 0.38); let best = null;
+  const lat0 = clamp(from.lat, -1.1, 1.1), home = rich && rich(to.lon, to.lat) < OPEN_SEA, plan = (mid, midLat, tm, end) => {
+    const s1 = (mid - from.lon) / tm, s2 = (end - mid) / (W.there - tm), v = s1 * s2 > 0 ? 2 * s1 * s2 / (s1 + s2) : 0, l1 = (midLat - lat0) / tm, l2 = (to.lat - midLat) / (W.there - tm), vl = l1 * l2 > 0 ? 2 * l1 * l2 / (l1 + l2) : 0;
+    return { lon: t => (t < tm ? reach(from.lon, 0, mid, v, tm, t) : reach(mid, v, end, 0, W.there - tm, t - tm)), lat: t => (t < tm ? reach(lat0, 0, midLat, vl, tm, t) : reach(midLat, vl, to.lat, 0, W.there - tm, t - tm)) };
+  };
+  const mark = p => {      // (how good a way is: land on the page while the storm is on, the sea crossed in a rush, never too fast, no farther than it must)
+    let good = 0, n = 0, sea = 0, over = 0, all = 0, a = p.lon(0), b = p.lat(0);
+    for (let t = 50; t <= W.there; t += 50) { const lon = p.lon(t), lat = p.lat(t), d = Math.hypot((lon - a) * cos(lat), lat - b); all += d; over = max(over, d / 50 * F); a = lon; b = lat; const r = rich ? rich(lon, lat) : 60; if (t > 100 && t <= storm + 300) { good += (min(r, 90) / 90) ** 2; n++; } if (r < OPEN_SEA && !(home && t > W.there * 0.62)) sea += 50; }
+    return good / n - max(0, sea - RUSH + 130) / 100 - max(0, over - FASTEST) * 60 - max(0, W.least * R - all) * 1.5 - all * 0.035;
+  };
+  for (let k = -20; k <= 20; k++) {
+    if (way && k * way < 5) continue; const mid = from.lon + k * 15 * R;
+    for (const turn of [-1, 0, 1]) { const end = lonB + turn * 2 * PI; if (abs(end - mid) > 1.25 * PI || (way && abs(end - from.lon) > 2.4 * PI)) continue; for (const midLat of [0.12, 0.42, 0.6]) for (const tm of [0.36, 0.5]) { const p = plan(mid, midLat, tm * W.there, end), g = mark(p) - (way && (end - mid) * way < 0 ? 0.12 : 0); if (!best || g > best.g) best = { g, p, mid, end }; } }
   }
-  const turn = wrap(to.lon - from.lon), least = kind === 'first' ? 80 * PI / 180 : 60 * PI / 180, right = turn > 0 ? turn : turn + 2 * PI, one = right >= least ? right : right + 2 * PI, two = 2 * PI - right >= least ? right - 2 * PI : right - 4 * PI, all = way > 0 ? one : way < 0 ? two : one <= -two ? one : two;
-  return { axis: [0, 1, 0], sign: all > 0 ? 1 : -1, up: space, spin(t) { mix(from, space, smooth(t * 3.2), o); const e = whirl(t); o.lon = to.lon - all * (1 - e); o.lat = lerp(from.lat, to.lat, smooth((e - 0.25) / 0.75)); return o; }, drop(t) { mix(space, to, easy(t), o); o.lon = to.lon; o.lat = to.lat; return o; } };
+  const p = best.p, sign = way || (best.mid - from.lon || best.end - from.lon) >= 0 ? way || 1 : -1;
+  return { axis: [0, 1, 0], sign, up: space, spin(t) { const x = clamp(t) * W.ms, u = clamp(x / W.out); mix(from, space, kind === 'first' ? smooth(u) : 1 - (1 - smooth(min(1, u * 1.25))) ** 2, o); o.lon = p.lon(min(x, W.there)); o.lat = p.lat(min(x, W.there)); o.px = o.py = 0; return o; }, drop(t) { mix(space, to, easy(t), o); o.lon = to.lon; o.lat = to.lat; return o; } };
 }

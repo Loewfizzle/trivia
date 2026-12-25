@@ -4,11 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { LOOKS, ORDER, FIELDS, SURF, SKY, HOLOGRAM, lookBy, lookOfDay, rgb, cssOf, paint } from '../js/games/borderline/look.js';
-import { spinPlan, level, gaps, crowd, JUMPS, AGAIN, BIG, HUGE, SEEN } from '../js/games/borderline/casino.js';
+import { spinPlan, level, gaps, crowd, richOf, FULL, JUMPS, AGAIN, SEEN } from '../js/games/borderline/casino.js';
 import { COUNTRIES } from '../js/games/borderline/countries.js';
 import { deal } from '../js/games/borderline/questions.js';
 import { LONG, EACH } from '../js/games/borderline/stop.js';
-import { trip, spacePose, stopPose, eyeOf, spot, dirOf } from '../js/games/borderline/camera.js';
+import { trip, spacePose, stopPose, eyeOf, spot, dirOf, OPEN_SEA, RUSH } from '../js/games/borderline/camera.js';
 import { stopOf } from '../js/games/borderline/maps.js';
 
 const at = p => new URL(`../${p}`, import.meta.url), read = p => readFileSync(at(p), 'utf8'), J = 'js/games/borderline/', code = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
@@ -19,8 +19,8 @@ const lin = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), lum 
 const solid = v => { if (Array.isArray(v)) return v; if (v[0] === '#') return rgb(v); const m = v.match(/[\d.]+/g).map(Number); return [m[0] / 255, m[1] / 255, m[2] / 255]; }, seeThrough = (v, under) => { const m = /^rgba/.test(v) ? Number(v.match(/[\d.]+/g)[3]) : 1, c = solid(v); return c.map((x, i) => x * m + under[i] * (1 - m)); };
 const lab = c => { const [r, g, b] = c.map(lin), f = t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), X = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), Y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), Z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883); return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; }, far = (a, b) => Math.hypot(...lab(solid(a)).map((v, i) => v - lab(solid(b))[i]));
 
-test('EVERY LOOK IS WHOLE: seven of them, each with its own land and its own sky, every field filled in both halves; frozen', () => {
-  assert.deepEqual(LOOKS.map(l => l.id), ['hologram', 'deepsea', 'aurora', 'candy', 'blackout', 'sunrise', 'ice']); assert.equal(new Set(LOOKS.map(l => l.surf)).size, 7); assert.equal(new Set(LOOKS.map(l => l.sky)).size, 7);
+test('EVERY LOOK IS WHOLE: six of them, each with its own land and its own sky, every field filled in both halves; frozen', () => {
+  assert.deepEqual(LOOKS.map(l => l.id), ['hologram', 'aurora', 'candy', 'blackout', 'sunrise', 'ice']); assert.equal(new Set(LOOKS.map(l => l.surf)).size, 6); assert.equal(new Set(LOOKS.map(l => l.sky)).size, 6);
   for (const l of LOOKS) {
     assert.ok(SURF.includes(l.surf) && SKY.includes(l.sky) && l.name && Object.isFrozen(l) && Object.isFrozen(l.a) && Object.isFrozen(l.b), l.id); assert.equal(l.casino.length, 3);
     for (const h of [l.a, l.b]) { for (const k of [...FIELDS.PIC, ...FIELDS.PAGE]) assert.ok(h[k] != null, `${l.id} ${k}`); for (const v of Object.values(paint(h))) assert.ok(v.length === 3 && v.every(Number.isFinite)); }
@@ -52,16 +52,18 @@ test('THE ANSWER\'S COLOUR JUMPS OUT of both halves — far from the land, the s
   for (const l of LOOKS) { for (const c of l.casino) assert.ok(far(c, l.a.hot) > 38, `${l.id}: ${c}`); for (const c of l.casino) assert.ok(far(c, l.a.land) > 20, `${l.id}: ${c} is seen on its land (${far(c, l.a.land).toFixed(0)})`); assert.ok(far(l.a.line, l.b.line) > 45 || far(l.a.sea, l.b.sea) > 45, `${l.id}: the wave changes the world`); }
   for (const a of LOOKS) for (const b of LOOKS) if (a !== b) assert.ok(Math.max(...['line', 'land', 'edge', 'air', 'sky'].map(k => far(a.a[k], b.a[k]))) > 45, `${a.id} / ${b.id}`);
 });
-test('ONE LOOK A DAY: a fixed order, the same for everyone, all seven in seven days — also for a game that comes every other day; a strange word = HOLOGRAM', () => {
-  assert.deepEqual([...ORDER].sort(), LOOKS.map(l => l.id).sort()); const day = i => new Date(Date.UTC(2027, 0, 1) + i * 864e5).toISOString().slice(0, 10), seq = Array.from({ length: 400 }, (_, i) => lookOfDay(day(i)).id);
-  for (let i = 0; i + 14 < 400; i++) { assert.equal(new Set(seq.slice(i, i + 7)).size, 7); assert.equal(new Set([0, 2, 4, 6, 8, 10, 12].map(k => seq[i + k])).size, 7); assert.equal(seq[i], seq[i + 7]); } assert.equal(lookOfDay('2026-12-24'), lookOfDay('2026-12-24')); for (const x of ['', null, 'today', '2026-1-1']) assert.equal(lookOfDay(x), HOLOGRAM);
+test("ONE LOOK A DAY, counted in the game's own playing days: twelve of them in a row, every other day, show all six looks twice, no two neighbours the same; both ways of writing a day; a strange word = HOLOGRAM", () => {
+  assert.deepEqual([...ORDER].sort(), LOOKS.map(l => l.id).sort()); const key = i => new Date(Date.UTC(2026, 11, 30) + i * 864e5).toISOString().slice(0, 10), dk = i => `d${key(i).replaceAll('-', '')}`;
+  for (let from = 0; from < 400; from++) { const seq = Array.from({ length: 12 }, (_, i) => lookOfDay(dk(from + i * 2)).id); for (const id of ORDER) assert.equal(seq.filter(x => x === id).length, 2, `${dk(from)}: ${seq}`); seq.forEach((x, i) => assert.notEqual(x, seq[i + 1])); assert.equal(lookOfDay(dk(from)), lookOfDay(key(from))); }
+  assert.deepEqual([0, 2, 4, 6, 8, 10].map(i => lookOfDay(dk(i)).id), ORDER); assert.equal(lookOfDay('d20261230'), HOLOGRAM); for (const x of ['', null, undefined, 'today', '2026-1-1', 'd2026123', 20261230.5]) assert.equal(lookOfDay(x), HOLOGRAM);
 });
 
 // ---- THE CASINO SPIN, with the real countries and the real trips
 const maps = JSON.parse(read('assets/borderline/maps.json')), grid = new Float64Array(256); maps.grid.forEach((row, y) => { for (let i = 0; i < row.length; i += 2) grid[row[i + 1]] += row[i] * Math.cos((89.5 - y) * Math.PI / 180); });
 const places = Object.values(maps.countries).map(([id, name, lat, lon]) => ({ id, name, v: dirOf(lon * Math.PI / 180, lat * Math.PI / 180), area: grid[id] })).filter(p => p.area > 0.4), idOf = n => places.find(p => p.name === n)?.id;
 const V = { w: 390, h: 844, top: 74, bottom: 560 }, space = spacePose(390, 844, 0.3, 0.2), head = key => { const b = readFileSync(at(`assets/borderline/c/${key}.bin`)); return stopOf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)).head; };
-const PLANS = ['a', 'b', 'c', 'd'].flatMap(seed => { let from = space; return deal(seed, { part: 'world' }).stops.map((s, i) => { const kind = i === 0 ? 'first' : i === 4 ? 'last' : 'hop', m = head(s.key), to = stopPose(m, V), T = trip(from, to, { kind, space }), ms = LONG.spin[kind]; from = to;
+const RICH = richOf(places, 1 + space.dist);
+const PLANS = ['a', 'b', 'c', 'd'].flatMap(seed => { let from = space; return deal(seed, { part: 'world' }).stops.map((s, i) => { const kind = i === 0 ? 'first' : i === 4 ? 'last' : 'hop', m = head(s.key), to = stopPose(m, V), T = trip(from, to, { kind, space, rich: RICH }), ms = LONG.spin[kind]; from = to;
   const seen = t => { const p = { ...T.spin(Math.min(1, t / ms)) }, e = eyeOf(p); return v => { if (v[0] * e.C[0] + v[1] * e.C[1] + v[2] * e.C[2] < 1.05) return false; const q = spot(v, e, p, V.w, V.h); return !!q && q[0] > 0 && q[0] < V.w && q[1] > 0 && q[1] < V.h; }; }, q = { ms, kind, places, goal: m.id, choices: s.asks[0].choices.map(idOf), seen, seed: `${seed} ${i}` };
   return { ...q, name: s.key, ...spinPlan(q), again: () => spinPlan(q) }; }); });
 const litAt = (p, t, over = 0.35) => { const see = p.seen(t); return p.lights.filter(l => level(l, t) > over && see(places.find(q => q.id === l.id).v)); };      // (what the player sees)
@@ -70,16 +72,22 @@ test('ITS TIMES: 3.5 s, 1.9 s, 2.8 s; the last 4 to 6 jumps go one by one, each 
   for (const p of PLANS) { const J = JUMPS[p.kind], L = p.lights.slice(-J.n); assert.equal(p.path.length, J.n, p.name); assert.equal(p.alone, p.ms - J.ms); assert.deepEqual(L.map(l => l.id), p.path); assert.equal(new Set(p.path).size, J.n); const g = L.map((l, i) => (i + 1 < L.length ? L[i + 1].at : p.ms) - l.at); for (let i = 1; i < g.length; i++) assert.ok(g[i] > g[i - 1] * 1.2, `${p.name} ${g}`); assert.ok(g.at(-1) > 340, 'one clear beat of doubt'); assert.ok(g[0] > 85); }
   const x = gaps(5, 1000); assert.equal(x[0], 0); assert.ok(x.every((v, i) => !i || v > x[i - 1]) && x.at(-1) < 1000); assert.ok(crowd(0) === crowd(0.5) && crowd(1) < 2.01 && crowd(0.8) < crowd(0.7));
 });
-test('MANY AT ONCE from the first moment, all over the globe, big and small, in three colours; then fewer and fewer; never two the same; the same seed = the same lights', () => {
-  let some = 0, sum = 0; for (const p of PLANS) { const n = [0.2, 0.3, 0.4, 0.5].map(u => litAt(p, u * p.alone, 0.02).length); for (const k of n) { sum += k; some++; } assert.ok(Math.max(...n) >= 8 && Math.max(...n) <= 26, `${p.name}: ${n}`); assert.ok(litAt(p, 130, 0.02).length >= Math.min(5, Math.floor(places.filter(q => p.seen(130)(q.v)).length / 2)), `${p.name}: at once ${litAt(p, 130, 0.02).length}`); assert.ok(litAt(p, p.alone - 5).length <= 7, `${p.name}: ${litAt(p, p.alone - 5).length} left`); assert.equal(new Set(p.lights.map(l => l.c)).size, 3); const A = p.lights.map(l => places.find(q => q.id === l.id).area); assert.ok(Math.min(...A) < 12 && Math.max(...A) > 80); assert.deepEqual(p.again().lights, p.lights); }
-  assert.ok(sum / some >= 15 && sum / some <= 25, `${(sum / some).toFixed(1)} at once on average`); assert.equal(new Set(PLANS.map(p => JSON.stringify(p.lights.slice(0, 6).map(l => l.id)))).size, PLANS.length);
-});
-test('SAFE: every light fades in and out, no country more than 3 times a second, never the whole globe: at most two big ones at once and a third of what is seen', () => {
+test('MANY AT ONCE: 12 clearly lit at least, usually 15 to 25, all through the storm; big and small, in three colours; then fewer and fewer; the same seed = the same lights', () => {
+  const clear = (p, t) => { const see = p.seen(t); return p.lights.filter(l => level(l, t) > 0.6 * l.peak && see(places.find(q => q.id === l.id).v)).length; }, all = [];
   for (const p of PLANS) {
-    const by = new Map(); for (const l of p.lights) { if (by.has(l.id)) assert.ok(l.at - by.get(l.id) >= 334, `${p.name}: ${l.id} again after ${l.at - by.get(l.id)}`); by.set(l.id, l.at); assert.ok(level(l, l.at) === 0 && level(l, l.end) === 0 && level(l, l.at + 16) < 0.25 && level(l, l.end - 16) < 0.25); }
-    for (let t = 0; t < p.ms; t += 40) { const on = litAt(p, t, 0.02), see = p.seen(t), all = places.filter(q => see(q.v)).reduce((s, q) => s + q.area, 0), lit = on.reduce((s, l) => s + places.find(q => q.id === l.id).area, 0); assert.ok(on.filter(l => places.find(q => q.id === l.id).area > HUGE).length <= BIG + 1); if (all > 6000) assert.ok(lit / all < 0.45, `${p.name} at ${t}: ${(lit / all).toFixed(2)}`); }
+    const n = []; for (let t = p.kind === 'first' ? 100 : 300; t <= p.alone * FULL; t += 50) n.push(clear(p, t)); all.push(...n); assert.ok(Math.min(...n) >= 12 && Math.max(...n) <= 32, `${p.name}: ${n}`);
+    assert.ok(litAt(p, p.alone - 5).length <= 8, `${p.name}: ${litAt(p, p.alone - 5).length} left`); assert.equal(new Set(p.lights.map(l => l.c)).size, 3); const A = p.lights.map(l => places.find(q => q.id === l.id).area); assert.ok(A.filter(a => a < 12).length >= 5 && Math.max(...A) > 80, p.name); assert.deepEqual(p.again().lights, p.lights);
+  }
+  all.sort((a, b) => a - b); assert.ok(all[all.length * 0.1 | 0] >= 15 && all[all.length >> 1] >= 18 && all[all.length * 0.9 | 0] <= 27, `${all}`); assert.equal(new Set(PLANS.map(p => JSON.stringify(p.lights.slice(0, 6).map(l => l.id)))).size, PLANS.length);
+});
+test('SAFE: every light fades in and out, no country more than 3 times a second, never many in one frame, never more than 45 % of the land on the page, no flashing red', () => {
+  for (const p of PLANS) {
+    const by = new Map(), at_ = new Map(); for (const l of p.lights) { if (by.has(l.id)) assert.ok(l.at - by.get(l.id) >= 334, `${p.name}: ${l.id} again after ${l.at - by.get(l.id)}`); by.set(l.id, l.at); at_.set(l.at, (at_.get(l.at) || 0) + 1); assert.ok(level(l, l.at) === 0 && level(l, l.end) === 0 && level(l, l.at + 16) < 0.25 && level(l, l.end - 16) < 0.25); }
+    for (const [t, n] of at_) assert.ok(n <= (t < 30 ? 4 : t < 80 ? 3 : 2), `${p.name}: ${n} begin at ${t}`);
+    for (let t = 0; t < p.ms; t += 40) { const on = litAt(p, t, 0.5), see = p.seen(t), all = places.filter(q => see(q.v)).reduce((s, q) => s + q.area, 0), lit = on.reduce((s, l) => s + places.find(q => q.id === l.id).area, 0); if (all > 3000) assert.ok(lit / all < 0.45, `${p.name} at ${t}: ${(lit / all).toFixed(2)}`); }
   }
   assert.ok(1000 / AGAIN < 3);
+  for (const l of LOOKS) for (const [i, k] of l.casino.entries()) { const [r, g, b] = rgb(k), hi = Math.max(r, g, b), lo = Math.min(r, g, b); assert.ok((hi - lo) / hi > 0.7, `${l.id}: ${k} is strong`); assert.ok(!(r === hi && r > 0.6 && Math.max(g, b) < r * 0.36), `${l.id}: ${k} is a red`); for (const o of l.casino.slice(i + 1)) assert.ok(far(k, o) > 45, `${l.id}: ${k} / ${o} ${far(k, o).toFixed(0)}`); }
 });
 test('IT NEVER GIVES THE ANSWER AWAY: the real one is not among the jumps, nor lit as they go; half of them at least are no answer at all; the doubt is close by; every jump is seen', () => {
   for (const p of PLANS) { assert.ok(!p.path.includes(p.goal), p.name); assert.ok(p.path.filter(id => !p.choices.includes(id)).length * 2 >= p.path.length, p.name); assert.ok(!p.lights.some(l => l.id === p.goal && l.end > p.alone - 200), `${p.name}: lit too early`); const see = p.seen(p.ms); for (const id of p.path) { const q = places.find(x => x.id === id); assert.ok(q.area >= SEEN && see(q.v), `${p.name}: ${q.name}`); } }
@@ -91,8 +99,12 @@ test('BETWEEN THE FIVE STATES the light hops the same way: 8 lights, then 5; at 
   assert.deepEqual(LONG.hop, { first: 1500, then: 800 }); assert.match(read(`${J}america.js`), /n = r\.j \? 5 : 8;/); assert.match(read(`${J}america.js`), /gaps\(n - 1, ms \* 0\.73, 1\.2, 1\.2\), ms \* 0\.73\]/);
   for (const [n, ms] of [[8, 1500], [5, 800]]) { const at_ = [...gaps(n - 1, ms * 0.73, 1.2, 1.2), ms * 0.73], g = at_.slice(1).map((v, i) => v - at_[i]); assert.ok(g[0] >= 1000 / 15 && g.every((v, i) => !i || v > g[i - 1]) && ms - at_.at(-1) > 200, `${g}`); for (let i = 0; i + 4 < at_.length; i++) assert.ok(at_[i + 4] - at_[i] > 334); }
 });
-test('THE GLOBE TURNS SLOWLY ENOUGH to see them: never more than one turn and a bit, a flick\'s own way kept; almost still in the last jumps', () => {
-  for (const kind of ['first', 'last']) for (const way of [0, 1, -1]) for (let i = 0; i < 24; i++) { const a = { ...space, lon: i * 0.26 }, b = stopPose(head(COUNTRIES[(i * 6) % COUNTRIES.length].key), V), T = trip(a, b, { kind, space, way }); let all = 0, most = 0, last = null, late = 0; const N = LONG.spin[kind] / 16.667; for (let k = 0; k <= N; k++) { const l = T.spin(k / N).lon; if (last != null) { const d = Math.abs(l - last); all += d; most = Math.max(most, d); if (k > N - 30) late += d; } last = l; } assert.ok(all > 1.0 && all < (way ? 7.9 : 6.6), `${kind} ${way} ${all}`); if (!way) assert.ok(most < 0.08, `${kind}: ${most} a frame`); assert.ok(late < 0.35, `${late}`); if (way) assert.equal(T.sign, way); }
+test("THE GLOBE KEEPS LAND IN VIEW: the open sea is crossed in a third of a second at most, wherever it starts and ends (0.42 s when the player flicks it out over the ocean); never too fast to see, never idle, a flick's own way kept; almost still in the last jumps", () => {
+  for (const kind of ['first', 'last']) for (const way of kind === 'first' ? [0, 1, -1] : [0]) for (let i = 0; i < 40; i++) {
+    const a = { ...space, lon: i * 0.26 }, b = stopPose(head(COUNTRIES[(i * 7) % COUNTRIES.length].key), V), T = trip(a, b, { kind, space, way, rich: RICH }), ms = LONG.spin[kind], home = RICH(b.lon, b.lat) < OPEN_SEA, out = RICH(a.lon, a.lat) < OPEN_SEA; let all = 0, most = 0, last = null, late = 0, sea = 0;
+    for (let t = 0; t <= ms; t += 1000 / 60) { const o = T.spin(t / ms), q = [o.lon, o.lat]; if (last) { const d = Math.hypot((q[0] - last[0]) * Math.cos(q[1]), q[1] - last[1]); all += d; most = Math.max(most, d); if (t > ms - 500) late += d; } last = q; if (RICH(...q) < OPEN_SEA && !(home && t > ms / 2) && !(out && t < ms * 0.2)) sea += 1000 / 60; }
+    const id = `${kind} ${way} ${i}`; assert.ok(sea <= (way ? 420 : RUSH + 17), `${id}: ${sea} ms of open sea`); assert.ok(all > 1.35 && all < 7.6, `${id}: turns ${all}`); assert.ok(most < 0.09, `${id}: ${most} a frame`); assert.ok(late < 0.2, `${id}: ${late}`); if (way) assert.equal(T.sign, way);
+  }
 });
 test('THE CLEAR MISS: the true one stands filled with its name, the wrong pick is an outline (dashes) with its name after one flash; a missed state keeps 1.5 s; the answer\'s name covers at most 15 % of its country', () => {
   assert.equal(EACH.miss, 1500); assert.match(read(`${J}names.js`), /COVERS = 0\.15\b/); const css = read('css/borderline.css'); assert.match(css, /\.bl-choice\.is-miss \{ border: 2\.5px dashed/); const st = code(read(`${J}stage.js`)); assert.match(st, /HERE = 400/); assert.match(st, /'your pick'/); for (const l of LOOKS) for (const h of [l.a, l.b]) assert.ok(far(h.hollow, h.land) > 30, `${l.id}: an outline is seen on the land`);

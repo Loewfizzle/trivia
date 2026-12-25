@@ -41,11 +41,10 @@ void main() {
     float li = lon < uCityAt.z ? texture2D(uCity, vec2(cu.x, 1.0 - cu.y)).r : 0.0, rel = (texture2D(uRelief, vec2(lon, 1.0 - la)).r - 0.5) * 2.0;
     vec2 g = vQ / uPitch; float dt = 0.0;
     if (uSurf == 0) { vec2 row = vec2(0.5 * mod(floor(g.y), 2.0), 0.0); float d = length(fract(g + row) - 0.5), r0 = 1.1 * pt / uPitch; dt = 1.0 - smoothstep(0.19 - r0, 0.19 + r0, d); }
-    else if (uSurf == 1) { float v = g.y * 0.62 + rel * 1.3; dt = rule(v, max(fwidth(v), 1e-5), 0.55 * uPt); }
-    else if (uSurf == 2) { float n = 0.5 + 0.5 * sin(vQ.y * 9.0 + 2.2 * sin(vQ.x * 5.0 + uTime * 0.07) + vQ.x * 3.0); n = n * n * (3.0 - 2.0 * n); dt = n * (0.42 + 0.58 * rule(g.x * 0.8, fwidth(g.x) * 0.8, 0.9 * uPt)); }
-    else if (uSurf == 3) dt = max(rule(g.x * 0.36, fwidth(g.x) * 0.36, 0.8 * uPt), rule(g.y * 0.36, fwidth(g.y) * 0.36, 0.8 * uPt));
-    else if (uSurf == 5) { float v = g.y * 0.72 + g.x * 0.5, dark = clamp(0.36 - rel * 1.5, 0.0, 1.0); dt = rule(v, fwidth(v), uPt * mix(0.35, 1.7, dark)) * mix(0.45, 1.0, dark); }
-    else if (uSurf == 6) rel += facet(vec2(g.x * 0.24 + g.y * 0.135, g.y * 0.24)) * 0.8;
+    else if (uSurf == 1) { float n = 0.5 + 0.5 * sin(vQ.y * 9.0 + 2.2 * sin(vQ.x * 5.0 + uTime * 0.07) + vQ.x * 3.0); n = n * n * (3.0 - 2.0 * n); dt = n * (0.42 + 0.58 * rule(g.x * 0.8, fwidth(g.x) * 0.8, 0.9 * uPt)); }
+    else if (uSurf == 2) dt = max(rule(g.x * 0.36, fwidth(g.x) * 0.36, 0.8 * uPt), rule(g.y * 0.36, fwidth(g.y) * 0.36, 0.8 * uPt));
+    else if (uSurf == 4) { float v = g.y * 0.72 + g.x * 0.5, dark = clamp(0.36 - rel * 1.5, 0.0, 1.0); dt = rule(v, fwidth(v), uPt * mix(0.35, 1.7, dark)) * mix(0.45, 1.0, dark); }
+    else if (uSurf == 5) rel += facet(vec2(g.x * 0.24 + g.y * 0.135, g.y * 0.24)) * 0.8;
     float edge = exp(-max(sd, 0.0) * vB.w * k / 0.0065), shade = 0.0, st2 = texelFetch(uSt, ivec2(int(vId + 0.5), 2), 0).y; vec3 glow = vec3(0.0);
     for (int i = 0; i < 6; i++) { float id = uAct[i]; if (id < 0.5 || abs((abs(id - 2.0) < 0.5 ? 1.0 : abs(id - 11.0) < 0.5 ? 2.0 : 0.0) - uSheet) > 0.5) continue; vec4 A = texelFetch(uSt, ivec2(int(id + 0.5), 0), 0), B = texelFetch(uSt, ivec2(int(id + 0.5), 1), 0); float w = 0.013 / k, in1, in2, s1 = sdOf(B, id, vP, in1) * B.w, s2 = sdOf(B, id, vP + vec2(-0.012, 0.017) / k, in2) * B.w; float lim = smoothstep(-0.98, -0.6, s1 / B.w);
       glow += in1 * lim * exp(-max(0.0, -s1) / w) * A.x * (0.12 + 0.5 * A.y) * mix(uHot, uPale, texelFetch(uSt, ivec2(int(id + 0.5), 2), 0).x); shade = max(shade, in2 * smoothstep(-0.98, -0.6, s2 / B.w) * smoothstep(-w * 0.8, w * 0.3, s2) * A.x); }

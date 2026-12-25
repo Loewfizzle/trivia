@@ -49,14 +49,12 @@ float dots(vec3 n, float step) { float la = asin(clamp(n.y, -1.0, 1.0)) / step, 
 vec3 skyOf(vec2 s, float lm) {
   vec3 base = mix(uSkyA, uSkyB, lm), n1 = mix(uNebA1, uNebB1, lm), n2 = mix(uNebA2, uNebB2, lm);
   if (uSkyIs == 0) return base + n1 * exp(-dot(s - vec2(-0.36, 0.62), s - vec2(-0.36, 0.62)) * 2.2) + n2 * exp(-dot(s - vec2(0.42, -0.42), s - vec2(0.42, -0.42)) * 2.6);
-  if (uSkyIs == 1) { vec2 o = s - vec2(0.22, 1.75); float a = atan(o.x, -o.y), r = 0.5 + 0.5 * sin(a * 17.0 + uTime * 0.11 + 1.6 * sin(a * 5.0 - uTime * 0.07)), q = 0.5 + 0.5 * sin(a * 41.0 - uTime * 0.09), down = smoothstep(-1.15, 1.1, s.y);
-    return base + n1 * (0.10 + 0.55 * r * r * (0.6 + 0.4 * q)) * down * down * exp(-a * a * 2.2) + n2 * down * 0.5; }
-  if (uSkyIs == 2) { vec3 c = base; for (int i = 0; i < 3; i++) { float f = float(i), x = s.x * (1.6 + 0.5 * f) + f * 2.1 + uTime * (0.045 + 0.02 * f), y = 0.18 + 0.20 * f + 0.16 * sin(x * 1.3 + 0.6 * sin(x * 2.1)) + 0.25 * s.x * (f - 1.0), d = s.y - y, ray = 0.62 + 0.38 * sin(s.x * 46.0 + 7.0 * sin(s.x * 5.0 + uTime * 0.16 + f) + f * 3.0);
+  if (uSkyIs == 1) { vec3 c = base; for (int i = 0; i < 3; i++) { float f = float(i), x = s.x * (1.6 + 0.5 * f) + f * 2.1 + uTime * (0.045 + 0.02 * f), y = 0.18 + 0.20 * f + 0.16 * sin(x * 1.3 + 0.6 * sin(x * 2.1)) + 0.25 * s.x * (f - 1.0), d = s.y - y, ray = 0.62 + 0.38 * sin(s.x * 46.0 + 7.0 * sin(s.x * 5.0 + uTime * 0.16 + f) + f * 3.0);
       float k = smoothstep(-0.05, 0.05, d) * exp(-max(d, 0.0) * (3.1 - 0.5 * f)) * (0.55 + 0.45 * sin(x * 1.9 + f * 1.7)); c += mix(n1, n2, smoothstep(0.05, 0.75, d) * 0.85 + 0.12 * f) * k * ray * 0.82; } return c; }
-  if (uSkyIs == 3) { float g = smoothstep(1.1, -0.35, s.y); vec3 c = base + n1 * g * g * 0.34; float d = -0.28 - s.y; if (d > 0.002) { float z = 0.30 / d, w = fwidth(z) + 1e-5; float l = max(rule(z * 1.5 - uTime * 0.12, w * 1.5, uPt * 1.1), rule(s.x * z * 2.4, fwidth(s.x * z * 2.4), uPt * 1.1)); c += n2 * l * (0.10 + 0.30 * smoothstep(0.0, 0.5, d)) * smoothstep(0.0, 0.09, d); } c += n2 * exp(-abs(s.y + 0.28) * 9.0) * 0.16; return c; }
-  if (uSkyIs == 4) return base;
+  if (uSkyIs == 2) { float g = smoothstep(1.1, -0.35, s.y); vec3 c = base + n1 * g * g * 0.34; float d = -0.28 - s.y; if (d > 0.002) { float z = 0.30 / d, w = fwidth(z) + 1e-5; float l = max(rule(z * 1.5 - uTime * 0.12, w * 1.5, uPt * 1.1), rule(s.x * z * 2.4, fwidth(s.x * z * 2.4), uPt * 1.1)); c += n2 * l * (0.10 + 0.30 * smoothstep(0.0, 0.5, d)) * smoothstep(0.0, 0.09, d); } c += n2 * exp(-abs(s.y + 0.28) * 9.0) * 0.16; return c; }
+  if (uSkyIs == 3) return base;
   float t = s.y * 0.5 + 0.5; vec3 c = mix(n2, mix(n1, base, smoothstep(0.42, 1.0, t)), smoothstep(0.0, 0.56, t));
-  if (uSkyIs == 5) return c;
+  if (uSkyIs == 4) return c;
   vec2 p = mat2(0.82, 0.57, -0.57, 0.82) * s * 1.35; float f1 = facet(p * vec2(1.0, 0.62) + 3.0), f2 = facet(p * vec2(1.9, 1.1) + 9.0); return c * (1.0 + 0.085 * f1 + 0.045 * f2) + n1 * max(0.0, f1) * 0.10 * lm;
 }
 void main() {
@@ -87,7 +85,7 @@ void main() {
     vec3 sea = mix(uSeaA, uSeaB, md), ground = mix(uLandA, uLandB, md), dotC = mix(uDotsA, uDotsB, md), edgeC = mix(uEdgeA, uEdgeB, md);
     if (uGlow > 0.5) {
       vec2 gq = q / uSdfExt; float under = uLift > 0.0 && max(abs(gq.x), abs(gq.y)) < 0.985 ? smoothstep(-0.06, 0.0, (texture2D(uSdf, vec2(0.5 + gq.x * 0.5, 0.5 - gq.y * 0.5)).r * 255.0 - 128.0) / 127.0) : 0.0;
-      vec3 g = gold * li * land * mix(0.9, 0.16, big) * (1.0 - under) + mix(uEdgeA, uLineB, 0.8) * cr * 0.7 + uHot * (lime * 0.5 + w.r * (0.45 + 0.75 * uLand1)) + lit.rgb * land * 0.42;
+      vec3 g = gold * li * land * mix(0.9, 0.16, big) * (1.0 - under) + mix(uEdgeA, uLineB, 0.8) * cr * 0.7 + uHot * (lime * 0.5 + w.r * (0.45 + 2.1 * uLand1) + 0.34 * uLand1 * uLand1 * exp(-a * a * 26.0)) + lit.rgb * land * (0.7 + 0.9 * smoothstep(0.0, 0.4, min(lit.r, min(lit.g, lit.b))));      /* (each light glows; its first moment, whiter, the most) */
       col = mix(col, (g + edgeC * rim * 0.12) * (1.0 - pp), hit);
     } else {
       float relief = (texture2D(uRelief, uv).r - 0.5) * 2.0;
@@ -97,13 +95,12 @@ void main() {
         float oct = log2(max(px * 15.0, 1e-6)), o0 = floor(oct), of = oct - o0, s0 = exp2(o0);
         float r0 = 1.2 * px / s0 / max(face, 0.25);
         dt = mix(1.0 - smoothstep(0.17 - r0, 0.17 + r0, dots(N, s0)), 1.0 - smoothstep(0.17 - r0 * 0.5, 0.17 + r0 * 0.5, dots(N, s0 * 2.0)), smoothstep(0.35, 0.65, of));
-      } else if (uSurf != 4) {
-        float lat = asin(clamp(N.y, -1.0, 1.0)), lonR = lon * 2.0 * PI, wl = min(fwidth(lon), fwidth(lonB)) * 2.0 * PI, wa = fwidth(lat), cell = uSurf == 1 ? 5.0 : uSurf == 2 ? 3.6 / max(cosl, 0.08) : uSurf == 3 ? 15.0 : uSurf == 5 ? 3.4 : 17.0;
+      } else if (uSurf != 3) {
+        float lat = asin(clamp(N.y, -1.0, 1.0)), lonR = lon * 2.0 * PI, wl = min(fwidth(lon), fwidth(lonB)) * 2.0 * PI, wa = fwidth(lat), cell = uSurf == 1 ? 3.6 / max(cosl, 0.08) : uSurf == 2 ? 15.0 : uSurf == 4 ? 3.4 : 17.0;
         float oct = log2(max(px * uPt * cell, 1e-6)), o0 = floor(oct), of = oct - o0, s0 = exp2(o0);
-        if (uSurf == 1) { float v = (lat + relief * 0.016) / s0; dt = ruled(v, max(fwidth(relief) * 0.016 / s0 + wa / s0, 1e-5), 0.55 * uPt, of); }                          /* the depth lines of a sea chart: the hills push them about */
-        else if (uSurf == 2) { float n = 0.5 + 0.5 * sin(lat * 7.0 + 2.2 * sin(lonR * 3.0 + uTime * 0.07) + lonR * 2.0); n = n * n * (3.0 - 2.0 * n); dt = n * (0.42 + 0.58 * ruled(lonR / s0, wl / s0, 0.9 * uPt, of)); }      /* curtains: fine upright strokes under slow, wide bands of light */
-        else if (uSurf == 3) dt = max(ruled(lat / s0, wa / s0, 0.8 * uPt, of), ruled(lonR / s0, wl / s0, 0.8 * uPt, of));
-        else if (uSurf == 5) { float v = (lat * 1.25 + lonR * 0.62) / s0, dark = clamp(0.36 - relief * 1.5, 0.0, 1.0); dt = ruled(v, wa * 1.25 / s0 + wl * 0.62 / s0, uPt * mix(0.35, 1.7, dark), of) * mix(0.45, 1.0, dark); }      /* engraved: the shaded side of a hill has the thicker lines */
+        if (uSurf == 1) { float n = 0.5 + 0.5 * sin(lat * 7.0 + 2.2 * sin(lonR * 3.0 + uTime * 0.07) + lonR * 2.0); n = n * n * (3.0 - 2.0 * n); dt = n * (0.42 + 0.58 * ruled(lonR / s0, wl / s0, 0.9 * uPt, of)); }      /* curtains: fine upright strokes under slow, wide bands of light */
+        else if (uSurf == 2) dt = max(ruled(lat / s0, wa / s0, 0.8 * uPt, of), ruled(lonR / s0, wl / s0, 0.8 * uPt, of));
+        else if (uSurf == 4) { float v = (lat * 1.25 + lonR * 0.62) / s0, dark = clamp(0.36 - relief * 1.5, 0.0, 1.0); dt = ruled(v, wa * 1.25 / s0 + wl * 0.62 / s0, uPt * mix(0.35, 1.7, dark), of) * mix(0.45, 1.0, dark); }      /* engraved: the shaded side of a hill has the thicker lines */
         else { float row = floor(lat / s0), k = max(4.0, floor(cos((row + 0.5) * s0) * 2.0 * PI / s0)), row2 = floor(lat / s0 * 0.5), k2 = max(4.0, floor(cos((row2 + 0.5) * s0 * 2.0) * PI / s0)); float u01 = lon; relief += mix(facet(vec2(u01 * k + lat / s0 * 0.5, lat / s0)), facet(vec2(u01 * k2 + 0.5 + lat / s0 * 0.25, lat / s0 * 0.5)), smoothstep(0.35, 0.65, of)) * 0.8 * (1.0 - min(1.0, uSpin * 60.0)) * smoothstep(0.05, 0.35, face); }
       }
       dt *= smoothstep(0.05, 0.35, face) * (1.0 - min(1.0, uSpin * 60.0)) * smoothstep(0.17, 0.3, cosl);
@@ -111,7 +108,10 @@ void main() {
       vec3 o = mix(sea, g, land);
       o += gold * smoothstep(0.02, 0.75, li) * land * mix(1.05, 0.13 + dt * 1.35, big);
       o = lay(o, edgeC, rim * 0.95 + (1.0 - face) * 0.10, pp);
-      o = mix(o, uHot * (mix(0.78, 1.0, pp) + relief * 0.1 + 0.34 * uLand1 * (1.0 - pp)), w.r * land * mix(0.86, 1.0, uLand1)); o *= 1.0 - 0.42 * uLand1 * (1.0 - w.r * land) * (1.0 - 0.75 * pp); lit *= land * mix(0.84, 0.94, pp); o = o * (1.0 - lit.a) + lit.rgb * (0.94 + relief * 0.1);
+      if (uCasino > 0.5 && pp > 0.5 && !close) {      /* on paper a light does not shine: it stands over the page, on a soft shadow */
+        float up_ = uLift > 0.0 ? 0.0 : 1.0, sh = 0.0; vec2 st = vec2(-0.0032 / max(cosl, 0.2), -0.0052) * up_; for (int i = 1; i <= 4; i++) { vec2 z = st * float(i) * 0.5; sh += wide ? 0.0 : casino(uWorldId, vec2(lon, la01) + z, ivec2(2048, 1024), true).a; }
+        o = mix(o, o * uShadeA, sh * 0.25 * 0.62 * (1.0 - lit.a) * pp); }
+      o = mix(o, uHot * (mix(0.78, 1.0, pp) + relief * 0.1 + 0.5 * uLand1 * (1.0 - pp)), w.r * land * mix(0.86, 1.0, uLand1)); o = mix(o, vec3(1.0), 0.55 * w.r * land * smoothstep(0.55, 1.0, uLand1) * (1.0 - pp)); float slam = uLand1 * uLand1 * exp(-a * a * 26.0) * 0.8 * (1.0 - w.r * land);      /* (the landing: the answer's light bursts over the ground round it) */ o *= 1.0 - 0.42 * uLand1 * (1.0 - w.r * land) * (1.0 - 0.75 * pp); o = lay(o, uHot, slam * mix(0.55, 0.62, pp), pp); lit *= land * 0.97; o = o * (1.0 - lit.a) + lit.rgb * mix(1.0 + relief * 0.08, 1.0, pp);
       o = mix(o, uPickC * mix(0.8, 1.0, pp), w.g * land * 0.72);                      /* (the wrong pick flashes once; after that it is an outline only) */
       o = lay(o, mix(mix(uEdgeA, uLineB, 0.85), uCrestC, pp), cr * mix(0.22 + land * 0.46 + dt * 0.6, 1.0, pp), pp); o = lay(o, uHot, lime * (0.08 + land * 0.24 + dt * 0.35), pp);
       if (uLift > 0.001 && (close || wide)) {                                           /* the block's own light on the ground, and its soft shade on the far side of the lamp */

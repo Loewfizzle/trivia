@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { inflateSync } from 'node:zlib';
 import { STOPS, GROUPS, deal as dealAll, byKey } from '../js/games/borderline/questions.js';
 import { createRun, step, start, answer, skip, askOf, longOf, leftOf, kindOf, CLOCK, HOLD, LONG, GAP, SKIP_AFTER } from '../js/games/borderline/stop.js';
-import { stopPose, askPose, TINY, spacePose, eyeOf, spot, horizonOf, trip, whirl, dirOf, between } from '../js/games/borderline/camera.js';
+import { stopPose, askPose, TINY, spacePose, eyeOf, spot, horizonOf, trip, dirOf, between } from '../js/games/borderline/camera.js';
 import { parseBin, stopOf, segments } from '../js/games/borderline/maps.js';
 
 /** the world's stops of a deal */
@@ -129,13 +129,12 @@ test('THE COUNTRY QUESTION stands far out: never under 44 pt nor over what it ma
   }
   assert.equal(TINY >= 44, true); assert.equal(seen.length, STOPS.length);
 });
-test('THE TRIPS: each starts where the camera is and ends on the stop, no jump on the way; the whirl only ever slows after its start', () => {
+test('THE TRIPS: each starts where the camera is and ends on the stop, no jump on the way', () => {
   const v = VIEWS[1], space = spacePose(v.w, v.h, 0.3, 0.2), P = STOPS.filter((_, i) => i % 12 === 0).slice(0, 12).map(s => stopPose(bin.get(s.key).head, v)), spot_ = p => dirOf(p.lon, p.lat);
   for (const kind of ['first', 'hop', 'last']) for (const way of [0, 1, -1]) for (let i = 0; i < 12; i++) {
     const a = kind === 'first' ? space : P[(i + 5) % 12], b = P[i], T = trip(a, b, { kind, space, way }), p0 = { ...T.spin(0) }; assert.ok(between(spot_(p0), spot_(a)) < 1e-6 && Math.abs(p0.dist - a.dist) < 1e-6);
     const m0 = { ...T.spin(1) }, m1 = { ...T.drop(0) }, z = { ...T.drop(1) }; assert.ok(between(spot_(m0), spot_(m1)) < 1e-6 && Math.abs(m0.dist / m1.dist - 1) < 1e-6 && Math.abs(m0.tilt - m1.tilt) < 1e-6); if (kind !== 'hop') assert.ok(Math.abs(m0.dist / space.dist - 1) < 1e-9, 'the whole globe before the fall'); assert.ok(between(spot_(z), spot_(b)) < 1e-6 && Math.abs(z.dist - b.dist) < 1e-9 && z.sy === b.sy);
   }
-  let v0 = 0; for (let i = 1; i <= 100; i++) { const d = whirl(i / 100) - whirl((i - 1) / 100); assert.ok(d > 0); if (i > 24) assert.ok(d <= v0 + 1e-9, `${i}`); v0 = d; } assert.equal(whirl(1), 1);
 });
 
 test('THE SETTLED SWITCHES are gone, their code too: no ?wave=, no ?view=', () => { for (const f of files) assert.doesNotMatch(code(J + f), /o\.wave|viewOf|uSmall|\bview: '(near|far)'|\bwave: '/, f); });

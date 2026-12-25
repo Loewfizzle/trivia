@@ -11,7 +11,7 @@ import { spacePose, openPose, stopPose, askPose, trip, mix, glide, easy, dirOf, 
 import { AT, leanPose, outlines, pick, lens, apart } from './table.js';
 import { createFingers } from './finger.js';
 import { plan } from './names.js';
-import { spinPlan, level } from './casino.js';
+import { spinPlan, level, pop, richOf } from './casino.js';
 import { createAmerica } from './america.js';
 import { HOLOGRAM, cssOf, rgb, tall } from './look.js';
 
@@ -84,8 +84,8 @@ export function createStage(app, o = {}) {
     const s = run.phase === 'open' || run.phase === 'end' || !run.stops.length || flatOn() ? null : S();
     if (p === 'spin') {
       hud.mode('run'); hud.quiet(); hud.marks(run); hud.coming(run); hud.tagsOff(); const kind = kindOf(run.i, run.stops.length), m = M();
-      to('lift', 0, 260); to('mood', 0, 620); to('half', 0, 620); to('crest', 0, 200); to('limeK', 0, 420); to('kick', 0, 100); clearPick(); walk = null; setTimeout(() => { if (run.phase === 'spin' || run.phase === 'look') setGold(false); }, 260);
-      dest = poseFor(m); T = trip({ ...pose }, dest, { kind, space, way }); casino = calm ? null : lightsOf(m, kind, T);
+      to('lift', 0, 260); to('mood', 0, 420); to('half', 0, 420); to('crest', 0, 200); to('limeK', 0, 420); to('kick', 0, 100); clearPick(); walk = null; setTimeout(() => { if (run.phase === 'spin' || run.phase === 'look') setGold(false); }, 260);
+      dest = poseFor(m); T = trip({ ...pose }, dest, { kind, space, way, rich: landAt() }); casino = calm ? null : lightsOf(m, kind, T);
       if (calm) fade(() => { swap(m); pose = { ...dest }; });
     } else if (p === 'look') {      // THE LOOK: the whole globe stands still, the country lit — which part of the world is it?
       setGold(false); swap(M()); const H = M().head; glowOf.fill(0); glowOf[H.id] = 1; if (!calm) { to('lime', 0.75, 620, { from: H.r * 0.5, ease: grow(H.r * 0.5, 0.75) }); to('limeK', 0, 480, { wait: 160, from: 2.2 }); } if (!calm && H.r < 5.2 * D2R) hud.ring(spot(H.c, eyeOf(pose), pose, view.w, view.h));
@@ -225,17 +225,18 @@ export function createStage(app, o = {}) {
 
   // ---- ONE FRAME
   const show = { time: 0, wave: 0, waveW: 0.1, crest: 0, mood: 0, lime: 0, limeK: 0, near: 0, spin: 0, spinSign: 1, axis: [0, 1, 0], lift: 0, fill: 1, burst: 0, race: 0, kick: 0, half: 0, glowing: 1, hollow: 0, slide: 0, flat: 0, sky: 0, usa: null };
-  /** THE CASINO SPIN: this spin's lights (casino.js). `seen`: on the page, not at the globe's very edge — asked of the trip itself, a tenth of a second at a time */
-  let places = null;
+  /** THE CASINO SPIN: this spin's lights (casino.js). `seen`: on the page, not at the globe's very edge — asked of the trip itself, a twentieth of a second at a time */
+  let places = null, rich = null;
+  const landAt = () => { places ||= world.places(); return rich ||= richOf(places, 1 + space.dist); };
   function lightsOf(m, kind, trip_) {
-    places ||= world.places(); const ms = longOf(run), at = new Map(), seen = t => { const k = Math.min(ms, Math.round(t / 120) * 120); let f = at.get(k); if (!f) { const p = { ...trip_.spin(k / ms) }, e = eyeOf(p), on = new Set(places.filter(q => { const d = q.v[0] * e.C[0] + q.v[1] * e.C[1] + q.v[2] * e.C[2]; if (d < 1.0 + (Math.hypot(...e.C) - 1) * 0.07) return false; const s = spot(q.v, e, p, view.w, view.h); return s && s[0] > 14 && s[0] < view.w - 14 && s[1] > view.top && s[1] < view.h - 40; }).map(q => q.v)); at.set(k, f = v => on.has(v)); } return f; };
+    places ||= world.places(); const ms = longOf(run), at = new Map(), seen = t => { const k = Math.min(ms, Math.round(t / 60) * 60); let f = at.get(k); if (!f) { const p = { ...trip_.spin(k / ms) }, e = eyeOf(p), on = new Set(places.filter(q => { const d = q.v[0] * e.C[0] + q.v[1] * e.C[1] + q.v[2] * e.C[2]; if (d < 1.0 + (Math.hypot(...e.C) - 1) * 0.2) return false; const s = spot(q.v, e, p, view.w, view.h); return s && s[0] > 14 && s[0] < view.w - 14 && s[1] > view.top && s[1] < view.h - 40; }).map(q => q.v)); at.set(k, f = v => on.has(v)); } return f; };
     const c = byKey(m.key); return { at: run.at, ms, n: 0, ...spinPlan({ ms, kind, places, goal: m.head.id, choices: askOf(run).choices.map(idOf), seen, seed: `${seed} ${run.i} ${c.key}` }) };
   }
-  const lit = new Float32Array(256), wash = new Uint8Array(256);
+  const lit = new Float32Array(256), wash = new Uint8Array(256), flare = new Float32Array(256);
   function casinoLights(t) {
-    const C = casino, u = t - C.at, over = u > C.ms + 200 || !['spin', 'look'].includes(run.phase), P = G.palette; colours ||= look.casino.map(rgb); lit.fill(0);
-    if (!over) for (const l of C.lights) { const v = level(l, u); if (v > lit[l.id]) { lit[l.id] = v; wash[l.id] = l.c; } }
-    for (let i = 1; i < 256; i++) { const k = 1024 + i * 4, v = lit[i], c = colours[wash[i]]; for (let j = 0; j < 3; j++) P[k + j] = Math.round(v * c[j] * 255); P[k + 3] = Math.round(v * 255); }
+    const C = casino, u = t - C.at, over = u > C.ms + 200 || !['spin', 'look'].includes(run.phase), P = G.palette; colours ||= look.casino.map(rgb); lit.fill(0); flare.fill(0); const white = look.a.paper ? 0 : 0.36;      // (a light's first moment is whiter than the light: its pop)
+    if (!over) for (const l of C.lights) { const v = level(l, u); if (v > lit[l.id]) { lit[l.id] = v; wash[l.id] = l.c; flare[l.id] = pop(l, u) * white; } }
+    for (let i = 1; i < 256; i++) { const k = 1024 + i * 4, v = lit[i], c = colours[wash[i]]; for (let j = 0; j < 3; j++) P[k + j] = Math.round(v * (c[j] + (1 - c[j]) * flare[i]) * 255); P[k + 3] = Math.round(v * 255); }
     while (C.n < C.ticks.length && C.ticks[C.n] <= u) { const q = C.ticks[C.n++]; if (u - q < 70 && run.phase === 'spin') snd.play('tick', q < C.alone ? 0 : (q - C.alone) / (C.ms - C.alone)); }
     if (over) casino = null; return true;
   }
@@ -248,7 +249,7 @@ export function createStage(app, o = {}) {
     }
     if (any) G.paint();
   }
-  const was = { lon: 0, lat: 0 };
+  const was = { lon: 0, lat: 0 }; let idle = 0.11;
   function autoplay(t) {
     if (run.phase === 'q' && t >= autoAt && t - run.at < 7000) { const a = askOf(run), n = run.leg ? run.j + 1 : run.i + run.q, right = o.autoplay === 'right' || (o.autoplay === 'mix' && n % 2 === 0); if (answer(run, right ? a.right : (a.right + 1 + n % 3) % 4, t)) began('held'); }
     if (run.phase === 'find' && t >= autoAt) {
@@ -262,7 +263,8 @@ export function createStage(app, o = {}) {
     if (o.autoplay) autoplay(t);
     for (const p of step(run, t, ready, aim)) began(p);
     const P = run.phase, u = partOf(run, t), usaOn = flatOn(); was.lon = pose.lon; was.lat = pose.lat;
-    if (P === 'open' || P === 'end') { if (T) { const q = clamp((t - T.t) / T.ms); pose = { ...T.spin(q) }; if (q >= 1) { T = null; G.use(null); } } else { if (!F.on && !hold) pose.lon += (calm ? 0.03 : 0.11) * dt; if (!F.on) pose.lat += (0.24 - pose.lat) * Math.min(1, dt * 0.5); } }
+    if (P === 'open' || P === 'end') { if (T) { const q = clamp((t - T.t) / T.ms); pose = { ...T.spin(q) }; if (q >= 1) { T = null; G.use(null); } } else { if (!F.on && !hold) { const sea = calm ? 0 : clamp((24 - landAt()(pose.lon, pose.lat)) / 10); idle += ((calm ? 0.03 : 0.11 + 0.75 * smooth(sea)) - idle) * Math.min(1, dt * 2); pose.lon += idle * dt; }      // (over the open Pacific the globe hurries: there is always land to look at)
+      if (!F.on) pose.lat += (0.24 - pose.lat) * Math.min(1, dt * 0.5); } }
     else if (!calm && T && P === 'spin') { pose = { ...T.spin(u) }; if (G.stop() && G.stop() !== M() && near < 0.01 && ch.lift.v < 0.01) swap(M()); } else if (!calm && T && P === 'drop') pose = { ...T.drop(u) }; else if (!calm && T && (P === 'home' || P === 'fly')) { pose = { ...T.spin(u) }; if (P === 'fly' && G.stop() && near < 0.01) G.use(null); }
     if (walk && !(P === 'spin' || P === 'fly')) { const w = clamp((t - walk.at) / walk.ms); pose = glide(walk.a, walk.b, easy(w), {}); if (w >= 1) { pose = { ...walk.b }; walk = null; } }
     settle(t); missed(t); if (ch.kick.late && t < ch.kick.at) ch.kick.v = 0;
@@ -275,7 +277,7 @@ export function createStage(app, o = {}) {
     }
     soft += ((['fask', 'find', 'fheld', 'show', 'gold'].includes(P) || (P === 'fly' && u > 0.88) ? 0 : 1) - soft) * Math.min(1, dt * 9);
     const dlon = Math.abs(Math.atan2(Math.sin(pose.lon - was.lon), Math.cos(pose.lon - was.lon))), moving = P === 'spin' && T && !calm;
-    show.spin = moving ? Math.max(dlon * Math.cos(pose.lat), Math.abs(pose.lat - was.lat)) / 6.2832 * Math.min(2, 0.0167 / Math.max(dt, 0.004)) * 0.4 : 0; show.spinSign = (T && T.sign) || 1; show.casino = !!casino; show.slam = P === 'look' && !calm ? 1 - smooth(u / 0.6) : 0; if (T && T.axis) show.axis = T.axis;
+    show.spin = moving ? Math.max(dlon * Math.cos(pose.lat), Math.abs(pose.lat - was.lat)) / 6.2832 * Math.min(2, 0.0167 / Math.max(dt, 0.004)) * 0.4 : 0; { const d = Math.atan2(Math.sin(pose.lon - was.lon), Math.cos(pose.lon - was.lon)); if (Math.abs(d) > 1e-4) show.spinSign = Math.sign(d); } show.casino = !!casino; show.slam = P === 'look' && !calm ? 1 - smooth(u / 0.6) : 0; if (T && T.axis) show.axis = T.axis;
     if (!usaOn) turnLights(t, dt);
     const s = G.stop(), r = s ? s.head.r : 0.1; if (s) { const fd = Math.max(poseFor(s).dist, closeFor(s).dist) * 1.25; near = clamp(1 - (Math.log(pose.dist) - Math.log(fd)) / Math.max(0.25, Math.min(1.4, Math.log(space.dist * 0.93 / fd)))); near = P === 'fly' ? near * clamp(1 - u * 4) : smooth(near); } else near = 0;
     show.time = calm ? 0 : (t - t0) / 1000; show.near = near;
@@ -321,7 +323,7 @@ export function createStage(app, o = {}) {
     deck(true); if (o.autoplay) go(0);
   })();
   return {
-    el, ready: readyP, run: () => run, globe: () => G, pose: () => pose, usa: () => A, usaInfo: () => usa.info, view: () => view, show, channels: ch, go, put, lens: () => LK, names: () => names, fingers: T2, aim: () => aim, name: i => { const ok = choose(run, i, now()); hud.found(run); return ok; }, lock: () => { if (lockIn(run, now())) { began('fheld'); return true; } return false; }, state: () => ({ phase: run && run.phase, i: run && run.i, q: run && run.q, j: run && run.j, leg: run && run.leg, ok: run && run.ok, marks: run && run.marks, left: run && leftOf(run, now()), ...(G ? G.info() : {}) }),
+    el, ready: readyP, run: () => run, globe: () => G, pose: () => pose, usa: () => A, usaInfo: () => usa.info, world: () => world, view: () => view, show, channels: ch, go, put, lens: () => LK, names: () => names, fingers: T2, aim: () => aim, name: i => { const ok = choose(run, i, now()); hud.found(run); return ok; }, lock: () => { if (lockIn(run, now())) { began('fheld'); return true; } return false; }, state: () => ({ phase: run && run.phase, i: run && run.i, q: run && run.q, j: run && run.j, leg: run && run.leg, ok: run && run.ok, marks: run && run.marks, left: run && leftOf(run, now()), ...(G ? G.info() : {}) }),
     /** the checks': the clock stops here and goes on by hand, `ms` at a time (every step taken, only the last one drawn) */
     play(ms) { if (fixed == null) { fixed = now(); hold = true; } const n = Math.max(1, Math.round(ms / 16.667)); for (let i = 0; i < n; i++) { fixed += ms / n; mute = i < n - 1; frame(fixed, ms / n / 1000); } return run.phase; }, draw() { G.frame(pose, show); },
     /** … on to a step (question `q`), drawing nothing on the way but its last moment */

@@ -1,5 +1,5 @@
 // BORDERLINE — THE LAB (/borderline-lab; docs/borderline.md "THE LAB"): OPEN, unlisted (noindex, linked from nowhere), NEVER COUNTS, ZERO SERVER CALLS — no Firebase, no /api, nothing kept but SOUND ON / OFF and which countries + states this phone has had (the others are dealt first).
-//   SWITCHES   ?look=hologram|deepsea|aurora|candy|blackout|sunrise|ice (without it AGAIN moves on to the next look) · ?part=all|world|america · ?country=<name> (any of them: it leads) · ?state=<name> (it is among the five) · ?sound=0 · ?stops=1|5 · ?slow=1 · ?autoplay=right|wrong|mix · ?fps=1 · ?tier=0|1|2 · ?panel=1 · ?seed=<word>
+//   SWITCHES   ?look=hologram|aurora|candy|blackout|sunrise|ice (without it AGAIN moves on to the next look) · ?part=all|world|america · ?country=<name> (any of them: it leads) · ?state=<name> (it is among the five) · ?sound=0 · ?stops=1|5 · ?slow=1 · ?autoplay=right|wrong|mix · ?fps=1 · ?tier=0|1|2 · ?panel=1 · ?seed=<word>
 import { h, HTML } from '../../ui/dom.js';
 import { createStage } from './stage.js';
 import { STOPS, TIERS, remember } from './questions.js';
