@@ -101,6 +101,23 @@ const jobs = {
       for (const i of [1, 2, 3, 4, 0]) { await g.box(0, i); await g.play(1900); await g.shot(`${l}-missed-${i || 'right'}`); } await g.close();
     }));
   },
+  /** THE EIGHT SMALL STATES (--looks … · --sizes …): the open box with nothing placed, Maryland placed, zoomed by a finger that rests on it, zoomed by two */
+  async small() {
+    const todo = opt('looks', 'hologram').split(',').flatMap(l => opt('sizes', '402x700').split(',').map(s => async () => {
+      const g = await open(`look=${l}&part=america&seed=a&state=maryland`, s.split('x').map(Number)), k = `small-${l}-${s}`, at = q => g.ev(`(async () => { const { project, onTable } = await import('/js/games/borderline/table.js'), s = __bl, L = s.usa().L; return project(s.usa().live, onTable(L.put.ne, s.usaInfo().states.${q}.label)); })()`);
+      await g.start(); await g.until('find', null, 900); await g.shot(`${k}-0-map`); await g.ev('__bl.openBox(true)'); await g.play(400); await g.shot(`${k}-1-open`);
+      const ri = await at('RI'); await g.finger('pointerdown', 1, ...ri, true); await g.play(700); await g.shot(`${k}-3-hold`); await g.finger('pointercancel', 1, ...ri, true); await g.play(600);
+      await g.pinch(...await at('MD'), 50, 140); await g.play(600); await g.shot(`${k}-4-pinch`); await g.ev('__bl.fingers.shut()'); await g.play(700);
+      await g.ev("(s => { s.name(s.run().states.findIndex(q => q.key === 'MD')); s.put('MD'); })(__bl)"); await g.play(700); await g.ev('__bl.openBox(true)'); await g.play(400); await g.shot(`${k}-2-placed`); await g.pinch(...await at('MD'), 50, 140); await g.play(600); await g.shot(`${k}-5-pinch-placed`); await g.close();
+    })); await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) await todo.shift()(); }));
+  },
+  /** A STATE'S CAPITAL QUESTION (--states maryland,… · --looks … · --sizes …), after a right one */
+  async caps() {
+    const todo = opt('states', 'maryland,delaware,vermont,newhampshire').split(',').flatMap(n => opt('looks', 'hologram').split(',').flatMap(l => opt('sizes', '402x700').split(',').map(s => async () => {
+      const g = await open(`look=${l}&part=america&seed=${opt('seed', 'a')}&state=${n}`, s.split('x').map(Number)); await g.start(); await g.until('find', null, 900); await place(g, 5, []); await g.ev('__bl.lock()');
+      for (let j = 0; j < 5; j++) { await g.until('q', 1, 700); if (await g.ev(`(r => r.states[r.order[r.j]].name.toLowerCase().replace(/ /g, ''))(__bl.run())`) === n) { await g.shot(`caps-${n}-${l}-${s}`); break; } await g.pick(opt('miss', '') !== '1'); await g.until('tell', 1); } await g.close();
+    }))); await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) await todo.shift()(); }));
+  },
   async end() { const g = await open('country=chad&seed=a&autoplay=mix'); await g.until('end', null, 600); await g.shot('60-the-end'); await g.close(); },
 };
 /** THE WORLD, LOOKED AT: every country's question + its capital, and both reveals (--sheet all | a,b,c · --shots q,wrong,right,cap,capwrong,capright) — one page visits many */

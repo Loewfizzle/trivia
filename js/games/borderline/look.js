@@ -85,8 +85,8 @@ export function cssOf(l) {
 }
 export const FIELDS = Object.freeze({ PIC, PAGE, TITLE });
 
-/** the borders' width on the page (pt): from space, close up, the block's own rim */
-export const WIDTH = Object.freeze({ far: 0.8, near: 1.35, rim: 2.3, foot: 1.3, pick: 2 });
+/** the borders' width on the page (pt): from space, close up, the block's own rim · `small`: the eight small states' borders in the open box, while they are to be found */
+export const WIDTH = Object.freeze({ far: 0.8, near: 1.35, rim: 2.3, foot: 1.3, pick: 2, small: 2 });
 /** the tiers: pixels a page pixel + the glow */
 export const TIERS = Object.freeze([{ dpr: 1.5, glow: false }, { dpr: 2, glow: true }, { dpr: 3, glow: true }]);
 /** how tall the raised block stands (the globe's radius = 1) for a country of radius r; one in four pieces or more stands lower, or its walls would hide each other */

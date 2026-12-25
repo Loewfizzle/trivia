@@ -10,7 +10,7 @@ import { createRun, step, start, answer, skip, partOf, askOf, longOf, kindOf, le
 import { FIND_AT, farRun, stepOf, hear, land, clockIs } from './steps.js';
 import { spacePose, openPose, stopPose, askPose, trip, mix, glide, easy, dirOf, eyeOf, lonLat, clamp, lerp, smooth, between, spot, ground } from './camera.js';
 import { AT, LEAN, leanPose, outlines, pick, lens, over, heartOf, project, within, apart } from './table.js';
-import { createFingers, createBox } from './finger.js';
+import { createFingers, createBox, REST } from './finger.js';
 import { plan } from './names.js';
 import { spinPlan, level, pop, richOf } from './casino.js';
 import { createAmerica } from './america.js';
@@ -277,10 +277,10 @@ export function createStage(app, o = {}) {
   const F = { on: false, id: 0, x: 0, y: 0, t: 0, vx: 0, vy: 0, far: 0 }, T2 = createFingers();
   let LK = 1, LX = 0, LY = 0, aim = null;      // (THE LENS: how near, round which place of the page · the state under the finger that aims)
   /** the lens + the box shut, every finger forgotten, at once */
-  function unlens() { T2.clear(); T2.shut(); LK = T2.near = 1; aim = null; BX.clear(); way_ = null; if (A && A.L) { A.live = A.L; A.close = A.open = 0; A.pane = null; hud.box(A.L.frame, 0, false); A.hover(null); } }
+  function unlens() { T2.clear(); T2.shut(); LK = T2.near = 1; aim = null; BX.clear(); way_ = null; if (A && A.L) { A.live = A.L; A.close = A.open = A.eight = 0; A.pane = null; hud.box(A.L.frame, 0, false); A.hover(null); } }
   /**
    * THE NORTHEAST'S BOX (finger.js#createBox says whether it is open): it grows from where its sheet + its frame stand NOW to the whole room over the panel, and back; the camera goes with it, nothing is laid out again. `way_`
-   * = the way it is on: from → to, each { pt, tilt, at: where the sheet's middle stands, F: its frame, close: how far the lens was open, open }. The lens and the box are never open together
+   * = the way it is on: from → to, each { pt, tilt, at: where the sheet's middle stands, F: its frame, close: how far the lens was open, open }. The box open to find states has the lens too, over its own sheet (THE ZOOM IN IT): it goes with the box
    */
   const BX = createBox(calm); let way_ = null;
   function box(on) {
@@ -294,6 +294,7 @@ export function createStage(app, o = {}) {
     } if (u >= 1 && !BX.on) { way_ = null; A.pane = null; }
   }
   let boxed = null;      // (the finger on the end's boxes)
+  const zoomed = t => !!way_ && BX.ready(t) && A.open === 1;      // (the box stands open: the lens may come in it)
   const finding = () => run && run.phase === 'find' && A, big = () => LK > 1.001 || T2.open || !!T2.pinch, small = key => !!key && !!usa.info.states[key].ne;
   /** which state a place of the page means: in the open box · on the big map, never in the small box (a finger there opens it) */
   const under = (x, y) => (y > view.bottom + 6 || y < view.top - 4 ? null : way_ ? (BX.ready(now()) && within(A.L.open.frame, x, y) ? pick(A.live, usa.info, A.lines, x, y, 'ne') : null) : big() && (T2.open || (T2.aim && T2.aim.main)) ? pick(A.live, usa.info, A.lines, x, y, 'main') : within(A.L.frame, x, y, 2) ? null : pick(A.L, usa.info, A.lines, x, y));
@@ -302,7 +303,7 @@ export function createStage(app, o = {}) {
   const meant_ = () => (way_ || !small(aim) ? aim : null);
   const down = e => {
     if (e.target.closest('.bl-lab')) return; const btn = e.target.closest('button, a'); if (run.phase === 'end' && !btn && e.isPrimary && hud.last.down(e.clientX, e.clientY)) { boxed = e.pointerId; return; } if (!G) return;
-    if (finding()) { const x = e.clientX, y = e.clientY; if (T2.down(e.pointerId, x, y, now(), btn || y > view.bottom + 6 ? 'off' : way_ ? (BX.ready(now()) ? 'sheet' : 'off') : T2.open ? 'map' : within(A.L.frame, x, y, 4) ? 'box' : y < A.L.frame.y - 4 ? 'map' : 'side', e.isPrimary)) { snd.play('tap'); box(true); } aimed(); return; }
+    if (finding()) { const x = e.clientX, y = e.clientY; if (T2.down(e.pointerId, x, y, now(), btn || y > view.bottom + 6 ? 'off' : way_ ? (BX.ready(now()) ? 'sheet' : 'off') : T2.open ? 'map' : within(A.L.frame, x, y, 4) ? 'box' : y < A.L.frame.y - 4 ? 'map' : 'side', e.isPrimary, !way_ && !T2.open && LK < 1.02 ? A.L.spot : null)) { snd.play('tap'); box(true); } aimed(); return; }
     if (btn) return; F.on = true; F.id = e.pointerId; F.x = F.x0 = e.clientX; F.y = F.y0 = e.clientY; F.t = e.timeStamp; F.vx = F.vy = F.far = 0;
   };
   const move = e => {
@@ -314,8 +315,8 @@ export function createStage(app, o = {}) {
   const up = e => {
     if (e.pointerId === boxed) { boxed = null; hud.last.up(e.clientX, e.clientY, e.type === 'pointerup'); return; }
     const ok = e.type === 'pointerup'; if (finding()) {
-      const key = aim, met = T2.aim && T2.aim.met, meant = T2.up(e.pointerId, ok); aimed(); if (!meant) return;
-      if (way_) { if (key) put(key); else if (!met && BX.ready(now()) && within(A.L.open.frame, e.clientX, e.clientY)) { snd.play('tap'); box(false); } } else if (small(key)) { snd.play('tap'); box(true); } else if (key) put(key); return;      // (open sea, touched and left: shut)
+      const key = aim, met = T2.aim && T2.aim.met, near_ = T2.open || (T2.aim && now() - T2.aim.since > REST), meant = T2.up(e.pointerId, ok); aimed(); if (!meant) return;
+      if (way_) { if (key) put(key); else if (!met && BX.ready(now()) && within(A.L.open.frame, e.clientX, e.clientY)) { snd.play('tap'); if (near_) T2.shut(); else box(false); } } else if (small(key)) { snd.play('tap'); box(true); } else if (key) put(key); return;      // (open sea, touched and left: the zoom shuts, then the box)
     } T2.up(e.pointerId, false);
     if (!F.on || e.pointerId !== F.id) return; F.on = false; const quick = e.timeStamp - F.t < 90;
     if (run.phase === 'open' && quick && F.far > 24 && Math.abs(F.vx) > 0.55 && Math.abs(F.vx) > Math.abs(F.vy) * 0.8) { go(F.vx > 0 ? -1 : 1); return; }
@@ -397,11 +398,11 @@ export function createStage(app, o = {}) {
     settle(t); missed(t); if (ch.kick.late && t < ch.kick.at) ch.kick.v = 0;
     if (A && usaOn) {      // (the lens: while a finger rests on the big map, or as two have opened it)
       if (BX.goes(t, T2.count() > 0)) box(false); if (P === 'show' || (P === 'gold' && BX.on)) { const w = P === 'show' && A.wide(run, t, BX.on); if (w !== BX.on) box(w); } boxFrame(t); if (way_ && T2.aim) aimed();
-      const k = P === 'find' && !way_ ? T2.want(t, calm) : 1; if (!way_ && (k !== LK || LK > 1)) {
+      const inBox = zoomed(t), k = P === 'find' && (!way_ || inBox) ? T2.want(t, calm) : 1; if ((!way_ || inBox) && (k !== LK || LK > 1)) {
         if (LK < 1.01) { const c = T2.open || T2.pinch ? T2 : T2.aim; if (c) { LX = c.x; LY = c.y; } } LK = calm ? k : LK + (k - LK) * Math.min(1, dt * (T2.pinch ? 24 : 13)); if (Math.abs(LK - k) < 0.004) LK = k; T2.near = LK;
-        A.live = LK > 1 ? lens(A.L, LX, LY, LK) : A.L; A.close = smooth((LK - 1) / 0.35); if (P === 'find' || P === 'fheld' || P === 'show') pose = { ...A.live.pose }; aimed(); hud.over(LK < 1.02 && ['fask', 'find', 'fheld', 'show', 'gold'].includes(P));
+        const base = inBox ? A.L.open : A.L; A.live = LK > 1 ? lens(base, LX, LY, LK) : base; if (!inBox) A.close = smooth((LK - 1) / 0.35); if (P === 'find' || P === 'fheld' || P === 'show') pose = { ...A.live.pose }; aimed(); if (!inBox) hud.over(LK < 1.02 && ['fask', 'find', 'fheld', 'show', 'gold'].includes(P));
       }
-      if (P === 'fly' && u > 0.88) hud.over(true);      // (its frame arrives with it)
+      A.eight = P === 'find' ? A.open : Math.max(0, Math.min(A.eight, A.open) - dt * 4); if (P === 'fly' && u > 0.88) hud.over(true);      // (its frame arrives with it)
     }
     soft += ((['fask', 'find', 'fheld', 'show', 'gold'].includes(P) || (P === 'fly' && u > 0.88) ? 0 : 1) - soft) * Math.min(1, dt * 9);
     const dlon = Math.abs(Math.atan2(Math.sin(pose.lon - was.lon), Math.cos(pose.lon - was.lon))), moving = P === 'spin' && T && !calm;
@@ -413,7 +414,7 @@ export function createStage(app, o = {}) {
     show.sky = ch.mood.v * (usaOn ? smooth(show.wave / Math.max(0.1, A ? A.edge * 0.8 : 1)) : 1);
     if (P === 'turn' && !golden && t > waveOn) { const g = ground(pose, view.w * 0.5, view.bottom + 30, view.w, view.h); if (!g || between(g, M().head.c) < show.wave) setGold(true); } if (P === 'gold' && !golden && show.wave > 0.42) setGold(true);
     show.glowing = Math.max(ch.fill.v, ch.burst.v) * clamp(ch.lift.v); show.hollow = ch.fill.v > 0.02 || ch.burst.v > 0 ? 0 : 1; show.slide = P === 'open' ? 0 : 0.1 * smooth(near);
-    if (A && ((usaOn && P !== 'end') || show.flat > 0)) { A.frame(run, t, show); show.usa = { ...A.look, flat: show.flat, ne: ch.ne.v, close: A.close, open: A.open, pane: ['fask', 'find', 'fheld', 'show', 'gold'].includes(P) && (way_ || LK === 1) ? paneOf(A.pane || A.L.frame) : null, burst: ch.burst.v, race: ch.race.v, kick: ch.kick.v, soft }; } else show.usa = null; if (!show.usa) show.flat = 0;
+    if (A && ((usaOn && P !== 'end') || show.flat > 0)) { A.frame(run, t, show); show.usa = { ...A.look, flat: show.flat, ne: ch.ne.v, close: A.close, open: A.open, eight: A.eight, pane: ['fask', 'find', 'fheld', 'show', 'gold'].includes(P) && (way_ || LK === 1) ? paneOf(A.pane || A.L.frame) : null, burst: ch.burst.v, race: ch.race.v, kick: ch.kick.v, soft }; } else show.usa = null; if (!show.usa) show.flat = 0;
     snd.frame(run, t, show); if (names && names.job && !usaOn && ['ask', 'q', 'held', 'tell'].includes(P)) think(P === 'tell' ? 1e9 : 2); hud.nearBy(ch.names.v);
     if (mute) return; G.frame(pose, show); if (['q', 'ask', 'find', 'fask'].includes(P) || (live && !run.told && (P === 'held' || P === 'fheld'))) hud.clock(run, t);
     labels();

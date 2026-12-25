@@ -1,7 +1,7 @@
 // BORDERLINE — THE FLAT MAP'S SHADERS (docs/borderline.md "THE AMERICA MAP"). Every point knows two places: on the globe and on the table; `uFlat` (0 … 1) lays the land out from one to
 // the other, the middle first. A state's own numbers (how high, how full, lit, the wrong pick) come from a small picture, so all fifty are one drawing.
 import { SHARED, DRAW } from './glsl.js';
-/** uSt: row 0 = high (0 … 1), full, lit, picked · row 1 = its square on the distance picture: middle x y, half its side, its deepest place · row 2 = pale (1: placed or missed, 0: right), the flash of a wrong pick */
+/** uSt: row 0 = high (0 … 1), full, lit, picked · row 1 = its square on the distance picture: middle x y, half its side, its deepest place · row 2 = pale (1: placed or missed, 0: right), the flash of a wrong pick, is it one of the eight small ones of the Northeast */
 const PLACE = /* glsl */`
 uniform mat4 uVP; uniform vec3 uFT, uFE, uFN; uniform vec4 uPut; uniform vec4 uMid; uniform float uFlat, uHigh; uniform sampler2D uSt;
 vec2 onTable(vec2 p) { return vec2(uPut.x * p.x - uPut.y * p.y + uPut.z, uPut.y * p.x + uPut.x * p.y + uPut.w); }
@@ -15,8 +15,8 @@ vec4 st(float id, int row) { return texelFetch(uSt, ivec2(int(id + 0.5), row), 0
 const FLAT_MOOD = /* glsl */`
 uniform vec2 uFrom; uniform vec4 uWin, uPane; uniform float uShow, uSoft; varying vec3 vClip;
 float flatAng(vec2 q) { return length(q - uFrom); }
-/* the blown-up sheet is a window: what lies outside it is not there; without its frame it fades out at the sides. While its frame stands on the page (uPane, −1 … 1) that is the window, to the pixel */
-float inWindow(vec2 q) { if (uPane.z > uPane.x) { vec2 n = vClip.xy / vClip.z; return step(uPane.x, n.x) * step(n.x, uPane.z) * step(uPane.y, n.y) * step(n.y, uPane.w); } if (uWin.z <= uWin.x) return 1.0; vec2 w = vec2(mix(0.004, 0.075, uSoft)), a = smoothstep(vec2(0.0), w, q - uWin.xy), b = smoothstep(vec2(0.0), w, uWin.zw - q); return a.x * a.y * b.x * b.y; }
+/* the blown-up sheet is a window: what lies outside it is not there; without its frame it fades out at the sides — past the glass (0.021 on each side, clear of Alaska at every size), so the fade never reaches one of the eight. While its frame stands on the page (uPane, −1 … 1) that is the window, to the pixel */
+float inWindow(vec2 q) { if (uPane.z > uPane.x) { vec2 n = vClip.xy / vClip.z; return step(uPane.x, n.x) * step(n.x, uPane.z) * step(uPane.y, n.y) * step(n.y, uPane.w); } if (uWin.z <= uWin.x) return 1.0; float o = 0.021 * uSoft; vec2 w = vec2(mix(0.004, 0.029, uSoft)), a = smoothstep(vec2(0.0), w, q - uWin.xy + o), b = smoothstep(vec2(0.0), w, uWin.zw - q + o); return a.x * a.y * b.x * b.y; }
 `;
 /** THE LAND: the glass plates as they lie (uPart 0), their sides (1), and the states that stand up: tops (2) + walls (3) */
 export const LAND_V = SHARED + PLACE + /* glsl */`
@@ -28,15 +28,15 @@ void main() {
 }`;
 export const LAND_F = SHARED + DRAW + FLAT_MOOD + /* glsl */`
 varying vec2 vP, vQ; varying vec3 vX, vN; varying float vUp; flat varying vec4 vA, vB; flat varying float vId; flat varying vec3 vHot;
-uniform vec4 uPut; uniform sampler2D uSt, uSq, uCity, uRelief; uniform vec4 uCityAt; uniform vec3 uLamp; uniform vec4 uCur; uniform vec2 uCap; uniform float uPart, uGlow, uPitch, uKick, uSheet, uTime; uniform float uAct[6];
+uniform vec4 uPut; uniform sampler2D uSt, uSq, uCity, uRelief; uniform vec4 uCityAt; uniform vec3 uLamp; uniform vec4 uCur; uniform vec2 uCap; uniform float uPart, uGlow, uPitch, uKick, uSheet, uTime, uEight; uniform float uAct[6];
 /* the distance from a state's border, on its own square: 1 = its deepest place, 0 = the border, −1 = as far outside */
 float sdOf(vec4 b, float id, vec2 p, out float in_) { vec2 c = (p - b.xy) / b.z; in_ = step(max(abs(c.x), abs(c.y)), 0.97); float i = id - 1.0; vec2 cell = vec2(mod(i, 10.0), floor(i / 10.0 + 0.001)); return (texture2D(uSq, (cell + 0.5 + 0.5 * vec2(c.x, -c.y)) * vec2(0.1, 0.2)).r * 255.0 - 128.0) / 127.0; }
 void main() {
   float a = flatAng(vQ), md = moodAt(a), cr = crest(a), lime = limeAt(a), win = inWindow(vQ) * uShow, own_, pp = paperAt(md); if (win < 0.004) discard;
   float k = length(uPut.xy), sd = clamp(sdOf(vB, vId, vP, own_), -1.0, 1.0), pt = max(fwidth(vQ.x), fwidth(vQ.y));
   if (uPart < 1.5) {
-    vec3 ground = mix(uLandA, uLandB, md), dotC = mix(uDotsA, uDotsB, md), edgeC = mix(uEdgeA, uEdgeB, md), N = normalize(vX);
-    if (uPart > 0.5) { vec3 c = lay(mix(edgeC * 0.62, ground, 0.35) * mix(0.25 + 0.75 * vUp, 0.78 + 0.22 * vUp, pp), mix(uEdgeA, uLineB, 0.8), cr * 0.3, pp); gl_FragColor = vec4((uGlow > 0.5 ? c * 0.10 * (1.0 - pp) : c) * win, uGlow > 0.5 ? 0.0 : win); return; }
+    vec4 more = texelFetch(uSt, ivec2(int(vId + 0.5), 2), 0); float far_ = 0.5 * uEight * (1.0 - more.z); vec3 sea = mix(uSeaA, uSeaB, md), ground = mix(uLandA, uLandB, md), dotC = mix(uDotsA, uDotsB, md), edgeC = mix(uEdgeA, uEdgeB, md), N = normalize(vX);
+    if (uPart > 0.5) { vec3 c = lay(mix(edgeC * 0.62, ground, 0.35) * mix(0.25 + 0.75 * vUp, 0.78 + 0.22 * vUp, pp), mix(uEdgeA, uLineB, 0.8), cr * 0.3, pp); c = mix(c, sea, far_); gl_FragColor = vec4((uGlow > 0.5 ? c * 0.10 * (1.0 - pp) : c) * win, uGlow > 0.5 ? 0.0 : win); return; }
     float lon = atan(N.x, N.z) / 6.2831853 + 0.5, la = 0.5 + asin(clamp(N.y, -1.0, 1.0)) / 3.14159265; vec2 cu = (vec2(lon, la) - uCityAt.xy) / (uCityAt.zw - uCityAt.xy);
     float li = lon < uCityAt.z ? texture2D(uCity, vec2(cu.x, 1.0 - cu.y)).r : 0.0, rel = (texture2D(uRelief, vec2(lon, 1.0 - la)).r - 0.5) * 2.0;
     vec2 g = vQ / uPitch; float dt = 0.0;
@@ -45,12 +45,12 @@ void main() {
     else if (uSurf == 2) dt = max(rule(g.x * 0.36, fwidth(g.x) * 0.36, 0.8 * uPt), rule(g.y * 0.36, fwidth(g.y) * 0.36, 0.8 * uPt));
     else if (uSurf == 4) { float v = g.y * 0.72 + g.x * 0.5, dark = clamp(0.36 - rel * 1.5, 0.0, 1.0); dt = rule(v, fwidth(v), uPt * mix(0.35, 1.7, dark)) * mix(0.45, 1.0, dark); }
     else if (uSurf == 5) rel += facet(vec2(g.x * 0.24 + g.y * 0.135, g.y * 0.24)) * 0.8;
-    float edge = exp(-max(sd, 0.0) * vB.w * k / 0.0065), shade = 0.0, st2 = texelFetch(uSt, ivec2(int(vId + 0.5), 2), 0).y; vec3 glow = vec3(0.0);
+    float edge = exp(-max(sd, 0.0) * vB.w * k / 0.0065), shade = 0.0, st2 = more.y; vec3 glow = vec3(0.0);
     for (int i = 0; i < 6; i++) { float id = uAct[i]; if (id < 0.5 || abs((abs(id - 2.0) < 0.5 ? 1.0 : abs(id - 11.0) < 0.5 ? 2.0 : 0.0) - uSheet) > 0.5) continue; vec4 A = texelFetch(uSt, ivec2(int(id + 0.5), 0), 0), B = texelFetch(uSt, ivec2(int(id + 0.5), 1), 0); float w = 0.013 / k, in1, in2, s1 = sdOf(B, id, vP, in1) * B.w, s2 = sdOf(B, id, vP + vec2(-0.012, 0.017) / k, in2) * B.w; float lim = smoothstep(-0.98, -0.6, s1 / B.w);
       glow += in1 * lim * exp(-max(0.0, -s1) / w) * A.x * (0.12 + 0.5 * A.y) * mix(uHot, uPale, texelFetch(uSt, ivec2(int(id + 0.5), 2), 0).x); shade = max(shade, in2 * smoothstep(-0.98, -0.6, s2 / B.w) * smoothstep(-w * 0.8, w * 0.3, s2) * A.x); }
-    if (uGlow > 0.5) { vec3 c = mix(uLightsA, uLightsB, md) * li * 0.55 + mix(uEdgeA, uLineB, 0.8) * cr * 0.55 + uHot * lime * 0.5 + uPale * vA.z * 0.22 + glow * 0.22 + edgeC * edge * 0.10; gl_FragColor = vec4(c * win * (1.0 - pp), 0.0); return; }
+    if (uGlow > 0.5) { vec3 c = mix(uLightsA, uLightsB, md) * li * 0.55 + mix(uEdgeA, uLineB, 0.8) * cr * 0.55 + uHot * lime * 0.5 + uPale * vA.z * 0.22 + glow * 0.22 + edgeC * edge * 0.10; gl_FragColor = vec4(c * win * (1.0 - pp) * (1.0 - far_ * (1.0 - vA.z)), 0.0); return; }
     vec3 o = lay(lay(mix(ground * (1.12 + rel * 0.85 * uHow.x), hill(ground, dotC, rel * uHow.x), pp), dotC, dt * 0.46 * uHow.y, pp), edgeC, edge * 0.55, pp) + mix(uLightsA, uLightsB, md) * (1.0 - pp) * smoothstep(0.04, 0.8, li) * (0.30 + dt * 1.1);
-    o = mix(o, o * uShadeA * pp, 0.62 * shade); o += glow * 0.34 * (1.0 - pp); o = mix(o, uPale * mix(0.72, 1.0, pp), vA.z * mix(0.42 + 0.3 * edge, 1.0, pp)); o = mix(o, uPickC * mix(0.8, 1.0, pp), st2 * 0.72);
+    o = mix(o, o * uShadeA * pp, 0.62 * shade); o = mix(o, sea, far_); o += glow * 0.34 * (1.0 - pp); o = mix(o, uPale * mix(0.72, 1.0, pp), vA.z * mix(0.42 + 0.3 * edge, 1.0, pp)); o = mix(o, uPickC * mix(0.8, 1.0, pp), st2 * 0.72);
     o = lay(lay(o, mix(mix(uEdgeA, uLineB, 0.85), uCrestC, pp), cr * mix(0.55 + dt * 0.5, 1.0, pp), pp), uHot, lime * (0.24 + dt * 0.35), pp); gl_FragColor = vec4(o * win, win); return;
   }
   /* THE STATES THAT STAND: as a country's block (glsl.js BLOCK_F) */
@@ -65,16 +65,16 @@ void main() {
 }`;
 /** THE RIBBONS of the flat map: uKind 0 = the borders on the ground, 1 = the outline of a state that stands, 2 = the wrong pick's dashes. aA.zw: on?, how far along (for the dashes) */
 export const RIB_V = SHARED + PLACE + FLAT_MOOD + /* glsl */`
-attribute vec4 aA, aB, aXA, aXB, aIds; uniform vec2 uRes; uniform vec4 uCur; uniform vec3 uRimC, uHollowA, uHollowB; uniform float uKind, uWide, uThin, uDash, uGlow; varying vec2 vQ; varying float vSide, vWide, vLen, vAlong, vFade, vDash; varying vec3 vCol;
+attribute vec4 aA, aB, aXA, aXB, aIds; uniform vec2 uRes; uniform vec4 uCur; uniform vec3 uRimC, uHollowA, uHollowB; uniform float uKind, uWide, uThin, uDash, uGlow, uEight, uSmall; varying vec2 vQ; varying float vSide, vWide, vLen, vAlong, vFade, vDash; varying vec3 vCol;
 void main() {
-  vQ = vec2(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vSide = vWide = vLen = vAlong = vFade = vDash = 0.0; vCol = vec3(0.0); vClip = gl_Position.xyw; if (aA.z < 0.5) return; vec4 s0 = st(aIds.x, 0), s1 = st(aIds.y, 0); float e = position.x, side = position.y, z = 0.0008, w = uWide * uThin, show = uShow;
-  if (uKind < 0.5) { float coast = aIds.y < 0.5 ? 1.0 : 0.0; w *= mix(1.0, 1.35, coast); show *= mix(0.74, 1.0, coast); } else if (uKind < 1.5) { z = uHigh * s0.x + 0.0006; show *= min(1.0, s0.x * 3.0); if (uCur.x > 0.5 && abs(aIds.x - uCur.x) > 0.5) { show *= 0.5; w *= 0.6; } } else { show *= s0.w; z = uHigh * s0.x + 0.0016; } if (show < 0.004) return;
+  vQ = vec2(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vSide = vWide = vLen = vAlong = vFade = vDash = 0.0; vCol = vec3(0.0); vClip = gl_Position.xyw; if (aA.z < 0.5) return; vec4 s0 = st(aIds.x, 0), s1 = st(aIds.y, 0); float e = position.x, side = position.y, z = 0.0008, w = uWide * uThin, show = uShow, eight = 0.0;
+  if (uKind < 0.5) { float coast = aIds.y < 0.5 ? 1.0 : 0.0; w *= mix(1.0, 1.35, coast); show *= mix(0.74, 1.0, coast); if (uEight > 0.0) { eight = max(st(aIds.x, 2).z, st(aIds.y, 2).z); w = mix(w, max(w, uSmall), uEight * eight); show = mix(show, uShow, uEight * eight); } } else if (uKind < 1.5) { z = uHigh * s0.x + 0.0006; show *= min(1.0, s0.x * 3.0); if (uCur.x > 0.5 && abs(aIds.x - uCur.x) > 0.5) { show *= 0.5; w *= 0.6; } } else { show *= s0.w; z = uHigh * s0.x + 0.0016; } if (show < 0.004) return;
   vec2 pa = uMid.xy + aA.xy / 32767.0 * uMid.z, pb = uMid.xy + aB.xy / 32767.0 * uMid.z, q = onTable(mix(pa, pb, e)); vec4 ca = uVP * vec4(laid(pa, aXA.xyz, z), 1.0), cb = uVP * vec4(laid(pb, aXB.xyz, z), 1.0); if (ca.w < 0.0004 || cb.w < 0.0004) return;
   float a = flatAng(q), md = moodAt(a), cr = crest(a), lime = limeAt(a), lit = uKind < 0.5 ? max(s0.z, s1.z) : 0.0; w *= 1.0 + 0.7 * min(1.0, cr + lime + lit);
   vec2 sa = ca.xy / ca.w * uRes * 0.5, sb = cb.xy / cb.w * uRes * 0.5, d = sb - sa; float l = length(d); d = l > 0.0001 ? d / l : vec2(1.0, 0.0); float half_ = w * 0.5 + 0.9;
   vec4 c = e < 0.5 ? ca : cb; vec2 off = vec2(-d.y, d.x) * side * half_ + d * (e < 0.5 ? -half_ : half_); gl_Position = c + vec4(off / uRes * 2.0 * c.w, 0.0, 0.0); vClip = gl_Position.xyw;
   vSide = side * half_; vWide = w * 0.5; vLen = l; vAlong = e < 0.5 ? -half_ : l + half_; vFade = show; vQ = q; vDash = (e < 0.5 ? aA.w : aA.w + length(aB.xy - aA.xy)) * uDash;
-  vCol = mix(uLineA, uLineB, md); vCol = mix(vCol, uCrestC, min(1.0, cr)); vCol = mix(vCol, uHot, min(1.0, lime * 0.9)); vCol = mix(vCol, uLitC, lit); if (uKind > 0.5) vCol = uKind > 1.5 ? uPickC : uCur.x > 0.5 && abs(aIds.x - uCur.x) > 0.5 ? mix(uHot, uPale, st(aIds.x, 2).x) : mix(uRimC, mix(uHollowA, uHollowB, md), st(aIds.x, 2).x * (1.0 - st(aIds.x, 0).y)); if (uGlow > 0.5) vCol *= 1.0 - paperAt(md);      /* (a capital is asked: only its state keeps the white edge) */
+  vCol = mix(uLineA, uLineB, md); if (uKind < 0.5 && uEight > 0.0) { float pp = paperAt(md); vCol = eight > 0.5 ? mix(vCol, vec3(1.0 - pp), mix(0.6, 0.45, pp) * uEight) : mix(vCol, mix(uSeaA, uSeaB, md), 0.5 * uEight); } vCol = mix(vCol, uCrestC, min(1.0, cr)); vCol = mix(vCol, uHot, min(1.0, lime * 0.9)); vCol = mix(vCol, uLitC, lit); if (uKind > 0.5) vCol = uKind > 1.5 ? uPickC : uCur.x > 0.5 && abs(aIds.x - uCur.x) > 0.5 ? mix(uHot, uPale, st(aIds.x, 2).x) : mix(uRimC, mix(uHollowA, uHollowB, md), st(aIds.x, 2).x * (1.0 - st(aIds.x, 0).y)); if (uGlow > 0.5) vCol *= 1.0 - paperAt(md);      /* (a capital is asked: only its state keeps the white edge) */
 }`;
 export const RIB_F = SHARED + FLAT_MOOD + /* glsl */`
 uniform float uKind, uGlow; uniform float uGlowBy; varying vec2 vQ; varying float vSide, vWide, vLen, vAlong, vFade, vDash; varying vec3 vCol;

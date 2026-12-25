@@ -1,5 +1,5 @@
 // BORDERLINE — THE FINGERS ON THE MAP (docs/borderline.md "PLAYING AMERICA"): PURE. One finger AIMS (what it means is lit; lifting it places), two fingers PINCH (the lens opens round
-// their middle and stays), and nothing is ever placed until every finger is up and a new one comes. The stage hands in what the phone said; this says what it means.
+// their middle and stays), and nothing is ever placed until every finger is up and a new one comes. The same in THE OPEN BOX (the Northeast's), with a zoom of its own. The stage hands in what the phone said; this says what it means.
 /** how near the map comes: while one finger rests on it · once two have opened it */
 export const LENS = 1.8, ZOOM = 2, REST = 170;
 /** THE BOX (the Northeast's): how long it grows + shrinks · how long a state that was placed in it stands there before it goes by itself */
@@ -10,15 +10,16 @@ export function createFingers() {
   const down = new Map(), F = {
     /** the lens is open and stays (a pinch) · its place on the page · how near a pinch wants it · `near`: how near it IS (the stage says so: a pinch goes on from there) */
     open: false, x: 0, y: 0, k: 1, near: 1,
-    /** the one finger that aims: { id, x, y, since, main (it came down on the big map) } or null */
+    /** the one finger that aims: { id, x, y, since, main (it came down on the big map), zooms (there, or in the open box: resting, it brings the map nearer) } or null */
     aim: null, blocked: false, pinch: null,
     /** a finger comes down: `on` = 'map' (the big one), 'side' (Alaska, Hawaii), 'sheet' (in the open box), 'off' (a button, the header, a box that is still moving), 'box' (the small box) → true: THE BOX OPENS.
-     *  That first touch only opens it, whatever it turns into (a tap, a hold, a pinch): nothing it does is meant until every finger is up */
-    down(id, x, y, at, on = 'map', first = false) {
+     *  That first touch only opens it, whatever it turns into (a tap, a hold, a pinch): nothing it does is meant until every finger is up. `spot`: the Northeast's place on the big map, while that is not zoomed:
+     *  two fingers with their middle in it open the box too */
+    down(id, x, y, at, on = 'map', first = false, spot = null) {
       if (first) F.clear();      // (the phone's own first finger: whatever was left over from before is gone)
       const opens = on === 'box' && !down.size && !F.blocked; down.set(id, { x, y, on }); if (down.size > 1 || on === 'box' || on === 'off') { F.aim = null; F.blocked = true; } if (opens) { F.shut(); return true; }
-      if (down.size === 1 && !F.blocked) F.aim = { id, x, y, since: at, main: on === 'map' };
-      if (down.size === 2) { const [a, b] = [...down.values()], x_ = (a.x + b.x) / 2, y_ = (a.y + b.y) / 2; if (a.on === 'map' && b.on === 'map') { F.pinch = { d: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)), from: F.open ? ZOOM : F.near }; if (!F.open) { F.x = x_; F.y = y_; } F.k = F.pinch.from; } }
+      if (down.size === 1 && !F.blocked) F.aim = { id, x, y, since: at, main: on === 'map', zooms: on === 'map' || on === 'sheet' };
+      if (down.size === 2) { const [a, b] = [...down.values()], x_ = (a.x + b.x) / 2, y_ = (a.y + b.y) / 2; if (spot && a.on !== 'off' && b.on !== 'off' && x_ >= spot.x && x_ <= spot.x + spot.w && y_ >= spot.y && y_ <= spot.y + spot.h) { F.shut(); return true; } if (a.on === b.on && (a.on === 'map' || a.on === 'sheet')) { F.pinch = { d: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)), from: F.open ? ZOOM : F.near }; if (!F.open) { F.x = x_; F.y = y_; } F.k = F.pinch.from; } }
       if (down.size > 2) end(); return false;
     },
     move(id, x, y) {
@@ -33,8 +34,8 @@ export function createFingers() {
     shut() { F.open = false; F.pinch = null; F.k = 1; },
     /** no finger is on the page any more */
     clear() { down.clear(); F.aim = null; F.blocked = false; if (F.pinch) end(); },
-    /** how near the map should be at `now`, and is only the big map meant */
-    want(now, calm = false) { return F.pinch ? (calm ? (opened() ? ZOOM : 1) : F.k) : F.open ? ZOOM : F.aim && F.aim.main && now - F.aim.since > REST ? LENS : 1; },
+    /** how near the map should be at `now` */
+    want(now, calm = false) { return F.pinch ? (calm ? (opened() ? ZOOM : 1) : F.k) : F.open ? ZOOM : F.aim && F.aim.zooms && now - F.aim.since > REST ? LENS : 1; },
     count: () => down.size,
   };
   /** the pinch is over: open or shut, never half way */

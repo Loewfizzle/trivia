@@ -11,7 +11,7 @@ const KEYS = ['lift', 'fill', 'lit', 'pick', 'pale', 'flash'], spring = u => { u
 export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   const C = Array.from({ length: 51 }, () => KEYS.map(() => ({ v: 0, a: 0, b: 0, at: 0, ms: 0, e: smooth }))), idOf = key => usa.info.states[key].id, show = { show: 1, cur: 0, cap: [0, 0], from: [0, 0], heart: [0, 0] };
   const to = (key, k, b, ms = 0, wait = 0, e = smooth) => { const c = C[idOf(key)][KEYS.indexOf(k)]; c.a = c.v; c.b = b; c.at = now() + wait; c.ms = calm ? Math.min(ms, 200) : ms; c.e = e; if (!ms && !wait) c.v = b; };
-  const api = { L: null, live: null, lines, edge: 0.95, look: show, close: 0, open: 0 };      // (close: the lens is open · open: the Northeast's box is, 0 … 1)
+  const api = { L: null, live: null, lines, edge: 0.95, look: show, close: 0, open: 0, eight: 0 };      // (close: the lens is open · open: the Northeast's box is · eight: in it the eight small ones stand out, 0 … 1)
   let plated = false, jobs = [], run = null, hov = null, shown = 0, path = [], hopAt = 0, hops = [0], lastHop = -1;
   const flash = (key, v = 1) => { to(key, 'lit', v, 0); }, dim = (key, ms = 260) => to(key, 'lit', 0, ms);
   /** the table at this size */
@@ -136,13 +136,15 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
     }
     rooms.set(id, side); return side;
   }
+  /** the box zoomed: a name beside its state stays beside it as that grows (`d`: how far off it stood, `half`: half the name) — a state outside the frame has none */
+  const wide = (d, half, Z) => d + Math.sign(d) * Math.max(0, Math.abs(d) - half) * (Z - 1);
   /** the names on the map: each over its own state (or beside it); two that would meet step apart. With the lens open only the big map's own names stay */
   api.labels = (r, G_, view) => {
     const tg = hud.tags; if (['find', 'fheld', 'show', 'fask'].includes(r.phase)) {
       const list = [], e = api.open; for (let i = 0; i < r.states.length; i++) for (const k of [`s${i}`, `p${i}`]) if (tg[k].on) {
         const key = k[0] === 's' ? api.at[i] : r.find.put[i], S_ = key && usa.info.states[key], t = tg[k]; let p = null, F_ = null;
         if (key && (S_.ne || (e > 0.02 && shown_[key]))) {      // (on the Northeast's sheet: in its box, wherever that stands now)
-          if (api.close <= 0.02 || e > 0) { const a = boxAtNow(key), s = S_.ne ? spotOf(key, t, api.L) : [0, 0], i_ = tg[`p${i}`].on && r.find.put[i], pair = e > 0 && i_ && api.at[i] && shown_[i_] && shown_[api.at[i]] ? pairOf(api.at[i], tg[`s${i}`], i_, tg[`p${i}`], api.L.open) : null, b = pair ? pair[k[0] === 's' ? 0 : 1] : spotOf(key, t, api.L.open); p = [a[0] + lerp(s[0], b[0], e), a[1] + lerp(s[1], b[1], e)]; if (!S_.ne && !within(api.pane || api.L.frame, p[0], p[1])) p = null; F_ = S_.ne ? api.pane || api.L.frame : null; }
+          if (api.close <= 0.02 || e > 0) { const a = boxAtNow(key), Z = e >= 1 ? api.live.pt / api.L.open.pt : 1, s = S_.ne ? spotOf(key, t, api.L) : [0, 0], i_ = tg[`p${i}`].on && r.find.put[i], pair = e > 0 && i_ && api.at[i] && shown_[i_] && shown_[api.at[i]] ? pairOf(api.at[i], tg[`s${i}`], i_, tg[`p${i}`], api.L.open) : null, b = pair ? pair[k[0] === 's' ? 0 : 1] : spotOf(key, t, api.L.open); p = [a[0] + lerp(s[0], wide(b[0], t.w / 2, Z), e), a[1] + lerp(s[1], wide(b[1], t.hh / 2, Z), e)]; const W_ = api.pane || api.L.frame; if (Z > 1.01) p = within(W_, a[0], a[1]) ? [clamp(p[0], W_.x + t.w / 2 + 3, W_.x + W_.w - t.w / 2 - 3), clamp(p[1], W_.y + t.hh / 2 + 3, W_.y + W_.h - t.hh / 2 - 3)] : null; else if (!S_.ne && !within(W_, p[0], p[1])) p = null; F_ = S_.ne ? W_ : null; }
         } else if (key && !(api.close > 0.02 && S_.sheet !== 'main') && e < 0.02) { const side = roomOf(key, t, view, k[0] === 'p'), B = side && boxAt(key, p_ => at(key, p_, 1)); p = B ? near(B, side, t.w, t.hh) : at(key, null, 1); }
         if (p && api.close > 0.02 && !e && (p[0] < 8 || p[0] > view.w - 8 || p[1] < view.top + 6 || p[1] > view.bottom - 6)) p = null;
         if (!p) hud.place(k, null, view.w); else list.push({ k, F: F_, x: Math.max(t.w / 2 + 6, Math.min(view.w - t.w / 2 - 6, p[0])), y: p[1], w: t.w, h: t.hh });

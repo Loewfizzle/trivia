@@ -8,7 +8,7 @@ import { deal, dealStates, TIERS } from '../js/games/borderline/questions.js';
 import { createRun, step, start, answer, skip, askOf, stateNow, choose, tapState, lockIn, placed, shownOf, scoreOf, leftOf, clockOf, FIND, CLOCK, HOLD, EACH, toldAt, LONG } from '../js/games/borderline/stop.js';
 import { parseBin, sheetsOf } from '../js/games/borderline/maps.js';
 import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, within, MARK, CLOSE, PINS, apart, OWN } from '../js/games/borderline/table.js';
-import { LENS } from '../js/games/borderline/finger.js';
+import { LENS, ZOOM } from '../js/games/borderline/finger.js';
 import { eyeOf, spot } from '../js/games/borderline/camera.js';
 
 const A = new URL('../assets/borderline/', import.meta.url), usa = JSON.parse(readFileSync(new URL('usa.json', A), 'utf8')), buf = readFileSync(new URL('usa.bin', A)), sheets = sheetsOf(parseBin(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)), Object.keys(usa.sheets)), lines = outlines(usa, sheets);
@@ -105,7 +105,7 @@ const rnd = seed => () => { seed = (seed * 48271) % 2147483647; return seed / 21
 const heart = (Q, L, k) => { let x = 0, y = 0, n = 0; const b = boxOf(ne(Q, L, k)); for (let i = b[0]; i <= b[2]; i += 1) for (let j = b[1]; j <= b[3]; j += 1) { const q = offTable(L.put.ne, unproject(Q, i, j)); if (away(own(k, 'ne'), q[0], q[1]) < 0) { x += i; y += j; n++; } } return [x / n, y / n]; };
 const rate = (Q, c, k, d) => { let hit = 0; for (let a = 0; a < 360; a++) if (pick(Q, usa, lines, c[0] + Math.cos(a / 57.29578) * d, c[1] + Math.sin(a / 57.29578) * d, 'ne') === k) hit++; return Math.round(hit / 3.6); };
 /** THE LAND: every point of a state's own land on the page (a point apart): how many mean it, how many somebody else and whom, and does any point deeper than `deep` inside it */
-const ground = (Q, L, k, deep) => { const b = boxOf(ne(Q, L, k)), scale = Math.hypot(L.put.ne[0], L.put.ne[1]) * Q.pt, r = { all: 0, own: 0, lost: 0, to: {} }; for (let x = b[0]; x <= b[2]; x += 1) for (let y = b[1]; y <= b[3]; y += 1) { const q = offTable(L.put.ne, unproject(Q, x, y)), d = away(own(k, 'ne'), q[0], q[1]) * scale; if (d >= 0) continue; const w = pick(Q, usa, lines, x, y, 'ne'); r.all++; if (w === k) r.own++; else { r.to[w] = (r.to[w] || 0) + 1; if (d < -deep) r.lost++; } } return r; };
+const ground = (Q, L, k, deep, by = 1) => { const b = boxOf(ne(Q, L, k)), scale = Math.hypot(L.put.ne[0], L.put.ne[1]) * Q.pt, r = { all: 0, own: 0, lost: 0, to: {} }; for (let x = b[0]; x <= b[2]; x += by) for (let y = b[1]; y <= b[3]; y += by) { const q = offTable(L.put.ne, unproject(Q, x, y)), d = away(own(k, 'ne'), q[0], q[1]) * scale; if (d >= 0) continue; const w = pick(Q, usa, lines, x, y, 'ne'); r.all++; if (w === k) r.own++; else { r.to[w] = (r.to[w] || 0) + 1; if (d < -deep) r.lost++; } } return r; };
 test('THE REACH in the open box: 12 pt off Rhode Island\'s or Delaware\'s middle still means them, every time; every one of the eight is found from its name\'s place and from the middle of its land', () => {
   for (const v of BOXES) {
     const L = layout(usa, v), O = L.open, row = SMALL.map(k => { const at = project(O, onTable(L.put.ne, usa.states[k].label)), mid = heart(O, L, k); return [k, rate(O, at, k, 12), rate(O, mid, k, 12), rate(O, mid, k, 6)]; });
@@ -120,6 +120,20 @@ test('THE LAND IS ITS OWNER\'S: in the open box a tap more than 4 pt inside Mass
     console.log(`     ${v.w}x${v.h}, its own land: ${row.map(([k, r]) => `${k} ${pc(r)}`).join(' · ')}`);
     for (const [k, r] of row) { if (OWN[k]) { assert.equal(r.lost, 0, `${v.w}: ${k} loses ${r.lost} points deeper than 4 pt ${JSON.stringify(r.to)}`); assert.ok(pc(r) >= 90, `${v.w}: ${k} ${pc(r)}`); } else assert.ok(pc(r) >= 95, `${v.w}: ${k} ${pc(r)}`); }
   }
+});
+test('THE ZOOM IN THE BOX (FIX 2): taps within 20 pt of Rhode Island\'s middle mean it 95 times in 100, held or pinched; a state\'s own land is its own as before; 200 taps round each of the eight land on it', () => {
+  for (const v of BOXES) for (const k of [LENS, ZOOM]) {
+    const L = layout(usa, v), O = L.open, row = [], r = rnd(7); for (const key of SMALL) {
+      const c = heart(O, L, key), Z = lens(O, c[0], c[1], k), land = ground(Z, L, key, 4, 3), at = project(Z, onTable(L.put.ne, usa.states[key].label)); let miss = 0; for (let i = 0; i < 200; i++) { const a = r() * 2 * Math.PI, d = Math.sqrt(r()) * 9; if (pick(Z, usa, lines, at[0] + Math.cos(a) * d, at[1] + Math.sin(a) * d, 'ne') !== key) miss++; }
+      assert.equal(miss, 0, `${v.w} ${k}x: ${key}`); if (OWN[key]) assert.equal(land.lost, 0, `${v.w} ${k}x: ${key} loses land`); assert.ok(land.own / land.all >= 0.9, `${v.w} ${k}x: ${key} ${land.own / land.all}`);
+      let hit = 0; for (let i = 0; i < 1000; i++) { const a = r() * 2 * Math.PI, d = Math.sqrt(r()) * 20; if (pick(Z, usa, lines, c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d, 'ne') === key) hit++; } row.push(`${key} ${Math.round(hit / 10)}`); if (key === 'RI') assert.ok(hit >= 950, `${v.w} ${k}x: Rhode Island ${hit / 10}`);
+    } console.log(`     ${v.w}x${v.h}, ${k}x, taps within 20 pt of the land's middle: ${row.join(' · ')}`);
+  }
+});
+test('THE FADE (a capital is asked): the Northeast\'s sheet has no edge there, it fades out, and never through one of the eight, nor over Alaska', () => {
+  const src = readFileSync(new URL('../js/games/borderline/glsl-flat.js', import.meta.url), 'utf8'), wide = Number(/float o = ([\d.]+) \* uSoft/.exec(src)[1]), edge = Number(/vec2\(mix\(0\.004, ([\d.]+), uSoft\)\)/.exec(src)[1]), s = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  for (const v of BOXES) { const L = layout(usa, v), G = L.glass, there = q => s((q[0] - G[0] + wide) / edge) * s((q[1] - G[1] + wide) / edge) * s((G[2] - q[0] + wide) / edge) * s((G[3] - q[1] + wide) / edge), points = (sheet, key) => lines[sheet].filter(o => !key || o.key === key).flatMap(o => o.rings.flatMap(r => Array.from({ length: r.length / 2 }, (_, i) => there(onTable(L.put[sheet], [r[i * 2], r[i * 2 + 1]])))));
+    for (const k of SMALL) assert.ok(Math.min(...points('ne', k)) > 0.98, `${v.w}x${v.h}: ${k} ${Math.min(...points('ne', k))}`); assert.equal(Math.max(...points('ak')), 0, `${v.w}x${v.h}: over Alaska`); }
 });
 test('TAPS ARE FAIR: 200 taps round the middle of each of the twelve smallest states land on it, at 390 and 375 (the eight: in the open box)', () => {
   const twelve = [...STATES].sort((a, b) => usa.states[a.key].area - usa.states[b.key].area).slice(0, 12).map(s => s.key); for (const k of SMALL) assert.ok(twelve.includes(k), k);
