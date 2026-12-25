@@ -7,6 +7,7 @@
 // running — past its end it is settled with what is there, shown from its start; an animation waits where it was. No question ever begins unseen.
 // A MATCH (`pace`: match/source.js; null everywhere else — the lab, solo and the daily never read a line of it): everybody's steps stand on ONE clock. `pace` = { open: when the question opens, ends: when its clock is out,
 // due: when its answer is told } on this phone's clock: every reveal takes its longest length, nothing is skipped, and a phone that was away catches up instead of going on where it was.
+// ITS OWN TIMES (`times`: choices.js#timesOf, a continent's; null everywhere else): how long the spin, the look and the drop take, by kind. The daily never sets it: the numbers below are its own.
 export const CLOCK = 8000, NAME = 10000, FIND = 45000, PULSE = 3000, HOLD = 300, GAP = 1000, SKIP_AFTER = 200;
 /** THE SIXTEEN STEPS: 0–9 five countries (name it, its capital) · 10 the five states · 11–15 their capitals. THE ONE RULE of how long a step's clock is: the lab, the daily's page and the server ask here */
 export const FIND_AT = 10, STEPS = 16, limitOf = k => (k === FIND_AT ? FIND : k < FIND_AT && !(k & 1) ? NAME : CLOCK);
@@ -20,9 +21,9 @@ const CLOCKED = ['q', 'find'], FINDING = ['fly', 'fask', 'find', 'fheld', 'show'
 export const clockOf = r => limitOf(FINDING.includes(r.phase) ? FIND_AT : r.leg ? FIND_AT + 1 : r.phase === 'turn' ? 1 : r.q);
 
 /** `deck` = { stops, states } (questions.js#deal) · `pace`: a match's own clock (above). marks = [first half, second half] per country, then per state; picks, spicks = what was tapped (a choice's number, −1: nothing; a state's own is find.put): the end screen tells it; used = the answering time (ms) */
-export function createRun({ stops = [], states = [], far = false, pace = null }, now = 0) {
+export function createRun({ stops = [], states = [], far = false, pace = null, times = null }, now = 0) {
   return {
-    far, pace, told: false, stops, states, order: states.map((_, i) => i).sort((a, b) => states[a].cap - states[b].cap || a - b), phase: 'open', at: now, last: now, leg: 0, i: 0, q: 0, j: 0, pick: -1, ok: false, late: false, n: 0,
+    far, pace, times, told: false, stops, states, order: states.map((_, i) => i).sort((a, b) => states[a].cap - states[b].cap || a - b), phase: 'open', at: now, last: now, leg: 0, i: 0, q: 0, j: 0, pick: -1, ok: false, late: false, n: 0,
     marks: stops.map(() => [null, null]), picks: stops.map(() => [null, null]), spicks: states.map(() => null), used: stops.map(() => [0, 0]), smarks: states.map(() => [null, null]), sused: states.map(() => 0),
     find: { put: states.map(() => null), cur: 0, chosen: false, used: 0, late: false },
   };
@@ -36,6 +37,7 @@ export function longOf(r) {
     case 'ask': case 'fask': return Math.max(0, r.pace.open - r.at); case 'q': case 'find': return Math.max(0, r.pace.ends - r.at);
     case 'held': case 'fheld': return r.told ? Math.max(0, r.pace.due - r.at) : Infinity; case 'tell': return LONG.wrong;
   }
+  if (r.times && r.times[r.phase]) return r.times[r.phase][kindOf(r.i, r.stops.length)];
   switch (r.phase) {
     case 'spin': return LONG.spin[kindOf(r.i, r.stops.length)];
     case 'q': case 'find': return clockOf(r); case 'held': case 'fheld': return HOLD; case 'tell': return !r.ok ? LONG.wrong : r.leg || r.q ? LONG.right : LONG.named;

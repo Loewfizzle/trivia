@@ -6,9 +6,9 @@ import { unsealed } from '../../kit/seal.js';
 import { rng } from '../questions.js';
 
 export function apply(obj, patch) { for (const [k, v] of Object.entries(patch)) { const p = k.split('/'); let o = obj; for (const q of p.slice(0, -1)) o = (o[q] ??= {}); if (v === null) delete o[p.at(-1)]; else o[p.at(-1)] = v; } return obj; }
-/** `people` = [{ uid, name, color }] · `used` = the room's memory so far (it goes on from match to match) */
-export function createRoom({ people, seed, matchId = 'm1', used = {}, now }) {
-  const participants = Object.fromEntries(people.map(p => [p.uid, true])), names = Object.fromEntries(people.map(p => [p.uid, p.name])), { $room, ...game } = createGame({ matchId, participants, names, seed, used, now });
+/** `people` = [{ uid, name, color }] · `settings` = { what }: what is played (choices.js) · `used` = the room's memory so far (it goes on from match to match) */
+export function createRoom({ people, seed, matchId = 'm1', used = {}, now, settings = {} }) {
+  const participants = Object.fromEntries(people.map(p => [p.uid, true])), names = Object.fromEntries(people.map(p => [p.uid, p.name])), { $room, ...game } = createGame({ matchId, settings, participants, names, seed, used, now });
   const memory = side => { for (const [k, v] of Object.entries(side || {})) { const w = k.split('/').at(-1); if (v === null) delete used[w]; else used[w] = v; } }; memory($room);
   const R = {
     game, used, people, online: { ...participants }, ready: {}, seal: {}, done: {}, steps: [],

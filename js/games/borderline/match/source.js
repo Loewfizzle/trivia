@@ -3,14 +3,15 @@
 //   env = { me, game() → the shared state, mine() → { k, a } (what this phone has locked in for a step) or null, draft() → the five states as they stand (not sent yet), lock(k, a) → send it, skew() → the server's clock minus this phone's }
 import { LONG, STEPS, FIND_AT, createRun, enterAt, limitOf } from '../stop.js';
 import { mark, hear, stepOf } from '../steps.js';
-import { deckOf, askAt, tellMs, arriveMs, packPut, unpackPut } from './logic.js';
+import { deckOf, askAt, tellMs, arriveMs, packPut, unpackPut, choiceIn } from './logic.js';
+import { timesOf } from '../choices.js';
 
 const ASKING = ['ask', 'q', 'fask', 'find'], WAITING = ['held', 'fheld'];
 /** WHERE THE MATCH IS at the server's moment `s` → { k, phase, at (the server's), told }, or null: it has not begun. A reveal that is running (and the change that starts from it) is taken up from its question */
 export function placeOf(game, s) {
   if (!game || game.phase === 'ready' || game.at == null) return null; const k = Number(game.k) || 0;
   if (game.phase === 'last' || game.phase === 'final') return s < game.ta + tellMs(k) && game.phase === 'last' ? { k, phase: 'held', at: game.at, told: true } : { k, phase: 'home', at: game.ta + tellMs(k) };
-  const from = game.at - arriveMs(k), ask = k === FIND_AT ? LONG.fask : LONG.ask;
+  const from = game.at - arriveMs(k, choiceIn(game)), ask = k === FIND_AT ? LONG.fask : LONG.ask;
   if (s >= game.at - ask) return { k, phase: k === FIND_AT ? 'fask' : 'ask', at: game.at - ask };
   if (k > 0 && (s < from || (k < FIND_AT && k & 1))) return { k: k - 1, phase: 'held', at: game.ta, told: true };
   if (k === FIND_AT) return { k, phase: 'fly', at: from }; return k < FIND_AT ? { k, phase: 'spin', at: from } : { k, phase: 'hop', at: game.at - ask - (k === FIND_AT + 1 ? LONG.hop.first : LONG.hop.then) };
@@ -30,14 +31,14 @@ export function createMatchSource(env) {
   const S = {
     live: true, lost: () => false,
     /** a run with the whole match's questions in it: nobody is told anything before its time */
-    deal(now) { const g = G(), D = deckOf(g), copy = q => ({ ...q, asks: q.asks && q.asks.map(a => ({ ...a })), ask: q.ask && { ...q.ask } }), r = createRun({ stops: D.stops.map(copy), states: D.states.map(copy), far: true, pace: { open: Infinity, ends: Infinity, due: null } }, now); return r; },
+    deal(now) { const g = G(), D = deckOf(g), copy = q => ({ ...q, asks: q.asks && q.asks.map(a => ({ ...a })), ask: q.ask && { ...q.ask } }), r = createRun({ stops: D.stops.map(copy), states: D.states.map(copy), far: true, pace: { open: Infinity, ends: Infinity, due: null }, times: timesOf(choiceIn(g)) }, now); return r; },
     where: t => { const g = G(); return g ? placeOf(g, t + skew()) : null; },
     /** THE LANDING: the run stands where the match is → { phase (what the picture starts with), held: … and then it waits, answered } */
     land(r, t) {
       const g = G(), z = skew(), P = placeOf(g, t + z); if (!P) return null; for (let k = 0; k < P.k + (P.phase === 'home' ? 1 : 0); k++) if (toldStep(g, k)) mark(r, k, verdictOf(g, k, env.me));
       const k = P.k, find = k === FIND_AT; if (env.knows && !env.knows(k)) return null;      // (this phone does not know yet whether it has answered: a moment)
       const set = () => { if (k < FIND_AT) { r.leg = 0; r.i = k >> 1; r.q = k & 1; } else { r.leg = r.q = 1; r.i = 4; r.j = find ? 0 : k - FIND_AT - 1; } }; set(); r.pace = paceOf(g, z); r.told = false;
-      if (P.phase === 'home') { r.leg = 1; r.j = 4; enterAt(r, 'home', t, t); return { phase: 'home', held: false }; }
+      if (P.phase === 'home') { if (r.states.length) { r.leg = 1; r.j = 4; } enterAt(r, 'home', t, t); return { phase: 'home', held: false }; }
       if (!P.told && !['ask', 'fask'].includes(P.phase)) { if (P.phase === 'spin') r.q = 0; enterAt(r, P.phase, P.at - z, t); return { phase: P.phase, held: false }; }
       const mine = env.mine(k), locked = !P.told && !!mine, v = P.told ? verdictOf(g, k, env.me) : null; if (find) { r.find.put = v ? v.put : unpackPut(locked ? mine.a : env.draft(k)); r.find.cur = r.find.put.indexOf(null); }
       enterAt(r, find ? 'fask' : 'ask', P.told ? t : P.at - z, t); return { phase: r.phase, held: P.told || locked || isShut(g, k), pick: find ? null : v ? v.pick : mine ? mine.a : -1 };

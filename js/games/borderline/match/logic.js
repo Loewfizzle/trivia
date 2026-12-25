@@ -1,12 +1,14 @@
 // BORDERLINE — A MATCH, ITS RULES (docs/borderline.md "A MATCH"): PURE. Two to eight players, the same twenty questions at the same moment: the sixteen steps + their clocks are stop.js's, read from there. Here: what is
 // dealt (around what this room has had), which look, when each step opens, what an answer is worth, who is first, what the squares say.
-// THE SHARED STATE (rooms/{CODE}/game) = { phase: 'ready' (the maps come) | 'play' | 'last' (the last answer is told) | 'final', seed, look, keys: { c, s } (five + five, a word each), names, k: the step that is on (`ck` = the same
+// WHAT IS PLAYED (choices.js) = `settings.what`, the host's: the full game's sixteen steps, or five countries = the first ten of them, `keys.s` empty.
+// THE SHARED STATE (rooms/{CODE}/game) = { phase: 'ready' (the maps come) | 'play' | 'last' (the last answer is told) | 'final', seed, look, keys: { c, s } (five + five, a word each), round (a continent's: its number in this room), names, k: the step that is on (`ck` = the same
 //   as a word: the rules'), at: when its question opens, ends: when its clock is out, ta: when the answer of the step before it is told, ca: when this step was closed, last: who is the last one on the map,
 //   res: { step: { uid: { a: what was picked (a number, −1 nothing · the five states as one word), t: the answering time, r: right or not (the five states: "10110") } } } } — every time is the server's. No right answer is in it.
-import { LONG, EACH, FIND_AT, STEPS, limitOf, kindOf } from '../stop.js';
+import { LONG, EACH, FIND_AT, STEPS, limitOf } from '../stop.js';
 import { GROUPS, TIERS, dealWorld, dealStates, stopFor, stateFor, byKey, rng, remember } from '../questions.js';
 import { stateBy } from '../states.js';
 import { ORDER } from '../look.js';
+import { FULL, choiceOf, wayMs, dealLand, roomKey, roomMemory } from '../choices.js';
 
 export { FIND_AT, STEPS, limitOf };
 export const GAME_ID = 'borderline', STOPS = 5;
@@ -14,14 +16,17 @@ export const GAME_ID = 'borderline', STOPS = 5;
  *  reach every phone first) · the last one on the map gets this much, with two players this much · how long the end's globe rises before the podium stands */
 export const READY_MAX = 6000, GRACE = 1000, BEAT = 700, LEAD = 350, LAST_ONE = 10000, LAST_OF_TWO = 15000, RISE = 1100, AWAY_MS = 5000;
 
+/** what this match is: THE FULL GAME unless the host picked another (its first and last step, how many questions, whether there are states) */
+export const choiceIn = game => choiceOf(game && game.settings && game.settings.what), lastStep = game => choiceIn(game).last, questionsOf = game => choiceIn(game).of;
+
 // ---- WHEN: how long a step's answer is told (the longest there is, for everyone), how long the way to a question takes
 export const tellMs = k => (k === FIND_AT ? STOPS * EACH.miss + EACH.beat : LONG.wrong);
-export function arriveMs(k) {
-  if (k < FIND_AT) return (k & 1 ? LONG.turn : LONG.spin[kindOf(k >> 1, STOPS)] + LONG.look + LONG.drop) + LONG.ask;
+export function arriveMs(k, C = FULL) {
+  if (k < FIND_AT) return k & 1 ? LONG.turn + LONG.ask : wayMs(C, k >> 1);
   if (k === FIND_AT) return LONG.fly + LONG.fask; return (k === FIND_AT + 1 ? LONG.gold + LONG.hop.first : LONG.hop.then) + LONG.ask;
 }
 /** the step after k, its answer told at `ta` → when its question opens */
-export const openAfter = (k, ta) => ta + tellMs(k) + arriveMs(k + 1);
+export const openAfter = (k, ta, C = FULL) => ta + tellMs(k) + arriveMs(k + 1, C);
 
 // ---- WHAT: the ten, around what this room has had; everything else follows from their names and the seed
 const list = w => String(w || '').split(' ').filter(Boolean);
@@ -29,14 +34,15 @@ const list = w => String(w || '').split(' ').filter(Boolean);
 export function nightOf(used) {
   const o = { c: new Set(), s: new Set(), first: null, n: 0 }; for (const [k, v] of Object.entries(used || {})) { if (v !== true) continue; const w = k.slice(2); if (k[0] === 'c') o.c.add(w); else if (k[0] === 's') o.s.add(w); else if (k[0] === 'l') o.first = ORDER.includes(w) ? w : o.first; else if (k[0] === 'm') o.n++; } return o;
 }
-/** a match's cards: the ten keys, its look, and which of the ten end their group's round (`laps`: that group starts over with it) */
-export function dealMatch(seed, used) {
-  const N = nightOf(used), c = dealWorld(seed, STOPS, null, N.c).map(s => s.key), s = dealStates(seed, null, N.s).map(q => q.key), first = N.first || ORDER[Math.floor(rng(`look ${seed}`)() * ORDER.length)];
+/** a match's cards: the keys (ten, or five countries), its look, and which of the ten end their group's round (`laps`: that group starts over with it); a continent: its round in this room instead */
+export function dealMatch(seed, used, C = FULL) {
+  const N = nightOf(used), land = C.kind === 'land' ? dealLand(seed, C.id, roomMemory(used, C.id)) : null, c = land ? land.keys : dealWorld(seed, STOPS, null, N.c).map(s => s.key), s = C.states ? dealStates(seed, null, N.s).map(q => q.key) : [], first = N.first || ORDER[Math.floor(rng(`look ${seed}`)() * ORDER.length)];
   const lap = (had, key, groups) => (remember(had, key, groups).size <= had.size && !had.has(key) ? 1 : 0);
-  return { keys: { c: c.join(' '), s: s.join(' ') }, look: ORDER[(ORDER.indexOf(first) + N.n) % ORDER.length], first, laps: [...c.map(k => lap(N.c, k, GROUPS)), ...s.map(k => lap(N.s, k, TIERS))].join('') };
+  return { keys: { c: c.join(' '), s: s.join(' ') }, look: ORDER[(ORDER.indexOf(first) + N.n) % ORDER.length], first, laps: land ? '' : [...c.map(k => lap(N.c, k, GROUPS)), ...s.map(k => lap(N.s, k, TIERS))].join(''), round: land ? land.n : 0 };
 }
 /** … written into the room as each one comes up (step k: a country; the five states together) → { 'c-chad': true, … }; a group that has been through is forgotten but for this one */
 export function marksAt(game, k) {
+  const C = choiceIn(game); if (C.kind === 'land') return k & 1 ? {} : { [roomKey(C.id, game.round, list(game.keys.c)[k >> 1])]: true };
   const out = {}, one = (kind, key, i, groups) => { if (String(game.laps || '')[i] === '1') for (const q of groups.find(g => g.some(x => x.key === key)) || []) out[`${kind}-${q.key}`] = null; out[`${kind}-${key}`] = true; };
   if (k < FIND_AT && !(k & 1)) one('c', list(game.keys.c)[k >> 1], k >> 1, GROUPS); else if (k === FIND_AT) list(game.keys.s).forEach((key, i) => one('s', key, STOPS + i, TIERS)); return out;
 }
@@ -59,9 +65,9 @@ export function grade(game, k, e) {
 const rightIn = v => (typeof v === 'string' ? [...v].filter(c => c === '1').length : v ? 1 : 0);
 /** how much one step gave a player (the five states: 0 … 5) */
 export const wonAt = (game, k, uid) => { const v = game.res && game.res[k] && game.res[k][uid]; return v ? rightIn(v.r) : 0; };
-/** everybody's score so far: { uid: { right (0 … 20), ms } } — a step nobody has an answer of (left, away) = its whole clock */
+/** everybody's score so far: { uid: { right (0 … 20, or 10), ms } } — a step nobody has an answer of (left, away) = its whole clock */
 export function scores(game) {
-  const out = {}, res = game.res || {}; for (const uid of Object.keys(game.participants || {})) { let right = 0, ms = 0; for (let k = 0; k < STEPS; k++) { if (!res[k]) continue; const v = res[k][uid]; right += v ? rightIn(v.r) : 0; ms += v ? Number(v.t) || 0 : limitOf(k); } out[uid] = { right, ms }; } return out;
+  const out = {}, res = game.res || {}; for (const uid of Object.keys(game.participants || {})) { let right = 0, ms = 0; for (let k = 0; k <= lastStep(game); k++) { if (!res[k]) continue; const v = res[k][uid]; right += v ? rightIn(v.r) : 0; ms += v ? Number(v.t) || 0 : limitOf(k); } out[uid] = { right, ms }; } return out;
 }
 /** THE PLACES: the most right answers, then the smaller answering time; still equal: a shared place (1, 1, 3) → [{ uid, rank, right, ms, tie: did the time decide its place }] */
 export function ranking(game) {

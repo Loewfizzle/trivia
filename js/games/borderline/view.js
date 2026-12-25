@@ -16,6 +16,7 @@ import { mountMatch } from './match/screen.js';
 import { mountSolo } from './solo.js';
 import { NODE } from './match/director.js';
 import { rowsOf } from './match/podium.js';
+import { questionsOf } from './match/logic.js';
 
 const FONT = 'https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700;800&display=swap', SOON = 'Solo run on. You play in the next one.', OLD = 'BORDERLINE needs the new database rules.';
 const TEST = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '');
@@ -56,7 +57,7 @@ export function createView() {
   }
   function showFinal() {
     if (final || gone) return; const g = G(), rows = rowsOf(g, u => ((st.players || {})[u] || {}).name); tell(false);
-    final = createFinal({ game: g, rows: rows.map(r => ({ uid: r.uid, rank: r.rank, score: r.right, scoreText: `${r.right} of 20` })), players: st.players, me: st.uid, presence: st.presence, kicker: 'BORDERLINE · MATCH', mode: 'MATCH', winnerLine: n => n });
+    final = createFinal({ game: g, rows: rows.map(r => ({ uid: r.uid, rank: r.rank, score: r.right, scoreText: `${r.right} of ${questionsOf(g)}` })), players: st.players, me: st.uid, presence: st.presence, kicker: 'BORDERLINE · MATCH', mode: 'MATCH', winnerLine: n => n });
     wrap = h('div.bl-final', final.el); host.append(wrap); body.classList.remove('bl-gold'); body.classList.add('bl-over-now');
   }
   const api = {

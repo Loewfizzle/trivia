@@ -1,7 +1,7 @@
 // BORDERLINE — A MATCH, ITS DIRECTOR (docs/borderline.md "A MATCH"): PURE. The host's phone asks it four times a second what comes next; any phone that takes over goes on from the shared state. Every time is the server's.
 //   ready (question 1 waits for the maps) → play: a question opens → everyone here has answered, or its clock is out → CLOSED (the seal is broken: nobody writes any more, only now the host reads) → the answer goes out with the next
-//   question's own opening → … → last (the sixteenth answer is told) → final
-import { FIND_AT, STEPS, GAME_ID, READY_MAX, GRACE, BEAT, LEAD, LAST_ONE, LAST_OF_TWO, RISE, AWAY_MS, limitOf, arriveMs, tellMs, openAfter, dealMatch, marksAt, grade } from './logic.js';
+//   question's own opening → … → last (the last answer is told) → final
+import { FIND_AT, GAME_ID, READY_MAX, GRACE, BEAT, LEAD, LAST_ONE, LAST_OF_TWO, RISE, AWAY_MS, limitOf, arriveMs, tellMs, openAfter, dealMatch, marksAt, grade, choiceIn } from './logic.js';
 import { unsealed } from '../../kit/seal.js';
 import { markUsed } from '../../kit/night.js';
 
@@ -10,7 +10,7 @@ export const NODE = 'bl';
 const room = marks => { const o = {}; for (const [k, v] of Object.entries(marks)) { const key = Object.keys(markUsed(GAME_ID, [k]))[0]; o[key] = v; } return o; };
 
 export function createGame({ matchId, settings = {}, participants, names = {}, now, seed, used = {} }) {
-  const D = dealMatch(seed, used), game = { id: GAME_ID, matchId, settings, participants, names, seed, look: D.look, keys: D.keys, laps: D.laps, k: 0, ck: '0', phase: 'ready', phaseStartAt: now };
+  const D = dealMatch(seed, used, choiceIn({ settings })), game = { id: GAME_ID, matchId, settings, participants, names, seed, look: D.look, keys: D.keys, laps: D.laps, ...(D.round ? { round: D.round } : {}), k: 0, ck: '0', phase: 'ready', phaseStartAt: now };
   return { ...game, $room: room({ [`l-${D.first}`]: true, [`m-${matchId}`]: true, ...marksAt(game, 0) }) };
 }
 /** ONE PLAYER: the lab's own path (view.js): the console's frame and nothing else. It never reaches `final`: nothing is told to anybody */
@@ -22,11 +22,11 @@ export const hereOf = (game, online) => Object.keys(game.participants || {}).fil
 export const waitedFor = (game, online, presence, now) => { const on = { ...online }; for (const u of Object.keys(game.participants || {})) { const p = presence && presence[u]; if (!on[u] && p && p.lastSeen && now - p.lastSeen < AWAY_MS) on[u] = true; } return on; };
 /** ctx = { now, online: { uid: true }, ready: { uid: true } (their maps are here), done: { uid: true } (who has locked in), picks: { uid: { a, at } } (the envelopes: only once the step is closed) } → a patch, { lobby }, or null */
 export function nextStep(game, ctx) {
-  if (!game || game.id !== GAME_ID) return null; const { now, online = {}, ready = {}, done = {}, picks = {} } = ctx, k = Number(game.k) || 0, here = hereOf(game, online);
+  if (!game || game.id !== GAME_ID) return null; const C = choiceIn(game), { now, online = {}, ready = {}, done = {}, picks = {} } = ctx, k = Number(game.k) || 0, here = hereOf(game, online);
   switch (game.phase) {
     case 'ready': {
       if (now < game.phaseStartAt) return null; if (!(here.length && here.every(u => ready[u])) && now < game.phaseStartAt + READY_MAX) return null;
-      const at = now + LEAD + arriveMs(0); return { phase: 'play', phaseStartAt: now, ta: now + LEAD, at, ends: at + limitOf(0) };
+      const at = now + LEAD + arriveMs(0, C); return { phase: 'play', phaseStartAt: now, ta: now + LEAD, at, ends: at + limitOf(0) };
     }
     case 'play': {
       if (!unsealed(game, NODE, k)) {
@@ -37,8 +37,8 @@ export function nextStep(game, ctx) {
         return null;
       }
       const res = {}; for (const u of Object.keys(game.participants)) res[u] = grade(game, k, picks[u]); const ta = Math.max((Number(game.ca) || now) + BEAT, now + LEAD), out = { [`res/${k}`]: res, ta, phaseStartAt: now, last: null };
-      if (k + 1 >= STEPS) return { ...out, phase: 'last', fa: ta + tellMs(k) + RISE };
-      const at = openAfter(k, ta), n = k + 1; return { ...out, k: n, ck: String(n), at, ends: at + limitOf(n), $room: room(marksAt(game, n)) };
+      if (k >= C.last) return { ...out, phase: 'last', fa: ta + tellMs(k) + RISE };
+      const at = openAfter(k, ta, C), n = k + 1; return { ...out, k: n, ck: String(n), at, ends: at + limitOf(n), $room: room(marksAt(game, n)) };
     }
     case 'last': return now >= game.fa ? { phase: 'final', phaseStartAt: now, endAt: now } : null;      // (the podium stands until somebody moves on, as in the newer games)
     default: return null;
