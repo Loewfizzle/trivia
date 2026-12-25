@@ -91,6 +91,7 @@ import { saveShareCard, readShare, sharePage, sweepShares, CODE_RE, cardType, sh
 import { sweepRoomsIfDue } from './_lib/room-sweep.js';   // (THE FIX PASS — S2)
 import { sweepSeen } from './_lib/seen.js';   // (THE FIX PASS — S9)
 import { compactResults } from './_lib/results-sweep.js';   // (CITY G — results/ compacted past 14 days)
+import { sweepKept } from './_lib/bbrun.js';   // (BOT BLITZ P4D)
 import { sweepRuns as sweepSwRuns } from './_lib/swrun.js';   // (SIDEWAYS v12 — KEEP CRASHED RUNS: swrun/ past 7 days)
 import { bestStep, bestView, pointsRaise, isBetter, BEST_DAILIES } from '../js/core/daily-best.js';   // (DAILY A — DAILY BEST + a better try's points)
 import { roomJoined } from './_lib/daily-room.js';
@@ -472,6 +473,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       const closing = closeDays({ games: todaysDailies(), now }).then(() => sweepRuns({ games: todaysDailies(), now, settle: settleRun }))   /* (every registered daily: yesterday's other half of THE PAIR closes too) */.then(() => settleDays({ games: todaysDailies(), now }).catch(() => null))   /* (THE PLACE BONUS — before the crowning: Sunday's places are in the week it crowns) */.then(() => crownWeek({ now })).catch(() => null);   // (THIS WEEK — Monday 4 am: last week's CHAMPION, after the runs that can't come back are scored)
       sweepShares({ now }).catch(() => null);   // (CITY E: the share cards past 7 days — THE DAY'S CLOSE's sweep, no idle poll)
       compactResults({ now }).catch(() => null);   // (CITY G: results/ past 14 days compacted — js/core/results-compact.js — once a day, never waited on)
+      sweepKept({ now }).catch(() => null);   // (BOT BLITZ P4D — THE KEPT RUNS: past 30 days + past 200 a player)
       sweepSwRuns({ now }).catch(() => null);   // (SIDEWAYS v12 — KEEP CRASHED RUNS: every replay record past 7 days goes — once a day, never waited on)
       sweepRoomsIfDue(now).catch(() => null);   // (THE FIX PASS — S2: the stale rooms swept on the server, at most hourly — never waited on)
       sweepSeen(now).catch(() => null);   // (THE FIX PASS — S9: the hashed addresses past 14 days, once a day — never waited on)

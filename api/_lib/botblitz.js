@@ -6,6 +6,7 @@ import { createRun, steer, step, isOver, resultOf } from '../../js/games/botblit
 import { RULES, CEILING, TICK_HZ } from '../../js/games/botblitz/tuning.js';
 import { unpackLog, sealOf, LOG_MAX } from '../../js/games/botblitz/runlog.js';
 import { HOLD, BOARD_RULES } from '../../js/games/botblitz/lines.js';
+import { createWatch } from './bbrun-pure.js';
 
 /** THE SWITCH: false = every run is still judged, nothing is written (a one-line kill switch) — and WITHOUT a deploy: the database value `switches/botblitz` = false
  *  (api/report.js#botblitzCounts; only the server + the console can write it) */
@@ -51,9 +52,10 @@ export function endOf(body) {
 
 /**
  * THE JUDGE: one node { go, sd, rs, l, t, w, at } → { ok: true, R (engine.js#resultOf), moves, held ('' | 'late' | 'high' | 'long'), bossed } | { ok: false, why }.
+ * `watch` (P4D — bbrun-pure.js#createWatch) looks on, tick by tick: ONE replay for the count + the record; what it does or fails at changes nothing here.
  * A log that was changed by one step is another run: its word (runlog.js#sealOf — the log + everything the run ended with) no longer fits.
  */
-export function judge(node) {
+export function judge(node, watch = null) {
   const no = why => ({ ok: false, why });
   if (!node || !(Number(node.go) > 0) || typeof node.sd !== 'string') return no('no go');
   if (node.rs !== RULES) return no('old rules');
@@ -63,14 +65,19 @@ export function judge(node) {
   const took = Number(node.at) - Number(node.go), len = lengthMs(E.t);
   if (took < len - CLOCK.fast) return no('too fast');
   const log = unpackLog(E.l); if (!log || (log.length && log[log.length - 1][0] >= E.t)) return no('bad log');
-  const run = createRun({ seed: node.sd }); let i = 0;
-  while (run.t < E.t && !isOver(run)) { while (i < log.length && log[i][0] <= run.t) steer(run, log[i++][1]); step(run); }
+  const run = createRun({ seed: node.sd }), ev = []; let i = 0, W = watch;
+  while (run.t < E.t && !isOver(run)) {
+    while (i < log.length && log[i][0] <= run.t) steer(run, log[i++][1]);
+    if (!W) { step(run); continue; }
+    ev.length = 0; step(run, ev); try { W.step(run, ev); } catch (e) { console.warn('botblitz watch', e && e.message); W = null; }
+  }
   if (!isOver(run)) return no('not over');
   if (run.t !== E.t) return no('another length');
   const R = resultOf(run);
   if (sealOf(E.l, R) !== E.w) return no('changed');
   const held = took > len * CLOCK.lateX + CLOCK.late ? 'late' : R.score > HOLD.score ? 'high' : E.t > HOLD.ticks ? 'long' : '';
-  return { ok: true, R, moves: log.length, held };
+  let seen = null; if (W) try { seen = W.done(run); } catch (e) { console.warn('botblitz watch', e && e.message); }
+  return { ok: true, R, moves: log.length, held, ...(seen ? { seen } : {}) };
 }
 
 /** the row a report reads (js/games/botblitz/logic.js) */
@@ -78,8 +85,9 @@ export const serverRow = v => (v && v.ok
   ? { s: v.R.score, t: v.R.ticks, p: v.R.peak, z: v.R.zone, b: v.R.by, m: v.moves, k: v.R.boss, ...(v.held ? { hd: v.held } : {}) }
   : { s: 0, t: 0, p: 0, z: 0, b: 0, m: 0, k: 0, bad: String((v && v.why) || 'refused').slice(0, 24) });
 /** THE SERVER'S OWN RESULT: a solo run as a match the report can read — nothing the host or the phone claimed is in it → { game, v } */
-export function botblitzSolo({ matchId, uid, node }) {
-  const v = judge(node);
+export function botblitzSolo({ matchId, uid, node, kept = false }) {
+  let W = null; if (kept) try { W = createWatch(String((node && node.sd) || '')); } catch { W = null; }   // (P4D: while the game is hidden every run is kept — bbrun.js)
+  const v = judge(node, W);
   return { game: { id: 'botblitz', matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: serverRow(v) } }, v };
 }
 /** solo only: a "match" of two is never counted */

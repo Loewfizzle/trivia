@@ -5,6 +5,8 @@
 // buttons go through api/admin.js (owner-only, every one audited). A DURABLE node (api/_lib/backup-pure.js).
 import { ref, val } from './fb.js';
 import { ApiError } from './http.js';
+import { isHidden, mayPlay } from './gtest.js';
+import { settled } from './bbrun.js';
 import { releaseStep } from '../../js/core/progress.js';
 import { heldNode, heldId } from '../../js/core/match-report.js';
 import { syncBoards, playCount, minMatches } from './lb.js';
@@ -53,6 +55,8 @@ export async function heldList() {
 export async function heldRelease(id, now = Date.now()) {
   if (!HELD_ID.test(String(id))) throw new ApiError(400, 'bad_id');
   // (a transaction's first pass may see NO cached value: null is kept as null — the server then runs it again on the real row; undefined would abort)
+  // (BOT BLITZ P4D: THE DOOR — a tester who was taken out, or a test that is off: his held run is not counted any more)
+  { const w = await val(`ffheld/${id}`); if (w && w.g === 'botblitz' && isHidden('botblitz') && !(await mayPlay('botblitz', w.pid))) throw new ApiError(409, 'not_reportable', 'He is not in the test any more: this run can’t be counted.'); }
   const claim = await ref(`ffheld/${id}`).transaction(cur => (cur == null ? null : cur.st === 'busy' && now - (cur.bt || 0) < 60_000 ? undefined : { ...cur, st: 'busy', bt: now }));
   if (!claim.committed || !claim.snapshot.val()) throw new ApiError(409, 'gone', 'Already handled.');
   const h = claim.snapshot.val(), fo = await founderOpen(now).catch(() => false), dk = dayKeyOf(h.key);
@@ -75,6 +79,7 @@ export async function heldRelease(id, now = Date.now()) {
   }
   await syncBoards(h.pid, { now, only: all ? null : h.g || 'freefall' });   // (the board rows from the stats — the same rows a counted run writes)
   await ref(`ffheld/${id}`).remove();
+  if (h.g === 'botblitz') await settled({ pid: h.pid, key: h.key });
   return { id, pid: h.pid, ...(day ? { day } : {}), skip: (res && res.skip) || null, pbs: [...((day && day.pbs) || []), ...((res && res.pbs) || [])], ach: (res && res.ach) || [], items: (res && res.items) || [] };
 }
 /** REJECT: off the list — nothing else moves (the XP it was paid stays). GLOW WORDS DAILY A — a HELD DAILY day's row also marks the day
@@ -86,5 +91,6 @@ export async function heldReject(id, now = Date.now()) {
   const dk = dayKeyOf(cur.key);
   if (dk && cur.pid) await ref(`dly/${dk.game}/${dk.day}/rj/${cur.pid}`).set(now);
   await ref(`ffheld/${id}`).remove();
+  if (cur.g === 'botblitz') await settled({ pid: cur.pid, key: cur.key, st: 'refused' });   // (BOT BLITZ P4D: the kept run says so)
   return { id, pid: cur.pid };
 }

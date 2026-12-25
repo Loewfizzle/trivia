@@ -29,6 +29,7 @@ import { jaywalkSolo, jaywalkMatch, setAntiCheat as setJwAntiCheat } from './_li
 import { highriseSolo, highriseMatch, HIGHRISE_COUNTS, setAntiCheat as setHrAntiCheat } from './_lib/highrise.js';
 import { freefallSolo, freefallMatch, FREEFALL_COUNTS } from './_lib/freefall.js';
 import { sidewaysSolo, sidewaysMatch, sidewaysLive, sidewaysCalls, SIDEWAYS_COUNTS } from './_lib/sideways.js';   // (SIDEWAYS P4A — the solo run's proof node; its counting ON since THE GO-LIVE, Dec 6)   // (FREEFALL F4A — the solo run's proof node; its counting ON since THE GO-LIVE)
+import * as KEPT from './_lib/bbrun.js'; import { isTester, isHidden } from './_lib/gtest.js';   // (BOT BLITZ P4D: every run is kept while it is hidden · THE PRIVATE TEST's players)
 import * as BB from './_lib/botblitz.js'; import { botblitzSolo, botblitzMatch } from './_lib/botblitz.js';   // (BOT BLITZ P4A — the solo run's log replayed; its GO + its END come in through THIS function: bbStart + bbEnd)
 import { overclockSolo, whyCode } from './_lib/overclock.js';   // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: the solo run's proof node judged — its matches stay host-graded)
 import { loVerdict, loMatchId } from './_lib/lightsout.js';   // (LIGHTS OUT P1 — THE NETWORK SPIKE: the lockstep log's replay; judged, shown in the lab only)
@@ -100,6 +101,8 @@ export async function reportableGame(id, uid = null, at = null) {
   if (uid && GAMES.some(g => g.id === id && g.preview && !g.playable)) {
     const owner = async u => { const pid = await pidOf(u); return !!pid && (adminPids().includes(pid) || (emulated() && !!(await val(`testAdmins/${pid}`)))); };
     if (await owner(uid)) return true;
+    // BOT BLITZ P4D — THE PRIVATE TEST: a friend the owner's link let in opens THIS game's door for himself alone — never inside owner(): that one counts the guests of a room too
+    if (await isTester(id, await pidOf(uid))) return true;
     // JAYWALK H4 — HIS GUESTS (HE8: "guests in his room play normally"): a match THE OWNER PLAYED IN counts for everyone in it — his own
     // proof node of THAT match in THAT room (only his phone can write it: the rules) is the yes; `at` = { code, matchId }
     if (at && PROOF_TREES[id]) {
@@ -256,6 +259,8 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
     try { x = JSON.parse(done.xs); } catch { x = null; }
     if (x && x.ex && x.ex.rows) {
       if (!x.ex.rows[uid]) throw new ApiError(403, 'not_in_match');
+      // (BOT BLITZ P4D: THE DOOR is asked again when the run is COUNTED — turned off or removed since = not counted)
+      if (x.ex.gid === 'botblitz' && !(await reportableGame('botblitz', uid))) { await KEPT.settled({ pid: (x.pids || {})[uid], key, st: 'shut' }); return { ok: true, status: 'would_count', outcome: { none: true, would: { off: 1 } } }; }
       if (x.src === 'ticket' && !(await botblitzCounts())) return { ok: true, status: 'would_count', outcome: { none: true, would: { off: 1 } } };   // (THE SWITCH is asked when the run is COUNTED, never only when its log came)
       // (Dec 22: asked again, by the same rule — a card dropped or never played since is not written to: the match goes to the one its device is on now)
       const pids = { ...(x.pids || {}) };
@@ -278,7 +283,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   const inRoom0 = gm0 === matchId;
   // HE10 (A2 / B1): a dealer's game or a game nobody can start is never credited here — on either path (the room's game, the snapshot's night)
   for (const gid of [inRoom0 ? gid0 : null, night && night.g].filter(v => v != null)) {
-    if (!(await reportableGame(gid, uid, { code, matchId }))) throw new ApiError(409, 'not_reportable', DEALER_GAMES.includes(gid) ? 'The dealer reports this game itself.' : 'This game can’t be counted.');
+    if (!(await reportableGame(gid, uid, { code, matchId }))) { if (gid === 'botblitz') await KEPT.settled({ pid: myPid, key: bbKey(key0), st: 'shut' }); throw new ApiError(409, 'not_reportable', DEALER_GAMES.includes(gid) ? 'The dealer reports this game itself.' : 'This game can’t be counted.'); }
   }
   // the night record is required, with its time (the server's clock): no record, no match; too old (or from the future), no match
   // (PD-6 — found by the solo XP line's e2e: a phone reports the moment its match ends; the host's `final` step writes the night record a beat
@@ -372,7 +377,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   let jwGo = 0, judged = null, matchPlayed = null, matchGame = null, swSig = null, swRuns = null, ocScore = null, ocWhy = null;   // (ocScore — OC10: the total THE SERVER graded, an OVERCLOCK solo run)   // (swRuns — v12 KEEP CRASHED RUNS: every judged SIDEWAYS run's replay record — api/_lib/swrun.js)   // (swSig — SIDEWAYS FIX A: the judge's script signatures, logged at the count)   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
   const jwGame = async () => {
     const node = proofTree && proofTree[uid] !== undefined ? proofTree[uid] : await rd(`${R0}/${PG.node}/${matchId}/${uid}`);   // (A4: the tree is read once)
-    const J = PG.solo({ code, matchId, uid, node, game, now, nightAt: night.at });   // (OC10: + the room's game (OVERCLOCK reads only the SERVER's own start stamps, game/ps) + the clock — the other games ignore them)
+    const J = PG.solo({ code, matchId, uid, node, game, now, nightAt: night.at, kept: night.g === 'botblitz' && isHidden('botblitz') });   // (OC10: + the room's game (OVERCLOCK reads only the SERVER's own start stamps, game/ps) + the clock — the other games ignore them)
     // (OC10: a leaf still in the air when the report came — "still settling": the queue asks again; past LEAF_GRACE_MS the run is refused)
     if (J.v && J.v.wait) throw new ApiError(425, 'not_final', 'The run is still being sealed.');
     jwGo = (node && Number(node.go)) || 0;
@@ -380,6 +385,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     //  podium — or a run kept on purpose for a day without one). A minute for the last challenge's own screens)
     if (night.g === 'overclock' && node && node.c) { const last = Math.max(0, ...Object.values(node.c).map(L => Number(L && L.at) || 0)); if (last > 0) at = Math.min(at, last + 60_000); }
     judged = J.game.results[uid];
+    if (night.g === 'botblitz' && node) await KEPT.closed({ pid: await payee(uid), key, node, J: J.v, W: J.v.seen, off: hrOff, now });   // (P4D: kept before it is counted: a refused one too)
     if (night.g === 'overclock') { ocScore = J.v && J.v.ok ? J.v.score : null; ocWhy = J.v && !J.v.ok ? whyCode(J.v.why) : null; }
     swSig = J.sig || null; swRuns = J.runs || null;
     if (!J.v.ok) console.warn(`${night.g} run refused`, `${code}_${matchId}`, J.v.why);
@@ -632,6 +638,7 @@ async function credit({ key, uid, myPid, ex, pids, now, room, at, src }) {
   //  OVERCLOCK's solo runs from before OC10 were the phone's own grade: never retro-counted)
   const sv = ex.solo && Object.values(ex.rows).some(r => r && r.sv === 1) ? 1 : null;
   await ref(`results/${key}`).set({ st: 'done', at: now, g: ex.gid, mode: ex.mode || null, n: ex.n, src, by: uid, rej: ex.rejected.length || null, sv, o: outcomes });
+  if (ex.gid === 'botblitz' && !ex.rejected.length) await KEPT.settled({ pid: pids[uid], key });   // (P4D: the kept run is a counted one now)
   if (ex.rejected.length) console.warn('rejected records', key, JSON.stringify(ex.rejected));
   return { ok: true, status: 'counted', outcome: (pids[uid] === myPid && outcomes[pids[uid]]) || null, rejected: ex.rejected.filter(r => r.uid === uid).map(r => r.board), why: ex.rejected.filter(r => r.uid === uid).map(r => String(r.v || '').slice(0, 24)) };   // (`why` — SIDEWAYS FIX A — S7: the end screen's NOT ON THE BOARD line)
 }
@@ -760,6 +767,7 @@ export async function bbStart(uid, body, now = Date.now()) {
   // (every seed handed out is on the account's list BEFORE the phone hears it: an answer that says no here tells nothing)
   let L = null; await (await bbStarts(uid)).transaction(cur => { L = BB.startStep(cur, { go, now }); return L.next; });
   if (!L || !L.ok) return { ok: false, code: 'slow_down' };
+  await KEPT.opened({ pid: await pidOf(uid), key: bbKey(`${code}_${m}`), go, sd, rs, was: body.was, now });   // (P4D)
   return { ok: true, seed: sd, go, rs, tk: BB.ticketOf(fb().pepper, { code, m, uid, go, sd, rs }) };
 }
 /** how long a log may be on its way (a phone off for days): its run is HELD by then (THE CLOCK), its day is the day it was played on */
@@ -778,6 +786,7 @@ export async function bbEnd(uid, body, now = Date.now()) {
   // (SEED SHOPPING — the cheat review: many starts at once, all played by a script, the best one sent in. A run whose account took ANOTHER start before it was over is no run)
   const ovOf = async go => (BB.overlaps(await (await bbStarts(uid)).get().then(s => s.val()), go, E.t) ? { ov: 1 } : {});
   const go1 = body.o ? 0 : Number(await val(`${path}/go`));
+  if (body.ph) await KEPT.noted({ pid: await pidOf(uid), key: bbKey(`${code}_${m}`), ph: body.ph });   // (P4D: what the phone says about itself, a note)
   if (go1 > 0) {
     const ov = await ovOf(go1);
     let again = false, gone = false;
@@ -790,11 +799,12 @@ export async function bbEnd(uid, body, now = Date.now()) {
   // (its first arrival is the one that counts for THE CLOCK, when the node still has it)
   const kept = await val(path), node = kept && kept.l != null ? kept : { go, sd, rs, ...E, ...(await ovOf(go)), at: now }, at = Math.min(now, go + BB.lengthMs(node.t));
   if (now - at > BB_LATE_MS || at < Number((await val(RESET_AT)) || 0)) return { ok: false, code: 'too_old' };
-  if (!(await reportableGame('botblitz', uid))) return { ok: false, code: 'not_reportable' };
+  if (!(await reportableGame('botblitz', uid))) { await KEPT.settled({ pid: await pidOf(uid), key, st: 'shut' }); return { ok: false, code: 'not_reportable' }; }
   if (!(await botblitzCounts())) return { ok: false, code: 'off' };
   const pid = await payeeOf(uid, at);
   if (!pid) return { ok: false, code: 'no_profile' };
-  const J = BB.botblitzSolo({ matchId: m, uid, node }), ex = extractMatch(J.game, {});
+  const J = BB.botblitzSolo({ matchId: m, uid, node, kept: isHidden('botblitz') }), ex = extractMatch(J.game, {});
+  await KEPT.closed({ pid, key, node, J: J.v, W: J.v.seen, now });
   if (!J.v.ok) console.warn('botblitz run refused', key, J.v.why); else if (ex.rows[uid]) ex.rows[uid].sc = J.v.R.score;
   await claimTx(`results/${key}`, cur => (cur ? undefined : { st: 'retry', at: now, g: 'botblitz', by: uid, xs: JSON.stringify({ ex, pids: { [uid]: pid }, at, win: null, src: 'ticket' }) }));
   return { ok: true, late: 1 };

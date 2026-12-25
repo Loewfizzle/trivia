@@ -1,6 +1,7 @@
 // POST /api/profile { action, … } — the caller's own profile (Firebase ID token required).
 //   ensure  { name, avatar, color }  → { pid, profile, key? (new profiles only), rename? }   (created automatically)
 //   me                               → { pid, profile, stats, priv }
+//   testLook { s } · testJoin { s }  → { ok, g, in?, tests? } | { ok: false, code: 'off' | 'slow_down' }   BOT BLITZ P4D — THE PRIVATE TEST (api/_lib/gtest.js)
 //   ranks   { boards: [id] }         → { ranks: { board: { all: {v, rank}, week: {v, rank}, mine? } }, m, mm }  (exact, server-side; m = counted matches, mm = the board floor;
 //                                      BOARD 2.0 A: a points board's `mine` = { avg, days, need } — YOUR average even below 10 days)
 //   player  { pid } | { b, bid } | { id }  → { rel, card, band, streak, top, limited? }   BOARD 2.0 A — THE PLAYER PAGE's data (api/_lib/player.js)
@@ -32,6 +33,7 @@ import { route, send, readBody, requireUser, clientIp, ApiError } from './_lib/h
 import { roomJoin } from './_lib/room-join.js';
 import { callBudget } from './_lib/budget.js';
 import { roomOpen } from './_lib/room-open.js';
+import { testLook, testJoin, testsOf } from './_lib/gtest.js';   // (BOT BLITZ P4D — THE PRIVATE TEST)
 import { ITEM, STARTER, signOf, SIGN_EMBLEMS } from '../js/core/items.js';
 import { carryOver, seedStep } from '../js/core/progress.js';
 import { provenDays } from './_lib/true-streak.js';
@@ -146,8 +148,8 @@ export async function profileAction(uid, body, ip = '', now = Date.now(), req = 
       const s = stats || {};
       const wk = weekKey(now);
       const frIn = await pendingIn(pid, now).catch(() => 0);   // (FRIENDS A: the badge on the profile button)
-      const pk = await passkeyList(pid).catch(() => []);   // (FRIENDS B: ACCOUNT's PASSKEYS)
-      return { pid, profile, priv, pk, fr: { in: frIn }, stats: { xp: s.xp || 0, g: s.g || {}, gw: s.wk === wk ? s.gw || {} : {}, gs: s.wk === wk ? s.gs || {} : {}, b: s.b || {}, wk, st: s.st || null, gd: s.gd || null, it: s.it || {}, ac: s.ac || {}, fv: s.fv || 0, dl: s.dl ? { n: s.dl.n || 0 } : null, sg: (s.pa && s.pa.sg) || {}, sgt: (s.pa && s.pa.sgt) || 0 } };
+      const [pk, tests] = await Promise.all([passkeyList(pid).catch(() => []), testsOf(pid)]);   // (FRIENDS B: ACCOUNT's PASSKEYS · BOT BLITZ P4D: the hidden games he tests — nobody else is told anything)
+      return { pid, profile, priv, pk, ...(tests.length ? { tests } : {}), fr: { in: frIn }, stats: { xp: s.xp || 0, g: s.g || {}, gw: s.wk === wk ? s.gw || {} : {}, gs: s.wk === wk ? s.gs || {} : {}, b: s.b || {}, wk, st: s.st || null, gd: s.gd || null, it: s.it || {}, ac: s.ac || {}, fv: s.fv || 0, dl: s.dl ? { n: s.dl.n || 0 } : null, sg: (s.pa && s.pa.sg) || {}, sgt: (s.pa && s.pa.sgt) || 0 } };
     }
     case 'player': return playerAnswer(uid, body, now);   // (BOARD 2.0 A — THE PLAYER PAGE's data: api/_lib/player.js)
     case 'ranks': {
@@ -162,6 +164,8 @@ export async function profileAction(uid, body, ip = '', now = Date.now(), req = 
     case 'giftCheck': { const q = await giftQueue(await mine(uid)); return { ...q, gift: q.gifts[0] ? { id: q.gifts[0].id, at: q.gifts[0].at } : null }; }   // (a light boot check — profile/gift-reveal.js)
     case 'giftSeen': return giftSeen(await mine(uid), body.k ? String(body.k) : '', now, body.c === 'worn' || body.c === 'kept' ? body.c : '');   // (THE TRIM + GIFT PASS: c = WEAR IT 'worn' | LATER 'kept' → the gift's lasting record)
     case 'restore': return restore(uid, body.key, ip, now);
+    case 'testLook': return testLook(uid, await pidOf(uid), body, ip, now);   // (BOT BLITZ P4D — THE PRIVATE TEST: is this link on? No player needed · testJoin = this phone's player is let in)
+    case 'testJoin': return testJoin(uid, await mine(uid), body, ip, now);
     case 'roomOpen': return roomOpen(uid, body, ip, now);   // (THE HARDENING PASS — B6 THE HOST TICKET: the server picks the code + budgets the open by uid AND address — api/_lib/room-open.js)
     case 'roomJoin': return roomJoin(uid, body, ip, now);   // (THE LOCKDOWN PASS — A2: the server checks the word + writes the room's GRANT; no profile needed — api/_lib/room-join.js)
     case 'regen': return newKey(await mine(uid), { keep: uid, now });   // (THE HARDENING PASS — B14: { key, out } — every OTHER device signed out)

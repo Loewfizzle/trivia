@@ -26,7 +26,7 @@ test('THE CLASSIFICATION RULE: every top-level node the /api code reads or write
   assert.deepEqual(loose, [], `nodes nobody classified (api/_lib/backup.js DURABLE / LIVE / SECRET): ${loose.join(', ')}`);
   for (const must of ['profiles', 'pstats', 'uids', 'seats', 'progress', 'lb', 'dly', 'results', 'ppriv', 'pkeys', 'pfr', 'flink', 'tags', 'vault', 'radio', 'city2']) assert.ok(DURABLE.includes(must), `${must} is backed up`);
   for (const out of ['rooms', 'chats', 'seal', 'hole', 'hrec', 'rl']) assert.ok(LIVE.includes(out), `${out} is left out`);
-  assert.deepEqual([...SECRET].sort(), ['dsched', 'dsecret'], 'the daily secrets never leave the database');
+  assert.deepEqual([...SECRET].sort(), ['dsched', 'dsecret', 'gtest'], 'the daily secrets + the private test link (BOT BLITZ P4D) never leave the database');
 });
 
 test('the token: constant-time, BACKUP_TOKEN missing → 404 (no door), wrong / empty → 401', () => {

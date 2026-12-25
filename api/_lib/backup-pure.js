@@ -13,11 +13,13 @@ export const LIVE = Object.freeze(['rooms', 'hush', 'chats', 'fleets', 'glsonar'
   'pkch', 'shr', 'shrx', 'shrp', 'testAdmins', 'testReportAll', 'testHoldemGate', 'testHostTrustOff',
   'seen',   // (CITY I — SECOND ACCOUNTS: hashed addresses, 14 days — LIVE, never DURABLE with addresses)
   'swrun',   // (SIDEWAYS v12 — KEEP CRASHED RUNS: a 7-day replay log — api/_lib/swrun.js; never restored)
+  'bbrun',   // (BOT BLITZ P4D — THE KEPT RUNS: every run of the hidden game, 30 days — api/_lib/bbrun.js; never restored)
   'errlog', 'phonelog',   // (THE HARDENING PASS — B8: the phones' logs — diagnostics, capped + pruned hourly; out of the nightly backup, which read both twice)
   'hosting',   // (THE HARDENING PASS — B6 THE HOST TICKET: hosting/{uid} = the code this uid may open, 10 minutes — swept daily; never restored)
   'lo']);   // (LIGHTS OUT P1: a match's lockstep tree — the input log; the lab's only, nothing durable is built on it yet)
 /** left out ON PURPOSE — THE DAILY SECRET + THE FROZEN SCHEDULE (future answers): only in the database (tests/daily-secrets.test.mjs) */
-export const SECRET = Object.freeze(['dsecret', 'dsched']);
+export const SECRET = Object.freeze(['dsecret', 'dsched',
+  'gtest']);   // (BOT BLITZ P4D — THE PRIVATE TEST: the link's secret + who is in — no restore brings them back; api/_lib/gtest.js)
 /** the biggest gzipped part an answer may carry (Vercel answers at most 4.5 MB) — BACKUP_PART_MAX lowers it (the tests) */
 export const partMax = (env = process.env) => Math.max(1024, Number(env.BACKUP_PART_MAX) || 4_200_000);
 export const WHO = Object.freeze(['gh', 'pc']);
