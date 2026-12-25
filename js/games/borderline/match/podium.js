@@ -8,7 +8,7 @@ import { ranking } from './logic.js';
 /** PURE: what the rows say → [{ uid, rank, name, right, time }] */
 export const rowsOf = (game, nameOf = () => '') => ranking(game).map(p => ({ uid: p.uid, rank: p.rank, name: nameOf(p.uid) || (game.names || {})[p.uid] || 'GHOST', right: p.right, time: p.tie ? clockLine(p.ms, true) : '' }));
 export function podiumRows(game, { me, nameOf, colorOf }) {
-  return h('ol.bl-podium', rowsOf(game, nameOf).map(r => h('li.bl-pod', { class: [r.uid === me ? 'is-me' : '', r.rank === 1 ? 'is-first' : ''].filter(Boolean).join(' ') || null, style: { '--c': colorOf(r.uid) || '' } }, h('b.bl-pod-n', String(r.rank)), h('span.bl-pod-w', r.name), h('span.bl-pod-s', h('span', `${r.right} of 20`), r.time ? h('small', r.time) : null))));
+  const rows = rowsOf(game, nameOf); return h('div.bl-board', h('ol.bl-podium', rows.map(r => h('li.bl-pod', { class: [r.uid === me ? 'is-me' : '', r.rank === 1 ? 'is-first' : ''].filter(Boolean).join(' ') || null, style: { '--c': colorOf(r.uid) || '' } }, h('b.bl-pod-n', String(r.rank)), h('span.bl-pod-w', r.name, r.uid === me ? h('small', 'YOU') : null), h('span.bl-pod-s', h('span', `${r.right} of 20`), r.time ? h('small', r.time) : null)))), rows.some(r => r.time) ? h('p.bl-pod-why', 'Same score: the faster one is ahead') : null);
 }
 /** the cartridge's own body in the frame */
 export function finalScene(el, game, st) {
