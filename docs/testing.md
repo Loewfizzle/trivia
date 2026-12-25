@@ -2074,3 +2074,9 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - It gives Chromium an iPhone's NUMBERS; no computer browser has iOS's own fault. A green run says a control is inside the window the page is TOLD about, nothing about a real iPhone.
 - `e2e-daily` empties today's PASSWORD + COAST CLEAR records on the emulators: never run `e2e-password` / `e2e-coastclear` beside it on the same ones (Dec 24: both stopped at a missing answer).
 - Two pages are compared by what is VISIBLE (opacity ≥ 0.01): the pictures a daily fetches ahead depend on how long it has been open.
+
+## BORDERLINE GOES LIVE — THE MOVED CLOCK (Dec 25 2026 — docs/games/passes/borderline-daily-b.md)
+- **`kit/moved-clock.mjs`** (`node --import`): every `Date` in a server runs ahead by the number of ms in `CLOCK_FILE`, read again as it changes; code in `node_modules` keeps the real time (a token from the future is refused). It moves the days as production will live them: no `DAILY_TEST_OFF`, no `DAILY_TEST_PAIR`.
+- **`e2e-borderline-live.mjs`** `"<chromium>" [--port 5281] [--shots dir] [--only days,whole,perfect,none,held,over4,left]` (the emulators; it starts + stops its own server; 48 checks, planned): the days round Mon Dec 28 with JAYWALK live through /admin's stored date, a whole daily on a real page with every box tapped, a second device, twenty times the sheet, 20 right, nothing right, held, over 4 am, left. The parts can run side by side on ports of their own.
+- **`borderline-pictures.mjs`** `"<chromium>" <out>`: the share cards in six looks, SHARE TODAY with 1, 3 and 6 games, and each at 360 px. **`borderline-speed.mjs --only end`**: the end screen's turn and twelve taps, every frame.
+- A test page has always seen the week's notice (`kit/notice-seen.mjs`); the notice's own check sets `__noticeSeen` itself.

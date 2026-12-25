@@ -20,3 +20,9 @@ The game's doc: docs/borderline.md ("THE END SCREEN", "SHARE", "THE DAILY"). The
 - The finished ticket has the site's X in the corner instead of the back arrow, as BREACH's.
 - A daily left unfinished has no score, as before (THE PASSWORD's rule); the ticket still offers it until 4 am the day after.
 
+## The review (a helper who did not build it, at real phone size)
+Star of the screen: yes. The score at every moment: yes, in every look and turn. What you missed: the boxes and the words yes, the globe's outlines only half. The share picture gives nothing away: yes.
+- Fixed: SHARE TODAY's four groups of boxes stand clearly apart (the gap 26 to 48).
+- Found on the way and fixed: while one miss among the states was told, two names still waiting could print over each other (ILLINOIS and KANSAS); they keep apart now (`america.js#labels`). The check looks at the whole reveal instead of one moment of it.
+- Not changed, because Ben decided them: a tapped state gives words alone; a tapped missed country is filled while it is shown; the outline is 2 pt; the globe turns evenly, so the Pacific comes by.
+

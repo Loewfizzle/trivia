@@ -161,7 +161,7 @@ export function createStage(app, o = {}) {
     if (p === 'turn' || p === 'spin') ch.kick.late = false;
   }
   /** while a question is on: what the next moves need is worked out now, never in a moving picture (one thing a question) */
-  function ahead() { autoAt = now() + 900 + (run.i * 131 + run.q * 277 + run.j * 191) % 500; const n = run.stops[run.i + (run.leg ? 9 : 1)]; if (n && GL.has(n.key)) (run.q ? closeFor : poseFor)(GL.get(n.key)); }
+  function ahead() { autoAt = now() + 900 + (run.i * 131 + run.q * 277 + run.j * 191) % 500; const n = run.stops[run.i + (run.leg ? 9 : 1)]; if (n && GL.has(n.key)) (run.q ? closeFor : poseFor)(GL.get(n.key)); if (run.q || run.leg) for (const x of run.stops) if (x && x.name) world.home(x.name); }      // (… and where the countries lie, for the end's globe: a big one takes a slow phone more than a frame)
   const setGold = on => { if (golden === on) return; golden = on; hud.gold(on); if (o.onGold) o.onGold(on, look); };
 
   // ---- AMERICA (america.js holds the map's own show; here: the camera, the panel, the shared channels)
@@ -427,7 +427,7 @@ export function createStage(app, o = {}) {
     for (const w of [700, 800]) document.fonts.load(`${w} 25px 'Saira Condensed'`).catch(() => {});      // (the question's own letters: here long before the first question)
     world = await sure(loadWorld); if (dead) return; try { G = createGlobe(canvas, world, look); } catch (e) { if (!o.ended) el.append(h('p.bl-wait', 'This phone can’t draw the globe (no WebGL).')); throw e; }
     if (o.tier != null) G.tier(o.tier);
-    if (o.ended) { setGold(false); fit(); frame(now(), 0.016); el.classList.add('is-ready'); ro.observe(el); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); return; }
+    if (o.ended) { E.list.forEach(homeAt); setGold(false); fit(); frame(now(), 0.016); el.classList.add('is-ready'); ro.observe(el); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); return; }
     fresh(); fit(); ro.observe(el); hud.mode('open'); hud.marks(run);
     frame(now(), 0.016); el.classList.add('is-ready'); performance.mark('bl-globe'); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); snd.load();
     // (the first stop: here before anybody can ask; its picture drawn once, unseen, so the first spin is no hitch)

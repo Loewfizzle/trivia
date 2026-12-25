@@ -28,7 +28,7 @@ function box(c, x, y, w, h, on, full, frame, line) {
 }
 /** SHARE TODAY's SECTION on THE ONE RULE (share-today.js scales it — every section the same) */
 export function paintSection(c, { inputs, look = 'night', W = 1080, ink = null } = {}) {
-  /* (a full box = EARTH's own green) */ const I = blInputs(inputs), R = RHYTHM, cx = W / 2, day = look === 'day' ? 'day' : 'night', w = 62, h = 44, g = 12, mid = 26, all = w * 10 + g * 8 + mid, x0 = cx - all / 2, y0 = R.artY + (R.artH - h * 2 - 20) / 2;
+  /* (a full box = EARTH's own green) */ const I = blInputs(inputs), R = RHYTHM, cx = W / 2, day = look === 'day' ? 'day' : 'night', w = 62, h = 44, g = 12, mid = 48, all = w * 10 + g * 8 + mid, x0 = cx - all / 2, y0 = R.artY + (R.artH - h * 2 - 20) / 2;
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; paintName(c, look, NAME, cx, R.nameY, R.namePx, W - 2 * R.COL, null, ink); paintBig(c, look, bigOf(I), cx, R.bigY, R.bigPx, W - 2 * R.COL); if (statOf(I)) paintStat(c, look, statOf(I), cx, R.statY, R.statPx, W - 2 * R.COL);
   I.rows.forEach((row, r) => row.forEach((on, i) => { const k = (r % 2) * 5 + i; box(c, x0 + k * (w + g) + (k > 4 ? mid - g : 0), y0 + (r >> 1) * (h + 20), w, h, on, EARTH.land[day], INK[day].stat, 5); })); c.restore();
 }
