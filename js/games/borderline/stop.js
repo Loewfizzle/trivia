@@ -138,6 +138,11 @@ export function skip(r, now, ready = null) {
   r.last = now; const all = r.phase === 'show' ? toldAt(r, r.states.length) : 0; if (now - r.at < all) { r.at = now - all; return 'all'; }
   return next(r, now, ready);
 }
+/** SOLO: a tap once the light has landed on a country (`look`, `drop`) goes straight to its question; the caller brings the camera the rest of the way in LONG.ask → 'ask', or null */
+export function hurry(r, now) {
+  if (r.pace || r.far || r.leg || !(r.phase === 'drop' || (r.phase === 'look' && now - r.at >= SKIP_AFTER))) return null;
+  r.last = now; r.q = 0; return enter(r, 'ask', now);
+}
 /** the clock on the screen: ms left (full before it starts, what was left once it is locked) */
 export function leftOf(r, now) {
   if (r.pace && (['q', 'find'].includes(r.phase) || (['held', 'fheld'].includes(r.phase) && !r.told))) return Math.max(0, Math.min(clockOf(r), r.pace.ends - now));      // (it runs on for the one who has answered)

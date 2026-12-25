@@ -3,9 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PLACE, FRAME, ONLY, BEGIN, HOPS, PAGE, SPREAD, FAINT, restPose, landTrip, landLights, landFor, needsRing, faint, swayAt, SWAY } from '../js/games/borderline/continent.js';
+import { PLACE, FRAME, ONLY, BEGIN, HOPS, PAGE, SPREAD, FAINT, restPose, landTrip, landLights, landFor, needsRing, faint, swayAt, SWAY, heavy } from '../js/games/borderline/continent.js';
 import { LIST, landOf, dealChoice, timesOf } from '../js/games/borderline/choices.js';
-import { LONG } from '../js/games/borderline/stop.js';
+import { LONG, SKIP_AFTER, createRun, start, step, hurry, answer } from '../js/games/borderline/stop.js';
 import { spinPlan, level, richOf, AGAIN, BIG } from '../js/games/borderline/casino.js';
 import { spacePose, askPose, stopPose, eyeOf, spot, dirOf } from '../js/games/borderline/camera.js';
 import { stopOf } from '../js/games/borderline/maps.js';
@@ -77,4 +77,14 @@ test('SAFE, though the continent fills the page: the whole globe\'s limits hold,
 test('SOLO\'s START SCREEN: the continent comes up from its middle out in half a second and stays faintly lit; the globe sways 8 degrees each way', () => {
   for (const id of LANDS) { const L = landFor(id, world); assert.equal(L.ids.size, landOf(id).all.length, id); assert.equal(Math.max(...L.wait.values()), 1); for (const i of L.ids) { assert.equal(faint(L, i, 0), 0); assert.ok(faint(L, i, SPREAD) > 0.95 * FAINT); assert.ok(Math.abs(faint(L, i, 5000) - FAINT) < 1e-9); assert.equal(faint(L, i, 0, true), FAINT); } assert.equal(faint(L, 255, 5000), 0); }
   assert.equal(landFor('full', world), null); assert.equal(landFor('world', world), null); let most = 0; for (let t = 0; t < 30000; t += 50) most = Math.max(most, Math.abs(swayAt(t))); assert.ok(Math.abs(most - SWAY) < 1e-3 && Math.abs(SWAY * 180 / Math.PI - 8) < 1e-9);
+});
+
+test('A BIG COUNTRY LANDS SOFTER: the one that covers more than a twentieth of the page: Russia, Canada, the United States, on every phone; nobody else', () => {
+  for (const V of PAGES) { const big = []; for (const id of LANDS) for (const c of landOf(id).all) { const m = head(c.key); if (heavy(byId.get(m.id).area, m.c, restPose(id, V, m.c, m.r), V)) big.push(c.key); } assert.ok(big.includes('russia') && big.every(k => ['russia', 'canada', 'unitedstates'].includes(k)), `${big} ${V.w}x${V.h}`); }
+});
+test('SOLO: a tap once the light has landed goes straight to the question; not while it spins, not in its first moment, never in a match or a run that is judged elsewhere', () => {
+  const c = LIST.find(x => x.id === 'africa'), D = dealChoice('tap', c), at_ = (phase, x = {}) => { const r = createRun({ stops: D.stops, times: timesOf(c), ...x }, 0); start(r, 0); let t = 0; while (r.phase !== phase) step(r, t += 10); return [r, t]; };
+  { const [r, t] = at_('spin'); assert.equal(hurry(r, t + 900), null); } { const [r, t] = at_('look'); assert.equal(hurry(r, t + SKIP_AFTER - 20), null); assert.equal(hurry(r, t + SKIP_AFTER + 20), 'ask'); assert.equal(r.at, t + SKIP_AFTER + 20); assert.deepEqual([r.i, r.q], [0, 0]); step(r, r.at + LONG.ask); assert.equal(r.phase, 'q'); assert.ok(answer(r, 0, r.at + 9900), 'the whole clock is his'); }
+  { const [r, t] = at_('drop'); assert.equal(hurry(r, t), 'ask'); } for (const x of [{ far: true }, { pace: { open: 1e9, ends: 2e9, due: 3e9 } }]) { const r = createRun({ stops: D.stops, ...x }, 0); r.phase = 'drop'; assert.equal(hurry(r, 500), null); }
+  for (const p of ['ask', 'q', 'held', 'tell', 'turn', 'home']) { const r = createRun({ stops: D.stops }, 0); r.phase = p; assert.equal(hurry(r, 900), null, p); }
 });

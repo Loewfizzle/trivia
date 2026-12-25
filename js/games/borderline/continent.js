@@ -48,5 +48,8 @@ export function landLights({ ids, size, rest, space, kind, trip_, ms, view }) { 
   field: t => { const p = trip_.spin(clamp(t / ms)); return PAGE * view.w * view.h / (view.h / 2 / Math.tan(p.fov / 2) / p.dist * D2R) ** 2; } }; }
 /** how wide a country is on the page (pt) */
 export const wideOf = (r, pose, h) => 2 * r * h / 2 / Math.tan(pose.fov / 2) / pose.dist;
+/** so big on the page that its landing would light up all of it (Russia, seen from Europe): more than PAGE of the page, laid as flat as it lies there (`area` = square degrees) → it lands at SOFT, in SOFT_IN ms, its ring at half; the full colour comes with the way in */
+export const SOFT = 0.55, SOFT_IN = 300;
+export const heavy = (area, c, pose, { w, h }) => { const m = dirOf(pose.lon, pose.lat); return area * (h / 2 / Math.tan(pose.fov / 2) / pose.dist * D2R) ** 2 * Math.max(0, c[0] * m[0] + c[1] * m[1] + c[2] * m[2]) > PAGE * w * h; };
 /** too small to find in the lights' glow, so it gets the ring: under THIN across, or long and thin (Panama, Cuba: as much land as a round one of two thirds of that; `area` = square degrees) */
 export const needsRing = (r, area, pose, h) => wideOf(r, pose, h) < THIN || wideOf(Math.sqrt(area / Math.PI) * D2R, pose, h) < THIN * 2 / 3;

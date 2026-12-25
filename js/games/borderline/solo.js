@@ -13,7 +13,7 @@ const read = k => { try { return localStorage.getItem(k); } catch { return null;
 export function mountSolo(host, o = {}) {
   const had = phoneHad(), lands = new Map(); let what = choiceOf(o.what || read(WHAT)), round = 0, page = null;
   const stage = createStage(host, {
-    look: o.look || wear(), paintOn: o.paintOn, sound: o.sound, room: true, still: true, hint: () => { const first = !hinted; hinted = true; return first; }, again: 'PLAY AGAIN', leave: 'BACK', onAgain: wear,
+    look: o.look || wear(), paintOn: o.paintOn, sound: o.sound, room: true, still: true, straight: true, hint: () => { const first = !hinted; hinted = true; return first; }, again: 'PLAY AGAIN', leave: 'BACK', onAgain: wear,
     round: seed => { const d = dealChoice(seed, what, had.had); round = d.n; return { stops: d.stops, states: d.states, times: timesOf(what) }; },
     land: world => { if (!what.code) return null; if (!lands.has(what.id)) lands.set(what.id, landFor(what.id, world)); return lands.get(what.id); },
     onHad: (kind, key) => (what.code ? had.addLand(what.id, round, key) : had.add(kind, key)),
