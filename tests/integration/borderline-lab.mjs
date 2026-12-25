@@ -101,6 +101,11 @@ const jobs = {
       for (const i of [1, 2, 3, 4, 0]) { await g.box(0, i); await g.play(1900); await g.shot(`${l}-missed-${i || 'right'}`); } await g.close();
     }));
   },
+  /** THE HOP from one capital to the next, a picture every 100 ms (--state: the one it goes to; --first 1: the first hop of all) */
+  async hop() {
+    const n = opt('state', 'newhampshire'), g = await open(`look=${opt('looks', 'hologram')}&part=america&seed=${opt('seed', 'a')}&state=${n}`); await g.start(); await g.until('find', null, 900); await place(g, 5, []); await g.ev('__bl.lock()'); if (opt('first', '') !== '1') { await g.until('q', 1, 60); while (await g.ev(`(r => r.states[r.order[Math.min(4, r.j + 1)]].name.toLowerCase().replace(/ /g, '') !== '${n}' && r.j < 3)(__bl.run())`)) { await g.pick(true); await g.until('tell', 1); await g.until('q', 1, 60); } await g.pick(true); await g.until('tell', 1); }
+    await g.until('hop'); for (let i = 0; i < 12; i++) { await g.shot(`hop-${n}-${String(i).padStart(2, '0')}`); await g.play(100); } await g.close();
+  },
   /** THE TITLE (--looks … · --sizes …), its own clock set by hand: at rest, the first draw half way, the pulse, the spark at a quarter, a half, three quarters; reduced motion */
   async title() {
     const { FROM, DRAWS, PULSE, RUNS, AGAIN } = await import('../../js/games/borderline/title.js'), second = FROM + DRAWS + AGAIN - RUNS, at = [['rest', FROM + DRAWS + PULSE + 500], ['draw', FROM + DRAWS / 2], ['pulse', FROM + DRAWS + PULSE * 0.4], ['quarter', second + RUNS / 4], ['half', second + RUNS / 2], ['threequarters', second + RUNS * 0.75], ['after', second + RUNS * 1.12]];
