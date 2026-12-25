@@ -63,9 +63,9 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   // ---- the target + the last quad
   const rt = new THREE.WebGLRenderTarget(4, 4, { samples: 4, depthBuffer: true, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
   rt.scissorTest = true;
-  const outU = { tA: { value: rt.texture }, tB: { value: null }, uS: { value: new THREE.Vector2(1, 1) }, uB: { value: 0 }, uFade: { value: 1 }, uRed: { value: 0 }, uHit: { value: new THREE.Vector3(1, 0.06, 0.1) }, uDim: { value: 0 } };
+  const outU = { tA: { value: rt.texture }, tB: { value: null }, uS: { value: new THREE.Vector2(1, 1) }, uB: { value: 0 }, uFade: { value: 1 }, uRed: { value: 0 }, uHit: { value: new THREE.Vector3(1, 0.06, 0.1) }, uDim: { value: 0 }, uIn: { value: 0.42 } };
   const out = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: outU, vertexShader: QUAD_V, depthTest: false, depthWrite: false,
-    fragmentShader: 'precision highp float; uniform sampler2D tA, tB; uniform vec2 uS; uniform float uB, uFade, uRed, uDim; uniform vec3 uHit; varying vec2 vUv; void main() { vec3 c = texture2D(tA, vUv * uS).rgb; if (uDim > 0.0) { vec2 q = abs(vUv - vec2(0.5, 0.45)) * 2.0; c *= 1.0 - uDim * smoothstep(0.15, 1.0, max(q.x, q.y * 0.95)); } if (uB > 0.0) { vec3 b = texture2D(tB, vUv).rgb * uB; c = c + b * (1.0 - c * 0.55); } if (uRed > 0.0) { vec2 q = abs(vUv - 0.5) * 2.0; c = mix(c, uHit, uRed * smoothstep(0.42, 1.05, max(q.x * q.x, q.y * q.y) + 0.35 * q.x * q.x * q.y * q.y)); } gl_FragColor = vec4(c * uFade, 1.0); }' })));
+    fragmentShader: 'precision highp float; uniform sampler2D tA, tB; uniform vec2 uS; uniform float uB, uFade, uRed, uDim, uIn; uniform vec3 uHit; varying vec2 vUv; void main() { vec3 c = texture2D(tA, vUv * uS).rgb; if (uDim > 0.0) { vec2 q = abs(vUv - vec2(0.5, 0.45)) * 2.0; c *= 1.0 - uDim * smoothstep(0.15, 1.0, max(q.x, q.y * 0.95)); } if (uB > 0.0) { vec3 b = texture2D(tB, vUv).rgb * uB; c = c + b * (1.0 - c * 0.55); } if (uRed > 0.0) { vec2 q = abs(vUv - 0.5) * 2.0; c = mix(c, uHit, uRed * smoothstep(uIn, uIn + 0.63 - 0.7 * max(0.0, uIn - 0.42), max(q.x * q.x, q.y * q.y) + 0.35 * q.x * q.x * q.y * q.y)); } gl_FragColor = vec4(c * uFade, 1.0); }' })));
   const outScene = new THREE.Scene(), outCam = new THREE.Camera(); outScene.add(out);
 
   let L = ZONES[1], zoneId = 0, vw = 0, vh = 0, dpr = 1, tier = 2, capDpr = 0, aspect = 0.46, sw = 4, sh = 4, bw = 0, bh = 0;
@@ -100,7 +100,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   let safeB = 0, run = null, domeK = 0, hurtN = 0, hurtT = 0, hurt = null, zapT = 9, zap = [], spBump = 0;
   const LOSS_S = 0.1, ZAP_S = 0.2, strays = [], E2 = [0, 0], A3 = [0, 0, 0], B3 = [0, 0, 0], E3 = [0, 0, 0], T3 = [1, 1, 1], army1 = { x: 0, half: 0, kin: 1, y: 0, stomp: 0 }, zapped = { k: 0, ids: zap }, later = [];
   // THE ARMY SAVES YOU (P4B): how far into it (s, the page's own clock) · the blow has landed · what the rules said · his army would save him now (the frame + the ring are blue) · where the count hangs
-  const sv = { on: false, t: 9, hit: true, e: null }; let safeNow = false, countY = 0;
+  const sv = { on: false, t: 9, hit: true, e: null }; let safeNow = false, countY = 0, saidT = 0, spray = 0;
   /** … in `t` s of the run (a hunter falls first, then he bursts) */
   const after = (t, fn) => { later.push({ t, fn }); };
   let open = 1, opening = false, shake = 0, punch = 0, time = 0, dist = 0, army = 1, bump = 0, shownN = 1, fromN = 1, toN = 1, spinT = 9, tint = 0, over = 0, lastRoll = 0, lastX = 0;
@@ -141,7 +141,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     /** a new run stands at the line: `n` bots at `x` (units); `pose` = the opening (the hero close up, everybody facing you) */
     reset(r, x = 0, pose = true) {
       const n = r.count; run = r; domeK = hurtN = hurtT = fellN = rainN = 0; zapT = 9; zap.length = 0; foes.clear(); labels.clear();
-      army = shownN = toN = fromN = n; spinT = 9; tint = bump = shake = punch = 0; dist = r.y / FP; over = 0; popT = 9; later.length = 0; B.at = 9; B.n = B.v = up = scoreA = redT = tagT = 0; endN = 1; fx.clear(); if (boss) boss.clear(); prizeT = 9; if (lead) lead.reset(!!r.cr); bots.U.uOff.value = 0; sv.on = false; sv.t = 9; sv.hit = true; sv.e = null; safeNow = false; gates.clear(); lasers.clear(); quake.clear(); rageAt = null; goldPop = avT = rackK = 0; stormN = -1;
+      army = shownN = toN = fromN = n; spinT = 9; tint = bump = shake = punch = 0; dist = r.y / FP; over = 0; popT = 9; later.length = 0; B.at = 9; B.n = B.v = up = scoreA = redT = tagT = 0; endN = 1; fx.clear(); if (boss) boss.clear(); prizeT = 9; if (lead) lead.reset(!!r.cr); bots.U.uOff.value = 0; sv.on = false; sv.t = 9; sv.hit = true; sv.e = null; saidT = 9; safeNow = false; gates.clear(); lasers.clear(); quake.clear(); rageAt = null; goldPop = avT = rackK = 0; stormN = -1;
       swarm.stand(n, x); open = pose ? 1 : 0; opening = pose; swarm.face(pose ? 0 : Math.PI, true); bots.U.uRun.value = pose ? 0 : 1; aim(0, x);
     },
     go() { opening = false; swarm.face(Math.PI); },
@@ -166,7 +166,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       // THE CRACK: one red flash at the screen's edges, his four plates fly off (the world stands still for 0.15 s: stage.js)
       else if (e.k === 'crack') { const s = e.x != null && Math.abs(e.x / FP - lastX) > 0.05 ? Math.sign(lastX - e.x / FP) : 0; redT = 1; shake = Math.max(shake, 1.3); punch = 1; if (lead) lead.crack(s); fx.sparks(16, lastX, 1.1, 0.1, 6, WHITE, { wide: 0.8, up: 5, life: 0.5 }); fx.puffs(5, lastX, 0.8, 0, 1.6, SMOKE, { wide: 0.8, up: 1.6, life: 0.7, size: 0.8, cold: true }); fx.ring(lastX, 0, 5, 0.4, RED); }
       // THE ARMY SAVES YOU (P4B): what came at him still stands there; the bots leap before him (frame → blow) — no red, no plates, no dome
-      else if (e.k === 'save') { sv.on = true; sv.t = 0; sv.hit = false; sv.e = e; hurtN = 0; labels.cost(0); if (e.gone.length) foes.hold(e.kind, e.gone.map(x => x / FP), Math.max(0, e.f / FP), dist, e.kind === ROCK && e.gone.length > 1 ? 1 : 0); swarm.wall(); if (lead) lead.brace(); fx.ring(lastX, 0, -8, 0.2, SAVE_C); }
+      else if (e.k === 'save') { sv.on = true; sv.t = saidT = 0; sv.hit = false; sv.e = e; hurtN = 0; labels.cost(0); if (e.gone.length) foes.hold(e.kind, e.gone.map(x => x / FP), Math.max(0, e.f / FP), dist, e.kind === ROCK && e.gone.length > 1 ? 1 : 0); swarm.wall(); if (lead) lead.brace(); fx.ring(lastX, 0, -8, 0.2, SAVE_C); }
       // THE REPAIR: the plates snap back one by one, then one white flash (showLeader)
       else if (e.k === 'repair') { if (lead) lead.repair(); fx.ring(lastX, 0, -5, 0.35, WHITE); }
       else if (e.k === 'burst') { const x = e.x / FP, f = Math.max(0.5, e.f / FP); if (e.kind === ROCK) rubble(x, f, 22, 0); else if (e.kind === STEEL) scrap(x, f, 9); else fx.sparks(2, x, 0.6, f, 4, e.kind === ROGUES ? FOE.magenta : FOE.green, { wide: 1.4, up: 4, life: 0.45 }); }
@@ -266,7 +266,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       if (over > 0) over += dt; for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= s.run ? dt : 0) <= 0) { const q = later[i]; later.splice(i, 1); if (over === 0) q.fn(); }
       const o = openAt(); bots.U.uRun.value = s.run ? 1 - o * 0.7 : 0; bots.U.uOff.value = over > 0 ? Math.min(1, over * 2.6) : 0; redT = Math.max(0, redT - dt * 3.2); tagT = Math.max(0, tagT - dt * 3.4);
       // (he + the drones blink softly while nothing can touch them)
-      const blink = run.sf > 0 && over === 0 ? 0.32 * (0.5 - 0.5 * Math.cos(time * 13)) * Math.min(1, run.sf / 20) : 0; bots.U.uWhite.value = blink;
+      const blink = run.sf > 0 && over === 0 ? 0.32 * (0.5 - 0.5 * Math.cos(time * 13)) * Math.min(1, run.sf / 20) : 0; bots.U.uWhite.value = blink * 0.45;   // (they less than he: on a bright road a pale crowd is hard to see)
       shake = Math.max(0, shake - dt * 3.4); punch = Math.max(0, punch - dt * 2.6);
       // THE STOP: how far into it this frame is
       const dk = run.dk ? (run.dk - 1 + (s.a || 0)) / 60 : 0, P = run.dk && over === 0 ? poseOf(dk, run.dl === DOCK.ride, pose) : null; up = P ? P.lift : 0; UP[0] = s.x * 0.7; UP[1] = HOVER.y - 0.3; UP[2] = HOVER.f;
@@ -275,7 +275,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       const steps = dt > 0.024 ? 2 : 1, h = dt / steps;
       for (let i = 0; i < steps; i++) swarm.step(h, s.x, (s.ask - s.x) / 1.6, lastRoll / steps, time);
       // (the losses to a crowd or a beam: ten times a second, however many a tick)
-      if (sv.on) saving(s.real == null ? dt : s.real); safeNow = !!run.cr && over === 0 && (saveState(run) === 2 || (sv.on && !sv.hit));
+      if (sv.on) saving(s.real == null ? dt : s.real); if (sv.on && run.boss && run.boss.lz === 2 && over === 0 && (spray += s.real == null ? dt : s.real) > 0.045) { spray = 0; for (const p of [-1, 1]) fx.sparks(3, lastX + p * 0.9, 1.9, 2.1, 7, SPARK, { wide: 0.9, side: p * 1.6, up: 3.4, life: 0.34 }); fx.sparks(2, lastX, 2.3, 2, 6, WHITE, { wide: 1.8, up: 4.4, life: 0.3 }); } safeNow = !!run.cr && over === 0 && (saveState(run) === 2 || (sv.on && !sv.hit));
       hurtT += dt;
       if (hurtN && (hurtT >= LOSS_S || !s.run)) { const bm = hurt.k === 'lift'; drip(run.count); lostN = 0; lostN1(hurtN); swarm.shrink(run.count, 0, Math.min(8, hurtN), bm ? BY_BEAM : BY_POINT, hurt.x / FP, bm ? 0.3 : Math.min(hurt.f, halfLength(run.count)) / FP); if (!bm) shake = Math.max(shake, 0.22); hurtN = 0; hurtT = 0; }
       rageAt = run.rt > 0 && over === 0 ? aimOf(run) : null; if (rageAt) foes.spot(rageAt, dist, R3); wallOn = over === 0 && !him ? wallShot(run) : undefined; goldPop = Math.max(0, goldPop - dt * 2.6);
@@ -303,7 +303,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       renderer.info.reset();
       if (glowing) bloom.prepare(glowScene, cam);
       renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam);
-      renderer.setRenderTarget(null); outU.uB.value = glowing ? 0.95 : 0; outU.uFade.value = 1; { const b = sv.on ? Math.min(1, sv.t / 0.08) * Math.max(0, 1 - Math.max(0, sv.t - 0.45) / 0.6) : 0, c = b > 0 ? SAVE_C : RED1; outU.uHit.value.set(c[0], c[1], c[2]); outU.uRed.value = Math.max(Math.min(1, redT * 1.3) * 0.8, b * 0.36); } outU.uDim.value = dimK; renderer.render(outScene, outCam);
+      renderer.setRenderTarget(null); outU.uB.value = glowing ? 0.95 : 0; outU.uFade.value = 1; { const b = sv.on ? Math.min(1, sv.t / 0.08) * Math.max(0, 1 - Math.max(0, sv.t - 0.5) / 0.35) : 0, c = b > 0 ? SAVE_C : RED1; outU.uHit.value.set(c[0], c[1], c[2]); outU.uRed.value = Math.max(Math.min(1, redT * 1.3) * 0.8, b * 0.62); outU.uIn.value = b > 0 ? 0.86 : 0.42; } outU.uDim.value = dimK; renderer.render(outScene, outCam);
       // ---- the count HANGS UNDER THE ARMY (the owner: never between it and the next pair), inside the screen; the special's tag beside it
       const a = Math.max(0, 1 - o * 1.6) * (cardOn ? 0 : Math.max(0, Math.min(1, 1 - (over - 1.3) * 4)));
       const flying = B.at < SAY_S + FLY_S + ROLL_S;
@@ -318,7 +318,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
         else if (g < FLY_S) { const t = g / FLY_S, e = t * t * t; labels.num(B.v, vw / 2, safeT + 38 + 50 * (1 - e), (40 - 18 * e) * (0.7 + 0.3 * Math.min(1, g / 0.08)), BLUE, 1, 10); }   // (P3D: it stands right under the score + rolls in there: over the road's end, never over a gate)
       }
       spotPx(s.x, 0, -1.9, E2); labels.tally(rainN, Math.max(80, Math.min(vw - 80, E2[0])), Math.min(vh - Math.max(safeB, 10) - 16, Math.max(E2[1] + 92, countY + 56)), dt); rainN = 0;   // (what he smashed gave: one number that adds up UNDER the count — never over his laser or an enemy's number)
-      { const st = run.cr && over === 0 && !cardOn && up === 0 && o < 0.3 && !(sv.on && !sv.hit) ? saveState(run) : 0; labels.line(st === 1 ? 0 : st === 2 && run.saves === SAVE.most - 1 ? 1 : -1); }   // (THE ARMY SAVES YOU: the small line under the count)
+      { const st = run.cr && over === 0 && !cardOn && up === 0 && o < 0.3 && !(sv.on && !sv.hit) ? saveState(run) : 0; saidT += dt; labels.line(st === 1 ? 0 : st === 2 && run.saves === SAVE.most - 1 && saidT > 2.2 ? 1 : -1); }   // (THE ARMY SAVES YOU: the small line under the count)
       let any = labels.end(dt); spBump = Math.max(0, spBump - dt * 3);
       if (a > 0.01) {
         const foot = Math.min(-0.86, R[1]) - 0.2 * army1.kin; spotPx(swarm.mid(), 0, foot, E2);

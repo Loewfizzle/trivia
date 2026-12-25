@@ -31,10 +31,10 @@ test('THE WALL: they leap up before him in rows, higher than wide apart, the low
 });
 
 test('SEE IT COMING: BLUE = the rules\' own answer (saveState), read before the hit; the words\' order: a loss or a gain first; LAST SAVE only for the last one; nothing on the end card', () => {
-  const v = code('view.js'), l = code('labels.js'); assert.match(v, /safeNow = !!run\.cr && over === 0 && \(saveState\(run\) === 2/); assert.match(v, /saveState\(run\) : 0; labels\.line\(st === 1 \? 0 : st === 2 && run\.saves === SAVE\.most - 1 \? 1 : -1\)/);
+  const v = code('view.js'), l = code('labels.js'); assert.match(v, /safeNow = !!run\.cr && over === 0 && \(saveState\(run\) === 2/); assert.match(v, /saveState\(run\) : 0; saidT \+= dt; labels\.line\(st === 1 \? 0 : st === 2 && run\.saves === SAVE\.most - 1 && saidT > 2\.2 \? 1 : -1\)/);
   assert.ok(code('atlas.js').includes(`'${SAVE.need} BOTS SAVE YOU', 'LAST SAVE'`)); assert.ok(SAVE_C[2] > 0.9 && SAVE_C[0] < 0.25 && RED[0] > 0.8, 'the two colours are as far apart as can be');
   const st = (cr, saves, count) => saveState({ cr, saves, count, n0: count, things: [], sp: 0, sp2: 0 }); assert.equal(st(0, 0, 500), 0, 'healthy: nothing to say'); assert.equal(st(1, 0, SAVE.need - 1), 1); assert.equal(st(1, 0, SAVE.need), 2); assert.equal(st(1, SAVE.most - 1, 900), 2); assert.equal(st(1, SAVE.most, 900), 0, 'none left: plain red, no promise');
-  assert.match(l, /line\.want/);
+  assert.match(l, /line\.want/); assert.match(v, /saidT > 2\.2 \? 1 : -1/, 'LAST SAVE never under BOTS SAVED YOU!: it would read as the one that just happened');
 });
 
 test('THE WORD: white with a blue edge, about 30 px, just under the score; with THE BOSS there at 43 %; it replaces any other; SHOOT THROUGH! is ONE line at the same place, off the road', () => {

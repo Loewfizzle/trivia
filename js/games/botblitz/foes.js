@@ -10,7 +10,7 @@ import { isMega, doorUp } from './engine.js';
 import { createPods, sizeOf as podSize, GLASS, SIDE } from './pods.js';
 import { createUfo, createBrutes, DUST } from './hunters.js';
 import { FOE, BLUE } from './look.js';
-import { FP, BLOB, UFO, BRUTE, ROGUES, ROCK, ROCK_W, ROCK_V, STEEL, POD, STRAY, LASER, UF, BLOB_D, WALL } from './tuning.js';
+import { FP, BLOB, UFO, BRUTE, ROGUES, ROCK, ROCK_W, ROCK_V, STEEL, POD, STRAY, LASER, UF, BLOB_D, WALL, MEGA } from './tuning.js';
 
 const JELLY = 260, ROG = 80, RIVALS = 160, BOULDERS = 16, PLATED = 48, GATE_H = 3.05;
 const WALL_R = 1.13;   // (THE WALL, P3G: its four rocks a little bigger than one on its own: they touch each other + both rails)
@@ -191,8 +191,8 @@ export function createFoes(S, fx, labels) {
           if (f < -0.2) { const left = Math.max(0, 1 + (f + 0.2) / 0.7); come = Math.min(come, left); al *= left; }   // (one that was not opened in time is swept away)
           // (what it holds on the upper half of its glass, its hits on the lower one: as big as the glass is on the page, never too small to read)
           const s = podSize(T.v), up = 0.04 + Math.abs(Math.sin(time * 3)) * 0.05; pods.put(v.x, up, f, 0.1 * Math.sin(time * 1.1), s * come, white * 0.5);
-          const ff = f - SIDE * s; place(lx, up + GLASS[0] * s, ff, at); const low = at[1]; place(lx, up + GLASS[1] * s, ff, at); const H = Math.max(34, low - at[1]), mid = low - (low - at[1]) / 2, see1 = al * see(v, mid - H / 2, cap, dt, low), c = Math.max(16, Math.min(33, H * 0.32));
-          labels.icon(T.v, at[0], mid - H * 0.2, Math.max(26, H * 0.56), POD_INK, see1); labels.num(shown, at[0], mid + H * 0.27, c * (1 + 0.1 * v.hit), POD_INK, see1); continue;
+          const ff = f - SIDE * s; place(lx, up + GLASS[0] * s, ff, at); const low = at[1]; place(lx, up + GLASS[1] * s, ff, at); const H = Math.max(34, low - at[1]), mid = low - (low - at[1]) / 2, see1 = al * see(v, mid - H / 2, cap, dt, low), big = T.v === MEGA, c = Math.max(16, Math.min(33, H * (big ? 0.27 : 0.32)));
+          labels.icon(T.v, at[0], mid - H * (big ? 0.17 : 0.2), Math.max(26, H * (big ? 0.7 : 0.56)), POD_INK, see1); labels.num(shown, at[0], mid + H * (big ? 0.31 : 0.27), c * (1 + 0.1 * v.hit), POD_INK, see1); continue;
         } else {
           // (what came out of it: the icon, turning up + down over a ring on the causeway, waiting to be touched)
           tag = false; fx.zone(v.x, f, 0.85, 0.01, [0.3, 0.92, 1], 0.9); place(v.x, 1.05 + Math.sin(time * 4) * 0.14, f, at); labels.icon(T.v, at[0], at[1], 52, BLUE, 1);
