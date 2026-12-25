@@ -1,5 +1,5 @@
 // BOT BLITZ — THE PACKED MODELS (docs/botblitz.md "THE HERO" · "THE MODELS"): assets/botblitz/models/ (scripts/build-botblitz-assets.py writes them, this reads
-// exactly that): the hero bot = bot number one, the supply pod, MEGA BOT's seven parts (mega.js poses them), THE UFO + THE BRUTE in theirs (hunters.js does). The army is botmesh.js's. What a phone can't fetch it plays without.
+// exactly that): the hero bot = bot number one, MEGA BOT's seven parts (mega.js poses them), THE UFO + THE BRUTE in theirs (hunters.js does). The army is botmesh.js's. What a phone can't fetch it plays without.
 import * as THREE from 'three';
 import { hull, ADDITIVE } from './glsl.js';
 import { celMaterial } from './botmesh.js';
