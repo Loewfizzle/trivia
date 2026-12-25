@@ -29,7 +29,7 @@ What are you about to play, how do you change it, which part of the world, where
 - `tests/borderline-choices.test.mjs`: every country in exactly one continent; 200 laps of each (always five, no clash, never the same country two rounds running, all seen within 10 rounds, the Americas 7); whole matches of every choice with 2 and 8 players, a change of host, a leaver, three matches in one room with a changed choice.
 - **THE DAILY DID NOT MOVE**: sixty playing days dealt by the code before this pass (5a427dd2) and by this one, with the same test secret, compared byte for byte by a script (questions, order, answers; `LONG`, `EACH`, `CLOCK`, `STEPS` and the other numbers of `stop.js`): the same. Its own three suites are green.
 - `tests/borderline-continent.test.mjs`: the views on four phone sizes, the way out and in, the times, the lights and their limits, the ring.
-- The lab's checks: `borderline-lab.mjs --only checks` (every part; new: `what`, `land`).
+- The lab's checks: `borderline-lab.mjs --only checks`: 226, every part (new: `what`, `land`).
 - `e2e-borderline-match.mjs`: `fast` 13, `next` 10, `solo` 10, and new `ten` 8 (the sheet, the choice on both phones, ten questions, the room's memory). The smoke test 46.
 - 60 fps for a continent's round at `--cpu 4`, 3x: HOLOGRAM 59.7, SUNRISE 59.7; the hops themselves 59.9, no frame over 17 ms.
 - The lights with the continent on the whole page, three looks, two seeds: at most 28 % of the land in view and 7.6 % of the page.
