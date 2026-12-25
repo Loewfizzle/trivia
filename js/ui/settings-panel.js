@@ -244,7 +244,8 @@ function openMenu() {
   // (CITY H1 — LEAVE AT THE VERY TOP (the owner): in a room — a game or not — LEAVE opens THE LEAVE SHEET (ui/leave-sheet.js: LEAVE <WORD>? ·
   //  LEAVE · STAY — no more "TAP AGAIN TO LEAVE"); a SOLO room keeps ONE way out: QUIT — BACK TO THE CITY (the same sheet), no room rows)
   const solo = inRoom && !!(globalThis.__nsPlayNow && globalThis.__nsPlayNow.isSolo());
-  const askLeave = () => { closeMenu(); lazyImport(import('./leave-sheet.js'), './leave-sheet.js', import.meta.url).then(m => m.openLeave({ solo, inGame: playing, onLeave: () => (solo ? globalThis.__nsPlayNow.leave() : leaveRoom()) })).catch(() => {}); };
+  //  (a game whose place is kept says so on the page — BORDERLINE's STUDY: nothing is lost, so nothing asks)
+  const askLeave = () => { closeMenu(); if (solo && document.body.hasAttribute('data-leave-free')) { globalThis.__nsPlayNow.leave(); return; } lazyImport(import('./leave-sheet.js'), './leave-sheet.js', import.meta.url).then(m => m.openLeave({ solo, inGame: playing, onLeave: () => (solo ? globalThis.__nsPlayNow.leave() : leaveRoom()) })).catch(() => {}); };
   if (inRoom) rows.push(row({ icon: solo ? 'quit' : 'leave', ic: solo ? '#ffc23d' : null, label: solo ? 'Quit — back to the city' : 'Leave', danger: !solo, cls: solo ? 'gm-solo-quit' : 'gm-leave', onClick: askLeave }));
   // (THE CHAT LOCK — SHELL 2.0 A: a game that locks chat HIDES the row for the match; DOUBLE AGENT's same-room mode has its own chat)
   if (playing && !document.body.classList.contains('da-inline-chat') && chatMod && chatUi && !chatMod.locked()) {

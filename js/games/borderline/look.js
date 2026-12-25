@@ -77,9 +77,9 @@ export const ORDER = Object.freeze(['hologram', 'sunrise', 'aurora', 'ice', 'bla
 export function lookOfDay(day) { const m = /^d?(\d{4})-?(\d\d)-?(\d\d)$/.exec(String(day)); if (!m) return HOLOGRAM; const n = Math.floor(Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) / 2) - FIRST; return lookBy(ORDER[((n % ORDER.length) + ORDER.length) % ORDER.length]); }
 const FIRST = Math.floor(Math.round(Date.UTC(+BORDERLINE_SWITCH.slice(1, 5), +BORDERLINE_SWITCH.slice(5, 7) - 1, +BORDERLINE_SWITCH.slice(7, 9)) / 864e5) / 2);      // (its first day opens with HOLOGRAM)
 
-/** the picture's half, as numbers the shaders read */
 /** STUDY's names on the won countries: white or nearly black, whichever reads (study-map.js#lettersOn) */
 export const LETTERS = Object.freeze(['#ffffff', '#030306']);
+/** the picture's half, as numbers the shaders read */
 export const paint = h => Object.fromEntries(PIC.map(k => [k, c(h[k])]));
 /** the page's colours as CSS variables: `--bl-text` … = the country half, `--bl-b-text` … = the capital half, `--bl-t-up1` … = the title */
 export function cssOf(l) {

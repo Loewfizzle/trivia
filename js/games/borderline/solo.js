@@ -15,7 +15,7 @@ const read = k => { try { return localStorage.getItem(k); } catch { return null;
 /** o = { sound, paintOn, onBack, look, what (the lab: starts with this one; else the phone's last), stage (the lab's switches), study (the lab: null = as the phone remembers, true, false), records (the lab's own { get, set }: never the phone's) } */
 export function mountSolo(host, o = {}) {
   const had = phoneHad(), lands = new Map(); let what = choiceOf(o.what || read(WHAT)), round = 0, page = null, all = o.study ?? read(HOW) === 'study';
-  const book = studyBook(o.records || { get: () => read(KEPT), set: v => localStorage.setItem(KEPT, v) }), dice = o.stage && o.stage.seed ? rng(`study ${o.stage.seed}`) : Math.random, on = () => (all && what.code ? what.id : null), toPage = open => { page.fresh(); page.open(open); stage.toStart(); };
+  const book = studyBook(o.records || { get: () => read(KEPT), set: v => write(KEPT, v) }), dice = o.stage && o.stage.seed ? rng(`study ${o.stage.seed}`) : Math.random, on = () => (all && what.code ? what.id : null), toPage = open => { page.fresh(); stage.toStart(); page.open(open); };
   const study = createStudy({ book, on, r: () => dice, name: k => SAID[k], onAgain: () => { stage.again(); }, onBack: () => toPage(false) });
   const stage = createStage(host, {
     look: o.look || wear(), paintOn: o.paintOn, sound: o.sound, room: true, still: true, straight: true, hint: () => { const first = !hinted; hinted = true; return first; }, again: 'PLAY AGAIN', leave: 'BACK', onAgain: wear,
@@ -25,6 +25,6 @@ export function mountSolo(host, o = {}) {
     onHome: end => { if (!end) { o.onBack(); return; } toPage(true); },      // (the end's BACK: here again, with the list open)
     endLine: E => { best.set(what.id, Math.max(best.get(what.id) || 0, E.right)); return `Best tonight: ${best.get(what.id)}`; }, ...o.stage,
   });
-  const H = stage.hud(); page = createStart(H.open, H.start, { what: () => what, onBack: () => o.onBack(), tap: () => { if (o.sound) { try { o.sound.play('tap'); } catch { /* polish */ } } }, onPick: c => { what = c; write(WHAT, c.id); stage.change(); } });
-  return Object.assign(stage, { page, what: () => what, book, how: v => { all = !!v; stage.change(); } });
+  const H = stage.hud(); page = createStart(H.open, H.start, { study: { on: () => all, rec: id => book.of(id), set: v => { all = v; write(HOW, v ? 'study' : 'five'); stage.change(); }, over: id => { book.over(id); stage.change(); } }, what: () => what, onBack: () => o.onBack(), tap: () => { if (o.sound) { try { o.sound.play('tap'); } catch { /* polish */ } } }, onPick: c => { what = c; write(WHAT, c.id); stage.change(); } });
+  return Object.assign(stage, { page, what: () => what, book, how: v => { all = !!v; stage.change(); page.paint(); } });
 }
