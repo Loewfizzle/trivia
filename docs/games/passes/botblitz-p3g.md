@@ -31,6 +31,8 @@ What ends them. BEN: gray steel 61 % (57 before), magenta 25 %, a − 8 %, jelly
 - **The way through:** 1, 50, 200, 500 and 3,000 bots, five places on the road, each lane as the weakest, every wall of three courses: always open in time, never a crack, at most 15 % lost. Waiting in the middle: always worse.
 - **Speed** (Beelink, the real compositor, 390 × 844 at 3 ×, `--cpu 4`, alone): the wall and its breaking with 40, 90, 300 and 500 bots, his entrance, the core, a run that ends in the BOSS DESTROYED card with 40, 300 and 500: 60 fps, p95 16.8 ms, no frame over 20 ms.
 - **Tests:** tests/botblitz-wall.test.mjs, 12; it, the boss's and the engine's also on ONE core. BOT BLITZ's nine files: 163, all green.
+- **After the rebase:** the whole unit suite, 4,488 tests, all green; the smoke test 46 / 46 (this pass's pages; the emulators were the BORDERLINE pass's, they held the ports; the rules are the same file).
+- **The red found on main** (run 51737865470, BORDERLINE DAILY B: tests/integration/e2e-days.test.mjs, JAYWALK's daily is shut every other day from Dec 28): that pass was fixing it at the same hour; its fix went in before this push.
 - **Pictures:** 38 at real phone size in Downloads\NEON\botblitz-shots\P3G.
 
 ## Fresh eyes
