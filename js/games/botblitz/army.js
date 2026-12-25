@@ -1,6 +1,6 @@
 // BOT BLITZ — THE ARMY's OWN MATHS (docs/botblitz.md "THE RULES"): its width + length by its count, how far it steers, its columns, what it shoots in one approach,
 // what a gate makes of it. PURE + integers: the engine, the course (what a pair is worth at the expected army), the autopilot + the picture all read this one file.
-import { MG, RANGE, ROCK_D, WALL, LANE_HALF, COUNT_MAX, BODIES, BOT_HALF, WIDTH_K, WIDE_K, WIDE_AT, LONG, LONG_K, REACH_MIN, SQUASH, ADD, SUB, MUL, DIV, COLS, COL_W, GUNS, LIT, SPEED, FAST } from './tuning.js';
+import { MG, RANGE, ROCK_D, ROCK_LANES, WALL, LANE_HALF, COUNT_MAX, BODIES, BOT_HALF, WIDTH_K, WIDE_K, WIDE_AT, LONG, LONG_K, REACH_MIN, SQUASH, ADD, SUB, MUL, DIV, COLS, COL_W, GUNS, LIT, SPEED, FAST } from './tuning.js';
 
 /** whole division, down */
 export const div = (a, b) => Math.floor(a / b);
@@ -43,6 +43,10 @@ export function approach(n, g, v = SPEED) {
   for (let c = 0; c < m; c++) if (colAt(cx, l, r, c, m) > 0) on++;
   return { all, face: m ? div(all * on, m) : 0 };
 }
+/** THE WALL (P3G): what the leader at `x` stands before when his army lets him out to `reach`: the two rocks in the middle straight ahead; past them the way out to his rail counts as the whole way out to the
+ *  outer rock (a wide army never brings him in front of that one) · and back: where he stands for lane `j` */
+export function wallX(x, reach) { const a = x < 0 ? -x : x, i = ROCK_LANES[2], o = ROCK_LANES[3]; if (a <= i || reach >= o) return x; const v = i + div((a - i) * (o - i), Math.max(1, reach - i)); return x < 0 ? -v : v; }
+export const wallSpot = (j, reach) => (j === 0 ? -Math.min(ROCK_LANES[3], reach) : j === 3 ? Math.min(ROCK_LANES[3], reach) : ROCK_LANES[j]);
 /** THE WALL (P3G): the shots an army of `n` with the gun `g` still lands on the ONE rock it faces, from `late` ticks after the wall came into reach until its front touches it (one shot less than there may be, never under one) */
 export const wallShots = (n, g, v, late = WALL.late) => Math.max(1, div(rateOf(g, colsOf(n)) * Math.max(0, div(RANGE - halfLength(n) - ROCK_D, v + WALL.v) - late), 3600) - 1);
 /** a gate on a count: ÷ floors, but never takes the leader (P3C: 1 stays 1) · a − that leaves nobody = 0 (a DIRECT HIT on him: the engine's own word for it) · never over COUNT_MAX · a gun gate leaves the count */

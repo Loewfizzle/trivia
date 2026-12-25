@@ -3,6 +3,7 @@
 // PURE: a run → where the centre should be (FP).
 import { hashString } from '../../core/rng.js';
 import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive, doorUp, aimOf } from './engine.js';
+import { wallSpot } from './army.js';
 import { CLAWS } from './fight.js';
 import { ADD, GUN, LIT, ROCK_LANES, WALL, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, UF, BR, SHIELD, ROCKETS, ARC, MEGA, LEAD, LASER, LZ, BS, BOSS, RIFLE, worthAt, chipAt } from './tuning.js';
 
@@ -40,7 +41,7 @@ export function wallPlace(run, rule = 1, who = '', blind = null) {
   }
   if (!left || (typeof rule === 'object' && run.things.some(T => T.k === ROCK && T.r && T.st < 9 && Math.floor(T.id / 16) === run.wi && T.y - run.y > WALL.tell - rule.look * (speedAt(run.y) + WALL.v))) || (blind && blind({ k: ROCK, id: run.wi * 16 }))) return null;
   if (run.wo) to = ROCK_LANES.reduce((b, x, j) => (run.wo & 1 << j && (b === null || Math.abs(x - run.cx) < Math.abs(b - run.cx)) ? x : b), null);
-  return Math.round(to * Math.min(ROCK_LANES[3], reachAt(run)) / ROCK_LANES[3]);
+  return wallSpot(ROCK_LANES.indexOf(to), reachAt(run));
 }
 /** where the careful bot wants to stand */
 export function wants(run, rule = 1, who = '', blind = null) {

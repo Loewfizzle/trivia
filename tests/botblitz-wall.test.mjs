@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRun, step, steer, replay, isOver, hashOf, facing, wallAim, aimOf } from '../js/games/botblitz/engine.js';
 import * as K from '../js/games/botblitz/tuning.js';
-import { reachOf, wallShots } from '../js/games/botblitz/army.js';
+import { reachOf, wallShots, wallSpot, wallX } from '../js/games/botblitz/army.js';
 import { planAt, rowAt, theWall, lineOf, speedOf, firstOf, lenOf, hasMega, isRide, sectorOf, avalancheBeats, BOSS_K, STRESS_SEED, ONLY } from '../js/games/botblitz/course.js';
 import { createHuman, wallPlace, BEN } from '../js/games/botblitz/bot.js';
 import { rngFrom, hashString } from '../js/core/rng.js';
@@ -22,7 +22,7 @@ function scene({ n, seed = 'w-1', i = walls(seed)[0], x = 0, weak = null, gun = 
   run.things = T.map((o, j) => ({ id: i * 16 + j + 1, k: o.k, y: lineOf(i) - o.back, x: o.x, w: o.w, d: ROCK_D, hp: o.n, m: o.n, n0: o.n, st: 0, tm: 0, ax: o.x, got: 0, acc: 0, turn: 0, v: 0, dir: 1, r: o.r, g: 0, dr: 0, sw: 0 }));
   return run;
 }
-const spot = (n, lane) => Math.round(ROCK_LANES[lane] * Math.min(ROCK_LANES[3], reachOf(n)) / ROCK_LANES[3]);
+const spot = (n, lane) => wallSpot(lane, reachOf(n));
 /** plays it to its end: at `late` ticks after it came into reach the leader stands at `to` (none: he never moves) */
 function play(run, to = null, late = WALL.late) {
   const ev = [], from = run.count; let t0 = 0;
@@ -78,8 +78,8 @@ test('FIRE SPREAD OVER ALL FOUR IS NOT ENOUGH: standing in the middle and waitin
 
 test('WHERE THE LEADER STANDS DECIDES: all the fire is on the rock he faces, before a crack it goes round all four; an army of any width can face every lane', () => {
   for (const n of [1, 60, 200, 500, 3000]) for (let q = 0; q < 4; q++) {
-    const run = scene({ n, x: spot(n, q) }); assert.equal(facing(run), q); const all = [...run.things]; while (!all.some(T => T.hp < T.n0)) step(run);
-    for (let t = 0; t < 12; t++) step(run); all.forEach((T, j) => (j === q ? assert.ok(T.hp < T.n0, `lane ${q}`) : assert.equal(T.hp, T.n0)));
+    const run = scene({ n, x: spot(n, q) }); assert.equal(facing(run), q); if (Math.abs(ROCK_LANES[q]) < 2000) assert.equal(run.cx, ROCK_LANES[q], 'whatever stands straight before him is what he faces'); const all = [...run.things]; while (!all.some(T => T.hp < T.n0)) step(run);
+    for (let t = 0; t < 12 && !run.wo; t++) step(run); all.forEach((T, j) => (j === q ? assert.ok(T.hp < T.n0, `lane ${q}`) : assert.equal(T.hp, T.n0)));
   }
   const run = scene({ n: 100 }); while (!run.things.some(T => T.y - run.y <= RANGE - 5000)) step(run); assert.equal(wallAim(run, run.things), null); assert.ok(run.things.every(T => T.hp < T.n0));
 });

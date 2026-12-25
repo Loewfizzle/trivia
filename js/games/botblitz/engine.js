@@ -2,7 +2,7 @@
 // A run = (the rules' version, the seed, the steering log): the same three give the same run on every phone and in a replay. What is drawn is decoration.
 import { RULES, SPEED, LANE_HALF, START, COUNT_MAX, ADD, SUB, MUL, DIV, GUN, CEILING, AHEAD, RIFLE, MINIGUN, MINI_TICKS, worthAt, chipAt, COLS, RANGE, LIT, AIM_HELP, CX_MAX, THINGS,
   BLOB, UFO, BRUTE, ROGUES, ROCK, POD, STRAY, BY, UF, BR, BD, RG, WAVES, RO, BLOB_D, TRADE, ROCK_D, ROCK_V, ROCK_AT, ROCK_FREE, ROCK_W, ROCK_LANES, WALL, ROCKETS, ARC, SHIELD, SPECIALS, RK, AR, POD_D, STRAY_W, TOUCH, LASER, STEEL, STEEL_PCT, ROCK_PCT, RAIN, MEGA, MG, BEAM, LEAD, LZ, BS, BOSS, cutAt, DOCK, FP, isGood, isEnemy } from './tuning.js';
-import { div, isqrt, clamp, halfWidth, halfOf, longOf, leftAt, rightAt, reachAt, colsOf, colAt, rateOf, applyGate, isLive, speedAt, wallShots } from './army.js';
+import { div, isqrt, clamp, halfWidth, halfOf, longOf, leftAt, rightAt, reachAt, colsOf, colAt, rateOf, applyGate, isLive, speedAt, wallShots, wallX } from './army.js';
 import { rowAt, startOf, placeOf, lineOf, firstOf, zoneOf, BOSS_K } from './course.js';
 import { newBoss, fightTick, still, fighting, targetOf, hitWorth, clearPairs, toCore, HEART, DYING, GONE, LEFT, RIGHT, FIELDS } from './fight.js';
 export { div, isqrt, halfWidth, halfLength, reachOf, leftOf, rightOf, halfOf, longOf, leftAt, rightAt, reachAt, colsOf, colAt, rateOf, approach, applyGate, isLive, speedAt } from './army.js';
@@ -152,8 +152,8 @@ function count1(run, row, side, ev) {
 }
 // ---- THE WALL (P3G)
 const laneOf = T => ROCK_LANES.indexOf(T.x);
-/** the lane the leader stands before (0 – 3), −1 before a crack between two. An army too wide to bring him in front of the outer rocks faces them from as far out as he can go */
-export function facing(run) { const far = ROCK_LANES[3], q = Math.min(far, reachAt(run)), x = div(run.cx * far, q); for (let j = 0; j < 4; j++) if ((x > ROCK_LANES[j] ? x - ROCK_LANES[j] : ROCK_LANES[j] - x) <= ROCK_W) return j; return -1; }
+/** the lane the leader stands before (0 – 3), −1 before a crack between two. An army too wide to bring him in front of the outer rocks faces them from as far out as he can go (army.js#wallX) */
+export function facing(run) { const x = wallX(run.cx, reachAt(run)); for (let j = 0; j < 4; j++) if ((x > ROCK_LANES[j] ? x - ROCK_LANES[j] : ROCK_LANES[j] - x) <= ROCK_W) return j; return -1; }
 /** the wall's rocks in reach, left to right (none: no wall there) */
 function wallNow(run) { let L = null; for (const T of run.things) if (T.k === ROCK && T.r && isTarget(T) && T.y > run.y && T.y - run.y <= RANGE) (L || (L = [])).push(T); return L; }
 /** which of them the army shoots at now: the one he faces · before a crack in a whole wall: `null`, all of them in turn · he faces an open lane: `undefined`, straight ahead like any other fire */
