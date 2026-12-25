@@ -104,6 +104,8 @@
 .bl-scrim::before { background: linear-gradient(color-mix(in srgb, var(--bl-scrim) 86%, transparent), color-mix(in srgb, var(--bl-scrim) 62%, transparent) 55%, transparent); }
 .bl-scrim::after { background: linear-gradient(color-mix(in srgb, var(--bl-b-scrim) 86%, transparent), color-mix(in srgb, var(--bl-b-scrim) 62%, transparent) 55%, transparent); opacity: 0; }
 .bl-hud[data-mode='run'] .bl-scrim, .bl-hud[data-mode='run'] .bl-shade, .bl-hud[data-mode='end'] .bl-shade { opacity: 1; }
+.bl-hud .bl-shade.is-low, .bl-hud.is-table .bl-shade { opacity: 0; }
+.bl-hud[data-mode='run'].is-table .bl-shade.is-low { opacity: 1; }
 .bl-hud[data-mode='end'] .bl-shade { height: 62%; }
 .bl-hud.is-gold .bl-shade::after { opacity: 1; }
 .bl-hud.is-gold .bl-shade::before, .bl-hud.is-gold .bl-scrim::before { opacity: var(--bl-under); }
@@ -170,6 +172,7 @@
 .bl-line.is-t, .bl-line.is-b { height: 1.5px; } .bl-line.is-l, .bl-line.is-r { width: 1.5px; }
 .bl-grow { position: absolute; box-sizing: border-box; width: 28px; height: 28px; border: 1.5px solid var(--bl-plate-line); border-radius: 5px; background: var(--bl-plate); color: var(--bl-text); transition: opacity 0.12s ease; }
 .bl-over.is-shut .bl-grow { opacity: 0 !important; }
+.bl-over.is-shut .bl-shut { visibility: hidden !important; }      /* (at the answers the box opens + shuts by itself) */
 .bl-grow svg { position: absolute; inset: -1.5px; width: 28px; height: 28px; }
 .bl-shut { position: absolute; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--bl-plate-line); border-radius: 8px; background: var(--bl-plate); color: var(--bl-text); cursor: pointer; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.12s ease, visibility 0s 0.12s; }
 .bl-shut svg { position: absolute; left: -1.5px; top: -1.5px; }

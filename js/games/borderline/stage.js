@@ -172,10 +172,10 @@ export function createStage(app, o = {}) {
       if (calm) fade(() => { G.use(null); pose = { ...dest }; });
     } else if (p === 'fask') { G.use(null); T = null; pose = { ...A.L.pose }; ch.flat.v = ch.flat.b = 1; ch.ne.v = ch.ne.b = 1; hud.coming(null); hud.find(run); hud.marks(run); hud.opens(true); hud.over(true); setGold(false); for (const s of run.states) had('s', s.key); }
     else if (p === 'find') { autoAt = now() + 1000; hud.marks(run); }
-    else if (p === 'fheld') { if (run.find.late) A.placed(run); T2.clear(); T2.shut(); aim = null; A.hover(null); box(false); hud.opens(false); hud.sealed(run); hud.clock(run, now()); }
+    else if (p === 'fheld') { if (run.find.late) A.placed(run); A.ahead(run); T2.clear(); T2.shut(); aim = null; A.hover(null); box(false); hud.opens(false); hud.sealed(run); hud.clock(run, now()); }
     else if (p === 'show') A.show(run);
     else if (p === 'gold') { A.gold(run); hud.between(); hud.marks(run); waveOn = now() + 200; to('half', 1, 900, { wait: 200 }); to('mood', 1, 0); to('crest', 1, 300, { wait: 200, from: 0 }); to('wave', A.edge, LONG.gold - 350, { wait: 200, from: 0.05, ease: grow(0.05, A.edge) }); }
-    else if (p === 'hop') {
+    else if (p === 'hop') { if (way_) { unlens(); pose = { ...A.L.pose }; }
       goldDone(); hud.over(false); hud.marks(run); hud.tagsOff(); hud.between(); to('limeK', 0, 200); const ms = longOf(run); A.hop(run, ms); walkTo(leanPose(A.L, usa.info, stateNow(run).key), (run.j ? ms : ms * 0.5) + LONG.ask - 20, run.j ? 0 : ms * 0.5);
     } else if (p === 'ask') { goldDone(); hud.ask(run); hud.marks(run); A.land(run); }
     else if (p === 'q') { ahead(); if (walk) { pose = { ...walk.b }; walk = null; } }
@@ -339,7 +339,7 @@ export function createStage(app, o = {}) {
     if (walk && !(P === 'spin' || P === 'fly')) { const w = clamp((t - walk.at) / walk.ms); pose = glide(walk.a, walk.b, easy(w), {}); if (w >= 1) { pose = { ...walk.b }; walk = null; } }
     settle(t); missed(t); if (ch.kick.late && t < ch.kick.at) ch.kick.v = 0;
     if (A && usaOn) {      // (the lens: while a finger rests on the big map, or as two have opened it)
-      if (BX.goes(t, T2.count() > 0)) box(false); boxFrame(t); if (way_ && T2.aim) aimed();
+      if (BX.goes(t, T2.count() > 0)) box(false); if (P === 'show' || (P === 'gold' && BX.on)) { const w = P === 'show' && A.wide(run, t, BX.on); if (w !== BX.on) box(w); } boxFrame(t); if (way_ && T2.aim) aimed();
       const k = P === 'find' && !way_ ? T2.want(t, calm) : 1; if (!way_ && (k !== LK || LK > 1)) {
         if (LK < 1.01) { const c = T2.open || T2.pinch ? T2 : T2.aim; if (c) { LX = c.x; LY = c.y; } } LK = calm ? k : LK + (k - LK) * Math.min(1, dt * (T2.pinch ? 24 : 13)); if (Math.abs(LK - k) < 0.004) LK = k; T2.near = LK;
         A.live = LK > 1 ? lens(A.L, LX, LY, LK) : A.L; A.close = smooth((LK - 1) / 0.35); if (P === 'find' || P === 'fheld' || P === 'show') pose = { ...A.live.pose }; aimed(); hud.over(LK < 1.02 && ['fask', 'find', 'fheld', 'show', 'gold'].includes(P));

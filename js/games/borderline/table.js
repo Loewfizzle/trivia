@@ -22,7 +22,8 @@ export const offTable = (put, q) => { const k = put[0] ** 2 + put[1] ** 2, x = q
 const box = pts => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of pts) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); } return [a, b, c, d]; };
 
 /** THE OPEN BOX: the camera's lean over it (flatter: each state is as tall as it can be) · the air between it and the header, the panel, the page's sides · how much lower a chosen state stands there */
-const FLAT = 13 * D, AIR = 8; export const LOWER = 0.55;
+const FLAT = 13 * D, AIR = 8;
+export const LOWER = 0.55;
 /** the mark in the small box's corner · the open box's X (pt): both in the one corner that is only sea */
 export const MARK = 28, CLOSE = 44;
 /**
@@ -77,6 +78,12 @@ export function outlines(usa, sheets) {
   for (const [name, s] of Object.entries(usa.sheets)) { const P = sheets[name].v, m = new Map(); let at = 0; for (let i = 0; i < s.rings.length; i += 2) { const n = s.rings[i], id = s.rings[i + 1], r = new Float32Array(n * 2); for (let k = 0; k < n * 2; k++) r[k] = s.mid[k & 1] + P[at * 2 + k] / 32767 * s.half; at += n; if (!m.has(id)) m.set(id, { id, key: stateOf(id).key, rings: [], size: 0 }); m.get(id).rings.push(r); } out[name] = [...m.values()].map(q => ({ ...q, box: box(q.rings.flatMap(r => [...r].reduce((a, v, i) => { if (i & 1) a[a.length - 1].push(v); else a.push([v]); return a; }, []))) })); }
   return out;
 }
+/** is a place inside an outline? (only that: a fraction of the work of `away`) */
+export function inside(o, x, y) {
+  if (x < o.box[0] || x > o.box[1] || y < o.box[2] || y > o.box[3]) return false; let is = false;
+  for (const r of o.rings) for (let n = r.length, i = 0, j = n - 2; i < n; j = i, i += 2) { const ay = r[j + 1], by = r[i + 1]; if ((ay > y) !== (by > y) && x < (r[i] - r[j]) * (y - ay) / (by - ay) + r[j]) is = !is; }
+  return is;
+}
 /** how far a place is from an outline: < 0 inside */
 export function away(o, x, y) {
   let d = 1e9, inside = false;
@@ -95,7 +102,8 @@ export function lens(L, x, y, k) {
 const bonus = (usa, key, pt) => clamp((38 - Math.sqrt(usa.states[key].area) * pt) * 0.55, 0, 9);
 /** IN THE OPEN BOX (pt): how far the two smallest reach into the sea and over their neighbours' borders · how deep inside it Massachusetts stays its own, whoever reaches (Rhode Island lies right under its
  *  middle) · how far the big ones round the eight step back · farther than SEA from everybody is open sea */
-export const REACH = Object.freeze({ RI: 17, DE: 18 }); export const SEA = 34; const OWN = Object.freeze({ MA: 8 }), BACK = 11;
+export const REACH = Object.freeze({ RI: 17, DE: 18 }), SEA = 34;
+const OWN = Object.freeze({ MA: 8 }), BACK = 11;
 /** a finger at x, y of the page → the state it means (its key), or null (off the map). The nearest one, always: there is no dead spot between two states. `on`: 'map' = the lower 48, Alaska, Hawaii (never
  *  the box) · 'main' = the lower 48 alone (the lens is open) · 'ne' = the open box (`L` = its own layout: L.open) */
 export function pick(L, usa, lines, x, y, on = 'map') {

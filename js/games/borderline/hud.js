@@ -36,7 +36,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   const map = h('div.bl-tags', { 'aria-hidden': 'true' }, nears, Object.values(tags).map(t => t.el)), over = h('div.bl-over');
   // (THE NORTHEAST'S BOX: its little place on the big map · its frame, four lines that only ever move + stretch · the mark that says it opens · the X that shuts it)
   const little = h('div.bl-little', { 'aria-hidden': 'true' }), lines = ['t', 'r', 'b', 'l'].map(k => h(`i.bl-line.is-${k}`, { 'aria-hidden': 'true' })), grow = h('i.bl-grow', { 'aria-hidden': 'true', [HTML]: GROW_ }), shut = h('button.bl-shut', { type: 'button', 'aria-label': 'Close the Northeast', onclick: tap(onShut), [HTML]: SHUT_ }); over.append(little, ...lines, grow, shut);
-  const shade = h('div.bl-shade'), el = h('div.bl-hud', shade, h('div.bl-scrim'), over, ring, map, head, where, panel, title, end, said);
+  const shade = h('div.bl-shade'), low = h('div.bl-shade.is-low'), el = h('div.bl-hud', shade, low, h('div.bl-scrim'), over, ring, map, head, where, panel, title, end, said);
   const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false;
   const mark = (x, v, now) => { set(x, 'is-right', v === true); set(x, 'is-miss', v === false); set(x, 'is-now', now); };
   return {
@@ -99,7 +99,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     },
     /** THE BOX's things at this size: `L` = table.js#layout. The four lines are as long as the open frame; the small one's are the same, pressed together */
     lay(L) {
-      const S = L.spot, O = L.open.frame, F = L.frame, r1 = v => v.toFixed(1), put = (e, x, y) => { e.style.left = `${r1(x)}px`; e.style.top = `${r1(y)}px`; }; wide = O;
+      const S = L.spot, O = L.open.frame, F = L.frame, r1 = v => v.toFixed(1), put = (e, x, y) => { e.style.left = `${r1(x)}px`; e.style.top = `${r1(y)}px`; }; wide = O; low.style.height = `${panel.offsetHeight + 6}px`;      // (America's page: the shade under the question ends under the box: a state told in it has its whole colour)
       put(little, S.x, S.y); little.style.width = `${r1(S.w)}px`; little.style.height = `${r1(S.h)}px`; lines.forEach((e, i) => { e.style[i % 2 ? 'height' : 'width'] = `${r1(i % 2 ? O.h : O.w)}px`; });
       put(grow, F.x + F.w - MARK - 5, F.y + F.h - MARK - 5); put(shut, O.x + O.w - CLOSE - 6, O.y + O.h - CLOSE - 6); this.box(F, 0, false);
     },
@@ -108,7 +108,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
       const at = (e, x, y, sx, sy) => { e.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`; }, w = F.w / wide.w, h_ = F.h / wide.h; at(lines[0], F.x, F.y, w, 1); at(lines[1], F.x + F.w - LINE, F.y, 1, h_); at(lines[2], F.x, F.y + F.h - LINE, w, 1); at(lines[3], F.x, F.y, 1, h_);
       const o = Math.max(0, 1 - open * 4).toFixed(3); if (grow.style.opacity !== o) grow.style.opacity = little.style.opacity = o; set(over, 'is-open', ready);
     },
-    over(on) { set(over, 'is-on', on); },
+    over(on) { set(over, 'is-on', on); set(el, 'is-table', on); },
     /** the mark that says the box opens is there only while it does (never over the answers) */
     opens(on) { set(over, 'is-shut', !on); },
     end(r) {
@@ -122,6 +122,8 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     /** the sizes the answer's name may have on the globe, the biggest first (28 pt at least) */
     nameSizes(words) { const two = words.length > 16 && twoLines(words), long = (two ? Math.max(...two.map(l => l.length)) : words.length) > 11, low = el.clientHeight <= 740; return long ? [33, 28] : low ? [34, 28] : [40, 34, 28]; },
     /** how big a name will be, asked for ahead of its time (measured once: nothing is laid out while a reveal moves). A long one stands in two lines */
+    /** has a told name a plate in this look? (it stands 5 pt out round the words) */
+    plated: () => !/^\s*(transparent)?\s*$/.test(getComputedStyle(el).getPropertyValue('--bl-tag-plate')),
     sizeOf(k, words, line = '', px = 0, how = '') {
       const t = tags[k], id = `${/^[sp]\d$/.test(k) ? k[0] : k} ${words} ${line} ${px}${how === 'little' ? ' little' : ''}`; if (t.has !== id) { t.has = id; if (k === 'name') t.el.style.setProperty('--fs', `${px || this.nameSizes(words)[0]}px`); const two = (k === 'name' || k === 'pick') && words.length > 16 && twoLines(words); t.b.textContent = upper(two ? two.join('\n') : words); t.small.textContent = line; set(t.el, 'is-long', (two ? Math.max(...two.map(l => l.length)) : words.length) > 11); }
       if (!sizes.has(id)) sizes.set(id, [t.el.offsetWidth, t.el.offsetHeight]); return sizes.get(id);

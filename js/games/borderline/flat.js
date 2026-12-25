@@ -20,7 +20,7 @@ export async function createFlat(G, mat, usa, { ADD, OVER, tex, renderer, rest }
   const F = { uFT: U(v3(T)), uFE: U(v3(E)), uFN: U(v3(N)), uFlat: U(0), uHigh: U(HIGH), uSlab: U(SLAB), uSt: U(stT), uSq: U(sq), uCity: U(city), uCityAt: U(new THREE.Vector4(...usa.info.lights)), uCur: U(new THREE.Vector4(0, 0, 0, 0)), uCap: U(new THREE.Vector2()), uAct: U([0, 0, 0, 0, 0, 0]), uPitch: U(0.0088), uKick: U(0), uFrom: U(new THREE.Vector2()), uHeart: U(new THREE.Vector2()), uStep: U(0.034), uSoft: U(1), uDeepAt: U(0.965),
     uLamp: U(v3([0, 1, 2].map(i => -0.62 * E[i] - 0.70 * N[i] + 0.35 * T[i])).normalize()) };
   const strip = new THREE.BufferGeometry(); strip.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3)); strip.setIndex([0, 1, 2, 0, 2, 3]);
-  const gone = [strip, stT, sq, city], day = [], night = [], sheets = {}, W = { ground: U(2), rim: U(2), pick: U(3) };
+  const gone = [strip, stT, sq, city], day = [], night = [], sheets = {}; let dashNe = [0.001, 1]; const W = { ground: U(2), rim: U(2), pick: U(3) };
   const table = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(TABLE_V, TABLE_F, { ...F, uShow: U(0), uWin: U(new THREE.Vector4()), uPane: U(new THREE.Vector4()) }, { ...OVER, side: THREE.DoubleSide }))); gone.push(table.geometry); day.push([0, table]);
   let pane = null;
   const ribbon = r => { const g = new THREE.InstancedBufferGeometry(); g.index = strip.index; g.setAttribute('position', strip.attributes.position); const a = new THREE.InstancedInterleavedBuffer(r.A, 4), b = new THREE.InstancedInterleavedBuffer(r.B, 4), i = new THREE.InstancedInterleavedBuffer(r.I, 4); g.setAttribute('aA', new THREE.InterleavedBufferAttribute(a, 4, 0)); g.setAttribute('aB', new THREE.InterleavedBufferAttribute(a, 4, 4)); g.setAttribute('aXA', new THREE.InterleavedBufferAttribute(b, 4, 0, true)); g.setAttribute('aXB', new THREE.InterleavedBufferAttribute(b, 4, 4, true)); g.setAttribute('aIds', new THREE.InterleavedBufferAttribute(i, 4, 0)); g.instanceCount = r.n - 1; gone.push(g); return g; };
@@ -55,12 +55,13 @@ export async function createFlat(G, mat, usa, { ADD, OVER, tex, renderer, rest }
   return {
     st, day: day.map(([o, m]) => { m.renderOrder = 20 + o; return m; }), night: night.map(([o, m]) => { m.renderOrder = 20 + o; return m; }), uniforms: F,
     /** where the sheets lie at this size (table.js#layout) */
-    lay(L) { for (const [k, put] of Object.entries(L.put)) { sheets[k].uPut.value.set(...put); sheets[k].uDash.value = usa.info.sheets[k].half / 32767 * Math.hypot(put[0], put[1]) * L.pt / 7; } sheets.ne.uWin.value.set(...L.glass); },
+    lay(L) { for (const [k, put] of Object.entries(L.put)) { sheets[k].uPut.value.set(...put); sheets[k].uDash.value = usa.info.sheets[k].half / 32767 * Math.hypot(put[0], put[1]) * L.pt / 7; } dashNe = [sheets.ne.uDash.value, L.open.pt / L.pt]; sheets.ne.uWin.value.set(...L.glass); },
     /** `s`: { flat, show, ne (the blown-up sheet, 0 … 1), close (the lens is open: only the big map counts, 0 … 1), open (the Northeast's box is: only that sheet counts, 0 … 1), pane (its frame on the page now: [x0, y0, x1, y1], −1 … 1; null: none), cur, burst, race, kick, cap, from, heart } */
     set(s, dpr) {
       F.uFlat.value = s.flat; F.uSoft.value = s.soft ?? 0; F.uCur.value.set(s.cur, s.burst, s.race, 0); F.uCap.value.set(...s.cap); F.uKick.value = s.kick; F.uFrom.value.set(...s.from); F.uHeart.value.set(...s.heart); for (const [k, o] of Object.entries(sheets)) o.uShow.value = k === 'ne' ? s.ne * (1 - s.close) : s.show * (1 - Math.min(1, (s.open || 0) * 1.5)) * (k === 'main' ? 1 : 1 - 0.8 * s.close); table.material.uniforms.uShow.value = Math.max(0, s.flat * 1.4 - 0.4);
       if (s.pane) sheets.ne.uPane.value.set(...s.pane); else sheets.ne.uPane.value.set(0, 0, 0, 0); pane.material.uniforms.uShow.value = s.ne * (1 - s.close) * (1 - F.uSoft.value); F.uHigh.value = HIGH * (1 - LOWER * (s.open || 0));
-      let n = 0; const A = F.uAct.value; for (let id = 1; id <= 50 && n < 6; id++) if (st[id * 4] > 0.01) A[n++] = id; while (n < 6) A[n++] = 0; W.ground.value = WIDTH.near * dpr; W.rim.value = 2.0 * dpr; W.pick.value = WIDTH.pick * dpr; stT.needsUpdate = true;
+      let n = 0; const A = F.uAct.value; for (let id = 1; id <= 50 && n < 6; id++) if (st[id * 4] > 0.01) A[n++] = id; while (n < 6) A[n++] = 0; W.ground.value = WIDTH.near * dpr; W.rim.value = 2.0 * dpr; W.pick.value = (WIDTH.pick + 0.8 * (s.open || 0)) * dpr; sheets.ne.uDash.value = dashNe[0] * (1 + (dashNe[1] - 1) * (s.open || 0));      // (the dashes keep their 7 pt as the box grows)
+      stT.needsUpdate = true;
     },
     dispose() { for (const g of gone) g.dispose(); for (const [, m] of [...day, ...night]) m.material.dispose(); },
   };

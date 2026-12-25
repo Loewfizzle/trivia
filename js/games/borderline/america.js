@@ -1,6 +1,6 @@
 // BORDERLINE — AMERICA'S OWN SHOW (docs/borderline.md "PLAYING AMERICA"): what each of the fifty states looks like now — how high it stands, how full, lit, the wrong pick — and the names
 // on the map. stage.js says WHEN; the numbers go to the picture through flat.js's small table. Every one of them is a channel here too: a skip always lands right.
-import { layout, placeOf, onTable, offTable, unproject, project, away, world, within, HIGH, LOWER, MARK, CLOSE, apart } from './table.js';
+import { layout, placeOf, onTable, offTable, unproject, project, inside, world, within, HIGH, LOWER, MARK, CLOSE, apart } from './table.js';
 import { gaps } from './casino.js';
 import { stateNow, shownOf, toldAt } from './stop.js';
 import { stateBy } from './states.js';
@@ -12,11 +12,11 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   const C = Array.from({ length: 51 }, () => KEYS.map(() => ({ v: 0, a: 0, b: 0, at: 0, ms: 0, e: smooth }))), idOf = key => usa.info.states[key].id, show = { show: 1, cur: 0, cap: [0, 0], from: [0, 0], heart: [0, 0] };
   const to = (key, k, b, ms = 0, wait = 0, e = smooth) => { const c = C[idOf(key)][KEYS.indexOf(k)]; c.a = c.v; c.b = b; c.at = now() + wait; c.ms = calm ? Math.min(ms, 200) : ms; c.e = e; if (!ms && !wait) c.v = b; };
   const api = { L: null, live: null, lines, edge: 0.95, look: show, close: 0, open: 0 };      // (close: the lens is open · open: the Northeast's box is, 0 … 1)
-  let run = null, hov = null, shown = 0, path = [], hopAt = 0, hops = [0], lastHop = -1;
+  let plated = false, jobs = [], run = null, hov = null, shown = 0, path = [], hopAt = 0, hops = [0], lastHop = -1;
   const flash = (key, v = 1) => { to(key, 'lit', v, 0); }, dim = (key, ms = 260) => to(key, 'lit', 0, ms);
   /** the table at this size */
-  api.fit = view => { rooms.clear(); spots.clear(); api.L = api.live = layout(usa.info, view); F.lay(api.L); hud.lay(api.L); const m = api.L.pose; show.heart = [m.px, m.py - 0.05]; show.from = [m.px, m.py + 0.02]; };
-  api.clear = () => { for (const c of C) for (const x of c) Object.assign(x, { v: 0, a: 0, b: 0 }); hov = null; run = null; shown = 0; show.cur = 0; path = []; };
+  api.fit = view => { rooms.clear(); spots.clear(); edges.clear(); jobs = []; api.L = api.live = layout(usa.info, view); F.lay(api.L); hud.lay(api.L); const m = api.L.pose; show.heart = [m.px, m.py - 0.05]; show.from = [m.px, m.py + 0.02]; };
+  api.clear = () => { for (const c of C) for (const x of c) Object.assign(x, { v: 0, a: 0, b: 0 }); hov = null; run = null; jobs = []; shown = 0; show.cur = 0; path = []; };
   api.begin = r => { api.clear(); run = r; };
   /** a run that is taken up in the middle: the map as that step found it, at once (nothing told again, nothing heard) */
   api.back = r => {
@@ -35,7 +35,7 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   }; api.at = [null, null, null, null, null];
 
   // ---- THE REVEALS, one by one. Until its turn a placed state stands there pale; LIME = told as right, nothing else
-  api.show = () => { shown = 0; };
+  api.show = () => { shown = 0; plated = hud.plated(); };
   /** a miss has been told: its wrong pick goes, all of it — only a state that is one of the five itself stays, as it was told or as it waits */
   function pickOff(r, i) {
     const on = i >= 0 && !r.smarks[i][0] ? r.find.put[i] : null; if (!on) return; const j = r.states.findIndex(q => q.key === on); to(on, 'pick', 0, 220); hud.tag(`p${i}`, null);
@@ -51,6 +51,12 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   /** all are told: the missed ones empty out to a strong outline — which ones were they? */
   const rest = r => r.states.forEach((s, i) => { if (r.smarks[i][0]) return; to(s.key, 'pale', 1, 420); to(s.key, 'fill', 0, 420); to(s.key, 'lift', 1, 300); if (hud.tags[`s${i}`].on) hud.tag(`s${i}`, s.name); });
   /** all of them, now: five true states, the last one heard */
+  /** A MISS IN THE NORTHEAST IS TOLD IN THE OPEN BOX: is that the one on now (the true state and the picked one both stand on its sheet; two shapes of 12 pt side by side read at no size of the small one)? `on`: it is open
+   *  already, and the next one is of the Northeast too: it stays */
+  api.wide = (r, t, on) => {
+    const i = shownOf(r, t) - 1, s = r.states[i]; if (!s || t - r.at >= toldAt(r, r.states.length)) return false; const pick = r.find.put[i], ne = k => usa.info.states[k].ne, whole = k => { const F_ = api.L.open.frame, p = shown_[k] && project(api.L.open, inBox(k)); return !!p && within(F_, p[0], p[1], -24); };
+    return (!r.smarks[i][0] && !!pick && (ne(s.key) || ne(pick)) && whole(s.key) && whole(pick)) || (on && !!r.smarks[i][0] && !!ne(s.key));
+  };
   api.showAll = r => { const n = r.states.length; while (shown < n) { reveal(r, shown, shown < n - 1); shown++; } pickOff(r, n - 1); rest(r); };
 
   // ---- THEIR CAPITALS: the five lie low, pale glass; the light hops between them; the one that is asked stands up, hollow; told, it is solid lime (right) or pale glass (missed)
@@ -64,6 +70,7 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
 
   // ---- one frame
   api.frame = (r, t) => {
+    if (jobs.length) jobs.shift()();
     if (r.phase === 'show') { const n = shownOf(r, t), all = r.states.length; while (shown < n) reveal(r, shown++); if (shown === all && t - r.at >= toldAt(r, all)) { shown++; pickOff(r, all - 1); rest(r); } }      // (the beat at the end: only the five true ones)
     if (r.phase === 'gold') show.from = [api.L.pose.px, api.L.pose.py + 0.02];
     if (r.phase === 'hop' && path.length) { let i = 0; while (i + 1 < hops.length && t - hopAt >= hops[i + 1]) i++; if (i !== lastHop) { if (lastHop >= 0) dim(path[lastHop], 220); lastHop = i; flash(path[i]); to(path[i], 'lift', i === path.length - 1 ? 1 : 0.7, 90); if (i < path.length - 1) to(path[i], 'lift', 0.32, 200, 100); snd.play('light', i, path.length); } }
@@ -76,24 +83,49 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
    * WHERE A SMALL STATE'S NAME STANDS: beside it, never on it where that would hide it, over the sea or the big neighbours rather than over another small one, whole inside its frame. `Q` = the small box
    * (api.L) or the open one (api.L.open), at rest → how far from its name-place [dx, dy]. Worked out once a state, a name and a box, then kept
    */
-  const spots = new Map();
-  function spotOf(key, t, Q) {
-    const big = Q !== api.L, id = `${key} ${t.w} ${t.hh} ${big}`; if (spots.has(id)) return spots.get(id); const z = HIGH * (big ? 1 - LOWER : 1), put = api.L.put.ne, o = shown_[key], F_ = Q.frame, page = p => project(Q, onTable(put, p), z), p0 = page(usa.info.states[key].label), corner = big ? CLOSE + 12 : MARK + 8;
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const r of o.rings) for (let i = 0; i < r.length; i += 2) { const q = page([r[i], r[i + 1]]); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
-    const w = t.w / 2, h = t.hh / 2, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, on = [], g = 3, own = (x, y) => { const p = offTable(put, unproject(Q, x, y)); for (const k of lines.ne) if (p[0] > k.box[0] && p[0] < k.box[1] && p[1] > k.box[2] && p[1] < k.box[3] && away(k, p[0], p[1]) < 0) return k.key; return null; };
-    if (big) on.push([...p0, 0]); for (const [a, b] of [[1, 0], [-1, 0], [0, -1], [0, 1], [1, 0.6], [1, -0.6], [-1, 0.6], [-1, -0.6], [0.6, 1], [-0.6, 1], [0.6, -1], [-0.6, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) on.push([Math.abs(a) === 1 ? (a > 0 ? x1 + g + w : x0 - g - w) : cx + a * w, Math.abs(b) === 1 ? (b > 0 ? y1 + g + h : y0 - g - h) : cy + b * h * 2, 1]);
-    let best = null, least = 1e9; for (const [x_, y_, off] of on) {
-      const x = Math.max(F_.x + w + 3, Math.min(F_.x + F_.w - w - 3, x_)), y = Math.max(F_.y + h + 3, Math.min(F_.y + F_.h - h - 3, y_)); let mine = 0, small = 0, land = 0, n = 0;
-      for (let i = 0; i <= 10; i++) for (let j = 0; j <= 2; j++) { const k = own(x - w + t.w * i / 10, y - h + 1 + (t.hh - 2) * j / 2); n++; if (k === key) mine++; else if (k && usa.info.states[k].ne) small++; else if (k) land++; }
-      const hides = mine / n * t.w * t.hh / Math.max(1, (x1 - x0) * (y1 - y0) * 0.6), far = Math.hypot(Math.max(x - w - x1, x0 - x - w, 0), Math.max(y - h - y1, y0 - y - h, 0)), mark = x + w > F_.x + F_.w - corner && y + h > F_.y + F_.h - corner ? 1 : 0, cost = (hides > 0.34 ? 3 + hides * 4 : hides * 2) + small / n * 2.2 + land / n * 0.5 + far / 26 + mark * 2 + off * 0.1;
-      if (cost < least) { least = cost; best = [x - p0[0], y - p0[1]]; }
-    }
+  const spots = new Map(), edges = new Map();
+  /** a state's outline on the page, in the small box or the open one, a point every 5 pt at the most, and the box round it */
+  function edgeOf(key, Q) {
+    const big = Q !== api.L, id = `${key} ${big}`; if (edges.has(id)) return edges.get(id); const at_ = [], box = [1e9, -1e9, 1e9, -1e9], z = HIGH * (big ? 1 - LOWER : 1);
+    for (const r of shown_[key].rings) { let was = null; for (let i = 0; i < r.length; i += 2) {
+      const q = project(Q, onTable(api.L.put.ne, [r[i], r[i + 1]]), z), n = was ? Math.hypot(q[0] - was[0], q[1] - was[1]) : 0; if (was && n < 0.8 && i < r.length - 2) continue; for (let k = 1; k < n / 5; k++) at_.push(was[0] + (q[0] - was[0]) * k * 5 / n, was[1] + (q[1] - was[1]) * k * 5 / n);
+      at_.push(q[0], q[1]); was = q; box[0] = Math.min(box[0], q[0]); box[1] = Math.max(box[1], q[0]); box[2] = Math.min(box[2], q[1]); box[3] = Math.max(box[3], q[1]);
+    } } const out = { at: at_, box }; edges.set(id, out); return out;
+  }
+  const spotOf = (key, t, Q) => { const id = `${key} ${t.w} ${t.hh} ${Q !== api.L}`; if (!spots.has(id)) spots.set(id, spotsOf(key, t, Q).reduce((a, b) => (b.cost < a.cost ? b : a)).d); return spots.get(id); };
+  /** A MISS IN THE OPEN BOX: the true state's name and the picked one's, placed TOGETHER: neither on one of the two shapes nor on the other name, each nearer its own shape → [its spot, the other's] */
+  function pairOf(a, ta, b, tb, Q) {
+    const id = `${a} ${ta.w} ${ta.hh} + ${b} ${tb.w} ${tb.hh}`; if (spots.has(id)) return spots.get(id); const A_ = half(a, ta, b, Q), B_ = half(b, tb, a, Q); let best = null, least = 1e9;
+    for (const p of A_) for (const q of B_) { const dx = (ta.w + tb.w) / 2 + 6 - Math.abs(p.at[0] - q.at[0]), dy = (ta.hh + tb.hh) / 2 + 6 - Math.abs(p.at[1] - q.at[1]), c = p.cost + q.cost + (dx > 0 && dy > 0 ? 8 : 0); if (c < least) { least = c; best = [p.d, q.d]; } }
     spots.set(id, best); return best;
+  }
+  function half(key, t, other, Q) { const id = `${key} ${t.w} ${t.hh} by ${other}`; if (!spots.has(id)) spots.set(id, spotsOf(key, t, Q, other)); return spots.get(id); }
+  /** AHEAD OF THE ANSWERS (from LOCK IN on, one small piece a frame): where the names of the ones that were mixed up will stand — worked out in the frame that shows them it would be a hitch */
+  api.ahead = r => {
+    jobs = []; r.states.forEach((s, i) => {
+      const on = r.find.put[i]; if (!on || on === s.key || !shown_[on]) return; const S = api.L, O = api.L.open, T = hud.tags; jobs.push(() => { hud.tag(`p${i}`, stateBy(on).name, 'your pick', usa.info.states[on].ne ? 'little' : ''); hud.tag(`p${i}`, null); });
+      for (const Q of [O, S]) for (const k of [s.key, on]) if (shown_[k]) jobs.push(() => edgeOf(k, Q)); const own = [[on, `p${i}`], [s.key, `s${i}`]];
+      if (shown_[s.key]) jobs.push(() => half(s.key, T[`s${i}`], on, O), () => half(on, T[`p${i}`], s.key, O), () => pairOf(s.key, T[`s${i}`], on, T[`p${i}`], O)); for (const [k, t] of own) if (usa.info.states[k].ne) jobs.push(() => spotOf(k, T[t], S));
+    });
+    if (!jobs.length) return; jobs.unshift(() => {}, () => {});      // (LOCK IN's own two frames have enough to do) — and the others that stand in the box have their place in the open one too
+    r.states.forEach((s, i) => { for (const k of new Set([r.find.put[i], s.key])) if (k && shown_[k]) jobs.push(() => spotOf(k, hud.tags[`s${i}`], api.L.open)); });
+  };
+  function spotsOf(key, t, Q, other = null) {
+    const big = Q !== api.L, z = HIGH * (big ? 1 - LOWER : 1), put = api.L.put.ne, F_ = Q.frame, page = p => project(Q, onTable(put, p), z), p0 = page(usa.info.states[key].label), corner = big ? CLOSE + 12 : MARK + 8;
+    const [x0, x1, y0, y1] = edgeOf(key, Q).box, O = other && [edgeOf(key, Q).at, edgeOf(other, Q).at], from_ = (S, x, y, w, h) => { let l = 1e9; for (let i = 0; i < S.length; i += 2) { const u = Math.max(Math.abs(S[i] - x) - w, 0), v = Math.max(Math.abs(S[i + 1] - y) - h, 0), d = u * u + v * v; if (d < l) l = d; } return Math.sqrt(l); }, off_ = (B, x, y, w, h) => Math.hypot(Math.max(x - w - B[1], B[0] - x - w, 0), Math.max(y - h - B[3], B[2] - y - h, 0));
+    const w = t.w / 2, h = t.hh / 2, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, on = [], g = 3, own = (x, y) => { const p = offTable(put, unproject(Q, x, y)); for (const k of lines.ne) if (inside(k, p[0], p[1])) return k.key; return null; };
+    if (big) on.push([...p0, 0]); for (const [a, b] of [[1, 0], [-1, 0], [0, -1], [0, 1], [1, 0.6], [1, -0.6], [-1, 0.6], [-1, -0.6], [0.6, 1], [-0.6, 1], [0.6, -1], [-0.6, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) on.push([Math.abs(a) === 1 ? (a > 0 ? x1 + g + w : x0 - g - w) : cx + a * w, Math.abs(b) === 1 ? (b > 0 ? y1 + g + h : y0 - g - h) : cy + b * h * 2, 1]);
+    return on.map(([x_, y_, off]) => {
+      const x = Math.max(F_.x + w + 3, Math.min(F_.x + F_.w - w - 3, x_)), y = Math.max(F_.y + h + 3, Math.min(F_.y + F_.h - h - 3, y_)); let mine = 0, his = 0, small = 0, land = 0, n = 0;
+      for (let i = 0; i <= 10; i++) for (let j = 0; j <= 2; j++) { const k = own(x - w + t.w * i / 10, y - h + 1 + (t.hh - 2) * j / 2); n++; if (k === key) mine++; else if (k && k === other) his++; else if (k && usa.info.states[k].ne) small++; else if (k) land++; }
+      const hides = mine / n * t.w * t.hh / Math.max(1, (x1 - x0) * (y1 - y0) * 0.6), far = off_([x0, x1, y0, y1], x, y, w, h), mark = x + w > F_.x + F_.w - corner && y + h > F_.y + F_.h - corner ? 1 : 0, two = O ? (his ? 4 + his / n * 4 : 0) + (mine ? 2.5 : 0) + (I => (I[0] < 1.5 ? 4 : 0) + (I[1] < 1.5 ? 4 : 0) + Math.max(0, Math.min(3, 1 + (I[0] - I[1]) / 3)))(O.map(e => from_(e, x, y, w, h))) : 0, cost = two + (hides > 0.34 ? 3 + hides * 4 : hides * 2) + small / n * (O ? 1.2 : 2.2) + land / n * 0.5 + far / 26 + mark * 2 + off * 0.1;
+      return { cost, at: [x, y], d: [x - p0[0], y - p0[1]] };
+    });
   }
   /** A NAME NEVER HIDES ITS STATE where there is room beside it: covering more than a third, it stands off the land — over, under, left or right of it — if it finds a free place there.
    *  Worked out once a state (at rest), then kept */
   const rooms = new Map();
-  const land = (x, y) => { const q = unproject(api.L, x, y); for (const s of ['main', 'ak', 'hi']) { const p = offTable(api.L.put[s], q); for (const o of lines[s]) if (p[0] > o.box[0] && p[0] < o.box[1] && p[1] > o.box[2] && p[1] < o.box[3] && away(o, p[0], p[1]) < 0) return true; } return false; };
+  const land = (x, y) => { const q = unproject(api.L, x, y); for (const s of ['main', 'ak', 'hi']) { const p = offTable(api.L.put[s], q); for (const o of lines[s]) if (inside(o, p[0], p[1])) return true; } return false; };
   const boxAt = (key, at_) => { const s = usa.info.states[key], b = s.box; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]]) { const q = at_(p); if (!q) return null; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } return [x0, x1, y0, y1]; };
   const near = (B, side, w, hh) => (side === 'n' ? [(B[0] + B[1]) / 2, B[2] - hh / 2 - 1] : side === 's' ? [(B[0] + B[1]) / 2, B[3] + hh / 2 + 3] : side === 'w' ? [B[0] - w / 2 - 3, (B[2] + B[3]) / 2] : [B[1] + w / 2 + 3, (B[2] + B[3]) / 2]);
   function roomOf(key, t, view, pick) {      // (`pick`: the wrong one is red, and it has to be SEEN — no free sea beside it: its name stands under it, over whoever lives there)
@@ -110,7 +142,7 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
       const list = [], e = api.open; for (let i = 0; i < r.states.length; i++) for (const k of [`s${i}`, `p${i}`]) if (tg[k].on) {
         const key = k[0] === 's' ? api.at[i] : r.find.put[i], S_ = key && usa.info.states[key], t = tg[k]; let p = null, F_ = null;
         if (key && (S_.ne || (e > 0.02 && shown_[key]))) {      // (on the Northeast's sheet: in its box, wherever that stands now)
-          if (api.close <= 0.02 || e > 0) { const a = boxAtNow(key), s = S_.ne ? spotOf(key, t, api.L) : [0, 0], b = spotOf(key, t, api.L.open); p = [a[0] + lerp(s[0], b[0], e), a[1] + lerp(s[1], b[1], e)]; if (!S_.ne && !within(api.pane || api.L.frame, p[0], p[1])) p = null; F_ = S_.ne ? api.pane || api.L.frame : null; }
+          if (api.close <= 0.02 || e > 0) { const a = boxAtNow(key), s = S_.ne ? spotOf(key, t, api.L) : [0, 0], i_ = tg[`p${i}`].on && r.find.put[i], pair = e > 0 && i_ && api.at[i] && shown_[i_] && shown_[api.at[i]] ? pairOf(api.at[i], tg[`s${i}`], i_, tg[`p${i}`], api.L.open) : null, b = pair ? pair[k[0] === 's' ? 0 : 1] : spotOf(key, t, api.L.open); p = [a[0] + lerp(s[0], b[0], e), a[1] + lerp(s[1], b[1], e)]; if (!S_.ne && !within(api.pane || api.L.frame, p[0], p[1])) p = null; F_ = S_.ne ? api.pane || api.L.frame : null; }
         } else if (key && !(api.close > 0.02 && S_.sheet !== 'main') && e < 0.02) { const side = roomOf(key, t, view, k[0] === 'p'), B = side && boxAt(key, p_ => at(key, p_, 1)); p = B ? near(B, side, t.w, t.hh) : at(key, null, 1); }
         if (p && api.close > 0.02 && !e && (p[0] < 8 || p[0] > view.w - 8 || p[1] < view.top + 6 || p[1] > view.bottom - 6)) p = null;
         if (!p) hud.place(k, null, view.w); else list.push({ k, F: F_, x: Math.max(t.w / 2 + 6, Math.min(view.w - t.w / 2 - 6, p[0])), y: p[1], w: t.w, h: t.hh });
@@ -119,7 +151,7 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
       const told = list.filter(q => list.some(p => p.k[0] === 'p' && p.k[1] === q.k[1])), waits = told.length ? list.filter(q => !told.includes(q)) : [];
       for (let i = 0; i < r.states.length; i++) { const q = waits.find(w_ => w_.k === `s${i}`); hud.away(`s${i}`, !!q && told.some(t => Math.abs(t.x - q.x) < (t.w + q.w) / 2 + 3 && Math.abs(t.y - q.y) < (t.h + q.h) / 2 + 3)); }
       const firm = told.length ? told : list;
-      for (let n = 0; n < 8; n++) for (let i = 0; i < firm.length; i++) for (let j = i + 1; j < firm.length; j++) { const a = firm[i], b = firm[j], dx = (a.w + b.w) / 2 + 3 - Math.abs(a.x - b.x), dy = (a.h + b.h) / 2 + (told.length ? 6 : 1) - Math.abs(a.y - b.y); if (dx > 0 && dy > 0) { const s = a.y <= b.y ? -1 : 1, by = a.k[0] === b.k[0] ? 0.5 : a.k[0] === 'p' ? 1 : 0; a.y += s * dy * by; b.y -= s * dy * (1 - by); } }
+      for (let n = 0; n < 8; n++) for (let i = 0; i < firm.length; i++) for (let j = i + 1; j < firm.length; j++) { const a = firm[i], b = firm[j], dx = (a.w + b.w) / 2 + (plated ? 11 : 3) - Math.abs(a.x - b.x), dy = (a.h + b.h) / 2 + (plated ? 11 : told.length ? 6 : 1) - Math.abs(a.y - b.y); if (dx > 0 && dy > 0) { const s = a.y <= b.y ? -1 : 1, by = a.k[0] === b.k[0] ? 0.5 : a.k[0] === 'p' ? 1 : 0; a.y += s * dy * by; b.y -= s * dy * (1 - by); } }
       for (const q of list) hud.place(q.k, [q.x, Math.max(view.top + q.h / 2 + 4, Math.min(view.bottom - q.h / 2 - 2, q.y))], view.w); return;
     }
     if (tg.city.on) { const s = stateNow(r), all = usa.info.cities[s.key], a = at(s.key, all[0].slice(1), 1), name = tg.wrong.on ? s.ask.choices[r.pick] : null, w_ = name ? at(s.key, all.find(c => c[0] === name).slice(1), 1) : null, up = !w_ || (a && a[1] <= w_[1]); hud.place('city', a, view.w, !up); if (name) hud.place('wrong', apart(a, w_), view.w, up); }
