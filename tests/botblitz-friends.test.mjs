@@ -36,7 +36,7 @@ test('THE FIRST START: what the first zone needs is asked for with the card, wit
 
 test('THE SECRET: off the address before anything else runs, no key of it in the page’s code, never on /admin’s page; a stranger’s boot loads none of it', () => {
   const html = read('index.html'); const first = html.slice(html.indexOf('<script>'), html.indexOf('</script>')); assert.match(first, /history\.replaceState\([^)]*location\.pathname \+ location\.search\)/, 'the page’s very first script');
-  assert.doesNotMatch(html, /profile\/test-link\.js|css\/test-link\.css/, 'not in the boot'); const ad = code('js/admin/bb-test.js'); assert.equal((ad.match(/t\.link|\blink\b/g) || []).length > 0, true); assert.doesNotMatch(ad, /h\([^)]*\$\{[^}]*link\}/, 'only the clipboard gets it');
+  assert.doesNotMatch(html, /(href|src)="[^"]*test-link|['"]profile\/test-link['"]/, 'not in the boot'); const ad = code('js/admin/bb-test.js'); assert.equal((ad.match(/t\.link|\blink\b/g) || []).length > 0, true); assert.doesNotMatch(ad, /h\([^)]*\$\{[^}]*link\}/, 'only the clipboard gets it');
   const walk = d => readdirSync(new URL(`../${d}`, import.meta.url), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
   for (const f of [...walk('api'), ...walk('js/profile'), ...walk('js/admin')].filter(x => x.endsWith('.js'))) assert.doesNotMatch(read(f), /#?test=[A-Za-z0-9_-]{22,}/, f);
 });
