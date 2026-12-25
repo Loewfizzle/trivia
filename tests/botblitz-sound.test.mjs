@@ -210,6 +210,10 @@ test('THE LEADER is heard (P3C): the crack is a warning, the plates\' repair one
   run.cr = 1; E.hear(run, [], was); S.cue(CUES.OUT, {}); assert.equal(B.loops['alone-heart'], 0, 'the run is over');
 });
 
+test('THE ARMY SAVES HIM is heard (P4B) with the game\'s own sounds: the blow, then those who go, then the rest close round him — never his armour cracking, never the SHIELD', () => {
+  const B = book(), S = createSound(B.out, () => 0); B.t = 5; S.cue(CUES.SAVE, { n: 160, left: 1 }); assert.deepEqual([B.of('rock-hit').length, B.of('gate-flip').length, B.of('bot-lost').length], [1, 1, 3]); assert.equal(B.of('armor-crack').length + B.of('shield-down').length, 0);
+});
+
 test('AVALANCHE, RAMPAGE, THE DOOR, HIS THREE WEAPONS are heard (P3E): two words are never said at once, a pick climbs one note at a time, the roar stops with its last row, his fists + his missiles instead of his cannon', () => {
   let B = book(), S = createSound(B.out, () => 0); const ends = () => B.calls.filter(c => c.n.startsWith('say-')).map(c => [c.t + (c.at || 0), c.t + (c.at || 0) + SET[c.n].dur]);
   B.t = 5; S.cue(CUES.AVALANCHE, { n: 5 }); B.t = 6; S.cue(CUES.RAMPAGE, { n: 1 }); const [a, b] = ends(); assert.ok(b[0] >= a[1] - 0.1, `${a} ${b}: the second waits`); B.t = 6.2; S.cue(CUES.MEGA, {}); assert.equal(ends().length, 2, 'one that would come far too late is left out');
@@ -217,7 +221,8 @@ test('AVALANCHE, RAMPAGE, THE DOOR, HIS THREE WEAPONS are heard (P3E): two words
   S.cue(CUES.RUMBLE, { on: 1 }); assert.equal(B.loops['avalanche-rumble'], 1); S.cue(CUES.STILL); assert.equal(B.loops['avalanche-rumble'], 0); S.cue(CUES.CLANG, { x: 0, n: 1 }); assert.equal(B.of('gate-metal').length, 1);
   S.cue(CUES.WAVE, { wp: 1, n: 1 }); assert.equal(B.of('mega-stomp').length, 1); S.cue(CUES.WAVE, { wp: 2, n: 1 }); assert.equal(B.of('rocket-launch').length, 1); assert.ok(B.of('rocket-boom').length >= 2);
   // over a real run: the roar from the shout to the last row, and nothing after it
-  const run = createRun({ seed: 'roar', zone: 4 }), L = book(), P = createSound(L.out, () => 0), E = createEars((k, e) => P.cue(k, e)), was = {}; let on = 0, off = 0; for (let i = 0; i < 4000 && !off; i++) { run.count = Math.max(run.count, 200); run.sf = 9; steer(run, autopilot(run, { from: run.x })); was.count = run.count; was.shots = run.shots; const ev = [], live = run.ac && run.ae > run.y; step(run, ev); L.t = run.t / 60; E.hear(run, ev, was); if (L.loops['avalanche-rumble'] > 0) on++; else if (on) { off = 1; assert.ok(live, 'to its last row'); } }
-  assert.ok(on > 200 && off, `${on} ticks`); assert.equal(L.of('say-avalanche').length, 1);
+  const run = createRun({ seed: 'roar', zone: 4 }), L = book(), P = createSound(L.out, () => 0), E = createEars((k, e) => P.cue(k, e)), was = {}; let on = 0, off = 0; for (let i = 0; i < 9000 && !off; i++) { run.count = Math.max(run.count, 200); run.sf = 9; steer(run, autopilot(run, { from: run.x })); was.count = run.count; was.shots = run.shots; const ev = [], live = run.ac && run.ae > run.y; step(run, ev); L.t = run.t / 60; E.hear(run, ev, was); if (L.loops['avalanche-rumble'] > 0) on++; else if (on) { off = 1; assert.ok(live, 'to its last row'); } }
+  assert.ok(on > 170 && off, `${on} ticks`);   // (three beats long since P4B, four before)
+  assert.equal(L.of('say-avalanche').length, 1);
   for (const [weapon, n] of [[0, 14], [1, 0], [2, 0]]) { const M = createRun({ seed: 'bb-test-1', count: 300, gun: RIFLE, special: MEGA, weapon }), Q = book(), D = createSound(Q.out, () => 0), H = createEars((k, e) => D.cue(k, e)); for (let i = 0; i < 480; i++) { steer(M, autopilot(M, { from: M.x })); was.count = M.count; was.shots = M.shots; const ev = []; step(M, ev); Q.t = M.t / 60; H.hear(M, ev, was); } assert.ok(n ? Q.of('mega-cannon').length >= n : !Q.of('mega-cannon').length, `weapon ${weapon}`); assert.equal(!!Q.of('rocket-boom').length, weapon === 2); }
 });

@@ -4,14 +4,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { createSwarm, packSlots, bodiesOf, MOST, CAP, BOLTS, BY_CUT, HOLE_X, HOLE_F } from '../js/games/botblitz/swarm.js';
+import { createSwarm, packSlots, bodiesOf, MOST, PACK, CAP, BOLTS, BY_CUT, HOLE_X, HOLE_F } from '../js/games/botblitz/swarm.js';
 import { CAM, ZONES, BLUE, RED, TEAM, FOE, PRIZE, STONE, widthFor, rigFor, bendFor, SKY_SHARE, ease } from '../js/games/botblitz/look.js';
 import { CUES, GATE_CUE, EVENT_CUE, setPlayer, quietly, cue, music } from '../js/games/botblitz/cues.js';
 import { halfWidth, halfLength, reachOf, createRun, step, steer, isOver, replay, resultOf } from '../js/games/botblitz/engine.js';
 import { autopilot } from '../js/games/botblitz/bot.js';
 import { causeOf, clockOf } from '../js/games/botblitz/endscreen.js';
 import { poseOf, HOVER, SWAP_S, LAND_S } from '../js/games/botblitz/pose.js';
-import { BODIES, LANE_HALF, ADD, SUB, MUL, DIV, GUN, BY, ENEMIES, DOCK, ZONES_N, STEEL, LASER, BEAM, LEAD, FP } from '../js/games/botblitz/tuning.js';
+import { LANE_HALF, ADD, SUB, MUL, DIV, GUN, BY, ENEMIES, DOCK, ZONES_N, STEEL, LASER, BEAM, LEAD, FP } from '../js/games/botblitz/tuning.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const BB = 'js/games/botblitz/', files = readdirSync(new URL(`../${BB}`, import.meta.url)).filter(f => f.endsWith('.js'));
@@ -64,14 +64,14 @@ test('ONLY THIS ZONE\'s SKY + THE NEXT ONE\'s are ever on the phone, the old one
 
 const swarm = (n, at = 0) => { const P = new Float32Array(CAP * 4), F = new Float32Array(CAP * 4), S = createSwarm({ P, F, size: 0.54, onShot: (x, f, k, far, gun) => shots.push([x, f, far, gun]) }), shots = []; S.stand(n, at); return { S, P, F, shots, run(s, x = at, push = 0, roll = 0.12) { let t = 0; for (let i = 0; i < s * 60; i++) S.step(1 / 60, x, push, roll, t += 1 / 60); } }; };
 
-test('THE SWARM: one body a bot up to twelve, then fewer + bigger ones with gaps (115 at most); new ones run in from the gate, never pop into place; the crowd settles back to its size', () => {
-  assert.equal(packSlots().length, MOST * 2); for (let n = 0; n <= 12; n++) assert.equal(bodiesOf(n), n); for (let n = 1; n < 400; n++) assert.ok(bodiesOf(n) >= bodiesOf(n - 1)); assert.equal(bodiesOf(9999), MOST); assert.ok(MOST >= 100 && MOST <= 130);
+test('THE SWARM: one body a bot up to twelve, then fewer + bigger ones with gaps (187 at most, 115 at 300); new ones run in from the gate, never pop into place; the crowd settles back to its size', () => {
+  assert.equal(packSlots().length, MOST * 2); assert.deepEqual([PACK, bodiesOf(150), bodiesOf(300), bodiesOf(500)], [61, 61, 115, 187]); for (let n = 0; n <= 12; n++) assert.equal(bodiesOf(n), n); for (let n = 1; n < 400; n++) assert.ok(bodiesOf(n) >= bodiesOf(n - 1)); assert.equal(bodiesOf(1999), MOST); assert.equal(MOST, 187);
   const { S, run } = swarm(10), m = bodiesOf(65);
   assert.equal(S.count(), 10);
   S.grow(65, -2.25, 1.6); assert.equal(S.pack(), m); assert.deepEqual(S.states(), [10, m - 10, 0, 0, 0], 'the new ones are COMING');
   for (let i = 10; i < m; i++) { const [x, f] = S.at(i); assert.ok(Math.abs(x + 2.25) <= 1.61 && f >= 0 && f < 0.3, 'born in the gate\'s own line'); }
   run(2); assert.deepEqual(S.states(), [m, 0, 0, 0, 0]);
-  S.grow(4812, 2.25, 1.6, 60); assert.equal(S.pack(), MOST); run(2.5); assert.equal(S.count(), MOST, 'the spray past the cap joined the crowd');
+  S.grow(1812, 2.25, 1.6, 60); assert.equal(S.pack(), MOST); run(2.5); assert.equal(S.count(), MOST, 'the spray past the cap joined the crowd');
 });
 
 test('CLEAR GAPS: two neighbours of a settled army stand a body or more apart, and the rows further than the files', () => {
@@ -89,18 +89,18 @@ test('THE SWARM: the lost leave over the rail on the side that was hit, a loss t
     assert.ok(out > n * 0.8, `${out} of ${n} went to that side`);
     run(1.8); assert.equal(S.count(), b);
   }
-  const b = swarm(4812); b.S.shrink(601, 1, 70); assert.equal(b.S.pack(), MOST); assert.equal(b.S.states()[2], 70); b.run(2); assert.equal(b.S.count(), MOST);
+  const b = swarm(1812); b.S.shrink(601, 1, 70); assert.equal(b.S.pack(), MOST); assert.equal(b.S.states()[2], 70); b.run(2); assert.equal(b.S.count(), MOST);
   const c = swarm(3); c.S.shrink(0, -1, 3); c.run(2); assert.equal(c.S.count(), 0);
 });
 
-test('THE SHAPE THAT IS DRAWN IS THE RULES\': as wide + as long as they say in the open, past 300 the same bodies grow with it; at a rail only that side is squashed; nobody stands past the rails', () => {
-  for (const n of [1, 30, 100, 300, 1000, 4812, 9999]) for (const at of [0, reachOf(n) / 1000, -reachOf(n) / 1000]) {
+test('THE SHAPE THAT IS DRAWN IS THE RULES\': as wide + as long as they say in the open, past 150 the shape in front stays as it is, the tail grows straight back (P4B); at a rail only that side is squashed; nobody stands past the rails', () => {
+  for (const n of [1, 30, 100, 150, 300, 1000, 1999]) for (const at of [0, reachOf(n) / 1000, -reachOf(n) / 1000]) {
     const { S, run } = swarm(n, at); run(1.5, at, 1); const [front, back, l, r] = S.reach(), W = halfWidth(n) / 1000, half = 0.24 * S.kin(), name = `${n} at ${at}: ${[l, r, front, back].map(v => v.toFixed(2))}`;
     assert.ok(l >= -4.31 && r <= 4.31, name);
     assert.ok(at - l + half <= Math.min(W, LANE_HALF / 1000 + at) + 0.45 && r - at + half <= Math.min(W, LANE_HALF / 1000 - at) + 0.45, `never wider than the rules: ${name}`);
     if (!at && n >= 100) { assert.ok((r - l) / 2 + half > W - 0.45, `nor narrower: ${name}`); assert.ok(Math.abs((front - back) / 2 + half - halfLength(n) / 1000) < 0.75, `its length: ${name} against ${halfLength(n)}`); }
   }
-  const kin = n => { const { S, run } = swarm(n); run(1.5); return S.kin(); }; assert.ok(kin(300) <= kin(1000) && kin(1000) < kin(4812));
+  const kin = n => { const { S, run } = swarm(n); run(1.5); return S.kin(); }; assert.equal(kin(300), kin(1000));
   assert.deepEqual(swarm(1).S.first().map(v => Math.abs(v) < 0.3), [true, true], 'bot number one stands at the centre');
 });
 
@@ -126,7 +126,7 @@ test('THE FIRE: the two front rows, across the whole width, one after another, f
   const rate = [0, 1, 2].map(gun => { const { S, shots } = swarm(300); let t = 0, most = 0; for (let i = 0; i < 60; i++) { S.step(1 / 60, 0, 0, 0.12, t += 1 / 60); const n = shots.length; S.fire(1 / 60, gun, 12, () => 7); most = Math.max(most, shots.length - n); } assert.ok(most <= 5, 'never a volley'); assert.ok(shots.every(s => s[2] === 7 && s[3] === gun)); return shots.length; });
   assert.ok(rate[0] > 30 && rate[1] > rate[0] * 1.6 && rate[2] > rate[1] * 1.6, `${rate} shots a second`);
   const { S, shots } = swarm(300); let t = 0; for (let i = 0; i < 60; i++) { S.step(1 / 60, 0, 0, 0.12, t += 1 / 60); S.fire(1 / 60, 2, 12); }
-  const xs = shots.map(s => s[0]); assert.ok(Math.min(...xs) < -2.6 && Math.max(...xs) > 2.6, 'the whole front');
+  const xs = shots.map(s => s[0]); assert.ok(Math.min(...xs) < -1.9 && Math.max(...xs) > 1.9, 'the whole front');
   // (a bolt lives BOLT.reach / BOLT.v = 0.47 s: what is in the air fits the pool, the minigun's too)
   assert.ok(shots.length * 0.47 <= BOLTS);
 });

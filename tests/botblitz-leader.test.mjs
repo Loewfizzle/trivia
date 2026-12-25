@@ -59,15 +59,15 @@ test('A MISSILE cracks him when its middle lands within 1.05 units of him; CROWD
 });
 
 test('AFTER A CRACK: 3 s nothing touches him or his drones — but gates still count, never under 1 and never a crack; then a second direct hit is the end', () => {
-  const danger = y => [steel(0, y), rock(900, 0, y + 1500), { k: BLOB, n: 90, y: y + 2500, w: 4200, d: 750 }, { k: LASER, y: y + 6000, x: 3500, w: 700 }], run = scene({ count: 200, things: [steel(0, 5000), ...danger(9000)], rows: [{ y: 16000, l: gate(SUB, 50), r: gate(SUB, 50) }, { y: 18000, l: gate(SUB, 9999), r: gate(ADD, 1) }] });
+  const danger = y => [steel(0, y), rock(900, 0, y + 1500), { k: BLOB, n: 90, y: y + 2500, w: 4200, d: 750 }, { k: LASER, y: y + 6000, x: 3500, w: 700 }], run = scene({ count: 200, things: [steel(0, 5000), ...danger(9000)], rows: [{ y: 16000, l: gate(SUB, 50), r: gate(SUB, 50) }, { y: 18000, l: gate(SUB, 1999), r: gate(ADD, 1) }] });
   run.sp = 0; const ev = go(run, 200), c = of(ev, 'crack')[0]; assert.equal(of(ev, 'crack').length, 1); const after = of(ev, 'gate'), lost = ev.filter(e => e.t > c.t && ['crash', 'trade', 'slice', 'lift', 'blast', 'trample'].includes(e.k)); assert.equal(lost.length, 0, 'the drones are safe too');
   assert.equal(after[0].to, after[0].from - 50, 'a gate counts'); assert.deepEqual([after[1].to, run.count, run.st], [1, 1, 0], 'never under 1, no second hit');
-  const at = t => { const r = scene({ count: 200, cr: 1, things: [steel(0, 5000)] }); r.sf = t; return go(r, 60), r; }; assert.equal(at(180).st, 0); const e = at(0); assert.deepEqual([e.st, e.by], [ST_OUT, BY + STEEL]);
+  const at = t => { const r = scene({ count: 199, cr: 1, things: [steel(0, 5000)] }); r.sf = t; return go(r, 60), r; }; assert.equal(at(180).st, 0); const e = at(0); assert.deepEqual([e.st, e.by], [ST_OUT, BY + STEEL]);
   const s = scene({ count: 200, things: [steel(0, 3000)] }); go(s, 60, r => { if (r.cr) assert.ok(r.sf > 0 && r.sf <= LEAD.safe); }); const n = s.sf; go(s, n); assert.equal(s.sf, 0);
 });
 
 test('THE END: a direct hit, or the last drone, while cracked. The drones he still has stay counted; every end has its cause; the death on a gate stays', () => {
-  const p = play({ count: 200, cr: 1, things: [steel(0)] }), o = of(p.ev, 'out')[0]; assert.ok(p.out); assert.ok(p.run.count > 100, 'the count never falls to 0 while drones stand there'); assert.deepEqual([o.by, o.kind, o.left], [BY + STEEL, STEEL, p.run.count - 1]);
+  const p = play({ count: 199, cr: 1, things: [steel(0)] }), o = of(p.ev, 'out')[0]; assert.ok(p.out); assert.ok(p.run.count > 100, 'the count never falls to 0 while drones stand there'); assert.deepEqual([o.by, o.kind, o.left], [BY + STEEL, STEEL, p.run.count - 1]);
   const last = play({ count: 20, cr: 1, things: [{ k: BLOB, n: 900, y: 3000, w: 4200, d: 750 }] }); assert.deepEqual([last.out, last.run.by, last.run.count], [true, BY + BLOB, 1]);
   const g = play({ count: 20, cr: 1, rows: [{ y: 1200, l: gate(SUB, 40), r: gate(ADD, 5) }] }, -300); assert.deepEqual([g.out, g.run.by, of(g.ev, 'gate')[0].to], [true, SUB, 1]);
   assert.equal(play({ count: 20, cr: 1, things: [{ k: LASER, y: 5000, x: 3000, w: 700 }] }).run.by, BY + LASER); assert.equal(resultOf(p.run).cracks, 0);

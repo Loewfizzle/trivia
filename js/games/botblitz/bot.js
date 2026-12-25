@@ -2,7 +2,7 @@
 // still land), faces the gate it means to take, shoots what is ahead, goes round what it can't shoot, steps out of a locked ring + a locked lane, shoots the UFO down while it can, picks up strays.
 // PURE: a run → where the centre should be (FP).
 import { hashString } from '../../core/rng.js';
-import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive, doorUp, aimOf } from './engine.js';
+import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive, doorUp, aimOf, saveState } from './engine.js';
 import { wallSpot } from './army.js';
 import { CLAWS } from './fight.js';
 import { ADD, GUN, LIT, ROCK_LANES, WALL, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, UF, BR, SHIELD, ROCKETS, ARC, MEGA, LEAD, LASER, LZ, BS, BOSS, RIFLE, worthAt, chipAt } from './tuning.js';
@@ -29,6 +29,8 @@ export function betterSide(run, rule = 1, who = '') {
 /** a bell curve (about −3 … 3, one wide) out of a word · e to the x (this file is as pure as the rules) */
 const bell = w => { let v = 0; for (let j = 0; j < 12; j++) v += hashString(`${w}~${j}`) % 10007 / 10007; return v - 6; };
 const ex = x => { let v = 1 + x / 1024; for (let j = 0; j < 10; j++) v *= v; return v; };
+/** how much he minds a hit on himself while his army would save him (P4B: half of it is a high price, but never the end — whole: 4, cracked: 9) */
+const HELD = 3;
 const shared = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
 
 /** THE LEADER's own width (P3C): how much he minds standing at `x` when something `w` (half) wide passes his line at `o`: 1 = it hits him, less and less up to a margin beside it — a wider one once he is cracked */
@@ -45,7 +47,7 @@ export function wallPlace(run, rule = 1, who = '', blind = null) {
 }
 /** where the careful bot wants to stand */
 export function wants(run, rule = 1, who = '', blind = null) {
-  const n = run.count, R = reachAt(run), row = nextRow(run), fire = firepower(run), side = betterSide(run, rule, who), N = 21, mega = run.sp === MEGA, shield = run.sp === SHIELD || mega, wide = Math.max(1, leftAt(run, 0) + rightAt(run, 0)), SPEED = speedAt(run.y), him = shield || run.sf > 60 ? 0 : run.cr ? 9 : 4, room = run.cr ? 700 : 350;
+  const n = run.count, R = reachAt(run), row = nextRow(run), fire = firepower(run), side = betterSide(run, rule, who), N = 21, mega = run.sp === MEGA, shield = run.sp === SHIELD || mega, wide = Math.max(1, leftAt(run, 0) + rightAt(run, 0)), SPEED = speedAt(run.y), him = shield || run.sf > 60 ? 0 : run.cr ? (saveState(run) > 1 ? HELD : 9) : 4, room = run.cr ? 700 : 350;
   const tGate = row ? (row.y - run.y) / SPEED / 60 : 9, lit = row && isLit(run, row);
   let best = 0, top = -1e9; const hole = mega ? null : wallPlace(run, rule, who, blind);
   for (let j = 0; j < N; j++) {

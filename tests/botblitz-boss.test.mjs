@@ -7,8 +7,8 @@ import { createSound } from '../js/games/botblitz/sound.js';
 import { CUES } from '../js/games/botblitz/cues.js';
 import { MIX } from '../js/games/botblitz/mix.js';
 import { createRun, step, steer, isOver, replay, hashOf, scoreOf, resultOf, isLit, nextRow, halfWidth, reachAt, leftAt, rightAt, HIM } from '../js/games/botblitz/engine.js';
-import { fighting, still, isOpen, targetOf, hitWorth, newBoss, ENTER, CLAWS, CORE, DYING, LEAVING, GONE, LEFT, RIGHT, HEART } from '../js/games/botblitz/fight.js';
-import { rowAt, planAt, threat, gapAt, gapShare, lineOf, firstOf, lenOf, placeOf, rankOf, hasMega, weaponOf, drawAhead, drawnTo, BOSS_K, FIGHT } from '../js/games/botblitz/course.js';
+import { fighting, still, isOpen, cwarnOf, croundOf, targetOf, hitWorth, newBoss, ENTER, CLAWS, CORE, DYING, LEAVING, GONE, LEFT, RIGHT, HEART } from '../js/games/botblitz/fight.js';
+import { rowAt, planAt, threat, gapAt, gapShare, lineOf, firstOf, lenOf, placeOf, rankOf, handOf, miniOf, drawAhead, drawnTo, BOSS_K, FIGHT } from '../js/games/botblitz/course.js';
 import { createHuman, BEN } from '../js/games/botblitz/bot.js';
 import { BS, BS_POD, BOSS, BY, POD, SHIELD, ROCKETS, ARC, MEGA, GUN, ADD, SUB, MUL, DIV, RIFLE, LANE_HALF, LEAD, LIT, RG, DOCK, FP, RULES, AR, RK } from '../js/games/botblitz/tuning.js';
 
@@ -22,7 +22,7 @@ function met(o) { const run = near(o); while (!run.boss) step(run); return run; 
 
 
 test('HIS SECTOR (P3F): sector 8, all of it in the Black Hole: a SHIELD pod (5, near the middle), then only road; the 8th ship is no ride any more, the one behind him is; his pairs: two of three blue, every third red, no gun', () => {
-  assert.equal(RULES, 11); assert.equal(lenOf(BOSS_K), FIGHT + 3); assert.equal(FIGHT, 29);
+  assert.equal(RULES, 12); assert.equal(lenOf(BOSS_K), FIGHT + 3); assert.equal(FIGHT, 29);
   for (let s = 0; s < 60; s++) {
     const seed = `q${s}`, a = rowAt(seed, A), T = a.things; assert.equal(rowAt(seed, A - 1).stop, 1, 'the 8th ship banks, no ride'); assert.equal(rowAt(seed, A - 1).zone, 6);
     assert.ok(!a.l && T.length === 1 && T[0].k === POD && T[0].v === SHIELD && T[0].n === BS_POD.n && Math.abs(T[0].x) <= 1500, 'the SHIELD, nothing else'); assert.equal(planAt(seed, A).plan, 'Q');
@@ -34,21 +34,21 @@ test('HIS SECTOR (P3F): sector 8, all of it in the Black Hole: a SHIELD pod (5, 
 
 test('HE MAKES THE COURSE NO HARDER: the first beat behind him is what the first one behind the 8th ship was (threat, gaps, the sector\'s kind, MEGA BOT\'s weapon), and it grows from there', () => {
   const B = firstOf(BOSS_K + 1); assert.equal(placeOf(A - 1), A - 1); for (let i = A; i < B; i++) assert.equal(placeOf(i), A); assert.equal(placeOf(B), A + 1); assert.equal(placeOf(B + 25), A + 26);
-  assert.equal(threat(B), 4400); assert.equal(gapAt(B), gapAt(A)); assert.equal(gapShare(B), 70); assert.equal(rankOf(BOSS_K + 1), BOSS_K); assert.equal(rankOf(7), 7);
-  assert.deepEqual([6, 7, 8, 9, 10, 11, 12].map(hasMega), [false, true, false, false, true, false, true], 'he takes nobody\'s place: the hunt comes next, then MEGA BOT'); assert.equal(weaponOf(10), 1); assert.equal(weaponOf(7), 0);
+  assert.equal(threat(B), 3500); assert.equal(gapAt(B), gapAt(A)); assert.equal(gapShare(B), 70); assert.equal(rankOf(BOSS_K + 1), BOSS_K); assert.equal(rankOf(7), 7);
+  assert.deepEqual([6, 7, 9, 10, 11].map(k => [handOf(k).h, handOf(k).half]), [[2, 0], [2, 1], [3, 0], [3, 1], [4, 0]], 'he stands between two hands, never in one'); assert.deepEqual([2, 4, 6, 9].map(miniOf), [true, false, true, false]);
 });
 
 test('SECTOR 9 IS READY while he fights: a phone never draws it in one frame', () => {
   const seed = 'ready'; planAt(seed, A - 10); for (let i = A - 10; i < A + 4; i++) for (let q = 0; q < 50; q++) drawAhead(seed, i); assert.ok(drawnTo(seed) >= firstOf(BOSS_K + 2) - 14 && drawnTo(seed) >= firstOf(BOSS_K + 1) + 3, String(drawnTo(seed)));
 });
 
-test('HIS CLOCK: 2.5 s in which nothing shoots and nothing is hit; claw rounds of 6.4 s, one pair then two lasers; the core after five rounds at the latest; core rounds of 8.5 s; after 59 s he is off', () => {
+test('HIS CLOCK: 2.5 s in which nothing shoots and nothing is hit; claw rounds of 6.4 s, one pair then two lasers; the core after five rounds at the latest; core rounds of 8.5, 8.2, then 7.9 s, as the MEGA LASER\'s warning gets shorter (P4B); after 59 s he is off', () => {
   const run = met({ count: 1 }); assert.equal(run.boss.ph, ENTER); assert.equal(run.met, 1); const s0 = run.shots; let shots = 0; const ev = go(run, BS.enter - 1, r => { r.sf = 999; shots = r.shots; }); assert.equal(shots, s0); assert.equal(of(ev, 'bhit').length, 0);
   const all = [...ev, ...go(run, 3700, r => { r.sf = 999; r.count = 1; r.boss.L = Math.max(r.boss.L, 50); r.boss.R = Math.max(r.boss.R, 50); r.boss.C = 800; })], warns = of(all, 'warn'), beams = of(all, 'beam'), at = L => L.map(e => e.bt);
   assert.deepEqual(at(of(all, 'fight')), [BS.enter]); const claws = warns.filter(e => !e.mega), megas = warns.filter(e => e.mega); assert.equal(claws.length, 10); assert.deepEqual(claws.map(e => e.n), [90, 72, 54, 54, 54, 54, 54, 54, 54, 54]);
   assert.deepEqual(at(claws), Array.from({ length: 10 }, (_, j) => BS.enter + BS.round * (j >> 1) + (j & 1 ? BS.second : BS.first))); const core = of(all, 'core'); assert.deepEqual(at(core), [BS.enter + BS.rounds * BS.round]); assert.equal(core[0].forced, 1, 'the claws that are left hang dead');
-  assert.deepEqual(at(megas), [0, 1, 2].map(j => core[0].bt + 1 + j * BS.cround)); assert.ok(megas.every(e => e.n === 120)); assert.deepEqual(at(of(all, 'away')), [BS.away]); assert.equal(beams.length, 13);
-  const gates = of(all, 'gate').filter(e => e.bt < BS.away).map(e => e.bt); assert.deepEqual(gates.map(t => (t < core[0].bt ? (t - BS.enter) % BS.round : (t - core[0].bt) % BS.cround)), [96, 96, 96, 96, 96, 506, 506], String(gates));
+  assert.deepEqual(at(megas), [0, 510, 1002].map(t => core[0].bt + 1 + t)); assert.deepEqual(megas.map(e => e.n), [120, 102, 84]); assert.deepEqual([0, 1, 2, 3, 9].map(croundOf), [510, 492, 474, 474, 474]); assert.deepEqual(at(of(all, 'away')), [BS.away]); assert.equal(beams.length, 13);
+  const gates = of(all, 'gate').filter(e => e.bt < BS.away).map(e => e.bt); assert.deepEqual(gates.map(t => (t < core[0].bt ? (t - BS.enter) % BS.round : t - core[0].bt)), [96, 96, 96, 96, 96, 506, 998], String(gates));
 });
 
 test('NEVER A LASER WHILE A PAIR IS LIT, never two at once, never one without its warning; a beam burns 0.3 s, the MEGA LASER 1 s', () => {
@@ -66,11 +66,11 @@ test('ONLY THE LEADER\'S PLACE decides what is hit: the claw on his side, the ot
   run.boss.R = 0; run.cx = 900; assert.equal(targetOf(run), LEFT); run.boss.R = 300; run.boss.L = 0; run.cx = -900; assert.equal(targetOf(run), RIGHT);
   // (a lit pair takes all of it)
   const two = met({ count: 200 }); let lit = 0; go(two, BS.enter + 90, r => { r.sf = 999; r.x = r.cx = 900; const row = nextRow(r); if (still(r) || !row || !isLit(r, row)) return; const b = r.boss.L + r.boss.R; if (!lit++) r.was = b; assert.equal(b, r.was, 'nothing on him while a pair is lit'); }); assert.ok(lit > 60);
-  const B = newBoss(A); B.ph = CORE; const r = { boss: B, cx: 0 }; for (let t = 1; t <= BS.cround; t++) { B.pt = t; assert.equal(targetOf(r), t > 180 && t <= 414 ? HEART : 0); assert.equal(isOpen(B), t > 180 && t <= 414); }
+  const B = newBoss(A); B.ph = CORE; const r = { boss: B, cx: 0 }; for (const [rd, w] of [[0, 120], [1, 102], [2, 84], [5, 84]]) { B.rd = rd; for (let t = 1; t <= croundOf(rd); t++) { B.pt = t; const on = t > w + 60 && t <= w + 60 + 234; assert.equal(targetOf(r), on ? HEART : 0); assert.equal(isOpen(B), on); } }
 });
 
 test('A HIT counts 1, one more for each full hundred bots, 4 at most — the minigun, RAMPAGE, ROCKETS + LIGHTNING follow the same aim', () => {
-  assert.deepEqual([1, 99, 100, 199, 200, 299, 300, 9999].map(hitWorth), [1, 1, 2, 2, 3, 3, 4, 4]);
+  assert.deepEqual([1, 99, 100, 199, 200, 299, 300, 1999].map(hitWorth), [1, 1, 2, 2, 3, 3, 4, 4]);
   const shot = (o, more = {}) => { const run = met(o); go(run, BS.enter + 1, r => { r.sf = 999; }); run.rows = []; run.boss.nx = 0; run.boss.pt = 1; run.boss.L = run.boss.R = 9000; Object.assign(run, more); run.cx = run.x = 1000; const s = run.shots, ev = go(run, 100, r => { r.sf = 999; r.boss.lz = 0; }); return { R: 9000 - run.boss.R, L: 9000 - run.boss.L, shots: run.shots - s, ev }; };
   const a = shot({ count: 60 }), b = shot({ count: 250 }), m = shot({ count: 60 }, { mini: 400 }), g = shot({ count: 60 }, { rt: 300 }), k = shot({ count: 60 }, { sp: ROCKETS, spT: 500 }), z = shot({ count: 60 }, { sp: ARC, spT: 500 });
   assert.ok(a.L === 0 && a.R === a.shots && a.R > 10); assert.equal(b.R, b.shots * 3); assert.ok(m.R > a.R * 1.8 && g.R > a.R * 1.8); for (const q of [m, g, k, z]) assert.equal(q.L, 0);
@@ -87,7 +87,7 @@ test('THE WAY OUT: from anywhere on the road the leader dodges every laser, with
   let tried = 0; const gaps = new Set();
   for (const n of [1, 50, 200, 500]) for (const kind of [1, 2]) for (let j = 0; j <= 40; j++) for (const rd of kind === 1 ? [0] : [0, 1, 2, 3]) {
     const R = reachAt({ count: n, mk: 0 }), x0 = Math.round(-R + 2 * R * j / 40), run = called(kind, n, x0, { rd, seed: `w${j % 4}` }); let t = 0;
-    const ev = go(run, (kind === 1 ? BS.warn[2] + BS.beam : BS.cwarn + BS.cbeam) + 4, r => { t++; const B = r.boss; if (t < 13 || !B.lz) return; const to = kind === 1 ? (B.lx > 0 ? -1000 : 1000) : B.lx, d = to - r.x; steer(r, r.x + Math.max(-150, Math.min(150, d))); });
+    const ev = go(run, (kind === 1 ? BS.warn[2] + BS.beam : cwarnOf(rd) + BS.cbeam) + 4, r => { t++; const B = r.boss; if (t < 13 || !B.lz) return; const to = kind === 1 ? (B.lx > 0 ? -1000 : 1000) : B.lx, d = to - r.x; steer(r, r.x + Math.max(-150, Math.min(150, d))); });
     assert.equal(of(ev, 'warn').length, 1); assert.equal(of(ev, 'crack').length, 0, `${n} bots, laser ${kind}, from ${x0}: ${JSON.stringify(of(ev, 'warn'))}`); if (kind === 2) { const g = of(ev, 'warn')[0].x; gaps.add(g); assert.ok(Math.abs(g - x0) > BS.off, 'never where he already stands'); assert.ok(BS.gaps.includes(g)); } else assert.equal(of(ev, 'warn')[0].x, x0 > 0 ? 2250 : -2250, 'the half he is on'); tried++;
   }
   assert.equal(tried, 4 * 41 * 5); assert.equal(gaps.size, 3);
@@ -138,7 +138,7 @@ test('THE REPLAY holds the fight: whole runs of BEN\'s, a win and a flight among
   let win = 0, off = 0; for (const r of [WON, LET]) { const run = createRun({ seed: `hunt-${r}` }), h = createHuman(BEN); while (!isOver(run) && !(run.boss && run.boss.ph === GONE && !run.dk)) { steer(run, h(run)); step(run); } if (run.met === 2) win++; else off++; const again = replay({ seed: run.seed, log: run.log, until: run.t }); assert.equal(hashOf(again), hashOf(run)); assert.equal(scoreOf(again), scoreOf(run)); assert.equal(run.lost, 0); const other = replay({ seed: run.seed, log: run.log, until: run.t }); other.boss.C++; assert.notEqual(hashOf(other), hashOf(run), 'he is in the hash'); }
   assert.deepEqual([win, off], [1, 1]);
 });
-const WON = 3, LET = 10;
+const WON = 3, LET = 2;
 
 test('THE END CARD (P3F): the record line is the first one that fits; his fight stands before how he died; every line of it exists in the lab', () => {
   const line = o => recordLine({ score: 9000, best: 40000, ...o });

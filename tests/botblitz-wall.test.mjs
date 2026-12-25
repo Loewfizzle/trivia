@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createRun, step, steer, replay, isOver, hashOf, facing, wallAim, aimOf } from '../js/games/botblitz/engine.js';
 import * as K from '../js/games/botblitz/tuning.js';
 import { reachOf, wallShots, wallRow, wallSpot, wallX } from '../js/games/botblitz/army.js';
-import { planAt, rowAt, theWall, lineOf, speedOf, firstOf, lenOf, hasMega, isRide, sectorOf, avalancheBeats, BOSS_K, STRESS_SEED, ONLY } from '../js/games/botblitz/course.js';
+import { planAt, rowAt, theWall, lineOf, speedOf, firstOf, lenOf, isRide, SHUFFLED, handOf, sectorOf, avalancheBeats, BOSS_K, STRESS_SEED, ONLY } from '../js/games/botblitz/course.js';
 import { createHuman, wallPlace, BEN } from '../js/games/botblitz/bot.js';
 import { rngFrom, hashString } from '../js/core/rng.js';
 
@@ -53,7 +53,7 @@ test('TOGETHER THEY FILL THE ROAD: the leader fits through no gap and past no ed
 });
 
 test('ALWAYS A WAY THROUGH: 1, 50, 200, 500 bots (and every size between and above), from every place on the road, facing the weakest 0.7 s after it came into reach', () => {
-  for (const n of [1, 2, 3, 7, 20, 50, 100, 156, 157, 200, 300, 500, 1200, 9999]) for (const seed of SEEDS) for (const i of walls(seed).filter((_, j) => n === 1 || n === 50 || n === 200 || n === 500 || !j)) for (let weak = 0; weak < 4; weak++) for (let p = -2; p <= 2; p++) {
+  for (const n of [1, 2, 3, 7, 20, 50, 100, 156, 157, 200, 300, 500, 1200, 1999]) for (const seed of SEEDS) for (const i of walls(seed).filter((_, j) => n === 1 || n === 50 || n === 200 || n === 500 || !j)) for (let weak = 0; weak < 4; weak++) for (let p = -2; p <= 2; p++) {
     const run = scene({ n, seed, i, weak, x: Math.round(reachOf(n) * p / 2) }), { open, lost } = play(run, spot(n, weak)), name = `${n} bots, beat ${i}, lane ${weak}, from ${run.log[0]}`;
     assert.ok(open >> weak & 1, `${name}: it is open`); assert.equal(run.cracks, 0, `${name}: he is whole`); assert.equal(run.st, 0);
     // A RIGHT PICK COSTS NOTHING (P4A, the owner): at any size, and nothing red is ever said
@@ -62,7 +62,7 @@ test('ALWAYS A WAY THROUGH: 1, 50, 200, 500 bots (and every size between and abo
 });
 
 test('CLOSE NUMBERS AT EVERY SIZE (P4A): the next rock is 18 to 25 % higher than the weakest, never closer, for 1 bot as for 9,999, all four different', () => {
-  for (const n of [1, 7, 40, 100, 200, 400, 500, 1500, 9999]) for (const gun of [0, RIFLE]) for (const seed of SEEDS) for (const i of walls(seed)) {
+  for (const n of [1, 7, 40, 100, 200, 400, 500, 1500, 1999]) for (const gun of [0, RIFLE]) for (const seed of SEEDS) for (const i of walls(seed)) {
     const run = scene({ n, seed, i, gun }); while (run.wi < 0) step(run); const N = run.things.map(T => T.n0).sort((a, b) => a - b), w = run.things.find(T => T.r === 2); assert.equal(w.n0, N[0], 'the weakest stays the weakest');
     assert.ok(N[1] >= N[0] * 1.18 && (N[0] < 8 || N[1] <= N[0] * 1.25), `${n} bots, gun ${gun}: ${N}`);   // (under 8, a lone PISTOL's, no whole number lies between them: the next one up) assert.equal(new Set(N).size, 4); assert.ok(N[3] <= N[0] * 1.9, `${n} bots: ${N}`);
   }
@@ -114,18 +114,17 @@ test('WHAT IS LEFT COSTS WHAT A NUMBERED ROCK COSTS: never more than today\'s ru
   }
 });
 
-test('WHERE IT STANDS: on a beat of its own at about 1:50, then every second sector; right behind a pair, nothing else within a second of it; never near a hunt, an avalanche, MEGA BOT, a brute or THE BOSS', () => {
+test('WHERE IT STANDS: on a beat of its own, once in every hand of two sectors from about 1:04 on (P4B); right behind a pair + right before one, nothing else within a second of it; never near a hunt, an avalanche, MEGA BOT, a brute or THE BOSS', () => {
   for (let s = 0; s < 12; s++) {
-    const seed = `p-${s}`, W = walls(seed); assert.deepEqual(W.map(sectorOf), Array.from({ length: 14 }, (_, k) => k).filter(k => k >= WALL.from && hasMega(k)));
-    let t = 0; for (let y = 0; y < lineOf(W[0]); t++) y += speedOf(Math.max(0, Math.floor(y / GATE_EVERY))); assert.ok(t / 60 > 100 && t / 60 < 125, `the first at ${(t / 60).toFixed(0)} s`);
+    const seed = `p-${s}`, W = walls(seed); assert.deepEqual(W.map(i => handOf(sectorOf(i)).h), [0, 1, 2, 3, 4, 5].slice(0, W.length)); assert.ok(W.length >= 5 && sectorOf(W[0]) >= SHUFFLED);
+    let t = 0; for (let y = 0; y < lineOf(W[0]); t++) y += speedOf(Math.max(0, Math.floor(y / GATE_EVERY))); assert.ok(t / 60 > 66 && t / 60 < 128, `the first at ${(t / 60).toFixed(0)} s`);
     for (const i of W) {
-      const P = planAt(seed, i), k = sectorOf(i), v = speedOf(i), meets = lineOf(i) - WALL.back; assert.equal(P.l, null); assert.equal(P.r, null); assert.ok(planAt(seed, i - 1).l, 'a pair before it'); assert.equal(planAt(seed, i + 1).plan, 'O'); assert.notEqual(k, BOSS_K);
+      const P = planAt(seed, i), k = sectorOf(i), v = speedOf(i), meets = lineOf(i) - WALL.back; assert.equal(P.l, null); assert.equal(P.r, null); assert.ok(planAt(seed, i - 1).l, 'a pair before it'); assert.ok('OPDBfmoHT'.includes(planAt(seed, i + 1).plan)); assert.notEqual(k, BOSS_K);
       // (everything written for the beats round it, by the place where it meets the army)
       for (let j = i - 5; j <= i + 2; j++) if (j !== i) for (const T of planAt(seed, j).things) { if (T.k !== STEEL && T.k !== ROCK && !K.isEnemy(T.k)) continue; const roll = T.k === STEEL || T.k === ROCK ? Math.floor(K.ROCK_AT * K.ROCK_V / (v + K.ROCK_V)) : 0, at = lineOf(j) - T.back - roll; assert.ok(Math.abs(at - meets) > v * 60 || T.k === K.UFO, `beat ${j} of ${i}: ${T.k} only ${Math.abs(at - meets)} away`); }
       // (it comes into reach only once the pair before it is passed: the count is final, no gate takes its fire)
       const run = scene({ n: 60, seed, i, crossed: 1 }); step(run); assert.ok(run.things[0].y - run.y > RANGE + 2000);
     }
-    assert.ok([3, 5, 7].every(k => Array.from({ length: lenOf(k) }, (_, j) => planAt(seed, firstOf(k) + j).plan).filter(r => r === 'A').length === avalancheBeats(k)));
   }
   assert.ok(isRide(3)); for (const i of [0, 12, 24]) assert.ok(!planAt('p-1', i).things.some(T => T.k === ROCK && T.r));
 });

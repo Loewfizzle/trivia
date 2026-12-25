@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRun, step, steer, replay, isOver, isLit, hashOf, halfWidth, reachOf, isTarget, speedAt } from '../js/games/botblitz/engine.js';
 import * as K from '../js/games/botblitz/tuning.js';
-import { rowAt, planAt, lineOf, speedOf, sectorOf, hasMega, STRESS_SEED, ONLY } from '../js/games/botblitz/course.js';
+import { rowAt, planAt, lineOf, speedOf, sectorOf, SHUFFLED, STRESS_SEED, ONLY } from '../js/games/botblitz/course.js';
 import { autopilot } from '../js/games/botblitz/bot.js';
 
 const { TICK_HZ, ADD, SUB, GUN, PISTOL, RIFLE, MINIGUN, BLOB, UFO, BRUTE, ROGUES, ROCK, STEEL, POD, SHIELD, ROCKETS, ARC, MEGA, UF, BR, LEAD, LIT, GATE_EVERY, LANE_HALF } = K;
@@ -98,7 +98,7 @@ test('IN THE COURSE: the hunt = three pairs with nothing beside them, then the s
   let hunts = 0, brutes = 0; const kinds = {};
   for (let s = 0; s < 40; s++) for (let i = 0; i < 157; i++) {
     const b = planAt(`q${s}`, i); for (const T of b.things) if (T.k === ROCK) assert.ok(T.v >= 0 || -T.v === SHIELD, 'strays or a SHIELD only');
-    if (b.danger === 'U') { hunts++; for (const j of [0, 1, 2]) { const c = planAt(`q${s}`, i + j); assert.ok(c.l, 'a pair'); assert.equal(c.things.filter(T => T.k !== UFO).length, 0, 'alone'); } for (const j of [3, 4]) { const c = planAt(`q${s}`, i + j); assert.ok(!c.l && !c.things.length && c.plan === 'v', 'the swoop'); } assert.ok(!hasMega(sectorOf(i)) && sectorOf(i) >= 2); assert.equal(planAt(`q${s}`, i + 3).plan, 'v'); }
+    if (b.danger === 'U') { hunts++; for (const j of [0, 1, 2]) { const c = planAt(`q${s}`, i + j); assert.ok(c.l, 'a pair'); assert.equal(c.things.filter(T => T.k !== UFO).length, 0, 'alone'); } for (const j of [3, 4]) { const c = planAt(`q${s}`, i + j); assert.ok(!c.l && !c.things.length && c.plan === 'v', 'the swoop'); } assert.ok(sectorOf(i) >= SHUFFLED); assert.equal(planAt(`q${s}`, i + 3).plan, 'v'); }
     const gun = [b.l, b.r].some(g => g && g[0] === GUN && g[1] === MINIGUN) ? 'mini' : (b.things.find(T => T.k === POD && (T.v === ROCKETS || T.v === ARC)) || {}).v; if (!gun) continue; kinds[gun] = (kinds[gun] || 0) + 1; brutes++;
     const [c, d] = [1, 2].map(j => planAt(`q${s}`, i + j)); assert.ok(!c.l && !d.l, 'two beats without a pair'); assert.equal([...c.things, ...d.things].filter(T => T.k === BRUTE).length, 1, 'ONE brute'); assert.ok([...c.things, ...d.things].some(T => T.k === BLOB || T.k === ROGUES), 'and his pack'); assert.ok([...b.things, ...c.things, ...d.things].every(T => T.k !== STEEL && T.k !== ROCK));
   }

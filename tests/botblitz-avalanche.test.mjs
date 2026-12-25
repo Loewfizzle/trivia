@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRun, step, steer, replay, isOver, hashOf, scoreOf, longOf, halfWidth, doorUp, shut, aimOf } from '../js/games/botblitz/engine.js';
 import * as K from '../js/games/botblitz/tuning.js';
-import { planAt, rowAt, after, fireAt, lineOf, speedOf, lenOf, firstOf, sectorOf, hasMega, weaponOf, avalancheBeats, DOORS, MOST, PACK_MOST, ROCK_MOST, STRESS_SEED, ONLY } from '../js/games/botblitz/course.js';
+import { planAt, rowAt, after, fireAt, lineOf, speedOf, lenOf, firstOf, sectorOf, avalancheBeats, tempoOf, SHUFFLED, BOSS_K, MOST, PACK_MOST, ROCK_MOST, STRESS_SEED, ONLY } from '../js/games/botblitz/course.js';
 import { autopilot, createHuman, BEN } from '../js/games/botblitz/bot.js';
 
 const { TICK_HZ, ADD, SUB, DIV, GUN, RIFLE, MINIGUN, BLOB, BRUTE, ROGUES, ROCK, STEEL, POD, MEGA, SHIELD, BR, BD, AV, RG, WAVES, SLAM, STORMS, LIT, GATE_EVERY, ROCK_D, ROCK_W, ROCK_LANES, THINGS, RAIN } = K;
@@ -19,25 +19,27 @@ const go = (run, n, at = null) => { const all = []; for (let i = 0; i < n && !is
 const of = (ev, k) => ev.filter(e => e.k === k);
 const door = (o = {}) => ({ k: BRUTE, n: 9000, x: 0, y: 6200, w: BR.w, d: BR.d, v: 10, st: 1, acc: 6200, dr: 1, ...o }), steel = (lane, y, o = {}) => ({ k: STEEL, x: ROCK_LANES[lane], y, w: ROCK_W, d: ROCK_D, ...o });
 
-test('THE AVALANCHE: in every second sector from the 4th on; the shout, then more than a second and a half; rows that fill one half of the road — two lanes that touch —, five the first time, seven or more later, about 70 % on the other side than the one before; no pair until the last is home', () => {
+test('THE AVALANCHE: once in every hand of two sectors from the 3rd on (P4B); the shout, then more than a second and a half; rows that fill one half of the road — two lanes that touch —, five the first time, seven or more later, about 70 % on the other side than the one before; no pair until the last is home', () => {
   let turns = 0, n = 0;
-  for (let s = 0; s < 40; s++) for (let k = 0; k < 12; k++) {
+  for (let s = 0; s < 40; s++) for (let k = 0, met = 0; k < 14; k++) {
     const L = Array.from({ length: lenOf(k) }, (_, j) => planAt(`q${s}`, firstOf(k) + j)), at = L.findIndex(b => b.av), i0 = firstOf(k) + at;
-    if (!hasMega(k) || k < 3) { assert.equal(at, -1, `sector ${k}`); continue; }
-    const m = avalancheBeats(k), v = speedOf(i0), rows = []; assert.equal(L.filter(b => b.av).length, 1); assert.ok(L.slice(at, at + m).every(b => b.plan === 'A' && !b.l)); assert.ok(L[at + m].l, 'then a pair');
+    if (at < 0) continue; assert.ok(k >= SHUFFLED && k !== BOSS_K); const nth = met++, T0 = nth ? tempoOf(i0, nth) : [AV.step1, AV.step1];
+    const m = avalancheBeats(k), v = speedOf(i0), rows = []; assert.equal(L.filter(b => b.av).length, 1); assert.ok(L.slice(at, at + m).every(b => b.plan === 'A' && !b.l)); assert.ok(L[at + m].l || L[at + m].plan === 'T', 'then a pair or the ship');
     for (let j = 0; j < m; j++) { const T = L[at + j].things; assert.ok(T.every(q => q.k === STEEL) && T.length % 2 === 0); for (let q = 0; q < T.length; q += 2) { assert.equal(T[q].back, T[q + 1].back); assert.ok(Math.abs(T[q].x - T[q + 1].x) === 2250 && T[q].x * T[q + 1].x > 0 && T[q].r + T[q + 1].r === 3, 'one half'); rows.push([Math.sign(T[q].x), lineOf(i0 + j) - T[q].back - Math.floor(K.ROCK_AT * K.ROCK_V / (v + K.ROCK_V))]); } }
-    assert.equal(rows.length, L[at].av.n); assert.ok(k < DOORS ? rows.length === AV.first : rows.length >= 7, `sector ${k}: ${rows.length}`);
+    assert.equal(rows.length, L[at].av.n); assert.ok(nth ? rows.length >= 6 : rows.length === AV.first, `sector ${k}: ${rows.length}`);
     assert.ok(rows[0][1] - L[at].av.call >= 1.5 * TICK_HZ * v, 'the warning'); assert.ok(rows.at(-1)[1] <= lineOf(i0 + m) - LIT, 'home before the next pair lights up');
-    for (let q = 1; q < rows.length; q++) { n++; if (rows[q][0] !== rows[q - 1][0]) turns++; const d = rows[q][1] - rows[q - 1][1], gap = d / v; assert.ok(k < DOORS ? Math.abs(gap - AV.step1) < 1 : gap > (k < 7 ? AV.tempo2 : AV.tempo)[0] - 1 && gap < (k < 7 ? AV.tempo2 : AV.tempo)[1] + 1, `${gap} ticks`); assert.ok(Math.abs(d - rows[1][1] + rows[0][1]) < v, 'one steady pace'); }
+    for (let q = 1; q < rows.length; q++) { n++; if (rows[q][0] !== rows[q - 1][0]) turns++; const d = rows[q][1] - rows[q - 1][1], gap = d / v; assert.ok(gap > T0[0] - 1 && gap < T0[1] + 1, `${gap} ticks, the ${nth + 1}. one`); assert.ok(Math.abs(d - rows[1][1] + rows[0][1]) < v, 'one steady pace'); }
   }
   assert.ok(turns / n > 0.65 && turns / n < 0.75, `${turns / n}`);
 });
 
+/** where a course's avalanches before THE BOSS begin (behind him, P4B: tests/botblitz-army.test.mjs) */
+const AVALS = seed => { const L = []; for (let i = 24; i < 100; i++) if (planAt(seed, i).av) L.push(i); return L; };
 test('HALF THE ROAD IS FREE, IN TIME, FOR ANY ARMY: 1, 50, 200, 500 bots — whoever goes to the free half of the nearest row is never hit himself, not even a fifth of a second late; a small army loses nobody', () => {
-  for (const count of [1, 50, 200, 500]) for (const late of [0, 12]) {
+  for (const count of [1, 50, 200, 500]) for (const late of [0, 12]) {   // (a human's reaction, a slow thumb + every place on the road: tests/botblitz-army.test.mjs)
     let cracks = 0, rows = 0, lost = 0, runs = 0;
-    for (let s = 0; s < 5; s++) for (const k of [3, 5, 7, 9]) {
-      const seed = `q${s}`, i0 = firstOf(k) + 1, run = scene({ count, cold: true, things: Array.from({ length: avalancheBeats(k) }, (_, j) => planAt(seed, i0 + j).things.map(T => ({ ...T, d: ROCK_D, y: lineOf(i0 + j) - T.back }))).flat() });
+    for (let s = 0; s < 5; s++) for (const i0 of AVALS(`q${s}`)) {
+      const k = sectorOf(i0), seed = `q${s}`, run = scene({ count, cold: true, things: Array.from({ length: avalancheBeats(k) }, (_, j) => planAt(seed, i0 + j).things.map(T => ({ ...T, d: ROCK_D, y: lineOf(i0 + j) - T.back }))).flat() });
       rows += run.things.length / 2; runs++; run.y = lineOf(i0 - 1); let cur = -1, wait = 0;
       for (let t = 0; t < 1400; t++) {
         const T = run.things.filter(q => q.st < 9 && q.y - run.y > -(longOf(run) + ROCK_D)).sort((a, b) => a.y - b.y)[0]; if (!T) break;
@@ -90,8 +92,8 @@ test('RAMPAGE PAYS: the next ship banks every bot twice, once — in real runs o
   assert.ok(rams / minutes > 0.3 && rams / minutes < 1.1, `${rams / minutes} a minute`);
 });
 
-test('THE DOOR BRUTE: he takes the plain one\'s place from the 5th sector on, 70 % of his health, down the middle, never after you; the door starts on YOUR side, he swaps it every 75 ticks and lifts it 18 before', () => {
-  let doors = 0; for (let s = 0; s < 30; s++) for (let i = 0; i < 161; i++) for (const T of planAt(`q${s}`, i).things) if (T.k === BRUTE) { assert.equal(T.dr !== 0, sectorOf(i) >= DOORS, `beat ${i}`); if (T.dr) { doors++; assert.equal(T.x, 0); } } assert.ok(doors > 60);
+test('THE DOOR BRUTE: he takes the plain one\'s place from the 2nd brute of a run on (P4B), 70 % of his health, down the middle, never after you; the door starts on YOUR side, he swaps it every 75 ticks and lifts it 18 before', () => {
+  let doors = 0; for (let s = 0; s < 30; s++) for (let i = 0, met = 0; i < 161; i++) for (const T of planAt(`q${s}`, i).things) if (T.k === BRUTE) { assert.equal(T.dr !== 0, met++ > 0, `beat ${i}`); if (T.dr) { doors++; assert.equal(T.x, 0); } } assert.ok(doors > 60);
   assert.deepEqual([BD.hp, BD.swap, BD.lift], [70, 75, 18]);
   for (const side of [-1, 1]) {
     const run = scene({ count: 60, cold: true, things: [door({ st: 0, y: BR.at + 200, acc: 0, dr: 1 })] }); steer(run, side * 1500); run.cx = side * 1500; const T = run.things[0], seen = [], up = []; let was = 0, t0 = 0;
@@ -110,7 +112,7 @@ test('… ONLY THE LEADER\'S PLACE DECIDES: on the open side every hit counts an
 
 /** MEGA BOT stands, with weapon `w`, nothing in his way but `things` */
 const giant = (w, things = [], rows = []) => { const run = scene({ count: 80, gun: RIFLE, special: MEGA, weapon: w, rows }); go(run, K.MG.join + 2); run.wt = 0; run.wn = 0; run.things = things.map((T, i) => thing({ ...T, y: run.y + T.y }, i)); return run; };
-test('HIS WEAPONS (P3E): laser, slam, missiles, then again — by the sector alone', () => { assert.deepEqual([1, 3, 5, 7, 9, 11, 13].map(weaponOf), [0, 1, 2, 0, 1, 2, 0]); assert.deepEqual([K.LASERS, SLAM, STORMS], [0, 1, 2]); assert.ok(WAVES[SLAM].far === 10500 && WAVES[STORMS].far > WAVES[SLAM].far && WAVES[SLAM].every === 48); });
+test('HIS WEAPONS (P3E): laser, slam, missiles, then again — by how often he has come', () => { for (let s = 0; s < 20; s++) { const W = Array.from({ length: 170 }, (_, i) => planAt(`q${s}`, i)).filter(b => b.his).map(b => b.his.wp); assert.ok(W.length >= 4); assert.deepEqual(W, W.map((_, j) => j % 3)); } assert.deepEqual([K.LASERS, SLAM, STORMS], [0, 1, 2]); assert.ok(WAVES[SLAM].far === 10500 && WAVES[STORMS].far > WAVES[SLAM].far && WAVES[SLAM].every === 48); });
 test('THE GROUND SLAM + THE MISSILE STORM: a wave over the WHOLE road, up to its reach, each thing once a wave: rocks, jelly, magenta and gray steel go, a brute takes a heavy hit; never a pod, never past its reach; the gate he faces counts meanwhile', () => {
   for (const w of [SLAM, STORMS]) {
     const W = WAVES[w], all = [steel(0, 7000), steel(3, 7600), { k: ROCK, n: 900, x: 3375, y: 8000, w: ROCK_W, d: ROCK_D }, { k: BLOB, n: 400, x: -3000, y: 9000, w: 900, d: 700 }, { k: ROGUES, n: 80, x: 3000, y: 9000, w: 0, d: 700, v: 1 }];
@@ -123,7 +125,7 @@ test('THE GROUND SLAM + THE MISSILE STORM: a wave over the WHOLE road, up to its
 
 test('… and about the same comes back, whatever he holds: what he breaks in his stretch rains between a third and all of the cap, with each of the three', () => {
   const got = [[], [], []];
-  for (let s = 0; s < 6; s++) for (const k of [1, 3, 5]) { const i0 = firstOf(k), run = createRun({ seed: `r${s}`, zone: 1, count: 80 }); run.y = i0 * GATE_EVERY; run.next = i0; run.gun = RIFLE; let e = 0, rain = 0; while (run.t < 2400 && !isOver(run) && !run.dk) { run.count = Math.max(run.count, 60); run.cr = 0; if (run.ms === 1 && run.mp && run.mp.y - run.y < 600) { const P = run.things.find(T => T.k === POD && T.v === MEGA); if (P) P.hp = 1; } steer(run, autopilot(run)); step(run); if (run.ms === 2) { e = run.mp.e; rain = Math.max(rain, run.rain); } } if (e) got[weaponOf(k)].push(rain / (e * RAIN / 100)); }
+  for (let s = 0; s < 6; s++) for (const [weap, k] of Array.from({ length: 80 }, (_, i) => [planAt(`r${s}`, i).his, i]).filter(q => q[0]).slice(0, 3).map(q => [q[0].wp, sectorOf(q[1])])) { const i0 = firstOf(k), run = createRun({ seed: `r${s}`, zone: 1, count: 80 }); run.y = i0 * GATE_EVERY; run.next = i0; run.gun = RIFLE; let e = 0, rain = 0; while (run.t < 2400 && !isOver(run) && !run.dk) { run.count = Math.max(run.count, 60); run.cr = 0; if (run.ms === 1 && run.mp && run.mp.y - run.y < 600) { const P = run.things.find(T => T.k === POD && T.v === MEGA); if (P) P.hp = 1; } steer(run, autopilot(run)); step(run); if (run.ms === 2) { e = run.mp.e; rain = Math.max(rain, run.rain); } } if (e) got[weap].push(rain / (e * RAIN / 100)); }
   got.forEach((L, w) => { assert.ok(L.length >= 4, `weapon ${w}: ${L.length}`); const m = L.sort((a, b) => a - b)[L.length >> 1]; assert.ok(m > 0.33 && m <= 1.001, `weapon ${w}: ${m}`); });
 });
 
@@ -141,7 +143,7 @@ test('NEVER ONE BIGGER HIT (the owner): the crowds, the magenta and the rocks of
 });
 
 test('A TRICKY PAIR IS TRICKY FOR WHO COMES TO IT: none is more than twice as good, or deadly, for the typical army', () => {
-  let all = 0, plain = 0; for (let s = 0; s < 40; s++) for (let i = 34; i < 120; i++) { const b = planAt(`q${s}`, i); if (!b.l || !'GPD'.includes(b.role) || b.aim >= 200) continue; all++; const a = 125, f = fireAt(a, i), v = [b.l, b.r].map(g => after(a, g, f)).sort((x, y) => x - y); if (v[0] < 1 || v[1] > 2 * v[0]) plain++; }
+  let all = 0, plain = 0; for (let s = 0; s < 40; s++) for (let i = 34; i < 120; i++) { const b = planAt(`q${s}`, i); if (!b.l || !'GPD'.includes(b.role) || b.aim >= 200) continue; all++; const a = Math.floor(b.e * 0.8), f = fireAt(a, i)   /* (what BEN has of the expected army there: P4B) */, v = [b.l, b.r].map(g => after(a, g, f)).sort((x, y) => x - y); if (v[0] < 1 || v[1] > 2 * v[0]) plain++; }
   assert.ok(all > 300 && plain / all < 0.3, `${plain} of ${all}`);
 });
 

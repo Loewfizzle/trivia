@@ -29,8 +29,8 @@ test('every line of the end card, in the owner’s order', () => {
   assert.equal(say({ score: 20000, boss: 1, fight: { away: false, claws: 1 } }), 'ONE CLAW LEFT'); assert.equal(say({ score: 20000, boss: 2, overtime: 2820 }), 'OVERTIME 0:47');
   assert.equal(say({ score: 24000 }), 'BILL · 640 TO GO'); assert.equal(say({ score: 9000 }), 'YOUR BEST 24,100', 'too far: nobody is named');
   const top = peopleOf({ table: table(['Me', 90000, 1], ['Bill', 500]) }), alone = peopleOf({ table: table(['Me', 90000, 1]), world: table(['Me', 90000]) });
-  assert.equal(endLine({ score: 100, best: 90000, people: top }).text, 'TOP OF YOUR TABLE'); assert.equal(endLine({ score: 100, best: 90000, people: alone }).text, 'TOP OF THE BOARD');
-  const far = peopleOf({ table: table(['Me', 24100, 1], ['Bill', 500]), world: table(['Zed', 90000], ['Me', 24100]) }); assert.equal(endLine({ score: 100, best: 24100, people: far }).text, 'TOP OF YOUR TABLE', 'no friend above me: the top of MY table, whoever leads the board');
+  assert.equal(endLine({ score: 100, best: 90000, people: top }).text, 'YOU LEAD YOUR FRIENDS'); assert.equal(endLine({ score: 100, best: 90000, people: alone }).text, 'TOP OF THE BOARD');
+  const far = peopleOf({ table: table(['Me', 24100, 1], ['Bill', 500]), world: table(['Zed', 90000], ['Me', 24100]) }); assert.equal(endLine({ score: 100, best: 24100, people: far }).text, 'YOU LEAD YOUR FRIENDS', 'no friend above me: the top of MY table, whoever leads the board');
   assert.equal(endLine({ score: 100, best: 24100 }).text, 'YOUR BEST 24,100', 'the names never came');
 });
 test('nothing is claimed that the server could refuse: until its answer is there the line is plain', () => {

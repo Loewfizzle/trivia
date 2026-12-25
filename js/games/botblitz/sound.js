@@ -106,6 +106,8 @@ export function createSound(out, wall = () => performance.now()) {
     [CUES.HUM](e) { out.loop('laser-hum', e.near); },                                        // (it swells as the gate nears, and stops as its beams go out)
     // THE LEADER: the crack is a warning (all else gives way to it) · the plates snap back · his heart, for as long as he is cracked
     [CUES.CRACK]() { p('armor-crack'); }, [CUES.REPAIR]() { p('armor-fix'); }, [CUES.HEART](e) { out.loop('alone-heart', e.on); },
+    // (THE ARMY SAVES HIM, P4B: the blow on the wall of bots — then half of them go, and the rest close round him)
+    [CUES.SAVE]() { p('rock-hit', { gain: 2, rate: 0.72 }); p('gate-flip', { at: 0.5, gain: 1.3 }); for (const at of [0.1, 0.26, 0.42]) p('bot-lost', { at, gain: 1.6, gap: false }); },
     [CUES.SLICE]() { p('laser-slice'); },
     [CUES.VOLLEY](e) { if (e.ids && e.ids.length) p('rocket-launch'); },
     [CUES.BOOM]() { p('rocket-boom'); },

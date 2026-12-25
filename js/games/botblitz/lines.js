@@ -1,12 +1,12 @@
 // BOT BLITZ — THE BOARD's NAME, THE NEXT RIVAL, THE RECORD LINE (P4A — docs/botblitz.md "THE BOARD" · "THE NEXT RIVAL"). PURE, no imports: core/match-report.js, the
 // server + the phone read it. EVERY change of the game's rules (tuning.js RULES) starts a FRESH board: the id carries the number (tests/botblitz-lines.test.mjs).
-export const BOARD_RULES = 11, BOARD = `botblitz-r${BOARD_RULES}`;
+export const BOARD_RULES = 12, BOARD = `botblitz-r${BOARD_RULES}`;
 /** THE BOARD's block (ui/end-board.js): the end card's BOARD opens it in a sheet */
 export const END_BOARD = Object.freeze({ b: BOARD, word: 'POINTS' });
 /** this phone's own memory of the best the SERVER last told it (polish: the first second of the end card) */
 export const BEST_KEY = `bb:srv-best-r${BOARD_RULES}`;
-/** THE HOLD (the owner): 1.5 × the best of BEN's 500 bot runs (scripts/botblitz-hunt.mjs, RULES 11: 122,152) · a run longer than 12 minutes */
-export const HOLD = Object.freeze({ score: 183228, ticks: 12 * 60 * 60 });
+/** THE HOLD (the owner): 1.5 × the best of BEN's 500 bot runs (scripts/botblitz-hunt.mjs, RULES 12: 130,492) · a run longer than 12 minutes */
+export const HOLD = Object.freeze({ score: 195738, ticks: 12 * 60 * 60 });
 
 export const num = n => String(Math.floor(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const clean = n => (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
@@ -55,8 +55,8 @@ export function endLine({ state = 'ok', score = 0, best = 0, record = false, peo
   if (his) return say(his);
   const top = Math.max(best, score), r = rivalOf(people, top);
   if (r && (r.v - score) * NEAR <= score) return say(`${r.n} · ${num(r.v - score)} TO GO`);
-  // (no friend above me = the top of my table, however far the next name on the board of all players is)
-  if (people && best > 0 && (people.alone ? !r : !people.friends.some(f => f.v > top))) return say(people.alone ? 'TOP OF THE BOARD' : 'TOP OF YOUR TABLE');
+  // (no friend above me = I lead them, however far the next name on the board of all players is)
+  if (people && best > 0 && (people.alone ? !r : !people.friends.some(f => f.v > top))) return say(people.alone ? 'TOP OF THE BOARD' : 'YOU LEAD YOUR FRIENDS');
   return say(best > 0 ? `YOUR BEST ${num(best)}` : 'YOUR BEST · –');
 }
 

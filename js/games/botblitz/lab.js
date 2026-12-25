@@ -76,7 +76,7 @@ const panel = h('div.bb-panel', { id: 'bb-panel', hidden: q.get('panel') !== '1'
   group('THE HUNT', link('ROCK STORM', { show: 'storm', count: null, seed: null, enemy: null, stress: null }), link('STORM, 500 BOTS', { show: 'storm', count: '500', seed: null, enemy: null, stress: null })),
   group('COURSE', link('RANDOM', { seed: null, enemy: null }), link('THE TOUR', { seed: TOUR_SEED, enemy: null, zone: null, show: null }), link('GATES ONLY', { seed: 'bb-test-1', enemy: null, zone: null, show: null })),
   group('ONE THING', ...ENEMIES.map((e, i) => link(['GREEN', 'UFO', 'BRUTE', 'MAGENTA'][i], { enemy: e.id, seed: null })), link('ROCKS', { enemy: 'rock', seed: null }), link('GRAY ROCKS', { enemy: 'steel', seed: null }), link('LASER GATES', { enemy: 'laser', seed: null })),
-  group('START WITH', link('1', { count: null, stress: null }), link('10', { count: '10', stress: null }), link('300', { count: '300', stress: null }), link('4,812', { count: '4812', stress: null })),
+  group('START WITH', link('1', { count: null, stress: null }), link('10', { count: '10', stress: null }), link('300', { count: '300', stress: null }), link('500', { count: '500', stress: null }), link('MAX', { count: '1999', stress: null })),
   group('GUN', ...GUNS.map((g, i) => link(g.name, { gun: i ? g.name.toLowerCase() : null }))),
   group('SPECIAL', link('NONE', { pod: null }), ...SPECIALS.filter(Boolean).map((s, i) => link(['ROCKETS', 'SHIELD', 'ARC LASER', 'MEGA BOT'][i], { pod: s.id }))),
   group('SPEED', link('NORMAL', { slow: null }), link('SLOW', { slow: '1' })),

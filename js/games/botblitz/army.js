@@ -1,6 +1,6 @@
 // BOT BLITZ — THE ARMY's OWN MATHS (docs/botblitz.md "THE RULES"): its width + length by its count, how far it steers, its columns, what it shoots in one approach,
 // what a gate makes of it. PURE + integers: the engine, the course (what a pair is worth at the expected army), the autopilot + the picture all read this one file.
-import { MG, RANGE, ROCK_D, ROCK_LANES, WALL, LANE_HALF, COUNT_MAX, BODIES, BOT_HALF, WIDTH_K, WIDE_K, WIDE_AT, LONG, LONG_K, REACH_MIN, SQUASH, ADD, SUB, MUL, DIV, COLS, COL_W, GUNS, LIT, SPEED, FAST } from './tuning.js';
+import { MG, RANGE, ROCK_D, ROCK_LANES, WALL, LANE_HALF, COUNT_MAX, WIDE, BOT_HALF, WIDTH_K, LONG, REACH_MIN, SQUASH, ADD, SUB, MUL, DIV, COLS, COL_W, GUNS, LIT, SPEED, FAST } from './tuning.js';
 
 /** whole division, down */
 export const div = (a, b) => Math.floor(a / b);
@@ -14,10 +14,10 @@ export function isqrt(n) {
 export const clamp = (v, r) => (v < -r ? -r : v > r ? r : v);
 /** how far the army rolls a tick at the distance `y` */
 export const speedAt = y => SPEED + (y <= FAST.from ? 0 : Math.min(FAST.more, div((y - FAST.from) * FAST.more, FAST.over)));
-/** the army's half width (FP) in the open — a pure function of its count; past BODIES on a slowing curve up to WIDE_AT */
-export const halfWidth = n => (n < 1 ? 0 : BOT_HALF + isqrt((Math.min(n, BODIES) - 1) * WIDTH_K) + (n > BODIES ? isqrt((Math.min(n, WIDE_AT) - BODIES) * WIDE_K) : 0));
-/** its half length: past WIDE_AT only this grows */
-export const halfLength = n => (n < 1 ? 0 : div(halfWidth(n) * LONG, 100) + (n > WIDE_AT ? isqrt((n - WIDE_AT) * LONG_K) : 0));
+/** the army's half width (FP) in the open — a pure function of its count; from WIDE bots on it never gets wider (P4B: THE COLUMN) */
+export const halfWidth = n => (n < 1 ? 0 : BOT_HALF + isqrt((Math.min(n, WIDE) - 1) * WIDTH_K));
+/** its half length: what can be hit. The tail behind it (swarm.js) is no part of the rules */
+export const halfLength = n => (n < 1 ? 0 : div(halfWidth(n) * LONG, 100));
 /** how far from the middle the centre may stand: a small army until its edge is squashed a little by the rail, any army REACH_MIN at least */
 export const reachOf = n => Math.max(REACH_MIN, LANE_HALF - div(halfWidth(n) * (100 - SQUASH), 100));
 /** THE SHAPE (the one that is drawn): how far it stands out left + right of its centre at `cx` — the rail squashes the side it touches */

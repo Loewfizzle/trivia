@@ -5,7 +5,7 @@ import { h, reducedMotion } from '../../ui/dom.js';
 import { createTiers, quantile } from '../kit/tiers.js';
 import { BS, TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, SUB, DIV, STEEL, RG, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN, BY, BOSS, UFO, BRUTE, ROCK, BLOB, LASER, WALL, CX_MAX } from './tuning.js';
 import { STRESS_SEED, COMBAT_SEED, STORM, drawAhead, planAt } from './course.js';
-import { toCore, CORE, LEAVING, GONE } from './fight.js';
+import { toCore, cwarnOf, CORE, LEAVING, GONE } from './fight.js';
 import { COME } from './bossview.js';
 import { createRun, steer, step, isOver, reachAt, resultOf, speedAt, scoreOf } from './engine.js';
 import { autopilot } from './bot.js';
@@ -30,7 +30,7 @@ const ENDS = Object.freeze([
   { zone: 4, by: BY + BLOB, score: 8120, ticks: 8700, peak: 96, best: 22690 }, { zone: 5, by: BY + BRUTE, score: 19600, ticks: 11160, peak: 301, best: 22690 }, { zone: 6, by: BY + LASER, score: 24980, ticks: 13980, peak: 488, best: 61200 },
   { zone: 6, by: BY + BOSS, score: 31240, ticks: 15720, peak: 266, best: 61200, boss: 1, fight: { claws: 2, core: 100 } }, { zone: 6, by: BY + BOSS, score: 33870, ticks: 16440, peak: 340, best: 61200, boss: 1, fight: { claws: 1, core: 100 } },
   { zone: 6, by: BY + BOSS, score: 36420, ticks: 17220, peak: 415, best: 61200, boss: 1, fight: { claws: 0, core: 38 } }, { zone: 7, by: DIV, score: 44900, ticks: 19080, peak: 415, best: 61200, boss: 1, fight: { away: true } },
-  { zone: 7, by: BY + STEEL, score: 67350, ticks: 20940, peak: 566, best: 88100, boss: 2, overtime: 2820 }, { zone: 7, by: BY + ROCK, score: 1204880, ticks: 33900, peak: 4812, isNew: true, was: 988120, boss: 2, overtime: 15720 },
+  { zone: 7, by: BY + STEEL, score: 67350, ticks: 20940, peak: 566, best: 88100, boss: 2, overtime: 2820 }, { zone: 7, by: BY + ROCK, score: 1204880, ticks: 33900, peak: 1999, isNew: true, was: 988120, boss: 2, overtime: 15720 },
   // (THE RECORD LINE's own cards, P4A: `line` = what lines.js#endLine is asked)
   ...[{ state: 'net' }, { state: 'held' }, { record: true, best: 21100, people: { n: 'BILL', v: 22400 } }, { record: true, best: 0 }, { record: true, best: 21404 }, { best: 26404, people: { n: 'BILL', v: 27090, near: 1 } }, { best: 26404, people: { n: 'MAXIMILIANNA', v: 27090, near: 1 } }, { record: true, best: 21100, people: { n: 'MAXIMILIANNA', v: 22400 } },
     { best: 26404, people: { alone: false } }, { best: 26404, people: { alone: true } }, { best: 64100 }, { state: 'wait', best: 0 }].map(line => ({ zone: 3, by: BY + ROCK, score: line.people && line.people.near ? 26450 : 23140, ticks: 9420, peak: 212, line })),
@@ -111,7 +111,7 @@ export function createStage(app, o = {}) {
   function boss1() {
     run.count = run.peak = o.count || BOSS_BOTS; run.cr = run.sf = 0; run.rg = run.rt = run.x2 = run.mini = run.sp = run.spT = run.sp2 = 0; if (o.show === 'boss') return; const n = run.count;
     while (run.boss.ph === 0) step(run); run.boss.L = run.boss.R = 0; toCore(run, null); run.count = n; if (o.show === 'core') return;
-    run.boss.pt = BS.cwarn + BS.cbeam + 2; run.boss.C = 1; run.fa = 3000; for (let i = 0; i < 90 && run.met < 2; i++) step(run);
+    run.boss.pt = cwarnOf(run.boss.rd) + BS.cbeam + 2; run.boss.C = 1; run.fa = 3000; for (let i = 0; i < 90 && run.met < 2; i++) step(run);
   }
   /** (THE LAB'S ARMOUR SCENE) gray steel right across the causeway, a few seconds ahead + before the mothership: whatever you do, it hits him; she mends him */
   function wall(at) { run.cr = run.sf = 0; run.rows = run.rows.filter(r => r.i >= at.i); run.things = ROCK_LANES.map((x, i) => ({ id: at.i * 16 + 13 + i, k: STEEL, y: run.y + 19000, x, w: ROCK_W, d: ROCK_D, hp: 0, m: 0, n0: 0, st: 0, tm: 0, ax: x, got: 0, acc: 0, turn: 0, v: 0, dir: 1, r: 0, g: 0, dr: 0, sw: 0 })); }
@@ -190,7 +190,7 @@ export function createStage(app, o = {}) {
     if (o.auto || stress) auto(); else if (drag.key()) move(drag.key() * 0.16);
     if (!drag.held() && !drag.key()) push *= 0.86;
     ease(X, 0, want, SMOOTH_S, DT); steer(run, X[0] * FP);
-    if (combat && run.count < 5000) run.count = COUNT_MAX;   // (the proof never dies out: the widest army is topped up)
+    if (combat && run.count < COUNT_MAX) run.count = COUNT_MAX;   // (the proof never dies out: the widest army is topped up)
     ev.length = 0; const row = run.rows.find(r => r.l) || null; was.count = run.count; was.shots = run.shots; step(run, ev); ears.hear(run, ev, was);
     // (a pair that ends the run is told before its end is: the picture must know)
     const last = ev.find(e => e.k === 'out'); if (last && (last.by === SUB || last.by === DIV)) { const g = ev.find(q => q.k === 'gate'); if (g) { fell = g; g.end = true; } }

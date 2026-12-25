@@ -1,6 +1,6 @@
 // BOT BLITZ — THE HUNT REPORT (P3B; docs/botblitz.md "THE AUTOPILOT"): what the game is TUNED with. Whole runs of the real rules, on random courses, by the human-like player (bot.js#createHuman), one that dodges
 // everything and one that never dodges: how long they live, what ends them, how often something dangerous is near, how many pairs are obvious. Pure Node, nothing drawn; shared out over worker threads.
-//   node scripts/botblitz-hunt.mjs [--runs 500] [--dir <another copy's js/games/botblitz>] [--only human] [--threads 8]
+//   node scripts/botblitz-hunt.mjs [--runs 500] [--dir <another copy's js/games/botblitz>] [--only human,BEN] [--threads 8] [--times 3] (his army three times as big at 2:00: how much longer he lives) [--orders 10] (the order of events of so many runs)
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { cpus } from 'node:os';
@@ -12,10 +12,22 @@ const WHO = [['BEN', { noise: 0.5, late: 5, blind: 0, rate: 150 }], ['human', {}
 export const MIN = [0, 3600, 5400, 7200, 10800, 14400], CLOCK = ['0:00', '1:00', '1:30', '2:00', '3:00', '4:00'];
 const slot = t => { let j = 0; while (j < 5 && t >= MIN[j + 1]) j++; return j; };
 
-function play(E, K, B, C, w, r) {
-  const run = E.createRun({ seed: `hunt-${r}` }), h = B.createHuman({ who: '', ...WHO[w][1] }), h2 = WHO[w][2] ? B.createHuman({ who: '', ...WHO[w][2] }) : null, o = { t: 0, by: 0, tail: 0, near: 0, live: 0, gap: 0, pairs: MIN.map(() => [0, 0, 0, 0, 0]), rel: MIN.map(() => []), loss: {}, mega: 0, pods: 0, rain: [], ufo: [0, 0, 0, 0, 0, 0], stole: [], br: {}, reach: {}, guns: {}, first: 0, score: 0, top: 0, peak: 0, cracks: 0, mends: 0, crackBy: {}, late: 0, walls: [], wt: 0 }; let W = null;
+/** THE ORDER OF EVENTS of `n` of BEN's runs (P4B: shuffled runs), + how much two runs differ: the steps it takes to turn one order into the other, as a share of the longer one (0 % = the same run). From the shuffled sectors on; every run as far as THE BOSS */
+async function orders(n, dir) {
+  const [E, K, B, C] = await Promise.all(['engine', 'tuning', 'bot', 'course'].map(f => import(pathToFileURL(`${dir}/${f}.js`).href))), from = C.firstOf(2), to = C.firstOf(C.BOSS_K), clock = t => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
+  const what = b => (b.plan === 'T' ? 'ship' : b.danger === 'U' ? 'UFO' : b.plan === 'm' ? 'MINIGUN + brute' : b.plan === 'o' ? 'POD + brute' : b.av ? 'AVALANCHE' : b.plan === 'H' ? 'WALL' : b.plan === 'O' ? 'MEGA BOT' : b.plan === 'W' ? 'rock storm' : b.plan === 'Q' ? 'THE BOSS' : null);
+  const course = seed => { const L = []; for (let i = from; i < to; i++) { const w = what(C.planAt(seed, i)); if (w && w !== 'ship') L.push(w); } return L; };
+  const far = (a, b) => { let p = b.map((_, j) => j + 1); p.unshift(0); a.forEach((x, i) => { const q = [i + 1]; b.forEach((y, j) => q.push(Math.min(p[j + 1] + 1, q[j] + 1, p[j] + (x === y ? 0 : 1)))); p = q; }); return p[b.length] / Math.max(a.length, b.length); };
+  for (let r = 0; r < n; r++) { const run = E.createRun({ seed: `hunt-${r}` }), h = B.createHuman({ who: '', ...WHO[0][1] }), L = []; let seen = 11; while (!E.isOver(run) && run.t < 60 * 900) { E.steer(run, h(run)); E.step(run); while (C.lineOf(seen) - 26000 < run.y) { const w = what(C.planAt(run.seed, seen++)); if (w) L.push(w === 'ship' ? '|' : `${clock(run.t)} ${w}`); } } console.log(`run ${r + 1} (ends at ${clock(run.t)}): ${L.join(' · ').replace(/ · \| · /g, ' | ')}`); }
+  const M = Array.from({ length: 60 }, (_, i) => course(`hunt-${i}`)), D = []; for (let i = 0; i < 60; i++) for (let j = 0; j < i; j++) D.push(far(M[i], M[j])); D.sort((a, b) => a - b);
+  console.log(`two runs differ from 1:04 to THE BOSS by ${Math.round(100 * D[D.length >> 1])} % (median of ${D.length} pairs of 60 runs; the nearest two ${Math.round(100 * D[0])} %, the furthest ${Math.round(100 * D[D.length - 1])} %) · ${new Set(M.map(String)).size} different orders in 60 runs`);
+}
+
+function play(E, K, B, C, w, r, times = 1) {
+  const run = E.createRun({ seed: `hunt-${r}` }), h = B.createHuman({ who: '', ...WHO[w][1] }), h2 = WHO[w][2] ? B.createHuman({ who: '', ...WHO[w][2] }) : null, o = { t: 0, by: 0, tail: 0, near: 0, live: 0, gap: 0, pairs: MIN.map(() => [0, 0, 0, 0, 0]), rel: MIN.map(() => []), loss: {}, mega: 0, pods: 0, rain: [], ufo: [0, 0, 0, 0, 0, 0], stole: [], br: {}, reach: {}, guns: {}, first: 0, score: 0, top: 0, peak: 0, cracks: 0, mends: 0, crackBy: {}, late: 0, walls: [], wt: 0, at: [], saves: 0, savedBy: {} }; let W = null;
   const back = new Int32Array(180), ev = []; let calm = 0, seen = -1, rained = 0, from = 0; const met = new Map();
   while (!E.isOver(run) && run.t < 60 * 900) {
+    if (run.t && run.t % 3600 === 0) { if (run.t === 7200 && times > 1) run.count = Math.min(K.COUNT_MAX, run.count * times); o.at.push(run.count); }
     back[run.t % 180] = run.count; E.steer(run, (h2 && run.boss ? h2 : h)(run)); ev.length = 0; E.step(run, ev);
     const s = E.speedAt(run.y), R = E.nextRow(run), lit = R && E.isLit(run, R); let danger = false, pull = !!run.dk || lit;
     for (const T of run.things) {
@@ -45,29 +57,34 @@ function play(E, K, B, C, w, r) {
       if (e.k === 'down' && e.kind === K.BRUTE && met.has(e.id)) met.get(e.id).end = run.t; if (e.k === 'trample' && met.has(e.id)) met.get(e.id).hit = 1 + (e.him || 0);
       if (e.k === 'special' && e.s === K.MEGA) { o.mega++; if (!o.first) o.first = run.t; rained = 0; from = C.planAt(run.seed, E.nextRow(run) ? E.nextRow(run).i : run.next - 1).e; }
       else if ((e.k === 'crush' || e.k === 'down') && e.rain) rained += e.rain; else if (e.k === 'unmega') o.rain.push(100 * rained / Math.max(1, from));
-      else if (e.k === 'crack') o.crackBy[e.by] = (o.crackBy[e.by] || 0) + 1; else if (e.k === 'out') o.by = e.by; else if (['trade', 'crash', 'lift', 'blast', 'trample', 'slice'].includes(e.k)) o.loss[e.kind] = (o.loss[e.kind] || 0) + (e.from - e.to) / Math.max(1, e.from);
+      else if (e.k === 'save') o.savedBy[e.by] = (o.savedBy[e.by] || 0) + 1; else if (e.k === 'crack') o.crackBy[e.by] = (o.crackBy[e.by] || 0) + 1; else if (e.k === 'out') o.by = e.by; else if (['trade', 'crash', 'lift', 'blast', 'trample', 'slice'].includes(e.k)) o.loss[e.kind] = (o.loss[e.kind] || 0) + (e.from - e.to) / Math.max(1, e.from);
     }
     if (run.t % 60 === 0) for (const T of run.things) if (T.k === K.POD && T.v === K.MEGA && !T.met) { T.met = 1; o.pods++; }
   }
   if (W) { W.lost = Math.max(0, W.from - run.count) / Math.max(1, W.from); o.walls.push(W); }
   for (const m of met.values()) (o.br[m.w] || (o.br[m.w] = [])).push([m.end ? m.end - m.t : 0, m.hit || 0]);
-  o.t = run.t; o.tail = run.t > 180 ? back[run.t % 180] : 0; o.score = E.scoreOf(run); o.top = run.peak >= K.COUNT_MAX ? 1 : 0; o.peak = run.peak; o.cracks = run.cracks; o.mends = run.mends; return o;
+  o.t = run.t; o.tail = run.t > 180 ? back[run.t % 180] : 0; o.score = E.scoreOf(run); o.top = run.peak >= K.COUNT_MAX ? 1 : 0; o.peak = run.peak; o.cracks = run.cracks; o.mends = run.mends; o.saves = run.saves || 0; return o;
 }
 
 if (!isMainThread) {
-  const { dir, jobs } = workerData, [E, K, B, C] = await Promise.all(['engine', 'tuning', 'bot', 'course'].map(f => import(pathToFileURL(`${dir}/${f}.js`).href)));
-  parentPort.postMessage(jobs.map(([w, r]) => [w, play(E, K, B, C, w, r)]));
+  const { dir, jobs, times } = workerData, [E, K, B, C] = await Promise.all(['engine', 'tuning', 'bot', 'course'].map(f => import(pathToFileURL(`${dir}/${f}.js`).href)));
+  parentPort.postMessage(jobs.map(([w, r]) => [w, play(E, K, B, C, w, r, times)]));
 } else {
   const A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(`--${k}`); return i < 0 ? d : A[i + 1]; };
-  const RUNS = Number(opt('runs', 500)), N = Number(opt('threads', Math.max(1, cpus().length >> 1))), only = opt('only', null), dir = resolve(opt('dir', 'js/games/botblitz')), jobs = Array.from({ length: N }, () => []); let k = 0;
-  WHO.forEach(([n], w) => { if (!only || n === only) for (let r = 0; r < RUNS; r++) jobs[k++ % N].push([w, r]); });
-  const got = WHO.map(() => []); await Promise.all(jobs.filter(j => j.length).map(j => new Promise((ok, no) => { const W = new Worker(fileURLToPath(import.meta.url), { workerData: { dir, jobs: j } }); W.on('message', L => { for (const [w, o] of L) got[w].push(o); ok(); }); W.on('error', no); })));
+  const RUNS = Number(opt('runs', 500)), N = Number(opt('threads', Math.max(1, cpus().length >> 1))), only = opt('only', null), times = Number(opt('times', 1)), dir = resolve(opt('dir', 'js/games/botblitz')), jobs = Array.from({ length: N }, () => []); let k = 0;
+  WHO.forEach(([n], w) => { if (!only || only.split(',').includes(n)) for (let r = 0; r < RUNS; r++) jobs[k++ % N].push([w, r]); });
+  if (opt('orders', 0)) { await orders(Number(opt('orders', 10)), dir); process.exit(0); }
+  const got = WHO.map(() => []); await Promise.all(jobs.filter(j => j.length).map(j => new Promise((ok, no) => { const W = new Worker(fileURLToPath(import.meta.url), { workerData: { dir, jobs: j, times } }); W.on('message', L => { for (const [w, o] of L) got[w].push(o); ok(); }); W.on('error', no); })));
   const q = (L, p) => (L.length ? [...L].sort((a, b) => a - b)[Math.min(L.length - 1, Math.floor(L.length * p))] : 0), sum = L => L.reduce((a, b) => a + b, 0), pc = (a, b) => `${(100 * a / Math.max(1, b)).toFixed(0)} %`;
   const clock = t => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`, by = { 0: 'alive', 2: '−', 4: '÷', 11: 'jelly', 12: 'UFO', 13: 'brute', 14: 'magenta', 15: 'rock', 18: 'laser', 19: 'steel', 20: 'BOSS' }, kind = i => by[Number(i) + 10] || i;
   WHO.forEach(([name], w) => {
     const L = got[w]; if (!L.length) return; const T = L.map(o => o.t), end = {}, loss = {}; for (const o of L) { end[o.by] = (end[o.by] || 0) + 1; for (const i of Object.keys(o.loss)) loss[i] = (loss[i] || 0) + o.loss[i]; } const all = sum(Object.values(loss));
-    console.log(`${name.padEnd(13)} median ${clock(q(T, 0.5))} · middle half ${clock(q(T, 0.25))} – ${clock(q(T, 0.75))} · top 5 % ${clock(q(T, 0.95))} · dead before 1:00 ${pc(T.filter(t => t < 3600).length, L.length)} · wiped out (60 + bots 3 s before) ${pc(L.filter(o => o.tail >= 60).length, L.length)} · 9,999 ${(100 * sum(L.map(o => o.top)) / L.length).toFixed(1)} % · score ${q(L.map(o => o.score), 0.5)} (top 5 % ${q(L.map(o => o.score), 0.95)}, the best ${Math.max(...L.map(o => o.score))}) · longest ${clock(Math.max(...T))}`);
+    console.log(`${name.padEnd(13)} median ${clock(q(T, 0.5))} · middle half ${clock(q(T, 0.25))} – ${clock(q(T, 0.75))} · top 5 % ${clock(q(T, 0.95))} · dead before 1:00 ${pc(T.filter(t => t < 3600).length, L.length)} · wiped out (60 + bots 3 s before) ${pc(L.filter(o => o.tail >= 60).length, L.length)} · at the most there is ${(100 * sum(L.map(o => o.top)) / L.length).toFixed(1)} % · score ${q(L.map(o => o.score), 0.5)} (top 5 % ${q(L.map(o => o.score), 0.95)}, the best ${Math.max(...L.map(o => o.score))}) · longest ${clock(Math.max(...T))}`);
     console.log(`${''.padEnd(13)} ended by ${Object.entries(end).sort((a, b) => b[1] - a[1]).map(([i, v]) => `${by[i] || i} ${pc(v, L.length)}`).join(' · ')}`);
+    // (P4B: the targets of THE BALANCE)
+    const F = o => o.t / 60, tens = {}; for (const o of L) { const j = Math.floor(F(o) / 10); tens[j] = (tens[j] || 0) + 1; } const [tj, tn] = Object.entries(tens).sort((a, b) => b[1] - a[1])[0], peak = L.map(o => o.peak), sb = {}; for (const o of L) for (const i of Object.keys(o.savedBy)) sb[i] = (sb[i] || 0) + o.savedBy[i]; const sv = sum(L.map(o => o.saves));
+    console.log(`${''.padEnd(13)} * army at 1:00 / 2:00 / 3:00 / 4:00 ${[0, 1, 2, 3].map(j => q(L.filter(o => o.at.length > j).map(o => o.at[j]), 0.5)).join(' / ')} · the biggest ${q(peak, 0.5)} (a quarter under ${q(peak, 0.25)}, over ${q(peak, 0.75)}; past 1,500: ${pc(peak.filter(p => p > 1500).length, L.length)}) · past 4:00 ${pc(T.filter(t => t >= 14400).length, L.length)} · past 6:30 ${pc(T.filter(t => t >= 23400).length, L.length)} · the fullest ten seconds ${clock(tj * 600)}: ${pc(tn, L.length)}`);
+    console.log(`${''.padEnd(13)} * saves ${(sv / L.length).toFixed(2)} a run (none ${pc(L.filter(o => !o.saves).length, L.length)}, two ${pc(L.filter(o => o.saves > 1).length, L.length)}) · from ${Object.entries(sb).sort((a, b) => b[1] - a[1]).map(([i, v]) => `${by[i] || i} ${pc(v, sv)}`).join(' · ')} · lives after 2:00 (of those who saw it): ${(q(L.filter(o => o.t > 7200).map(o => o.t - 7200), 0.5) / 60).toFixed(1)} s, on average ${(sum(L.filter(o => o.t > 7200).map(o => o.t - 7200)) / 60 / Math.max(1, L.filter(o => o.t > 7200).length)).toFixed(1)} s`);
     const cb = {}; for (const o of L) for (const i of Object.keys(o.crackBy)) cb[i] = (cb[i] || 0) + o.crackBy[i]; const cracks = sum(L.map(o => o.cracks)), mends = sum(L.map(o => o.mends));
     console.log(`${''.padEnd(13)} cracked ${(cracks / L.length).toFixed(1)} times a run (never: ${pc(L.filter(o => !o.cracks).length, L.length)}) · repaired in time ${pc(mends, cracks)} · by ${Object.entries(cb).sort((a, b) => b[1] - a[1]).map(([i, v]) => `${by[i] || i} ${pc(v, cracks)}`).join(' · ')}`);
     console.log(`${''.padEnd(13)} danger near ${pc(sum(L.map(o => o.near)), sum(L.map(o => o.live)))} of the time · longest calm ${(q(L.map(o => o.gap), 0.95) / 60).toFixed(1)} s (nineteen in twenty; worst ${(Math.max(...L.map(o => o.gap)) / 60).toFixed(1)}) · army lost to: ${Object.entries(loss).sort((a, b) => b[1] - a[1]).map(([i, v]) => `${kind(i)} ${pc(v, all)}`).join(' ')}`);
@@ -80,7 +97,7 @@ if (!isMainThread) {
     row('obvious pairs', j => pc(P(j, 1), P(j, 0))); row('… because one side kills', j => pc(P(j, 2), P(j, 0))); row('÷ against −: the − is right', j => pc(P(j, 4), P(j, 3))); row('his army / the expected one (median)', j => q(L.flatMap(o => o.rel[j]), 0.5).toFixed(2)); row('still alive then', j => pc(T.filter(t => t >= MIN[j]).length, L.length));
     const late = [1, 2, 3, 4].map(i => sum([2, 3, 4, 5].map(j => P(j, i)))), n = sum([2, 3, 4, 5].map(j => P(j, 0))); console.log(`${''.padEnd(13)} after 1:30: ${pc(late[0], n)} obvious · ÷ against − : the − is right ${pc(late[3], late[2])}`);
     const M = L.filter(o => o.boss), W = M.filter(o => o.boss.win), Aw = M.filter(o => o.boss.away), five = (l, f = 1) => [0.1, 0.25, 0.5, 0.75, 0.9].map(p => (f === 1 ? q(l, p) : (q(l, p) / f).toFixed(1))).join(' / ');
-    if (M.length) { console.log(`${''.padEnd(13)} THE BOSS: ${M.length} of ${L.length} met him (at ${clock(q(M.map(o => o.boss.at), 0.5))}) · won ${pc(W.length, M.length)} · died in the fight ${pc(M.length - W.length - Aw.length, M.length)} · he got away ${pc(Aw.length, M.length)} · a win after ${five(W.map(o => o.boss.win), 60)} s (10 / 25 / 50 / 75 / 90 %) · a winner's run ends at ${[0.25, 0.5, 0.75].map(p => clock(q(W.map(o => o.t), p))).join(' / ')}`);
+    if (M.length) { console.log(`${''.padEnd(13)} THE BOSS: ${M.length} of ${L.length} met him (at ${clock(q(M.map(o => o.boss.at), 0.5))}) · won ${pc(W.length, M.length)} · died in the fight ${pc(M.length - W.length - Aw.length, M.length)} · he got away ${pc(Aw.length, M.length)} · a win in his last 5 s: ${pc(W.filter(o => o.boss.win > 3300).length, W.length)}, after ${five(W.map(o => o.boss.win), 60)} s (10 / 25 / 50 / 75 / 90 %) · a winner's run ends at ${[0.25, 0.5, 0.75].map(p => clock(q(W.map(o => o.t), p))).join(' / ')}`);
       console.log(`${''.padEnd(13)} his army at the arrival ${five(M.map(o => o.boss.army))} · at the end of a won fight ${five(W.map(o => o.boss.end))} · of a lost one ${q(Aw.map(o => o.boss.end), 0.5)} (the core had ${q(Aw.map(o => o.boss.C), 0.5)} left) · cracked as his sector began ${pc(M.filter(o => o.boss.cr).length, M.length)} · took the SHIELD ${pc(M.filter(o => o.boss.sh).length, M.length)}`); }
     const Z = L.flatMap(o => o.walls), S = l => l.sort((a, b) => a - b); if (Z.length) { const lost = S(Z.map(z => 100 * z.lost)); console.log(`${''.padEnd(13)} THE WALL: ${(Z.length / L.length).toFixed(1)} a run (${pc(L.filter(o => o.walls.length).length, L.length)} of the runs met one) · opened ${pc(Z.filter(z => z.open).length, Z.length)}, with the weakest rock ${pc(Z.filter(z => z.best).length, Z.length)} · costs ${q(lost, 0.5).toFixed(0)} % of the army (${q(lost, 0.25).toFixed(0)} – ${q(lost, 0.75).toFixed(0)}, top 5 % ${q(lost, 0.95).toFixed(0)}) · cracks him ${pc(Z.filter(z => z.cr).length, Z.length)} · the end of ${pc(L.filter(o => o.walls.some(z => z.end)).length, L.length)} of the runs`); }
   });
