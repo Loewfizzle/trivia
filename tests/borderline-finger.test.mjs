@@ -54,10 +54,10 @@ test('AT ZERO a finger that rests on a state counts as placing it — never as l
   r = run(); t = r.at + 50; tapState(r, k[1], t); assert.deepEqual(end(r, k[1]).slice(0, 2), [k[1], null], 'resting on a placed one: it stays'); r = run(); t = r.at + 50; tapState(r, k[1], t); tapState(r, k[2], t); choose(r, 0, t); assert.deepEqual(end(r, k[2]).slice(0, 2), [k[2], k[1]], 'a chosen name: the two change places');
   r = run(); r.states.forEach((s, i) => { choose(r, i, r.at + 9); tapState(r, s.key, r.at + 9); }); assert.deepEqual(end(r, others(r)[0]), k, 'all five stand: a sixth place means nothing'); assert.deepEqual(end(run(), k[0], true), [null, null, null, null, null]);
 });
-test('THE REVEALS: a right one 0.7 s, a miss 1.5 s, then a beat; the first tap tells all, the next goes on', () => {
-  assert.deepEqual({ ...EACH }, { right: 700, miss: 1500, beat: 1500 });
+test('THE REVEALS: a right one 0.7 s, a miss 2 s, then a beat; the first tap tells all, the next goes on', () => {
+  assert.deepEqual({ ...EACH }, { right: 700, miss: 2000, beat: 1500 });
   for (let m = 0; m < 32; m++) {
-    const make = () => { const r = run(), bad = others(r); r.states.forEach((s, i) => { choose(r, i, r.at + 9); tapState(r, m >> i & 1 ? bad[i] : s.key, r.at + 9); }); assert.ok(lockIn(r, r.at + 20)); while (r.phase !== 'show') step(r, r.last + 16); return r; }, r = make(), t0 = r.at, all = [0, 1, 2, 3, 4].reduce((t, i) => t + (m >> i & 1 ? 1500 : 700), 0);
+    const make = () => { const r = run(), bad = others(r); r.states.forEach((s, i) => { choose(r, i, r.at + 9); tapState(r, m >> i & 1 ? bad[i] : s.key, r.at + 9); }); assert.ok(lockIn(r, r.at + 20)); while (r.phase !== 'show') step(r, r.last + 16); return r; }, r = make(), t0 = r.at, all = [0, 1, 2, 3, 4].reduce((t, i) => t + (m >> i & 1 ? EACH.miss : EACH.right), 0);
     assert.equal(toldAt(r, 5), all); assert.equal(longOf(r), all + 1500); for (let i = 1; i < 5; i++) { assert.equal(shownOf(r, t0 + toldAt(r, i) - 1), i); assert.equal(shownOf(r, t0 + toldAt(r, i)), i + 1); } assert.equal(shownOf(r, t0 + all + 900), 5); while (r.phase === 'show') step(r, r.last + 16); assert.equal(r.at - t0, all + 1500);
     const s = make(), t = s.at + 400; assert.equal(skip(s, t), 'all'); assert.equal(shownOf(s, t), 5); assert.equal(s.phase, 'show'); step(s, t + 700); assert.equal(s.phase, 'show', 'they stand there for the beat'); assert.equal(skip(s, t + 701), 'gold');
   }

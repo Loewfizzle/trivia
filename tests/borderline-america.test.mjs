@@ -7,7 +7,7 @@ import { STATES, stateBy } from '../js/games/borderline/states.js';
 import { deal, dealStates, TIERS } from '../js/games/borderline/questions.js';
 import { createRun, step, start, answer, skip, askOf, stateNow, choose, tapState, lockIn, placed, shownOf, scoreOf, leftOf, clockOf, FIND, CLOCK, HOLD, EACH, toldAt, LONG } from '../js/games/borderline/stop.js';
 import { parseBin, sheetsOf } from '../js/games/borderline/maps.js';
-import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, within, MARK, CLOSE, PINS, apart } from '../js/games/borderline/table.js';
+import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, within, MARK, CLOSE, PINS, apart, OWN } from '../js/games/borderline/table.js';
 import { LENS } from '../js/games/borderline/finger.js';
 import { eyeOf, spot } from '../js/games/borderline/camera.js';
 
@@ -45,7 +45,7 @@ test('FIND 5 STATES: a tap places the lit name + the next one lights up; a tap o
 });
 test('THE CLOCK AT ZERO: what is placed is locked in, the rest are misses; 45 s for all five, once', () => {
   const r = to(run(), 'find'), k = r.states.map(s => s.key), t0 = r.at; tapState(r, k[0], t0 + 20); tapState(r, k[2], t0 + 30); while (r.phase === 'find') step(r, r.last + 16); assert.equal(r.at - t0, FIND); assert.equal(FIND, 45000); assert.ok(r.find.late); assert.deepEqual(r.smarks.map(m => m[0]), [true, false, false, false, false]); assert.equal(r.find.used, FIND);
-  while (r.phase !== 'show') step(r, r.last + 16); assert.equal(r.at - t0, FIND + HOLD); const s0 = r.at; assert.equal(toldAt(r, 5), 700 + 1500 * 4); while (r.phase === 'show') step(r, r.last + 16); assert.equal(r.at - s0, toldAt(r, 5) + EACH.beat, 'then a beat to look at it');
+  while (r.phase !== 'show') step(r, r.last + 16); assert.equal(r.at - t0, FIND + HOLD); const s0 = r.at; assert.equal(toldAt(r, 5), 700 + 2000 * 4); while (r.phase === 'show') step(r, r.last + 16); assert.equal(r.at - s0, toldAt(r, 5) + EACH.beat, 'then a beat to look at it');
   assert.equal(r.phase, 'gold'); const seen = []; let g = 1; while (r.phase !== 'end') { for (const p of step(r, r.last + 16)) { if (p === 'gold') g++; if (p === 'hop') seen.push([stateNow(r).key, LONG.hop[r.j ? 'then' : 'first']]); } } assert.equal(g, 1, 'one gold wave'); assert.deepEqual(seen.map(s => s[1]), [1500, 800, 800, 800, 800]); assert.deepEqual(seen.map(s => s[0]).sort(), [...k].sort(), 'the capitals of those same five'); const caps = r.order.map(i => r.states[i].cap); assert.deepEqual(caps, [...caps].sort((a, b) => a - b), 'easy to hard');
 });
 test('A FULL RUN: twenty questions, ten marks of two halves, four rows of five; 16 of 20', () => {
@@ -104,11 +104,21 @@ const rnd = seed => () => { seed = (seed * 48271) % 2147483647; return seed / 21
 /** THE REACH: how often (of 360 taps, a degree apart) a tap `d` pt off a state's place means it, in the open box. From its name's place, and from the middle of its land */
 const heart = (Q, L, k) => { let x = 0, y = 0, n = 0; const b = boxOf(ne(Q, L, k)); for (let i = b[0]; i <= b[2]; i += 1) for (let j = b[1]; j <= b[3]; j += 1) { const q = offTable(L.put.ne, unproject(Q, i, j)); if (away(own(k, 'ne'), q[0], q[1]) < 0) { x += i; y += j; n++; } } return [x / n, y / n]; };
 const rate = (Q, c, k, d) => { let hit = 0; for (let a = 0; a < 360; a++) if (pick(Q, usa, lines, c[0] + Math.cos(a / 57.29578) * d, c[1] + Math.sin(a / 57.29578) * d, 'ne') === k) hit++; return Math.round(hit / 3.6); };
-test('THE REACH in the open box: a tap 16 pt off Rhode Island\'s or Delaware\'s middle means them, 95 of 100 times and more; their neighbours keep what is theirs', () => {
+/** THE LAND: every point of a state's own land on the page (a point apart): how many mean it, how many somebody else and whom, and does any point deeper than `deep` inside it */
+const ground = (Q, L, k, deep) => { const b = boxOf(ne(Q, L, k)), scale = Math.hypot(L.put.ne[0], L.put.ne[1]) * Q.pt, r = { all: 0, own: 0, lost: 0, to: {} }; for (let x = b[0]; x <= b[2]; x += 1) for (let y = b[1]; y <= b[3]; y += 1) { const q = offTable(L.put.ne, unproject(Q, x, y)), d = away(own(k, 'ne'), q[0], q[1]) * scale; if (d >= 0) continue; const w = pick(Q, usa, lines, x, y, 'ne'); r.all++; if (w === k) r.own++; else { r.to[w] = (r.to[w] || 0) + 1; if (d < -deep) r.lost++; } } return r; };
+test('THE REACH in the open box: 12 pt off Rhode Island\'s or Delaware\'s middle still means them, every time; every one of the eight is found from its name\'s place and from the middle of its land', () => {
   for (const v of BOXES) {
-    const L = layout(usa, v), O = L.open, row = SMALL.map(k => { const at = project(O, onTable(L.put.ne, usa.states[k].label)), mid = heart(O, L, k); return [k, rate(O, at, k, 12), rate(O, at, k, 16), rate(O, mid, k, 12), rate(O, mid, k, 16)]; });
-    console.log(`     ${v.w}x${v.h}, 12 + 16 pt off the name's place / the land's middle: ${row.map(([k, a, b, c, d]) => `${k} ${a} ${b} / ${c} ${d}`).join(' · ')}`);
-    for (const [k, a, b, c, d] of row) { if (k === 'RI' || k === 'DE') assert.ok(Math.min(a, b, c, d) >= 95, `${v.w}: ${k} ${[a, b, c, d]}`); else assert.ok(Math.min(a, b) >= 95, `${v.w}: ${k} ${[a, b]}`); if (['CT', 'MD', 'VT', 'NH'].includes(k)) assert.ok(Math.min(c, d) >= 95, `${v.w}: ${k} ${[c, d]}`); }
+    const L = layout(usa, v), O = L.open, row = SMALL.map(k => { const at = project(O, onTable(L.put.ne, usa.states[k].label)), mid = heart(O, L, k); return [k, rate(O, at, k, 12), rate(O, mid, k, 12), rate(O, mid, k, 6)]; });
+    console.log(`     ${v.w}x${v.h}, 12 pt off the name's place / the land's middle: ${row.map(([k, a, b]) => `${k} ${a} / ${b}`).join(' · ')}`);
+    for (const [k, a, b, c] of row) { assert.ok(a >= 95, `${v.w}: ${k} ${a}`); assert.equal(c, 100, `${v.w}: ${k}, 6 pt off its middle`); if (k === 'RI' || k === 'DE') assert.deepEqual([a, b], [100, 100], `${v.w}: ${k}`); else if (k !== 'MA') assert.ok(b >= 95, `${v.w}: ${k} ${b}`); }      // (Massachusetts: Cape Cod pulls the middle of its land down to its south coast)
+  }
+});
+test('THE LAND IS ITS OWNER\'S: in the open box a tap more than 4 pt inside Massachusetts, Connecticut, New Jersey or Maryland always means it, and nine of ten points of their land do (Rhode Island + Delaware took 10 to 17 of 100)', () => {
+  assert.deepEqual({ ...OWN }, { MA: 4, CT: 4, NJ: 4, MD: 4 });
+  for (const v of BOXES) {
+    const L = layout(usa, v), row = SMALL.map(k => [k, ground(L.open, L, k, 4)]), pc = r => Math.round(100 * r.own / r.all);
+    console.log(`     ${v.w}x${v.h}, its own land: ${row.map(([k, r]) => `${k} ${pc(r)}`).join(' · ')}`);
+    for (const [k, r] of row) { if (OWN[k]) { assert.equal(r.lost, 0, `${v.w}: ${k} loses ${r.lost} points deeper than 4 pt ${JSON.stringify(r.to)}`); assert.ok(pc(r) >= 90, `${v.w}: ${k} ${pc(r)}`); } else assert.ok(pc(r) >= 95, `${v.w}: ${k} ${pc(r)}`); }
   }
 });
 test('TAPS ARE FAIR: 200 taps round the middle of each of the twelve smallest states land on it, at 390 and 375 (the eight: in the open box)', () => {

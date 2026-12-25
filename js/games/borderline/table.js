@@ -100,10 +100,11 @@ export function lens(L, x, y, k) {
 }
 /** who gives way: a small state's ground reaches a few points into its big neighbours' (pt, by its own size on the page) */
 const bonus = (usa, key, pt) => clamp((38 - Math.sqrt(usa.states[key].area) * pt) * 0.55, 0, 9);
-/** IN THE OPEN BOX (pt): how far the two smallest reach into the sea and over their neighbours' borders · how deep inside it Massachusetts stays its own, whoever reaches (Rhode Island lies right under its
- *  middle) · how far the big ones round the eight step back · farther than SEA from everybody is open sea */
+/** IN THE OPEN BOX (pt): how far the two smallest reach into the sea and over their neighbours' borders · OWN: a tap more than this deep inside one of their four neighbours always means that neighbour, whoever
+ *  reaches · how far the big ones round the eight step back · farther than SEA from everybody is open sea */
 export const REACH = Object.freeze({ RI: 17, DE: 18 }), SEA = 34;
-const OWN = Object.freeze({ MA: 8 }), BACK = 11;
+export const OWN = Object.freeze({ MA: 4, CT: 4, NJ: 4, MD: 4 });
+const BACK = 11;
 /** a finger at x, y of the page → the state it means (its key), or null (off the map). The nearest one, always: there is no dead spot between two states. `on`: 'map' = the lower 48, Alaska, Hawaii (never
  *  the box) · 'main' = the lower 48 alone (the lens is open) · 'ne' = the open box (`L` = its own layout: L.open) */
 export function pick(L, usa, lines, x, y, on = 'map') {

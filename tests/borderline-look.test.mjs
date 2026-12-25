@@ -106,6 +106,6 @@ test("THE GLOBE KEEPS LAND IN VIEW: the open sea is crossed in a third of a seco
     const id = `${kind} ${way} ${i}`; assert.ok(sea <= (way ? 420 : RUSH + 17), `${id}: ${sea} ms of open sea`); assert.ok(all > 1.35 && all < 7.6, `${id}: turns ${all}`); assert.ok(most < 0.09, `${id}: ${most} a frame`); assert.ok(late < 0.2, `${id}: ${late}`); if (way) assert.equal(T.sign, way);
   }
 });
-test('THE CLEAR MISS: the true one stands filled with its name, the wrong pick is an outline (dashes) with its name after one flash; a missed state keeps 1.5 s; the answer\'s name covers at most 15 % of its country', () => {
-  assert.equal(EACH.miss, 1500); assert.match(read(`${J}names.js`), /COVERS = 0\.15\b/); const css = read('css/borderline.css'); assert.match(css, /\.bl-choice\.is-miss \{ border: 2\.5px dashed/); const st = code(read(`${J}stage.js`)); assert.match(st, /HERE = 400/); assert.match(st, /'your pick'/); for (const l of LOOKS) for (const h of [l.a, l.b]) assert.ok(far(h.hollow, h.land) > 30, `${l.id}: an outline is seen on the land`);
+test('THE CLEAR MISS: the true one stands filled with its name, the wrong pick is an outline (dashes) with its name after one flash; a missed state keeps 2 s; the answer\'s name covers at most 15 % of its country', () => {
+  assert.equal(EACH.miss, 2000); assert.match(read(`${J}names.js`), /COVERS = 0\.15\b/); const css = read('css/borderline.css'); assert.match(css, /\.bl-choice\.is-miss \{ border: 2\.5px dashed/); const st = code(read(`${J}stage.js`)); assert.match(st, /HERE = 400/); assert.match(st, /'your pick'/); for (const l of LOOKS) for (const h of [l.a, l.b]) assert.ok(far(h.hollow, h.land) > 30, `${l.id}: an outline is seen on the land`);
 });

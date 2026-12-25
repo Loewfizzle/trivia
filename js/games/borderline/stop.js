@@ -9,7 +9,7 @@ export const CLOCK = 8000, NAME = 10000, FIND = 45000, PULSE = 3000, HOLD = 300,
 /** THE SIXTEEN STEPS: 0–9 five countries (name it, its capital) · 10 the five states · 11–15 their capitals. THE ONE RULE of how long a step's clock is: the lab, the daily's page and the server ask here */
 export const FIND_AT = 10, STEPS = 16, limitOf = k => (k === FIND_AT ? FIND : k < FIND_AT && !(k & 1) ? NAME : CLOCK);
 /** a state's reveal: a right one, a miss (time to read two names) · then a beat to look at all five */
-export const EACH = Object.freeze({ right: 700, miss: 1500, beat: 1500 });
+export const EACH = Object.freeze({ right: 700, miss: 2000, beat: 1500 });
 /** what each step takes. THE CASINO SPIN (first / middle / last: casino.js), then a look at the whole globe, then the drop · `named`: a right country, with its neighbours' names · `fask`: the five names stand there before their clock starts */
 export const LONG = Object.freeze({ spin: { first: 3500, hop: 1900, last: 2800 }, look: 900, drop: 1900, ask: 380, turn: 2100, right: 1500, named: 2500, wrong: 4000, fly: 2500, fask: 1100, gold: 2000, hop: { first: 1500, then: 800 }, home: 1900 });
 export const kindOf = (i, n) => (i === 0 ? 'first' : i === n - 1 ? 'last' : 'hop');
