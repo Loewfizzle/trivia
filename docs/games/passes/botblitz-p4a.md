@@ -26,7 +26,7 @@ BEN's best of 500: 122,152 → THE HOLD at 183,228 points. The longest: 9:45.
 - **Speed inside the site** (the real compositor, 390 × 844 at 3 ×, `--cpu 4`, alone, music on, the countdown on all the time): 40, 300 and 500 bots each 59.9 fps, p95 16.8 ms, worst 17.1, no frame over 20 ms.
 - **Browser** (`e2e-botblitz.mjs`, emulators): from the city to the row on the board, at 1 × and slowed 4 ×; locked in the middle; loaded again in the middle; no signal at the start, at the end; another RULES version; the switch; held; YOUR TABLE; the tab. 55 checks.
 - **Server** (`botblitz-server.test.mjs`, 6, now in the cloud's tests job) + unit: botblitz-proof 13, -lines 8, -wall 14; these three also on ONE core.
-- **The other games** (api/report.js is shared): every server suite again on the final code; the smoke test.
+- **The other games** (api/report.js is shared), on the final code: 31 server suites, the smoke test 46 of 46, and each solo game in a real browser: PRISM DROP, OVERCLOCK, JAYWALK, HIGH RISE, FREEFALL, SIDEWAYS.
 - **Pictures:** in Downloads\NEON\botblitz-shots\P4A.
 
 ## Fresh eyes: the pictures
@@ -65,6 +65,9 @@ Nothing was cut: the countdown and PASSED BILL are both in.
 
 ## Found on the way
 - tests/integration/holdem-server.test.mjs had port 9000 written into it: on other ports it talked to another pass's database (12 reds). It reads the port from its settings now.
+- The smoke test counts the hidden games: 10 → 11, BOT BLITZ among them, and none of them starts for a stranger.
+- The unit suite's first full run had five reds, all lists of games BOT BLITZ was missing from: its sign word is BOTBLITZ (the tube letters have no space), its GO's reads go through the report's read-once helper, the pins name it.
+- The rules' list of `meta/settings` does not name `botblitz`. It has no option, so an empty setting is never judged by that rule; with its FIRST option it needs a rules change (tests/lockdown.test.mjs goes red that day).
 
 ## Not tested
 The live site, a real iPhone, a real slow line; the server's time on Vercel itself. WebKit was not run.

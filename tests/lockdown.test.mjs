@@ -202,7 +202,11 @@ test('A4 — /api/report: the small leaves first, an unnamed caller refused befo
   for (const g of ['jw', 'hr', 'ff', 'sw']) assert.match(R.rooms.$code[g].$match.$uid.c.$i['.write'], /\$i\.length === 1 \|\|/, `THE CHUNK CLOCK on ${g}`);
   assert.match(R.rooms.$code.game.$k1['.validate'], /newData\.val\(\)\.length <= 4000/, 'a game leaf ≤ 4,000');
   const ids = R.rooms.$code.meta.settings.$game['.validate'];
-  return import('../js/config.js').then(({ GAMES }) => { for (const g of GAMES) assert.ok(ids.includes(g.id), `meta/settings takes ${g.id} (a new game adds its id to the rule)`); });
+  // (BOT BLITZ P4A: a game with NO settings writes an empty one — nothing, for the rules — and needs no entry; the day it gets its first option this goes red)
+  return Promise.all([import('../js/config.js'), import('../js/games/metas.js')]).then(([{ GAMES }, { META }]) => { for (const g of GAMES) {
+    const M = META[g.id], none = !!M && !(M.OPTIONS || []).length && !Object.keys(M.DEFAULT_SETTINGS || {}).length && !Object.keys(M.cleanSettings({ a: 1 }) || {}).length;
+    assert.ok(ids.includes(g.id) || (g.id === 'botblitz' && none), `meta/settings takes ${g.id} (a new game adds its id to the rule)`);
+  } });
 });
 
 test('A2 (b) — the 2-minute rule guards a host still SEATED (a locked phone); a host who LEFT for good is replaced at once', async () => {

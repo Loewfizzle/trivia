@@ -157,7 +157,7 @@ test('THE PRIVATE-REPO WORKFLOW — private: the harbor workflow never runs on a
 const CLOUD = {
   api: ['rules', 'server', 'accounts', 'progression', 'sightings', 'lab', 'vault-2b', 'vault-2c', 'daily-module', 'password', 'coastclear', 'daily-turn', 'daily-places', 'daily-week', 'daily-glow',
     'daily-breach', 'daily-borderline', 'daily-highrise', 'daily-freefall', 'daily-sideways', 'daily-jaywalk', 'daily-lost-start', 'daily-drop', 'daily-release', 'server-review-dailies', 'e2e-days', 'friends', 'holdem-server',
-    'room-races'].map(f => `node --test ${f}.test.mjs`),
+    'botblitz-server', 'room-races'].map(f => `node --test ${f}.test.mjs`),
   browser: ['node e2e-smoke.mjs "$CHROME" ./shots', 'ROUNDS=3 node e2e-sideways-nogl.mjs "$CHROME" ./shots', 'node e2e-room-doors.mjs "$CHROME" ./shots', 'node e2e-fix-pass.mjs "$CHROME"',
     'FAST=1 SHOTS=0 node e2e-prism.mjs "$CHROME" ./shots-prism', 'node e2e-oc-end.mjs "$CHROME"', 'node e2e-conn.mjs "$CHROME" ./shots', 'SHOTS=0 node e2e-presence.mjs "$CHROME" ./shots-presence'],
   // (OC SOLO — BUG HUNT, Dec 22: its own job — the browser one had no room for it)
@@ -179,8 +179,8 @@ test('THE SPLIT — the emulator jobs: every suite runs in exactly one of them, 
   assert.deepEqual(suitesOf(J.solo), CLOUD.solo, 'the solo job');
   assert.deepEqual(suitesOf(J.phone), CLOUD.phone, 'the phone job');
   const all = [...suitesOf(J.api), ...suitesOf(J.browser), ...suitesOf(J.solo), ...suitesOf(J.phone)];
-  assert.equal(all.length, 45, '29 node suites + 8 browser suites + 3 solo suites + 5 phone suites');
-  assert.equal(new Set(all.map(l => /[\w-]+(\.test)?\.mjs/.exec(l)[0])).size, 45, 'none twice');
+  assert.equal(all.length, 46, '30 node suites + 8 browser suites + 3 solo suites + 5 phone suites');
+  assert.equal(new Set(all.map(l => /[\w-]+(\.test)?\.mjs/.exec(l)[0])).size, 46, 'none twice');
   assert.equal(suitesOf(J.unit).length, 0);
   for (const l of all) assert.ok(existsSync(new URL(`tests/integration/${/[\w-]+(\.test)?\.mjs/.exec(l)[0]}`, root)), l);
 });

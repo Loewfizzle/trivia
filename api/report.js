@@ -748,7 +748,7 @@ export async function bbStart(uid, body, now = Date.now()) {
   if (body.bbGo === '') return { ok: true, rs: BB.RULES };
   const code = String(body.code || ''), m = String(body.bbGo || '');
   if (!/^[A-Z]{4}$/.test(code) || !BB_MATCH.test(m)) return { ok: false, code: 'no_match' };
-  const [id, seat, mine] = await Promise.all([val(`rooms/${code}/game/id`), val(`rooms/${code}/players/${uid}/name`), reportableGame('botblitz', uid)]);
+  const { rd } = readMemo(), [id, seat, mine] = await Promise.all([rd(`rooms/${code}/game/id`), rd(`rooms/${code}/players/${uid}/name`), reportableGame('botblitz', uid)]);
   if (id !== 'botblitz' || seat == null) return { ok: false, code: 'no_match' };
   if (!mine) return { ok: false, code: 'not_reportable' };
   if (await val(`results/${bbKey(`${code}_${m}`)}/st`)) return { ok: false, code: 'again' };
