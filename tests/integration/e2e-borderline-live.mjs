@@ -25,7 +25,7 @@ const A = process.argv.slice(2), arg = k => { const i = A.indexOf(k); return i <
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let n = 0, bad = 0, ahead = 0; const errors = [];
 const ok = (c, what) => { n++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
-planned('e2e-borderline-live', 48, () => n, { part: ONLY.length > 0 });
+planned('e2e-borderline-live', 46, () => n, { part: ONLY.length > 0 });      // (10 + 20 + 3 + 2 + 3 + 5 + 2, and "no page error" ONCE. 48 was a miscount: its seven parts had only ever been run one by one, each with its own "no page error")
 const ROOT = fileURLToPath(new URL('../..', import.meta.url)), CLOCK = join(tmpdir(), `bl-clock-${PORT}.txt`), H = 3600e3, SUN = 'd20261227', MON = 'd20261228', TUE = 'd20261229', WED = 'd20261230';
 /** the clock (the server's and every page's) is set to `at` and runs on from there */
 const setClock = async at => { ahead = at - Date.now(); writeFileSync(CLOCK, String(ahead)); await sleep(120); for (const c of browser.browserContexts()) for (const p of await c.pages()) await p.evaluate(a => { window.__ahead = a; }, ahead).catch(() => {}); };
@@ -115,6 +115,8 @@ const SECTIONS = {
     await setClock(dayStartAt(MON) + 8 * H); const t = await phone('h'); await open(t); await begin(t); await until(t, at(0)); const set = await setOf(MON); await whole(t, set, () => 'right', { to: 3, think: 300 }); await t.p.goto('about:blank'); await setClock(dayStartAt(TUE) + 2 * H); await again(t); await screen(t); const l = await tickets(t); await sleep(2500); const r = await val(`dly/borderline/${MON}/r/${t.pid}`), rec = await val(`dly/borderline/${MON}/p/${t.pid}`); ok(l.includes('jaywalk'), 'left unfinished, back on Tuesday: the day goes on with JAYWALK'); ok(r === 3 || (r == null && rec && !rec.e), `what was right counts, or the run is still offered (${r}, step ${rec && rec.k})`); await shot(t, 'left'); await t.close();
   },
 };
+// (its own clean start: an earlier suite on the same emulators had dealt days of January — the deck stood ahead of this clock, and Wednesday could repeat Monday's: BORDERLINE MULTIPLAYER 1, Dec 25)
+await ref('dsched/borderline').remove(); await ref('dly/borderline').remove();
 await ref('progress/dailies').set({ on: true, at: 1, by: 'test', onAt: 1 }); await ref('progress/dlive').set({ drop: { from: 'd20261101' }, jaywalk: { from: 'd20261101' } });
 const timer = setTimeout(() => { console.log('FAIL the whole run took more than 12 minutes'); bad++; browser.close(); }, 720_000);
 try { for (const [k, f] of Object.entries(SECTIONS)) if (want(k)) { const t0 = Date.now(); console.log(`== ${k}`); try { await f(); } catch (e) { ok(false, `${k}: ${e.message}`); for (const c of browser.browserContexts()) for (const p of await c.pages()) { if (SHOTS) await p.screenshot({ path: join(SHOTS, `broke-${k}.png`) }).catch(() => {}); } } for (const c of browser.browserContexts().slice(1)) await c.close().catch(() => {}); console.log(`   ${Math.round((Date.now() - t0) / 1000)} s`); } ok(!errors.length, `no page error${errors.length ? `: ${errors.slice(0, 5).join(' | ')}` : ''}`); if (bad && log) console.log('server:', log.slice(-1500)); } finally { clearTimeout(timer); if (!ONLY.length) await ref('progress').update({ dailies: null, dlive: null }); await browser.close().catch(() => {}); server.kill(); rmSync(CLOCK, { force: true }); await deleteApp(fb().app); }

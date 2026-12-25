@@ -46,6 +46,14 @@ Without a server: `/borderline-lab?room=4` (2 to 8) and `/borderline-lab?solo=1`
 - The smoke test + the harbor's `cartridge` check counted the games being built: both now name BORDERLINE and BOT BLITZ.
 - THE BOOT BYTES (31.4 KB with two new rows, 31 allowed): two history notes moved from `registry.js` + `metas.js` to docs/cartridge.md. The limit stands.
 - `e2e-borderline-live.mjs`, "begun before 4 am, finished after": it read the server's number in the middle of a ten-minute jump of the clock. The same on the code before this pass. It waits for the next question on the page now; what it checks is unchanged.
+- The same suite, "other questions on Wednesday": a server test before it on the same emulators had dealt days up to January, so the deck stood ahead of the test's December. In real life days only go forward. The suite clears its own two records first now. Run whole it makes 46 checks, not 48: it had only been run part by part before, and every part has the checks it had.
 
 ## A trap for the next pass
 `rules.test.mjs` has port 9000 written into it: another session's run of it loads that session's rules into this one's emulator, and a new game's match then hangs at its first question. Look at the rules before and after an E2E; `node kit/swap-rules.mjs` puts them back.
+
+## Not tested
+A real iPhone, and a real room on the live site (it needs the new rules first; no rooms are opened there by a pass). The frame rate with eight real phones: measured in the lab's room with seven pretend players.
+
+## OPEN FOR BEN
+1. https://www.neonspeakeasy.com/borderline-lab?room=8 on the phone: can you tell who has answered and who was right without being told?
+2. After the rules are published: a real match with friends from your phone.
