@@ -2,7 +2,7 @@
 """BOT BLITZ — THE PACKER: the owner's delivered model + skies → small game files. Modelled on scripts/build-lightsout-assets.py
 (quantized, uint16 indices, WebP inside the GLB). The originals are only READ.
 
-    python -P -E scripts/build-botblitz-assets.py [--out=<folder>] [--only=hero-bot,ufo,brute,supply-pod,mothership,megabot,night,day]
+    python -P -E scripts/build-botblitz-assets.py [--out=<folder>] [--only=hero-bot,ufo,brute,supply-pod,mothership,megabot,boss,night,day]
 
   models\\hero-bot.glb   → models/hero-bot.glb   Meshy: the four parts kept apart (body · emissive_eye · emissive_band · emissive_antenna),
                                                 every delivered triangle, ONE 512 albedo + ONE 256 glow; the normal + ORM maps dropped
@@ -11,6 +11,7 @@
   models\\supply-pod.glb → models/supply-pod.glb 12,149 → 5,000 triangles (simplify); the two bands whole rings by place
   models\\mothership-v2.glb → models/mothership.glb   as delivered (P3's)
   models\\megabot.glb    → models/megabot.glb    P2B: his seven parts apart, each on its own pivot (the node's offset), the lamps' cuts joined to their part; the cannon's BACK end dark
+  models\\boss.glb       → models/boss.glb       P3F: THE BOSS, four parts (the lamps joined to theirs), pivots at the claws' shoulders; REPAINTED: charcoal, crimson claws, a white-hot core
   sky\\night-space.png   → sky/night.webp        4096 × 2048 → 2048 × 1024 (equirectangular, 2:1)
   sky\\day-mars.png      → sky/day.webp          the same
   sky\\zone3-city.png, zone4-blackhole.png, overtime-warp.png → sky/city, blackhole, warp.webp   the same; the warp's bright middle a little darker (DIM)
@@ -379,6 +380,15 @@ def paint_mega(A, have, X):
     dim = back & (A[:, :, 2] > 90); return np.where(dim[:, :, None], np.array([24.0, 40.0, 66.0]), C), np.where(back, 0.0, lit), srgb(np.array(GLOW_COL['eye']))
 
 
+def paint_boss(A, have, X):
+    """P3F, the owner: no purple, no pink. The hull dark charcoal, the claws crimson (#d42338), their veins a hot red-orange, the core white-hot"""
+    r, g, b = A[:, :, 0], A[:, :, 1], A[:, :, 2]; l = 0.3 * r + 0.59 * g + 0.11 * b; vein = ramp(r - g, 95, 150) * ramp(r, 150, 205)
+    x, z = np.abs(X[:, :, 0]), X[:, :, 2]; claw = ((x > 2.08) | (z > 2.6)).astype(np.float64); core = ((x < 1.18) & (z > 0.6) & (z < 2.5) & (X[:, :, 1] > 1.85) & (vein > 0.3)).astype(np.float64)
+    k = np.clip(l / 95.0, 0.35, 1.9); hull = tint([50.0, 52.0, 60.0], k); arm = tint([196.0, 32.0, 50.0], np.clip(0.45 + 0.55 * k, 0.5, 1.25)); C = hull * (1 - claw[:, :, None]) + arm * claw[:, :, None]
+    hot = np.array([255.0, 112.0, 52.0]) * (1 - core[:, :, None]) + np.array([255.0, 246.0, 226.0]) * core[:, :, None]; v = np.maximum(vein, core)[:, :, None]
+    return C * (1 - v) + hot * v, np.maximum(vein * 0.8, core), np.array([255.0, 92.0, 44.0]) * (1 - core[:, :, None]) + np.array([255.0, 236.0, 205.0]) * core[:, :, None]
+
+
 UV_K = 0.5                  # how much a sliding picture counts against a moving surface
 FLIP = 0.35                 # a face never turns further than this (a cosine) in one step
 
@@ -389,6 +399,8 @@ P2 = {
     'mothership': dict(src='mothership-v2.glb', parts=['body', 'emissive_rim', 'emissive_ring'], tris=12500, gain=2.2, paint=paint_mothership, soft=None, q=(88, 90)),
     # (`join`: the lamps' own cuts go to the part they sit on — the glow is a map; the parts keep their pivots)
     'megabot': dict(src='megabot.glb', parts=['torso', 'head', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'cannon'], tris=8600, gain=1.2, paint=paint_mega, soft=None, q=(86, 90), join=True),
+    # (P3F: THE BOSS — the claws turn + break off at their shoulders; the delivery has every pivot at 0)
+    'boss': dict(src='boss.glb', parts=['hull', 'claw_L', 'claw_R', 'core'], tris=9000, gain=1.2, paint=paint_boss, soft=None, q=(86, 90), join=True, at={'hull': [0, 2.4, 0], 'claw_L': [2.1, 2.2, -2.0], 'claw_R': [-2.1, 2.2, -2.0], 'core': [0, 2.95, 1.6]}),
 }
 
 
@@ -405,7 +417,7 @@ def join_lamps(parts, j):
 
 def model(name, manifest):
     D = P2[name]; src = art_src.need(os.path.join(SRC, 'models', D['src'])); j, bn = read_glb(src); parts = load_parts(j, bn); pivots = None
-    if D.get('join'): parts, pivots = join_lamps(parts, j)
+    if D.get('join'): parts, pivots = join_lamps(parts, j); pivots = D.get('at', pivots)
     assert [M['name'] for M in parts] == D['parts'], 'the parts changed'
     im = j['images'][j['textures'][j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]; bv = j['bufferViews'][im['bufferView']]
     o = bv.get('byteOffset', 0); alb = np.asarray(Image.open(io.BytesIO(bn[o:o + bv['byteLength']])).convert('RGB')).astype(np.float64)
@@ -515,6 +527,7 @@ CREDITS_MD = """# BOT BLITZ — the packed files' credits (written by scripts/bu
 - `models/supply-pod.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
 - `models/mothership.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its pictures re-packed, its glow map ours.
 - `models/megabot.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
+- `models/boss.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Repainted, simplified, quantized, its pictures re-packed, its glow map ours.
 - `sky/night.webp` · `sky/day.webp` · `sky/city.webp` · `sky/blackhole.webp` · `sky/warp.webp` · `sky/frozen.webp` · `sky/storm.webp` — the seven skies: original art made with Grok for this game (owned).
 - `sound/*.mp3` — **the sounds and the announcer: generated with ElevenLabs** (Ben's paid plan: a commercial licence), picked by Ben, built by scripts/build-botblitz-sounds.py. The announcer's voice was designed from a written description: nobody is cloned or imitated.
 """

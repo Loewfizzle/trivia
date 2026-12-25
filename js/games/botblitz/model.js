@@ -37,7 +37,7 @@ export function readGlb(buf) {
   const images = J.images.map(m => { const v = J.bufferViews[m.bufferView]; return new Blob([new Uint8Array(buf, at + (v.byteOffset || 0), v.byteLength)], { type: m.mimeType }); });
   return { geo, images, nodes };
 }
-const picture = async (blob, colour) => {
+export const picture = async (blob, colour) => {
   const url = URL.createObjectURL(blob), img = new Image(); img.src = url;
   try { await img.decode(); } finally { URL.revokeObjectURL(url); }
   const t = new THREE.Texture(img); t.flipY = false; t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true;

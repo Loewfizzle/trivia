@@ -331,6 +331,8 @@ if (PAGE) {
       }
       await q.close(); await p.close(); continue;
     }
+    // (BOT BLITZ P3F: --steps <file.json> on a --page = [{ n: name, js, wait }]: each step's js runs, then its picture <name>-<n>.png — many moments of ONE run)
+    if (opt('steps', '')) { for (const s of JSON.parse(readFileSync(String(opt('steps', '')), 'utf8'))) { const r = await p.evaluate(s.js).catch(e => `JS ${e.message}`); await sleep(s.wait || 120); if (r != null) console.log(s.n, JSON.stringify(r)); if (s.n) await p.screenshot({ path: `${OUT}${opt('name', 'page')}-${s.n}.png` }); } await p.close(); continue; }
     if (opt('js', '')) { await p.evaluate(String(opt('js', ''))).catch(e => console.log('JS', e.message)); await sleep(Number(opt('js-wait', 400))); }
     // (THE END-BOARD SWITCH-ON — --probe <expr> on a --page: the page's own numbers printed beside each shot, e.g. the end screens' no-scroll
     //  proof: --probe "__ebEnd()" → PROBE <name> 375x667 {"scroll":0,…})

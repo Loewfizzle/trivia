@@ -1,12 +1,18 @@
 // BOT BLITZ — THE BOSS (P3F; docs/botblitz.md "THE BOSS" + "OVERTIME"): his sector, his clock, what is hit, what a laser costs, the way out of every one, a win, a flight, OVERTIME. The two players against him: scripts/botblitz-hunt.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { recordLine, titleOf, causeOf } from '../js/games/botblitz/endscreen.js';
+import { createSound } from '../js/games/botblitz/sound.js';
+import { CUES } from '../js/games/botblitz/cues.js';
+import { MIX } from '../js/games/botblitz/mix.js';
 import { createRun, step, steer, isOver, replay, hashOf, scoreOf, resultOf, isLit, nextRow, halfWidth, reachAt, leftAt, rightAt, HIM } from '../js/games/botblitz/engine.js';
 import { fighting, still, isOpen, targetOf, hitWorth, newBoss, ENTER, CLAWS, CORE, DYING, LEAVING, GONE, LEFT, RIGHT, HEART } from '../js/games/botblitz/fight.js';
 import { rowAt, planAt, threat, gapAt, gapShare, lineOf, firstOf, lenOf, placeOf, rankOf, hasMega, weaponOf, drawAhead, drawnTo, BOSS_K, FIGHT } from '../js/games/botblitz/course.js';
 import { createHuman, BEN } from '../js/games/botblitz/bot.js';
 import { BS, BS_POD, BOSS, BY, POD, SHIELD, ROCKETS, ARC, MEGA, GUN, ADD, SUB, MUL, DIV, RIFLE, LANE_HALF, LEAD, LIT, RG, DOCK, FP, RULES, AR, RK } from '../js/games/botblitz/tuning.js';
 
+const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const A = firstOf(BOSS_K), SHIP = firstOf(BOSS_K + 1) - 2, of = (ev, k) => ev.filter(e => e.k === k);
 /** a run that has just left the 8th ship */
 function near({ seed = 'b1', count = 40, special = 0, cr = 0 } = {}) { const run = createRun({ seed, count, gun: RIFLE, special }); run.y = run.y0 = lineOf(A - 1) + 4920; run.next = A; run.rows = []; run.things = []; run.gate = 40; run.stops = 8; run.zone = 6; run.cr = cr; return run; }
@@ -133,3 +139,21 @@ test('THE REPLAY holds the fight: whole runs of BEN\'s, a win and a flight among
   assert.deepEqual([win, off], [1, 1]);
 });
 const WON = 24, LET = 40;
+
+test('THE END CARD (P3F): the record line is the first one that fits; his fight stands before how he died; every line of it exists in the lab', () => {
+  const line = o => recordLine({ score: 9000, best: 40000, ...o });
+  assert.equal(line({ isNew: true, was: 0 }), 'NEW RECORD'); assert.equal(line({ isNew: true, was: 8000, boss: 2, overtime: 60 }), 'NEW RECORD · WAS 8,000', 'a record comes first');
+  assert.equal(line({ boss: 1, fight: { claws: 2, core: 100 } }), 'BOTH CLAWS LEFT'); assert.equal(line({ boss: 1, fight: { claws: 1, core: 100 } }), 'ONE CLAW LEFT'); assert.equal(line({ boss: 1, fight: { claws: 0, core: 38 } }), 'CORE 38% LEFT'); assert.equal(line({ boss: 1, fight: { away: true } }), 'HE GOT AWAY');
+  assert.equal(line({ boss: 2, overtime: 2820 }), 'OVERTIME 0:47'); assert.equal(line({ best: 10240 }), '1,240 SHORT OF YOUR BEST'); assert.equal(line({ best: 12000 }), '3,000 SHORT OF YOUR BEST', 'a quarter is still near'); assert.equal(line({ best: 12001 }), 'YOUR BEST 12,001');
+  assert.equal(line({ best: 0, counts: false }), 'A LAB RUN · NOT KEPT'); assert.equal(titleOf(1, 0), causeOf(1)); assert.equal(titleOf(1, 1), 'REACHED THE BOSS'); assert.equal(titleOf(1, 2), 'BOSS DESTROYED');
+  const s = read('js/games/botblitz/stage.js'); assert.match(s, /B\.ph < LEAVING \? \{ away: false/); assert.equal((s.match(/endCard\(/g) || []).length, 1, 'built once, before the first run'); assert.doesNotMatch(read('js/games/botblitz/endscreen.js'), /YOUR TABLE|bb-tb/);
+});
+
+test('THE BOSS, the picture + the sounds (P3F): never purple or pink; the bolts bend to what the rules hit; a warning is called before every beam; a second of silence as he comes, half a one before he bursts; his hits at most 4 a second', () => {
+  const v = read('js/games/botblitz/view.js'), b = read('js/games/botblitz/bossview.js'); assert.match(v, /targetOf\(run\) && !\(row && isLit\(run, row\)\)/, 'a lit pair takes all fire first, in the picture too'); assert.match(v, /doorAt\(x, far\)/); assert.doesNotMatch(b.replace(/\/\/.*$/gm, ''), /purple|pink|magenta|[^\w]AWAY/i);
+  for (const [, r, g, bl] of b.matchAll(/vec3\((\d\.\d+), (\d\.\d+), (\d\.\d+)\)/g)) assert.ok(!(Number(bl) > Number(g) + 0.12 && Number(r) > Number(g) + 0.12), `vec3(${r}, ${g}, ${bl}) is no purple`);
+  const said = [], out = { play: (n, o = {}) => { said.push({ n, ...o }); return true; }, loop: () => false, hold() {}, quiet() { said.push({ n: 'quiet' }); }, live: () => true, now: () => 100 }, S = createSound(out, () => 0);
+  S.cue(CUES.BOSS); assert.equal(said[0].n, 'quiet'); assert.ok(said.slice(1).every(c => c.at >= 1), 'one second of nothing'); assert.deepEqual(said.slice(1).map(c => c.n), ['boss-enter', 'say-boss']);
+  for (const n of [90, 72, 54, 120]) { said.length = 0; S.cue(CUES.WARN, { n }); const c = said[0], end = c.at + 1.479 / c.rate; assert.equal(c.n, 'boss-charge'); assert.ok(end > n / 60 - 0.01 && end < n / 60 + 0.25, `${n}: its charge ends as it fires (${end.toFixed(2)} s)`); }
+  said.length = 0; S.cue(CUES.FELL); const L = said.map(c => c.at || 0); assert.equal(said.at(-1).n, 'boss-boom'); assert.ok(L.at(-1) >= 1.5 && Math.max(...L.slice(0, -1)) <= 0.8); assert.equal(MIX['boss-hit'][2], 250);
+});

@@ -8,6 +8,8 @@ import { ADD, SUB, UFO, BRUTE, ROGUES, ROCK, STEEL, POD, MINIGUN, SHIELD, ROCKET
 export const LATE_MS = 1500;
 /** his cannon's beat (s) */
 export const CANNON_S = 0.44;
+/** THE BOSS's charge, as long as its file (s) */
+export const CHARGE_S = 1.479;
 /** createSound({ play, loop, hold, quiet, live, now }, wall) → the player for cues.js#setPlayer. `now` = the audio clock (s), `wall` = the page's (ms) */
 export function createSound(out, wall = () => performance.now()) {
   const D = { row: -1, k: [0, 0], red: [false, false], at: -9, face: -9, flip: -9 };   // THE DING: the pair it is on, the dings so far a side …
@@ -83,6 +85,13 @@ export function createSound(out, wall = () => performance.now()) {
     [CUES.AVALANCHE]() { speak('say-avalanche'); }, [CUES.RUMBLE](e) { out.loop('avalanche-rumble', e.on); },
     [CUES.PICK](e) { p('gate-ding', { rate: rateOf(BLUE_NOTES[Math.min(BLUE_NOTES.length, e.k) - 1]), at: 0.13, gain: lin(3), gap: false }); }, [CUES.RAMPAGE]() { speak('say-rampage'); p('gun-up'); }, [CUES.CALM]() { out.loop('gun-minigun', 0); p('gun-down'); },
     [CUES.CLANG]() { p('gate-metal', { rate: 0.92, gain: 1.5 }); },
+    // THE BOSS (P3F): a second of silence, then he rises, his claws snap open: the word · every laser is called (its charge runs up to the bang) · …
+    [CUES.BOSS]() { out.quiet(); still(); p('boss-enter', { at: 1 }); speak('say-boss', 1.77); },
+    [CUES.WARN](e) { const s = e.n / 60, rate = Math.min(1.35, Math.max(0.85, CHARGE_S / s)); p('boss-charge', { rate, at: Math.max(0, s - CHARGE_S / rate) }); }, [CUES.BURN](e) { p('boss-laser', e.mega ? {} : { end: 0.9 }); },
+    [CUES.SCORCH]() { p('laser-slice'); }, [CUES.WARD]() { p('gate-metal', { rate: 1.35, gain: 1.8 }); }, [CUES.BHIT]() { p('boss-hit'); }, [CUES.CLAW]() { p('boss-claw-break'); },
+    [CUES.OPEN]() { p('pod-open', { rate: 0.75 }); }, [CUES.SHUT]() { p('gate-metal', { rate: 0.7, gain: 1.5 }); },
+    // (he is beaten: blasts, half a second of nothing, then the big one · he flies off · OVERTIME)
+    [CUES.FELL]() { still(); for (const [at, rate] of [[0, 1], [0.4, 0.9], [0.8, 0.8]]) p('rocket-boom', { at, rate, gain: 1.5 }); p('boss-boom', { at: 1.5 }); }, [CUES.AWAY]() { p('missile-fire', { rate: 0.6 }); }, [CUES.OVERTIME]() { speak('say-overtime'); },
     // HIS FISTS on the road · HIS MISSILES: off his back, then the blasts running up the road
     [CUES.WAVE](e) { if (e.wp === 1) { p('mega-stomp', { rate: 0.62, gain: 2.8 }); p('rock-hit', { rate: 0.7, gain: 1.1 }); } else { p('rocket-launch', { gain: 1.2 }); for (const at of [0.06, 0.26, 0.46]) p('rocket-boom', { at, rate: 1 - at * 0.3, gain: 1.15 }); } },
     [CUES.UNMEGA]() { p('mega-burst'); },

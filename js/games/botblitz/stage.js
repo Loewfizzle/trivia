@@ -3,8 +3,10 @@
 // see is what decides. Everything the lab page switches comes in as an option; the cartridge will run this same file.
 import { h, reducedMotion } from '../../ui/dom.js';
 import { createTiers, quantile } from '../kit/tiers.js';
-import { TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, SUB, DIV, STEEL, RG, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN } from './tuning.js';
+import { BS, TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, SUB, DIV, STEEL, RG, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN, BY, BOSS, UFO, BRUTE, ROCK, BLOB, LASER } from './tuning.js';
 import { STRESS_SEED, COMBAT_SEED, STORM, drawAhead, planAt } from './course.js';
+import { toCore, CORE, LEAVING } from './fight.js';
+import { COME } from './bossview.js';
 import { createRun, steer, step, isOver, reachAt, resultOf, speedAt, scoreOf } from './engine.js';
 import { autopilot } from './bot.js';
 import { CUES, cue, music, quietly } from './cues.js';
@@ -20,7 +22,15 @@ const DT = 1 / TICK_HZ, SMOOTH_S = 0.08, PUSH_MAX = 1.6, END_AFTER_S = 1.15, FEL
 /** the best SCORE on this phone (P3E, the owner: a harder game starts fresh — what stood under 'bb:score10' and before is not looked at) */
 const BEST_KEY = 'bb:score-p3e';
 /** the lab's ?show=: the zone it starts from when none is asked for */
-const SHOWN = Object.freeze({ stop: 5, mega: 2, avalanche: 4, slam: 4, door: 5, missiles: 5 });
+const SHOWN = Object.freeze({ stop: 5, mega: 2, avalanche: 4, slam: 4, door: 5, missiles: 5, boss: 6, core: 6, overtime: 6 }), BOSS_BOTS = 40;
+/** THE LAB's ?show=ends: every end card there is, one after the other */
+const ENDS = Object.freeze([
+  { zone: 1, by: SUB, score: 860, ticks: 2520, peak: 41, isNew: true, was: 0 }, { zone: 2, by: BY + UFO, score: 14310, ticks: 6840, peak: 138, isNew: true, was: 12120 }, { zone: 3, by: BY + ROCK, score: 21450, ticks: 9420, peak: 212, best: 22690 },
+  { zone: 4, by: BY + BLOB, score: 8120, ticks: 8700, peak: 96, best: 22690 }, { zone: 5, by: BY + BRUTE, score: 19600, ticks: 11160, peak: 301, best: 22690 }, { zone: 6, by: BY + LASER, score: 24980, ticks: 13980, peak: 488, best: 61200 },
+  { zone: 6, by: BY + BOSS, score: 31240, ticks: 15720, peak: 266, best: 61200, boss: 1, fight: { claws: 2, core: 100 } }, { zone: 6, by: BY + BOSS, score: 33870, ticks: 16440, peak: 340, best: 61200, boss: 1, fight: { claws: 1, core: 100 } },
+  { zone: 6, by: BY + BOSS, score: 36420, ticks: 17220, peak: 415, best: 61200, boss: 1, fight: { claws: 0, core: 38 } }, { zone: 7, by: DIV, score: 44900, ticks: 19080, peak: 415, best: 61200, boss: 1, fight: { away: true } },
+  { zone: 7, by: BY + STEEL, score: 67350, ticks: 20940, peak: 566, best: 88100, boss: 2, overtime: 2820 }, { zone: 7, by: BY + ROCK, score: 1204880, ticks: 33900, peak: 4812, isNew: true, was: 988120, boss: 2, overtime: 15720 },
+].map(Object.freeze));
 /** a new course every run */
 export const newSeed = () => { const a = new Uint32Array(2); crypto.getRandomValues(a); return `r${a[0].toString(36)}${a[1].toString(36)}`.slice(0, 13); };
 
@@ -31,12 +41,15 @@ export function createStage(app, o = {}) {
   // (THE COMBAT PROOF: the widest army, the minigun, rockets AND the arc)
   const born = combat ? { count: start, gun: MINIGUN, special: o.special || ROCKETS, also: ARC, weapon: o.weapon || 0 } : { count: start, gun: o.gun || 0, special: o.special || 0, zone: stress ? 1 : zone0, weapon: o.weapon || 0 };
   const canvas = h('canvas.bb-canvas', { 'aria-label': 'Bot Blitz' }), num = h('div.bb-count', { 'aria-hidden': 'true' }, '0');
-  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG LEFT OR RIGHT', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), mendW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }, 'ARMOR REPAIRED'), lastW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }), sumA = h('b'), sumB = h('b.bb-sum-n'), sum = h('div.bb-sum', { 'aria-hidden': 'true' }, sumA, sumB), leftN = h('b'), leftIn = h('div.bb-left-in', leftN), leftBox = h('div.bb-left', { 'aria-hidden': 'true' }, leftIn), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE');
+  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG LEFT OR RIGHT', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), mendW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }, 'ARMOR REPAIRED'), lastW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }), sumA = h('b'), sumB = h('b.bb-sum-n'), sum = h('div.bb-sum', { 'aria-hidden': 'true' }, sumA, sumB), leftN = h('b'), leftIn = h('div.bb-left-in', leftN), leftBox = h('div.bb-left', { 'aria-hidden': 'true' }, leftIn), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE'), over10 = on => { score.textContent = on ? 'OVERTIME' : 'SCORE'; score.classList.toggle('is-over', on); };
   const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, shout, place, mendW, lastW, sum, leftBox, say);
   app.append(el);
   let view, lost = 0;
   try { view = createView({ canvas, src: num, reduced: reducedMotion(), onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; }, onMended: () => mended() }); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
-  let run = null, zone = 0, state = 'open', card = null, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false, fell = null, stopT = 0, stopAt = -99, shoutT = 72, lastToo = false;
+  let kept = null, run = null, zone = 0, state = 'open', shown = false, filled = false, endI = 0, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false, fell = null, stopT = 0, stopAt = -99, shoutT = 72, lastToo = false, bossAt = 0, hintAt = 0;
+  /** the end card stands ready from the start, unseen */
+  const card = endCard({ onAgain: () => { if (o.show === 'ends') ends(); else { reset(false); begin(); } } });
+  if (o.show === 'ends') card.el.addEventListener('pointerup', e => { if (!e.target.closest('button, a')) ends(); }); el.append(card.el);
   const ears = createEars(cue), was = { count: 0, shots: 0 };
   const X = new Float64Array(2), ev = [], F = { y: 0, x: 0, ask: 0, dt: 0, run: 0, a: 0, skip: false };
 
@@ -53,12 +66,12 @@ export function createStage(app, o = {}) {
   /** a word that shows for a moment, then goes (one write each way) */
   const flash = (n, ms) => { clearTimeout(n.bbT); n.classList.add('is-on'); n.bbT = setTimeout(() => n.classList.remove('is-on'), ms); }, hush = n => { clearTimeout(n.bbT); n.classList.remove('is-on'); };
   /** a word at the top, under the score, for `ticks` of the run (one at a time): MEGA BOT! · AVALANCHE! (a white word, a red edge) · RAMPAGE! (gold) */
-  function call(text, kind, ticks) { shout.textContent = text; shout.classList.toggle('is-red', kind === 'red'); shout.classList.toggle('is-gold', kind === 'gold'); shoutAt = run.t; shoutT = ticks; shout.classList.add('is-on'); }
+  function call(text, kind, ticks, low = false) { shout.textContent = text; shout.classList.toggle('is-low', low); shout.classList.toggle('is-red', kind === 'red'); shout.classList.toggle('is-gold', kind === 'gold'); shoutAt = run.t; shoutT = ticks; shout.classList.add('is-on'); }
   /** ARMOR REPAIRED (P3E, the owner): as the last plate snaps on — on a ride in the middle, under the bots she counts; else up in the sky, clear of the score + the road */
   function mended() { if (quiet || state !== 'run') return; const ride = run.dk > 0 && run.dl === DOCK.ride; mendW.classList.toggle('is-sky', !ride); flash(mendW, 1200); if (lastToo) { lastToo = false; lastWord('LAST REPAIR', !ride, true); } }
   function lastWord(text, sky, under) { lastW.textContent = text; lastW.classList.toggle('is-none', text[0] === 'N'); lastW.classList.toggle('is-sky', sky); lastW.classList.toggle('is-under', under); flash(lastW, 1250); }
   function reset(pose = true) {
-    if (card) { card.dispose(); card = null; }
+    if (shown) { shown = false; card.hide(); view.card(false); } filled = false; bossAt = hintAt = 0; over10(false);
     run = createRun({ ...born, seed: seed || newSeed() }); if (o.show) near(); setZone(stress ? zone0 : run.zone); ears.reset(); lastToo = false; for (const n of [place, mendW, lastW, score, sum, leftBox]) hush(n); fell = null; stopT = 0; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; shout.classList.remove('is-on');
     view.reset(run, run.cx / FP, pose); title.classList.toggle('is-off', !pose);
   }
@@ -70,15 +83,24 @@ export function createStage(app, o = {}) {
       brute: () => row(r => plan(r) === 'm' && r.y - 24000 <= run.y), door: () => row(r => plan(r) === 'o' && r.y - 24000 <= run.y), mega: () => his(0), slam: () => his(1), missiles: () => his(2),
       avalanche: () => (run.av && !run.ac && run.av - run.y < 5000 ? run.rows[0] : null), rampage: () => (run.gate > 13 && run.ms !== 1 && run.ae <= run.y && !run.rt && !run.rows.some(dock) && run.rows[0] && run.rows[0].l && run.rows[0].l.op !== GUN && run.rows[0].y - run.y > 6000 ? run.rows[0] : null),
       stop: () => row(r => dock(r) && r.stop === 1 && r.y - run.y < DOCK.lead + 9000), ride: () => row(r => dock(r) && r.stop > 1 && r.y - run.y < DOCK.lead + 9000), armor: () => row(r => dock(r) && r.y - run.y > DOCK.lead + 17500 && r.y - run.y < DOCK.lead + 21000),
+      // (P3F: one beat before the SHIELD pod · both claws gone, the MEGA LASER next · he has one hit left)
+      boss: () => (run.bd && !run.boss && run.bd.y - run.y < 24000 ? {} : null), core: () => (run.boss ? {} : null), overtime: () => (run.boss ? {} : null),
     }, soon = SOON[o.show];
     for (let n = 0; soon && n < 60; n++) {
       if (n) run = createRun({ ...born, seed: newSeed() }); const ev = [];
       for (let i = 0; i < 9000 && !isOver(run); i++) {
         const at = soon();
+        if (at && at.i == null) return boss1();
         if (at) { if (!['stop', 'ride', 'armor', 'avalanche', 'rampage'].includes(o.show)) { run.rows = run.rows.filter(r => r.i >= at.i); run.things = run.things.filter(T => T.id >= at.i * 16); } if (o.count) run.count = o.count; if (o.show === 'armor') wall(at); if (o.show === 'rampage') { run.rg = RG.need - 1; run.x2 = 0; } else { run.rg = run.rt = run.x2 = 0; } return; }
         ev.length = 0; steer(run, autopilot(run, { from: run.cx, rate: 90 })); step(run, ev); drawAhead(run.seed, run.next);
       }
     }
+  }
+  /** (THE LAB: THE BOSS's scenes, P3F) a typical army of about 40, whole, with nothing special — then to the core, or to his last second */
+  function boss1() {
+    run.count = run.peak = o.count || BOSS_BOTS; run.cr = run.sf = 0; run.rg = run.rt = run.x2 = run.mini = run.sp = run.spT = run.sp2 = 0; if (o.show === 'boss') return; const n = run.count;
+    while (run.boss.ph === 0) step(run); run.boss.L = run.boss.R = 0; toCore(run, null); run.count = n; if (o.show === 'core') return;
+    run.boss.pt = BS.cwarn + BS.cbeam + 2; run.boss.C = 1; run.fa = 3000; for (let i = 0; i < 90 && run.met < 2; i++) step(run);
   }
   /** (THE LAB'S ARMOUR SCENE) gray steel right across the causeway, a few seconds ahead + before the mothership: whatever you do, it hits him; she mends him */
   function wall(at) { run.cr = run.sf = 0; run.rows = run.rows.filter(r => r.i >= at.i); run.things = ROCK_LANES.map((x, i) => ({ id: at.i * 16 + 13 + i, k: STEEL, y: run.y + 19000, x, w: ROCK_W, d: ROCK_D, hp: 0, m: 0, n0: 0, st: 0, tm: 0, ax: x, got: 0, acc: 0, turn: 0, v: 0, dir: 1, r: 0, g: 0, dr: 0, sw: 0 })); }
@@ -87,6 +109,11 @@ export function createStage(app, o = {}) {
     const e = fell; sumA.textContent = nice(e.from); sumB.textContent = ` ${OP_SIGN[e.op]} ${nice(e.n)}`; flash(sum, 9000);
     say.textContent = `${nice(e.from)} ${e.op === SUB ? 'minus' : 'divided by'} ${nice(e.n)}${e.miss ? `. The other gate: ${nice(e.miss)} left` : ''}`;
     if (e.miss > 0) { leftN.textContent = `= ${nice(e.miss)}`; flash(leftBox, 9000); }
+  }
+  /** (THE LAB) the next end card: its zone, him broken on the road, its words */
+  async function ends() {
+    const d = ENDS[endI++ % ENDS.length]; reset(false); await setZone(d.zone); for (let i = 0; i < 60 && !view.ready(); i++) await wait(50); if (dead) return;
+    run.cr = d.by === SUB ? 0 : 1; view.reset(run, 0, false); state = 'over'; filled = true; slowdown = 0; view.out({ left: 0 }); for (let i = 0; i < 60; i++) advance(DT, true); card.fill({ counts: true, ...d, place: ZONES[d.zone].name }); kept = { R: resultOf(run), was: 0, isNew: false }; endT = 99;
   }
   function begin() { if (state !== 'open' || !run) return; state = 'run'; score.classList.add('is-on'); view.go(); title.classList.add('is-off'); cue(CUES.START); }
   const lane = LANE_HALF * 2 / FP;
@@ -98,7 +125,7 @@ export function createStage(app, o = {}) {
     if (v > r) { push = Math.min(PUSH_MAX, push + v - r); v = r; } else if (v < -r) { push = Math.max(-PUSH_MAX, push + v + r); v = -r; }
     want = v;
   }
-  const drag = createDrag(app, { width: () => el.clientWidth, lane, onDown: begin, onMove: move, onUp() {}, busy: () => !!card || hold });
+  const drag = createDrag(app, { width: () => el.clientWidth, lane, onDown: begin, onMove: move, onUp() {}, busy: () => shown || hold });
 
   // (THE STRESS RUN swings from rail to rail: the army never stands still while it is measured) · (?auto=1: the better gate, as a thumb would)
   function auto() { if (stress) want += ((run.gate & 1 ? 2.2 : -2.2) - want) * 0.06; else if (o.auto === 'still') want = 0; else want = autopilot(run, { worst: o.auto === 'worst', from: want * FP, rate: 90 }) / FP; }
@@ -127,6 +154,11 @@ export function createStage(app, o = {}) {
       if (e.k === 'gate') {
         e.row = row; say.textContent = e.op === GUN ? (e.n === MINIGUN ? 'Minigun' : 'Rifle') : `${run.count}`;
       }
+      // THE BOSS (P3F): his word as the claws snap open · he flies off · OVERTIME, gold + big, in the ride (then it stands in the place of the word SCORE)
+      if (e.k === 'boss') bossAt = run.t;
+      if (e.k === 'away') { say.textContent = 'He got away'; call('HE GOT AWAY', '', 110, true); }
+      if (e.k === 'bossdown') say.textContent = `Boss destroyed. Plus ${nice(e.to - e.from)}`;
+      if (e.k === 'core') say.textContent = 'The core'; if (e.k === 'warn') say.textContent = e.mega ? 'Mega laser. Into the gap' : `Laser ${e.x > 0 ? 'right' : 'left'}`;
       if (e.k === 'mega') { say.textContent = 'Mega bot'; call('MEGA BOT!', '', 72); }
       view.event(e, run);
     }
@@ -136,27 +168,35 @@ export function createStage(app, o = {}) {
     // (a ride: the look changes behind the full warp, its name shows once)
     if (run.zone !== zone && run.dl === DOCK.ride && (run.dk > SWAP_S * TICK_HZ || !run.dk)) { setZone(run.zone); place.textContent = ZONES[zone].name; say.textContent = ZONES[zone].name.toLowerCase(); }
     // (a ride: the zone's name when the warp has cleared)
-    if (!quiet && run.dk === 124 && run.dl === DOCK.ride) flash(place, 1350);
+    if (!quiet && run.dk === 124 && run.dl === DOCK.ride && !run.ot) flash(place, 1350);
+    if (bossAt && run.boss && run.t - bossAt === COME.snap) { bossAt = 0; say.textContent = 'The boss'; call('BOSS!', 'red', 46, true); }
+    if (run.ot && run.dk === 100 && run.t - run.ott < 400) { say.textContent = 'Overtime. Everything pays double'; call('OVERTIME', 'gold', 118, true); cue(CUES.OVERTIME); over10(true); }
+    // (THE HINT: he glides once across the bright ring, a breath after the ride into the Black Hole)
+    if (run.zone === 6 && !run.boss && run.dk === DOCK.ride - 1 && run.dl === DOCK.ride) hintAt = run.t + 130; if (hintAt && run.t >= hintAt) { hintAt = 0; view.hint(); }
     if (isOver(run) && state === 'run') state = 'over';
   }
-  function end() {
-    hush(sum); hush(leftBox);
-    const R = resultOf(run); let was = 0;
+  /** what the card says, written while he still falls apart (P3F: nothing is built in that moment) */
+  function fill() {
+    filled = true; const R = resultOf(run), B = run.boss; let was = 0;
     try { was = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* private mode */ }
     const isNew = counts && R.score > was; if (isNew) { try { localStorage.setItem(BEST_KEY, String(R.score)); } catch { /* fine */ } }
+    kept = { R, was, isNew }; const fight = R.boss === 1 ? (B && B.ph < LEAVING ? { away: false, claws: B.ph === CORE ? 0 : (B.L > 0 ? 1 : 0) + (B.R > 0 ? 1 : 0), core: Math.max(1, Math.ceil(B.C * 100 / BS.core)) } : { away: true }) : null;
     view.next(zone0 === zone ? Math.min(ZONES_N, zone + 1) : zone0);   // (PLAY AGAIN starts there)
-    card = endCard({ score: R.score, ticks: R.ticks, peak: R.peak, place: ZONES[R.zone].name, by: R.by, best: Math.max(was, counts ? R.score : was), isNew, was, counts, onAgain: () => { reset(false); begin(); } });
-    el.append(card.el); if (isNew && was > 0) cue(CUES.RECORD, { score: R.score, was }); if (o.onEnd) o.onEnd(R, run);
+    card.fill({ score: R.score, ticks: R.ticks, peak: R.peak, place: ZONES[R.zone].name, by: R.by, best: Math.max(was, counts ? R.score : was), isNew, was, counts, boss: R.boss, fight, overtime: R.overtime });
+  }
+  function end() {
+    if (!filled) fill(); hush(sum); hush(leftBox); shown = true; view.card(true); card.show(); const { R, was, isNew } = kept;
+    if (isNew && was > 0) cue(CUES.RECORD, { score: R.score, was }); if (o.onEnd) o.onEnd(R, run);
   }
   /** `dt` seconds of the page (already slowed) → whole ticks + the picture between them */
   function advance(dt, skip = false) {
     quietly(skip); quiet = skip; if (stopT > 0 && !skip) { stopT -= dt; dt *= 0.12; }
     if (state === 'run') { acc += dt; let n = 0; while (acc >= DT && n < 8 && state === 'run') { acc -= DT; tick(); n++; } if (n === 8) acc = 0; drawAhead(run.seed, run.next); }
-    if (state === 'over') { slowdown = Math.max(0, slowdown - dt / (fell ? 0.12 : 0.22)); extra += speedAt(run.y) * TICK_HZ / FP * slowdown * dt; endT += dt; if (fell && !fell.told && endT > 0.14) { fell.told = true; showFell(); } if (endT > (fell ? FELL_AFTER_S : END_AFTER_S) && !card && !skip) end(); }
+    if (state === 'over') { slowdown = Math.max(0, slowdown - dt / (fell ? 0.12 : 0.22)); extra += speedAt(run.y) * TICK_HZ / FP * slowdown * dt; endT += dt; if (fell && !fell.told && endT > 0.14) { fell.told = true; showFell(); } if (endT > (fell ? FELL_AFTER_S : END_AFTER_S) && !shown && !skip) end(); else if (endT > 0.5 && !filled && !skip) fill(); }
     const a = state === 'run' ? acc / DT : 1;
     F.y = state === 'open' ? run.y / FP : py + (run.y / FP - py) * a + extra; F.x = px + (run.cx / FP - px) * a; F.ask = F.x + push; F.dt = dt; F.a = a; F.run = state === 'run' ? 1 : 0; F.skip = skip;
     view.frame(F);
-    if (fell && fell.told && fell.miss > 0 && !card) { const at = view.at((fell.side ? -1 : 1) * GATE.mid, 1.0, Math.max(0, fell.row.y / FP - F.y)); leftBox.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; }   // (the words ride on that gate)
+    if (fell && fell.told && fell.miss > 0 && !shown) { const at = view.at((fell.side ? -1 : 1) * GATE.mid, 1.0, Math.max(0, fell.row.y / FP - F.y)); leftBox.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; }   // (the words ride on that gate)
     if (lost) { cue(CUES.LOST, { left: run.count }); lost = 0; }
     quietly(false);
   }
@@ -196,7 +236,7 @@ export function createStage(app, o = {}) {
     for (let i = 0; i < 60 && !view.ready(); i++) await wait(50);
     if (dead) return;
     view.warm(); reset(!stress && !o.jump); el.classList.add('is-ready');
-    if (stress || o.auto || o.jump) begin();
+    if (o.show === 'ends') { title.classList.add('is-off'); ends(); } else if (stress || o.auto || o.jump) begin();
     if (combat) for (let i = 0; i < 300; i++) advance(DT + 1e-9, true);   // (full from its first frame)
     raf = requestAnimationFrame(loop);
   })();
@@ -207,6 +247,6 @@ export function createStage(app, o = {}) {
     hold(v = true) { hold = v; if (v) cue(CUES.STILL); else last = 0; }, ask(x) { want = x; }, press(p) { push = p; },
     skip(n) { for (let i = 0; i < n; i++) advance(DT + 1e-9, i < n - 1); }, draw(ms = 0) { advance(ms / 1000); },
     meter: { start() { M.n = 0; M.on = true; }, stop() { M.on = false; const a = [...M.a.subarray(0, M.n)], s = a.reduce((x, y) => x + y, 0); return { frames: M.n, fps: 1000 * M.n / s, p50: quantile(a, 0.5), p95: quantile(a, 0.95), over20: 100 * a.filter(x => x > 20).length / Math.max(1, a.length), max: Math.max(0, ...a), tier: view.info().tier }; } },
-    dispose() { dead = true; for (const n of [place, mendW, lastW, sum, leftBox]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); if (card) card.dispose(); view.dispose(); el.remove(); },
+    dispose() { dead = true; for (const n of [place, mendW, lastW, sum, leftBox]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); card.dispose(); view.dispose(); el.remove(); },
   };
 }

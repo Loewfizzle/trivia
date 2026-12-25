@@ -52,8 +52,8 @@ test('THE WORKING LABEL is shown nowhere; no emoji; NO PILLS (no radius over 12 
 test('ONLY THIS ZONE\'s SKY + THE NEXT ONE\'s are ever on the phone, the old one is freed; the credits are on the served page (a .md never ships); the models the lab loads are the packed ones', () => {
   const w = code(`${BB}world.js`); assert.equal([...w.matchAll(/new THREE\.Texture\(/g)].length, 1, 'one place makes a painting'); assert.match(w, /old\.dispose\(\)/); assert.match(w, /initTexture\(t\)/, 'on the GPU before it is needed');
   for (const Z of Object.values(ZONES)) assert.ok(statSync(new URL(`../assets/botblitz/sky/${Z.sky}`, import.meta.url)).size < 260_000, Z.sky);
-  assert.match(code(`${BB}lab.js`), /Hero bot, UFO, brute, supply pod, mothership and MEGA BOT: 3D models generated with Meshy/); assert.match(code(`${BB}lab.js`), /The seven skies: made with Grok for this game/);
-  for (const f of ['hero-bot', 'ufo', 'brute', 'supply-pod', 'mothership', 'megabot']) assert.ok(statSync(new URL(`../assets/botblitz/models/${f}.glb`, import.meta.url)).size < 330_000, `${f}: small enough for a phone`);
+  assert.match(code(`${BB}lab.js`), /Hero bot, UFO, brute, supply pod, mothership, MEGA BOT and the boss: 3D models generated with Meshy/); assert.match(code(`${BB}lab.js`), /The seven skies: made with Grok for this game/);
+  for (const f of ['hero-bot', 'ufo', 'brute', 'supply-pod', 'mothership', 'megabot', 'boss']) assert.ok(statSync(new URL(`../assets/botblitz/models/${f}.glb`, import.meta.url)).size < 330_000, `${f}: small enough for a phone`);
 });
 
 const swarm = (n, at = 0) => { const P = new Float32Array(CAP * 4), F = new Float32Array(CAP * 4), S = createSwarm({ P, F, size: 0.54, onShot: (x, f, k, far, gun) => shots.push([x, f, far, gun]) }), shots = []; S.stand(n, at); return { S, P, F, shots, run(s, x = at, push = 0, roll = 0.12) { let t = 0; for (let i = 0; i < s * 60; i++) S.step(1 / 60, x, push, roll, t += 1 / 60); } }; };
@@ -167,14 +167,14 @@ test('A STOP + A RIDE, the picture: the ship is over the army when its number is
 test('THE BEST is a SCORE, kept only by a run with no switch: every other key of the address = a lab run; a new course every run', () => {
   const s = code(`${BB}stage.js`), l = code(`${BB}lab.js`); assert.match(s, /BEST_KEY = 'bb:score-p3e'/, 'P3E, the owner: a harder game, best scores start fresh'); assert.match(s, /isNew = counts && R\.score > was/); assert.match(s, /seed: seed \|\| newSeed\(\)/); assert.match(s, /drawAhead\(run\.seed, run\.next\)/);
   assert.match(l, /counts: \[\.\.\.q\.keys\(\)\]\.every\(k => k === 'sound' \|\| k === 'panel'\)/); assert.match(l, /'A STOP', \{ show: 'stop'/); assert.match(l, /'A RIDE', \{ show: 'ride'/); assert.match(l, /Object\.keys\(ZONES\)\.map/); assert.doesNotMatch(l, /'look'|sunUpNow|AUTO/); assert.doesNotMatch(read('css/botblitz.css'), /data-look/);
-  const e = code(`${BB}endscreen.js`); assert.match(e, /NEW RECORD/); assert.match(e, /ZONE REACHED/); assert.match(e, /'SCORE'/);
+  const e = code(`${BB}endscreen.js`); assert.match(e, /NEW RECORD/); assert.match(e, /BIGGEST ARMY/); assert.match(e, /place\.textContent = d\.place/, 'the zone reached');
 });
 
 test('THE COLOURS: blue + red gates, the count fades through WHITE, the enemies\' colours are theirs alone', () => {
   const hue = c => { const [r, g, b] = c, m = Math.max(r, g, b), d = m - Math.min(r, g, b); return ((m === r ? (g - b) / d : m === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360; }, near = (a, b) => Math.abs((a - b + 540) % 360 - 180);
   assert.ok(near(hue(BLUE), 225) < 12, `${hue(BLUE)}`); assert.ok(near(hue(RED), 355) < 15); assert.ok(near(hue(TEAM), 188) < 14);
   for (const [k, h] of [['green', 120], ['orange', 26], ['magenta', 318]]) { assert.ok(near(hue(FOE[k]), h) < 20, `${k} ${hue(FOE[k])}`); for (const c of [BLUE, RED, TEAM]) assert.ok(near(hue(FOE[k]), hue(c)) > 25 || k === 'orange' && near(hue(FOE[k]), hue(c)) > 20, `${k} is nobody else's`); }
-  const s = code(`${BB}view.js`); assert.match(s, /1 \+ \(e\[i\] - 1\) \* q/, 'the tag\'s edge goes through white'); assert.equal(s.match(/\bGOLD\b/g).length, 2, 'gold ink on one thing only: the x2 a RAMPAGE won (P3E)');
+  const s = code(`${BB}view.js`); assert.match(s, /1 \+ \(e\[i\] - 1\) \* q/, 'the tag\'s edge goes through white'); assert.equal(s.match(/\bGOLD\b/g).length, 3, 'gold ink on prizes only: the x2 a RAMPAGE won (P3E) + THE BOSS\'s +10,000 (P3F)');
 });
 
 test('THE COUNT HANGS UNDER THE ARMY: from the last row down, inside the screen, above the home bar', () => {
@@ -209,7 +209,7 @@ test('THE GATES ON THE SCREEN: glass that ticks against metal that is locked, di
 
 test('THE HUNT, the pictures (P3B): ?enemy=steel, ?show=storm, P3E\'s six with their buttons; a gun\'s gate is steel like × + ÷; numbers always white; the death told from the run\'s own numbers; three big flashes a second at most', () => {
   const l = code(`${BB}lab.js`), s = code(`${BB}stage.js`), v = code(`${BB}view.js`), g = code(`${BB}gates.js`), css = read('css/botblitz.css');
-  for (const m of [/'rock', 'steel', 'laser'/, /'storm', 'ufo', 'brute', 'armor', 'avalanche', 'rampage', 'door', 'mega', 'slam', 'missiles'\]/, /whole\('zone', 1, 7\)/, /'AVALANCHE', \{ show: 'avalanche'/, /'RAMPAGE', \{ show: 'rampage'/, /'THE DOOR', \{ show: 'door'/, /'LASER', \{ show: 'mega'/, /'GROUND SLAM', \{ show: 'slam'/, /'MISSILE STORM', \{ show: 'missiles'/, /'THE UFO', \{ show: 'ufo'/, /'THE BRUTE', \{ show: 'brute'/, /'ROCK STORM', \{ show: 'storm'/, /'GRAY ROCKS', \{ enemy: 'steel'/]) assert.match(l, m);
+  for (const m of [/'rock', 'steel', 'laser'/, /'storm', 'ufo', 'brute', 'armor', 'avalanche', 'rampage', 'door', 'mega', 'slam', 'missiles', 'boss', 'core', 'overtime', 'ends'\]/, /whole\('zone', 1, 7\)/, /'AVALANCHE', \{ show: 'avalanche'/, /'RAMPAGE', \{ show: 'rampage'/, /'THE DOOR', \{ show: 'door'/, /'LASER', \{ show: 'mega'/, /'GROUND SLAM', \{ show: 'slam'/, /'MISSILE STORM', \{ show: 'missiles'/, /'THE UFO', \{ show: 'ufo'/, /'THE BRUTE', \{ show: 'brute'/, /'ROCK STORM', \{ show: 'storm'/, /'THE BOSS', \{ show: 'boss'/, /'HIS CORE', \{ show: 'core'/, /'OVERTIME', \{ show: 'overtime'/, /'END CARDS', \{ show: 'ends'/, /'GRAY ROCKS', \{ enemy: 'steel'/]) assert.match(l, m);
   // (the sum + the other gate's rest are the event's: what stood there, what the gate said, what the other would have left — nothing is worked out for show)
   assert.match(s, /\.miss > 0/); assert.match(s, /leftN\.textContent = `= \$\{nice\(e\.miss\)\}`/); assert.doesNotMatch(s, /'LEFT'|'RIGHT'/, 'the other gate says a number, never a word that could be a direction'); assert.match(css, /\.bb-sum \{/); assert.match(css, /\.bb-left-in \{/); assert.doesNotMatch(s, /Math\.random/);
   assert.match(v, /time - bigAt < FLASH_GAP/); const gap = Number((v.match(/FLASH_GAP = ([\d.]+)/) || [])[1]); assert.ok(gap >= 0.33, `${gap} s between two big flashes`);
@@ -248,8 +248,8 @@ test('MEGA BOT\'S LASER (P3D): a round beam in the air that ENDS where its reach
 
 test('THE TIME on the end card (P3D, the owner): right under the score, minutes + seconds out of the run\'s own ticks — the replay gives the same; the stops + the rides count; nothing like it during the run', () => {
   assert.deepEqual([0, 59, 60, 3599, 3600, 9660, 9719, 16084, 36000].map(clockOf), ['0:00', '0:00', '0:01', '0:59', '1:00', '2:41', '2:41', '4:28', '10:00']);
-  const e = code(`${BB}endscreen.js`), s = code(`${BB}stage.js`), css = read('css/botblitz.css'); assert.match(e, /'SCORE'\)\),\s*h\('div\.bb-fin-time'/, 'the line right under the score'); assert.match(s, /score: R\.score, ticks: R\.ticks/, 'the rules\' own number');
-  const px = k => Number(css.match(new RegExp(`${k}[^{]*\\{[^}]*?(\\d+)px`))[1]); assert.ok(css.match(/\.bb-fin-time b \{ font: 700 (\d+)px/)[1] >= 22 && px('\\.bb-fin-time \\{ display: flex; align-items: baseline; justify-content: center; gap: 0\\.42em; margin-top: 2px; font') >= 0); assert.doesNotMatch(css.match(/\.bb-fin-time[^}]*\}/)[0], /border-radius|background/, 'no pill');
+  const e = code(`${BB}endscreen.js`), s = code(`${BB}stage.js`), css = read('css/botblitz.css'); assert.match(e, /h\('div\.bb-fin-n', score\), best,\s*h\('div\.bb-fin-time'/, 'the number, its record line, the time (P3F, the owner\'s order)'); assert.match(s, /score: R\.score, ticks: R\.ticks/, 'the rules\' own number');
+  const px = k => Number(css.match(new RegExp(`${k}[^{]*\\{[^}]*?(\\d+)px`))[1]); assert.ok(css.match(/\.bb-fin-time b \{ font: 700 (\d+)px/)[1] >= 22 && px('\\.bb-fin-time \\{ font') >= 0); assert.doesNotMatch(css.match(/\.bb-fin-time[^}]*\}/)[0], /border-radius|background/, 'no pill');
   for (const f of files.filter(n => n !== 'endscreen.js')) assert.doesNotMatch(code(BB + f), /clockOf|bb-fin-time/, `${f}: no clock in the run`);
   let run, held = 0; for (let n = 0; n < 9 && held < 400; n++) { run = createRun({ seed: `time-${n}` }); held = 0; while (!isOver(run)) { steer(run, autopilot(run, { rule: 0.8 })); step(run); if (run.dk) held++; } } const back = replay({ seed: run.seed, log: run.log }); assert.ok(held >= 400, 'stops + rides are in it'); assert.equal(resultOf(run).ticks, run.t); assert.equal(clockOf(resultOf(back).ticks), clockOf(resultOf(run).ticks));
 });
@@ -263,7 +263,7 @@ test('ARMOR REPAIRED (P3E, the owner): said as the last plate snaps on, only whe
   const s = code(`${BB}stage.js`), v = code(`${BB}view.js`), css = read('css/botblitz.css');
   assert.match(s, /'ARMOR REPAIRED'/); assert.match(s, /onMended: \(\) => mended\(\)/); assert.match(v, /onMended\(\)/); assert.match(s, /lastToo = true/, 'LAST REPAIR goes with it, under it');
   assert.equal((s.match(/shout\.textContent = /g) || []).length, 1, 'one builder'); for (const [t, kind] of [['AVALANCHE!', 'red'], ['RAMPAGE!', 'gold'], ['MEGA BOT!', '']]) assert.ok(s.includes(`call('${t}', '${kind}'`), t);
-  assert.match(css, /\.bb-shout\.is-red \{/); assert.match(css, /\.bb-shout\.is-gold \{/); assert.match(css, /\.bb-fin-best\.is-new \{ white-space: nowrap;/);
+  assert.match(css, /\.bb-shout\.is-red \{/); assert.match(css, /\.bb-shout\.is-gold \{/); assert.match(css, /\.bb-fin > \* \{[^}]*white-space: nowrap;/, 'every line of the end card is one line');
   // it is never said without a crack: a repair is only told by the rules when there was one
   for (const how of ['ship', 'shield']) { const run = createRun({ seed: 'mended', count: 200 }), ev = []; for (let i = 0; i < 2600 && !isOver(run); i++) { run.count = 200; run.sf = 9; run.cr = 0; if (how === 'shield') { run.sp = 1; } step(run, ev); } assert.ok(!ev.some(e => e.k === 'repair'), how); }
 });

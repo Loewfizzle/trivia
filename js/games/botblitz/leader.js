@@ -14,6 +14,8 @@ export const HAND = Object.freeze([[0.74, 0.82, 1.0], [0.74, 0.82, 1.35], [0.8, 
 const TILT = 0.7, MID = 0.6, R = 0.411, PARTS = 12, PLATE0 = 5, GUN0 = 9;
 /** THE REPAIR: a plate starts every … s, its flight takes … */
 const SNAP = 0.085, FLY = 0.17;
+/** THE WRECK (P3F, the end card's picture): where each piece lies, from the middle of the heap (its own units): across, up, towards you, turned (x, y, z). The head's two halves lean on each other, the eye looks at you */
+const WRECK = [[0.2, 0.4, 0, -0.25, -0.1, -0.22], [-0.5, 0.24, 0.42, -0.5, 0.25, 1.5], [0.02, 0.17, 0.72, 1.25, 0.2, 0.3], [0.86, 0.19, -0.05, 0.5, 0.8, 1.3], [-0.9, 0.18, 0.3, 0.3, -0.6, -1.2], [1.12, 0.1, 0.58, 1.5, 0.3, 0.4], [-1.2, 0.1, -0.25, 1.4, 0.9, -0.3], [0.62, 0.09, 0.95, -1.4, 0.2, 0.2], [-0.55, 0.1, 0.95, 1.6, -0.5, 0.1], [0.62, 0.13, 0.42, 0, 1.15, 1.45]];
 
 /** the pieces as one: position · normal · aK (the part, what it is: 0 his body · 1 a plate · 2 the gun's steel · 3 its dark parts) · aE (a plate: how far from its edge) */
 function build(glb) {
@@ -64,11 +66,11 @@ export async function createLeader(S) {
         else if (abs(d) < 0.3) { float g = abs(d); c = g > 0.245 ? vec3(0.03, 0.07, 0.24) : mix(blue, navy * 0.8, uCr); }   // (THE BAND between its two grooves)
         if (vP.z > 0.28 && length(eye) < 0.215 && vP.y < 0.8) { float r = length(eye); c = r > 0.15 ? vec3(0.03, 0.07, 0.24) : r > 0.075 ? vec3(0.2, 0.75, 1.0) : vec3(0.92, 1.0, 1.0); }
         // (THE CORE: small, red, beating — in the middle of his back, where you look at him)
-        vec2 b = vec2(vP.x, lat(vP) * 0.41); if (uCr > 0.5 && vP.z < 0.0 && vP.y > 0.3) { float r = length(b); c = mix(c, vec3(0.9, 0.93, 1.0), step(r, 0.168)); c = mix(c, vec3(0.2, 0.0, 0.03), step(r, 0.142)); c = mix(c, mix(vec3(0.75, 0.03, 0.08), vec3(1.0, 0.35, 0.32), uCore), step(r, 0.07 + 0.05 * uCore)); hi = 0.0; } }
-      c = mix(c, vec3(1.0), 0.75 * hi * step(vK, 0.5)); c *= 1.0 - 0.55 * uDead * step(vK, 0.5); c = mix(c, vec3(1.0), clamp(uWhite + vF, 0.0, 1.0)); gl_FragColor = vec4(c, 1.0); }` })));
+        vec2 b = vec2(vP.x, lat(vP) * 0.41); if (uCr > 0.5 && uDead < 0.5 && vP.z < 0.0 && vP.y > 0.3) { float r = length(b); c = mix(c, vec3(0.9, 0.93, 1.0), step(r, 0.168)); c = mix(c, vec3(0.2, 0.0, 0.03), step(r, 0.142)); c = mix(c, mix(vec3(0.75, 0.03, 0.08), vec3(1.0, 0.35, 0.32), uCore), step(r, 0.07 + 0.05 * uCore)); hi = 0.0; } }
+      c = mix(c, vec3(1.0), 0.75 * hi * step(vK, 0.5)); c *= 1.0 - 0.12 * uDead * step(vK, 0.5); c = mix(c, vec3(1.0), clamp(uWhite + vF, 0.0, 1.0)); gl_FragColor = vec4(c, 1.0); }` })));
   const line = still(new THREE.Mesh(G.line, new THREE.ShaderMaterial({ uniforms: U, vertexShader: `${V} void main() { vP = vN = vec3(0.0); gl_Position = leadAt(position); }`, fragmentShader: 'uniform vec3 uEdge; void main() { gl_FragColor = vec4(uEdge, 1.0); }' })));
   const lit = still(new THREE.Mesh(G.geo, new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide, vertexShader: `${V} void main() { vP = position; vN = vec3(0.0); gl_Position = leadAt(position); }`, fragmentShader: `${F}
-    void main() { vec3 c = vec3(0.0); if (vK < 0.5) { if (vP.z > 0.28 && length(vP.xy - vec2(0.0, 0.565)) < 0.15) c = vec3(0.2, 0.7, 1.0) * 0.7; else if (vP.y > 1.09) c = vec3(0.1, 0.4, 0.9) * 0.6 * (1.0 - uCr); else if (uCr > 0.5 && vP.z < 0.0 && vP.y > 0.3 && length(vec2(vP.x, lat(vP) * 0.41)) < 0.13) c = vec3(1.0, 0.1, 0.12) * (0.35 + 0.75 * uCore); }
+    void main() { vec3 c = vec3(0.0); if (vK < 0.5) { if (vP.z > 0.28 && length(vP.xy - vec2(0.0, 0.565)) < 0.15) c = vec3(0.2, 0.7, 1.0) * 0.7 * (1.0 - uDead * (0.45 + 0.35 * step(0.3, sin(uTime * 17.0) * sin(uTime * 5.3)))); else if (vP.y > 1.09) c = vec3(0.1, 0.4, 0.9) * 0.6 * (1.0 - uCr); else if (uCr > 0.5 && uDead < 0.5 && vP.z < 0.0 && vP.y > 0.3 && length(vec2(vP.x, lat(vP) * 0.41)) < 0.13) c = vec3(1.0, 0.1, 0.12) * (0.35 + 0.75 * uCore); }
       gl_FragColor = vec4(c + vec3(0.6) * clamp(uWhite + vF, 0.0, 1.0), 1.0); }` })));
   // THE RING at his feet: the exact centre, and his own width the rules judge · his shadow
   const flat = f => still(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { ...U, uAt: { value: new THREE.Vector4() }, uBend: S.uBend, uK: S.uShadow, uNight: S.uNight, uC: { value: new THREE.Vector4(1, 1, 1, 1) } }, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: 'uniform vec4 uAt; uniform float uNear; varying vec2 vQ; void main() { vQ = position.xy * 2.0; vec4 m = viewMatrix * vec4(uAt.x + position.x * uAt.z, 0.02, -uAt.y + position.y * uAt.w, 1.0), k = projectionMatrix * vec4(m.xy, min(m.z + uNear * 0.6, -0.7), 1.0); gl_Position = projectionMatrix * m; gl_Position.z = k.z / k.w * gl_Position.w; }', fragmentShader: `precision highp float; uniform vec4 uC; uniform float uK, uNight; varying vec2 vQ; void main() { float d = length(vQ); if (d > 1.0) discard; ${f} }` })));
@@ -82,29 +84,32 @@ export async function createLeader(S) {
   const at = Array.from({ length: PARTS }, () => ({ m: 0, o: new THREE.Vector3(), v: new THREE.Vector3(), a: new THREE.Vector3(), w: new THREE.Vector3(), t: 0, k: 1 }));
   const mid = Array.from({ length: PARTS }, (_, i) => { const p = i - PLATE0; if (i < 2) return new THREE.Vector3(i ? -0.2 : 0.2, 0.8, 0.05); if (i < 5) return new THREE.Vector3(i === 3 ? 0.2 : i === 4 ? -0.2 : 0, 0.35, i === 2 ? 0.2 : -0.15); if (p < 4) { const a = (p + 0.5) * Math.PI / 2; return new THREE.Vector3(-Math.cos(a) * 0.33, 0.42, Math.sin(a) * 0.33); } return new THREE.Vector3(-0.5, 0.56, 0.3); });
   const root = new THREE.Matrix4(), E = new THREE.Euler(), q0 = new THREE.Matrix4(), q1 = new THREE.Matrix4(), OFF = new THREE.Matrix4().makeScale(0, 0, 0), dir = new THREE.Vector3();
-  let seed = 4711, cracked = false, core = 0, white = 0, mending = 0, ended = 0, gunN = 0, kick = 0, hurt = 0; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  let seed = 4711, cracked = false, core = 0, white = 0, mending = 0, ended = 0, laid = 0, gunN = 0, kick = 0, hurt = 0; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const put = (i, m) => { const p = at[i]; p.m = m; p.t = 0; p.k = 1; p.o.set(0, 0, 0); p.a.set(0, 0, 0); fl[i] = 0; };
   /** a part is thrown off him: outwards from where it sits, up, turning */
   function fling(i, hard, side) { put(i, 1); const p = at[i]; dir.copy(mid[i]).setY(0).transformDirection(root); p.v.set(dir.x * hard * (1.2 + rnd()) + side * hard * 0.5, hard * (0.9 + 0.7 * rnd()), dir.z * hard * (0.8 + 0.6 * rnd())); p.w.set((rnd() - 0.5) * 22, (rnd() - 0.5) * 18, (rnd() - 0.5) * 22); }
   const api = {
     group, glow, tris: G.tris, cracked: () => cracked, gone: () => ended > 0,
     show(on) { group.visible = glow.visible = on; },
-    reset(cr = false) { cracked = !!cr; mending = ended = white = kick = hurt = 0; for (let i = 0; i < PARTS; i++) put(i, i >= PLATE0 && i < GUN0 && cr ? 2 : 0); },
+    reset(cr = false) { cracked = !!cr; laid = mending = ended = white = kick = hurt = 0; for (let i = 0; i < PARTS; i++) put(i, i >= PLATE0 && i < GUN0 && cr ? 2 : 0); },
     /** THE CRACK: four white plates fly off, away from the side it came from */
     crack(side = 0) { cracked = true; mending = 0; white = 0.25; hurt = 0.5; for (let i = 0; i < 4; i++) fling(PLATE0 + i, 3.6, side); },
     /** THE REPAIR: they snap back one by one, then one white flash → how long it takes (s) */
     repair() { if (!cracked) return 0; mending = 1e-4; for (let i = 0; i < 4; i++) { put(PLATE0 + i, 3); at[PLATE0 + i].t = -i * SNAP; } return 3 * SNAP + FLY; },
     /** THE END: he breaks apart */
     end(side = 0) { if (ended) return; ended = 1e-4; white = 0.6; hurt = 9; for (let i = 0; i < PARTS; i++) if (at[i].m !== 2) fling(i, i < 2 ? 2.3 : 4.2, side * 0.8); },
+    /** THE WRECK: the pieces lie where the end card shows them */
+    wreck() { ended = Math.max(ended, 1); laid = 1; white = hurt = 0; }, laid: () => laid > 0,
     kick() { kick = 1; },
     /** ONE FRAME: his place (x, up, ahead), his turn, size, roll + pitch; `s` = { gun 0 – 2, run 0 – 1, roll: how far the ground came back, blink 0 – 1, ring 0 – 1 } → 1 the frame the last plate is back */
     frame(dt, x, y, f, turn, size, roll, pitch, s) {
       const k = size, time = S.uTime.value; let done = 0; kick = Math.max(0, kick - dt * 11); white = Math.max(0, white - dt * 4.5); hurt = Math.max(0, hurt - dt); U.uNear.value = hurt > 0 ? 3.4 : 1.15;   // (in the blow, and as he breaks, he stands before the very thing that hit him)
       gunN = s.gun; core = 0.5 + 0.5 * Math.sin(time * 9); U.uCore.value = core;
-      E.set(pitch, turn, roll, 'YXZ'); root.makeRotationFromEuler(E); root.scale(dir.set(k, k, k)); root.setPosition(x, y, -f); if (ended) ended += dt;
+      E.set(pitch, turn, roll, 'YXZ'); root.makeRotationFromEuler(E); root.scale(dir.set(k, k, k)); root.setPosition(x, y, -f); if (laid) root.makeScale(k, k, k).setPosition(x, 0, -f); if (ended) ended += dt;
       if (mending) { mending += dt; if (mending >= 3 * SNAP + FLY) { mending = 0; cracked = false; white = 1; done = 1; } }
       for (let i = 0; i < PARTS; i++) {
         const p = at[i]; fl[i] = Math.max(0, fl[i] - dt * 6);
+        if (laid) { if (i >= GUN0 ? i - GUN0 !== gunN : i >= PLATE0 && cracked) { M[i].copy(OFF); continue; } const w = WRECK[Math.min(i, GUN0)]; fl[i] = 0; E.set(w[3], w[4], w[5]); q0.makeRotationFromEuler(E); q0.setPosition(w[0], w[1], w[2]); q1.makeTranslation(-mid[i].x, -mid[i].y, -mid[i].z); M[i].multiplyMatrices(root, q0).multiply(q1); continue; }
         if (i >= GUN0 && i - GUN0 !== gunN || p.m === 2) { M[i].copy(OFF); continue; }
         if (p.m === 0) { M[i].copy(root); if (i >= GUN0 && kick > 0) { q0.makeTranslation(0, 0, -0.07 * kick); M[i].multiply(q0); } continue; }
         p.t += dt;
@@ -117,9 +122,9 @@ export async function createLeader(S) {
         if (!ended && p.t > 0.75) p.k = Math.max(0, 1 - (p.t - 0.75) * 4); if (p.k <= 0) { p.m = 2; M[i].copy(OFF); continue; }
         E.set(p.a.x, p.a.y, p.a.z); q0.makeRotationFromEuler(E); q0.scale(dir.set(p.k, p.k, p.k)); q0.setPosition(mid[i].x, mid[i].y, mid[i].z); q1.makeTranslation(-mid[i].x, -mid[i].y, -mid[i].z); q0.multiply(q1); M[i].multiplyMatrices(root, q0); q1.makeTranslation(p.o.x, p.o.y, p.o.z); M[i].premultiply(q1);
       }
-      U.uCr.value = cracked ? 1 : 0; U.uWhite.value = Math.max(white, s.blink || 0); U.uDead.value = 0; U.uPh.value = time * 11; U.uRun.value = ended ? 0 : s.run;
+      U.uCr.value = cracked ? 1 : 0; U.uWhite.value = Math.max(white, s.blink || 0); U.uDead.value = laid; U.uPh.value = time * 11; U.uRun.value = ended ? 0 : s.run;
       const o = cracked ? [0.9, 0.95, 1] : [0.025, 0.05, 0.19]; U.uEdge.value.set(o[0], o[1], o[2]);
-      const h = Math.max(0, 1 - y / 3); shadow.material.uniforms.uAt.value.set(x + 0.08, f - 0.06, 1.25 * k, 1.05 * k); shadow.material.uniforms.uC.value.w = h * (ended ? Math.max(0, 1 - ended * 3) : 1);
+      const h = Math.max(0, 1 - y / 3); shadow.material.uniforms.uAt.value.set(x + 0.08, f - 0.06, (laid ? 3 : 1.25) * k, (laid ? 2.4 : 1.05) * k); shadow.material.uniforms.uC.value.w = h * (laid ? 0.8 : ended ? Math.max(0, 1 - ended * 3) : 1);
       ring.material.uniforms.uAt.value.set(x, f, 1.62, 1.62); const c = ring.material.uniforms.uC.value; if (cracked) c.set(1, 0.2, 0.24, 1); else c.set(0.55, 0.97, 1, 1); c.w = (s.ring == null ? 1 : s.ring) * (ended ? Math.max(0, 1 - ended * 4) : 1); ring.visible = ringG.visible = c.w > 0.01;
       return done;
     },

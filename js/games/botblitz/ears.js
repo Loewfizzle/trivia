@@ -2,6 +2,7 @@
 // ever written back, the rules never know. The stage calls it after every step; the mix proof + the tests call this very same file.
 import { FP, MUL, SUB, UFO, BRUTE, ROGUES, ROCK, STEEL, LASER, ROCK_V, AIM_HELP, ROCK_AT, UF, RO, LIT, MG, MINIGUN } from './tuning.js';
 import { gunOf, isLive, isMega, leftOf, rightOf, colAt, rateNow, resultOf, ST_RUN } from './engine.js';
+import { still } from './fight.js';
 import { CUES, GATE_CUE, EVENT_CUE } from './cues.js';
 
 /** the brute's step as it is drawn (hunters.js): HOP ticks of the run each, a foot lands on the LANDth; the sound's own body comes ~3 ticks in · in his charge one every RUSH ticks */
@@ -47,7 +48,7 @@ export function createEars(cue) {
       break;
     }
     // the army's fire + what it hits
-    fire.gun = run.rt > 0 ? MINIGUN : gunOf(run); fire.hits = run.dk ? 0 : rateNow(run) / 60; fire.mega = isMega(run); fire.wp = run.wp; if (fire.mega && run.wp !== 1 && run.spT > 1 && run.spT % MG.step === 0) cue(CUES.TREAD); cue(CUES.FIRE, fire);
+    fire.gun = run.rt > 0 ? MINIGUN : gunOf(run); fire.hits = run.dk || still(run) ? 0 : rateNow(run) / 60; fire.mega = isMega(run); fire.wp = run.wp; if (fire.mega && run.wp !== 1 && run.spT > 1 && run.spT % MG.step === 0) cue(CUES.TREAD); cue(CUES.FIRE, fire);
     const side = metalOf(run, before); if (side >= 0) cue(CUES.METAL, { side });
     // what stands on the causeway
     roll.near = 0; beam.on = 0; hum.near = 0;
@@ -65,7 +66,7 @@ export function createEars(cue) {
     }
     // (AVALANCHE, P3E: one roar from the shout to the last row — the single rocks' own roll is in it)
     rumble.on = run.ac && run.ae > run.y ? Math.min(1, (run.ae - run.y) / 5000) : 0; if (rumble.on) roll.near = 0; cue(CUES.RUMBLE, rumble);
-    cue(CUES.ROLL, roll); cue(CUES.BEAM, beam); cue(CUES.HUM, hum); heart.on = run.cr ? 1 : 0; cue(CUES.HEART, heart);
+    cue(CUES.ROLL, roll); cue(CUES.BEAM, beam); cue(CUES.HUM, hum); heart.on = run.cr && !still(run) ? 1 : 0; cue(CUES.HEART, heart);
     if (said.size > 200) { const keep = run.rows.length ? run.rows[0].i * 2 : 0; for (const k of said.keys()) if (k < keep) said.delete(k); }
   }
   return { hear, reset };

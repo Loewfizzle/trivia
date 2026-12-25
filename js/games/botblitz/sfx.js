@@ -89,7 +89,7 @@ export function createSfx({ eng = ENGINE, fetchFn = (...a) => fetch(...a), decod
   }
   const sounding = t => { let n = 0; for (const L of G.voices) { let k = 0; for (const v of L) if (!v.off && v.end > t) L[k++] = v; L.length = k; n += k; } return n + loops.size; };
   /** ONE sound: gain (×) · rate · at (s from now) · gap false = it may follow itself at once → true when it started */
-  function play(name, { gain = 1, rate = 1, at = 0, gap = true } = {}) {
+  function play(name, { gain = 1, rate = 1, at = 0, gap = true, end: stop = 0 } = {}) {
     const b = bufs.get(name), M = MIX[name];
     if (!M || !b) return false;
     try {
@@ -100,7 +100,7 @@ export function createSfx({ eng = ENGINE, fetchFn = (...a) => fetch(...a), decod
       const all = sounding(t), L = G.voices[cls];
       if (L.length >= CLASSES[cls].most) end(L.shift(), 0.015);
       else if (all >= VOICES) { let c = G.voices.length - 1; while (c > cls && !G.voices[c].length) c--; if (!G.voices[c].length) return false; end(G.voices[c].shift(), 0.015); }   // (the least important one goes)
-      const src = ctx.createBufferSource(), g = ctx.createGain(), r = rate * (1 + (vary ? vary * stray() : 0)), from = leadIn(b), v = gain * lin(db), long = (b.duration - from) / r, dur = cut ? Math.min(cut, long) : long;
+      const src = ctx.createBufferSource(), g = ctx.createGain(), r = rate * (1 + (vary ? vary * stray() : 0)), from = leadIn(b), v = gain * lin(db), long = (b.duration - from) / r, dur = cut || stop ? Math.min(stop || cut, long) : long;
       src.buffer = b; src.playbackRate.value = r; g.gain.setValueAtTime(v, t0);
       if (dur < long) { g.gain.setValueAtTime(v, t0 + dur * 0.4); g.gain.linearRampToValueAtTime(0, t0 + dur); }
       restate(cls, t); src.connect(g); g.connect(G.bus[cls]); src.start(t0, from); if (dur < long) src.stop(t0 + dur + 0.01);

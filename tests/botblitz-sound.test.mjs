@@ -21,10 +21,11 @@ const DIR = 'assets/botblitz/sound/';
 test('THE FILES: every sound of the set is there, small, as built; every one has its place in the mix; nothing built for later is ever asked for', () => {
   const names = Object.keys(SET), later = Object.keys(LATER), all = [...names, ...later].sort();
   assert.deepEqual(readdirSync(url(DIR)).filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)).sort(), all);
-  assert.deepEqual(Object.keys(MIX).sort(), names.slice().sort(), 'the mix = the wired set'); assert.equal(names.length, 57); assert.equal(later.length, 8);
+  assert.deepEqual(Object.keys(MIX).sort(), names.slice().sort(), 'the mix = the wired set'); assert.equal(names.length, 65); assert.equal(later.length, 0);
   let kb = 0; for (const n of names) { const s = statSync(url(`${DIR}${n}.mp3`)).size; assert.ok(s < 45_000, `${n}: ${s}`); kb += s / 1024; }
   // (P3E: 800 → 890 on purpose: the owner's two new words + the avalanche's roar are 84 KB)
-  assert.ok(kb < 890, `${kb.toFixed(0)} KB for the game`);
+  // (P3F: 890 → 1,080 on purpose, the owner's number: THE BOSS's six sounds + two words are 180 KB)
+  assert.ok(kb < 1080, `${kb.toFixed(0)} KB for the game`);
   for (const [n, f] of Object.entries({ ...SET, ...LATER })) { assert.ok(Math.abs(f.phone + 20) < (n === 'alone-heart' ? 3 : 2.6), `${n}: one loudness (${f.phone} dB)`); assert.equal(!!f.loop, ['gun-minigun', 'rock-roll', 'saucer-beam', 'laser-hum', 'alone-heart', 'avalanche-rumble'].includes(n)); }
   const js = readdirSync(url('js/games/botblitz/')).filter(f => f.endsWith('.js') && f !== 'sfx-set.js').map(f => read(`js/games/botblitz/${f}`)).join('\n');
   assert.doesNotMatch(js, /\bLATER\b/); for (const n of later) assert.ok(!js.includes(`'${n}'`), `${n} is not wired yet`);
@@ -168,7 +169,7 @@ function desk({ fail = [], unlocked = true, effects = true } = {}) {
 }
 
 test('THE PLAYER: all of it fetched + decoded before a run, addresses that change with the files; a missing or broken file, a locked or muted phone = silence, nothing queued, nothing thrown', async () => {
-  const S = desk({ fail: ['gate-ding'] }); assert.equal(await S.sfx.load(), 55); assert.equal(S.asked.length, 57); for (const u of S.asked) { assert.match(u, new RegExp(`\\?v=${SET_V}$`)); assert.ok(existsSync(url(`${DIR}${u.match(/([a-z0-9-]+)\.mp3/)[1]}.mp3`))); }
+  const S = desk({ fail: ['gate-ding'] }); assert.equal(await S.sfx.load(), 63); assert.equal(S.asked.length, 65); for (const u of S.asked) { assert.match(u, new RegExp(`\\?v=${SET_V}$`)); assert.ok(existsSync(url(`${DIR}${u.match(/([a-z0-9-]+)\.mp3/)[1]}.mp3`))); }
   assert.equal(S.sfx.play('gate-ding'), false); assert.equal(S.sfx.play('gate-bad'), false); assert.equal(S.sfx.play('no-such'), false); assert.equal(S.sfx.play('gate-flip'), true); assert.equal(S.srcs.length, 1);
   S.unlocked = false; assert.equal(S.sfx.play('rock-boom'), false); assert.equal(S.sfx.loop('gun-minigun', 1), false); S.unlocked = true; S.effects = false; assert.equal(S.sfx.play('rock-boom'), false); S.effects = true; assert.equal(S.srcs.length, 1, 'nothing was kept for later');
   S.sfx.on = false; assert.equal(S.sfx.play('rock-boom'), false); assert.equal(S.playing(), 0, 'off = everything stops'); S.sfx.on = true; assert.equal(S.sfx.play('rock-boom'), true);

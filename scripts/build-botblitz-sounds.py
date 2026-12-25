@@ -28,11 +28,11 @@ WIRED = '''gate-ding 1, gate-flip 1, gate-good 2, gate-bad 2, gate-metal 1, gun-
  mega-join 2, mega-stomp 3, mega-cannon 1, mega-burst 1, say-megabot A, laser-hum 1, laser-slice 1,
  ship-arrive 1, ship-bank 2, zone-warp 1, armor-crack 1, armor-fix 1, alone-heart 1,
  missile-lock 2, missile-fire 1,
- say-avalanche A, avalanche-rumble 2, say-rampage A'''
-# built, never loaded: the boss + OVERTIME (later passes)
-LATER = '''boss-enter 1, boss-charge 1, boss-laser 3,
- boss-claw-break 2, boss-hit 1, boss-boom 3, say-boss A2, say-overtime A4'''
-parse = lambda t: [tuple(x.split()) for x in t.replace('\n', ' ').split(',')]
+ say-avalanche A, avalanche-rumble 2, say-rampage A,
+ boss-enter 1, boss-charge 1, boss-laser 3, boss-claw-break 2, boss-hit 1, boss-boom 3, say-boss A2, say-overtime A4'''
+# built, never loaded (a later pass's): none since THE BOSS + OVERTIME moved up (P3F)
+LATER = ''
+parse = lambda t: [tuple(x.split()) for x in t.replace('\n', ' ').split(',') if x.strip()]
 EVEN = {'rock-roll', 'avalanche-rumble'}
 META = {x['id']: x for x in json.load(open(os.path.join(SRC, 'picker.json'), encoding='utf-8'))}
 FX = 'asetrate=48000*0.94,aresample=48000,atempo=1.0638,acompressor=threshold=-20dB:ratio=4:attack=3:release=90:makeup=2,asoftclip=type=tanh:threshold=0.7,aecho=0.85:0.6:70|130|210:0.28|0.18|0.1,apad=pad_dur=0.35'
@@ -150,6 +150,6 @@ out = ['// BOT BLITZ — THE SOUND SET (docs/botblitz.md "THE SOUND"). GENERATED
        '// it against the files). dur = seconds · phone = its loudest moment through a phone\'s speaker, dB · loop = [where a seamless window starts, how long it is] (s).',
        f"export const SET_V = '{v}';", '/** the sounds of the game as it is */', 'export const SET = Object.freeze({']
 line = lambda r: f"  '{r['name']}': Object.freeze({{ dur: {r['dur']}, phone: {r['phone']}, loop: {json.dumps(r['loop'])} }}),"
-out += [line(r) for r in rows if not r['later']] + ['});', '/** built for later passes (the boss, OVERTIME): never loaded */', 'export const LATER = Object.freeze({'] + [line(r) for r in rows if r['later']] + ['});', '']
+out += [line(r) for r in rows if not r['later']] + ['});', '/** built for later passes: never loaded (none now) */', 'export const LATER = Object.freeze({'] + [line(r) for r in rows if r['later']] + ['});', '']
 open(JS, 'w', encoding='utf-8', newline='\n').write('\n'.join(out))
 print(f'THE GAME: {sum(1 for r in rows if not r["later"])} files, {total[0] / 1024:.0f} KB · LATER: {sum(1 for r in rows if r["later"])} files, {total[1] / 1024:.0f} KB -> {JS}')
