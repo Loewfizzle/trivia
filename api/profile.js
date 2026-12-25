@@ -97,7 +97,7 @@ export async function profileAction(uid, body, ip = '', now = Date.now(), req = 
   // (SIDEWAYS — THE OLD BOARD BACK: YOUR TABLE / a rank on the SIDEWAYS board → v14's rows carried in first, once — api/_lib/sw-carry.js)
   if ((body.action === 'table' && body.b === SW_CARRY.to) || (body.action === 'ranks' && Array.isArray(body.boards) && body.boards.includes(SW_CARRY.to))) await swCarry(now);
   switch (body.action) {
-    case 'ensure': { const r = await ensureProfile(uid, { name: body.name, avatar: body.avatar, color: body.color, nokey: body.nokey === true }, now, ip); if (r && r.pid) await noteSeen(r.pid, ip, now); return r; }   // (CITY I — SECOND ACCOUNTS: the hashed address noted at the sign-in — api/_lib/seen.js)
+    case 'ensure': { const r = await ensureProfile(uid, { name: body.name, avatar: body.avatar, color: body.color, nokey: body.nokey === true }, now, ip); if (r && r.pid) await noteSeen(r.pid, ip, now); const tests = r && r.pid ? await testsOf(r.pid) : []; return tests.length ? { ...r, tests } : r; }   // (CITY I — SECOND ACCOUNTS: the hashed address noted at the sign-in — api/_lib/seen.js)
     case 'me': {
       const pid = await mine(uid);
       let [profile, stats, priv] = await Promise.all([publicProfile(pid), val(`pstats/${pid}`), privateInfo(pid)]);

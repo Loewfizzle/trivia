@@ -6,6 +6,6 @@ export { GAME_ACC } from '../core/marks.js';
 export function markSvg(game, cls = 'nd-shelf-mark', day = false) {
   const m = markFor(game), w = (m && m.w) || 7;
   const p = (t, c, sw) => `<path d="${t.d}" style="stroke:${c};fill:none;stroke-width:${sw};stroke-linecap:round;stroke-linejoin:round"/>`;
-  const tubes = ((m && m.tubes) || []).map(t => (day && t.o ? p(t, t.o, (t.w || w) + 3) : '') + p(t, t.col, t.w || w)).join('');
+  const tubes = ((m && m.tubes) || []).map(t => (day && t.o ? p(t, t.o, (t.w || w) + 3) : '') + p(t, t.col, t.w || w)).join('') + ((m && m.tubes) || []).filter(t => t.core).map(t => p(t, '#eaf8ff', t.core)).join('');   // (`core`: BOT BLITZ's alone)
   return `<svg viewBox="0 0 100 100" aria-hidden="true" class="${cls}">${tubes}</svg>`;
 }

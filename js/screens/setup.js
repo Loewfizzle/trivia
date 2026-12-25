@@ -16,11 +16,12 @@ export function createSetup() {
   let els = {};
 
   let game = null;   // (PLAY NOW: the game the card was for — 'solo' plays it after; 'host' opens the room with it picked)
-  let soloWant = null;   // (PD-6: the solo button's settings — { mode })
+  let test = null, soloWant = null;   // (PD-6: the solo button's settings — { mode })
   function mount(el, st) {
     mode = st.setupMode;
     game = st.setupGame || null;
     soloWant = st.setupSolo || null;   // (PD-6: the GAME CARD's solo button that sent a guest here — its mode)
+    test = st.setupTest || null;   // (BOT BLITZ P4D — A FRIEND'S SIGN-UP inside his invitation: { done(profile) })
     const saved = loadProfile() || {};
     // THE VAULT 2C — ONE EMBLEM SYSTEM, ONE PLACE: the shape is picked here ONCE (sign-up — nothing saved on this device yet); afterwards it
     // changes only in CUSTOMIZE (the profile's CUSTOMIZE YOUR CARD). EDIT PROFILE = the name + the colour.
@@ -59,10 +60,10 @@ export function createSetup() {
     }
     els.preview = h('div.preview');
     els.go = h('button.btn.btn-primary.btn-xl.btn-block', { type: 'button', onclick: submit },
-      h('span', mode === 'host' ? 'CREATE ROOM' : mode === 'solo' ? 'PLAY NOW' : mode === 'edit' ? 'SAVE' : 'CONNECT'));
+      h('span', mode === 'host' ? 'CREATE ROOM' : mode === 'solo' ? 'PLAY NOW' : mode === 'edit' ? 'SAVE' : test ? 'JOIN THE TEST' : 'CONNECT'));
 
     el.append(
-      h('header.bar',
+      test ? '' : h('header.bar',
         h('button.icon-btn', { type: 'button', 'aria-label': 'Back', onclick: () => { try { sessionStorage.setItem('nd:back', '1'); } catch { /* fine */ } setState({ view: 'title' }); } }, '‹'),
         h('div.bar-title', mode === 'host' ? 'HOST // NEW ROOM' : mode === 'solo' ? 'SOLO // PLAY NOW' : mode === 'edit' ? 'PROFILE // EDIT' : 'JOIN // ENTER CODE')),
       h('div.form',
@@ -76,7 +77,7 @@ export function createSetup() {
     renderPicks();
     // (THE VAULT 1A — BRING YOUR CARD: nothing saved on this device → a member brings their card instead of starting over)
     lazyImport(import('../profile/bring.js'), '../profile/bring.js', import.meta.url).then(B => {
-      if (!B.nothingSaved() || !els.byc) return;
+      if (test || !B.nothingSaved() || !els.byc) return;
       B.bringCss();
       els.byc.replaceChildren(h('button.byc-chip-go.setup-byc-go', { type: 'button', onclick: () => B.openBring({ onDone: r => { profile = { name: r.profile.n, color: r.profile.c || profile.color, avatar: r.profile.a || profile.avatar }; els.name.value = profile.name; renderPicks(); els.byc.replaceChildren(); } }) }, h('span', 'ALREADY A MEMBER?'), h('b', 'BRING YOUR CARD ›')));
     }).catch(() => {});
@@ -112,6 +113,7 @@ export function createSetup() {
     }
     const p = { ...profile, name };
     saveProfile(p);
+    if (test) { sfx('lock'); test.done(p); return; }
     lazyImport(import('../profile/me.js'), '../profile/me.js', import.meta.url).then(m => m.syncMe()).catch(() => {}); // the global profile follows (renames: once a day)
     if (mode === 'edit') { sfx('lock'); try { sessionStorage.setItem('nd:back', '1'); } catch { /* fine */ } setState({ view: 'title' }); return; }
     // (PLAY NOW — a guest's first PLAY NOW: the name saved, then straight into the solo run — host.js#playSolo opens its own room)

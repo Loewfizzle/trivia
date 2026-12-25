@@ -537,13 +537,15 @@ async function boot() {
 
   setState({ invite: inviteCode() });
   render(state);
+  // (BOT BLITZ P4D — A FRIEND'S TEST LINK, #test=…: index.html took it out of the address; its card stands over the boot screen, never waits for the city)
+  window.__nsTestGo = () => { if (window.__nsTest != null) lazyImport(import('./profile/test-link.js'), './profile/test-link.js', import.meta.url).then(m => m.openTest()).catch(() => {}); }; window.__nsTestGo();
   // (SHELL 2.0 B2 — THE MUSIC's IDLE CUTOFF: 5 h with no tap / key / scroll → the music fades + one message; never during a match in a room)
   lazyImport(import('./audio/idle.js'), './audio/idle.js', import.meta.url).then(m => m.startIdleCutoff({ inMatch: () => !!(state.code && state.game && state.meta && state.meta.status === 'playing'), say: line => toast(line, 'info', { ms: 24 * 3600e3 }) })).catch(() => {});
   // (SHELL 2.0 B2 — THE GIFT's REVEAL: a gift card given by the owner waits on the server → one light check once the title is up)
   setTimeout(() => { lazyImport(import('./profile/gift-reveal.js'), './profile/gift-reveal.js', import.meta.url).then(m => m.checkGift()).catch(() => {}); }, 6000);
   // First-time visitors: show the title first, then start the Firebase SDK (~120 KB) once it has painted —
   // nothing on the title needs it (HOST/JOIN wait for firebaseReady). Returning players reconnect right away.
-  if (!resuming) { await dismissBoot(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); }
+  if (!resuming && window.__nsTest == null) { await dismissBoot(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); }
   if (!isConfigured) {
     dismissBoot();
     stage.replaceChildren(h('section.screen.screen-in.boot-screen',

@@ -281,7 +281,7 @@ ${glow('sw-glow', 2.4)}</defs>
 // box (`c` — its middle in the 0 … 100 box) at a scale that fills the tile like the newer four (`k`). Reads at the tile's 72 pt.
 function markTile(id, { bg, c, k }) {
   const M = MARKS[id], W = M.w || 7, gid = `${id.slice(0, 2)}m-glow`;
-  const tubes = M.tubes.map(t => `<path d="${t.d}" stroke="${t.col}" stroke-width="${(t.w || W) + 4}" opacity="0.5" filter="url(#${gid})"/><path d="${t.d}" stroke="${t.col}" stroke-width="${t.w || W}"/>`).join('');
+  const tubes = M.tubes.map(t => `<path d="${t.d}" stroke="${t.col}" stroke-width="${(t.w || W) + 4}" opacity="0.5" filter="url(#${gid})"/><path d="${t.d}" stroke="${t.col}" stroke-width="${t.w || W}"/>`).join('') + M.tubes.filter(t => t.core).map(t => `<path d="${t.d}" stroke="#eaf8ff" stroke-width="${t.core}"/>`).join('');
   return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
 <radialGradient id="${id.slice(0, 2)}m-bg" cx="0.5" cy="0.3" r="0.9"><stop offset="0" stop-color="${bg[0]}"/><stop offset="0.6" stop-color="${bg[1]}"/><stop offset="1" stop-color="${bg[2]}"/></radialGradient>
 ${M.small ? glow(gid, 2.4).replace(/x=.*?height="200%"/, 'filterUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"') : glow(gid, 2.4)}</defs>
@@ -293,7 +293,7 @@ export const MARK_TILES = Object.freeze({
   overclock: { bg: ['#2a1206', '#120804', '#050302'], c: [50, 57.5], k: 1.24 },   // (OVERDRIVE's warm dark under the blue sweep + the hot redline)
   prism: { bg: ['#16203f', '#0a0f24', '#04050d'], c: [49.5, 45], k: 0.94 },      // (the night's cool blue under the white beam + its spectrum)
   holdem: { bg: ['#0e3322', '#06170f', '#020705'], c: [49, 47], k: 1.22 },       // (the casino's felt under the gold card + the cream spade)
-  botblitz: { bg: ['#0d2450', '#071028', '#03050f'], c: [50, 46.5], k: 1.12 },   // (P4A: the night of his first zone behind the leader's head)
+  botblitz: { bg: ['#0d2450', '#071028', '#03050f'], c: [50, 49.3], k: 1.1 },   // (P4D: THE SQUAD on the night of his first zone)
   borderline: { bg: ['#0c1f44', '#060f26', '#02040c'], c: [50, 50], k: 1.0 },    // (BORDERLINE MULTIPLAYER 1 — deep space under the earth)
 });
 const OVERCLOCK = markTile('overclock', MARK_TILES.overclock), PRISM = markTile('prism', MARK_TILES.prism), HOLDEM = markTile('holdem', MARK_TILES.holdem), BOTBLITZ = markTile('botblitz', MARK_TILES.botblitz), BORDERLINE = markTile('borderline', MARK_TILES.borderline);

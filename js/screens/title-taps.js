@@ -1,5 +1,5 @@
 import { openSheet } from '../ui/sheet.js';
-import { GAMES, MIN_PLAYERS, MAX_PLAYERS, isOwnerTest } from '../config.js';
+import { GAMES, MIN_PLAYERS, MAX_PLAYERS, isOwnerTest, isFriendTest } from '../config.js';
 import { toast } from '../ui/toast.js';
 import { sfx } from '../audio/sfx.js';
 import { openHelp } from '../ui/help-open.js';
@@ -297,6 +297,7 @@ export function createTaps(T) {
           // (THE DROP B add-on: ONE plain quiet line — "SOLO · 2–8 PLAYERS · ABOUT 5 MIN" — never two pills)
           h('p.nd-pv-meta', [m.players, m.mins ? m.mins.replace('≈', 'ABOUT') : null].filter(Boolean).join(' · '), padOk(g) ? padMark() : null)),
         actions,
+        isFriendTest(g.id) ? h('p.nd-card-note', { style: { 'font-size': '13px' } }, 'YOUR TEST RUNS ARE SAVED FOR 30 DAYS') : null,
         h('div.nd-pv-actions',
           h('button.nd-card-help', { type: 'button', onclick: () => { close(); openHelp(g.id); } }, h('span', 'HOW TO PLAY'), h('i', { 'aria-hidden': 'true' }, ' ›'))),   // (a quiet link — the two PLAY actions lead)
         topThree(g, () => close()))] });
@@ -314,6 +315,7 @@ export function createTaps(T) {
   }
   // (the old name — the games' tiles + the signs opened this; THE GAME CARD replaces it)
   const preview = gameCard;
+  globalThis.__nsGameCard = id => { const g = GAMES.find(x => x.id === id); if (T.destroyed || !g) return false; gameCard(g); return true; };   // (BOT BLITZ P4D: a friend's link ends on the game's card — profile/test-link.js)
 
   // THE GAME CARD's POSTERS (THE OLD REDS, Nov 29: ui/game-art.js, 34 KB of drawings no first picture needs, is fetched after the reveal — warmArtSoon)
   let posters = null, postersAsk = null;

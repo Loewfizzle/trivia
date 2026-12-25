@@ -98,6 +98,18 @@
        then it recovers: the app reveals what is ready (window.__bootOut — app.js), else ONE reload (once a session, never a loop), else
        TAP TO TRY AGAIN. The hang watch: a tiny worker beating from here (the city's scene feeds it its snapshot later — harbor/report.js). -->
   <script>
+  // BOT BLITZ P4D — THE PRIVATE TEST LINK (#test=…): out of the address bar at once, kept for this tab until js/profile/test-link.js used it
+  (function (W, K) {
+    function take() {
+      var m = /^#test=([\w-]{0,64})/.exec(location.hash);
+      if (m) { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* old browser */ } W.__nsTest = m[1]; try { sessionStorage.setItem(K, m[1]); } catch (e) { /* this page only */ } }
+      else if (W.__nsTest == null) { try { W.__nsTest = sessionStorage.getItem(K); } catch (e) { /* none */ } }
+      return m;
+    }
+    take(); addEventListener('hashchange', function () { if (take() && W.__nsTestGo) W.__nsTestGo(); });
+  })(window, 'nd:test');
+  </script>
+  <script>
   (function () {
     var bundleSeen = 0;   // (THE FIRST-VISIT BUNDLE's bytes arriving = the boot still arriving)
     var W = window, D = document, LIMIT = 12000, RK = 'ns:boot-re', T0 = Date.now(), errs = [], stage = 'html', vis = 0, lastT = T0, done = false, sent = false, acted = 0, snapFn = null, hw = null, did = '', armedAt = -1, WAYOUT = 6000, gatesFn = null, IS_RELOAD = false, resN = 0, grewVis = 0, growT = 0, slowSent = false, STALL_MS = 4000, HARD_MS = 45000, cityAt = -1, CITY_OWN_MS = 8000;

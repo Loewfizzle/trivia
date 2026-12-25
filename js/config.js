@@ -106,12 +106,16 @@ export const DAILIES = [
 export const gameRow = id => GAMES.find(g => g.id === id) || DAILIES.find(g => g.id === id) || null;
 
 /** WINDOWS: can a match of this game start? (the one switch: GAMES[].playable) */
-export const isPlayable = id => !!GAMES.find(g => g.id === id && (g.playable || (g.preview && (localPreview() || ownerPhone))));
+export const isPlayable = id => !!GAMES.find(g => g.id === id && (g.playable || (g.preview && (localPreview() || isOwnerTest(id)))));
 /** HE8 — THE OWNER'S LIVE TEST (a `preview` game on the owner's phone only) — its notes: docs/harbor/boot-headers.md "js/config.js" */
 let ownerPhone = false;
 export const setOwnerPhone = on => { ownerPhone = !!on; };
 /** HE8: is this game offered to THIS phone only as the owner's TEST (built, not yet playable)? */
-export const isOwnerTest = id => ownerPhone && !!GAMES.find(g => g.id === id && !g.playable && g.preview);
+export const isOwnerTest = id => (ownerPhone || testing.has(id)) && !!GAMES.find(g => g.id === id && !g.playable && g.preview);
+/** BOT BLITZ P4D — A FRIEND'S PRIVATE TEST: the hidden games THIS player tests, from the server's answer (docs/botblitz.md) — `asked`: when; an older answer never undoes a newer one */
+const testing = new Set(); let toldAt = 0;
+export const isFriendTest = id => testing.has(id) && isOwnerTest(id);
+globalThis.__nsTester = (ids, asked = Date.now()) => { if (asked < toldAt) return; toldAt = asked; testing.clear(); for (const id of ids || []) testing.add(id); };
 /** HE3 — a game still being built starts only on a LOCAL emulator page (localhost / 127.0.0.1 + ?emu) that asks for it: `&preview=1` in the
  *  host's link, or the E2E's own switch (window.__nsPreview) — a plain emulator page (the smoke test) still can't start it */
 function localPreview() {

@@ -27,6 +27,8 @@ export const myKey = () => loadKey();
 export const notes = () => loadNotes();
 export function setNotes(patch) { const n = { ...loadNotes(), ...patch }; saveNotes(n); try { window.dispatchEvent(new Event('ns:notes')); } catch { /* fine */ } return n; }   // (LOBBY 2.0 A: the key pop-up's dot follows)
 
+// (BOT BLITZ P4D — THE PRIVATE TEST: the hidden games this player tests, if any — config.js's hub; `asked` = when this phone asked)
+const learn = (r, asked) => { if (globalThis.__nsTester) globalThis.__nsTester((r && r.tests) || [], asked); };
 function store(pid, profile) {
   const was = loadMe();
   saveMe({ uid: state.uid, pid, profile, at: Date.now() });
@@ -63,14 +65,14 @@ export function syncMe() {
   syncing = (async () => {
     try {
       await firebaseReady;
-      const r = await api('profile', { action: 'ensure', name: p.name, avatar: p.avatar, color: p.color,
+      const asked = Date.now(), r = await api('profile', { action: 'ensure', name: p.name, avatar: p.avatar, color: p.color,
         ...(!loadKey() && !loadNotes().pkIn && !(loadNotes().oldKeys || []).length ? { nokey: true } : {}) });   // (Dec 22: the answer that carried this new card's key may never have arrived — profiles.js#firstKeyAgain)
       if (r.key) {
         // (a NEW profile while a key is already on this device: keep the device's key + its "saved" note; the new key waits aside)
         if (loadKey() && normalizeKey(loadKey()) !== normalizeKey(r.key)) { setNotes({ heldNew: r.key }); setState({ keyOffer: keyOffer() }); }
         else { saveKey(r.key); setNotes({ saved: false }); }
       }
-      store(r.pid, r.profile);
+      store(r.pid, r.profile); learn(r, asked);
       if (r.rename && r.rename.blocked && !sessionStorage.getItem('pf:renote')) {
         try { sessionStorage.setItem('pf:renote', '1'); } catch { /* fine */ }
         toast('Board names change once a day', 'info', { ms: 5200, sub: `You’re still ${r.profile.n}#${r.profile.t} on the board.` });
@@ -128,7 +130,7 @@ export function adoptCard(r, raw = null) {
   if (raw) saveKey(formatKey(raw)); else if (!same) saveKey(null);
   saveNotes({ ...n0, saved: raw ? true : !!(same && n0.saved), pkIn: raw ? null : Date.now(), heldNew: null, oldKeys: [...(n0.oldKeys || []).filter(k => !prevs.includes(k) && (!raw || normalizeKey(k) !== raw)), ...prevs].slice(-3) });
   setState({ keyOffer: null });
-  store(r.pid, r.profile);
+  store(r.pid, r.profile); learn(null, Date.now()); fetchMe().catch(() => {});   // (another player on this phone: what he tests is asked anew)
   // the room name / avatar / colour follow the restored profile
   const local = loadProfile() || {};
   saveProfile({ ...local, name: r.profile.n, avatar: r.profile.a, color: r.profile.c });
@@ -162,8 +164,8 @@ export async function setShown(on) {
 
 /** Profile + stats for the profile screen. */
 export async function fetchMe() {
-  const r = await api('profile', { action: 'me' });
-  store(r.pid, r.profile);
+  const asked = Date.now(), r = await api('profile', { action: 'me' });
+  store(r.pid, r.profile); learn(r, asked);
   if (r.priv && typeof r.priv.cb === 'boolean') lazyImport(import('../ui/colorblind.js'), '../ui/colorblind.js', import.meta.url).then(m => m.adoptProfileCb(r.priv.cb)).catch(() => {});   // (SHELL 2.0 B1)
   return r;
 }
