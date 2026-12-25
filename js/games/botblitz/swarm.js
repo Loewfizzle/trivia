@@ -22,6 +22,12 @@ export const FIRE = Object.freeze([{ rate: 4.6, w: 1.7, l: 0.7, k: 1.15 }, { rat
 const LANE = LANE_HALF / FP - 0.2, GAP = 0.56, ROW = 0.74, LONG = LONG_P / 100;
 /** the pack: `n` places round (0, 0), nearest first — [x0, f0, x1, f1 …]; longer than wide */
 export function packSlots(n = MOST, gap = GAP, row = ROW) {
+  const L = lattice(gap, row), out = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { out[i * 2] = L[i][0]; out[i * 2 + 1] = L[i][1]; }
+  return out;
+}
+/** every place of the one grid they all stand on (rows + files, each a little off), nearest the middle first: [x, f, how far out, file, row] */
+function lattice(gap, row) {
   const L = [], r = 14;
   let k = 1;
   const rnd = () => { k = (k * 16807) % 2147483647; return k / 2147483647 - 0.5; };
@@ -29,19 +35,18 @@ export function packSlots(n = MOST, gap = GAP, row = ROW) {
     const x = (i + (j & 1) * 0.5) * gap + rnd() * gap * 0.26, f = j * row + rnd() * row * 0.34;
     // (a soft, uneven edge: never a drawn circle)
     const an = Math.atan2(f, x), e = 1 + 0.07 * Math.sin(an * 3 + 0.8) + 0.05 * Math.sin(an * 5 + 2.1) + rnd() * 0.1;
-    L.push([x, f, (x * x + (f / LONG) * (f / LONG)) * e]);
+    L.push([x, f, (x * x + (f / LONG) * (f / LONG)) * e, (i + (j & 1) * 0.5) * gap, j]);
   }
-  L.sort((a, b) => a[2] - b[2]);
-  const out = new Float32Array(n * 2);
-  for (let i = 0; i < n; i++) { out[i * 2] = L[i][0]; out[i * 2 + 1] = L[i][1]; }
-  return out;
+  return L.sort((a, b) => a[2] - b[2]);
 }
-/** THE TAIL's places: as wide as the shape in front of it, straight back, row after row (the first ones fill its two round corners at the back) — [x as a share of the half width, f in units] …, as dense as the crowd is at WIDE bots */
+/** THE TAIL's places (P4C: no hole behind the crowd): the SAME grid goes on — every place of it from his own row back that the crowd has not taken, as wide as the crowd at its widest: first its two shoulders
+ *  fill up, then row after row straight back, in step with the rows in front of them — [x as a share of the half width, f in units] … */
 export function tailSlots(n = MOST - PACK) {
-  const W = halfWidth(WIDE) / FP, B = halfLength(WIDE) / FP, dx = GAP * 0.93, df = ROW * 0.93, out = new Float32Array(n * 2), side = W - 0.3; let k = 0, q = 7;
+  const W = halfWidth(WIDE) / FP, out = new Float32Array(n * 2), took = new Set(); let k = 0, q = 7;
   const rnd = () => { q = (q * 16807) % 2147483647; return q / 2147483647 - 0.5; };
-  for (let j = 0; k < n; j++) { const f = -1.3 - j * df, m = Math.floor((side - (j & 1) * dx / 2) / dx), L = []; for (let i = -m - (j & 1); i <= m; i++) L.push((i + (j & 1) * 0.5) * dx);
-    L.sort((a, b) => Math.abs(a) - Math.abs(b)); for (const x of L) { const e = x * x / (W * W) + f * f / (B * B); if (e < 0.86 || k >= n) continue; out[k * 2] = (x + rnd() * dx * 0.24) / W; out[k * 2 + 1] = f + rnd() * df * 0.3; k++; } }
+  for (const p of lattice(GAP, ROW).slice(0, PACK)) took.add(`${p[3].toFixed(2)} ${p[4]}`);
+  for (let j = 0; k < n; j--) { const L = []; for (let i = -9; i <= 9; i++) { const x = (i + (j & 1) * 0.5) * GAP; if (Math.abs(x) < W - 0.12 && !took.has(`${x.toFixed(2)} ${j}`)) L.push(x); }
+    L.sort((a, b) => Math.abs(a) - Math.abs(b)); for (const x of L) if (k < n) { out[k * 2] = (x + rnd() * GAP * 0.22) / W; out[k * 2 + 1] = j * ROW + rnd() * ROW * 0.24; k++; } }
   return out;
 }
 export const IN = 0, COMING = 1, GONE = 2, EXTRA = 3, LIFTED = 4, WALLED = 5;
@@ -55,11 +60,12 @@ export const BY_SIDE = 0, BY_BEAM = 1, BY_POINT = 2, BY_CUT = 3, BY_BURN = 4, BY
 /** createSwarm({ P, F }) — P / F = the mesh's own arrays (botmesh.js: x, y, ahead, phase · turn, size, flash, tumble) */
 export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   const SL = packSlots(PACK), TL = tailSlots();
-  // (THE TAIL FOLLOWS HIM: each of its rows goes where he went — his places by how far the rocks have rolled past him since: so what he went round is never swung through)
-  const PATH = 512, pD = new Float32Array(PATH), pX = new Float32Array(PATH), STEPS = 26, SPAN = 0.5, wayX = new Float32Array(STEPS + 1), wayL = new Float32Array(STEPS + 1), wayR = new Float32Array(STEPS + 1), HEAD = 0.8; let pN = 0, gone = 0;
+  // (THE TAIL FOLLOWS HIM: each of its rows behind the crowd's own end goes where he went — his places by how far the rocks have rolled past him since: so what he went round is never swung through)
+  const PATH = 512, pD = new Float32Array(PATH), pX = new Float32Array(PATH), STEPS = 30, SPAN = 0.5, wayX = new Float32Array(STEPS + 1), wayL = new Float32Array(STEPS + 1), wayR = new Float32Array(STEPS + 1), HEAD = 2.9, SHEAR = 0.5;   // (SHEAR, P4C: so far at most a row stands aside of the one half a unit before it — however hard he swings, the army never tears)
+  let pN = 0, gone = 0;
   function lay(at) { pN = 0; gone = 0; pX.fill(at); pD.fill(-1e9); wayX.fill(at); }
   function way(ax, n0) {
-    let i = pN - 1, seen = 1; for (let j = 0; j <= STEPS; j++) { const D = gone - Math.max(0, j * SPAN - HEAD); while (seen < PATH - 1 && i > 0 && pD[i & (PATH - 1)] > D) { i--; seen++; } const X = i < 0 ? ax : pX[i & (PATH - 1)]; wayX[j] = X; wayL[j] = leftOf(n0, X * FP) / FP; wayR[j] = rightOf(n0, X * FP) / FP; }
+    let i = pN - 1, seen = 1; for (let j = 0; j <= STEPS; j++) { const D = gone - Math.max(0, j * SPAN - HEAD); while (seen < PATH - 1 && i > 0 && pD[i & (PATH - 1)] > D) { i--; seen++; } const X0 = i < 0 ? ax : pX[i & (PATH - 1)], P0 = j ? wayX[j - 1] : ax, X = Math.max(P0 - SHEAR, Math.min(P0 + SHEAR, X0)); wayX[j] = X; wayL[j] = leftOf(n0, X * FP) / FP; wayR[j] = rightOf(n0, X * FP) / FP; }
   }
   const x = new Float32Array(CAP), f = new Float32Array(CAP), y = new Float32Array(CAP), vx = new Float32Array(CAP), vf = new Float32Array(CAP), vy = new Float32Array(CAP);
   const ph = new Float32Array(CAP), lag = new Float32Array(CAP), age = new Float32Array(CAP), wait = new Float32Array(CAP), fl = new Float32Array(CAP), spin = new Float32Array(CAP), big = new Float32Array(CAP);

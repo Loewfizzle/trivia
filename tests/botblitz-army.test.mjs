@@ -5,9 +5,11 @@ import assert from 'node:assert/strict';
 import { createRun, step, steer, replay, isOver, hashOf, resultOf, saveState, halfWidth, halfLength, reachOf, reachAt, longOf, ST_OUT } from '../js/games/botblitz/engine.js';
 import { approach, colsOf } from '../js/games/botblitz/army.js';
 import * as K from '../js/games/botblitz/tuning.js';
+const { FP } = K;
 import { planAt, rowAt, firstOf, lenOf, sectorOf, isRide, handOf, handAt, miniOf, lineOf, speedOf, avalancheBeats, megaBeats, ufoBeats, bruteBeats, gunBack, tempoOf, SHUFFLED, BOSS_K, BOSS_ARMY, STRESS_SEED, ONLY } from '../js/games/botblitz/course.js';
 import { cwarnOf, croundOf, CLAWS, CORE } from '../js/games/botblitz/fight.js';
 import { createHuman, BEN } from '../js/games/botblitz/bot.js';
+import { createSwarm, packSlots, tailSlots, bodiesOf, PACK, MOST, CAP } from '../js/games/botblitz/swarm.js';
 
 const { ADD, SUB, MUL, DIV, BLOB, UFO, BRUTE, ROGUES, ROCK, STEEL, LASER, POD, SHIELD, MEGA, LEAD, SAVE, COUNT_MAX, WIDE, BY, BOSS, UF, BR, AV, BS, ROCK_W, ROCK_D, RIFLE, MINIGUN, LANE_HALF, LIT, SPEED, GATE_EVERY } = K;
 const FRESH = { x: 0, w: 1000, d: 300, st: 0, tm: 0, ax: 0, got: 0, acc: 0, turn: 0, v: 0, dir: 1, r: 0, g: 0, dr: 0, sw: 0, c1: 0, c2: 0 };
@@ -195,4 +197,17 @@ test('THE SHORTEST MEGA LASER (84 ticks): with 1, 50, 200 and 500 bots, from eve
     assert.equal(of(ev, 'crack').length, 0, `${n} bots, round ${rd}, from ${run.x}`); const w = of(ev, 'warn')[0]; assert.equal(w.n, cwarnOf(rd)); gaps.add(w.x); if (rd === 5) least = Math.min(least, cwarnOf(rd) - there);
   }
   assert.ok(gaps.size === 3 && least > 20, `${least} ticks to spare`);
+});
+
+test('NO HOLE BEHIND THE CROWD (P4C): the tail stands on the crowd\'s own grid — at 200, 300, 500 bots no gap inside the army is wider than a bot more than the crowd\'s own; its shoulders are full; in a hard swing no row tears away from the one before it', () => {
+  const W = halfWidth(WIDE) / FP; assert.equal(tailSlots().length, (MOST - PACK) * 2);
+  /** the widest empty circle (its radius) round a point between his own row and the army's last full row */
+  const gap = (L, x0, x1, f0, f1) => { let worst = 0; for (let f = f0; f <= f1; f += 0.1) for (let x = x0; x <= x1; x += 0.1) { let d = 9; for (const [a, b] of L) d = Math.min(d, Math.hypot(a - x, (b - f) * 0.76)); worst = Math.max(worst, d); } return worst; };
+  const A = packSlots(PACK), T = tailSlots(), pack = [], tail = []; for (let i = 0; i < PACK; i++) pack.push([A[i * 2], A[i * 2 + 1]]); for (let i = 0; i < MOST - PACK; i++) tail.push([T[i * 2] * W, T[i * 2 + 1]]);
+  const own = gap(pack, -1.4, 1.4, -1.6, 1.6);
+  for (const n of [200, 300, 500]) { const L = pack.concat(tail.slice(0, bodiesOf(n) - PACK)), back = Math.min(...L.map(p => p[1])) + 1.6, g = gap(L, -W + 0.55, W - 0.55, Math.max(back, -11), -0.6); assert.ok(g < own + 0.14, `${n}: ${g} (the crowd's own ${own})`); }
+  for (const p of tail) assert.ok(Math.abs(p[0]) < W + 0.05 && p[1] < 0.2);
+  // (the way it follows him: rail to rail in a third of a second)
+  const P = new Float32Array(CAP * 4), F = new Float32Array(CAP * 4), S = createSwarm({ P, F, size: 1 }); S.stand(500, -3); let x = -3; for (let i = 0; i < 60; i++) S.step(1 / 60, x, 0, 0.15, i / 60);
+  for (let i = 0; i < 40; i++) { x = Math.min(2, x + 0.25); S.step(1 / 60, x, 0, 0.15, 1 + i / 60); const k = S.write(0), rows = new Map(); for (let q = 0; q < k; q++) { const r = Math.round(P[q * 4 + 2] / 0.74); if (r < 0 && r > -13) { const o = rows.get(r) || [9, -9]; o[0] = Math.min(o[0], P[q * 4]); o[1] = Math.max(o[1], P[q * 4]); rows.set(r, o); } } for (const [r, o] of rows) { const b = rows.get(r + 1); if (b) assert.ok(Math.min(o[1], b[1]) - Math.max(o[0], b[0]) > 1.6, `frame ${i}, row ${r}: ${o} beside ${b}`); } }
 });
