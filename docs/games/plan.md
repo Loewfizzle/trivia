@@ -2498,6 +2498,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - Only the leader's place decides what is hit, at the claws and at the door brute. Ben did not notice that with a big crowd, so it must be SEEN: all fire bends to the target.
   - A SHIELD pod just before the boss may repair the leader. Ships still don't repair after the 4th.
   - **ORDER (replaces P3E's):** P3F the boss + OVERTIME + the end card · then a wall of four numbered rocks that can't be dodged, only shot through (Ben's idea) · then leaderboards, the daily, polish (ask Ben about enemy names there), go live.
+- **BOT BLITZ P3G — THE OWNER'S DECISIONS (Ben, Dec 25):**
+  - He fought the boss once: he got away. The boss's rules, health and lasers stay as they are until Ben has played more.
+  - **THE WALL (his idea):** four rocks come at you in one row. You can't dodge them, you have to shoot your way through.
+  - Fixes from the review of P3F: BOSS! bigger, his head clear of the score, his broken claw on the BOSS DESTROYED card.
+  - **NEXT:** leaderboards, the daily, polish (ask Ben about enemy names there), go live.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
