@@ -309,7 +309,8 @@ export const AIMS = Object.freeze([65, 100, 145]), LATE = Object.freeze([45, 70,
 //      the army to the next zone (+ an empty beat), so that nearly every ship brings a new one (P3E)
 export const RIDES = Object.freeze([0, 1, 2, 3, 5, BOSS_K]);
 /** how many beats the sector `k` (0 …) is long, its stop (and a ride's empty beat) in it: ~30 s at the speed there, THE BOSS's ~65 · its first beat · the sector of a beat · is its stop a ride · its zone + the first sector of a zone */
-export function lenOf(k) { return k < 5 ? 12 : k < BOSS_K ? 13 : k === BOSS_K ? FIGHT + 3 : 14; }
+//  (P4C: the 4th has 13 beats and the 8th 12: with 12 in the 4th neither THE UFO nor a gun with its brute could ever open the hands; THE BOSS's sector begins at the same beat as before)
+export function lenOf(k) { return k === BOSS_K ? FIGHT + 3 : k > BOSS_K ? 14 : k === 3 || k === 5 || k === 6 ? 13 : 12; }
 export const isRide = k => RIDES.includes(k);
 export const zoneOf = k => { let z = 1; for (const r of RIDES) if (r < k) z++; return z; };
 export const sectorAt = z => (z < 2 ? 0 : RIDES[Math.min(z, ZONES_N) - 2] + 1);
@@ -349,11 +350,11 @@ function deck(k, k2, mini) {
   for (const P of orders(ALL)) for (let c = 1; c < P.length; c++) { const a = P.slice(0, c), b = P.slice(c); if (ok(a) && ok(b) && fits(k, a, mini) && fits(k2, b, mini)) H.push([a, b]); }
   DECK.set(key, H); return H;
 }
-/** THE HAND of the two sectors from `k` on: `last` = the big thing before it. First how it is split (by which things stand together), then in which order: a split with many orders is not drawn more often for it */
+/** THE HAND of the two sectors from `k` on: `last` = the big thing before it. First WHAT COMES FIRST, evenly among all that can (P4C, the owner: every run may open with any of them), then one of the hands that begin with it */
 export const miniOf = k => handOf(k).h % 2 === 0;
 export function handAt(seed, k, last) {
-  const rand = rngFrom(hashString(`${seed}:hand ${handOf(k).h}`)), k2 = k + 1 === BOSS_K ? k + 2 : k + 1, H = deck(k, k2, miniOf(k)).filter(([a]) => a[0] !== last), split = ([a]) => [...a].sort().join(''), S = [...new Set(H.map(split))].sort();
-  const s = pick(rand, S); return pick(rand, H.filter(q => split(q) === s));
+  const rand = rngFrom(hashString(`${seed}:hand ${handOf(k).h}`)), k2 = k + 1 === BOSS_K ? k + 2 : k + 1, H = deck(k, k2, miniOf(k)).filter(([a]) => a[0] !== last), first = pick(rand, [...new Set(H.map(([a]) => a[0]))].sort());
+  return pick(rand, H.filter(([a]) => a[0] === first));
 }
 function compose(rand, k, S) {
   if (k < SHUFFLED) return { R: [...(k ? 'GfPWwBKO**' : '0123gGREPF')], D: [] };

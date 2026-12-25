@@ -320,9 +320,10 @@ test('… and: no − or ÷ before 0:25; the pairs are written for a smaller, th
 });
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => `s${i}`);
+// (P4C: the 4th sector has a beat more, the one before THE BOSS a beat less: every thing can open the shuffle, he comes at the same beat)
 test('THE SECTORS (P3A): ~30 s each, one stop at every end; SEVEN ZONES (P3E), nearly every ship brings a new one; all of it by the index alone', () => {
   const T = [0]; let t = 0, y = 0; while (y < lineOf(195)) { y += speedAt(y); t++; for (let k = T.length; y >= lineOf(firstOf(k) - 1); k++) T[k] = t / TICK_HZ; }
-  for (let k = 1; k < 12; k++) { const d = T[k] - T[k - 1]; if (k === BOSS_K + 1) assert.ok(d > 65 && d < 70, `THE BOSS's: ${d} s`); else assert.ok(d > 26 && d < 34, `sector ${k}: ${d} s`); assert.equal(sectorOf(firstOf(k)), k); assert.equal(sectorOf(firstOf(k) - 1), k - 1); }
+  for (let k = 1; k < 12; k++) { const d = T[k] - T[k - 1]; if (k === BOSS_K + 1) assert.ok(d > 65 && d < 70, `THE BOSS's: ${d} s`); else assert.ok(d > (k === BOSS_K ? 25 : 26) && d < 34, `sector ${k}: ${d} s`); assert.equal(sectorOf(firstOf(k)), k); assert.equal(sectorOf(firstOf(k) - 1), k - 1); }
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 20].map(zoneOf), [1, 2, 3, 4, 5, 5, 6, 6, 6, 7, 7]); assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(isRide), [1, 1, 1, 1, 0, 1, 0, 0, 1, 0].map(Boolean));
   for (const s of SEEDS.slice(0, 20)) for (let k = 0; k < 11; k++) for (let j = 0; j < lenOf(k); j++) {
     const r = rowAt(s, firstOf(k) + j), last = j === lenOf(k) - (isRide(k) ? 2 : 1); assert.equal(r.stop, last ? (isRide(k) ? 2 : 1) : 0, `${s} ${k} ${j}`); if (last) assert.equal(r.zone, zoneOf(k + 1)); if (last || (isRide(k) && j === lenOf(k) - 1)) assert.ok(!r.l && !r.things.length, 'nothing stands at a stop'); if (j === 0) assert.equal(r.things.length, k === BOSS_K ? 1 : 0, 'nothing stands in the first beat of a sector (but THE BOSS\'s SHIELD)');

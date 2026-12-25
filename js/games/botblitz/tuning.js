@@ -1,7 +1,7 @@
 // BOT BLITZ — EVERY NUMBER OF THE RULES (docs/botblitz.md "THE RULES" · "THE GUNS" · "THE ENEMIES"): integers only, FP = 1000 to the unit. Nothing here knows
 // a frame, a clock or a screen; the view's own numbers live with the view.
 /** the version of these rules: in every run + its hash (a run is only ever replayed by its own) */
-export const RULES = 12;
+export const RULES = 13;
 export const TICK_HZ = 60;
 export const TICK_MS = 1000 / TICK_HZ;
 /** positions: 1000 = one unit */
@@ -132,7 +132,7 @@ export const DOCK = Object.freeze({ lead: 13800, bank: 62, ticks: 120, ride: 180
 /** THE BOSS (P3F, the owner): he comes behind the 8th ship. All in ticks of HIS OWN clock (`run.boss.t`), which starts when he arrives. `enter` = nothing can be hit, nothing shoots · THE CLAW ROUNDS, `round` long, at most `rounds` of them: the pair is passed `pair` ticks in, then two lasers, `first` + `second` in, each
  *  warned `warn` ticks (the 1st, the 2nd, every later one), `beam` ticks on: a lane `lane` (half) wide, its middle `mid` out, on the half the leader is on · THE CORE's rounds, `cround` long: THE MEGA LASER over the whole road (`cwarn`: its 1st warning, `cless` shorter each time, down to the 3rd's, and the round with it (P4B: fight.js#cwarnOf + croundOf); `cbeam`) but for ONE gap `gap` (half) wide at one of `gaps`, never within `off` of the
  *  leader; then the core is open for `open`, then a pair (passed `cpair` ticks in) · `claw` + `core` = their health · a hit counts 1, 1 more for each full `per` bots, at most `most` · a beam takes `cost` % of the drones that stand in it, once · `away` = he flies off · `die` = his end, then the ride · `prize` = the points */
-export const BS = Object.freeze({ claw: 420, core: 1175, enter: 150, rounds: 5, round: 384, pair: 96, first: 108, second: 240, warn: Object.freeze([90, 72, 54]), beam: 18, lane: 1500, mid: 2250,
+export const BS = Object.freeze({ claw: 420, core: 1130, enter: 150, rounds: 5, round: 384, pair: 96, first: 108, second: 240, warn: Object.freeze([90, 72, 54]), beam: 18, lane: 1500, mid: 2250,
   cround: 510, cwarn: 120, cless: 18, cbeam: 60, open: 234, cpair: 506, gap: 1500, gaps: Object.freeze([-1200, 0, 1200]), off: 500, cost: 40, per: 100, most: 4, away: 3540, die: 162, prize: 10000 });
 /** his SHIELD pod's number + how far from the middle it may stand */
 export const BS_POD = Object.freeze({ n: 5, x: 1500, back: 2500 });

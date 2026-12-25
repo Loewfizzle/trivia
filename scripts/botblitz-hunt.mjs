@@ -1,6 +1,6 @@
 // BOT BLITZ — THE HUNT REPORT (P3B; docs/botblitz.md "THE AUTOPILOT"): what the game is TUNED with. Whole runs of the real rules, on random courses, by the human-like player (bot.js#createHuman), one that dodges
 // everything and one that never dodges: how long they live, what ends them, how often something dangerous is near, how many pairs are obvious. Pure Node, nothing drawn; shared out over worker threads.
-//   node scripts/botblitz-hunt.mjs [--runs 500] [--dir <another copy's js/games/botblitz>] [--only human,BEN] [--threads 8] [--times 3] (his army three times as big at 2:00: how much longer he lives) [--orders 10] (the order of events of so many runs)
+//   node scripts/botblitz-hunt.mjs [--runs 500] [--dir <another copy's js/games/botblitz>] [--only human,BEN] [--threads 8] [--times 3] (his army three times as big at 2:00: how much longer he lives) [--orders 10] (the order of events of so many runs) [--shuffle 2000] (P4C: what opens the shuffle, how often each order comes)
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { cpus } from 'node:os';
@@ -63,7 +63,7 @@ function play(E, K, B, C, w, r, times = 1) {
   }
   if (W) { W.lost = Math.max(0, W.from - run.count) / Math.max(1, W.from); o.walls.push(W); }
   for (const m of met.values()) (o.br[m.w] || (o.br[m.w] = [])).push([m.end ? m.end - m.t : 0, m.hit || 0]);
-  o.t = run.t; o.tail = run.t > 180 ? back[run.t % 180] : 0; o.score = E.scoreOf(run); o.top = run.peak >= K.COUNT_MAX ? 1 : 0; o.peak = run.peak; o.cracks = run.cracks; o.mends = run.mends; o.saves = run.saves || 0; return o;
+  o.t = run.t; o.tail = run.t > 180 ? back[run.t % 180] : 0; o.score = E.scoreOf(run); o.top = run.peak >= K.COUNT_MAX ? 1 : 0; o.peak = run.peak; o.cracks = run.cracks; o.mends = run.mends; o.saves = run.saves || 0; o.opens = C.handAt(run.seed, 2, 'O')[0][0]; return o;
 }
 
 if (!isMainThread) {
@@ -73,6 +73,10 @@ if (!isMainThread) {
   const A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(`--${k}`); return i < 0 ? d : A[i + 1]; };
   const RUNS = Number(opt('runs', 500)), N = Number(opt('threads', Math.max(1, cpus().length >> 1))), only = opt('only', null), times = Number(opt('times', 1)), dir = resolve(opt('dir', 'js/games/botblitz')), jobs = Array.from({ length: N }, () => []); let k = 0;
   WHO.forEach(([n], w) => { if (!only || only.split(',').includes(n)) for (let r = 0; r < RUNS; r++) jobs[k++ % N].push([w, r]); });
+  if (opt('shuffle', 0)) {
+    const { handAt } = await import(pathToFileURL(`${dir}/course.js`).href), n = Number(opt('shuffle', 2000)), one = {}, three = {}; for (let s = 0; s < n; s++) { const L = handAt(`shuffle-${s}`, 2, 'O').flat(); one[L[0]] = (one[L[0]] || 0) + 1; const t = L.slice(0, 3).join(' '); three[t] = (three[t] || 0) + 1; }
+    const list = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([i, v]) => `${i} ${(100 * v / n).toFixed(1)} %`).join(' · '); console.log(`${n} seeds. The first big thing (U THE UFO · g a gun + its brute · A THE AVALANCHE · H THE WALL · O MEGA BOT): ${list(one)}\nthe first three, ${Object.keys(three).length} orders: ${list(three)}`); process.exit(0);
+  }
   if (opt('orders', 0)) { await orders(Number(opt('orders', 10)), dir); process.exit(0); }
   const got = WHO.map(() => []); await Promise.all(jobs.filter(j => j.length).map(j => new Promise((ok, no) => { const W = new Worker(fileURLToPath(import.meta.url), { workerData: { dir, jobs: j, times } }); W.on('message', L => { for (const [w, o] of L) got[w].push(o); ok(); }); W.on('error', no); })));
   const q = (L, p) => (L.length ? [...L].sort((a, b) => a - b)[Math.min(L.length - 1, Math.floor(L.length * p))] : 0), sum = L => L.reduce((a, b) => a + b, 0), pc = (a, b) => `${(100 * a / Math.max(1, b)).toFixed(0)} %`;
@@ -99,6 +103,7 @@ if (!isMainThread) {
     const M = L.filter(o => o.boss), W = M.filter(o => o.boss.win), Aw = M.filter(o => o.boss.away), five = (l, f = 1) => [0.1, 0.25, 0.5, 0.75, 0.9].map(p => (f === 1 ? q(l, p) : (q(l, p) / f).toFixed(1))).join(' / ');
     if (M.length) { console.log(`${''.padEnd(13)} THE BOSS: ${M.length} of ${L.length} met him (at ${clock(q(M.map(o => o.boss.at), 0.5))}) · won ${pc(W.length, M.length)} · died in the fight ${pc(M.length - W.length - Aw.length, M.length)} · he got away ${pc(Aw.length, M.length)} · a win in his last 5 s: ${pc(W.filter(o => o.boss.win > 3300).length, W.length)}, after ${five(W.map(o => o.boss.win), 60)} s (10 / 25 / 50 / 75 / 90 %) · a winner's run ends at ${[0.25, 0.5, 0.75].map(p => clock(q(W.map(o => o.t), p))).join(' / ')}`);
       console.log(`${''.padEnd(13)} his army at the arrival ${five(M.map(o => o.boss.army))} · at the end of a won fight ${five(W.map(o => o.boss.end))} · of a lost one ${q(Aw.map(o => o.boss.end), 0.5)} (the core had ${q(Aw.map(o => o.boss.C), 0.5)} left) · cracked as his sector began ${pc(M.filter(o => o.boss.cr).length, M.length)} · took the SHIELD ${pc(M.filter(o => o.boss.sh).length, M.length)}`); }
+    { const by1 = {}, N1 = { U: 'THE UFO', g: 'a gun + its brute', A: 'THE AVALANCHE', H: 'THE WALL' }; for (const o of L) (by1[o.opens] || (by1[o.opens] = [])).push(o); const all = q(T, 0.5), sc = q(L.map(o => o.score), 0.5), off = (v, a) => `${v >= a ? '+' : ''}${Math.round(100 * (v / a - 1))} %`; console.log(`${''.padEnd(13)} * by what opens the shuffle: ${Object.entries(by1).sort().map(([i, l]) => { const t = q(l.map(o => o.t), 0.5), s = q(l.map(o => o.score), 0.5); return `${N1[i] || i} ${pc(l.length, L.length)}, lives ${clock(t)} (${off(t, all)}), ${s} points (${off(s, sc)})`; }).join(' · ')}`); }
     const Z = L.flatMap(o => o.walls), S = l => l.sort((a, b) => a - b); if (Z.length) { const lost = S(Z.map(z => 100 * z.lost)); console.log(`${''.padEnd(13)} THE WALL: ${(Z.length / L.length).toFixed(1)} a run (${pc(L.filter(o => o.walls.length).length, L.length)} of the runs met one) · opened ${pc(Z.filter(z => z.open).length, Z.length)}, with the weakest rock ${pc(Z.filter(z => z.best).length, Z.length)} · costs ${q(lost, 0.5).toFixed(0)} % of the army (${q(lost, 0.25).toFixed(0)} – ${q(lost, 0.75).toFixed(0)}, top 5 % ${q(lost, 0.95).toFixed(0)}) · cracks him ${pc(Z.filter(z => z.cr).length, Z.length)} · the end of ${pc(L.filter(o => o.walls.some(z => z.end)).length, L.length)} of the runs`); }
   });
 }
