@@ -30,6 +30,7 @@ export const BEST_RULES = Object.freeze({
   freefall: Object.freeze({ better: 'high', counts: s => s >= 0, label: 'the most floors (the earlier tick on a tie)' }),   // (FREEFALL DAILY A — legs.js#ffScore)
   glow: Object.freeze({ better: 'high', counts: s => s >= 0, label: 'the most points (then the most words)' }),   // (GLOW WORDS DAILY A — js/games/glow/rules.js#glowScore)
   breach: Object.freeze({ better: 'high', counts: s => s >= 10, label: 'the most points (the deepest layer — 100 = the whole code)' }),   // (BREACH P4a — the judged points, js/games/breach/daily.js)
+  borderline: Object.freeze({ better: 'high', counts: s => s >= 0, label: 'the most right answers' }),
   sideways: Object.freeze({ better: 'high', counts: s => s >= 0, label: 'the most corners (then the most PERFECT)' }),   // (THE SIDEWAYS DAILY A — api/_lib/sideways-tries.js#swScore)
 });
 export const BEST_DAILIES = Object.freeze(Object.keys(BEST_RULES));

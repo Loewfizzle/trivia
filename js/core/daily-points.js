@@ -232,6 +232,8 @@ export const POINTS = Object.freeze({
   // BREACH (P4a — the dailies chat's answer, Dec 19): the server-judged score AS IS — 10 + 89 × (taps / 150)^0.6, 100 only for the whole code
   // (js/games/breach/engine.js#pointsOf): identity on 10 … 100 on BOTH curves (no old curve, no NO-CAP tail — 100 is a true max)
   breach: (p => ({ of: p, r1: p, best: 100, worstWin: 100, lost: 10, high: true, label: 'the whole code (15 layers) · — · locked out at the first key', marks: 'the judged points as they are: 10 + 89 × (taps / 150)^0.6 · 100 = the whole code' }))(score => { const s = Number(score); return Number.isInteger(s) && s >= POINTS_FLOOR && s <= POINTS_MAX ? s : null; }),
+  // BORDERLINE (DAILY A — the dailies chat, Dec 24): right answers of 20, one curve for both; an ESTIMATE, checked against real runs after two weeks
+  borderline: (p => ({ of: p, r1: p, best: 20, worstWin: 4, lost: 0, high: true, label: '20 right · 4 right · none', marks: '20 right = 100 · 12 = 67 · 4 = 20 · 0 = 10' }))(score => { const s = Number(score); return Number.isInteger(s) && s >= 0 && s <= 20 ? curve([[0, 10], [4, 20], [12, 67], [20, 100]], s) : null; }),
 });
 /** the dailies with a points row (the boards' list — DAILIES' order) */
 export const POINT_DAILIES = DAILIES.map(d => d.id).filter(id => POINTS[id]);

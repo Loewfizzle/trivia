@@ -14,7 +14,7 @@ export const THE = new Set(['Central African Republic', 'Czech Republic', 'Domin
 export const upper = s => s.toLocaleUpperCase('en');
 const secs = ms => `${(ms / 1000).toFixed(1)} s`;
 
-export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onName, onLock }) {
+export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onName, onLock, endWord = 'AGAIN' }) {
   const set = (el_, c, on) => el_.classList.toggle(c, on), pair = () => [h('i'), h('i')], tap = f => e => { e.stopPropagation(); f(); };
   const halves = Array.from({ length: world }, pair), halvesU = Array.from({ length: usa }, pair);
   const group = l => h('div.bl-marks-g', { style: { '--n': l.length } }, l.map(p => h('span.bl-mark', p))), marks = h('div.bl-marks', { role: 'img', 'aria-label': 'Nothing answered yet' }, [halves, halvesU].filter(l => l.length).map(group)); set(marks, 'is-both', world > 0 && usa > 0);
@@ -26,14 +26,14 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   const choices = h('div.bl-choices', btns), five = h('div.bl-names', names, lock), panel = h('section.bl-panel', { 'aria-label': 'The question' }, h('div.bl-q', h('h2', small, big), num), h('div.bl-bar', bar), h('div.bl-both', choices, five));
   const sign = h('h1.bl-title', { 'aria-label': 'BORDERLINE', [HTML]: titleMarkup() }), go = h('button.bl-start', { type: 'button', onclick: tap(onStart) }, 'START'), title = h('div.bl-open', sign, go);
   const where = h('p.bl-where', { 'aria-hidden': 'true' }), ring = h('div.bl-ring', { 'aria-hidden': 'true', [HTML]: RING });      // (the spin: which country is coming · the look: where it is, when it is too small to see)
-  const sum = h('b.bl-sum'), of = h('span'), time = h('p.bl-time'), rows = h('div.bl-rows'), end = h('div.bl-end', h('div.bl-end-top', h('p.bl-score', sum, of), time), rows, h('button.bl-start', { type: 'button', onclick: tap(onAgain) }, 'AGAIN'));
+  const sum = h('b.bl-sum'), of = h('span'), time = h('p.bl-time'), rows = h('div.bl-rows'), end = h('div.bl-end', h('div.bl-end-top', h('p.bl-score', sum, of), time), rows, h('button.bl-start', { type: 'button', onclick: tap(onAgain) }, endWord), h('p.bl-end-rec', { 'aria-live': 'polite' }));
   const tag = kind => { const t = h(`div.bl-tag.is-${kind}`, h('i.bl-pin'), h('span', h('small'), h('b'))); return { el: t, small: t.querySelector('small'), b: t.querySelector('b'), on: false, w: 0, hh: 0 }; };
   const tags = { name: tag('name'), pick: tag('pick'), city: tag('city'), wrong: tag('wrong') }; for (let i = 0; i < 5; i++) { tags[`p${i}`] = tag('pick'); tags[`s${i}`] = tag('state'); }
   // THE NEIGHBOURS' NAMES: four sets (nothing picked wrong, each of the three wrong ones), written while the question is on — so the reveal only turns one of them up
   const nears = [0, 1, 2, 3].map(() => h('div.bl-near', [0, 1, 2, 3].map(() => h('b')))), pen = document.createElement('canvas').getContext('2d'), wideOf = new Map(), sizes = new Map();
   const map = h('div.bl-tags', { 'aria-hidden': 'true' }, nears, Object.values(tags).map(t => t.el)), over = h('div.bl-over', { 'aria-hidden': 'true' });
   const shade = h('div.bl-shade'), el = h('div.bl-hud', shade, h('div.bl-scrim'), over, ring, map, head, where, panel, title, end, said);
-  let shownN = -1, state = '', look = null, warmNow = false;
+  let shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false;
   const mark = (x, v, now) => { set(x, 'is-right', v === true); set(x, 'is-miss', v === false); set(x, 'is-now', now); };
   return {
     el, panel, head, tags,
@@ -43,6 +43,12 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
       const p = panel.cloneNode(true), n = panel.cloneNode(true); p.classList.add('is-on', 'is-done', 'is-last'); looks(p, '.bl-choice', ['is-right', 'is-miss', 'is-pick', 'is-long']); n.classList.add('is-on', 'is-find'); looks(n, '.bl-name', ['is-cur', 'is-put', 'is-right', 'is-miss', 'is-long']); n.querySelector('.bl-lock').disabled = false;
       const t = ['name', 'pick', 'city', 'wrong', 's0', 's1'].map((k, i) => { const c = tags[k].el.cloneNode(true); c.classList.add('is-on'); set(c, 'is-here', k === 'city'); c.querySelector('b').textContent = 'ABC'; c.querySelector('small').textContent = 'abc'; c.style.transform = `translate(${90 + (i % 2) * 180}px, ${200 + i * 60}px)`; return c; });
       const m = marks.cloneNode(true), e = end.cloneNode(true); m.querySelectorAll('i').forEach((x, i) => x.classList.add(['is-right', 'is-miss', 'is-now'][i % 3])); e.classList.add('is-warm-look'); e.querySelector('.bl-rows').append(h('i.is-right'), h('i.is-miss')); w.append(p, n, ...t, e, h('header.bl-head', m)); return w;
+    },
+    /** THE WAIT (a run judged elsewhere): the answer is on its way: what was tapped breathes · one calm line (null: away), where the eye is */
+    waits(on) { if (on !== waits) { waits = on; set(panel, 'is-wait', on); } },
+    note(words) {
+      if (words === noted) return; if (noted == null) { inAsk = panel.classList.contains('is-on'); kept = small.textContent; } noted = words;
+      if (inAsk) small.textContent = words ?? kept; else { if (words) where.textContent = words; set(where, 'is-on', !!words); set(where, 'is-note', !!words); } set(panel, 'is-note', !!words && inAsk); if (words) said.textContent = words;
     },
     /** the opener · the run · the end: which layer is there */
     mode(m) { if (m === state) return; state = m; el.dataset.mode = m; },
@@ -61,7 +67,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     /** one half of a state's mark (the reveals, one by one) */
     markState(i, ok) { mark(halvesU[i][0], ok, false); },
     ask(r) {
-      const a = askOf(r), cap = r.leg || r.q, name = r.leg ? stateNow(r).name : r.stops[r.i].name; small.textContent = cap ? `What’s the capital of${!r.leg && THE.has(name) ? ' the' : ''}` : `Country ${r.i + 1} of ${r.stops.length}`; big.textContent = cap ? `${upper(name)}?` : 'Name this country';
+      noted = null; panel.classList.remove('is-note'); const a = askOf(r), cap = r.leg || r.q, name = r.leg ? stateNow(r).name : r.stops[r.i].name; small.textContent = cap ? `What’s the capital of${!r.leg && THE.has(name) ? ' the' : ''}` : `Country ${r.i + 1} of ${r.stops.length}`; big.textContent = cap ? `${upper(name)}?` : 'Name this country';
       btns.forEach((b, i) => { const t = upper(a.choices[i]); b.firstChild.textContent = t; b.className = 'bl-choice'; set(b, 'is-long', t.length > 12); b.disabled = false; }); shownN = -1; panel.classList.add('is-on'); panel.classList.remove('is-done', 'is-late', 'is-between', 'is-find', 'is-last'); said.textContent = cap ? `${small.textContent} ${big.textContent}` : big.textContent;
     },
     locked(r) { btns.forEach((b, i) => { b.disabled = true; set(b, 'is-pick', i === r.pick); }); panel.classList.add('is-done'); set(panel, 'is-late', r.late); },
@@ -70,7 +76,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     between() { panel.classList.add('is-between'); panel.classList.remove('is-done', 'is-late', 'is-find', 'is-last', 'is-told'); btns.forEach(b => { b.className = 'bl-choice'; b.disabled = true; }); },
     /** FIND 5 STATES: the panel with the five names */
     find(r) {
-      small.textContent = 'Tap a state. Hold or pinch to zoom.'; big.textContent = 'Find these states'; names.forEach((b, i) => { const t = upper(r.states[i].name); b.className = 'bl-name'; b.lastChild.textContent = t; set(b, 'is-long', /\S{10,}/.test(t)); b.disabled = false; }); shownN = -1;
+      noted = null; panel.classList.remove('is-note'); small.textContent = 'Tap a state. Hold or pinch to zoom.'; big.textContent = 'Find these states'; names.forEach((b, i) => { const t = upper(r.states[i].name); b.className = 'bl-name'; b.lastChild.textContent = t; set(b, 'is-long', /\S{10,}/.test(t)); b.disabled = false; }); shownN = -1;
       panel.classList.remove('is-done', 'is-late', 'is-between', 'is-last', 'is-told'); panel.classList.add('is-on', 'is-find'); this.found(r); said.textContent = `Find these states: ${r.states.map(s => s.name).join(', ')}`;
     },
     /** which name is lit, which stand on the map, whether LOCK IN is awake */
@@ -78,7 +84,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     sealed(r) { names.forEach(b => { b.disabled = true; b.classList.remove('is-cur'); }); lock.disabled = true; lock.classList.remove('is-awake'); panel.classList.add('is-told'); },
     toldState(r, i) { const ok = r.smarks[i][0]; set(names[i], 'is-right', ok); set(names[i], 'is-miss', !ok); said.textContent = `${r.states[i].name}: ${ok ? 'right' : 'missed'}`; },
     /** the spin's own line: "Country 3 of 5" (or its own words); null = away */
-    coming(r, words = null) { if (r) where.textContent = words || `Country ${r.i + 1} of ${r.stops.length}`; set(where, 'is-on', !!r); },
+    coming(r, words = null) { if (r) where.classList.remove('is-note'); if (r) where.textContent = words || `Country ${r.i + 1} of ${r.stops.length}`; set(where, 'is-on', !!r); },
     /** the ring round a country too small to see from space; null = away */
     ring(xy) { set(ring, 'is-on', !!xy); if (xy) ring.style.transform = `translate(${xy[0].toFixed(1)}px, ${xy[1].toFixed(1)}px)`; },
     quiet() { panel.classList.remove('is-on'); },

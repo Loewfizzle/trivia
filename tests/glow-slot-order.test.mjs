@@ -15,7 +15,7 @@ import { shareTodayLine } from '../js/daily/today-logic.js';
 const SIX = ['password', 'coastclear', 'glow', 'drop', 'jaywalk', 'highrise', 'freefall'];
 // (THE SIDEWAYS DAILY A: + SIDEWAYS' row right under THE DROP's — the second pair's slot; it ships OFF, so the day's live set above stays SIX)
 // (BREACH P4a: + BREACH's row right under HIGH RISE's — the BREACH / HIGH RISE pair's slot (order 5); it ships OFF with no go-live, so the day's set stays SIX)
-const ROWS = ['password', 'coastclear', 'glow', 'drop', 'sideways', 'jaywalk', 'highrise', 'breach', 'freefall'];
+const ROWS = ['password', 'coastclear', 'glow', 'drop', 'sideways', 'jaywalk', 'highrise', 'breach', 'freefall', 'borderline'];   // (BORDERLINE DAILY A: OFF, in FREEFALL's slot)
 const GLOW_DAY = ['password', 'glow', 'drop', 'jaywalk', 'highrise', 'freefall'];
 const CC_DAY = ['password', 'coastclear', 'drop', 'jaywalk', 'highrise', 'freefall'];
 const cart = id => ({ id, name: id, buckets: 10, bucket: s => s, verify: () => 1 });

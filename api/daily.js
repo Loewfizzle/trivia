@@ -363,7 +363,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       if (!tx.committed || !out) throw new ApiError(409, refused === 'done' ? 'finished' : refused === 'closed' ? 'closed' : 'refused', refused === 'done' ? 'Today’s run is done.' : 'That door is closed.');
       return { day, ...(await gateAnswer(cart, out, { pid, day, now })) };
     }
-    case 'dig': case 'chord': case 'pause': case 'resume': case 'moves': case 'checkpoint': case 'ppause': {
+    case 'dig': case 'chord': case 'pause': case 'resume': case 'moves': case 'checkpoint': case 'ppause': case 'open': case 'answer': {
       // CC1 — a judged cartridge's MOVES (COAST CLEAR): the record + the start + the day's data (its board) in parallel, then ONE transaction on the
       // record. DFIX3 — `moves` = several queued taps in ONE call (applied in order, one transaction, one answer each); THE DIG PATH = two waits
       const day = dayOfCall(body, now);
@@ -377,7 +377,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
         list = list.map(m => ({ a: m.a, cell: m.cell, ...(m.a === 'chord' ? { buoys: m.buoys } : {}) }));
       } else {
         if (!(cart.moves || []).includes(body.action)) throw new ApiError(400, 'bad_action', 'This daily has no such move.');
-        list = [{ a: body.action, cell: body.cell, buoys: body.buoys, at: body.at, add: body.add, k: body.k, fin: body.fin, aw: body.aw, ...(body.go === 1 ? { go: 1 } : {}) }];   // (THE DROP A: a run's chunk; THE DROP B: `aw` — away past the bound, no pause left; BREACH P4b: `go` — THE GO)
+        list = [{ a: body.action, cell: body.cell, buoys: body.buoys, at: body.at, add: body.add, k: body.k, fin: body.fin, aw: body.aw, ...(body.go === 1 ? { go: 1 } : {}), ...(body.i != null ? { i: body.i } : {}), ...(body.put != null ? { put: body.put } : {}) }];   // (BORDERLINE: `i` = the choice, `put` = the five states � THE DROP A: a run's chunk; THE DROP B: `aw` — away past the bound, no pause left; BREACH P4b: `go` — THE GO)
       }
       // the record HELD in the SDK's cache for this call (a listener): the transaction's first attempt then runs on the real value — ONE round
       // trip, not the "first null" two (the listener goes in `finally`, whatever happens)

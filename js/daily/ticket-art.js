@@ -69,6 +69,7 @@ export const TICKET_INK = {
   sideways: { night: '#a77bff', day: '#6a3fd0' },   // (THE SIDEWAYS DAILY A — the owner: THE DROP's purple — the pair shares one slot's ink, as GLOW WORDS shares COAST CLEAR's green)
   breach: { night: '#4fd6ff', day: '#007f9e' },   // (BREACH P4a — the pair rule: BREACH shares HIGH RISE's electric blue — one slot's ink, as GLOW WORDS + SIDEWAYS share theirs; its ticket art is P4b's)
   freefall: { night: '#ffa53a', day: '#c46c00' },   // (FREEFALL DAILY B — the dailies chat, Nov 28: ORANGE by night, AMBER by day — never yellow: mustard on the cream, and the gold NEW DAILY BEST sits on it)
+  borderline: { night: '#ffa53a', day: '#c46c00' },   // (BORDERLINE DAILY A — the pair rule: FREEFALL's orange; its ticket art is DAILY B's)
 };
 export const inkOf = (key, look = 'night') => { const k = TICKET_INK[key]; return k ? (look === 'day' ? k.day : k.night) : look === 'day' ? '#2f86ff' : '#ff6fc8'; };
 /** THE TICKET NAME IN ITS OWN COLOUR (the owner, Dec 12 — docs/games/plan.md): a daily's NAME prints in its ticket's ink — by night the bright

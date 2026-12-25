@@ -232,6 +232,28 @@
   .bl-end { gap: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); } .bl-score b { font-size: 66px; } .bl-time { margin-top: 9px; } .bl-end .bl-start { height: 56px; }
   .bl-app:has(.bl-hud[data-mode='run']) .bl-tab { display: none; } }      /* (the lab's own tab lies over Maine there) */
 
+/* THE WAIT (the daily: its answers come from the server): what was tapped breathes, then a calm line. Nothing jumps, nothing freezes */
+.is-wait .bl-choice.is-pick, .is-wait.is-find .bl-lock { animation: bl-breathe 1.2s ease-in-out infinite; }
+@keyframes bl-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+.bl-panel.is-note .bl-q-s { opacity: 1; }
+.bl-panel.is-note.is-done:not(.is-told) .bl-q-s { color: var(--bl-text); }
+.bl-where { padding: 0 24px; } .bl-where.is-note { font-size: 20px; }
+.bl-end-rec { margin: 0; min-height: 18px; font: 600 15px/1.2 var(--font-ui); color: var(--bl-text); text-align: center; }
+.bl-end-rec:empty { display: none; }
+
+/* THE DAILY: inside the dailies' own layer (its height = what the phone shows: js/daily/foot.js). One back button, the game's; the console's music button in the look's colours */
+.bl-app.bl-daily { position: absolute; height: auto; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; background: var(--bl-ink); }
+.bl-daily .bl-head { right: 68px; }
+.bl-fail { position: absolute; left: 24px; right: 24px; bottom: calc(env(safe-area-inset-bottom, 0px) + 9.5% + 78px); margin: 0; text-align: center; font: 600 16px/1.3 var(--font-ui); color: var(--bl-text); text-shadow: 0 0 6px var(--bl-ink), 0 0 2px var(--bl-ink); pointer-events: none; }
+.bl-fail:empty, .bl-stage:has(.bl-hud:not([data-mode='open'])) .bl-fail { display: none; }
+.dy-run:has(.bl-daily) { background: var(--bl-ink, var(--bg-0)); }
+.dy-run:has(.bl-daily) > .dy-back, body[data-look="day"] .dy-run:has(.bl-daily) > .dy-back { color: var(--bl-text, var(--text)); }
+.dy-run:has(.bl-daily .bl-hud) > .dy-back { display: none; }
+body.bl-day .music-btn, body.bl-day[data-look="day"] .music-btn { --bl-m: var(--bl-text); color: var(--bl-m); --ic: var(--bl-m); right: calc(env(safe-area-inset-right, 0px) + 16px) !important; top: calc(env(safe-area-inset-top, 0px) + 12px); width: 44px; height: 44px; border: 1px solid color-mix(in srgb, var(--bl-m) 24%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--bl-m) 8%, transparent); box-shadow: none; }
+body.bl-day.bl-gold .music-btn, body.bl-day.bl-gold[data-look="day"] .music-btn { --bl-m: var(--bl-b-text); }
+body.bl-day .music-btn::before { opacity: 0 !important; }
+body.bl-day .music-btn svg, body.bl-day .music-btn .nd-cic .t, body.bl-day .music-btn .nd-cic .c { stroke: var(--bl-m) !important; filter: none; }
+
 /* THE LAB's own: the tab, the panel, the readout */
 .bl-tab { position: absolute; z-index: 9; right: calc(env(safe-area-inset-right, 0px) + 10px); top: calc(env(safe-area-inset-top, 0px) + 60px); min-width: 48px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
 .bl-tab span { display: inline-block; padding: 6px 8px; border: 1px solid var(--bl-btn-line); border-radius: 6px; background: color-mix(in srgb, var(--bl-ink) 86%, transparent); color: var(--bl-text); font: 700 12px/1 var(--font-ui); letter-spacing: 0.14em; }

@@ -43,6 +43,7 @@ export const MEASURE = Object.freeze({
   jaywalk: s => Math.floor(s / 1e5), highrise: s => Math.floor(s / 1e8), freefall: s => Math.floor(s / 1e5),
   glow: s => Math.floor(s / 1e7),   // (GLOW WORDS DAILY A — its POINTS: js/games/glow/rules.js#glowScore)
   breach: s => s,   // (BREACH P4a — its POINTS, 10 … 100: js/games/breach/daily.js)
+  borderline: s => s,   // (BORDERLINE DAILY A — its right answers, 0 … 20)
   sideways: s => Math.floor(s / 1e4),   // (THE SIDEWAYS DAILY A — its CORNERS: api/_lib/sideways-tries.js#swScore = corners × 1e4 + PERFECT)
 });
 // ---- THE PAIR's WEEKLY RULE (GLOW WORDS DAILY A — the owner, Dec 8): GLOW WORDS + COAST CLEAR share one slot (THE PAIR SCHEDULE — 3 or 4 days a week

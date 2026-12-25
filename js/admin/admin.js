@@ -838,10 +838,10 @@ function renderHeld(list) {
   // (THE JAYWALK ANTI-CHEAT PASS: a row's game names its unit + its measure — FREEFALL's floors + bounces, JAYWALK's lanes + waits)
   // (THE HIGH RISE ANTI-CHEAT PASS: a HIGH RISE row — its floors, perfects + best streak; its WHY names the line)
   const dk = x => /^dly_[a-z0-9-]+_d(\d{4})(\d{2})(\d{2})_\d$/.exec(String(x.key || ''));
-  const jw = x => x.g === 'jaywalk', hr = x => x.g === 'highrise', sw = x => x.g === 'sideways', where = x => (x.so ? 'SOLO' : dk(x) ? 'DAILY' : 'MATCH'), unit = x => (jw(x) ? 'LANES' : sw(x) ? 'CORNERS' : x.g === 'password' ? 'GUESSES' : x.g === 'coastclear' ? 'S' : x.g === 'glow' ? 'POINTS' : 'FLOORS');   // (SIDEWAYS FIX A: its CORNERS, never "FL")
+  const jw = x => x.g === 'jaywalk', hr = x => x.g === 'highrise', sw = x => x.g === 'sideways', where = x => (x.so ? 'SOLO' : dk(x) ? 'DAILY' : 'MATCH'), unit = x => (jw(x) ? 'LANES' : sw(x) ? 'CORNERS' : x.g === 'password' ? 'GUESSES' : x.g === 'coastclear' ? 'S' : x.g === 'glow' ? 'POINTS' : x.g === 'borderline' ? 'MS' : 'FLOORS');   // (SIDEWAYS FIX A: its CORNERS, never "FL")
   // (THE SERVER-REVIEW PASS — D3: THE PASSWORD's + COAST CLEAR's held days, and GLOW's (its row fell through to FREEFALL's "FL · bounces"): their own label + line)
-  const DAILY_LABEL = { password: x => `THE PASSWORD ${x.f} GUESSES`, coastclear: x => `COAST CLEAR ${x.f} S`, glow: x => `GLOW WORDS ${x.f} POINTS` };
-  const DAILY_META = { password: () => 'DAILY · both doors', coastclear: () => 'DAILY · a clear', glow: x => `DAILY · ${x.nw || 0} words` };
+  const DAILY_LABEL = { password: x => `THE PASSWORD ${x.f} GUESSES`, coastclear: x => `COAST CLEAR ${x.f} S`, glow: x => `GLOW WORDS ${x.f} POINTS`, borderline: x => `BORDERLINE ${(x.f / 1000).toFixed(1)} s AN ANSWER` };
+  const DAILY_META = { password: () => 'DAILY · both doors', coastclear: () => 'DAILY · a clear', glow: x => `DAILY · ${x.nw || 0} words`, borderline: () => 'DAILY · 20 questions' };
   const act = (x, a, word) => async () => { const r = await call(a, { id: x.id }); renderHeld(r.held); toast(a === 'heldRelease' ? `${x.n}: ${x.f} ${unit(x)} RELEASED${r.day ? (r.day.first ? ' · THE DAY COUNTS' : ' · THE DAY ALREADY COUNTED') : ''}${r.pbs && r.pbs.length ? ' · A NEW BEST' : ''}` : `${x.n}: ${word}`); audit(); };
   box.replaceChildren(...((list || []).length ? list.map(x => h('li.ad-err.ad-held-row', { dataset: { id: x.id } },
     h('div.ad-err-top',

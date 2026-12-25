@@ -9,7 +9,7 @@ import { syncDailies, liveFor } from '../../api/_lib/dailies.js';
 import { dayNum, dayOf } from '../../js/core/streak.js';
 const SUITES = { 'e2e-password': ['password'], 'e2e-coastclear': ['coastclear'], 'e2e-daily': ['password', 'coastclear', 'highrise', 'freefall'], 'e2e-glow-daily': ['glow'],
   'e2e-glow-daily-b': ['glow', 'coastclear'], 'e2e-highrise-daily': ['highrise'], 'e2e-highrise-daily-b': ['highrise'], 'e2e-freefall-daily': ['freefall'],
-  'e2e-sideways-daily': ['sideways'], 'e2e-sideways-daily-music': ['sideways'], 'e2e-breach-daily': ['breach'], 'e2e-drop': ['drop'], 'e2e-daily-release': ['highrise', 'freefall'],
+  'e2e-sideways-daily': ['sideways'], 'e2e-sideways-daily-music': ['sideways'], 'e2e-breach-daily': ['breach'], 'e2e-borderline-daily': ['borderline'], 'e2e-drop': ['drop'], 'e2e-daily-release': ['highrise', 'freefall'],
   'e2e-seven-dailies': ['password', 'coastclear', 'glow', 'drop', 'jaywalk', 'highrise', 'freefall'], 'e2e-jaywalk-daily-clock': ['jaywalk'], 'e2e-jaywalk-daily-run': ['jaywalk', 'drop'] };
 const SCHED = { 'e2e-jaywalk-daily-clock': ['jaywalk'], 'e2e-jaywalk-daily-run': ['jaywalk', 'drop'] };   // (the go-lives these two set themselves: progress/dlive)
 test('the server each dailies E2E asks for in its header opens that suite\'s games on every one of the next 400 days', () => {

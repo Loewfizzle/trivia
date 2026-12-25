@@ -105,6 +105,7 @@ jobs:
             node --test daily-week.test.mjs
             node --test daily-glow.test.mjs
             node --test daily-breach.test.mjs
+            node --test daily-borderline.test.mjs
             node --test daily-highrise.test.mjs
             node --test daily-freefall.test.mjs
             node --test daily-sideways.test.mjs

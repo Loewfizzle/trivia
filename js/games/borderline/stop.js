@@ -2,6 +2,7 @@
 // gets what BEGAN; the picture follows from the step, never the other way round.
 //   open → [ spin → look → drop → ask → q → held → tell → turn → ask → q → held → tell ] × countries
 //        → fly → fask → find → fheld → show → gold → [ hop → ask → q → held → tell ] × states → home → end
+// A RUN JUDGED ELSEWHERE (`far`: steps.js, the daily's server) knows only the step it is at: `held` / `fheld` stay until the verdict is there (`told`). Everything else is the same run.
 // THE CLOCK runs in `q` (8 s) and `find` (45 s for all five) only: never in an animation. A page that was away (a gap of a second or more between two frames): a question's clock kept
 // running — past its end it is settled with what is there, shown from its start; an animation waits where it was. No question ever begins unseen.
 export const CLOCK = 8000, FIND = 45000, PULSE = 3000, HOLD = 300, GAP = 1000, SKIP_AFTER = 200;
@@ -13,9 +14,9 @@ export const kindOf = (i, n) => (i === 0 ? 'first' : i === n - 1 ? 'last' : 'hop
 const CLOCKED = { q: CLOCK, find: FIND };
 
 /** `deck` = { stops, states } (questions.js#deal). marks = [first half, second half] per country, then per state; used = the answering time (ms) */
-export function createRun({ stops = [], states = [] }, now = 0) {
+export function createRun({ stops = [], states = [], far = false }, now = 0) {
   return {
-    stops, states, order: states.map((_, i) => i).sort((a, b) => states[a].cap - states[b].cap || a - b), phase: 'open', at: now, last: now, leg: 0, i: 0, q: 0, j: 0, pick: -1, ok: false, late: false, n: 0,
+    far, told: false, stops, states, order: states.map((_, i) => i).sort((a, b) => states[a].cap - states[b].cap || a - b), phase: 'open', at: now, last: now, leg: 0, i: 0, q: 0, j: 0, pick: -1, ok: false, late: false, n: 0,
     marks: stops.map(() => [null, null]), used: stops.map(() => [0, 0]), smarks: states.map(() => [null, null]), sused: states.map(() => 0),
     find: { put: states.map(() => null), cur: 0, chosen: false, used: 0, late: false },
   };
@@ -32,7 +33,9 @@ export function longOf(r) {
     case 'open': case 'end': return Infinity; default: return LONG[r.phase];
   }
 }
-const enter = (r, phase, at) => { r.phase = phase; r.at = at; r.n++; if (phase === 'ask') { r.pick = -1; r.ok = r.late = false; } return phase; };
+const enter = (r, phase, at) => { r.phase = phase; r.at = at; r.n++; if (phase === 'ask') { r.pick = -1; r.ok = r.late = r.told = false; } return phase; };
+/** a run that is taken up somewhere in the middle (steps.js#land) */
+export const enterAt = (r, phase, at, now) => { enter(r, phase, at); r.last = now; r.wait = false; return phase; };
 /** the step after this one (`ready(i)`: is that stop's map here — 'usa' = America's? What is on stays until it is) → the new step's name, or null: not yet */
 function next(r, at, ready, resting) {
   switch (r.phase) {
@@ -41,7 +44,7 @@ function next(r, at, ready, resting) {
     case 'drop': r.q = 0; return enter(r, 'ask', at);
     case 'ask': return enter(r, 'q', at);
     case 'q': return settle(r, -1, CLOCK, at);
-    case 'held': return enter(r, 'tell', at);
+    case 'held': return r.far && !r.told ? null : enter(r, 'tell', at);
     case 'tell':
       if (r.leg) { if (r.j + 1 >= r.states.length) return enter(r, 'home', at); r.j++; return enter(r, 'hop', at); }
       if (r.q === 0) return enter(r, 'turn', at);
@@ -52,7 +55,7 @@ function next(r, at, ready, resting) {
     case 'fly': return enter(r, 'fask', at);
     case 'fask': return enter(r, 'find', at);
     case 'find': rest(r, resting); return settleFind(r, FIND, at);
-    case 'fheld': return enter(r, 'show', at);
+    case 'fheld': return r.far && !r.told ? null : enter(r, 'show', at);
     case 'show': return enter(r, 'gold', at);
     case 'gold': r.j = 0; return enter(r, 'hop', at);
     case 'hop': return enter(r, 'ask', at);
@@ -63,11 +66,11 @@ function next(r, at, ready, resting) {
 function fly(r, at, ready) { if (ready && !ready('usa')) return null; r.leg = 1; r.j = 0; r.q = 1; return enter(r, 'fly', at); }
 const within = (ms, most) => Math.round(Math.max(0, Math.min(most, ms)));
 function settle(r, pick, ms, at) {
-  r.pick = pick; r.late = pick < 0; r.ok = pick === askOf(r).right; const used = within(ms, CLOCK);
-  if (r.leg) { r.smarks[r.order[r.j]][1] = r.ok; r.sused[r.order[r.j]] = used; } else { r.marks[r.i][r.q] = r.ok; r.used[r.i][r.q] = used; }
+  r.pick = pick; r.late = pick < 0; r.ok = !r.far && pick === askOf(r).right; const used = within(ms, CLOCK);
+  const m = r.far ? [] : r.leg ? r.smarks[r.order[r.j]] : r.marks[r.i]; if (r.leg) { m[1] = r.ok; r.sused[r.order[r.j]] = used; } else { m[r.q] = r.ok; r.used[r.i][r.q] = used; }
   return enter(r, 'held', at);
 }
-function settleFind(r, ms, at) { const f = r.find; f.used = within(ms, FIND); f.late = ms >= FIND; f.cur = -1; f.chosen = false; r.states.forEach((s, i) => { r.smarks[i][0] = f.put[i] === s.key; }); return enter(r, 'fheld', at); }
+function settleFind(r, ms, at) { const f = r.find; f.used = within(ms, FIND); f.late = ms >= FIND; f.cur = -1; f.chosen = r.told = false; if (!r.far) r.states.forEach((s, i) => { r.smarks[i][0] = f.put[i] === s.key; }); return enter(r, 'fheld', at); }
 /** AT ZERO a finger that rests on a state means it: the lit name goes there (it never lifts one off) */
 function rest(r, key) { const f = r.find, on = key ? f.put.indexOf(key) : -1; if (!key || f.cur < 0 || (on >= 0 && (!f.chosen || on === f.cur))) return; if (on >= 0) f.put[on] = f.put[f.cur]; f.put[f.cur] = key; }
 /** once a frame → the steps that began since the last one (usually none). `resting` = the state a finger is on right now (its key), or null */

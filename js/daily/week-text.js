@@ -46,6 +46,6 @@ export const ofDays = (n, of = 3) => `${n} OF ${of || 3} DAYS`;
 const clock = s => { const t = Math.round(s), m = Math.floor(t / 60); return `${m}:${String(t % 60).padStart(2, '0')}`; };
 const one = v => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1));
 /** a daily's average in its own measure (PURE): guesses · a time · lanes · floors */
-export const avgValue = (id, v) => (id === 'password' ? `${one(v)} GUESSES` : id === 'coastclear' || id === 'drop' ? clock(v) : id === 'jaywalk' ? `${one(v)} LANES` : id === 'glow' || id === 'breach' ? `${one(v)} POINTS` : id === 'sideways' ? `${one(v)} CORNERS` : `${one(v)} FLOORS`);
+export const avgValue = (id, v) => (id === 'password' ? `${one(v)} GUESSES` : id === 'coastclear' || id === 'drop' ? clock(v) : id === 'jaywalk' ? `${one(v)} LANES` : id === 'glow' || id === 'breach' ? `${one(v)} POINTS` : id === 'sideways' ? `${one(v)} CORNERS` : id === 'borderline' ? `${one(v)} RIGHT` : `${one(v)} FLOORS`);
 /** a row's line: "AVG 1:42 · 4 DAYS" */
 export const avgLine = (id, r) => `AVG ${avgValue(id, r.v)} · ${r.dn} DAYS`;

@@ -24,6 +24,11 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   api.fit = view => { rooms.clear(); api.L = api.live = layout(usa.info, view); F.lay(api.L); hud.lay(api.L, Object.fromEntries(api.L.handles.map(q => [q.key, silhouette(q.key)]))); const m = api.L.pose; show.heart = [m.px, m.py - 0.05]; show.from = [m.px, m.py + 0.02]; if (run && run.phase === 'find') api.L.handles.forEach(q => looks(q.key)); };
   api.clear = () => { for (const c of C) for (const x of c) Object.assign(x, { v: 0, a: 0, b: 0 }); hov = null; run = null; shown = 0; show.cur = 0; path = []; };
   api.begin = r => { api.clear(); run = r; api.L.handles.forEach(q => hud.handle(q.key, '')); };
+  /** a run that is taken up in the middle: the map as that step found it, at once (nothing told again, nothing heard) */
+  api.back = r => {
+    api.begin(r); if (r.smarks[0][0] == null) return; while (shown < r.states.length) reveal(r, shown++, true); api.gold(r);
+    for (let j = 0; j < r.j; j++) { const s = r.states[r.order[j]], ok = r.smarks[r.order[j]][1]; to(s.key, 'fill', ok ? 1 : 0); to(s.key, 'pale', ok ? 0 : 1); } for (const c of C) for (const x of c) { x.v = x.b; }
+  };
   api.sink = ms => { for (let i = 1; i <= 50; i++) C[i].forEach((c, k) => { if (c.v || c.b) { c.a = c.v; c.b = 0; c.at = now(); c.ms = ms; c.e = smooth; } }); };
 
   // ---- FINDING
