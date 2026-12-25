@@ -27,8 +27,11 @@ export function dealWorld(seed, n = 5, first = null, had = null) {
   const r = rng(String(seed)), lead = first && byKey(first), pools = GROUPS.map(g => { const f = had ? g.filter(s => !had.has(s.key)) : g; return f.length ? f : g; }); let five = null;
   for (let i = 0; i < 4000 && !five; i++) { const t = (i < 2000 ? pools : GROUPS).map(g => drawn(g, r)); if (lead) t[groupOf(lead.key)] = lead; if (t.every((a, k) => t.every((b, m) => m <= k || !CLASH.get(a).has(b)))) five = t; }
   if (n < 5) { const one = lead || shuffled(five, r)[0]; five = [one, ...five.filter(s => s !== one)].slice(0, n); } else if (lead) five = [lead, ...five.filter(s => s !== lead)];
-  return five.map(s => ({ key: s.key, name: s.name, capital: s.capital, asks: [ask(s.countries, s.name, r), ask(s.cities, s.capital, r)] }));
+  return five.map(s => stopFor(s, r));
 }
+/** one country / one state as a run plays it, its choices in `r`'s order (`r` = any stream of numbers in [0, 1): the lab's own above; the daily's is the server's keyed one — api/_lib/borderline-deck.js) */
+export const stopFor = (s, r) => ({ key: s.key, name: s.name, capital: s.capital, asks: [ask(s.countries, s.name, r), ask(s.cities, s.capital, r)] });
+export const stateFor = (s, r) => ({ key: s.key, id: s.id, name: s.name, capital: s.capital, find: s.find, cap: s.cap, ask: ask(s.cities, s.capital, r) });
 /** what a phone has had, with one more: a group that has all been had starts over */
 export function remember(had, key, groups = GROUPS) { const g = groups.find(q => q.some(s => s.key === key)), out = new Set(had); if (!g) return out; out.add(key); if (g.every(s => out.has(s.key))) for (const s of g) if (s.key !== key) out.delete(s.key); return out; }
 const ask = (all, right, r) => { const choices = shuffled(all, r); return { choices, right: choices.indexOf(right) }; };
@@ -38,7 +41,7 @@ export const TIERS = Object.freeze((() => { const l = [...STATES].sort((a, b) =>
 export function dealStates(seed, must = null, had = null) {
   const r = rng(`usa ${seed}`), want = must && stateBy(must);
   return TIERS.map(t => { const l = shuffled(t, r), s = (had && l.find(q => !had.has(q.key))) || l[0]; return want && t.includes(want) ? want : s; }).sort((a, b) => a.find - b.find || a.find + a.cap - b.find - b.cap)
-    .map(s => ({ key: s.key, id: s.id, name: s.name, capital: s.capital, find: s.find, cap: s.cap, ask: ask(s.cities, s.capital, r) }));
+    .map(s => stateFor(s, r));
 }
 /** a whole run: { stops, states } (`part`: all | world | america Â· `had` = { c, s }: two Sets of keys) */
 export const deal = (seed, { part = 'all', n = 5, country = null, state = null, had = null } = {}) => ({ stops: part === 'america' ? [] : dealWorld(seed, n, country, had && had.c), states: part === 'world' ? [] : dealStates(seed, state, had && had.s) });

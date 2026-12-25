@@ -1,0 +1,30 @@
+// BORDERLINE'S DAILY — WHO IS NAMED WHERE (docs/borderline.md "THE DAILY"): a country's reveal writes some neighbours' names on the map. One of those may not come up LATER in the same run: its
+// name would have been read a minute before. (Those that share a border are kept apart anyway: js/games/borderline/questions.js#clash; here are the others.) GENERATED from the real page at three
+// phone sizes: tests/integration/borderline-near.mjs. SERVER ONLY.
+export const NAMED = Object.freeze({
+  algeria: 'chad', angola: 'botswana gabon tanzania', benin: 'mali', botswana: 'angola', burkinafaso: 'mauritania', burundi: 'kenya zambia', cameroon: 'drcongo',
+  centralafricanrepublic: 'nigeria', congo: 'chad nigeria', drcongo: 'chad egypt ethiopia libya sudan', egypt: 'syria turkey', eritrea: 'saudiarabia', ethiopia: 'saudiarabia yemen',
+  gabon: 'angola centralafricanrepublic drcongo nigeria', gambia: 'guinea mali mauritania', ghana: 'mali niger', guinea: 'burkinafaso mauritania', guineabissau: 'mali mauritania',
+  ivorycoast: 'benin mauritania', kenya: 'drcongo', lesotho: 'angola namibia zambia', liberia: 'burkinafaso mali senegal', madagascar: 'ethiopia kenya tanzania', malawi: 'drcongo',
+  mali: 'libya nigeria', mauritania: 'guinea ivorycoast niger spain', morocco: 'france mali', mozambique: 'drcongo', namibia: 'drcongo tanzania', nigeria: 'algeria gabon mali',
+  senegal: 'algeria burkinafaso ivorycoast', sierraleone: 'ivorycoast mali mauritania senegal', somalia: 'saudiarabia', tanzania: 'ethiopia', togo: 'niger nigeria',
+  tunisia: 'france niger spain', uganda: 'ethiopia', zimbabwe: 'drcongo namibia', argentina: 'peru', belize: 'nicaragua unitedstates', canada: 'brazil', chile: 'brazil',
+  colombia: 'unitedstates', costarica: 'colombia ecuador mexico', cuba: 'honduras nicaragua unitedstates', dominicanrepublic: 'colombia unitedstates venezuela', ecuador: 'brazil',
+  elsalvador: 'mexico', guatemala: 'unitedstates', haiti: 'colombia unitedstates venezuela', mexico: 'brazil canada peru', nicaragua: 'ecuador mexico',
+  panama: 'brazil ecuador peru venezuela', paraguay: 'peru', peru: 'argentina', unitedstates: 'brazil', uruguay: 'peru', venezuela: 'peru unitedstates',
+  afghanistan: 'india kazakhstan', armenia: 'iraq russia', azerbaijan: 'iraq kazakhstan', bangladesh: 'china thailand', cambodia: 'china myanmar', china: 'iran',
+  easttimor: 'australia', georgia: 'iran iraq', india: 'australia iran russia', iran: 'kazakhstan russia saudiarabia', iraq: 'egypt russia', japan: 'china russia',
+  jordan: 'egypt turkey', kazakhstan: 'india iran', kuwait: 'iran turkey', kyrgyzstan: 'afghanistan pakistan', laos: 'india', lebanon: 'saudiarabia turkey',
+  malaysia: 'china mongolia', mongolia: 'india', myanmar: 'kazakhstan mongolia russia', nepal: 'pakistan', oman: 'afghanistan iran pakistan somalia',
+  pakistan: 'kazakhstan mongolia russia', philippines: 'china', qatar: 'iran iraq', saudiarabia: 'ethiopia iran sudan', southkorea: 'china russia',
+  syria: 'egypt iran russia saudiarabia', tajikistan: 'pakistan', thailand: 'china india mongolia', turkey: 'russia saudiarabia ukraine', turkmenistan: 'pakistan russia',
+  unitedarabemirates: 'iran iraq', uzbekistan: 'china iran russia', vietnam: 'mongolia myanmar', yemen: 'ethiopia iran sudan', albania: 'bulgaria hungary italy romania serbia turkey',
+  austria: 'poland serbia', belarus: 'finland romania', belgium: 'austria italy poland', bosnia: 'austria bulgaria germany hungary italy romania', bulgaria: 'hungary poland ukraine',
+  croatia: 'bulgaria germany poland romania', czechrepublic: 'hungary italy', denmark: 'norway poland', estonia: 'belarus poland sweden', finland: 'belarus poland',
+  france: 'algeria libya poland', germany: 'finland hungary italy sweden', greece: 'hungary libya romania serbia', hungary: 'bulgaria germany italy poland', ireland: 'france spain',
+  italy: 'algeria germany libya poland romania', latvia: 'finland poland sweden', lithuania: 'sweden ukraine', moldova: 'bulgaria hungary',
+  montenegro: 'bulgaria greece italy romania', netherlands: 'france norway sweden', northmacedonia: 'hungary italy romania turkey', norway: 'france poland ukraine',
+  portugal: 'algeria france unitedkingdom', romania: 'belarus turkey', russia: 'india iran', serbia: 'austria italy ukraine', slovakia: 'belarus germany romania',
+  slovenia: 'germany serbia', spain: 'algeria germany mauritania', sweden: 'belarus germany poland russia', switzerland: 'poland', ukraine: 'finland italy syria turkey',
+  unitedkingdom: 'france germany italy norway spain',
+});
