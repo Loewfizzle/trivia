@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { cpus } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
-const WHO = [['human', {}], ['dodges all', { blind: 0, late: 0 }], ['never dodges', { blind: 10 }]];
+const WHO = [['BEN', { noise: 0.5, late: 5, blind: 0, rate: 150 }], ['human', {}], ['dodges all', { blind: 0, late: 0 }], ['never dodges', { blind: 10 }]];
 export const MIN = [0, 3600, 5400, 7200, 10800, 14400], CLOCK = ['0:00', '1:00', '1:30', '2:00', '3:00', '4:00'];
 const slot = t => { let j = 0; while (j < 5 && t >= MIN[j + 1]) j++; return j; };
 

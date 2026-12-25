@@ -2,7 +2,7 @@
 // still land), faces the gate it means to take, shoots what is ahead, goes round what it can't shoot, steps out of a locked ring + a locked lane, shoots the UFO down while it can, picks up strays.
 // PURE: a run → where the centre should be (FP).
 import { hashString } from '../../core/rng.js';
-import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive } from './engine.js';
+import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive, doorUp, aimOf } from './engine.js';
 import { ADD, GUN, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, UF, BR, SHIELD, ROCKETS, ARC, MEGA, LEAD, LASER, LZ, RIFLE, worthAt, chipAt } from './tuning.js';
 
 /** the hits a second the army makes now, all columns */
@@ -11,7 +11,7 @@ export const firepower = run => rateNow(run) / 60 + (run.sp === ROCKETS ? 30 : 0
 export function worth(run, row, g, fire = true) {
   if (g.op === GUN) return g.n === RIFLE ? run.count * 2 + 6 : run.count + Math.max(10, run.count * (run.mini > 200 ? 0.08 : run.things.some(T => T.k === BRUTE && T.y > row.y) ? 0.42 : 0.24));   // (P3D: with a brute in sight up the road the minigun is worth more)
   if (!fire || !isLive(g.op)) return applyGate(run.count, g.op, g.n);
-  const v0 = speedAt(run.y), left = Math.max(0, Math.min(LIT, row.y - run.y) / v0 / 60 - 0.25), h = rateNow(run) / 60 * left * worthAt(row.i) * (run.count > 200 && !isMega(run) ? 0.72 : 1), v = run.count + (g.op === ADD ? g.n : -g.n) + h;
+  const v0 = speedAt(run.y), left = Math.max(0, Math.min(LIT, row.y - run.y) / v0 / 60 - 0.25), h = (run.rt > 60 && aimOf(run) ? 0 : rateNow(run)) / 60 * left * worthAt(row.i) * (run.count > 200 && !isMega(run) ? 0.72 : 1), v = run.count + (g.op === ADD ? g.n : -g.n) + h;
   return v < 1 ? 0 : v;
 }
 /** the better side of the pair ahead: −1 left · 1 right (a tie: the left). `rule` — 'live' the + / − side whatever it says · 'lock' the × ÷ (or gun) side · a number 0 – 1 =
@@ -50,10 +50,10 @@ export function wants(run, rule = 1, who = '', blind = null) {
       const on = shared(a, b, T.x - T.w, T.x + T.w);
       if (T.k === STEEL) {
         // (it can only be dodged: a share of the army, by how much of it is covered)
-        if (f > 20000 || f < -1500) continue; if (mega) { s += on > ROCK_FREE ? 1.2 : 0; continue; } if (shield) continue; if (f > -200) s -= him * near(x, T.x, T.w, room) * (f < 9000 ? 1 : f < 14000 ? 0.6 : 0.25); if (on < ROCK_FREE || T.st) continue;
+        if (f > 20000 || f < -1500) continue; if (mega) { s += on > ROCK_FREE && !run.wp ? 1.2 : 0; continue; } if (shield) continue; if (f > -200) s -= him * near(x, T.x, T.w, room) * (f < 9000 ? 1 : f < 14000 ? 0.6 : 0.25); if (on < ROCK_FREE || T.st) continue;
         s -= 0.6 + 9 * STEEL_PCT / 100 * on / (2 * T.w) * (f < 12000 ? 1.8 : 0.8);
       } else if (T.k === BLOB || T.k === ROGUES || T.k === ROCK) {
-        if (mega) { s += f > 0 && f < 16000 && on > 300 ? 0.8 : 0; continue; }
+        if (mega) { s += f > 0 && f < 16000 && on > 300 && !run.wp ? 0.8 : 0; continue; }   // (the slam + the storm reach the whole road)
         if (f > 22000 || shield || run.sf > 60) continue;
         const hits = fire * (T.k === ROCK ? chipAt(Math.floor(T.id / 16)) : 1) * Math.max(0, Math.min(f / (T.k === ROCK ? SPEED + ROCK_V : SPEED) / 60, 2)) * on / wide, part = Math.max(0, T.hp - hits), left = (part + (T.k === ROCK && T.n0 ? n * ROCK_PCT / 100 * part / T.n0 : 0)) * (T.k === ROCK && on < ROCK_FREE ? 0 : on / (2 * T.w));
         if (!T.st) s -= Math.min(4, left / Math.max(3, n) * 7) * (f < 12000 ? 1.5 : 0.7);
@@ -71,7 +71,9 @@ export function wants(run, rule = 1, who = '', blind = null) {
         else if (T.st === 2 || T.st === 3) { const left = (T.st === 2 ? UF.on : UF.on - T.tm) / 60, win = T.hp < fire * 0.6 * left; s += (win ? 3 : 0.4) * on / (2 * T.w) - (shield || win ? 0 : 5 * shared(a, b, T.x - UF.beam, T.x + UF.beam) / (b - a)); }
       } else if (T.k === BRUTE) {
         // (marching or stunned: every gun on him · the lane is locked: out of it, the leader first)
-        if (T.st === 1 || T.st === 4 || (T.st === 0 && f < 18000)) s += (T.st === 4 ? 3 : 2.4) * on / (2 * T.w) - (T.st === 1 && f < 9000 ? Math.abs(x) / 9000 : 0);
+        // (HIS DOOR, P3E: only the open side counts — while he holds it over his head, the side it comes from is the next open one)
+        if (T.dr && (T.st === 1 || (T.st === 0 && f < 18000))) { const open = doorUp(T) ? T.dr : -T.dr; s += (x > 0 ? 1 : -1) === open ? 2.4 * Math.min(1, Math.abs(x) / 500) * on / (2 * T.w) : 0; }
+        else if (T.st === 1 || T.st === 4 || (T.st === 0 && f < 18000)) s += (T.st === 4 ? 3 : 2.4) * on / (2 * T.w) - (T.st === 1 && f < 9000 ? Math.abs(x) / 9000 : 0);
         else if ((T.st === 2 || T.st === 3) && !shield) s -= 4 * shared(a, b, T.ax - T.w, T.ax + T.w) / (2 * T.w) + him * near(x, T.ax, T.w, room);
       }
       else if (T.k === POD) { if (f > (mega ? 1e9 : 0) && f < 17000) s += on > 0 ? (T.v === MEGA ? 1.8 : T.v === SHIELD ? 1.1 : 2) : 0; }
@@ -89,6 +91,8 @@ export function autopilot(run, { rate = 90, away = 2100, worst = false, from = r
 /** THE HUMAN-LIKE PLAYER (P3B; what the game is tuned with): he misjudges close pairs (`noise`), his hand is `late` ticks behind what he sees, and of every ten dangers he never reacts to `blind`
  *  (10 = he never dodges) → a function: the run → where he steers now */
 export const isDanger = T => T.k !== POD && T.k !== STRAY;
+/** THE OWNER as a player (P3E: the game is tuned with two: him and the human-like one above) — he lasted 5:17 on P3D, as he really did */
+export const BEN = Object.freeze({ noise: 0.5, late: 5, blind: 0, rate: 150 });
 export function createHuman({ who = '', noise = 0.7, late = 18, blind = 3, rate = 90 } = {}) {
   const Q = [], rule = { noise }; let seed = null; const miss = T => isDanger(T) && hashString(`${seed}|${who}:${T.id}`) % 10 < blind;
   return run => { seed = run.seed; Q.push(Math.round(wants(run, rule, who, blind ? miss : null))); const to = Q.length > late ? Q.shift() : run.cx, d = to - run.x; return Math.round(run.x + (d > rate ? rate : d < -rate ? -rate : d)); };

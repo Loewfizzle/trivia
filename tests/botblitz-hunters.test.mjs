@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRun, step, steer, replay, isOver, isLit, hashOf, halfWidth, reachOf, isTarget, speedAt } from '../js/games/botblitz/engine.js';
 import * as K from '../js/games/botblitz/tuning.js';
-import { rowAt, planAt, lineOf, speedOf, sectorOf, isRampage, STRESS_SEED, ONLY } from '../js/games/botblitz/course.js';
+import { rowAt, planAt, lineOf, speedOf, sectorOf, hasMega, STRESS_SEED, ONLY } from '../js/games/botblitz/course.js';
 import { autopilot } from '../js/games/botblitz/bot.js';
 
 const { TICK_HZ, ADD, SUB, GUN, PISTOL, RIFLE, MINIGUN, BLOB, UFO, BRUTE, ROGUES, ROCK, STEEL, POD, SHIELD, ROCKETS, ARC, MEGA, UF, BR, LEAD, LIT, GATE_EVERY, LANE_HALF } = K;
@@ -77,7 +77,7 @@ test('IF HE HITS: 40 % of the drones by the share of him the army covers, ONCE; 
 
 test('HIS DAMAGE is told at two thirds + at one third; shot down he bursts into his bots; MEGA BOT runs him over for the rampage\'s own rain', () => {
   const run = scene({ count: 100, gun: RIFLE, things: [near({ n: 30, v: 12, acc: 9000, y: 9000 })] }); const ev = go(run, 170, r => { const T = r.things[0]; if (T) { steer(r, T.x); T.tm = 0; T.acc = 9000; } }), p = of(ev, 'part'); assert.deepEqual(p.map(e => e.n), [1, 2]); assert.equal(of(ev, 'down')[0].n, 12); assert.equal(run.count, 112);
-  const him = scene({ count: 100, special: MEGA, cold: true, things: [near({ n: 90, g: 7, v: 0, acc: 5000, y: 5000 })] }); him.mk = 1000; him.rp = { i: 0, y: 0, e: 100, him: [], not: [] }; him.rs = 2; const e = go(him, 90, r => { r.fa = -1e9; }); assert.deepEqual([of(e, 'crush').length + of(e, 'down').length, of(e, 'crack').length, him.count], [1, 0, 107], 'cut down or run over');
+  const him = scene({ count: 100, special: MEGA, cold: true, things: [near({ n: 90, g: 7, v: 0, acc: 5000, y: 5000 })] }); him.mk = 1000; him.mp = { i: 0, y: 0, e: 100, him: [], not: [] }; him.ms = 2; const e = go(him, 90, r => { r.fa = -1e9; }); assert.deepEqual([of(e, 'crush').length + of(e, 'down').length, of(e, 'crack').length, him.count], [1, 0, 107], 'cut down or run over');
 });
 
 test('A WAY THROUGH: THE LEADER dodges every missile + every charge from ANY place on the road, with an army of 1, 50, 200 + 500; a big army may lose drones at its edges, never more than a third', () => {
@@ -98,7 +98,7 @@ test('IN THE COURSE: the hunt = three pairs with nothing beside them, then the s
   let hunts = 0, brutes = 0; const kinds = {};
   for (let s = 0; s < 40; s++) for (let i = 0; i < 126; i++) {
     const b = planAt(`q${s}`, i); for (const T of b.things) if (T.k === ROCK) assert.ok(T.v >= 0 || -T.v === SHIELD, 'strays or a SHIELD only');
-    if (b.danger === 'U') { hunts++; for (const j of [0, 1, 2]) { const c = planAt(`q${s}`, i + j); assert.ok(c.l, 'a pair'); assert.equal(c.things.filter(T => T.k !== UFO).length, 0, 'alone'); } for (const j of [3, 4]) { const c = planAt(`q${s}`, i + j); assert.ok(!c.l && !c.things.length && c.plan === 'v', 'the swoop'); } assert.ok(isRampage(sectorOf(i)) && sectorOf(i) >= 3); assert.equal(planAt(`q${s}`, i + 3).plan, 'v'); }
+    if (b.danger === 'U') { hunts++; for (const j of [0, 1, 2]) { const c = planAt(`q${s}`, i + j); assert.ok(c.l, 'a pair'); assert.equal(c.things.filter(T => T.k !== UFO).length, 0, 'alone'); } for (const j of [3, 4]) { const c = planAt(`q${s}`, i + j); assert.ok(!c.l && !c.things.length && c.plan === 'v', 'the swoop'); } assert.ok(!hasMega(sectorOf(i)) && sectorOf(i) >= 2); assert.equal(planAt(`q${s}`, i + 3).plan, 'v'); }
     const gun = [b.l, b.r].some(g => g && g[0] === GUN && g[1] === MINIGUN) ? 'mini' : (b.things.find(T => T.k === POD && (T.v === ROCKETS || T.v === ARC)) || {}).v; if (!gun) continue; kinds[gun] = (kinds[gun] || 0) + 1; brutes++;
     const [c, d] = [1, 2].map(j => planAt(`q${s}`, i + j)); assert.ok(!c.l && !d.l, 'two beats without a pair'); assert.equal([...c.things, ...d.things].filter(T => T.k === BRUTE).length, 1, 'ONE brute'); assert.ok([...c.things, ...d.things].some(T => T.k === BLOB || T.k === ROGUES), 'and his pack'); assert.ok([...b.things, ...c.things, ...d.things].every(T => T.k !== STEEL && T.k !== ROCK));
   }

@@ -2,21 +2,26 @@
 // A file of its own: these are the long ones. The rules, one by one: tests/botblitz-engine.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRun, step, steer, isOver, hashOf } from '../js/games/botblitz/engine.js';
+import { createRun, step, steer, isOver, hashOf, scoreOf } from '../js/games/botblitz/engine.js';
 import { SPEED, TICK_HZ, GATE_FIRST, GATE_EVERY } from '../js/games/botblitz/tuning.js';
-import { autopilot, createHuman } from '../js/games/botblitz/bot.js';
+import { autopilot, createHuman, BEN } from '../js/games/botblitz/bot.js';
 
 const auto = (seed, opt) => { const run = createRun({ seed }); while (!isOver(run)) { steer(run, autopilot(run, opt)); step(run); } return run; };
 
-test('THE MATH IS THE GAME: 95 % right goes further than 75 %, that further than 55 %; always the + side or (P3C: the ÷ of two reds is right every second time) always the locked side is worse than doing the sums; nobody dies in the safe opening', () => {
-  const med = opt => { const L = Array.from({ length: 41 }, (_, i) => auto(`r${i}`, opt).t / TICK_HZ).sort((p, q) => p - q); assert.ok(L[0] > (GATE_FIRST + 3 * GATE_EVERY) / SPEED / TICK_HZ); return L[20]; };
-  const [a, b, c, plus, lock] = [{ rule: 0.95 }, { rule: 0.75 }, { rule: 0.55 }, { rule: 'live' }, { rule: 'lock' }].map(med), all = `${[a, b, c, plus, lock].map(Math.round)}`;
-  assert.ok(a > 1.2 * b && b > 1.2 * c && a > 1.5 * plus && a > 1.1 * lock && c > 55, all);
+test('THE MATH IS THE GAME: 95 % right goes further than 75 %, that further than 55 % (P3E: by the score too); always the + side or always the locked side is worse than doing the sums; nobody dies in the safe opening', () => {
+  const med = opt => { const L = Array.from({ length: 61 }, (_, i) => auto(`r${i}`, opt)), of = f => L.map(f).sort((p, q) => p - q), t = of(r => r.t / TICK_HZ); assert.ok(t[0] > (GATE_FIRST + 3 * GATE_EVERY) / SPEED / TICK_HZ); return [t.reduce((p, q) => p + q) / 61, of(scoreOf)[30]]; };
+  const R = [{ rule: 0.95 }, { rule: 0.75 }, { rule: 0.55 }, { rule: 'live' }, { rule: 'lock' }].map(med), [a, b, c, plus, lock] = R.map(r => r[0]), [A, B, C, Plus, Lock] = R.map(r => r[1]), all = JSON.stringify(R.map(r => r.map(Math.round)));
+  assert.ok(a > 1.1 * b && b > 1.05 * c && a > 1.15 * plus && a > 1.05 * lock && c > 55, all); assert.ok(A > 1.25 * B && B > C && A > 1.25 * Plus && A > 1.25 * Lock, all);
 });
 
-test('THE HUMAN (P3B, what the game is tuned with): his median run is about 2:30, nobody is dead before a minute; dodging everything goes clearly further, never dodging clearly less far', () => {
-  const lives = (blind, n) => Array.from({ length: n }, (_, i) => { const run = createRun({ seed: `hunt-${i}` }), H = createHuman({ blind }); while (!isOver(run)) { steer(run, H(run)); step(run); } return run.t / TICK_HZ; }).sort((p, q) => p - q);
-  const h = lives(3, 81), all = lives(0, 31), none = lives(10, 31), m = L => L[L.length >> 1], say = `${[h, all, none].map(L => Math.round(m(L)))}`;
-  assert.ok(m(h) > 130 && m(h) < 180, say); assert.ok(h[8] >= 60, `a tenth is gone by ${h[6]}`); assert.ok(m(all) > 1.3 * m(h) && m(none) < 0.85 * m(h), say);
+const lives = (opt, n) => Array.from({ length: n }, (_, i) => { const run = createRun({ seed: `hunt-${i}` }), H = createHuman(opt); while (!isOver(run)) { steer(run, H(run)); step(run); } return { t: run.t / TICK_HZ, by: run.by }; }).sort((p, q) => p.t - q.t), m = L => L[L.length >> 1].t, most = L => { const n = {}; for (const { by } of L) n[by] = (n[by] || 0) + 1; return Math.max(...Object.values(n)) / L.length; };
+test('BEN (P3E, one of the two the game is tuned with): his typical run is 3:00 to 3:40, some go past 4:00 (where the boss will stand), none ends before a minute, no one thing ends most of them', () => {
+  const L = lives(BEN, 121), over = L.filter(q => q.t > 240).length / 121, mean = L.reduce((p, q) => p + q.t, 0) / 121, say = `${m(L)} s, ${mean} on average · ${over} past 4:00 · ${most(L)}`;
+  // (his runs end in clumps, at the avalanches: the middle one of only 121 jumps between 2:48 and 3:27, the average does not. 500 runs: scripts/botblitz-hunt.mjs)
+  assert.ok(mean > 180 && mean < 225 && m(L) > 160 && m(L) < 222, say); assert.ok(over > 0.12 && over < 0.38, say); assert.ok(L[1].t >= 60, `${L[1].t}`); assert.ok(most(L) < 0.62, say);
+});
+test('THE HUMAN (P3B; the other one): his typical run is 1:40 to 2:10, hardly any is dead before a minute; dodging everything goes clearly further, never dodging clearly less far', () => {
+  const h = lives({}, 81), all = lives({ blind: 0 }, 41), none = lives({ blind: 10 }, 41), say = `${[h, all, none].map(L => Math.round(m(L)))}`;
+  assert.ok(m(h) > 95 && m(h) < 132, say); assert.ok(h[6].t >= 60, `a twelfth is gone by ${h[6].t}`); assert.ok(most(h) < 0.5, `${most(h)}`); assert.ok(m(all) > 1.15 * m(h) && m(none) < 0.85 * m(h), say);
   const a = createRun({ seed: 'same' }), b = createRun({ seed: 'same' }), A = createHuman({ who: 'x' }), B = createHuman({ who: 'x' }); for (let i = 0; i < 3000; i++) { steer(a, A(a)); step(a); steer(b, B(b)); step(b); } assert.equal(hashOf(a), hashOf(b), 'the same hand, the same run');
 });

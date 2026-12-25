@@ -102,7 +102,7 @@ test('ALWAYS FAIR: over whole courses the leader of 1, 50, 200 and 500 has a way
   for (const N of [1, 50, 200, 500]) for (let s = 0; s < 16; s++) {
     const M = Math.floor(reachOf(N) / STEP), J = 2 * M + 1, seed = `f${s}`; let y = 0, t = 0, next = 0, L = [], can = new Uint8Array(J).fill(1), last = 0;
     while (next < 125 || L.length) {
-      for (; next < 125; next++) { const B = rowAt(seed, next); if (B.y - y > AHEAD) break; for (const T of [...B.things, ...(B.ramp ? B.ramp.not : [])]) { if (T.k === LASER) assert.ok(Math.abs(T.x) + LEAD.half <= 1200 + T.w && (!T.v || T.far + LEAD.half <= 1200 + T.w), `the gap of beat ${next}`); if ([ROCK, STEEL, LASER].includes(T.k)) L.push({ ...T, i: next, y: B.y - T.back, dir: T.x > 0 ? -1 : 1 }); } }
+      for (; next < 125; next++) { const B = rowAt(seed, next); if (B.y - y > AHEAD) break; for (const T of [...B.things, ...(B.his ? B.his.not : [])]) { if (T.k === LASER) assert.ok(Math.abs(T.x) + LEAD.half <= 1200 + T.w && (!T.v || T.far + LEAD.half <= 1200 + T.w), `the gap of beat ${next}`); if ([ROCK, STEEL, LASER].includes(T.k)) L.push({ ...T, i: next, y: B.y - T.back, dir: T.x > 0 ? -1 : 1 }); } }
       y += speedAt(y); t++;
       for (const T of L) {
         if (T.k === LASER) { if (T.v && T.y - y < LZ.see) { T.x += T.dir * T.v; if (Math.abs(T.x) > T.far) { T.x = Math.sign(T.x) * T.far; T.dir = -T.dir; } } } else if (T.y - y <= ROCK_AT) T.y -= ROCK_V;
