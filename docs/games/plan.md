@@ -2490,6 +2490,14 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - **Best scores start fresh with this pass.**
   - The better end card moves to the boss pass. Bodyguards are on hold: they make the game easier.
   - **ORDER (replaces P3D's):** P3E AVALANCHE, RAMPAGE, the door brute, MEGA BOT's three weapons, the frozen moon + storm world · then the boss + OVERTIME + the end card, leaderboards, the daily, polish.
+- **BOT BLITZ P3F — THE OWNER'S DECISIONS (Ben, Dec 24):**
+  - He played P3E: 4:18, 26,404 points. "It felt alright. Looks, feels, sounds beautiful." No other gameplay changes before he has fought the boss. RAMPAGE stays at seven right picks.
+  - **THE BOSS** comes at about 4:00 at the Black Hole: two claws, then the core with the MEGA LASER. A win = 10,000 points and **OVERTIME**, where everything counts double until you die. Too weak: he gets away, no bonus, the run goes on.
+  - The bot that plays like Ben should win about half of its fights. A first-time player usually loses.
+  - The fight lasts about 54 seconds. Ben: "a little on the long side", he tries it first and tweaks it after.
+  - Only the leader's place decides what is hit, at the claws and at the door brute. Ben did not notice that with a big crowd, so it must be SEEN: all fire bends to the target.
+  - A SHIELD pod just before the boss may repair the leader. Ships still don't repair after the 4th.
+  - **ORDER (replaces P3E's):** P3F the boss + OVERTIME + the end card · then a wall of four numbered rocks that can't be dodged, only shot through (Ben's idea) · then leaderboards, the daily, polish (ask Ben about enemy names there), go live.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
