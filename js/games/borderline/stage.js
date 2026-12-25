@@ -6,7 +6,7 @@ import { createGlobe } from './globe.js';
 import { createHud } from './hud.js';
 import { loadWorld, loadStop, loadUsa } from './maps.js';
 import { deal, byKey } from './questions.js';
-import { createRun, step, start, answer, skip, partOf, askOf, longOf, kindOf, leftOf, stateNow, tapState, choose, lockIn, shownOf, placed, LONG } from './stop.js';
+import { createRun, step, start, answer, skip, partOf, askOf, longOf, kindOf, leftOf, stateNow, tapState, choose, lockIn, shownOf, placed, LONG, SKIP_AFTER } from './stop.js';
 import { FIND_AT, farRun, stepOf, hear, land, clockIs } from './steps.js';
 import { spacePose, openPose, stopPose, askPose, trip, mix, glide, easy, dirOf, eyeOf, lonLat, clamp, lerp, smooth, between, spot, ground } from './camera.js';
 import { AT, LEAN, leanPose, outlines, pick, lens, over, heartOf, project, within, apart } from './table.js';
@@ -122,9 +122,12 @@ export function createStage(app, o = {}) {
   function shown() { const mine = run, k = stepOf(run); J.open(k).then(v => { if (!dead && run === mine && v) clockIs(run, k, v.k === k ? v.left : 0, now()); }); }
   /** THE WAIT, said calmly: nothing for the first moment, then the button breathes, then a line. Never a frozen screen: the globe goes on */
   const LINES = { answer: ['Checking your answer', 'No signal. Your answer is kept.'], next: ['The next one is on its way', 'No signal. The next one is coming.'], begin: ['Getting your questions', 'No signal. Still trying.'] };
-  function waiting(t, dt) {
-    const P = run.phase, kind = run.wait && (P === 'held' || P === 'fheld') ? 'answer' : run.wait && P === 'tell' ? 'next' : want ? 'begin' : ''; slow = kind ? slow + dt * 1000 : 0; hud.waits(kind === 'answer' && slow > 250); hud.note(kind && slow > (kind === 'answer' ? 1300 : 1800) ? LINES[kind][J.lost() ? 1 : 0] : null);
+  function waiting(t, dt) {      // (the lab + solo ask nobody: there it only ever says how to go on)
+    const P = run.phase, kind = !J ? '' : run.wait && (P === 'held' || P === 'fheld') ? 'answer' : run.wait && P === 'tell' ? 'next' : want ? 'begin' : ''; slow = kind ? slow + dt * 1000 : 0; hud.waits(kind === 'answer' && slow > 250);
+    if (kind && slow > (kind === 'answer' ? 1300 : 1800)) hud.note(LINES[kind][J.lost() ? 1 : 0]); else hud.note(tapOn && !run.wait ? 'Tap to go on' : null, true);
   }
+  /** ONCE A RUN: its first reveal says that a tap goes on, until the first tap or its end (`o.hint`: may it, asked as that reveal begins — solo: once a visit). Never in a match: nothing can be skipped there */
+  let tapOn = false; const firstTold = p => (p === 'tell' ? !run.leg && !run.i && !run.q : p === 'show' && !run.stops.length);
   const mover = (a, b) => { const A_ = { ...a }, B = { ...b, lon: a.lon, lat: a.lat * 0.4 }, q = {}; return t => { const e = smooth(t); mix(A_, B, e, q); q.lon = A_.lon; q.lat = A_.lat + (B.lat - A_.lat) * e; q.px = q.py = 0; return q; }; };
   /** from the flat map back over the globe */
   const back = (a, b) => { const A_ = { ...a }, B = { ...b, lon: AT.lon, lat: 0.3, px: 0, py: 0 }, q = {}; return t => glide(A_, B, easy(t), q); };
@@ -136,7 +139,7 @@ export function createStage(app, o = {}) {
 
   // ---- WHAT BEGINS WITH EACH STEP
   function began(p) {
-    if (p === 'all') return; if (live) { if (p === 'held' || p === 'fheld') J.lock(run); } else if (J) { if (p === 'q' || p === 'find') shown(); else if (p === 'held' || p === 'fheld') sent(); }
+    if (p === 'all') return; tapOn = !live && firstTold(p) && (!o.hint || o.hint()); if (live) { if (p === 'held' || p === 'fheld') J.lock(run); } else if (J) { if (p === 'q' || p === 'find') shown(); else if (p === 'held' || p === 'fheld') sent(); }
     snd.play(p, run, p === 'tell' ? { ok: run.ok, q: run.leg ? 1 : run.q } : null);
     if (flatOn() && p !== 'home' && p !== 'end') { america(p); return; }
     const s = run.phase === 'open' || run.phase === 'end' || !run.stops.length || flatOn() ? null : S();
@@ -319,7 +322,7 @@ export function createStage(app, o = {}) {
     if (F.far < 12 && ok) { if (run.phase === 'end') hud.last.clear(); else skipNow(); }
   };
   function put(key) { const did = tapState(run, key, now()); if (did) { snd.play(did === 'lift' ? 'unplace' : 'place'); A.placed(run); hud.found(run); T2.shut(); BX.did(did, now()); if (o.onPut) o.onPut(run.find.put); } return did; }
-  function skipNow() { const p = skip(run, now(), ready); if (p) { if (p === 'all') A.showAll(run); else snd.quiet(); began(p); } return !!p; }
+  function skipNow() { if (now() - run.at >= SKIP_AFTER) tapOn = false; const p = skip(run, now(), ready); if (p) { if (p === 'all') A.showAll(run); else snd.quiet(); began(p); } return !!p; }
   el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   // (Safari's own page zoom never starts: two fingers are the map's)
   const never = e => e.preventDefault(), two = e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, NO = ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']; for (const n of NO) document.addEventListener(n, never, { passive: false }); for (const n of ['touchstart', 'touchmove']) document.addEventListener(n, two, { passive: false });
@@ -378,7 +381,7 @@ export function createStage(app, o = {}) {
     }
   }
   function frame(t, dt) {
-    if (live) match(t); else if (J) { if (landing && landing.ok()) touchdown(t); waiting(t, dt); } else if (want && start(run, t, ready)) { want = 0; began(run.phase); }
+    if (live) match(t); else if (J) { if (landing && landing.ok()) touchdown(t); } else if (want && start(run, t, ready)) { want = 0; began(run.phase); } if (!live) waiting(t, dt);
     if (cutDo && t >= cut) { const f = cutDo; cutDo = null; f(); requestAnimationFrame(() => { canvas.style.opacity = '1'; }); }
     if (o.autoplay) autoplay(t);
     if (o.still && t - run.last >= 1000 && ['q', 'find'].includes(run.phase)) run.at += t - run.last;      // (solo: a page nobody sees has no clock)

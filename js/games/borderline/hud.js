@@ -47,11 +47,11 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
       const t = ['name', 'pick', 'city', 'wrong', 's0', 's1'].map((k, i) => { const c = tags[k].el.cloneNode(true); c.classList.add('is-on'); set(c, 'is-here', k === 'city'); c.querySelector('b').textContent = 'ABC'; c.querySelector('small').textContent = 'abc'; c.style.transform = `translate(${90 + (i % 2) * 180}px, ${200 + i * 60}px)`; return c; });
       const m = marks.cloneNode(true), e = end.cloneNode(true); e.querySelectorAll('.bl-box').forEach((x, i) => x.classList.add(['is-right', 'is-miss'][i % 2])); m.querySelectorAll('i').forEach((x, i) => x.classList.add(['is-right', 'is-miss', 'is-now'][i % 3])); e.classList.add('is-warm-look'); w.append(p, n, ...t, e, h('header.bl-head', m)); return w;
     },
-    /** THE WAIT (a run judged elsewhere): the answer is on its way: what was tapped breathes · one calm line (null: away), where the eye is */
+    /** THE WAIT (a run judged elsewhere): the answer is on its way: what was tapped breathes · one calm line (null: away), where the eye is · `still`: only seen (a screen reader keeps "Right" or "Missed") */
     waits(on) { if (on !== waits) { waits = on; set(panel, 'is-wait', on); } },
-    note(words) {
+    note(words, still = false) {
       if (words === noted) return; if (noted == null) { inAsk = panel.classList.contains('is-on'); kept = small.textContent; } noted = words;
-      if (inAsk) small.textContent = words ?? kept; else { if (words) where.textContent = words; set(where, 'is-on', !!words); set(where, 'is-note', !!words); } set(panel, 'is-note', !!words && inAsk); if (words) said.textContent = words;
+      if (inAsk) { if (words || !panel.classList.contains('is-between')) small.textContent = words ?? kept; } else { if (words) where.textContent = words; set(where, 'is-on', !!words); set(where, 'is-note', !!words); } set(panel, 'is-note', !!words && inAsk); if (words && !still) said.textContent = words;      // (between two questions the words are fading: the line goes with them)
     },
     /** the opener · the run · the end: which layer is there */
     mode(m) { if (m === state) return; state = m; el.dataset.mode = m; if (m === 'run') last.watch(); if (m === 'end') last.arm(); },

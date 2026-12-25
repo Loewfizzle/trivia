@@ -81,7 +81,7 @@ const SECTIONS = {
     const left = [], seen = []; for (let k = 0; k < 16; k++) {
       await until(t, at(k), 60000); const on = await t.p.evaluate(`(s => ['burst', 'race', 'limeK', 'crest', 'flash'].filter(c => s.channels[c].v !== 0 || s.channels[c].b !== 0))(${ST})`); if (k !== 10) seen.push(k); if (on.length) left.push(`question ${k + 1}: ${on.join(' ')}`);
       await play(t, set, k, how(k)); await until(t, `(s => ['tell', 'show'].includes(s.run().phase))(${ST})`, 20000); await sleep(700); const s = await st(t);
-      if (k === 0) ok(s.ok && s.marks[0][0] === true, 'right: told as right'); if (k === 1) { ok(!s.ok && s.marks[0][1] === false && !s.late, 'a wrong capital: told as missed, with what was right'); await shot(t, 'whole-2-miss'); } if (k === 4) ok(s.late && s.marks[2][0] === false, 'a question nobody answered: a miss');
+      if (k === 0) ok(s.ok && s.marks[0][0] === true, 'right: told as right'); if (k < 2) ok((s.small === 'Tap to go on') === (k === 0), `${k ? 'the second reveal says nothing of it' : 'the first reveal says how to go on'}: "${s.small}"`); if (k === 1) { ok(!s.ok && s.marks[0][1] === false && !s.late, 'a wrong capital: told as missed, with what was right'); await shot(t, 'whole-2-miss'); } if (k === 4) ok(s.late && s.marks[2][0] === false, 'a question nobody answered: a miss');
       if (k === 10) { await until(t, `${ST}.run().phase === 'gold'`, 30000); const g = await st(t); ok(g.smarks.map(m => m[0]).join() === 'false,false,true,true,true', `the five states, judged one by one (${g.smarks.map(m => m[0]).join()})`); }
     }
     ok(seen.length === 15 && !left.length, `no question holds anything of the reveal before it ${left.join(' · ')}`);
