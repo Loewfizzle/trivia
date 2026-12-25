@@ -2,7 +2,7 @@
 
 A globe spins, lands on a country; name it, then name its capital: five times. Then America: find five states on a map without names, then name their capitals. Twenty questions. The owner's decisions: docs/games/plan.md "BORDERLINE (Ben, Dec 24)".
 Passes: **P1** the globe + one full stop (docs/games/passes/borderline-p1.md) · **P2** the camera fix, America, the sounds (docs/games/passes/borderline-p2.md) · **P3** more time, the pinch, neighbour names, clearer results, the whole world (docs/games/passes/borderline-p3.md) · **P4** the title, a clear miss, seven looks, THE CASINO SPIN (docs/games/passes/borderline-p4.md) · **DAILY A** the server, the daily's page (off), a louder spin, six looks (docs/games/passes/borderline-daily-a.md) · **FIX 1** the Northeast fills the map, 10 s for a country (docs/games/passes/borderline-fix-1.md) · **DAILY B** the end screen, share, the ticket, going live (docs/games/passes/borderline-daily-b.md).
-**MP-1** THE MATCH + SOLO, hidden (docs/games/passes/borderline-mp1.md) · **FIX 2** no reveal gives the next capital away, the eight small states stand out, the logo's line (docs/games/passes/borderline-fix-2.md).
+**MP-1** THE MATCH + SOLO, hidden (docs/games/passes/borderline-mp1.md) · **FIX 2** no reveal gives the next capital away, the eight small states stand out, the logo's line (docs/games/passes/borderline-fix-2.md) · **OPTIONS 1** what you play: the whole world, a continent, the globe over a continent (docs/games/passes/borderline-opt1.md).
 Still to come: multiplayer's second pass (everyone's markers, the big-globe scoreboard, levels + streak, the end screen's payoff, going live). REAL EARTH is cut (the owner, Dec 25): six looks it is. The lab asks no server. Every question: docs/borderline-questions.md (generated: `node scripts/borderline-questions.mjs`).
 
 ## THE FILES
@@ -30,6 +30,9 @@ Still to come: multiplayer's second pass (everyone's markers, the big-globe scor
 | `lab-room.js` · `match/room.js` | THE LAB's ROOM: pretend players round the real director, no server |
 | `title.js` | BORDER / LINE and the seam between them (pure) |
 | `casino.js` | THE CASINO SPIN: which country lights when (pure) |
+| `choices.js` | WHAT YOU PLAY: the list, the continents, their deal, their memory, their times (pure) |
+| `continent.js` | A CONTINENT ON THE GLOBE: its view, the way out and in, its lights (pure) |
+| `start.js` | solo's START screen and THE LIST on it |
 | `hud.js` | the page over the picture (real DOM text) |
 | `maps.js` | reads the baked files |
 | `mix.js` · `sound.js` · `sfx.js` · `sfx-set.js` | the levels (pure) · what sounds when (pure) · the player · the files' list (generated) |
@@ -154,6 +157,29 @@ picture, leaning less. **THE CAPITAL** (`stopPose`): the wave turns the planet g
 - **IT NEVER TELLS**: the real one is dark for the last 0.76 s before the jumps and all through them; at least half of the jumps go to countries that are not among the four answers.
 - **SAFE**: every light fades in + out, no country more than three times a second (`AGAIN`), at most two of the biggest at once, about 40 % of the visible land at most (`SHARE`), never many starting in the same frame, no saturated red. Reduced motion: no lights at all, the country simply lights up.
 
+## WHAT YOU PLAY
+Solo and a match, never the daily (`tests/borderline-choices.test.mjs` holds the daily's questions and times). ONE LIST (`choices.js#LIST`), one tap:
+
+| the row | what is asked |
+| --- | --- |
+| THE FULL GAME | the daily's shape: 5 countries, their capitals, the five states: 20 questions. The default. It is never called "daily" on the screen |
+| THE WHOLE WORLD (147) | 5 countries + their capitals = 10 questions, dealt as the full game deals them |
+| AFRICA (44) · ASIA + OCEANIA (42) · EUROPE (37) · THE AMERICAS (24) | 5 countries of it + their capitals = 10 questions |
+
+- **THE CONTINENTS** stand in `choices.js` alone. Turkey, Georgia, Armenia, Azerbaijan = Asia; Russia = Europe; Egypt = Africa; Central America + the Caribbean = the Americas.
+- **THE DEAL** (`dealLand`): five that don't clash, easy to hard, one from each of the continent's OWN five levels, not had yet, the ones that clash with most of the rest first. Can't be done: the levels go, as many not-had ones as fit; the rest = those asked longest ago, never one of the round before. `LOOSE`: a continent's first rounds take their pick loosely, or every room would open with the same five.
+- **NO REPEATS**: a continent has its own memory, in the room (`x-af-3-tcd` = Africa, its 3rd round, Chad) and on the phone (`had.js`). It starts over only when ALL its countries have been had; the first round after that avoids the last two rounds. A test plays 200 laps of each: all seen within 10 rounds (the Americas 7).
+- **TEN QUESTIONS** = the steps 0 to 9, the numbers `stop.js` already has. The choice says the first and the last step (`first`, `last`), how many places, whether there are states; `logic.js`, `source.js`, `director.js`, the header and the end read it from there.
+- **ON THE START SCREEN** the globe turns to the continent (0.7 s), its countries light up from the middle out and stay faintly lit, then it sways 8° each way.
+
+## A CONTINENT ON THE GLOBE
+`continent.js` (pure). THE WHOLE WORLD, THE FULL GAME and the daily spin as before.
+- **THE FIRST COUNTRY**: the big spin at its full length; from 1.7 s on only the continent's countries light, and the globe comes closer until the whole continent fills the page (at rest from 3.15 s). Then the light lands, the look, the fall.
+- **THE NEXT FOUR** (0 = the capital's reveal is over): out to the whole continent 0 to 700 ms, its lights 400 to 1700, the last four one by one from 840, the landing holds to 2200, in to 3720, the clock at 4100. No whoosh. The times are an optional table on the run (`choices.js#timesOf`), one for solo and a match.
+- **THE VIEW** (`PLACE`, `FRAME`) is set by hand and checked in pictures: as big as the page between header and question allows. EUROPE is closer and never moves for Russia, which runs off the right edge. ASIA + OCEANIA does not fit one side: it drifts to the next country in one move, 0 to 1500 ms, at rest before the light lands, the country at least 60 pt from every edge. The other two move only as far as a country at their rim needs. A country under 24 pt wide gets the ring.
+- **SAFE LIGHTS, MEASURED AGAIN** with the continent filling the page: `node tests/integration/borderline-spin.mjs "<chrome>" --what africa,asia,europe,americas --looks a,b --seeds a,b`. Limits of its own (`landLights`): 30 % of the land at most, "big" counts from a smaller size, and never more than a twentieth of the PAGE is meant to shine at once (`PAGE`, `casino.js`'s `field`). Measured: at most 28 % of the land in view and 7.6 % of the page.
+- **REDUCED MOTION**: no lights, no glide, a short fade; the same times.
+
 ## THE TITLE
 `title.js`: BORDER over LINE, one inline SVG; the seam between them is the real border of France and Spain. START works from the first moment and parts the two halves in 0.3 s.
 - **THE LINE** (FIX 2; `look.js` `--bl-t-line, -head, -trail, -core`): 3.2 wide in the look's own colour, on a casing 8 wide in the look's ink that keeps it apart from both words.
@@ -206,13 +232,15 @@ Two to eight players, the same twenty questions at the same moment. HIDDEN until
 - **THE SMALL LINE** (`line.js`): "Waiting for MIA", "Waiting for 3", the last one's warning.
 - **THE CHAT** waits for the reveal (`metas.js` chatLocked + `globalThis.__blTell`); the console's own messages lie where they always do.
 - **THE END** is the console's podium frame, a row per player, the time only where it broke a tie (`podium.js`).
+- **WHAT THE HOST PICKED**: one list in the room's sheet, all six rows seen at 375 x 667 (`metas.js` OPTIONS `what`, from two players on; alone, solo has its own list). Every phone reads it under TONIGHT's sign (`tell`), the match's first screen says it ("AFRICA", "10 questions"), the next match keeps it. `cleanSettings` lets only the six known ones through.
 - **THE SECOND PASS**: everyone's markers on what they picked, the scoreboard on the big globe told from last to first, levels + streak with the server's own check, the smoke test's way in, a sign in the city, going live. Named one by one in `tests/registration.test.mjs` (`BORDERLINE_WAITS`).
 
 ## SOLO
+**ITS START SCREEN** (`start.js`): the title and the globe, START and BACK, under them one line to tap, "AFRICA · Change ›". THE LIST takes the place of title and globe, START stays; a tap on a row chooses it and closes the list. The phone keeps the choice (`bl:what`). PLAY AGAIN = the same choice at once; BACK on the end = the START screen with the list open; BACK beside START leaves. "Best tonight" is kept for each choice.
 The same game with one player (`solo.js`), in a room of one: the lab's own path, dealt on the phone around what the phone has had (`had.js`). The room only knows that a run is on (`phase: 'solo'`); it never reaches `final`. Its end is the daily's end screen without the day: "Best tonight: 14" (this visit's memory only), PLAY AGAIN, BACK. Every run another look, one step round the circle; the phone keeps its last one (`bl:look`), so a new visit never starts on it. The clock stands still while the page is hidden.
 
 ## THE LAB
-**TOGETHER**: `?room=2` to `8` = a whole match with pretend players, run by the real director, no server; `?solo=1` = solo as it is in a room. Both with the room's menu and music buttons, so the header's width is real; also in the LAB tab.
+**TOGETHER**: `?room=2` to `8` = a whole match with pretend players, run by the real director, no server; `?solo=1` = solo's START screen with the list, as it is in a room. `&what=africa` (asia, europe, americas, world, full) = with that choice, in both. Both with the room's menu and music buttons, so the header's width is real; also in the LAB tab.
 `/borderline-lab` (open, noindex, linked from nowhere): `?look=hologram|aurora|candy|blackout|sunrise|ice` (without it AGAIN moves on to the next look; the LOOK row and the left / right switch on the opening screen choose one and keep it) · `?part=all|world|america` · `?state=<name>` (it is among the five) · `?sound=0` · `?country=<name>` (any of the 147: it leads) · `?stops=1|5` · `?slow=1` · `?autoplay=right|wrong|mix` · `?fps=1` · `?tier=0|1|2` ·
 `?seed=<word>` · `?panel=1`. The LAB tab holds them, SOUND ON / OFF and what the phone has had, with a button that forgets it (both kept on the phone). `window.__bl`: `play(ms)` (the clock by hand), `draw()`, `live()`, `state()`, `meter`, `visit(country)` (the next one, no reload).
 ZERO SERVER CALLS: no Firebase, every `/api/` request is refused on the page. BACK on the opener goes to `/`.
@@ -242,10 +270,11 @@ ZERO SERVER CALLS: no Firebase, every `/api/` request is refused on the page. BA
 - **On the emulators**: `DAILY_TEST=1 DAILY_TEST_OFF=borderline DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu`.
 
 ## THE PROOF
-- **A MATCH**: `node --test tests/borderline-match.test.mjs tests/borderline-screen.test.mjs` (whole matches of 2 and 8 with a change of host at every step) · `node tests/integration/e2e-borderline-match.mjs "<chrome>" [out] --only=fast|full|next|solo` on the emulators + `node scripts/serve.mjs 5273 --emu` (they can run side by side; it also prints the bytes a match sends) · pictures: `node tests/integration/borderline-match-shots.mjs "<chrome>" --out <folder> --sizes 402x700 --looks ice --players 2,8`.
+- **A MATCH**: `node --test tests/borderline-match.test.mjs tests/borderline-screen.test.mjs tests/borderline-choices.test.mjs tests/borderline-continent.test.mjs` (whole matches of 2 and 8 with a change of host at every step) · `node tests/integration/e2e-borderline-match.mjs "<chrome>" [out] --only=fast|full|next|ten|solo` on the emulators (`ten` = the choice, ten questions with two players) + `node scripts/serve.mjs 5273 --emu` (they can run side by side; it also prints the bytes a match sends) · pictures: `node tests/integration/borderline-match-shots.mjs "<chrome>" --out <folder> --sizes 402x700 --looks ice --players 2,8`.
 - **GOING LIVE, with the clock moved**: `node tests/integration/e2e-borderline-live.mjs "<chrome>" [--only days,whole,perfect,none,held,over4,left]` starts its own server (`kit/moved-clock.mjs`): the four days round the switch, 3:59 to 4:00 on an open screen, the notice once, a whole daily from the ticket to the finished ticket, 0 and 20 right, held, over 4 am.
 - **THE DAILY**: `tests/borderline-deck.test.mjs` (400 playing days, eight secrets), `borderline-run` (the clock's edges, a double send, the tie, every reply searched), `borderline-steps` (the phone's half with the real judge, a way back at every step); on the emulators `daily-borderline.test.mjs` (/api) and `e2e-borderline-daily.mjs` (the real page; `--only whole,back,tunnel,second,away,short,slow`, each apart, at the same time if you like).
 - `node --test tests/borderline*.test.mjs`: the files, the block, the capitals inside their borders, the deal, the steps, a skip at every moment, a page that was away, the frames, two fingers, the deal over 20,000 runs, every question's shape, the names' rules, Crimea + Western Sahara, the page as source.
 - `node tests/integration/borderline-lab.mjs "<chrome>" --only checks` (`--part clear,hint,title,sizes,names,tags,covers,pinch,skips,hidden,context,calm,finger,box,miss,near,plates,taps,sound,late`; `tags` = every country's reveal at 375 + 390: no two names touch; `taps` = 200 taps on each of the twelve smallest states at 390 + 375 + 402 x 700, the eight in the open box, + 20 each through the lens; `box` = everything that opens + shuts the Northeast; `plates` = one plate round "capital" + its city): needs only `node scripts/serve.mjs 5273`. Every country, looked at: `--sheet all --shots q,wrong,right,cap,capwrong,capright --out <folder>` (half a minute). Every look: `--only looks --looks a,b [--moments …]`; FIX 2's: `--only small` (the open box), `eight`, `caps --states a,b`, `after`, `hop --state a`, `title`; the spin: `--only casino --looks a,b --kind first|hop|last`. The box: `--only box --looks a,b [--state connecticut]`. Pictures: `--only open,look,push,pinch,misses,fly,map,ne,reveals,statecap,end --out <folder>`.
   **Its browser reaches nothing but this page's files, the fonts and three.js** (BACK leads to `/`, which signs in to the REAL Firebase when it is served without the emulators' flag).
+- A continent's hops, frame by frame: `node tests/integration/borderline-match-speed.mjs "<chrome>" --cpu 4 --what africa`.
 - Speed: `node tests/integration/borderline-speed.mjs "<chrome>"` (`--play right|wrong`, `--cpu 4`, `--look <id>`, `--only box` = the Northeast's box alone, opened + shut twenty times; at its end fourteen changes of the look): a whole run with its sound, each step's frames apart, the first second of America + every sound's first playing + the neighbours' names + the lens by themselves; it takes the timing lock. The numbers: each pass's log. The owner's iPhone (`?fps=1`) is the real proof.

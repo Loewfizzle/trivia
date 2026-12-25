@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PLACE, FRAME, ONLY, BEGIN, HOPS, PAGE, SPREAD, FAINT, restPose, landTrip, landLights, landFor, faint, swayAt, SWAY } from '../js/games/borderline/continent.js';
+import { PLACE, FRAME, ONLY, BEGIN, HOPS, PAGE, SPREAD, FAINT, restPose, landTrip, landLights, landFor, needsRing, faint, swayAt, SWAY } from '../js/games/borderline/continent.js';
 import { LIST, landOf, dealChoice, timesOf } from '../js/games/borderline/choices.js';
 import { LONG } from '../js/games/borderline/stop.js';
 import { spinPlan, level, richOf, AGAIN, BIG } from '../js/games/borderline/casino.js';
@@ -40,6 +40,10 @@ function round(id, seed, V) {
 }
 const V = PAGES[0], ROUNDS = LANDS.flatMap(id => ['a', 'b', 'c'].flatMap(seed => round(id, seed, V)));
 
+test('THE RING stands round what is hard to find on the whole continent: the small ones and the long thin ones, never a big one', () => {
+  const V = PAGES[2], rung = LANDS.flatMap(id => landOf(id).all.filter(c => { const m = head(c.key); return needsRing(m.r, all.find(p => p.id === m.id).area, restPose(id, V, m.c, m.r), V.h); }).map(c => c.key));
+  for (const k of ['panama', 'cuba', 'gambia', 'qatar', 'montenegro', 'belize']) assert.ok(rung.includes(k), k); for (const k of ['italy', 'chile', 'vietnam', 'kenya', 'japan', 'norway']) assert.ok(!rung.includes(k), k); assert.ok(rung.length < 45, `${rung.length}`);
+});
 test('ITS TIMES: out by 0.7 s (Asia + Oceania: over by 1.5 s), lights 0.4 to 1.7 s, the landing to 2.2 s, in by 3.72 s, the clock at 4.1 s; the first one takes the big spin\'s time', () => {
   for (const id of LANDS) { const T = timesOf(LIST.find(c => c.id === id)); assert.equal(T.spin.first, LONG.spin.first); for (const k of ['hop', 'last']) { assert.equal(T.spin[k], 1700); assert.equal(T.spin[k] + T.look[k], 2200); assert.equal(T.spin[k] + T.look[k] + T.drop[k], 3720); assert.equal(T.spin[k] + T.look[k] + T.drop[k] + LONG.ask, 4100); } }
   for (const id of ['full', 'world']) assert.equal(timesOf(LIST.find(c => c.id === id)), null); assert.equal(BEGIN, 400); assert.equal(1700 - HOPS.ms, 840); assert.equal(HOPS.n, 4);

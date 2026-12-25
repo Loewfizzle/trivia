@@ -50,7 +50,7 @@
 .bl-open-back:active { transform: scale(0.97); }
 .bl-what { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 9.5% - 54px); height: 44px; min-width: 300px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 0; background: none; color: var(--bl-text); font: 700 19px/1 var(--font-ui); letter-spacing: 0.06em; white-space: nowrap; cursor: pointer; }
 .bl-what b { font-weight: 700; } .bl-what span { font-size: 18px; letter-spacing: 0.02em; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1.5px; }
-.bl-list { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0s 0.2s; background: color-mix(in srgb, var(--bl-ink) 97%, transparent); }
+.bl-list { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0s 0.2s; background: var(--bl-ink); }
 .is-listing .bl-list { opacity: 1; visibility: visible; transition-delay: 0s; }
 .bl-list-in { position: absolute; left: 50%; transform: translateX(-50%); width: min(100% - 32px, 400px); top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: calc(env(safe-area-inset-bottom, 0px) + 9.5% + 64px); display: grid; align-content: center; gap: 14px; }
 .bl-list h2 { margin: 0; text-align: center; font: 700 23px/1.1 var(--font-ui); color: var(--bl-text); }

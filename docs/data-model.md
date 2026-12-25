@@ -43,7 +43,7 @@ rooms/{CODE}/                                                ← CODE = the room
   night/{matchId}:   { g: gameId, p: { uid: 3|2|1|0 }, n: { uid: name }, at }  ← host; game-night scoreboard (at = the server's
                                   clock, required — /api/report age-caps by it; n is display only: credit needs a seat in players/)
   meta/used/bluff/{questionId}: true                            ← host; Bluff questions already used in this room
-  meta/used/borderline/{key}: true                              ← host; BORDERLINE: c-… / s-… = a country / state this room was asked, l-{look} = its first look, m-{matchId} = one mark per match
+  meta/used/borderline/{key}: true                              ← host; BORDERLINE: c-… / s-… = a country / state this room was asked, l-{look} = its first look, m-{matchId} = one mark per match, x-{af|as|eu|am}-{round}-{code} = a continent's own memory (OPTIONS 1: x-af-3-tcd = Africa's 3rd round asked Chad)
   meta/used/trivia/{qHash}: true                                ← host; trivia questions any match in this room has banked
   pulse/{matchId}/{uid}: { k: songIndex, ready, s, c, mc, p, g, o, m, n, e, er, at }  ← PULSE, own, current song only
   bl/{matchId}/{k}/{uid}: true                    ← BORDERLINE (hidden, MP-1): "locked in", own, step k (0–15) only while it is on; `ready/{uid}` before the first one (their maps are here). Only
@@ -697,8 +697,8 @@ ending is not a cause (a seat reads its room by its `players` node). No rules ch
 
 ## rooms/{CODE}/game — BORDERLINE (MP-1, Dec 25 2026; hidden — docs/borderline.md "A MATCH"; `js/games/borderline/match/director.js`)
 ```
-game: { id: 'borderline', matchId, settings: {}, participants, names, seed, look, keys: { c: 'five country keys', s: 'five states' }, laps,
-        phase: ready | play | last | final, phaseStartAt, k (0–15), ck: String(k),
+game: { id: 'borderline', matchId, settings: { what: 'full' | 'world' | 'africa' | 'asia' | 'europe' | 'americas' }, participants, names, seed, look, keys: { c: 'five country keys', s: 'five states' ('' = countries only) }, laps, round? (a continent's round in this room),
+        phase: ready | play | last | final, phaseStartAt, k (0–15; countries only: 0–9), ck: String(k),
         ta (when the step before is told), at (when this one opens), ends (when its clock is out), ca (when it closed), last: uid | null (still placing, all others in),
         unseal: { bl: String(k) }, res/{k}/{uid}: { a (what), r (right: 0|1, or '10110' for the five states), ms }, fa, endAt }        every time = the server's
 solo: { id, matchId, settings, participants, mode: 'solo', phase: 'solo', phaseStartAt }      ← never `final`

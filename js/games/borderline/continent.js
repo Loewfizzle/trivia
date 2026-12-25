@@ -48,3 +48,5 @@ export function landLights({ ids, size, rest, space, kind, trip_, ms, view }) { 
   field: t => { const p = trip_.spin(clamp(t / ms)); return PAGE * view.w * view.h / (view.h / 2 / Math.tan(p.fov / 2) / p.dist * D2R) ** 2; } }; }
 /** how wide a country is on the page (pt) */
 export const wideOf = (r, pose, h) => 2 * r * h / 2 / Math.tan(pose.fov / 2) / pose.dist;
+/** too small to find in the lights' glow, so it gets the ring: under THIN across, or long and thin (Panama, Cuba: as much land as a round one of two thirds of that; `area` = square degrees) */
+export const needsRing = (r, area, pose, h) => wideOf(r, pose, h) < THIN || wideOf(Math.sqrt(area / Math.PI) * D2R, pose, h) < THIN * 2 / 3;
