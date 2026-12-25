@@ -82,7 +82,7 @@ export async function createLeader(S) {
   ringG.material.uniforms = ring.material.uniforms; shadow.renderOrder = 2.1; ring.renderOrder = 4.2; line.renderOrder = body.renderOrder = 4.5;
   // (AGAIN, over the guns' flashes + the enemies' target spots: the same pieces at the same depth, so whatever really stands before him still covers him)
   // (… and over HIS LASERS, P4C: drawn with what is see-through, so nothing that burns ever hides him)
-  const over = m => { const M = m.material.clone(); M.uniforms = m.material.uniforms; M.transparent = m !== lit; const o = still(new THREE.Mesh(m.geometry, M)); o.renderOrder = 6.6; return o; };
+  const copies = [], over = m => { const M = m.material.clone(); copies.push(M); M.uniforms = m.material.uniforms; M.transparent = m !== lit; const o = still(new THREE.Mesh(m.geometry, M)); o.renderOrder = 6.6; return o; };
   const group = new THREE.Group(), glow = new THREE.Group(); group.add(shadow, echo, ring, line, body, over(line), over(body)); glow.add(ringG, lit, over(lit)); group.visible = glow.visible = false;
 
   // ---- the parts' own motion: 0 in place · 1 thrown · 2 gone · 3 on its way back. o = its offset, v = its speed, a = its turn
@@ -133,7 +133,7 @@ export async function createLeader(S) {
       const bt = s.warn === 1 ? s.beat || 0 : 0; ring.material.uniforms.uAt.value.set(x, f, 1.62, 1.62); const c = ring.material.uniforms.uC.value; if (s.warn === 2) c.set(SAVE_C[0], SAVE_C[1], SAVE_C[2], 1); else if (s.warn === 1) c.set(1, 0.16 + 0.42 * bt, 0.2 + 0.4 * bt, 1); else c.set(0.55, 0.97, 1, 1); c.w = (s.ring == null ? 1 : s.ring) * (ended ? Math.max(0, 1 - ended * 4) : 1); ring.visible = ringG.visible = c.w > 0.01; ring.material.uniforms.uTop.value = s.warn ? 1 : 0; echo.material.uniforms.uTop.value = 1; echo.visible = bt > 0.02 && ring.visible; if (echo.visible) { const r = 1.62 * (2.1 - 1.0 * bt); echo.material.uniforms.uAt.value.set(x, f, r, r); echo.material.uniforms.uC.value.set(1, 0.14, 0.2, Math.min(1, bt * 1.5) * c.w); }
       return done;
     },
-    dispose() { G.geo.dispose(); G.line.dispose(); for (const m of [body, line, lit, shadow, ring, ringG, echo]) m.material.dispose(); for (const m of [shadow, ring, ringG, echo]) m.geometry.dispose(); },
+    dispose() { G.geo.dispose(); G.line.dispose(); for (const m of [body, line, lit, shadow, ring, ringG, echo]) m.material.dispose(); for (const M of copies) M.dispose(); for (const m of [shadow, ring, ringG, echo]) m.geometry.dispose(); },
   };
   api.reset(); return api;
 }
