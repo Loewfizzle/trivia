@@ -29,10 +29,20 @@ What are you about to play, how do you change it, which part of the world, where
 - **THE DAILY DID NOT MOVE**: sixty playing days dealt by the code before this pass (5a427dd2) and by this one, with the same test secret, compared byte for byte by a script (questions, order, answers; `LONG`, `EACH`, `CLOCK`, `STEPS` and the other numbers of `stop.js`): the same. Its own three suites are green.
 - `tests/borderline-continent.test.mjs`: the views on four phone sizes, the way out and in, the times, the lights and their limits, the ring.
 - The lab's checks: `borderline-lab.mjs --only checks` (every part; new: `what`, `land`).
-- `e2e-borderline-match.mjs`: `fast`, `next`, `solo`, and new `ten` (the sheet, the choice on both phones, ten questions, the room's memory).
+- `e2e-borderline-match.mjs`: `fast` 13, `next` 10, `solo` 10, and new `ten` 8 (the sheet, the choice on both phones, ten questions, the room's memory). The smoke test 46.
 - 60 fps for a continent's round at `--cpu 4`, 3x: HOLOGRAM 59.7, SUNRISE 59.7; the hops themselves 59.9, no frame over 17 ms.
 - The lights with the continent on the whole page, three looks, two seeds: at most 28 % of the land in view and 7.6 % of the page.
 - The pictures: Downloads\NEON\borderline-shots\OPT-1.
+
+## Reds met, each with its cause
+- `e2e-borderline-daily.mjs`, "back" + "away": THIS PASS had taken the stage's `goesOn` out as solo's own, and the daily hangs on it: after a refresh it stood on START with the clock running. Never pushed. Put back; `tests/borderline-choices.test.mjs` now checks that the stage reads every option the daily hands it.
+- `e2e-borderline-match.mjs` `fast`, "all phones show the same question within 150 ms" (168, then 151 ms): the pictures were on time, one phone's CLOCK was off for the whole match. A phone reads the server's clock once, as it connects; three suites started together kept this machine busy just then. Alone: clocks -1 and -3 ms, the questions 1 ms apart. The limit stands; the parts that measure it (`fast`, `full`, `ten`) take the machine for themselves now (the one-run lock), the line names every phone's clock, `--skew=1` proves that a clock 200 ms off goes red.
+- The same suite, `next`, "the country already asked does not come again": the match is cut at its second question, so no state was asked, but the check asked about the first state too: red about one run in ten, since MP-1. It asks about the country now.
+- The same suite, `ten` (new): its check for "one line" compared the middles of the two words, which agree when a name breaks in two. It measures the row's height now, and the name fits.
+- The smoke test's page loads in WebKit (four pages, three of them other games'): beside another suite its software-drawn pages ran out of time. Alone: 46 of 46.
+
+## A trap for the next pass
+Run `fast`, `ten` and the smoke test on their own. A stage option that looks like solo's may be the daily's: `git grep` it in `daily-run.js` first.
 
 ## Not tested
 A real iPhone, and a real room on the live site (no rooms are opened there by a pass).
