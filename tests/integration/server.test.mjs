@@ -3831,7 +3831,11 @@ test('BOARD 2.0 A — the rows\' slim-card data (no forbidden key) + THE PLAYER 
     await ref(`pstats/${s.pid}/it`).update({ 'card-velvet': null, 'card-sg-ufo': null });
   }
   const sd = JSON.stringify(st);
-  for (const bad of [s.pid, s.profile.t, 'pid', '"key"', '"xp"', '"g":{', 'wins', 'stats']) assert.ok(!sd.includes(bad), `the answer never carries ${bad}`);
+  for (const bad of [s.pid, 'pid', '"key"', '"xp"', '"g":{', 'wins', 'stats']) assert.ok(!sd.includes(bad), `the answer never carries ${bad}`);
+  // (the tag = four random digits: looked for in all of the answer but its clock times, whose 13 digits hold any four of them now and then — cloud run 51741824238, "7336")
+  const noTimes = o => JSON.stringify(o).replace(/(?<=:)1\d{12}(?=[,}])/g, '0'), t_ = s.profile.t;
+  assert.ok(!noTimes(st).includes(t_), `the answer never carries the tag ${t_}: ${noTimes(st)}`);
+  assert.ok(!noTimes({ at: Number(`1798${t_}00000`) }).includes(t_) && noTimes({ n: `STAR#${t_}` }).includes(t_) && noTimes({ t: t_, at: 1 }).includes(t_) && noTimes({ t: Number(t_) }).includes(t_), 'a clock time is no tag; a tag anywhere else is found');
   // by pid (a friend / a room player) + the RELATIONSHIP from YOUR list: request sent → friend
   await profileAction('u-pp-v', { action: 'friendAdd', pid: s.pid }, '', later);
   assert.equal((await P({ pid: s.pid })).rel, 'out');

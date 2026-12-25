@@ -33,6 +33,7 @@ Star of the screen: yes. The score at every moment: yes, in every look and turn.
 - A red found and fixed on the way: a big country's place on the end's globe (Russia: 23 ms on a slowed phone) was worked out at the tap; it is worked out during the questions now.
 
 - THE FIRST PUSH'S CLOUD RED (run 51737865470, one job of nine): `e2e-days.test.mjs`: the server JAYWALK's daily clock suite asks for in its header would be shut every other day from Dec 28. JAYWALK takes turns now, so its suites start their server with `DAILY_TEST_PAIR=off`, as COAST CLEAR's; two more JAYWALK suites had the same header and are in the check too. Not run before the push: my miss.
+- THE SECOND CLOUD RED (run 51741824238, BOT BLITZ P3G's push on top of this one): an old flake in `server.test.mjs` BOARD 2.0 A, not from either pass. It looked for a player's random four-digit tag in the whole answer, and the December 2026 month stamp (1797336000000) holds "7336". The clock times are taken out before the tag is looked for; the tag is still found anywhere else, and the test proves that on itself.
 
 ## Not tested
 A real iPhone (the turn, the taps, the sheet), and the real 4 am on Mon Dec 28.
