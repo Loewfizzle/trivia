@@ -17,7 +17,7 @@ export function createSound(sfx) {
   };
   const wrong = o => sfx.play('wrong', { db: QUIET, ...o });
   const EVENTS = {
-    spin(r) { const k = kindOf(r.i, r.stops.length), s = longOf(r) / 1000; sfx.play('spin-whoosh', k === 'hop' ? { db: -3, cut: s + 0.3, rate: 1.12 } : { cut: s }); },
+    spin(r) { if (r.times && r.i) return; const k = kindOf(r.i, r.stops.length), s = longOf(r) / 1000; sfx.play('spin-whoosh', k === 'hop' ? { db: -3, cut: s + 0.3, rate: 1.12 } : { cut: s }); },
     /** a country lights up (casino.js: at most 15 a second) · one of the last jumps, louder one by one (k = 0 … 1) · it lands: the lock */
     tick(k = 0) { sfx.play('tick', { db: 7 * k }); }, look() { sfx.play('lock'); },
     drop() { locked = false; sfx.play('drop', { at: 0.15 }); },

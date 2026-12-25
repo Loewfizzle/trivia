@@ -8,6 +8,7 @@ import { shorts, orderOf, packPut, unpackPut } from './logic.js';
 import { lineOf } from './line.js';
 import { FIND_AT, choiceIn, questionsOf } from './logic.js';
 import { h } from '../../../ui/dom.js';
+import { landFor } from '../continent.js';
 import { lookBy } from '../look.js';
 
 export function mountMatch(host, env, o = {}) {
@@ -29,7 +30,8 @@ export function mountMatch(host, env, o = {}) {
     },
   });
   if (env.tick) source.tick = env.tick; squares.wear(look);
-  stage = createStage(host, { ...o.stage, look, source, room: true, podium: true, who: squares.el, onPut: put => { if (playing) keep(put); }, onHome: () => {} });
+  let L = null; const land = world => (choiceIn(g0).code ? (L ||= landFor(choiceIn(g0).id, world)) : null);
+  stage = createStage(host, { ...o.stage, look, source, land, room: true, podium: true, who: squares.el, onPut: put => { if (playing) keep(put); }, onHome: () => {} });
   stage.hud().el.append(first); stage.hud().el.classList.toggle('is-watching', !playing);
   return { stage, squares, source, look, get dead() { return dead; }, destroy() { dead = true; if (told && o.onTell) o.onTell(false); stage.dispose(); } };
 }

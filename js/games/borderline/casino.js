@@ -29,27 +29,29 @@ const away = (a, b) => Math.acos(max(-1, min(1, a[0] * b[0] + a[1] * b[1] + a[2]
  * ONE SPIN's lights. `ms` = how long it takes, `kind` = first | hop | last, `places` = every country { id, v (its middle, a direction), area (square degrees) }, `goal` = the real one's id,
  * `choices` = the ids of the four answers, `seen(t)` → (v) => is that place on the page at t → { lights: [{ id, at, end, out, peak, c (which of the three colours) }], ticks: [ms], alone: when the
  * jumps begin, path: their countries }. The real one never lights in the jumps; at least half of them are not among the four answers.
+ * A CONTINENT (continent.js#landLights) says the rest: `only(t)` → the ids that may light up (null: all), `begin` = when the storm starts, its own jumps and limits; `leap`: the biggest country a jump goes to; `field(t)`: how much land may shine at once, for the page's sake (square degrees: the globe comes and goes). Everybody else: the whole globe's, as they stand here.
  */
-export function spinPlan({ ms, kind, places, goal, choices = [], seen, seed = 0 }) {
-  const rnd = dice(seed), lights = [], ticks = [], J = JUMPS[kind], alone = ms - J.ms, last = new Map(), lands = new Map(), byId = new Map(places.map(p => [p.id, p])); let c = 0, tick = -1e9;
+export function spinPlan({ ms, kind, places, goal, choices = [], seen, seed = 0, only = null, begin = 0, jumps: J = JUMPS[kind], many = MANY, share = SHARE, huge = HUGE, least = SEEN, small = 1.2, leap = Infinity, field = null }) {
+  const rnd = dice(seed), lights = [], ticks = [], mine = t => { const ids = only && only(t); return ids ? p => ids.has(p.id) : () => true; }, alone = ms - J.ms, last = new Map(), lands = new Map(), byId = new Map(places.map(p => [p.id, p])); let c = 0, tick = -1e9;
   /** a colour none of its lit neighbours has, as far as there is one */
   const colour = (v = null, on = []) => { const n = [0, 0, 0]; if (v) for (const l of on) { const w = byId.get(l.id).v; if (v[0] * w[0] + v[1] * w[1] + v[2] * w[2] > 0.90) n[l.c] += 1; } const least = min(...n), from = c + 1 + Math.floor(rnd() * 2); for (let i = 0; i < 3; i++) if (n[(from + i) % 3] === least) return (c = (from + i) % 3); return c; }, pick = l => l[Math.floor(rnd() * l.length)];
   // THE JUMPS: near the real one, the doubt right beside it
-  const g = byId.get(goal), see = seen(ms), near = places.filter(p => p.id !== goal && p.area >= SEEN && see(p.v)).map(p => ({ id: p.id, d: away(p.v, g.v), mine: choices.includes(p.id) })).sort((a, b) => a.d - b.d), pool = near.slice(0, 16), path = [], most = Math.floor(J.n / 2);
+  const g = byId.get(goal), see = seen(ms), own = mine(ms), near = places.filter(p => p.id !== goal && p.area >= least && p.area <= leap && own(p) && see(p.v)).map(p => ({ id: p.id, d: away(p.v, g.v), mine: choices.includes(p.id) })).sort((a, b) => a.d - b.d), pool = near.slice(0, 16), path = [], most = Math.floor(J.n / 2);
   while (path.length < J.n && pool.length) {      // (from the end: the doubt first, among the nearest; then farther and farther)
     const k = path.length, ok = pool.filter(p => !p.mine || path.filter(q => q.mine).length < most), from = min(max(0, ok.length - 4), k * 2), p = pick(ok.slice(from, from + 4)); if (!p) break; path.push(p); pool.splice(pool.indexOf(p), 1);
   }
   path.reverse(); const quiet = new Set([goal, ...path.map(p => p.id)]);
   // THE STORM (what the jumps will visit, and the real one, stay dark in its last moments): as many as `crowd` wants stand CLEARLY lit, big and small — a big one is only a little likelier —,
   // two at most begin in one frame (four, then three in the very first ones); what has turned out of sight does not count
-  for (let t = 0; t < alone - 40; t += 16) {
-    const u = t / alone, see = seen(t + 90), up = lights.filter(l => l.end - 30 > t), on = up.filter(l => see(byId.get(l.id).v)), clear = on.filter(l => l.end - l.out * 0.5 > t + 40).length; let n = min(t < 30 ? 4 : t < 80 ? 3 : 2, ceil(crowd(u) - clear - 0.5), MOST - on.length);
-    if (n <= 0) continue; const all = places.filter(p => p.area > 1.2 && see(p.v)); let big = on.filter(l => byId.get(l.id).area > HUGE).length, room = 1e9;
-    for (const d of [40, 140, 260]) { const s = seen(t + d); let land = lands.get(s); if (land == null) lands.set(s, land = places.reduce((k, p) => k + (s(p.v) ? p.area : 0), 0)); room = min(room, SHARE * land - up.reduce((k, l) => { const p = byId.get(l.id); return k + (l.end - l.out * 0.5 > t + d && s(p.v) ? p.area : 0); }, 0)); }      // (never more than SHARE of the land that is on the page now or in a moment: the globe turns)
+  for (let t = begin; t < alone - 40; t += 16) {
+    const u = (t - begin) / (alone - begin), see = seen(t + 90), own = mine(t), up = lights.filter(l => l.end - 30 > t), on = up.filter(l => see(byId.get(l.id).v)), clear = on.filter(l => l.end - l.out * 0.5 > t + 40).length; let n = min(t - begin < 30 ? 4 : t - begin < 80 ? 3 : 2, ceil(crowd(u) * many / MANY - clear - 0.5), MOST - on.length);
+    if (n <= 0) continue; const all = places.filter(p => p.area > small && own(p) && see(p.v)); let big = on.filter(l => byId.get(l.id).area > huge).length, room = 1e9;
+    for (const d of [40, 140, 260]) { const s = seen(t + d); let land = lands.get(s); if (land == null) lands.set(s, land = places.reduce((k, p) => k + (s(p.v) ? p.area : 0), 0)); room = min(room, share * land - up.reduce((k, l) => { const p = byId.get(l.id); return k + (l.end - l.out * 0.5 > t + d && s(p.v) ? p.area : 0); }, 0)); }      // (never more than SHARE of the land that is on the page now or in a moment: the globe turns)
+    if (field) for (const d of [40, 200]) room = min(room, field(t + d) - up.reduce((k, l) => k + (l.end - l.out * 0.5 > t + d ? byId.get(l.id).area : 0), 0));
     while (n-- > 0) {
-      const free = all.filter(p => !(t - last.get(p.id) < AGAIN) && !(t > alone - CALM && quiet.has(p.id)) && p.area <= room && !(big >= BIG && p.area > HUGE)); if (!free.length) break;
-      const w = free.map(p => 1.5 + sqrt(min(p.area, 60))), sum = w.reduce((a, b) => a + b, 0); let x = rnd() * sum, i = 0; while (i < free.length - 1 && (x -= w[i]) > 0) i++; const p = free[i]; room -= p.area; if (p.area > HUGE) big++; last.set(p.id, t);
-      const l = { id: p.id, at: t, end: t + IN + 110 + rnd() * 150 + OUT, out: OUT, peak: p.area > HUGE ? 0.86 : 1, c: colour(p.v, on) }; last.set(p.id, l.at); lights.push(l); on.push(l);
+      const free = all.filter(p => !(t - last.get(p.id) < AGAIN) && !(t > alone - CALM && quiet.has(p.id)) && p.area <= room && !(big >= BIG && p.area > huge)); if (!free.length) break;
+      const w = free.map(p => 1.5 + sqrt(min(p.area, 60))), sum = w.reduce((a, b) => a + b, 0); let x = rnd() * sum, i = 0; while (i < free.length - 1 && (x -= w[i]) > 0) i++; const p = free[i]; room -= p.area; if (p.area > huge) big++; last.set(p.id, t);
+      const l = { id: p.id, at: t, end: t + IN + 110 + rnd() * 150 + OUT, out: OUT, peak: p.area > huge ? 0.86 : 1, c: colour(p.v, on) }; last.set(p.id, l.at); lights.push(l); on.push(l);
       if (t < alone - 70 && t - tick >= max(TICK, 72 + 75 * max(0, u - 0.66))) { tick = t; ticks.push(t); }
     }
   }
