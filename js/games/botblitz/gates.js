@@ -55,14 +55,16 @@ const PLACE = /* glsl */`
 attribute vec4 aG, aH; ${BEND}
 vec3 gateAt(vec3 p) { float cl = ${Math.cos(GATE.lean).toFixed(5)}, sl = ${Math.sin(GATE.lean).toFixed(5)};
   p.y -= ${(H / 2).toFixed(4)}; p.xy *= aG.z; p.y += ${(H / 2).toFixed(4)} + aH.y; p = vec3(p.x, p.y * cl + p.z * sl, p.z * cl - p.y * sl);
-  return vec3(p.x + aG.x, p.y + 0.14 - drop(aG.y), p.z - aG.y); }`;
+  return vec3(p.x + aG.x, p.y + 0.14 - drop(aG.y), p.z - aG.y); }
+/** (P3E) the gate that was just passed pops BEHIND the leader: its depth is that of a gate three units further on — it never flashes over him just as a missile locks */
+vec4 gateSeen(vec3 p) { vec3 at = gateAt(p); vec4 q = projectionMatrix * viewMatrix * vec4(at, 1.0); if (aG.w > 0.95) { vec4 b = projectionMatrix * viewMatrix * vec4(at.x, at.y, min(at.z, 0.0) - 3.0, 1.0); q.z = b.z / b.w * q.w; } return q; }`;
 
 export function createGates(S) {
   const group = new THREE.Group(), glow = new THREE.Group(), K = {}, OPS = [ADD, SUB, MUL, DIV, GUN], N = ROWS * 2;
   const colOf = op => new THREE.Vector3(...(op === GUN ? PRIZE : isGood(op) ? BLUE : RED));   // (P3C: a weapon is a PRIZE: gold)
   for (const op of OPS) {
     const { geo, a } = instanced(frameGeo(op), N, { aG: 4, aH: 4 }), U = { uBend: S.uBend, uCrest: S.uCrest, uHaze: S.uHaze, uInk: S.uInk, uCol: { value: colOf(op) }, uNight: S.uNight };
-    const v = `${PLACE}\nattribute float aK; varying float vK, vL, vW, vA, vF, vS, vZ;\nvoid main() { vK = aK; vS = aH.w; vZ = aH.z; vW = aG.w; vA = aH.x; vF = aG.y; float up = normal.y * 0.94; vL = up > 0.45 ? 1.0 : normal.z > 0.5 ? 0.97 : up < -0.3 ? 0.5 : 0.62; gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(position), 1.0); }`;
+    const v = `${PLACE}\nattribute float aK; varying float vK, vL, vW, vA, vF, vS, vZ;\nvoid main() { vK = aK; vS = aH.w; vZ = aH.z; vW = aG.w; vA = aH.x; vF = aG.y; float up = normal.y * 0.94; vL = up > 0.45 ? 1.0 : normal.z > 0.5 ? 0.97 : up < -0.3 ? 0.5 : 0.62; gl_Position = gateSeen(position); }`;
     // (a gate that comes or goes changes its SIZE — never blended, never a screen of holes: gold over the army's cyan is green, an enemy's colour)
     const m = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: `precision highp float; uniform vec3 uCol, uInk, uHaze; uniform float uCrest; varying float vK, vL, vW, vA, vF, vS, vZ;
       void main() { vec3 c = vK > 0.7 ? uInk : mix(uCol * vL, vec3(1.0), 0.3 * step(0.985, vL)); if (vK < 0.7) { c = mix(c, vec3(0.93, 0.96, 1.0) * (0.55 + 0.45 * vL), vZ); c *= 1.0 - 0.2 * max(0.0, -vS); c = mix(c * (1.0 + ${op === GUN ? '0.04' : '0.3'} * max(0.0, vS)), vec3(1.0), 0.08 * max(0.0, vS)); } c = mix(c, vec3(1.0), vW * (1.0 - 0.7 * step(0.7, vK))); gl_FragColor = vec4(mix(c, uHaze, smoothstep(0.55, 1.05, vF / uCrest) * 0.8), 1.0); }` })));
@@ -75,7 +77,7 @@ export function createGates(S) {
   // (aC: how many, where they start, how long ago the last one)
   const quad = new THREE.PlaneGeometry(2 * W - 0.2, H - 0.2); quad.translate(0, H / 2, 0);
   const pn = instanced(quad, N, { aG: 4, aH: 4, aC: 4 }), pU = { uBend: S.uBend, uTime: S.uTime, uK: S.uPanel };
-  const pane = still(new THREE.Mesh(pn.geo, new THREE.ShaderMaterial({ uniforms: pU, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: `${PLACE}\nattribute vec4 aC; varying vec2 vUv; varying vec4 vC; varying float vW, vA, vS;\nvoid main() { vUv = uv; vC = aC; vW = aG.w; vA = aH.x; vS = aH.w; gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(position), 1.0); }`,
+  const pane = still(new THREE.Mesh(pn.geo, new THREE.ShaderMaterial({ uniforms: pU, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: `${PLACE}\nattribute vec4 aC; varying vec2 vUv; varying vec4 vC; varying float vW, vA, vS;\nvoid main() { vUv = uv; vC = aC; vW = aG.w; vA = aH.x; vS = aH.w; gl_Position = gateSeen(position); }`,
     fragmentShader: `precision highp float; uniform float uTime, uK; varying vec2 vUv; varying vec4 vC; varying float vW, vA, vS;
       float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
       void main() { vec2 q = abs(vUv - 0.5), p = (vUv - 0.5) * vec2(${(2 * W - 0.2).toFixed(2)}, ${(H - 0.2).toFixed(2)}); float dim = 1.0 - 0.26 * max(0.0, -vS), lit = max(0.0, vS), kind = abs(vC.w);
@@ -94,7 +96,7 @@ export function createGates(S) {
         float a = clamp(uK + 0.05 * b + 0.14 * e + vW * 0.4, 0.0, 0.97) * vA; vec3 c = vC.rgb * (0.7 + 0.1 * b + 0.3 * e + 0.12 * lit) + vec3(0.1) * e + 0.16 * sh; c = mix(c, vec3(1.0), vW * 0.85) * dim; gl_FragColor = vec4(c * a, a); }` })));
   pane.renderOrder = 6; group.add(pane);
   // (a plate is SOLID: what is behind it is hidden — only its depth is written, before the shots are drawn)
-  const solid = still(new THREE.Mesh(pn.geo, new THREE.ShaderMaterial({ uniforms: pU, colorWrite: false, side: THREE.DoubleSide, vertexShader: `${PLACE}\nattribute vec4 aC; varying float vN; varying vec2 vP;\nvoid main() { vN = abs(aC.w); vP = abs(position.xy - vec2(0.0, ${(H / 2).toFixed(2)})); gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(position), 1.0); }`, fragmentShader: 'varying float vN; varying vec2 vP; void main() { if (vN < 1.5 || (vN > 2.5 && vP.x + vP.y > ' + (W + H / 2 - 0.62).toFixed(2) + ')) discard; gl_FragColor = vec4(0.0); }' })));
+  const solid = still(new THREE.Mesh(pn.geo, new THREE.ShaderMaterial({ uniforms: pU, colorWrite: false, side: THREE.DoubleSide, vertexShader: `${PLACE}\nattribute vec4 aC; varying float vN; varying vec2 vP;\nvoid main() { vN = abs(aC.w); vP = abs(position.xy - vec2(0.0, ${(H / 2).toFixed(2)})); gl_Position = gateSeen(position); }`, fragmentShader: 'varying float vN; varying vec2 vP; void main() { if (vN < 1.5 || (vN > 2.5 && vP.x + vP.y > ' + (W + H / 2 - 0.62).toFixed(2) + ')) discard; gl_FragColor = vec4(0.0); }' })));
   solid.renderOrder = 6.2; group.add(solid);
   // (and in the glow it is black: the light of what is behind a plate never bleaches its number)
   const shade = still(new THREE.Mesh(pn.geo, solid.material.clone())); shade.material.colorWrite = true; shade.material.uniforms = pU; glow.add(shade);
@@ -118,7 +120,7 @@ export function createGates(S) {
     if ((v.n !== g.n || v.op !== g.op) && clock - v.at >= STEP - 0.004) { if (isLive(g.op) && isLive(v.op)) v.bump = 1; v.op = g.op; v.n = g.n; v.at = clock; }
     v.on = clock; return v;
   }
-  function put(g, x, f, s, w, up, light = 0, bump = 0, id = -1, high = 0) {
+  function put(g, x, f, s, w, up, light = 0, bump = 0, id = -1, high = 0, bare = 0) {
     const op = g.op, k = K[op], o = k.n * 4, good = isGood(op), live = isLive(op), zero = live && g.n === 0, col = zero ? WHITE : good ? BLUE : RED;
     if (k.n >= N) return;
     O.G[0] = x; O.G[1] = f; O.G[2] = s; O.G[3] = w; O.H[0] = 1; O.H[1] = up; O.H[2] = zero ? 1 : 0; O.H[3] = light;
@@ -126,7 +128,7 @@ export function createGates(S) {
     const p = pane.userData.n++ * 4, C = pn.a.aC.array;
     pn.a.aG.array.set(O.G, p); pn.a.aH.array.set(O.H, p); C[p + 3] = (good ? 1 : -1) * (live ? 1 : op === GUN ? 3 : 2);   // (3: a gun's plate has its frame's cut corners)
     if (live) { C[p] = col[0]; C[p + 1] = col[1]; C[p + 2] = col[2]; } else { const D = dents.get(id); C[p] = D ? Math.min(8, D.n) : 0; C[p + 1] = D ? D.n - C[p] + id % 40 * 7 : 0; C[p + 2] = D ? clock - D.at : 9; O.H[2] = 2; }
-    if (!atlas) return;
+    if (!atlas || bare) return;   // (bare: a gate that was passed — its number would lie over the leader)
     if (op === GUN) { quad4(O, 0, H / 2 + 0.02, 3.3, 2.2, cardCell(g.n)); return; }
     // the number: its sign, its digits — as tall as the frame allows, lower + squeezed only when it is long (the panel's colour stays round it); a gate that counts keeps every digit as wide as the widest (it never jiggles)
     let m = 0, v = g.n;
@@ -171,7 +173,7 @@ export function createGates(S) {
         const f = r.y / 1000 - y, t = (time - r.at) / GATE.pop;
         for (let s = 0; s < 2; s++) {
           const g = s ? r.r : r.l, x = s ? GATE.mid : -GATE.mid;
-          if (s === r.side) { if (t < 0.85) { const e = Math.max(0, t - 0.3) / 0.7; put(g, x, f, (1 + 0.5 * Math.min(1, t / 0.3) * 0.3) * (1 - e * e), 1, 1.6 * e, 0, 0, r.i * 2 + s); } }
+          if (s === r.side) { if (t < 0.85) { const e = Math.max(0, t - 0.3) / 0.7; put(g, x, f, (1 + 0.5 * Math.min(1, t / 0.3) * 0.3) * (1 - e * e), 1, 1.6 * e, 0, 0, r.i * 2 + s, 0, 1); } }
           else if (t < 0.57) put(g, x, f, 1 - (t / 0.7) * (t / 0.7), 0, -0.8 * t, -1, 0, r.i * 2 + s);
         }
       }

@@ -1,7 +1,7 @@
 // BOT BLITZ — THE WORLD (P1 — docs/botblitz.md "THE WORLD"): the painted sky behind a crest, the space causeway (one bent strip: its panels, joints and light
-// seams are its shader's, so it never ends and never loads), the glowing rails, the pylons that stream past. One causeway, five looks (look.js#ZONES).
+// seams are its shader's, so it never ends and never loads), the glowing rails, the pylons that stream past. One causeway, seven looks (look.js#ZONES); on two of them it snows or rains (one draw, placed by its shader).
 import * as THREE from 'three';
-import { BEND, QUAD_V, instanced, still, upload } from './glsl.js';
+import { BEND, ADDITIVE, QUAD_V, instanced, still, upload } from './glsl.js';
 
 const DIR = new URL('../../../assets/botblitz/sky/', import.meta.url);
 /** a sky replaced → bump */
@@ -15,7 +15,7 @@ const strip = (x0, x1, rows, cols = 1) => { const g = new THREE.PlaneGeometry(1,
 
 const GROUND = /* glsl */`
 precision highp float;
-uniform float uRoll, uCrest, uGlow, uPulse, uStreak, uRush; uniform vec3 uA, uB, uC, uD, uSeam, uMid, uHaze;
+uniform float uRoll, uCrest, uGlow, uPulse, uStreak, uRush, uSnow; uniform vec3 uA, uB, uC, uD, uSeam, uMid, uHaze;
 varying vec2 vP;
 float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float ln(float d, float w, float a) { return 1.0 - smoothstep(w, w + a, abs(d)); }
@@ -44,12 +44,14 @@ void main() {
     st = uStreak * step(0.3, hs) * (1.0 - smoothstep(0.05, 0.05 + ax * 2.4 + 0.03, sx)) * smoothstep(0.0, 0.32, sy) * (1.0 - smoothstep(0.42, 0.46, sy)) * step(abs(x), 4.1); c = mix(c, uSeam, 0.5 * st * mix(1.0, 0.4, far)); }
   // the edges' shade (the rails' foot) + the haze where it goes over the crest
   c *= 1.0 - 0.3 * smoothstep(4.15, 4.5, abs(x));
+  // FROZEN MOON: snow piled along the rails (its edge in slow waves), a blue shade at its foot — never out on the road itself
+  if (uSnow > 0.0) { float edge = 4.02 + 0.13 * sin(y * 0.698) + 0.09 * sin(y * 1.745 + sign(x) * 1.3), s = smoothstep(edge - ax, edge + ax, abs(x)); c = mix(c, mix(vec3(0.55, 0.69, 0.83), vec3(0.88, 0.95, 1.0), smoothstep(edge, edge + 0.2, abs(x))), s * uSnow); }
   c = mix(c, uHaze, smoothstep(0.35, 1.02, far) * 0.92);
   gl_FragColor = vec4(mix(c, vec3(0.0), uGlow) + uGlow * uSeam * 0.5 * (tick * run + 0.7 * bar * step(abs(x), 3.7) + 0.35 * st) * (1.0 - far), 1.0);
 }`;
 const BACKDROP = /* glsl */`
 precision highp float;
-uniform sampler2D tSky; uniform float uHave, uTop, uRow, uPan, uWide, uTall, uRoll, uNight, uStar, uStreak, uTime, uAsp; uniform vec3 uHaze, uBelow;
+uniform sampler2D tSky; uniform float uHave, uTop, uRow, uPan, uWide, uTall, uRoll, uNight, uStar, uStreak, uTime, uAsp; uniform vec3 uHaze, uBelow, uFar;
 varying vec2 vUv;
 float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 void main() {
@@ -67,18 +69,20 @@ void main() {
   // THE WARP TUNNEL: streaks out of the crest's middle, past you (long, soft at both ends: they flow)
   if (uStreak > 0.0) { vec2 w = vec2((vUv.x - 0.5) * uAsp, uTop - s); float r = length(w), an = (atan(w.y, w.x) / 6.28318 + 0.5) * 60.0, id = floor(an), h = h1(vec2(id, 3.0)), z = fract(log(max(r, 0.01)) * 0.5 + h * 7.0 - uTime * (0.7 + 0.35 * h));
     c += uStreak * step(0.45, h) * (1.0 - smoothstep(0.08, 0.22, abs(fract(an) - 0.5))) * smoothstep(0.0, 0.55, z) * (1.0 - smoothstep(0.8, 1.0, z)) * smoothstep(0.04, 0.3, r) * vec3(0.62, 0.66, 0.74) * mix(0.75, 0.5, up); }
+  // STORM WORLD: far lightning, a soft glow INSIDE the clouds (uFar: where across, how high, how strong) — no bolt, no flash
+  if (uFar.z > 0.0) { vec2 w = vec2((vUv.x - uFar.x) * uAsp, (s / uTop - uFar.y) * 0.34); c += up * uFar.z * vec3(0.34, 0.62, 0.6) * exp(-dot(w, w) * 26.0) * (0.45 + 1.6 * c.g); }
   c += uHaze * exp(-abs(s - uTop) * mix(16.0, 26.0, uNight)) * mix(0.12, 0.55, uNight);
   gl_FragColor = vec4(c, 1.0);
 }`;
 
 export function createWorld(S, renderer) {
   const group = new THREE.Group(), glow = new THREE.Group();
-  const skyU = { tSky: { value: null }, uHave: { value: 0 }, uTop: { value: 0.25 }, uRow: { value: 0.5 }, uPan: { value: 0.3 }, uWide: { value: 0.46 }, uTall: { value: 1 }, uRoll: { value: 0 }, uNight: { value: 1 }, uStar: { value: 1 }, uStreak: { value: 0 }, uAsp: { value: 0.46 }, uTime: S.uTime, uHaze: S.uHaze, uBelow: { value: new THREE.Vector3() } };
+  const skyU = { tSky: { value: null }, uHave: { value: 0 }, uTop: { value: 0.25 }, uRow: { value: 0.5 }, uPan: { value: 0.3 }, uWide: { value: 0.46 }, uTall: { value: 1 }, uRoll: { value: 0 }, uNight: { value: 1 }, uStar: { value: 1 }, uStreak: { value: 0 }, uAsp: { value: 0.46 }, uTime: S.uTime, uHaze: S.uHaze, uFar: { value: new THREE.Vector3() }, uBelow: { value: new THREE.Vector3() } };
   const sky = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: BACKDROP, uniforms: skyU, depthTest: false, depthWrite: false })));
   sky.renderOrder = -10; group.add(sky);
 
   // THE CAUSEWAY: one strip from behind the army to past the crest
-  const gU = { uBend: S.uBend, uCrest: S.uCrest, uRoll: { value: 0 }, uGlow: { value: 0 }, uPulse: { value: 0 }, uStreak: skyU.uStreak, uRush: { value: 0 }, uThin: { value: 0 }, uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() }, uSeam: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3() }, uHaze: S.uHaze };
+  const gU = { uBend: S.uBend, uCrest: S.uCrest, uRoll: { value: 0 }, uGlow: { value: 0 }, uPulse: { value: 0 }, uStreak: skyU.uStreak, uRush: { value: 0 }, uSnow: { value: 0 }, uThin: { value: 0 }, uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() }, uSeam: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3() }, uHaze: S.uHaze };
   const gv = `${BEND}\nuniform float uCrest; varying vec2 vP;\nvoid main() { float f = mix(-${BACK}.0, uCrest * 1.12, position.y); vP = vec2(position.x, f); gl_Position = projectionMatrix * viewMatrix * vec4(position.x, -drop(f), -f, 1.0); }`;
   const ggeo = strip(-4.62, 4.62, 80), gmat = new THREE.ShaderMaterial({ vertexShader: gv, fragmentShader: GROUND, uniforms: gU });
   const ground = still(new THREE.Mesh(ggeo, gmat)); ground.renderOrder = 0; group.add(ground);
@@ -92,9 +96,10 @@ export function createWorld(S, renderer) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(kind, 1)); g.setIndex(idx); rail.push(g); }
   const rU = { ...gU, uRail: { value: new THREE.Vector3() }, uTube: { value: new THREE.Vector3() }, uGlow: { value: 0 } };
   const rv = `${BEND}\nuniform float uCrest; attribute float aK; varying float vK, vF, vX;\nvoid main() { float f = mix(-${BACK}.0, uCrest * 1.12, position.y); vK = aK; vF = f; vX = position.x; gl_Position = projectionMatrix * viewMatrix * vec4(position.x, position.z - drop(f), -f, 1.0); }`;
-  const rf = /* glsl */`precision highp float; uniform float uRoll, uCrest, uGlow, uThin; uniform vec3 uRail, uTube, uHaze; varying float vK, vF, vX;
+  const rf = /* glsl */`precision highp float; uniform float uRoll, uCrest, uGlow, uThin, uSnow; uniform vec3 uRail, uTube, uHaze; varying float vK, vF, vX;
     void main() { float far = clamp(vF / uCrest, 0.0, 1.0), y = vF + uRoll, lit = step(0.6, vK) * step(vK, 1.6) * step(abs(abs(vX) - 4.64), mix(1.0, 0.03, uThin)), gap = step(0.14, mod(y, 6.0));
       vec3 c = uRail * (vK < 0.6 ? 0.62 : vK < 2.5 ? 1.0 : 0.45); c *= 1.0 - 0.35 * step(mod(y, 1.5), 0.16) * (1.0 - lit) * (1.0 - far);
+      c = mix(c, vec3(0.93, 0.97, 1.0), uSnow * step(0.6, vK) * (1.0 - lit * gap) * step(0.0, sin(y * 0.698) + 0.75));
       c = mix(c, mix(uTube, vec3(1.0), 0.45), lit * gap); c = mix(c, uHaze, smoothstep(0.4, 1.02, far) * 0.9);
       gl_FragColor = vec4(mix(c, uTube * lit * gap * 0.62 * (1.0 - 0.7 * far), uGlow), 1.0); }`;
   const rails = still(new THREE.Mesh(rail[0], new THREE.ShaderMaterial({ vertexShader: rv, fragmentShader: rf, uniforms: rU, side: THREE.DoubleSide }))); rails.renderOrder = 1; group.add(rails);
@@ -109,6 +114,16 @@ export function createWorld(S, renderer) {
   const pyl = still(new THREE.Mesh(pg, new THREE.ShaderMaterial({ vertexShader: pv, fragmentShader: pf, uniforms: pU, side: THREE.DoubleSide }))); pyl.renderOrder = 1; group.add(pyl);
   glow.add(still(new THREE.Mesh(pg, new THREE.ShaderMaterial({ vertexShader: pv, fragmentShader: pf, uniforms: { ...pU, uGlow: { value: 1 } }, side: THREE.DoubleSide }))));
 
+  // WHAT FALLS (P3E): 40 soft flakes or 46 thin slanted streaks, placed over the screen by the shader alone — one draw, nothing sent, behind every number
+  const FALL = 46, { geo: fg, a: fa } = instanced(new THREE.PlaneGeometry(2, 2), FALL, { aS: 4 }); for (let i = 0; i < FALL; i++) { const r = k => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }; fa.aS.array.set([r(1), r(2), r(3), r(4)], i * 4); } fa.aS.needsUpdate = true;
+  const fU = { uTime: S.uTime, uAsp: skyU.uAsp, uRain: { value: 0 } }, fallM = still(new THREE.Mesh(fg, new THREE.ShaderMaterial({ ...ADDITIVE, depthTest: false, uniforms: fU,
+    vertexShader: `attribute vec4 aS; uniform float uTime, uAsp, uRain; varying vec2 vQ; varying float vA;
+void main() { vQ = position.xy; float z = 0.45 + 0.55 * aS.z; vec2 p;
+  if (uRain > 0.5) { float y = fract(aS.y - uTime * (1.5 + 0.9 * z)); p = vec2(fract(aS.x + y * 0.16) * 2.3 - 1.15, y * 2.4 - 1.2); vec2 along = normalize(vec2(-0.16, 1.0)); p += (along * position.y * 0.085 * z + vec2(position.x * 0.0021 * (0.7 + z), 0.0)) * vec2(1.0 / uAsp, 1.0); vA = 0.25 * (0.6 + 0.4 * z); }
+  else { float y = fract(aS.y - uTime * (0.045 + 0.06 * z)); p = vec2(fract(aS.x + 0.03 * sin(uTime * (0.5 + aS.w) + aS.w * 6.3) + uTime * 0.008) * 2.2 - 1.1, y * 2.3 - 1.15); p += position.xy * (0.0055 + 0.0105 * z * z) * vec2(1.0 / uAsp, 1.0); vA = 0.42 + 0.4 * z; }
+  gl_Position = vec4(p, 0.0, 1.0); }`,
+    fragmentShader: `precision highp float; uniform float uRain; varying vec2 vQ; varying float vA; void main() { float a = uRain > 0.5 ? (1.0 - abs(vQ.x)) * (1.0 - vQ.y * vQ.y) * 1.3 : 1.0 - smoothstep(0.35, 1.0, length(vQ)); a = clamp(a * vA, 0.0, 1.0); gl_FragColor = vec4((uRain > 0.5 ? vec3(0.8, 0.95, 0.95) : vec3(0.94, 0.98, 1.0)) * a, a); }` }))); fallM.renderOrder = 4; fallM.visible = false; group.add(fallM);
+
   const v3 = (u, a) => u.value.set(a[0], a[1], a[2]);
   let L = null, tex = null, want = '', next = null;
   /** a painting: fetched + decoded off the page's own thread, so putting it on the GPU is all a frame ever pays (an old phone: a plain picture) */
@@ -121,10 +136,12 @@ export function createWorld(S, renderer) {
   let gone = false; const drop = t => { if (t) t.dispose(); };
   return {
     group, glow, skyU,
+    /** (warm: what falls is drawn once, hidden or not) */
+    warm(on) { fallM.visible = on || !!(L && L.fall); },
     /** a look: its colours at once, its painting at once too when it was made ready (ready) — else when it is here; the old one is freed → a promise */
     look(l) {
       L = l; v3(gU.uA, l.road[0]); v3(gU.uB, l.road[1]); v3(gU.uC, l.road[2]); v3(gU.uD, l.road[3]); v3(gU.uSeam, l.seam); v3(gU.uMid, l.mid); v3(rU.uRail, l.rail); v3(rU.uTube, l.railGlow); v3(skyU.uBelow, l.below);
-      skyU.uRow.value = l.row; skyU.uNight.value = l.glow ? 1 : 0; skyU.uStar.value = l.star; skyU.uStreak.value = l.streak; gU.uThin.value = l.thin;
+      skyU.uRow.value = l.row; skyU.uNight.value = l.glow ? 1 : 0; skyU.uStar.value = l.star; skyU.uStreak.value = l.streak; gU.uThin.value = l.thin; gU.uSnow.value = l.fall === 1 ? 1 : 0; fU.uRain.value = l.fall === 2 ? 1 : 0; fg.instanceCount = l.fall === 1 ? 40 : FALL; fallM.visible = !!l.fall; skyU.uFar.value.z = 0;
       if (want === l.sky) return Promise.resolve();
       want = l.sky; skyU.uHave.value = 0;
       const mine = next && next.sky === l.sky && !next.bad ? next : { sky: l.sky, p: load(l.sky), t: null }; if (next && next !== mine) next.p.then(drop); next = null;
@@ -141,10 +158,12 @@ export function createWorld(S, renderer) {
     frame(dist, cx, time) {
       const r = dist % ROLL; gU.uRoll.value = r; skyU.uRoll.value = dist % 970; gU.uPulse.value = (time * 14) % 9; gU.uRush.value = (time * 26) % 90;
       const half = skyU.uWide.value / 2; skyU.uPan.value = Math.max(half + 0.01, Math.min(0.99 - half, L.pan + cx * 0.0065));
+      // (the far glow: every 6 to 9 s, up in 0.25 s, gone over a second, now here, now there)
+      if (L.fall === 2) { const n = Math.floor(time / 7.5), h = k => { const v = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, t = time - n * 7.5 - h(1) * 1.5; skyU.uFar.value.set(0.12 + 0.76 * h(2), 0.35 + 0.35 * h(3), t < 0 || t > 1.5 ? 0 : 0.55 * Math.min(1, t / 0.25) * Math.exp(-Math.max(0, t - 0.25) * 2.6)); }
       const o = pa.aO.array, off = dist % PYLON; let k = 0;
       for (let i = 0; i < N / 2; i++) { const f = (i - 1) * PYLON - off; for (let s = -1; s <= 1; s += 2) { o[k++] = s; o[k++] = f; o[k++] = 0; } }
       upload(pa.aO, k); pg.instanceCount = N;
     },
-    dispose() { gone = true; drop(tex); if (next) next.p.then(drop); for (const g of [ggeo, rail[0], pg, sky.geometry]) g.dispose(); },
+    dispose() { gone = true; drop(tex); if (next) next.p.then(drop); for (const g of [ggeo, rail[0], pg, fg, sky.geometry]) g.dispose(); },
   };
 }

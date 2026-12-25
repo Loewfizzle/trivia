@@ -1,7 +1,7 @@
 // BOT BLITZ — WHAT PLAYS WHEN (docs/botblitz.md "THE SOUND"): the player the hooks of cues.js talk to. It hears cues, it never sees the run; it asks sfx.js for sounds
 // by name (or the tests' own list). PURE but for that: no DOM, no Web Audio, two clocks handed in.
 import { CUES } from './cues.js';
-import { noteOf, rateOf, gunEvery, lin, DING_GAP } from './mix.js';
+import { noteOf, rateOf, gunEvery, lin, DING_GAP, BLUE_NOTES, SAY_S, LATE_SAY } from './mix.js';
 import { ADD, SUB, UFO, BRUTE, ROGUES, ROCK, STEEL, POD, MINIGUN, SHIELD, ROCKETS, MEGA } from './tuning.js';
 
 /** a run's first sound may come this late (ms): an iPhone lets a page sound only once the first touch LIFTS */
@@ -11,13 +11,15 @@ export const CANNON_S = 0.44;
 /** createSound({ play, loop, hold, quiet, live, now }, wall) → the player for cues.js#setPlayer. `now` = the audio clock (s), `wall` = the page's (ms) */
 export function createSound(out, wall = () => performance.now()) {
   const D = { row: -1, k: [0, 0], red: [false, false], at: -9, face: -9, flip: -9 };   // THE DING: the pair it is on, the dings so far a side …
-  let seen = 0, gunAt = 0, late = 0, step = 0, over = 0, good = 0;
+  let seen = 0, gunAt = 0, late = 0, step = 0, over = 0, good = 0, said = 0;
   const p = out.play;
   /** the audio clock; a phone that builds its audio anew starts it at 0 again, and so does everything timed on it */
-  function now() { const t = out.now(); if (t < seen) { D.at = D.face = D.flip = -9; gunAt = over = 0; } seen = t; return t; }
-  function start() { p('run-start'); p('say-botblitz', { at: 0.12 }); }
-  function still() { out.loop('gun-minigun', 0); out.loop('rock-roll', 0); out.loop('saucer-beam', 0); out.loop('laser-hum', 0); out.loop('alone-heart', 0); }
-  function reset() { D.row = -1; D.at = D.face = D.flip = -9; gunAt = over = 0; late = 0; }
+  function now() { const t = out.now(); if (t < seen) { D.at = D.face = D.flip = -9; gunAt = over = said = 0; } seen = t; return t; }
+  /** THE ANNOUNCER: one word at a time (P3E) */
+  function speak(n, at = 0) { const t = now(), a = Math.max(at, said - t); if (a - at > LATE_SAY) return; if (p(n, { at: a })) said = t + a + SAY_S[n]; }
+  function start() { p('run-start'); speak('say-botblitz', 0.12); }
+  function still() { out.loop('gun-minigun', 0); out.loop('rock-roll', 0); out.loop('saucer-beam', 0); out.loop('laser-hum', 0); out.loop('alone-heart', 0); out.loop('avalanche-rumble', 0); }
+  function reset() { D.row = -1; D.at = D.face = D.flip = -9; gunAt = over = said = 0; late = 0; }
 
   function ding({ i, side, n, face }) {
     const t = now(), red = n < 0;
@@ -28,10 +30,10 @@ export function createSound(out, wall = () => performance.now()) {
     if (p('gate-ding', { rate: rateOf(noteOf(D.k[side], red)), gain: lin(face ? 0 : -5) })) { D.at = t; D.k[side]++; }
   }
   /** ONE gun for the whole army, on its own steady clock */
-  function gun({ gun: g, hits, mega }) {
+  function gun({ gun: g, hits, mega, wp }) {
     if (!hits) { out.loop('gun-minigun', 0); return; }                                        // (a stop: nobody fires)
     // (his cannon: ONE heavy pulse after another, never the army's rattle)
-    if (mega) { out.loop('gun-minigun', 0); const t = now(); if (gunAt - t > 0.02) return; p('mega-cannon', { at: Math.max(0, gunAt - t) }); gunAt = Math.max(gunAt, t) + CANNON_S; return; }
+    if (mega) { out.loop('gun-minigun', 0); if (wp) return; const t = now(); if (gunAt - t > 0.02) return; p('mega-cannon', { at: Math.max(0, gunAt - t) }); gunAt = Math.max(gunAt, t) + CANNON_S; return; }
     out.loop('gun-minigun', g === MINIGUN ? 1 : 0);
     const t = now(); if (g === MINIGUN) { gunAt = t + 0.1; return; }
     if (gunAt - t > 0.02) return;
@@ -44,7 +46,7 @@ export function createSound(out, wall = () => performance.now()) {
     [CUES.STILL]: still,
     [CUES.OUT]() { late = 0; still(); over = now() + 1.6; p('run-over'); },
     // (a new best, and there was one to beat: the announcer once the run's own end has sounded)
-    [CUES.RECORD]() { const at = Math.max(0, over - now()); p('say-record', { at }); p('new-best', { at: at + 0.05 }); },
+    [CUES.RECORD]() { const at = Math.max(0, over - now()); speak('say-record', at); p('new-best', { at: at + 0.05 }); },
     [CUES.COUNT]: ding,
     [CUES.FLIP](e) { if (e.n > 0) { D.flip = now(); p('gate-flip', { gain: e.face === false ? 0.7 : 1 }); } },
     [CUES.PLUS](e) { if (e.to > e.from) through(e); }, [CUES.TIMES](e) { if (e.to > e.from) through(e); },
@@ -76,10 +78,16 @@ export function createSound(out, wall = () => performance.now()) {
     },
     [CUES.STRAY](e) { join(e.n); chirp(0.2); },
     [CUES.SPECIAL](e) { if (e.s === MEGA) p('mega-join'); else if (e.s === SHIELD) p('shield-up'); else if (e.s !== ROCKETS) p('pod-open', { rate: 1.3, gain: 0.7 }); },
-    [CUES.MEGA]() { p('say-megabot'); },
+    [CUES.MEGA]() { speak('say-megabot'); },
+    // AVALANCHE + RAMPAGE (P3E): the word, the roar under it · each right pick one note higher, the seventh is the word · its shots are the minigun's, they run out like his
+    [CUES.AVALANCHE]() { speak('say-avalanche'); }, [CUES.RUMBLE](e) { out.loop('avalanche-rumble', e.on); },
+    [CUES.PICK](e) { p('gate-ding', { rate: rateOf(BLUE_NOTES[Math.min(BLUE_NOTES.length, e.k) - 1]), at: 0.13, gain: lin(3), gap: false }); }, [CUES.RAMPAGE]() { speak('say-rampage'); p('gun-up'); }, [CUES.CALM]() { out.loop('gun-minigun', 0); p('gun-down'); },
+    [CUES.CLANG]() { p('gate-metal', { rate: 0.92, gain: 1.5 }); },
+    // HIS FISTS on the road · HIS MISSILES: off his back, then the blasts running up the road
+    [CUES.WAVE](e) { if (e.wp === 1) { p('mega-stomp', { rate: 0.62, gain: 2.8 }); p('rock-hit', { rate: 0.7, gain: 1.1 }); } else { p('rocket-launch', { gain: 1.2 }); for (const at of [0.06, 0.26, 0.46]) p('rocket-boom', { at, rate: 1 - at * 0.3, gain: 1.15 }); } },
     [CUES.UNMEGA]() { p('mega-burst'); },
     [CUES.TREAD]() { p('mega-stomp'); },
-    // (THE RAMPAGE: gray steel, that nothing could touch, goes under him — the clang turned into a crash; what it rains joins)
+    // (MEGA BOT: gray steel, that nothing could touch, goes under him — the clang turned into a crash; what it rains joins)
     [CUES.CRUSH](e) {
       if (e.kind === STEEL) { clang(0.5, 2); p('rock-boom', { rate: 0.82, gain: 1.45 }); p('mega-stomp', { rate: 0.8, gain: 1.6 }); } else p(e.kind === ROCK ? 'rock-boom' : e.kind === ROGUES ? 'rogue-clash' : 'blob-splat', e.whole ? { gain: 1.25 } : undefined);
       if (e.rain) join(e.rain, 0.12);

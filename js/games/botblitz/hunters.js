@@ -6,11 +6,11 @@ import { loadUnits } from './model.js';
 import { createBots } from './botmesh.js';
 import { FOE } from './look.js';
 import { HOP, LAND, RUSH } from './ears.js';
-import { FP, UF, BR } from './tuning.js';
+import { FP, UF, BR, BD } from './tuning.js';
 
 /** he hovers at this height of the PAGE, this wide, this far up the road · he hangs here once he came down · the brute's size far + near */
 export const HOVERS = Object.freeze({ y: 124, w: 92, f: 17 }), LOW = Object.freeze({ f: 5.3, y: 3.0, size: 1.32 }), BRUTE_S = Object.freeze({ far: 1.16, near: 1.0 });
-const UFO_PARTS = ['body', 'eye', 'launcher_L', 'launcher_R', 'tank', 'glass'], BRUTE_PARTS = ['body', 'eyes', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'plate_L', 'plate_R'];
+const UFO_PARTS = ['body', 'eye', 'launcher_L', 'launcher_R', 'tank', 'glass'], BRUTE_PARTS = ['body', 'eyes', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'plate_L', 'plate_R', 'door'], DOOR = Object.freeze({ s: 1.16, x: 0.8, y: 1.3, z: 1.28, mid: 0.75 });   // (THE DOOR, P3E: a bit bigger than it was made, its middle that far to the side · up · before him; its own middle over its pivot)
 const smooth = t => { const u = t < 0 ? 0 : t > 1 ? 1 : t; return u * u * (3 - 2 * u); }, clamp = (v, k) => (v > k ? k : v < -k ? -k : v), PALE = [0.66, 1, 0.7], CHAR = [0.13, 0.14, 0.17], DUST = [0.8, 0.72, 0.62];
 
 /** posing: a part = its parent's matrix × its pivot × its own turn */
@@ -115,16 +115,25 @@ export function createBrutes(S, fx) {
     fragmentShader: 'precision highp float; uniform float uT, uA; varying vec2 vQ; varying float vF; void main() { float q = abs(vQ.x), ch = step(0.62, fract((vF + q * 0.9) * 0.42 + uT * 2.6)); vec3 c = mix(vec3(1.0, 0.42, 0.04), vec3(1.0, 0.72, 0.3), ch); float ink = step(0.84, q); c = mix(c, vec3(0.1, 0.03, 0.0), ink); float a = mix(0.72, 0.95, max(ink, ch * 0.6)) * uA * smoothstep(0.0, 0.05, vQ.y); gl_FragColor = vec4(c * a, a); }' })));
   lane.renderOrder = 3.4; lane.visible = false; group.add(lane);
   let laneA = 0, laneOn = false;
+  /** where the door is, this frame: { on, x, y, z, rx, ry, rz } in his own units */
+  const D = { on: 0, x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, up: 0 };
+  function door(T, a, time) {
+    D.on = 0; D.up = 0; D.rx = D.ry = D.rz = 0; if (!T.dr) return; D.on = 1; const p = (T.tm + a) % BD.swap, up = T.st === 1 ? (T.tm < BD.swap - BD.lift ? 0 : p >= BD.swap - BD.lift ? smooth((p - BD.swap + BD.lift) / 7) : 1 - smooth(p / 8)) : 0; D.up = up;
+    // (at his side in front of one half of him · over his head with both hands · in the charge right across him: nothing hurts him then)
+    const run = T.st === 3 ? 1 : T.st === 2 ? smooth((T.tm + a - BR.roar + 10) / 10) : 0; D.x = T.dr * DOOR.x * (1 - up) * (1 - run); D.y = DOOR.y + 2.55 * up - 0.1 * run; D.z = DOOR.z - 0.75 * up + 0.25 * run; D.rx = -0.12 - 0.5 * up + 0.3 * run; D.rz = -T.dr * 0.05 + 0.03 * Math.sin(time * 9);
+  }
+  const dm = new THREE.Matrix4(), dq = new THREE.Matrix4();
   /** `w` = the body's own turn about his hips [x, y, z], arms [L x, L z, R x, R z], legs [L, R], lifted `up`, the whole man turned (rx, ry, rz) about his feet */
-  function pose(u, x, y, f, size, w, arms, legs, up, rx, ry, rz, parts, white, zap) {
+  function pose(u, x, y, f, size, w, arms, legs, up, rx, ry, rz, parts, white, zap, dr = 0) {
     const M = u.M, p = u.pivot, d = f > 0 ? f * f * S.uBend.value : 0; root.identity(); root.setPosition(0, up, 0);
     e.set(w[0], w[1], w[2]); back.makeTranslation(-p[0][0], -p[0][1], -p[0][2]); hip.makeRotationFromEuler(e); hip.setPosition(p[0][0], p[0][1] + up, p[0][2]); hip.multiply(back);
     put(M[0], hip, p[0]); put(M[1], hip, p[1]); put(M[2], hip, p[2], arms[0], 0, arms[1]); if (parts > 1) M[3].copy(NONE); else put(M[3], hip, p[3], arms[2], 0, arms[3]); put(M[4], root, p[4], legs[0]); put(M[5], root, p[5], legs[1]);
     if (parts > 0) { M[6].copy(NONE); M[7].copy(NONE); } else { put(M[6], hip, p[6], arms[0] * 0.35, 0, arms[1] * 0.4); put(M[7], hip, p[7], arms[2] * 0.35, 0, arms[3] * 0.4); }
+    if (dr) { e.set(D.rx, D.ry, D.rz); dm.makeRotationFromEuler(e); dm.scale(sc3.set(DOOR.s, DOOR.s, DOOR.s)); dm.setPosition(D.x, D.y + up, D.z); dq.makeTranslation(0, -DOOR.mid, 0); M[8].multiplyMatrices(dm, dq); } else M[8].copy(NONE);
     for (const o of [u.group, u.glow]) { o.position.set(x, y - d, -f); o.rotation.set(rx, ry, rz); o.scale.setScalar(size); }
     u.show(true); u.white(white); u.bones(zap);
   }
-  const W = [0, 0, 0], ARM = [0, 0, 0, 0], LEG = [0, 0], at = { x: 0, y: 0, f: 0, s: 1, foot: false }, set = (o, ...v) => { for (let i = 0; i < v.length; i++) o[i] = v[i]; };
+  const sc3 = new THREE.Vector3(), W = [0, 0, 0], ARM = [0, 0, 0, 0], LEG = [0, 0], at = { x: 0, y: 0, f: 0, s: 1, foot: false }, set = (o, ...v) => { for (let i = 0; i < v.length; i++) o[i] = v[i]; };
   return {
     group, glow, ready, begin() { used = 0; laneOn = false; },
     /** ONE FRAME of one: → where he is drawn; `foot` = a foot came down in this frame */
@@ -149,10 +158,15 @@ export function createBrutes(S, fx) {
         else { const q = tm / 34, d = v.dir || (T.x > 0 ? 1 : -1); x += d * 4.4 * q; y = 1.3 * Math.sin(Math.min(1, q * 1.4) * Math.PI) - 13 * Math.max(0, q - 0.55) ** 2 * 2.4; rz = -d * (0.65 + 3.2 * q); set(W, 0.3, 0, 0); set(ARM, -1.9, 0.7, -1.9, -0.7); set(LEG, -0.8, 0.5); }
       }
       at.x = x; at.y = y; at.f = F; at.s = size; at.walks = walks; at.w0 = W[0]; at.u = u;
-      if (u) pose(u, x, y, F, size, W, ARM, LEG, up, rx, ry, rz, T.r, white, zap);
+      // THE DOOR BRUTE (P3E): the arm on the door's side holds it, both hold it up; it is knocked out of his hand by the crash: it flies over the rail, turning. He keeps his arms
+      door(T, a, time); if (T.dr) { v.door = 1; const h = 1 - D.up, L = T.dr > 0 ? 0 : 2; ARM[L] += (-1.25 - ARM[L]) * h; if (T.st === 3) { ARM[0] = ARM[2] = -1.3; ARM[1] = 0.15; ARM[3] = -0.15; } else for (const i of [0, 2]) ARM[i] += (-2.75 - ARM[i]) * D.up; W[1] *= 0.4; W[2] *= 0.5; at.open = -T.dr * h * (T.st === 3 ? 0 : 1); }
+      else { at.open = 0; if (v.door && T.st === 4 && tm < 46) { const q = tm / 46, d = T.dir || 1; D.on = 1; D.x = -d * (0.4 + 5.4 * q); D.y = 1.4 + 5.2 * q - 7.5 * q * q; D.z = 1 + 1.2 * q; D.rx = 9 * q; D.rz = -d * 7 * q; D.ry = 2 * q; } }
+      if (u) pose(u, x, y, F, size, W, ARM, LEG, up, rx, ry, rz, v.door ? Math.min(1, T.r) : T.r, white, zap, D.on);
       if (laneOn && T.st > 1 && T.st < 4) { const open = T.st === 2 ? smooth(tm / 9) : 1, far = Math.max(1, F - 0.4); lU.uAt.value.set(T.ax / FP, far + (-5 - far) * open, far, 2 * BR.w / FP); laneA = 1; }
       return at;
     },
+    /** MEGA BOT's slam threw him (P3E, `t` 0 … 1): up + off the road, head over heels */
+    toss(g, t) { const u = U && used < U.length ? U[used++] : null; if (!u) return; const d = g.x > 0 ? 1 : -1; set(W, 0.3, 0, 0); set(ARM, -2.2, 0.8, -1.6, -0.9); set(LEG, -0.9, 0.7); pose(u, g.x + d * 6.5 * t, 5.6 * t - 6.4 * t * t, g.f + 2.4 * t, g.s, W, ARM, LEG, 0, -4.2 * t, 0, -d * 3.4 * t, g.r, 0.25 * (1 - t), 0); },
     /** brought down (`t` 0 … 1): he drops to his knees, his chest + face still up to you, his arms hanging — and only then he bursts */
     fall(g, t, time) { const u = U && used < U.length ? U[used++] : null; if (!u) return; const q = smooth(t * 2.6), z = Math.sin(time * 60) * 0.05 * t; set(W, -0.34 * q + z, 0, z); set(ARM, -0.2 * q, 0.5 * q, -0.2 * q, -0.5 * q); set(LEG, 1.5 * q, 1.5 * q); pose(u, g.x, 0, g.f, g.s, W, ARM, LEG, -0.7 * q, 0, 0, 0, g.r, Math.max(0, t - 0.8) * 4, 0); },
     end(dt) { if (U) for (let i = used; i < U.length; i++) U[i].show(false); if (!laneOn) laneA = Math.max(0, laneA - dt * 6); lane.visible = laneA > 0.01; lU.uA.value = laneA; },

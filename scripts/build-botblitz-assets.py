@@ -7,13 +7,14 @@
   models\\hero-bot.glb   → models/hero-bot.glb   Meshy: the four parts kept apart (body · emissive_eye · emissive_band · emissive_antenna),
                                                 every delivered triangle, ONE 512 albedo + ONE 256 glow; the normal + ORM maps dropped
   models\\villain-ufo.glb → models/ufo.glb       P3D: THE UFO, five parts on their pivots + the tank's glass as a part of its own (it is drawn see-through); flat colours, the green lit
-  models\\brute.glb      → models/brute.glb     P3D: THE BRUTE, eight parts on their pivots; flat colours, his eyes white + lit (a white spot is painted into his picture for them)
+  models\\brute.glb      → models/brute.glb     P3D: THE BRUTE, eight parts on their pivots, + brute-door.glb as the ninth (P3E: its picture shrunk into his, a thick dark rim painted on, the stripe lit); flat colours, his eyes white + lit (a white spot is painted into his picture for them)
   models\\supply-pod.glb → models/supply-pod.glb 12,149 → 5,000 triangles (simplify); the two bands whole rings by place
   models\\mothership-v2.glb → models/mothership.glb   as delivered (P3's)
   models\\megabot.glb    → models/megabot.glb    P2B: his seven parts apart, each on its own pivot (the node's offset), the lamps' cuts joined to their part; the cannon's BACK end dark
   sky\\night-space.png   → sky/night.webp        4096 × 2048 → 2048 × 1024 (equirectangular, 2:1)
   sky\\day-mars.png      → sky/day.webp          the same
   sky\\zone3-city.png, zone4-blackhole.png, overtime-warp.png → sky/city, blackhole, warp.webp   the same; the warp's bright middle a little darker (DIM)
+  sky\\zone-frozen-v2.png, zone-storm.png → sky/frozen, storm.webp   the same (P3E)
 
 THE PARTS ARE CUT ROUGHLY (as delivered): the lower half of the antenna's ball + the rims of the band belong to `body`, two slices of the
 band belong to `emissive_eye`. So the GLOW is a MAP, not a part: it follows what is PALE in the delivered albedo (the only pale things on
@@ -45,8 +46,9 @@ GLOW, GLOW_Q = 256, 90      # the glow map's
 GLOW_COL = {'eye': (0.65, 0.98, 1.0), 'ball': (0.55, 0.95, 1.0)}   # (linear — the delivery's own emissive factors: eye, band + antenna)
 PALE = (70, 130)            # the albedo's red: the blues sit under 45, the white + the cyan over 130
 BALL_Y = 1.074              # the antenna's ball starts here (the stem's top)
-SKIES = {'night': ('night-space.png', 95), 'day': ('day-mars.png', 95), 'city': ('zone3-city.png', 93), 'blackhole': ('zone4-blackhole.png', 95), 'warp': ('overtime-warp.png', 90)}
+SKIES = {'night': ('night-space.png', 95), 'day': ('day-mars.png', 95), 'city': ('zone3-city.png', 93), 'blackhole': ('zone4-blackhole.png', 95), 'warp': ('overtime-warp.png', 90), 'frozen': ('zone-frozen-v2.png', 93), 'storm': ('zone-storm.png', 93)}
 DIM = {'warp': (0.5, 0.52, 0.42)}     # (P3A, the owner: the warp's bright middle a little darker — where across, where down, how much; the far gates stand in front of it)
+CALM = {'frozen': (0.24, 0.92, 0.555, 0.86)}   # (P3E: the soft dark smudges on the ice beside the road, painted for a wide picture: magnified there they read as dirt — left, right, top, bottom)
 SKY = (2048, 1024)
 SEAM = 24                   # px a side the wrap's mismatch is eased out over (the day's mountain meets itself a little off)
 
@@ -428,9 +430,24 @@ def model(name, manifest):
 # ---------------------------------------------------------------- P3D: the hunters (built from flat colours: a picture of four squares, low + sharp on purpose)
 FLAT = {
     'ufo': dict(src='villain-ufo.glb', nodes=['body', 'eye', 'launcher_L', 'launcher_R', 'tank'], glass='mat_tank_glass', parts=['body', 'eye', 'launcher_L', 'launcher_R', 'tank', 'glass']),
-    'brute': dict(src='brute.glb', nodes=['body', 'eyes', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'plate_L', 'plate_R'], white='mat_eyes', parts=['body', 'eyes', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'plate_L', 'plate_R']),
+    'brute': dict(src='brute.glb', nodes=['body', 'eyes', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'plate_L', 'plate_R'], white='mat_eyes', door='brute-door.glb', parts=['body', 'eyes', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'plate_L', 'plate_R', 'door']),
 }
 SPOT = 96                   # px of the delivered picture's last corner that the brute's white eyes are painted in
+
+DOOR = (0.3, 0.4)           # where in his picture the door's own is laid (its corner, its size: his four flat colours are read at the middles of the quarters only)
+RIM = 0.075                 # how much of the door's picture its dark rim takes: orange and gray are equally bright, the rim tells them apart
+
+
+def door_part(D, A):
+    """THE DOOR (P3E): the ninth part, its pivot its own 0 (the grip) → (the part, his picture with the door's in it, where its stripe is lit)"""
+    j, bn = read_glb(art_src.need(os.path.join(SRC, 'models', D['door']))); assert [n['name'] for n in j['nodes']] == ['door'] and len(j['images']) == 1; S = A.shape[0]; im = j['images'][0]; bv = j['bufferViews'][im['bufferView']]; o = bv.get('byteOffset', 0)
+    n = round(DOOR[1] * S); at = round(DOOR[0] * S); W = np.asarray(Image.open(io.BytesIO(bn[o:o + bv['byteLength']])).convert('RGB').resize((n, n), Image.LANCZOS)).astype(np.float64); r = round(RIM * n)
+    red = (W[:, :, 0] > 150) & (W[:, :, 1] < 90); edge = np.ones((n, n), bool); edge[r:-r, r:-r] = False; W[edge & ~red] = [14.0, 17.0, 24.0]; W[red] = [255.0, 40.0, 34.0]
+    A = A.copy(); A[at:at + n, at:at + n] = W; lit = np.zeros((S, S), bool); lit[at:at + n, at:at + n] = red; got = None
+    for p in j['meshes'][0]['primitives']:
+        a = p['attributes']; UV = acc(j, bn, a['TEXCOORD_0']).astype(np.float64); M = dict(P=acc(j, bn, a['POSITION']).astype(np.float64), N=acc(j, bn, a['NORMAL']).astype(np.float64), UV=DOOR[0] + UV * DOOR[1], F=acc(j, bn, p['indices'])[:, 0].astype(np.int64).reshape(-1, 3))
+        got = M if got is None else dict(P=np.vstack([got['P'], M['P']]), N=np.vstack([got['N'], M['N']]), UV=np.vstack([got['UV'], M['UV']]), F=np.vstack([got['F'], M['F'] + len(got['P'])]))
+    return order_mesh(dict(name='door', **got)), A, lit
 
 
 def flat(name, manifest):
@@ -448,9 +465,11 @@ def flat(name, manifest):
             if to in got: G = got[to]; M = dict(P=np.vstack([G['P'], M['P']]), N=np.vstack([G['N'], M['N']]), UV=np.vstack([G['UV'], M['UV']]), F=np.vstack([G['F'], M['F'] + len(G['P'])]))
             got[to] = M
         for k, M in got.items(): parts.append(order_mesh(dict(name=k, **M))); pivots[k] = [float(x) for x in at0]
+    more = False
+    if D.get('door'): M, A, more = door_part(D, A); parts.append(M); pivots['door'] = [0.0, 0.0, 0.0]
     assert [M['name'] for M in parts] == D['parts']
     if D.get('white'): A = A.copy(); A[S - SPOT:, S - SPOT:] = 255.0
-    lit = (A.min(2) > 250) if D.get('white') else (A[:, :, 1] > 170) & (A[:, :, 1] > A[:, :, 0] * 1.4); G = np.where(lit[:, :, None], A, 0.0)
+    lit = more | (A.min(2) > 250) if D.get('white') else (A[:, :, 1] > 170) & (A[:, :, 1] > A[:, :, 0] * 1.4); G = np.where(lit[:, :, None], A, 0.0)
     tex = webp(pic(A).resize((TEX, TEX), Image.BOX), 92); glow = webp(pic(G).resize((GLOW, GLOW), Image.BOX), 92)
     os.makedirs(os.path.join(OUT, 'models'), exist_ok=True); out = os.path.join(OUT, 'models', name + '.glb'); write_glb(out, parts, tex, glow, name, name, pivots)
     j2, b2 = read_glb(out); back = load_parts(j2, b2); err = max(float(np.linalg.norm(M['P'] - B['P'], axis=1).max()) for M, B in zip(parts, back)); assert all((M['F'] == B['F']).all() for M, B in zip(parts, back)) and err < 4e-4, f'{name}: read back off by {err}'
@@ -466,6 +485,13 @@ def dim_middle(im, name):
     return Image.fromarray(np.clip(a * (1 - k * np.exp(-(X * X + Y * Y) / 0.045))[..., None], 0, 255).astype(np.uint8))
 
 
+def calm_ground(im, name):
+    if name not in CALM: return im
+    A = np.asarray(im, np.float64); h, w, _ = A.shape; x0, x1, y0, y1 = CALM[name]; x, y = np.arange(w) / w, np.arange(h) / h
+    m = (ramp(x, x0 - 0.03, x0) * (1 - ramp(x, x1, x1 + 0.03)))[None, :] * (ramp(y, y0 - 0.012, y0) * (1 - ramp(y, y1, y1 + 0.04)))[:, None]
+    line = np.percentile(A, 70, axis=1, keepdims=True); return pic(A + (line - A) * m[:, :, None])
+
+
 def wrap_ease(im):
     """the left and the right edge brought to their mean AT the wrap, eased out over SEAM px a side"""
     A = np.asarray(im).astype(np.float64); d = (A[:, 0] - A[:, -1]) / 2; f = (1 + np.cos(np.pi * (np.arange(SEAM) + 0.5) / SEAM)) / 2
@@ -474,7 +500,7 @@ def wrap_ease(im):
 
 
 def sky(name, manifest):
-    file, q = SKIES[name]; im = Image.open(art_src.need(os.path.join(SRC, 'sky', file))).convert('RGB').resize(SKY, Image.LANCZOS); im = dim_middle(wrap_ease(im), name)
+    file, q = SKIES[name]; im = Image.open(art_src.need(os.path.join(SRC, 'sky', file))).convert('RGB').resize(SKY, Image.LANCZOS); im = calm_ground(dim_middle(wrap_ease(im), name), name)
     os.makedirs(os.path.join(OUT, 'sky'), exist_ok=True); out = os.path.join(OUT, 'sky', name + '.webp')
     with open(out, 'wb') as f: f.write(webp(im, q))
     manifest[f'sky/{name}.webp'] = entry(out, width=SKY[0], height=SKY[1])
@@ -489,7 +515,7 @@ CREDITS_MD = """# BOT BLITZ — the packed files' credits (written by scripts/bu
 - `models/supply-pod.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
 - `models/mothership.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its pictures re-packed, its glow map ours.
 - `models/megabot.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
-- `sky/night.webp` · `sky/day.webp` · `sky/city.webp` · `sky/blackhole.webp` · `sky/warp.webp` — the five skies: original art made with Grok for this game (owned).
+- `sky/night.webp` · `sky/day.webp` · `sky/city.webp` · `sky/blackhole.webp` · `sky/warp.webp` · `sky/frozen.webp` · `sky/storm.webp` — the seven skies: original art made with Grok for this game (owned).
 - `sound/*.mp3` — **the sounds and the announcer: generated with ElevenLabs** (Ben's paid plan: a commercial licence), picked by Ben, built by scripts/build-botblitz-sounds.py. The announcer's voice was designed from a written description: nobody is cloned or imitated.
 """
 

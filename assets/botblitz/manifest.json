@@ -1,14 +1,14 @@
 {
  "models/brute.glb": {
-  "bytes": 244876,
-  "sha256": "1fd19bbcb4bd50860f5c57aaf002d1d13f725754c3d79d5756a3305dda1ef9b6",
-  "tris": 4368,
-  "verts": 13104,
+  "bytes": 264108,
+  "sha256": "ff4222c6b540a1d26139659f3fcf46617399fa3a4cdfe2fef2a909f56449b377",
+  "tris": 4688,
+  "verts": 14064,
   "facing": "+z",
   "up": "+y",
   "min": [
    -1.67003,
-   -2.98918e-05,
+   -0.520023,
    -0.720113
   ],
   "max": [
@@ -135,6 +135,21 @@
      -0.812065,
      2.77572,
      0.660731
+    ]
+   },
+   {
+    "name": "door",
+    "tris": 320,
+    "verts": 960,
+    "min": [
+     -0.901977,
+     -0.520023,
+     -0.0449973
+    ],
+    "max": [
+     0.901977,
+     2.01503,
+     0.402513
     ]
    }
   ]
@@ -587,9 +602,21 @@
   "width": 2048,
   "height": 1024
  },
+ "sky/frozen.webp": {
+  "bytes": 79690,
+  "sha256": "f44782caa03f5b33da70aae6e4381af17dca45d5af17b16adf7abc4496e65e1b",
+  "width": 2048,
+  "height": 1024
+ },
  "sky/night.webp": {
   "bytes": 254328,
   "sha256": "d75c6d261621bba6252bcdfba258153cb9f5f10a388e4d49217d7de5df69071c",
+  "width": 2048,
+  "height": 1024
+ },
+ "sky/storm.webp": {
+  "bytes": 50516,
+  "sha256": "466a374aaacb36eb34225e54009cc59ca76acd06a86f467bde9d6839c31d85b4",
   "width": 2048,
   "height": 1024
  },

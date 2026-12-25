@@ -27,12 +27,13 @@ WIRED = '''gate-ding 1, gate-flip 1, gate-good 2, gate-bad 2, gate-metal 1, gun-
  tripod-warn 1, tripod-stomp 2, tripod-death 1, rogue-charge 2, rogue-clash 2, pod-open 1, rocket-launch 1, rocket-boom 3, lightning 2, shield-up 1, shield-down 1, say-botblitz A, say-record A2,
  mega-join 2, mega-stomp 3, mega-cannon 1, mega-burst 1, say-megabot A, laser-hum 1, laser-slice 1,
  ship-arrive 1, ship-bank 2, zone-warp 1, armor-crack 1, armor-fix 1, alone-heart 1,
- missile-lock 2, missile-fire 1'''
+ missile-lock 2, missile-fire 1,
+ say-avalanche A, avalanche-rumble 2, say-rampage A'''
 # built, never loaded: the boss + OVERTIME (later passes)
 LATER = '''boss-enter 1, boss-charge 1, boss-laser 3,
  boss-claw-break 2, boss-hit 1, boss-boom 3, say-boss A2, say-overtime A4'''
 parse = lambda t: [tuple(x.split()) for x in t.replace('\n', ' ').split(',')]
-EVEN = {'rock-roll'}
+EVEN = {'rock-roll', 'avalanche-rumble'}
 META = {x['id']: x for x in json.load(open(os.path.join(SRC, 'picker.json'), encoding='utf-8'))}
 FX = 'asetrate=48000*0.94,aresample=48000,atempo=1.0638,acompressor=threshold=-20dB:ratio=4:attack=3:release=90:makeup=2,asoftclip=type=tanh:threshold=0.7,aecho=0.85:0.6:70|130|210:0.28|0.18|0.1,apad=pad_dur=0.35'
 RIDE = {'say-record__A2': (6, 3), 'say-overtime__A4': (5, 4), 'say-boss__A2': (6, 0)}      # (the first word climbs, dB · the last word lands, dB over it)
@@ -108,8 +109,10 @@ def pause_of(x):
         if j > i and i > n * .2 and j < n * .85 and j - i > best[1] - best[0]: best = (i, j)
         i = max(j, i + 1)
     return best[0] * 960, best[1] * 960
+SHORT = {'say-rampage__A'}   # (its quiet end cut, as in the take the owner heard)
 def announcer(x, name):
     """WITH WEIGHT, exactly as approved"""
+    if name in SHORT: x = x[max(0, lead(x) - 48):]; e = env(phone(x)); x = x[:(int(np.nonzero(e > e.max() - 30)[0][-1]) + 3) * 960].copy()
     if name not in RIDE:
         y = floats(pipe(x.astype('<f4').tobytes(), '-f', 'f32le', '-ar', '48000', '-ac', '1', '-i', '-', '-af', FX, '-f', 'f32le', '-')); y = tail(y[max(0, lead(y) - 48):])
     else:
@@ -136,7 +139,7 @@ for i, t, later in picks:
     src, name, say = f'{i}__{t}', f'{i}-{t}' if i in twice else i, i.startswith('say-'); m = {'loop': S[i]['loop'], 'secs': asked[src]['secs'] / 1.1 if src in asked else 1}
     x, note = announcer(read(src), src) if say else effect(read(src), m, i); dur = len(x) / SR; core = x
     if m['loop']: p = int(PAD * SR); x = np.concatenate([x[-p:], x, x[:p]])
-    path = os.path.join(OUT, f'{name}.mp3'); encode(x, path, 96); z = decode(path); size = os.path.getsize(path); total[later] += size
+    path = os.path.join(OUT, f'{name}.mp3'); encode(x, path, 64 if name == 'avalanche-rumble' else 96); z = decode(path); size = os.path.getsize(path); total[later] += size
     if say: d = alike(path, os.path.join(SRC, 'takes', f'{src}.mp3')); note += f' · against the approved take: {d[0]:+.0f} ms, loudness alike {d[1]:.3f}, spectrum within {d[2]:.2f} dB'; assert abs(d[0]) < 30 and d[1] > 0.98 and d[2] < 1, (src, d)
     ph, pk = loudest(phone(core, m['loop'])), db(np.abs(z).max())
     if m['loop']: at = int(0.1 * SR); w = z[at:at + int(dur * SR)]; two = np.concatenate([w, w]); n = len(w); note += f' · the seam: a jump of {abs(w[0] - w[-1]) / np.percentile(np.abs(np.diff(w)), 99):.2f} of its own steepest step, {db(rms(two[n - 480:n + 480])) - db(rms(w)):+.1f} dB there'

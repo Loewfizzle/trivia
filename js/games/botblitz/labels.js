@@ -49,7 +49,7 @@ export function createLabels(uView) {
     wideBots: (v, cap, tail) => (A ? botsW(v, cap, -1) + SPACE * cap + wide(spell(tail, 12), cap / CAP) : 0),
     /** "+15 MORE", small + white, on the side that was missed: 0.7 s, no buzz, no shake */
     more(v, x, y) { more.v = v; more.x = x; more.y = y; more.at = 0; },
-    /** WHAT A RAMPAGE RAINED, one number that adds up under the count: `add` more now, it stands at (x, y); 0.9 s after the last one it flies into the count, the next starts anew */
+    /** WHAT MEGA BOT RAINED, one number that adds up under the count: `add` more now, it stands at (x, y); 0.9 s after the last one it flies into the count, the next starts anew */
     tally(add, x, y, dt) { if (add) { if (sumUp.at > 0.9) sumUp.v = 0; sumUp.v += add; sumUp.at = 0; } else sumUp.at += dt; const t = sumUp.at; if (!sumUp.v || t > 0.9 + FLY) return; if (t > 0.9) { fly(sumUp, (t - 0.9) / FLY, 32); return; } sumUp.x = x; sumUp.y = y; api.bots(sumUp.v, x, y, 32 * (1 + 0.28 * Math.max(0, 1 - t * 6)), POP_INK, 1, 10); },
     clear() { for (const g of gains) g.at = 9; more.at = sumUp.at = gone.at = 9; sumUp.v = gone.v = 0; },
     end(dt) {

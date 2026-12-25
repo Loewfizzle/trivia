@@ -27,11 +27,16 @@
 .bb-shout { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 66px); text-align: center; pointer-events: none; opacity: 0; will-change: transform, opacity; transform: scale(0.6); font: 900 clamp(40px, 12.4vw, 60px)/1 var(--font-display); letter-spacing: 0.03em; white-space: nowrap; color: #fff;
   text-shadow: 3px 0 0 #123bd0, -3px 0 0 #123bd0, 0 3px 0 #123bd0, 0 -3px 0 #123bd0, 2.2px 2.2px 0 #123bd0, -2.2px 2.2px 0 #123bd0, 2.2px -2.2px 0 #123bd0, -2.2px -2.2px 0 #123bd0, 0 6px 0 #07103a; transition: opacity 0.22s ease, transform 0.22s ease; }
 .bb-shout.is-on { opacity: 1; transform: scale(1); transition: opacity 0.08s linear, transform 0.2s cubic-bezier(0.2, 1.7, 0.4, 1); }
+/* AVALANCHE!: a white word with a red edge (red = bad) · RAMPAGE!: gold (gold = a prize) — P3E */
+.bb-shout.is-red { font-size: clamp(34px, 10.4vw, 52px); letter-spacing: 0.01em; text-shadow: 3px 0 0 #d8081f, -3px 0 0 #d8081f, 0 3px 0 #d8081f, 0 -3px 0 #d8081f, 2.2px 2.2px 0 #d8081f, -2.2px 2.2px 0 #d8081f, 2.2px -2.2px 0 #d8081f, -2.2px -2.2px 0 #d8081f, 0 6px 0 #33020b; }
+.bb-shout.is-gold { color: #ffd23c; text-shadow: 3px 0 0 #3a1c00, -3px 0 0 #3a1c00, 0 3px 0 #3a1c00, 0 -3px 0 #3a1c00, 2.2px 2.2px 0 #3a1c00, -2.2px 2.2px 0 #3a1c00, 2.2px -2.2px 0 #3a1c00, -2.2px -2.2px 0 #3a1c00, 0 6px 0 #1c0d00; }
 /* the new zone's name, once, after a ride */
 .bb-place { top: calc(env(safe-area-inset-top, 0px) + 74px); font-size: clamp(32px, 10vw, 50px); letter-spacing: 0.05em; }
-/* LAST REPAIR (the 7th mothership) · NO REPAIRS (a later one, while he is cracked): in the bank moment, under the bots she counts */
-.bb-mend { top: calc(50% + 30px); font-size: clamp(30px, 9.4vw, 46px); }
-.bb-mend.is-none { color: #fff; text-shadow: 3px 0 0 #a3061d, -3px 0 0 #a3061d, 0 3px 0 #a3061d, 0 -3px 0 #a3061d, 2.2px 2.2px 0 #a3061d, -2.2px 2.2px 0 #a3061d, 2.2px -2.2px 0 #a3061d, -2.2px -2.2px 0 #a3061d, 0 6px 0 #33020b; }
+/* ARMOR REPAIRED (P3E: as the last plate snaps on) · LAST REPAIR (the 4th mothership) · NO REPAIRS (a later one, while he is cracked): on a ride in the middle, under the bots she counts; else in the sky, under the score */
+.bb-mend { top: calc(50% + 32px); font-size: clamp(28px, 8.5vw, 42px); letter-spacing: 0.01em; text-shadow: 3px 0 0 #0787b4, -3px 0 0 #0787b4, 0 3px 0 #0787b4, 0 -3px 0 #0787b4, 2.2px 2.2px 0 #0787b4, -2.2px 2.2px 0 #0787b4, 2.2px -2.2px 0 #0787b4, -2.2px -2.2px 0 #0787b4, 0 6px 0 #04222f; }
+.bb-mend.is-sky { top: calc(env(safe-area-inset-top, 0px) + 122px); }
+.bb-mend.is-under { margin-top: calc(clamp(28px, 8.5vw, 42px) + 14px); }
+.bb-mend.is-none { font-size: clamp(30px, 9.4vw, 46px); color: #fff; text-shadow: 3px 0 0 #a3061d, -3px 0 0 #a3061d, 0 3px 0 #a3061d, 0 -3px 0 #a3061d, 2.2px 2.2px 0 #a3061d, -2.2px 2.2px 0 #a3061d, 2.2px -2.2px 0 #a3061d, -2.2px -2.2px 0 #a3061d, 0 6px 0 #33020b; }
 /* THE SCORE's own word (the number under it is the GL picture's) */
 .bb-score { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 9px); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; font: 700 11px/1 var(--font-ui); letter-spacing: 0.26em; padding-left: 0.26em; color: #eaf4ff; text-shadow: 1px 0 0 #050817, -1px 0 0 #050817, 0 1px 0 #050817, 0 -1px 0 #050817, 0 0 6px rgba(5, 8, 23, 0.9); }
 .bb-score.is-on { opacity: 1; }
@@ -63,7 +68,7 @@
 .bb-fin-time { display: flex; align-items: baseline; justify-content: center; gap: 0.42em; margin-top: 2px; font: 700 17px/1 var(--font-ui); letter-spacing: 0.22em; color: #cfe6ff; }
 .bb-fin-time b { font: 700 30px/1 var(--font-num); letter-spacing: 0.03em; color: #fff; }
 .bb-fin-best { min-height: 20px; margin-top: 4px; font: 800 16px/1.25 var(--font-ui); letter-spacing: 0.2em; color: #ffd257; text-shadow: 0 0 10px rgba(255, 200, 60, 0.45), 0 1px 0 rgba(30, 14, 0, 0.9); }
-.bb-fin-best.is-new { font: 900 21px/1.1 var(--font-display); letter-spacing: 0.08em; color: #ffc83c; text-shadow: 0 0 1px rgba(255, 250, 230, 0.8), 0 0 14px rgba(255, 200, 60, 0.95), 0 0 30px rgba(255, 170, 30, 0.65); }
+.bb-fin-best.is-new { white-space: nowrap; font: 900 clamp(14px, 4.35vw, 21px)/1.1 var(--font-display); letter-spacing: 0.02em; color: #ffc83c; text-shadow: 0 0 1px rgba(255, 250, 230, 0.8), 0 0 14px rgba(255, 200, 60, 0.95), 0 0 30px rgba(255, 170, 30, 0.65); }
 .bb-fin-two { display: flex; justify-content: center; gap: 34px; margin: 12px 0 0; }
 .bb-fin-two div { display: grid; justify-items: center; gap: 7px; }
 .bb-fin-two dt { font: 700 12px/1 var(--font-ui); letter-spacing: 0.18em; color: var(--text-dim); }
