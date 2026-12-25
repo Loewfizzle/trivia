@@ -146,7 +146,7 @@ picture, leaning less. **THE CAPITAL** (`stopPose`): the wave turns the planet g
 
 - **A BRIGHT HALF** (`paper: 1`): light does not show on it, so what glows elsewhere is laid on as ink, the block throws a real shadow, the walls are deeper.
 - **A LOOK COSTS NOTHING**: numbers only, no download, no new shader; it never touches a rule.
-- **ONE A DAY** (`lookOfDay(day)`, `ORDER`): the same for everyone, counted in BORDERLINE's own playing days (every other day), so all six come in six games and no two neighbours are the same. It reads the dailies' day key (`d20261230`). DEEP SEA is gone (the owner, Dec 24: too close to CANDY).
+- **ONE A DAY** (`lookOfDay(day)`, `ORDER`): the same for everyone, counted in BORDERLINE's own playing days (every other day), so all six come in six games and no two neighbours are the same. It reads the dailies' day key; its first day, `d20261228`, opens with HOLOGRAM. DEEP SEA is gone (the owner, Dec 24: too close to CANDY).
 - **A NEW LOOK** = one row in `look.js`; the unit test says what is missing, what does not read (4.5 to 1 small, 3 to 1 big, both halves) and whether the answer jumps out.
 Choices + the clock: Saira Condensed, as in the approved pictures. Right / missed are SHAPES: solid / an open frame (the header), solid / dashed (the buttons), filled / a dashed outline (the map).
 

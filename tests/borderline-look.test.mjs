@@ -53,9 +53,9 @@ test('THE ANSWER\'S COLOUR JUMPS OUT of both halves — far from the land, the s
   for (const a of LOOKS) for (const b of LOOKS) if (a !== b) assert.ok(Math.max(...['line', 'land', 'edge', 'air', 'sky'].map(k => far(a.a[k], b.a[k]))) > 45, `${a.id} / ${b.id}`);
 });
 test("ONE LOOK A DAY, counted in the game's own playing days: twelve of them in a row, every other day, show all six looks twice, no two neighbours the same; both ways of writing a day; a strange word = HOLOGRAM", () => {
-  assert.deepEqual([...ORDER].sort(), LOOKS.map(l => l.id).sort()); const key = i => new Date(Date.UTC(2026, 11, 30) + i * 864e5).toISOString().slice(0, 10), dk = i => `d${key(i).replaceAll('-', '')}`;
+  assert.deepEqual([...ORDER].sort(), LOOKS.map(l => l.id).sort()); const key = i => new Date(Date.UTC(2026, 11, 28) + i * 864e5).toISOString().slice(0, 10), dk = i => `d${key(i).replaceAll('-', '')}`;
   for (let from = 0; from < 400; from++) { const seq = Array.from({ length: 12 }, (_, i) => lookOfDay(dk(from + i * 2)).id); for (const id of ORDER) assert.equal(seq.filter(x => x === id).length, 2, `${dk(from)}: ${seq}`); seq.forEach((x, i) => assert.notEqual(x, seq[i + 1])); assert.equal(lookOfDay(dk(from)), lookOfDay(key(from))); }
-  assert.deepEqual([0, 2, 4, 6, 8, 10].map(i => lookOfDay(dk(i)).id), ORDER); assert.equal(lookOfDay('d20261230'), HOLOGRAM); for (const x of ['', null, undefined, 'today', '2026-1-1', 'd2026123', 20261230.5]) assert.equal(lookOfDay(x), HOLOGRAM);
+  assert.deepEqual([0, 2, 4, 6, 8, 10].map(i => lookOfDay(dk(i)).id), ORDER); assert.equal(lookOfDay('d20261228'), HOLOGRAM); for (const x of ['', null, undefined, 'today', '2026-1-1', 'd2026123', 20261230.5]) assert.equal(lookOfDay(x), HOLOGRAM);
 });
 
 // ---- THE CASINO SPIN, with the real countries and the real trips

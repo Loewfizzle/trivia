@@ -2536,6 +2536,18 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **NOT NOW:** bringing back a country many people missed (too few players for it to mean anything).
 - **It alternates every other day with FREEFALL**, on COAST CLEAR's days, BORDERLINE first. Target: live Wed Dec 30, when part B is done. If B is late: the next COAST CLEAR day. It shares FREEFALL's ticket orange (night #ffa53a, day #c46c00).
 - **ORDER** (replaces the one above): DAILY A (the server, hidden, + the louder spin) · DAILY B (the real end screen with the much bigger globe, the ticket, share, going live) · multiplayer (two passes) · REAL EARTH.
+- **After DAILY A (Ben, Dec 24, on his iPhone):** "The spin is great." It stays.
+- **GO LIVE: MONDAY DEC 28 2026** (`d20261228`, a COAST CLEAR day), not Dec 30 (replaces the target above). If part B is not live and green by Sunday night: Wed Dec 30.
+- **Picking a small Northeast state was too hard** (Connecticut): THE NORTHEAST FILLS THE MAP (FIX 1). Turning the phone sideways was looked at and dropped: a web page cannot force it on an iPhone, and the map gets smaller.
+- **Countries get 10 s.** Capitals and state capitals stay at 8 s, the five states at 45 s.
+- **A state rests 7 games**, not 10 (with 10 the same five always came back together).
+- **A brand-new account sees the right answers** like everyone else.
+- **THE END SCREEN for part B is approved as drawn:** the globe about 1.8 times as wide as now, running off both sides and filling the top half, turning slowly, the countries you got right lit (never in the shared picture); the score much bigger over the
+  globe's lower edge, the globe fading behind it; the four rows; "Tap a mark to see the answer"; SHARE, then BACK TO THE DAILIES.
+- **THE ICON for part B is EARTH** (blue ring, green land), not the desk globe. Its drawing comes with part B's prompt.
+- **THE LOOKS outside the daily** (solo + multiplayer, later): the first game starts on a random look, each further game goes one step round the circle, never the same one twice in a row. In a room everyone has the same look.
+- **THE POINTS stay.** Check them against real runs on Monday Jan 11 2027.
+- **ORDER** (replaces the one above): FIX 1 (this) · DAILY B · multiplayer (two passes, solo in the first) · REAL EARTH.
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23

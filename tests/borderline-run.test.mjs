@@ -5,7 +5,7 @@ import { dealDay, capitalOrder } from '../api/_lib/borderline-deck.js';
 import { act, tidy, viewOf, sumOf, told, showOf, timeOf, limitOf, sound, tooFast, newRun, STEPS, FIND_AT, AUTO, LATE, NET, BL_HOLD } from '../api/_lib/borderline-run.js';
 import { dailyPoints } from '../js/core/daily-points.js';
 
-const set = dealDay(null, 'd20261230', 'secret'.repeat(8)).set, T0 = 1_800_000_000_000, store = r => (r == null ? r : JSON.parse(JSON.stringify(r, (k, v) => (Array.isArray(v) && !v.length ? undefined : v))));      // (as the database keeps it)
+const set = dealDay(null, 'd20261228', 'secret'.repeat(8)).set, T0 = 1_800_000_000_000, store = r => (r == null ? r : JSON.parse(JSON.stringify(r, (k, v) => (Array.isArray(v) && !v.length ? undefined : v))));      // (as the database keeps it)
 const rightOf = k => (k < FIND_AT ? set.w[k >> 1].asks[k & 1] : set.s[capitalOrder(set.s)[k - FIND_AT - 1]].ask).right;
 const good = k => (k === FIND_AT ? { k, put: set.s.map(s => s.key) } : { k, i: rightOf(k) }), bad = k => (k === FIND_AT ? { k, put: [null, 'TX', null, null, null].map((x, i) => (set.s[i].key === x ? null : x)) } : { k, i: (rightOf(k) + 1) % 4 });
 /** a phone + a server: every move on the stored record */
@@ -18,9 +18,9 @@ function player({ st = T0 } = {}) {
 
 test('a whole run: sixteen steps, twenty points, the time is the sum; the finish is stamped, a finished run stands', () => {
   const P = player(); let r; for (let k = 0; k < STEPS; k++) { r = P.play(k, k === FIND_AT ? 20000 : 2000); assert.equal(r.k, k); assert.ok(k === FIND_AT ? r.told.ok.every(Boolean) : r.told.ok); assert.equal(r.done, k === STEPS - 1); assert.equal(r.next ? r.next.k : 16, k + 1); }
-  assert.equal(r.right, 20); assert.equal(r.ms, 15 * 2000 + 20000); assert.equal(P.rec.e, P.now); assert.ok(sound(P.rec, set)); assert.ok(!P.rec.hh); assert.equal(dailyPoints('borderline', r.right, 'd20261230'), 100);
+  assert.equal(r.right, 20); assert.equal(r.ms, 15 * 2000 + 20000); assert.equal(P.rec.e, P.now); assert.ok(sound(P.rec, set)); assert.ok(!P.rec.hh); assert.equal(dailyPoints('borderline', r.right, 'd20261228'), 100);
   const was = JSON.stringify(P.rec); P.now += 5000; assert.equal(P.do('open', { k: 15 }).record, null); assert.equal(P.do('answer', { k: 15, i: 0 }).resp.again, true); assert.equal(P.do('pause', { room: 'ABCD' }).refused, 'done'); assert.equal(JSON.stringify(P.rec), was); assert.equal(tidy(P.rec, P.now + 864e5), P.rec);
-  const Q = player(); for (let k = 0; k < STEPS; k++) r = Q.play(k, 3000, bad(k)); assert.equal(r.right, 0); assert.ok(sound(Q.rec, set)); assert.equal(dailyPoints('borderline', 0, 'd20261230'), 10);
+  const Q = player(); for (let k = 0; k < STEPS; k++) r = Q.play(k, 3000, bad(k)); assert.equal(r.right, 0); assert.ok(sound(Q.rec, set)); assert.equal(dailyPoints('borderline', 0, 'd20261228'), 10);
 });
 
 test('THE CLOCK: 7.9 s, 8.1 s and 17 s count (a tap in a tunnel), 19 s does not; never longer than the clock', () => {

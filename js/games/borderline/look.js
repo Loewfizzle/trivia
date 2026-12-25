@@ -65,10 +65,10 @@ export const LOOKS = Object.freeze([HOLOGRAM, AURORA, CANDY, BLACKOUT, SUNRISE, 
 export const lookBy = id => LOOKS.find(l => l.id === id) || null;
 /** THE ORDER OF ITS DAYS: neighbours are as unlike as they can be (the two bright looks stand between dark ones) */
 export const ORDER = Object.freeze(['hologram', 'sunrise', 'aurora', 'ice', 'blackout', 'candy']);
-/** THE LOOK OF A DAY (the dailies' day key 'd20261230', or '2026-12-30'): the same for everyone, in ORDER, counted in BORDERLINE'S OWN PLAYING DAYS: it comes every other day (js/core/alt-pairs.js), so half the
+/** THE LOOK OF A DAY (the dailies' day key 'd20261228', or '2026-12-28'): the same for everyone, in ORDER, counted in BORDERLINE'S OWN PLAYING DAYS: it comes every other day (js/core/alt-pairs.js), so half the
  *  calendar's number goes up by one from one of its days to the next — twelve playing days in a row = every look twice. (By the calendar day an even number of looks would only ever show half of them.) */
 export function lookOfDay(day) { const m = /^d?(\d{4})-?(\d\d)-?(\d\d)$/.exec(String(day)); if (!m) return HOLOGRAM; const n = Math.floor(Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) / 2) - FIRST; return lookBy(ORDER[((n % ORDER.length) + ORDER.length) % ORDER.length]); }
-const FIRST = Math.floor(Math.round(Date.UTC(2026, 11, 30) / 864e5) / 2);      // (its first day, Dec 30 2026, opens with HOLOGRAM)
+const FIRST = Math.floor(Math.round(Date.UTC(2026, 11, 28) / 864e5) / 2);      // (its first day, Dec 28 2026, opens with HOLOGRAM)
 
 /** the picture's half, as numbers the shaders read */
 export const paint = h => Object.fromEntries(PIC.map(k => [k, c(h[k])]));

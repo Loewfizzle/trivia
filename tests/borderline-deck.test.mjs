@@ -8,7 +8,7 @@ import { GROUPS, TIERS, STOPS, clash, byKey, groupOf } from '../js/games/borderl
 import { STATES } from '../js/games/borderline/states.js';
 import { dayOf, dayNum } from '../js/core/streak.js';
 
-const SECRET = 'a'.repeat(64), FIRST = 'd20261230', N = 400;
+const SECRET = 'a'.repeat(64), FIRST = 'd20261228', N = 400;
 const deal = (secret = SECRET, n = N) => { let deck = null; const out = []; for (let i = 0; i < n; i++) { const day = dayOf(dayNum(FIRST) + 2 * i), d = dealDay(deck, day, secret); deck = JSON.parse(JSON.stringify(d.deck)); out.push({ day, set: d.set, deck }); } return out; };
 const days = deal();
 

@@ -46,7 +46,7 @@ Seen in the pictures and fixed: on the two bright looks the block's shadow never
 Known and left, only with a changed app or a script: up to 2 s a question can be hidden from the tie time (the network's allowance) · holding a question back for up to 30 s, or answering up to 10 s after zero, still counts as right, at the full 8 s on the clock · a brand-new account sees the answers as it plays (below).
 
 ## What DAILY B inherits
-- **The pair** (`js/core/alt-pairs.js`): games borderline + freefall, from `d20261230`, first borderline: the same day as the row's `liveFrom`; then the row goes on. If B is late: the next COAST CLEAR day. `lookOfDay` needs nothing.
+- **The pair** (`js/core/alt-pairs.js`): games borderline + freefall, from `d20261228` (Mon Dec 28, a COAST CLEAR day; the owner, Dec 24, corrected in FIX 1), first borderline: the same day as the row's `liveFrom`; then the row goes on. If B is late: Wed Dec 30, `d20261230`. `lookOfDay` needs nothing (its circle starts on Dec 28).
 - **The week's help line** (`js/daily/week-text.js`), **the ticket's art** (`js/daily/ticket-art.js` TICKET_ART: a star stands there now), **share** (`cart.share` gives { right, of, rows }; `js/daily/share.js` knows the measure 'right'; its card is missing).
 - **The real end screen**: `ended` already answers everything it needs (`borderline-daily.js#endOf`: the four rows, every question with what was right and what was picked). `js/daily/end-sheet.js` has no BORDERLINE branch yet.
 - **The points** are an estimate: check them against real runs after two weeks; a change only from a Monday.

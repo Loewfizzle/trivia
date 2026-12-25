@@ -8,7 +8,7 @@ import { act, newRun, tidy, viewOf, sumOf, STEPS, FIND_AT } from '../api/_lib/bo
 import { farRun, land, hear, stepOf, clockIs } from '../js/games/borderline/steps.js';
 import { step, start, answer, choose, tapState, lockIn, scoreOf, leftOf, LONG } from '../js/games/borderline/stop.js';
 
-const set = dealDay(null, 'd20261230', 'secret'.repeat(8)).set, T0 = 1_800_000_000_000;
+const set = dealDay(null, 'd20261228', 'secret'.repeat(8)).set, T0 = 1_800_000_000_000;
 const rightOf = k => (k < FIND_AT ? set.w[k >> 1].asks[k & 1] : set.s[capitalOrder(set.s)[k - FIND_AT - 1]].ask).right;
 const mv = (rec, action, body, now) => { const r = act(action, body, { record: rec, startedAt: T0, now, set }); return { rec: r.record || rec, resp: r.resp }; };
 const OPEN = ['q', 'find'];
