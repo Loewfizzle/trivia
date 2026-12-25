@@ -170,6 +170,10 @@ A server-dealt game (HOLD'EM): `start` asks the server and returns only the cons
 `step` moves to `final` only once the server's own result is in, so the podium's usual report finds `results/{CODE}_{matchId}` already counted. HE10: such
 a game is listed in `api/report.js#DEALER_GAMES` — the shared report path never credits it (only the dealer's record does).
 
+## MOVED FROM THE BOOT FILES (Dec 25: two games being built at once, and THE BOOT BYTES stay under 31 KB)
+- `registry.js`: SHELL 2.0 B1 — THE THIN META + LAZY LOGIC (THE CONTRACT, D1 — docs/cartridge.md): the title's boot carried all twelve games' code (~297 KB of js/games in the static graph — scripts/boot-bytes.mjs). Now the registry imports only each PLAYABLE game's thin meta.js (what the console reads before a match: OPTIONS, DEFAULT_SETTINGS, estimateMinutes, MUSIC, MIN_PLAYERS / SOLO, BANNER_NAME, CHAT_CHIPS, chatLocked, daily.on) and loads a game's whole cartridge (index.js: start, prepare, step, livePaths, finalRanks, finalScene, sealed, createView …) on demand: the host's start awaits it, every phone loads it during the walk inside, a refresh mid-match waits for it. A HIDDEN game has no meta (it's never offered); a FROZEN one never loads (FIXES R2 — B1: loadGame → null; the emulators' &frozen=1 loads it on purpose).
+- `metas.js`, the row `sideways`: SIDEWAYS (P4A; PLAYABLE since THE GO-LIVE, Dec 6 — docs/sideways.md "GO-LIVE (P5)"): SOLO + THE MATCH (4B); its accent = its ELECTRIC VIOLET; the music by the look as P3B chose (DAY = mood:day · NIGHT = mood:late); its own GEAR UP + crash sounds, the console's victory playlist for the podium (OWN_VICTORY_SOUND false: a solo run has no winner's sting of its own)
+
 ## The exempt list
 The ten HIDDEN games (WINDOWS, Nov 1 — cipher, signal, bluff, pulse, golf, agent, slip, gridlock, stakes, rum) are EXEMPT
 (`tests/cartridge.test.mjs#EXEMPT`): frozen as they are. They already meet the REQUIRED contract (the harbor group counts 0 gaps each);

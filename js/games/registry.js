@@ -1,12 +1,8 @@
 // Playable game modules by id. THE CONTRACT each module meets is js/games/contract.js (REQUIRED + OPTIONAL — FIXES R2 T2: this file used to
 // carry a stale copy of it) and docs/cartridge.md (+ THE GAME FRAME the console reads, THE 3 S RULE). A director step may include
 // `$room: { 'path/under/room': value }` for room-level side writes. FROZEN games (config.js#FROZEN_IDS) are never loaded (FIXES R2 — B1).
-// SHELL 2.0 B1 — THE THIN META + LAZY LOGIC (THE CONTRACT, D1 — docs/cartridge.md): the title's boot carried all twelve games' code
-// (~297 KB of js/games in the static graph — scripts/boot-bytes.mjs). Now the registry imports only each PLAYABLE game's thin meta.js
-// (what the console reads before a match: OPTIONS, DEFAULT_SETTINGS, estimateMinutes, MUSIC, MIN_PLAYERS / SOLO, BANNER_NAME,
-// CHAT_CHIPS, chatLocked, daily.on) and loads a game's whole cartridge (index.js: start, prepare, step, livePaths, finalRanks,
-// finalScene, sealed, createView …) on demand: the host's start awaits it, every phone loads it during the walk inside, a refresh
-// mid-match waits for it. A HIDDEN game has no meta (it's never offered); a FROZEN one never loads (FIXES R2 — B1: loadGame → null; the emulators' &frozen=1 loads it on purpose).
+// THE THIN META + LAZY LOGIC: only the metas at boot, a game's whole cartridge on demand (loadGame); a HIDDEN game is never offered, a FROZEN
+// one never loads (the emulators' &frozen=1 loads it on purpose) — the full note: docs/cartridge.md "MOVED FROM THE BOOT FILES"
 //   META[id]           the thin meta (sync)            metaOf(id)   the loaded cartridge, else its meta (sync — what the console reads)
 //   GAME_MODULES[id]   the LOADED cartridge or none   loadGame(id) → Promise<cartridge|null>   onGameLoaded(fn) → off()
 import { META as ROWS } from './metas.js';   // (CITY PART 1 — THE ONE META MODULE: every playable game's meta as a ROW in ONE boot module; a new game = a row, not a file)
