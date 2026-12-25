@@ -2511,6 +2511,15 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - No share card yet, no "beat my run" link, no multiplayer, no new music.
   - **FROM NOW ON every change of the game's rules starts a fresh board.**
   - **NEXT:** the daily (the dailies chat checks first; BORDERLINE has the spot beside JAYWALK now, so BOT BLITZ needs another partner), polish + share card (ask Ben about enemy names), go live.
+- **BOT BLITZ P4B, THE OWNER'S DECISIONS (Ben, Dec 25), after a review by six people:**
+  - What they found: every run was the same show in the same order; the army peaked at one minute and then melted (typically 60 bots at 2:00, 26 at 3:00); its size hardly mattered for staying alive; nearly half of the bot runs ended within the same ten seconds.
+  - SHUFFLED RUNS, A BIGGER ARMY (longer, not wider), THE ARMY SAVES YOU, NO CLIFF.
+  - THE ARMY SAVES YOU: cracked and hit again with 200 bots or more, the bots take the hit: half of them are gone, he lives. Twice a run at most. The one agreed exception to "no bigger single hits". The four repairs by the ships stay as they are.
+  - Voted out: more fire for a big army, x gates after every ship, buying repairs with bots, choosing a road, lasting upgrades. RAMPAGE stays at seven right picks.
+  - No new enemy, weapon or zone. After this pass the rules are frozen unless Ben says otherwise.
+  - **NEXT, P4C, THE BOSS AND THE LOOK:** his lasers become real beams in the air (today they lie flat on the road, Ben saw it), LAST CHANCE! before he leaves, shots that visibly bounce off his closed core, the new icon THE SQUAD, an iPhone that drops the graphics.
+  - **P4D, THE FRIENDS:** a private test link for 3 or 4 friends, every test run kept, a file with all of them. P4C and P4D may run side by side.
+  - Then the daily, polish + share card (ask Ben about enemy names), go live.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
