@@ -8,6 +8,7 @@ import { SUB, DIV, BY, BLOB, UFO, BRUTE, ROGUES, ROCK, STEEL, LASER, TICK_HZ } f
 export const NEON = Object.freeze({ name: [['BOT', '#3fe8ff', '#1aa6ff'], ['BLITZ', '#ffc23d', '#ff8a1a']], mode: ['#b9d3ff', '#4a7dff'], line: ['#9ff3ff', '#22b8ff'] });
 export const ACCENT = '#22d3f5', ACCENT_INK = '#04121c';
 const ICONS = {
+  board: '<path d="M8 4h8v4.5a4 4 0 0 1-8 0z"/><path d="M8 5.5H4.5a3 3 0 0 0 3.6 3.4M16 5.5h3.5a3 3 0 0 1-3.6 3.4"/><path d="M12 12.5v3.5M8.5 20h7l-1-4h-5z"/>',
   again: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M20 3.5v4.8h-4.8"/>',
   share: '<path d="M12 15V3.8"/><path d="M7.6 8 12 3.6 16.4 8"/><path d="M5 12.5v6.5h14v-6.5"/>',
   city: '<path d="M3.8 11.2 12 4l8.2 7.2"/><path d="M6.3 9.4V20h11.4V9.4"/><path d="M10 20v-5.2h4V20"/>',
@@ -40,7 +41,7 @@ export function recordLine({ score, best = 0, isNew = false, was = 0, counts = t
 export const titleOf = (by, boss = 0) => (boss === 2 ? 'BOSS DESTROYED' : boss === 1 ? 'REACHED THE BOSS' : causeOf(by));
 
 /** the card, built once: fill({ score, ticks (how long the run was), peak, place, by, best, isNew, was, counts, boss, fight, overtime }) → show() / hide() · onAgain · the CITY link goes home */
-export function endCard({ onAgain, onCity = null }) {
+export function endCard({ onAgain, onCity = null, onBoard = null }) {
   let t = 0, turn = 0; const word = h('span', 'SHARE'), share = h('button.final-link', { type: 'button', 'aria-label': 'Share — comes with the full game', onclick: () => { word.textContent = 'SOON'; clearTimeout(t); t = setTimeout(() => { word.textContent = 'SHARE'; }, 1400); } }, icon('share'), word);
   const cause = h('div.bb-fin-cause.fn-line', { style: { '--fn': NEON.line[0], '--fn-g': NEON.line[1] } }, 'DIVIDED AWAY'), score = h('b', '0'), best = h('div.bb-fin-best', 'NEW RECORD'), time = h('b', '0:00'), place = h('b', 'DEEP SPACE'), peak = h('b', '0');
   const again = h('button.final-bar', { type: 'button', onclick: () => onAgain() }, icon('again'), h('span.final-bar-t', 'PLAY AGAIN'));
@@ -49,7 +50,7 @@ export function endCard({ onAgain, onCity = null }) {
     h('div.bb-fin-n', score), best,
     h('div.bb-fin-time', h('span', 'TIME '), time),
     h('div.bb-fin-two', place, h('i', { 'aria-hidden': 'true' }), h('span', 'BIGGEST ARMY '), peak),
-    h('div.bb-fin-go', again), h('div.final-links', share, h('i.final-div', { 'aria-hidden': 'true' }), onCity ? h('button.final-link.bb-fin-city', { type: 'button', onclick: () => onCity() }, icon('city'), h('span', 'CITY')) : h('a.final-link', { href: '/' }, icon('city'), h('span', 'CITY')))));
+    h('div.bb-fin-go', again), h('div.final-links', onBoard ? h('button.final-link.bb-fin-board', { type: 'button', onclick: () => onBoard() }, icon('board'), h('span', 'BOARD')) : share, h('i.final-div', { 'aria-hidden': 'true' }), onCity ? h('button.final-link.bb-fin-city', { type: 'button', onclick: () => onCity() }, icon('city'), h('span', 'CITY')) : h('a.final-link', { href: '/' }, icon('city'), h('span', 'CITY')))));
   /** a line as big as it may be on ONE line: `k` = how wide one of its letters is (em) */
   const line = (n, text, k) => { n.textContent = text; n.style.setProperty('--n', String((text.length * k).toFixed(2))); };
   const api = {

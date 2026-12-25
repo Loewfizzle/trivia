@@ -4,7 +4,7 @@
 //   lock     the phone locked in the middle: PAUSED · 3 · 2 · 1, the run goes on, it counts · a refresh in the middle: the run goes on where it was, it counts
 //   line     no signal at the start: it plays, NOT COUNTED · NO SIGNAL · no signal at the end: the log is kept, sent when the line is back, counted ONCE
 //   rules    another RULES version: the page is loaded again BEFORE the run · the switch off: NOT COUNTED · BOARD CLOSED, nothing written · a held run: YOUR SCORE IS BEING CHECKED
-//   node tests/integration/e2e-botblitz.mjs "<chromium>" [outDir] [--only=honest,lock,line,rules] [--cpu=4]      (E2E_BASE · E2E_DB = other ports)
+//   node tests/integration/e2e-botblitz.mjs "<chromium>" [outDir] [--only=honest,lock,line,rules,board] [--cpu=4]      (E2E_BASE · E2E_DB = other ports)
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { planned } from './kit/planned.mjs';
@@ -12,18 +12,19 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { judge } from '../../api/_lib/botblitz.js';
 import { BOARD } from '../../js/games/botblitz/lines.js';
+import { weekKey } from '../../js/core/week.js';
 
 const BASE = process.env.E2E_BASE || 'http://localhost:5173', DB = process.env.E2E_DB || 'http://127.0.0.1:9000', NS = 'ns=demo-arcade-default-rtdb', AUTH = { Authorization: 'Bearer owner' };
 if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(DB)) throw new Error('the emulator only');
 const argv = process.argv.slice(2), OUT = argv.slice(1).find(a => !a.startsWith('--')) || null, flag = k => (argv.find(a => a.startsWith(`--${k}=`)) || '').split('=')[1] || '';
-const only = flag('only') ? flag('only').split(',') : ['honest', 'lock', 'line', 'rules'], CPU = Number(flag('cpu')) || 1;
+const only = flag('only') ? flag('only').split(',') : ['honest', 'lock', 'line', 'rules', 'board'], CPU = Number(flag('cpu')) || 1;
 if (OUT) mkdirSync(OUT, { recursive: true });
 const dbGet = path => fetch(`${DB}/${path}.json?${NS}`, { headers: AUTH }).then(r => r.json());
 const dbPut = (path, v) => fetch(`${DB}/${path}.json?${NS}`, { method: 'PUT', headers: AUTH, body: JSON.stringify(v) }).then(r => r.json());
 const sleep = ms => new Promise(r => setTimeout(r, ms)), fails = [];
 let n = 0;
 const ok = (c, what) => { n++; if (!c) fails.push(what); console.log(c ? 'OK  ' : 'FAIL', what); };
-const PLAN = { honest: 20, lock: 8, line: 8, rules: 7 };
+const PLAN = { honest: 20, lock: 8, line: 8, rules: 7, board: 12 };
 planned('e2e-botblitz', only.reduce((s, k) => s + PLAN[k], 0), () => n);
 const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const UP = '!!(window.__district && window.__district.harbor() && window.__district.harbor().shown) && !!window.__arcade && window.__arcade.state.ready && !!window.__arcade.state.uid';
@@ -124,6 +125,28 @@ const scene = {
     await sleep(1200); ok(JSON.stringify(await dbGet(`pstats/${P.pid}`)) === before && (await plays(P.pid)) === 1, `the same run sent again: nothing moves (${JSON.stringify(twice).slice(0, 90)})`);
     ok(!P.errs.length, `no page error${P.errs.length ? `: ${P.errs.join(' | ').slice(0, 300)}` : ''}`); await P.close();
   },
+  async board() {
+    const P = await phone('BENNO'); await P.owner(); const now = Date.now(), T = 'abcdefghijkmnpqrstuvwxyz', wk = weekKey(now);
+    // forty players on the board of all, three of them friends (a test's own names, on the emulator)
+    const seedOf = async (i, name, v, friend) => { const pid = `pbbt${T[Math.floor(i / 24)]}${T[i % 24]}${'q'.repeat(6)}`; await dbPut(`profiles/${pid}`, { n: name, a: ['bolt', 'cat', 'ghost', 'moon'][i % 4], c: ['cyan', 'pink', 'gold', 'green'][i % 4], m: 9, x: 400 * i }); await dbPut(`lb/${BOARD}/all/${pid}`, v); await dbPut(`lb/${BOARD}/${wk}/${pid}`, v); await dbPut(`pstats/${pid}`, { b: { [BOARD]: { a: v } } }); if (friend) await dbPut(`pfr/${P.pid}/f/${pid}`, now - i * 1000); };
+    await dbPut(`lb/${BOARD}`, null); await dbPut(`pstats/${P.pid}/g/prism`, { p: 5 });   // (listed: a player from before)
+    await Promise.all([seedOf(0, 'BILL', 2500, true), seedOf(1, 'MAXIMILIANNA', 9100, true), seedOf(2, 'KIM', 26000, true), ...Array.from({ length: 37 }, (_, i) => seedOf(3 + i, `PLAYER${i + 1}`, i < 12 ? 1200 + i * 60 : 9000 + i * 1300, false))]);
+    await sleep(500); await P.play(); await P.touch(); const W = `[...document.querySelectorAll('.bb-app .is-rival')].map(x => x.textContent).join('')`;
+    ok(await P.waitFor(`/^BILL · [\\d,]+ TO GO$/.test(${W})`, 60000), `during the run, in the place of SCORE: “${await P.ev(W)}”`); await P.shot('p4a-countdown.png');
+    ok(P.line.calls.filter(c => c.api === 'profile' && /"table"/.test(c.body)).length === 1, 'the names were asked ONCE, as the run starts');
+    ok(await P.waitFor(`${W} === 'PASSED BILL'`, 60000), 'then PASSED BILL'); await P.shot('p4a-passed.png');
+    ok(await P.over() && await P.says('/^NEW RECORD · PASSED BILL$/', 40000), `the card, once the server agrees: “${await P.text()}”`); await sleep(400); await P.shot('p4a-end-passed.png'); const mine = (await dbGet(`pstats/${P.pid}`)).b[BOARD].a;
+    // YOUR TABLE from the end card
+    await P.tap('.bb-fin-board'); ok(await P.waitFor("document.querySelectorAll('.bb-board .eb-list li').length === 10", 15000), 'BOARD on the end card → GLOBAL TOP 10'); await sleep(500); await P.shot('p4a-global.png');
+    await P.tap('.bb-board .eb-tick'); ok(await P.waitFor("document.querySelector('.bb-board .eb-k').textContent === 'YOUR FRIENDS' && document.querySelectorAll('.bb-board .eb-list li').length === 4", 15000), 'FRIENDS ONLY → YOUR TABLE: the three friends + you'); await sleep(500); await P.shot('p4a-table.png');
+    const tb = await P.ev("[...document.querySelectorAll('.bb-board .eb-list li')].map(l => [l.className, l.querySelector('.eb-v').textContent])"); ok(tb.map(x => Number(x[1].replace(/\D/g, ''))).join() === `26000,9100,${mine},2500` && tb[2][0] === 'is-me', `in their order, my own row marked (${tb.map(x => x[1]).join(' · ')})`);
+    await P.tap('.bb-board .sh-x'); await sleep(500); await P.tap('.bb-final .bb-fin-city'); ok(await P.waitFor(`!${S}.code && ${UP}`, 30000), 'CITY → the city');
+    // THE BOARD: its tab, on my own row
+    await P.ev(`import('/js/store.js').then(m => m.setState({ view: 'board', boardGame: 'botblitz', boardBoard: null, boardPeriod: null }))`); ok(await P.waitFor("!!document.querySelector('.bd-row.is-me')", 20000), 'THE BOARD has the tab, my row is on it'); await sleep(1800); await P.shot('p4a-board.png');
+    const seen = await P.ev(`(() => { const R = [...document.querySelectorAll('.bd-row')], i = R.findIndex(r => r.classList.contains('is-me')), box = e => { const r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!x && (e === x || e.contains(x)); }; return { i, me: box(R[i]), up: i > 0 && box(R[i - 1]) }; })()`); ok(seen.i > 10 && seen.me && seen.up, `it opens on my own row (the ${seen.i + 1}th), the player above me in sight`);
+    const Q = await phone('STRANGER'); await Q.ev(`import('/js/store.js').then(m => m.setState({ view: 'board', boardGame: 'botblitz', boardBoard: null, boardPeriod: null }))`); await Q.waitFor("!!document.querySelector('.nt-tab')", 20000); await sleep(800); ok(!(await Q.ev("/BOT BLITZ/i.test(document.body.innerText)")), 'a stranger has no such tab'); await Q.close();
+    ok(!P.errs.length, `no page error${P.errs.length ? `: ${P.errs.join(' | ').slice(0, 300)}` : ''}`); await P.close();
+  },
   async rules() {
     const P = await phone('RULER'); await P.owner(); let asked = 0; P.line.fake = body => (/"bbGo":""/.test(body) && !asked++ ? { ok: false, code: 'old_rules', rs: 99 } : null);
     const from = await P.ev('performance.timeOrigin'); await P.ev("import('/js/config.js').then(c => c.setOwnerPhone(true)).then(() => import('/js/host.js')).then(H => { H.playSolo('botblitz'); })");
@@ -138,5 +161,6 @@ const scene = {
     ok(!P.errs.length, `no page error${P.errs.length ? `: ${P.errs.join(' | ').slice(0, 300)}` : ''}`); await P.close();
   },
 };
+await dbPut('testBotblitzCounts', null);   // (a run stopped half-way may have left THE SWITCH off; `rules` + `line` never run at the same time on one database)
 try { for (const k of only) { console.log(`— ${k}`); await scene[k](); } } catch (e) { fails.push(`stopped: ${e && e.stack}`); console.log('FAIL', e); } finally { await b.close(); }
 console.log(fails.length ? `FAILED ${fails.length} of ${n}\n${fails.join('\n')}` : `ALL ${n} OK`); process.exitCode = fails.length ? 1 : 0;

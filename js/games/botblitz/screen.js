@@ -13,7 +13,7 @@ import { createSound } from './sound.js';
 import { setPlayer } from './cues.js';
 import { RULES } from './tuning.js';
 import { packLog, unpackLog, sealOf } from './runlog.js';
-import { BOARD, BEST_KEY, peopleOf, endLine } from './lines.js';
+import { BOARD, END_BOARD, BEST_KEY, peopleOf, endLine } from './lines.js';
 import { createStage, newSeed } from './stage.js';
 
 /** the seed is waited this long, then the run is the phone's own (NOT COUNTED · NO SIGNAL) · a report waits this long for the room's own end */
@@ -21,8 +21,8 @@ export const GO_WAIT_MS = 4000, REPORT_WAIT_MS = 12_000;
 /** the names on the board of all players that are looked at */
 const WORLD_N = 100;
 const TEST = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '');
-/** the E2E's own (a local emulator page only): &bbauto=1 | worst = it steers itself (never on the site) */
-const testOpts = () => { const a = TEST ? new URLSearchParams(location.search).get('bbauto') : null; return a ? { auto: a === 'worst' || a === 'still' ? a : true } : {}; };
+/** the E2E's own (a local emulator page only): &bbauto=1 | worst = it steers itself · &bbstress=300 = THE SPEED's: that many bots, topped up (never on the site) */
+const testOpts = () => { const a = TEST ? new URLSearchParams(location.search).get('bbauto') : null; const n = TEST ? Number(new URLSearchParams(location.search).get('bbstress')) || 0 : 0; return { ...(a ? { auto: a === 'worst' || a === 'still' ? a : true } : {}), ...(n ? { stress: n } : {}) }; };
 const ls = { get: (k, S = localStorage) => { try { return JSON.parse(S.getItem(k) || 'null'); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } }, del: k => { try { localStorage.removeItem(k); } catch { /* fine */ } } };
 /** the run that is on (a refresh goes on from it) · the last one that ended (a refresh on its end card shows it again) */
 const RUN_KEY = 'bb:run', END_KEY = 'bb:end';
@@ -108,7 +108,16 @@ export function createView() {
     lazyImport(import('../kit/again.js'), '../kit/again.js').then(A => (A.canInstant() ? A.instantAgain() : false), () => false).then(ok => { if (!ok && !gone && S && S.state() === 'over') { rec = false; S.again(); } });
   }
   function city() { if (leaving) return; leaving = true; const P = globalThis.__nsPlayNow; Promise.resolve(P && P.isSolo && P.isSolo() ? P.leave() : lazyImport(import('../../host.js'), '../../host.js').then(m => m.backToLobby())).catch(() => {}).then(() => { leaving = false; }); }
-  const hooks = { go, over: ended, card, people: () => people, again, city, snap };
+  /** THE BOARD from the end card: the console's ONE block (ui/end-board.js — GLOBAL TOP 10 · ☐ FRIENDS ONLY = YOUR TABLE, your own row in view) in a sheet: the card keeps its one line */
+  let table = null, opening = false;
+  function showBoard() {
+    if (table || opening) return; opening = true;
+    Promise.all([lazyImport(import('../../ui/sheet.js'), '../../ui/sheet.js', import.meta.url), lazyImport(import('../../ui/end-board.js'), '../../ui/end-board.js', import.meta.url)]).then(([Sh, B]) => {
+      if (gone || !over) return; const slot = h('div'); let E = null;
+      table = Sh.openSheet({ title: 'BEST SCORE', kicker: 'BOT BLITZ', cls: 'bb-board', body: slot, onClose: () => { if (E) E.destroy(); table = null; } }); E = B.mountEndBoard(slot, END_BOARD, { me: uid });
+    }).catch(() => {}).then(() => { opening = false; });
+  }
+  const hooks = { go, over: ended, card, people: () => people, again, city, board: showBoard, snap };
 
   /** the page was loaded again: on an end card → that card · in the middle of a run → PAUSED · 3 · 2 · 1, it goes on */
   async function back() {
@@ -141,7 +150,7 @@ export function createView() {
     /** a run that is on is never taken off the screen by the room */
     holdsRun: () => on && !over && !gone && !dup(),
     unmount() {
-      gone = true; if (off) off();
+      gone = true; if (off) off(); if (table) table.close();
       if (S) { if (performance.now() - (globalThis.__nsAgainAt || -1e9) < 3000) park(S, app); else { quiet(); drop({ S, app }); } }
       S = null;
     },

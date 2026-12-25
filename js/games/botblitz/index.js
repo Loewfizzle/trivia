@@ -2,7 +2,6 @@
 // SOLO only. The run, its picture + its end card are the stage's (stage.js — the lab runs the same file); the server checks every run (api/_lib/botblitz.js).
 import { createGame, nextStep, nextRun, endNow as endNow0 } from './director.js';
 import { gameStandings } from './logic.js';
-import { BOARD } from './lines.js';
 export * from './meta.js';
 import { lazyView } from '../lazy-view.js';
 import { lazyImport } from '../../ui/lazy-import.js';
@@ -22,5 +21,5 @@ export function preload() { lazyImport(import('./sfx.js'), './sfx.js').then(S =>
 export const soloAgain = (game, { matchId, now }) => nextRun(game, { matchId, now });
 /** no share card yet (the next pass) */
 export const shareOk = () => false;
-export const END_BOARD = Object.freeze({ b: BOARD, word: 'POINTS' });
+export { END_BOARD } from './lines.js';
 export const finalRanks = game => gameStandings(game).map(r => ({ uid: r.uid, rank: r.rank }));

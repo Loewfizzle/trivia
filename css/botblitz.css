@@ -79,6 +79,9 @@
 .bb-final.is-on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.24s ease-out; }
 .bb-final.is-warm { visibility: visible; opacity: 0.01; }
 .bb-final a.final-link { text-decoration: none; }
+/* THE BOARD in a sheet, from the end card (the console's block, in the game's own colour) */
+.bb-board .eb { width: 100%; --eb-acc: #22d3f5; --eb-you: #7fe8ff; --eb-tick: #04121c; --eb-rh: 62px; padding-bottom: 14px; }
+.bb-board .eb > * { --eb-rh: 62px; }
 .bb-fin { position: absolute; inset: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); text-align: center; --d: 1.5px 1.5px 0 rgba(3, 5, 16, 0.92), -1.5px 1.5px 0 rgba(3, 5, 16, 0.92), 1.5px -1.5px 0 rgba(3, 5, 16, 0.92), -1.5px -1.5px 0 rgba(3, 5, 16, 0.92), 0 3px 0 rgba(3, 5, 16, 0.92), 0 0 10px rgba(3, 5, 16, 0.7); }
 .bb-fin > * { position: absolute; left: 0; right: 0; transform: translateY(-50%); white-space: nowrap; }
 .bb-fin-hd { top: 5.2%; font: 900 clamp(15px, 4.6vw, 20px)/1 var(--font-display); letter-spacing: 0.1em; }

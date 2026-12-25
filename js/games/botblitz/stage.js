@@ -57,7 +57,7 @@ export function createStage(app, o = {}) {
   try { view = createView({ canvas, src: num, reduced: reducedMotion(), onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; }, onMended: () => mended() }); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
   let kept = null, run = null, zone = 0, state = 'open', shown = false, filled = false, endI = 0, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false, fell = null, stopT = 0, stopAt = -99, shoutT = 72, lastToo = false, bossAt = 0, hintAt = 0, wait0 = null, told = false, chase = null, word = '', paused = false, countT = 0, rung = false;
   /** the end card stands ready from the start, unseen */
-  const card = endCard({ onAgain: () => { if (o.show === 'ends') ends(); else if (G) G.again(); else { reset(false); begin(); } }, onCity: G ? () => G.city() : null });
+  const card = endCard({ onAgain: () => { if (o.show === 'ends') ends(); else if (G) G.again(); else { reset(false); begin(); } }, onCity: G ? () => G.city() : null, onBoard: G ? () => G.board() : null });
   if (o.show === 'ends') card.el.addEventListener('pointerup', e => { if (!e.target.closest('button, a')) ends(); }); el.append(card.el);
   const ears = createEars(cue), was = { count: 0, shots: 0 };
   const X = new Float64Array(2), ev = [], F = { y: 0, x: 0, ask: 0, dt: 0, run: 0, a: 0, skip: false };
