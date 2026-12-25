@@ -158,6 +158,8 @@ looked up in the site's files:
 6. Never name it in the console: if the console needs to know something about it, that's a new OPTIONAL export here — documented, checked.
 
 ## A game BEING BUILT (HE3 — HOLD'EM)
+**Now: BORDERLINE** (MP-1, Dec 25 2026 — docs/borderline.md "A MATCH"): hidden, nothing counted (`UNCOUNTED`), what waits is named in `tests/registration.test.mjs#BORDERLINE_WAITS`; it stays out of THE BOARD for good (`NO_BOARD`).
+
 A cartridge between its first screen and its go-live: a `config.js` GAMES row with `playable: false` + `preview: true` and NO `sign` — never offered
 (the lobby's picker, the signs, HOW TO PLAY's tabs, THE BOARD all skip it), and `host.js#startGame` refuses it everywhere EXCEPT a LOCAL emulator page
 that asks (`localhost` / `127.0.0.1` + `?emu` + `&preview=1`, or the E2E's `window.__nsPreview` — `config.js#isPlayable`) — and (HE8 — THE OWNER'S
