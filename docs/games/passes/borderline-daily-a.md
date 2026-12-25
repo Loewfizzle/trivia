@@ -56,7 +56,7 @@ Known and left, only with a changed app or a script: up to 2 s a question can be
 - **/api on the emulators** (`daily-borderline.test.mjs`, 8; in the cloud run too; on one core too): a whole run, three sends at once, the tie on the day's list, the hold and its release, over 4 am, a finish that never came.
 - **The real page at 390 x 844** (`e2e-borderline-daily.mjs`, 44): a whole run, six refreshes, 6 s without a line at an answer, a second device, a run over 4 am, a page of 812 on a screen of 874, slow 3G with a server of 1.5 s (2100 frames, the longest gap 133 ms once; the wait after an answer about 2 s; the clock always whole). Not in the cloud run, as the other dailies' own.
 - **The other dailies**: e2e-password 42, e2e-coastclear 45, e2e-daily 176, the smoke test 46: all green, one after the other.
-- **The lab** (`borderline-lab.mjs --only checks`): every part green, all six looks.
+- **The lab** (`borderline-lab.mjs --only checks`): every part green, all six looks. Its "a tap answers, at once" went red once the spin was worked out faster: the test runs the clock by hand and tapped while the lab's look switch was still fading, 0.2 s of real time; it waits for the panel now, as the other checks do.
 - **Speed** (the beelink, 390 x 844 at 3x, `--cpu 4`): with the machine quiet, SUNRISE's five spins ran at 59.9 fps, p95 16.8 ms, no long frame while the globe turned, one of 33 ms as the first country is shown. HOLOGRAM was only measured while another session kept the processor 64 to 85 % busy: 59.3 to 59.6 fps, p95 16.8 ms, single frames of 33 to 50 ms. Before the last fix a middle spin lost a frame or two as it began: its way and its lights are worked out there; that costs 4 to 21 ms now (16 to 28 before), the first one 22 (64).
 
 ## Not tested
