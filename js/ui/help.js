@@ -440,6 +440,23 @@ RULES.freefall.pics = [
     svg('<path d="M3 8v8M5.5 8v8M10.8 8v8M13.2 8v8M18.5 8v8M21 8v8"/>', '#7dffa0')],                                                       // three pauses
 ];
 
+// BOT BLITZ — P4A (the owner: at most four short lines)
+RULES.botblitz = {
+  goal: 'Grow your army. Best score wins.',
+  sections: [['HOW TO PLAY', [
+    'DRAG left or right. Your bots shoot by themselves.',
+    'SHOOT a gate and its number goes UP. Take the better one.',
+    'DODGE the gray rocks. Nothing breaks them.',
+    'THE MOTHERSHIP turns your bots into POINTS.',
+  ]]],
+};
+RULES.botblitz.pics = [[
+  svg('<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>', '#3fe8ff'),
+  svg('<path d="M4 4h16v16H4z"/><path d="M12 8v8M8 12h8"/>', '#7dffa0'),
+  svg('<path d="M6 19 3 12l5-7h8l5 7-3 7z"/><path d="M9 10l3 3 4-2"/>', '#b8c4d6'),
+  svg('<path d="M3 9h18l-4 4H7z"/><path d="M9 16l-2 5M15 16l2 5M12 16v5"/>', '#ffc23d'),
+]];
+
 // SIDEWAYS — P4A (the owner's list, Dec 4: short, readable at 390): JAYWALK's shape — one line, short lines (≤ 52), one small drawing each.
 // FIX B — S14 (the review: "two rule sets old"): checked again against rule set v9 + docs/sideways.md — TWO THUMBS (the left half turns left,
 // the right half right) · LET GO = the car KEEPS ITS HEADING (THE STRAIGHTEN went in P4B) · off the road = out · TRAFFIC: a hit = out (P4C) ·
@@ -552,7 +569,7 @@ const LEGEND = [
   ['0', 'C', 'Not in the word'],
 ];
 
-const TAB = { jaywalk: 'JW', highrise: 'HR', holdem: 'HE', rum: 'RR', stakes: 'HS', gridlock: 'GL', slip: 'SS', prism: 'PD', cipher: 'CB', signal: 'LS', bluff: 'NB', overclock: 'OC', pulse: 'PU', golf: 'NP', agent: 'DA', freefall: 'FF', sideways: 'SW' };
+const TAB = { jaywalk: 'JW', highrise: 'HR', holdem: 'HE', rum: 'RR', stakes: 'HS', gridlock: 'GL', slip: 'SS', prism: 'PD', cipher: 'CB', signal: 'LS', bluff: 'NB', overclock: 'OC', pulse: 'PU', golf: 'NP', agent: 'DA', freefall: 'FF', sideways: 'SW', botblitz: 'BB' };
 
 let sheet = null;
 

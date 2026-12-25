@@ -44,6 +44,7 @@ import { neonTabs } from '../ui/neon-tabs.js';   // (CITY E: THE NEON TABS — O
 
 // each tab's light: [key colour, second colour] (the tab's lit pill + the panel's glow)
 export const GAME_LIGHT = {
+  botblitz: ['#22d3f5', '#ffc23d'],
   race: ['#ffd36a', '#7fd8ff'],   // (THE RACE: the champion's gold + the "?"'s light blue)
   xp: ['#f2c869', '#ff7ccb'], dailies: ['#ff7ccb', '#5aa9ff'],
   cipher: ['#3dff8b', '#00f0ff'], signal: ['#ff3355', '#ff8c1a'], slip: ['#ffc46b', '#5aa9ff'], prism: ['#9fe8ff', '#ff7ccb'],
@@ -70,7 +71,7 @@ const tabName = id => TAB_NAMES[id] || gameName(id);
 /** a deep link's / the title preview's game → its tab (a game without a tab → XP) */
 /** FREEFALL F4A — a game BEING BUILT has its tab WIRED + HIDDEN: on the owner's phone only (config.js#isOwnerTest — THE OWNER'S LIVE TEST), never on
  *  /board; its go-live pass moves it into TABS */
-export const HIDDEN_TABS = Object.freeze([]);   // (FREEFALL's GO-LIVE, Nov 28 + SIDEWAYS's, Dec 6: each tab moved into TABS)
+export const HIDDEN_TABS = Object.freeze(['botblitz']);   // (BOT BLITZ P4A: the owner's phone only until its go-live · FREEFALL's + SIDEWAYS's moved into TABS at theirs)
 const tabsNow = () => [...TABS, ...HIDDEN_TABS.filter(id => isOwnerTest(id))];
 /** THE BOARD TIDY: a link meant for the old DAILIES tab (the tab, a daily's board) — its home is THE DAILIES → SCORES now */
 export const isDailyLink = g => /^dail(y|ies)(-|$)/.test(String(g || ''));
@@ -329,7 +330,7 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
     paintMe(def, 'loading');
     cascadeSound = true;
     try {
-      const [data, kit] = await Promise.all([fetchBoard(def.id, S.period, { start: 0, n: PAGE }), stripKit()]);
+      const [data, kit] = await Promise.all([fetchBoard(def.id, S.period, { start: 0, n: def.near ? MAX : PAGE }), stripKit()]);
       noteChampion(data && data.champ);
       if (token !== S.token || destroyed) return;
       K = kit;
@@ -425,20 +426,31 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
       const top = els.tabs.offsetTop - 6; if (els.wrap.scrollTop > top) els.wrap.scrollTop = top;
     }
     const built = els.rows.querySelectorAll('.bd-row').length;
-    const upto = S.all ? S.rows.length : Math.min(TOP, S.rows.length);
+    // (BOT BLITZ P4A — `near`: the list is built as far as your own row + two under it, and opens there)
+    const bid = def.near ? myBid() : null, at = bid ? S.rows.findIndex(r => r.id === bid) : -1;
+    const upto = S.all ? S.rows.length : Math.min(Math.max(TOP, at + 3), S.rows.length);
     const frag = S.rows.slice(built, upto).map((r, i) => row(r, built + i, def));
     els.rows.querySelectorAll('.bd-sentinel, .bd-showall-li, .bd-end').forEach(x => x.remove());
     els.rows.append(...frag);
-    if (!S.all && (S.rows.length > TOP || S.more)) {
+    if (!S.all && (S.rows.length > upto || S.more)) {
       els.rows.append(h('li.bd-showall-li', tubeButton(S.more ? 'SHOW ALL' : `SHOW ALL ${S.rows.length}`, { size: 'sm', cls: 'bd-showall', attrs: { 'data-press': true }, onClick: () => { boardSfx('tab'); S.all = true; renderRows(def, false); } })));
     } else if (S.all && S.more) els.rows.append(els.sentinel);
     else els.rows.append(h('li.bd-end', h('span', S.rows.length < 10 ? 'THE HOUSE AWAITS NEW NAMES' : 'THE TOP OF THE HOUSE')));
     els.rows.dataset.built = String(els.rows.querySelectorAll('.bd-row').length);
     watchMine();
+    if (fresh && at > 0) nearMine(at);
     if (fresh) {
       els.card.classList.remove('is-cascade'); void els.card.offsetWidth; els.card.classList.add('is-cascade');
       if (cascadeSound) { boardSfx('rows'); cascadeSound = false; }
     }
+  }
+
+  /** your row is under the fold → the page moves so that the player ABOVE you is the first card under the tabs' row (in one step: nothing slides) */
+  function nearMine(at) {
+    const li = els.rows.querySelectorAll('.bd-row'), mine = li[at], over = li[at - 1], W = els.wrap; if (!mine || !over) return;
+    const y = el => el.getBoundingClientRect().top - W.getBoundingClientRect().top + W.scrollTop, foot = els.me.hidden ? 0 : els.me.offsetHeight;
+    if (y(mine) + mine.offsetHeight <= W.scrollTop + W.clientHeight - foot) return;
+    W.scrollTop = Math.max(0, y(over) - (getComputedStyle(els.tabs).position === 'sticky' ? els.tabs.offsetHeight : 0) - 12);
   }
 
   async function more() {

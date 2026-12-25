@@ -3,9 +3,9 @@
 // see is what decides. Everything the lab page switches comes in as an option; the cartridge will run this same file.
 import { h, reducedMotion } from '../../ui/dom.js';
 import { createTiers, quantile } from '../kit/tiers.js';
-import { BS, TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, SUB, DIV, STEEL, RG, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN, BY, BOSS, UFO, BRUTE, ROCK, BLOB, LASER, WALL } from './tuning.js';
+import { BS, TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, SUB, DIV, STEEL, RG, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN, BY, BOSS, UFO, BRUTE, ROCK, BLOB, LASER, WALL, CX_MAX } from './tuning.js';
 import { STRESS_SEED, COMBAT_SEED, STORM, drawAhead, planAt } from './course.js';
-import { toCore, CORE, LEAVING } from './fight.js';
+import { toCore, CORE, LEAVING, GONE } from './fight.js';
 import { COME } from './bossview.js';
 import { createRun, steer, step, isOver, reachAt, resultOf, speedAt, scoreOf } from './engine.js';
 import { autopilot } from './bot.js';
@@ -16,9 +16,10 @@ import { GATE } from './gates.js';
 import { ease, ZONES } from './look.js';
 import { SWAP_S } from './pose.js';
 import { createDrag } from './controls.js';
+import { createChase, endLine } from './lines.js';
 import { endCard, header, num as nice } from './endscreen.js';
 
-const DT = 1 / TICK_HZ, SMOOTH_S = 0.08, PUSH_MAX = 1.6, END_AFTER_S = 1.15, FELL_AFTER_S = 1.6, STOP_S = 0.07, SLAM_S = 0.05, CRACK_S = 0.15;
+const DT = 1 / TICK_HZ, SMOOTH_S = 0.08, PUSH_MAX = 1.6, END_AFTER_S = 1.15, FELL_AFTER_S = 1.6, STOP_S = 0.07, MARCH = 60, COUNT_IN_MS = 750, SLAM_S = 0.05, CRACK_S = 0.15;
 /** the best SCORE on this phone (P3E, the owner: a harder game starts fresh — what stood under 'bb:score10' and before is not looked at) */
 const BEST_KEY = 'bb:score-p3e';
 /** the lab's ?show=: the zone it starts from when none is asked for */
@@ -30,25 +31,33 @@ const ENDS = Object.freeze([
   { zone: 6, by: BY + BOSS, score: 31240, ticks: 15720, peak: 266, best: 61200, boss: 1, fight: { claws: 2, core: 100 } }, { zone: 6, by: BY + BOSS, score: 33870, ticks: 16440, peak: 340, best: 61200, boss: 1, fight: { claws: 1, core: 100 } },
   { zone: 6, by: BY + BOSS, score: 36420, ticks: 17220, peak: 415, best: 61200, boss: 1, fight: { claws: 0, core: 38 } }, { zone: 7, by: DIV, score: 44900, ticks: 19080, peak: 415, best: 61200, boss: 1, fight: { away: true } },
   { zone: 7, by: BY + STEEL, score: 67350, ticks: 20940, peak: 566, best: 88100, boss: 2, overtime: 2820 }, { zone: 7, by: BY + ROCK, score: 1204880, ticks: 33900, peak: 4812, isNew: true, was: 988120, boss: 2, overtime: 15720 },
+  // (THE RECORD LINE's own cards, P4A: `line` = what lines.js#endLine is asked)
+  ...[{ state: 'net' }, { state: 'held' }, { record: true, best: 21100, people: { n: 'BILL', v: 22400 } }, { record: true, best: 0 }, { record: true, best: 21404 }, { best: 26404, people: { n: 'BILL', v: 27090, near: 1 } }, { best: 26404, people: { n: 'MAXIMILIANNA', v: 27090, near: 1 } }, { record: true, best: 21100, people: { n: 'MAXIMILIANNA', v: 22400 } },
+    { best: 26404, people: { alone: false } }, { best: 26404, people: { alone: true } }, { best: 64100 }, { state: 'wait', best: 0 }].map(line => ({ zone: 3, by: BY + ROCK, score: line.people && line.people.near ? 26450 : 23140, ticks: 9420, peak: 212, line })),
 ].map(Object.freeze));
+/** the lab's people of one card: one name (or nobody) at the table */
+const peopleOne = q => (q ? { best: 0, friends: q.n ? [{ n: q.n, v: q.v }] : [], world: [], alone: !!q.alone } : null);
 /** a new course every run */
 export const newSeed = () => { const a = new Uint32Array(2); crypto.getRandomValues(a); return `r${a[0].toString(36)}${a[1].toString(36)}`.slice(0, 13); };
 
 /** createStage(app, { zone (1 … 7: the run starts at that zone's minute), seed (none = a new course every run), count, gun, special, slow, stress (a number of bots | 'combat'), show ('stop' | 'ride' | 'storm' | 'ufo' | 'brute' | 'door' | 'avalanche' | 'rampage' | 'mega' | 'slam' | 'missiles' | 'armor' | 'wall': the run starts just before one), weapon (MEGA BOT's, 0 – 2: the lab's),
- *  counts (may be a best), auto, tier, dpr, fps, bloom, jump, onEnd }) */
+ *  counts (may be a best), auto, tier, dpr, fps, bloom, jump, onEnd, people (the lab's ?rival=1: whose names the run + the card may say),
+ *  game (THE SITE, P4A — screen.js): { go() → { seed } once the server stamped the run (null = the page goes), over(run, R), card(d) → { text, isNew }, people(), again(), city(), snap(run) } }) */
 export function createStage(app, o = {}) {
   const combat = o.stress === 'combat', stress = combat ? COUNT_MAX : o.stress || 0, seed = o.seed || (combat ? COMBAT_SEED : stress ? STRESS_SEED : null), start = o.count || stress || 0, counts = !!o.counts, zone0 = o.zone || SHOWN[o.show] || 1;
   // (THE COMBAT PROOF: the widest army, the minigun, rockets AND the arc)
   const born = combat ? { count: start, gun: MINIGUN, special: o.special || ROCKETS, also: ARC, weapon: o.weapon || 0 } : { count: start, gun: o.gun || 0, special: o.special || 0, zone: stress ? 1 : zone0, weapon: o.weapon || 0 };
+  let G = o.game || null;
   const canvas = h('canvas.bb-canvas', { 'aria-label': 'Bot Blitz' }), num = h('div.bb-count', { 'aria-hidden': 'true' }, '0');
   const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG LEFT OR RIGHT', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), big = { boss: h('div.bb-shout.is-boss', { 'aria-hidden': 'true' }, 'BOSS!'), thru: h('div.bb-shout.is-thru', { 'aria-hidden': 'true' }, 'SHOOT\nTHROUGH!') }, place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), mendW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }, 'ARMOR REPAIRED'), lastW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }), sumA = h('b'), sumB = h('b.bb-sum-n'), sum = h('div.bb-sum', { 'aria-hidden': 'true' }, sumA, sumB), leftN = h('b'), leftIn = h('div.bb-left-in', leftN), leftBox = h('div.bb-left', { 'aria-hidden': 'true' }, leftIn), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE'), over10 = on => { score.textContent = on ? 'OVERTIME' : 'SCORE'; score.classList.toggle('is-over', on); };
-  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, shout, big.boss, big.thru, place, mendW, lastW, sum, leftBox, say);
+  const holdN = h('b', 'PAUSED'), holdEl = h('div.bb-hold', { 'aria-hidden': 'true' }, holdN);
+  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, shout, big.boss, big.thru, place, mendW, lastW, sum, leftBox, holdEl, say);
   app.append(el);
   let view, lost = 0;
   try { view = createView({ canvas, src: num, reduced: reducedMotion(), onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; }, onMended: () => mended() }); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
-  let kept = null, run = null, zone = 0, state = 'open', shown = false, filled = false, endI = 0, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false, fell = null, stopT = 0, stopAt = -99, shoutT = 72, lastToo = false, bossAt = 0, hintAt = 0;
+  let kept = null, run = null, zone = 0, state = 'open', shown = false, filled = false, endI = 0, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false, fell = null, stopT = 0, stopAt = -99, shoutT = 72, lastToo = false, bossAt = 0, hintAt = 0, wait0 = null, told = false, chase = null, word = '', paused = false, countT = 0, rung = false;
   /** the end card stands ready from the start, unseen */
-  const card = endCard({ onAgain: () => { if (o.show === 'ends') ends(); else { reset(false); begin(); } } });
+  const card = endCard({ onAgain: () => { if (o.show === 'ends') ends(); else if (G) G.again(); else { reset(false); begin(); } }, onCity: G ? () => G.city() : null });
   if (o.show === 'ends') card.el.addEventListener('pointerup', e => { if (!e.target.closest('button, a')) ends(); }); el.append(card.el);
   const ears = createEars(cue), was = { count: 0, shots: 0 };
   const X = new Float64Array(2), ev = [], F = { y: 0, x: 0, ask: 0, dt: 0, run: 0, a: 0, skip: false };
@@ -74,7 +83,7 @@ export function createStage(app, o = {}) {
   function lastWord(text, sky, under) { lastW.textContent = text; lastW.classList.toggle('is-none', text[0] === 'N'); lastW.classList.toggle('is-sky', sky); lastW.classList.toggle('is-under', under); flash(lastW, 1250); }
   function reset(pose = true) {
     if (shown) { shown = false; card.hide(); view.card(false); } filled = false; bossAt = hintAt = 0; over10(false);
-    run = createRun({ ...born, seed: seed || newSeed() }); if (o.show) near(); setZone(stress ? zone0 : run.zone); ears.reset(); lastToo = false; for (const n of [place, mendW, lastW, score, sum, leftBox]) hush(n); fell = null; stopT = 0; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; hushed();
+    run = createRun({ ...born, seed: seed || newSeed() }); wait0 = null; told = rung = false; chase = G || o.people ? createChase(G ? () => G.people() : o.people) : null; word = ''; if (G) { run.rows = []; run.things = []; } if (o.show) near(); setZone(stress ? zone0 : run.zone); ears.reset(); lastToo = false; for (const n of [place, mendW, lastW, score, sum, leftBox]) hush(n); fell = null; stopT = 0; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; hushed();
     view.reset(run, run.cx / FP, pose); title.classList.toggle('is-off', !pose);
   }
   /** (THE LAB's scenes) the careful bot plays to just before one, in the rules alone; it falls on the way → another course. ?count = the army from there on */
@@ -114,10 +123,53 @@ export function createStage(app, o = {}) {
   }
   /** (THE LAB) the next end card: its zone, him broken on the road, its words */
   async function ends() {
-    const d = ENDS[endI++ % ENDS.length]; reset(false); await setZone(d.zone); for (let i = 0; i < 60 && !view.ready(); i++) await wait(50); if (dead) return;
-    run.cr = d.by === SUB ? 0 : 1; view.reset(run, 0, false); state = 'over'; filled = true; slowdown = 0; view.out({ left: 0 }); for (let i = 0; i < 60; i++) advance(DT, true); card.fill({ counts: true, ...d, place: ZONES[d.zone].name }); kept = { R: resultOf(run), was: 0, isNew: false, claw: d.boss === 2 }; endT = 99;
+    await stand(ENDS[endI++ % ENDS.length]);
   }
-  function begin() { if (state !== 'open' || !run) return; state = 'run'; score.classList.add('is-on'); view.go(); title.classList.add('is-off'); cue(CUES.START); }
+  /** an end card with the picture behind it, without a run (the lab's · a page that was loaded again on its end card) */
+  async function stand(d) {
+    reset(false); await setZone(d.zone); for (let i = 0; i < 60 && !view.ready(); i++) await wait(50); if (dead) return;
+    run.cr = d.by === SUB ? 0 : 1; view.reset(run, 0, false); state = 'over'; filled = true; slowdown = 0; view.out({ left: 0 }); for (let i = 0; i < 60; i++) advance(DT, true); told = true; const q = d.line; card.fill({ counts: true, ...d, place: ZONES[d.zone].name, line: q ? q.text != null ? q : endLine({ score: d.score, ...q, people: peopleOne(q.people) }) : null }); kept = { R: d.R || resultOf(run), was: 0, isNew: false, fight: d.fight || null, claw: d.boss === 2 }; endT = 99;
+  }
+  function begin() { if (state !== 'open' || !run) return; state = 'run'; score.classList.add('is-on'); view.go(); title.classList.add('is-off'); cue(CUES.START); if (G) ask(); }
+  /**
+   * THE SEED IS THE SERVER'S (P4A): it comes a breath after the touch. Until then the army marches on the empty road (the first pair is 3.2 s away: nothing there can touch
+   * the run), every tick's ask is kept; then the real course is laid + the very same steps are walked again on it, in the rules alone. No answer for a second = the world
+   * holds its breath, never a gate the phone made up.
+   */
+  function ask() {
+    const mine = wait0 = { asks: [] };
+    Promise.resolve(G.go()).then(a => {
+      if (dead || wait0 !== mine || !a) return;
+      const r = createRun({ ...born, seed: a.seed || newSeed() }); for (const x of mine.asks) { steer(r, x); step(r); }
+      run = r; wait0 = null; view.swap(run); ears.reset(); if (a.old) say.textContent = a.old;
+    });
+  }
+  function march() {
+    px = run.cx / FP; py = run.y / FP; if (wait0.asks.length >= MARCH) return;
+    if (drag.key()) move(drag.key() * 0.16); ease(X, 0, want, SMOOTH_S, DT); wait0.asks.push(X[0] * FP); steer(run, X[0] * FP); const c = reachAt(run);
+    run.t++; run.cx += Math.max(-CX_MAX, Math.min(CX_MAX, Math.max(-c, Math.min(c, run.x)) - run.cx)); run.y += speedAt(run.y);
+  }
+  /** THE NEXT RIVAL (P4A): in the place of the word SCORE, ten times a second at most, nothing else on the screen moves */
+  function rival() {
+    const B = run.boss, c = chase(scoreOf(run), run.t, !!(B && B.ph !== GONE) || !!run.ot); if (c.text === word) return;
+    word = c.text; score.textContent = word || (run.ot ? 'OVERTIME' : 'SCORE'); score.classList.toggle('is-rival', !!word); score.classList.toggle('is-passed', !!word && c.passed);
+  }
+  // THE PAUSE (P4A — the other solo games' way): the page is hidden → the world stands still · back → PAUSED · 3 · 2 · 1 → on. The rules have their own ticks: nothing is lost
+  function pause() { clearTimeout(countT); if (state !== 'run') return; hold = paused = true; cue(CUES.STILL); holdN.textContent = 'PAUSED'; holdEl.classList.add('is-on'); }
+  function goOn() {
+    if (!paused) return; clearTimeout(countT); const L = ['PAUSED', '3', '2', '1']; let i = 0;
+    const next = () => { if (dead || !paused) return; if (i < L.length) { holdN.textContent = L[i++]; countT = setTimeout(next, COUNT_IN_MS); return; } paused = hold = false; last = 0; holdEl.classList.remove('is-on'); };
+    next();
+  }
+  /** A REFRESH in the middle of a run (P4A): the kept steps are walked again in the rules, then PAUSED · 3 · 2 · 1 + it goes on */
+  async function resume({ seed: sd, log, t }) {
+    reset(false); wait0 = null; const r = createRun({ ...born, seed: sd }); let i = 0;
+    while (r.t < t && !isOver(r)) { while (i < log.length && log[i][0] <= r.t) steer(r, log[i++][1]); step(r); }
+    if (isOver(r)) return false;
+    run = r; await setZone(run.zone); for (let k = 0; k < 60 && !view.ready(); k++) await wait(50); if (dead) return false;
+    X[0] = want = px = run.cx / FP; py = run.y / FP; view.reset(run, px, false); ears.reset(); state = 'run'; over10(!!run.ot); score.classList.add('is-on'); view.go(); title.classList.add('is-off');
+    hold = paused = true; advance(0); if (!document.hidden) goOn(); return true;
+  }
   const lane = LANE_HALF * 2 / FP;
   /** the thumb went `d` units: the ask moves with it, inside the rails; what the rails keep back presses the army against them */
   function move(d) {
@@ -133,6 +185,7 @@ export function createStage(app, o = {}) {
   function auto() { if (stress) want += ((run.gate & 1 ? 2.2 : -2.2) - want) * 0.06; else if (o.auto === 'still') want = 0; else want = autopilot(run, { worst: o.auto === 'worst', from: want * FP, rate: 90 }) / FP; }
   /** ONE TICK of the rules: the thumb's ask, smoothed → the log → the step → what happened */
   function tick() {
+    if (wait0) { march(); return; }
     px = run.cx / FP; py = run.y / FP;
     if (o.auto || stress) auto(); else if (drag.key()) move(drag.key() * 0.16);
     if (!drag.held() && !drag.key()) push *= 0.86;
@@ -177,26 +230,34 @@ export function createStage(app, o = {}) {
     if (run.ot && run.dk === 100 && run.t - run.ott < 400) { say.textContent = 'Overtime. Everything pays double'; call('OVERTIME', 'gold', 118, true); cue(CUES.OVERTIME); over10(true); }
     // (THE HINT: he glides once across the bright ring, a breath after the ride into the Black Hole)
     if (run.zone === 6 && !run.boss && run.dk === DOCK.ride - 1 && run.dl === DOCK.ride) hintAt = run.t + 130; if (hintAt && run.t >= hintAt) { hintAt = 0; view.hint(); }
+    if (chase && state === 'run' && run.t % 6 === 0) rival();
     if (isOver(run) && state === 'run') state = 'over';
   }
   /** what the card says, written while he still falls apart (P3F: nothing is built in that moment) */
   function fill() {
     filled = true; const R = resultOf(run), B = run.boss; let was = 0;
-    try { was = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* private mode */ }
-    const isNew = counts && R.score > was; if (isNew) { try { localStorage.setItem(BEST_KEY, String(R.score)); } catch { /* fine */ } }
-    kept = { R, was, isNew }; const fight = R.boss === 1 ? (B && B.ph < LEAVING ? { away: false, claws: B.ph === CORE ? 0 : (B.L > 0 ? 1 : 0) + (B.R > 0 ? 1 : 0), core: Math.max(1, Math.ceil(B.C * 100 / BS.core)) } : { away: true }) : null;
+    if (G) tell(); else try { was = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* private mode */ }
+    const isNew = counts && !G && R.score > was; if (isNew) { try { localStorage.setItem(BEST_KEY, String(R.score)); } catch { /* fine */ } }
+    const fight = R.boss === 1 ? (B && B.ph < LEAVING ? { away: false, claws: B.ph === CORE ? 0 : (B.L > 0 ? 1 : 0) + (B.R > 0 ? 1 : 0), core: Math.max(1, Math.ceil(B.C * 100 / BS.core)) } : { away: true }) : null; kept = { R, was, isNew, fight };
     view.next(zone0 === zone ? Math.min(ZONES_N, zone + 1) : zone0);   // (PLAY AGAIN starts there)
-    card.fill({ score: R.score, ticks: R.ticks, peak: R.peak, place: ZONES[R.zone].name, by: R.by, best: Math.max(was, counts ? R.score : was), isNew, was, counts, boss: R.boss, fight, overtime: R.overtime });
+    card.fill({ score: R.score, ticks: R.ticks, peak: R.peak, place: ZONES[R.zone].name, by: R.by, best: Math.max(was, counts ? R.score : was), isNew, was, counts, boss: R.boss, fight, overtime: R.overtime, line: lineOf() });
   }
+  /** THE RECORD LINE's words on the site + in ?rival=1 (null = the lab's own line) */
+  function lineOf() { const { R, fight } = kept, d = { score: R.score, boss: R.boss, fight, overtime: R.overtime }, P = !G && o.people && o.people(); return G ? G.card(d) : P ? endLine({ ...d, best: P.best, record: R.score > P.best, people: P }) : null; }
+  /** the server's answer is there: the line changes ONCE, in its place */
+  function relabel() { if (!filled || !kept || !kept.R || dead) return; const L = lineOf(); if (!L) return; card.say(L, shown); ring(L); }
+  function ring(L) { if (L && L.isNew && L.was > 0 && shown && !rung) { rung = true; cue(CUES.RECORD, { score: kept.R.score, was: L.was }); } }
+  /** the run is over: its log goes to the site, once */
+  function tell() { if (G && !told && run && isOver(run)) { told = true; G.over(run, resultOf(run)); } }
   function end() {
     if (!filled) fill(); hush(sum); hush(leftBox); shown = true; view.card(true, kept.claw || kept.R.boss === 2); card.show(); const { R, was, isNew } = kept;
-    if (isNew && was > 0) cue(CUES.RECORD, { score: R.score, was }); if (o.onEnd) o.onEnd(R, run);
+    if (isNew && was > 0) cue(CUES.RECORD, { score: R.score, was }); if (G) ring(lineOf()); if (o.onEnd) o.onEnd(R, run);
   }
   /** `dt` seconds of the page (already slowed) → whole ticks + the picture between them */
   function advance(dt, skip = false) {
     quietly(skip); quiet = skip; if (stopT > 0 && !skip) { stopT -= dt; dt *= 0.12; }
-    if (state === 'run') { acc += dt; let n = 0; while (acc >= DT && n < 8 && state === 'run') { acc -= DT; tick(); n++; } if (n === 8) acc = 0; drawAhead(run.seed, run.next); }
-    if (state === 'over') { slowdown = Math.max(0, slowdown - dt / (fell ? 0.12 : 0.22)); extra += speedAt(run.y) * TICK_HZ / FP * slowdown * dt; endT += dt; if (fell && !fell.told && endT > 0.14) { fell.told = true; showFell(); } if (endT > (fell ? FELL_AFTER_S : END_AFTER_S) && !shown && !skip) end(); else if (endT > 0.5 && !filled && !skip) fill(); }
+    if (state === 'run') { acc += dt; let n = 0; while (acc >= DT && n < 8 && state === 'run') { acc -= DT; tick(); n++; } if (n === 8) acc = 0; if (!wait0) drawAhead(run.seed, run.next); }
+    if (state === 'over') { if (G && !told && endT > 0.2) tell(); slowdown = Math.max(0, slowdown - dt / (fell ? 0.12 : 0.22)); extra += speedAt(run.y) * TICK_HZ / FP * slowdown * dt; endT += dt; if (fell && !fell.told && endT > 0.14) { fell.told = true; showFell(); } if (endT > (fell ? FELL_AFTER_S : END_AFTER_S) && !shown && !skip) end(); else if (endT > 0.5 && !filled && !skip) fill(); }
     const a = state === 'run' ? acc / DT : 1;
     F.y = state === 'open' ? run.y / FP : py + (run.y / FP - py) * a + extra; F.x = px + (run.cx / FP - px) * a; F.ask = F.x + push; F.dt = dt; F.a = a; F.run = state === 'run' ? 1 : 0; F.skip = skip;
     view.frame(F);
@@ -229,8 +290,10 @@ export function createStage(app, o = {}) {
       box.textContent = `${Math.round(1000 * n / sum)} FPS\np50 ${quantile(a, 0.5).toFixed(1)}  p95 ${quantile(a, 0.95).toFixed(1)}\n>20 ms ${(100 * over / n).toFixed(1)} %\ntier ${I.tier}  bots ${I.bodies}\ndraws ${I.calls}  tris ${Math.round(I.tris / 1000)}k`;
     };
   }
-  const onVis = () => { if (!document.hidden) last = 0; };
-  document.addEventListener('visibilitychange', onVis);
+  const onVis = () => { if (G) { if (document.hidden) { gone(); pause(); } else goOn(); } if (!document.hidden) last = 0; };
+  /** the page may never come back from here: what the run is so far (or its end) is kept now */
+  const gone = () => { if (!G || !run) return; if (state === 'over') tell(); else if (state === 'run' && !wait0) G.snap(run); };
+  document.addEventListener('visibilitychange', onVis); window.addEventListener('pagehide', gone);
 
   // ---- ready: the zone's painting, the signs, the models (or four seconds without them) → the first frame
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -240,17 +303,19 @@ export function createStage(app, o = {}) {
     for (let i = 0; i < 60 && !view.ready(); i++) await wait(50);
     if (dead) return;
     view.warm(); await card.warm(); if (dead) return; reset(!stress && !o.jump); el.classList.add('is-ready');
-    if (o.show === 'ends') { title.classList.add('is-off'); ends(); } else if (stress || o.auto || o.jump) begin();
+    if (o.show === 'ends') { title.classList.add('is-off'); ends(); } else if (!G && (stress || o.auto || o.jump)) begin();
     if (combat) for (let i = 0; i < 300; i++) advance(DT + 1e-9, true);   // (full from its first frame)
     raf = requestAnimationFrame(loop);
   })();
 
   return {
+    /** THE SITE (screen.js): the next match on the same stage · a refresh goes on · an end card after a refresh · the server answered */
+    bind(game) { G = game; }, again() { clearTimeout(countT); paused = hold = false; holdEl.classList.remove('is-on'); last = 0; reset(false); begin(); }, resume, stand, relabel, shown: () => shown, paused: () => paused, waiting: () => !!wait0,
     el, view, ready, setZone, begin, reset, run: () => run, state: () => state, info: () => ({ ...view.info(), state, count: run && run.count, gate: run && run.gate, gun: run && run.gun, special: run && run.sp, zone, score: run && scoreOf(run), t: run && run.t, x: run && run.cx / FP }),
     /** the lab's: stop / go on · `n` ticks at once (nothing drawn but the last) · the thumb asks for `x` units, pressed `p` past the rail */
     hold(v = true) { hold = v; if (v) cue(CUES.STILL); else last = 0; }, ask(x) { want = x; }, press(p) { push = p; },
     skip(n) { for (let i = 0; i < n; i++) advance(DT + 1e-9, i < n - 1); }, draw(ms = 0) { advance(ms / 1000); },
     meter: { start() { M.n = 0; M.on = true; }, stop() { M.on = false; const a = [...M.a.subarray(0, M.n)], s = a.reduce((x, y) => x + y, 0); return { frames: M.n, fps: 1000 * M.n / s, p50: quantile(a, 0.5), p95: quantile(a, 0.95), over20: 100 * a.filter(x => x > 20).length / Math.max(1, a.length), max: Math.max(0, ...a), tier: view.info().tier }; } },
-    dispose() { dead = true; for (const n of [place, mendW, lastW, sum, leftBox]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); card.dispose(); view.dispose(); el.remove(); },
+    dispose() { dead = true; clearTimeout(countT); window.removeEventListener('pagehide', gone); for (const n of [place, mendW, lastW, sum, leftBox]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); card.dispose(); view.dispose(); el.remove(); },
   };
 }

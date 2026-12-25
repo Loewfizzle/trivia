@@ -117,9 +117,10 @@ test('THE WIRING (pinned): the router holds a game screen that holds a run — n
   //  named wait; the day its view writes a match GO this check comes back for it)
   // (SIDEWAYS P4A — the same road as FREEFALL F4A: a HIDDEN cartridge, THE SOLO RUN only; THE MATCH is 4B's. Its console VIEW module is
   //  screen.js — its view.js is the three.js picture the lab + the stage share — so its file is named here)
-  const MATCH_WAITS = {};   // (SIDEWAYS P4B: THE MATCH is built — its screen answers every check below)   // (FREEFALL F4B: THE MATCH is built — its view answers every check below)
-  const VIEW_OF = id => (id === 'sideways' ? 'screen.js' : PROOF.VIEW_FILE);
+  const MATCH_WAITS = { botblitz: 'SOLO ONLY (the owner, Dec 25: no multiplayer) — no match, its own end card: only holdsRun is asked of it (below)' };   // (SIDEWAYS P4B: THE MATCH is built — its screen answers every check below)   // (FREEFALL F4B: THE MATCH is built — its view answers every check below)
+  const VIEW_OF = id => (id === 'sideways' || id === 'botblitz' ? 'screen.js' : PROOF.VIEW_FILE);
   for (const id of Object.keys(MATCH_WAITS)) assert.doesNotMatch(read(`js/games/${id}/${VIEW_OF(id)}`), /writeMatchGo\(/, `${id}: its match is built — take it off MATCH_WAITS (${MATCH_WAITS[id]})`);
+  assert.match(read('js/games/botblitz/screen.js'), /holdsRun: \(\) => on && !over && !gone && !dup\(\),/, 'BOT BLITZ: a run that is on is held');
   // (a game waiting on its match still answers holdsRun — its SOLO run is held like any proven run)
   // (OC10 — THE HYBRID: a SOLO_PROOF game (OVERCLOCK) proves its SOLO runs only — its room matches stay HOST-GRADED, no proof match, no live
   //  rival to wait for, no host but the runner himself in a solo room: never a match GO, nothing for THE RUN HOLD to hold)

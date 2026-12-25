@@ -1,0 +1,82 @@
+// BOT BLITZ — THE SERVER HALF (P4A — docs/botblitz.md "THE PROOF"). PURE: it never imports fb.js (THE UNIT JOB INSTALLS NOTHING — tests/botblitz-proof.test.mjs runs it in
+// Node). It imports the SAME engine the phone runs: the judge's replay IS the phone's run, and only its number counts. The stamps are written by the server alone into
+// rooms/{CODE}/bb/{matchId}/{uid} (no database rule names `bb`: no phone can write it, the host neither) — api/report.js#bbStart + #bbEnd.
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createRun, steer, step, isOver, resultOf } from '../../js/games/botblitz/engine.js';
+import { RULES, CEILING, TICK_HZ } from '../../js/games/botblitz/tuning.js';
+import { unpackLog, sealOf, LOG_MAX } from '../../js/games/botblitz/runlog.js';
+import { HOLD, BOARD_RULES } from '../../js/games/botblitz/lines.js';
+
+/** THE SWITCH: false = every run is still judged, nothing is written (a one-line kill switch) — and WITHOUT a deploy: the database value `switches/botblitz` = false
+ *  (api/report.js#botblitzCounts; only the server + the console can write it) */
+export const BOTBLITZ_COUNTS = true;
+
+/** a run is never faster than real time (2 s of grace) · late is fine up to 1.25 × its own length + 60 s, later is HELD */
+export const CLOCK = Object.freeze({ fast: 2000, lateX: 1.25, late: 60_000 });
+/** a second GO for the same match inside this is the same one (its answer was lost on the way); later it is a second start: refused */
+export const GO_AGAIN_MS = 15_000;
+/** the stamps a room keeps: the match being played + the ones whose report may still be on its way */
+export const KEEP = 4;
+export const lengthMs = ticks => ticks * 1000 / TICK_HZ;
+
+/**
+ * THE GO (PURE): `cur` = rooms/{CODE}/bb as it stands → { next (what to write; undefined = nothing), node, again }. Write-once: the first stamp stands. `again` = it was there before.
+ */
+export function goStep(cur, { m, uid, seed, now, keep = KEEP }) {
+  const have = cur && cur[m] && cur[m][uid];
+  if (have && have.go > 0) return { next: undefined, node: have, again: true };
+  const node = { go: now, sd: seed, rs: RULES }, all = { ...(cur || {}), [m]: { ...((cur && cur[m]) || {}), [uid]: node } };
+  const goOf = k => Math.max(0, ...Object.values(all[k]).map(n => Number(n && n.go) || 0));
+  for (const k of Object.keys(all).sort((a, b) => goOf(b) - goOf(a)).slice(keep)) delete all[k];
+  return { next: all, node, again: false };
+}
+/** the END, checked before anything is kept → { l, t, w } | null */
+export function endOf(body) {
+  const l = body && body.l, t = Number(body && body.t), w = String((body && body.w) || '');
+  return typeof l === 'string' && l.length <= LOG_MAX && /^[A-Za-z0-9_-]*$/.test(l) && Number.isInteger(t) && t > 0 && t <= CEILING && /^[0-9a-f]{16}$/.test(w) ? { l, t, w } : null;
+}
+
+/**
+ * THE JUDGE: one node { go, sd, rs, l, t, w, at } → { ok: true, R (engine.js#resultOf), moves, held ('' | 'late' | 'high' | 'long'), bossed } | { ok: false, why }.
+ * A log that was changed by one step is another run: its word (runlog.js#sealOf — the log + everything the run ended with) no longer fits.
+ */
+export function judge(node) {
+  const no = why => ({ ok: false, why });
+  if (!node || !(Number(node.go) > 0) || typeof node.sd !== 'string') return no('no go');
+  if (node.rs !== RULES) return no('old rules');
+  if (typeof node.l !== 'string' || !(Number(node.at) > 0)) return no('no log');
+  const E = endOf(node); if (!E) return no('bad log');
+  const took = Number(node.at) - Number(node.go), len = lengthMs(E.t);
+  if (took < len - CLOCK.fast) return no('too fast');
+  const log = unpackLog(E.l); if (!log || (log.length && log[log.length - 1][0] >= E.t)) return no('bad log');
+  const run = createRun({ seed: node.sd }); let i = 0;
+  while (run.t < E.t && !isOver(run)) { while (i < log.length && log[i][0] <= run.t) steer(run, log[i++][1]); step(run); }
+  if (!isOver(run)) return no('not over');
+  if (run.t !== E.t) return no('another length');
+  const R = resultOf(run);
+  if (sealOf(E.l, R) !== E.w) return no('changed');
+  const held = took > len * CLOCK.lateX + CLOCK.late ? 'late' : R.score > HOLD.score ? 'high' : E.t > HOLD.ticks ? 'long' : '';
+  return { ok: true, R, moves: log.length, held };
+}
+
+/** the row a report reads (js/games/botblitz/logic.js) */
+export const serverRow = v => (v && v.ok
+  ? { s: v.R.score, t: v.R.ticks, p: v.R.peak, z: v.R.zone, b: v.R.by, m: v.moves, k: v.R.boss, ...(v.held ? { hd: v.held } : {}) }
+  : { s: 0, t: 0, p: 0, z: 0, b: 0, m: 0, k: 0, bad: String((v && v.why) || 'refused').slice(0, 24) });
+/** THE SERVER'S OWN RESULT: a solo run as a match the report can read — nothing the host or the phone claimed is in it → { game, v } */
+export function botblitzSolo({ matchId, uid, node }) {
+  const v = judge(node);
+  return { game: { id: 'botblitz', matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: serverRow(v) } }, v };
+}
+/** solo only: a "match" of two is never counted */
+export const botblitzMatch = () => ({ game: null, why: 'solo only' });
+
+/**
+ * THE TICKET: a log may reach the server when its room is long gone (no signal at the end, the page closed). The phone carries the server's own stamp with it, signed: the
+ * room, the match, the player, the time, the seed, the rules — nothing in it can be changed. `secret` = the server's pepper; the label keeps it apart from every other use.
+ */
+export const ticketOf = (secret, { code, m, uid, go, sd, rs }) => createHmac('sha256', String(secret)).update(`botblitz-go:${code}|${m}|${uid}|${go}|${sd}|${rs}`).digest('hex').slice(0, 40);
+export function ticketOk(secret, tk, what) {
+  const a = Buffer.from(ticketOf(secret, what)), b = Buffer.from(String(tk || '')); return a.length === b.length && timingSafeEqual(a, b);
+}
+export { RULES, BOARD_RULES };

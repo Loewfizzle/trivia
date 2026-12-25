@@ -52,6 +52,15 @@
 /* THE SCORE's own word (the number under it is the GL picture's) */
 .bb-score { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 9px); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; font: 700 11px/1 var(--font-ui); letter-spacing: 0.26em; padding-left: 0.26em; color: #eaf4ff; text-shadow: 2px 0 0 #050817, -2px 0 0 #050817, 0 2px 0 #050817, 0 -2px 0 #050817, 1.4px 1.4px 0 #050817, -1.4px 1.4px 0 #050817, 1.4px -1.4px 0 #050817, -1.4px -1.4px 0 #050817, 0 0 6px rgba(5, 8, 23, 0.9); }
 .bb-score.is-on { opacity: 1; }
+/* THE NEXT RIVAL (P4A): the same small word, one step bigger so a name + a number read at arm's length; as you pass he turns gold. No motion, no flash */
+.bb-score.is-rival { font-size: 14px; letter-spacing: 0.06em; padding-left: 0; font-variant-numeric: tabular-nums; }
+.bb-score.is-passed { color: #ffd23c; }
+/* THE PAUSE (P4A): PAUSED · 3 · 2 · 1 over the run that stands still */
+.bb-hold { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; background: rgba(3, 5, 16, 0.5); }
+.bb-hold.is-on { opacity: 1; }
+.bb-hold b { font: 900 clamp(44px, 14vw, 68px)/1 var(--font-display); letter-spacing: 0.04em; color: #fff; text-shadow: 3px 0 0 #123bd0, -3px 0 0 #123bd0, 0 3px 0 #123bd0, 0 -3px 0 #123bd0, 0 6px 0 #07103a; }
+/* THE CARTRIDGE's stage fills the game's screen (the lab's own page is fixed the same way) */
+.bb-in { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; background: #050817; }
 /* DEATH ON A GATE: the sum that ended it, up over the pair · what the other gate would have left, on that gate */
 .bb-sum { position: absolute; left: 0; right: 0; top: 37%; text-align: center; pointer-events: none; opacity: 0; transform: scale(0.7); font: 700 clamp(44px, 14.4vw, 68px)/1 var(--font-num); letter-spacing: 0.01em; white-space: nowrap; color: #fff; transition: opacity 0.2s ease, transform 0.2s ease; }
 .bb-sum b { font-weight: 700; text-shadow: 3px 0 0 #0b1230, -3px 0 0 #0b1230, 0 3px 0 #0b1230, 0 -3px 0 #0b1230, 2.2px 2.2px 0 #0b1230, -2.2px 2.2px 0 #0b1230, 2.2px -2.2px 0 #0b1230, -2.2px -2.2px 0 #0b1230, 0 6px 0 rgba(5, 8, 23, 0.85); }
@@ -78,6 +87,8 @@
 .bb-fin-n { top: 19.4%; }
 .bb-fin-n b { font: 700 min(88px, calc(92vw / var(--n, 5)), 12.4vh)/1 var(--font-num); letter-spacing: 0.02em; color: #fff; text-shadow: 0 4px 0 rgba(3, 5, 16, 0.95), 0 0 4px rgba(3, 5, 16, 0.9), 0 0 22px rgba(3, 5, 16, 0.8); }
 .bb-fin-best { top: 28.1%; font: 900 min(20px, calc(92vw / var(--n, 20)))/1 var(--font-display); letter-spacing: 0.02em; color: #ffd257; text-shadow: var(--d); }
+.bb-fin-best { transition: opacity 0.13s linear; }
+.bb-fin-best.is-turn { opacity: 0; }
 .bb-fin-best.is-new { color: #ffc83c; text-shadow: var(--d), 0 0 18px rgba(255, 180, 40, 0.75); }
 .bb-fin-time { font: 700 17px/1 var(--font-ui); top: 32.9%; letter-spacing: 0.2em; color: #fff; text-shadow: var(--d); }
 .bb-fin-time b { font: 700 26px/1 var(--font-num); letter-spacing: 0.03em; color: #fff; }

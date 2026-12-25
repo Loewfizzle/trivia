@@ -1,0 +1,149 @@
+// BOT BLITZ — THE GAME's SCREEN on the site (P4A — docs/botblitz.md "THE GAME" · "THE PROOF"). THE STAGE is the lab's own (stage.js: one game, no second copy); this file
+// gives it the site's half: THE GO (the touch → the server stamps the run + hands out the seed), the names above you (loaded once, as the run starts), the run's kept steps
+// (a refresh goes on), THE END (the packed log is written down first, then sent by the queue — never lost, never twice), and the one line the server's answer decides.
+// A run the server never stamped still PLAYS, on a seed of its own, and SAYS it is not counted.
+import { h } from '../../ui/dom.js';
+import { lazyImport } from '../../ui/lazy-import.js';
+import { dbRef, set as dbSet, expectRefusal } from '../../firebase.js';
+import { isHost, setState } from '../../store.js';
+import { api, board } from '../../profile/api.js';
+import { queueReport, keepParcel, matchKey, onOutcome, outcomeFor } from '../../profile/queue.js';
+import { createSfx } from './sfx.js';
+import { createSound } from './sound.js';
+import { setPlayer } from './cues.js';
+import { RULES } from './tuning.js';
+import { packLog, unpackLog, sealOf } from './runlog.js';
+import { BOARD, BEST_KEY, peopleOf, endLine } from './lines.js';
+import { createStage, newSeed } from './stage.js';
+
+/** the seed is waited this long, then the run is the phone's own (NOT COUNTED · NO SIGNAL) · a report waits this long for the room's own end */
+export const GO_WAIT_MS = 4000, REPORT_WAIT_MS = 12_000;
+/** the names on the board of all players that are looked at */
+const WORLD_N = 100;
+const TEST = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '');
+/** the E2E's own (a local emulator page only): &bbauto=1 | worst = it steers itself (never on the site) */
+const testOpts = () => { const a = TEST ? new URLSearchParams(location.search).get('bbauto') : null; return a ? { auto: a === 'worst' || a === 'still' ? a : true } : {}; };
+const ls = { get: (k, S = localStorage) => { try { return JSON.parse(S.getItem(k) || 'null'); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } }, del: k => { try { localStorage.removeItem(k); } catch { /* fine */ } } };
+/** the run that is on (a refresh goes on from it) · the last one that ended (a refresh on its end card shows it again) */
+const RUN_KEY = 'bb:run', END_KEY = 'bb:end';
+
+// THE SCENE STAYS WARM over PLAY AGAIN (the console mounts a fresh view for the next match): the stage is parked 2.5 s
+let parked = null, snd = null;
+const unpark = () => { if (!parked) return null; clearTimeout(parked.t); const p = parked; parked = null; return p; };
+const drop = p => { p.S.dispose(); p.app.remove(); };
+const park = (S, app) => { if (parked) { clearTimeout(parked.t); drop(parked); } app.remove(); const p = parked = { S, app, t: setTimeout(() => { if (parked === p) { parked = null; quiet(); drop(p); } }, 2500) }; };
+/** the game's sounds: one player for the page; its engine, its slider + its mute are the site's own (the music goes on under them) */
+function sound() { try { if (!snd) { const s = createSfx(); s.on = true; snd = { s, player: createSound(s), loaded: s.load() }; } setPlayer(snd.player); return snd.loaded; } catch { return null; } }
+const quiet = () => { setPlayer(null); try { if (snd) snd.s.quiet(); } catch { /* polish */ } };
+
+export function createView() {
+  let S = null, app = null, st = null, gone = false, code = '', uid = '', matchId = '', key = '', off = null, people = null, stamp = null, net = 'wait', on = false, over = false, spent = false, best0 = 0, sent = 0, leaving = false;
+  const dup = () => !!(st && st.dupTab), known = () => Math.max(people ? people.best : 0, Number(ls.get(BEST_KEY)) || 0);
+  const report = (msg, kind) => lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => m.reportError(new Error(msg), kind)).catch(() => {});
+
+  /** ANOTHER RULES VERSION: this page is older (or newer) than the server → it is loaded again BEFORE the run, never after; twice in a minute = it plays, uncounted */
+  function reload() {
+    let at = 0; try { at = Number(sessionStorage.getItem('bb:rl')) || 0; } catch { at = Date.now(); }
+    if (Date.now() - at < 60_000) return false;
+    try { sessionStorage.setItem('bb:rl', String(Date.now())); } catch { return false; }
+    leaving = true; location.reload(); return true;
+  }
+  /** the names above me — once a run, as it starts */
+  function names() {
+    const m = matchId; people = null; best0 = known();
+    Promise.all([api('profile', { action: 'table', b: BOARD }).then(r => (r && r.rows) || null, () => null), board(BOARD, 'all', { n: WORLD_N }).then(r => (r && r.rows) || null, () => null)]).then(([table, world]) => {
+      if (gone || m !== matchId || (!table && !world)) return;
+      const P = peopleOf({ table, world }); people = { ...P, best: Math.max(P.best, best0) }; if (!over) best0 = people.best;
+    });
+  }
+  /** THE GO → { seed } (stage.js#ask) · null = the page goes */
+  async function go() {
+    const m = matchId, own = why => { net = why; stamp = null; return { seed: newSeed() }; };
+    over = false; on = true; net = 'wait'; stamp = null; names();
+    if (dup()) return own('dup'); if (spent) return own('net');
+    spent = true;
+    const until = performance.now() + GO_WAIT_MS, asked = () => api('report', { bbGo: m, code, rs: RULES }, { timeout: Math.max(500, until - performance.now()) });
+    let r = null;
+    const late = new Promise(res => setTimeout(() => res({ late: true }), GO_WAIT_MS));
+    try { r = await Promise.race([asked().catch(e => (e && e.status > 0 && e.status < 500 ? { ok: false, code: e.code } : new Promise(res => setTimeout(res, 350)).then(asked))), late]); } catch { r = null; }
+    if (gone || m !== matchId) return null;
+    if (!r || r.late) return own('net');
+    if (r.ok) { stamp = { go: r.go, sd: r.seed, rs: r.rs, tk: r.tk }; net = 'ok'; return { seed: r.seed }; }
+    if (r.code === 'old_rules') return reload() ? null : own('old');
+    return own(r.code === 'again' ? 'again' : 'no');
+  }
+  /** what is kept while the page may be gone for good: the steps so far */
+  const snap = run => { if (!over && run && !dup()) ls.set(RUN_KEY, { key, net, stamp, seed: run.seed, t: run.t, l: packLog(run.log), rs: RULES, best0 }); };
+  /** THE END: the log is written down (the queue sends it, then asks for the result) + the room is told that the run is over */
+  function ended(run, R) {
+    if (over) return; over = true; on = false; ls.del(RUN_KEY);
+    if (net === 'ok' && stamp) {
+      const l = packLog(run.log); keepParcel(key, { bbEnd: matchId, code, l, t: R.ticks, w: sealOf(l, R), ...stamp });
+      const g = st && st.game && st.game.matchId === matchId ? st.game : { id: 'botblitz', matchId };
+      queueReport(code, { id: g.id, matchId, mode: 'solo', phase: 'final', participants: { [uid]: true } }, { wait: REPORT_WAIT_MS });
+    }
+    try { sessionStorage.setItem(END_KEY, JSON.stringify({ key, net, best0, R })); } catch { /* fine */ }
+    close(R);
+  }
+  /** the match ends (the director reads it: director.js); a phone that may not say so goes the console's way out */
+  function close(R) {
+    const g = st && st.game; if (!g || g.matchId !== matchId || g.phase !== 'play' || sent) return;
+    sent = 1;
+    if (!isHost()) { setTimeout(() => { if (!gone) setState({ quit: matchId }); }, 3000); return; }
+    expectRefusal(`rooms/${code}/game`, 'botblitz: the end of a run — this phone is no longer the host', 8000, 'not-host');
+    dbSet(dbRef(`rooms/${code}/game/x/${uid}`), { s: R.score, t: R.ticks, p: R.peak, z: R.zone }).catch(() => { sent = 0; });
+  }
+  /** what the server said about this run → a word of lines.js#NOT · 'ok' */
+  function heard(o) {
+    if (!o || net !== 'ok') return;
+    if (o.hd) net = 'held'; else if (o.would || o.error === 'off') net = 'off'; else if (o.none || o.error || o.skip || (o.rjw && o.rjw.length)) net = 'no'; else net = 'done';
+    rec = net === 'done' && (o.pbs || []).some(p => p && p.b === BOARD); const v = Number(o.sc) || 0;
+    if (net === 'done') { ls.set(BEST_KEY, Math.max(known(), v)); }
+    if (S && over) S.relabel();
+  }
+  let rec = false;
+  const card = d => endLine({ ...d, state: net === 'ok' ? 'wait' : net === 'done' ? 'ok' : net, best: best0, record: rec, people });
+  /** PLAY AGAIN: the next match at once (games/kit/again.js) · no line to the room = the next run right here, not counted */
+  function again() {
+    lazyImport(import('../kit/again.js'), '../kit/again.js').then(A => (A.canInstant() ? A.instantAgain() : false), () => false).then(ok => { if (!ok && !gone && S && S.state() === 'over') { rec = false; S.again(); } });
+  }
+  function city() { if (leaving) return; leaving = true; const P = globalThis.__nsPlayNow; Promise.resolve(P && P.isSolo && P.isSolo() ? P.leave() : lazyImport(import('../../host.js'), '../../host.js').then(m => m.backToLobby())).catch(() => {}).then(() => { leaving = false; }); }
+  const hooks = { go, over: ended, card, people: () => people, again, city, snap };
+
+  /** the page was loaded again: on an end card → that card · in the middle of a run → PAUSED · 3 · 2 · 1, it goes on */
+  async function back() {
+    const g = st.game, e = ls.get(END_KEY, sessionStorage), k = ls.get(RUN_KEY);
+    if (e && e.key === key && e.R) {
+      spent = over = true; net = e.net; best0 = e.best0 || 0; const o = outcomeFor(key); if (o) heard(o); names(); best0 = e.best0 || 0; close(e.R);
+      const R = e.R; await S.stand({ zone: R.zone, by: R.by, score: R.score, ticks: R.ticks, peak: R.peak, boss: R.boss, overtime: R.overtime, fight: null, R, line: { text: card({ score: R.score, boss: R.boss, overtime: R.overtime }) } }); return true;
+    }
+    if (g.phase === 'final') { const r = (g.results || {})[uid] || {}; spent = over = true; net = 'no'; const o = outcomeFor(key); if (o && !o.none && !o.hd) { net = 'done'; } else if (o && o.hd) net = 'held'; await S.stand({ zone: r.z || 1, by: r.b || 0, score: r.s || 0, ticks: r.t || 0, peak: r.p || 0, R: { score: r.s || 0, ticks: r.t || 0, boss: 0, overtime: 0 }, line: { text: card({ score: r.s || 0 }) } }); return true; }
+    const log = k && k.key === key && k.rs === RULES ? unpackLog(k.l) : null; if (!log) return false;
+    spent = on = true; over = false; net = k.net; stamp = k.stamp; names(); best0 = Math.max(best0, k.best0 || 0);
+    if (await S.resume({ seed: k.seed, log, t: k.t })) return true;
+    net = 'again'; on = false; return false;
+  }
+
+  return {
+    mount(el, state) {
+      st = state; code = state.code; uid = state.uid; matchId = state.game ? state.game.matchId : ''; key = matchKey(code, matchId);
+      const had = unpark(), loaded = sound(), next = !!had && state.game && state.game.phase === 'play';
+      if (had) { S = had.S; app = had.app; el.append(app); S.bind(hooks); }
+      else { app = h('div.bb-app.bb-in'); el.append(app); S = createStage(app, { sound: loaded, game: hooks, ...testOpts() }); }
+      off = onOutcome((k, o) => { if (k === key && !gone) heard(o); });
+      if (TEST) globalThis.__bbGame = { stage: S, state: () => ({ matchId, key, net, stamp, on, over, spent, rec, best0, people }) };
+      if (next) { S.again(); return; }
+      // HELLO: is this page on the server's rules? (and the server's function is awake for the touch)
+      api('report', { bbGo: '', rs: RULES }).then(r => { if (!gone && r && r.code === 'old_rules' && !on && !over) reload(); }, () => {});
+      S.ready.then(() => { if (!gone && !on) return back(); return null; }).catch(e => { console.warn('botblitz back', e); report(`BOT BLITZ: the run could not go on (${e && e.message})`, 'view'); });
+    },
+    update(state) { st = state; if (over && S) { const e = ls.get(END_KEY, sessionStorage); if (e && e.key === key && !sent && st.game && st.game.phase === 'play' && isHost()) close(e.R); } },
+    /** a run that is on is never taken off the screen by the room */
+    holdsRun: () => on && !over && !gone && !dup(),
+    unmount() {
+      gone = true; if (off) off();
+      if (S) { if (performance.now() - (globalThis.__nsAgainAt || -1e9) < 3000) park(S, app); else { quiet(); drop({ S, app }); } }
+      S = null;
+    },
+  };
+}

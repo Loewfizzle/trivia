@@ -23,12 +23,13 @@ import { readFileSync } from 'node:fs';
 import { route, send, readBody, requireUser, clientIp, ApiError } from './_lib/http.js';
 import { callBudget } from './_lib/budget.js';   // (THE FIX PASS — S3 b)
 import { noteSeen } from './_lib/seen.js';
-import { ref, val, emulated, adminPids } from './_lib/fb.js';
-import { createHash } from 'node:crypto';
+import { ref, val, emulated, adminPids, fb } from './_lib/fb.js';
+import { createHash, randomBytes } from 'node:crypto';
 import { jaywalkSolo, jaywalkMatch, setAntiCheat as setJwAntiCheat } from './_lib/jaywalk.js';
 import { highriseSolo, highriseMatch, HIGHRISE_COUNTS, setAntiCheat as setHrAntiCheat } from './_lib/highrise.js';
 import { freefallSolo, freefallMatch, FREEFALL_COUNTS } from './_lib/freefall.js';
 import { sidewaysSolo, sidewaysMatch, sidewaysLive, sidewaysCalls, SIDEWAYS_COUNTS } from './_lib/sideways.js';   // (SIDEWAYS P4A — the solo run's proof node; its counting ON since THE GO-LIVE, Dec 6)   // (FREEFALL F4A — the solo run's proof node; its counting ON since THE GO-LIVE)
+import * as BB from './_lib/botblitz.js'; import { botblitzSolo, botblitzMatch } from './_lib/botblitz.js';   // (BOT BLITZ P4A — the solo run's log replayed; its GO + its END come in through THIS function: bbStart + bbEnd)
 import { overclockSolo, whyCode } from './_lib/overclock.js';   // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: the solo run's proof node judged — its matches stay host-graded)
 import { loVerdict, loMatchId } from './_lib/lightsout.js';   // (LIGHTS OUT P1 — THE NETWORK SPIKE: the lockstep log's replay; judged, shown in the lab only)
 import { goUids, firstGo, onTime, liveRetryMs, VERIFIED_SOLO } from '../js/core/proof.js';
@@ -41,7 +42,7 @@ import { pidOf, payeeOf } from './_lib/profiles.js';
 import { dedupePids } from '../js/core/progress.js';
 import { applyMatch, wouldApply, needsRetry, mergeOutcomes, MIN_MATCH_GAP_MS } from './_lib/stats.js';
 import { bumpPlayed } from './_lib/activity.js';
-import { extractMatch, unreportable, REPORT_GAMES, DEALER_GAMES, SOLO_OK, prismVerify, prismQuitWin, loneExtras, loneHeld, SW_BOARD, soloEmpty } from '../js/core/match-report.js';
+import { extractMatch, unreportable, REPORT_GAMES, DEALER_GAMES, SOLO_OK, prismVerify, prismQuitWin, loneExtras, loneHeld, SW_BOARD, BB_BOARD, soloEmpty } from '../js/core/match-report.js';
 import { ocRegrade } from '../js/games/overclock/regrade.js';
 import { ocBank } from './_lib/oc-banks.js';
 import { GAMES, MAX_PLAYERS } from '../js/config.js';
@@ -128,6 +129,7 @@ export const PROOF_GAMES = Object.freeze({
   // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: the SOLO run only — `match: null`: a room match of 2+ stays HOST-GRADED, checked by the server's
   //  re-grade (DROP_GUARD — trust-lists.js#SOLO_PROOF names the hybrid))
   overclock: Object.freeze({ node: PROOF_NODES.overclock, solo: overclockSolo, match: null, live: null, calls: null }),
+  botblitz: Object.freeze({ node: PROOF_NODES.botblitz, solo: botblitzSolo, match: botblitzMatch, live: null, calls: null }),   // (BOT BLITZ P4A: SOLO only — a record of two is refused: botblitzMatch)
 });
 // (THE FIX PASS — M1: a proof game missing here would be paid from the host's own game.results — for a solo run, the player's own claim. ONE
 //  guard at load (the /api tests import this file) + tests/proof-lists.test.mjs over the pure lists: every VERIFIED_SOLO id in every list)
@@ -143,17 +145,20 @@ export const highriseCounts = async () => { if (emulated()) { const t = await va
 export const freefallCounts = async () => { if (emulated()) { const t = await val('testFreefallCounts'); if (t === true || t === false) return t; } return FREEFALL_COUNTS; };
 /** SIDEWAYS P4A — THE SWITCH (api/_lib/sideways.js#SIDEWAYS_COUNTS — ON since THE GO-LIVE, Dec 6): the same rule, its own emulator flip `testSidewaysCounts` */
 export const sidewaysCounts = async () => { if (emulated()) { const t = await val('testSidewaysCounts'); if (t === true || t === false) return t; } return SIDEWAYS_COUNTS; };
+/** BOT BLITZ P4A — THE SWITCH: api/_lib/botblitz.js#BOTBLITZ_COUNTS (a deploy) · `switches/botblitz` = false in the database (at once, no deploy) · the emulators' flip `testBotblitzCounts` */
+export const botblitzCounts = async () => { if (emulated()) { const t = await val('testBotblitzCounts'); if (t === true || t === false) return t; } return BB.BOTBLITZ_COUNTS && (await val('switches/botblitz')) !== false; };
 /** the games behind a SWITCH → is its counting ON? · its board · its cards by their FEAT (the achievement's id → the feat's word — never an item's name: ITEM NAMES ONLY TO OWNERS) */
 export const SWITCHED = Object.freeze(Object.assign(Object.create(null), {   // (no inherited key: 'constructor' is no game)
   highrise: Object.freeze({ counts: highriseCounts, board: 'highrise-solo', cards: Object.freeze([['above-the-clouds', 'clouds'], ['top-of-the-world', 'top']]) }),
   freefall: Object.freeze({ counts: freefallCounts, board: 'freefall-solo', cards: Object.freeze([['splashdown', 'harbor'], ['terminal-velocity', 'terminal'], ['rock-bottom', 'bottom']]) }),
-  sideways: Object.freeze({ counts: sidewaysCounts, board: SW_BOARD, cards: Object.freeze([['gold-rush', 'goldrush'], ['shakedown', 'shakedown'], ['end-of-the-line', 'endofline']]) }),   // (P6: THE FRESH BOARD — v7 runs only · THE CARDS PASS: its three cards)
+  sideways: Object.freeze({ counts: sidewaysCounts, board: SW_BOARD, cards: Object.freeze([['gold-rush', 'goldrush'], ['shakedown', 'shakedown'], ['end-of-the-line', 'endofline']]) }),
+  botblitz: Object.freeze({ counts: botblitzCounts, board: BB_BOARD, cards: Object.freeze([]) }),   // (P6: THE FRESH BOARD — v7 runs only · THE CARDS PASS: its three cards)
 }));
 /** PURE — the WOULD-AWARD the phone is told while counting is OFF: the server's own judged row + what the counted path would have done.
  *  `row` = the server's result row { f, p, t, w, s, ft?, cut?, bad? } · `w` = stats.js#wouldApply's answer · `rec` = the board value */
 export function wouldAward(row, w, rec, gid = 'highrise') {
   const SW = SWITCHED[gid] || SWITCHED.highrise;
-  const r = row || {}, out = { floor: Math.max(0, Math.floor(Number(r.f) || 0)), ...(SW === SWITCHED.highrise ? { perfects: Math.max(0, Math.floor(Number(r.p) || 0)) } : {}), ...(SW === SWITCHED.sideways ? { corners: Math.max(0, Math.floor(Number(r.c) || 0)), perfects: Math.max(0, Math.floor(Number(r.p) || 0)) } : {}), cause: String(r.w || ''), ...(r.cut ? { cut: 1 } : {}) };   // (`perfects` is HIGH RISE's · SIDEWAYS: its corners + perfects)
+  const r = row || {}, out = { floor: Math.max(0, Math.floor(Number(r.f) || 0)), ...(SW === SWITCHED.highrise ? { perfects: Math.max(0, Math.floor(Number(r.p) || 0)) } : {}), ...(SW === SWITCHED.botblitz ? { score: Math.max(0, Math.floor(Number(r.s) || 0)) } : {}), ...(SW === SWITCHED.sideways ? { corners: Math.max(0, Math.floor(Number(r.c) || 0)), perfects: Math.max(0, Math.floor(Number(r.p) || 0)) } : {}), cause: String(r.w || ''), ...(r.cut ? { cut: 1 } : {}) };   // (`perfects` is HIGH RISE's · SIDEWAYS: its corners + perfects)
   if (r.bad) return { ...out, skip: `refused (${r.bad})` };
   if (!w || w.skip) return { ...out, skip: (w && w.skip) || 'not counted' };
   const pb = (w.pbs || []).find(p => p.b === SW.board);
@@ -539,6 +544,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   if (ex.gid === 'overclock' && ex.n < 2) for (const u of Object.keys(ex.rows)) if (ex.rows[u] && ex.rows[u].rec && ex.rows[u].sv !== 1) delete ex.rows[u].rec['overclock-quick'];
   // (OC10: the score THE SERVER graded rides the outcome — the solo end screen shows it, never the phone's own sum)
   if (ocScore != null && ex.gid === 'overclock' && ex.rows[uid] && ex.rows[uid].sv === 1) ex.rows[uid].sc = ocScore;
+  if (ex.gid === 'botblitz' && ex.rows[uid] && judged && !judged.bad) ex.rows[uid].sc = judged.s;   // (BOT BLITZ P4A: the number THE SERVER replayed)
   if (ocWhy && ex.gid === 'overclock' && ex.rows[uid]) ex.rows[uid].nc = ocWhy;   // (OC SOLO — BUG HUNT, Dec 22: why it is not counted — the end screen's one line)
 
   // (a uid with no profile is never given one here — it isn't counted: each phone makes its own profile when it joins)
@@ -667,6 +673,12 @@ export default route(['POST'], async (req, res) => {
     send(res, 200, await prismStart(uid, body, Date.now()), { 'Server-Timing': T.header() });
     return;
   }
+  if (body && (body.bbGo !== undefined || body.bbEnd !== undefined)) {
+    // (BOT BLITZ P4A: a run's GO + its END — the report's own budget)
+    if (!reportBudget(uid, Date.now(), clientIp(req))) { send(res, 200, { ok: false, code: 'slow_down', retry: true, retryAfter: 60_000 }); return; }
+    send(res, 200, body.bbGo !== undefined ? await bbStart(uid, body, Date.now()) : await bbEnd(uid, body, Date.now()), { 'Server-Timing': T.header() });
+    return;
+  }
   if (body && body.holdem) {
     // (THE HARDENING PASS — B9: the dealer keeps its own per-uid budget; + the ADDRESS's, so a fresh uid is no fresh budget)
     if (!dealerAddrBudget(null, Date.now(), clientIp(req))) { send(res, 429, { error: 'slow_down', message: 'Too many moves — wait a moment.' }, { 'Server-Timing': T.header() }); return; }
@@ -712,4 +724,62 @@ export async function prismStart(uid, body, now = Date.now()) {
   });
   if (t && t.committed) at = now;
   return { ok: true, at };
+}
+
+/**
+ * BOT BLITZ P4A — THE GO (docs/botblitz.md "THE PROOF"): POST /api/report { bbGo: matchId, code, rs } as the thumb goes down. The server checks the seat + the phone's RULES,
+ * stamps rooms/{CODE}/bb/{matchId}/{uid} = { go: its own now, sd: THE SEED, rs } ONCE and hands the seed out — the phone never makes a counted run's seed. No database rule
+ * names `bb`: no phone and no host can write it. `bbGo: ''` = HELLO (before the first touch: is this page on the server's rules?) — nothing is written. The answer carries the
+ * stamp signed (`tk`): a log that arrives when its room is gone proves itself with it (bbEnd). A second GO for the same match is refused, unless it is the same one asked
+ * again at once (its answer got lost): then the first stamp + the first seed are told again.
+ */
+const BB_MATCH = /^[a-z0-9]{3,16}$/;
+export async function bbStart(uid, body, now = Date.now()) {
+  if (Number(body.rs) !== BB.RULES) return { ok: false, code: 'old_rules', rs: BB.RULES };
+  if (body.bbGo === '') return { ok: true, rs: BB.RULES };
+  const code = String(body.code || ''), m = String(body.bbGo || '');
+  if (!/^[A-Z]{4}$/.test(code) || !BB_MATCH.test(m)) return { ok: false, code: 'no_match' };
+  const [id, seat, mine] = await Promise.all([val(`rooms/${code}/game/id`), val(`rooms/${code}/players/${uid}/name`), reportableGame('botblitz', uid)]);
+  if (id !== 'botblitz' || seat == null) return { ok: false, code: 'no_match' };
+  if (!mine) return { ok: false, code: 'not_reportable' };
+  if (await val(`results/${code}_${m}/st`)) return { ok: false, code: 'again' };
+  const seed = `r${randomBytes(8).toString('hex').slice(0, 12)}`;
+  let G = null;
+  await ref(`rooms/${code}/bb`).transaction(cur => { G = BB.goStep(cur, { m, uid, seed, now }); return G.next; });
+  if (!G || (G.again && (G.node.l || now - G.node.go > BB.GO_AGAIN_MS))) return { ok: false, code: 'again' };
+  const { go, sd, rs } = G.node;
+  return { ok: true, seed: sd, go, rs, tk: BB.ticketOf(fb().pepper, { code, m, uid, go, sd, rs }) };
+}
+/** how long a log may be on its way (a phone off for days): its run is HELD by then (THE CLOCK), its day is the day it was played on */
+export const BB_LATE_MS = 7 * 86_400_000;
+/**
+ * BOT BLITZ P4A — THE END: { bbEnd: matchId, code, l: the packed log, t: its ticks, w: its word, go, sd, rs, tk }, once, 200 KB at most. The log goes onto the run's own node
+ * with the server's time of arrival; the normal report that follows replays it (api/_lib/botblitz.js#judge). THE ROOM IS GONE (no signal at the end, the page closed, `o` =
+ * the phone was told so): the signed stamp stands for the node — the run is judged HERE and what may be credited is left where the report finds a checked match
+ * (results/{key}, 'retry' — THE DROP A's held extract). Twice = the first one stands.
+ */
+export async function bbEnd(uid, body, now = Date.now()) {
+  const code = String(body.code || ''), m = String(body.bbEnd || ''), E = BB.endOf(body);
+  if (!/^[A-Z]{4}$/.test(code) || !BB_MATCH.test(m)) return { ok: false, code: 'no_match' };
+  if (!E) return { ok: false, code: 'bad_log' };
+  const path = `rooms/${code}/bb/${m}/${uid}`;
+  if (!body.o && Number(await val(`${path}/go`)) > 0) {
+    let again = false, gone = false;
+    await ref(path).transaction(cur => { again = false; gone = !cur; if (!cur) return cur; if (cur.l != null) { again = true; return undefined; } return { ...cur, ...E, at: now }; });
+    if (!gone) return { ok: true, ...(again ? { again: 1 } : {}) };
+  }
+  const go = Number(body.go), sd = String(body.sd || ''), rs = Number(body.rs), key = `${code}_${m}`;
+  if (!BB.ticketOk(fb().pepper, body.tk, { code, m, uid, go, sd, rs })) return { ok: false, code: 'no_match' };
+  if (await val(`results/${key}/st`)) return { ok: true, again: 1 };
+  // (its first arrival is the one that counts for THE CLOCK, when the node still has it)
+  const kept = await val(path), node = kept && kept.l != null ? kept : { go, sd, rs, ...E, at: now }, at = Math.min(now, go + BB.lengthMs(node.t));
+  if (now - at > BB_LATE_MS || at < Number((await val(RESET_AT)) || 0)) return { ok: false, code: 'too_old' };
+  if (!(await reportableGame('botblitz', uid))) return { ok: false, code: 'not_reportable' };
+  if (!(await botblitzCounts())) return { ok: false, code: 'off' };
+  const pid = await payeeOf(uid, at);
+  if (!pid) return { ok: false, code: 'no_profile' };
+  const J = BB.botblitzSolo({ matchId: m, uid, node }), ex = extractMatch(J.game, {});
+  if (!J.v.ok) console.warn('botblitz run refused', key, J.v.why); else if (ex.rows[uid]) ex.rows[uid].sc = J.v.R.score;
+  await claimTx(`results/${key}`, cur => (cur ? undefined : { st: 'retry', at: now, g: 'botblitz', by: uid, xs: JSON.stringify({ ex, pids: { [uid]: pid }, at, win: null, src: 'ticket' }) }));
+  return { ok: true, late: 1 };
 }

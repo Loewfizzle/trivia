@@ -27,6 +27,7 @@ const LOADERS = {
   jaywalk: () => import('./jaywalk/index.js'),
   highrise: () => import('./highrise/index.js'),
   freefall: () => import('./freefall/index.js'),
+  botblitz: () => import('./botblitz/index.js'),   // (P4A — hidden)
   sideways: () => import('./sideways/index.js'),   // (P4A — hidden: the owner's live test)
 };
 export const GAME_IDS = Object.freeze(Object.keys(LOADERS));

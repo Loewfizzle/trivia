@@ -4,6 +4,7 @@
 //   SWITCHES   ?zone=1 … 7 (a REAL run from that zone's minute, with a fitting army + the rifle) · ?show=stop|ride (just before the mothership comes) · ?show=storm|ufo|brute|armor (just before the rock storm · THE UFO's first missile · a MINIGUN gate with THE BRUTE behind it · a sure hit on the leader, then a mothership that mends him) · P3E: ?show=avalanche|rampage|door|mega|slam|missiles (the shout · one right pick before the frame is full · the brute with the door · MEGA BOT's pod: with the laser, the ground slam, the missile storm) · P3F: ?show=boss (one beat before his SHIELD pod, about 40 bots) | core (both claws gone, the MEGA LASER next) | overtime (just after a win) | ends (every end card, a tap for the next) · P3G: ?show=wall (THE WALL ahead, the army the course expects there); ?count=N = the army there · ?weapon=laser|slam|missiles (with ?pod=mega) · ?count=N (the army at the start) · ?gun=pistol|rifle|minigun · ?pod=rockets|shield|arc|mega (starts with it) · ?enemy=blob|ufo|
 //              brute|rogues|rock|steel|laser|avalanche|door|both|wall (a course of only that one; 40 bots + a rifle unless told) · ?seed=<word> (bb-test-2 = the tour, bb-test-1 = P1's) · ?slow=1 ·
 //              ?stress=300 | combat (it plays itself for ever) · ?fps=1 (the readout) · ?auto=1 (the careful bot; =worst the wrong gates; =still nobody steers) ·
+//              ?rival=1 (a made-up BILL just above you: his countdown in the run, his line on the end card; never YOUR BEST) ·
 //              ?sound=0 (silent, this visit) · ?tier=0|1|2 · ?dpr=N · ?bloom=0 · ?open=0 · ?panel=1
 import { h } from '../../ui/dom.js';
 import { installAudio, audioHushed } from '../../audio/engine.js';
@@ -30,6 +31,9 @@ const opt = {
   slow: q.get('slow') === '1', stress: q.get('stress') === 'combat' ? 'combat' : q.has('stress') ? whole('stress', 1, COUNT_MAX) || 300 : 0, fps: q.get('fps') === '1',
   auto: word('auto', ['worst', 'still']) || q.get('auto') === '1', seed: enemy ? ONLY + enemy : /^[a-z0-9-]{1,24}$/i.test(q.get('seed') || '') ? q.get('seed') : null, tier: whole('tier', 0, 2), dpr: Number(q.get('dpr')) || 0, bloom: q.get('bloom') !== '0', jump: q.get('open') === '0',
 };
+/** THE NEXT RIVAL without a server (?rival=1): a table of made-up names, the first one near enough for any run */
+const RIVALS = Object.freeze({ best: 2400, friends: [{ n: 'BILL', v: 3000 }, { n: 'KIM', v: 9000 }, { n: 'SAM', v: 26000 }], world: [], alone: false });
+if (q.get('rival') === '1') opt.people = () => RIVALS;
 
 // ---- THE SOUND (docs/botblitz.md "THE SOUND"): the site's own engine (the first touch wakes it, its slider + mute rule above this page) + the game's player on it.
 // Polish: whatever fails here, the game plays the same, silent
@@ -68,6 +72,7 @@ const panel = h('div.bb-panel', { id: 'bb-panel', hidden: q.get('panel') !== '1'
   group('THE BOSS', link('THE BOSS', { show: 'boss', zone: null, count: null, seed: null, enemy: null, stress: null }), link('BOSS, 400 BOTS', { show: 'boss', zone: null, count: '400', seed: null, enemy: null, stress: null }), link('HIS CORE', { show: 'core', zone: null, count: null, seed: null, enemy: null, stress: null }), link('OVERTIME', { show: 'overtime', zone: null, count: null, seed: null, enemy: null, stress: null }), link('END CARDS', { show: 'ends', zone: null, count: null, seed: null, enemy: null, stress: null })),
   group('THE AVALANCHE', link('AVALANCHE', { show: 'avalanche', zone: null, count: null, seed: null, enemy: null, stress: null }), link('RAMPAGE', { show: 'rampage', zone: null, count: null, seed: null, enemy: null, stress: null }), link('THE DOOR', { show: 'door', zone: null, count: null, seed: null, enemy: null, stress: null })),
   group('MEGA BOT', link('LASER', { show: 'mega', zone: null, count: null, seed: null, enemy: null, stress: null }), link('GROUND SLAM', { show: 'slam', zone: null, count: null, seed: null, enemy: null, stress: null }), link('MISSILE STORM', { show: 'missiles', zone: null, count: null, seed: null, enemy: null, stress: null })),
+  group('NEW: THE RIVAL', link('BILL AHEAD', { rival: '1', show: null }), link('NOBODY', { rival: null }), link('END CARDS', { show: 'ends', rival: null })),
   group('THE HUNT', link('ROCK STORM', { show: 'storm', count: null, seed: null, enemy: null, stress: null }), link('STORM, 500 BOTS', { show: 'storm', count: '500', seed: null, enemy: null, stress: null })),
   group('COURSE', link('RANDOM', { seed: null, enemy: null }), link('THE TOUR', { seed: TOUR_SEED, enemy: null, zone: null, show: null }), link('GATES ONLY', { seed: 'bb-test-1', enemy: null, zone: null, show: null })),
   group('ONE THING', ...ENEMIES.map((e, i) => link(['GREEN', 'UFO', 'BRUTE', 'MAGENTA'][i], { enemy: e.id, seed: null })), link('ROCKS', { enemy: 'rock', seed: null }), link('GRAY ROCKS', { enemy: 'steel', seed: null }), link('LASER GATES', { enemy: 'laser', seed: null })),

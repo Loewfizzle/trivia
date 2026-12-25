@@ -24,16 +24,30 @@ let busy = false;
 
 export const matchKey = (code, matchId) => `${code}_${matchId}`;
 
-export function queueReport(code, game) {
+/**
+ * BOT BLITZ P4A — A PARCEL: something the server needs BEFORE it can check a match (the run's packed steering log — api/report.js#bbEnd). It is written down first, so a lost
+ * signal, a locked phone or a closed page never loses it; it goes out ahead of its report, stays until the report is ANSWERED, and is sent once more, marked `o`, when the
+ * server says the room can't be checked any more (the parcel then proves itself). One match, one parcel, one result.
+ */
+const PARCEL = k => `parcel:${k}`;
+export function keepParcel(k, body) { try { localStorage.setItem(PARCEL(k), JSON.stringify(body)); } catch { /* private mode: it goes from memory */ } parcels.set(k, body); }
+const parcels = new Map();
+export function parcelOf(k) { if (parcels.has(k)) return parcels.get(k); try { return JSON.parse(localStorage.getItem(PARCEL(k)) || 'null'); } catch { return null; } }
+function dropParcel(k) { parcels.delete(k); try { localStorage.removeItem(PARCEL(k)); } catch { /* fine */ } }
+const mark = (k, o) => { const q = loadQueue(), x = q.find(y => y.k === k); if (x) { Object.assign(x, o); saveQueue(q); } };
+
+/** `wait` (a parcel's match): its report waits that long for the room's own end — the podium's call lets it go at once */
+export function queueReport(code, game, { wait = 0 } = {}) {
   if (!code || !game || !game.matchId) return;
   const k = matchKey(code, game.matchId);
-  const q = loadQueue();
-  if (q.some(x => x.k === k) || loadDone().includes(k)) return;
+  const q = loadQueue(), have = q.find(x => x.k === k);
+  if (have && have.hold && !wait) { have.hold = 0; have.next = 0; have.at = Date.now(); saveQueue(q); countMatch(); flush(); return; }
+  if (have || loadDone().includes(k)) return;
   let snap = null;
   try { const s = JSON.stringify(game); if (s.length < SNAP_MAX) snap = JSON.parse(s); } catch { snap = null; }
-  q.push({ k, code, matchId: game.matchId, snap, at: Date.now(), n: 0, next: 0 });
+  q.push({ k, code, matchId: game.matchId, snap, at: Date.now(), n: 0, next: wait ? Date.now() + wait : 0, ...(wait ? { hold: 1 } : {}) });
   saveQueue(q);
-  countMatch();
+  if (!wait) countMatch();
   flush();
 }
 
@@ -55,11 +69,13 @@ function done(k) {
   const d = loadDone().filter(x => x !== k);
   d.push(k);
   saveDone(d.slice(-60));
+  dropParcel(k);
   saveQueue(loadQueue().filter(x => x.k !== k));
   // (CITY F — A QUEUED REPORT's PROOF: a room kept for this report (room.js — its last one out left while it was queued) closes now)
   if (globalThis.__nsSweepKept) globalThis.__nsSweepKept();
 }
 
+const GONE = new Set(['unverifiable', 'too_old', 'not_in_match', 'not_reportable']);
 const backoff = n => Math.min(5 * 60_000, 2500 * 2 ** n);
 
 const SETTLE_MAX_MS = 60_000;
@@ -69,14 +85,22 @@ export async function flush(force = false) {
   try {
     await firebaseReady;
     for (const item of loadQueue()) {
-      if (!force && item.next > Date.now()) continue;
+      const box = parcelOf(item.k), post = box && !item.ps;
+      if (!force && item.next > Date.now() && !post) continue;
       try {
+        if (post) {
+          const p = await api('report', { ...box, ...(item.po ? { o: 1 } : {}) });
+          if (p.ok === false && p.retry) throw Object.assign(new Error(p.code), { status: 429, after: p.retryAfter || 0 });
+          mark(item.k, { ps: 1 });
+          if (!force && item.next > Date.now()) { const now1 = loadQueue().find(x => x.k === item.k); if (!now1 || now1.next > Date.now()) continue; }
+        }
         const r = await api('report', { code: item.code, matchId: item.matchId, snap: item.snap || undefined });
         // (M4: "count it in a moment" — a player of this match was credited < 45 s ago: resend after the server's retryAfter, at most RETRY_MAX times)
         // (THE CONSOLE FIX: 'still_live' — a run of the match is still going; the SERVER's cap ends that wait, so it never uses up the tries)
         if (r.ok === false && r.retry && r.retryAfter > 0 && r.code === 'still_live') throw Object.assign(new Error(r.code), { status: 425, after: Math.min(60_000, r.retryAfter), live: true });
         if (r.ok === false && r.retry && r.retryAfter > 0 && (item.w || 0) < RETRY_MAX) throw Object.assign(new Error(r.code), { status: 425, after: Math.min(5 * 60_000, r.retryAfter), sv: r.code === 'too_soon' });   // (sv: the server holds this match CHECKED in results/{key} — its resend needs no room: room.js#leaveRoom)
         if (r.ok === false && r.retry && !(r.retryAfter > 0)) throw Object.assign(new Error(r.code), { status: 425 });   // still settling: soon
+        if (r.ok === false && box && !item.po && GONE.has(r.code)) { mark(item.k, { ps: 0, po: 1, next: 0 }); continue; }   // (the room can't tell any more: the parcel can)
         done(item.k);
         deliver(item.k, r.ok === false ? { none: true, error: r.code } : Array.isArray(r.why) && r.why.length ? { ...(r.outcome || { none: true }), rjw: r.why.slice(0, 4) } : r.outcome || { none: true });   // (SIDEWAYS FIX A — S7: why a run was kept off THE BOARD)
       } catch (e) {

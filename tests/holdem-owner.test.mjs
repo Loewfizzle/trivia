@@ -45,7 +45,7 @@ test('only the radio gate sets it (an OWNER role — never the crew); only the r
   const taps = src('js/screens/title-taps.js');
   assert.equal((taps.match(/isOwnerTest\(/g) || []).length, 3, 'the shelf\'s list, its · TEST mark, the sign\'s tap — nothing else');
   const rc = src('js/screens/room-city.js');
-  assert.match(rc, /GAMES\.filter\(g => g\.playable \|\| \(asHost && isOwnerTest\(g\.id\)\)\)/, 'the host’s list only');
+  assert.match(rc, /GAMES\.filter\(g => \(g\.playable \|\| \(asHost && isOwnerTest\(g\.id\)\)\) && !\(META\[g\.id\] && META\[g\.id\]\.SOLO_ONLY\)\)/, 'the host’s list only');
   assert.match(rc, /'TEST'/);
 });
 

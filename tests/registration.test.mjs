@@ -26,9 +26,14 @@ export const FREEFALL_WAITS = Object.freeze({});   // (FREEFALL's GO-LIVE, Nov 2
 /** SIDEWAYS P4A — THE HIDDEN CARTRIDGE (being built): what it does not have YET, each with the pass that gives it (HOW TO PLAY is IN — ui/help.js
  *  RULES.sideways + its tab 'SW') */
 export const SIDEWAYS_WAITS = Object.freeze({});   // (THE GO-LIVE, Dec 6 — SIDEWAYS P5: its tile, its board tab + its smoke start are in: no waits left)
-const WAITS = Object.freeze({ jaywalk: JAYWALK_WAITS, highrise: HIGHRISE_WAITS, freefall: FREEFALL_WAITS, sideways: SIDEWAYS_WAITS });
+/** BOT BLITZ P4A — THE HIDDEN CARTRIDGE (being built): what it does not have YET, each with the pass that gives it */
+export const BOTBLITZ_WAITS = Object.freeze({
+  boardtab: 'the go-live pass — its tab is in HIDDEN_TABS (the owner’s phone only) until then',
+  smoke: 'the go-live pass — its smoke start (its own browser run: tests/integration/e2e-botblitz.mjs)',
+});
+const WAITS = Object.freeze({ botblitz: BOTBLITZ_WAITS, jaywalk: JAYWALK_WAITS, highrise: HIGHRISE_WAITS, freefall: FREEFALL_WAITS, sideways: SIDEWAYS_WAITS });
 /** a live node only the SERVER writes (rules: .write false) — not a player node, never in the wipe list (its dealer clears it) */
-const SERVER_LIVE = Object.freeze({ holdem: "HOLD'EM's public table — rooms/{CODE}/holdem, written by THE DEALER (api/_lib/holdem-store.js) only" });
+const SERVER_LIVE = Object.freeze({ holdem: "HOLD'EM's public table — rooms/{CODE}/holdem, written by THE DEALER (api/_lib/holdem-store.js) only", bb: 'BOT BLITZ — rooms/{CODE}/bb, the runs THE SERVER stamped (api/report.js#bbStart): no database rule names it, only the server writes + prunes it' });
 
 /** every place ONE game must be registered in → [[key, what is missing]] */
 async function gaps(g) {
@@ -55,7 +60,7 @@ async function gaps(g) {
   if (!REPORT_GAMES.includes(id) && !DEALER_GAMES.includes(id)) miss('report', 'core/match-report.js — STANDINGS (the shared report) or DEALER_GAMES (its own dealer)');
   if (meta && meta.SOLO === true && !SOLO_OK[id]) miss('solo', 'match-report.js SOLO_OK — a SOLO meta without it: PLAY NOW works, then the server refuses the run');
   if (REPORT_GAMES.includes(id) && !proofs[id]) miss('proof', 'api/report.js PROOF_TREES — a reported game\'s proof of play (else the seat rule silently)');
-  for (const n of proofs[id] || []) if (!PROOF_NODE_LIST.includes(n)) miss('proofnode', `registry.js PROOF_NODE_LIST lacks '${n}' (its proof tree — wiped at the wrong time)`);
+  for (const n of proofs[id] || []) if (!PROOF_NODE_LIST.includes(n) && !SERVER_LIVE[n]) miss('proofnode', `registry.js PROOF_NODE_LIST lacks '${n}' (its proof tree — wiped at the wrong time)`);
   const lp = /export const livePaths = [^\n]*/.exec(idx);
   if (!lp) miss('live', 'index.js livePaths');
   else for (const n of [...lp[0].matchAll(/[`']([a-z]+)(?:\/|')/g)].map(x => x[1])) if (!ALL_PLAYER_NODES.includes(n) && !NEW_PLAYER_NODES.includes(n) && !SERVER_LIVE[n]) miss('live', `a livePaths node '${n}' outside ALL_PLAYER_NODES / NEW_PLAYER_NODES — never wiped`);
@@ -75,9 +80,7 @@ test('T1 — every playable game is registered in EVERY place the console, the s
 });
 
 test('JAYWALK H1 — a game BEING BUILT (a `preview` row) is registered in the same places — minus its ONE named list of waits, each with its pass; none of them stale', async () => {
-  assert.deepEqual(BUILDING.map(g => g.id), [], 'NO game is being built (SIDEWAYS went live Dec 6 — P5; FREEFALL Nov 28)');
-  // (THE CLOSE's REVIEW: with no `preview` row the loop below checks nothing ON PURPOSE — SIDEWAYS P4A brings it back; the playable
-  //  games pass the full check above, HIGH RISE + FREEFALL among them)
+  assert.deepEqual(BUILDING.map(g => g.id), ['botblitz'], 'BOT BLITZ is being built (P4A, Dec 25 — hidden: the owner’s phone only)');
   assert.ok(['highrise', 'freefall', 'sideways'].every(id => GAMES.some(g => g.id === id && g.playable)), 'HIGH RISE + FREEFALL + SIDEWAYS are checked as playable games now');
   for (const g of BUILDING) {
     const waits = WAITS[g.id] || {}, found = await gaps(g), keys = new Set(found.map(x => x[0]));

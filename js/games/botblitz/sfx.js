@@ -15,6 +15,8 @@ export const urlOf = name => new URL(`${name}.mp3?v=${SET_V}`, DIR).href;
 /** the site's engine · its beds through their hub (THE STALE-MODULE RULE: a game's chunk may be newer than the page that loads it) */
 const ENGINE = { getContext, getSfxBus, isUnlocked, onRebuild, onUnlock, onHush, holdBed: b => globalThis.__nsAudioBeds(b), effects: () => !settings.sfxOff && settings.sfx > 0 };
 const NAMES = Object.keys(SET), STOP_S = 0.05;
+/** at the game's start on the site (index.js#preload): every file's bytes into the browser's cache — nothing decoded, no player yet (all of them: ~1.2 MB, once) */
+export const fetchSounds = () => Promise.all(NAMES.map(n => fetch(urlOf(n)).then(r => r.arrayBuffer()).then(() => 1, () => 0)));
 /** decode one file's bytes on a context that never sounds */
 function offline() {
   const OAC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext, c = OAC ? new OAC(1, 1, 44100) : null;

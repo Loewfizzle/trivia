@@ -246,6 +246,10 @@ export const CREDITS = [
   { game: 'freefall', group: 'FREEFALL', title: 'The blaze’s flames + the breakthroughs’ sprites', by: 'Particle Pack by Kenney Vleugels (kenney.nl) — eleven of its sprites, greyscale', licence: 'CC0 1.0', link: 'https://kenney.nl/assets/particle-pack' },
   { game: 'freefall', group: 'FREEFALL', title: 'The seabed', by: 'Ground 055 S (colour + normal) by ambientCG (Lennart Demes)', licence: 'CC0 1.0', link: 'https://ambientcg.com/view?id=Ground055S' },
   { game: 'freefall', group: 'FREEFALL', title: 'The shaft’s walls, the rooftop, the roof below + its city, the title', by: 'Made for NEON SPEAKEASY with Grok Imagine (xAI)', licence: 'AI-generated — made for NEON SPEAKEASY', link: 'https://x.ai/' },
+  // BOT BLITZ (P4A — every asset it ships: assets/botblitz/**/CREDITS.md; `game`: shown where the game may be played — the owner's phone while it is hidden)
+  { game: 'botblitz', group: 'BOT BLITZ', title: 'The hero bot, the UFO, the brute, the supply pod, the mothership, MEGA BOT, the boss', by: '3D models generated with Meshy — made small for the phone, recoloured (the boss repainted) here', licence: 'AI-generated — made for NEON SPEAKEASY', link: 'https://www.meshy.ai/' },
+  { game: 'botblitz', group: 'BOT BLITZ', title: 'The seven skies', by: 'Made for NEON SPEAKEASY with Grok (xAI)', licence: 'AI-generated — made for NEON SPEAKEASY', link: 'https://x.ai/' },
+  { game: 'botblitz', group: 'BOT BLITZ', title: 'The sounds + the announcer', by: 'Made with ElevenLabs sound effects + voices — trimmed, levelled', licence: 'ElevenLabs Starter plan — commercial licence', link: 'https://elevenlabs.io/sound-effects' },
   // SIDEWAYS (P4A — every asset it SHIPS: assets/sideways/**/CREDITS.md; `game`: shown where the game is playable — the owner's phone while it
   //  is hidden). FOUR are CC BY — the attribution is REQUIRED: the car (3.0), a backfire pop (4.0), the pop-up headlights (4.0), YOUR BEST
   //  (JAYWALK's new-best, 4.0); the CC0 lines are a thank-you.

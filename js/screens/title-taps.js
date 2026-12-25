@@ -225,7 +225,8 @@ export function createTaps(T) {
     const runs = solo && Array.isArray(mod.SOLO_RUNS) ? mod.SOLO_RUNS : null;   // (PD-6 — TWO SOLO BUTTONS: the cartridge's solo list, from its meta)
     let mins = null;
     try { mins = mod.estimateMinutes ? mod.estimateMinutes(mod.DEFAULT_SETTINGS || {}) : null; } catch { mins = null; }
-    return { solo, runs, players: `${playersLine(solo, min, MAX_PLAYERS)} PLAYERS`, mins: mins ? `≈ ${Math.round(mins)} MIN` : null };
+    const only = !!(META[g.id] && META[g.id].SOLO_ONLY);   // (BOT BLITZ P4A)
+    return { solo, runs, only, players: only ? 'SOLO' : `${playersLine(solo, min, MAX_PLAYERS)} PLAYERS`, mins: mins ? `≈ ${Math.round(mins)} MIN` : null };
   }
   // (the game's neon mark: ui/mark-svg.js — ONE builder, shared with the room's PICK A GAME)
 
@@ -265,7 +266,7 @@ export function createTaps(T) {
     const m = meta(g);
     let sheet = null;
     const close = () => { if (sheet) sheet.close(); };
-    const A = cardActions({ solo: m.solo, runs: m.runs, inRoom: !!state.code, host: isHost() });
+    const A = cardActions({ solo: m.solo, runs: m.runs, only: m.only, inRoom: !!state.code, host: isHost() });
     const act = (id, mode = null) => () => {
       if (id === 'solo') { close(); playSolo(g.id, mode ? { settings: { mode } } : {}); return; }   // (PD-6: a solo button's mode)
       if (id === 'friends') { close(); friends(g); return; }

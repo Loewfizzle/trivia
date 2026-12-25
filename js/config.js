@@ -81,6 +81,7 @@ export const GAMES = [ // lobby order
   { id: 'highrise', name: 'HIGH RISE', theme: 'highrise', tag: 'STACK THE TOWER', blurb: 'One tap drops each slab. Tallest tower wins.', playable: true, live: '2026-11-20' },   // (PLAYABLE since THE GO-LIVE, Nov 20; off the signs: harbor-neon.js#SIGN_HOLD)
   { id: 'freefall', name: 'FREEFALL', theme: 'freefall', tag: 'FALL AS DEEP AS YOU CAN', blurb: 'Drag to spin the tower. Drop through the gaps. Deepest fall wins.', playable: true, live: '2026-11-28' },   // (PLAYABLE since THE GO-LIVE, Nov 28 — docs/freefall.md; off the signs: harbor-neon.js#SIGN_HOLD)
   { id: 'sideways', name: 'SIDEWAYS', theme: 'sideways', tag: 'DRIFT THE HARBOR HIGHWAY', blurb: 'Hold a side to drift. Stay on the road. Most corners wins.', playable: true, live: '2026-12-06' },   // (PLAYABLE since THE GO-LIVE, Dec 6 — SIDEWAYS P5; docs/sideways.md "GO-LIVE (P5)")
+  { id: 'botblitz', name: 'BOT BLITZ', theme: 'botblitz', tag: 'LEAD THE BOTS', blurb: 'Drag left or right. Shoot the gates up, grow your army. Best score wins.', playable: false, preview: true },   // (BOT BLITZ P4A — HIDDEN: the owner's phone only until its go-live; docs/botblitz.md "THE GAME")
 ];
 /** THE FROZEN games (not playable, not being built) — ONE list; its notes: docs/harbor/boot-headers.md "js/config.js" */
 export const FROZEN_IDS = Object.freeze(GAMES.filter(g => !g.playable && !g.preview && !g.daily).map(g => g.id));

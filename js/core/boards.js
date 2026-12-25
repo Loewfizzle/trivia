@@ -8,7 +8,7 @@ import { POINT_DAILIES, MIN_DAYS } from './daily-points.js';
 export const PERIODS = ['week', 'all'];
 export const MIN_WR_GAMES = 10;     // win rate shows only after this many games of that game
 
-const rec = (id, label, fmt, opts = {}) => ({ id, kind: 'record', label, fmt, dir: opts.dir || 1, short: opts.short || label, unit: opts.unit || '', ...(opts.both ? { both: true } : {}), ...(opts.avg ? { avg: opts.avg } : {}) });   // (CITY PART 1 — `both`: a SOLO run and a ROOM match share this ONE board: match-report.js#soloBoard)
+const rec = (id, label, fmt, opts = {}) => ({ id, kind: 'record', label, fmt, dir: opts.dir || 1, short: opts.short || label, unit: opts.unit || '', ...(opts.both ? { both: true } : {}), ...(opts.near ? { near: true } : {}), ...(opts.avg ? { avg: opts.avg } : {}) });   // (CITY PART 1 — `both`: a SOLO run and a ROOM match share this ONE board: match-report.js#soloBoard)
 const car = (id, label, opts = {}) => ({ id, kind: 'career', label, fmt: opts.fmt || 'int', dir: 1, short: opts.short || label, stat: opts.stat, min: opts.min || 0, ...(opts.tie ? { tie: opts.tie } : {}), ...(opts.note ? { note: opts.note } : {}), ...(opts.week ? { week: opts.week, all: opts.all || label } : {}) });
 
 // per game: records (pure skill) and career (activity + winning). `stat` = the career counter in pstats/g/{game}.
@@ -34,6 +34,9 @@ export const GAME_BOARDS = {
   // again (the name = js/games/sideways/lines.js#BOARD — tests/sideways-board.test.mjs holds every copy to it); `sideways-v14` RETIRED, its rows
   // carried in once (api/_lib/sw-carry.js — each player's best kept)
   sideways: { records: [rec('sideways-v13', 'MOST CORNERS', 'int', { short: 'CORNERS', avg: { days: 14, min: 5 }, both: true })], career: [] },   // (P4A; counted since THE GO-LIVE, Dec 6; the AVERAGE as JAYWALK's — docs/sideways.md "THE BOARD + AVG")   // (F4A — hidden; the AVERAGE as JAYWALK's: docs/freefall.md)
+  // BOT BLITZ (P4A — hidden until its go-live): ONE board, BEST SCORE. Its id carries the game's RULES (js/games/botblitz/lines.js#BOARD): every change of the rules starts a
+  // fresh board and the old id goes into RETIRED_BOARDS (tests/botblitz-lines.test.mjs holds the two together). `near` = the list opens on YOUR row, the player above you in sight (board/view.js)
+  botblitz: { records: [rec('botblitz-r11', 'BEST SCORE', 'int', { both: true, near: true })], career: [], tab: ['botblitz-r11'] },
   // CITY PART 1 — OVERCLOCK = ONE BOARD (the owner, Nov 19: "the whole overclock board menus and categories is complicated and weird — simplify"):
   //  BEST QUICK RUN — a QUICK run of all six (`both`: the solo lane keeps the id — but THE FIX PASS S4: api/report.js writes it for ROOM matches
   //  with 2+ verified players only), the plausibility bound, a 0 never a record, DUMB LUCK's points left out

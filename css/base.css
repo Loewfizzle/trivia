@@ -115,6 +115,10 @@
   --accent: #9a5cff; --accent-2: #36e3ff; --accent-ink: #12052b;
   --accent-soft: rgba(154, 92, 255, 0.12); --accent-glow: rgba(118, 20, 245, 0.45);
 }
+[data-theme='botblitz'] { /* BOT BLITZ (P4A): the leader's cyan + his drop of gold */
+  --accent: #22d3f5; --accent-2: #ffc23d; --accent-ink: #04121c;
+  --accent-soft: rgba(34, 211, 245, 0.12); --accent-glow: rgba(34, 211, 245, 0.42);
+}
 [data-theme='highrise'] { /* HIGH RISE (S4A): its sign's hot pink (HIGH) over cyan (RISE) on the night glass */
   --accent: #ff4fd8; --accent-2: #35e3ff; --accent-ink: #14061a;
   --accent-soft: rgba(255, 79, 216, 0.12); --accent-glow: rgba(255, 79, 216, 0.42);

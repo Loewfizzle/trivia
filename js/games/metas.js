@@ -96,4 +96,9 @@ export const META = Object.freeze({
     cleanSettings: () => ({}), OPTIONS: [], estimateMinutes: () => 3, chatLocked: runLocked,
     scoreLine: s => { const c = Math.floor(Math.max(0, Number(s) || 0) / 1e4); return `${c} ${c === 1 ? 'CORNER' : 'CORNERS'}`; },   // (daily.js#swScore)
   }),
+  // BOT BLITZ (P4A — hidden, SOLO ONLY: docs/botblitz.md)
+  botblitz: Object.freeze({
+    DEFAULT_SETTINGS: {}, SOLO: true, SOLO_ONLY: true, MUSIC: 'mood:late', BANNER_NAME: 'BOT BLITZ', LOOKS: ['night'], ACCENT: '#22d3f5',
+    cleanSettings: () => ({}), OPTIONS: [], estimateMinutes: () => 3, chatLocked: runLocked,
+  }),
 });

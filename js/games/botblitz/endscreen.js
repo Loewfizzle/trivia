@@ -40,8 +40,8 @@ export function recordLine({ score, best = 0, isNew = false, was = 0, counts = t
 export const titleOf = (by, boss = 0) => (boss === 2 ? 'BOSS DESTROYED' : boss === 1 ? 'REACHED THE BOSS' : causeOf(by));
 
 /** the card, built once: fill({ score, ticks (how long the run was), peak, place, by, best, isNew, was, counts, boss, fight, overtime }) → show() / hide() · onAgain · the CITY link goes home */
-export function endCard({ onAgain }) {
-  let t = 0; const word = h('span', 'SHARE'), share = h('button.final-link', { type: 'button', 'aria-label': 'Share — comes with the full game', onclick: () => { word.textContent = 'SOON'; clearTimeout(t); t = setTimeout(() => { word.textContent = 'SHARE'; }, 1400); } }, icon('share'), word);
+export function endCard({ onAgain, onCity = null }) {
+  let t = 0, turn = 0; const word = h('span', 'SHARE'), share = h('button.final-link', { type: 'button', 'aria-label': 'Share — comes with the full game', onclick: () => { word.textContent = 'SOON'; clearTimeout(t); t = setTimeout(() => { word.textContent = 'SHARE'; }, 1400); } }, icon('share'), word);
   const cause = h('div.bb-fin-cause.fn-line', { style: { '--fn': NEON.line[0], '--fn-g': NEON.line[1] } }, 'DIVIDED AWAY'), score = h('b', '0'), best = h('div.bb-fin-best', 'NEW RECORD'), time = h('b', '0:00'), place = h('b', 'DEEP SPACE'), peak = h('b', '0');
   const again = h('button.final-bar', { type: 'button', onclick: () => onAgain() }, icon('again'), h('span.final-bar-t', 'PLAY AGAIN'));
   const el = h('div.bb-final', { 'aria-hidden': 'true', inert: '', style: { '--fin': ACCENT, '--fin-ink': ACCENT_INK } }, h('div.bb-fin',
@@ -49,18 +49,23 @@ export function endCard({ onAgain }) {
     h('div.bb-fin-n', score), best,
     h('div.bb-fin-time', h('span', 'TIME '), time),
     h('div.bb-fin-two', place, h('i', { 'aria-hidden': 'true' }), h('span', 'BIGGEST ARMY '), peak),
-    h('div.bb-fin-go', again), h('div.final-links', share, h('i.final-div', { 'aria-hidden': 'true' }), h('a.final-link', { href: '/' }, icon('city'), h('span', 'CITY')))));
+    h('div.bb-fin-go', again), h('div.final-links', share, h('i.final-div', { 'aria-hidden': 'true' }), onCity ? h('button.final-link.bb-fin-city', { type: 'button', onclick: () => onCity() }, icon('city'), h('span', 'CITY')) : h('a.final-link', { href: '/' }, icon('city'), h('span', 'CITY')))));
   /** a line as big as it may be on ONE line: `k` = how wide one of its letters is (em) */
   const line = (n, text, k) => { n.textContent = text; n.style.setProperty('--n', String((text.length * k).toFixed(2))); };
   const api = {
     /** WARMED UP while the game loads (its glows cost the graphics chip 0.2 s the first time they are drawn): drawn once, all but unseen, with every letter it may need */
     async warm() { for (const boss of [0, 2]) { api.fill({ score: 1234567, best: 890, by: 0, boss, overtime: 60, isNew: !boss, was: 890, peak: 1234, place: 'WARP TUNNEL', ticks: 4000 }); el.classList.add('is-warm'); await new Promise(r => { const t = setTimeout(r, 250); requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); }))); }); } el.classList.remove('is-warm'); },
     el, fill(d) {
-      line(cause, titleOf(d.by, d.boss), 0.86); cause.classList.toggle('is-gold', d.boss === 2); line(score, num(d.score), 0.62); line(best, recordLine(d), d.isNew ? 0.8 : 0.78); best.classList.toggle('is-new', !!d.isNew);
+      line(cause, titleOf(d.by, d.boss), 0.86); cause.classList.toggle('is-gold', d.boss === 2); line(score, num(d.score), 0.62); api.say(d.line || { text: recordLine(d), isNew: d.isNew });
       time.textContent = clockOf(d.ticks || 0); place.textContent = d.place; peak.textContent = num(d.peak);
     },
+    /** THE RECORD LINE (P4A): it changes once, when the server has answered: in its own place, a breath of a fade, nothing moves */
+    say(L, soft = false) {
+      const put = () => { line(best, L.text, L.isNew ? 0.8 : 0.78); best.classList.toggle('is-new', !!L.isNew); best.classList.remove('is-turn'); }; clearTimeout(turn);
+      if (!soft || best.textContent === L.text) { put(); return; } best.classList.add('is-turn'); turn = setTimeout(put, 130);
+    },
     show() { el.inert = false; el.removeAttribute('aria-hidden'); el.classList.add('is-on'); }, hide() { clearTimeout(t); word.textContent = 'SHARE'; el.inert = true; el.setAttribute('aria-hidden', 'true'); el.classList.remove('is-on'); },
-    dispose() { clearTimeout(t); el.remove(); },
+    dispose() { clearTimeout(t); clearTimeout(turn); el.remove(); },
   };
   return api;
 }

@@ -17,21 +17,27 @@ const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const BB = 'js/games/botblitz/', files = readdirSync(new URL(`../${BB}`, import.meta.url)).filter(f => f.endsWith('.js'));
 const code = f => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 
-test('THE PAGE: noindex, linked from nowhere, not a game yet, mapped like cleanUrls, in THE PAGES LOAD list; its own files only', () => {
+test('THE PAGE: noindex, linked from nowhere, mapped like cleanUrls, in THE PAGES LOAD list; its own files only', () => {
   const html = read('botblitz-lab.html');
   assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">/, 'no user-scalable=no');
   assert.match(html, /three@0\.160\.0\/build\/three\.module\.js/, 'the readable build every 3D page uses');
   const urls = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(m => m[1]).filter(u => !u.startsWith('https://fonts.'));
   assert.deepEqual(urls, ['assets/favicon-64.png', 'css/base.css', 'css/components.css', 'css/botblitz.css', 'js/games/botblitz/lab.js']);
-  for (const f of ['index.html', 'board.html', 'admin.html', 'lab.html', 'daychart.html', 'jaywalk-lab.html', 'lightsout-lab.html', 'sideways-lab.html', 'bouncer-lab.html', 'breach-lab.html', '404.html', 'manifest.webmanifest', 'sw.js', 'vercel.json', 'js/config.js', 'js/games/metas.js', 'js/games/registry.js'])
+  for (const f of ['index.html', 'board.html', 'admin.html', 'lab.html', 'daychart.html', 'jaywalk-lab.html', 'lightsout-lab.html', 'sideways-lab.html', 'bouncer-lab.html', 'breach-lab.html', '404.html', 'manifest.webmanifest', 'sw.js', 'vercel.json'])
     assert.ok(!/bot-?\s?blitz/i.test(read(f)), `${f} does not name it`);
+  // (P4A: the hidden game has its rows — nothing there links to the LAB)
+  for (const f of ['js/config.js', 'js/games/metas.js', 'js/games/registry.js']) assert.ok(!/botblitz-lab/.test(read(f)), `${f} does not link the lab`);
   assert.match(read('scripts/serve.mjs'), /path === '\/botblitz-lab'/);
   assert.match(read('tests/integration/kit/page-loads.mjs'), /\['\/botblitz-lab', /);
 });
 
-test('NO SERVER, NO COUNTING: no Firebase, no /api call, no board, no room anywhere in the game', () => {
-  for (const f of files) {
+test('NO SERVER, NO COUNTING ON THE LAB: no Firebase, no /api call, no board, no room in anything the lab loads (P4A: the site’s half is screen.js + the cartridge’s own files, which the lab never imports)', () => {
+  const SITE = ['screen.js', 'index.js', 'meta.js', 'director.js'], seen = new Set(), todo = ['lab.js'];
+  while (todo.length) { const f = todo.pop(); if (seen.has(f)) continue; seen.add(f); for (const m of code(BB + f).matchAll(/(?:from|import\()\s*'\.\/([\w-]+\.js)'/g)) todo.push(m[1]); }
+  for (const f of SITE) assert.ok(!seen.has(f), `the lab never loads ${f}`);
+  assert.ok(seen.has('stage.js') && seen.has('engine.js') && seen.size > 20, 'the lab runs the same game');
+  for (const f of files.filter(x => !SITE.includes(x))) {
     const s = code(BB + f);
     assert.doesNotMatch(s, /firebase|\broom\.js|report\.js|match-report|core\/progress/, f);
     if (f !== 'lab.js') assert.doesNotMatch(s, /\/api\//, f);
@@ -165,7 +171,7 @@ test('A STOP + A RIDE, the picture: the ship is over the army when its number is
 });
 
 test('THE BEST is a SCORE, kept only by a run with no switch: every other key of the address = a lab run; a new course every run', () => {
-  const s = code(`${BB}stage.js`), l = code(`${BB}lab.js`); assert.match(s, /BEST_KEY = 'bb:score-p3e'/, 'P3E, the owner: a harder game, best scores start fresh'); assert.match(s, /isNew = counts && R\.score > was/); assert.match(s, /seed: seed \|\| newSeed\(\)/); assert.match(s, /drawAhead\(run\.seed, run\.next\)/);
+  const s = code(`${BB}stage.js`), l = code(`${BB}lab.js`); assert.match(s, /BEST_KEY = 'bb:score-p3e'/, 'P3E, the owner: a harder game, best scores start fresh'); assert.match(s, /isNew = counts && !G && R\.score > was/, 'the lab’s own best (the site’s is the server’s)'); assert.match(s, /seed: seed \|\| newSeed\(\)/); assert.match(s, /drawAhead\(run\.seed, run\.next\)/);
   assert.match(l, /counts: \[\.\.\.q\.keys\(\)\]\.every\(k => k === 'sound' \|\| k === 'panel'\)/); assert.match(l, /'A STOP', \{ show: 'stop'/); assert.match(l, /'A RIDE', \{ show: 'ride'/); assert.match(l, /Object\.keys\(ZONES\)\.map/); assert.doesNotMatch(l, /'look'|sunUpNow|AUTO/); assert.doesNotMatch(read('css/botblitz.css'), /data-look/);
   const e = code(`${BB}endscreen.js`); assert.match(e, /NEW RECORD/); assert.match(e, /BIGGEST ARMY/); assert.match(e, /place\.textContent = d\.place/, 'the zone reached');
 });

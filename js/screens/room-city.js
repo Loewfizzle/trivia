@@ -16,6 +16,7 @@ import { h } from '../ui/dom.js';
 import { avatar, row } from '../ui/components.js';
 import { toast } from '../ui/toast.js';
 import { colorHex, GAMES, APP_NAME, ROOM_IDLE_WARN_MS, isOwnerTest } from '../config.js';
+import { META } from '../games/metas.js';
 import { state, isHost, setState } from '../store.js';
 import { isOnline, idleLeft } from '../core/room-logic.js';
 import { roomOrder } from '../core/harbor-room.js';
@@ -267,7 +268,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
   }
   async function openGamesNow(asHost, tok = null) {
     const { openPfSheet } = await lazyImport(import('../profile/sheets.js'), '../profile/sheets.js', import.meta.url);
-    const base = GAMES.filter(g => g.playable || (asHost && isOwnerTest(g.id)));   // (HE8 — THE OWNER'S LIVE TEST: a game being built, on the owner's host phone only)
+    const base = GAMES.filter(g => (g.playable || (asHost && isOwnerTest(g.id))) && !(META[g.id] && META[g.id].SOLO_ONLY));   // (BOT BLITZ P4A: a solo-only game is never on a room's list)   // (HE8 — THE OWNER'S LIVE TEST: a game being built, on the owner's host phone only)
     const [{ markSvg, GAME_ACC }, O] = await Promise.all([lazyImport(import('../ui/mark-svg.js'), '../ui/mark-svg.js', import.meta.url), lazyImport(import('../core/game-order.js'), '../core/game-order.js', import.meta.url).catch(() => null)]);
     // (CITY H2 — THE GAMES LIST ORDER: the PLAY sheet's own order — most played first, a game's first 14 days on top with NEW; CITY PART 2: the
     //  HOST's list puts the voted games on top at the open — most votes first, a tie = the earliest vote; never re-ordered under a finger)

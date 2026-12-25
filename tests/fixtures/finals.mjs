@@ -93,6 +93,7 @@ export function finalGame(id, uids, opts = {}) {
     // (SIDEWAYS P4A: the judged rows — the corners, the perfects, the out tick, the cause)
     case 'sideways': return { ...base, settings: {}, mode: n === 1 ? 'solo' : 'match', seed: 'fixture', playAt: T0,
       results: byRank(uids, i => ({ c: opts.corners != null && i === 0 ? opts.corners : 90 - i * 15, p: 12 - i * 2, t: 9000 - i * 900, w: 'out' })) };
+    case 'botblitz': return { ...base, settings: {}, mode: 'solo', results: byRank(uids, i => ({ s: 24000 - i * 1500, t: 9000 - i * 300, p: 200 - i * 9, z: 3, b: 4, m: 400, k: 0 })) };
     case 'slip': {
       const out = Object.fromEntries(uids.slice(1).map((u, k) => [u, { at: T0 + 200_000 - k * 1000, place: k + 2, rem: k + 1, d: 2000 - k * 200 }]));
       return { ...base, settings: { lives: 3 }, playStartAt: T0, phaseStartAt: T0 + 240_000, out, winner: uids[0],

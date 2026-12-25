@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { VERIFIED_SOLO } from '../js/core/proof.js';
-import { PROOF_NODES, PROOF_TREES, PROOF_PATHS, FLAT_PROOF, GO_TREES, DROP_GUARD, SOLO_PROOF } from '../api/_lib/trust-lists.js';
+import { PROOF_NODES, PROOF_TREES, PROOF_PATHS, FLAT_PROOF, GO_TREES, DROP_GUARD, SOLO_PROOF, SERVER_WRITTEN } from '../api/_lib/trust-lists.js';
 import { DEALER_GAMES, REPORT_GAMES, QUICK_SOLO, hasExtra } from '../js/core/match-report.js';
 import { PROOF_NODE_LIST, LOCKED_PROOF_NODES, NEW_PLAYER_NODES } from '../js/games/registry.js';
 import { GAMES } from '../js/config.js';
@@ -14,7 +14,7 @@ const src = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const listIn = (file, name) => { const m = new RegExp(String.raw`${name} = Object\.freeze\(\[([^\]]*)\]\)`).exec(src(file)); return m ? m[1].split(',').map(x => x.trim().replace(/^'|'$/g, '')).filter(Boolean) : null; };
 
 /** a proof game being built whose run card (SHARE) is not there yet — a named wait; EMPTY since FREEFALL F4B (its card: js/games/freefall/share.js) */
-export const RUN_CARD_WAITS = Object.freeze({ overclock: 'OC10 — OVERCLOCK\'s SHARE YOUR RUN is THE PICTURE ON THE PHONE (js/games/overclock/share.js — PRISM DROP\'s way, nothing uploaded); no server run card — not asked for', sideways: 'SIDEWAYS P4A — its SHARE is THE PICTURE ONLY on the phone (js/games/sideways/share.js — FREEFALL F5B\'s way, nothing uploaded); the server\'s run card (api/_lib/share-card.js#RUN_GAMES) is not built — its go-live pass decides' });
+export const RUN_CARD_WAITS = Object.freeze({ botblitz: 'BOT BLITZ P4A — no share card yet (the owner: the next pass)', overclock: 'OC10 — OVERCLOCK\'s SHARE YOUR RUN is THE PICTURE ON THE PHONE (js/games/overclock/share.js — PRISM DROP\'s way, nothing uploaded); no server run card — not asked for', sideways: 'SIDEWAYS P4A — its SHARE is THE PICTURE ONLY on the phone (js/games/sideways/share.js — FREEFALL F5B\'s way, nothing uploaded); the server\'s run card (api/_lib/share-card.js#RUN_GAMES) is not built — its go-live pass decides' });
 
 test('M1: every VERIFIED_SOLO id has its row in every proof list (the server, the registry, the report extract, the run card)', () => {
   const runGames = listIn('api/_lib/share-card.js', 'RUN_GAMES');
@@ -23,7 +23,9 @@ test('M1: every VERIFIED_SOLO id has its row in every proof list (the server, th
     const node = PROOF_NODES[id];
     assert.ok(node, `${id}: PROOF_NODES (report.js#PROOF_GAMES builds on it)`);
     assert.ok(PROOF_TREES[id], `${id}: PROOF_TREES`);
-    for (const [name, list] of [['PROOF_NODE_LIST', PROOF_NODE_LIST], ['LOCKED_PROOF_NODES', LOCKED_PROOF_NODES], ['NEW_PLAYER_NODES', NEW_PLAYER_NODES]]) assert.ok(list.includes(node), `${id}: its node '${node}' in registry.js#${name}`);
+    // (BOT BLITZ P4A: a node ONLY THE SERVER writes is in NONE of the console's wipe lists — the rules don't know it: a host's write naming it would be refused whole)
+    if (SERVER_WRITTEN[id]) { assert.equal(SERVER_WRITTEN[id], node); for (const list of [PROOF_NODE_LIST, LOCKED_PROOF_NODES, NEW_PLAYER_NODES]) assert.ok(!list.includes(node), `${id}: '${node}' is the server's`); const room = JSON.parse(src('database.rules.json')).rules.rooms.$code; assert.ok(!(node in room) && !Object.keys(room).some(k => k[0] === '$'), `${id}: no database rule names '${node}' (nobody but the server can write it)`); }
+    else for (const [name, list] of [['PROOF_NODE_LIST', PROOF_NODE_LIST], ['LOCKED_PROOF_NODES', LOCKED_PROOF_NODES], ['NEW_PLAYER_NODES', NEW_PLAYER_NODES]]) assert.ok(list.includes(node), `${id}: its node '${node}' in registry.js#${name}`);
     assert.ok(hasExtra(id), `${id}: match-report.js#EXTRA (a missed one threw on every report)`);
     if (RUN_CARD_WAITS[id]) assert.ok(!runGames.includes(id), `${id}: its run card is there now — take it off RUN_CARD_WAITS (${RUN_CARD_WAITS[id]})`);
     else assert.ok(runGames.includes(id), `${id}: share-card.js#RUN_GAMES`);

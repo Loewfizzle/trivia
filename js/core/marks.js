@@ -6,7 +6,7 @@
 // the signs pick it up from the GAMES registry automatically. A game without a mark gets its initials in tube letters.
 
 /** each game's OWN accent (its body[data-theme] --accent) — the PLAY shelf + PICK A GAME's icon glow, the title's game cards; ONE table (THE FREEFALL CITY PASS) */
-export const GAME_ACC = Object.freeze({ rum: '#f0c75e', stakes: '#f2c869', overclock: '#ff6a1a', gridlock: '#7fb2ff', slip: '#ffc46b', prism: '#d6f0ff', golf: '#2ff5d2', agent: '#e6e9ef', pulse: '#a374ff', cipher: '#3dff8b', signal: '#ff4466', bluff: '#efe6d2', holdem: '#f2c14e', jaywalk: '#ff4fc4', highrise: '#ff4fd8', freefall: '#27e0e6', sideways: '#9a5cff' });
+export const GAME_ACC = Object.freeze({ rum: '#f0c75e', stakes: '#f2c869', overclock: '#ff6a1a', gridlock: '#7fb2ff', slip: '#ffc46b', prism: '#d6f0ff', golf: '#2ff5d2', agent: '#e6e9ef', pulse: '#a374ff', cipher: '#3dff8b', signal: '#ff4466', bluff: '#efe6d2', holdem: '#f2c14e', jaywalk: '#ff4fc4', highrise: '#ff4fd8', freefall: '#27e0e6', botblitz: '#22d3f5', sideways: '#9a5cff' });
 export const MARKS = {
   // CIPHER BREACH: a grid of letter tiles, two of them lit yellow like a hint
   cipher: { blade: 'CIPHER', tubes: [
@@ -103,6 +103,14 @@ export const MARKS = {
     { d: 'M14 30 H86 Q92 30 92 36 V64 Q92 70 86 70 H14 Q8 70 8 64 V36 Q8 30 14 30 Z', col: '#fff4ea', o: '#ff2a3a' },   // (by day: FREEFALL's ball's way — a red edge under the white plate, else it vanishes on the day's cream)
     { d: 'M24 39 L35 50 L24 61 M43 39 L54 50 L43 61 M62 39 L73 50 L62 61', col: '#ff2a3a' },
     { d: 'M50 70 V92', col: '#b8b0a8', w: 5 },
+  ] },
+  // BOT BLITZ (P4A): THE LEADER's round head with his ONE eye — blue + white, his gold crown-lamp on top, his two ears
+  botblitz: { blade: 'BOT BLITZ', w: 6.5, small: true, tubes: [   // (small: thin parts — their glow is given the whole tile, never cut square)
+    { d: 'M50 24 A31 31 0 1 1 49.9 24 Z', col: '#3b8bff' },
+    { d: 'M50 39 A16 16 0 1 1 49.9 39 Z', col: '#f2fbff', o: '#3b8bff' },
+    { d: 'M52 49 A6 6 0 0 1 57 54', col: '#7fe8ff', w: 5 },
+    { d: 'M12 47 V63 M88 47 V63', col: '#f2fbff', o: '#3b8bff' },
+    { d: 'M50 8 V15', col: '#ffc23d', w: 8 },
   ] },
   // THE PASSWORD (PW1): a keyhole — the round eye and the slot below it, a key's tip at the door
   password: { blade: 'PASSWORD', tubes: [
