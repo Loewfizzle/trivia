@@ -137,7 +137,8 @@ test('THE WALL, the picture: no number before the rules set it, four numbers tha
   const src = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), foes = src('js/games/botblitz/foes.js'), stage = src('js/games/botblitz/stage.js'), view = src('js/games/botblitz/view.js'), lab = src('js/games/botblitz/lab.js'), css = src('css/botblitz.css'), boss = src('js/games/botblitz/bossview.js');
   assert.match(foes, /told = !wl \|\| run\.wi === Math\.floor\(T\.id \/ 16\)/); assert.match(foes, /if \(!told\) tag = false/); assert.match(foes, /T\.x === -1125 \|\| T\.x === 3375/, 'every second one a line higher');
   const r = Number(foes.match(/WALL_R = ([\d.]+)/)[1]); assert.ok(2 * r >= 2.25 && 3.375 + r >= LANE_HALF / 1000, 'they touch each other + both rails');
-  assert.match(stage, /e\.k === 'wall'.*if \(e\.n === 1\) call\('SHOOT/); assert.match(view, /e\.through\) \{ hole\(/, 'a hole of its own'); assert.ok(lab.includes("'both', 'wall']") && lab.includes("'ends', 'wall']"));
+  assert.match(stage, /e\.k === 'wall'.*if \(e\.n === 1\) call\('SHOOT/); assert.match(view, /e\.through\) \{ hole\(/, 'a hole of its own'); assert.match(view, /if \(!fellN && !cardOn\)/, 'no foe\'s ring on the end card'); assert.match(foes, /T\.y > wallY \+ 500/, 'only the wall\'s own numbers while it stands before you');
+  assert.match(css, /\.bb-shout\.is-boss, \.bb-shout\.is-thru \{ opacity: 0\.004/, 'the two big words are painted ahead of time'); assert.match(stage, /big\.boss, big\.thru/); assert.ok(lab.includes("'both', 'wall']") && lab.includes("'ends', 'wall']"));
   const wide = Number(css.match(/\.is-boss \{[^}]*min\(\d+px, ([\d.]+)vw\)/)[1]) * 3.9; assert.ok(wide > 78, `BOSS! is about 300 px wide: ${wide} px high`);
   assert.match(stage, /card\(true, kept\.claw \|\| kept\.R\.boss === 2\)/, 'only a run that beat him'); assert.match(boss, /warm\(\) \{[^\n]*trophy\.visible = trophyG\.visible = true/, 'warmed up with the rest');
 });

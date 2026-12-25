@@ -273,7 +273,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       if (avT > 0 && !s.skip) { avT -= dt; avK += dt; while (avK > 0.035) { avK -= 0.035; fx.puffs(2, 0, 0.1, 43, 1.6, avC, { wide: 13, up: 2.6, life: 1.15, size: 4.4, cold: true }); fx.puffs(1, 0, 0, 40, 1.2, avD, { wide: 11, up: 1.5, life: 0.9, size: 3.2, cold: true }); } }
       army1.x = s.x; army1.half = halfWidth(run.count) / FP; army1.kin = swarm.kin();
       lasers.frame(run, s.y, s.a || 0, time, 1);   // (whatever ended him stays in view)
-      foes.group.visible = foes.glow.visible = !fellN; labels.begin(); if (!fellN) { zapped.k = zapT < ZAP_S && run.sp === ARC ? 1 - 0.55 * zapT / ZAP_S : 0; foes.frame(run, s.y, dt, time, s.a || 0, spotPx, army1, strays, 1, zapped); if (army1.stomp) { army1.stomp = 0; shake = Math.max(shake, 0.2); } }
+      foes.group.visible = foes.glow.visible = !fellN; labels.begin(); if (!fellN && !cardOn) { zapped.k = zapT < ZAP_S && run.sp === ARC ? 1 - 0.55 * zapT / ZAP_S : 0; foes.frame(run, s.y, dt, time, s.a || 0, spotPx, army1, strays, 1, zapped); if (army1.stomp) { army1.stomp = 0; shake = Math.max(shake, 0.2); } }
       bots.done(swarm.write(0, !!lead, strays, up, UP));
       const R = swarm.reach(); showSpecials(dt, s, R);
       showMega(dt, s, him); showLeader(dt, s, o, him, g0, blink);

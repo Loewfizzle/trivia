@@ -41,8 +41,8 @@ export function createStage(app, o = {}) {
   // (THE COMBAT PROOF: the widest army, the minigun, rockets AND the arc)
   const born = combat ? { count: start, gun: MINIGUN, special: o.special || ROCKETS, also: ARC, weapon: o.weapon || 0 } : { count: start, gun: o.gun || 0, special: o.special || 0, zone: stress ? 1 : zone0, weapon: o.weapon || 0 };
   const canvas = h('canvas.bb-canvas', { 'aria-label': 'Bot Blitz' }), num = h('div.bb-count', { 'aria-hidden': 'true' }, '0');
-  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG LEFT OR RIGHT', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), mendW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }, 'ARMOR REPAIRED'), lastW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }), sumA = h('b'), sumB = h('b.bb-sum-n'), sum = h('div.bb-sum', { 'aria-hidden': 'true' }, sumA, sumB), leftN = h('b'), leftIn = h('div.bb-left-in', leftN), leftBox = h('div.bb-left', { 'aria-hidden': 'true' }, leftIn), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE'), over10 = on => { score.textContent = on ? 'OVERTIME' : 'SCORE'; score.classList.toggle('is-over', on); };
-  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, shout, place, mendW, lastW, sum, leftBox, say);
+  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG LEFT OR RIGHT', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), big = { boss: h('div.bb-shout.is-boss', { 'aria-hidden': 'true' }, 'BOSS!'), thru: h('div.bb-shout.is-thru', { 'aria-hidden': 'true' }, 'SHOOT\nTHROUGH!') }, place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), mendW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }, 'ARMOR REPAIRED'), lastW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }), sumA = h('b'), sumB = h('b.bb-sum-n'), sum = h('div.bb-sum', { 'aria-hidden': 'true' }, sumA, sumB), leftN = h('b'), leftIn = h('div.bb-left-in', leftN), leftBox = h('div.bb-left', { 'aria-hidden': 'true' }, leftIn), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE'), over10 = on => { score.textContent = on ? 'OVERTIME' : 'SCORE'; score.classList.toggle('is-over', on); };
+  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, shout, big.boss, big.thru, place, mendW, lastW, sum, leftBox, say);
   app.append(el);
   let view, lost = 0;
   try { view = createView({ canvas, src: num, reduced: reducedMotion(), onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; }, onMended: () => mended() }); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
@@ -66,13 +66,15 @@ export function createStage(app, o = {}) {
   /** a word that shows for a moment, then goes (one write each way) */
   const flash = (n, ms) => { clearTimeout(n.bbT); n.classList.add('is-on'); n.bbT = setTimeout(() => n.classList.remove('is-on'), ms); }, hush = n => { clearTimeout(n.bbT); n.classList.remove('is-on'); };
   /** a word at the top, under the score, for `ticks` of the run (one at a time): MEGA BOT! · AVALANCHE! (a white word, a red edge) · RAMPAGE! (gold) */
-  function call(text, kind, ticks, low = false) { shout.textContent = text; shout.classList.toggle('is-boss', kind === 'boss'); shout.classList.toggle('is-thru', kind === 'thru'); shout.classList.toggle('is-low', low); shout.classList.toggle('is-red', kind === 'red'); shout.classList.toggle('is-gold', kind === 'gold'); shout.classList.toggle('is-dark', kind === 'dark'); shoutAt = run.t; shoutT = ticks; shout.classList.add('is-on'); }
+  /** the two BIG words (P3G) have an element each, painted ahead of time (css: they stand there unseen): a word that size cost the frame it came in */
+  const hushed = () => { for (const w of [shout, big.boss, big.thru]) w.classList.remove('is-on'); };
+  function call(text, kind, ticks, low = false) { hushed(); if (big[kind]) { shoutAt = run.t; shoutT = ticks; big[kind].classList.add('is-on'); return; } shout.textContent = text; shout.classList.toggle('is-low', low); shout.classList.toggle('is-red', kind === 'red'); shout.classList.toggle('is-gold', kind === 'gold'); shout.classList.toggle('is-dark', kind === 'dark'); shoutAt = run.t; shoutT = ticks; shout.classList.add('is-on'); }
   /** ARMOR REPAIRED (P3E, the owner): as the last plate snaps on — on a ride in the middle, under the bots she counts; else up in the sky, clear of the score + the road */
   function mended() { if (quiet || state !== 'run') return; const ride = run.dk > 0 && run.dl === DOCK.ride; mendW.classList.toggle('is-sky', !ride); flash(mendW, 1200); if (lastToo) { lastToo = false; lastWord('LAST REPAIR', !ride, true); } }
   function lastWord(text, sky, under) { lastW.textContent = text; lastW.classList.toggle('is-none', text[0] === 'N'); lastW.classList.toggle('is-sky', sky); lastW.classList.toggle('is-under', under); flash(lastW, 1250); }
   function reset(pose = true) {
     if (shown) { shown = false; card.hide(); view.card(false); } filled = false; bossAt = hintAt = 0; over10(false);
-    run = createRun({ ...born, seed: seed || newSeed() }); if (o.show) near(); setZone(stress ? zone0 : run.zone); ears.reset(); lastToo = false; for (const n of [place, mendW, lastW, score, sum, leftBox]) hush(n); fell = null; stopT = 0; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; shout.classList.remove('is-on');
+    run = createRun({ ...born, seed: seed || newSeed() }); if (o.show) near(); setZone(stress ? zone0 : run.zone); ears.reset(); lastToo = false; for (const n of [place, mendW, lastW, score, sum, leftBox]) hush(n); fell = null; stopT = 0; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; hushed();
     view.reset(run, run.cx / FP, pose); title.classList.toggle('is-off', !pose);
   }
   /** (THE LAB's scenes) the careful bot plays to just before one, in the rules alone; it falls on the way → another course. ?count = the army from there on */
@@ -151,7 +153,7 @@ export function createStage(app, o = {}) {
       }
       if (e.k === 'avalanche') { say.textContent = 'Avalanche'; call('AVALANCHE!', 'red', 96); }
       // (THE WALL, P3G: the first one of a run says what to do, over the empty road before it)
-      if (e.k === 'wall') { say.textContent = 'A wall. Shoot through the weakest rock'; if (e.n === 1) call('SHOOT\nTHROUGH!', 'thru', 42, true); }
+      if (e.k === 'wall') { say.textContent = 'A wall. Shoot through the weakest rock'; if (e.n === 1) call('SHOOT THROUGH!', 'thru', 40); }
       if (e.k === 'rampage') { say.textContent = 'Rampage. The next ship pays double'; call('RAMPAGE!', 'gold', 84); }
       if (e.k === 'gate') {
         e.row = row; say.textContent = e.op === GUN ? (e.n === MINIGUN ? 'Minigun' : 'Rifle') : `${run.count}`;
@@ -164,14 +166,14 @@ export function createStage(app, o = {}) {
       if (e.k === 'mega') { say.textContent = 'Mega bot'; call('MEGA BOT!', '', 72); }
       view.event(e, run);
     }
-    if (shoutAt && (run.t < shoutAt || run.t - shoutAt > shoutT)) { shoutAt = 0; shout.classList.remove('is-on'); }
+    if (shoutAt && (run.t < shoutAt || run.t - shoutAt > shoutT)) { shoutAt = 0; hushed(); }
     // (the army's reach moves with its count: the thumb's ask stays inside it)
     if (run.count > 0) { const r = reachAt(run) / FP; if (want > r) want = r; else if (want < -r) want = -r; }
     // (a ride: the look changes behind the full warp, its name shows once)
     if (run.zone !== zone && run.dl === DOCK.ride && (run.dk > SWAP_S * TICK_HZ || !run.dk)) { setZone(run.zone); place.textContent = ZONES[zone].name; say.textContent = ZONES[zone].name.toLowerCase(); }
     // (a ride: the zone's name when the warp has cleared)
     if (!quiet && run.dk === 124 && run.dl === DOCK.ride && !run.ot) flash(place, 1350);
-    if (bossAt && run.boss && run.t - bossAt === COME.snap) { bossAt = 0; say.textContent = 'The boss'; call('BOSS!', 'boss', 52, true); view.jolt(1.5); }
+    if (bossAt && run.boss && run.t - bossAt === COME.snap) { bossAt = 0; say.textContent = 'The boss'; call('BOSS!', 'boss', 52); view.jolt(1.5); }
     if (run.ot && run.dk === 100 && run.t - run.ott < 400) { say.textContent = 'Overtime. Everything pays double'; call('OVERTIME', 'gold', 118, true); cue(CUES.OVERTIME); over10(true); }
     // (THE HINT: he glides once across the bright ring, a breath after the ride into the Black Hole)
     if (run.zone === 6 && !run.boss && run.dk === DOCK.ride - 1 && run.dl === DOCK.ride) hintAt = run.t + 130; if (hintAt && run.t >= hintAt) { hintAt = 0; view.hint(); }

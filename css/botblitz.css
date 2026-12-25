@@ -36,9 +36,11 @@
 /* BOSS! (P3G, the owner): 300 px wide, it comes at you + hits */
 .bb-shout.is-boss { top: 43%; font-size: min(86px, 21.6vw); letter-spacing: 0; text-shadow: 4px 0 0 #d8081f, -4px 0 0 #d8081f, 0 4px 0 #d8081f, 0 -4px 0 #d8081f, 3px 3px 0 #d8081f, -3px 3px 0 #d8081f, 3px -3px 0 #d8081f, -3px -3px 0 #d8081f, 0 9px 0 #33020b; }
 .bb-shout.is-boss.is-on { animation: bb-hit 0.34s linear; }
-@keyframes bb-hit { 0% { opacity: 0; transform: scale(2.6); } 38% { opacity: 1; transform: scale(0.9); } 62% { transform: scale(1.07); } 82% { transform: scale(0.985); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes bb-hit { 0% { opacity: 0; transform: scale(1.6); } 38% { opacity: 1; transform: scale(0.9); } 62% { transform: scale(1.07); } 82% { transform: scale(0.985); } 100% { opacity: 1; transform: scale(1); } }
 /* SHOOT THROUGH! (P3G): the first wall of a run, two short lines over the empty road before it */
-.bb-shout.is-thru { top: 45.5%; font-size: min(53px, 13vw); line-height: 1.04; white-space: pre-line; letter-spacing: 0.01em; }
+.bb-shout.is-boss, .bb-shout.is-thru { opacity: 0.004; transform: none; }   /* (painted while nobody sees it: no frame is lost as it comes) */
+.bb-shout.is-boss.is-on, .bb-shout.is-thru.is-on { opacity: 1; }
+.bb-shout.is-thru { transition: opacity 0.12s linear; top: 45.5%; font-size: min(53px, 13vw); line-height: 1.04; white-space: pre-line; letter-spacing: 0.01em; }
 .bb-score.is-over { color: #ffd23c; font-size: 13px; letter-spacing: 0.2em; padding-left: 0.2em; top: calc(env(safe-area-inset-top, 0px) + 8px); }
 /* the new zone's name, once, after a ride */
 .bb-place { top: calc(env(safe-area-inset-top, 0px) + 74px); font-size: clamp(27px, 8.7vw, 46px); letter-spacing: 0.02em; }
@@ -48,7 +50,7 @@
 .bb-mend.is-under { margin-top: calc(clamp(28px, 8.5vw, 42px) + 14px); }
 .bb-mend.is-none { font-size: clamp(30px, 9.4vw, 46px); color: #fff; text-shadow: 3px 0 0 #a3061d, -3px 0 0 #a3061d, 0 3px 0 #a3061d, 0 -3px 0 #a3061d, 2.2px 2.2px 0 #a3061d, -2.2px 2.2px 0 #a3061d, 2.2px -2.2px 0 #a3061d, -2.2px -2.2px 0 #a3061d, 0 6px 0 #33020b; }
 /* THE SCORE's own word (the number under it is the GL picture's) */
-.bb-score { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 9px); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; font: 700 11px/1 var(--font-ui); letter-spacing: 0.26em; padding-left: 0.26em; color: #eaf4ff; text-shadow: 1px 0 0 #050817, -1px 0 0 #050817, 0 1px 0 #050817, 0 -1px 0 #050817, 0 0 6px rgba(5, 8, 23, 0.9); }
+.bb-score { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 9px); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; font: 700 11px/1 var(--font-ui); letter-spacing: 0.26em; padding-left: 0.26em; color: #eaf4ff; text-shadow: 2px 0 0 #050817, -2px 0 0 #050817, 0 2px 0 #050817, 0 -2px 0 #050817, 1.4px 1.4px 0 #050817, -1.4px 1.4px 0 #050817, 1.4px -1.4px 0 #050817, -1.4px -1.4px 0 #050817, 0 0 6px rgba(5, 8, 23, 0.9); }
 .bb-score.is-on { opacity: 1; }
 /* DEATH ON A GATE: the sum that ended it, up over the pair · what the other gate would have left, on that gate */
 .bb-sum { position: absolute; left: 0; right: 0; top: 37%; text-align: center; pointer-events: none; opacity: 0; transform: scale(0.7); font: 700 clamp(44px, 14.4vw, 68px)/1 var(--font-num); letter-spacing: 0.01em; white-space: nowrap; color: #fff; transition: opacity 0.2s ease, transform 0.2s ease; }

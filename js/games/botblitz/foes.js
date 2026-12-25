@@ -140,6 +140,8 @@ export function createFoes(S, fx, labels) {
     near.length = 0; if (isMega(run)) for (const T of run.things) if (T.st < 9 && T.hp > 0 && T.y > run.y && (T.k === BLOB || T.k === ROGUES || T.k === BRUTE || T.k === ROCK)) { near.push(T.y); near.sort((p, q) => p - q); if (near.length > 3) near.length = 3; }
     // (P3E: round a brute only the two nearest crowds say theirs — six numbers of one size told nothing)
     two.length = 0; if (run.things.some(T => T.k === BRUTE && T.st < 9 && T.y - run.y < 24000)) for (const T of run.things) if (T.k === BLOB && T.st < 9 && T.hp > 0 && T.y > run.y - 300) { two.push(T.y); two.sort((p, q) => p - q); if (two.length > 2) two.length = 2; }
+    // (THE WALL, P3G: while it stands before you, only ITS numbers: what rolls behind it says its own once the wall is here)
+    let wallY = 1e12; for (const T of run.things) if (T.k === ROCK && T.r && T.y - run.y > 2500 && T.y < wallY) wallY = T.y;
     for (const T of run.things) {
       if (T.st >= 10 || T.k === LASER) continue;   // (it broke this tick)
       let f = T.y / FP - y; if (f > 46 || f < -9) continue;
@@ -201,6 +203,7 @@ export function createFoes(S, fx, labels) {
         tag = false; place(v.x, 1.5, f, at); labels.num(T.v, at[0], at[1] - 4, cap * 0.8, BLUE, al * see(v, at[1] - 4, cap, dt), 10);
       }
       if (tag && T.k === ROCK && f > 15) for (const O of run.things) if (O.k === ROCK && O !== T && O.st < 9 && O.y < T.y && T.y - O.y < 9 * FP && Math.abs(O.x - T.x) < ROCK_W) { al *= Math.max(0, 1 - (f - 15) / 3); break; }   // (two in a row far away: the near one's number only)
+      if (tag) { v.bw = (v.bw ?? (T.y > wallY + 500 ? 1 : 0)) + ((T.y > wallY + 500 ? 1 : 0) - (v.bw ?? 0)) * Math.min(1, dt * 10); al *= 1 - v.bw; if (al < 0.05) continue; }
       if (tag && f < -1) al *= Math.max(0, 1 + (f + 1) / 1.2);   // (it is past the leader: its number never lies on the army's own count)
       if (tag && near.length === 3 && T.k !== UFO) { v.far = (v.far ?? 0) + ((T.y > near[2] ? 1 : 0) - (v.far ?? 0)) * Math.min(1, dt * 12); al *= 1 - v.far; if (al < 0.05) continue; }
       if (tag && two.length === 2 && T.k === BLOB) { v.far = (v.far ?? 0) + ((T.y > two[1] ? 1 : 0) - (v.far ?? 0)) * Math.min(1, dt * 12); al *= 1 - v.far; if (al < 0.05) continue; }

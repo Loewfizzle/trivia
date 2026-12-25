@@ -16,7 +16,7 @@ export const COME = Object.freeze({ shade: 8, rise: 62, up: 102, snap: 106 }), F
 /** how he hangs: tipped towards you, his claws turned out (yaw), down (pitch) + over (roll); `y` = the model's own middle */
 export const POSE = { rx: 0.8, yaw: 0.85, shut: -0.25, pitch: 0.22, roll: 0, y: 1.9, span: 15.6, tall: 6.5 };
 /** THE TROPHY: its size, its turn (x, y, z), where it lies from the leader (across, up, towards you) · its shadow (wide, deep, across, towards you) */
-export const CLAW = Object.freeze({ size: 0.42, turn: [-0.2, -0.4, 1.35], at: [2.66, 0.15, -0.2], shade: [2.6, 1.5, 2.35, 0], crack: 0.3 });
+export const CLAW = Object.freeze({ size: 0.32, turn: [-0.5, -1.57, 0.06], at: [2.98, 0.22, 0.95], shade: [3.6, 1.5, 2.95, 0.85], crack: 0.3 });
 const HOT = [1, 0.36, 0.14], RED = [1, 0.1, 0.13], PALE = [1, 0.86, 0.72], SMOKE = [0.3, 0.29, 0.31], CHAR = [0.24, 0.25, 0.3], CRIMSON = [0.83, 0.14, 0.22], WHITE = [1, 1, 1];
 
 export async function createBoss(S) {
