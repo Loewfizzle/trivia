@@ -15,11 +15,11 @@ const GROW_ = '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke
 export const THE = new Set(['Central African Republic', 'Czech Republic', 'Dominican Republic', 'DR Congo', 'Netherlands', 'Philippines', 'Republic of the Congo', 'United Arab Emirates', 'United Kingdom', 'United States']);
 export const upper = s => s.toLocaleUpperCase('en');
 
-export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onName, onLock, onShut, onBox, onShare, onHome, again = 'AGAIN' }) {
+export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onName, onLock, onShut, onBox, onShare, onHome, again = 'AGAIN', room = false, who = null }) {
   const set = (el_, c, on) => el_.classList.toggle(c, on), pair = () => [h('i'), h('i')], tap = f => e => { e.stopPropagation(); f(); };
   const halves = Array.from({ length: world }, pair), halvesU = Array.from({ length: usa }, pair);
   const group = l => h('div.bl-marks-g', { style: { '--n': l.length } }, l.map(p => h('span.bl-mark', p))), marks = h('div.bl-marks', { role: 'img', 'aria-label': 'Nothing answered yet' }, [halves, halvesU].filter(l => l.length).map(group)); set(marks, 'is-both', world > 0 && usa > 0);
-  const back = h('button.bl-back', { type: 'button', 'aria-label': 'Back', onclick: onBack, [HTML]: BACK }), head = h('header.bl-head', back, marks);
+  const back = h('button.bl-back', { type: 'button', 'aria-label': 'Back', onclick: onBack, [HTML]: BACK }), head = h(`header.bl-head${room ? '.is-room' : ''}`, room ? null : back, marks, who);
   const small = h('span.bl-q-s', '\u00a0'), big = h('span.bl-q-b', '\u00a0'),      // (never empty: the panel's height is measured before the first question)
      num = h('b.bl-num', { 'aria-hidden': 'true' }), bar = h('i'), said = h('p.bl-sr', { role: 'status', 'aria-live': 'polite' });
   const btns = [0, 1, 2, 3].map(i => h('button.bl-choice', { type: 'button', onclick: tap(() => onAnswer(i)) }, h('span')));

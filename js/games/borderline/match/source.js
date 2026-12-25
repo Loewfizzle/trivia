@@ -1,0 +1,63 @@
+// BORDERLINE — A MATCH, ON ONE PHONE (docs/borderline.md "A MATCH"): PURE. The shared state (logic.js) → the run that stage.js shows. Every phone works out for itself where the match is from the server's times alone: a
+// refresh, a locked phone or a slow line changes nothing, it lands where everybody is. This is stage.js's `source` with `live: true`; the page (view.js) says what is known and how an answer is sent.
+//   env = { me, game() → the shared state, mine() → { k, a } (what this phone has locked in for a step) or null, draft() → the five states as they stand (not sent yet), lock(k, a) → send it, skew() → the server's clock minus this phone's }
+import { LONG, STEPS, FIND_AT, createRun, enterAt, limitOf } from '../stop.js';
+import { mark, hear, stepOf } from '../steps.js';
+import { deckOf, askAt, tellMs, arriveMs, packPut, unpackPut } from './logic.js';
+
+const ASKING = ['ask', 'q', 'fask', 'find'], WAITING = ['held', 'fheld'];
+/** WHERE THE MATCH IS at the server's moment `s` → { k, phase, at (the server's), told }, or null: it has not begun. A reveal that is running (and the change that starts from it) is taken up from its question */
+export function placeOf(game, s) {
+  if (!game || game.phase === 'ready' || game.at == null) return null; const k = Number(game.k) || 0;
+  if (game.phase === 'last' || game.phase === 'final') return s < game.ta + tellMs(k) && game.phase === 'last' ? { k, phase: 'held', at: game.at, told: true } : { k, phase: 'home', at: game.ta + tellMs(k) };
+  const from = game.at - arriveMs(k), ask = k === FIND_AT ? LONG.fask : LONG.ask;
+  if (s >= game.at - ask) return { k, phase: k === FIND_AT ? 'fask' : 'ask', at: game.at - ask };
+  if (k > 0 && (s < from || (k < FIND_AT && k & 1))) return { k: k - 1, phase: 'held', at: game.ta, told: true };
+  if (k === FIND_AT) return { k, phase: 'fly', at: from }; return k < FIND_AT ? { k, phase: 'spin', at: from } : { k, phase: 'hop', at: game.at - ask - (k === FIND_AT + 1 ? LONG.hop.first : LONG.hop.then) };
+}
+/** what a phone hears about step k, once it is told (steps.js#hear's words) */
+export function verdictOf(game, k, me) {
+  const v = game.res && game.res[k] && game.res[k][me], D = deckOf(game), all = limitOf(k);
+  if (k === FIND_AT) { const r = String((v && v.r) || '').padEnd(5, '0'); return { ok: [...r].slice(0, 5).map(c => c === '1'), right: D.states.map(s => s.key), put: unpackPut(v && v.a), ms: v ? v.t : all, late: !v || v.t >= all }; }
+  const pick = v && Number.isInteger(v.a) ? v.a : -1; return { ok: !!(v && v.r), right: askAt(D, k).right, pick, ms: v ? v.t : all, late: pick < 0 };
+}
+/** the run's own pace: this phone's clock */
+const paceOf = (game, skew, due = null) => ({ open: game.at - skew, ends: game.ends - skew, due: due == null ? null : due - skew });
+
+export function createMatchSource(env) {
+  const G = () => env.game(), skew = () => env.skew(), toldStep = (g, k) => !!(g.res && g.res[k]), isShut = (g, k) => toldStep(g, k) || !!(g.unseal && String(g.unseal.bl) === String(k));
+  let sent = -1;
+  const S = {
+    live: true, lost: () => false,
+    /** a run with the whole match's questions in it: nobody is told anything before its time */
+    deal(now) { const g = G(), D = deckOf(g), copy = q => ({ ...q, asks: q.asks && q.asks.map(a => ({ ...a })), ask: q.ask && { ...q.ask } }), r = createRun({ stops: D.stops.map(copy), states: D.states.map(copy), far: true, pace: { open: Infinity, ends: Infinity, due: null } }, now); return r; },
+    where: t => { const g = G(); return g ? placeOf(g, t + skew()) : null; },
+    /** THE LANDING: the run stands where the match is → { phase (what the picture starts with), held: … and then it waits, answered } */
+    land(r, t) {
+      const g = G(), z = skew(), P = placeOf(g, t + z); if (!P) return null; for (let k = 0; k < P.k + (P.phase === 'home' ? 1 : 0); k++) if (toldStep(g, k)) mark(r, k, verdictOf(g, k, env.me));
+      const k = P.k, find = k === FIND_AT, set = () => { if (k < FIND_AT) { r.leg = 0; r.i = k >> 1; r.q = k & 1; } else { r.leg = r.q = 1; r.i = 4; r.j = find ? 0 : k - FIND_AT - 1; } }; set(); r.pace = paceOf(g, z); r.told = false;
+      if (P.phase === 'home') { r.leg = 1; r.j = 4; enterAt(r, 'home', t, t); return { phase: 'home', held: false }; }
+      if (!P.told && !['ask', 'fask'].includes(P.phase)) { if (P.phase === 'spin') r.q = 0; enterAt(r, P.phase, P.at - z, t); return { phase: P.phase, held: false }; }
+      const mine = env.mine(k), locked = !P.told && !!mine, v = P.told ? verdictOf(g, k, env.me) : null; if (find) { r.find.put = v ? v.put : unpackPut(locked ? mine.a : env.draft(k)); r.find.cur = r.find.put.indexOf(null); }
+      enterAt(r, find ? 'fask' : 'ask', P.told ? t : P.at - z, t); return { phase: r.phase, held: P.told || locked || isShut(g, k), pick: find ? null : v ? v.pick : mine ? mine.a : -1 };
+    },
+    /** … it has its answer already: it stands as it was sent */
+    hold(r, pick, t) { r.told = false; if (stepOf(r) === FIND_AT) { r.find.cur = -1; r.find.late = !r.find.put.every(Boolean); enterAt(r, 'fheld', t, t); return 'fheld'; } r.pick = pick; r.late = pick < 0; r.ok = false; if (r.leg) r.spicks[r.order[r.j]] = pick; else r.picks[r.i][r.q] = pick; enterAt(r, 'held', t, t); return 'held'; },
+    /** once a frame, before the run's own step: the clock, the verdict → 'land' (this phone is somewhere else than the match: it lands anew) or null */
+    follow(r, t) {
+      const g = G(), z = skew(); if (!g || g.at == null) return null; const P = r.phase; if (P === 'open') return 'land'; if (P === 'home' || P === 'end') return null;
+      const s = stepOf(r), k = Number(g.k) || 0, over = g.phase === 'last' || g.phase === 'final';
+      if (WAITING.includes(P) || ASKING.includes(P)) {
+        if (toldStep(g, s) && (k === s + 1 || (over && k === s))) { if (!WAITING.includes(P)) { r.pace.ends = Math.min(r.pace.ends, t); return null; } if (!r.told) { hear(r, s, verdictOf(g, s, env.me), null); r.pace = paceOf(g, z, g.ta); } else r.pace.due = g.ta - z; return null; }
+        if (k !== s) return 'land'; r.pace = paceOf(g, z); if (isShut(g, s) && !WAITING.includes(P)) r.pace.ends = Math.min(r.pace.ends, t); return null;
+      }
+      const next = ['tell', 'turn', 'show', 'gold'].includes(P) ? s + 1 : s; if (over ? k !== s : k !== next) return 'land'; if (!over) r.pace = paceOf(g, z, r.pace.due == null ? null : r.pace.due + z); return null;
+    },
+    /** an answer goes out, once a step */
+    lock(r) { const g = G(), k = stepOf(r), id = `${g.matchId} ${k}`; if (sent === id || Number(g.k) !== k || isShut(g, k) || env.mine(k)) return; sent = id; env.lock(k, k === FIND_AT ? packPut(r.find.put) : r.pick); },
+    /** what the small line says while this phone waits (null: nothing) */
+    note: r => (env.note ? env.note(r) : null),
+  };
+  return S;
+}
+export { STEPS };

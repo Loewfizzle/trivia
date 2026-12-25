@@ -5,6 +5,8 @@
 // A RUN JUDGED ELSEWHERE (`far`: steps.js, the daily's server) knows only the step it is at: `held` / `fheld` stay until the verdict is there (`told`). Everything else is the same run.
 // THE CLOCK runs in `q` (10 s for a country's name, 8 s for a capital) and `find` (45 s for all five) only: never in an animation. A page that was away (a gap of a second or more between two frames): a question's clock kept
 // running — past its end it is settled with what is there, shown from its start; an animation waits where it was. No question ever begins unseen.
+// A MATCH (`pace`: match/source.js; null everywhere else — the lab, solo and the daily never read a line of it): everybody's steps stand on ONE clock. `pace` = { open: when the question opens, ends: when its clock is out,
+// due: when its answer is told } on this phone's clock: every reveal takes its longest length, nothing is skipped, and a phone that was away catches up instead of going on where it was.
 export const CLOCK = 8000, NAME = 10000, FIND = 45000, PULSE = 3000, HOLD = 300, GAP = 1000, SKIP_AFTER = 200;
 /** THE SIXTEEN STEPS: 0–9 five countries (name it, its capital) · 10 the five states · 11–15 their capitals. THE ONE RULE of how long a step's clock is: the lab, the daily's page and the server ask here */
 export const FIND_AT = 10, STEPS = 16, limitOf = k => (k === FIND_AT ? FIND : k < FIND_AT && !(k & 1) ? NAME : CLOCK);
@@ -17,10 +19,10 @@ const CLOCKED = ['q', 'find'], FINDING = ['fly', 'fask', 'find', 'fheld', 'show'
 /** the clock of the question a run is at (on the way to a capital: that one's) */
 export const clockOf = r => limitOf(FINDING.includes(r.phase) ? FIND_AT : r.leg ? FIND_AT + 1 : r.phase === 'turn' ? 1 : r.q);
 
-/** `deck` = { stops, states } (questions.js#deal). marks = [first half, second half] per country, then per state; picks, spicks = what was tapped (a choice's number, −1: nothing; a state's own is find.put): the end screen tells it; used = the answering time (ms) */
-export function createRun({ stops = [], states = [], far = false }, now = 0) {
+/** `deck` = { stops, states } (questions.js#deal) · `pace`: a match's own clock (above). marks = [first half, second half] per country, then per state; picks, spicks = what was tapped (a choice's number, −1: nothing; a state's own is find.put): the end screen tells it; used = the answering time (ms) */
+export function createRun({ stops = [], states = [], far = false, pace = null }, now = 0) {
   return {
-    far, told: false, stops, states, order: states.map((_, i) => i).sort((a, b) => states[a].cap - states[b].cap || a - b), phase: 'open', at: now, last: now, leg: 0, i: 0, q: 0, j: 0, pick: -1, ok: false, late: false, n: 0,
+    far, pace, told: false, stops, states, order: states.map((_, i) => i).sort((a, b) => states[a].cap - states[b].cap || a - b), phase: 'open', at: now, last: now, leg: 0, i: 0, q: 0, j: 0, pick: -1, ok: false, late: false, n: 0,
     marks: stops.map(() => [null, null]), picks: stops.map(() => [null, null]), spicks: states.map(() => null), used: stops.map(() => [0, 0]), smarks: states.map(() => [null, null]), sused: states.map(() => 0),
     find: { put: states.map(() => null), cur: 0, chosen: false, used: 0, late: false },
   };
@@ -30,6 +32,10 @@ export const stateNow = r => r.states[r.order[r.j]];
 export const askOf = r => (r.leg ? stateNow(r).ask : r.stops[r.i].asks[r.q]);
 /** how long the step that is on takes (ms); one that waits for the player: for ever */
 export function longOf(r) {
+  if (r.pace) switch (r.phase) {
+    case 'ask': case 'fask': return Math.max(0, r.pace.open - r.at); case 'q': case 'find': return Math.max(0, r.pace.ends - r.at);
+    case 'held': case 'fheld': return r.told ? Math.max(0, r.pace.due - r.at) : Infinity; case 'tell': return LONG.wrong;
+  }
   switch (r.phase) {
     case 'spin': return LONG.spin[kindOf(r.i, r.stops.length)];
     case 'q': case 'find': return clockOf(r); case 'held': case 'fheld': return HOLD; case 'tell': return !r.ok ? LONG.wrong : r.leg || r.q ? LONG.right : LONG.named;
@@ -80,9 +86,9 @@ function rest(r, key) { const f = r.find, on = key ? f.put.indexOf(key) : -1; if
 /** once a frame → the steps that began since the last one (usually none). `resting` = the state a finger is on right now (its key), or null */
 export function step(r, now, ready = null, resting = null) {
   const gap = now - r.last, away = gap >= GAP, began = []; r.last = now;
-  if (away && !CLOCKED.includes(r.phase)) { r.wait = false; if (longOf(r) !== Infinity) r.at += gap; return began; }
+  if (away && !r.pace && !CLOCKED.includes(r.phase)) { r.wait = false; if (longOf(r) !== Infinity) r.at += gap; return began; }
   while (now - r.at >= longOf(r)) {
-    const end = r.at + longOf(r), p = next(r, away || r.wait ? now : end, ready, away ? null : resting);      // (a step that had to wait for its map begins when it came, never in the past)
+    const end = r.at + longOf(r), p = next(r, !r.pace && (away || r.wait) ? now : end, ready, away ? null : resting);      // (a step that had to wait for its map begins when it came, never in the past)
     r.wait = !p; if (!p) break;
     began.push(p);
   }
@@ -98,12 +104,12 @@ export function start(r, now, ready = null) {
 /** an answer: only while the clock runs; it locks at once → true */
 export function answer(r, i, now) {
   if (r.phase !== 'q' || !(i >= 0 && i < askOf(r).choices.length)) return false;
-  const ms = now - r.at; if (ms >= clockOf(r)) return false;
+  const ms = now - r.at; if (r.pace ? now >= r.pace.ends : ms >= clockOf(r)) return false;
   r.last = now; settle(r, i, ms, now); return true;
 }
 
 // ---- FIND 5 STATES. `put[i]` = the state name i stands on (a key) or null; `cur` = the name that is lit (−1: all are placed); `chosen` = the player picked that name himself
-const finding = (r, now) => r.phase === 'find' && now - r.at < FIND;
+const finding = (r, now) => r.phase === 'find' && (r.pace ? now < r.pace.ends : now - r.at < FIND);
 const nextFree = (f, from) => { for (let k = 1; k <= f.put.length; k++) { const i = (from + k) % f.put.length; if (f.put[i] == null) return i; } return -1; };
 export const placed = r => r.find.put.length > 0 && r.find.put.every(Boolean);
 /** a tap on a name: it is the lit one now → true */
@@ -120,18 +126,19 @@ export function tapState(r, key, now) {
 /** LOCK IN: only when all five are placed → true */
 export function lockIn(r, now) { if (!finding(r, now) || !placed(r)) return false; r.last = now; settleFind(r, now - r.at, now); return true; }
 /** THE REVEALS, one by one: when (ms) the first `n` of them are told · how many of the five are shown */
-export const toldAt = (r, n) => { let t = 0; for (let i = 0; i < n; i++) t += r.smarks[i][0] ? EACH.right : EACH.miss; return t; };
+export const toldAt = (r, n) => { if (r.pace) return n * EACH.miss; let t = 0; for (let i = 0; i < n; i++) t += r.smarks[i][0] ? EACH.right : EACH.miss; return t; };
 export const shownOf = (r, now) => { if (r.phase !== 'show') return 0; let n = 1; while (n < r.states.length && now - r.at >= toldAt(r, n)) n++; return n; };
 
 /** a tap on the picture: a reveal and the changes go straight on (not in their first moment: the answer's own double tap); everything else plays on → the step that began, 'all' (the
  *  five reveals are all shown now), or null */
 export function skip(r, now, ready = null) {
-  if (!['tell', 'turn', 'show', 'gold'].includes(r.phase) || now - r.at < SKIP_AFTER) return null;
+  if (r.pace || !['tell', 'turn', 'show', 'gold'].includes(r.phase) || now - r.at < SKIP_AFTER) return null;
   r.last = now; const all = r.phase === 'show' ? toldAt(r, r.states.length) : 0; if (now - r.at < all) { r.at = now - all; return 'all'; }
   return next(r, now, ready);
 }
 /** the clock on the screen: ms left (full before it starts, what was left once it is locked) */
 export function leftOf(r, now) {
+  if (r.pace && (['q', 'find'].includes(r.phase) || (['held', 'fheld'].includes(r.phase) && !r.told))) return Math.max(0, Math.min(clockOf(r), r.pace.ends - now));      // (it runs on for the one who has answered)
   if (r.phase === 'find') return Math.max(0, FIND - (now - r.at)); if (r.phase === 'fask' || r.phase === 'fly') return FIND; if (r.phase === 'fheld' || r.phase === 'show') return FIND - r.find.used;
   const all = clockOf(r); return r.phase === 'q' ? Math.max(0, all - (now - r.at)) : r.phase === 'held' || r.phase === 'tell' ? all - (r.leg ? r.sused[r.order[r.j]] : r.used[r.i][r.q]) : all;
 }
