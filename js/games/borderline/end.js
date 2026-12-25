@@ -10,12 +10,12 @@ export const BIG = Object.freeze([112, 96, 80]);
 /** how much of the page stays the globe's, over the number (pt): with less, the number is the least one */
 const ROOM = 236;
 
-/** createEnd({ world, usa (how many of each there are), again (the lab: its one button's words), onAgain, onShare, onBack, onBox(row, i) → a box is chosen, (−1): none }) */
-export function createEnd({ world, usa, again = '', onAgain, onShare, onBack, onBox }) {
+/** createEnd({ world, usa (how many of each there are), again (the lab: its one button's words), leave (solo: a second one's, the way out), onAgain, onShare, onBack, onBox(row, i) → a box is chosen, (−1): none }) */
+export function createEnd({ world, usa, again = '', leave = '', onAgain, onShare, onBack, onBox }) {
   const sum = h('b.bl-sum', '0'), of = h('span'), score = h('p.bl-score', sum, of), pts = h('p.bl-pts'), one = h('b'), two = h('span'), hint = h('p.bl-hint'), told = h('div.bl-told', { role: 'status', 'aria-live': 'polite' }, h('p.bl-told-w', one, two), hint);
   const boxes = [], rows = h('div.bl-rows', [world, world, usa, usa].map((n, row) => (n ? h('div.bl-row', h('span', ROWS[row]), h('b', Array.from({ length: n }, (_, i) => { const b = h('button.bl-box', { type: 'button', onclick: e => { e.stopPropagation(); choose(boxes.findIndex(x => x.b === b)); } }); boxes.push({ row, i, b }); return b; }))) : null)).filter(Boolean));
   const K = again ? null : endKeys('bl', { onShare, onBack, make: (a, w) => h('button', { ...a, class: `${a.class} bl-key ${w === 'share' ? 'is-share' : 'bl-start'}` }, w === 'share' ? 'SHARE' : 'BACK TO THE DAILIES') });
-  const rec = K ? K.rec : h('div.bl-end-rec'), keys = h('div.bl-keys', K ? [K.share, K.back] : h('button.bl-start.bl-key', { type: 'button', onclick: e => { e.stopPropagation(); onAgain(); } }, again));
+  const rec = K ? K.rec : h('div.bl-end-rec'), keys = h('div.bl-keys', K ? [K.share, K.back] : h('button.bl-start.bl-key', { type: 'button', onclick: e => { e.stopPropagation(); onAgain(); } }, again), !K && leave ? h('button.bl-key.is-share', { type: 'button', onclick: e => { e.stopPropagation(); onBack(); } }, leave) : null);
   const el = h('div.bl-end', score, h('div.bl-end-line', pts, rec), rows, told, keys);
   let E = null, cur = -1, rects = null, guard = null, L = { edge: 1, top: 1 };
   const ring = k => boxes.forEach((x, i) => x.b.classList.toggle('is-cur', i === k));

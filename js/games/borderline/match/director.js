@@ -18,7 +18,7 @@ export const createSolo = ({ matchId, settings = {}, participants, now }) => ({ 
 
 /** who is waited for: the players of this match who are here now */
 export const hereOf = (game, online) => Object.keys(game.participants || {}).filter(u => online && online[u]);
-/** ctx = { now, online: { uid: true }, ready: { uid: true } (their maps are here), done: { uid: { done } } (who has locked in), picks: { uid: { a, at } } (the envelopes: only once the step is closed) } → a patch, { lobby }, or null */
+/** ctx = { now, online: { uid: true }, ready: { uid: true } (their maps are here), done: { uid: true } (who has locked in), picks: { uid: { a, at } } (the envelopes: only once the step is closed) } → a patch, { lobby }, or null */
 export function nextStep(game, ctx) {
   if (!game || game.id !== GAME_ID) return null; const { now, online = {}, ready = {}, done = {}, picks = {} } = ctx, k = Number(game.k) || 0, here = hereOf(game, online);
   switch (game.phase) {
@@ -28,7 +28,7 @@ export function nextStep(game, ctx) {
     }
     case 'play': {
       if (!unsealed(game, NODE, k)) {
-        if (now < game.at) return null; const wait = here.filter(u => !(done[u] && done[u].done));
+        if (now < game.at) return null; const wait = here.filter(u => !done[u]);
         if ((here.length && !wait.length) || now >= game.ends + GRACE) return { [`unseal/${NODE}`]: String(k), ca: now, phaseStartAt: now };
         // THE LAST ONE ON THE MAP: once, and only when the clock had more left
         const two = Object.keys(game.participants).length === 2, most = two ? LAST_OF_TWO : LAST_ONE; if (k === FIND_AT && game.last == null && here.length > 1 && wait.length === 1 && game.ends - now > most) return { last: wait[0], ends: now + most, phaseStartAt: now };

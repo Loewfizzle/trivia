@@ -294,10 +294,11 @@ export const MARK_TILES = Object.freeze({
   prism: { bg: ['#16203f', '#0a0f24', '#04050d'], c: [49.5, 45], k: 0.94 },      // (the night's cool blue under the white beam + its spectrum)
   holdem: { bg: ['#0e3322', '#06170f', '#020705'], c: [49, 47], k: 1.22 },       // (the casino's felt under the gold card + the cream spade)
   botblitz: { bg: ['#0d2450', '#071028', '#03050f'], c: [50, 46.5], k: 1.12 },   // (P4A: the night of his first zone behind the leader's head)
+  borderline: { bg: ['#0c1f44', '#060f26', '#02040c'], c: [50, 50], k: 1.0 },    // (BORDERLINE MULTIPLAYER 1 — deep space under the earth)
 });
-const OVERCLOCK = markTile('overclock', MARK_TILES.overclock), PRISM = markTile('prism', MARK_TILES.prism), HOLDEM = markTile('holdem', MARK_TILES.holdem), BOTBLITZ = markTile('botblitz', MARK_TILES.botblitz);
+const OVERCLOCK = markTile('overclock', MARK_TILES.overclock), PRISM = markTile('prism', MARK_TILES.prism), HOLDEM = markTile('holdem', MARK_TILES.holdem), BOTBLITZ = markTile('botblitz', MARK_TILES.botblitz), BORDERLINE = markTile('borderline', MARK_TILES.borderline);
 
-const ART = { sideways: () => SIDEWAYS, botblitz: () => BOTBLITZ, freefall: () => FREEFALL, highrise: () => HIGHRISE, jaywalk: () => JAYWALK, holdem: () => HOLDEM, rum: () => RUM, stakes: () => STAKES, gridlock, slip, prism: () => PRISM, overclock: () => OVERCLOCK, golf: () => GOLF, pulse: () => PULSE, cipher, signal: () => SIGNAL, bluff: () => BLUFF, agent };
+const ART = { sideways: () => SIDEWAYS, botblitz: () => BOTBLITZ, borderline: () => BORDERLINE, freefall: () => FREEFALL, highrise: () => HIGHRISE, jaywalk: () => JAYWALK, holdem: () => HOLDEM, rum: () => RUM, stakes: () => STAKES, gridlock, slip, prism: () => PRISM, overclock: () => OVERCLOCK, golf: () => GOLF, pulse: () => PULSE, cipher, signal: () => SIGNAL, bluff: () => BLUFF, agent };
 
 /** Just the SVG (e.g. the How to Play tabs). */
 export const gameArtSvg = id => (ART[id] ? svgEl(ART[id]()) : null);

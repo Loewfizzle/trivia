@@ -6,7 +6,7 @@
 // the signs pick it up from the GAMES registry automatically. A game without a mark gets its initials in tube letters.
 
 /** each game's OWN accent (its body[data-theme] --accent) — the PLAY shelf + PICK A GAME's icon glow, the title's game cards; ONE table (THE FREEFALL CITY PASS) */
-export const GAME_ACC = Object.freeze({ rum: '#f0c75e', stakes: '#f2c869', overclock: '#ff6a1a', gridlock: '#7fb2ff', slip: '#ffc46b', prism: '#d6f0ff', golf: '#2ff5d2', agent: '#e6e9ef', pulse: '#a374ff', cipher: '#3dff8b', signal: '#ff4466', bluff: '#efe6d2', holdem: '#f2c14e', jaywalk: '#ff4fc4', highrise: '#ff4fd8', freefall: '#27e0e6', botblitz: '#22d3f5', sideways: '#9a5cff' });
+export const GAME_ACC = Object.freeze({ rum: '#f0c75e', stakes: '#f2c869', overclock: '#ff6a1a', gridlock: '#7fb2ff', slip: '#ffc46b', prism: '#d6f0ff', golf: '#2ff5d2', agent: '#e6e9ef', pulse: '#a374ff', cipher: '#3dff8b', signal: '#ff4466', bluff: '#efe6d2', holdem: '#f2c14e', jaywalk: '#ff4fc4', highrise: '#ff4fd8', freefall: '#27e0e6', botblitz: '#22d3f5', sideways: '#9a5cff', borderline: '#46f08a' });
 export const MARKS = {
   // CIPHER BREACH: a grid of letter tiles, two of them lit yellow like a hint
   cipher: { blade: 'CIPHER', tubes: [
@@ -111,6 +111,11 @@ export const MARKS = {
     { d: 'M50 40 A15 15 0 1 1 49.9 40 Z', col: '#3fc8ff' },
     { d: 'M50 53 A2 2 0 1 1 49.9 53 Z', col: '#f2fbff', o: '#3b8bff' },
     { d: 'M50 11 A3 3 0 1 1 49.9 11 Z', col: '#ffc23d' },
+  ] },
+  // BORDERLINE (MULTIPLAYER 1): its ticket's EARTH (daily/ticket-art.js#EARTH), a blue ring with three green lands
+  borderline: { blade: 'BORDERLINE', tubes: [
+    { d: 'M50 10 A40 40 0 1 1 49.9 10 Z', col: '#2f8dff' },
+    { d: 'M35 64 Q36 67 40 69 L41 79 Q42 83 46 81 L59 68 Q62 64 60 60 L40 50 Q34 50 34 56 Z M28 45 Q28 43 26 41 Q24 36 31 35 L38 30 Q42 26 48 23 Q47 17 42 18 L30 24 L22 34 Q21 41 28 45 Z M74 28 L75 44 Q76 50 81 50 Q83 48 82 45 L79 36 Z', col: '#46f08a', w: 5 },
   ] },
   // THE PASSWORD (PW1): a keyhole — the round eye and the slot below it, a key's tip at the door
   password: { blade: 'PASSWORD', tubes: [

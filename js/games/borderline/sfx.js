@@ -11,6 +11,8 @@ import { MIX, VOICES, LIMITER, TRIM, ceiling, lin } from './mix.js';
 
 const DIR = new URL('../../../assets/borderline/sound/', import.meta.url), NAMES = Object.keys(SET);
 export const urlOf = name => new URL(`${name}.mp3?v=${SET_V}`, DIR).href;
+/** a match's walk inside: the files into the browser's own store, nothing decoded */
+export const fetchSounds = () => Promise.all(NAMES.map(n => fetch(urlOf(n)).then(r => r.arrayBuffer()).catch(() => null)));
 /** the site's engine · its beds through their hub (THE STALE-MODULE RULE: a game's chunk may be newer than the page that loads it) */
 const ENGINE = { getContext, getSfxBus, isUnlocked, onRebuild, onUnlock, onHush, holdBed: b => globalThis.__nsAudioBeds(b), effects: () => !settings.sfxOff && settings.sfx > 0 };
 /** decode one file's bytes on a context that never sounds */

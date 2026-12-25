@@ -1,0 +1,71 @@
+// BORDERLINE — THE ROOM'S SCREEN (docs/borderline.md "A MATCH"): what the shared state says goes to the match on the page (match/screen.js), an answer goes to the database: the pick into the seal, `true` into the room, in ONE write.
+// One player: solo.js. The end: the console's podium frame over the turning globe.
+import { h } from '../../ui/dom.js';
+import { toast } from '../../ui/toast.js';
+import { createFinal } from '../../ui/final.js';
+import { colorHex } from '../../config.js';
+import { setState, isHost } from '../../store.js';
+import { backToLobby } from '../../host.js';
+import { dbRef, update as dbUpdate, serverNow, serverTimestamp, expectRefusal } from '../../firebase.js';
+import { isOnline } from '../../core/room-logic.js';
+import { liveKeyFor } from '../registry.js';
+import { createSfx } from './sfx.js';
+import { createSound } from './sound.js';
+import { cssOf } from './look.js';
+import { mountMatch } from './match/screen.js';
+import { mountSolo } from './solo.js';
+import { NODE } from './match/director.js';
+import { rowsOf } from './match/podium.js';
+
+const FONT = 'https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700;800&display=swap', SOON = 'Solo run on. You play in the next one.', OLD = 'BORDERLINE needs the new database rules.';
+const TEST = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '');
+
+export function createView() {
+  let host = null, st = null, gone = false, M = null, solo = null, final = null, wrap = null, sfx = null, look = null, saidOld = false; const sent = new Map(), none = {}, body = document.body;
+  const G = () => st.game, id = () => G().matchId;
+  /** the room's live data for the step the shared state is at (else: not here yet) */
+  let keyOf = null, key = null; const live = () => { const g = G(); if (g !== keyOf) { keyOf = g; key = liveKeyFor(g); } return st.liveKey && st.liveKey === key ? st.live : null; };
+  let on = none, onOf = null; const online = () => { if (st.presence !== onOf || !on) { onOf = st.presence; on = Object.fromEntries(Object.keys(G().participants || {}).filter(u => isOnline(st.presence, u)).map(u => [u, true])); } return on; };
+  /** a refusal: too late is no news (a quiet count); before the first question it means the database does not know this game yet */
+  const refused = first => { if (first && !saidOld && !gone && G() && G().phase === 'ready') { saidOld = true; toast(OLD, 'warn'); } };
+  function put(w, path, first) { expectRefusal(path, 'borderline: an answer after its question', 60_000, 'late-round'); dbUpdate(dbRef(), w).catch(() => refused(first)); }
+  function lock(k, a) {
+    const g = G(), code = st.code, at = `${NODE}/${g.matchId}/${k}/${st.uid}`; sent.set(k, a);
+    put({ [`seal/${code}/${at}/a`]: a, [`seal/${code}/${at}/at`]: serverTimestamp(), [`rooms/${code}/${at}`]: true }, `seal/${code}/${at}`, false);
+  }
+  const here = () => { const g = G(); if (g.phase !== 'ready') return; const p = `rooms/${st.code}/${NODE}/${g.matchId}/ready/${st.uid}`; put({ [p]: true }, p, true); };
+  const mine = k => { if (sent.has(k)) return { a: sent.get(k) }; const g = G(), l = Number(g.k) === k && live(), v = l && l.my_picks; return v && v.a != null ? { a: v.a } : null; };
+  const tell = v => { const m = v ? id() : null; if (globalThis.__blTell === m) return; globalThis.__blTell = m; setState({}); };      // (the chat's lock reads it: metas.js)
+  function sounds() { try { sfx = createSfx(); } catch { sfx = null; } return sfx ? createSound(sfx) : null; }
+  function paintOn(l) { look = l; body.classList.add('bl-in-room'); }
+  const leave = () => { const P = globalThis.__nsPlayNow; if (P && P.isSolo && P.isSolo()) P.leave(); else if (isHost()) backToLobby().catch(() => {}); };
+  function open() {
+    if (gone) return; const g = G(); if (!document.querySelector('link[data-bl-font]')) document.head.append(h('link', { rel: 'stylesheet', href: FONT, 'data-bl-font': '1' }));
+    const gold = (v, l) => body.classList.toggle('bl-gold', v);
+    if (g.mode === 'solo') {
+      if (!g.participants[st.uid]) { host.append(h('p.bl-wait', SOON)); return; }
+      solo = mountSolo(host, { sound: sounds(), paintOn: body, onBack: leave, stage: { onGold: gold } }); paintOn(solo.look()); if (TEST) globalThis.__blRoom = { solo, view: api }; return;
+    }
+    if (g.phase === 'final') { showFinal(); return; }
+    const people = Object.keys(g.participants).map(uid => ({ uid, name: ((st.players || {})[uid] || {}).name || (g.names || {})[uid], color: colorHex(((st.players || {})[uid] || {}).color) }));
+    M = mountMatch(host, { me: st.uid, people, game: G, online, done: () => (live() || none).done, ready: () => (live() || none).ready, mine, knows: k => sent.has(k) || Number(G().k) !== k || G().phase !== 'play' || !!live(), lock, here, skew: () => serverNow() - Date.now() }, { onTell: tell, stage: { sound: sounds(), paintOn: body, onGold: gold } });
+    paintOn(M.look); if (TEST) globalThis.__blRoom = { M, stage: M.stage, view: api };
+  }
+  function showFinal() {
+    if (final || gone) return; const g = G(), rows = rowsOf(g, u => ((st.players || {})[u] || {}).name); tell(false);
+    final = createFinal({ game: g, rows: rows.map(r => ({ uid: r.uid, rank: r.rank, score: r.right, scoreText: `${r.right} of 20` })), players: st.players, me: st.uid, presence: st.presence, kicker: 'BORDERLINE · MATCH', mode: 'MATCH', winnerLine: n => n });
+    wrap = h('div.bl-final', final.el); host.append(wrap); body.classList.remove('bl-gold'); body.classList.add('bl-over-now');
+  }
+  const api = {
+    mount(el, s) { st = s; host = h('div.bl-app.bl-room'); el.append(host); open(); },
+    update(s) {
+      st = s; if (!st.game || gone) return; if (final) { final.refresh(); return; }
+      if (st.game.phase === 'final' && st.game.mode !== 'solo') showFinal();
+    },
+    unmount() {
+      gone = true; if (final) final.destroy(); if (M) M.destroy(); if (solo) solo.dispose(); if (sfx) sfx.quiet(); if (globalThis.__blTell) globalThis.__blTell = null;
+      body.classList.remove('bl-in-room', 'bl-gold', 'bl-over-now'); for (const k of look ? Object.keys(cssOf(look)) : []) body.style.removeProperty(k); if (host) host.remove(); if (TEST) delete globalThis.__blRoom;
+    },
+  };
+  return api;
+}

@@ -65,6 +65,10 @@
       "soundDecodedMb": 50,
       "wireKb": 12000
     },
+    "borderline": {
+      "modules": 52,
+      "kb": 470
+    },
     "breach": {
       "modules": 22,
       "kb": 245,

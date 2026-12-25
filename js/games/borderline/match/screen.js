@@ -1,0 +1,31 @@
+// BORDERLINE — A MATCH ON THE PAGE (docs/borderline.md "A MATCH"): the game's own stage with a match for its `source`, the row of squares in the header, the small line that says who is waited for. The room's screen
+// (view.js) and the lab's `?room=` (lab.js) both stand on it: they only say where the shared state comes from and where an answer goes.
+//   env = { me, game(), done() → { uid: true } for the step that is on, ready() → { uid: true }, online() → { uid: true }, mine(k), lock(k, a), here() (this phone has every map: once), skew(), people: [{ uid, name, color }], tick(t)? }
+import { createStage } from '../stage.js';
+import { createMatchSource } from './source.js';
+import { createSquares, faceOf } from './squares.js';
+import { shorts, orderOf, packPut, unpackPut } from './logic.js';
+import { lineOf } from './line.js';
+import { FIND_AT } from './logic.js';
+import { lookBy } from '../look.js';
+
+export function mountMatch(host, env, o = {}) {
+  const g0 = env.game(), look = lookBy(g0.look) || undefined, nameOf_ = Object.fromEntries(env.people.map(p => [p.uid, p.name])), playing = !!(g0.participants && g0.participants[env.me]), order = orderOf(g0), short = shorts(order.map(uid => ({ uid, name: nameOf_[uid] || (g0.names || {})[uid] || '?' })));
+  const line = playing ? [env.me, ...order.filter(u => u !== env.me)] : order, squares = createSquares(line.map(uid => ({ uid, short: short[uid], name: nameOf_[uid] || (g0.names || {})[uid] || '?', color: (env.people.find(p => p.uid === uid) || {}).color || '' })), playing ? env.me : null);
+  const KEY = `bl:put:${g0.matchId}`, kept = () => { try { return unpackPut(sessionStorage.getItem(KEY)); } catch { return []; } }, keep = put => { try { sessionStorage.setItem(KEY, packPut(put)); } catch { /* private mode: only a refresh forgets it */ } };
+  let stage = null, told = null, here = false, dead = false; const none = {};
+  const source = createMatchSource({
+    me: env.me, game: env.game, skew: env.skew, draft: () => kept(), mine: k => (playing ? env.mine(k) : { a: k === FIND_AT ? ',,,,' : -1 }), lock: (k, a) => { if (playing) env.lock(k, a); },
+    /** once a frame: the squares, the small line, whether a reveal is on (the chat waits for one) */
+    note(run) {
+      const game = env.game(), t = stage ? stage.clock() : 0, on = env.online() || none, done = env.done() || none, ready = env.ready() || none; if (!game) return null; if (!here && stage && stage.here()) { here = true; if (playing) env.here(); }
+      squares.paint(Object.fromEntries(line.map(u => [u, faceOf(game, run, t, u, { done, ready })])), on);
+      const now = ['tell', 'turn', 'show', 'gold', 'home', 'end'].includes(run.phase); if (now !== told) { told = now; if (o.onTell) o.onTell(now); } const words = lineOf({ game, run, me: env.me, done, ready, online: on, nameOf: u => nameOf_[u] || (game.names || {})[u] || 'one more', watching: !playing });
+      stage && stage.hud().panel.classList.toggle('is-hurry', run.phase === 'find' && playing && game.last === env.me); return words;
+    },
+  });
+  if (env.tick) source.tick = env.tick; squares.wear(look);
+  stage = createStage(host, { ...o.stage, look, source, room: true, podium: true, who: squares.el, onPut: put => { if (playing) keep(put); }, onHome: () => {} });
+  stage.hud().el.classList.toggle('is-watching', !playing);
+  return { stage, squares, source, look, get dead() { return dead; }, destroy() { dead = true; if (told && o.onTell) o.onTell(false); stage.dispose(); } };
+}

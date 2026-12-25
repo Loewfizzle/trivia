@@ -91,3 +91,5 @@ export const WIDTH = Object.freeze({ far: 0.8, near: 1.35, rim: 2.3, foot: 1.3, 
 export const TIERS = Object.freeze([{ dpr: 1.5, glow: false }, { dpr: 2, glow: true }, { dpr: 3, glow: true }]);
 /** how tall the raised block stands (the globe's radius = 1) for a country of radius r; one in four pieces or more stands lower, or its walls would hide each other */
 export const tall = (r, pieces = 1) => (r < 0.2 ? 0.2 * r : 0.04 + (r - 0.2) * 0.2) * (pieces > 3 ? 0.42 : 1);
+/** SOLO: a visit's first look is any but the last one this phone wore; then one step round the circle */
+export const nextLook = (now, last, r = Math.random) => { if (now) return ORDER[(ORDER.indexOf(now) + 1) % ORDER.length]; const l = ORDER.filter(x => x !== last); return l[Math.floor(r() * l.length)]; };

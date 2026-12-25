@@ -101,4 +101,8 @@ export const META = Object.freeze({
     DEFAULT_SETTINGS: {}, SOLO: true, SOLO_ONLY: true, MUSIC: 'mood:late', BANNER_NAME: 'BOT BLITZ', LOOKS: ['night'], ACCENT: '#22d3f5',
     cleanSettings: () => ({}), OPTIONS: [], estimateMinutes: () => 3, chatLocked: runLocked,
   }),
+  borderline: Object.freeze({
+    DEFAULT_SETTINGS: {}, SOLO: true, UNCOUNTED: true, MUSIC: 'mood:evening', BANNER_NAME: 'BORDERLINE', LOOKS: ['night'], ACCENT: '#2f8dff', NEON: { name: [['BORDERLINE', '#46f08a', '#1fbf62']], mode: ['#bfe0ff', '#2f8dff'], line: ['#46f08a', '#1fbf62'] },
+    cleanSettings: () => ({}), OPTIONS: [], estimateMinutes: () => 5, chatLocked: game => !/final|solo/.test(game.phase) && globalThis.__blTell !== game.matchId,
+  }),
 });

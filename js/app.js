@@ -387,7 +387,7 @@ subscribe(st => {
   const g = st.game;
   // (THE CONSOLE FIX: … or a phone whose OWN proof node has its GO — the host may have left it off the list; the server's tree says who played)
   const ownNode = st.live && st.live.runs && st.live.runs[st.uid];
-  if (!st.code || !g || g.phase !== 'final' || !((g.participants && g.participants[st.uid]) || (ownNode && ownNode.go > 0))) return;
+  if (!st.code || !g || g.phase !== 'final' || (metaOf(g.id) || {}).UNCOUNTED || !((g.participants && g.participants[st.uid]) || (ownNode && ownNode.go > 0))) return;
   const k = `${st.code}_${g.matchId}`;
   if (k === reportedKey) return;
   reportedKey = k;

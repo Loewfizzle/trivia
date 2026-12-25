@@ -280,6 +280,44 @@ body.bl-day.bl-gold .music-btn, body.bl-day.bl-gold[data-look="day"] .music-btn 
 body.bl-day .music-btn::before { opacity: 0 !important; }
 body.bl-day .music-btn svg, body.bl-day .music-btn .nd-cic .t, body.bl-day .music-btn .nd-cic .c { stroke: var(--bl-m) !important; filter: none; }
 
+/* A MATCH (docs/borderline.md "A MATCH"): the console's two round buttons in the header's corners, the run's marks a strip 10 pt high at 12 pt, the squares under it at 27 pt: all inside the header's 56 pt */
+.bl-head.is-room { left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 56px; display: block; }
+.is-room .bl-marks { position: absolute; left: 60px; right: 60px; top: 12px; max-width: 420px; margin: 0 auto; }
+.is-room .bl-mark { height: 10px; } .is-room .bl-mark i { height: 3px; } .is-room .bl-mark i.is-now { height: 6px; } .is-room .bl-mark i.is-right { height: 10px; } .is-room .bl-mark i.is-miss { height: 10px; border-width: 2px; }
+.is-room.is-alone .bl-marks { top: 20px; } .is-alone .bl-mark { height: 16px; } .is-alone .bl-mark i { height: 4px; } .is-alone .bl-mark i.is-now { height: 7px; } .is-alone .bl-mark i.is-right, .is-alone .bl-mark i.is-miss { height: 15px; }
+.bl-who { --bl-in: var(--bl-a-in); --bl-dark: color-mix(in srgb, var(--bl-ink) 74%, var(--bl-text)); --bl-dark-w: var(--bl-text); position: absolute; left: 0; right: 0; top: 27px; display: flex; justify-content: center; gap: 5px; opacity: 0; transition: opacity 0.3s ease; }
+.bl-hud[data-mode='run'] .bl-who { opacity: 1; }
+.is-gold .bl-who { --bl-in: var(--bl-b-in); }
+.is-paper .bl-who { --bl-dark: color-mix(in srgb, var(--bl-text) 84%, var(--bl-ink)); --bl-dark-w: var(--bl-ink); }
+.bl-sq { position: relative; box-sizing: border-box; width: 28px; height: 28px; border-radius: 7px; overflow: hidden; background: var(--bl-dark); color: var(--bl-dark-w); text-align: center; }
+.bl-sq b { display: block; font: 800 14px/22px var(--bl-num); letter-spacing: 0.02em; }
+.bl-sq::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-top: 1px solid var(--bg-0); background: var(--c, var(--text)); }
+.bl-sq[data-s='in'] { background: var(--bl-placed); color: var(--bl-in); } .is-paper .bl-sq[data-s='in'] { box-shadow: inset 0 0 0 1.5px var(--bl-text); }
+.bl-sq[data-s='right'] { background: var(--bl-hot); color: var(--bl-hot-ink); }
+.bl-sq[data-s='miss'] { background: var(--bl-ink); color: var(--bl-text); } .bl-sq[data-s='miss']::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--bl-text); border-radius: 7px; }
+.bl-sq[data-s='miss']::before { left: 2px; right: 2px; bottom: 2px; }
+.bl-sq.is-off { opacity: 0.4; }
+@media (max-width: 389px) { .bl-who { gap: 3px; } .bl-sq { width: 26px; height: 26px; border-radius: 6px; } .bl-sq b { line-height: 21px; } .bl-sq[data-s='miss']::after { border-radius: 6px; } }
+.is-watching .bl-choice, .is-watching .bl-name, .is-watching .bl-lock { pointer-events: none !important; }
+/* (the last one still placing: said on a plate in the answer's colour, not in a whisper) */
+.bl-panel.is-hurry .bl-q-s { width: fit-content; margin: -4px 0 2px -7px; padding: 4px 7px; border-radius: 4px; background: var(--bl-hot); color: var(--bl-hot-ink); font-weight: 700; }
+.bl-app.bl-room { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; background: var(--bl-ink); }
+body.bl-in-room .menu-btn, body.bl-in-room .music-btn, body.bl-in-room[data-theme]:not([data-theme='']) .music-btn { --bl-m: var(--bl-text); color: var(--bl-m); --ic: var(--bl-m); border-color: color-mix(in srgb, var(--bl-m) 30%, transparent); background: color-mix(in srgb, var(--bl-m) 10%, transparent); box-shadow: none; }
+body.bl-in-room.bl-gold .menu-btn, body.bl-in-room.bl-gold .music-btn, body.bl-in-room.bl-gold[data-theme]:not([data-theme='']) .music-btn { --bl-m: var(--bl-b-text); }
+body.bl-in-room .music-btn svg { stroke: var(--bl-m); }
+body.bl-over-now .menu-btn, body.bl-over-now .music-btn { --bl-m: var(--text) !important; }
+/* THE END OF A MATCH (match/podium.js): the console's frame over the turning globe, a row a player */
+.bl-final { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; user-select: auto; background: linear-gradient(color-mix(in srgb, var(--bg-0) 50%, transparent) 0, color-mix(in srgb, var(--bg-0) 84%, transparent) 30%, color-mix(in srgb, var(--bg-0) 96%, transparent) 100%); }
+.bl-final > .final { flex: 1 1 auto; min-height: 0; background: none; --fin-bg: color-mix(in srgb, var(--bg-0) 96%, transparent); }
+.bl-app:has(.bl-final) .bl-hud { visibility: hidden; }
+.bl-lab-end { display: grid; align-content: center; gap: 18px; height: 100%; box-sizing: border-box; padding: 60px 16px 20px; color: var(--text); } .bl-lab-end h2 { margin: 0; text-align: center; font: 700 22px/1 var(--font-ui); letter-spacing: 0.1em; } .bl-lab-end .bl-keys { margin: 0 auto; }
+.bl-podium { display: grid; gap: 6px; width: min(100%, 400px); margin: 0 auto; padding: 0; list-style: none; color: var(--text); }
+.bl-pod { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px 0 0; border-radius: 8px; overflow: hidden; background: var(--bg-2); font: 700 18px/1.1 var(--font-ui); }
+.bl-pod-n { align-self: stretch; display: grid; place-items: center; width: 40px; border-left: 6px solid var(--c, var(--text)); font: 800 24px/1 var(--bl-num); }
+.bl-pod-w { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bl-pod-s { display: grid; justify-items: end; gap: 2px; font: 800 21px/1 var(--bl-num); letter-spacing: 0.03em; white-space: nowrap; } .bl-pod-s small { font: 700 15px/1 var(--bl-num); color: var(--text-dim); }
+.bl-pod.is-first { background: var(--bg-3); } .bl-pod.is-me { box-shadow: inset 0 0 0 2px var(--text); }
+
 /* THE LAB's own: the tab, the panel, the readout */
 .bl-tab { position: absolute; z-index: 9; right: calc(env(safe-area-inset-right, 0px) + 10px); top: calc(env(safe-area-inset-top, 0px) + 60px); min-width: 48px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
 .bl-tab span { display: inline-block; padding: 6px 8px; border: 1px solid var(--bl-btn-line); border-radius: 6px; background: color-mix(in srgb, var(--bl-ink) 86%, transparent); color: var(--bl-text); font: 700 12px/1 var(--font-ui); letter-spacing: 0.14em; }

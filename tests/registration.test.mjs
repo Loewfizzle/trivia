@@ -31,7 +31,16 @@ export const BOTBLITZ_WAITS = Object.freeze({
   boardtab: 'the go-live pass — its tab is in HIDDEN_TABS (the owner’s phone only) until then',
   smoke: 'the go-live pass — its smoke start (its own browser run: tests/integration/e2e-botblitz.mjs)',
 });
-const WAITS = Object.freeze({ botblitz: BOTBLITZ_WAITS, jaywalk: JAYWALK_WAITS, highrise: HIGHRISE_WAITS, freefall: FREEFALL_WAITS, sideways: SIDEWAYS_WAITS });
+/** BORDERLINE MULTIPLAYER 1 — THE HIDDEN CARTRIDGE (being built): what it does not have YET, each with the pass that gives it (docs/borderline.md "A MATCH") */
+export const BORDERLINE_WAITS = Object.freeze({
+  report: 'the second pass — levels + the streak with the server\'s own check (until then its meta says UNCOUNTED: nothing is sent)',
+  solo: 'the second pass — SOLO_OK: solo never reaches `final`, so no run is ever reported; whether it ever earns anything is decided there',
+  help: 'the second pass — ui/help.js RULES + its tab (HOW TO PLAY is there already, through the hub: match/rules-words.js)',
+  smoke: 'the second pass — its smoke start (its own E2E plays whole matches: e2e-borderline-match.mjs)',
+});
+/** … and what it will NEVER have (the owner, Dec 24: BORDERLINE has no leaderboard): out of THE BOARD for good */
+export const NO_BOARD = Object.freeze({ borderline: ['boards', 'boardtab'] });
+const WAITS = Object.freeze({ borderline: BORDERLINE_WAITS, botblitz: BOTBLITZ_WAITS, jaywalk: JAYWALK_WAITS, highrise: HIGHRISE_WAITS, freefall: FREEFALL_WAITS, sideways: SIDEWAYS_WAITS });
 /** a live node only the SERVER writes (rules: .write false) — not a player node, never in the wipe list (its dealer clears it) */
 const SERVER_LIVE = Object.freeze({ holdem: "HOLD'EM's public table — rooms/{CODE}/holdem, written by THE DEALER (api/_lib/holdem-store.js) only", bb: 'BOT BLITZ — rooms/{CODE}/bb, the runs THE SERVER stamped (api/report.js#bbStart): no database rule names it, only the server writes + prunes it' });
 
@@ -69,7 +78,7 @@ async function gaps(g) {
   if (!graph.includes(`"${id}": [`)) miss('graph', 'js/games/preload-graph.js — its preload graph (node scripts/build-preload-graph.mjs)');
   // (the contract, read from the meta: the full module needs a browser — the harbor `cartridge` group checks the whole cartridge)
   if (meta) for (const p2 of checkCartridge(id, { ...meta, start() {}, prepare() {}, step() {}, livePaths() {}, createView() {}, finalRanks() {} }, { marks: MARKS, game: g })) miss('contract', `the contract: ${p2}`);
-  return out;
+  return out.filter(([k]) => !(NO_BOARD[id] || []).includes(k));
 }
 
 test('T1 — every playable game is registered in EVERY place the console, the server and the tests read', async () => {
@@ -80,13 +89,13 @@ test('T1 — every playable game is registered in EVERY place the console, the s
 });
 
 test('JAYWALK H1 — a game BEING BUILT (a `preview` row) is registered in the same places — minus its ONE named list of waits, each with its pass; none of them stale', async () => {
-  assert.deepEqual(BUILDING.map(g => g.id), ['botblitz'], 'BOT BLITZ is being built (P4A, Dec 25 — hidden: the owner’s phone only)');
+  assert.deepEqual(BUILDING.map(g => g.id).sort(), ['borderline', 'botblitz'], 'the games being built: BOT BLITZ (P4A, Dec 25) + BORDERLINE (MULTIPLAYER 1, Dec 25), both hidden: the owner’s phone only');
   assert.ok(['highrise', 'freefall', 'sideways'].every(id => GAMES.some(g => g.id === id && g.playable)), 'HIGH RISE + FREEFALL + SIDEWAYS are checked as playable games now');
   for (const g of BUILDING) {
     const waits = WAITS[g.id] || {}, found = await gaps(g), keys = new Set(found.map(x => x[0]));
     assert.deepEqual(found.filter(([k]) => !(k in waits)).map(([, what]) => `${g.id}: ${what}`), [], `${g.id}: every place that does not wait`);
     for (const k of Object.keys(waits)) assert.ok(keys.has(k), `${g.id}: "${k}" is registered now — take it off its waits list (${waits[k]})`);
-    for (const why of Object.values(waits)) assert.match(why, /^(H[2-6]|S4B|F4B|P4B|the go-live pass) — /, 'every wait names the pass that empties it');
+    for (const why of Object.values(waits)) assert.match(why, /^(H[2-6]|S4B|F4B|P4B|the second pass|the go-live pass) — /, 'every wait names the pass that empties it');
   }
 });
 

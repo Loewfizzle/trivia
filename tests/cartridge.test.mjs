@@ -33,7 +33,7 @@ export const EXEMPT = FROZEN_IDS;   // (FIXES R2 — B1: config.js#FROZEN_IDS, t
 export const DAILY_ONLY = Object.freeze(['password', 'coastclear', 'drop']);   // (THE DROP A: + THE DROP)
 /** HE3 — BEING BUILT: a GAMES row with playable: false + `preview: true` (no sign, never offered; a local emulator page may start it), NOT
  *  exempt: it meets the whole contract like a playable game. It leaves this list in the pass that makes it playable (HOLD'EM: HE10). */
-export const BUILDING = Object.freeze(['botblitz']);   // (BOT BLITZ P4A, Dec 25: a hidden cartridge)   // (SIDEWAYS's GO-LIVE, Dec 6: playable — no game being built now)   // (SIDEWAYS P4A: being built — a hidden cartridge, preview only)   // (FREEFALL's GO-LIVE, Nov 28: it went playable — the fourth game through the whole road; the next game being built brings a row back)   // (HIGH RISE's GO-LIVE, Nov 20: it went playable — the third game through the whole road)   // (THE GO-LIVE PASS, Nov 17: JAYWALK went playable — the second game through the whole road)
+export const BUILDING = Object.freeze(['botblitz', 'borderline']);   // (BORDERLINE MULTIPLAYER 1, Dec 25: a hidden cartridge, preview only)   // (BOT BLITZ P4A, Dec 25: a hidden cartridge)   // (SIDEWAYS's GO-LIVE, Dec 6: playable — no game being built now)   // (SIDEWAYS P4A: being built — a hidden cartridge, preview only)   // (FREEFALL's GO-LIVE, Nov 28: it went playable — the fourth game through the whole road; the next game being built brings a row back)   // (HIGH RISE's GO-LIVE, Nov 20: it went playable — the third game through the whole road)   // (THE GO-LIVE PASS, Nov 17: JAYWALK went playable — the second game through the whole road)
 const CHECKED = [...PLAYABLE, ...DAILY_ONLY, ...BUILDING];
 
 test('every registered game is PLAYABLE (and checked), DAILY-ONLY (checked, never in a room) or EXEMPT (hidden, frozen) — never neither', () => {
@@ -115,17 +115,17 @@ test("THE THIN META: the registry's static imports are the meta files only; ever
   assert.deepEqual(statics.filter(s => /meta/.test(s)), ['./metas.js'], 'the boot’s game data = ONE module');
   const { META: ROWS } = await import('../js/games/metas.js');
   assert.deepEqual(Object.keys(ROWS).sort(), [...PLAYABLE, ...BUILDING].sort(), 'a row for every playable game + any being built (FREEFALL F4A: a hidden row — THE ONE META MODULE; playable since its GO-LIVE), no other');
-  assert.equal(registered.length, 21);   // (BOT BLITZ P4A: + BOT BLITZ, being built)   // (SIDEWAYS P4A: + SIDEWAYS, being built)   // (FREEFALL F4A: + FREEFALL, being built)   // (HIGH RISE S4A: + HIGH RISE, being built)   // (HE3: + HOLD'EM, being built; THE DROP A: + THE DROP — daily-only; JAYWALK H1: + JAYWALK, being built)
+  assert.equal(registered.length, 22);   // (BORDERLINE MULTIPLAYER 1: + BORDERLINE, being built)   // (BOT BLITZ P4A: + BOT BLITZ, being built)   // (SIDEWAYS P4A: + SIDEWAYS, being built)   // (FREEFALL F4A: + FREEFALL, being built)   // (HIGH RISE S4A: + HIGH RISE, being built)   // (HE3: + HOLD'EM, being built; THE DROP A: + THE DROP — daily-only; JAYWALK H1: + JAYWALK, being built)
   for (const id of CHECKED) {
     const meta = read(`js/games/${id}/meta.js`);
     if (PLAYABLE.includes(id) || BUILDING.includes(id)) assert.ok(meta.includes("import { META } from '../metas.js';\n") && meta.trimEnd().endsWith(`} = META.${id};`) && /^export const \{[^}]+\} = META\.\w+;$/m.test(meta), `${id}/meta.js = its ROW of metas.js (CITY PART 1)`);
     else assert.doesNotMatch(meta, /^import /m, `${id}/meta.js imports nothing (pure + tiny)`);
     assert.ok(meta.length < 4000, `${id}/meta.js stays thin (${meta.length} bytes)`);
-    const M = await import(`../js/games/${id}/meta.js`), L = await import(`../js/games/${id}/logic.js`);
+    const M = await import(`../js/games/${id}/meta.js`), L = id === 'borderline' ? null : await import(`../js/games/${id}/logic.js`);   // (BORDERLINE: its rules = match/logic.js, which never imports the console's meta)
     // (FREEFALL F4A: its logic.js is the pure RULES' file the lab + the test page load — it never imports the console's meta; its ONE source
     //  is the cartridge's own `export * from './meta.js'`)
     // (SIDEWAYS P4A: the same — its logic.js is the pure words / seeds / scoring the stage + the server read)
-    if (id === 'freefall' || id === 'sideways' || id === 'botblitz') assert.match(read(`js/games/${id}/index.js`), /^export \* from '\.\/meta\.js';$/m, `${id}: index.js re-exports the meta (one source)`);
+    if (id === 'freefall' || id === 'sideways' || id === 'botblitz' || id === 'borderline') assert.match(read(`js/games/${id}/index.js`), /^export \* from '\.\/meta\.js';$/m, `${id}: index.js re-exports the meta (one source)`);
     else for (const k of ['DEFAULT_SETTINGS', 'chatLocked']) assert.equal(L[k], M[k], `${id}: logic.js ${k} IS the meta one (one source)`);
     for (const k of ['OPTIONS', 'estimateMinutes', 'BANNER_NAME', 'chatLocked']) assert.ok(k in M, `${id}: meta carries ${k}`);
     assert.ok('MUSIC' in M, `${id}: meta carries MUSIC`);

@@ -29,6 +29,7 @@ const LOADERS = {
   freefall: () => import('./freefall/index.js'),
   botblitz: () => import('./botblitz/index.js'),   // (P4A — hidden)
   sideways: () => import('./sideways/index.js'),   // (P4A — hidden: the owner's live test)
+  borderline: () => import('./borderline/index.js'),
 };
 export const GAME_IDS = Object.freeze(Object.keys(LOADERS));
 export const META = ROWS;
@@ -81,7 +82,7 @@ export function liveKeyFor(game) {
 // of their OWN, best effort: on the old rules a delete of a path they don't know is refused, and inside the atomic start / return it would
 // take the whole write down (OC1: OVERCLOCK's combo marks + READY taps). They're keyed by the match, so a leftover never leaks into the next.
 // Once the owner has re-published, a later pass may move them into ALL_PLAYER_NODES.
-export const NEW_PLAYER_NODES = ['ocm', 'ocnext', 'jw', 'hr', 'ff', 'sw', 'ocs'];   // (OC10: + OVERCLOCK's SOLO proof tree `ocs`)
+export const NEW_PLAYER_NODES = ['ocm', 'ocnext', 'jw', 'hr', 'ff', 'sw', 'ocs', 'bl'];
 // (FR7 FIXES B: a play's proof — report.js#PROOF_TREES; kept at the walk back, wiped at the next start)
 export const PROOF_NODE_LIST = Object.freeze(['prism', 'oc', 'ocm', 'jw', 'hr', 'ff', 'sw', 'ocs']);   // (OC10: + `ocs` — kept at the walk back, the last match's kept at a start)
 // (HIGH RISE S4B — THE LIVE LOCK: the proof trees the host may delete only once his own GO in them is 10 min old — core/room-logic.js#proofUnlocked)

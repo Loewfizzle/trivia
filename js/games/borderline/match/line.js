@@ -1,0 +1,13 @@
+// BORDERLINE — THE SMALL LINE OF A MATCH (docs/borderline.md "A MATCH"): PURE. The words above the question: who is waited for, the last one's warning.
+import { hereOf } from './director.js';
+import { stepOf } from '../steps.js';
+
+/** WHAT THE SMALL LINE SAYS (null: nothing): the last one on the map is told so · whoever has answered is told who is waited for */
+export function lineOf({ game, run, me, done, ready, online, nameOf, watching }) {
+  const P = run.phase, here = hereOf(game, online), names = l => (l.length === 1 ? `Waiting for ${nameOf(l[0])}` : l.length ? `Waiting for ${l.length}` : null);
+  if (P === 'open') { if (game.phase !== 'ready') return 'Joining…'; const w = here.filter(u => u !== me && !ready[u]); return ready[me] && w.length ? names(w) : 'Get ready'; }
+  if (watching) return ['q', 'held', 'find', 'fheld'].includes(P) && !run.told ? 'Watching. You play in the next one.' : null;
+  const k = stepOf(run); if (Number(game.k) !== k || game.phase !== 'play') return null;
+  if (P === 'find' && game.last === me) return 'Everyone else is in. Hurry!'; if ((P !== 'held' && P !== 'fheld') || run.told || !done[me]) return null;
+  return names(here.filter(u => u !== me && !done[u]));
+}

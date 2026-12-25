@@ -3305,3 +3305,29 @@ test('OC10 — OVERCLOCK\'s solo tree `ocs`: the stamp at the start, THE HEAD + 
   await assertFails(set(ref(db('host'), T), { x: 1 }), 'the host only ever deletes');
   await assertSucceeds(remove(ref(db('host'), T)), 'an old, finished tree: pruned');
 });
+
+// ---- BORDERLINE MULTIPLAYER 1 (docs/borderline.md "A MATCH"): who has locked in = `true` in the room, what they picked = the seal, both in ONE write
+const BL = `${R}/bl/m1`, BLS = `seal/${CODE}/bl/m1`;
+const blRoom = (game = {}) => { const r = lobbyRoom({}), t = now(); r.rooms[CODE].meta.status = 'playing'; r.rooms[CODE].players.p3 = { name: 'THREE', color: 'lime', avatar: 'eye', joinedAt: 3 }; r.rooms[CODE].game = { id: 'borderline', matchId: 'm1', phase: 'play', participants: { host: true, p2: true }, k: 0, ck: '0', at: t - 2000, ends: t + 8000, ...game }; return r; };
+const pickOf = (uid, k, a, at = serverTimestamp()) => ({ [`${BLS}/${k}/${uid}/a`]: a, [`${BLS}/${k}/${uid}/at`]: at, [`${BL}/${k}/${uid}`]: true });
+test('BORDERLINE: a pick goes in once, sealed, with its `true` in the same write; nobody else reads it, the host only once the question is closed', async () => {
+  await seed(blRoom()); const send = (uid, w) => update(ref(db(uid), '/'), w);
+  await assertFails(set(ref(db('p2'), `${BL}/0/p2`), true), '`true` without a pick'); await assertFails(send('p2', pickOf('p2', 0, 4)), 'four answers, 0 … 3'); await assertFails(send('p2', pickOf('p2', 0, 1.5))); await assertFails(send('p2', pickOf('p2', 0, 'MN,,,,')), 'a map answer to a question');
+  await assertFails(send('p2', pickOf('p2', 0, 2, now() - 60000)), 'a time of its own'); await assertFails(send('p2', pickOf('host', 0, 2)), 'for somebody else'); await assertFails(send('p3', pickOf('p3', 0, 2)), 'a late joiner is not in this match'); await assertFails(send('stranger', pickOf('stranger', 0, 2)));
+  await assertFails(send('p2', pickOf('p2', 1, 2)), 'a question that is not on'); await assertFails(send('p2', { ...pickOf('p2', 0, 2), [`${BLS}/0/p2/x`]: 1 }), 'nothing beside it');
+  await assertSucceeds(send('p2', pickOf('p2', 0, 2))); await assertFails(send('p2', pickOf('p2', 0, 1)), 'once'); await assertFails(remove(ref(db('p2'), `${BLS}/0/p2`)), 'never taken back');
+  await assertSucceeds(get(ref(db('p2'), `${BLS}/0/p2`))); for (const u of ['host', 'p3', 'stranger']) await assertFails(get(ref(db(u), `${BLS}/0/p2`)), `${u} reads it before the answer`); await assertFails(get(ref(db('host'), `${BLS}/0`)));
+  assert.equal((await get(ref(db('host'), `${BL}/0/p2`))).val(), true, 'the room shows only that p2 is in');
+  await assertSucceeds(update(ref(db('host'), `${R}/game`), { 'unseal/bl': '0' })); await assertSucceeds(get(ref(db('host'), `${BLS}/0`)), 'closed: the host reads'); await assertFails(get(ref(db('p2'), `${BLS}/0`)), 'the others never do'); await assertFails(send('host', pickOf('host', 0, 2)), 'closed: nobody writes');
+});
+test('BORDERLINE: the clock bounds an answer; the five states are five pairs of letters; "nothing picked" is −1', async () => {
+  const send = w => update(ref(db('p2'), '/'), w); await seed(blRoom({ at: now() + 5000, ends: now() + 15000 })); await assertFails(send(pickOf('p2', 0, 2)), 'before it opened'); await seed(blRoom({ at: now() - 20000, ends: now() - 4000 })); await assertFails(send(pickOf('p2', 0, 2)), 'long after');
+  await seed(blRoom({ at: now() - 9000, ends: now() - 800 })); await assertSucceeds(send(pickOf('p2', 0, -1)), 'a last-moment one still counts');
+  for (const a of ['mn,ny,ca,tx,fl', 'MN,NY,CA,TX', 'MN,NY,CA,TX,FL,AL', 2, 'MN,NY,CA,TX,FLO']) { await seed(blRoom({ k: 10, ck: '10' })); await assertFails(send(pickOf('p2', 10, a)), String(a)); }
+  for (const a of ['MN,NY,CA,TX,FL', 'MN,,CA,,', ',,,,']) { await seed(blRoom({ k: 10, ck: '10' })); await assertSucceeds(send(pickOf('p2', 10, a)), String(a)); }
+});
+test('BORDERLINE: "my maps are here" before the first question only, own + in the match; the host clears a match; a kicked one writes nothing', async () => {
+  await seed(blRoom({ phase: 'ready' })); await assertSucceeds(set(ref(db('p2'), `${BL}/ready/p2`), true)); await assertFails(set(ref(db('p2'), `${BL}/ready/host`), true)); await assertFails(set(ref(db('p3'), `${BL}/ready/p3`), true)); await assertFails(set(ref(db('host'), `${BL}/ready/host`), { x: 1 })); await assertFails(update(ref(db('p2'), '/'), pickOf('p2', 0, 1)), 'no question is on yet');
+  await assertFails(remove(ref(db('p2'), BL)), 'not a guest’s to clear'); await assertSucceeds(remove(ref(db('host'), BL))); await seed(blRoom()); await assertFails(set(ref(db('p2'), `${BL}/ready/p2`), true), 'it has begun');
+  const r = blRoom(); r.rooms[CODE].kicked = { p2: true }; await seed(r); await assertFails(update(ref(db('p2'), '/'), pickOf('p2', 0, 1))); await assertSucceeds(set(ref(db('host'), `${R}/meta/settings/borderline`), {}).catch(e => { throw e; }), 'its settings');
+});

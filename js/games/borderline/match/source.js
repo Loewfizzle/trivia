@@ -35,7 +35,8 @@ export function createMatchSource(env) {
     /** THE LANDING: the run stands where the match is → { phase (what the picture starts with), held: … and then it waits, answered } */
     land(r, t) {
       const g = G(), z = skew(), P = placeOf(g, t + z); if (!P) return null; for (let k = 0; k < P.k + (P.phase === 'home' ? 1 : 0); k++) if (toldStep(g, k)) mark(r, k, verdictOf(g, k, env.me));
-      const k = P.k, find = k === FIND_AT, set = () => { if (k < FIND_AT) { r.leg = 0; r.i = k >> 1; r.q = k & 1; } else { r.leg = r.q = 1; r.i = 4; r.j = find ? 0 : k - FIND_AT - 1; } }; set(); r.pace = paceOf(g, z); r.told = false;
+      const k = P.k, find = k === FIND_AT; if (env.knows && !env.knows(k)) return null;      // (this phone does not know yet whether it has answered: a moment)
+      const set = () => { if (k < FIND_AT) { r.leg = 0; r.i = k >> 1; r.q = k & 1; } else { r.leg = r.q = 1; r.i = 4; r.j = find ? 0 : k - FIND_AT - 1; } }; set(); r.pace = paceOf(g, z); r.told = false;
       if (P.phase === 'home') { r.leg = 1; r.j = 4; enterAt(r, 'home', t, t); return { phase: 'home', held: false }; }
       if (!P.told && !['ask', 'fask'].includes(P.phase)) { if (P.phase === 'spin') r.q = 0; enterAt(r, P.phase, P.at - z, t); return { phase: P.phase, held: false }; }
       const mine = env.mine(k), locked = !P.told && !!mine, v = P.told ? verdictOf(g, k, env.me) : null; if (find) { r.find.put = v ? v.put : unpackPut(locked ? mine.a : env.draft(k)); r.find.cur = r.find.put.indexOf(null); }

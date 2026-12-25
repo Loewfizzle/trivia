@@ -90,7 +90,7 @@ test('THE ICON = "A · THE TOWER": a cyan isometric stack + the pink slab droppi
   assert.equal((ff.match(/stroke-width:6;/g) || []).length, 4, 'FREEFALL: the two flames, the ball, the front edge of the ring at 6'); assert.equal((ff.match(/stroke-width:4;/g) || []).length, 1, '… its core flame thin');
   assert.equal((ff.match(/stroke-width:4\.5;/g) || []).length, 1, '… the back edge of the ring thinner'); assert.ok(ff.indexOf('#7d3fb8') < ff.indexOf('#fff0e0') && ff.indexOf('#fff0e0') < ff.indexOf('#c35bff'), 'the back edge under the ball, the front edge over it');
   // (SIDEWAYS P4D: THE NEON MARK = CHEVRONS, the owner's pick — BACKFIRE retired: its post alone is thinner, 5)
-  for (const [id, mk] of Object.entries(MARKS)) if (id !== 'freefall' && id !== 'sideways' && id !== 'glow') for (const t of mk.tubes) assert.equal(t.w, undefined, `${id}: no tube with a width of its own`);
+  for (const [id, mk] of Object.entries(MARKS)) if (id !== 'freefall' && id !== 'sideways' && id !== 'glow' && id !== 'borderline') for (const t of mk.tubes) assert.equal(t.w, undefined, `${id}: no tube with a width of its own`);
   assert.deepEqual(MARKS.glow.tubes.map(t => t.w).filter(w => w !== undefined), [4.5], 'GLOW WORDS (DAILY B): the four tiles a little thinner than the swipe');
   assert.deepEqual(MARKS.sideways.tubes.map(t => t.w).filter(w => w !== undefined), [5], 'SIDEWAYS (CHEVRONS): the post a little thinner than its mark\'s 6');
   // (THE CHEVRONS, exactly the owner's tubes: a WHITE plate, three RED chevrons, a grey post — the plate centred, nothing clipped)

@@ -2,7 +2,8 @@
 
 A globe spins, lands on a country; name it, then name its capital: five times. Then America: find five states on a map without names, then name their capitals. Twenty questions. The owner's decisions: docs/games/plan.md "BORDERLINE (Ben, Dec 24)".
 Passes: **P1** the globe + one full stop (docs/games/passes/borderline-p1.md) · **P2** the camera fix, America, the sounds (docs/games/passes/borderline-p2.md) · **P3** more time, the pinch, neighbour names, clearer results, the whole world (docs/games/passes/borderline-p3.md) · **P4** the title, a clear miss, seven looks, THE CASINO SPIN (docs/games/passes/borderline-p4.md) · **DAILY A** the server, the daily's page (off), a louder spin, six looks (docs/games/passes/borderline-daily-a.md) · **FIX 1** the Northeast fills the map, 10 s for a country (docs/games/passes/borderline-fix-1.md) · **DAILY B** the end screen, share, the ticket, going live (docs/games/passes/borderline-daily-b.md).
-Still to come: multiplayer (two passes, solo in the first), REAL EARTH. The lab asks no server. Every question: docs/borderline-questions.md (generated: `node scripts/borderline-questions.mjs`).
+**MP-1** THE MATCH + SOLO, hidden (docs/games/passes/borderline-mp1.md).
+Still to come: multiplayer's second pass (everyone's markers, the big-globe scoreboard, levels + streak, going live), REAL EARTH. The lab asks no server. Every question: docs/borderline-questions.md (generated: `node scripts/borderline-questions.mjs`).
 
 ## THE FILES
 | file | what |
@@ -23,6 +24,10 @@ Still to come: multiplayer (two passes, solo in the first), REAL EARTH. The lab 
 | `daily-share.js` · `credits.js` | SHARE: what a card may know, the card, the section, the line · the credits, also for the site's CREDITS |
 | `api/_lib/borderline-deck.js` · `borderline-near.js` · `borderline-run.js` · `borderline-daily.js` | THE SERVER: the deck · which names a reveal shows (generated) · the judge (both pure) · the daily cartridge |
 | `look.js` | **THE ONE PLACE EVERY COLOUR COMES FROM**: the six looks, the look of a day, widths + tiers (pure) |
+| `match/logic.js` · `match/director.js` · `match/source.js` | A MATCH: its rules + the deal · the host's director · the shared state as the stage's source (all pure) |
+| `match/squares.js` · `match/line.js` · `match/screen.js` · `match/podium.js` · `match/rules-words.js` · `ink.js` | the row of squares · the small line · the match on the page · its simple end · HOW TO PLAY · which ink reads on a colour |
+| `index.js` · `view.js` · `solo.js` · `had.js` | the cartridge · the room's screen (the only file that talks to the database) · one player · what this phone has had |
+| `lab-room.js` · `match/room.js` | THE LAB's ROOM: pretend players round the real director, no server |
 | `title.js` | BORDER / LINE and the seam between them (pure) |
 | `casino.js` | THE CASINO SPIN: which country lights when (pure) |
 | `hud.js` | the page over the picture (real DOM text) |
@@ -31,6 +36,7 @@ Still to come: multiplayer (two passes, solo in the first), REAL EARTH. The lab 
 | `scripts/build-borderline-maps.py` → `assets/borderline/` | THE MAP BAKE |
 | `scripts/build-borderline-sounds.py` → `assets/borderline/sound/` | THE SOUND BAKE |
 | `tests/borderline-deck.test.mjs` + `borderline-run` + `borderline-steps` · `borderline-end` · `tests/integration/daily-borderline.test.mjs` + `e2e-borderline-daily.mjs` + `e2e-borderline-live.mjs` | THE DAILY's PROOF |
+| `tests/borderline-match.test.mjs` + `borderline-screen` · `tests/integration/e2e-borderline-match.mjs` + `borderline-match-shots.mjs` + `rules.test.mjs` "BORDERLINE" | A MATCH's PROOF |
 | `tests/borderline.test.mjs` + `borderline-america` + `borderline-finger` + `borderline-world` + `borderline-sound` + `borderline-look` · `tests/integration/borderline-lab.mjs` + `borderline-checks.mjs` | THE PROOF |
 
 ## THE MAPS
@@ -174,7 +180,28 @@ One code (`end.js` + `end-view.js`) for the daily's end, the finished ticket's s
 ## SHARE
 `daily-share.js#blInputs` lets through the count, the time, the twenty boxes and the day, nothing else: no country, state, capital, key or place can reach a card (tested on every input). Its own card: "16 OF 20", "ANSWERED IN 1:21", four rows with their labels, in the day's look. SHARE TODAY: two rows of ten in EARTH's green. The text line: "BORDERLINE · 16 OF 20 · neonspeakeasy.com"; SHARE sends that alone while the card is not ready. The time is rounded once, before it is split. Above the rows stands the big globe of the day's look: a still per look (`assets/borderline/share/<look>.webp`, made by `node scripts/build-borderline-share.mjs "<chromium>"` with `serve.mjs 5273` running; make them again when a look or the globe changes), the same view every day, nothing lit. Without it the card is finished all the same.
 
+## A MATCH
+Two to eight players, the same twenty questions at the same moment. HIDDEN until the second pass is done: `config.js` row `playable: false, preview: true`. NO leaderboard, ever. Nothing is counted yet: `UNCOUNTED` (`contract.js`), so no report leaves a phone. The daily's code is the same code; `stop.js`, `stage.js` and `hud.js` have optional switches for a match, off everywhere else (`tests/borderline-match.test.mjs` holds the daily's numbers).
+- **ONE MOMENT**: the shared state says which step is on (`k`, `ck`), when it opened (`at`), when its clock ends (`ends`) and when the last answer is told (`ta`), all in the server's time. A phone works out its picture from those four (`source.js`), so it does not matter when it hears of them: at every step all phones show the question within 150 ms.
+- **IT GOES ON** when every player who is here has answered, or at zero + `GRACE` (1 s: a last-moment tap still counts). Offline = not waited for. Then the seal is broken, the host reads the picks, `BEAT` later the answer stands on every phone: about 0.6 s. Every reveal takes its longest length; there is no skipping.
+- **THE LAST ONE ON THE MAP**: once all the others have locked in, 10 s (15 s in a match of two), only if more was left (`last`, `ends`). "Everyone else is in. Hurry!" A map nobody locked in is sent at zero as it stands.
+- **THE DEAL** (`logic.js#dealMatch`): the ten keys, the look and a seed are in the shared state, no right answer; a phone deals the questions from the seed itself. (Accepted: somebody with developer tools can work the answers out. The second pass's server check is where that ends.)
+- **NO REPEATS**: the room's memory, `meta/used/borderline`, holds true / false only: a mark per country and state asked (when it is asked, not when it is dealt), the first look's name, one mark per match. A group that is through starts over. **THE LOOK**: random for a room's first match, then one step round `look.js#ORDER` per match.
+- **THE SCORE**: right answers, 0 to 20. A tie: the smaller answering time = the server's stamp on the sealed pick minus the question's opening, never over its clock, no answer = the whole clock. Still equal: a shared place (`logic.js#ranking`).
+- **SECRET UNTIL THE ANSWER** (the kit's seal): `seal/{CODE}/bl/{match}/{k}/{uid}` = `{ a, at: the server's now }` and `rooms/{CODE}/bl/{match}/{k}/{uid}` = `true`, both in ONE write. `a` = 0 to 3, -1, or five states "MN,,CA,,". Once only, own only, for the step that is on, between its opening and its end. The host reads them after `unseal/bl`; the others never do, they get right / missed with the next state.
+- **COMING BACK**: a refresh, a locked phone or an app switch lands in the running step (`source.js#land`), the own pick read back from the seal; states placed but not sent stay in the page's session memory. The host's phone gone: the next one goes on from the shared state. A late joiner watches ("Watching. You play in the next one.").
+- **THE MAPS**: all five countries and America are loaded during the walk inside; question 1 waits until everyone has them, 6 s at most (`READY_MAX`).
+- **THE HEADER** (`squares.js`): the room's menu button where the back button was; the own marks a strip of 10 pt at 12 pt; one square per player at 27 pt, 28 wide with 5 between (26 with 3 under 390 pt). Thinking = dark, locked in = the look's `placed`, right = its answer colour, missed = hollow with a 2 pt edge, offline = dimmed. The player's own colour is the 4 pt bar at the bottom. Yours first: YOU; the others two letters (`logic.js#shorts`). At the five states: right or missed for the state being told, then "3/5".
+- **THE SMALL LINE** (`line.js`): "Waiting for MIA", "Waiting for 3", the last one's warning.
+- **THE CHAT** waits for the reveal (`metas.js` chatLocked + `globalThis.__blTell`); the console's own messages lie where they always do.
+- **THE END** is the console's podium frame, a row per player, the time only where it broke a tie (`podium.js`).
+- **THE SECOND PASS**: everyone's markers on what they picked, the scoreboard on the big globe told from last to first, levels + streak with the server's own check, the smoke test's way in, a sign in the city, going live. Named one by one in `tests/registration.test.mjs` (`BORDERLINE_WAITS`).
+
+## SOLO
+The same game with one player (`solo.js`), in a room of one: the lab's own path, dealt on the phone around what the phone has had (`had.js`). The room only knows that a run is on (`phase: 'solo'`); it never reaches `final`. Its end is the daily's end screen without the day: "Best tonight: 14" (this visit's memory only), PLAY AGAIN, BACK. Every run another look, one step round the circle; the phone keeps its last one (`bl:look`), so a new visit never starts on it. The clock stands still while the page is hidden.
+
 ## THE LAB
+**TOGETHER**: `?room=2` to `8` = a whole match with pretend players, run by the real director, no server; `?solo=1` = solo as it is in a room. Both with the room's menu and music buttons, so the header's width is real; also in the LAB tab.
 `/borderline-lab` (open, noindex, linked from nowhere): `?look=hologram|aurora|candy|blackout|sunrise|ice` (without it AGAIN moves on to the next look; the LOOK row and the left / right switch on the opening screen choose one and keep it) · `?part=all|world|america` · `?state=<name>` (it is among the five) · `?sound=0` · `?country=<name>` (any of the 147: it leads) · `?stops=1|5` · `?slow=1` · `?autoplay=right|wrong|mix` · `?fps=1` · `?tier=0|1|2` ·
 `?seed=<word>` · `?panel=1`. The LAB tab holds them, SOUND ON / OFF and what the phone has had, with a button that forgets it (both kept on the phone). `window.__bl`: `play(ms)` (the clock by hand), `draw()`, `live()`, `state()`, `meter`, `visit(country)` (the next one, no reload).
 ZERO SERVER CALLS: no Firebase, every `/api/` request is refused on the page. BACK on the opener goes to `/`.
@@ -204,6 +231,7 @@ ZERO SERVER CALLS: no Firebase, every `/api/` request is refused on the page. BA
 - **On the emulators**: `DAILY_TEST=1 DAILY_TEST_OFF=borderline DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu`.
 
 ## THE PROOF
+- **A MATCH**: `node --test tests/borderline-match.test.mjs tests/borderline-screen.test.mjs` (whole matches of 2 and 8 with a change of host at every step) · `node tests/integration/e2e-borderline-match.mjs "<chrome>" [out] --only=fast|full|solo` on the emulators + `node scripts/serve.mjs 5273 --emu` (the three can run side by side; it also prints the bytes a match sends) · pictures: `node tests/integration/borderline-match-shots.mjs "<chrome>" --out <folder> --sizes 402x700 --looks ice --players 2,8`.
 - **GOING LIVE, with the clock moved**: `node tests/integration/e2e-borderline-live.mjs "<chrome>" [--only days,whole,perfect,none,held,over4,left]` starts its own server (`kit/moved-clock.mjs`): the four days round the switch, 3:59 to 4:00 on an open screen, the notice once, a whole daily from the ticket to the finished ticket, 0 and 20 right, held, over 4 am.
 - **THE DAILY**: `tests/borderline-deck.test.mjs` (400 playing days, eight secrets), `borderline-run` (the clock's edges, a double send, the tie, every reply searched), `borderline-steps` (the phone's half with the real judge, a way back at every step); on the emulators `daily-borderline.test.mjs` (/api) and `e2e-borderline-daily.mjs` (the real page; `--only whole,back,tunnel,second,away,short,slow`, each apart, at the same time if you like).
 - `node --test tests/borderline*.test.mjs`: the files, the block, the capitals inside their borders, the deal, the steps, a skip at every moment, a page that was away, the frames, two fingers, the deal over 20,000 runs, every question's shape, the names' rules, Crimea + Western Sahara, the page as source.

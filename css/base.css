@@ -119,6 +119,10 @@
   --accent: #22d3f5; --accent-2: #ffc23d; --accent-ink: #04121c;
   --accent-soft: rgba(34, 211, 245, 0.12); --accent-glow: rgba(34, 211, 245, 0.42);
 }
+[data-theme='borderline'] { /* BORDERLINE (MULTIPLAYER 1): the earth's blue + its green land (the game's own looks colour its stage: js/games/borderline/look.js) */
+  --accent: #6db0ff; --accent-2: #46f08a; --accent-ink: #03101f;
+  --accent-soft: rgba(47, 141, 255, 0.12); --accent-glow: rgba(47, 141, 255, 0.45);
+}
 [data-theme='highrise'] { /* HIGH RISE (S4A): its sign's hot pink (HIGH) over cyan (RISE) on the night glass */
   --accent: #ff4fd8; --accent-2: #35e3ff; --accent-ink: #14061a;
   --accent-soft: rgba(255, 79, 216, 0.12); --accent-glow: rgba(255, 79, 216, 0.42);

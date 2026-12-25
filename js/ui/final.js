@@ -54,7 +54,7 @@ export function createFinal({ rows, players, me, presence, winnerLine, scoreLabe
   let rc = null, gone = false;
   // (THE CONSOLE FIX: `game` = the match as the game scored it on this phone — a podium that waited for a live run reads the nodes, never an …
   const g = game || state.game;
-  if (state.code && g && g.matchId && g.participants && g.participants[me]) {
+  if (state.code && g && g.matchId && g.participants && g.participants[me] && !(metaOf(g.id) || {}).UNCOUNTED) {
     lazyImport(import('../profile/callouts.js'), '../profile/callouts.js', import.meta.url).then(m => { if (gone) return; rc = m.attachCallouts(state.code, g); rcSlot.append(rc.el); if (rc.foot) xpFoot.append(rc.foot); }).catch(() => {});
   }
   // THE BODY: the game's own scene (finalScene) — or the console's podium
