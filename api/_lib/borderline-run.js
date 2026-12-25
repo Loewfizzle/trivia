@@ -59,16 +59,17 @@ export function tidy(r0, now) {
 }
 
 /** WHAT THE PHONE MAY KNOW of the step that is open: a country by its map file's name + four names; its capital's four; the five states; a state's capital's four. Null = the run is over */
-export function handOut(r, set) {
-  if (r.k >= STEPS) return null; const s = stepOf(r.k), base = { k: r.k, h: r.h, ...(r.o ? { o: r.o } : {}) };
-  if (s.find) return { ...base, find: set.s.map(x => x.key) };
-  if (s.j != null) return { ...base, at: capitalOrder(set.s)[s.j], c: askAt(set, r.k).choices };
-  return { ...base, key: set.w[s.i].key, ...(s.q ? { name: set.w[s.i].name } : {}), c: askAt(set, r.k).choices };
+export const handOut = (r, set) => (r.k >= STEPS ? null : { k: r.k, h: r.h, ...(r.o ? { o: r.o } : {}), ...askedAt(set, r.k) });
+/** what a step asks */
+function askedAt(set, k) {
+  const s = stepOf(k); if (s.find) return { find: set.s.map(x => x.key) };
+  if (s.j != null) return { at: capitalOrder(set.s)[s.j], c: askAt(set, k).choices };
+  return { key: set.w[s.i].key, ...(s.q ? { name: set.w[s.i].name } : {}), c: askAt(set, k).choices };
 }
-/** the whole run so far (START, a way back): every settled step as it was told, the open one, the sums. `states`: once they were handed out */
+/** the whole run so far (START, a way back): every settled step as it was asked (`past`) and told, the open one, the sums. `states`: once they were handed out */
 export function viewOf(r0, set) {
   const r = whole(r0), sum = sumOf(r, set);
-  return { v: 1, told: r.a.map((_, k) => told(r, set, k)), next: handOut(r, set), ...(r.k > FIND_AT ? { states: set.s.map(s => s.key), order: capitalOrder(set.s).slice(0, Math.min(5, r.k - FIND_AT)) } : {}), right: sum.right, ms: sum.ms, done: !!r.e, ...(r.e ? { finishedAt: r.e } : {}) };
+  return { v: 1, told: r.a.map((_, k) => told(r, set, k)), past: r.a.map((_, k) => ({ k, ...askedAt(set, k) })), next: handOut(r, set), ...(r.k > FIND_AT ? { states: set.s.map(s => s.key), order: capitalOrder(set.s).slice(0, Math.min(5, r.k - FIND_AT)) } : {}), right: sum.right, ms: sum.ms, done: !!r.e, ...(r.e ? { finishedAt: r.e } : {}) };
 }
 const tellOf = (r, set, k) => { const sum = sumOf(r, set); return { k, told: told(r, set, k), next: handOut(r, set), right: sum.right, ms: sum.ms, done: !!r.e, ...(r.e ? { finishedAt: r.e } : {}) }; };
 
@@ -115,3 +116,12 @@ export function act(action, body, { record, startedAt, now, set, room = false })
   const next = settle(r, line, now); if (tooFast(next, set)) next.hh = 1;
   return { record: next, resp: tellOf(next, set, k) };
 }
+
+/** the finished run, for its end card (part B draws it): the four rows, and every question with what was right and what was picked */
+export function endOf(record, set) {
+  if (!record || !sound(record, set)) return null; const t = record.a.map((_, k) => told(record, set, k)), v = viewOf(record, set), five = t[FIND_AT].ok, caps = v.order.map((i, j) => [i, t[FIND_AT + 1 + j]]).sort((a, b) => a[0] - b[0]);
+  return { v: 1, right: v.right, of: POINTS, ms: v.ms, rows: [0, 1].map(q => set.w.map((_, i) => t[i * 2 + q].ok)).concat([five, caps.map(c => c[1].ok)]),
+    list: set.w.map((s, i) => ({ key: s.key, name: s.name, capital: s.capital, said: s.asks.map((a, q) => (t[i * 2 + q].pick < 0 ? null : a.choices[t[i * 2 + q].pick])) })), states: set.s.map((s, i) => ({ key: s.key, name: s.name, capital: s.capital, put: t[FIND_AT].put[i], said: caps[i][1].pick < 0 ? null : s.ask.choices[caps[i][1].pick] })) };
+}
+/** what a share card may know: how many were right, the time, which boxes are full. Never a country, a state, a capital */
+export const shareOf = (record, set) => { const v = endOf(record, set); return v ? { right: v.right, of: v.of, rows: v.rows, ms: v.ms } : null; };

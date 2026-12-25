@@ -7,6 +7,7 @@
 //   THE SWITCH NEVER MAKES A BACK-TO-BACK: the game that plays on the switch day must not have played the day before under the old schedule
 //   (tests/alt-pairs.test.mjs proves it for every pair with a switch, from the rows themselves).
 // It imports only js/core/week.js (the day line), so the BREACH lab's countdown can read it without growing its graph (P4b).
+import { DAILIES } from '../config.js';
 import { turnAt, turnDay } from './week.js';
 
 /** BREACH's SWITCH DAY — ONE config value: BREACH's go-live MONDAY ('dYYYYMMDD'). P4b (the owner, Dec 20): MONDAY DEC 21 2026 — BREACH plays on
@@ -20,11 +21,17 @@ export const BREACH_SWITCH = 'd20261221';
  *  back-to-back — tests/alt-pairs.test.mjs). ONE value: BREACH_SWITCH. (It was Mon Dec 28 from the 11 am call until 5:33 pm Dec 20.) */
 export const PAIRS_SWITCH = BREACH_SWITCH;
 
+/** BORDERLINE's SWITCH DAY (BORDERLINE DAILY B — the owner, Dec 24): MON DEC 28 2026, 4 am New York — ONE value, its row's `liveFrom`
+ *  (js/config.js): the pair, the console notice (js/ui/notice.js) + the first day of its looks (js/games/borderline/look.js) all read it. JAYWALK plays Sun
+ *  Dec 27 + Tue Dec 29: no back-to-back. */
+export const BORDERLINE_SWITCH = (DAILIES.find(d => d.id === 'borderline') || {}).liveFrom || null;
+
 /** every alternating pair — ONE source for the phone + the server (from its switch day its ONE game a day replaces the old weekdays) */
 export const ALT_PAIRS = Object.freeze([
   Object.freeze({ games: Object.freeze(['breach', 'highrise']), from: BREACH_SWITCH, first: 'breach' }),
   Object.freeze({ games: Object.freeze(['glow', 'coastclear']), from: PAIRS_SWITCH, first: 'glow' }),
   Object.freeze({ games: Object.freeze(['sideways', 'drop']), from: PAIRS_SWITCH, first: 'sideways' }),
+  Object.freeze({ games: Object.freeze(['borderline', 'jaywalk']), from: BORDERLINE_SWITCH, first: 'borderline' }),
 ]);
 
 const K = /^d\d{8}$/;

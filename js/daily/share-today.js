@@ -46,6 +46,8 @@ const SECTIONS = {
   // BREACH P4b — the eye in the pyramid + LAYER NN · NN POINTS (or ACCESS GRANTED · 100): the server's spoiler-free inputs (api/_lib/breach-daily.js#share —
   // never the code, its length, the taps, a place, a photo or coordinates)
   breach: { load: () => lazyImport(import('../games/breach/daily-share.js'), '../games/breach/daily-share.js', import.meta.url).then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Number.isFinite(Number(s.points)) })) },
+  // BORDERLINE DAILY B — how many were right, the answering time, two rows of ten boxes (js/games/borderline/daily-share.js — never a country, a state or a capital)
+  borderline: { load: () => lazyImport(import('../games/borderline/daily-share.js'), '../games/borderline/daily-share.js', import.meta.url).then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Number.isFinite(Number(s.right)) && Array.isArray(s.rows) })) },
 };
 
 // ---- HIGH RISE DAILY B — THE BIG FIVE (the owner, Nov 21): 5 OR MORE dailies FINISHED → TEXT ONLY. Each section = the NAME in its TICKET's ink

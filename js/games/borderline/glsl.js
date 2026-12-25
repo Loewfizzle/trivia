@@ -10,6 +10,8 @@ uniform vec3 uCrestC, uLitC, uShadeA, uBevelC, uFootC, uLightsA, uLightsB; unifo
 float paperAt(float md) { return mix(uPaper.x, uPaper.y, md); }
 /* light on a dark half, ink on a bright one */
 vec3 lay(vec3 o, vec3 c, float k, float pp) { return mix(o + c * k, mix(o, c, clamp(k, 0.0, 1.0)), pp); }
+uniform vec2 uLow; /* THE END: what is lit fades out down the page, gone at x, whole at y (-1 … 1, upwards); x >= y: nowhere */
+float lowAt(float y) { return uLow.y > uLow.x ? smoothstep(uLow.x, uLow.y, y) : 1.0; }
 float angTo(vec3 n) { return 2.0 * asin(min(1.0, length(n - uT) * 0.5)); }
 /* uWave: x = how far the change has rolled (radians) · y = its front's width · z = how bright the front is · w = the mood it starts from is gone (0 … 1: back to A) */
 float moodAt(float a) { float w = 1.0 - smoothstep(uWave.x - uWave.y * 0.35, uWave.x + 0.0001, a); return w * uWave.w; }
@@ -77,6 +79,7 @@ void main() {
     if (close) { w = who(uNearId, vec2(0.5 + q.x / uExt * 0.5, 0.5 - q.y / uExt * 0.5), ivec2(1024), false); w.a = clamp((w.a - 0.5) / max(fwidth(w.a), 0.04) + 0.5, 0.0, 1.0); }
     else if (wide) { w = who(uWideId, vec2(0.5 + q.x / uWExt * 0.5, 0.5 - q.y / uWExt * 0.5), ivec2(1024), false); w.a = clamp((w.a - 0.5) / max(fwidth(w.a), 0.04) + 0.5, 0.0, 1.0); }
     else { w = who(uWorldId, vec2(lon, la01), ivec2(2048, 1024), true); w.a = smoothstep(0.25, 0.75, w.a); }
+    w.r *= lowAt(vP.y);
     float land = w.a, md = moodAt(a), cr = crest(a), lime = limeAt(a), pp = paperAt(md); vec3 gold = mix(uLightsA, uLightsB, md) * (1.0 - pp);
     vec4 lit = vec4(0.0); if (uCasino > 0.5) { if (close) lit = casino(uNearId, vec2(0.5 + q.x / uExt * 0.5, 0.5 - q.y / uExt * 0.5), ivec2(1024), false); else if (wide) lit = casino(uWideId, vec2(0.5 + q.x / uWExt * 0.5, 0.5 - q.y / uWExt * 0.5), ivec2(1024), false); else lit = casino(uWorldId, vec2(lon, la01), ivec2(2048, 1024), true); }
     vec2 blur = vec2(uSpin, 0.0);
@@ -111,7 +114,7 @@ void main() {
       if (uCasino > 0.5 && pp > 0.5 && !close) {      /* on paper a light does not shine: it stands over the page, on a soft shadow */
         float up_ = uLift > 0.0 ? 0.0 : 1.0, sh = 0.0; vec2 st = vec2(-0.0032 / max(cosl, 0.2), -0.0052) * up_; for (int i = 1; i <= 4; i++) { vec2 z = st * float(i) * 0.5; sh += wide ? 0.0 : casino(uWorldId, vec2(lon, la01) + z, ivec2(2048, 1024), true).a; }
         o = mix(o, o * uShadeA, sh * 0.25 * 0.62 * (1.0 - lit.a) * pp); }
-      o = mix(o, uHot * (mix(0.78, 1.0, pp) + relief * 0.1 + 0.5 * uLand1 * (1.0 - pp)), w.r * land * mix(0.86, 1.0, uLand1)); o = mix(o, vec3(1.0), 0.55 * w.r * land * smoothstep(0.55, 1.0, uLand1) * (1.0 - pp)); float slam = uLand1 * uLand1 * exp(-a * a * 26.0) * 0.8 * (1.0 - w.r * land);      /* (the landing: the answer's light bursts over the ground round it) */ o *= 1.0 - 0.42 * uLand1 * (1.0 - w.r * land) * (1.0 - 0.75 * pp); o = lay(o, uHot, slam * mix(0.55, 0.62, pp), pp); lit *= land * 0.97; o = o * (1.0 - lit.a) + lit.rgb * mix(1.0 + relief * 0.08, 1.0, pp);
+      float whole = uLow.y > uLow.x ? 1.0 : 0.0; o = mix(o, uHot * (mix(0.78, 1.0, max(pp, whole)) + relief * 0.1 + 0.5 * uLand1 * (1.0 - pp)), w.r * land * mix(0.86, 1.0, max(uLand1, whole))); o = mix(o, vec3(1.0), 0.55 * w.r * land * smoothstep(0.55, 1.0, uLand1) * (1.0 - pp)); float slam = uLand1 * uLand1 * exp(-a * a * 26.0) * 0.8 * (1.0 - w.r * land);      /* (the landing: the answer's light bursts over the ground round it) */ o *= 1.0 - 0.42 * uLand1 * (1.0 - w.r * land) * (1.0 - 0.75 * pp); o = lay(o, uHot, slam * mix(0.55, 0.62, pp), pp); lit *= land * 0.97; o = o * (1.0 - lit.a) + lit.rgb * mix(1.0 + relief * 0.08, 1.0, pp);
       o = mix(o, uPickC * mix(0.8, 1.0, pp), w.g * land * 0.72);                      /* (the wrong pick flashes once; after that it is an outline only) */
       o = lay(o, mix(mix(uEdgeA, uLineB, 0.85), uCrestC, pp), cr * mix(0.22 + land * 0.46 + dt * 0.6, 1.0, pp), pp); o = lay(o, uHot, lime * (0.08 + land * 0.24 + dt * 0.35), pp);
       if (uLift > 0.001 && (close || wide)) {                                           /* the block's own light on the ground, and its soft shade on the far side of the lamp */
@@ -131,7 +134,7 @@ void main() {
 export const LINE_V = SHARED + /* glsl */`
 attribute vec4 aA, aB; attribute vec4 aIds;
 uniform mat4 uVP; uniform vec3 uC; uniform float uS, uLiftBy, uWide, uReach, uNear, uWReach, uOwn, uDim, uDash, uGlow; uniform vec2 uRes, uKind; /* kind: x = 0 the globe's light set, 1 the sharp one, 2 the block's own, 3 the question's wide one · y = 1 smear */
-uniform vec3 uAxis; uniform float uSmear, uCasino; uniform sampler2D uPal;
+uniform vec3 uAxis, uHollowA, uHollowB; uniform float uSmear, uCasino; uniform sampler2D uPal; /* the palette's a: a missed country at the end, a plain outline of 2 pt in the look's hollow colour */
 varying float vSide, vFade, vWide, vRim, vLen, vAlong, vDash; varying vec3 vCol;
 vec3 spin(vec3 p, float a) { float c = cos(a), s = sin(a); return p * c + cross(uAxis, p) * s + uAxis * dot(uAxis, p) * (1.0 - c); }
 void main() {
@@ -142,7 +145,8 @@ void main() {
   if (up < -0.03) return;
   float a = angTo(mid);
   vec4 pa = texelFetch(uPal, ivec2(int(aIds.x + 0.5), 0), 0), pb = texelFetch(uPal, ivec2(int(aIds.y + 0.5), 0), 0);
-  float hot = max(pa.r, pb.r), pick = max(pa.b, pb.b), md = moodAt(a), cr = crest(a), lime = limeAt(a);
+  float down = 1.0; if (uLow.y > uLow.x) { vec4 cm = uVP * vec4(mid, 1.0); down = lowAt(cm.y / cm.w); }
+  float hot = max(pa.r, pb.r) * down, miss = max(pa.a, pb.a) * down, pick = max(pa.b, pb.b), md = moodAt(a), cr = crest(a), lime = limeAt(a);
   float show = 1.0;
   float inner = 1.0 - smoothstep(uReach * 0.86, uReach * 0.94, a), outer = 1.0 - smoothstep(uWReach * 0.86, uWReach * 0.94, a); bool ground = uKind.x < 1.5 || uKind.x > 2.5;
   if (uKind.x < 0.5) show = 1.0 - uNear * outer; else if (uKind.x < 1.5) show = uNear * inner; else if (uKind.x > 2.5) show = uNear * outer * (1.0 - inner);
@@ -153,13 +157,13 @@ void main() {
   A *= 1.0 + uLiftBy; B *= 1.0 + uLiftBy;
   vec4 ca = uVP * vec4(A, 1.0), cb = uVP * vec4(B, 1.0); if (ca.w < 0.0004 || cb.w < 0.0004) return;
   vec2 sa = ca.xy / ca.w * uRes * 0.5, sb = cb.xy / cb.w * uRes * 0.5, d = sb - sa; float l = length(d); d = l > 0.0001 ? d / l : vec2(1.0, 0.0);
-  float w = uWide * (1.0 + pick * (ground ? 0.48 : 0.0)) * (1.0 + 0.7 * min(1.0, cr + lime + hot * 1.4)), half_ = w * 0.5 + 0.9;
+  float w = uWide * (1.0 + pick * (ground ? 0.48 : 0.0)) * (1.0 + 0.7 * min(1.0, cr + lime + hot * 1.4)); w = mix(w, 2.0 * uPt, miss); float half_ = w * 0.5 + 0.9;
   vec4 c = e < 0.5 ? ca : cb; vec2 off = vec2(-d.y, d.x) * side * half_ + d * (e < 0.5 ? -half_ : half_);
   gl_Position = c + vec4(off / uRes * 2.0 * c.w, 0.0, 0.0);
   vSide = side * half_; vWide = w * 0.5; vLen = l; vAlong = e < 0.5 ? -half_ : l + half_;
   float high = dot(uEye, uEye) - 1.0; vRim = !ground ? 1.0 : smoothstep(0.0, 0.16 * min(1.0, high * 1.4) + 0.004, up);
   vFade = show; if (pick > 0.5 && ground) vDash = (aA.w + (e < 0.5 ? 0.0 : length(aB.xyz - aA.xyz))) * uDash;
-  vCol = mix(uLineA, uLineB, md); vCol = mix(vCol, uCrestC, min(1.0, cr)); vCol = mix(vCol, uHot, min(1.0, lime * 0.9)); vCol = mix(vCol, uLitC, hot); if (uCasino > 0.5) { vec4 la = texelFetch(uPal, ivec2(int(aIds.x + 0.5), 1), 0), lb = texelFetch(uPal, ivec2(int(aIds.y + 0.5), 1), 0); if (lb.a > la.a) la = lb; vCol = mix(vCol, mix(la.rgb / max(la.a, 0.01), vec3(1.0), 0.45 * (1.0 - paperAt(md))), la.a); } vCol = mix(vCol, uPickC, pick); if (uGlow > 0.5) vCol *= (1.0 - paperAt(md)) * (1.0 - 0.75 * pick);
+  vCol = mix(uLineA, uLineB, md); vCol = mix(vCol, uCrestC, min(1.0, cr)); vCol = mix(vCol, uHot, min(1.0, lime * 0.9)); vCol = mix(vCol, uLitC, hot); if (uCasino > 0.5) { vec4 la = texelFetch(uPal, ivec2(int(aIds.x + 0.5), 1), 0), lb = texelFetch(uPal, ivec2(int(aIds.y + 0.5), 1), 0); if (lb.a > la.a) la = lb; vCol = mix(vCol, mix(la.rgb / max(la.a, 0.01), vec3(1.0), 0.45 * (1.0 - paperAt(md))), la.a); } vCol = mix(vCol, uPickC, pick); vCol = mix(vCol, mix(uHollowA, uHollowB, md), miss); if (uGlow > 0.5) vCol *= (1.0 - paperAt(md)) * (1.0 - 0.75 * pick);
 }`;
 export const LINE_F = /* glsl */`
 precision highp float; uniform float uAlpha, uGlow, uGlowBy; uniform vec4 uTint; varying float vSide, vFade, vWide, vRim, vLen, vAlong, vDash; varying vec3 vCol;

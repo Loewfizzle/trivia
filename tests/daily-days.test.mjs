@@ -32,14 +32,17 @@ test('THE DAYS A DAILY WAS ON, by the schedule of each date', () => {
   assert.equal(daysOn('highrise', 'd20261122', 'd20261220'), 29);
   assert.equal(daysOn('highrise', 'd20261220', 'd20261223'), 2, 'Dec 20 · 22');
   assert.equal(daysOn('breach', 'd20261221', 'd20261231'), 6);
+  // JAYWALK: every day until BORDERLINE (Mon Dec 28), then every other day (BORDERLINE first)
+  assert.equal(daysOn('jaywalk', 'd20261201', 'd20261227'), 27); assert.equal(daysOn('jaywalk', 'd20261227', 'd20261231'), 3, 'Dec 27 · 29 · 31');
+  assert.equal(daysOn('borderline', 'd20261228', 'd20270103'), 4, 'Dec 28 · 30 · Jan 1 · 3');
   // the every-day dailies: the whole span
-  for (const g of ['password', 'freefall', 'jaywalk']) assert.equal(daysOn(g, 'd20261201', 'd20270131'), spanDays('d20261201', 'd20270131'), g);
+  for (const g of ['password', 'freefall']) assert.equal(daysOn(g, 'd20261201', 'd20270131'), spanDays('d20261201', 'd20270131'), g);
   assert.equal(daysOn('password', null, null), 0); assert.equal(daysOn('gone', 'd20261201', 'd20261210'), 10, 'a daily no longer listed: the plain span');
 });
 
 test('… the same as the schedule itself, day by day, for every pair from its games\' first day to a year on (both clock changes, the year end, February)', () => {
   const sched = { drop: { from: 'd20261114' }, jaywalk: { from: 'd20261117' } };   // (the owner's /admin go-lives)
-  const FIRST = { coastclear: 'd20261108', glow: 'd20261210', drop: 'd20261114', sideways: 'd20261214', highrise: 'd20261122', breach: 'd20261221' };
+  const FIRST = { coastclear: 'd20261108', glow: 'd20261210', drop: 'd20261114', sideways: 'd20261214', highrise: 'd20261122', breach: 'd20261221', borderline: 'd20261228', jaywalk: 'd20261117' };
   for (const p of ALT_PAIRS) for (const g of p.games) {
     let n = 0;
     for (const d of days(FIRST[g], 'd20271231')) {
@@ -51,7 +54,7 @@ test('… the same as the schedule itself, day by day, for every pair from its g
 });
 
 test('A PLAYER WHO NEVER MISSES A DAY: every daily\'s ALL TIME = their real average — also across the old weekdays and the switch', () => {
-  for (const [g, from] of [['coastclear', 'd20261201'], ['glow', 'd20261210'], ['drop', 'd20261201'], ['sideways', 'd20261214'], ['highrise', 'd20261201'], ['breach', 'd20261221'], ['password', 'd20261201'], ['freefall', 'd20261201']]) {
+  for (const [g, from] of [['coastclear', 'd20261201'], ['glow', 'd20261210'], ['drop', 'd20261201'], ['sideways', 'd20261214'], ['highrise', 'd20261201'], ['breach', 'd20261221'], ['borderline', 'd20261228'], ['jaywalk', 'd20261201'], ['password', 'd20261201'], ['freefall', 'd20261201']]) {
     let n = 0;
     const list = days(from, 'd20270131').filter(d => { const k = daysOn(g, from, d), on = k > n; n = k; return on; });
     const v = board(run(g, list), `daily-${g}`);

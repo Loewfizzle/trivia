@@ -20,8 +20,8 @@ export function put(r, n) {
 /** a settled step: its mark, its time, what was right */
 export function mark(r, k, v) {
   if (k === FIND_AT) { v.ok.forEach((ok, i) => { r.smarks[i][0] = ok; }); r.find.put = [...v.put]; r.find.used = v.ms; r.find.late = v.late; r.find.cur = -1; return; }
-  if (k < FIND_AT) { const s = r.stops[k >> 1], q = k & 1, a = s.asks[q]; r.marks[k >> 1][q] = v.ok; r.used[k >> 1][q] = v.ms; if (a) { a.right = v.right; s[q ? 'capital' : 'name'] = a.choices[v.right]; } return; }
-  const i = r.order[k - FIND_AT - 1], a = r.states[i].ask; r.smarks[i][1] = v.ok; r.sused[i] = v.ms; if (a) { a.right = v.right; r.states[i].capital = a.choices[v.right]; }
+  if (k < FIND_AT) { const s = r.stops[k >> 1], q = k & 1, a = s.asks[q]; r.marks[k >> 1][q] = v.ok; r.picks[k >> 1][q] = v.pick; r.used[k >> 1][q] = v.ms; if (a) { a.right = v.right; s[q ? 'capital' : 'name'] = a.choices[v.right]; } return; }
+  const i = r.order[k - FIND_AT - 1], a = r.states[i].ask; r.smarks[i][1] = v.ok; r.spicks[i] = v.pick; r.sused[i] = v.ms; if (a) { a.right = v.right; r.states[i].capital = a.choices[v.right]; }
 }
 /** THE VERDICT on the step that waits for it → true: it goes on. What the judge kept counts (the same answer sent twice, another device's) */
 export function hear(r, k, v, next) {
@@ -34,7 +34,7 @@ export function hear(r, k, v, next) {
  */
 export function land(r, view, now, at = view.now) {
   const n = view.next, seen = !!(n && n.o), on = seen ? Math.max(0, at - n.o) : 0; if (view.states) five(r, view.states); (view.order || []).forEach((i, j) => { r.order[j] = i; });
-  view.told.forEach((v, k) => mark(r, k, v)); put(r, n);
+  view.told.forEach((v, k) => { put(r, (view.past || [])[k]); mark(r, k, v); }); put(r, n);      // (`past`: the settled steps as they were handed out — the end screen says what was asked and what was picked)
   if (!n) { r.leg = 1; r.j = 4; return enterAt(r, 'end', now, now); }
   if (n.k < FIND_AT) { r.i = n.k >> 1; r.q = n.k & 1; return enterAt(r, r.q || seen ? 'ask' : 'spin', seen ? now - on - LONG.ask : now, now); }
   r.leg = r.q = 1; if (n.find) { r.j = 0; return enterAt(r, seen ? 'fask' : 'fly', seen ? now - on - LONG.fask : now, now); }

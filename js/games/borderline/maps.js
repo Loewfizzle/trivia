@@ -1,5 +1,7 @@
 // BORDERLINE — THE MAP FILES (docs/borderline.md "THE MAPS"): what scripts/build-borderline-maps.py wrote, read back. Nothing is worked out here: numbers are copied to where the
 // GPU wants them. Every address goes through ONE place (`file`); a file that fails is asked for once more.
+import { homeOf } from './end-view.js';
+
 const BASE = new URL('../../../assets/borderline/', import.meta.url);
 export const file = name => new URL(name, BASE).href;
 async function get(name, as) {
@@ -63,11 +65,14 @@ export async function loadWorld() {
   const [bin, id, lights, relief, maps] = await Promise.all([get('world.bin', 'arrayBuffer'), bitmap('world-id.png'), bitmap('lights.webp'), bitmap('relief.webp'), get('maps.json', 'json')]);
   const b = parseBin(bin), grid = new Uint8Array(360 * 180); maps.grid.forEach((row, y) => { let x = 0; for (let i = 0; i < row.length; i += 2) { grid.fill(row[i + 1], y * 360 + x, y * 360 + x + row[i]); x += row[i]; } });
   const byName = new Map(Object.entries(maps.countries).map(([code, [id_, name, lat, lon, un]]) => [name, { code, name, id: id_, lat, lon, un: !!un }])), byId = new Map([...byName.values()].map(c => [c.id, c]));
+  const lines = segments(b.part('p', Int16Array), b.part('a', Uint16Array)), homes = new Map();
   return {
-    lines: segments(b.part('p', Int16Array), b.part('a', Uint16Array)), id, lights, relief,
+    lines, id, lights, relief,
     country: name => byName.get(name) || null, countryOf: id_ => byId.get(id_) || null, city: name => { const q = maps.cities[name]; return q ? { code: q[0], lat: q[1], lon: q[2] } : null; },
     /** every country as THE CASINO SPIN needs it: { id, v (its middle, a direction), area (square degrees) } */
     places() { const a = new Float64Array(256); for (let y = 0; y < 180; y++) { const k = Math.cos((89.5 - y) * Math.PI / 180); for (let x = 0; x < 360; x++) a[grid[y * 360 + x]] += k; } return [...byId.values()].map(c => { const o = c.lon * Math.PI / 180, l = c.lat * Math.PI / 180; return { id: c.id, v: [Math.cos(l) * Math.sin(o), Math.sin(l), Math.cos(l) * Math.cos(o)], area: a[c.id] }; }).filter(p => p.area > 0.4); },
+    /** a country's own land on the globe: { at, points } (end-view.js#homeOf) */
+    home(name) { const c = byName.get(name); if (!c) return null; if (!homes.has(name)) homes.set(name, homeOf(grid, lines.P, lines.I, c.id, c.lon, c.lat)); return homes.get(name); },
     /** who is at a place (radians): a country's number, 0 = the sea */
     who(lon, lat) { const x = Math.floor(((lon * 180 / Math.PI + 180) % 360 + 360) % 360), y = Math.max(0, Math.min(179, Math.floor(90 - lat * 180 / Math.PI))); return grid[y * 360 + x]; },
   };

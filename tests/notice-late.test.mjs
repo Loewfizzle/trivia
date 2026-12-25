@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { turnAt } from '../js/core/week.js';
-import { BREACH_SWITCH } from '../js/core/alt-pairs.js';
+import { BORDERLINE_SWITCH } from '../js/core/alt-pairs.js';
 const G = globalThis.__N = { state: {}, opened: 0, asked: 0, hold: null };
 globalThis.document = { querySelector: () => null };
 globalThis.localStorage = { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = String(v); } };
@@ -13,7 +13,7 @@ const js = new URL('../js/', import.meta.url).href, S = { 'firebase.js': 'export
   'games/kit/whats-new.js': 'export const openWhatsNew=()=>{globalThis.__N.opened++}', 'games/lazy-view.js': 'export const loadSheet=()=>{globalThis.__N.asked++;return globalThis.__N.hold||Promise.resolve()}' };
 register(`data:text/javascript,${encodeURIComponent(`const S=${JSON.stringify(Object.fromEntries(Object.entries(S).map(([k, v]) => [js + k, v])))};export async function resolve(s,c,n){const r=await n(s,c);const k=r.url.split('?')[0];return S[k]?{url:'data:text/javascript,'+encodeURIComponent(S[k]),shortCircuit:true,format:'module'}:r}`)}`);
 const { maybeNotice } = await import('../js/ui/notice.js');
-const now = G.now = turnAt(BREACH_SWITCH) + 3600e3, tick = () => new Promise(r => setImmediate(r));
+const now = G.now = turnAt(BORDERLINE_SWITCH) + 3600e3, tick = () => new Promise(r => setImmediate(r));
 /** wait for the CONDITION (setTimeout is mocked here: turns of the loop, 20 s at most) — a fixed number of turns was red on a slow machine */
 const until = async f => { const t0 = performance.now(); while (!f()) { assert.ok(performance.now() - t0 < 20_000, `never: ${f}`); await tick(); } };
 

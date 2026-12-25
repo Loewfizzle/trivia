@@ -16,7 +16,7 @@
 import { h, clear, reducedMotion } from '../../ui/dom.js';
 import { PING_MS, SURF_MS, digOnOf, downAct } from './logic.js';
 import { foldAnswer, emptyView, clockMs, finalMs, fmtClock, buoysLeft, chordTargets, nbOf, endLineNb, shareLine, shareInputs, MAX_SPOTS, W, H, LIGHTS, SPOT_S } from './logic.js';
-import { retryable, recordFinish, tickTurn, endShare, NOT_RECORDED } from '../../daily/end.js';
+import { retryable, recordFinish, tickBack, endShare, NOT_RECORDED } from '../../daily/end.js';
 import { endKeys, tapGuard } from '../../daily/end-keys.js';   // (THE END KEYS: SHARE + BACK as parts of the machine; no accidental tap)
 import { runDayKey } from '../../daily/clock.js';
 import { keepFoot, footColour } from '../../daily/foot.js';   // (NOTHING CUT OFF: only the height the phone really shows + the strip's colour)
@@ -736,10 +736,10 @@ export function createView() {
       el.dataset.ls = 'wrap';
     });
   }
-  /** "NEXT HARBOR IN 13:06:44" — to the next 4 am Eastern, ticking (the server's clock); a run that crossed the turn (DFIX1): today's is open */
+  /** "NEXT HARBOR: SATURDAY" — it takes turns with GLOW WORDS: the day it is really back, from the run's own day; TODAY'S HARBOR IS OPEN only on a day it plays */
   function tickClock(el) {
     clearInterval(clockT);
-    clockT = tickTurn(el, { now: serverNow, day: dayKey, open: 'TODAY’S HARBOR IS OPEN', next: 'NEXT HARBOR IN', alive: () => !gone });
+    clockT = tickBack(el, { id: 'coastclear', now: serverNow, day: dayKey, open: 'TODAY’S HARBOR IS OPEN', next: 'NEXT HARBOR', alive: () => !gone });
   }
   async function record() {
     const r = await recordFinish(() => judge.finish(), { wait, alive: () => !gone });   // (DM1 — THE DAILY KIT: retried, backed off)

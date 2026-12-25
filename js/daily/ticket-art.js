@@ -27,6 +27,13 @@ function markArt(key) {
 /** BREACH's IRIS (THE FABLE REVIEW — the owner, Dec 20): amber, the carved eye's colour in the room — night · day (a deeper amber: 3.6 : 1 on the
  *  cream paper, the dark slit still 4.4 : 1 on it). The ticket (css/daily.css `.br-iris`), SHARE TODAY's section + BREACH's own card read it. */
 export const BREACH_IRIS = Object.freeze({ night: '#ffb83d', day: '#b06a00' });
+/** BORDERLINE's EARTH (DAILY B — the owner, Dec 24): its OWN blue + green on every ground, only the ticket round it is red. Ring · land, night · day (css/daily.css `.bl-earth`: the day's) */
+export const EARTH = Object.freeze({ ring: Object.freeze({ night: '#2f8dff', day: '#1456c8' }), land: Object.freeze({ night: '#46f08a', day: '#1d8a45' }) });
+const LAND = [
+  'M8.4 15.4Q8.6 15.9 9.1 16.2L9.2 16.2Q9.7 16.5 9.7 17.0L9.8 19.0Q9.9 19.6 10.2 19.7L10.2 19.7Q10.5 19.8 10.9 19.4L14.2 16.3Q14.6 16.0 14.7 15.4L14.7 15.3Q14.8 14.8 14.3 14.5L9.7 12.1Q9.2 11.8 8.7 12.0L8.7 12.0Q8.2 12.2 8.1 12.8L8.0 13.7Q7.9 14.3 8.1 14.8z',
+  'M6.7 10.8Q7.1 11.1 7.0 10.6L7.0 10.6Q6.8 10.1 6.3 10.0L6.3 9.9Q5.7 9.8 5.8 9.2L5.8 9.2Q5.9 8.7 6.4 8.6L7.4 8.5Q8.0 8.5 8.3 8.1L9.0 7.3Q9.4 6.8 9.9 6.6L11.1 6.1Q11.7 5.9 11.5 5.4L11.2 4.7Q11.1 4.2 10.6 4.3L8.1 5.2Q7.6 5.4 7.2 5.8L5.5 7.7Q5.1 8.1 5.2 8.7L5.3 9.3Q5.3 9.9 5.8 10.2z',
+  'M17.7 6.7Q17.3 6.2 17.6 6.7L17.8 7.2Q18.0 7.6 18.0 8.2L18.0 10.6Q18.0 11.1 18.3 11.5L18.5 11.7Q18.9 12.1 19.4 11.9L19.4 11.9Q19.9 11.8 19.8 11.2L19.3 9.2Q19.1 8.6 18.8 8.2z',
+];
 /** a ticket's art by its key (config.js#DAILIES `ticket`): THE PASSWORD's door + keyhole · COAST CLEAR's lighthouse + beam · THE DROP's prism ·
  *  JAYWALK's sneaker + HIGH RISE's tower + FREEFALL's ball through the floor (their game marks, multi-colour) · a star */
 export const TICKET_ART = {
@@ -53,6 +60,9 @@ export const TICKET_ART = {
     return `<svg viewBox="0 0 24 24" aria-hidden="true"><g class="t">${d}</g><g class="c">${d}</g>`
       + `<g class="br-iris"><circle cx="12" cy="14.9" r="2.15" style="fill:var(--br-iris, ${BREACH_IRIS.night});stroke:none"/>` + '<path d="M12 13.45v2.9" style="stroke:#04121a;stroke-width:0.95"/></g></svg>'; })(),
 };
+/** … EARTH: one drawing for the ticket, the week's sheets + lists. The land lies on the ring's ground, filled; the thin light core is the ring's alone, by night */
+TICKET_ART.borderline = (() => { const ring = '<circle cx="12" cy="12" r="9.6"'; return `<svg viewBox="0 0 24 24" aria-hidden="true" class="bl-earth"><g class="t">${ring} style="stroke:var(--er, ${EARTH.ring.night});stroke-width:1.8"/>`
+  + LAND.map(d => `<path d="${d}" style="fill:var(--el, ${EARTH.land.night});stroke:var(--el, ${EARTH.land.night});stroke-width:0.9"/>`).join('') + `</g><g class="c">${ring} style="stroke:#cfe4ff;stroke-width:0.6"/></g></svg>`; })();
 /** THE DROP B — each ticket's INK by its key (the edge, the punched holes, the stub's art, the ADMITTED stamp, its SWEEP segment, its BIG FIVE
  *  name) — night · day; a key not here = the house pink. `stamp` = the stamp's own ink when it differs from the ticket's (night); `stampDay` =
  *  the same by day (DAILY FIX — THE PASSWORD's day stamp: its light blue was the faintest of the set on the cream paper).
@@ -69,7 +79,7 @@ export const TICKET_INK = {
   sideways: { night: '#a77bff', day: '#6a3fd0' },   // (THE SIDEWAYS DAILY A — the owner: THE DROP's purple — the pair shares one slot's ink, as GLOW WORDS shares COAST CLEAR's green)
   breach: { night: '#4fd6ff', day: '#007f9e' },   // (BREACH P4a — the pair rule: BREACH shares HIGH RISE's electric blue — one slot's ink, as GLOW WORDS + SIDEWAYS share theirs; its ticket art is P4b's)
   freefall: { night: '#ffa53a', day: '#c46c00' },   // (FREEFALL DAILY B — the dailies chat, Nov 28: ORANGE by night, AMBER by day — never yellow: mustard on the cream, and the gold NEW DAILY BEST sits on it)
-  borderline: { night: '#ffa53a', day: '#c46c00' },   // (BORDERLINE DAILY A — the pair rule: FREEFALL's orange; its ticket art is DAILY B's)
+  borderline: { night: '#ff4058', day: '#d01f35' },   // (BORDERLINE DAILY B — the pair rule: JAYWALK's red; EARTH keeps its own blue + green)
 };
 export const inkOf = (key, look = 'night') => { const k = TICKET_INK[key]; return k ? (look === 'day' ? k.day : k.night) : look === 'day' ? '#2f86ff' : '#ff6fc8'; };
 /** THE TICKET NAME IN ITS OWN COLOUR (the owner, Dec 12 — docs/games/plan.md): a daily's NAME prints in its ticket's ink — by night the bright

@@ -168,6 +168,10 @@ body[data-look="day"] .dy-ticket[style*="--tksd"] .dy-stamp-svg rect:first-of-ty
 /* BREACH — THE TICKET'S EYE IS AMBER (THE FABLE REVIEW — the owner, Dec 20): the iris = the room's eye colour (js/daily/ticket-art.js#BREACH_IRIS —
    the same two values), a deeper amber by day that reads on the cream paper; the triangle + the lids keep the pair's blue ink */
 .br-iris { --br-iris: #ffb83d; }
+/* BORDERLINE's EARTH (DAILY B): its own blue + green everywhere (the day's deeper ones; the week's sheet is dark in both looks), its own light — never the ticket's red */
+body[data-look="day"] .dy-art .bl-earth, body[data-look="day"] .dy-sec-art .bl-earth { --er: #1456c8; --el: #1d8a45; }
+body .dy-art .bl-earth, body .dy-sec-art .bl-earth, body .dy-wp-mark .bl-earth { filter: drop-shadow(0 0 2px rgba(47, 141, 255, 0.7)) drop-shadow(0 0 7px rgba(47, 141, 255, 0.35)); }
+body[data-look="day"] .dy-art .bl-earth, body[data-look="day"] .dy-sec-art .bl-earth { filter: none; }
 body[data-look="day"] .dy-art .br-iris, body[data-look="day"] .dy-sec-art .br-iris { --br-iris: #b06a00; }   /* (never the week sheet's mark — .dy-wp-mark: that sheet is dark in both looks, its iris stays the night amber) */
 /* HIGH RISE DAILY B — A GAME's MARK (JAYWALK's sneaker · HIGH RISE's tower — ticket-art.js#markArt): every tube in ITS OWN colour (--mc), the
    mark's own tube width (--msw), a lighter core at night; by day the day colour (--md — a near-white tube = navy), no core, no glow */

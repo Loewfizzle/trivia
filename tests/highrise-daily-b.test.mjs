@@ -26,11 +26,11 @@ test('THE RECOLOUR — the owner\'s inks (night · day); THE PASSWORD unchanged;
 });
 
 test('THE RECOLOUR — the five tickets told apart: every pair of inks far apart, night AND day (THE NIGHT PAIR: THE PASSWORD pink vs JAYWALK red)', () => {
-  const keys = DAILIES.map(d => d.ticket).filter(k => k !== 'glow' && k !== 'sideways' && k !== 'breach' && k !== 'borderline');   // (BORDERLINE DAILY A: BORDERLINE shares FREEFALL's orange, the owner's pair rule)   // (BREACH P4a: BREACH shares HIGH RISE's blue — the same pair rule)   // (GLOW WORDS DAILY A — the owner: THE PAIR shares COAST CLEAR's green; never both on one day · THE SIDEWAYS DAILY A: SIDEWAYS shares THE DROP's purple, the same way)
+  const keys = DAILIES.map(d => d.ticket).filter(k => k !== 'glow' && k !== 'sideways' && k !== 'breach' && k !== 'borderline');   // (BORDERLINE DAILY B: BORDERLINE shares JAYWALK's red, the owner's pair rule)   // (BREACH P4a: BREACH shares HIGH RISE's blue — the same pair rule)   // (GLOW WORDS DAILY A — the owner: THE PAIR shares COAST CLEAR's green; never both on one day · THE SIDEWAYS DAILY A: SIDEWAYS shares THE DROP's purple, the same way)
   assert.deepEqual(TICKET_INK.glow, TICKET_INK.coastclear);
   assert.deepEqual(TICKET_INK.sideways, TICKET_INK.drop);
   assert.deepEqual(TICKET_INK.breach, TICKET_INK.highrise);
-  assert.deepEqual(TICKET_INK.borderline, TICKET_INK.freefall);
+  assert.deepEqual(TICKET_INK.borderline, TICKET_INK.jaywalk);
   assert.equal(new Set(keys).size, 6);   // (+ FREEFALL's: ORANGE by night · AMBER by day — FREEFALL DAILY B: no pair held open any more)
   for (const look of ['night', 'day']) for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
     const d = dist(inkOf(keys[i], look), inkOf(keys[j], look));

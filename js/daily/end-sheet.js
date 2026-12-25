@@ -11,6 +11,8 @@
 //   BREACH        — THE LOCKED TERMINAL, FULL SCREEN (the owner, Dec 18 9:20 pm): the game itself on the server's read-back (a loss: LOCKED OUT ·
 //                   LAYER · POINTS · the countdown; a win: the file kept on the glass) + SHARE · BACK TO THE DAILIES over the dark band under
 //                   the keys; the keys dead (games/breach/daily-run.js#lockedTerminal — P4b). Still THIS sheet: ‹ / × / Esc close it.
+//   BORDERLINE    — ITS END SCREEN, FULL SCREEN: the globe, the score, the rows to tap, SHARE · BACK TO THE DAILIES, from the server's read-back
+//                   (games/borderline/daily-run.js#finishedEnd — the live end's own code). ‹ / × / Esc close it: its picture is let go.
 // THE SERVER hands it out (api/daily.js `ended` — the dailies' existing function): ONLY your own run, ONLY once it's finished (409 before —
 // the ticket isn't tappable then anyway). THE SHEET (ui/sheet.js — ONE SHEET STACK). Loaded on demand from screens/daily.js.
 import { h } from '../ui/dom.js';
@@ -29,7 +31,7 @@ export async function openEndSheet(d, { uid = '', answer = null } = {}) {   // (
   if (open) return open;
   const body = h('div.dy-end-body', { dataset: { game: d.id } }, h('p.dy-quiet.dy-end-wait', '…'));
   let closer = null;
-  const s = openSheet({ kicker: 'TODAY · YOUR RUN', title: d.name, cls: d.id === 'breach' ? 'dy-end-sheet br-end-sheet' : 'dy-end-sheet', label: `${d.name} — how your run ended`, body: [body], onClose: () => { open = null; if (closer) closer(); } });
+  const s = openSheet({ kicker: 'TODAY · YOUR RUN', title: d.name, cls: d.id === 'breach' ? 'dy-end-sheet br-end-sheet' : d.id === 'borderline' ? 'dy-end-sheet bl-end-sheet' : 'dy-end-sheet', label: `${d.name} — how your run ended`, body: [body], onClose: () => { open = null; if (closer) closer(); } });
   // (THE TICKET NAME IN ITS OWN COLOUR — the owner, Dec 12: the sheet's title = the daily's name in its ticket's ink; THE SHEET is dark in
   //  both looks, so the bright night ink — css/daily.css .dy-end-sheet)
   s.el.style.setProperty('--tk', nameInkOf((dailyRow(d.id) || {}).ticket || d.ticket || d.id, 'night'));
@@ -39,7 +41,7 @@ export async function openEndSheet(d, { uid = '', answer = null } = {}) {   // (
   if (open !== s) return s;
   try {
     if (!r || !r.run) throw new Error(why || 'empty');
-    if (d.id === 'breach') { closer = await terminal(body, r, () => s.close()); if (open !== s) { closer(); return s; } body.dataset.state = 'end'; return s; }
+    if (d.id === 'breach' || d.id === 'borderline') { closer = await (d.id === 'breach' ? terminal : globe)(body, r, () => s.close()); if (open !== s) { closer(); return s; } body.dataset.state = 'end'; return s; }
     const el = await paint(d.id, r, uid);
     body.replaceChildren(el);
     const t = el.querySelector('.pw-end-t, .cc-end-t');
@@ -118,6 +120,14 @@ async function terminal(body, r, close) {
   const host = h('div.br-app.br-daily.br-sheet-host');
   body.replaceChildren(host);
   const t = M.lockedTerminal(host, saved, { day: r.day, onBack: () => close(), offset: () => skew });
+  return () => t.close();
+}
+/** BORDERLINE — its end screen in the sheet (full screen — css/borderline.css .bl-end-sheet) */
+async function globe(body, r, close) {
+  const [M, { loadSheet }] = await Promise.all([lazyImport(import('../games/borderline/daily-run.js'), '../games/borderline/daily-run.js', import.meta.url), lazyImport(import('../games/lazy-view.js'), '../games/lazy-view.js', import.meta.url)]);
+  await loadSheet('borderline');
+  const host = h('div.bl-app.bl-daily.bl-sheet-host'); body.replaceChildren(host);
+  const t = M.finishedEnd(host, r, { onBack: () => close() });
   return () => t.close();
 }
 /** a share card's picture as a STILL in the sheet (an image — its canvas freed at once: THE LONG NIGHT's rule) */

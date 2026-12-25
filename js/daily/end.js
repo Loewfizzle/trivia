@@ -6,6 +6,7 @@ import { h } from '../ui/dom.js';
 import { tubeButton } from '../ui/components.js';
 import { streakDay } from '../core/streak.js';
 import { msToTurn, fmtCountdown } from './clock.js';
+import { backDay, backWord } from './back-day.js';
 import { lazyImport } from '../ui/lazy-import.js';
 
 // (an error worth another try — js/daily/retry.js, PURE: the shared rule)
@@ -23,6 +24,11 @@ export async function recordFinish(finish, { wait, alive = () => true, tries = 4
   return { ok: false, resp: null };
 }
 
+/** … a daily that takes turns (COAST CLEAR): the day it is really back, never a clock that runs to a day it does not play: "NEXT HARBOR: SATURDAY" */
+export function tickBack(el, { id, now, day, open, next, alive = () => true }) {
+  const paint = () => { const d = day(), t = streakDay(now()), text = t >= backDay(id, d) ? open : `${next}: ${backWord(id, d).toUpperCase()}`; if (el.textContent !== text) el.textContent = text; };
+  paint(); const n = setInterval(() => { if (!alive()) clearInterval(n); else paint(); }, 1000); return n;
+}
 /** "NEXT HARBOR IN 13:06:44", ticking each second on the server's clock (`now()`); a run that crossed the turn (DFIX1): `open` → the interval */
 export function tickTurn(el, { now, day, open, next, alive = () => true }) {
   const paint = () => {

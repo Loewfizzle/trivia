@@ -25,12 +25,20 @@ export async function open(qs, size = SIZE, more = {}) {
     place: (miss = [], n = 5) => place(go, n, miss),
     /** a real pointer event on the picture · two of them that spread round (x, y) from `a` to `b` apart */
     finger: (type, id, x, y, first = false) => p.evaluate((t, i, X, Y, f) => { const e = document.elementFromPoint(Math.max(0, Math.min(innerWidth - 1, X)), Y) || document.querySelector('.bl-canvas'); e.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: i, pointerType: 'touch', isPrimary: f, clientX: X, clientY: Y })); }, type, id, x, y, first),
+    /** a real tap on a box of the end screen */
+    async box(row, i, dx = 0, dy = 0) { const [x, y] = await p.evaluate((r, k) => { const b = document.querySelectorAll('.bl-hud .bl-row')[r].querySelectorAll('.bl-box')[k].getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, row, i); await go.finger('pointerdown', 1, x + dx, y + dy, true); await go.finger('pointerup', 1, x + dx, y + dy, true); },
     async pinch(x, y, a, b, lift = true) { await go.finger('pointerdown', 1, x - a / 2, y, true); await go.finger('pointerdown', 2, x + a / 2, y); for (let i = 1; i <= 6; i++) { const d = a + (b - a) * i / 6; await go.finger('pointermove', 1, x - d / 2, y, true); await go.finger('pointermove', 2, x + d / 2, y); await go.play(33); } if (lift) { await go.finger('pointerup', 2, x + b / 2, y); await go.finger('pointerup', 1, x - b / 2, y, true); } },
     async shot(name) { await new Promise(r => setTimeout(r, 700)); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.__bl.draw(); r(); }))); if (OUT) await p.screenshot({ path: join(OUT, `${name}.png`) }); }, close: () => ctx.close() };
   return go;
 }
 /** AMERICA: the five names tapped onto the map (`miss`: which of them go to a wrong state) */
 const place = (g, n = 5, miss = []) => g.p.evaluate((n_, m) => { const s = window.__bl, r = s.run(), all = Object.keys(s.usa().L && s.usaInfo().states), mine = r.states.map(q => q.key); for (let i = 0; i < n_; i++) { if (r.find.put[i]) continue; s.name(i); s.put(m.includes(i) ? all.filter(k => !mine.includes(k))[(i * 17 + 5) % 45] : mine[i]); } }, n, miss);
+/** a whole run by hand, `right` of its twenty right (the misses spread over all four rows: the last of a row first) · one that is left empty, one that runs out of time where `late` says so */
+export async function wholeRun(g, right = 16) {
+  const order = [3, 9, 13, 18, 1, 7, 11, 16, 4, 6, 14, 19, 0, 8, 12, 17, 2, 5, 10, 15], miss = new Set(order.slice(0, 20 - right)), of = (row, i) => !miss.has(row * 5 + i); await g.start();
+  for (let i = 0; i < 5; i++) for (const q of [0, 1]) { await g.until('q', q, 60); await g.pick(of(q, i)); await g.until('tell', q); }
+  await g.until('find', null, 60); await g.place([0, 1, 2, 3, 4].filter(i => !of(2, i))); await g.ev('__bl.lock()'); for (let j = 0; j < 5; j++) { await g.until('q', 1, 60); await g.pick(of(3, await g.ev('__bl.run().order[__bl.run().j]'))); await g.until('tell', 1); }
+}
 const jobs = {
   async open() { const g = await open('country=chad&seed=a'); await g.shot('01-opener'); await g.close(); },
   async spin() { const g = await open('country=chad&seed=a'); await g.start(); await g.play(900); await g.shot('02-spin-whip'); await g.play(1250); await g.shot('03-spin-slowing'); await g.until('look', null, 450); await g.shot('04-the-look'); await g.until('drop', null, 950); await g.shot('05-the-drop'); await g.close(); },
@@ -74,6 +82,16 @@ const jobs = {
       const g = await open(`look=${l}&part=world&stops=3&seed=${opt('seed', 'a')}&autoplay=right`), k = { first: 0, hop: 1, last: 2 }[kind]; if (k) { await g.until('tell', 1); for (let i = 1; i < k; i++) { await g.until('spin'); await g.until('tell', 1); } } await g.until('spin');
       let t = 0; for (const [i, a] of at.entries()) { await g.play(a - t); t = a; await g.shot(`${l}-spin-${kind}-${i + 1}`); } await g.until('look', null, 60); await g.shot(`${l}-spin-${kind}-7`); await g.play(170); await g.shot(`${l}-spin-${kind}-8`); await g.close();
     }));
+  },
+  /** THE END SCREEN (--looks a,b · --sizes 402x700,390x844 · --rights 16,1,0,20 · --taps country,state): a whole run played to exactly that many right ones (--seed) */
+  async ends() {
+    const list = opt('looks', 'hologram').split(','), sizes = opt('sizes', '402x700,390x844').split(',').map(v => v.split('x').map(Number)), rights = opt('rights', '16').split(',').map(Number), taps = opt('taps', '').split(',').filter(Boolean), todo = [];
+    for (const l of list) for (const s of sizes) for (const r of rights) todo.push(async () => {
+      const g = await open(`look=${l}&seed=${opt('seed', 'b')}${opt('country', '') ? `&country=${opt('country')}` : ''}`, s), k = `end-${l}-${s.join('x')}-${r}`; await wholeRun(g, r); await g.until('end', null, 4000); await g.shot(k);
+      if (opt('turn', '')) for (const [i, ms] of [8000, 12000, 14000, 14000].entries()) { await g.play(ms); await g.shot(`${k}-turn-${i + 1}`); }
+      for (const t of taps) { const [row, i] = t === 'state' ? [2, 1] : t === 'capital' ? [1, 1] : [0, Number(t) || 0]; await g.box(row, i); await g.play(2600); await g.shot(`${k}-tap-${t}`); } ok(!g.errs.length, `${k} ${g.errs.slice(0, 2)}`); await g.close();
+    });
+    await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) await todo.shift()(); }));
   },
   async end() { const g = await open('country=chad&seed=a&autoplay=mix'); await g.until('end', null, 600); await g.shot('60-the-end'); await g.close(); },
 };

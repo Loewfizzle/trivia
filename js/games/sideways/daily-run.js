@@ -20,6 +20,8 @@ import { api } from '../../profile/api.js';
 import { createDailyJudge } from '../../daily/judge.js';
 import { again, startKey, wayKey, startHeard } from '../../daily/again.js';
 import { todayNow, onToday, markLesson } from '../../daily/today.js';
+import { noTriesLine } from '../../daily/back-day.js';
+import { streakDay } from '../../core/streak.js';
 import { placeLine, COUNTS_FROM_TOMORROW, BEING_CHECKED, NOT_COUNTED } from '../../daily/today-logic.js';
 import { toast } from '../../ui/toast.js';
 import { endLogo, warmLogo, showCards } from './endscreen.js';
@@ -259,7 +261,7 @@ export function createView() {
   }
   function showFail(e, paused = false) {
     const left0 = e && e.code === 'no_tries';
-    const C = cardShell(left0 ? 'NO TRIES LEFT TODAY — THEY COME BACK AT 4 AM' : paused ? 'STILL PAUSED — CHECK YOUR SIGNAL' : e && e.code === 'busy' ? 'ONE MOMENT — TRY AGAIN' : 'THE DAILY COULDN’T START — CHECK YOUR SIGNAL');
+    const C = cardShell(left0 ? noTriesLine(GAME_ID, streakDay(serverNow())) : paused ? 'STILL PAUSED — CHECK YOUR SIGNAL' : e && e.code === 'busy' ? 'ONE MOMENT — TRY AGAIN' : 'THE DAILY COULDN’T START — CHECK YOUR SIGNAL');
     C.n.textContent = ''; C.cap.textContent = ''; C.cause.hidden = true;
     backOnly(C);
   }

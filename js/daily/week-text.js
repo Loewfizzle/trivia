@@ -28,6 +28,8 @@ export const PAIR_RULE = turns('GLOW WORDS', 'COAST CLEAR');
 export const PAIR_RULE_SW = turns('SIDEWAYS', 'PRISM DROP');
 /** BREACH P4b — THE ALTERNATING PAIR's line */
 export const PAIR_RULE_BR = turns('BREACH', 'HIGH RISE');
+/** BORDERLINE DAILY B — the fourth pair's line */
+export const PAIR_RULE_BL = turns('BORDERLINE', 'JAYWALK');
 /** (THE PAIRS SWITCH's names, kept: since ONE RULE FOR EVERY PAIR the same words before and after a switch) */
 export const PAIR_RULE_ALT = PAIR_RULE;
 export const PAIR_RULE_SW_ALT = PAIR_RULE_SW;
@@ -35,7 +37,7 @@ export const PAIR_RULE_SW_ALT = PAIR_RULE_SW;
  *  never weekdays (ONE RULE FOR EVERY PAIR) */
 export const pairRules = t => {
   const P = t && Array.isArray(t.pairs) ? t.pairs.flat() : t && t.pair ? ['glow'] : [];
-  return [...(P.includes('glow') ? [PAIR_RULE] : []), ...(P.includes('sideways') ? [PAIR_RULE_SW] : []), ...(P.includes('breach') ? [PAIR_RULE_BR] : [])];
+  return [...(P.includes('glow') ? [PAIR_RULE] : []), ...(P.includes('sideways') ? [PAIR_RULE_SW] : []), ...(P.includes('breach') ? [PAIR_RULE_BR] : []), ...(P.includes('borderline') ? [PAIR_RULE_BL] : [])];
 };
 export const KEY_LINE = 'If you lose this account, your points, crowns, cards and streak are gone for good.';
 export const SAFE_LINE = 'YOUR ACCOUNT IS SAFE WITH A PASSKEY — KEEP YOUR KEY TOO.';

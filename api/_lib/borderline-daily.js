@@ -8,7 +8,7 @@ import { ref, val } from './fb.js';
 import { dailySecret } from './daily-secret.js';
 import { streakDay } from '../../js/core/streak.js';
 import { dealDay } from './borderline-deck.js';
-import { POINTS, BL_HOLD, act, newRun, paceOf, sound, sumOf, tidy, told, viewOf, FIND_AT, STEPS } from './borderline-run.js';
+import { POINTS, BL_HOLD, act, endOf, newRun, paceOf, shareOf, sound, sumOf, tidy, viewOf, FIND_AT, STEPS } from './borderline-run.js';
 
 export const DECK_PATH = 'dsched/borderline';
 const DAYS = new Map(), ok = v => !!(v && v.v === 1 && Array.isArray(v.w) && v.w.length === 5 && Array.isArray(v.s) && v.s.length === 5);
@@ -28,12 +28,6 @@ export async function blDay(day, now = Date.now()) {
 }
 export const forgetBlDays = () => DAYS.clear();
 
-/** the finished run, for its end card (part B draws it): the four rows, and every question with what was right and what was picked */
-export function endOf(record, set) {
-  if (!record || !sound(record, set)) return null; const t = record.a.map((_, k) => told(record, set, k)), v = viewOf(record, set), five = t[FIND_AT].ok, caps = v.order.map((i, j) => [i, t[FIND_AT + 1 + j]]).sort((a, b) => a[0] - b[0]);
-  return { v: 1, right: v.right, of: POINTS, ms: v.ms, rows: [0, 1].map(q => set.w.map((_, i) => t[i * 2 + q].ok)).concat([five, caps.map(c => c[1].ok)]),
-    list: set.w.map((s, i) => ({ key: s.key, name: s.name, capital: s.capital, said: s.asks.map((a, q) => (t[i * 2 + q].pick < 0 ? null : a.choices[t[i * 2 + q].pick])) })), states: set.s.map((s, i) => ({ key: s.key, name: s.name, capital: s.capital, put: t[FIND_AT].put[i], said: caps[i][1].pick < 0 ? null : s.ask.choices[caps[i][1].pick] })) };
-}
 
 export const BORDERLINE_DAILY = {
   id: 'borderline', name: 'BORDERLINE', better: 'high', buckets: POINTS + 1, bucket: s => s,
@@ -54,6 +48,6 @@ export const BORDERLINE_DAILY = {
   tie: ({ record, data } = {}) => (record && data && sound(record, data) ? { t: sumOf(record, data).ms, at: Number(record.e) } : null),
   /** a finished run read back (`ended`) · SHARE TODAY's numbers (no country, no state) */
   endView: ({ record, data }) => endOf(record, data),
-  share: ({ record, data }) => { const v = endOf(record, data); return v ? { right: v.right, of: v.of, rows: v.rows } : null; },
+  share: ({ record, data }) => shareOf(record, data),
 };
-export { paceOf };
+export { endOf, paceOf };

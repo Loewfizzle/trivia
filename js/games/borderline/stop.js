@@ -17,11 +17,11 @@ const CLOCKED = ['q', 'find'], FINDING = ['fly', 'fask', 'find', 'fheld', 'show'
 /** the clock of the question a run is at (on the way to a capital: that one's) */
 export const clockOf = r => limitOf(FINDING.includes(r.phase) ? FIND_AT : r.leg ? FIND_AT + 1 : r.phase === 'turn' ? 1 : r.q);
 
-/** `deck` = { stops, states } (questions.js#deal). marks = [first half, second half] per country, then per state; used = the answering time (ms) */
+/** `deck` = { stops, states } (questions.js#deal). marks = [first half, second half] per country, then per state; picks, spicks = what was tapped (a choice's number, −1: nothing; a state's own is find.put): the end screen tells it; used = the answering time (ms) */
 export function createRun({ stops = [], states = [], far = false }, now = 0) {
   return {
     far, told: false, stops, states, order: states.map((_, i) => i).sort((a, b) => states[a].cap - states[b].cap || a - b), phase: 'open', at: now, last: now, leg: 0, i: 0, q: 0, j: 0, pick: -1, ok: false, late: false, n: 0,
-    marks: stops.map(() => [null, null]), used: stops.map(() => [0, 0]), smarks: states.map(() => [null, null]), sused: states.map(() => 0),
+    marks: stops.map(() => [null, null]), picks: stops.map(() => [null, null]), spicks: states.map(() => null), used: stops.map(() => [0, 0]), smarks: states.map(() => [null, null]), sused: states.map(() => 0),
     find: { put: states.map(() => null), cur: 0, chosen: false, used: 0, late: false },
   };
 }
@@ -71,7 +71,7 @@ function fly(r, at, ready) { if (ready && !ready('usa')) return null; r.leg = 1;
 const within = (ms, most) => Math.round(Math.max(0, Math.min(most, ms)));
 function settle(r, pick, ms, at) {
   r.pick = pick; r.late = pick < 0; r.ok = !r.far && pick === askOf(r).right; const used = within(ms, clockOf(r));
-  const m = r.far ? [] : r.leg ? r.smarks[r.order[r.j]] : r.marks[r.i]; if (r.leg) { m[1] = r.ok; r.sused[r.order[r.j]] = used; } else { m[r.q] = r.ok; r.used[r.i][r.q] = used; }
+  if (r.leg) r.spicks[r.order[r.j]] = pick; else r.picks[r.i][r.q] = pick; const m = r.far ? [] : r.leg ? r.smarks[r.order[r.j]] : r.marks[r.i]; if (r.leg) { m[1] = r.ok; r.sused[r.order[r.j]] = used; } else { m[r.q] = r.ok; r.used[r.i][r.q] = used; }
   return enter(r, 'held', at);
 }
 function settleFind(r, ms, at) { const f = r.find; f.used = within(ms, FIND); f.late = ms >= FIND; f.cur = -1; f.chosen = r.told = false; if (!r.far) r.states.forEach((s, i) => { r.smarks[i][0] = f.put[i] === s.key; }); return enter(r, 'fheld', at); }

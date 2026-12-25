@@ -4,8 +4,12 @@
 // colours) sea land dots edge air line lights crest lit rim hollow (the outline of a missed one) shade bevel foot star1 star2 · what things MEAN: hot (this one, right), placed, pick (the wrong one) · the page: ink text
 // CASINO = the three bright colours the countries flash in while the globe turns: the look's own, never the answer's. The third one flashes in the storm only: the single jumps before the slam keep to the first two, the farthest from the answer.
 // tag tagEdge tagOn tagOnEdge tagPlate tagRing (a name that stands on the answer's colour) hotInk hotText btn1 btn2 btnLine shine name1 name2 cur1 cur2 curGlow frame plate plateLine near nearEdge shade1 shade2 scrim.
+import { BORDERLINE_SWITCH } from '../../core/alt-pairs.js';
+
 const c = h => (typeof h === 'string' ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) : h), x = (h, k) => c(h).map(v => v * k);
 export const rgb = c;
+/** a colour of the picture (a hex, or three numbers 0 … 1) as the page's or a canvas's own word for it */
+export const inCss = v => (typeof v === 'string' ? v : `rgb(${v.map(n => Math.round(Math.max(0, Math.min(1, n)) * 255)).join(', ')})`);
 export const alpha = (h, a) => `rgba(${c(h).map(v => Math.round(v * 255)).join(', ')}, ${a})`;
 /** the names of what a look may be made of (their number = the shaders' own switch) */
 export const SURF = Object.freeze(['dots', 'veil', 'grid', 'bare', 'hatch', 'facets']), SKY = Object.freeze(['clouds', 'aurora', 'floor', 'none', 'dawn', 'shards']);
@@ -68,7 +72,7 @@ export const ORDER = Object.freeze(['hologram', 'sunrise', 'aurora', 'ice', 'bla
 /** THE LOOK OF A DAY (the dailies' day key 'd20261228', or '2026-12-28'): the same for everyone, in ORDER, counted in BORDERLINE'S OWN PLAYING DAYS: it comes every other day (js/core/alt-pairs.js), so half the
  *  calendar's number goes up by one from one of its days to the next — twelve playing days in a row = every look twice. (By the calendar day an even number of looks would only ever show half of them.) */
 export function lookOfDay(day) { const m = /^d?(\d{4})-?(\d\d)-?(\d\d)$/.exec(String(day)); if (!m) return HOLOGRAM; const n = Math.floor(Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) / 2) - FIRST; return lookBy(ORDER[((n % ORDER.length) + ORDER.length) % ORDER.length]); }
-const FIRST = Math.floor(Math.round(Date.UTC(2026, 11, 28) / 864e5) / 2);      // (its first day, Dec 28 2026, opens with HOLOGRAM)
+const FIRST = Math.floor(Math.round(Date.UTC(+BORDERLINE_SWITCH.slice(1, 5), +BORDERLINE_SWITCH.slice(5, 7) - 1, +BORDERLINE_SWITCH.slice(7, 9)) / 864e5) / 2);      // (its first day opens with HOLOGRAM)
 
 /** the picture's half, as numbers the shaders read */
 export const paint = h => Object.fromEntries(PIC.map(k => [k, c(h[k])]));

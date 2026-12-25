@@ -6,30 +6,19 @@
 import { serverNow } from '../firebase.js';
 import { state } from '../store.js';
 import { turnAt } from '../core/week.js';
-import { BREACH_SWITCH } from '../core/alt-pairs.js';
+import { BORDERLINE_SWITCH } from '../core/alt-pairs.js';
 import { lazyImport } from './lazy-import.js';
 
 const DAY = 86_400_000;
-/** THE ONE ROW — the text in ONE place (the owner may still tweak it). Its claims checked against the code at P4b's push: BREACH / HIGH RISE
- *  alternate from BREACH_SWITCH; the place bonus (+15 · +10 · +5) + the no-cap curves start at daily-points.js#RESCORE_DAY / PLACE_FROM (the
- *  same Monday); a daily's weekly board = the average of its best days (weekly.js) */
+/** THE ONE ROW — the text in ONE place (the owner may still tweak it): BORDERLINE goes live (DAILY B; its day = js/core/alt-pairs.js). (Before it: BREACH, Dec 21.) */
 export const NOTICE = Object.freeze({
-  id: 'breach-live-1',
-  from: turnAt(BREACH_SWITCH),
-  until: turnAt(BREACH_SWITCH) + 7 * DAY,
-  date: 'MON DEC 21',
+  id: 'borderline-live-1',
+  from: turnAt(BORDERLINE_SWITCH),
+  until: turnAt(BORDERLINE_SWITCH) + 7 * DAY,
+  date: 'MON DEC 28',
   title: 'NEW THIS WEEK',
   lines: Object.freeze([
-    // (CITY PASS 2 — ONE RULE FOR EVERY PAIR, the owner Dec 20 5:33 pm: every paired daily takes turns from the same Monday — alt-pairs.js#PAIRS_SWITCH)
-    [{ b: 'BREACH IS NOW A DAILY' }, ' — It takes turns with HIGH RISE, and from today every paired daily takes turns, every other day. One life: crack as much of the code as you can.'],
-    // (CITY FIX PASS 1 — the inbox, Dec 20 5:32 pm: + HIGH RISE's twist + A NEW LOOK; the scoring line trimmed so five sections read without
-    //  scrolling. The twist line says ONE of three — written when dayTwist avoided only the previous CALENDAR day (Dec 22 + Dec 24 were both GOLD
-    //  FLOORS); HIGH RISE — THE TWIST REPEAT FIX (Dec 21) made it the previous HIGH RISE day's, so the line stays true either way. COAST CLEAR — THE RADAR (Dec 20–21): the second new look IS on main
-    //  now (docs/coastclear.md "THE RADAR" — it ships in the same push as this line), so A NEW LOOK names both)
-    [{ b: 'HIGH RISE GETS A DAILY TWIST' }, ' — Every HIGH RISE daily now plays one twist: GOLD FLOORS, WIDE LOAD or NIGHT SHIFT.'],
-    [{ b: 'HOW THE DAILIES SCORE' }, ' — Your result becomes points, and a great run can now go past 100. From today the top three on each daily earn a bonus: +15 for 1st, +10 for 2nd, +5 for 3rd. Your weekly board is the average of your best days.'],
-    [{ b: 'A NEW LOOK' }, ' — THE PASSWORD and COAST CLEAR both have a whole new look. Take a look.'],
-    [{ b: 'COMING SOON' }, ' — New games are on the way. Stay tuned.'],
+    [{ b: 'BORDERLINE IS A NEW DAILY' }, ' — Name the country, find the state, know the capital. 20 questions, one try. It takes turns with JAYWALK, every other day. You can still play JAYWALK itself any time.'],
   ]),
 });
 const KEY = 'ns:notice';

@@ -7,6 +7,7 @@ import { isPlayable } from '../config.js';
 import { dailyRow, rowOpenOn } from '../core/daily.js';
 import { streakDay } from '../core/streak.js';
 import { BOUNCER_CREDITS } from '../games/bouncer/credits.js';
+import { BORDERLINE_CREDITS } from '../games/borderline/credits.js';
 import { BREACH_CREDITS } from '../games/breach/credits.js';   // (BREACH P4b — moved here from the lab's TUNE: shown once its daily is live)
 
 // C4c — the harvest display's 3D model (art/models/harvest/credits.txt). Its licence (Tencent Hunyuan 3D 2.1 Community License) asks
@@ -19,6 +20,7 @@ export const CREDITS = [
   // THE BOUNCER B2a — the seven Blender Studio guests + Grok's prop models (js/games/bouncer/credits.js: the lab's panel shows the same lines)
   ...BOUNCER_CREDITS,
   ...BREACH_CREDITS,
+  ...BORDERLINE_CREDITS,
   // 3D MODELS (rendered offline into sprites — scripts/bake-model.mjs + scripts/bake/<recipe>.mjs; the raw models never ship) — word for word from its credits.txt
   // (art/models/<name>/credits.txt): the title, the author, the link, the licence
   { group: '3D MODELS', title: '"UFO" by sebslom', by: 'https://sketchfab.com/3d-models/ufo-75655f43c4fc4c56ab60746caf7119fe', licence: 'Licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)', link: 'https://sketchfab.com/3d-models/ufo-75655f43c4fc4c56ab60746caf7119fe' },

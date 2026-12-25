@@ -5,18 +5,17 @@ import { h, HTML } from '../../ui/dom.js';
 import { twoLines } from './names.js';
 import { titleMarkup } from './title.js';
 import { MARK, CLOSE } from './table.js';
-import { PULSE, askOf, leftOf, clockOf, stateNow, placed, scoreOf } from './stop.js';
+import { PULSE, askOf, leftOf, clockOf, stateNow, placed } from './stop.js';
+import { createEnd } from './end.js';
 
 const BACK = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>';
 const RING = '<svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle class="bl-ring-e" cx="32" cy="32" r="25" stroke-width="5"/><circle class="bl-ring-c" cx="32" cy="32" r="25" stroke-width="2.5"/><path class="bl-ring-c" d="M32 1v9M32 54v9M1 32h9M54 32h9" stroke-width="2.5"/></svg>';
 const GROW_ = '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 6.5h5v5M21.5 6.5l-6 6M11.5 21.5h-5v-5M6.5 21.5l6-6"/></svg>', SHUT_ = '<svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M14.5 14.5l15 15M29.5 14.5l-15 15"/></svg>';
-const ROWS = ['COUNTRIES', 'CAPITALS', 'STATES', 'STATE CAPITALS'];
 /** What's the capital of THE … */
 export const THE = new Set(['Central African Republic', 'Czech Republic', 'Dominican Republic', 'DR Congo', 'Netherlands', 'Philippines', 'Republic of the Congo', 'United Arab Emirates', 'United Kingdom', 'United States']);
 export const upper = s => s.toLocaleUpperCase('en');
-const secs = ms => `${(ms / 1000).toFixed(1)} s`;
 
-export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onName, onLock, onShut, endWord = 'AGAIN' }) {
+export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onName, onLock, onShut, onBox, onShare, onHome, again = 'AGAIN' }) {
   const set = (el_, c, on) => el_.classList.toggle(c, on), pair = () => [h('i'), h('i')], tap = f => e => { e.stopPropagation(); f(); };
   const halves = Array.from({ length: world }, pair), halvesU = Array.from({ length: usa }, pair);
   const group = l => h('div.bl-marks-g', { style: { '--n': l.length } }, l.map(p => h('span.bl-mark', p))), marks = h('div.bl-marks', { role: 'img', 'aria-label': 'Nothing answered yet' }, [halves, halvesU].filter(l => l.length).map(group)); set(marks, 'is-both', world > 0 && usa > 0);
@@ -28,7 +27,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   const choices = h('div.bl-choices', btns), five = h('div.bl-names', names, lock), panel = h('section.bl-panel', { 'aria-label': 'The question' }, h('div.bl-q', h('h2', small, big), num), h('div.bl-bar', bar), h('div.bl-both', choices, five));
   const sign = h('h1.bl-title', { 'aria-label': 'BORDERLINE', [HTML]: titleMarkup() }), go = h('button.bl-start', { type: 'button', onclick: tap(onStart) }, 'START'), title = h('div.bl-open', sign, go);
   const where = h('p.bl-where', { 'aria-hidden': 'true' }), ring = h('div.bl-ring', { 'aria-hidden': 'true', [HTML]: RING });      // (the spin: which country is coming · the look: where it is, when it is too small to see)
-  const sum = h('b.bl-sum'), of = h('span'), time = h('p.bl-time'), rows = h('div.bl-rows'), end = h('div.bl-end', h('div.bl-end-top', h('p.bl-score', sum, of), time), rows, h('button.bl-start', { type: 'button', onclick: tap(onAgain) }, endWord), h('p.bl-end-rec', { 'aria-live': 'polite' }));
+  const last = createEnd({ world, usa, again, onAgain, onShare, onBack: onHome, onBox }), end = last.el;
   const tag = kind => { const t = h(`div.bl-tag.is-${kind}`, h('i.bl-pin'), h('span', h('small'), h('b'))); return { el: t, small: t.querySelector('small'), b: t.querySelector('b'), on: false, w: 0, hh: 0 }; };
   const tags = { name: tag('name'), pick: tag('pick'), city: tag('city'), wrong: tag('wrong') }; for (let i = 0; i < 5; i++) { tags[`p${i}`] = tag('pick'); tags[`s${i}`] = tag('state'); }
   // THE NEIGHBOURS' NAMES: four sets (nothing picked wrong, each of the three wrong ones), written while the question is on — so the reveal only turns one of them up
@@ -40,13 +39,13 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false;
   const mark = (x, v, now) => { set(x, 'is-right', v === true); set(x, 'is-miss', v === false); set(x, 'is-now', now); };
   return {
-    el, panel, head, tags,
+    el, panel, head, tags, last,
     /** every look the reveals will need, drawn once where nobody sees it (a browser prepares its shadows, dashes + dimming at their first drawing: 150 ms in the middle of a reveal) */
     warm() {
       const w = h('div.bl-warm', { 'aria-hidden': 'true', inert: '' }), looks = (p, sel, list) => p.querySelectorAll(sel).forEach((x, i) => { const s = x.querySelector('span'); if (s) s.textContent = 'ABC'; x.classList.add(list[i % list.length]); });
       const p = panel.cloneNode(true), n = panel.cloneNode(true); p.classList.add('is-on', 'is-done', 'is-last'); looks(p, '.bl-choice', ['is-right', 'is-miss', 'is-pick', 'is-long']); n.classList.add('is-on', 'is-find'); looks(n, '.bl-name', ['is-cur', 'is-put', 'is-right', 'is-miss', 'is-long']); n.querySelector('.bl-lock').disabled = false;
       const t = ['name', 'pick', 'city', 'wrong', 's0', 's1'].map((k, i) => { const c = tags[k].el.cloneNode(true); c.classList.add('is-on'); set(c, 'is-here', k === 'city'); c.querySelector('b').textContent = 'ABC'; c.querySelector('small').textContent = 'abc'; c.style.transform = `translate(${90 + (i % 2) * 180}px, ${200 + i * 60}px)`; return c; });
-      const m = marks.cloneNode(true), e = end.cloneNode(true); m.querySelectorAll('i').forEach((x, i) => x.classList.add(['is-right', 'is-miss', 'is-now'][i % 3])); e.classList.add('is-warm-look'); e.querySelector('.bl-rows').append(h('i.is-right'), h('i.is-miss')); w.append(p, n, ...t, e, h('header.bl-head', m)); return w;
+      const m = marks.cloneNode(true), e = end.cloneNode(true); e.querySelectorAll('.bl-box').forEach((x, i) => x.classList.add(['is-right', 'is-miss'][i % 2])); m.querySelectorAll('i').forEach((x, i) => x.classList.add(['is-right', 'is-miss', 'is-now'][i % 3])); e.classList.add('is-warm-look'); w.append(p, n, ...t, e, h('header.bl-head', m)); return w;
     },
     /** THE WAIT (a run judged elsewhere): the answer is on its way: what was tapped breathes · one calm line (null: away), where the eye is */
     waits(on) { if (on !== waits) { waits = on; set(panel, 'is-wait', on); } },
@@ -55,7 +54,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
       if (inAsk) small.textContent = words ?? kept; else { if (words) where.textContent = words; set(where, 'is-on', !!words); set(where, 'is-note', !!words); } set(panel, 'is-note', !!words && inAsk); if (words) said.textContent = words;
     },
     /** the opener · the run · the end: which layer is there */
-    mode(m) { if (m === state) return; state = m; el.dataset.mode = m; },
+    mode(m) { if (m === state) return; state = m; el.dataset.mode = m; if (m === 'run') last.watch(); if (m === 'end') last.arm(); },
     /** the page in the capital half's colours (`is-paper`: this half is a bright one) */
     gold(on) { warmNow = on; set(el, 'is-gold', on); set(el, 'is-paper', !!look && look[on ? 'b' : 'a'].paper === 1); },
     wear(l) { look = l; this.gold(warmNow); },
@@ -111,10 +110,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     over(on) { set(over, 'is-on', on); set(el, 'is-table', on); },
     /** the mark that says the box opens is there only while it does (never over the answers) */
     opens(on) { set(over, 'is-shut', !on); },
-    end(r) {
-      const s = scoreOf(r); sum.textContent = String(s.right); of.textContent = ` of ${s.of}`; time.textContent = `Answering time ${secs(s.ms)}`;
-      rows.replaceChildren(...s.rows.map((m, i) => (m.length ? h('div.bl-row', { role: 'img', 'aria-label': `${ROWS[i].toLowerCase()}: ${m.filter(Boolean).length} of ${m.length}` }, h('span', ROWS[i]), h('b', m.map(v => h(`i.${v ? 'is-right' : 'is-miss'}`)))) : null)).filter(Boolean)); said.textContent = `${s.right} of ${s.of}. ${time.textContent}.`;
-    },
+    end(E, line) { last.fill(E, line); said.textContent = `${E.right} of ${E.of}. ${line || ''}`; },
     /** a name on the map: its words; `null` = away */
     tag(k, words, line = '', how = '', px = 0) { const t = tags[k]; t.on = words != null; if (t.on) { set(t.el, 'is-here', how === 'here'); set(t.el, 'is-land', how === 'land'); set(t.el, 'is-little', how === 'little'); [t.w, t.hh] = this.sizeOf(k, words, line, px, how); } set(t.el, 'is-on', t.on); },
     /** … and when it lands (ms after its moment) */

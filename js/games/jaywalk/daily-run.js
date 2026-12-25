@@ -14,11 +14,13 @@ import { tubeButton } from '../../ui/components.js';
 import { toast } from '../../ui/toast.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { lazyView, gameSheets } from '../lazy-view.js';
-import { dbRef, set as dbSet, serverTimestamp, want, release, expectRefusal } from '../../firebase.js';
+import { dbRef, set as dbSet, serverTimestamp, serverNow, want, release, expectRefusal } from '../../firebase.js';
 import { api } from '../../profile/api.js';
 import { createDailyJudge } from '../../daily/judge.js';
 import { again, startKey, startHeard } from '../../daily/again.js';
 import { todayNow, onToday } from '../../daily/today.js';
+import { noTriesLine } from '../../daily/back-day.js';
+import { streakDay } from '../../core/streak.js';
 import { placeLine, tryEndedLine, COUNTS_FROM_TOMORROW } from '../../daily/today-logic.js';
 import { stampSvg } from '../../daily/ticket-art.js';
 import { splitsCard } from './splits-card.js';
@@ -196,7 +198,7 @@ export function createView() {
   function showRefused(e) {
     const left0 = e && (e.code === 'no_tries' || (e.status === 409 && /tries/i.test(String(e.message || ''))));
     host.replaceChildren(h('div.jw-final.dy-jw-end', h('div.dy-jw-in', h('div.dy-jw-kick', 'JAYWALK'),
-      h('div.dy-jw-note', left0 ? 'NO TRIES LEFT TODAY — THEY COME BACK AT 4 AM' : 'THE DAILY COULDN’T START — CHECK YOUR SIGNAL'),
+      h('div.dy-jw-note', left0 ? noTriesLine(GAME_ID, streakDay(serverNow())) : 'THE DAILY COULDN’T START — CHECK YOUR SIGNAL'),
       h('div.dy-jw-foot', tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'a' }, onClick: () => ctx.onBack && ctx.onBack() })))));
   }
 
