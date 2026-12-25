@@ -30,7 +30,7 @@ const A = process.argv.slice(2), arg = k => { const i = A.indexOf(k); return i <
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms)), DAY = streakDay(Date.now()); let n = 0, bad = 0;
 const ok = (c, what) => { n++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
-planned('e2e-borderline-daily', 47, () => n, { part: ONLY.length > 0 });
+planned('e2e-borderline-daily', 53, () => n, { part: ONLY.length > 0 });
 const browser = await puppeteer.launch({ executablePath: A[0], headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'], protocolTimeout: 180000 }), errors = [];
 
 async function phone(name, { w = 390, h = 844 } = {}) {
@@ -77,7 +77,11 @@ const marksOf = s => [...s.marks.flat(), ...s.smarks.map(m => m[0]), ...s.smarks
 
 const SECTIONS = {
   async whole() {
-    const t = await phone('a'); await screen(t); await until(t, `!!document.querySelector('${TICKET}')`); await sleep(600); await shot(t, 'whole-0-ticket'); await open(t); await until(t, `${ST}.globe().info().calls > 0`).catch(() => {}); const o = await st(t); ok(o.phase === 'open' && o.mode === 'open', 'the opener: the title, the globe, START; nothing is asked yet'); ok(!t.said.length, 'nothing has started on the server before START'); await shot(t, 'whole-1-opener');
+    const t = await phone('a'); await screen(t); await until(t, `!!document.querySelector('${TICKET}')`); await sleep(600); await shot(t, 'whole-0-ticket');
+    { const v0 = t.p.viewport(), look0 = await t.p.evaluate(() => document.body.dataset.look || ''), says = [];      // (FIX 2: the ticket says what the game is, on one line at every width, day + night)
+      for (const [w, h] of [[375, 667], [402, 700]]) for (const look of ['night', 'day']) { await t.p.setViewport({ ...v0, width: w, height: h }); await t.p.evaluate(l => { document.body.dataset.look = l; }, look); await sleep(400); says.push(await t.p.evaluate(q => { const e = document.querySelector(`${q} .dy-hook`); e.scrollIntoView({ block: 'center' }); const g = document.createRange(); g.selectNodeContents(e); return { t: e.textContent, lines: new Set([...g.getClientRects()].map(r => Math.round(r.top))).size, cut: e.scrollWidth > e.clientWidth + 1 }; }, TICKET)); await sleep(200); await shot(t, `ticket-${w}-${look}`); }
+      await t.p.setViewport(v0); await t.p.evaluate(l => { if (l) document.body.dataset.look = l; else delete document.body.dataset.look; }, look0); await sleep(300); ok(says.every(x => x.t === 'Countries, states, capitals.' && x.lines === 1 && !x.cut), `the ticket: "${says[0].t}", one line at 375 + 402, day + night ${JSON.stringify(says.map(x => x.lines))}`); }
+    await open(t); await until(t, `${ST}.globe().info().calls > 0`).catch(() => {}); const o = await st(t); ok(o.phase === 'open' && o.mode === 'open', 'the opener: the title, the globe, START; nothing is asked yet'); ok(!t.said.length, 'nothing has started on the server before START'); await shot(t, 'whole-1-opener');
     await start(t); await until(t, at(0, 'spin')); const set = await setOf(), S0 = t.said.find(x => x.q.action === 'start'); ok(S0 && S0.a.run.next.k === 0 && S0.a.run.told.length === 0 && Object.keys(S0.a.run.next).sort().join() === 'c,h,k,key', 'START gives the first country alone: its map and four names');
     const how = k => (k === 1 || k === 10 || k === 12 ? 'wrong' : k === 4 ? 'none' : 'right');
     const left = [], seen = []; for (let k = 0; k < 16; k++) {
