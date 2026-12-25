@@ -40,6 +40,7 @@ The owner's decisions: docs/games/plan.md "BOT BLITZ P3D".
 - **Speed** (Beelink, the real compositor, 390 × 844 at 3 ×, `--cpu 4`, alone): the hunt + the swoop with 300 bots in all five zones and with 500, the brute with the MINIGUN, ROCKETS and LIGHTNING, 300 and 500 bots, the laser in all five zones, the crowd of 300 in all five, combat: 60 fps each, p95 16.8 ms, no frame over 20 ms.
 - **Unit tests** for every new rule (tests/botblitz-hunters.test.mjs: the hunt, the lock, the blast, the swoop, away for good, the march, the push, the charge, the rail, his damage, always gone in time), replay + hash, the golden runs; a way through every missile and every charge for 1, 50, 200 and 500 bots from any place on the road; the TIME out of the replay; LAST REPAIR. All new tests also on ONE core.
 - **Sound:** no clipping; the fight after the site's limiter peaks at −3.9 dBFS; a warning stands 6 dB or more over all but the announcer.
+- **Everything else, locally, after the rebase:** the whole unit suite 4,405 tests, one red: the guard that lists every packed model still named the two old ones (the two new ones are named now, with their reason; that file run again: green). The smoke test on the emulators 46 / 46 (/botblitz-lab opens in Chromium + WebKit there).
 - **Reds on the way, with a real cause:** single frames of 33 ms, always 0.3 s after some lab scenes began: the digits' picture only went to the graphics chip with the first number shown (older than this pass): it goes there before the run now.
 
 ## Fresh eyes
