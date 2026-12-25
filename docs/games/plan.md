@@ -2503,6 +2503,14 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - **THE WALL (his idea):** four rocks come at you in one row. You can't dodge them, you have to shoot your way through.
   - Fixes from the review of P3F: BOSS! bigger, his head clear of the score, his broken claw on the BOSS DESTROYED card.
   - **NEXT:** leaderboards, the daily, polish (ask Ben about enemy names there), go live.
+- **BOT BLITZ P4A — THE OWNER'S DECISIONS (Ben, Dec 25):**
+  - **A LEADERBOARD LIKE JAYWALK'S:** solo, every run its own random course, best score against everyone, plus YOUR TABLE (friends). "I got to beat Bill's high score."
+  - **The game joins the site HIDDEN:** only the owner can play it until go-live.
+  - **THE NEXT RIVAL:** the end card says "BILL · 640 TO GO"; during a run the small word SCORE does the same when he is near.
+  - **THE WALL:** a right pick costs no bots. With a big army the four numbers are close together.
+  - No share card yet, no "beat my run" link, no multiplayer, no new music.
+  - **FROM NOW ON every change of the game's rules starts a fresh board.**
+  - **NEXT:** the daily (the dailies chat checks first; BORDERLINE has the spot beside JAYWALK now, so BOT BLITZ needs another partner), polish + share card (ask Ben about enemy names), go live.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
