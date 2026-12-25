@@ -135,3 +135,9 @@ test('THE LIST never calls the full game "daily", and says that some are left ou
   const src = f => readFileSync(new URL(`../js/games/borderline/${f}`, import.meta.url), 'utf8'), shown = src('start.js').split('\n').filter(l => !l.startsWith('//')).join('\n');
   assert.doesNotMatch(shown, /daily/i); for (const c of LIST) assert.doesNotMatch(c.name, /daily/i); assert.match(shown, /left out, like South Africa/); assert.match(src('match/rules-words.js'), /left out, like South Africa/);
 });
+test('THE DAILY is given everything it asks for: every option daily-run.js hands to the stage is read there (a run taken up after a refresh hangs on `goesOn` alone)', () => {
+  const src = f => readFileSync(new URL(`../js/games/borderline/${f}`, import.meta.url), 'utf8'), run = src('daily-run.js'), names = [];
+  for (let at = run.indexOf('createStage(host, {'); at >= 0; at = run.indexOf('createStage(host, {', at + 1)) { const i = run.indexOf('{', at); let deep = 0, end = i; for (; end < run.length; end++) { if ('{(['.includes(run[end])) deep++; if ('})]'.includes(run[end]) && !--deep) break; }
+  let d = 0, word = ''; for (const c of run.slice(i + 1, end)) { if ('{(['.includes(c)) d++; if ('})]'.includes(c)) d--; if (!d && c === ',') { names.push(word); word = ''; } else word += c; } names.push(word); }
+  const keys = names.map(x => /^\s*(\w+)/.exec(x)?.[1]).filter(Boolean), stage = src('stage.js'); assert.ok(keys.length > 6 && keys.includes('goesOn') && keys.includes('source'), `${keys}`); for (const k of keys) assert.match(stage, new RegExp(`\\bo\\.${k}\\b`), `stage.js never reads ${k}`);
+});

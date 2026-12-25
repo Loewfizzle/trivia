@@ -27,7 +27,7 @@ export const BOOT_WAIT_MS = 45000;
 export const BAD_TEXT = /\bnull\b|\bundefined\b|\bNaN\b|\[object Object\]/;
 const CONSOLE_NOISE = /ERR_|Failed to load resource|favicon|permission_denied|PERMISSION_DENIED|Client is offline|net::|WebGL|GPU stall/i;
 
-export async function createHarness({ name, slot = 'e', hook = null, sizes = REVIEW_SIZES, out = process.argv[3] || `./shots-${name}`, browserPath = process.argv[2], warnPattern = /game view/, extraArgs = [], beforeLoad = null } = {}) {
+export async function createHarness({ name, slot = 'e', hook = null, sizes = REVIEW_SIZES, out = process.argv[3] || `./shots-${name}`, browserPath = process.argv[2], warnPattern = /game view/, extraArgs = [], beforeLoad = null, timing = false } = {}) {
   const OUT = out.replace(/\/?$/, '/');
   mkdirSync(OUT, { recursive: true });
   const BASE = process.env.E2E_BASE || 'http://localhost:5173';
@@ -44,7 +44,7 @@ export async function createHarness({ name, slot = 'e', hook = null, sizes = REV
   const fail = m => { throw new Error(m); };
 
   const browser = await puppeteer.launch({
-    executablePath: browserPath, headless: true,
+    executablePath: browserPath, headless: true, timing,
     args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
       ...(process.env.GPU ? ['--enable-gpu', '--use-angle=d3d11'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), ...extraArgs],
   });

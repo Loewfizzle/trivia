@@ -483,7 +483,7 @@ export function createStage(app, o = {}) {
     if (run.stops.length) { const first = J && !live ? 'newzealand' : run.stops[0].key;      // (a run judged elsewhere: nobody here knows its first country; the lightest map makes everything ready)
       await sure(() => fetchStop(first)); if (dead) return; G.use(GL.get(first)); closeFor(GL.get(first)); G.warm(poseFor(GL.get(first)), show); G.use(null); G.frame(pose, show); }
     if (nStates) { if (run.stops.length) readyUsa(); else await readyUsa(); }
-    if (!calm) rehearse(); warmed = true; deck(!stale); stale = false; if (J && want) hud.mode('run'); if (o.autoplay || live) go(0);
+    if (!calm) rehearse(); warmed = true; deck(!stale); stale = false; if (J && want) hud.mode('run'); if (o.autoplay || live || o.goesOn) go(0);      // (goesOn: the daily, a run that was begun before)
   })();
   return {
     el, ready: readyP, run: () => run, globe: () => G, pose: () => pose, usa: () => A, usaInfo: () => usa.info, world: () => world, view: () => view, show, channels: ch, go, put, lens: () => LK, names: () => names, fingers: T2, aim: () => aim, box: () => ({ on: BX.on, ready: BX.ready(now()), open: A ? A.open : 0 }), openBox: on => box(on), name: i => { const ok = choose(run, i, now()); hud.found(run); return ok; }, lock: () => { if (lockIn(run, now())) { began('fheld'); return true; } return false; }, state: () => ({ phase: run && run.phase, i: run && run.i, q: run && run.q, j: run && run.j, leg: run && run.leg, ok: run && run.ok, marks: run && run.marks, left: run && leftOf(run, now()), ...(G ? G.info() : {}) }),

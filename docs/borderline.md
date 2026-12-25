@@ -158,7 +158,7 @@ picture, leaning less. **THE CAPITAL** (`stopPose`): the wave turns the planet g
 - **SAFE**: every light fades in + out, no country more than three times a second (`AGAIN`), at most two of the biggest at once, about 40 % of the visible land at most (`SHARE`), never many starting in the same frame, no saturated red. Reduced motion: no lights at all, the country simply lights up.
 
 ## WHAT YOU PLAY
-Solo and a match, never the daily (`tests/borderline-choices.test.mjs` holds the daily's questions and times). ONE LIST (`choices.js#LIST`), one tap:
+Solo and a match, never the daily (`tests/borderline-match.test.mjs` holds the daily's numbers). ONE LIST (`choices.js#LIST`), one tap:
 
 | the row | what is asked |
 | --- | --- |
@@ -270,7 +270,7 @@ ZERO SERVER CALLS: no Firebase, every `/api/` request is refused on the page. BA
 - **On the emulators**: `DAILY_TEST=1 DAILY_TEST_OFF=borderline DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu`.
 
 ## THE PROOF
-- **A MATCH**: `node --test tests/borderline-match.test.mjs tests/borderline-screen.test.mjs tests/borderline-choices.test.mjs tests/borderline-continent.test.mjs` (whole matches of 2 and 8 with a change of host at every step) · `node tests/integration/e2e-borderline-match.mjs "<chrome>" [out] --only=fast|full|next|ten|solo` on the emulators (`ten` = the choice, ten questions with two players) + `node scripts/serve.mjs 5273 --emu` (they can run side by side; it also prints the bytes a match sends) · pictures: `node tests/integration/borderline-match-shots.mjs "<chrome>" --out <folder> --sizes 402x700 --looks ice --players 2,8`.
+- **A MATCH**: `node --test tests/borderline-match.test.mjs tests/borderline-screen.test.mjs tests/borderline-choices.test.mjs tests/borderline-continent.test.mjs` (whole matches of 2 and 8 with a change of host at every step) · `node tests/integration/e2e-borderline-match.mjs "<chrome>" [out] --only=fast|full|next|ten|solo` on the emulators (`ten` = the choice, ten questions with two players) + `node scripts/serve.mjs 5273 --emu` (`next` and `solo` can run side by side; `fast`, `full` and `ten` measure whether all phones are together, so each takes the machine for itself, kit/run-lock.mjs; `--skew=1` proves that check; it also prints the bytes a match sends) · pictures: `node tests/integration/borderline-match-shots.mjs "<chrome>" --out <folder> --sizes 402x700 --looks ice --players 2,8`.
 - **GOING LIVE, with the clock moved**: `node tests/integration/e2e-borderline-live.mjs "<chrome>" [--only days,whole,perfect,none,held,over4,left]` starts its own server (`kit/moved-clock.mjs`): the four days round the switch, 3:59 to 4:00 on an open screen, the notice once, a whole daily from the ticket to the finished ticket, 0 and 20 right, held, over 4 am.
 - **THE DAILY**: `tests/borderline-deck.test.mjs` (400 playing days, eight secrets), `borderline-run` (the clock's edges, a double send, the tie, every reply searched), `borderline-steps` (the phone's half with the real judge, a way back at every step); on the emulators `daily-borderline.test.mjs` (/api) and `e2e-borderline-daily.mjs` (the real page; `--only whole,back,tunnel,second,away,short,slow`, each apart, at the same time if you like).
 - `node --test tests/borderline*.test.mjs`: the files, the block, the capitals inside their borders, the deal, the steps, a skip at every moment, a page that was away, the frames, two fingers, the deal over 20,000 runs, every question's shape, the names' rules, Crimea + Western Sahara, the page as source.
