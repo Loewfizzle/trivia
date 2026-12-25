@@ -15,7 +15,7 @@ import { plan } from './names.js';
 import { spinPlan, level, pop, richOf } from './casino.js';
 import { createAmerica } from './america.js';
 import { HOLOGRAM, cssOf, rgb, tall } from './look.js';
-import { endOfRun, countryOfBox, faceOf, globePose, radiusOf, turnTo, sizeOn, nameBeside, TINY } from './end-view.js';
+import { endOfRun, countryOfBox, faceOf, globePose, radiusOf, turnTo, sizeOn, nameBeside, breadthOf, EDGE, NARROW, TINY } from './end-view.js';
 
 const D2R = Math.PI / 180, QUIET = { play() {}, quiet() {}, frame() {}, load() {} };
 /** createStage(app, { part, country, state, stops, slow, autoplay ('right' | 'wrong' | 'mix'), fps, tier, seed, sound, look (look.js: HOLOGRAM), paintOn (whose CSS variables the look's colours are: app), onAgain (() => another look, or nothing), onHome, had (() => { c, s }: what this phone has had), onHad (kind, key), keep (() => the places of the page a name keeps off), endLine (E → the line under the score: a daily's), onShare (SHARE + BACK TO THE DAILIES stand at the end; without it: AGAIN), ended (a finished run as end-view.js tells it: the stage is its end screen, nothing else),
@@ -161,7 +161,7 @@ export function createStage(app, o = {}) {
     if (p === 'turn' || p === 'spin') ch.kick.late = false;
   }
   /** while a question is on: what the next moves need is worked out now, never in a moving picture (one thing a question) */
-  function ahead() { autoAt = now() + 900 + (run.i * 131 + run.q * 277 + run.j * 191) % 500; const n = run.stops[run.i + (run.leg ? 9 : 1)]; if (n && GL.has(n.key)) (run.q ? closeFor : poseFor)(GL.get(n.key)); if (run.q || run.leg) for (const x of run.stops) if (x && x.name) world.home(x.name); }      // (… and where the countries lie, for the end's globe: a big one takes a slow phone more than a frame)
+  function ahead() { autoAt = now() + 900 + (run.i * 131 + run.q * 277 + run.j * 191) % 500; const n = run.stops[run.i + (run.leg ? 9 : 1)]; if (n && GL.has(n.key)) (run.q ? closeFor : poseFor)(GL.get(n.key)); if (run.q || run.leg) for (const x of run.stops) if (x && x.name) world.home(x.name); const x = run.stops[run.leg ? 5 + run.j : run.i], id = x && x.name && idOf(x.name); if (id) G.outside([id]); }      // (… and where the countries lie, for the end's globe: a big one takes a slow phone more than a frame)
   const setGold = on => { if (golden === on) return; golden = on; hud.gold(on); if (o.onGold) o.onGold(on, look); };
 
   // ---- AMERICA (america.js holds the map's own show; here: the camera, the panel, the shared channels)
@@ -207,16 +207,20 @@ export function createStage(app, o = {}) {
   /** … the globe is there: its name beside it, a ring round a small one */
   function named() {
     told.done = true; if (!told.B) return; let at = null, px = 0; for (px of [30, 25, 21]) { const [w, h_] = hud.sizeOf('name', told.name, '', px); at = nameBeside(told.B, w, h_, view, over_(), told.tiny ? 32 : 0); if (!at[2] || told.B.w > w + 16) break; }
-    hud.tag('name', told.name, '', at[2] ? 'land' : '', px); hud.wait('name', 0); hud.place('name', at, view.w); hud.ring(told.tiny ? told.xy : null);
+    hud.tag('name', told.name, '', at[2] && glowOf[told.id] > 0.5 ? 'land' : '', px); hud.wait('name', 0); hud.place('name', at, view.w); hud.ring(told.tiny ? told.xy : null);
   }
+  /** the missed ones: which side of their outline is outside, which of them are too narrow for a wide one */
+  let edges = null;
   function endLights(t, dt) {
+    if (!edges) { const R = radiusOf(view.w, edge()); G.outside(E.list.map(q => idOf(q.name)).filter((id, i) => id && !E.rows[0][i])); edges = E.list.map(q => { const H = q.name && world.home(q.name); return H && breadthOf(H.points, H.at) * R < NARROW ? EDGE.thin : EDGE.wide; }); }
     let any = false; const on = t >= litFrom, k = calm ? 1 : 1 - Math.exp(-dt / 0.17); for (let i = 1; i < 256; i++) {
-      const n = E.list.findIndex(q => q.name && idOf(q.name) === i), mine = !!told && told.id === i, full = n >= 0 && on && (E.rows[0][n] || mine) ? 1 : 0, thin = n >= 0 && on && !full ? 1 : 0; if (!full && !thin && !glowOf[i] && !edgeOf[i]) continue;
+      const n = E.list.findIndex(q => q.name && idOf(q.name) === i), mine = !!told && told.id === i, full = n >= 0 && on && E.rows[0][n] ? 1 : 0, thin = n >= 0 && on && !full ? (mine ? (edges[n] === EDGE.thin ? EDGE.toldThin : EDGE.told) : edges[n]) / 5 : 0;      // (SOLID = right, always; a missed one is an outline, the tapped one the widest)
+      if (!full && !thin && !glowOf[i] && !edgeOf[i]) continue;
       for (const [L, to_, c] of [[glowOf, full, 0], [edgeOf, thin, 3]]) { L[i] += (to_ - L[i]) * k; if (Math.abs(to_ - L[i]) < 0.004) L[i] = to_; const v = Math.round(L[i] * 255); if (G.palette[i * 4 + c] !== v) { G.palette[i * 4 + c] = v; any = true; } }
     }
     if (any) G.paint();
   }
-  function leaveEnd() { E = face = sailing = told = null; edgeOf.fill(0); if (!G) return; let any = false; for (let i = 0; i < 256; i++) if (G.palette[i * 4 + 3]) { G.palette[i * 4 + 3] = 0; any = true; } if (any) G.paint(); }
+  function leaveEnd() { E = face = sailing = told = edges = null; edgeOf.fill(0); if (!G) return; let any = false; for (let i = 0; i < 256; i++) if (G.palette[i * 4 + 3]) { G.palette[i * 4 + 3] = 0; any = true; } if (any) G.paint(); }
 
   /** A MISS: how long the wrong pick has the page to itself (ms), then the right country stands up · how far the answer's colour reaches round a missed capital (0 … 1: its whole country) */
   const HERE = 400, POOL = 0.30; let soft = 1, waveOn = 0, limeOn = 0, rise = 0, flashed = 0;
@@ -385,7 +389,7 @@ export function createStage(app, o = {}) {
     soft += ((['fask', 'find', 'fheld', 'show', 'gold'].includes(P) || (P === 'fly' && u > 0.88) ? 0 : 1) - soft) * Math.min(1, dt * 9);
     const dlon = Math.abs(Math.atan2(Math.sin(pose.lon - was.lon), Math.cos(pose.lon - was.lon))), moving = P === 'spin' && T && !calm;
     show.spin = moving ? Math.max(dlon * Math.cos(pose.lat), Math.abs(pose.lat - was.lat)) / 6.2832 * Math.min(2, 0.0167 / Math.max(dt, 0.004)) * 0.4 : 0; { const d = Math.atan2(Math.sin(pose.lon - was.lon), Math.cos(pose.lon - was.lon)); if (Math.abs(d) > 1e-4) show.spinSign = Math.sign(d); } show.casino = !!casino; show.slam = P === 'look' && !calm ? 1 - smooth(u / 0.6) : 0; if (T && T.axis) show.axis = T.axis;
-    if (E && (P === 'home' || P === 'end')) endLights(t, dt); else if (!usaOn) turnLights(t, dt); show.low = E && (P === 'home' || P === 'end') ? [over_() - 2, over_() - 92] : null;
+    if (E && (P === 'home' || P === 'end')) endLights(t, dt); else if (!usaOn) turnLights(t, dt); show.told = E && told ? told.id : 0; show.low = E && (P === 'home' || P === 'end') ? [over_() - 2, over_() - 92] : null;
     const s = G.stop(), r = s ? s.head.r : 0.1; if (s) { const fd = Math.max(poseFor(s).dist, closeFor(s).dist) * 1.25; near = clamp(1 - (Math.log(pose.dist) - Math.log(fd)) / Math.max(0.25, Math.min(1.4, Math.log(space.dist * 0.93 / fd)))); near = P === 'fly' ? near * clamp(1 - u * 4) : smooth(near); } else near = 0;
     show.time = calm ? 0 : (t - t0) / 1000; show.near = near;
     for (const k of ['wave', 'crest', 'mood', 'lime', 'lift', 'fill', 'burst', 'race', 'kick', 'flat', 'pale', 'half']) show[k] = ch[k].v; if (calm && usaOn) show.flat = ch.flat.b; show.waveW = usaOn ? 0.02 + show.wave * 0.16 : 0.004 + r * 0.05 + show.wave * 0.13 + (P === 'look' ? 0.035 : 0); show.limeK = t < limeOn ? 0 : ch.limeK.v; if (t < waveOn && (P === 'turn' || P === 'gold')) show.wave = -1;

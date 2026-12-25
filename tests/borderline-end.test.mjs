@@ -94,3 +94,15 @@ test('THE GO-LIVE: one day for the row, the pair, the notice and the looks; the 
   assert.deepEqual(TICKET_INK.borderline, { night: '#ff4058', day: '#d01f35' }); for (const v of [EARTH.ring.night, EARTH.land.night]) assert.ok(TICKET_ART.borderline.includes(v), v); assert.ok(TICKET_PATHS.borderline); const css = read('css/daily.css'); for (const v of [EARTH.ring.day, EARTH.land.day]) assert.ok(css.includes(v), `${v}: the day's, in the css`); assert.doesNotMatch(TICKET_ART.borderline, /--tk|ff4058/);
   assert.equal(EACH.miss, 2000);
 });
+
+test('A MISSED COUNTRY IS AN OUTLINE, tapped or not (Ben, Dec 25): 3 pt outside its border, 2 where it is narrower than 14, the tapped one 5; every border line knows which side is outside, and two neighbours agree', async () => {
+  const { parseBin, segments } = await import('../js/games/borderline/maps.js'), { sideOf, breadthOf, homeOf, EDGE, NARROW } = await import('../js/games/borderline/end-view.js'), { readFileSync } = await import('node:fs');
+  assert.deepEqual([EDGE.wide, EDGE.thin, EDGE.told, NARROW], [3, 2, 5, 14]);
+  const f = readFileSync(new URL('../assets/borderline/world.bin', import.meta.url)), b = parseBin(f.buffer.slice(f.byteOffset, f.byteOffset + f.length)), L = segments(b.part('p', Int16Array), b.part('a', Uint16Array)), maps = JSON.parse(readFileSync(new URL('../assets/borderline/maps.json', import.meta.url), 'utf8'));
+  const said = new Uint8Array(L.n); let two = 0, clash = 0; for (const [id] of Object.values(maps.countries)) { for (let i = 0; i < L.n; i++) L.I[i * 4 + 2] = 0; sideOf(L.P, L.I, id); for (let i = 0; i < L.n; i++) { const z = L.I[i * 4 + 2]; if (z && said[i]) { two++; if (z !== said[i]) clash++; } if (z) said[i] = z; } }
+  assert.ok(said.every(Boolean), 'a border line without a side'); assert.ok(two > 5000 && clash / two < 0.01, `${clash} of ${two} shared points where two neighbours do not agree`);
+  // (a square turned by 30°: its least breadth is its side, not its box)
+  const sq = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => { const c = Math.cos(0.5236), s = Math.sin(0.5236), X = (x * c - y * s) * 0.01, Y = (x * s + y * c) * 0.01; return [X, Y, Math.sqrt(1 - X * X - Y * Y)]; }); assert.ok(Math.abs(breadthOf(sq, [0, 0, 1]) - 0.02) < 1e-4);
+  const grid = new Uint8Array(360 * 180); maps.grid.forEach((row, y) => { let x = 0; for (let i = 0; i < row.length; i += 2) { grid.fill(row[i + 1], y * 360 + x, y * 360 + x + row[i]); x += row[i]; } });
+  const wide = name => { const [id, , lat, lon] = Object.values(maps.countries).find(q => q[1] === name), H = homeOf(grid, L.P, L.I, id, lon, lat); return breadthOf(H.points, H.at) * 0.655 * 402; }; for (const n of ['France', 'Colombia', 'Mongolia']) assert.ok(wide(n) > NARROW, `${n} ${wide(n)}`); for (const n of ['Costa Rica', 'Malawi']) assert.ok(wide(n) < NARROW, `${n} ${wide(n)}`);
+});

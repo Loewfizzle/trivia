@@ -93,6 +93,14 @@ const jobs = {
     });
     await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) await todo.shift()(); }));
   },
+  /** THE MISSED ONES at the end (--looks …): all countries but the first missed, then four of them tapped, one after the other, then the right one (--country, --seed say which) */
+  async missed() {
+    await Promise.all(opt('looks', 'blackout').split(',').map(async l => {
+      const g = await open(`look=${l}&country=${opt('country', 'chile')}&seed=${opt('seed', 'a')}`); await g.start(); for (let i = 0; i < 5; i++) for (const q of [0, 1]) { await g.until('q', q, 60); await g.pick(i === 0); await g.until('tell', q); }
+      await g.until('find', null, 60); await g.place([]); await g.ev('__bl.lock()'); for (let j = 0; j < 5; j++) { await g.until('q', 1, 60); await g.pick(true); await g.until('tell', 1); } await g.until('end', null, 1800); await g.shot(`${l}-missed-0`);
+      for (const i of [1, 2, 3, 4, 0]) { await g.box(0, i); await g.play(1900); await g.shot(`${l}-missed-${i || 'right'}`); } await g.close();
+    }));
+  },
   async end() { const g = await open('country=chad&seed=a&autoplay=mix'); await g.until('end', null, 600); await g.shot('60-the-end'); await g.close(); },
 };
 /** THE WORLD, LOOKED AT: every country's question + its capital, and both reveals (--sheet all | a,b,c · --shots q,wrong,right,cap,capwrong,capright) — one page visits many */

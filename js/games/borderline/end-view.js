@@ -50,6 +50,27 @@ export function turnTo(view, edge, v, y) {
 export function sizeOn(points, pose, view) { const e = eyeOf(pose); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const v of points) { if (!seen(v, e)) continue; const q = spot(v, e, pose, view.w, view.h); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } return x1 < x0 ? null : { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 }; }
 /** narrower than this (pt) a country gets a ring */
 export const TINY = 24;
+/** the outline of a missed country (pt): one that has room · one narrower than NARROW, or it would look filled · the tapped one, narrow or not */
+export const EDGE = Object.freeze({ wide: 3, thin: 2, told: 5, toldThin: 3 }), NARROW = 14;
+/** how narrow a country is (radians): the least width of its outline from any side, seen from straight above its middle */
+export function breadthOf(points, at) {
+  const [o, a] = lonLat(at), E = [Math.cos(o), 0, -Math.sin(o)], N = [-Math.sin(a) * Math.sin(o), Math.cos(a), -Math.sin(a) * Math.cos(o)]; let least = 9;
+  const flat = points.map(v => [v[0] * E[0] + v[2] * E[2], v[0] * N[0] + v[1] * N[1] + v[2] * N[2]]); for (let k = 0; k < 24; k++) { const c = Math.cos(k * Math.PI / 24), s = Math.sin(k * Math.PI / 24); let lo = 9, hi = -9; for (const [x, y] of flat) { const q = x * c + y * s; if (q < lo) lo = q; if (q > hi) hi = q; } least = Math.min(least, hi - lo); } return least;
+}
+/**
+ * WHICH SIDE IS OUTSIDE: every line of country `id` gets a mark in its own sides' spare byte (`I`, the third): 1 = its side a lies to the LEFT of the way it runs, 2 = to the right. A place just left of the line's
+ * longest piece is asked whether it is in the country: how many of its borders stand due north of it (along a meridian: the map's own cut at 180° is one, so it is never missed there).
+ */
+export function sideOf(P, I, id) {
+  const n = I.length / 4, at = i => lonLat([P[i * 4] / 32767, P[i * 4 + 1] / 32767, P[i * 4 + 2] / 32767]), segs = [], runs = [], wrap = x => (x > Math.PI ? x - 2 * Math.PI : x < -Math.PI ? x + 2 * Math.PI : x);
+  for (let i = 0, from = -1; i < n; i++) { if (I[i * 4] !== id && I[i * 4 + 1] !== id) { from = -1; continue; } if (from < 0) from = i; if (P[i * 4 + 3] > 0) segs.push([at(i), at(i + 1)]); else { if (i > from) runs.push([from, i]); from = -1; } }
+  const inside = (lon, lat) => { let odd = false; for (const [a, b] of segs) { const x0 = wrap(a[0] - lon), x1 = x0 + wrap(b[0] - a[0]); if ((x0 > 0) !== (x1 > 0) && a[1] + (b[1] - a[1]) * (-x0 / (x1 - x0)) > lat) odd = !odd; } return odd; };
+  for (const [p, q] of runs) {
+    const list = []; for (let i = p; i < q; i++) { const a = at(i), b = at(i + 1), k = Math.cos((a[1] + b[1]) / 2), dx = wrap(b[0] - a[0]) * k, dy = b[1] - a[1]; list.push([Math.hypot(dx, dy), a, dx, dy, k]); } list.sort((a, b) => b[0] - a[0]);
+    let left = 0; for (const [l, a, dx, dy, k] of list.slice(0, 5)) { const e = Math.min(0.0006, l * 0.2) / l; left += inside(a[0] + (dx / 2 - dy * e) / k, a[1] + dy / 2 + dx * e) ? 1 : -1; }
+    for (let i = p; i <= q; i++) I[i * 4 + 2] = (I[i * 4] === id) === left > 0 ? 1 : 2;
+  }
+}
 /** WHERE ITS NAME STANDS: beside it, right, then left; else over or under it; a country with no room round it carries it. `B` = its box, w × h = the name's → [x, y, on it?] */
 export function nameBeside(B, w, h, view, top, ring = 0) {
   const hw = Math.max(B.w / 2, ring), hh = Math.max(B.h / 2, ring), g = 9, x1 = B.x + hw + g + w / 2, x2 = B.x - hw - g - w / 2; if (x1 + w / 2 < view.w - 10) return [x1, B.y, false]; if (x2 - w / 2 > 10) return [x2, B.y, false];
