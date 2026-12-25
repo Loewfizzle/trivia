@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRoom, botAnswer, apply } from '../js/games/borderline/match/room.js';
-import { nextStep, createSolo } from '../js/games/borderline/match/director.js';
+import { nextStep, createSolo, createGame, waitedFor } from '../js/games/borderline/match/director.js';
 import { createMatchSource, placeOf, verdictOf } from '../js/games/borderline/match/source.js';
 import { FIND_AT, STEPS, GRACE, BEAT, LAST_ONE, LAST_OF_TWO, READY_MAX, limitOf, arriveMs, tellMs, deckOf, askAt, scores, ranking, finalRanks, shorts, dealMatch, nightOf, packPut, orderOf, grade } from '../js/games/borderline/match/logic.js';
 import { LONG, EACH, step, answer, choose, tapState, lockIn, skip, leftOf, scoreOf, shownOf } from '../js/games/borderline/stop.js';
@@ -55,6 +55,12 @@ test('THE LAST ONE ON THE MAP: 10 s once all the others have locked in, 15 s wit
 test('A PLAYER WHO LEAVES or loses the signal is not waited for; what is missing costs the whole clock; one who comes back plays on', () => {
   const R = play(3, (i, k, g) => ({ ms: 800, a: right(g, k) }), { each: r => { if (r.game.k >= 5 && r.game.k < 8) delete r.online.u1; else r.online.u1 = true; if (r.game.k >= 12) delete r.online.u2; } });
   assert.equal(S(R, 0).right, 20); assert.equal(S(R, 1).right, 17); assert.ok(S(R, 2).right < 20); const D = R.steps.filter(s => s.p.at).map(s => s.p.at); assert.ok(D.length === STEPS); assert.ok(R.t - T0 < 200_000, 'nobody waited for them'); assert.equal(finalRanks(R.game)[0].uid, 'u0');
+});
+test('A REFRESH IS NOT GOING AWAY: a phone that dropped less than five seconds ago is still waited for; whoever comes back while the last one places is the last one next, without new seconds', () => {
+  const g = { participants: { a: true, b: true, c: true } }, now = 1e6, was = ms => ({ b: { online: false, lastSeen: now - ms }, c: { online: false, lastSeen: 0 } }); assert.deepEqual(waitedFor(g, { a: true }, was(4900), now), { a: true, b: true }); assert.deepEqual(waitedFor(g, { a: true }, was(5000), now), { a: true }); assert.deepEqual(waitedFor(g, { a: true }, null, now), { a: true });
+  const m = { ...createGame({ matchId: 'm', participants: g.participants, names: {}, seed: 's', now }), phase: 'play', k: FIND_AT, ck: String(FIND_AT), at: now, ends: now + 45000 }, on = { a: true, b: true, c: true };
+  const one = nextStep(m, { now: now + 8000, online: { a: true, b: true }, done: { a: true } }); assert.deepEqual([one.last, one.ends], ['b', now + 18000]); const two = { ...m, ...one }; assert.equal(nextStep(two, { now: now + 9000, online: on, done: { a: true } }), null);
+  const three = nextStep(two, { now: now + 12000, online: on, done: { a: true, b: true } }); assert.deepEqual([three.last, three.ends], ['c', now + 18000]);
 });
 test('ONE WHO NEVER ANSWERS, all wrong, all right: 0 and 20, the whole clock for nothing', () => {
   const R = play(3, (i, k, g) => (i === 0 ? null : { ms: 1000, a: i === 1 ? wrong(g, k) : right(g, k) })); assert.deepEqual(['u2', 'u1', 'u0'], ranking(R.game).map(p => p.uid)); assert.deepEqual([S(R, 0).right, S(R, 1).right, S(R, 2).right], [0, 0, 20]);

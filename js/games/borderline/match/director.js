@@ -1,7 +1,7 @@
 // BORDERLINE — A MATCH, ITS DIRECTOR (docs/borderline.md "A MATCH"): PURE. The host's phone asks it four times a second what comes next; any phone that takes over goes on from the shared state. Every time is the server's.
 //   ready (question 1 waits for the maps) → play: a question opens → everyone here has answered, or its clock is out → CLOSED (the seal is broken: nobody writes any more, only now the host reads) → the answer goes out with the next
 //   question's own opening → … → last (the sixteenth answer is told) → final
-import { FIND_AT, STEPS, GAME_ID, READY_MAX, GRACE, BEAT, LEAD, LAST_ONE, LAST_OF_TWO, RISE, limitOf, arriveMs, tellMs, openAfter, dealMatch, marksAt, grade } from './logic.js';
+import { FIND_AT, STEPS, GAME_ID, READY_MAX, GRACE, BEAT, LEAD, LAST_ONE, LAST_OF_TWO, RISE, AWAY_MS, limitOf, arriveMs, tellMs, openAfter, dealMatch, marksAt, grade } from './logic.js';
 import { unsealed } from '../../kit/seal.js';
 import { markUsed } from '../../kit/night.js';
 
@@ -18,6 +18,8 @@ export const createSolo = ({ matchId, settings = {}, participants, now }) => ({ 
 
 /** who is waited for: the players of this match who are here now */
 export const hereOf = (game, online) => Object.keys(game.participants || {}).filter(u => online && online[u]);
+/** A REFRESH IS NOT GOING AWAY: a phone that dropped a moment ago is still waited for (presence keeps the server's time of the drop) */
+export const waitedFor = (game, online, presence, now) => { const on = { ...online }; for (const u of Object.keys(game.participants || {})) { const p = presence && presence[u]; if (!on[u] && p && p.lastSeen && now - p.lastSeen < AWAY_MS) on[u] = true; } return on; };
 /** ctx = { now, online: { uid: true }, ready: { uid: true } (their maps are here), done: { uid: true } (who has locked in), picks: { uid: { a, at } } (the envelopes: only once the step is closed) } → a patch, { lobby }, or null */
 export function nextStep(game, ctx) {
   if (!game || game.id !== GAME_ID) return null; const { now, online = {}, ready = {}, done = {}, picks = {} } = ctx, k = Number(game.k) || 0, here = hereOf(game, online);
@@ -30,8 +32,8 @@ export function nextStep(game, ctx) {
       if (!unsealed(game, NODE, k)) {
         if (now < game.at) return null; const wait = here.filter(u => !done[u]);
         if ((here.length && !wait.length) || now >= game.ends + GRACE) return { [`unseal/${NODE}`]: String(k), ca: now, phaseStartAt: now };
-        // THE LAST ONE ON THE MAP: once, and only when the clock had more left
-        const two = Object.keys(game.participants).length === 2, most = two ? LAST_OF_TWO : LAST_ONE; if (k === FIND_AT && game.last == null && here.length > 1 && wait.length === 1 && game.ends - now > most) return { last: wait[0], ends: now + most, phaseStartAt: now };
+        // THE LAST ONE ON THE MAP: only when the clock had more left; somebody who comes back while the last one places becomes the last one in turn (no new seconds)
+        const two = Object.keys(game.participants).length === 2, most = two ? LAST_OF_TWO : LAST_ONE; if (k === FIND_AT && here.length > 1 && wait.length === 1 && wait[0] !== game.last && (game.last != null || game.ends - now > most)) return { last: wait[0], ends: Math.min(game.ends, now + most), phaseStartAt: now };
         return null;
       }
       const res = {}; for (const u of Object.keys(game.participants)) res[u] = grade(game, k, picks[u]); const ta = Math.max((Number(game.ca) || now) + BEAT, now + LEAD), out = { [`res/${k}`]: res, ta, phaseStartAt: now, last: null };

@@ -12,7 +12,7 @@ export { FIND_AT, STEPS, limitOf };
 export const GAME_ID = 'borderline', STOPS = 5;
 /** THE MATCH's OWN TIMES (ms): the most question 1 waits for everybody's maps · picks are taken this long after zero · from "all in" to the answer, never less · an answer is told this long after it was sent out (it has to
  *  reach every phone first) · the last one on the map gets this much, with two players this much · how long the end's globe rises before the podium stands */
-export const READY_MAX = 6000, GRACE = 1000, BEAT = 700, LEAD = 350, LAST_ONE = 10000, LAST_OF_TWO = 15000, RISE = 1100;
+export const READY_MAX = 6000, GRACE = 1000, BEAT = 700, LEAD = 350, LAST_ONE = 10000, LAST_OF_TWO = 15000, RISE = 1100, AWAY_MS = 5000;
 
 // ---- WHEN: how long a step's answer is told (the longest there is, for everyone), how long the way to a question takes
 export const tellMs = k => (k === FIND_AT ? STOPS * EACH.miss + EACH.beat : LONG.wrong);

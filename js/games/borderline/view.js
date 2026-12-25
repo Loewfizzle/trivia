@@ -20,9 +20,12 @@ import { rowsOf } from './match/podium.js';
 const FONT = 'https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700;800&display=swap', SOON = 'Solo run on. You play in the next one.', OLD = 'BORDERLINE needs the new database rules.';
 const TEST = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '');
 
+/** the page's own marks (body classes, the look's colours, the chat's word) belong to the match that was opened LAST: a rematch in place opens the next one before the old one goes (js/app.js) */
+let page = 0;
 export function createView() {
   let host = null, st = null, gone = false, M = null, solo = null, final = null, wrap = null, sfx = null, look = null, saidOld = false; const sent = new Map(), none = {}, body = document.body;
-  const G = () => st.game, id = () => G().matchId;
+  /** THIS match, to its last frame: the room may hold the next one already, or none */
+  let match = null; const my = ++page, last = () => my === page, G = () => { const g = st && st.game; if (g && (!match || g.matchId === match.matchId)) match = g; return match; }, id = () => G().matchId;
   /** the room's live data for the step the shared state is at (else: not here yet) */
   let keyOf = null, key = null; const live = () => { const g = G(); if (g !== keyOf) { keyOf = g; key = liveKeyFor(g); } return st.liveKey && st.liveKey === key ? st.live : null; };
   let on = none, onOf = null; const online = () => { if (st.presence !== onOf || !on) { onOf = st.presence; on = Object.fromEntries(Object.keys(G().participants || {}).filter(u => isOnline(st.presence, u)).map(u => [u, true])); } return on; };
@@ -35,13 +38,13 @@ export function createView() {
   }
   const here = () => { const g = G(); if (g.phase !== 'ready') return; const p = `rooms/${st.code}/${NODE}/${g.matchId}/ready/${st.uid}`; put({ [p]: true }, p, true); };
   const mine = k => { if (sent.has(k)) return { a: sent.get(k) }; const g = G(), l = Number(g.k) === k && live(), v = l && l.my_picks; return v && v.a != null ? { a: v.a } : null; };
-  const tell = v => { const m = v ? id() : null; if (globalThis.__blTell === m) return; globalThis.__blTell = m; setState({}); };      // (the chat's lock reads it: metas.js)
+  const tell = v => { if (!last()) return; const m = v ? id() : null; if (globalThis.__blTell === m) return; globalThis.__blTell = m; setState({}); };      // (the chat's lock reads it: metas.js)
   function sounds() { try { sfx = createSfx(); } catch { sfx = null; } return sfx ? createSound(sfx) : null; }
-  function paintOn(l) { look = l; body.classList.add('bl-in-room'); }
+  function paintOn(l) { look = l; body.classList.remove('bl-gold', 'bl-over-now'); body.classList.add('bl-in-room'); }
   const leave = () => { const P = globalThis.__nsPlayNow; if (P && P.isSolo && P.isSolo()) P.leave(); else if (isHost()) backToLobby().catch(() => {}); };
   function open() {
     if (gone) return; const g = G(); if (!document.querySelector('link[data-bl-font]')) document.head.append(h('link', { rel: 'stylesheet', href: FONT, 'data-bl-font': '1' }));
-    const gold = (v, l) => body.classList.toggle('bl-gold', v);
+    const gold = v => last() && body.classList.toggle('bl-gold', v);
     if (g.mode === 'solo') {
       if (!g.participants[st.uid]) { host.append(h('p.bl-wait', SOON)); return; }
       solo = mountSolo(host, { sound: sounds(), paintOn: body, onBack: leave, stage: { onGold: gold } }); paintOn(solo.look()); if (TEST) globalThis.__blRoom = { solo, view: api }; return;
@@ -59,12 +62,12 @@ export function createView() {
   const api = {
     mount(el, s) { st = s; host = h('div.bl-app.bl-room'); el.append(host); open(); },
     update(s) {
-      st = s; if (!st.game || gone) return; if (final) { final.refresh(); return; }
+      st = s; if (!st.game || gone || G() !== st.game) return; if (final) { final.refresh(); return; }
       if (st.game.phase === 'final' && st.game.mode !== 'solo') showFinal();
     },
     unmount() {
-      gone = true; if (final) final.destroy(); if (M) M.destroy(); if (solo) solo.dispose(); if (sfx) sfx.quiet(); if (globalThis.__blTell) globalThis.__blTell = null;
-      body.classList.remove('bl-in-room', 'bl-gold', 'bl-over-now'); for (const k of look ? Object.keys(cssOf(look)) : []) body.style.removeProperty(k); if (host) host.remove(); if (TEST) delete globalThis.__blRoom;
+      gone = true; if (final) final.destroy(); if (M) M.destroy(); if (solo) solo.dispose(); if (sfx) sfx.quiet();
+      if (last()) { if (globalThis.__blTell) globalThis.__blTell = null; body.classList.remove('bl-in-room', 'bl-gold', 'bl-over-now'); for (const k of look ? Object.keys(cssOf(look)) : []) body.style.removeProperty(k); if (TEST) delete globalThis.__blRoom; } if (host) host.remove();
     },
   };
   return api;

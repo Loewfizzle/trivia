@@ -43,8 +43,11 @@ rooms/{CODE}/                                                ← CODE = the room
   night/{matchId}:   { g: gameId, p: { uid: 3|2|1|0 }, n: { uid: name }, at }  ← host; game-night scoreboard (at = the server's
                                   clock, required — /api/report age-caps by it; n is display only: credit needs a seat in players/)
   meta/used/bluff/{questionId}: true                            ← host; Bluff questions already used in this room
+  meta/used/borderline/{key}: true                              ← host; BORDERLINE: c-… / s-… = a country / state this room was asked, l-{look} = its first look, m-{matchId} = one mark per match
   meta/used/trivia/{qHash}: true                                ← host; trivia questions any match in this room has banked
   pulse/{matchId}/{uid}: { k: songIndex, ready, s, c, mc, p, g, o, m, n, e, er, at }  ← PULSE, own, current song only
+  bl/{matchId}/{k}/{uid}: true                    ← BORDERLINE (hidden, MP-1): "locked in", own, step k (0–15) only while it is on; `ready/{uid}` before the first one (their maps are here). Only
+                                                    in ONE write with the pick itself: seal/{CODE}/bl/{matchId}/{k}/{uid} = { a: 0–3 | -1 | 'MN,,CA,,', at = now } — once, the host reads after game/unseal/bl
 seal/{CODE}/{node}/{matchId}/{key}/{uid}   ← THE SEAL (APP FIXES — Grok 4.1; games/kit/seal.js): a round's SECRETS out of rooms/.
   node lies / votes (BLUFF: { t, at } / { k, like?, at }) · answers (SIGNAL: { c, at }) · oc (OVERCLOCK: { w?, o?, g?, rw?, at }).
   Read: the owner; the HOST the whole {key} only once rooms/{CODE}/game/unseal/{node} === key ("pencils down" — the director
@@ -691,3 +694,13 @@ ending is not a cause (a seat reads its room by its `players` node). No rules ch
 ## PHONE BEHAVIOUR — BUG HUNT (Dec 23 2026 — docs/games/passes/phone-bug-hunt.md) — THE START KEY's fields (no rules change: server-only nodes)
 - `dly/{game}/{day}/p/{pid}`: the key of the START that opened something — on its LEG for HIGH RISE + FREEFALL (`l[…].k`), on its TRY for JAYWALK (`t[i].k0`), on its last HOLD for SIDEWAYS
   (`sk`). 8 – 32 of [a-z0-9]; missing = a phone on an older build. Beside it `kn` (`skn`) = the newest ask answered, `kr` (the run's record / the try) = how often a leg started over after its GO (at most 3). Never served to anyone (`api/_lib/start-key.js`).
+
+## rooms/{CODE}/game — BORDERLINE (MP-1, Dec 25 2026; hidden — docs/borderline.md "A MATCH"; `js/games/borderline/match/director.js`)
+```
+game: { id: 'borderline', matchId, settings: {}, participants, names, seed, look, keys: { c: 'five country keys', s: 'five states' }, laps,
+        phase: ready | play | last | final, phaseStartAt, k (0–15), ck: String(k),
+        ta (when the step before is told), at (when this one opens), ends (when its clock is out), ca (when it closed), last: uid | null (still placing, all others in),
+        unseal: { bl: String(k) }, res/{k}/{uid}: { a (what), r (right: 0|1, or '10110' for the five states), ms }, fa, endAt }        every time = the server's
+solo: { id, matchId, settings, participants, mode: 'solo', phase: 'solo', phaseStartAt }      ← never `final`
+```
+The seed, the keys and the look are readable by the room; no right answer is written before its step is closed.

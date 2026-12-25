@@ -5,7 +5,7 @@ import { usedOf } from '../kit/night.js';
 import { lazyView, gameSheets } from '../lazy-view.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { GAME_ID } from './match/logic.js';
-import { createGame, createSolo, nextStep, NODE } from './match/director.js';
+import { createGame, createSolo, nextStep, waitedFor, NODE } from './match/director.js';
 import { rulesOf } from './match/rules-words.js';
 
 export * from './meta.js';
@@ -29,7 +29,7 @@ export async function start({ matchId, settings, participants, now, used }) {
   return createGame({ matchId, settings, participants, names, now, seed: newSeed(), used: usedOf({ used: night }, GAME_ID) });
 }
 export function prepare() { /* nothing to top up: the shared state holds the whole deal */ }
-export function step(game, { now, live, online }) { const l = live || {}; return nextStep(game, { now, online: online || {}, ready: l.ready || {}, done: l.done || {}, picks: l.seal_picks || {} }); }
+export function step(game, { now, live, online }) { const l = live || {}; return nextStep(game, { now, online: waitedFor(game, online, state.presence, now), ready: l.ready || {}, done: l.done || {}, picks: l.seal_picks || {} }); }
 
 /** THE WALK INSIDE, every phone: the globe, America and the sounds at once, the match's five countries the moment the deal is known (js/games/borderline/maps.js finds them in the cache) */
 export function preload() {
