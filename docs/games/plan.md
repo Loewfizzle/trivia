@@ -2629,6 +2629,10 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **THEN MULTIPLAYER PASS 2** (friends' picks, the scoreboard, the end's payoff, rematch, levels, going live in GAMES), then BORDERLINE is finished.
 - **A PLACED STATE ON SUNRISE AND ICE** gets a stronger colour (it looked switched off).
 - **ORDER** (replaces the one above): OPTIONS 1 (this: the list, the rounds of five, the continents) · OPTIONS 2 (STUDY) · OPTIONS 3 (THE 50 STATES) · multiplayer 2 · done.
+- **OPTIONS 1: good (Ben, Dec 25).** The speed between two countries stays; in solo a tap after the light has landed goes straight to the question. THE AMERICAS stay at 24.
+- **STUDY, as settled (Ben, Dec 25):** solo only, the four continents (never THE WHOLE WORLD or THE FULL GAME); no clock; a missed one comes back about five places later; only the capital missed = only the capital comes back;
+  near the end the gap shrinks to whatever is left; quit any time, nothing is lost; the map fills in.
+- **ORDER** (replaces the one above): OPTIONS 2 (STUDY) · **MULTIPLAYER PASS 2 comes before THE 50 STATES** · OPTIONS 3 (THE 50 STATES) = the last pass.
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
