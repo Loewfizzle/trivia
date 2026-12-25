@@ -2579,6 +2579,17 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **The site's own mood music plays quietly under the daily**; no new music files (replaces "no music" above, for the daily).
 - **A daily that takes turns never promises "4 am tomorrow":** it names the day it is really back (COAST CLEAR, JAYWALK, SIDEWAYS, BORDERLINE).
 - **ORDER** (replaces the one above): this pass (DAILY B), multiplayer (two passes, solo in the first), REAL EARTH.
+- **After DAILY B (Ben, Dec 25):** "Everything looks good." A tapped state stays words alone. A tapped MISSED country becomes a bright outline, not filled. The missed countries' outline goes from 2 to 3 pt.
+- **MULTIPLAYER, as decided Dec 24:** 2 to 8 players, the same 20 questions at the same moment; you see only WHO has locked in, never what; it goes on when all have answered or the clock is out; the most right answers win,
+  answering time only breaks a tie; a scoreboard at the end; NO leaderboard.
+- **MULTIPLAYER, after the team's check (Ben, Dec 25):** on the states map the last one still placing gets 10 s once all the others have locked in (15 s with two players), with a clear warning. Every reveal lasts the same for
+  everyone, no skipping. A row of player squares in the header. The scoreboard says a time only where it broke a tie. Solo says "Best tonight: 14", never saved. Levels and the streak come with the second pass.
+- **SOLO is the same game with one player:** again and again, nothing ranked, nothing saved.
+- **THE LOOKS outside the daily:** a room's first match starts on a random look, each further match goes one step round the circle (`look.js#ORDER`); solo the same, and the phone remembers its last look, so a new visit never starts on it.
+- **NO REPEATS:** a room does not see a country or a state again until its group has been through.
+- **TWO PASSES:** this one (MP-1) = the match, solo, the rules, hidden. The second = everyone's markers on what they picked, the big-globe scoreboard told from last place to first, levels + streak with the server's own check, going live in GAMES.
+  Both stay hidden until the second is done.
+- **ORDER** (replaces the one above): multiplayer 1 (this) · multiplayer 2 · REAL EARTH.
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
