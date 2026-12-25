@@ -73,7 +73,7 @@ test('ANY OTHER ROCK COSTS WHAT IT COST: whose lane is not the weakest\'s, or wh
   for (const n of [100, 200, 500]) { const run = scene({ n, weak: 0 }), { ev, open } = play(run, spot(n, 2)); assert.ok(open >> 2 & 1 && !(open & 1)); assert.equal(run.wb, 0); assert.ok(!ev.some(e => e.k === 'aside')); if (n < 500) assert.ok(ev.some(e => e.k === 'crash' && e.n > 0) && run.count < n);   // (500 bots have the fire to shoot the two beside it down as well: nothing is left to pay for)
     assert.ok(n - run.count <= Math.ceil(n * WALL.most / 100) + 3); }
   const run = scene({ n: 200, weak: 1, x: spot(200, 1) }), ev = []; while (!run.wo) step(run, ev); assert.equal(run.wb, 2); run.wo |= 8; steer(run, spot(200, 3)); for (let t = 0; t < 200; t++) step(run, ev); assert.ok(run.count < 200, 'he left the hole');
-  const good = scene({ n: 400, weak: 2 }), g = play(good, spot(400, 2)); assert.equal(good.count, 400); assert.ok(g.ev.filter(e => e.k === 'aside').length >= 1 && !g.ev.some(e => e.k === 'crash'));
+  const good = scene({ n: 200, weak: 2 }), g = play(good, spot(200, 2)); assert.equal(good.count, 200); assert.ok(g.ev.filter(e => e.k === 'aside').length >= 1 && !g.ev.some(e => e.k === 'crash'));
 });
 
 test('60 % of the army the course expects breaks the weakest with its number as WRITTEN: nothing has to be taken off it', () => {
