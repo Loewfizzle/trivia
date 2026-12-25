@@ -2,8 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dealDay, capitalOrder } from '../api/_lib/borderline-deck.js';
-import { act, tidy, viewOf, sumOf, told, showOf, timeOf, limitOf, sound, tooFast, newRun, STEPS, FIND_AT, AUTO, LATE, NET, BL_HOLD } from '../api/_lib/borderline-run.js';
+import { act, tidy, viewOf, sumOf, told, showOf, timeOf, limitOf as theirs, sound, tooFast, newRun, STEPS, FIND_AT, AUTO, LATE, NET, BL_HOLD } from '../api/_lib/borderline-run.js';
 import { dailyPoints } from '../js/core/daily-points.js';
+import { readFileSync } from 'node:fs';
+import { limitOf } from '../js/games/borderline/stop.js';
+import { limitOf as pages } from '../js/games/borderline/steps.js';
 
 const set = dealDay(null, 'd20261228', 'secret'.repeat(8)).set, T0 = 1_800_000_000_000, store = r => (r == null ? r : JSON.parse(JSON.stringify(r, (k, v) => (Array.isArray(v) && !v.length ? undefined : v))));      // (as the database keeps it)
 const rightOf = k => (k < FIND_AT ? set.w[k >> 1].asks[k & 1] : set.s[capitalOrder(set.s)[k - FIND_AT - 1]].ask).right;
@@ -23,16 +26,22 @@ test('a whole run: sixteen steps, twenty points, the time is the sum; the finish
   const Q = player(); for (let k = 0; k < STEPS; k++) r = Q.play(k, 3000, bad(k)); assert.equal(r.right, 0); assert.ok(sound(Q.rec, set)); assert.equal(dailyPoints('borderline', 0, 'd20261228'), 10);
 });
 
-test('THE CLOCK: 7.9 s, 8.1 s and 17 s count (a tap in a tunnel), 19 s does not; never longer than the clock', () => {
-  for (const [ms, ok, t] of [[7900, true, 7900], [8100, true, 8000], [17000, true, 8000], [19000, false, 8000]]) { const r = player().play(0, ms); assert.equal(r.told.ok, ok, `${ms}`); assert.equal(r.told.ms, t); assert.equal(r.told.pick, ok ? rightOf(0) : -1); assert.equal(r.next.k, 1); }
+test('THE CLOCK: 10 s for a country\'s name, 8 s for a capital; a little late still counts (a tap in a tunnel), 11 s late does not; never longer than the clock', () => {
+  for (const [ms, ok, t] of [[9900, true, 9900], [10100, true, 10000], [19000, true, 10000], [21000, false, 10000]]) { const r = player().play(0, ms); assert.equal(r.told.ok, ok, `${ms}`); assert.equal(r.told.ms, t); assert.equal(r.told.pick, ok ? rightOf(0) : -1); assert.equal(r.next.k, 1); }
+  for (const [ms, ok, t] of [[7900, true, 7900], [8100, true, 8000], [17000, true, 8000], [19000, false, 8000]]) { const P = player(); P.play(0, 1000); const r = P.play(1, ms); assert.equal(r.told.ok, ok, `a capital, ${ms}`); assert.equal(r.told.ms, t); assert.equal(r.next.k, 2); }
   for (const [ms, n] of [[44900, 5], [54000, 5], [56000, 0]]) { const P = player(); for (let k = 0; k < FIND_AT; k++) P.play(k, 2000); const r = P.play(FIND_AT, ms); assert.equal(r.told.ok.filter(Boolean).length, n, `the states after ${ms}`); assert.ok(r.told.ms <= 45000); }
-  const P = player(); P.now += 7000; const o = P.do('open', { k: 0 }).resp; assert.equal(o.left, 8000); P.now += 3000; assert.equal(P.do('open', { k: 0 }).resp.left, 5000, 'said twice: the first one stands');
-  const r = P.do('answer', { k: 0, i: -1 }).resp; assert.equal(r.told.ok, false); assert.equal(r.told.late, true); assert.equal(r.told.ms, 8000);
+  const P = player(); P.now += 7000; const o = P.do('open', { k: 0 }).resp; assert.equal(o.left, 10000); P.now += 3000; assert.equal(P.do('open', { k: 0 }).resp.left, 7000, 'said twice: the first one stands');
+  const r = P.do('answer', { k: 0, i: -1 }).resp; assert.equal(r.told.ok, false); assert.equal(r.told.late, true); assert.equal(r.told.ms, 10000, 'a missed country costs its ten seconds'); P.now += 9000; P.do('open', { k: 1 }); P.now += 1000; assert.equal(P.do('answer', { k: 1, i: -1 }).resp.told.ms, 8000, 'a missed capital its eight');
 });
 
 test('a country handed out and never shown starts its own clock after 30 s: nobody studies it with the app closed', () => {
-  const P = player(); P.now += AUTO + 5000; assert.equal(P.do('open', { k: 0 }).resp.left, 3000); P.now += 2000; const r = P.do('answer', good(0)).resp; assert.equal(r.told.ok, true); assert.equal(r.told.ms, 8000, 'and its whole clock counts');
-  const Q = player(); Q.now += AUTO + 8000 + LATE + 1; const s = Q.do('answer', good(0)).resp; assert.equal(s.told.ok, false); assert.equal(s.told.late, true);
+  const P = player(); P.now += AUTO + 5000; assert.equal(P.do('open', { k: 0 }).resp.left, 5000); P.now += 4000; const r = P.do('answer', good(0)).resp; assert.equal(r.told.ok, true); assert.equal(r.told.ms, 10000, 'and its whole clock counts');
+  const Q = player(); Q.now += AUTO + 10000 + LATE + 1; const s = Q.do('answer', good(0)).resp; assert.equal(s.told.ok, false); assert.equal(s.told.late, true);
+});
+
+test('ONE RULE for every clock: the server and the page ask the same line (stop.js#limitOf), and nobody keeps a copy', () => {
+  assert.deepEqual(Array.from({ length: STEPS }, (_, k) => limitOf(k)), [10000, 8000, 10000, 8000, 10000, 8000, 10000, 8000, 10000, 8000, 45000, 8000, 8000, 8000, 8000, 8000]); assert.equal(limitOf, theirs); assert.equal(limitOf, pages);
+  for (const f of ['../js/games/borderline/steps.js', '../api/_lib/borderline-run.js', '../js/games/borderline/hud.js', '../js/games/borderline/stage.js', '../js/games/borderline/sound.js', '../js/games/borderline/daily-run.js']) { const s = readFileSync(new URL(f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|^\/\/.*$/gm, ''); assert.ok(!/\bCLOCK\b|limitOf\s*=|\b8000\b/.test(s), f); }
 });
 
 test('the same answer sent twice counts once; another one after it changes nothing; a step that is not open is refused', () => {
@@ -66,7 +75,7 @@ test('THE TIE: what a phone says about its time is not read; the server measures
 });
 
 test('a first call that is refused spoils nothing: the run stands at its start', () => {
-  for (const b of [{ k: 99 }, { k: -1 }, {}, { k: 5 }]) { const r = act('open', b, { record: { st: T0 }, startedAt: T0, now: T0 + 900, set }); assert.ok(r.refused); const v = viewOf(tidy({ st: T0 }, T0 + 1000), set); assert.equal(v.next.k, 0); assert.equal(v.next.h, T0); const o = act('open', { k: 0 }, { record: { st: T0 }, startedAt: T0, now: T0 + 9000, set }); assert.equal(o.record.o, T0 + 9000); assert.equal(o.resp.left, 8000); }
+  for (const b of [{ k: 99 }, { k: -1 }, {}, { k: 5 }]) { const r = act('open', b, { record: { st: T0 }, startedAt: T0, now: T0 + 900, set }); assert.ok(r.refused); const v = viewOf(tidy({ st: T0 }, T0 + 1000), set); assert.equal(v.next.k, 0); assert.equal(v.next.h, T0); const o = act('open', { k: 0 }, { record: { st: T0 }, startedAt: T0, now: T0 + 9000, set }); assert.equal(o.record.o, T0 + 9000); assert.equal(o.resp.left, 10000); }
 });
 test('THE HOLD: a machine\'s pace waits for the owner; a very quick person does not', () => {
   const at = (ms, find) => { const P = player(); for (let k = 0; k < STEPS; k++) P.play(k, k === FIND_AT ? find : ms); return !!P.rec.hh; }; assert.equal(at(BL_HOLD.avgMs - 20, 12000), true); assert.equal(at(BL_HOLD.avgMs + 20, 6000), false); assert.equal(at(1500, BL_HOLD.findMs - 100), true); assert.equal(at(1500, BL_HOLD.findMs + 100), false);
@@ -75,8 +84,8 @@ test('THE HOLD: a machine\'s pace waits for the owner; a very quick person does 
 
 test('THE ROOM WINS: only with the server\'s word; the clocks stand still; a question that had been seen counts its whole clock', () => {
   const P = player(); P.now += 7000; P.do('open', { k: 0 }); P.now += 2000; assert.equal(P.do('pause', {}).refused, 'pause_limit'); assert.equal(P.do('pause', { room: 'ABCD' }).resp.paused, true); P.now += 1800_000; const v = P.start(); assert.equal(v.next.k, 0); assert.equal(P.now - v.next.o, 2000);
-  P.now += 1000; const r = P.do('answer', good(0)).resp; assert.equal(r.told.ok, true); assert.equal(r.told.ms, 8000); assert.equal(P.play(1, 2500).told.ms, 2500, 'the next one as ever');
-  P.do('pause', { room: 'ABCD' }); P.now += 600_000; const s = P.play(2, 1000); assert.equal(s.told.ok, true); assert.equal(s.told.ms, 8000, 'handed out before the pause, not shown yet: ten minutes with it are not free'); assert.equal(P.play(3, 1000).told.ms, 1000);
+  P.now += 1000; const r = P.do('answer', good(0)).resp; assert.equal(r.told.ok, true); assert.equal(r.told.ms, 10000); assert.equal(P.play(1, 2500).told.ms, 2500, 'the next one as ever');
+  P.do('pause', { room: 'ABCD' }); P.now += 600_000; const s = P.play(2, 1000); assert.equal(s.told.ok, true); assert.equal(s.told.ms, 10000, 'handed out before the pause, not shown yet: ten minutes with it are not free'); assert.equal(P.play(3, 1000).told.ms, 1000);
   const Q = player(); Q.do('pause', { room: 'ABCD' }); Q.now += 5 * 3600_000; assert.equal(Q.start().told.length, 1, 'a room can not stop it for ever');
 });
 

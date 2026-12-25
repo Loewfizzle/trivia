@@ -3,18 +3,17 @@
 //   SIXTEEN STEPS, 20 points: k 0–9 = five countries (name it, its capital) · 10 = find the five states (five points at once) · 11–15 = their capitals, in borderline-deck.js#capitalOrder
 //   the record (dly/borderline/{day}/p/{pid}): { st, k: the step that is open, h: when it was handed out, o?: when it came on the screen, a: [one line a settled step: 'pick,ms' or 'TX.CA..ID.ME,ms'],
 //     p?: { n, ms, at? } (THE ROOM WINS), f?: 1 (this step stood still in a pause), e?: the end, hh?: 1 (held) }
-import { CLOCK, FIND, HOLD, LONG, EACH, kindOf } from '../../js/games/borderline/stop.js';
+import { FIND, FIND_AT, STEPS, limitOf, HOLD, LONG, EACH, kindOf } from '../../js/games/borderline/stop.js';
 import { stateBy } from '../../js/games/borderline/states.js';
 import { capitalOrder } from './borderline-deck.js';
 
-export const STEPS = 16, FIND_AT = 10, POINTS = 20;
+export { STEPS, FIND_AT, limitOf }; export const POINTS = 20;
 /** THE CLOCK: a step handed out and not shown starts its clock by itself after AUTO · an answer is taken until LATE after zero (a tap in a tunnel) · NET: what the network may cost */
 export const AUTO = 30_000, LATE = 10_000, NET = 2000, FIRST_MAP = 4000;
 /** THE HOLD: a pace nobody has. The choices stand there 0.4 s before their clock starts, so a quick tap can be 0.6 s; a whole run at half a second, or five states in three seconds, is a machine */
 export const BL_HOLD = Object.freeze({ right: 15, avgMs: 500, findMs: 3000 });
 export const ROOM_PAUSES = 12, ROOM_PAUSE_MS = 3 * 3600_000;
 
-export const limitOf = k => (k === FIND_AT ? FIND : CLOCK);
 export const newRun = st => ({ st, k: 0, h: st, a: [] });
 /** a stored record, whole again (the database keeps no empty list; a run whose very first call was refused is kept by the module as its start alone) */
 const whole = r => ({ ...r, k: r.k || 0, h: r.h || r.st, a: Array.isArray(r.a) ? r.a : r.a ? Object.values(r.a) : [] });
@@ -46,7 +45,7 @@ export function timeOf(r, set, now) { const o = r.o || Math.min(now, r.h + AUTO)
 
 /** the step that is open is settled; the next one is handed out `now` */
 function settle(r, line, now) { const { o, f, ...rest } = r, k = r.k + 1; return { ...rest, k, h: now, a: [...r.a, line], ...(k === STEPS ? { e: now } : {}) }; }
-const missed = k => (k === FIND_AT ? `....,${FIND}` : `-1,${CLOCK}`);
+const missed = k => (k === FIND_AT ? `....,${FIND}` : `-1,${limitOf(k)}`);
 /** a pause is over: every stamp of the open step moves on by as long as it lasted; the phone has had that step all the while: its whole clock counts */
 function wake(r, now) {
   if (!r.p || !r.p.at) return r; const n = Math.max(0, Math.min(now - r.p.at, ROOM_PAUSE_MS - (r.p.ms || 0))), { at, ...p } = r.p;

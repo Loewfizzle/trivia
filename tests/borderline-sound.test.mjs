@@ -7,7 +7,7 @@ import { SET, SET_V } from '../js/games/borderline/sfx-set.js';
 import { MIX, CLIMB, QUIET, VOICES, TOP, ceiling, rateOf, lin } from '../js/games/borderline/mix.js';
 import { createSound } from '../js/games/borderline/sound.js';
 import { deal } from '../js/games/borderline/questions.js';
-import { createRun, step, start, answer, askOf, choose, tapState, lockIn, shownOf, skip } from '../js/games/borderline/stop.js';
+import { leftOf, createRun, step, start, answer, askOf, choose, tapState, lockIn, shownOf, skip } from '../js/games/borderline/stop.js';
 
 const DIR = new URL('../assets/borderline/sound/', import.meta.url), PICKS = ['burst', 'capital', 'drop', 'finish', 'lock', 'lockin', 'perfect', 'place', 'pulse', 'reveal-note', 'right', 'spin-whoosh', 'tap', 'tick', 'unplace', 'wave', 'wrong'];
 test('THE FILES: the owner\'s seventeen picks, each in the mix, together under 260 KB', () => {
@@ -23,7 +23,7 @@ test('THE MIX: `place` is brought up to the rest (it is 7 dB under them in its f
 function play({ part = 'all', right = () => true, skips = false } = {}) {
   const log = [], sfx = { load() {}, quiet() { log.push(['quiet', T]); }, play(n, o = {}) { log.push([n, T, o]); return true; } }, S = createSound(sfx), r = createRun(deal('t', { part }), 0); let T = 0, shown = 0, n = 0; const began = p => { if (p === 'all') return; S.play(p, r, p === 'tell' ? { ok: r.ok, q: r.leg ? 1 : r.q } : null); if (p === 'show') shown = 0; };
   start(r, 0); began(r.phase);
-  while (r.phase !== 'end' && T < 4e5) { T += 16; for (const p of step(r, T)) began(p); if (r.phase === 'q' && T - r.at > 5400) { n++; answer(r, right(n) ? askOf(r).right : (askOf(r).right + 1) % 4, T); began('held'); } if (r.phase === 'find' && T - r.at > 1000) { r.states.forEach((s, i) => { choose(r, i, T); tapState(r, right(100 + i) ? s.key : ['AK', 'HI', 'TX', 'CA', 'FL', 'WA'].find(k => !r.states.some(q => q.key === k) && !r.find.put.includes(k)), T); S.play('place'); }); lockIn(r, T); began('fheld'); } if (r.phase === 'show') { const m = shownOf(r, T); while (shown < m) { S.play('state', shown, r.smarks[shown][0]); shown++; } } if (skips) { const p = skip(r, T); if (p && p !== 'all') { S.quiet(); began(p); } } S.frame(r, T, {}); }
+  while (r.phase !== 'end' && T < 4e5) { T += 16; for (const p of step(r, T)) began(p); if (r.phase === 'q' && leftOf(r, T) < 2600) { n++; answer(r, right(n) ? askOf(r).right : (askOf(r).right + 1) % 4, T); began('held'); } if (r.phase === 'find' && T - r.at > 1000) { r.states.forEach((s, i) => { choose(r, i, T); tapState(r, right(100 + i) ? s.key : ['AK', 'HI', 'TX', 'CA', 'FL', 'WA'].find(k => !r.states.some(q => q.key === k) && !r.find.put.includes(k)), T); S.play('place'); }); lockIn(r, T); began('fheld'); } if (r.phase === 'show') { const m = shownOf(r, T); while (shown < m) { S.play('state', shown, r.smarks[shown][0]); shown++; } } if (skips) { const p = skip(r, T); if (p && p !== 'all') { S.quiet(); began(p); } } S.frame(r, T, {}); }
   return { log, r, of: k => log.filter(l => l[0] === k) };
 }
 test('A PERFECT RUN: every sound in its place; the notes climb 0, 3, 5, 7, 12; perfect at the end, not finish', () => {

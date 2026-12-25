@@ -1,29 +1,23 @@
 // BORDERLINE — AMERICA'S OWN SHOW (docs/borderline.md "PLAYING AMERICA"): what each of the fifty states looks like now — how high it stands, how full, lit, the wrong pick — and the names
 // on the map. stage.js says WHEN; the numbers go to the picture through flat.js's small table. Every one of them is a channel here too: a skip always lands right.
-import { layout, placeOf, onTable, offTable, unproject, project, away, world, HIGH, apart } from './table.js';
+import { layout, placeOf, onTable, offTable, unproject, project, away, world, within, HIGH, LOWER, MARK, CLOSE, apart } from './table.js';
 import { gaps } from './casino.js';
 import { stateNow, shownOf, toldAt } from './stop.js';
 import { stateBy } from './states.js';
-import { smooth, clamp } from './camera.js';
+import { smooth, clamp, lerp } from './camera.js';
 
 const KEYS = ['lift', 'fill', 'lit', 'pick', 'pale', 'flash'], spring = u => { u = clamp(u); return 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; };
 /** createAmerica({ usa (maps.js#loadUsa), F (flat.js), G (globe.js), hud, now, calm, snd, lines (table.js#outlines) }) */
 export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   const C = Array.from({ length: 51 }, () => KEYS.map(() => ({ v: 0, a: 0, b: 0, at: 0, ms: 0, e: smooth }))), idOf = key => usa.info.states[key].id, show = { show: 1, cur: 0, cap: [0, 0], from: [0, 0], heart: [0, 0] };
   const to = (key, k, b, ms = 0, wait = 0, e = smooth) => { const c = C[idOf(key)][KEYS.indexOf(k)]; c.a = c.v; c.b = b; c.at = now() + wait; c.ms = calm ? Math.min(ms, 200) : ms; c.e = e; if (!ms && !wait) c.v = b; };
-  const api = { L: null, live: null, lines, edge: 0.95, look: show, close: 0 };
+  const api = { L: null, live: null, lines, edge: 0.95, look: show, close: 0, open: 0 };      // (close: the lens is open · open: the Northeast's box is, 0 … 1)
   let run = null, hov = null, shown = 0, path = [], hopAt = 0, hops = [0], lastHop = -1;
-  const flash = (key, v = 1) => { to(key, 'lit', v, 0); }, dim = (key, ms = 260) => to(key, 'lit', 0, ms), looks = key => { const i = run.find.put.indexOf(key); hud.handle(key, i < 0 ? (hov === key ? 'on' : '') : hov === key ? 'on' : 'put'); };
-  /** a small state's own shape, for its handle: an svg path in a square of 100 */
-  const silhouette = key => {
-    const all = lines.ne.find(o => o.key === key).rings, area = r => { let a = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) a += r[j] * r[i + 1] - r[i] * r[j + 1]; return Math.abs(a); }, most = Math.max(...all.map(area)), rs = all.filter(r => area(r) > most * 0.04); let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
-    for (const r of rs) for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } const k = 100 / Math.max(x1 - x0, y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    return rs.map(r => { let d = ''; for (let i = 0; i < r.length; i += 2) d += `${i ? 'L' : 'M'}${(50 + (r[i] - cx) * k).toFixed(1)} ${(50 - (r[i + 1] - cy) * k).toFixed(1)}`; return `${d}Z`; }).join('');
-  };
+  const flash = (key, v = 1) => { to(key, 'lit', v, 0); }, dim = (key, ms = 260) => to(key, 'lit', 0, ms);
   /** the table at this size */
-  api.fit = view => { rooms.clear(); api.L = api.live = layout(usa.info, view); F.lay(api.L); hud.lay(api.L, Object.fromEntries(api.L.handles.map(q => [q.key, silhouette(q.key)]))); const m = api.L.pose; show.heart = [m.px, m.py - 0.05]; show.from = [m.px, m.py + 0.02]; if (run && run.phase === 'find') api.L.handles.forEach(q => looks(q.key)); };
+  api.fit = view => { rooms.clear(); spots.clear(); api.L = api.live = layout(usa.info, view); F.lay(api.L); hud.lay(api.L); const m = api.L.pose; show.heart = [m.px, m.py - 0.05]; show.from = [m.px, m.py + 0.02]; };
   api.clear = () => { for (const c of C) for (const x of c) Object.assign(x, { v: 0, a: 0, b: 0 }); hov = null; run = null; shown = 0; show.cur = 0; path = []; };
-  api.begin = r => { api.clear(); run = r; api.L.handles.forEach(q => hud.handle(q.key, '')); };
+  api.begin = r => { api.clear(); run = r; };
   /** a run that is taken up in the middle: the map as that step found it, at once (nothing told again, nothing heard) */
   api.back = r => {
     api.begin(r); if (r.smarks[0][0] == null) return; while (shown < r.states.length) reveal(r, shown++, true); api.gold(r);
@@ -33,29 +27,29 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
 
   // ---- FINDING
   api.lit = () => hov;
-  api.hover = key => { if (key === hov) return; const was = hov; hov = key; if (was) { dim(was, 160); looks(was); } if (key) { flash(key, 0.85); looks(key); } };
+  api.hover = key => { if (key === hov) return; const was = hov; hov = key; if (was) dim(was, 160); if (key) flash(key, 0.85); };
   /** the map says what `put` says: the placed ones stand, with the name the player gave them */
   api.placed = r => {
     const up = new Set(r.find.put.filter(Boolean)); for (let id = 1; id <= 50; id++) { const key = Object.keys(usa.info.states)[id - 1], c = C[idOf(key)][0]; if (up.has(key) && c.b !== 1) { to(key, 'pale', 1); to(key, 'fill', 1); to(key, 'lift', 1, 300, 0, spring); } else if (!up.has(key) && c.b) to(key, 'lift', 0, 200); }
-    r.states.forEach((s, i) => { const on = r.find.put[i]; if (on) { if (!hud.tags[`s${i}`].on || api.at[i] !== on) hud.tag(`s${i}`, s.name); } else hud.tag(`s${i}`, null); api.at[i] = on; }); api.L.handles.forEach(q => looks(q.key));
+    r.states.forEach((s, i) => { const on = r.find.put[i]; if (on) { if (!hud.tags[`s${i}`].on || api.at[i] !== on) hud.tag(`s${i}`, s.name); } else hud.tag(`s${i}`, null); api.at[i] = on; });
   }; api.at = [null, null, null, null, null];
 
   // ---- THE REVEALS, one by one. Until its turn a placed state stands there pale; LIME = told as right, nothing else
   api.show = () => { shown = 0; };
   /** a miss has been told: its wrong pick goes, all of it — only a state that is one of the five itself stays, as it was told or as it waits */
   function pickOff(r, i) {
-    const on = i >= 0 && !r.smarks[i][0] ? r.find.put[i] : null; if (!on) return; const j = r.states.findIndex(q => q.key === on); to(on, 'pick', 0, 220); hud.tag(`p${i}`, null); hud.handle(on, j >= 0 && j < i ? 'right' : '');
+    const on = i >= 0 && !r.smarks[i][0] ? r.find.put[i] : null; if (!on) return; const j = r.states.findIndex(q => q.key === on); to(on, 'pick', 0, 220); hud.tag(`p${i}`, null);
     if (j >= 0 && j < i) { to(on, 'pale', 0); to(on, 'fill', 1, 200); to(on, 'lift', 1, 300); hud.tag(`s${j}`, r.states[j].name, '', 'land'); }
   }
   function reveal(r, i, still = false) {
     const s = r.states[i], on = r.find.put[i], ok = on === s.key; pickOff(r, i - 1); hud.toldState(r, i); hud.markState(i, ok); snd.play('state', i, ok, still);
-    if (ok) { to(s.key, 'pale', 0, 120); to(s.key, 'lift', 1.25, 140); to(s.key, 'lift', 1, 340, 150); hud.handle(s.key, 'right'); hud.tag(`s${i}`, s.name, '', 'land'); return; }
+    if (ok) { to(s.key, 'pale', 0, 120); to(s.key, 'lift', 1.25, 140); to(s.key, 'lift', 1, 340, 150); hud.tag(`s${i}`, s.name, '', 'land'); return; }
     // (A MISS: the true one stands up full, in the answer's colour, with its name — whoever stands there by mistake steps off its name until his own turn; the pick flashes once, then it is an outline)
-    r.states.forEach((q, j) => { if (j > i && r.find.put[j] === s.key) hud.tag(`s${j}`, null); }); to(s.key, 'pale', 0, 120); to(s.key, 'fill', 1); to(s.key, 'lift', 1.25, 160); to(s.key, 'lift', 1, 340, 170); hud.tag(`s${i}`, s.name, '', 'land'); api.at[i] = s.key; hud.handle(s.key, 'right');
-    if (on) { const j = r.states.findIndex(q => q.key === on); if (j >= 0 && j < i) hud.tag(`s${j}`, null); to(on, 'pick', 1, 200); to(on, 'flash', 1); to(on, 'flash', 0, 380, 60); to(on, 'fill', 0, 200); to(on, 'lift', 0, 260); hud.tag(`p${i}`, stateBy(on).name, 'your pick'); hud.handle(on, 'pick'); }
+    r.states.forEach((q, j) => { if (j > i && r.find.put[j] === s.key) hud.tag(`s${j}`, null); }); to(s.key, 'pale', 0, 120); to(s.key, 'fill', 1); to(s.key, 'lift', 1.25, 160); to(s.key, 'lift', 1, 340, 170); hud.tag(`s${i}`, s.name, '', 'land'); api.at[i] = s.key;
+    if (on) { const j = r.states.findIndex(q => q.key === on); if (j >= 0 && j < i) hud.tag(`s${j}`, null); to(on, 'pick', 1, 200); to(on, 'flash', 1); to(on, 'flash', 0, 380, 60); to(on, 'fill', 0, 200); to(on, 'lift', 0, 260); hud.tag(`p${i}`, stateBy(on).name, 'your pick', usa.info.states[on].ne ? 'little' : ''); }
   }
   /** all are told: the missed ones empty out to a strong outline — which ones were they? */
-  const rest = r => r.states.forEach((s, i) => { if (r.smarks[i][0]) return; to(s.key, 'pale', 1, 420); to(s.key, 'fill', 0, 420); to(s.key, 'lift', 1, 300); hud.handle(s.key, 'miss'); if (hud.tags[`s${i}`].on) hud.tag(`s${i}`, s.name); });
+  const rest = r => r.states.forEach((s, i) => { if (r.smarks[i][0]) return; to(s.key, 'pale', 1, 420); to(s.key, 'fill', 0, 420); to(s.key, 'lift', 1, 300); if (hud.tags[`s${i}`].on) hud.tag(`s${i}`, s.name); });
   /** all of them, now: five true states, the last one heard */
   api.showAll = r => { const n = r.states.length; while (shown < n) { reveal(r, shown, shown < n - 1); shown++; } pickOff(r, n - 1); rest(r); };
 
@@ -75,9 +69,27 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
     if (r.phase === 'hop' && path.length) { let i = 0; while (i + 1 < hops.length && t - hopAt >= hops[i + 1]) i++; if (i !== lastHop) { if (lastHop >= 0) dim(path[lastHop], 220); lastHop = i; flash(path[i]); to(path[i], 'lift', i === path.length - 1 ? 1 : 0.7, 90); if (i < path.length - 1) to(path[i], 'lift', 0.32, 200, 100); snd.play('light', i, path.length); } }
     for (let id = 1; id <= 50; id++) for (let k = 0; k < 6; k++) { const c = C[id][k]; if (c.v !== c.b) { const u = c.ms ? (t - c.at) / c.ms : t >= c.at ? 1 : 0; c.v = u >= 1 ? c.b : u <= 0 ? c.a : c.a + (c.b - c.a) * c.e(u); } F.st[k < 4 ? id * 4 + k : (128 + id) * 4 + k - 4] = c.v; }
   };
-  const at = (key, p, up = 0) => { const q = placeOf(api.L, usa.info, key, p || usa.info.states[key].label), lift = C[idOf(key)][0].v * HIGH; return G.at(world(q.at, up * lift)); };
-  /** a state too small for a name: it stands at its handle, in the sea — under it, else to its left */
-  const beside = (q, t) => { const next = api.L.handles[1].y - api.L.handles[0].y - q.s; return next >= t.hh - 3 ? [q.x + q.s - t.w / 2 + 2, q.y + q.s + t.hh / 2 + 1] : [q.x - t.w / 2 - 3, q.y + q.s / 2]; };
+  const high = () => HIGH * (1 - LOWER * api.open), at = (key, p, up = 0) => { const q = placeOf(api.L, usa.info, key, p || usa.info.states[key].label), lift = C[idOf(key)][0].v * high(); return G.at(world(q.at, up * lift)); };
+  /** IN THE BOX: who is on its sheet (the eight, and the big ones round them as far as it shows them) · where that state's name-place stands on the page now */
+  const shown_ = Object.fromEntries(lines.ne.map(o => [o.key, o])), inBox = key => onTable(api.L.put.ne, usa.info.states[key].label), boxAtNow = key => G.at(world(inBox(key), C[idOf(key)][0].v * high()));
+  /**
+   * WHERE A SMALL STATE'S NAME STANDS: beside it, never on it where that would hide it, over the sea or the big neighbours rather than over another small one, whole inside its frame. `Q` = the small box
+   * (api.L) or the open one (api.L.open), at rest → how far from its name-place [dx, dy]. Worked out once a state, a name and a box, then kept
+   */
+  const spots = new Map();
+  function spotOf(key, t, Q) {
+    const big = Q !== api.L, id = `${key} ${t.w} ${t.hh} ${big}`; if (spots.has(id)) return spots.get(id); const z = HIGH * (big ? 1 - LOWER : 1), put = api.L.put.ne, o = shown_[key], F_ = Q.frame, page = p => project(Q, onTable(put, p), z), p0 = page(usa.info.states[key].label), corner = big ? CLOSE + 12 : MARK + 8;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const r of o.rings) for (let i = 0; i < r.length; i += 2) { const q = page([r[i], r[i + 1]]); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    const w = t.w / 2, h = t.hh / 2, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, on = [], g = 3, own = (x, y) => { const p = offTable(put, unproject(Q, x, y)); for (const k of lines.ne) if (p[0] > k.box[0] && p[0] < k.box[1] && p[1] > k.box[2] && p[1] < k.box[3] && away(k, p[0], p[1]) < 0) return k.key; return null; };
+    if (big) on.push([...p0, 0]); for (const [a, b] of [[1, 0], [-1, 0], [0, -1], [0, 1], [1, 0.6], [1, -0.6], [-1, 0.6], [-1, -0.6], [0.6, 1], [-0.6, 1], [0.6, -1], [-0.6, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) on.push([Math.abs(a) === 1 ? (a > 0 ? x1 + g + w : x0 - g - w) : cx + a * w, Math.abs(b) === 1 ? (b > 0 ? y1 + g + h : y0 - g - h) : cy + b * h * 2, 1]);
+    let best = null, least = 1e9; for (const [x_, y_, off] of on) {
+      const x = Math.max(F_.x + w + 3, Math.min(F_.x + F_.w - w - 3, x_)), y = Math.max(F_.y + h + 3, Math.min(F_.y + F_.h - h - 3, y_)); let mine = 0, small = 0, land = 0, n = 0;
+      for (let i = 0; i <= 10; i++) for (let j = 0; j <= 2; j++) { const k = own(x - w + t.w * i / 10, y - h + 1 + (t.hh - 2) * j / 2); n++; if (k === key) mine++; else if (k && usa.info.states[k].ne) small++; else if (k) land++; }
+      const hides = mine / n * t.w * t.hh / Math.max(1, (x1 - x0) * (y1 - y0) * 0.6), far = Math.hypot(Math.max(x - w - x1, x0 - x - w, 0), Math.max(y - h - y1, y0 - y - h, 0)), mark = x + w > F_.x + F_.w - corner && y + h > F_.y + F_.h - corner ? 1 : 0, cost = (hides > 0.34 ? 3 + hides * 4 : hides * 2) + small / n * 2.2 + land / n * 0.5 + far / 26 + mark * 2 + off * 0.1;
+      if (cost < least) { least = cost; best = [x - p0[0], y - p0[1]]; }
+    }
+    spots.set(id, best); return best;
+  }
   /** A NAME NEVER HIDES ITS STATE where there is room beside it: covering more than a third, it stands off the land — over, under, left or right of it — if it finds a free place there.
    *  Worked out once a state (at rest), then kept */
   const rooms = new Map();
@@ -95,12 +107,19 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   /** the names on the map: each over its own state (or beside it); two that would meet step apart. With the lens open only the big map's own names stay */
   api.labels = (r, G_, view) => {
     const tg = hud.tags; if (['find', 'fheld', 'show', 'fask'].includes(r.phase)) {
-      const list = []; for (let i = 0; i < r.states.length; i++) for (const k of [`s${i}`, `p${i}`]) if (tg[k].on) { const key = k[0] === 's' ? api.at[i] : r.find.put[i], hd = key && api.L.handles.find(q => q.key === key), S_ = key && usa.info.states[key], away_ = api.close > 0.02 && key && (S_.ne || S_.sheet !== 'main'), side = !key || hd || away_ ? null : roomOf(key, tg[k], view, k[0] === 'p'), B = side && boxAt(key, p_ => at(key, p_, 1)); let p = away_ || !key ? null : hd ? beside(hd, tg[k]) : B ? near(B, side, tg[k].w, tg[k].hh) : at(key, null, 1); if (p && api.close > 0.02 && (p[0] < 8 || p[0] > view.w - 8 || p[1] < view.top + 6 || p[1] > view.bottom - 6)) p = null; if (!p) hud.place(k, null, view.w); else list.push({ k, x: Math.max(tg[k].w / 2 + 6, Math.min(view.w - tg[k].w / 2 - 6, p[0])), y: p[1], w: tg[k].w, h: tg[k].hh }); }
+      const list = [], e = api.open; for (let i = 0; i < r.states.length; i++) for (const k of [`s${i}`, `p${i}`]) if (tg[k].on) {
+        const key = k[0] === 's' ? api.at[i] : r.find.put[i], S_ = key && usa.info.states[key], t = tg[k]; let p = null, F_ = null;
+        if (key && (S_.ne || (e > 0.02 && shown_[key]))) {      // (on the Northeast's sheet: in its box, wherever that stands now)
+          if (api.close <= 0.02 || e > 0) { const a = boxAtNow(key), s = S_.ne ? spotOf(key, t, api.L) : [0, 0], b = spotOf(key, t, api.L.open); p = [a[0] + lerp(s[0], b[0], e), a[1] + lerp(s[1], b[1], e)]; if (!S_.ne && !within(api.pane || api.L.frame, p[0], p[1])) p = null; F_ = S_.ne ? api.pane || api.L.frame : null; }
+        } else if (key && !(api.close > 0.02 && S_.sheet !== 'main') && e < 0.02) { const side = roomOf(key, t, view, k[0] === 'p'), B = side && boxAt(key, p_ => at(key, p_, 1)); p = B ? near(B, side, t.w, t.hh) : at(key, null, 1); }
+        if (p && api.close > 0.02 && !e && (p[0] < 8 || p[0] > view.w - 8 || p[1] < view.top + 6 || p[1] > view.bottom - 6)) p = null;
+        if (!p) hud.place(k, null, view.w); else list.push({ k, F: F_, x: Math.max(t.w / 2 + 6, Math.min(view.w - t.w / 2 - 6, p[0])), y: p[1], w: t.w, h: t.hh });
+      }
       // (while a miss is told, the names that still wait and would touch its two names step back)
       const told = list.filter(q => list.some(p => p.k[0] === 'p' && p.k[1] === q.k[1])), waits = told.length ? list.filter(q => !told.includes(q)) : [];
       for (let i = 0; i < r.states.length; i++) { const q = waits.find(w_ => w_.k === `s${i}`); hud.away(`s${i}`, !!q && told.some(t => Math.abs(t.x - q.x) < (t.w + q.w) / 2 + 3 && Math.abs(t.y - q.y) < (t.h + q.h) / 2 + 3)); }
       const firm = told.length ? told : list;
-      for (let n = 0; n < 8; n++) for (let i = 0; i < firm.length; i++) for (let j = i + 1; j < firm.length; j++) { const a = firm[i], b = firm[j], dx = (a.w + b.w) / 2 + 3 - Math.abs(a.x - b.x), dy = (a.h + b.h) / 2 + 1 - Math.abs(a.y - b.y); if (dx > 0 && dy > 0) { const s = a.y <= b.y ? -1 : 1, by = a.k[0] === b.k[0] ? 0.5 : a.k[0] === 'p' ? 1 : 0; a.y += s * dy * by; b.y -= s * dy * (1 - by); } }
+      for (let n = 0; n < 8; n++) for (let i = 0; i < firm.length; i++) for (let j = i + 1; j < firm.length; j++) { const a = firm[i], b = firm[j], dx = (a.w + b.w) / 2 + 3 - Math.abs(a.x - b.x), dy = (a.h + b.h) / 2 + (told.length ? 6 : 1) - Math.abs(a.y - b.y); if (dx > 0 && dy > 0) { const s = a.y <= b.y ? -1 : 1, by = a.k[0] === b.k[0] ? 0.5 : a.k[0] === 'p' ? 1 : 0; a.y += s * dy * by; b.y -= s * dy * (1 - by); } }
       for (const q of list) hud.place(q.k, [q.x, Math.max(view.top + q.h / 2 + 4, Math.min(view.bottom - q.h / 2 - 2, q.y))], view.w); return;
     }
     if (tg.city.on) { const s = stateNow(r), all = usa.info.cities[s.key], a = at(s.key, all[0].slice(1), 1), name = tg.wrong.on ? s.ask.choices[r.pick] : null, w_ = name ? at(s.key, all.find(c => c[0] === name).slice(1), 1) : null, up = !w_ || (a && a[1] <= w_[1]); hud.place('city', a, view.w, !up); if (name) hud.place('wrong', apart(a, w_), view.w, up); }

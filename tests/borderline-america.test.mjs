@@ -7,7 +7,7 @@ import { STATES, stateBy } from '../js/games/borderline/states.js';
 import { deal, dealStates, TIERS } from '../js/games/borderline/questions.js';
 import { createRun, step, start, answer, skip, askOf, stateNow, choose, tapState, lockIn, placed, shownOf, scoreOf, leftOf, clockOf, FIND, CLOCK, HOLD, EACH, toldAt, LONG } from '../js/games/borderline/stop.js';
 import { parseBin, sheetsOf } from '../js/games/borderline/maps.js';
-import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, HANDLES, PINS, apart } from '../js/games/borderline/table.js';
+import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, within, MARK, CLOSE, PINS, apart } from '../js/games/borderline/table.js';
 import { LENS } from '../js/games/borderline/finger.js';
 import { eyeOf, spot } from '../js/games/borderline/camera.js';
 
@@ -67,30 +67,53 @@ test('A PAGE THAT WAS AWAY: the 45 s kept running, the flight waits where it was
   r = run('all'); start(r, 0); while (!(r.phase === 'tell' && r.i === 4 && r.q === 1)) { step(r, r.last + 16); if (r.phase === 'q') answer(r, 0, r.last + 5); } for (let i = 0; i < 12; i++) step(r, r.last + 900, k => k !== 'usa'); assert.equal(r.phase, 'tell'); step(r, r.last + 16, () => true); assert.equal(r.phase, 'fly'); assert.equal(CLOCK, 8000);
 });
 
-test('THE LAYOUT at every phone: the lower 48 as wide as the page, whole, over the band; Alaska + Hawaii whole on the left, the Northeast on the right, its handles inside; nothing over anything', () => {
+test('THE LAYOUT at every phone: the lower 48 as wide as the page, whole, over the band; Alaska + Hawaii whole on the left, the Northeast\'s box on the right; nothing over anything', () => {
   for (const v of VIEWS) {
     const L = layout(usa, v), n = `${v.w}x${v.h}`, pts = (key, sheet) => own(key, sheet).rings.flatMap(r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push(project(L, onTable(L.put[sheet], [r[i], r[i + 1]]))); return o; }), box = p => [Math.min(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[0])), Math.max(...p.map(q => q[1]))];
     const M = box(lines.main.flatMap(o => pts(o.key, 'main'))), K = box(pts('AK', 'ak')), H = box(pts('HI', 'hi')), F = L.frame; assert.ok(M[2] - M[0] > v.w * 0.93, `${n}: ${M.map(Math.round)}`); for (const b of [M, K, H]) assert.ok(b[0] >= 1 && b[2] <= v.w - 1 && b[1] >= v.top - 1 && b[3] <= v.bottom + 1, `${n}: ${b.map(Math.round)}`);
-    assert.ok(K[2] < F.x && H[2] < F.x && F.x + F.w <= v.w && F.y + F.h <= v.bottom && F.y > M[3] - 1, n); assert.ok(H[1] > K[3] - 14, `${n}: Hawaii under Alaska`); assert.equal(L.handles.length, HANDLES.length); L.handles.forEach((q, i) => { assert.ok(q.s >= 36 && q.y >= F.y && q.y + q.s <= F.y + F.h && q.x + q.s <= F.x + F.w, `${n} ${q.key}`); if (i) assert.ok(q.y >= L.handles[i - 1].y + q.s); });
+    assert.ok(K[2] < F.x && H[2] < F.x && F.x + F.w <= v.w && F.y + F.h <= v.bottom && F.y > M[3] - 1, n); assert.ok(H[1] > K[3] - 14, `${n}: Hawaii under Alaska`);
     for (const key of SMALL) { const b = box(pts(key, 'ne')); assert.ok(b[0] >= F.x - 1 && b[2] <= F.x + F.w + 1 && b[1] >= F.y - 1 && b[3] <= F.y + F.h + 1, `${n}: ${key} whole in the frame ${b.map(Math.round)}`); }
     for (const s of STATES) { const p = leanPose(L, usa, s.key), e = eyeOf(p), q = placeOf(L, usa, s.key), at = spot(world(q.at), e, p, v.w, v.h); assert.ok(at[0] > 20 && at[0] < v.w - 20 && at[1] > v.top + 10 && at[1] < v.bottom - 10, `${n}: the camera leans in on ${s.key}, ${at}`); assert.ok(p.dist < L.pose.dist); }
   }
 });
-test('THE FINGER: every state is found at its own middle, at every phone, on the map or at its handle; the nearest one always; the lens brings the crowded middle within reach', () => {
-  for (const v of VIEWS) {
-    const L = layout(usa, v); for (const s of STATES) { const q = placeOf(L, usa, s.key), p = project(L, q.at); assert.equal(pick(L, usa, lines, p[0], p[1]), s.key, `${v.w}: ${s.key}`); const b = unproject(L, p[0], p[1]); assert.ok(Math.hypot(b[0] - q.at[0], b[1] - q.at[1]) < 1e-6); }
-    for (const h of L.handles) for (const [x, y] of [[0.5, 0.5], [0.05, 0.05], [0.95, 0.95]]) assert.equal(pick(L, usa, lines, h.x + h.s * x, h.y + h.s * y), h.key); assert.equal(pick(L, usa, lines, 4, v.bottom - 2) === null || true, true);
-    // (between any two states there is no dead spot: along a line across the lower 48 every point means somebody)
-    for (let x = 40; x < v.w - 60; x += 6) assert.ok(pick(L, usa, lines, x, L.main[2] + (L.main[3] - L.main[2]) * 0.42), `${x}`);
+/** THE NORTHEAST'S BOX: its eight states on the page, small (L) or open (L.open) */
+const ne = (Q, L, key) => own(key, 'ne').rings.flatMap(r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push(project(Q, onTable(L.put.ne, [r[i], r[i + 1]]))); return o; }), boxOf = p => [Math.min(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[0])), Math.max(...p.map(q => q[1]))];
+const IPHONE = { w: 402, h: 700, top: 56, bottom: 500 }, BOXES = [IPHONE, ...VIEWS];
+test('THE BOX, OPEN: from the header to the panel, 2.2x as big on the owner\'s iPhone; all eight whole in it, clear of the X; the X + the little mark stand on open sea; Connecticut, Rhode Island, Delaware as big as the owner asked', () => {
+  for (const v of BOXES) {
+    const L = layout(usa, v), O = L.open, F = O.frame, S = L.frame, n = `${v.w}x${v.h}`; assert.ok(F.x >= 4 && F.x + F.w <= v.w - 4 && F.y >= v.top && F.y + F.h <= v.bottom && F.w > v.w * 0.9 && F.h > (v.bottom - v.top) * 0.9, n); assert.ok(O.pt / L.pt > (v === IPHONE ? 2.2 : 1.6), `${n}: ${(O.pt / L.pt).toFixed(2)}x`);
+    const X = [F.x + F.w - CLOSE - 6, F.y + F.h - CLOSE - 6, F.x + F.w - 6, F.y + F.h - 6], M = [S.x + S.w - MARK - 5, S.y + S.h - MARK - 5, S.x + S.w - 5, S.y + S.h - 5];
+    for (const [Q, B, what] of [[O, X, 'the X'], [L, M, 'the mark']]) for (let x = B[0]; x <= B[2] + 0.1; x += 2) for (let y = B[1]; y <= B[3] + 0.1; y += 2) { const q = offTable(L.put.ne, unproject(Q, x, y)); assert.ok(lines.ne.every(o => away(o, q[0], q[1]) > 0), `${n}: ${what} over open sea only`); }
+    for (const key of SMALL) { const b = boxOf(ne(O, L, key)); assert.ok(b[0] >= F.x && b[2] <= F.x + F.w && b[1] >= F.y && b[3] <= F.y + F.h, `${n}: ${key} whole in it`); assert.ok(b[2] < X[0] || b[3] < X[1], `${n}: ${key} clear of the X`); }
+  }
+  const L = layout(usa, IPHONE), size = k => { const b = boxOf(ne(L.open, L, k)); return [Math.round(b[2] - b[0]), Math.round(b[3] - b[1])]; }; for (const [k, w, h] of [['CT', 72, 52], ['RI', 28, 35], ['DE', 29, 73]]) { const [a, b] = size(k); assert.ok(a >= w - 1 && b >= h - 1, `${k} ${a} x ${b}, asked for ${w} x ${h}`); } console.log(`     402x700, open: ${SMALL.map(k => `${k} ${size(k).join(' x ')}`).join(', ')}`);
+});
+test('THE FINGER: every state is found at its own middle, at every phone: on the big map, and the eight in the open box; the nearest one always; the lens brings the crowded middle within reach', () => {
+  for (const v of BOXES) {
+    const L = layout(usa, v), O = L.open; for (const s of STATES) { const q = placeOf(L, usa, s.key), small = usa.states[s.key].ne, p = project(small ? O : L, q.at); assert.equal(small ? pick(O, usa, lines, p[0], p[1], 'ne') : pick(L, usa, lines, p[0], p[1]), s.key, `${v.w}: ${s.key}`); const b = unproject(L, ...project(L, q.at)); assert.ok(Math.hypot(b[0] - q.at[0], b[1] - q.at[1]) < 1e-6); }
+    // (on the big map each of the eight is there too, on its own land: a finger on it opens the box. Nothing in the small box is ever meant)
+    for (const k of SMALL) { const p = project(L, onTable(L.put.main, usa.states[k].label)); assert.equal(pick(L, usa, lines, p[0], p[1]), k, `${v.w}: ${k} on the big map`); }
+    // (between any two states there is no dead spot: along a line across the lower 48 every point means somebody; the open sea in the box means nobody)
+    for (let x = 40; x < v.w - 60; x += 6) assert.ok(pick(L, usa, lines, x, L.main[2] + (L.main[3] - L.main[2]) * 0.42), `${x}`); assert.equal(pick(O, usa, lines, O.frame.x + O.frame.w - 60, O.frame.y + O.frame.h * 0.8, 'ne'), null, `${v.w}: open sea`);
     const p = project(L, usa.states.KY.label), Z = lens(L, p[0], p[1], LENS), z = project(Z, usa.states.KY.label); assert.ok(Math.hypot(z[0] - p[0], z[1] - p[1]) < 0.5, 'the place under the finger stays under it'); assert.ok(Math.abs(Z.pt / L.pt - LENS) < 1e-9);
-    const room = {}; for (let x = 1; x < v.w; x += 2) for (let y = v.top; y < v.bottom; y += 2) { const k = pick(L, usa, lines, x, y); if (k) room[k] = (room[k] || 0) + 4; }      // (each state's own ground, pt²: the four with a handle count both)
-    const rooms = STATES.map(s => [s.key, Math.sqrt(room[s.key]), usa.states[s.key].ne]).sort((a, b) => a[1] - b[1]); for (const [k, m, ne] of rooms) assert.ok(m * (ne ? 1 : LENS) >= 35.5, `${v.w}: ${k} ${m.toFixed(1)}`); if (v.w === 390 || v.w === 375) console.log(`     ${v.w}: the least ground: ${rooms.slice(0, 9).map(q => `${q[0]} ${q[1].toFixed(0)}`).join(', ')}`);
+    const room = {}, count = (Q, on, y0, y1, all) => { for (let x = 1; x < v.w; x += 2) for (let y = y0; y < y1; y += 2) { const k = pick(Q, usa, lines, x, y, on); if (k && !!usa.states[k].ne === all) room[k] = (room[k] || 0) + 4; } }; count(L, 'map', v.top, v.bottom, false); count(O, 'ne', O.frame.y, O.frame.y + O.frame.h, true);      // (each state's own ground, pt²)
+    const rooms = STATES.map(s => [s.key, Math.sqrt(room[s.key]), usa.states[s.key].ne]).sort((a, b) => a[1] - b[1]); for (const [k, m, small] of rooms) assert.ok(m * (small ? 1 : LENS) >= 35.5, `${v.w}: ${k} ${m.toFixed(1)}`); if (v.w !== 430) console.log(`     ${v.w}x${v.h}: the least ground: ${rooms.slice(0, 9).map(q => `${q[0]} ${q[1].toFixed(0)}`).join(', ')}`);
   }
 });
 const rnd = seed => () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
-test('TAPS ARE FAIR: 200 taps round the middle of each of the twelve smallest states land on it, at 390 and 375', () => {
+/** THE REACH: how often (of 360 taps, a degree apart) a tap `d` pt off a state's place means it, in the open box. From its name's place, and from the middle of its land */
+const heart = (Q, L, k) => { let x = 0, y = 0, n = 0; const b = boxOf(ne(Q, L, k)); for (let i = b[0]; i <= b[2]; i += 1) for (let j = b[1]; j <= b[3]; j += 1) { const q = offTable(L.put.ne, unproject(Q, i, j)); if (away(own(k, 'ne'), q[0], q[1]) < 0) { x += i; y += j; n++; } } return [x / n, y / n]; };
+const rate = (Q, c, k, d) => { let hit = 0; for (let a = 0; a < 360; a++) if (pick(Q, usa, lines, c[0] + Math.cos(a / 57.29578) * d, c[1] + Math.sin(a / 57.29578) * d, 'ne') === k) hit++; return Math.round(hit / 3.6); };
+test('THE REACH in the open box: a tap 16 pt off Rhode Island\'s or Delaware\'s middle means them, 95 of 100 times and more; their neighbours keep what is theirs', () => {
+  for (const v of BOXES) {
+    const L = layout(usa, v), O = L.open, row = SMALL.map(k => { const at = project(O, onTable(L.put.ne, usa.states[k].label)), mid = heart(O, L, k); return [k, rate(O, at, k, 12), rate(O, at, k, 16), rate(O, mid, k, 12), rate(O, mid, k, 16)]; });
+    console.log(`     ${v.w}x${v.h}, 12 + 16 pt off the name's place / the land's middle: ${row.map(([k, a, b, c, d]) => `${k} ${a} ${b} / ${c} ${d}`).join(' · ')}`);
+    for (const [k, a, b, c, d] of row) { if (k === 'RI' || k === 'DE') assert.ok(Math.min(a, b, c, d) >= 95, `${v.w}: ${k} ${[a, b, c, d]}`); else assert.ok(Math.min(a, b) >= 95, `${v.w}: ${k} ${[a, b]}`); if (['CT', 'MD', 'VT', 'NH'].includes(k)) assert.ok(Math.min(c, d) >= 95, `${v.w}: ${k} ${[c, d]}`); }
+  }
+});
+test('TAPS ARE FAIR: 200 taps round the middle of each of the twelve smallest states land on it, at 390 and 375 (the eight: in the open box)', () => {
   const twelve = [...STATES].sort((a, b) => usa.states[a.key].area - usa.states[b.key].area).slice(0, 12).map(s => s.key); for (const k of SMALL) assert.ok(twelve.includes(k), k);
-  for (const v of [VIEWS[0], VIEWS[3]]) { const L = layout(usa, v), r = rnd(7), bad = []; for (const key of twelve) { const h = L.handles.find(q => q.key === key), c = h ? [h.x + h.s / 2, h.y + h.s / 2] : project(L, placeOf(L, usa, key).at); let miss = 0; for (let i = 0; i < 200; i++) { const a = r() * 2 * Math.PI, d = Math.sqrt(r()) * 9; if (pick(L, usa, lines, c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d) !== key) miss++; } if (miss) bad.push(`${key} ${miss}`); } assert.deepEqual(bad, [], `${v.w}`); }
+  for (const v of [VIEWS[0], VIEWS[3]]) { const L = layout(usa, v), r = rnd(7), bad = []; for (const key of twelve) { const small = usa.states[key].ne, Q = small ? L.open : L, c = project(Q, placeOf(L, usa, key).at); let miss = 0; for (let i = 0; i < 200; i++) { const a = r() * 2 * Math.PI, d = Math.sqrt(r()) * 9; if (pick(Q, usa, lines, c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d, small ? 'ne' : 'map') !== key) miss++; } if (miss) bad.push(`${key} ${miss}`); } assert.deepEqual(bad, [], `${v.w}`); }
 });
 test('the sheets\' own sums: off the table and on again', () => { const L = layout(usa, VIEWS[0]); for (const p of Object.values(L.put)) { const q = offTable(p, onTable(p, [0.12, -0.07])); assert.ok(Math.hypot(q[0] - 0.12, q[1] + 0.07) < 1e-9); } });
 test('THE WRONG CITY always has its pin: one that would stand on the capital\'s steps aside, the way it lies, as far as it must and no farther', () => {

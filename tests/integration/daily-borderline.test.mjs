@@ -57,9 +57,9 @@ test('THE SAME DAY FOR EVERYONE; no reply holds a country, a capital or a state 
   const tomorrow = dayOf(dayNum(streakDay(NOW)) + 1), f = await D('bl-bob', { action: 'start', day: tomorrow }, NOW + 200_000).catch(() => null); assert.ok(!f || f.day === streakDay(NOW), 'tomorrow cannot be started'); assert.equal(await val(`dly/${G}/${tomorrow}`), null);
 });
 
-test('THE CLOCK: 7.9, 8.1 and 17 s count, 19 s is a miss; a double send counts once; a later step is refused; another profile is nobody', async () => {
+test('THE CLOCK: a country at 9.9 s, a capital at 8.1 s and a country 9 s late count, a capital 11 s late is a miss; ten seconds for a country, eight for a capital; a double send counts once; a later step is refused; another profile is nobody', async () => {
   await make('bl-cat', 'CAT'); const at = NOW + 2 * DAY, s = await D('bl-cat', { action: 'start' }, at), set = await setOf(at); let now = at; void s;
-  for (const [k, ms, good] of [[0, 7900, true], [1, 8100, true], [2, 17000, true], [3, 19000, false]]) { now += 7000; await D('bl-cat', { action: 'open', k }, now); now += ms; const r = await D('bl-cat', { action: 'answer', k, i: rightOf(set, k) }, now); assert.equal(r.told.ok, good, `${ms} ms`); assert.ok(r.told.ms <= 8000); }
+  for (const [k, ms, good] of [[0, 9900, true], [1, 8100, true], [2, 19000, true], [3, 19000, false]]) { now += 7000; await D('bl-cat', { action: 'open', k }, now); now += ms; const r = await D('bl-cat', { action: 'answer', k, i: rightOf(set, k) }, now); assert.equal(r.told.ok, good, `${ms} ms`); assert.equal(r.told.ms, k ? (k & 1 ? 8000 : 10000) : 9900, `step ${k}`); }
   const a = await Promise.all([0, 1, 2].map(() => D('bl-cat', { action: 'answer', k: 4, i: rightOf(set, 4) }, now + 9000))); assert.equal(a.filter(r => !r.again).length, 1, 'three at once: one counts'); assert.ok(a.every(r => r.right === 4)); await rejects(D('bl-cat', { action: 'answer', k: 9, i: 0 }, now + 9100), 409, 'out_of_step'); await rejects(D('bl-cat', { action: 'answer', k: 5, i: 7 }, now + 9200), 400, 'bad_answer');
   await rejects(D('bl-nobody', { action: 'answer', k: 0, i: 0 }, now), 404); });
 

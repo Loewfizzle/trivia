@@ -33,6 +33,13 @@ test('no country again before its group is used up; every country and every stat
   const seen = new Map(); days.forEach(({ set }, n) => set.s.forEach(s => { if (seen.has(s.key)) assert.ok(n - seen.get(s.key) >= STATE_REST, `${s.name} after ${n - seen.get(s.key)} games`); seen.set(s.key, n); })); assert.equal(seen.size, STATES.length);
 });
 
+test('A STATE RESTS SEVEN GAMES: never again before, and the five of a game mix anew: two that came together are hardly ever together the next time', () => {
+  assert.equal(STATE_REST, 7); const last = new Map(), gaps = {}, five = days.map(({ set }) => set.s.map(s => s.key).sort()), times = new Map(), pairs = new Map(); let again = 0, met = 0;
+  five.forEach((l, n) => { l.forEach(k => { if (last.has(k)) { const g = n - last.get(k); gaps[g] = (gaps[g] || 0) + 1; met += 4; again += five[last.get(k)].filter(x => x !== k && l.includes(x)).length; } }); l.forEach(k => { last.set(k, n); times.set(k, (times.get(k) || 0) + 1); }); l.forEach((a, i) => l.slice(i + 1).forEach(b => pairs.set(a + b, (pairs.get(a + b) || 0) + 1))); });
+  const G = Object.keys(gaps).map(Number), t = [...times.values()], same = N - new Set(five.map(l => l.join())).size; console.log(`     back after ${Math.min(...G)} to ${Math.max(...G)} games; each state ${Math.min(...t)} to ${Math.max(...t)} times of ${N}; ${(again / met * 100).toFixed(0)} % of a state's four companions are with it again the next time; ${pairs.size} pairs seen, one at most ${Math.max(...pairs.values())} times; ${same} fives came twice`);
+  assert.ok(Math.min(...G) >= 7 && Math.max(...G) <= 40); assert.equal(times.size, STATES.length); assert.ok(Math.min(...t) >= 30 && Math.max(...t) <= 50); assert.ok(again / met < 0.2, 'its companions change'); assert.ok(same <= 4); assert.ok(pairs.size > 900, 'nearly every state meets every one of the other groups (1,000 pairs are possible)'); assert.ok(Math.max(...pairs.values()) <= 14);
+});
+
 test('the right answers are spread over all four places, and the choices of a day tell nothing about the next day', () => {
   const n = [0, 0, 0, 0]; for (const { set } of days) { for (const s of set.w) for (const a of s.asks) n[a.right]++; for (const s of set.s) n[s.ask.right]++; } for (const v of n) assert.ok(v > 1350 && v < 1650, n.join(' '));
 });

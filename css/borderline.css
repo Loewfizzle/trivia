@@ -162,26 +162,19 @@
 .bl-lock.is-awake { border-color: var(--bl-hot); background: var(--bl-hot); color: var(--bl-hot-ink); box-shadow: 0 0 20px color-mix(in srgb, var(--bl-glow) 50%, transparent), inset 0 1px 0 color-mix(in srgb, var(--bl-t-low-edge) 70%, transparent); }
 .is-told .bl-lock { opacity: 0.4; }
 
-/* OVER THE MAP: the Northeast's frame + the blank handles · the ring round a country too small to see from space */
+/* OVER THE MAP: the Northeast's box (its little place on the big map, its frame, the mark that says it opens, the X that shuts it) · the ring round a country too small to see from space */
 .bl-over { opacity: 0; transition: opacity 0.22s ease; }
 .bl-over.is-on { opacity: 1; }
-.bl-over svg { position: absolute; left: 0; top: 0; fill: none; }
-.bl-ov-f { stroke: var(--bl-frame); stroke-width: 1.5; }
-.bl-ov-s { stroke: color-mix(in srgb, var(--bl-text) 90%, transparent); stroke-width: 1.5; }
-.bl-ov-h { stroke: var(--bl-text); stroke-width: 1.5; }
-.bl-ov-d { fill: var(--bl-text); stroke: var(--bl-ink); stroke-width: 1; }
-.bl-handle { position: absolute; box-sizing: border-box; border: 1.5px solid var(--bl-plate-line); border-radius: 5px; background: var(--bl-plate); }
-.bl-handle svg { display: block; width: 100%; height: 100%; }
-.bl-handle path { fill: color-mix(in srgb, var(--bl-text) 20%, transparent); stroke: var(--bl-text); stroke-width: 5; stroke-linejoin: round; }
-.bl-handle.is-on path { fill: color-mix(in srgb, var(--bl-ink) 25%, transparent); stroke: var(--bl-ink); }
-.bl-handle.is-put path { fill: color-mix(in srgb, var(--bl-over) 25%, transparent); stroke: var(--bl-over); }
-.bl-handle.is-right path { fill: color-mix(in srgb, var(--bl-hot-ink) 25%, transparent); stroke: var(--bl-hot-ink); }
-.bl-handle.is-on { background: var(--bl-text); }
-.bl-handle.is-put { border-color: var(--bl-placed); background: var(--bl-placed); }
-.is-paper .bl-handle.is-put { border-color: var(--bl-btn-line); background: var(--bl-btn-line); }
-.bl-handle.is-right { border-color: var(--bl-hot); background: var(--bl-hot); }
-.bl-handle.is-pick { border: 2.5px dashed var(--bl-pick-line); background: color-mix(in srgb, var(--bl-ink) 70%, transparent); }
-.bl-handle.is-miss { border: 2.5px solid var(--bl-text); background: color-mix(in srgb, var(--bl-ink) 70%, transparent); }
+.bl-little { position: absolute; box-sizing: border-box; border: 1.5px solid color-mix(in srgb, var(--bl-text) 90%, transparent); border-radius: 3px; }
+.bl-line { position: absolute; left: 0; top: 0; background: var(--bl-frame); transform-origin: 0 0; will-change: transform; }
+.bl-line.is-t, .bl-line.is-b { height: 1.5px; } .bl-line.is-l, .bl-line.is-r { width: 1.5px; }
+.bl-grow { position: absolute; box-sizing: border-box; width: 28px; height: 28px; border: 1.5px solid var(--bl-plate-line); border-radius: 5px; background: var(--bl-plate); color: var(--bl-text); transition: opacity 0.12s ease; }
+.bl-over.is-shut .bl-grow { opacity: 0 !important; }
+.bl-grow svg { position: absolute; inset: -1.5px; width: 28px; height: 28px; }
+.bl-shut { position: absolute; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--bl-plate-line); border-radius: 8px; background: var(--bl-plate); color: var(--bl-text); cursor: pointer; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.12s ease, visibility 0s 0.12s; }
+.bl-shut svg { position: absolute; left: -1.5px; top: -1.5px; }
+.bl-over.is-on.is-open .bl-shut { opacity: 1; pointer-events: auto; visibility: visible; transition-delay: 0s; }
+.bl-shut:active { transform: scale(0.95); }
 .bl-ring { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; opacity: 0; transition: opacity 0.2s ease; }
 .bl-ring.is-on { opacity: 1; }
 .bl-ring-e { stroke: var(--bl-ink); }
@@ -202,17 +195,19 @@
 .bl-tag.is-on > span { opacity: 1; animation: bl-land 0.42s cubic-bezier(0.16, 1, 0.3, 1) var(--wait, 0ms) both; }
 @keyframes bl-land { from { opacity: 0; transform: var(--at) translateY(-26px) scale(1.25); } to { opacity: 1; transform: var(--at); } }
 .bl-tag { --at: translate(-50%, -50%); margin-left: 0; }
-/* the neighbours' names: pale, small, no pin; there (at a hair) before they are needed */
+/* the neighbours' names: pale, small, no pin; not on the page at all outside their own reveal */
 .bl-pick { min-height: 44px; width: 100%; max-width: 320px; padding: 0 10px; border: 1px solid var(--bl-btn-line); border-radius: 6px; background: var(--bl-ink); color: var(--bl-text); font: 700 16px/1 var(--font-ui); }
-.bl-near { position: absolute; inset: 0; opacity: 0.002; will-change: opacity; }
+.bl-near { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
+.bl-near.is-on { opacity: 0.002; visibility: visible; will-change: opacity; }
 .bl-near b { position: absolute; left: 0; top: 0; white-space: pre; text-align: center; font: 700 14px/15px var(--font-ui); letter-spacing: 0; color: var(--bl-near); text-shadow: 0 0 2px var(--bl-near-edge), 0 0 2px var(--bl-near-edge), 0 0 3px var(--bl-near-edge), 0 1px 2px var(--bl-near-edge); }
 .bl-tag > span { transform: var(--at); }
 .bl-tag .bl-pin { display: none; position: absolute; left: var(--dx, 0px); top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 6px; }
 .bl-tag.is-name > span { font-size: var(--fs, 40px); }
 .bl-tag.is-land, .bl-tag.is-city { --e: var(--bl-tag-on-edge); }      /* (a name that stands ON the answer's colour) */
 .bl-tag.is-land > span, .bl-tag.is-city > span { color: var(--bl-tag-on); }
-.bl-tag.is-land b, .bl-tag.is-city b, .bl-tag.is-city small:not(:empty) { background: var(--bl-tag-plate); border-radius: 2px; box-shadow: 0 0 0 3px var(--bl-tag-plate), 0 0 0 5px var(--bl-tag-ring); }
+.bl-tag.is-land > span, .bl-tag.is-city > span { background: var(--bl-tag-plate); border-radius: 2px; box-shadow: 0 0 0 3px var(--bl-tag-plate), 0 0 0 5px var(--bl-tag-ring); }      /* (one plate round all its words: two would cover one another) */
 .bl-tag.is-pick > span { font-size: 21px; }
+.bl-tag.is-pick.is-little > span { font-size: 16.5px; }      /* (in the Northeast's box: never bigger than the answer's name) */
 .bl-tag.is-state > span { font-size: 16.5px; line-height: 0.92; letter-spacing: 0.02em; }
 .bl-tag.is-pick small, .bl-tag.is-wrong small, .bl-tag.is-city small { margin-bottom: 1px; }
 .bl-tag.is-city, .bl-tag.is-wrong { --at: translate(-50%, calc(-100% - 11px)); }

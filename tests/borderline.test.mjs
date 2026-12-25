@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { inflateSync } from 'node:zlib';
 import { STOPS, GROUPS, deal as dealAll, byKey } from '../js/games/borderline/questions.js';
-import { createRun, step, start, answer, skip, askOf, longOf, leftOf, kindOf, CLOCK, HOLD, LONG, GAP, SKIP_AFTER } from '../js/games/borderline/stop.js';
+import { createRun, step, start, answer, skip, askOf, longOf, leftOf, kindOf, limitOf, clockOf, CLOCK, NAME, HOLD, LONG, GAP, SKIP_AFTER } from '../js/games/borderline/stop.js';
 import { stopPose, askPose, TINY, spacePose, eyeOf, spot, horizonOf, trip, dirOf, between } from '../js/games/borderline/camera.js';
 import { parseBin, stopOf, segments } from '../js/games/borderline/maps.js';
 
@@ -84,15 +84,15 @@ test('THE DEAL: the same seed = the same day, five different countries, the answ
 
 /** plays a run by the frame; `at(run, now)` may act → every step with when it began */
 const play = (n, act = () => {}, ms = 16) => { const r = run('t', n), log = []; let t = 0; start(r, 0); log.push(['spin', 0]); while (r.phase !== 'end' && t < 2e5) { t += ms; for (const p of step(r, t)) log.push([p, r.at]); act(r, t, p => log.push([p, r.at])); } return { r, log, t }; };
-test('ONE STOP: its steps in order; the spins 3.5 / 1.9 / 2.8 s (THE CASINO SPIN), then the whole globe for 0.9 s, then 1.9 s of falling; the clock is 8 s and runs in a question only', () => {
+test('ONE STOP: its steps in order; the spins 3.5 / 1.9 / 2.8 s (THE CASINO SPIN), then the whole globe for 0.9 s, then 1.9 s of falling; the clock is 10 s for a country, 8 s for a capital, and runs in a question only', () => {
   const { r, log } = play(5, (r_, t, say) => { if (r_.phase === 'q' && t - r_.at > 1000) { answer(r_, askOf(r_).right, t); say('held'); } });
   assert.deepEqual(log.slice(0, 12).map(l => l[0]), ['spin', 'look', 'drop', 'ask', 'q', 'held', 'tell', 'turn', 'ask', 'q', 'held', 'tell']); assert.equal(log.at(-1)[0], 'end');
   const trips = log.map((l, i) => (l[0] === 'spin' ? log[i + 1][1] - l[1] : 0)).filter(Boolean); assert.equal(trips.length, 5); assert.deepEqual(trips, [3500, 1900, 1900, 1900, 2800]); assert.equal(LONG.look, 900); assert.equal(LONG.drop, 1900); for (const [i, l] of log.entries()) if (l[0] === 'look') { assert.equal(log[i + 1][1] - l[1], 900); assert.equal(log[i + 2][1] - log[i + 1][1], 1900); }
   assert.ok(r.marks.flat().every(m => m === true)); assert.ok(r.used.flat().every(u => u > 1000 && u < 1020)); assert.deepEqual([0, 1, 4].map(i => kindOf(i, 5)), ['first', 'hop', 'last']); assert.equal(kindOf(0, 1), 'first');
-  for (const p of ['spin', 'drop', 'ask', 'tell', 'turn', 'home', 'open']) { const x = run('t', 1); x.phase = p; assert.equal(leftOf(x, 5000), CLOCK - (p === 'tell' ? 0 : 0), p); }
+  for (const p of ['spin', 'drop', 'ask', 'tell', 'turn', 'home', 'open']) { const x = run('t', 1); x.phase = p; assert.equal(leftOf(x, 5000), p === 'turn' ? CLOCK : NAME, p); x.q = 1; assert.equal(leftOf(x, 5000), CLOCK, p); assert.equal(clockOf(x), CLOCK); } assert.equal(NAME, 10000); assert.equal(CLOCK, 8000); assert.equal(limitOf(0), NAME);
 });
-test('NOBODY ANSWERS: 8 s, a miss, told for 4 s (a right one 1.5 s) — and the answer locks at once for 300 ms', () => {
-  const { r, log } = play(1); assert.deepEqual(r.marks, [[false, false]]); assert.deepEqual(r.used, [[CLOCK, CLOCK]]); const of = p => log.filter(l => l[0] === p).map(l => l[1]); assert.equal(of('held')[0] - of('q')[0], CLOCK); assert.equal(of('tell')[0] - of('held')[0], HOLD); assert.equal(of('turn')[0] - of('tell')[0], LONG.wrong); assert.equal(LONG.wrong, 4000); assert.equal(LONG.right, 1500); assert.equal(LONG.named, 2500, 'a right country: time for its neighbours\' names');
+test('NOBODY ANSWERS: 10 s for the country, 8 s for its capital, a miss, told for 4 s (a right one 1.5 s) — and the answer locks at once for 300 ms', () => {
+  const { r, log } = play(1); assert.deepEqual(r.marks, [[false, false]]); assert.deepEqual(r.used, [[NAME, CLOCK]]); const of = p => log.filter(l => l[0] === p).map(l => l[1]); assert.equal(of('held')[0] - of('q')[0], NAME); assert.equal(of('held')[1] - of('q')[1], CLOCK); assert.equal(of('tell')[0] - of('held')[0], HOLD); assert.equal(of('turn')[0] - of('tell')[0], LONG.wrong); assert.equal(LONG.wrong, 4000); assert.equal(LONG.right, 1500); assert.equal(LONG.named, 2500, 'a right country: time for its neighbours\' names');
   const x = run('t', 1); assert.ok(!answer(x, 0, 10)); start(x, 0); while (x.phase !== 'q') step(x, x.last + 16); const t = x.at; assert.ok(!answer(x, 7, t + 5)); assert.ok(answer(x, 2, t + 500)); assert.ok(!answer(x, 1, t + 501), 'one answer'); assert.equal(x.pick, 2); assert.equal(x.phase, 'held'); assert.ok(!answer(x, 1, t + 9000));
 });
 test('A SKIP AT EVERY MOMENT: only a reveal and the change listen, one step each, never in their first 200 ms, never a question lost', () => {
@@ -103,9 +103,9 @@ test('A SKIP AT EVERY MOMENT: only a reveal and the change listen, one step each
 });
 test('A PAGE THAT WAS AWAY: the clock kept running (a miss, shown from its start), an animation waits where it was, no question begins unseen', () => {
   const to = (p, q = 0) => { const r = run('t', 5); start(r, 0); while (!(r.phase === p && r.q === q)) { step(r, r.last + 16); if (r.phase === 'q' && !(p === 'q' && q === r.q)) answer(r, askOf(r).right, r.last + 5); } return r; };
-  let r = to('q'); step(r, r.at + 3000); assert.equal(r.phase, 'q'); assert.equal(leftOf(r, r.at + 3000), 5000); step(r, r.at + 60000); assert.equal(r.phase, 'held'); assert.equal(r.marks[0][0], false); const t = r.last; step(r, t + 16); assert.equal(r.phase, 'held', 'from its start'); step(r, t + 600000); assert.equal(r.phase, 'held'); step(r, t + 600000 + HOLD); assert.equal(r.phase, 'tell');
+  let r = to('q'); step(r, r.at + 3000); assert.equal(r.phase, 'q'); assert.equal(leftOf(r, r.at + 3000), 7000); step(r, r.at + 60000); assert.equal(r.phase, 'held'); assert.equal(r.marks[0][0], false); const t = r.last; step(r, t + 16); assert.equal(r.phase, 'held', 'from its start'); step(r, t + 600000); assert.equal(r.phase, 'held'); step(r, t + 600000 + HOLD); assert.equal(r.phase, 'tell');
   for (const p of ['spin', 'look', 'drop', 'ask', 'held', 'tell', 'turn']) { r = to(p); const part = r.last - r.at, now = r.last + 45000; assert.deepEqual(step(r, now), []); assert.equal(r.phase, p); assert.equal(now - r.at, part, p); } assert.ok(GAP <= 1000);
-  r = to('q'); assert.ok(!answer(r, 0, r.at + CLOCK + 1), 'too late is too late');
+  r = to('q'); assert.ok(!answer(r, 0, r.at + NAME + 1), 'too late is too late'); assert.ok(answer(r, 0, r.at + 9900), 'a country at 9.9 s counts'); r = to('q', 1); assert.ok(!answer(r, 0, r.at + CLOCK + 100), 'a capital at 8.1 s: the page has closed it'); assert.ok(answer(r, 0, r.at + 7900));
   r = to('tell', 1); step(r, r.last + 900, () => false); step(r, r.last + 900, () => false); step(r, r.last + 900, () => false); assert.equal(r.phase, 'tell', 'the next map is not here yet: the reveal stays'); step(r, r.last + 16, () => true); assert.equal(r.phase, 'spin');
 });
 

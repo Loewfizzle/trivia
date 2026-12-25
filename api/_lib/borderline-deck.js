@@ -1,14 +1,14 @@
 // BORDERLINE'S DAILY — THE DECK (docs/borderline.md "THE DAILY"): which five countries + five states a playing day gets, and the order of every question's choices. PURE (node:crypto only, through
 // THE PASSWORD's keyed stream): the caller hands in THE DAILY SECRET, so a day can be worked out from neither its date nor this file. Never the lab's rng(): its state is 32 bits.
-//   deck = { v, n: games dealt, r: [countries dealt since their group last started over], q: [the last REST games' countries], s: [the last nine games' states], day, set: that day's own }
+//   deck = { v, n: games dealt, r: [countries dealt since their group last started over], q: [the last REST games' countries], s: [the last six games' states], day, set: that day's own }
 // ONE COUNTRY OF EACH GROUP, none again before its group is used up; when the rules leave no such five (none touches another, none gives another away), as few early ones as possible, the longest
-// ago first. A STATE never within ten games: ten to a group and one of each a game, so each group goes round in one fixed order, made on the first ten games.
+// ago first. A STATE rests seven games: ten to a group and one of each a game, so four of a group are free every day: the five of a game mix anew each time.
 import { keyedRng } from './pw-day.js';
 import { NAMED } from './borderline-near.js';
 import { GROUPS, TIERS, clash, shuffled, stopFor, stateFor } from '../../js/games/borderline/questions.js';
 
 /** a new round never opens with a country of the last REST games · a state rests STATE_REST games */
-export const REST = 10, STATE_REST = 10;
+export const REST = 10, STATE_REST = 7;
 export const EMPTY = Object.freeze({ v: 1, n: 0, r: [], q: [], s: [], day: '', set: null });
 const named = Object.fromEntries(Object.entries(NAMED).map(([k, v]) => [k, new Set(v.split(' '))]));
 /** may `b` come after `a` in one run? (the lab's own rule, and: a's reveal does not write b's name on the map) */

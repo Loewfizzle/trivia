@@ -39,7 +39,7 @@ test('COMING BACK at every single step: before it was shown, while its clock run
     const at = now + 1500; rec = tidy(rec, at); const r = farRun(0), view = { ...viewOf(rec, set), now: at }, ph = land(r, view, 5000), seen = what === 'clock';
     assert.equal(stepOf(r), k, `${what}, step ${k}`); assert.equal([...r.marks.flat(), ...r.smarks.flat()].filter(v => v !== null).length, k <= FIND_AT ? k : k + 4, `every mark at step ${k}`);
     assert.equal(ph, k === FIND_AT ? (seen ? 'fask' : 'fly') : k > FIND_AT ? (seen ? 'ask' : 'hop') : k & 1 || seen ? 'ask' : 'spin');
-    if (seen) { step(r, 5000, () => true, () => true); assert.ok(OPEN.includes(r.phase), 'the question is there at once'); const left = leftOf(r, 5000), full = k === FIND_AT ? 45000 : 8000; assert.ok(Math.abs(left - (full - 1500)) < 60, `its clock went on (${left})`); }
+    if (seen) { step(r, 5000, () => true, () => true); assert.ok(OPEN.includes(r.phase), 'the question is there at once'); const left = leftOf(r, 5000), full = k === FIND_AT ? 45000 : k < FIND_AT && !(k & 1) ? 10000 : 8000; assert.ok(Math.abs(left - (full - 1500)) < 60, `its clock went on (${left})`); }
     if (k < FIND_AT) { const s = r.stops[k >> 1]; assert.equal(s.key, set.w[k >> 1].key); if (k & 1) assert.equal(s.name, set.w[k >> 1].name, 'the capital question names its country'); }
   };
   for (let k = 0; k < STEPS; k++) {
@@ -51,7 +51,7 @@ test('COMING BACK at every single step: before it was shown, while its clock run
 
 test('the judge\'s clock counts when it is the shorter one; a slow reply moves nothing', () => {
   const r = farRun(0); land(r, { ...viewOf(newRun(T0), set), now: T0 }, 0); let t = 0; while (r.phase !== 'q') step(r, t += 50, () => true, () => true); const at = r.at;
-  assert.ok(!clockIs(r, 0, 7600, t + 200)); assert.equal(r.at, at, 'the way there and back is not counted'); assert.ok(clockIs(r, 0, 3000, t)); assert.ok(Math.abs(leftOf(r, t) - 3000) < 1); assert.ok(!clockIs(r, 1, 100, t), 'another step\'s word is not heard');
+  assert.ok(!clockIs(r, 0, 9600, t + 200)); assert.equal(r.at, at, 'the way there and back is not counted'); assert.ok(clockIs(r, 0, 3000, t)); assert.ok(Math.abs(leftOf(r, t) - 3000) < 1); assert.ok(!clockIs(r, 1, 100, t), 'another step\'s word is not heard');
 });
 
 test('ONE GAME: the daily keeps no show, no questions and no judge of its own; what the page loads holds no way to the day\'s answers', () => {

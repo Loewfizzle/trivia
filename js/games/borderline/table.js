@@ -21,11 +21,13 @@ export const onTable = (put, p) => [put[0] * p[0] - put[1] * p[1] + put[2], put[
 export const offTable = (put, q) => { const k = put[0] ** 2 + put[1] ** 2, x = q[0] - put[2], y = q[1] - put[3]; return [(put[0] * x + put[1] * y) / k, (put[0] * y - put[1] * x) / k]; };
 const box = pts => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of pts) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); } return [a, b, c, d]; };
 
-/** THE HANDLES: blank plates in the sea for the four that are too small for a finger even blown up (from north to south) */
-export const HANDLES = Object.freeze(['MA', 'RI', 'CT', 'DE']);
+/** THE OPEN BOX: the camera's lean over it (flatter: each state is as tall as it can be) · the air between it and the header, the panel, the page's sides · how much lower a chosen state stands there */
+const FLAT = 13 * D, AIR = 8; export const LOWER = 0.55;
+/** the mark in the small box's corner · the open box's X (pt): both in the one corner that is only sea */
+export const MARK = 28, CLOSE = 44;
 /**
- * THE LAYOUT: the lower 48 as wide as the page; under them a band — Alaska over Hawaii on the left, the Northeast blown up on the right with its handles. `usa` = usa.json,
- * `view` = { w, h, top, bottom } → { pose, eye, put: { sheet: put }, pt (points of the page a unit of the table), frame, spot (the Northeast on the big map), handles, … }
+ * THE LAYOUT: the lower 48 as wide as the page; under them a band — Alaska over Hawaii on the left, the Northeast's box on the right. `usa` = usa.json, `view` = { w, h, top, bottom } →
+ * { pose, eye, put: { sheet: put }, pt (points of the page a unit of the table), frame (the box), spot (the Northeast on the big map), open (THE BOX OPEN: a layout of its own, the camera on that sheet), … }
  */
 export function layout(usa, view) {
   const { w, h, top, bottom } = view, room = bottom - top, W = Math.min(w, room * 1.05), side = (w - W) / 2, L = { w, h, view, put: { main: [1, 0, 0, 0] }, pose: { ...AT, tilt: LEAN, fov: 30 * D, sy: 0.3, dist: 3, px: 0, py: 0 } }, P = L.pose, S = usa.sheets;
@@ -40,17 +42,25 @@ export function layout(usa, view) {
       const a = unproject(L, (b[0] + b[1]) / 2, (b[2] + b[3]) / 2), z = unproject(L, r.x + r.w / 2, r.y + r.h / 2); k *= g; o = [o[0] + z[0] - a[0], o[1] + z[1] - a[1]];
     }
   };
-  const hs = Math.min(40, Math.max(36, (bh - 12) / HANDLES.length - 4)), hx = ne.x + ne.w - hs - 5;
-  put('ne', { x: ne.x + 8, y: ne.y + 7, w: ne.w - hs - 12, h: ne.h - 14 }, TURN);
+  put('ne', { x: ne.x + 5, y: ne.y + 5, w: ne.w - 10, h: ne.h - 10 }, TURN);
   const lw = ne.x - side - 22, ah = bh * 0.6; put('ak', { x: side + 10, y: by + 2, w: lw, h: ah - 4 }, 0); put('hi', { x: side + 10 + lw * 0.2, y: by + ah + 8, w: lw * 0.72, h: bh - ah - 14 }, 0);
-  // (the handles: a column at the frame's right side, each level with its state as far as the others leave room)
-  const list = HANDLES.map(k => ({ key: k, id: STATES.find(s => s.key === k).id, at: project(L, onTable(L.put.ne, usa.states[k].label)), x: hx, y: 0, s: hs })); const gap = (bh - 10 - hs * list.length) / (list.length - 1);
-  list.forEach((q, i) => { q.y = ne.y + 5 + i * (hs + gap); }); L.handles = list;
   // (the Northeast's own place on the big map: the little frame)
   const n8 = box(STATES.filter(s => usa.states[s.key].ne).flatMap(s => { const b = usa.states[s.key].box; return [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].map(q => project(L, q)); })); L.spot = { x: n8[0] - 2, y: n8[2] - 2, w: Math.min(w - 3, n8[1] + 2) - n8[0] + 2, h: n8[3] - n8[2] + 4 };
   // (the same three on the table itself: a finger is read there, wherever the camera stands)
-  const on = r => { const a = unproject(L, r.x, r.y + r.h), b = unproject(L, r.x + r.w, r.y); return [a[0], a[1], b[0], b[1]]; }; L.pane = on(ne); L.glass = on({ ...ne, w: hx - 3 - ne.x }); list.forEach(q => { q.on = on({ x: q.x, y: q.y, w: q.s, h: q.s }); }); L.band = unproject(L, 0, by)[1]; return L;
+  const on = r => { const a = unproject(L, r.x, r.y + r.h), b = unproject(L, r.x + r.w, r.y); return [a[0], a[1], b[0], b[1]]; }; L.pane = on(ne); L.glass = on(ne); L.band = unproject(L, 0, by)[1]; L.open = opened(L, usa); return L;
 }
+/** the camera over the table at another height + lean, the place `q` of the table on the page at `at`: `s` = { pt, tilt, at } → a layout with that camera */
+export function over(L, q, s) { const P = { ...L.pose, tilt: s.tilt, dist: L.h / 2 / Math.tan(L.pose.fov / 2) / s.pt }, o = { ...L, pose: P, eye: eyeOf(P), pt: s.pt }, a = unproject(o, s.at[0], s.at[1]); P.px += q[0] - a[0]; P.py += q[1] - a[1]; o.eye = eyeOf(P); return o; }
+/** the middle of the Northeast's sheet, on the table: the box grows + shrinks round it */
+export const heartOf = (L, usa) => onTable(L.put.ne, usa.sheets.ne.mid);
+/** THE BOX OPEN: from the header to the panel, as wide as the page; the camera goes to the sheet, nothing is laid out again */
+function opened(L, usa) {
+  const { w, top, bottom } = L.view, h = bottom - top - AIR - 2, W = Math.min(w - AIR * 2, h * 1.05), frame = { x: (w - W) / 2, y: top + 4, w: W, h }, q = heartOf(L, usa), mid = [w / 2, frame.y + h / 2], s = { pt: L.pt * 2, tilt: FLAT, at: [...mid] }; let o = over(L, q, s);
+  for (let i = 0; i < 8; i++) { const b = box(usa.sheets.ne.frame.map(p => project(o, onTable(L.put.ne, p)))); s.pt *= Math.min((W - 12) / (b[1] - b[0]), (h - 12) / (b[3] - b[2])); s.at[0] += mid[0] - (b[0] + b[1]) / 2; s.at[1] += mid[1] - (b[2] + b[3]) / 2; o = over(L, q, s); }
+  return Object.assign(o, { frame, stand: { ...s } });
+}
+/** is that place of the page in a frame (`air`: this much round it too) */
+export const within = (F, x, y, air = 0) => x >= F.x - air && x <= F.x + F.w + air && y >= F.y - air && y <= F.y + F.h + air;
 /** where a state is looked at: on the blown-up sheet for the eight small ones → { sheet, at: [east, north] } */
 export const placeOf = (L, usa, key, p = usa.states[key].label) => { const s = usa.states[key], sheet = s.ne ? 'ne' : s.sheet; return { sheet, at: onTable(L.put[sheet], p) }; };
 /** the camera leans in to one state (the capital question): nearer, lower, the state in the free part of the page */
@@ -83,19 +93,21 @@ export function lens(L, x, y, k) {
 }
 /** who gives way: a small state's ground reaches a few points into its big neighbours' (pt, by its own size on the page) */
 const bonus = (usa, key, pt) => clamp((38 - Math.sqrt(usa.states[key].area) * pt) * 0.55, 0, 9);
-/** a finger at x, y of the page → the state it means (its key), or null (off the map). The nearest one, always: there is no dead spot between two states. `big`: only the big map is meant (the lens is open) */
-export function pick(L, usa, lines, x, y, big = false) {
-  const q = unproject(L, x, y), m = 1 / L.pt, F = L.pane, inNe = !big && q[0] >= F[0] - 4 * m && q[1] <= F[3] + 4 * m && q[0] <= F[2] + 14 * m;
-  if (inNe && q[0] > L.handles[0].on[0] - 5 * m) { const mid = h => Math.abs((h.on[1] + h.on[3]) / 2 - q[1]), h = L.handles.reduce((a, b) => (mid(b) < mid(a) ? b : a)); if (q[1] > h.on[1] - 4 * m && q[1] < h.on[3] + 4 * m) return h.key; }
-  const sheets = big ? ['main'] : inNe ? ['ne'] : q[1] < L.band + 2 * m && q[0] < F[0] - 4 * m ? ['ak', 'hi', 'main'] : ['main']; let best = null, far = 1e9;
+/** IN THE OPEN BOX (pt): how far the two smallest reach into the sea and over their neighbours' borders · how deep inside it Massachusetts stays its own, whoever reaches (Rhode Island lies right under its
+ *  middle) · how far the big ones round the eight step back · farther than SEA from everybody is open sea */
+export const REACH = Object.freeze({ RI: 17, DE: 18 }); export const SEA = 34; const OWN = Object.freeze({ MA: 8 }), BACK = 11;
+/** a finger at x, y of the page → the state it means (its key), or null (off the map). The nearest one, always: there is no dead spot between two states. `on`: 'map' = the lower 48, Alaska, Hawaii (never
+ *  the box) · 'main' = the lower 48 alone (the lens is open) · 'ne' = the open box (`L` = its own layout: L.open) */
+export function pick(L, usa, lines, x, y, on = 'map') {
+  const q = unproject(L, x, y), m = 1 / L.pt, ne = on === 'ne', sheets = ne ? ['ne'] : on === 'map' && q[1] < L.band + 2 * m && q[0] < L.pane[0] - 4 * m ? ['ak', 'hi', 'main'] : ['main']; let best = null, far = 1e9;
   for (const s of sheets) {
     const put = L.put[s], k = Math.hypot(put[0], put[1]) * L.pt, p = offTable(put, q);
     for (const o of lines[s]) {
-      const b = o.box, dx = Math.max(b[0] - p[0], p[0] - b[1], 0), dy = Math.max(b[2] - p[1], p[1] - b[3], 0); if (Math.hypot(dx, dy) * k - 14 > far) continue;
-      const small = usa.states[o.key].ne, d = away(o, p[0], p[1]) * k - (s === 'ne' && !small ? -11 : s === 'main' && small ? 0 : bonus(usa, o.key, k)); if (d < far) { far = d; best = o.key; }
+      const b = o.box, dx = Math.max(b[0] - p[0], p[0] - b[1], 0), dy = Math.max(b[2] - p[1], p[1] - b[3], 0); if (Math.hypot(dx, dy) * k - 16 > far) continue;
+      const small = usa.states[o.key].ne, off = away(o, p[0], p[1]) * k; if (ne && off < -OWN[o.key]) return o.key; const d = off - (ne ? REACH[o.key] || (small ? 0 : -BACK) : s === 'main' && small ? 0 : bonus(usa, o.key, k)); if (d < far) { far = d; best = o.key; }
     }
   }
-  return far < 46 ? best : null;
+  return far < (ne ? SEA : 46) ? best : null;
 }
 /** two pins nearer than this (pt) would be one blob: the picked city's steps aside, straight away from the capital's */
 export const PINS = 20;

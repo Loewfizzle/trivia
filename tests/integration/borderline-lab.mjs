@@ -1,6 +1,6 @@
 // BORDERLINE — THE LAB, LOOKED AT (docs/borderline.md "THE PROOF"): the real page in a real browser, its clock moved by hand (stage.js#play) so every picture is the same moment every
 // time. No emulators, no server: scripts/serve.mjs alone.
-//   node tests/integration/borderline-lab.mjs "<chrome>" [--base http://localhost:5273] [--out <folder>] [--only open,spin,chad,tells,wave,end,sizes,checks] [--size 402x874] [--dsf 3] [--part sizes,names,tags,covers,switch,skips,hidden,context,calm,finger,taps,sound,late]
+//   node tests/integration/borderline-lab.mjs "<chrome>" [--base http://localhost:5273] [--out <folder>] [--only open,spin,chad,tells,wave,end,sizes,checks] [--size 402x874] [--dsf 3] [--part sizes,names,tags,covers,switch,skips,hidden,context,calm,finger,box,near,plates,taps,sound,late]
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -42,6 +42,16 @@ const jobs = {
   async fly() { const g = await open('country=chad&stops=1&seed=a&autoplay=right'); await g.until('fly', null, 200); for (let i = 0; i < 6; i++) { await g.shot(`40-arrival-${i + 1}`); await g.play(430); } await g.close(); },
   async map() { const g = await open('part=america&seed=a'); await g.start(); await g.until('find', null, 900); await g.shot('41-map-empty'); await place(g, 3, []); await g.play(700); await g.shot('42-map-3-placed'); await place(g, 5, [1]); await g.play(700); await g.shot('43-map-5-placed'); await g.close(); },
   async ne() { const g = await open('part=america&seed=a&state=rhodeisland'); await g.start(); await g.until('find', null, 900); await place(g, 5, []); await g.play(700); await g.shot('44-northeast'); await g.close(); },
+  /** THE NORTHEAST'S BOX (--looks a,b): small · growing · open · a state lit under a finger · placed · its reveal, right (r) and wrong (w: Rhode Island picked for it) */
+  async box() {
+    const of = k => g => g.ev(`(async () => { const { project, onTable } = await import('/js/games/borderline/table.js'), s = __bl, L = s.usa().L; return project(L.open, onTable(L.put.ne, s.usaInfo().states.${k}.label)); })()`), key = opt('state', 'connecticut');
+    await Promise.all(opt('looks', 'hologram').split(',').flatMap(l => [true, false].map(async right => {
+      const g = await open(`look=${l}&part=america&seed=${opt('seed', 'a')}&state=${key}`), K = await g.ev(`__bl.run().states.find(q => q.name.toLowerCase().replace(/ /g, '') === '${key}').key`), n = await g.ev(`__bl.run().states.findIndex(q => q.key === '${K}')`), wrong = K === 'RI' ? 'CT' : 'RI', t = right ? K : wrong; await g.start(); await g.until('find', null, 900);
+      if (right) { await g.shot(`${l}-1-small`); } await g.ev(`__bl.name(${n})`); const F = await g.ev('__bl.usa().L.frame'); await g.finger('pointerdown', 1, F.x + 40, F.y + 60, true); await g.finger('pointerup', 1, F.x + 40, F.y + 60, true); if (right) { await g.play(110); await g.shot(`${l}-2-growing`); await g.play(200); await g.shot(`${l}-3-open`); } else await g.play(300);
+      const [x, y] = await of(t)(g); await g.finger('pointerdown', 1, x, y, true); await g.play(260); if (right) await g.shot(`${l}-4-lit`); await g.finger('pointerup', 1, x, y, true); await g.play(330); if (right) await g.shot(`${l}-5-placed`); await g.play(500); await place(g, 5, []); await g.play(600); if (right) await g.shot(`${l}-6-small-placed`);
+      await g.ev('__bl.lock()'); await g.until('show'); await g.play(700 * n + 620); await g.shot(`${l}-7-reveal-${right ? 'right' : 'wrong'}`); if (!right) { await g.play(700 * 5 + 1500 - 700 * n - 620 + 100); await g.shot(`${l}-8-beat-wrong`); } await g.close();
+    })));
+  },
   async reveals() { const g = await open('part=america&seed=a&state=ohio'); await g.start(); await g.until('find', null, 900); await place(g, 5, [1, 3]); await g.play(500); await g.ev('window.__bl.lock()'); await g.until('show', null, 1700); await g.shot('45-reveals-1'); await g.play(2600); await g.shot('46-reveals-all'); await g.until('gold', null, 700); await g.shot('47-gold-wave'); await g.until('hop', null, 700); await g.shot('48-hop'); await g.close(); },
   /** the lens: opened by two fingers, then a finger that rests under it */
   async pinch() { const g = await open('part=america&seed=a&state=tennessee'); await g.start(); await g.until('find', null, 900); await place(g, 2, []); await g.pinch(205, 190, 60, 150); await g.play(900); await g.shot('52-pinched'); await g.finger('pointerdown', 1, 215, 235, true); await g.play(400); await g.shot('53-pinched-aiming'); await g.finger('pointerup', 1, 215, 235, true); await g.play(900); await g.shot('54-placed-and-back'); await g.finger('pointerdown', 1, 215, 235, true); await g.play(900); await g.shot('55-hold'); await g.close(); },

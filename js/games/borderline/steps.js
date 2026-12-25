@@ -2,11 +2,10 @@
 // (the daily: api/_lib/borderline-run.js; later a match) hands out ONE step at a time and tells each answer: what is not known yet is simply empty (a stop without a key, a right answer of −1).
 //   k = the step's number: 0–9 five countries (name it, its capital) · 10 the five states · 11–15 their capitals
 //   next = { k, h, o?, key, name?, c } | { …, find: [five keys] } | { …, at: which state, c } | null (the end) · told = { ok, right, pick, ms, late } | { ok: [five], put, ms, late }
-import { CLOCK, FIND, LONG, createRun, enterAt } from './stop.js';
+import { LONG, FIND_AT, STEPS, limitOf, createRun, enterAt } from './stop.js';
 import { stateBy } from './states.js';
 
-export const FIND_AT = 10, STEPS = 16;
-export const limitOf = k => (k === FIND_AT ? FIND : CLOCK);
+export { FIND_AT, STEPS, limitOf };
 /** a run with nothing in it yet: five stops, five states */
 export const farRun = now => createRun({ far: true, stops: Array.from({ length: 5 }, () => ({ key: null, name: '', capital: '', asks: [null, null] })), states: Array.from({ length: 5 }, (_, i) => ({ key: null, id: 0, name: '', capital: '', cap: i, ask: null })) }, now);
 /** the step a run is at */

@@ -13,18 +13,18 @@ vec3 laid(vec2 p, vec3 ball, float z) {
 vec4 st(float id, int row) { return texelFetch(uSt, ivec2(int(id + 0.5), row), 0); }
 `;
 const FLAT_MOOD = /* glsl */`
-uniform vec2 uFrom; uniform vec4 uWin; uniform float uShow, uSoft;
+uniform vec2 uFrom; uniform vec4 uWin, uPane; uniform float uShow, uSoft; varying vec3 vClip;
 float flatAng(vec2 q) { return length(q - uFrom); }
-/* the blown-up sheet is a window: what lies outside it is not there; without its frame it fades out at the sides */
-float inWindow(vec2 q) { if (uWin.z <= uWin.x) return 1.0; vec2 w = vec2(mix(0.004, 0.075, uSoft)), a = smoothstep(vec2(0.0), w, q - uWin.xy), b = smoothstep(vec2(0.0), w, uWin.zw - q); return a.x * a.y * b.x * b.y; }
+/* the blown-up sheet is a window: what lies outside it is not there; without its frame it fades out at the sides. While its frame stands on the page (uPane, −1 … 1) that is the window, to the pixel */
+float inWindow(vec2 q) { if (uPane.z > uPane.x) { vec2 n = vClip.xy / vClip.z; return step(uPane.x, n.x) * step(n.x, uPane.z) * step(uPane.y, n.y) * step(n.y, uPane.w); } if (uWin.z <= uWin.x) return 1.0; vec2 w = vec2(mix(0.004, 0.075, uSoft)), a = smoothstep(vec2(0.0), w, q - uWin.xy), b = smoothstep(vec2(0.0), w, uWin.zw - q); return a.x * a.y * b.x * b.y; }
 `;
 /** THE LAND: the glass plates as they lie (uPart 0), their sides (1), and the states that stand up: tops (2) + walls (3) */
 export const LAND_V = SHARED + PLACE + /* glsl */`
-attribute vec2 aP; attribute vec3 aX; attribute float aId; attribute vec4 aW; uniform float uPart, uSlab; varying vec2 vP, vQ; varying vec3 vX, vN; varying float vUp; flat varying vec4 vA, vB; flat varying float vId; flat varying vec3 vHot;
+attribute vec2 aP; attribute vec3 aX; attribute float aId; attribute vec4 aW; uniform float uPart, uSlab; varying vec2 vP, vQ; varying vec3 vX, vN, vClip; varying float vUp; flat varying vec4 vA, vB; flat varying float vId; flat varying vec3 vHot;
 void main() {
   vec2 p = uMid.xy + aP * uMid.z; vA = st(aId, 0); vB = st(aId, 1); vId = aId; vHot = mix(uHot, uPale, st(aId, 2).x); vP = p; vQ = onTable(p); vX = aX; vUp = aW.z; float z = uPart < 0.5 ? 0.0 : uPart < 1.5 ? -uSlab * (1.0 - aW.z) : uHigh * vA.x * (uPart < 2.5 ? 1.0 : aW.z);
   vec2 n = vec2(uPut.x * aW.x - uPut.y * aW.y, uPut.y * aW.x + uPut.x * aW.y); vN = normalize(uFE * n.x + uFN * n.y + uFT * 0.0001);
-  gl_Position = uPart > 1.5 && vA.x < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : uVP * vec4(laid(p, aX, z), 1.0);
+  gl_Position = uPart > 1.5 && vA.x < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : uVP * vec4(laid(p, aX, z), 1.0); vClip = gl_Position.xyw;
 }`;
 export const LAND_F = SHARED + DRAW + FLAT_MOOD + /* glsl */`
 varying vec2 vP, vQ; varying vec3 vX, vN; varying float vUp; flat varying vec4 vA, vB; flat varying float vId; flat varying vec3 vHot;
@@ -67,12 +67,12 @@ void main() {
 export const RIB_V = SHARED + PLACE + FLAT_MOOD + /* glsl */`
 attribute vec4 aA, aB, aXA, aXB, aIds; uniform vec2 uRes; uniform vec4 uCur; uniform vec3 uRimC, uHollowA, uHollowB; uniform float uKind, uWide, uThin, uDash, uGlow; varying vec2 vQ; varying float vSide, vWide, vLen, vAlong, vFade, vDash; varying vec3 vCol;
 void main() {
-  vQ = vec2(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vSide = vWide = vLen = vAlong = vFade = vDash = 0.0; vCol = vec3(0.0); if (aA.z < 0.5) return; vec4 s0 = st(aIds.x, 0), s1 = st(aIds.y, 0); float e = position.x, side = position.y, z = 0.0008, w = uWide * uThin, show = uShow;
+  vQ = vec2(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vSide = vWide = vLen = vAlong = vFade = vDash = 0.0; vCol = vec3(0.0); vClip = gl_Position.xyw; if (aA.z < 0.5) return; vec4 s0 = st(aIds.x, 0), s1 = st(aIds.y, 0); float e = position.x, side = position.y, z = 0.0008, w = uWide * uThin, show = uShow;
   if (uKind < 0.5) { float coast = aIds.y < 0.5 ? 1.0 : 0.0; w *= mix(1.0, 1.35, coast); show *= mix(0.74, 1.0, coast); } else if (uKind < 1.5) { z = uHigh * s0.x + 0.0006; show *= min(1.0, s0.x * 3.0); if (uCur.x > 0.5 && abs(aIds.x - uCur.x) > 0.5) { show *= 0.5; w *= 0.6; } } else { show *= s0.w; z = uHigh * s0.x + 0.0016; } if (show < 0.004) return;
   vec2 pa = uMid.xy + aA.xy / 32767.0 * uMid.z, pb = uMid.xy + aB.xy / 32767.0 * uMid.z, q = onTable(mix(pa, pb, e)); vec4 ca = uVP * vec4(laid(pa, aXA.xyz, z), 1.0), cb = uVP * vec4(laid(pb, aXB.xyz, z), 1.0); if (ca.w < 0.0004 || cb.w < 0.0004) return;
   float a = flatAng(q), md = moodAt(a), cr = crest(a), lime = limeAt(a), lit = uKind < 0.5 ? max(s0.z, s1.z) : 0.0; w *= 1.0 + 0.7 * min(1.0, cr + lime + lit);
   vec2 sa = ca.xy / ca.w * uRes * 0.5, sb = cb.xy / cb.w * uRes * 0.5, d = sb - sa; float l = length(d); d = l > 0.0001 ? d / l : vec2(1.0, 0.0); float half_ = w * 0.5 + 0.9;
-  vec4 c = e < 0.5 ? ca : cb; vec2 off = vec2(-d.y, d.x) * side * half_ + d * (e < 0.5 ? -half_ : half_); gl_Position = c + vec4(off / uRes * 2.0 * c.w, 0.0, 0.0);
+  vec4 c = e < 0.5 ? ca : cb; vec2 off = vec2(-d.y, d.x) * side * half_ + d * (e < 0.5 ? -half_ : half_); gl_Position = c + vec4(off / uRes * 2.0 * c.w, 0.0, 0.0); vClip = gl_Position.xyw;
   vSide = side * half_; vWide = w * 0.5; vLen = l; vAlong = e < 0.5 ? -half_ : l + half_; vFade = show; vQ = q; vDash = (e < 0.5 ? aA.w : aA.w + length(aB.xy - aA.xy)) * uDash;
   vCol = mix(uLineA, uLineB, md); vCol = mix(vCol, uCrestC, min(1.0, cr)); vCol = mix(vCol, uHot, min(1.0, lime * 0.9)); vCol = mix(vCol, uLitC, lit); if (uKind > 0.5) vCol = uKind > 1.5 ? uPickC : uCur.x > 0.5 && abs(aIds.x - uCur.x) > 0.5 ? mix(uHot, uPale, st(aIds.x, 2).x) : mix(uRimC, mix(uHollowA, uHollowB, md), st(aIds.x, 2).x * (1.0 - st(aIds.x, 0).y)); if (uGlow > 0.5) vCol *= 1.0 - paperAt(md);      /* (a capital is asked: only its state keeps the white edge) */
 }`;
@@ -84,8 +84,12 @@ void main() {
   gl_FragColor = vec4(vCol * a * (uGlow > 0.5 ? uGlowBy : 1.0), uGlow > 0.5 ? 0.0 : a);
 }`;
 /** THE TABLE under it: a fine grid in the dark, brighter near the land's middle; the gold wave rolls over it too */
-export const TABLE_V = 'precision highp float; uniform mat4 uVP; uniform vec3 uFT, uFE, uFN; varying vec2 vQ; void main() { vQ = position.xy * 3.0; gl_Position = uVP * vec4(uFT * 0.965 + uFE * vQ.x + uFN * vQ.y, 1.0); }';
+export const TABLE_V = 'precision highp float; uniform mat4 uVP; uniform vec3 uFT, uFE, uFN; uniform float uDeepAt; varying vec2 vQ; varying vec3 vClip; void main() { vQ = position.xy * 3.0; gl_Position = uVP * vec4(uFT * uDeepAt + uFE * vQ.x + uFN * vQ.y, 1.0); vClip = gl_Position.xyw; }';
 export const TABLE_F = SHARED + FLAT_MOOD + /* glsl */`
 varying vec2 vQ; uniform vec2 uHeart; uniform float uStep;
 float lines(float s, float wide) { vec2 g = vQ / s, w = fwidth(g), d = abs(fract(g - 0.5) - 0.5) / max(w, vec2(1e-6)); return 1.0 - smoothstep(wide * 0.5 - 0.5, wide * 0.5 + 0.7, min(d.x, d.y)); }
 void main() { float a = flatAng(vQ), md = moodAt(a), cr = crest(a), near = exp(-pow(length((vQ - uHeart) * vec2(1.0, 0.8)) / 0.62, 2.0)); vec3 A = mix(uAirA, uAirB, md); float k = (near * 0.115 + lines(uStep, 1.3) * (0.05 + 0.16 * near) + lines(uStep * 5.0, 1.6) * (0.06 + 0.14 * near)) * uHow.z, pp = paperAt(md); vec3 c = A * k + mix(uEdgeA, uLineB, 0.8) * cr * (0.06 + 0.3 * lines(uStep, 1.3)) + uHot * limeAt(a) * 0.06; gl_FragColor = vec4(c, pp * k) * uShow; }`;
+/** THE BOX's OWN GROUND (it lies on TABLE_V too): the look's sea, solid, right behind the Northeast's sheet and over all the rest — nothing that stands on the big map reaches through it */
+export const PANE_F = SHARED + FLAT_MOOD + /* glsl */`
+varying vec2 vQ;
+void main() { float a = inWindow(vQ) * uShow; if (a < 0.004) discard; gl_FragColor = vec4(mix(uSeaA, uSeaB, moodAt(flatAng(vQ))) * a, a); gl_FragDepth = 1.0; }`;

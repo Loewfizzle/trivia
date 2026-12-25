@@ -3,15 +3,19 @@
 //   open → [ spin → look → drop → ask → q → held → tell → turn → ask → q → held → tell ] × countries
 //        → fly → fask → find → fheld → show → gold → [ hop → ask → q → held → tell ] × states → home → end
 // A RUN JUDGED ELSEWHERE (`far`: steps.js, the daily's server) knows only the step it is at: `held` / `fheld` stay until the verdict is there (`told`). Everything else is the same run.
-// THE CLOCK runs in `q` (8 s) and `find` (45 s for all five) only: never in an animation. A page that was away (a gap of a second or more between two frames): a question's clock kept
+// THE CLOCK runs in `q` (10 s for a country's name, 8 s for a capital) and `find` (45 s for all five) only: never in an animation. A page that was away (a gap of a second or more between two frames): a question's clock kept
 // running — past its end it is settled with what is there, shown from its start; an animation waits where it was. No question ever begins unseen.
-export const CLOCK = 8000, FIND = 45000, PULSE = 3000, HOLD = 300, GAP = 1000, SKIP_AFTER = 200;
+export const CLOCK = 8000, NAME = 10000, FIND = 45000, PULSE = 3000, HOLD = 300, GAP = 1000, SKIP_AFTER = 200;
+/** THE SIXTEEN STEPS: 0–9 five countries (name it, its capital) · 10 the five states · 11–15 their capitals. THE ONE RULE of how long a step's clock is: the lab, the daily's page and the server ask here */
+export const FIND_AT = 10, STEPS = 16, limitOf = k => (k === FIND_AT ? FIND : k < FIND_AT && !(k & 1) ? NAME : CLOCK);
 /** a state's reveal: a right one, a miss (time to read two names) · then a beat to look at all five */
 export const EACH = Object.freeze({ right: 700, miss: 1500, beat: 1500 });
 /** what each step takes. THE CASINO SPIN (first / middle / last: casino.js), then a look at the whole globe, then the drop · `named`: a right country, with its neighbours' names · `fask`: the five names stand there before their clock starts */
 export const LONG = Object.freeze({ spin: { first: 3500, hop: 1900, last: 2800 }, look: 900, drop: 1900, ask: 380, turn: 2100, right: 1500, named: 2500, wrong: 4000, fly: 2500, fask: 1100, gold: 2000, hop: { first: 1500, then: 800 }, home: 1900 });
 export const kindOf = (i, n) => (i === 0 ? 'first' : i === n - 1 ? 'last' : 'hop');
-const CLOCKED = { q: CLOCK, find: FIND };
+const CLOCKED = ['q', 'find'], FINDING = ['fly', 'fask', 'find', 'fheld', 'show'];
+/** the clock of the question a run is at (on the way to a capital: that one's) */
+export const clockOf = r => limitOf(FINDING.includes(r.phase) ? FIND_AT : r.leg ? FIND_AT + 1 : r.phase === 'turn' ? 1 : r.q);
 
 /** `deck` = { stops, states } (questions.js#deal). marks = [first half, second half] per country, then per state; used = the answering time (ms) */
 export function createRun({ stops = [], states = [], far = false }, now = 0) {
@@ -28,7 +32,7 @@ export const askOf = r => (r.leg ? stateNow(r).ask : r.stops[r.i].asks[r.q]);
 export function longOf(r) {
   switch (r.phase) {
     case 'spin': return LONG.spin[kindOf(r.i, r.stops.length)];
-    case 'q': case 'find': return CLOCKED[r.phase]; case 'held': case 'fheld': return HOLD; case 'tell': return !r.ok ? LONG.wrong : r.leg || r.q ? LONG.right : LONG.named;
+    case 'q': case 'find': return clockOf(r); case 'held': case 'fheld': return HOLD; case 'tell': return !r.ok ? LONG.wrong : r.leg || r.q ? LONG.right : LONG.named;
     case 'show': return toldAt(r, r.states.length) + EACH.beat; case 'hop': return r.j ? LONG.hop.then : LONG.hop.first;
     case 'open': case 'end': return Infinity; default: return LONG[r.phase];
   }
@@ -43,7 +47,7 @@ function next(r, at, ready, resting) {
     case 'look': return enter(r, 'drop', at);
     case 'drop': r.q = 0; return enter(r, 'ask', at);
     case 'ask': return enter(r, 'q', at);
-    case 'q': return settle(r, -1, CLOCK, at);
+    case 'q': return settle(r, -1, clockOf(r), at);
     case 'held': return r.far && !r.told ? null : enter(r, 'tell', at);
     case 'tell':
       if (r.leg) { if (r.j + 1 >= r.states.length) return enter(r, 'home', at); r.j++; return enter(r, 'hop', at); }
@@ -66,7 +70,7 @@ function next(r, at, ready, resting) {
 function fly(r, at, ready) { if (ready && !ready('usa')) return null; r.leg = 1; r.j = 0; r.q = 1; return enter(r, 'fly', at); }
 const within = (ms, most) => Math.round(Math.max(0, Math.min(most, ms)));
 function settle(r, pick, ms, at) {
-  r.pick = pick; r.late = pick < 0; r.ok = !r.far && pick === askOf(r).right; const used = within(ms, CLOCK);
+  r.pick = pick; r.late = pick < 0; r.ok = !r.far && pick === askOf(r).right; const used = within(ms, clockOf(r));
   const m = r.far ? [] : r.leg ? r.smarks[r.order[r.j]] : r.marks[r.i]; if (r.leg) { m[1] = r.ok; r.sused[r.order[r.j]] = used; } else { m[r.q] = r.ok; r.used[r.i][r.q] = used; }
   return enter(r, 'held', at);
 }
@@ -76,7 +80,7 @@ function rest(r, key) { const f = r.find, on = key ? f.put.indexOf(key) : -1; if
 /** once a frame → the steps that began since the last one (usually none). `resting` = the state a finger is on right now (its key), or null */
 export function step(r, now, ready = null, resting = null) {
   const gap = now - r.last, away = gap >= GAP, began = []; r.last = now;
-  if (away && !CLOCKED[r.phase]) { r.wait = false; if (longOf(r) !== Infinity) r.at += gap; return began; }
+  if (away && !CLOCKED.includes(r.phase)) { r.wait = false; if (longOf(r) !== Infinity) r.at += gap; return began; }
   while (now - r.at >= longOf(r)) {
     const end = r.at + longOf(r), p = next(r, away || r.wait ? now : end, ready, away ? null : resting);      // (a step that had to wait for its map begins when it came, never in the past)
     r.wait = !p; if (!p) break;
@@ -94,7 +98,7 @@ export function start(r, now, ready = null) {
 /** an answer: only while the clock runs; it locks at once → true */
 export function answer(r, i, now) {
   if (r.phase !== 'q' || !(i >= 0 && i < askOf(r).choices.length)) return false;
-  const ms = now - r.at; if (ms >= CLOCK) return false;
+  const ms = now - r.at; if (ms >= clockOf(r)) return false;
   r.last = now; settle(r, i, ms, now); return true;
 }
 
@@ -129,9 +133,8 @@ export function skip(r, now, ready = null) {
 /** the clock on the screen: ms left (full before it starts, what was left once it is locked) */
 export function leftOf(r, now) {
   if (r.phase === 'find') return Math.max(0, FIND - (now - r.at)); if (r.phase === 'fask' || r.phase === 'fly') return FIND; if (r.phase === 'fheld' || r.phase === 'show') return FIND - r.find.used;
-  return r.phase === 'q' ? Math.max(0, CLOCK - (now - r.at)) : r.phase === 'held' || r.phase === 'tell' ? CLOCK - (r.leg ? r.sused[r.order[r.j]] : r.used[r.i][r.q]) : CLOCK;
+  const all = clockOf(r); return r.phase === 'q' ? Math.max(0, all - (now - r.at)) : r.phase === 'held' || r.phase === 'tell' ? all - (r.leg ? r.sused[r.order[r.j]] : r.used[r.i][r.q]) : all;
 }
-export const clockOf = r => (['fly', 'fask', 'find', 'fheld', 'show'].includes(r.phase) ? FIND : CLOCK);
 /** how far into the step, 0 … 1 */
 export const partOf = (r, now) => { const l = longOf(r); return l === Infinity ? 0 : Math.max(0, Math.min(1, (now - r.at) / l)); };
 /** THE SCORE: { right, of, ms, rows: [countries, capitals, states, state capitals] (each: five true / false, or empty) } */

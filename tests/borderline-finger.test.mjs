@@ -2,7 +2,7 @@
 // reveals' own lengths. All pure: js/games/borderline/finger.js + stop.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createFingers, LENS, ZOOM, REST } from '../js/games/borderline/finger.js';
+import { createFingers, createBox, LENS, ZOOM, REST, GROW, STAND } from '../js/games/borderline/finger.js';
 import { STATES } from '../js/games/borderline/states.js';
 import { deal } from '../js/games/borderline/questions.js';
 import { createRun, step, start, tapState, choose, lockIn, skip, shownOf, toldAt, longOf, leftOf, FIND, EACH, LONG } from '../js/games/borderline/stop.js';
@@ -27,6 +27,20 @@ test('THE PINCH opens the lens round the middle of the fingers, twice as near, a
   two(F, 60); spread(F, 66); F.up(1); F.up(2); assert.ok(!F.open, 'two fingers that did not spread open nothing'); two(F, 60); spread(F, 90); F.up(1, false); F.up(2, false); assert.ok(F.open, 'the phone took them: what they had opened stays');
   const C = createFingers(); two(C, 60); spread(C, 64); assert.equal(C.want(0, true), 1); spread(C, 80); assert.equal(C.want(0, true), ZOOM, 'reduced motion: it jumps');
   const H = createFingers(); H.down(1, 200, 250, 0, 'map', true); H.near = LENS; H.down(2, 260, 250, 900); assert.equal(H.want(900), LENS, 'from a resting finger: it goes on from there'); H.up(2); H.up(1); assert.ok(!H.open); H.near = LENS; two(H, 60); spread(H, 80); H.up(1); assert.ok(H.open); H.up(2);
+});
+test('THE NORTHEAST\'S BOX: the first touch only opens it, a tap, a hold or a pinch alike; in it one finger aims, two do nothing; the big map\'s lens and the box are never open together', () => {
+  const F = createFingers(); assert.equal(F.down(1, 300, 400, 0, 'box', true), true, 'it opens as the finger comes down'); assert.equal(F.aim, null); assert.equal(F.want(9000), 1, 'no lens'); F.move(1, 200, 300); assert.equal(F.aim, null, 'sliding on means nothing'); assert.equal(F.up(1), false, 'and lifting it places nothing');
+  assert.equal(F.down(1, 300, 400, 0, 'box', true), true); assert.equal(F.down(2, 340, 420, 5, 'sheet'), false); assert.equal(F.pinch, null, 'a pinch on it: the same'); F.move(2, 390, 480); assert.equal(F.want(50), 1); assert.equal(F.up(1), false); assert.equal(F.up(2), false);
+  assert.equal(F.down(3, 200, 300, 0, 'sheet', true), false); assert.ok(F.aim && !F.aim.main); assert.equal(F.want(9000), 1, 'a finger that rests in it: no lens'); F.move(3, 210, 310); assert.equal(F.up(3), true);
+  F.down(1, 200, 300, 0, 'sheet', true); F.down(2, 260, 300, 5, 'sheet'); assert.equal(F.pinch, null); assert.equal(F.up(1) || F.up(2), false); F.down(1, 200, 300, 0, 'off', true); assert.equal(F.up(1), false, 'while it moves: nothing');
+  assert.equal(F.down(1, 60, 100, 0, 'map', true), false); assert.equal(F.down(2, 300, 400, 5, 'box'), false, 'a second finger on it opens nothing'); assert.equal(F.up(1) || F.up(2), false);
+  two(F, 60); spread(F, 130); F.up(1); F.up(2); assert.ok(F.open); assert.equal(F.down(1, 300, 400, 0, 'box', true), true); assert.ok(!F.open && F.want(0) === 1, 'the lens goes as the box opens'); F.up(1);
+});
+test('IT OPENS AND SHUTS in a quarter of a second; a placed state stands 0.4 s, then it goes by itself; lifting one or choosing another name keeps it open; never under a finger', () => {
+  const B = createBox(); assert.equal(GROW, 250); assert.equal(STAND, 400); assert.ok(!B.on && !B.ready(1e6) && !B.goes(1e6, false)); assert.ok(B.open(1000)); assert.ok(!B.open(1010), 'once'); assert.ok(!B.ready(1000 + GROW - 1) && B.ready(1000 + GROW)); assert.ok(Math.abs(B.leg(1125) - 0.5) < 1e-9);
+  B.did('place', 2000); assert.ok(!B.goes(2000 + STAND - 1, false) && !B.goes(2000 + STAND, true) && B.goes(2000 + STAND, false)); B.did('lift', 2100); assert.ok(!B.goes(9e5, false), 'lifted: it stays'); B.did('swap', 3000); B.stay(); assert.ok(!B.goes(9e5, false), 'another name: it stays'); B.did(null, 3000); assert.ok(!B.goes(9e5, false));
+  B.did('place', 4000); assert.ok(B.shut(4400)); assert.ok(!B.on && !B.ready(4401) && B.leg(4650) === 1 && !B.shut(4500) && !B.goes(9e5, false)); B.did('place', 5000); assert.ok(!B.goes(9e5, false), 'a state placed on the big map moves nothing');
+  B.open(6000); B.clear(); assert.ok(!B.on && B.leg(6001) === 1, 'a resize, a page that is left: shut, at once'); const C = createBox(true); C.open(10); assert.ok(C.ready(10), 'reduced motion: a cut'); C.shut(20); assert.equal(C.leg(20), 1);
 });
 test('THE FIRST FINGER of a new touch forgets whatever was left over (a lift that never came)', () => { const F = createFingers(); F.down(1, 1, 1, 0, 'map', true); F.down(2, 9, 9, 0); F.down(7, 50, 50, 99, 'map', true); assert.equal(F.count(), 1); assert.equal(F.up(7), true); });
 

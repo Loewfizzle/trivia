@@ -2,6 +2,8 @@
 // their middle and stays), and nothing is ever placed until every finger is up and a new one comes. The stage hands in what the phone said; this says what it means.
 /** how near the map comes: while one finger rests on it · once two have opened it */
 export const LENS = 1.8, ZOOM = 2, REST = 170;
+/** THE BOX (the Northeast's): how long it grows + shrinks · how long a state that was placed in it stands there before it goes by itself */
+export const GROW = 250, STAND = 400;
 /** a pinch that opened it this far stays open; one that closed it this far shuts it */
 const OPENS = 1.18, SHUTS = 1.72;
 export function createFingers() {
@@ -10,13 +12,14 @@ export function createFingers() {
     open: false, x: 0, y: 0, k: 1, near: 1,
     /** the one finger that aims: { id, x, y, since, main (it came down on the big map) } or null */
     aim: null, blocked: false, pinch: null,
-    /** a finger comes down: `on` = 'map' (the big one), 'side' (the Northeast's box, Alaska, Hawaii), 'off' (a button, the header) */
+    /** a finger comes down: `on` = 'map' (the big one), 'side' (Alaska, Hawaii), 'sheet' (in the open box), 'off' (a button, the header, a box that is still moving), 'box' (the small box) → true: THE BOX OPENS.
+     *  That first touch only opens it, whatever it turns into (a tap, a hold, a pinch): nothing it does is meant until every finger is up */
     down(id, x, y, at, on = 'map', first = false) {
       if (first) F.clear();      // (the phone's own first finger: whatever was left over from before is gone)
-      down.set(id, { x, y, on }); if (down.size > 1) { F.aim = null; F.blocked = true; }
-      if (down.size === 1 && !F.blocked && on !== 'off') F.aim = { id, x, y, since: at, main: on === 'map' };
+      const opens = on === 'box' && !down.size && !F.blocked; down.set(id, { x, y, on }); if (down.size > 1 || on === 'box' || on === 'off') { F.aim = null; F.blocked = true; } if (opens) { F.shut(); return true; }
+      if (down.size === 1 && !F.blocked) F.aim = { id, x, y, since: at, main: on === 'map' };
       if (down.size === 2) { const [a, b] = [...down.values()], x_ = (a.x + b.x) / 2, y_ = (a.y + b.y) / 2; if (a.on === 'map' && b.on === 'map') { F.pinch = { d: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)), from: F.open ? ZOOM : F.near }; if (!F.open) { F.x = x_; F.y = y_; } F.k = F.pinch.from; } }
-      if (down.size > 2) end();
+      if (down.size > 2) end(); return false;
     },
     move(id, x, y) {
       const p = down.get(id); if (!p) return; p.x = x; p.y = y; if (F.aim && F.aim.id === id) { F.aim.x = x; F.aim.y = y; }
@@ -38,4 +41,23 @@ export function createFingers() {
   const opened = () => F.k > (F.open ? SHUTS : Math.max(OPENS, F.pinch.from * 1.08));
   function end() { if (!F.pinch) return; F.open = opened(); F.pinch = null; F.k = F.open ? ZOOM : 1; }
   return F;
+}
+/** THE BOX OF THE NORTHEAST, open or shut (docs/borderline.md "PLAYING AMERICA"). It never opens by itself. `leg(now)` = how far the way it is on has gone (0 … 1); the stage draws it */
+export function createBox(calm = false) {
+  let at = -1e9, due = 0; const B = {
+    on: false,
+    leg: now => (calm ? 1 : Math.max(0, Math.min(1, (now - at) / GROW))),
+    /** it stands open: fingers mean something in it */
+    ready: now => B.on && B.leg(now) >= 1,
+    open(now) { if (B.on) return false; B.on = true; at = now; due = 0; return true; },
+    shut(now) { if (!B.on) return false; B.on = false; at = now; due = 0; return true; },
+    /** something was tapped in it: a state placed (or two changed places) stands a moment, then the box goes; a lifted one keeps it open */
+    did(what, now) { if (B.on && what) due = what === 'lift' ? 0 : now + STAND; },
+    /** the player goes on in it (a name chosen in the panel): it stays */
+    stay() { due = 0; },
+    /** once a frame → true: it is time to go (never under a finger) */
+    goes: (now, busy) => B.on && due > 0 && now >= due && !busy,
+    /** shut, at once (another size, the page is left, a new run) */
+    clear() { B.on = false; at = -1e9; due = 0; },
+  }; return B;
 }

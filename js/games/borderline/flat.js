@@ -1,9 +1,9 @@
 // BORDERLINE — THE FLAT MAP, DRAWN (docs/borderline.md "THE AMERICA MAP"): usa.bin → the GPU's things, four sheets with the same shaders. It decides nothing: how high, how full, how lit
 // each state is stands in `st` (stage.js fills it), where the sheets lie comes from table.js.
 import * as THREE from 'three';
-import { LAND_V, LAND_F, RIB_V, RIB_F, TABLE_V, TABLE_F } from './glsl-flat.js';
+import { LAND_V, LAND_F, RIB_V, RIB_F, TABLE_V, TABLE_F, PANE_F } from './glsl-flat.js';
 import { WIDTH } from './look.js';
-import { T, E, N, HIGH, SLAB } from './table.js';
+import { T, E, N, HIGH, SLAB, LOWER } from './table.js';
 
 const v3 = a => new THREE.Vector3(...a), U = v => ({ value: v }), still = m => { m.frustumCulled = false; m.matrixAutoUpdate = false; return m; };
 /** the borders → one instance a segment: A + the next point: x y, on?, how far along · the same on the globe · the two states */
@@ -17,15 +17,16 @@ export async function createFlat(G, mat, usa, { ADD, OVER, tex, renderer, rest }
   const st = new Float32Array(64 * 3 * 4), stT = new THREE.DataTexture(st, 64, 3, THREE.RGBAFormat, THREE.FloatType); stT.magFilter = stT.minFilter = THREE.NearestFilter;
   for (const s of Object.values(usa.info.states)) st.set([s.c[0], s.c[1], s.e, s.deep], (64 + s.id) * 4); stT.needsUpdate = true;
   const sq = tex(usa.sdf), city = tex(usa.lights, { mips: true }); renderer.initTexture(sq); renderer.initTexture(city);
-  const F = { uFT: U(v3(T)), uFE: U(v3(E)), uFN: U(v3(N)), uFlat: U(0), uHigh: U(HIGH), uSlab: U(SLAB), uSt: U(stT), uSq: U(sq), uCity: U(city), uCityAt: U(new THREE.Vector4(...usa.info.lights)), uCur: U(new THREE.Vector4(0, 0, 0, 0)), uCap: U(new THREE.Vector2()), uAct: U([0, 0, 0, 0, 0, 0]), uPitch: U(0.0088), uKick: U(0), uFrom: U(new THREE.Vector2()), uHeart: U(new THREE.Vector2()), uStep: U(0.034), uSoft: U(1),
+  const F = { uFT: U(v3(T)), uFE: U(v3(E)), uFN: U(v3(N)), uFlat: U(0), uHigh: U(HIGH), uSlab: U(SLAB), uSt: U(stT), uSq: U(sq), uCity: U(city), uCityAt: U(new THREE.Vector4(...usa.info.lights)), uCur: U(new THREE.Vector4(0, 0, 0, 0)), uCap: U(new THREE.Vector2()), uAct: U([0, 0, 0, 0, 0, 0]), uPitch: U(0.0088), uKick: U(0), uFrom: U(new THREE.Vector2()), uHeart: U(new THREE.Vector2()), uStep: U(0.034), uSoft: U(1), uDeepAt: U(0.965),
     uLamp: U(v3([0, 1, 2].map(i => -0.62 * E[i] - 0.70 * N[i] + 0.35 * T[i])).normalize()) };
   const strip = new THREE.BufferGeometry(); strip.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3)); strip.setIndex([0, 1, 2, 0, 2, 3]);
   const gone = [strip, stT, sq, city], day = [], night = [], sheets = {}, W = { ground: U(2), rim: U(2), pick: U(3) };
-  const table = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(TABLE_V, TABLE_F, { ...F, uShow: U(0), uWin: U(new THREE.Vector4()) }, { ...OVER, side: THREE.DoubleSide }))); gone.push(table.geometry); day.push([0, table]);
+  const table = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(TABLE_V, TABLE_F, { ...F, uShow: U(0), uWin: U(new THREE.Vector4()), uPane: U(new THREE.Vector4()) }, { ...OVER, side: THREE.DoubleSide }))); gone.push(table.geometry); day.push([0, table]);
+  let pane = null;
   const ribbon = r => { const g = new THREE.InstancedBufferGeometry(); g.index = strip.index; g.setAttribute('position', strip.attributes.position); const a = new THREE.InstancedInterleavedBuffer(r.A, 4), b = new THREE.InstancedInterleavedBuffer(r.B, 4), i = new THREE.InstancedInterleavedBuffer(r.I, 4); g.setAttribute('aA', new THREE.InterleavedBufferAttribute(a, 4, 0)); g.setAttribute('aB', new THREE.InterleavedBufferAttribute(a, 4, 4)); g.setAttribute('aXA', new THREE.InterleavedBufferAttribute(b, 4, 0, true)); g.setAttribute('aXB', new THREE.InterleavedBufferAttribute(b, 4, 4, true)); g.setAttribute('aIds', new THREE.InterleavedBufferAttribute(i, 4, 0)); g.instanceCount = r.n - 1; gone.push(g); return g; };
   for (const [name, D] of Object.entries(usa.sheets)) {
     await rest();
-    const info = usa.info.sheets[name], own = { uPut: U(new THREE.Vector4(1, 0, 0, 0)), uMid: U(new THREE.Vector4(info.mid[0], info.mid[1], info.half, name === 'ne' ? 1 : 0)), uWin: U(new THREE.Vector4()), uShow: U(0), uSheet: U(name === 'ak' ? 1 : name === 'hi' ? 2 : 0), uThin: U(name === 'ak' || name === 'hi' ? 0.72 : 1) }, n = D.v.length / 2, R = info.rings;
+    const info = usa.info.sheets[name], own = { uPut: U(new THREE.Vector4(1, 0, 0, 0)), uMid: U(new THREE.Vector4(info.mid[0], info.mid[1], info.half, name === 'ne' ? 1 : 0)), uWin: U(new THREE.Vector4()), uPane: U(new THREE.Vector4()), uShow: U(0), uSheet: U(name === 'ak' ? 1 : name === 'hi' ? 2 : 0), uThin: U(name === 'ak' || name === 'hi' ? 0.72 : 1) }, n = D.v.length / 2, R = info.rings;
     const top = new THREE.BufferGeometry(); top.setAttribute('aP', new THREE.BufferAttribute(D.v, 2, true)); top.setAttribute('aX', new THREE.BufferAttribute(D.x, 3, true)); top.setAttribute('aId', new THREE.BufferAttribute(D.i, 1)); top.setAttribute('aW', new THREE.BufferAttribute(new Int8Array(n * 4).fill(1), 4)); top.setIndex(new THREE.BufferAttribute(D.f, 1));
     // the walls: every ring's points twice (low, high). An edge that two rings of ONE state share (Washington, D.C. in Maryland) is no edge
     const edge = new Map(), at = (o, m, k) => o + (k % m + m) % m, key = (a, b) => { const p = `${D.v[a * 2]},${D.v[a * 2 + 1]}`, q = `${D.v[b * 2]},${D.v[b * 2 + 1]}`; return p < q ? `${p}|${q}` : `${q}|${p}`; }; let o = 0;
@@ -49,14 +50,16 @@ export async function createFlat(G, mat, usa, { ADD, OVER, tex, renderer, rest }
     const solid = { ...OVER, side: THREE.DoubleSide, depthTest: true, depthWrite: true }, z = name === 'ne' ? 1 : 0;      // (the Northeast lies over everything: drawn after the big map)
     day.push([1 + z * 6, land(wall, 1, 0, solid)], [2 + z * 6, land(top, 0, 0, solid)], [3 + z * 6, rib(lineG, 0, 0, W.ground, 1)], [4 + z * 6, land(wall, 3, 0, solid)], [5 + z * 6, land(top, 2, 0, solid)], [6 + z * 6, rib(rimG, 1, 0, W.rim, 1)], [13, rib(rimG, 2, 0, W.pick, 1, { depthTest: false })]);
     night.push([1, land(top, 0, 1, { ...ADD, side: THREE.DoubleSide })], [2, rib(lineG, 0, 1, W.ground, 0.17)], [3, land(top, 2, 1, { ...ADD, side: THREE.DoubleSide })], [4, rib(rimG, 1, 1, W.rim, 0.26)], [5, rib(rimG, 2, 1, W.pick, 0.3)]); sheets[name] = own;
+    if (z) { pane = still(new THREE.Mesh(table.geometry, mat(TABLE_V, PANE_F, { ...F, uDeepAt: U(1), uShow: U(0), uWin: own.uWin, uPane: own.uPane }, { ...OVER, side: THREE.DoubleSide, depthTest: true, depthFunc: THREE.AlwaysDepth, depthWrite: true }))); day.push([6.5, pane]); }
   }
   return {
     st, day: day.map(([o, m]) => { m.renderOrder = 20 + o; return m; }), night: night.map(([o, m]) => { m.renderOrder = 20 + o; return m; }), uniforms: F,
     /** where the sheets lie at this size (table.js#layout) */
     lay(L) { for (const [k, put] of Object.entries(L.put)) { sheets[k].uPut.value.set(...put); sheets[k].uDash.value = usa.info.sheets[k].half / 32767 * Math.hypot(put[0], put[1]) * L.pt / 7; } sheets.ne.uWin.value.set(...L.glass); },
-    /** `s`: { flat, show, ne (the blown-up sheet, 0 … 1), close (the lens is open: only the big map counts, 0 … 1), cur, burst, race, kick, cap, from, heart } */
+    /** `s`: { flat, show, ne (the blown-up sheet, 0 … 1), close (the lens is open: only the big map counts, 0 … 1), open (the Northeast's box is: only that sheet counts, 0 … 1), pane (its frame on the page now: [x0, y0, x1, y1], −1 … 1; null: none), cur, burst, race, kick, cap, from, heart } */
     set(s, dpr) {
-      F.uFlat.value = s.flat; F.uSoft.value = s.soft ?? 0; F.uCur.value.set(s.cur, s.burst, s.race, 0); F.uCap.value.set(...s.cap); F.uKick.value = s.kick; F.uFrom.value.set(...s.from); F.uHeart.value.set(...s.heart); for (const [k, o] of Object.entries(sheets)) o.uShow.value = k === 'main' ? s.show : k === 'ne' ? s.ne * (1 - s.close) : s.show * (1 - 0.8 * s.close); table.material.uniforms.uShow.value = Math.max(0, s.flat * 1.4 - 0.4);
+      F.uFlat.value = s.flat; F.uSoft.value = s.soft ?? 0; F.uCur.value.set(s.cur, s.burst, s.race, 0); F.uCap.value.set(...s.cap); F.uKick.value = s.kick; F.uFrom.value.set(...s.from); F.uHeart.value.set(...s.heart); for (const [k, o] of Object.entries(sheets)) o.uShow.value = k === 'ne' ? s.ne * (1 - s.close) : s.show * (1 - Math.min(1, (s.open || 0) * 1.5)) * (k === 'main' ? 1 : 1 - 0.8 * s.close); table.material.uniforms.uShow.value = Math.max(0, s.flat * 1.4 - 0.4);
+      if (s.pane) sheets.ne.uPane.value.set(...s.pane); else sheets.ne.uPane.value.set(0, 0, 0, 0); pane.material.uniforms.uShow.value = s.ne * (1 - s.close) * (1 - F.uSoft.value); F.uHigh.value = HIGH * (1 - LOWER * (s.open || 0));
       let n = 0; const A = F.uAct.value; for (let id = 1; id <= 50 && n < 6; id++) if (st[id * 4] > 0.01) A[n++] = id; while (n < 6) A[n++] = 0; W.ground.value = WIDTH.near * dpr; W.rim.value = 2.0 * dpr; W.pick.value = WIDTH.pick * dpr; stT.needsUpdate = true;
     },
     dispose() { for (const g of gone) g.dispose(); for (const [, m] of [...day, ...night]) m.material.dispose(); },

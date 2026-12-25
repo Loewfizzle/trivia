@@ -4,17 +4,19 @@
 import { h, HTML } from '../../ui/dom.js';
 import { twoLines } from './names.js';
 import { titleMarkup } from './title.js';
-import { CLOCK, PULSE, askOf, leftOf, clockOf, stateNow, placed, scoreOf } from './stop.js';
+import { MARK, CLOSE } from './table.js';
+import { PULSE, askOf, leftOf, clockOf, stateNow, placed, scoreOf } from './stop.js';
 
 const BACK = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>';
 const RING = '<svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle class="bl-ring-e" cx="32" cy="32" r="25" stroke-width="5"/><circle class="bl-ring-c" cx="32" cy="32" r="25" stroke-width="2.5"/><path class="bl-ring-c" d="M32 1v9M32 54v9M1 32h9M54 32h9" stroke-width="2.5"/></svg>';
+const GROW_ = '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 6.5h5v5M21.5 6.5l-6 6M11.5 21.5h-5v-5M6.5 21.5l6-6"/></svg>', SHUT_ = '<svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M14.5 14.5l15 15M29.5 14.5l-15 15"/></svg>';
 const ROWS = ['COUNTRIES', 'CAPITALS', 'STATES', 'STATE CAPITALS'];
 /** What's the capital of THE … */
 export const THE = new Set(['Central African Republic', 'Czech Republic', 'Dominican Republic', 'DR Congo', 'Netherlands', 'Philippines', 'Republic of the Congo', 'United Arab Emirates', 'United Kingdom', 'United States']);
 export const upper = s => s.toLocaleUpperCase('en');
 const secs = ms => `${(ms / 1000).toFixed(1)} s`;
 
-export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onName, onLock, endWord = 'AGAIN' }) {
+export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onName, onLock, onShut, endWord = 'AGAIN' }) {
   const set = (el_, c, on) => el_.classList.toggle(c, on), pair = () => [h('i'), h('i')], tap = f => e => { e.stopPropagation(); f(); };
   const halves = Array.from({ length: world }, pair), halvesU = Array.from({ length: usa }, pair);
   const group = l => h('div.bl-marks-g', { style: { '--n': l.length } }, l.map(p => h('span.bl-mark', p))), marks = h('div.bl-marks', { role: 'img', 'aria-label': 'Nothing answered yet' }, [halves, halvesU].filter(l => l.length).map(group)); set(marks, 'is-both', world > 0 && usa > 0);
@@ -31,9 +33,11 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   const tags = { name: tag('name'), pick: tag('pick'), city: tag('city'), wrong: tag('wrong') }; for (let i = 0; i < 5; i++) { tags[`p${i}`] = tag('pick'); tags[`s${i}`] = tag('state'); }
   // THE NEIGHBOURS' NAMES: four sets (nothing picked wrong, each of the three wrong ones), written while the question is on — so the reveal only turns one of them up
   const nears = [0, 1, 2, 3].map(() => h('div.bl-near', [0, 1, 2, 3].map(() => h('b')))), pen = document.createElement('canvas').getContext('2d'), wideOf = new Map(), sizes = new Map();
-  const map = h('div.bl-tags', { 'aria-hidden': 'true' }, nears, Object.values(tags).map(t => t.el)), over = h('div.bl-over', { 'aria-hidden': 'true' });
+  const map = h('div.bl-tags', { 'aria-hidden': 'true' }, nears, Object.values(tags).map(t => t.el)), over = h('div.bl-over');
+  // (THE NORTHEAST'S BOX: its little place on the big map · its frame, four lines that only ever move + stretch · the mark that says it opens · the X that shuts it)
+  const little = h('div.bl-little', { 'aria-hidden': 'true' }), lines = ['t', 'r', 'b', 'l'].map(k => h(`i.bl-line.is-${k}`, { 'aria-hidden': 'true' })), grow = h('i.bl-grow', { 'aria-hidden': 'true', [HTML]: GROW_ }), shut = h('button.bl-shut', { type: 'button', 'aria-label': 'Close the Northeast', onclick: tap(onShut), [HTML]: SHUT_ }); over.append(little, ...lines, grow, shut);
   const shade = h('div.bl-shade'), el = h('div.bl-hud', shade, h('div.bl-scrim'), over, ring, map, head, where, panel, title, end, said);
-  let shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false;
+  const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false;
   const mark = (x, v, now) => { set(x, 'is-right', v === true); set(x, 'is-miss', v === false); set(x, 'is-now', now); };
   return {
     el, panel, head, tags,
@@ -93,27 +97,33 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
       if (n !== shownN) { shownN = n; num.textContent = String(n); set(panel, 'is-last', on && ms <= PULSE); }
       if (on && ms <= PULSE) { const f = 1 - (ms % 1000) / 1000, k = Math.max(0, 1 - f * 3); num.style.transform = `scale(${(1 + k * 0.28).toFixed(3)})`; } else if (num.style.transform) num.style.transform = '';
     },
-    /** THE LINES OVER THE MAP: the Northeast's frame, its place on the big map, the blank handles. `L` = table.js#layout */
-    lay(L, shapes = {}) {
-      const F = L.frame, S = L.spot, r1 = v => v.toFixed(1), rect = (q, c) => `<rect class="${c}" x="${r1(q.x)}" y="${r1(q.y)}" width="${r1(q.w)}" height="${r1(q.h)}" rx="3"/>`;
-      over.replaceChildren(h('div', { [HTML]: `<svg width="${L.w}" height="${L.h}" viewBox="0 0 ${L.w} ${L.h}" aria-hidden="true">${rect(S, 'bl-ov-s')}${rect(F, 'bl-ov-f')}${L.handles.map(q => `<path class="bl-ov-h" d="M${r1(q.x)} ${r1(q.y + q.s / 2)}L${r1(q.at[0])} ${r1(q.at[1])}"/><circle class="bl-ov-d" cx="${r1(q.at[0])}" cy="${r1(q.at[1])}" r="2.4"/>`).join('')}</svg>` }), ...L.handles.map(q => h('i.bl-handle', { 'data-key': q.key, style: { left: `${r1(q.x)}px`, top: `${r1(q.y)}px`, width: `${r1(q.s)}px`, height: `${r1(q.s)}px` }, [HTML]: `<svg viewBox="-34 -34 168 168" aria-hidden="true"><path d="${shapes[q.key] || ''}"/></svg>` })));
+    /** THE BOX's things at this size: `L` = table.js#layout. The four lines are as long as the open frame; the small one's are the same, pressed together */
+    lay(L) {
+      const S = L.spot, O = L.open.frame, F = L.frame, r1 = v => v.toFixed(1), put = (e, x, y) => { e.style.left = `${r1(x)}px`; e.style.top = `${r1(y)}px`; }; wide = O;
+      put(little, S.x, S.y); little.style.width = `${r1(S.w)}px`; little.style.height = `${r1(S.h)}px`; lines.forEach((e, i) => { e.style[i % 2 ? 'height' : 'width'] = `${r1(i % 2 ? O.h : O.w)}px`; });
+      put(grow, F.x + F.w - MARK - 5, F.y + F.h - MARK - 5); put(shut, O.x + O.w - CLOSE - 6, O.y + O.h - CLOSE - 6); this.box(F, 0, false);
+    },
+    /** the frame stands at `F` now · `open`: how far open (0 … 1) · `ready`: it stands open (the X is there) */
+    box(F, open, ready) {
+      const at = (e, x, y, sx, sy) => { e.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`; }, w = F.w / wide.w, h_ = F.h / wide.h; at(lines[0], F.x, F.y, w, 1); at(lines[1], F.x + F.w - LINE, F.y, 1, h_); at(lines[2], F.x, F.y + F.h - LINE, w, 1); at(lines[3], F.x, F.y, 1, h_);
+      const o = Math.max(0, 1 - open * 4).toFixed(3); if (grow.style.opacity !== o) grow.style.opacity = little.style.opacity = o; set(over, 'is-open', ready);
     },
     over(on) { set(over, 'is-on', on); },
-    /** a handle shows what its state shows */
-    handle(key, look) { for (const e of over.querySelectorAll('.bl-handle')) if (e.dataset.key === key) e.className = `bl-handle${look ? ` is-${look}` : ''}`; },
+    /** the mark that says the box opens is there only while it does (never over the answers) */
+    opens(on) { set(over, 'is-shut', !on); },
     end(r) {
       const s = scoreOf(r); sum.textContent = String(s.right); of.textContent = ` of ${s.of}`; time.textContent = `Answering time ${secs(s.ms)}`;
       rows.replaceChildren(...s.rows.map((m, i) => (m.length ? h('div.bl-row', { role: 'img', 'aria-label': `${ROWS[i].toLowerCase()}: ${m.filter(Boolean).length} of ${m.length}` }, h('span', ROWS[i]), h('b', m.map(v => h(`i.${v ? 'is-right' : 'is-miss'}`)))) : null)).filter(Boolean)); said.textContent = `${s.right} of ${s.of}. ${time.textContent}.`;
     },
     /** a name on the map: its words; `null` = away */
-    tag(k, words, line = '', how = '', px = 0) { const t = tags[k]; t.on = words != null; if (t.on) { set(t.el, 'is-here', how === 'here'); set(t.el, 'is-land', how === 'land'); [t.w, t.hh] = this.sizeOf(k, words, line, px); } set(t.el, 'is-on', t.on); },
+    tag(k, words, line = '', how = '', px = 0) { const t = tags[k]; t.on = words != null; if (t.on) { set(t.el, 'is-here', how === 'here'); set(t.el, 'is-land', how === 'land'); set(t.el, 'is-little', how === 'little'); [t.w, t.hh] = this.sizeOf(k, words, line, px, how); } set(t.el, 'is-on', t.on); },
     /** … and when it lands (ms after its moment) */
     wait(k, ms) { tags[k].el.style.setProperty('--wait', `${ms}ms`); },
     /** the sizes the answer's name may have on the globe, the biggest first (28 pt at least) */
     nameSizes(words) { const two = words.length > 16 && twoLines(words), long = (two ? Math.max(...two.map(l => l.length)) : words.length) > 11, low = el.clientHeight <= 740; return long ? [33, 28] : low ? [34, 28] : [40, 34, 28]; },
     /** how big a name will be, asked for ahead of its time (measured once: nothing is laid out while a reveal moves). A long one stands in two lines */
-    sizeOf(k, words, line = '', px = 0) {
-      const t = tags[k], id = `${/^[sp]\d$/.test(k) ? k[0] : k} ${words} ${line} ${px}`; if (t.has !== id) { t.has = id; if (k === 'name') t.el.style.setProperty('--fs', `${px || this.nameSizes(words)[0]}px`); const two = (k === 'name' || k === 'pick') && words.length > 16 && twoLines(words); t.b.textContent = upper(two ? two.join('\n') : words); t.small.textContent = line; set(t.el, 'is-long', (two ? Math.max(...two.map(l => l.length)) : words.length) > 11); }
+    sizeOf(k, words, line = '', px = 0, how = '') {
+      const t = tags[k], id = `${/^[sp]\d$/.test(k) ? k[0] : k} ${words} ${line} ${px}${how === 'little' ? ' little' : ''}`; if (t.has !== id) { t.has = id; if (k === 'name') t.el.style.setProperty('--fs', `${px || this.nameSizes(words)[0]}px`); const two = (k === 'name' || k === 'pick') && words.length > 16 && twoLines(words); t.b.textContent = upper(two ? two.join('\n') : words); t.small.textContent = line; set(t.el, 'is-long', (two ? Math.max(...two.map(l => l.length)) : words.length) > 11); }
       if (!sizes.has(id)) sizes.set(id, [t.el.offsetWidth, t.el.offsetHeight]); return sizes.get(id);
     },
     /** a new size of page: everything is measured again */
@@ -122,9 +132,9 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     wide(text) { if (!wideOf.has(text)) { pen.font = `700 14px ${getComputedStyle(nears[0]).fontFamily}`; wideOf.set(text, pen.measureText(text).width + 1); } return wideOf.get(text); },
     /** the neighbours' names of set `i`: written, not shown */
     nearSet(i, list) { [...nears[i].children].forEach((b, k) => { const n = list[k]; b.textContent = n ? n.lines.join('\n') : ''; if (n) b.style.transform = `translate(${n.x.toFixed(1)}px, ${n.y.toFixed(1)}px) translate(-50%, -50%)`; }); },
-    /** set `i` is the one of this reveal (−1: none) · how much of it is there, 0 … 1 (a hair is always there: a browser gets it ready before it is needed) */
-    nearOn(i) { nears.forEach((e, k) => { set(e, 'is-on', k === i); if (k !== i) e.style.opacity = ''; }); this.nearAt = i; this.nearBy(0); },
-    nearBy(v) { const e = nears[this.nearAt], o = v <= 0 ? '' : v.toFixed(3); if (e && e.style.opacity !== o) e.style.opacity = o; },
+    /** set `i` is the one of this reveal (−1: none) · how much of it is there, 0 … 1. OUTSIDE ITS OWN REVEAL NONE OF IT IS ON THE PAGE (an iPhone shows even a hair of it): it comes with the reveal, a hair at first so the browser has it ready, and once it has gone it is off */
+    nearOn(i) { nears.forEach((e, k) => { set(e, 'is-on', k === i); if (k !== i) e.style.opacity = ''; }); this.nearAt = i; this.nearWas = false; },
+    nearBy(v) { const e = nears[this.nearAt]; if (!e) return; if (v <= 0) { if (this.nearWas) this.nearOn(-1); return; } this.nearWas = true; const o = v.toFixed(3); if (e.style.opacity !== o) e.style.opacity = o; },
     /** a name steps back for a moment (it keeps its place) */
     away(k, on) { set(tags[k].el, 'is-away', on); },
     tagsOff(list = Object.keys(tags)) { this.nearOn(-1); for (const k of list) if (tags[k].on) this.tag(k, null); },
