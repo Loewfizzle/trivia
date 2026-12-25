@@ -18,6 +18,8 @@ export const step = (game, { now }) => nextStep(game, { now });
 export const endNow = endNow0;
 /** at the game start: the sounds' bytes into the cache — fetch, never build */
 export function preload() { lazyImport(import('./sfx.js'), './sfx.js').then(S => S.fetchSounds()).catch(() => {}); }
+/** its card is open (P4D — THE FIRST START): its modules, three.js, the first sky + the leader on their way before the tap */
+export function ahead() { createView.warm(); import('three').catch(() => {}); lazyImport(import('./needs.js'), './needs.js').then(N => N.ahead()).catch(() => {}); }
 export const soloAgain = (game, { matchId, now }) => nextRun(game, { matchId, now });
 /** no share card yet (the next pass) */
 export const shareOk = () => false;

@@ -20,6 +20,7 @@ import { big, statsBlocks, dailyChart } from './stats-view.js';   // (CITY C —
 import { ownerTag } from '../ui/owner-tag.js';
 import { giftStateLabel } from '../core/gift-cards.js';
 import { neonTabs } from '../ui/neon-tabs.js';
+import { bbTest } from './bb-test.js';   // (BOT BLITZ P4D — THE PRIVATE TEST)
 
 const app = document.getElementById('app');
 const gameName = id => String((GAMES.find(g => g.id === id) || { name: id }).name);   // (THE LOCKDOWN PASS — A1: always TEXT, whatever the server sent)
@@ -86,6 +87,7 @@ function logTools(id, onFilter, onRefresh, clearAll) {
 function shell() {
   CARDS.length = 0;
   const q = h('input.input.ad-q', { type: 'search', placeholder: 'Name, Name#1234 or profile id', autocomplete: 'off', onkeydown: e => { if (e.key === 'Enter') search(q.value); } });
+  const bb = bbTest({ call, confirmBtn, audit: () => audit(), count: n => { const c = cardOf('ad-bbtest'); if (c) c.count(n); } });
   const grid = h('div.ad-grid',
     card('ad-live', 'Live now', { cls: 'ad-live' }, h('div', { id: 'ad-live-b2' }, h('p.ad-dim', 'Loading…'))),
     card('ad-stats', 'Stats', { cls: 'ad-stats', open: false }, h('div', { id: 'ad-stats-b2' })),
@@ -118,6 +120,8 @@ function shell() {
       h('p.ad-dim', 'A daily try now counts on its game’s ALL-TIME board (DEEPEST RUN · FARTHEST RUN · TALLEST TOWER) with its average and its cards. This re-judges every FREEFALL, JAYWALK and HIGH RISE daily try whose proof is still stored (kept 7 days) and credits the ones that beat what’s there. A try whose proof is gone is skipped. Held tries wait for RELEASE. Never XP, the streak or any daily record. Running it again changes nothing.'),
       h('div.ad-row', confirmBtn('RECOUNT DAILY RUNS', recountDaily)),
       h('div.ad-boards-out', { id: 'ad-recount-out' })),
+    // BOT BLITZ P4D — THE PRIVATE TEST + THE KEPT RUNS (js/admin/bb-test.js): gone when the game goes live
+    card('ad-bbtest', 'BOT BLITZ test', { cls: 'ad-bbtest' }, h('div.ad-row', h('button.btn.btn-ghost.btn-sm.ad-btn', { type: 'button', onclick: () => bb.load() }, 'Refresh')), bb.el),
     // THE FRIENDS FIX — WHY ISN'T A FRIEND ON MY TABLE (api/_lib/friends.js#tableCheck — read-only): pick a board → one row per friend, on it or why not
     card('ad-friends', 'Friends', { cls: 'ad-errors ad-friends', open: false },
       h('h3.ad-h3', 'WHY ISN’T A FRIEND ON MY TABLE'),
@@ -218,7 +222,7 @@ function shell() {
   errors();
   reports();
   flags();
-  heldRuns();
+  heldRuns(); bb.load();
   secondAccounts();
   testPlayers();
   backups();

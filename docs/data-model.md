@@ -379,6 +379,18 @@ log — base-36 steps joined by '.', `js/games/sideways/runlink.js`), c · p · 
 written by /api/report for every judged SIDEWAYS run that reaches the count (never while THE SWITCH is off); each player's last 10, 7 days (the
 write prunes, THE DAY'S CLOSE sweeps). Read by /admin's SIDEWAYS RUNS (owner-only, read-only). No client rule (the root denies). LIVE in the backup lists.
 
+## gtest/ — THE PRIVATE TEST (BOT BLITZ P4D, Dec 25 — server only; `api/_lib/gtest.js`, docs/botblitz.md "THE PRIVATE TEST")
+`gtest/{game}` = { s (the link's secret; gone = no link), k (its number), n (how many it let in), at, in: { pid: { at, k } } }. Written by /api alone, no client rule. SECRET in the backup lists: never copied, never restored.
+
+## bbrun/ — THE KEPT RUNS (BOT BLITZ P4D, Dec 25 — server only; `api/_lib/bbrun.js`, docs/botblitz.md "THE KEPT RUNS")
+```
+bbrun/n/{pid}        = { n: his runs so far, k: the key of the last one, at: his first one }
+bbrun/x/{pid}/{key}  = its GO, the small index: pruning reads this alone       (key = the room, the match, the player)
+bbrun/r/{pid}/{key}  = the ROW: { st, n, go, en, sd, rs, cm (the commit), lb (its log's letters), sc, t, pk, army, gates, right, rams, saves, cracks, order, end, red, loss?, boss?, ph?, lt?, why? }
+bbrun/l/{pid}/{key}  = the steering LOG, read by SAVE TEST RUNS alone
+```
+30 days, 200 a player (the next GO prunes his own, THE DAY'S CLOSE sweeps). Only while the game is hidden. LIVE in the backup lists.
+
 ## ffheld/ — THE HELD LIST (FREEFALL's go-live, Nov 28 — server only; `api/_lib/held.js`, docs/freefall.md "THE HELD LIST")
 `ffheld/{code_matchId_pid}` = { pid, n, t, g: 'freefall', key, at (the match time), f, b, br, ff (the feats waiting: 'harbor terminal
 bottom'), so (1 solo · 0 match), why, rec, st?/bt? (a RELEASE's claim) } — written by the report when THE HOLD keeps a run off; read + removed

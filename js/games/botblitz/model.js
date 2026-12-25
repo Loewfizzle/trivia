@@ -3,10 +3,9 @@
 import * as THREE from 'three';
 import { hull, ADDITIVE } from './glsl.js';
 import { celMaterial } from './botmesh.js';
+import { modelUrl, HERO_URL } from './needs.js';
 
-export const HERO_REV = 1;
-export const modelUrl = f => new URL(`../../../assets/botblitz/models/${f}.glb?v=${HERO_REV}`, import.meta.url).href;
-export const HERO_URL = modelUrl('hero-bot');
+export { modelUrl, HERO_URL };
 const T = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 
 /** the file's bytes → { geo, images: [Blob], nodes: [{ name, at }] } — its parts merged into one geometry (they share one material); `aPart` = which node a vertex is of */

@@ -3,7 +3,8 @@
 //   new      no player: I'M NEW → the usual sign-up → in by itself (written down BEFORE anything says YOU'RE IN) → PLAY NOW · the link again: the card at once · another visit: BOT BLITZ · TEST in the PLAY list + its tab
 //   back     no player, but he plays here already: BRING YOUR CARD → his own player joins, no second one
 //   off      switched off, wrong, empty: the same friendly words, then the normal site · a stranger's phone asks for nothing new · no signal: his link still works
-//   node tests/integration/e2e-botblitz-friend.mjs "<chromium>" [outDir] [--only=player,new,back,off]      (E2E_BASE · E2E_DB = other ports)
+//   left     a run he leaves half-way (back to the city): kept as LEFT at the second he was at · the phone that can't draw any more: a clear line, back to the game's card, LEFT, nothing counted
+//   node tests/integration/e2e-botblitz-friend.mjs "<chromium>" [outDir] [--only=player,new,back,off,left]      (E2E_BASE · E2E_DB = other ports)
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { planned } from './kit/planned.mjs';
@@ -15,10 +16,10 @@ import { BOARD } from '../../js/games/botblitz/lines.js';
 
 const BASE = process.env.E2E_BASE || 'http://localhost:5173', DB = process.env.E2E_DB || 'http://127.0.0.1:9000', NS = 'ns=demo-arcade-default-rtdb', AUTH = { Authorization: 'Bearer owner' };
 if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(DB)) throw new Error('the emulator only');
-const argv = process.argv.slice(2), OUT = argv.slice(1).find(a => !a.startsWith('--')) || null, only = ((argv.find(a => a.startsWith('--only=')) || '').split('=')[1] || 'player,new,back,off').split(','); if (OUT) mkdirSync(OUT, { recursive: true });
+const argv = process.argv.slice(2), OUT = argv.slice(1).find(a => !a.startsWith('--')) || null, only = ((argv.find(a => a.startsWith('--only=')) || '').split('=')[1] || 'player,new,back,off,left').split(','); if (OUT) mkdirSync(OUT, { recursive: true });
 const dbGet = path => fetch(`${DB}/${path}.json?${NS}`, { headers: AUTH }).then(r => r.json()), dbPut = (path, v) => fetch(`${DB}/${path}.json?${NS}`, { method: 'PUT', headers: AUTH, body: JSON.stringify(v) }).then(r => r.json());
 const sleep = ms => new Promise(r => setTimeout(r, ms)), fails = []; let n = 0; const ok = (c, what) => { n++; if (!c) fails.push(what); console.log(c ? 'OK  ' : 'FAIL', what); };
-const PLAN = { player: 11, new: 10, back: 4, off: 9 }; planned('e2e-botblitz-friend', only.reduce((s, k) => s + PLAN[k], 0), () => n);
+const PLAN = { player: 11, new: 10, back: 4, off: 9, left: 8 }; planned('e2e-botblitz-friend', only.reduce((s, k) => s + PLAN[k], 0), () => n);
 const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const UP = '!!(window.__district && window.__district.harbor() && window.__district.harbor().shown) && !!window.__arcade && window.__arcade.state.ready && !!window.__arcade.state.uid', S = 'window.__arcade.state', G = 'window.__bbGame';
 const link = async (o = {}) => { const s = randomBytes(24).toString('base64url'); await dbPut('gtest/botblitz', { s, k: 1, n: 0, at: Date.now(), ...o }); return s; };
@@ -77,6 +78,19 @@ const scene = {
     const Y = await phone('STRANGER'); await Y.open(); await Y.waitFor(UP, 60000); await sleep(2500); await Y.p.evaluate(() => document.querySelector('.nd-tab-play').click()); await Y.waitFor("!!document.querySelector('.nd-shelf-sheet.is-in .nd-shelf-row')", 15000);
     ok(!(await Y.ev("!!document.querySelector('.nd-shelf-row[data-game=\"botblitz\"]') || /BOT BLITZ/.test(document.body.innerText)")), 'a STRANGER: no row'); await Y.p.evaluate(() => { document.querySelector('.sh-x').click(); }); await Y.ev("import('/js/store.js').then(m => m.setState({ view: 'board' }))"); await Y.waitFor("!!document.querySelector('.board-screen, .bd-screen, [class*=nt-tab]')", 20000); await sleep(800);
     ok(!(await Y.ev('/BOT BLITZ/.test(document.body.innerText)')), 'no tab'); ok(!Y.urls.some(u => /test-link|\/botblitz\//.test(u.slice(0, 200))) && !Y.calls.some(c => /testLook|testJoin|bbGo/.test(c)), 'and his phone asks for nothing new'); await X.close(); await Y.close();
+  },
+  async left() {
+    const X = await phone('LEO'); await X.open(); await X.waitFor(UP, 60000); let pid = null; for (let i = 0; i < 60 && !pid; i++) { pid = await X.pid(); await sleep(200); }
+    await dbPut('gtest/botblitz', { k: 1, n: 1, at: Date.now(), in: { [pid]: { at: Date.now(), k: 1 } } }); const rows = async () => Object.values((await dbGet(`bbrun/r/${pid}`)) || {}).sort((a, c) => a.n - c.n);
+    const CARD = "!!document.querySelector('.nd-card-sheet.is-in .nd-card-solo')", card = async () => { await X.waitFor("import('/js/config.js').then(c => c.isOwnerTest('botblitz'))", 20000); await X.waitFor("!!window.__nsGameCard && window.__nsGameCard('botblitz')", 20000); return X.waitFor(CARD, 20000); };
+    const go = async () => { await X.waitFor("!!document.querySelector('.nd-card-sheet .nd-top3, .nd-card-sheet .nd-pv-top, .nd-card-sheet .nd-card-help')", 5000); await sleep(1500); await X.play();   // (the top three has come in: the card has its size)
+      for (let i = 0; i < 20; i++) { await X.p.touchscreen.tap(195, 560); if (await X.waitFor(`${G} && ${G}.stage.state() === 'run' && ${G}.stage.run().t > 60`, 2500)) return true; } return false; };
+    await X.open(); await X.waitFor(UP, 60000); ok(await card() && await go(), 'a run goes'); const t = await X.ev(`${G}.stage.run().t`); let R = []; for (let i = 0; i < 40 && !R.length; i++) { R = await rows(); await sleep(250); } ok(R.length === 1 && R[0].st === 'open', 'its row is open');
+    await X.ev("import('/js/room.js').then(m => { m.leaveRoom(); return 1; })"); await X.waitFor(`!${S}.code && ${UP}`, 30000);
+    ok(await card() && await go(), 'he leaves half-way, a new run goes'); for (let i = 0; i < 40; i++) { R = await rows(); if (R.length === 2 && R[0].st === 'left') break; await sleep(250); } ok(R.length === 2 && R[0].st === 'left' && Math.abs((R[0].lt || 0) - t) < 400, `the first is LEFT, at the second he was at (${R[0] && R[0].st} · tick ${R[0] && R[0].lt} · ${t})`);
+    await X.ev("(() => { HTMLCanvasElement.prototype.getContext = function () { return null; }; document.querySelector('.bb-canvas').dispatchEvent(new Event('webglcontextlost', { cancelable: true })); return 1; })()");
+    ok(await X.waitFor("/STOPPED DRAWING/.test((document.querySelector('.bb-broke') || {}).innerText)", 40000), 'no graphics any more: a clear line'); await X.shot('lost-for-good.png'); await X.tap(/^BACK$/, '.bb-broke button'); ok(await X.waitFor(CARD, 40000), 'back to the game’s card');
+    ok(!(await dbGet(`pstats/${pid}/b/${BOARD}`)) && (await rows()).every(x => x.st === 'left' || x.st === 'open'), 'nothing is counted'); ok(X.errs.length === 0, `no page error (${X.errs.slice(0, 2)})`); await X.close();
   },
 };
 let bad = 0; for (const k of only) { console.log(`— ${k}`); try { await scene[k](); } catch (e) { bad++; fails.push(`${k}: ${e.message}`); console.log('FAIL', k, e.message); } }

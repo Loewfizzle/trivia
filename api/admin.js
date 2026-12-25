@@ -13,7 +13,6 @@
 //   audit { limit? }               → { log: [...] } newest first
 //   swSig                          → SIDEWAYS FIX A: THE SCRIPT'S SIGNATURE log (api/_lib/swsig.js — read-only, no audit line): { sig: { rows, week } }
 //   bbTest · bbTestMake · bbTestOff · bbTestRemove { pid } → BOT BLITZ P4D: THE PRIVATE TEST: { test: { link, left, friends, lines } } · bbKept { at } → { kept: { rows, next, of } }
-//   bbTest · bbTestMake · bbTestOff · bbTestRemove { pid } → BOT BLITZ P4D: THE PRIVATE TEST: { test: { link, left, friends, lines } } · bbKept { at } → { kept: { rows, next, of } }
 //   swRuns · swRun { pid, key }    → SIDEWAYS v12: KEEP CRASHED RUNS (api/_lib/swrun.js — read-only, no audit line): { runs: { rows, keep } } · { run }
 //   stats { fresh? }               → STATS (js/core/insights.js#summarize): live rooms, games, players, busiest times
 //   errors                         → { errors: [...] } errors from players' phones (api/log.js), newest first
@@ -485,15 +484,6 @@ export async function adminAction(uid, body, now = Date.now()) {
     case 'swRuns': { const { runList } = await import('./_lib/swrun.js'); return { runs: await runList(now) }; }
     case 'swRun': { const { runGet } = await import('./_lib/swrun.js'); return { run: await runGet(body.pid, body.key) }; }
     // BOT BLITZ P4D — THE PRIVATE TEST (api/_lib/gtest.js) + THE KEPT RUNS (api/_lib/bbrun.js): the link, who is in, a line per player · SAVE = a page of rows + logs. The secret is in no audit line
-    case 'bbTest': case 'bbTestMake': case 'bbTestOff': case 'bbTestRemove': {
-      const T = await import('./_lib/gtest.js'), K = await import('./_lib/bbrun.js'), g = 'botblitz', a = body.action, pid = a === 'bbTestRemove' ? String(body.pid || '') : null;
-      if (a === 'bbTestRemove' && !isPid(pid)) throw new ApiError(400, 'bad_pid');
-      const test = a === 'bbTestMake' ? await T.testMake(g, now) : a === 'bbTestOff' ? await T.testOff(g, now) : pid ? await T.testRemove(g, pid, now) : await T.testState(g);
-      if (a !== 'bbTest') await audit(me, a, pid, { b: g });
-      return { test: { ...test, hidden: T.isHidden(g), lines: await K.keptLines(me, now) } };
-    }
-    case 'bbKept': { const K = await import('./_lib/bbrun.js'); return { kept: await K.keptPage(me, body.at, now) }; }
-    // BOT BLITZ P4D — THE PRIVATE TEST (api/_lib/gtest.js) + THE KEPT RUNS (api/_lib/bbrun.js): the link, who is in, a line per player · bbKept = a page of rows + logs. The secret is in no audit line
     case 'bbTest': case 'bbTestMake': case 'bbTestOff': case 'bbTestRemove': {
       const T = await import('./_lib/gtest.js'), K = await import('./_lib/bbrun.js'), g = 'botblitz', a = body.action, pid = a === 'bbTestRemove' ? String(body.pid || '') : null;
       if (a === 'bbTestRemove' && !isPid(pid)) throw new ApiError(400, 'bad_pid');

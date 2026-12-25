@@ -3,11 +3,8 @@
 import * as THREE from 'three';
 import { BEND, ADDITIVE, QUAD_V, instanced, still, upload } from './glsl.js';
 import { createStorm, FOOT } from './strike.js';
+import { SKY_URL } from './needs.js';
 
-const DIR = new URL('../../../assets/botblitz/sky/', import.meta.url);
-/** a sky replaced → bump */
-export const SKY_REV = 2;
-export const SKY_URL = f => new URL(`${f}?v=${SKY_REV}`, DIR).href;
 /** the ground's pattern repeats every ROLL units (its shader is handed the army's distance modulo this: no far-out float ever reaches a phone) */
 export const ROLL = 36;
 const BACK = 15, PYLON = 6;

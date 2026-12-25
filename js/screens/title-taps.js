@@ -264,6 +264,7 @@ export function createTaps(T) {
     if (!metaOf(g.id)) { loadGame(g.id).then(x => x && gameCard(g)).catch(() => {}); return; }   // (a game being built has no meta at boot)
     sfx('select');
     const m = meta(g);
+    if (m.only) { lazyImport(import('../games/preload.js'), '../games/preload.js', import.meta.url).then(P => P.preloadGame(g.id)).then(G => G && G.ahead && G.ahead()).catch(() => { /* its start loads it */ }); }   // (BOT BLITZ P4D — THE FIRST START)
     let sheet = null;
     const close = () => { if (sheet) sheet.close(); };
     const A = cardActions({ solo: m.solo, runs: m.runs, only: m.only, inRoom: !!state.code, host: isHost() });

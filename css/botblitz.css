@@ -62,6 +62,10 @@
 /* THE PAUSE (P4A): PAUSED · 3 · 2 · 1 over the run that stands still */
 .bb-hold { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; background: rgba(3, 5, 16, 0.5); }
 .bb-hold.is-on { opacity: 1; }
+/* (P4D: the phone can't draw any more — a clear line + the way back) */
+.bb-broke { position: absolute; inset: 0; z-index: 7; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: #050817; color: #fff; }
+.bb-broke b { font: 900 clamp(24px, 7vw, 30px)/1.2 var(--font-display); }
+.bb-broke p { margin: 0 0 10px; font: 600 17px/1.4 var(--font-ui); color: var(--text-dim); }
 .bb-hold b { font: 900 clamp(44px, 14vw, 68px)/1 var(--font-display); letter-spacing: 0.04em; color: #fff; text-shadow: 3px 0 0 #123bd0, -3px 0 0 #123bd0, 0 3px 0 #123bd0, 0 -3px 0 #123bd0, 0 6px 0 #07103a; }
 /* THE CARTRIDGE's stage fills the game's screen (the lab's own page is fixed the same way) */
 .bb-in { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; background: #050817; }

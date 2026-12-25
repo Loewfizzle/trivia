@@ -16,6 +16,7 @@ import { GATE } from './gates.js';
 import { ease, ZONES } from './look.js';
 import { SWAP_S, SLOW_S, slowAt } from './pose.js';
 import { createDrag } from './controls.js';
+import { tubeButton } from '../../ui/components.js';
 import { createChase, endLine } from './lines.js';
 import { endCard, header, num as nice } from './endscreen.js';
 
@@ -48,14 +49,14 @@ export function createStage(app, o = {}) {
   // (THE COMBAT PROOF: the widest army, the minigun, rockets AND the arc)
   const born = combat ? { count: start, gun: MINIGUN, special: o.special || ROCKETS, also: ARC, weapon: o.weapon || 0 } : { count: start, gun: o.gun || 0, special: o.special || 0, zone: stress ? 1 : zone0, weapon: o.weapon || 0 };
   let G = o.game || null;
-  const canvas = h('canvas.bb-canvas', { 'aria-label': 'Bot Blitz' }), num = h('div.bb-count', { 'aria-hidden': 'true' }, '0');
+  const sheetOf = () => h('canvas.bb-canvas', { 'aria-label': 'Bot Blitz' }); let canvas = sheetOf(); const num = h('div.bb-count', { 'aria-hidden': 'true' }, '0');
   const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG LEFT OR RIGHT', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), big = { boss: h('div.bb-shout.is-boss', { 'aria-hidden': 'true' }, 'BOSS!'), thru: h('div.bb-shout.is-thru', { 'aria-hidden': 'true' }, 'SHOOT THROUGH!'), saved: h('div.bb-shout.is-saved', { 'aria-hidden': 'true' }, 'BOTS SAVED YOU!'), chance: h('div.bb-shout.is-chance', { 'aria-hidden': 'true' }, 'HE’S GETTING', h('br'), 'AWAY!') }, place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), mendW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }, 'ARMOR REPAIRED'), lastW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }), sumA = h('b'), sumB = h('b.bb-sum-n'), sum = h('div.bb-sum', { 'aria-hidden': 'true' }, sumA, sumB), leftN = h('b'), leftIn = h('div.bb-left-in', leftN), leftBox = h('div.bb-left', { 'aria-hidden': 'true' }, leftIn), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE'), over10 = on => { score.textContent = on ? 'OVERTIME' : 'SCORE'; score.classList.toggle('is-over', on); };
   const holdN = h('b', 'PAUSED'), holdEl = h('div.bb-hold', { 'aria-hidden': 'true' }, holdN);
   const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, shout, big.boss, big.thru, big.saved, big.chance, place, mendW, lastW, sum, leftBox, holdEl, say);
   app.append(el);
-  let view, lost = 0;
-  try { view = createView({ canvas, src: num, reduced: reducedMotion(), strikes: o.show === 'strike' ? 2 : 0, onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; }, onMended: () => mended() }); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
-  let kept = null, run = null, zone = 0, state = 'open', shown = false, filled = false, endI = 0, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false, fell = null, stopT = 0, saveT = 9, stopAt = -99, shoutT = 72, lastToo = false, bossAt = 0, hintAt = 0, wait0 = null, told = false, chase = null, chance = 0, word = '', paused = false, countT = 0, rung = false;
+  let view, lost = 0; const picture = () => createView({ canvas, src: num, reduced: reducedMotion(), strikes: o.show === 'strike' ? 2 : 0, onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; }, onMended: () => mended() });
+  try { view = picture(); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
+  let kept = null, run = null, zone = 0, state = 'open', shown = false, filled = false, endI = 0, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false, fell = null, stopT = 0, saveT = 9, stopAt = -99, shoutT = 72, lastToo = false, bossAt = 0, hintAt = 0, wait0 = null, told = false, chase = null, chance = 0, word = '', paused = false, countT = 0, rung = false, posed = true;
   /** the end card stands ready from the start, unseen */
   const card = endCard({ onAgain: () => { if (o.show === 'ends') ends(); else if (G) G.again(); else { reset(false); begin(); } }, onCity: G ? () => G.city() : null, onBoard: G ? () => G.board() : null });
   if (o.show === 'ends') card.el.addEventListener('pointerup', e => { if (!e.target.closest('button, a')) ends(); }); el.append(card.el);
@@ -63,9 +64,7 @@ export function createStage(app, o = {}) {
   const X = new Float64Array(2), ev = [], F = { y: 0, x: 0, ask: 0, dt: 0, real: 0, run: 0, a: 0, skip: false, said: false };
 
   const tiers = createTiers({ apply: t => view.tier(t), stutter: true });
-  if (o.dpr) view.dprCap(o.dpr);
-  if (o.tier != null) view.tier(o.tier);
-  if (o.bloom === false) view.noBloom = true;
+  const dress = () => { if (o.dpr) view.dprCap(o.dpr); if (o.tier != null) view.tier(o.tier); if (o.bloom === false) view.noBloom = true; }; dress();
 
   function fit() { const w = el.clientWidth, H = el.clientHeight; if (w && H) { const c = getComputedStyle(num); view.foot(parseFloat(c.paddingBottom) || 0, parseFloat(c.paddingTop) || 0); view.resize(w, H, window.devicePixelRatio || 1); } }
   const ro = new ResizeObserver(fit); ro.observe(el); fit();
@@ -82,6 +81,7 @@ export function createStage(app, o = {}) {
   function mended() { if (quiet || state !== 'run') return; hushed(); const ride = run.dk > 0 && run.dl === DOCK.ride; mendW.classList.toggle('is-sky', !ride); flash(mendW, 1200); if (lastToo) { lastToo = false; lastWord('LAST REPAIR', !ride, true); } }
   function lastWord(text, sky, under) { lastW.textContent = text; lastW.classList.toggle('is-none', text[0] === 'N'); lastW.classList.toggle('is-sky', sky); lastW.classList.toggle('is-under', under); flash(lastW, 1250); }
   function reset(pose = true) {
+    posed = pose;
     if (shown) { shown = false; card.hide(); view.card(false); } filled = false; bossAt = hintAt = chance = 0; over10(false);
     run = createRun({ ...born, seed: seed || newSeed() }); wait0 = null; told = rung = false; chase = G || o.people ? createChase(G ? () => G.people() : o.people) : null; word = ''; if (G) { run.rows = []; run.things = []; } if (o.show) { near(); if (PARADE.includes(o.show)) parade(true); } setZone(stress ? zone0 : run.zone); ears.reset(); lastToo = false; for (const n of [place, mendW, lastW, score, sum, leftBox]) hush(n); fell = null; stopT = 0; saveT = 9; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; hushed();
     view.reset(run, run.cx / FP, pose); title.classList.toggle('is-off', !pose);
@@ -148,7 +148,7 @@ export function createStage(app, o = {}) {
     reset(false); await setZone(d.zone); for (let i = 0; i < 60 && !view.ready(); i++) await wait(50); if (dead) return;
     run.cr = d.by === SUB ? 0 : 1; view.reset(run, 0, false); state = 'over'; filled = true; slowdown = 0; view.out({ left: 0 }); for (let i = 0; i < 60; i++) advance(DT, true); told = true; const q = d.line; card.fill({ counts: true, ...d, place: ZONES[d.zone].name, line: q ? q.text != null ? q : endLine({ score: d.score, ...q, people: peopleOne(q.people) }) : null }); kept = { R: d.R || resultOf(run), was: 0, isNew: false, fight: d.fight || null, claw: d.boss === 2 }; endT = 99;
   }
-  function begin() { if (state !== 'open' || !run) return; state = 'run'; score.classList.add('is-on'); view.go(); title.classList.add('is-off'); cue(CUES.START); if (G) ask(); }
+  function begin() { if (state !== 'open' || !run) return; state = 'run'; FT.fill(0); worst = 0; score.classList.add('is-on'); view.go(); title.classList.add('is-off'); cue(CUES.START); if (G) ask(); }
   /**
    * THE SEED IS THE SERVER'S (P4A): it comes a breath after the touch. Until then the army marches on the empty road (the first pair is 3.2 s away: nothing there can touch
    * the run), every tick's ask is kept; then the real course is laid + the very same steps are walked again on it, in the rules alone. No answer for a second = the world
@@ -175,7 +175,7 @@ export function createStage(app, o = {}) {
   // THE PAUSE (P4A — the other solo games' way): the page is hidden → the world stands still · back → PAUSED · 3 · 2 · 1 → on. The rules have their own ticks: nothing is lost
   function pause() { clearTimeout(countT); if (state !== 'run') return; hold = paused = true; cue(CUES.STILL); ears.danger.still(); holdN.textContent = 'PAUSED'; holdEl.classList.add('is-on'); }
   function goOn() {
-    if (!paused) return; clearTimeout(countT); const L = ['PAUSED', '3', '2', '1']; let i = 0;
+    if (!paused || GL.down) return; clearTimeout(countT); const L = ['PAUSED', '3', '2', '1']; let i = 0;
     const next = () => { if (dead || !paused) return; if (i < L.length) { holdN.textContent = L[i++]; countT = setTimeout(next, COUNT_IN_MS); return; } paused = hold = false; last = 0; holdEl.classList.remove('is-on'); };
     next();
   }
@@ -188,6 +188,40 @@ export function createStage(app, o = {}) {
     X[0] = want = px = run.cx / FP; py = run.y / FP; view.reset(run, px, false); ears.reset(); state = 'run'; over10(!!run.ot); score.classList.add('is-on'); view.go(); title.classList.add('is-off');
     hold = paused = true; advance(0); if (!document.hidden) goOn(); return true;
   }
+  // LOST GRAPHICS (P4D — FREEFALL's way, freefall/stage.js): the phone takes the picture away (webglcontextlost: iOS does it in the background and when memory is short). The run holds where it is ·
+  // a new canvas, a new view, the warning's picture + sound hooked up again · PAUSED · 3 · 2 · 1 · on at the same tick, with the same count, warning and special: the rules never noticed.
+  // Eight times in vain: a clear line + the way back to the card; that run is LEFT, it costs no points
+  const RETRY_MS = 1500, TRIES = 8, GL = { down: false, busy: false, again: false, tries: 0, t: 0, lost: 0, back: 0 };
+  const watchGL = on => { for (const [k, f] of [['webglcontextlost', onDrop], ['webglcontextrestored', rebuild]]) canvas[on ? 'addEventListener' : 'removeEventListener'](k, f); };
+  function onDrop(e) { e.preventDefault(); if (dead || GL.tries >= TRIES) return; GL.lost++; if (GL.busy) { GL.again = true; return; } GL.down = true; gone(); pause(); clearTimeout(countT); hold = true; clearTimeout(GL.t); GL.t = setTimeout(rebuild, RETRY_MS); }
+  async function rebuild() {
+    clearTimeout(GL.t); if (dead || !GL.down || GL.busy || document.hidden) return; GL.busy = true; GL.again = false; let ok = false;
+    try {
+      watchGL(false); try { view.dispose(); } catch { /* it is gone already */ }
+      const next = sheetOf(); canvas.replaceWith(next); canvas = next; view = picture(); watchGL(true); view.watch(ears.danger); dress(); if (o.tier == null) view.tier(tiers.get()); fit();
+      const z = zone || zone0; zone = 0; await setZone(z); await Promise.race([Promise.all([view.heroReady, view.foesReady]), wait(4000)]); for (let i = 0; i < 60 && !view.ready(); i++) await wait(50); if (dead) return;
+      if (!GL.again) { view.warm(); restand(); ok = !GL.again; }
+    } catch (e) { console.info('[botblitz] no picture yet:', (e && e.message) || e); }
+    GL.busy = false;
+    if (!ok) { if (++GL.tries >= TRIES) broke(); else GL.t = setTimeout(rebuild, RETRY_MS); return; }
+    GL.tries = 0; GL.back++; GL.down = false; last = 0; if (paused) { if (!document.hidden) goOn(); } else hold = false;
+  }
+  /** the new picture stands where the run is */
+  function restand() {
+    if (!run) return; saveT = 9; stopT = 0; view.reset(run, px, state === 'open' && posed); ears.reset();
+    if (state === 'over') { view.out({ left: run.count }); for (let i = 0; i < 60; i++) advance(DT, true); if (shown) view.card(true, kept.claw || kept.R.boss === 2); } else if (state === 'run') view.go();
+    advance(0);
+  }
+  function broke() {
+    holdEl.classList.remove('is-on'); say.textContent = 'Your phone stopped drawing the game';
+    el.append(h('div.bb-broke', h('b', 'YOUR PHONE STOPPED DRAWING'), h('p', state === 'over' ? 'YOUR RUN IS SAFE.' : 'THIS RUN CAN’T GO ON. IT IS NOT COUNTED.'), tubeButton('BACK', { kind: 'main', block: true, onClick: () => (G && G.broke ? G.broke() : location.reload()) })));
+  }
+  /** the picture taken away on purpose (?show=lost + the tests) */
+  function drop() { const g = canvas.getContext('webgl2') || canvas.getContext('webgl'), x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return !!x; }
+  watchGL(true);
+  /** THE PHONE's NOTE beside a kept run (P4D): the quality level, the typical + the worst frame, how long the first start took (once), the graphics lost + brought back. Never a judgement */
+  const FT = new Uint32Array(240); let worst = 0, startMs = 0;
+  function note() { let n = 0, k = 0; for (const v of FT) n += v; for (let s = 0; k < 239 && (s += FT[k]) < n / 2;) k++; const s = startMs; startMs = 0; return { q: view.info().tier, f: n ? (k + 0.5) / 2 : 0, m: worst, ...(s ? { s } : {}), lo: GL.lost, ba: GL.back }; }
   const lane = LANE_HALF * 2 / FP;
   /** the thumb went `d` units: the ask moves with it, inside the rails; what the rails keep back presses the army against them */
   function move(d) {
@@ -253,7 +287,7 @@ export function createStage(app, o = {}) {
     // (THE HINT: he glides once across the bright ring, a breath after the ride into the Black Hole)
     if (run.zone === 6 && !run.boss && run.dk === DOCK.ride - 1 && run.dl === DOCK.ride) hintAt = run.t + 130; if (hintAt && run.t >= hintAt) { hintAt = 0; view.hint(); }
     if (chase && state === 'run' && run.t % 6 === 0) rival();
-    if (isOver(run) && state === 'run') state = 'over';
+    if (isOver(run) && state === 'run') state = 'over'; if (o.show === 'lost' && run.t === 180) drop();
   }
   /** what the card says, written while he still falls apart (P3F: nothing is built in that moment) */
   function fill() {
@@ -296,7 +330,7 @@ export function createStage(app, o = {}) {
   function loop(now) {
     raf = requestAnimationFrame(loop);
     if (hold) { last = 0; return; }
-    const real = last ? now - last : 16.7; last = now;
+    const real = last ? now - last : 16.7; if (last && state === 'run') { FT[Math.min(239, real * 2 | 0)]++; if (real > worst) worst = real; } last = now;
     if (M.on && M.n < M.a.length) M.a[M.n++] = real;
     if (meter) meter(real);
     const t0 = performance.now();
@@ -314,7 +348,7 @@ export function createStage(app, o = {}) {
       box.textContent = `${Math.round(1000 * n / sum)} FPS\np50 ${quantile(a, 0.5).toFixed(1)}  p95 ${quantile(a, 0.95).toFixed(1)}\n>20 ms ${(100 * over / n).toFixed(1)} %\ntier ${I.tier}  bots ${I.bodies}\ndraws ${I.calls}  tris ${Math.round(I.tris / 1000)}k`;
     };
   }
-  const onVis = () => { if (G) { if (document.hidden) { gone(); pause(); } else goOn(); } if (!document.hidden) last = 0; };
+  const onVis = () => { if (G) { if (document.hidden) { gone(); pause(); } else goOn(); } if (!document.hidden) { last = 0; if (GL.down) rebuild(); } };
   /** the page may never come back from here: what the run is so far (or its end) is kept now */
   const gone = () => { if (!G || !run) return; if (state === 'over') tell(); else if (state === 'run' && !wait0) G.snap(run); };
   document.addEventListener('visibilitychange', onVis); window.addEventListener('pagehide', gone);
@@ -329,17 +363,17 @@ export function createStage(app, o = {}) {
     view.warm(); await card.warm(); if (dead) return; reset(!stress && !o.jump); el.classList.add('is-ready');
     if (o.show === 'ends') { title.classList.add('is-off'); ends(); } else if (!G && (stress || o.auto || o.jump)) begin();
     if (combat) for (let i = 0; i < 300; i++) advance(DT + 1e-9, true);   // (full from its first frame)
-    raf = requestAnimationFrame(loop);
+    raf = requestAnimationFrame(loop); const H = globalThis.__nsHandoff; if (H && H.why === 'solo botblitz') requestAnimationFrame(() => { startMs = Math.round(performance.now() - H.at); });
   })();
 
   return {
     /** THE SITE (screen.js): the next match on the same stage · a refresh goes on · an end card after a refresh · the server answered */
-    bind(game) { G = game; }, again() { clearTimeout(countT); paused = hold = false; holdEl.classList.remove('is-on'); last = 0; reset(false); begin(); }, resume, stand, relabel, shown: () => shown, paused: () => paused, waiting: () => !!wait0,
+    bind(game) { G = game; }, again() { clearTimeout(countT); paused = false; hold = GL.down; holdEl.classList.remove('is-on'); last = 0; reset(false); begin(); }, resume, stand, relabel, shown: () => shown, paused: () => paused, waiting: () => !!wait0, note, drop, keep: gone, gl: () => ({ ...GL }),
     el, view, ready, setZone, begin, reset, run: () => run, state: () => state, info: () => ({ ...view.info(), state, count: run && run.count, gate: run && run.gate, gun: run && run.gun, special: run && run.sp, zone, score: run && scoreOf(run), t: run && run.t, x: run && run.cx / FP }),
     /** the lab's: stop / go on · `n` ticks at once (nothing drawn but the last) · the thumb asks for `x` units, pressed `p` past the rail */
     hold(v = true) { hold = v; if (v) { cue(CUES.STILL); ears.danger.still(); } else last = 0; }, ask(x) { want = x; }, press(p) { push = p; },
     skip(n) { for (let i = 0; i < n; i++) advance(DT + 1e-9, i < n - 1); }, draw(ms = 0) { advance(ms / 1000); },
     meter: { start() { M.n = 0; M.on = true; }, stop() { M.on = false; const a = [...M.a.subarray(0, M.n)], s = a.reduce((x, y) => x + y, 0); return { frames: M.n, fps: 1000 * M.n / s, p50: quantile(a, 0.5), p95: quantile(a, 0.95), over20: 100 * a.filter(x => x > 20).length / Math.max(1, a.length), max: Math.max(0, ...a), tier: view.info().tier }; } },
-    dispose() { dead = true; clearTimeout(countT); window.removeEventListener('pagehide', gone); for (const n of [place, mendW, lastW, sum, leftBox]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); card.dispose(); view.dispose(); el.remove(); },
+    dispose() { dead = true; clearTimeout(countT); clearTimeout(GL.t); watchGL(false); window.removeEventListener('pagehide', gone); for (const n of [place, mendW, lastW, sum, leftBox]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); card.dispose(); view.dispose(); el.remove(); },
   };
 }

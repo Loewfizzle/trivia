@@ -222,3 +222,12 @@ body.ad-on { margin: 0; min-height: 100dvh; color: #f3ead8; font-family: var(--f
 .st-key.is-visits { background: #5fe3ff; }
 .st-key.is-games { background: #ff4fc8; }
 .st-none { margin-top: 6px; }
+/* BOT BLITZ P4D — THE PRIVATE TEST (js/admin/bb-test.js): an iPhone held upright */
+.ad-bb { display: grid; gap: 10px; margin-top: 10px; }
+.ad-bb .ad-btn { min-height: 44px; }
+.ad-bb .ad-h3 { margin: 10px 0 0; }
+.ad-bb-state { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; }
+.ad-bb-state b { font: 700 15px/1.2 var(--font-ui); } .ad-bb-state .is-open { color: #7dffb4; } .ad-bb-state .is-closed { color: #ffc2cf; }
+.ad-bb-l { list-style: none; margin: 0; padding: 0; }
+.ad-bb-l li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(255, 220, 180, 0.07); }
+.ad-bb-n { flex: 1; min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; } .ad-bb-n b { font: 600 16px/1.25 var(--font-ui); color: #fff3dc; } .ad-bb-n small { font: 500 13px/1.35 var(--font-ui); color: var(--bd-dim); }

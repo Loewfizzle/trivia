@@ -5,7 +5,7 @@
 import { h } from '../../ui/dom.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { dbRef, set as dbSet, expectRefusal } from '../../firebase.js';
-import { isHost, setState } from '../../store.js';
+import { isHost, setState, state } from '../../store.js';
 import { api, board } from '../../profile/api.js';
 import { queueReport, keepParcel, matchKey, onOutcome, outcomeFor } from '../../profile/queue.js';
 import { createSfx } from './sfx.js';
@@ -34,6 +34,8 @@ const drop = p => { p.S.dispose(); p.app.remove(); };
 const park = (S, app) => { if (parked) { clearTimeout(parked.t); drop(parked); } app.remove(); const p = parked = { S, app, t: setTimeout(() => { if (parked === p) { parked = null; quiet(); drop(p); } }, 2500) }; };
 /** the game's sounds: one player for the page; its engine, its slider + its mute are the site's own (the music goes on under them) */
 function sound() { try { if (!snd) { const s = createSfx(); s.on = true; snd = { s, player: createSound(s), loaded: s.load() }; } setPlayer(snd.player); return snd.loaded; } catch { return null; } }
+/** what kind of phone it is, for the kept run's note */
+const phoneKind = () => { const u = navigator.userAgent, m = /(iPhone|iPad).*? OS (\d+)[._](\d+)/.exec(u), a = /Android (\d+)/.exec(u); return m ? `${m[1]} ${m[2]}.${m[3]}` : a ? `Android ${a[1]}` : /Macintosh/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'other'; };
 const quiet = () => { setPlayer(null); try { if (snd) snd.s.quiet(); } catch { /* polish */ } };
 
 export function createView() {
@@ -61,8 +63,9 @@ export function createView() {
     const m = matchId, own = why => { net = why; stamp = null; return { seed: newSeed() }; };
     over = false; on = true; net = 'wait'; stamp = null; names();
     if (dup()) return own('dup'); if (spent) return own('net');
+    const k = ls.get(RUN_KEY), was = k && k.key && k.key !== key ? [String(k.key).slice(String(k.key).indexOf('_') + 1), k.t] : null;   // (P4D: a run he left — the server's row learns how far it came)
     spent = true;
-    const until = performance.now() + GO_WAIT_MS, asked = () => api('report', { bbGo: m, code, rs: RULES }, { timeout: Math.max(500, until - performance.now()) });
+    const until = performance.now() + GO_WAIT_MS, asked = () => api('report', { bbGo: m, code, rs: RULES, ...(was ? { was } : {}) }, { timeout: Math.max(500, until - performance.now()) });
     let r = null;
     const late = new Promise(res => setTimeout(() => res({ late: true }), GO_WAIT_MS));
     try { r = await Promise.race([asked().catch(e => (e && e.status > 0 && e.status < 500 ? { ok: false, code: e.code } : new Promise(res => setTimeout(res, 350)).then(asked))), late]); } catch { r = null; }
@@ -78,7 +81,7 @@ export function createView() {
   function ended(run, R) {
     if (over) return; over = true; on = false; ls.del(RUN_KEY);
     if (net === 'ok' && stamp) {
-      const l = packLog(run.log); keepParcel(key, { bbEnd: matchId, code, l, t: R.ticks, w: sealOf(l, R), ...stamp });
+      const l = packLog(run.log); keepParcel(key, { bbEnd: matchId, code, l, t: R.ticks, w: sealOf(l, R), ...stamp, ph: { k: phoneKind(), w: innerWidth, h: innerHeight, ...S.note() } });
       const g = st && st.game && st.game.matchId === matchId ? st.game : { id: 'botblitz', matchId };
       queueReport(code, { id: g.id, matchId, mode: 'solo', phase: 'final', participants: { [uid]: true } }, { wait: REPORT_WAIT_MS });
     }
@@ -117,7 +120,12 @@ export function createView() {
       table = Sh.openSheet({ title: 'BEST SCORE', kicker: 'BOT BLITZ', cls: 'bb-board', body: slot, onClose: () => { if (E) E.destroy(); table = null; } }); E = B.mountEndBoard(slot, END_BOARD, { me: uid });
     }).catch(() => {}).then(() => { opening = false; });
   }
-  const hooks = { go, over: ended, card, people: () => people, again, city, board: showBoard, snap };
+  /** the phone can't draw any more (stage.js — LOST GRAPHICS): the run is LEFT, back to the game's card */
+  function broke() {
+    on = false; city(); let n = 0;
+    const show = () => { if ((!globalThis.__nsGameCard || state.code || state.view !== 'title' || !globalThis.__nsGameCard('botblitz')) && n++ < 100) setTimeout(show, 150); }; show();
+  }
+  const hooks = { broke, go, over: ended, card, people: () => people, again, city, board: showBoard, snap };
 
   /** the page was loaded again: on an end card → that card · in the middle of a run → PAUSED · 3 · 2 · 1, it goes on */
   async function back() {
@@ -150,7 +158,7 @@ export function createView() {
     /** a run that is on is never taken off the screen by the room */
     holdsRun: () => on && !over && !gone && !dup(),
     unmount() {
-      gone = true; if (off) off(); if (table) table.close();
+      if (S && on && !over) S.keep(); gone = true; if (off) off(); if (table) table.close();
       if (S) { if (performance.now() - (globalThis.__nsAgainAt || -1e9) < 3000) park(S, app); else { quiet(); drop({ S, app }); } }
       S = null;
     },
