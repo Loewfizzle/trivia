@@ -2590,6 +2590,14 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **TWO PASSES:** this one (MP-1) = the match, solo, the rules, hidden. The second = everyone's markers on what they picked, the big-globe scoreboard told from last place to first, levels + streak with the server's own check, going live in GAMES.
   Both stay hidden until the second is done.
 - **ORDER** (replaces the one above): multiplayer 1 (this) · multiplayer 2 · REAL EARTH.
+- **THE SMALL STATES (Ben, Dec 25, on his phone):** in the open Northeast map the state he needed sat in the bottom left corner, hard to see and hard to pick (Maryland; Rhode Island is small too). In Maryland's capital question its lower half faded away.
+  Approved: in the open map the big neighbours go darker and the eight small states get a brighter border; hold and pinch zoom there too; a pinch on the Northeast of the big map opens it; the asked state never fades. The open map is NOT made smaller.
+- **THE LOGO'S LINE (Ben, Dec 25):** the line between BORDER and LINE must be more prominent, and bright while it traces; "the tracing effect is important". Approved: a thicker line in the look's own colour, a bright spark with a glowing tail
+  along the border every 4 s, a slower first draw, a coloured spark on the pale looks.
+- **THE TEAM'S FINAL LOOK (Ben, Dec 25, approved):** the map gives away state capitals = fixed before Monday; "Tap to go on" once; the ticket says what the game is; an honest no-signal line; no stray map pieces round the asked state.
+- **REAL EARTH IS CUT (Ben, Dec 25).** Six looks it is. It is off the roadmap.
+- **WITH THE SECOND MULTIPLAYER PASS:** the end screen pays off (the boxes fill while the number counts up). After that pass BORDERLINE is finished; on Jan 11 only the points are checked.
+- **ORDER** (replaces the one above): FIX 2 (this) · multiplayer 2 with the end screen's payoff · done.
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
