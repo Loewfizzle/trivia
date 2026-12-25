@@ -22,7 +22,7 @@ import { fighting, targetOf, DYING } from './fight.js';
 import { createShip } from './ride.js';
 import { poseOf, HOVER } from './pose.js';
 import { halfWidth, halfLength, leftAt, rightAt, colAt, isLive } from './army.js';
-import { gunOf, nextRow, isMega, isLit, scoreOf, aimOf, shut, HIM } from './engine.js';
+import { gunOf, nextRow, isMega, isLit, scoreOf, aimOf, shut, wallShot, HIM } from './engine.js';
 import { FP, MUL, GUN, isGood, RK, LIT, MINI_TICKS, SPECIALS, SHIELD, ARC, MEGA, MG, UFO, BRUTE, ROGUES, ROCK, STEEL, POD, DOCK, AIM_HELP, BEAM, BLOB, WAVES, RG, MINIGUN } from './tuning.js';
 
 /** the tiers: the 3D scene's pixels a page pixel (never above the screen's own) + the bloom */
@@ -46,14 +46,16 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   const megaReady = createMega(S).then(H => { if (!H) return; if (heroGone) { H.dispose(); return; } mega = H; scene.add(H.group); glowScene.add(H.glow); }, () => {});
   // (THE BOSS, P3F: bossview.js — null on a phone that can't fetch him: then only the lanes' rules are there, so the run goes without his picture)
   let boss = null, skyT = false, prizeT = 9, sr = 99; const S3 = [0, 0, 0], SKY_F = 30, rand = () => { sr = sr * 16807 % 2147483647; return sr / 2147483647; };
-  const bossReady = createBoss(S).then(H => { if (!H) return; if (heroGone) { H.dispose(); return; } boss = H; if (vw) H.size(vw, vh, safeT); scene.add(H.group); glowScene.add(H.glow); }, () => {});
+  const bossReady = createBoss(S).then(H => { if (!H) return; if (heroGone) { H.dispose(); return; } boss = H; if (vw) H.size(vw, vh, safeT); scene.add(H.group, H.trophy); glowScene.add(H.glow, H.trophyG); }, () => {});
   const swarm = createSwarm({ P: bots.P, F: bots.F, size: BOT_K, onShot: (x, f, k, far, g, s, him) => {
     // (THE BOSS, P3F: every bolt bends up to the claw — or the core — the leader faces)
     if (skyT) { const h = him && lead ? HAND[g] : null; if (h) lead.kick(); const x0 = h ? x + h[0] : x, f0 = h ? f + h[2] : f; fx.shot(x0, f0, h || !lead || Math.abs(x - lastX) > 0.8 ? k : k * 0.5, SKY_F, g, h ? 1.3 : s, 0, h ? h[1] : 0, S3[0] - x0 + (rand() - 0.5) * 0.9, run.rt > 0 ? 1 : 0, S3[1] + (rand() - 0.5) * 0.5); return; }
     const dr = run.rt > 0 ? null : doorAt(x, far);   // (THE DOOR BRUTE, P3F: every bolt that can reach him goes to the half the leader faces)
-    const rage = run.rt > 0 ? 1 : 0, bend = dr || (rage && rageAt), to = dr ? A3[0] + (run.cx > dr.x ? 0.95 : -0.95) + (rand() - 0.5) * 0.7 : rage && rageAt ? R3[0] : 0, m = rage && rageAt ? 0 : metalAt(x, far);   // (RAMPAGE: every gun on the one target, wherever on the road it is)
-    if (!him || !lead) { fx.shot(x, f, lead && f < 2.4 && Math.abs(x - lastX) < 0.8 ? k * 0.5 : k, far, g, s, m, 0, bend ? to - x + (dr ? 0 : 0.35 * Math.sin(f * 9)) : 0, rage); return; } const h = HAND[g]; lead.kick(); fx.shot(x + h[0], f + h[2], k, far, g, 1.3, m, h[1], bend ? to - x - h[0] : 0, rage); }, onLost: (x, f, y = 0.4) => { if (lostN++ < 14) fx.sparks(2, x, y, f, 2.4, TEAM, { life: 0.45 }); if (onLost) onLost(); } });
-  let rageAt = null, goldPop = 0, avT = 0, avK = 0, stormN = 0, clangT = 0, rackK = 0; const R3 = [0, 0, 0], avC = [0, 0, 0], avD = [0, 0, 0];   // (P3E: RAMPAGE's target · the newest gold piece's flash · the dust over the horizon · the missiles of this wave · the door's sparks · the launchers)
+    // (THE WALL, P3G: every bolt goes to the rock the leader faces; before a crack they go round all four)
+    const wl = !dr && !run.rt && wallOn !== undefined, wx = wl ? (wallOn ? wallOn.x / FP : -3.375 + 2.25 * Math.floor(rand() * 4)) + (rand() - 0.5) * 1.1 : 0;
+    const rage = run.rt > 0 ? 1 : 0, bend = dr || wl || (rage && rageAt), to = wl ? wx : dr ? A3[0] + (run.cx > dr.x ? 0.95 : -0.95) + (rand() - 0.5) * 0.7 : rage && rageAt ? R3[0] : 0, m = rage && rageAt ? 0 : metalAt(x, far);   // (RAMPAGE: every gun on the one target, wherever on the road it is)
+    if (!him || !lead) { fx.shot(x, f, lead && f < 2.4 && Math.abs(x - lastX) < 0.8 ? k * 0.5 : k, far, g, s, m, 0, bend ? to - x + (dr || wl ? 0 : 0.35 * Math.sin(f * 9)) : 0, rage); return; } const h = HAND[g]; lead.kick(); fx.shot(x + h[0], f + h[2], k, far, g, 1.3, m, h[1], bend ? to - x - h[0] : 0, rage); }, onLost: (x, f, y = 0.4) => { if (lostN++ < 14) fx.sparks(2, x, y, f, 2.4, TEAM, { life: 0.45 }); if (onLost) onLost(); } });
+  let wallOn, rageAt = null, goldPop = 0, avT = 0, avK = 0, stormN = 0, clangT = 0, rackK = 0; const R3 = [0, 0, 0], avC = [0, 0, 0], avD = [0, 0, 0];   // (P3E: RAMPAGE's target · the newest gold piece's flash · the dust over the horizon · the missiles of this wave · the door's sparks · the launchers)
   let lostN = 0, bigAt = -9, fellN = 0, rainN = 0, redT = 0, dimK = 0, tagT = 0, smokeT = 0, endN = 1, cutT = 0, boomF = 0, boomT = 0, tipN = 0, arcT = 0; const arcF = [0, 0, 0], arcS = [1, 1, 1];
   /** at most three big lights a second, whatever breaks (P3B) */
   const big = (x, y, f, size, c) => { if (time - bigAt < FLASH_GAP) return false; bigAt = time; fx.flash(x, y, f, size, c); return true; };
@@ -102,14 +104,14 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   let open = 1, opening = false, shake = 0, punch = 0, time = 0, dist = 0, army = 1, bump = 0, shownN = 1, fromN = 1, toN = 1, spinT = 9, tint = 0, over = 0, lastRoll = 0, lastX = 0;
   const openAt = () => { const t = Math.min(1, Math.max(0, open)); return t * t * (3 - 2 * t); };
   /** THE END CARD's picture (P3F): the camera comes down to him, the sky stands behind the words, whatever else was there is gone */
-  let cardOn = false, cardK = 0; const CARD = { w: 5, pitch: 14, at: 0.535 };
+  let cardOn = false, cardK = 0; const CARD = { w: 5, pitch: 14, at: 0.535 }, WON = { w: 5.9, x: 0.72 }; let won = 0;   // (BOSS DESTROYED, P3G: a step back + aside, so his claw lies beside the wreck)
   function aim(dt, cx) {
-    if (cardOn) cardK = dt > 0 ? Math.min(1, cardK + dt / 0.45) : 1; const c = cardK * cardK * (3 - 2 * cardK), lx = cx;
+    if (cardOn) cardK = dt > 0 ? Math.min(1, cardK + dt / 0.45) : 1; const c = cardK * cardK * (3 - 2 * cardK), lx = cx + won * WON.x, cardW = won ? WON.w : CARD.w;
     // (MEGA BOT: one width of view for him, whatever the army was: he always looks as big, the whole lane in sight)
     const w0 = halfWidth(Math.max(1, army)) / FP, to = fellN ? 11.4 : widthFor(w0 + (MG.half / FP - 0.35 - w0) * (run && run.sp === MEGA ? 1 : 0)), o = openAt(); if (fellN) cx = 0;   // (a run that ended at a pair: both its gates whole on the screen)
     const wide = run && run.boss && fighting(run) ? Math.min(to, 11.6) : to;   // (THE GAP is never under 100 px)
     if (dt > 0) { ease(Z, 0, wide, fellN ? 0.3 : CAM.zoomS, dt, fellN ? 9 : CAM.zoomMax); ease(X, 0, cx * CAM.follow, CAM.followS, dt); } else { Z[0] = wide; Z[1] = 0; X[0] = cx * CAM.follow; X[1] = 0; }
-    const w = (Z[0] * (1 - 0.05 * punch) * (1 - o) + CAM.openW * o) * (1 - c) + CARD.w * c, p = (CAM.pitch * (1 - o) + CAM.openPitch * o) * (1 - c) + CARD.pitch * c, at = (CAM.armyAt * (1 - o) + CAM.openAt * o) * (1 - c) + CARD.at * c;
+    const w = (Z[0] * (1 - 0.05 * punch) * (1 - o) + CAM.openW * o) * (1 - c) + cardW * c, p = (CAM.pitch * (1 - o) + CAM.openPitch * o) * (1 - c) + CARD.pitch * c, at = (CAM.armyAt * (1 - o) + CAM.openAt * o) * (1 - c) + CARD.at * c;
     const r = rigFor(w, aspect, p, at), B = bendFor(r.h, r.b, p), J = reduced ? 0 : shake * 0.12;
     rig.h = r.h; rig.b = r.b; S.uBend.value = B.bend; S.uCrest.value = B.crest;
     cam.position.set((X[0] * (1 - o)) * (1 - c) + lx * c + Math.sin(time * 91) * J, r.h + Math.sin(time * 77 + 1) * J, r.b); cam.rotation.set(-p * Math.PI / 180, 0, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
@@ -191,6 +193,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
         foes.spot({ id: e.id, k: e.kind, x: e.x, y: e.f + r.y }, dist, A3);
         // (THE SLAM: rocks + jelly are thrown off the road whole)
         if (e.wave === 1 && (e.kind === ROCK || e.kind === BLOB)) { foes.fling(e.kind, A3[0], A3[2], dist, e.kind === ROCK ? 1 : 5, e.gold); fx.puffs(4, A3[0], 0.3, A3[2], 2.4, DUST, { wide: 1.8, up: 1.4, life: 0.5, size: 1.1, cold: true }); fx.sparks(7, A3[0], 0.5, A3[2], 6, e.kind === BLOB ? FOE.green : e.gold ? PRIZE : STONE, { wide: 1.6, up: 6, life: 0.6, chunk: 0.3 }); if (e.rain) rained(e, A3[0], A3[2]); else if (e.n) { count(e.from, e.to); army = e.to; swarm.grow(e.to, A3[0], 1.3, 0, A3[2] * 0.5, 4); rainN += e.n; } return; }
+        if (e.kind === ROCK && e.through) { hole(A3[0], A3[2]); if (e.rain) rained(e, A3[0], A3[2]); return; }
         if (e.kind === ROCK) { rubble(A3[0], A3[2], 26, e.gold); if (!isMega(r)) fx.flash(A3[0], 0.9, A3[2], 3.4, WHITE); else big(A3[0], 0.9, A3[2], 4.5, WHITE); fx.ring(A3[0], A3[2], 4.4, 0.4, e.gold ? PRIZE : WHITE); shake = Math.max(shake, 0.35); if (e.rain) rained(e, A3[0], A3[2]); return; }
         const [x, y, f] = A3, k = e.kind, c = k === ROGUES ? FOE.magenta : k === POD ? TEAM : FOE.green;
         fx.sparks(14, x, y, f, 4, c, { wide: 1.2, up: 5, life: 0.7 }); if (isMega(r)) big(x, y, f, 4.5, WHITE); else fx.flash(x, y, f, 4, c); if (isMega(r)) { fx.sparks(8, x, y, f, 8, c, { wide: 1.6, up: 5, life: 0.55, chunk: 0.28 }); fx.puffs(4, x, y, f, 2.2, BLAST, { wide: 1.2, up: 1.8, life: 0.5, size: 1.1 }); }
@@ -265,7 +268,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       // (the losses to a crowd or a beam: ten times a second, however many a tick)
       hurtT += dt;
       if (hurtN && (hurtT >= LOSS_S || !s.run)) { const bm = hurt.k === 'lift'; drip(run.count); lostN = 0; lostN1(hurtN); swarm.shrink(run.count, 0, Math.min(8, hurtN), bm ? BY_BEAM : BY_POINT, hurt.x / FP, bm ? 0.3 : Math.min(hurt.f, halfLength(run.count)) / FP); if (!bm) shake = Math.max(shake, 0.22); hurtN = 0; hurtT = 0; }
-      rageAt = run.rt > 0 && over === 0 ? aimOf(run) : null; if (rageAt) foes.spot(rageAt, dist, R3); goldPop = Math.max(0, goldPop - dt * 2.6);
+      rageAt = run.rt > 0 && over === 0 ? aimOf(run) : null; if (rageAt) foes.spot(rageAt, dist, R3); wallOn = over === 0 && !him ? wallShot(run) : undefined; goldPop = Math.max(0, goldPop - dt * 2.6);
       if (s.run && open < 0.35 && run.m && !him && g0 < 0.6) swarm.fire(dt, run.rt > 0 ? MINIGUN : gunOf(run), run.m, hitAt);
       if (avT > 0 && !s.skip) { avT -= dt; avK += dt; while (avK > 0.035) { avK -= 0.035; fx.puffs(2, 0, 0.1, 43, 1.6, avC, { wide: 13, up: 2.6, life: 1.15, size: 4.4, cold: true }); fx.puffs(1, 0, 0, 40, 1.2, avD, { wide: 11, up: 1.5, life: 0.9, size: 3.2, cold: true }); } }
       army1.x = s.x; army1.half = halfWidth(run.count) / FP; army1.kin = swarm.kin();
@@ -319,7 +322,9 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       } else { hud.special(false); hud.hide(); }
       if (any) renderer.render(hud.scene, hud.cam);
     },
-    card(on) { cardOn = on; cardK = 0; if (on && lead) lead.wreck(); if (!on) { for (const m of [gates.group, gates.glow, lasers.mesh, lasers.glow, bots.body, bots.shadow, bots.glow]) m.visible = true; if (boss) boss.group.visible = boss.glow.visible = true; } },
+    /** a word that hits (BOSS!): the picture jumps with it */
+    jolt(k) { shake = Math.max(shake, k); punch = 1; },
+    card(on, claw = false) { cardOn = on; cardK = 0; won = on && claw && boss ? 1 : 0; if (boss) boss.claw(!!won, lastX); if (on && lead) lead.wreck(); if (!on) { for (const m of [gates.group, gates.glow, lasers.mesh, lasers.glow, bots.body, bots.shadow, bots.glow]) m.visible = true; if (boss) boss.group.visible = boss.glow.visible = true; } },
     /** px on the page for one unit across at the army */
     pxPerUnit: () => vw / Z[0], opened: () => open, noBloom: false,
     /** THE HINT (P3F) · where his parts are on the page (the checks) */
@@ -353,6 +358,11 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   function metalAt(x, far) { for (const T of run.things) if (T.k === BRUTE && T.dr && T.st < 9 && Math.abs(T.y / FP - dist - far) < 0.4 && shut(run, T)) return 2; for (const T of run.things) if (T.k === STEEL && T.st < 9 && Math.abs(T.y / FP - dist - far) < 0.4 && Math.abs(T.x / FP - x) < (T.w + AIM_HELP) / FP + 0.2) return 2; const r = nextRow(run); if (!r || Math.abs(r.y / FP - dist - far) > 0.4) return 0; return isLive((x > 0 ? r.r : r.l).op) ? 0 : 1; }
   /** a rock breaks: chunks of sandstone + dust — of solid gold when it was the prize */
   function rubble(x, f, n, gold) { fx.sparks(n >> 1, x, 0.8, f, 5, gold ? PRIZE : STONE, { wide: 1.6, up: 5.5, life: 0.75, chunk: 0.42 }); fx.sparks(12, x, 0.9, f, 4.4, gold ? PRIZE : WHITE, { wide: 1.2, up: 4.5, life: 0.5 }); if (!gold) fx.puffs(4, x, 0.5, f, 1.8, DUST, { wide: 1.5, up: 0.9, life: 0.6, size: 1.1 }); }
+  /** THE WALL BREAKS (P3G): one rock is out of the row — its stones fly to BOTH sides, low + far, and the lane behind it lies open */
+  function hole(x, f) {
+    rubble(x, f, 18, 0); for (const p of [-1, 1]) { fx.sparks(11, x + p * 0.5, 0.8, f - 0.3, 8.5, STONE, { wide: 0.7, side: p * 1.5, up: 5, life: 0.95, chunk: 0.62 }); fx.sparks(8, x + p * 0.4, 0.9, f - 0.4, 9, WHITE, { wide: 0.6, side: p * 1.4, up: 3.4, life: 0.45 }); fx.puffs(4, x + p * 0.8, 0.35, f - 0.2, 3.4, DUST, { wide: 0.9, up: 0.9, life: 0.7, size: 1.35 }); }
+    fx.flash(x, 0.9, f, 5, WHITE); fx.ring(x, f, 5.6, 0.45, WHITE); fx.ring(x, f - 0.4, 4, 0.55, BLUE); shake = Math.max(shake, 0.95); punch = Math.max(punch, 0.55);
+  }
   /** a steel block bursts: big plates of it, slabs of its glowing seam, sparks; `k` = 1: he smashed it — more pieces, small + fast (P3C) */
   function scrap(x, f, n, k = 0) { fx.sparks(n, x, 1.1, f, k ? 9 : 5.5, PLATE, { wide: 1.9, up: k ? 6.5 : 7, life: k ? 0.6 : 1, chunk: k ? 0.42 : 0.6 }); fx.sparks(k ? 7 : n >> 1, x, 1, f, k ? 8 : 5, SEAM, { wide: 1.4, up: 6, life: k ? 0.55 : 1, chunk: k ? 0.28 : 0.34 }); fx.sparks(n + 4, x, 0.8, f, 8, WHITE, { wide: 1, up: 5, life: 0.5 }); }
   /** what he smashed rains its bots: the number jumps, blue bots fall in, "+12" */

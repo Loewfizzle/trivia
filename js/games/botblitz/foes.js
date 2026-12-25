@@ -10,10 +10,10 @@ import { isMega, doorUp } from './engine.js';
 import { loadModel } from './model.js';
 import { createUfo, createBrutes, DUST } from './hunters.js';
 import { FOE, BLUE } from './look.js';
-import { FP, BLOB, UFO, BRUTE, ROGUES, ROCK, ROCK_W, ROCK_V, STEEL, POD, STRAY, LASER, UF, BLOB_D } from './tuning.js';
+import { FP, BLOB, UFO, BRUTE, ROGUES, ROCK, ROCK_W, ROCK_V, STEEL, POD, STRAY, LASER, UF, BLOB_D, WALL } from './tuning.js';
 
 const JELLY = 260, ROG = 80, RIVALS = 160, BOULDERS = 16, PLATED = 48, GATE_H = 3.05;
-const POD_S = 1.4;
+const POD_S = 1.4, WALL_R = 1.13;   // (THE WALL, P3G: its four rocks a little bigger than one on its own: they touch each other + both rails)
 const c3 = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 const INK = { [BLOB]: c3(0x04330f), [UFO]: c3(0x02330f), [BRUTE]: c3(0x3a1200), [ROGUES]: c3(0x44052f), [ROCK]: c3(0x2a170c), [POD]: c3(0x10142c) };
 
@@ -176,11 +176,13 @@ export function createFoes(S, fx, labels) {
         if (v.door) { v.ox = (v.ox || 0) + ((p.open || 0) - (v.ox || 0)) * (fresh ? 1 : Math.min(1, dt * 12)); v.oy = (v.oy || 0) + ((T.st > 2 ? 0 : doorUp(T) ? 1.75 : 1) - (v.oy || 0)) * (fresh ? 1 : Math.min(1, dt * 12)); lx += v.ox * 1.05 * p.s; ly += v.oy * 2.55 * p.s; if (T.st === 3) ly = 3.4 * p.s; if (T.st === 4) ly = 3.8 * p.s; }   // (THE DOOR, P3E: the number stands over the half you can hit, never on it; over the door while it is up — in the charge over his head: nothing hurts him)
       } else if (T.k === ROCK) {
         // (it rolls: as far as it went, less the ground's own way; its number faces you on its front)
-        if (!v.n0) v.n0 = Math.max(1, T.n0); const r = ROCK_W / FP, turn = (T.tm + (T.tm ? a : 0)) * ROCK_V / FP / r;
-        if (wn < BOULDERS) { Q.a.aP.array.set([T.x / FP, r * 0.94, f - (T.tm ? a * ROCK_V / FP : 0), turn + T.id % 7], wn * 4); Q.a.aS.array.set([r * 1.02 * come, white * 0.8, hp / v.n0, T.v ? 1 : 0], wn * 4); wn++; }
+        // (THE WALL, P3G: four in a row, slower, side by side one wall across the road; no number before the rules have set them)
+        const wl = T.r > 0, r = wl ? WALL_R : ROCK_W / FP, roll = wl ? WALL.v : ROCK_V, told = !wl || run.wi === Math.floor(T.id / 16); if (told && v.told !== told) { v.told = told; v.n0 = Math.max(1, T.n0); v.hp = hp; v.num = null; v.sg = 0; v.hit = 0; }
+        if (!v.n0) v.n0 = Math.max(1, T.n0); const turn = (T.tm + (T.tm ? a : 0)) * roll / FP / r;
+        if (wn < BOULDERS) { Q.a.aP.array.set([T.x / FP + (wl ? 0.05 * v.hit * Math.sin(time * 71) : 0), r * 0.94, f - (T.tm ? a * roll / FP : 0), turn + T.id % 7], wn * 4); Q.a.aS.array.set([r * 1.02 * come, white * 0.8, hp / v.n0, T.v ? 1 : 0], wn * 4); wn++; }
         // (a hit takes several off: the number whirs down through what is between)
         v.num = fresh || v.num == null ? hp : Math.max(hp, v.num - Math.max(12, (v.num - hp) * 13) * dt); shown = Math.ceil(v.num);
-        const near = Math.max(0, Math.min(1, 1 - f / 9)); lx = T.x / FP; ly = r * (1.05 + 0.75 * near); lf = f - r * (0.9 - 0.45 * near);   // (seen from above as it comes near: the number stays on its middle)
+        const near = Math.max(0, Math.min(1, 1 - f / 9)); lx = T.x / FP; ly = r * (1.05 + 0.75 * near); lf = f - r * (0.9 - 0.45 * near); if (!told) tag = false;   // (seen from above as it comes near: the number stays on its middle)
       } else if (T.k === STEEL) {
         const r = ROCK_W / FP, turn = (T.tm + (T.tm ? a : 0)) * ROCK_V / FP / r; tag = false;
         if (sn < PLATED) { Pq.a.aP.array.set([T.x / FP, r * 0.98, f - (T.tm ? a * ROCK_V / FP : 0), turn + T.id % 7], sn * 4); Pq.a.aS.array.set([r * come, 0, 1, 0], sn * 4); sn++; }
@@ -207,6 +209,8 @@ export function createFoes(S, fx, labels) {
         const lift = T.k === ROCK || T.k === POD || T.k === UFO || T.k === BRUTE ? 0 : cap * 0.5; place(lx, ly, lf, at); at[1] -= lift;
         // (the brute's own number wins: what stands beside him says nothing while it would lie on him)
         if (T.k === BRUTE) { man[0] = at[0]; man[1] = at[1]; man[2] = tick; } else if (tick - man[2] < 3 && T.k !== UFO) { v.by = (v.by || 0) + ((Math.abs(at[0] - man[0]) < cap * 2.1 && at[1] < man[1] + cap && at[1] > man[1] - cap * 2.9 ? 1 : 0) - (v.by || 0)) * Math.min(1, dt * 14); al *= 1 - v.by; if (al < 0.05) continue; }
+        // (THE WALL: four numbers side by side; where they would touch, every second one stands a line higher)
+        if (T.k === ROCK && T.r) { const x0 = at[0], y0 = at[1], c = cap * 0.92; place(lx + 2.25, ly, lf, at); const want = (v.wide || c * 1.6) + 9 > at[0] - x0 ? 1 : 0; at[0] = x0; at[1] = y0; v.sg = v.t < 0.1 ? want : (v.sg || 0) + (want - (v.sg || 0)) * Math.min(1, dt * 9); if (T.x === -1125 || T.x === 3375) at[1] -= v.sg * c * 1.16; v.wide = labels.num(shown, at[0], at[1], c * (1 + 0.1 * v.hit), INK[ROCK], al * see(v, at[1], cap, dt)); continue; }
         if (T.k !== BRUTE) for (let i = 0; i < un; i++) if (Math.abs(us[i * 2] - at[0]) < cap * (shown > 99 ? 2.4 : 1.7) && Math.abs(us[i * 2 + 1] - at[1]) < cap) at[1] = us[i * 2 + 1] - cap * 1.08;   // (two enemies side by side: one number over the other)
         if (un < 12) { us[un * 2] = at[0]; us[un * 2 + 1] = at[1]; un++; }
         labels.num(shown, at[0], at[1], (T.k === BRUTE ? 1.4 * Math.max(29, cap * 1.08) : T.k === UFO ? Math.max(29, cap * 1.08) : cap) * (T.k === ROCK ? 0.92 : 1) * (1 + 0.1 * v.hit), INK[T.k], al * see(v, at[1], cap, dt));

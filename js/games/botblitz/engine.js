@@ -158,6 +158,8 @@ export function facing(run) { const far = ROCK_LANES[3], q = Math.min(far, reach
 function wallNow(run) { let L = null; for (const T of run.things) if (T.k === ROCK && T.r && isTarget(T) && T.y > run.y && T.y - run.y <= RANGE) (L || (L = [])).push(T); return L; }
 /** which of them the army shoots at now: the one he faces · before a crack in a whole wall: `null`, all of them in turn · he faces an open lane: `undefined`, straight ahead like any other fire */
 export function wallAim(run, L) { const q = facing(run); if (q < 0) return run.wo ? undefined : null; return L.find(T => laneOf(T) === q); }
+/** (the picture) the rock every gun is on now · `null` = all four in turn · `undefined` = no wall in reach, or an open lane faced */
+export function wallShot(run) { const W = wallNow(run), row = nextRow(run); return W && !(row && row.y > run.y && row.y - run.y <= LIT && row.y < W[0].y) ? wallAim(run, W) : undefined; }
 /** ITS NUMBERS ARE SET, once, just after the pair before it: the weakest is never more than THIS army can still break WALL.late ticks after the wall came into reach */
 function tell(run, T, ev) {
   const i = div(T.id, 16); run.wi = i; run.walls++; run.wo = run.wc = run.wd = 0; const most = Math.max(1, div(wallShots(run.count, run.gun, speedAt(run.y)) * chipAt(i) * WALL.tight[1], 100));

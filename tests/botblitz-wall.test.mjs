@@ -2,6 +2,7 @@
 // through for its edges at most; waiting in the middle is worse; where it stands on a course; it is in the hash + the replay. Stepped for real, no clock.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRun, step, steer, replay, isOver, hashOf, facing, wallAim, aimOf } from '../js/games/botblitz/engine.js';
 import * as K from '../js/games/botblitz/tuning.js';
 import { reachOf, wallShots } from '../js/games/botblitz/army.js';
@@ -130,4 +131,13 @@ test('THE COURSE KNOWS ONLY THE SEED · the lab\'s own course of walls · the pl
   // (he sees nothing before he had the time to read four numbers; the careful bot goes for the weakest at once; once a lane is open he goes there)
   const run = scene({ n: 60, weak: 3 }), rule = { noise: 0, look: 40 }; while (run.wi < 0) step(run); assert.equal(wallPlace(run, rule), null); assert.equal(wallPlace(run), spot(60, 3)); for (let t = 0; t < 45; t++) step(run); assert.equal(wallPlace(run, rule), spot(60, 3));
   run.wo = 1; assert.equal(wallPlace(run, rule), spot(60, 0)); assert.ok(BY && MINIGUN);
+});
+
+test('THE WALL, the picture: no number before the rules set it, four numbers that would touch stand on two heights, SHOOT THROUGH! once a run; BOSS! + his claw on the one card (P3G)', () => {
+  const src = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), foes = src('js/games/botblitz/foes.js'), stage = src('js/games/botblitz/stage.js'), view = src('js/games/botblitz/view.js'), lab = src('js/games/botblitz/lab.js'), css = src('css/botblitz.css'), boss = src('js/games/botblitz/bossview.js');
+  assert.match(foes, /told = !wl \|\| run\.wi === Math\.floor\(T\.id \/ 16\)/); assert.match(foes, /if \(!told\) tag = false/); assert.match(foes, /T\.x === -1125 \|\| T\.x === 3375/, 'every second one a line higher');
+  const r = Number(foes.match(/WALL_R = ([\d.]+)/)[1]); assert.ok(2 * r >= 2.25 && 3.375 + r >= LANE_HALF / 1000, 'they touch each other + both rails');
+  assert.match(stage, /e\.k === 'wall'.*if \(e\.n === 1\) call\('SHOOT/); assert.match(view, /e\.through\) \{ hole\(/, 'a hole of its own'); assert.ok(lab.includes("'both', 'wall']") && lab.includes("'ends', 'wall']"));
+  const wide = Number(css.match(/\.is-boss \{[^}]*min\(\d+px, ([\d.]+)vw\)/)[1]) * 3.9; assert.ok(wide > 78, `BOSS! is about 300 px wide: ${wide} px high`);
+  assert.match(stage, /card\(true, kept\.claw \|\| kept\.R\.boss === 2\)/, 'only a run that beat him'); assert.match(boss, /warm\(\) \{[^\n]*trophy\.visible = trophyG\.visible = true/, 'warmed up with the rest');
 });
