@@ -186,7 +186,6 @@ body.bl-day:has(.bl-hud[data-mode='end']) .music-btn, body.bl-day[data-look="day
 .bl-name.is-cur { border: 3px solid var(--bl-text); background: linear-gradient(var(--bl-cur1), var(--bl-cur2)); box-shadow: 0 0 16px var(--bl-cur-glow); }
 .bl-name.is-right { border-color: var(--bl-hot); background: var(--bl-hot); color: var(--bl-hot-ink); }
 .bl-name.is-miss { border: 2.5px dashed var(--bl-text); background: color-mix(in srgb, var(--bl-ink) 70%, transparent); }
-.is-paper .bl-name i { background: var(--bl-btn-line); }
 .is-told .bl-name i { opacity: 0; }
 .is-told .bl-q-s { opacity: 0; }      /* (how to tap: nothing to tap any more) */
 .bl-lock { border: 1.5px solid color-mix(in srgb, var(--bl-text) 30%, transparent); background: color-mix(in srgb, var(--bl-ink) 55%, transparent); color: color-mix(in srgb, var(--bl-text) 72%, transparent); }
