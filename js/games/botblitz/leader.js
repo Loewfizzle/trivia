@@ -81,7 +81,8 @@ export async function createLeader(S) {
   const echo = flat('float w = smoothstep(0.8, 0.84, d) * (1.0 - smoothstep(0.95, 0.99, d)); gl_FragColor = vec4(uC.rgb, 1.0) * w * uC.a;'); echo.renderOrder = 4.1; echo.visible = false;
   ringG.material.uniforms = ring.material.uniforms; shadow.renderOrder = 2.1; ring.renderOrder = 4.2; line.renderOrder = body.renderOrder = 4.5;
   // (AGAIN, over the guns' flashes + the enemies' target spots: the same pieces at the same depth, so whatever really stands before him still covers him)
-  const over = m => { const o = still(new THREE.Mesh(m.geometry, m.material)); o.renderOrder = 6.6; return o; };
+  // (… and over HIS LASERS, P4C: drawn with what is see-through, so nothing that burns ever hides him)
+  const over = m => { const M = m.material.clone(); M.uniforms = m.material.uniforms; M.transparent = m !== lit; const o = still(new THREE.Mesh(m.geometry, M)); o.renderOrder = 6.6; return o; };
   const group = new THREE.Group(), glow = new THREE.Group(); group.add(shadow, echo, ring, line, body, over(line), over(body)); glow.add(ringG, lit, over(lit)); group.visible = glow.visible = false;
 
   // ---- the parts' own motion: 0 in place · 1 thrown · 2 gone · 3 on its way back. o = its offset, v = its speed, a = its turn

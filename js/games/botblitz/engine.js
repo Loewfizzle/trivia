@@ -4,7 +4,7 @@ import { RULES, SPEED, LANE_HALF, START, COUNT_MAX, ADD, SUB, MUL, DIV, GUN, CEI
   BLOB, UFO, BRUTE, ROGUES, ROCK, POD, STRAY, BY, UF, BR, BD, RG, WAVES, RO, BLOB_D, TRADE, ROCK_D, ROCK_V, ROCK_AT, ROCK_FREE, ROCK_W, ROCK_LANES, WALL, ROCKETS, ARC, SHIELD, SPECIALS, RK, AR, POD_D, STRAY_W, TOUCH, LASER, STEEL, STEEL_PCT, ROCK_PCT, RAIN, MEGA, MG, BEAM, LEAD, SAVE, LZ, BS, BOSS, cutAt, DOCK, FP, isGood, isEnemy } from './tuning.js';
 import { div, isqrt, clamp, halfWidth, halfOf, longOf, leftAt, rightAt, reachAt, colsOf, colAt, rateOf, applyGate, isLive, speedAt, wallShots, wallRow, wallX } from './army.js';
 import { rowAt, startOf, placeOf, lineOf, firstOf, zoneOf, BOSS_K } from './course.js';
-import { newBoss, fightTick, still, fighting, targetOf, hitWorth, clearPairs, toCore, HEART, DYING, GONE, LEFT, RIGHT, FIELDS } from './fight.js';
+import { CORE, newBoss, fightTick, still, fighting, targetOf, hitWorth, clearPairs, toCore, HEART, DYING, GONE, LEFT, RIGHT, FIELDS } from './fight.js';
 export { div, isqrt, halfWidth, halfLength, reachOf, leftOf, rightOf, halfOf, longOf, leftAt, rightAt, reachAt, colsOf, colAt, rateOf, approach, applyGate, isLive, speedAt } from './army.js';
 
 /** which things a shot can hit (THE UFO: only in his swoop) */
@@ -113,6 +113,8 @@ export const saveState = run => (!run.cr || run.saves >= SAVE.most ? 0 : savers(
 /** THE WARNING (P4C, the picture + the heart; danger.js): 0 nothing can crack him (whole, a SHIELD, MEGA BOT, a stop) · 1 a hit on him ends the run: too few bots, or no save left · 2 his army would save him. Asked AFTER a tick, for
  *  what comes in the next one: it goes by the bots he has now, not by those he had as this tick began */
 export const warnOf = run => (!run.cr || covered(run) ? 0 : enough(run, run.count) ? 2 : 1);
+/** THE SHUT CORE (P4C, picture + sound only: nothing is hit): his core is all that is left, its shutters are closed and no lit pair takes your bolts — they fly at it + bounce off */
+export const atShutters = run => fighting(run) && run.boss.ph === CORE && !targetOf(run) && !run.rows.some(r => r.l && isLit(run, r));
 /** … half of them are gone IN ALL: what this hit already took is part of it (a crowd that ate more gives it back). He stays cracked; what came at him is thrown aside */
 function rescue(run, by, ev, at, T, n1) {
   const row = T && T.y != null ? rowOf(run, T) : [], had = row.length > 1 ? row.reduce((a, o) => a + (o.c2 || 0), 0) : (T && T.c2) || 0, cost = div(n1 * SAVE.cost, 100), from = run.count;

@@ -38,10 +38,13 @@
 .bb-shout.is-boss.is-on { animation: bb-hit 0.34s linear; }
 @keyframes bb-hit { 0% { opacity: 0; transform: scale(1.6); } 38% { opacity: 1; transform: scale(0.9); } 62% { transform: scale(1.07); } 82% { transform: scale(0.985); } 100% { opacity: 1; transform: scale(1); } }
 /* SHOOT THROUGH! (P3G; P4B: one line up in the sky, just under the score, the road stays free) · BOTS SAVED YOU! (P4B): the same place; with THE BOSS there under him, clear of his numbers */
-.bb-shout.is-boss, .bb-shout.is-thru, .bb-shout.is-saved { opacity: 0.0019; transform: none; }   /* (painted while nobody sees it: no frame is lost as it comes) */
-.bb-shout.is-boss.is-on, .bb-shout.is-thru.is-on, .bb-shout.is-saved.is-on { opacity: 1; }
+.bb-shout.is-boss, .bb-shout.is-thru, .bb-shout.is-saved, .bb-shout.is-chance { opacity: 0.0019; transform: none; }   /* (painted while nobody sees it: no frame is lost as it comes) */
+.bb-shout.is-boss.is-on, .bb-shout.is-thru.is-on, .bb-shout.is-saved.is-on, .bb-shout.is-chance.is-on { opacity: 1; }
 .bb-shout.is-thru, .bb-shout.is-saved { transition: opacity 0.1s linear; top: calc(env(safe-area-inset-top, 0px) + 62px); font-size: min(34px, 7.6vw); letter-spacing: 0.01em; }
 .bb-shout.is-saved.is-under { top: 43%; }
+/* LAST CHANCE! (P4C): his core opens for the last time — big, over the road (the sky is his) */
+.bb-shout.is-chance { top: 43%; font-size: min(44px, 10.3vw); letter-spacing: 0; text-shadow: 3px 0 0 #d8081f, -3px 0 0 #d8081f, 0 3px 0 #d8081f, 0 -3px 0 #d8081f, 2.2px 2.2px 0 #d8081f, -2.2px 2.2px 0 #d8081f, 2.2px -2.2px 0 #d8081f, -2.2px -2.2px 0 #d8081f, 0 6px 0 #33020b; }
+.bb-shout.is-chance.is-on { animation: bb-hit 0.3s linear; }
 .bb-score.is-over { color: #ffd23c; font-size: 13px; letter-spacing: 0.2em; padding-left: 0.2em; top: calc(env(safe-area-inset-top, 0px) + 8px); }
 /* the new zone's name, once, after a ride */
 .bb-place { top: calc(env(safe-area-inset-top, 0px) + 74px); font-size: clamp(27px, 8.7vw, 46px); letter-spacing: 0.02em; }
@@ -73,7 +76,7 @@
 .bb-sum.is-on { opacity: 1; transform: none; transition: opacity 0.08s linear, transform 0.2s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .bb-left.is-on .bb-left-in { opacity: 1; transform: none; transition: opacity 0.1s linear 0.16s, transform 0.22s cubic-bezier(0.2, 1.6, 0.4, 1) 0.16s; }
 @media (prefers-reduced-motion: reduce) { .bb-sum { transform: none; } .bb-left-in { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .bb-shout, .bb-shout.is-on { transform: none; } .bb-shout.is-boss.is-on { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bb-shout, .bb-shout.is-on { transform: none; } .bb-shout.is-boss.is-on, .bb-shout.is-chance.is-on { animation: none; } }
 
 /* THE END CARD (P3F, the owner): every line has its place on the 676 px Safari leaves free on his iPhone, a share of any other height; the picture behind it is the stage's own */
 .bb-final { position: absolute; inset: 0; z-index: 6; cursor: default; opacity: 0; pointer-events: none; visibility: hidden; will-change: opacity; background: linear-gradient(rgba(3, 5, 16, 0.42) 0, rgba(3, 5, 16, 0.3) 30%, rgba(3, 5, 16, 0) 40%, rgba(3, 5, 16, 0) 60%, rgba(3, 5, 16, 0.62) 68%, rgba(3, 5, 16, 0.9) 78%, #030510 100%); }

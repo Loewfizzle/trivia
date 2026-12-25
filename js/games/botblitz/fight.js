@@ -18,6 +18,8 @@ export const fighting = run => !!run.boss && (run.boss.ph === CLAWS || run.boss.
 export const still = run => !!run.boss && (run.boss.ph === ENTER || run.boss.ph === DYING);
 /** the core's shutters are up */
 export const isOpen = B => { const t = cwarnOf(B.rd) + BS.cbeam; return B.ph === CORE && B.pt > t && B.pt <= t + BS.open; };
+/** (asked as the core opens) is this the LAST time? — the next one would start less than a second before he goes, or after it (LAST CHANCE!, P4C: a word, no rule) */
+export const lastOpening = B => BS.away - (B.t + croundOf(B.rd) + cwarnOf(B.rd + 1) - cwarnOf(B.rd)) < 60;
 /** WHAT IS HIT NOW: only the leader's place decides. Right of the middle = the claw on the right; is it gone, the other one · the core while it is open · 0 = nothing */
 export function targetOf(run) {
   const B = run.boss; if (!B) return 0;

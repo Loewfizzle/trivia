@@ -1,5 +1,6 @@
 // BOT BLITZ — THE ZONES + THE CAMERA's NUMBERS (docs/botblitz.md "THE ZONES" · "THE CAMERA"): plain numbers + pure functions, a VIEW's.
 // Colours are what the screen shows (sRGB, 0 … 1): every shader here writes display colours itself (view.js: the scene's own target).
+import { FP, BS, LANE_HALF } from './tuning.js';
 const c = hex => [(hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255];
 export const hex3 = c;
 
@@ -90,4 +91,15 @@ export function ease(S, i, to, t, dt, max = Infinity) {
   S[i + 1] = (S[i + 1] - w * k) * e;
   S[i] = aim + (d + k) * e;
   return S[i];
+}
+/** HIS LASERS (P4C, ray.js): half a beam's width at the claw's tip · at the core (px on a page 390 wide) · where it ends (a share of the page: just behind the round crowd, also where nobody stands) · half its white core: at most a third of the beam, never over 40 px in all · the thread it goes out as (s) */
+export const RAY = Object.freeze({ tip: 7, core: 13, end: 0.818, white: 20, thread: 0.2 });
+const RA = [0, 0], RB = [0, 0];
+/** WHERE THEY STAND (px) — `spot(x, y, f, out)` = the lens; `from` = [x, y] of the tip or the core, `k` = the page's own scale → how many; each `out[i]` = [x0, y0, half0, xA, yA, halfA]: its middle + half its width at the tip
+ *  and in the army's own row, where it is exactly as wide as the rules' (a claw = one beam over its lane · the MEGA LASER = two, left + right of the gap) */
+export function raysOf(kind, lx, from, k, spot, out) {
+  let n = 0; const put = (l, r, h, dx) => { const a = out[n] || (out[n] = [0, 0, 0, 0, 0, 0]); spot(l, 0, 0, RA); spot(r, 0, 0, RB); a[0] = from[0] + dx; a[1] = from[1]; a[2] = h; a[3] = (RA[0] + RB[0]) / 2; a[4] = RA[1]; a[5] = (RB[0] - RA[0]) / 2; n++; }, x = lx / FP, lane = LANE_HALF / FP, gap = BS.gap / FP;
+  if (kind === 1) put(x - BS.lane / FP, x + BS.lane / FP, RAY.tip * k, 0);
+  else { const h = RAY.core * k; if (x - gap > 0.05 - lane) put(-lane, x - gap, h / 2, -h / 2); if (x + gap < lane - 0.05) put(x + gap, lane, h / 2, h / 2); }
+  return n;
 }

@@ -1,7 +1,7 @@
 // BOT BLITZ — THE EARS (docs/botblitz.md "THE SOUND HOOKS"): one tick of the run → the hooks of cues.js. It only READS the run (and the tick's events): nothing here is
 // ever written back, the rules never know. The stage calls it after every step; the mix proof + the tests call this very same file.
 import { FP, MUL, SUB, UFO, BRUTE, ROGUES, ROCK, STEEL, LASER, ROCK_V, AIM_HELP, ROCK_AT, UF, RO, LIT, MG, MINIGUN } from './tuning.js';
-import { gunOf, isLive, isMega, leftOf, rightOf, colAt, rateNow, resultOf, ST_RUN } from './engine.js';
+import { gunOf, isLive, isMega, leftOf, rightOf, colAt, rateNow, resultOf, ST_RUN, atShutters } from './engine.js';
 import { still } from './fight.js';
 import { CUES, GATE_CUE, EVENT_CUE } from './cues.js';
 import { createDanger } from './danger.js';
@@ -10,6 +10,8 @@ import { createDanger } from './danger.js';
 export const HOP = 26, LAND = 13, RUSH = 8;
 /** a laser gate is heard from here on (3 s), louder and louder */
 export const HUM_AT = 21600;
+/** his shut core: one clang every so many ticks while your bolts bounce off it (P4C) */
+export const KNOCK_EVERY = 16;
 /** the side a shot on a LOCKED gate — or on GRAY STEEL (P3B) — hit in this tick (0 left, 1 right; −1 = none): the columns' own round (engine.js#fire), read back. `before` = the count + the shots
  *  as they stood before the step (it fired with those, from where its centre is now) */
 export function metalOf(run, before) {
@@ -50,7 +52,7 @@ export function createEars(cue) {
     }
     // the army's fire + what it hits
     fire.gun = run.rt > 0 ? MINIGUN : gunOf(run); fire.hits = run.dk || still(run) ? 0 : rateNow(run) / 60; fire.mega = isMega(run); fire.wp = run.wp; if (fire.mega && run.wp !== 1 && run.spT > 1 && run.spT % MG.step === 0) cue(CUES.TREAD); cue(CUES.FIRE, fire);
-    const side = metalOf(run, before); if (side >= 0) cue(CUES.METAL, { side });
+    const side = metalOf(run, before); if (side >= 0) cue(CUES.METAL, { side }); else if (run.shots !== before.shots && run.t % KNOCK_EVERY === 0 && atShutters(run)) cue(CUES.KNOCK);
     // what stands on the causeway
     roll.near = 0; beam.on = 0; hum.near = 0;
     for (const T of run.things) {

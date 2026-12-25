@@ -47,8 +47,10 @@ export function tailSlots(n = MOST - PACK) {
 export const IN = 0, COMING = 1, GONE = 2, EXTRA = 3, LIFTED = 4, WALLED = 5;
 /** THE ARMY SAVES YOU (P4B): the wall they pile up into, before him: bots a row · rows · from one to the next (units) · how far before him · how much bigger they stand there */
 export const PILE = Object.freeze({ m: 7, rows: 5, dx: 0.6, dy: 0.56, f: 1.35, k: 1.45 });
+/** a body's flash from here on = it glows WHITE (botmesh.js) */
+export const WHITE_HOT = 3.7;
 /** how the lost leave: over a gate's rail · up a beam · thrown out from a point (a stomp, a crowd) · sliced off: what stands furthest outside a laser gate's gap */
-export const BY_SIDE = 0, BY_BEAM = 1, BY_POINT = 2, BY_CUT = 3;
+export const BY_SIDE = 0, BY_BEAM = 1, BY_POINT = 2, BY_CUT = 3, BY_BURN = 4, BY_FAN = 5;   // (P4C, HIS LASERS: inside his beam · outside the gap between his two — they glow white, then they fall)
 
 /** createSwarm({ P, F }) — P / F = the mesh's own arrays (botmesh.js: x, y, ahead, phase · turn, size, flash, tumble) */
 export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
@@ -112,6 +114,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   /** gone up a beam at `px`, or thrown out from (px, pf) */
   function leave(i, how, side, px, pf, k) {
     if (how === BY_SIDE) { fling(i, side, k); return; }
+    if (how >= BY_BURN) { fling(i, x[i] > px ? 1 : -1, 0.1 + k * 0.4); vx[i] *= 0.45; vf[i] *= 0.4; vy[i] *= 0.7; fl[i] = WHITE_HOT + 1.2; return; }
     if (how === BY_CUT) { fling(i, x[i] > px ? 1 : -1, k * 0.5); fl[i] = -1; return; }   // (−1 = drawn red: what you see leave is what you lost)
     st[i] = how === BY_BEAM ? LIFTED : GONE; age[i] = 0; wait[i] = 0; slot[i] = -1;
     if (how === BY_BEAM) { vx[i] = px - x[i]; vf[i] = 0; vy[i] = 1.5 + rnd() * 1.5; spin[i] = (rnd() - 0.5) * 7; return; }
@@ -124,7 +127,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
     const m = bodiesOf(to); total = Math.max(0, to);
     let lose = pack - m, extras = 0;
     order.length = 0;
-    for (let i = 0; i < n; i++) if (st[i] !== GONE && st[i] !== LIFTED && (slot[i] || st[i] === EXTRA || to < 1)) { score[i] = st[i] === EXTRA ? 1e3 : how === BY_SIDE ? (x[i] - cx) * side + f[i] * 0.55 : how === BY_CUT ? Math.abs(x[i] - px) - pf : -((x[i] - px) * (x[i] - px) + (f[i] - pf) * (f[i] - pf)); if (st[i] === EXTRA) extras++; order.push(i); }
+    for (let i = 0; i < n; i++) if (st[i] !== GONE && st[i] !== LIFTED && (slot[i] || st[i] === EXTRA || to < 1)) { score[i] = st[i] === EXTRA ? 1e3 : how === BY_SIDE ? (x[i] - cx) * side + f[i] * 0.55 : how === BY_CUT || how === BY_FAN ? Math.abs(x[i] - px) - pf : how === BY_BURN ? pf - Math.abs(x[i] - px) : -((x[i] - px) * (x[i] - px) + (f[i] - pf) * (f[i] - pf)); if (st[i] === EXTRA) extras++; order.push(i); }
     // (a few lost to a crowd or a beam, ten times a second: only those few are looked for — the army is never sorted for them)
     const need = Math.min(order.length, Math.max(show, lose + extras));
     if (need > 24) order.sort((a, b) => score[b] - score[a]);
@@ -191,7 +194,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
       }
     }
     for (let i = n - 1; i >= 0; i--) {
-      if (st[i] === WALLED) continue; if (fl[i] > 1.5) fl[i] = Math.max(2, fl[i] - dt * 8); else if (fl[i] > 0) fl[i] = Math.max(0, fl[i] - dt * 8);
+      if (st[i] === WALLED) continue; if (fl[i] >= WHITE_HOT) fl[i] = fl[i] - dt * 6 >= WHITE_HOT ? fl[i] - dt * 6 : 0; else if (fl[i] > 1.5) fl[i] = Math.max(2, fl[i] - dt * 8); else if (fl[i] > 0) fl[i] = Math.max(0, fl[i] - dt * 8);
       if (wait[i] > 0) {
         // (its turn has not come: a new bot waits in the gate's line, which rolls by; a lost one still stands where it was hit)
         wait[i] -= dt;

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { DIGIT_RED, DIGIT_BLUE, ZONES, CAM, widthFor, rigFor, bendFor, ease, TEAM, BLUE, RED, FOE, PRIZE, STONE, SAVE_C } from './look.js';
 import { ADDITIVE, QUAD_V, createBloom, still } from './glsl.js';
 import { createBots, BOT_K } from './botmesh.js';
-import { createSwarm, CAP, BY_BEAM, BY_POINT, BY_CUT, bodiesOf } from './swarm.js';
+import { createSwarm, CAP, BY_BEAM, BY_POINT, BY_CUT, BY_BURN, BY_FAN, bodiesOf } from './swarm.js';
 import { createWorld } from './world.js';
 import { createGates, GATE } from './gates.js';
 import { createFx } from './fx.js';
@@ -23,12 +23,12 @@ import { createShip } from './ride.js';
 import { poseOf, HOVER, LEAP_S, BLOW_S } from './pose.js';
 import { NONE, RED as DEADLY, BLUE as SAVED } from './danger.js';
 import { halfWidth, halfLength, leftAt, rightAt, colAt, isLive } from './army.js';
-import { gunOf, nextRow, isMega, isLit, scoreOf, aimOf, shut, wallShot, HIM } from './engine.js';
+import { gunOf, nextRow, isMega, isLit, scoreOf, aimOf, shut, wallShot, atShutters, HIM } from './engine.js';
 import { FP, MUL, GUN, isGood, RK, LIT, MINI_TICKS, SPECIALS, SHIELD, ARC, MEGA, MG, UFO, BRUTE, ROGUES, ROCK, STEEL, POD, DOCK, AIM_HELP, BEAM, BLOB, WAVES, RG, MINIGUN, WIDE } from './tuning.js';
 
 /** the tiers: the 3D scene's pixels a page pixel (never above the screen's own) + the bloom */
 export const TIERS = Object.freeze([{ dpr: 1.2, bloom: false }, { dpr: 1.5, bloom: true }, { dpr: 2, bloom: true }]);
-const WHITE = [1, 1, 1], RED1 = [1, 0.06, 0.1], OFF_C = [0.36, 0.42, 0.54], DUST = [0.86, 0.74, 0.6], SMOKE = [0.7, 0.76, 0.87], FIRE_C = [1, 0.6, 0.18], BLAST = [1, 0.42, 0.1], SPARK = [0.45, 0.68, 1], PLATE = [0.8, 0.84, 0.92], GOLD = [1, 0.8, 0.2], INK_GOLD = [0.14, 0.06, 0], SEAM = [1, 0.16, 0.22], FLASH_GAP = 0.36, SPIN_S = 0.45, OPEN_S = 0.95;
+const WHITE = [1, 1, 1], RED1 = [1, 0.06, 0.1], OFF_C = [0.36, 0.42, 0.54], DUST = [0.86, 0.74, 0.6], SMOKE = [0.7, 0.76, 0.87], FIRE_C = [1, 0.6, 0.18], BLAST = [1, 0.42, 0.1], SPARK = [0.45, 0.68, 1], EMBER = [1, 0.74, 0.38], PLATE = [0.8, 0.84, 0.92], GOLD = [1, 0.8, 0.2], INK_GOLD = [0.14, 0.06, 0], SEAM = [1, 0.16, 0.22], FLASH_GAP = 0.36, SPIN_S = 0.45, OPEN_S = 0.95;
 
 export function createView({ canvas, src, reduced = false, onTick = null, onLost = null, onMended = null }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
@@ -158,7 +158,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       if (e.k === 'gate') this.gate(e);
       else if (e.k === 'bossdown') { prizeT = 0; }
       // (his beam took some: they burn where they stood in it)
-      else if (e.k === 'scorch') { count(e.from, e.to); army = e.to; lostN = 0; swarm.shrink(e.to, 0, Math.min(60, e.n), e.mega ? BY_CUT : BY_POINT, e.x / FP, e.mega ? e.w / FP : 0); shake = Math.max(shake, 0.6); fx.sparks(16, lastX + (e.x / FP - lastX) * 0.5, 0.6, 0.2, 6, RED, { wide: 2.4, up: 5, life: 0.5 }); lostN1(e.n); }
+      else if (e.k === 'scorch') { count(e.from, e.to); army = e.to; lostN = 0; swarm.shrink(e.to, 0, Math.min(60, e.n), e.mega ? BY_FAN : BY_BURN, e.x / FP, e.w / FP); shake = Math.max(shake, 0.6); fx.sparks(16, lastX + (e.x / FP - lastX) * 0.5, 0.6, 0.2, 6, EMBER, { wide: 2.4, up: 5, life: 0.5 }); lostN1(e.n); }
       else if (e.k === 'bank') { B.n = e.n; B.x = e.x; B.v = e.to - e.from; B.at = 0; bump = 0.7; fx.ring(lastX, 0, 9, 0.5, TEAM); }
       // AVALANCHE! (P3E): dust boils up over the horizon for a breath and a half
       else if (e.k === 'avalanche') { avT = 1.5; for (let i = 0; i < 3; i++) { avC[i] = 0.62 * [0.82, 0.8, 0.8][i] + 0.38 * L.haze[i]; avD[i] = avC[i] * 0.72; } shake = Math.max(shake, 0.5); }   // (steel's own dust, in the zone's light)
@@ -169,7 +169,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       else if (e.k === 'wave') { if (e.wp === 1) { quake.hit(lastX, dist); shake = Math.max(shake, 1.75); punch = 1; big(lastX, 0.3, 1.9, 4.4, WHITE); fx.ring(lastX, 1, 10, 0.42, WHITE); fx.ring(lastX, 1, 7, 0.5, TEAM); fx.puffs(16, lastX, 0.3, 0.8, 5.6, DUST, { wide: 2.6, up: 1.6, life: 0.7, size: 1.35, cold: true }); fx.sparks(14, lastX, 0.4, 1.1, 8, PLATE, { wide: 2, up: 7, life: 0.8, chunk: 0.42 }); fx.sparks(16, lastX, 0.4, 1.1, 9, SPARK, { wide: 2, up: 5, life: 0.5 }); } }
       else if (e.k === 'dock') { if (e.ride) ship.warpTo(ZONES[e.zone]); }
       // THE CRACK: one red flash at the screen's edges, his four plates fly off (the world stands still for 0.15 s: stage.js)
-      else if (e.k === 'crack') { const s = e.x != null && Math.abs(e.x / FP - lastX) > 0.05 ? Math.sign(lastX - e.x / FP) : 0; redT = 1; shake = Math.max(shake, 1.3); punch = 1; if (lead) lead.crack(s); fx.sparks(16, lastX, 1.1, 0.1, 6, WHITE, { wide: 0.8, up: 5, life: 0.5 }); fx.puffs(5, lastX, 0.8, 0, 1.6, SMOKE, { wide: 0.8, up: 1.6, life: 0.7, size: 0.8, cold: true }); fx.ring(lastX, 0, 5, 0.4, RED); }
+      else if (e.k === 'crack') { const s = e.x != null && Math.abs(e.x / FP - lastX) > 0.05 ? Math.sign(lastX - e.x / FP) : 0; shake = Math.max(shake, 1.3); punch = 1; if (lead) lead.crack(s); fx.sparks(16, lastX, 1.1, 0.1, 6, WHITE, { wide: 0.8, up: 5, life: 0.5 }); fx.puffs(5, lastX, 0.8, 0, 1.6, SMOKE, { wide: 0.8, up: 1.6, life: 0.7, size: 0.8, cold: true }); fx.ring(lastX, 0, 5, 0.4, RED); }
       // THE ARMY SAVES YOU (P4B): what came at him still stands there; the bots leap before him (frame → blow) — no red, no plates, no dome
       else if (e.k === 'save') { sv.on = true; sv.t = saidT = 0; sv.hit = false; sv.e = e; hurtN = 0; labels.cost(0); if (e.gone.length) foes.hold(e.kind, e.gone.map(x => x / FP), Math.max(0, e.f / FP), dist, e.kind === ROCK && e.gone.length > 1 ? 1 : 0); swarm.wall(); if (lead) lead.brace(); fx.ring(lastX, 0, -8, 0.2, SAVE_C); }
       // THE REPAIR: the plates snap back one by one, then one white flash (showLeader)
@@ -295,7 +295,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       if (run.mini > 0 && !him && over === 0 && o < 0.3 && up === 0) { const n = Math.max(1, run.count), t = run.mini / MINI_TICKS; fx.timer(s.x, 0, Math.min(4.4, halfWidth(n) / FP + 0.55), halfLength(n) / FP + 0.6, t, run.mini < 120 ? 0.6 + 0.4 * Math.sin(time * 14) : 0.95); }
       fx.frame(dt, lastRoll, s.x, Math.min(R[0], 4.4), s.run ? (1 - o) * Math.min(1, Math.max(0, (army - 2) / 8)) : 0);
       aim(Math.min(dt, 0.05), s.x);
-      if (boss) { boss.shield(sv.e && over === 0 && run.boss && (sv.on || (run.sf > 0 && run.boss.lz === 2)) ? lastX : null); boss.frame(run, s.a || 0, dt, cam, world.skyU.uTop.value, world.skyU, spotPx, labels, s.x, over === 0); shake = Math.max(shake, boss.shake()); const q = boss.aim(), row = nextRow(run); skyT = !!q && over === 0 && fighting(run) && !!targetOf(run) && !(row && isLit(run, row)); if (q) skyAt(q[0], q[1]); }
+      if (boss) { boss.shield(sv.e && over === 0 && run.boss && (sv.on || (run.sf > 0 && run.boss.lz === 2)) ? lastX : null); boss.frame(run, s.a || 0, dt, cam, world.skyU.uTop.value, world.skyU, spotPx, labels, s.x, over === 0); shake = Math.max(shake, boss.shake()); const q = boss.aim(), row = nextRow(run), shutT = over === 0 && !!s.run && atShutters(run) && !isMega(run), k = boss.knock(shutT); skyT = shutT || (!!q && over === 0 && fighting(run) && !!targetOf(run) && !(row && isLit(run, row))); if (skyT) skyAt(shutT ? k[0] : q[0], shutT ? k[1] : q[1]); }
       world.frame(dist, X[0], time); gates.frame(run.rows, s.y, time, run.boss && run.boss.ph < DYING ? (run.boss.ph ? 23.6 : 23.6 * Math.max(0, (run.boss.t - 128) / 22)) : o > 0.4 ? 30 : 37 + 7 * Math.min(1, run.count / 30), LIT / FP, s.x > 0 ? 1 : -1);
 
       // the count spins to its new number; its punch + its gold / red fade
@@ -309,7 +309,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       renderer.info.reset();
       if (glowing) bloom.prepare(glowScene, cam);
       renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam);
-      renderer.setRenderTarget(null); outU.uB.value = glowing ? 0.95 : 0; outU.uFade.value = 1; { const b = sv.on ? Math.min(1, sv.t / 0.08) * Math.max(0, 1 - Math.max(0, sv.t - 0.5) / 0.35) : 0, c = b > 0 ? SAVE_C : RED1; outU.uHit.value.set(c[0], c[1], c[2]); outU.uRed.value = Math.max(Math.min(1, redT * 1.3) * 0.8, b * 0.62); outU.uIn.value = b > 0 ? 0.86 : 0.42; } outU.uDim.value = dimK; renderer.render(outScene, outCam);
+      renderer.setRenderTarget(null); outU.uB.value = glowing ? 0.95 : 0; outU.uFade.value = 1; { const b = sv.on ? Math.min(1, sv.t / 0.08) * Math.max(0, 1 - Math.max(0, sv.t - 0.5) / 0.35) : 0, c = b > 0 ? SAVE_C : RED1; outU.uHit.value.set(c[0], c[1], c[2]); outU.uRed.value = Math.max(over > 0 ? Math.min(1, redT * 1.3) * 0.8 : 0, b * 0.62); outU.uIn.value = b > 0 ? 0.86 : 0.42; } outU.uDim.value = dimK; renderer.render(outScene, outCam);
       // ---- the count HANGS UNDER THE ARMY (the owner: never between it and the next pair), inside the screen; the special's tag beside it
       const a = Math.max(0, 1 - o * 1.6) * (cardOn ? 0 : Math.max(0, Math.min(1, 1 - (over - 1.3) * 4)));
       const flying = B.at < SAY_S + FLY_S + ROLL_S;
@@ -346,7 +346,9 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     pxPerUnit: () => vw / Z[0], opened: () => open, noBloom: false,
     /** THE HINT (P3F) · where his parts are on the page (the checks) */
     /** THE WARNING this view shows (danger.js: the ears step it) */
-    watch(d) { danger = d; }, hint() { if (boss) boss.hint(); }, bossAt: () => (boss ? { tip: boss.tip, mouth: boss.mouth, target: boss.target(), pose: boss.pose } : null),
+    watch(d) { danger = d; }, hint() { if (boss) boss.hint(); },
+    /** LAST CHANCE! (P4C): he starts to pull back */
+    pull() { if (boss) boss.pull(); }, bossAt: () => (boss ? { tip: boss.tip, mouth: boss.mouth, target: boss.target(), pose: boss.pose } : null),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, bodies: swarm.count(), pack: swarm.pack(), bolts: fx.bolts(), tier, scene: [sw, sh], canvas: [canvas.width, canvas.height], bot: bots.tris, hero: lead ? lead.tris : 0, cracked: !!run && run.cr === 1, shown: shownN, capPt: hud.capPt(), width: Z[0], h: rig.h, b: rig.b, bend: S.uBend.value, crest: S.uCrest.value, states: swarm.states() }),
     /** the numerals' height on the page (pt) for a pair `f` ahead: its panel leans, so both its ends are taken from the panel's own plane */
     numeralPt(f) { const c = GATE.h / 2, k = GATE.cap / 2, p = v => api.at(GATE.mid, 0.14 + (c + v) * Math.cos(GATE.lean), f + (c + v) * Math.sin(GATE.lean)); return p(-k)[1] - p(k)[1]; },
