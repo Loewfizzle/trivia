@@ -2520,6 +2520,13 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **THE CASINO SPIN (Ben, Dec 24, sent while P4 was built):** "a lot more countries lit up and flashing, all over, then it slows down and settles on one, like a game in a casino". 15 to 25 lit at once from the first moment, in the look's own colours; then fewer and fewer;
   the last 4 to 6 jumps one by one near the real one, a beat of doubt, then it slams onto it in the answer colour with the lock. 3.5 / 1.9 / 2.8 s. Never the answer early, never the whole globe on and off, no country more than 3 times a second.
 - **ORDER** (replaces the one above): P4 this · the daily (server first, then the end screen + going live) · multiplayer (two passes) · REAL EARTH last, after going live.
+- **After P4 (Ben, Dec 24):** "Everything looks good." **DEEP SEA is OUT** (too close to CANDY, its red half feels like danger). **Six looks stay:** HOLOGRAM, AURORA, CANDY, BLACKOUT, SUNRISE, ICE, later REAL EARTH. The clock keeps the look's answer colour.
+- **THE SPIN must be much louder.**
+- **THE DAILY:** 20 questions, the same for everyone, ONE try, judged by the server. Score = right answers, answering time breaks ties. The clock of a question that is on screen keeps running if you leave; you come back to the next one.
+- **THE POINTS** (the dailies chat, Dec 24): 0 right = 10, 4 = 20, 12 = 67, 20 = 100, straight lines between. An estimate: checked against real runs after two weeks, a change only from a Monday.
+- **NOT NOW:** bringing back a country many people missed (too few players for it to mean anything).
+- **It alternates every other day with FREEFALL**, on COAST CLEAR's days, BORDERLINE first. Target: live Wed Dec 30, when part B is done. If B is late: the next COAST CLEAR day. It shares FREEFALL's ticket orange (night #ffa53a, day #c46c00).
+- **ORDER** (replaces the one above): DAILY A (the server, hidden, + the louder spin) · DAILY B (the real end screen with the much bigger globe, the ticket, share, going live) · multiplayer (two passes) · REAL EARTH.
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
