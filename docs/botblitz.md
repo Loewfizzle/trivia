@@ -4,7 +4,7 @@ A crowd runner for one thumb: YOU are the first bot, the big white one; from him
 2.75 s (gently faster from 1:00), enemies + rolling rocks come between them, you drag to choose, dodge + aim.
 **THE HEART (the owner): mental math under time pressure.** Every pair has a right and a wrong answer; a wrong one usually means you gained less, sometimes that you lost
 more, now and then that you die.
-**LAB ONLY** (`/botblitz-lab` — unlisted, noindex, nothing counts): no `GAMES[]` row, no meta, no cartridge yet. Game id `botblitz`, CSS prefix `bb-`.
+**ON THE SITE, HIDDEN** (P4A, Dec 25): `config.js` GAMES row with `preview: true`: only the owner's phone lists it, starts it + sees its board's tab; no sign, no NEW. The lab (`/botblitz-lab` — unlisted, noindex, no server call) stays. Game id `botblitz`, CSS prefix `bb-`. How it joins, is checked + counted: THE GAME, THE PROOF, THE RIVAL below.
 The owner's decisions: docs/games/plan.md "BOT BLITZ". Passes: P1 (the core run) = docs/games/passes/botblitz-p1.md · P2 (combat) =
 docs/games/passes/botblitz-p2.md · THE SOUND PASS = docs/games/passes/botblitz-sound.md ·
 P2B (MEGA BOT, the laser gates, three fixes) = docs/games/passes/botblitz-p2b.md · P3A (the endless run, the zones, the score) = docs/games/passes/botblitz-p3a.md ·
@@ -13,7 +13,8 @@ P3C (YOU ARE THE LEADER: his armour, MEGA BOT's laser, one colour one meaning, a
 P3D (THE HUNTERS: the UFO's missiles + swoop, the brute who comes with the guns, a laser that ends, the TIME on the end card) = docs/games/passes/botblitz-p3d.md ·
 P3E (AVALANCHE, RAMPAGE, the brute with the door, three weapons for MEGA BOT, seven zones, tuned with TWO players) = docs/games/passes/botblitz-p3e.md ·
 P3F (THE BOSS, OVERTIME, the bending bolts, the new end card) = docs/games/passes/botblitz-p3f.md ·
-P3G (THE WALL, three fixes at THE BOSS) = docs/games/passes/botblitz-p3g.md.
+P3G (THE WALL, three fixes at THE BOSS) = docs/games/passes/botblitz-p3g.md ·
+P4A (THE BOARD: the site, the server's check, the board, the next rival; RULES 11) = docs/games/passes/botblitz-p4a.md.
 **TWO WORDS (P3E):** RAMPAGE = the player's own prize for seven right picks ("RAMPAGE"); what the older passes called MEGA BOT's rampage is HIS STRETCH now (`stretchOf`).
 **THE HOOK (the owner, P3B): GRAY HUNTS YOU, THEN MEGA BOT SMASHES IT.** Gray steel can never be shot, gates or rocks; only MEGA BOT breaks a gray rock, with his laser or his body (P3C).
 
@@ -31,7 +32,7 @@ hull) · `botmesh.js` (the bot in code + the cel shade) · `swarm.js` (the bodie
 `atlas.js` (one picture: the signs, the gun cards, the icons) · `gates.js` · `foes.js` (jelly, magenta, rocks, pods, strays, the dome, every enemy's number) · `hunters.js` (THE UFO, his missiles + tank · THE BRUTE, his parts + lane) · `fx.js` · `hudgl.js` (the
 count + the special's tag) · `lasers.js` (the laser gates) · `leader.js` (THE LEADER: his plates, the crack, the repair, the end, his ring) · `beam.js` (MEGA BOT's laser) · `quake.js` (his ground slam: the cracks + the wave) · `bossview.js` (THE BOSS: his body, the sky's beams + blasts, the red lanes, his numbers) · `mega.js` (MEGA BOT's body, walk + pivots) · `labels.js` (every other number + icon) · `model.js` (the packed models) · `pose.js` (a stop + a ride: when what is where, pure) · `ride.js` (the mothership, its light, the warp) · `view.js` (one renderer, the tiers). The PAGE:
 `controls.js` (the drag) · `stage.js` (the loop) · `endscreen.js` · `cues.js` (the sound hooks) · `ears.js` (calls them) · `sound.js` · `mix.js` · `sfx.js` ·
-`sfx-set.js` (generated) · `lab.js`. Art: `assets/botblitz/` (built by
+`sfx-set.js` (generated) · `lab.js`. THE SITE (P4A): `meta.js` + `index.js` (the cartridge) · `logic.js` + `director.js` (solo: play → final) · `screen.js` (the site's half round the same `stage.js`) · `runlog.js` (the packed log + its word, pure) · `lines.js` (the board's id, the rival, every line, pure). Art: `assets/botblitz/` (built by
 `scripts/build-botblitz-assets.py`), credits in its CREDITS.md + on the lab's panel (a .md never deploys).
 
 ## THE RULES
@@ -133,7 +134,7 @@ P3G, the owner. `WALL` (tuning.js), role `H` (`course.js#theWall`): FOUR NUMBERE
 - **WHERE:** the last beat before the ship's in the 3rd, 5th, 7th … sector (the first at about 2:00), a beat of its own without a pair, nothing dangerous beside it; it took a pair's or rocks' place, it does not come on top. Never in a hunt, an avalanche, MEGA BOT's or a brute's stretch, THE BOSS's sector.
 - **WHERE THE LEADER STANDS DECIDES** (`engine.js#facing`, `wallAim`; as at the DOOR BRUTE + THE BOSS): every gun is on the rock he faces, all four in turn on the crack between two. An army too wide to bring him before an outer rock faces it from as far out as he can go (`army.js#wallX`).
 - **THE NUMBERS ARE SET AS THE PAIR BEFORE IS TAKEN** (`WALL.tell`, 19.5 units off; event `wall`): the weakest = what 60 % of the expected army breaks in time if it faces it 0.7 s after it came into reach (`wallShots`), never more than THIS army can. The others 18 – 25, 38 – 50 and 60 – 75 % above it.
-- **THE HOLE:** the first rock down opens its lane (`run.wo`); what is left of the others costs what a numbered rock costs, but all of it together never over 14 % (`WALL.most`) for an army that stands before the open lane. Not opened = four numbered rocks at once. A SHIELD holds; RAMPAGE, ROCKETS, LIGHTNING + the MINIGUN work on it.
+- **THE HOLE:** the first rock down opens its lane (`run.wo`); **the leader rolls through the hole of the WEAKEST rock, shot down in time → nothing is lost, at any size, no red number (P4A).** Any other hole: what is left of the others costs what a numbered rock costs, all of it together never over 14 % (`WALL.most`) for an army that stands before the open lane. Not opened = four numbered rocks at once. A SHIELD holds; RAMPAGE, ROCKETS, LIGHTNING + the MINIGUN work on it.
 - Tested: 1, 50, 200, 500 + 3,000 bots, five places, every lane, every wall of three courses: always a way through, no crack; waiting in the middle always worse. State: `wi`, `walls`, `wo`, `wc`, `wd`, all hashed.
 - **THE PICTURE:** today's rocks, a little bigger (`foes.js#WALL_R`), so they touch each other + the rails; no numbers before the rules set them, and while it stands before you only ITS numbers show. Where two would touch, every second one stands a line higher. The bolts bend to the rock he faces (`wallShot`). It opens with stones to both sides, dust + a flash (`view.js`, `hole`). The run's first one says SHOOT THROUGH!, 0.7 s, over the empty road.
 
@@ -298,16 +299,39 @@ behind · does the metal say "no" without nagging · are the three warnings told
 ## THE END CARD
 P3F, the owner; the game's own (`endscreen.js` + `.bb-fin*`; the shared `.final` only gives the buttons). Made for Safari on his iPhone (402 × 676 free), every line at a share of the height, so 375 × 600 fits too; nothing scrolls, every line is ONE line. From the top: the header · how it ended · THE SCORE · the record line · **TIME** (P3D, `clockOf`: minutes + seconds out of the run's own ticks, stops + rides count; no clock in the run) · THE PICTURE · the zone + the biggest army · PLAY AGAIN · SHARE | CITY.
 - **HOW IT ENDED** (`titleOf`): beaten = BOSS DESTROYED in gold · met him = REACHED THE BOSS · else the cause (gray steel = FLATTENED, a laser gate = SLICED, a missile = BLASTED, the brute = TRAMPLED …; no word of its own = DESTROYED, never TIME'S UP).
-- **THE RECORD LINE** (`recordLine`), the first that fits: NEW RECORD (· WAS …) · BOTH CLAWS LEFT / ONE CLAW LEFT / CORE 38% LEFT · HE GOT AWAY · OVERTIME 0:47 · 1,240 SHORT OF YOUR BEST (within a quarter) · YOUR BEST ….
+- **THE RECORD LINE** in the lab (`recordLine`; on the site THE RIVAL's lines, below), the first that fits: NEW RECORD (· WAS …) · BOTH CLAWS LEFT / ONE CLAW LEFT / CORE 38% LEFT · HE GOT AWAY · OVERTIME 0:47 · 1,240 SHORT OF YOUR BEST (within a quarter) · YOUR BEST ….
 - **THE PICTURE** is the stage itself: the camera comes down (`view.js#card`), everything but the road + the zone is put away, the leader lies there in pieces (`leader.js#wreck`: each piece's place is written down).
 - **BOSS DESTROYED** (P3G): his broken crimson claw lies beside the wreck, on that card only (`bossview.js#CLAW`, `claw`), the camera a step further back; no foe draws a ring or a number on any card.
 - **NO STUTTER:** built once with the stage, its glows drawn once while the game loads (`card.warm`: 0.2 s on a slow phone the first time), its words written while he falls apart (`stage.js#fill`).
-- `resultOf(run).boss`: 0 not met, 1 met, 2 beaten. A run with ANY lab switch is never kept (`lab.js`: every key of the address but `sound` + `panel`). Placeholder: SHARE (says SOON).
+- `resultOf(run).boss`: 0 not met, 1 met, 2 beaten. A run with ANY lab switch is never kept (`lab.js`: every key of the address but `sound` + `panel`). Placeholder, in the lab only: SHARE (says SOON); on the site BOARD stands there until the share card comes.
 
 ## THE LAB
-**No switch = the real game:** a new random course every run. `?zone=1…7` (a REAL run from that zone's minute, with the army the course expects there + the rifle) · `?show=stop|ride` (starts just before the mothership comes) · `?show=avalanche|rampage|door|mega|slam|missiles` (P3E: the shout / one right pick before the frame is full / the brute with the door / MEGA BOT's pod with the laser, the slam, the missiles) · `?show=wall` (P3G: a pair before the first wall, with the army the course expects; `&count=400` = a wide one) · `?show=boss|core|overtime|ends` (P3F: one beat before the SHIELD pod with 40 bots / both claws gone, the MEGA LASER next / just after a win / every end card, a tap for the next) · `?weapon=laser|slam|missiles` (with `?pod=mega`) · `?show=storm|ufo|brute|armor` (just before the rock storm / a hunt's first missile / a MINIGUN gate with the brute behind it / a sure hit on the leader, then a mothership that repairs him; `&count=N` = the army there) · `?count=N` · `?gun=pistol|rifle|minigun` · `?pod=rockets|shield|arc|mega` (starts with it) · `?enemy=blob|ufo|brute|door|rogues|rock|steel|laser|avalanche|wall|both` (only that one; 40
+**No switch = the real game:** a new random course every run. `?zone=1…7` (a REAL run from that zone's minute, with the army the course expects there + the rifle) · `?show=stop|ride` (starts just before the mothership comes) · `?show=avalanche|rampage|door|mega|slam|missiles` (P3E: the shout / one right pick before the frame is full / the brute with the door / MEGA BOT's pod with the laser, the slam, the missiles) · `?show=wall` (P3G: a pair before the first wall, with the army the course expects; `&count=400` = a wide one) · `?show=boss|core|overtime|ends` (P3F: one beat before the SHIELD pod with 40 bots / both claws gone, the MEGA LASER next / just after a win / every end card, a tap for the next) · `?weapon=laser|slam|missiles` (with `?pod=mega`) · `?show=storm|ufo|brute|armor` (just before the rock storm / a hunt's first missile / a MINIGUN gate with the brute behind it / a sure hit on the leader, then a mothership that repairs him; `&count=N` = the army there) · `?count=N` · `?gun=pistol|rifle|minigun` · `?pod=rockets|shield|arc|mega` (starts with it) · `?rival=1` (P4A: a made-up BILL, KIM + SAM above you, for the run + the end card; `?show=ends` holds every new line too) · `?enemy=blob|ufo|brute|door|rogues|rock|steel|laser|avalanche|wall|both` (only that one; 40
 bots + a rifle unless told) · `?seed=` · `?slow=1` · `?stress=300|combat` · `?fps=1` · `?auto=1|worst|still` · `?tier=0|1|2` · `?dpr=N` · `?bloom=0` ·
 `?open=0` (no opening) · `?panel=1` · `?sound=0` (silent, this visit; SOUND ON / OFF in the tab is kept, `bb:sound`). The LAB tab holds them. `window.__bb`: `hold()`, `skip(ticks)`, `ask(x)`, `press(p)`, `run()`, `info()`, `meter`.
+
+## THE GAME
+P4A. A cartridge (docs/cartridge.md), SOLO only (`SOLO_ONLY`: its card offers PLAY NOW, no room). ONE game: `screen.js` runs the lab's own `stage.js` and gives it the site's half. Everything loads when it is played: nothing at boot.
+- **START:** the title stands there → the touch asks the server for the course (THE PROOF) → the run. MUSIC: the site's own late-night songs under the game's sounds; music off = off. No day or night look.
+- **PLAY AGAIN** = the next match at once (`kit/again.js`), a new course, the scene stays warm. CITY goes home. **BOARD** opens the console's one block (`ui/end-board.js`) in a sheet: GLOBAL TOP 10, ☐ FRIENDS ONLY = YOUR TABLE.
+- **A LOCKED PHONE, an app switch:** the world stands still; back = PAUSED · 3 · 2 · 1. **A REFRESH in the middle:** the same course from the kept steps (`bb:run`, written down as the page hides or goes), after PAUSED · 3 · 2 · 1; it counts. Steps gone = NOT COUNTED · PAGE RELOADED. A refresh on the end card shows the card again.
+
+## THE PROOF
+P4A; `api/_lib/botblitz.js` (pure judge) + `api/report.js` (`bbStart`, `bbEnd`). The server writes `rooms/{CODE}/bb/{matchId}/{uid}` itself: no database rule names it, no phone can write it.
+- **START `{ bbGo, rs }`:** the seat, the game, the page's RULES → stamped ONCE with the server's time; the SEED is the server's. Another RULES version → the page is loaded again BEFORE the run (`bbGo: ''` asks as the title comes up). The answer carries a signed ticket, for a room that is gone by the end.
+- **END `{ bbEnd }`:** the packed steering log, once, ≤ 200 KB. The report then replays it with the same engine. Only the replayed score counts; a word over (log, score) that does not fit = refused.
+- **THE CLOCK:** faster than its own length less 2 s = refused · later than 1.25 × its length + 60 s = HELD. **THE HOLD** (`/admin`'s HELD LIST; the card says YOUR SCORE IS BEING CHECKED): late, more than 183,228 points (1.5 × the best of BEN's 500 runs), longer than 12 minutes.
+- **NO SIGNAL:** no answer in 4 s at the start = the run plays, NOT COUNTED · NO SIGNAL. At the end the log is written down first (`profile/queue.js#keepParcel`), sent when the line is back, for seven days, counted once (`o: 1` + the ticket when the room is gone).
+- **THE SWITCH:** `switches/botblitz` = false in the database stops the counting at once, no deploy (NOT COUNTED · BOARD CLOSED). While the game is hidden only the owner's runs count.
+- **THE COST:** a 5.8-minute run replays in 0.21 s cold, 0.03 s warm; 9.5 minutes 0.35 / 0.04 s; see the pass log for 12.
+
+## THE BOARD
+`botblitz-r11` (`lines.js#BOARD`), BEST SCORE, one row a player. **EVERY CHANGE OF THE RULES STARTS A FRESH BOARD (the owner, Dec 25):** RULES up → a new id, the old one into `RETIRED_BOARDS` (rows kept, never shown); tests/botblitz-lines.test.mjs holds the two together. The tab opens on your own row with the player above in sight (`near`, core/boards.js + board/view.js: rows down to yours are fetched at once; past the 100th the foot says your place).
+
+## THE RIVAL
+P4A, the owner: "I got to beat Bill's high score". `lines.js`, pure. THE RIVAL = the friend with the lowest best above yours; no friends or none above = the next name on the board of all. Names are asked ONCE, as the run starts.
+- **THE END CARD, one line, the first that fits:** NOT COUNTED · … / YOUR SCORE IS BEING CHECKED · NEW RECORD · PASSED BILL · FIRST SCORE · NOW BEAT IT · NEW RECORD · WAS 26,404 · the boss's lines · BILL · 640 TO GO (within 25 % of this run) · TOP OF YOUR TABLE (without friends TOP OF THE BOARD) · YOUR BEST …. Until the server answers: CHECKING YOUR SCORE or the plain line; it changes once, in its place.
+- **THE RUN, in the place of the word SCORE:** within 2,000 points BILL · 640 TO GO; past him PASSED BILL for 3 s, then the next or SCORE. No sound, no flash, not in the boss fight, not in OVERTIME.
 
 ## THE SPEED
 The gate (SIDEWAYS's): p50 ≤ 17.5 ms, p95 ≤ 20 ms, ≤ 1 % of frames over 20 ms. `shots.mjs --page "botblitz-lab.html?stress=combat&zone=1" --sizes 390x844

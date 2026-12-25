@@ -33,7 +33,7 @@ const S = 'window.__arcade.state', G = 'window.__bbGame', LINE = "(document.quer
 async function phone(name, { auto = 'worst', cpu = CPU } = {}) {
   const ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [], slot = `b${name.slice(0, 2).toLowerCase()}${Date.now() % 100000}`.slice(0, 8);
   p.on('pageerror', e => errs.push(String(e.message || e))); if (process.env.BB_DEBUG) p.on('console', m => console.log(`   [${m.type()}] ${m.text().slice(0, 240)}`));
-  await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await p.setViewport({ width: 390, height: 844, deviceScaleFactor: OUT ? 3 : 2, isMobile: true, hasTouch: true });
   await p.evaluateOnNewDocument((s, who) => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem(`na:${s}:profile`, JSON.stringify({ name: who, color: 'cyan', avatar: 'bolt' })); localStorage.setItem('na:settings', JSON.stringify({ musicOff: true, sfxOff: true })); } catch { /* fine */ } }, slot, name);
   // THE LINE: what the page asks the server for can be lost (dead) or answered by the test (`fake`)
   const line = { dead: null, calls: [], fake: null };
@@ -82,6 +82,7 @@ const scene = {
     await P.tap('.nd-shelf-row[data-game="botblitz"]');
     ok(await P.waitFor("!!document.querySelector('.nd-card-sheet.is-in .nd-card[data-game=\"botblitz\"] .nd-card-solo')", 15000), 'its card: PLAY NOW'); await sleep(700); await P.shot('p4a-card.png');
     ok(!(await P.ev("/START A ROOM|MAKE A ROOM|WITH FRIENDS/.test(document.querySelector('.nd-card[data-game=\"botblitz\"]').textContent)")), 'no room is offered: SOLO only');
+    if (OUT) { await P.ev("[...document.querySelectorAll('.nd-card[data-game=\"botblitz\"] button')].find(b => /HOW TO PLAY/.test(b.textContent)).click()"); await P.waitFor("[...document.querySelectorAll('.sh.is-in')].some(x => /HOW TO PLAY/.test(x.textContent) && /DRAG/i.test(x.textContent))", 10000); await sleep(900); await P.shot('p4a-help.png'); await P.ev("[...document.querySelectorAll('.sh.is-in .sh-back')].pop().click()"); await sleep(600); if (!(await P.ev("!!document.querySelector('.nd-card-sheet.is-in')"))) await P.tap('.nd-shelf-row[data-game="botblitz"]'); await P.waitFor("!!document.querySelector('.nd-card-sheet.is-in .nd-card-solo')", 10000); await sleep(600); }
     await P.tap('.nd-card-solo');
     ok(await P.ready(), 'PLAY NOW → the game’s own screen, the title'); await sleep(600); await P.shot('p4a-start.png');
     ok(await P.touch() && await P.waitFor(`${G}.state().net === 'ok'`, 8000), 'the touch → THE GO: the server stamped the run');

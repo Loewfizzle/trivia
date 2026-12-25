@@ -36,7 +36,7 @@ end + the host's ROOM) with a start in between wiped the NEW match; it now write
 | `OWN_VICTORY_SOUND` | optional (meta) | FRIENDS B (B2) — `true` = its body plays its OWN winner sound, so the console's podium sting (`pgSfx('victory')`) is skipped — never two winner sounds. OVERCLOCK sets it (its fanfare) |
 | `ACCENT` | optional (meta) | FRIENDS B — the END SCREEN's colour: a `#rrggbb` that re-lights the console frame's main tube (BACK TO THE ROOM — `.final.has-accent`, `--fin`); missing = THE NEON TUBE's pink. OVERCLOCK `#ff6a1a` (OVERDRIVE orange). `checkCartridge` refuses a bad colour |
 | `END_ACCENT` | optional (meta) | THE FREEFALL CITY PASS — the END SCREEN's own colour when it is NOT the game's ACCENT (JAYWALK's sneaker red `#ff3344`): the frame's `--fin` reads it first; the share card + HUD keep ACCENT |
-| `MIN_PLAYERS` / `SOLO` | optional | more players than the app's minimum (DOUBLE AGENT 4) / `SOLO: true` lets ONE player start it (OVERCLOCK's solo) |
+| `MIN_PLAYERS` / `SOLO` | optional | more players than the app's minimum (DOUBLE AGENT 4) / `SOLO: true` lets ONE player start it (OVERCLOCK's solo) · `SOLO_ONLY: true` (BOT BLITZ P4A) = no room can play it: its card says PLAY NOW alone, a room's list leaves it out |
 | `nightBonus(game)` | optional | game-night points that aren't a placing |
 | `sealed(game)` | optional | THE SEAL — the round's secrets (`kit/seal.js`, docs/data-model.md) |
 | `chatLocked(game, uid, live)` | optional | true while this player is actively playing → the chat stays shut for them (the console checks "a participant" first). No export = never locked |

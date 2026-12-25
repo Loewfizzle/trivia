@@ -46,6 +46,13 @@ test('a 12-MINUTE run (nobody dies: the longest log there can be is judged in we
   assert.ok(ms / long.t * HOLD.ticks < 5000, `a 12-minute run would take ${(ms / long.t * HOLD.ticks).toFixed(0)} ms of work`);
 });
 
+test('a REAL run of 12:29 (tests/fixtures/botblitz-twelve.json: steered past every danger, written down as it was played): the same score + ticks, HELD for its length; one step out = refused', () => {
+  const F = JSON.parse(readFileSync(new URL('./fixtures/botblitz-twelve.json', import.meta.url))), go = 1_800_000_000_000, N = { go, sd: F.seed, rs: F.rules, l: F.l, t: F.t, w: F.w, at: go + lengthMs(F.t) + 900 };
+  assert.equal(F.rules, RULES, 'a change of the rules = a new recording (scratch: steer, step back when he falls)'); assert.ok(F.t > 12 * 3600 && F.l.length < LOG_MAX / 10);
+  const v = judge(N); assert.equal(v.ok, true, v.why); assert.equal(v.R.score, F.score); assert.equal(v.R.ticks, F.t); assert.equal(v.held, 'long');
+  const log = unpackLog(F.l).map(e => [...e]); log.splice(log.length >> 1, 1); assert.equal(judge({ ...N, l: packLog(log) }).ok, false);
+});
+
 test('A CHANGED LOG IS REFUSED: one step moved, one left out, one put in, the ticks, the seed, another run’s word', () => {
   const run = shortRun(), N = nodeOf(run), R = resultOf(run), other = f => { const log = run.log.map(e => [...e]); f(log); return packLog(log); };
   const mid = Math.floor(run.log.length / 2);

@@ -117,6 +117,7 @@ jobs:
             node --test e2e-days.test.mjs
             node --test friends.test.mjs
             node --test holdem-server.test.mjs
+            node --test botblitz-server.test.mjs
             node --test room-races.test.mjs
           '
 
