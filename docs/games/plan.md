@@ -2512,6 +2512,7 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - **FROM NOW ON every change of the game's rules starts a fresh board.**
   - **NEXT:** the daily (the dailies chat checks first; BORDERLINE has the spot beside JAYWALK now, so BOT BLITZ needs another partner), polish + share card (ask Ben about enemy names), go live.
 - **BOT BLITZ P4B, THE OWNER'S DECISIONS (Ben, Dec 25), after a review by six people:**
+  - ✓ BUILT Dec 25 (docs/games/passes/botblitz-p4b.md). Two targets not met: most boss wins still fall into his last seconds, and 0.63 saves a run instead of about one.
   - What they found: every run was the same show in the same order; the army peaked at one minute and then melted (typically 60 bots at 2:00, 26 at 3:00); its size hardly mattered for staying alive; nearly half of the bot runs ended within the same ten seconds.
   - SHUFFLED RUNS, A BIGGER ARMY (longer, not wider), THE ARMY SAVES YOU, NO CLIFF.
   - THE ARMY SAVES YOU: cracked and hit again with 200 bots or more, the bots take the hit: half of them are gone, he lives. Twice a run at most. The one agreed exception to "no bigger single hits". The four repairs by the ships stay as they are.

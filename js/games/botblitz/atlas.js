@@ -13,7 +13,8 @@ export const MORE = [(6 * CW + 4) / SIZE, (CH + 32 + 16) / TALL, (2 * CW - 8) / 
 const WORD_Y = 1048;
 export const BOTS = [4 / SIZE, WORD_Y / TALL, (3 * CW - 8) / SIZE, CH / TALL], BOTS_W = 330, COMMA = 14;
 /** THE SMALL LINE UNDER THE COUNT (P4B): 200 BOTS SAVE YOU · LAST SAVE — each its own words on a solid plate, on the word row's free half: [u, v, w, h], w : h */
-const LINE_W = 496, LINE_H = 88; export const LINES = [0, 1].map(i => [(4 * CW + 8) / SIZE, (WORD_Y + 2 + i * 98) / TALL, LINE_W / SIZE, LINE_H / TALL]), LINE_K = LINE_W / LINE_H;
+const LINE_W = 496, LINE_H = 88;
+export const LINES = [0, 1].map(i => [(4 * CW + 8) / SIZE, (WORD_Y + 2 + i * 98) / TALL, LINE_W / SIZE, LINE_H / TALL]), LINE_K = LINE_W / LINE_H;
 export const iconCell = s => [((s - 1) * 256 + 8) / SIZE, ICON_Y / TALL, 240 / SIZE, 240 / TALL];
 
 const poly = (c, ...pts) => { c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); };

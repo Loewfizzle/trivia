@@ -48,11 +48,11 @@ BEN's best of 500: 123,605 → THE HOLD at 185,408 points.
 - **Hands:** 2,000 seeds, every one fits its sectors. The column at 100, 150, 300, 500; the tail is never hit.
 - **Unit:** botblitz-army 14, -saved 8, -lab 29, -wall 14, -proof 13 also on ONE core (40 s); -boss, -engine, -avalanche, -leader, -hunters, -sound, -lines, -hunt.
 - **Server** (`botblitz-server.test.mjs`) 9 of 9 and **browser** (`e2e-botblitz.mjs`) 55 of 55, on emulators of their own; the smoke test 46 of 46.
-- **Speed** (the lab, 390 × 844 at 3 ×, `--cpu 4`, alone): the save with 200 (4 times) and 500 bots, the column with 300, 500 and 1,000, an avalanche with 500: 60 fps, p95 16.8 ms, worst 17.1, no frame over 20 ms. A first run beside other work showed long frames (up to 67 ms); repeated alone three times: none.
+- **Speed** (the lab, 390 × 844 at 3 ×, `--cpu 4`, alone): the save with 200 (4 times) and 500 bots, the column with 300, 500 and 1,000, an avalanche with 500: 60 fps, p95 16.8 ms, worst 17.0, no frame over 20 ms. A first run beside other work showed long frames (up to 67 ms); repeated alone three times: none.
 - **Pictures** + the order of events of ten runs: Downloads\NEON\botblitz-shots\P4B.
 
 ## Fresh eyes
-Asked without being told what it shows: he lives because his bots took the blow, it cost half of them; cracked and healthy told apart in every picture; the blue pod is the good one ("95 % sure at a glance"); the count always readable. No blocker.
+Asked without being told what it shows: he lives because his bots took the blow, it cost half of them; cracked and healthy could be told apart, but at first only by colour; the blue pod is the good one ("95 % sure at a glance"); the count always readable. No blocker.
 
 | found | done |
 | --- | --- |
@@ -78,6 +78,8 @@ Asked without being told what it shows: he lives because his bots took the blow,
 - After a save the count shows one red number, the whole price; the hit's own small losses wait for it.
 - THE BOSS's beam ends at the wall of bots, in the picture only.
 - The old pod model is deleted (its file, credit and builder lines).
+
+- The full unit suite found two more, both fixed: an `export` in the middle of a line in `atlas.js` (the old-Safari check could not read it) and the list of retired boards, which names `botblitz-r11` now.
 
 ## Not tested
 The live site, a real iPhone, WebKit.
