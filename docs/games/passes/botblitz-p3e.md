@@ -38,7 +38,8 @@ BEN = `createHuman({ noise: .5, late: 5, blind: 0, rate: 150 })`. "Before" = the
 
 ## The proof
 - **Speed** (Beelink, the real compositor, 390 × 844 at 3 ×, `--cpu 4`, alone): the avalanche, a rampage, the door brute (also with 300 bots), the slam and the missiles in a real run and at their wildest with 500, 300 and 500 bots in all seven zones (snow and rain among them), a ride into each zone from 2 to 7: 60 fps each, p95 16.8 ms, no frame over 20 ms. Snow with 500 had one long frame while pictures were being read beside it; in a quiet moment: none.
-- **Unit tests** for every new rule (tests/botblitz-avalanche.test.mjs: 15 of them), replay + hash, the golden runs, nothing is ever dropped from the list of things, never one bigger hit than P3D had, the words of the repair, the announcer's one word at a time. PROOF_LINE
+- **Unit tests** for every new rule (tests/botblitz-avalanche.test.mjs: 15 of them), replay + hash, the golden runs, nothing is ever dropped from the list of things, never one bigger hit than P3D had, the words of the repair, the announcer's one word at a time. The new ones also on ONE core.
+- **After the rebase:** the whole unit suite 4,444 tests, all green; the smoke test on the emulators 46 / 46 (/botblitz-lab opens in Chromium + WebKit there).
 - **Pictures:** 61 at real phone size in Downloads\NEON\botblitz-shots\P3E.
 
 ## Fresh eyes
