@@ -49,7 +49,8 @@ export function createLabels(uView) {
     /** (THE ARMY SAVES YOU) what it cost: this number and no other · 0 = nothing stands there until the blow lands */
     cost(v) { gone.v = v; gone.at = v ? 0 : 9; },
     /** THE SMALL LINE under the count: -1 none · danger.js#LINE. One line at a time stands there: a loss or a gain goes first (`busy`) */
-    line(i) { line.want = i; }, busy: () => gone.at < LOSS_S || (sumUp.v > 0 && sumUp.at < 0.9 + FLY), saying: () => (line.k > 0.5 ? line.on : -1),
+    line(i, cut = false) { line.want = i; if (cut) line.k = 0; },   // (`cut`: gone at once — the slow motion of a save would hold its fade for half a second)
+    busy: () => gone.at < LOSS_S || (sumUp.v > 0 && sumUp.at < 0.9 + FLY), saying: () => (line.k > 0.5 ? line.on : -1),
     /** how wide "465 BOTS × 10" is */
     wideBots: (v, cap, tail) => (A ? botsW(v, cap, -1) + SPACE * cap + wide(spell(tail, 12), cap / CAP) : 0),
     /** "+15 MORE", small + white, on the side that was missed: 0.7 s, no buzz, no shake */
@@ -66,7 +67,7 @@ export function createLabels(uView) {
         gone.at += dt; const t = gone.at, q = Math.min(1, t / 0.16), e = 1 - (1 - q) * (1 - q), al = t > LOSS_S - 0.25 ? Math.max(0, (LOSS_S - t) / 0.25) : 1, cap = 25 * (1 + 0.3 * Math.max(0, 1 - t * 5)), w = botsW(gone.v, 25, 11), low = tag.y + tag.h + 20;
         // (it drops out under the tag; a tag that hangs at the foot of the screen has no room there: then it comes out beside it, or over it when it is too wide for that)
         let x = tag.x, y = low; if (low + 13 > tag.foot) { const l = tag.x - tag.half - 12, r = tag.w - tag.x - tag.half - 12; if (Math.max(l, r) > w + 6) { x = r >= l ? tag.x + tag.half + 12 + w / 2 : tag.x - tag.half - 12 - w / 2; y = tag.y; } else y = tag.y - tag.h - 24; }
-        x = keep(gone.v, x, 25, 11); const under = y === low; api.bots(gone.v, under ? x : tag.x + (x - tag.x) * (0.6 + 0.4 * e), under ? y - 9 * (1 - e) : y, cap, LOST_INK, al * q, 11, LOST);
+        x = keep(gone.v, x, 25, 11); const under = y === low; api.bots(gone.v, under ? x : tag.x + (x - tag.x) * (0.6 + 0.4 * e), under ? y + 5 * (1 - e) : y, cap, LOST_INK, al, 11, LOST);
       }
       { const busy = api.busy(), on = line.want >= 0 && !busy && (line.on === line.want || line.k < 0.02); if (on) line.on = line.want; line.k = Math.max(0, Math.min(1, line.k + (on ? dt : -dt) * 7));
         if (A && line.k > 0.02 && line.on >= 0) { const w = LINE_PT * LINE_K, x = Math.max(w / 2 - 4, Math.min(tag.w - w / 2 + 4, tag.x)); quad(x - w / 2, tag.y + tag.h + 4 + 4 * (1 - line.k), w, LINE_PT, LINES[line.on], WHITE, line.on === LINE.HIT ? HIT_INK : LINE_INK, line.k); } }

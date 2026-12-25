@@ -324,7 +324,7 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
         else if (g < FLY_S) { const t = g / FLY_S, e = t * t * t; labels.num(B.v, vw / 2, safeT + 38 + 50 * (1 - e), (40 - 18 * e) * (0.7 + 0.3 * Math.min(1, g / 0.08)), BLUE, 1, 10); }   // (P3D: it stands right under the score + rolls in there: over the road's end, never over a gate)
       }
       spotPx(s.x, 0, -1.9, E2); labels.tally(rainN, Math.max(80, Math.min(vw - 80, E2[0])), Math.min(vh - Math.max(safeB, 10) - 16, Math.max(E2[1] + 92, countY + 56)), dt); rainN = 0;   // (what he smashed gave: one number that adds up UNDER the count — never over his laser or an enemy's number)
-      saidT += dt; labels.line(danger && s.run ? danger.line(dt, labels.busy() || !!s.said || saidT < 1.7 || over > 0 || cardOn || up > 0 || o >= 0.3) : -1);   // (THE WARNING's one small line under the count: what is being said goes first)
+      saidT += dt; labels.line(danger && s.run ? danger.line(dt, labels.busy() || sv.on || !!s.said || saidT < 1.7 || over > 0 || cardOn || up > 0 || o >= 0.3) : -1, sv.on);   // (THE WARNING's one small line under the count: what is being said goes first)
       let any = labels.end(dt); spBump = Math.max(0, spBump - dt * 3);
       if (a > 0.01) {
         const foot = Math.min(-0.86, R[1]) - 0.2 * army1.kin; spotPx(swarm.mid(), 0, foot, E2);

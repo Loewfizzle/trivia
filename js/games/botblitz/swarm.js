@@ -70,7 +70,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   const x = new Float32Array(CAP), f = new Float32Array(CAP), y = new Float32Array(CAP), vx = new Float32Array(CAP), vf = new Float32Array(CAP), vy = new Float32Array(CAP);
   const ph = new Float32Array(CAP), lag = new Float32Array(CAP), age = new Float32Array(CAP), wait = new Float32Array(CAP), fl = new Float32Array(CAP), spin = new Float32Array(CAP), big = new Float32Array(CAP);
   const slot = new Int16Array(CAP), st = new Uint8Array(CAP);
-  let n = 0, pack = 0, total = 0, seed = 12345, cx = 0, press = 0, squash = 1, turn = 0, turnTo = Math.PI, kin = 1, shots = 0, owed = 0, one = 0, whole = false, size1 = 1;
+  let n = 0, pack = 0, total = 0, seed = 12345, cx = 0, press = 0, squash = 1, trail = 0, turn = 0, turnTo = Math.PI, kin = 1, shots = 0, owed = 0, one = 0, whole = false, size1 = 1;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   // the grid the neighbours are found in (0.56 a cell)
   const GX = 19, GF = 42, CELL = 0.56, BACK = 14.4, head = new Int16Array(GX * GF), next = new Int16Array(CAP);
@@ -96,7 +96,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   const RD = [0, 0], round = (u, v) => { const a = u / HOLE_X, b = v / HOLE_F, r = a * a + b * b, k = r > 1e-4 ? Math.sqrt((r + 1) / r) : 0; RD[0] = k ? u * k : HOLE_X; RD[1] = v * k; return RD; };
   /** the army stands at once (a run's start, a jump of the lab's): `m` bodies in their places */
   function stand(m, at = 0) {
-    n = 0; total = Math.max(0, m); pack = bodiesOf(total); kin = kinOf(); size1 = sizeOf(); cx = at; press = 0; squash = 1; one = 0; whole = false; lay(at);
+    n = 0; total = Math.max(0, m); pack = bodiesOf(total); kin = kinOf(); size1 = sizeOf(); cx = at; press = trail = 0; squash = 1; one = 0; whole = false; lay(at);
     for (let s = PACK; s < pack; s++) add(IN, at + TL[(s - PACK) * 2] * halfWidth(total) / FP, TL[(s - PACK) * 2 + 1], s);
     for (let s = 0; s < Math.min(PACK, pack); s++) { const p = round(SL[s * 2] * kin, SL[s * 2 + 1] * kin); add(IN, at + (s ? p[0] : 0), s ? p[1] : 0, s); }
   }
@@ -175,6 +175,8 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   /** ONE STEP (`dt` s): the centre at `ax`, pushed `push` units past where the rails let it go (+ right), the ground runs back `roll` units */
   function step(dt, ax, push, roll, time) {
     cx = ax;
+    // (P4C: how far the crowd is behind him as he swings — the hole they leave free is where HE is, not where he was: his old place fills up at once)
+    { let q = 0, k = 0; for (let i = 0; i < n; i++) if (st[i] === IN && slot[i] > 0 && slot[i] < PACK) { q += x[i]; k++; } const l = k > 8 ? Math.max(-2, Math.min(2, cx - q / k)) : 0; trail = Math.abs(l) < 0.12 ? 0 : l - Math.sign(l) * 0.12; }
     const p = push > 1 ? 1 : push < -1 ? -1 : push;
     press += (p - press) * Math.min(1, dt * 9);
     kin += (kinOf() - kin) * Math.min(1, dt * 3.5); size1 += (sizeOf() - size1) * Math.min(1, dt * 3.5);
@@ -220,7 +222,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
       const s = slot[i], wob = 0.035 * Math.sin(time * 1.7 + ph[i] * 3); if (!s && st[i] === IN) { x[i] = cx; f[i] = vx[i] = vf[i] = 0; continue; }   // (the leader: exactly the rules' own centre)
       let tx, tf, stiff = 1;
       if (s >= PACK) { const k = (s - PACK) * 2, tu = TL[k], q = Math.min(STEPS - 0.001, -TL[k + 1] / SPAN), a = Math.floor(q), b = q - a, X = wayX[a] + (wayX[a + 1] - wayX[a]) * b, w = tu < 0 ? wayL[a] + (wayL[a + 1] - wayL[a]) * b : wayR[a] + (wayR[a + 1] - wayR[a]) * b; tx = cx + (X - cx) * in1 + tu * w * in1 + wob; tf = TL[k + 1] * in1 + 0.03 * Math.cos(time * 1.3 + ph[i] * 5); }
-      else { const u = SL[s * 2] * (SL[s * 2] < 0 ? sl : sr), v = SL[s * 2 + 1] * sf, p = hole > 0.02 ? round(u, v) : RD; tx = cx + (hole > 0.02 ? u + (p[0] - u) * hole : u) + wob; tf = (hole > 0.02 ? v + (p[1] - v) * hole : v) + 0.03 * Math.cos(time * 1.3 + ph[i] * 5); stiff = 1 + 0.075 * Math.max(-3.4, Math.min(3.4, SL[s * 2 + 1] * sf)); }
+      else { const u = SL[s * 2] * (SL[s * 2] < 0 ? sl : sr), v = SL[s * 2 + 1] * sf, p = hole > 0.02 ? round(u - trail, v) : RD; tx = cx + (hole > 0.02 ? u + (p[0] + trail - u) * hole : u) + wob; tf = (hole > 0.02 ? v + (p[1] - v) * hole : v) + 0.03 * Math.cos(time * 1.3 + ph[i] * 5); stiff = 1 + 0.075 * Math.max(-3.4, Math.min(3.4, SL[s * 2 + 1] * sf)); }
       // (sideways the front leads + the rear trails, neighbours alike: the army leans into a swing + draws a tail, it never tears)
       if (st[i] === IN) spring(i, tx, tf, 17 * lag[i] * stiff, dt);
       else {

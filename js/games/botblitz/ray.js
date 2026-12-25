@@ -14,7 +14,7 @@ export function createRay(S) {
       if (uThin > 0.0) { float d = abs(x) / (0.6 + 2.6 * uThin), a = (1.0 - smoothstep(0.55, 1.0, d)) * min(1.0, uThin * 3.0) * step(vP.y, uEnd); if (a < 0.01) discard; gl_FragColor = vec4(vec3(1.0, 0.95, 0.9) * a, ${glow ? '0.0' : 'a'}); return; }
       float u = x / h, q = 1.0 - u * u; if (q <= 0.0) discard; float r = sqrt(q), edge = (1.0 - abs(u)) * h, e = uEnd - min(h * 0.24, 24.0) * (1.0 - r) - vP.y;
       // (HIS ARMY SAVES HIM: the light ends at the wall of bots, white where it breaks on it)
-      if (uWall.w > 0.5) { float w = (vP.x - uWall.x) / uWall.y; if (abs(w) < 1.0) e = min(e, uWall.z + 10.0 * w * w - vP.y); else if (vP.y > uWall.z) e = min(e, (abs(w) - 1.0) * uWall.y * 1.6 + 1.0); }
+      if (uWall.w > 0.5) { float w = (vP.x - uWall.x) / uWall.y, y1 = vP.y - uWall.z, side1 = 1.0 + 0.16 * max(0.0, y1 / uWall.y - 0.9); if (abs(w) < 1.0) e = min(e, uWall.y * 0.95 * (1.0 - sqrt(1.0 - w * w)) - y1); else if (y1 > uWall.y * 0.9) e = min(e, (abs(w) - side1) * uWall.y * 1.6 + 1.0); }   // (round, as a shield: it runs off to both sides)
       if (e < 0.0) discard;
       // (rings + threads that race towards you: far apart near you, close together at him)
       float run = 2.6 / (s + 0.16) + t * 13.0, bow = r * min(0.9, h / 60.0), ring = fract(run * 0.5 + bow * 0.55), band = smoothstep(0.0, 0.1, ring) * (1.0 - smoothstep(0.14, 0.34, ring)), thr = smoothstep(0.9, 1.0, sin(u * 5.0 + run * 1.1)) + smoothstep(0.93, 1.0, sin(u * 8.0 - run * 1.7 + 2.0));
