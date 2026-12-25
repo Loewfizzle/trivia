@@ -101,6 +101,13 @@ const jobs = {
       for (const i of [1, 2, 3, 4, 0]) { await g.box(0, i); await g.play(1900); await g.shot(`${l}-missed-${i || 'right'}`); } await g.close();
     }));
   },
+  /** THE FIRST REVEAL with its line ("Tap to go on"), right + missed · state capitals 2 and 3 as they stand after a miss and after a right one: nothing of the last reveal */
+  async after() {
+    const todo = opt('sizes', '402x700').split(',').flatMap(s => opt('looks', 'hologram').split(',').flatMap(l => [true, false].map(right => async () => {
+      const v = s.split('x').map(Number), k = `${l}-${s}-${right ? 'right' : 'miss'}`, g = await open(`look=${l}&country=turkey&stops=1&seed=a`, v); await g.start(); await g.until('q', 0, 900); await g.pick(right); await g.until('tell', 0, 1300); await g.shot(`first-reveal-${k}`); await g.close();
+      const u = await open(`look=${l}&part=america&seed=a`, v); await u.start(); await u.until('find', null, 900); await place(u, 5, []); await u.ev('__bl.lock()'); for (const n of [2, 3]) { await u.until('q', 1, 300); await u.pick(right); await u.until('tell', 1); await u.until('q', 1, 500); await u.shot(`state-capital-${n}-after-${k}`); } await u.close();
+    }))); await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) await todo.shift()(); }));
+  },
   /** THE HOP from one capital to the next, a picture every 100 ms (--state: the one it goes to; --first 1: the first hop of all) */
   async hop() {
     const n = opt('state', 'newhampshire'), g = await open(`look=${opt('looks', 'hologram')}&part=america&seed=${opt('seed', 'a')}&state=${n}`); await g.start(); await g.until('find', null, 900); await place(g, 5, []); await g.ev('__bl.lock()'); if (opt('first', '') !== '1') { await g.until('q', 1, 60); while (await g.ev(`(r => r.states[r.order[Math.min(4, r.j + 1)]].name.toLowerCase().replace(/ /g, '') !== '${n}' && r.j < 3)(__bl.run())`)) { await g.pick(true); await g.until('tell', 1); await g.until('q', 1, 60); } await g.pick(true); await g.until('tell', 1); }
@@ -123,6 +130,12 @@ const jobs = {
       const ri = await at('RI'); await g.finger('pointerdown', 1, ...ri, true); await g.play(700); await g.shot(`${k}-3-hold`); await g.finger('pointercancel', 1, ...ri, true); await g.play(600);
       await g.pinch(...await at('MD'), 50, 140); await g.play(600); await g.shot(`${k}-4-pinch`); await g.ev('__bl.fingers.shut()'); await g.play(700);
       await g.ev("(s => { s.name(s.run().states.findIndex(q => q.key === 'MD')); s.put('MD'); })(__bl)"); await g.play(700); await g.ev('__bl.openBox(true)'); await g.play(400); await g.shot(`${k}-2-placed`); await g.pinch(...await at('MD'), 50, 140); await g.play(600); await g.shot(`${k}-5-pinch-placed`); await g.close();
+    })); await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) await todo.shift()(); }));
+  },
+  /** EACH OF THE EIGHT SMALL ONES placed, its name in the open box */
+  async eight() {
+    const todo = opt('sizes', '402x700').split(',').flatMap(z => ['CT', 'RI', 'DE', 'NJ', 'MD', 'MA', 'VT', 'NH'].map(k => async () => {
+      const g = await open(`look=${opt('looks', 'hologram')}&part=america&seed=a`, z.split('x').map(Number)); await g.start(); await g.until('find', null, 900); await g.ev(`(s => { s.name(0); s.put('${k}'); })(__bl)`); await g.play(700); await g.ev('__bl.openBox(true)'); await g.play(400); await g.shot(`eight-${z}-${k}`); await g.close();
     })); await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) await todo.shift()(); }));
   },
   /** A STATE'S CAPITAL QUESTION (--states maryland,… · --looks … · --sizes …), after a right one */
