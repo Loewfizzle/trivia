@@ -2556,6 +2556,16 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **THE LOOKS outside the daily** (solo + multiplayer, later): the first game starts on a random look, each further game goes one step round the circle, never the same one twice in a row. In a room everyone has the same look.
 - **THE POINTS stay.** Check them against real runs on Monday Jan 11 2027.
 - **ORDER** (replaces the one above): FIX 1 (this) · DAILY B · multiplayer (two passes, solo in the first) · REAL EARTH.
+- **THE ROTATION CHANGED (Ben, Dec 24, checked by the dailies chat): BORDERLINE takes turns with JAYWALK, not with FREEFALL** ("for a repetitive game, FREEFALL plays better than JAYWALK"; replaces "It alternates every other day with FREEFALL" above).
+  FREEFALL stays every day for now. When BOT BLITZ's daily goes live it takes turns with FREEFALL: BOT BLITZ on COAST CLEAR's days, FREEFALL on GLOW WORDS' days, in FREEFALL's slot and orange.
+- **GO LIVE: Mon Dec 28 2026, 4 am New York** (`d20261228`), BORDERLINE first.
+- **BORDERLINE's slot is JAYWALK's** (order 4), its ticket JAYWALK's red (night #ff4058, day #d01f35). The EARTH icon keeps its own blue and green.
+- **THE END SCREEN, after the team's check (Ben, Dec 24):** the big "16 of 20", under it "84 points · Back Wednesday"; the answering time leaves this screen and stays in the lists, where it breaks ties. Missed countries stand on the globe as an outline. "Tap an empty box to see what you missed."
+- **Rhode Island and Delaware no longer take their neighbours' land** (FIX 1's reach was too much).
+- **A miss among the five states is shown for 2 s**, not 1.5.
+- **The site's own mood music plays quietly under the daily**; no new music files (replaces "no music" above, for the daily).
+- **A daily that takes turns never promises "4 am tomorrow":** it names the day it is really back (COAST CLEAR, JAYWALK, SIDEWAYS, BORDERLINE).
+- **ORDER** (replaces the one above): this pass (DAILY B), multiplayer (two passes, solo in the first), REAL EARTH.
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
