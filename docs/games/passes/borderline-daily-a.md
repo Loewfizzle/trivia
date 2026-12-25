@@ -12,7 +12,16 @@ The game's doc: docs/borderline.md ("THE DAILY", "THE CASINO SPIN"). The owner's
 
 ## The spin's table
 Counted on the picture itself every 100 ms (`tests/integration/borderline-spin.mjs`): countries clearly lit in the storm, least / middle / most, then the most land lit at once. Moments under 12: none. (P4: least 0 to 1, middle 3 to 15.)
-SPINTABLE
+| look | first spin | a middle one | the last | most land |
+| --- | --- | --- | --- | --- |
+| HOLOGRAM | 17 / 20 / 22 | 18 / 21 / 23 | 16 / 21 / 25 | 40 % |
+| AURORA | 17 / 21 / 24 | 18 / 21 / 23 | 19 / 21 / 25 | 41 % |
+| CANDY | 16 / 21 / 24 | 18 / 21 / 23 | 18 / 21 / 23 | 41 % |
+| BLACKOUT | 14 / 20 / 23 | 18 / 21 / 24 | 16 / 20 / 24 | 40 % |
+| SUNRISE | 15 / 21 / 24 | 15 / 20 / 23 | 15 / 20 / 22 | 35 % |
+| ICE | 15 / 21 / 24 | 18 / 21 / 23 | 17 / 20 / 23 | 35 % |
+
+Four seeds a look, 888 moments in all. Land fills at least 37 % of the globe's face at every one of them.
 
 ## How a run travels
 1. START: the server hands out the first country alone: its map file and four names.
@@ -33,6 +42,7 @@ SPINTABLE
 ## Two fresh-eyes reviews in one → one fix round
 A helper who had not built it. **"Does it feel like a casino?"** Yes: dense, three colours, a long last doubt, a slam that dims the globe; BLACKOUT is the best. Fixed: AURORA's green sank into green land (now yellow-green) · a last doubt in orange stood too close to a yellow slam in CANDY and sank into SUNRISE's peach (the jumps' two colours) · a waiting answer was marked by a thin border only (now filled).
 **"How would you cheat?"** No ordinary phone gains anything. Fixed: a broken first call left a record that would have refused the player's own START for that day · a room's pause begun before the question was shown gave free time with it (that question now counts its whole clock).
+Seen in the pictures and fixed: on the two bright looks the block's shadow never quite reached zero, so a faint square stood on the sea round an island country (P4's).
 Known and left, only with a changed app or a script: up to 2 s a question can be hidden from the tie time (the network's allowance) · holding a question back for up to 30 s, or answering up to 10 s after zero, still counts as right, at the full 8 s on the clock · a brand-new account sees the answers as it plays (below).
 
 ## What DAILY B inherits
@@ -42,7 +52,12 @@ Known and left, only with a changed app or a script: up to 2 s a question can be
 - **The points** are an estimate: check them against real runs after two weeks; a change only from a Monday.
 
 ## Tests
-TESTS
+- **Unit**: the deck (400 playing days, eight secrets), the judge (7.9, 8.1, 17 and 19 s, a double send, the tie, the pause, every reply searched), the phone's half against the real judge (a way back at every step, before, during and after), twelve playing days' looks, the points. All new ones on one core too.
+- **/api on the emulators** (`daily-borderline.test.mjs`, 8; in the cloud run too; on one core too): a whole run, three sends at once, the tie on the day's list, the hold and its release, over 4 am, a finish that never came.
+- **The real page at 390 x 844** (`e2e-borderline-daily.mjs`, 44): a whole run, six refreshes, 6 s without a line at an answer, a second device, a run over 4 am, a page of 812 on a screen of 874, slow 3G with a server of 1.5 s (2100 frames, the longest gap 133 ms once; the wait after an answer about 2 s; the clock always whole). Not in the cloud run, as the other dailies' own.
+- **The other dailies**: e2e-password 42, e2e-coastclear 45, e2e-daily 176, the smoke test 46: all green, one after the other.
+- **The lab** (`borderline-lab.mjs --only checks`): every part green, all six looks.
+- **Speed** (the beelink, 390 x 844 at 3x, `--cpu 4`): with the machine quiet, SUNRISE's five spins ran at 59.9 fps, p95 16.8 ms, no long frame while the globe turned, one of 33 ms as the first country is shown. HOLOGRAM was only measured while another session kept the processor 64 to 85 % busy: 59.3 to 59.6 fps, p95 16.8 ms, single frames of 33 to 50 ms. Before the last fix a middle spin lost a frame or two as it began: its way and its lights are worked out there; that costs 4 to 21 ms now (16 to 28 before), the first one 22 (64).
 
 ## Not tested
 A real iPhone · Safari's engine · the live site's own database · a real room taking a player out of a real run in two browsers (the server's side is tested) · the spin's safety is by the numbers, not by a flash-testing tool.

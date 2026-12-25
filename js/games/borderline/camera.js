@@ -109,20 +109,22 @@ export const OPEN_SEA = 14, RUSH = 330, FASTEST = 0.078;
  * comes first; 0: any. Every spin ends in `space` over the stop: THE LOOK; the drop starts there.
  */
 export function trip(from, to, { kind, space, way = 0, rich = null }) {
-  const o = {}, W = WAY[kind], R = PI / 180, lonB = from.lon + wrap(to.lon - from.lon), F = 1000 / 60, storm = W.ms * (kind === 'first' ? 0.4 : 0.38); let best = null;
+  const o = {}, W = WAY[kind], R = PI / 180, lonB = from.lon + wrap(to.lon - from.lon), F = 1000 / 60, storm = W.ms * (kind === 'first' ? 0.4 : 0.38), ways = []; let best = null;
   const lat0 = clamp(from.lat, -1.1, 1.1), home = rich && rich(to.lon, to.lat) < OPEN_SEA, plan = (mid, midLat, tm, end) => {
     const s1 = (mid - from.lon) / tm, s2 = (end - mid) / (W.there - tm), v = s1 * s2 > 0 ? 2 * s1 * s2 / (s1 + s2) : 0, l1 = (midLat - lat0) / tm, l2 = (to.lat - midLat) / (W.there - tm), vl = l1 * l2 > 0 ? 2 * l1 * l2 / (l1 + l2) : 0;
     return { lon: t => (t < tm ? reach(from.lon, 0, mid, v, tm, t) : reach(mid, v, end, 0, W.there - tm, t - tm)), lat: t => (t < tm ? reach(lat0, 0, midLat, vl, tm, t) : reach(midLat, vl, to.lat, 0, W.there - tm, t - tm)) };
   };
-  const mark = p => {      // (how good a way is: land on the page while the storm is on, the sea crossed in a rush, never too fast, no farther than it must)
+  const mark = (p, by) => {      // (how good a way is: land on the page while the storm is on, the sea crossed in a rush, never too fast, no farther than it must)
     let good = 0, n = 0, sea = 0, over = 0, all = 0, a = p.lon(0), b = p.lat(0);
-    for (let t = 50; t <= W.there; t += 50) { const lon = p.lon(t), lat = p.lat(t), d = Math.hypot((lon - a) * cos(lat), lat - b); all += d; over = max(over, d / 50 * F); a = lon; b = lat; const r = rich ? rich(lon, lat) : 60; if (t > 100 && t <= storm + 300) { good += (min(r, 90) / 90) ** 2; n++; } if (r < OPEN_SEA && !(home && t > W.there * 0.62)) sea += 50; }
+    for (let t = by; t <= W.there; t += by) { const lon = p.lon(t), lat = p.lat(t), d = Math.hypot((lon - a) * cos(lat), lat - b); all += d; over = max(over, d / by * F); a = lon; b = lat; const r = rich ? rich(lon, lat) : 60; if (t > 100 && t <= storm + 300) { good += (min(r, 90) / 90) ** 2; n++; } if (r < OPEN_SEA && !(home && t > W.there * 0.62)) sea += by; }
     return good / n - max(0, sea - RUSH + 130) / 100 - max(0, over - FASTEST) * 60 - max(0, W.least * R - all) * 1.5 - all * 0.035;
   };
   for (let k = -20; k <= 20; k++) {
     if (way && k * way < 5) continue; const mid = from.lon + k * 15 * R;
-    for (const turn of [-1, 0, 1]) { const end = lonB + turn * 2 * PI; if (abs(end - mid) > 1.25 * PI || (way && abs(end - from.lon) > 2.4 * PI)) continue; for (const midLat of [0.12, 0.42, 0.6]) for (const tm of [0.36, 0.5]) { const p = plan(mid, midLat, tm * W.there, end), g = mark(p) - (way && (end - mid) * way < 0 ? 0.12 : 0); if (!best || g > best.g) best = { g, p, mid, end }; } }
+    for (const turn of [-1, 0, 1]) { const end = lonB + turn * 2 * PI; if (abs(end - mid) > 1.25 * PI || (way && abs(end - from.lon) > 2.4 * PI)) continue; for (const midLat of [0.12, 0.42, 0.6]) for (const tm of [0.36, 0.5]) { const p = plan(mid, midLat, tm * W.there, end), less = way && (end - mid) * way < 0 ? 0.12 : 0; ways.push({ g: mark(p, 125) - less, p, mid, end, less }); } }
   }
+  // (a rough look at all of them, a close one at the best: this is worked out in the spin's first frame)
+  for (const c of ways.sort((a, b) => b.g - a.g).slice(0, 14)) { c.g = mark(c.p, 50) - c.less; if (!best || c.g > best.g) best = c; }
   const p = best.p, sign = way || (best.mid - from.lon || best.end - from.lon) >= 0 ? way || 1 : -1;
   return { axis: [0, 1, 0], sign, up: space, spin(t) { const x = clamp(t) * W.ms, u = clamp(x / W.out); mix(from, space, kind === 'first' ? smooth(u) : 1 - (1 - smooth(min(1, u * 1.25))) ** 2, o); o.lon = p.lon(min(x, W.there)); o.lat = p.lat(min(x, W.there)); o.px = o.py = 0; return o; }, drop(t) { mix(space, to, easy(t), o); o.lon = to.lon; o.lat = to.lat; return o; } };
 }

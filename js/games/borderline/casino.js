@@ -31,7 +31,7 @@ const away = (a, b) => Math.acos(max(-1, min(1, a[0] * b[0] + a[1] * b[1] + a[2]
  * jumps begin, path: their countries }. The real one never lights in the jumps; at least half of them are not among the four answers.
  */
 export function spinPlan({ ms, kind, places, goal, choices = [], seen, seed = 0 }) {
-  const rnd = dice(seed), lights = [], ticks = [], J = JUMPS[kind], alone = ms - J.ms, last = new Map(), byId = new Map(places.map(p => [p.id, p])); let c = 0, tick = -1e9;
+  const rnd = dice(seed), lights = [], ticks = [], J = JUMPS[kind], alone = ms - J.ms, last = new Map(), lands = new Map(), byId = new Map(places.map(p => [p.id, p])); let c = 0, tick = -1e9;
   /** a colour none of its lit neighbours has, as far as there is one */
   const colour = (v = null, on = []) => { const n = [0, 0, 0]; if (v) for (const l of on) { const w = byId.get(l.id).v; if (v[0] * w[0] + v[1] * w[1] + v[2] * w[2] > 0.90) n[l.c] += 1; } const least = min(...n), from = c + 1 + Math.floor(rnd() * 2); for (let i = 0; i < 3; i++) if (n[(from + i) % 3] === least) return (c = (from + i) % 3); return c; }, pick = l => l[Math.floor(rnd() * l.length)];
   // THE JUMPS: near the real one, the doubt right beside it
@@ -45,7 +45,7 @@ export function spinPlan({ ms, kind, places, goal, choices = [], seen, seed = 0 
   for (let t = 0; t < alone - 40; t += 16) {
     const u = t / alone, see = seen(t + 90), up = lights.filter(l => l.end - 30 > t), on = up.filter(l => see(byId.get(l.id).v)), clear = on.filter(l => l.end - l.out * 0.5 > t + 40).length; let n = min(t < 30 ? 4 : t < 80 ? 3 : 2, ceil(crowd(u) - clear - 0.5), MOST - on.length);
     if (n <= 0) continue; const all = places.filter(p => p.area > 1.2 && see(p.v)); let big = on.filter(l => byId.get(l.id).area > HUGE).length, room = 1e9;
-    for (const d of [40, 140, 260]) { const s = seen(t + d); room = min(room, SHARE * places.reduce((k, p) => k + (s(p.v) ? p.area : 0), 0) - up.reduce((k, l) => { const p = byId.get(l.id); return k + (l.end - l.out * 0.5 > t + d && s(p.v) ? p.area : 0); }, 0)); }      // (never more than SHARE of the land that is on the page now or in a moment: the globe turns)
+    for (const d of [40, 140, 260]) { const s = seen(t + d); let land = lands.get(s); if (land == null) lands.set(s, land = places.reduce((k, p) => k + (s(p.v) ? p.area : 0), 0)); room = min(room, SHARE * land - up.reduce((k, l) => { const p = byId.get(l.id); return k + (l.end - l.out * 0.5 > t + d && s(p.v) ? p.area : 0); }, 0)); }      // (never more than SHARE of the land that is on the page now or in a moment: the globe turns)
     while (n-- > 0) {
       const free = all.filter(p => !(t - last.get(p.id) < AGAIN) && !(t > alone - CALM && quiet.has(p.id)) && p.area <= room && !(big >= BIG && p.area > HUGE)); if (!free.length) break;
       const w = free.map(p => 1.5 + sqrt(min(p.area, 60))), sum = w.reduce((a, b) => a + b, 0); let x = rnd() * sum, i = 0; while (i < free.length - 1 && (x -= w[i]) > 0) i++; const p = free[i]; room -= p.area; if (p.area > HUGE) big++; last.set(p.id, t);

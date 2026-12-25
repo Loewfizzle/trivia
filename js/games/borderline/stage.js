@@ -273,8 +273,13 @@ export function createStage(app, o = {}) {
   let places = null, rich = null;
   const landAt = () => { places ||= world.places(); return rich ||= richOf(places, 1 + space.dist); };
   function lightsOf(m, kind, trip_) {
-    places ||= world.places(); const ms = longOf(run), at = new Map(), seen = t => { const k = Math.min(ms, Math.round(t / 60) * 60); let f = at.get(k); if (!f) { const p = { ...trip_.spin(k / ms) }, e = eyeOf(p), on = new Set(places.filter(q => { const d = q.v[0] * e.C[0] + q.v[1] * e.C[1] + q.v[2] * e.C[2]; if (d < 1.0 + (Math.hypot(...e.C) - 1) * 0.2) return false; const s = spot(q.v, e, p, view.w, view.h); return s && s[0] > 14 && s[0] < view.w - 14 && s[1] > view.top && s[1] < view.h - 40; }).map(q => q.v)); at.set(k, f = v => on.has(v)); } return f; };
-    return { at: run.at, ms, n: 0, ...spinPlan({ ms, kind, places, goal: m.head.id, choices: askOf(run).choices.map(idOf), seen, seed: `${seed} ${run.i} ${m.key}` }) };
+    return { at: run.at, ms: longOf(run), n: 0, ...planOf(kind, longOf(run), trip_, m.head.id, askOf(run).choices.map(idOf), `${seed} ${run.i} ${m.key}`) };
+  }
+  /** once while the opening screen stands still: a browser is slow at the first one */
+  function rehearse() { for (const kind of ['first', 'hop', 'last']) planOf(kind, 2800, trip({ ...opener }, { ...space, lon: 1.2, lat: 0.4 }, { kind, space, rich: landAt() }), 1, [], kind); }
+  function planOf(kind, ms, trip_, goal, choices, name) {
+    places ||= world.places(); const at = new Map(), seen = t => { const k = Math.min(ms, Math.round(t / 60) * 60); let f = at.get(k); if (!f) { const p = { ...trip_.spin(k / ms) }, e = eyeOf(p), on = new Set(places.filter(q => { const d = q.v[0] * e.C[0] + q.v[1] * e.C[1] + q.v[2] * e.C[2]; if (d < 1.0 + (Math.hypot(...e.C) - 1) * 0.2) return false; const s = spot(q.v, e, p, view.w, view.h); return s && s[0] > 14 && s[0] < view.w - 14 && s[1] > view.top && s[1] < view.h - 40; }).map(q => q.v)); at.set(k, f = v => on.has(v)); } return f; };
+    return spinPlan({ ms, kind, places, goal: places.some(p => p.id === goal) ? goal : places[0].id, choices, seen, seed: name });
   }
   const lit = new Float32Array(256), wash = new Uint8Array(256), flare = new Float32Array(256);
   function casinoLights(t) {
@@ -365,7 +370,7 @@ export function createStage(app, o = {}) {
     if (run.stops.length) { const first = J ? 'newzealand' : run.stops[0].key;      // (a run judged elsewhere: nobody here knows its first country; the lightest map makes everything ready)
       await sure(() => fetchStop(first)); if (dead) return; G.use(GL.get(first)); closeFor(GL.get(first)); G.warm(poseFor(GL.get(first)), show); G.use(null); G.frame(pose, show); }
     if (nStates) { const w = async () => { await sure(fetchUsa); if (dead || !A) return; await rest(); if (!flatOn()) A.warm(pose, show); }; if (run.stops.length) w(); else await w(); }
-    warmed = true; deck(true); if (J && want) hud.mode('run'); if (o.autoplay || (J && o.goesOn)) go(0);
+    if (!calm) rehearse(); warmed = true; deck(true); if (J && want) hud.mode('run'); if (o.autoplay || (J && o.goesOn)) go(0);
   })();
   return {
     el, ready: readyP, run: () => run, globe: () => G, pose: () => pose, usa: () => A, usaInfo: () => usa.info, world: () => world, view: () => view, show, channels: ch, go, put, lens: () => LK, names: () => names, fingers: T2, aim: () => aim, name: i => { const ok = choose(run, i, now()); hud.found(run); return ok; }, lock: () => { if (lockIn(run, now())) { began('fheld'); return true; } return false; }, state: () => ({ phase: run && run.phase, i: run && run.i, q: run && run.q, j: run && run.j, leg: run && run.leg, ok: run && run.ok, marks: run && run.marks, left: run && leftOf(run, now()), ...(G ? G.info() : {}) }),

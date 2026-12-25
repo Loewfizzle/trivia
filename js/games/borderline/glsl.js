@@ -119,7 +119,7 @@ void main() {
         float inb = step(max(abs(sq.x), abs(sq.y)), 0.985), sd = (texture2D(uSdf, z.xy).r * 255.0 - 128.0) / 127.0 * uDeep;
         float off = min(uLift * mix(1.1, 1.9, pp), uDeep * 1.5), sh = (texture2D(uSdf, z.xy + vec2(-off, -off * 0.7) / uSdfExt * 0.5).r * 255.0 - 128.0) / 127.0 * uDeep;
         float W = min(uDeep * 0.55, 0.022);
-        o = mix(o, o * uShadeA * pp, inb * mix(mix(0.12, 0.46, land), 0.66, pp) * smoothstep(-W * mix(1.0, 2.2, pp), W * 0.35, sh));
+        o = mix(o, o * uShadeA * pp, inb * mix(mix(0.12, 0.46, land), 0.66, pp) * smoothstep(-min(W * mix(1.0, 2.2, pp), uDeep * 0.96), W * 0.35, sh));      /* (never longer than the distance picture reaches: its own edge would show on the sea) */
         o = lay(o, uBlk, inb * exp(-max(0.0, -sd) / (W * 0.42)) * smoothstep(-uDeep * 0.98, -uDeep * 0.6, sd) * (0.05 + 0.27 * uFillAll), pp);
       }
       col = mix(col, o, hit);
