@@ -68,9 +68,12 @@ export function createFx(S, onMetal = null) {
   const put = (x, y, f, rot, w, l, k, face, r, g, b, al) => { if (n >= N) return; const o = n * 4; P[o] = x; P[o + 1] = y; P[o + 2] = f; P[o + 3] = rot; Z[o] = w; Z[o + 1] = l; Z[o + 2] = k; Z[o + 3] = face; C[o] = r; C[o + 1] = g; C[o + 2] = b; C[o + 3] = al; n++; };
   // (a strike keeps its shape while it lives: it never shimmers)
   let bent = 1; const jag = (i, k) => { const v = Math.sin(bent * 12.9 + i * 78.2 + k * 37.7) * 43758.5; return v - Math.floor(v); };
+  let himX = 0, himR = 0; const clearOf = o => (himR ? Math.max(0, Math.min(1, Math.hypot(sx[o] - himX, sx[o + 1] - 0.7, sx[o + 2] * 0.6) / himR * 1.5 - 0.5)) : 1);
   let bolt = [0.5, 0.95, 1], drain = [1, 0.95, 0.75], night = true, lastA = 0;
   return {
     mesh, glow,
+    /** THE LEADER in one of THE BOSS's lasers (P4D): sparks go out within `r` units of him (0 = nothing does) */
+    him(x, r) { himX = x; himR = r; },
     look(l) { bolt = l.bolt; drain = l.drain; night = l.glow; },
     clear() { bon.fill(0); for (let i = 0; i < SPARKS; i++) sx[i * 8 + 7] = 0; for (let i = 0; i < RINGS; i++) rx[i * 6 + 3] = 0; for (let i = 0; i < FLASHES; i++) flash[i * 5 + 1] = 0; for (let i = 0; i < ROCKS; i++) rk[i * 9 + 8] = 0; zn = ln = 0; },
     /** a shot from (x, f) of the gun `g`, that ends `far` units ahead of the centre (a target there: it sparks), `s` = the bots' size, `y` = how high its light is (0: a drone's own) · RAMPAGE (P3E): `to` = how far to the side its target is, `rage` = gold-white + thick · THE BOSS (P3F): `up` = how high its target hangs, over a road that never bends (it flies `far` units then, twice as fast) */
@@ -142,7 +145,7 @@ export function createFx(S, onMetal = null) {
         if (sp[i]) { sx[o + 6] += dt; const d = 1 - 2.2 * dt; sx[o + 3] *= d; sx[o + 5] *= d; sx[o] += sx[o + 3] * dt; sx[o + 1] += sx[o + 4] * dt; sx[o + 2] += sx[o + 5] * dt - (sp[i] > 1 ? 0 : roll * 0.55); const t = sx[o + 6] / sx[o + 7], s = sz[i] * (0.55 + 0.9 * t); put(sx[o], sx[o + 1], sx[o + 2], i, s, s, KIND.smoke + (sp[i] > 1 ? 0.7 : 0.4), 1, sc[i * 3], sc[i * 3 + 1], sc[i * 3 + 2], (1 - t) * Math.min(1, t * 9) * (sp[i] > 1 ? 1 : 0.8)); continue; }
         sx[o + 6] += dt; sx[o + 4] -= 11 * dt; sx[o] += sx[o + 3] * dt; sx[o + 1] += sx[o + 4] * dt; sx[o + 2] += sx[o + 5] * dt - roll * 0.4;
         if (sx[o + 1] < 0.05 && sx[o + 4] < 0 && Math.abs(sx[o]) < 4.6) { sx[o + 1] = 0.05; sx[o + 4] *= -0.45; }
-        const t = sx[o + 6] / sx[o + 7], big = sz[i] < 0, s = big ? -sz[i] * (t > 0.75 ? (1 - t) * 4 : 1) : 0.42 * (1 - t * 0.7); put(sx[o], sx[o + 1] + (big ? s * 0.3 : 0), sx[o + 2], sx[o + 6] * (big ? 5 + i % 5 : 7) * (i & 1 ? 1 : -1), s, big ? s * 0.8 : s, big ? KIND.chunk : KIND.spark, 1, sc[i * 3], sc[i * 3 + 1], sc[i * 3 + 2], big ? 1 : 1 - t * t);
+        const t = sx[o + 6] / sx[o + 7], big = sz[i] < 0, s = big ? -sz[i] * (t > 0.75 ? (1 - t) * 4 : 1) : 0.42 * (1 - t * 0.7); put(sx[o], sx[o + 1] + (big ? s * 0.3 : 0), sx[o + 2], sx[o + 6] * (big ? 5 + i % 5 : 7) * (i & 1 ? 1 : -1), s, big ? s * 0.8 : s, big ? KIND.chunk : KIND.spark, 1, sc[i * 3], sc[i * 3 + 1], sc[i * 3 + 2], (big ? 1 : 1 - t * t) * clearOf(o));
       }
       for (let i = 0; i < FLASHES; i++) { const o = i * 5, q = i * 3; if (flash[o + 1] <= 0) continue; flash[o] += dt / 0.3; if (flash[o] >= 1) { flash[o + 1] = 0; continue; } const s = flash[o + 1] * (0.7 + 0.5 * flash[o]); put(flash[o + 2], flash[o + 3], flash[o + 4] - 0.1, flash[o] * 0.5, s, s, KIND.flash, 1, fc[q], fc[q + 1], fc[q + 2], (1 - flash[o]) * 0.9); }
       geo.instanceCount = n; mesh.visible = glow.visible = n > 0;

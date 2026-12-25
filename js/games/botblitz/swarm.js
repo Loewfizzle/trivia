@@ -242,7 +242,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   function fire(dt, gun = 1, m = 12, hit = null) {
     F1.fill(-1); F2.fill(-1);
     for (let i = 0; i < n; i++) {
-      if (st[i] !== IN) continue;
+      if (st[i] !== IN || slot[i] >= PACK) continue;   // (P4D: only THE CROWD IN FRONT fires — in a swing the tail stands alone in the outer columns: it would shoot from the foot of the screen)
       const c = Math.min(COLS - 1, Math.max(0, Math.floor((x[i] + 4.6) / 9.2 * COLS))), a = F1[c];
       if (a < 0 || f[i] > f[a]) { F2[c] = a; F1[c] = i; } else if (F2[c] < 0 || f[i] > f[F2[c]]) F2[c] = i;
     }

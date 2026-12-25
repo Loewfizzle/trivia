@@ -1,4 +1,4 @@
-// BOT BLITZ — HIS LASERS AS BEAMS (P4C; docs/botblitz.md "THE BOSS'S BEAMS"): what you see at the army is what the rules hit · LAST CHANCE! only when it is true, once · his shut core.
+// BOT BLITZ — HIS LASERS AS BEAMS (P4C; docs/botblitz.md "THE BOSS'S BEAMS"): what you see at the army is what the rules hit · HE'S GETTING AWAY! only when it is true, once · his shut core.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -38,7 +38,7 @@ function wholeFight(seed, claws = true, on = () => {}) {
   return was;
 }
 
-test('LAST CHANCE!: said as the core opens for the last time — true every time (the next opening would start under a second before he goes, or after it), never said while there is another', () => {
+test('HE\'S GETTING AWAY!: said as the core opens for the last time — true every time (the next opening would start under a second before he goes, or after it), never said while there is another', () => {
   let said = 0; const starts = new Set();
   for (const [seed, claws] of [['last-1', true], ['last-2', false], ['last-3', true]]) {
     const L = []; wholeFight(seed, claws, (run, ev) => { for (const e of ev) if (e.k === 'open') L.push([run.boss.t, lastOpening(run.boss)]); }); assert.ok(L.length >= 2, `${seed}: ${L.length}`); starts.add(L[0][0]);

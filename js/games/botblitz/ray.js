@@ -6,9 +6,9 @@ import { ADDITIVE, still, instanced, upload } from './glsl.js';
 import { raysOf, RAY } from './look.js';
 
 export function createRay(S) {
-  const { geo, a } = instanced(new THREE.PlaneGeometry(1, 1), 2, { aT: 4, aA: 4 }), T = a.aT.array, A = a.aA.array, U = { uV: { value: new THREE.Vector2(1, 1) }, uTime: S.uTime, uEnd: { value: 0 }, uGrow: { value: 1 }, uThin: { value: 0 }, uWall: { value: new THREE.Vector4(0, 0, 0, 0) } }, L = [];
+  const { geo, a } = instanced(new THREE.PlaneGeometry(1, 1), 2, { aT: 4, aA: 4 }), T = a.aT.array, A = a.aA.array, U = { uV: { value: new THREE.Vector2(1, 1) }, uTime: S.uTime, uEnd: { value: 0 }, uGrow: { value: 1 }, uThin: { value: 0 }, uWall: { value: new THREE.Vector4(0, 0, 0, 0) }, uHim: { value: new THREE.Vector3(0, 0, 0) } }, L = [];   // (uHim: where THE LEADER stands, px + how far round him the light dims, P4D)
   const V = 'uniform vec2 uV; uniform float uEnd; attribute vec4 aT, aA; varying vec2 vP; varying vec4 vT, vA; void main() { vT = aT; vA = aA; float y = mix(aT.y, uEnd + 6.0, position.y + 0.5), s = (y - aT.y) / (aA.y - aT.y), c = mix(aT.x, aA.x, s), h = mix(aT.z, aA.z, s) + 2.0; vP = vec2(c + position.x * 2.0 * h, y); gl_Position = vec4(vP.x * uV.x - 1.0, 1.0 - vP.y * uV.y, 0.0, 1.0); }';
-  const mk = glow => still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, ...ADDITIVE, depthTest: false, side: THREE.DoubleSide, vertexShader: V, fragmentShader: `precision highp float; uniform float uTime, uEnd, uGrow, uThin; uniform vec4 uWall; varying vec2 vP; varying vec4 vT, vA;
+  const mk = glow => still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, ...ADDITIVE, depthTest: false, side: THREE.DoubleSide, vertexShader: V, fragmentShader: `precision highp float; uniform float uTime, uEnd, uGrow, uThin; uniform vec4 uWall; uniform vec3 uHim; varying vec2 vP; varying vec4 vT, vA;
     void main() { float s = (vP.y - vT.y) / (vA.y - vT.y), full = mix(vT.z, vA.z, s), h = full * uGrow, x = vP.x - mix(vT.x, vA.x, s), t = uTime;
       // (it goes out as a thin white thread)
       if (uThin > 0.0) { float d = abs(x) / (0.6 + 2.6 * uThin), a = (1.0 - smoothstep(0.55, 1.0, d)) * min(1.0, uThin * 3.0) * step(vP.y, uEnd); if (a < 0.01) discard; gl_FragColor = vec4(vec3(1.0, 0.95, 0.9) * a, ${glow ? '0.0' : 'a'}); return; }
@@ -25,10 +25,10 @@ export function createRay(S) {
       // (WHERE IT HITS: a white-hot pool with flames standing on it, right across the deadly width)
       float n = sin(x * 0.21 + t * 23.0) * sin(x * 0.083 - t * 17.0) + 0.6 * sin(x * 0.47 - t * 31.0), lick = 15.0 + 9.0 * n, k = min(1.0, h / 40.0), pool = 1.0 - smoothstep(5.0 * k, (lick + 4.0) * k, e), fire = 1.0 - smoothstep(lick * k, (lick * 2.1 + 12.0) * k, e);
       c = mix(c, vec3(1.0, 0.56, 0.16), fire * 0.9); c = mix(c, vec3(1.0, 0.97, 0.88), pool); c = mix(vec3(0.13, 0.0, 0.012), c, smoothstep(0.4, 2.2, edge));
-      ${glow ? 'gl_FragColor = vec4(c * c * (0.16 + 0.3 * max(in1, pool)), 0.0);' : 'float a = 0.95 * smoothstep(0.0, 1.2, edge) * smoothstep(0.0, 2.0, e); gl_FragColor = vec4(c, 1.0) * a;'} }` })));
+      ${glow ? 'gl_FragColor = vec4(c * c * (0.16 + 0.3 * max(in1, pool)) * smoothstep(0.35, 1.0, length(vP - uHim.xy) / max(1.0, uHim.z)), 0.0);' : 'float a = 0.95 * smoothstep(0.0, 1.2, edge) * smoothstep(0.0, 2.0, e); gl_FragColor = vec4(c, 1.0) * a;'} }` })));
   const mesh = mk(0), glow = mk(1); mesh.renderOrder = glow.renderOrder = 4.05; mesh.visible = glow.visible = false; geo.instanceCount = 0; let gone = 0, grow = 0.4, n = 0, w = 390, h = 844;
   return {
-    mesh, glow, rays: () => L.slice(0, n), end: () => U.uEnd.value, size(W, H) { w = W; h = H; U.uV.value.set(2 / W, 2 / H); }, clear() { gone = n = 0; mesh.visible = glow.visible = false; },
+    mesh, glow, him: U.uHim, rays: () => L.slice(0, n), end: () => U.uEnd.value, size(W, H) { w = W; h = H; U.uV.value.set(2 / W, 2 / H); }, clear() { gone = n = 0; mesh.visible = glow.visible = false; },
     /** ONE FRAME of a burn (its full width from the third frame on, also while the world stands still for a breath as it hits him): `wall` = [x, half, y] px where the army stops it, or null */
     burn(kind, lx, from, k, spot, wall) { n = raysOf(kind, lx, from, k, spot, L); if (gone !== RAY.thread) grow = 0.4; U.uGrow.value = grow; grow = Math.min(1, grow + 0.3); U.uThin.value = 0; U.uEnd.value = h * RAY.end; if (wall) U.uWall.value.set(wall[0], wall[1], wall[2], 1); else U.uWall.value.w = 0; gone = RAY.thread; put(); },
     /** … and after it: the thread, thinner + thinner */

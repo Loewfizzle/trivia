@@ -42,8 +42,8 @@
 .bb-shout.is-boss.is-on, .bb-shout.is-thru.is-on, .bb-shout.is-saved.is-on, .bb-shout.is-chance.is-on { opacity: 1; }
 .bb-shout.is-thru, .bb-shout.is-saved { transition: opacity 0.1s linear; top: calc(env(safe-area-inset-top, 0px) + 62px); font-size: min(34px, 7.6vw); letter-spacing: 0.01em; }
 .bb-shout.is-saved.is-under { top: 43%; }
-/* LAST CHANCE! (P4C): his core opens for the last time — big, over the road (the sky is his) */
-.bb-shout.is-chance { top: 43%; font-size: min(44px, 10.3vw); letter-spacing: 0; text-shadow: 3px 0 0 #d8081f, -3px 0 0 #d8081f, 0 3px 0 #d8081f, 0 -3px 0 #d8081f, 2.2px 2.2px 0 #d8081f, -2.2px 2.2px 0 #d8081f, 2.2px -2.2px 0 #d8081f, -2.2px -2.2px 0 #d8081f, 0 6px 0 #33020b; }
+/* HE'S GETTING / AWAY! (P4C, P4D: two lines): his core opens for the last time — big, over the road (the sky is his) */
+.bb-shout.is-chance { top: 43%; font-size: min(44px, 10.3vw); line-height: 1.12; letter-spacing: 0; text-shadow: 3px 0 0 #d8081f, -3px 0 0 #d8081f, 0 3px 0 #d8081f, 0 -3px 0 #d8081f, 2.2px 2.2px 0 #d8081f, -2.2px 2.2px 0 #d8081f, 2.2px -2.2px 0 #d8081f, -2.2px -2.2px 0 #d8081f, 0 6px 0 #33020b; }
 .bb-shout.is-chance.is-on { animation: bb-hit 0.3s linear; }
 .bb-score.is-over { color: #ffd23c; font-size: 13px; letter-spacing: 0.2em; padding-left: 0.2em; top: calc(env(safe-area-inset-top, 0px) + 8px); }
 /* the new zone's name, once, after a ride */
