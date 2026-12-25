@@ -2,8 +2,8 @@
 // 4 samples; a lower tier draws a SMALLER PART of the same target — nothing is made again), then one quad lays it + the night's bloom on the canvas, then
 // the count at the phone's own 3×. It is told the run's numbers a frame + its events; it never writes them.
 import * as THREE from 'three';
-import { ZONES, CAM, widthFor, rigFor, bendFor, ease, TEAM, BLUE, RED, FOE, PRIZE, STONE, SAVE_C } from './look.js';
-import { QUAD_V, createBloom, still } from './glsl.js';
+import { DIGIT_RED, DIGIT_BLUE, ZONES, CAM, widthFor, rigFor, bendFor, ease, TEAM, BLUE, RED, FOE, PRIZE, STONE, SAVE_C } from './look.js';
+import { ADDITIVE, QUAD_V, createBloom, still } from './glsl.js';
 import { createBots, BOT_K } from './botmesh.js';
 import { createSwarm, CAP, BY_BEAM, BY_POINT, BY_CUT, bodiesOf } from './swarm.js';
 import { createWorld } from './world.js';
@@ -21,9 +21,10 @@ import { createBoss } from './bossview.js';
 import { fighting, targetOf, DYING } from './fight.js';
 import { createShip } from './ride.js';
 import { poseOf, HOVER, LEAP_S, BLOW_S } from './pose.js';
+import { NONE, RED as DEADLY, BLUE as SAVED } from './danger.js';
 import { halfWidth, halfLength, leftAt, rightAt, colAt, isLive } from './army.js';
-import { gunOf, nextRow, isMega, isLit, scoreOf, aimOf, shut, wallShot, saveState, HIM } from './engine.js';
-import { FP, MUL, GUN, isGood, RK, LIT, MINI_TICKS, SPECIALS, SHIELD, ARC, MEGA, MG, UFO, BRUTE, ROGUES, ROCK, STEEL, POD, DOCK, AIM_HELP, BEAM, BLOB, WAVES, RG, MINIGUN, SAVE, WIDE } from './tuning.js';
+import { gunOf, nextRow, isMega, isLit, scoreOf, aimOf, shut, wallShot, HIM } from './engine.js';
+import { FP, MUL, GUN, isGood, RK, LIT, MINI_TICKS, SPECIALS, SHIELD, ARC, MEGA, MG, UFO, BRUTE, ROGUES, ROCK, STEEL, POD, DOCK, AIM_HELP, BEAM, BLOB, WAVES, RG, MINIGUN, WIDE } from './tuning.js';
 
 /** the tiers: the 3D scene's pixels a page pixel (never above the screen's own) + the bloom */
 export const TIERS = Object.freeze([{ dpr: 1.2, bloom: false }, { dpr: 1.5, bloom: true }, { dpr: 2, bloom: true }]);
@@ -39,6 +40,9 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   const key = new THREE.DirectionalLight(0xffffff, 2.5), amb = new THREE.AmbientLight(0xffffff, 1.2); key.position.set(-5, 6.2, 0.6);
   hud.scene.add(labels.mesh);
   scene.add(world.group, bots.shadow, bots.body, foes.group, lasers.mesh, beam.mesh, quake.group, gates.group, fx.mesh, ship.group, key, key.target, amb); glowScene.add(world.glow, bots.glow, foes.glow, lasers.glow, beam.glow, quake.glow, gates.glow, fx.glow, ship.glow);
+  // (THE WARNING, P4C: a hit would end the run — the outer 40 px of the picture glow deep red with his heart. It lies UNDER the gates, their numbers + everything that is written)
+  const edgeU = { uV: { value: new THREE.Vector2(1, 1) }, uK: { value: 0 } }, edge = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: edgeU, ...ADDITIVE, depthTest: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'precision highp float; uniform vec2 uV; uniform float uK; varying vec2 vUv; void main() { vec2 p = min(vUv, 1.0 - vUv) * uV; float d = 40.0 - length(max(vec2(40.0) - p, 0.0)), a = uK * (1.0 - smoothstep(2.0, 40.0, d)); if (a < 0.004) discard; gl_FragColor = vec4(vec3(0.69, 0.0, 0.094) * a, a); }' }))); edge.renderOrder = 4.9; edge.visible = false; scene.add(edge);
   // (THE LEADER: the first bot is you — leader.js; a phone that can't fetch his model draws him as the big first body of the army)
   let lead = null, heroGone = false;
   const heroReady = createLeader(S).then(H => { if (!H) return null; if (heroGone) { H.dispose(); return null; } lead = H; scene.add(H.group); glowScene.add(H.glow); return H; }, () => null);
@@ -99,11 +103,11 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   let safeT = 0, up = 0, scoreA = 0;
   let safeB = 0, run = null, domeK = 0, hurtN = 0, hurtT = 0, hurt = null, zapT = 9, zap = [], spBump = 0;
   const LOSS_S = 0.1, ZAP_S = 0.2, strays = [], E2 = [0, 0], A3 = [0, 0, 0], B3 = [0, 0, 0], E3 = [0, 0, 0], T3 = [1, 1, 1], army1 = { x: 0, half: 0, kin: 1, y: 0, stomp: 0 }, zapped = { k: 0, ids: zap }, later = [];
-  // THE ARMY SAVES YOU (P4B): how far into it (s, the page's own clock) · the blow has landed · what the rules said · his army would save him now (the frame + the ring are blue) · where the count hangs
-  const sv = { on: false, t: 9, hit: true, e: null }; let safeNow = false, countY = 0, saidT = 0, spray = 0;
+  // THE ARMY SAVES YOU (P4B): how far into it (s, the page's own clock) · the blow has landed · what the rules said · THE WARNING (danger.js): what is shown now · where the count hangs
+  const sv = { on: false, t: 9, hit: true, e: null }; let warn = NONE, danger = null, countY = 0, saidT = 0, spray = 0;
   /** … in `t` s of the run (a hunter falls first, then he bursts) */
   const after = (t, fn) => { later.push({ t, fn }); };
-  let open = 1, opening = false, shake = 0, punch = 0, time = 0, dist = 0, army = 1, bump = 0, shownN = 1, fromN = 1, toN = 1, spinT = 9, tint = 0, over = 0, lastRoll = 0, lastX = 0;
+  let open = 1, opening = false, shake = 0, punch = 0, time = 0, dist = 0, army = 1, bump = 0, shownN = 1, fromN = 1, toN = 1, spinT = 9, over = 0, lastRoll = 0, lastX = 0;
   const openAt = () => { const t = Math.min(1, Math.max(0, open)); return t * t * (3 - 2 * t); };
   /** THE END CARD's picture (P3F): the camera comes down to him, the sky stands behind the words, whatever else was there is gone */
   let cardOn = false, cardK = 0; const CARD = { w: 5, pitch: 14, at: 0.535 }, WON = { w: 5.9, x: 0.72 }; let won = 0;   // (BOSS DESTROYED, P3G: a step back + aside, so his claw lies beside the wreck)
@@ -126,9 +130,10 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
 
   /** bots gone: the one red number adds up, the tag shakes once for each number */
   function lostN1(n) { if (n > 0 && labels.loss(n)) tagT = 1; }
-  /** a loss that comes a few a tick (told ten times a second): the number follows, no jump, no new spin, a red breath */
-  function drip(to) { if (spinT < SPIN_S) toN = to; else shownN = fromN = toN = to; if (tint > -0.55) tint = Math.max(-0.55, Math.min(tint, 0) - 0.3); army = to; }
-  function count(from, to) { fromN = shownN; toN = to; spinT = 0; tint = to > from ? 1 : -1; bump = 1; }
+  /** a loss that comes a few a tick (told ten times a second): the number follows, no jump, no new spin */
+  function drip(to) { if (spinT < SPIN_S) toN = to; else shownN = fromN = toN = to; army = to; }
+  /** (P4C: a gain bumps the count, a loss shakes it — its COLOUR is THE WARNING's alone) */
+  function count(from, to) { fromN = shownN; toN = to; spinT = 0; if (to > from) bump = 1; else tagT = Math.max(tagT, 0.8); }
   const api = {
     canvas, renderer, heroReady, foesReady: Promise.all([foes.ready, megaReady, ship.ready, bossReady]), resize, zone,
     zoneId: () => zoneId,
@@ -141,7 +146,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     /** a new run stands at the line: `n` bots at `x` (units); `pose` = the opening (the hero close up, everybody facing you) */
     reset(r, x = 0, pose = true) {
       const n = r.count; run = r; domeK = hurtN = hurtT = fellN = rainN = 0; zapT = 9; zap.length = 0; foes.clear(); labels.clear();
-      army = shownN = toN = fromN = n; spinT = 9; tint = bump = shake = punch = 0; dist = r.y / FP; over = 0; popT = 9; later.length = 0; B.at = 9; B.n = B.v = up = scoreA = redT = tagT = 0; endN = 1; fx.clear(); if (boss) boss.clear(); prizeT = 9; if (lead) lead.reset(!!r.cr); bots.U.uOff.value = 0; sv.on = false; sv.t = 9; sv.hit = true; sv.e = null; saidT = 9; safeNow = false; gates.clear(); lasers.clear(); quake.clear(); rageAt = null; goldPop = avT = rackK = 0; stormN = -1;
+      army = shownN = toN = fromN = n; spinT = 9; bump = shake = punch = 0; dist = r.y / FP; over = 0; popT = 9; later.length = 0; B.at = 9; B.n = B.v = up = scoreA = redT = tagT = 0; endN = 1; fx.clear(); if (boss) boss.clear(); prizeT = 9; if (lead) lead.reset(!!r.cr); bots.U.uOff.value = 0; sv.on = false; sv.t = 9; sv.hit = true; sv.e = null; saidT = 9; warn = NONE; gates.clear(); lasers.clear(); quake.clear(); rageAt = null; goldPop = avT = rackK = 0; stormN = -1;
       swarm.stand(n, x); open = pose ? 1 : 0; opening = pose; swarm.face(pose ? 0 : Math.PI, true); bots.U.uRun.value = pose ? 0 : 1; aim(0, x);
     },
     go() { opening = false; swarm.face(Math.PI); },
@@ -275,7 +280,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       const steps = dt > 0.024 ? 2 : 1, h = dt / steps;
       for (let i = 0; i < steps; i++) swarm.step(h, s.x, (s.ask - s.x) / 1.6, lastRoll / steps, time);
       // (the losses to a crowd or a beam: ten times a second, however many a tick)
-      if (sv.on) saving(s.real == null ? dt : s.real); if (sv.on && run.boss && run.boss.lz === 2 && over === 0 && (spray += s.real == null ? dt : s.real) > 0.045) { spray = 0; for (const p of [-1, 1]) fx.sparks(3, lastX + p * 0.9, 1.9, 2.1, 7, SPARK, { wide: 0.9, side: p * 1.6, up: 3.4, life: 0.34 }); fx.sparks(2, lastX, 2.3, 2, 6, WHITE, { wide: 1.8, up: 4.4, life: 0.3 }); } safeNow = !!run.cr && over === 0 && (saveState(run) === 2 || (sv.on && !sv.hit));
+      if (sv.on) saving(s.real == null ? dt : s.real); if (sv.on && run.boss && run.boss.lz === 2 && over === 0 && (spray += s.real == null ? dt : s.real) > 0.045) { spray = 0; for (const p of [-1, 1]) fx.sparks(3, lastX + p * 0.9, 1.9, 2.1, 7, SPARK, { wide: 0.9, side: p * 1.6, up: 3.4, life: 0.34 }); fx.sparks(2, lastX, 2.3, 2, 6, WHITE, { wide: 1.8, up: 4.4, life: 0.3 }); } if (danger) { if (s.run) danger.frame(s.real == null ? dt : s.real); warn = over > 0 ? NONE : danger.shown(); bump = Math.max(bump, 0.8 * danger.flash()); }
       hurtT += dt;
       if (hurtN && (hurtT >= LOSS_S || !s.run)) { const bm = hurt.k === 'lift'; drip(run.count); lostN = 0; lostN1(hurtN); swarm.shrink(run.count, 0, Math.min(8, hurtN), bm ? BY_BEAM : BY_POINT, hurt.x / FP, bm ? 0.3 : Math.min(hurt.f, halfLength(run.count)) / FP); if (!bm) shake = Math.max(shake, 0.22); hurtN = 0; hurtT = 0; }
       rageAt = run.rt > 0 && over === 0 ? aimOf(run) : null; if (rageAt) foes.spot(rageAt, dist, R3); wallOn = over === 0 && !him ? wallShot(run) : undefined; goldPop = Math.max(0, goldPop - dt * 2.6);
@@ -295,9 +300,10 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
 
       // the count spins to its new number; its punch + its gold / red fade
       if (spinT < SPIN_S) { spinT += dt; const t = Math.min(1, spinT / SPIN_S), e = 1 - (1 - t) * (1 - t) * (1 - t), was = shownN; shownN = t >= 1 ? toN : Math.round(fromN + (toN - fromN) * e); if (shownN !== was && onTick) onTick(shownN, toN > fromN); }
-      bump = Math.max(0, bump - dt * 3.2); if (tint > 0) tint = Math.max(0, tint - dt * 1.7); else tint = Math.min(0, tint + dt * 1.7);
+      bump = Math.max(0, bump - dt * 3.2);
       if (s.skip) return;   // (the lab's jump ahead: everything stepped, nothing drawn)
       // ---- the picture
+      edgeU.uK.value = danger && s.run && over === 0 && !cardOn ? danger.edge(reduced) : 0; edge.visible = edgeU.uK.value > 0.01; edgeU.uV.value.set(vw, vh);
       if (cardOn) { for (const m of [foes.group, foes.glow, gates.group, gates.glow, lasers.mesh, lasers.glow, bots.body, bots.shadow, bots.glow]) m.visible = false; if (boss) boss.group.visible = boss.glow.visible = false; }
       const T = TIERS[tier], glowing = T.bloom && L.glow && !api.noBloom;
       renderer.info.reset();
@@ -318,14 +324,14 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
         else if (g < FLY_S) { const t = g / FLY_S, e = t * t * t; labels.num(B.v, vw / 2, safeT + 38 + 50 * (1 - e), (40 - 18 * e) * (0.7 + 0.3 * Math.min(1, g / 0.08)), BLUE, 1, 10); }   // (P3D: it stands right under the score + rolls in there: over the road's end, never over a gate)
       }
       spotPx(s.x, 0, -1.9, E2); labels.tally(rainN, Math.max(80, Math.min(vw - 80, E2[0])), Math.min(vh - Math.max(safeB, 10) - 16, Math.max(E2[1] + 92, countY + 56)), dt); rainN = 0;   // (what he smashed gave: one number that adds up UNDER the count — never over his laser or an enemy's number)
-      { const st = run.cr && over === 0 && !cardOn && up === 0 && o < 0.3 && !(sv.on && !sv.hit) ? saveState(run) : 0; saidT += dt; labels.line(st === 1 ? 0 : st === 2 && run.saves === SAVE.most - 1 && saidT > 2.2 ? 1 : -1); }   // (THE ARMY SAVES YOU: the small line under the count)
+      saidT += dt; labels.line(danger && s.run ? danger.line(dt, labels.busy() || !!s.said || saidT < 1.7 || over > 0 || cardOn || up > 0 || o >= 0.3) : -1);   // (THE WARNING's one small line under the count: what is being said goes first)
       let any = labels.end(dt); spBump = Math.max(0, spBump - dt * 3);
       if (a > 0.01) {
         const foot = Math.min(-0.86, R[1]) - 0.2 * army1.kin; spotPx(swarm.mid(), 0, foot, E2);
         const sp = run.sp > 0 && over === 0, half = hud.half(shownN) * (1 + bump * 0.12), px = E2[0], w = half * 2 + (sp ? SP_W + 10 : 0);
         const x = Math.max(10, Math.min(vw - 10 - w, px - half)) + half, y = countY = Math.min(vh - Math.max(safeB, 6) - hud.tagH / 2 - 33, 152 + 0.685 * vh, E2[1] + hud.tagH / 2 + 13), sx = x + half + 10 + SP_W / 2;
-        const dead = Math.min(1, over * 3), broke = over > 0 || (lead ? lead.cracked() : !!run.cr), c = tint > 0 ? BLUE : RED, k = Math.min(1, Math.abs(tint) * 1.6), q = Math.abs(k * 2 - 1), e = broke ? (safeNow ? SAVE_C : RED) : k > 0.5 && tint > 0 ? c : TEAM, n = tint > 0 ? TEAM : RED, g = tint > 0 ? 0.55 : 0.75;   // (blue / red → white → cyan: never through green or purple — the enemies' colours; P3E: bots lost = the DIGITS go red, a red FRAME is only ever his cracked armor · P4B: a broken frame is BLUE while his army would save him, RED when nothing would — whatever the number does: that colour is never anything else)
-        for (let i = 0; i < 3; i++) { E3[i] = broke || tint <= 0 ? e[i] : 1 + (e[i] - 1) * q; T3[i] = 1 + (n[i] - 1) * k * g; E3[i] += (OFF_C[i] - E3[i]) * dead; T3[i] += (OFF_C[i] - T3[i]) * dead; }   // (he is broken: the count goes dark with the drones that still stand)
+        const dead = Math.min(1, over * 3), broke = over > 0 || (lead ? lead.cracked() : !!run.cr), lit1 = danger ? danger.flash() : 0, e = warn === SAVED ? SAVE_C : warn === DEADLY || over > 0 ? RED : TEAM, n = warn === SAVED ? DIGIT_BLUE : warn === DEADLY || over > 0 ? DIGIT_RED : WHITE;   // (THE COLOUR BELONGS TO THE WARNING ALONE, P4C: red = a hit ends the run, blue = his army saves him, else white digits in a cyan frame — whatever the number does. BROKEN only ever means his cracked armor)
+        for (let i = 0; i < 3; i++) { E3[i] = e[i] + (1 - e[i]) * 0.7 * lit1; T3[i] = n[i] + (1 - n[i]) * 0.8 * lit1; E3[i] += (OFF_C[i] - E3[i]) * dead; T3[i] += (OFF_C[i] - T3[i]) * dead; }   // (he is broken: the count goes dark with the drones that still stand)
         hud.special(sp, sx, y, sp ? run.spT / SPECIALS[run.sp].ticks : 0, 1 + 0.25 * spBump, a);
         if (sp) any = labels.late(run.sp, sx, y - 7, 36 * (1 + 0.25 * spBump), a) || any;
         any = hud.frame(shownN, x + (reduced ? 0 : Math.sin(tagT * 26) * 7 * tagT), y, Math.max(-half + 30, Math.min(half - 30, px - x)), 1 + bump * bump * 0.2, a, E3, T3, broke, over > 0 ? 0 : run.rt > 0 ? 7 * Math.max(0, run.rt - (run.dk ? 0 : s.a || 0)) / RG.ticks : run.rg, run.rt > 0 ? goldPop : run.rg >= RG.need ? 0.5 + 0.5 * Math.sin(time * 14) : goldPop, run.count > WIDE ? 1 : 0.86) || any;
@@ -339,7 +345,8 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     /** px on the page for one unit across at the army */
     pxPerUnit: () => vw / Z[0], opened: () => open, noBloom: false,
     /** THE HINT (P3F) · where his parts are on the page (the checks) */
-    hint() { if (boss) boss.hint(); }, bossAt: () => (boss ? { tip: boss.tip, mouth: boss.mouth, target: boss.target(), pose: boss.pose } : null),
+    /** THE WARNING this view shows (danger.js: the ears step it) */
+    watch(d) { danger = d; }, hint() { if (boss) boss.hint(); }, bossAt: () => (boss ? { tip: boss.tip, mouth: boss.mouth, target: boss.target(), pose: boss.pose } : null),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, bodies: swarm.count(), pack: swarm.pack(), bolts: fx.bolts(), tier, scene: [sw, sh], canvas: [canvas.width, canvas.height], bot: bots.tris, hero: lead ? lead.tris : 0, cracked: !!run && run.cr === 1, shown: shownN, capPt: hud.capPt(), width: Z[0], h: rig.h, b: rig.b, bend: S.uBend.value, crest: S.uCrest.value, states: swarm.states() }),
     /** the numerals' height on the page (pt) for a pair `f` ahead: its panel leans, so both its ends are taken from the panel's own plane */
     numeralPt(f) { const c = GATE.h / 2, k = GATE.cap / 2, p = v => api.at(GATE.mid, 0.14 + (c + v) * Math.cos(GATE.lean), f + (c + v) * Math.sin(GATE.lean)); return p(-k)[1] - p(k)[1]; },
@@ -435,7 +442,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   function showLeader(dt, s, o, him, g0, blink) {
     if (!lead) return; const big = him && mega, on = !(big && over === 0) && up < 0.98; lead.show(on); if (!on) return;
     const q = up * up, g = g0 * g0 * (3 - 2 * g0), w = time * 11, hop = opening ? Math.abs(Math.sin(time * 2.6)) * 0.03 : s.run ? Math.abs(Math.sin(w)) * 0.09 : 0, f = -0.2 * o, k = LEAD_K * (1 + 1.14 * g) * (1 - 0.6 * q);
-    const done = lead.frame(dt, s.x * (1 - o) + (UP[0] - s.x) * q, hop + (UP[1] - hop) * q, f + (UP[2] - f) * q, Math.PI * (1 - o) + up * 5 + (opening ? Math.sin(time * 1.3) * 0.18 : 0), k, opening ? Math.sin(time * 2.6) * 0.03 : s.run ? Math.sin(w) * 0.05 : 0, (1 - o) * -0.12, { gun: gunOf(run), run: s.run ? 1 - o : 0, roll: lastRoll, blink: Math.max(blink, 0.6 * g), ring: (1 - o) * (1 - up) * (1 - g), safe: safeNow });
+    const done = lead.frame(dt, s.x * (1 - o) + (UP[0] - s.x) * q, hop + (UP[1] - hop) * q, f + (UP[2] - f) * q, Math.PI * (1 - o) + up * 5 + (opening ? Math.sin(time * 1.3) * 0.18 : 0), k, opening ? Math.sin(time * 2.6) * 0.03 : s.run ? Math.sin(w) * 0.05 : 0, (1 - o) * -0.12, { gun: gunOf(run), run: s.run ? 1 - o : 0, roll: lastRoll, blink: Math.max(blink, 0.6 * g), ring: (1 - o) * (1 - up) * (1 - g), warn, beat: danger && over === 0 ? danger.ring(reduced) : 0 });
     if (done) { if (onMended) onMended(); fx.flash(lastX, 1, 0, 5.5, WHITE); fx.ring(lastX, 0, 6, 0.45, TEAM); bump = Math.max(bump, 0.8); }
     // (cracked: a thin pale thread of smoke rises beside his head, over the drones)
     if ((cardOn || (lead.cracked() && over === 0 && up === 0)) && (smokeT += dt) > 0.05) { smokeT = 0; fx.puffs(1, lastX - 0.5, 1.35, -0.3, 0.3, SMOKE, { wide: 0.08, up: 2.3, life: 0.9, size: 0.42, cold: true }); }

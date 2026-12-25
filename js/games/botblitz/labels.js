@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 import { ADDITIVE, still, instanced, upload } from './glsl.js';
 import { signAtlas, iconCell, MORE, MORE_W, BOTS, BOTS_AT, COMMA, CW, CH, CAP, LINES, LINE_K } from './atlas.js';
+import { LINE } from './danger.js';
 
-const MAXQ = 170, WORD = 0.8, SPACE = 0.26, WHITE = [1, 1, 1], INK = [0.02, 0.04, 0.12], POP_INK = [0.1, 0.32, 0.95], LOST = [0.9, 0.05, 0.13], LOST_INK = [1, 1, 1], LINE_INK = [0.02, 0.05, 0.2], LINE_PT = 31;   // (red in a white line: read on a rock's red seam + in the red flash too)
+const MAXQ = 170, WORD = 0.8, SPACE = 0.26, WHITE = [1, 1, 1], INK = [0.02, 0.04, 0.12], POP_INK = [0.1, 0.32, 0.95], LOST = [0.9, 0.05, 0.13], LOST_INK = [1, 1, 1], LINE_INK = [0.02, 0.05, 0.2], HIT_INK = [0.72, 0, 0.08], LINE_PT = 31;   // (red in a white line: read on a rock's red seam + in the red flash too)
 /** a loss that comes this soon after the last one (s) adds to its number · how long the number stands · a gain stands HOLD s, then flies FLY s */
 export const ADD_UP = 0.8, LOSS_S = 1.15, HOLD = 0.42, FLY = 0.3;
 export function createLabels(uView) {
@@ -47,8 +48,8 @@ export function createLabels(uView) {
     loss(v) { if (gone.at < ADD_UP) { gone.v += v; gone.at = Math.min(gone.at, 0.16); return false; } gone.v = v; gone.at = 0; return true; },
     /** (THE ARMY SAVES YOU) what it cost: this number and no other · 0 = nothing stands there until the blow lands */
     cost(v) { gone.v = v; gone.at = v ? 0 : 9; },
-    /** THE SMALL LINE under the count: -1 none · 0 "200 BOTS SAVE YOU" · 1 "LAST SAVE". One line at a time stands there: a loss or a gain goes first */
-    line(i) { line.want = i; }, saying: () => (line.k > 0.5 ? line.on : -1),
+    /** THE SMALL LINE under the count: -1 none · danger.js#LINE. One line at a time stands there: a loss or a gain goes first (`busy`) */
+    line(i) { line.want = i; }, busy: () => gone.at < LOSS_S || (sumUp.v > 0 && sumUp.at < 0.9 + FLY), saying: () => (line.k > 0.5 ? line.on : -1),
     /** how wide "465 BOTS × 10" is */
     wideBots: (v, cap, tail) => (A ? botsW(v, cap, -1) + SPACE * cap + wide(spell(tail, 12), cap / CAP) : 0),
     /** "+15 MORE", small + white, on the side that was missed: 0.7 s, no buzz, no shake */
@@ -67,8 +68,8 @@ export function createLabels(uView) {
         let x = tag.x, y = low; if (low + 13 > tag.foot) { const l = tag.x - tag.half - 12, r = tag.w - tag.x - tag.half - 12; if (Math.max(l, r) > w + 6) { x = r >= l ? tag.x + tag.half + 12 + w / 2 : tag.x - tag.half - 12 - w / 2; y = tag.y; } else y = tag.y - tag.h - 24; }
         x = keep(gone.v, x, 25, 11); const under = y === low; api.bots(gone.v, under ? x : tag.x + (x - tag.x) * (0.6 + 0.4 * e), under ? y - 9 * (1 - e) : y, cap, LOST_INK, al * q, 11, LOST);
       }
-      { const busy = gone.at < LOSS_S || (sumUp.v > 0 && sumUp.at < 0.9 + FLY), on = line.want >= 0 && !busy && (line.on === line.want || line.k < 0.02); if (on) line.on = line.want; line.k = Math.max(0, Math.min(1, line.k + (on ? dt : -dt) * 7));
-        if (A && line.k > 0.02 && line.on >= 0) { const w = LINE_PT * LINE_K, x = Math.max(w / 2 - 4, Math.min(tag.w - w / 2 + 4, tag.x)); quad(x - w / 2, tag.y + tag.h + 4 + 4 * (1 - line.k), w, LINE_PT, LINES[line.on], WHITE, LINE_INK, line.k); } }
+      { const busy = api.busy(), on = line.want >= 0 && !busy && (line.on === line.want || line.k < 0.02); if (on) line.on = line.want; line.k = Math.max(0, Math.min(1, line.k + (on ? dt : -dt) * 7));
+        if (A && line.k > 0.02 && line.on >= 0) { const w = LINE_PT * LINE_K, x = Math.max(w / 2 - 4, Math.min(tag.w - w / 2 + 4, tag.x)); quad(x - w / 2, tag.y + tag.h + 4 + 4 * (1 - line.k), w, LINE_PT, LINES[line.on], WHITE, line.on === LINE.HIT ? HIT_INK : LINE_INK, line.k); } }
       if (A && more.at < 0.7) {
         more.at += dt; const t = more.at / 0.7, al = t > 0.72 ? Math.max(0, (1 - t) / 0.28) : 1, k = 22, y = more.y - 10 * t, w = MORE_W * k / CAP, nw = wide(spell(more.v, 10), k / CAP), x = more.x - (nw + w) / 2; api.num(more.v, x + nw / 2, y, k, INK, al, 10); quad(x + nw, y - CH * k / CAP / 2, w + 8, CH * k / CAP, MORE, WHITE, INK, al);
       }

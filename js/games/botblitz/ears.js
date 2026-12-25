@@ -4,6 +4,7 @@ import { FP, MUL, SUB, UFO, BRUTE, ROGUES, ROCK, STEEL, LASER, ROCK_V, AIM_HELP,
 import { gunOf, isLive, isMega, leftOf, rightOf, colAt, rateNow, resultOf, ST_RUN } from './engine.js';
 import { still } from './fight.js';
 import { CUES, GATE_CUE, EVENT_CUE } from './cues.js';
+import { createDanger } from './danger.js';
 
 /** the brute's step as it is drawn (hunters.js): HOP ticks of the run each, a foot lands on the LANDth; the sound's own body comes ~3 ticks in · in his charge one every RUSH ticks */
 export const HOP = 26, LAND = 13, RUSH = 8;
@@ -25,13 +26,13 @@ export function metalOf(run, before) {
   return -1;
 }
 
-/** createEars(cue) → { hear(run, ev, before), reset } · `before` = { count, shots } as they stood before the step */
+/** createEars(cue) → { hear(run, ev, before), reset, danger: THE WARNING (danger.js), stepped here once a tick } · `before` = { count, shots } as they stood before the step */
 export function createEars(cue) {
   let hp = new Map(), said = new Map(), charged = new Set();
-  const fire = { gun: 0, hits: 0, mega: false }, roll = { near: 0 }, hum = { near: 0 }, beam = { on: 0 }, heart = { on: 0 }, rumble = { on: 0 };
-  function reset() { hp = new Map(); said = new Map(); charged = new Set(); }
+  const fire = { gun: 0, hits: 0, mega: false }, roll = { near: 0 }, hum = { near: 0 }, beam = { on: 0 }, heart = { on: 0 }, rumble = { on: 0 }, danger = createDanger();
+  function reset() { danger.reset(); hp = new Map(); said = new Map(); charged = new Set(); }
   function hear(run, ev, before) {
-    const face = run.cx > 0 ? 1 : 0; let flip = -1;
+    const face = run.cx > 0 ? 1 : 0, safe = danger.tick(run, ev); let flip = -1;
     for (const e of ev) {
       if (e.k === 'out') { cue(CUES.OUT, resultOf(run)); continue; }
       if (e.k === 'gate') { cue(GATE_CUE[e.op], e); if (e.op === MUL) cue(CUES.BURST, e); if (e.miss) cue(CUES.MISS, { n: e.miss }); if (e.rg > e.was) cue(CUES.PICK, { k: e.rg }); continue; }
@@ -66,9 +67,9 @@ export function createEars(cue) {
     }
     // (AVALANCHE, P3E: one roar from the shout to the last row — the single rocks' own roll is in it)
     rumble.on = run.ac && run.ae > run.y ? Math.min(1, (run.ae - run.y) / 5000) : 0; if (rumble.on) roll.near = 0; cue(CUES.RUMBLE, rumble);
-    cue(CUES.ROLL, roll); cue(CUES.BEAM, beam); cue(CUES.HUM, hum); heart.on = run.cr && !still(run) ? 1 : 0; cue(CUES.HEART, heart);
+    cue(CUES.ROLL, roll); cue(CUES.BEAM, beam); cue(CUES.HUM, hum); heart.on = danger.heart(); cue(CUES.HEART, heart); if (safe) cue(CUES.SAFE);
     if (said.size > 200) { const keep = run.rows.length ? run.rows[0].i * 2 : 0; for (const k of said.keys()) if (k < keep) said.delete(k); }
   }
-  return { hear, reset };
+  return { hear, reset, danger };
 }
 

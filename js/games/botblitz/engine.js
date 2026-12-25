@@ -102,13 +102,17 @@ function dooms(run, T) {
   return (T.k === BLOB || T.k === ROGUES) && T.got > 0 && toll(run, T, overlap(run, T.x, T.w, T.y - run.y, T.d)) >= run.count;
 }
 /** THE ARMY SAVES YOU (P4B): how many bots a save would go by now, 0 = none: enough of them now, or enough as what is about to end him touched them — THE SCREEN'S BLUE IS THIS AND NOTHING ELSE, so blue is always kept */
-export function savers(run, c1 = 0) {
-  if (run.saves >= SAVE.most) return 0; let n = Math.max(c1, run.n0, run.count); if (n < SAVE.need && run.boss && run.boss.lz === 2) n = Math.max(n, run.boss.c1);
+export function savers(run, c1 = 0) { return enough(run, Math.max(c1, run.n0, run.count)); }
+function enough(run, n) {
+  if (run.saves >= SAVE.most) return 0; if (n < SAVE.need && run.boss && run.boss.lz === 2) n = Math.max(n, run.boss.c1);
   if (n < SAVE.need) for (const T of run.things) if (T.c1 > n && dooms(run, T)) n = T.c1;
   return n >= SAVE.need ? n : 0;
 }
 /** (the picture) 0 he is whole, or nothing is left that could save him · 1 cracked, a save left, too few bots · 2 cracked, and they would save him */
 export const saveState = run => (!run.cr || run.saves >= SAVE.most ? 0 : savers(run) ? 2 : 1);
+/** THE WARNING (P4C, the picture + the heart; danger.js): 0 nothing can crack him (whole, a SHIELD, MEGA BOT, a stop) · 1 a hit on him ends the run: too few bots, or no save left · 2 his army would save him. Asked AFTER a tick, for
+ *  what comes in the next one: it goes by the bots he has now, not by those he had as this tick began */
+export const warnOf = run => (!run.cr || covered(run) ? 0 : enough(run, run.count) ? 2 : 1);
 /** … half of them are gone IN ALL: what this hit already took is part of it (a crowd that ate more gives it back). He stays cracked; what came at him is thrown aside */
 function rescue(run, by, ev, at, T, n1) {
   const row = T && T.y != null ? rowOf(run, T) : [], had = row.length > 1 ? row.reduce((a, o) => a + (o.c2 || 0), 0) : (T && T.c2) || 0, cost = div(n1 * SAVE.cost, 100), from = run.count;

@@ -27,7 +27,7 @@ void main() {
   float cr = 0.0; if (uBroke > 0.5) { float zig = abs(fract(p.y * 0.105) - 0.5) * 9.0, a1 = p.x - h.x * 0.36 - zig, a2 = p.x + h.x * 0.44 - zig, k1 = step(p.y, -h.y * 0.35), k2 = step(h.y * 0.3, p.y);
     float g1 = (1.0 - smoothstep(2.4, 3.6, abs(a1))) * k1, g2 = (1.0 - smoothstep(2.4, 3.6, abs(a2))) * k2, g3 = (1.0 - smoothstep(4.0, 5.2, abs(p.y + 4.0 + abs(fract(lean * 0.12) - 0.5) * 7.0))) * step(h.x - 9.0, abs(lean)) * step(0.0, lean); cr = max(g1, max(g2, g3)); }
   vec4 c = vec4(uInk, 1.0) * out1 * 0.9; c = mix(c, vec4(uInk * 1.3, 1.0) * uPlate, fill); c = mix(c, vec4(uEdge, 1.0), max(edge, max(bar, bar2))); if (lit > 0.5) c = lit > 1.5 ? vec4(1.0) : vec4(uEdge * 0.28, 1.0);
-  c *= 1.0 - cr;
+  c = mix(c, vec4(uInk * 0.5, 1.0), cr * out1);   // (P4C: the cracks are filled dark, no bot shows through them)
   // THE STREAK (P3E): the frame fills in SEVEN GOLD pieces, clockwise from the count's bottom left corner — whole, and over a cracked red frame just the same; in RAMPAGE they drain as its timer (uGold: how many, uPop: the newest one flashes)
   if (uGold > 0.001) { float hx = h.x, hy = h.y, B = 7.0, H = 2.0 * (hy - B), W = 2.0 * (hx - B), dx = hx - abs(lean), dy = hy - abs(p.y), X = max(0.0, dx - B), Y = max(0.0, dy - B), s;
     if (p.y < 0.0) s = lean < 0.0 ? H + X - Y : H + W + Y - X; else if (lean > 0.0) s = 2.0 * H + W + X - Y; else { s = Y - X + (min(dy, B) - min(dx, B)) * (1.0 - smoothstep(B, B * 3.0, max(dx, dy))); if (s < 0.0) s += 2.0 * (H + W); }   // (round the cut corners without a jump: every notch is there at every width)

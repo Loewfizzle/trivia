@@ -15,10 +15,10 @@ test('THE MATH IS THE GAME: 95 % right goes further than 75 %, that further than
 });
 
 const lives = (opt, n) => Array.from({ length: n }, (_, i) => { const run = createRun({ seed: `hunt-${i}` }), H = createHuman(opt); while (!isOver(run)) { steer(run, H(run)); step(run); } return { t: run.t / TICK_HZ, by: run.by }; }).sort((p, q) => p.t - q.t), m = L => L[L.length >> 1].t, most = L => { const n = {}; for (const { by } of L) n[by] = (n[by] || 0) + 1; return Math.max(...Object.values(n)) / L.length; };
-test('BEN (P3E, one of the two the game is tuned with): his typical run is 3:20 to 3:50 (P4B), two in five at most go past 4:00 (where THE BOSS stands), none ends before a minute, no one thing ends most of them', () => {
+test('BEN (P3E, one of the two the game is tuned with): his typical run is 3:20 to 3:55 (P4C), at most half go past 4:00 (where THE BOSS stands), none ends before a minute, gray steel ends two in three, never more', () => {
   const L = lives(BEN, 121), over = L.filter(q => q.t > 240).length / 121, mean = L.reduce((p, q) => p + Math.min(q.t, 240), 0) / 121, say = `${m(L)} s, ${mean} on average · ${over} past 4:00 · ${most(L)}`;
   // (his runs end in clumps, at the avalanches: the middle one of only 121 jumps between 2:48 and 3:27, the average does not. A run counts up to 4:00, where THE BOSS stands: with his two minutes in it the same code gave 218 or 244 s, by which 121 seeds were asked; so it gives 212 – 214 on any of them: P4B, 191 – 202 before. 500 runs: scripts/botblitz-hunt.mjs)
-  assert.ok(mean > 203 && mean < 222 && m(L) > 200 && m(L) < 232, say); assert.ok(over > 0.25 && over < 0.45, say); assert.ok(L[1].t >= 60, `${L[1].t}`); assert.ok(most(L) < 0.62, say);
+  assert.ok(mean > 203 && mean < 222 && m(L) > 200 && m(L) < 235, say); assert.ok(over > 0.25 && over < 0.5, say); assert.ok(L[1].t >= 60, `${L[1].t}`); assert.ok(most(L) < 0.7, say);   // (P4C, on purpose: THE EVEN SHUFFLE puts more avalanches early — steel ends 67 % of his 500 runs, 59 % before; the same line as the human's)
 });
 test('THE HUMAN (P3B; the other one): his typical run is 2:10 to 2:50 (P4B), hardly any is dead before a minute; dodging everything goes clearly further, never dodging clearly less far', () => {
   const h = lives({}, 81), all = lives({ blind: 0 }, 41), none = lives({ blind: 10 }, 41), say = `${[h, all, none].map(L => Math.round(m(L)))}`;

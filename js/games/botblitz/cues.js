@@ -22,7 +22,8 @@ export const CUES = Object.freeze({
   MEGA: 'mega-on', FADE: 'mega-fading', CRUSH: 'mega-crush', UNMEGA: 'mega-burst',         // the army is ONE → { n } · his last second · he runs over something → { kind } · the burst
   TREAD: 'mega-step', SLICE: 'laser-cut', CLEAN: 'laser-clean', HUM: 'laser-near',        // his foot lands · a laser gate took some → { n } · … or nobody · every tick → { near: 0 – 1 }
   DOCK: 'ship-in', BANK: 'ship-banks', UNDOCK: 'ship-out',                                // the mothership comes → { ride, zone } · the army's number goes into the score → { n, from, to } · it is gone
-  CRACK: 'armor-crack', REPAIR: 'armor-fix', HEART: 'cracked',                            // THE LEADER's armour breaks → { by } · his plates are back → { how: 0 the ship, 1 a SHIELD } · every tick → { on: 1 while he is cracked }
+  CRACK: 'armor-crack', REPAIR: 'armor-fix', HEART: 'cracked',                            // THE LEADER's armour breaks → { by } · his plates are back → { how: 0 the ship, 1 a SHIELD } · every tick → { on: 0 – 1, only while a hit would END the run (P4C: danger.js) }
+  SAFE: 'army-is-enough',                                                                 // red turns blue: from now on his bots would save him (P4C)
   SAVE: 'army-saves',                                                                     // THE ARMY SAVES HIM (P4B) → { n = what it cost, left = how many saves are left }
   AVALANCHE: 'avalanche', RUMBLE: 'avalanche-rolls',                                       // (P3E) the shout, 1.5 s before the first row → { n = the rows } · every tick → { on: 0 – 1, from the shout to the last row }
   PICK: 'right-pick', RAMPAGE: 'rampage-on', CALM: 'rampage-off',                         // one more right pick → { k = how many in a row, 1 – 7 } · seven: → { n } · its five seconds are over

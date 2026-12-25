@@ -54,7 +54,7 @@ export const SET = Object.freeze({
   'zone-warp': Object.freeze({ dur: 1.558, phone: -20.0, loop: null }),
   'armor-crack': Object.freeze({ dur: 0.97, phone: -20.0, loop: null }),
   'armor-fix': Object.freeze({ dur: 1.05, phone: -20.0, loop: null }),
-  'alone-heart': Object.freeze({ dur: 2.0, phone: -22.6, loop: [0.1, 2.0] }),
+  'alone-heart': Object.freeze({ dur: 2.0, phone: -22.6, loop: [0.1, 1.9] }),
   'missile-lock': Object.freeze({ dur: 1.03, phone: -20.0, loop: null }),
   'missile-fire': Object.freeze({ dur: 0.95, phone: -20.0, loop: null }),
   'say-avalanche': Object.freeze({ dur: 1.875, phone: -20.0, loop: null }),

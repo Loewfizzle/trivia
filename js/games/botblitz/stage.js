@@ -23,7 +23,7 @@ const DT = 1 / TICK_HZ, SMOOTH_S = 0.08, PUSH_MAX = 1.6, END_AFTER_S = 1.15, FEL
 /** the best SCORE on this phone (P3E, the owner: a harder game starts fresh — what stood under 'bb:score10' and before is not looked at) */
 const BEST_KEY = 'bb:score-p3e';
 /** the lab's ?show=: the zone it starts from when none is asked for */
-const SHOWN = Object.freeze({ stop: 5, mega: 2, avalanche: 4, slam: 4, door: 5, missiles: 5, boss: 6, core: 6, overtime: 6, wall: 4, saved: 4, column: 2, pods: 2 }), BOSS_BOTS = 40, COLUMN = Object.freeze([150, 300, 500]);
+const SHOWN = Object.freeze({ stop: 5, mega: 2, avalanche: 4, slam: 4, door: 5, missiles: 5, boss: 6, core: 6, overtime: 6, wall: 4, saved: 4, column: 2, pods: 2, danger: 5 }), PARADE = Object.freeze(['column', 'pods', 'danger']), BOSS_BOTS = 40, COLUMN = Object.freeze([150, 300, 500]);
 /** THE LAB's ?show=ends: every end card there is, one after the other */
 const ENDS = Object.freeze([
   { zone: 1, by: SUB, score: 860, ticks: 2520, peak: 41, isNew: true, was: 0 }, { zone: 2, by: BY + UFO, score: 14310, ticks: 6840, peak: 138, isNew: true, was: 12120 }, { zone: 3, by: BY + ROCK, score: 21450, ticks: 9420, peak: 212, best: 22690 },
@@ -59,8 +59,8 @@ export function createStage(app, o = {}) {
   /** the end card stands ready from the start, unseen */
   const card = endCard({ onAgain: () => { if (o.show === 'ends') ends(); else if (G) G.again(); else { reset(false); begin(); } }, onCity: G ? () => G.city() : null, onBoard: G ? () => G.board() : null });
   if (o.show === 'ends') card.el.addEventListener('pointerup', e => { if (!e.target.closest('button, a')) ends(); }); el.append(card.el);
-  const ears = createEars(cue), was = { count: 0, shots: 0 };
-  const X = new Float64Array(2), ev = [], F = { y: 0, x: 0, ask: 0, dt: 0, real: 0, run: 0, a: 0, skip: false };
+  const ears = createEars(cue), was = { count: 0, shots: 0 }; view.watch(ears.danger);
+  const X = new Float64Array(2), ev = [], F = { y: 0, x: 0, ask: 0, dt: 0, real: 0, run: 0, a: 0, skip: false, said: false };
 
   const tiers = createTiers({ apply: t => view.tier(t), stutter: true });
   if (o.dpr) view.dprCap(o.dpr);
@@ -83,7 +83,7 @@ export function createStage(app, o = {}) {
   function lastWord(text, sky, under) { lastW.textContent = text; lastW.classList.toggle('is-none', text[0] === 'N'); lastW.classList.toggle('is-sky', sky); lastW.classList.toggle('is-under', under); flash(lastW, 1250); }
   function reset(pose = true) {
     if (shown) { shown = false; card.hide(); view.card(false); } filled = false; bossAt = hintAt = 0; over10(false);
-    run = createRun({ ...born, seed: seed || newSeed() }); wait0 = null; told = rung = false; chase = G || o.people ? createChase(G ? () => G.people() : o.people) : null; word = ''; if (G) { run.rows = []; run.things = []; } if (o.show) { near(); if (o.show === 'column' || o.show === 'pods') parade(true); } setZone(stress ? zone0 : run.zone); ears.reset(); lastToo = false; for (const n of [place, mendW, lastW, score, sum, leftBox]) hush(n); fell = null; stopT = 0; saveT = 9; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; hushed();
+    run = createRun({ ...born, seed: seed || newSeed() }); wait0 = null; told = rung = false; chase = G || o.people ? createChase(G ? () => G.people() : o.people) : null; word = ''; if (G) { run.rows = []; run.things = []; } if (o.show) { near(); if (PARADE.includes(o.show)) parade(true); } setZone(stress ? zone0 : run.zone); ears.reset(); lastToo = false; for (const n of [place, mendW, lastW, score, sum, leftBox]) hush(n); fell = null; stopT = 0; saveT = 9; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; hushed();
     view.reset(run, run.cx / FP, pose); title.classList.toggle('is-off', !pose);
   }
   /** (THE LAB's scenes) the careful bot plays to just before one, in the rules alone; it falls on the way → another course. ?count = the army from there on */
@@ -115,10 +115,15 @@ export function createStage(app, o = {}) {
   }
   /** (THE LAB'S ARMOUR SCENE) gray steel right across the causeway, a few seconds ahead + before the mothership: whatever you do, it hits him; she mends him */
   function wall(at) { run.cr = run.sf = 0; run.rows = run.rows.filter(r => r.i >= at.i); run.things = ROCK_LANES.map((x, i) => ({ id: at.i * 16 + 13 + i, k: STEEL, y: run.y + 19000, x, w: ROCK_W, d: ROCK_D, hp: 0, m: 0, n0: 0, st: 0, tm: 0, ax: x, got: 0, acc: 0, turn: 0, v: 0, dir: 1, r: 0, g: 0, dr: 0, sw: 0 })); }
-  /** (THE LAB, P4B) nothing on the road but what is shown: ?show=column = 150, 300, 500 bots, five seconds each, round and round · ?show=pods = the four pods one after the other, each beside gray steel */
-  let paradeN = 0;
+  /** (THE LAB, P4B) nothing on the road but what is shown: ?show=column = 150, 300, 500 bots, five seconds each, round and round · ?show=pods = the four pods one after the other, each beside gray steel
+   *  · ?show=danger (P4C) = THE WARNING: he cracks with 120 bots (red), then 230 (blue), then the same 230 with no save left (red), seven seconds each */
+  let paradeN = 0; const WARNED = 420;
   function parade(first = false) {
-    run.rows = []; if (first) { run.things = []; paradeN = 0; run.count = run.peak = o.show === 'pods' ? o.count || 60 : COLUMN[0]; run.av = 0; return; }
+    run.rows = []; if (first) { run.things = []; paradeN = 0; run.count = run.peak = o.show === 'pods' ? o.count || 60 : o.show === 'danger' ? 120 : COLUMN[0]; run.av = 0; return; }
+    if (o.show === 'danger') {
+      run.things = []; run.av = run.ae = 0; const t = run.t % (3 * WARNED), k = Math.floor(run.t / WARNED) % 3; if (t === 1) { run.count = run.peak = 120; run.cr = run.sf = run.saves = 0; view.reset(run, px, false); } if (t === 40) { run.cr = 1; run.sf = 180; ev.push({ k: 'crack', by: BY + STEEL, x: run.cx + 900 }); }
+      if (k && run.count < 230) { ev.push({ k: 'stray', from: run.count, to: 230, n: 230 - run.count, x: run.cx, f: 0 }); run.count = run.peak = 230; } if (k === 2) run.saves = 2; return;
+    }
     if (o.show === 'column') { run.things = []; const n = COLUMN[Math.floor(run.t / 300) % 3], was = run.count; if (n === was) return; run.count = n; run.peak = Math.max(run.peak, n); if (n > was) view.event({ k: 'stray', from: was, to: n, n: n - was, x: run.cx, f: 0 }, run); else view.reset(run, px, false); return; }
     run.things = run.things.filter(T => T.g === 7); if (run.t % 260 !== 60) return; const i = paradeN++ % 4, side = i & 1 ? 1 : -1, one = (k, x, more) => ({ id: 1e6 + paradeN * 16 + (k === POD ? 1 : 2), k, y: run.y + 34000, x, w: ROCK_W, d: ROCK_D, hp: 0, m: 0, n0: 0, st: 0, tm: 0, ax: x, got: 0, acc: 0, turn: 0, v: 0, dir: 1, r: 0, g: 7, dr: 0, sw: 0, ...more });
     run.things.push(one(POD, side * 1900, { hp: 40, n0: 40, v: i + 1, w: 700 }), one(STEEL, side * -1900, {}));
@@ -163,7 +168,7 @@ export function createStage(app, o = {}) {
     word = c.text; score.textContent = word || (run.ot ? 'OVERTIME' : 'SCORE'); score.classList.toggle('is-rival', !!word); score.classList.toggle('is-passed', !!word && c.passed);
   }
   // THE PAUSE (P4A — the other solo games' way): the page is hidden → the world stands still · back → PAUSED · 3 · 2 · 1 → on. The rules have their own ticks: nothing is lost
-  function pause() { clearTimeout(countT); if (state !== 'run') return; hold = paused = true; cue(CUES.STILL); holdN.textContent = 'PAUSED'; holdEl.classList.add('is-on'); }
+  function pause() { clearTimeout(countT); if (state !== 'run') return; hold = paused = true; cue(CUES.STILL); ears.danger.still(); holdN.textContent = 'PAUSED'; holdEl.classList.add('is-on'); }
   function goOn() {
     if (!paused) return; clearTimeout(countT); const L = ['PAUSED', '3', '2', '1']; let i = 0;
     const next = () => { if (dead || !paused) return; if (i < L.length) { holdN.textContent = L[i++]; countT = setTimeout(next, COUNT_IN_MS); return; } paused = hold = false; last = 0; holdEl.classList.remove('is-on'); };
@@ -199,7 +204,7 @@ export function createStage(app, o = {}) {
     if (!drag.held() && !drag.key()) push *= 0.86;
     ease(X, 0, want, SMOOTH_S, DT); steer(run, X[0] * FP);
     if (combat && run.count < COUNT_MAX) run.count = COUNT_MAX;   // (the proof never dies out: the widest army is topped up)
-    ev.length = 0; const row = run.rows.find(r => r.l) || null; was.count = run.count; was.shots = run.shots; step(run, ev); if (o.show === 'column' || o.show === 'pods') parade(); ears.hear(run, ev, was);
+    ev.length = 0; const row = run.rows.find(r => r.l) || null; was.count = run.count; was.shots = run.shots; step(run, ev); if (PARADE.includes(o.show)) parade(); ears.hear(run, ev, was);
     // (a pair that ends the run is told before its end is: the picture must know)
     const last = ev.find(e => e.k === 'out'); if (last && (last.by === SUB || last.by === DIV)) { const g = ev.find(q => q.k === 'gate'); if (g) { fell = g; g.end = true; } }
     for (const e of ev) {
@@ -271,7 +276,7 @@ export function createStage(app, o = {}) {
     if (state === 'run') { acc += dt; let n = 0; while (acc >= DT && n < 8 && state === 'run') { acc -= DT; tick(); n++; } if (n === 8) acc = 0; if (!wait0) drawAhead(run.seed, run.next); }
     if (state === 'over') { if (G && !told && endT > 0.2) tell(); slowdown = Math.max(0, slowdown - dt / (fell ? 0.12 : 0.22)); extra += speedAt(run.y) * TICK_HZ / FP * slowdown * dt; endT += dt; if (fell && !fell.told && endT > 0.14) { fell.told = true; showFell(); } if (endT > (fell ? FELL_AFTER_S : END_AFTER_S) && !shown && !skip) end(); else if (endT > 0.5 && !filled && !skip) fill(); }
     const a = state === 'run' ? acc / DT : 1;
-    F.y = state === 'open' ? run.y / FP : py + (run.y / FP - py) * a + extra; F.x = px + (run.cx / FP - px) * a; F.ask = F.x + push; F.dt = dt; F.real = real; F.a = a; F.run = state === 'run' ? 1 : 0; F.skip = skip;
+    F.y = state === 'open' ? run.y / FP : py + (run.y / FP - py) * a + extra; F.x = px + (run.cx / FP - px) * a; F.ask = F.x + push; F.dt = dt; F.real = real; F.a = a; F.run = state === 'run' ? 1 : 0; F.skip = skip; F.said = shoutAt > 0;
     view.frame(F);
     if (fell && fell.told && fell.miss > 0 && !shown) { const at = view.at((fell.side ? -1 : 1) * GATE.mid, 1.0, Math.max(0, fell.row.y / FP - F.y)); leftBox.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`; }   // (the words ride on that gate)
     if (lost) { cue(CUES.LOST, { left: run.count }); lost = 0; }
@@ -325,7 +330,7 @@ export function createStage(app, o = {}) {
     bind(game) { G = game; }, again() { clearTimeout(countT); paused = hold = false; holdEl.classList.remove('is-on'); last = 0; reset(false); begin(); }, resume, stand, relabel, shown: () => shown, paused: () => paused, waiting: () => !!wait0,
     el, view, ready, setZone, begin, reset, run: () => run, state: () => state, info: () => ({ ...view.info(), state, count: run && run.count, gate: run && run.gate, gun: run && run.gun, special: run && run.sp, zone, score: run && scoreOf(run), t: run && run.t, x: run && run.cx / FP }),
     /** the lab's: stop / go on · `n` ticks at once (nothing drawn but the last) · the thumb asks for `x` units, pressed `p` past the rail */
-    hold(v = true) { hold = v; if (v) cue(CUES.STILL); else last = 0; }, ask(x) { want = x; }, press(p) { push = p; },
+    hold(v = true) { hold = v; if (v) { cue(CUES.STILL); ears.danger.still(); } else last = 0; }, ask(x) { want = x; }, press(p) { push = p; },
     skip(n) { for (let i = 0; i < n; i++) advance(DT + 1e-9, i < n - 1); }, draw(ms = 0) { advance(ms / 1000); },
     meter: { start() { M.n = 0; M.on = true; }, stop() { M.on = false; const a = [...M.a.subarray(0, M.n)], s = a.reduce((x, y) => x + y, 0); return { frames: M.n, fps: 1000 * M.n / s, p50: quantile(a, 0.5), p95: quantile(a, 0.95), over20: 100 * a.filter(x => x > 20).length / Math.max(1, a.length), max: Math.max(0, ...a), tier: view.info().tier }; } },
     dispose() { dead = true; clearTimeout(countT); window.removeEventListener('pagehide', gone); for (const n of [place, mendW, lastW, sum, leftBox]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); card.dispose(); view.dispose(); el.remove(); },
