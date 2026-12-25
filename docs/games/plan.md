@@ -2530,6 +2530,14 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - The big army's tail has a hole behind the round crowd. It closes.
   - The boss's claws and rules stay. The words 200 BOTS SAVE YOU and LAST SAVE are replaced.
   - NEXT: P4D, HIS FRIENDS (private test link, kept runs, the icon THE SQUAD, lost graphics on an iPhone). Then no rule changes until about 20 real runs are in, then the daily, polish + share card (ask Ben about enemy names), go live.
+- **BOT BLITZ P4D, THE OWNER'S DECISIONS (Ben, Dec 25), after the team's review of P4C (six marks, all 8 of 10):**
+  - NO RULE CHANGES until about 30 real runs are in, from at least three friends, about 8 each. RULES stay 13, the board botblitz-r13 and its scores stay.
+  - A PRIVATE TEST LINK: three or four friends play the hidden game, their scores on the same board. Everybody else sees nothing. Every test run is kept for 30 days, so real people can be compared with the test players.
+  - WORDS: SAFE AT 200 BOTS stays (it only shows while it is true). LAST CHANCE! becomes HE'S GETTING AWAY!
+  - THE ICON: THE SQUAD, the leader with two of his bots, no antenna, no yellow dot.
+  - TO WATCH in the real runs, not to change now: avalanches end most of the good test player's runs; an army of 300 and more can be halved within 15 seconds; weaker players hardly ever meet THE BOSS.
+  - PARKED: THE LOST ARMY (once a run every bot you lost comes back pink, each one you hit turns blue again; two groups, you can win back one) and THE PARADE (at every ship the camera shows the whole army, one for one).
+  - NEXT: friends play; then the daily, polish + share card (ask Ben about enemy names), go live.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
