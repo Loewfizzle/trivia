@@ -126,7 +126,9 @@ test('A3 GHOST SEATS — the paid count = the DISTINCT PROFILES among the real n
   assert.equal(countReal(['me', 'you', 'left'], { me: 1, you: 1 }, { left: true }, { me: 'pA', you: 'pB', left: 'pC' }), 3, 'a leaver the server knows still counts');
   assert.equal(countReal(['me', 'you'], { me: 1 }, {}, { me: 'pA', you: 'pB' }), 1, 'a profile with no seat and no proof does not');
   const rep = read('api/report.js');
-  assert.match(rep, /const real = countReal\(named\.filter\(playedIt\), players, known, namedPids\);/);
+  assert.match(rep, /const real = countReal\(named\.filter\(countsIt\), players, known, namedPids\);/);
+  assert.match(rep, /const playedIt = u => !proven \|\| proven\.has\(u\), countsIt = u => \(there \? there\.has\(u\) : playedIt\(u\)\);/, 'who counts = who played; only a match with its own list differs …');
+  assert.equal(rep.split('gaveOne = ').length - 1, 2, '… and that is BORDERLINE alone (one real answer: null until its judge says who gave one)'); assert.match(rep, /matchPlayed = J\.played; gaveOne = J\.gave;/); assert.match(rep, /if \(gaveOne\) there = new Set\(\[\.\.\.proven\]\.filter\(u => gaveOne\.has\(u\)\)\);/);
   const st = read('api/_lib/holdem-store.js');
   assert.match(st, /const realN = new Set\(Object\.keys\(ex\.rows\)\.map\(u => pids\[u\]\)\.filter\(Boolean\)\)\.size;\n  if \(realN < 2\) return 'skipped';/, "the dealer's count: profiles dealt in");
 });
