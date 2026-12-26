@@ -909,6 +909,10 @@ G('partysync', async () => {
     await sleep(15000);
     { const Q = await open({ slot: 'pse', qs: `force=party&wx=clear${GR}`, view: [402, 660], cpu }); pages.push(Q); await harborUp(Q.page); await tapAt(Q.page, 30, 300); await synced(Q.page); }
     await sleep(800);
+    // (THE HOTFIX PASS — a cloud red, "199936 / 199925 / 199920 ms": the real clock, read in the second one song hands over to the next — the timeline 0.6 s into the new one, every phone still sounding the old one's
+    //  end. So: read well inside a song, each phone sounding the timeline's own)
+    const inside = `(() => { const d = ${PM}, h = d && (d.synced && d.heard ? d.heard : d.riding ? d.own : null); return !!(h && h.id === d.song && d.at > 6 && (d.left == null || d.left > 10)); })()`;
+    { const end = Date.now() + 60000; while (Date.now() < end && !(await Promise.all(pages.map(Q => ev(Q.page, inside)))).every(Boolean)) await sleep(250); }
     const rs = await Promise.all(pages.map(Q => read(Q.page))), start = r => r.wall - r.at * 1000, want = r => r.wall - r.want * 1000;
     const spread = Math.max(...rs.map(start)) - Math.min(...rs.map(start)), tl = Math.max(...rs.map(want)) - Math.min(...rs.map(want));
     ok(rs.every(r => r && r.id === rs[0].id && r.kind === 'party'), `LIVE: all three phones hear ${rs[0] && rs[0].id} (the panel's PARTY: ${rs.map(r => r && r.kind).join(' / ')})`);

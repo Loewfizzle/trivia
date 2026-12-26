@@ -475,10 +475,13 @@ G('vault', async () => {
   { const { ctx, p } = await page('view=glows', { dpr: 2 });
     await sleep(1200);
     await ev(p, 'document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))'); await sleep(400);   // (2C: 22 rows now — the fit settles after the fonts)
+    // (THE HOTFIX PASS — a cloud red, "2 overflowing": GLITCH's two colour ghosts (::before / ::after) jump 3 px aside 7 % of the time and counted as the name's width; like the glints they are out of the measure)
+    await ev(p, `(() => { const s = document.createElement('style'); s.id = 'no-ghosts'; s.textContent = '.vg::before, .vg::after { display: none !important; }'; document.head.append(s); })()`);
     const g = await ev(p, `(() => { const names = [...document.querySelectorAll('.vl-name.vg, .vl-fc-name.vg')];
       return { items: document.querySelectorAll('.vl-item').length, names: names.length, looks: [...new Set(names.map(n => (n.className.match(/vg-[a-z]+/g) || []).map(c => c.slice(3)).filter(c => c !== 'still')).flat())].sort().join(),
         over: names.filter(n => { const d = [...n.children].filter(c => c.tagName === 'I'); d.forEach(c => { c.style.display = 'none'; }); const o = n.scrollWidth > n.clientWidth + 1; d.forEach(c => { c.style.display = ''; }); return o; }).length, strip2: [...document.querySelectorAll('.vl-strip .vl-name.vg')].filter(n => n.classList.contains('fit-2')).length,
         lvLit: [...document.querySelectorAll('.vl-lv, .vl-fc-lv')].filter(l => l.className.includes('vg')).length, pieces: document.querySelectorAll('.vg > i').length }; })()`);
+    await ev(p, `document.getElementById('no-ghosts').remove()`);
     ok(g.items === 24 && g.names === 45 && g.looks.split(',').length === 15 && g.over === 0 && g.strip2 === 0 && g.lvLit === 0 && g.pieces > 10,
       `GLOWS + TUBES: ${g.items} rows (15 glows + 9 tube styles — THE LEGENDS PASS: + THE SMOKE TUBE; THE NO-RED PASS: + THE SMOKE GLOW) — the glows on ${g.names} names (${g.looks}) — LOEWFIZZLE whole on one line on every strip (${g.over} overflowing, ${g.strip2} split), the level line never lit (${g.lvLit}), ${g.pieces} glints + arcs`);
     // THE SPEED PASS — A FONT THAT ARRIVES LATE (LOBBY FIXES' cloud red here: 2 of 42 names overflowing): a name fitted, then its face

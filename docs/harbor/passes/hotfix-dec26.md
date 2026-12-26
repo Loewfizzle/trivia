@@ -47,3 +47,13 @@ section stalls the page there on purpose: red before, green after.
 
 "a tap shows all at once: 8, then 19": after a refresh START goes on with the question that is open, and for a third of a second it fades out ON TOP of the answers, still taking taps; one landed there and the question
 ran out. A probe caught it (`pointerdown` on `bl-start`, 4 of 9 tries). On its way out the opener, like the end card, takes no tap now (`css/borderline.css`).
+
+## The first cloud run (9dc26941): two red checks of the city suite, both the test's own fault
+
+The full city suite had not run since Dec 23. Nothing on the site was wrong; no limit was changed.
+- **GLOWS + TUBES ("2 overflowing")**: the GLITCH glow draws the name twice more in colour (::before / ::after) and those two jump 3 px aside about
+  7 % of the time (32 of 469 frames measured, both GLITCH names, no other). The test counted that as a name too wide. The two ghosts are now out of
+  the measure, like the glints: 0 of 720 frames.
+- **LIVE + THE LATE JOINER ("199936 / 199925 / 199920 ms")**: this check runs on the real clock and read the three phones in the second one song hands
+  over to the next: the timeline 0.6 s into the new song, all three phones together on the last of the old one. It now reads well inside a song, with
+  every phone on the timeline's own song (at most 60 s of waiting; then it judges as before).
