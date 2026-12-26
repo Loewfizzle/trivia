@@ -21,6 +21,7 @@ The game's doc: docs/borderline.md ("A MATCH", "WHAT A MATCH PAYS", "THE END SCR
 
 ## A fault found on the way, older than this pass
 A phone that landed in a running match (a refresh, a late joiner) stopped asking for the maps it lacked: one lost file and it stood on "Loading" for the rest of that question. It goes on asking now (`stage.js`).
+Two more: on tall phones a tap on the lower edge of the end screen's last row could hit an answer button lying unseen under it and did nothing (`css/borderline.css`) · the check of the Northeast's names was red since THE VIEW, because it did not know that "your pick" may lie on the state you picked (`borderline-checks.mjs`).
 
 ## Traps
 - `goOffline()` in a test is no longer a phone that is gone: the page finds its line dead and dials again. The tests cut the line inside the page (`e2e-borderline-match.mjs#wire`).
