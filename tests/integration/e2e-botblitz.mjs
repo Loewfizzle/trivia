@@ -24,7 +24,7 @@ const dbPut = (path, v) => fetch(`${DB}/${path}.json?${NS}`, { method: 'PUT', he
 const sleep = ms => new Promise(r => setTimeout(r, ms)), fails = [];
 let n = 0;
 const ok = (c, what) => { n++; if (!c) fails.push(what); console.log(c ? 'OK  ' : 'FAIL', what); };
-const PLAN = { honest: 21, lock: 8, line: 8, rules: 7, board: 12, loading: 9 };
+const PLAN = { honest: 21, lock: 8, line: 8, rules: 7, board: 12, loading: 12 };
 planned('e2e-botblitz', only.reduce((s, k) => s + PLAN[k], 0), () => n);
 const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const UP = '!!(window.__district && window.__district.harbor() && window.__district.harbor().shown) && !!window.__arcade && window.__arcade.state.ready && !!window.__arcade.state.uid';
@@ -105,6 +105,10 @@ const scene = {
   },
   /** P4E: everything but the sky + the leader hangs. The run starts, survives a refresh, ends, starts again, and what comes late lands in it */
   async loading() {
+    const T = await phone('TAPPER'); await T.owner(); T.line.hold = /\/api\/(board|profile)/;   // THE TAP ON PLAY NOW: the board's rows land under the finger
+    await T.ev("window.__nsGameCard('botblitz')"); await T.waitFor("!!document.querySelector('.nd-card-sheet.is-in .nd-card-solo')", 15000); await sleep(1200); const box = "(() => { const c = document.querySelector('.nd-card-solo').getBoundingClientRect(); return [c.left + c.width / 2, c.top + c.height / 2, c.height]; })()", at = await T.ev(box);
+    T.line.free(); ok(await T.waitFor(`Math.abs(${box}[1] - ${at[1]}) > ${at[2] / 2}`, 15000), 'THE BOARD’s rows land: PLAY NOW jumps away from under the finger'); await T.p.touchscreen.tap(at[0], at[1]);
+    ok(await T.waitFor("!!document.querySelector('.bb-load, .bb-app')", 1500), 'the tap where it just stood is PLAY NOW all the same'); await T.ready(); ok(await T.ev("document.querySelectorAll('.bb-app').length === 1 && !document.querySelector('.sh.is-in')"), 'one start, nothing else opened'); await T.close();
     const P = await phone('LOADER', { auto: 'worst' }); await P.owner(); P.line.hold = /botblitz\/(sound\/|models\/(megabot|ufo|brute|boss))/; const A = `${G}.stage.arrivals`;
     await P.ev("import('/js/games/registry.js').then(R => R.loadGame('botblitz')).then(() => 1)"); ok(await P.play(), 'PLAY NOW: the title stands there, though every sound and four models hang'); await P.touch(); ok(await P.waitFor(`${G}.stage.run().t > 200`, 30000), 'the run is on'); ok(!(await P.ev(`${A}.here('megabot')`)), 'MEGA BOT is not here'); const s = await P.ev(`${G}.stage.note().s || 0`); ok(s > 200 && s < 60000, `the run's note knows how long the first start took (${s} ms)`);
     const r0 = await P.st(); await P.open('true'); ok(await P.waitFor(`!!${G} && ${G}.stage.state() === 'run'`, 60000), 'loaded again in the middle: the run is there again'); const r1 = await P.st(); ok(r1.seed === r0.seed && r1.t >= r0.t, `the same course, where it was (tick ${r0.t} → ${r1.t})`);

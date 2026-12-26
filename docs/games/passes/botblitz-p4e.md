@@ -43,10 +43,17 @@ The loading picture stands 0.2 to 0.45 s after the tap (once 1.0 s), THE SQUAD a
 - **The lab:** `?show=loading`; `?show=ends` holds the new line, alone and with a new record.
 
 ## The proof
-@@PROOF@@
+- **No run is changed:** no file of the rules, no server judge and no database rule was touched since P4D; golden runs, hashes and the server's replay are the old ones.
+- **Every file late, missing, broken** (`botblitz-late.mjs`): one course, a whole run into THE BOSS's fight, again for each of the five models late, missing and broken, all together, every sound late and missing, the next sky late, every other sky missing: 24 runs, the same run to the last number, no error, no program compiled after the first frame, the late ones named in the note.
+- **While it still loads** (`botblitz-loading.mjs`, 24 checks): PLAY AGAIN and lost graphics with three models on their way, each of the 65 sounds asked for before it is here, TRY AGAIN, BACK, SLOW CONNECTION, reduced motion. On the site (`e2e-botblitz.mjs`, the new scene `loading`): the run starts although every sound and four models hang, survives a refresh, PLAY AGAIN, and they land in it.
+- **How close THE BOSS was:** 1 tick, 59, 60 and 61 ticks, 59 s, 60 s and one tick more, 61 s, and once he is there; 4,000 forecasts over 40 courses, none wrong. Read at 402 × 676 on Mars, FROZEN MOON and ALIEN CITY.
+- **@@SPEED@@**
+- **Around it:** BOT BLITZ's browser tests (honest, lock, line, rules, board, loading: 68 checks), the friends' way in (42), /admin (15), lost graphics (31), the server's tests, the smoke test, the unit suite, the new unit tests on one core.
 
 ## Fresh eyes
-@@EYES@@
+A subagent that had never seen the game got the film strip and two end cards without a word.
+- **The strip:** the first picture (dark blue, the name) could be broken, it would give it 3 to 4 seconds; from THE SQUAD on it is clearly loading. It would drag when DRAG LEFT OR RIGHT is bright, not while it fades in. Odd: in the fade the rings and "100%" lay on the robot. → **Fixed:** the mark and the number leave first, then the blue.
+- **The end card:** "I nearly reached a boss." With 1 SECOND AWAY and a new record: "yes, immediately", and that line does it. With 38 SECONDS AWAY next to a best of 61,200: mildly. It called the line "the best hook, yet the smallest text up top".
 
 ## Calls made
 - The tap on PLAY NOW goes straight into the game: no walk through the city first (2 s). Only BOT BLITZ asks for that (`atTap`, docs/cartridge.md); every other game starts as before.
@@ -54,7 +61,7 @@ The loading picture stands 0.2 to 0.45 s after the tap (once 1.0 s), THE SQUAD a
 - The mothership is loaded while the card is open, right after the leader.
 - A model that lands while its enemy is on the road shows from the next one on.
 - What the end card, the big words and the digits warm up stays in front of the first frame (about 0.7 s on the slowed phone): with it the start is still well under the target, and nothing can stutter at its first showing.
-@@CALLS@@
+- **THE TAP ON PLAY NOW counts:** when THE BOARD's rows land in the open card, it grows upward and PLAY NOW jumps by almost its own height or more; a first tap in that moment was lost, and on a slow line that is just when it comes. For half a second the button's old place still counts (`card-tap.js`, only on BOT BLITZ's card, nothing looks different).
 
 ## What gave
 @@GAVE@@

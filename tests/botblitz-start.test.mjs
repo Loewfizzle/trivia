@@ -109,3 +109,10 @@ test('THE PICTURE OF THE TAP has one owner: the stage built ahead, or the match 
   assert.match(i, /L\.tap\.pic = P; L\.tap\.at = at;/); assert.match(s, /const pic = tap\.take\(\); if \(!pic\) return null; if \(up\) \{ pic\.off\(\); return null; \}/, 'the stage ahead'); assert.match(s, /mine = tap\.take\(\); up\+\+;/, 'the match'); assert.match(s, /if \(had && mine\) mine\.off\(\);/); assert.match(s, /load: mine \|\| createLoading\(app\)/);
   assert.match(read('js/host.js'), /mod0\.atTap\(\) : null; if \(tap\) closeAll\(\);/, 'the shelf + the card close at the tap');
 });
+
+test('THE TAP ON PLAY NOW: THE BOARD’s rows push the button up under the finger → for half a second its old place still counts, then never again', async () => {
+  const { stood, JUMP_MS } = await import('../js/games/botblitz/card-tap.js'), r = { left: 26, right: 364, top: 477, bottom: 531 }, tall = [[1000, 600]];   // the card grew 600 → 646: it stood at 523 … 577
+  assert.ok(stood(195, 549, r, tall, 646, 1100)); assert.ok(stood(195, 549, r, tall, 646, 1000 + JUMP_MS)); assert.ok(!stood(195, 549, r, tall, 646, 1001 + JUMP_MS), 'too late');
+  assert.ok(!stood(195, 500, r, tall, 646, 1100), 'on the button itself: the button’s own tap'); assert.ok(!stood(195, 590, r, tall, 646, 1100)); assert.ok(!stood(10, 549, r, tall, 646, 1100)); assert.ok(!stood(195, 549, r, [], 646, 1100)); assert.ok(!stood(195, 549, r, [[1000, 700]], 646, 1100), 'a card that shrank');
+  assert.match(read('js/games/botblitz/index.js'), /ahead\(\) \{ tap\(\);/); assert.ok(!/card-tap/.test(read('js/screens/title-taps.js')), 'no other game’s card');
+});

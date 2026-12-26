@@ -30,6 +30,7 @@
 /* THE LOADING PICTURE (P4E, loading.js): the name stands where the opening has it; THE SQUAD, its middle at 44 % of the height; the number 45 px under the mark. Only opacity moves */
 .bb-load { overflow: hidden; font-family: var(--font-ui); color: #fff; touch-action: none; -webkit-user-select: none; user-select: none; transition: opacity 0.4s ease; }
 .bb-load.is-gone { opacity: 0; }
+.bb-load.is-gone .bb-load-in { opacity: 0; }   /* the mark + the number leave first, then the blue: never rings on the robot */
 body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies over everything: not over this) */
 .bb-load-in { position: absolute; left: 50%; top: 44%; width: 232px; margin: -83px 0 0 -116px; opacity: 0; transition: opacity 0.15s linear; }
 .bb-load-in.is-on { opacity: 1; }

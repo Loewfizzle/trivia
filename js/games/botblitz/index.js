@@ -18,9 +18,9 @@ export const step = (game, { now }) => nextStep(game, { now });
 export const endNow = endNow0;
 /** at the game start: the first sky + the leader on their way (feed.js — once a page: what is on its way is not asked for again) — fetch, never build */
 export function preload() { files(); }
-const files = () => lazyImport(import('./feed.js'), './feed.js').then(F => F.ahead()).catch(() => {}), picture = () => lazyImport(import('./loading.js'), './loading.js'), city = () => lazyImport(import('../../ui/city-hold.js'), '../../ui/city-hold.js');
+const files = () => lazyImport(import('./feed.js'), './feed.js').then(F => F.ahead()).catch(() => {}), tap = () => lazyImport(import('./card-tap.js'), './card-tap.js').then(T => T.keepTap(document.querySelector('.nd-card[data-game="botblitz"]'))).catch(() => {}), picture = () => lazyImport(import('./loading.js'), './loading.js'), city = () => lazyImport(import('../../ui/city-hold.js'), '../../ui/city-hold.js');
 /** its card is open (P4D, P4E — THE FIRST START): the loading picture, its modules, three.js, the first sky + the leader, then the mothership, on their way before the tap */
-export function ahead() { picture().catch(() => {}); loadSheet('botblitz'); city().catch(() => {}); createView.warm(); lazyImport(import('three'), 'three').catch(() => {}); files(); }
+export function ahead() { tap(); picture().catch(() => {}); loadSheet('botblitz'); city().catch(() => {}); createView.warm(); lazyImport(import('three'), 'three').catch(() => {}); files(); }
 /** PLAY NOW was tapped (host.js#playSolo): the dark blue at once, the loading picture on it, the city rests, the game is built under it while the room is made → { off() } a start that failed takes it all away */
 export function atTap() {
   const el = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0b1230'; document.body.append(el); document.body.classList.add('bb-tap');
