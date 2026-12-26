@@ -57,7 +57,41 @@ const sameCopy = (a, b) => {
   const m1 = a.headers.get('last-modified'), m2 = b.headers.get('last-modified');
   return !!(m1 && m2 && m1 === m2 && a.headers.get('content-length') === b.headers.get('content-length'));
 };
-async function trim(c) { const keys = await c.keys(); for (let i = 0; i < keys.length - MAX_ENTRIES; i++) { await c.delete(keys[i]); stats.trimmed++; } }
+// THE HOTFIX PASS — THE CAP NEVER EATS THE BOOT (Dec 26): the oldest copies are the boot files (they were kept first), so past 700 files the cap threw away exactly
+// what the site needs to open: offline no city, online the whole boot fetched again. Never trimmed now: (1) what the kept page itself names — index.html's BOOT PRELOAD
+// list, its sheets + icons, the bundle; (2) what the site asked for in the first BOOT_MS after a page load (the city's pictures: day, night, snow …), noted in META,
+// the newest BOOT_MAX of them. The others go, the oldest first. No page kept + nothing noted yet = nothing is trimmed.
+const BOOT_MS = 20e3, BOOT_MAX = 450, BOOT_URL = '/__boot';
+let bootAt = 0, opened = new Set(), bootT = null, bootP = null;
+const placeOf = u => u.pathname + u.search;
+/** the files noted so far: [path …], the newest opening's last */
+const bootList = () => bootP || (bootP = within(caches.open(META).then(c => c.match(BOOT_URL)).then(r => (r ? r.json() : null)), STORE_WAIT_MS, null).then(j => (Array.isArray(j) ? j : [])));
+/** PURE: the noted files after one more opening (nothing new in it = the same list, nothing to write) */
+const bootNext = (list, files) => { const L = new Set(list), f = [...files]; return f.every(p => L.has(p)) ? list : [...list.filter(p => !files.has(p)), ...f].slice(-BOOT_MAX); };
+/** PURE: the files a page's HTML names: the BOOT PRELOAD list, js/app.js, the sheets + icons, the bundle, the page */
+function pageNeeds(html) {
+  const out = new Set(['/', '/js/app.js', '/boot-bundle.json']), l = /__bootPre\.l="([^"]+)"/.exec(html);
+  if (l) for (const n of l[1].split(' ')) out.add(`/js/${n}.js`);
+  for (const m of html.matchAll(/\b(?:href|src)="\/?((?:css|js|assets)\/[^"]+|manifest\.webmanifest)"/g)) out.add(`/${m[1]}`);
+  return out;
+}
+/** PURE: which copies go (paths, the oldest first), `over` of them, never one the site needs to open */
+const trimPick = (paths, over, need) => (over > 0 ? paths.filter(p => !need.has(p)).slice(0, over) : []);
+async function saveBoot(files) {
+  try { const was = await bootList(), now = bootNext(was, files); if (now === was) return; bootP = Promise.resolve(now); await within(caches.open(META).then(c => c.put(BOOT_URL, new Response(JSON.stringify(now)))), STORE_WAIT_MS, null); } catch { /* polish: the list in memory holds */ }
+}
+function noteBoot(place, load) {
+  if (load) { if (opened.size) { clearTimeout(bootT); saveBoot(opened); } bootAt = Date.now(); opened = new Set(); }
+  if (Date.now() - bootAt > BOOT_MS || opened.has(place)) return;
+  opened.add(place); clearTimeout(bootT); const mine = opened;
+  bootT = setTimeout(() => saveBoot(mine), 1500);
+}
+async function trim(c) {
+  const keys = await c.keys(), over = keys.length - MAX_ENTRIES; if (over <= 0) return;
+  const page = await (await caches.open(CACHE)).match(`${self.location.origin}/`), noted = await bootList(); if (!page && !noted.length && !opened.size) return;
+  const need = new Set([...(page ? pageNeeds(await page.text()) : []), ...noted, ...opened]), by = new Map(keys.map(k => [placeOf(new URL(k.url)), k]));
+  for (const p of trimPick([...by.keys()], over, need)) { await c.delete(by.get(p)); stats.trimmed++; }
+}
 let trimAt = 0;
 async function keep(key, res, name = CACHE) {
   const c = await caches.open(name);
@@ -337,6 +371,7 @@ self.addEventListener('fetch', event => {
   }
   event.respondWith((async () => {
     const key = keyOf(req, url);
+    if (key) noteBoot(req.mode === 'navigate' ? url.pathname : placeOf(url), req.mode === 'navigate');
     let M = { mode: 'net', cache: CACHE, v: null };
     const code = CODE_RE.test(url.pathname), cid = event.clientId;
     if (req.mode !== 'navigate' && key) {

@@ -27,25 +27,42 @@ function print(src, cap, tilt) {
   return h('div.sg-pol', { style: { '--r': `${tilt}deg` } }, h('div.sg-photo', h('img', { src, alt: '', loading: 'lazy' })), h('div.sg-cap', h('b', cap.date), h('span', cap.time)));
 }
 
+// THE HOTFIX PASS (Dec 26) — THE ALBUM LETS GO: each tile without a photo here gets a live scene (js/vault/full.js#upgradeScene → a canvas + its place in the
+// fx loop), and nobody kept what it returned: every open and every redraw of the profile left its scenes to a clean-up that runs only while the fx loop does.
+/** the scenes of one album: add(a scene on its way) · drop() = every one destroyed, one that lands later too */
+export function sceneHold() {
+  let over = false; const live = [];
+  return {
+    add: p => p.then(x => { if (!x) return null; if (over) { x.surface.destroy(); return null; } live.push(x); return x; }),
+    drop() { over = true; for (const x of live.splice(0)) x.surface.destroy(); },
+    get n() { return live.length; },
+  };
+}
+let section = null;   // (the profile's own album: one at a time — a redraw lets the old one go)
+/** the profile closed (or is drawn again): its album's scenes go */
+export function closeAlbum() { if (section) { section.drop(); section = null; } }
+
 /** → the section element (or null: nothing spotted yet — the profile shows no empty album, no hint) */
 export function albumSection(stats) {
   const own = ownedSightings(stats);
-  sheet();
+  sheet(); closeAlbum();
   if (!own.length) return null;
+  const scenes = section = sceneHold();
   // (LOBBY 2.0 A — the profile stays short: the LATEST 3 here, newest first; more → ALL SIGHTINGS · N › opens the whole album in a sheet)
   const newest = own.slice().sort((a, b) => b.at - a.at);
   const all = newest.length > 3 ? h('button.pf-more', { type: 'button', onclick: () => openAlbumSheet(stats) }, h('span', `ALL SIGHTINGS · ${newest.length}`), h('b', '›')) : null;
   return h('section.pg-panel.sg-sec',
     h('div.pg-prof-h', h('span', 'CITY SIGHTINGS'), h('em', 'your own photos')),
-    albumGrid(newest.slice(0, 3)), all);
+    albumGrid(newest.slice(0, 3), scenes), all);
 }
 /** the whole album in a pop-up (every sighting, newest first) */
 export async function openAlbumSheet(stats) {
   const { openPfSheet } = await lazyImport(import('../profile/sheets.js'), '../profile/sheets.js', import.meta.url);
   const own = ownedSightings(stats).sort((a, b) => b.at - a.at);
-  return openPfSheet({ kicker: `${own.length} SPOTTED · NEWEST FIRST`, title: 'CITY SIGHTINGS', body: [albumGrid(own)], cls: 'pf-album-sheet' });
+  const scenes = sceneHold();
+  return openPfSheet({ kicker: `${own.length} SPOTTED · NEWEST FIRST`, title: 'CITY SIGHTINGS', body: [albumGrid(own, scenes)], cls: 'pf-album-sheet', onClose: () => scenes.drop() });
 }
-function albumGrid(own) {
+function albumGrid(own, scenes) {
   const grid = h('div.sg-album');
   const tiles = new Map();
   own.forEach((s, i) => {
@@ -63,7 +80,7 @@ function albumGrid(own) {
   Promise.all([lazyImport(import('../profile/album.js'), '../profile/album.js', import.meta.url), sheet()]).then(([A]) => A.photos().then(list => {
     for (const T of tiles.values()) {
       const mine = list.filter(p => p.id === T.s.id).sort((a, b) => a.t - b.t);
-      if (!mine.length) { lazyImport(import('../vault/full.js'), '../vault/full.js', import.meta.url).then(V => V.upgradeScene(T.ph, T.s.card, { label: 'album' })).catch(() => {}); continue; }
+      if (!mine.length) { lazyImport(import('../vault/full.js'), '../vault/full.js', import.meta.url).then(V => scenes.add(V.upgradeScene(T.ph, T.s.card, { label: 'album' }))).catch(() => {}); continue; }
       T.photos = mine;
       const first = mine.find(p => p.first) || mine[0];
       T.art.replaceChildren(print(A.photoUrl(first), capOf(first.t), T.tilt));
@@ -80,8 +97,8 @@ async function openBig(s, T) {
   let A = null; try { A = await lazyImport(import('../profile/album.js'), '../profile/album.js', import.meta.url); } catch { /* fine */ }
   const photos = (T && T.photos) || [];
   const show = h('div.sg-big-show');
-  let scene = null;
-  const pick = p => { if (scene) { scene.surface.destroy(); scene = null; } const ph = p ? null : cardArt(s); show.replaceChildren(p ? print(A.photoUrl(p), capOf(p.t), -1.5) : ph); if (ph) lazyImport(import('../vault/full.js'), '../vault/full.js', import.meta.url).then(V => V.upgradeScene(ph, s.card, { label: 'album-big' })).then(r => { scene = r; }).catch(() => {}); };
+  let scenes = sceneHold();
+  const pick = p => { scenes.drop(); const mine = scenes = sceneHold(); const ph = p ? null : cardArt(s); show.replaceChildren(p ? print(A.photoUrl(p), capOf(p.t), -1.5) : ph); if (ph) lazyImport(import('../vault/full.js'), '../vault/full.js', import.meta.url).then(V => mine.add(V.upgradeScene(ph, s.card, { label: 'album-big' }))).catch(() => {}); };
   pick(photos[0] || null);
   const thumbs = photos.length > 1 ? h('div.sg-big-thumbs', ...photos.map(p => h('button.sg-big-th', { type: 'button', onclick: () => pick(p), 'aria-label': `the print from ${capOf(p.t).date}` }, h('img', { src: A.photoUrl(p), alt: '' })))) : null;
   const x = h('button.btn.btn-primary.sg-x', { type: 'button' }, 'CLOSE');
@@ -89,7 +106,7 @@ async function openBig(s, T) {
     h('div.sg-head', { style: { opacity: 1 } }, photos.length ? 'SPOTTED OVER THE HARBOR' : `FIRST SPOTTED ${capOf(s.at).date.toUpperCase()}`), show,
     h('div.sg-big-name', s.name), h('div.sg-al-pct', (T && T.pct.textContent) || ''), h('div.sg-al-pct', s.n > 1 ? `SPOTTED ${s.n} TIMES` : ''), thumbs, x);
   let release = null;
-  const close = () => { if (release) { release(); release = null; } el.classList.remove('is-in'); setTimeout(() => { if (scene) scene.surface.destroy(); el.remove(); }, 260); };
+  const close = () => { if (release) { release(); release = null; } el.classList.remove('is-in'); setTimeout(() => { scenes.drop(); el.remove(); }, 260); };
   x.addEventListener('click', close);
   el.addEventListener('click', e => { if (e.target === el) close(); });
   release = takeLayer(el, { close, min: 9200 });   // (SHELL 2.0 A — H2: on THE LAYER STACK; the one Esc closes it)

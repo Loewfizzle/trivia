@@ -11,6 +11,7 @@ import { heldOf } from '../core/achievements.js';
 import { ITEM, ownedOf, signOf } from '../core/items.js';
 import { num, pctFor, pctLine, flameIcon } from './look.js';
 import { albumSection } from './album-view.js';
+export { closeAlbum } from './album-view.js';
 import { favorPanel } from './extras.js';
 import { trophiesSection, openTrophyCase } from './trophies.js';
 import { row } from '../ui/components.js';

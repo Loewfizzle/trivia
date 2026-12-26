@@ -14,7 +14,7 @@ import { GAMES } from '../config.js';
 import { mastery } from '../core/ranks.js';
 import { levelOf } from '../core/levels.js';
 import { gildedCard } from '../progress/card.js';
-import { progressSections, customizeBar } from '../progress/profile.js';
+import { progressSections, customizeBar, closeAlbum } from '../progress/profile.js';
 import { birthdayRow } from '../progress/extras.js';
 import { openStreakCard } from '../progress/streak-card.js';
 import { pgSheet } from '../progress/look.js';
@@ -444,6 +444,6 @@ export function createView({ onBack = null, overlay = false } = {}) {
   return {
     mount,
     update() {},
-    unmount() { destroyed = true; clearTimeout(revealT); if (fullMounted) { fullMounted.destroy(); fullMounted = null; } document.body.classList.remove('pf-on'); closeAllPfSheets(); },
+    unmount() { destroyed = true; closeAlbum(); clearTimeout(revealT); if (fullMounted) { fullMounted.destroy(); fullMounted = null; } document.body.classList.remove('pf-on'); closeAllPfSheets(); },
   };
 }

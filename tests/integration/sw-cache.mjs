@@ -55,11 +55,22 @@ const keys = await p.evaluate(KEYS);
 const pages = keys.filter(k => !/\.[a-z0-9]+(\?|$)/i.test(k.split('?')[0]) || /^\/(\?|$)/.test(k));
 const junk = keys.filter(k => /[?&](again|emu|slot|when|room)=?/.test(k));
 ok(junk.length === 0 && pages.length <= 2, `the cache: ${keys.length} copies — ${junk.length} with a throwaway / page query (${junk.slice(0, 3).join(' ') || 'none'}), the page kept as ${pages.join(' · ') || '—'}`);
+// THE CAP NEVER EATS THE BOOT (THE HOTFIX PASS): a phone that has seen 760 more files (long after the site opened) keeps every file the site opens with; the others go, the oldest first
+const place = "caches.open('na-static-v1').then(c => c.keys()).then(ks => ks.map(r => { const u = new URL(r.url); return u.pathname + u.search; }))";
+await sleep(18500);   // (past the opening the worker notes: 20 s from the page load)
+const early = await p.evaluate(place);
+const more = await p.evaluate(async () => { let n = 0; for (let i = 0; i < 760; i += 20) { const l = await Promise.all(Array.from({ length: 20 }, (_, k) => fetch(`/assets/apple-touch-icon.png?v=cap${i + k}`).then(r => r.ok, () => false))); n += l.filter(Boolean).length; } return n; });
+await sleep(4000);
+const late = new Set(await p.evaluate(place)), lost = early.filter(k => !late.has(k)), cap = await p.evaluate(STATS), extra = [...late].filter(k => /\?v=cap/.test(k)).map(k => Number(k.split('v=cap')[1]));
+ok(more === 760 && early.length > 100 && late.size <= 750 && cap && cap.trimmed > 0, `the cap holds: ${early.length} copies + 760 more files → ${late.size} kept, ${cap && cap.trimmed} let go`);
+ok(lost.length === 0, `${early.length - lost.length} of the ${early.length} copies from the opening are still there${lost.length ? ` — LOST: ${lost.join(' ')}` : ''}`);
+ok(extra.includes(759) && !extra.includes(0), `of the others the oldest went first (${extra.length} of 760 left, the newest among them)`);
 // OFFLINE: every request through the line dropped → the worker's last good copies
 line.set({ fail: '.', failN: 1e9 });
 const t1 = Date.now();
+await p.evaluate('window.__before = 1');   // (a reload that failed leaves the OLD page standing: its city doesn't count)
 await p.reload().catch(() => {});
-const offUp = await waitFor(p, REVEALED, 40000);
+const offUp = await waitFor(p, `!window.__before && ${REVEALED}`, 40000);
 ok(offUp, `OFFLINE (every request dropped): ${offUp ? `the city loaded from the cache in ${((Date.now() - t1) / 1000).toFixed(1)} s` : 'NO CITY'}`);
 await ctx.close(); await browser.close(); await line.close();
 const bad = results.filter(r => !r.ok);

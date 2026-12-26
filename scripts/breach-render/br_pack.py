@@ -1,4 +1,4 @@
-# BREACH — P1 + P2: THE PACK (docs/breach.md "THE FILES") — run by SYSTEM Python:  python br_pack.py <folder under ART/out> [q=93] [rq=80] [shots=<folder>]
+# BREACH — P1 + P2: THE PACK (docs/breach.md "THE FILES") — run by SYSTEM Python:  python br_pack.py <folder under ART/out> [q=93] [oq=84] [rq=80] [shots=<folder>]
 #   The eight posted frames -> what the SITE carries (assets/breach/, WebP, ~3 MB in all) + the manifest the lab page reads
 #   (js/games/breach/frames.js — GENERATED here, never edited by hand):
 #     off.webp      the whole master, every key dark
@@ -53,7 +53,7 @@ def layer(off, lit, pad=28, feather=44, box=None):
 if __name__ == '__main__':
     # (the machine's frames ship at quality 93 / 95 since P1 — the DEFAULT now: a pack without q= once came out at 82; the room's light
     # layers are glows: `rq` 80 — full sharpness only where it shows)
-    src = C.OUT + '/' + sys.argv[1]; opt = dict(a.split('=', 1) for a in sys.argv[2:]); q = int(opt.get('q', 93)); rq = int(opt.get('rq', 80))
+    src = C.OUT + '/' + sys.argv[1]; opt = dict(a.split('=', 1) for a in sys.argv[2:]); q = int(opt.get('q', 93)); rq = int(opt.get('rq', 80)); oq = int(opt.get('oq', 84))      # (THE HOTFIX PASS: `oq` 84 for the master alone — 383 KB, 821 at 93; no difference at phone size, also under every lit key)
     os.makedirs(DEST, exist_ok=True)
     rd = lambda n: cv2.cvtColor(cv2.imread(f'{src}/{n}.png'), cv2.COLOR_BGR2RGB)
     off = rd('off'); H, W = off.shape[:2]; Z = W / C.RES[0]; PXU = W / C.VIEW_W      # (a half-size DRAFT set packs too — the refine passes look at it on the page; the test wants the full size)
@@ -61,7 +61,7 @@ if __name__ == '__main__':
     sizes = {}
     def put(name, arr, quality):
         p = f'{DEST}/{name}'; Image.fromarray(arr).save(p, 'WEBP', quality=quality, method=6, exact=False); sizes[name] = os.path.getsize(p)
-    put('off.webp', off, q)
+    put('off.webp', off, oq)
     lit = []
     for i in range(6):
         rgba, box = layer(off, rd('lit%d' % i), int(28 * Z), int(44 * Z)); put('lit-%d.webp' % i, rgba, q + 2); lit.append(box)
