@@ -27,7 +27,7 @@ test('NEW on top of the list for its first days; its mark, its colour, its credi
 });
 test('NO LEADERBOARD: no board, no tab, never the weekly goal', () => { assert.ok(!BOARD_GAMES.includes('borderline') && !GOAL_GAMES.includes('borderline')); assert.doesNotMatch(/export const TABS = [^\n]*/.exec(read('js/board/view.js'))[0], /borderline/); });
 test('A GAME WITHOUT A LEADERBOARD SHOWS NONE on its page in PLAY: no box, no fetch; every other playable game has one', () => {
-  const s = read('js/screens/title-taps.js'); assert.equal((s.match(/topThree\(g/g) || []).length, 2, 'one maker, one place that asks for it'); assert.match(s, /BOARD_GAMES\.includes\(g\.id\) \? topThree\(g, /); assert.match(read('css/title.css'), /\.nd-card \.nd-pv-actions:last-child \{ margin-bottom: 16px; \}/);
+  const s = read('js/screens/title-taps.js'); assert.equal((s.match(/topThree\(g/g) || []).length, 2, 'one maker, one place that asks for it'); assert.match(s, /BOARD_GAMES\.includes\(g\.id\) \? topThree\(g, /); assert.match(read('css/title.css'), /\.nd-card \.nd-pv-actions:last-child \{ margin-bottom: -5px; \}/);      // (= 16 pt under HOW TO PLAY, measured by play-card.mjs)
   assert.deepEqual(GAMES.filter(g => g.playable && !BOARD_GAMES.includes(g.id)).map(g => g.id), ['borderline']);
 });
 test('EARTH: solid green land wherever the mark is a picture; its line on a tube sign and every other mark as they were', () => {

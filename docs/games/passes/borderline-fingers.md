@@ -37,4 +37,15 @@ The game's doc: docs/borderline.md ("PINCH AND DRAG", "THE CAMERA", "THE LAB"). 
 - `hud.pick` returns early on an unchanged `id`: what a chance changes must be in it (`C.all`).
 - `C.all` is null again once the answer is told: the fade lives in a class, taken away by `between()` and `ask()`.
 - In the lab `play(ms)` and `until()` move the clock by hand; a check with real touches runs in real time.
+- The page's first touch wakes the sound (~130 ms at a quarter of the speed). In a game that is START; a speed test without a first tap counts it to the first drag.
 
+## The review (a helper who did not build it, six pictures at real phone size)
+Shape and place read at once on Slovenia, Qatar and Mexico; the hint is understood. Fixed: on the whole globe the country was "a few pale pixels" (above). Left, and why: Gambia's western half reads as lines (the river's mouth is in its outline; it is 67 x 16 pt now and a pinch makes it bigger) · SUNRISE's shadow under a big country darkens its neighbours (the look's own, not this pass).
+
+## The proof
+- Pure: all 147 countries at three page sizes, the country never leaves the free page at any place that can be reached; the pinch's middle; the way back; the ring; the hint. On one core too.
+- Real touches: the lab, solo, STUDY, a room, a computer, reduced motion; the daily on the emulators with the server's record; a match with three phones. The names of four countries' reveals stand exactly where they stand without a gesture.
+- Deals with the new list: 1,000 playing days with each of five secrets, and Dec 28 to Jan 31.
+- 60 fps at a quarter of the speed, 3x, HOLOGRAM and SUNRISE: two pinches to the whole globe and back, six fast drags, the way back: no frame over 17 ms.
+- Budget, by name: `game-budget.json` borderline 61 modules, 620 KB → 63, 642.
+- The pictures: Downloads\NEON\borderline-shots\FINGERS (`start`, `globe`, `hint`, `page`, two tables of all 147).
