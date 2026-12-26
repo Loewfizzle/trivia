@@ -19,6 +19,8 @@ planned('wipe-refused', RULES.reduce((n, r) => n + ONLY.filter(g => r === 'repo'
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (f, what, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { const v = await f(); if (v) return v; await sleep(120); } throw new Error(`never: ${what}`); };
 
+/** a refused write that clears: at the room itself, or at one of the nodes the wipe + the proofs' clean-up own */
+const NODES = '(?:ocm|ocnext|jw|hr|ff|sw|ocs|bl)', CLEARS = t => new RegExp(`(?:update|set|remove) at /rooms/\\w+(?:/${NODES}(?:/[^ ]*)?)? failed`).test(t) || new RegExp(`^\\[rules\\](?! a late write).*(?:rooms/\\*(?:/${NODES}\\b| \\{)|\\b(?:ocnext|bl)\\b)`).test(t);
 async function scene(name, n, run) {
   const refused = [], H = await createHarness({ name: `wipe-${name}`, slot: `w${name[0]}`, out: './shots-wipe', sizes: [[390, 844]],
     beforeLoad: p => { p.on('console', m => { const t = m.text(); if (/permission_denied|\[rules\]/i.test(t)) refused.push(t.slice(0, 220)); }); } });
@@ -30,12 +32,13 @@ async function scene(name, n, run) {
     await run({ H, host, R, ok, on, end, refused, start: async (id, was = null) => { for (let i = 0; i < 12; i++) { await H.startGame(host, id, {}); const g = await game(); if (g && g.id === id && g.matchId !== was && g.phase !== 'final') return; await sleep(1000); } },   // (a start right behind another one is the SAME start for its first seconds: host.js#starting)
       left: m => put(`${R}/ocnext/${m}/new/${H.uids[0]}`, { u: 'old words', at: Date.now() }) });
     await sleep(1500);
-    // (a slow machine: a player's own answer that comes after its round closed is refused by design — the site's quiet kind 'a late write'; it and its own warning are taken out, one for one)
-    let late = refused.filter(t => /^\[rules\] a late write/.test(t)).length; const wrong = refused.filter(t => !/^\[rules\] a late write/.test(t) && !(/update at \/rooms\/\w+\/oc\//.test(t) && late-- > 0));
-    ok(wrong.length === 0, `${name}: not one write refused${wrong.length ? ` — ${wrong.length}: ${[...new Set(wrong)].slice(0, 3).join(' | ')}` : ''}`);
+    // (what is judged: every write that clears — at the room itself or at a node of the wipe. On a very slow machine the rules refuse other writes by design: an answer after its round closed, a phone that
+    //  would take over from a host that stands still before its own seat is two minutes old, a chat line about it; they are printed, not judged)
+    const wrong = refused.filter(CLEARS), other = refused.filter(t => !CLEARS(t)); if (other.length) console.log(`     (not a clean-up, refused by design: ${[...new Set(other.map(t => t.replace(/^\[[^\]]*\]\s+/, '').slice(0, 110)))].slice(0, 6).join(' | ')})`);
+    ok(wrong.length === 0, `${name}: not one clean-up write refused${wrong.length ? ` — ${wrong.length}: ${[...new Set(wrong)].slice(0, 3).join(' | ')}` : ''}`);
     if (name !== 'borderline') return;
     await host.evaluate(c => import('/js/firebase.js').then(f => f.update(f.dbRef(`rooms/${c}`), { ocnext: null, bl: null })).catch(() => {}), H.code); await sleep(600);
-    ok(refused.length > 0, 'the count works: the old whole-node wipe IS refused');
+    ok(refused.filter(CLEARS).length > 0, 'the count works: the old whole-node wipe IS refused');
   } finally { const errs = H.errors.filter(e => /pageerror/.test(e)); if (errs.length) { bad++; console.log('FAIL a page error:', errs.slice(0, 3).join(' | ')); } await H.browser.close().catch(() => {}); }   // (never H.finish: it ends the process)
 }
 const gone = (R, n) => until(async () => (await get(`${R}/${n}`)) === null, `${n} cleared`, 8000).then(() => true, () => false);
