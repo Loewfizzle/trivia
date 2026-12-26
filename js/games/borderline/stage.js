@@ -73,10 +73,11 @@ export function createStage(app, o = {}) {
   const counts = () => (typeof o.count === 'function' ? o.count() : !!o.count) && !calm && !SY();
   const SY = () => (study && run && run.free ? study : null), here_ = () => (run.free ? run.stops.slice(run.i) : run.stops);
   const had = (kind, key) => { if (o.onHad) o.onHad(kind, key); };
+  const STUCK = 3000;      // (a file that hangs keeps nobody waiting: the next one is asked for beside it)
   function deck(keepRun = false) {
     if (!keepRun) fresh(); names = null; leaveEnd(); hud.marks(run); hud.quiet(); hud.coming(null); hud.ring(null); hud.gold(false); golden = false; hud.mode('open'); hud.tagsOff(); hud.over(false); if (A) A.clear(); unlens();
-    if (!J || live) (async () => { const mine = run, P = live && J.where(now()), from = P && P.k < FIND_AT ? P.k >> 1 : 0; for (const s of [...mine.stops.slice(from), ...mine.stops.slice(0, from)]) {      // (a match that is on: the country that is asked now first)
-       await sure(() => fetchStop(s.key), () => run === mine); if (dead || run !== mine) return; } if (mine.states.length) { await sure(fetchUsa, () => run === mine); if (o.round && warmed) await readyUsa(); } })();
+    if (!J || live) (async () => { const mine = run, on = () => live || run === mine, /* (a match: a landing deals its run anew, the maps are the same ones: they are asked for until they are here) */ P = live && J.where(now()), from = P && P.k < FIND_AT ? P.k >> 1 : 0; for (const s of [...mine.stops.slice(from), ...mine.stops.slice(0, from)]) {      // (a match that is on: the country that is asked now first)
+       const one = sure(() => fetchStop(s.key), on); await Promise.race([one, new Promise(r => setTimeout(r, STUCK))]); if (dead || !on()) return; } if (mine.states.length) { await sure(fetchUsa, on); if (o.round && warmed) await readyUsa(); } })();
     const keep = new Set(run.stops.map(s => s.key)); if (!(J && keepRun)) for (const [k, g] of GL) if (!keep.has(k) && G.stop() !== g) { G.free(g); GL.delete(k); maps.delete(k); }
   }
   /** a stop's two poses at this size — where it is (the country question), and close up (its capital) —, each worked out once, ahead of its use */
@@ -133,16 +134,16 @@ export function createStage(app, o = {}) {
   }
   /** an answer · in a match, as long as its question is open, another one: it moves over at once */
   function say(i) { if (answer(run, i, now())) { began('held'); return true; } if (!live || !J.change(run, i, now())) return false; snd.play('tap'); return true; }
-  let chanced = false;
+  let closing = null;
   /** what may still be changed, once a frame: the buttons, and the sound of the last chance's end */
-  function chance(t) { const C = J.chance(run, t); hud.pick(run.pick, C); if (C && C.free && C.all != null) chanced = true; else if (chanced) { chanced = false; if (C && C.shut) snd.play('shut'); } }
+  function chance(t) { const C = J.chance(run, t); hud.pick(run.pick, C); if (C && C.free && C.all != null) closing = C.end; else if (closing != null) { if (C && C.shut && t - closing < 700) snd.play('shut'); closing = null; } }
   // ---- A MATCH (match/source.js): once a frame, before the run's own step. A phone that was away, or is anywhere else than the match, lands in the step that is on; its own answer stands as it was sent
   const mapsFor = r => r.phase === 'home' || (r.leg ? !!A : GL.has(r.stops[r.i].key));
   function alight(t) {
     const r = J.deal(t), L = J.land(r, t); if (!L || !warmed || !mapsFor(r)) return; if (run.phase !== 'open') snd.quiet(); run = r; names = null; if (A) unlens(); leaveEnd(); stand(L.phase, L.phase === 'fask');
     if (L.phase === 'fask') { hud.found(run); A.placed(run); } if (L.held) began(J.hold(run, L.pick, t)); J.follow(run, t);
   }
-  function match(t) { if (J.tick) J.tick(t); if ((run.phase !== 'open' && t - run.last >= 1000 && J.where(t)) || J.follow(run, t) === 'land') alight(t); chance(t); const words = J.note(run), own = run.phase !== 'open' && stepOf(run) !== FIND_AT; hud.say(own ? words : null); if (run.phase !== 'open' || want) hud.note(own ? null : words); }
+  function match(t) { if (J.tick) J.tick(t); if ((run.phase !== 'open' && t - run.last >= 1000 && J.where(t)) || J.follow(run, t) === 'land') alight(t); chance(t); const P = J.where(t), words = J.note(run, !!P && P.phase !== 'home' && !(P.k < FIND_AT ? GL.has(run.stops[P.k >> 1].key) : A)), own = run.phase !== 'open' && stepOf(run) !== FIND_AT; hud.say(own ? words : null); if (run.phase !== 'open' || want) hud.note(own ? null : words); }
   /** an answer goes out; the verdict comes back into the run that waits for it */
   function sent() {
     const mine = run, k = stepOf(run); slow = 0;

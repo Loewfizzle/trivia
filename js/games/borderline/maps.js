@@ -1,12 +1,23 @@
 // BORDERLINE — THE MAP FILES (docs/borderline.md "THE MAPS"): what scripts/build-borderline-maps.py wrote, read back. Nothing is worked out here: numbers are copied to where the
-// GPU wants them. Every address goes through ONE place (`file`); a file that fails is asked for once more.
+// GPU wants them. Every address goes through ONE place (`file`); a file that fails, or stands still, is asked for once more.
 import { homeOf } from './end-view.js';
 
 const BASE = new URL('../../../assets/borderline/', import.meta.url);
 export const file = name => new URL(name, BASE).href;
+/** NO BYTE FOR 8 s = the line under this file is dead: it is given up and asked for again (a slow one that still brings something may take as long as it needs) */
+export const QUIET_MS = 8000;
+async function once(name, as) {
+  const C = typeof AbortController === 'function' ? new AbortController() : null; let t = 0, stop; const quiet = new Promise((_, no) => { stop = () => { no(new Error(`${name}: nothing for ${QUIET_MS / 1000} s`)); if (C) C.abort(); }; }), on = () => { clearTimeout(t); t = setTimeout(stop, QUIET_MS); };
+  const all = async () => {
+    const r = await fetch(file(name), C ? { signal: C.signal } : undefined); if (!r.ok) throw new Error(`${name}: ${r.status}`); on(); if (!r.body || !r.body.getReader) return r[as]();
+    const R = r.body.getReader(), parts = []; for (;;) { const { done, value } = await R.read(); if (done) break; on(); parts.push(value); }
+    const b = new Blob(parts, { type: r.headers.get('content-type') || '' }); return as === 'blob' ? b : as === 'arrayBuffer' ? new Response(b).arrayBuffer() : JSON.parse(await new Response(b).text());
+  };
+  on(); try { return await Promise.race([all(), quiet]); } finally { clearTimeout(t); }
+}
 async function get(name, as) {
   for (let i = 0; ; i++) {
-    try { const r = await fetch(file(name)); if (!r.ok) throw new Error(`${name}: ${r.status}`); return await r[as](); } catch (e) { if (i) throw e; await new Promise(k => setTimeout(k, 400)); }
+    try { return await once(name, as); } catch (e) { if (i) throw e; await new Promise(k => setTimeout(k, 400)); }
   }
 }
 /** a .bin → { head, part(key, Type) } (docs: the bake's `binfile`) */

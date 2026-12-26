@@ -16,7 +16,8 @@ export const CHAMP_PLAYED = Object.freeze(['champ-played:day', 'champ-played:nig
 // 'trivision-retry' = the roof board's faces (their module / fonts) failed a try the next try may recover (CITY PASS 2 — the Dec 17 5:55 pm entry's
 //   rule: only a load still failing at its 4th try is a row — screens/harbor/scene.js#triWarmFailed)
 // 'lo-closed' = a write to LIGHTS OUT's closed lo/ (PAUSED — THE iPHONE FIX PASS: the lab writes none; one that still happens is counted)
-export const QUIET_KINDS = Object.freeze(['old', 'gone', 'ext', 'snd', 'slow', 'dead', 'late-proof', 'slow-boot', 'late-vote', 'not-host', 'late-round', 'blur-gap', 'stall-handoff', 'taken', 'resent', 'seat-lost', 'late-daily', 'lazy-fail', 'lo-closed', 'trivision-retry', ...CHAMP_KINDS, ...CHAMP_PLAYED]);
+// 'line-dead' = a phone in a BORDERLINE match found its line to the database dead and dialled again (js/games/borderline/match/signal.js)
+export const QUIET_KINDS = Object.freeze(['old', 'gone', 'ext', 'snd', 'slow', 'dead', 'late-proof', 'slow-boot', 'late-vote', 'not-host', 'late-round', 'blur-gap', 'stall-handoff', 'taken', 'resent', 'seat-lost', 'late-daily', 'lazy-fail', 'lo-closed', 'line-dead', 'trivision-retry', ...CHAMP_KINDS, ...CHAMP_PLAYED]);
 // (the invisible marks by their code points — no such character is ever typed into this file)
 const invisible = c => (c >= 0x200b && c <= 0x200f) || (c >= 0x2028 && c <= 0x202f) || c === 0x2060 || c === 0xfeff;
 /** a report's text with something to read (never empty, never only spaces / invisible marks) */

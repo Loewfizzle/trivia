@@ -68,8 +68,8 @@ export function createMatchSource(env) {
     change(r, i, t) { const C = S.chance(r, t); if (!C || !C.free || i === r.pick || !(i >= 0 && i < 4)) return false; pick(r, i); env.lock(stepOf(r), i, true); return true; },
     /** an answer goes out, once a step (then `change`) */
     lock(r) { const g = G(), k = stepOf(r), id = `${g.matchId} ${k}`; if (sent === id || Number(g.k) !== k || isShut(g, k) || env.mine(k)) return; sent = id; env.lock(k, k === FIND_AT ? packPut(r.find.put) : r.pick); },
-    /** what the small line says while this phone waits (null: nothing) */
-    note: r => (env.note ? env.note(r) : null),
+    /** what the small line says while this phone waits (null: nothing) · `miss`: the map of the step that is on is not here yet */
+    note: (r, miss) => (env.note ? env.note(r, miss) : null),
   };
   return S;
 }

@@ -370,6 +370,10 @@ body.bl-day .music-btn svg, body.bl-day .music-btn .nd-cic .t, body.bl-day .musi
 .bl-burn i { position: absolute; box-sizing: border-box; width: var(--w); height: var(--h); border: 2.5px solid var(--bl-text); border-radius: 9px; box-shadow: inset 0 0 0 1.5px var(--bl-ink); } .bl-burn .is-t i { left: 0; top: 0; } .bl-burn .is-b i { left: 0; bottom: 0; } .bl-burn .is-l i { left: 0; top: -11px; } .bl-burn .is-r i { right: 0; top: -11px; }
 .is-shut .bl-choice.is-pick.is-pick.is-pick::after { animation: none; }
 
+/* A LINE THAT DIED (match/signal.js): the words stand over a reveal too, the button stops breathing; the console's own SIGNAL LOST never stands beside them */
+.bl-panel.is-line .bl-q-s { opacity: 1; } .is-cut .bl-choice.is-pick.is-pick.is-pick::after { animation: none; }
+body.bl-own-line #net { display: none; }
+
 /* WHAT FRIENDS PICKED (match/picks.js): small tags in the look's ground and letters, the player's colour a bar at the foot, never the answer's colour */
 .is-match .is-done .bl-choice:not(.is-pick):not(.is-right) { opacity: 1; } .is-match .is-done:not(.is-open) .bl-choice:not(.is-pick):not(.is-right) > span { opacity: 0.62; }
 .bl-choice > span.is-high { margin: 0 -6px; white-space: nowrap; }

@@ -18,6 +18,8 @@ export const GAME_ID = 'borderline', STOPS = 5;
 export const READY_MAX = 6000, GRACE = 1000, BEAT = 700, LEAD = 350, LAST_ONE = 10000, LAST_OF_TWO = 15000, RISE = 1100, AWAY_MS = 5000;
 /** THE LAST CHANCE (Dec 26): everybody who is here has answered: a pick may still be moved for this long (a country, a capital; the five states' LOCK IN is final) · then the answer comes this long after the close (when the clock ran out: BEAT) */
 export const CHANCE = 1500, BEAT_ALL = 350;
+/** by when the shared state must have changed (the server's clock), a healthy host given; null: it waits for people (the podium) */
+export const dueOf = game => (game.phase === 'ready' ? Number(game.phaseStartAt) + READY_MAX : game.phase === 'last' ? Number(game.fa) : game.phase !== 'play' ? null : game.unseal && String(game.unseal.bl) === String(game.k) ? Number(game.ca) + 500 : game.allIn ? closeOf(game) : Number(game.ends) + GRACE);
 /** when a question closes that everybody has answered: the last chance is over, or its clock is out; nobody's time without an `allIn` */
 export const closeOf = game => (game.allIn ? Math.min(Number(game.allIn) + CHANCE, Number(game.ends)) : Number(game.ends));
 

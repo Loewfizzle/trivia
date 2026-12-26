@@ -6,7 +6,7 @@ import { createFinal } from '../../ui/final.js';
 import { colorHex } from '../../config.js';
 import { setState, isHost } from '../../store.js';
 import { backToLobby } from '../../host.js';
-import { dbRef, update as dbUpdate, serverNow, serverTimestamp, expectRefusal } from '../../firebase.js';
+import { dbRef, get as dbGet, update as dbUpdate, goOffline, goOnline, serverNow, serverTimestamp, expectRefusal } from '../../firebase.js';
 import { isOnline } from '../../core/room-logic.js';
 import { liveKeyFor } from '../registry.js';
 import { pageSfx } from './sfx.js';
@@ -16,7 +16,8 @@ import { mountMatch } from './match/screen.js';
 import { mountSolo } from './solo.js';
 import { NODE } from './match/director.js';
 import { rowsOf, standFinal, paintLeft } from './match/podium.js';
-import { questionsOf, closeOf } from './match/logic.js';
+import { questionsOf, closeOf, dueOf } from './match/logic.js';
+import { createSignal } from './match/signal.js';
 
 const FONT = 'https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700;800&display=swap', SOON = 'Solo run on. You play in the next one.', OLD = 'BORDERLINE needs the new database rules.';
 const TEST = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '');
@@ -35,15 +36,29 @@ export function createView() {
   /** a refusal: too late is no news (a quiet count); before the first question it means the database does not know this game yet */
   const refused = first => { if (first && !saidOld && !gone && G() && G().phase === 'ready') { saidOld = true; toast(OLD, 'warn'); } };
   function put(w, path, first) { expectRefusal(path, 'borderline: an answer after its question', 60_000, 'late-round'); return dbUpdate(dbRef(), w).then(() => true, () => { refused(first); return false; }); }
-  /** what the database has taken, by step · the last answer that was sent */
-  const sure = new Map(); let nth = 0; const openStill = k => { const g = G(); return !!g && g.phase === 'play' && Number(g.k) === k && !(g.unseal && String(g.unseal[NODE]) === String(k)) && serverNow() < closeOf(g); };
+  /** what the database has taken, by step · the answers on their way: { k, a, moved, at, path, end (a promise: did it go in) } */
+  const sure = new Map(), way = new Set(); let nth = 0, W = null; const openStill = k => { const g = G(); return !!g && g.phase === 'play' && Number(g.k) === k && !(g.unseal && String(g.unseal[NODE]) === String(k)) && serverNow() < closeOf(g); };
+  /** what the seal really says about a step: that counts (a first copy may have arrived before the line died, its second one is refused) */
+  const read = async w => { const v = (await dbGet(dbRef(w.path))).val(); if (gone) return null; if (v && v.a != null) { sure.set(w.k, v.a); sent.set(w.k, v.a); } return v && v.a != null ? v.a : null; };
   /** an answer: the pick into the seal and `true` into the room, in one write · `moved`: another pick for the same question = the seal ALONE (the room's mark goes in once: with it the rules would refuse all of it) */
   function lock(k, a, moved = false) {
-    const g = G(), code = st.code, at = `${NODE}/${g.matchId}/${k}/${st.uid}`, n = ++nth; sent.set(k, a);
-    put({ [`seal/${code}/${at}/a`]: a, [`seal/${code}/${at}/at`]: serverTimestamp(), ...(moved ? {} : { [`rooms/${code}/${at}`]: true }) }, `seal/${code}/${at}`, false).then(ok => {
-      if (ok) sure.set(k, a); else if (moved && n === nth) setTimeout(() => { if (gone || n !== nth) return; if (openStill(k)) fixed = true; if (sure.has(k)) sent.set(k, sure.get(k)); }, 1000);      // (refused, and its question is still open a second later: rules without a change; a tap in the very last moment is no news)
+    const g = G(), code = st.code, at = `${NODE}/${g.matchId}/${k}/${st.uid}`, n = ++nth, w = { k, a, moved, at: Date.now(), path: `seal/${code}/${at}` }; sent.set(k, a); W = w; way.add(w);
+    w.end = put({ [`${w.path}/a`]: a, [`${w.path}/at`]: serverTimestamp(), ...(moved ? {} : { [`rooms/${code}/${at}`]: true }) }, w.path, false); w.end.then(ok => {
+      way.delete(w); if (ok) sure.set(k, a); else if (moved && n === nth) setTimeout(() => { if (gone || n !== nth) return; if (openStill(k)) fixed = true; if (sure.has(k)) sent.set(k, sure.get(k)); }, 1000);      // (refused, and its question is still open a second later: rules without a change; a tap in the very last moment is no news)
     });
   }
+  /** THE LINE (match/signal.js): the test write is the phone's own presence stamp, as js/room.js#freshSeat makes it; hanging up and dialling again sends what waits once more, by itself */
+  let died = null; const some = a => (typeof a === 'number' ? a >= 0 : /[A-Z]/.test(a || ''));
+  const signal = createSignal({
+    visible: () => document.visibilityState !== 'hidden', pending: () => { let t = null; for (const w of way) if (t == null || w.at < t) t = w.at; return t; }, due: () => { const g = G(), d = g && dueOf(g); return d == null || !Number.isFinite(d) ? null : d - (serverNow() - Date.now()); },
+    ask: () => dbUpdate(dbRef(`rooms/${st.code}/presence/${st.uid}`), { lastSeen: serverTimestamp() }),
+    again: () => { died = way.size ? W : died; body.classList.add('bl-own-line'); for (const w of way) expectRefusal(w.path, 'borderline: an answer that waited for its line', 120_000, 'late-round'); goOffline(); goOnline(); },
+    async back() {
+      const w = died; if (w) { await w.end; if (!sure.has(w.k) || sure.get(w.k) !== w.a) await read(w); } died = null; if (gone) return null; setTimeout(() => { if (last() && !signal.dead) body.classList.remove('bl-own-line'); }, 4500);
+      return !w || !some(w.a) ? null : !sure.has(w.k) ? 'answer' : sure.get(w.k) !== w.a ? 'change' : null;
+    },
+    count: () => { import('../../errlog.js').then(m => m.countQuiet('line-dead')).catch(() => {}); },
+  });
   const here = () => { const g = G(); if (g.phase !== 'ready') return; const p = `rooms/${st.code}/${NODE}/${g.matchId}/ready/${st.uid}`; put({ [p]: true }, p, true); };
   const mine = k => { if (sent.has(k)) return { a: sent.get(k) }; const g = G(), l = Number(g.k) === k && live(), v = l && l.my_picks; return v && v.a != null ? { a: v.a } : null; };
   const tell = v => { if (!last()) return; const m = v ? id() : null; if (globalThis.__blTell === m) return; globalThis.__blTell = m; setState({}); };      // (the chat's lock reads it: metas.js)
@@ -59,7 +74,7 @@ export function createView() {
     }
     if (g.phase === 'final') { showFinal(true); return; }      // (a refresh: told already)
     const people = Object.keys(g.participants).map(uid => ({ uid, name: ((st.players || {})[uid] || {}).name || (g.names || {})[uid], color: colorHex(((st.players || {})[uid] || {}).color) }));
-    M = mountMatch(host, { me: st.uid, people, game: G, online, done: () => (live() || none).done, ready: () => (live() || none).ready, mine, may: () => !fixed, knows: k => sent.has(k) || Number(G().k) !== k || G().phase !== 'play' || !!live(), lock, here, skew: () => serverNow() - Date.now() }, { onTell: tell, stage: { sound: sounds(), paintOn: body, onGold: gold } });
+    M = mountMatch(host, { me: st.uid, people, game: G, online, done: () => (live() || none).done, ready: () => (live() || none).ready, mine, may: () => !fixed, knows: k => sent.has(k) || Number(G().k) !== k || G().phase !== 'play' || !!live(), lock, here, signal, skew: () => serverNow() - Date.now() }, { onTell: tell, stage: { sound: sounds(), paintOn: body, onGold: gold } });
     paintOn(M.look); if (TEST) globalThis.__blRoom = { M, stage: M.stage, view: api };
   }
   function showFinal(all = false) {
@@ -74,8 +89,8 @@ export function createView() {
       if (st.game.phase === 'final' && st.game.mode !== 'solo') showFinal();
     },
     unmount() {
-      gone = true; if (final) final.destroy(); if (M) M.destroy(); if (solo) solo.dispose(); if (sfx) sfx.quiet();
-      if (last()) { if (globalThis.__blTell) globalThis.__blTell = null; body.classList.remove('bl-in-room', 'bl-gold', 'bl-over-now'); for (const k of look ? Object.keys(cssOf(look)) : []) body.style.removeProperty(k); if (TEST) delete globalThis.__blRoom; } if (host) host.remove();
+      gone = true; signal.end(); if (final) final.destroy(); if (M) M.destroy(); if (solo) solo.dispose(); if (sfx) sfx.quiet();
+      if (last()) { if (globalThis.__blTell) globalThis.__blTell = null; body.classList.remove('bl-in-room', 'bl-gold', 'bl-over-now', 'bl-own-line'); for (const k of look ? Object.keys(cssOf(look)) : []) body.style.removeProperty(k); if (TEST) delete globalThis.__blRoom; } if (host) host.remove();
     },
   };
   return api;
