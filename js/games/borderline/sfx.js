@@ -1,8 +1,4 @@
-// BORDERLINE — THE PLAYER (docs/borderline.md "THE SOUND"; the numbers: mix.js; what plays when: sound.js). NOT a second audio system: every sound is a buffer source on THE SITE's one
-// AudioContext (docs/audio.md): a sound → its own gain → a limiter → the trim → THE CEILING → the console's SFX bus (its slider, its one mute, its leave cut).
-//   LOADED   fetched + decoded ahead, off the live context: nothing is fetched or decoded once a run is on
-//   LOCKED / MUTED / OFF / AWAY / A MISSING FILE = a play is a no-op that queues NOTHING · LEAVING, a skip, a hidden page = everything stops, what was still to come too
-// Audio is POLISH: nothing here throws, the game never asks.
+// BORDERLINE — THE PLAYER (docs/borderline.md "THE SOUND"; the numbers: mix.js; what plays when: sound.js), on THE SITE's one AudioContext (docs/audio.md): a sound → its own gain → a limiter → the trim → THE CEILING → the console's SFX bus (its slider, its one mute, its leave cut).
 import { getContext, getSfxBus, isUnlocked, onRebuild, onUnlock, onHush } from '../../audio/engine.js';
 import { settings } from '../../audio/settings.js';
 import { leadIn } from '../../audio/sfx-kit.js';
@@ -18,7 +14,7 @@ const ENGINE = { getContext, getSfxBus, isUnlocked, onRebuild, onUnlock, onHush,
 /** decode one file's bytes on a context that never sounds */
 function offline() { const OAC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext, c = OAC ? new OAC(1, 1, 44100) : null; return c && (bytes => new Promise((ok, no) => { const p = c.decodeAudioData(bytes, ok, no); if (p && p.then) p.then(ok, no); })); }
 
-/** ONE PLAYER FOR THE PAGE: load() listens for good, so each visit only holds it; the newest hold sounds (docs/borderline.md) */
+/** ONE PLAYER A PAGE (load() listens for good); the newest hold sounds */
 let one = null, newest = 0;
 export function pageSfx(opts) {
   const s = one || (one = createSfx(opts)), my = ++newest, mine = () => my === newest; s.quiet();

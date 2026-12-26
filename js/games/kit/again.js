@@ -22,9 +22,8 @@ const endedAt = new Map();   // (matchId → the server's time its run ended on 
 /** JAYWALK — THE LOCKDOWN (B4): JAYWALK's tree is locked 35 min (room-logic.js#JW_PROOF_LOCK_MS — a LAZY chunk reads no new boot export:
  *  THE STALE-MODULE RULE; pinned equal by tests/jaywalk-lockdown.test.mjs) — the others' PROOF_LOCK_MS */
 export const JW_LOCK_MS = 2_100_000;
-// (THE HOTFIX PASS — THE REFUSED CLEAN-UP: `bl` is BORDERLINE's own; published rules may not have it yet, so a run of another game never asks about it)
+// (`bl` = BORDERLINE's own: another game's run never asks about it — docs/data-model.md THE WIPE)
 const blRuns = new Set();
-/** PURE: the proof nodes an old run may have written */
 export const nodesOf = (list, borderline) => list.filter(n => n !== 'bl' || borderline);
 const lockOf = new Map();   // (matchId → its game's lock)
 /** CITY F — A QUEUED REPORT's PROOF (PURE): the runs past the last KEEP_RUNS whose proof may go — NEVER one whose report is still in the
