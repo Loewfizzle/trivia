@@ -2,7 +2,7 @@
 // answer like people. The room's two corner buttons stand there so the header is as wide as it will be; they do nothing. The end: the scoreboard (match/podium.js) in a frame like the console's (js/ui/final.js needs the shop's room + database, which
 // never load here: the same pieces under the same names, `.crowned` after the same 2.5 s); REMATCH = the next match of the same room, ROOM = the lab's own page.
 // IT STANDS SOMEWHERE (?at=reveal: a country's answer with mixed picks · ?at=states: the five states being told · ?at=final: the scoreboard, a whole match played ahead of it): everybody's answers are made up here, the clock is moved by hand and stops
-// there. ?picks=one (all on one wrong button) | right (nobody misses) | tie (the first two end level) | none (nobody answers: all are level) · ?gone=1 (the last one leaves half-way) · ?tell=0 … 4 (which of the five states; 5: all are told).
+// there. ?picks=one (all on one wrong button) | right (nobody misses) | tie (the first two end level) | none (nobody answers: all are level) · ?gone=1 (the last one leaves half-way) · ?tell=0 … 4 (which of the five states; 5: all are told) · &mine=AR (the state this phone took for it).
 import { h, HTML, reducedMotion } from '../../ui/dom.js';
 import { colorHex } from '../../config.js';
 import { mountMatch } from './match/screen.js';
@@ -22,13 +22,13 @@ const NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 /** the console's own two buttons, without a life of their own */
 export function corners() { document.body.classList.add('bl-in-room'); return [h('div.menu-btn', { 'aria-hidden': 'true' }, h('span.mb-bars', h('i'), h('i'), h('i'))), h('div.music-btn', { 'aria-hidden': 'true', [HTML]: NOTE })]; }
 
-export function labRoom(app, { n, seed, what = null, look = null, stage = {}, onBack, at = null, picks = 'mix', gone = false, tell = 0 }) {
+export function labRoom(app, { n, seed, what = null, look = null, stage = {}, onBack, at = null, picks = 'mix', gone = false, tell = 0, mine = null }) {
   const people = PEOPLE.slice(0, n).map(([name, c], i) => ({ uid: `p${i}`, name: i ? name : 'BO', color: colorHex(c) })), me = 'p0', used = {}, none = {}; let R = null, M = null, last = 0, round = 0, box = null, from = 0;
   /** what player i says at step k when the page has to stand somewhere */
   function madeUp(g, i, k) {
     const D = deckOf(g), r = rng(`${g.seed} made ${i} ${k}`); if (k !== FIND_AT) { const w = askAt(D, k).right; if (picks === 'right') return w; if (picks === 'one') return (w + 1) % 4; if (at === 'final') return picks === 'tie' && i < 2 ? (k ? w : (w + 1) % 4) : r() < 0.9 - i * 0.07 ? w : (w + 1 + (r() * 3 | 0)) % 4; return (w + [0, 1, 0, 2, 1, 3, 1, 0][i]) % 4; }
     const S = M.stage.usaInfo().states, five = D.states.map(s => s.key), put = [...five]; if (picks === 'right' || (picks === 'tie' && i < 2)) return packPut(put);
-    five.forEach((key, j) => { if ((i + j) % 3 === 1 || (at === 'states' && j === tell && i % 4 !== 3)) { const near = Object.keys(S).filter(q => q !== key && !put.includes(q)).map(q => [q, Math.hypot(S[q].label[0] - S[key].label[0], S[q].label[1] - S[key].label[1]) + (S[q].ne === S[key].ne ? 0 : 9)]).sort((a, b) => a[1] - b[1]); put[j] = near[r() * 3 | 0][0]; } }); return packPut(put);
+    five.forEach((key, j) => { if ((i + j) % 3 === 1 || (at === 'states' && j === tell && i % 4 !== 3)) { const near = Object.keys(S).filter(q => q !== key && !put.includes(q)).map(q => [q, Math.hypot(S[q].label[0] - S[key].label[0], S[q].label[1] - S[key].label[1]) + (S[q].ne === S[key].ne ? 0 : 9)]).sort((a, b) => a[1] - b[1]); put[j] = near[r() * 3 | 0][0]; } }); if (mine && !i && at === 'states' && tell < 5) { const j = put.indexOf(mine); if (j >= 0) put[j] = put[tell]; put[tell] = mine; } return packPut(put);
   }
   const bots = t => { const g = R.game; for (let i = 1; i < n; i++) { const u = `p${i}`; if (g.phase === 'ready') { if (t > from + 300 + i * 170) R.ready[u] = true; } else if (g.phase === 'play' && !unsealed(g, NODE, g.k) && !(R.done[g.k] || none)[u]) { if (!R.online[u] || (at && picks === 'none')) continue; const b = at ? { ms: 300 + i * 90, a: madeUp(g, i, g.k) } : botAnswer(g, u, i - 1, g.k); if (t >= g.at + b.ms) R.lock(u, g.k, b.a, t); } } };
   function tick(t) { if (at && !(M && M.stage.loaded())) return; /* (the room waits at the opener for ALL the maps: a slow phone would be past the first country, and lands in the middle without the rest) */ if (!last) from = last = t; if (t - last < 250) return; last = t; bots(t); R.tick(t); if (R.game.phase === 'final' && !box) end(); }

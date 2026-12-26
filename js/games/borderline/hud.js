@@ -32,7 +32,9 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   const tags = { name: tag('name'), pick: tag('pick'), city: tag('city'), wrong: tag('wrong') }; for (let i = 0; i < 5; i++) { tags[`p${i}`] = tag('pick'); tags[`s${i}`] = tag('state'); }
   // THE NEIGHBOURS' NAMES: four sets (nothing picked wrong, each of the three wrong ones), written while the question is on — so the reveal only turns one of them up
   const nears = [0, 1, 2, 3].map(() => h('div.bl-near', [0, 1, 2, 3].map(() => h('b')))), pen = document.createElement('canvas').getContext('2d'), wideOf = new Map(), sizes = new Map();
-  const map = h('div.bl-tags', { 'aria-hidden': 'true' }, nears, Object.values(tags).map(t => t.el)), over = h('div.bl-over');
+  /** the thin line from a wrong pick's name into its state (america.js): its two ends and the dot */
+  const wire = h('i.bl-pick-line'), dot = h('i.bl-pick-dot'); let wired = '', ends = null;
+  const map = h('div.bl-tags', { 'aria-hidden': 'true' }, wire, dot, nears, Object.values(tags).map(t => t.el)), over = h('div.bl-over');
   // (THE NORTHEAST'S BOX: its little place on the big map · its frame, four lines that only ever move + stretch · the mark that says it opens · the X that shuts it)
   const little = h('div.bl-little', { 'aria-hidden': 'true' }), lines = ['t', 'r', 'b', 'l'].map(k => h(`i.bl-line.is-${k}`, { 'aria-hidden': 'true' })), grow = h('i.bl-grow', { 'aria-hidden': 'true', [HTML]: GROW_ }), shut = h('button.bl-shut', { type: 'button', 'aria-label': 'Close the Northeast', onclick: tap(onShut), [HTML]: SHUT_ }); over.append(little, ...lines, grow, shut);
   const shade = h('div.bl-shade'), low = h('div.bl-shade.is-low'), el = h('div.bl-hud', shade, low, h('div.bl-scrim'), over, ring, map, head, where, panel, title, end, said);
@@ -137,8 +139,15 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     nearOn(i) { nears.forEach((e, k) => { set(e, 'is-on', k === i); if (k !== i) e.style.opacity = ''; }); this.nearAt = i; this.nearWas = false; },
     nearBy(v) { const e = nears[this.nearAt]; if (!e) return; if (v <= 0) { if (this.nearWas) this.nearOn(-1); return; } this.nearWas = true; const o = v.toFixed(3); if (e.style.opacity !== o) e.style.opacity = o; },
     /** a name steps back for a moment (it keeps its place) */
+    /** the ground the line and its dot take, as boxes: nobody's tag stands on it (a match) */
+    wireBoxes() { if (!ends) return []; const [a, b, c, d] = ends, n = Math.ceil(Math.hypot(c - a, d - b) / 6), out = [[c - 5, d - 5, c + 5, d + 5]]; for (let i = 0; i < n; i++) { const x = a + (c - a) * (i + 0.5) / n, y = b + (d - b) * (i + 0.5) / n; out.push([x - 4, y - 4, x + 4, y + 4]); } return out; },
+    /** the line [x, y, x, y] and its dot; `id` = which one: a new one fades in once its name has landed; null = away */
+    pickLine(l, id) {
+      const was = wired; wired = l ? id : ''; if (was === wired) return; ends = l; for (const e of [wire, dot]) set(e, 'is-on', !!l); if (!l) return; const dx = l[2] - l[0], dy = l[3] - l[1];
+      wire.style.width = `${Math.hypot(dx, dy).toFixed(1)}px`; wire.style.transform = `translate(${l[0].toFixed(1)}px, ${l[1].toFixed(1)}px) rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`; dot.style.transform = `translate(${l[2].toFixed(1)}px, ${l[3].toFixed(1)}px)`; if (wire.animate) for (const e of [wire, dot]) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 180, fill: 'backwards' });
+    },
     away(k, on) { set(tags[k].el, 'is-away', on); },
-    tagsOff(list = Object.keys(tags)) { this.nearOn(-1); for (const k of list) if (tags[k].on) this.tag(k, null); },
+    tagsOff(list = Object.keys(tags)) { this.nearOn(-1); this.pickLine(null); for (const k of list) if (tags[k].on) this.tag(k, null); },
     place(k, xy, w, below) { const t = tags[k]; if (!t.on) return; if (!xy) { t.x = null; t.el.style.transform = 'translate(-999px, 0)'; return; } const half = t.w / 2 + 8, x = Math.max(half, Math.min(w - half, xy[0])); t.x = x; t.y = xy[1]; t.el.style.transform = `translate(${x.toFixed(1)}px, ${xy[1].toFixed(1)}px)`; t.el.style.setProperty('--dx', `${(xy[0] - x).toFixed(1)}px`); if (t.below !== below) { t.below = below; set(t.el, 'is-below', !!below); } },
   };
 }

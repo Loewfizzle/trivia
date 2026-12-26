@@ -61,7 +61,7 @@ export function createStage(app, o = {}) {
   /** a frame goes by, and more while something moves: what is made ahead is made in the quiet moments (the opener, a question) */
   const rest = async () => { do { await new Promise(r => requestAnimationFrame(r)); if (dead) throw new Error('gone'); } while (!hold && run && !['open', 'q', 'held', 'tell', 'end'].includes(run.phase)); };
   /** America: its files, its things on the GPU, its layout at this size — all of it long before the flight there */
-  async function fetchUsa() { if (A) return; usaP ||= loadUsa().then(async u => { if (dead) return; const F = await G.land(u, rest); usa = u; A = createAmerica({ usa: u, F, G, hud, now, calm, snd, lines: outlines(u.info, u.sheets) }); A.fit(view); }); const p = usaP; try { await p; } catch (e) { usaP = null; throw e; } }
+  async function fetchUsa() { if (A) return; usaP ||= loadUsa().then(async u => { if (dead) return; const F = await G.land(u, rest); usa = u; A = createAmerica({ usa: u, F, G, hud, now, calm, snd, lines: outlines(u.info, u.sheets), aside: !!o.aside }); A.fit(view); }); const p = usaP; try { await p; } catch (e) { usaP = null; throw e; } }
   let drawn = false;
   /** … and drawn once, unseen, in a quiet moment: its first real frame is no hitch */
   const readyUsa = async () => { await sure(fetchUsa); if (dead || !A || drawn) return; drawn = true; await rest(); if (!flatOn()) A.warm(pose, show); };

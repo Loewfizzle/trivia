@@ -5,17 +5,18 @@ import { gaps } from './casino.js';
 import { stateNow, shownOf, toldAt } from './stop.js';
 import { stateBy } from './states.js';
 import { smooth, clamp, lerp } from './camera.js';
+import { createGround, placePick } from './pick-spot.js';
 
 const KEYS = ['lift', 'fill', 'lit', 'pick', 'pale', 'flash'], spring = u => { u = clamp(u); return 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; };
-/** createAmerica({ usa (maps.js#loadUsa), F (flat.js), G (globe.js), hud, now, calm, snd, lines (table.js#outlines) }) */
-export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
+/** createAmerica({ usa (maps.js#loadUsa), F (flat.js), G (globe.js), hud, now, calm, snd, lines (table.js#outlines), aside (the name of a wrong pick keeps off the asked state: pick-spot.js; false: as it was before Dec 26) }) */
+export function createAmerica({ usa, F, G, hud, now, calm, snd, lines, aside = true }) {
   const C = Array.from({ length: 51 }, () => KEYS.map(() => ({ v: 0, a: 0, b: 0, at: 0, ms: 0, e: smooth }))), idOf = key => usa.info.states[key].id, show = { show: 1, cur: 0, cap: [0, 0], from: [0, 0], heart: [0, 0] };
   const to = (key, k, b, ms = 0, wait = 0, e = smooth) => { const c = C[idOf(key)][KEYS.indexOf(k)]; c.a = c.v; c.b = b; c.at = now() + wait; c.ms = calm ? Math.min(ms, 200) : ms; c.e = e; if (!ms && !wait) c.v = b; };
   const api = { L: null, live: null, lines, edge: 0.95, look: show, close: 0, open: 0, eight: 0 };      // (close: the lens is open · open: the Northeast's box is · eight: in it the eight small ones stand out, 0 … 1)
   let plated = false, jobs = [], run = null, hov = null, shown = 0, path = [], hopAt = 0, hops = [0], lastHop = -1;
   const flash = (key, v = 1) => { to(key, 'lit', v, 0); }, dim = (key, ms = 260) => to(key, 'lit', 0, ms);
   /** the table at this size */
-  api.fit = view => { rooms.clear(); spots.clear(); edges.clear(); jobs = []; api.L = api.live = layout(usa.info, view); F.lay(api.L); hud.lay(api.L); const m = api.L.pose; show.heart = [m.px, m.py - 0.05]; show.from = [m.px, m.py + 0.02]; };
+  api.fit = view => { rooms.clear(); spots.clear(); edges.clear(); grounds.clear(); placed_.clear(); jobs = []; api.L = api.live = layout(usa.info, view); F.lay(api.L); hud.lay(api.L); const m = api.L.pose; show.heart = [m.px, m.py - 0.05]; show.from = [m.px, m.py + 0.02]; };
   api.clear = () => { for (const c of C) for (const x of c) Object.assign(x, { v: 0, a: 0, b: 0 }); hov = null; run = null; jobs = []; shown = 0; show.cur = 0; path = []; };
   api.begin = r => { api.clear(); run = r; };
   /** a run that is taken up in the middle: the map as that step found it, at once (nothing told again, nothing heard) */
@@ -53,9 +54,10 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   /** all of them, now: five true states, the last one heard */
   /** A MISS IN THE NORTHEAST IS TOLD IN THE OPEN BOX: is that the one on now (the true state and the picked one both stand on its sheet; two shapes of 12 pt side by side read at no size of the small one)? `on`: it is open
    *  already, and the next one is of the Northeast too: it stays */
+  const inOpen = (a, b) => { const whole = k => { const p = shown_[k] && project(api.L.open, inBox(k)); return !!p && within(api.L.open.frame, p[0], p[1], -24); }; return !!(usa.info.states[a].ne || usa.info.states[b].ne) && whole(a) && whole(b); };
   api.wide = (r, t, on) => {
-    const i = shownOf(r, t) - 1, s = r.states[i]; if (!s || t - r.at >= toldAt(r, r.states.length)) return false; const pick = r.find.put[i], ne = k => usa.info.states[k].ne, whole = k => { const F_ = api.L.open.frame, p = shown_[k] && project(api.L.open, inBox(k)); return !!p && within(F_, p[0], p[1], -24); };
-    return (!r.smarks[i][0] && !!pick && (ne(s.key) || ne(pick)) && whole(s.key) && whole(pick)) || (on && !!r.smarks[i][0] && !!ne(s.key));
+    const i = shownOf(r, t) - 1, s = r.states[i]; if (!s || t - r.at >= toldAt(r, r.states.length)) return false; const pick = r.find.put[i], ne = k => usa.info.states[k].ne;
+    return (!r.smarks[i][0] && !!pick && inOpen(s.key, pick)) || (on && !!r.smarks[i][0] && !!ne(s.key));
   };
   api.showAll = r => { const n = r.states.length; while (shown < n) { reveal(r, shown, shown < n - 1); shown++; } pickOff(r, n - 1); rest(r); };
 
@@ -102,12 +104,15 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   function half(key, t, other, Q) { const id = `${key} ${t.w} ${t.hh} by ${other}`; if (!spots.has(id)) spots.set(id, spotsOf(key, t, Q, other)); return spots.get(id); }
   /** AHEAD OF THE ANSWERS (from LOCK IN on, one small piece a frame): where the names of the ones that were mixed up will stand — worked out in the frame that shows them it would be a hitch */
   api.ahead = r => {
-    jobs = []; r.states.forEach((s, i) => {
+    jobs = []; if (aside) {
+      plated = hud.plated(); const slow = g => () => { if (!g.next().done) jobs.unshift(slow(g)); }; r.states.forEach((s, i) => { const on = r.find.put[i]; if (!on || on === s.key) return; jobs.push(() => { hud.tag(`p${i}`, stateBy(on).name, 'your pick', usa.info.states[on].ne ? 'little' : ''); hud.tag(`p${i}`, null); hud.sizeOf(`s${i}`, s.name); }, () => jobs.unshift(slow(placeOne(r, i)))); });
+      if (jobs.length) jobs.unshift(() => {}, () => {});
+    } else r.states.forEach((s, i) => {
       const on = r.find.put[i]; if (!on || on === s.key || !shown_[on]) return; const S = api.L, O = api.L.open, T = hud.tags; jobs.push(() => { hud.tag(`p${i}`, stateBy(on).name, 'your pick', usa.info.states[on].ne ? 'little' : ''); hud.tag(`p${i}`, null); });
       for (const Q of [O, S]) for (const k of [s.key, on]) if (shown_[k]) jobs.push(() => edgeOf(k, Q)); const own = [[on, `p${i}`], [s.key, `s${i}`]];
       if (shown_[s.key]) jobs.push(() => half(s.key, T[`s${i}`], on, O), () => half(on, T[`p${i}`], s.key, O), () => pairOf(s.key, T[`s${i}`], on, T[`p${i}`], O)); for (const [k, t] of own) if (usa.info.states[k].ne) jobs.push(() => spotOf(k, T[t], S));
     });
-    if (!jobs.length) return; jobs.unshift(() => {}, () => {});      // (LOCK IN's own two frames have enough to do) — and the others that stand in the box have their place in the open one too
+    if (!jobs.length) return; if (!aside) jobs.unshift(() => {}, () => {});      // (LOCK IN's own two frames have enough to do) — and the others that stand in the box have their place in the open one too
     r.states.forEach((s, i) => { for (const k of new Set([r.find.put[i], s.key])) if (k && shown_[k]) jobs.push(() => spotOf(k, hud.tags[`s${i}`], api.L.open)); });
   };
   function spotsOf(key, t, Q, other = null) {
@@ -138,23 +143,57 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   }
   /** the box zoomed: a name beside its state stays beside it as that grows (`d`: how far off it stood, `half`: half the name) — a state outside the frame has none */
   const wide = (d, half, Z) => d + Math.sign(d) * Math.max(0, Math.abs(d) - half) * (Z - 1);
+  /**
+   * THE NAME OF A WRONG PICK (`aside`: pick-spot.js): on its state or beside it, never on the asked state nor on its name, with a line into its state if it stands off it. Three pictures: the map ('main'), the Northeast's small box ('box'), the open
+   * one ('open': there the asked state's name is placed with it, as in pairOf). It hangs on the asked state, on the ones that wait and on those told before → { at, line, name: the asked one's middle in the open box }, kept
+   */
+  const grounds = new Map(), placed_ = new Map(), groundOf = kind => { if (!grounds.has(kind)) grounds.set(kind, createGround({ Q: kind === 'open' ? api.L.open : api.L, sheets: kind === 'main' ? ['main', 'ak', 'hi'] : ['ne'], lines, put: api.L.put, big: kind === 'open' })); return grounds.get(kind); };
+  const MOVES = [10, -10, 18, -18, 26, -26, 34, -34].flatMap(d => [[d, 0], [d, 6], [d, -6]]).concat([[0, 9], [0, -9]]), kindOf = (asked, on) => (inOpen(asked, on) ? 'open' : usa.info.states[on].ne ? 'box' : 'main'), box_ = (x, y, t) => [x - t.w / 2, y - t.hh / 2, x + t.w / 2, y + t.hh / 2];
+  /** where a state's own name stands, the map at rest (api.labels says the same, a frame at a time) → its box, or null: it is not in that picture */
+  function nameAt(key, t, kind, view) {
+    const s = usa.info.states[key], L = api.L; if (!t.w) return null; if (kind !== 'main' || s.ne) { const Q = kind === 'open' ? L.open : L; if (!shown_[key] || (kind === 'main') || (kind === 'box' && !s.ne)) return null; const p = project(Q, inBox(key), HIGH * (kind === 'open' ? 1 - LOWER : 1)), d = spotOf(key, t, Q); return within(Q.frame, p[0], p[1]) ? box_(p[0] + d[0], p[1] + d[1], t) : null; }
+    const side = roomOf(key, t, view, false), at_ = p => project(L, onTable(L.put[s.sheet], p), HIGH), p = side ? near(boxAt(key, at_), side, t.w, t.hh) : at_(s.label); return box_(clamp(p[0], t.w / 2 + 8, view.w - t.w / 2 - 8), clamp(p[1], view.top + t.hh / 2 + 4, view.bottom - t.hh / 2 - 2), t);
+  }
+  const pickId = (r, i) => { const T = hud.tags, a = T[`s${i}`], p = T[`p${i}`]; return `${r.states[i].key} ${a.w} ${a.hh} ${r.find.put[i]} ${p.w} ${p.hh} ${r.find.put.slice(i + 1)} ${r.states.slice(0, i).map(q => q.key)} ${plated}`; };
+  function* placeOne(r, i) {
+    const id = pickId(r, i); if (placed_.has(id)) return placed_.get(id); const T = hud.tags, view = api.L.view, asked = r.states[i].key, pick = r.find.put[i], kind = kindOf(asked, pick), Q = kind === 'open' ? api.L.open : api.L, F_ = Q.frame, tA = { w: T[`s${i}`].w, hh: T[`s${i}`].hh }, tP = { w: T[`p${i}`].w, hh: T[`p${i}`].hh }, g = groundOf(kind);
+    if (!grounds.get(`${kind} ready`)) { let n = 0; for (const k of g.keys) { g.cells(k, false); if (++n % 5 === 0) yield; } g.land(); grounds.set(`${kind} ready`, true); yield; }
+    const waits = r.find.put.slice(i + 1).filter(k => k && k !== asked && k !== pick && g.has(k)), told = r.states.slice(0, i).map(q => q.key).filter(k => k !== pick && g.has(k)), others = []; for (let j = 0; j < r.states.length; j++) if (j !== i) { const k = j < i ? r.states[j].key : r.find.put[j], [w, hh] = k ? hud.sizeOf(`s${j}`, r.states[j].name) : [0, 0], b = k && k !== asked && k !== pick ? nameAt(k, { w, hh }, kind === 'open' ? kind : usa.info.states[k].ne ? 'box' : 'main', view) : null; if (b) others.push({ k: `s${j}`, x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, w, h: hh }); }
+    partAway(others, plated ? 11 : 3, plated ? 11 : 1); const names = others.map(q => [q.x - q.w / 2, q.y - q.h / 2, q.x + q.w / 2, q.y + q.h / 2]);
+    const mark = kind === 'open' ? CLOSE + 12 : MARK + 8, corner = [F_.x + F_.w - mark, F_.y + F_.h - mark, F_.x + F_.w, F_.y + F_.h], inFrame = [F_.x + 3, F_.y + 3, F_.x + F_.w - 3, F_.y + F_.h - 3], put = api.L.put, s = usa.info.states[pick], label = project(Q, onTable(put[kind === 'main' ? s.sheet : 'ne'], s.label));
+    const o = { g, t: tP, pick, asked, label, plated, waits, told, names, bounds: kind === 'main' ? [8, view.top + 4, view.w - 8, view.bottom - 2] : inFrame, shut: kind === 'main' ? [[F_.x - 4, F_.y - 4, F_.x + F_.w + 8, F_.y + F_.h + 8]] : [corner] }; let best = null;
+    if (kind !== 'open') { const b = nameAt(asked, tA, kind, view); best = yield* placePick({ ...o, name: b });
+      // (the asked state's own name lies over all that is to be seen of the picked one — VIRGINIA over West Virginia: it moves along its own state until the line has somewhere to end)
+      if (b && (!best || best.bare)) for (const [dx, dy] of MOVES) { const at = [(b[0] + b[2]) / 2 + dx, (b[1] + b[3]) / 2 + dy], n_ = box_(at[0], at[1], tA); if (n_[0] < 8 || n_[2] > view.w - 8 || n_[1] < view.top + 4 || !api.isOn(asked, at[0], at[1])) continue; const q = yield* placePick({ ...o, name: n_ }); if (q && !q.bare) { best = { ...q, name: at }; break; } } }
+    else {
+      const spots_ = half(asked, tA, pick, Q).filter(p => p.at[1] > F_.y).sort((a, b) => a.cost - b.cost); yield; for (const p of spots_.slice(0, 6)) { if (best && p.cost >= best.sum) break; const q = yield* placePick({ ...o, name: box_(p.at[0], p.at[1], tA) }); if (q && (!best || p.cost + q.cost < best.sum)) best = { ...q, name: p.at, sum: p.cost + q.cost }; }
+    }
+    placed_.set(id, best && { ...best, kind }); return placed_.get(id);
+  }
+  const placeNow = (r, i) => { const id = pickId(r, i); if (!placed_.has(id)) { const g = placeOne(r, i); while (!g.next().done); } return placed_.get(id); };
+  /** in the open box, how far the two names stand from their states' name-places (on the way there they ride along) */
+  const offOf = (r, i, R_) => { const O = api.L.open, a = project(O, inBox(r.states[i].key), HIGH * (1 - LOWER)), b = project(O, inBox(r.find.put[i])); return [[R_.name[0] - a[0], R_.name[1] - a[1]], [R_.at[0] - b[0], R_.at[1] - b[1]]]; };
+  api.pickSpot = placeNow; api.opens = inOpen;
+  /** two names that would meet step apart, up and down: two of a kind both, a wrong pick's alone from a state's own */
+  function partAway(firm, gx, gy) { for (let n = 0; n < 8; n++) for (let i = 0; i < firm.length; i++) for (let j = i + 1; j < firm.length; j++) { const a = firm[i], b = firm[j], dx = (a.w + b.w) / 2 + gx - Math.abs(a.x - b.x), dy = (a.h + b.h) / 2 + gy - Math.abs(a.y - b.y); if (dx > 0 && dy > 0) { const s = a.y <= b.y ? -1 : 1, by = a.k[0] === b.k[0] ? 0.5 : a.k[0] === 'p' ? 1 : 0; a.y += s * dy * by; b.y -= s * dy * (1 - by); } } }
   /** the names on the map: each over its own state (or beside it); two that would meet step apart. With the lens open only the big map's own names stay */
   api.labels = (r, G_, view) => {
     const tg = hud.tags; if (['find', 'fheld', 'show', 'fask'].includes(r.phase)) {
-      const list = [], e = api.open; for (let i = 0; i < r.states.length; i++) for (const k of [`s${i}`, `p${i}`]) if (tg[k].on) {
-        const key = k[0] === 's' ? api.at[i] : r.find.put[i], S_ = key && usa.info.states[key], t = tg[k]; let p = null, F_ = null;
+      const list = [], e = api.open; let wire = null, wired = ''; for (let i = 0; i < r.states.length; i++) for (const k of [`s${i}`, `p${i}`]) if (tg[k].on) {
+        const key = k[0] === 's' ? api.at[i] : r.find.put[i], S_ = key && usa.info.states[key], t = tg[k]; let p = null, F_ = null; const R_ = aside && r.phase === 'show' && tg[`p${i}`].on ? placeNow(r, i) : null, set = !!R_ && api.close <= 0.02 && (R_.kind === 'open' ? e >= 1 && api.live.pt / api.L.open.pt < 1.01 && !!(k[0] === 'p' || R_.name) : e <= 0 && !!(k[0] === 'p' || R_.name));
+        if (set) { p = k[0] === 'p' ? R_.at : R_.name; F_ = R_.kind === 'main' ? null : R_.kind === 'open' ? api.L.open.frame : api.L.frame; if (k[0] === 'p' && R_.line) { wire = R_.line; wired = `${i} ${R_.line}`; } } else
         if (key && (S_.ne || (e > 0.02 && shown_[key]))) {      // (on the Northeast's sheet: in its box, wherever that stands now)
-          if (api.close <= 0.02 || e > 0) { const a = boxAtNow(key), Z = e >= 1 ? api.live.pt / api.L.open.pt : 1, s = S_.ne ? spotOf(key, t, api.L) : [0, 0], i_ = tg[`p${i}`].on && r.find.put[i], pair = e > 0 && i_ && api.at[i] && shown_[i_] && shown_[api.at[i]] ? pairOf(api.at[i], tg[`s${i}`], i_, tg[`p${i}`], api.L.open) : null, b = pair ? pair[k[0] === 's' ? 0 : 1] : spotOf(key, t, api.L.open); p = [a[0] + lerp(s[0], wide(b[0], t.w / 2, Z), e), a[1] + lerp(s[1], wide(b[1], t.hh / 2, Z), e)]; const W_ = api.pane || api.L.frame; if (Z > 1.01) p = within(W_, a[0], a[1]) ? [clamp(p[0], W_.x + t.w / 2 + 3, W_.x + W_.w - t.w / 2 - 3), clamp(p[1], W_.y + t.hh / 2 + 3, W_.y + W_.h - t.hh / 2 - 3)] : null; else if (!S_.ne && !within(W_, p[0], p[1])) p = null; F_ = S_.ne ? W_ : null; }
+          if (api.close <= 0.02 || e > 0) { const a = boxAtNow(key), Z = e >= 1 ? api.live.pt / api.L.open.pt : 1, s = S_.ne ? spotOf(key, t, api.L) : [0, 0], i_ = tg[`p${i}`].on && r.find.put[i], pair = R_ && R_.kind === 'open' ? offOf(r, i, R_) : e > 0 && i_ && api.at[i] && shown_[i_] && shown_[api.at[i]] ? pairOf(api.at[i], tg[`s${i}`], i_, tg[`p${i}`], api.L.open) : null, b = pair ? pair[k[0] === 's' ? 0 : 1] : spotOf(key, t, api.L.open); p = [a[0] + lerp(s[0], wide(b[0], t.w / 2, Z), e), a[1] + lerp(s[1], wide(b[1], t.hh / 2, Z), e)]; const W_ = api.pane || api.L.frame; if (Z > 1.01) p = within(W_, a[0], a[1]) ? [clamp(p[0], W_.x + t.w / 2 + 3, W_.x + W_.w - t.w / 2 - 3), clamp(p[1], W_.y + t.hh / 2 + 3, W_.y + W_.h - t.hh / 2 - 3)] : null; else if (!S_.ne && !within(W_, p[0], p[1])) p = null; F_ = S_.ne ? W_ : null; }
         } else if (key && !(api.close > 0.02 && S_.sheet !== 'main') && e < 0.02) { const side = roomOf(key, t, view, k[0] === 'p'), B = side && boxAt(key, p_ => at(key, p_, 1)); p = B ? near(B, side, t.w, t.hh) : at(key, null, 1); }
         if (p && api.close > 0.02 && !e && (p[0] < 8 || p[0] > view.w - 8 || p[1] < view.top + 6 || p[1] > view.bottom - 6)) p = null;
         if (!p) hud.place(k, null, view.w); else list.push({ k, F: F_, x: Math.max(t.w / 2 + 6, Math.min(view.w - t.w / 2 - 6, p[0])), y: p[1], w: t.w, h: t.hh });
       }
-      const part_ = (firm, gap) => { for (let n = 0; n < 8; n++) for (let i = 0; i < firm.length; i++) for (let j = i + 1; j < firm.length; j++) { const a = firm[i], b = firm[j], dx = (a.w + b.w) / 2 + (plated ? 11 : 3) - Math.abs(a.x - b.x), dy = (a.h + b.h) / 2 + (plated ? 11 : gap) - Math.abs(a.y - b.y); if (dx > 0 && dy > 0) { const s = a.y <= b.y ? -1 : 1, by = a.k[0] === b.k[0] ? 0.5 : a.k[0] === 'p' ? 1 : 0; a.y += s * dy * by; b.y -= s * dy * (1 - by); } } };
+      const part_ = (firm, gap) => partAway(firm, plated ? 11 : 3, plated ? 11 : gap);
       // (while a miss is told, the names that still wait keep apart as they stood, and those that would touch its two names step back)
-      const told = list.filter(q => list.some(p => p.k[0] === 'p' && p.k[1] === q.k[1])), waits = told.length ? list.filter(q => !told.includes(q)) : []; part_(waits, 1);
-      for (let i = 0; i < r.states.length; i++) { const q = waits.find(w_ => w_.k === `s${i}`); hud.away(`s${i}`, !!q && told.some(t => Math.abs(t.x - q.x) < (t.w + q.w) / 2 + 3 && Math.abs(t.y - q.y) < (t.h + q.h) / 2 + 3)); }
+      const told = list.filter(q => list.some(p => p.k[0] === 'p' && p.k[1] === q.k[1])), waits = told.length ? list.filter(q => !told.includes(q)) : []; part_(waits, 1); const air = aside && plated ? 8 : 3;      // (a name's plate stands 5 pt out)
+      for (let i = 0; i < r.states.length; i++) { const q = waits.find(w_ => w_.k === `s${i}`); hud.away(`s${i}`, !!q && told.some(t => Math.abs(t.x - q.x) < (t.w + q.w) / 2 + air && Math.abs(t.y - q.y) < (t.h + q.h) / 2 + air)); }
       part_(told.length ? told : list, told.length ? 6 : 1);
-      for (const q of list) hud.place(q.k, [q.x, Math.max(view.top + q.h / 2 + 4, Math.min(view.bottom - q.h / 2 - 2, q.y))], view.w); return;
+      for (const q of list) hud.place(q.k, [q.x, Math.max(view.top + q.h / 2 + 4, Math.min(view.bottom - q.h / 2 - 2, q.y))], view.w); hud.pickLine(wire, wired); return;
     }
     if (tg.city.on) { const s = stateNow(r), all = usa.info.cities[s.key], a = at(s.key, all[0].slice(1), 1), name = tg.wrong.on ? s.ask.choices[r.pick] : null, w_ = name ? at(s.key, all.find(c => c[0] === name).slice(1), 1) : null, up = !w_ || (a && a[1] <= w_[1]); hud.place('city', a, view.w, !up); if (name) hud.place('wrong', apart(a, w_), view.w, up); }
   };

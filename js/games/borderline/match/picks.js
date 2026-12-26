@@ -103,7 +103,7 @@ export function createPicks(stage, line, me, calm = false) {
   // ---- THE FIVE STATES
   const hide = () => { if (shown) { shown = false; ground.classList.remove('is-on'); } };
   function put(game, r, i) {
-    const A = stage.usa(), v = stage.view(), right = r.states[i].key, groups = onStates(game.res[FIND_AT], line, right, i, me), els = [], taken = [], wires = [], names = Object.values(hud.tags).filter(q => q.on && q.x != null).map(q => [q.x - q.w / 2 - 2, q.y - q.hh / 2 - 1, q.x + q.w / 2 + 2, q.y + q.hh / 2 + 1]);
+    const A = stage.usa(), v = stage.view(), right = r.states[i].key, groups = onStates(game.res[FIND_AT], line, right, i, me), els = [], taken = [], wires = [], names = Object.values(hud.tags).filter(q => q.on && q.x != null).map(q => [q.x - q.w / 2 - 2, q.y - q.hh / 2 - 1, q.x + q.w / 2 + 2, q.y + q.hh / 2 + 1]).concat(hud.wireBoxes());
     // (the ones that have room where they belong stand first; the others find their place round them)
     /** is a place on that state? (its box first: most places are far from it, and an outline has hundreds of corners) */
     const on = key => { const S = A.whereIs(key), b = S && S.box; return b ? (x, y) => x >= b[0] - 1 && x <= b[1] + 1 && y >= b[2] - 1 && y <= b[3] + 1 && A.isOn(key, x, y) : (x, y) => A.isOn(key, x, y); }, isOn = new Map([right, ...groups.map(q => q.key)].map(k => [k, on(k)]));

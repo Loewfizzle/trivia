@@ -82,10 +82,10 @@ test('WHO ELSE IS NAMED: after the choices and those next door, the nearest — 
   const r = run((x, y) => (Math.hypot(x - 0.5, y - 0.5) < 0.05 ? 1 : x > 0.62 && y > 0.4 && y < 0.6 ? 7 : y > 0.75 ? 2 : 0), { picks: [], wrong: [], next: [] }); assert.deepEqual(r.near[0].map(n => n.id), [7, 2]);
 });
 
-test('the answer\'s name and a country that was offered: with the switch it stands off that land, without it (the daily) nothing changes', () => {
+test('the answer\'s name and a country that was offered: with the switch it stands off that land, without it nothing changes; ONE SWITCH for the daily', () => {
   // (a page of cells: the answer in the middle, the pick all along its left, open sea on its right behind a strip where a neighbour's name would like to stand)
   const w = 134, h = 180, id = new Uint8Array(w * h); for (let j = 40; j < 140; j++) for (let i = 2; i < w - 2; i++) if (i < 60) id[j * w + i] = 2; else if (i < 74 && j > 70 && j < 104) id[j * w + i] = 1;
   const G = { w, h, y0: 0, id }, A = sums(G, 1), P = sums(G, 2), view = { w: w * CELL, h: h * CELL }, t = { sizes: [{ px: 34, w: 120, h: 34 }] }, near = [{ b: [74 * CELL, 60 * CELL, (w - 2) * CELL, 112 * CELL], worth: 1.6 }], run = aside => { const g = standOff(G, view, A, t, A.mid, { near, spare: [P], aside }); let q; do q = g.next(); while (!q.done); return q.value; }, on = n => P.in(Math.floor(n.b[0] / CELL), Math.floor(n.b[1] / CELL), Math.ceil(n.b[2] / CELL), Math.ceil(n.b[3] / CELL)) / ((n.b[2] - n.b[0]) * (n.b[3] - n.b[1]) / CELL / CELL);
   const off = run(false), aside = run(true); assert.ok(on(off) > 1 / 3, `without it the name lies on the pick (${on(off).toFixed(2)})`); assert.ok(on(aside) < 0.1, `with it, beside (${on(aside).toFixed(2)})`); assert.equal(aside.on, false);
-  assert.match(readFileSync(new URL('../js/games/borderline/names.js', import.meta.url), 'utf8'), /aside = false/); assert.doesNotMatch(readFileSync(new URL('../js/games/borderline/daily-run.js', import.meta.url), 'utf8'), /aside/, 'the daily never asks for it: its deck is built on today\'s places');
+  assert.match(readFileSync(new URL('../js/games/borderline/names.js', import.meta.url), 'utf8'), /aside = false/); const daily = readFileSync(new URL('../js/games/borderline/daily-run.js', import.meta.url), 'utf8'); assert.match(daily, /^export const DAILY_VIEW = (true|false);$/m); assert.equal(daily.match(/createStage\(/g).length, daily.match(/wider: DAILY_VIEW, aside: DAILY_VIEW/g).length, 'both of its stages (the run, a finished ticket) hang on the one switch');
 });

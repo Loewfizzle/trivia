@@ -7,6 +7,8 @@ import { NAMED } from '../api/_lib/borderline-near.js';
 import { GROUPS, TIERS, STOPS, clash, byKey, groupOf } from '../js/games/borderline/questions.js';
 import { STATES } from '../js/games/borderline/states.js';
 import { dayOf, dayNum } from '../js/core/streak.js';
+import { altPlays } from '../js/core/alt-pairs.js';
+import { createRun, start, step, answer, askOf, choose, tapState, lockIn, scoreOf } from '../js/games/borderline/stop.js';
 
 const SECRET = 'a'.repeat(64), FIRST = 'd20261228', N = 400;
 const deal = (secret = SECRET, n = N) => { let deck = null; const out = []; for (let i = 0; i < n; i++) { const day = dayOf(dayNum(FIRST) + 2 * i), d = dealDay(deck, day, secret); deck = JSON.parse(JSON.stringify(d.deck)); out.push({ day, set: d.set, deck }); } return out; };
@@ -53,4 +55,22 @@ test('a day already dealt never changes: asked again, or with another country li
 test('it takes the secret: another secret = another run; none = refused; the 32-bit generator of the lab is never used', () => {
   const b = deal('b'.repeat(64), 60), same = b.filter((d, i) => d.set.w[0].key === days[i].set.w[0].key).length; assert.ok(same < 12, `${same} of 60 days open with the same country`);
   assert.throws(() => dealDay(EMPTY, FIRST, '')); assert.ok(!/\brng\(|Math\.random/.test(readFileSync(new URL('../api/_lib/borderline-deck.js', import.meta.url), 'utf8').replace(/^\/\/.*$/gm, '')));
+});
+
+test('THE NAMES OF BOTH VIEWS (Dec 26: before and after the wider one): 1,000 playing days with each of five secrets: five countries, five states, no clash, nobody a reveal named comes up later in the run, every country within 40 games, none back within 10', () => {
+  const pairs = Object.values(NAMED).reduce((n, l) => n + l.split(' ').length, 0); assert.equal(pairs, 489); for (const [k, l] of Object.entries(NAMED)) for (const n of l.split(' ')) { assert.ok(byKey(k) && byKey(n), `${k}: ${n}`); assert.ok(!clash(byKey(k), byKey(n)), `${k} + ${n} are kept apart anyway`); }
+  for (const c of ['a', 'b', 'c', 'd', 'e']) {
+    const at = new Map(); let last = null; deal(c.repeat(64), 1000).forEach(({ set, day }, n) => {
+      assert.equal(new Set(set.w.map(s => s.key)).size, 5, day); assert.equal(new Set(set.s.map(s => s.key)).size, 5, day); set.w.forEach((a, i) => set.w.slice(i + 1).forEach(b => assert.ok(follows(byKey(a.key), byKey(b.key)), `${c} ${day}: ${a.key}, then ${b.key}`)));
+      for (const s of set.w) { if (at.has(s.key)) assert.ok(n - at.get(s.key) > 10, `${c} ${day}: ${s.key} after ${n - at.get(s.key)} games`); at.set(s.key, n); } if (n === 39) assert.equal(at.size, STOPS.length, `${c}: seen in 40 games`); last = day;
+    }); assert.ok(last);
+  }
+});
+
+test('ITS FIRST FIVE WEEKS, Dec 28 to Jan 31: every day it plays is dealt and played through to its end, all twenty right and all twenty wrong', () => {
+  const list = Array.from({ length: 35 }, (_, i) => dayOf(dayNum(FIRST) + i)).filter(d => altPlays('borderline', d)); assert.ok(list.length >= 17 && list[0] === FIRST, list.join()); let deck = null;
+  for (const day of list) { const d = dealDay(deck, day, SECRET); deck = JSON.parse(JSON.stringify(d.deck)); for (const good of [true, false]) {
+    const r = createRun(structuredClone({ stops: d.set.w, states: d.set.s }), 0); let t = 0; start(r, t); for (; r.phase !== 'end' && t < 600_000; t += 20) { step(r, t, () => true); if (r.phase === 'q' && t - r.at > 700) { const a = askOf(r); answer(r, good ? a.right : (a.right + 1) % 4, t); } if (r.phase === 'find' && t - r.at > 3000) { r.states.forEach((s, i) => { choose(r, i, t); tapState(r, r.states[good ? i : (i + 1) % 5].key, t); }); lockIn(r, t); } }
+    const s = scoreOf(r); assert.equal(r.phase, 'end', day); assert.equal(s.right, good ? 20 : 0, `${day}: ${s.right}`);
+  } }
 });

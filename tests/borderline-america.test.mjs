@@ -8,6 +8,7 @@ import { deal, dealStates, TIERS } from '../js/games/borderline/questions.js';
 import { createRun, step, start, answer, skip, askOf, stateNow, choose, tapState, lockIn, placed, shownOf, scoreOf, leftOf, clockOf, FIND, CLOCK, HOLD, EACH, toldAt, LONG } from '../js/games/borderline/stop.js';
 import { parseBin, sheetsOf } from '../js/games/borderline/maps.js';
 import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, within, MARK, CLOSE, PINS, apart, OWN } from '../js/games/borderline/table.js';
+import { createGround, placePick, DOT, HIDES } from '../js/games/borderline/pick-spot.js';
 import { LENS, ZOOM } from '../js/games/borderline/finger.js';
 import { eyeOf, spot } from '../js/games/borderline/camera.js';
 
@@ -143,4 +144,24 @@ test('the sheets\' own sums: off the table and on again', () => { const L = layo
 test('THE WRONG CITY always has its pin: one that would stand on the capital\'s steps aside, the way it lies, as far as it must and no farther', () => {
   assert.deepEqual(apart([100, 100], [160, 100]), [160, 100]); assert.deepEqual(apart([100, 100], [106, 100]), [100 + PINS, 100]); assert.deepEqual(apart([100, 100], [100, 97]), [100, 100 - PINS]);
   assert.deepEqual(apart([100, 100], [100, 100]), [100, 100 + PINS]); assert.equal(apart([1, 1], null), null); assert.deepEqual(apart(null, [5, 5]), [5, 5]);
+});
+
+test('"YOUR PICK" NEVER LIES ON THE ASKED STATE (Ben, Dec 26): every two neighbours on the big map, at every phone: off the asked state and off its name, whole on the page, clear of the box; off its state it has a line that ends in it, never over the asked one', () => {
+  const near = new Map(), on = (Q, key, x, y, up) => { let p = unproject(Q, x, y); if (up) { const q = project(Q, p, HIGH_); p = unproject(Q, 2 * x - q[0], 2 * y - q[1]); } p = offTable(Q.put.main, p); return away(own(key, 'main'), p[0], p[1]) < 0; }, HIGH_ = 0.034; let n = 0, wires = 0;
+  for (const v of [{ w: 402, h: 700, top: 56, bottom: 502 }, { w: 375, h: 667, top: 56, bottom: 469 }, { w: 390, h: 844, top: 56, bottom: 605 }]) {
+    const Q = layout(usa, v), g = createGround({ Q, sheets: ['main', 'ak', 'hi'], lines, put: Q.put }), main = STATES.map(s => s.key).filter(k => !usa.states[k].ne && usa.states[k].sheet === 'main'), F = Q.frame;
+    for (const a of main) for (const p of main) {
+      const id = `${a} ${p}`; if (a === p) continue; if (!near.has(id)) { const A_ = own(a, 'main'), P_ = own(p, 'main'); near.set(id, A_.rings.some(r => { for (let i = 0; i < r.length; i += 2) if (away(P_, r[i], r[i + 1]) < 0.002) return true; return false; })); } if (!near.get(id)) continue;
+      const wide = (k, px) => stateBy(k).name.length * px, t = { w: Math.max(66, wide(p, 11)), hh: 37 }, up = project(Q, onTable(Q.put.main, usa.states[a].label), HIGH_), w = wide(a, 7.6), name = [up[0] - w / 2, up[1] - 7, up[0] + w / 2, up[1] + 7], plated = n % 2 === 0;
+      const run = placePick({ g, t, pick: p, asked: a, label: project(Q, onTable(Q.put.main, usa.states[p].label)), name, plated, bounds: [8, v.top + 4, v.w - 8, v.bottom - 2], shut: [[F.x - 4, F.y - 4, F.x + F.w + 8, F.y + F.h + 8]] }); let q; do q = run.next(); while (!q.done); const R = q.value, what = `${v.w} ${a} asked, ${p} picked`; n++;
+      assert.ok(R, `${what}: no place`); const B = [R.at[0] - t.w / 2, R.at[1] - t.hh / 2, R.at[0] + t.w / 2, R.at[1] + t.hh / 2]; assert.ok(B[0] >= 8 && B[2] <= v.w - 8 && B[1] >= v.top + 4 && B[3] <= v.bottom - 2 && !(B[2] > F.x - 4 && B[3] > F.y - 4), `${what}: ${B}`); assert.ok(!(B[0] < name[2] && B[2] > name[0] && B[1] < name[3] && B[3] > name[1]), `${what}: on its name`);
+      for (let i = 0; i <= 12; i++) for (let j = 0; j <= 5; j++) { const x = B[0] + t.w * i / 12, y = B[1] + t.hh * j / 5; assert.ok(!on(Q, a, x, y, false) && !on(Q, a, x, y, true), `${what}: on the asked state`); }
+      if (R.line) { wires++; const [x0, y0, x1, y1] = R.line; assert.ok(on(Q, p, x1, y1, false), `${what}: the dot is not in its state`); assert.ok(x1 + DOT / 2 < B[0] || x1 - DOT / 2 > B[2] || y1 + DOT / 2 < B[1] || y1 - DOT / 2 > B[3], `${what}: the dot under its own name`); for (let i = 0; i <= 20; i++) assert.ok(!on(Q, a, x0 + (x1 - x0) * i / 20, y0 + (y1 - y0) * i / 20, true), `${what}: the line over the asked state`); }
+    }
+  }
+  assert.ok(n > 400 && wires > 150, `${n} placed, ${wires} lines`); assert.equal(HIDES, 1 / 3); assert.equal(DOT, 6);
+});
+test('one that still waits is never covered, and the place is worked out in small pieces', () => {
+  const v = { w: 402, h: 700, top: 56, bottom: 502 }, Q = layout(usa, v), g = createGround({ Q, sheets: ['main'], lines, put: Q.put }), waits = ['MO', 'MS', 'OK'], run = placePick({ g, t: { w: 88, hh: 37 }, pick: 'AR', asked: 'LA', waits, label: project(Q, onTable(Q.put.main, usa.states.AR.label)), bounds: [8, 60, 394, 500] }); let q, steps = 0; do { q = run.next(); steps++; } while (!q.done);
+  const [x, y] = q.value.at; assert.equal(q.value.over, false); assert.ok(steps >= 5, `${steps}`); for (const k of [...waits, 'LA']) for (let i = 0; i <= 16; i++) for (let j = 0; j <= 8; j++) { const p = offTable(Q.put.main, unproject(Q, x - 44 + 88 * i / 16, y - 18.5 + 37 * j / 8)); assert.ok(away(own(k, 'main'), p[0], p[1]) >= 0, k); }
 });

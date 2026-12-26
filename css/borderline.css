@@ -271,6 +271,10 @@ body.bl-day:has(.bl-hud[data-mode='end']) .music-btn, body.bl-day[data-look="day
 .bl-tag.is-land > span, .bl-tag.is-city > span { background: var(--bl-tag-plate); border-radius: 2px; box-shadow: 0 0 0 3px var(--bl-tag-plate), 0 0 0 5px var(--bl-tag-ring); }      /* (one plate round all its words: two would cover one another) */
 .bl-tag.is-pick > span { font-size: 21px; }
 .bl-tag.is-pick.is-little > span { font-size: 16.5px; }      /* (in the Northeast's box: never bigger than the answer's name) */
+.bl-pick-line, .bl-pick-dot { position: absolute; left: 0; opacity: 0; background: var(--bl-tag); box-shadow: 0 0 0 1.5px var(--bl-tag-edge); }      /* (a wrong pick's name that stands off its state: pick-spot.js) */
+.bl-pick-line { top: -1px; height: 2px; transform-origin: 0 50%; }
+.bl-pick-dot { top: 0; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 3px; }
+.bl-pick-line.is-on, .bl-pick-dot.is-on { opacity: 1; }
 .bl-tag.is-state > span { font-size: 16.5px; line-height: 0.92; letter-spacing: 0.02em; }
 .bl-tag.is-pick small, .bl-tag.is-wrong small, .bl-tag.is-city small { margin-bottom: 1px; }
 .bl-tag.is-city, .bl-tag.is-wrong { --at: translate(-50%, calc(-100% - 11px)); }
