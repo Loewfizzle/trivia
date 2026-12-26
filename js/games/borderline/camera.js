@@ -79,13 +79,15 @@ function stepBack(p, m, view) {
 /** THE CAPITAL QUESTION a little farther out: `by` times the distance where the page would show `full` km or less, evenly less up to `none` km, from there on nothing changes */
 export const OUT = Object.freeze({ by: 1.5, full: 600, none: 1200 });
 /**
- * THE WIDER VIEW of the country question (the owner, Dec 26: "too much zoomed in": the countries round it, where it lies on its continent). The page shows at least `europe` / `far` km from side to side, but no country gets smaller for it than
- * `long` pt on its longer side or `short` on its shorter one; and `least` km always, whatever the size. One that shows more already keeps its view, to the number.
+ * THE START VIEW of the country question (the owner, Dec 26, twice: "too much zoomed in", then "small countries are specks"): THE MIDDLE. The page shows `europe` / `far` km from side to side, but the size wins over every number of km: no country gets
+ * smaller for it than `long` pt on its longer side or `short` on its shorter one. One that shows more already keeps its view, to the number. `ring`: under these it gets the ring (stage.js), `off` = above these the ring goes again.
+ * WIDE_WAS = the same morning's (30 / 12, and `least` km always, whatever the size): the daily with its fingers off (daily-run.js#DAILY_FINGERS)
  */
-export const WIDE = Object.freeze({ europe: 3300, far: 4000, least: 2600, long: 30, short: 12 });
-function widen(p, m, view, km) {
+export const WIDE = Object.freeze({ europe: 3300, far: 4000, long: 40, short: 16, ring: Object.freeze({ long: 34, short: 13, off: Object.freeze({ long: 37, short: 14.5 }) }) });
+export const WIDE_WAS = Object.freeze({ europe: 3300, far: 4000, least: 2600, long: 30, short: 12, ring: Object.freeze({ long: 40, short: 16 }) });
+function widen(p, m, view, km, W) {
   if (kmAcross(p, view) >= km) return p; const to = stepBack(p, m, view), d0 = p.dist, reach = ok => { let a = d0, b = d0 * 8; for (let i = 0; i < 22; i++) { const d = (a + b) / 2; if (ok(to(d))) a = d; else b = d; } return a; };      // (the farthest at which it still holds)
-  const fits = B => max(B[1] - B[0], B[3] - B[2]) >= WIDE.long && min(B[1] - B[0], B[3] - B[2]) >= WIDE.short, under = n => () => kmAcross(p, view) < n, goal = reach(under(km)), least = reach(under(WIDE.least)), big = fits(to(d0)) ? reach(fits) : d0; to(max(d0, least, min(goal, big)) * 1.0001); return p;
+  const fits = B => max(B[1] - B[0], B[3] - B[2]) >= W.long && min(B[1] - B[0], B[3] - B[2]) >= W.short, under = n => () => kmAcross(p, view) < n, goal = reach(under(km)), least = W.least ? reach(under(W.least)) : d0, big = fits(to(d0)) ? reach(fits) : d0; to(max(d0, least, min(goal, big)) * 1.0001); return p;
 }
 /**
  * THE COUNTRY QUESTION's frame: WHERE IS IT. The country about a third of the page's width (its two sides together: a long thin one is longer), its neighbours whole as far as they can be —
@@ -93,8 +95,8 @@ function widen(p, m, view, km) {
  * A SMALL country gets less than its share: the page shows at least `SPAN` degrees of the world, or a coast nobody knows would be all there is to see.
  */
 export const TINY = 46, SPAN = 18;
-/** `km`: THE WIDER VIEW, at least so much of the world from side to side (0: as it was before it) */
-export function askPose(m, view, { must = [], space, lean = 24, km = 0 } = {}) {
+/** `km`: THE START VIEW, so much of the world from side to side (0: as it was before Dec 26) · `wide`: whose sizes hold (WIDE, WIDE_WAS) */
+export function askPose(m, view, { must = [], space, lean = 24, km = 0, wide: by = WIDE } = {}) {
   const share = 1 / 3;
   const { w, h, top, bottom } = view, room = bottom - top, W = min(w, h * 0.62), [lon, lat] = lonLat(m.c), fov = 30 * PI / 180, f = h / 2 / tan(fov / 2), mid = top + room * 0.52, most = space ? max(space.dist * 0.62, stopPose(m, view).dist * 1.02) : 5;      // (the greatest one, Russia, stands as far away as in its close-up)
   const p = { lon, lat, tilt: lean * PI / 180, fov, sy: mid / h, dist: 1 };
@@ -112,7 +114,7 @@ export function askPose(m, view, { must = [], space, lean = 24, km = 0 } = {}) {
     const good = (all ? whole / all : 1) - (1 - size / full) * (must.length ? 0.55 : 0.7);
     if (!best || good > best.good + 1e-6) best = { good, dist: p.dist, dx, dy };
   }
-  p.dist = best.dist; p.lon = lon - best.dx * p.dist / f / max(0.3, cos(lat)); p.lat = lat; p.sy = mid / h + best.dy / h; return km ? widen(p, m, view, km) : p;
+  p.dist = best.dist; p.lon = lon - best.dx * p.dist / f / max(0.3, cos(lat)); p.lat = lat; p.sy = mid / h + best.dy / h; return km ? widen(p, m, view, km, by) : p;
 }
 const wrap = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI;
 /** the lens, the lean, the height: between two poses (the height as we feel it: by ratio) */

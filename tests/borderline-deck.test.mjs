@@ -57,8 +57,8 @@ test('it takes the secret: another secret = another run; none = refused; the 32-
   assert.throws(() => dealDay(EMPTY, FIRST, '')); assert.ok(!/\brng\(|Math\.random/.test(readFileSync(new URL('../api/_lib/borderline-deck.js', import.meta.url), 'utf8').replace(/^\/\/.*$/gm, '')));
 });
 
-test('THE NAMES OF BOTH VIEWS (Dec 26: before and after the wider one): 1,000 playing days with each of five secrets: five countries, five states, no clash, nobody a reveal named comes up later in the run, every country within 40 games, none back within 10', () => {
-  const pairs = Object.values(NAMED).reduce((n, l) => n + l.split(' ').length, 0); assert.equal(pairs, 489); for (const [k, l] of Object.entries(NAMED)) for (const n of l.split(' ')) { assert.ok(byKey(k) && byKey(n), `${k}: ${n}`); assert.ok(!clash(byKey(k), byKey(n)), `${k} + ${n} are kept apart anyway`); }
+test('THE NAMES OF EVERY VIEW (Dec 26: before the wider one, that morning, the middle): 1,000 playing days with each of five secrets: five countries, five states, no clash, nobody a reveal named comes up later in the run, every country within 40 games, none back within 10', () => {
+  const pairs = Object.values(NAMED).reduce((n, l) => n + l.split(' ').length, 0); assert.equal(pairs, 495); for (const [k, l] of Object.entries(NAMED)) for (const n of l.split(' ')) { assert.ok(byKey(k) && byKey(n), `${k}: ${n}`); assert.ok(!clash(byKey(k), byKey(n)), `${k} + ${n} are kept apart anyway`); }
   for (const c of ['a', 'b', 'c', 'd', 'e']) {
     const at = new Map(); let last = null; deal(c.repeat(64), 1000).forEach(({ set, day }, n) => {
       assert.equal(new Set(set.w.map(s => s.key)).size, 5, day); assert.equal(new Set(set.s.map(s => s.key)).size, 5, day); set.w.forEach((a, i) => set.w.slice(i + 1).forEach(b => assert.ok(follows(byKey(a.key), byKey(b.key)), `${c} ${day}: ${a.key}, then ${b.key}`)));

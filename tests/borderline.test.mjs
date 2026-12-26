@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { STOPS, GROUPS, deal as dealAll, byKey } from '../js/games/borderline/questions.js';
 import { createRun, step, start, answer, skip, askOf, longOf, leftOf, kindOf, limitOf, clockOf, CLOCK, NAME, HOLD, LONG, GAP, SKIP_AFTER } from '../js/games/borderline/stop.js';
 import { inEurope } from '../js/games/borderline/choices.js';
-import { WIDE, OUT, kmAcross, outlineOn, stopPose, askPose, TINY, spacePose, eyeOf, spot, horizonOf, trip, dirOf, between } from '../js/games/borderline/camera.js';
+import { WIDE, WIDE_WAS, OUT, kmAcross, outlineOn, stopPose, askPose, TINY, spacePose, eyeOf, spot, horizonOf, trip, dirOf, between } from '../js/games/borderline/camera.js';
 import { parseBin, stopOf, segments } from '../js/games/borderline/maps.js';
 
 /** the world's stops of a deal */
@@ -131,17 +131,27 @@ test('THE COUNTRY QUESTION before the wider view (the frame it starts from; the 
   }
   assert.equal(TINY >= 44, true); assert.equal(seen.length, STOPS.length);
 });
-test('THE WIDER VIEW (Ben, Dec 26): 3,300 km across in Europe, 4,000 elsewhere, but no country under 30 pt long or 12 pt short for it; 2,600 km always; one that shows more keeps its view; it stands where it stood; and a capital a little farther out', () => {
-  assert.deepEqual([WIDE.europe, WIDE.far, WIDE.least, WIDE.long, WIDE.short], [3300, 4000, 2600, 30, 12]); assert.deepEqual([OUT.by, OUT.full, OUT.none], [1.5, 600, 1200]); const got = {};
-  for (const v of [...VIEWS, { w: 402, h: 700, top: 56, bottom: 505 }]) for (const s of STOPS) {
-    const H = bin.get(s.key).head, space = spacePose(v.w, v.h, 0.3, 0.2), must = s.countries.slice(1).map(n => maps.countries[codeOf(n)][0]), goal = inEurope(s.key) ? WIDE.europe : WIDE.far, a = askPose(H, v, { space, must }), p = askPose(H, v, { space, must, km: goal }), was = kmAcross(a, v), km = kmAcross(p, v), A = outlineOn(H, a, v), B = outlineOn(H, p, v), w = B[1] - B[0], h = B[3] - B[2], name = `${s.key} ${v.w}: ${km.toFixed(0)} km, ${w.toFixed(1)} × ${h.toFixed(1)}`;
-    if (was >= goal) assert.deepEqual(p, a, `${name}: its own view, to the number`); else assert.ok(p.dist > a.dist || Math.min(A[1] - A[0], A[3] - A[2]) < 12 || Math.max(A[1] - A[0], A[3] - A[2]) < 30, name);
-    assert.ok(km >= WIDE.least - 1, name); assert.ok(km >= goal - 1 || Math.max(w, h) < WIDE.long + 0.2 || Math.min(w, h) < WIDE.short + 0.2, `${name}: as wide as its size allows`); if (km > WIDE.least + 1 && was < goal) assert.ok(Math.max(w, h) > WIDE.long - 0.2 && Math.min(w, h) > WIDE.short - 0.2, `${name}: not too small`); assert.ok(Math.max(w, h) > 23, name);
+/** a country's question at this size: the view before Dec 26, that morning's, today's */
+const startsOf = (s, v) => { const H = bin.get(s.key).head, space = spacePose(v.w, v.h, 0.3, 0.2), must = s.countries.slice(1).map(n => maps.countries[codeOf(n)][0]), goal = inEurope(s.key) ? WIDE.europe : WIDE.far; return { H, goal, a: askPose(H, v, { space, must }), was: askPose(H, v, { space, must, km: goal, wide: WIDE_WAS }), p: askPose(H, v, { space, must, km: goal }) }; };
+const sidesOf = B => { const w = B[1] - B[0], h = B[3] - B[2]; return [Math.max(w, h), Math.min(w, h)]; };
+test('THE START VIEW (Ben, Dec 26: the middle): 3,300 km across in Europe, 4,000 elsewhere, but no country under 40 pt long or 16 pt short for it, whatever the km; one that shows more keeps its view; it stands where it stood; none starts with a ring; and a capital a little farther out', () => {
+  assert.deepEqual([WIDE.europe, WIDE.far, WIDE.least, WIDE.long, WIDE.short], [3300, 4000, undefined, 40, 16]); assert.deepEqual(WIDE.ring, { long: 34, short: 13, off: { long: 37, short: 14.5 } }); assert.deepEqual([OUT.by, OUT.full, OUT.none], [1.5, 600, 1200]);
+  const changed = {}, got = {}; for (const v of [...VIEWS, { w: 402, h: 700, top: 56, bottom: 505 }, { w: 375, h: 667, top: 56, bottom: 472 }, { w: 430, h: 932, top: 60, bottom: 700 }]) for (const s of STOPS) {
+    const { H, goal, a, was, p } = startsOf(s, v), n0 = kmAcross(a, v), km = kmAcross(p, v), A = outlineOn(H, a, v), B = outlineOn(H, p, v), [long, short] = sidesOf(B), name = `${s.key} ${v.w} x ${v.h}: ${km.toFixed(0)} km, ${long.toFixed(1)} x ${short.toFixed(1)}`;
+    if (n0 >= goal) assert.deepEqual(p, a, `${name}: its own view, to the number`); assert.ok(p.dist >= a.dist * 0.9999, `${name}: never closer than before Dec 26`); assert.ok(p.dist <= was.dist * 1.0002, `${name}: never farther than that morning`);
+    assert.ok(long > 39.8 && short > 15.9, `${name}: big enough`); assert.ok(long >= WIDE.ring.long && short >= WIDE.ring.short, `${name}: no ring at the start`); assert.ok(km >= goal - 1 || long < WIDE.long + 0.2 || short < WIDE.short + 0.2 || p.dist < a.dist * 1.001, `${name}: as wide as its size allows`);
+    const [L0, S0] = sidesOf(outlineOn(H, was, v)); if (kmAcross(was, v) >= goal - 1 && L0 >= 40.1 && S0 >= 16.1) assert.ok(Math.abs(p.dist / was.dist - 1) < 1e-5, `${name}: it keeps that morning's view`); if (Math.abs(p.dist / was.dist - 1) > 1e-5) (changed[`${v.w} x ${v.h}`] ||= new Set()).add(s.key);
     assert.ok(Math.abs(A[0] + A[1] - B[0] - B[1]) < 0.4 && Math.abs(A[2] + A[3] - B[2] - B[3]) < 0.4, `${name}: it stands where it stood`); assert.ok(B[0] > 8 && B[1] < v.w - 8 && B[2] > v.top && B[3] < v.bottom, name);
-    const c = stopPose(H, v), d = stopPose(H, v, { out: true }), n0 = kmAcross(c, v), k = d.dist / c.dist, C = outlineOn(H, c, v), D = outlineOn(H, d, v); assert.ok(Math.abs(k - (n0 <= 600 ? 1.5 : n0 >= 1200 ? 1 : 1.5 - 0.5 * (n0 - 600) / 600)) < 1e-9, `${name}: the capital ${k}`); assert.ok(d.tilt === c.tilt && Math.abs(C[0] + C[1] - D[0] - D[1]) < 0.4 && Math.abs(C[2] + C[3] - D[2] - D[3]) < 0.4); assert.ok(d.dist < p.dist, `${name}: the push-in goes nearer`); assert.ok(horizonOf(d) * v.h > 20 && horizonOf(d) * v.h < D[2], `${name}: the horizon`);
-    if (v.w === 402 && v.h === 700) got[s.key] = km;
+    const c = stopPose(H, v), d = stopPose(H, v, { out: true }), n1 = kmAcross(c, v), k = d.dist / c.dist, C = outlineOn(H, c, v), D = outlineOn(H, d, v); assert.ok(Math.abs(k - (n1 <= 600 ? 1.5 : n1 >= 1200 ? 1 : 1.5 - 0.5 * (n1 - 600) / 600)) < 1e-9, `${name}: the capital ${k}`); assert.ok(d.tilt === c.tilt && Math.abs(C[0] + C[1] - D[0] - D[1]) < 0.4 && Math.abs(C[2] + C[3] - D[2] - D[3]) < 0.4); assert.ok(d.dist < p.dist, `${name}: the push-in goes nearer`); assert.ok(horizonOf(d) * v.h > 20 && horizonOf(d) * v.h < D[2], `${name}: the horizon`);
+    if (v.w === 402 && v.h === 700) got[s.key] = [km, long, short];
   }
-  for (const k of ['qatar', 'kuwait', 'lebanon', 'montenegro']) assert.ok(Math.abs(got[k] - 2600) < 5, `${k} ${got[k]}`); assert.ok(got.gambia > 2600 && got.gambia < 2800); assert.ok(got.slovenia > 3200 && got.togo > 3990);
+  for (const [k, km] of Object.entries({ qatar: 1657, slovenia: 2477, rwanda: 2314, lebanon: 1681, gambia: 1988 })) assert.ok(Math.abs(got[k][0] - km) < 5, `${k} ${got[k]}`); assert.ok(Math.abs(got.gambia[1] - 67) < 0.5 && Math.abs(got.gambia[2] - 16) < 0.2);
+  assert.deepEqual(['402 x 700', '375 x 667', '430 x 932'].map(k => changed[k].size), [24, 26, 20]);
+});
+test("THE VIEW OF THAT MORNING is kept beside it, to the number (the daily with its fingers off): 30 / 12 pt, 2,600 km always, a ring under 40 / 16", () => {
+  assert.deepEqual(WIDE_WAS, { europe: 3300, far: 4000, least: 2600, long: 30, short: 12, ring: { long: 40, short: 16 } }); const v = { w: 402, h: 700, top: 56, bottom: 505 }, got = {}; let ringed = 0;
+  for (const s of STOPS) { const { H, goal, was } = startsOf(s, v), km = kmAcross(was, v), [long, short] = sidesOf(outlineOn(H, was, v)); got[s.key] = km; assert.ok(km >= WIDE_WAS.least - 1 && (km >= goal - 1 || long < 30.2 || short < 12.2) && long > 23, `${s.key} ${km} ${long}`); if (long < 40 || short < 16) ringed++; }
+  for (const k of ['qatar', 'kuwait', 'lebanon', 'montenegro']) assert.ok(Math.abs(got[k] - 2600) < 5, `${k} ${got[k]}`); assert.ok(got.gambia > 2600 && got.gambia < 2800); assert.ok(got.slovenia > 3200 && got.togo > 3990); assert.equal(ringed, 24);
 });
 test('THE TRIPS: each starts where the camera is and ends on the stop, no jump on the way', () => {
   const v = VIEWS[1], space = spacePose(v.w, v.h, 0.3, 0.2), P = STOPS.filter((_, i) => i % 12 === 0).slice(0, 12).map(s => stopPose(bin.get(s.key).head, v)), spot_ = p => dirOf(p.lon, p.lat);

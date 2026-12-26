@@ -26,12 +26,13 @@ const jobs = {
       if (kind === 'study' && look === LOOKS[0]) { await p.evaluate("document.querySelector('.bl-done .final-link').click()"); ok(await p.evaluate("document.querySelector('.bl-done .final-link').textContent.trim()") === 'YES, START OVER', `${size}: START OVER asks once more`); if (OUT) await p.screenshot({ path: `${OUT}/end-study-asks-${size}.png` }); } await close();
     }));
   },
-  /** THE RING ROUND THE VERY THIN: who has one at three widths (the short side under 16 or the long one under 40), drawn round all of a long one with the usual line */
+  /** THE RING ROUND THE VERY THIN: with the start view of the middle nobody has one (the short side is 16 pt at least, the long one 40); with the fingers off (?fingers=0: the daily's switch) Gambia has one, drawn round all of it with the usual line */
   async ring() {
-    for (const [size, look] of [['402x700', 'hologram'], ['375x667', 'ice'], ['430x932', 'hologram']]) {
-      const [p, close] = await page(size, `seed=a&part=world&stops=1&country=gambia&look=${look}`, { dsf: OUT ? 3 : 1 }); await p.evaluate("window.__bl.go(0)"); const seen = [];
+    for (const [size, look, off] of [['402x700', 'hologram', 0], ['375x667', 'ice', 0], ['402x700', 'hologram', 1], ['375x667', 'ice', 1], ['430x932', 'hologram', 1]]) {
+      const [p, close] = await page(size, `seed=a&part=world&stops=1&country=gambia&look=${look}${off ? '&fingers=0' : ''}`, { dsf: OUT ? 3 : 1 }); await p.evaluate("window.__bl.go(0)"); const seen = [];
       for (const [ph, ms] of [['look', 500], ['drop', 250], ['q', 700]]) { await p.evaluate((ph, ms) => { const s = window.__bl; if (!s.until(ph, null, 14000)) throw new Error('never ' + ph); s.play(ms); }, ph, ms); await sleep(500); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.__bl.draw(); r(); }))); const r = await p.evaluate(() => { const e = document.querySelector('.bl-ring'), c = e.querySelector('.bl-ring-c').getBoundingClientRect(); return { on: e.classList.contains('is-on'), r: +e.querySelector('circle').getAttribute('r'), line: e.querySelector('.bl-ring-c').getAttribute('stroke-width'), mid: [(c.left + c.right) / 2, (c.top + c.bottom) / 2] }; }); seen.push(r); if (OUT && ph !== 'drop') await p.screenshot({ path: `${OUT}/gambia-${ph}-${look}-${size}.png` }); }
-      ok(seen.every(r => r.on && r.line === '2.5') && new Set(seen.map(r => r.r)).size === 1 && seen[2].r >= 29, `${size}: Gambia has a ring from the landing to its question, one size: ${2 * seen[2].r} pt across, line 2.5 ${JSON.stringify(seen.map(r => r.r))}`); await close();
+      if (off) ok(seen.every(r => r.on && r.line === '2.5') && new Set(seen.map(r => r.r)).size === 1 && seen[2].r >= 29, `${size}: with the fingers off Gambia has a ring from the landing to its question, one size: ${2 * seen[2].r} pt across, line 2.5 ${JSON.stringify(seen.map(r => r.r))}`);
+      else ok(seen[0].on && seen[0].r === 25 && !seen[1].on && !seen[2].on, `${size}: a small ring as Gambia lands, none on the way down and none round its question ${JSON.stringify(seen.map(r => [r.on, r.r]))}`); await close();
     }
   },
   async move() {

@@ -8,7 +8,7 @@ import { loadWorld, loadStop, loadUsa } from './maps.js';
 import { deal, byKey } from './questions.js';
 import { createRun, step, start, answer, skip, hurry, partOf, askOf, longOf, kindOf, leftOf, stateNow, tapState, choose, lockIn, shownOf, placed, LONG, SKIP_AFTER } from './stop.js';
 import { FIND_AT, farRun, stepOf, hear, land, clockIs } from './steps.js';
-import { WIDE, outlineOn, spacePose, openPose, stopPose, askPose, trip, mix, glide, easy, dirOf, eyeOf, lonLat, clamp, lerp, smooth, outCubic, between, spot, ground } from './camera.js';
+import { WIDE, WIDE_WAS, outlineOn, spacePose, openPose, stopPose, askPose, trip, mix, glide, easy, dirOf, eyeOf, lonLat, clamp, lerp, smooth, outCubic, between, spot, ground } from './camera.js';
 import { AT, LEAN, leanPose, outlines, pick, lens, over, heartOf, project, within, apart, placeOf } from './table.js';
 import { createFingers, createBox, REST } from './finger.js';
 import { plan } from './names.js';
@@ -24,6 +24,7 @@ const D2R = Math.PI / 180, QUIET = { play() {}, quiet() {}, frame() {}, load() {
  *  source: WHERE THE STEPS COME FROM (none: the lab deals for itself) = { begin() → the judge's view of the run, or null (steps.js), open(k) → { k, left }, answer(k, { i } | { put }) → { k, told, next }, lost() → is the signal gone, done(v) } — each one asks until it is through ·
  *  A MATCH's source is `live: true` (match/source.js): everybody's steps stand on the server's clock; the run is taken up wherever the match is, at any moment · room: the room's own buttons stand in the header's corners (no back arrow), `who`: what stands under the marks · podium: the end is the console's (this stage only turns the globe behind it) · onPut (the five states as they stand now) ·
  *  wider (camera.js#WIDE, OUT; false: the view before Dec 26): more of the world round a country, the ring round a small one while its question stands, its capital a little farther out
+ *  fingers (camera.js#WIDE; false: camera.js#WIDE_WAS, the daily with daily-run.js#DAILY_FINGERS off): the start view of the middle, and in a country question the fingers move the globe (hand.js)
  *  aside (names.js#standOff, america.js#pickSpot): the answer's name keeps off the other countries that were offered, the name of a wrong pick off the asked state
  *  count (solo.js; the daily: a function, true for a run that ended on this page): at the end the boxes fill one after the other and the number counts up with them
  *  sure (solo.js): may a run begin now? (a finished STUDY asks once more before it is wiped)
@@ -33,7 +34,7 @@ const D2R = Math.PI / 180, QUIET = { play() {}, quiet() {}, frame() {}, load() {
 export function createStage(app, o = {}) {
   let fixed = null, mute = false;   // (the checks' own clock: `play`)
   const calm = reducedMotion(), part = o.part || 'all', nStops = part === 'america' ? 0 : o.stops || 5, t0 = Date.now(), now = () => (fixed != null ? fixed : o.slow ? t0 + (Date.now() - t0) * 0.35 : Date.now());
-  let nStates = part === 'world' ? 0 : 5; const wider = o.wider !== false;
+  let nStates = part === 'world' ? 0 : 5; const wider = o.wider !== false, hands = o.fingers !== false, sizes = hands ? WIDE : WIDE_WAS;
   const canvas = h('canvas.bl-canvas', { 'aria-label': 'The globe' }), snd = o.sound || QUIET;
   let run = null, G = null, world = null, usa = null, A = null, dead = false, raf = 0, hold = false, last = 0, frames = 0, work = 0, seed = o.seed || String(Date.now()), pose = null, space = null, opener = null, look = o.look || HOLOGRAM, view = { w: 1, h: 1, top: 80, bottom: 500 }, way = 1;
   let T = null, dest = null, near = 0, autoAt = 0, cut = 0, casino = null, colours = null, golden = false;
@@ -83,7 +84,7 @@ export function createStage(app, o = {}) {
   /** a stop's two poses at this size — where it is (the country question), and close up (its capital) —, each worked out once, ahead of its use */
   const asks = new Map(), poses = new Map(), once = (m, k, f) => { let p = m.get(k); if (!p) m.set(k, p = f()); return p; };
   const askFor = m => (S().only ? closeFor(m) : poseFor(m)), closeFor = m => once(poses, m.key, () => stopPose(m.head, view, { out: wider }));
-  const idOf = name => (world.country(name) || {}).id, poseFor = m => once(asks, m.key, () => askPose(m.head, view, { space, km: !wider ? 0 : inEurope(m.key) ? WIDE.europe : WIDE.far, must: ((byKey(m.key) || {}).countries || []).slice(1).map(idOf).filter(Boolean) }));
+  const idOf = name => (world.country(name) || {}).id, poseFor = m => once(asks, m.key, () => askPose(m.head, view, { space, wide: sizes, km: !wider ? 0 : inEurope(m.key) ? sizes.europe : sizes.far, must: ((byKey(m.key) || {}).countries || []).slice(1).map(idOf).filter(Boolean) }));
   let want = 0, stale = false;
   /** SOLO: something else is to be played (on the opener): it is dealt now, or as soon as the first round's maps are through */
   function change() { if (run && run.phase !== 'open') return; aimGlobe(); if (warmed) deck(); else stale = true; }
@@ -214,12 +215,12 @@ export function createStage(app, o = {}) {
     if (p === 'turn' || p === 'spin') ch.kick.late = false;
   }
   /**
-   * THE RING STAYS round a country that is small on the page (its longer side under RING pt), or as thin as a thread (its shorter side under THREAD: Gambia; if it is longer than the ring is wide, the ring is drawn round all of it): from its landing through the fall and while its question stands, still; it goes at the reveal. `ringed` = the ring that is on now (true: the landing's
+   * THE RING STAYS round a country that is small on the page (camera.js#WIDE `ring`: its longer side), or as thin as a thread (its shorter side: Gambia; if it is longer than the ring is wide, the ring is drawn round all of it): from its landing through the fall and while its question stands, still; it goes at the reveal. `ringed` = the ring that is on now (true: the landing's
    * own), else null. Its middle: the outline's, on the page of the question
    */
   const rings = new WeakMap(); let ringed = null;
   function ringOf(m) {
-    if (!wider || S().only) return null; const p = poseFor(m); if (!rings.has(p)) { const B = outlineOn(m.head, p, view), long = B ? Math.max(B[1] - B[0], B[3] - B[2]) : 0, g = B && (long < RING || Math.min(B[1] - B[0], B[3] - B[2]) < THREAD) && ground(p, (B[0] + B[1]) / 2, (B[2] + B[3]) / 2, view.w, view.h); rings.set(p, g ? { v: g, wide: long < RING ? 0 : Math.round(long + 18), c: m.head.c, up: tall(m.head.r, m.head.rings.length) / 2 } : null); } return rings.get(p);
+    if (!wider || S().only) return null; const p = poseFor(m); if (!rings.has(p)) { const B = outlineOn(m.head, p, view), long = B ? Math.max(B[1] - B[0], B[3] - B[2]) : 0, g = B && (long < sizes.ring.long || Math.min(B[1] - B[0], B[3] - B[2]) < sizes.ring.short) && ground(p, (B[0] + B[1]) / 2, (B[2] + B[3]) / 2, view.w, view.h); rings.set(p, g ? { v: g, wide: long < sizes.ring.long ? 0 : Math.round(long + 18), c: m.head.c, up: tall(m.head.r, m.head.rings.length) / 2 } : null); } return rings.get(p);
   }
   function ringFrame(P, u) { if (!ringed || ringed === true || run.q || !['drop', 'ask', 'q', 'held'].includes(P)) return; const k = P === 'drop' ? smooth(u) : 1, up_ = 1 + ringed.up * ch.lift.v; hud.ring(spot([0, 1, 2].map(i => lerp(ringed.c[i], ringed.v[i], k) * up_), eyeOf(pose), pose, view.w, view.h), ringed.wide); }
   /** STUDY: the wave that turns the planet to gold, in `ms`, from `wait` on */
@@ -301,7 +302,7 @@ export function createStage(app, o = {}) {
   function leaveEnd() { E = face = sailing = told = edges = null; edgeOf.fill(0); if (!G) return; let any = false; for (let i = 0; i < 256; i++) if (G.palette[i * 4 + 3]) { G.palette[i * 4 + 3] = 0; any = true; } if (any) G.paint(); }
 
   /** A MISS: how long the wrong pick has the page to itself (ms), then the right country stands up · how far the answer's colour reaches round a missed capital (0 … 1: its whole country) */
-  const HERE = 400, POOL = 0.30, RING = 40, THREAD = 16; let soft = 1, waveOn = 0, limeOn = 0, rise = 0, flashed = 0;
+  const HERE = 400, POOL = 0.30; let soft = 1, waveOn = 0, limeOn = 0, rise = 0, flashed = 0;
   const swap = m => { if (G.stop() === m) return; G.use(m); };
   function clearPick() { let any = false; for (let i = 0; i < 256; i++) { if (G.palette[i * 4 + 2] || G.palette[i * 4 + 1]) { G.palette[i * 4 + 2] = G.palette[i * 4 + 1] = 0; any = true; } } if (any) G.paint(); flashed = 0; rise = 0; }
   function wrongCountry() {
