@@ -85,7 +85,7 @@ G('trivision', async () => {
   { const C = await open({ slot: 'tvc', qs, view: [430, 932], dpr: 3 }); await harborUp(C.page);
     const fill = p => ev(p, `(async () => { const b = window.__district.harbor().neon.boards.find(x => x.spot && x.spot.mount === 'speak') || window.__district.harbor().neon.boards[0]; if (!b || !b.rect) return null; const R = b.rect, d = window.devicePixelRatio || 1;
       const M = await import('/js/screens/harbor/board-faces.js'), T = await import('/js/core/harbor-trivision.js'); await new Promise(r => M.warmFaces(r, r));
-      return T.boardGames('2026-12-20').map(id => { const cv = M.faceCanvas(id, R.w * d, R.h * d); if (!cv) return { id, none: true }; const W = cv.width, H = cv.height, px = cv.getContext('2d').getImageData(0, 0, W, H).data, lum = i => (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11);
+      return T.boardGames('2026-12-26').map(id => { const cv = M.faceCanvas(id, R.w * d, R.h * d); if (!cv) return { id, none: true }; const W = cv.width, H = cv.height, px = cv.getContext('2d').getImageData(0, 0, W, H).data, lum = i => (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11);
         let x0 = W, x1 = -1, edge = 0; const ring = Math.max(1, Math.round(Math.min(W, H) * 0.015));
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = lum((y * W + x) * 4); if (v > 90) { if (x < x0) x0 = x; if (x > x1) x1 = x; } if ((x < ring || y < ring || x >= W - ring || y >= H - ring) && v > 60) edge++; }
         return { id, w: W, h: H, span: (x1 - x0 + 1) / W, edge }; }); })()`);
@@ -266,7 +266,7 @@ G('room', async () => {
   await waitFor(q, "!!document.querySelector('.sh.options')", 'the options', 8000).catch(() => {});
   await ev(q, "document.querySelector('.sh.options .btn-primary').click()");
   const started = await waitFor(q, "window.__arcade.state.meta && window.__arcade.state.meta.status === 'playing'", 'the game starts', 15000).then(() => true, () => false);
-  ok(gs.n === 7 && gs.t === 'PICK A GAME' && started,   // (THE GO-LIVE PASS: + JAYWALK · HIGH RISE's GO-LIVE: + HIGH RISE · FREEFALL's GO-LIVE: + FREEFALL · SIDEWAYS's GO-LIVE, Dec 6: + SIDEWAYS — seven playable)
+  ok(gs.n === 8 && gs.t === 'PICK A GAME' && started,   // (THE GO-LIVE PASS: + JAYWALK · HIGH RISE's GO-LIVE: + HIGH RISE · FREEFALL's GO-LIVE: + FREEFALL · SIDEWAYS's GO-LIVE, Dec 6: + SIDEWAYS — seven playable)
   `PLAY (the host): PICK A GAME (${gs.n} playable) → its options → INITIATE — today's start path (${started ? 'playing' : 'not started'})`);
   await A.ctx.close(); await B.ctx.close();
   log('room', 'done');

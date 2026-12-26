@@ -137,8 +137,37 @@ const SUIT = {
   spade: (x, cx, cy, s) => { x.beginPath(); x.moveTo(cx, cy - s * 0.55); x.bezierCurveTo(cx + s * 0.9, cy + s * 0.05, cx + s * 0.45, cy + s * 0.55, cx, cy + s * 0.18); x.bezierCurveTo(cx - s * 0.45, cy + s * 0.55, cx - s * 0.9, cy + s * 0.05, cx, cy - s * 0.55); x.fill(); x.fillRect(cx - s * 0.07, cy + s * 0.1, s * 0.14, s * 0.4); x.fillRect(cx - s * 0.2, cy + s * 0.44, s * 0.4, s * 0.1); },
   club: (x, cx, cy, s) => { const r = s * 0.22; for (const [a, b] of [[0, -0.26], [-0.24, 0.08], [0.24, 0.08]]) { x.beginPath(); x.arc(cx + a * s, cy + b * s, r, 0, Math.PI * 2); x.fill(); } x.fillRect(cx - s * 0.07, cy, s * 0.14, s * 0.42); x.fillRect(cx - s * 0.2, cy + s * 0.4, s * 0.4, s * 0.1); },
 };
+/** BORDERLINE's globe: the letter O of its face */
+const LANDS = ['M35 64 Q36 67 40 69 L41 79 Q42 83 46 81 L59 68 Q62 64 60 60 L40 50 Q34 50 34 56 Z', 'M28 45 Q28 43 26 41 Q24 36 31 35 L38 30 Q42 26 48 23 Q47 17 42 18 L30 24 L22 34 Q21 41 28 45 Z', 'M74 28 L75 44 Q76 50 81 50 Q83 48 82 45 L79 36 Z'];
+function world(x, cx, cy, r) {
+  x.save(); x.shadowColor = '#2f8dff'; x.shadowBlur = r * 0.45; x.fillStyle = '#1f6fe0'; x.beginPath(); x.arc(cx, cy, r * 0.96, 0, Math.PI * 2); x.fill(); x.shadowBlur = 0;
+  const g = x.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r); g.addColorStop(0, '#6db8ff'); g.addColorStop(0.55, '#2f8dff'); g.addColorStop(1, '#1550b8'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r * 0.96, 0, Math.PI * 2); x.fill();
+  x.clip(); x.translate(cx, cy); x.scale(r * 0.96 / 41, r * 0.96 / 41); x.translate(-50, -50); x.fillStyle = '#46f08a'; x.strokeStyle = '#46f08a'; x.lineWidth = 7; x.lineJoin = 'round';
+  for (const d of LANDS) { const p = new Path2D(d); x.fill(p); x.stroke(p); }
+  x.restore();
+  x.lineWidth = r * 0.1; x.strokeStyle = '#dff1ff'; x.beginPath(); x.arc(cx, cy, r * 0.92, 0, Math.PI * 2); x.stroke();
+}
 /** THE GAME FACES (the owner's list, Dec 20 11:47 am) — each (x, w, h) in the face's own pixels */
 const GAMES = {
+  // BORDERLINE — BORDER (green) over LINE (blue), the O in BORDER is the globe (Ben's design, Dec 25)
+  borderline(x, w, h) {
+    field(x, w, h, '#03060f', '#071022');
+    const fam = 'NSB Block', padX = w * 0.045, padY = h * 0.07, gap = h * 0.055, W = w - padX * 2, H = (h - padY * 2 - gap) / 2, font = F(fam, 100);
+    // the block face's L has a hook that reads as a U when it is wide: a plain one
+    const ell = (l, b, lw, lh, blur, col, glow) => { const q = lh * 0.05; x.save(); x.beginPath(); x.roundRect(l, b - lh, lw * 0.4, lh, q); x.roundRect(l, b - lh * 0.27, lw, lh * 0.27, q); x.shadowColor = glow; x.shadowBlur = blur; x.fillStyle = glow; x.fill(); x.fill(); x.shadowBlur = 0; x.shadowColor = 'transparent'; x.fillStyle = col; x.fill(); x.fillStyle = 'rgba(255,255,255,0.18)'; x.fill(); x.restore(); };
+    // one word, letter by letter, as tall as H and as wide as W; `earth` = the letter the globe stands for
+    const word = (text, base, col, glow, earth) => {
+      const ms = [...text].map(c => ink(x, font, c)), a = Math.max(...ms.map(m => m.a)), px = (H / a) * 100, k = px / 100, g = px * 0.055, globe = H * 1.06;
+      const ws = ms.map((m, i) => (i === earth ? 0 : m.w * k)), free = W - g * (ms.length - 1) - (earth >= 0 ? globe : 0), sx = Math.min(1.6, free / ws.reduce((s, v) => s + v, 0));
+      let lx = w / 2 - (ws.reduce((s, v) => s + v, 0) * sx + g * (ms.length - 1) + (earth >= 0 ? globe : 0)) / 2;
+      [...text].forEach((c, i) => {
+        if (i === earth) { world(x, lx + globe / 2, base - H / 2, globe / 2); lx += globe + g; return; }
+        if (c === 'L') { ell(lx, base, ws[i] * sx, H, px * 0.1, col, glow); lx += ws[i] * sx + g; return; }
+        neon(x, fam, px, c, lx + ws[i] * sx / 2, base, col, glow, { blur: px * 0.1, sx, core: 'rgba(255,255,255,0.18)' }); lx += ws[i] * sx + g;
+      });
+    };
+    word('BORDER', padY + H, '#6dfca6', '#1fbf62', 1); word('LINE', padY + H * 2 + gap, '#86c2ff', '#2f8dff', -1);
+  },
   // SIDEWAYS — a racing italic, slanted, #a874ff lit (#7614f5 glow), one slanted speed line under it
   sideways(x, w, h) {
     field(x, w, h, '#05030c', '#0b0618');

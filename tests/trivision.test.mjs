@@ -26,16 +26,15 @@ test('THE NEWEST 5 (the owner, Dec 20): today SIDEWAYS · FREEFALL · HIGH RISE 
   assert.equal(BOARD_N, 5);
   assert.deepEqual(boardGames(TODAY), ['sideways', 'freefall', 'highrise', 'jaywalk', 'holdem']);
   for (const id of ['overclock', 'prism']) assert.ok(!boardGames(TODAY).includes(id), `${id}: no live day — never on the board`);
-  // every live row today is on it (there are five) — and EVERY one of them has a face of its own in the painter
-  const live = GAMES.filter(g => rowLive(g)).map(g => g.id);
-  assert.deepEqual([...boardGames(TODAY)].sort(), [...live].sort().slice(0, 5));
+  // BORDERLINE's day (Dec 26): it leads, HOLD'EM (the oldest) is off; EVERY game that has a day has a face of its own in the painter
+  const NOW = ['borderline', 'sideways', 'freefall', 'highrise', 'jaywalk']; assert.deepEqual(boardGames('2026-12-26'), NOW); assert.deepEqual(boardGames('2026-12-25'), boardGames(TODAY), 'the day before: as it was');
   const faces = read('js/screens/harbor/board-faces.js');
-  for (const id of boardGames(TODAY)) assert.match(faces, new RegExp(`\\n  ${id}\\(x, w, h\\) \\{`), `${id}: its own face (board-faces.js GAMES)`);
+  for (const id of GAMES.filter(g => rowLive(g)).map(g => g.id)) assert.match(faces, new RegExp(`\\n  ${id}\\(x, w, h\\) \\{`), `${id}: its own face (board-faces.js GAMES)`);
   // A NEW GAME PUSHES THE OLDEST OFF: a 6th dated row → the newest 5 of six; the oldest (HOLD'EM) off the board
-  const rows = [...GAMES, { id: 'newgame', name: 'NEW GAME', playable: true, live: '2026-12-28' }];
-  assert.deepEqual(boardGames('2026-12-27', rows), ['sideways', 'freefall', 'highrise', 'jaywalk', 'holdem'], 'the day before its go-live: as today');
-  assert.deepEqual(boardGames('2026-12-28', rows), ['newgame', 'sideways', 'freefall', 'highrise', 'jaywalk'], 'from it: the 6th-newest (HOLD\'EM) is not on the board');
-  assert.ok(!boardGames('2026-12-28', rows).includes('holdem'));
+  const rows = [...GAMES, { id: 'newgame', name: 'NEW GAME', playable: true, live: '2027-01-08' }];
+  assert.deepEqual(boardGames('2027-01-07', rows), NOW, 'the day before its go-live: as today');
+  assert.deepEqual(boardGames('2027-01-08', rows), ['newgame', 'borderline', 'sideways', 'freefall', 'highrise'], 'from it: the 6th-newest (JAYWALK) is not on the board');
+  assert.ok(!boardGames('2027-01-08', rows).includes('jaywalk'));
   // the past stays true: a day before a game's go-live never shows it
   assert.deepEqual(boardGames('2026-11-19'), ['jaywalk', 'holdem']);
   assert.deepEqual(boardGames('2026-11-07'), []);

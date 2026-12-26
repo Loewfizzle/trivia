@@ -58,7 +58,7 @@ export const INPUTS = {
   // (SCHED Group 4: which billboard hint the preview loops — core/harbor-billboard.js)
   hint: { kind: 'select', label: 'HINT', options: ['fireworks', 'party', 'lookup', 'postcard'], default: 'fireworks' },
   // (CITY PASS 2 — THE ROOF BOARD: the face held (&force=board-face) + the champion's name (&force=board-champ) — the HOLD'EM / JAYWALK bars retired)
-  face: { kind: 'select', label: 'THE FACE', options: ['sideways', 'freefall', 'highrise', 'jaywalk', 'holdem', 'champ-0', 'champ-1', 'champ-2', 'champ-3', 'champ-4'], default: 'sideways' },
+  face: { kind: 'select', label: 'THE FACE', options: ['borderline', 'sideways', 'freefall', 'highrise', 'jaywalk', 'holdem', 'champ-0', 'champ-1', 'champ-2', 'champ-3', 'champ-4'], default: 'sideways' },
   champ: { kind: 'text', label: 'THE NAME', default: 'CHAMPIONNAME' },
   // (CITY B — THE BLADE'S WEEKLY LOOK: any part of the speakeasy blade's look; '' = the week's own — core/harbor-speakeasy.js#bladeStyle)
   bk: { kind: 'select', label: 'KIND', options: ['', 'enamel', 'neon', 'bulb'], labels: { '': 'THE WEEK’S' } },
