@@ -2538,6 +2538,13 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - TO WATCH in the real runs, not to change now: avalanches end most of the good test player's runs; an army of 300 and more can be halved within 15 seconds; weaker players hardly ever meet THE BOSS.
   - PARKED: THE LOST ARMY (once a run every bot you lost comes back pink, each one you hit turns blue again; two groups, you can win back one) and THE PARADE (at every ship the camera shows the whole army, one for one).
   - NEXT: friends play; then the daily, polish + share card (ask Ben about enemy names), go live.
+- **BOT BLITZ P4E, THE OWNER'S DECISIONS (Ben, Dec 25), after the team's review of P4D (marks 8 to 9 of 10):**
+  - THE FIRST START comes before the friends: a friend has only one first impression. It took 10.7 s on 4G and 14.4 s on a slow line, on a dark screen that says DRAG LEFT OR RIGHT while dragging does nothing.
+  - No rule changes: RULES stay 13, the board and its scores stay, until about 30 real runs are in.
+  - THE END CARD says how close THE BOSS was, when a run ends in the last minute before him.
+  - WAITS: THE PARADE (after the friends), avalanches (only if real players die there as often as the test player), THE LOST ARMY.
+  - THE DAILY: the team votes for ONE try a day (Ben decides later).
+  - NEXT: Ben plays on his iPhone, sends the link, about 30 runs of friends. The next review begins with their file.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
