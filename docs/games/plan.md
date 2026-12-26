@@ -2545,6 +2545,16 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - WAITS: THE PARADE (after the friends), avalanches (only if real players die there as often as the test player), THE LOST ARMY.
   - THE DAILY: the team votes for ONE try a day (Ben decides later).
   - NEXT: Ben plays on his iPhone, sends the link, about 30 runs of friends. The next review begins with their file.
+- **BOT BLITZ P4F, THE OWNER'S DECISIONS (Ben, Dec 25 + 26), after his first full run on his iPhone (69,163 points, 5:40) and two rounds of the team:**
+  - GREEN AND PINK CAN BE KILLED. Measured: of 6,687 groups 0 to 1 % were shot dead before they touched the army. His run: 340 pink ones, 18 shots in reach.
+  - RAMPAGE IS A BUTTON (his idea), bottom left: he decides when. His five RAMPAGES had something to shoot for 3.6 of 25 seconds.
+  - THE BOSS must be hard to beat. A strong player: about 1 in 3 without RAMPAGE, about 2 in 3 with one saved for his open core.
+  - ONE SAVE a run instead of two: it pays for the stronger guns.
+  - SPIKES on the gray drums (his idea). Spikes = dodge, number = shoot. Numbered rocks stay smooth.
+  - NO POP-UP, no tutorial: short labels at the first meeting + HOW TO PLAY.
+  - THE ANNOUNCER: a new BOT BLITZ (take A2), HE'S GETTING AWAY! (take A2). No BOSS DESTROYED!: OVERTIME is the yell for a win. The button's own sound: rampage-ready 1.
+  - It stays a little mini game: no levels, no weapon upgrades. The rules change: a fresh board (RULES 14).
+  - NEXT: Ben plays it once, then his friends get the link, then he decides whether it becomes a daily. WAITS: the UFO's strong beam, shots that stop at lit gates in front of a pod (his friends' runs decide), THE PARADE, THE LOST ARMY, enemy names.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
