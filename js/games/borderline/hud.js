@@ -40,7 +40,8 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   // (THE NORTHEAST'S BOX: its little place on the big map · its frame, four lines that only ever move + stretch · the mark that says it opens · the X that shuts it)
   const little = h('div.bl-little', { 'aria-hidden': 'true' }), lines = ['t', 'r', 'b', 'l'].map(k => h(`i.bl-line.is-${k}`, { 'aria-hidden': 'true' })), grow = h('i.bl-grow', { 'aria-hidden': 'true', [HTML]: GROW_ }), shut = h('button.bl-shut', { type: 'button', 'aria-label': 'Close the Northeast', onclick: tap(onShut), [HTML]: SHUT_ }); over.append(little, ...lines, grow, shut);
   const shade = h('div.bl-shade'), low = h('div.bl-shade.is-low'), words_ = h('p.bl-say', { 'aria-hidden': 'true' }), el = h('div.bl-hud', shade, low, h('div.bl-scrim'), over, ring, map, head, where, words_, panel, title, end, said);
-  const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false, going = false, ringAt = '', ringWide = 0, told_ = null, now_ = '';
+  const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false, going = false, ringAt = '', ringWide = 0, softAt = -1e9, soft = null, told_ = null, now_ = '';
+  const ringTo = (xy, wide) => { if (wide !== ringWide) { ringWide = wide; ring.replaceChildren(h('i', { [HTML]: wide ? wideRing(wide) : RING }).firstChild); } const to = `translate(${xy[0].toFixed(1)}px, ${xy[1].toFixed(1)}px)`; if (to !== ringAt) ring.style.transform = ringAt = to; };
   const mark = (x, v, now) => { set(x, 'is-right', v === true); set(x, 'is-miss', v === false); set(x, 'is-now', now); };
   return {
     el, panel, head, tags, tagsBox: map, last, open: title, start: go,
@@ -105,7 +106,9 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     /** the spin's own line: "Country 3 of 5" (or its own words); null = away */
     coming(r, words = null) { if (r) where.classList.remove('is-note'); if (r) where.textContent = words || `Country ${r.i + 1} of ${r.stops.length}`; set(where, 'is-on', !!r); },
     /** the ring round a country too small to see from space; null = away */
-    /** (`wide`: how far across, if it is not the usual one) */ ring(xy, wide = 0) { if (xy && wide !== ringWide) { ringWide = wide; ring.replaceChildren(h('i', { [HTML]: wide ? wideRing(wide) : RING }).firstChild); } set(ring, 'is-on', !!xy); const to = xy ? `translate(${xy[0].toFixed(1)}px, ${xy[1].toFixed(1)}px)` : ringAt; if (to !== ringAt) ring.style.transform = ringAt = to; },
+    /** (`wide`: how far across, if it is not the usual one) */ ring(xy, wide = 0) { soft = null; if (xy) ringTo(xy, wide); set(ring, 'is-soft', false); set(ring, 'is-on', !!xy); },
+    /** … while fingers move the globe: it follows the country and comes and goes softly */
+    ringOn(xy, wide, on) { if (on !== soft) { soft = on; softAt = performance.now(); set(ring, 'is-soft', true); set(ring, 'is-on', on); } ringTo(xy, wide); }, ringing: () => performance.now() - softAt < 200,
     quiet() { panel.classList.remove('is-on'); },
     clock(r, now) {
       const ms = leftOf(r, now), n = Math.ceil(ms / 1000), on = r.phase === 'q' || r.phase === 'find'; bar.style.transform = `scaleX(${(ms / clockOf(r)).toFixed(4)})`;

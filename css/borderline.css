@@ -248,7 +248,7 @@ body.bl-day:has(.bl-hud[data-mode='end']) .music-btn, body.bl-day[data-look="day
 .bl-ring-e { stroke: var(--bl-ink); }
 .bl-ring-c { stroke: var(--bl-hot-text); }
 .bl-ring svg { display: block; animation: bl-ring 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.bl-ring:not(.is-on) svg { animation: none; }
+.bl-ring:not(.is-on) svg { animation: none; } .bl-ring.is-soft { transition-duration: 0.15s; } .bl-ring.is-soft svg { animation: none; }      /* (.is-soft: fingers move the globe, it only fades) */
 @keyframes bl-ring { from { transform: scale(2.4); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* THE NAMES ON THE MAP: the box hangs on its point; the pin marks it */
