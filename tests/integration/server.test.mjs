@@ -5467,6 +5467,23 @@ test('THE HARDENING PASS — D2: a free hold needs another COUNTED profile reall
   await ref('/').update({ 'rooms/DTWO': null, [`seats/${palt}`]: null });
 });
 
+// THE HOTFIX PASS (Dec 26) — THE QUIET WEEK: no error kept all week = nothing asked for the prune or the sweep. The day's first `today` does, once a window
+test('THE HOTFIX PASS — THE QUIET WEEK: `today` alone cleans the logs + the old nodes, once a window; the player\'s answer is the same', async () => {
+  const { dailyAction } = await import('../../api/daily.js'), { housekeeping, forgetHousekeeping, ASK_MS } = await import('../../api/_lib/housekeeping.js'), { forgetDue } = await import('../../api/_lib/due.js');
+  const now = clock, D = 864e5, soon = async (f, what) => { for (let i = 0; i < 100; i++) { if (await f()) return; await new Promise(r => setTimeout(r, 100)); } assert.fail(what); };
+  const before = { prune: await val('rl/zz_prune'), old: await val('rl/zz_oldnodes') };
+  const seed = () => ref('/').update({ 'here/u-quietold': { at: now - 3 * D }, 'here/u-quietnew': { at: now }, 'errlog/equietold': { m: 'x', n: 1, first: 1, last: now - 60 * D }, 'errlog/equietnew': { m: 'y', n: 1, first: now, last: now } });
+  await seed(); await ref('/').update({ 'rl/zz_prune': null, 'rl/zz_oldnodes': null }); forgetDue(); forgetHousekeeping();
+  const a = await dailyAction('u-quiet-week', { action: 'today' }, now);
+  assert.ok(a.day && Array.isArray(a.dailies), 'the answer');
+  await soon(async () => (await val('here/u-quietold')) === null && (await val('errlog/equietold')) === null, 'both ran from `today`');
+  assert.ok(await val('here/u-quietnew')); assert.ok(await val('errlog/equietnew'), 'WHAT goes is unchanged');
+  // the same window, another cold function: neither runs again
+  await seed(); forgetDue(); forgetHousekeeping(); assert.deepEqual(await housekeeping(now + 60e3), [null, null]);
+  assert.ok(await val('here/u-quietold') && await val('errlog/equietold'), 'once a window'); assert.equal(housekeeping(now + 60e3 + ASK_MS - 1), null, 'a warm function does not even ask');
+  forgetDue(); forgetHousekeeping(); await ref('/').update({ 'here/u-quietold': null, 'here/u-quietnew': null, 'errlog/equietold': null, 'errlog/equietnew': null, 'rl/zz_prune': before.prune || null, 'rl/zz_oldnodes': before.old || null });
+});
+
 // THE HARDENING PASS — C13 THE OLD NODES (THE SERVER REVIEW: old lb weeks, dly day rows, wx/, radio/visits, here/, pkch/, audit/, gplay/ never swept)
 test('THE HARDENING PASS — C13: the old nodes swept once a day by keys + small leaves — the old go, the recent stay', async () => {
   const { sweepOldNodes, sweepOldNodesIfDue, LB_WEEKS, DLY_DAYS, AUDIT_KEEP } = await import('../../api/_lib/old-nodes.js');

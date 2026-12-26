@@ -22,6 +22,10 @@ const endedAt = new Map();   // (matchId → the server's time its run ended on 
 /** JAYWALK — THE LOCKDOWN (B4): JAYWALK's tree is locked 35 min (room-logic.js#JW_PROOF_LOCK_MS — a LAZY chunk reads no new boot export:
  *  THE STALE-MODULE RULE; pinned equal by tests/jaywalk-lockdown.test.mjs) — the others' PROOF_LOCK_MS */
 export const JW_LOCK_MS = 2_100_000;
+// (THE HOTFIX PASS — THE REFUSED CLEAN-UP: `bl` is BORDERLINE's own; published rules may not have it yet, so a run of another game never asks about it)
+const blRuns = new Set();
+/** PURE: the proof nodes an old run may have written */
+export const nodesOf = (list, borderline) => list.filter(n => n !== 'bl' || borderline);
 const lockOf = new Map();   // (matchId → its game's lock)
 /** CITY F — A QUEUED REPORT's PROOF (PURE): the runs past the last KEEP_RUNS whose proof may go — NEVER one whose report is still in the
  *  console's queue (/api down: its proof is the server's only evidence; it is tried again at the next run). Mutates `list` (the kept stay).
@@ -64,10 +68,10 @@ async function run() {
   // (THE RULES-LAG: the nodes newer than the published rules in a write of their own; the older runs' proofs go one by one — best effort)
   const extra = Object.fromEntries(NEW_PLAYER_NODES.filter(n => !proof.has(n)).map(n => [n, null]));
   if (Object.keys(extra).length) update(dbRef(`rooms/${code}`), extra).catch(() => {});
-  recent.push(g.matchId); endedAt.set(g.matchId, serverNow()); lockOf.set(g.matchId, g.id === 'jaywalk' ? JW_LOCK_MS : PROOF_LOCK_MS);
+  recent.push(g.matchId); if (g.id === 'borderline') blRuns.add(g.matchId); endedAt.set(g.matchId, serverNow()); lockOf.set(g.matchId, g.id === 'jaywalk' ? JW_LOCK_MS : PROOF_LOCK_MS);
   // (HIGH RISE S4B — THE LIVE LOCK: a run's proof tree is the host's to delete only once its GO is 10 min old — a younger one is KEPT in
   //  the list, as a queued one is, and goes at a later run; a run ended AFTER its GO, so its end's time is the safe side)
   const held = m => serverNow() - (endedAt.get(m) || 0) < (lockOf.get(m) || PROOF_LOCK_MS) + PROOF_LOCK_SLACK_MS;
-  pruneRuns(code, recent, m => pending(matchKey(code, m)) || held(m)).forEach(old => { endedAt.delete(old); lockOf.delete(old); for (const n of PROOF_NODE_LIST) remove(dbRef(`rooms/${code}/${n}/${old}`)).catch(() => {}); });
+  pruneRuns(code, recent, m => pending(matchKey(code, m)) || held(m)).forEach(old => { endedAt.delete(old); lockOf.delete(old); for (const n of nodesOf(PROOF_NODE_LIST, blRuns.delete(old))) remove(dbRef(`rooms/${code}/${n}/${old}`)).catch(() => {}); });
   return true;
 }

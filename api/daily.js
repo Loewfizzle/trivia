@@ -88,6 +88,7 @@ async function flaggedFinished(base, nc, viewer) {
   return n.reduce((a, b) => a + b, 0);
 }
 import { saveShareCard, readShare, sharePage, sweepShares, CODE_RE, cardType, shareBase, shareImgQuery } from './_lib/share-card.js';   // (CITY E — THE TAPPABLE SHARE CARD)
+import { housekeeping } from './_lib/housekeeping.js';   // (THE HOTFIX PASS: the log prune + the old nodes' sweep, on a week without errors too)
 import { sweepRoomsIfDue } from './_lib/room-sweep.js';   // (THE FIX PASS — S2)
 import { sweepSeen } from './_lib/seen.js';   // (THE FIX PASS — S9)
 import { compactResults } from './_lib/results-sweep.js';   // (CITY G — results/ compacted past 14 days)
@@ -476,6 +477,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       sweepKept({ now }).catch(() => null);   // (BOT BLITZ P4D — THE KEPT RUNS: past 30 days + past 200 a player)
       sweepSwRuns({ now }).catch(() => null);   // (SIDEWAYS v12 — KEEP CRASHED RUNS: every replay record past 7 days goes — once a day, never waited on)
       sweepRoomsIfDue(now).catch(() => null);   // (THE FIX PASS — S2: the stale rooms swept on the server, at most hourly — never waited on)
+      housekeeping(now);   // (THE HOTFIX PASS: the logs + the old nodes - their own windows, never waited on)
       sweepSeen(now).catch(() => null);   // (THE FIX PASS — S9: the hashed addresses past 14 days, once a day — never waited on)
       if (!pid) { await closing; const champ = await weekLib().then(m => m.championPub(now)).catch(() => null); return { day, dailies, ...(champ ? { champ } : {}), mine: {}, gated: {}, started: {}, stand: {}, lessons: {}, friends: {}, table: [], noProfile: true }; }
       const mineScores = {}, gated = {}, started = {}, startedDay = {}, stand = {}, shareOf = {}, rfOf = {}, placeOf = {}, extraMine = {}, progOf = {}, checked = {}, tieMine = {};

@@ -122,6 +122,22 @@ test('RAW ART OFF GIT: no NEW raw-source file (a model, a .psd, an audio master 
   assert.match(read('scripts/art_src.py'), /sys\.exit\(f'RAW ART OFF GIT — the sources of/);
 });
 
+// THE HOTFIX PASS (Dec 26) — A NEW LARGE FILE ANYWHERE: docs/ + screenshots/ had their line (above), raw art its own; a big song, sheet or data file under
+// audio/ assets/ art/ data/ tests/ … could still land unseen. Past LARGE_KB outside docs/ and screenshots/ = on the frozen list of what was there on Dec 26
+// (tests/fixtures/repo-large-before.txt — it only SHRINKS), or a row here with its reason. (Git keeps every copy of a big file for good.)
+const LARGE_KB = 500;
+const LARGE_BEFORE = new Set(fs.readFileSync(new URL('./fixtures/repo-large-before.txt', import.meta.url), 'utf8').split('\n').map(l => l.trim()).filter(Boolean));
+/** a NEW large file that truly belongs in git: its path → why (a new song: its station; a picture: why it can't be smaller) */
+const LARGE_ALLOWED = { 'tests/integration/server.test.mjs': 'the /api suite, one file: text that grows a test at a time (500 KB on Dec 26)' };
+test('A NEW LARGE FILE ANYWHERE: past 500 KB outside docs/ + screenshots/ = the frozen Dec 26 list, or a named row with its reason', () => {
+  const files = execSync('git ls-files', { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(f => f && !/^(docs|screenshots)\//.test(f));
+  const large = files.filter(f => { try { return fs.statSync(f).size > LARGE_KB * 1024; } catch { return false; } });
+  const extra = large.filter(f => !LARGE_BEFORE.has(f) && !(f in LARGE_ALLOWED) && !(f in RAW_ALLOWED));
+  assert.deepEqual(extra, [], `a new file over ${LARGE_KB} KB: ${extra.slice(0, 8).join(', ')} — make it smaller, keep it out of git, or give it a row in LARGE_ALLOWED with its reason`);
+  assert.equal(LARGE_BEFORE.size, 145, 'the frozen list is the Dec 26 one (a line may be deleted WITH its file, never added)');
+  for (const [f, why] of Object.entries(LARGE_ALLOWED)) { assert.ok(fs.existsSync(f), `${f}: it is there`); assert.ok(String(why).length > 12, `${f}: says why it is in git`); }
+});
+
 // THE STALL FIX PASS (Dec 11) — THE SLIM-CARD STILLS' LINE (the owner's YES to finer narrow stills, "≈ +2 MB"): assets/vault/still was 17.88 MB /
 // 1,289 files after THE TWO GIFTS PASS; now 19.92 MB / 1,481 — +276 narrow bakes (every 10 pt from 200, the rich layers every 15 from 210),
 // −84 retired (the rich layers' 220 + 245), THE SOURCE's strip stills at 2.5× (+0.32 MB). A phone fetches only the ONE still its strip's box picks
