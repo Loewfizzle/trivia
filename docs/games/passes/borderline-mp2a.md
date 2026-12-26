@@ -24,6 +24,21 @@ The game's doc: docs/borderline.md ("A MATCH", "THE END SCREEN", "STUDY", "THE L
 ## Traps
 - `standOff`'s `aside` is OFF in the daily: `api/_lib/borderline-near.js` is made from today's places.
 - The names on the map move when a phone comes back in the middle of a reveal: the tags wait until they stand still (`picks.js#stand`), or they cover them.
-- `stage.loaded()` can never come true again once the clock has gone past the first country (its map is freed): whoever moves the clock by hand lets it creep until all maps are here. A clock that stands still loads nothing either: the maps come in with the frames.
+- A phone that lands in the middle of a match stops loading all five maps ahead and gets each one as it comes: `stage.loaded()` then never comes true. The lab's room therefore waits at its opener for all of them.
+- A phone reads the server's clock once, as it connects. A busy machine hands it one 150 ms wrong: `e2e-borderline-match.mjs#clocks` looks first and lets it read again.
 - `js/ui/final.js` can't load in the lab (a unit test forbids room + database there): `lab-room.js` builds the same frame.
 - Two sessions on one PC: the other one's server tests wrote their results into this one's database. The match's "nothing was reported" looks at BORDERLINE's and this room's results only.
+
+## The review (a helper who did not build it, at real phone size, neutral file names)
+Read correctly: who picked what (85 to 97 % sure), who was right, who won and in which order, who had left, what is waited for. Fixed: "NOBODY TAKES FIRST" was cut off when all are level (found in a picture of the real room); "left" stood too small and pale; the map's tags could cover a name when a phone came back in the middle of a reveal (found by the builder).
+Not changed: two letters on the map ("MA" can be read as Massachusetts) and the full squares behind "3/5", as decided; the names on the map and the question that stays after an answer are the daily's own; "1 of 3 wants a rematch" is the console's line.
+
+## Reds met, each with its cause
+- `ten`, "every phone reads what the host picked": a bug since OPTIONS 1. When the choice reached a phone before the sign's drawing had loaded, the drawing was put into the word's place, and that phone showed neither. The sign's box is found by its name now (`room-city.js`).
+- `ten`, "within 150 ms": one phone had read the server's clock 167 ms wrong while this PC was busy. The test looks at the clocks first now; the limit stands.
+- `next`, "nothing was reported": another session's server tests wrote into the same database. The check looks at this room's and BORDERLINE's own results.
+- `solo`, STUDY remembered: the header says "0 of 44 known" now, as decided.
+- The lab at `&at=final` stood still for ever about once in 24 times on a busy PC: see the traps.
+
+## THE PER-GAME BUDGET, raised by name
+BORDERLINE 58 → 59 modules, 530 → 558 KB of raw source (`match/picks.js` is new; the scoreboard and solo's end). The boot's limits stand.

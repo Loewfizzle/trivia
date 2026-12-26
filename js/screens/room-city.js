@@ -557,7 +557,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
     goFx = { m: ss.m, len: ss.len, veil, tonight };
     lazyImport(import('../ui/tube-logo.js'), '../ui/tube-logo.js', import.meta.url).then(T => {
       if (!goFx || goFx.m !== ss.m) return;
-      const box = goFx.tonight.lastChild;
+      const box = goFx.tonight.querySelector('.rc-tonight-logo');   // (never lastChild: the host's choice, sayChoice, may stand there already)
       box.innerHTML = T.gameLogoSvg(g, { id: `rcg-${g.id}`, lit: true, premium: true, tint: T.NEON_PINK });
       box.querySelectorAll('.ndl').forEach((el, i) => el.style.setProperty('--d', `${tubeDelay(i)}ms`));
     }).catch(() => {});

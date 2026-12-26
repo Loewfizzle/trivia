@@ -141,3 +141,8 @@ test('THE DAILY is given everything it asks for: every option daily-run.js hands
   let d = 0, word = ''; for (const c of run.slice(i + 1, end)) { if ('{(['.includes(c)) d++; if ('})]'.includes(c)) d--; if (!d && c === ',') { names.push(word); word = ''; } else word += c; } names.push(word); }
   const keys = names.map(x => /^\s*(\w+)/.exec(x)?.[1]).filter(Boolean), stage = src('stage.js'); assert.ok(keys.length > 6 && keys.includes('goesOn') && keys.includes('source'), `${keys}`); for (const k of keys) assert.match(stage, new RegExp(`\\bo\\.${k}\\b`), `stage.js never reads ${k}`);
 });
+
+test('THE SIGN AND THE CHOICE: the logo may come after the word (a slow line), and never lands on it', () => {
+  const src = readFileSync(new URL('../js/screens/room-city.js', import.meta.url), 'utf8'), fx = src.slice(src.indexOf('function startFx()'), src.indexOf('const diedSaid'));
+  assert.match(fx, /const box = goFx\.tonight\.querySelector\('\.rc-tonight-logo'\)/, 'the logo is put into its own box'); assert.doesNotMatch(fx, /tonight\.lastChild/, 'by name, not by place');
+});
