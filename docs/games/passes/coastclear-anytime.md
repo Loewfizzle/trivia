@@ -37,6 +37,10 @@ Everything on the mini PC, on this pass's own emulators and ports (a scratch cop
   asked for a frame all that time; its own measuring loop does the same. On a screen that stands still Chrome then gives every second frame, later every fourth (66.7 ms), the CPU slowed or not.
   The wait asks quietly for a value that exists, and a one-pixel dot moves while it measures. No limit changed: 0 slow frames of 376. The suite is some 13 minutes shorter.
 - **The city's `cartridge` group, 2 of 3**: two lists of every game by name; the new game is in them now (it met the contract).
+- **The first cloud run (52010348352, commit 8a8f341d), e2e-coastclear 44 of 45**: "60 FPS through the sweep, the catch + the lighthouse", 51 / 46.8 / 52.3 fps. The suite had never run in
+  the cloud. The cause is the test's browser: the kit draws in plain software on Windows only, so on Linux it imitated a graphics chip on the processor. The same way of drawing on the build
+  machine gives the same red (25.2 / 23.4 / 25.3 fps, the other 44 green). The suite now draws in plain software on every machine: 45 of 45 under those conditions (59.6 / 59 / 59.2 fps).
+  The check and its limits (55 fps, p95 20 ms) are unchanged.
 - **The new suite's own faults** while it was written: a tap on a sheet still sliding up, five cities at once in one browser, "night" that was day again a moment later.
 
 ## Not tested

@@ -27,7 +27,9 @@ import { streakDay } from '../../js/core/streak.js';
 import { noticeSeen } from './kit/notice-seen.mjs';
 import { planned } from './kit/planned.mjs';
 
-const H = await createHarness({ name: 'coastclear', slot: 'cc', sizes: [[390, 844], [402, 874], [430, 932]] });
+// (COAST CLEAR ANY TIME, Dec 26 — in the cloud too now: the kit draws in plain software on Windows only (kit/puppeteer.mjs), so on Linux this browser imitated a graphics chip on the
+//  processor and the 60 FPS check read 47–52. The same way of drawing on every machine; the check and its limits are unchanged)
+const H = await createHarness({ name: 'coastclear', slot: 'cc', sizes: [[390, 844], [402, 874], [430, 932]], extraArgs: process.env.GPU ? [] : ['--disable-gpu-compositing'] });
 planned('e2e-coastclear', 45, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const { log, sleep, ok, shotAll, BASE, browser } = H;
 const day = streakDay(Date.now());
