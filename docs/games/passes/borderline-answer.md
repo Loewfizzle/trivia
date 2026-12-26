@@ -48,7 +48,7 @@ Not changed, each is the owner's own word or view (OPEN FOR BEN): "Your answer d
 - A match of two whose friend leaves: after no answer nobody is paid; after one the one who stays gets 95 XP, the friend nothing; after half both. 9 of 9.
 - A dead line of 6, 10, 30 and 60 s, before and after the tap, two guests and the host, four matches: it always says so, back at most 6.5 s after the line, never SIGNAL LOST beside it, no error row, all four paid each time; a host cut for 6 s stays host. 46 of 46.
 - fast 13, full 12, next 20, ten 8, solo 13, all right; at all 16 steps eight phones show the question within 17 ms.
-- The lab: `borderline-answer-checks` (103 checks: every frame of a change, the last chance, the line in six looks, a dead line, a hanging map, lost graphics, both ends in six looks and two sizes, Gambia), the picked button, "your pick" (214 pairs), the tags (3,568 lines), the two ends, STUDY, all parts of `borderline-lab.mjs`.
+- The lab: `borderline-answer-checks` (102 checks: every frame of a change, the last chance, the line in six looks, a dead line, a hanging map, lost graphics, both ends in six looks and two sizes, Gambia), the picked button, "your pick" (214 pairs), the tags (3,568 lines), the two ends, STUDY, all parts of `borderline-lab.mjs`.
 - The rules 142, `/api` 122 + 11 + 10 + 22, the unit tests 4,734 (the new ones also on one core), the smoke test 47.
 - **The daily did not move**: 60 playing days dealt, played and shown by the code before and after: the same, class by class (the ring round Gambia is the one drawing that is new). `daily-borderline` 8, the page 58, going live with the clock moved: all green.
 - Budget, by name: `game-budget.json` borderline 60 modules, 590 KB → 61, 620 (613 KB used).
