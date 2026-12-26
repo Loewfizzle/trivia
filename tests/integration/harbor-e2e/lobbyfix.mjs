@@ -3,7 +3,7 @@
 //   oneseat  — ONE PROFILE, ONE SEAT + ONE ACCOUNT, ONE ROOM on THREE slots sharing one profile: the second device asked (CANCEL keeps it out,
 //              MOVE HERE takes the seat + the first walks out), a third hosting another room takes it from the second
 // ADDING A GROUP: G('name', …) here + the name in ../harbor-jobs.mjs (CI_JOBS.lobbyfix).
-import { log, sleep, ok, open, ev, waitFor, harborUp, dbPut, G, OUT, SHOTS, NIGHT, BASE } from './kit.mjs';
+import { log, sleep, ok, open, ev, waitFor, harborUp, reloadFresh, dbPut, G, OUT, SHOTS, NIGHT, BASE } from './kit.mjs';
 import { dbPatch, dbGet, ROOMQ, hostRoom, joinRoom, settledRoom, topAt, fakeGuests, startOC, onTitle, podium } from './lobby2.mjs';
 
 /** this slot's profile record (me.js) once the server has linked it */
@@ -88,7 +88,7 @@ G('playercard', async () => {
   const O = await hostRoom('pco');
   const opid = await pidIn(O.p, 'pco');
   await dbPut(`testAdmins/${opid}`, true);
-  await ev(O.p, 'sessionStorage.clear()'); await O.p.reload(); await harborUp(O.p);
+  await reloadFresh(O.p); await harborUp(O.p);
   await waitFor(O.p, "!!document.querySelector('.rd-btn') && document.body.classList.contains('rd-owner') && window.__arcade.state.code", 'the owner radio + back in the room', 30000);
   const N = await joinRoom('pcn', O.code);
   await settledRoom(O.p, 2, 30000).catch(() => {}); await settledRoom(N.p, 2, 30000).catch(() => {});
@@ -588,7 +588,7 @@ G('radiorest', async () => {
     await harborUp(O.page);
     const pid = await (async () => { for (let i = 0; i < 60; i++) { const m = await ev(O.page, `(() => { try { return JSON.parse(localStorage.getItem('na:rr${view[0]}:me') || 'null'); } catch { return null; } })()`); if (m && m.pid) return m.pid; await sleep(400); } return null; })();
     await dbPut(`testAdmins/${pid}`, true);
-    await ev(O.page, 'sessionStorage.clear()'); await O.page.reload(); await harborUp(O.page);
+    await reloadFresh(O.page); await harborUp(O.page);
     await waitFor(O.page, "!!document.querySelector('.rd-btn') && getComputedStyle(document.querySelector('.rd-btn')).display !== 'none'", 'the radio button', 25000);
     // the rest: sampled through the fade — the radio's opacity follows the corner buttons' (the same 1.8 s ease)
     await waitFor(O.page, "document.body.classList.contains('nd-idle')", 'the rest', 20000);

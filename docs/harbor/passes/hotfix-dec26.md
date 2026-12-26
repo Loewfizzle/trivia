@@ -57,3 +57,16 @@ The full city suite had not run since Dec 23. Nothing on the site was wrong; no 
 - **LIVE + THE LATE JOINER ("199936 / 199925 / 199920 ms")**: this check runs on the real clock and read the three phones in the second one song hands
   over to the next: the timeline 0.6 s into the new song, all three phones together on the last of the old one. It now reads well inside a song, with
   every phone on the timeline's own song (at most 60 s of waiting; then it judges as before).
+
+## The second cloud run (a6e763f7): one red, a race in the test ("the owner radio + back in the room")
+
+Audio + perf were green; lobbyfix's `playercard`, green an hour before on the same site code, timed out. The test makes the phone the owner, empties the
+tab's memory (sessionStorage), then reloads. The old page's first "do I have a radio?" (2.5 s after the boot) was still on its way: its NO landed after
+the clear, and the new page believed it. Proven: an old page that writes its NO as it goes = the cloud's exact message with the old lines, green with the
+new ones. `kit.mjs#reloadFresh` empties the memory as the NEW page starts, when the old one can write nothing more; all nine places of the city suite that
+cleared + reloaded use it. Players: nothing to fix (a crew switch and a restored profile both ask again).
+Here, on the fixed tests: radio, crew, water, playercard, radiorest 101 / 101; vault 63 / 63; partysync 9 / 9, also with the CPU slowed four times.
+
+## The cloud
+Run 1 (9dc26941): the tests workflow all green, the city suite 13 of 15 jobs. Run 2 (a6e763f7): the tests workflow all green, the city suite 14 of 15.
+At most two cloud runs a pass: the last test fix is pushed WITHOUT a tag, and a third run is the owner's call. What is live is a6e763f7's site.

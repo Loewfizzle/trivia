@@ -171,6 +171,13 @@ export async function tapUntil(p, sel, cond, what, ms = 20000) {
   throw new Error(`timeout: ${what}`);
 }
 export const harborUp = p => waitFor(p, '!!(window.__district.harbor() && window.__district.harbor().shown)', 'the harbor baked', 15000);
+/** a reload with the tab's memory (sessionStorage) EMPTY for the new page. THE HOTFIX PASS (a cloud red: "the owner radio + back in the room"): clear() and THEN reload()
+ *  left a gap for the old page — its first "do I have a radio?" was still on its way, the answer NO landed after the clear, and the new page believed it for good.
+ *  Emptied as the new page starts: the old one is gone and can write nothing more. */
+export const reloadFresh = async p => {
+  const s = await p.evaluateOnNewDocument(() => { try { sessionStorage.clear(); } catch { /* about:blank */ } });
+  try { await p.reload(); } finally { await p.removeScriptToEvaluateOnNewDocument(s.identifier).catch(() => {}); }
+};
 const DB = 'http://127.0.0.1:9000';
 export const dbPut = (path, v) => fetch(`${DB}/${path}.json?ns=demo-arcade-default-rtdb`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify(v) });
 export const flags = p => ev(p, 'window.__district.harbor().flags');

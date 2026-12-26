@@ -3,7 +3,7 @@
 // ADDING A GROUP: G('name', …) in its job's file (harbor-e2e/<job>.mjs) + the name in ../harbor-jobs.mjs (CI_JOBS).
 import { normalize as wxNormalize } from '../../../js/core/weather.js';
 import { easternParts } from '../../../js/core/week.js';
-import { OUT, BASE, SHOTS, t0, log, sleep, errors, warnings, ok, okT, okF, GR, NIGHT, launch, open, ev, waitFor, tapAt, tap, tapUntil, harborUp, dbPut, flags, settled, G } from './kit.mjs';
+import { OUT, BASE, SHOTS, t0, log, sleep, errors, warnings, ok, okT, okF, GR, NIGHT, launch, open, ev, waitFor, tapAt, tap, tapUntil, harborUp, reloadFresh, dbPut, flags, settled, G } from './kit.mjs';
 
 // ================================================================ THE PREVIEW PANEL (the owner's test remote; ONLY=panel runs just this)
 async function panelSection() {
@@ -648,7 +648,7 @@ async function panelRow() {
   const O = await open({ slot: 'prow1', qs: NIGHT, init: boss, intercept: u => (/harbor\/remote-panel\.js/.test(u) ? mode.chunk : null) });
   await harborUp(O.page);
   const pid = await pidOf(O.page); await dbPut(`testAdmins/${pid}`, true); await ev(O.page, "localStorage.setItem('t:adm', '1')");
-  const cold = async (wait = true) => { await ev(O.page, 'sessionStorage.clear()'); await O.page.reload(); await harborUp(O.page); if (wait) await waitFor(O.page, "window.__district.remote() && window.__district.remote().rowState() === 'ready'", 'the row ready', 8000).catch(() => {}); };
+  const cold = async (wait = true) => { await reloadFresh(O.page); await harborUp(O.page); if (wait) await waitFor(O.page, "window.__district.remote() && window.__district.remote().rowState() === 'ready'", 'the row ready', 8000).catch(() => {}); };
   await cold();
   await waitFor(O.page, "!!document.querySelector('.rd-btn')", "THE RADIO's button", 20000);
   await menu(O.page, true);

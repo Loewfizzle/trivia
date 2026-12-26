@@ -3,7 +3,7 @@
 // after dark), the billboard jack's queue + a REPEAT on THE PROGRAM, THE LEDGER's nixies, a nobody refused at every action, the city
 // behind keeps its tier while the radio is open. NEVER fires anything the other shards' pages would play (the emulators are shared
 // locally): JUST ME, a test room, a city banner set AT A TIME hours away (then cancelled).
-import { BASE, log, sleep, ok, okT, open, ev, waitFor, harborUp, dbPut, G, SHOTS, OUT } from './kit.mjs';
+import { BASE, log, sleep, ok, okT, open, ev, waitFor, harborUp, reloadFresh, dbPut, G, SHOTS, OUT } from './kit.mjs';
 // (SHELL 2.0 B1: each face shot top + bottom — the neon desk's look review)
 const shotFace = async (p, name) => { if (!SHOTS) return; await sleep(500); await p.screenshot({ path: `${OUT}radio-${name}.png` }); await p.evaluate(() => { const s = document.querySelector('.rd-sheet'); if (s) s.scrollTop = s.scrollHeight; }); await sleep(300); await p.screenshot({ path: `${OUT}radio-${name}-end.png` }); await p.evaluate(() => { const s = document.querySelector('.rd-sheet'); if (s) s.scrollTop = 0; }); };
 import { readFileSync } from 'node:fs';
@@ -34,8 +34,7 @@ G('radio', async () => {
   const pid = await pidOf(O.page);
   ok(!!pid, `RADIO: the owner's profile (${pid})`);
   await dbPut(`testAdmins/${pid}`, true);
-  await ev(O.page, 'sessionStorage.clear()');
-  await O.page.reload(); await harborUp(O.page);
+  await reloadFresh(O.page); await harborUp(O.page);
   await waitFor(O.page, '!!document.querySelector(".rd-btn")', 'the radio button', 20000);
   const btn = await ev(O.page, `(() => { const b = document.querySelector('.rd-btn').getBoundingClientRect(), m = document.querySelector('.menu-btn').getBoundingClientRect(), a = getComputedStyle(document.querySelector('.rd-btn'), '::after'); return { w: b.width, top: b.top, mBot: m.bottom, dl: Math.abs(b.left - m.left), dw: Math.abs(b.width - m.width), tap: parseFloat(a.width) || 0 }; })()`);
   ok(btn.top > btn.mBot && btn.dl < 1 && btn.dw < 1 && btn.tap >= 44, `RADIO: the corner button UNDER the ☰ — the same size + left edge, a 44 pt tap area (${JSON.stringify(btn)})`);
@@ -265,7 +264,7 @@ G('radio', async () => {
   // OFF and ON (the class flipped for the measure only, no server call) — inside its panel's padding, 44 pt tall
   { const S = await open({ slot: 'rdsw', qs: 'when=2026-11-03T21:00', view: [390, 844] });
     await harborUp(S.page);
-    { const spid = await pidOf(S.page); await dbPut(`testAdmins/${spid}`, true); await ev(S.page, 'sessionStorage.clear()'); await S.page.reload(); await harborUp(S.page); }
+    { const spid = await pidOf(S.page); await dbPut(`testAdmins/${spid}`, true); await reloadFresh(S.page); await harborUp(S.page); }
     await waitFor(S.page, '!!document.querySelector(".rd-btn")', 'the radio button at 390', 20000);
     await ev(S.page, `document.querySelector('.rd-btn').click()`);
     await waitFor(S.page, '!!document.querySelector(".rd-modal.is-in .rd-jack")', 'the desk at 390', 10000);
@@ -309,7 +308,7 @@ G('radio', async () => {
       if (/\/js\/screens\/harbor\/radio-program\.js$/.test(u) && refuse > 0) { refuse--; return { status: 503, contentType: 'text/plain', body: 'down' }; }
       return null; } });
     await harborUp(A.page);
-    { const apid = await pidOf(A.page); await dbPut(`testAdmins/${apid}`, true); await ev(A.page, 'sessionStorage.clear()'); await A.page.reload(); await harborUp(A.page); }
+    { const apid = await pidOf(A.page); await dbPut(`testAdmins/${apid}`, true); await reloadFresh(A.page); await harborUp(A.page); }
     await waitFor(A.page, '!!document.querySelector(".rd-btn")', 'the radio button', 20000);
     await ev(A.page, `document.querySelector('.rd-btn').click()`);
     await waitFor(A.page, '!!document.querySelector(".rd-modal.is-in .rd-jack")', 'the desk', 10000);
@@ -328,7 +327,7 @@ G('radio', async () => {
       if (/\/js\/screens\/harbor\/radio-program\.js(\?again=\d+)?$/.test(u) && progFails > 0) { progFails--; return { status: 503, contentType: 'text/plain', body: 'down' }; }
       return null; } });
     await harborUp(F.page);
-    { const fpid = await pidOf(F.page); await dbPut(`testAdmins/${fpid}`, true); await ev(F.page, 'sessionStorage.clear()'); await F.page.reload(); await harborUp(F.page); }
+    { const fpid = await pidOf(F.page); await dbPut(`testAdmins/${fpid}`, true); await reloadFresh(F.page); await harborUp(F.page); }
     await waitFor(F.page, '!!document.querySelector(".rd-btn")', 'the radio button (stale music.js)', 20000);
     await ev(F.page, `document.querySelector('.rd-btn').click()`);
     const t = {}, paints = async (js, ms = 3000) => { const t0 = Date.now(); try { await waitFor(F.page, js, 'a face', ms); return Date.now() - t0; } catch { return null; } };
@@ -493,7 +492,7 @@ G('crew', async () => {
     await third.ctx.close();
     ok(!full.ok && full.code === 'crew_full', `CREW: CAP 10 — the 11th refused (${full.code}: "${full.msg}")`); }
   // ---- THE CREW's cut-down desk (C): the corner button, 11 jacks, THIS LOBBY ONLY, no tuning / mic / program / ledger; not in a lobby → greyed
-  await ev(C.page, 'sessionStorage.clear()'); await C.page.reload(); await harborUp(C.page);
+  await reloadFresh(C.page); await harborUp(C.page);
   await waitFor(C.page, '!!document.querySelector(".rd-btn")', 'the crew button', 20000);
   await ev(C.page, `document.querySelector('.rd-btn').click()`); await waitFor(C.page, '!!document.querySelector(".rd-modal.is-in .rd-jack")', 'the crew desk', 10000);
   { const d = await ev(C.page, `({ jacks: [...document.querySelectorAll('.rd-jack')].map(j => j.dataset.jack), grey: [...document.querySelectorAll('.rd-jack')].every(j => j.dataset.lamp === 'grey'), tune: !!document.querySelector('.rd-tune'), mic: !!document.querySelector('.rd-mic'), band: !!document.querySelector('.rd-bb'), plate: (document.querySelector('.rd-lobplate') || {}).textContent || '', clear: !!document.querySelector('.rd-clear') })`);
@@ -521,12 +520,11 @@ G('crew', async () => {
   const code = await ev(C.page, `import('/js/room.js').then(m => m.createRoom({ name: 'CREW HOST', color: 'cyan', avatar: 'bolt' })).then(() => import('/js/store.js')).then(s => s.state.code)`);
   await ev(D.page, `import('/js/room.js').then(m => m.joinRoom('${code}', { name: 'CREW TWO', color: 'pink', avatar: 'star' })).catch(e => e.message)`);
   await waitFor(D.page, `import('/js/store.js').then(s => s.state.code === '${code}' && !!s.state.meta)`, 'D in the lobby', 15000);
-  await ev(D.page, 'sessionStorage.clear()');
   // (THE FREEFALL CITY PASS — the housekeeping pass's carried cloud red: the check's own `import('/js/store.js')`, polled from the first
   //  instant after the reload, ran BEFORE THE FIRST-VISIT BUNDLE's import map — Chrome then drops the map's rule for store.js ("conflicted
   //  with already resolved module specifiers") and the check read a SECOND, empty store while the app's own had rejoined. The app's live
   //  state hub (window.__arcade) is what a check reads across a reload)
-  await D.page.reload(); await waitFor(D.page, `(() => { const a = window.__arcade; return !!(a && a.state.code === '${code}' && a.state.meta); })()`, 'D back in the lobby', 20000);
+  await reloadFresh(D.page); await waitFor(D.page, `(() => { const a = window.__arcade; return !!(a && a.state.code === '${code}' && a.state.meta); })()`, 'D back in the lobby', 20000);
   await waitFor(D.page, '!!document.querySelector(".rd-btn")', 'the crew button (D)', 20000);
   await waitFor(D.page, '!!document.querySelector(".rd-btn.is-locked")', 'the button locked (D)', 15000).catch(() => {});
   const Cst = await call(C.page, { action: 'radioState', room: code }), Dst = await call(D.page, { action: 'radioState', room: code });
@@ -604,7 +602,7 @@ G('crew', async () => {
   // ---- THE OWNER in the lobby: a tap on a player → their card with the brass CREW switch (ON) → OFF
   await ev(O.page, `import('/js/room.js').then(m => m.joinRoom('${code}', { name: 'THE OWNER', color: 'yellow', avatar: 'bolt' })).catch(e => e.message)`);
   await waitFor(O.page, `import('/js/store.js').then(s => s.state.code === '${code}' && !!s.state.meta)`, 'the owner in the lobby', 15000);
-  await ev(O.page, 'sessionStorage.clear()'); await O.page.reload();
+  await reloadFresh(O.page);
   // (SHELL 2.0 A: + body.rd-owner — the radio marks the owner's phone a moment AFTER its button appears; a tap before it opened a card
   //  without the CREW row: wait for the condition the row reads, crew-row.js#isOwnerPhone)
   await waitFor(O.page, `!!document.querySelector('.rd-btn') && document.body.classList.contains('rd-owner') && !!document.querySelector('.rc-tag[data-uid="${cuid}"], .chip.player[data-uid="${cuid}"]')`, 'the owner radio + the lobby list', 25000);
