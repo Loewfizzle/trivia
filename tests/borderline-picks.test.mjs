@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const { TAG, WHEN, TEXT, wordsOf, tagWide, textSize, textMiddle, onButtons, onStates, groupSize, placeGroup } = await import('../js/games/borderline/match/picks.js');
+const { TAG, WHEN, TEXT, wordsOf, tagWide, textSize, textMiddle, onButtons, onStates, groupSize, placeGroup, spotsOf, lineTo } = await import('../js/games/borderline/match/picks.js');
 const { createRoom } = await import('../js/games/borderline/match/room.js'), { nextStep } = await import('../js/games/borderline/match/director.js'), { placeOf, createMatchSource } = await import('../js/games/borderline/match/source.js');
 const { FIND_AT, tellFor, tellMs, arriveMs, deckOf, askAt, packPut, RISE, choiceIn } = await import('../js/games/borderline/match/logic.js'), { LONG, longOf, step } = await import('../js/games/borderline/stop.js'), { lineOf } = await import('../js/games/borderline/match/line.js');
 
@@ -20,7 +20,7 @@ test('THE WIDTHS: a name + 6, 22 a pair of letters, seven or eight on one button
 test('THE TEXT over the tags: 22 at the most, smaller to fit, never under 15; its middle 18 from the top of a button 52 high', () => { assert.equal(textSize(80, 158), 22); assert.equal(textSize(200, 158), 17); assert.equal(textSize(400, 158), TEXT.least); assert.equal(textMiddle(52), 18); assert.ok(textMiddle(62) + 11 < 62 - TAG.h); });
 test('WHO PICKED WHAT: the tag stands on the button that was picked, no pick = no tag; the five states: only the wrong places, together', () => {
   const l = line('A', 'B', 'C', 'D'), res = { u0: { a: 2 }, u1: { a: -1 }, u2: { a: 2 }, u3: { a: 0 } }; assert.deepEqual(onButtons(res, l), [['u3'], [], ['u0', 'u2'], []]); assert.deepEqual(onButtons({}, l), [[], [], [], []]);
-  const st = { u0: { a: 'TX,OH,,,' }, u1: { a: 'NM,TX,,,' }, u2: { a: 'NM,,,,' }, u3: { a: ',,,,' } }; assert.deepEqual(onStates(st, l, 'TX', 0), [{ key: 'NM', who: ['u1', 'u2'] }]); assert.deepEqual(onStates(st, l, 'OH', 1), [{ key: 'TX', who: ['u1'] }]); assert.deepEqual(onStates(st, l, 'RI', 4), []);
+  const st = { u0: { a: 'TX,OH,,,' }, u1: { a: 'NM,TX,,,' }, u2: { a: 'NM,,,,' }, u3: { a: ',,,,' } }; assert.deepEqual(onStates(st, l, 'TX', 0), [{ key: 'NM', who: ['u1', 'u2'] }]); assert.deepEqual(onStates(st, l, 'OH', 1), [{ key: 'TX', who: ['u1'] }]); assert.deepEqual(onStates(st, l, 'TX', 0, 'u1'), [{ key: 'NM', who: ['u2'] }], 'mine has "your pick"'); assert.deepEqual(onStates(st, l, 'OH', 1, 'u1'), []); assert.deepEqual(onStates(st, l, 'RI', 4), []);
 });
 test('WHERE A GROUP STANDS: on its state where nothing is in the way; never on the asked one, on a name, on another group; whole inside the picture', () => {
   const view = [6, 70, 369, 460], state = (x, y, s = 20) => ({ at: [x, y], box: [x - s, x + s, y - s, y + s] }), on = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], rect = ([x, y], w = 46, h = 17) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
@@ -30,6 +30,14 @@ test('WHERE A GROUP STANDS: on its state where nothing is in the way; never on t
     const me = rect(placeGroup({ ...S, w: 46, h: 17, beside: i % 2 === 1, asked: inQ, names: [n], taken: [t], view })); assert.ok(!on(me, n) && !on(me, t), `${i}: over a name or a group`); assert.ok(!on(me, [q.box[0] + 2, q.box[2] + 2, q.box[1] - 2, q.box[3] - 2]), `${i}: on the asked state`); assert.ok(me[0] >= 5.9 && me[2] <= 369.1 && me[1] >= 69.9 && me[3] <= 460.1);
   }
   const b = placeGroup({ ...state(200, 200, 6), w: 22, h: 17, beside: true, asked: () => false, view }); assert.ok(!on(rect(b, 22, 17), [196, 196, 204, 204]), 'a small Northeast one: beside it');
+});
+
+test('THE LINE OF A ROW OF TAGS: none if its middle is on its state; else one that shows, never over the asked state: the tags go to another side; two rows never touch', () => {
+  const box = [190, 210, 190, 210], own = (x, y) => x >= 190 && x <= 210 && y >= 190 && y <= 210, spots = spotsOf({ at: [200, 200], box, own }); assert.equal(lineTo(205, 195, 46, 17, spots, own), null, 'its middle is on it'); assert.deepEqual(lineTo(260, 200, 46, 17, spots, own), [200, 200]);
+  const peek = lineTo(214, 200, 60, 6, spots, own); assert.ok(peek && own(...peek) && Math.abs(peek[1] - 200) > 3 + 5, `the tags cover its place: a place of it they leave free ${peek}`); assert.equal(lineTo(215, 200, 90, 60, spots, own), false, 'they cover all of it');
+  // the asked state is a wall beside it; a name stands on the free side, so the tags would go behind the wall
+  const view = [6, 70, 369, 460], wall = (x, y) => x >= 214 && x <= 224 && y >= 120 && y <= 280, r = placeGroup({ at: [200, 200], box, own, w: 46, h: 17, asked: wall, names: [[120, 170, 212, 230]], view }), to = r[3]; assert.ok(to, 'a line'); for (let i = 0; i <= 40; i++) assert.ok(!wall(r[0] + (to[0] - r[0]) * i / 40, r[1] + (to[1] - r[1]) * i / 40), `over the wall: ${r}`);
+  const all = []; for (let i = 0; i < 7; i++) { const q = placeGroup({ at: [200 + i, 200], box, own, w: 46, h: 17, asked: wall, taken: all, view }); const n = [q[0] - 23, q[1] - 8.5, q[0] + 23, q[1] + 8.5]; for (const o of all) assert.ok(n[0] >= o[2] + 3 || o[0] >= n[2] + 3 || n[1] >= o[3] + 3 || o[1] >= n[3] + 3, 'they touch'); all.push(n); }
 });
 
 /** a match to its end; `leave` = { uid number: from step k on } */

@@ -28,28 +28,52 @@ export const textSize = (w22, room) => Math.max(TEXT.least, Math.min(TEXT.big, M
 export const textMiddle = high => (high - TAG.h) / 2 + 0.5;
 /** who picked which of the four → [[uid, …] × 4], in the order of `line` */
 export function onButtons(res, line) { const out = [[], [], [], []]; for (const p of line) { const a = res && res[p.uid] && res[p.uid].a; if (Number.isInteger(a) && out[a]) out[a].push(p.uid); } return out; }
-/** the state told as number i: who put its name where, only the wrong places → [{ key, who: [uid, …] }] in the order of `line` */
-export function onStates(res, line, right, i) {
-  const at = new Map(); for (const p of line) { const v = res && res[p.uid], key = v && unpackPut(v.a)[i]; if (!key || key === right) continue; if (!at.has(key)) at.set(key, []); at.get(key).push(p.uid); } return [...at].map(([key, who]) => ({ key, who }));
+/** the state told as number i: who put its name where, only the wrong places, and not mine ("your pick" stands there already) → [{ key, who: [uid, …] }] in the order of `line` */
+export function onStates(res, line, right, i, me = null) {
+  const at = new Map(); for (const p of line) { if (p.uid === me) continue; const v = res && res[p.uid], key = v && unpackPut(v.a)[i]; if (!key || key === right) continue; if (!at.has(key)) at.set(key, []); at.get(key).push(p.uid); } return [...at].map(([key, who]) => ({ key, who }));
 }
 /** a group's size: four to a row */
 export const groupSize = n => { const c = Math.min(TAG.row, n), r = Math.ceil(n / TAG.row); return { w: c * TAG.w + (c - 1) * TAG.gap, h: r * TAG.h + (r - 1) * TAG.gap }; };
 const over = (a, b, air = 0) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]) + air) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]) + air);
 const STEPS_ = (() => { const l = []; for (let y = -96; y <= 96; y += 8) for (let x = -112; x <= 112; x += 8) l.push([x, y, Math.hypot(x, y)]); return l.sort((a, b) => a[2] - b[2]); })();
+const every4 = n => { const l = []; for (let i = 0; i < n; i += 4) l.push(i); l.push(n); return l; };
 /** does the way from (x, y) to `at` go through the rectangle? */
 const crosses = (x, y, at, r) => { let a = 0, b = 1; for (const [p, d, lo, hi] of [[x, at[0] - x, r[0], r[2]], [y, at[1] - y, r[1], r[3]]]) { if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; } const u = (lo - p) / d, v = (hi - p) / d; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); if (a >= b) return false; } return true; };
-/**
- * WHERE A GROUP STANDS: on its state, or as near as it can. `at` = the state's place, `box` = the box round it, `beside` (the small Northeast): next to it rather than on it. Never on the asked state (`asked(x, y)`: is that place on it), never on a name that
- * says what is told (`names`), never on another group (`taken`), not on a state another group belongs to (`theirs(x, y)`), and the line to its state goes through none of them; in `view` = [x0, y0, x1, y1] → [x, y] (its middle); what cannot be had is had the least
- */
-export function placeGroup({ at, box, w, h: high, beside = false, asked, theirs = () => false, names = [], taken = [], view }) {
-  let best = null; for (const [dx, dy, d] of STEPS_) {
-    if (best && d * 0.6 >= best.cost) break; const x = Math.max(view[0] + w / 2, Math.min(view[2] - w / 2, at[0] + dx)), y = Math.max(view[1] + high / 2, Math.min(view[3] - high / 2, at[1] + dy)), r = [x - w / 2, y - high / 2, x + w / 2, y + high / 2]; let cost = Math.hypot(x - at[0], y - at[1]) * 0.6;
-    if (beside) cost += over(r, [box[0], box[2], box[1], box[3]]) * 0.25; for (const n of names) if (over(r, n)) cost += 300 + over(r, n); for (const n of taken) if (over(r, n, 3)) cost += 500 + over(r, n, 3); if (best && cost >= best.cost) continue; if (Math.abs(x - at[0]) > w / 2 + 2 || Math.abs(y - at[1]) > high / 2 + 2) for (const n of [...names, ...taken]) if (crosses(x, y, at, n)) cost += 80; if (best && cost >= best.cost) continue;
-    let hit = 0, his = 0; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 3; j++) { const a = r[0] + w * i / 6, b = r[1] + high * j / 3; if (asked(a, b)) hit++; else if (theirs(a, b)) his++; } cost += (hit ? 260 + hit * 20 : 0) + (his ? 24 + his * 3 : 0); if (!best || cost < best.cost) best = { cost, x, y };
-  }
-  return [best.x, best.y, best.cost];
+/** WHAT IS NEVER DONE while there is any other place (each worth more than all of those under it): two groups touch · a line goes over the asked state · a tag stands on it · a tag stands on a name that says what is told */
+const NEVER = Object.freeze({ touch: 9000, line: 4000, asked: 2600, name: 1200 });
+/** the places that surely are on a state (`own(x, y)`), looked for once a group: where its line may end */
+export const spotsOf = ({ at, box, own }) => { const l = [at]; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const p = [box[0] + (box[1] - box[0]) * i / 8, box[2] + (box[3] - box[2]) * j / 8]; if (own(p[0], p[1])) l.push(p); } return l; };
+/** THE LINE of a group whose middle is (x, y): none if that is on its state; to the state's place; if the tags cover that, to the nearest place of it they leave free → null | [x, y] | false (they cover all of it: there is nothing a line could show) */
+export function lineTo(x, y, w, high, spots, own) {
+  if (own(x, y)) return null; let best = false, d = Infinity; for (const p of spots) { if (Math.abs(p[0] - x) <= w / 2 + 6 && Math.abs(p[1] - y) <= high / 2 + 6) continue; if (p === spots[0]) return p; const e = Math.hypot(p[0] - x, p[1] - y); if (e < d) { d = e; best = p; } } return best;
 }
+/** how much of the way to `to` the tags themselves cover (0 … 1): the line begins at their edge, never in the gap between two of them */
+const edge = (dx, dy, w, high) => Math.min(1, Math.min(w / 2 / (Math.abs(dx) || 1e-6), high / 2 / (Math.abs(dy) || 1e-6)));
+/** does the line go over the asked state? */
+const over_ = (x, y, w, high, to, asked) => { const dx = to[0] - x, dy = to[1] - y, len = Math.hypot(dx, dy) || 1, from = edge(dx, dy, w, high), n = Math.max(2, Math.ceil(len * (1 - from) / 2)); for (let i = 0; i <= n; i++) { const u = from + (1 - from) * i / n; if (asked(x + dx * u, y + dy * u)) return true; } return false; };
+/**
+ * WHERE A GROUP STANDS: on its state, or as near as it can. `at` = the state's place, `box` = the box round it, `own(x, y)`: is that place on it, `beside` (the small Northeast): next to it rather than on it. Never on the asked state (`asked(x, y)`), never on a
+ * name that says what is told (`names`), never touching another group (`taken`), not on a state another group belongs to (`theirs(x, y)`), and the line to its state goes through none of them, over the asked state never: then it stands on another side; in
+ * `view` = [x0, y0, x1, y1] → [x, y (its middle), cost, the line's end or null]; what cannot be had is had the least
+ */
+export function placeGroup({ at, box, own = (x, y) => x > box[0] && x < box[1] && y > box[2] && y < box[3], w, h: high, beside = false, asked, theirs = () => false, names = [], taken = [], wires = [], view }) {
+  const spots = spotsOf({ at, box, own }), /* (a hair round it belongs to it: what is drawn is rounded) */ close = (x, y) => asked(x, y) || asked(x - 1.2, y) || asked(x + 1.2, y) || asked(x, y - 1.2) || asked(x, y + 1.2), /* (every 4 pt and at the far edges: places 8 apart ask for the same points, each is looked up once) */ xs = every4(w), ys = every4(high), seen = new Map(), kind = (x, y) => { const id = Math.round(x * 4) * 1e5 + Math.round(y * 4); let v = seen.get(id); if (v === undefined) seen.set(id, v = close(x, y) ? 2 : theirs(x, y) ? 1 : 0); return v; }; let best = null;
+  const look = (x, y) => {
+    const r = [x - w / 2, y - high / 2, x + w / 2, y + high / 2], worse = c => best && c >= best.cost; let cost = Math.hypot(x - at[0], y - at[1]) * 0.6; if (worse(cost)) return;
+    if (beside) cost += over(r, [box[0], box[2], box[1], box[3]]) * 0.25; for (const n of names) if (over(r, n)) cost += NEVER.name + over(r, n); for (const n of taken) if (over(r, n, 3)) cost += NEVER.touch + over(r, n, 3); for (const q of wires) if (crosses(q[0], q[1], [q[2], q[3]], r)) cost += 80; if (worse(cost)) return;
+    const to = lineTo(x, y, w, high, spots, own); if (to === false) cost += 90; else if (to) for (const n of [...names, ...taken]) if (crosses(x, y, to, n)) cost += 80; if (worse(cost)) return;
+    let hit = 0, his = 0; for (const a of xs) for (const b of ys) { const v = kind(r[0] + a, r[1] + b); if (v > 1) hit++; else if (v) his++; } cost += (hit ? NEVER.asked + hit * 20 : 0) + (his ? 24 + his * 3 : 0); if (worse(cost)) return;
+    if (to && over_(x, y, w, high, to, close)) cost += NEVER.line; if (!worse(cost)) best = { cost, x, y, to: to || null };
+  };
+  const inX = x => Math.max(view[0] + w / 2, Math.min(view[2] - w / 2, x)), inY = y => Math.max(view[1] + high / 2, Math.min(view[3] - high / 2, y));
+  for (const [dx, dy, d] of STEPS_) { if (best && d * 0.6 >= best.cost) break; look(inX(at[0] + dx), inY(at[1] + dy)); }
+  // (no place round it without one of the four: anywhere in the picture)
+  if (best.cost >= NEVER.name) for (let y = view[1] + high / 2; y <= view[3] - high / 2; y += 8) for (let x = view[0] + w / 2; x <= view[2] - w / 2; x += 8) look(x, y);
+  return [best.x, best.y, best.cost, best.to];
+}
+
+/** nobody who stands there already is in the way of that place, nor of its line: it needs no second look */
+const free = ([x, y, , to], g, taken, wires) => { const r = [x - g.w / 2, y - g.h / 2, x + g.w / 2, y + g.h / 2]; return !taken.some(n => over(r, n, 3) || (to && crosses(x, y, to, n))) && !wires.some(q => crosses(q[0], q[1], [q[2], q[3]], r)); };
 
 /** THE TAGS ON THE PAGE. `stage` = the match's own (stage.js), `line` = the squares' people in their order, `calm` = reduced motion */
 export function createPicks(stage, line, me, calm = false) {
@@ -79,13 +103,15 @@ export function createPicks(stage, line, me, calm = false) {
   // ---- THE FIVE STATES
   const hide = () => { if (shown) { shown = false; ground.classList.remove('is-on'); } };
   function put(game, r, i) {
-    const A = stage.usa(), v = stage.view(), right = r.states[i].key, groups = onStates(game.res[FIND_AT], line, right, i), els = [], taken = [], names = Object.values(hud.tags).filter(q => q.on && q.x != null).map(q => [q.x - q.w / 2 - 2, q.y - q.hh / 2 - 1, q.x + q.w / 2 + 2, q.y + q.hh / 2 + 1]);
+    const A = stage.usa(), v = stage.view(), right = r.states[i].key, groups = onStates(game.res[FIND_AT], line, right, i, me), els = [], taken = [], wires = [], names = Object.values(hud.tags).filter(q => q.on && q.x != null).map(q => [q.x - q.w / 2 - 2, q.y - q.hh / 2 - 1, q.x + q.w / 2 + 2, q.y + q.hh / 2 + 1]);
     // (the ones that have room where they belong stand first; the others find their place round them)
-    const all = groups.map(q => ({ ...q, S: A.whereIs(q.key) })).filter(q => q.S).map(q => { const { S } = q, F = S.frame, others = groups.filter(o => o.key !== q.key).map(o => o.key); return { ...q, g: groupSize(q.who.length), want: { at: S.at, box: S.box, ...groupSize(q.who.length), beside: S.ne, asked: (a, b) => A.isOn(right, a, b), theirs: (a, b) => others.some(k => A.isOn(k, a, b)), names, view: F && A.open >= 1 ? [F.x + 3, F.y + 3, F.x + F.w - 3, F.y + F.h - 3] : [6, v.top + 14, v.w - 6, v.bottom - 6] } }; }); if (all.length > 1) all.forEach(q => { q.cost = placeGroup(q.want)[2]; }); all.sort((a, b) => a.cost - b.cost);
-    for (const { who, S, g, want } of all) {
-      const [x, y] = placeGroup({ ...want, taken }); taken.push([x - g.w / 2, y - g.h / 2, x + g.w / 2, y + g.h / 2]);
-      const dx = S.at[0] - x, dy = S.at[1] - y, far = Math.hypot(dx, dy); if (Math.abs(dx) > g.w / 2 + 2 || Math.abs(dy) > g.h / 2 + 2) els.push(h('i.bl-stand-line', { style: { width: `${far.toFixed(1)}px`, transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${Math.atan2(dy, dx).toFixed(3)}rad)` } }));
-      els.push(h('div.bl-stand', { style: { width: `${g.w}px`, transform: `translate(${(x - g.w / 2).toFixed(1)}px, ${(y - g.h / 2).toFixed(1)}px)` } }, who.map(u => { const p = theirs.get(u); p.el.textContent = u === me ? 'YOU' : p.short; return p.el; })));
+    /** is a place on that state? (its box first: most places are far from it, and an outline has hundreds of corners) */
+    const on = key => { const S = A.whereIs(key), b = S && S.box; return b ? (x, y) => x >= b[0] - 1 && x <= b[1] + 1 && y >= b[2] - 1 && y <= b[3] + 1 && A.isOn(key, x, y) : (x, y) => A.isOn(key, x, y); }, isOn = new Map([right, ...groups.map(q => q.key)].map(k => [k, on(k)]));
+    const all = groups.map(q => ({ ...q, S: A.whereIs(q.key) })).filter(q => q.S).map(q => { const { S } = q, F = S.frame, others = groups.filter(o => o.key !== q.key).map(o => o.key); return { ...q, g: groupSize(q.who.length), want: { at: S.at, box: S.box, ...groupSize(q.who.length), beside: S.ne, own: isOn.get(q.key), asked: isOn.get(right), theirs: (a, b) => others.some(k => isOn.get(k)(a, b)), names, view: F && A.open >= 1 ? [F.x + 3, F.y + 3, F.x + F.w - 3, F.y + F.h - 3] : [6, v.top + 14, v.w - 6, v.bottom - 6] } }; }); if (all.length > 1) all.forEach(q => { q.own = placeGroup(q.want); q.cost = q.own[2]; }); all.sort((a, b) => a.cost - b.cost);
+    for (const { key, who, g, want, own } of all) {
+      const [x, y, , to] = own && free(own, g, taken, wires) ? own : placeGroup({ ...want, taken, wires }); taken.push([x - g.w / 2, y - g.h / 2, x + g.w / 2, y + g.h / 2]);
+      if (to) { const all_ = [to[0] - x, to[1] - y], from = edge(...all_, g.w, g.h), dx = all_[0] * (1 - from), dy = all_[1] * (1 - from), x0 = x + all_[0] * from, y0 = y + all_[1] * from; wires.push([x, y, to[0], to[1]]); els.push(h('i.bl-stand-line', { 'data-key': key, style: { width: `${Math.hypot(dx, dy).toFixed(1)}px`, transform: `translate(${x0.toFixed(1)}px, ${y0.toFixed(1)}px) rotate(${Math.atan2(dy, dx).toFixed(3)}rad)` } })); }
+      els.push(h('div.bl-stand', { 'data-key': key, style: { width: `${g.w}px`, transform: `translate(${(x - g.w / 2).toFixed(1)}px, ${(y - g.h / 2).toFixed(1)}px)` } }, who.map(u => { const p = theirs.get(u); p.el.textContent = p.short; return p.el; })));
     }
     ground.replaceChildren(...els.filter(e => e.matches('i')), ...els.filter(e => e.matches('div')));
   }

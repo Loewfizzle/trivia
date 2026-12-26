@@ -15,7 +15,7 @@ import { cssOf } from './look.js';
 import { mountMatch } from './match/screen.js';
 import { mountSolo } from './solo.js';
 import { NODE } from './match/director.js';
-import { rowsOf, standFinal } from './match/podium.js';
+import { rowsOf, standFinal, paintLeft } from './match/podium.js';
 import { questionsOf } from './match/logic.js';
 
 const FONT = 'https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700;800&display=swap', SOON = 'Solo run on. You play in the next one.', OLD = 'BORDERLINE needs the new database rules.';
@@ -58,12 +58,12 @@ export function createView() {
   function showFinal(all = false) {
     if (final || gone) return; const g = G(), rows = rowsOf(g, u => ((st.players || {})[u] || {}).name); tell(false);
     final = createFinal({ game: g, rows: rows.map(r => ({ uid: r.uid, rank: r.rank, score: r.right, scoreText: `${r.right} of ${questionsOf(g)}` })), players: st.players, me: st.uid, presence: st.presence, kicker: 'BORDERLINE · MATCH', mode: 'MATCH', winnerLine: n => n });
-    wrap = standFinal(final.el, { all: all || reducedMotion(), width: host.clientWidth || 375 }); host.append(wrap.el); body.classList.remove('bl-gold'); body.classList.add('bl-over-now');
+    wrap = standFinal(final.el, { all: all || reducedMotion(), width: host.clientWidth || 375, look: g.look }); host.append(wrap.el); body.classList.remove('bl-gold'); body.classList.add('bl-over-now');
   }
   const api = {
     mount(el, s) { st = s; host = h('div.bl-app.bl-room'); el.append(host); open(); },
     update(s) {
-      st = s; if (!st.game || gone || G() !== st.game) return; if (final) { final.refresh(); return; }
+      st = s; if (!st.game || gone || G() !== st.game) return; if (final) { final.refresh(); paintLeft(final.el, u => isOnline(st.presence, u)); return; }
       if (st.game.phase === 'final' && st.game.mode !== 'solo') showFinal();
     },
     unmount() {
