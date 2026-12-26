@@ -6,7 +6,7 @@
 // the signs pick it up from the GAMES registry automatically. A game without a mark gets its initials in tube letters.
 
 /** each game's OWN accent (its body[data-theme] --accent) — the PLAY shelf + PICK A GAME's icon glow, the title's game cards; ONE table (THE FREEFALL CITY PASS) */
-export const GAME_ACC = Object.freeze({ rum: '#f0c75e', stakes: '#f2c869', overclock: '#ff6a1a', gridlock: '#7fb2ff', slip: '#ffc46b', prism: '#d6f0ff', golf: '#2ff5d2', agent: '#e6e9ef', pulse: '#a374ff', cipher: '#3dff8b', signal: '#ff4466', bluff: '#efe6d2', holdem: '#f2c14e', jaywalk: '#ff4fc4', highrise: '#ff4fd8', freefall: '#27e0e6', botblitz: '#22d3f5', sideways: '#9a5cff', borderline: '#46f08a', ccsolo: '#7fe8ff' });
+export const GAME_ACC = Object.freeze({ rum: '#f0c75e', stakes: '#f2c869', overclock: '#ff6a1a', gridlock: '#7fb2ff', slip: '#ffc46b', prism: '#d6f0ff', golf: '#2ff5d2', agent: '#e6e9ef', pulse: '#a374ff', cipher: '#3dff8b', signal: '#ff4466', bluff: '#efe6d2', holdem: '#f2c14e', jaywalk: '#ff4fc4', highrise: '#ff4fd8', freefall: '#27e0e6', botblitz: '#22d3f5', sideways: '#9a5cff', borderline: '#46f08a', ccsolo: '#9cff7a' });
 export const MARKS = {
   // CIPHER BREACH: a grid of letter tiles, two of them lit yellow like a hint
   cipher: { blade: 'CIPHER', tubes: [
@@ -128,14 +128,9 @@ export const MARKS = {
     { d: 'M42 48 L36 84 H64 L58 48', col: '#ff5ec4' },
     { d: 'M14 66 H30 M22 60 V72', col: '#8ff0ff' },
   ] },
-  // COAST CLEAR (CC1): a searchlight's beam sweeping over a small boat on the water
-  coastclear: { blade: 'COAST CLEAR', tubes: [
-    { d: 'M20 30 L84 12 M20 30 L88 40', col: '#ffd36b' },
-    { d: 'M14 34 A6 6 0 1 1 26 34 A6 6 0 1 1 14 34', col: '#ffd36b' },
-    { d: 'M30 66 H72 L64 76 H38 Z M50 66 V52 L62 62', col: '#7fe8ff' },
-    { d: 'M12 86 Q24 80 36 86 T60 86 T88 86', col: '#5fa8ff' },
-  ] },
-  // (COAST CLEAR ANY TIME wears the daily's mark: `ccsolo`, under the table)
+  // COAST CLEAR: THE LIGHTHOUSE. ONE drawing (`art`, the ticket's own paths in its 24 box: daily/ticket-art.js draws them as they are); the
+  // tubes = the same paths in the 100 box, for the game any time (`ccsolo`, under the table)
+  coastclear: lighthouse(['M9.6 20.6l1.1-10.4h2.6l1.1 10.4', 'M10 10.2h4M10.5 7.7h3l-.3-2.6h-2.4z', 'M14.6 6.1l5.6-2.2M14.6 7.6l5.8 1', 'M3.6 20.6c2.2-1.3 4.4-1.3 6.6 0s4.4 1.3 6.6 0 2.4-1 3.6-.6']),
   // THE DROP (THE DROP A — PRISM DROP's daily): a block falling onto a rising stack, the day's one gap
   drop: { blade: 'PRISM DROP', tubes: [
     { d: 'M40 12 H60 V32 H40 Z', col: '#7cf3ff' },
@@ -164,7 +159,27 @@ export const MARKS = {
     { d: 'M38 59 L45 71 M45 59 L38 71 M46.5 59 L53.5 71 M53.5 59 L46.5 71 M55 59 L62 71 M62 59 L55 71', col: '#ff6b5a' },
   ] },
 };
-MARKS.ccsolo = { ...MARKS.coastclear, blade: 'COASTCLEAR' };   // (COAST CLEAR ANY TIME: one game, one mark; a city sign holds 10 letters — it has none until its switch-on)
+MARKS.ccsolo = { ...MARKS.coastclear, blade: 'COASTCLEAR' };   // (COAST CLEAR ANY TIME: one game, one mark; a city sign holds 10 letters — it has none yet: harbor-neon.js#SIGN_HOLD)
+/** (`w` 5.5: at the house's 7 the glow fills the lantern in at the list's 40 pt; the ticket keeps its own width) */
+function lighthouse(art) { return { blade: 'COAST CLEAR', w: 5.5, small: true, art, tubes: art.map(d => ({ d: absPath(d, 100 / 24), col: '#9cff7a' })) }; }
+/** a path in any letters (relative ones, H V, a smooth S) → the absolute M L C Z the tubes speak (tube-path.js), × k */
+export function absPath(d, k = 1) {
+  let x = 0, y = 0, sx = 0, sy = 0, c2 = null, out = '';
+  const n2 = v => +(v * k).toFixed(2), put = (l, ...p) => { out += `${l}${p.map(n2).join(' ')} `; };
+  for (const [, l, rest] of d.matchAll(/([a-z])([^a-z]*)/gi)) {
+    const n = (rest.match(/-?(?:\d+\.?\d*|\.\d+)/g) || []).map(Number), L = l.toUpperCase(), rel = l !== L, w = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4 }[L] || 0;
+    if (L === 'Z') { out += 'Z '; x = sx; y = sy; c2 = null; continue; }
+    for (let i = 0; w && i + w <= n.length; i += w) {
+      const X = v => (rel ? x : 0) + v, Y = v => (rel ? y : 0) + v, a = n.slice(i, i + w);
+      if (L === 'H' || L === 'V') { if (L === 'H') x = X(a[0]); else y = Y(a[0]); put('L', x, y); c2 = null; continue; }
+      const p = a.map((v, j) => (j % 2 ? Y(v) : X(v)));
+      if (L === 'M' || L === 'L') { put(L === 'M' && !i ? 'M' : 'L', ...p); [x, y] = p; if (L === 'M' && !i) [sx, sy] = p; c2 = null; continue; }
+      const q = L === 'C' ? p : [...(c2 ? [2 * x - c2[0], 2 * y - c2[1]] : [x, y]), ...p];
+      put('C', ...q); c2 = [q[2], q[3]]; [x, y] = [q[4], q[5]];
+    }
+  }
+  return out.trim();
+}
 function tile(x, y) { const s = 24, r = 5; return `M${x + r} ${y} H${x + s - r} Q${x + s} ${y} ${x + s} ${y + r} V${y + s - r} Q${x + s} ${y + s} ${x + s - r} ${y + s} H${x + r} Q${x} ${y + s} ${x} ${y + s - r} V${y + r} Q${x} ${y} ${x + r} ${y} Z`; }
 
 // single-stroke tube letters in a 0..10 × 0..14 box (y down)

@@ -38,7 +38,7 @@ const LAND = [
  *  JAYWALK's sneaker + HIGH RISE's tower + FREEFALL's ball through the floor (their game marks, multi-colour) · a star */
 export const TICKET_ART = {
   password: tube('<path d="M6.6 20.6V4.6c0-.6.5-1.1 1.1-1.1h8.6c.6 0 1.1.5 1.1 1.1v16"/><circle cx="12" cy="10.6" r="1.6"/><path d="M12 12.2v3"/><path d="M4 20.6h16"/>'),
-  coastclear: tube('<path d="M9.6 20.6l1.1-10.4h2.6l1.1 10.4"/><path d="M10 10.2h4M10.5 7.7h3l-.3-2.6h-2.4z"/><path d="M14.6 6.1l5.6-2.2M14.6 7.6l5.8 1"/><path d="M3.6 20.6c2.2-1.3 4.4-1.3 6.6 0s4.4 1.3 6.6 0 2.4-1 3.6-.6"/>'),
+  coastclear: tube((MARKS.coastclear.art || []).map(d => `<path d="${d}"/>`).join('')),   // (THE LIGHTHOUSE: one drawing, core/marks.js — COAST CLEAR any time wears it too)
   star: tube('<path d="M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/>'),
   // THE DROP B — THE DROP's prism (PRISM DROP's own mark, small): a white beam in, the prism in the ticket's ink, the light split OUT in three
   // spectral tubes (red · green · blue — PRISM's mark colours; the `sp` strokes keep their own colours by day too)
