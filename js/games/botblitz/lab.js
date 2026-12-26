@@ -99,7 +99,7 @@ const tab = h('button.bb-tab', { type: 'button', 'aria-expanded': String(!panel.
 /** ?show=loading (P4E): THE LOADING PICTURE, slow, over and over: a slow line, a line that stops for a while, one that never comes back (TRY AGAIN) · ?at=0 … 100 = it stands there */
 async function slowly() {
   const wait = ms => new Promise(r => setTimeout(r, ms)), at = whole('at', 0, 100), stop = word('at', ['slow', 'fail']); app.style.background = '#1b2750'; document.body.dataset.ready = '1';
-  if (at != null || stop) { const k = at == null ? 0.38 : at / 100; for (const p of ['files', 'code', 'match', 'shaders']) pic.set(p, k); if (at === 100) { await wait(900); pic.ready(); } if (stop === 'fail') pic.fail(() => location.reload()); return; }
+  if (at != null || stop) { pic.off(); const pic1 = createLoading(app), k = at == null ? 0.38 : at / 100; for (const p of ['files', 'code', 'match', 'shaders']) pic1.set(p, k); if (at === 100) { await wait(900); pic1.ready(); } if (stop === 'fail') pic1.fail(() => location.reload()); return; }
   for (let n = 0, P = pic; ; n = (n + 1) % 3) {
     for (let i = 0; i <= 100; i++) { const k = i / 100; P.set('code', Math.min(1, k * 4)); P.set('match', k > 0.3 ? 1 : 0); P.set('files', Math.min(1, k * 1.4)); P.set('shaders', Math.max(0, k * 2 - 1)); await wait(70); if (n === 1 && i === 45) await wait(9000); if (n === 2 && i === 45) await P.fail(() => location.reload()); }
     P.ready(); await wait(1800); P = createLoading(app);

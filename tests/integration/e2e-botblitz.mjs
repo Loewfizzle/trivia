@@ -24,7 +24,7 @@ const dbPut = (path, v) => fetch(`${DB}/${path}.json?${NS}`, { method: 'PUT', he
 const sleep = ms => new Promise(r => setTimeout(r, ms)), fails = [];
 let n = 0;
 const ok = (c, what) => { n++; if (!c) fails.push(what); console.log(c ? 'OK  ' : 'FAIL', what); };
-const PLAN = { honest: 20, lock: 8, line: 8, rules: 7, board: 12, loading: 8 };
+const PLAN = { honest: 21, lock: 8, line: 8, rules: 7, board: 12, loading: 9 };
 planned('e2e-botblitz', only.reduce((s, k) => s + PLAN[k], 0), () => n);
 const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const UP = '!!(window.__district && window.__district.harbor() && window.__district.harbor().shown) && !!window.__arcade && window.__arcade.state.ready && !!window.__arcade.state.uid';
@@ -86,7 +86,7 @@ const scene = {
     ok(!(await P.ev("/START A ROOM|MAKE A ROOM|WITH FRIENDS/.test(document.querySelector('.nd-card[data-game=\"botblitz\"]').textContent)")), 'no room is offered: SOLO only');
     if (OUT) { await P.ev("[...document.querySelectorAll('.nd-card[data-game=\"botblitz\"] button')].find(b => /HOW TO PLAY/.test(b.textContent)).click()"); await P.waitFor("[...document.querySelectorAll('.sh.is-in')].some(x => /HOW TO PLAY/.test(x.textContent) && /DRAG/i.test(x.textContent))", 10000); await sleep(900); await P.shot('p4a-help.png'); await P.ev("[...document.querySelectorAll('.sh.is-in .sh-back')].pop().click()"); await sleep(600); if (!(await P.ev("!!document.querySelector('.nd-card-sheet.is-in')"))) await P.tap('.nd-shelf-row[data-game="botblitz"]'); await P.waitFor("!!document.querySelector('.nd-card-sheet.is-in .nd-card-solo')", 10000); await sleep(600); }
     await P.tap('.nd-card-solo');
-    ok(await P.ready(), 'PLAY NOW → the game’s own screen, the title'); await P.waitFor("!!document.querySelector('.bb-stage.is-ready')", 20000); await sleep(900); await P.shot('p4a-start.png');
+    ok(await P.ready(), 'PLAY NOW → the game’s own screen, the title'); await P.waitFor("!!document.querySelector('.bb-stage.is-ready')", 20000); await sleep(900); await P.shot('p4a-start.png'); ok(await P.ev("![...document.querySelectorAll('.sh, .pf-overlay')].some(x => x.isConnected && getComputedStyle(x).visibility !== 'hidden' && x.classList.contains('is-in')) && !!document.elementFromPoint(195, 560).closest('.bb-app')"), 'nothing lies over it: the shelf + the card are gone');
     ok(await P.touch() && await P.waitFor(`${G}.state().net === 'ok'`, 8000), 'the touch → THE GO: the server stamped the run');
     const s = await P.st(), at = await P.node(s); ok(at.node && at.node.sd === s.stamp.sd && s.seed === at.node.sd && at.node.go === s.stamp.go, `the course = the SERVER’s seed (${at.node && at.node.sd})`);
     await sleep(2500); await P.shot('p4a-run.png');
@@ -106,7 +106,7 @@ const scene = {
   /** P4E: everything but the sky + the leader hangs. The run starts, survives a refresh, ends, starts again, and what comes late lands in it */
   async loading() {
     const P = await phone('LOADER', { auto: 'worst' }); await P.owner(); P.line.hold = /botblitz\/(sound\/|models\/(megabot|ufo|brute|boss))/; const A = `${G}.stage.arrivals`;
-    ok(await P.play(), 'PLAY NOW: the title stands there, though every sound and four models hang'); await P.touch(); ok(await P.waitFor(`${G}.stage.run().t > 200`, 30000), 'the run is on'); ok(!(await P.ev(`${A}.here('megabot')`)), 'MEGA BOT is not here');
+    await P.ev("import('/js/games/registry.js').then(R => R.loadGame('botblitz')).then(() => 1)"); ok(await P.play(), 'PLAY NOW: the title stands there, though every sound and four models hang'); await P.touch(); ok(await P.waitFor(`${G}.stage.run().t > 200`, 30000), 'the run is on'); ok(!(await P.ev(`${A}.here('megabot')`)), 'MEGA BOT is not here'); const s = await P.ev(`${G}.stage.note().s || 0`); ok(s > 200 && s < 60000, `the run's note knows how long the first start took (${s} ms)`);
     const r0 = await P.st(); await P.open('true'); ok(await P.waitFor(`!!${G} && ${G}.stage.state() === 'run'`, 60000), 'loaded again in the middle: the run is there again'); const r1 = await P.st(); ok(r1.seed === r0.seed && r1.t >= r0.t, `the same course, where it was (tick ${r0.t} → ${r1.t})`);
     await P.over(); await P.tap('.bb-final .final-bar'); ok(await P.waitFor(`${G} && ${G}.stage.state() === 'run' && ${G}.stage.run().t > 60 && ${G}.stage.run().seed !== '${r0.seed}'`, 30000), 'PLAY AGAIN with them still hanging: a new course, at once');
     P.line.free(); ok(await P.waitFor(`['mothership', 'megabot', 'ufo', 'brute', 'boss'].every(n => ${A}.here(n))`, 90000), 'then they come'); ok(!P.errs.length, `no page error${P.errs.length ? `: ${P.errs.join(' | ').slice(0, 300)}` : ''}`); await P.close();

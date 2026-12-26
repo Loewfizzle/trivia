@@ -10,6 +10,8 @@ import { header } from './title.js';
 export const SHOW_MS = 600, SLOW_MS = 6000, FLARE_MS = 260, FADE_MS = 400;
 /** what the progress is made of: the bytes of the sky + the leader · the code · the match · the shaders */
 export const WEIGHT = Object.freeze({ files: 0.45, code: 0.15, match: 0.1, shaders: 0.3 });
+/** THE PICTURE OF THE TAP (index.js#atTap): whoever builds the game first takes it, once: the stage built ahead, or the match's own when that was quicker. So it can never be left standing */
+export const tap = { pic: null, at: 0, take() { const p = tap.pic; tap.pic = null; return p; } };
 /** a tube that is off */
 const OFF = Object.freeze({ '#f4fbff': '#34426a', '#2e8bff': '#183a78', '#22d3f5': '#14505f' });
 /** the order they light up in (the mark's own tubes: the leader's three, the left bot's, the right bot's): the left bot · the right bot · the leader: body, dome, his eye last */

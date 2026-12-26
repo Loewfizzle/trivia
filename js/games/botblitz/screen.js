@@ -15,7 +15,7 @@ import { RULES } from './tuning.js';
 import { packLog, unpackLog, sealOf } from './runlog.js';
 import { BOARD, END_BOARD, BEST_KEY, peopleOf, endLine } from './lines.js';
 import { createStage, newSeed } from './stage.js';
-import { createLoading } from './loading.js';
+import { createLoading, tap } from './loading.js';
 import { bossAway } from './near.js';
 import { feed } from './feed.js';
 
@@ -38,10 +38,11 @@ const park = (S, app) => { if (parked) { clearTimeout(parked.t); drop(parked); }
 /** the game's sounds: one player for the page; its engine, its slider + its mute are the site's own (the music goes on under them) */
 function sound() { try { if (!snd) { const s = createSfx({ fetchFn: feed.fetch }); s.on = true; snd = { s, player: createSound(s) }; } setPlayer(snd.player); return snd.s; } catch { return null; } }   // (its files: arrive.js)
 // AT THE TAP (P4E, index.js#atTap): the game is built under its loading picture while the city still makes the room; the match, when it is here, takes it over
-let early = null;
-export function ahead(pic) {
-  if (early) early.off(); const app = h('div.bb-app.bb-in'), under = h('div', { style: { position: 'fixed', inset: '0', zIndex: '59' } }, app); let bind = null; const bound = new Promise(ok => { bind = ok; }), wait = { people: () => null, city() {}, broke() {} }; document.body.append(under);
-  let S = null; try { S = createStage(app, { load: pic, sfx: sound(), bound, game: wait, wait: () => createLoading(), ...testOpts() }); } catch (e) { under.remove(); throw e; }
+let early = null, up = 0;   // (up = matches on the screen)
+/** → { off() } · null = the match was here first + has the picture */
+export function ahead() {
+  const pic = tap.take(); if (!pic) return null; if (up) { pic.off(); return null; } if (early) early.off(); const app = h('div.bb-app.bb-in'), under = h('div', { style: { position: 'fixed', inset: '0', zIndex: '59' } }, app); let bind = null; const bound = new Promise(ok => { bind = ok; }), wait = { people: () => null, city() {}, broke() {} }; document.body.append(under);
+  let S = null; try { S = createStage(app, { load: pic, tapped: tap.at, sfx: sound(), bound, game: wait, wait: () => createLoading(), ...testOpts() }); } catch (e) { under.remove(); throw e; }
   const mine = early = { S, app, pic, wait, take() { if (early === mine) early = null; bind(); under.remove(); return mine; }, off() { if (early !== mine) return; early = null; quiet(); S.dispose(); under.remove(); pic.off(); } }; return mine;
 }
 /** what kind of phone it is, for the kept run's note */
@@ -160,12 +161,12 @@ export function createView() {
   return {
     mount(el, state) {
       st = state; code = state.code; uid = state.uid; matchId = state.game ? state.game.matchId : ''; key = matchKey(code, matchId);
-      const had = unpark(), next = !!had && state.game && state.game.phase === 'play', pre = early; sound(); first = comes(); if (had && pre) pre.off();
+      const had = unpark(), next = !!had && state.game && state.game.phase === 'play', pre = early, mine = tap.take(); up++; sound(); first = comes(); if (had && pre) pre.off(); if (had && mine) mine.off();
       if (had) { S = had.S; app = had.app; el.append(app); S.bind(hooks); }
       else if (pre && !first) { const E = pre.take(); S = E.S; app = E.app; el.append(app); S.bind(hooks); }   // (built since the tap)
       else {
         if (pre) pre.off(); app = h('div.bb-app.bb-in'); el.append(app);
-        S = createStage(app, { load: createLoading(app), sfx: sound(), game: hooks, first, then: first ? () => (gone || on ? null : back().catch(e => { console.warn('botblitz back', e); report(`BOT BLITZ: the run could not go on (${e && e.message})`, 'view'); })) : null, wait: () => createLoading(app), ...testOpts() });
+        S = createStage(app, { load: mine || createLoading(app), tapped: mine ? tap.at : 0, sfx: sound(), game: hooks, first, then: first ? () => (gone || on ? null : back().catch(e => { console.warn('botblitz back', e); report(`BOT BLITZ: the run could not go on (${e && e.message})`, 'view'); })) : null, wait: () => createLoading(app), ...testOpts() });
       }
       off = onOutcome((k, o) => { if (k === key && !gone) heard(o); });
       if (TEST) globalThis.__bbGame = { stage: S, state: () => ({ matchId, key, net, stamp, on, over, spent, rec, best0, people }) };
@@ -179,6 +180,7 @@ export function createView() {
     /** a run that is on is never taken off the screen by the room */
     holdsRun: () => on && !over && !gone && !dup(),
     unmount() {
+      up = Math.max(0, up - 1);
       if (S && on && !over) S.keep(); gone = true; if (off) off(); if (table) table.close();
       if (S) { if (performance.now() - (globalThis.__nsAgainAt || -1e9) < 3000) park(S, app); else { quiet(); drop({ S, app }); } }
       S = null;

@@ -421,7 +421,7 @@ export function createStage(app, o = {}) {
     if (dead) return;
     if (combat) for (let i = 0; i < 300; i++) advance(DT + 1e-9, true);   // (full from its first frame)
     advance(0); view.live(); el.classList.add('is-ready'); if (P0) P0.ready(); L.p = null;
-    raf = requestAnimationFrame(loop); const H = globalThis.__nsHandoff; if (H && H.why === 'solo botblitz') requestAnimationFrame(() => { startMs = Math.round(performance.now() - H.at); });
+    raf = requestAnimationFrame(loop); if (o.tapped) requestAnimationFrame(() => { startMs = Math.round(performance.now() - o.tapped); });   // (THE FIRST START, for the kept run's note)
   })();
 
   return {

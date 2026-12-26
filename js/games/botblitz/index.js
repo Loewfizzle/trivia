@@ -24,11 +24,11 @@ export function ahead() { picture().catch(() => {}); loadSheet('botblitz'); city
 /** PLAY NOW was tapped (host.js#playSolo): the dark blue at once, the loading picture on it, the city rests, the game is built under it while the room is made → { off() } a start that failed takes it all away */
 export function atTap() {
   const el = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0b1230'; document.body.append(el); document.body.classList.add('bb-tap');
-  let gone = false, wake = null, E = null, P = null; const rest = () => { document.body.classList.remove('bb-tap'); if (wake) wake(); wake = null; };
+  let gone = false, wake = null, E = null, P = null; const at = performance.now(); const rest = () => { document.body.classList.remove('bb-tap'); if (wake) wake(); wake = null; };
   city().then(C => { if (!gone) wake = C.holdCity(); }).catch(() => {});
   picture().then(async L => {
-    if (gone) return; P = L.createLoading(document.body, { el, sheet: loadSheet('botblitz') });
-    await createView.warm(); P.set('code', 0.6); const S = await lazyImport(import('./screen.js'), './screen.js'); if (gone) return; E = S.ahead(P); P.set('code', 1);
+    if (gone) return; P = L.createLoading(document.body, { el, sheet: loadSheet('botblitz') }); L.tap.pic = P; L.tap.at = at;
+    await createView.warm(); P.set('code', 0.6); const S = await lazyImport(import('./screen.js'), './screen.js'); if (gone) return; E = S.ahead(); P.set('code', 1);
   }).catch(e => { console.warn('botblitz at the tap', e); if (P) P.off(); el.remove(); });
   return { off() { if (gone) return; gone = true; rest(); if (E) E.off(); if (P) P.off(); el.remove(); }, on() { setTimeout(rest, 1500); } };   // (by then the city is gone)
 }

@@ -102,3 +102,10 @@ test('A FILE THAT SAYS NOTHING holds nobody up: the next one sets off beside it,
   assert.ok(await until(() => A.here('ufo') && A.here('brute') && A.here('boss')), 'the others are here'); assert.ok(!A.here('megabot')); assert.deepEqual(A.waiting(), ['megabot']); A.again(); assert.equal(went.filter(n => n === 'megabot').length, 1, 'never asked for twice at once');
   free(true); assert.ok(await until(() => A.here('megabot'))); assert.deepEqual(A.waiting(), []); A.dispose();
 });
+
+test('THE PICTURE OF THE TAP has one owner: the stage built ahead, or the match when that was quicker; it can never be left standing', async () => {
+  assert.match(code('js/games/botblitz/loading.js'), /take\(\) \{ const p = tap\.pic; tap\.pic = null; return p; \}/);
+  const s = code('js/games/botblitz/screen.js'), i = code('js/games/botblitz/index.js');
+  assert.match(i, /L\.tap\.pic = P; L\.tap\.at = at;/); assert.match(s, /const pic = tap\.take\(\); if \(!pic\) return null; if \(up\) \{ pic\.off\(\); return null; \}/, 'the stage ahead'); assert.match(s, /mine = tap\.take\(\); up\+\+;/, 'the match'); assert.match(s, /if \(had && mine\) mine\.off\(\);/); assert.match(s, /load: mine \|\| createLoading\(app\)/);
+  assert.match(read('js/host.js'), /mod0\.atTap\(\) : null; if \(tap\) closeAll\(\);/, 'the shelf + the card close at the tap');
+});

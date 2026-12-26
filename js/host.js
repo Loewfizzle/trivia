@@ -14,6 +14,7 @@ import { closeIdleRoom, createSoloRoom, leaveRoom, onRoomLeft, cancelResume } fr
 import { loadProfile } from './identity.js';
 import { DIRECTOR_TICK_MS, HOST_BEAT_MS, MIN_PLAYERS, isPlayable } from './config.js';
 import { GAME_MODULES, liveKeyFor, ALL_PLAYER_NODES, NEW_PLAYER_NODES, PROOF_NODE_LIST, LOCKED_PROOF_NODES, loadGame, metaOf } from './games/registry.js';
+import { closeAll } from './ui/layers.js';
 import { toast } from './ui/toast.js';
 import { lazyImport, reloadNowIfQueued } from './ui/lazy-import.js';
 import { nightPoints } from './core/night.js';
@@ -421,7 +422,7 @@ async function playSoloNow(gameId, settings) {
   if (!prof || !prof.name) { setState({ view: 'setup', setupMode: 'solo', setupGame: gameId, setupSolo: settings || null }); return false; }   // (PD-6: the button's mode rides along)
   if (!isPlayable(gameId)) { toast('COMING SOON', 'info'); return false; }
   if (state.code && !isSoloMeta(state.meta)) { toast('You’re in a room — the host picks the game', 'info'); return false; }
-  const mod0 = GAME_MODULES[gameId], tap = mod0 && mod0.atTap ? mod0.atTap() : null;   // (BOT BLITZ P4E: a cartridge that is here already may put its own first picture up at the tap)
+  const mod0 = GAME_MODULES[gameId], tap = mod0 && mod0.atTap ? mod0.atTap() : null; if (tap) closeAll();   // (BOT BLITZ P4E: a cartridge that is here already may put its own first picture up at the tap)
   let good = false;
   try {
     lazyImport(import('./games/preload.js'), './games/preload.js', import.meta.url).then(P => P.wireGame(gameId)).catch(() => {});   // (the cartridge's graph, at once)

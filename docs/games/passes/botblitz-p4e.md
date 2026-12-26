@@ -6,7 +6,23 @@ How it works now: docs/botblitz.md "THE FIRST START" · "THE LOADING PICTURE" ·
 ## The first start: before and after
 From the tap on PLAY NOW to the first moving frame. The site as a friend sees it: emulators, the real card (open for 2.5 s), the site's caching and gzip, 390 × 844 at 3 ×, `--cpu 4`, a phone that has never been here; three runs each, the middle one counts (`tests/integration/botblitz-first.mjs`).
 
-@@TABLE@@
+| | before | after | the target |
+| --- | --- | --- | --- |
+| 4G (9 Mbit/s, 70 ms), the first start | 8.84 s (8.76 · 8.84 · 11.75) | **2.47 s** (2.46 · 2.47 · 2.58) | under 7.5 |
+| 4G, the second start | 6.71 s (6.64 · 6.71 · 6.89) | **1.46 s** (1.38 · 1.46 · 1.54) | under 3 |
+| slow 4G (1.6 Mbit/s, 150 ms), the first start | 19.51 s (18.95 · 19.51 · 21.79) | **9.23 s** (8.62 · 9.23 · 9.49) | under 11 |
+| slow 4G, the second start | 8.28 s (8.23 · 8.28 · 8.41) | **1.75 s** (1.33 · 1.75 · 1.84) | under 3 |
+
+The middle run, split (seconds from the tap):
+
+| | match + the game's code | stage built | shaders ready | end card + words ready | first moving frame |
+| --- | --- | --- | --- | --- | --- |
+| 4G before | 6.06 | 6.06 | 8.57 | 8.79 | 8.84 |
+| 4G after | 1.02 | 1.02 | 1.61 | 2.44 | 2.47 |
+| slow 4G before | 8.91 | 8.91 | 19.30 | 19.48 | 19.51 |
+| slow 4G after | 7.79 | 7.79 | 8.79 | 9.22 | 9.23 |
+
+The loading picture stands 0.2 to 0.45 s after the tap (once 1.0 s), THE SQUAD about 1.1 s after it. What is left on the slow line is the game's own code and three.js: about 500 KB, 8 s after the tap. Who reads the card longer than 2.5 s waits less.
 
 **Where the seconds went (before, 4G):**
 - **The match and the screen, 5.8 s.** The biggest part, and not a file: 4.7 s of it was the city, still painting its harbor behind the start (its own code alone about 4.8 s in the profile), and 2 s the walk to the tower. The host's and the room's own code took 0.1 to 0.2 s.
