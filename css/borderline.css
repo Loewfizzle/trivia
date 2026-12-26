@@ -41,6 +41,7 @@
 .bl-open { inset: 0; }
 .bl-end { transform: translateY(-10px); }
 .bl-hud[data-mode='open'] .bl-open, .bl-hud[data-mode='end'] .bl-end { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.bl-hud:not([data-mode='open']) .bl-open *, .bl-hud:not([data-mode='end']) .bl-end * { pointer-events: none !important; }      /* (on its way out it takes no tap: after a refresh the answers stand under START) */
 .bl-start { min-width: 210px; height: 64px; padding: 0 30px; border: 0; border-radius: 9px; background: var(--bl-hot); color: var(--bl-hot-ink); font: 700 24px/1 var(--font-ui); letter-spacing: 0.14em; cursor: pointer; box-shadow: 0 0 26px color-mix(in srgb, var(--bl-glow) 42%, transparent), inset 0 1px 0 color-mix(in srgb, var(--bl-t-low-edge) 70%, transparent); }
 .bl-start:active { transform: scale(0.97); }
 .bl-open .bl-start { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 9.5%); }

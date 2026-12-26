@@ -40,7 +40,10 @@ The longest hole in the music on the walk: 0 ms, before and after. A room with f
 - `tap-music.mjs` in WebKit: Playwright's WebKit on Windows has no Web Audio (docs/audio.md); its Chromium half: 102 ms from the tap to the music.
 - `e2e-lobbysong.mjs` waits for City 1.0's menu music, deleted Nov 5; it has not run since. `solo-songs.mjs --only friends` holds today's rule (the room's queue, a late friend hears the song).
 
-## One red found on the way, fixed
+## Two reds found on the way, fixed (BORDERLINE's daily)
 `e2e-borderline-daily`: "question 16: the pieces main,ak,hi,ne, not ne". A phone that stands still for 0.4 to 1 s just as the map goes on to the next state starts the fade late, and it ran into the question: the other
 pieces of the map stood there at about 40 %. (A longer stall moves the run's clock; a shorter one ends in time.) As the question begins its pieces are done now, like the camera's walk (`stage.js#began`). The new `froze`
 section stalls the page there on purpose: red before, green after.
+
+"a tap shows all at once: 8, then 19": after a refresh START goes on with the question that is open, and for a third of a second it fades out ON TOP of the answers, still taking taps; one landed there and the question
+ran out. A probe caught it (`pointerdown` on `bl-start`, 4 of 9 tries). On its way out the opener, like the end card, takes no tap now (`css/borderline.css`).
