@@ -2641,6 +2641,12 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **STUDY, as settled (Ben, Dec 25):** solo only, the four continents (never THE WHOLE WORLD or THE FULL GAME); no clock; a missed one comes back about five places later; only the capital missed = only the capital comes back;
   near the end the gap shrinks to whatever is left; quit any time, nothing is lost; the map fills in.
 - **ORDER** (replaces the one above): OPTIONS 2 (STUDY) · **MULTIPLAYER PASS 2 comes before THE 50 STATES** · OPTIONS 3 (THE 50 STATES) = the last pass.
+- **OPTIONS 2 (STUDY): good (Ben, Dec 25).** The speed from one country to the next stays. The outline is explained once, at the first miss.
+- **MULTIPLAYER 2 IS TWO PASSES (Ben, Dec 25).** 2A: small fixes, friends' picks, the scoreboard, the end's payoff. 2B (after Mon Dec 28, noon): levels, streak, going live in GAMES, and the daily gets the name fix and the payoff.
+- **FRIENDS' PICKS** stand on the answer buttons, not on the map; only the five states use the map.
+- **THE SCOREBOARD** is a plain list with the winner's name big; no globe scoreboard (replaces "the big-globe scoreboard").
+- **LEVELS + STREAK (2B):** matches only, by the number of questions; solo and STUDY count for nothing.
+- **ORDER** (replaces the one above): 2A · the daily goes live · 2B · OPTIONS 3 (THE 50 STATES) = the last pass.
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
