@@ -10,6 +10,8 @@ import { createEnd } from './end.js';
 
 const BACK = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>';
 const RING = '<svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle class="bl-ring-e" cx="32" cy="32" r="25" stroke-width="5"/><circle class="bl-ring-c" cx="32" cy="32" r="25" stroke-width="2.5"/><path class="bl-ring-c" d="M32 1v9M32 54v9M1 32h9M54 32h9" stroke-width="2.5"/></svg>';
+/** the same ring round something long and thin: `wide` pt across, the same line (drawn new, never scaled) */
+const wideRing = wide => { const r = wide / 2, c = Math.ceil(r + 7), s = 2 * c, z = s - 1; return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" fill="none" aria-hidden="true" style="margin:${32 - c}px"><circle class="bl-ring-e" cx="${c}" cy="${c}" r="${r}" stroke-width="5"/><circle class="bl-ring-c" cx="${c}" cy="${c}" r="${r}" stroke-width="2.5"/><path class="bl-ring-c" d="M${c} 1v9M${c} ${z - 9}v9M1 ${c}h9M${z - 9} ${c}h9" stroke-width="2.5"/></svg>`; };
 const GROW_ = '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 6.5h5v5M21.5 6.5l-6 6M11.5 21.5h-5v-5M6.5 21.5l6-6"/></svg>', SHUT_ = '<svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M14.5 14.5l15 15M29.5 14.5l-15 15"/></svg>';
 /** What's the capital of THE … */
 export const THE = new Set(['Central African Republic', 'Czech Republic', 'Dominican Republic', 'DR Congo', 'Netherlands', 'Philippines', 'Republic of the Congo', 'United Arab Emirates', 'United Kingdom', 'United States']);
@@ -38,7 +40,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   // (THE NORTHEAST'S BOX: its little place on the big map · its frame, four lines that only ever move + stretch · the mark that says it opens · the X that shuts it)
   const little = h('div.bl-little', { 'aria-hidden': 'true' }), lines = ['t', 'r', 'b', 'l'].map(k => h(`i.bl-line.is-${k}`, { 'aria-hidden': 'true' })), grow = h('i.bl-grow', { 'aria-hidden': 'true', [HTML]: GROW_ }), shut = h('button.bl-shut', { type: 'button', 'aria-label': 'Close the Northeast', onclick: tap(onShut), [HTML]: SHUT_ }); over.append(little, ...lines, grow, shut);
   const shade = h('div.bl-shade'), low = h('div.bl-shade.is-low'), words_ = h('p.bl-say', { 'aria-hidden': 'true' }), el = h('div.bl-hud', shade, low, h('div.bl-scrim'), over, ring, map, head, where, words_, panel, title, end, said);
-  const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false, going = false, ringAt = '', told_ = null, now_ = '';
+  const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false, going = false, ringAt = '', ringWide = 0, told_ = null, now_ = '';
   const mark = (x, v, now) => { set(x, 'is-right', v === true); set(x, 'is-miss', v === false); set(x, 'is-now', now); };
   return {
     el, panel, head, tags, tagsBox: map, last, open: title, start: go,
@@ -103,7 +105,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     /** the spin's own line: "Country 3 of 5" (or its own words); null = away */
     coming(r, words = null) { if (r) where.classList.remove('is-note'); if (r) where.textContent = words || `Country ${r.i + 1} of ${r.stops.length}`; set(where, 'is-on', !!r); },
     /** the ring round a country too small to see from space; null = away */
-    ring(xy) { set(ring, 'is-on', !!xy); const to = xy ? `translate(${xy[0].toFixed(1)}px, ${xy[1].toFixed(1)}px)` : ringAt; if (to !== ringAt) ring.style.transform = ringAt = to; },
+    /** (`wide`: how far across, if it is not the usual one) */ ring(xy, wide = 0) { if (xy && wide !== ringWide) { ringWide = wide; ring.replaceChildren(h('i', { [HTML]: wide ? wideRing(wide) : RING }).firstChild); } set(ring, 'is-on', !!xy); const to = xy ? `translate(${xy[0].toFixed(1)}px, ${xy[1].toFixed(1)}px)` : ringAt; if (to !== ringAt) ring.style.transform = ringAt = to; },
     quiet() { panel.classList.remove('is-on'); },
     clock(r, now) {
       const ms = leftOf(r, now), n = Math.ceil(ms / 1000), on = r.phase === 'q' || r.phase === 'find'; bar.style.transform = `scaleX(${(ms / clockOf(r)).toFixed(4)})`;

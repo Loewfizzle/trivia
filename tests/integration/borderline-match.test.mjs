@@ -57,6 +57,14 @@ test('two players and one of them idle: nobody is paid ("no second player"); wit
   const idle = (g, u, j, k) => (j === 1 ? { ms: 1e9 } : first(g, u, j, k)), two = await seed({ n: 2, seed: 'idle', say: idle }); await refused(report(two.uids[0], two), 'unverifiable'); await refused(report(two.uids[1], two), 'not_in_match'); await nothing(two);
   const three = await seed({ n: 3, seed: 'idle', say: idle }); assert.equal((await report(three.uids[2], three)).outcome.n, 2); assert.deepEqual((await Promise.all(three.uids.map(xpOf))).map(g => g.p), [1, 0, 1]);
 });
+test('A FRIEND WHO LEAVES a match of two (Ben, Dec 26): after no answer nobody is paid; after ONE real answer he counts as the second player and the one who stays is paid like any winner of two, he himself nothing; after half of it both are', async () => {
+  const say = (g, u, j, k) => ({ ms: 1500 + j * 400, a: right(g, k) }), gone = from => ({ n: 2, seed: 'gone', say, off: (u, k) => u === 'u1' && k >= from });
+  const none = await seed(gone(0), { left: [1] }); await refused(report(none.uids[0], none), 'unverifiable'); await nothing(none);
+  const one = await seed(gone(1), { left: [1] }), r = await report(one.uids[0], one); assert.equal(r.status, 'counted'); assert.equal(r.outcome.n, 2); assert.equal(r.outcome.win, true); assert.deepEqual([(await xpOf(one.uids[0])).xp, await xpOf(one.uids[1])], [XP.played + XP.win + XP.newGame, { xp: 0, st: 0, p: 0, w: 0 }]);
+  const half = await seed(gone(8), { left: [1] }); assert.equal((await report(half.uids[0], half)).outcome.n, 2); assert.deepEqual((await Promise.all(half.uids.map(xpOf))).map(g => [g.p, g.w]), [[1, 1], [1, 0]]);
+  const stays = await seed(gone(1)); await refused(report(stays.uids[1], stays), 'not_in_match'); assert.equal((await report(stays.uids[0], stays)).outcome.n, 2, 'he may sit there still: the same');
+  const ten = await seed({ ...gone(1), what: 'africa' }, { left: [1] }); assert.equal((await report(ten.uids[0], ten)).outcome.n, 2, 'a round of ten: the same');
+});
 test('a tie: both have won, both are paid the same', async () => {
   const m = await seed({ n: 3, what: 'asia', seed: 'tie', say: (g, u, j, k) => ({ ms: 2000, a: j === 2 ? (right(g, k) + 1) % 4 : right(g, k) }) }); await report(m.uids[2], m); const got = await Promise.all(m.uids.map(xpOf)); assert.deepEqual(got.map(g => g.w), [1, 1, 0]); assert.equal(got[0].xp, got[1].xp);
 });

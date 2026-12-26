@@ -387,7 +387,7 @@ body.bl-own-line #net { display: none; }
 .bl-picks:has(.is-kept) { z-index: 1; } .bl-picks .bl-pick-tag.is-kept { opacity: 1; transform: none; transition: none; }      /* (your own: it stands there since your tap) */
 .bl-stands { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; } .bl-stands.is-on { opacity: 1; }
 .bl-stand { position: absolute; left: 0; top: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
-.bl-stand-line { position: absolute; left: 0; top: -1px; height: 2px; transform-origin: 0 50%; background: var(--bl-text); box-shadow: 0 0 0 1px var(--bl-ink); }
+.bl-stand-line { position: absolute; left: 0; top: -1px; height: 2px; transform-origin: 0 50%; background: var(--bl-text); box-shadow: 0 0 0 1px var(--bl-ink); } .bl-stand-line::after { content: ''; position: absolute; right: -3px; top: -2px; width: 6px; height: 6px; border-radius: 3px; background: var(--bl-text); box-shadow: 0 0 0 1px var(--bl-ink); }
 @media (max-width: 389px) { .bl-who { gap: 3px; } .bl-sq { width: 26px; height: 26px; border-radius: 6px; } .bl-sq b { line-height: 21px; } .bl-sq[data-s='miss']::after { border-radius: 6px; } }
 .is-watching .bl-choice, .is-watching .bl-name, .is-watching .bl-lock { pointer-events: none !important; }
 /* (the last one still placing: said on a plate in the answer's colour, not in a whisper) */
@@ -423,7 +423,7 @@ body.bl-in-room:has(.bl-hud:is([data-mode='end'], [data-mode='done'])) :is(.menu
 /* (every row has its place from the start; what it says comes at its own moment, the winner's last: podium.js#LIT) */
 .bl-pod-lit, .bl-pod-w, .bl-pod-s { animation: bl-lit 0.22s ease var(--at, 0ms) both; } .bl-pod-n { animation: bl-num-lit 0.22s ease var(--at, 0ms) both; } /* (THE WINNER: his row, his name and the line under the rows come with the console's crown and with nothing else; a row that is late on a slow phone is there by then; second place's time too: it would say that the two are level) */ .final:not(.crowned) :is(.bl-pod.is-first :is(.bl-pod-lit, .bl-pod-w, .bl-pod-s), .bl-pod-why, .bl-pod.is-first + .bl-pod .bl-pod-s small) { animation: none; opacity: 0; } .final:not(.crowned) .bl-pod.is-first .bl-pod-n { animation: none; opacity: 0.45; } .final.crowned .bl-pod { --at: 0ms !important; } .bl-pod-why { animation: bl-lit 0.3s ease both; } @keyframes bl-num-lit { from { opacity: 0.45; } to { opacity: 1; } }
 .bl-final:not(.is-all) .final:not(.crowned) .final-bar { opacity: 0.4; pointer-events: none; }
-.bl-final.is-all :is(.bl-pod-lit, .bl-pod-w, .bl-pod-s, .bl-pod-n, .bl-pod-why, .winner-title, .winner-name) { animation: none !important; opacity: 1 !important; }
+.bl-final.is-all :is(.bl-pod-lit, .bl-pod-w, .bl-pod-s, .bl-pod-s small, .bl-pod-n, .bl-pod-why, .winner-title, .winner-name) { animation: none !important; opacity: 1 !important; }
 
 /* THE LAB's own: the tab, the panel, the readout */
 .bl-tab { position: absolute; z-index: 9; right: calc(env(safe-area-inset-right, 0px) + 10px); top: calc(env(safe-area-inset-top, 0px) + 60px); min-width: 48px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }

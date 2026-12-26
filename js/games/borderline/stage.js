@@ -183,7 +183,7 @@ export function createStage(app, o = {}) {
       const L = landNow(), rest = L && once(rests, m.key, () => restPose(L.id, view, m.head.c, m.head.r)); dest = askFor(m); if (Y) to('nk', 0, 460); if (Y && !Y.first()) { T = Y.trip({ ...pose }, dest, m); casino = null; } else { T = L ? landTrip({ ...pose }, rest, dest, { id: L.id, kind, ms: longOf(run), space, way, rich: landAt() }) : trip({ ...pose }, dest, { kind, space, way, rich: landAt() }); casino = calm ? null : lightsOf(m, kind, T, L && landLights({ ids: L.ids, size: L.ids.size, rest, space, kind, trip_: T, ms: longOf(run), view })); }
       if (calm) fade(() => { swap(m); pose = { ...(Y && Y.way() === 'whole' ? T.up : dest) }; });
     } else if (p === 'look') {      // THE LOOK: the whole globe stands still, the country lit — which part of the world is it?
-      setGold(false); swap(M()); if (Y && !Y.first()) { bulky = false; glowOf.fill(0); return; } const H = M().head; bulky = !!(T && T.land && !calm) && heavy(areaOf(H.id), H.c, T.up, view); glowOf.fill(0); glowOf[H.id] = bulky ? 0 : 1; if (!calm) { to('lime', 0.75, 620, { from: H.r * 0.5, ease: grow(H.r * 0.5, 0.75) }); to('limeK', 0, 480, { wait: 160, from: bulky ? 1.1 : 2.2 }); } if (!calm && (T && T.land ? needsRing(H.r, areaOf(H.id), T.up, view.h) : H.r < 5.2 * D2R)) { ringed = true; hud.ring(spot(H.c, eyeOf(pose), pose, view.w, view.h)); }
+      setGold(false); swap(M()); if (Y && !Y.first()) { bulky = false; glowOf.fill(0); return; } const H = M().head; bulky = !!(T && T.land && !calm) && heavy(areaOf(H.id), H.c, T.up, view); glowOf.fill(0); glowOf[H.id] = bulky ? 0 : 1; if (!calm) { to('lime', 0.75, 620, { from: H.r * 0.5, ease: grow(H.r * 0.5, 0.75) }); to('limeK', 0, 480, { wait: 160, from: bulky ? 1.1 : 2.2 }); } if (!calm && (T && T.land ? needsRing(H.r, areaOf(H.id), T.up, view.h) : H.r < 5.2 * D2R)) { ringed = true; hud.ring(spot(H.c, eyeOf(pose), pose, view.w, view.h), (ringOf(M()) || { wide: 0 }).wide); }
     } else if (p === 'drop') {
       ringed = ringed && ringOf(M()); if (!ringed) hud.ring(null); swap(M()); const ms = longOf(run);
       to('pale', 0); to('fill', 1); to('burst', 0); to('race', 0); to('wave', 0); waveOn = 0; to('lift', 1, calm ? 200 : ms * 0.5, { wait: calm ? 0 : ms * 0.5, from: 0, ease: spring }); to('kick', 0, 420, { wait: ms * 0.93, from: 0 });
@@ -214,14 +214,14 @@ export function createStage(app, o = {}) {
     if (p === 'turn' || p === 'spin') ch.kick.late = false;
   }
   /**
-   * THE RING STAYS round a country that is small on the page (its longer side under RING pt): from its landing through the fall and while its question stands, still; it goes at the reveal. `ringed` = the ring that is on now (true: the landing's
+   * THE RING STAYS round a country that is small on the page (its longer side under RING pt), or as thin as a thread (its shorter side under THREAD: Gambia; if it is longer than the ring is wide, the ring is drawn round all of it): from its landing through the fall and while its question stands, still; it goes at the reveal. `ringed` = the ring that is on now (true: the landing's
    * own), else null. Its middle: the outline's, on the page of the question
    */
   const rings = new WeakMap(); let ringed = null;
   function ringOf(m) {
-    if (!wider || S().only) return null; const p = poseFor(m); if (!rings.has(p)) { const B = outlineOn(m.head, p, view), g = B && Math.max(B[1] - B[0], B[3] - B[2]) < RING && ground(p, (B[0] + B[1]) / 2, (B[2] + B[3]) / 2, view.w, view.h); rings.set(p, g ? { v: g, c: m.head.c, up: tall(m.head.r, m.head.rings.length) / 2 } : null); } return rings.get(p);
+    if (!wider || S().only) return null; const p = poseFor(m); if (!rings.has(p)) { const B = outlineOn(m.head, p, view), long = B ? Math.max(B[1] - B[0], B[3] - B[2]) : 0, g = B && (long < RING || Math.min(B[1] - B[0], B[3] - B[2]) < THREAD) && ground(p, (B[0] + B[1]) / 2, (B[2] + B[3]) / 2, view.w, view.h); rings.set(p, g ? { v: g, wide: long < RING ? 0 : Math.round(long + 18), c: m.head.c, up: tall(m.head.r, m.head.rings.length) / 2 } : null); } return rings.get(p);
   }
-  function ringFrame(P, u) { if (!ringed || ringed === true || run.q || !['drop', 'ask', 'q', 'held'].includes(P)) return; const k = P === 'drop' ? smooth(u) : 1, up_ = 1 + ringed.up * ch.lift.v; hud.ring(spot([0, 1, 2].map(i => lerp(ringed.c[i], ringed.v[i], k) * up_), eyeOf(pose), pose, view.w, view.h)); }
+  function ringFrame(P, u) { if (!ringed || ringed === true || run.q || !['drop', 'ask', 'q', 'held'].includes(P)) return; const k = P === 'drop' ? smooth(u) : 1, up_ = 1 + ringed.up * ch.lift.v; hud.ring(spot([0, 1, 2].map(i => lerp(ringed.c[i], ringed.v[i], k) * up_), eyeOf(pose), pose, view.w, view.h), ringed.wide); }
   /** STUDY: the wave that turns the planet to gold, in `ms`, from `wait` on */
   function goldIn(ms, wait = 0) { const r = M().head.r * (wait ? 1 : 0.06), e = farEdge(closeFor(M())); waveOn = now() + wait; to('fill', 0, ms * 0.7, { ease: u => clamp(u) }); to('half', 1, ms * 0.8, { wait }); to('mood', 1, 0); to('crest', 1, 200, { wait, from: 0 }); to('wave', e, ms, { wait, from: r * 0.45, ease: grow(r * 0.45, e) }); }
   /** `straight`: what a tap skips is simply done, and the camera comes the rest of the way while the choices rise, slowing (stop.js#hurry) */
@@ -301,7 +301,7 @@ export function createStage(app, o = {}) {
   function leaveEnd() { E = face = sailing = told = edges = null; edgeOf.fill(0); if (!G) return; let any = false; for (let i = 0; i < 256; i++) if (G.palette[i * 4 + 3]) { G.palette[i * 4 + 3] = 0; any = true; } if (any) G.paint(); }
 
   /** A MISS: how long the wrong pick has the page to itself (ms), then the right country stands up · how far the answer's colour reaches round a missed capital (0 … 1: its whole country) */
-  const HERE = 400, POOL = 0.30, RING = 40; let soft = 1, waveOn = 0, limeOn = 0, rise = 0, flashed = 0;
+  const HERE = 400, POOL = 0.30, RING = 40, THREAD = 16; let soft = 1, waveOn = 0, limeOn = 0, rise = 0, flashed = 0;
   const swap = m => { if (G.stop() === m) return; G.use(m); };
   function clearPick() { let any = false; for (let i = 0; i < 256; i++) { if (G.palette[i * 4 + 2] || G.palette[i * 4 + 1]) { G.palette[i * 4 + 2] = G.palette[i * 4 + 1] = 0; any = true; } } if (any) G.paint(); flashed = 0; rise = 0; }
   function wrongCountry() {

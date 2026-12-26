@@ -26,7 +26,7 @@ test('NO LEADERBOARD: no board, no tab, never the weekly goal', () => { assert.o
 test('THE CITY: off every sign until the city chat has built its own', () => { assert.ok(SIGN_HOLD.includes('borderline')); assert.ok(!signRoster(GAMES).some(g => g.id === 'borderline')); });
 test('HOW TO PLAY has its own tab: the friends\' picks, what earns and what does not; no words of a game that is not there yet', () => {
   const s = read('js/ui/help.js'), at = s.indexOf('RULES.borderline = {'), mine = s.slice(at, s.indexOf('\n};', at));
-  for (const w of ['you see what your friends picked', 'Every match earns XP.', 'Open it with nobody else in the room.', 'STUDY a continent until you know every country', 'Practice only: no XP.', 'left out, like South Africa']) assert.ok(mine.includes(w), w);
+  for (const w of ['you see what your friends picked', 'Matches earn XP if you answer at least a third of the questions.', 'Tap the Northeast box to open it.', 'Tap another answer to change yours until everyone is in.', 'Open it with nobody else in the room.', 'STUDY a continent until you know every country', 'Practice only: no XP.', 'left out, like South Africa']) assert.ok(mine.includes(w), w);
   assert.match(s, /borderline: 'BL'/); assert.doesNotMatch(mine, /soon|test\b|daily|leaderboard/i);
   for (const f of ['index.js', 'solo.js', 'start.js', 'view.js', 'match/screen.js', 'credits.js']) assert.doesNotMatch(read(`js/games/borderline/${f}`), /COMING SOON|BEING BUILT/i, f);
 });

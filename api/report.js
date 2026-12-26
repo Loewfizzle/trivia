@@ -379,7 +379,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   //  seated stranger's own GO written into it could otherwise turn an honest solo run into "a match" and have it refused)
   const goers = PG ? (g0 => goUids(proofTree).filter(u => onTime(proofTree[u], g0) && (!SOLO_PROOF[night.g] || named.includes(u))))(firstGo(proofTree)) : [];
   const jwSolo = !!PG && named.length === 1 && named[0] === uid && Object.keys(night.p || {}).length <= 1 && goers.every(u => u === uid);
-  let jwGo = 0, judged = null, matchPlayed = null, matchGame = null, swSig = null, swRuns = null, ocScore = null, ocWhy = null;   // (ocScore — OC10: the total THE SERVER graded, an OVERCLOCK solo run)   // (swRuns — v12 KEEP CRASHED RUNS: every judged SIDEWAYS run's replay record — api/_lib/swrun.js)   // (swSig — SIDEWAYS FIX A: the judge's script signatures, logged at the count)   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
+  let jwGo = 0, judged = null, matchPlayed = null, gaveOne = null, matchGame = null, swSig = null, swRuns = null, ocScore = null, ocWhy = null;   // (ocScore — OC10: the total THE SERVER graded, an OVERCLOCK solo run)   // (swRuns — v12 KEEP CRASHED RUNS: every judged SIDEWAYS run's replay record — api/_lib/swrun.js)   // (swSig — SIDEWAYS FIX A: the judge's script signatures, logged at the count)   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
   const jwGame = async () => {
     const node = proofTree && proofTree[uid] !== undefined ? proofTree[uid] : await rd(`${R0}/${PG.node}/${matchId}/${uid}`);   // (A4: the tree is read once)
     const J = PG.solo({ code, matchId, uid, node, game, now, nightAt: night.at, kept: night.g === 'botblitz' && isHidden('botblitz') });   // (OC10: + the room's game (OVERCLOCK reads only the SERVER's own start stamps, game/ps) + the clock — the other games ignore them)
@@ -462,7 +462,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
       // (BORDERLINE MULTIPLAYER 2B: every question dealt again, every sealed pick graded again; + who really answered: only they are paid, a leaver too — the `matchPlayed` filter below)
       const [marks, seal] = await Promise.all([rd(`${R0}/bl/${matchId}`), rd(`seal/${code}/bl/${matchId}`)]), J = judgeBorderline(game, { marks, seal });
       if (!J.ok) await wreck(key, uid, now, `borderline: ${J.why}`, hrOff);
-      matchPlayed = J.played;
+      matchPlayed = J.played; gaveOne = J.gave;   // (BORDERLINE THE ANSWER, Dec 26: one real answer and he COUNTS as a player, so whoever stays is paid; the paid rows keep the third)
     }
   } else if (jwSolo) {
     // (the room moved on — HOP AGAIN started the next run: this run's proof node is still there (the next start keeps it) → the same replay)
@@ -488,7 +488,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     throw new ApiError(409, 'unverifiable', 'This match can’t be checked against its room any more.');
   }
   // FR7 FIXES B — A SEAT IS NOT A PLAY: the uids this match's own nodes prove (null = a game with no proof here: the seat rule as before)
-  let proven = null, proofs = [];
+  let proven = null, there = null, proofs = [];   // (`there` — BORDERLINE alone: who counts as a player of this match; null = `proven` says it)
   if (PROOF_TREES[ex.gid]) {
     const T = PROOF_TREES[ex.gid](matchId);
     const trees = await Promise.all([...T.room.map(p => rd(`${R0}/${p}`)), ...T.seal.map(p => rd(`seal/${code}/${p}`))]);
@@ -497,13 +497,14 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     proven = provenUids(ex.gid, trees, SOLO_PROOF[ex.gid] ? (jwSolo ? goTrees.map(t => onlyNamed(t, named)) : []) : goTrees);   // (OC10 — L6: the named players' solo nodes only · OC SOLO, Dec 22: and only for a SOLO run — its judge reads it. In a match a solo GO proved a play nobody judged)
     // (REVIEW FIX A — MUST 3 + THE PROOF PASS: a MATCH of a proof game counts a player only with a MOVE in the server's own replay — a
     //  landed slab (HIGH RISE), a hop (JAYWALK): a GO alone is not a play)
+    if (gaveOne) there = new Set([...proven].filter(u => gaveOne.has(u)));
     if (matchPlayed) proven = new Set([...proven].filter(u => matchPlayed.has(u)));
     // (THE CONSOLE FIX — Group 2, THE DROPPED LEADER for the HOST-GRADED games (the proof pass closed it for JAYWALK + HIGH RISE): the
     //  host names the players at the start (host.js — never changed in a match) and the rules take a board only from one of them; at his
     //  `final` he left the leader out of the list + the night record → the leader's own board proves he played: never counted that way)
     if (DROP_GUARD.includes(ex.gid)) { const names = new Set(named); for (const u of proven) if (!names.has(u)) { await wreck(key, uid, now, 'a dropped player', hrOff).catch(() => {}); throw new ApiError(409, 'mismatch', 'A player of this match is missing from its result.'); } }   // (THE FRESH-EYES REVIEW: seated or not — deleting the leader's seat too slipped past)
   }
-  const playedIt = u => !proven || proven.has(u);
+  const playedIt = u => !proven || proven.has(u), countsIt = u => (there ? there.has(u) : playedIt(u));
   // credit only uids with a SEAT in the room (players/{uid}) — a name in night.n is not a player — AND (FR7 FIXES B) their own proof
   // (THE CONSOLE FIX — THE TREE SAYS WHO PLAYED, the seat too: in a PROOF match a player the server's own replay saw PLAY is credited
   //  seated or not — the host KICKED the leader mid-run (his phone plays the run out now: room.js#runHoldDone) and the seat check took
@@ -533,14 +534,14 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   const known = {};
   await Promise.all(named.filter(u => !(players && players[u])).map(async u => {
     if (!(await payee(u))) return;
-    if (proven) { if (proven.has(u)) known[u] = true; return; }
+    if (proven) { if (countsIt(u)) known[u] = true; return; }
     for (const p of proofPaths(ex.gid, matchId, u)) if ((await rd(`${R0}/${p}`)) != null) { known[u] = true; return; }
   }));
   // (FR7 FIXES B: a name without its own proof is dropped BEFORE the count — one real player left = the solo rule, as before)
   // (THE LOCKDOWN PASS — A3: only names WITH A PROFILE count, each profile once — countReal)
   const namedPids = {};
-  await Promise.all(named.filter(playedIt).map(async u => { const p = await payee(u); if (p) namedPids[u] = p; }));
-  const real = countReal(named.filter(playedIt), players, known, namedPids);
+  await Promise.all(named.filter(countsIt).map(async u => { const p = await payee(u); if (p) namedPids[u] = p; }));
+  const real = countReal(named.filter(countsIt), players, known, namedPids);
   if (real < 2 && !ex.solo) {
     if (!SOLO_OK[ex.gid]) throw new ApiError(409, 'unverifiable', 'This match had no second player.');
     // (FREEFALL LONE ROOM, Dec 2 — the owner: a proof game's lone PROVEN run keeps what a solo cartridge run earns — its per-run board, THE

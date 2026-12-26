@@ -189,7 +189,7 @@ test('A SEAT IS NOT A PLAY — the walk back keeps the proof nodes; A RE-START K
   const rep = fs.readFileSync('api/report.js', 'utf8');
   assert.match(rep, /if \(!seatOk\(u\) \|\| !playedIt\(u\)\) delete ex\.rows\[u\];/, 'every credited uid needs its own proof'); assert.match(rep, /const seatOk = u => seated\(u\) \|\| !!leavers\[u\] \|\| \(jwMatch && !!matchPlayed && matchPlayed\.has\(u\)\);/, 'a seat — or (THE CONSOLE FIX) a proof match\'s player the server\'s replay saw play — or (PAY THE WINNER WHO LEAVES) a leaver');
   assert.match(rep, /if \(inRoom && !ex\.solo && proven && DROP_GUARD\.includes\(ex\.gid\)\) await Promise\.all\(Object\.keys\(ex\.rows\)\.filter\(u => !seated\(u\) && proven\.has\(u\)\)/, '… a leaver = a host-graded room match, read from the room itself, with his OWN node of it (+ an account)');
-  assert.match(rep, /const real = countReal\(named\.filter\(playedIt\), players, known, namedPids\);/, 'dropped BEFORE the count (THE LOCKDOWN PASS: + only profiles, each once)');
+  assert.match(rep, /const real = countReal\(named\.filter\(countsIt\), players, known, namedPids\);/, 'dropped BEFORE the count (THE LOCKDOWN PASS: + only profiles, each once)');
 });
 
 test('SIGHTINGS NEED THE CITY OPEN — the stamp\'s rules (PURE): one opening while the hellos keep coming, the previous kept; covers t with a lead + a trail; QUEUE_MS 15 min', async () => {

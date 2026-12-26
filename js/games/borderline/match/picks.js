@@ -39,13 +39,23 @@ const STEPS_ = (() => { const l = []; for (let y = -96; y <= 96; y += 8) for (le
 const every4 = n => { const l = []; for (let i = 0; i < n; i += 4) l.push(i); l.push(n); return l; };
 /** does the way from (x, y) to `at` go through the rectangle? */
 const crosses = (x, y, at, r) => { let a = 0, b = 1; for (const [p, d, lo, hi] of [[x, at[0] - x, r[0], r[2]], [y, at[1] - y, r[1], r[3]]]) { if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; } const u = (lo - p) / d, v = (hi - p) / d; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); if (a >= b) return false; } return true; };
-/** WHAT IS NEVER DONE while there is any other place (each worth more than all of those under it): two groups touch · a line goes over the asked state · a tag stands on it · a tag stands on a name that says what is told */
-const NEVER = Object.freeze({ touch: 9000, line: 4000, asked: 2600, name: 1200 });
-/** the places that surely are on a state (`own(x, y)`), looked for once a group: where its line may end */
-export const spotsOf = ({ at, box, own }) => { const l = [at]; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const p = [box[0] + (box[1] - box[0]) * i / 8, box[2] + (box[3] - box[2]) * j / 8]; if (own(p[0], p[1])) l.push(p); } return l; };
-/** THE LINE of a group whose middle is (x, y): none if that is on its state; to the state's place; if the tags cover that, to the nearest place of it they leave free → null | [x, y] | false (they cover all of it: there is nothing a line could show) */
-export function lineTo(x, y, w, high, spots, own) {
-  if (own(x, y)) return null; let best = false, d = Infinity; for (const p of spots) { if (Math.abs(p[0] - x) <= w / 2 + 6 && Math.abs(p[1] - y) <= high / 2 + 6) continue; if (p === spots[0]) return p; const e = Math.hypot(p[0] - x, p[1] - y); if (e < d) { d = e; best = p; } } return best;
+/** WHAT IS NEVER DONE while there is any other place (each worth more than all of those under it): two groups touch · a line goes over the asked state · a tag stands on it · a line goes through a name · a tag stands on a name that says what is told · a line ends beside a name (each pt nearer than it has to; a state that the names cover: the line lies under them) */
+const NEVER = Object.freeze({ touch: 9000, line: 4000, asked: 2600, wire: 1300, name: 1200, near: 30 });
+/** THE DOT a line ends in: how wide it is, how far its edge stays from every name, and how far in from its state's own edge its middle is where there is room (pt) */
+export const DOT = Object.freeze({ w: 6, air: 6, inside: 7 });
+const away = (x, y, r) => Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - y, 0, y - r[3]));
+/** the places on a state (`own(x, y)`) where a line may end, looked for once a group; the best first: `cost` is nothing for one well inside it and clear of every name (a small one: as well as it goes), more for every other */
+export const spotsOf = ({ at, box, own, names = [] }) => {
+  const l = [], off = [], n = 16, see = (x, y) => { if (own(x, y)) l.push({ p: [x, y], far: Math.min(DOT.air + DOT.w / 2, ...names.map(q => away(x, y, q))) }); else off.push([x, y]); };
+  see(at[0], at[1]); for (let i = -1; i <= n + 1; i++) for (let j = -1; j <= n + 1; j++) see(box[0] + (box[1] - box[0]) * i / n, box[2] + (box[3] - box[2]) * j / n); if (!l.length) l.push({ p: at, far: 0 });
+  // (how far in: to the nearest place of the grid that is not on it)
+  for (const q of l) { let m = DOT.inside * DOT.inside; for (const o of off) { const a = o[0] - q.p[0], b = o[1] - q.p[1], e = a * a + b * b; if (e < m) m = e; } q.m = Math.sqrt(m); }
+  for (const q of l) q.c = Math.max(0, 3.5 - q.m) * 120 + Math.max(0, DOT.inside - q.m) * 10 + (DOT.air + DOT.w / 2 - q.far) * 40; l.sort((a, b) => a.c - b.c); const some = l.filter((_, i) => i < 24 || i % 5 === 0);      // (the best ones, and enough of the others to find one the tags leave free)
+  return Object.assign(some.map(q => q.p), { cost: some.map(q => q.c - l[0].c), far: l[0].far });
+};
+/** THE LINE of a group whose middle is (x, y): none if that is on its state; to the best of its places, the first one first; if the tags cover those, or a name is in the way (`names`), to the next best one that is free → null | [x, y] | false (they cover all of it: there is nothing a line could show) */
+export function lineTo(x, y, w, high, spots, own, names = []) {
+  if (own(x, y)) return null; let best = false, d = Infinity; for (let i = 0; i < spots.length; i++) { const p = spots[i], c = spots.cost ? spots.cost[i] : 0; if (c >= d) break; if (Math.abs(p[0] - x) <= w / 2 + 6 && Math.abs(p[1] - y) <= high / 2 + 6) continue; let e = c + (i ? Math.hypot(p[0] - x, p[1] - y) : 0); if (e >= d) continue; if (names.some(n => crosses(x, y, p, n))) e += 1e4; if (e < d) { d = e; best = p; if (!e) break; } } return best;
 }
 /** how much of the way to `to` the tags themselves cover (0 … 1): the line begins at their edge, never in the gap between two of them */
 const edge = (dx, dy, w, high) => Math.min(1, Math.min(w / 2 / (Math.abs(dx) || 1e-6), high / 2 / (Math.abs(dy) || 1e-6)));
@@ -57,11 +67,11 @@ const over_ = (x, y, w, high, to, asked) => { const dx = to[0] - x, dy = to[1] -
  * `view` = [x0, y0, x1, y1] → [x, y (its middle), cost, the line's end or null]; what cannot be had is had the least
  */
 export function placeGroup({ at, box, own = (x, y) => x > box[0] && x < box[1] && y > box[2] && y < box[3], w, h: high, beside = false, asked, theirs = () => false, names = [], taken = [], wires = [], view }) {
-  const spots = spotsOf({ at, box, own }), /* (a hair round it belongs to it: what is drawn is rounded) */ close = (x, y) => asked(x, y) || asked(x - 1.2, y) || asked(x + 1.2, y) || asked(x, y - 1.2) || asked(x, y + 1.2), /* (every 4 pt and at the far edges: places 8 apart ask for the same points, each is looked up once) */ xs = every4(w), ys = every4(high), seen = new Map(), kind = (x, y) => { const id = Math.round(x * 4) * 1e5 + Math.round(y * 4); let v = seen.get(id); if (v === undefined) seen.set(id, v = close(x, y) ? 2 : theirs(x, y) ? 1 : 0); return v; }; let best = null;
+  const spots = spotsOf({ at, box, own, names }), /* (a hair round it belongs to it: what is drawn is rounded) */ close = (x, y) => asked(x, y) || asked(x - 1.2, y) || asked(x + 1.2, y) || asked(x, y - 1.2) || asked(x, y + 1.2), /* (every 4 pt and at the far edges: places 8 apart ask for the same points, each is looked up once) */ xs = every4(w), ys = every4(high), seen = new Map(), kind = (x, y) => { const id = Math.round(x * 4) * 1e5 + Math.round(y * 4); let v = seen.get(id); if (v === undefined) seen.set(id, v = close(x, y) ? 2 : theirs(x, y) ? 1 : 0); return v; }; let best = null;
   const look = (x, y) => {
     const r = [x - w / 2, y - high / 2, x + w / 2, y + high / 2], worse = c => best && c >= best.cost; let cost = Math.hypot(x - at[0], y - at[1]) * 0.6; if (worse(cost)) return;
     if (beside) cost += over(r, [box[0], box[2], box[1], box[3]]) * 0.25; for (const n of names) if (over(r, n)) cost += NEVER.name + over(r, n); for (const n of taken) if (over(r, n, 3)) cost += NEVER.touch + over(r, n, 3); for (const q of wires) if (crosses(q[0], q[1], [q[2], q[3]], r)) cost += 80; if (worse(cost)) return;
-    const to = lineTo(x, y, w, high, spots, own); if (to === false) cost += 90; else if (to) for (const n of [...names, ...taken]) if (crosses(x, y, to, n)) cost += 80; if (worse(cost)) return;
+    const to = lineTo(x, y, w, high, spots, own, names); if (to === false) cost += 90; else if (to) { for (const n of names) if (crosses(x, y, to, n)) cost += spots.far > 1 ? NEVER.wire : 80; const near = spots.far - 0.1 - Math.min(...names.map(n => away(to[0], to[1], n))); if (near > 0) cost += 60 + near * NEVER.near; for (const n of taken) if (crosses(x, y, to, n)) cost += 80; } if (worse(cost)) return;
     let hit = 0, his = 0; for (const a of xs) for (const b of ys) { const v = kind(r[0] + a, r[1] + b); if (v > 1) hit++; else if (v) his++; } cost += (hit ? NEVER.asked + hit * 20 : 0) + (his ? 24 + his * 3 : 0); if (worse(cost)) return;
     if (to && over_(x, y, w, high, to, close)) cost += NEVER.line; if (!worse(cost)) best = { cost, x, y, to: to || null };
   };
@@ -100,7 +110,7 @@ function createBurn(panel, into) {
 
 /** THE TAGS ON THE PAGE. `stage` = the match's own (stage.js), `line` = the squares' people in their order, `calm` = reduced motion */
 export function createPicks(stage, line, me, calm = false) {
-  const hud = stage.hud(), btns = [...hud.panel.querySelectorAll('.bl-choice')], texts = btns.map(b => b.firstChild), layers = btns.map(b => { const l = h('i.bl-picks', { 'aria-hidden': 'true' }); b.append(l); return l; }), ground = h('div.bl-stands', { 'aria-hidden': 'true' }); hud.tagsBox.after(ground);
+  const hud = stage.hud(), btns = [...hud.panel.querySelectorAll('.bl-choice')], texts = btns.map(b => b.firstChild), layers = btns.map(b => { const l = h('i.bl-picks', { 'aria-hidden': 'true' }); b.append(l); return l; }), ground = h('div.bl-stands', { 'aria-hidden': 'true' }), under = h('div.bl-stands', { 'aria-hidden': 'true' }); hud.tagsBox.after(ground); hud.tagsBox.before(under);      // (the lines lie under the names on the map: a state that is all covered by them can only be reached that way)
   const tag = p => { const el = h('b.bl-pick-tag', { class: p.uid === me ? 'is-you' : null, style: { '--c': p.color || '' } }); return { ...p, el }; }, mine = new Map(line.map(p => [p.uid, tag(p)])), theirs = new Map(line.map(p => [p.uid, tag(p)])), burn = createBurn(hud.panel, i => btns[i].insertBefore(burn.el, layers[i]));
   const pen = document.createElement('canvas').getContext('2d'), size = new Map(); let face = '', words = null, set = '', up = 0, left = 0, state = -1, placed = '', shown = false, rested = true;
   const wide = (w, px = 13, em = 0) => { const id = `${px} ${w}`; if (!size.has(id)) { face ||= getComputedStyle(layers[0]).fontFamily; pen.font = `${px === 13 ? 800 : 700} ${px}px ${face}`; size.set(id, pen.measureText(w).width + em * px * w.length); } return size.get(id); };
@@ -140,7 +150,7 @@ export function createPicks(stage, line, me, calm = false) {
     if (!set && own < 0) return; if (!['turn', 'spin', 'hop', 'home'].includes(r.phase)) { clear(); return; } if (!left) { left = t; layers.forEach(l => l.classList.remove('is-up')); } else if (t - left > 240 || t < left) clear();      // (the words fade first: hud.js#between)
   }
   // ---- THE FIVE STATES
-  const hide = () => { if (shown) { shown = false; ground.classList.remove('is-on'); } };
+  const hide = () => { if (shown) { shown = false; ground.classList.remove('is-on'); under.classList.remove('is-on'); } };
   function put(game, r, i) {
     const A = stage.usa(), v = stage.view(), right = r.states[i].key, groups = onStates(game.res[FIND_AT], line, right, i, me), els = [], taken = [], wires = [], names = Object.values(hud.tags).filter(q => q.on && q.x != null).map(q => [q.x - q.w / 2 - 2, q.y - q.hh / 2 - 1, q.x + q.w / 2 + 2, q.y + q.hh / 2 + 1]).concat(hud.wireBoxes());
     // (the ones that have room where they belong stand first; the others find their place round them)
@@ -152,14 +162,14 @@ export function createPicks(stage, line, me, calm = false) {
       if (to) { const all_ = [to[0] - x, to[1] - y], from = edge(...all_, g.w, g.h), dx = all_[0] * (1 - from), dy = all_[1] * (1 - from), x0 = x + all_[0] * from, y0 = y + all_[1] * from; wires.push([x, y, to[0], to[1]]); els.push(h('i.bl-stand-line', { 'data-key': key, style: { width: `${Math.hypot(dx, dy).toFixed(1)}px`, transform: `translate(${x0.toFixed(1)}px, ${y0.toFixed(1)}px) rotate(${Math.atan2(dy, dx).toFixed(3)}rad)` } })); }
       els.push(h('div.bl-stand', { 'data-key': key, style: { width: `${g.w}px`, transform: `translate(${(x - g.w / 2).toFixed(1)}px, ${(y - g.h / 2).toFixed(1)}px)` } }, who.map(u => { const p = theirs.get(u); p.el.textContent = p.short; return p.el; })));
     }
-    ground.replaceChildren(...els.filter(e => e.matches('i')), ...els.filter(e => e.matches('div')));
+    under.replaceChildren(...els.filter(e => e.matches('i'))); ground.replaceChildren(...els.filter(e => e.matches('div')));
   }
   // (`ripe`: the Northeast's box rests, and the names on the map stand where they stood a frame ago — a phone that comes back in the middle of it writes them only now)
   const names_ = Object.values(hud.tags); let stood = -1; const stand = () => { let n = 0; for (const q of names_) if (q.on && q.x != null) n += q.x * 1.37 + q.y * 2.11 + q.w; return n; };
   function states(game, r, t) {
     const all = r.states.length, i = r.phase === 'show' && game.res && game.res[FIND_AT] ? shownOf(r, t) - 1 : -1; if (i < 0) { if (state >= 0) { state = -1; placed = ''; hide(); } return; }
     if (i !== state) { state = i; placed = ''; hide(); } const d = t - r.at - toldAt(r, i), long = toldAt(r, i + 1) - toldAt(r, i), B = stage.box(), rests = B.on ? B.ready && B.open >= 1 : B.open === 0, now_ = stand(), still = Math.abs(now_ - stood) < 0.5, ripe = rests && rested && still; rested = rests; stood = now_; if (!still) placed = ''; if (!ripe || d < WHEN.state || d >= long - WHEN.off || t - r.at >= toldAt(r, all)) { hide(); return; }
-    const v = stage.view(), id = `${game.matchId} ${i} ${v.w} ${v.h} ${B.on}`; if (placed !== id) { placed = id; put(game, r, i); } if (!shown) { shown = true; ground.classList.add('is-on'); }
+    const v = stage.view(), id = `${game.matchId} ${i} ${v.w} ${v.h} ${B.on}`; if (placed !== id) { placed = id; put(game, r, i); } if (!shown) { shown = true; ground.classList.add('is-on'); under.classList.add('is-on'); }
   }
-  return { /** `C` = what may still be changed (source.js#chance) */ paint(game, r, t, C = null) { buttons(game, r, t, C); states(game, r, t); }, wide, get words() { return word(); }, ground, layers };
+  return { /** `C` = what may still be changed (source.js#chance) */ paint(game, r, t, C = null) { buttons(game, r, t, C); states(game, r, t); }, wide, get words() { return word(); }, ground, under, layers };
 }

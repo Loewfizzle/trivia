@@ -42,7 +42,7 @@ function timesBad(game, k, seal, T) {
 }
 /**
  * game = the room's final game · marks = rooms/{CODE}/bl/{match} ({ step: { uid: true } }) · seal = seal/{CODE}/bl/{match} ({ step: { uid: { a, at } } })
- * → { ok: true, played: the uids that are paid } | { ok: false, why }
+ * → { ok: true, played: the uids that are paid, gave: the uids with at least one real answer (they COUNT as players: a friend who left early was there; that alone pays them nothing) } | { ok: false, why }
  */
 export function judgeMatch(game, { marks = null, seal = null } = {}) {
   const no = why => ({ ok: false, why }); if (!game || game.id !== 'borderline' || !game.keys || typeof game.seed !== 'string') return no('no match');
@@ -55,5 +55,5 @@ export function judgeMatch(game, { marks = null, seal = null } = {}) {
     const bad = timesBad(game, k, S, T); if (bad) return no(`${bad} (step ${k})`); const g = { ...game, at: T[k][0], ends: T[k][1] };
     for (const u of uids) { const v = grade(g, k, sealed[u]), h = R[u] || {}; if (h.a !== v.a || h.r !== v.r || h.t !== v.t) return no(`step ${k}`); if (k === FIND_AT ? /[A-Z]/.test(v.a) : v.a >= 0) real[u]++; }
   }
-  return { ok: true, played: new Set(uids.filter(u => real[u] * PLAYED_ONE_IN >= steps.length)) };
+  return { ok: true, played: new Set(uids.filter(u => real[u] * PLAYED_ONE_IN >= steps.length)), gave: new Set(uids.filter(u => real[u] > 0)) };
 }
