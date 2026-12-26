@@ -37,6 +37,7 @@ No longer side under 23 pt at 375, 390, 402 or 430. 23 to 25 countries keep the 
 - Deals: 1,000 playing days with each of five secrets: five and five, no clash, all 147 within 40 games, **none back within 10 games** (not once). Dec 28 to Jan 31 dealt and played through, all right and all wrong.
 - "Your pick": all 214 pairs of neighbours at 402 x 700, 390 x 844, 375 x 667, two looks, four surroundings each: 5,136 places, all right. Friends' tags: 1,792 times laid, all right.
 - The button, frame by frame in a running match; 36 pictures (six looks, both halves, the longest words): one line, 15 pt or more, contrast 5.8 or more.
+- Budget, by name: `game-budget.json` borderline 59 modules, 562 KB → 60, 590.
 - 60 fps at a processor 4 times slower, 3x, 390 x 844, Slovenia and Qatar, HOLOGRAM and SUNRISE: 59.5 to 59.7, p95 16.8 ms, the drop 17 ms at its worst, as before the pass (59.6 to 59.7).
 - **The daily did not move**: 60 playing days dealt with the old list and shown by the code before and after: steps, clock, choices, marks and points the same, with the switch on; with it off every name at every reveal too.
 - The match: fast 13/13, ten 8/8, solo 13/13, next 20/20, full 12/12. The lab's checks: 20 parts, STUDY among them. The smoke test 47/47. The daily: /api 8/8, its page 56/56, going live with the clock moved 46/46.
