@@ -64,8 +64,8 @@ async function fast() {
     H.ok(f && ranking(f)[0].uid === H.uids[0], 'the most right answers win'); await H.shotAll(host, 'fast-end'); await together(who, f.matchId, 'fast'); const l = (await drv(0)).lines; H.ok(Object.keys(l).some(x => /^Waiting for BOB$/i.test(x)), `the small line says who is waited for: ${Object.keys(l)}`); await paid(who, f, 'fast'); await H.shotAll(host, 'fast-xp2'); await small(host, 'fast-xp2'); await H.cleanText(host, 'the end');
   } catch (e) { fatal = e; } await close(fatal);
 }
-/** the same moment on the smallest phone */
-const small = async (p, name) => { const v = p.viewport(); await p.setViewport({ ...v, width: 375, height: 667 }); await sleep(500); await p.screenshot({ path: `${OUT}/${name}-375x667.png` }); await p.setViewport(v); };
+/** the same screen on the smallest phone, once the level card (it comes after the XP line) is tapped away */
+const small = async (p, name) => { const v = p.viewport(), up = () => p.evaluate(() => { const b = document.querySelector('.pg-btn'); if (b && b.offsetParent) { b.click(); return true; } return false; }); await until(up, 9000, 'the level card'); await until(async () => !(await up()), 12000, 'the level card is gone'); await p.setViewport({ ...v, width: 375, height: 667 }); await sleep(500); await p.screenshot({ path: `${OUT}/${name}-375x667.png` }); await p.setViewport(v); };
 async function full() {
   await harness('full'); let fatal = null; try {
     const host = await H.joinAll(8), who = [0, 1, 2, 3, 4, 5, 6, 7]; for (const i of who) await plan(i, { wait: 300 + i * 250, map: 1500 + i * 400, miss: i === 0 ? [] : i === 5 ? Array.from({ length: 16 }, (_, k) => k) : [i % 3 ? 4 : 5] });

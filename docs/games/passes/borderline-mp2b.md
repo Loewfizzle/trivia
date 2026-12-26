@@ -25,6 +25,13 @@ The game's doc: docs/borderline.md ("A MATCH", "WHAT A MATCH PAYS", "THE END SCR
 Fixed: an honest match was refused when the host's clock ran more than 1.5 s behind and the map's clock was cut short (5 s now); a tampered host page could throw away a rival's late first answer (refused now).
 Not fixed, both need a tampered host page: the database lets a host delete the seals of a RUNNING match, so he could ask its first questions again (a rules change: the next RE-PUBLISH, OPEN FOR BEN); up to a second a question of the time that breaks a tie.
 
+## The review on the pictures (a helper who had not seen the game)
+He found the game, what each end paid, and what counts. Fixed: second place's own time told, 0.4 s early, that the winner had the same score; it waits for the crown now.
+Named, not built: "your pick INDIANA" can stand on a neighbouring state while the answers come one by one. The place is the daily's own code (`america.js`), so it goes with the daily's name fix on Monday.
+
+## Budgets
+BORDERLINE's own line 558 to 562 KB (the tags' places, the late crown). The boot's limits: untouched.
+
 ## Traps
 - `phase === 'end'` comes before the number stands: a test that reads the score waits for `.is-counting` to go.
 - `e2e-borderline-live.mjs` starts its own server on 5274 unless `--port` says otherwise.
