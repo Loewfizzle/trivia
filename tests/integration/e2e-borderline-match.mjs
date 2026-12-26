@@ -34,7 +34,7 @@ function driver() {
   }; requestAnimationFrame(tick);
 }
 let WIRED = false; const net = { up: 0, down: 0, on: false };
-const beforeLoad = async (p, i) => { if (WIRED) await p.evaluateOnNewDocument(wire); await p.evaluateOnNewDocument(driver); if (SKEW && i === 1) await p.evaluateOnNewDocument(() => { const real = Date.now.bind(Date); setTimeout(() => { Date.now = () => real() - 200; }, 9000); }); const c = await p.createCDPSession(); await c.send('Network.enable'); c.on('Network.webSocketFrameSent', e => { if (net.on) net.up += e.response.payloadData.length + 6; }); c.on('Network.webSocketFrameReceived', e => { if (net.on) net.down += e.response.payloadData.length + 4; }); };
+const beforeLoad = async (p, i) => { if (WIRED) { const n = await p.createCDPSession(); await n.send('Network.enable'); await p.exposeFunction('__poll', on => n.send('Network.setBlockedURLs', { urls: on ? [] : ['*.lp?*'] }).catch(() => {})); await p.evaluateOnNewDocument(wire); } await p.evaluateOnNewDocument(driver); if (SKEW && i === 1) await p.evaluateOnNewDocument(() => { const real = Date.now.bind(Date); setTimeout(() => { Date.now = () => real() - 200; }, 9000); }); const c = await p.createCDPSession(); await c.send('Network.enable'); c.on('Network.webSocketFrameSent', e => { if (net.on) net.up += e.response.payloadData.length + 6; }); c.on('Network.webSocketFrameReceived', e => { if (net.on) net.down += e.response.payloadData.length + 4; }); };
 let H = null, bad = 0; const plan = (i, p) => H.pages[i].evaluate(x => { window.__drv.plan = x; }, p), drv = i => H.pages[i].evaluate(async () => { const clock = (await import('/js/firebase.js')).lineInfo().offset, { seen, bad: b, lines, faces, hurry, told, at } = window.__drv; return { clock, seen, bad: b, lines, faces, hurry, told, at }; }), room = async () => dbGet(`rooms/${H.code}`), game = async () => dbGet(`rooms/${H.code}/game`);
 const until = async (f, ms, what) => { const end = Date.now() + ms; while (Date.now() < end) { try { const v = await f(); if (v) return v; } catch { /* busy */ } await sleep(120); } H.ok(false, `${what} (never within ${ms / 1000} s)`); return null; }, atStep = k => until(async () => { const g = await game(); return g && (['last', 'final'].includes(g.phase) || (g.phase === 'play' && g.k >= k)) && g; }, 120000, `step ${k}`);
 /** all phones of `who` came to each question together (to the millisecond a page drew it). A phone reads the server's clock ONCE, as it connects: a machine that is busy just then (another suite beside this one) hands it a clock
@@ -185,7 +185,7 @@ async function leave() {
     } catch (e) { fatal = e; } await close(fatal);
   }
 }
-/** in the page: a line that can be cut. While it is: what is sent is lost, what comes in too, and nobody is told; a new connection hangs, until a second after the line is back. A connection that was cut stays dead */
+/** in the page: a line that can be cut. While it is: what is sent is lost, what comes in too, and nobody is told; a new connection hangs, until a second after the line is back. A connection that was cut stays dead. (The database's second way, long polling, is shut with it: `__poll`) */
 function wire() {
   const Real = window.WebSocket, W = window.__wire = { cut: false, n: 0, live: new Set(), wait: [] };
   class Line extends EventTarget {
@@ -197,8 +197,8 @@ function wire() {
   }
   for (const [k, v] of [['CONNECTING', 0], ['OPEN', 1], ['CLOSING', 2], ['CLOSED', 3]]) { Line[k] = v; Line.prototype[k] = v; } window.WebSocket = Line;
   // (the server notices two seconds later: its side of the connection ends)
-  window.__cut = ms => { W.cut = true; for (const l of [...W.live]) { l.dead = true; W.live.delete(l); setTimeout(() => { try { l.r.close(); } catch { /* gone */ } }, 2000); } if (ms) setTimeout(window.__mend, ms); };
-  window.__mend = () => { W.cut = false; setTimeout(() => { for (const l of W.wait.splice(0)) l.open(); }, 1000); };
+  window.__cut = ms => { W.cut = true; window.__poll(false); for (const l of [...W.live]) { l.dead = true; W.live.delete(l); setTimeout(() => { try { l.r.close(); } catch { /* gone */ } }, 2000); } if (ms) setTimeout(window.__mend, ms); };
+  window.__mend = () => { W.cut = false; window.__poll(true); setTimeout(() => { for (const l of W.wait.splice(0)) l.open(); }, 1000); };
 }
 async function line() {
   WIRED = true; await harness('line'); let fatal = null; try {
