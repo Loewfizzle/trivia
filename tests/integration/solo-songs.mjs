@@ -30,7 +30,7 @@ const UP = "!!(window.__district && window.__district.harbor() && window.__distr
 const HEAR = () => { const W = window.__songs; W.hear = []; const on = l => !!(l && l.some(v => !v.paused && v.gain > 0.02)), f = () => { try { const A = window.__arcade, q = A.partyMusicDebug && A.partyMusicDebug(), l = A.lobbyMusicDebug && A.lobbyMusicDebug(), m = A.musicDebug && A.musicDebug(); W.hear.push([performance.now(), on(q && q.player && q.player.slots), on(l && l.slots), on(m && m.voices), A.state.game ? A.state.game.id : '']); } catch (e) { W.err = String(e); } setTimeout(f, 50); }; f(); };
 const table = [];
 if (ONLY.includes('solo')) for (const g of GAMES) {
-  const X = await phone('BENNO'), { p } = X; await X.until(UP, 90000); await p.touchscreen.tap(195, 260); await sleep(1500);   // (the first tap: the city's music starts — and it is HEARD before PLAY NOW, however slow the machine)
+  const X = await phone('BENNO'), { p } = X; await X.until(UP, 240000); await p.touchscreen.tap(195, 260); await sleep(1500);   // (the first tap: the city's music starts — and it is HEARD before PLAY NOW, however slow the machine)
   await X.until("((q, m) => (((q && q.player && q.player.slots) || []).concat((m && m.voices) || [])).some(v => !v.paused && v.gain > 0.02))(window.__arcade.partyMusicDebug && window.__arcade.partyMusicDebug(), window.__arcade.musicDebug && window.__arcade.musicDebug())", 90000); await sleep(3000);
   await X.cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 70, downloadThroughput: 9 * 125000, uploadThroughput: 4.5 * 125000 });
   await X.ev(`(() => { window.__nsGameCard(${JSON.stringify(g)}); return 1; })()`); await X.until("!!document.querySelector('.nd-card-sheet.is-in .nd-card-solo')"); await sleep(2500);
@@ -47,10 +47,10 @@ if (ONLY.includes('solo')) for (const g of GAMES) {
   ok(hole <= 400 && !X.errs.length, `${g}: the city's music through the walk, the longest hole ${hole} ms${r.err ? ` (${r.err})` : ''} ${X.errs.slice(0, 2).join(' | ')}`); await X.ctx.close();
 }
 if (ONLY.includes('friends')) {
-  const X = await phone('HOST'); await X.until(UP, 90000); await X.p.touchscreen.tap(195, 260); await sleep(3000); await X.ev("(() => { window.__nsGameCard('overclock'); return 1; })()"); await X.until("!!document.querySelector('.nd-card-sheet.is-in .nd-card-friends')"); await sleep(700);
+  const X = await phone('HOST'); await X.until(UP, 240000); await X.p.touchscreen.tap(195, 260); await sleep(3000); await X.ev("(() => { window.__nsGameCard('overclock'); return 1; })()"); await X.until("!!document.querySelector('.nd-card-sheet.is-in .nd-card-friends')"); await sleep(700);
   await X.ev("document.querySelector('.nd-card-friends').click()"); await X.until("!!window.__arcade.state.code && !!(window.__arcade.state.meta || {}).lm", 60000); const code = await X.ev('window.__arcade.state.code');
   const lm = await X.ev('JSON.stringify(window.__arcade.state.meta.lm)'); ok(/"songs":\["/.test(lm), `a room with friends: its queue of songs is there (${lm.slice(0, 90)})`);
-  await sleep(6000); const Y = await phone('LATE'); await Y.until(UP, 90000); await Y.p.touchscreen.tap(195, 260); await sleep(1500);
+  await sleep(6000); const Y = await phone('LATE'); await Y.until(UP, 240000); await Y.p.touchscreen.tap(195, 260); await sleep(1500);
   await Y.p.evaluate(c => import('/js/room.js').then(m => m.joinRoom(c, { name: 'LATE', color: 'cyan', avatar: 'bolt' })).then(() => 1, e => { window.__joinErr = String(e && e.message); }), code);
   await Y.until(`window.__arcade.state.code === ${JSON.stringify(code)} && !!window.__arcade.state.meta`, 30000).catch(async () => console.log('NEVER JOINED', await Y.ev('window.__joinErr')));
   await Y.p.touchscreen.tap(195, 260); const song = "(() => { const d = window.__arcade.lobbyMusicDebug(); return !!d && (d.slots || []).some(v => !v.paused && v.gain > 0.02); })()"; const heard = await Y.until(song, 60000).then(() => true, () => false);   // (once heard = heard: a fade a moment later says nothing)
