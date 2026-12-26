@@ -39,6 +39,7 @@ Not changed: two letters on the map ("MA" can be read as Massachusetts) and the 
 - `next`, "nothing was reported": another session's server tests wrote into the same database. The check looks at this room's and BORDERLINE's own results.
 - `solo`, STUDY remembered: the header says "0 of 44 known" now, as decided.
 - The lab at `&at=final` stood still for ever about once in 24 times on a busy PC: see the traps.
+- NOT EXPLAINED: the lab's `near` check once found BLACKOUT's reveal different between two shots of the same moment (171 of 172); about a hundred repeats, alone and under the same load, on this code and on the one before, were all the same. The check keeps the pictures now if it happens again.
 
 ## THE PER-GAME BUDGET, raised by name
 BORDERLINE 58 → 59 modules, 530 → 558 KB of raw source (`match/picks.js` is new; the scoreboard and solo's end). The boot's limits stand.
