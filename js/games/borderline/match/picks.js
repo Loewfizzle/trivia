@@ -103,7 +103,7 @@ function createBurn(panel, into) {
     at(S) {
       if (!S) { if (on) { on = false; was = ''; panel.classList.remove('is-burning'); for (const a of run) a.cancel(); run = ran = []; } return; } if (!el.animate) return;
       const w = S.w + 3, high = S.h, id = `${w} ${high} ${Math.round(S.ms / 50)}`; if (on && was === id) { for (const a of ran) if (Math.abs((a.currentTime || 0) - S.on) > 120 && S.on < S.ms) a.currentTime = S.on; return; } for (const a of run) a.cancel(); run = []; place(S.i); el.style.setProperty('--w', `${w}px`); el.style.setProperty('--h', `${high}px`);
-      burnFrames(w, high).forEach((F, k) => { for (const [e, f] of [[parts[k].w, F.window], [parts[k].i, F.frame]]) { const a = e.animate(f, { duration: S.ms, fill: 'both', easing: 'linear' }); a.currentTime = Math.max(0, Math.min(S.ms, S.on)); run.push(a); } }); ran = run; on = true; was = id; panel.classList.add('is-burning');
+      burnFrames(w, high).forEach((F, k) => { for (const [e, f] of [[parts[k].w, F.window], [parts[k].i, F.frame]]) { const a = e.animate(f, { duration: S.ms, fill: 'both', easing: 'linear' }); a.currentTime = Math.max(0, Math.min(S.ms, S.on)); run.push(a); } }); ran = [...run]; on = true; was = id; panel.classList.add('is-burning');
     },
   };
 }

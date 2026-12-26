@@ -185,6 +185,7 @@ body.bl-day:has(.bl-hud[data-mode='end']) .music-btn, body.bl-day[data-look="day
 .bl-panel.is-last .bl-num { color: var(--bl-text); text-shadow: 0 0 20px color-mix(in srgb, var(--bl-lamp) 75%, transparent); }
 .bl-bar { height: 5px; margin: 13px 2px 15px; border-radius: 2px; background: color-mix(in srgb, var(--bl-text) 16%, transparent); overflow: hidden; }
 .bl-bar i { display: block; height: 100%; background: var(--bl-hot); transform-origin: 0 50%; }
+.bl-panel.is-fading:not(.is-between) .bl-num, .bl-panel.is-fading .bl-bar { opacity: 0.25; } .bl-bar, .bl-panel.is-fading .bl-num { transition: opacity 0.2s ease; } @media (prefers-reduced-motion: reduce) { .bl-bar, .bl-panel.is-fading .bl-num { transition: none; } }      /* (a match, LAST CHANCE: the button's frame is the only clock) */
 .bl-panel.is-last .bl-bar i { background: var(--bl-text); }
 .bl-panel.is-done .bl-num, .bl-panel.is-told .bl-num { color: color-mix(in srgb, var(--bl-text) 72%, transparent); text-shadow: none; }      /* (the answer is being told: lime means RIGHT now, nothing else) */
 .bl-panel.is-done .bl-bar i, .bl-panel.is-told .bl-bar i { background: color-mix(in srgb, var(--bl-text) 60%, transparent); }
@@ -334,7 +335,7 @@ body.bl-day .music-btn svg, body.bl-day .music-btn .nd-cic .t, body.bl-day .musi
 .bl-hud[data-mode='done'] .bl-shade:not(.is-low) { opacity: 1; top: calc(100% * 440 / 700 - 24px); height: auto; }
 .bl-hud[data-mode='done'] .bl-done { opacity: 1; visibility: visible; transition-delay: 0s; } .bl-hud[data-mode='done'] .bl-done button { pointer-events: auto; }
 .bl-done-n { font: 800 48px/0.9 var(--bl-num); color: var(--bl-hot-text); } .bl-done p { margin: 0; text-align: center; } .bl-done-f { margin-top: 5px; font: 700 18px/1.15 var(--font-ui); }
-.bl-done .bl-done-t { display: grid; place-content: center; width: min(calc(100% - 24px), 420px); height: 44px; margin-top: 6px; font: 600 17px/1.15 var(--font-ui); } .bl-done-t b { font: 800 19px/1.1 var(--bl-num); letter-spacing: 0.02em; text-transform: uppercase; } .bl-done-t b:empty { display: none; }
+.bl-done .bl-done-t { display: grid; place-content: center; width: min(calc(100% - 24px), 420px); height: 44px; margin-top: 6px; font: 600 17px/1.15 var(--font-ui); } .bl-done-t b { font: 800 19px/1.1 var(--bl-num); letter-spacing: 0.02em; text-transform: uppercase; } .bl-done-t b:empty { display: none; } .bl-done-t span { white-space: pre-line; }
 .bl-done .bl-keys { margin-top: 8px; }
 .bl-count span { display: inline-block; white-space: pre; }
 

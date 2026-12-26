@@ -123,6 +123,6 @@ export function createStudy(o) {
     stand(); const Q = work(gridFor(true), 1e9); waveFrom = X.stop().head.c; let most = 0.01; for (const s of idx.by.values()) { s.wave = between(waveFrom, s.v); most = Math.max(most, s.wave); } for (const s of idx.by.values()) s.wave /= most;
     waveAt = now() + (X.calm ? 200 : OUT); go = null; X.walk(Q.pose, OUT);
   }
-  function end() { X.globe().use(null); X.walk(null); X.gold(false); X.hud.mode('done'); names(true); const S = rec(); done.fill(sizeOf(S), S.first.length); }
+  function end() { X.globe().use(null); X.walk(null); X.gold(false); X.hud.mode('done'); names(true); const S = rec(); done.fill(sizeOf(S), S.first.length, leftOut(id, X.world()).size > 0); }
   return api;
 }

@@ -3,7 +3,7 @@
 //   o = { visible() · pending() → since when an own answer waits for its confirmation (this phone's clock) or null · due() → when the shared state must have changed by (this phone's clock) or null · ask() → a promise that settles as soon as the database answers at all ·
 //         again() (hang up + dial) · back() → a promise: 'answer' | 'change' | null (what did not arrive) · count() (once a dead line) }
 export const PICK_MS = 4000, OVERDUE_MS = 2500, ASK_MS = 4000, AGAIN_MS = 15000, THEN_MS = 30000, BACK_MS = 1500, LOST_MS = 2500, ASLEEP_MS = 2000;
-export const WORDS = Object.freeze({ dead: ['Reconnecting…'], back: ['You’re back'], answer: ['Your answer didn’t arrive'], change: ['Your change didn’t arrive. Your first pick counts.', 'Your first pick counts'] });
+export const WORDS = Object.freeze({ dead: ['Reconnecting…'], back: ['You’re back'], answer: ['Your last answer didn’t arrive'], change: ['Your last change didn’t arrive. Your earlier pick counts.', 'Your last change didn’t arrive'] });
 
 export function createSignal(o) {
   let dead = false, probe = null, asked = -Infinity, dial = 0, woke = 0, last = null, says = null, until = 0, landing = false;

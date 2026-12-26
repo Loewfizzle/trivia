@@ -7,6 +7,8 @@ import { titleMarkup } from './title.js';
 import { MARK, CLOSE } from './table.js';
 import { PULSE, askOf, leftOf, clockOf, stateNow, placed } from './stop.js';
 import { createEnd } from './end.js';
+/** a match's last chance, whole (ms): match/logic.js#CHANCE (this file is the daily's too, and that one the match's alone; a test holds the two together) */
+const CHANCE = 1500;
 
 const BACK = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>';
 const RING = '<svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle class="bl-ring-e" cx="32" cy="32" r="25" stroke-width="5"/><circle class="bl-ring-c" cx="32" cy="32" r="25" stroke-width="2.5"/><path class="bl-ring-c" d="M32 1v9M32 54v9M1 32h9M54 32h9" stroke-width="2.5"/></svg>';
@@ -66,7 +68,8 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     say(words) { if (words === told_) return; told_ = words; if (words) { words_.textContent = words; said.textContent = words; } set(words_, 'is-on', !!words); }, sayAt(y) { words_.style.bottom = `${Math.round(y + 4)}px`; },
     /** A MATCH: a pick that may be changed (source.js#chance; null: nothing of the kind): which button it stands on now, whether the others can be tapped, whether the question is closed for this phone */
     pick(i, C) {
-      const id = C ? `${i} ${C.free} ${C.shut}` : ''; if (id === now_) return; now_ = id; set(panel, 'is-open', !!C && C.free); if (!C) return; set(panel, 'is-shut', C.shut);
+      const id = C ? `${i} ${C.free} ${C.shut} ${C.all}` : ''; if (id === now_) return; now_ = id; set(panel, 'is-open', !!C && C.free); if (!C) return; set(panel, 'is-shut', C.shut);
+      if (C.all != null && C.end - C.all > CHANCE - 1) panel.classList.add('is-fading');      // (everybody is in and the question closes before its clock would: the number stops counting for anything. It stays so through the answer: between() and ask() take it off)
       btns.forEach((b, k) => { b.disabled = !C.free; if (b.classList.contains('is-pick') && k !== i) b.classList.add('was-pick'); set(b, 'is-pick', k === i); });
     },
     /** the opener · the run · the end: which layer is there */
@@ -88,12 +91,12 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     markState(i, ok) { mark(halvesU[i][0], ok, false); },
     ask(r) {
       noted = null; panel.classList.remove('is-note'); const a = askOf(r), cap = r.leg || r.q, name = r.leg ? stateNow(r).name : r.stops[r.i].name; small.textContent = cap ? `What’s the capital of${!r.leg && THE.has(name) ? ' the' : ''}` : r.of || `Country ${r.i + 1} of ${r.stops.length}`; big.textContent = cap ? `${upper(name)}?` : 'Name this country';
-      btns.forEach((b, i) => { const t = upper(a.choices[i]); b.firstChild.textContent = t; b.className = b.classList.contains('is-pick') && el.classList.contains('is-match') ? 'bl-choice was-pick' : 'bl-choice'; set(b, 'is-long', t.length > 12); b.disabled = false; }); shownN = -1; panel.classList.add('is-on'); panel.classList.remove('is-done', 'is-late', 'is-between', 'is-find', 'is-last', 'is-shut'); said.textContent = cap ? `${small.textContent} ${big.textContent}` : big.textContent;
+      btns.forEach((b, i) => { const t = upper(a.choices[i]); b.firstChild.textContent = t; b.className = b.classList.contains('is-pick') && el.classList.contains('is-match') ? 'bl-choice was-pick' : 'bl-choice'; set(b, 'is-long', t.length > 12); b.disabled = false; }); shownN = -1; panel.classList.add('is-on'); panel.classList.remove('is-done', 'is-late', 'is-between', 'is-find', 'is-last', 'is-shut', 'is-fading'); said.textContent = cap ? `${small.textContent} ${big.textContent}` : big.textContent;
     },
     locked(r, open = false) { btns.forEach((b, i) => { b.disabled = !open; set(b, 'is-pick', i === r.pick); }); panel.classList.add('is-done'); set(panel, 'is-late', r.late); },
     told(r) { const a = askOf(r); btns.forEach((b, i) => { set(b, 'is-right', i === a.right); set(b, 'is-miss', i === r.pick && !r.ok); }); said.textContent = `${r.ok ? 'Right' : r.late ? 'Out of time' : 'Missed'}. ${a.choices[a.right]}.`; },
     /** the change: the buttons stay, their words go */
-    between() { panel.classList.add('is-between'); panel.classList.remove('is-shut', 'is-done', 'is-late', 'is-find', 'is-last', 'is-told'); btns.forEach(b => { b.className = 'bl-choice'; b.disabled = true; }); },
+    between() { panel.classList.add('is-between'); panel.classList.remove('is-shut', 'is-done', 'is-late', 'is-find', 'is-last', 'is-told', 'is-fading'); btns.forEach(b => { b.className = 'bl-choice'; b.disabled = true; }); },
     /** FIND 5 STATES: the panel with the five names */
     find(r) {
       noted = null; panel.classList.remove('is-note'); small.textContent = 'Tap a state. Hold or pinch to zoom.'; big.textContent = 'Find these states'; names.forEach((b, i) => { const t = upper(r.states[i].name); b.className = 'bl-name'; b.lastChild.textContent = t; set(b, 'is-long', /\S{10,}/.test(t)); b.disabled = false; }); shownN = -1;
