@@ -8,21 +8,21 @@ From the tap on PLAY NOW to the first moving frame. The site as a friend sees it
 
 | | before | after | the target |
 | --- | --- | --- | --- |
-| 4G (9 Mbit/s, 70 ms), the first start | 8.84 s (8.76 · 8.84 · 11.75) | **2.47 s** (2.46 · 2.47 · 2.58) | under 7.5 |
-| 4G, the second start | 6.71 s (6.64 · 6.71 · 6.89) | **1.46 s** (1.38 · 1.46 · 1.54) | under 3 |
-| slow 4G (1.6 Mbit/s, 150 ms), the first start | 19.51 s (18.95 · 19.51 · 21.79) | **9.23 s** (8.62 · 9.23 · 9.49) | under 11 |
-| slow 4G, the second start | 8.28 s (8.23 · 8.28 · 8.41) | **1.75 s** (1.33 · 1.75 · 1.84) | under 3 |
+| 4G (9 Mbit/s, 70 ms), the first start | 8.84 s (8.76 · 8.84 · 11.75) | **2.70 s** (2.63 · 2.70 · 2.83) | under 7.5 |
+| 4G, the second start | 6.71 s (6.64 · 6.71 · 6.89) | **1.73 s** (1.49 · 1.73 · 2.24) | under 3 |
+| slow 4G (1.6 Mbit/s, 150 ms), the first start | 19.51 s (18.95 · 19.51 · 21.79) | **7.67 s** (7.57 · 7.67 · 7.70) | under 11 |
+| slow 4G, the second start | 8.28 s (8.23 · 8.28 · 8.41) | **1.47 s** (1.46 · 1.47 · 1.60) | under 3 |
 
 The middle run, split (seconds from the tap):
 
 | | match + the game's code | stage built | shaders ready | end card + words ready | first moving frame |
 | --- | --- | --- | --- | --- | --- |
 | 4G before | 6.06 | 6.06 | 8.57 | 8.79 | 8.84 |
-| 4G after | 1.02 | 1.02 | 1.61 | 2.44 | 2.47 |
+| 4G after | 1.15 | 1.15 | 1.86 | 2.67 | 2.70 |
 | slow 4G before | 8.91 | 8.91 | 19.30 | 19.48 | 19.51 |
-| slow 4G after | 7.79 | 7.79 | 8.79 | 9.22 | 9.23 |
+| slow 4G after | 6.66 | 6.68 | 7.34 | 7.67 | 7.67 |
 
-The loading picture stands 0.2 to 0.45 s after the tap (once 1.0 s), THE SQUAD about 1.1 s after it. What is left on the slow line is the game's own code and three.js: about 500 KB, 8 s after the tap. Who reads the card longer than 2.5 s waits less.
+The loading picture stands 0.2 to 0.45 s after the tap (once 1.0 s), THE SQUAD about 0.9 to 1.3 s after it. What is left on the slow line is the game's own code and three.js: about 500 KB, 6.7 s after the tap. Who reads the card longer than 2.5 s waits less.
 
 **Where the seconds went (before, 4G):**
 - **The match and the screen, 5.8 s.** The biggest part, and not a file: 4.7 s of it was the city, still painting its harbor behind the start (its own code alone about 4.8 s in the profile), and 2 s the walk to the tower. The host's and the room's own code took 0.1 to 0.2 s.
@@ -47,7 +47,9 @@ The loading picture stands 0.2 to 0.45 s after the tap (once 1.0 s), THE SQUAD a
 - **Every file late, missing, broken** (`botblitz-late.mjs`): one course, a whole run into THE BOSS's fight, again for each of the five models late, missing and broken, all together, every sound late and missing, the next sky late, every other sky missing: 24 runs, the same run to the last number, no error, no program compiled after the first frame, the late ones named in the note.
 - **While it still loads** (`botblitz-loading.mjs`, 24 checks): PLAY AGAIN and lost graphics with three models on their way, each of the 65 sounds asked for before it is here, TRY AGAIN, BACK, SLOW CONNECTION, reduced motion. On the site (`e2e-botblitz.mjs`, the new scene `loading`): the run starts although every sound and four models hang, survives a refresh, PLAY AGAIN, and they land in it.
 - **How close THE BOSS was:** 1 tick, 59, 60 and 61 ticks, 59 s, 60 s and one tick more, 61 s, and once he is there; 4,000 forecasts over 40 courses, none wrong. Read at 402 × 676 on Mars, FROZEN MOON and ALIEN CITY.
-- **@@SPEED@@**
+- **The first 90 seconds of a cold run while everything lands**, 4G and slow 4G, three times each, `--cpu 4`, alone: 60 frames a second, half of all frames 16.7 ms, 95 % under 16.8. Of about 32,300 frames 17 took longer than 20 ms, 16 of them 33 ms (one picture shown twice). Their causes: 11 in the first third of a second (the touch: the server's course comes in), 4 while a landing file was unpacked beside the run, 1 a song of the site. The seventeenth, 684 ms at second 48, is the test browser's own: nothing ran in the page, twice at the same age of the same browser, never in another run.
+- **What the watch found first:** 40 slow frames, blocks of 50 to 160 ms. Two whole lobby songs (5 MB) were fetched on the way into the game, for a lobby nobody sees; each was handed to the page in one piece, in the middle of the run, and on the slow line they held up everything else for a minute. They are no longer asked for. And the rules now run once unseen while the shaders compile: the touch used to find them cold.
+- **500 bots:** 40, 300 and 500 inside the site (1,999 bots at the end), `--cpu 4`: 59.9 fps, the worst frame 16.9 ms, none over 20.
 - **Around it:** BOT BLITZ's browser tests (honest, lock, line, rules, board, loading: 68 checks), the friends' way in (42), /admin (15), lost graphics (31), the server's tests, the smoke test, the unit suite, the new unit tests on one core.
 
 ## Fresh eyes
@@ -64,7 +66,7 @@ A subagent that had never seen the game got the film strip and two end cards wit
 - **THE TAP ON PLAY NOW counts:** when THE BOARD's rows land in the open card, it grows upward and PLAY NOW jumps by almost its own height or more; a first tap in that moment was lost, and on a slow line that is just when it comes. For half a second the button's old place still counts (`card-tap.js`, only on BOT BLITZ's card, nothing looks different).
 
 ## What gave
-@@GAVE@@
+Nothing was cut: the flare and the whole of group 4 are in. The rows of THE BOARD still push PLAY NOW up when they land in the open card (every game's card): only the tap is saved, the jump itself stays.
 
 ## Not tested
 A real iPhone, WebKit, the live site.
@@ -73,4 +75,6 @@ A real iPhone, WebKit, the live site.
 Real: everything above. Placeholder: none.
 
 ## OPEN FOR BEN
-@@OPEN@@
+1. THE BOSS WAS … SECONDS AWAY: the fresh reader calls it the best hook on the card, and the smallest text up there. Bigger?
+2. On every game's card PLAY NOW jumps up when THE BOARD's rows land. On BOT BLITZ the tap is saved now. Keep the room for the rows free from the start, on all cards?
+3. The other solo games go the same way through the room, so they should ask for those lobby songs too (read in the code, not measured). A small pass of its own?
