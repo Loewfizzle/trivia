@@ -59,6 +59,7 @@ A subagent that had never seen the game got the film strip and two end cards wit
 
 ## Calls made
 - The tap on PLAY NOW goes straight into the game: no walk through the city first (2 s). Only BOT BLITZ asks for that (`atTap`, docs/cartridge.md); every other game starts as before.
+- No lobby song is fetched on the way into the game (`app.js`, only behind BOT BLITZ's own picture at the tap).
 - The city stands still behind the picture, then through the run, as it already did in a room.
 - The mothership is loaded while the card is open, right after the leader.
 - A model that lands while its enemy is on the road shows from the next one on.
@@ -69,7 +70,7 @@ A subagent that had never seen the game got the film strip and two end cards wit
 Nothing was cut: the flare and the whole of group 4 are in. The rows of THE BOARD still push PLAY NOW up when they land in the open card (every game's card): only the tap is saved, the jump itself stays.
 
 ## Not tested
-A real iPhone, WebKit, the live site.
+A real iPhone; WebKit beyond the lab page's load; the live site.
 
 ## Real / placeholder
 Real: everything above. Placeholder: none.
