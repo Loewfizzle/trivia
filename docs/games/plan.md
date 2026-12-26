@@ -2683,6 +2683,12 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **A host may no longer delete a running match's sealed answers** (a copy of OVERCLOCK's rule).
 - **The question stays readable while you wait** (the waiting line gets a place of its own), and **a very thin country gets the ring too** (Gambia; the daily as well: drawing only).
 - **ORDER** (replaces the one above): this (THE ANSWER) · THE 50 STATES (the last pass).
+- **THE START VIEW GOES TO THE MIDDLE (Ben, Dec 26, after playing the wider view on his phone: small countries became specks, the ring was seen before the shape):** no country under 40 pt on its longer side or 16 pt on its shorter one. The size beats every number of km (replaces "at least 3,300 / 4,000 km" as the goal that beats the size).
+- **PINCH AND DRAG THE GLOBE (Ben, Dec 26)** in every COUNTRY question: the daily, solo, STUDY, a match. Capitals, reveals and America stay as they are.
+- At the answer the globe glides back to its start; the clocks don't change.
+- BORDERLINE's page in PLAY shows no board (it has none), and its EARTH has solid green land.
+- During "Last chance to change" the big number and its bar fade; the button's frame is the only clock.
+- **ORDER** (replaces the one above): this (PINCH AND DRAG) · THE 50 STATES (the last pass).
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
