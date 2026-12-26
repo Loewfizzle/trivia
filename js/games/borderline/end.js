@@ -9,7 +9,7 @@ const ROWS = ['COUNTRIES', 'CAPITALS', 'STATES', 'STATE CAPITALS'], ONE = ['Coun
 export const BIG = Object.freeze([112, 96, 80]);
 /** how much of the page stays the globe's, over the number (pt): with less, the number is the least one */
 const ROOM = 236;
-/** THE BOXES FILL (solo; a switch, off in the daily): when the first one does, how long until the number has landed (ms) */
+/** THE BOXES FILL (solo + the daily's own end; a finished ticket's stands there at once): when the first one does, how long until the number has landed (ms) */
 export const COUNT = Object.freeze({ wait: 300, ms: 1200 });
 
 /** createEnd({ world, usa (how many of each there are), again (the lab: its one button's words), leave (solo: a second one's, the way out), onAgain, onShare, onBack, onBox(row, i) → a box is chosen, (−1): none, onCount('row', n) → a row begins to fill · ('land') → the number stands (with it: the boxes fill one after the other) }) */

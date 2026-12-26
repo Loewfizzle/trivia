@@ -37,13 +37,15 @@ export function createApiJudge() {
 
 /** WHERE THE STEPS COME FROM (stage.js `source`): each call goes on until it is answered, or refused, or nobody is there any more */
 export function createSource(judge, { alive = () => true, onRefused = () => {}, onDone = () => {} } = {}) {
-  let lost = false, at = -1;
+  let lost = false, at = -1, here = false;
   const asked = (call, up) => again(call, { alive: up, onFail: e => { lost = !e || !e.status; } }).then(r => { lost = false; return r; }, e => { lost = false; return { refused: (e && e.code) || 'error' }; });
   return {
     lost: () => lost || (typeof navigator !== 'undefined' && navigator.onLine === false),
     async begin() { at = -1; const r = await asked(() => judge.start(), alive); if (!r) return null; if (r.refused || !r.run) { onRefused(r.refused || 'error'); return null; } if (r.run.done && r.done == null) onDone(r.run); return { ...r.run, now: Number(r.now) || Date.now() }; },
     async open(k) { at = k; const r = await asked(() => judge.open(k), () => alive() && at === k); return r && !r.refused ? r : null; },
-    async answer(k, x) { at = -1; const r = await asked(() => judge.answer(k, k === FIND_AT ? { put: x.put } : { i: x.i }), alive); return r && !r.refused ? r : null; },
+    /** the run was played on this page, to its last answer at least: its end counts up (one that was over already stands there at once) */
+    here: () => here,
+    async answer(k, x) { at = -1; here = true; const r = await asked(() => judge.answer(k, k === FIND_AT ? { put: x.put } : { i: x.i }), alive); return r && !r.refused ? r : null; },
     done: v => onDone(v),
   };
 }
@@ -74,7 +76,7 @@ export function createView() {
     try { sfx = createSfx(); } catch { sfx = null; }
     foot = keepFoot(host); vars = Object.keys(cssOf(look));
     const source = createSource(ctx.judge, { alive: () => !gone, onRefused: c => { fail.textContent = WHY[c] || 'The questions couldn’t load. Try again.'; }, onDone: () => finish() });
-    stage = createStage(host, { look, paintOn: body, source, sound: sfx ? createSound(sfx) : null, goesOn: !!(before || (t && t.started && t.started[GAME_ID])), endLine: E => { send = send || sharer(E, day); return endLineOf(E.right, day); }, onShare: () => send && send(), onGold: (on, l) => { body.classList.toggle('bl-gold', on); if (foot) foot.paint((on ? l.b : l.a).ink); }, onHome: stamp => { if (ctx.onBack) ctx.onBack(!!stamp); } });
+    stage = createStage(host, { look, paintOn: body, source, sound: sfx ? createSound(sfx) : null, goesOn: !!(before || (t && t.started && t.started[GAME_ID])), count: () => source.here(), endLine: E => { send = send || sharer(E, day); return endLineOf(E.right, day); }, onShare: () => send && send(), onGold: (on, l) => { body.classList.toggle('bl-gold', on); if (foot) foot.paint((on ? l.b : l.a).ink); }, onHome: stamp => { if (ctx.onBack) ctx.onBack(!!stamp); } });
     foot.paint(look.a.ink); body.classList.add('bl-day'); stage.el.append(fail); if (TEST) window.__borderlineDaily = { stage, day: () => day, finish: () => score };
   }
   /** the run is over: its score is the server's, from its own record */

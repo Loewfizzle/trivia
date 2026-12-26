@@ -23,7 +23,7 @@ const D2R = Math.PI / 180, QUIET = { play() {}, quiet() {}, frame() {}, load() {
  *  source: WHERE THE STEPS COME FROM (none: the lab deals for itself) = { begin() → the judge's view of the run, or null (steps.js), open(k) → { k, left }, answer(k, { i } | { put }) → { k, told, next }, lost() → is the signal gone, done(v) } — each one asks until it is through ·
  *  A MATCH's source is `live: true` (match/source.js): everybody's steps stand on the server's clock; the run is taken up wherever the match is, at any moment · room: the room's own buttons stand in the header's corners (no back arrow), `who`: what stands under the marks · podium: the end is the console's (this stage only turns the globe behind it) · onPut (the five states as they stand now) ·
  *  aside (names.js#standOff; everybody but the daily): the answer's name keeps off the other countries that were offered
- *  count (solo.js; the daily: not yet): at the end the boxes fill one after the other and the number counts up with them
+ *  count (solo.js; the daily: a function, true for a run that ended on this page): at the end the boxes fill one after the other and the number counts up with them
  *  sure (solo.js): may a run begin now? (a finished STUDY asks once more before it is wiped)
  *  straight (solo.js): a tap once the light has landed on a country goes straight to its question
  *  STUDY (solo.js; study-show.js; nobody else sets it): study = what a run without a clock (`run.free`) does its own way; asked wherever `SY` stands below
@@ -68,7 +68,7 @@ export function createStage(app, o = {}) {
   /** the stops of this run, the next ones asked for ahead (one after another: the first is what the player waits for), then America */
   const fresh = () => { seed = o.seed || `${Date.now()}`; run = live ? J.deal(now()) : J ? farRun(now()) : createRun(o.round ? o.round(seed) : deal(seed, { part, n: nStops, country: o.country, state: o.state, had: o.had ? o.had() : null }), now()); if (o.round || live) { nStates = run.states.length; if (hud.shape(nStates > 0) && G) { edges = null; hud.last.fit(view.w, view.h); } } if (study && study.dealt() && G) { poses.clear(); asks.clear(); rests.clear(); view = { ...view, bottom: hud.panel.offsetTop }; } };
   /** STUDY: this run is one (study-show.js), or null */
-  const counts = () => !!o.count && !calm && !SY();
+  const counts = () => (typeof o.count === 'function' ? o.count() : !!o.count) && !calm && !SY();
   const SY = () => (study && run && run.free ? study : null), here_ = () => (run.free ? run.stops.slice(run.i) : run.stops);
   const had = (kind, key) => { if (o.onHad) o.onHad(kind, key); };
   function deck(keepRun = false) {
