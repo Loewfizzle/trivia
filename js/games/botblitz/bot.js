@@ -2,10 +2,10 @@
 // still land), faces the gate it means to take, shoots what is ahead, goes round what it can't shoot, steps out of a locked ring + a locked lane, shoots the UFO down while it can, picks up strays.
 // PURE: a run → where the centre should be (FP).
 import { hashString } from '../../core/rng.js';
-import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive, doorUp, aimOf, saveState } from './engine.js';
+import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive, doorUp, aimOf, saveState, hitOn, canPress, isTarget } from './engine.js';
 import { wallSpot } from './army.js';
-import { CLAWS } from './fight.js';
-import { ADD, GUN, LIT, ROCK_LANES, WALL, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, UF, BR, SHIELD, ROCKETS, ARC, MEGA, LEAD, LASER, LZ, BS, BOSS, RIFLE, worthAt, chipAt } from './tuning.js';
+import { CLAWS, isOpen } from './fight.js';
+import { ADD, GUN, LIT, ROCK_LANES, WALL, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, RANGE, UF, BR, SHIELD, ROCKETS, ARC, MEGA, LEAD, LASER, LZ, BS, BOSS, RIFLE, worthAt, chipAt } from './tuning.js';
 
 /** the hits a second the army makes now, all columns */
 export const firepower = run => rateNow(run) / 60 + (run.sp === ROCKETS ? 30 : 0) + (run.sp === ARC ? 60 : 0);
@@ -77,11 +77,11 @@ export function wants(run, rule = 1, who = '', blind = null) {
       } else if (T.k === BLOB || T.k === ROGUES || T.k === ROCK) {
         if (mega) { s += f > 0 && f < 16000 && on > 300 && !run.wp ? 0.8 : 0; continue; }   // (the slam + the storm reach the whole road)
         if (f > 22000 || shield || run.sf > 60) continue;
-        const hits = fire * (T.k === ROCK ? chipAt(Math.floor(T.id / 16)) : 1) * Math.max(0, Math.min(f / (T.k === ROCK ? SPEED + ROCK_V : SPEED) / 60, 2)) * on / wide, part = Math.max(0, T.hp - hits), left = (part + (T.k === ROCK && T.n0 ? n * ROCK_PCT / 100 * part / T.n0 : 0)) * (T.k === ROCK && on < ROCK_FREE ? 0 : on / (2 * T.w));
+        const hit = hitOn(run, T), hits = fire * hit * Math.max(0, Math.min(f / (T.k === ROCK ? SPEED + ROCK_V : SPEED) / 60, 2)) * on / wide, part = Math.max(0, T.hp - hits), left = (part + (T.k === ROCK && T.n0 ? n * ROCK_PCT / 100 * part / T.n0 : 0)) * (T.k === ROCK && on < ROCK_FREE ? 0 : on / (2 * T.w));
         if (!T.st) s -= Math.min(4, left / Math.max(3, n) * 7) * (f < 12000 ? 1.5 : 0.7);
         // (a rock the drones can't stop rolls on to him; alone, a crowd is a direct hit)
         if (f > -200 && (T.k === ROCK ? T.st || part > n - 1 : n < 2 && part > 0)) s -= him * near(x, T.x, T.w, room) * (f < 9000 ? 1 : 0.4);
-        if (T.hp < fire * (T.k === ROCK ? 1.5 * chipAt(Math.floor(T.id / 16)) : 1.5)) s += 0.25 * on / wide;
+        if (T.hp < fire * 1.5 * hit) s += 0.25 * on / wide;
       } else if (T.k === LASER) {
         // (the gap: what stands outside it pays — where it will be when he gets there)
         if (T.st > 1 || f > 26000 || run.sp === SHIELD) continue; let gx = T.x + T.dir * T.v * Math.max(0, f) / SPEED; if (T.v) { if (gx > T.ax) gx = 2 * T.ax - gx; else if (gx < -T.ax) gx = -2 * T.ax - gx; }
@@ -118,4 +118,14 @@ export const BEN = Object.freeze({ noise: 0.5, late: 5, blind: 0, rate: 150 });
 export function createHuman({ who = '', noise = 0.7, late = 18, blind = 3, rate = 90 } = {}) {
   const Q = [], rule = { noise, look: 30 + 2 * late }; let seed = null; const miss = T => isDanger(T) && hashString(`${seed}|${who}:${T.id}`) % 10 < blind;
   return run => { seed = run.seed; Q.push(Math.round(wants(run, rule, who, blind ? miss : null))); const to = Q.length > late ? Q.shift() : run.cx, d = to - run.x; return Math.round(run.x + (d > rate ? rate : d < -rate ? -rate : d)); };
+}
+/** WHEN HE PRESSES RAMPAGE (P4F; the game is tuned with all three): 'once' = the moment it may be · 'crowd' = a green or pink group of 60 or more is in reach · 'boss' = like 'crowd' until 3:00, from then on saved for THE BOSS's open core (behind him 'crowd' again). The last two `late` ticks behind
+ *  what he sees → a function: the run → does he press now? */
+export const WAYS = Object.freeze(['once', 'crowd', 'boss']), PRESS_LATE = 30, PRESS_CROWD = 60, SAVE_FROM = 10800;
+export function createPress(way = 'crowd', late = PRESS_LATE) {
+  let seen = 0;
+  return run => {
+    const B = run.boss, save = way === 'boss' && run.t >= SAVE_FROM && !(B && B.ph > 2), sees = canPress(run) && (way === 'once' || (save ? !!B && isOpen(B) : run.things.some(T => (T.k === BLOB || T.k === ROGUES) && T.hp >= PRESS_CROWD && isTarget(T) && T.y > run.y && T.y - run.y <= RANGE)));
+    if (!sees) { seen = 0; return false; } return way === 'once' || ++seen > late;
+  };
 }

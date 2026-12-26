@@ -12,7 +12,7 @@ import { createSfx } from './sfx.js';
 import { createSound } from './sound.js';
 import { setPlayer } from './cues.js';
 import { RULES } from './tuning.js';
-import { packLog, unpackLog, sealOf } from './runlog.js';
+import { packLog, unpackLog, unpackPresses, sealOf } from './runlog.js';
 import { BOARD, END_BOARD, BEST_KEY, peopleOf, endLine } from './lines.js';
 import { createStage, newSeed } from './stage.js';
 import { createLoading, tap } from './loading.js';
@@ -87,12 +87,12 @@ export function createView() {
     return own(r.code === 'again' ? 'again' : 'no');
   }
   /** what is kept while the page may be gone for good: the steps so far */
-  const snap = run => { if (!over && run && !dup()) ls.set(RUN_KEY, { key, net, stamp, seed: run.seed, t: run.t, l: packLog(run.log), rs: RULES, best0 }); };
+  const snap = run => { if (!over && run && !dup()) ls.set(RUN_KEY, { key, net, stamp, seed: run.seed, t: run.t, l: packLog(run.log, run.presses), rs: RULES, best0 }); };
   /** THE END: the log is written down (the queue sends it, then asks for the result) + the room is told that the run is over */
   function ended(run, R) {
     if (over) return; over = true; on = false; ls.del(RUN_KEY);
     if (net === 'ok' && stamp) {
-      const l = packLog(run.log); keepParcel(key, { bbEnd: matchId, code, l, t: R.ticks, w: sealOf(l, R), ...stamp, ph: { k: phoneKind(), w: innerWidth, h: innerHeight, ...S.note() } });
+      const l = packLog(run.log, run.presses); keepParcel(key, { bbEnd: matchId, code, l, t: R.ticks, w: sealOf(l, R), ...stamp, ph: { k: phoneKind(), w: innerWidth, h: innerHeight, ...S.note() } });
       const g = st && st.game && st.game.matchId === matchId ? st.game : { id: 'botblitz', matchId };
       queueReport(code, { id: g.id, matchId, mode: 'solo', phase: 'final', participants: { [uid]: true } }, { wait: REPORT_WAIT_MS });
     }
@@ -137,10 +137,10 @@ export function createView() {
     const show = () => { if ((!globalThis.__nsGameCard || state.code || state.view !== 'title' || !globalThis.__nsGameCard('botblitz')) && n++ < 100) setTimeout(show, 150); }; show();
   }
   /** what the page comes back to, read before anything is built: an end card · a run in the middle · null = a new run */
-  let first = null, log0 = null;
+  let first = null, log0 = null, taps0 = null;
   function comes() {
     const g = st.game, e = ls.get(END_KEY, sessionStorage), k = ls.get(RUN_KEY); if (e && e.key === key && e.R) return { end: { zone: e.R.zone, boss: e.R.boss } }; if (g && g.phase === 'final') { const r = (g.results || {})[uid] || {}; return { end: { zone: r.z || 1, boss: 0 } }; }
-    log0 = k && k.key === key && k.rs === RULES ? unpackLog(k.l) : null; return log0 ? { run: { seed: k.seed, log: log0, t: k.t } } : null;
+    log0 = k && k.key === key && k.rs === RULES ? unpackLog(k.l) : null; taps0 = log0 ? unpackPresses(k.l) : null; if (!taps0) log0 = null; return log0 ? { run: { seed: k.seed, log: log0, presses: taps0, t: k.t } } : null;
   }
   const hooks = { broke, go, over: ended, card, people: () => people, again, city, board: showBoard, snap };
 
@@ -154,7 +154,7 @@ export function createView() {
     if (g.phase === 'final') { const r = (g.results || {})[uid] || {}; spent = over = true; net = 'no'; const o = outcomeFor(key); if (o && !o.none && !o.hd) { net = 'done'; } else if (o && o.hd) net = 'held'; await S.stand({ zone: r.z || 1, by: r.b || 0, score: r.s || 0, ticks: r.t || 0, peak: r.p || 0, R: { score: r.s || 0, ticks: r.t || 0, boss: 0, overtime: 0 }, line: { text: card({ score: r.s || 0 }) } }); return true; }
     const log = log0; if (!log || !k) return false;
     spent = on = true; over = false; net = k.net; stamp = k.stamp; names(); best0 = Math.max(best0, k.best0 || 0);
-    if (await S.resume({ seed: k.seed, log, t: k.t })) return true;
+    if (await S.resume({ seed: k.seed, log, presses: taps0, t: k.t })) return true;
     net = 'again'; on = false; return false;
   }
 

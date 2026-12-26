@@ -4,32 +4,33 @@
 // The file has names in it: it is never committed.
 import { readFileSync } from 'node:fs';
 import { createWatch } from '../api/_lib/bbrun-pure.js';
-import { createRun, step, steer, isOver, resultOf } from '../js/games/botblitz/engine.js';
+import { createRun, step, steer, press, isOver, resultOf } from '../js/games/botblitz/engine.js';
 import { RULES, CEILING } from '../js/games/botblitz/tuning.js';
-import { unpackLog } from '../js/games/botblitz/runlog.js';
-import { createHuman, BEN } from '../js/games/botblitz/bot.js';
+import { unpackLog, unpackPresses } from '../js/games/botblitz/runlog.js';
+import { createHuman, createPress, BEN } from '../js/games/botblitz/bot.js';
 
 const LEARN = 3, clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`, q = (L, p) => { const S = [...L].sort((a, b) => a - b); return S.length ? S[Math.min(S.length - 1, Math.floor(S.length * p))] : 0; }, sum = L => L.reduce((a, b) => a + b, 0), pc = (a, b) => `${Math.round(100 * a / Math.max(1, b))} %`;
 const most = (L, k = 4) => { const o = {}; for (const x of L) o[x] = (o[x] || 0) + 1; return Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, k).map(([w, n]) => `${w} ${pc(n, L.length)}`).join(' · '); };
 
 /** one kept run played again by the engine here → its row, or why not */
 export function again(r) {
-  const log = unpackLog(r.l); if (!log) return { why: 'no log' };
-  const run = createRun({ seed: r.sd }), W = createWatch(r.sd), ev = []; let i = 0; while (run.t < CEILING && !isOver(run)) { while (i < log.length && log[i][0] <= run.t) steer(run, log[i++][1]); ev.length = 0; step(run, ev); W.step(run, ev); }
+  const log = unpackLog(r.l), taps = unpackPresses(r.l); if (!log || !taps) return { why: 'no log' };
+  const run = createRun({ seed: r.sd }), W = createWatch(r.sd), ev = []; let i = 0, j = 0; while (run.t < CEILING && !isOver(run)) { while (i < log.length && log[i][0] <= run.t) steer(run, log[i++][1]); ev.length = 0; if (taps[j] === run.t) { j++; press(run, ev); } step(run, ev); W.step(run, ev); }
   const R = resultOf(run); return { sc: R.score, t: R.ticks, pk: R.peak, ...W.done(run) };
 }
 /** (the database hands an object's keys back in its own order) */
 const flat = v => JSON.stringify(v ?? null, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort((a, b) => (a[0] < b[0] ? -1 : 1))) : x));
 /** what differs between the stored row and the replay */
-export const differs = (r, a) => ['sc', 't', 'pk', 'army', 'gates', 'right', 'rams', 'saves', 'cracks', 'order', 'end', 'red', 'loss', 'boss'].filter(k => flat(r[k]) !== flat(a[k]) && !(Array.isArray(a[k]) && !a[k].length && r[k] == null));
+export const differs = (r, a) => ['sc', 't', 'pk', 'army', 'gates', 'right', 'rams', 'press', 'saves', 'cracks', 'order', 'end', 'red', 'loss', 'boss'].filter(k => flat(r[k]) !== flat(a[k]) && !(Array.isArray(a[k]) && !a[k].length && r[k] == null));
 /** a test player on this course */
-export function bot(seed, opt, who) { const run = createRun({ seed }), h = createHuman({ who, ...opt }), W = createWatch(seed), ev = []; while (!isOver(run) && run.t < 54000) { steer(run, h(run)); ev.length = 0; step(run, ev); W.step(run, ev); } const R = resultOf(run); return { sc: R.score, t: R.ticks, pk: R.peak, ...W.done(run) }; }
+export function bot(seed, opt, who) { const run = createRun({ seed }), h = createHuman({ who, ...opt }), thumb = createPress('crowd'), W = createWatch(seed), ev = []; while (!isOver(run) && run.t < 54000) { steer(run, h(run)); ev.length = 0; if (thumb(run)) press(run, ev); step(run, ev); W.step(run, ev); } const R = resultOf(run); return { sc: R.score, t: R.ticks, pk: R.peak, ...W.done(run) }; }
 
 export function table(name, L, left = 0) {
   const T = L.map(r => r.t / 60), out = [], add = s => out.push(`${(out.length ? '' : name).padEnd(20)} ${s}`); if (!L.length) { add(`no finished run${left ? ` · ${left} left early` : ''}`); return out; }
   add(`${L.length} runs${left ? ` + ${left} left early` : ''} · median ${clock(q(T, 0.5))} · middle half ${clock(q(T, 0.25))} – ${clock(q(T, 0.75))} · the longest ${clock(Math.max(...T))} · dead before 1:00 ${pc(T.filter(t => t < 60).length, L.length)} · score ${q(L.map(r => r.sc), 0.5)}, the best ${Math.max(...L.map(r => r.sc))}`);
   add(`ended by ${most(L.map(r => r.end.what), 6)}`);
   add(`army at 1:00 / 2:00 / 3:00 / 4:00 ${[0, 1, 2, 3].map(j => { const M = L.filter(r => (r.army || []).length > j); return M.length ? q(M.map(r => r.army[j]), 0.5) : '–'; }).join(' / ')} · the biggest ${q(L.map(r => r.pk), 0.5)} · gates right ${pc(sum(L.map(r => r.right)), sum(L.map(r => r.gates)))} of ${sum(L.map(r => r.gates))}`);
+  { const K = L.flatMap(r => r.press || []); if (K.length) add(`RAMPAGE: ${K.length} pressed, the first at ${clock(q(L.filter(r => r.press).map(r => r.press[0][0]), 0.5))} · each shot down ${(sum(K.map(k => k[1])) / K.length).toFixed(1)} green, ${(sum(K.map(k => k[2])) / K.length).toFixed(1)} pink, ${(sum(K.map(k => k[3])) / K.length).toFixed(1)} others · nothing at all ${pc(K.filter(k => !(k[1] + k[2] + k[3] + k[4])).length, K.length)} · on THE BOSS ${K.filter(k => k[4]).length}`); }
   add(`rampages ${(sum(L.map(r => r.rams)) / L.length).toFixed(1)} a run · saves ${(sum(L.map(r => r.saves)) / L.length).toFixed(1)} · cracks ${(sum(L.map(r => r.cracks)) / L.length).toFixed(1)} · red ${pc(sum(L.map(r => r.red[0])), sum(T))} of the time, ${q(L.map(r => r.red[1]), 0.5)} s before the end`);
   const Z = L.filter(r => r.loss), B = L.filter(r => r.boss); if (Z.length) add(`the biggest loss: ${q(Z.map(r => 100 * (r.loss.from - r.loss.to) / Math.max(1, r.loss.from)), 0.5).toFixed(0)} % of the army within 15 s, at ${clock(q(Z.map(r => r.loss.at), 0.5))} · mostly ${most(Z.map(r => (r.loss.by[0] || ['?'])[0]))}`);
   add(`THE BOSS: ${B.length} met him${B.length ? ` with ${q(B.map(r => r.boss.n), 0.5)} bots · beaten ${B.filter(r => r.boss.st === 'beaten').length} · got away ${B.filter(r => r.boss.st === 'away').length}` : ''} · the first big thing: ${most(L.map(r => (r.order && r.order[0] ? r.order[0][0] : 'none')))}`);

@@ -3,7 +3,7 @@
 // row: after a rules change a run replays only with the code of its commit. No fb.js here (THE UNIT JOB INSTALLS NOTHING — tests/botblitz-kept.test.mjs).
 import { warnOf, isOver } from '../../js/games/botblitz/engine.js';
 import { planAt, lineOf, firstOf } from '../../js/games/botblitz/course.js';
-import { BY, GUN, SUB, DIV, BLOB, UFO, BRUTE, ROGUES, ROCK, STEEL, LASER, BOSS } from '../../js/games/botblitz/tuning.js';
+import { BY, GUN, SUB, DIV, BLOB, UFO, BRUTE, ROGUES, ROCK, STEEL, LASER, BOSS, MEGA } from '../../js/games/botblitz/tuning.js';
 
 /** kept so long, so many a player · a run whose end never came is LEFT after so long */
 export const KEEP_MS = 30 * 86_400_000, KEEP_N = 200, OPEN_MS = 30 * 60_000;
@@ -26,13 +26,16 @@ export function whatOf(seed, by, id, mp = -1) {
 
 /** THE WATCHER of one run: `step(run, ev)` after every tick, `done(run)` → what is stored. It reads, never writes */
 export function createWatch(seed) {
-  const from = firstOf(2), army = [], order = [], losses = [], win = []; let seen = from, gates = 0, right = 0, red = 0, streak = 0, last = 0, best = null, B = null, end = null, prev = -1;
+  const from = firstOf(2), army = [], order = [], losses = [], win = [], press = []; let seen = from, gates = 0, right = 0, red = 0, streak = 0, last = 0, best = null, B = null, end = null, prev = -1, P = null, his = 0;
   return {
     step(run, ev) {
       const t = run.t, now = run.count;
       if (t % 3600 === 0) army.push(now);
       if (warnOf(run) === 1) { red++; streak++; } else if (!isOver(run)) streak = 0;
       while (lineOf(seen) - SEEN_AT < run.y) { const w = bigOf(planAt(seed, seen++)); if (w && w !== 'ship') order.push([w, Math.floor(t / 60)]); }
+      // (EACH RAMPAGE, P4F: [the second it was pressed, green, pink, all else it shot down, what it took off THE BOSS])
+      const hp = run.boss ? run.boss.L + run.boss.R + run.boss.C : 0; if (P || ev.some(e => e.k === 'rampage')) for (const e of ev) { if (e.k === 'rampage') { P = [Math.floor(t / 60), 0, 0, 0, 0]; if (press.length < 60) press.push(P); } else if (e.k === 'down' && P && run.sp !== MEGA) P[e.kind === BLOB ? 1 : e.kind === ROGUES ? 2 : 3]++; else if (e.k === 'bhit' && P) P[4] += Math.max(0, his - hp); if (e.k === 'bhit') his = hp; else if (e.k === 'calm') P = null; }
+      his = hp;
       for (const e of ev) {
         if (e.k === 'gate' && e.op !== GUN) { gates++; if (!(e.miss > 0)) right++; if (e.to < e.from) losses.push([t, e.op === DIV ? 'divide gate' : 'minus gate', e.from - e.to]); }
         else if (e.from > e.to && e.kind) losses.push([t, whatOf(seed, BY + e.kind, e.id, run.mp ? run.mp.i : -1), e.from - e.to]);
@@ -48,7 +51,7 @@ export function createWatch(seed) {
     },
     done(run) {
       let loss = null; if (best) { const by = {}; for (const [t, w, k] of losses) if (t > best.t0 && t <= best.t1) by[w] = (by[w] || 0) + k; loss = { at: Math.floor(best.t1 / 60), from: best.from, to: best.to, by: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 2) }; }
-      return { army, gates, right, rams: n(run.rams), saves: n(run.saves), cracks: n(run.cracks), order: order.slice(0, 80), end: end || { what: 'the clock', by: 0, left: n(run.count), beat: run.gate, x: 0 }, red: [Math.round(red / 6) / 10, Math.round(last / 6) / 10], ...(loss ? { loss } : {}), ...(B ? { boss: B } : {}) };
+      return { army, gates, right, rams: n(run.rams), saves: n(run.saves), cracks: n(run.cracks), ...(press.length ? { press } : {}), order: order.slice(0, 80), end: end || { what: 'the clock', by: 0, left: n(run.count), beat: run.gate, x: 0 }, red: [Math.round(red / 6) / 10, Math.round(last / 6) / 10], ...(loss ? { loss } : {}), ...(B ? { boss: B } : {}) };
     },
   };
 }

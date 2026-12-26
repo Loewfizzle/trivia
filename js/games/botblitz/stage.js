@@ -7,7 +7,7 @@ import { BS, TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGU
 import { STRESS_SEED, COMBAT_SEED, STORM, ONLY, drawAhead, planAt } from './course.js';
 import { toCore, cwarnOf, isOpen, lastOpening, CORE, LEAVING, GONE } from './fight.js';
 import { COME } from './bossview.js';
-import { createRun, steer, step, isOver, reachAt, resultOf, speedAt, scoreOf } from './engine.js';
+import { createRun, steer, press, canPress, isFull, step, isOver, reachAt, resultOf, speedAt, scoreOf } from './engine.js';
 import { autopilot } from './bot.js';
 import { CUES, cue, music, quietly } from './cues.js';
 import { createEars } from './ears.js';
@@ -211,9 +211,9 @@ export function createStage(app, o = {}) {
   }
   /** A REFRESH in the middle of a run (P4A): the kept steps are walked again in the rules, then PAUSED · 3 · 2 · 1 + it goes on */
   /** … its steps, in the rules alone (once) */
-  function walk({ seed: sd, log, t }) {
-    if (walked && walked.of === log) return walked.run; const r = createRun({ ...born, seed: sd }); let i = 0;
-    while (r.t < t && !isOver(r)) { while (i < log.length && log[i][0] <= r.t) steer(r, log[i++][1]); step(r); }
+  function walk({ seed: sd, log, presses = [], t }) {
+    if (walked && walked.of === log) return walked.run; const r = createRun({ ...born, seed: sd }); let i = 0, j = 0;
+    while (r.t < t && !isOver(r)) { while (i < log.length && log[i][0] <= r.t) steer(r, log[i++][1]); if (presses[j] === r.t) { j++; press(r); } step(r); }
     walked = { of: log, run: r, zone: r.zone, t: r.t, boss: !!r.boss }; return r;
   }
   async function resume(kept0) {

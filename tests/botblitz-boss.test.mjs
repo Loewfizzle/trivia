@@ -6,10 +6,10 @@ import { recordLine, titleOf, causeOf } from '../js/games/botblitz/endscreen.js'
 import { createSound } from '../js/games/botblitz/sound.js';
 import { CUES } from '../js/games/botblitz/cues.js';
 import { MIX } from '../js/games/botblitz/mix.js';
-import { createRun, step, steer, isOver, replay, hashOf, scoreOf, resultOf, isLit, nextRow, halfWidth, reachAt, leftAt, rightAt, HIM } from '../js/games/botblitz/engine.js';
+import { createRun, press, canPress, step, steer, isOver, replay, hashOf, scoreOf, resultOf, isLit, nextRow, halfWidth, reachAt, leftAt, rightAt, HIM } from '../js/games/botblitz/engine.js';
 import { fighting, still, isOpen, cwarnOf, croundOf, targetOf, hitWorth, newBoss, ENTER, CLAWS, CORE, DYING, LEAVING, GONE, LEFT, RIGHT, HEART } from '../js/games/botblitz/fight.js';
 import { rowAt, planAt, threat, gapAt, gapShare, lineOf, firstOf, lenOf, placeOf, rankOf, handOf, miniOf, drawAhead, drawnTo, BOSS_K, FIGHT } from '../js/games/botblitz/course.js';
-import { createHuman, BEN } from '../js/games/botblitz/bot.js';
+import { createHuman, createPress, BEN } from '../js/games/botblitz/bot.js';
 import { BS, BS_POD, BOSS, BY, POD, SHIELD, ROCKETS, ARC, MEGA, GUN, ADD, SUB, MUL, DIV, RIFLE, LANE_HALF, LEAD, LIT, RG, DOCK, FP, RULES, AR, RK } from '../js/games/botblitz/tuning.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -22,7 +22,7 @@ function met(o) { const run = near(o); while (!run.boss) step(run); return run; 
 
 
 test('HIS SECTOR (P3F): sector 8, all of it in the Black Hole: a SHIELD pod (5, near the middle), then only road; the 8th ship is no ride any more, the one behind him is; his pairs: two of three blue, every third red, no gun', () => {
-  assert.equal(RULES, 13); assert.equal(lenOf(BOSS_K), FIGHT + 3); assert.equal(FIGHT, 29);
+  assert.equal(RULES, 14); assert.equal(lenOf(BOSS_K), FIGHT + 3); assert.equal(FIGHT, 29);
   for (let s = 0; s < 60; s++) {
     const seed = `q${s}`, a = rowAt(seed, A), T = a.things; assert.equal(rowAt(seed, A - 1).stop, 1, 'the 8th ship banks, no ride'); assert.equal(rowAt(seed, A - 1).zone, 6);
     assert.ok(!a.l && T.length === 1 && T[0].k === POD && T[0].v === SHIELD && T[0].n === BS_POD.n && Math.abs(T[0].x) <= 1500, 'the SHIELD, nothing else'); assert.equal(planAt(seed, A).plan, 'Q');
@@ -103,10 +103,10 @@ test('WHAT IT COSTS: 40 % of the drones that stand IN the beam, once; in it hims
   const one = called(1, 1, 1000), e4 = go(one, 90); assert.equal(of(e4, 'crack').length, 1); assert.equal(one.count, 1); const gap = called(2, 500, 0), e5 = go(gap, 190, r => { if (r.boss.lz) steer(r, r.boss.lx); }); assert.equal(of(e5, 'crack').length, 0); const l5 = 500 - gap.count; assert.ok(l5 > 60 && l5 < 200, `the gap is 3 wide, 500 bots are not: ${l5}`);
 });
 
-test('THE SHIELD before him: shot open + taken in time by one bot or fifty, it mends the leader; nothing of a special, the MINIGUN or RAMPAGE runs out while he arrives; a MEGA BOT who comes too late is the army again', () => {
+test('THE SHIELD before him: shot open + taken in time by one bot or fifty, it mends the leader; nothing of a special, the MINIGUN or RAMPAGE runs out while he arrives, and no RAMPAGE can be pressed (P4F); a MEGA BOT who comes too late is the army again', () => {
   for (const n of [1, 50]) { const run = near({ count: n, cr: 1, seed: 'q3' }), ev = go(run, 140, r => { const T = r.things.find(q => q.k === POD); if (T) steer(r, T.x); }); assert.equal(of(ev, 'repair').length, 1, `${n}`); assert.equal(run.cr, 0); assert.equal(run.sp, SHIELD); const t = run.spT; go(run, 20); assert.ok(run.boss && run.boss.ph === ENTER); assert.equal(run.spT, t); }
-  const r1 = met(); r1.mini = 300; r1.rg = RG.need; const a = go(r1, BS.enter - 2, r => { r.sf = 999; }); assert.equal(r1.mini, 300); assert.equal(of(a, 'rampage').length, 0); const b = go(r1, 6); assert.equal(of(b, 'rampage').length, 1, 'it waited for him');
-  const early = near(); early.rg = RG.need; assert.equal(of(go(early, 60), 'rampage').length, 0, 'it would run into his entrance');
+  const r1 = met(); r1.mini = 300; r1.rg = RG.need; while (r1.boss.ph === ENTER) { assert.equal(canPress(r1), false, 'he arrives'); assert.equal(r1.mini, 300); r1.sf = 999; step(r1); } assert.equal(r1.boss.ph, CLAWS); assert.ok(canPress(r1), 'from his first claw round on');
+  const early = near(); early.rg = RG.need; let n0 = 0; while (!early.boss && n0++ < 999) { early.sf = 999; if (canPress(early) && early.y > lineOf(A) - 6000) press(early); step(early); } assert.equal(early.rams, 1); const rt = early.rt; assert.ok(rt > 0); while (early.boss.ph === ENTER) { assert.equal(early.rt, rt, 'its clock waits for him'); early.sf = 999; step(early); } go(early, 5, r => { r.sf = 999; }); assert.ok(early.rt < rt);
   const him = near({ special: MEGA }); him.mk = 1000; const e = go(him, 200); assert.equal(of(e, 'boss').length, 1); assert.equal(him.sp, 0); assert.equal(him.mk, 0);
 });
 
@@ -135,10 +135,10 @@ test('OVERTIME: a unit pays 20, a ship 20 a bot — 20 with a RAMPAGE too, never
 });
 
 test('THE REPLAY holds the fight: whole runs of BEN\'s, a win and a flight among them, played again from the seed + the log give the same hash; no thing is ever dropped', () => {
-  let win = 0, off = 0; for (const r of [WON, LET]) { const run = createRun({ seed: `hunt-${r}` }), h = createHuman(BEN); while (!isOver(run) && !(run.boss && run.boss.ph === GONE && !run.dk)) { steer(run, h(run)); step(run); } if (run.met === 2) win++; else off++; const again = replay({ seed: run.seed, log: run.log, until: run.t }); assert.equal(hashOf(again), hashOf(run)); assert.equal(scoreOf(again), scoreOf(run)); assert.equal(run.lost, 0); const other = replay({ seed: run.seed, log: run.log, until: run.t }); other.boss.C++; assert.notEqual(hashOf(other), hashOf(run), 'he is in the hash'); }
+  let win = 0, off = 0; for (const r of [WON, LET]) { const run = createRun({ seed: `hunt-${r}` }), h = createHuman(BEN), thumb = createPress('boss'); while (!isOver(run) && !(run.boss && run.boss.ph === GONE && !run.dk)) { steer(run, h(run)); if (thumb(run)) press(run); step(run); } assert.ok(run.presses.length > 0); if (run.met === 2) win++; else off++; const again = replay({ seed: run.seed, log: run.log, presses: run.presses, until: run.t }); assert.notEqual(hashOf(replay({ seed: run.seed, log: run.log, until: run.t })), hashOf(run), 'without the presses it is another run'); assert.equal(hashOf(again), hashOf(run)); assert.equal(scoreOf(again), scoreOf(run)); assert.equal(run.lost, 0); const other = replay({ seed: run.seed, log: run.log, presses: run.presses, until: run.t }); other.boss.C++; assert.notEqual(hashOf(other), hashOf(run), 'he is in the hash'); }
   assert.deepEqual([win, off], [1, 1]);
 });
-const WON = 14, LET = 1;
+const WON = 8, LET = 23;
 
 test('THE END CARD (P3F): the record line is the first one that fits; his fight stands before how he died; every line of it exists in the lab', () => {
   const line = o => recordLine({ score: 9000, best: 40000, ...o });

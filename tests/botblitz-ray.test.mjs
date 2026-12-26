@@ -50,9 +50,9 @@ test('HE\'S GETTING AWAY!: said as the core opens for the last time — true eve
 
 test('THE SHUT CORE: your bolts bounce off its shutters (a picture + a quiet clang) only while nothing can be hit; no hit event, the rules know nothing of it', () => {
   let shut = 0, clang = 0, open = 0; const was = { count: 0, shots: 0 }; let E = null, now = null;
-  wholeFight('shut-1', false, (run, ev) => {
+  for (const seed of ['shut-1', 'shut-2']) wholeFight(seed, false, (run, ev) => {
     if (!E) E = createEars((n) => { if (n === CUES.KNOCK) { clang++; assert.ok(atShutters(now)); } }); now = run; const on = atShutters(run); E.hear(run, ev, was); was.count = run.count; was.shots = run.shots;
     if (on) { shut++; assert.equal(run.boss.ph, CORE); assert.equal(targetOf(run), 0); assert.ok(!isOpen(run.boss)); assert.ok(!ev.some(e => e.k === 'bhit' && e.q === 3) || run.boss.pt > 0); } if (run.boss && isOpen(run.boss)) { open++; assert.equal(on, false); }
   });
-  assert.ok(shut > 200 && open > 400 && clang > 10 && clang < shut / 10, `${shut} ${open} ${clang}`); assert.doesNotMatch(code('fight.js'), /atShutters/); assert.match(code('bossview.js'), /B\.pt \+ a - lit \+ 30\) \/ 30/, 'they glow half a second before they open');
+  assert.ok(shut > 400 && open > 800 && clang > 14 && clang < shut / 10, `${shut} ${open} ${clang}`); assert.doesNotMatch(code('fight.js'), /atShutters/); assert.match(code('bossview.js'), /B\.pt \+ a - lit \+ 30\) \/ 30/, 'they glow half a second before they open');
 });

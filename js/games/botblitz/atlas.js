@@ -1,6 +1,7 @@
 // BOT BLITZ — THE ONE PICTURE OF SIGNS (docs/botblitz.md "THE SIGNS"): the numerals + − × ÷, the two gun cards (a big silhouette + the gun's name), the four
 // specials' icons — painted once by the phone, R = the sign, G = the sign with its outline, B = with a thin one (the numbers + the guns on steel). The gates (gates.js) and the numbers over the enemies (labels.js) share it.
 import * as THREE from 'three';
+import { SAVE } from './tuning.js';
 
 export const SIGNS = '0123456789+−×÷';
 export const CW = 128, CH = 192, CAP = 128, SIZE = 1024, TALL = 1440;
@@ -13,7 +14,7 @@ export const MORE = [(6 * CW + 4) / SIZE, (CH + 32 + 16) / TALL, (2 * CW - 8) / 
 const WORD_Y = 1048;
 export const BOTS = [4 / SIZE, WORD_Y / TALL, (3 * CW - 8) / SIZE, CH / TALL], BOTS_W = 330, COMMA = 14;
 /** THE SMALL LINE UNDER THE COUNT (P4B; P4C: THE WARNING's words, danger.js#LINE's order) — each its own words on a solid plate, on the word row's free half + under it: [u, v, w, h], w : h */
-const LINE_W = 496, LINE_H = 88, SAY = ['DON\u2019T GET HIT!', 'SAFE AT 200 BOTS', 'NO SAVES LEFT', '2 SAVES LEFT', '1 SAVE LEFT'], sayAt = i => (i < 2 ? [4 * CW + 8, WORD_Y + 2 + i * 98] : [(i % 2) * 512 + 8, WORD_Y + 2 + (i >> 1) * 98 + 98]);
+const LINE_W = 496, LINE_H = 88, SAY = ['DON\u2019T GET HIT!', `SAFE AT ${SAVE.need} BOTS`, 'NO SAVES LEFT', ...Array.from({ length: SAVE.most }, (_, i) => `${i + 1} SAVE${i ? 'S' : ''} LEFT`)], sayAt = i => (i < 2 ? [4 * CW + 8, WORD_Y + 2 + i * 98] : [(i % 2) * 512 + 8, WORD_Y + 2 + (i >> 1) * 98 + 98]);
 export const LINES = SAY.map((_, i) => { const [x, y] = sayAt(i); return [x / SIZE, y / TALL, LINE_W / SIZE, LINE_H / TALL]; }), LINE_K = LINE_W / LINE_H;
 export const iconCell = s => [((s - 1) * 256 + 8) / SIZE, ICON_Y / TALL, 240 / SIZE, 240 / TALL];
 

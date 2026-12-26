@@ -261,7 +261,10 @@ function beat(S, seed, i, role, d = '.', [ja, ma] = [0, 0]) {
     // (P3C: BOTH RED — ÷ against − — is written for an army BOTH_RED % of the aim: so that the ÷ is the wrong one about every second time. P3D: 100, was 125, and the − is the right one 58 times in a hundred on paper — the hunters keep a real army under the expected one now)
     if (i >= LEAN && kind !== 'G') { aim = div(aim * BOTH_RED, 100); a = Math.max(4, div(e * aim, 100)); }
     const op = kind === 'G' ? MUL : DIV, p = kind === 'D' ? (i < 34 ? 45 : 15) : op === DIV ? (i < 34 ? 58 : 25) : liveWins(i), key = kind === 'D' ? 'd' : 'f', want = S[key] <= 0, k = i > 9 && kind !== 'D' && !(late && op === MUL) && (at(rand, 0, 7) === 0 || (op === DIV && want && at(rand, 0, 99) < 40)) ? 3 : 2;
-    two = tricky(a, i, op, k, want, e) || tricky(a, i, op, 2, want, e) || tricky(a, i, op, 2, !want, e);
+    two = tricky(a, i, op, k, want, e) || tricky(a, i, op, 2, want, e);
+    // (P4F: an army too big for its own fire can't make the + beat the × any more: such a pair is written for a smaller one of the three, so that the × stays the wrong one about every second time)
+    for (const s of late && want && op === MUL && !two ? [LATE[1], LATE[0]] : []) if (!two && s < aim) { const q = Math.max(4, div(e * s, 100)); two = tricky(q, i, op, 2, want, e); if (two) { aim = s; a = q; } }
+    two ||= tricky(a, i, op, 2, !want, e);
     if (!two) { aim = 100; two = tricky(e, i, op, 2, want) || tricky(e, i, op, 2, !want) || tricky(e, i, op, 2, want, e, false) || tricky(e, i, op, 2, !want, e, false) || (op === MUL ? [[MUL, 2], [ADD, round(div(a, 3))]] : [[DIV, 2], [SUB, Math.max(1, Math.min(round(div(a, 2)), a - 1))]]); }
     S[key] += after(a, two[1], fireAt(a, i)) > applyGate(a, ...two[0]) ? 100 - p : -p;
   } else if (role === 'f') {
@@ -302,7 +305,7 @@ function beat(S, seed, i, role, d = '.', [ja, ma] = [0, 0]) {
   return freeze({ ...(two ? (swap ? pair(two[1], two[0], ...T) : pair(two[0], two[1], ...T)) : only(...T)), his, av, e, aim, role: kind, plan: role, danger: d, nth });
 }
 /** what the expected army keeps of a pair from the first shuffled sector on (%): what a real one loses between two pairs, now that it is a big one (P4B) · the army THE BOSS's blue pairs are written for */
-export const KEEP = 90, BOSS_ARMY = 300;
+export const KEEP = 100, BOSS_ARMY = 300;
 /** the armies the tricky pairs are written for, as a share (%) of the expected one */
 export const AIMS = Object.freeze([65, 100, 145]), LATE = Object.freeze([45, 70, 110]), LEAN = 18, BOTH_RED = 100;
 // ---- THE SECTORS (P3A): ~30 s each, every one drawn, CHECKED and drawn again until it is about as hard as any other sector of its place in the run. A stop of the mothership ends each one; after RIDES it takes

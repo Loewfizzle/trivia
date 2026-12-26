@@ -25,7 +25,7 @@ test('THE LEADER IN A LASER: navy + 1.5 × as thick while it burns, whole or cra
 });
 
 test('THE GAP: over the crowd only its two light edges, under it the chevrons as before · NO SAVES LEFT on the red plate, SAFE AT 200 BOTS stays', () => {
-  assert.match(code('bossview.js'), /\$\{over \? 'rim \* 0\.95' : '0\.96'\}/); assert.match(code('labels.js'), /line\.on === LINE\.HIT \|\| line\.on === LINE\.OUT \? HIT_INK : LINE_INK/); assert.match(code('atlas.js'), /'SAFE AT 200 BOTS', 'NO SAVES LEFT'/);
+  assert.match(code('bossview.js'), /\$\{over \? 'rim \* 0\.95' : '0\.96'\}/); assert.match(code('labels.js'), /line\.on === LINE\.HIT \|\| line\.on === LINE\.OUT \? HIT_INK : LINE_INK/); assert.match(code('atlas.js'), /`SAFE AT \$\{SAVE\.need\} BOTS`, 'NO SAVES LEFT'/);
 });
 
 test('HE’S GETTING / AWAY!: two lines, the old size, painted ahead like the other big words; the old words are gone, for a screen reader too', () => {

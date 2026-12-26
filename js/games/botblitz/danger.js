@@ -3,6 +3,7 @@
 // The ears ask it each tick (the heart), the view each frame (the digits, the ring, the edges).
 import { warnOf } from './engine.js';
 import { still } from './fight.js';
+import { SAVE } from './tuning.js';
 
 /** what is shown: nothing · a hit ends the run · the army saves him */
 export const NONE = 0, RED = 1, BLUE = 2;
@@ -10,8 +11,8 @@ export const NONE = 0, RED = 1, BLUE = 2;
 export const BLUE_LATE = 15, FLIP_GAP = 300, SINK_AT = 360, SINK = 45;
 /** the heart (assets/botblitz/sound/alone-heart.mp3, its loop as sfx-set.js cuts it): a beat every BEAT_S, the first one FIRST_S after it starts */
 export const BEAT_S = 0.95, FIRST_S = 0.15;
-/** the lines under the count, in atlas.js#LINES' order · DON'T GET HIT! stands SAY_S, at most once in SAY_GAP s; it is dropped when something else kept it waiting for LATE_S */
-export const LINE = Object.freeze({ HIT: 0, SAFE: 1, OUT: 2, TWO: 3, ONE: 4 }), SAY_S = 2, SAY_GAP = 10, LATE_S = 3;
+/** the lines under the count, in atlas.js#LINES' order (P4F: behind OUT one line for every save that can be left, tuning.js#SAVE.most: ONE = 1 SAVE LEFT …) · DON'T GET HIT! stands SAY_S, at most once in SAY_GAP s; it is dropped when something else kept it waiting for LATE_S */
+export const LINE = Object.freeze({ HIT: 0, SAFE: 1, OUT: 2, ONE: 3 }), SAY_S = 2, SAY_GAP = 10, LATE_S = 3;
 /** the edges' glow, 0 … 1 of its way from weak to strong, `t` s after the heart began: one thump, a softer second one, as it sounds */
 export function beatOf(t) {
   const p = t - FIRST_S; if (p < 0) return 0; const q = p % BEAT_S, one = (x, k) => (x < 0 ? 0 : x < 0.05 ? x / 0.05 : Math.max(0, 1 - (x - 0.05) / k) ** 1.6);
@@ -46,7 +47,7 @@ export function createDanger() {
     line(dt, busy) {
       if (say > 0 && busy && (late += dt) > LATE_S) say = 0; if (busy || w === NONE) return -1;
       if (say > 0) { if (say === SAY_S) since = 0; say = Math.max(0, say - dt); return LINE.HIT; }
-      return w === BLUE ? (saves ? LINE.ONE : LINE.TWO) : saves >= 2 ? LINE.OUT : LINE.SAFE;
+      const left = SAVE.most - saves; return w === BLUE ? LINE.ONE + left - 1 : left < 1 ? LINE.OUT : LINE.SAFE;
     },
   };
   return api;

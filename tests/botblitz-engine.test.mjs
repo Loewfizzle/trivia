@@ -288,9 +288,10 @@ function pairs(n, to = 100) {
 }
 test('THE TRICKY PAIRS: × or ÷ against + or −, a wrong pick costs 25 % early, more later, NEVER under 10; the locked side is wrong more often than not, never over 65 %', () => {
   const P = pairs(60, 122), z = i => (i < 22 ? 0 : i < 60 ? 1 : 2), med = L => L.sort((p, q) => p - q)[L.length >> 1]; assert.deepEqual([10, 30, 70].map(gapAt), [25, 32, 38]); assert.deepEqual([5, 30, 60].map(liveWins), [55, 58, 61]);
+  const wide = pairs(200, 122).filter(p => p.hard && p.lock[0] === MUL);   // (P4F: 60 courses hold ~75 × pairs a zone, six per cent of luck either way: the share is taken of 200)
   for (const k of [0, 1, 2]) {
     const H = P.filter(p => z(p.i) === k && p.hard), gap = med(H.map(p => 100 * Math.abs(p.L - p.V) / Math.min(p.L, p.V))); assert.ok(gap > [25, 32, 38][k] - 5 && gap < [25, 32, 38][k] * 1.4 + 5, `${k}: ${gap} % apart`);
-    const M = k ? H.filter(p => p.lock[0] === MUL) : H, flips = 100 * M.filter(p => p.V > p.L).length / M.length;   // (from 1:00 on the × pairs alone: a ÷ is wrong by another share — CLOSER MATH below — and P4B made half of the × pairs two blues)
+    const M = k ? wide.filter(p => z(p.i) === k) : H, flips = 100 * M.filter(p => p.V > p.L).length / M.length;   // (from 1:00 on the × pairs alone: a ÷ is wrong by another share — CLOSER MATH below — and P4B made half of the × pairs two blues)
     assert.ok(flips > 45 && flips <= 65, `${k}: the locked side is wrong ${flips} %`);
   }
   for (const p of P.filter(q => q.hard)) { assert.ok(p.lock && p.live && (p.lock[0] === MUL) === (p.live[0] === ADD)); assert.ok(Math.abs(p.L - p.V) * 100 >= GAP_MIN * Math.min(p.L, p.V), `${p.s} ${p.i}: ${p.L} | ${p.V}`); }
@@ -358,7 +359,7 @@ test('THE SPEED (P3A): 7.2 units a second up to 1:00, then faster, + 30 % by abo
   assert.ok(fireAt(300, 70) / K.worthAt(70) < fireAt(300, 10) / K.worthAt(10), 'less time, fewer hits');
 });
 
-test('A STOP (P3A): the mothership takes ~2 s (a ride ~3), nothing is on the causeway, nothing fires, no special\'s time runs; the army is banked ONCE and stays; SCORE = 10 a unit rolled + 10 a bot banked (P3C), 20 after a RAMPAGE (P3E)', () => {
+test('A STOP (P3A): the mothership takes ~2 s (a ride ~3), nothing is on the causeway, nothing fires, no special\'s time runs; the army is banked ONCE and stays; SCORE = 10 a unit rolled + 10 a bot banked (P3C), 20 once a RAMPAGE is full (P3E, P4F)', () => {
   let stops = 0, rides = 0, paid = 0;
   for (const s of SEEDS.slice(0, 12)) {
     const run = createRun({ seed: s }); let bank = 0, from = 0, n = 0, owed = 0;
@@ -366,7 +367,7 @@ test('A STOP (P3A): the mothership takes ~2 s (a ride ~3), nothing is on the cau
       const ev = [], was = { c: run.count, k: run.cracks, spT: run.spT, mini: run.mini, shots: run.shots, dk: run.dk }; steer(run, autopilot(run)); step(run, ev);
       if (run.dk > 1) { assert.equal(run.count, was.c, 'nobody is lost'); assert.equal(run.cracks, was.k, 'nothing cracks him'); assert.equal(run.shots, was.shots); assert.equal(run.mini, was.mini); if (run.sp === MEGA) assert.equal(run.spT, was.spT); }
       for (const e of ev) {
-        if (e.k === 'rampage') owed = 1;
+        if (e.k === 'gate' && e.full) owed = 1;
         if (e.k === 'dock') { from = run.t; n++; if (e.ride) rides++; }
         if (e.k === 'bank') { stops++; assert.equal(e.n, run.count); const x = owed ? 2 : 1; if (owed) paid++; owed = 0; assert.equal(e.x, 10 * x); assert.equal(e.to - e.from, 10 * x * e.n); bank += e.n * x; assert.equal(run.x2, 0, 'paid once'); assert.equal(run.t - from, K.DOCK.bank - 1); }
         if (e.k === 'undock') { const d = (run.t - from) / TICK_HZ; assert.ok(e.ride ? d > 2.7 && d < 3.3 : d > 1.7 && d < 2.3, `${d} s`); assert.ok(run.things.every(T => T.st >= 9 || T.y > run.y + 9000), 'the way is free'); }
@@ -432,9 +433,9 @@ test('P1\'s COURSE, from one: + against × twice, the ÷ trap, and an end for wh
   assert.ok(run.peak === COUNT_MAX && run.gate >= 10, `${run.peak} ${run.gate}`); assert.ok(auto(TEST_SEED, { worst: true }).t < run.t);
 });
 
-test('THE GOLDEN RUNS: two fixtures (a seed + its steering log) — the state hash every 600 ticks + the end, number for number', () => {
+test('THE GOLDEN RUNS: two fixtures (a seed + its steering log + its presses) — the state hash every 600 ticks + the end, number for number', () => {
   assert.deepEqual(GOLD.runs.map(r => r.seed), [TEST_SEED, TOUR_SEED]);
-  for (const G of GOLD.runs) { const seen = [], run = replay({ seed: G.seed, log: G.log, until: G.result.ticks, at: r => { if (r.t % 600 === 0) seen.push(hashOf(r)); } }); assert.deepEqual(seen, G.every600, G.seed); assert.deepEqual(resultOf(run), G.result); assert.equal(G.result.v, K.RULES); assert.ok(seen.length >= 5 && G.log.length > 40); }
+  for (const G of GOLD.runs) { const seen = [], run = replay({ seed: G.seed, log: G.log, presses: G.presses, until: G.result.ticks, at: r => { if (r.t % 600 === 0) seen.push(hashOf(r)); } }); assert.deepEqual(seen, G.every600, G.seed); assert.deepEqual(resultOf(run), G.result); assert.equal(G.result.v, K.RULES); assert.ok(seen.length >= 5 && G.log.length > 40); }
 });
 
 test('A LIVE RUN = ITS REPLAY (its own log), whatever the thumb does — in every enemy\'s course, with a gun + a special; a log holds one change a tick, whole numbers only', () => {

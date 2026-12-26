@@ -2,10 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createRun, steer, step, isOver, resultOf } from '../js/games/botblitz/engine.js';
-import { autopilot } from '../js/games/botblitz/bot.js';
+import { createRun, steer, press, step, isOver, resultOf, replay, hashOf } from '../js/games/botblitz/engine.js';
+import { autopilot, createHuman, createPress, BEN } from '../js/games/botblitz/bot.js';
 import { RULES, CEILING } from '../js/games/botblitz/tuning.js';
-import { packLog, unpackLog, sealOf, LOG_MAX } from '../js/games/botblitz/runlog.js';
+import { packLog, unpackLog, unpackPresses, sealOf, LOG_MAX, PRESSES_MAX } from '../js/games/botblitz/runlog.js';
 import { HOLD } from '../js/games/botblitz/lines.js';
 import { goStep, endOf, judge, botblitzSolo, botblitzMatch, lengthMs, ticketOf, ticketOk, GO_AGAIN_MS, KEEP, CLOCK } from '../api/_lib/botblitz.js';
 import { extractMatch } from '../js/core/match-report.js';
@@ -16,7 +16,7 @@ function play(seed, { rate = 90, max = CEILING, wrong = 0 } = {}) {
   while (!isOver(run) && run.t < max) { steer(run, autopilot(run, { from: run.cx, rate, worst: !!wrong && run.t > wrong })); step(run); }
   return run;
 }
-const nodeOf = (run, o = {}) => { const R = resultOf(run), l = packLog(run.log), go = 1_800_000_000_000; return { go, sd: run.seed, rs: RULES, l, t: R.ticks, w: sealOf(l, R), at: go + lengthMs(R.ticks) + 900, ...o }; };
+const nodeOf = (run, o = {}) => { const R = resultOf(run), l = packLog(run.log, run.presses), go = 1_800_000_000_000; return { go, sd: run.seed, rs: RULES, l, t: R.ticks, w: sealOf(l, R), at: go + lengthMs(R.ticks) + 900, ...o }; };
 let short = null, long = null, boss = null;
 const shortRun = () => (short ||= play('r-short', { wrong: 900 }));
 /** a boss win: the first seed whose run has one (found once, kept: a FIXED list of seeds) */
@@ -28,6 +28,35 @@ test('THE LOG: packed + unpacked it is the same log; foreign letters, half numbe
   assert.deepEqual(unpackLog(''), []);
   for (const bad of ['!!!', `${l}*`, l.slice(0, -1).replace(/.$/, 'g'), null, 7, {}]) { const u = unpackLog(bad); if (u !== null) assert.notDeepEqual(u, run.log.map(e => [...e])); }
   assert.equal(unpackLog('é'), null); assert.equal(unpackLog('A B'), null);
+});
+
+test('A PRESS IS PART OF THE LOG (P4F): behind one dot, packed as the steering is; none = the very text it always was; the steering reads the same with it or without', () => {
+  const log = shortRun().log.map(e => [...e]), l = packLog(log), many = Array.from({ length: PRESSES_MAX }, (_, i) => 700 + i * 311);
+  assert.equal(packLog(log, []), l); assert.ok(!l.includes('.')); assert.deepEqual(unpackPresses(l), []);
+  for (const taps of [[1], [5000], [12, 13, 40000], many]) { const t = packLog(log, taps); assert.ok(t.startsWith(`${l}.`)); assert.deepEqual(unpackPresses(t), taps); assert.deepEqual(unpackLog(t), log); assert.ok(t.length < l.length + 2 + taps.length * 4); }
+  assert.deepEqual(unpackPresses(packLog([], [90])), [90]); assert.deepEqual(unpackLog(packLog([], [90])), []);
+  for (const bad of [`${l}.`, `${l}.C.D`, `${l}..`, `${l}.A`, `${l}.CA`, `${l}.!`, `${l}.g`, packLog(log, [...many, 99999]), null, 7]) assert.equal(unpackPresses(bad), null, String(bad).slice(-12));
+});
+
+/** a run of BEN's with presses, kept: the first of a FIXED list with three or more */
+let pressed = null; const pressRun = () => { for (let i = 0; !pressed && i < 40; i++) { const run = createRun({ seed: `r-press-${i}` }), H = createHuman(BEN), thumb = createPress('once'); while (!isOver(run)) { steer(run, H(run)); if (thumb(run)) press(run); step(run); } if (run.presses.length >= 3) pressed = run; } return pressed; };
+test('THE SERVER PLAYS THE PRESSES (P4F): the same run with three RAMPAGES = the phone’s, to the last number; a half-played one is played on from its log (a refresh), with the button waiting + in the middle of a RAMPAGE', () => {
+  const run = pressRun(), N = nodeOf(run), v = judge(N); assert.ok(run.presses.length >= 3); assert.equal(v.ok, true, v.why); assert.deepEqual(v.R, resultOf(run)); assert.deepEqual(judge({ ...N, l: endOf(N).l }).R, v.R);
+  const at = f => { const r = createRun({ seed: run.seed }); let i = 0, j = 0; while (!f(r)) { while (i < run.log.length && run.log[i][0] <= r.t) steer(r, run.log[i++][1]); if (run.presses[j] === r.t) { j++; press(r); } step(r); } return r; };
+  for (const [name, f] of [['waiting', r => r.t === run.presses[1]], ['running', r => r.t === run.presses[1] + 100]]) {
+    const half = at(f), l = packLog(half.log, half.presses), back = replay({ seed: run.seed, log: unpackLog(l), presses: unpackPresses(l), until: half.t }); assert.equal(hashOf(back), hashOf(half), name); assert.ok(name === 'running' ? back.rt > 0 : back.rt === 0 && back.rg >= 7, name); assert.deepEqual(back.presses, half.presses);
+    // … and the thumb may go on: the rest of the run ends the same
+    let i = run.log.findIndex(e => e[0] >= back.t), j = back.presses.length; if (i < 0) i = run.log.length; while (!isOver(back)) { while (i < run.log.length && run.log[i][0] <= back.t) steer(back, run.log[i++][1]); if (run.presses[j] === back.t) { j++; press(back); } step(back); } assert.deepEqual(resultOf(back), resultOf(run));
+  }
+});
+
+test('A FORGED PRESS IS REFUSED (P4F): one the rules would not accept, one more, one moved to where it was not full, out of order, at or after the end, a second dot, more than sixty', () => {
+  const run = pressRun(), N = nodeOf(run), R = resultOf(run), P = run.presses, as = (taps, more = '') => { const l = packLog(run.log, taps) + more; return judge({ ...N, l, w: sealOf(l, R) }); };
+  assert.equal(as(P).ok, true, 'the true one');
+  for (const [name, v] of Object.entries({ early: as([30, ...P]), twice: as([P[0], P[0] + 1, ...P.slice(1)]), 'at the end': as([...P, R.ticks]), 'after the end': as([...P, R.ticks + 50]), 'a second dot': as(P, '.C'), 'an empty half': judge({ ...N, l: `${packLog(run.log)}.` }), 'two in one tick': as(P, 'A'), 'sixty-one': as(Array.from({ length: 61 }, (_, i) => 100 + i)) })) { assert.equal(v.ok, false, name); assert.equal(v.why, 'bad press', name); }
+  // (one left out = another run · any change without a new word = 'changed': the word covers the presses too)
+  assert.equal(as(P.slice(1)).ok, false); assert.equal(judge({ ...N, l: packLog(run.log, [P[0] + 1, ...P.slice(1)]) }).ok, false);
+  assert.equal(endOf({ l: `${packLog(run.log)}.C.D`, t: 5, w: N.w }), null); assert.ok(endOf({ l: 'AA.C', t: 5, w: N.w }));
 });
 
 test('the SERVER’s replay = the phone’s run: a short one, a boss win — the same score, ticks, army, end', () => {
@@ -86,9 +115,9 @@ test('THE HOLD: a score over the line, a run over 12 minutes → HELD: the row s
   const run = shortRun(), g = botblitzSolo({ matchId: 'm1', uid: 'u', node: nodeOf(run, { at: 1_800_000_000_000 + lengthMs(run.t) * 3 + 90_000 }) }), ex = extractMatch(g.game);
   assert.equal(g.game.results.u.hd, 'late'); assert.deepEqual(ex.rows.u.rec, {}); assert.ok(!ex.rows.u.sv);
   assert.equal(ex.rejected.length, 1); const r = ex.rejected[0]; assert.equal(r.v, 'held'); assert.equal(r.g, 'botblitz'); assert.equal(r.f, resultOf(run).score);
-  const ok = extractMatch(botblitzSolo({ matchId: 'm1', uid: 'u', node: nodeOf(run) }).game); assert.deepEqual(ok.rows.u.rec, { 'botblitz-r13': resultOf(run).score }); assert.equal(ok.rows.u.sv, 1); assert.equal(ok.rows.u.solo, true);
+  const ok = extractMatch(botblitzSolo({ matchId: 'm1', uid: 'u', node: nodeOf(run) }).game); assert.deepEqual(ok.rows.u.rec, { 'botblitz-r14': resultOf(run).score }); assert.equal(ok.rows.u.sv, 1); assert.equal(ok.rows.u.solo, true);
   const no = extractMatch(botblitzSolo({ matchId: 'm1', uid: 'u', node: nodeOf(run, { rs: 1 }) }).game); assert.deepEqual(no.rows.u.rec, {}); assert.equal(no.rejected[0].v, 'old rules'); assert.ok(!no.rows.u.sv);
-  assert.deepEqual(HOLD, { score: 287549, ticks: 43200 });
+  assert.deepEqual(HOLD, { score: 293847, ticks: 43200 });
 });
 
 test('a phone left on the table (nobody steers) is no counted play · a record of two is refused', () => {

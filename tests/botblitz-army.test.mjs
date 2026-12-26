@@ -40,7 +40,7 @@ const HITS = {
 };
 
 test('THE ARMY SAVES YOU: cracked, hit, and 200 bots or more as the hit first touched the army = he lives; 199 = the end — by every danger there is', () => {
-  assert.deepEqual([SAVE.need, SAVE.cost, SAVE.most], [200, 50, 2]);
+  assert.deepEqual([SAVE.need, SAVE.cost, SAVE.most], [200, 50, 1]);
   for (const [name, make] of Object.entries(HITS)) for (const n of [199, 200, 201, 500]) {
     const run = make(n); if (name === 'the MEGA LASER') { step(run); run.cx = run.x = run.boss.lx > 0 ? -1200 : 1200; } if (name === 'the brute') run.cx = run.x = 1500; const x = run.x, ev = go(run, 260, r => { r.x = x; if (r.saves) r.sf = 999; }), s = of(ev, 'save')[0], say = `${name}, ${n}`;
     if (n < 200) { assert.ok(run.st === ST_OUT && !s && run.saves === 0, `${say}: the end`); continue; }
@@ -50,9 +50,9 @@ test('THE ARMY SAVES YOU: cracked, hit, and 200 bots or more as the hit first to
   }
 });
 
-test('… then the usual 3 s of safety, the row is thrown aside; at most twice a run: the third time is the end; a SHIELD goes first and costs nothing', () => {
-  const run = scene({ count: 900, cr: 1, things: [steel(0, 5000), steel(200, 13000), steel(0, 45000), steel(0, 75000)] }), ev = go(run, 1500), S = of(ev, 'save'); assert.equal(S.length, SAVE.most);
-  assert.ok(S[1].t - S[0].t > LEAD.safe, 'what came within the three seconds did nothing'); assert.deepEqual([S[0].to, S[1].to], [450, 225]); assert.ok(run.st === ST_OUT && run.count > 150 && run.saves === 2, `the third time: ${run.st} ${run.count}`); assert.equal(resultOf(run).saves, 2);
+test('… then the usual 3 s of safety, the row is thrown aside; ONCE a run (P4F): the second time is the end, however many he has; a SHIELD goes first and costs nothing', () => {
+  const run = scene({ count: 900, cr: 1, things: [steel(0, 5000), steel(200, 13000), steel(0, 45000)] }), ev = go(run, 1500), S = of(ev, 'save'); assert.equal(S.length, SAVE.most); assert.equal(S.length, 1); assert.equal(S[0].to, 450);
+  const end = of(ev, 'out')[0]; assert.ok(end.t - S[0].t > LEAD.safe + 60, 'what came within the three seconds did nothing'); assert.ok(run.st === ST_OUT && run.count > SAVE.need && run.saves === 1, `the second time: ${run.st} ${run.count}`); assert.equal(resultOf(run).saves, 1);
   const one = scene({ count: 400, cr: 1, things: [steel(0, 5000)] }); const e1 = go(one, 60, r => { if (r.saves) assert.ok(r.sf > 0 && r.sf <= LEAD.safe); }); assert.equal(of(e1, 'save').length, 1); go(one, one.sf); assert.equal(one.sf, 0);
   const sh = scene({ count: 400, cr: 1, special: SHIELD, things: [steel(0, 5000)] }); go(sh, 80); assert.deepEqual([sh.saves, sh.count, isOver(sh)], [0, 400, false], 'the SHIELD held');
   const whole = scene({ count: 400, things: [steel(0, 5000)] }); go(whole, 80); assert.deepEqual([whole.saves, whole.cr, whole.cracks], [0, 1, 1], 'whole: his armour first, as always');

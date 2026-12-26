@@ -2,9 +2,9 @@
 // Node). It imports the SAME engine the phone runs: the judge's replay IS the phone's run, and only its number counts. The stamps are written by the server alone into
 // rooms/{CODE}/bb/{matchId}/{uid} (no database rule names `bb`: no phone can write it, the host neither) — api/report.js#bbStart + #bbEnd.
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { createRun, steer, step, isOver, resultOf } from '../../js/games/botblitz/engine.js';
+import { createRun, steer, press, step, isOver, resultOf } from '../../js/games/botblitz/engine.js';
 import { RULES, CEILING, TICK_HZ } from '../../js/games/botblitz/tuning.js';
-import { unpackLog, sealOf, LOG_MAX } from '../../js/games/botblitz/runlog.js';
+import { unpackLog, unpackPresses, sealOf, LOG_MAX } from '../../js/games/botblitz/runlog.js';
 import { HOLD, BOARD_RULES } from '../../js/games/botblitz/lines.js';
 import { createWatch } from './bbrun-pure.js';
 
@@ -44,10 +44,10 @@ export function startStep(cur, { go, now }) {
 }
 /** did the account take another start while this run was still going? (nobody plays two at once; a run's last two seconds are THE CLOCK's grace) */
 export const overlaps = (cur, go, ticks) => Object.values((cur && cur.g) || {}).some(x => Number(x) > go && Number(x) < go + lengthMs(ticks) - CLOCK.fast);
-/** the END, checked before anything is kept → { l, t, w } | null */
+/** the END, checked before anything is kept → { l, t, w } | null (`l` = the steering, then one dot + the presses if there were any: runlog.js) */
 export function endOf(body) {
   const l = body && body.l, t = Number(body && body.t), w = String((body && body.w) || '');
-  return typeof l === 'string' && l.length <= LOG_MAX && /^[A-Za-z0-9_-]*$/.test(l) && Number.isInteger(t) && t > 0 && t <= CEILING && /^[0-9a-f]{16}$/.test(w) ? { l, t, w } : null;
+  return typeof l === 'string' && l.length <= LOG_MAX && /^[A-Za-z0-9_-]*(?:[.][A-Za-z0-9_-]*)?$/.test(l) && Number.isInteger(t) && t > 0 && t <= CEILING && /^[0-9a-f]{16}$/.test(w) ? { l, t, w } : null;
 }
 
 /**
@@ -61,16 +61,21 @@ export function judge(node, watch = null) {
   if (node.rs !== RULES) return no('old rules');
   if (typeof node.l !== 'string' || !(Number(node.at) > 0)) return no('no log');
   if (node.ov) return no('two at once');
+  if (node.l.indexOf('.') !== node.l.lastIndexOf('.')) return no('bad press');
   const E = endOf(node); if (!E) return no('bad log');
   const took = Number(node.at) - Number(node.go), len = lengthMs(E.t);
   if (took < len - CLOCK.fast) return no('too fast');
   const log = unpackLog(E.l); if (!log || (log.length && log[log.length - 1][0] >= E.t)) return no('bad log');
-  const run = createRun({ seed: node.sd }), ev = []; let i = 0, W = watch;
+  // (THE PRESSES, P4F: every one must be one the rules accept, at its own tick, before the end)
+  const taps = unpackPresses(E.l); if (!taps || (taps.length && taps[taps.length - 1] >= E.t)) return no('bad press');
+  const run = createRun({ seed: node.sd }), ev = []; let i = 0, j = 0, W = watch;
   while (run.t < E.t && !isOver(run)) {
     while (i < log.length && log[i][0] <= run.t) steer(run, log[i++][1]);
+    ev.length = 0; if (taps[j] === run.t) { j++; if (!press(run, ev)) return no('bad press'); }
     if (!W) { step(run); continue; }
-    ev.length = 0; step(run, ev); try { W.step(run, ev); } catch (e) { console.warn('botblitz watch', e && e.message); W = null; }
+    step(run, ev); try { W.step(run, ev); } catch (e) { console.warn('botblitz watch', e && e.message); W = null; }
   }
+  if (j < taps.length) return no('bad press');
   if (!isOver(run)) return no('not over');
   if (run.t !== E.t) return no('another length');
   const R = resultOf(run);
