@@ -36,7 +36,8 @@ export function createView() {
   let on = none, onOf = null; const online = () => { if (st.presence !== onOf || !on) { onOf = st.presence; on = Object.fromEntries(Object.keys(G().participants || {}).filter(u => isOnline(st.presence, u)).map(u => [u, true])); } return on; };
   /** a refusal: too late is no news (a quiet count); before the first question it means the database does not know this game yet */
   const refused = first => { if (first && !saidOld && !gone && G() && G().phase === 'ready') { saidOld = true; toast(OLD, 'warn'); } };
-  function put(w, path, first) { expectRefusal(path, 'borderline: an answer after its question', 60_000, 'late-round'); return dbUpdate(dbRef(), w).then(() => true, () => { refused(first); return false; }); }
+  function put(w, path, first) { const say = first ? [path] : Object.keys(w).filter(k => !k.endsWith('/at')).map(k => k.replace(/\/a$/, '')); for (const p of say) expectRefusal(p, 'borderline: an answer after its question', 60_000, 'late-round');      // (every path of the write, the room's mark too: one that is not named makes the whole refusal an error row)
+    return dbUpdate(dbRef(), w).then(() => true, () => { refused(first); return false; }); }
   /** what the database has taken, by step · the answers on their way: { k, a, moved, at, path, end (a promise: did it go in) } */
   const sure = new Map(), way = new Set(); let nth = 0, W = null; const openStill = k => { const g = G(); return !!g && g.phase === 'play' && Number(g.k) === k && !(g.unseal && String(g.unseal[NODE]) === String(k)) && serverNow() < closeOf(g); };
   /** what the seal really says about a step: that counts (a first copy may have arrived before the line died, its second one is refused) */
@@ -53,7 +54,7 @@ export function createView() {
   const signal = createSignal({
     visible: () => document.visibilityState !== 'hidden', pending: () => { let t = null; for (const w of way) if (t == null || w.at < t) t = w.at; return t; }, due: () => { const g = G(), d = g && dueOf(g); return d == null || !Number.isFinite(d) ? null : d - (serverNow() - Date.now()); },
     ask: () => dbUpdate(dbRef(`rooms/${st.code}/presence/${st.uid}`), { lastSeen: serverTimestamp() }),
-    again: () => { died = way.size ? W : died; body.classList.add('bl-own-line'); for (const w of way) expectRefusal(w.path, 'borderline: an answer that waited for its line', 120_000, 'late-round'); goOffline(); goOnline(); },
+    again: () => { died = way.size ? W : died; body.classList.add('bl-own-line'); for (const p of new Set([...way].flatMap(w => (w.moved ? [w.path] : [w.path, w.path.replace(/^seal/, 'rooms')])))) expectRefusal(p, 'borderline: an answer that waited for its line', 120_000, 'late-round'); goOffline(); goOnline(); },
     async back() {
       const w = died; if (w) { await w.end; if (!sure.has(w.k) || sure.get(w.k) !== w.a) await read(w); } died = null; if (gone) return null; setTimeout(() => { if (last() && !signal.dead) body.classList.remove('bl-own-line'); }, 4500);
       return !w || !some(w.a) ? null : !sure.has(w.k) ? 'answer' : sure.get(w.k) !== w.a ? 'change' : null;
