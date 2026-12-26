@@ -386,7 +386,7 @@ write prunes, THE DAY'S CLOSE sweeps). Read by /admin's SIDEWAYS RUNS (owner-onl
 ```
 bbrun/n/{pid}        = { n: his runs so far, k: the key of the last one, at: his first one }
 bbrun/x/{pid}/{key}  = its GO, the small index: pruning reads this alone       (key = the room, the match, the player)
-bbrun/r/{pid}/{key}  = the ROW: { st, n, go, en, sd, rs, cm (the commit), lb (its log's letters), sc, t, pk, army, gates, right, rams, saves, cracks, order, end, red, loss?, boss?, ph?, lt?, why? }
+bbrun/r/{pid}/{key}  = the ROW: { st, n, go, en, sd, rs, cm (the commit), lb (its log's letters), sc, t, pk, army, gates, right, rams, saves, cracks, order, end, red, press? (P4F: each RAMPAGE: [second, green, pink, the rest it shot dead, taken off THE BOSS]), loss?, boss?, ph?, lt?, why? }
 bbrun/l/{pid}/{key}  = the steering LOG, read by SAVE TEST RUNS alone
 ```
 30 days, 200 a player (the next GO prunes his own, THE DAY'S CLOSE sweeps). Only while the game is hidden. LIVE in the backup lists.

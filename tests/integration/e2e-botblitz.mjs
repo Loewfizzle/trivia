@@ -4,7 +4,8 @@
 //   lock     the phone locked in the middle: PAUSED · 3 · 2 · 1, the run goes on, it counts · a refresh in the middle: the run goes on where it was, it counts
 //   line     no signal at the start: it plays, NOT COUNTED · NO SIGNAL · no signal at the end: the log is kept, sent when the line is back, counted ONCE
 //   rules    another RULES version: the page is loaded again BEFORE the run · the switch off: NOT COUNTED · BOARD CLOSED, nothing written · a held run: YOUR SCORE IS BEING CHECKED
-//   node tests/integration/e2e-botblitz.mjs "<chromium>" [outDir] [--only=honest,lock,line,rules,board,loading] [--cpu=4]      (E2E_BASE · E2E_DB = other ports)
+//   press    THE RAMPAGE BUTTON (P4F): full, a refresh while it waits, a real tap, a refresh in the middle of it, the graphics lost, the end: the server's replay with the press = the phone's · PLAY AGAIN starts without it
+//   node tests/integration/e2e-botblitz.mjs "<chromium>" [outDir] [--only=honest,lock,line,rules,board,loading,press] [--cpu=4]      (E2E_BASE · E2E_DB = other ports)
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { planned } from './kit/planned.mjs';
@@ -17,14 +18,14 @@ import { weekKey } from '../../js/core/week.js';
 const BASE = process.env.E2E_BASE || 'http://localhost:5173', DB = process.env.E2E_DB || 'http://127.0.0.1:9000', NS = 'ns=demo-arcade-default-rtdb', AUTH = { Authorization: 'Bearer owner' };
 if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(DB)) throw new Error('the emulator only');
 const argv = process.argv.slice(2), OUT = argv.slice(1).find(a => !a.startsWith('--')) || null, flag = k => (argv.find(a => a.startsWith(`--${k}=`)) || '').split('=')[1] || '';
-const only = flag('only') ? flag('only').split(',') : ['honest', 'lock', 'line', 'rules', 'board', 'loading'], CPU = Number(flag('cpu')) || 1;
+const only = flag('only') ? flag('only').split(',') : ['honest', 'lock', 'line', 'rules', 'board', 'loading', 'press'], CPU = Number(flag('cpu')) || 1;
 if (OUT) mkdirSync(OUT, { recursive: true });
 const dbGet = path => fetch(`${DB}/${path}.json?${NS}`, { headers: AUTH }).then(r => r.json());
 const dbPut = (path, v) => fetch(`${DB}/${path}.json?${NS}`, { method: 'PUT', headers: AUTH, body: JSON.stringify(v) }).then(r => r.json());
 const sleep = ms => new Promise(r => setTimeout(r, ms)), fails = [];
 let n = 0;
 const ok = (c, what) => { n++; if (!c) fails.push(what); console.log(c ? 'OK  ' : 'FAIL', what); };
-const PLAN = { honest: 21, lock: 8, line: 8, rules: 7, board: 12, loading: 12 };
+const PLAN = { honest: 21, lock: 8, line: 8, rules: 7, board: 12, loading: 12, press: 14 };
 planned('e2e-botblitz', only.reduce((s, k) => s + PLAN[k], 0), () => n);
 const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const UP = '!!(window.__district && window.__district.harbor() && window.__district.harbor().shown) && !!window.__arcade && window.__arcade.state.ready && !!window.__arcade.state.uid';
@@ -139,6 +140,20 @@ const scene = {
     const twice = await P.ev(`import('/js/profile/api.js').then(async A => { const s = ${G}.state(), c = '${e.key}'.slice(0, 4), m = '${e.matchId}'; const a = await A.api('report', { bbEnd: m, code: c, l: 'AA', t: 5, w: '0000000000000000', ...s.stamp }).catch(e => ({ e: e.code })); const b = await A.api('report', { code: c, matchId: m }).catch(e => ({ e: e.code })); return [a, b]; })`);
     await sleep(1200); ok(JSON.stringify(await dbGet(`pstats/${P.pid}`)) === before && (await plays(P.pid)) === 1, `the same run sent again: nothing moves (${JSON.stringify(twice).slice(0, 90)})`);
     ok(!P.errs.length, `no page error${P.errs.length ? `: ${P.errs.join(' | ').slice(0, 300)}` : ''}`); await P.close();
+  },
+  async press() {
+    const P = await phone('PRESSER', { auto: '1' }); await P.owner(); const R = `${G}.stage.run()`, on = "document.querySelector('.bb-rage').classList.contains('is-on')", mine = () => P.ev(`${G}.stage.hands(false)`), st = () => P.ev(`(() => { const r = ${R}; return { t: r.t, rg: r.rg, rt: r.rt, rams: r.rams, p: [...r.presses], x2: r.x2, seed: r.seed, count: r.count, stage: ${G}.stage.state() }; })()`);
+    // (seven right picks in a row: about a minute; a course where he falls before that → the next one)
+    await P.play(); await mine(); await P.touch(); let full = false; for (let k = 0; k < 5 && !full; k++) { await P.waitFor(`${on} || ${G}.stage.shown()`, 240000); full = await P.ev(on); if (!full) { await P.tap('.bb-final .final-bar'); await P.waitFor(`${G}.stage.state() === 'run'`, 20000); } }
+    const a = await st(); ok(full && a.rg === 7 && a.p.length === 0, `seven right gates: the button is there, nothing started by itself (tick ${a.t})`); ok(await P.ev("(() => { const b = document.querySelector('.bb-rage').getBoundingClientRect(); return b.width === 84 && b.height === 84 && b.left === 12 && Math.round(innerHeight - b.bottom) === 12; })()"), '84 × 84, 12 px from the left + the bottom'); await P.shot('p4f-button.png');
+    await P.open('true'); ok(await P.waitFor(`!!${G} && ${G}.stage.state() === 'run'`, 60000), 'a refresh while it waits: the run is there again'); await mine(); const c = await st(); ok(c.seed === a.seed && c.rg === 7 && c.p.length === 0 && c.t >= a.t && await P.ev(on), 'the button waits as before');
+    await P.waitFor(`${R}.t > ${c.t + 40}`, 20000); let hit = false; for (let k = 0; k < 90 && !hit; k++) { if (await P.waitFor(`${on} && !document.querySelector('.bb-rage').classList.contains('is-dim')`, 20000)) await P.tap('.bb-rage'); hit = await P.waitFor(`${R}.presses.length === 1`, 500); }
+    const d = await st(); ok(hit && d.rams === 1 && d.rt > 0, `A TAP: RAMPAGE, written down once (tick ${d.p})`); ok(!(await P.ev(on)), 'the button is gone'); await P.shot('p4f-rampage.png');
+    await P.open('true'); await P.waitFor(`!!${G} && ${G}.stage.state() === 'run'`, 60000); await mine(); const e = await st(); ok(e.p.join() === d.p.join() && e.rams === 1, 'a refresh in the middle of it: the same press, not one more'); ok(e.rt > 0 || e.t > d.p[0] + 300, `it runs on where it was (${e.rt} ticks left)`);
+    await P.waitFor(`${R}.t > ${e.t + 20}`, 20000); const f = await st(); ok(await P.ev(`${G}.stage.drop()`), 'the graphics are lost'); ok(await P.waitFor(`${G}.stage.gl().back > 0 && ${R}.t > ${f.t + 60}`, 60000), 'they come back, the run goes on'); ok((await st()).p.join() === d.p.join(), 'with the same press');
+    const s = await P.st(), at = await P.node(s); await P.ev(`${G}.stage.hands(true, 'worst')`); await P.over(); await P.says('/FIRST SCORE|PASSED|RECORD|TO GO|COUNTED|CHECKED/', 40000); const D = await P.result(`${at.code}_${s.matchId}`), done = await P.node(s), J = judge(done.node), o = D && D.o && D.o[P.pid];
+    ok(done.node.l.split('.').length === 2 && J.ok && J.held === '' && o && o.sc === J.R.score, `THE JUDGE replays the press: ${J.ok ? J.R.score : J.why} points = the phone's`);
+    await P.tap('.bb-final .final-bar'); await P.waitFor(`${G}.state().matchId !== '${s.matchId}' && ${G}.stage.state() === 'run'`, 20000); const g = await st(); ok(g.p.length === 0 && g.rg < 7 && !(await P.ev(on)), 'PLAY AGAIN: no button, no press'); ok(!P.errs.length, `no page error${P.errs.length ? `: ${P.errs.join(' | ').slice(0, 300)}` : ''}`); await P.close();
   },
   async board() {
     const P = await phone('BENNO'); await P.owner(); const now = Date.now(), T = 'abcdefghijkmnpqrstuvwxyz', wk = weekKey(now);

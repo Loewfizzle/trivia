@@ -12,12 +12,12 @@ export function createDrag(app, { width, lane, onDown, onMove, onUp, busy, butto
   const onUi = e => !!(e.target && e.target.closest && e.target.closest('button, a, .bb-panel, .bb-final')) && !(button && button.hit(e.target));
   const drop = () => { if (!drag) return; drag = null; onUp(); };
   /** this finger is no tap (any more): from here on it steers, from where it is now — nothing it did so far moves the army */
-  const noTap = () => { if (tap) { tap = null; button.down(false); } };
+  const noTap = () => { if (tap) { clearTimeout(tap.out); tap = null; button.down(false); } };
   app.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (onUi(e) || busy()) return;
     // (on the button: a tap until it proves to be something else — also by a second finger while the first one steers)
-    if (!tap && button && button.hit(e.target) && button.hears(e.timeStamp)) { tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp }; button.down(true); }
+    if (!tap && button && button.hit(e.target) && button.hears(e.timeStamp)) { tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, out: setTimeout(() => button.down(false), TAP_MS) }; button.down(true); }   // (a thumb that RESTS on it: the light goes out, so nobody waits for a shot that won't come)
     if (drag) return;
     drag = { id: e.pointerId, x: e.clientX };
     try { app.setPointerCapture(e.pointerId); } catch { /* fine */ }

@@ -69,7 +69,7 @@ export function createStage(app, o = {}) {
   app.append(el);
   let view, lost = 0; const picture = () => createView({ canvas, src: num, reduced: reducedMotion(), strikes: o.show === 'strike' ? 2 : 0, onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; }, onMended: () => mended() });
   try { view = picture(); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
-  let walked = null, kept = null, run = null, zone = 0, state = 'open', shown = false, filled = false, endI = 0, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false, fell = null, stopT = 0, saveT = 9, stopAt = -99, shoutT = 72, lastToo = false, bossAt = 0, hintAt = 0, wait0 = null, told = false, chase = null, chance = 0, word = '', paused = false, countT = 0, rung = false, posed = true, tapT = 0, thumb = null, skyB = 110;
+  let walked = null, kept = null, run = null, zone = 0, state = 'open', shown = false, filled = false, endI = 0, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false, fell = null, stopT = 0, saveT = 9, stopAt = -99, shoutT = 72, lastToo = false, bossAt = 0, hintAt = 0, wait0 = null, told = false, chase = null, chance = 0, word = '', paused = false, countT = 0, rung = false, posed = true, tapT = 0, thumb = null, hands = true, skyB = 110;
   /** the end card stands ready from the start, unseen */
   const card = endCard({ onAgain: () => { if (o.show === 'ends') ends(); else if (G) G.again(); else { if (A.failed().length) A.again(); reset(false); begin(); } }, onCity: G ? () => G.city() : null, onBoard: G ? () => G.board() : null });
   if (o.show === 'ends') card.el.addEventListener('pointerup', e => { if (!e.target.closest('button, a')) ends(); }); el.append(card.el);
@@ -119,7 +119,7 @@ export function createStage(app, o = {}) {
   /** a run stands at the line (`as` = one that is on already · `z` = the zone it is seen in) */
   function reset(pose = true, as = null, z = 0) {
     posed = pose;
-    if (shown) { shown = false; card.hide(); view.card(false); } filled = false; bossAt = hintAt = chance = tapT = 0; over10(false); rage.off(); thumb = o.auto && o.auto !== 'still' ? createPress('crowd') : null;
+    if (shown) { shown = false; card.hide(); view.card(false); } filled = false; bossAt = hintAt = chance = tapT = 0; over10(false); rage.off(); thumb = hands && o.auto && o.auto !== 'still' ? createPress('crowd') : null;
     run = as || createRun({ ...born, seed: seed || newSeed() }); wait0 = null; told = rung = false; teach.off(); A.fresh(); chase = G || o.people ? createChase(G ? () => G.people() : o.people) : null; word = ''; if (G && !as) { run.rows = []; run.things = []; } if (o.show) { near(); if (PARADE.includes(o.show)) parade(true); } setZone(z || (stress ? zone0 : run.zone)); ears.reset(); lastToo = false; for (const n of [place, mendW, lastW, score, sum, leftBox]) hush(n); fell = null; stopT = 0; saveT = 9; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; hushed();
     view.reset(run, run.cx / FP, pose); title.classList.toggle('is-off', !pose);
   }
@@ -172,7 +172,9 @@ export function createStage(app, o = {}) {
     if (o.show === 'labels') { if (first || (t && t % 300 === 0)) { const i = Math.floor(t / 300) % 3; if (!i) teach.begin(); run.count = run.peak = o.count || 90; if (i === 2) thing(STEEL, ROCK_LANES[2]); else crowd(i ? ROGUES : BLOB, 60, 26000, i ? 0 : -1500); } run.sf = 9; return; }
     // (the button: full again a second after each RAMPAGE)
     const p = o.at || ['ready', 'dim', 'pink'][Math.floor(t / 260) % 3]; run.ac = p === 'dim' ? 1 : 0; run.ae = p === 'dim' ? run.y + 4000 : 0; if (raging(run) || run.rt > 0) was2 = t; if (first || (run.rg < RG.need && !run.rt && t - was2 > 60)) { run.rg = RG.need; run.rn = 0; run.x2 = 1; }
-    if (p === 'dim' || p === 'ready') { run.things = []; return; } if (!any) { run.count = run.peak = o.count || 200; crowd(kind || ROGUES, 340, first ? 15500 : 24000); }
+    if (p === 'ready') { run.things = []; return; }
+    if (p === 'dim') { run.things = run.things.filter(T => T.k === STEEL); run.sf = 9; if (first || t % 66 === 0) { const L = ROCK_LANES, i = Math.floor(t / 66) % 2 * 2; for (const f of first ? [9000, 17500, 26000] : [26000]) for (const q of [0, 1]) thing(STEEL, L[(i + (f === 17500 ? 2 : 0)) % 4 + q], {}, f); } return; }   // (what it waits for is on the road)
+    if (!any) { run.count = run.peak = o.count || 200; crowd(kind || ROGUES, 340, first ? 15500 : 24000); }
   }
   function parade(first = false) {
     if (['rampage', 'crowd', 'spikes', 'labels'].includes(o.show)) { run.rows = []; if (first) { run.things = []; paradeN = was2 = 0; run.count = run.peak = o.count || 200; run.sp = run.spT = 0; } newer(first); return; }
@@ -462,7 +464,8 @@ export function createStage(app, o = {}) {
     }, resume, stand, relabel, shown: () => shown, paused: () => paused, waiting: () => !!wait0, note, drop, keep: gone, gl: () => ({ ...GL }), arrivals: A,
     el, get view() { return view; }, ready, setZone, begin, reset, run: () => run, state: () => state, info: () => ({ ...view.info(), state, count: run && run.count, gate: run && run.gate, gun: run && run.gun, special: run && run.sp, zone, score: run && scoreOf(run), t: run && run.t, x: run && run.cx / FP }),
     /** the lab's: stop / go on · `n` ticks at once (nothing drawn but the last) · the thumb asks for `x` units, pressed `p` past the rail */
-    rage, tap() { tapT = KEEP_TICKS; }, hold(v = true) { hold = v; if (v) { cue(CUES.STILL); ears.danger.still(); } else last = 0; }, ask(x) { want = x; }, press(p) { push = p; },
+    rage, tap() { tapT = KEEP_TICKS; }, hands(v, way = o.auto) { hands = v; if (!v) thumb = null; o.auto = way; },   // (the tests': does the one who steers press too · how he steers)
+    hold(v = true) { hold = v; if (v) { cue(CUES.STILL); ears.danger.still(); } else last = 0; }, ask(x) { want = x; }, press(p) { push = p; },
     skip(n) { for (let i = 0; i < n; i++) advance(DT + 1e-9, i < n - 1); }, draw(ms = 0) { advance(ms / 1000); },
     meter: { start() { M.n = 0; M.on = true; }, stop() { M.on = false; const a = [...M.a.subarray(0, M.n)], s = a.reduce((x, y) => x + y, 0); return { frames: M.n, fps: 1000 * M.n / s, p50: quantile(a, 0.5), p95: quantile(a, 0.95), over20: 100 * a.filter(x => x > 20).length / Math.max(1, a.length), max: Math.max(0, ...a), tier: view.info().tier }; } },
     dispose() { dead = true; clearTimeout(countT); clearTimeout(GL.t); watchGL(false); window.removeEventListener('pagehide', gone); for (const n of [place, mendW, lastW, sum, leftBox]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); A.dispose(); for (const p of [o.load, L.p]) if (p) p.off(); card.dispose(); view.dispose(); el.remove(); },
