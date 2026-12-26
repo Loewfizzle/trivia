@@ -1129,7 +1129,9 @@ in the letters; no pill, no badge, no gold). THE SERVER works the order out ONCE
 reported there too) — and serves ONLY the ORDER (never the counts) inside the cached GET `/api/admin?live=1` the city already reads
 (`{ …, order }` — THE CITY'S IDLE POLLS: no new poll); the phone keeps it (`localStorage nd:gorder`, harbor/remote.js); the same for everyone;
 the config's order is the fallback when it can't be read. The module loads lazily on the sheet's tap (never the boot graph).
-`tests/game-order.test.mjs`.
+**THE 7-DAY HOLD (Dec 26):** a row's `topUntil` (`config.js`, a streak day, 'YYYY-MM-DD', counted) holds a game that is not NEW right under the NEW ones through that day, with no NEW line
+(`game-order.js#isHeld`): the NEW games, the held ones, then popularity, with no served order too. From the next day the field does nothing; nothing is cleaned up by hand. COAST CLEAR any
+time: '2027-01-01'. `tests/game-order.test.mjs`, `tests/ccsolo-golive.test.mjs`.
 
 ## THE STREAK FLAME — THE PINK TUBE (CITY H2, Nov 18 — the owner's pick A — Downloads/NEON/city-h2/refs/streak-flame-options.png)
 `js/progress/flame-art.js` is TWO tube strokes only: the OUTER flame in the house pink (#ff6fc8) + ONE INNER TONGUE warm white-hot (#fff0b0). NIGHT

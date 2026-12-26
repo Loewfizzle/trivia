@@ -2,7 +2,7 @@
 import { setErrorContext, markScreen, countQuiet, reportError } from './errlog.js';   // first: errors from phones (it also sees errors while the app boots)
 import { installTapWatch } from './ui/tapwatch.js';   // (CITY FIXES: THE TAP WATCH — a lost first tap → /admin, + THE RESCUE)
 import { h, $ } from './ui/dom.js';
-import { watchLayers, layersOpen } from './ui/layers.js';
+import { watchLayers, layersOpen, closeAll } from './ui/layers.js';
 import { toast } from './ui/toast.js';
 import { APP_NAME, GAMES, DAILIES, gameRow } from './config.js';
 import { state, setState, subscribe } from './store.js';
@@ -344,6 +344,8 @@ function render(st0) {
   if (current && current.key === key) { try { current.screen.update && current.screen.update(st); } catch (e) { console.warn('update', key, e); reportError(e, 'screen update'); } return; }   // (THE FIX PASS — P8)
   const old = current;
   const el = h('section.screen');
+  // (a phone too slow for the start's walk never saw room-city.js#startFx close the sheets: the PLAY list lay over the running game)
+  if (old && key.startsWith('game:') && !/^(boot$|game:)/.test(old.key)) closeAll();
   let screen = makeScreen(key);
   current = { key, screen, el };
   stage.append(el);

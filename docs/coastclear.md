@@ -473,9 +473,16 @@ press itself was part of the wait.
   jump on when its beam lands.
 - **THE OWNER'S DIG READOUT is gone** (`.cc-diag`, `diagLine`, `DIAG_N`): it lay on the first row. Server-Timing, `timed()`, `taps()`, the ping and the server's `owner` flag stay.
 
-## ANY TIME (Dec 26 2026 — `ccsolo`; Ben's decisions: docs/games/plan.md "COAST CLEAR ANY TIME"; the pass: docs/games/passes/coastclear-anytime.md)
+## ANY TIME (Dec 26 2026 — `ccsolo`; Ben's decisions: docs/games/plan.md "COAST CLEAR ANY TIME"; the passes: docs/games/passes/coastclear-anytime.md · docs/games/passes/coastclear-switchon.md)
 
-The daily's game, alone, any time, from the games list, in three levels. **HIDDEN: Ben's phone only** (`playable: false, preview: true`, like BOT BLITZ). The switch-on is a pass of its own.
+The daily's game, alone, any time, from the games list, in three levels. **LIVE for everyone since Dec 26** (built hidden the same day).
+
+- **One icon, the daily's:** the ticket's green lighthouse. The four paths live once, in `core/marks.js#lighthouse` (in the ticket's 24 box); `daily/ticket-art.js` draws them as they are, the
+  mark takes them into the 100 box (`marks.js#absPath`), its tube 5.5 wide so the lantern stays open. The PLAY list, the pop-up's tile, the HOW TO PLAY tab: `#9cff7a`, on a dark ground by
+  day too, so the ticket's day green is not needed there. The sign at the start is pink, like every game's.
+- **Its place in PLAY:** `config.js` `topUntil` holds it right under the NEW games for 7 streak days, then popularity decides (docs/progression.md "THE GAMES LIST ORDER"). No NEW tag, no `live`
+  day, so it is never on the roof board. Its city sign is held (`harbor-neon.js#SIGN_HOLD`) until the city chat builds it together with BORDERLINE's.
+- **Solo only:** never on a room's list, no votes, not counted in the title's N PARTY GAMES, no leaderboard, no weekly goal.
 
 - **A game of its own beside the daily.** The id is `ccsolo`, shown as COAST CLEAR — never `coastclear`: the daily's cards and records hang on that one. `js/games/ccsolo/` is thin: it mounts
   the daily's own view (`coastclear/view.js`) with its own judge and `state.any` (the level, the beacons' key, the hint, the end screen's lines and buttons). No second stylesheet
@@ -497,7 +504,7 @@ The daily's game, alone, any time, from the games list, in three levels. **HIDDE
 - **The phone keeps** (`ccsolo/keep.js`): the run that is on (`cca:run`: seed, start, ticket, moves), its beacons, the bests it was last told. A reload goes on with those and never asks for a second start
   (the server refuses one after 15 s). No pause: the clock runs on.
 - **The end screen**: PLAY AGAIN (the same room, at once) and BACK TO LEVELS (the city, the pop-up open). Both lines stay blank with their space kept while the server is asked; NO SIGNAL only after 6 s.
-- **Tests**: `tests/ccsolo.test.mjs`, `tests/integration/ccsolo-server.test.mjs`, `tests/integration/e2e-ccsolo.mjs` (71 checks in five scenes: `levels, expert, reload, lost, daily`; `--only`, `--cpu`;
+- **Tests**: `tests/ccsolo.test.mjs`, `tests/ccsolo-golive.test.mjs` (the lighthouse, the 7 days, the lists), `tests/integration/ccsolo-server.test.mjs`, `tests/integration/e2e-ccsolo.mjs` (78 checks in six scenes, every phone a plain player's: `levels, expert, reload, lost, daily, slow`; `--only`, `--cpu`;
   `--only=look` = every screen at five sizes, day and night, 53 checks). The server needs `DAILY_TEST=1 DAILY_TEST_PAIR=off` for the `daily` scene.
 
 ## THE RULES FROM CLAUDE.md (moved Nov 13)

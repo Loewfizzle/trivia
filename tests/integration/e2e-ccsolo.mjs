@@ -4,8 +4,9 @@
 //   reload   NORMAL, a reload after 60 s: the same harbor, beacons + clock, one start only · a caught run that counts · a reload on the end screen
 //   lost     no signal at the finish: the time at once, NO SIGNAL only after 6 s · BACK TO LEVELS · the signal back: paid ONCE, the best kept · the server refuses: NOT COUNTED
 //   daily    THE DAILY MUST NOT MOVE: half a daily, one any-time run, back to the daily: its board, its beacons, its 18 lights, its own end (SHARE + NEXT HARBOR)
+//   slow     a phone that comes up after the start's walk is over: the PLAY list never lies over the running game (this game and PRISM DROP)
 //   Not one /api/daily call in a whole any-time run (every scene). The server: DAILY_TEST=1 DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu
-//   node tests/integration/e2e-ccsolo.mjs "<chromium>" [outDir] [--only=levels,expert,reload,lost,daily] [--cpu=4]      (E2E_BASE · E2E_DB = other ports)
+//   node tests/integration/e2e-ccsolo.mjs "<chromium>" [outDir] [--only=levels,expert,reload,lost,daily,slow] [--cpu=4]      (E2E_BASE · E2E_DB = other ports)
 //   look     (--only=look, never part of the plain run) every screen at 375 × 667, 375 × 548, 390, 430 + 1440 × 900 by day + night, the longest lines: PNGs + nothing cut off, nothing overlapping
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
@@ -22,7 +23,7 @@ const BASE = process.env.E2E_BASE || 'http://localhost:5173', DB = process.env.E
 if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(DB)) throw new Error('the emulator only');
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= new URL(DB).host; process.env.GCLOUD_PROJECT ||= 'demo-arcade';   // (the daily scene makes the day's board)
 const argv = process.argv.slice(2), OUT = argv.slice(1).find(a => !a.startsWith('--')) || null, flag = k => (argv.find(a => a.startsWith(`--${k}=`)) || '').split('=')[1] || '';
-const PLAN = { levels: 29, expert: 13, reload: 12, lost: 13, daily: 7, look: 53 }, only = flag('only') ? flag('only').split(',') : Object.keys(PLAN).filter(k => k !== 'look'), CPU = Number(flag('cpu')) || 1,
+const PLAN = { levels: 29, expert: 13, reload: 12, lost: 13, daily: 7, slow: 4, look: 53 }, only = flag('only') ? flag('only').split(',') : Object.keys(PLAN).filter(k => k !== 'look'), CPU = Number(flag('cpu')) || 1,
   SLOW = argv.includes('--one') ? 5 : 1;   // (--one: the run is held to ONE processor core — one scene at a time, and a page may take five times as long to come up; no check changes)
 if (OUT) mkdirSync(OUT, { recursive: true });
 const dbGet = path => fetch(`${DB}/${path}.json?${NS}`, { headers: AUTH }).then(r => r.json()), dbPut = (path, v) => fetch(`${DB}/${path}.json?${NS}`, { method: 'PUT', headers: AUTH, body: JSON.stringify(v) }).then(r => r.json());
@@ -162,6 +163,15 @@ const scene = {
     const s = await stats(P.pid), names = JSON.stringify([s.ac || {}, s.it || {}]); ok(!/lighthouse|ghost/i.test(names), 'no LIGHTHOUSE, no GHOST RUN'); await page(); const z = await look(); ok(JSON.stringify(z) === JSON.stringify(a), 'back to the daily: its board + its beacons as they were');
     await P.ev(`${C}.setMode('dig')`); const day = await P.ev(`import('/js/core/streak.js').then(m => m.streakDay(Date.now()))`); const { buildBoard } = await import('../../api/_lib/cc-board.js'), { dailySecret } = await import('../../api/_lib/daily-secret.js'), D = buildBoard(day, await dailySecret(day)).board; for (const m of movesOf(D).moves) if (!(await P.ev(`${C}.view().open.some(x => x[0] === ${m.slice(1)})`)) && !(await P.st()).done) { if ((await P.ev(`${C}.buoys().includes(${m.slice(1)})`))) { await P.ev(`${C}.setMode('buoy')`); await P.ev(`${C}.tap(${m.slice(1)})`); await P.ev(`${C}.setMode('dig')`); } await P.dig(Number(m.slice(1))); }
     await P.end(); const E = await P.ev("({ keys: [...document.querySelectorAll('.cc-end-keys button')].map(e => e.innerText.replace(/\\s+/g, ' ')), any: !!document.querySelector('.cc-end.is-any, .cc-end-best'), next: !!document.querySelector('.cc-end-next') })"); ok(/SHARE/.test(E.keys.join()) && /THE DAILIES/.test(E.keys.join()) && E.next && !E.any, `the daily's own end: ${E.keys.join(' · ')} + NEXT HARBOR`); await P.shot('daily-end'); await P.close();
+  },
+  async slow() {
+    for (const [g, sel] of [['ccsolo', '[data-mode="easy"]'], ['prism', '[data-act="solo"]']]) {
+      const P = await phone(g === 'prism' ? 'SLOP' : 'SLOC'); await P.tap('.nd-tab-play', 15000); await P.waitFor(`!!document.querySelector('.nd-shelf-sheet.is-in .nd-shelf-row[data-game="${g}"]')`, 15000); await sleep(400); await P.tap(`.nd-shelf-row[data-game="${g}"]`); await P.waitFor(`!!document.querySelector('.nd-card ${sel}')`, 15000); await sleep(400);
+      // (the start's stamp reaches this phone and its clock is 8 s on in the same moment: the whole walk is over before the city draws again)
+      await P.ev(`(() => { const s = ${S}, real = Date.now.bind(Date); let v = s.meta, done = false; Object.defineProperty(s, 'meta', { configurable: true, enumerable: true, get: () => v, set(x) { if (x && x.go && !done) { done = true; window.__late = true; Date.now = () => real() + 8000; } v = x; } }); })()`);
+      await P.tap(`.nd-card ${sel}`); ok(await P.waitFor(`window.__late === true && ${S}.game && ${S}.game.id === '${g}' && !!document.querySelector('.screen:not(.screen-out)') && !document.querySelector('.rc-going') && ${S}.meta.status === 'playing'`, 40000), `${g}: started, the walk missed`); await sleep(2500);
+      const open = await P.ev("[...document.querySelectorAll('.sh:not(.is-out)')].map(x => x.innerText.slice(0, 20).replace(/\\s+/g, ' '))"); ok(open.length === 0, `${g}: no sheet over the running game (${open.join(' | ')})`); await P.close();
+    }
   },
 };
 let died = null; const t0 = Date.now();

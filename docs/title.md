@@ -172,8 +172,8 @@ the street outside: the district, the sign over the door.
 - **Preview:** `&force=lightning,geese,swifts,pigeons,heron,train,steam,rush,eclipse,freeze` (+ `&wx=` above).
 
 ## The title, Oct 2026 redesign: the city is the showcase
-- **No game row.** Under the tagline, one line: `N PARTY GAMES · ONE PHONE EACH` (N = the playable games in `GAMES`, so it
-  updates itself). The city's billboards (bigger now) cycle the game art; **tapping one opens that game's HOW TO PLAY**.
+- **No game row.** Under the tagline, one line: `N PARTY GAMES · ONE PHONE EACH` (N = the playable games in `GAMES` that friends can
+  play together: a SOLO_ONLY game is not counted; it updates itself). The city's billboards (bigger now) cycle the game art; **tapping one opens that game's HOW TO PLAY**.
 - **The dock:** THE NEON RING (below) — it replaced the HOST / JOIN pills, the links and the welcome line (Oct 19, 2026).
 - **At rest:** after 10 s without a touch the menu, the tagline, the explainer and the corner buttons fade out (1.8 s),
   leaving the sign and the living city. Any touch brings them back and presses nothing (the waking tap is swallowed); on

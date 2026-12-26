@@ -1,8 +1,8 @@
 # NEON SPEAKEASY — developer guide
 
-Mobile-first multiplayer party games (2–8 players, one phone each). Eighteen games, **EIGHT PLAYABLE**: PRISM DROP, OVERCLOCK, HOLD'EM, JAYWALK, HIGH RISE, FREEFALL, SIDEWAYS, BORDERLINE
+Mobile-first multiplayer party games (2–8 players, one phone each). Nineteen games, **NINE PLAYABLE**: PRISM DROP, OVERCLOCK, HOLD'EM, JAYWALK, HIGH RISE, FREEFALL, SIDEWAYS, BORDERLINE, COAST CLEAR (solo)
 (`js/config.js` GAMES[].playable is the one switch — ten are FROZEN (`config.js#FROZEN_IDS`, never loaded — docs/cartridge.md "THE FROZEN
-CONTRACT"), code + data + rules kept; JAYWALK live since Nov 17, HIGH RISE Nov 20, FREEFALL Nov 28, SIDEWAYS Dec 6, BORDERLINE Dec 26). Five DAILY-ONLY games (THE PASSWORD, COAST CLEAR, THE DROP — PRISM DROP's, its row OFF — + GLOW WORDS, live since Dec 10, + BREACH from Dec 21) live in `config.js#DAILIES`, never GAMES.
+CONTRACT"), code + data + rules kept; JAYWALK live since Nov 17, HIGH RISE Nov 20, FREEFALL Nov 28, SIDEWAYS Dec 6, BORDERLINE + COAST CLEAR Dec 26). Five DAILY-ONLY games (THE PASSWORD, COAST CLEAR, THE DROP — PRISM DROP's, its row OFF — + GLOW WORDS, live since Dec 10, + BREACH from Dec 21) live in `config.js#DAILIES`, never GAMES.
 **CITY 2.0 — THE HARBOR — IS THE ONLY CITY** (City 1.0 deleted Nov 5; its code at the tag `city-1.0-final`). Static site on Vercel
 (**neonspeakeasy.com**) + Firebase Realtime Database + Anonymous Auth + eight Vercel functions in `/api` (profiles, server-checked results +
 HOLD'EM's dealer, THE BOARD, admin, errors, the dailies, the weather, the clock). In code the city is still "the district" (`nd-` prefix,
@@ -29,7 +29,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/launch.md` | **THE LAUNCH** (NO RESET — THE RESET MORNING cancelled Nov 21, FOUNDING MEMBER) + **THE PRIVATE FLIP** — the owner's steps; the edge cache |
 | `docs/profiles.md` | profiles, keys, FRIENDS, passkeys, `/api`, result reporting, THE BOARD, `/board`, `/admin`, the Vercel setup |
 | `docs/chat.md` · `docs/content.md` | room chat · adding questions / puzzles / words to any bank |
-| `docs/overclock.md` · `docs/prism.md` · `docs/holdem.md` | three of the six playable games (read before a pass on one) |
+| `docs/overclock.md` · `docs/prism.md` · `docs/holdem.md` | three playable games (read before a pass) |
 | `docs/jaywalk.md` | **JAYWALK**: the engine, the replay + the proof node, THE SOLO GAME + its anti-cheat, THE LAB (/jaywalk-lab), THE DAILY |
 | `docs/highrise.md` | **HIGH RISE** (LIVE since Nov 20 — the rules, the looks, THE MATCH, THE SWITCH ON, THE POSTER; every pass indexed there) |
 | `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), THE HOLD + /admin's HELD LIST; every pass indexed there) |
@@ -159,7 +159,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - HIGH RISE — THE TWISTS (a twist = its OWN rule row, never TALLEST TOWER) · A HOLD IS NEVER AN UNDO (`held.js#markProblem`) → docs/highrise.md "(moved Dec 20 — CITY PASS 3)".
 - THE DAILIES: a daily = its cartridge + ONE row in `config.js#DAILIES`; THE SERVER JUDGES every guess; `core/daily-points.js` (every curve) = a dailies-chat pass ONLY (a game's pass → OPEN FOR BEN; its top line) → docs/progression.md + docs/glow.md "(moved Dec 16 — THE TRIM)".
 - COAST CLEAR — THE RADAR (Dec 21): THE SQUARE RULE (no square / gap under the code before — the painting gives, `fit.js`) · the board DRAWN on one canvas (zero layout + zero decode in play) → docs/coastclear.md "THE RADAR".
-- COAST CLEAR ANY TIME = `ccsolo` (Dec 26): HIDDEN, solo; never the daily's id, never `/api/daily`; `NO_ROOM_SETTINGS` → docs/coastclear.md "ANY TIME".
+- COAST CLEAR ANY TIME = `ccsolo`: LIVE, solo only; never the daily's id, never `/api/daily`; one lighthouse with the ticket → docs/coastclear.md "ANY TIME".
 - GLOW WORDS — THE PAD MACHINE (Dec 21): THE PAD RULE (no pad / gap under the code before — the painting gives, `glow/fit.js`) · every live part a canvas (zero layout + zero decode in play) · the sounds synthesized → docs/glow.md "THE PAD MACHINE".
 - NOTHING CUT OFF (Dec 24): a painted daily is laid out only in the height the phone SHOWS (`js/daily/foot.js`), never by `screen.height` / 100lvh → docs/coastclear.md "THE SHORT PAGE".
 - BREACH — THE SECRET FILES (SEALED — never in the repo or the site) + THE SEED SPACES (`engine.js#dailySeedOf`) → docs/breach.md "(moved Dec 20 — CITY PASS 3)".
