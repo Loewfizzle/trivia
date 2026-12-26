@@ -416,13 +416,16 @@ export function playSolo(gameId, { settings = null } = {}) {   // (PD-6: setting
   return p;
 }
 const until = (fn, ms) => new Promise(res => { if (fn()) { res(true); return; } let off = null; const t = setTimeout(() => { if (off) off(); res(false); }, ms); off = subscribe(() => { if (fn()) { clearTimeout(t); if (off) off(); res(true); } }); });
+/** the cartridge whose picture went up at the tap, until its match is here (P4E): there is no lobby on the way, so no lobby song either (app.js) */
+let tapped = null;
+export const tapMod = () => tapped;
 async function playSoloNow(gameId, settings) {
   globalThis.__nsHandoff = { at: performance.now(), why: `solo ${gameId}` };   // (THE SCHOOL-BOOK FIX — THE HAND-OFF)
   const prof = loadProfile();
   if (!prof || !prof.name) { setState({ view: 'setup', setupMode: 'solo', setupGame: gameId, setupSolo: settings || null }); return false; }   // (PD-6: the button's mode rides along)
   if (!isPlayable(gameId)) { toast('COMING SOON', 'info'); return false; }
   if (state.code && !isSoloMeta(state.meta)) { toast('You’re in a room — the host picks the game', 'info'); return false; }
-  const mod0 = GAME_MODULES[gameId], tap = mod0 && mod0.atTap ? mod0.atTap() : null; if (tap) closeAll();   // (BOT BLITZ P4E: a cartridge that is here already may put its own first picture up at the tap)
+  const mod0 = GAME_MODULES[gameId], tap = mod0 && mod0.atTap ? mod0.atTap() : null; if (tap) { tapped = mod0; closeAll(); }   // (BOT BLITZ P4E: a cartridge that is here already may put its own first picture up at the tap)
   let good = false;
   try {
     lazyImport(import('./games/preload.js'), './games/preload.js', import.meta.url).then(P => P.wireGame(gameId)).catch(() => {});   // (the cartridge's graph, at once)
@@ -449,7 +452,7 @@ async function playSoloNow(gameId, settings) {
     if (state.code && isSoloMeta(state.meta)) await leaveRoom().catch(() => {});
     toast(/network/i.test(String(e && e.message)) ? 'COULDN’T START — CHECK YOUR CONNECTION' : String((e && e.message) || 'COULDN’T START'), 'err');
     return false;
-  } finally { if (tap) { if (good) tap.on(); else tap.off(); } }
+  } finally { tapped = null; if (tap) { if (good) tap.on(); else tap.off(); } }
 }
 // (PLAY NOW — the podium's foot in a solo room (ui/final.js — a lazy chunk: it reads THIS hub, never a new export — THE STALE-MODULE RULE):
 //  PLAY AGAIN = the same game + settings, THE SOLO START again · BACK TO THE CITY = the solo room closed like a QUIT, the walk back out)

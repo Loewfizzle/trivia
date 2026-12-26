@@ -107,7 +107,7 @@ test('THE PICTURE OF THE TAP has one owner: the stage built ahead, or the match 
   assert.match(code('js/games/botblitz/loading.js'), /take\(\) \{ const p = tap\.pic; tap\.pic = null; return p; \}/);
   const s = code('js/games/botblitz/screen.js'), i = code('js/games/botblitz/index.js');
   assert.match(i, /L\.tap\.pic = P; L\.tap\.at = at;/); assert.match(s, /const pic = tap\.take\(\); if \(!pic\) return null; if \(up\) \{ pic\.off\(\); return null; \}/, 'the stage ahead'); assert.match(s, /mine = tap\.take\(\); up\+\+;/, 'the match'); assert.match(s, /if \(had && mine\) mine\.off\(\);/); assert.match(s, /load: mine \|\| createLoading\(app\)/);
-  assert.match(read('js/host.js'), /mod0\.atTap\(\) : null; if \(tap\) closeAll\(\);/, 'the shelf + the card close at the tap');
+  assert.match(read('js/host.js'), /if \(tap\) \{ tapped = mod0; closeAll\(\); \}/, 'the shelf + the card close at the tap');
 });
 
 test('THE TAP ON PLAY NOW: THE BOARD’s rows push the button up under the finger → for half a second its old place still counts, then never again', async () => {
@@ -115,4 +115,11 @@ test('THE TAP ON PLAY NOW: THE BOARD’s rows push the button up under the finge
   assert.ok(stood(195, 549, r, tall, 646, 1100)); assert.ok(stood(195, 549, r, tall, 646, 1000 + JUMP_MS)); assert.ok(!stood(195, 549, r, tall, 646, 1001 + JUMP_MS), 'too late');
   assert.ok(!stood(195, 500, r, tall, 646, 1100), 'on the button itself: the button’s own tap'); assert.ok(!stood(195, 590, r, tall, 646, 1100)); assert.ok(!stood(10, 549, r, tall, 646, 1100)); assert.ok(!stood(195, 549, r, [], 646, 1100)); assert.ok(!stood(195, 549, r, [[1000, 700]], 646, 1100), 'a card that shrank');
   assert.match(read('js/games/botblitz/index.js'), /ahead\(\) \{ tap\(\);/); assert.ok(!/card-tap/.test(read('js/screens/title-taps.js')), 'no other game’s card');
+});
+
+test('NO HITCH LATER: no lobby song is fetched on the way into the game (nobody would hear it, it lands whole in the run), the rules run once unseen before the touch', () => {
+  const app = read('js/app.js'), host = read('js/host.js'), s = read('js/games/botblitz/stage.js');
+  assert.match(app, /moodOn\(\) && lob && !run && !tapMod\(\), lob\)/); assert.match(app, /const T = st\.code && tapMod\(\), \[track, fallback\] = T && T\.musicFor \? T\.musicFor\(st\.game \|\| \{\}\) : musicFor\(st\)/);
+  assert.match(host, /if \(tap\) \{ tapped = mod0; closeAll\(\); \}/, 'only a cartridge with its own picture at the tap: every other game as before'); assert.match(host, /\} finally \{ tapped = null; if \(tap\)/, 'never left standing');
+  assert.match(s, /createRun\(\{ \.\.\.born, seed: 'rehearsal' \}\)/); assert.match(s, /leader\(\), lit, dry\]\)/);
 });

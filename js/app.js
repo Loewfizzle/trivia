@@ -9,7 +9,7 @@ import { state, setState, subscribe } from './store.js';
 import { initFirebase, isConfigured, serverNow, lineInfo } from './firebase.js';
 import { inviteCode, watchDuplicateTabs, slot, loadSession } from './identity.js';
 import { resumeSession, armPresence, roomExists, soloRejoin, leaveRoom, exitRoom, runHoldDone } from './room.js';
-import { startHostLoop, movedByMe } from './host.js';
+import { startHostLoop, movedByMe, tapMod } from './host.js';
 import { keepAwake } from './wakelock.js';
 import { GAME_MODULES, GAME_IDS, loadGame, metaOf } from './games/registry.js';
 import { lookLockOf } from './games/cartridge.js';
@@ -207,7 +207,7 @@ cityShown().then(() => { cityUpAt = performance.now(); });
 function musicTick() {
   // (TWO SONGS AT ONCE — docs/audio.md: a daily RUN rests both synced players; the host's duty to the room's queue goes on — the third argument)
   const run = inDailyRun(state);
-  const was = lobbySynced, wasP = partySynced; const lob = inLobby(state) && state.ready; lobbySynced = lobbyMusicTick(state, moodOn() && lob && !run, lob);
+  const was = lobbySynced, wasP = partySynced; const lob = inLobby(state) && state.ready; lobbySynced = lobbyMusicTick(state, moodOn() && lob && !run && !tapMod(), lob);
   // NIGHT-C — THE PARTY SONG IN SYNC (audio/party-music.js): City 2.0's menus outside a room, the PARTY mood — the party's timeline on the
   // server clock (a legendary's tape stop holds it on this phone's own player: the city clock's musicHold)
   const cc = cityClock();
@@ -324,7 +324,7 @@ function render(st0) {
   if (!(st.ready && st.code && !st.meta)) { clearTimeout(deadT); deadT = 0; } else if (!deadT) deadT = setTimeout(() => { deadT = 0; if (state.ready && state.code && !state.meta) dead(); }, UPLINK_WAIT_MS);
   // (TWO SONGS AT ONCE: a synced player still sounding stops NOW, not at the next tick)
   if (inDailyRun(st)) { if (partySynced) partySynced = partyMusicTick(false, false, false); if (lobbySynced) lobbySynced = lobbyMusicTick(st, false, false); }
-  if (st.ready || !st.code) { const [track, fallback] = musicFor(st); playMusic(track, fallback); }
+  if (st.ready || !st.code) { const T = st.code && tapMod(), [track, fallback] = T && T.musicFor ? T.musicFor(st.game || {}) : musicFor(st); playMusic(track, fallback); }
   // theme follows the active game
   const theme = roomGameOn(st) ? (GAMES.find(g => g.id === st.game.id) || {}).theme : '';
   document.body.dataset.theme = theme || (dailyOn(st) && st.daily.v === 'run' ? st.daily.id : '') || '';   // (DM2: a daily run wears its game's theme)

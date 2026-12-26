@@ -405,13 +405,15 @@ export function createStage(app, o = {}) {
     const s0 = A.short(from); if (!s0 || !L.p) return; let most = s0; L.p.hold(() => { const s = A.short(from); most = Math.max(most, s); return 1 - s / most; });
     while (!dead && A.short(from) > 0) { await wait(100); L.p.tick(); }
   }
+  /** THE RULES ONCE, UNSEEN: a few seconds of a course nobody plays, in small bites while the shaders compile. The touch then finds them warm (cold they cost it a frame) */
+  async function rehearse() { const r = createRun({ ...born, seed: 'rehearsal' }); for (let k = 0; k < 6 && !dead; k++) { await wait(0); for (let i = 0; i < 40; i++) { steer(r, 0); step(r); } } }
   const ready = (async () => {
     if (o.first && o.first.run) walk(o.first.run);
     const F0 = beginOf(), P0 = L.p, off = P0 ? feed.on(() => { P0.set('files', feed.share(startFiles(ZONES[F0.zone].sky))); P0.news(); }) : null; if (P0) P0.set('files', feed.share(startFiles(ZONES[F0.zone].sky)));
     if (P0) P0.set('code', 1);
     const lit = view.compile(k => { if (P0) P0.set('shaders', k * 0.85); });
-    await files(F0.zone); if (dead) return; if (off) off(); A.go(F0);
-    await Promise.all([setZone(F0.zone), leader(), lit]); for (let i = 0; i < 60 && !view.ready(); i++) await wait(50);
+    const dry = rehearse(); await files(F0.zone); if (dead) return; if (off) off(); A.go(F0);
+    await Promise.all([setZone(F0.zone), leader(), lit, dry]); for (let i = 0; i < 60 && !view.ready(); i++) await wait(50);
     if (dead) return;
     for (const w of [big.boss, big.chance]) { w.classList.add('is-dry'); setTimeout(() => w.classList.remove('is-dry'), 900); }   // (P4D: their entrance once, unseen: css)
     await view.warm(); if (dead) return; await card.warm(); if (dead) return; if (P0) P0.set('shaders', 1);
