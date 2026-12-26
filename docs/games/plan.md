@@ -2654,6 +2654,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **THE SCOREBOARD** is a plain list with the winner's name big; no globe scoreboard (replaces "the big-globe scoreboard").
 - **LEVELS + STREAK (2B):** matches only, by the number of questions; solo and STUDY count for nothing.
 - **ORDER** (replaces the one above): 2A · the daily goes live · 2B · OPTIONS 3 (THE 50 STATES) = the last pass.
+- **MULTIPLAYER 2A: built, reviewed by the team (Ben, Dec 25).** EVERYTHING is built by the end of Sat Dec 26: 2B (this), then OPTIONS 3 (THE 50 STATES) = the last pass; 2B does not wait for Monday. If Saturday runs late, OPTIONS 3 moves to Monday after noon.
+- **LEVELS + STREAK (Ben, Dec 25; replaces "by the number of questions"):** matches only, and every match pays the same as the other games' matches, short rounds too. Solo and STUDY count for nothing.
+- **THE DAILY's NAME FIX** (names never on an offered country) comes on Monday after noon, with its own list made anew: not in 2B.
+- **NO LEADERBOARD, ever.**
+- **BORDERLINE's FACE ON THE SPEAKEASY ROOF BOARD (Ben, Dec 25):** BORDER with LINE under it, the O in BORDER is the globe, as big as the board allows. It comes in the same push as going live; the skyline sign stays the city chat's.
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
