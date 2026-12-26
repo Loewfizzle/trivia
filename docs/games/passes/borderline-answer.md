@@ -1,0 +1,28 @@
+# BORDERLINE — THE ANSWER: CHANGE IT, AND A PHONE THAT NEVER STANDS STILL (Dec 26, 2026)
+
+**RE-PUBLISH: YES** (Downloads\NEON\database.rules.dec26-borderline-answer.json). Until then a match works as it did: one tap is the answer.
+The game's doc: docs/borderline.md ("A MATCH", "WHAT A MATCH PAYS", "THE END SCREEN", "THE LAB"). The owner's decisions: docs/games/plan.md "BORDERLINE". Why: the first real match round a table (Dec 25): nobody could change an answer after a tap, and one phone stood still for about 30 s without a word.
+
+## What was built
+- **CHANGE YOUR ANSWER**, in a match only: tap another button, as often as you like, until everybody is in; then 1.5 s more, "Last chance to change", while the picked button's frame runs down once, in step on every phone (`allIn`). What is in the seal last counts. The five states, solo, STUDY and the daily: as before.
+- **ITS LINE HAS ITS OWN PLACE**, 4 pt over the small line: "What's the capital of" stays readable while you wait. Nothing on the map moves for it.
+- **A LINE THAT DIES**: a match's phone finds out by itself (4 s without its own pick confirmed, or an overdue state AND an unanswered test write), says "Reconnecting…", dials again, lands where the match is, and says "You're back" or what did not arrive. Counted as `line-dead` for /admin.
+- **A MAP THAT DOES NOT COME** is asked for again after 8 s; "Loading the map…" (the daily's maps too: `maps.js`).
+- **THE BUTTONS** of solo's end and STUDY's finish are every other game's: one bar, the quiet link under it (`end-foot.js`).
+- **PAY**: in a match of two the one who stays is paid once the friend gave one real answer.
+- **THE TAGS' LINE** ends in a 6 pt dot well inside the picked state, clear of names, never through one.
+- **THE RING** for very thin countries, the daily too: Gambia (East Timor on the widest phone).
+- Second place's time comes with the rest after a tap or a refresh; HOW TO PLAY says how XP is earned, how to open the Northeast, how to change an answer.
+
+## The rules (two changes, nothing else)
+- `seal/{CODE}/bl/{match}/{k}/{uid}`: its owner may write again while the question is open; the five states (k = 10) once. `at` must be the server's now, or somebody could change his answer and keep his first time.
+- `seal/{CODE}`: the host may not delete it while a `borderline` match runs (OVERCLOCK's rule). The clean-up between games, the way back to the lobby and a closed room go through as before.
+- A change writes the seal ALONE: with the write-once mark in the same write the rules refuse all of it.
+
+## A fault found on the way, older than this pass
+A phone that landed in a running match (a refresh, a late joiner) stopped asking for the maps it lacked: one lost file and it stood on "Loading" for the rest of that question. It goes on asking now (`stage.js`).
+
+## Traps
+- `goOffline()` in a test is no longer a phone that is gone: the page finds its line dead and dials again. The tests cut the line inside the page (`e2e-borderline-match.mjs#wire`).
+- The database client applies its own writes at once: a cut host sees its own match go on. Only what the server confirms counts.
+- A state can lie under the names altogether (seven wrong answers round West Virginia): then no place is 6 pt clear. The lines are drawn UNDER the names.
