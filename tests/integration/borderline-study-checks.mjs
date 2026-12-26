@@ -18,7 +18,7 @@ export async function studyChecks({ page, ok, sleep }) {
     }
     const names = new Set(seen.map(o => o.key)), R = await rec(g); ok(end && left === 2 && names.size === 44 && R.won === 44 && R.owed === 0, `a whole STUDY of Africa: ${seen.length} questions, ${names.size} countries, ${R.won} won, ${R.first} at the first go, ${seen.filter(o => !o.right).length} misses`);
     const lone = seen.filter((o, i) => i && o.q === 0 && seen[i - 1].key === o.key && seen[i - 1].q === 1); ok(lone.length <= 1, `nobody twice in a row but the last (${lone.map(o => o.key)})`);
-    await g.ev("__bl.until('end', null, 9000), __bl.play(500)"); const e = await g.ev("({ mode: document.querySelector('.bl-hud').dataset.mode, n: document.querySelector('.bl-done-n').textContent, f: document.querySelector('.bl-done-f').textContent, names: __bl.study().peek().names.length })"); ok(e.mode === 'done' && e.n === '44 of 44' && e.f === `${R.first} right first time` && e.names >= 12, `the finish: ${JSON.stringify(e)}`);
+    await g.ev("__bl.until('end', null, 9000), __bl.play(500)"); const e = await g.ev("({ mode: document.querySelector('.bl-hud').dataset.mode, n: document.querySelector('.bl-done-n').textContent, f: document.querySelector('.bl-done-f').textContent, names: __bl.study().peek().names.length })"); ok(e.mode === 'done' && e.n === '44 of 44' && e.f === `Practice · ${R.first} right first time` && e.names >= 12, `the finish: ${JSON.stringify(e)}`);
     const m = [...mem.values()].map(h => h.geometries); ok(m.length > 1 && Math.max(...m) - Math.min(...m) <= 1, `three maps in memory after 5, 10 and 16 places: ${JSON.stringify([...mem.values()])}`); await g.close();
   };
   /** the same in one sitting: textures and buffers after 5, 20 and 44 places */

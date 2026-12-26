@@ -11,7 +11,7 @@ export const PROOF_NODES = Object.freeze({ jaywalk: 'jw', highrise: 'hr', freefa
  */
 export const SOLO_PROOF = Object.freeze({ overclock: m => `ocs/${m}` });
 /** THE CONSOLE FIX — Group 2: the host-graded games whose result must name every player their own boards prove (THE DROPPED LEADER) */
-export const DROP_GUARD = Object.freeze(['prism', 'overclock']);
+export const DROP_GUARD = Object.freeze(['prism', 'overclock', 'borderline']);
 /**
  * FR7 FIXES A — the owner's decision 6: a player who LEFT counts only with proof they sat in THAT room for THAT match — never just an
  * account that exists. The proof = a node of that match only THAT uid could write in that room (the rules: their own uid, phase-gated, during
@@ -21,6 +21,7 @@ export const DROP_GUARD = Object.freeze(['prism', 'overclock']);
 export const PROOF_PATHS = Object.freeze({
   prism: (m, u) => [`prism/${m}/${u}`],
   overclock: (m, u) => [`oc/${m}/0/${u}`, `ocm/${m}/0/${u}`],
+  borderline: (m, u) => Array.from({ length: 16 }, (_, k) => `bl/${m}/${k}/${u}`),   // (BORDERLINE MULTIPLAYER 2B: locked in at any step)
 });
 export const proofPaths = (gid, matchId, uid) => (PROOF_PATHS[gid] ? PROOF_PATHS[gid](matchId, uid) : []);
 /**
@@ -37,6 +38,7 @@ export const PROOF_TREES = Object.freeze({
   highrise: m => ({ room: [`hr/${m}`], seal: [] }),   // (HIGH RISE S4A: the same — its own node)
   freefall: m => ({ room: [`ff/${m}`], seal: [] }),
   sideways: m => ({ room: [`sw/${m}`], seal: [] }),   // (SIDEWAYS P4A: the same — its own node)   // (FREEFALL F4A: the same — its own node)
+  borderline: m => ({ room: [`bl/${m}`], seal: [`bl/${m}`] }),   // (BORDERLINE MULTIPLAYER 2B: { step: { uid } } — who is PAID is stricter: _lib/borderline-match.js#judgeMatch `played`)
   botblitz: m => ({ room: [`bb/${m}`], seal: [] }),   // (BOT BLITZ P4A: the server's own node — SERVER_WRITTEN)
 });
 /** BOT BLITZ P4A — a proof node ONLY THE SERVER writes (rooms/{CODE}/bb: no database rule names it, so no phone and no host can touch it; its GO comes from

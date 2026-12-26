@@ -36,7 +36,7 @@ export function nextStep(game, ctx) {
         const two = Object.keys(game.participants).length === 2, most = two ? LAST_OF_TWO : LAST_ONE; if (k === FIND_AT && here.length > 1 && wait.length === 1 && wait[0] !== game.last && (game.last != null || game.ends - now > most)) return { last: wait[0], ends: Math.min(game.ends, now + most), phaseStartAt: now };
         return null;
       }
-      const res = {}; for (const u of Object.keys(game.participants)) res[u] = grade(game, k, picks[u]); const ta = Math.max((Number(game.ca) || now) + BEAT, now + LEAD), tl = tellFor(k, res, here), out = { [`res/${k}`]: res, ta, tl, phaseStartAt: now, last: null };
+      const res = {}; for (const u of Object.keys(game.participants)) res[u] = grade(game, k, picks[u]); const ta = Math.max((Number(game.ca) || now) + BEAT, now + LEAD), tl = tellFor(k, res, here), out = { [`res/${k}`]: res, [`tms/${k}`]: [game.at, game.ends], ta, tl, phaseStartAt: now, last: null };      // (its own times stay beside its answers: `at` and `ends` are the next question's in a moment, and the server grades by them)
       if (k >= C.last) { const gone = Object.keys(game.participants).filter(u => !here.includes(u)); return { ...out, phase: 'last', fa: ta + tl + RISE, gone: gone.length ? Object.fromEntries(gone.map(u => [u, true])) : null }; }      // (who has left: `res` cannot tell it from "no answer")
       const at = openAfter(k, ta, C, tl), n = k + 1; return { ...out, k: n, ck: String(n), at, ends: at + limitOf(n), $room: room(marksAt(game, n)) };
     }

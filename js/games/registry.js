@@ -80,7 +80,7 @@ export function liveKeyFor(game) {
 // Once the owner has re-published, a later pass may move them into ALL_PLAYER_NODES.
 export const NEW_PLAYER_NODES = ['ocm', 'ocnext', 'jw', 'hr', 'ff', 'sw', 'ocs', 'bl'];
 // (FR7 FIXES B: a play's proof — report.js#PROOF_TREES; kept at the walk back, wiped at the next start)
-export const PROOF_NODE_LIST = Object.freeze(['prism', 'oc', 'ocm', 'jw', 'hr', 'ff', 'sw', 'ocs']);   // (OC10: + `ocs` — kept at the walk back, the last match's kept at a start)
+export const PROOF_NODE_LIST = Object.freeze(['prism', 'oc', 'ocm', 'jw', 'hr', 'ff', 'sw', 'ocs', 'bl']);   // (OC10: + `ocs` — kept at the walk back, the last match's kept at a start)
 // (HIGH RISE S4B — THE LIVE LOCK: the proof trees the host may delete only once his own GO in them is 10 min old — core/room-logic.js#proofUnlocked)
 export const LOCKED_PROOF_NODES = Object.freeze(['jw', 'hr', 'ff', 'sw', 'ocs']);   // (OC10: OVERCLOCK's solo tree — the same host-delete lock)   // (SIDEWAYS P4A: its `sw` block = a copy of `ff`'s, the host-delete lock too)
 // Every player-writable node any game uses; wiped when a match starts or ends.

@@ -11,5 +11,5 @@ export function createDone({ onAgain, onBack }) {
   let sure = false; const over = h('button.bl-key.is-share', { type: 'button', onclick: ok(() => { if (!sure) ask(true); else { ask(false); onAgain(); } }) }, OVER[0]), ask = v => { sure = v; over.textContent = OVER[v ? 1 : 0]; over.classList.toggle('is-sure', v); };
   const el = h('div.bl-done', sum, first, told, h('div.bl-keys', { 'data-armed': '' }, h('button.bl-start.bl-key', { type: 'button', onclick: ok(() => { ask(false); onBack(); }) }, 'BACK'), over));
   const tell = (a, b = '') => { ask(false); one.textContent = a || ''; two.textContent = a == null ? HINT : b; };
-  return { el, tell, fill(n, k) { sum.textContent = `${n} of ${n}`; first.textContent = `${k} right first time`; tell(null); since = performance.now(); }, shut() { since = Infinity; } };
+  return { el, tell, fill(n, k) { sum.textContent = `${n} of ${n}`; first.textContent = `Practice · ${k} right first time`; tell(null); since = performance.now(); }, shut() { since = Infinity; } };
 }

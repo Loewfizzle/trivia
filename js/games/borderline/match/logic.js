@@ -3,7 +3,8 @@
 // WHAT IS PLAYED (choices.js) = `settings.what`, the host's: the full game's sixteen steps, or five countries = the first ten of them, `keys.s` empty.
 // THE SHARED STATE (rooms/{CODE}/game) = { phase: 'ready' (the maps come) | 'play' | 'last' (the last answer is told) | 'final', seed, look, keys: { c, s } (five + five, a word each), round (a continent's: its number in this room), names, k: the step that is on (`ck` = the same
 //   as a word: the rules'), at: when its question opens, ends: when its clock is out, ta: when the answer of the step before it is told, tl: for how long (missing: `tellMs`), gone: { uid: true } who was not here when the last question closed, ca: when this step was closed, last: who is the last one on the map,
-//   res: { step: { uid: { a: what was picked (a number, −1 nothing · the five states as one word), t: the answering time, r: right or not (the five states: "10110") } } } } — every time is the server's. No right answer is in it.
+//   res: { step: { uid: { a: what was picked (a number, −1 nothing · the five states as one word), t: the answering time, r: right or not (the five states: "10110") } } },
+//   tms: { step: [when it opened, when its clock was out] } (api/_lib/borderline-match.js grades by them) } — every time is the server's. No right answer is in it.
 import { LONG, EACH, FIND_AT, STEPS, limitOf } from '../stop.js';
 import { GROUPS, TIERS, dealWorld, dealStates, stopFor, stateFor, byKey, rng, remember } from '../questions.js';
 import { stateBy } from '../states.js';

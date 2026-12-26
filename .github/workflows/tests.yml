@@ -119,6 +119,7 @@ jobs:
             node --test holdem-server.test.mjs
             node --test botblitz-server.test.mjs
             node --test botblitz-test.test.mjs
+            node --test borderline-match.test.mjs
             node --test room-races.test.mjs
           '
 

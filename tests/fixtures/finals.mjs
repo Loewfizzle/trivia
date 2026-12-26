@@ -41,6 +41,7 @@ export function finalGame(id, uids, opts = {}) {
       uids.slice(1).reverse().forEach((u, k) => { out[u] = k + 2; log[k + 2] = { c: 0, ev: [{ t: 'hit', a: uids[0], v: u, d: 30 }, { t: 'out', u }] }; });
       return { ...base, settings: { hp: 100 }, hp: byRank(uids, i => (i ? 0 : 60)), sh: byRank(uids, () => 0), out, q: 20, log };
     }
+    case 'borderline': return { ...base, settings: { what: 'africa' }, res: Object.fromEntries(Array.from({ length: 10 }, (_, k) => [k, byRank(uids, i => ({ a: k < i ? 1 : 0, t: 2000 + i * 300, r: k < i ? 0 : 1 }))])) };   // (what it pays by; a whole one that the server can grade: ./borderline-match.mjs)
     case 'overclock': {
       // (FR7 FIXES A — OC1: a real order; the STANDARD bound checks each result against its type's ceiling)
       // (THE BEFORE-LAUNCH PASS — THE SERVER's RE-GRADE: the results are what an HONEST HOST's director writes — computeResults over the

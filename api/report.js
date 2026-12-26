@@ -32,6 +32,7 @@ import { sidewaysSolo, sidewaysMatch, sidewaysLive, sidewaysCalls, SIDEWAYS_COUN
 import * as KEPT from './_lib/bbrun.js'; import { isTester, isHidden, mayBePaid } from './_lib/gtest.js';   // (BOT BLITZ P4D: every run is kept while it is hidden · THE PRIVATE TEST's players)
 import * as BB from './_lib/botblitz.js'; import { botblitzSolo, botblitzMatch } from './_lib/botblitz.js';   // (BOT BLITZ P4A — the solo run's log replayed; its GO + its END come in through THIS function: bbStart + bbEnd)
 import { overclockSolo, whyCode } from './_lib/overclock.js';   // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: the solo run's proof node judged — its matches stay host-graded)
+import { judgeMatch as judgeBorderline, BORDERLINE_COUNTS } from './_lib/borderline-match.js';   // (BORDERLINE MULTIPLAYER 2B — a match graded again from the players' own sealed picks)
 import { loVerdict, loMatchId } from './_lib/lightsout.js';   // (LIGHTS OUT P1 — THE NETWORK SPIKE: the lockstep log's replay; judged, shown in the lab only)
 import { goUids, firstGo, onTime, liveRetryMs, VERIFIED_SOLO } from '../js/core/proof.js';
 import { liveOf as jaywalkLive } from '../js/games/jaywalk/director.js';   // (THE CONSOLE FIX: the live runs — PURE, the host's own rule)
@@ -150,11 +151,14 @@ export const freefallCounts = async () => { if (emulated()) { const t = await va
 export const sidewaysCounts = async () => { if (emulated()) { const t = await val('testSidewaysCounts'); if (t === true || t === false) return t; } return SIDEWAYS_COUNTS; };
 /** BOT BLITZ P4A — THE SWITCH: api/_lib/botblitz.js#BOTBLITZ_COUNTS (a deploy) · `switches/botblitz` = false in the database (at once, no deploy) · the emulators' flip `testBotblitzCounts` */
 export const botblitzCounts = async () => { if (emulated()) { const t = await val('testBotblitzCounts'); if (t === true || t === false) return t; } return BB.BOTBLITZ_COUNTS && (await val('switches/botblitz')) !== false; };
+/** BORDERLINE MULTIPLAYER 2B — THE SWITCH (api/_lib/borderline-match.js#BORDERLINE_COUNTS): the same rule, its own emulator flip `testBorderlineCounts` */
+export const borderlineCounts = async () => { if (emulated()) { const t = await val('testBorderlineCounts'); if (t === true || t === false) return t; } return BORDERLINE_COUNTS; };
 /** the games behind a SWITCH → is its counting ON? · its board · its cards by their FEAT (the achievement's id → the feat's word — never an item's name: ITEM NAMES ONLY TO OWNERS) */
 export const SWITCHED = Object.freeze(Object.assign(Object.create(null), {   // (no inherited key: 'constructor' is no game)
   highrise: Object.freeze({ counts: highriseCounts, board: 'highrise-solo', cards: Object.freeze([['above-the-clouds', 'clouds'], ['top-of-the-world', 'top']]) }),
   freefall: Object.freeze({ counts: freefallCounts, board: 'freefall-solo', cards: Object.freeze([['splashdown', 'harbor'], ['terminal-velocity', 'terminal'], ['rock-bottom', 'bottom']]) }),
   sideways: Object.freeze({ counts: sidewaysCounts, board: SW_BOARD, cards: Object.freeze([['gold-rush', 'goldrush'], ['shakedown', 'shakedown'], ['end-of-the-line', 'endofline']]) }),
+  borderline: Object.freeze({ counts: borderlineCounts, board: null, cards: Object.freeze([]) }),   // (no board, no cards: XP + the streak only)
   botblitz: Object.freeze({ counts: botblitzCounts, board: BB_BOARD, cards: Object.freeze([]) }),   // (P6: THE FRESH BOARD — v7 runs only · THE CARDS PASS: its three cards)
 }));
 /** PURE — the WOULD-AWARD the phone is told while counting is OFF: the server's own judged row + what the counted path would have done.
@@ -423,7 +427,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     if (game.phase !== 'final') throw new ApiError(425, 'not_final', 'The match is still running.');
     if (jwMatch) await holdLive();
     if (!(jwMatch && goers.includes(uid)) && (!game.participants || !game.participants[uid])) throw new ApiError(403, 'not_in_match');   // (a proof match: a player the tree proves may report, named or not)
-    if (game.id !== night.g) { if (DROP_GUARD.includes(night.g)) await wreck(key, uid, now, 'the game'); throw new ApiError(409, 'mismatch', 'The match doesn’t match its record.'); }
+    if (game.id !== night.g) { if (DROP_GUARD.includes(night.g)) await wreck(key, uid, now, 'the game', hrOff); throw new ApiError(409, 'mismatch', 'The match doesn’t match its record.'); }
     if (jwMatch && game.unproven) throw new ApiError(409, 'unverifiable', 'This match was played without its proof.');
     try { ex = extractMatch(jwSolo ? await jwGame() : jwMatch ? await jwMatchGame(Object.keys(game.participants)) : hostGame(game), { pulseCounts: loadPulseCounts() }); } catch (e) { if (e instanceof ApiError) throw e; throw new ApiError(409, 'unverifiable', e.message); }
     // the placings the host computed must be the night record's
@@ -434,7 +438,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     const old = !ex.solo && isAllTied(ranks) ? Object.fromEntries(ranks.map(r => [r.uid, 3])) : null;
     const same = w => ranks.every(r => (w[r.uid] || 0) === ((night.p || {})[r.uid] || 0));
     const agree = jwMatch || ((same(want) || (old && same(old))) && Object.keys(night.p || {}).every(u => ex.rows[u]));
-    if (!agree) { if (DROP_GUARD.includes(game.id)) await wreck(key, uid, now, 'placings'); throw new ApiError(409, 'mismatch', 'The placings don’t match the room.'); }
+    if (!agree) { if (DROP_GUARD.includes(game.id)) await wreck(key, uid, now, 'placings', hrOff); throw new ApiError(409, 'mismatch', 'The placings don’t match the room.'); }
     if (game.id === 'cipher' && !cipherAgrees(game, await rd(`${R0}/boards/${matchId}`), code)) throw new ApiError(409, 'mismatch', 'The results don’t match the players’ boards.');
     // THE BEFORE-LAUNCH PASS — HOST TRUST: the host-graded games' results against the players' OWN signed data (a refusal = a sealed wreck)
     // (a scripted UI E2E's hand-made finals — e2e-profiles' podiums — on the LOCAL EMULATORS only: never honoured in production)
@@ -454,6 +458,12 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
       const R = ocRegrade(game, { oc: ocTree || {}, seal: sealTree || {}, bank: ocBank });
       if (!R.ok) await wreck(key, uid, now, `overclock: ${R.why}${R.ci != null ? ` (challenge ${R.ci + 1})` : ''}`);
     }
+    if (game.id === 'borderline') {
+      // (BORDERLINE MULTIPLAYER 2B: every question dealt again, every sealed pick graded again; + who really answered: only they are paid, a leaver too — the `matchPlayed` filter below)
+      const [marks, seal] = await Promise.all([rd(`${R0}/bl/${matchId}`), rd(`seal/${code}/bl/${matchId}`)]), J = judgeBorderline(game, { marks, seal });
+      if (!J.ok) await wreck(key, uid, now, `borderline: ${J.why}`, hrOff);
+      matchPlayed = J.played;
+    }
   } else if (jwSolo) {
     // (the room moved on — HOP AGAIN started the next run: this run's proof node is still there (the next start keeps it) → the same replay)
     // (OC SOLO — BUG HUNT, Dec 22: a leaf still in the air — PLAY AGAIN tapped at once on a slow line — is "ask again" here too, never a refusal for good)
@@ -472,7 +482,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     // THE BEFORE-LAUNCH PASS — HOST TRUST (the fresh-eyes review, H1): a host-graded match of 2+ is never paid from the placings alone —
     // the checks above need its final game (the honest phones report the moment it ends; the honest host's move-on waits for its own
     // report — host.js#settleFinal). A solo run is its own host.
-    if (DROP_GUARD.includes(night.g) && Object.keys(night.p || {}).length >= 2) await wreck(key, uid, now, 'the snapshot (moved on before any report)');
+    if (DROP_GUARD.includes(night.g) && Object.keys(night.p || {}).length >= 2) await wreck(key, uid, now, 'the snapshot (moved on before any report)', hrOff);
     ex = placingsOnly(night); src = 'snap';
   } else {
     throw new ApiError(409, 'unverifiable', 'This match can’t be checked against its room any more.');
@@ -491,7 +501,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     // (THE CONSOLE FIX — Group 2, THE DROPPED LEADER for the HOST-GRADED games (the proof pass closed it for JAYWALK + HIGH RISE): the
     //  host names the players at the start (host.js — never changed in a match) and the rules take a board only from one of them; at his
     //  `final` he left the leader out of the list + the night record → the leader's own board proves he played: never counted that way)
-    if (DROP_GUARD.includes(ex.gid)) { const names = new Set(named); for (const u of proven) if (!names.has(u)) { await wreck(key, uid, now, 'a dropped player').catch(() => {}); throw new ApiError(409, 'mismatch', 'A player of this match is missing from its result.'); } }   // (THE FRESH-EYES REVIEW: seated or not — deleting the leader's seat too slipped past)
+    if (DROP_GUARD.includes(ex.gid)) { const names = new Set(named); for (const u of proven) if (!names.has(u)) { await wreck(key, uid, now, 'a dropped player', hrOff).catch(() => {}); throw new ApiError(409, 'mismatch', 'A player of this match is missing from its result.'); } }   // (THE FRESH-EYES REVIEW: seated or not — deleting the leader's seat too slipped past)
   }
   const playedIt = u => !proven || proven.has(u);
   // credit only uids with a SEAT in the room (players/{uid}) — a name in night.n is not a player — AND (FR7 FIXES B) their own proof
@@ -585,8 +595,9 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
 
 /** (THE BEFORE-LAUNCH PASS — HOST TRUST) a refused host-graded match: the quiet count logstats/wreck, then 409 — never sealed (the fresh-eyes
  *  review, M3: a refusal a modified RIVAL can cause must stay a plain answer, never final for everyone) */
-async function wreck(key, uid, now, why) {
+async function wreck(key, uid, now, why, off = false) {
   console.warn('host-graded match refused', key, why);
+  if (off) throw new ApiError(409, 'mismatch', 'The results don’t match the players’ own boards.');   // (its SWITCH is off: nothing is written, not even the count)
   await ref('logstats/wreck').transaction(cur => ({ n: ((cur && cur.n) || 0) + 1, last: now })).catch(() => {});
   throw new ApiError(409, 'mismatch', 'The results don’t match the players’ own boards.');
 }

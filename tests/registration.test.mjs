@@ -33,13 +33,13 @@ export const BOTBLITZ_WAITS = Object.freeze({
 });
 /** BORDERLINE MULTIPLAYER 1 — THE HIDDEN CARTRIDGE (being built): what it does not have YET, each with the pass that gives it (docs/borderline.md "A MATCH") */
 export const BORDERLINE_WAITS = Object.freeze({
-  report: 'the second pass — levels + the streak with the server\'s own check (until then its meta says UNCOUNTED: nothing is sent)',
-  solo: 'the second pass — SOLO_OK: solo never reaches `final`, so no run is ever reported; whether it ever earns anything is decided there',
   help: 'the second pass — ui/help.js RULES + its tab (HOW TO PLAY is there already, through the hub: match/rules-words.js)',
   smoke: 'the second pass — its smoke start (its own E2E plays whole matches: e2e-borderline-match.mjs)',
 });
 /** … and what it will NEVER have (the owner, Dec 24: BORDERLINE has no leaderboard): out of THE BOARD for good */
 export const NO_BOARD = Object.freeze({ borderline: ['boards', 'boardtab'] });
+/** … a SOLO that is never reported, on purpose: SOLO: true (one player may start it) without a SOLO_OK row. THE ONE NAMED EXCEPTION */
+export const PRACTICE_SOLO = Object.freeze({ borderline: 'BORDERLINE\'s solo is practice: the owner, Dec 25' });
 const WAITS = Object.freeze({ borderline: BORDERLINE_WAITS, botblitz: BOTBLITZ_WAITS, jaywalk: JAYWALK_WAITS, highrise: HIGHRISE_WAITS, freefall: FREEFALL_WAITS, sideways: SIDEWAYS_WAITS });
 /** a live node only the SERVER writes (rules: .write false) — not a player node, never in the wipe list (its dealer clears it) */
 const SERVER_LIVE = Object.freeze({ holdem: "HOLD'EM's public table — rooms/{CODE}/holdem, written by THE DEALER (api/_lib/holdem-store.js) only", bb: 'BOT BLITZ — rooms/{CODE}/bb, the runs THE SERVER stamped (api/report.js#bbStart): no database rule names it, only the server writes + prunes it' });
@@ -67,7 +67,7 @@ async function gaps(g) {
   const tabs = /export const TABS = Object\.freeze\(\[([^\]]*)\]\)/.exec(boardView);
   if (!tabs || !tabs[1].includes(`'${id}'`)) miss('boardtab', 'board/view.js TABS — its tab on THE BOARD');
   if (!REPORT_GAMES.includes(id) && !DEALER_GAMES.includes(id)) miss('report', 'core/match-report.js — STANDINGS (the shared report) or DEALER_GAMES (its own dealer)');
-  if (meta && meta.SOLO === true && !SOLO_OK[id]) miss('solo', 'match-report.js SOLO_OK — a SOLO meta without it: PLAY NOW works, then the server refuses the run');
+  if (meta && meta.SOLO === true && !SOLO_OK[id] && !PRACTICE_SOLO[id]) miss('solo', 'match-report.js SOLO_OK — a SOLO meta without it: PLAY NOW works, then the server refuses the run');
   if (REPORT_GAMES.includes(id) && !proofs[id]) miss('proof', 'api/report.js PROOF_TREES — a reported game\'s proof of play (else the seat rule silently)');
   for (const n of proofs[id] || []) if (!PROOF_NODE_LIST.includes(n) && !SERVER_LIVE[n]) miss('proofnode', `registry.js PROOF_NODE_LIST lacks '${n}' (its proof tree — wiped at the wrong time)`);
   const lp = /export const livePaths = [^\n]*/.exec(idx);

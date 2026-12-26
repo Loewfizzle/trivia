@@ -44,10 +44,19 @@ import { standings as gridlockStandings } from '../games/gridlock/logic.js';
 import { standings as rumStandings, replay as rumReplay, verifyDays as rumVerify, fortune as rumFortune, LENGTHS as RUM_LENGTHS } from '../games/rum/logic.js';
 import { standings as stakesStandings, ledger as stakesLedger, minBet as stakesMinBet, payout as stakesPayout, START as STAKES_START, LOAN as STAKES_LOAN } from '../games/stakes/logic.js';
 
+/**
+ * BORDERLINE MULTIPLAYER 2B — the places of a match, from `res` alone ({ step: { uid: { a, t, r } } }; r: 0 | 1, the five states "10110"): the most right answers, then the smaller answering time, still level = a shared place.
+ * Tiny and PURE on purpose: the daily's server loads this file too, so nothing of the game is imported (the same places as js/games/borderline/match/logic.js#ranking: tests/borderline-pay.test.mjs)
+ */
+export function borderlineStandings(game) {
+  const l = Object.keys(game.participants || {}).map(uid => { let score = 0, ms = 0; for (const step of Object.values(game.res || {})) { const v = step && step[uid]; if (!v) continue; score += String(v.r).split('1').length - 1; ms += Number(v.t) || 0; } return { uid, score, ms }; }).sort((a, b) => b.score - a.score || a.ms - b.ms);
+  l.forEach((p, i) => { const q = l[i - 1]; p.rank = q && q.score === p.score && q.ms === p.ms ? q.rank : i + 1; }); return l;
+}
 const STANDINGS = {
   cipher: cipherStandings, signal: signalRankings, overclock: ocStandings, bluff: bluffStandings, pulse: pulseStandings,
   golf: golfStandings, agent: agentStandings, prism: prismStandings, slip: slipStandings, gridlock: gridlockStandings,
   stakes: stakesStandings, rum: rumStandings,
+  borderline: borderlineStandings,   // (BORDERLINE MULTIPLAYER 2B: its matches; solo is practice and never reported — THE SWITCH api/_lib/borderline-match.js#BORDERLINE_COUNTS)
   botblitz: botblitzStandings,   // (BOT BLITZ P4A — hidden: THE OWNER's runs only until its go-live; THE SWITCH api/_lib/botblitz.js#BOTBLITZ_COUNTS)
   sideways: sidewaysStandings,   // (SIDEWAYS P4A; live + counted since THE GO-LIVE, Dec 6 — THE SWITCH api/_lib/sideways.js#SIDEWAYS_COUNTS)
   freefall: freefallStandings,   // (FREEFALL F4A; live + counted since THE GO-LIVE — THE SWITCH api/_lib/freefall.js#FREEFALL_COUNTS)
@@ -671,7 +680,7 @@ export function loneHeld(gid, r) {
   return { ...r, so: 1, ff: String(r.ff || '').split(' ').filter(k => k && !(L.drop || []).includes(k)).join(' ') };
 }
 
-const EXTRA = { botblitz: botblitzExtra, sideways: sidewaysExtra, freefall: freefallExtra, highrise: highriseExtra, jaywalk: jaywalkExtra, cipher: cipherExtra, signal: signalExtra, overclock: overclockExtra, bluff: bluffExtra, pulse: pulseExtra, golf: golfExtra, agent: agentExtra, prism: prismExtra, slip: slipExtra, gridlock: gridlockExtra, stakes: stakesExtra, rum: rumExtra };
+const EXTRA = { borderline: () => {} /* (no leaderboard, no records, no cards: the owner) */, botblitz: botblitzExtra, sideways: sidewaysExtra, freefall: freefallExtra, highrise: highriseExtra, jaywalk: jaywalkExtra, cipher: cipherExtra, signal: signalExtra, overclock: overclockExtra, bluff: bluffExtra, pulse: pulseExtra, golf: golfExtra, agent: agentExtra, prism: prismExtra, slip: slipExtra, gridlock: gridlockExtra, stakes: stakesExtra, rum: rumExtra };
 /** THE FIX PASS — M1: does a game have its report extract? (a missed EXTRA threw on every report — tests/proof-lists.test.mjs) */
 export const hasExtra = id => Object.prototype.hasOwnProperty.call(EXTRA, id);
 

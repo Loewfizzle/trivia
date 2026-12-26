@@ -24,7 +24,7 @@ export function mountSolo(host, o = {}) {
     land: world => { if (!what.code) return null; if (!lands.has(what.id)) lands.set(what.id, landFor(what.id, world)); return lands.get(what.id); },
     onHad: (kind, key) => (what.code ? had.addLand(what.id, round, key) : had.add(kind, key)),
     sure: () => !page || page.sure(), onHome: end => { if (!end) { o.onBack(); return; } toPage(true); },      // (the end's BACK: here again, with the list open)
-    endLine: E => { best.set(what.id, Math.max(best.get(what.id) || 0, E.right)); return `Best tonight: ${best.get(what.id)}`; }, ...o.stage,
+    endLine: E => { best.set(what.id, Math.max(best.get(what.id) || 0, E.right)); return `Practice · Best tonight: ${best.get(what.id)}`; }, ...o.stage,
   });
   const H = stage.hud(); page = createStart(H.open, H.start, { study: { on: () => all, rec: id => book.of(id), set: v => { all = v; write(HOW, v ? 'study' : 'five'); stage.change(); }, over: id => { book.over(id); stage.change(); } }, what: () => what, onBack: () => o.onBack(), tap: () => { if (o.sound) { try { o.sound.play('tap'); } catch { /* polish */ } } }, onPick: c => { what = c; write(WHAT, c.id); stage.change(); } });
   return Object.assign(stage, { page, what: () => what, book, how: v => { all = !!v; stage.change(); page.paint(); } });
