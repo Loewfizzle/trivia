@@ -415,6 +415,8 @@ export function playSolo(gameId, { settings = null } = {}) {   // (PD-6: setting
   soloRun = p; p.finally(() => { if (soloRun === p) soloRun = null; });
   return p;
 }
+/** a solo start is on its way (its room may have no meta yet: app.js keeps the city's music on through it) */
+export const soloStarting = () => !!soloRun;
 const until = (fn, ms) => new Promise(res => { if (fn()) { res(true); return; } let off = null; const t = setTimeout(() => { if (off) off(); res(false); }, ms); off = subscribe(() => { if (fn()) { clearTimeout(t); if (off) off(); res(true); } }); });
 /** the cartridge whose picture went up at the tap, until its match is here (P4E): there is no lobby on the way, so no lobby song either (app.js) */
 let tapped = null;
@@ -516,7 +518,11 @@ async function pruneProofs(code, keep) {
     await Promise.all(PROOF_NODE_LIST.map(async n => { const v = (await get(dbRef(`rooms/${code}/${n}`))).val(); if (v) trees[n] = v; }));
     const night = REPORT_LOCK_NODES.some(n => trees[n]) ? (await get(dbRef(`rooms/${code}/night`)).catch(() => null))?.val?.() || {} : {};
     const gone = staleProofPaths(trees, keep, { nodes: LOCKED_PROOF_NODES, uid: state.uid, now: serverNow(), reportNodes: REPORT_LOCK_NODES, night });   // (THE LIVE LOCK + THE REPORT LOCK: what the rules hold waits)
-    if (Object.keys(gone).length) await update(dbRef(`rooms/${code}`), gone).catch(() => {});
+    // (THE HOTFIX PASS: BORDERLINE's old matches — `bl/{match}`, the only level the rules let a host delete — one at a time, each its own write, only the ones
+    //  there: published rules without `bl` refuse it, and one refused path would take the other games' whole clean-up down with it)
+    const bl = Object.keys(gone).filter(p => p.startsWith('bl/')), rest = Object.fromEntries(Object.entries(gone).filter(([p]) => !p.startsWith('bl/')));
+    for (const p of bl) remove(dbRef(`rooms/${code}/${p}`)).catch(() => {});
+    if (Object.keys(rest).length) await update(dbRef(`rooms/${code}`), rest).catch(() => {});
   } catch { /* polish: the room's deletion cleans the rest */ }
 }
 

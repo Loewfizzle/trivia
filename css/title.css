@@ -188,8 +188,13 @@ html.nd-nohalo .nd-c2 .nd-sign .nd-tag.nd-tag { text-shadow: 0 0 10px rgba(3, 3,
 .nd-pv-top li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 38px; border-top: 1px solid rgba(255, 214, 150, 0.08); }
 .nd-pv-top b { font: 700 15px/1 var(--font-num); color: #fff3dc; }
 /* BOARD 2.0 B — the top three as SLIM CARDS: the medal at the left, the card, the score on the line under it at the right */
-.nd-pv-top.is-strips { position: relative; display: grid; gap: 8px; padding-top: 2px; }
-.nd-pv-top.is-strips li { grid-template-columns: 32px minmax(0, 1fr); align-items: start; border-top: 0; min-height: 0; }
+/* (THE HOTFIX PASS — PLAY NOW NEVER MOVES: three rows' room from the first frame, whatever lands: --row = the strip 64 + 3 + the score 15, with an AVG line 12.5 more) */
+.nd-pv-top.is-strips { --row: 82px; position: relative; display: grid; grid-auto-rows: var(--row); align-content: start; gap: 8px; height: calc(var(--row) * 3 + 18px); padding-top: 2px; }
+.nd-pv-top.is-strips.has-avg { --row: 94.5px; }
+.nd-pv-top.is-strips li { grid-template-columns: 32px minmax(0, 1fr); align-items: start; border-top: 0; min-height: 0; height: var(--row); }
+.nd-pv-ph i { background: rgba(255, 236, 210, 0.055); }
+.nd-pv-ph i:first-child { width: 32px; height: 32px; margin-top: 15px; border-radius: 50%; }
+.nd-pv-ph i:last-child { height: 64px; border-radius: 12px; }
 .nd-pv-top.is-strips .nd-pv-medal { margin-top: 15px; }
 .nd-pv-card { min-width: 0; display: grid; gap: 3px; }
 .nd-pv-card .vl-strip { width: 100%; }
@@ -197,8 +202,10 @@ html.nd-nohalo .nd-c2 .nd-sign .nd-tag.nd-tag { text-shadow: 0 0 10px rgba(3, 3,
 .nd-pv-card > .nd-pv-avg { justify-self: end; padding-right: 2px; margin-top: -1px; font: 700 10.5px/1 var(--font-num); letter-spacing: 0.04em; color: var(--text-dim); }   /* (THE CITY POLISH PASS — JT2's AVG under the best, as THE BOARD shows it) */
 .nd-pv-n { display: flex; align-items: center; min-width: 0; font: 600 14px/1.2 var(--font-ui); color: #fff; white-space: nowrap; overflow: hidden; }
 .nd-pv-medal { width: 32px; height: 32px; display: grid; place-items: center; font: 800 13px/1 var(--font-num); color: var(--text-dim); }   /* (CITY B: places 1–3 = THE DECO MEDALS — .rk-medal; 4 + a plain number) */
-.nd-pv-wait { grid-template-columns: 1fr !important; font: 700 10px/1 var(--font-mono); letter-spacing: 0.18em; color: var(--text-dim); }
-.nd-pv-you:not(:empty) { display: grid; grid-template-columns: 26px auto 1fr; align-items: center; gap: 10px; min-height: 36px; margin-top: 2px; padding: 0 6px; border-radius: 10px; background: rgba(255, 124, 203, 0.1); border: 1px solid rgba(255, 124, 203, 0.3); font: 700 9.5px/1 var(--font-mono); letter-spacing: 0.18em; color: rgba(255, 220, 240, 0.85); }
+.nd-pv-top.is-strips .nd-pv-wait { position: absolute; inset: 0; height: auto; grid-template-columns: 1fr; align-items: center; text-align: center; font: 700 10px/1.4 var(--font-mono); letter-spacing: 0.18em; color: var(--text-dim); }
+.nd-pv-you { height: 36px; margin-top: 2px; }   /* (its room is kept from the first frame; no card on this phone: none) */
+.nd-pv-you[hidden] { display: none; }
+.nd-pv-you:not(:empty) { display: grid; grid-template-columns: 26px auto 1fr; align-items: center; gap: 10px; padding: 0 6px; border-radius: 10px; background: rgba(255, 124, 203, 0.1); border: 1px solid rgba(255, 124, 203, 0.3); font: 700 9.5px/1 var(--font-mono); letter-spacing: 0.18em; color: rgba(255, 220, 240, 0.85); }
 .nd-pv-you b { font: 700 15px/1 var(--font-num); color: #fff; }
 .nd-pv-you span:last-child { text-align: right; }
 .nd-pv-more { width: 100%; min-height: 38px; margin-top: 4px; font: 700 10px/1 var(--font-mono); letter-spacing: 0.2em; color: rgba(242, 210, 150, 0.9); }

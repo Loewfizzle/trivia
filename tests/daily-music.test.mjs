@@ -14,7 +14,7 @@ test('TWO SONGS AT ONCE — a daily RUN rests BOTH synced players: the city radi
   assert.match(code, /const inDailyRun = st => !!\(dailyOn\(st\) && st\.daily\.v === 'run'\);/);
   assert.match(code, /const run = inDailyRun\(state\);/);
   assert.match(code, /lobbySynced = lobbyMusicTick\(state, moodOn\(\) && lob && !run && !tapMod\(\), lob\);/, 'the room\'s synced song: not ACTIVE on this phone in a run — its third argument (the host keeps the room\'s queue going) is the lobby\'s as ever');
-  assert.match(code, /partySynced = partyMusicTick\(!!cc && moodOn\(\) && !state\.code && !run, /, 'the city\'s synced radio: off in a run');
+  assert.match(code, /partySynced = partyMusicTick\(!!cc && moodOn\(\) && \(!state\.code \|\| solo\) && !run, /, 'the city\'s synced radio: off in a run (THE HOTFIX PASS: it plays on through a solo start\'s walk)');
   assert.match(code, /document\.visibilityState === 'visible' && !state\.code && !run && !settings\.musicOff && !settings\.muted;/, 'nothing is warmed ahead for a radio that rests');
   const stop = code.indexOf('if (inDailyRun(st)) { if (partySynced) partySynced = partyMusicTick(false, false, false); if (lobbySynced) lobbySynced = lobbyMusicTick(st, false, false); }');
   const play = code.indexOf('const T = st.code && tapMod(), [track, fallback] = T && T.musicFor ? T.musicFor(st.game || {}) : musicFor(st); playMusic(track, fallback);');

@@ -302,6 +302,9 @@ export function createTaps(T) {
         h('div.nd-pv-actions',
           h('button.nd-card-help', { type: 'button', onclick: () => { close(); openHelp(g.id); } }, h('span', 'HOW TO PLAY'), h('i', { 'aria-hidden': 'true' }, ' ›'))),   // (a quiet link — the two PLAY actions lead)
         topThree(g, () => close()))] });
+    // (a screen too short for it all: the sheet stands at its full height and scrolls inside — PLAY NOW is in view from the first frame)
+    const go = actions.querySelector('.btn'), low = go ? go.getBoundingClientRect().bottom - sheet.body.getBoundingClientRect().bottom + 12 : 0;
+    if (low > 0) sheet.body.scrollTop = low;
   }
   /** PLAY WITH FRIENDS = HOST with this game PRESELECTED: a normal room (a hush word, THE ROOM IN THE CITY), the host's options sheet opens on it */
   function friends(g) {
@@ -323,10 +326,13 @@ export function createTaps(T) {
   const loadArt = () => postersAsk || (postersAsk = lazyImport(import('../ui/game-art.js'), '../ui/game-art.js', import.meta.url).then(M => (posters = M)).catch(e => { postersAsk = null; throw e; }));
   function warmArtSoon(ms) { setTimeout(() => { const go = () => { loadArt().catch(() => {}); }; if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2500 }); else go(); }, ms); }
   // the game's top three on THE BOARD (its first record, else its wins) and your own rank there
+  // (THE HOTFIX PASS — PLAY NOW NEVER MOVES: the box has its full height from the first frame — three faint rows at the real rows' height, the YOU
+  //  line's room — and keeps it, whatever the answer: fewer than three, none, no signal. The heights: css/title.css .nd-pv-top)
   function topThree(g, close) {
     const def = primaryBoard(g.id, g.id === 'pulse' ? [{ id: 'pulse1', title: 'Track 01' }] : []);
-    const list = h('ol.nd-pv-top', h('li.nd-pv-wait', 'THE BOARD…'));
-    const mine = h('div.nd-pv-you');
+    const me = loadMe(), say = t => list.replaceChildren(h('li.nd-pv-wait', t));
+    const list = h(`ol.nd-pv-top.is-strips${def.avg ? '.has-avg' : ''}`, ...[1, 2, 3].map(() => h('li.nd-pv-ph', { 'aria-hidden': 'true' }, h('i'), h('i'))));
+    const mine = h('div.nd-pv-you', { hidden: !(me && me.pid) });
     const wrap = h('div.nd-pv-board', { style: { '--acc': T.ACC[g.id] || '#d6f0ff' } },
       h('div.nd-pv-bh', h('span', 'THE BOARD'), h('span', def.label)),
       list, mine,
@@ -338,10 +344,9 @@ export function createTaps(T) {
       const you = loadMe();
       if (SB.noteChampion) SB.noteChampion(d.champ);
       const own = r => !!(you && you.profile && you.profile.bid && r.id === you.profile.bid);
-      if (!d.rows.length) { list.replaceChildren(h('li.nd-pv-wait', 'No one yet — be the first.')); return; }
+      if (!d.rows.length) { say('No one yet — be the first.'); return; }
       if (!list.isConnected && !wrap.isConnected) return;
       const strips = [];
-      list.classList.add('is-strips');
       list.replaceChildren(...d.rows.map(r => (own(r) ? { ...r, ...you.profile, l: r.l } : r)).map(r => {
         const st = SB.stripFor(SB.K, r); strips.push(st);
         return h('li', MD.rankMedal(r.rank, { size: 32, cls: 'nd-pv-medal' }) || h('span.nd-pv-medal', String(r.rank)), h('div.nd-pv-card', st.el, h('b', fmtValue(def, r.v)), AV ? h('small.nd-pv-avg', AV.avgLabel(r.av)) : null));   // (THE CITY POLISH PASS — JT2's AVERAGE: "AVG n" / "AVG —" under the best, from the row's own `av`: no extra read)   // (CITY B: THE DECO MEDALS — lazy, with the strips: never the boot)
@@ -349,8 +354,7 @@ export function createTaps(T) {
       const surface = SB.K.liveList(list, { label: 'preview-top' });
       strips.forEach((st, i) => SB.stripFx(SB.K, surface, st, i + 1));
       const iv = setInterval(() => { if (!list.isConnected) { clearInterval(iv); try { surface.destroy(); } catch { /* fine */ } } }, 2000);
-    }).catch(() => { wrap.remove(); });
-    const me = loadMe();
+    }).catch(() => { say('COULDN’T LOAD THE BOARD'); });
     if (me && me.pid) {
       lazyImport(import('../profile/me.js'), '../profile/me.js', import.meta.url).then(m => m.myRanks([def.id])).then(r => {
         const p = (loadMe() || {}).profile || {};

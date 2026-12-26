@@ -9,7 +9,8 @@ import { state, setState, subscribe } from './store.js';
 import { initFirebase, isConfigured, serverNow, lineInfo } from './firebase.js';
 import { inviteCode, watchDuplicateTabs, slot, loadSession } from './identity.js';
 import { resumeSession, armPresence, roomExists, soloRejoin, leaveRoom, exitRoom, runHoldDone } from './room.js';
-import { startHostLoop, movedByMe, tapMod } from './host.js';
+import { startHostLoop, movedByMe, tapMod, soloStarting } from './host.js';
+import { isSoloMeta } from './core/room-logic.js';
 import { keepAwake } from './wakelock.js';
 import { GAME_MODULES, GAME_IDS, loadGame, metaOf } from './games/registry.js';
 import { lookLockOf } from './games/cartridge.js';
@@ -168,9 +169,9 @@ loadMoodMusic().then(d => {
   setListProvider('mood', prev => {
     // (NIGHT-C — THE PARTY SONG IN SYNC: on the party's timeline this phone's own player starts the song EVERY phone hears, at its place)
     // (SKY-B — RADIO STATIONS: every City 2.0 mood is a station on the server clock — its song started at its place; partyCue on the server clock)
-    const m = moodNow(), c = moodOn() && !state.code ? partyCue(prev && prev.replace(/^m:/, '')) : null;
+    const m = moodNow(), c = moodOn() && (!state.code || soloWalk(state)) ? partyCue(prev && prev.replace(/^m:/, '')) : null;
     // (SKY-A: …unless the synced player claims it — loading, it plays in a moment: nothing started here, no wasted download, no AbortError)
-    if (c && !state.code && partyClaims()) return null;
+    if (c && partyClaims()) return null;
     if (c) { cueMusic(`m:${c.id}`, c.at); return `m:${c.id}`; }
     const id = nextForDevice(m, prev && prev.replace(/^m:/, '')); return id ? `m:${id}` : null;
   });
@@ -204,17 +205,20 @@ const inLobby = st => !!(st.code && st.meta && (st.meta.status !== 'playing' || 
 // (LOAD FIX 3 — THE MUSIC ON THE TAP: the city on screen ≥ 1.5 s → the station's song may be decoded ahead of a tap — party-music.js#warmAhead)
 let cityUpAt = 0;
 cityShown().then(() => { cityUpAt = performance.now(); });
+/** THE SOLO WALK (THE HOTFIX PASS): PLAY NOW's own room before its match (+ after it, on the way out). Nobody else is ever in it, so there is no lobby song to
+ *  share (a whole song nobody heard, 2 to 3 MB, near its end two): the city's own music simply plays on. A room with friends: never. (BOT BLITZ's own picture at the tap: tapMod.) */
+const soloWalk = st => !!st.code && !tapMod() && !roomGameOn(st) && (st.meta ? isSoloMeta(st.meta) : soloStarting());
 function musicTick() {
   // (TWO SONGS AT ONCE — docs/audio.md: a daily RUN rests both synced players; the host's duty to the room's queue goes on — the third argument)
   const run = inDailyRun(state);
-  const was = lobbySynced, wasP = partySynced; const lob = inLobby(state) && state.ready; lobbySynced = lobbyMusicTick(state, moodOn() && lob && !run && !tapMod(), lob);
+  const was = lobbySynced, wasP = partySynced, solo = soloWalk(state); const lob = inLobby(state) && state.ready && !solo; lobbySynced = lobbyMusicTick(state, moodOn() && lob && !run && !tapMod(), lob);
   // NIGHT-C — THE PARTY SONG IN SYNC (audio/party-music.js): City 2.0's menus outside a room, the PARTY mood — the party's timeline on the
   // server clock (a legendary's tape stop holds it on this phone's own player: the city clock's musicHold)
   const cc = cityClock();
   // (HE4 — THE WARM-UP, part 2: never with the music OFF or muted — nothing is warmed for a phone that won't play it; switching the music
   //  back on warms at the next tick)
   const warm = !!cityUpAt && performance.now() - cityUpAt > 1500 && document.visibilityState === 'visible' && !state.code && !run && !settings.musicOff && !settings.muted;
-  partySynced = partyMusicTick(!!cc && moodOn() && !state.code && !run, !!(cc && cc.musicHold && cc.musicHold()), warm);   // (SKY-B: every mood a station)
+  partySynced = partyMusicTick(!!cc && moodOn() && (!state.code || solo) && !run, !!(cc && cc.musicHold && cc.musicHold()), warm);   // (SKY-B: every mood a station)
   if (was !== lobbySynced || wasP !== partySynced) render(state);
 }
 setInterval(musicTick, 250);
@@ -262,7 +266,7 @@ function musicFor(st) {
   if (dailyOn(st) && st.daily.v === 'run') return (DAILIES.find(d => d.id === st.daily.id) || gameRow(st.daily.id) || {}).ownMusic ? [null] : [document.body.dataset.look === 'day' ? 'mood:day' : 'mood:evening', 'menu'];
   if (moodOn() && !roomGameOn(st)) {   // (BEFORE-LAUNCH — REVIEW B3 F3: the ONE rule)
     if (lobbySynced && inLobby(st)) return [null];          // the room's synced song is playing (lobby-music.js)
-    if (partySynced && !st.code) return [null];             // (NIGHT-C) the party's synced song is playing (party-music.js)
+    if (partySynced && (!st.code || soloWalk(st))) return [null];             // (NIGHT-C) the party's synced song is playing (party-music.js)
     return ['mood', 'menu'];
   }
   if (!st.code && st.view === 'board') return ['menu3', 'menu'];     // THE BOARD's hall: menu3.mp3
