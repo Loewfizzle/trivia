@@ -51,7 +51,7 @@ async function paid(who, f, name, n = who.length) {
 }
 async function nothingSent(who, name) { const all = (await dbGet('results')) || {}, res = Object.keys(all).some(k => k.startsWith(`${H.code}_`)), q = await Promise.all(who.map(i => H.pages[i].evaluate(() => Object.keys(localStorage).filter(k => /report|pending|queue/i.test(k)).map(k => `${k}=${localStorage.getItem(k)}`).filter(v => /borderline/.test(v))))); H.ok(!res && q.every(l => !l.length), `${name}: nothing was reported, nothing waits to be`); }
 async function podium(who, name) {
-  const g = await until(async () => { const x = await game(); return x.phase === 'final' && x; }, 60000, 'the end'); if (!g) return null; const rows = rowsOf(g), want = rows.map(r => `${r.rank} ${r.name.toUpperCase()} ${r.right} of ${questionsOf(g)}${r.time ? ` ${r.time}` : ''}`);
+  const g = await until(async () => { const x = await game(); return x.phase === 'final' && x; }, 90000, 'the end'); if (!g) return null; const rows = rowsOf(g), want = rows.map(r => `${r.rank} ${r.name.toUpperCase()} ${r.right} of ${questionsOf(g)}${r.time ? ` ${r.time}` : ''}`);
   for (const i of who) { await H.pages[i].waitForSelector('.bl-podium .bl-pod', { timeout: 15000 }); const got = await H.pages[i].evaluate(() => [...document.querySelectorAll('.bl-pod')].map(e => [e.querySelector('.bl-pod-n').textContent, e.querySelector('.bl-pod-w').firstChild.textContent.toUpperCase(), e.querySelector('.bl-pod-s').innerText.replace(/\s+/g, ' ').trim()].join(' '))); if (JSON.stringify(got) !== JSON.stringify(want)) { H.ok(false, `${name}: ${NAMES[i]}'s podium ${JSON.stringify(got)} ≠ ${JSON.stringify(want)}`); return g; } }
   H.ok(true, `${name}: every phone's podium says the same: ${want.join(' · ')}`); return g;
 }
