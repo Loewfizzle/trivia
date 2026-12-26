@@ -2669,6 +2669,12 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **THE DAILY's NAME FIX** (names never on an offered country) comes on Monday after noon, with its own list made anew: not in 2B.
 - **NO LEADERBOARD, ever.**
 - **BORDERLINE's FACE ON THE SPEAKEASY ROOF BOARD (Ben, Dec 25):** BORDER with LINE under it, the O in BORDER is the globe, as big as the board allows. It comes in the same push as going live; the skyline sign stays the city chat's.
+- **THE FIRST REAL MATCH (Ben, Dec 26): 7 or 8 people, each on their own phone, round one table: fun.** Four fixes in two passes: THE VIEW (this: more context round a country, the picked button) · THE ANSWER (change it in a match until everybody
+  is in; a phone whose line dies says so and comes back).
+- **The wider view and the name fix go into THE DAILY before its first day** (replaces "on Monday after noon").
+- **The capital question goes out only a little:** it is memory, not looking.
+- **On THE FIVE STATES the name of your wrong pick never lies on the asked state.**
+- **ORDER** (replaces the one above): this (THE VIEW) · THE ANSWER · THE 50 STATES (the last pass).
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
