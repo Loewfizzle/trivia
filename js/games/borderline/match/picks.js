@@ -89,10 +89,11 @@ export function createPicks(stage, line, me, calm = false) {
     }
     ground.replaceChildren(...els.filter(e => e.matches('i')), ...els.filter(e => e.matches('div')));
   }
-  // (`ripe`: a frame after the Northeast's box has come to rest — the names have their places then)
+  // (`ripe`: the Northeast's box rests, and the names on the map stand where they stood a frame ago — a phone that comes back in the middle of it writes them only now)
+  const names_ = Object.values(hud.tags); let stood = -1; const stand = () => { let n = 0; for (const q of names_) if (q.on && q.x != null) n += q.x * 1.37 + q.y * 2.11 + q.w; return n; };
   function states(game, r, t) {
     const all = r.states.length, i = r.phase === 'show' && game.res && game.res[FIND_AT] ? shownOf(r, t) - 1 : -1; if (i < 0) { if (state >= 0) { state = -1; placed = ''; hide(); } return; }
-    if (i !== state) { state = i; placed = ''; hide(); } const d = t - r.at - toldAt(r, i), long = toldAt(r, i + 1) - toldAt(r, i), B = stage.box(), rests = B.on ? B.ready && B.open >= 1 : B.open === 0, ripe = rests && rested; rested = rests; if (!ripe || d < WHEN.state || d >= long - WHEN.off || t - r.at >= toldAt(r, all)) { hide(); return; }
+    if (i !== state) { state = i; placed = ''; hide(); } const d = t - r.at - toldAt(r, i), long = toldAt(r, i + 1) - toldAt(r, i), B = stage.box(), rests = B.on ? B.ready && B.open >= 1 : B.open === 0, now_ = stand(), still = Math.abs(now_ - stood) < 0.5, ripe = rests && rested && still; rested = rests; stood = now_; if (!still) placed = ''; if (!ripe || d < WHEN.state || d >= long - WHEN.off || t - r.at >= toldAt(r, all)) { hide(); return; }
     const v = stage.view(), id = `${game.matchId} ${i} ${v.w} ${v.h} ${B.on}`; if (placed !== id) { placed = id; put(game, r, i); } if (!shown) { shown = true; ground.classList.add('is-on'); }
   }
   return { paint(game, r, t) { buttons(game, r, t); states(game, r, t); }, wide, get words() { return word(); }, ground, layers };
