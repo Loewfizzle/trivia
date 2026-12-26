@@ -45,7 +45,7 @@ export function openPose(w, h, lon, lat, { top, bottom }) {
  * THE FRAME OF A STOP: `m` = the map file's header (c, r, frame), `view` = { w, h, top, bottom } (the free part of the page: under the header, over the question). The country's own
  * outline fills the box there; a small one stays smaller, so that who lives next door can be read. The tilt = the one that puts the far edge of the Earth just under the header.
  */
-export function stopPose(m, view) {
+export function stopPose(m, view, { out = false } = {}) {
   const { w, h, top, bottom } = view, room = bottom - top, [lon, lat] = lonLat(m.c), small = 1 - smooth((m.r * 180 / PI - 1) / 5);
   const wide = min(w, h * 0.62) * lerp(0.66, 0.5, small), box = { x: wide, y: room * lerp(0.68, 0.45, small), mid: top + room * 0.575 };
   const want = (top + room * 0.13) / h; let best = null;
@@ -65,7 +65,27 @@ export function stopPose(m, view) {
   };
   for (let deg = 32; deg <= 64; deg += 4) trial(deg);
   const near = best.deg; for (let d = -3; d <= 3; d++) if (d && near + d >= 30 && near + d <= 64) trial(near + d);      // (every fourth lean, then the ones beside the best)
-  return best.p;
+  if (out) { const k = lerp(OUT.by, 1, clamp((kmAcross(best.p, view) - OUT.full) / (OUT.none - OUT.full))); if (k > 1) stepBack(best.p, m, view)(best.p.dist * k); } return best.p;
+}
+/** HOW MUCH OF THE GROUND THE PAGE SHOWS from side to side, in the row the country stands on (km; a page wider than the globe: Infinity) */
+export const KM = 6371, kmAcross = (p, { w, h }) => { const a = ground(p, 0, p.sy * h, w, h), b = ground(p, w, p.sy * h, w, h); return a && b ? between(a, b) * KM : Infinity; };
+/** a country's outline on the page, flat on the ground → [x0, x1, y0, y1] */
+export function outlineOn(m, p, { w, h }) { const e = eyeOf(p); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of m.frame) { const s = spot(q, e, p, w, h); if (!s) return null; x0 = min(x0, s[0]); x1 = max(x1, s[0]); y0 = min(y0, s[1]); y1 = max(y1, s[1]); } return [x0, x1, y0, y1]; }
+/** THE CAMERA STEPS BACK from a pose: `(dist)` puts it so far away, and the country's middle stays where it stands on the page → its outline there */
+function stepBack(p, m, view) {
+  const B = outlineOn(m, p, view), x = (B[0] + B[1]) / 2, y = (B[2] + B[3]) / 2, f = view.h / 2 / tan(p.fov / 2);
+  return dist => { p.dist = dist; let b; for (let i = 0; i < 4; i++) { b = outlineOn(m, p, view); p.lon += ((b[0] + b[1]) / 2 - x) * dist / f / max(0.3, cos(p.lat)); p.sy += (y - (b[2] + b[3]) / 2) / view.h; } return outlineOn(m, p, view); };
+}
+/** THE CAPITAL QUESTION a little farther out: `by` times the distance where the page would show `full` km or less, evenly less up to `none` km, from there on nothing changes */
+export const OUT = Object.freeze({ by: 1.5, full: 600, none: 1200 });
+/**
+ * THE WIDER VIEW of the country question (the owner, Dec 26: "too much zoomed in": the countries round it, where it lies on its continent). The page shows at least `europe` / `far` km from side to side, but no country gets smaller for it than
+ * `long` pt on its longer side or `short` on its shorter one; and `least` km always, whatever the size. One that shows more already keeps its view, to the number.
+ */
+export const WIDE = Object.freeze({ europe: 3300, far: 4000, least: 2600, long: 30, short: 12 });
+function widen(p, m, view, km) {
+  if (kmAcross(p, view) >= km) return p; const to = stepBack(p, m, view), d0 = p.dist, reach = ok => { let a = d0, b = d0 * 8; for (let i = 0; i < 22; i++) { const d = (a + b) / 2; if (ok(to(d))) a = d; else b = d; } return a; };      // (the farthest at which it still holds)
+  const fits = B => max(B[1] - B[0], B[3] - B[2]) >= WIDE.long && min(B[1] - B[0], B[3] - B[2]) >= WIDE.short, under = n => () => kmAcross(p, view) < n, goal = reach(under(km)), least = reach(under(WIDE.least)), big = fits(to(d0)) ? reach(fits) : d0; to(max(d0, least, min(goal, big)) * 1.0001); return p;
 }
 /**
  * THE COUNTRY QUESTION's frame: WHERE IS IT. The country about a third of the page's width (its two sides together: a long thin one is longer), its neighbours whole as far as they can be —
@@ -73,7 +93,8 @@ export function stopPose(m, view) {
  * A SMALL country gets less than its share: the page shows at least `SPAN` degrees of the world, or a coast nobody knows would be all there is to see.
  */
 export const TINY = 46, SPAN = 18;
-export function askPose(m, view, { must = [], space, lean = 24 } = {}) {
+/** `km`: THE WIDER VIEW, at least so much of the world from side to side (0: as it was before it) */
+export function askPose(m, view, { must = [], space, lean = 24, km = 0 } = {}) {
   const share = 1 / 3;
   const { w, h, top, bottom } = view, room = bottom - top, W = min(w, h * 0.62), [lon, lat] = lonLat(m.c), fov = 30 * PI / 180, f = h / 2 / tan(fov / 2), mid = top + room * 0.52, most = space ? max(space.dist * 0.62, stopPose(m, view).dist * 1.02) : 5;      // (the greatest one, Russia, stands as far away as in its close-up)
   const p = { lon, lat, tilt: lean * PI / 180, fov, sy: mid / h, dist: 1 };
@@ -91,7 +112,7 @@ export function askPose(m, view, { must = [], space, lean = 24 } = {}) {
     const good = (all ? whole / all : 1) - (1 - size / full) * (must.length ? 0.55 : 0.7);
     if (!best || good > best.good + 1e-6) best = { good, dist: p.dist, dx, dy };
   }
-  p.dist = best.dist; p.lon = lon - best.dx * p.dist / f / max(0.3, cos(lat)); p.lat = lat; p.sy = mid / h + best.dy / h; return p;
+  p.dist = best.dist; p.lon = lon - best.dx * p.dist / f / max(0.3, cos(lat)); p.lat = lat; p.sy = mid / h + best.dy / h; return km ? widen(p, m, view, km) : p;
 }
 const wrap = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI;
 /** the lens, the lean, the height: between two poses (the height as we feel it: by ratio) */

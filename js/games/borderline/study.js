@@ -53,7 +53,7 @@ export function tell(S0, ok) {
 // ---- AS A RUN (stop.js plays it: `free` = no clock, its own times)
 /** how long the ways take (ms): `first` = a sitting's first place: the big spin · `near` = out just far enough, over, in · `whole` = every fifth place, and before the last one comes again: the whole continent, held so its names can be read */
 export const WAY = Object.freeze({ first: Object.freeze({ spin: LAND_TIMES.spin.first, look: LAND_TIMES.look.first, drop: LAND_TIMES.drop.first }), near: Object.freeze({ spin: 600, look: 0, drop: 1020 }), whole: Object.freeze({ spin: 700, look: 1500, drop: 1220 }) });
-export const EVERY = 5, TURN = 900, TOLD = Object.freeze([900, 1200]), OUT = 1200, WAVE = 1500;
+export const EVERY = 5, TURN = 1200, TOLD = Object.freeze([900, 1200]), OUT = 1200, WAVE = 1500;
 /** which way leads to the place a run stands at */
 export const wayOf = r => (r.i === 0 ? 'first' : r.i % EVERY === 0 || r.stops[r.i].again ? 'whole' : 'near');
 /** a step's own length; undefined: stop.js's. A miss stays until a tap (`go`: there was one), a question for as long as it takes · `calm`: reduced motion, no wave at the end */

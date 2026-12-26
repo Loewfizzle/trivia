@@ -13,6 +13,8 @@ const LANDS = Object.freeze({
   europe: 'albania austria belarus belgium bosnia bulgaria croatia czechrepublic denmark estonia finland france germany greece hungary iceland ireland italy latvia lithuania moldova montenegro netherlands northmacedonia norway poland portugal romania russia serbia slovakia slovenia spain sweden switzerland ukraine unitedkingdom',
   americas: 'argentina belize brazil canada chile colombia costarica cuba dominicanrepublic ecuador elsalvador guatemala guyana haiti honduras mexico nicaragua panama paraguay peru suriname unitedstates uruguay venezuela',
 });
+/** is it one of Europe's? (the country question shows less of the world there: camera.js#WIDE) */
+const EUROPE = new Set(LANDS.europe.split(' ')); export const inEurope = key => EUROPE.has(key);
 const round5 = { places: 5, first: 0, last: FIND_AT - 1, of: 10, states: false }, land = (id, name, code) => Object.freeze({ id, name, count: LANDS[id].split(' ').length, kind: 'land', code, ...round5 });
 export const LIST = Object.freeze([
   Object.freeze({ id: 'full', name: 'THE FULL GAME', count: null, kind: 'full', places: 5, first: 0, last: STEPS - 1, of: 20, states: true }),

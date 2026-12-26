@@ -19,7 +19,7 @@ export const POP = 200, FIRST = 'Outlined until you know it. Tap to go on';
 
 /** `o` = { first() → is this the phone's first miss ever (asked once a miss: true once), book (study.js#studyBook), on() → the continent studied now (its id) or null, name(id) → what it is called, r() (chance), onAgain(), onBack() }. The stage calls `attach(X)` once: X = what it lends (stage.js: "STUDY") */
 export function createStudy(o) {
-  const { book } = o; let X = null, spare = null, id = null, idx = null, pix = null, onNow = false, go = null, told = 0, waveAt = 0, waveFrom = null, jobs = [], shownWay = '', pen = null, low = 0, tuned = '', firstAt = -1;
+  const { book } = o; let X = null, spare = null, id = null, idx = null, onNow = false, go = null, told = 0, waveAt = 0, waveFrom = null, jobs = [], shownWay = '', pen = null, low = 0, tuned = '', firstAt = -1;
   const wonL = new Float32Array(256), outL = new Float32Array(256), owedL = new Float32Array(256), won = new Set(), owed = new Set(), broad = new Map(), grids = new Map(), run = () => X.run();
   /** the record on the page: one that is through stands there until its study begins anew */
   const rec = () => book.of(id), layer = h('div.bl-won', { 'aria-hidden': 'true' }), num = h('span'), count = h('b.bl-count', { role: 'status', 'aria-live': 'off' }, num, h('span')), done = createDone({ onAgain: () => { X.snd.quiet(); X.snd.play('tap'); o.onAgain(); }, onBack: () => { X.snd.play('tap'); o.onBack(); } });
@@ -36,15 +36,11 @@ export function createStudy(o) {
   const back = r => (r.q === 1 && ['turn', 'ask', 'q', 'held', 'tell'].includes(r.phase)) || r.phase === 'turn' || (r.phase === 'drop' && !!r.stops[r.i].only);
 
   // ---- THE NAMES of the whole continent: which page shows whom (the globe's own picture, read once), where each name fits. Worked out in the quiet moments, a piece a frame; the last piece waits for nobody
-  function pixels() {
-    if (pix) return pix; const pic = X.world().id, W = pic.width, H = pic.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; x.drawImage(pic, 0, 0);
-    const d = x.getImageData(0, 0, W, H).data, a = new Uint8Array(W * H); for (let i = 0; i < a.length; i++) a[i] = d[i * 4]; c.width = 0; return pix = (lon, lat) => a[clamp(Math.floor((0.5 - lat / Math.PI) * H), 0, H - 1) * W + ((Math.floor((lon / 2 / Math.PI + 0.5) * W) % W) + W) % W];
-  }
   const wide = (t, px) => { if (!pen) { pen = document.createElement('canvas').getContext('2d'); pen.font = `700 100px ${getComputedStyle(layer).fontFamily}`; } return pen.measureText(t).width * px / 100; };
   function gridFor(end) {
     const k = `${id} ${end ? 'done' : 'whole'}`; if (grids.has(k)) return grids.get(k); const view = end ? footed(X.view()) : X.view(), pose = end ? donePose(id, view) : restPose(id, view), L = idx, Q = { pose, grid: null, names: new Map(), mids: [], job: null };
     Q.job = (function* () {
-      const who = pixels(); yield; Q.grid = yield* gridOf(pose, view, who); const e = eyeOf(pose);
+      const who = X.world().at; who(0, 0); yield; Q.grid = yield* gridOf(pose, view, who); const e = eyeOf(pose);
       for (const s of L.by.values()) { const p = s.v[0] * e.C[0] + s.v[1] * e.C[1] + s.v[2] * e.C[2] > 1.02 ? spot(s.v, e, pose, view.w, view.h) : null, on = p && p[1] > view.top && p[1] < view.bottom ? p : null; if (on) Q.mids.push({ id: s.id, x: p[0], y: p[1] }); const n = nameOn(Q.grid, s.id, s.name, wide, on); if (n) Q.names.set(s.id, n); yield; }
     })(); grids.set(k, Q); return Q;
   }

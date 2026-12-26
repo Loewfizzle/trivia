@@ -86,7 +86,7 @@ test('as a run: no clock, a miss waits for a tap, a capital alone goes from the 
 });
 
 test('its own times: the choices stand 2 s after a near one, 3.8 s after the whole continent; stop.js\'s own numbers are what they were, for everybody else', () => {
-  const sum = w => w.spin + w.look + w.drop + LONG.ask; assert.equal(sum(WAY.near), 2000); assert.equal(sum(WAY.whole), 3800); assert.equal(sum(WAY.first), 3500 + 900 + 1900 + 380); assert.equal(TURN, 900); assert.deepEqual([...TOLD], [900, 1200]);
+  const sum = w => w.spin + w.look + w.drop + LONG.ask; assert.equal(sum(WAY.near), 2000); assert.equal(sum(WAY.whole), 3800); assert.equal(sum(WAY.first), 3500 + 900 + 1900 + 380); assert.equal(TURN, 1200); assert.deepEqual([...TOLD], [900, 1200]);
   const p = plainRun({ stops: [placeFor(newStudy('africa', rng('z')))] }, 0); assert.equal(p.free, null); const at = (phase, x = {}) => longOf({ ...p, phase, ...x }); assert.equal(at('q'), 10000); assert.equal(at('q', { q: 1 }), 8000); assert.equal(at('turn'), 2100); assert.equal(at('tell', { ok: true, q: 1 }), 1500); assert.equal(at('tell', { ok: true }), 2500); assert.equal(at('tell'), 4000); assert.equal(at('home'), 1900);
 });
 test('the next five are never told: the map holds their names back', () => { const S = partly('africa', 0.5, rng('f')); assert.deepEqual(coming(S), S.left.slice(0, 5)); assert.equal(nextKey(S), S.left[0]); });

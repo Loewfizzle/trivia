@@ -4,10 +4,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PLACE, FRAME, ONLY, BEGIN, HOPS, PAGE, SPREAD, FAINT, restPose, landTrip, landLights, landFor, needsRing, faint, swayAt, SWAY, heavy } from '../js/games/borderline/continent.js';
-import { LIST, landOf, dealChoice, timesOf } from '../js/games/borderline/choices.js';
+import { inEurope, LIST, landOf, dealChoice, timesOf } from '../js/games/borderline/choices.js';
 import { LONG, SKIP_AFTER, createRun, start, step, hurry, answer } from '../js/games/borderline/stop.js';
 import { spinPlan, level, richOf, AGAIN, BIG } from '../js/games/borderline/casino.js';
-import { spacePose, askPose, stopPose, eyeOf, spot, dirOf } from '../js/games/borderline/camera.js';
+import { WIDE, spacePose, askPose, stopPose, eyeOf, spot, dirOf } from '../js/games/borderline/camera.js';
 import { stopOf } from '../js/games/borderline/maps.js';
 
 const at = f => new URL(`../${f}`, import.meta.url), heads = new Map(), head = key => { if (!heads.has(key)) { const b = readFileSync(at(`assets/borderline/c/${key}.bin`)); heads.set(key, stopOf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)).head); } return heads.get(key); };
@@ -32,7 +32,7 @@ test('THE WHOLE CONTINENT stands between the header and the question on every ph
 function round(id, seed, V) {
   const c = LIST.find(x => x.id === id), D = dealChoice(seed, c), L = landFor(id, world), T = timesOf(c), space = spacePose(V.w, V.h, PLACE[id].lon * Math.PI / 180, 0.2), rich = richOf(places, 1 + space.dist); let from = space;
   return D.stops.map((s, i) => {
-    const kind = i === 0 ? 'first' : i === 4 ? 'last' : 'hop', m = head(s.key), to = askPose(m, V, { space }), rest = restPose(id, V, m.c, m.r), ms = T.spin[kind], trip = landTrip(from, rest, to, { id, kind, ms, space, rich }); const start = from; from = stopPose(m, V);
+    const kind = i === 0 ? 'first' : i === 4 ? 'last' : 'hop', m = head(s.key), to = askPose(m, V, { space, km: inEurope(s.key) ? WIDE.europe : WIDE.far }), rest = restPose(id, V, m.c, m.r), ms = T.spin[kind], trip = landTrip(from, rest, to, { id, kind, ms, space, rich }); const start = from; from = stopPose(m, V);
     const pages = new Map(), seen = t => { const k = Math.round(Math.min(ms, t) / 20) * 20; if (!pages.has(k)) { const p = { ...trip.spin(k / ms) }, e = eyeOf(p), set = new Set(places.filter(q => { if (q.v[0] * e.C[0] + q.v[1] * e.C[1] + q.v[2] * e.C[2] < 1.05) return false; const x = spot(q.v, e, p, V.w, V.h); return x && x[0] > 0 && x[0] < V.w && x[1] > 0 && x[1] < V.h; }).map(q => q.v)); pages.set(k, v => set.has(v)); } return pages.get(k); };
     const own = landLights({ ids: L.ids, size: L.ids.size, rest, space, kind, trip_: trip, ms, view: V }), q = { ms, kind, places, goal: m.id, choices: s.asks[0].choices.map(n => world.country(n).id), seen, seed: `${seed} ${i}`, ...own };
     return { name: `${id} ${s.key}`, id, kind, ms, trip, rest, to, start, L, own, seen, goal: m.id, ...spinPlan(q) };

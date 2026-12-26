@@ -16,16 +16,17 @@ export function twoLines(name) {
   for (let i = 1; i < w.length; i++) { const l = [w.slice(0, i).join(' '), w.slice(i).join(' ')], n = Math.max(l[0].length, l[1].length); if (!best || n < best.n) best = { n, l }; }
   return best.l;
 }
-/** THE GRID: `head` = the stop's file header, `who` = its wide picture (512 × 512), `up` = how high its block stands → { w, h, y0, id (one a cell) } */
-export function* scan({ pose, view, head, who, up }) {
+/** THE GRID: `head` = the stop's file header, `who` = its wide picture (512 × 512), `far(lon, lat)` = who is at a place of the whole world (radians): the wide picture ends about 1,850 km from the country's middle, and what lies beyond it is no sea ·
+ *  `up` = how high its block stands → { w, h, y0, id (one a cell) } */
+export function* scan({ pose, view, head, who, up, far = null }) {
   const w = Math.ceil(view.w / CELL), h = Math.ceil((view.bottom - view.top) / CELL), id = new Uint8Array(w * h), { C, F, R, U } = eyeOf(pose), f = view.h / 2 / Math.tan(pose.fov / 2), cc = C[0] * C[0] + C[1] * C[1] + C[2] * C[2], E = head.e, N = head.n, M = head.c, ext = head.wext, own = head.id, LV = [1 + up, 1 + up * 0.66, 1 + up * 0.33, 1];
   for (let j = 0; j < h; j++) {
     const b = (pose.sy * view.h - (view.top + (j + 0.5) * CELL)) / f;
     for (let i = 0; i < w; i++) {
       const a = ((i + 0.5) * CELL - view.w / 2) / f; let x = F[0] + R[0] * a + U[0] * b, y = F[1] + R[1] * a + U[1] * b, z = F[2] + R[2] * a + U[2] * b; const l = 1 / Math.sqrt(x * x + y * y + z * z); x *= l; y *= l; z *= l; const k = C[0] * x + C[1] * y + C[2] * z; let got = 0;
       for (let q = 0; q < 4; q++) {      // (the block first: its top, its walls — then the ground)
-        const r = LV[q], m = k * k - cc + r * r; if (m < 0 || k > 0) continue; const t = -k - Math.sqrt(m), px = (C[0] + x * t) / r, py = (C[1] + y * t) / r, pz = (C[2] + z * t) / r; if (px * M[0] + py * M[1] + pz * M[2] < 0.05) continue;
-        const u = Math.floor(((px * E[0] + py * E[1] + pz * E[2]) / ext + 1) * 256), v = Math.floor((1 - (px * N[0] + py * N[1] + pz * N[2]) / ext) * 256); if (u < 0 || v < 0 || u > 511 || v > 511) continue; const g = who[v * 512 + u]; if (g === own) { got = own; break; } if (q === 3) got = g;
+        const r = LV[q], m = k * k - cc + r * r; if (m < 0 || k > 0) continue; const t = -k - Math.sqrt(m), px = (C[0] + x * t) / r, py = (C[1] + y * t) / r, pz = (C[2] + z * t) / r; if (px * M[0] + py * M[1] + pz * M[2] < 0.05) { if (q === 3 && far) got = far(Math.atan2(px, pz), Math.asin(Math.max(-1, Math.min(1, py)))); continue; }
+        const u = Math.floor(((px * E[0] + py * E[1] + pz * E[2]) / ext + 1) * 256), v = Math.floor((1 - (px * N[0] + py * N[1] + pz * N[2]) / ext) * 256); if (u < 0 || v < 0 || u > 511 || v > 511) { if (q === 3 && far) got = far(Math.atan2(px, pz), Math.asin(Math.max(-1, Math.min(1, py)))); continue; } const g = who[v * 512 + u]; if (g === own) { got = own; break; } if (q === 3) got = g;
       }
       id[j * w + i] = got;
     }
