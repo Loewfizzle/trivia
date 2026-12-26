@@ -62,7 +62,7 @@ try {
   await P.tap('.nd-tab-play');
   ok(await P.waitFor("!!document.querySelector('.nd-shelf-sheet.is-in .nd-shelf-row[data-game=\"sideways\"]')", 6000), 'a stranger: the dock\'s PLAY → THE GAMES SHELF lists SIDEWAYS');
   const row1 = await P.ev("(() => { const r = [...document.querySelectorAll('.nd-shelf-row')]; const f = document.querySelector('.nd-shelf-row[data-game=\"sideways\"]'); return { first: r[0] === f, text: f.textContent, n: r.length, isNew: !!f.querySelector('.gm-new') }; })()");
-  ok(row1.n === 7 && !/TEST/.test(row1.text), `… seven playable games — SIDEWAYS never · TEST ("${row1.text.replace(/\s+/g, ' ').trim()}")`);
+  ok(row1.n === 8 && !/TEST/.test(row1.text), `… eight playable games — SIDEWAYS never · TEST ("${row1.text.replace(/\s+/g, ' ').trim()}")`);
   const freshNow = isNew('2026-12-06', dayKeyOf(streakDay(Date.now())));
   if (freshNow) ok(row1.first && row1.isNew, `… on TOP with NEW (its first 14 days from its go-live, Dec 6)${row1.isNew ? ' · NEW' : ''}`);
   else ok(!row1.isNew, `… not NEW yet / any more: the streak day is ${dayKeyOf(streakDay(Date.now()))} (NEW from the 4 am line of Dec 6 for 14 days)`);

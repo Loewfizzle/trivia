@@ -457,6 +457,18 @@ RULES.botblitz.pics = [[
   svg('<path d="M3 9h18l-4 4H7z"/><path d="M9 16l-2 5M15 16l2 5M12 16v5"/>', '#ffc23d'),
 ]];
 
+// BORDERLINE — MULTIPLAYER 2B (its going live; docs/borderline.md "A MATCH")
+RULES.borderline = {
+  goal: 'Questions about the map. Most right answers win.',
+  sections: [
+    ['THE WORLD', ['The globe stops at a country. Name it: 10 seconds.', 'Then name its capital: 8 seconds. Five countries.']],
+    ['AMERICA', ['Tap five states on the map: 45 seconds for all five. Hold or pinch to zoom.', 'LOCK IN when all five are placed. Then name their capitals.']],
+    ['WHAT YOU PLAY', ['THE FULL GAME: 20 questions, the world and America.', 'THE WHOLE WORLD or one continent: 5 countries and their capitals, 10 questions.', 'Some countries are left out, like South Africa with its three capitals.', 'The host picks before the match.']],
+    ['TOGETHER', ['Everyone gets the same question at the same moment.', 'The squares on top show who has locked in. When the answer comes, you see what your friends picked.', 'Time only counts when two players have the same score.', 'On the map, the last one still placing gets 10 seconds, or 15 with two players.', 'Every match earns XP.']],
+    ['ALONE', ['Open it with nobody else in the room.', 'Play a round, or STUDY a continent until you know every country.', 'Practice only: no XP.']],
+  ],
+};
+
 // SIDEWAYS — P4A (the owner's list, Dec 4: short, readable at 390): JAYWALK's shape — one line, short lines (≤ 52), one small drawing each.
 // FIX B — S14 (the review: "two rule sets old"): checked again against rule set v9 + docs/sideways.md — TWO THUMBS (the left half turns left,
 // the right half right) · LET GO = the car KEEPS ITS HEADING (THE STRAIGHTEN went in P4B) · off the road = out · TRAFFIC: a hit = out (P4C) ·
@@ -569,7 +581,7 @@ const LEGEND = [
   ['0', 'C', 'Not in the word'],
 ];
 
-const TAB = { jaywalk: 'JW', highrise: 'HR', holdem: 'HE', rum: 'RR', stakes: 'HS', gridlock: 'GL', slip: 'SS', prism: 'PD', cipher: 'CB', signal: 'LS', bluff: 'NB', overclock: 'OC', pulse: 'PU', golf: 'NP', agent: 'DA', freefall: 'FF', sideways: 'SW', botblitz: 'BB' };
+const TAB = { jaywalk: 'JW', highrise: 'HR', holdem: 'HE', rum: 'RR', stakes: 'HS', gridlock: 'GL', slip: 'SS', prism: 'PD', cipher: 'CB', signal: 'LS', bluff: 'NB', overclock: 'OC', pulse: 'PU', golf: 'NP', agent: 'DA', freefall: 'FF', sideways: 'SW', botblitz: 'BB', borderline: 'BL' };
 
 let sheet = null;
 

@@ -906,7 +906,7 @@ const dayNo = key => { const m = /^(\d+)-(\d+)-(\d+)$/.exec(key || ''); return m
 
 // ---- CITY B — THE SIGNS ADVERTISE PLAYABLE GAMES ONLY (the owner, Nov 14)
 /** THE SIGN HOLD (HIGH RISE's GO-LIVE, Nov 20): a playable game kept OFF every city sign until THE CITY PASS lifts it (docs/highrise.md) */
-export const SIGN_HOLD = Object.freeze([]);   // (HIGH RISE's lifted by CITY PART 1, FREEFALL's by THE FREEFALL CITY PASS, Nov 28)
+export const SIGN_HOLD = Object.freeze(['borderline']);   // (BORDERLINE: live since Dec 26, its sign is the city chat's)   // (HIGH RISE's lifted by CITY PART 1, FREEFALL's by THE FREEFALL CITY PASS, Nov 28)
 /** the games a city sign may name: the playable ones (never a frozen game, never a daily), minus THE SIGN HOLD */
 export function signRoster(games) {
   return (games || []).filter(g => g && g.playable && !g.daily && !SIGN_HOLD.includes(g.id));

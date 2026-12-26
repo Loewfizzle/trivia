@@ -133,7 +133,7 @@ test('THE LIST: the room\'s own sheet (metas.js, at boot) says the same as choic
 });
 test('THE LIST never calls the full game "daily", and says that some are left out', async () => {
   const src = f => readFileSync(new URL(`../js/games/borderline/${f}`, import.meta.url), 'utf8'), shown = src('start.js').split('\n').filter(l => !l.startsWith('//')).join('\n');
-  assert.doesNotMatch(shown, /daily/i); for (const c of LIST) assert.doesNotMatch(c.name, /daily/i); assert.match(shown, /left out, like South Africa/); assert.match(src('match/rules-words.js'), /left out, like South Africa/);
+  assert.doesNotMatch(shown, /daily/i); for (const c of LIST) assert.doesNotMatch(c.name, /daily/i); assert.match(shown, /left out, like South Africa/); assert.match(src('../../ui/help.js'), /left out, like South Africa/);
 });
 test('THE DAILY is given everything it asks for: every option daily-run.js hands to the stage is read there (a run taken up after a refresh hangs on `goesOn` alone)', () => {
   const src = f => readFileSync(new URL(`../js/games/borderline/${f}`, import.meta.url), 'utf8'), run = src('daily-run.js'), names = [];

@@ -60,7 +60,7 @@ export const OPTIONAL = Object.freeze({
   shareRun: 'function',         // shareRun(game, state) — the podium's SHARE for a solo run (ui/final.js)
   warmShare: 'function',        // warmShare(game, state) — that card BUILT BEFORE THE TAP (ui/final.js, once the podium has settled)
   shareOk: 'function',          // shareOk(game, me) → false = NO SHARE on this podium (an unproven match, a refused row, a missed start — no misleading card)
-  UNCOUNTED: 'boolean',         // BORDERLINE MULTIPLAYER 1 — true = a finished match tells the server nothing (no report is queued, the podium has no XP line): a game being built whose own check comes later (META_KEYS)
+  UNCOUNTED: 'boolean',         // true = a finished match tells the server nothing (no report is queued, the podium has no XP line): a game being built whose own check comes later (META_KEYS)
   // (JAYWALK H3 — THE INSTANT AGAIN: games/kit/again.js)
   soloAgain: 'function',        // soloAgain(game, { matchId, now }) → the NEXT solo run's game (PURE; `play` at once) — the solo podium's first button starts it with no walk inside
   AGAIN_LABEL: 'string',        // that button's word (default PLAY AGAIN) — JAYWALK: HOP AGAIN (META_KEYS; 4–14 letters)

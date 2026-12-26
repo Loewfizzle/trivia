@@ -21,7 +21,7 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) +
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
 test('GROUP 0 — THE HOLD LIFTED: FREEFALL on the signs; FREE / FALL stacked on a roof (pink + teal), never the hotel blade; the speakeasy blade = FREE over FALL in ONE column', () => {
-  assert.deepEqual([...SIGN_HOLD], []);
+  assert.ok(!SIGN_HOLD.includes('freefall'));
   assert.ok(signRoster(GAMES).some(g => g.id === 'freefall'));
   assert.deepEqual(SIGN_SPLIT.freefall, ['FREE', 'FALL']);
   assert.equal(SIGN_ACC.freefall, '#ff4fa8', 'FREE hot pink'); assert.equal(SIGN_ACC2.freefall, '#27e0e6', 'FALL electric teal');

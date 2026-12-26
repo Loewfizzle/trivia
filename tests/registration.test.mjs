@@ -31,11 +31,8 @@ export const BOTBLITZ_WAITS = Object.freeze({
   boardtab: 'the go-live pass — its tab is in HIDDEN_TABS (the owner’s phone only) until then',
   smoke: 'the go-live pass — its smoke start (its own browser run: tests/integration/e2e-botblitz.mjs)',
 });
-/** BORDERLINE MULTIPLAYER 1 — THE HIDDEN CARTRIDGE (being built): what it does not have YET, each with the pass that gives it (docs/borderline.md "A MATCH") */
-export const BORDERLINE_WAITS = Object.freeze({
-  help: 'the second pass — ui/help.js RULES + its tab (HOW TO PLAY is there already, through the hub: match/rules-words.js)',
-  smoke: 'the second pass — its smoke start (its own E2E plays whole matches: e2e-borderline-match.mjs)',
-});
+/** BORDERLINE (docs/borderline.md "A MATCH"): EMPTY since MULTIPLAYER 2B, its going live */
+export const BORDERLINE_WAITS = Object.freeze({});
 /** … and what it will NEVER have (the owner, Dec 24: BORDERLINE has no leaderboard): out of THE BOARD for good */
 export const NO_BOARD = Object.freeze({ borderline: ['boards', 'boardtab'] });
 /** … a SOLO that is never reported, on purpose: SOLO: true (one player may start it) without a SOLO_OK row. THE ONE NAMED EXCEPTION */
@@ -89,7 +86,7 @@ test('T1 — every playable game is registered in EVERY place the console, the s
 });
 
 test('JAYWALK H1 — a game BEING BUILT (a `preview` row) is registered in the same places — minus its ONE named list of waits, each with its pass; none of them stale', async () => {
-  assert.deepEqual(BUILDING.map(g => g.id).sort(), ['borderline', 'botblitz'], 'the games being built: BOT BLITZ (P4A, Dec 25) + BORDERLINE (MULTIPLAYER 1, Dec 25), both hidden: the owner’s phone only');
+  assert.deepEqual(BUILDING.map(g => g.id).sort(), ['botblitz'], 'the game being built: BOT BLITZ (P4A, Dec 25), hidden: the owner’s phone only');
   assert.ok(['highrise', 'freefall', 'sideways'].every(id => GAMES.some(g => g.id === id && g.playable)), 'HIGH RISE + FREEFALL + SIDEWAYS are checked as playable games now');
   for (const g of BUILDING) {
     const waits = WAITS[g.id] || {}, found = await gaps(g), keys = new Set(found.map(x => x[0]));

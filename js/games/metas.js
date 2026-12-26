@@ -101,7 +101,7 @@ export const META = Object.freeze({
     cleanSettings: () => ({}), OPTIONS: [], estimateMinutes: () => 3, chatLocked: runLocked,
   }),
   borderline: Object.freeze({
-    DEFAULT_SETTINGS: { what: 'full' }, SOLO: true, UNCOUNTED: true, MUSIC: 'mood:evening', BANNER_NAME: 'BORDERLINE', LOOKS: ['night'], ACCENT: '#2f8dff', NEON: { name: [['BORDERLINE', '#46f08a', '#1fbf62']], mode: ['#bfe0ff', '#2f8dff'], line: ['#46f08a', '#1fbf62'] },
+    DEFAULT_SETTINGS: { what: 'full' }, SOLO: true, MUSIC: 'mood:evening', BANNER_NAME: 'BORDERLINE', LOOKS: ['night'], ACCENT: '#2f8dff', NEON: { name: [['BORDERLINE', '#46f08a', '#1fbf62']], mode: ['#bfe0ff', '#2f8dff'], line: ['#46f08a', '#1fbf62'] },
     cleanSettings: blClean, OPTIONS: [{ key: 'what', label: 'WHAT YOU PLAY', type: 'list', tell: 1, when: n => n > 1, choices: Object.keys(BL).map(value => ({ value, label: BL[value][0], sub: BL[value][1] })) }], estimateMinutes: s => (blClean(s).what === 'full' ? 5 : 2), chatLocked: game => !/final|solo/.test(game.phase) && globalThis.__blTell !== game.matchId,
   }),
 });

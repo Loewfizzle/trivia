@@ -11,7 +11,7 @@ import { chromiumPages, webkitPages } from './kit/page-loads.mjs';
 import { BOOT_WAIT_MS } from './kit/harness.mjs';   // (THE PROOF PASS: the boot wait's named allowance for the cloud runner's speed)
 import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
 import { planned } from './kit/planned.mjs';
-planned('e2e-smoke', 27, () => checks.length, { part: !!process.env.GAMES || !!process.env.PAGES || !!process.env.NOGL || !!process.env.MENU || !!process.env.SIZE });   // (BUG HUNT, Dec 22: an early end is a failure; + 15 pages where WebKit is installed)
+planned('e2e-smoke', 28, () => checks.length, { part: !!process.env.GAMES || !!process.env.PAGES || !!process.env.NOGL || !!process.env.MENU || !!process.env.SIZE });   // (BUG HUNT, Dec 22: an early end is a failure; + 15 pages where WebKit is installed)
 
 const BROWSER = process.argv[2];
 const OUT = (process.argv[3] || './shots').replace(/\/?$/, '/');
@@ -35,6 +35,7 @@ const ALL_GAMES = [
   ['highrise', {}],  // (HIGH RISE's GO-LIVE, Nov 20: ON for everyone — started here by a REGULAR host, like the four)
   ['freefall', {}],  // (FREEFALL's GO-LIVE, Nov 28: ON for everyone — started here by a REGULAR host, like the five)
   ['sideways', {}],  // (SIDEWAYS's GO-LIVE, Dec 6 — P5: ON for everyone — started here by a REGULAR host, like the six)
+  ['borderline', { what: 'europe' }],   // (BORDERLINE MULTIPLAYER 2B, Dec 26: ON for everyone — started here by a REGULAR host, like the seven)
 ];
 const GAMES = ONLY_GAMES.length ? ALL_GAMES.filter(([id]) => ONLY_GAMES.includes(id)) : ALL_GAMES;
 // (FR7 FIXES B — FR7-A F: `GAMES=cipher` — the docs' old example — started NOTHING and passed. A filter that names no playable game is a
@@ -213,13 +214,12 @@ try {
     // (SIDEWAYS P4A: + SIDEWAYS — BEING BUILT, hidden (the owner's live test only) — 11: this host is no owner, so it can not start it either)
     // (SIDEWAYS's GO-LIVE, Dec 6: playable — the ten frozen games stay hidden)
     // (BOT BLITZ P4A: + BOT BLITZ — hidden (the owner's phone only) until its go-live — 11: this host is no owner)
-    // (BORDERLINE MULTIPLAYER 1, Dec 25: + BORDERLINE — BEING BUILT, hidden (the owner's live test only) — 12 with BOT BLITZ: this host is no owner)
-    ok(ids.length === 12 && ids.includes('botblitz') && ids.includes('borderline') && !ids.includes('sideways') && !ids.includes('freefall') && !ids.includes('highrise') && !ids.includes('jaywalk') && !ids.includes('holdem') && res.every(r => r === false) && g === null,   // (HIGH RISE's GO-LIVE: playable — the ten frozen games stay hidden)
+    ok(ids.length === 11 && ids.includes('botblitz') && !ids.includes('borderline') && !ids.includes('sideways') && !ids.includes('freefall') && !ids.includes('highrise') && !ids.includes('jaywalk') && !ids.includes('holdem') && res.every(r => r === false) && g === null,   // (HIGH RISE's GO-LIVE: playable — the ten frozen games stay hidden)
       `HIDDEN GAMES: none of the ${ids.length} hidden games starts (${res.filter(r => r !== false).length} started; game ${g})`);
     // (LOBBY 2.0 A: in City 2.0 the room is the live city — its GAMES sheet lists the games; City 1.0's lobby keeps its cards)
     let cards = await host.$$eval('.lobby-screen .game-card', els => els.map(e => e.dataset.theme));
     if (!cards.length && await host.$('.rdk-games')) { await host.evaluate(() => document.querySelector('.rdk-games').click()); await host.waitForSelector('.rc-games-sheet .rc-game', { timeout: BOOT_WAIT_MS }); await sleep(600); await host.evaluate(() => document.querySelectorAll('.sh-msgs, [class*="toast"]').forEach(e => e.remove())); await host.screenshot({ path: `${OUT}smoke-games${SFX}.png` }); /* (HE10 add-on: the three tiles — the hidden games' COMING SOON message cleared first) */ cards =await host.$$eval('.rc-games-sheet .rc-game', els => els.map(e => e.dataset.game)); await host.evaluate(() => document.querySelector('.rc-games-sheet .sh-back').click()); await sleep(400); }
-    ok(cards.length === 7 && ['prism', 'overclock', 'holdem', 'jaywalk', 'highrise', 'freefall', 'sideways'].every(x => cards.includes(x)), `THE LOBBY: only the seven playable games (${cards.join(', ')}) — HOLD'EM + JAYWALK + HIGH RISE + FREEFALL + SIDEWAYS with no TEST tag`);
+    ok(cards.length === 8 && ['borderline', 'prism', 'overclock', 'holdem', 'jaywalk', 'highrise', 'freefall', 'sideways'].every(x => cards.includes(x)), `THE LOBBY: only the eight playable games (${cards.join(', ')}) — HOLD'EM + JAYWALK + HIGH RISE + FREEFALL + SIDEWAYS + BORDERLINE with no TEST tag`);
     ok(!(await host.evaluate(() => [...document.querySelectorAll('.rc-game')].some(e => /\bTEST\b/.test(e.textContent)))), 'no TEST tag anywhere'); }
 
   // ---- each game: start, watch its opening screens on both phones, back to the lobby

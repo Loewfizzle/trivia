@@ -45,7 +45,7 @@ test('GROUP 1 — THE WEEKLY GOAL: SIDEWAYS joins by its row, PINNED out of the 
 });
 
 test('GROUP 1 — THE CITY: on the signs at once (no SIGN HOLD) — SIDE / WAYS stacked, its violet, its day face PAINT; THE WEEK REMEMBERS (seven names on four signs)', () => {
-  assert.deepEqual([...SIGN_HOLD], []);
+  assert.ok(!SIGN_HOLD.includes('sideways'));
   assert.ok(signRoster(GAMES).some(x => x.id === 'sideways'));
   assert.deepEqual(SIGN_SPLIT.sideways, ['SIDE', 'WAYS']);
   const signs = read('js/screens/harbor/signs.js');

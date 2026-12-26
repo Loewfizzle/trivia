@@ -1,4 +1,4 @@
-// BORDERLINE — THE CARTRIDGE (docs/borderline.md "A MATCH"; the contract: js/games/contract.js). BEING BUILT: hidden (config.js: playable false, preview true). A match = match/director.js, pure; one player = the lab's own path (solo.js),
+// BORDERLINE — THE CARTRIDGE (docs/borderline.md "A MATCH"; the contract: js/games/contract.js). LIVE since Dec 26 2026. A match = match/director.js, pure; one player = the lab's own path (solo.js),
 // which never ends for the console. The DAILY is not here: daily-run.js.
 import { state, subscribe } from '../../store.js';
 import { usedOf } from '../kit/night.js';
@@ -6,12 +6,10 @@ import { lazyView, gameSheets } from '../lazy-view.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { GAME_ID } from './match/logic.js';
 import { createGame, createSolo, nextStep, waitedFor, NODE } from './match/director.js';
-import { rulesOf } from './match/rules-words.js';
 
 export * from './meta.js';
 export { finalRanks } from './match/logic.js';
 export { finalScene } from './match/podium.js';
-(globalThis.__nsHelp ||= {})[GAME_ID] = rulesOf;
 
 export const createView = lazyView(() => lazyImport(import('./view.js'), './view.js'), gameSheets(GAME_ID), { needs: globalThis.__nsViewNeeds ? globalThis.__nsViewNeeds.importMaps('BORDERLINE') : null });
 
