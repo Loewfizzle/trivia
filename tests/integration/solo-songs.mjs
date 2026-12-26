@@ -30,7 +30,8 @@ const UP = "!!(window.__district && window.__district.harbor() && window.__distr
 const HEAR = () => { const W = window.__songs; W.hear = []; const on = l => !!(l && l.some(v => !v.paused && v.gain > 0.02)), f = () => { try { const A = window.__arcade, q = A.partyMusicDebug && A.partyMusicDebug(), l = A.lobbyMusicDebug && A.lobbyMusicDebug(), m = A.musicDebug && A.musicDebug(); W.hear.push([performance.now(), on(q && q.player && q.player.slots), on(l && l.slots), on(m && m.voices), A.state.game ? A.state.game.id : '']); } catch (e) { W.err = String(e); } setTimeout(f, 50); }; f(); };
 const table = [];
 if (ONLY.includes('solo')) for (const g of GAMES) {
-  const X = await phone('BENNO'), { p } = X; await X.until(UP, 90000); await p.touchscreen.tap(195, 260); await sleep(4500);   // (the first tap: the city's music starts)
+  const X = await phone('BENNO'), { p } = X; await X.until(UP, 90000); await p.touchscreen.tap(195, 260); await sleep(1500);   // (the first tap: the city's music starts — and it is HEARD before PLAY NOW, however slow the machine)
+  await X.until("((q, m) => (((q && q.player && q.player.slots) || []).concat((m && m.voices) || [])).some(v => !v.paused && v.gain > 0.02))(window.__arcade.partyMusicDebug && window.__arcade.partyMusicDebug(), window.__arcade.musicDebug && window.__arcade.musicDebug())", 90000); await sleep(3000);
   await X.cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 70, downloadThroughput: 9 * 125000, uploadThroughput: 4.5 * 125000 });
   await X.ev(`(() => { window.__nsGameCard(${JSON.stringify(g)}); return 1; })()`); await X.until("!!document.querySelector('.nd-card-sheet.is-in .nd-card-solo')"); await sleep(2500);
   await X.ev('performance.setResourceTimingBufferSize(4000); window.__songs.t0 = performance.now()'); await p.evaluate(HEAR); if (process.env.SS_DEBUG) console.log(await X.ev("JSON.stringify([window.__arcade.partyMusicDebug(), window.__arcade.musicDebug()])"));

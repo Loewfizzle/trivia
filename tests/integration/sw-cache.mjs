@@ -43,8 +43,8 @@ for (let i = 0; i < 3; i++) {   // (the first reload = the first load wholly in 
   const t0 = Date.now();
   await p.reload();
   const up = await waitFor(p, REVEALED, 30000);
-  await sleep(3000);   // (the late files — the songs' slices, the vault's art — in too)
-  const after = await p.evaluate(STATS);
+  // (the late files — the songs' slices, the vault's art — in too: until the worker has seen no file for 3 s; a slow machine is still filling after a fixed wait)
+  let after = null; { const end = Date.now() + 90000; let was = -1, since = Date.now(); while (Date.now() < end) { after = await p.evaluate(STATS); const n = after ? after.puts + after.same : -2; if (n !== was) { was = n; since = Date.now(); } if (Date.now() - since >= 3000) break; await sleep(400); } }
   loads.push({ up, ms: Date.now() - t0, before, after, req: line.stats().req - r0 });
 }
 const L = loads[loads.length - 1], d = (k) => (L.after && L.before && L.after[k] >= L.before[k] ? L.after[k] - L.before[k] : L.after ? L.after[k] : null);

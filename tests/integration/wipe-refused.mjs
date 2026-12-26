@@ -29,13 +29,18 @@ async function scene(name, n, run) {
     const end = () => host.evaluate(c => import('/js/firebase.js').then(f => f.update(f.dbRef(`rooms/${c}/game`), { phase: 'final', phaseEndsAt: null })), H.code);
     await run({ H, host, R, ok, on, end, refused, start: async (id, was = null) => { for (let i = 0; i < 12; i++) { await H.startGame(host, id, {}); const g = await game(); if (g && g.id === id && g.matchId !== was && g.phase !== 'final') return; await sleep(1000); } },   // (a start right behind another one is the SAME start for its first seconds: host.js#starting)
       left: m => put(`${R}/ocnext/${m}/new/${H.uids[0]}`, { u: 'old words', at: Date.now() }) });
-    await sleep(1500); ok(refused.length === 0, `${name}: not one write refused${refused.length ? ` — ${refused.length}: ${[...new Set(refused)].slice(0, 3).join(' | ')}` : ''}`);
+    await sleep(1500);
+    // (a slow machine: a player's own answer that comes after its round closed is refused by design — the site's quiet kind 'a late write'; it and its own warning are taken out, one for one)
+    let late = refused.filter(t => /^\[rules\] a late write/.test(t)).length; const wrong = refused.filter(t => !/^\[rules\] a late write/.test(t) && !(/update at \/rooms\/\w+\/oc\//.test(t) && late-- > 0));
+    ok(wrong.length === 0, `${name}: not one write refused${wrong.length ? ` — ${wrong.length}: ${[...new Set(wrong)].slice(0, 3).join(' | ')}` : ''}`);
     if (name !== 'borderline') return;
     await host.evaluate(c => import('/js/firebase.js').then(f => f.update(f.dbRef(`rooms/${c}`), { ocnext: null, bl: null })).catch(() => {}), H.code); await sleep(600);
     ok(refused.length > 0, 'the count works: the old whole-node wipe IS refused');
   } finally { const errs = H.errors.filter(e => /pageerror/.test(e)); if (errs.length) { bad++; console.log('FAIL a page error:', errs.slice(0, 3).join(' | ')); } await H.browser.close().catch(() => {}); }   // (never H.finish: it ends the process)
 }
 const gone = (R, n) => until(async () => (await get(`${R}/${n}`)) === null, `${n} cleared`, 8000).then(() => true, () => false);
+/** what an earlier OVERCLOCK match left is gone (the match being played may have written its own list already: view.js, at its start) */
+const oldGone = (R, mine) => until(async () => Object.keys((await get(`${R}/ocnext`)) || {}).every(m => m === mine), 'the old ocnext cleared', 15000).then(() => true, () => false);
 const SCENES = {
   jaywalk: () => scene('jaywalk', 1, async ({ host, R, ok, on, end, start, left }) => {
     await start('jaywalk'); let g = await on('jaywalk'); await sleep(2500);
@@ -48,7 +53,7 @@ const SCENES = {
   }),
   overclock: () => scene('overclock', 2, async ({ H, host, R, ok, on, end, start, left }) => {
     await start('overclock'); const a = await on('overclock'); await sleep(1500); await left(a.matchId); await left('old1'); await end(); await sleep(1500);
-    await H.rematch(host); const b = await on('overclock', a.matchId); ok(b.matchId !== a.matchId, 'the rematch is its own match'); ok(await gone(R, 'ocnext'), '`ocnext` is gone');
+    await H.rematch(host); const b = await on('overclock', a.matchId); ok(b.matchId !== a.matchId, 'the rematch is its own match'); ok(await oldGone(R, b.matchId), '`ocnext`: nothing of the earlier matches is left');
     await sleep(1200); const g = await get(`${R}/game`); ok(g && g.matchId === b.matchId && g.phase !== 'final', 'the rematch plays on');
   }),
   borderline: () => scene('borderline', 2, async ({ H, host, R, ok, on, end, start, left }) => {
