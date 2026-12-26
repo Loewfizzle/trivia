@@ -41,3 +41,17 @@ Two more: on tall phones a tap on the lower edge of the end screen's last row co
 ## The review (a helper who had not seen the game, 18 pictures at a phone's real size)
 Understood at once: which answer is yours, that it can still be changed, that the phone lost its line, that the buttons belong to the same site; Gambia is found through its ring.
 Not changed, each is the owner's own word or view (OPEN FOR BEN): "Your answer didn't arrive" stands over the next question and can be read as being about that one · during the last 1.5 s the big number still says 9 · STUDY's "44 of 44" over a map with South Africa and South Sudan left out.
+
+## The proof (the emulators, the lab; each run alone)
+- Eight players who change twice in every question: every last pick counts, one stamp a question, closed 1500 to 1751 ms after it; a change 1.1 s after everybody was in counts; the last player's line drops and comes back and another host takes over inside those 1.5 s; a clock that ends inside them closes the question. 11 of 11.
+- The rules as published before: the first pick counts, no word about changing after the first refusal, no error row, the match is paid. 7 of 7.
+- A match of two whose friend leaves: after no answer nobody is paid; after one the one who stays gets 95 XP, the friend nothing; after half both. 9 of 9.
+- A dead line of 6, 10, 30 and 60 s, before and after the tap, two guests and the host, four matches: it always says so, back at most 6.5 s after the line, never SIGNAL LOST beside it, no error row, all four paid each time; a host cut for 6 s stays host. 46 of 46.
+- fast 13, full 12, next 20, ten 8, solo 13, all right; at all 16 steps eight phones show the question within 17 ms.
+- The lab: `borderline-answer-checks` (103 checks: every frame of a change, the last chance, the line in six looks, a dead line, a hanging map, lost graphics, both ends in six looks and two sizes, Gambia), the picked button, "your pick" (214 pairs), the tags (3,568 lines), the two ends, STUDY, all parts of `borderline-lab.mjs`.
+- The rules 142, `/api` 122 + 11 + 10 + 22, the unit tests 4,734 (the new ones also on one core), the smoke test 47.
+- **The daily did not move**: 60 playing days dealt, played and shown by the code before and after: the same, class by class (the ring round Gambia is the one drawing that is new). `daily-borderline` 8, the page 58, going live with the clock moved: all green.
+- Budget, by name: `game-budget.json` borderline 60 modules, 590 KB → 61, 620 (613 KB used).
+
+## Traps of the tests
+- `e2e-borderline-live` leaves its moved days in the emulator: a server that has the day's questions in memory then judges against others. `e2e-borderline-daily` after it needs fresh emulators and a fresh server.
