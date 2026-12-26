@@ -51,7 +51,7 @@ async function phone(name) {
   p.setDefaultNavigationTimeout(30000 * SLOW);
   const open = async (up = UP) => { await p.goto(guardUrl(`${BASE}/?emu&slot=${slot}&city=2`, 'e2e-ccsolo'), { waitUntil: 'domcontentloaded' }); if (!await waitFor(up, 60000)) throw new Error('the page never came up'); };
   await open(); if (CPU > 1) await p.emulateCPUThrottling(CPU);
-  const uid = await p.evaluate(`${S}.uid`); let pid = null; for (let i = 0; i < 80 && !pid; i++) { pid = await dbGet(`uids/${uid}`); if (!pid) await sleep(250); }
+  const uid = await p.evaluate(`${S}.uid`); let pid = null; for (const end = Date.now() + 20000 * SLOW; !pid && Date.now() < end;) { pid = await dbGet(`uids/${uid}`); if (!pid) await sleep(250); } if (!pid) throw new Error('no profile on the server');
   const P = { p, uid, pid, slot, errs, line, waitFor, open, ev: js => p.evaluate(js), close: () => ctx.close(), shot: async f => { if (OUT) await p.screenshot({ path: join(OUT, `${f}.png`) }); } };
   /** a real finger on the middle of an element that is really on top there */
   P.tap = async (sel, ms = 5000) => { const end = Date.now() + ms; do { if (await P.tap1(sel)) return true; await sleep(60); } while (Date.now() < end); return false; };   // (once it can be touched: a sheet sliding up …)
