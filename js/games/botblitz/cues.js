@@ -27,11 +27,11 @@ export const CUES = Object.freeze({
   SAFE: 'army-is-enough',                                                                 // red turns blue: from now on his bots would save him (P4C)
   SAVE: 'army-saves',                                                                     // THE ARMY SAVES HIM (P4B) → { n = what it cost, left = how many saves are left }
   AVALANCHE: 'avalanche', RUMBLE: 'avalanche-rolls',                                       // (P3E) the shout, 1.5 s before the first row → { n = the rows } · every tick → { on: 0 – 1, from the shout to the last row }
-  PICK: 'right-pick', RAMPAGE: 'rampage-on', CALM: 'rampage-off',                         // one more right pick → { k = how many in a row, 1 – 7 } · seven: → { n } · its five seconds are over
+  PICK: 'right-pick', READY: 'rampage-ready', RAMPAGE: 'rampage-on', CALM: 'rampage-off', // one more right pick → { k = how many in a row, 1 – 6 } · the seventh: it is full, the button comes (P4F) · it is pressed → { n } · its five seconds are over
   CLANG: 'shot-on-door', WAVE: 'mega-wave',                                               // the door brute's closed half is shot → { x, n } · MEGA BOT's slam lands (wp 1) or a wave of his missiles starts (wp 2) → { wp, n }
   WALL: 'wall-told',                                                                      // THE WALL's numbers are set (P3G) → { n = how many there were } — silent: its rocks have the sounds of rocks
   BOSS: 'boss-comes', FIGHT: 'boss-fights', WARN: 'boss-charges', BURN: 'boss-fires', SCORCH: 'boss-burns', WARD: 'boss-warded', BHIT: 'boss-hit', CLAW: 'boss-claw-off',      // THE BOSS (P3F): he arrives (2.5 s) · he can be hit · a laser is called → { mega, x, s, n = its ticks } · it burns · it took some → { n } · … or a SHIELD held · a shot hit him → { q, hp } · a claw is off
-  CORE: 'boss-core', OPEN: 'boss-open', SHUT: 'boss-shut', FELL: 'boss-down', AWAY: 'boss-away', SKIP: 'boss-skip', OVERTIME: 'overtime',                              // both claws gone (or the fifth round over) · its shutters · he is beaten (2.7 s) · he flies off · the road a win skips · … in the ride
+  CORE: 'boss-core', OPEN: 'boss-open', SHUT: 'boss-shut', FELL: 'boss-down', AWAY: 'boss-away', CHANCE: 'boss-last-chance', SKIP: 'boss-skip', OVERTIME: 'overtime',                              // both claws gone (or the fifth round over) · its shutters · he is beaten (2.7 s) · he flies off · HE'S GETTING AWAY! stands on the screen (P4F) · the road a win skips · … in the ride
   START: 'run-start', OUT: 'run-out', RECORD: 'new-best', STILL: 'still',                // … · a best that was there is beaten → { score, was } · the page's loop stands still
 });
 let player = null;

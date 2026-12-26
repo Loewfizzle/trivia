@@ -45,7 +45,7 @@ test('HE\'S GETTING AWAY!: said as the core opens for the last time — true eve
     const at = L.findIndex(l => l[1]); assert.ok(at >= 0, 'it is said'); said++; for (let i = 0; i + 1 < L.length; i++) assert.equal(L[i][1], L[i + 1][0] > BS.away - 60, `${seed} ${i}: ${L}`);
   }
   assert.equal(said, 3); assert.ok(starts.size > 1, 'fights that reach the core early + late');
-  const s = code('stage.js'); assert.match(s, /e\.k === 'open' && !chance && lastOpening\(run\.boss\)\) chance = 1/, 'once'); assert.match(s, /chance === 1 && !big\.saved\.classList\.contains\('is-on'\)\) \{ chance = 2; if \(run\.boss && isOpen\(run\.boss\)\)/, 'behind BOTS SAVED YOU!'); assert.match(s, /hintAt = chance = 0/); assert.match(readFileSync(new URL('../css/botblitz.css', import.meta.url), 'utf8'), /\.bb-shout\.is-chance \{ top: 43%;/);
+  const s = code('stage.js'); assert.match(s, /e\.k === 'open' && !chance && lastOpening\(run\.boss\)\) chance = 1/, 'once'); assert.match(s, /chance === 1 && !big\.saved\.classList\.contains\('is-on'\) && !\(shout\.classList\.contains\('is-on'\) && shout\.classList\.contains\('is-gold'\) && run\.t - shoutAt < 45\)\) \{ chance = 2; if \(run\.boss && isOpen\(run\.boss\)\)/, 'behind BOTS SAVED YOU! + a fresh RAMPAGE! (P4F)'); assert.match(s, /hintAt = chance = tapT = 0/); assert.match(readFileSync(new URL('../css/botblitz.css', import.meta.url), 'utf8'), /\.bb-shout\.is-chance \{ top: 43%;/);
 });
 
 test('THE SHUT CORE: your bolts bounce off its shutters (a picture + a quiet clang) only while nothing can be hit; no hit event, the rules know nothing of it', () => {

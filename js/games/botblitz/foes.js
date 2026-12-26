@@ -6,13 +6,13 @@ import { BEND, ADDITIVE, instanced, still, hull, upload } from './glsl.js';
 import { createBots, BOT_K, MAGENTA, spikeGeometry } from './botmesh.js';
 import { packSlots } from './swarm.js';
 import { halfWidth } from './army.js';
-import { isMega, doorUp } from './engine.js';
+import { isMega, doorUp, raging } from './engine.js';
 import { createPods, sizeOf as podSize, GLASS, SIDE } from './pods.js';
 import { createUfo, createBrutes, DUST } from './hunters.js';
 import { FOE, BLUE } from './look.js';
 import { FP, BLOB, UFO, BRUTE, ROGUES, ROCK, ROCK_W, ROCK_V, STEEL, POD, STRAY, LASER, UF, BLOB_D, WALL, MEGA } from './tuning.js';
 
-const JELLY = 260, ROG = 80, RIVALS = 160, BOULDERS = 16, PLATED = 48, GATE_H = 3.05;
+const JELLY = 260, ROG = 80, RIVALS = 240, BOULDERS = 16, PLATED = 48, GATE_H = 3.05;
 const WALL_R = 1.13;   // (THE WALL, P3G: its four rocks a little bigger than one on its own: they touch each other + both rails)
 const c3 = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 const POD_INK = c3(0x061f86);
@@ -35,7 +35,21 @@ function rockGeo() {
 function plateGeo() {
   const g = new THREE.SphereGeometry(1, 28, 20), p = g.attributes.position, k = 4;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = 1.06 / (Math.abs(x) ** k + Math.abs(y) ** k + Math.abs(z) ** k) ** (1 / k); p.setXYZ(i, x * w, y * w, z * w); }
-  g.computeVertexNormals(); return g;
+  g.computeVertexNormals(); return spiked(g);
+}
+/** SPIKES (P4F, the owner: spikes = dodge, a number = shoot): where the bolts sat — two rings of eight at x ±0.44, straight out of the roll, never sideways (the drum is not a hair wider: the hit is the same).
+ *  `aT`: 0 = the drum · 1 … 2 = a spike, from its foot to its tip */
+const SPIKE = { x: 0.44, r: 0.17, out: 0.4, sink: 0.07, sides: 4 };
+function spiked(g) {
+  const P = [...g.attributes.position.array], N = [...g.attributes.normal.array], T = new Array(P.length / 3).fill(0), I = [...g.index.array];
+  for (const x of [-SPIKE.x, SPIKE.x]) for (let i = 0; i < 8; i++) {
+    const a = (i + 0.5) * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), R = (1.06 ** 4 - x ** 4) ** 0.25 / (c ** 4 + s ** 4) ** 0.25, at = (h, u, w) => [x + u, h * c - w * s, h * s + w * c], foot = R - SPIKE.sink, tip = at(R + SPIKE.out, 0, 0);
+    for (let k = 0; k < SPIKE.sides; k++) {
+      const p = [k, k + 1].map(j => at(foot, SPIKE.r * Math.cos(j * 2 * Math.PI / SPIKE.sides), SPIKE.r * Math.sin(j * 2 * Math.PI / SPIKE.sides))), m = (k + 0.5) * 2 * Math.PI / SPIKE.sides, n0 = at(0.4, Math.cos(m), Math.sin(m)), n = [n0[0] - x, n0[1], n0[2]], l = Math.hypot(...n), o = P.length / 3;
+      for (const [v, t] of [[p[0], 1], [p[1], 1], [tip, 2]]) { P.push(...v); N.push(...n.map(q => q / l)); T.push(t); } I.push(o, o + 2, o + 1);
+    }
+  }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('aT', new THREE.Float32BufferAttribute(T, 1)); out.setIndex(I); return out;
 }
 
 export function createFoes(S, fx, labels) {
@@ -57,7 +71,7 @@ export function createFoes(S, fx, labels) {
   // ---- the rogues: their OWN shape, spikes and edges — never the army's in another colour
   const rogue = createBots(RIVALS, S, { colours: MAGENTA, geometry: spikeGeometry(), uGlowC: V3([1, 0.86, 0.97]), uRim: V3([1, 0.55, 0.9]) });
   rogue.U.uRun.value = 1; group.add(rogue.shadow, rogue.body); glow.add(rogue.glow);
-  const RS = packSlots(RIVALS, 0.6, 0.62), rogR = halfWidth(ROG) / FP;
+  const RS = packSlots(RIVALS, 0.6, 0.62);
   // ---- the rocks (P3C): plain matte sandstone, dark cracks that glow WHITE as it breaks; about one in five is a PRIZE: solid polished gold, whole, with a glint — the only gold rock
   const Q = instanced(rockGeo(), BOULDERS, { aP: 4, aS: 4 }), wv = `attribute vec4 aP, aS; ${BEND} varying vec3 vN, vQ, vV; varying vec4 vS;
     void main() { float c = cos(aP.w), s = sin(aP.w); vec3 p = position, n = normal; vQ = position; p.yz = vec2(c * p.y - s * p.z, s * p.y + c * p.z); n.yz = vec2(c * n.y - s * n.z, s * n.y + c * n.z); vN = normalize(normalMatrix * n); vS = aS;
@@ -77,16 +91,18 @@ export function createFoes(S, fx, labels) {
   const rocksG = still(new THREE.Mesh(Q.geo, new THREE.ShaderMaterial({ uniforms: rockU, vertexShader: wv, fragmentShader: `precision highp float; varying vec3 vN, vQ; varying vec4 vS; ${crack} void main() { float w = 0.075 + 0.1 * (1.0 - vS.z), d = edge(normalize(vQ) * 1.55 + 3.0); gl_FragColor = vec4(vec3(0.85, 0.92, 1.0) * (1.0 - smoothstep(w * 0.4, w * 0.8, d)) * smoothstep(0.2, 0.7, 1.0 - vS.z) * 0.75 * (1.0 - vS.w) + vec3(0.62, 0.42, 0.05) * vS.w * 0.55 + vS.y * 0.35, 1.0); }` })));
   rocks.renderOrder = 4; group.add(rocks); glow.add(rocksG);
   // ---- GRAY STEEL: the gates' own bright steel, bolted; ONE seam glows red all round its middle (locked + bad). Never a number, never a crack
-  const Pq = instanced(plateGeo(), PLATED, { aP: 4, aS: 4 }), pv = wv, seam = `
+  const Pq = instanced(plateGeo(), PLATED, { aP: 4, aS: 4 }), pv = wv.replace('attribute vec4 aP, aS;', 'attribute vec4 aP, aS; attribute float aT; varying float vT;').replace('vec3 p = position, n = normal;', 'vec3 p = position, n = normal; vT = aT; if (aT > 0.5 && aS.w > 0.5) p *= 0.5;'), seam = `
     float ring(vec3 q) { return abs(q.x); }`, steelU = { uBend: S.uBend, uTime: S.uTime };
-  const plates = still(new THREE.Mesh(Pq.geo, new THREE.ShaderMaterial({ uniforms: steelU, vertexShader: pv, fragmentShader: `precision highp float; uniform float uTime; varying vec3 vN, vQ, vV; varying vec4 vS; ${seam}
+  const plates = still(new THREE.Mesh(Pq.geo, new THREE.ShaderMaterial({ uniforms: steelU, vertexShader: pv, fragmentShader: `precision highp float; uniform float uTime; varying vec3 vN, vQ, vV; varying vec4 vS; varying float vT; ${seam}
     void main() { vec3 n = normalize(vN); float l = dot(n, normalize(vec3(-0.45, 0.8, 0.4))), e = dot(n, normalize(vV)), x = ring(vQ), an = atan(vQ.z, vQ.y) * 1.27324, near = abs(fract(an) - 0.5);
       float g = l > 0.62 ? 0.84 : l > 0.2 ? 0.68 : l > -0.15 ? 0.48 : 0.32; g += 0.05 * sin(vQ.x * 60.0) * step(0.2, l);
       g = mix(g * 0.42, g, smoothstep(0.03, 0.06, abs(x - 0.66)));                                     // (the plates' edge)
       g = mix(g * 0.42, g, max(smoothstep(0.03, 0.055, 0.5 - near), 1.0 - smoothstep(0.24, 0.26, x) * (1.0 - smoothstep(0.64, 0.66, x))));   // (… and between two of them)
-      float rad = length(vQ.yz), b = length(vec2((fract(an) - 0.5) * 0.7854 * rad, x - 0.44)); g = mix(g, 0.2, 1.0 - smoothstep(0.125, 0.145, b)); g = mix(g, l > -0.1 ? 1.0 : 0.6, 1.0 - smoothstep(0.085, 0.1, b));   // (a bolt a plate, each side)
+      float rad = length(vQ.yz), b = length(vec2((fract(an) - 0.5) * 0.7854 * rad, x - 0.44)); if (vS.w < 0.5) g *= mix(0.45, 1.0, smoothstep(0.15, 0.27, b));   // (the shade round the foot of every spike)
       vec3 c = vec3(0.95, 0.975, 1.0) * g; c = mix(vec3(0.13, 0.02, 0.05), c, smoothstep(0.2, 0.225, x)); c = mix(vec3(1.0, 0.13, 0.2), c, smoothstep(0.145, 0.165, x)); c = mix(vec3(1.0, 0.74, 0.7), c, smoothstep(0.035, 0.06, x));
-      c = mix(c, vec3(0.03, 0.035, 0.06), step(e, 0.2)); gl_FragColor = vec4(mix(c, vec3(1.0), vS.y), 1.0); }` })));
+      c = mix(c, vec3(0.03, 0.035, 0.06), step(e, 0.2));
+      if (vT > 0.5) c = vT > 1.64 ? (l > 0.0 ? vec3(1.0, 0.13, 0.22) : vec3(0.66, 0.03, 0.1)) : l > 0.0 ? vec3(0.902, 0.929, 0.969) : vec3(0.353, 0.392, 0.47);   // (P4F: bright steel, its shaded side, the top third red)
+      gl_FragColor = vec4(mix(c, vec3(1.0), vS.y), 1.0); }` })));
   const platesG = still(new THREE.Mesh(Pq.geo, new THREE.ShaderMaterial({ uniforms: steelU, vertexShader: pv, fragmentShader: `precision highp float; varying vec3 vN, vQ; varying vec4 vS; ${seam} void main() { gl_FragColor = vec4(vec3(1.0, 0.1, 0.16) * (1.0 - smoothstep(0.13, 0.2, ring(vQ))) * 1.1 + vS.y * 0.4, 1.0); }` })));
   plates.renderOrder = 4; group.add(plates); glow.add(platesG);
   // (RAMPAGE, P3E: gray steel once more OVER the army's gold shots — what can end you is never hidden behind them)
@@ -106,7 +122,7 @@ export function createFoes(S, fx, labels) {
 
   // ---- a thing's own picture: its smoothed place, the light of a hit, how many of its bodies stood at the start
   const seen = new Map(), dying = [], thrown = [], held = [];
-  let jn = 0, rn = 0, wn = 0, sn = 0, bn = 0, tick = 0, squads = 1;
+  let jn = 0, rn = 0, wn = 0, sn = 0, bn = 0, tick = 0;
   const vis = T => {
     let v = seen.get(T.id); if (!v) { v = { x: T.x / FP, f: 0, hp: T.hp, hit: 0, n0: 0, alive: 0, spots: null, r: 0, on: 0, t: 0, see: 0, now: 0 }; seen.set(T.id, v); }
     v.on = tick; return v;
@@ -128,7 +144,7 @@ export function createFoes(S, fx, labels) {
   /** ONE FRAME: the run, `y` = the army's distance, `a` = the part of a tick gone by, `place(x, y, f, out)` → css px, `army` = { x, half (units), kin }, `strays` ← the idle bots */
   function frame(run, y, dt, time, a, place, army, strays, left = 1, zapped = null) {
     army.y = y;
-    tick++; jn = rn = wn = sn = bn = 0; let sN = 0, sq = 0; for (const T of run.things) if (T.k === ROGUES && T.st < 9 && T.y / FP - y < 44) sq++; squads = Math.max(1, sq);
+    tick++; jn = rn = wn = sn = bn = 0; let sN = 0;
     pods.begin(); ship.begin(); men.begin(); const lit = run.rows.some(r => r.l && r.y > run.y);
     gn = un = 0; for (const r of run.rows) { const f = r.y / FP - y; if (!r.l || f < 0 || f > 46 || gn > 7) continue; place(0, GATE_H, f, at); gs[gn * 2] = at[1]; place(0, 0, f, at); gs[gn * 2 + 1] = at[1]; gn++; }   // (the gates' signs on the screen)
     // (MEGA BOT breaks a dozen things a second: only the three nearest say their numbers, the rest are just hit)
@@ -153,10 +169,13 @@ export function createFoes(S, fx, labels) {
         const k0 = (T.w > 3000 ? 0.92 : 0.8) * Math.min(1.1, 0.55 + 6 / v.spots.length) * 1.02;
         for (let i = 0; i < live && jn < JELLY; i++, jn++) { const s = v.spots[i], o = jn * 4; J.a.aP.array.set([v.x + s[0], 0, f + s[1], i * 2.1], o); J.a.aS.array.set([k0 * s[2] * come, white * 0.4, 0, 0], o); }
       } else if (T.k === ROGUES) {
-        const n = Math.min(ROG, Math.floor(RIVALS / squads), hp), big = hp > n ? halfWidth(hp) / FP / (n < ROG ? halfWidth(n) / FP : rogR) : 1 + 0.3 * (1 - Math.sqrt(hp / ROG)); v.r += (big - v.r) * (fresh ? 1 : Math.min(1, dt * 5));
-        if (!v.alive) v.alive = n; for (let k = 0; v.alive > n; v.alive--, k++) if (k < 5) fx.sparks(3, v.x + RS[v.alive * 2] * v.r, 0.5, f - 0.6, 3.4, FOE.magenta, { up: 3.6, life: 0.4 });
-        v.alive = n;
-        for (let i = 0; i < n && rn < RIVALS; i++, rn++) { const o = rn * 4; rogue.P[o] = v.x + RS[i * 2] * v.r; rogue.P[o + 1] = 0; rogue.P[o + 2] = f + RS[i * 2 + 1] * v.r; rogue.P[o + 3] = i * 1.7; rogue.F[o] = 0; rogue.F[o + 1] = BOT_K * 1.5 * v.r * (0.94 + (i * 0.618 % 1) * 0.12) * come; rogue.F[o + 2] = white; rogue.F[o + 3] = 0; }
+        // (PINK SHRINKS, P4F: at most ROG of them are drawn, so above that a drawn one stands for several — as many as its health at first sight says. The FRONT row falls first, bursts, the rest closes up to where the rules have the
+        //  group's front; the group is as wide as the rules have it, a body is as big as it was)
+        if (!v.spots) { const m = Math.max(hp, T.m || 0), n = Math.min(ROG, m), L = []; for (let i = 0; i < n; i++) L.push([RS[i * 2], RS[i * 2 + 1]]); v.spots = L.sort((p, q) => q[1] - p[1]); v.n0 = Math.max(1, m); v.big = m > n ? halfWidth(m) / halfWidth(n) : 1 + 0.3 * (1 - Math.sqrt(m / ROG)); v.reach = halfWidth(m) / FP; v.alive = Math.ceil(n * Math.min(1, hp / v.n0)); v.r = 1; v.up = 0; }
+        const n = Math.max(hp > 0 ? 1 : 0, Math.ceil(v.spots.length * Math.min(1, hp / v.n0))), wide = Math.max(0.25, halfWidth(Math.max(1, hp)) / FP / v.reach), S0 = v.spots; v.r += (wide - v.r) * (fresh ? 1 : Math.min(1, dt * 5));
+        for (let k = 0; v.alive > n; v.alive--) if (k++ < 6) { const s = S0[v.alive - 1]; fx.sparks(4, v.x + s[0] * v.big * v.r, 0.5, f + s[1] * v.big + v.up, 3.6, FOE.magenta, { up: 3.8, life: 0.42 }); }
+        const front = n ? S0[n - 1][1] * v.big : 0, up = S0.length > 8 ? Math.min(0, -v.reach * wide - front) : 0; v.up += (up - v.up) * (fresh ? 1 : Math.min(1, dt * 7));
+        for (let i = 0; i < n && rn < RIVALS; i++, rn++) { const o = rn * 4; rogue.P[o] = v.x + S0[i][0] * v.big * v.r; rogue.P[o + 1] = 0; rogue.P[o + 2] = f + S0[i][1] * v.big + v.up; rogue.P[o + 3] = i * 1.7; rogue.F[o] = 0; rogue.F[o + 1] = BOT_K * 1.5 * v.big * (0.94 + (i * 0.618 % 1) * 0.12) * come; rogue.F[o + 2] = white; rogue.F[o + 3] = 0; }
         ly = 1.3;
       } else if (T.k === UFO) {
         // THE VILLAIN: while he hunts he hangs high up the page, out of reach, no number; in the swoop his number is ALWAYS his health — what he stole is in his tank
@@ -184,7 +203,7 @@ export function createFoes(S, fx, labels) {
         const r = ROCK_W / FP, turn = (T.tm + (T.tm ? a : 0)) * ROCK_V / FP / r; tag = false;
         if (sn < PLATED) { Pq.a.aP.array.set([T.x / FP, r * 0.98, f - (T.tm ? a * ROCK_V / FP : 0), turn + T.id % 7], sn * 4); Pq.a.aS.array.set([r * come, 0, 1, 0], sn * 4); sn++; }
         // (P3E: two that touch are ONE roller: a third drum fills the gap between them, so a row reads as one wall with one open half)
-        for (const O of run.things) if (O.k === STEEL && O.st < 9 && O.x > T.x && O.x - T.x < 2.6 * T.w && Math.abs(O.y - T.y) < 60 && sn < PLATED) { Pq.a.aP.array.set([(T.x + O.x) / 2 / FP, r * 0.98, f - (T.tm ? a * ROCK_V / FP : 0), turn + T.id % 7], sn * 4); Pq.a.aS.array.set([r * 0.8 * come, 0, 1, 0], sn * 4); sn++; break; }
+        for (const O of run.things) if (O.k === STEEL && O.st < 9 && O.x > T.x && O.x - T.x < 2.6 * T.w && Math.abs(O.y - T.y) < 60 && sn < PLATED) { Pq.a.aP.array.set([(T.x + O.x) / 2 / FP, r * 0.98, f - (T.tm ? a * ROCK_V / FP : 0), turn + T.id % 7], sn * 4); Pq.a.aS.array.set([r * 0.8 * come, 0, 1, 1], sn * 4); sn++; break; }
       } else if (T.k === POD) {
         if (!T.st) {
           if (f < -0.2) { const left = Math.max(0, 1 + (f + 0.2) / 0.7); come = Math.min(come, left); al *= left; }   // (one that was not opened in time is swept away)
@@ -234,7 +253,7 @@ export function createFoes(S, fx, labels) {
     J.geo.instanceCount = jn; jelly.visible = jellyG.visible = jn > 0; if (jn) { upload(J.a.aP, jn * 4); upload(J.a.aS, jn * 4); }
     rogue.done(rn);
     Q.geo.instanceCount = wn; rocks.visible = rocksG.visible = wn > 0; if (wn) { upload(Q.a.aP, wn * 4); upload(Q.a.aS, wn * 4); }
-    Pq.geo.instanceCount = sn; plates.visible = platesG.visible = sn > 0; platesO.visible = sn > 0 && run.rt > 0; if (sn) { upload(Pq.a.aP, sn * 4); upload(Pq.a.aS, sn * 4); }
+    Pq.geo.instanceCount = sn; plates.visible = platesG.visible = sn > 0; platesO.visible = sn > 0 && raging(run); if (sn) { upload(Pq.a.aP, sn * 4); upload(Pq.a.aS, sn * 4); }
     BE.geo.instanceCount = bn; beamM.visible = beamG.visible = bn > 0; if (bn) { upload(BE.a.aP, bn * 4); upload(BE.a.aS, bn * 4); }
   }
   return {

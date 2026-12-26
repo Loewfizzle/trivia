@@ -16,7 +16,7 @@ export function createLabels(uView) {
     fragmentShader: 'precision highp float; uniform sampler2D tT; varying vec2 vUv; varying vec4 vC, vI; void main() { vec4 t = texture2D(tT, vUv, -0.6); float o = smoothstep(0.35, 0.6, t.g), l = smoothstep(0.38, 0.6, t.r); if (o < 0.004) discard; gl_FragColor = vec4(mix(vI.rgb, vC.rgb, l), 1.0) * o * vC.a; }' })));
   mesh.renderOrder = 2;
   let A = null, n = 0; signAtlas().then(x => { A = x; U.tT.value = x.t; });
-  const chars = new Int8Array(16), more = { v: 0, x: 0, y: 0, at: 9 }, sumUp = { v: 0, at: 9, x: 0, y: 0 }, gains = [0, 1].map(() => ({ v: 0, x: 0, y: 0, at: 9 })), gone = { v: 0, at: 9 }, line = { k: 0, on: -1 }, tag = { x: 0, y: 0, half: 40, h: 28, foot: 0, w: 390 };
+  const chars = new Int8Array(16), more = { v: 0, x: 0, y: 0, at: 9 }, sumUp = { v: 0, at: 9, x: 0, y: 0 }, gains = [0, 1].map(() => ({ v: 0, x: 0, y: 0, at: 9 })), gone = { v: 0, at: 9 }, line = { k: 0, on: -1 }, tag = { x: 0, y: 0, half: 40, h: 28, foot: 0, w: 390, l: 0 };
   function quad(x, y, w, h, u, c, ink, al) {
     if (n >= MAXQ) return; const q = n * 4, R = a.aR.array, T = a.aU.array, C = a.aC.array, I = a.aI.array; n++;
     R[q] = x; R[q + 1] = y; R[q + 2] = w; R[q + 3] = h; T[q] = u[0]; T[q + 1] = u[1]; T[q + 2] = u[2]; T[q + 3] = u[3]; C[q] = c[0]; C[q + 1] = c[1]; C[q + 2] = c[2]; C[q + 3] = al; I[q] = ink[0]; I[q + 1] = ink[1]; I[q + 2] = ink[2]; I[q + 3] = 1;
@@ -26,7 +26,7 @@ export function createLabels(uView) {
   const wide = (m, s) => { let w = 0; for (let i = 0; i < m; i++) w += A.adv[chars[i]] * s; return w; };
   function row(m, px, y, s, c, ink, al) { for (let i = m - 1; i >= 0; i--) { const ad = A.adv[chars[i]] * s; quad(px + ad / 2 - CW * s / 2, y - CH * s / 2, CW * s, CH * s, A.cell(chars[i]), c, ink, al); px += ad; } return px; }
   /** how wide "+26 BOTS" is at this height · its middle so that all of it is on the page */
-  const botsW = (v, cap, sign) => { const s = cap / CAP; return wide(spell(v, sign), s) + (SPACE * CAP + BOTS_AT.w * WORD) * s; }, keep = (v, x, cap, sign) => { const w = A ? botsW(v, cap * 1.2, sign) / 2 + 8 : 60; return Math.max(w, Math.min(tag.w - w, x)); };
+  const botsW = (v, cap, sign) => { const s = cap / CAP; return wide(spell(v, sign), s) + (SPACE * CAP + BOTS_AT.w * WORD) * s; }, keep = (v, x, cap, sign) => { const w = A ? botsW(v, cap * 1.2, sign) / 2 + 8 : 60; return Math.max(tag.l + w, Math.min(tag.w - w, x)); };
   const api = {
     mesh, ready: () => !!A, signs: () => A && A.t,
     begin() { n = 0; },
@@ -40,8 +40,8 @@ export function createLabels(uView) {
     },
     /** a special's icon, `d` px across */
     icon(sp, x, y, d, ink, al = 1, c = WHITE) { if (A) quad(x - d / 2, y - d / 2, d, d, iconCell(sp), c, ink, al); },
-    /** THE COUNT's tag this frame: its middle, half its width, half its height, the lowest px a number may use, the page's width — what comes flies into it, what goes drops out of it */
-    home(x, y, half, h, foot, w) { tag.x = x; tag.y = y; tag.half = half; tag.h = h; tag.foot = foot; tag.w = w; },
+    /** THE COUNT's tag this frame: its middle, half its width, half its height, the lowest px a number may use, the page's width, where it begins (P4F: beside the RAMPAGE button) — what comes flies into it, what goes drops out of it */
+    home(x, y, half, h, foot, w, l = 0) { tag.x = x; tag.y = y; tag.half = half; tag.h = h; tag.foot = foot; tag.w = w; tag.l = l; },
     /** "+26 BOTS" at (x, y): it stands a moment, then flies into the count (one that comes while it still stands adds to it: never two on top of each other) */
     gain(v, x, y) { let g = gains.find(q => q.at < HOLD); if (g) { g.v += v; g.at = Math.min(g.at, 0.1); return; } g = gains[0].at > gains[1].at ? gains[0] : gains[1]; g.v = v; g.x = x; g.y = y; g.at = 0; },
     /** "-54 BOTS": ONE red number, it adds up while the hits come close together → true when it is a new one (the tag shakes) */
@@ -66,11 +66,11 @@ export function createLabels(uView) {
       if (A && gone.at < LOSS_S) {
         gone.at += dt; const t = gone.at, q = Math.min(1, t / 0.16), e = 1 - (1 - q) * (1 - q), al = t > LOSS_S - 0.25 ? Math.max(0, (LOSS_S - t) / 0.25) : 1, cap = 25 * (1 + 0.3 * Math.max(0, 1 - t * 5)), w = botsW(gone.v, 25, 11), low = tag.y + tag.h + 20;
         // (it drops out under the tag; a tag that hangs at the foot of the screen has no room there: then it comes out beside it, or over it when it is too wide for that)
-        let x = tag.x, y = low; if (low + 13 > tag.foot) { const l = tag.x - tag.half - 12, r = tag.w - tag.x - tag.half - 12; if (Math.max(l, r) > w + 6) { x = r >= l ? tag.x + tag.half + 12 + w / 2 : tag.x - tag.half - 12 - w / 2; y = tag.y; } else y = tag.y - tag.h - 24; }
+        let x = tag.x, y = low; if (low + 13 > tag.foot) { const l = tag.x - tag.l - tag.half - 12, r = tag.w - tag.x - tag.half - 12; if (Math.max(l, r) > w + 6) { x = r >= l ? tag.x + tag.half + 12 + w / 2 : tag.x - tag.half - 12 - w / 2; y = tag.y; } else y = tag.y - tag.h - 24; }
         x = keep(gone.v, x, 25, 11); const under = y === low; api.bots(gone.v, under ? x : tag.x + (x - tag.x) * (0.6 + 0.4 * e), under ? y + 5 * (1 - e) : y, cap, LOST_INK, al, 11, LOST);
       }
       { const busy = api.busy(), on = line.want >= 0 && !busy && (line.on === line.want || line.k < 0.02); if (on) line.on = line.want; line.k = Math.max(0, Math.min(1, line.k + (on ? dt : -dt) * 7));
-        if (A && line.k > 0.02 && line.on >= 0) { const w = LINE_PT * LINE_K, x = Math.max(w / 2 - 4, Math.min(tag.w - w / 2 + 4, tag.x)); quad(x - w / 2, tag.y + tag.h + 4 + 4 * (1 - line.k), w, LINE_PT, LINES[line.on], WHITE, line.on === LINE.HIT || line.on === LINE.OUT ? HIT_INK : LINE_INK, line.k); } }
+        if (A && line.k > 0.02 && line.on >= 0) { const w = LINE_PT * LINE_K, x = Math.max(tag.l + w / 2 - 4, Math.min(tag.w - w / 2 + 4, tag.x)); quad(x - w / 2, tag.y + tag.h + 4 + 4 * (1 - line.k), w, LINE_PT, LINES[line.on], WHITE, line.on === LINE.HIT || line.on === LINE.OUT ? HIT_INK : LINE_INK, line.k); } }
       if (A && more.at < 0.7) {
         more.at += dt; const t = more.at / 0.7, al = t > 0.72 ? Math.max(0, (1 - t) / 0.28) : 1, k = 22, y = more.y - 10 * t, w = MORE_W * k / CAP, nw = wide(spell(more.v, 10), k / CAP), x = more.x - (nw + w) / 2; api.num(more.v, x + nw / 2, y, k, INK, al, 10); quad(x + nw, y - CH * k / CAP / 2, w + 8, CH * k / CAP, MORE, WHITE, INK, al);
       }

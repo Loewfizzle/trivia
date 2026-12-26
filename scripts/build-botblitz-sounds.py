@@ -24,11 +24,11 @@ FF, SR, LEVEL, CEIL, PAD = imageio_ffmpeg.get_ffmpeg_exe(), 48000, -20.0, -2.0, 
 # THE PICKS (the owner, Dec 24): name = id, or id-take where two takes of one sound are used in turn
 WIRED = '''gate-ding 1, gate-flip 1, gate-good 2, gate-bad 2, gate-metal 1, gun-pistol 1, gun-rifle 2, gun-minigun 1, gun-up 1, gun-down 2, rock-boom 3, rock-hit 1, rock-roll 2,
  rock-crack 1, rock-gold 1, bots-join 1, bot-lost 2, bot-chirp 3, run-over 2, new-best 1, run-start 2, saucer-crash 1, saucer-beam 1, blob-splat 1, tripod-step 1, tripod-step 2,
- tripod-warn 1, tripod-stomp 2, tripod-death 1, rogue-charge 2, rogue-clash 2, pod-open 1, rocket-launch 1, rocket-boom 3, lightning 2, shield-up 1, shield-down 1, say-botblitz A, say-record A2,
+ tripod-warn 1, tripod-stomp 2, tripod-death 1, rogue-charge 2, rogue-clash 2, pod-open 1, rocket-launch 1, rocket-boom 3, lightning 2, shield-up 1, shield-down 1, say-botblitz A2, say-record A2,
  mega-join 2, mega-stomp 3, mega-cannon 1, mega-burst 1, say-megabot A, laser-hum 1, laser-slice 1,
  ship-arrive 1, ship-bank 2, zone-warp 1, armor-crack 1, armor-fix 1, alone-heart 1,
  missile-lock 2, missile-fire 1,
- say-avalanche A, avalanche-rumble 2, say-rampage A,
+ say-avalanche A, avalanche-rumble 2, say-rampage A, rampage-ready 1, say-getaway A2,
  boss-enter 1, boss-charge 1, boss-laser 3, boss-claw-break 2, boss-hit 1, boss-boom 3, say-boss A2, say-overtime A4'''
 # built, never loaded (a later pass's): none since THE BOSS + OVERTIME moved up (P3F)
 LATER = ''
@@ -36,7 +36,8 @@ parse = lambda t: [tuple(x.split()) for x in t.replace('\n', ' ').split(',') if 
 EVEN = {'rock-roll', 'avalanche-rumble'}
 META = {x['id']: x for x in json.load(open(os.path.join(SRC, 'picker.json'), encoding='utf-8'))}
 FX = 'asetrate=48000*0.94,aresample=48000,atempo=1.0638,acompressor=threshold=-20dB:ratio=4:attack=3:release=90:makeup=2,asoftclip=type=tanh:threshold=0.7,aecho=0.85:0.6:70|130|210:0.28|0.18|0.1,apad=pad_dur=0.35'
-RIDE = {'say-record__A2': (6, 3), 'say-overtime__A4': (5, 4), 'say-boss__A2': (6, 0)}      # (the first word climbs, dB · the last word lands, dB over it)
+RIDE = {'say-record__A2': (6, 3), 'say-overtime__A4': (5, 4), 'say-boss__A2': (6, 0), 'say-botblitz__A2': (0, 4), 'say-getaway__A2': (3, 0)}      # (the first word climbs, dB · the last word lands, dB over it)
+ONE = ('boss', 'getaway')   # (one climb over the first 60 %, no second word: BOSS! · HE'S GETTING AWAY!, P4F)
 
 db = lambda v: 20 * np.log10(max(float(v), 1e-9))
 rms = lambda x: np.sqrt(np.mean(x * x))
@@ -106,7 +107,7 @@ def pause_of(x):
     while i < n:
         j = i
         while j < n and q[j]: j += 1
-        if j > i and i > n * .2 and j < n * .85 and j - i > best[1] - best[0]: best = (i, j)
+        if j > i and i > n * .05 and j < n * .85 and j - i > best[1] - best[0]: best = (i, j)
         i = max(j, i + 1)
     return best[0] * 960, best[1] * 960
 SHORT = {'say-rampage__A'}   # (its quiet end cut, as in the take the owner heard)
@@ -116,7 +117,7 @@ def announcer(x, name):
     if name not in RIDE:
         y = floats(pipe(x.astype('<f4').tobytes(), '-f', 'f32le', '-ar', '48000', '-ac', '1', '-i', '-', '-af', FX, '-f', 'f32le', '-')); y = tail(y[max(0, lead(y) - 48):])
     else:
-        x = x[max(0, lead(x) - 48):]; e = env(phone(x)); x = x[:(int(np.nonzero(e > e.max() - 30)[0][-1]) + 3) * 960].copy(); boss = 'boss' in name; cut = (0, 0) if boss else pause_of(x); assert boss or cut[1] > cut[0], name
+        x = x[max(0, lead(x) - 48):]; e = env(phone(x)); x = x[:(int(np.nonzero(e > e.max() - 30)[0][-1]) + 3) * 960].copy(); boss = any(q in name for q in ONE); cut = (0, 0) if boss else pause_of(x); assert boss or cut[1] > cut[0], name
         if cut[1] - cut[0] > 0.3 * SR: k = int(cut[0] + 0.2 * SR); x = np.concatenate([x[:k], x[cut[1] - 960:]]); cut = (cut[0], k + 960)
         y = floats(pipe(x.astype('<f4').tobytes(), '-f', 'f32le', '-ar', '48000', '-ac', '1', '-i', '-', '-af', FX, '-f', 'f32le', '-')); i = max(0, lead(y) - 48); climb, under = RIDE[name]; n = len(y); g = np.zeros(n)
         if boss: e = int(n * .6); g[:e] = climb * (np.linspace(0, 1, e) - 1)

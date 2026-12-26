@@ -18,7 +18,7 @@ export const DUCK_DOWN = 0.04, DUCK_UP = 0.25;
 
 /** THE SOUNDS: [class, dB, the shortest time between two (ms), how far its pitch strays (± a share), where it is cut (s; 0 = it rings out)] */
 export const MIX = Object.freeze({
-  'say-botblitz': [SAY, 1, 1000, 0, 0], 'say-record': [SAY, 1, 1000, 0, 0], 'say-megabot': [SAY, 1, 1000, 0, 0], 'say-avalanche': [SAY, 1, 1000, 0, 0], 'say-rampage': [SAY, 1, 1000, 0, 0], 'say-boss': [SAY, 1, 1000, 0, 0], 'say-overtime': [SAY, 1, 1000, 0, 0],
+  'say-botblitz': [SAY, 1, 1000, 0, 0], 'say-record': [SAY, 1, 1000, 0, 0], 'say-megabot': [SAY, 1, 1000, 0, 0], 'say-avalanche': [SAY, 1, 1000, 0, 0], 'say-rampage': [SAY, 1, 1000, 0, 0], 'say-boss': [SAY, 1, 1000, 0, 0], 'say-overtime': [SAY, 1, 1000, 0, 0], 'say-getaway': [SAY, 1, 1000, 0, 0],
   'missile-lock': [WARN, 2, 400, 0, 0.96], 'tripod-warn': [WARN, 1, 250, 0, 0], 'rogue-charge': [WARN, 1, 900, 0, 0], 'saucer-beam': [WARN, -2, 0, 0, 0], 'laser-hum': [WARN, -7, 0, 0, 0], 'avalanche-rumble': [WARN, -8, 0, 0, 0], 'armor-crack': [WARN, 1, 300, 0, 0],
   'boss-charge': [WARN, 1, 300, 0, 0], 'boss-enter': [BIG, 0, 1000, 0, 0], 'boss-laser': [BIG, 0, 200, 0, 0], 'boss-claw-break': [BIG, 0, 200, 0, 0], 'boss-boom': [BIG, 1, 1000, 0, 0], 'boss-hit': [FOE, -8, 250, 0.06, 0],   // THE BOSS (P3F): his hits at most 4 a second
   'gate-flip': [BIG, -1, 120, 0, 0], 'rock-gold': [BIG, -2, 120, 0, 0], 'rock-boom': [BIG, -4, 110, 0.06, 0], 'rock-hit': [BIG, -2, 110, 0.05, 0], 'rocket-boom': [BIG, -7, 160, 0.08, 0],
@@ -26,7 +26,8 @@ export const MIX = Object.freeze({
   'run-over': [BIG, 0, 500, 0, 0], 'new-best': [BIG, -5, 500, 0, 0], 'run-start': [BIG, -4, 500, 0, 0],
   'ship-arrive': [BIG, -5, 500, 0, 0], 'ship-bank': [BIG, -3, 500, 0, 0], 'zone-warp': [BIG, -4, 500, 0, 0], 'armor-fix': [BIG, -2, 500, 0, 0],
   'gate-ding': [DING, -7, 0, 0, 0.42],
-  'gate-good': [FOE, -5, 200, 0.02, 0], 'gate-bad': [FOE, -4, 200, 0.02, 0], 'gun-up': [FOE, -3, 200, 0, 0], 'gun-down': [FOE, -4, 200, 0, 0], 'gate-metal': [FOE, -11, 240, 0.04, 0.4],
+  'gate-good': [FOE, -5, 200, 0.02, 0], 'gate-bad': [FOE, -4, 200, 0.02, 0], 'rampage-ready': [BIG, -2, 500, 0, 0],   // (P4F: the button comes)
+  'gun-up': [FOE, -3, 200, 0, 0], 'gun-down': [FOE, -4, 200, 0, 0], 'gate-metal': [FOE, -11, 240, 0.04, 0.4],
   'rock-crack': [FOE, -8, 90, 0.08, 0], 'rock-roll': [FOE, -11, 0, 0, 0], 'bots-join': [FOE, -9, 130, 0.05, 0], 'bot-lost': [FOE, -13, 110, 0.16, 0.45], 'bot-chirp': [FOE, -13, 9000, 0.12, 0],
   'blob-splat': [FOE, -8, 130, 0.1, 0], 'tripod-step-1': [FOE, -8, 150, 0.03, 0], 'tripod-step-2': [FOE, -8, 150, 0.03, 0], 'rogue-clash': [FOE, -9, 260, 0.09, 0.7], 'pod-open': [FOE, -4, 150, 0, 0],
   'mega-stomp': [FOE, -11, 200, 0.05, 0], 'alone-heart': [FOE, -8, 0, 0, 0],
@@ -34,7 +35,7 @@ export const MIX = Object.freeze({
   'gun-pistol': [GUN, -17, 0, 0.03, 0.4], 'gun-rifle': [GUN, -16, 0, 0.03, 0.4], 'gun-minigun': [GUN, -13, 0, 0, 0], 'mega-cannon': [GUN, -11, 0, 0.03, 0.7],
 });
 /** how long each word takes (s): two of them are never said at once — the later one waits for the end of the first, one that would wait longer than LATE_SAY is left out */
-export const SAY_S = Object.freeze({ 'say-botblitz': 1.88, 'say-record': 2.43, 'say-megabot': 2.61, 'say-avalanche': 1.87, 'say-rampage': 2.1, 'say-boss': 1.65, 'say-overtime': 3.35 }), LATE_SAY = 1.4;
+export const SAY_S = Object.freeze({ 'say-botblitz': 2.78, 'say-record': 2.43, 'say-megabot': 2.61, 'say-avalanche': 1.87, 'say-rampage': 2.1, 'say-boss': 1.65, 'say-overtime': 3.35, 'say-getaway': 1.59 }), LATE_SAY = 1.4, LATE_AWAY = 0.6;
 export const lin = db => 10 ** (db / 20);
 
 /** THE LAST STAGE: a limiter (its own make-up gain taken back by TRIM), then THE CEILING — nothing leaves above −1 dBFS, whatever piles up */

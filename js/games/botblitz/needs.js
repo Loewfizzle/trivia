@@ -18,8 +18,8 @@ export const MODELS = Object.freeze(['mothership', 'megabot', 'ufo', 'brute', 'b
 /** THE SOUNDS in the order a run first plays them (300 runs): the first half minute · the rest · THE BOSS's + what only a long run hears */
 export const SOUNDS = Object.freeze([
   ['run-start', 'say-botblitz', 'gun-pistol', 'gate-ding', 'gate-good', 'bots-join', 'gate-metal', 'bot-chirp', 'gun-up', 'gun-rifle', 'rock-roll', 'rock-crack', 'rock-hit', 'rock-boom', 'rock-gold', 'shield-up', 'shield-down', 'armor-crack', 'alone-heart', 'run-over', 'gate-bad', 'blob-splat', 'ship-arrive', 'zone-warp', 'ship-bank', 'armor-fix'],
-  ['gate-flip', 'rogue-charge', 'rogue-clash', 'laser-hum', 'laser-slice', 'pod-open', 'mega-join', 'say-megabot', 'mega-stomp', 'mega-cannon', 'mega-burst', 'say-rampage', 'gun-minigun', 'gun-down', 'new-best', 'say-record', 'say-avalanche', 'avalanche-rumble', 'rocket-launch', 'rocket-boom', 'lightning', 'missile-lock', 'missile-fire', 'tripod-step-1', 'tripod-step-2', 'tripod-warn', 'tripod-stomp', 'tripod-death', 'bot-lost', 'saucer-beam', 'saucer-crash'],
-  ['boss-enter', 'boss-charge', 'boss-laser', 'boss-claw-break', 'boss-hit', 'boss-boom', 'say-boss', 'say-overtime'],
+  ['gate-flip', 'rogue-charge', 'rogue-clash', 'laser-hum', 'laser-slice', 'pod-open', 'mega-join', 'say-megabot', 'mega-stomp', 'mega-cannon', 'mega-burst', 'rampage-ready', 'say-rampage', 'gun-minigun', 'gun-down', 'new-best', 'say-record', 'say-avalanche', 'avalanche-rumble', 'rocket-launch', 'rocket-boom', 'lightning', 'missile-lock', 'missile-fire', 'tripod-step-1', 'tripod-step-2', 'tripod-warn', 'tripod-stomp', 'tripod-death', 'bot-lost', 'saucer-beam', 'saucer-crash'],
+  ['boss-enter', 'boss-charge', 'boss-laser', 'boss-claw-break', 'boss-hit', 'boss-boom', 'say-boss', 'say-getaway', 'say-overtime'],
 ].map(Object.freeze));
 /** … and how much each of the three weighs (bytes) */
-export const SOUND_B = Object.freeze([375524, 526930, 190272]);
+export const SOUND_B = Object.freeze([386182, 536020, 210334]);

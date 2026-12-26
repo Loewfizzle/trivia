@@ -1,7 +1,7 @@
 // BOT BLITZ — THE EARS (docs/botblitz.md "THE SOUND HOOKS"): one tick of the run → the hooks of cues.js. It only READS the run (and the tick's events): nothing here is
 // ever written back, the rules never know. The stage calls it after every step; the mix proof + the tests call this very same file.
 import { FP, MUL, SUB, UFO, BRUTE, ROGUES, ROCK, STEEL, LASER, ROCK_V, AIM_HELP, ROCK_AT, UF, RO, LIT, MG, MINIGUN } from './tuning.js';
-import { gunOf, isLive, isMega, leftOf, rightOf, colAt, rateNow, resultOf, ST_RUN, atShutters } from './engine.js';
+import { gunOf, isLive, isMega, raging, leftOf, rightOf, colAt, rateNow, resultOf, ST_RUN, atShutters } from './engine.js';
 import { still } from './fight.js';
 import { CUES, GATE_CUE, EVENT_CUE } from './cues.js';
 import { createDanger } from './danger.js';
@@ -16,7 +16,7 @@ export const KNOCK_EVERY = 16;
  *  as they stood before the step (it fired with those, from where its centre is now) */
 export function metalOf(run, before) {
   if (run.shots === before.shots) return -1; const near = run.rows.find(r => r.l), row = near && near.y - run.y <= LIT && near.y > run.y ? near : null, steel = run.things.some(T => T.k === STEEL && T.st < 9 && T.y - run.y < LIT); if (!row && !steel) return -1;
-  if (isMega(run) || run.rt > 0) return -1;                                                            // (his cannon has its own sound)
+  if (isMega(run) || raging(run)) return -1;                                                            // (his cannon has its own sound)
   const m = run.m, x = run.cx, l = leftOf(before.count, x), r = rightOf(before.count, x);
   for (let s = before.shots + 1; s <= run.shots; s++) {
     const c = Math.floor(s * 618034 % 1000000 * m / 1000000);
@@ -37,7 +37,7 @@ export function createEars(cue) {
     const face = run.cx > 0 ? 1 : 0, safe = danger.tick(run, ev); let flip = -1;
     for (const e of ev) {
       if (e.k === 'out') { cue(CUES.OUT, resultOf(run)); continue; }
-      if (e.k === 'gate') { cue(GATE_CUE[e.op], e); if (e.op === MUL) cue(CUES.BURST, e); if (e.miss) cue(CUES.MISS, { n: e.miss }); if (e.rg > e.was) cue(CUES.PICK, { k: e.rg }); continue; }
+      if (e.k === 'gate') { cue(GATE_CUE[e.op], e); if (e.op === MUL) cue(CUES.BURST, e); if (e.miss) cue(CUES.MISS, { n: e.miss }); if (e.full) cue(CUES.READY, e); else if (e.rg > e.was) cue(CUES.PICK, { k: e.rg }); continue; }
       if (e.k === 'flip') { flip = e.i * 2 + e.side; cue(CUES.FLIP, { ...e, face: e.side === face }); } else if (EVENT_CUE[e.k]) cue(EVENT_CUE[e.k], e);
     }
     if (run.st !== ST_RUN) return;
@@ -51,7 +51,7 @@ export function createEars(cue) {
       break;
     }
     // the army's fire + what it hits
-    fire.gun = run.rt > 0 ? MINIGUN : gunOf(run); fire.hits = run.dk || still(run) ? 0 : rateNow(run) / 60; fire.mega = isMega(run); fire.wp = run.wp; if (fire.mega && run.wp !== 1 && run.spT > 1 && run.spT % MG.step === 0) cue(CUES.TREAD); cue(CUES.FIRE, fire);
+    fire.gun = raging(run) ? MINIGUN : gunOf(run); fire.hits = run.dk || still(run) ? 0 : rateNow(run) / 60; fire.mega = isMega(run); fire.wp = run.wp; if (fire.mega && run.wp !== 1 && run.spT > 1 && run.spT % MG.step === 0) cue(CUES.TREAD); cue(CUES.FIRE, fire);
     const side = metalOf(run, before); if (side >= 0) cue(CUES.METAL, { side }); else if (run.shots !== before.shots && run.t % KNOCK_EVERY === 0 && atShutters(run)) cue(CUES.KNOCK);
     // what stands on the causeway
     roll.near = 0; beam.on = 0; hum.near = 0;

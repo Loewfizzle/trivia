@@ -140,8 +140,13 @@ export function createSfx({ eng = ENGINE, fetchFn = (...a) => fetch(...a), decod
     try { const t = G.ctx.currentTime; G.until.fill(0); for (let c = 0; c < G.bus.length; c++) set(c, [[t, levelAt(c, t)], [t + 0.06, 1]]); } catch { /* closed */ }
     last.clear();
   }
+  /** a class falls silent with a quick fade, what it still had to say too; what gave way to it comes back (P4F: a RAMPAGE press ends the announcer's running word) */
+  function cut(cls, s = 0.08) {
+    if (!G) return; const c = CLASSES.findIndex(q => q.name === cls); if (c < 0) return; for (const v of G.voices[c]) end(v, s); G.voices[c].length = 0;
+    try { const t = G.ctx.currentTime, d = DUCK.findIndex(q => q.by === c); if (d >= 0) G.until[d] = Math.min(G.until[d], t); } catch { /* closed */ }
+  }
   return {
-    load, play, loop, hold, quiet, live, now, wire,
+    load, play, loop, hold, cut, quiet, live, now, wire,
     get on() { return on; }, set on(v) { v = !!v; if (v === on) return; if (!v) quiet(); on = v; if (on) load(NAMES, 4); },
     has: name => bufs.has(name),
     stats: () => ({ files: bufs.size, of: NAMES.length, voices: G ? sounding(G.ctx.currentTime) : 0, most, loops: [...loops.keys()], played: { ...played }, dropped: { ...dropped }, duck: G ? G.bus.map((_, c) => +levelAt(c, G.ctx.currentTime).toFixed(3)) : null }),

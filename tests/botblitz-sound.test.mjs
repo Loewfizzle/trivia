@@ -21,11 +21,12 @@ const DIR = 'assets/botblitz/sound/';
 test('THE FILES: every sound of the set is there, small, as built; every one has its place in the mix; nothing built for later is ever asked for', () => {
   const names = Object.keys(SET), later = Object.keys(LATER), all = [...names, ...later].sort();
   assert.deepEqual(readdirSync(url(DIR)).filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)).sort(), all);
-  assert.deepEqual(Object.keys(MIX).sort(), names.slice().sort(), 'the mix = the wired set'); assert.equal(names.length, 65); assert.equal(later.length, 0);
+  assert.deepEqual(Object.keys(MIX).sort(), names.slice().sort(), 'the mix = the wired set'); assert.equal(names.length, 67); assert.equal(later.length, 0);
   let kb = 0; for (const n of names) { const s = statSync(url(`${DIR}${n}.mp3`)).size; assert.ok(s < 45_000, `${n}: ${s}`); kb += s / 1024; }
   // (P3E: 800 → 890 on purpose: the owner's two new words + the avalanche's roar are 84 KB)
   // (P3F: 890 → 1,080 on purpose, the owner's number: THE BOSS's six sounds + two words are 180 KB)
-  assert.ok(kb < 1080, `${kb.toFixed(0)} KB for the game`);
+  // (P4F: 1,080 → 1,110 on purpose: the owner's longer BOT BLITZ!, HE'S GETTING AWAY! + the button's sound are 38 KB)
+  assert.ok(kb < 1110, `${kb.toFixed(0)} KB for the game`);
   for (const [n, f] of Object.entries({ ...SET, ...LATER })) { assert.ok(Math.abs(f.phone + 20) < (n === 'alone-heart' ? 3 : 2.6), `${n}: one loudness (${f.phone} dB)`); assert.equal(!!f.loop, ['gun-minigun', 'rock-roll', 'saucer-beam', 'laser-hum', 'alone-heart', 'avalanche-rumble'].includes(n)); }
   const js = readdirSync(url('js/games/botblitz/')).filter(f => f.endsWith('.js') && f !== 'sfx-set.js').map(f => read(`js/games/botblitz/${f}`)).join('\n');
   assert.doesNotMatch(js, /\bLATER\b/); for (const n of later) assert.ok(!js.includes(`'${n}'`), `${n} is not wired yet`);
@@ -52,8 +53,8 @@ test('THE DING climbs a scale, starts again on each new gate, is lower on a red 
 
 /** a stand-in for sfx.js: takes everything, writes it down */
 function book() {
-  const B = { t: 0, up: true, calls: [], loops: {}, quiets: 0 };
-  B.out = { play: (n, o = {}) => { if (!B.up) return false; B.calls.push({ n, t: B.t, ...o }); return true; }, loop: (n, v) => { B.loops[n] = B.up ? v : 0; return B.up && v > 0; }, hold() {}, quiet() { B.quiets++; }, live: () => B.up, now: () => B.t };
+  const B = { t: 0, up: true, calls: [], loops: {}, quiets: 0, cuts: [] };
+  B.out = { play: (n, o = {}) => { if (!B.up) return false; B.calls.push({ n, t: B.t, ...o }); return true; }, loop: (n, v) => { B.loops[n] = B.up ? v : 0; return B.up && v > 0; }, hold() {}, cut(c) { B.cuts.push(c); }, quiet() { B.quiets++; }, live: () => B.up, now: () => B.t };
   B.of = n => B.calls.filter(c => c.n === n);
   return B;
 }
@@ -169,7 +170,7 @@ function desk({ fail = [], unlocked = true, effects = true } = {}) {
 }
 
 test('THE PLAYER: all of it fetched + decoded before a run, addresses that change with the files; a missing or broken file, a locked or muted phone = silence, nothing queued, nothing thrown', async () => {
-  const S = desk({ fail: ['gate-ding'] }); assert.equal(await S.sfx.load(), 63); assert.equal(S.asked.length, 65); for (const u of S.asked) { assert.match(u, new RegExp(`\\?v=${SET_V}$`)); assert.ok(existsSync(url(`${DIR}${u.match(/([a-z0-9-]+)\.mp3/)[1]}.mp3`))); }
+  const S = desk({ fail: ['gate-ding'] }); assert.equal(await S.sfx.load(), 65); assert.equal(S.asked.length, 67); for (const u of S.asked) { assert.match(u, new RegExp(`\\?v=${SET_V}$`)); assert.ok(existsSync(url(`${DIR}${u.match(/([a-z0-9-]+)\.mp3/)[1]}.mp3`))); }
   assert.equal(S.sfx.play('gate-ding'), false); assert.equal(S.sfx.play('gate-bad'), false); assert.equal(S.sfx.play('no-such'), false); assert.equal(S.sfx.play('gate-flip'), true); assert.equal(S.srcs.length, 1);
   S.unlocked = false; assert.equal(S.sfx.play('rock-boom'), false); assert.equal(S.sfx.loop('gun-minigun', 1), false); S.unlocked = true; S.effects = false; assert.equal(S.sfx.play('rock-boom'), false); S.effects = true; assert.equal(S.srcs.length, 1, 'nothing was kept for later');
   S.sfx.on = false; assert.equal(S.sfx.play('rock-boom'), false); assert.equal(S.playing(), 0, 'off = everything stops'); S.sfx.on = true; assert.equal(S.sfx.play('rock-boom'), true);
@@ -216,7 +217,8 @@ test('THE ARMY SAVES HIM is heard (P4B) with the game\'s own sounds: the blow, t
 
 test('AVALANCHE, RAMPAGE, THE DOOR, HIS THREE WEAPONS are heard (P3E): two words are never said at once, a pick climbs one note at a time, the roar stops with its last row, his fists + his missiles instead of his cannon', () => {
   let B = book(), S = createSound(B.out, () => 0); const ends = () => B.calls.filter(c => c.n.startsWith('say-')).map(c => [c.t + (c.at || 0), c.t + (c.at || 0) + SET[c.n].dur]);
-  B.t = 5; S.cue(CUES.AVALANCHE, { n: 5 }); B.t = 6; S.cue(CUES.RAMPAGE, { n: 1 }); const [a, b] = ends(); assert.ok(b[0] >= a[1] - 0.1, `${a} ${b}: the second waits`); B.t = 6.2; S.cue(CUES.MEGA, {}); assert.equal(ends().length, 2, 'one that would come far too late is left out');
+  B.t = 5; S.cue(CUES.AVALANCHE, { n: 5 }); B.t = 6; S.cue(CUES.MEGA, {}); const [a, b] = ends(); assert.ok(b[0] >= a[1] - 0.1, `${a} ${b}: the second waits`); B.t = 6.2; S.cue(CUES.AVALANCHE, { n: 5 }); assert.equal(ends().length, 2, 'one that would come far too late is left out');
+  B.t = 6.5; S.cue(CUES.RAMPAGE, { n: 1 }); assert.deepEqual([ends()[2][0], B.cuts], [6.5, ['say']], 'RAMPAGE! (P4F): the press ends what he was saying');
   B = book(); S = createSound(B.out, () => 0); for (let k = 1; k <= 7; k++) { B.t += 1; S.cue(CUES.PICK, { k }); } const r = B.of('gate-ding').map(c => c.rate); assert.equal(r.length, 7); for (let k = 1; k < 7; k++) assert.ok(r[k] > r[k - 1], 'one note higher');
   S.cue(CUES.RUMBLE, { on: 1 }); assert.equal(B.loops['avalanche-rumble'], 1); S.cue(CUES.STILL); assert.equal(B.loops['avalanche-rumble'], 0); S.cue(CUES.CLANG, { x: 0, n: 1 }); assert.equal(B.of('gate-metal').length, 1);
   S.cue(CUES.WAVE, { wp: 1, n: 1 }); assert.equal(B.of('mega-stomp').length, 1); S.cue(CUES.WAVE, { wp: 2, n: 1 }); assert.equal(B.of('rocket-launch').length, 1); assert.ok(B.of('rocket-boom').length >= 2);

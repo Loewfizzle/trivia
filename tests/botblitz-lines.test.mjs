@@ -51,7 +51,7 @@ test('the vote of the console’s lists: solo only, one look, no new music, hidd
   const { META } = await import('../js/games/metas.js'), { GAMES } = await import('../js/config.js'), { cardActions } = await import('../js/core/room-logic.js'), M = META.botblitz, g = GAMES.find(x => x.id === 'botblitz');
   assert.ok(M.SOLO && M.SOLO_ONLY); assert.deepEqual(M.LOOKS, ['night']); assert.equal(g.playable, false); assert.equal(g.preview, true); assert.equal(g.isNew, undefined);
   const A = cardActions({ solo: true, only: true }); assert.equal(A.main.id, 'solo'); assert.equal(A.second, null); assert.equal(cardActions({ solo: true, only: true, inRoom: true, host: true }).main, null);
-  const help = readFileSync(new URL('../js/ui/help.js', import.meta.url), 'utf8'), i = help.indexOf('RULES.botblitz = {'), block = help.slice(i, help.indexOf('RULES.botblitz.pics', i)); assert.ok((block.match(/^ {4}'/gm) || []).length <= 4, 'at most four short lines');
+  const help = readFileSync(new URL('../js/ui/help.js', import.meta.url), 'utf8'), i = help.indexOf('RULES.botblitz = {'), block = help.slice(i, help.indexOf('RULES.botblitz.pics', i)); assert.ok((block.match(/^ {4}'/gm) || []).length <= 5, 'at most five short lines (P4F: 4 → 5 on purpose, the owner)');
 });
 test('the start is ASYNC (js/host.js awaits it with a .catch): a plain function there never starts', () => {
   assert.match(readFileSync(new URL('../js/games/botblitz/index.js', import.meta.url), 'utf8'), /^export (const start = async \(|async function start\()/m);

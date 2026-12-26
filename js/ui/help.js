@@ -440,20 +440,24 @@ RULES.freefall.pics = [
     svg('<path d="M3 8v8M5.5 8v8M10.8 8v8M13.2 8v8M18.5 8v8M21 8v8"/>', '#7dffa0')],                                                       // three pauses
 ];
 
-// BOT BLITZ — P4A (the owner: at most four short lines)
+// BOT BLITZ — P4F (the owner: five short lines, the enemies as small pictures; the game itself has no pop-up)
 RULES.botblitz = {
   goal: 'Grow your army. Best score wins.',
   sections: [['HOW TO PLAY', [
     'DRAG left or right. Your bots shoot by themselves.',
     'SHOOT a + or − gate: its number goes UP. Take the better one.',
-    'DODGE the gray steel. With 200 bots, your army saves you.',
-    'THE MOTHERSHIP turns your bots into POINTS.',
+    'SHOOT green and pink. DODGE the gray spikes.',
+    'SEVEN right gates in a row: tap RAMPAGE.',
+    'THE MOTHERSHIP turns your bots into POINTS. With 200 bots, your army saves you once.',
   ]]],
 };
 RULES.botblitz.pics = [[
   svg('<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>', '#3fe8ff'),
   svg('<path d="M4 4h16v16H4z"/><path d="M12 8v8M8 12h8"/>', '#5aa0ff'),
-  svg('<path d="M4 6h16v12H4z"/><path d="M10 6v12M14 6v12M7 9v.1M7 15v.1M17 9v.1M17 15v.1"/>', '#b8c4d6'),
+  // (a green one + a pink one over a gray drum with its spikes + its red seam)
+  svg('<g stroke="none"><path d="M1.6 10.4c-.6-4 1.6-7 4.4-7s5 3 4.4 7z" fill="#3ddb45"/><circle cx="4.4" cy="7.6" r=".95" fill="#04330f"/><circle cx="7.6" cy="7.6" r=".95" fill="#04330f"/><path d="M17.6 1.2l1.3 3 3.3-.6-1.8 2.8 2.4 2.2-3.1.5-2 1.6-2.2-1.6-3.1-.5 2.4-2.2-1.8-2.8 3.3.6z" fill="#ff5cc4"/><circle cx="16.4" cy="6.8" r=".8" fill="#44052f"/><circle cx="19" cy="6.8" r=".8" fill="#44052f"/><path d="M8 14l1.2-2.8L10.4 14zM13.6 14l1.2-2.8L16 14zM8 22l1.2 2L10.4 22zM13.6 22l1.2 2L16 22z" fill="#ff2138"/><path d="M6 13.4h12a1.2 1.2 0 0 1 1.2 1.2v7a1.2 1.2 0 0 1-1.2 1.2H6a1.2 1.2 0 0 1-1.2-1.2v-7A1.2 1.2 0 0 1 6 13.4z" fill="#b8c4d6"/><path d="M10.9 13.4h2.2v9.4h-2.2z" fill="#ff2138"/><path d="M8 19l1.2-2.6 1.2 2.6zM13.6 19l1.2-2.6 1.2 2.6z" fill="#fff"/></g>', 'none'),
+  // (the gold button)
+  svg('<g stroke="none"><path d="M6 2h16v16l-4 4H2V6z" fill="#ffd23c"/><path d="M4.6 9.4l1.6-1.8h3.6l1.2 1.4h8.6v1.3H11v.9h8.6v1.3H11v.9h8.6v1.3H11l-1.2 1H6.2l-1.6-1.8z" fill="#1c0d00"/></g>', 'none'),
   svg('<path d="M3 9h18l-4 4H7z"/><path d="M9 16l-2 5M15 16l2 5M12 16v5"/>', '#ffc23d'),
 ]];
 

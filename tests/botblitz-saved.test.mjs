@@ -53,6 +53,6 @@ test('HIS LIGHT ENDS AT THE WALL: THE BOSS\'s beam stops before the bots that st
   assert.match(code('bossview.js'), /shield\(x\) \{ wall = x; \}/); assert.match(code('bossview.js'), /if \(wall != null\) \{ spot\(wall, 0, 4\.6, E\)/); assert.match(code('ray.js'), /if \(abs\(w\) < 1\.0\) e = min\(e, uWall\.y \* 0\.95 \* \(1\.0 - sqrt\(1\.0 - w \* w\)\) - y1\)/); assert.match(code('view.js'), /boss\.shield\(sv\.e && over === 0 && run\.boss && \(sv\.on \|\| \(run\.sf > 0 && run\.boss\.lz === 2\)\) \? lastX : null\)/);
 });
 
-test('HOW TO PLAY: four lines, the third one names the gray steel + the army; a friend\'s table: YOU LEAD YOUR FRIENDS', () => {
-  const h = read('js/ui/help.js'), L = h.slice(h.indexOf('RULES.botblitz = {'), h.indexOf('RULES.botblitz.pics')); assert.ok(L.includes('DODGE the gray steel. With 200 bots, your army saves you.')); assert.match(read(`${BB}lines.js`), /YOU LEAD YOUR FRIENDS/); assert.ok(!/TOP OF YOUR TABLE/.test(read(`${BB}lines.js`)));
+test('HOW TO PLAY (P4F): what to shoot + what to dodge, the button, the army’s one save; a friend\'s table: YOU LEAD YOUR FRIENDS', () => {
+  const h = read('js/ui/help.js'), L = h.slice(h.indexOf('RULES.botblitz = {'), h.indexOf('RULES.botblitz.pics')); for (const t of ['SHOOT green and pink. DODGE the gray spikes.', 'SEVEN right gates in a row: tap RAMPAGE.', 'With 200 bots, your army saves you once.']) assert.ok(L.includes(t), t); assert.match(read(`${BB}lines.js`), /YOU LEAD YOUR FRIENDS/); assert.ok(!/TOP OF YOUR TABLE/.test(read(`${BB}lines.js`)));
 });
