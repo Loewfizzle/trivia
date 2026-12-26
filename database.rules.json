@@ -2130,7 +2130,7 @@
     },
     "seal": {
       "$code": {
-        ".write": "auth != null && !newData.exists() && ((root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid && root.child('rooms/' + $code + '/game/id').val() !== 'overclock') || !root.child('rooms/' + $code + '/meta').exists())",
+        ".write": "auth != null && !newData.exists() && ((root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid && root.child('rooms/' + $code + '/game/id').val() !== 'overclock' && root.child('rooms/' + $code + '/game/id').val() !== 'borderline') || !root.child('rooms/' + $code + '/meta').exists())",
         "lies": {
           "$match": {
             "$r": {
@@ -2203,7 +2203,7 @@
               ".read": "auth != null && root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid && root.child('rooms/' + $code + '/game/matchId').val() === $match && root.child('rooms/' + $code + '/game/unseal/bl').val() === $k",
               "$uid": {
                 ".read": "auth != null && auth.uid === $uid",
-                ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $code + '/game/id').val() === 'borderline' && root.child('rooms/' + $code + '/game/matchId').val() === $match && root.child('rooms/' + $code + '/game/participants/' + $uid).exists() && root.child('rooms/' + $code + '/players/' + auth.uid).exists() && !root.child('rooms/' + $code + '/kicked/' + auth.uid).exists() && !data.exists() && newData.exists() && $k.matches(/^(1[0-5]|[0-9])$/) && root.child('rooms/' + $code + '/game/ck').val() === $k && root.child('rooms/' + $code + '/game/phase').val() === 'play' && root.child('rooms/' + $code + '/game/unseal/bl').val() !== $k && now >= root.child('rooms/' + $code + '/game/at').val() - 1000 && now <= root.child('rooms/' + $code + '/game/ends').val() + 3000",
+                ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $code + '/game/id').val() === 'borderline' && root.child('rooms/' + $code + '/game/matchId').val() === $match && root.child('rooms/' + $code + '/game/participants/' + $uid).exists() && root.child('rooms/' + $code + '/players/' + auth.uid).exists() && !root.child('rooms/' + $code + '/kicked/' + auth.uid).exists() && ($k !== '10' || !data.exists()) && newData.child('at').val() === now && $k.matches(/^(1[0-5]|[0-9])$/) && root.child('rooms/' + $code + '/game/ck').val() === $k && root.child('rooms/' + $code + '/game/phase').val() === 'play' && root.child('rooms/' + $code + '/game/unseal/bl').val() !== $k && now >= root.child('rooms/' + $code + '/game/at').val() - 1000 && now <= root.child('rooms/' + $code + '/game/ends').val() + 3000",
                 ".validate": "newData.hasChildren(['a', 'at'])",
                 "a": {
                   ".validate": "($k === '10' && newData.isString() && newData.val().matches(/^([A-Z][A-Z])?,([A-Z][A-Z])?,([A-Z][A-Z])?,([A-Z][A-Z])?,([A-Z][A-Z])?$/)) || ($k !== '10' && newData.isNumber() && newData.val() >= -1 && newData.val() <= 3 && newData.val() % 1 === 0)"

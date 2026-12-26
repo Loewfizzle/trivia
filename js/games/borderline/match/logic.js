@@ -2,7 +2,7 @@
 // dealt (around what this room has had), which look, when each step opens, what an answer is worth, who is first, what the squares say.
 // WHAT IS PLAYED (choices.js) = `settings.what`, the host's: the full game's sixteen steps, or five countries = the first ten of them, `keys.s` empty.
 // THE SHARED STATE (rooms/{CODE}/game) = { phase: 'ready' (the maps come) | 'play' | 'last' (the last answer is told) | 'final', seed, look, keys: { c, s } (five + five, a word each), round (a continent's: its number in this room), names, k: the step that is on (`ck` = the same
-//   as a word: the rules'), at: when its question opens, ends: when its clock is out, ta: when the answer of the step before it is told, tl: for how long (missing: `tellMs`), gone: { uid: true } who was not here when the last question closed, ca: when this step was closed, last: who is the last one on the map,
+//   as a word: the rules'), at: when its question opens, ends: when its clock is out, ta: when the answer of the step before it is told, tl: for how long (missing: `tellMs`), gone: { uid: true } who was not here when the last question closed, allIn: when the last player who was here had answered (the last chance to change runs from there), ca: when this step was closed, last: who is the last one on the map,
 //   res: { step: { uid: { a: what was picked (a number, −1 nothing · the five states as one word), t: the answering time, r: right or not (the five states: "10110") } } },
 //   tms: { step: [when it opened, when its clock was out] } (api/_lib/borderline-match.js grades by them) } — every time is the server's. No right answer is in it.
 import { LONG, EACH, FIND_AT, STEPS, limitOf } from '../stop.js';
@@ -16,6 +16,10 @@ export const GAME_ID = 'borderline', STOPS = 5;
 /** THE MATCH's OWN TIMES (ms): the most question 1 waits for everybody's maps · picks are taken this long after zero · from "all in" to the answer, never less · an answer is told this long after it was sent out (it has to
  *  reach every phone first) · the last one on the map gets this much, with two players this much · how long the end's globe rises before the podium stands */
 export const READY_MAX = 6000, GRACE = 1000, BEAT = 700, LEAD = 350, LAST_ONE = 10000, LAST_OF_TWO = 15000, RISE = 1100, AWAY_MS = 5000;
+/** THE LAST CHANCE (Dec 26): everybody who is here has answered: a pick may still be moved for this long (a country, a capital; the five states' LOCK IN is final) · then the answer comes this long after the close (when the clock ran out: BEAT) */
+export const CHANCE = 1500, BEAT_ALL = 350;
+/** when a question closes that everybody has answered: the last chance is over, or its clock is out; nobody's time without an `allIn` */
+export const closeOf = game => (game.allIn ? Math.min(Number(game.allIn) + CHANCE, Number(game.ends)) : Number(game.ends));
 
 /** what this match is: THE FULL GAME unless the host picked another (its first and last step, how many questions, whether there are states) */
 export const choiceIn = game => choiceOf(game && game.settings && game.settings.what), lastStep = game => choiceIn(game).last, questionsOf = game => choiceIn(game).of;

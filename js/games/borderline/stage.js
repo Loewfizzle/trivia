@@ -38,7 +38,7 @@ export function createStage(app, o = {}) {
   let run = null, G = null, world = null, usa = null, A = null, dead = false, raf = 0, hold = false, last = 0, frames = 0, work = 0, seed = o.seed || String(Date.now()), pose = null, space = null, opener = null, look = o.look || HOLOGRAM, view = { w: 1, h: 1, top: 80, bottom: 500 }, way = 1;
   let T = null, dest = null, near = 0, autoAt = 0, cut = 0, casino = null, colours = null, golden = false;
   const maps = new Map(), GL = new Map(), glowOf = new Float32Array(256);
-  const J = o.source || null, live = !!(J && J.live), hud = createHud({ room: !!o.room, who: o.who || null, world: nStops, usa: nStates, again: o.onShare ? '' : o.again || 'AGAIN', leave: o.leave || '', onShare: () => o.onShare(), onHome: () => o.onHome(true), onBox: (row, i) => { if (row >= 0) snd.play('tap'); tellBox(row, i); }, onCount: o.count ? (what, i) => (what === 'row' ? snd.play('row', i) : snd.play('end', run)) : null, onAnswer: i => { if (answer(run, i, now())) began('held'); }, onBack: () => { if (J || o.ended) o.onHome(); else home(); }, onStart: () => { snd.play('tap'); go(0); }, onAgain: () => { snd.quiet(); snd.play('tap'); const l = o.onAgain && o.onAgain(); if (l) wear(l); deck(); go(0); }, onName: i => { if (choose(run, i, now())) { snd.play('tap'); hud.found(run); BX.stay(); } }, onShut: () => { if (BX.ready(now())) { snd.play('tap'); box(false); } }, onLock: () => { if (lockIn(run, now())) began('fheld'); } });
+  const J = o.source || null, live = !!(J && J.live), hud = createHud({ room: !!o.room, who: o.who || null, world: nStops, usa: nStates, again: o.onShare ? '' : o.again || 'AGAIN', leave: o.leave || '', onShare: () => o.onShare(), onHome: () => o.onHome(true), onBox: (row, i) => { if (row >= 0) snd.play('tap'); tellBox(row, i); }, onCount: o.count ? (what, i) => (what === 'row' ? snd.play('row', i) : snd.play('end', run)) : null, onAnswer: i => say(i), onBack: () => { if (J || o.ended) o.onHome(); else home(); }, onStart: () => { snd.play('tap'); go(0); }, onAgain: () => { snd.quiet(); snd.play('tap'); const l = o.onAgain && o.onAgain(); if (l) wear(l); deck(); go(0); }, onName: i => { if (choose(run, i, now())) { snd.play('tap'); hud.found(run); BX.stay(); } }, onShut: () => { if (BX.ready(now())) { snd.play('tap'); box(false); } }, onLock: () => { if (lockIn(run, now())) began('fheld'); } });
   const el = h('div.bl-stage', canvas, hud.el); app.append(el);
   /** another look, at once: numbers in the picture, variables on the page — nothing is loaded, compiled or laid out again */
   function wear(l) { look = l; colours = null; const to_ = o.paintOn || app; for (const [k, v] of Object.entries(cssOf(l))) to_.style.setProperty(k, v); hud.wear(l); if (G) G.wear(l); if (study) study.wear(); } let study = null; wear(look);
@@ -131,13 +131,18 @@ export function createStage(app, o = {}) {
       { const s = p === 'ask' ? stateNow(run).key : p === 'hop' && run.j ? run.states[run.order[run.j - 1]].key : null; pieces(s && placeOf(A.L, usa.info, s).sheet); } began(p);
     }
   }
+  /** an answer · in a match, as long as its question is open, another one: it moves over at once */
+  function say(i) { if (answer(run, i, now())) { began('held'); return true; } if (!live || !J.change(run, i, now())) return false; snd.play('tap'); return true; }
+  let chanced = false;
+  /** what may still be changed, once a frame: the buttons, and the sound of the last chance's end */
+  function chance(t) { const C = J.chance(run, t); hud.pick(run.pick, C); if (C && C.free && C.all != null) chanced = true; else if (chanced) { chanced = false; if (C && C.shut) snd.play('shut'); } }
   // ---- A MATCH (match/source.js): once a frame, before the run's own step. A phone that was away, or is anywhere else than the match, lands in the step that is on; its own answer stands as it was sent
   const mapsFor = r => r.phase === 'home' || (r.leg ? !!A : GL.has(r.stops[r.i].key));
   function alight(t) {
     const r = J.deal(t), L = J.land(r, t); if (!L || !warmed || !mapsFor(r)) return; if (run.phase !== 'open') snd.quiet(); run = r; names = null; if (A) unlens(); leaveEnd(); stand(L.phase, L.phase === 'fask');
     if (L.phase === 'fask') { hud.found(run); A.placed(run); } if (L.held) began(J.hold(run, L.pick, t)); J.follow(run, t);
   }
-  function match(t) { if (J.tick) J.tick(t); if ((run.phase !== 'open' && t - run.last >= 1000 && J.where(t)) || J.follow(run, t) === 'land') alight(t); const words = J.note(run); if (run.phase !== 'open' || want) hud.note(words); }
+  function match(t) { if (J.tick) J.tick(t); if ((run.phase !== 'open' && t - run.last >= 1000 && J.where(t)) || J.follow(run, t) === 'land') alight(t); chance(t); const words = J.note(run), own = run.phase !== 'open' && stepOf(run) !== FIND_AT; hud.say(own ? words : null); if (run.phase !== 'open' || want) hud.note(own ? null : words); }
   /** an answer goes out; the verdict comes back into the run that waits for it */
   function sent() {
     const mine = run, k = stepOf(run); slow = 0;
@@ -185,7 +190,7 @@ export function createStage(app, o = {}) {
       if (Y) { to('nk', 1, ms * 0.5); if (calm && Y.way() === 'whole') fade(() => { pose = { ...dest }; }); if (S().only) goldIn(ms - 40); }
     } else if (p === 'ask') { if (!run.q) begin(); else if (!Y) hud.tag('name', null); hud.coming(null); hud.ask(run); hud.marks(run); ringed = !run.q && ringOf(M()); if (!ringed) hud.ring(null); }
     else if (p === 'q') { ahead(); if (!run.q && !Y) had('c', s.key); }
-    else if (p === 'held') { hud.locked(run); if (!Y) hud.clock(run, now()); }
+    else if (p === 'held') { hud.locked(run, live && run.pick >= 0); if (!Y) hud.clock(run, now()); }
     else if (p === 'tell') {
       if (ringed) { ringed = null; hud.ring(null); } hud.told(run); hud.marks(run); const right = run.ok;
       if (!run.q) {
@@ -252,7 +257,7 @@ export function createStage(app, o = {}) {
       goldDone(); hud.over(false); hud.marks(run); hud.tagsOff(); hud.between(); to('limeK', 0, 200); to('burst', 0); to('race', 0); const ms = longOf(run); A.hop(run, ms); hopPieces(pieceOf(run), ms); walkTo(leanPose(A.L, usa.info, stateNow(run).key), (run.j ? ms : ms * 0.5) + LONG.ask - 20, run.j ? 0 : ms * 0.5);
     } else if (p === 'ask') { goldDone(); hud.ask(run); hud.marks(run); A.land(run); }
     else if (p === 'q') { ahead(); pieces(pieceOf(run)); if (walk) { pose = { ...walk.b }; walk = null; } }
-    else if (p === 'held') { hud.locked(run); hud.clock(run, now()); }
+    else if (p === 'held') { hud.locked(run, live && run.pick >= 0); hud.clock(run, now()); }
     else if (p === 'tell') {
       hud.told(run); hud.marks(run); const st = stateNow(run); A.tell(run); to('race', 1, 640, { from: 0, ease: u => clamp(u) }); hud.tag('city', st.capital, 'capital', run.ok ? '' : 'here'); hud.wait('city', calm ? 0 : 520);
       if (run.ok) { to('burst', 1, 480, { wait: 560, from: 0 }); to('limeK', 1, 0); to('lime', 0.9, 1100, { wait: 760, from: 0.02, ease: grow(0.02, 0.9) }); limeOn = now() + 760; to('kick', 0, 600, { wait: 940, from: 0 }); } else { to('burst', POOL, 460, { wait: 520, from: 0 }); if (!run.late) hud.tag('wrong', askOf(run).choices[run.pick], 'your pick'); }
@@ -384,13 +389,13 @@ export function createStage(app, o = {}) {
   el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   // (Safari's own page zoom never starts: two fingers are the map's)
   const never = e => e.preventDefault(), two = e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, NO = ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']; for (const n of NO) document.addEventListener(n, never, { passive: false }); for (const n of ['touchstart', 'touchmove']) document.addEventListener(n, two, { passive: false });
-  const key = e => { if (e.target.closest && e.target.closest('button, a, input')) { if (!/^[1-5]$/.test(e.key)) return; } if (/^[1-5]$/.test(e.key)) { const i = Number(e.key) - 1; if (run.phase === 'find') { if (choose(run, i, now())) { hud.found(run); BX.stay(); } } else if (answer(run, i, now())) began('held'); } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (run.phase === 'open') go(1); else skipNow(); } };
+  const key = e => { if (e.target.closest && e.target.closest('button, a, input')) { if (!/^[1-5]$/.test(e.key)) return; } if (/^[1-5]$/.test(e.key)) { const i = Number(e.key) - 1; if (run.phase === 'find') { if (choose(run, i, now())) { hud.found(run); BX.stay(); } } else say(i); } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (run.phase === 'open') go(1); else skipNow(); } };
   addEventListener('keydown', key);
 
   // ---- the size: read once, by the observer (never in a frame)
   const tellTag = () => !run.ok && !run.late;
   function fit() {
-    const w = el.clientWidth, H = el.clientHeight; if (!w || !H) return; poses.clear(); asks.clear(); rests.clear(); hud.resized(); view = { w, h: H, top: hud.head.offsetTop + hud.head.offsetHeight, bottom: hud.panel.offsetTop }; hud.last.fit(w, H); unlens(); G.resize(w, H, devicePixelRatio || 1);
+    const w = el.clientWidth, H = el.clientHeight; if (!w || !H) return; poses.clear(); asks.clear(); rests.clear(); hud.resized(); view = { w, h: H, top: hud.head.offsetTop + hud.head.offsetHeight, bottom: hud.panel.offsetTop }; hud.last.fit(w, H); if (live) hud.sayAt(H - view.bottom); unlens(); G.resize(w, H, devicePixelRatio || 1);
     space = spacePose(w, H, pose ? pose.lon : 0.35, pose ? pose.lat : 0.24); opener = openPose(w, H, space.lon, space.lat, hud.room()); if (!pose) pose = { ...opener }; if (facing) opener = { ...opener, lon: facing.L.lon, lat: facing.L.lat }; if (A) A.fit(view);
     if (!run) return; const P = run.phase;
     const Y = SY(), at_ = Y && Y.fit(); if (P === 'open') pose = { ...opener }; else if (at_) { walk = null; pose = at_; } else if (E && (P === 'end' || P === 'home')) { face = sailing = null; pose = endPose(); const q = P === 'end' && hud.last.box; if (q) { tellBox(q.row, q.i); if (told) { sailing = null; pose = { ...told.pose }; told.at = 0; } } }
@@ -527,7 +532,7 @@ export function createStage(app, o = {}) {
     /** … on to a step (question `q`), drawing nothing on the way but its last moment */
     until(phase, q = null, most = 200000) { const ok = () => run.phase === phase && (q == null || (run.leg ? 1 : run.q) === q); if (fixed == null) { fixed = now(); hold = true; } mute = true; for (let i = 0; i < most / 16.667 && !ok(); i++) { fixed += 16.667; frame(fixed, 0.016667); } mute = false; frame(fixed + 0.01, 0.00001); return ok(); }, ask: () => askOf(run), /** another country leads, from the opener: no page load in between */ async visit(country) { o.country = country; T = walk = null; pose = { ...opener }; hud.mode('open'); ch.lift.v = ch.lift.b = ch.mood.v = ch.mood.b = ch.limeK.v = ch.limeK.b = 0; G.use(null); deck(); while (!GL.has(country)) await new Promise(r => setTimeout(r, 10)); }, live() { fixed = null; hold = false; last = 0; },
     end: () => ({ E, told: told && { name: told.name, tiny: told.tiny, done: told.done, box: told.B }, sailing: !!sailing, face, ...hud.last.at, radius: radiusOf(view.w, edge()), line: hud.last.el.querySelector('.bl-pts').textContent }), hud: () => hud,
-    clock: () => now(), study: () => study, here: () => warmed && here_().every(s => GL.has(s.key)) && (!nStates || !!A), anew, waits: () => slow, loaded: () => here_().every(s => GL.has(s.key)) && (!nStates || !!A), hold(v = true) { hold = v; if (!v) last = 0; }, answer: i => { if (answer(run, i, now())) { began('held'); return true; } return false; }, skip: skipNow, space: () => space, lonLat, look: () => look, wear, change, toStart: homeward, again: () => { const s = o.sure; o.sure = null; deck(); go(0); o.sure = s; }, facing: () => facing,
+    clock: () => now(), study: () => study, here: () => warmed && here_().every(s => GL.has(s.key)) && (!nStates || !!A), anew, waits: () => slow, loaded: () => here_().every(s => GL.has(s.key)) && (!nStates || !!A), hold(v = true) { hold = v; if (!v) last = 0; }, answer: i => say(i), skip: skipNow, space: () => space, lonLat, look: () => look, wear, change, toStart: homeward, again: () => { const s = o.sure; o.sure = null; deck(); go(0); o.sure = s; }, facing: () => facing,
     meter: { start() { M_.n = 0; M_.on = true; }, stop() { M_.on = false; const a = [...M_.a.subarray(0, M_.n)], s = a.reduce((x, y) => x + y, 0); return { frames: M_.n, fps: 1000 * M_.n / s, p50: quantile(a, 0.5), p95: quantile(a, 0.95), over20: 100 * a.filter(x => x > 20).length / Math.max(1, a.length), max: Math.max(0, ...a), tier: G.info().tier }; } },
     dispose() { dead = true; if (study) study.off(); snd.quiet(); cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('keydown', key); document.removeEventListener('visibilitychange', hid); removeEventListener('pagehide', away_); removeEventListener('blur', away_); for (const n of NO) document.removeEventListener(n, never); for (const n of ['touchstart', 'touchmove']) document.removeEventListener(n, two); hud.last.off(); canvas.removeEventListener('webglcontextlost', lostGl); if (G) G.dispose(); el.remove(); },
   };

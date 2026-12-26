@@ -190,7 +190,7 @@ body.bl-day:has(.bl-hud[data-mode='end']) .music-btn, body.bl-day[data-look="day
 .bl-choices, .bl-names { grid-area: 1 / 1; }
 .bl-names, .is-find .bl-choices { visibility: hidden; }
 .is-find .bl-names { visibility: visible; }
-.bl-choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--bl-gap); }
+.bl-choices { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: var(--bl-gap); }
 .bl-choice { position: relative; height: var(--bl-h); padding: 0 8px; border: 1.5px solid var(--bl-btn-line); border-radius: 9px; background: linear-gradient(var(--bl-btn1), var(--bl-btn2)); color: var(--bl-text); box-shadow: inset 0 1px 0 var(--bl-shine); cursor: pointer; transition: opacity 0.2s ease; }
 .bl-choice::before { content: ''; position: absolute; inset: -1.5px; border: 1.5px solid var(--bl-b-btn-line); border-radius: 9px; background: linear-gradient(var(--bl-b-btn1), var(--bl-b-btn2)); box-shadow: inset 0 1px 0 var(--bl-b-shine); opacity: 0; transition: opacity 0.5s ease; }      /* (the capital question's own button lies under the letters and comes up with the wave) */
 .is-gold .bl-choice::before { opacity: 1; }
@@ -357,8 +357,21 @@ body.bl-day .music-btn svg, body.bl-day .music-btn .nd-cic .t, body.bl-day .musi
 .bl-sq em { display: none; }
 .bl-sq.is-n { height: 40px; } .bl-sq.is-n b, .bl-sq.is-n em { display: block; font: 800 13px/15px var(--bl-num); letter-spacing: 0; } .bl-sq.is-n b { padding-top: 3px; } .bl-sq.is-n.is-gone b::after { top: 10px; }      /* (the five states are told: the letters, how many under them) */
 
+/* CHANGE YOUR ANSWER (match/picks.js#move): the fill goes across, the button it leaves has its own colour at once (no fade: the capital's would flash) */
+.is-match .bl-choice.is-pick { z-index: 1; } .is-match .bl-choice.was-pick::before { transition: none; }
+/* its words have a place of their own over the question, with the edge the names on the map have */
+.bl-say { --e: var(--bl-tag-edge); position: absolute; left: 50%; width: min(100%, 560px); box-sizing: border-box; padding: 0 18px; margin: 0; transform: translateX(-50%); font: 600 16px/1.1 var(--font-ui); white-space: nowrap; color: var(--bl-text); text-shadow: 2px 0 0 var(--e), -2px 0 0 var(--e), 0 2px 0 var(--e), 0 -2px 0 var(--e), 1.5px 1.5px 0 var(--e), -1.5px 1.5px 0 var(--e), 1.5px -1.5px 0 var(--e), -1.5px -1.5px 0 var(--e); visibility: hidden; }
+.bl-say.is-on { visibility: visible; }
+/* THE LAST CHANCE: the frame runs down (four windows over the button, the whole frame in each); closed: it stands again, solid */
+.bl-burn { position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h); margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2); pointer-events: none; visibility: hidden; }
+.is-burning .bl-burn { visibility: visible; } .is-burning .bl-choice.is-pick.is-pick.is-pick::after { opacity: 0; animation: none; }
+.bl-burn b { position: absolute; overflow: hidden; } .bl-burn b.is-t, .bl-burn b.is-b { left: 0; width: var(--w); height: 11px; } .bl-burn b.is-l, .bl-burn b.is-r { top: 11px; height: calc(var(--h) - 22px); width: 11px; }
+.bl-burn b.is-t { top: 0; } .bl-burn b.is-b { bottom: 0; } .bl-burn b.is-l { left: 0; } .bl-burn b.is-r { right: 0; }
+.bl-burn i { position: absolute; box-sizing: border-box; width: var(--w); height: var(--h); border: 2.5px solid var(--bl-text); border-radius: 9px; box-shadow: inset 0 0 0 1.5px var(--bl-ink); } .bl-burn .is-t i { left: 0; top: 0; } .bl-burn .is-b i { left: 0; bottom: 0; } .bl-burn .is-l i { left: 0; top: -11px; } .bl-burn .is-r i { right: 0; top: -11px; }
+.is-shut .bl-choice.is-pick.is-pick.is-pick::after { animation: none; }
+
 /* WHAT FRIENDS PICKED (match/picks.js): small tags in the look's ground and letters, the player's colour a bar at the foot, never the answer's colour */
-.is-match .is-done .bl-choice:not(.is-pick):not(.is-right) { opacity: 1; } .is-match .is-done .bl-choice:not(.is-pick):not(.is-right) > span { opacity: 0.62; }
+.is-match .is-done .bl-choice:not(.is-pick):not(.is-right) { opacity: 1; } .is-match .is-done:not(.is-open) .bl-choice:not(.is-pick):not(.is-right) > span { opacity: 0.62; }
 .bl-choice > span.is-high { margin: 0 -6px; white-space: nowrap; }
 .bl-picks { position: absolute; left: 0; right: 0; bottom: 0.5px; height: 17px; display: flex; justify-content: center; gap: 2px; font-family: var(--bl-num); font-style: normal; pointer-events: none; }
 .bl-pick-tag { position: relative; box-sizing: border-box; flex: none; width: 22px; height: 17px; border-radius: 4px; overflow: hidden; background: var(--bl-ink); color: var(--bl-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bl-text) 45%, transparent); text-align: center; white-space: nowrap; font: 800 13px/14px var(--bl-num); letter-spacing: 0; }

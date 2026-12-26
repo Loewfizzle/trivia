@@ -37,8 +37,8 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   const map = h('div.bl-tags', { 'aria-hidden': 'true' }, wire, dot, nears, Object.values(tags).map(t => t.el)), over = h('div.bl-over');
   // (THE NORTHEAST'S BOX: its little place on the big map · its frame, four lines that only ever move + stretch · the mark that says it opens · the X that shuts it)
   const little = h('div.bl-little', { 'aria-hidden': 'true' }), lines = ['t', 'r', 'b', 'l'].map(k => h(`i.bl-line.is-${k}`, { 'aria-hidden': 'true' })), grow = h('i.bl-grow', { 'aria-hidden': 'true', [HTML]: GROW_ }), shut = h('button.bl-shut', { type: 'button', 'aria-label': 'Close the Northeast', onclick: tap(onShut), [HTML]: SHUT_ }); over.append(little, ...lines, grow, shut);
-  const shade = h('div.bl-shade'), low = h('div.bl-shade.is-low'), el = h('div.bl-hud', shade, low, h('div.bl-scrim'), over, ring, map, head, where, panel, title, end, said);
-  const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false, going = false, ringAt = '';
+  const shade = h('div.bl-shade'), low = h('div.bl-shade.is-low'), words_ = h('p.bl-say', { 'aria-hidden': 'true' }), el = h('div.bl-hud', shade, low, h('div.bl-scrim'), over, ring, map, head, where, words_, panel, title, end, said);
+  const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false, going = false, ringAt = '', told_ = null, now_ = '';
   const mark = (x, v, now) => { set(x, 'is-right', v === true); set(x, 'is-miss', v === false); set(x, 'is-now', now); };
   return {
     el, panel, head, tags, tagsBox: map, last, open: title, start: go,
@@ -59,6 +59,13 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
       if (words === noted) return; if (noted == null) { inAsk = panel.classList.contains('is-on'); kept = small.textContent; } noted = words;
       if (inAsk) { if (words || !panel.classList.contains('is-between')) small.textContent = words ?? kept; } else { if (words) where.textContent = words; set(where, 'is-on', !!words); set(where, 'is-note', !!words); } set(panel, 'is-note', !!words && inAsk); if (words && !still) said.textContent = words;      // (between two questions the words are fading: the line goes with them)
     },
+    /** A MATCH: its words over a question have a place of their own, 4 pt over the small line (`y`: from the page's bottom to the panel's top); the question stays as it is. null: away */
+    say(words) { if (words === told_) return; told_ = words; if (words) { words_.textContent = words; said.textContent = words; } set(words_, 'is-on', !!words); }, sayAt(y) { words_.style.bottom = `${Math.round(y + 4)}px`; },
+    /** A MATCH: a pick that may be changed (source.js#chance; null: nothing of the kind): which button it stands on now, whether the others can be tapped, whether the question is closed for this phone */
+    pick(i, C) {
+      const id = C ? `${i} ${C.free} ${C.shut}` : ''; if (id === now_) return; now_ = id; set(panel, 'is-open', !!C && C.free); if (!C) return; set(panel, 'is-shut', C.shut);
+      btns.forEach((b, k) => { b.disabled = !C.free; if (b.classList.contains('is-pick') && k !== i) b.classList.add('was-pick'); set(b, 'is-pick', k === i); });
+    },
     /** the opener · the run · the end: which layer is there */
     mode(m) { if (m === state) return; state = m; el.dataset.mode = m; if (m === 'run') last.watch(); if (m === 'end') last.arm(); else last.stop(); },
     /** the page in the capital half's colours (`is-paper`: this half is a bright one) */
@@ -78,12 +85,12 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     markState(i, ok) { mark(halvesU[i][0], ok, false); },
     ask(r) {
       noted = null; panel.classList.remove('is-note'); const a = askOf(r), cap = r.leg || r.q, name = r.leg ? stateNow(r).name : r.stops[r.i].name; small.textContent = cap ? `What’s the capital of${!r.leg && THE.has(name) ? ' the' : ''}` : r.of || `Country ${r.i + 1} of ${r.stops.length}`; big.textContent = cap ? `${upper(name)}?` : 'Name this country';
-      btns.forEach((b, i) => { const t = upper(a.choices[i]); b.firstChild.textContent = t; b.className = 'bl-choice'; set(b, 'is-long', t.length > 12); b.disabled = false; }); shownN = -1; panel.classList.add('is-on'); panel.classList.remove('is-done', 'is-late', 'is-between', 'is-find', 'is-last'); said.textContent = cap ? `${small.textContent} ${big.textContent}` : big.textContent;
+      btns.forEach((b, i) => { const t = upper(a.choices[i]); b.firstChild.textContent = t; b.className = 'bl-choice'; set(b, 'is-long', t.length > 12); b.disabled = false; }); shownN = -1; panel.classList.add('is-on'); panel.classList.remove('is-done', 'is-late', 'is-between', 'is-find', 'is-last', 'is-shut'); said.textContent = cap ? `${small.textContent} ${big.textContent}` : big.textContent;
     },
-    locked(r) { btns.forEach((b, i) => { b.disabled = true; set(b, 'is-pick', i === r.pick); }); panel.classList.add('is-done'); set(panel, 'is-late', r.late); },
+    locked(r, open = false) { btns.forEach((b, i) => { b.disabled = !open; set(b, 'is-pick', i === r.pick); }); panel.classList.add('is-done'); set(panel, 'is-late', r.late); },
     told(r) { const a = askOf(r); btns.forEach((b, i) => { set(b, 'is-right', i === a.right); set(b, 'is-miss', i === r.pick && !r.ok); }); said.textContent = `${r.ok ? 'Right' : r.late ? 'Out of time' : 'Missed'}. ${a.choices[a.right]}.`; },
     /** the change: the buttons stay, their words go */
-    between() { panel.classList.add('is-between'); panel.classList.remove('is-done', 'is-late', 'is-find', 'is-last', 'is-told'); btns.forEach(b => { b.className = 'bl-choice'; b.disabled = true; }); },
+    between() { panel.classList.add('is-between'); panel.classList.remove('is-shut', 'is-done', 'is-late', 'is-find', 'is-last', 'is-told'); btns.forEach(b => { b.className = 'bl-choice'; b.disabled = true; }); },
     /** FIND 5 STATES: the panel with the five names */
     find(r) {
       noted = null; panel.classList.remove('is-note'); small.textContent = 'Tap a state. Hold or pinch to zoom.'; big.textContent = 'Find these states'; names.forEach((b, i) => { const t = upper(r.states[i].name); b.className = 'bl-name'; b.lastChild.textContent = t; set(b, 'is-long', /\S{10,}/.test(t)); b.disabled = false; }); shownN = -1;

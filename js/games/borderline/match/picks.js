@@ -8,8 +8,8 @@ import { FIND_AT, unpackPut } from './logic.js';
 
 /** THE SIZES (pt; a button at 375 has 164 inside): a tag's height, the gap, two letters' width, with seven or eight on one button, a name's own room, the most that stands on one button, how many side by side on a state */
 export const TAG = Object.freeze({ h: 17, gap: 2, w: 22, small: 18, air: 6, most: 162, row: 4 });
-/** WHEN (ms after the answer is told): the first tag, each further one, how long one rises, the text's own move just before · a state's: after it is told, before the next one */
-export const WHEN = Object.freeze({ up: 400, each: 50, rise: 180, text: 150, state: 250, off: 150, own: 100, slide: 180 });
+/** WHEN (ms after the answer is told): the first tag, each further one, how long one rises, the text's own move just before · own / move: this player's pick, and the way to another button (+ the frame it begins in: 120) · a state's: after it is told, before the next one */
+export const WHEN = Object.freeze({ up: 400, each: 50, rise: 180, text: 150, state: 250, off: 150, own: 100, move: 100, slide: 180 });
 /** the button's text while tags stand: one line, the biggest and the smallest it may be */
 export const TEXT = Object.freeze({ big: 22, least: 15 });
 
@@ -75,19 +75,49 @@ export function placeGroup({ at, box, own = (x, y) => x > box[0] && x < box[1] &
 /** nobody who stands there already is in the way of that place, nor of its line: it needs no second look */
 const free = ([x, y, , to], g, taken, wires) => { const r = [x - g.w / 2, y - g.h / 2, x + g.w / 2, y + g.h / 2]; return !taken.some(n => over(r, n, 3) || (to && crosses(x, y, to, n))) && !wires.some(q => crosses(q[0], q[1], [q[2], q[3]], r)); };
 
+/**
+ * THE LAST CHANCE, SEEN: the picked button's frame, its bright line and the dark one inside it as ONE drawn outline, runs down once: from the top left corner clockwise, gone when the question closes. Transform only: four windows (the top and the bottom with
+ * their corners, the two sides between them) slide away, the frame in each slides back by the same way and so stands still. It lies in the picked button, under the tags: a pick that moves takes it along, where it is
+ */
+const CORNER = 11;
+export function burnFrames(w, high) {
+  const side = high - 2 * CORNER, all = 2 * (w + side), at = [0, w, w + side, 2 * w + side, all].map(v => v / all), way = [['X', w], ['Y', side], ['X', -w], ['Y', -side]];
+  return way.map(([axis, by], i) => { const f = v => { const z = { transform: `translate${axis}(0px)` }, o = { transform: `translate${axis}(${v}px)` }; return [{ ...z, offset: 0 }, { ...z, offset: at[i] }, { ...o, offset: at[i + 1] }, { ...o, offset: 1 }]; }; return { window: f(by), frame: f(-by), from: at[i], to: at[i + 1] }; });
+}
+function createBurn(panel, into) {
+  const parts = ['t', 'r', 'b', 'l'].map(k => { const i = h('i'); return { w: h(`b.is-${k}`, i), i }; }), el = h('div.bl-burn', { 'aria-hidden': 'true' }, parts.map(p => p.w)); let at_ = -1, on = false, was = '', run = [], ran = [];
+  const place = i => { if (at_ !== i) into(at_ = i); };
+  return {
+    el, /** along with the pick */ to(i, way, ms) { place(i); if (on && way && el.animate) run.push(el.animate(way, { duration: ms, easing: 'ease-out' })); },
+    /** `S` = { i: the button, on: ms since it began, ms: how long it takes, w, h: the inside of a button } or null: away */
+    at(S) {
+      if (!S) { if (on) { on = false; was = ''; panel.classList.remove('is-burning'); for (const a of run) a.cancel(); run = ran = []; } return; } if (!el.animate) return;
+      const w = S.w + 3, high = S.h, id = `${w} ${high} ${Math.round(S.ms / 50)}`; if (on && was === id) { for (const a of ran) if (Math.abs((a.currentTime || 0) - S.on) > 120 && S.on < S.ms) a.currentTime = S.on; return; } for (const a of run) a.cancel(); run = []; place(S.i); el.style.setProperty('--w', `${w}px`); el.style.setProperty('--h', `${high}px`);
+      burnFrames(w, high).forEach((F, k) => { for (const [e, f] of [[parts[k].w, F.window], [parts[k].i, F.frame]]) { const a = e.animate(f, { duration: S.ms, fill: 'both', easing: 'linear' }); a.currentTime = Math.max(0, Math.min(S.ms, S.on)); run.push(a); } }); ran = run; on = true; was = id; panel.classList.add('is-burning');
+    },
+  };
+}
+
 /** THE TAGS ON THE PAGE. `stage` = the match's own (stage.js), `line` = the squares' people in their order, `calm` = reduced motion */
 export function createPicks(stage, line, me, calm = false) {
   const hud = stage.hud(), btns = [...hud.panel.querySelectorAll('.bl-choice')], texts = btns.map(b => b.firstChild), layers = btns.map(b => { const l = h('i.bl-picks', { 'aria-hidden': 'true' }); b.append(l); return l; }), ground = h('div.bl-stands', { 'aria-hidden': 'true' }); hud.tagsBox.after(ground);
-  const tag = p => { const el = h('b.bl-pick-tag', { class: p.uid === me ? 'is-you' : null, style: { '--c': p.color || '' } }); return { ...p, el }; }, mine = new Map(line.map(p => [p.uid, tag(p)])), theirs = new Map(line.map(p => [p.uid, tag(p)]));
+  const tag = p => { const el = h('b.bl-pick-tag', { class: p.uid === me ? 'is-you' : null, style: { '--c': p.color || '' } }); return { ...p, el }; }, mine = new Map(line.map(p => [p.uid, tag(p)])), theirs = new Map(line.map(p => [p.uid, tag(p)])), burn = createBurn(hud.panel, i => btns[i].insertBefore(burn.el, layers[i]));
   const pen = document.createElement('canvas').getContext('2d'), size = new Map(); let face = '', words = null, set = '', up = 0, left = 0, state = -1, placed = '', shown = false, rested = true;
   const wide = (w, px = 13, em = 0) => { const id = `${px} ${w}`; if (!size.has(id)) { face ||= getComputedStyle(layers[0]).fontFamily; pen.font = `${px === 13 ? 800 : 700} ${px}px ${face}`; size.set(id, pen.measureText(w).width + em * px * w.length); } return size.get(id); };
   const word = () => (words ||= wordsOf(line, me, wide)), room = () => { const v = stage.view(), low = v.h <= 740; return { w: (Math.min(v.w, 560) - 32 - (low ? 8 : 9)) / 2 - 3, h: low ? 52 : 62 }; };
+  let going = []; const go = (el, frames, ms, o = {}) => { if (calm || !el.animate) return; try { going.push(el.animate(frames, { duration: ms, easing: 'ease-out', ...o })); } catch { /* an old browser: it is simply there */ } };
   let own = -1, seen = '';      // (the button that carries this player's own tag, from the tap on · the question it was put there for)
   function clear(but = -1) { set = ''; up = 0; if (own !== but) { own = -1; seen = ''; } layers.forEach((l, i) => { l.classList.remove('is-up'); if (i !== but) l.replaceChildren(); }); texts.forEach((t, i) => { if (i === but) return; t.classList.remove('is-high'); t.style.fontSize = t.style.transform = ''; }); }
   /** YOUR OWN PICK, AT ONCE: the button gives a little and is back by 120 ms (100 + the frame it begins in), its text has moved up in one line, the YOU tag stands under it (the fill: borderline.css) */
   function take(i) {
-    const p = mine.get(me), W = word(); own = i; p.el.textContent = W.of[me]; p.el.classList.remove('is-small'); p.el.classList.add('is-kept'); p.el.style.width = `${tagWide(W.of[me], 1, W.names, wide)}px`; layers[i].replaceChildren(p.el); lift(i, WHEN.own); if (calm || !btns[i].animate) return;
-    btns[i].animate([{ transform: 'none' }, { transform: 'scale(0.97)' }, { transform: 'none' }], { duration: WHEN.own, easing: 'ease-out' }); p.el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: WHEN.own, easing: 'ease-out' });
+    const p = mine.get(me), W = word(); own = i; p.el.textContent = W.of[me]; p.el.classList.remove('is-small'); p.el.classList.add('is-kept'); p.el.style.width = `${tagWide(W.of[me], 1, W.names, wide)}px`; layers[i].replaceChildren(p.el); lift(i, WHEN.own);
+    go(btns[i], [{ transform: 'none' }, { transform: 'scale(0.97)' }, { transform: 'none' }], WHEN.own); go(p.el, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], WHEN.own);
+  }
+  /** ANOTHER ANSWER: the fill, the YOU tag and the frame go across to it, the old button's words drop back, the new one's rise, all in the same 120 ms; a quick second tap cuts the first way short */
+  function move(i) {
+    for (const a of going) a.cancel(); going = []; const from = own, q = room(), gap = q.h === 52 ? 8 : 9, dx = ((from & 1) - (i & 1)) * (q.w + 3 + gap), dy = ((from >> 1) - (i >> 1)) * (q.h + gap), way = [{ transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` }, { transform: 'none' }], el = mine.get(me).el, t = texts[from], was = t.style.transform, one = btns[from].classList.contains('is-long') ? 22 : 25;
+    own = i; layers[i].replaceChildren(el); if (was) { const px = parseFloat(t.style.fontSize) || one; t.classList.remove('is-high'); t.style.fontSize = t.style.transform = ''; go(t, [{ transform: `${was} scale(${(px / one).toFixed(3)})` }, { transform: 'none' }], WHEN.move); }
+    lift(i, WHEN.move); go(btns[i], way, WHEN.move, { pseudoElement: '::before' }); go(el, way, WHEN.move); burn.to(i, calm ? null : way, WHEN.move);
   }
   /** the answer is told: the own tag goes from the button's middle to its place among the others (`l` = who stands on it) and is there before the first of them rises */
   function slide(l) { const W = word(), el = mine.get(me).el, ws = l.map(u => tagWide(W.of[u], l.length, W.names, wide)), at = l.indexOf(me), dx = (ws.reduce((a, w) => a + w, 0) + TAG.gap * (l.length - 1)) / 2 - ws.slice(0, at).reduce((a, w) => a + w + TAG.gap, 0) - ws[at] / 2; if (Math.abs(dx) > 0.5 && !calm && el.animate) el.animate([{ transform: `translateX(${dx.toFixed(1)}px)` }, { transform: 'none' }], { duration: WHEN.slide, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' }); }
@@ -100,12 +130,12 @@ export function createPicks(stage, line, me, calm = false) {
   function lift(only = -1, ms = WHEN.text) {
     const q = room(), W = q.w - 6; layers.forEach((l, i) => {
       if (!l.firstChild || (only >= 0 ? i !== only : i === own)) return; const t = texts[i], say = t.textContent, w22 = wide(say, TEXT.big, 0.015), px = textSize(w22, W), was = btns[i].classList.contains('is-long') ? 22 : 25, one = wide(say, was, 0.015) <= q.w - 13, to = `translateY(${(textMiddle(q.h) - q.h / 2).toFixed(1)}px)`;
-      t.classList.add('is-high'); t.style.fontSize = `${px}px`; t.style.transform = to; if (!calm && t.animate) t.animate([{ transform: `translateY(0) scale(${one ? (was / px).toFixed(3) : 1})` }, { transform: to }], { duration: ms, easing: 'ease-out' });
+      t.classList.add('is-high'); t.style.fontSize = `${px}px`; t.style.transform = to; go(t, [{ transform: `translateY(0) scale(${one ? (was / px).toFixed(3) : 1})` }, { transform: to }], ms);
     });
   }
-  function buttons(game, r, t) {
+  function buttons(game, r, t, C) {
     const k = stepOf(r), id = `${game.matchId} ${k}`, on = r.phase === 'tell' && game.res && game.res[k];
-    if (r.phase === 'held' && me && r.pick >= 0 && !r.late) { if (seen !== id) { clear(); seen = id; take(r.pick); } return; }
+    if (r.phase === 'held' && me && r.pick >= 0 && !r.late) { if (seen !== id) { going = []; clear(); seen = id; take(r.pick); } else if (own !== r.pick) move(r.pick); burn.at(C && C.free && C.all != null && !calm ? { i: own, on: t - C.all, ms: C.end - C.all, ...room() } : null); return; } burn.at(null);
     if (on) { left = 0; if (set !== id) { const keep = own >= 0 && seen === id && (game.res[k][me] || none).a === own ? own : -1; clear(keep); set = id; write(game.res[k]); if (keep >= 0) slide(onButtons(game.res[k], line)[keep]); } const d = t - r.at; if (up < 1 && d >= WHEN.up - WHEN.text) { up = 1; lift(); } if (up < 2 && d >= WHEN.up) { up = 2; layers.forEach(l => l.classList.add('is-up')); } return; }
     if (!set && own < 0) return; if (!['turn', 'spin', 'hop', 'home'].includes(r.phase)) { clear(); return; } if (!left) { left = t; layers.forEach(l => l.classList.remove('is-up')); } else if (t - left > 240 || t < left) clear();      // (the words fade first: hud.js#between)
   }
@@ -131,5 +161,5 @@ export function createPicks(stage, line, me, calm = false) {
     if (i !== state) { state = i; placed = ''; hide(); } const d = t - r.at - toldAt(r, i), long = toldAt(r, i + 1) - toldAt(r, i), B = stage.box(), rests = B.on ? B.ready && B.open >= 1 : B.open === 0, now_ = stand(), still = Math.abs(now_ - stood) < 0.5, ripe = rests && rested && still; rested = rests; stood = now_; if (!still) placed = ''; if (!ripe || d < WHEN.state || d >= long - WHEN.off || t - r.at >= toldAt(r, all)) { hide(); return; }
     const v = stage.view(), id = `${game.matchId} ${i} ${v.w} ${v.h} ${B.on}`; if (placed !== id) { placed = id; put(game, r, i); } if (!shown) { shown = true; ground.classList.add('is-on'); }
   }
-  return { paint(game, r, t) { buttons(game, r, t); states(game, r, t); }, wide, get words() { return word(); }, ground, layers };
+  return { /** `C` = what may still be changed (source.js#chance) */ paint(game, r, t, C = null) { buttons(game, r, t, C); states(game, r, t); }, wide, get words() { return word(); }, ground, layers };
 }

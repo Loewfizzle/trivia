@@ -4,14 +4,14 @@ import { createRoom, botAnswer } from '../../js/games/borderline/match/room.js';
 import { FIND_AT, deckOf, askAt, packPut } from '../../js/games/borderline/match/logic.js';
 
 export const NAMES = ['BO', 'MIA', 'BEN', 'MIKE', 'ZOE', 'OLIVIA', 'SAM', 'ANA'];
-/** a whole match: `say(game, uid, i, k)` → { ms, a } | null (nothing is sent) · `off(uid, k)` → is that phone gone by step k · `late`: how long an envelope is on its way */
-export function play({ n = 3, what = 'full', seed = 's', say = null, off = () => false, late = () => 60, used = {}, matchId = 'm1', start = 1_700_000_000_000 } = {}) {
+/** a whole match: `say(game, uid, i, k)` → { ms, a } | null (nothing is sent) · `off(uid, k)` → is that phone gone by step k · `move(game, uid, i, k)` → { ms, a } | null: another answer, that long after the question opened · `late`: how long an envelope is on its way */
+export function play({ n = 3, what = 'full', seed = 's', say = null, off = () => false, late = () => 60, move = null, used = {}, matchId = 'm1', start = 1_700_000_000_000 } = {}) {
   let t = start; const R = createRoom({ people: NAMES.slice(0, n).map((name, i) => ({ uid: `u${i}`, name })), seed, matchId, used, now: t, settings: { what } }), sent = new Set();
-  for (const p of R.people) R.ready[p.uid] = true;
+  for (const p of R.people) R.ready[p.uid] = true; const moved = new Set();
   for (let i = 0; i < 40000 && R.game.phase !== 'final'; i++) {
     t += 250; const g = R.game, k = g.k;
     for (const [j, p] of R.people.entries()) {
-      if (off(p.uid, k)) delete R.online[p.uid]; else R.online[p.uid] = true; if (g.phase !== 'play' || sent.has(`${k} ${p.uid}`) || off(p.uid, k)) continue;
+      if (off(p.uid, k)) delete R.online[p.uid]; else R.online[p.uid] = true; if (g.phase === 'play' && move && sent.has(`${k} ${p.uid}`) && !moved.has(`${k} ${p.uid}`) && !off(p.uid, k)) { const m = move(g, p.uid, j, k); if (m && t >= g.at + m.ms) { moved.add(`${k} ${p.uid}`); R.lock(p.uid, k, m.a, t); } } if (g.phase !== 'play' || sent.has(`${k} ${p.uid}`) || off(p.uid, k)) continue;
       const b = say ? say(g, p.uid, j, k) : botAnswer(g, p.uid, j, k); if (!b) continue; const ms = Math.min(b.ms, g.ends - g.at), a = b.ms >= g.ends - g.at ? (k === FIND_AT ? ',,,,' : -1) : b.a;      // (the phone seals "nothing" by itself at zero)
       if (t >= g.at + ms + late(j, k)) { sent.add(`${k} ${p.uid}`); R.lock(p.uid, k, a, t); }
     }

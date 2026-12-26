@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRoom, botAnswer, apply } from '../js/games/borderline/match/room.js';
 import { nextStep, createSolo, createGame, waitedFor } from '../js/games/borderline/match/director.js';
 import { createMatchSource, placeOf, verdictOf } from '../js/games/borderline/match/source.js';
-import { FIND_AT, STEPS, GRACE, BEAT, LAST_ONE, LAST_OF_TWO, READY_MAX, limitOf, arriveMs, tellMs, deckOf, askAt, scores, ranking, finalRanks, shorts, dealMatch, nightOf, packPut, orderOf, grade } from '../js/games/borderline/match/logic.js';
+import { FIND_AT, STEPS, GRACE, BEAT, LAST_ONE, LAST_OF_TWO, READY_MAX, CHANCE, BEAT_ALL, limitOf, arriveMs, tellMs, deckOf, askAt, scores, ranking, finalRanks, shorts, dealMatch, nightOf, packPut, orderOf, grade } from '../js/games/borderline/match/logic.js';
 import { LONG, EACH, step, answer, choose, tapState, lockIn, skip, leftOf, scoreOf, shownOf } from '../js/games/borderline/stop.js';
 import { stepOf } from '../js/games/borderline/steps.js';
 import { GROUPS, TIERS, groupOf } from '../js/games/borderline/questions.js';
@@ -36,9 +36,9 @@ test('ONE MOMENT FOR EVERYONE: question by question the clock opens exactly afte
   for (const { p } of R.steps) { if (p.at == null) continue; if (last != null) { const k = p.k; assert.equal(p.at, p.ta + p.tl + arriveMs(k)); assert.ok(p.tl <= tellMs(k - 1)); assert.equal(p.ends, p.at + limitOf(k)); } last = p.at; }
   assert.equal(tellMs(0), LONG.wrong); assert.equal(tellMs(3), LONG.wrong); assert.equal(tellMs(FIND_AT), 5 * EACH.miss + EACH.beat);
 });
-test('IT GOES ON when all who are here have answered, or when the clock is out (+ 1 s for a last-moment tap); then a short beat, half a second to one', () => {
+test('IT GOES ON when all who are here have answered, or when the clock is out (+ 1 s for a last-moment tap); the last chance to change; then a short beat', () => {
   const at = []; const R = play(3, (i, k, g) => (k === 2 && i === 1 ? null : { ms: 900 + i * 100, a: right(g, k) }), { each: (r, t) => { const s = r.steps.at(-1); if (s && s.t === t) at.push([t, s.p]); } });
-  const shut = at.filter(([, p]) => p.ca); assert.equal(shut.length, STEPS); shut.forEach(([t], k) => { const tell = at.find(([u, p]) => u > t && p.ta)[1].ta, open = k ? at.filter(([, p]) => p.at)[k][1].at : at[0][1].at; assert.ok(tell - t >= 500 && tell - t <= 1000, `the beat ${tell - t}`); const late = t - open; if (k === 2) assert.ok(late >= limitOf(2) + GRACE && late < limitOf(2) + GRACE + 60, `${late}`); else assert.ok(late >= 1100 && late < 1160, `step ${k}: ${late}`); });
+  const shut = at.filter(([, p]) => p.ca); assert.equal(shut.length, STEPS); shut.forEach(([t], k) => { const tell = at.find(([u, p]) => u > t && p.ta)[1].ta, open = k ? at.filter(([, p]) => p.at)[k][1].at : at[0][1].at; const last = shut[k][1], all = at.filter(([, p]) => p.allIn)[k > 10 ? k - 2 : k > 2 ? k - 1 : k], free = k !== 2 && k !== FIND_AT; assert.equal(tell - t, free ? BEAT_ALL + 50 : BEAT, `step ${k}: the beat`); void last; let late = t - open; if (free) { assert.equal(t - all[0], CHANCE); late -= CHANCE; } if (k === 2) assert.ok(late >= limitOf(2) + GRACE && late < limitOf(2) + GRACE + 60, `${late}`); else assert.ok(late >= 1100 && late < 1160, `step ${k}: ${late}`); });
   assert.deepEqual(R.game.res[2].u1, { a: -1, t: limitOf(2), r: 0 }); assert.ok(BEAT >= 500 && BEAT <= 1000);
 });
 test('A LAST-MOMENT TAP counts: stamped up to a second after zero it is taken, its time is the whole clock and no more', () => {

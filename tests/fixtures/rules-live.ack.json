@@ -1,1 +1,1 @@
-{"hash": "d3f56375ef169dfc", "line": "RULES CHANGED: rooms/$code/meta/settings/$game, rooms/$code/bl, seal/$code/bl — RE-PUBLISH database.rules.json in the Firebase console"}
+{"hash":"69414bdfff99d2e7","line":"RULES CHANGED: seal/$code (the host's delete), seal/$code/bl — RE-PUBLISH database.rules.json in the Firebase console"}

@@ -15,8 +15,8 @@ export function createRoom({ people, seed, matchId = 'm1', used = {}, now, setti
     /** what the host's phone knows: the envelopes only once the step is closed */
     ctx(t) { const k = R.game.k; return { now: t, online: R.online, ready: R.ready, done: R.done[k] || {}, picks: unsealed(R.game, NODE, k) ? R.seal[k] || {} : {} }; },
     tick(t) { const p = nextStep(R.game, R.ctx(t)); if (!p) return null; const { $room: side, ...patch } = p; memory(side); R.game = apply(structuredClone(R.game), patch); R.steps.push({ t, p }); return p; },
-    /** an answer, as the database takes it: once, for the step that is on, not after it was closed → did it go in */
-    lock(uid, k, a, t) { const g = R.game; if (!g.participants[uid] || g.phase !== 'play' || g.k !== k || unsealed(g, NODE, k) || (R.done[k] && R.done[k][uid]) || t < g.at - 1000 || t > g.ends + GRACE + 1000) return false; (R.seal[k] ??= {})[uid] = { a, at: t }; (R.done[k] ??= {})[uid] = true; return true; },
+    /** an answer, as the database takes it: for the step that is on, not after it was closed; a second one moves the pick (never "nothing", never the five states; `old`: rules that know no change) → did it go in */
+    lock(uid, k, a, t) { const g = R.game; if (!g.participants[uid] || g.phase !== 'play' || g.k !== k || unsealed(g, NODE, k) || (R.done[k] && R.done[k][uid] && (k === FIND_AT || a === -1 || R.old)) || t < g.at - 1000 || t > g.ends + GRACE + 1000) return false; (R.seal[k] ??= {})[uid] = { a, at: t }; (R.done[k] ??= {})[uid] = true; return true; },
   };
   return R;
 }
@@ -26,3 +26,5 @@ export function botAnswer(game, uid, n, k) {
   if (k === FIND_AT) { const late = rng(`${game.seed} last`)() * 7 | 0, ms = n === late % 7 ? 31000 : 8000 + slow * 14000 + x * 5000, keys = D.states.map(s => s.key); if (r() > good) { const i = r() * 5 | 0, j = (i + 1) % 5; [keys[i], keys[j]] = [keys[j], keys[i]]; } return { ms, a: packPut(keys) }; }
   const q = askAt(D, k), ms = x > 0.95 ? all + 5000 : 900 + (slow + x * 0.4) * all * 0.62; return { ms, a: r() < good ? q.right : (q.right + 1 + (r() * 3 | 0)) % 4 };
 }
+/** … and now and then one of them thinks again (never on the five states) → { after: ms after the first answer, a } or null */
+export function botMove(game, uid, k, first) { const r = rng(`${game.seed} again ${uid} ${k}`); return k === FIND_AT || r() > 0.4 ? null : { after: 500 + r() * 2200, a: (first + 1 + (r() * 3 | 0)) % 4 }; }

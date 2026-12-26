@@ -16,13 +16,15 @@ import { mountMatch } from './match/screen.js';
 import { mountSolo } from './solo.js';
 import { NODE } from './match/director.js';
 import { rowsOf, standFinal, paintLeft } from './match/podium.js';
-import { questionsOf } from './match/logic.js';
+import { questionsOf, closeOf } from './match/logic.js';
 
 const FONT = 'https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700;800&display=swap', SOON = 'Solo run on. You play in the next one.', OLD = 'BORDERLINE needs the new database rules.';
 const TEST = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '');
 
 /** the page's own marks (body classes, the look's colours, the chat's word) belong to the match that was opened LAST: a rematch in place opens the next one before the old one goes (js/app.js) */
 let page = 0;
+/** the database's rules know no change yet (they are published by hand): a change is not offered any more until the page is loaded again */
+let fixed = false;
 export function createView() {
   let host = null, st = null, gone = false, M = null, solo = null, final = null, wrap = null, sfx = null, look = null, saidOld = false; const sent = new Map(), none = {}, body = document.body;
   /** THIS match, to its last frame: the room may hold the next one already, or none */
@@ -32,10 +34,15 @@ export function createView() {
   let on = none, onOf = null; const online = () => { if (st.presence !== onOf || !on) { onOf = st.presence; on = Object.fromEntries(Object.keys(G().participants || {}).filter(u => isOnline(st.presence, u)).map(u => [u, true])); } return on; };
   /** a refusal: too late is no news (a quiet count); before the first question it means the database does not know this game yet */
   const refused = first => { if (first && !saidOld && !gone && G() && G().phase === 'ready') { saidOld = true; toast(OLD, 'warn'); } };
-  function put(w, path, first) { expectRefusal(path, 'borderline: an answer after its question', 60_000, 'late-round'); dbUpdate(dbRef(), w).catch(() => refused(first)); }
-  function lock(k, a) {
-    const g = G(), code = st.code, at = `${NODE}/${g.matchId}/${k}/${st.uid}`; sent.set(k, a);
-    put({ [`seal/${code}/${at}/a`]: a, [`seal/${code}/${at}/at`]: serverTimestamp(), [`rooms/${code}/${at}`]: true }, `seal/${code}/${at}`, false);
+  function put(w, path, first) { expectRefusal(path, 'borderline: an answer after its question', 60_000, 'late-round'); return dbUpdate(dbRef(), w).then(() => true, () => { refused(first); return false; }); }
+  /** what the database has taken, by step · the last answer that was sent */
+  const sure = new Map(); let nth = 0; const openStill = k => { const g = G(); return !!g && g.phase === 'play' && Number(g.k) === k && !(g.unseal && String(g.unseal[NODE]) === String(k)) && serverNow() < closeOf(g); };
+  /** an answer: the pick into the seal and `true` into the room, in one write · `moved`: another pick for the same question = the seal ALONE (the room's mark goes in once: with it the rules would refuse all of it) */
+  function lock(k, a, moved = false) {
+    const g = G(), code = st.code, at = `${NODE}/${g.matchId}/${k}/${st.uid}`, n = ++nth; sent.set(k, a);
+    put({ [`seal/${code}/${at}/a`]: a, [`seal/${code}/${at}/at`]: serverTimestamp(), ...(moved ? {} : { [`rooms/${code}/${at}`]: true }) }, `seal/${code}/${at}`, false).then(ok => {
+      if (ok) sure.set(k, a); else if (moved && n === nth) setTimeout(() => { if (gone || n !== nth) return; if (openStill(k)) fixed = true; if (sure.has(k)) sent.set(k, sure.get(k)); }, 1000);      // (refused, and its question is still open a second later: rules without a change; a tap in the very last moment is no news)
+    });
   }
   const here = () => { const g = G(); if (g.phase !== 'ready') return; const p = `rooms/${st.code}/${NODE}/${g.matchId}/ready/${st.uid}`; put({ [p]: true }, p, true); };
   const mine = k => { if (sent.has(k)) return { a: sent.get(k) }; const g = G(), l = Number(g.k) === k && live(), v = l && l.my_picks; return v && v.a != null ? { a: v.a } : null; };
@@ -52,7 +59,7 @@ export function createView() {
     }
     if (g.phase === 'final') { showFinal(true); return; }      // (a refresh: told already)
     const people = Object.keys(g.participants).map(uid => ({ uid, name: ((st.players || {})[uid] || {}).name || (g.names || {})[uid], color: colorHex(((st.players || {})[uid] || {}).color) }));
-    M = mountMatch(host, { me: st.uid, people, game: G, online, done: () => (live() || none).done, ready: () => (live() || none).ready, mine, knows: k => sent.has(k) || Number(G().k) !== k || G().phase !== 'play' || !!live(), lock, here, skew: () => serverNow() - Date.now() }, { onTell: tell, stage: { sound: sounds(), paintOn: body, onGold: gold } });
+    M = mountMatch(host, { me: st.uid, people, game: G, online, done: () => (live() || none).done, ready: () => (live() || none).ready, mine, may: () => !fixed, knows: k => sent.has(k) || Number(G().k) !== k || G().phase !== 'play' || !!live(), lock, here, skew: () => serverNow() - Date.now() }, { onTell: tell, stage: { sound: sounds(), paintOn: body, onGold: gold } });
     paintOn(M.look); if (TEST) globalThis.__blRoom = { M, stage: M.stage, view: api };
   }
   function showFinal(all = false) {

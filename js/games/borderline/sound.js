@@ -21,7 +21,7 @@ export function createSound(sfx) {
     /** a country lights up (casino.js: at most 15 a second) · one of the last jumps, louder one by one (k = 0 … 1) · it lands: the lock */
     tick(k = 0) { sfx.play('tick', { db: 7 * k }); }, look() { sfx.play('lock'); },
     drop() { locked = false; sfx.play('drop', { at: 0.15 }); },
-    held(r) { if (!r.late) sfx.play('tap'); },
+    held(r) { if (!r.late) sfx.play('tap'); }, /** a match: the last chance to change is over */ shut() { sfx.play('lockin', { db: -6 }); },
     tell(r, { ok, q }) { if (!q) { sfx.play(ok ? 'right' : 'wrong'); return; } sfx.play('capital', { at: 0.5 }); if (ok) sfx.play('burst', { at: 0.62 }); else wrong({ at: 0.72 }); },
     turn() { sfx.play('wave', { at: 0.4 }); }, gold() { sfx.play('wave', { at: 0.12 }); },
     fly() { sfx.play('spin-whoosh', { db: -2, cut: 2.4 }); right = 0; }, fask() { right = 0; sfx.play('lock', { db: -4 }); },
