@@ -7,7 +7,7 @@ import { neonDropout, knock } from '../audio/ambience.js';
 import { useEmulator, loadMe } from '../identity.js';
 import { metaOf, loadGame } from '../games/registry.js';
 import { h } from '../ui/dom.js';
-import { primaryBoard, fmtValue } from '../core/boards.js';
+import { BOARD_GAMES, primaryBoard, fmtValue } from '../core/boards.js';
 import { setState, state, isHost } from '../store.js';
 import { tubeButton, row, ICONS } from '../ui/components.js';
 import { META } from '../games/metas.js';
@@ -226,7 +226,7 @@ export function createTaps(T) {
     let mins = null;
     try { mins = mod.estimateMinutes ? mod.estimateMinutes(mod.DEFAULT_SETTINGS || {}) : null; } catch { mins = null; }
     const only = !!(META[g.id] && META[g.id].SOLO_ONLY);   // (BOT BLITZ P4A)
-    return { solo, runs, only, board: !(META[g.id] && META[g.id].NO_BOARD), players: only ? 'SOLO' : `${playersLine(solo, min, MAX_PLAYERS)} PLAYERS`, mins: mins ? `≈ ${Math.round(mins)} MIN` : null };
+    return { solo, runs, only, board: BOARD_GAMES.includes(g.id) && !(META[g.id] && META[g.id].NO_BOARD), players: only ? 'SOLO' : `${playersLine(solo, min, MAX_PLAYERS)} PLAYERS`, mins: mins ? `≈ ${Math.round(mins)} MIN` : null };
   }
   // (the game's neon mark: ui/mark-svg.js — ONE builder, shared with the room's PICK A GAME)
 

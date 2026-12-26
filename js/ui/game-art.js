@@ -281,7 +281,8 @@ ${glow('sw-glow', 2.4)}</defs>
 // box (`c` — its middle in the 0 … 100 box) at a scale that fills the tile like the newer four (`k`). Reads at the tile's 72 pt.
 function markTile(id, { bg, c, k }) {
   const M = MARKS[id], W = M.w || 7, gid = `${id.slice(0, 2)}m-glow`;
-  const tubes = M.tubes.map(t => `<path d="${t.d}" stroke="${t.col}" stroke-width="${(t.w || W) + 4}" opacity="0.5" filter="url(#${gid})"/><path d="${t.d}" stroke="${t.col}" stroke-width="${t.w || W}"/>`).join('') + M.tubes.filter(t => t.core).map(t => `<path d="${t.d}" stroke="#eaf8ff" stroke-width="${t.core}"/>`).join('');
+  const wOf = t => t.edge || t.w || W, land = t => (t.fill ? ` fill="${t.fill}"` : '');      // (`fill`: BORDERLINE's solid land)
+  const tubes = M.tubes.map(t => `<path d="${t.d}" stroke="${t.col}" stroke-width="${wOf(t) + 4}" opacity="0.5" filter="url(#${gid})"/><path d="${t.d}" stroke="${t.col}" stroke-width="${wOf(t)}"${land(t)}/>`).join('') + M.tubes.filter(t => t.core).map(t => `<path d="${t.d}" stroke="#eaf8ff" stroke-width="${t.core}"/>`).join('');
   return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
 <radialGradient id="${id.slice(0, 2)}m-bg" cx="0.5" cy="0.3" r="0.9"><stop offset="0" stop-color="${bg[0]}"/><stop offset="0.6" stop-color="${bg[1]}"/><stop offset="1" stop-color="${bg[2]}"/></radialGradient>
 ${M.small ? glow(gid, 2.4).replace(/x=.*?height="200%"/, 'filterUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"') : glow(gid, 2.4)}</defs>

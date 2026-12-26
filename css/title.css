@@ -234,6 +234,7 @@ html.nd-nohalo .nd-c2 .nd-sign .nd-tag.nd-tag { text-shadow: 0 0 10px rgba(3, 3,
 .nd-card-sub { display: block; font: 700 10.5px/1.1 var(--font-mono); letter-spacing: 0.18em; opacity: 0.82; }
 .nd-card-note { margin: 2px 0 4px; font: 700 13px/1.4 var(--font-ui); letter-spacing: 0.06em; color: var(--text-dim); }
 .nd-card .nd-pv-actions { max-width: 420px; margin: 0 auto 12px; align-items: center; }
+.nd-card .nd-pv-actions:last-child { margin-bottom: 16px; }      /* (no board under it) */
 .nd-card-help { min-height: 44px; padding: 0 14px; border: 0; background: none; font: 800 12px/1 var(--font-ui); letter-spacing: 0.22em; color: var(--text-dim); }
 .nd-card-help span { border-bottom: 1px solid rgba(214, 240, 255, 0.35); padding-bottom: 3px; }
 @media (hover: hover) { .nd-card-help:hover { color: var(--text); } }

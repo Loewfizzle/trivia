@@ -120,7 +120,7 @@ export const MARKS = {
   // BORDERLINE (MULTIPLAYER 1): its ticket's EARTH (daily/ticket-art.js#EARTH), a blue ring with three green lands
   borderline: { blade: 'BORDERLINE', tubes: [
     { d: 'M50 10 A40 40 0 1 1 49.9 10 Z', col: '#2f8dff' },
-    { d: 'M35 64 Q36 67 40 69 L41 79 Q42 83 46 81 L59 68 Q62 64 60 60 L40 50 Q34 50 34 56 Z M28 45 Q28 43 26 41 Q24 36 31 35 L38 30 Q42 26 48 23 Q47 17 42 18 L30 24 L22 34 Q21 41 28 45 Z M74 28 L75 44 Q76 50 81 50 Q83 48 82 45 L79 36 Z', col: '#46f08a', w: 5 },
+    { d: 'M35 64 Q36 67 40 69 L41 79 Q42 83 46 81 L59 68 Q62 64 60 60 L40 50 Q34 50 34 56 Z M28 45 Q28 43 26 41 Q24 36 31 35 L38 30 Q42 26 48 23 Q47 17 42 18 L30 24 L22 34 Q21 41 28 45 Z M74 28 L75 44 Q76 50 81 50 Q83 48 82 45 L79 36 Z', col: '#46f08a', w: 5, fill: '#46f08a', edge: 3.75 },   // (SOLID land with a thinner edge wherever the mark is a picture: ui/mark-svg.js, ui/game-art.js#markTile. A tube sign has no fill)
   ] },
   // THE PASSWORD (PW1): a keyhole — the round eye and the slot below it, a key's tip at the door
   password: { blade: 'PASSWORD', tubes: [
