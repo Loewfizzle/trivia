@@ -268,7 +268,7 @@ test('THE LAST REPAIR (P3D; P3E: the 4th): the 4th mothership says LAST REPAIR, 
 test('ARMOR REPAIRED (P3E, the owner): said as the last plate snaps on, only when he was cracked; one shout at a time; NEW RECORD on one line', () => {
   const s = code(`${BB}stage.js`), v = code(`${BB}view.js`), css = read('css/botblitz.css');
   assert.match(s, /'ARMOR REPAIRED'/); assert.match(s, /onMended: \(\) => mended\(\)/); assert.match(v, /onMended\(\)/); assert.match(s, /lastToo = true/, 'LAST REPAIR goes with it, under it');
-  assert.equal((s.match(/shout\.textContent = /g) || []).length, 1, 'one builder'); for (const [t, kind] of [['AVALANCHE!', 'red'], ['RAMPAGE!', 'gold'], ['MEGA BOT!', '']]) assert.ok(s.includes(`call('${t}', '${kind}'`), t);
+  assert.equal((s.match(/shout\.textContent = /g) || []).length, 1, 'one builder'); for (const [t, kind] of [['AVALANCHE!', 'red'], ['RAMPAGE!', 'rage'], ['MEGA BOT!', '']]) assert.ok(s.includes(`call('${t}', '${kind}'`), t);
   assert.match(css, /\.bb-shout\.is-red \{/); assert.match(css, /\.bb-shout\.is-gold \{/); assert.match(css, /\.bb-fin > \* \{[^}]*white-space: nowrap;/, 'every line of the end card is one line');
   // it is never said without a crack: a repair is only told by the rules when there was one
   for (const how of ['ship', 'shield']) { const run = createRun({ seed: 'mended', count: 200 }), ev = []; for (let i = 0; i < 2600 && !isOver(run); i++) { run.count = 200; run.sf = 9; run.cr = 0; if (how === 'shield') { run.sp = 1; } step(run, ev); } assert.ok(!ev.some(e => e.k === 'repair'), how); }

@@ -34,7 +34,7 @@ const S = {
   },
   async sounds() {
     const P = await page('?count=120&gun=rifle&seed=look-2&open=0&auto=1', { hold: '\\.mp3' }), names = await P.ev("import('/js/games/botblitz/sfx-set.js').then(m => Object.keys(m.SET))"); await P.wait('__bb.run().t > 60');
-    ok(names.length === 65 && await P.ev(`(() => { for (const n of ${JSON.stringify(names)}) { try { __bb.sfx.play(n); } catch (e) { return n + e.message; } } return true; })()`) === true, 'each of the 65 sounds asked for before it is here: silence, no error'); ok(await P.wait(FIVE, 30000), 'the models come although no sound does'); await P.ev('__free()'); ok(await P.wait('__bb.arrivals.waiting().length === 0', 40000) && !P.errs.length, `the sounds come (${P.errs.slice(0, 2)})`); await P.close();
+    ok(names.length === 67 && await P.ev(`(() => { for (const n of ${JSON.stringify(names)}) { try { __bb.sfx.play(n); } catch (e) { return n + e.message; } } return true; })()`) === true, 'each of the 65 sounds asked for before it is here: silence, no error'); ok(await P.wait(FIVE, 30000), 'the models come although no sound does'); await P.ev('__free()'); ok(await P.wait('__bb.arrivals.waiting().length === 0', 40000) && !P.errs.length, `the sounds come (${P.errs.slice(0, 2)})`); await P.close();
   },
   async fail() {
     const P = await page('?open=0&sound=0', { kill: 'hero-bot', ready: false }); ok(await P.wait("[...document.querySelectorAll('button')].some(b => b.offsetParent && b.textContent.trim() === 'TRY AGAIN')", 30000), 'the leader never comes: TRY AGAIN'); await new Promise(r => setTimeout(r, 300)); await P.shot('try-again');

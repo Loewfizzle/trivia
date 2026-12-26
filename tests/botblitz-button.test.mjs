@@ -53,7 +53,7 @@ test('the other buttons stay the page’s own; no scroll, no zoom from the RAMPA
   const n = S.taps, k = document.fire('keydown', { code: 'Space', key: ' ' }); assert.equal(k.stopped, true); assert.equal(S.taps, n + 1); document.fire('keydown', { code: 'Space', key: ' ', repeat: true }); assert.equal(S.taps, n + 1, 'held down = once'); S.on = false; assert.equal(document.fire('keydown', { code: 'Space', key: ' ' }).stopped === true && S.taps > n + 1, false);
   const css = read('css/botblitz.css'); assert.match(css, /\.bb-rage \{[^}]*width: 84px; height: 84px;[^}]*touch-action: none;[^}]*user-select: none/); assert.match(css, /\.bb-rage \{[^}]*safe-area-inset-left, 0px\) \+ 12px[^}]*safe-area-inset-bottom, 0px\) \+ 12px/);
   const mine = css.slice(css.indexOf('.bb-rage {'), css.indexOf('/* THE END CARD (P3F')); assert.doesNotMatch(mine, /border-radius/); for (const m of mine.matchAll(/@keyframes [\w-]+ (\{(?:[^{}]*\{[^{}]*\})*[^{}]*\})/g)) for (const q of m[1].matchAll(/([a-z-]+):/g)) assert.ok(['opacity', 'transform'].includes(q[1]), q[1]);
-  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.bb-rage[^}]*is-live \.bb-rage-l \{ animation: none/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.bb-rage[^}]*is-live \.bb-rage-in \.bb-rage-l \{ animation: none/);
   assert.match(read('js/games/botblitz/rage.js'), /tabindex: '-1'/, 'the space bar is the game’s: the button never takes it twice');
 });
 
@@ -93,4 +93,10 @@ test('THE NEW SOUNDS: the button’s own, HE’S GETTING AWAY!, a press ends wha
   assert.equal(CLASSES[MIX['say-getaway'][0]].name, 'say'); assert.ok(GROUPS[1].includes('rampage-ready')); assert.ok(GROUPS[2].includes('say-getaway')); assert.equal(SAY_S['say-botblitz'], 2.78);
   // (no word in a run's first 3 s, whatever the course)
   for (let k = 0; k < 40; k++) { const r = createRun({ seed: `w${k}` }), ev = []; for (let i = 0; i < 180; i++) { ev.length = 0; steer(r, 0); step(r, ev); assert.ok(!ev.some(e => ['mega', 'avalanche', 'boss', 'rampage'].includes(e.k))); } }
+});
+
+test('PAINTED ONCE (P4F, the speed): the button is three small pictures that only move + fade, RAMPAGE! is a big word of its own: no css shape, text or shadow is painted as the pulse begins or as it goes', () => {
+  const r = readFileSync(new URL('../js/games/botblitz/rage.js', import.meta.url), 'utf8'), css = readFileSync(new URL('../css/botblitz.css', import.meta.url), 'utf8'), s = readFileSync(new URL('../js/games/botblitz/stage.js', import.meta.url), 'utf8');
+  assert.match(r, /pic\('bb-rage-l'\), S = pic\('bb-rage-s'\), W = pic\('bb-rage-w'\)/); assert.match(css, /\.bb-rage-in canvas \{[^}]*will-change: transform, opacity;/); assert.ok(!/\.bb-rage[^{]*\{[^}]*(clip-path|filter|box-shadow)/.test(css), 'no css shape on it');
+  assert.match(css, /\.bb-shout\.is-rage, \.bb-shout\.is-boss,[^{]*\{ opacity: 0\.0019; transform: none; \}/, 'painted ahead'); assert.ok(s.includes("rage: h('div.bb-shout.is-gold.is-rage'"));
 });
