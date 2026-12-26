@@ -9,7 +9,7 @@ import { backToLobby } from '../../host.js';
 import { dbRef, update as dbUpdate, serverNow, serverTimestamp, expectRefusal } from '../../firebase.js';
 import { isOnline } from '../../core/room-logic.js';
 import { liveKeyFor } from '../registry.js';
-import { createSfx } from './sfx.js';
+import { pageSfx } from './sfx.js';
 import { createSound } from './sound.js';
 import { cssOf } from './look.js';
 import { mountMatch } from './match/screen.js';
@@ -40,7 +40,7 @@ export function createView() {
   const here = () => { const g = G(); if (g.phase !== 'ready') return; const p = `rooms/${st.code}/${NODE}/${g.matchId}/ready/${st.uid}`; put({ [p]: true }, p, true); };
   const mine = k => { if (sent.has(k)) return { a: sent.get(k) }; const g = G(), l = Number(g.k) === k && live(), v = l && l.my_picks; return v && v.a != null ? { a: v.a } : null; };
   const tell = v => { if (!last()) return; const m = v ? id() : null; if (globalThis.__blTell === m) return; globalThis.__blTell = m; setState({}); };      // (the chat's lock reads it: metas.js)
-  function sounds() { try { sfx = createSfx(); } catch { sfx = null; } return sfx ? createSound(sfx) : null; }
+  function sounds() { try { sfx = pageSfx(); } catch { sfx = null; } return sfx ? createSound(sfx) : null; }
   function paintOn(l) { look = l; body.classList.remove('bl-gold', 'bl-over-now'); body.classList.add('bl-in-room'); }
   const leave = () => { const P = globalThis.__nsPlayNow; if (P && P.isSolo && P.isSolo()) P.leave(); else if (isHost()) backToLobby().catch(() => {}); };
   function open() {

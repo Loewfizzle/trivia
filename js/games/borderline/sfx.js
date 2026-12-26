@@ -18,6 +18,13 @@ const ENGINE = { getContext, getSfxBus, isUnlocked, onRebuild, onUnlock, onHush,
 /** decode one file's bytes on a context that never sounds */
 function offline() { const OAC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext, c = OAC ? new OAC(1, 1, 44100) : null; return c && (bytes => new Promise((ok, no) => { const p = c.decodeAudioData(bytes, ok, no); if (p && p.then) p.then(ok, no); })); }
 
+/** ONE PLAYER FOR THE PAGE: load() listens for good, so each visit only holds it; the newest hold sounds (docs/borderline.md) */
+let one = null, newest = 0;
+export function pageSfx(opts) {
+  const s = one || (one = createSfx(opts)), my = ++newest, mine = () => my === newest; s.quiet();
+  return { load: () => s.load(), play: (name, o) => mine() && s.play(name, o), quiet: t => { if (mine()) s.quiet(t); }, stats: () => s.stats() };
+}
+
 /** createSfx() → { load · play · quiet · on · stats } (`eng`, `fetchFn`, `decode`: the tests' own) */
 export function createSfx({ eng = ENGINE, fetchFn = (...a) => fetch(...a), decode = null } = {}) {
   const bufs = new Map(), last = new Map(), played = {}; let on = true, away = false, bed = null, loading = null, G = null, V = [], seedling = 1, most = 0;

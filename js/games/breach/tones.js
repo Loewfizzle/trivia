@@ -112,7 +112,18 @@ export function bus(ctx, out) {
 }
 
 // ---------------------------------------------------------------------------------------------- THE LIVE CONTEXT (the lab's)
-let ctx = null, master = null, voiceIn = null, rawIn = null, awake = false, muted = false;
+let ctx = null, master = null, voiceIn = null, rawIn = null, awake = false, muted = false, users = 0, shut = false;
+/** the context runs (again), with no touch: the page came back, BREACH was opened again (iOS may still wait for one) */
+function wake() { ctx.resume().then(() => { if (shut) { rest(); return; } if (!document.hidden && !awake) { awake = true; for (const f of wakers) f(); } }, () => {}); }
+function rest() { awake = false; try { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } catch { /* polish */ } }
+/** THE DAILY OPENS (THE HOTFIX PASS) → its close(): once the last one is closed the context SLEEPS and nothing wakes it (a page coming back, a
+ *  resume still on its way) until BREACH is opened again. The lab pages never open or close: theirs is as it always was. */
+export function open() {
+  let mine = true; users++; if (shut) { shut = false; if (ctx && !document.hidden) wake(); }
+  return () => { if (!mine) return; mine = false; if (--users > 0) return; shut = true; if (!ctx) return; silence(); for (const f of sleepers) f(); rest(); };
+}
+/** a context was made in an earlier visit: the room may hum as soon as it wakes */
+export const heard = () => !!ctx;
 const held = new Map(), sleepers = new Set(), wakers = new Set();
 // THE GATE (the site's rule — docs/audio.md: an effect never reads the context's state): AWAKE = the context's resume() has RESOLVED
 // since the page was last hidden (a call, a lock, an app switch puts it to sleep; the next touch wakes it). The ONE wire to the speakers
@@ -120,6 +131,7 @@ const held = new Map(), sleepers = new Set(), wakers = new Set();
 export const isUnlocked = () => awake && !!ctx;
 /** the first touch: make + wake the context (iOS answers only inside a gesture). Safe to call on every touch. */
 export function unlock() {
+  if (shut) return false;
   try {
     if (!ctx) {
       const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
@@ -132,15 +144,16 @@ export function unlock() {
       rawIn = comp; voiceIn = bus(ctx, comp);
       const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource(); src.buffer = b; src.connect(master); src.start(0);   // (iOS: one silent buffer inside the gesture)
       addEventListener('visibilitychange', () => {
+        if (shut) return;
         if (document.hidden) { awake = false; silence(); for (const f of sleepers) f(); }
-        else ctx.resume().then(() => { if (!document.hidden && !awake) { awake = true; for (const f of wakers) f(); } }, () => {});   // (desktop + Android wake without a touch; iOS waits for one)
+        else wake();   // (desktop + Android wake without a touch; iOS waits for one)
       });
     }
     const was = awake;
     // inside the touch: the resume is asked NOW, so what this touch starts (the run's crt-on, LAYER 01's K1) is scheduled on a context
     // that runs as soon as it resumes — the P3 reviewer: waiting for the promise left the first touch's sounds silent
     if (!document.hidden) awake = true;
-    ctx.resume().then(() => { awake = !document.hidden; if (awake && !was) for (const f of wakers) f(); }, () => { awake = false; });
+    ctx.resume().then(() => { awake = !document.hidden; if (shut) { rest(); return; } if (awake && !was) for (const f of wakers) f(); }, () => { awake = false; });
     return true;
   } catch { return false; }
 }

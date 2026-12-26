@@ -80,6 +80,7 @@ const drop = (s, k) => { if (!s) return; try { s.removeItem(k); } catch { /* not
  */
 export function createBreach(app, O = {}) {
 const DAILY = O.mode === 'daily', D = O.daily || {};
+const shutSound = DAILY ? tones.open() : null;         // (THE HOTFIX PASS: closed at the unmount, its sound sleeps until BREACH is opened again; the lab pages: as ever)
 const TEST = !DAILY && PAGE_TEST;      // THE PLAYTEST page (P3c)
 /** this phone's lasting storage: the lab's — the playtest keeps NOTHING (null: every read is nothing, every write is dropped); the daily neither (the server's) */
 const LOCAL = TEST ? null : DAILY ? null : (() => { try { return window.localStorage; } catch { return null; } })();
@@ -223,7 +224,7 @@ function fresh() {
   clearTimeout(wrongT); for (const b of sink) b.classList.remove('is-wrong');
   cfg = safeCfg(over); mode = 'run'; saved = null; practice = false; photo = null; photoFor = ''; token++; win.hide(); frameView('none'); again.hidden = true; gcopy.hidden = true; playBtn.hidden = true;
   run = { seed: freshSeed(), over, ev: [] }; s = newRun(run.seed, cfg); lines = linesFor(run.seed, roundsOf(cfg)); logged = false; typed = null; endShownAt = 0; winAt = 0;
-  lastGood = -1e15; dark(); top = 20; sfx.hush(); room.rest(); roomLog.length = 0; drop(SESSION, RUN_KEY); drop(LOCAL, DONE_KEY); sfx.room(tones.isUnlocked(), 0); paint(clock());
+  lastGood = -1e15; dark(); top = 20; sfx.hush(); room.rest(); roomLog.length = 0; drop(SESSION, RUN_KEY); drop(LOCAL, DONE_KEY); sfx.room(tones.isUnlocked() || (DAILY && tones.heard()), 0); paint(clock());
 }
 function push(ev, now = false) { if (practice) return; run.ev.push(ev); if (now) save(); else setTimeout(save, 0); if (DAILY && (ev.t === 'start' || ev.t === 'leave' || ev.t === 'back')) tell(ev.t); }
 /** THE DAILY's CHECKPOINTS (docs/breach.md "THE DAILY"): the whole log so far to the server at the start, each cleared layer (in the breath),
@@ -716,6 +717,7 @@ function unmount() {
   dead = true; token++; ready = false; cancelAnimationFrame(raf); raf = 0; clearTimeout(wrongT); clearTimeout(retryT);
   for (const f of offs.splice(0)) { try { f(); } catch { /* gone */ } }
   try { win.hide(); dark(); tones.silence(); sfx.hush(); sfx.stopBeds(); plasma.destroy(); } catch (e) { console.warn('[breach] unmount', e); }
+  try { shutSound(); } catch { /* polish */ }
   stage.remove();
 }
 const canUnlock = () => ready && !unlockFile && !unlocked && (mode === 'locked' || (mode === 'run' && s.phase === 'idle' && !going));

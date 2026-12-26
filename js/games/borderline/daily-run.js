@@ -15,7 +15,7 @@ import { dailyPoints } from '../../core/daily-points.js';
 import { toast } from '../../ui/toast.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { createStage } from './stage.js';
-import { createSfx } from './sfx.js';
+import { pageSfx } from './sfx.js';
 import { createSound } from './sound.js';
 import { cssOf, lookOfDay } from './look.js';
 import { FIND_AT } from './steps.js';
@@ -75,7 +75,7 @@ export function createView() {
   async function open() {
     const t = todayNow(), before = t && t.startedDay && t.startedDay[GAME_ID], day = before || (ctx.game && ctx.game.day) || (t && t.day), look = lookOfDay(day), body = document.body, fail = h('p.bl-fail', { role: 'status' });
     if (!document.querySelector('link[data-bl-font]')) document.head.append(h('link', { rel: 'stylesheet', href: FONT, 'data-bl-font': '1' }));
-    try { sfx = createSfx(); } catch { sfx = null; }
+    try { sfx = pageSfx(); } catch { sfx = null; }
     foot = keepFoot(host); vars = Object.keys(cssOf(look));
     const source = createSource(ctx.judge, { alive: () => !gone, onRefused: c => { fail.textContent = WHY[c] || 'The questions couldn’t load. Try again.'; }, onDone: () => finish() });
     stage = createStage(host, { look, wider: DAILY_VIEW, aside: DAILY_VIEW, paintOn: body, source, sound: sfx ? createSound(sfx) : null, goesOn: !!(before || (t && t.started && t.started[GAME_ID])), count: () => source.here(), endLine: E => { send = send || sharer(E, day); return endLineOf(E.right, day); }, onShare: () => send && send(), onGold: (on, l) => { body.classList.toggle('bl-gold', on); if (foot) foot.paint((on ? l.b : l.a).ink); }, onHome: stamp => { if (ctx.onBack) ctx.onBack(!!stamp); } });
