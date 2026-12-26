@@ -378,15 +378,15 @@ body.bl-in-room:has(.bl-hud:is([data-mode='end'], [data-mode='done'])) :is(.menu
 .bl-app:has(.bl-final) .bl-hud { visibility: hidden; opacity: 0; }
 .bl-final > .final { gap: 8px; } .bl-final .final-actions { margin-top: auto; }
 /* (the winner: one small word, his name once and big; nothing behind it but the picture that is there) */
-.bl-final .winner { min-height: 0; } .bl-final .winner .winner-title { display: block; font: 700 14px/16px var(--font-ui); letter-spacing: 0.22em; text-indent: 0.22em; } .bl-final .winner-title::before, .bl-final .winner-title::after { content: none; } .bl-final .burst { display: none; }
-.bl-final .crowned .winner-title { animation: bl-lit 0.25s ease both; } .bl-final .winner-name { margin-top: 8px; height: 48px; font: 800 var(--px, 44px)/48px var(--bl-num); letter-spacing: 0.01em; white-space: nowrap; }
+.bl-final .winner { min-height: 0; width: 100%; } .bl-final .winner .winner-title.winner-title { display: block; font: 700 14px/16px var(--font-ui); letter-spacing: 0.22em; text-indent: 0.22em; } .bl-final .winner-title::before, .bl-final .winner-title::after { content: none; } .bl-final .burst { display: none; }
+.bl-final .crowned .winner-title { animation: bl-lit 0.25s ease both; } .bl-final .winner-name { margin-top: 8px; width: 100%; max-width: none; text-align: center; height: 48px; font: 800 var(--px, 44px)/48px var(--bl-num); letter-spacing: 0.01em; white-space: nowrap; }
 .bl-final .crowned .winner-name { animation: rise 0.4s var(--ease) both; }
 @keyframes bl-lit { from { opacity: 0; } to { opacity: 1; } }
 .bl-podium { display: grid; gap: 4px; width: min(100%, 400px); margin: 0 auto; padding: 0; list-style: none; color: var(--text); }
 .bl-pod { position: relative; display: flex; align-items: center; height: 34px; padding-right: 12px; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--bg-2) 55%, transparent); font: 700 18px/1.1 var(--font-ui); }
 .bl-pod > * { position: relative; } .bl-pod-lit { position: absolute; inset: 0; border-left: 6px solid var(--c, var(--text)); border-radius: 6px; background: var(--bg-2); }
 .bl-pod-n { z-index: 1; flex: none; width: 46px; padding-left: 6px; box-sizing: border-box; text-align: center; font: 800 22px/34px var(--bl-num); }
-.bl-pod-w { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 24px; } .bl-pod-w small { margin-left: 8px; font: 700 13px/1 var(--font-ui); color: var(--text-dim); }
+.bl-pod-w { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 24px; } .bl-pod-w small { margin-left: 8px; font: 700 13px/1 var(--font-ui); color: var(--text-dim); } .bl-pod-w small.is-left { font-size: 16px; color: var(--text); }
 .bl-pod-why { margin: 6px 0 0; text-align: center; color: var(--text-dim); font: 600 14px/1.2 var(--font-ui); }
 .bl-pod-s { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 10px; font: 800 20px/1 var(--bl-num); letter-spacing: 0.03em; white-space: nowrap; } .bl-pod-s small { font: 700 15px/1 var(--bl-num); color: var(--text-dim); }
 .bl-pod.is-first .bl-pod-lit { background: var(--bg-3); } .bl-pod.is-me .bl-pod-lit { box-shadow: inset 0 0 0 2px var(--text); }

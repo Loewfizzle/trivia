@@ -1,8 +1,8 @@
 // BORDERLINE — STUDY's PICTURES (docs/borderline.md "STUDY"): the real page, its clock moved by hand. Three pages at a time.
-//   node tests/integration/borderline-study-shots.mjs "<chrome>" <folder> [--base http://localhost:5273] [--only looks,full,miss,whole,list,finish,land,squares]
+//   node tests/integration/borderline-study-shots.mjs "<chrome>" <folder> [--base http://localhost:5273] [--only looks,full,miss,whole,list,finish,land,squares] [--size 375x667]
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync } from 'node:fs';
-const A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(`--${k}`); return i < 0 ? d : A[i + 1]; }, OUT = A[1], BASE = opt('base', 'http://localhost:5273'), ONLY = opt('only', '').split(',').filter(Boolean), on = k => !ONLY.length || ONLY.includes(k), SIZES = [[402, 700], [390, 844], [375, 667]], LOOKS = ['hologram', 'aurora', 'candy', 'blackout', 'sunrise', 'ice'], LANDS = ['africa', 'asia', 'europe', 'americas'];
+const A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(`--${k}`); return i < 0 ? d : A[i + 1]; }, OUT = A[1], BASE = opt('base', 'http://localhost:5273'), ONLY = opt('only', '').split(',').filter(Boolean), on = k => !ONLY.length || ONLY.includes(k), SIZES = opt('size', '') ? Array(3).fill(opt('size', '').split('x').map(Number)) : [[402, 700], [390, 844], [375, 667]], LOOKS = ['hologram', 'aurora', 'candy', 'blackout', 'sunrise', 'ice'], LANDS = ['africa', 'asia', 'europe', 'americas'];
 mkdirSync(OUT, { recursive: true }); const browser = await puppeteer.launch({ executablePath: A[0], headless: true }), jobs = [], job = f => jobs.push(f); let n = 0;
 async function open(qs, [w, h]) {
   const ctx = await browser.createBrowserContext(), p = await ctx.newPage(); p.on('pageerror', e => { console.log('ERR', qs, String(e)); process.exitCode = 1; }); await p.setViewport({ width: w, height: h, deviceScaleFactor: 3, isMobile: true, hasTouch: true }); await p.goto(`${BASE}/borderline-lab?sound=0&${qs}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
