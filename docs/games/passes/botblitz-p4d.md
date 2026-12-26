@@ -29,7 +29,8 @@ Tap on PLAY NOW → the first moving frame, cold, `--cpu 4`, the card read for 2
 - **Lost graphics by force** (`botblitz-lost.mjs`): in a run, in THE BOSS's fight, during a save, in the MEGA LASER, on the end card, three times in one run, gone for good.
 - **The secret:** after a whole visit it stands in one place, the server's own node. Not in another node, the repo, the logs, the pictures or the saved file.
 - **Group 1 changes no run:** the golden runs and hashes are the old ones.
-@@MORE@@
+- **Speed** (the lab, 390 × 844 at 3 ×, `--cpu 4`, alone, twice): 500 bots in a hard swing, the MEGA LASER with 500, HE'S GETTING AWAY! with 500 as it comes: 60 fps, p95 16.8 ms, worst 17.0 ms. **Found here:** the first time the big words came in, one frame was lost 84 ms later (5 of 5 fresh browsers): they are painted ahead at their own size, but they come in larger. Their entrance is now gone through once, unseen, while the game loads (`.is-dry`): 0 of 8. One 33 ms frame is left in the lab's `?show=lastchance` at the first touch: most likely the lab's jump into the middle of a fight (not traced).
+- **Everything around it:** the unit suite (4,633 tests), all 34 server suites of every game (the 16 that share the report's code once more after the fixes), BOT BLITZ's browser test (55), the smoke test (46), every page in Chromium + WebKit, the new unit tests on one core.
 
 ## Fresh eyes
 Two who did not build this.
@@ -65,3 +66,9 @@ The live site, a real iPhone (the share sheet, a real loss of graphics in Safari
 
 ## Real / placeholder
 Real: everything above. Placeholder: none.
+
+## OPEN FOR BEN
+1. **The first start** is still 10 to 14 s on a slow line (it was 12 to 24). A pass of its own could cut it.
+2. **Who sees the runs?** The card says YOUR TEST RUNS ARE SAVED FOR 30 DAYS; a tester asked "saved for whom?". ONLY BEN SEES THEM could follow it (the score itself is on the board for every tester).
+3. **BRING YOUR CARD** is hard to follow for somebody who has no key at hand. It is the whole site's screen, so not touched here.
+4. **For the go-live:** who knows the board's id can already read its names and scores.

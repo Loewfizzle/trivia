@@ -360,6 +360,7 @@ export function createStage(app, o = {}) {
     await Promise.race([Promise.all([view.heroReady, view.foesReady, o.sound]), wait(4000)]);
     for (let i = 0; i < 60 && !view.ready(); i++) await wait(50);
     if (dead) return;
+    for (const w of [big.boss, big.chance]) { w.classList.add('is-dry'); setTimeout(() => w.classList.remove('is-dry'), 900); }   // (P4D: their entrance once, unseen: css)
     view.warm(); await card.warm(); if (dead) return; reset(!stress && !o.jump); el.classList.add('is-ready');
     if (o.show === 'ends') { title.classList.add('is-off'); ends(); } else if (!G && (stress || o.auto || o.jump)) begin();
     if (combat) for (let i = 0; i < 300; i++) advance(DT + 1e-9, true);   // (full from its first frame)

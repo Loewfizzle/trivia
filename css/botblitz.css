@@ -39,6 +39,9 @@
 @keyframes bb-hit { 0% { opacity: 0; transform: scale(1.6); } 38% { opacity: 1; transform: scale(0.9); } 62% { transform: scale(1.07); } 82% { transform: scale(0.985); } 100% { opacity: 1; transform: scale(1); } }
 /* SHOOT THROUGH! (P3G; P4B: one line up in the sky, just under the score, the road stays free) · BOTS SAVED YOU! (P4B): the same place; with THE BOSS there under him, clear of his numbers */
 .bb-shout.is-boss, .bb-shout.is-thru, .bb-shout.is-saved, .bb-shout.is-chance { opacity: 0.0019; transform: none; }   /* (painted while nobody sees it: no frame is lost as it comes) */
+/* (P4D: BOSS! + HE'S GETTING AWAY! come in larger than they stand: letters that size cost a frame the first time. Their entrance is gone through once while the game loads, unseen) */
+.bb-shout.is-dry { animation: bb-dry 0.34s linear; }
+@keyframes bb-dry { 0% { transform: scale(1.6); } 38% { transform: scale(0.9); } 62% { transform: scale(1.07); } 100% { transform: scale(1); } }
 .bb-shout.is-boss.is-on, .bb-shout.is-thru.is-on, .bb-shout.is-saved.is-on, .bb-shout.is-chance.is-on { opacity: 1; }
 .bb-shout.is-thru, .bb-shout.is-saved { transition: opacity 0.1s linear; top: calc(env(safe-area-inset-top, 0px) + 62px); font-size: min(34px, 7.6vw); letter-spacing: 0.01em; }
 .bb-shout.is-saved.is-under { top: 43%; }
