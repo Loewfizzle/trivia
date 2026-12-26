@@ -6,7 +6,7 @@
 // THE CLOCK runs in `q` (10 s for a country's name, 8 s for a capital) and `find` (45 s for all five) only: never in an animation. A page that was away (a gap of a second or more between two frames): a question's clock kept
 // running — past its end it is settled with what is there, shown from its start; an animation waits where it was. No question ever begins unseen.
 // A MATCH (`pace`: match/source.js; null everywhere else — the lab, solo and the daily never read a line of it): everybody's steps stand on ONE clock. `pace` = { open: when the question opens, ends: when its clock is out,
-// due: when its answer is told } on this phone's clock: every reveal takes its longest length, nothing is skipped, and a phone that was away catches up instead of going on where it was.
+// due: when its answer is told, tell: how long, if not the longest there is } on this phone's clock: every reveal takes the same time for everybody, nothing is skipped, and a phone that was away catches up instead of going on where it was.
 // STUDY (`free`: study.js#longFor; null everywhere else): no clock — a question waits as long as it takes, there is no "no answer" —, its own lengths, and places that are added while it is on. A place may be a capital alone (`only`): its drop ends in that question.
 // ITS OWN TIMES (`times`: choices.js#timesOf, a continent's; null everywhere else): how long the spin, the look and the drop take, by kind. The daily never sets it: the numbers below are its own.
 export const CLOCK = 8000, NAME = 10000, FIND = 45000, PULSE = 3000, HOLD = 300, GAP = 1000, SKIP_AFTER = 200;
@@ -37,7 +37,7 @@ export function longOf(r) {
   if (r.free) { const l = r.free(r); if (l !== undefined) return l; }
   if (r.pace) switch (r.phase) {
     case 'ask': case 'fask': return Math.max(0, r.pace.open - r.at); case 'q': case 'find': return Math.max(0, r.pace.ends - r.at);
-    case 'held': case 'fheld': return r.told ? Math.max(0, r.pace.due - r.at) : Infinity; case 'tell': return LONG.wrong;
+    case 'held': case 'fheld': return r.told ? Math.max(0, r.pace.due - r.at) : Infinity; case 'tell': return r.pace.tell || LONG.wrong;
   }
   if (r.times && r.times[r.phase]) return r.times[r.phase][kindOf(r.i, r.stops.length)];
   switch (r.phase) {

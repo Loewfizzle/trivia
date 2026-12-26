@@ -1,7 +1,7 @@
 // BORDERLINE — A MATCH, ITS DIRECTOR (docs/borderline.md "A MATCH"): PURE. The host's phone asks it four times a second what comes next; any phone that takes over goes on from the shared state. Every time is the server's.
 //   ready (question 1 waits for the maps) → play: a question opens → everyone here has answered, or its clock is out → CLOSED (the seal is broken: nobody writes any more, only now the host reads) → the answer goes out with the next
 //   question's own opening → … → last (the last answer is told) → final
-import { FIND_AT, GAME_ID, READY_MAX, GRACE, BEAT, LEAD, LAST_ONE, LAST_OF_TWO, RISE, AWAY_MS, limitOf, arriveMs, tellMs, openAfter, dealMatch, marksAt, grade, choiceIn } from './logic.js';
+import { FIND_AT, GAME_ID, READY_MAX, GRACE, BEAT, LEAD, LAST_ONE, LAST_OF_TWO, RISE, AWAY_MS, limitOf, arriveMs, tellFor, openAfter, dealMatch, marksAt, grade, choiceIn } from './logic.js';
 import { unsealed } from '../../kit/seal.js';
 import { markUsed } from '../../kit/night.js';
 
@@ -36,9 +36,9 @@ export function nextStep(game, ctx) {
         const two = Object.keys(game.participants).length === 2, most = two ? LAST_OF_TWO : LAST_ONE; if (k === FIND_AT && here.length > 1 && wait.length === 1 && wait[0] !== game.last && (game.last != null || game.ends - now > most)) return { last: wait[0], ends: Math.min(game.ends, now + most), phaseStartAt: now };
         return null;
       }
-      const res = {}; for (const u of Object.keys(game.participants)) res[u] = grade(game, k, picks[u]); const ta = Math.max((Number(game.ca) || now) + BEAT, now + LEAD), out = { [`res/${k}`]: res, ta, phaseStartAt: now, last: null };
-      if (k >= C.last) return { ...out, phase: 'last', fa: ta + tellMs(k) + RISE };
-      const at = openAfter(k, ta, C), n = k + 1; return { ...out, k: n, ck: String(n), at, ends: at + limitOf(n), $room: room(marksAt(game, n)) };
+      const res = {}; for (const u of Object.keys(game.participants)) res[u] = grade(game, k, picks[u]); const ta = Math.max((Number(game.ca) || now) + BEAT, now + LEAD), tl = tellFor(k, res, here), out = { [`res/${k}`]: res, ta, tl, phaseStartAt: now, last: null };
+      if (k >= C.last) { const gone = Object.keys(game.participants).filter(u => !here.includes(u)); return { ...out, phase: 'last', fa: ta + tl + RISE, gone: gone.length ? Object.fromEntries(gone.map(u => [u, true])) : null }; }      // (who has left: `res` cannot tell it from "no answer")
+      const at = openAfter(k, ta, C, tl), n = k + 1; return { ...out, k: n, ck: String(n), at, ends: at + limitOf(n), $room: room(marksAt(game, n)) };
     }
     case 'last': return now >= game.fa ? { phase: 'final', phaseStartAt: now, endAt: now } : null;      // (the podium stands until somebody moves on, as in the newer games)
     default: return null;

@@ -340,6 +340,22 @@ body.bl-day .music-btn svg, body.bl-day .music-btn .nd-cic .t, body.bl-day .musi
 .bl-sq[data-s='miss'] { background: var(--bl-ink); color: var(--bl-text); } .bl-sq[data-s='miss']::after { content: ''; position: absolute; inset: 0; border: 2px dashed var(--bl-text); border-radius: 7px; }
 .bl-sq[data-s='miss']::before { left: 2px; right: 2px; bottom: 2px; }
 .bl-sq.is-off { opacity: 0.4; }
+.bl-sq.is-gone b::after { content: ''; position: absolute; left: 3px; right: 3px; top: 11px; height: 2px; background: currentColor; }      /* (he has left: a line through his letters) */
+.bl-sq em { display: none; }
+.bl-sq.is-n { height: 40px; } .bl-sq.is-n b, .bl-sq.is-n em { display: block; font: 800 13px/15px var(--bl-num); letter-spacing: 0; } .bl-sq.is-n b { padding-top: 3px; } .bl-sq.is-n.is-gone b::after { top: 10px; }      /* (the five states are told: the letters, how many under them) */
+
+/* WHAT FRIENDS PICKED (match/picks.js): small tags in the look's ground and letters, the player's colour a bar at the foot, never the answer's colour */
+.is-match .is-done .bl-choice:not(.is-pick):not(.is-right) { opacity: 1; } .is-match .is-done .bl-choice:not(.is-pick):not(.is-right) > span { opacity: 0.62; }
+.bl-choice > span.is-high { margin: 0 -6px; white-space: nowrap; }
+.bl-picks { position: absolute; left: 0; right: 0; bottom: 0.5px; height: 17px; display: flex; justify-content: center; gap: 2px; font-family: var(--bl-num); font-style: normal; pointer-events: none; }
+.bl-pick-tag { position: relative; box-sizing: border-box; flex: none; width: 22px; height: 17px; border-radius: 4px; overflow: hidden; background: var(--bl-ink); color: var(--bl-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bl-text) 45%, transparent); text-align: center; white-space: nowrap; font: 800 13px/14px var(--bl-num); letter-spacing: 0; }
+.bl-pick-tag.is-small { font-size: 12px; } .bl-pick-tag.is-you { letter-spacing: -0.35px; }
+.bl-pick-tag::after { content: ''; position: absolute; box-sizing: border-box; left: 0; right: 0; bottom: 0; height: 4px; border-top: 1px solid var(--bg-0); background: var(--c, var(--text)); }
+.bl-picks .bl-pick-tag { opacity: 0; transform: translateY(9px); transition: opacity 0.15s ease; }
+.bl-picks.is-up .bl-pick-tag { opacity: 1; transform: none; transition: opacity 0.18s ease var(--wait, 0ms), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1) var(--wait, 0ms); }
+.bl-stands { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; } .bl-stands.is-on { opacity: 1; }
+.bl-stand { position: absolute; left: 0; top: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+.bl-stand-line { position: absolute; left: 0; top: -1px; height: 2px; transform-origin: 0 50%; background: var(--bl-text); box-shadow: 0 0 0 1px var(--bl-ink); }
 @media (max-width: 389px) { .bl-who { gap: 3px; } .bl-sq { width: 26px; height: 26px; border-radius: 6px; } .bl-sq b { line-height: 21px; } .bl-sq[data-s='miss']::after { border-radius: 6px; } }
 .is-watching .bl-choice, .is-watching .bl-name, .is-watching .bl-lock { pointer-events: none !important; }
 /* (the last one still placing: said on a plate in the answer's colour, not in a whisper) */

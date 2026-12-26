@@ -10,7 +10,7 @@ const ASKING = ['ask', 'q', 'fask', 'find'], WAITING = ['held', 'fheld'];
 /** WHERE THE MATCH IS at the server's moment `s` → { k, phase, at (the server's), told }, or null: it has not begun. A reveal that is running (and the change that starts from it) is taken up from its question */
 export function placeOf(game, s) {
   if (!game || game.phase === 'ready' || game.at == null) return null; const k = Number(game.k) || 0;
-  if (game.phase === 'last' || game.phase === 'final') return s < game.ta + tellMs(k) && game.phase === 'last' ? { k, phase: 'held', at: game.at, told: true } : { k, phase: 'home', at: game.ta + tellMs(k) };
+  if (game.phase === 'last' || game.phase === 'final') { const tl = Number(game.tl) || tellMs(k); return s < game.ta + tl && game.phase === 'last' ? { k, phase: 'held', at: game.at, told: true } : { k, phase: 'home', at: game.ta + tl }; }
   const from = game.at - arriveMs(k, choiceIn(game)), ask = k === FIND_AT ? LONG.fask : LONG.ask;
   if (s >= game.at - ask) return { k, phase: k === FIND_AT ? 'fask' : 'ask', at: game.at - ask };
   if (k > 0 && (s < from || (k < FIND_AT && k & 1))) return { k: k - 1, phase: 'held', at: game.ta, told: true };
@@ -22,8 +22,8 @@ export function verdictOf(game, k, me) {
   if (k === FIND_AT) { const r = String((v && v.r) || '').padEnd(5, '0'); return { ok: [...r].slice(0, 5).map(c => c === '1'), right: D.states.map(s => s.key), put: unpackPut(v && v.a), ms: v ? v.t : all, late: !v || v.t >= all }; }
   const pick = v && Number.isInteger(v.a) ? v.a : -1; return { ok: !!(v && v.r), right: askAt(D, k).right, pick, ms: v ? v.t : all, late: pick < 0 };
 }
-/** the run's own pace: this phone's clock */
-const paceOf = (game, skew, due = null) => ({ open: game.at - skew, ends: game.ends - skew, due: due == null ? null : due - skew });
+/** the run's own pace: this phone's clock (tell: how long the answer that is told now stands: the director's word) */
+const paceOf = (game, skew, due = null) => ({ open: game.at - skew, ends: game.ends - skew, due: due == null ? null : due - skew, tell: Number(game.tl) || null });
 
 export function createMatchSource(env) {
   const G = () => env.game(), skew = () => env.skew(), toldStep = (g, k) => !!(g.res && g.res[k]), isShut = (g, k) => toldStep(g, k) || !!(g.unseal && String(g.unseal.bl) === String(k));

@@ -33,7 +33,7 @@ test('EIGHT PLAYERS as people play: everyone graded at every step, the places in
 });
 test('ONE MOMENT FOR EVERYONE: question by question the clock opens exactly after the reveal + the way, the same for all; a reveal is as long as the longest there is', () => {
   const R = play(3, (i, k, g) => ({ ms: 700, a: i ? right(g, k) : wrong(g, k) })); let last = null;
-  for (const { p } of R.steps) { if (p.at == null) continue; if (last != null) { const k = p.k; assert.equal(p.at, p.ta + tellMs(k - 1) + arriveMs(k)); assert.equal(p.ends, p.at + limitOf(k)); } last = p.at; }
+  for (const { p } of R.steps) { if (p.at == null) continue; if (last != null) { const k = p.k; assert.equal(p.at, p.ta + p.tl + arriveMs(k)); assert.ok(p.tl <= tellMs(k - 1)); assert.equal(p.ends, p.at + limitOf(k)); } last = p.at; }
   assert.equal(tellMs(0), LONG.wrong); assert.equal(tellMs(3), LONG.wrong); assert.equal(tellMs(FIND_AT), 5 * EACH.miss + EACH.beat);
 });
 test('IT GOES ON when all who are here have answered, or when the clock is out (+ 1 s for a last-moment tap); then a short beat, half a second to one', () => {

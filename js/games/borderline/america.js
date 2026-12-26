@@ -158,6 +158,13 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
     }
     if (tg.city.on) { const s = stateNow(r), all = usa.info.cities[s.key], a = at(s.key, all[0].slice(1), 1), name = tg.wrong.on ? s.ask.choices[r.pick] : null, w_ = name ? at(s.key, all.find(c => c[0] === name).slice(1), 1) : null, up = !w_ || (a && a[1] <= w_[1]); hud.place('city', a, view.w, !up); if (name) hud.place('wrong', apart(a, w_), view.w, up); }
   };
+  /** A MATCH: WHERE A STATE LIES ON THE PAGE NOW, the camera at rest → { at: its name's place, box: [x0, x1, y0, y1], ne: on the Northeast's sheet, frame (that sheet's window) }, or null: it is not to be seen (the box stands open and it is not in it) */
+  api.whereIs = key => {
+    const s = usa.info.states[key]; if (!s) return null; const open = api.open >= 1, Q = open ? api.L.open : api.L; if (open || s.ne) { if (!shown_[key]) return null; const p = project(Q, inBox(key)); return within(Q.frame, p[0], p[1]) ? { at: p, box: edgeOf(key, Q).box, ne: true, frame: Q.frame } : null; }
+    return { at: project(api.L, onTable(api.L.put[s.sheet], s.label)), box: boxAt(key, p => project(api.L, onTable(api.L.put[s.sheet], p))), ne: false, frame: null };
+  };
+  /** … is that place of the page on that state? */
+  api.isOn = (key, x, y) => { const s = usa.info.states[key], open = api.open >= 1, Q = open ? api.L.open : api.L, sheet = open || s.ne ? 'ne' : s.sheet, o = lines[sheet].find(l => l.key === key); if (!o) return false; const p = offTable(api.L.put[sheet], unproject(Q, x, y)); return !!inside(o, p[0], p[1]); };
   /** every shader compiled, every look drawn once, unseen */
   api.warm = (pose, s) => { const k = C.map(c => c.map(x => x.v)); F.st.fill(0.5, 4, 40); const u = { ...show, flat: 1, ne: 1, burst: 0.5, race: 0.5, kick: 0.5, cur: 3 }; G.frame(api.L.pose, { ...s, flat: 1, usa: u, spin: 0 }); F.st.fill(0, 4, 51 * 4); G.frame(pose, { ...s, flat: 0, usa: null }); return k; };
   return api;

@@ -3,9 +3,9 @@ import { hereOf } from './director.js';
 import { stepOf } from '../steps.js';
 
 const ALL = 'All in';
-/** WHAT THE SMALL LINE SAYS (null: nothing): the last one on the map is told so · whoever has answered is told who is waited for */
-export function lineOf({ game, run, me, done, ready, online, nameOf, watching }) {
-  const P = run.phase, here = hereOf(game, online), names = l => (l.length === 1 ? `Waiting for ${nameOf(l[0])}` : l.length ? `Waiting for ${l.length}` : null);
+/** WHAT THE SMALL LINE SAYS (null: nothing): the last one on the map is told so · whoever has answered is told who is waited for: one or two by name (two: if it `fits`), more by their number */
+export function lineOf({ game, run, me, done, ready, online, nameOf, watching, fits = () => true }) {
+  const P = run.phase, here = hereOf(game, online), names = l => { const two = l.length === 2 ? `Waiting for ${nameOf(l[0])} and ${nameOf(l[1])}` : ''; return l.length === 1 ? `Waiting for ${nameOf(l[0])}` : two && fits(two, P === 'open') ? two : l.length ? `Waiting for ${l.length}` : null; };
   if (P === 'open') { if (game.phase !== 'ready') return 'Joining…'; const w = here.filter(u => u !== me && !ready[u]); return ready[me] && w.length ? names(w) : 'Get ready'; }
   if (watching) return ['q', 'held', 'find', 'fheld'].includes(P) && !run.told ? 'Watching. You play in the next one.' : null;
   const k = stepOf(run), held = P === 'held' || P === 'fheld', v = game.res && game.res[k];

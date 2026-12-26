@@ -73,7 +73,7 @@ test('WHOLE MATCHES of every choice, 2 and 8 players: the steps there are, every
     for (let k = 0; k <= c.last; k++) assert.equal(Object.keys(g.res[k]).length, n); assert.equal(g.keys.c.split(' ').length, 5); assert.equal(g.keys.s.split(' ').filter(Boolean).length, c.states ? 5 : 0); assert.ok(l.every(p => p.right <= c.of)); for (let i = 1; i < n; i++) assert.ok(l[i - 1].right > l[i].right || (l[i - 1].right === l[i].right && l[i - 1].ms <= l[i].ms));
     if (n === 2) { assert.deepEqual([scores(g).u0.right, scores(g).u1.right], [c.of, c.of - 1]); assert.deepEqual(finalRanks(g), [{ uid: 'u0', rank: 1 }, { uid: 'u1', rank: 2 }]); assert.deepEqual(rowsOf(g).map(r => r.right), [c.of, c.of - 1]); }
     if (c.kind === 'land') assert.ok(g.keys.c.split(' ').every(k => landOf(c.id).all.some(s => s.key === k)));
-    let last = null; for (const { p } of R.steps) { if (p.at == null) continue; if (last != null) { assert.equal(p.at, p.ta + tellMs(p.k - 1) + arriveMs(p.k, c)); assert.equal(p.ends, p.at + limitOf(p.k)); } last = p.at; }
+    let last = null; for (const { p } of R.steps) { if (p.at == null) continue; if (last != null) { assert.equal(p.at, p.ta + p.tl + arriveMs(p.k, c)); assert.ok(p.tl <= tellMs(p.k - 1)); assert.equal(p.ends, p.at + limitOf(p.k)); } last = p.at; }
   }
 });
 

@@ -15,7 +15,7 @@ test('a square says thinking, locked in, right, missed, and never more before th
 });
 test('the small line: one name, or how many; the last one on the map is told so; nobody offline is waited for; a watcher is told why', () => {
   assert.equal(say(game(4), run('held'), { done: { p0: true, p2: true, p3: true } }), 'Waiting for MIA'); assert.equal(say(game(4), run('held'), { done: { p0: true } }), 'Waiting for 3'); assert.equal(say(game(4), run('q')), null, 'who still thinks reads the question');
-  const { p1, ...gone } = on(4); assert.equal(say(game(4), run('held'), { done: { p0: true }, online: gone }), 'Waiting for 2'); assert.equal(say(game(2), run('held'), { done: { p0: true, p1: true } }), 'All in');
+  const { p1, ...gone } = on(4); assert.equal(say(game(4), run('held'), { done: { p0: true }, online: gone }), 'Waiting for MIKE and ZOE'); assert.equal(say(game(2), run('held'), { done: { p0: true, p1: true } }), 'All in');
   const shut = (a, b) => say(game(2, { k: 1, res: { 0: { p0: { a, r: 1 }, p1: { a: b, r: 0 } } } }), run('held')); assert.equal(shut(1, 0), 'All in'); assert.equal(shut(1, -1), null, 'somebody never answered: the clock says it');
   const m = game(4, { k: 10, last: 'p0' }); assert.equal(say(m, run('find', { leg: 1 })), 'Everyone else is in. Hurry!'); assert.equal(say({ ...m, last: 'p1' }, run('find', { leg: 1 })), null);
   assert.equal(say(game(4), run('q'), { watching: true }), 'Watching. You play in the next one.'); assert.equal(say(game(4, { phase: 'ready' }), run('open'), { ready: { p0: true, p2: true, p3: true } }), 'Waiting for MIA'); assert.equal(say(game(4, { phase: 'ready' }), run('open')), 'Get ready');

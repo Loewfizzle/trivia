@@ -139,6 +139,6 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     /** a name steps back for a moment (it keeps its place) */
     away(k, on) { set(tags[k].el, 'is-away', on); },
     tagsOff(list = Object.keys(tags)) { this.nearOn(-1); for (const k of list) if (tags[k].on) this.tag(k, null); },
-    place(k, xy, w, below) { const t = tags[k]; if (!t.on) return; if (!xy) { t.el.style.transform = 'translate(-999px, 0)'; return; } const half = t.w / 2 + 8, x = Math.max(half, Math.min(w - half, xy[0])); t.el.style.transform = `translate(${x.toFixed(1)}px, ${xy[1].toFixed(1)}px)`; t.el.style.setProperty('--dx', `${(xy[0] - x).toFixed(1)}px`); if (t.below !== below) { t.below = below; set(t.el, 'is-below', !!below); } },
+    place(k, xy, w, below) { const t = tags[k]; if (!t.on) return; if (!xy) { t.x = null; t.el.style.transform = 'translate(-999px, 0)'; return; } const half = t.w / 2 + 8, x = Math.max(half, Math.min(w - half, xy[0])); t.x = x; t.y = xy[1]; t.el.style.transform = `translate(${x.toFixed(1)}px, ${xy[1].toFixed(1)}px)`; t.el.style.setProperty('--dx', `${(xy[0] - x).toFixed(1)}px`); if (t.below !== below) { t.below = below; set(t.el, 'is-below', !!below); } },
   };
 }
