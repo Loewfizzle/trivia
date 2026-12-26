@@ -50,4 +50,6 @@ Shape and place read at once on Slovenia, Qatar and Mexico; the hint is understo
 - Deals with the new list: 1,000 playing days with each of five secrets, and Dec 28 to Jan 31.
 - 60 fps at a quarter of the speed, 3x, HOLOGRAM and SUNRISE: two pinches to the whole globe and back, six fast drags, the way back: no frame over 17 ms.
 - Budget, by name: `game-budget.json` borderline 61 modules, 620 KB → 63, 642.
+- The daily: `e2e-borderline-daily` 74, `daily-borderline` 8, `e2e-borderline-live` 46, all green, again after the rebase on COAST CLEAR ANY TIME. On a slow line no picture stood longer than 167 ms (0.55 s once, in THE ANSWER). `borderline-daily-same`: sixty playing days the same, steps, clocks, choices, marks, points; with `DAILY_FINGERS` off every name of every reveal too.
+- A match: fast, full, next, ten, solo and `fingers` (three phones); smoke 47; STUDY's and the lab's checks.
 - The pictures: Downloads\NEON\borderline-shots\FINGERS (`start`, `globe`, `hint`, `page`, two tables of all 147).
