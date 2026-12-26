@@ -169,3 +169,7 @@ test('NO PILLS, no emoji, no "loading" words; right + wrong are SHAPES (solid / 
   for (const v of [...css.matchAll(/border-radius:\s*([^;}]+)/g)].map(m => m[1])) assert.ok(/^\d+px$/.test(v.trim()) && parseInt(v, 10) <= 10, v);
   assert.match(css, /\.bl-mark i\.is-miss \{[^}]*background: none; border: 2px solid/); assert.match(css, /\.bl-choice\.is-miss \{ border: 2\.5px dashed/); assert.match(css, /prefers-reduced-motion/);
 });
+
+test('LEAVING WHILE THE SHADERS ARE STILL COMPILED: globe.js asks for itself whether they are ready and stops when the page is left (three.js\' own compileAsync asks on: its material is gone, an error in the console)', () => {
+  const g = readFileSync(new URL('../js/games/borderline/globe.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''); assert.doesNotMatch(g, /compileAsync/); assert.match(g, /if \(over \|\| !all\.size\) done\(\)/); assert.match(g, /dispose\(\) \{ over = true;/);
+});

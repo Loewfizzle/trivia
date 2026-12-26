@@ -79,6 +79,8 @@ export function createGlobe(canvas, world, look = HOLOGRAM) {
     const k = Math.min(1.5, dpr), w = Math.max(8, Math.round(vw * k)), h = Math.max(8, Math.round(vh * k)); rt[0].setSize(w >> 1, h >> 1); rt[1].setSize(w >> 2, h >> 2); rt[2].setSize(w >> 2, h >> 2); rt[3].setSize(w >> 3, h >> 3); rt[4].setSize(w >> 3, h >> 3);
     G.uRes.value.set(Math.round(vw * dpr), Math.round(vh * dpr)); starU.uDpr.value = G.uPt.value = dpr;
   }
+  /** programs compiled beside the show, asked every 10 ms if they are ready. (three.js has compileAsync for it, but that goes on asking after the page was left: its material is gone then, an error in the console) */
+  let over = false; const built = (what, to) => { const all = renderer.compile(what, cam, to); return new Promise(done => { const ask = () => { if (!over) for (const m of all) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) all.delete(m); } if (over || !all.size) done(); else setTimeout(ask, 10); }; setTimeout(ask, 0); }); };
   const sided = new Set(), drop = s => { if (!s) return; for (const x of s.gone) x.dispose(); };
   const api = {
     canvas, renderer, palette,
@@ -108,7 +110,7 @@ export function createGlobe(canvas, world, look = HOLOGRAM) {
     /** the flat map's things: made once, ahead of the flight to it, piece by piece (`rest`: a quiet frame), its programs compiled beside the show (a first use that waits for them = 0.3 s of nothing) */
     async land(usa, rest) {
       if (flat) return flat; const made = await createFlat(G, mat, usa, { ADD, OVER, tex, renderer, rest }), all = [...made.day, ...made.night], day = new THREE.Group(), night = new THREE.Group(); day.add(...made.day); night.add(...made.night);
-      await rest(); renderer.setRenderTarget(rt[0]); const a = renderer.compileAsync(night, cam, glow); renderer.setRenderTarget(null); await a; await rest(); await renderer.compileAsync(day, cam, scene); await rest();
+      await rest(); renderer.setRenderTarget(rt[0]); const a = built(night, glow); renderer.setRenderTarget(null); await a; await rest(); await built(day, scene); await rest();
       for (const m of all) m.visible = false; made.day.forEach(m => scene.add(m)); made.night.forEach(m => glow.add(m)); return flat = made;
     },
     flat: () => flat, eye: () => eye,
@@ -147,7 +149,7 @@ export function createGlobe(canvas, world, look = HOLOGRAM) {
     noGlow: false, held: () => ({ ...renderer.info.memory }), info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tier, dpr, canvas: [canvas.width, canvas.height] }),
     /** every program compiled, every picture on the GPU, everything drawn once unseen: the first spin is no hitch */
     warm(p, s) { api.frame(p, { ...s, spin: 0.02, near: 1, lift: 1, fill: 0.5, burst: 0.5, race: 0.5, wave: 0.3, crest: 1, mood: 1 }); api.frame(p, s); },
-    dispose() { drop(stop); if (flat) flat.dispose(); for (const t of [...rt, pal, none, own.uWorldId.value, own.uLights.value, G.uRelief.value, farG, quad, strip, starG]) t.dispose(); for (const sc of [scene, glow]) sc.traverse(o => { if (o.material) o.material.dispose(); }); blur.dispose(); lay.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch { /* gone already */ } },      // (the phone has only a few pictures to give: this one is handed back at once)
+    dispose() { over = true; drop(stop); if (flat) flat.dispose(); for (const t of [...rt, pal, none, own.uWorldId.value, own.uLights.value, G.uRelief.value, farG, quad, strip, starG]) t.dispose(); for (const sc of [scene, glow]) sc.traverse(o => { if (o.material) o.material.dispose(); }); blur.dispose(); lay.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch { /* gone already */ } },      // (the phone has only a few pictures to give: this one is handed back at once)
   };
   return api;
 }

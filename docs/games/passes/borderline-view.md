@@ -37,3 +37,23 @@ No longer side under 23 pt at 375, 390, 402 or 430. 23 to 25 countries keep the 
 - Deals: 1,000 playing days with each of five secrets: five and five, no clash, all 147 within 40 games, **none back within 10 games** (not once). Dec 28 to Jan 31 dealt and played through, all right and all wrong.
 - "Your pick": all 214 pairs of neighbours at 402 x 700, 390 x 844, 375 x 667, two looks, four surroundings each: 5,136 places, all right. Friends' tags: 1,792 times laid, all right.
 - The button, frame by frame in a running match; 36 pictures (six looks, both halves, the longest words): one line, 15 pt or more, contrast 5.8 or more.
+- 60 fps at a processor 4 times slower, 3x, 390 x 844, Slovenia and Qatar, HOLOGRAM and SUNRISE: 59.5 to 59.7, p95 16.8 ms, the drop 17 ms at its worst, as before the pass (59.6 to 59.7).
+- **The daily did not move**: 60 playing days dealt with the old list and shown by the code before and after: steps, clock, choices, marks and points the same, with the switch on; with it off every name at every reveal too.
+- The match: fast 13/13, ten 8/8, solo 13/13, next 20/20, full 12/12. The lab's checks: 20 parts, STUDY among them. The smoke test 47/47. The daily: /api 8/8, its page 56/56, going live with the clock moved 46/46.
+- The unit tests also with the whole PC held to one core: 216 of 216.
+
+## The review (a helper who had not seen the game, 21 pictures at a phone's real size)
+He named all eleven countries from the map alone, knew every picked button at once and that the game was waiting, and which state was asked and tapped.
+Fixed: friends' tags lay on Georgia, told before, and seemed to belong to it (`picks.js#put`, `lit`).
+Not changed, each follows a decision of the owner's or was so before: BLACKOUT's grey button reads a little "off" to him · Gambia is so thin that it looks like a river, and at 50 pt long it has no ring (the ring is for under 40) · after your answer "Waiting for 4" takes the place of "What's the capital of" · a name that would touch the two names being told steps back for those two seconds (Virginia beside Kentucky).
+
+## An old bug, found by the sixty days
+Leaving the screen while America's shaders were still being compiled threw an error in the console (three.js' `compileAsync` asked a material that was gone; `globe.js` unchanged since long before). `globe.js#built` stops asking when the page is left.
+
+## Traps
+- **THE LIST OF NAMES AND THE VIEW BELONG TOGETHER**: any change of `camera.js`, `names.js` or the page's height moves names; run `borderline-near.mjs --write 1` after it. Russia at 430 x 932 works its names out in 1.5 s of a paused clock: the script plays 2.5 s before it reads.
+- `borderline-daily-same.mjs` deals both sides with the OLD list (a module hook): with the new one a single other day would change all the days after it.
+- A page's first touch switches the sound on, a frame of 100 ms of its own: a check that measures a tap touches the page once before.
+- `s.play()` moves the game's clock, not the browser's animations: a picture of the button waits 0.7 s of real time.
+- The lab takes three.js from its CDN: when this PC's line was gone for 90 s, three checks went red with `ERR_CONNECTION_TIMED_OUT`, no page had loaded.
+- A suite's own time limit must count the wait for THE ONE-RUN LOCK: 20 minutes were not enough beside another session.
