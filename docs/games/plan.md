@@ -2703,10 +2703,16 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - Each new sound plays at the old one's loudness (the mix doesn't move).
 - Going back = restore that one file + its old gain from git (both written in the notes: docs/games/jaywalk-notes.md).
 
-## COAST CLEAR ANY TIME (Ben, Dec 26) (the daily's game, alone, any time, from the games list; HIDDEN: Ben's phone only; the pass log: docs/games/passes/coastclear-anytime.md)
+## COAST CLEAR ANY TIME (Ben, Dec 26) (the daily's game, alone, any time, from the games list; built hidden, ON FOR EVERYONE since Dec 26: below; the pass log: docs/games/passes/coastclear-anytime.md)
 - **Its own game beside the daily** (id `ccsolo`, shown as COAST CLEAR). The daily does not change.
 - **The same 9 x 12 board, never smaller squares.** EASY 12 searchlights, NORMAL 18, EXPERT 24.
 - **A personal best per level.** No leaderboard now; an EXPERT board may come later.
 - **XP like every other solo game:** 15 a run, the first four solo runs a day across all games.
 - **No daily points, no cards, no friends mode.**
 - **Turning it on for everyone is a separate small pass**, after Ben has played it.
+
+### THE LIGHTHOUSE + THE SWITCH-ON (Ben, Dec 26, after playing the hidden version on his iPhone: it plays well, the levels feel different, he does not like the icon)
+- **COAST CLEAR any time wears the daily's green lighthouse, everywhere.**
+- **It goes on for everyone.** No NEW tag: the game has been a daily for a while.
+- **It is held right under the NEW games for 7 days,** then popularity decides.
+- **Not on the roof board** (it would push JAYWALK off). **Its city sign comes later,** together with BORDERLINE's.
