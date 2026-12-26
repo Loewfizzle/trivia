@@ -395,10 +395,10 @@ at 8, squeeze 0.66, people ~33 pt.)
 
 ## THE TRI-VISION (Nov 12 night — passes/jaywalk-cards.md Group 2; REDONE by CITY PASS 2, Dec 20 — passes/city-2.md)
 **THE ROOF BOARD REDONE (CITY PASS 2 — the owner, Dec 19 9:30 am + the APPROVED LOOKS, Dec 20 11:47 am):** the speakeasy's roof board turns between
-**THE NEWEST 5 LIVE GAMES** (`core/harbor-trivision.js#boardGames` — every GAMES row with `playable` + a `live` day, newest first; today SIDEWAYS ·
-FREEFALL · HIGH RISE · JAYWALK · HOLD'EM; a new game's row pushes the oldest off; OVERCLOCK + PRISM DROP have no `live` day — never on it) + **THE
+**THE NEWEST 5 LIVE GAMES** (`core/harbor-trivision.js#boardGames` — every GAMES row with `playable` + a `live` day, newest first; today BORDERLINE ·
+SIDEWAYS · FREEFALL · HIGH RISE · JAYWALK; a new game's row pushes the oldest off; OVERCLOCK + PRISM DROP have no `live` day — never on it) + **THE
 WEEKLY CHAMPION's face** in the same rotation, only in the champion's week (the week after the one won — `champOn`; no champion = no face). Each face
-= the game's **NAME** in its own style, drawn in CODE (`screens/harbor/board-faces.js` — lazy, never the boot graph): SIDEWAYS a racing italic
+= the game's **NAME** in its own style, drawn in CODE (`screens/harbor/board-faces.js` — lazy, never the boot graph): BORDERLINE (the owner's own design, Dec 25) BORDER green over LINE blue in Bungee, the O a globe · SIDEWAYS a racing italic
 (Racing Sans One, slanted, #a874ff lit, one slanted speed line) · FREEFALL FREE pink over FALL cyan in Bungee, FALL's letters stepping down ·
 HIGH RISE HIGH pink over RISE blue in Righteous (Monoton's tube face did not read at real size) · JAYWALK #ff4252 in Bowlby One + a white
 crosswalk row · HOLD'EM #ff5a64 in Rye + four gold suits ♠♥♣♦ (drawn as shapes). **THE SIZE RULE**: the name fills the face — ~90 % of its width,

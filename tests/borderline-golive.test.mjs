@@ -30,3 +30,7 @@ test('HOW TO PLAY has its own tab: the friends\' picks, what earns and what does
   assert.match(s, /borderline: 'BL'/); assert.doesNotMatch(mine, /soon|test\b|daily|leaderboard/i);
   for (const f of ['index.js', 'solo.js', 'start.js', 'view.js', 'match/screen.js', 'credits.js']) assert.doesNotMatch(read(`js/games/borderline/${f}`), /COMING SOON|BEING BUILT/i, f);
 });
+test('THE WIPE BETWEEN TWO GAMES never asks for `bl`: the rules would refuse the whole update, and OVERCLOCK\'s `ocnext` would stay (seen by BOT BLITZ P4E before `bl` was a proof tree)', async () => {
+  const { NEW_PLAYER_NODES, PROOF_NODE_LIST } = await import('../js/games/registry.js'); assert.ok(NEW_PLAYER_NODES.includes('bl') && NEW_PLAYER_NODES.includes('ocnext') && PROOF_NODE_LIST.includes('bl') && !PROOF_NODE_LIST.includes('ocnext'));
+  const host = readFileSync(new URL('../js/host.js', import.meta.url), 'utf8'), calls = [...host.matchAll(/clearNewNodes\(([^)]*)\)/g)].map(m => m[1]).filter(a => !a.includes('=')); assert.ok(calls.length >= 2 && calls.every(a => /, true$/.test(a)), `every wipe keeps the proof trees: ${calls.join(' | ')}`);
+});

@@ -44,6 +44,11 @@ test('A TAMPERED FINAL PAYS NOBODY: a wrong answer called right, another time, a
 test('the winner cannot be robbed by moving a question\'s times so that his answer came too late', () => {
   const R = play({ n: 2, what: 'europe', seed: 'rob', say: (g, u, j, k) => ({ ms: j ? 1000 : 3500, a: right(g, k) }) }), G = structuredClone(R.game), k = 4, [at, ends] = G.tms[k], s = Number(R.seal[k].u0.at), move = ends - (s - GRACE - 1000 - 300);
   G.tms[k] = [at - move, ends - move]; G.res[k].u0 = { a: -1, t: limitOf(k), r: 0 }; const u1 = Number(R.seal[k].u1.at); G.res[k].u1.t = Math.max(0, Math.min(limitOf(k), u1 - (at - move))); assert.match(judge(R, G).why, /before its time/);
+  // … nor at the first question, which has nothing in front of it
+  const F = structuredClone(R.game), [a0, e0] = F.tms[0], go = e0 - (Number(R.seal[0].u0.at) - GRACE - 1001); F.tms[0] = [a0 - go, e0 - go]; F.res[0].u0 = { a: -1, t: limitOf(0), r: 0 }; F.res[0].u1.t = Math.max(0, Math.min(limitOf(0), Number(R.seal[0].u1.at) - (a0 - go))); assert.match(judge(R, F).why, /too late for the first question/);
+});
+test('A HOST WHOSE CLOCK RUNS BEHIND is an honest host: the map\'s clock cut short by it still counts, up to five seconds; a cut nobody caused does not', () => {
+  const R = play({ n: 3, seed: 'behind', say: (g, u, j, k) => ({ ms: k === FIND_AT && j === 1 ? 5000 : 2000, a: right(g, k) }) }), [at, ends] = R.game.tms[FIND_AT]; assert.ok(ends - at < limitOf(FIND_AT)); for (const [by, ok] of [[1000, true], [2500, true], [4500, true], [9000, false]]) { const G = structuredClone(R.game); G.tms[FIND_AT] = [at, ends - by]; const J = judge(R, G); assert.equal(J.ok, ok, `${by} ms behind: ${J.why}`); }
 });
 test('invented and dropped players: a name that never played changes nothing and is not paid; somebody left out of the result: refused; a mark without its envelope: refused', () => {
   const R = play({ n: 2, seed: 'names' }), G = structuredClone(R.game); G.participants.ghost = true; for (const k of Object.keys(G.res)) G.res[k].ghost = { a: Number(k) === FIND_AT ? ',,,,' : -1, t: limitOf(Number(k)), r: Number(k) === FIND_AT ? '00000' : 0 };

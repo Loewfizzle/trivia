@@ -1,7 +1,8 @@
 // BORDERLINE — THE SERVER JUDGES A MATCH (docs/borderline.md "WHAT A MATCH PAYS"): PURE, loaded by api/report.js alone (the daily's four files know nothing of it). The host's `final` game says who was right and who was
 // first: here it is dealt again from the shared state (match/logic.js, the same file the phones play by) and every player's own sealed picks (seal/{CODE}/bl/{match}/{step}/{uid} = { a, at: the server's own stamp }) are graded anew,
 // order and ties included. A result that differs by anything pays nobody.
-// WHAT THE HOST STILL HAS IN HAND (as in every host-graded game, docs/match-kit.md "HOST TRUST"): when a question closes. A tampered host page can close one early, in front of everybody; it cannot change an answer that was given.
+// WHAT A TAMPERED HOST PAGE STILL HAS IN HAND (as in every host-graded game, docs/match-kit.md "HOST TRUST"; docs/borderline.md "WHAT A MATCH PAYS"): when a question closes, in front of everybody · up to a second a question of the answering time that breaks a tie ·
+// and, while the rules let a host clear the seals of a running match, asking its first questions a second time. It cannot say that an answer was another one.
 import { FIND_AT, GRACE, LAST_ONE, LAST_OF_TWO, limitOf, choiceIn, deckOf, grade, tellMs, arriveMs } from '../../js/games/borderline/match/logic.js';
 import { GROUPS, TIERS } from '../../js/games/borderline/questions.js';
 import { landOf } from '../../js/games/borderline/choices.js';
@@ -15,6 +16,8 @@ export const PLAYED_ONE_IN = 3;
 const EARLY = 1000, LATE = 3000;
 /** two clocks: the host's idea of the server's time against the server's own stamps */
 const SLACK = 1500;
+/** … and where nobody gains by it (the map's clock cut short: only the phone that is still placing sees it): a host whose clock runs seconds behind is an honest host */
+const BEHIND = 5000;
 
 const kids = o => (o && typeof o === 'object' ? Object.keys(o).filter(k => o[k] != null) : []);
 const same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
@@ -28,11 +31,13 @@ export function keysOk(game) {
 function timesBad(game, k, seal, T) {
   const t = T[k], all = limitOf(k); if (!t || !Number.isFinite(t[0]) || !Number.isFinite(t[1])) return 'no times'; const [at, ends] = t, stamps = kids(seal[k]).map(u => Number(seal[k][u].at));
   if (ends !== at + all) {      // (THE LAST ONE ON THE MAP: only the five states' clock is ever cut short, and only once somebody else has locked in)
-    const most = Object.keys(game.participants).length === 2 ? LAST_OF_TWO : LAST_ONE; if (k !== FIND_AT || !(ends > at && ends < at + all) || !stamps.some(s => s <= ends - most + SLACK)) return 'another clock';
+    const most = Object.keys(game.participants).length === 2 ? LAST_OF_TWO : LAST_ONE; if (k !== FIND_AT || !(ends > at && ends < at + all) || !stamps.some(s => s <= ends - most + BEHIND)) return 'another clock';
   }
   if (!stamps.every(s => s >= at - EARLY && s <= ends + LATE)) return 'an answer outside its question';      // (the database took it: so these are not the times it was asked at)
   // an answer that comes to nothing because it was too late: the question cannot have opened before the one in front of it was told
-  if (k && stamps.some(s => s > ends + GRACE + 1000)) { const before = kids(seal[k - 1]).map(u => Number(seal[k - 1][u].at)), told = k - 1 === FIND_AT ? tellMs(k - 1) : Math.min(LONG.named, LONG.right); if (before.length && at < Math.max(...before) + told + arriveMs(k, choiceIn(game)) - SLACK) return 'a question before its time'; }
+  const late = kids(seal[k]).filter(u => Number(seal[k][u].at) > ends + GRACE + 1000);
+  if (!k && late.some(u => Number(seal[k][u].a) >= 0)) return 'an answer that came too late for the first question';      // (nothing stands before the first one to hold it to: a real answer there is never thrown away)
+  if (k && late.length) { const before = kids(seal[k - 1]).map(u => Number(seal[k - 1][u].at)), told = k - 1 === FIND_AT ? tellMs(k - 1) : Math.min(LONG.named, LONG.right); if (before.length && at < Math.max(...before) + told + arriveMs(k, choiceIn(game)) - SLACK) return 'a question before its time'; }
   return null;
 }
 /**

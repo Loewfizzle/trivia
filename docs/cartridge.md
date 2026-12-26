@@ -160,7 +160,7 @@ looked up in the site's files:
 6. Never name it in the console: if the console needs to know something about it, that's a new OPTIONAL export here — documented, checked.
 
 ## A game BEING BUILT (HE3 — HOLD'EM)
-**Now: BORDERLINE** (MP-1, Dec 25 2026 — docs/borderline.md "A MATCH"): hidden, nothing counted (`UNCOUNTED`), what waits is named in `tests/registration.test.mjs#BORDERLINE_WAITS`; it stays out of THE BOARD for good (`NO_BOARD`).
+**Now: nobody.** BORDERLINE was the last one (hidden Dec 25, live Dec 26 2026): while it was built `UNCOUNTED` kept its reports on the phone and `tests/registration.test.mjs#BORDERLINE_WAITS` named what was missing; both are ready for the next one. It stays out of THE BOARD for good (`NO_BOARD`), and its solo is the one that is only practice (`PRACTICE_SOLO`).
 
 A cartridge between its first screen and its go-live: a `config.js` GAMES row with `playable: false` + `preview: true` and NO `sign` — never offered
 (the lobby's picker, the signs, HOW TO PLAY's tabs, THE BOARD all skip it), and `host.js#startGame` refuses it everywhere EXCEPT a LOCAL emulator page
