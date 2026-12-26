@@ -1,5 +1,5 @@
 // BORDERLINE — PINCH AND DRAG THE GLOBE, with real touches in the lab (docs/borderline.md "PINCH AND DRAG"): the lab's own run, SOLO, STUDY and a room, the same checks in each. Needs only scripts/serve.mjs. (The daily's: e2e-borderline-daily.mjs · a match of three phones: e2e-borderline-match.mjs · the limits, all 147: tests/borderline-hand.test.mjs)
-//   node tests/integration/borderline-hand-checks.mjs "<chrome>" [--base http://localhost:5273] [--only lab,clock,solo,study,room,calm,mouse,hint,names] [--size 402x700] [--shots <folder>]
+//   node tests/integration/borderline-hand-checks.mjs "<chrome>" [--base http://localhost:5273] [--only lab,clock,solo,study,room,calm,mouse,hint,names,pictures] [--size 402x700] [--shots <folder>]
 import puppeteer from './kit/puppeteer.mjs';
 import { fingers } from './kit/two-fingers.mjs';
 const A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(`--${k}`); return i < 0 ? d : A[i + 1]; }, BASE = opt('base', 'http://localhost:5273'), ONLY = opt('only', '').split(',').filter(Boolean), SIZE = opt('size', '402x700'), OUT = opt('shots', ''), LOOKS = ['hologram', 'aurora', 'candy', 'blackout', 'sunrise', 'ice'];
@@ -61,10 +61,15 @@ const jobs = {
     const m = await page('room=3&seed=a&picks=mix', { size: '375x667', dsf: OUT ? 3 : 1 }); await m.p.evaluate("document.querySelector('.bl-bar').click()"); await m.phase('q'); await sleep(120); let r = await read(m); ok(r.on && /^Pinch/.test(r.say), 'in a match too, until you answer'); if (OUT) await m.p.screenshot({ path: `${OUT}/match-hint-375x667.png` }); await m.p.touchscreen.tap(...await m.box(0)); await sleep(200); r = await read(m); ok(r.on && /change$/.test(r.say) && Math.abs(r.gap - 4) < 1.1, `then the match's own line stands in its place ("${r.say}")`); if (OUT) await m.p.screenshot({ path: `${OUT}/match-waiting-375x667.png` }); await m.close();
     const w = await page('seed=a&part=world&stops=1', { touch: false }); await w.p.evaluate('window.__bl.go(0)'); await w.phase('q'); await sleep(60); ok((await read(w)).say === 'Scroll to zoom, drag to look around', 'on a computer'); await w.close();
   },
+  /** PICTURES only (--only pictures --shots <folder>): zoomed out to a continent and to the whole globe, zoomed in, dragged aside; the ring */
+  async pictures() {
+    for (const size of ['402x700', '375x667']) await Promise.all(['slovenia', 'gambia'].map(async key => { const g = await page(`seed=a&part=world&stops=1&country=${key}`, { size, dsf: 3 }), { T, p } = g, [w] = size.split('x').map(Number), shot = async n => { await sleep(320); await p.screenshot({ path: `${OUT}/${key}-${n}-${size}.png` }); }; await p.evaluate('window.__bl.go(0)'); await g.phase('q'); await sleep(200); await shot('1-start');
+      await T.pinch(w / 2, 250, 220, 110, 250); await T.up(); await shot('2-continent'); await T.pinch(w / 2, 250, 240, 30, 250); await T.up(); await shot('3-globe'); await T.pinch(w / 2, 250, 30, 340, 250); await T.up(); await sleep(250); await T.pinch(w / 2, 250, 60, 340, 250); await T.up(); await shot('4-near'); await T.drag(200, 250, 90, 330, 200); await T.up(); await shot('5-aside'); await g.close(); }));
+  },
   /** the names at the reveal stand exactly where they stand without any gesture */
   async names() {
     for (const key of ['slovenia', 'gambia', 'russia', 'qatar']) { const at = []; for (const touch of [false, true]) { const g = await page(`seed=c&part=world&stops=1&country=${key}`), { T, p } = g; await p.evaluate('window.__bl.go(0)'); await g.phase('q'); await sleep(60); if (touch) { await T.pinch(200, 240, 200, 60, 200); await T.up(); await T.drag(160, 220, 260, 280, 100); await T.up(); await sleep(60); } const w = await p.evaluate('(window.__bl.ask().right + 1) % 4'); await p.touchscreen.tap(...await g.box(w)); await g.phase('tell'); await sleep(1700); at.push(await p.evaluate(() => JSON.stringify([...document.querySelectorAll('.bl-tag')].map(t => { const r = t.getBoundingClientRect(); return [t.className, t.textContent, Math.round(r.left * 10), Math.round(r.top * 10), getComputedStyle(t).opacity]; })))); await g.close(); } ok(at[0] === at[1] && at[0].length > 40, `${key}: the names of its reveal stand where they stand without a gesture${at[0] === at[1] ? '' : `\n${at[0]}\n${at[1]}`}`); }
   },
 };
-const list = Object.keys(jobs).filter(k => !ONLY.length || ONLY.includes(k)); for (const k of list) { try { await jobs[k](); } catch (e) { ok(false, `${k}: ${e.message}`); } }
+const list = Object.keys(jobs).filter(k => (ONLY.length ? ONLY.includes(k) : k !== 'pictures')); for (const k of list) { try { await jobs[k](); } catch (e) { ok(false, `${k}: ${e.message}`); } }
 await b.close(); console.log(bad ? `${bad} FAILED` : 'ALL OK'); process.exitCode = bad ? 1 : 0;

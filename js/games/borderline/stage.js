@@ -12,7 +12,7 @@ import { WIDE, WIDE_WAS, outlineOn, spacePose, openPose, stopPose, askPose, trip
 import { AT, LEAN, leanPose, outlines, pick, lens, over, heartOf, project, within, apart, placeOf } from './table.js';
 import { createFingers, createBox, REST } from './finger.js';
 import { createHint } from './hint.js';
-import { createHand, limitsOf, ringed as ringNow, ringWide, EDGE as SIDE } from './hand.js';
+import { createHand, limitsOf, ringed as ringNow, ringWide, smallness, EDGE as SIDE } from './hand.js';
 import { plan } from './names.js';
 import { spinPlan, level, pop, richOf } from './casino.js';
 import { createAmerica } from './america.js';
@@ -235,8 +235,8 @@ export function createStage(app, o = {}) {
   function byHand(t) {
     const P = run.phase, on = looking() && (hand.on || !walk || hand.waits()); if (P === 'ask' && !run.q && !run.leg) limOf(M()); if (on !== hand.on) { F.on = false; if (on) { walk = null; hand.open(limOf(M()), pose); } else hand.close(live ? t : Math.min(t, run.at)); }      // (a finger that lies there is no tap any more, whenever it is lifted)
     if (live && run.told) hand.due(run.pace.due, t); const p = hand.frame(t); if (p) pose = p; const B = hand.box(), O = B && outlineOn(M().head, pose, view);
-    if (O) { const w = O[1] - O[0], h_ = O[3] - O[2], long = Math.max(w, h_), was = ringOnNow; ringOnNow = ringNow(long, Math.min(w, h_), was, sizes.ring); if (ringOnNow && !was) ringW = ringWide(long); if (ringOnNow || was || hud.ringing()) hud.ringOn([(B[0] + B[1]) / 2, (B[2] + B[3]) / 2], ringW, ringOnNow); }
-    if (hand.away && !['q', 'held'].includes(P)) { if (P === 'tell') pose = { ...poseFor(M()) }; hand.reset(); } if (ringOnNow && !hand.away) { ringOnNow = false; hud.ring(null); }
+    if (O) { const w = O[1] - O[0], h_ = O[3] - O[2], long = Math.max(w, h_), was = ringOnNow; ringOnNow = ringNow(long, Math.min(w, h_), was, sizes.ring); show.tiny = smallness(long, Math.min(w, h_), sizes.ring); if (ringOnNow && !was) ringW = ringWide(long); if (ringOnNow || was || hud.ringing()) hud.ringOn([(B[0] + B[1]) / 2, (B[2] + B[3]) / 2], ringW, ringOnNow); }
+    if (hand.away && !['q', 'held'].includes(P)) { if (P === 'tell') pose = { ...poseFor(M()) }; hand.reset(); show.tiny = 0; } if (ringOnNow && !hand.away) { ringOnNow = false; hud.ring(null); }
   }
   /** STUDY: the wave that turns the planet to gold, in `ms`, from `wait` on */
   function goldIn(ms, wait = 0) { const r = M().head.r * (wait ? 1 : 0.06), e = farEdge(closeFor(M())); waveOn = now() + wait; to('fill', 0, ms * 0.7, { ease: u => clamp(u) }); to('half', 1, ms * 0.8, { wait }); to('mood', 1, 0); to('crest', 1, 200, { wait, from: 0 }); to('wave', e, ms, { wait, from: r * 0.45, ease: grow(r * 0.45, e) }); }
@@ -434,7 +434,7 @@ export function createStage(app, o = {}) {
   }
 
   // ---- ONE FRAME
-  const show = { time: 0, wave: 0, waveW: 0.1, crest: 0, mood: 0, lime: 0, limeK: 0, near: 0, spin: 0, spinSign: 1, axis: [0, 1, 0], lift: 0, fill: 1, burst: 0, race: 0, kick: 0, half: 0, low: null, glowing: 1, hollow: 0, slide: 0, flat: 0, sky: 0, usa: null };
+  const show = { time: 0, wave: 0, waveW: 0.1, crest: 0, mood: 0, lime: 0, limeK: 0, near: 0, spin: 0, spinSign: 1, axis: [0, 1, 0], lift: 0, fill: 1, burst: 0, race: 0, kick: 0, half: 0, low: null, glowing: 1, hollow: 0, tiny: 0, slide: 0, flat: 0, sky: 0, usa: null };
   /** THE CASINO SPIN: this spin's lights (casino.js). `seen`: on the page, not at the globe's very edge — asked of the trip itself, a twentieth of a second at a time */
   let places = null, rich = null, bulky = false;      // (bulky: this country's landing would fill the page: continent.js#heavy)
   const areaOf = id => (places ||= world.places()).find(p => p.id === id).area;

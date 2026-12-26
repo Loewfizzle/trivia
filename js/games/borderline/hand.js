@@ -67,6 +67,8 @@ export function limitsOf(head, start, view, space, up = 0) {
 /** THE RING (camera.js#WIDE `ring`): how long and how short the country is on the page → is it on? In between it stays as it was */
 export const ringed = (long, short, was, R) => (long < R.long || short < R.short ? true : long > R.off.long && short > R.off.short ? false : was);
 /** … and how wide: the usual one (0), or round something longer (Gambia) */
+/** how small it stands there, 0 … 1: its light outline takes the country's own colour, or it would cover it (the review: "a few pale pixels") */
+export const smallness = (long, short, R) => clamp(max((R.long - long) / 20, (R.short - short) / 8), 0, 1);
 export const ringWide = long => (long > 36 ? max(68, Math.round(long + 14)) : 0);
 
 export function createHand(calm = false) {

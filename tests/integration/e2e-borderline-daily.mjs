@@ -7,6 +7,7 @@
 //   turn     a run over 4 am: it goes on, and counts for the day it began
 //   froze    a phone that stands still for 0.9 s on the way to a state: its question has its own piece of the map alone (the fade began late and ran into it)
 //   short    a page of 812 on a screen of 874: every button inside what the phone shows
+//   fingers  PINCH AND DRAG with real touches: out, in, each side, from a button, onto a button, a second finger's answer, the clock's end in the middle of a pinch, the page away, a refresh; the server's record is the taps' alone
 //   slow     slow 3G + a server that takes 1.5 s: the picture never stands still
 // The server:  DAILY_TEST=1 DAILY_TEST_OFF=borderline DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu      (BORDERLINE's row is off: the emulators' own opener)
 //   node tests/integration/e2e-borderline-daily.mjs "<chromium>" --base http://localhost:<port> [--shots <dir>] [--only whole,back,…]
@@ -20,6 +21,7 @@ import { guardUrl } from './kit/live-guard.mjs';
 import { dailyTestMode, DAILY_MODE_FIX } from './kit/daily-mode.mjs';
 import { noticeSeen } from './kit/notice-seen.mjs';
 import { planned } from './kit/planned.mjs';
+import { fingers } from './kit/two-fingers.mjs';
 import { ref, val, fb } from '../../api/_lib/fb.js';
 import { deleteApp } from 'firebase-admin/app';
 import { streakDay, dayNum, dayOf, dayStartAt } from '../../js/core/streak.js';
@@ -31,7 +33,7 @@ const A = process.argv.slice(2), arg = k => { const i = A.indexOf(k); return i <
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms)), DAY = streakDay(Date.now()); let n = 0, bad = 0;
 const ok = (c, what) => { n++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
-planned('e2e-borderline-daily', 58, () => n, { part: ONLY.length > 0 });
+planned('e2e-borderline-daily', 74, () => n, { part: ONLY.length > 0 });
 const browser = await puppeteer.launch({ executablePath: A[0], headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'], protocolTimeout: 180000 }), errors = [];
 
 async function phone(name, { w = 390, h = 844 } = {}) {
@@ -152,6 +154,22 @@ const SECTIONS = {
     const inside = () => t.p.evaluate(() => [...document.querySelectorAll('.bl-start, .bl-choice, .bl-name, .bl-lock')].filter(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width && c.visibility !== 'hidden'; }).map(e => Math.round(e.getBoundingClientRect().bottom))), good = l => l.length > 0 && l.every(v => v <= 812);
     await open(t); let l = await inside(); ok(good(l), `812 of 874: START ends at ${Math.max(...l)}`); await shot(t, 'short-1-opener'); await start(t); await until(t, at(0)); await sleep(500); l = await inside(); ok(l.length === 4 && good(l), `the four answers end at ${Math.max(...l)}`); await shot(t, 'short-2-question');
     const set = await setOf(); await goTo(t, set, 10); await until(t, at(10), 30000); await sleep(500); l = await inside(); ok(l.length === 6 && good(l), `the five names + LOCK IN end at ${Math.max(...l)}`); await shot(t, 'short-3-states'); await goTo(t, set, 16, 10); await until(t, `${ST}.run().phase === 'end'`, 20000); await sleep(600); l = await inside(); ok(good(l), `the end's button ends at ${Math.max(...l)}`); await shot(t, 'short-4-end'); await t.close();
+  },
+  async fingers() {
+    const t = await phone('f'), T = await fingers(t.p), X = 195, Y = 300; await open(t); await start(t); await until(t, at(0)); const set = await setOf(); await sleep(250); await shot(t, 'fingers-1-hint');
+    // how far the camera is from the question's start: k = its distance, off = sideways, exact = to the number
+    const cam = () => t.p.evaluate(`(s => { const p = s.pose(), S = s.start(), r = s.run(); return { k: p.dist / S.dist, lon: p.lon, lat: p.lat, dist: p.dist, exact: ['lon', 'lat', 'dist', 'tilt', 'sy'].every(k => p[k] === S[k]), ph: r.phase, pick: r.pick, q: r.q, i: r.i, hint: (document.querySelector('.bl-say.is-on') || {}).textContent || '' }; })(${ST})`);
+    let a = await cam(), f; ok(a.exact && /^Pinch to zoom, drag to look around$/.test(a.hint), `the question stands at its start, the hint is there: "${a.hint}"`);
+    await T.pinch(X, Y, 220, 50, 250); await T.up(); await sleep(300); f = await cam(); ok(f.k > 1.5 && f.ph === 'q' && !f.hint, `pinched out (${f.k.toFixed(2)}), the hint is gone`); await shot(t, 'fingers-2-out'); await T.pinch(X, Y, 50, 300, 250); await T.up(); await sleep(300); f = await cam(); ok(f.k < 1 && f.k > 0.55 && f.ph === 'q', `pinched in (${f.k.toFixed(2)})`);
+    const went = []; for (const [dx, dy] of [[-110, 0], [110, 0], [0, 90], [0, -90]]) { a = await cam(); await T.drag(X, Y, X + dx, Y + dy, 140); await T.up(); await sleep(270); f = await cam(); went.push(dx ? Math.sin(f.lon - a.lon) * -dx > 0 : (f.lat - a.lat) * dy > 0); } ok(went.every(Boolean) && f.ph === 'q', `dragged left, right, down, up: ${went}`);
+    const B = await center(t, '.bl-choice', 1); a = await cam(); await T.drag(...B, B[0], B[1] - 300, 140); await T.up(); await sleep(60); f = await cam(); ok(f.ph === 'q' && f.lon === a.lon && f.dist === a.dist, 'a drag that begins on an answer moves nothing and picks nothing'); await T.drag(X, Y, ...B, 140); await T.up(); await sleep(60); f = await cam(); ok(f.ph === 'q' && f.pick < 0, 'a drag that ends on an answer picks nothing');
+    const r = rightOf(set, 0); await T.drag(150, Y, 210, Y, 100); await T.down(2, ...(await center(t, '.bl-choice', r))); await sleep(60); await T.up(2); await until(t, `${ST}.run().phase === 'tell'`, 12000); f = await cam(); ok(f.pick === r && f.exact, 'an answer tapped while a finger lies on the globe counts; the answer is told at the start view, to the number'); await sleep(500); await T.up(); await sleep(150); ok((await cam()).ph === 'tell', 'lifting that finger does not go on'); let rec = await recOf(t); ok(rec.a.length === 1 && told(rec, set, 0).ok, 'the server has that answer');
+    await until(t, at(1), 20000); await sleep(100); a = await cam(); await T.pinch(X, Y, 200, 80, 120); await T.up(); f = await cam(); ok(f.dist === a.dist && f.lon === a.lon, 'the capital: the fingers do nothing'); await tap(t, '.bl-choice', rightOf(set, 1)); await quick(t, 2);
+    // the clock ends in the middle of a pinch: a miss, like any clock that ran out
+    await until(t, at(2)); await until(t, `${ST}.state().left < 900`, 12000); await T.pinch(X, Y, 220, 60, 1300); await until(t, `${ST}.run().phase === 'tell'`, 12000); f = await cam(); ok(f.exact, 'the clock ends in the middle of a pinch: told at the start view'); await T.up(); await sleep(120); ok((await cam()).ph === 'tell', 'and lifting both skips nothing'); rec = await recOf(t); ok(rec.a.length === 3 && told(rec, set, 2).late, 'and it is a miss for the server, by the clock'); await quick(t, 3); await play(t, set, 3); await quick(t, 4);
+    // the page goes away in the middle of one, and is back; then a refresh
+    await until(t, at(4)); await sleep(100); await T.pinch(X, Y, 200, 90, 120); a = await cam(); await t.p.evaluate("window.dispatchEvent(new Event('blur')); window.dispatchEvent(new Event('pagehide'))"); await T.cancel(); await sleep(350); f = await cam(); ok(Math.abs(Math.log(f.k / a.k)) < 0.35 && f.ph === 'q', `the page goes away in the middle of a pinch: it ends there (${a.k.toFixed(2)}, ${f.k.toFixed(2)})`);
+    await reload(t); await until(t, at(4), 20000); await sleep(100); f = await cam(); ok(f.exact && !f.hint && await apart(t, 10000) < 700, 'a refresh: the question goes on, its clock ran on, the globe is at its start, no hint any more'); await tap(t, '.bl-choice', rightOf(set, 4)); await until(t, `${ST}.run().phase === 'tell'`, 12000); rec = await recOf(t); ok(told(rec, set, 4).ok, 'and its answer counts'); await T.close(); await t.close();
   },
   async slow() {
     const t = await phone('w'); await open(t); await until(t, `!!${ST}.usa()`, 40000); await t.p.setRequestInterception(true); t.p.on('request', async r => { if (/\/api\/daily$/.test(r.url())) await sleep(1500); r.continue().catch(() => {}); }); await t.cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 400, downloadThroughput: 50_000, uploadThroughput: 50_000 });
