@@ -20,7 +20,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { planned } from './kit/planned.mjs';
 import { settle, frames } from './kit/settle.mjs';   // (NO FLAT WAITS — the cloud's red, Dec 22)
 import { BOOT_WAIT_MS } from './kit/harness.mjs';
-planned('e2e-prism', 92, () => checks.length, { part: !!process.env.N || !!process.env.FAST || !!process.env.PERF_ONLY || !!process.env.RUSH || !!process.env.SHOTS });   // (BUG HUNT, Dec 22: an early end is a failure; + 4 when the slow song could be judged and a player called the winner)
+import { songGate } from './kit/song-gate.mjs';
+planned('e2e-prism', 94, () => checks.length, { part: !!process.env.N || !!process.env.FAST || !!process.env.PERF_ONLY || !!process.env.RUSH || !!process.env.SHOTS });   // (BUG HUNT, Dec 22: an early end is a failure; + 4 when the slow song could be judged and a player called the winner)
 
 const BROWSER = process.argv[2];
 const OUT = (process.argv[3] || './shots-prism').replace(/\/?$/, '/');
@@ -298,7 +299,7 @@ async function soundChecks() {
   // sounds as soon as what has arrived covers this moment + 1 s (synced-songs.js). Counted in LOOKS (one every 50 ms), not in time: a frozen page takes none
   await B.evaluate(async () => {
     const f = await import('/js/firebase.js'), ss = await import('/js/audio/synced-songs.js');
-    const w = window.__slow = { looks: 0, screen: null, t0: null, go: null, covered: null, sounds: null };
+    const w = window.__slow = { looks: 0, screen: null, t0: null, go: null, covered: null, sounds: null, piece: null, whole: null };
     const t = setInterval(() => {
       const g = window.__arcade.state.game;
       if (!g || g.id !== 'prism' || g.settings.mode !== 'rush' || !window.__prism || !window.__prism.clock()) return;
@@ -312,9 +313,10 @@ async function soundChecks() {
       const ahead = from + (fl.n - 2048) / 14000 - pos;                            // (seconds of song in hand past this moment: 112 kbps)
       if (w.go === null && g.phase === 'play') w.go = w.looks;
       if (w.covered === null && pos > 0 && fl.n > 12_000 && ahead >= 1.3) w.covered = w.looks;   // (the song is due + in hand, a margin over the app's own 1 s)
-      if (w.sounds === null && window.__prism.audio().slots.some(x => x.gain > 0.05 && x.id === g.songs[0])) w.sounds = w.looks;
+      if (w.sounds === null && window.__prism.audio().slots.some(x => x.gain > 0.05 && x.id === g.songs[0])) { w.sounds = w.looks; w.piece = Number((window.__prism.audio().parts[0] || '@0').split('@')[1]); }
       w.ahead = +ahead.toFixed(2);
-      if (w.go !== null && w.sounds !== null) clearInterval(t);
+      if (w.sounds !== null && window.__prism.audio().decoded.length) w.whole = +pos.toFixed(2);   // (the song's place as the whole of it is there)
+      if (w.go !== null && w.whole !== null) clearInterval(t);
     }, 50);
   });
   await h.evaluate(() => import('/js/host.js').then(m => m.startGame('prism', { mode: 'rush' })));
@@ -342,19 +344,25 @@ async function soundChecks() {
   if (judged) ok(atGo.parts.length === 1 || atGo.swaps > 0, `QUICK START: it plays from a first slice while the rest streams in (${JSON.stringify({ parts: atGo.parts, decoded: atGo.decoded, swaps: atGo.swaps })})`);
   const b0 = atGo.beat;
   ok(b0 && b0.set === 'day' && b0.id === gD.songs[0] && (b0.origin != null || !judged), `THE HEARD BEAT: the night phone's lights follow the day song's sounding voice (${b0 && b0.title}, pos ${b0 && b0.pos.toFixed(2)} s, lead ${b0 && Math.round(b0.lead * 1000)} ms, unreported ${b0 && Math.round(b0.unreported * 1000)} ms)`);
-  // the swap: the throttle lifted — the rest arrives, the voice takes the whole song on one sample (one voice for the song throughout, no re-place)
+  // the hand-over: the throttle lifted — the rest arrives and the whole song takes over: on one sample while the piece in hand still sounds; if that piece ran dry
+  // first (the cloud, Dec 26: 4.7 s in hand at 4.22 s, the rest a moment later) the voice starts again from the whole song, by the player's own rule. Which one is
+  // the line's doing, so here only: whole, one voice, no re-place, and no swap ONLY if the piece was at its end. Each of the two is asked for itself below (the gate)
   await B.emulateNetworkConditions(null);
-  let maxVoices = 0, swapped = null;
-  for (let k = 0; k < 240 && !swapped; k++) {
+  let maxVoices = 0, whole = null;
+  for (let k = 0; k < 240 && !whole; k++) {
     const a = await P(B, 'window.__prism.audio()');
     maxVoices = Math.max(maxVoices, a.slots.filter(x => x.i === 0).length);
-    if (a.decoded.length && !a.parts.length && a.swaps > 0) swapped = a;
+    if (a.decoded.length && !a.parts.length && a.slots.some(x => x.i === 0 && x.gain > 0.05)) whole = a;
     else await sleep(250);
   }
-  ok((!!swapped || !judged) && maxVoices <= 1 && (!swapped || swapped.restarts === 0), `QUICK START: the slice → the whole song on one sample (${swapped ? `${swapped.swaps} swap(s), ${swapped.restarts} re-place(s)` : 'no swap'}; at most ${maxVoices} voice for the song — no double play)`);
+  const line = await P(B, 'window.__slow'), dry = line.whole !== null && line.whole > line.piece - 0.6;
+  ok(!judged || (whole && maxVoices <= 1 && whole.restarts === 0 && (whole.swaps > 0 || dry)), `QUICK START: the slice → the whole song (${whole ? `${whole.swaps} swap(s), ${whole.restarts} re-place(s)` : 'it never took over'}; the first piece ended at ${line.piece} s, the whole song was there at ${line.whole} s; at most ${maxVoices} voice for the song — no double play)`);
   // the heard beat sits where the room's clock puts it (no jump between the server clock + the voice's own)
   const hb = await P(B, `(async () => { const f = await import('/js/firebase.js'); const L = await import('/js/games/prism/logic.js'); const g = window.__arcade.state.game; const b = window.__prism.beat(); const s = L.songAt(g, f.serverNow()); return { pos: b.pos, srv: (f.serverNow() - s.start) / 1000 + b.cue - b.unreported - b.lead }; })()`);
   ok(Math.abs(hb.pos - hb.srv) < 0.06, `THE HEARD BEAT: the voice's clock and the room's clock agree (${Math.round((hb.pos - hb.srv) * 1000)} ms)`);
+  const inHand = await songGate(B, { id: gD.songs[0], first: 36, dry: false }), ranDry = await songGate(B, { id: gD.songs[0], first: 5, dry: true });
+  ok(!inHand.why && inHand.swaps > inHand.swaps0 && inHand.silent === 0 && inHand.most === 1 && inHand.voices === 1 && !inHand.restarts && !inHand.failures && Math.abs(inHand.off) < 0.06, `QUICK START: a piece still sounding → the whole song on one sample (a swap, never a silence, never two voices) (${JSON.stringify(inHand)})`);
+  ok(!ranDry.why && ranDry.swaps === ranDry.swaps0 && ranDry.silent > 0 && ranDry.most === 1 && ranDry.voices === 1 && !ranDry.restarts && !ranDry.failures && Math.abs(ranDry.off) < 0.06, `QUICK START: a piece run dry → the voice starts again from the whole song, at the room's place (${JSON.stringify(ranDry)})`);
   await cleanText(B, 'the day song on a night phone');
   await shot(B, 'pd-5a-day-song-night-phone');
   // back: the looks as before (night), the room
