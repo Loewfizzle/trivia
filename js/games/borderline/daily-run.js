@@ -23,6 +23,8 @@ import { FIND_AT } from './steps.js';
 export const GAME_ID = 'borderline';
 /** THE DAILY'S VIEW, ONE SWITCH (Ben, Dec 26): the wider view (camera.js#WIDE) and the names that keep off what was offered and off the asked state (names.js, pick-spot.js). false = the daily as it was before them; the deals know the names of both (api/_lib/borderline-near.js) */
 export const DAILY_VIEW = true;
+/** … AND ITS FINGERS, ANOTHER ONE (Ben, Dec 26): the start view of the middle, pinch and drag in a country's question, the hint (camera.js#WIDE, hand.js, hint.js). false = the daily as it was that morning (camera.js#WIDE_WAS: 30 / 12 pt, 2,600 km, its ring) */
+export const DAILY_FINGERS = true;
 const FONT = 'https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700;800&display=swap', NO_LINE = 'No signal. Your score is safe, still sending it.';
 // (the tests' hook: a local emulator page alone)
 const TEST = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '');
@@ -64,7 +66,7 @@ export function finishedEnd(host, r, { onBack }) {
   const day = r.day, look = lookOfDay(day), E = r.run, why = gatedWhy(todayNow(), GAME_ID), rec = why === 'held' ? BEING_CHECKED : why === 'rejected' ? NOT_COUNTED : why ? COUNTS_FROM_TOMORROW : '', send = sharer(E, day), vv = globalThis.visualViewport;
   if (!document.querySelector('link[data-bl-font]')) document.head.append(h('link', { rel: 'stylesheet', href: FONT, 'data-bl-font': '1' }));
   const size = () => { const v = seenHeight({ layer: host.offsetHeight, inner: innerHeight, visual: vv ? vv.height * (vv.scale || 1) : NaN }); host.style.maxHeight = v ? `${v}px` : ''; };
-  size(); addEventListener('resize', size); const stage = createStage(host, { look, wider: DAILY_VIEW, aside: DAILY_VIEW, paintOn: host.closest('.sh') || host, ended: E, endLine: e => endLineOf(e.right, day), onShare: send, onHome: () => onBack() }); if (rec) stage.hud().last.rec.textContent = rec; if (TEST) window.__borderlineSheet = { stage };
+  size(); addEventListener('resize', size); const stage = createStage(host, { look, wider: DAILY_VIEW, aside: DAILY_VIEW, fingers: DAILY_FINGERS, paintOn: host.closest('.sh') || host, ended: E, endLine: e => endLineOf(e.right, day), onShare: send, onHome: () => onBack() }); if (rec) stage.hud().last.rec.textContent = rec; if (TEST) window.__borderlineSheet = { stage };
   return { close() { removeEventListener('resize', size); stage.dispose(); if (TEST) delete window.__borderlineSheet; } };
 }
 
@@ -78,7 +80,7 @@ export function createView() {
     try { sfx = pageSfx(); } catch { sfx = null; }
     foot = keepFoot(host); vars = Object.keys(cssOf(look));
     const source = createSource(ctx.judge, { alive: () => !gone, onRefused: c => { fail.textContent = WHY[c] || 'The questions couldn’t load. Try again.'; }, onDone: () => finish() });
-    stage = createStage(host, { look, wider: DAILY_VIEW, aside: DAILY_VIEW, paintOn: body, source, sound: sfx ? createSound(sfx) : null, goesOn: !!(before || (t && t.started && t.started[GAME_ID])), count: () => source.here(), endLine: E => { send = send || sharer(E, day); return endLineOf(E.right, day); }, onShare: () => send && send(), onGold: (on, l) => { body.classList.toggle('bl-gold', on); if (foot) foot.paint((on ? l.b : l.a).ink); }, onHome: stamp => { if (ctx.onBack) ctx.onBack(!!stamp); } });
+    stage = createStage(host, { look, wider: DAILY_VIEW, aside: DAILY_VIEW, fingers: DAILY_FINGERS, paintOn: body, source, sound: sfx ? createSound(sfx) : null, goesOn: !!(before || (t && t.started && t.started[GAME_ID])), count: () => source.here(), endLine: E => { send = send || sharer(E, day); return endLineOf(E.right, day); }, onShare: () => send && send(), onGold: (on, l) => { body.classList.toggle('bl-gold', on); if (foot) foot.paint((on ? l.b : l.a).ink); }, onHome: stamp => { if (ctx.onBack) ctx.onBack(!!stamp); } });
     foot.paint(look.a.ink); body.classList.add('bl-day'); stage.el.append(fail); if (TEST) window.__borderlineDaily = { stage, day: () => day, finish: () => score };
   }
   /** the run is over: its score is the server's, from its own record */
