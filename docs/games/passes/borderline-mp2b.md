@@ -32,7 +32,22 @@ Named, not built: "your pick INDIANA" can stand on a neighbouring state while th
 ## Budgets
 BORDERLINE's own line 558 to 562 KB (the tags' places, the late crown). The boot's limits: untouched.
 
+## Proof
+- The server's judge: 10 unit tests, 10 on the emulators (2 and 8 players, a tie, a leaver, a silent one, idle phones, a tampered result, a round of ten, reported twice, the switch off).
+- Real browsers on the emulators: the match `next` 20/20, `fast`, `full` with eight, `ten`, `solo`; the smoke test; harbor's cartridge, neon, trivision, trionce, billboard, room, tapfit 112/112; the end checks 31/31; the tags on 16,216 rows.
+- The page slowed six times: 0 of 283 frames show the winner before the crown.
+- The daily: 56/56, live 46/46, its server tests; `borderline-daily-same.mjs` against 02697174: 60 of 60 days the same, 18,484 names.
+- The new unit tests on one core: 44/44.
+
+## Not tested
+A real iPhone. More than one real network. The live site itself (only the cloud's own checks).
+
+## OPEN FOR BEN
+1. With the next RE-PUBLISH: a host may no longer clear the answers of a running BORDERLINE match (a copy of OVERCLOCK's rule).
+2. MULTIPLAYER 2A's two questions stay open.
+
 ## Traps
+- `borderline-end-checks.mjs`: ten pages at once are slower than the winner's 2.5 s; what must happen before him runs alone.
 - `phase === 'end'` comes before the number stands: a test that reads the score waits for `.is-counting` to go.
 - `e2e-borderline-live.mjs` starts its own server on 5274 unless `--port` says otherwise.
 - A state's outline has hundreds of corners: ask its box first (`picks.js`, `on`), or a slow phone stops for a moment when the tags come.
