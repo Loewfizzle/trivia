@@ -47,7 +47,7 @@ rooms/{CODE}/                                                ← CODE = the room
   meta/used/trivia/{qHash}: true                                ← host; trivia questions any match in this room has banked
   pulse/{matchId}/{uid}: { k: songIndex, ready, s, c, mc, p, g, o, m, n, e, er, at }  ← PULSE, own, current song only
   bl/{matchId}/{k}/{uid}: true                    ← BORDERLINE: "locked in", own, step k (0–15) only while it is on; `ready/{uid}` before the first one (their maps are here). Only
-                                                    in ONE write with the pick itself: seal/{CODE}/bl/{matchId}/{k}/{uid} = { a: 0–3 | -1 | 'MN,,CA,,', at = now } — once, the host reads after game/unseal/bl
+                                                    in ONE write with the pick itself: seal/{CODE}/bl/{matchId}/{k}/{uid} = { a: 0–3 | -1 | 'MN,,CA,,', at = now } — a CHANGE (Dec 26; k ≠ 10, while the question is open) writes the seal alone; the host reads after game/unseal/bl
 seal/{CODE}/{node}/{matchId}/{key}/{uid}   ← THE SEAL (APP FIXES — Grok 4.1; games/kit/seal.js): a round's SECRETS out of rooms/.
   node lies / votes (BLUFF: { t, at } / { k, like?, at }) · answers (SIGNAL: { c, at }) · oc (OVERCLOCK: { w?, o?, g?, rw?, at }).
   Read: the owner; the HOST the whole {key} only once rooms/{CODE}/game/unseal/{node} === key ("pencils down" — the director
@@ -714,7 +714,7 @@ ending is not a cause (a seat reads its room by its `players` node). No rules ch
 ```
 game: { id: 'borderline', matchId, settings: { what: 'full' | 'world' | 'africa' | 'asia' | 'europe' | 'americas' }, participants, names, seed, look, keys: { c: 'five country keys', s: 'five states' ('' = countries only) }, laps, round? (a continent's round in this room),
         phase: ready | play | last | final, phaseStartAt, k (0–15; countries only: 0–9), ck: String(k),
-        ta (when the step before is told), at (when this one opens), ends (when its clock is out), ca (when it closed), last: uid | null (still placing, all others in),
+        ta (when the step before is told), at (when this one opens), ends (when its clock is out), ca (when it closed), allIn: when the last player who is here was in | null (Dec 26: the last chance to change, 1.5 s from there; never on the five states; never moved, out with the answer), last: uid | null (still placing, all others in),
         unseal: { bl: String(k) }, res/{k}/{uid}: { a (what), r (right: 0|1, or '10110' for the five states), ms }, tms/{k}: [at, ends] (MP-2B: when step k was open, for the server's own grading), fa, endAt }        every time = the server's
 solo: { id, matchId, settings, participants, mode: 'solo', phase: 'solo', phaseStartAt }      ← never `final`
 ```
