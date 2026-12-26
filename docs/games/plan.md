@@ -2675,6 +2675,14 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **The capital question goes out only a little:** it is memory, not looking.
 - **On THE FIVE STATES the name of your wrong pick never lies on the asked state.**
 - **ORDER** (replaces the one above): this (THE VIEW) · THE ANSWER · THE 50 STATES (the last pass).
+- **THE ANSWER (Ben, Dec 26), what is left from the first real match:**
+- **In a MATCH the answer can be changed until everybody is in.** Solo, STUDY and the daily keep "one tap is the answer"; on the five states LOCK IN stays final.
+- **A phone whose line dies says so and comes back by itself.**
+- **Solo's end and STUDY's finish get the same buttons at the bottom as every other game:** one big solid bar, the quiet link under it.
+- **A match of two pays the one who stays as soon as the other gave one real answer,** as in the other games.
+- **A host may no longer delete a running match's sealed answers** (a copy of OVERCLOCK's rule).
+- **The question stays readable while you wait** (the waiting line gets a place of its own), and **a very thin country gets the ring too** (Gambia; the daily as well: drawing only).
+- **ORDER** (replaces the one above): this (THE ANSWER) · THE 50 STATES (the last pass).
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
