@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LEFT, NOWHERE, LEAST, REACH, SIZES, WON, contrast, donePose, footed, gridOf, leftOut, lettersOn, midPose, nameOn, onPage, tapped, wayTrip, wideOf, wonOf } from '../js/games/borderline/study-map.js';
+import { LEFT, NOWHERE, LEAST, REACH, SIZES, WON, contrast, donePose, footed, gridOf, leftOut, lettersOn, midPose, nameOn, onPage, tapped, wayTrip, wideOf, wonBy, wonOf, LOW } from '../js/games/borderline/study-map.js';
 import { restPose, FRAME } from '../js/games/borderline/continent.js';
 import { askPose, stopPose, eyeOf, spot, dirOf, between } from '../js/games/borderline/camera.js';
 import { landOf } from '../js/games/borderline/choices.js';
@@ -39,9 +39,11 @@ test('THE WAY to the next country: both stand on the page at its widest point, a
   assert.ok(FRAME.europe.stay); assert.deepEqual(Object.values(WAY.near), [600, 0, 1020]);
 });
 
-test('THE LETTERS on a won country read in all six looks and both halves (4.5 : 1); the shader\'s share of the colour is this file\'s', () => {
-  for (const l of LOOKS) for (const half of [l.a, l.b]) { const c = wonOf(half), t = lettersOn(c), v = [1, 3, 5].map(i => parseInt(t.slice(i, i + 2), 16) / 255); assert.ok(contrast(v, c) >= 4.5, `${l.id}: ${contrast(v, c).toFixed(2)}`); }
-  assert.ok(readFileSync(at('js/games/borderline/glsl.js'), 'utf8').includes(`uHot, ${WON}`), 'glsl.js draws the same share');
+test('THE LETTERS on a won country read in all six looks and both halves (4.5 : 1); three looks paint the answer\'s own colour, darker, three mix it with the land; a capital\'s question sets all of them back to a fifth', () => {
+  for (const l of LOOKS) for (const half of ['a', 'b']) { const c = wonOf(l, half), t = lettersOn(c), v = [1, 3, 5].map(i => parseInt(t.slice(i, i + 2), 16) / 255); assert.ok(contrast(v, c) >= 4.5, `${l.id}: ${contrast(v, c).toFixed(2)}`); }
+  assert.ok(readFileSync(at('js/games/borderline/glsl.js'), 'utf8').includes('mix(ground, uHot * uWon.y, uWon.x)'), 'glsl.js draws what this file says');
+  const hex = id => `#${wonOf(LOOKS.find(l => l.id === id)).map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`, near = (a, b) => [1, 3, 5].forEach(i => assert.ok(Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)) <= 2, `${a} is not ${b}`));
+  near(hex('hologram'), '#8bb21d'); near(hex('candy'), '#b2a92b'); near(hex('aurora'), '#b2377b'); for (const l of LOOKS) { const own = ['hologram', 'candy', 'aurora'].includes(l.id); assert.deepEqual(wonBy(l), own ? [1, 0.7] : [WON, 1], l.id); const [k, by] = wonBy(l, 1); assert.ok(Math.abs(k - LOW) < 1e-9 && by === 1 && LOW === 0.2, l.id); }
 });
 
 test('THE NAMES of the whole continent: 12 pt or more, every one whole on its own land, none over another; a finger finds the nearest middle, else the land, else nothing', () => {

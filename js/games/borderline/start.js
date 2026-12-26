@@ -9,7 +9,7 @@ import { begun, doneWith, sizeOf } from './study.js';
 export const SHUT = 200, FRESH = 350;
 export const SMALL = 'Each round: 5 countries and their capitals. Some are left out, like South Africa with its three capitals.';
 export const STUDY = 'Study: every country until you know it. No clock.', AGAIN = ['Start over', 'Tap again to start over'];
-/** createStart(opener (hud.js's `.bl-open`), start (its START button), { what() → the choice, onPick(choice), onBack, tap() (a sound), study: { on() → is it STUDY, rec(id) → a continent's record, set(on), over(id) } }) → { open(on), paint(), fresh(), get listing } */
+/** createStart(opener (hud.js's `.bl-open`), start (its START button), { what() → the choice, onPick(choice), onBack, tap() (a sound), study: { on() → is it STUDY, rec(id) → a continent's record, set(on), over(id) } }) → { open(on), paint(), fresh(), sure() → may it start (a finished map is wiped by the second tap only), get listing } */
 export function createStart(opener, start, { what, onPick, onBack, study, tap = () => {} }) {
   let on = false, since = 0, sure = false; const ok = f => e => { e.stopPropagation(); if (performance.now() - since < FRESH) return; tap(); f(e); };
   const rows = LIST.map(c => h('button.bl-pickrow', { type: 'button', role: 'radio', dataset: { what: c.id }, onclick: ok(() => { const same = what() === c; sure = false; if (!same) onPick(c); if (c.code) paint(); else open(false); }) }, h('b', c.name), h('span', sizeLine(c))));
@@ -20,11 +20,12 @@ export function createStart(opener, start, { what, onPick, onBack, study, tap = 
   opener.classList.add('has-list'); start.before(list); start.after(back, line);
   function paint() {
     const c = what(), all = !!c.code && study.on(), S = all ? study.rec(c.id) : null, done = all && doneWith(S), going = all && !done && begun(S), n = c.count;
-    start.textContent = done ? 'START OVER' : going ? 'GO ON' : 'START'; far.textContent = !all ? '' : done ? `all ${n} done` : going ? `${S.won.length} of ${sizeOf(S)}` : `Study all ${n}`; dot.hidden = !all; line.classList.toggle('is-far', all);
+    opener.classList.toggle('is-finished', done); start.classList.toggle('is-sure', done && sure); start.textContent = done ? (sure ? 'TAP AGAIN TO START OVER' : 'START OVER') : going ? 'GO ON' : 'START'; far.textContent = !all ? '' : done ? `all ${n} done` : going ? `${S.won.length} of ${sizeOf(S)}` : `Study all ${n}`; dot.hidden = !all; line.classList.toggle('is-far', all);
     both.toggleAttribute('data-off', !c.code); how.forEach((b, i) => { b.setAttribute('aria-checked', String(all === !!i)); b.classList.toggle('is-cur', all === !!i); if (!c.code) b.setAttribute('tabindex', '-1'); else b.removeAttribute('tabindex'); }); if (c.code) how[1].textContent = `STUDY ALL ${n}`;
     small.textContent = all ? STUDY : SMALL; small.hidden = going; over.hidden = !going; over.textContent = AGAIN[sure ? 1 : 0];
     name.textContent = c.name; more.textContent = on ? 'Close' : 'Change \u203a'; line.setAttribute('aria-label', `${c.name}. ${all ? `${far.textContent}. ` : ''}${on ? 'Close the list' : 'Change what you play'}`); rows.forEach((b, i) => { b.classList.toggle('is-cur', LIST[i] === c); b.setAttribute('aria-checked', String(LIST[i] === c)); }); }
   function open(v) { on = !!v; sure = false; opener.classList.toggle('is-listing', on); list.toggleAttribute('inert', !on); list.setAttribute('aria-hidden', String(!on)); line.setAttribute('aria-expanded', String(on)); paint(); }
   paint();
-  return { open, paint, fresh() { since = performance.now(); }, get listing() { return on; }, el: list, line, back };
+  const finished = () => { const c = what(); return !!c.code && study.on() && doneWith(study.rec(c.id)); };
+  return { open, paint, sure() { if (!finished() || sure) { sure = false; return true; } sure = true; paint(); return false; }, fresh() { since = performance.now(); }, get listing() { return on; }, el: list, line, back };
 }

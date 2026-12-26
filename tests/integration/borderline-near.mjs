@@ -1,4 +1,4 @@
-// BORDERLINE — which neighbours' names each country's reveal writes on the map, read off the REAL page at three phone sizes (the lab, on this PC). Its list of the ones that do not share a
+// BORDERLINE â€” which neighbours' names each country's reveal writes on the map, read off the REAL page at three phone sizes (the lab, on this PC). Its list of the ones that do not share a
 // border = api/_lib/borderline-near.js (docs/borderline.md "THE DAILY"). Run it after a change to names.js or to the country list:
 //   node scripts/serve.mjs 5273   +   node tests/integration/borderline-near.mjs "<browser>" <out.json> [http://localhost:5273]
 import puppeteer from './kit/puppeteer.mjs';
@@ -8,7 +8,7 @@ const b = await puppeteer.launch({ executablePath: process.argv[2], headless: tr
 const out = {};
 for (const [w, h] of [[390, 844], [430, 932], [375, 667]]) {
   const p = await b.newPage(); await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  await p.goto(`${process.argv[4] || 'http://localhost:5273'}/borderline-lab.html?stops=1&part=world&sound=0&tier=0&seed=near`, { waitUntil: 'domcontentloaded' });
+  await p.goto(`${process.argv[4] || 'http://localhost:5273'}/borderline-lab.html?stops=1&part=world&sound=0&tier=0&seed=near&aside=0`, { waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => document.body.dataset.ready === '1', { timeout: 60000 });
   for (const s of STOPS) {
     const r = await p.evaluate(async k => { const S = window.__bl; await S.visit(k); S.go(0); if (!S.until('q', 0)) return null; S.play(1200); const n = S.names(); return n && n.out ? n.out.near.flat().filter(Boolean).map(x => x.name) : null; }, s.key).catch(e => String(e).slice(0, 80));

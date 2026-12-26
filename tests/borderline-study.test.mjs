@@ -32,11 +32,11 @@ test('two hundred runs of every continent, by players who know nothing, 45 %, 80
 });
 
 test('the order: easy to hard by the continent\'s own five levels; two neighbours one after the other only where a level has nobody else', () => {
-  let all = 0, bad = 0; for (const id of LANDS) for (let i = 0; i < 100; i++) {
+  let all = 0, bad = 0; const firsts = {}; for (const id of LANDS) for (let i = 0; i < 100; i++) {
     const o = orderFor(id, rng(`o ${id} ${i}`)), L = landOf(id).levels; assert.equal(new Set(o).size, landOf(id).all.length); let at = 0; for (const l of L) { assert.deepEqual(new Set(o.slice(at, at + l.length)), new Set(l.map(s => s.key)), id); at += l.length; }
-    all++; if (o.some((k, j) => j && touch(o[j - 1], k))) bad++;
+    all++; if (o.some((k, j) => j && touch(o[j - 1], k))) bad++; (firsts[id] ||= {})[o[0]] = (firsts[id][o[0]] || 0) + 1;
   }
-  assert.ok(bad <= all * 0.02, `${bad} of ${all} orders have two neighbours in a row`);
+  assert.ok(bad <= all * 0.02, `${bad} of ${all} orders have two neighbours in a row`); for (const id of LANDS) { const f = Object.values(firsts[id]); assert.ok(f.length >= 5 && Math.max(...f) <= 50, `${id}: everybody of the first level opens it now and then (${JSON.stringify(firsts[id])})`); }
 });
 
 test('a miss: five others first, or a place or two later where it would stand beside a neighbour; fewer left: after all of them; the last one at once', () => {

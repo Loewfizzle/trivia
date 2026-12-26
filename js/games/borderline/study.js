@@ -8,14 +8,14 @@ import { stopFor, shuffled } from './questions.js';
 
 export const VERSION = 1;
 /** a missed one comes back after so many others (or a place or two later, where it would stand beside a neighbour); fewer left: after all of them */
-export const BACK = 5, LATER = 2;
+export const BACK = 5, LATER = 2, DEALS = 160;
 const near = (a, b) => !!a && !!b && TOUCH[a].split(' ').includes(b);
 
-/** THE ORDER: the continent's own five levels, easy to hard, mixed inside each; no two neighbours one after the other, as far as that goes (the one with the most neighbours still to come goes first where it can) */
+/** THE ORDER: the continent's own five levels, easy to hard, mixed inside each; no two neighbours one after the other, as far as that goes; who comes next is chance alone among those that fit (an order that runs into a corner is dealt again) */
 export function orderFor(id, r) {
   let best = null; const levels = landOf(id).levels.map(l => l.map(s => s.key));
-  for (let go = 0; go < 40; go++) {
-    const out = []; let bad = 0; for (const l of levels) { const pool = shuffled(l, r); while (pool.length) { let k = pool.findIndex(x => !near(out.at(-1), x)); if (k < 0) { k = 0; bad++; } const ok = pool.filter(x => !near(out.at(-1), x)), many = x => pool.filter(y => near(x, y)).length; if (ok.length && pool.length <= 5) { ok.sort((a, b) => many(b) - many(a)); k = pool.indexOf(ok[0]); } out.push(pool.splice(k, 1)[0]); } }
+  for (let go = 0; go < DEALS; go++) {
+    const out = []; let bad = 0; for (const l of levels) { const pool = shuffled(l, r); while (pool.length) { let k = pool.findIndex(x => !near(out.at(-1), x)); if (k < 0) { k = 0; bad++; } out.push(pool.splice(k, 1)[0]); } }
     if (!best || bad < best.bad) best = { bad, out }; if (!bad) break;
   }
   return best.out;

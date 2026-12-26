@@ -17,12 +17,14 @@ export const leftOut = (id, world) => new Set(LEFT[id].split(' ').map(c => (worl
 
 /** THE REST OF THE WORLD steps back so far toward the sea (0 … 1; a left-out country = 1): or a country still to come looks like one next door that never will */
 export const AWAY = 0.45;
-/** THE FOUR LOOKS: a won country is this much of the answer's colour over its land, flat (glsl.js says the same number) · it settles in so long (ms), in the first moment of the way out */
-export const WON = 0.45, SETTLE = 350;
+/** A WON COUNTRY is flat: this much of the answer's colour over its land, or (look.js `won`) the answer's colour alone at that brightness · while a CAPITAL is asked the won ones step back to so much of it (`LOW`), or they outshine the asked one · it settles in so long (ms), in the first moment of the way out */
+export const WON = 0.45, LOW = 0.2, SETTLE = 350;
+/** what the shader mixes: [how much of the answer's colour, how bright that is], `low` 0 … 1 = how far they have stepped back */
+export const wonBy = (look, low = 0) => { const a = look.won ? 1 : WON, b = look.won || 1; return [a + (LOW - a) * low, b + (1 - b) * low]; };
 const line = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), light = c => 0.2126 * line(c[0]) + 0.7152 * line(c[1]) + 0.0722 * line(c[2]), hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) / 255);
 export const contrast = (a, b) => { const x = light(a), y = light(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-/** the won colour of a look's half (0 … 1 each) · the letters that stand on it: white or nearly black, whichever reads better */
-export const wonOf = half => { const a = hex(half.land), b = hex(half.hot); return a.map((v, i) => v + (b[i] - v) * WON); };
+/** the won colour of a look's half `h` ('a', 'b') (0 … 1 each) · the letters that stand on it: white or nearly black, whichever reads better */
+export const wonOf = (look, h = 'a') => { const a = hex(look[h].land), b = hex(look[h].hot), [k, by] = wonBy(look); return a.map((v, i) => v + (b[i] * by - v) * k); };
 export const lettersOn = c => LETTERS.reduce((a, b) => (contrast(hex(b), c) > contrast(hex(a), c) ? b : a));
 
 // ---- THE WAYS (study.js#WAY has their times). `m` = { c: its middle, r: how big (radians) }

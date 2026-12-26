@@ -7,27 +7,33 @@ import { tall } from './look.js';
 import { restPose } from './continent.js';
 import { SKIP_AFTER } from './stop.js';
 import { coming, doneWith, grow, longFor, newStudy, nextKey, placeFor, sizeOf, wayOf, OUT, WAVE } from './study.js';
-import { leftOut, midPose, wayTrip, donePose, footed, gridOf, nameOn, tapped, wonOf, lettersOn, SETTLE, AWAY } from './study-map.js';
+import { leftOut, midPose, wayTrip, donePose, footed, gridOf, nameOn, tapped, wonOf, wonBy, lettersOn, SETTLE, AWAY } from './study-map.js';
 import { landOf } from './choices.js';
 import { createDone } from './study-page.js';
 
-const D2R = Math.PI / 180, ROW2 = 2048;
+const D2R = Math.PI / 180, ROW2 = 2048, HALF = 1;      // (HALF: the outline's width that glsl.js draws at half its strength)
 /** the names of the whole continent go this long before the map moves again (ms) */
 const GO = 170;
+/** the count's pop (ms) · the line of a phone's first miss */
+export const POP = 200, FIRST = 'Outlined until you know it. Tap to go on';
 
-/** `o` = { book (study.js#studyBook), on() → the continent studied now (its id) or null, name(id) → what it is called, r() (chance), onAgain(), onBack() }. The stage calls `attach(X)` once: X = what it lends (stage.js: "STUDY") */
+/** `o` = { first() → is this the phone's first miss ever (asked once a miss: true once), book (study.js#studyBook), on() → the continent studied now (its id) or null, name(id) → what it is called, r() (chance), onAgain(), onBack() }. The stage calls `attach(X)` once: X = what it lends (stage.js: "STUDY") */
 export function createStudy(o) {
-  const { book } = o; let X = null, spare = null, id = null, idx = null, pix = null, onNow = false, go = null, told = 0, waveAt = 0, waveFrom = null, jobs = [], shownWay = '', pen = null;
+  const { book } = o; let X = null, spare = null, id = null, idx = null, pix = null, onNow = false, go = null, told = 0, waveAt = 0, waveFrom = null, jobs = [], shownWay = '', pen = null, low = 0, tuned = '', firstAt = -1;
   const wonL = new Float32Array(256), outL = new Float32Array(256), owedL = new Float32Array(256), won = new Set(), owed = new Set(), broad = new Map(), grids = new Map(), run = () => X.run();
   /** the record on the page: one that is through stands there until its study begins anew */
-  const rec = () => book.of(id), layer = h('div.bl-won', { 'aria-hidden': 'true' }), count = h('b.bl-count', { role: 'status', 'aria-live': 'off' }), done = createDone({ onAgain: () => { X.snd.quiet(); X.snd.play('tap'); o.onAgain(); }, onBack: () => { X.snd.play('tap'); o.onBack(); } });
+  const rec = () => book.of(id), layer = h('div.bl-won', { 'aria-hidden': 'true' }), num = h('span'), count = h('b.bl-count', { role: 'status', 'aria-live': 'off' }, num, h('span')), done = createDone({ onAgain: () => { X.snd.quiet(); X.snd.play('tap'); o.onAgain(); }, onBack: () => { X.snd.play('tap'); o.onBack(); } });
   /** the continent's countries, once: name → number, middle … */
   const lands = new Map(); function land(k) { if (lands.has(k)) return lands.get(k); const by = new Map(landOf(k).all.map(s => { const c = X.world().country(s.name); return [s.key, { ...s, id: c.id, v: dirOf(c.lon * D2R, c.lat * D2R) }]; })), L = { by, ids: new Map([...by.values()].map(s => [s.id, s])), left: leftOut(k, X.world()) }; lands.set(k, L); return L; }
   const idsOf = keys => keys.map(k => idx.by.get(k).id);
   /** what the map shows from now on: as the record stands */
   function stand() { const S = rec(); won.clear(); owed.clear(); for (const i of idsOf(S.won)) won.add(i); for (const i of idsOf(Object.keys(S.owed))) { owed.add(i); jobs.push(() => { X.globe().outside([i]); breadth(i); }); } tally(); }
   const breadth = i => { if (!broad.has(i)) { const H = X.world().home(X.world().countryOf(i).name); broad.set(i, H ? breadthOf(H.points, H.at) : 1); } return broad.get(i); };
-  const tally = () => { const S = rec(); count.textContent = `${S.won.length} of ${sizeOf(S)}`; };
+  const tally = () => { const S = rec(), n = String(S.won.length), more = !!id && tuned === id && Number(n) > Number(num.textContent); tuned = id; num.textContent = n; count.lastChild.textContent = ` of ${sizeOf(S)} known`; if (more && !X.calm && num.animate) num.animate([{ transform: 'none' }, { transform: 'scale(1.2)', offset: 0.4 }, { transform: 'none' }], { duration: POP, easing: 'ease-out' }); };      // (a country that has just been won: the number pops as it settles)
+  /** THE FIRST MISS on this phone, ever: what the outline means is said once, for as long as that reveal stands */
+  const words = () => { const r = run(); if (firstAt !== r.n && o.first && o.first()) firstAt = r.n; return firstAt === r.n ? FIRST : 'Tap to go on'; };
+  /** the capital's question is on (or on its way): the won ones and the owed outlines have stepped back; they come up again with the way out, together with the new one */
+  const back = r => (r.q === 1 && ['turn', 'ask', 'q', 'held', 'tell'].includes(r.phase)) || r.phase === 'turn' || (r.phase === 'drop' && !!r.stops[r.i].only);
 
   // ---- THE NAMES of the whole continent: which page shows whom (the globe's own picture, read once), where each name fits. Worked out in the quiet moments, a piece a frame; the last piece waits for nobody
   function pixels() {
@@ -46,7 +52,7 @@ export function createStudy(o) {
   let named = null;
   function names(end) {
     const Q = work(gridFor(end), 1e9), list = [...Q.names].filter(([i]) => won.has(i)); while (layer.children.length < list.length) layer.append(h('b')); [...layer.children].forEach((b, k) => { const n = list[k] && list[k][1]; b.textContent = n ? n.lines.join('\n') : ''; if (n) { b.style.fontSize = `${n.px}px`; b.style.transform = `translate(${n.x.toFixed(1)}px, ${n.y.toFixed(1)}px) translate(-50%, -50%)`; } });
-    const L = X.look(), c = wonOf(L.a); layer.style.color = lettersOn(c); named = end ? 'done' : 'whole'; layer.classList.add('is-on');
+    const L = X.look(), c = wonOf(L); layer.style.color = lettersOn(c); named = end ? 'done' : 'whole'; layer.classList.add('is-on');
   }
   const unname = () => { if (named) { named = null; layer.classList.remove('is-on'); } };
 
@@ -89,14 +95,16 @@ export function createStudy(o) {
     /** the page has another size */
     fit() { grids.clear(); pen = null; const P = run().phase; if (named) names(named === 'done'); if (P === 'home' || P === 'end') return { ...work(gridFor(true), 1e9).pose }; const s = run().stops[run().i]; if (onNow && run().q && ['ask', 'q', 'held'].includes(P)) own(s); return null; },
     wear() { if (named) names(named === 'done'); },
-    waits: () => { const r = run(); return r.phase === 'tell' && r.wait; }, miss: () => { const r = run(); return r.phase === 'tell' && !r.ok && !r.go; },
+    waits: () => { const r = run(); return r.phase === 'tell' && r.wait; }, miss: () => { const r = run(); return r.phase === 'tell' && !r.ok && !r.go ? words() : null; },
+    /** how a won country is painted now (glsl.js `uWon`) */
+    get won() { return wonBy(X.look(), smooth(low)); },
     /** ONE FRAME: the palette's own row (won, left out), the outlines of what is owed; the quiet work. The stage draws after it */
     frame(t, dt) {
       const r = run(), P = r.phase, L = X.palette(), G = X.globe(); if (onNow && P === 'look' && named && t - r.at > 1500 - GO) unname();
       const quiet = P === 'open' || P === 'q' || P === 'end' || (P === 'tell' && !r.ok); if (quiet) { if (jobs.length) jobs.shift()(); else { const Q = [...grids.values()].find(q => q.job); if (Q) work(Q, 1); } }
-      const asked = onNow && (['drop', 'ask', 'q', 'held', 'tell', 'turn'].includes(P) || (P === 'look' && wayOf(r) === 'first')) ? (X.world().country(r.stops[r.i].name) || {}).id : 0, pose = X.pose(), f = X.view().h / 2 / Math.tan(pose.fov / 2) / pose.dist, away = onNow && !(P === 'spin' && wayOf(r) === 'first') ? AWAY : 0, k = X.calm ? 1 : 1 - Math.exp(-dt / 0.12), by = X.calm ? 1 : dt * 1000 / SETTLE; let any = false, some = false;
+      const asked = onNow && (['drop', 'ask', 'q', 'held', 'tell', 'turn'].includes(P) || (P === 'look' && wayOf(r) === 'first')) ? (X.world().country(r.stops[r.i].name) || {}).id : 0, pose = X.pose(), f = X.view().h / 2 / Math.tan(pose.fov / 2) / pose.dist, away = onNow && !(P === 'spin' && wayOf(r) === 'first') ? AWAY : 0, k = X.calm ? 1 : 1 - Math.exp(-dt / 0.12), by = X.calm ? 1 : dt * 1000 / SETTLE, dim = onNow && back(r); let any = false, some = false; low = dim ? Math.min(1, low + by) : Math.max(0, low - by);
       if (idx) for (let i = 1; i < 256; i++) {
-        const w = onNow && won.has(i) && i !== asked ? 1 : 0, u = onNow && idx.left.has(i) ? 1 : idx.ids.has(i) ? 0 : away, e = onNow && owed.has(i) && i !== asked ? (breadth(i) * f < NARROW ? EDGE.thin : EDGE.wide) / 5 : 0; if (!w && !u && !e && !wonL[i] && !outL[i] && !owedL[i]) continue;
+        const w = onNow && won.has(i) && i !== asked ? 1 : 0, u = onNow && idx.left.has(i) ? 1 : idx.ids.has(i) ? 0 : away, e = onNow && owed.has(i) && i !== asked ? (dim ? HALF : breadth(i) * f < NARROW ? EDGE.thin : EDGE.wide) / 5 : 0; if (!w && !u && !e && !wonL[i] && !outL[i] && !owedL[i]) continue;
         wonL[i] = w > wonL[i] ? Math.min(1, wonL[i] + by) : Math.max(w, wonL[i] - by); outL[i] += (u - outL[i]) * k; if (Math.abs(u - outL[i]) < 0.004) outL[i] = u; owedL[i] += (e - owedL[i]) * k; if (Math.abs(e - owedL[i]) < 0.004) owedL[i] = e; some = some || wonL[i] > 0 || outL[i] > 0;
         for (const [at, v] of [[ROW2 + i * 4, smooth(wonL[i])], [ROW2 + i * 4 + 1, outL[i]], [i * 4 + 3, owedL[i]]]) { const b = Math.round(v * 255); if (L[at] !== b) { L[at] = b; any = true; } }
       }

@@ -48,6 +48,9 @@
 .bl-open.has-list { --w: min(100% - 32px, 400px); } .bl-open.has-list .bl-start { left: calc(50% - var(--w) / 2); width: calc(var(--w) - 118px); min-width: 0; padding: 0; }
 .bl-open-back { position: absolute; left: calc(50% + var(--w) / 2 - 108px); bottom: calc(env(safe-area-inset-bottom, 0px) + 9.5%); width: 108px; height: 64px; padding: 0; border: 2px solid var(--bl-text); border-radius: 9px; background: color-mix(in srgb, var(--bl-ink) 70%, transparent); color: var(--bl-text); font: 700 20px/1 var(--font-ui); letter-spacing: 0.08em; cursor: pointer; }
 .bl-open-back:active { transform: scale(0.97); }
+/* (a finished STUDY: BACK is the bright, wide one; START OVER, which wipes the map, the quiet one on its right) */
+.bl-open.is-finished .bl-open-back { left: calc(50% - var(--w) / 2); width: calc(var(--w) - 158px); border: 0; background: var(--bl-hot); color: var(--bl-hot-ink); font-size: 24px; letter-spacing: 0.14em; }
+.bl-open.has-list.is-finished .bl-start { left: calc(50% + var(--w) / 2 - 148px); width: 148px; padding: 0 6px; border: 2px solid var(--bl-text); background: color-mix(in srgb, var(--bl-ink) 70%, transparent); color: var(--bl-text); box-shadow: none; font-size: 19px; letter-spacing: 0.02em; } .bl-open.has-list.is-finished .bl-start.is-sure { font-size: 16.5px; line-height: 1.12; letter-spacing: 0; text-wrap: balance; }
 .bl-what { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 9.5% - 54px); height: 44px; min-width: 300px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 0; background: none; color: var(--bl-text); font: 700 19px/1 var(--font-ui); letter-spacing: 0.06em; white-space: nowrap; cursor: pointer; }
 .bl-what b { font-weight: 700; } .bl-what span { font-size: 18px; letter-spacing: 0.02em; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1.5px; }
 .bl-what em { font: inherit; letter-spacing: 0; } .bl-what em:empty, .bl-what i[hidden] { display: none; } .bl-what.is-far { gap: 7px; font-size: 17px; letter-spacing: 0; } .bl-what.is-far span { font-size: 17px; letter-spacing: 0; }
@@ -316,7 +319,8 @@ body.bl-day .music-btn svg, body.bl-day .music-btn .nd-cic .t, body.bl-day .musi
 .bl-hud[data-mode='done'] .bl-done { opacity: 1; visibility: visible; transition-delay: 0s; } .bl-hud[data-mode='done'] .bl-done button { pointer-events: auto; }
 .bl-done-n { font: 800 48px/0.9 var(--bl-num); color: var(--bl-hot-text); } .bl-done p { margin: 0; text-align: center; } .bl-done-f { margin-top: 5px; font: 700 18px/1.15 var(--font-ui); }
 .bl-done .bl-done-t { display: grid; place-content: center; width: min(calc(100% - 24px), 420px); height: 44px; margin-top: 8px; font: 600 17px/1.15 var(--font-ui); } .bl-done-t b { font: 800 19px/1.1 var(--bl-num); letter-spacing: 0.02em; text-transform: uppercase; } .bl-done-t b:empty { display: none; }
-.bl-done .bl-keys { margin-top: 8px; } .bl-done .bl-key { height: 54px; }
+.bl-done .bl-keys { margin-top: 8px; } .bl-done .bl-key { height: 54px; } .bl-done .bl-key.is-sure { white-space: normal; font-size: 18px; line-height: 1; letter-spacing: 0.02em; text-wrap: balance; }
+.bl-count span { display: inline-block; white-space: pre; }
 @media (min-height: 760px) { .bl-done { align-content: center; } .bl-done .bl-done-t { margin-top: 14px; } .bl-done .bl-keys { margin-top: 14px; } }
 
 /* A MATCH (docs/borderline.md "A MATCH"): the console's two round buttons in the header's corners, the run's marks a strip 10 pt high at 12 pt, the squares under it at 27 pt: all inside the header's 56 pt */
