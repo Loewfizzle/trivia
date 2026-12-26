@@ -60,10 +60,12 @@ export function soloCode(hushWords = [], rand = Math.random) {
  *  (no pink on that card); no list → the single PLAY NOW (the pink MAIN) */
 export function cardActions({ solo = false, runs = null, inRoom = false, host = false, only = false } = {}) {
   // (BOT BLITZ P4A — SOLO ONLY: no room can play it: PLAY NOW alone; in a room it is not offered)
-  if (only) return inRoom ? { main: null, more: [], second: null, note: 'Solo only. Leave the room to play it' } : { main: { id: 'solo', label: 'PLAY NOW' }, more: [], second: null, note: null };
-  if (inRoom) return host ? { main: { id: 'pick', label: 'PICK THIS GAME' }, more: [], second: null, note: null } : { main: null, more: [], second: null, note: 'The host picks the game' };
   const list = solo && Array.isArray(runs) ? runs.filter(r => r && typeof r.mode === 'string' && typeof r.label === 'string') : [];
   const run = r => ({ id: 'solo', label: r.label, sub: typeof r.sub === 'string' ? r.sub : null, mode: r.mode });
+  if (only && inRoom) return { main: null, more: [], second: null, note: 'Solo only. Leave the room to play it' };
+  // (COAST CLEAR ANY TIME: a solo-only game's own list — the equal buttons, nothing for friends)
+  if (only) return list.length ? { main: run(list[0]), more: list.slice(1).map(run), second: null, note: null, equal: true } : { main: { id: 'solo', label: 'PLAY NOW' }, more: [], second: null, note: null };
+  if (inRoom) return host ? { main: { id: 'pick', label: 'PICK THIS GAME' }, more: [], second: null, note: null } : { main: null, more: [], second: null, note: 'The host picks the game' };
   // (THE DROP B add-on — Ben, Nov 13 10:17 pm: one pink + two white read as "one is pre-selected" → `equal`: every button on this card the SAME
   //  plain white tube, no MAIN; the order + labels + sub lines unchanged. A game with no list keeps its single pink PLAY NOW)
   if (list.length) return { main: run(list[0]), more: list.slice(1).map(run), second: { id: 'friends', label: 'PLAY WITH FRIENDS' }, note: null, equal: true };

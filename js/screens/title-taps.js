@@ -226,7 +226,7 @@ export function createTaps(T) {
     let mins = null;
     try { mins = mod.estimateMinutes ? mod.estimateMinutes(mod.DEFAULT_SETTINGS || {}) : null; } catch { mins = null; }
     const only = !!(META[g.id] && META[g.id].SOLO_ONLY);   // (BOT BLITZ P4A)
-    return { solo, runs, only, players: only ? 'SOLO' : `${playersLine(solo, min, MAX_PLAYERS)} PLAYERS`, mins: mins ? `≈ ${Math.round(mins)} MIN` : null };
+    return { solo, runs, only, board: !(META[g.id] && META[g.id].NO_BOARD), players: only ? 'SOLO' : `${playersLine(solo, min, MAX_PLAYERS)} PLAYERS`, mins: mins ? `≈ ${Math.round(mins)} MIN` : null };
   }
   // (the game's neon mark: ui/mark-svg.js — ONE builder, shared with the room's PICK A GAME)
 
@@ -301,7 +301,7 @@ export function createTaps(T) {
         isFriendTest(g.id) ? h('p.nd-card-note', { style: { 'font-size': '13px' } }, 'YOUR TEST RUNS ARE SAVED FOR 30 DAYS', h('br'), 'SO BEN CAN MAKE THE GAME BETTER') : null,
         h('div.nd-pv-actions',
           h('button.nd-card-help', { type: 'button', onclick: () => { close(); openHelp(g.id); } }, h('span', 'HOW TO PLAY'), h('i', { 'aria-hidden': 'true' }, ' ›'))),   // (a quiet link — the two PLAY actions lead)
-        topThree(g, () => close()))] });
+        m.board ? topThree(g, () => close()) : null)] });
     // (a screen too short for it all: the sheet stands at its full height and scrolls inside — PLAY NOW is in view from the first frame)
     const go = actions.querySelector('.btn'), low = go ? go.getBoundingClientRect().bottom - sheet.body.getBoundingClientRect().bottom + 12 : 0;
     if (low > 0) sheet.body.scrollTop = low;

@@ -30,6 +30,7 @@ import { highriseSolo, highriseMatch, HIGHRISE_COUNTS, setAntiCheat as setHrAnti
 import { freefallSolo, freefallMatch, FREEFALL_COUNTS } from './_lib/freefall.js';
 import { sidewaysSolo, sidewaysMatch, sidewaysLive, sidewaysCalls, SIDEWAYS_COUNTS } from './_lib/sideways.js';   // (SIDEWAYS P4A — the solo run's proof node; its counting ON since THE GO-LIVE, Dec 6)   // (FREEFALL F4A — the solo run's proof node; its counting ON since THE GO-LIVE)
 import * as KEPT from './_lib/bbrun.js'; import { isTester, isHidden, mayBePaid } from './_lib/gtest.js';   // (BOT BLITZ P4D: every run is kept while it is hidden · THE PRIVATE TEST's players)
+import * as CC from './_lib/ccsolo.js'; import { ccsoloSolo, ccsoloMatch } from './_lib/ccsolo.js';   // (COAST CLEAR ANY TIME — ccStart + ccEnd below)
 import * as BB from './_lib/botblitz.js'; import { botblitzSolo, botblitzMatch } from './_lib/botblitz.js';   // (BOT BLITZ P4A — the solo run's log replayed; its GO + its END come in through THIS function: bbStart + bbEnd)
 import { overclockSolo, whyCode } from './_lib/overclock.js';   // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: the solo run's proof node judged — its matches stay host-graded)
 import { judgeMatch as judgeBorderline, BORDERLINE_COUNTS } from './_lib/borderline-match.js';   // (BORDERLINE MULTIPLAYER 2B — a match graded again from the players' own sealed picks)
@@ -133,6 +134,7 @@ export const PROOF_GAMES = Object.freeze({
   // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: the SOLO run only — `match: null`: a room match of 2+ stays HOST-GRADED, checked by the server's
   //  re-grade (DROP_GUARD — trust-lists.js#SOLO_PROOF names the hybrid))
   overclock: Object.freeze({ node: PROOF_NODES.overclock, solo: overclockSolo, match: null, live: null, calls: null }),
+  ccsolo: Object.freeze({ node: PROOF_NODES.ccsolo, solo: ccsoloSolo, match: ccsoloMatch, live: null, calls: null }),   // (COAST CLEAR ANY TIME: SOLO only)
   botblitz: Object.freeze({ node: PROOF_NODES.botblitz, solo: botblitzSolo, match: botblitzMatch, live: null, calls: null }),   // (BOT BLITZ P4A: SOLO only — a record of two is refused: botblitzMatch)
 });
 // (THE FIX PASS — M1: a proof game missing here would be paid from the host's own game.results — for a solo run, the player's own claim. ONE
@@ -251,7 +253,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   let done = await val(`results/${key}`);
   // (BOT BLITZ P4A — the cheat review: a solo run has a record of its OWN (bbKey), read by its own player alone. Kept under the match's plain name, a host's run under the id of
   //  a match to come stood there first: that match was "already checked" and its winner got nothing)
-  if (!done) { const b = await val(`results/${bbKey(key0)}`); if (b && b.by === uid) { done = b; key = bbKey(key0); } }
+  for (const own of [bbKey, ccKey]) if (!done) { const b = await val(`results/${own(key0)}`); if (b && b.by === uid) { done = b; key = own(key0); } }   // (COAST CLEAR ANY TIME: the same, its own name)
   if (done && done.st === 'done') return { ok: true, status: done.pre ? 'before_reset' : 'done', outcome: myPid ? (done.o && done.o[myPid]) || null : null };
   // THE DROP A Group 0 (c) — THE LOST RUN: a match the server already VERIFIED and held for a resend (M4's 'retry') carries its checked extract
   // (`xs` — the server's own, server-only node): the resend credits from it, never from the room — a solo room closed by BACK TO THE CITY (or
@@ -265,6 +267,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
       if (!x.ex.rows[uid]) throw new ApiError(403, 'not_in_match');
       // (BOT BLITZ P4D: THE DOOR is asked again when the run is COUNTED — turned off or removed since = not counted)
       if (x.ex.gid === 'botblitz' && !(await reportableGame('botblitz', uid))) { await KEPT.settled({ pid: (x.pids || {})[uid], key, st: 'shut' }); return { ok: true, status: 'would_count', outcome: { none: true, would: { off: 1 } } }; }
+      if (x.ex.gid === 'ccsolo' && !(await reportableGame('ccsolo', uid))) return { ok: true, status: 'would_count', outcome: { none: true } };
       if (x.src === 'ticket' && !(await botblitzCounts())) return { ok: true, status: 'would_count', outcome: { none: true, would: { off: 1 } } };   // (THE SWITCH is asked when the run is COUNTED, never only when its log came)
       // (Dec 22: asked again, by the same rule — a card dropped or never played since is not written to: the match goes to the one its device is on now)
       const pids = { ...(x.pids || {}) };
@@ -308,7 +311,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   // clamped to ≤ now — and one that FINISHED BEFORE THE PROGRESS RESET is never paid in the new epoch: sealed done (never retried), the phone
   // told quietly ('before_reset' — no outcome, no message)
   const at = Math.min(night.at, now);
-  if (night.g === 'botblitz') key = bbKey(key0);
+  if (night.g === 'botblitz') key = bbKey(key0); else if (night.g === 'ccsolo') key = ccKey(key0);
   // HIGH RISE S4A — THE SWITCH, asked ONCE (the fresh-eyes review: before the one earlier write a HIGH RISE match could reach)
   const hrOff = !!SWITCHED[night.g] && !(await SWITCHED[night.g].counts());   // (FREEFALL F4A: + FREEFALL — its own switch, the same path)
   if (Number(resetAt) > 0 && at < Number(resetAt)) {
@@ -650,7 +653,7 @@ async function credit({ key, uid, myPid, ex, pids, now, room, at, src }) {
   // (OC10 — `sv`: a SOLO record THE SERVER verified (core/board-fill.js#countedPlaysFromRecords counts a SV_MARKED game's solo record only with it —
   //  OVERCLOCK's solo runs from before OC10 were the phone's own grade: never retro-counted)
   const sv = ex.solo && Object.values(ex.rows).some(r => r && r.sv === 1) ? 1 : null;
-  await ref(`results/${key}`).set({ st: 'done', at: now, g: ex.gid, mode: ex.mode || null, n: ex.n, src, by: uid, rej: ex.rejected.length || null, sv, o: outcomes });
+  await ref(`results/${key}`).set({ st: 'done', at: now, g: ex.gid, mode: ex.mode || null, n: ex.n, src, by: uid, rej: ex.rejected.length || null, sv, o: outcomes, ...(ex.rows[uid] && ex.rows[uid].ct ? { ct: ex.rows[uid].ct } : {}) });   // (ct — COAST CLEAR ANY TIME: the phone's time + the server's, both kept)
   if (ex.gid === 'botblitz' && !ex.rejected.length) await KEPT.settled({ pid: pids[uid], key });   // (P4D: the kept run is a counted one now)
   if (ex.rejected.length) console.warn('rejected records', key, JSON.stringify(ex.rejected));
   return { ok: true, status: 'counted', outcome: (pids[uid] === myPid && outcomes[pids[uid]]) || null, rejected: ex.rejected.filter(r => r.uid === uid).map(r => r.board), why: ex.rejected.filter(r => r.uid === uid).map(r => String(r.v || '').slice(0, 24)) };   // (`why` — SIDEWAYS FIX A — S7: the end screen's NOT ON THE BOARD line)
@@ -702,6 +705,12 @@ export default route(['POST'], async (req, res) => {
     // (BOT BLITZ P4A: a run's GO + its END — the report's own budget)
     if (!reportBudget(uid, Date.now(), clientIp(req))) { send(res, 200, { ok: false, code: 'slow_down', retry: true, retryAfter: 60_000 }); return; }
     send(res, 200, body.bbGo !== undefined ? await bbStart(uid, body, Date.now()) : await bbEnd(uid, body, Date.now()), { 'Server-Timing': T.header() });
+    return;
+  }
+  if (body && (body.ccGo !== undefined || body.ccEnd !== undefined)) {
+    // (COAST CLEAR ANY TIME: a run's START + its END — the report's own budget)
+    if (!reportBudget(uid, Date.now(), clientIp(req))) { send(res, 200, { ok: false, code: 'slow_down', retry: true, retryAfter: 60_000 }); return; }
+    send(res, 200, body.ccGo !== undefined ? await ccStart(uid, body, Date.now()) : await ccEnd(uid, body, Date.now()), { 'Server-Timing': T.header() });
     return;
   }
   if (body && body.holdem) {
@@ -822,5 +831,58 @@ export async function bbEnd(uid, body, now = Date.now()) {
   await KEPT.closed({ pid, key, node, J: J.v, W: J.v.seen, now });
   if (!J.v.ok) console.warn('botblitz run refused', key, J.v.why); else if (ex.rows[uid]) ex.rows[uid].sc = J.v.R.score;
   await claimTx(`results/${key}`, cur => (cur ? undefined : { st: 'retry', at: now, g: 'botblitz', by: uid, xs: JSON.stringify({ ex, pids: { [uid]: pid }, at, win: null, src: 'ticket' }) }));
+  return { ok: true, late: 1 };
+}
+
+/**
+ * COAST CLEAR ANY TIME — THE START (docs/coastclear.md "ANY TIME" · BOT BLITZ's path, cut down): POST /api/report { ccGo: matchId, code, lv, rs }. The server checks the seat + the
+ * phone's rules, deals THE SEED (random bytes: never a day's, never the daily's secret) and stamps rooms/{CODE}/cs/{matchId}/{uid} = { go: its own now, sd, lv, rs } ONCE. No
+ * database rule names `cs`: no phone and no host can write it. The stamp goes back signed (`tk`): a run whose room is gone proves itself with it (ccEnd). A second start of the
+ * same match is refused, unless it is the same one asked again at once (its answer got lost).
+ */
+/** the record of a run: its own name, never the match's plain one (processReport says why) */
+export const ccKey = key => `${key}_cs`;
+export async function ccStart(uid, body, now = Date.now()) {
+  if (Number(body.rs) !== CC.RULES) return { ok: false, code: 'old_rules', rs: CC.RULES };
+  const code = String(body.code || ''), m = String(body.ccGo || ''), lv = body.lv;
+  if (!/^[A-Z]{4}$/.test(code) || !BB_MATCH.test(m) || !CC.isLevel(lv)) return { ok: false, code: 'no_match' };
+  const R = `rooms/${code}`, [id, mid, seat, mine] = await Promise.all([val(`${R}/game/id`), val(`${R}/game/matchId`), val(`${R}/players/${uid}/name`), reportableGame('ccsolo', uid)]);
+  if (id !== 'ccsolo' || mid !== m || seat == null) return { ok: false, code: 'no_match' };
+  if (!mine) return { ok: false, code: 'not_reportable' };
+  if (await val(`results/${ccKey(`${code}_${m}`)}/st`)) return { ok: false, code: 'again' };
+  const seed = `c${randomBytes(12).toString('hex')}`;
+  let S = null;
+  await ref(`${R}/cs`).transaction(cur => { S = CC.goStep(cur, { m, uid, seed, lv, now }); return S.next; });
+  if (!S || (S.again && (S.node.l != null || S.node.lv !== lv || now - S.node.go > CC.GO_AGAIN_MS))) return { ok: false, code: 'again' };
+  const { go, sd, rs } = S.node;
+  return { ok: true, seed: sd, go, lv, rs, tk: CC.ticketOf(fb().pepper, { code, m, uid, go, sd, lv, rs }) };
+}
+/**
+ * COAST CLEAR ANY TIME — THE END: { ccEnd: matchId, code, l: the moves, t: the phone's own ms at the last dig, lv, go, sd, rs, tk }, once. It goes onto the run's own node with the
+ * server's time of arrival; the normal report that follows makes the board again and plays the moves again (api/_lib/ccsolo.js#judge). THE ROOM IS GONE (BACK TO LEVELS with no
+ * signal; `o` = the phone was told so): the signed stamp stands for the node, the run is judged HERE and left where the report finds a checked match — under a source of its OWN
+ * ('ccticket': BOT BLITZ's off-switch is asked for every 'ticket'). Twice = the first one stands.
+ */
+export async function ccEnd(uid, body, now = Date.now()) {
+  const code = String(body.code || ''), m = String(body.ccEnd || ''), E = CC.endOf(body);
+  if (!/^[A-Z]{4}$/.test(code) || !BB_MATCH.test(m)) return { ok: false, code: 'no_match' };
+  if (!E) return { ok: false, code: 'bad_log' };
+  const path = `rooms/${code}/cs/${m}/${uid}`;
+  if (!body.o && Number(await val(`${path}/go`)) > 0) {
+    let again = false, gone = false;
+    await ref(path).transaction(cur => { again = false; gone = !cur; if (!cur) return cur; if (cur.l != null) { again = true; return undefined; } return { ...cur, ...E, at: now }; });
+    if (!gone) return { ok: true, ...(again ? { again: 1 } : {}) };
+  }
+  const go = Number(body.go), sd = String(body.sd || ''), lv = String(body.lv || ''), rs = Number(body.rs), key = ccKey(`${code}_${m}`);
+  if (!CC.ticketOk(fb().pepper, body.tk, { code, m, uid, go, sd, lv, rs })) return { ok: false, code: 'no_match' };
+  if (await val(`results/${key}/st`)) return { ok: true, again: 1 };
+  const kept = await val(path), node = kept && kept.l != null ? kept : { go, sd, lv, rs, ...E, at: now }, at = Math.min(now, go + node.t);   // (its day = the day it was played on)
+  if (now - at > BB_LATE_MS || at < Number((await val(RESET_AT)) || 0)) return { ok: false, code: 'too_old' };
+  if (!(await reportableGame('ccsolo', uid))) return { ok: false, code: 'not_reportable' };
+  const pid = await payeeOf(uid, at);
+  if (!pid) return { ok: false, code: 'no_profile' };
+  const J = ccsoloSolo({ matchId: m, uid, node }), ex = extractMatch(J.game, {});
+  if (!J.v.ok) console.warn('ccsolo run refused', key, J.v.why);
+  await claimTx(`results/${key}`, cur => (cur ? undefined : { st: 'retry', at: now, g: 'ccsolo', by: uid, xs: JSON.stringify({ ex, pids: { [uid]: pid }, at, win: null, src: 'ccticket' }) }));
   return { ok: true, late: 1 };
 }

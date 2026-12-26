@@ -12,7 +12,8 @@
 // THE END SCREENS (the board + the switch leave: COAST CLEAR with the lighthouse sweep · CAUGHT in red; the finished harbor shrunk; SHARE;
 // NEXT HARBOR IN) · THE DAY LOOK (css/coastclear.css retokens under body[data-look] — the game draws no switch, it re-themes live) · the sounds.
 //   createView() → { mount(el, state), update(state), unmount() }   state.game = the run shell (daily.create / start) · state.judge = a judge
-//   (the preview's fake; default THE API JUDGE — judge.js) · window.__coastclear = the test hook (the preview + the E2E)
+//   (the preview's fake; default THE API JUDGE — judge.js) · state.any = COAST CLEAR ANY TIME (js/games/ccsolo/view.js — its beacons' key, its end; the
+//   daily never has it) · window.__coastclear = the test hook (the preview + the E2E)
 import { h, clear, reducedMotion } from '../../ui/dom.js';
 import { PING_MS, SURF_MS, digOnOf, downAct } from './logic.js';
 import { foldAnswer, emptyView, clockMs, finalMs, fmtClock, buoysLeft, chordTargets, nbOf, endLineNb, shareLine, shareInputs, MAX_SPOTS, W, H, LIGHTS, SPOT_S } from './logic.js';
@@ -69,6 +70,8 @@ export function createView() {
   const later = (fn, ms) => { const t = setTimeout(() => { timers = timers.filter(x => x !== t); if (!gone) fn(); }, ms); timers.push(t); return t; };
   const wait = ms => new Promise(res => later(res, ms));
   const serverNow = () => Date.now() + offset;
+  /** COAST CLEAR ANY TIME's own parts (ccsolo/view.js) | null: the daily */
+  const any = () => (st && st.any) || null;
   /** the view + its two lookups (the opened cells, the spotted lights) — always replaced together, never mutated */
   const setView = v => { view = v; om = new Map(v.open); ls = new Set(v.lit); };
   /** the spots the screen SHOWS (a light whose beam hasn't landed yet isn't counted on screen — the clock + the lamps jump when it lands) */
@@ -78,7 +81,7 @@ export function createView() {
     // THE RADAR (the owner, Dec 20): Grok's painted console fills the screen (scene.js); the game draws only the live pieces into its painted
     // shapes, where THE FIT (fit.js — a ResizeObserver, never a read in play) puts them: the board on the screen face, the time in the LED window,
     // the beacons left in the counter window, the three warning lamps (the -lit painting's domes), DIG / BEACON as backlit glass in the wells
-    scene = createScene({ onShown: () => { if (root) root.classList.remove('cc-bare'); paintFoot(); } });
+    scene = createScene({ onShown: () => { if (root) root.classList.remove('cc-bare'); paintFoot(); if (any()) any().onShown(); } });
     els.safe = h('i.cc-safe', { 'aria-hidden': 'true' });
     els.sign = h('h1.cc-sign.cc-sr', 'COAST CLEAR');   // (painted on the name plate — said to a screen reader only)
     els.head = h('header.cc-head', els.sign);
@@ -109,7 +112,7 @@ export function createView() {
     // THE BOARD CANVAS (board.js) under the tap targets; over it the beacons' pulsing cores, the sonar pings + the touch pulses — a few pieces
     // built once, moved by transform (each its own small layer)
     bc = createBoardCanvas({ cols: view.w || W, rows: view.h || H, stateOf });
-    els.cores = Array.from({ length: LIGHTS }, () => h('i.cc-core', h('i.cc-core-d')));
+    els.cores = Array.from({ length: view.lights || LIGHTS }, () => h('i.cc-core', h('i.cc-core-d')));
     els.pings = Array.from({ length: 3 }, () => h('i.cc-pg', h('i.cc-pa'), h('i.cc-pb')));
     els.touches = Array.from({ length: 3 }, () => h('i.cc-tc'));
     els.over = h('div.cc-over', { 'aria-hidden': 'true' }, ...els.cores, ...els.pings, ...els.touches);
@@ -217,9 +220,9 @@ export function createView() {
     for (const b2 of [els.dig, els.buoy, ...(els.endKeys || [])]) placeGlass(b2);
     // the end screen: the result on the whole screen face (THE END STACK, fit.js#endFitOf: centred, the harbor's squares as big as it gives); SHARE +
     // BACK TO THE DAILIES = the two wells' own glass (placed above)
-    const ef = endFitOf(fit), efr = endFitOf(fit, { rec: true });
+    const ef = endFitOf(fit), efr = endFitOf(fit, { rec: true }), efa = endFitOf(fit, { any: true });
     for (const [k, v] of [['--cc-face-x', f.x], ['--cc-face-y', f.y], ['--cc-face-w', f.w], ['--cc-face-h', f.h],
-      ['--cc-end-pt', ef.top - f.y], ['--cc-end-pb', f.y + f.h - ef.bot], ['--cc-end-cell', ef.cell], ['--cc-end-cell-rec', efr.cell], ['--cc-end-gap', ef.gap]]) root.style.setProperty(k, px(v));
+      ['--cc-end-pt', ef.top - f.y], ['--cc-end-pb', f.y + f.h - ef.bot], ['--cc-end-cell', ef.cell], ['--cc-end-cell-rec', efr.cell], ['--cc-end-cell-any', efa.cell], ['--cc-end-gap', ef.gap]]) root.style.setProperty(k, px(v));
     endFit = { cell: ef.cell, cellRec: efr.cell, stack: ef.h, room: ef.bot - ef.top };
     fitted = { cell: b.c, gap: b.g, s, give: fit.give, board: { x: b.x, y: b.y, w: b.w, h: b.h } };
     // THE SPOTLIGHT rigs (one size: the screen's diagonal long, three squares wide), the pool (two and a half squares)
@@ -285,7 +288,7 @@ export function createView() {
     const wait = (pending.has(i) && n == null && !ls.has(i)) || landing.has(i) || (press?.i === i && press.dig && n == null && !ls.has(i));
     return { open: n != null, n, lit, buoy: buoys.has(i) && n == null && !ls.has(i), wait, press: !!c && c.classList.contains('is-press') };
   }
-  /** a beacon's core (pulsing on its own layer over the canvas): one of LIGHTS, given to a beaconed square, moved there by transform */
+  /** a beacon's core (pulsing on its own layer over the canvas): one of the harbor's lights, given to a beaconed square, moved there by transform */
   const coreOf = new Map();
   function core(i, on) {
     const k = coreOf.get(i);
@@ -616,7 +619,7 @@ export function createView() {
   }
 
   // ---- buoys: the phone's own, kept per device for the day -------------------------------------------------------------------------
-  const buoyKey = () => `cc:buoys:${day || 'today'}:${(st && st.uid) || ''}`;
+  const buoyKey = () => (any() ? any().buoys : `cc:buoys:${day || 'today'}:${(st && st.uid) || ''}`);
   function saveBuoys() { try { localStorage.setItem(buoyKey(), [...buoys].join(',')); } catch { /* fine */ } }
   function loadBuoys() { try { const s = localStorage.getItem(buoyKey()); buoys = new Set(s ? s.split(',').map(Number).filter(Number.isInteger) : []); } catch { buoys = new Set(); } }
 
@@ -693,6 +696,7 @@ export function createView() {
   function paintEnd() {
     clear(els.end);
     els.end.dataset.out = view.out || '';
+    if (any()) { paintAnyEnd(any()); return; }
     const { el: result } = ccEndResult(view, [...buoys]);
     // SHARE + BACK TO THE DAILIES = the machine's two glass buttons, in DIG's + BEACON's own wells (the owner, Dec 24): SHARE left, unlit; BACK right, lit
     const acts = endKeys('cc', { onShare: () => share(), onBack: st && st.onBack, rec: finished === 'FAILED' ? NOT_RECORDED : '',
@@ -713,6 +717,21 @@ export function createView() {
     nextSheet();
     tickClock({ set textContent(t) { if (t === nextText) return; nextText = t; next.setAttribute('aria-label', t); drawNext(); } });
   }
+  /** COAST CLEAR ANY TIME's end (docs/coastclear.md "ANY TIME"): the same result + harbor, the level on its line, THE BEST + THE XP LINE where the daily has its
+   *  countdown (both empty until the server answered, their room kept), BACK TO LEVELS + PLAY AGAIN (lit) in the two wells. No SHARE, no next harbor */
+  function paintAnyEnd(A) {
+    els.end.classList.add('is-any');
+    const { el: result } = ccEndResult(view, [...buoys], { lead: A.level });
+    const key2 = (id, label, lines, side, lit, act) => glassIn(h(`button.cc-mode-b${lit ? '.is-on' : ''}`, { type: 'button', 'data-m': lit ? 'buoy' : 'dig', 'data-end': id, 'data-press': true, 'aria-label': label, onclick: act }), side, lines);
+    els.endKeys = [key2('levels', 'BACK TO LEVELS', ['BACK TO', 'LEVELS'], 'left', false, () => A.levels()), key2('again', 'PLAY AGAIN', ['PLAY AGAIN'], 'right', true, () => A.again())];
+    if (fit) els.endKeys.forEach(placeGlass);
+    els.best = h('div.cc-end-best', { 'aria-live': 'polite' }); els.rec = h('div.cc-end-xp', { 'aria-live': 'polite' });
+    els.endFoot = h('div.cc-end-keys', els.endKeys);
+    els.end.append(h('div.cc-end-face', result, els.best, els.rec), els.endFoot);
+    fitEndLine(els.end.querySelector('.cc-end-line'));
+    endLines(A.lines());
+  }
+  const endLines = ({ best, xp }) => { if (!els.best) return; if (els.best.textContent !== best) els.best.textContent = best; if (els.rec.textContent !== xp) els.rec.textContent = xp; };
   const NEXT_CH = ' ABDEHINOPRSTXY’0123456789:';
   let nextCv = null, nextS = null, nextText = '';
   /** the countdown's strip + its canvas at THE FIT's size (the end's paint + a resize — never a tick) */
@@ -782,6 +801,7 @@ export function createView() {
       };
     },
     update(state) { st = state; },
+    endLines,   // (ANY TIME: the server's answer landed while the end screen is up)
     unmount() {
       gone = true; ccSfxStop();
       for (const t of timers) clearTimeout(t);

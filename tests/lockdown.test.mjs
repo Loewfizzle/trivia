@@ -204,10 +204,13 @@ test('A4 — /api/report: the small leaves first, an unnamed caller refused befo
   for (const g of ['jw', 'hr', 'ff', 'sw']) assert.match(R.rooms.$code[g].$match.$uid.c.$i['.write'], /\$i\.length === 1 \|\|/, `THE CHUNK CLOCK on ${g}`);
   assert.match(R.rooms.$code.game.$k1['.validate'], /newData\.val\(\)\.length <= 4000/, 'a game leaf ≤ 4,000');
   const ids = R.rooms.$code.meta.settings.$game['.validate'];
+  // (COAST CLEAR ANY TIME — THE ONE NAMED EXCEPTION: `ccsolo` has a level but no entry (no rules change): host.js#startGameNow never writes meta/settings for a
+  //  NO_ROOM_SETTINGS game — one refused path refuses the whole start — and the level rides in the game itself. Nothing else may use it)
+  assert.match(read('js/host.js'), /\.\.\.\(mod\.NO_ROOM_SETTINGS \? \{\} : \{ \[`meta\/settings\/\$\{gameId\}`\]: settings \}\),/); assert.equal((read('js/host.js').match(/meta\/settings\//g) || []).length, 1, 'one writer');
   // (BOT BLITZ P4A: a game with NO settings writes an empty one — nothing, for the rules — and needs no entry; the day it gets its first option this goes red)
   return Promise.all([import('../js/config.js'), import('../js/games/metas.js')]).then(([{ GAMES }, { META }]) => { for (const g of GAMES) {
     const M = META[g.id], none = !!M && !(M.OPTIONS || []).length && !Object.keys(M.DEFAULT_SETTINGS || {}).length && !Object.keys(M.cleanSettings({ a: 1 }) || {}).length;
-    assert.ok(ids.includes(g.id) || (g.id === 'botblitz' && none), `meta/settings takes ${g.id} (a new game adds its id to the rule)`);
+    assert.ok(ids.includes(g.id) || (g.id === 'botblitz' && none) || (g.id === 'ccsolo' && M.NO_ROOM_SETTINGS === true), `meta/settings takes ${g.id} (a new game adds its id to the rule)`);
   } });
 });
 

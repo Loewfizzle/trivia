@@ -15,12 +15,12 @@ export function endHarbor(view, buoys = []) {
   });
   return el;
 }
-/** view + buoys → { el: div.cc-end-result, title, clean: a clear } */
-export function ccEndResult(view, buoys = []) {
+/** view + buoys → { el: div.cc-end-result, title, clean: a clear } · lead = a word before the line (ANY TIME's level: "EXPERT · 1 SPOTTED · +30 s") */
+export function ccEndResult(view, buoys = [], { lead = '' } = {}) {
   const clean = view.out === 'clear';
   const title = h('h2.cc-end-t', headline(view));
   const stage = h('div.cc-end-stage', clean ? h('div.cc-lh', { 'aria-hidden': 'true' }, h('i.cc-lh-glow'), h('i.cc-lh-beam', h('i.cc-lh-core'))) : null, title);
   // (RADAR POLISH: the headline + a clear's time in ONE head — the radar's end screen sets them on one row, the ticket's sheet stacks them as before)
-  const el = h('div.cc-end-result', h('div.cc-end-head', stage, clean ? h('div.cc-end-n', fmtClock(finalMs(view))) : null), h('div.cc-end-line', endLineNb(view)), endHarbor(view, buoys));
+  const el = h('div.cc-end-result', h('div.cc-end-head', stage, clean ? h('div.cc-end-n', fmtClock(finalMs(view))) : null), h('div.cc-end-line', `${lead ? `${lead} · ` : ''}${endLineNb(view)}`), endHarbor(view, buoys));
   return { el, title, clean };
 }

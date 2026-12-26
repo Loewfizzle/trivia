@@ -22,6 +22,8 @@ import { SIG } from '../games/sideways/sigline.js';
 import { featWords as swFeatWords } from '../games/sideways/feats.js';
 import * as bbMeta from '../games/botblitz/meta.js';
 import { gameStandings as botblitzStandings, bbPlayed } from '../games/botblitz/logic.js';   // (BOT BLITZ P4A — PURE + tiny: never its engine)
+import * as ccMeta from '../games/ccsolo/meta.js';
+import { gameStandings as ccStandings, ccPlayed, LEVELS as CC_LEVELS } from '../games/ccsolo/logic.js';   // (COAST CLEAR ANY TIME — PURE)
 import { BOARD as BB_BOARD, HOLD as BB_HOLD, num as bbNum } from '../games/botblitz/lines.js';
 import { BOARD as SW_BOARD_ID } from '../games/sideways/lines.js';   // (THE OLD BOARD BACK: the board's ONE name — lines.js is PURE, no imports)
 import { gameStandings as freefallStandings } from '../games/freefall/logic.js';
@@ -57,6 +59,7 @@ const STANDINGS = {
   golf: golfStandings, agent: agentStandings, prism: prismStandings, slip: slipStandings, gridlock: gridlockStandings,
   stakes: stakesStandings, rum: rumStandings,
   borderline: borderlineStandings,   // (BORDERLINE MULTIPLAYER 2B: its matches; solo is practice and never reported — THE SWITCH api/_lib/borderline-match.js#BORDERLINE_COUNTS)
+  ccsolo: ccStandings,   // (COAST CLEAR ANY TIME — hidden: THE OWNER's runs only until its switch-on)
   botblitz: botblitzStandings,   // (BOT BLITZ P4A — hidden: THE OWNER's runs only until its go-live; THE SWITCH api/_lib/botblitz.js#BOTBLITZ_COUNTS)
   sideways: sidewaysStandings,   // (SIDEWAYS P4A; live + counted since THE GO-LIVE, Dec 6 — THE SWITCH api/_lib/sideways.js#SIDEWAYS_COUNTS)
   freefall: freefallStandings,   // (FREEFALL F4A; live + counted since THE GO-LIVE — THE SWITCH api/_lib/freefall.js#FREEFALL_COUNTS)
@@ -587,6 +590,13 @@ export const SW_BOARD = SW_BOARD_ID;   // (THE OLD BOARD BACK — Dec 18: ONE na
 /** BOT BLITZ (P4A — SIDEWAYS's rule): the SCORE of a run the SERVER replayed itself (`game.sv` — api/_lib/botblitz.js) → its one board (`both`: a solo run keeps the id).
  *  THE HOLD (`hd`: 'late' · 'high' · 'long') = the XP is paid, the board row waits on THE HELD LIST; a refused run (`bad`) is named and earns nothing */
 export const bbHoldWhy = r => (r.hd === 'late' ? 'SENT LONG AFTER THE RUN ENDED' : r.hd === 'long' ? `A RUN OF ${Math.floor(num(r.t) / 3600)} MINUTES (THE LINE: ${BB_HOLD.ticks / 3600})` : `A SCORE OF ${bbNum(r.f)} (THE LINE: ${bbNum(BB_HOLD.score)})`);
+/** COAST CLEAR ANY TIME: no board, no records, no cards — the level's private best (`cb`, core/level-best.js) + both clocks (`ct`: [the phone's ms, the server's ms]) */
+function ccsoloExtra(game, uid, out) {
+  const r = (game.results || {})[uid] || {}, L = Object.hasOwn(CC_LEVELS, String(r.lv)) ? CC_LEVELS[r.lv] : null;
+  if (r.bad) { out.rejected.push({ uid, board: 'ccsolo', v: r.bad }); return; }
+  if (game.sv !== 1 || !L) return;
+  out.cb = { k: L.k, lv: r.lv, s: r.o === 'clear' ? num(r.s) : null }; out.ct = [num(r.t), num(r.w)];
+}
 function botblitzExtra(game, uid, out) {
   const r = (game.results || {})[uid] || {};
   if (r.bad) { out.rejected.push({ uid, board: BB_BOARD, v: r.bad }); return; }
@@ -680,18 +690,18 @@ export function loneHeld(gid, r) {
   return { ...r, so: 1, ff: String(r.ff || '').split(' ').filter(k => k && !(L.drop || []).includes(k)).join(' ') };
 }
 
-const EXTRA = { borderline: () => {} /* (no leaderboard, no records, no cards: the owner) */, botblitz: botblitzExtra, sideways: sidewaysExtra, freefall: freefallExtra, highrise: highriseExtra, jaywalk: jaywalkExtra, cipher: cipherExtra, signal: signalExtra, overclock: overclockExtra, bluff: bluffExtra, pulse: pulseExtra, golf: golfExtra, agent: agentExtra, prism: prismExtra, slip: slipExtra, gridlock: gridlockExtra, stakes: stakesExtra, rum: rumExtra };
+const EXTRA = { borderline: () => {} /* (no leaderboard, no records, no cards: the owner) */, ccsolo: ccsoloExtra, botblitz: botblitzExtra, sideways: sidewaysExtra, freefall: freefallExtra, highrise: highriseExtra, jaywalk: jaywalkExtra, cipher: cipherExtra, signal: signalExtra, overclock: overclockExtra, bluff: bluffExtra, pulse: pulseExtra, golf: golfExtra, agent: agentExtra, prism: prismExtra, slip: slipExtra, gridlock: gridlockExtra, stakes: stakesExtra, rum: rumExtra };
 /** THE FIX PASS — M1: does a game have its report extract? (a missed EXTRA threw on every report — tests/proof-lists.test.mjs) */
 export const hasExtra = id => Object.prototype.hasOwnProperty.call(EXTRA, id);
 
 /** Is this a finished match we can count? (null = yes, else the reason) */
 // THE SOLO LANE (SHELL 2.0 B1 — D3): the cartridges a room of ONE may count (their meta's SOLO — the same flag the console starts them by)
-export const SOLO_OK = Object.freeze({ overclock: ocMeta.SOLO === true, prism: prismMeta.SOLO === true, jaywalk: jwMeta.SOLO === true, highrise: hiMeta.SOLO === true, freefall: ffMeta.SOLO === true, sideways: swMeta.SOLO === true, botblitz: bbMeta.SOLO === true });
+export const SOLO_OK = Object.freeze({ overclock: ocMeta.SOLO === true, prism: prismMeta.SOLO === true, jaywalk: jwMeta.SOLO === true, highrise: hiMeta.SOLO === true, freefall: ffMeta.SOLO === true, sideways: swMeta.SOLO === true, botblitz: bbMeta.SOLO === true, ccsolo: ccMeta.SOLO === true });
 /** JAYWALK H3 — THE QUICK SOLO RUNS: the games whose SOLO runs last seconds and restart at once (HOP AGAIN — every run its own match + report).
  *  THE 45 s GAP (api/_lib/stats.js — "one match per player per 45 s", the forged-room win farm's stop) does not hold their solo rows back: a
  *  solo run is never a win, pays XP only for the day's first SOLO_DAY_XP runs, and its record is the server's own replay. Their ROOM matches
  *  keep the gap like every game. */
-export const QUICK_SOLO = Object.freeze({ jaywalk: true, highrise: true, freefall: true, sideways: true, botblitz: true });   // (HIGH RISE S4A: XP + the streak by JAYWALK's rules — the owner, Nov 19)
+export const QUICK_SOLO = Object.freeze({ jaywalk: true, highrise: true, freefall: true, sideways: true, botblitz: true, ccsolo: true });   // (HIGH RISE S4A: XP + the streak by JAYWALK's rules — the owner, Nov 19)
 /** a solo match's records go to the game's SOLO board (`<board>-solo` — core/boards.js), never the multiplayer one; none → dropped */
 export const soloBoard = b => { const d = boardDef(b); if (d && d.both) return b; return boardDef(`${b}-solo`) ? `${b}-solo` : null; };   // (CITY PART 1: a `both` board takes the solo run itself — OVERCLOCK's BEST QUICK RUN)
 export function unreportable(game) {
@@ -711,13 +721,14 @@ const SOLO_PLAYED = {
   prism: (game, uid) => { const r = (game.results || {})[uid] || {}; return num(r.sc) > 0 || num(r.ln) > 0; },
   jaywalk: (game, uid) => num(((game.results || {})[uid] || {}).l) > 0,   // (a lane reached: a phone left on the table never counts)
   highrise: (game, uid) => num(((game.results || {})[uid] || {}).f) > 0,
+  ccsolo: (game, uid) => ccPlayed((game.results || {})[uid]),   // (a CLEAR, or a CAUGHT run of 20 s + 10 digs that opened something)
   botblitz: (game, uid) => bbPlayed((game.results || {})[uid]),   // (P4A: a thumb steered it — an army nobody steers marches + scores too)
   sideways: (game, uid) => swPlayed((game.results || {})[uid]),   // (FIX A — M2: 2+ corners AND 4+ input changes — a car nobody steers clears its first corner)
   freefall: (game, uid) => num(((game.results || {})[uid] || {}).f) > 0,   // (a floor passed: an EMPTY log — the darkness's own end at floor 0 — never counts)   // (a floor landed: an EMPTY log — THE FUSE's own end — never counts)
 };
 // (PD-2 — PRISM DROP's solo SURVIVAL: the standings' score is the SECONDS SURVIVED, which a phone on the table earns too (the pieces fall + lock
 //  by themselves) — so PRISM's own check decides alone: points or lines (a solo SCORE RUSH's score IS its points — the same answer))
-const SOLO_PLAYED_ONLY = new Set(['prism', 'sideways', 'botblitz']);   // (FIX A — M2: SIDEWAYS's score is its corners, which an unsteered car earns too (1) — its own check decides alone)
+const SOLO_PLAYED_ONLY = new Set(['prism', 'sideways', 'botblitz', 'ccsolo']);   // (FIX A — M2: SIDEWAYS's score is its corners, which an unsteered car earns too (1) — its own check decides alone)
 export function soloEmpty(game, uid, row = {}) {
   const f = SOLO_PLAYED[game && game.id];
   if (f && SOLO_PLAYED_ONLY.has(game.id)) return !f(game, uid);

@@ -528,9 +528,10 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
     window and the phases incl. a June evening (the catch), the beat clock with music / muted / before and after the first tap,
     two lobby phones breathing to the room's song, the beams by phase and size, the street's traffic, the finale forced / live at
     midnight / once / not on NYE, Halloween colours with JOIN + corners white, Reduced effects, frame pacing at 4× CPU per tier.
-  - THE LOBBY SONG E2E: `node e2e-lobbysong.mjs "<browser path>"` — real audio in headless Chrome: the host's mood song carries on
-    into the lobby (same track, position continuous, the queue seeded with it), a joiner crossfades into it at the room's place, a
-    joiner already on it doesn't restart, CLASSIC falls back to the room's own queue.
+  - THE LOBBY SONG: `node solo-songs.mjs "<browser path>" --only friends` — a room with friends has its queue of songs, a friend who joins late hears it
+    (e2e-lobbysong.mjs, City 1.0's menu music, deleted Dec 26).
+  - A FRAME TIME ON A SCREEN THAT STANDS STILL (Dec 26): a loop that asks for frames non-stop (also `waitForFunction` without `polling`) makes Chrome give such a page every 2nd, then every
+    4th frame after ~6 s (33.3 / 66.7 ms) — on any code. Move a one-pixel dot while measuring, wait with `polling: 100` (cc-look.mjs).
   - HUSH WORDS E2E: `node e2e-hush.mjs "<browser path>" ./shots-hush` (env `SHOTS=0`; run rules.test.mjs first) — REWRITTEN for
     TODAY's join (THE HARDENING PASS, Dec 13 — it drove the retired City 1.0 lobby): the hush word on the HOST CARD + SHARE INVITE + GUESTS →
     INVITE, a stranger reads NOTHING of the room, JOIN by typing (the SERVER's grant → seated) and by the invite link, GUESTS → LOCK THE DOOR (a
@@ -583,7 +584,7 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   emulated (play() / resume() refused outside touchend / click; a frozen clock → the direct element, the rebuild cap), §8 THE EVIDENCE
   (every new context's clock pinned at 0 while 'running' + `navigator.audioSession`: the direct element within ~2 s of one tap, one rebuild,
   the session 'playback' / 'ambient', back onto a voice once a clock runs); `node audio-resume.mjs "<browser>"` (City 1.0: an OS pause + one
-  tap, the watchdog); `node e2e-lobbysong.mjs` (the room's song; its STUCK check fails since before M4 — docs/audio.md#m4 Known issues).
+  tap, the watchdog); the room's song: `node solo-songs.mjs --only friends`.
 - MOOD MUSIC: `node --test tests/mood.test.mjs` (boundaries, the bag, the song file) and `node e2e-mood.mjs "<browser>"` (title, mood change at a song's end, CLASSIC, every preview mood, lobby sync + late joiner + host migration, a game's own music, the public board's first tap).
 
 ## CITY G's tests (Nov 18 2026)

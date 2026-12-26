@@ -119,6 +119,7 @@ jobs:
             node --test holdem-server.test.mjs
             node --test botblitz-server.test.mjs
             node --test botblitz-test.test.mjs
+            node --test ccsolo-server.test.mjs
             node --test borderline-match.test.mjs
             node --test room-races.test.mjs
           '
@@ -278,6 +279,10 @@ jobs:
             suite node e2e-phone-solo.mjs --par 2 --only end-highrise,lock-jaywalk,gone-prism
             suite node e2e-phone-sound.mjs --par 2 --only highrise,daily-password,daily-glow
             suite node e2e-phone-update.mjs --par 2 --only highrise,solo-jaywalk
+            # (COAST CLEAR ANY TIME, Dec 26: the hidden game + THE DAILY it is made of, on this same server)
+            export E2E_BASE=http://localhost:5176
+            suite node e2e-ccsolo.mjs "$CHROME" ./shots-ccsolo
+            suite node e2e-coastclear.mjs "$CHROME" ./shots-coastclear
             echo "===== THE PHONE SUITES: $all"
             exit $red
           '

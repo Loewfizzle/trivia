@@ -461,6 +461,18 @@ RULES.botblitz.pics = [[
   svg('<path d="M3 9h18l-4 4H7z"/><path d="M9 16l-2 5M15 16l2 5M12 16v5"/>', '#ffc23d'),
 ]];
 
+// COAST CLEAR ANY TIME (docs/coastclear.md "ANY TIME") — the owner's five lines
+RULES.ccsolo = {
+  goal: 'Cross the harbor. Dodge the searchlights.',
+  sections: [['HOW TO PLAY', [
+    'Each number counts the searchlights touching that square.',
+    'DIG opens water. BEACON marks a searchlight.',
+    'Beacons placed? Tap the number to open the rest.',
+    'Hit a searchlight: +30 seconds. Three and you’re caught.',
+    'Every harbor can be solved without guessing.',
+  ]]],
+};
+
 // BORDERLINE — MULTIPLAYER 2B (its going live; docs/borderline.md "A MATCH")
 RULES.borderline = {
   goal: 'Questions about the map. Most right answers win.',
@@ -585,7 +597,7 @@ const LEGEND = [
   ['0', 'C', 'Not in the word'],
 ];
 
-const TAB = { jaywalk: 'JW', highrise: 'HR', holdem: 'HE', rum: 'RR', stakes: 'HS', gridlock: 'GL', slip: 'SS', prism: 'PD', cipher: 'CB', signal: 'LS', bluff: 'NB', overclock: 'OC', pulse: 'PU', golf: 'NP', agent: 'DA', freefall: 'FF', sideways: 'SW', botblitz: 'BB', borderline: 'BL' };
+const TAB = { jaywalk: 'JW', highrise: 'HR', holdem: 'HE', rum: 'RR', stakes: 'HS', gridlock: 'GL', slip: 'SS', prism: 'PD', cipher: 'CB', signal: 'LS', bluff: 'NB', overclock: 'OC', pulse: 'PU', golf: 'NP', agent: 'DA', freefall: 'FF', sideways: 'SW', botblitz: 'BB', borderline: 'BL', ccsolo: 'CC' };
 
 let sheet = null;
 

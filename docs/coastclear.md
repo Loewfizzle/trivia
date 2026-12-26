@@ -24,7 +24,7 @@ worked out.** Digging a light = SPOTTED (+30 s, play goes on); the 3rd spot ends
 | `scripts/sim-coastclear.mjs` | THE GHOST RUN SIMULATION (CC2): a human-paced solver bot over thousands of real boards → the time |
 | `api/_lib/cc.js` | THE SERVER's cartridge (`core/daily.js#registerDaily`, `judged: true`, `moves`, `load` = the day's board, `act`, `verify` from the record); CC2: `flags` (clear / ghost from the record → the award engine — the rule `GHOST_S` 50 + `runFlags` lives in the pure logic.js, re-exported here) |
 | `api/_lib/cc-board.js` | THE DAY's BOARD: the seed from THE PEPPER (the `dailySeed('coastclear', day)` form; `…:<day>:<attempt>` for a retry), built once + stored at `dly/coastclear/{day}/b`, kept warm in memory |
-| `api/_lib/cc-solve.js` | THE NO-GUESS MAKER + THE SOLVER (pure — the preview imports it through the dev server's `/__dev/api-lib/` door for its fixed test board) |
+| `js/games/coastclear/maker.js` (`api/_lib/cc-solve.js` re-exports it, Dec 26) | THE NO-GUESS MAKER + THE SOLVER (pure — the preview imports it through the dev server's `/__dev/api-lib/` door for its fixed test board) |
 | `tests/coastclear.test.mjs` · `tests/cc-board.test.mjs` · `tests/coastclear-cc2.test.mjs` | the rules (11) · the maker + solver over 1,200 days (4) · CC2: the end lines, the reveal, the finished harbor, the share (no board), the countdown, THE REWARDS' flags + the daily step + the wiring (8) |
 | `tests/integration/coastclear.test.mjs` | `/api/daily` for COAST CLEAR on the emulators (9 — CC2: the reveal, the rewards at the threshold) |
 | `tests/integration/coastclear-preview.html` · `coastclear-daily.html` · `e2e-coastclear.mjs` | the look preview (a local fake server, a fixed test board) · the E2E's page (the real judge on the emulators) · the E2E (36) |
@@ -216,7 +216,7 @@ A CLEAR's result word IS the daily's name ("COAST CLEAR") — `share.js#doubledN
 is a centred stack (the green name · the stat line · the big time · the three lamps) inside the card's column (`COL_PAD` 150 each side), the beam
 short, flat and clipped to the column.
 
-## The board maker (`api/_lib/cc-board.js` + `cc-solve.js`)
+## The board maker (`api/_lib/cc-board.js` + `js/games/coastclear/maker.js`)
 **DM1 ADD-ON:** the board comes from THE DAILY SECRET (`api/_lib/daily-secret.js` — `cc.js#ccBoard`), never the pepper; THE RESEED gives every day from the next 4 am a fresh harbor. THE ROOM WINS (DM1): a `pause` only while the player's room really started a game (`judge.pause(room)`; docs/progression.md).
 ONE ATTEMPT: a start cell in the middle band (x 2…6, y 4…7) with its 3 × 3 kept clear (so it is a 0), the 18 lights scattered over the rest by a
 seeded shuffle, the opening = the start's flood — kept only at **10–20 cells**. Then **THE SOLVER** plays it from that opening with pure logic:
@@ -472,6 +472,33 @@ press itself was part of the wait.
 - **THE TWO CLOCKS**: a run that is over paints the red LED from `finalMs` (the result's own time, to the nearest second); a running clock still rounds down (`clockMs`). The last spot's 30 s still
   jump on when its beam lands.
 - **THE OWNER'S DIG READOUT is gone** (`.cc-diag`, `diagLine`, `DIAG_N`): it lay on the first row. Server-Timing, `timed()`, `taps()`, the ping and the server's `owner` flag stay.
+
+## ANY TIME (Dec 26 2026 — `ccsolo`; Ben's decisions: docs/games/plan.md "COAST CLEAR ANY TIME"; the pass: docs/games/passes/coastclear-anytime.md)
+
+The daily's game, alone, any time, from the games list, in three levels. **HIDDEN: Ben's phone only** (`playable: false, preview: true`, like BOT BLITZ). The switch-on is a pass of its own.
+
+- **A game of its own beside the daily.** The id is `ccsolo`, shown as COAST CLEAR — never `coastclear`: the daily's cards and records hang on that one. `js/games/ccsolo/` is thin: it mounts
+  the daily's own view (`coastclear/view.js`) with its own judge and `state.any` (the level, the beacons' key, the hint, the end screen's lines and buttons). No second stylesheet
+  (`contract.js#SHEETS`), no new art, no new sound.
+- **The levels** (`ccsolo/logic.js#LEVELS`): EASY 12 searchlights (at least 18 digs), NORMAL 18, EXPERT 24 (at least 3 steps beyond a lone number). The board maker lives in
+  `js/games/coastclear/maker.js` now (`api/_lib/cc-solve.js` re-exports it); the two filters are options the daily never uses — its boards of 1,200 days are pinned by one fingerprint
+  (`tests/ccsolo.test.mjs`).
+- **The phone answers every dig itself** (`ccsolo/judge.js`, the daily judge's shape around `logic.js#serverAct`). A whole run makes no `/api/daily` call.
+- **The server** (`api/_lib/ccsolo.js` + `api/report.js#ccStart` / `#ccEnd`): it deals the seed (random bytes, never a day, never the daily secret) and stamps the start and the end in
+  `rooms/{CODE}/cs/{matchId}/{uid}`, a node no rule names: no phone can write it. At the end it makes the board again and plays the moves again. One result a start. The start's ticket (`tk`,
+  signed) lets a run whose room is gone be checked, paid once, its best kept — source `ccticket`, never BOT BLITZ's `ticket`.
+- **The time shown is the phone's** at the last dig and never changes. It counts when it fits between the server's two stamps (1.5 s of slack for two clocks); both numbers are kept (`ct` on the
+  result). A slow line costs nothing. An EXPERT board would need more than that: a phone could claim a shorter time than it took.
+- **The best** per level: `stats/{pid}/ccb` { e, n, x } in whole seconds (`core/level-best.js`), returned with the player's OWN profile only. No row in `core/boards.js`. An equal time is not a new best.
+- **XP**: the normal solo path (`QUICK_SOLO`: 15 a run, the first four a day across all games). A CLEAR counts; a CAUGHT run from 20 s and 10 digs that opened something (`logic.js#COUNTS`), else
+  TOO SHORT TO COUNT: no XP, no streak, none of the four.
+- **The room**: `NO_ROOM_SETTINGS` — the match start writes no `meta/settings/ccsolo` (the rules' list lacks this game: the whole start would be refused); the level rides in the game.
+  The cartridge's one live path is the server's stamp: the console directs a match only once a path has loaded.
+- **The phone keeps** (`ccsolo/keep.js`): the run that is on (`cca:run`: seed, start, ticket, moves), its beacons, the bests it was last told. A reload goes on with those and never asks for a second start
+  (the server refuses one after 15 s). No pause: the clock runs on.
+- **The end screen**: PLAY AGAIN (the same room, at once) and BACK TO LEVELS (the city, the pop-up open). Both lines stay blank with their space kept while the server is asked; NO SIGNAL only after 6 s.
+- **Tests**: `tests/ccsolo.test.mjs`, `tests/integration/ccsolo-server.test.mjs`, `tests/integration/e2e-ccsolo.mjs` (71 checks in five scenes: `levels, expert, reload, lost, daily`; `--only`, `--cpu`;
+  `--only=look` = every screen at five sizes, day and night, 53 checks). The server needs `DAILY_TEST=1 DAILY_TEST_PAIR=off` for the `daily` scene.
 
 ## THE RULES FROM CLAUDE.md (moved Nov 13)
 

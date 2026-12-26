@@ -389,9 +389,13 @@ body[data-look="day"] .cc-screen .cc-end .cc-end-t { color: #8dffb8; text-shadow
 .cc-screen .cc-end-next { flex: none; margin: calc(9px * var(--u, 1)) 0 0; height: calc(11px * var(--u, 1)); font: 700 calc(11px * var(--u, 1)) / 1 var(--rd-mono); letter-spacing: 0.14em; color: var(--rd-dim); }
 .cc-end-nc { display: block; }   /* (RADAR POLISH: the countdown DRAWN — view.js#nextSheet; its size set at THE FIT) */
 .cc-screen .cc-end-rec { flex: none; margin: calc(6px * var(--u, 1)) 0 0; height: calc(14px * var(--u, 1)); font-size: calc(10px * var(--u, 1)); }
+/* COAST CLEAR ANY TIME (docs/coastclear.md "ANY TIME"): the two lines under the harbor — their room is there before the server answers */
+.screen.cc-screen > .cc-end.is-any { --cc-mini: var(--cc-end-cell-any, 18px); }
+.cc-screen .cc-end-best { flex: none; margin: calc(10px * var(--u, 1)) 0 0; height: calc(13px * var(--u, 1)); font: 800 calc(13px * var(--u, 1)) / 1 var(--rd-mono); letter-spacing: 0.08em; color: #ffd36b; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-screen .cc-end-xp { flex: none; margin: calc(6px * var(--u, 1)) 0 0; padding: 0 calc(10px * var(--u, 1)); height: calc(28px * var(--u, 1)); font: 700 calc(12px * var(--u, 1)) / calc(14px * var(--u, 1)) var(--rd-mono); letter-spacing: 0.02em; color: var(--rd-dim); text-wrap: balance; }
 .cc-screen .cc-end.is-in .cc-end-keys { animation: cc-end-keys 0.45s ease-out 0.95s both; }
 @keyframes cc-end-keys { from { opacity: 0; } to { opacity: 1; } }
-.cc-screen .cc-end.is-in .cc-end-next { animation: cc-end-up 0.45s ease-out 0.9s both; }
+.cc-screen .cc-end.is-in .cc-end-next, .cc-screen .cc-end.is-in .cc-end-best, .cc-screen .cc-end.is-in .cc-end-xp { animation: cc-end-up 0.45s ease-out 0.9s both; }
 /* the finished harbor on the radar: the same squares, smaller */
 .cc-screen .cc-end-map { margin: calc(9px * var(--u, 1)) auto 0; padding: 0; gap: var(--cc-end-gap, 2px); background: none; width: max-content; }
 .screen.cc-screen > .cc-end[data-out="caught"] .cc-end-map { opacity: 0.82; }   /* (RADAR POLISH: the bigger caught harbor dimmed less — its blue 1s readable at 375) */

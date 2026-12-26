@@ -6,7 +6,7 @@
 // the signs pick it up from the GAMES registry automatically. A game without a mark gets its initials in tube letters.
 
 /** each game's OWN accent (its body[data-theme] --accent) — the PLAY shelf + PICK A GAME's icon glow, the title's game cards; ONE table (THE FREEFALL CITY PASS) */
-export const GAME_ACC = Object.freeze({ rum: '#f0c75e', stakes: '#f2c869', overclock: '#ff6a1a', gridlock: '#7fb2ff', slip: '#ffc46b', prism: '#d6f0ff', golf: '#2ff5d2', agent: '#e6e9ef', pulse: '#a374ff', cipher: '#3dff8b', signal: '#ff4466', bluff: '#efe6d2', holdem: '#f2c14e', jaywalk: '#ff4fc4', highrise: '#ff4fd8', freefall: '#27e0e6', botblitz: '#22d3f5', sideways: '#9a5cff', borderline: '#46f08a' });
+export const GAME_ACC = Object.freeze({ rum: '#f0c75e', stakes: '#f2c869', overclock: '#ff6a1a', gridlock: '#7fb2ff', slip: '#ffc46b', prism: '#d6f0ff', golf: '#2ff5d2', agent: '#e6e9ef', pulse: '#a374ff', cipher: '#3dff8b', signal: '#ff4466', bluff: '#efe6d2', holdem: '#f2c14e', jaywalk: '#ff4fc4', highrise: '#ff4fd8', freefall: '#27e0e6', botblitz: '#22d3f5', sideways: '#9a5cff', borderline: '#46f08a', ccsolo: '#7fe8ff' });
 export const MARKS = {
   // CIPHER BREACH: a grid of letter tiles, two of them lit yellow like a hint
   cipher: { blade: 'CIPHER', tubes: [
@@ -135,6 +135,7 @@ export const MARKS = {
     { d: 'M30 66 H72 L64 76 H38 Z M50 66 V52 L62 62', col: '#7fe8ff' },
     { d: 'M12 86 Q24 80 36 86 T60 86 T88 86', col: '#5fa8ff' },
   ] },
+  // (COAST CLEAR ANY TIME wears the daily's mark: `ccsolo`, under the table)
   // THE DROP (THE DROP A — PRISM DROP's daily): a block falling onto a rising stack, the day's one gap
   drop: { blade: 'PRISM DROP', tubes: [
     { d: 'M40 12 H60 V32 H40 Z', col: '#7cf3ff' },
@@ -163,6 +164,7 @@ export const MARKS = {
     { d: 'M38 59 L45 71 M45 59 L38 71 M46.5 59 L53.5 71 M53.5 59 L46.5 71 M55 59 L62 71 M62 59 L55 71', col: '#ff6b5a' },
   ] },
 };
+MARKS.ccsolo = { ...MARKS.coastclear, blade: 'COASTCLEAR' };   // (COAST CLEAR ANY TIME: one game, one mark; a city sign holds 10 letters — it has none until its switch-on)
 function tile(x, y) { const s = 24, r = 5; return `M${x + r} ${y} H${x + s - r} Q${x + s} ${y} ${x + s} ${y + r} V${y + s - r} Q${x + s} ${y + s} ${x + s - r} ${y + s} H${x + r} Q${x} ${y + s} ${x} ${y + s - r} V${y + r} Q${x} ${y} ${x + r} ${y} Z`; }
 
 // single-stroke tube letters in a 0..10 × 0..14 box (y down)

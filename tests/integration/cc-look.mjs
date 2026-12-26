@@ -37,7 +37,9 @@ async function open(w, h, query = '', { dpr = 2 } = {}) {
   await p.setViewport({ width: w, height: h, deviceScaleFactor: dpr, isMobile: w < 700, hasTouch: w < 700 });
   await p.goto(guardUrl(`${BASE}/tests/integration/coastclear-preview.html?${/toggle=1/.test(query) ? '' : 'toggle=0'}${query}`, 'cc-look'), { waitUntil: 'load' });
   await p.waitForFunction('window.__coastclear && window.__coastclear.ready() && !document.querySelector(".cc-screen.cc-bare") && !!document.querySelector(".cc-pic.is-on")', { timeout: 30000 });
-  await p.waitForFunction('!!getComputedStyle(document.querySelector(".cc-screen")).getPropertyValue("--cc-dg")', { timeout: 10000 }).catch(() => {});
+  // (Dec 26: it waited for `--cc-dg`, a value the page no longer has — ten seconds a page, asking for a frame non-stop: Chrome then slows a screen that stands still to 15 frames a
+  //  second, and the CAUGHT end screen's 60 fps check went red. The fit's own value now, asked for quietly)
+  await p.waitForFunction('!!getComputedStyle(document.querySelector(".cc-screen")).getPropertyValue("--cc-end-cell")', { timeout: 10000, polling: 100 });
   const cdp = await p.createCDPSession();
   return { p, ctx, cdp, errs, bad, w, h, close: () => ctx.close() };
 }
@@ -219,7 +221,10 @@ if (!ONLY || ONLY === 'perf') {
     const w = await open(390, 844, q, { dpr: 3 });
     await sleep(2500);
     await w.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    await w.p.evaluate(() => { window.__ft = []; window.__fend = false; let l = 0; (function f(ts) { if (window.__fend) return; if (l) window.__ft.push(ts - l); l = ts; requestAnimationFrame(f); })(); });
+    // (Dec 26: a dot the size of one pixel moves with every frame. A screen that stands still + a loop that asks for frames non-stop: after ~6 s Chrome gives such a page every second
+    //  frame, then every fourth — on any code, the CPU slowed or not. The limits below are what they were)
+    await w.p.evaluate(() => { window.__ft = []; window.__fend = false; const dot = document.createElement('i'); dot.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;background:#fff;will-change:transform;pointer-events:none;z-index:99999'; document.body.append(dot);
+      let l = 0, k = 0; (function f(ts) { if (window.__fend) { dot.remove(); return; } if (l) window.__ft.push(ts - l); l = ts; dot.style.transform = `translateX(${k++ % 2}px)`; requestAnimationFrame(f); })(); });
     await sleep(500);
     await w.p.tracing.start({ categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline'] });
     await w.p.evaluate(() => { window.__ft = []; });

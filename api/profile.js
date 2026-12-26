@@ -149,7 +149,7 @@ export async function profileAction(uid, body, ip = '', now = Date.now(), req = 
       const wk = weekKey(now);
       const frIn = await pendingIn(pid, now).catch(() => 0);   // (FRIENDS A: the badge on the profile button)
       const [pk, tests] = await Promise.all([passkeyList(pid).catch(() => []), testsOf(pid)]);   // (FRIENDS B: ACCOUNT's PASSKEYS · BOT BLITZ P4D: the hidden games he tests — nobody else is told anything)
-      return { pid, profile, priv, pk, ...(tests.length ? { tests } : {}), fr: { in: frIn }, stats: { xp: s.xp || 0, g: s.g || {}, gw: s.wk === wk ? s.gw || {} : {}, gs: s.wk === wk ? s.gs || {} : {}, b: s.b || {}, wk, st: s.st || null, gd: s.gd || null, it: s.it || {}, ac: s.ac || {}, fv: s.fv || 0, dl: s.dl ? { n: s.dl.n || 0 } : null, sg: (s.pa && s.pa.sg) || {}, sgt: (s.pa && s.pa.sgt) || 0 } };
+      return { pid, profile, priv, pk, ...(tests.length ? { tests } : {}), fr: { in: frIn }, stats: { xp: s.xp || 0, g: s.g || {}, gw: s.wk === wk ? s.gw || {} : {}, gs: s.wk === wk ? s.gs || {} : {}, b: s.b || {}, wk, st: s.st || null, gd: s.gd || null, it: s.it || {}, ac: s.ac || {}, fv: s.fv || 0, dl: s.dl ? { n: s.dl.n || 0 } : null, sg: (s.pa && s.pa.sg) || {}, sgt: (s.pa && s.pa.sgt) || 0, ...(s.ccb ? { ccb: s.ccb } : {}) } };
     }
     case 'player': return playerAnswer(uid, body, now);   // (BOARD 2.0 A — THE PLAYER PAGE's data: api/_lib/player.js)
     case 'ranks': {

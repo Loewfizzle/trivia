@@ -14,6 +14,7 @@ import { noteMatch, noteEvent, awardAll } from './achievements.js';
 import { todaysDailies, sweptDay, dailyXp, SWEEP_XP } from './daily.js';
 import { pointsStep, weekOfDay } from './daily-points.js';
 import { splitBests } from './splits.js';
+import { bestStep } from './level-best.js';
 import { avgStep, avgOf } from './board-avg.js';
 const prevDayKey = d => dayOf(dayNum(d) - 1);
 
@@ -184,6 +185,9 @@ export function matchStep(s0, { key, gid, row, n, now, at = now, gap = DEFAULT_G
   // The outcome carries { r: this run's splits, b: the bests after it, n: the splits it made faster } — the end card's NEW BEST marks
   let sp = null;
   if (Array.isArray(row.sp)) { const S = splitBests(s.jsp, row.sp); if (S.changed) next.jsp = S.next; sp = { r: row.sp, b: S.next, n: S.news }; }
+  // COAST CLEAR ANY TIME — the private best of the level (pstats.ccb; core/level-best.js): the splits' way
+  let cb = null;
+  if (row.cb) { const S = bestStep(s.ccb, row.cb); if (S.next !== (s.ccb || null) && S.next) next.ccb = S.next; cb = S.r; }
   // JT2 — THE BOARD's AVERAGE (core/board-avg.js): a COUNTED SOLO run the server replayed (`sv`) adds its value to its board's box — the last
   // 14 PLAYED days (pstats.av/{board} = { day: [runs, total] }); api/_lib/stats.js writes the average beside the profile's best
   let av = null;
@@ -222,8 +226,8 @@ export function matchStep(s0, { key, gid, row, n, now, at = now, gap = DEFAULT_G
   items.push(...aw.items);
   // (PD-6 ADD-ON — THE SOLO PODIUM SAYS WHAT IT PAID: a solo run's place in the streak day's solo count — n = this run's count (1 = the first),
   //  max = the runs that pay — the server's outcome carries it as `so`; the phone never computes it)
-  const res = { next, pbs, xp, from, prevStats: s, wk, lv, items, ach: aw.ach, streak: { n: next.st.n, ev: streak.ev }, ...(solo ? { solo: { n: day.so, max: SOLO_DAY_XP } } : {}), ...(sp ? { sp } : {}), ...(av ? { av } : {}) };
-  keepLast(next, s, key, now, { from, xp, lv, items, ach: res.ach, pbs, ev: streak.ev, ...(res.solo ? { solo: res.solo } : {}), ...(sp ? { sp } : {}), ...(av ? { av } : {}) });
+  const res = { next, pbs, xp, from, prevStats: s, wk, lv, items, ach: aw.ach, streak: { n: next.st.n, ev: streak.ev }, ...(solo ? { solo: { n: day.so, max: SOLO_DAY_XP } } : {}), ...(sp ? { sp } : {}), ...(av ? { av } : {}), ...(cb ? { cb } : {}) };
+  keepLast(next, s, key, now, { from, xp, lv, items, ach: res.ach, pbs, ev: streak.ev, ...(res.solo ? { solo: res.solo } : {}), ...(sp ? { sp } : {}), ...(av ? { av } : {}), ...(cb ? { cb } : {}) });
   return res;
 }
 

@@ -11,6 +11,10 @@ export const MAX_SPOTS = 3;         // the 3rd spot ends the run (CAUGHT)
 /** the share line's day number (CC2): COAST CLEAR #n = days since this epoch + 1 — THE PASSWORD's epoch (PW_EPOCH); both move together at THE SWITCH-OVER */
 export const CC_EPOCH = 'd20261101';
 
+/** DFIX3 — THE ONE-TIME HINT (the owner, Nov 8: the practice harbor CUT): one line under the board on a player's FIRST COAST CLEAR only (config.js#DAILIES
+ *  lesson: true; the DAILY screen's run host hands it in as state.hint and marks it seen on the server once the first number lands — pstats/{pid}/ls) */
+export const HINT = 'EACH NUMBER = SEARCHLIGHTS TOUCHING THAT SQUARE';
+
 export const DEFAULT_SETTINGS = {};
 export const OPTIONS = [];
 export const estimateMinutes = () => 3;

@@ -2696,3 +2696,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - The other 12 JAYWALK sounds stay exactly as they are.
 - Each new sound plays at the old one's loudness (the mix doesn't move).
 - Going back = restore that one file + its old gain from git (both written in the notes: docs/games/jaywalk-notes.md).
+
+## COAST CLEAR ANY TIME (Ben, Dec 26) (the daily's game, alone, any time, from the games list; HIDDEN: Ben's phone only; the pass log: docs/games/passes/coastclear-anytime.md)
+- **Its own game beside the daily** (id `ccsolo`, shown as COAST CLEAR). The daily does not change.
+- **The same 9 x 12 board, never smaller squares.** EASY 12 searchlights, NORMAL 18, EXPERT 24.
+- **A personal best per level.** No leaderboard now; an EXPERT board may come later.
+- **XP like every other solo game:** 15 a run, the first four solo runs a day across all games.
+- **No daily points, no cards, no friends mode.**
+- **Turning it on for everyone is a separate small pass**, after Ben has played it.

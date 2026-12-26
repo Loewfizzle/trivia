@@ -224,6 +224,8 @@ html.nd-nohalo .nd-c2 .nd-sign .nd-tag.nd-tag { text-shadow: 0 0 10px rgba(3, 3,
    PLAY WITH FRIENDS / PICK THIS GAME, one quiet line when there's no PLAY NOW — then HOW TO PLAY + THE BOARD's top three ---- */
 .nd-card .nd-pv-art { width: 120px; height: 120px; margin-bottom: 12px; }
 .nd-card .nd-pv-blurb { margin-bottom: 12px; }
+/* (COAST CLEAR ANY TIME: three buttons — on the shortest page the mark gives, so HOW TO PLAY stands in the first look) */
+@media (max-height: 600px) { .nd-card[data-game="ccsolo"] .nd-pv-art { width: 64px; height: 64px; margin-bottom: 8px; } .nd-card[data-game="ccsolo"] :is(.nd-pv-blurb, .nd-pv-meta) { margin-bottom: 8px; } }
 .nd-card .nd-pv-meta { margin-bottom: 16px; }
 .nd-card-actions { display: flex; flex-direction: column; gap: 10px; margin: 0 auto 10px; max-width: 420px; }
 .nd-card-actions .btn { min-height: 52px; }

@@ -156,12 +156,12 @@ export function sizesOf(fit) {
 // headline's size), the line, the finished harbor, NEXT HARBOR IN (+ NOT RECORDED, rarely) — centred on the WHOLE screen face; the harbor's
 // squares as big as the room gives: at most the in-game square, square, the in-game gap. Every size × the console's scale (css/coastclear.css
 // reads the same numbers: --cc-end-*). SHARE + BACK TO THE DAILIES = the glass in the two wells (wellOf): nothing rises over the face.
-export const END = Object.freeze({ pad: 6, title: 25, lh: 1.05, slack: 3, lineGap: 6, line: 12, mapGap: 9, nextGap: 9, next: 11, rec: 20 });
+export const END = Object.freeze({ pad: 6, title: 25, lh: 1.05, slack: 3, lineGap: 6, line: 12, mapGap: 9, nextGap: 9, next: 11, rec: 20, any: 57 });   // (any — ANY TIME's two lines in the countdown's place: THE BEST 13 + THE XP LINE, two rows of 13 at most, each with its gap: css .cc-end-best / .cc-end-xp)
 /** fit → { cell, gap, top, bot, text, h, w (the stack) } (pt) — rec: NOT RECORDED shows */
-export function endFitOf(fit, { rec = false } = {}) {
+export function endFitOf(fit, { rec = false, any = false } = {}) {
   const { face: f, board: b, s } = fit, E = END;
   const top = f.y + E.pad * s, bot = f.y + f.h - E.pad * s;
-  const text = (E.title * E.lh + E.slack + E.lineGap + E.line + E.mapGap + E.nextGap + E.next + (rec ? E.rec : 0)) * s;
+  const text = (E.title * E.lh + E.slack + E.lineGap + E.line + E.mapGap + (any ? E.any : E.nextGap + E.next + (rec ? E.rec : 0))) * s;
   const cell = Math.max(8, Math.min(b.c, Math.floor(((bot - top - text - (ROWS - 1) * b.g) / ROWS) * 100) / 100));
   return { cell, gap: b.g, top, bot, text, h: text + ROWS * cell + (ROWS - 1) * b.g, w: COLS * cell + (COLS - 1) * b.g };
 }

@@ -1538,8 +1538,8 @@ Files: `js/audio/mood.js` (the moods + the per-device shuffle bag), `js/audio/lo
   (the synced player's `joinFade` 1.8 s, this phone's player out over 1.8 s — the old song keeps playing until the new one sounds).
   The next song still comes from the host's mood ≈ 40 s before the current one ends (a mood change waits). Nothing to carry over
   (music off, CLASSIC, not unlocked yet, within 5 s of its end) → the room picks its own song as before. Tests:
-  `tests/lobby-song.test.mjs`, `tests/integration/e2e-lobbysong.mjs` (real audio in headless Chrome: the host's song continuous,
-  a joiner's crossfade at the right place, a joiner on the same song not restarting, the CLASSIC fallback).
+  `tests/lobby-song.test.mjs`; in the browser today: `solo-songs.mjs --only friends` (the room's queue, a late friend hears the song — the old
+  City 1.0 browser suite was deleted Dec 26).
 - **Settings:** MENU MUSIC: TIME OF DAY (default) / CLASSIC (`settings.menuMusic`; CLASSIC = the old menu playlist, THE BOARD's
   menu3). The music button, MUSIC toggle and volume work as before (everything goes through the music bus).
 - **The song list** (`data/mood-music.json`): `moods` (id lists) + `songs` (mood, keeper, bpm, loudness, brightness, busyness,

@@ -10,7 +10,7 @@ import { bootGraph } from './boot-bytes.mjs';
 const ROOT = resolve(dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..');
 const STATIC = /(?:^|[\s;}])(?:import|export)\s+(?:[\w*{}\s,$]+\s+from\s+)?['"]([^'"]+)['"]/g;
 const deps = file => { const src = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1'); const out = []; for (const m of src.matchAll(STATIC)) { const s = m[1]; if (!s.startsWith('.') && !s.startsWith('/')) continue; out.push(s.startsWith('/') ? resolve(ROOT, '.' + s) : resolve(dirname(file), s)); } return out; };
-export const CARTRIDGES = ['overclock', 'prism', 'holdem', 'jaywalk', 'highrise', 'freefall', 'sideways', 'botblitz', 'borderline'];   // (the playable ones — config.js GAMES[].playable; HE10: + HOLD'EM; JAYWALK H1: + the game being built · SIDEWAYS P4A: + the game being built)
+export const CARTRIDGES = ['overclock', 'prism', 'holdem', 'jaywalk', 'highrise', 'freefall', 'sideways', 'botblitz', 'borderline', 'ccsolo'];   // (the playable ones — config.js GAMES[].playable; HE10: + HOLD'EM; JAYWALK H1: + the game being built · SIDEWAYS P4A: + the game being built)
 // THE TWO GIFTS PASS (Dec 10 — /admin's ONE DEPLOY AT A TIME row, "engine.js does not provide jumpNear"): a cartridge's view is whatever its
 // index.js LOADS LAZILY — SIDEWAYS' lazyView(() => import('./screen.js')), not a file called view.js — so its match screen (screen.js → stage.js →
 // bot.js) was never preloaded: fetched only at the match's start, a deploy in between served the NEW bot.js against the page's OLD engine.js.

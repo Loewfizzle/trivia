@@ -24,6 +24,7 @@ const LOADERS = {
   highrise: () => import('./highrise/index.js'),
   freefall: () => import('./freefall/index.js'),
   botblitz: () => import('./botblitz/index.js'),   // (P4A — hidden)
+  ccsolo: () => import('./ccsolo/index.js'),   // (COAST CLEAR ANY TIME — hidden)
   sideways: () => import('./sideways/index.js'),   // (P4A — hidden: the owner's live test)
   borderline: () => import('./borderline/index.js'),
 };

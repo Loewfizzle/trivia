@@ -38,7 +38,7 @@ The longest hole in the music on the walk: 0 ms, before and after. A room with f
 
 ## Two suites that are red on this PC by nature (the same on the old code)
 - `tap-music.mjs` in WebKit: Playwright's WebKit on Windows has no Web Audio (docs/audio.md); its Chromium half: 102 ms from the tap to the music.
-- `e2e-lobbysong.mjs` waits for City 1.0's menu music, deleted Nov 5; it has not run since. `solo-songs.mjs --only friends` holds today's rule (the room's queue, a late friend hears the song).
+- `e2e-lobbysong.mjs` waits for City 1.0's menu music, deleted Nov 5; it has not run since (deleted Dec 26 by COAST CLEAR ANY TIME). `solo-songs.mjs --only friends` holds today's rule (the room's queue, a late friend hears the song).
 
 ## Two reds found on the way, fixed (BORDERLINE's daily)
 `e2e-borderline-daily`: "question 16: the pieces main,ak,hi,ne, not ne". A phone that stands still for 0.4 to 1 s just as the map goes on to the next state starts the fade late, and it ran into the question: the other
@@ -70,3 +70,4 @@ Here, on the fixed tests: radio, crew, water, playercard, radiorest 101 / 101; v
 ## The cloud
 Run 1 (9dc26941): the tests workflow all green, the city suite 13 of 15 jobs. Run 2 (a6e763f7): the tests workflow all green, the city suite 14 of 15.
 At most two cloud runs a pass: the last test fix is pushed WITHOUT a tag, and a third run is the owner's call. What is live is a6e763f7's site.
+Run 3 (Ben said run it; started by hand on main at 3cf1e423, nothing deployed): 51974481550, green, all 15 jobs of the city suite.

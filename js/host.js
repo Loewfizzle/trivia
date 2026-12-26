@@ -391,7 +391,7 @@ async function startGameNow(gameId, settings, quick = false) {
     'meta/status': 'playing',
     'meta/activeAt': serverTimestamp(),
     'meta/hostBeat': serverTimestamp(),
-    [`meta/settings/${gameId}`]: settings,
+    ...(mod.NO_ROOM_SETTINGS ? {} : { [`meta/settings/${gameId}`]: settings }),   // (contract.js: a game the published rules' list lacks — one refused path refuses the whole start)
   });
   // (CITY PART 2 — GAME VOTES clear at a start: their OWN write, never in the match's — rules without gv refuse it (THE RULES-LAG: the start
   //  goes on, the refusal is the quiet 'late-vote'); AFTER the status write (THE REVIEW: no vote slips in between — the rule takes votes only in

@@ -107,6 +107,7 @@ export async function applyMatch(key, ex, pids, now = Date.now(), room = null, a
     outcomes[pid] = {
       gid: ex.gid, rank: row.rank, win: row.win, n: ex.n, ...(res.capped ? { cap: true } : {}),   // (FR7 FIXES A — THE DAILY CEILING: played, paid nothing)
       ...(res.sp ? { sp: res.sp } : {}),   // (J1 — SPLIT TIMES: { r, b, n } — this run's splits, the bests after it, the ones it beat: the end card's NEW BEST marks)
+      ...(res.cb ? { cb: res.cb } : {}),   // (COAST CLEAR ANY TIME: the level's private best after this run — core/level-best.js)
       ...(res.av ? { av: res.av } : {}),   // (JT2 — THE BOARD's AVERAGE after this run: { board: avg | null } — the end card's "AVG 225")
       ...(row.sc != null ? { sc: row.sc } : {}),   // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: the score THE SERVER graded — the solo end screen shows it)
       ...(res.solo ? { so: res.solo } : {}),   // (PD-6 ADD-ON: a solo run's count today { n, max } — the solo podium's XP line reads it, never a guess)
@@ -137,7 +138,7 @@ async function toldAgain(pid, { gid, n, row, s, o, at, now }) {
       if (va != null || vw != null) ranks.push({ b, all: { rank: await rankOf(b, 'all', va, at), prev: null }, week: { rank: await rankOf(b, wk, vw, at), prev: null } });
     }
   }
-  return { gid, rank: row.rank, win: row.win, n, ...(o.cap ? { cap: true } : {}), ...(o.sp ? { sp: o.sp } : {}), ...(o.av ? { av: o.av } : {}), ...(row.sc != null ? { sc: row.sc } : {}), ...(o.solo ? { so: o.solo } : {}),
+  return { gid, rank: row.rank, win: row.win, n, ...(o.cap ? { cap: true } : {}), ...(o.sp ? { sp: o.sp } : {}), ...(o.av ? { av: o.av } : {}), ...(o.cb ? { cb: o.cb } : {}), ...(row.sc != null ? { sc: row.sc } : {}), ...(o.solo ? { so: o.solo } : {}),
     xp: { gain: (o.xp && o.xp.total) || 0, parts: (o.xp && o.xp.parts) || [], from: o.from, to }, rk: { from: emblemRank(o.from), to: emblemRank(to) }, lv: o.lv, items: o.items || [], ach: o.ach || [], pbs: o.pbs || [], ranks,
     hidden: !!prof.h, played: playCount(s), streak: (s.st && s.st.n) || 1, st: s.st || null, sev: o.ev,
     bests: Object.fromEntries(Object.keys(row.rec || {}).map(b => [b, s.b && s.b[b] ? s.b[b].a : null]).filter(([, v]) => v != null)), nx: nextUnownedLevel(LEVEL_REWARDS, levelOf(s.xp || 0), s.it || {}) };

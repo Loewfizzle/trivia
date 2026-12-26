@@ -96,7 +96,7 @@ test('restore keys: NEON-XXXX-XXXX-XXXX, no look-alikes, typed any way', () => {
 });
 
 test('board catalog: every game has WINS + WIN RATE; records, pulse songs, sort order', () => {
-  assert.deepEqual([...BOARD_GAMES].sort(), GAMES.filter(g => g.id !== 'borderline').map(g => g.id).sort());   // (BORDERLINE has no leaderboard, for good: the owner, Dec 24)   // (HOLD'EM IN THE CITY: HOLD'EM's board — the skip removed; JAYWALK H3: its solo best — a game being built has its board from the pass that counts it)
+  assert.deepEqual([...BOARD_GAMES].sort(), GAMES.filter(g => g.id !== 'borderline' && g.id !== 'ccsolo').map(g => g.id).sort());   // (COAST CLEAR ANY TIME has none either: its bests are private — the owner, Dec 26)   // (BORDERLINE has no leaderboard, for good: the owner, Dec 24)   // (HOLD'EM IN THE CITY: HOLD'EM's board — the skip removed; JAYWALK H3: its solo best — a game being built has its board from the pass that counts it)
   for (const g of BOARD_GAMES) {
     const c = careerBoards(g);
     assert.equal(c[0].id, `${g}-wins`);

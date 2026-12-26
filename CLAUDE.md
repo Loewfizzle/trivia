@@ -159,6 +159,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - HIGH RISE — THE TWISTS (a twist = its OWN rule row, never TALLEST TOWER) · A HOLD IS NEVER AN UNDO (`held.js#markProblem`) → docs/highrise.md "(moved Dec 20 — CITY PASS 3)".
 - THE DAILIES: a daily = its cartridge + ONE row in `config.js#DAILIES`; THE SERVER JUDGES every guess; `core/daily-points.js` (every curve) = a dailies-chat pass ONLY (a game's pass → OPEN FOR BEN; its top line) → docs/progression.md + docs/glow.md "(moved Dec 16 — THE TRIM)".
 - COAST CLEAR — THE RADAR (Dec 21): THE SQUARE RULE (no square / gap under the code before — the painting gives, `fit.js`) · the board DRAWN on one canvas (zero layout + zero decode in play) → docs/coastclear.md "THE RADAR".
+- COAST CLEAR ANY TIME = `ccsolo` (Dec 26): HIDDEN, solo; never the daily's id, never `/api/daily`; `NO_ROOM_SETTINGS` → docs/coastclear.md "ANY TIME".
 - GLOW WORDS — THE PAD MACHINE (Dec 21): THE PAD RULE (no pad / gap under the code before — the painting gives, `glow/fit.js`) · every live part a canvas (zero layout + zero decode in play) · the sounds synthesized → docs/glow.md "THE PAD MACHINE".
 - NOTHING CUT OFF (Dec 24): a painted daily is laid out only in the height the phone SHOWS (`js/daily/foot.js`), never by `screen.height` / 100lvh → docs/coastclear.md "THE SHORT PAGE".
 - BREACH — THE SECRET FILES (SEALED — never in the repo or the site) + THE SEED SPACES (`engine.js#dailySeedOf`) → docs/breach.md "(moved Dec 20 — CITY PASS 3)".
