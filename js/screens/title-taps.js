@@ -298,7 +298,7 @@ export function createTaps(T) {
           // (THE DROP B add-on: ONE plain quiet line — "SOLO · 2–8 PLAYERS · ABOUT 5 MIN" — never two pills)
           h('p.nd-pv-meta', [m.players, m.mins ? m.mins.replace('≈', 'ABOUT') : null].filter(Boolean).join(' · '), padOk(g) ? padMark() : null)),
         actions,
-        isFriendTest(g.id) ? h('p.nd-card-note', { style: { 'font-size': '13px' } }, 'YOUR TEST RUNS ARE SAVED FOR 30 DAYS') : null,
+        isFriendTest(g.id) ? h('p.nd-card-note', { style: { 'font-size': '13px' } }, 'YOUR TEST RUNS ARE SAVED FOR 30 DAYS', h('br'), 'SO BEN CAN MAKE THE GAME BETTER') : null,
         h('div.nd-pv-actions',
           h('button.nd-card-help', { type: 'button', onclick: () => { close(); openHelp(g.id); } }, h('span', 'HOW TO PLAY'), h('i', { 'aria-hidden': 'true' }, ' ›'))),   // (a quiet link — the two PLAY actions lead)
         topThree(g, () => close()))] });

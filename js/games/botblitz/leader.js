@@ -4,7 +4,8 @@
 // One geometry of twelve parts (the head in two, the body in three, four plates, three guns), a matrix each: whole they move as one, at the run's end they fly apart.
 import * as THREE from 'three';
 import { ADDITIVE, hull, still } from './glsl.js';
-import { readGlb, HERO_URL } from './model.js';
+import { geoOf } from './model.js';
+import { readGlb } from './mesh.js';
 import { BOT_K } from './botmesh.js';
 import { SAVE_C } from './look.js';
 
@@ -47,8 +48,14 @@ function build(glb) {
   return { geo, line, tris: n / 3 };
 }
 
-export async function createLeader(S) {
-  let G; try { const r = await fetch(HERO_URL); if (!r.ok) return null; const g = readGlb(await r.arrayBuffer()); G = build(g.geo); g.geo.dispose(); } catch { return null; }
+/** his stand-in: one tiny triangle with everything his shaders read */
+function stand() {
+  const f = (n, k) => new THREE.BufferAttribute(new Float32Array(n * k), k), geo = new THREE.BufferGeometry(), line = new THREE.BufferGeometry(), P = new THREE.BufferAttribute(new Float32Array([0, 0, 0, 0.1, 0, 0, 0, 0.1, 0]), 3);
+  geo.setAttribute('position', P); geo.setAttribute('normal', f(3, 3)); geo.setAttribute('aK', f(3, 2)); geo.setAttribute('aE', f(3, 1)); line.setAttribute('position', P); line.setAttribute('normal', f(3, 3)); line.setAttribute('aK', geo.attributes.aK); line.setAttribute('aO', f(3, 3)); return { geo, line, tris: 0 };
+}
+/** (P4E) he is there at once in everything but his shape: his shaders are compiled while his file is still on its way; fill(its bytes) → { tex, draw, on } gives it to him (model.js — THE STAND-INS) */
+export function createLeader(S) {
+  let G = stand();
   const M = Array.from({ length: PARTS }, () => new THREE.Matrix4()), fl = new Float32Array(PARTS), U = { uM: { value: M }, uFl: { value: fl }, uKeyW: { value: new THREE.Vector3(-0.62, 0.77, 0.1).normalize() }, uTime: S.uTime, uCr: { value: 0 }, uCore: { value: 0 }, uWhite: { value: 0 }, uPh: { value: 0 }, uRun: { value: 0 }, uNear: { value: 1.15 }, uDead: { value: 0 }, uEdge: { value: new THREE.Vector3() }, uFat: { value: 0 } };
   // (HE IS NEVER COVERED: his depth is that of a body a good step nearer, so no drone behind him + no gun's light draws over him)
   const V = `attribute vec2 aK; uniform mat4 uM[${PARTS}]; uniform float uNear, uPh, uRun; varying vec3 vP, vN; varying float vK, vF; varying vec3 vE; uniform float uFl[${PARTS}];
@@ -85,7 +92,7 @@ export async function createLeader(S) {
   ringG.material.uniforms = ring.material.uniforms; shadow.renderOrder = 2.1; ring.renderOrder = 4.2; line.renderOrder = body.renderOrder = 4.5;
   // (AGAIN, over the guns' flashes + the enemies' target spots: the same pieces at the same depth, so whatever really stands before him still covers him)
   // (… and over HIS LASERS, P4C: drawn with what is see-through, so nothing that burns ever hides him)
-  const copies = [], over = m => { const M = m.material.clone(); copies.push(M); M.uniforms = m.material.uniforms; M.transparent = m !== lit; const o = still(new THREE.Mesh(m.geometry, M)); o.renderOrder = 6.6; return o; };
+  const copies = [], twins = [], over = m => { const M = m.material.clone(); copies.push(M); M.uniforms = m.material.uniforms; M.transparent = m !== lit; const o = still(new THREE.Mesh(m.geometry, M)); o.renderOrder = 6.6; twins.push([o, m]); return o; };
   const group = new THREE.Group(), glow = new THREE.Group(); group.add(shadow, echo, ring, line, body, over(line), over(body)); glow.add(ringG, lit, over(lit)); group.visible = glow.visible = false;
 
   // ---- the parts' own motion: 0 in place · 1 thrown · 2 gone · 3 on its way back. o = its offset, v = its speed, a = its turn
@@ -97,7 +104,11 @@ export async function createLeader(S) {
   /** a part is thrown off him: outwards from where it sits, up, turning */
   function fling(i, hard, side) { put(i, 1); const p = at[i]; dir.copy(mid[i]).setY(0).transformDirection(root); p.v.set(dir.x * hard * (1.2 + rnd()) + side * hard * 0.5, hard * (0.9 + 0.7 * rnd()), dir.z * hard * (0.8 + 0.6 * rnd())); p.w.set((rnd() - 0.5) * 22, (rnd() - 0.5) * 18, (rnd() - 0.5) * 22); }
   const api = {
-    group, glow, tris: G.tris, cracked: () => cracked, gone: () => ended > 0,
+    fill(buf) {
+      let N; try { const g = readGlb(buf), q = geoOf({ position: [g.position, 3], normal: [g.normal, 3], uv: [g.uv, 2] }, g.index); N = build(q); q.dispose(); } catch { return null; }
+      return { tex: [], draw: [[N.geo, body.material], [N.line, line.material]], on() { const was = G; G = N; body.geometry = lit.geometry = G.geo; line.geometry = G.line; for (const [o, m] of twins) o.geometry = m.geometry; was.geo.dispose(); was.line.dispose(); } };
+    },
+    group, glow, get tris() { return G.tris; }, cracked: () => cracked, gone: () => ended > 0,
     show(on) { group.visible = glow.visible = on; },
     reset(cr = false) { cracked = !!cr; laid = mending = ended = white = kick = hurt = 0; for (let i = 0; i < PARTS; i++) put(i, i >= PLATE0 && i < GUN0 && cr ? 2 : 0); },
     /** THE CRACK: four white plates fly off, away from the side it came from */

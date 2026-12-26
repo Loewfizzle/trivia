@@ -19,7 +19,7 @@
   <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
 </head>
 <body class="bb-lab-on">
-  <main id="app" class="bb-app"><p class="bb-wait">Waking the bots…</p></main>
-  <script type="module" src="js/games/botblitz/lab.js" onerror="document.getElementById('app').firstElementChild.textContent = 'Can’t open the lab — check the connection, then reload.'"></script>
+  <main id="app" class="bb-app"></main>
+  <script type="module" src="js/games/botblitz/lab-start.js" onerror="document.getElementById('app').textContent = 'Can’t open the lab — check the connection, then reload.'"></script>
 </body>
 </html>

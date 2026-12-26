@@ -1,7 +1,7 @@
 // BOT BLITZ — MEGA BOT, the picture (docs/botblitz.md "MEGA BOT"): his seven parts on their pivots (assets/botblitz/models/megabot.glb), posed here: the walk, the
 // cannon's kick, THE GROUND SLAM's jump, THE MISSILE STORM's two launchers (built here: his shoulders can't open), the join + the last second's glow. One geometry, one set of seven matrices, three draws. DECORATION: the rules know only how wide he is.
 import * as THREE from 'three';
-import { loadParts } from './model.js';
+import { rigParts } from './model.js';
 import { ADDITIVE, still, hull } from './glsl.js';
 import { WAVES } from './tuning.js';
 
@@ -20,9 +20,9 @@ export function slamPose(p, o = {}) {
 }
 const NAMES = ['torso', 'head', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'cannon'];
 
-/** → null when the file can't be had: the army then stays drawn as it is, only narrow */
-export async function createMega(S) {
-  const g = await loadParts('megabot', S, NAMES, 0.03); if (!g) return null;
+/** (until his file is here — or for ever, when it can't be had — the army stays drawn as it is, only narrow: view.js) */
+export function createMega(S) {
+  const g = rigParts(S, NAMES);
   const { M, pivot, group, glow } = g, root = new THREE.Matrix4(), hip = new THREE.Vector3(), a = new THREE.Matrix4(), b = new THREE.Matrix4(), e = new THREE.Euler();
   const shadow = still(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { uAt: { value: new THREE.Vector4() }, uK: S.uShadow }, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: 'uniform vec4 uAt; varying vec2 vQ; void main() { vQ = position.xy * 2.0; gl_Position = projectionMatrix * viewMatrix * vec4(uAt.x + position.x * uAt.z, 0.014, -uAt.y + position.y * uAt.w, 1.0); }',
     fragmentShader: 'uniform float uK; varying vec2 vQ; void main() { float d = length(vQ); if (d > 1.0) discard; gl_FragColor = vec4(0.0, 0.01, 0.05, 1.0) * (uK * 1.2 * (1.0 - smoothstep(0.6, 0.98, d))); }' })));
@@ -34,7 +34,7 @@ export async function createMega(S) {
   const rackE = hull(rack, 0.05), racks = [-1, 1].map(s => { const o = new THREE.Group(); for (const [q, m] of [[rackE, new THREE.ShaderMaterial({ uniforms: { uInk: S.uInk }, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uInk; void main() { gl_FragColor = vec4(uInk, 1.0); }' })], [rack, rackM]]) { const e2 = new THREE.Mesh(q, m); e2.frustumCulled = false; e2.renderOrder = 5; o.add(e2); } o.visible = false; o.userData.s = s; group.add(o); return o; });
   const J = {};
   return {
-    group, glow, tris: g.tris,
+    group, glow, get tris() { return g.tris; }, fill: g.fill,
     show(on) { group.visible = glow.visible = on; }, white(v) { g.U.uWhite.value = v; },
     /** at (x, f), `step` = the steps so far (a whole number = a foot lands), `fire` 0 … 1 = the cannon's kick, `lean` = how hard he steers, `size` × his own · THE WEAPON (P3E): `wp` 1 = the slam, `p` = its tick · 2 = the missiles, `p` = how far the launchers are up, 0 … 1 */
     place(x, f, step, fire, lean, size = 1, up = 0, wp = 0, p = 0) {

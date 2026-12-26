@@ -3,8 +3,8 @@
 // see is what decides. Everything the lab page switches comes in as an option; the cartridge will run this same file.
 import { h, reducedMotion } from '../../ui/dom.js';
 import { createTiers, quantile } from '../kit/tiers.js';
-import { BS, TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, SUB, DIV, STEEL, RG, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN, BY, BOSS, UFO, BRUTE, ROCK, BLOB, LASER, WALL, CX_MAX, POD } from './tuning.js';
-import { STRESS_SEED, COMBAT_SEED, STORM, drawAhead, planAt } from './course.js';
+import { BS, TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, SUB, DIV, STEEL, RG, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN, BY, BOSS, UFO, BRUTE, ROCK, BLOB, LASER, WALL, CX_MAX, POD, MEGA } from './tuning.js';
+import { STRESS_SEED, COMBAT_SEED, STORM, ONLY, drawAhead, planAt } from './course.js';
 import { toCore, cwarnOf, isOpen, lastOpening, CORE, LEAVING, GONE } from './fight.js';
 import { COME } from './bossview.js';
 import { createRun, steer, step, isOver, reachAt, resultOf, speedAt, scoreOf } from './engine.js';
@@ -18,7 +18,12 @@ import { SWAP_S, SLOW_S, slowAt } from './pose.js';
 import { createDrag } from './controls.js';
 import { tubeButton } from '../../ui/components.js';
 import { createChase, endLine } from './lines.js';
-import { endCard, header, num as nice } from './endscreen.js';
+import { endCard, num as nice } from './endscreen.js';
+import { header } from './title.js';
+import { feed, startFiles, TRIES as ASKS } from './feed.js';
+import { createArrivals } from './arrive.js';
+import { bossAway } from './near.js';
+import { picture as decoded } from './model.js';
 
 const DT = 1 / TICK_HZ, SMOOTH_S = 0.08, PUSH_MAX = 1.6, END_AFTER_S = 1.15, FELL_AFTER_S = 1.6, STOP_S = 0.07, MARCH = 60, COUNT_IN_MS = 750, SLAM_S = 0.05, CRACK_S = 0.15;
 /** the best SCORE on this phone (P3E, the owner: a harder game starts fresh — what stood under 'bb:score10' and before is not looked at) */
@@ -29,6 +34,8 @@ const SHOWN = Object.freeze({ stop: 5, mega: 2, avalanche: 4, slam: 4, door: 5, 
 const ENDS = Object.freeze([
   { zone: 1, by: SUB, score: 860, ticks: 2520, peak: 41, isNew: true, was: 0 }, { zone: 2, by: BY + UFO, score: 14310, ticks: 6840, peak: 138, isNew: true, was: 12120 }, { zone: 3, by: BY + ROCK, score: 21450, ticks: 9420, peak: 212, best: 22690 },
   { zone: 4, by: BY + BLOB, score: 8120, ticks: 8700, peak: 96, best: 22690 }, { zone: 5, by: BY + BRUTE, score: 19600, ticks: 11160, peak: 301, best: 22690 }, { zone: 6, by: BY + LASER, score: 24980, ticks: 13980, peak: 488, best: 61200 },
+  // (HOW CLOSE THE BOSS WAS, P4E: alone + with a new record, the shortest + the longest line)
+  { zone: 6, by: BY + ROCK, score: 25110, ticks: 12180, peak: 377, best: 61200, away: 38 }, { zone: 6, by: BY + BRUTE, score: 27340, ticks: 14400, peak: 402, isNew: true, was: 21450, away: 1 }, { zone: 5, by: BY + UFO, score: 22870, ticks: 10870, peak: 298, isNew: true, was: 0, away: 60 },
   { zone: 6, by: BY + BOSS, score: 31240, ticks: 15720, peak: 266, best: 61200, boss: 1, fight: { claws: 2, core: 100 } }, { zone: 6, by: BY + BOSS, score: 33870, ticks: 16440, peak: 340, best: 61200, boss: 1, fight: { claws: 1, core: 100 } },
   { zone: 6, by: BY + BOSS, score: 36420, ticks: 17220, peak: 415, best: 61200, boss: 1, fight: { claws: 0, core: 38 } }, { zone: 7, by: DIV, score: 44900, ticks: 19080, peak: 415, best: 61200, boss: 1, fight: { away: true } },
   { zone: 7, by: BY + STEEL, score: 67350, ticks: 20940, peak: 566, best: 88100, boss: 2, overtime: 2820 }, { zone: 7, by: BY + ROCK, score: 1204880, ticks: 33900, peak: 1999, isNew: true, was: 988120, boss: 2, overtime: 15720 },
@@ -43,6 +50,8 @@ export const newSeed = () => { const a = new Uint32Array(2); crypto.getRandomVal
 
 /** createStage(app, { zone (1 … 7: the run starts at that zone's minute), seed (none = a new course every run), count, gun, special, slow, stress (a number of bots | 'combat'), show ('stop' | 'ride' | 'storm' | 'ufo' | 'brute' | 'door' | 'avalanche' | 'rampage' | 'mega' | 'slam' | 'missiles' | 'armor' | 'wall': the run starts just before one), weapon (MEGA BOT's, 0 – 2: the lab's),
  *  counts (may be a best), auto, tier, dpr, fps, bloom, jump, onEnd, people (the lab's ?rival=1: whose names the run + the card may say),
+ *  load (THE LOADING PICTURE that stands there already — loading.js; none = nothing is shown while it waits), sfx (the player: its files come in the order the run needs them), first (what the first seconds are:
+ *  { run: { seed, log, t } } a refresh · { end: { zone, boss } } an end card), bound (a promise: the site's half is there), wait (() → a new LOADING PICTURE: PLAY AGAIN on a line that got too slow), then (async: what comes before the picture goes: that run, that card),
  *  game (THE SITE, P4A — screen.js): { go() → { seed } once the server stamped the run (null = the page goes), over(run, R), card(d) → { text, isNew }, people(), again(), city(), snap(run) } }) */
 export function createStage(app, o = {}) {
   const combat = o.stress === 'combat', stress = combat ? COUNT_MAX : o.stress || 0, seed = o.seed || (combat ? COMBAT_SEED : stress ? STRESS_SEED : null), start = o.count || stress || 0, counts = !!o.counts, zone0 = o.zone || SHOWN[o.show] || 1;
@@ -56,9 +65,9 @@ export function createStage(app, o = {}) {
   app.append(el);
   let view, lost = 0; const picture = () => createView({ canvas, src: num, reduced: reducedMotion(), strikes: o.show === 'strike' ? 2 : 0, onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; }, onMended: () => mended() });
   try { view = picture(); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
-  let kept = null, run = null, zone = 0, state = 'open', shown = false, filled = false, endI = 0, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false, fell = null, stopT = 0, saveT = 9, stopAt = -99, shoutT = 72, lastToo = false, bossAt = 0, hintAt = 0, wait0 = null, told = false, chase = null, chance = 0, word = '', paused = false, countT = 0, rung = false, posed = true;
+  let walked = null, kept = null, run = null, zone = 0, state = 'open', shown = false, filled = false, endI = 0, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false, fell = null, stopT = 0, saveT = 9, stopAt = -99, shoutT = 72, lastToo = false, bossAt = 0, hintAt = 0, wait0 = null, told = false, chase = null, chance = 0, word = '', paused = false, countT = 0, rung = false, posed = true;
   /** the end card stands ready from the start, unseen */
-  const card = endCard({ onAgain: () => { if (o.show === 'ends') ends(); else if (G) G.again(); else { reset(false); begin(); } }, onCity: G ? () => G.city() : null, onBoard: G ? () => G.board() : null });
+  const card = endCard({ onAgain: () => { if (o.show === 'ends') ends(); else if (G) G.again(); else { if (A.failed().length) A.again(); reset(false); begin(); } }, onCity: G ? () => G.city() : null, onBoard: G ? () => G.board() : null });
   if (o.show === 'ends') card.el.addEventListener('pointerup', e => { if (!e.target.closest('button, a')) ends(); }); el.append(card.el);
   const ears = createEars(cue), was = { count: 0, shots: 0 }; view.watch(ears.danger);
   const X = new Float64Array(2), ev = [], F = { y: 0, x: 0, ask: 0, dt: 0, real: 0, run: 0, a: 0, skip: false, said: false };
@@ -70,7 +79,27 @@ export function createStage(app, o = {}) {
   const ro = new ResizeObserver(fit); ro.observe(el); fit();
   if (document.fonts && document.fonts.load) document.fonts.load('700 60px "Chakra Petch"', '0123456789,').then(() => { if (!dead) fit(); }, () => {});
 
-  function setZone(z) { if (z === zone) return Promise.resolve(); zone = z; el.dataset.zone = String(z); music(z); return view.zone(z).then(() => { if (!dead && zone === z) view.next(z < ZONES_N ? z + 1 : 0); }); }
+  function setZone(z) { if (z === zone) return Promise.resolve(); zone = z; el.dataset.zone = String(z); music(z); return view.zone(z).then(() => { if (!dead && zone === z && skies) view.next(after(z)); }); }
+  const after = z => (z < ZONES_N ? z + 1 : 0);
+  // THE REST ARRIVES (P4E, arrive.js): what the first frame did not wait for, in the order this run needs it. `skies` = the next zone's painting had its turn: from then on each follows by itself
+  let skies = false;
+  const A = createArrivals({
+    feed, sky: () => { const z = after(zone); return z ? { id: `sky/${ZONES[z].sky}`, go: async () => { skies = true; if (!(await view.next(z))) throw new Error('no sky'); } } : null; }, sounds: o.sfx ? names => (o.sfx.on ? o.sfx.load(names, 4) : null) : null, has: n => !o.sfx || !o.sfx.on || o.sfx.has(n),
+    land: async name => { const v = view, g = await feed.model(name, 2); if (!g || dead) return false; const pics = await Promise.all(g.images.map((m, i) => decoded(m, name !== 'megabot' || !i))); return !dead && v === view && v.land(name, g, pics); },
+    test: globalThis.__bbJobs ? (id, t0) => { if (id) globalThis.__bbJobs.push([id, t0, performance.now()]); return performance.now(); } : null,
+  });
+  /** what a run's first seconds show, in the lab too: the models it can't be without */
+  const NEED = { stop: ['mothership'], ride: ['mothership'], armor: ['mothership'], ufo: ['ufo'], brute: ['brute'], door: ['brute'], mega: ['megabot'], slam: ['megabot'], missiles: ['megabot'], boss: ['boss'], core: ['boss'], overtime: ['boss', 'mothership'], claw: ['boss'], megalaser: ['boss'], lastchance: ['boss'], ends: ['boss'], both: ['ufo', 'brute'] };
+  function beginOf() {
+    if (walked) return { zone: walked.zone, t: walked.t / TICK_HZ, need: walked.boss ? ['boss'] : [] }; if (o.first && o.first.end) return { zone: o.first.end.zone, t: 0, need: o.first.end.boss === 2 ? ['boss'] : [] };
+    if (stress) return { zone: zone0, t: 60, need: ['megabot', 'mothership'] }; const one = String(o.seed || '').startsWith(ONLY) ? o.seed.slice(ONLY.length) : '', need = [...(NEED[o.show] || NEED[one] || (['ufo', 'brute'].includes(one) ? [one] : [])), ...(born.special === MEGA ? ['megabot'] : [])];
+    return { zone: zone0, t: zone0 > 1 ? 60 : 0, need: zone0 > 1 && !need.length ? ['megabot', 'ufo', 'brute', 'mothership', ...(zone0 > 5 ? ['boss'] : [])] : need };
+  }
+  /** its turn came: was its model there? (the run's note says which were late) · every ship asks again for what failed */
+  function watchModels() {
+    for (const e of ev) if (e.k === 'dock') { A.missed('mothership'); A.again(); } else if (e.k === 'mega') A.missed('megabot'); else if (e.k === 'boss') A.missed('boss');
+    if (run.t % 20 === 0) for (const T of run.things) if (T.k === UFO && T.y - run.y < 24000) A.missed('ufo'); else if (T.k === BRUTE && T.y - run.y < 24000) A.missed('brute');
+  }
   /** a word that shows for a moment, then goes (one write each way) */
   const flash = (n, ms) => { clearTimeout(n.bbT); n.classList.add('is-on'); n.bbT = setTimeout(() => n.classList.remove('is-on'), ms); }, hush = n => { clearTimeout(n.bbT); n.classList.remove('is-on'); };
   /** a word at the top, under the score, for `ticks` of the run (one at a time): MEGA BOT! · AVALANCHE! (a white word, a red edge) · RAMPAGE! (gold) */
@@ -80,10 +109,11 @@ export function createStage(app, o = {}) {
   /** ARMOR REPAIRED (P3E, the owner): as the last plate snaps on — on a ride in the middle, under the bots she counts; else up in the sky, clear of the score + the road */
   function mended() { if (quiet || state !== 'run') return; hushed(); const ride = run.dk > 0 && run.dl === DOCK.ride; mendW.classList.toggle('is-sky', !ride); flash(mendW, 1200); if (lastToo) { lastToo = false; lastWord('LAST REPAIR', !ride, true); } }
   function lastWord(text, sky, under) { lastW.textContent = text; lastW.classList.toggle('is-none', text[0] === 'N'); lastW.classList.toggle('is-sky', sky); lastW.classList.toggle('is-under', under); flash(lastW, 1250); }
-  function reset(pose = true) {
+  /** a run stands at the line (`as` = one that is on already · `z` = the zone it is seen in) */
+  function reset(pose = true, as = null, z = 0) {
     posed = pose;
     if (shown) { shown = false; card.hide(); view.card(false); } filled = false; bossAt = hintAt = chance = 0; over10(false);
-    run = createRun({ ...born, seed: seed || newSeed() }); wait0 = null; told = rung = false; chase = G || o.people ? createChase(G ? () => G.people() : o.people) : null; word = ''; if (G) { run.rows = []; run.things = []; } if (o.show) { near(); if (PARADE.includes(o.show)) parade(true); } setZone(stress ? zone0 : run.zone); ears.reset(); lastToo = false; for (const n of [place, mendW, lastW, score, sum, leftBox]) hush(n); fell = null; stopT = 0; saveT = 9; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; hushed();
+    run = as || createRun({ ...born, seed: seed || newSeed() }); wait0 = null; told = rung = false; A.fresh(); chase = G || o.people ? createChase(G ? () => G.people() : o.people) : null; word = ''; if (G && !as) { run.rows = []; run.things = []; } if (o.show) { near(); if (PARADE.includes(o.show)) parade(true); } setZone(z || (stress ? zone0 : run.zone)); ears.reset(); lastToo = false; for (const n of [place, mendW, lastW, score, sum, leftBox]) hush(n); fell = null; stopT = 0; saveT = 9; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; hushed();
     view.reset(run, run.cx / FP, pose); title.classList.toggle('is-off', !pose);
   }
   /** (THE LAB's scenes) the careful bot plays to just before one, in the rules alone; it falls on the way → another course. ?count = the army from there on */
@@ -145,7 +175,7 @@ export function createStage(app, o = {}) {
   }
   /** an end card with the picture behind it, without a run (the lab's · a page that was loaded again on its end card) */
   async function stand(d) {
-    reset(false); await setZone(d.zone); for (let i = 0; i < 60 && !view.ready(); i++) await wait(50); if (dead) return;
+    reset(false, null, d.zone); await setZone(d.zone); for (let i = 0; i < 60 && !view.ready(); i++) await wait(50); if (dead) return;
     run.cr = d.by === SUB ? 0 : 1; view.reset(run, 0, false); state = 'over'; filled = true; slowdown = 0; view.out({ left: 0 }); for (let i = 0; i < 60; i++) advance(DT, true); told = true; const q = d.line; card.fill({ counts: true, ...d, place: ZONES[d.zone].name, line: q ? q.text != null ? q : endLine({ score: d.score, ...q, people: peopleOne(q.people) }) : null }); kept = { R: d.R || resultOf(run), was: 0, isNew: false, fight: d.fight || null, claw: d.boss === 2 }; endT = 99;
   }
   function begin() { if (state !== 'open' || !run) return; state = 'run'; FT.fill(0); worst = 0; score.classList.add('is-on'); view.go(); title.classList.add('is-off'); cue(CUES.START); if (G) ask(); }
@@ -180,11 +210,15 @@ export function createStage(app, o = {}) {
     next();
   }
   /** A REFRESH in the middle of a run (P4A): the kept steps are walked again in the rules, then PAUSED · 3 · 2 · 1 + it goes on */
-  async function resume({ seed: sd, log, t }) {
-    reset(false); wait0 = null; const r = createRun({ ...born, seed: sd }); let i = 0;
+  /** … its steps, in the rules alone (once) */
+  function walk({ seed: sd, log, t }) {
+    if (walked && walked.of === log) return walked.run; const r = createRun({ ...born, seed: sd }); let i = 0;
     while (r.t < t && !isOver(r)) { while (i < log.length && log[i][0] <= r.t) steer(r, log[i++][1]); step(r); }
-    if (isOver(r)) return false;
-    run = r; await setZone(run.zone); for (let k = 0; k < 60 && !view.ready(); k++) await wait(50); if (dead) return false;
+    walked = { of: log, run: r, zone: r.zone, t: r.t, boss: !!r.boss }; return r;
+  }
+  async function resume(kept0) {
+    const r = walk(kept0); walked = null; if (isOver(r)) return false;
+    reset(false, r); await setZone(run.zone); for (let k = 0; k < 60 && !view.ready(); k++) await wait(50); if (dead) return false;
     X[0] = want = px = run.cx / FP; py = run.y / FP; view.reset(run, px, false); ears.reset(); state = 'run'; over10(!!run.ot); score.classList.add('is-on'); view.go(); title.classList.add('is-off');
     hold = paused = true; advance(0); if (!document.hidden) goOn(); return true;
   }
@@ -199,8 +233,8 @@ export function createStage(app, o = {}) {
     try {
       watchGL(false); try { view.dispose(); } catch { /* it is gone already */ }
       const next = sheetOf(); canvas.replaceWith(next); canvas = next; view = picture(); watchGL(true); view.watch(ears.danger); dress(); if (o.tier == null) view.tier(tiers.get()); fit();
-      const z = zone || zone0; zone = 0; await setZone(z); await Promise.race([Promise.all([view.heroReady, view.foesReady]), wait(4000)]); for (let i = 0; i < 60 && !view.ready(); i++) await wait(50); if (dead) return;
-      if (!GL.again) { view.warm(); restand(); ok = !GL.again; }
+      const z = zone || zone0; zone = 0; const lit = view.compile(); await setZone(z); await leader(); await A.renew(); await lit; for (let i = 0; i < 60 && !view.ready(); i++) await wait(50); if (dead) return;
+      if (!GL.again) { await view.warm(); if (dead) return; view.live(); restand(); ok = !GL.again; }
     } catch (e) { console.info('[botblitz] no picture yet:', (e && e.message) || e); }
     GL.busy = false;
     if (!ok) { if (++GL.tries >= TRIES) broke(); else GL.t = setTimeout(rebuild, RETRY_MS); return; }
@@ -221,7 +255,7 @@ export function createStage(app, o = {}) {
   watchGL(true);
   /** THE PHONE's NOTE beside a kept run (P4D): the quality level, the typical + the worst frame, how long the first start took (once), the graphics lost + brought back. Never a judgement */
   const FT = new Uint32Array(240); let worst = 0, startMs = 0;
-  function note() { let n = 0, k = 0; for (const v of FT) n += v; for (let s = 0; k < 239 && (s += FT[k]) < n / 2;) k++; const s = startMs; startMs = 0; return { q: view.info().tier, f: n ? (k + 0.5) / 2 : 0, m: worst, ...(s ? { s } : {}), lo: GL.lost, ba: GL.back }; }
+  function note() { let n = 0, k = 0; for (const v of FT) n += v; for (let s = 0; k < 239 && (s += FT[k]) < n / 2;) k++; const s = startMs; startMs = 0; return { q: view.info().tier, f: n ? (k + 0.5) / 2 : 0, m: worst, ...(s ? { s } : {}), lo: GL.lost, ba: GL.back, ...(A.late().length ? { lt: A.late().join(' ') } : {}) }; }
   const lane = LANE_HALF * 2 / FP;
   /** the thumb went `d` units: the ask moves with it, inside the rails; what the rails keep back presses the army against them */
   function move(d) {
@@ -243,7 +277,7 @@ export function createStage(app, o = {}) {
     if (!drag.held() && !drag.key()) push *= 0.86;
     ease(X, 0, want, SMOOTH_S, DT); steer(run, X[0] * FP);
     if (combat && run.count < COUNT_MAX) run.count = COUNT_MAX;   // (the proof never dies out: the widest army is topped up)
-    ev.length = 0; const row = run.rows.find(r => r.l) || null; was.count = run.count; was.shots = run.shots; step(run, ev); if (PARADE.includes(o.show)) parade(); ears.hear(run, ev, was);
+    ev.length = 0; const row = run.rows.find(r => r.l) || null; was.count = run.count; was.shots = run.shots; step(run, ev); if (PARADE.includes(o.show)) parade(); watchModels(); ears.hear(run, ev, was);
     // (a pair that ends the run is told before its end is: the picture must know)
     const last = ev.find(e => e.k === 'out'); if (last && (last.by === SUB || last.by === DIV)) { const g = ev.find(q => q.k === 'gate'); if (g) { fell = g; g.end = true; } }
     for (const e of ev) {
@@ -296,7 +330,7 @@ export function createStage(app, o = {}) {
     const isNew = counts && !G && R.score > was; if (isNew) { try { localStorage.setItem(BEST_KEY, String(R.score)); } catch { /* fine */ } }
     const fight = R.boss === 1 ? (B && B.ph < LEAVING ? { away: false, claws: B.ph === CORE ? 0 : (B.L > 0 ? 1 : 0) + (B.R > 0 ? 1 : 0), core: Math.max(1, Math.ceil(B.C * 100 / BS.core)) } : { away: true }) : null; kept = { R, was, isNew, fight };
     view.next(zone0 === zone ? Math.min(ZONES_N, zone + 1) : zone0);   // (PLAY AGAIN starts there)
-    card.fill({ score: R.score, ticks: R.ticks, peak: R.peak, place: ZONES[R.zone].name, by: R.by, best: Math.max(was, counts ? R.score : was), isNew, was, counts, boss: R.boss, fight, overtime: R.overtime, line: lineOf() });
+    card.fill({ score: R.score, ticks: R.ticks, peak: R.peak, place: ZONES[R.zone].name, by: R.by, best: Math.max(was, counts ? R.score : was), isNew, was, counts, boss: R.boss, fight, overtime: R.overtime, away: bossAway(run), line: lineOf() });
   }
   /** THE RECORD LINE's words on the site + in ?rival=1 (null = the lab's own line) */
   function lineOf() { const { R, fight } = kept, d = { score: R.score, boss: R.boss, fight, overtime: R.overtime }, P = !G && o.people && o.people(); return G ? G.card(d) : P ? endLine({ ...d, best: P.best, record: R.score > P.best, people: P }) : null; }
@@ -353,28 +387,55 @@ export function createStage(app, o = {}) {
   const gone = () => { if (!G || !run) return; if (state === 'over') tell(); else if (state === 'run' && !wait0) G.snap(run); };
   document.addEventListener('visibilitychange', onVis); window.addEventListener('pagehide', gone);
 
-  // ---- ready: the zone's painting, the signs, the models (or four seconds without them) → the first frame
+  // ---- THE START (P4E — docs/botblitz.md "THE FIRST START"): the first zone's sky, the leader, the shaders → the first frame. Everything else comes after it (A), the run never waits for a file
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  /** his file to the picture (his bytes stay on the page: a new picture gets them at once) */
+  async function leader() { const b = await feed.get('glb/hero-bot'); if (b && !dead) await view.hero(b); }
+  /** the files of the start; one that does not come is asked for three times, then THE LOADING PICTURE says so: TRY AGAIN · BACK */
+  async function files(z) {
+    const ids = startFiles(ZONES[z].sky);
+    for (;;) {
+      await Promise.all(ids.map(id => feed.get(id, ASKS))); if (dead || !L.p || ids.every(id => feed.here(id))) return;
+      await L.p.fail(() => Promise.resolve(o.bound).then(() => (G && G.broke ? G.broke() : location.reload()))); if (dead) return;
+    }
+  }
+  const L = { p: o.load || null };
+  /** THE DEADLINES: the picture stays until every enemy will be there by the time it comes, at the speed measured so far — never the run */
+  async function inTime(from) {
+    const s0 = A.short(from); if (!s0 || !L.p) return; let most = s0; L.p.hold(() => { const s = A.short(from); most = Math.max(most, s); return 1 - s / most; });
+    while (!dead && A.short(from) > 0) { await wait(100); L.p.tick(); }
+  }
   const ready = (async () => {
-    await setZone(zone0);
-    await Promise.race([Promise.all([view.heroReady, view.foesReady, o.sound]), wait(4000)]);
-    for (let i = 0; i < 60 && !view.ready(); i++) await wait(50);
+    if (o.first && o.first.run) walk(o.first.run);
+    const F0 = beginOf(), P0 = L.p, off = P0 ? feed.on(() => { P0.set('files', feed.share(startFiles(ZONES[F0.zone].sky))); P0.news(); }) : null; if (P0) P0.set('files', feed.share(startFiles(ZONES[F0.zone].sky)));
+    if (P0) P0.set('code', 1);
+    const lit = view.compile(k => { if (P0) P0.set('shaders', k * 0.85); });
+    await files(F0.zone); if (dead) return; if (off) off(); A.go(F0);
+    await Promise.all([setZone(F0.zone), leader(), lit]); for (let i = 0; i < 60 && !view.ready(); i++) await wait(50);
     if (dead) return;
     for (const w of [big.boss, big.chance]) { w.classList.add('is-dry'); setTimeout(() => w.classList.remove('is-dry'), 900); }   // (P4D: their entrance once, unseen: css)
-    view.warm(); await card.warm(); if (dead) return; reset(!stress && !o.jump); el.classList.add('is-ready');
-    if (o.show === 'ends') { title.classList.add('is-off'); ends(); } else if (!G && (stress || o.auto || o.jump)) begin();
+    await view.warm(); if (dead) return; await card.warm(); if (dead) return; if (P0) P0.set('shaders', 1);
+    if (o.bound) await o.bound; if (dead) return; if (P0) P0.set('match', 1);
+    await inTime(F0.t); if (dead) return;
+    if (!o.first) reset(!stress && !o.jump); if (o.then) { await o.then(); if (!run) reset(); } else if (o.show === 'ends') { title.classList.add('is-off'); await ends(); } else if (!G && (stress || o.auto || o.jump)) begin();
+    if (dead) return;
     if (combat) for (let i = 0; i < 300; i++) advance(DT + 1e-9, true);   // (full from its first frame)
+    advance(0); view.live(); el.classList.add('is-ready'); if (P0) P0.ready(); L.p = null;
     raf = requestAnimationFrame(loop); const H = globalThis.__nsHandoff; if (H && H.why === 'solo botblitz') requestAnimationFrame(() => { startMs = Math.round(performance.now() - H.at); });
   })();
 
   return {
     /** THE SITE (screen.js): the next match on the same stage · a refresh goes on · an end card after a refresh · the server answered */
-    bind(game) { G = game; }, again() { clearTimeout(countT); paused = false; hold = GL.down; holdEl.classList.remove('is-on'); last = 0; reset(false); begin(); }, resume, stand, relabel, shown: () => shown, paused: () => paused, waiting: () => !!wait0, note, drop, keep: gone, gl: () => ({ ...GL }),
-    el, view, ready, setZone, begin, reset, run: () => run, state: () => state, info: () => ({ ...view.info(), state, count: run && run.count, gate: run && run.gate, gun: run && run.gun, special: run && run.sp, zone, score: run && scoreOf(run), t: run && run.t, x: run && run.cx / FP }),
+    bind(game) { G = game; }, async again() {
+      clearTimeout(countT); if (A.failed().length) A.again(); paused = false; hold = GL.down; holdEl.classList.remove('is-on'); last = 0;
+      if (o.wait && !GL.down && A.short(0) > 0) { hold = true; view.live(false); L.p = o.wait(); await inTime(0); if (dead) return; view.live(!GL.down); hold = GL.down; L.p.ready(); L.p = null; }   // (a line that got slower)
+      reset(false); begin();
+    }, resume, stand, relabel, shown: () => shown, paused: () => paused, waiting: () => !!wait0, note, drop, keep: gone, gl: () => ({ ...GL }), arrivals: A,
+    el, get view() { return view; }, ready, setZone, begin, reset, run: () => run, state: () => state, info: () => ({ ...view.info(), state, count: run && run.count, gate: run && run.gate, gun: run && run.gun, special: run && run.sp, zone, score: run && scoreOf(run), t: run && run.t, x: run && run.cx / FP }),
     /** the lab's: stop / go on · `n` ticks at once (nothing drawn but the last) · the thumb asks for `x` units, pressed `p` past the rail */
     hold(v = true) { hold = v; if (v) { cue(CUES.STILL); ears.danger.still(); } else last = 0; }, ask(x) { want = x; }, press(p) { push = p; },
     skip(n) { for (let i = 0; i < n; i++) advance(DT + 1e-9, i < n - 1); }, draw(ms = 0) { advance(ms / 1000); },
     meter: { start() { M.n = 0; M.on = true; }, stop() { M.on = false; const a = [...M.a.subarray(0, M.n)], s = a.reduce((x, y) => x + y, 0); return { frames: M.n, fps: 1000 * M.n / s, p50: quantile(a, 0.5), p95: quantile(a, 0.95), over20: 100 * a.filter(x => x > 20).length / Math.max(1, a.length), max: Math.max(0, ...a), tier: view.info().tier }; } },
-    dispose() { dead = true; clearTimeout(countT); clearTimeout(GL.t); watchGL(false); window.removeEventListener('pagehide', gone); for (const n of [place, mendW, lastW, sum, leftBox]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); card.dispose(); view.dispose(); el.remove(); },
+    dispose() { dead = true; clearTimeout(countT); clearTimeout(GL.t); watchGL(false); window.removeEventListener('pagehide', gone); for (const n of [place, mendW, lastW, sum, leftBox]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); A.dispose(); for (const p of [o.load, L.p]) if (p) p.off(); card.dispose(); view.dispose(); el.remove(); },
   };
 }

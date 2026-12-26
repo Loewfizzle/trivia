@@ -53,10 +53,12 @@ export function createWatch(seed) {
   };
 }
 
-/** FROM THE PHONE (a note, never believed): its kind · screen · quality level · typical + worst frame (ms) · the first start (ms) · graphics lost + brought back */
+/** (P4E) the models that can come too late, or never */
+const LATE = ['mothership', 'megabot', 'ufo', 'brute', 'boss'];
+/** FROM THE PHONE (a note, never believed): its kind · screen · quality level · typical + worst frame (ms) · the first start (ms) · graphics lost + brought back · the models that were late */
 export function phoneOf(p) {
   if (!p || typeof p !== 'object') return null; const kind = String(p.k || ''), num = (v, top) => { const x = Number(v); return Number.isFinite(x) && x >= 0 ? Math.min(top, Math.round(x * 10) / 10) : null; };
-  const o = { k: /^[A-Za-z0-9 .,_-]{1,24}$/.test(kind) ? kind : '?', w: num(p.w, 9999), h: num(p.h, 9999), q: num(p.q, 9), f: num(p.f, 9999), m: num(p.m, 99999), s: num(p.s, 600000), lo: num(p.lo, 99), ba: num(p.ba, 99) }; for (const k of Object.keys(o)) if (o[k] == null) delete o[k]; return o;
+  const o = { k: /^[A-Za-z0-9 .,_-]{1,24}$/.test(kind) ? kind : '?', w: num(p.w, 9999), h: num(p.h, 9999), q: num(p.q, 9), f: num(p.f, 9999), m: num(p.m, 99999), s: num(p.s, 600000), lo: num(p.lo, 99), ba: num(p.ba, 99), lt: LATE.filter(n => typeof p.lt === 'string' && p.lt.slice(0, 80).split(' ').includes(n)).join(' ') || null }; for (const k of Object.keys(o)) if (o[k] == null) delete o[k]; return o;
 }
 /** the row as it opens at GO */
 export const openRow = ({ num, go, sd, rs, commit }) => ({ st: 'open', n: n(num), go: when(go), sd: str(sd, 40), rs: n(rs), cm: str(commit, 12) });

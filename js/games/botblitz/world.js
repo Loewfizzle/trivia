@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { BEND, ADDITIVE, QUAD_V, instanced, still, upload } from './glsl.js';
 import { createStorm, FOOT } from './strike.js';
-import { SKY_URL } from './needs.js';
+import { feed } from './feed.js';
 
 /** the ground's pattern repeats every ROLL units (its shader is handed the army's distance modulo this: no far-out float ever reaches a phone) */
 export const ROLL = 36;
@@ -85,7 +85,7 @@ void main() {
 }`;
 
 /** `reduced` = reduced motion · `every` = the lab: a strike every so many s */
-export function createWorld(S, renderer, reduced = false, every = 0) {
+export function createWorld(S, chip, reduced = false, every = 0) {
   const group = new THREE.Group(), glow = new THREE.Group();
   const skyU = { tSky: { value: null }, uHave: { value: 0 }, uTop: { value: 0.25 }, uRow: { value: 0.5 }, uPan: { value: 0.3 }, uWide: { value: 0.46 }, uTall: { value: 1 }, uRoll: { value: 0 }, uNight: { value: 1 }, uStar: { value: 1 }, uStreak: { value: 0 }, uAsp: { value: 0.46 }, uTime: S.uTime, uHaze: S.uHaze, tBolt: { value: null }, uStrike: { value: new THREE.Vector4(0, 0, 1, 0) }, uCloud: { value: new THREE.Vector4() }, uBelow: { value: new THREE.Vector3() } };
   const sky = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: BACKDROP, uniforms: skyU, depthTest: false, depthWrite: false })));
@@ -137,12 +137,12 @@ void main() { vQ = position.xy; float z = 0.45 + 0.55 * aS.z; vec2 p;
 
   const v3 = (u, a) => u.value.set(a[0], a[1], a[2]);
   let L = null, tex = null, want = '', next = null;
-  /** a painting: fetched + decoded off the page's own thread, so putting it on the GPU is all a frame ever pays (an old phone: a plain picture) */
+  /** a painting: fetched (feed.js) + decoded off the page's own thread, so putting it on the GPU is all a frame ever pays (`chip` = view.js: one thing a frame) (an old phone: a plain picture) */
   async function load(file, small = false) {
-    const url = SKY_URL(file); let img;
-    try { const r = await fetch(url); if (!r.ok) throw 0; img = await createImageBitmap(await r.blob()); } catch { img = new Image(); img.src = url; try { await img.decode(); } catch { return null; } }
+    const buf = await feed.get(`sky/${file}`); if (!buf || gone) return null; const blob = new Blob([buf], { type: 'image/webp' }); let img;
+    try { img = await createImageBitmap(blob); } catch { const url = URL.createObjectURL(blob); img = new Image(); img.src = url; try { await img.decode(); } catch { return null; } finally { URL.revokeObjectURL(url); } }
     const t = new THREE.Texture(img); t.flipY = false; t.generateMipmaps = small; t.magFilter = THREE.LinearFilter; t.minFilter = small ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
-    if (gone) return null; renderer.initTexture(t); if (img.close) img.close(); return t;
+    await chip(t); if (img.close) img.close(); if (gone) { t.dispose(); return null; } return t;
   }
   let gone = false; const drop = t => { if (t) { t.dispose(); if (t.bolts) t.bolts.dispose(); } };
   /** a zone's painting — and with STORM WORLD's its three bolts: fetched, shown and freed together (no bolts = the clouds alone) */
@@ -164,7 +164,7 @@ void main() { vQ = position.xy; float z = 0.45 + 0.55 * aS.z; vec2 p;
       return mine.p.then(put);
     },
     /** THE NEXT ZONE's painting, made ready while this one is played (only these two are ever on the phone; one that failed is asked for again at the change) */
-    ready(l) { if (!l || l.sky === want || (next && next.sky === l.sky)) return; if (next) next.p.then(drop); const n = next = { sky: l.sky, p: null, t: null }; n.p = paint(l).then(t => { n.bad = !t; return (n.t = t); }); },
+    ready(l) { if (!l || l.sky === want) return Promise.resolve(true); if (next && next.sky === l.sky && !next.bad) return next.p; if (next) next.p.then(drop); const n = next = { sky: l.sky, p: null, t: null }; return n.p = paint(l).then(t => { n.bad = !t; return (n.t = t); }); },
     has: () => [want, next && next.t ? next.sky : ''],
     /** the crest's row on screen (`top` = the share of the height above it) + the painting's shape for this screen */
     frameSky(top, w, h) { skyU.uTop.value = top; skyU.uAsp.value = w / h; const wide = w / (h * top / L.row * 2); skyU.uWide.value = Math.min(0.96, wide); skyU.uTall.value = Math.min(1, 0.96 / wide); },   // (a wide screen: the whole width, less of its top — never stretched)

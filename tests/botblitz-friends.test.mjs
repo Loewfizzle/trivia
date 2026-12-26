@@ -31,7 +31,7 @@ test('LOST GRAPHICS: held, a new canvas, the warning hooked up again, the same r
 
 test('THE FIRST START: what the first zone needs is asked for with the card, without three.js, under the very addresses the game reads', () => {
   assert.doesNotMatch(code('js/games/botblitz/needs.js'), /\bfrom '/); for (const u of [SKY_URL('night.webp'), HERO_URL, modelUrl('ufo'), modelUrl('brute')]) assert.ok(statSync(new URL(u.split('?')[0])).size > 1000, u);
-  for (const f of ['world.js', 'model.js']) assert.match(read(`js/games/botblitz/${f}`), /from '\.\/needs\.js'/); assert.match(code('js/screens/title-taps.js'), /if \(m\.only\) \{ lazyImport\(import\('\.\.\/games\/preload\.js'\)[\s\S]{0,140}G\.ahead\(\)/);
+  for (const f of ['feed.js', 'model.js']) assert.match(read(`js/games/botblitz/${f}`), /from '\.\/needs\.js'/); for (const f of ['feed.js', 'loading.js', 'title.js', 'arrive.js', 'mesh.js', 'mesh-worker.js']) assert.doesNotMatch(code(`js/games/botblitz/${f}`), /'three'/, `${f}: no three.js`); assert.match(code('js/screens/title-taps.js'), /if \(m\.only\) \{ lazyImport\(import\('\.\.\/games\/preload\.js'\)[\s\S]{0,140}G\.ahead\(\)/);
 });
 
 test('THE SECRET: off the address before anything else runs, no key of it in the page’s code, never on /admin’s page; a stranger’s boot loads none of it', () => {

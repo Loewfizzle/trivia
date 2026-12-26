@@ -3,7 +3,7 @@
 import { createGame, nextStep, nextRun, endNow as endNow0 } from './director.js';
 import { gameStandings } from './logic.js';
 export * from './meta.js';
-import { lazyView } from '../lazy-view.js';
+import { lazyView, loadSheet } from '../lazy-view.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 
 /** THE MUSIC: the site's own (the late-night songs), the run + its end card: no file of its own */
@@ -16,10 +16,22 @@ export const start = async ({ matchId, participants, now }) => (Object.keys(part
 export function prepare() { /* the phone runs its own road */ }
 export const step = (game, { now }) => nextStep(game, { now });
 export const endNow = endNow0;
-/** at the game start: the sounds' bytes into the cache — fetch, never build */
-export function preload() { lazyImport(import('./sfx.js'), './sfx.js').then(S => S.fetchSounds()).catch(() => {}); }
-/** its card is open (P4D — THE FIRST START): its modules, three.js, the first sky + the leader on their way before the tap */
-export function ahead() { createView.warm(); lazyImport(import('three'), 'three').catch(() => {}); lazyImport(import('./needs.js'), './needs.js').then(N => N.ahead()).catch(() => {}); }
+/** at the game start: the first sky + the leader on their way (feed.js — once a page: what is on its way is not asked for again) — fetch, never build */
+export function preload() { files(); }
+const files = () => lazyImport(import('./feed.js'), './feed.js').then(F => F.ahead()).catch(() => {}), picture = () => lazyImport(import('./loading.js'), './loading.js'), city = () => lazyImport(import('../../ui/city-hold.js'), '../../ui/city-hold.js');
+/** its card is open (P4D, P4E — THE FIRST START): the loading picture, its modules, three.js, the first sky + the leader, then the mothership, on their way before the tap */
+export function ahead() { picture().catch(() => {}); loadSheet('botblitz'); city().catch(() => {}); createView.warm(); lazyImport(import('three'), 'three').catch(() => {}); files(); }
+/** PLAY NOW was tapped (host.js#playSolo): the dark blue at once, the loading picture on it, the city rests, the game is built under it while the room is made → { off() } a start that failed takes it all away */
+export function atTap() {
+  const el = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0b1230'; document.body.append(el); document.body.classList.add('bb-tap');
+  let gone = false, wake = null, E = null, P = null; const rest = () => { document.body.classList.remove('bb-tap'); if (wake) wake(); wake = null; };
+  city().then(C => { if (!gone) wake = C.holdCity(); }).catch(() => {});
+  picture().then(async L => {
+    if (gone) return; P = L.createLoading(document.body, { el, sheet: loadSheet('botblitz') });
+    await createView.warm(); P.set('code', 0.6); const S = await lazyImport(import('./screen.js'), './screen.js'); if (gone) return; E = S.ahead(P); P.set('code', 1);
+  }).catch(e => { console.warn('botblitz at the tap', e); if (P) P.off(); el.remove(); });
+  return { off() { if (gone) return; gone = true; rest(); if (E) E.off(); if (P) P.off(); el.remove(); }, on() { setTimeout(rest, 1500); } };   // (by then the city is gone)
+}
 export const soloAgain = (game, { matchId, now }) => nextRun(game, { matchId, now });
 /** no share card yet (the next pass) */
 export const shareOk = () => false;

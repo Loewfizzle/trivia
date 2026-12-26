@@ -18,7 +18,7 @@ import { createQuake } from './quake.js';
 import { createBeam, HANG } from './beam.js';
 import { createLasers } from './lasers.js';
 import { createBoss, HIM_R } from './bossview.js';
-import { fighting, targetOf, DYING } from './fight.js';
+import { fighting, targetOf, DYING, GONE } from './fight.js';
 import { createShip } from './ride.js';
 import { poseOf, HOVER, LEAP_S, BLOW_S } from './pose.js';
 import { NONE, RED as DEADLY, BLUE as SAVED } from './danger.js';
@@ -36,21 +36,33 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
   const v3 = () => ({ value: new THREE.Vector3() });
   const S = { uTime: { value: 0 }, uBend: { value: 0.006 }, uCrest: { value: 60 }, uHaze: v3(), uRim: v3(), uRimK: { value: 0.8 }, uGlowC: { value: new THREE.Vector3(0.5, 0.96, 1) }, uKeyV: v3(), uShadow: { value: 0.5 }, uInk: v3(), uNight: { value: 1 }, uPanel: { value: 0.34 } };
   const scene = new THREE.Scene(), glowScene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(CAM.fov, 1, CAM.near, CAM.far);
-  const world = createWorld(S, renderer, reduced, strikes), ship = createShip(S, reduced), gates = createGates(S), bots = createBots(CAP, S), fx = createFx(S, x => { const r = nextRow(run); if (r && !isLive((x > 0 ? r.r : r.l).op)) gates.dent(r.i, x > 0 ? 1 : 0); }), hud = createHud({ src }), labels = createLabels(hud.uView), foes = createFoes(S, fx, labels), lasers = createLasers(S), beam = createBeam(S), quake = createQuake(S), bloom = createBloom(renderer);
+  const world = createWorld(S, chip, reduced, strikes), ship = createShip(S, reduced), gates = createGates(S), bots = createBots(CAP, S), fx = createFx(S, x => { const r = nextRow(run); if (r && !isLive((x > 0 ? r.r : r.l).op)) gates.dent(r.i, x > 0 ? 1 : 0); }), hud = createHud({ src }), labels = createLabels(hud.uView), foes = createFoes(S, fx, labels), lasers = createLasers(S), beam = createBeam(S), quake = createQuake(S), bloom = createBloom(renderer);
   const key = new THREE.DirectionalLight(0xffffff, 2.5), amb = new THREE.AmbientLight(0xffffff, 1.2); key.position.set(-5, 6.2, 0.6);
   hud.scene.add(labels.mesh);
   scene.add(world.group, bots.shadow, bots.body, foes.group, lasers.mesh, beam.mesh, quake.group, gates.group, fx.mesh, ship.group, key, key.target, amb); glowScene.add(world.glow, bots.glow, foes.glow, lasers.glow, beam.glow, quake.glow, gates.glow, fx.glow, ship.glow);
   // (THE WARNING, P4C: a hit would end the run — the outer 40 px of the picture glow deep red with his heart. It lies UNDER the gates, their numbers + everything that is written)
   const edgeU = { uV: { value: new THREE.Vector2(1, 1) }, uK: { value: 0 } }, edge = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: edgeU, ...ADDITIVE, depthTest: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: 'precision highp float; uniform vec2 uV; uniform float uK; varying vec2 vUv; void main() { vec2 p = min(vUv, 1.0 - vUv) * uV; float d = 40.0 - length(max(vec2(40.0) - p, 0.0)), a = uK * (1.0 - smoothstep(2.0, 40.0, d)); if (a < 0.004) discard; gl_FragColor = vec4(vec3(0.69, 0.0, 0.094) * a, a); }' }))); edge.renderOrder = 4.9; edge.visible = false; scene.add(edge);
+  // THE MODELS (P4E — docs/botblitz.md "THE FIRST START"): all of them stand here from the first moment, without their shapes (model.js — THE STAND-INS); `lead`, `mega` = null until his own is on the chip (land)
   // (THE LEADER: the first bot is you — leader.js; a phone that can't fetch his model draws him as the big first body of the army)
-  let lead = null, heroGone = false;
-  const heroReady = createLeader(S).then(H => { if (!H) return null; if (heroGone) { H.dispose(); return null; } lead = H; scene.add(H.group); glowScene.add(H.glow); return H; }, () => null);
-  let mega = null, popT = 9, kickT = 0;
-  const megaReady = createMega(S).then(H => { if (!H) return; if (heroGone) { H.dispose(); return; } mega = H; scene.add(H.group); glowScene.add(H.glow); }, () => {});
-  // (THE BOSS, P3F: bossview.js — null on a phone that can't fetch him: then only the lanes' rules are there, so the run goes without his picture)
-  let boss = null, skyT = false, prizeT = 9, sr = 99; const S3 = [0, 0, 0], SKY_F = 30, rand = () => { sr = sr * 16807 % 2147483647; return sr / 2147483647; };
-  const bossReady = createBoss(S).then(H => { if (!H) return; if (heroGone) { H.dispose(); return; } boss = H; if (vw) H.size(vw, vh, safeT); scene.add(H.group, H.trophy); glowScene.add(H.glow, H.trophyG); }, () => {});
+  const hero = createLeader(S), mech = createMega(S), boss = createBoss(S); let lead = null, mega = null, popT = 9, kickT = 0, gone = false;
+  scene.add(hero.group, mech.group, boss.group, boss.trophy); glowScene.add(hero.glow, mech.glow, boss.glow, boss.trophyG);
+  // ONE THING A FRAME: a picture or a shape goes to the graphics chip inside a frame of its own; before the first frame (nobody sees one): at once
+  const jobs = []; let live = false;
+  const job = (go, done = null) => new Promise(ok => { if (gone) { ok(false); return; } if (!live) { go(); if (done) done(); ok(true); return; } jobs.push({ go, done, ok }); });
+  function chip(tex) { return job(() => renderer.initTexture(tex)); }
+  /** a shape: drawn once as one triangle of no size, in the scene its material belongs to (the same lights = the same program) */
+  function send(geo, mat) { if (!live) return true; const m = still(new THREE.Mesh(geo, mat)); m.matrix.makeScale(0, 0, 0); m.matrixWorld.copy(m.matrix); m.matrixWorldAutoUpdate = false; return job(() => { geo.setDrawRange(0, 3); scene.add(m); }, () => { scene.remove(m); geo.setDrawRange(0, Infinity); }); }
+  const RIGS = { mothership: ship, megabot: mech, ufo: foes.ufo, brute: foes.brute, boss };
+  /** is nobody looking? (a model that lands while its enemy is on the road shows from the next one on) */
+  const idle = { mothership: () => !run || !run.dk, megabot: () => !run || (run.sp !== MEGA && !(run.mk > 0)), ufo: () => !run || !run.things.some(T => T.k === UFO), brute: () => !run || !run.things.some(T => T.k === BRUTE), boss: () => !run || !run.boss || run.boss.ph === GONE || cardOn };
+  const waits = [];
+  async function put(J, may = null, then = null) {
+    if (!J) return false; for (const x of J.tex) if (!(await chip(x))) return false; for (const [g, m] of J.draw) if (!(await send(g, m))) return false; if (gone) return false;
+    if (may && live && !may()) await new Promise(ok => waits.push({ may, ok })); if (gone) return false; J.on(); if (then) then(); return true;
+  }
+  // (THE BOSS, P3F: bossview.js — without his file only his body is missing: his lanes, his beams + the steel over his core are drawn here)
+  let skyT = false, prizeT = 9, sr = 99; const S3 = [0, 0, 0], SKY_F = 30, rand = () => { sr = sr * 16807 % 2147483647; return sr / 2147483647; };
   const swarm = createSwarm({ P: bots.P, F: bots.F, size: BOT_K, onShot: (x, f, k, far, g, s, him) => {
     // (THE BOSS, P3F: every bolt bends up to the claw — or the core — the leader faces)
     if (skyT) { const h = him && lead ? HAND[g] : null; if (h) lead.kick(); const x0 = h ? x + h[0] : x, f0 = h ? f + h[2] : f; fx.shot(x0, f0, h || !lead || Math.abs(x - lastX) > 0.8 ? k : k * 0.5, SKY_F, g, h ? 1.3 : s, 0, h ? h[1] : 0, S3[0] - x0 + (rand() - 0.5) * 0.9, run.rt > 0 ? 1 : 0, S3[1] + (rand() - 0.5) * 0.5); return; }
@@ -84,7 +96,7 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
     vw = Math.max(1, w); vh = Math.max(1, h); dpr = Math.min(d || 1, 3); aspect = vw / vh;
     renderer.setSize(Math.round(vw * dpr), Math.round(vh * dpr), false);
     const k = Math.min(TIERS[2].dpr, dpr, capDpr || 9); rt.setSize(Math.max(2, Math.round(vw * k)), Math.max(2, Math.round(vh * k)));
-    cam.aspect = aspect; if (boss) boss.size(vw, vh, safeT); hud.size(vw, vh); hud.bake(); renderer.initTexture(hud.digits()); sizeScene();
+    cam.aspect = aspect; boss.size(vw, vh, safeT); hud.size(vw, vh); hud.bake(); renderer.initTexture(hud.digits()); sizeScene();
   }
   const set = (u, a) => u.value.set(a[0], a[1], a[2]);
   function zone(id) {
@@ -135,12 +147,17 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
   /** (P4C: a gain bumps the count, a loss shakes it — its COLOUR is THE WARNING's alone) */
   function count(from, to) { fromN = shownN; toN = to; spinT = 0; if (to > from) bump = 1; else tagT = Math.max(tagT, 0.8); }
   const api = {
-    canvas, renderer, heroReady, foesReady: Promise.all([foes.ready, megaReady, ship.ready, bossReady]), resize, zone,
+    canvas, renderer, resize, zone,
+    /** THE LEADER's file (its bytes) · a model (mesh.js#cook's arrays + its two pictures, decoded) → a promise: true once it is on the chip + in the picture */
+    hero: buf => put(hero.fill(buf), null, () => { lead = hero; lead.reset(!!(run && run.cr)); }),
+    land: (name, g, pics) => put(RIGS[name].fill(g, pics), idle[name], () => { if (name === 'megabot') mega = mech; }),
+    /** from here on frames are seen: what comes to the chip waits for its own */
+    live(on = true) { live = on; if (!on) for (const j of jobs.splice(0)) { j.go(); if (j.done) j.done(); j.ok(true); } },
     zoneId: () => zoneId,
     /** the screen's own foot (the home bar): the count stays above it */
     foot(px, top = 0) { safeB = px; safeT = top; },
     /** the zone after this one: its painting is made ready */
-    next(id) { world.ready(ZONES[id]); }, skies: () => world.has(), storm: () => world.storm,
+    next(id) { return world.ready(ZONES[id]); }, skies: () => world.has(), storm: () => world.storm,
     tier(t) { tier = t; sizeScene(); }, dprCap(d) { capDpr = d; if (vw) resize(vw, vh, dpr); },
     ready: () => gates.ready() && labels.ready() && world.skyU.uHave.value > 0,
     /** a new run stands at the line: `n` bots at `x` (units); `pose` = the opening (the hero close up, everybody facing you) */
@@ -301,10 +318,12 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
       // the count spins to its new number; its punch + its gold / red fade
       if (spinT < SPIN_S) { spinT += dt; const t = Math.min(1, spinT / SPIN_S), e = 1 - (1 - t) * (1 - t) * (1 - t), was = shownN; shownN = t >= 1 ? toN : Math.round(fromN + (toN - fromN) * e); if (shownN !== was && onTick) onTick(shownN, toN > fromN); }
       bump = Math.max(0, bump - dt * 3.2);
+      if (waits.length) for (let i = waits.length - 1; i >= 0; i--) if (waits[i].may()) waits.splice(i, 1)[0].ok();
       if (s.skip) return;   // (the lab's jump ahead: everything stepped, nothing drawn)
       // ---- the picture
       edgeU.uK.value = danger && s.run && over === 0 && !cardOn ? danger.edge(reduced) : 0; edge.visible = edgeU.uK.value > 0.01; edgeU.uV.value.set(vw, vh);
       if (cardOn) { for (const m of [foes.group, foes.glow, gates.group, gates.glow, lasers.mesh, lasers.glow, bots.body, bots.shadow, bots.glow]) m.visible = false; if (boss) boss.group.visible = boss.glow.visible = false; }
+      const J = jobs.shift() || null; if (J) J.go();
       const T = TIERS[tier], glowing = T.bloom && L.glow && !api.noBloom;
       renderer.info.reset();
       if (glowing) bloom.prepare(glowScene, cam);
@@ -338,32 +357,43 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
         labels.home(x, y, half, hud.tagH / 2, vh - Math.max(safeB, 6) + 1, vw);
       } else { hud.special(false); hud.hide(); }
       if (any) renderer.render(hud.scene, hud.cam);
+      if (J) { if (J.done) J.done(); J.ok(true); }
     },
     /** a word that hits (BOSS!): the picture jumps with it */
     jolt(k) { shake = Math.max(shake, k); punch = 1; },
-    card(on, claw = false) { cardOn = on; cardK = 0; won = on && claw && boss ? 1 : 0; if (boss) boss.claw(!!won, lastX); if (on && lead) lead.wreck(); if (!on) { for (const m of [gates.group, gates.glow, lasers.mesh, lasers.glow, bots.body, bots.shadow, bots.glow]) m.visible = true; if (boss) boss.group.visible = boss.glow.visible = true; } },
+    card(on, claw = false) { cardOn = on; cardK = 0; won = on && claw && boss.has() ? 1 : 0; if (boss) boss.claw(!!won, lastX); if (on && lead) lead.wreck(); if (!on) { for (const m of [gates.group, gates.glow, lasers.mesh, lasers.glow, bots.body, bots.shadow, bots.glow]) m.visible = true; if (boss) boss.group.visible = boss.glow.visible = true; } },
     /** px on the page for one unit across at the army */
     pxPerUnit: () => vw / Z[0], opened: () => open, noBloom: false,
     /** THE HINT (P3F) · where his parts are on the page (the checks) */
     /** THE WARNING this view shows (danger.js: the ears step it) */
     watch(d) { danger = d; }, hint() { if (boss) boss.hint(); },
     /** HE'S GETTING AWAY! (P4C): he starts to pull back */
-    pull() { if (boss) boss.pull(); }, bossAt: () => (boss ? { tip: boss.tip, mouth: boss.mouth, target: boss.target(), pose: boss.pose } : null),
+    pull() { if (boss) boss.pull(); }, bossAt: () => ({ tip: boss.tip, mouth: boss.mouth, target: boss.target(), pose: boss.pose, has: boss.has() }),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, bodies: swarm.count(), pack: swarm.pack(), bolts: fx.bolts(), tier, scene: [sw, sh], canvas: [canvas.width, canvas.height], bot: bots.tris, hero: lead ? lead.tris : 0, cracked: !!run && run.cr === 1, shown: shownN, capPt: hud.capPt(), width: Z[0], h: rig.h, b: rig.b, bend: S.uBend.value, crest: S.uCrest.value, states: swarm.states() }),
     /** the numerals' height on the page (pt) for a pair `f` ahead: its panel leans, so both its ends are taken from the panel's own plane */
     numeralPt(f) { const c = GATE.h / 2, k = GATE.cap / 2, p = v => api.at(GATE.mid, 0.14 + (c + v) * Math.cos(GATE.lean), f + (c + v) * Math.sin(GATE.lean)); return p(-k)[1] - p(k)[1]; },
     /** where a point of the world is on the page (the checks): x, y up, f ahead */
     at(x, y, f) { tmp.set(x, y - (f > 0 ? f * f * S.uBend.value : 0), -f).project(cam); return [(tmp.x + 1) / 2 * vw, (1 - tmp.y) / 2 * vh]; },
-    /** every program compiled + every picture on the GPU before the first frame counts */
-    warm() {
-      renderer.compile(scene, cam); renderer.compile(glowScene, cam); renderer.compile(outScene, outCam); renderer.compile(hud.scene, hud.cam);
-      // (every enemy, rock, pod + effect really DRAWN once, unseen: its picture + its numbers are on the phone's GPU before the run starts — the first of each is no hitch)
-      const away = foes.warm(), beams = lasers.warm(), ships = ship.warm(), ray = beam.warm(), shock = quake.warm(), foe = boss ? boss.warm() : null; world.warm(true); fx.warm(); if (lead) { lead.show(true); lead.frame(0, 0, 0, 0, 0, 0.01, 0, 0, { gun: 0, run: 0, roll: 0 }); } if (mega) { mega.show(true); mega.place(0, 6, 0, 0, 0, 0.01, 0, 2, 1); }
-      if (labels.signs()) renderer.initTexture(labels.signs());   // (P3D: the signs of the numbers over the enemies; the count's own digits go there as they are painted — whichever was seen first cost a frame of 33 ms on a slow phone)
-      bloom.prepare(glowScene, cam);   // (always: a run that starts on Mars comes to three zones that glow)
-      renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(outScene, outCam); away(); beams(); ships(); ray(); shock(); if (foe) foe(); world.warm(false); if (mega) mega.show(false);
+    /** EVERY SHADER before the first frame (P4E): asked for all at once, for the very targets they draw into (a program belongs to its target's colours), then taken one after another as the phone has them ready;
+     *  the page breathes in between. `on(0 … 1)` = the loading picture's progress */
+    async compile(on = null) {
+      const breath = () => new Promise(r => setTimeout(r)); let t0 = performance.now();
+      const some = async (S1, c, target) => { for (const o of [...S1.children]) { if (gone) return; renderer.setRenderTarget(target); renderer.compile(o, c, S1); renderer.setRenderTarget(null); if (performance.now() - t0 > 12) { await breath(); t0 = performance.now(); } } };
+      await some(scene, cam, rt); await some(glowScene, cam, bloom.target()); await some(bloom.scene, bloom.cam, bloom.target()); await some(outScene, outCam, null); await some(hud.scene, hud.cam, null);
+      const L = [...renderer.info.programs]; let i = 0;
+      for (const p of L) { while (!gone && !p.isReady()) { await new Promise(r => setTimeout(r, 8)); t0 = performance.now(); } if (gone) return; p.getUniforms(); p.getAttributes(); i++; if (on) on(i / L.length); if (performance.now() - t0 > 12) { await breath(); t0 = performance.now(); } }
     },
-    dispose() { heroGone = true; for (const d of [world, ship, gates, fx, foes, lasers, labels, hud, bloom, beam, quake, lead, mega, boss]) if (d) d.dispose(); rt.dispose(); renderer.dispose(); },
+    /** … + every picture on the GPU before the first frame counts */
+    async warm() {
+      const breath = () => new Promise(r => setTimeout(r));
+      // (every enemy, rock, pod + effect really DRAWN once, unseen: its picture + its numbers are on the phone's GPU before the run starts — the first of each is no hitch)
+      const away = foes.warm(), beams = lasers.warm(), ships = ship.warm(), ray = beam.warm(), shock = quake.warm(), foe = boss.warm(); world.warm(true); fx.warm(); hero.show(true); hero.frame(0, 0, 0, 0, 0, 0.01, 0, 0, { gun: 0, run: 0, roll: 0 }); mech.show(true); mech.place(0, 6, 0, 0, 0, 0.01, 0, 2, 1);
+      if (labels.signs()) renderer.initTexture(labels.signs());   // (P3D: the signs of the numbers over the enemies; the count's own digits go there as they are painted — whichever was seen first cost a frame of 33 ms on a slow phone)
+      await breath(); if (gone) return; bloom.prepare(glowScene, cam);   // (always: a run that starts on Mars comes to three zones that glow)
+      await breath(); if (gone) return; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(outScene, outCam); renderer.render(hud.scene, hud.cam); renderer.clear(); away(); beams(); ships(); ray(); shock(); foe(); world.warm(false); mech.show(false); if (!lead) hero.show(false);
+    },
+    programs: () => renderer.info.programs.length,
+    dispose() { gone = true; for (const j of jobs.splice(0)) j.ok(false); for (const w of waits.splice(0)) w.ok(); for (const d of [world, ship, gates, fx, foes, lasers, labels, hud, bloom, beam, quake, hero, mech, boss]) if (d) d.dispose(); rt.dispose(); renderer.dispose(); },
   };
   /** where a point of the world is on the page (css px): x, y up, f ahead */
   function spotPx(x, y, f, out) { tmp.set(x, y - (f > 0 ? f * f * S.uBend.value : 0), -f).project(cam); out[0] = (tmp.x + 1) / 2 * vw; out[1] = (1 - tmp.y) / 2 * vh; return out; }

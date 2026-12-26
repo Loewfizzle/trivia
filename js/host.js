@@ -331,7 +331,8 @@ export function startGame(gameId, settings, { quick = false, solo = false, inPla
   if (going) return going;
   markMove();
   // (PLAY NOW: a SOLO room's every start is THE SOLO START — the match id's leading 's', ~2 s — core/room-show.js#START.solo)
-  const kind = solo || isSoloMeta(state.meta) ? 'solo' : inPlace ? 'inplace' : quick;
+  // (BOT BLITZ P4E — the cartridge's `atTap`: its own loading picture stands over the city since the tap: no walk inside, the match begins at once)
+  const kind = inPlace && solo ? 'inplace' : solo || isSoloMeta(state.meta) ? 'solo' : inPlace ? 'inplace' : quick;
   return starting.hold(state.code, startGameNow(gameId, settings, kind), () => startOf(kind === 'solo' ? 's' : kind === 'inplace' ? 'r' : kind ? 'q' : '').len);
 }
 async function startGameNow(gameId, settings, quick = false) {
@@ -420,6 +421,8 @@ async function playSoloNow(gameId, settings) {
   if (!prof || !prof.name) { setState({ view: 'setup', setupMode: 'solo', setupGame: gameId, setupSolo: settings || null }); return false; }   // (PD-6: the button's mode rides along)
   if (!isPlayable(gameId)) { toast('COMING SOON', 'info'); return false; }
   if (state.code && !isSoloMeta(state.meta)) { toast('You’re in a room — the host picks the game', 'info'); return false; }
+  const mod0 = GAME_MODULES[gameId], tap = mod0 && mod0.atTap ? mod0.atTap() : null;   // (BOT BLITZ P4E: a cartridge that is here already may put its own first picture up at the tap)
+  let good = false;
   try {
     lazyImport(import('./games/preload.js'), './games/preload.js', import.meta.url).then(P => P.wireGame(gameId)).catch(() => {});   // (the cartridge's graph, at once)
     await Promise.race([firebaseReady, new Promise((_, rej) => setTimeout(() => rej(new Error('network')), 20000))]);
@@ -430,7 +433,7 @@ async function playSoloNow(gameId, settings) {
     if (!ready) throw new Error('network');
     const meta = metaOf(gameId) || await loadGame(gameId).catch(() => null);
     const room = state.code, was = state.game && state.game.matchId;
-    let ok = await startGame(gameId, soloSettings(meta, settings), { solo: true });   // (PD-6: the button's mode, cleaned for one player)
+    let ok = await startGame(gameId, soloSettings(meta, settings), { solo: true, inPlace: !!tap });   // (PD-6: the button's mode, cleaned for one player)
     // (LAST MILE: only THIS room's NEW match counts as started)
     const mine = () => state.code === room && !!state.game && state.game.id === gameId && state.game.matchId !== was;
     if (ok && !mine()) ok = state.code === room && await until(mine, 1500);
@@ -440,12 +443,12 @@ async function playSoloNow(gameId, settings) {
       if (!GAME_MODULES[gameId]) await reloadNowIfQueued().catch(() => false);
       return false;
     }
-    return true;
+    good = true; return true;
   } catch (e) {
     if (state.code && isSoloMeta(state.meta)) await leaveRoom().catch(() => {});
     toast(/network/i.test(String(e && e.message)) ? 'COULDN’T START — CHECK YOUR CONNECTION' : String((e && e.message) || 'COULDN’T START'), 'err');
     return false;
-  }
+  } finally { if (tap) { if (good) tap.on(); else tap.off(); } }
 }
 // (PLAY NOW — the podium's foot in a solo room (ui/final.js — a lazy chunk: it reads THIS hub, never a new export — THE STALE-MODULE RULE):
 //  PLAY AGAIN = the same game + settings, THE SOLO START again · BACK TO THE CITY = the solo room closed like a QUIT, the walk back out)

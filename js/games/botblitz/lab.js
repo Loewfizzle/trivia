@@ -5,6 +5,7 @@
 //              brute|rogues|rock|steel|laser|avalanche|door|both|wall (a course of only that one; 40 bots + a rifle unless told) · ?seed=<word> (bb-test-2 = the tour, bb-test-1 = P1's) · ?slow=1 ·
 //              ?stress=300 | combat (it plays itself for ever) · ?fps=1 (the readout) · ?auto=1 (the careful bot; =worst the wrong gates; =still nobody steers) ·
 //              ?rival=1 (a made-up BILL just above you: his countdown in the run, his line on the end card; never YOUR BEST) ·
+//              P4E: ?show=loading (the loading picture, slow, over and over; ?at=0 … 100, slow or fail = it stands there) ·
 //              ?sound=0 (silent, this visit) · ?tier=0|1|2 · ?dpr=N · ?bloom=0 · ?open=0 · ?panel=1
 import { h } from '../../ui/dom.js';
 import { installAudio, audioHushed } from '../../audio/engine.js';
@@ -12,6 +13,9 @@ import { createSfx } from './sfx.js';
 import { createSound } from './sound.js';
 import { setPlayer, CUES } from './cues.js';
 import { createStage } from './stage.js';
+import { createLoading } from './loading.js';
+import { pic } from './lab-start.js';
+import { feed } from './feed.js';
 import { COUNT_MAX, ENEMIES, GUNS, SPECIALS } from './tuning.js';
 import { ONLY, TOUR_SEED } from './course.js';
 import { ZONES } from './look.js';
@@ -27,7 +31,7 @@ const whole = (k, lo, hi) => { const v = q.get(k); return v != null && /^\d{1,5}
 const word = (k, list) => { const v = q.get(k); return list.includes(v) ? v : null; };
 const enemy = word('enemy', [...ENEMIES.map(e => e.id), 'rock', 'steel', 'laser', 'avalanche', 'door', 'both', 'wall']), gunName = word('gun', GUNS.map(g => g.name.toLowerCase())), podName = word('pod', SPECIALS.filter(Boolean).map(s => s.id));
 const opt = {
-  zone: whole('zone', 1, 7) || 0, show: word('show', ['stop', 'ride', 'storm', 'ufo', 'brute', 'armor', 'avalanche', 'rampage', 'door', 'mega', 'slam', 'missiles', 'boss', 'core', 'overtime', 'ends', 'wall', 'saved', 'column', 'pods', 'danger', 'claw', 'megalaser', 'lastchance', 'strike', 'lost']), weapon: Math.max(0, ['laser', 'slam', 'missiles'].indexOf(q.get('weapon'))), counts: [...q.keys()].every(k => k === 'sound' || k === 'panel'), count: whole('count', 1, COUNT_MAX) || (enemy ? 40 : null), gun: gunName ? GUNS.findIndex(g => g.name.toLowerCase() === gunName) : enemy ? 1 : 0, special: podName ? SPECIALS.findIndex(s => s && s.id === podName) : 0,
+  zone: whole('zone', 1, 7) || 0, show: word('show', ['stop', 'ride', 'storm', 'ufo', 'brute', 'armor', 'avalanche', 'rampage', 'door', 'mega', 'slam', 'missiles', 'boss', 'core', 'overtime', 'ends', 'wall', 'saved', 'column', 'pods', 'danger', 'claw', 'megalaser', 'lastchance', 'strike', 'lost', 'loading']), weapon: Math.max(0, ['laser', 'slam', 'missiles'].indexOf(q.get('weapon'))), counts: [...q.keys()].every(k => k === 'sound' || k === 'panel'), count: whole('count', 1, COUNT_MAX) || (enemy ? 40 : null), gun: gunName ? GUNS.findIndex(g => g.name.toLowerCase() === gunName) : enemy ? 1 : 0, special: podName ? SPECIALS.findIndex(s => s && s.id === podName) : 0,
   slow: q.get('slow') === '1', stress: q.get('stress') === 'combat' ? 'combat' : q.has('stress') ? whole('stress', 1, COUNT_MAX) || 300 : 0, fps: q.get('fps') === '1',
   auto: word('auto', ['worst', 'still']) || q.get('auto') === '1', seed: enemy ? ONLY + enemy : /^[a-z0-9-]{1,24}$/i.test(q.get('seed') || '') ? q.get('seed') : null, tier: whole('tier', 0, 2), dpr: Number(q.get('dpr')) || 0, bloom: q.get('bloom') !== '0', jump: q.get('open') === '0',
 };
@@ -38,8 +42,8 @@ if (q.get('rival') === '1') opt.people = () => RIVALS;
 // ---- THE SOUND (docs/botblitz.md "THE SOUND"): the site's own engine (the first touch wakes it, its slider + mute rule above this page) + the game's player on it.
 // Polish: whatever fails here, the game plays the same, silent
 const KEY = 'bb:sound', kept = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
-let sfx = null, snd = null, soundOn = q.has('sound') ? q.get('sound') !== '0' : kept() !== '0', loaded = null;
-try { installAudio(); sfx = createSfx(); sfx.on = soundOn; setPlayer(snd = createSound(sfx)); loaded = sfx.load(); } catch { sfx = null; }
+let sfx = null, snd = null, soundOn = q.has('sound') ? q.get('sound') !== '0' : kept() !== '0';
+try { installAudio(); sfx = createSfx({ fetchFn: feed.fetch }); sfx.on = soundOn; setPlayer(snd = createSound(sfx)); } catch { sfx = null; }
 /** the switch: kept on this phone; off = nothing is loaded, nothing runs */
 const soundBtn = h('button.bb-sw', { type: 'button', onclick: () => { soundOn = !soundOn; try { localStorage.setItem(KEY, soundOn ? '1' : '0'); } catch { /* private mode: this visit */ } if (sfx) sfx.on = soundOn; paintSound(); } }), soundMark = h('i.bb-sw-m', { 'aria-hidden': 'true' }), soundWord = h('span'), soundNote = h('p.bb-note');
 soundBtn.append(soundMark, soundWord);
@@ -65,6 +69,7 @@ const panel = h('div.bb-panel', { id: 'bb-panel', hidden: q.get('panel') !== '1'
   group('SOUND', soundBtn, jackBtn), soundNote,
   group('THE GAME', h('a.bb-sw', { href: '?' }, h('i.bb-sw-m', { 'aria-hidden': 'true' }), 'A REAL RUN')),
   group('START IN A ZONE', ...Object.keys(ZONES).map(z => link(`${z} ${ZONES[z].name}`, { zone: z, seed: null, enemy: null, stress: null, show: null }))),
+  group('NEW: THE FIRST START', link('LOADING PICTURE', { show: 'loading', zone: null, count: null, seed: null, enemy: null, stress: null }), link('END CARDS', { show: 'ends', zone: null, count: null, seed: null, enemy: null, stress: null })),
   group('NEW: THE WARNING', link('RED OR BLUE', { show: 'danger', zone: null, count: null, seed: null, enemy: null, stress: null })),
   group('NEW: HIS LASERS', link('CLAW LASER', { show: 'claw', zone: null, count: null, seed: null, enemy: null, stress: null }), link('CLAW, 400 BOTS', { show: 'claw', zone: null, count: '400', seed: null, enemy: null, stress: null }), link('MEGA LASER', { show: 'megalaser', zone: null, count: null, seed: null, enemy: null, stress: null }), link('MEGA, 400 BOTS', { show: 'megalaser', zone: null, count: '400', seed: null, enemy: null, stress: null }), link('GETTING AWAY', { show: 'lastchance', zone: null, count: null, seed: null, enemy: null, stress: null })),
   group('NEW: LOST GRAPHICS', link('AFTER 3 SECONDS', { show: 'lost', count: null, seed: null, enemy: null, stress: null })),
@@ -91,10 +96,19 @@ const panel = h('div.bb-panel', { id: 'bb-panel', hidden: q.get('panel') !== '1'
 paintSound();
 const tab = h('button.bb-tab', { type: 'button', 'aria-expanded': String(!panel.hidden), 'aria-controls': 'bb-panel', onclick: () => { panel.hidden = !panel.hidden; paintSound(); tab.setAttribute('aria-expanded', String(!panel.hidden)); } }, h('span', 'LAB'));
 
+/** ?show=loading (P4E): THE LOADING PICTURE, slow, over and over: a slow line, a line that stops for a while, one that never comes back (TRY AGAIN) · ?at=0 … 100 = it stands there */
+async function slowly() {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), at = whole('at', 0, 100), stop = word('at', ['slow', 'fail']); app.style.background = '#1b2750'; document.body.dataset.ready = '1';
+  if (at != null || stop) { const k = at == null ? 0.38 : at / 100; for (const p of ['files', 'code', 'match', 'shaders']) pic.set(p, k); if (at === 100) { await wait(900); pic.ready(); } if (stop === 'fail') pic.fail(() => location.reload()); return; }
+  for (let n = 0, P = pic; ; n = (n + 1) % 3) {
+    for (let i = 0; i <= 100; i++) { const k = i / 100; P.set('code', Math.min(1, k * 4)); P.set('match', k > 0.3 ? 1 : 0); P.set('files', Math.min(1, k * 1.4)); P.set('shaders', Math.max(0, k * 2 - 1)); await wait(70); if (n === 1 && i === 45) await wait(9000); if (n === 2 && i === 45) await P.fail(() => location.reload()); }
+    P.ready(); await wait(1800); P = createLoading(app);
+  }
+}
 (async () => {
   document.body.dataset.zone = String(opt.zone || 1);
-  app.replaceChildren();
-  const stage = createStage(app, { ...opt, sound: loaded });
+  if (opt.show === 'loading') { app.append(tab, panel); return slowly(); }
+  const stage = createStage(app, { ...opt, sfx, load: pic, wait: () => createLoading(app) });
   app.append(tab, panel);
   window.__bb = stage; stage.sfx = sfx;
   await stage.ready;

@@ -57,6 +57,7 @@ test('A ROW: open → closed once; left after 30 minutes; 30 days + 200 a player
   assert.equal(closeRow(o, { J: { ...ok, held: 'late' }, now }).st, 'held'); assert.equal(closeRow(o, { J: { ok: false, why: 'too fast' }, now }).why, 'too fast'); assert.equal(closeRow(o, { J: ok, off: true, now }).st, 'off'); assert.equal(JSON.parse(JSON.stringify(c)).undefined, undefined);
   const ix = Object.fromEntries(Array.from({ length: KEEP_N + 7 }, (_, i) => [`k${i}`, now - i])); assert.deepEqual(toDrop({ ...ix, old: now - KEEP_MS }, now).length, 8); assert.deepEqual(toDrop({ a: now, old: now - KEEP_MS }, now), ['old']);
   assert.deepEqual(phoneOf({ k: '<b>x</b>', w: 390, h: '844', q: -1, f: NaN, m: 1e9, uid: 'u1' }), { k: '?', w: 390, h: 844, m: 99999 }); assert.equal(phoneOf(null), null);
+  assert.equal(phoneOf({ k: 'x', lt: 'megabot <b> boss boss' }).lt, 'megabot boss', 'P4E: the late models, by their own names only'); assert.ok(!('lt' in phoneOf({ k: 'x', lt: 'nothing' })) && !('lt' in phoneOf({ k: 'x', lt: 7 })));
   const L = lineOfPlayer([{ ...c, st: 'counted' }, { ...c, st: 'held', sc: 9e6, t: 3600 }, { ...c, st: 'counted', t: 10800, sc: 700 }, { ...o, go: now - OPEN_MS - 1 }], now); assert.deepEqual([L.runs, L.left, L.typ, L.best, L.top, L.ends], [3, 1, 120, 180, 5000, [c.end.what, 3]]);
 });
 

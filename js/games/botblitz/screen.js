@@ -15,6 +15,9 @@ import { RULES } from './tuning.js';
 import { packLog, unpackLog, sealOf } from './runlog.js';
 import { BOARD, END_BOARD, BEST_KEY, peopleOf, endLine } from './lines.js';
 import { createStage, newSeed } from './stage.js';
+import { createLoading } from './loading.js';
+import { bossAway } from './near.js';
+import { feed } from './feed.js';
 
 /** the seed is waited this long, then the run is the phone's own (NOT COUNTED · NO SIGNAL) · a report waits this long for the room's own end */
 export const GO_WAIT_MS = 4000, REPORT_WAIT_MS = 12_000;
@@ -33,7 +36,14 @@ const unpark = () => { if (!parked) return null; clearTimeout(parked.t); const p
 const drop = p => { p.S.dispose(); p.app.remove(); };
 const park = (S, app) => { if (parked) { clearTimeout(parked.t); drop(parked); } app.remove(); const p = parked = { S, app, t: setTimeout(() => { if (parked === p) { parked = null; quiet(); drop(p); } }, 2500) }; };
 /** the game's sounds: one player for the page; its engine, its slider + its mute are the site's own (the music goes on under them) */
-function sound() { try { if (!snd) { const s = createSfx(); s.on = true; snd = { s, player: createSound(s), loaded: s.load() }; } setPlayer(snd.player); return snd.loaded; } catch { return null; } }
+function sound() { try { if (!snd) { const s = createSfx({ fetchFn: feed.fetch }); s.on = true; snd = { s, player: createSound(s) }; } setPlayer(snd.player); return snd.s; } catch { return null; } }   // (its files: arrive.js)
+// AT THE TAP (P4E, index.js#atTap): the game is built under its loading picture while the city still makes the room; the match, when it is here, takes it over
+let early = null;
+export function ahead(pic) {
+  if (early) early.off(); const app = h('div.bb-app.bb-in'), under = h('div', { style: { position: 'fixed', inset: '0', zIndex: '59' } }, app); let bind = null; const bound = new Promise(ok => { bind = ok; }), wait = { people: () => null, city() {}, broke() {} }; document.body.append(under);
+  let S = null; try { S = createStage(app, { load: pic, sfx: sound(), bound, game: wait, wait: () => createLoading(), ...testOpts() }); } catch (e) { under.remove(); throw e; }
+  const mine = early = { S, app, pic, wait, take() { if (early === mine) early = null; bind(); under.remove(); return mine; }, off() { if (early !== mine) return; early = null; quiet(); S.dispose(); under.remove(); pic.off(); } }; return mine;
+}
 /** what kind of phone it is, for the kept run's note */
 const phoneKind = () => { const u = navigator.userAgent, m = /(iPhone|iPad).*? OS (\d+)[._](\d+)/.exec(u), a = /Android (\d+)/.exec(u); return m ? `${m[1]} ${m[2]}.${m[3]}` : a ? `Android ${a[1]}` : /Macintosh/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'other'; };
 const quiet = () => { setPlayer(null); try { if (snd) snd.s.quiet(); } catch { /* polish */ } };
@@ -85,7 +95,7 @@ export function createView() {
       const g = st && st.game && st.game.matchId === matchId ? st.game : { id: 'botblitz', matchId };
       queueReport(code, { id: g.id, matchId, mode: 'solo', phase: 'final', participants: { [uid]: true } }, { wait: REPORT_WAIT_MS });
     }
-    try { sessionStorage.setItem(END_KEY, JSON.stringify({ key, net, best0, R })); } catch { /* fine */ }
+    try { sessionStorage.setItem(END_KEY, JSON.stringify({ key, net, best0, R, aw: bossAway(run) })); } catch { /* fine */ }
     close(R);
   }
   /** the match ends (the director reads it: director.js); a phone that may not say so goes the console's way out */
@@ -125,6 +135,12 @@ export function createView() {
     on = false; city(); let n = 0;
     const show = () => { if ((!globalThis.__nsGameCard || state.code || state.view !== 'title' || !globalThis.__nsGameCard('botblitz')) && n++ < 100) setTimeout(show, 150); }; show();
   }
+  /** what the page comes back to, read before anything is built: an end card · a run in the middle · null = a new run */
+  let first = null, log0 = null;
+  function comes() {
+    const g = st.game, e = ls.get(END_KEY, sessionStorage), k = ls.get(RUN_KEY); if (e && e.key === key && e.R) return { end: { zone: e.R.zone, boss: e.R.boss } }; if (g && g.phase === 'final') { const r = (g.results || {})[uid] || {}; return { end: { zone: r.z || 1, boss: 0 } }; }
+    log0 = k && k.key === key && k.rs === RULES ? unpackLog(k.l) : null; return log0 ? { run: { seed: k.seed, log: log0, t: k.t } } : null;
+  }
   const hooks = { broke, go, over: ended, card, people: () => people, again, city, board: showBoard, snap };
 
   /** the page was loaded again: on an end card → that card · in the middle of a run → PAUSED · 3 · 2 · 1, it goes on */
@@ -132,10 +148,10 @@ export function createView() {
     const g = st.game, e = ls.get(END_KEY, sessionStorage), k = ls.get(RUN_KEY);
     if (e && e.key === key && e.R) {
       spent = over = true; net = e.net; best0 = e.best0 || 0; const o = outcomeFor(key); if (o) heard(o); names(); best0 = e.best0 || 0; close(e.R);
-      const R = e.R; await S.stand({ zone: R.zone, by: R.by, score: R.score, ticks: R.ticks, peak: R.peak, boss: R.boss, overtime: R.overtime, fight: null, R, line: { text: card({ score: R.score, boss: R.boss, overtime: R.overtime }) } }); return true;
+      const R = e.R; await S.stand({ zone: R.zone, by: R.by, score: R.score, ticks: R.ticks, peak: R.peak, boss: R.boss, overtime: R.overtime, fight: null, away: e.aw || 0, R, line: { text: card({ score: R.score, boss: R.boss, overtime: R.overtime }) } }); return true;
     }
     if (g.phase === 'final') { const r = (g.results || {})[uid] || {}; spent = over = true; net = 'no'; const o = outcomeFor(key); if (o && !o.none && !o.hd) { net = 'done'; } else if (o && o.hd) net = 'held'; await S.stand({ zone: r.z || 1, by: r.b || 0, score: r.s || 0, ticks: r.t || 0, peak: r.p || 0, R: { score: r.s || 0, ticks: r.t || 0, boss: 0, overtime: 0 }, line: { text: card({ score: r.s || 0 }) } }); return true; }
-    const log = k && k.key === key && k.rs === RULES ? unpackLog(k.l) : null; if (!log) return false;
+    const log = log0; if (!log || !k) return false;
     spent = on = true; over = false; net = k.net; stamp = k.stamp; names(); best0 = Math.max(best0, k.best0 || 0);
     if (await S.resume({ seed: k.seed, log, t: k.t })) return true;
     net = 'again'; on = false; return false;
@@ -144,15 +160,20 @@ export function createView() {
   return {
     mount(el, state) {
       st = state; code = state.code; uid = state.uid; matchId = state.game ? state.game.matchId : ''; key = matchKey(code, matchId);
-      const had = unpark(), loaded = sound(), next = !!had && state.game && state.game.phase === 'play';
+      const had = unpark(), next = !!had && state.game && state.game.phase === 'play', pre = early; sound(); first = comes(); if (had && pre) pre.off();
       if (had) { S = had.S; app = had.app; el.append(app); S.bind(hooks); }
-      else { app = h('div.bb-app.bb-in'); el.append(app); S = createStage(app, { sound: loaded, game: hooks, ...testOpts() }); }
+      else if (pre && !first) { const E = pre.take(); S = E.S; app = E.app; el.append(app); S.bind(hooks); }   // (built since the tap)
+      else {
+        if (pre) pre.off(); app = h('div.bb-app.bb-in'); el.append(app);
+        S = createStage(app, { load: createLoading(app), sfx: sound(), game: hooks, first, then: first ? () => (gone || on ? null : back().catch(e => { console.warn('botblitz back', e); report(`BOT BLITZ: the run could not go on (${e && e.message})`, 'view'); })) : null, wait: () => createLoading(app), ...testOpts() });
+      }
       off = onOutcome((k, o) => { if (k === key && !gone) heard(o); });
       if (TEST) globalThis.__bbGame = { stage: S, state: () => ({ matchId, key, net, stamp, on, over, spent, rec, best0, people }) };
       if (next) { S.again(); return; }
+      if (had) S.ready.then(() => { if (!gone && !on) return back(); return null; }).catch(e => { console.warn('botblitz back', e); });
       // HELLO: is this page on the server's rules? (and the server's function is awake for the touch)
       api('report', { bbGo: '', rs: RULES }).then(r => { if (!gone && r && r.code === 'old_rules' && !on && !over) reload(); }, () => {});
-      S.ready.then(() => { if (!gone && !on) return back(); return null; }).catch(e => { console.warn('botblitz back', e); report(`BOT BLITZ: the run could not go on (${e && e.message})`, 'view'); });
+      S.ready.catch(e => { console.warn('botblitz start', e); report(`BOT BLITZ: could not start (${e && e.message})`, 'view'); });
     },
     update(state) { st = state; if (over && S) { const e = ls.get(END_KEY, sessionStorage); if (e && e.key === key && !sent && st.game && st.game.phase === 'play' && isHost()) close(e.R); } },
     /** a run that is on is never taken off the screen by the room */

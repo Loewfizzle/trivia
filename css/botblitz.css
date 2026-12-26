@@ -6,7 +6,7 @@
 .bb-app { position: fixed; inset: 0; height: 100dvh; overflow: hidden; font-family: var(--font-ui); color: #fff; }
 .bb-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; color: var(--text-dim); font-size: 16px; }
 .bb-stage { position: absolute; inset: 0; touch-action: none; cursor: pointer; }
-.bb-canvas { display: block; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity 0.35s ease; }
+.bb-canvas { display: block; width: 100%; height: 100%; touch-action: none; opacity: 0; }   /* (it is there at once under THE LOADING PICTURE, which fades away) */
 .bb-stage.is-ready .bb-canvas { opacity: 1; }
 .bb-sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 
@@ -22,6 +22,32 @@
 .bb-hint { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); display: flex; justify-content: center; align-items: center; gap: 16px; font: 700 21px/1 var(--font-ui); letter-spacing: 0.24em; color: #fff; text-shadow: 2px 0 0 #0b1230, -2px 0 0 #0b1230, 0 2px 0 #0b1230, 0 -2px 0 #0b1230, 1.5px 1.5px 0 #0b1230, -1.5px 1.5px 0 #0b1230, 1.5px -1.5px 0 #0b1230, -1.5px -1.5px 0 #0b1230, 0 0 12px rgba(4, 8, 26, 0.8); }
 .bb-hint i { width: 13px; height: 13px; border: solid var(--bb-cyan); border-width: 0 0 4px 4px; transform: rotate(45deg); }
 .bb-hint i.bb-hint-b { transform: rotate(225deg); }
+
+/* (P4E: DRAG LEFT OR RIGHT is said only when dragging works) */
+.bb-hint { opacity: 0; transition: opacity 0.25s ease 0.2s; }
+.bb-stage.is-ready .bb-hint { opacity: 1; }
+
+/* THE LOADING PICTURE (P4E, loading.js): the name stands where the opening has it; THE SQUAD, its middle at 44 % of the height; the number 45 px under the mark. Only opacity moves */
+.bb-load { overflow: hidden; font-family: var(--font-ui); color: #fff; touch-action: none; -webkit-user-select: none; user-select: none; transition: opacity 0.4s ease; }
+.bb-load.is-gone { opacity: 0; }
+body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies over everything: not over this) */
+.bb-load-in { position: absolute; left: 50%; top: 44%; width: 232px; margin: -83px 0 0 -116px; opacity: 0; transition: opacity 0.15s linear; }
+.bb-load-in.is-on { opacity: 1; }
+.bb-load-m { position: relative; height: 167px; transition: opacity 0.15s linear; }
+.bb-load-m.is-dim { opacity: 0.35; }
+.bb-load-m.is-dim ~ .bb-load-n { visibility: hidden; }
+.bb-load-t { position: absolute; left: 0; top: 0; width: 232px; height: 167px; opacity: 0; will-change: opacity; transition: opacity 0.15s linear; }
+.bb-load-t svg { display: block; overflow: visible; }
+.bb-load-t.is-off, .bb-load-t.is-on { opacity: 1; }
+.bb-load-t.is-flare { transition: none; }
+.bb-load-t.is-flare.is-on { opacity: 0; animation: bb-flare 0.26s linear; }
+@keyframes bb-flare { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: 0; } }
+.bb-load-n { display: block; margin-top: 31px; text-align: center; font: 700 28px/1 var(--font-num); letter-spacing: 0.02em; color: #eaf4ff; }
+.bb-load-s { position: absolute; left: -60px; right: -60px; top: calc(100% + 24px); margin: 0; text-align: center; font: 700 15px/1.3 var(--font-ui); letter-spacing: 0.08em; color: #c9d8ff; }
+.bb-load-no { position: absolute; left: 24px; right: 24px; top: calc(44% + 96px); max-width: 340px; margin: 0 auto; display: grid; gap: 12px; text-align: center; }
+.bb-load-no[hidden] { display: none; }
+.bb-load-no b { font: 900 22px/1.15 var(--font-display); letter-spacing: 0.03em; }
+.bb-load-no p { margin: 0 0 6px; font: 700 15px/1.3 var(--font-ui); letter-spacing: 0.08em; color: #c9d8ff; }
 
 /* MEGA BOT!: once he stands, up in the sky, over no gate's numbers */
 .bb-shout { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 66px); text-align: center; pointer-events: none; opacity: 0; will-change: transform, opacity; transform: scale(0.6); font: 900 clamp(40px, 12.4vw, 60px)/1 var(--font-display); letter-spacing: 0.03em; white-space: nowrap; color: #fff;
@@ -108,6 +134,7 @@
 .bb-fin-best.is-new { color: #ffc83c; text-shadow: var(--d), 0 0 18px rgba(255, 180, 40, 0.75); }
 .bb-fin-time { font: 700 17px/1 var(--font-ui); top: 32.9%; letter-spacing: 0.2em; color: #fff; text-shadow: var(--d); }
 .bb-fin-time b { font: 700 26px/1 var(--font-num); letter-spacing: 0.03em; color: #fff; }
+.bb-fin-boss { top: 36.9%; font: 700 min(15px, 3.75vw)/1 var(--font-ui); letter-spacing: 0.08em; color: #fff; text-shadow: var(--d); }   /* (P4E: only when a run ended within a minute of him) */
 .bb-fin-two { top: 69.5%; font: 700 min(15px, 3.75vw)/1 var(--font-ui); letter-spacing: 0.08em; color: #dfeaff; text-shadow: var(--d); }
 .bb-fin-two b { font: 700 min(19px, 4.7vw)/1 var(--font-num); letter-spacing: 0.03em; color: #fff; }
 .bb-fin-two i { display: inline-block; width: 2px; height: 0.95em; margin: 0 11px -0.1em; background: rgba(223, 234, 255, 0.5); }

@@ -1,7 +1,7 @@
 // BOT BLITZ — THE PLAYER (docs/botblitz.md "THE SOUND"; the numbers: mix.js; what plays when: sound.js; the files: assets/botblitz/sound/). NOT a second audio system:
 // every sound is a buffer source on THE SITE's one AudioContext (docs/audio.md):
 //   a sound → its own gain → its class's gain (THE DUCK) → a limiter → the trim → THE CEILING → the console's SFX bus (the slider, the one mute, the leave cut)
-//   LOADED     fetched + decoded at the page's load, off the live context (an AudioBuffer plays in any context): nothing is fetched or decoded once a run is on
+//   LOADED     fetched + decoded off the live context (an AudioBuffer plays in any context), in the order a run needs them (P4E: arrive.js): decoded by the browser itself, off the page's thread
 //   LOCKED / MUTED / OFF / AWAY / A MISSING FILE = a play is a no-op that queues NOTHING · LEAVING = everything stops: a sound cut by a leave never comes back
 // Audio is POLISH: nothing here throws, the game never asks.
 import { getContext, getSfxBus, isUnlocked, onRebuild, onUnlock, onHush } from '../../audio/engine.js';
@@ -15,8 +15,6 @@ export const urlOf = name => new URL(`${name}.mp3?v=${SET_V}`, DIR).href;
 /** the site's engine · its beds through their hub (THE STALE-MODULE RULE: a game's chunk may be newer than the page that loads it) */
 const ENGINE = { getContext, getSfxBus, isUnlocked, onRebuild, onUnlock, onHush, holdBed: b => globalThis.__nsAudioBeds(b), effects: () => !settings.sfxOff && settings.sfx > 0 };
 const NAMES = Object.keys(SET), STOP_S = 0.05;
-/** at the game's start on the site (index.js#preload): every file's bytes into the browser's cache — nothing decoded, no player yet (all of them: ~1.2 MB, once) */
-export const fetchSounds = () => Promise.all(NAMES.map(n => fetch(urlOf(n), { priority: 'low' }).then(r => r.arrayBuffer()).then(() => 1, () => 0)));
 /** decode one file's bytes on a context that never sounds */
 function offline() {
   const OAC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext, c = OAC ? new OAC(1, 1, 44100) : null;
@@ -26,23 +24,28 @@ function offline() {
 /** createSfx() → { load · play · loop · quiet · live · now · on · stats } (`eng`, `fetchFn`, `decode`: the tests' own · `tap(buses, ctx)`: the mix proof listens to each class) */
 export function createSfx({ eng = ENGINE, fetchFn = (...a) => fetch(...a), decode = null, tap = null } = {}) {
   const bufs = new Map(), last = new Map(), played = {}, dropped = {}, loops = new Map();
-  let on = true, away = false, bed = null, loading = null, G = null, most = 0, seedling = 1;
+  let on = true, away = false, bed = null, G = null, most = 0, seedling = 1;
   /** a small stray of the pitch (decoration: its own dice, never the run's) */
   const stray = () => { seedling = (seedling * 48271) % 2147483647; return seedling / 1073741823.5 - 1; };
 
   // ---- the files
-  /** every file of the game, once → how many are ready (a file that fails is simply not there) */
-  function load() {
+  /** these files (none named: every one), once, `lanes` at a time → how many of the game's are ready (one that fails is simply not there; the next load asks for it again) */
+  function load(names = NAMES, lanes = NAMES.length) {
     if (!on) return Promise.resolve(0);
     if (!bed) try {
       bed = eng.holdBed({ pause() { away = true; quiet(); }, resume() { away = false; } });   // (the site's leave cut + ALL OFF stop everything here)
       eng.onHush(h => { if (h) quiet(); }); eng.onRebuild(() => { G = null; loops.clear(); wire(); }); eng.onUnlock(() => { wire(); });
     } catch { /* no engine: silent */ }
-    if (loading) return loading;
-    let dec = null; try { dec = decode || offline(); } catch { dec = null; }
+    if (dec === undefined) try { dec = decode || offline(); } catch { dec = null; }
     if (!dec) return Promise.resolve(0);
-    return loading = Promise.all(NAMES.map(n => Promise.resolve().then(() => fetchFn(urlOf(n))).then(r => (r && r.ok ? r.arrayBuffer() : null)).then(b => (b ? dec(b) : null)).then(b => { if (b) { leadIn(b); bufs.set(n, b); } }, () => {})))
-      .then(() => { if (bufs.size < NAMES.length) loading = null; return bufs.size; });   // (what failed is asked for again by the next load)
+    const L = [...names], lane = async () => { while (L.length) await one(L.shift()); };
+    return Promise.all(Array.from({ length: Math.max(1, Math.min(lanes, L.length)) }, lane)).then(() => bufs.size);
+  }
+  let dec; const asked = new Map();
+  function one(n) {
+    if (bufs.has(n)) return null; let p = asked.get(n); if (p) return p;
+    p = Promise.resolve().then(() => fetchFn(urlOf(n))).then(r => (r && r.ok ? r.arrayBuffer() : null)).then(b => (b ? dec(b) : null)).then(b => { if (b) { leadIn(b); bufs.set(n, b); } }, () => {}).then(() => { asked.delete(n); });
+    asked.set(n, p); return p;
   }
 
   // ---- the way out: built once a context (at the first tap, never in a frame that shoots)
@@ -139,7 +142,7 @@ export function createSfx({ eng = ENGINE, fetchFn = (...a) => fetch(...a), decod
   }
   return {
     load, play, loop, hold, quiet, live, now, wire,
-    get on() { return on; }, set on(v) { v = !!v; if (v === on) return; if (!v) quiet(); on = v; if (on) load(); },
+    get on() { return on; }, set on(v) { v = !!v; if (v === on) return; if (!v) quiet(); on = v; if (on) load(NAMES, 4); },
     has: name => bufs.has(name),
     stats: () => ({ files: bufs.size, of: NAMES.length, voices: G ? sounding(G.ctx.currentTime) : 0, most, loops: [...loops.keys()], played: { ...played }, dropped: { ...dropped }, duck: G ? G.bus.map((_, c) => +levelAt(c, G.ctx.currentTime).toFixed(3)) : null }),
   };

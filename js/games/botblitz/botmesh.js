@@ -100,7 +100,7 @@ export function celMaterial(U, { xf = null, glowMap = null, own = false, parts =
   const m = new THREE.MeshToonMaterial({ gradientMap: gradientMap(), ...opt });
   m.toneMapped = false;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U); if (glowMap) s.uniforms.tGlow = { value: glowMap };
+    Object.assign(s.uniforms, U); if (glowMap) s.uniforms.tGlow = glowMap;
     s.vertexShader = (xf ? `${xf}\n` : `${BEND}\nuniform float uAhead;\n`) + s.vertexShader;
     if (xf) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal, bbP = position; botAt(bbP, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = bbP;');
     if (paint) s.vertexShader = `varying vec3 bbQ, bbM;\n${s.vertexShader}`.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); bbQ = position; bbM = normal;');

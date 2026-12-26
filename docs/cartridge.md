@@ -45,6 +45,7 @@ end + the host's ROOM) with a start in between wiped the NEW match; it now write
 | `rematchSettings(settings, lastGame)` | optional | the settings a REMATCH starts with (default: the same) |
 | `preload({ settings, host })` | optional | called on EVERY phone at the game start (the walk inside): FETCH its pools / sounds / fonts so the view is ready when the push through the door ends. Fetch, don't build — the city is still drawing |
 | `ahead()` | optional | BOT BLITZ P4D: a SOLO_ONLY game's card is open (`title-taps.js#gameCard`): begin FETCHING what its first screen needs, before the tap on PLAY NOW |
+| `atTap()` → `{ on, off }` | optional | BOT BLITZ P4E: PLAY NOW was tapped (`host.js#playSolo`) and the cartridge is loaded: it puts its OWN first picture over the city at once + builds the game under it; that start has no walk inside. `on()` = the match is written · `off()` = the start failed: everything it put up goes |
 | `daily` | optional | THE DAILY PLUG-IN — below |
 | `LOOKS` | optional (meta) | OC1 — the looks it has: `['day', 'night']` (the default: it follows THE GAME LOOK setting) or ONE (`['night']` — OVERCLOCK's OVERDRIVE): the console then paints that look whatever the phone's setting says (`app.js#paintLook`) and ☰ → Settings → GAME LOOK shows `NIGHT · LOCKED` + "OVERCLOCK plays at night" while it's on screen (never hidden). `cartridge.js#looksOf / lookLockOf`. A DAY skin later = both looks, and the setting comes back by itself |
 

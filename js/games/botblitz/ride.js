@@ -2,7 +2,7 @@
 // DECORATION: the rules know only how many ticks a stop takes (tuning.js#DOCK). Where everything is when: pose.js.
 import * as THREE from 'three';
 import { ADDITIVE, BEND, QUAD_V, still } from './glsl.js';
-import { loadModel } from './model.js';
+import { rigModel } from './model.js';
 
 export function createShip(S, reduced = false) {
   const group = new THREE.Group(), glow = new THREE.Group();
@@ -29,12 +29,13 @@ export function createShip(S, reduced = false) {
       s *= 1.0 - uCalm; ed *= (1.0 - uCalm) * uE.w; c = mix(c, uE.rgb, ed * 0.9); c = mix(c, mix(uC, vec3(1.0), 0.06 + 0.5 * smoothstep(0.9, 1.6, s)), min(1.0, s)); c = mix(c, mix(uC, vec3(1.0), 0.6), 0.85 * exp(-r * r * 11.0));
       float a = clamp(uW * 2.2 - (1.25 - min(r, 1.25)) * 0.96, 0.0, 1.0); gl_FragColor = vec4(c * a, a); }` })));
   warp.renderOrder = 30; warp.visible = false; group.add(warp);
-  let ship = null, gone = false;
+  let ship = null;
   // (THE MOTHERSHIP IS BLUE + WHITE — P3C, the owner approved a picture: painted here by where a point is on her: the army's bright blue, ONE wide white band, white towers; the seams + the underside dark navy, every small light cyan)
-  const ready = loadModel('mothership', S, 1, { rim: [0.45, 0.95, 1], outline: 0.035, shine: 0.18, paint: PAINT }).then(L => { if (!L) return; if (gone) { L.dispose(); return; } ship = L; L[0].white(0.05); for (const m of L[0].group.children) { m.material.transparent = true; m.renderOrder = 8; } group.add(L[0].group);   // (over the gates' numbers, which are drawn last)
-    glow.add(L[0].glow); }, () => {});
+  const rig = rigModel(S, 1, { rim: [0.45, 0.95, 1], shine: 0.18, paint: PAINT }), hers = rig[0]; hers.white(0.05); for (const m of hers.group.children) { m.material.transparent = true; m.renderOrder = 8; } group.add(hers.group); glow.add(hers.glow);   // (over the gates' numbers, which are drawn last)
   return {
-    group, glow, ready, tris: () => (ship ? ship.tris : 0),
+    group, glow, tris: () => (ship ? ship.tris : 0),
+    /** her model is here (view.js#land) */
+    fill(g, pics) { const J = rig.fill(g, pics); return J && { ...J, on() { J.on(); ship = rig; } }; },
     /** the ride that starts now leads to this look (look.js): the warp takes its colour */
     warpTo(L) { const [c, e] = L.warp; wU.uC.value.set(c[0], c[1], c[2]); if (e) wU.uE.value.set(e[0], e[1], e[2], 1); else wU.uE.value.set(0, 0, 0, 0); },
     /** THIS FRAME: the pose (poseOf) · over the army's middle `x`, how wide + long its light is · off = none of it */
@@ -46,8 +47,8 @@ export function createShip(S, reduced = false) {
       U.uA.value.set(sx, P.y + bob, P.f, P.light); U.uB.value.set(x, 0, half, long); wU.uW.value = P.warp; wU.uAsp.value = asp;
     },
     /** the warm-up: all of it, once → put away again */
-    warm() { if (ship) { ship[0].show(true); ship[0].place(0, 6, 0, 0, 0.01); } light.visible = lightG.visible = warp.visible = true; wU.uW.value = 0.01; return () => { if (ship) ship[0].show(false); light.visible = lightG.visible = warp.visible = false; }; },
-    dispose() { gone = true; g.dispose(); for (const m of [light, lightG, warp]) m.material.dispose(); warp.geometry.dispose(); if (ship) ship.dispose(); },
+    warm() { hers.show(true); hers.place(0, 6, 0, 0, 0.01); light.visible = lightG.visible = warp.visible = true; wU.uW.value = 0.01; return () => { hers.show(false); light.visible = lightG.visible = warp.visible = false; }; },
+    dispose() { g.dispose(); for (const m of [light, lightG, warp]) m.material.dispose(); warp.geometry.dispose(); rig.dispose(); },
   };
 }
 /** what a point of her is painted, as the screen shows it (bbQ = where it is on her, bbM = which way it looks: model units; the model's own picture says where a panel ends — its cream trim + its dark grooves = the seams) */

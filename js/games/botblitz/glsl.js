@@ -1,6 +1,7 @@
 // BOT BLITZ — THE SHARED SHADER PIECES + THE BLOOM (P1 — docs/botblitz.md "THE PICTURE"): the bend (one crest for everything), the small additive
 // quads, the bloom of TWINS with its occluders (SIDEWAYS P2B's fix: the glow's own scene draws the solid things black first).
 import * as THREE from 'three';
+import { hullOf } from './mesh.js';
 
 /** THE BEND: a point `f` ahead of the army drops f² × uBend (behind it: nothing) — every vertex on the causeway goes through this one line */
 export const BEND = /* glsl */`
@@ -26,13 +27,7 @@ export const still = m => { m.frustumCulled = false; m.matrixAutoUpdate = false;
 
 /** THE INVERTED HULL (outlines — the hero + the gates): the shape pushed `w` out along its normals (averaged by place: no cracks), inside out */
 export function hull(geo, w) {
-  const g = geo.index ? geo.toNonIndexed() : geo.clone(), P = g.attributes.position, N = g.attributes.normal, map = new Map(), key = i => `${Math.round(P.getX(i) * 2e4)},${Math.round(P.getY(i) * 2e4)},${Math.round(P.getZ(i) * 2e4)}`;
-  for (let i = 0; i < P.count; i++) { const k = key(i), v = map.get(k) || map.set(k, new THREE.Vector3()).get(k); v.x += N.getX(i); v.y += N.getY(i); v.z += N.getZ(i); }
-  for (const v of map.values()) v.normalize();
-  const out = new Float32Array(P.count * 3);
-  for (let i = 0; i < P.count; i++) { const v = map.get(key(i)), j = (i - (i % 3)) + (2 - (i % 3)); out[j * 3] = P.getX(i) + v.x * w; out[j * 3 + 1] = P.getY(i) + v.y * w; out[j * 3 + 2] = P.getZ(i) + v.z * w; }
-  const h = new THREE.BufferGeometry();
-  h.setAttribute('position', new THREE.BufferAttribute(out, 3)); h.computeVertexNormals();
+  const A = geo.attributes, h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.BufferAttribute(hullOf({ position: A.position.array, normal: A.normal.array, index: geo.index && geo.index.array }, w), 3)); h.computeVertexNormals();
   return h;
 }
 
@@ -54,7 +49,7 @@ export function createBloom(renderer) {
       U.tMap.value = b.texture; U.uStep.value.set(0, 1 / d.height); renderer.setRenderTarget(d); renderer.render(qs, qc);
       renderer.setRenderTarget(null);
     },
-    texture: () => d.texture,
+    texture: () => d.texture, target: () => a, scene: qs, cam: qc,
     dispose() { a.dispose(); b.dispose(); d.dispose(); quad.geometry.dispose(); blur.dispose(); },
   };
 }

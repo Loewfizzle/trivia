@@ -23,7 +23,7 @@ const WATCH = () => {
   try { performance.setResourceTimingBufferSize(4000); new PerformanceObserver(l => { for (const e of l.getEntries()) W.tasks.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch { /* fine */ }
   let last = 0; const tick = now => {
     requestAnimationFrame(tick); const g = document.querySelector.bind(document); if (!W.t0) return;
-    if (g('.bb-app')) first('screen'); if (g('.bb-load, .bb-title')) first('picture'); if (g('.bb-boot.is-on')) first('squad'); const s = g('.bb-stage'); if (s) first('stage'); if (s && s.classList.contains('is-ready')) { if (W.at.ready) first('moving', now); first('ready'); }
+    if (g('.bb-app')) first('screen'); if (g('.bb-load, .bb-title')) first('picture'); if (g('.bb-load-in.is-on')) first('squad'); const s = g('.bb-stage'); if (s) first('stage'); if (s && s.classList.contains('is-ready')) { if (W.at.ready) first('moving', now); first('ready'); }
     const G = window.__bbGame; if (G && G.stage.state() !== 'open') first('run', now); if (W.at.moving && last) W.frames.push([now, now - last]); last = now;
   }; requestAnimationFrame(tick);
   new MutationObserver(l => { for (const m of l) if (m.target.classList && m.target.classList.contains('is-dry')) first('shaders'); }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });

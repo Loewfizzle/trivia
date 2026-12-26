@@ -4,7 +4,7 @@
 //   lock     the phone locked in the middle: PAUSED · 3 · 2 · 1, the run goes on, it counts · a refresh in the middle: the run goes on where it was, it counts
 //   line     no signal at the start: it plays, NOT COUNTED · NO SIGNAL · no signal at the end: the log is kept, sent when the line is back, counted ONCE
 //   rules    another RULES version: the page is loaded again BEFORE the run · the switch off: NOT COUNTED · BOARD CLOSED, nothing written · a held run: YOUR SCORE IS BEING CHECKED
-//   node tests/integration/e2e-botblitz.mjs "<chromium>" [outDir] [--only=honest,lock,line,rules,board] [--cpu=4]      (E2E_BASE · E2E_DB = other ports)
+//   node tests/integration/e2e-botblitz.mjs "<chromium>" [outDir] [--only=honest,lock,line,rules,board,loading] [--cpu=4]      (E2E_BASE · E2E_DB = other ports)
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { planned } from './kit/planned.mjs';
@@ -17,14 +17,14 @@ import { weekKey } from '../../js/core/week.js';
 const BASE = process.env.E2E_BASE || 'http://localhost:5173', DB = process.env.E2E_DB || 'http://127.0.0.1:9000', NS = 'ns=demo-arcade-default-rtdb', AUTH = { Authorization: 'Bearer owner' };
 if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(DB)) throw new Error('the emulator only');
 const argv = process.argv.slice(2), OUT = argv.slice(1).find(a => !a.startsWith('--')) || null, flag = k => (argv.find(a => a.startsWith(`--${k}=`)) || '').split('=')[1] || '';
-const only = flag('only') ? flag('only').split(',') : ['honest', 'lock', 'line', 'rules', 'board'], CPU = Number(flag('cpu')) || 1;
+const only = flag('only') ? flag('only').split(',') : ['honest', 'lock', 'line', 'rules', 'board', 'loading'], CPU = Number(flag('cpu')) || 1;
 if (OUT) mkdirSync(OUT, { recursive: true });
 const dbGet = path => fetch(`${DB}/${path}.json?${NS}`, { headers: AUTH }).then(r => r.json());
 const dbPut = (path, v) => fetch(`${DB}/${path}.json?${NS}`, { method: 'PUT', headers: AUTH, body: JSON.stringify(v) }).then(r => r.json());
 const sleep = ms => new Promise(r => setTimeout(r, ms)), fails = [];
 let n = 0;
 const ok = (c, what) => { n++; if (!c) fails.push(what); console.log(c ? 'OK  ' : 'FAIL', what); };
-const PLAN = { honest: 20, lock: 8, line: 8, rules: 7, board: 12 };
+const PLAN = { honest: 20, lock: 8, line: 8, rules: 7, board: 12, loading: 8 };
 planned('e2e-botblitz', only.reduce((s, k) => s + PLAN[k], 0), () => n);
 const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const UP = '!!(window.__district && window.__district.harbor() && window.__district.harbor().shown) && !!window.__arcade && window.__arcade.state.ready && !!window.__arcade.state.uid';
@@ -36,12 +36,14 @@ async function phone(name, { auto = 'worst', cpu = CPU } = {}) {
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: OUT ? 3 : 2, isMobile: true, hasTouch: true });
   await p.evaluateOnNewDocument((s, who) => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem(`na:${s}:profile`, JSON.stringify({ name: who, color: 'cyan', avatar: 'bolt' })); localStorage.setItem('na:settings', JSON.stringify({ musicOff: true, sfxOff: true })); } catch { /* fine */ } }, slot, name);
   // THE LINE: what the page asks the server for can be lost (dead) or answered by the test (`fake`)
-  const line = { dead: null, calls: [], fake: null };
+  const line = { dead: null, calls: [], fake: null, hold: null, held: [] };   // (hold: the files that hang until free())
+  line.free = () => { line.hold = null; line.held.splice(0).forEach(q => q.continue().catch(() => {})); };
   await p.setRequestInterception(true);
   p.on('request', q => {
     const api = /\/api\/(\w+)/.exec(q.url()), body = q.postData() || ''; if (api) line.calls.push({ api: api[1], body });
     if (api && line.dead && line.dead.test(body)) return void q.abort('failed').catch(() => {});
     const f = api && line.fake && line.fake(body); if (f) return void q.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(f) }).catch(() => {});
+    if (line.hold && line.hold.test(q.url())) return void line.held.push(q);
     q.continue().catch(() => {});
   });
   const waitFor = async (js, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await p.evaluate(js)) return true; } catch { /* navigating */ } await sleep(60); } return false; };
@@ -100,6 +102,14 @@ const scene = {
     ok(await P.over() && (await plays(P.pid)) >= 1, 'the second run ends too');
     ok(!P.errs.length, `no page error${P.errs.length ? `: ${P.errs.join(' | ').slice(0, 300)}` : ''}`);
     await P.close();
+  },
+  /** P4E: everything but the sky + the leader hangs. The run starts, survives a refresh, ends, starts again, and what comes late lands in it */
+  async loading() {
+    const P = await phone('LOADER', { auto: 'worst' }); await P.owner(); P.line.hold = /botblitz\/(sound\/|models\/(megabot|ufo|brute|boss))/; const A = `${G}.stage.arrivals`;
+    ok(await P.play(), 'PLAY NOW: the title stands there, though every sound and four models hang'); await P.touch(); ok(await P.waitFor(`${G}.stage.run().t > 200`, 30000), 'the run is on'); ok(!(await P.ev(`${A}.here('megabot')`)), 'MEGA BOT is not here');
+    const r0 = await P.st(); await P.open('true'); ok(await P.waitFor(`!!${G} && ${G}.stage.state() === 'run'`, 60000), 'loaded again in the middle: the run is there again'); const r1 = await P.st(); ok(r1.seed === r0.seed && r1.t >= r0.t, `the same course, where it was (tick ${r0.t} → ${r1.t})`);
+    await P.over(); await P.tap('.bb-final .final-bar'); ok(await P.waitFor(`${G} && ${G}.stage.state() === 'run' && ${G}.stage.run().t > 60 && ${G}.stage.run().seed !== '${r0.seed}'`, 30000), 'PLAY AGAIN with them still hanging: a new course, at once');
+    P.line.free(); ok(await P.waitFor(`['mothership', 'megabot', 'ufo', 'brute', 'boss'].every(n => ${A}.here(n))`, 90000), 'then they come'); ok(!P.errs.length, `no page error${P.errs.length ? `: ${P.errs.join(' | ').slice(0, 300)}` : ''}`); await P.close();
   },
   async lock() {
     const P = await phone('LOCKER', { auto: 'worst' }); await P.owner(); await P.play(); await P.touch(); await P.waitFor(`${G}.state().net === 'ok' && ${G}.stage.run().t > 150`, 30000);

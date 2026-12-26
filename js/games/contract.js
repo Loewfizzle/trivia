@@ -38,6 +38,7 @@ export const OPTIONAL = Object.freeze({
                                 //   pools / sounds / fonts so the view is ready when the push through the door ends (its view module +
                                 //   stylesheets are warmed by the console itself). Everything a game needs loads ONLY when it is played.
   ahead: 'function',            // ahead() — BOT BLITZ P4D: its GAME CARD is open: begin fetching what its first screen needs (fetch, never build); a tap later the start is quicker
+  atTap: 'function',            // atTap() → { on(), off() } — BOT BLITZ P4E: PLAY NOW was tapped and the cartridge is here already: it puts its OWN first picture over the city + builds under it; the start then has no walk inside (room-show.js 'inplace'). on() = the match is written, off() = the start failed: take it all away
   liveTrees: 'array',           // LAST MILE — the names in livePaths that are PROOF TREES ({ uid: { …, c: [chunks] } }): mirrored in place, chunk by chunk (core/room-logic.js#mirrorTree)
   finalScene: 'function',       // SHELL 2.0 A — finalScene(el, game, state): the game draws its own BODY inside the console's podium frame
                                 //   (ui/final.js — the console keeps the XP box, the moment + the card reveal, BACK TO THE ROOM)

@@ -103,7 +103,6 @@ export function createFoes(S, fx, labels) {
   dome.renderOrder = 9; dome.visible = false; group.add(dome);
   // ---- the pods (P4B: pods.js) · the models: they arrive when they arrive (a thing without its model still has its number + its ring)
   const pods = createPods(S), ship = createUfo(S, fx), men = createBrutes(S, fx); group.add(pods.group, ship.group, men.group); glow.add(pods.glow, ship.glow, men.glow);
-  const ready = Promise.all([ship.ready, men.ready]);
 
   // ---- a thing's own picture: its smoothed place, the light of a hit, how many of its bodies stood at the start
   const seen = new Map(), dying = [], thrown = [], held = [];
@@ -239,7 +238,7 @@ export function createFoes(S, fx, labels) {
     BE.geo.instanceCount = bn; beamM.visible = beamG.visible = bn > 0; if (bn) { upload(BE.a.aP, bn * 4); upload(BE.a.aS, bn * 4); }
   }
   return {
-    group, glow, ready, frame, INK, clear() { seen.clear(); dying.length = thrown.length = held.length = 0; },
+    group, glow, frame, INK, ufo: ship, brute: men, clear() { seen.clear(); dying.length = thrown.length = held.length = 0; },
     /** THE ARMY SAVES YOU: these stay where they are (`k` at [x …], f ahead) … · … pushed back to `f` · the blow has landed: they are gone → where they were */
     hold(k, xs, f, y, w = 0) { held.length = 0; for (const x of xs) held.push({ k, x, f, y0: y, r: 0.4, w }); }, push(f) { for (const g of held) if (g.f < f) g.f = f; }, letGo() { const out = held.slice(); held.length = 0; return out; },
     /** THE SLAM threw it: `k` at (x, f), `m` bodies of it */

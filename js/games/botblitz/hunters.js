@@ -2,7 +2,7 @@
 // Both are models in parts (model.js#loadUnits), posed here every frame out of the run's own numbers. DECORATION: it reads the run, it never writes it.
 import * as THREE from 'three';
 import { BEND, ADDITIVE, still, hull } from './glsl.js';
-import { loadUnits } from './model.js';
+import { rigUnits } from './model.js';
 import { createBots } from './botmesh.js';
 import { FOE } from './look.js';
 import { HOP, LAND, RUSH } from './ears.js';
@@ -22,8 +22,8 @@ function poser() {
 // ================================================================ THE UFO
 export function createUfo(S, fx) {
   const group = new THREE.Group(), glow = new THREE.Group(), put = poser(), I = new THREE.Matrix4(), hit = [0, 0], up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
-  let U = null, gone = false, tick = 0, last = null;
-  const ready = loadUnits('ufo', S, UFO_PARTS, 1, { rim: [0.3, 1, 0.42], outline: 0.115, edge: [0.24, 1, 0.34], neon: 0.7, shine: 0.55, glass: 5 }).then(L => { if (!L) return; if (gone) { L.dispose(); return; } U = L; group.add(L[0].group); glow.add(L[0].glow); });
+  let U = null, tick = 0, last = null;
+  const rig = rigUnits(S, UFO_PARTS, 1, { rim: [0.3, 1, 0.42], edge: [0.24, 1, 0.34], neon: 0.7, shine: 0.55, glass: 5 }); group.add(rig[0].group); glow.add(rig[0].glow);
   // (what he stole: little blue bots of the army's own shape, behind the glass)
   const caged = createBots(6, S); caged.U.uRun.value = 1; group.add(caged.body); glow.add(caged.glow);
   // ---- THE MISSILE: a fat dark dart, green nose + fins, a green-white flame
@@ -36,7 +36,7 @@ export function createUfo(S, fx) {
 
   /** the ship's own matrices; `kick` = the launchers' recoil, `look` = where his eye goes, `got` = what is in his tank */
   function pose(x, y, f, size, roll, pitch, yaw, v, look, got, time, white) {
-    const u = U[0], M = u.M, p = u.pivot, d = f > 0 ? f * f * S.uBend.value : 0;
+    const u = rig[0], M = u.M, p = u.pivot, d = f > 0 ? f * f * S.uBend.value : 0;
     put(M[0], I, p[0]); put(M[1], I, p[1], look[1], look[0], 0, look[0] * 0.05, 0, 0.03); put(M[2], I, p[2], 0.06 * Math.sin(time * 3), 0, 0, 0, 0.12 * v.k0, -0.34 * v.k0); put(M[3], I, p[3], 0.06 * Math.sin(time * 3 + 1), 0, 0, 0, 0.12 * v.k1, -0.34 * v.k1); put(M[4], I, p[4]); put(M[5], I, p[5]);
     for (const o of [u.group, u.glow]) { o.position.set(x, y - d, -f); o.rotation.set(pitch, yaw, roll); o.scale.setScalar(size); }
     u.show(true); u.white(white); v.lit += ((got > 0 ? 1 : 0) - v.lit) * 0.16; u.lit(v.lit * (0.85 + 0.15 * Math.sin(time * 9)));
@@ -50,7 +50,7 @@ export function createUfo(S, fx) {
   const A = [0, 0], look = [0, 0], at = { x: 0, y: 0, f: 0 };
 
   return {
-    group, glow, ready, begin() { tick++; },
+    group, glow, begin() { tick++; }, fill: (g, pics) => { const J = rig.fill(g, pics); return J && { ...J, on() { J.on(); U = rig; } }; },
     /** ONE FRAME of him: `T` his numbers, `v` his picture's own memory, `a` the part of a tick, `lit` = a pair stands lit ahead → { x, y, f } where he is drawn */
     frame(T, v, a, dt, time, place, army, lit, white, left) {
       if (v.k0 == null) { v.k0 = v.k1 = v.lit = 0; v.roll = 0; v.px = T.x / FP; v.yw = 0; v.far = 1; v.fly = 0; } last = tick;
@@ -78,9 +78,9 @@ export function createUfo(S, fx) {
     /** shot down: he spins down on to the road (`t` 0 … 1), smoking */
     fall(g, t, time) { if (!U || last === tick) return; g.v.k0 = g.v.k1 = 0; look[0] = 0; look[1] = 0.4; pose(g.x + g.dir * 0.9 * t, g.y * (1 - t * t) + 0.5, g.f, g.s, g.roll + g.dir * 2.6 * t * t, -0.2 + 0.7 * t, 0.8 * t, g.v, look, g.got, time, 0.22 * (1 - t)); last = tick; },
     end() { if (U && last !== tick) { U[0].show(false); caged.done(0); } if (trail !== tick) dart.visible = dartG.visible = false; },
-    warm() { if (U) { U[0].show(true); U[0].lit(0.01); pose(0, 0, 6, 0.01, 0, 0, 0, { k0: 0, k1: 0, lit: 1 }, look, 30, 0, 0); } dart.visible = dartG.visible = true; dart.scale.setScalar(0.01); dartG.scale.setScalar(0.01); },
-    cool() { if (U) U[0].show(false); caged.done(0); dart.visible = dartG.visible = false; dart.scale.setScalar(1); dartG.scale.setScalar(1); },
-    tris: () => (U ? U.tris : 0), dispose() { gone = true; if (U) U.dispose(); G.dispose(); edge.geometry.dispose(); },
+    warm() { { rig[0].show(true); rig[0].lit(0.01); pose(0, 0, 6, 0.01, 0, 0, 0, { k0: 0, k1: 0, lit: 1 }, look, 30, 0, 0); } dart.visible = dartG.visible = true; dart.scale.setScalar(0.01); dartG.scale.setScalar(0.01); },
+    cool() { rig[0].show(false); caged.done(0); dart.visible = dartG.visible = false; dart.scale.setScalar(1); dartG.scale.setScalar(1); },
+    tris: () => (U ? U.tris : 0), dispose() { rig.dispose(); G.dispose(); edge.geometry.dispose(); },
   };
   /** the missile on its way: out of the launcher, up over a small hump, then down into the ring; it leaves a green-white trail */
   function way(v, u, ax, out) { const e = Math.pow(u, 1.25); out[0] = v.sx + (ax - v.sx) * smooth(u * 1.05) + v.sd * 1.5 * Math.sin(Math.min(1, u * 1.5) * Math.PI) * (1 - u); out[1] = v.sy + (0.15 - v.sy) * e * e + 1.5 * Math.sin(u * Math.PI); out[2] = v.sf * (1 - e); return out; }
@@ -107,8 +107,8 @@ function missileGeo() {
 const BONES = [[0, 0.2, 1.35, 0, 0.62], [0, 1.25, 0.13, 0, 1.12], [0, 1.1, 0.13, 0, 0.86], [0, 0.9, 0.13, 0, 0.6], [0, 0.75, 0.2, 0, 0.05], [0, 0.5, 0.42, 0, 1.5], ...[2, 3].flatMap(p => [[p, 0.17, 0.8, 0, -0.42], [p, 0.3, 0.17, 0, -0.9], [p, 0.12, 0.62, -0.11, -1.26], [p, 0.12, 0.62, 0.11, -1.26], [p, 0.46, 0.22, 0, -1.68]]), ...[4, 5].flatMap(p => [[p, 0.19, 0.42, 0, -0.2], [p, 0.28, 0.17, 0, -0.46], [p, 0.15, 0.36, 0, -0.7], [p, 0.46, 0.15, 0, -0.9]])];
 export function createBrutes(S, fx) {
   const group = new THREE.Group(), glow = new THREE.Group(), put = poser(), root = new THREE.Matrix4(), hip = new THREE.Matrix4(), back = new THREE.Matrix4(), e = new THREE.Euler(), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
-  let U = null, gone = false, used = 0;
-  const ready = loadUnits('brute', S, BRUTE_PARTS, 2, { rim: [1, 0.72, 0.4], outline: 0.07, shine: 0.35, bones: BONES }).then(L => { if (!L) return; if (gone) { L.dispose(); return; } U = L; for (const u of L) { group.add(u.group); glow.add(u.glow); } });
+  let U = null, used = 0;
+  const rig = rigUnits(S, BRUTE_PARTS, 2, { rim: [1, 0.72, 0.4], shine: 0.35, bones: BONES }); for (const u of rig) { group.add(u.group); glow.add(u.glow); }
   // ---- THE LANE he will charge down: one solid orange strip on the road with thick dark edges, exactly as wide as he is; dark arrows point + race down it at you (it lies ON the road: what stands there stands on it)
   const lg = new THREE.PlaneGeometry(1, 1, 1, 28), lU = { uBend: S.uBend, uAt: { value: new THREE.Vector4() }, uT: S.uTime, uA: { value: 0 }, uG: { value: 0 } };
   const lane = still(new THREE.Mesh(lg, new THREE.ShaderMaterial({ uniforms: lU, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: `${BEND} uniform vec4 uAt; varying vec2 vQ; varying float vF; void main() { vQ = vec2(position.x * 2.0, position.y + 0.5); float f = mix(uAt.y, uAt.z, vQ.y); vF = f; gl_Position = projectionMatrix * viewMatrix * vec4(uAt.x + position.x * uAt.w, 0.05 - drop(f), -f, 1.0); }`, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
@@ -135,7 +135,7 @@ export function createBrutes(S, fx) {
   }
   const sc3 = new THREE.Vector3(), W = [0, 0, 0], ARM = [0, 0, 0, 0], LEG = [0, 0], at = { x: 0, y: 0, f: 0, s: 1, foot: false }, set = (o, ...v) => { for (let i = 0; i < v.length; i++) o[i] = v[i]; };
   return {
-    group, glow, ready, begin() { used = 0; laneOn = false; },
+    group, glow, fill: (g, pics) => { const J = rig.fill(g, pics); return J && { ...J, on() { J.on(); U = rig; } }; }, begin() { used = 0; laneOn = false; },
     /** ONE FRAME of one: → where he is drawn; `foot` = a foot came down in this frame */
     frame(T, v, a, dt, time, f, white, zap, left, beat) {
       const u = U && used < U.length ? U[used++] : null, tm = T.tm + a;
@@ -170,9 +170,9 @@ export function createBrutes(S, fx) {
     /** brought down (`t` 0 … 1): he drops to his knees, his chest + face still up to you, his arms hanging — and only then he bursts */
     fall(g, t, time) { const u = U && used < U.length ? U[used++] : null; if (!u) return; const q = smooth(t * 2.6), z = Math.sin(time * 60) * 0.05 * t; set(W, -0.34 * q + z, 0, z); set(ARM, -0.2 * q, 0.5 * q, -0.2 * q, -0.5 * q); set(LEG, 1.5 * q, 1.5 * q); pose(u, g.x, 0, g.f, g.s, W, ARM, LEG, -0.7 * q, 0, 0, 0, g.r, Math.max(0, t - 0.8) * 4, 0); },
     end(dt) { if (U) for (let i = used; i < U.length; i++) U[i].show(false); if (!laneOn) laneA = Math.max(0, laneA - dt * 6); lane.visible = laneA > 0.01; lU.uA.value = laneA; },
-    warm() { if (U) for (const u of U) { set(W, 0, 0, 0); pose(u, 0, 0, 6, 0.01, W, ARM, LEG, 0, 0, 0, 0, 0, 0, 1); } lane.visible = true; lU.uA.value = 0.01; },
-    cool() { if (U) for (const u of U) { u.bones(0); u.show(false); } lane.visible = false; laneA = 0; },
-    tris: () => (U ? U.tris : 0), dispose() { gone = true; if (U) U.dispose(); lg.dispose(); lane.material.dispose(); },
+    warm() { for (const u of rig) { set(W, 0, 0, 0); pose(u, 0, 0, 6, 0.01, W, ARM, LEG, 0, 0, 0, 0, 0, 0, 1); } lane.visible = true; lU.uA.value = 0.01; },
+    cool() { for (const u of rig) { u.bones(0); u.show(false); } lane.visible = false; laneA = 0; },
+    tris: () => (U ? U.tris : 0), dispose() { rig.dispose(); lg.dispose(); lane.material.dispose(); },
   };
 }
 export { CHAR, DUST };
