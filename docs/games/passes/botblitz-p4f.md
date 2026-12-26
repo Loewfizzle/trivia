@@ -63,6 +63,7 @@ A subagent that had never seen the game got eleven pictures without a word.
 - A tap that comes up to 0.2 s before the button can be pressed is kept.
 - A press cuts any announcer line, not only HE'S GETTING AWAY!, which is left out when it would come over 0.6 s late.
 - `?show=rampage` was a moment of the real course; it is the button's own scene now.
+- The game's own code budget went from 820 to 840 KB (it is 828: two new files, the button and the labels).
 - The sounds' size limit went from 1,080 to 1,110 KB (two more files).
 - After a refresh a label shows only for a kind that is not already near.
 
