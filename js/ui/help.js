@@ -477,7 +477,7 @@ RULES.ccsolo = {
 RULES.borderline = {
   goal: 'Questions about the map. Most right answers win.',
   sections: [
-    ['THE WORLD', ['The globe stops at a country. Name it: 10 seconds.', 'Then name its capital: 8 seconds. Five countries.']],
+    ['THE WORLD', ['The globe stops at a country. Name it: 10 seconds.', 'Pinch to zoom, drag to look around.', 'Then name its capital: 8 seconds. Five countries.']],
     ['AMERICA', ['Tap five states on the map: 45 seconds for all five. Hold or pinch to zoom.', 'Tap the Northeast box to open it.', 'LOCK IN when all five are placed. Then name their capitals.']],
     ['WHAT YOU PLAY', ['THE FULL GAME: 20 questions, the world and America.', 'THE WHOLE WORLD or one continent: 5 countries and their capitals, 10 questions.', 'Some countries are left out, like South Africa with its three capitals.', 'The host picks before the match.']],
     ['TOGETHER', ['Everyone gets the same question at the same moment.', 'Tap another answer to change yours until everyone is in.', 'The squares on top show who has locked in. When the answer comes, you see what your friends picked.', 'Time only counts when two players have the same score.', 'On the map, the last one still placing gets 10 seconds, or 15 with two players.', 'Matches earn XP if you answer at least a third of the questions.']],

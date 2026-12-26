@@ -11,6 +11,7 @@ import { FIND_AT, farRun, stepOf, hear, land, clockIs } from './steps.js';
 import { WIDE, WIDE_WAS, outlineOn, spacePose, openPose, stopPose, askPose, trip, mix, glide, easy, dirOf, eyeOf, lonLat, clamp, lerp, smooth, outCubic, between, spot, ground } from './camera.js';
 import { AT, LEAN, leanPose, outlines, pick, lens, over, heartOf, project, within, apart, placeOf } from './table.js';
 import { createFingers, createBox, REST } from './finger.js';
+import { createHint } from './hint.js';
 import { createHand, limitsOf, ringed as ringNow, ringWide, EDGE as SIDE } from './hand.js';
 import { plan } from './names.js';
 import { spinPlan, level, pop, richOf } from './casino.js';
@@ -77,13 +78,13 @@ export function createStage(app, o = {}) {
   const had = (kind, key) => { if (o.onHad) o.onHad(kind, key); };
   const STUCK = 3000;      // (a file that hangs keeps nobody waiting: the next one is asked for beside it)
   function deck(keepRun = false) {
-    if (!keepRun) fresh(); names = null; if (hand) hand.reset(); leaveEnd(); hud.marks(run); hud.quiet(); hud.coming(null); hud.ring(null); hud.gold(false); golden = false; hud.mode('open'); hud.tagsOff(); hud.over(false); if (A) A.clear(); unlens();
+    if (!keepRun) { fresh(); if (HINT_) HINT_.fresh(); } names = null; if (hand) hand.reset(); leaveEnd(); hud.marks(run); hud.quiet(); hud.coming(null); hud.ring(null); hud.gold(false); golden = false; hud.mode('open'); hud.tagsOff(); hud.over(false); if (A) A.clear(); unlens();
     if (!J || live) (async () => { const mine = run, on = () => live || run === mine, /* (a match: a landing deals its run anew, the maps are the same ones: they are asked for until they are here) */ P = live && J.where(now()), from = P && P.k < FIND_AT ? P.k >> 1 : 0; for (const s of [...mine.stops.slice(from), ...mine.stops.slice(0, from)]) {      // (a match that is on: the country that is asked now first)
        const one = sure(() => fetchStop(s.key), on); await Promise.race([one, new Promise(r => setTimeout(r, STUCK))]); if (dead || !on()) return; } if (mine.states.length) { await sure(fetchUsa, on); if (o.round && warmed) await readyUsa(); } })();
     const keep = new Set(run.stops.map(s => s.key)); if (!(J && keepRun)) for (const [k, g] of GL) if (!keep.has(k) && G.stop() !== g) { G.free(g); GL.delete(k); maps.delete(k); }
   }
   /** a stop's two poses at this size — where it is (the country question), and close up (its capital) —, each worked out once, ahead of its use */
-  const asks = new Map(), poses = new Map(), lims = new Map(), hand = hands && wider && !o.ended ? createHand(calm) : null, once = (m, k, f) => { let p = m.get(k); if (!p) m.set(k, p = f()); return p; };
+  const asks = new Map(), poses = new Map(), lims = new Map(), hand = hands && wider && !o.ended ? createHand(calm) : null, HINT_ = hand ? createHint({ mouse: matchMedia('(hover: hover) and (pointer: fine)').matches }) : null, once = (m, k, f) => { let p = m.get(k); if (!p) m.set(k, p = f()); return p; };
   const askFor = m => (S().only ? closeFor(m) : poseFor(m)), closeFor = m => once(poses, m.key, () => stopPose(m.head, view, { out: wider }));
   const idOf = name => (world.country(name) || {}).id, poseFor = m => once(asks, m.key, () => askPose(m.head, view, { space, wide: sizes, km: !wider ? 0 : inEurope(m.key) ? sizes.europe : sizes.far, must: ((byKey(m.key) || {}).countries || []).slice(1).map(idOf).filter(Boolean) }));
   /** how far the fingers may take the globe from this country's question (hand.js), worked out ahead of it */
@@ -147,7 +148,7 @@ export function createStage(app, o = {}) {
     const r = J.deal(t), L = J.land(r, t); if (!L || !warmed || !mapsFor(r)) return; if (run.phase !== 'open') snd.quiet(); run = r; names = null; if (A) unlens(); leaveEnd(); stand(L.phase, L.phase === 'fask');
     if (L.phase === 'fask') { hud.found(run); A.placed(run); } if (L.held) began(J.hold(run, L.pick, t)); J.follow(run, t);
   }
-  function match(t) { if (J.tick) J.tick(t); if ((run.phase !== 'open' && t - run.last >= 1000 && J.where(t)) || J.follow(run, t) === 'land') alight(t); chance(t); const P = J.where(t), words = J.note(run, !!P && P.phase !== 'home' && !(P.k < FIND_AT ? GL.has(run.stops[P.k >> 1].key) : A)), own = run.phase !== 'open' && stepOf(run) !== FIND_AT; hud.say(own ? words : null); if (run.phase !== 'open' || want) hud.note(own ? null : words); }
+  function match(t) { if (J.tick) J.tick(t); if ((run.phase !== 'open' && t - run.last >= 1000 && J.where(t)) || J.follow(run, t) === 'land') alight(t); chance(t); const P = J.where(t), words = J.note(run, !!P && P.phase !== 'home' && !(P.k < FIND_AT ? GL.has(run.stops[P.k >> 1].key) : A)), own = run.phase !== 'open' && stepOf(run) !== FIND_AT; hud.say(own ? words || hinted() : null); if (run.phase !== 'open' || want) hud.note(own ? null : words); }
   /** an answer goes out; the verdict comes back into the run that waits for it */
   function sent() {
     const mine = run, k = stepOf(run); slow = 0;
@@ -160,8 +161,11 @@ export function createStage(app, o = {}) {
   function shown() { const mine = run, k = stepOf(run); J.open(k).then(v => { if (!dead && run === mine && v) clockIs(run, k, v.k === k ? v.left : 0, now()); }); }
   /** THE WAIT, said calmly: nothing for the first moment, then the button breathes, then a line. Never a frozen screen: the globe goes on */
   const LINES = { answer: ['Checking your answer', 'No signal. Still sending it.'], next: ['The next one is on its way', 'No signal. The next one is coming.'], begin: ['Getting your questions', 'No signal. Still trying.'] };
+  /** THE HINT (hint.js): the fingers may move the globe, in a country's question that has no answer yet */
+  function hinted() { if (!HINT_) return null; if (hand.used) HINT_.learned(); return HINT_.words(run.phase === 'q' && !run.leg && !run.q ? run.i : null); }
   function waiting(t, dt) {      // (the lab + solo ask nobody: there it only ever says how to go on)
     const P = run.phase, Y = SY(), kind = Y && Y.waits() ? 'next' : !J ? '' : run.wait && (P === 'held' || P === 'fheld') ? 'answer' : run.wait && P === 'tell' ? 'next' : want ? 'begin' : ''; slow = kind ? slow + dt * 1000 : 0; hud.waits(kind === 'answer' && slow > 250);
+    if (hand) hud.say(slow ? null : hinted());
     if (kind && slow > (kind === 'answer' ? 1300 : 1800)) hud.note(LINES[kind][(J ? J.lost() : navigator.onLine === false) ? 1 : 0]); else hud.note(Y ? Y.miss() : tapOn && !run.wait ? 'Tap to go on' : null, true);
   }
   /** ONCE A RUN: its first reveal says that a tap goes on, until the first tap or its end (`o.hint`: may it, asked as that reveal begins — solo: once a visit). Never in a match: nothing can be skipped there */
@@ -419,7 +423,7 @@ export function createStage(app, o = {}) {
   // ---- the size: read once, by the observer (never in a frame)
   const tellTag = () => !run.ok && !run.late;
   function fit() {
-    const w = el.clientWidth, H = el.clientHeight; if (!w || !H) return; poses.clear(); asks.clear(); lims.clear(); rests.clear(); if (hand) hand.reset(); hud.resized(); view = { w, h: H, top: hud.head.offsetTop + hud.head.offsetHeight, bottom: hud.panel.offsetTop }; hud.last.fit(w, H); if (live) hud.sayAt(H - view.bottom); unlens(); G.resize(w, H, devicePixelRatio || 1);
+    const w = el.clientWidth, H = el.clientHeight; if (!w || !H) return; poses.clear(); asks.clear(); lims.clear(); rests.clear(); if (hand) hand.reset(); hud.resized(); view = { w, h: H, top: hud.head.offsetTop + hud.head.offsetHeight, bottom: hud.panel.offsetTop }; hud.last.fit(w, H); if (live || hand) hud.sayAt(H - view.bottom); unlens(); G.resize(w, H, devicePixelRatio || 1);
     space = spacePose(w, H, pose ? pose.lon : 0.35, pose ? pose.lat : 0.24); opener = openPose(w, H, space.lon, space.lat, hud.room()); if (!pose) pose = { ...opener }; if (facing) opener = { ...opener, lon: facing.L.lon, lat: facing.L.lat }; if (A) A.fit(view);
     if (!run) return; const P = run.phase;
     const Y = SY(), at_ = Y && Y.fit(); if (P === 'open') pose = { ...opener }; else if (at_) { walk = null; pose = at_; } else if (E && (P === 'end' || P === 'home')) { face = sailing = null; pose = endPose(); const q = P === 'end' && hud.last.box; if (q) { tellBox(q.row, q.i); if (told) { sailing = null; pose = { ...told.pose }; told.at = 0; } } }

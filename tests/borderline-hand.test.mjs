@@ -7,6 +7,7 @@ import { limitsOf, createHand, place, ringed, ringWide, NEAR, BACK, GLIDE, HOME 
 import { stopOf } from '../js/games/borderline/maps.js';
 import { STOPS } from '../js/games/borderline/questions.js';
 import { inEurope } from '../js/games/borderline/choices.js';
+import { createHint, HINT, HINT_KEY } from '../js/games/borderline/hint.js';
 import { tall } from '../js/games/borderline/look.js';
 
 const maps = JSON.parse(readFileSync(new URL('../assets/borderline/maps.json', import.meta.url))), codeOf = n => Object.keys(maps.countries).find(k => maps.countries[k][1] === n);
@@ -73,4 +74,8 @@ test('THE RING: under 34 pt long or 13 short it comes, above 37 and 14.5 it goes
 });
 test('the place that is held: exact, everywhere on the globe', () => {
   const v = PAGES[0], p = limits('kenya', v).at(5); let worst = 0; for (let i = 0; i < 400; i++) { const g = ground({ ...p, lon: rnd() * 6 - 3, lat: rnd() * 1.6 - 0.8 }, 201 + (rnd() - 0.5) * 120, 280 + (rnd() - 0.5) * 120, v.w, v.h); if (!g || Math.abs(g[1]) > 0.75) continue; const x = 201 + (rnd() - 0.5) * 100, y = 285 + (rnd() - 0.5) * 100, q = place(p, g, x, y, v), h = ground(q, x, y, v.w, v.h); worst = Math.max(worst, between(g, h)); } assert.ok(worst < 1e-6, String(worst));
+});
+test('THE HINT: with a country question, gone at the pick, back in the next, three questions of a game at most; for good at the first pinch or drag, on this phone; a store that throws breaks nothing', () => {
+  const mem = new Map(), store = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) }, A = createHint({ store }); assert.equal(A.words(0), HINT.touch); assert.equal(A.words(0), HINT.touch); assert.equal(A.words(null), null); assert.equal(A.words(1), HINT.touch); assert.equal(A.words(2), HINT.touch); assert.equal(A.words(3), null); assert.equal(A.words(2), HINT.touch); A.fresh(); assert.equal(A.words(0), HINT.touch);
+  A.learned(); assert.equal(A.words(0), null); assert.equal(mem.get(HINT_KEY), '1'); assert.equal(createHint({ store }).words(0), null); assert.equal(createHint({ mouse: true }).words(0), HINT.mouse); const B = createHint({ store: { getItem() { throw new Error('private'); }, setItem() { throw new Error('private'); } } }); assert.equal(B.words(0), HINT.touch); B.learned(); assert.equal(B.words(0), null);
 });
