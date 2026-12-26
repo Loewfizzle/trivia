@@ -3,7 +3,7 @@
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync } from 'node:fs';
 const A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(`--${k}`); return i < 0 ? d : A[i + 1]; }, list = (k, d) => opt(k, d).split(',').filter(Boolean), BASE = opt('base', 'http://localhost:5273'), OUT = opt('out', '');
-const SCENES = list('only', 'room=2&at=reveal,room=4&at=reveal,room=8&at=reveal,room=8&at=reveal&picks=one,room=4&at=states,room=8&at=states,room=2&at=final,room=8&at=final,room=4&at=final&picks=tie,room=4&at=final&gone=1'), jobs = [];
+const SCENES = list('only', 'room=2&at=reveal,room=4&at=reveal,room=8&at=reveal,room=8&at=reveal&picks=one,room=4&at=states,room=8&at=states,room=2&at=final,room=8&at=final,room=4&at=final&picks=tie,room=4&at=final&gone=1,room=8&at=final&picks=none'), jobs = [];
 if (!OUT) { console.error('--out <folder>'); process.exit(2); } mkdirSync(OUT, { recursive: true });
 for (const size of list('sizes', '402x700')) for (const look of list('looks', 'hologram')) for (const s of SCENES) jobs.push({ size, look, s });
 const b = await puppeteer.launch({ executablePath: A[0], headless: true, args: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding'] }); let bad = 0;

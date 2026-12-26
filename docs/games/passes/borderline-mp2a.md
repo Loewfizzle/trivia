@@ -22,6 +22,7 @@ The game's doc: docs/borderline.md ("A MATCH", "THE END SCREEN", "STUDY", "THE L
 - When the owner leaves the scoreboard, the next host can't start a rematch while the game is hidden: the console's own rule, and it says so. It ends with going live. With the game open to that phone the rematch works (both tested).
 
 ## Traps
+- A test page opened as a second tab gets no frames and never gets ready: a window (browser context) each.
 - `standOff`'s `aside` is OFF in the daily: `api/_lib/borderline-near.js` is made from today's places.
 - The names on the map move when a phone comes back in the middle of a reveal: the tags wait until they stand still (`picks.js#stand`), or they cover them.
 - A phone that lands in the middle of a match stops loading all five maps ahead and gets each one as it comes: `stage.loaded()` then never comes true. The lab's room therefore waits at its opener for all of them.
@@ -43,3 +44,21 @@ Not changed: two letters on the map ("MA" can be read as Massachusetts) and the 
 
 ## THE PER-GAME BUDGET, raised by name
 BORDERLINE 58 → 59 modules, 530 → 558 KB of raw source (`match/picks.js` is new; the scoreboard and solo's end). The boot's limits stand.
+
+## Proof
+- The match with real phones on the emulators: full 12/12 (all phones within 19 ms at each step), fast 13/13, next 20/20, ten 8/8, solo 13/13. Network, eight players: 119 KB up, 383 KB down for a phone in a whole match.
+- The lab's checks 172/172, STUDY's 38/38, the end screens' 23/23. The smoke test 46/46.
+- Names on a country that was offered: 21 of 441 reveals before, 0 now. With the switch off, 147 of 147 places as before.
+- The new and changed unit tests on one core of this PC: 67/67, 4 s.
+- Speed, 4x slowed, 3x, the real compositor: eight players' whole reveals 59.9 fps on HOLOGRAM and SUNRISE, 0.1 to 0.2 % of the frames over 20 ms; the scoreboard with eight rows 59.7 fps, 0.2 to 0.3 %.
+- THE DAILY DID NOT MOVE (`tests/integration/borderline-daily-same.mjs`, the code before this pass beside the code after it): sixty playing days are dealt the same, all 5,580 steps take the same time, and all 18,484 names at 5,460 looks at a reveal stand at the same place in the same size.
+- The whole unit suite 4,651 of 4,651.
+- LAST, each alone: daily-borderline 8/8, e2e-borderline-daily 53/53, e2e-borderline-live 46/46; the emulator's rules the same before and after.
+
+## Not tested
+- A real iPhone (Safari), and the sound by ear. Real phones on a real line: only the emulators and the lab.
+- Six looks were looked at for the reveal; the five states in HOLOGRAM only, the scoreboard in HOLOGRAM and SUNRISE.
+
+## OPEN FOR BEN
+1. https://www.neonspeakeasy.com/borderline-lab?room=8&at=reveal : can you tell at once who picked what, on your phone?
+2. https://www.neonspeakeasy.com/borderline-lab?room=8 to the end: is the scoreboard's pace right (the winner stands at 2.4 s)?
