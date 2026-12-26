@@ -35,7 +35,7 @@ test('the roster: the PLAYABLE games (JAYWALK by its own row since its go-live) 
   assert.ok(GAMES.find(g => g.id === 'highrise').playable && !SIGN_HOLD.includes('highrise') && IDS.includes('highrise'), 'HIGH RISE: playable + on the signs');
   // (FREEFALL's GO-LIVE, Nov 28 held it — THE FREEFALL CITY PASS lifted the hold with its sign: it hangs like every playable game)
   assert.ok(GAMES.find(g => g.id === 'freefall').playable && !SIGN_HOLD.includes('freefall') && IDS.includes('freefall'), 'FREEFALL: playable + on the signs');
-  assert.deepEqual([...SIGN_HOLD], ['borderline'], 'BORDERLINE alone: playable since Dec 26, its sign is the city chat\'s'); assert.ok(!IDS.includes('borderline'));
+  assert.deepEqual([...SIGN_HOLD], ['borderline', 'ccsolo'], 'BORDERLINE + COAST CLEAR ANY TIME: playable since Dec 26, their signs are the city chat\'s'); assert.ok(!IDS.includes('borderline') && !IDS.includes('ccsolo'));
   assert.ok(signRoster(GAMES.map(g => g)).every(g => !SIGN_HOLD.includes(g.id)), 'nothing held ever reaches a sign');
   assert.ok(IDS.includes('jaywalk'), 'JAYWALK — its own GAMES row, playable (THE GO-LIVE PASS)');
   assert.ok(ROSTER.every(g => !FROZEN.has(g.id) && !g.daily));

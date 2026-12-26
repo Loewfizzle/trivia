@@ -88,7 +88,7 @@ test('THE POP-UP: three equal buttons with their small lines, nothing for friend
   assert.deepEqual([A.main, ...A.more].map(a => [a.id, a.label, a.sub, a.mode]), runs.map(r => ['solo', r.label, r.sub, r.mode])); assert.ok(A.equal); assert.equal(A.second, null);
   const R = cardActions({ inRoom: true, isHost: true, solo: true, only: true, runs }); assert.equal(R.main, null); assert.match(R.note, /Solo only/);
   assert.equal(cardActions({ inRoom: false, solo: true, only: true, runs: null }).main.label, 'PLAY NOW');
-  const g = gameRow('ccsolo'); assert.deepEqual([g.name, g.tag, g.theme, g.playable, g.preview], ['COAST CLEAR', 'THE NIGHT HARBOR', 'coastclear', false, true]); assert.equal(isPlayable('ccsolo'), false, 'hidden from everyone but the owner');
+  const g = gameRow('ccsolo'); assert.deepEqual([g.name, g.tag, g.theme, g.playable, g.preview], ['COAST CLEAR', 'THE NIGHT HARBOR', 'coastclear', true, undefined]); assert.equal(isPlayable('ccsolo'), true, 'on for everyone');
   assert.equal(META.ccsolo.estimateMinutes(), 2);
 });
 

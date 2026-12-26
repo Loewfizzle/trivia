@@ -1,5 +1,5 @@
 // COAST CLEAR ANY TIME — THE CARTRIDGE (docs/coastclear.md "ANY TIME"; THE CONTRACT: docs/cartridge.md): the daily's game, alone, whenever you like, on
-// three levels. HIDDEN (config.js: `preview`): the owner's phone only. A THIN one: the harbor, its rules, art + sounds are ../coastclear/'s; here are the
+// three levels. ON FOR EVERYONE since Dec 26, solo only. A THIN one: the harbor, its rules, art + sounds are ../coastclear/'s; here are the
 // levels, the phone's own judge and the two ends of the server's check. The daily keeps its own id, records + cards: this one is `ccsolo`.
 import { createGame, nextStep, nextRun, endNow as endNow0 } from './director.js';
 import { gameStandings } from './logic.js';

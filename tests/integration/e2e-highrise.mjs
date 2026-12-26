@@ -141,7 +141,7 @@ try {
   await P.tap('.nd-tab-play');
   ok(await P.waitFor("!!document.querySelector('.nd-shelf-sheet.is-in .nd-shelf-row[data-game=\"highrise\"]')", 6000), 'a stranger: the dock\'s PLAY → THE GAMES SHELF lists HIGH RISE');
   const shelf = await P.ev("({ rows: [...document.querySelectorAll('.nd-shelf-sheet .nd-shelf-row')].map(r => r.dataset.game), hi: document.querySelector('.nd-shelf-row[data-game=\"highrise\"]').textContent, isNew: !!document.querySelector('.nd-shelf-row[data-game=\"highrise\"] .gm-new') })");
-  ok(shelf.rows.length === 8 && !/TEST/.test(shelf.hi), `… eight playable games (BORDERLINE's, Dec 26) (${shelf.rows.join(' · ')}) — HIGH RISE with no · TEST ("${shelf.hi.replace(/\s+/g, ' ').trim()}")`);   // (FREEFALL's GO-LIVE, Nov 28: six)
+  ok(shelf.rows.length === 9 && !/TEST/.test(shelf.hi), `… nine playable games (COAST CLEAR's, Dec 26) (${shelf.rows.join(' · ')}) — HIGH RISE with no · TEST ("${shelf.hi.replace(/\s+/g, ' ').trim()}")`);   // (FREEFALL's GO-LIVE, Nov 28: six)
   const freshNow = isNew('2026-11-20', dayKeyOf(streakDay(Date.now())));
   // (FREEFALL's GO-LIVE: a NEWER game NEW too sits above it — the newest go-live first: FREEFALL from the 4 am line of Nov 28)
   const above = ['2026-11-28', '2026-12-06'].filter(d => isNew(d, dayKeyOf(streakDay(Date.now())))).length;   // (+ SIDEWAYS from Dec 6)

@@ -49,7 +49,7 @@ test('PLAYABLE (THE GO-LIVE, Nov 20): its GAMES row playable: true, live 2026-11
   assert.match(read('js/ui/game-art.js'), /highrise: \(\) => HIGHRISE/, 'its tile (THE TOWER)');
   assert.match(read('js/board/view.js'), /'freefall', 'sideways', 'jaywalk', 'highrise', 'overclock', 'prism', 'holdem']\);/, 'its tab on THE BOARD');
   // THE SIGN HOLD — LIFTED by CITY PART 1 (Nov 20) with HIGH RISE's signs: the hold is empty, the roster's filter stays (the next game's go-live)
-  assert.match(read('js/core/harbor-neon.js'), /export const SIGN_HOLD = Object\.freeze\(\[('(?!highrise)[a-z]+')?\]\);/);   // (HIGH RISE never held now; FREEFALL's GO-LIVE holds FREEFALL alone)
+  assert.match(read('js/core/harbor-neon.js'), /export const SIGN_HOLD = Object\.freeze\(\[('(?!highrise')[a-z]+'(, )?)*\]\);/);   // (HIGH RISE never held now; FREEFALL's GO-LIVE holds FREEFALL alone)
   assert.match(read('js/core/harbor-neon.js'), /!SIGN_HOLD\.includes\(g\.id\)/, 'the roster still reads the hold');
   assert.match(read('js/screens/harbor/neon.js'), /const games = signRoster\(allGames\)/, 'the neon (the signs + the billboard) reads the same roster');
   // the server: counted for everyone (the owner-only branch never matches a playable row)

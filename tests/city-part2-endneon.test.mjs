@@ -12,7 +12,8 @@ const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 const NIGHT = '#232036';   // (a conservative ground: the end veil over a lit scene is darker than this)
 const PAPER = '#fbf7ea';   // (PRISM DROP's crayon paper — css/prism.css --pd-paper)
-const PLAYABLE = GAMES.filter(g => g.playable).map(g => g.id);
+const OWN_END = ['ccsolo'];   // (COAST CLEAR ANY TIME: its end is the daily's painted machine, coastclear/view.js — no console podium, so no end neon)
+const PLAYABLE = GAMES.filter(g => g.playable && !OWN_END.includes(g.id)).map(g => g.id);
 
 test('THE END NEON: every playable game has ONE NEON row — the name\'s words + colours, the mode, the result line', () => {
   for (const id of PLAYABLE) {
@@ -22,6 +23,11 @@ test('THE END NEON: every playable game has ONE NEON row — the name\'s words +
     assert.equal(N.name.map((w, i) => (i && !w[3] ? ' ' : '') + w[0]).join(''), META[id].BANNER_NAME, `${id}: the header says the game's own name (a word's 4th field joins it to the one before — FREEFALL's FREE + FALL, fin-neon.js)`);
     assert.ok(/^#[0-9a-f]{6}$/i.test(N.mode[0]) && /^#[0-9a-f]{6}$/i.test(N.line[0]), `${id}: the mode + the line`);
   }
+});
+
+test('A GAME WITH ITS OWN END has no NEON row and never builds the console\'s podium', () => {
+  for (const id of OWN_END) { assert.equal(META[id].NEON, undefined, id); assert.doesNotMatch(read(`js/games/${id}/view.js`), /createFinal|fin-neon/, id); }
+  assert.doesNotMatch(read('js/games/coastclear/view.js'), /createFinal|fin-neon/);
 });
 
 test('THE END NEON: every colour reads ≥ 4.5 : 1 — by night on the veil, by day (paint) on the paper; the win gold too', () => {

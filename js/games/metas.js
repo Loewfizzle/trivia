@@ -100,7 +100,7 @@ export const META = Object.freeze({
     DEFAULT_SETTINGS: {}, SOLO: true, SOLO_ONLY: true, MUSIC: 'mood:late', BANNER_NAME: 'BOT BLITZ', LOOKS: ['night'], ACCENT: '#22d3f5',
     cleanSettings: () => ({}), OPTIONS: [], estimateMinutes: () => 3, chatLocked: runLocked,
   }),
-  // (COAST CLEAR ANY TIME, hidden: ccsolo/logic.js#LEVELS)
+  // (COAST CLEAR ANY TIME: ccsolo/logic.js#LEVELS)
   ccsolo: Object.freeze({
     DEFAULT_SETTINGS: { mode: 'normal' }, SOLO: true, SOLO_ONLY: true, NO_BOARD: true, NO_ROOM_SETTINGS: true, MUSIC: 'mood:evening', BANNER_NAME: 'COAST CLEAR', LOOKS: ['day', 'night'], ACCENT: '#7fe8ff',
     SOLO_RUNS: [{ mode: 'easy', label: 'EASY', sub: '12 LIGHTS' }, { mode: 'normal', label: 'NORMAL', sub: '18 LIGHTS' }, { mode: 'expert', label: 'EXPERT', sub: '24 LIGHTS' }],

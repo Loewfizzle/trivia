@@ -118,7 +118,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
   // (PLAY NOW — PLAY WITH FRIENDS: the card's game PRESELECTED — once this phone hosts its fresh room, the options sheet opens on that game)
   const pickT = setTimeout(() => {
     let id = null; try { id = sessionStorage.getItem('nd:pick'); sessionStorage.removeItem('nd:pick'); } catch { /* fine */ }
-    const g = id && GAMES.find(x => x.id === id && x.playable);
+    const g = id && GAMES.find(x => x.id === id && playableIds().includes(id));
     if (!g || destroyed || !isHost() || soloRoom()) return;
     lazyImport(import('./game-options.js'), './game-options.js', import.meta.url).then(m => { if (!quiet()) m.openGameOptions(g, { meta: st.meta }); }).catch(() => {});
   }, 700);
@@ -214,7 +214,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
   // (game-options.js#quickStart — the host's own tap: votes are suggestions, never an auto-start); the dock's GAMES tab counts the new votes.
   // Votes only in the lobby; the host's start clears them (host.js). THE RULES-LAG: on rules without gv a vote is refused → the quiet
   // 'late-vote', votes go quiet for this page and a tap reads HOW TO PLAY as before (nothing shown, nothing broken).
-  const playableIds = () => GAMES.filter(g => g.playable).map(g => g.id);
+  const playableIds = () => GAMES.filter(g => g.playable && !(META[g.id] && META[g.id].SOLO_ONLY)).map(g => g.id);   // (a solo-only game gets no votes)
   const tally = () => tallyVotes(st.gv, players(), st.meta && st.meta.hostId, playableIds());
   const lobbyNow = () => !!(st.meta && st.meta.status === 'lobby');
   let votesOff = false, voteBusy = false;
@@ -297,7 +297,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
     // (MOST WANTED — the host's line on top: one tap = start it with the room's saved settings; hidden with no votes)
     const mwT = h('span.rc-mw-t');
     const mw = host ? h('button.rc-mw', { type: 'button', hidden: true, onclick: () => {
-      const g = GAMES.find(x => x.id === mw.dataset.g && x.playable); if (!g || mw.classList.contains('is-busy')) return;
+      const g = GAMES.find(x => x.id === mw.dataset.g && playableIds().includes(x.id)); if (!g || mw.classList.contains('is-busy')) return;
       mw.classList.add('is-busy'); sfx('select');
       lazyImport(import('./game-options.js'), './game-options.js', import.meta.url).then(m => m.quickStart(g, { meta: st.meta })).then(ok => { if (!ok) mw.classList.remove('is-busy'); }, () => mw.classList.remove('is-busy'));
     } }, h('i.rc-mw-ic', { 'aria-hidden': 'true' }, '★'), mwT, h('i.rc-mw-go', { 'aria-hidden': 'true' }, 'START ›')) : null;

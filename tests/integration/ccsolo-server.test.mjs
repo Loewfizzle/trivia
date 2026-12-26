@@ -1,5 +1,5 @@
 // COAST CLEAR ANY TIME — THE SERVER HALF on the emulators (/api, no browser; docs/coastclear.md "ANY TIME"): THE START (seat · rules · level · once · the seed is the server's), THE
-// END (once; the room there or gone: the signed ticket), the report (only the replayed run), the private bests, XP + the streak, an empty caught run, the owner's gate, and THE CHEATS.
+// END (once; the room there or gone: the signed ticket), the report (only the replayed run), the private bests, XP + the streak, an empty caught run, and THE CHEATS. Every player here is a plain one: no owner, no test switch.
 //   cd tests/integration && node --test ccsolo-server.test.mjs        (the emulators running)
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
@@ -20,7 +20,7 @@ let clock = Date.UTC(2026, 11, 26, 18, 0, 0), codeN = 0;   // (a fixed test cloc
 const tick = (ms = 60_000) => (clock += ms);
 before(async () => { await ref('/').update(Object.fromEntries(NODES.map(n => [n, null]))); });
 after(async () => { await deleteApp(fb().app); });
-async function player(uid, name, owner = true) { await profileAction(uid, { action: 'ensure', name, avatar: 'bolt', color: 'cyan' }, '', clock); const pid = await val(`uids/${uid}`); if (owner) await ref(`testAdmins/${pid}`).set(true); return pid; }
+async function player(uid, name, owner = false) { await profileAction(uid, { action: 'ensure', name, avatar: 'bolt', color: 'cyan' }, '', clock); const pid = await val(`uids/${uid}`); if (owner) await ref(`testAdmins/${pid}`).set(true); return pid; }
 async function room(uid, lv = 'easy') {
   const code = `C${String.fromCharCode(65 + Math.floor(codeN / 26) % 26)}${String.fromCharCode(65 + codeN % 26)}Z`, m = `ccm${codeN}`; codeN++;
   await ref(`rooms/${code}`).set({ meta: { hostId: uid, status: 'playing', createdAt: clock, activeAt: clock }, players: { [uid]: { name: uid.toUpperCase(), color: 'cyan', avatar: 'bolt', joinedAt: 0 } }, game: { id: 'ccsolo', matchId: m, mode: lv, settings: { mode: lv }, phase: 'play', phaseStartAt: clock, participants: { [uid]: true } } });
@@ -37,7 +37,7 @@ async function whole(uid, { lv = 'easy', t = 60_000, late = 300, play = b => mov
   const e = await ccEnd(uid, parcel(R, G, l, t, end), clock); await podium(R); let rep = null, err = null; try { rep = await report(R); } catch (q) { err = q; } tick(1000); return { R, G, l, t, e, rep, err };
 }
 
-test('THE START: the seat, the rules, the level, once — the seed is the server\'s, new every time; a stranger is refused (the game is hidden)', async () => {
+test('THE START: the seat, the rules, the level, once — the seed is the server\'s, new every time; any player may start it', async () => {
   await player('cc-own', 'BENNO'); const R = await room('cc-own', 'expert');
   assert.deepEqual(await go(R, { rs: RULES + 1 }), { ok: false, code: 'old_rules', rs: RULES });
   for (const bad of [{ lv: 'hard' }, { lv: 'constructor' }, { lv: null }, { code: 'ZZZQ' }, { code: 'zz' }, { ccGo: '../x' }, { ccGo: 'other1' }]) assert.equal((await go(R, bad)).code, 'no_match', JSON.stringify(bad));
@@ -45,7 +45,7 @@ test('THE START: the seat, the rules, the level, once — the seed is the server
   const a = await go(R); assert.ok(a.ok && a.go === clock && a.lv === 'expert' && /^c[0-9a-f]{24}$/.test(a.seed)); assert.deepEqual(await val(`rooms/${R.code}/cs/${R.m}/cc-own`), { go: clock, sd: a.seed, lv: 'expert', rs: RULES });
   tick(5000); assert.deepEqual(await go(R), a, 'asked again at once (its answer was lost): the same start'); assert.equal((await go(R, { lv: 'easy' })).code, 'again', 'never another level for it'); tick(11_000); assert.equal((await go(R)).code, 'again', 'a second start after 15 s: no');
   assert.notEqual((await go(await room('cc-own', 'expert'))).seed, a.seed);
-  await player('cc-str', 'STRANGE', false); assert.equal((await go(await room('cc-str'))).code, 'not_reportable');
+  await player('cc-str', 'STRANGE'); assert.equal((await go(await room('cc-str'))).ok, true, 'a stranger too'); assert.equal(await val('testAdmins'), null); assert.equal(await val('testReportAll'), null);
 });
 
 test('A CLEAR: counted once — 15 XP, the streak, the level\'s first best (private); what the room says is never read; the same end + report again move nothing', async () => {

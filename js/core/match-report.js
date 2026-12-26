@@ -59,7 +59,7 @@ const STANDINGS = {
   golf: golfStandings, agent: agentStandings, prism: prismStandings, slip: slipStandings, gridlock: gridlockStandings,
   stakes: stakesStandings, rum: rumStandings,
   borderline: borderlineStandings,   // (BORDERLINE MULTIPLAYER 2B: its matches; solo is practice and never reported — THE SWITCH api/_lib/borderline-match.js#BORDERLINE_COUNTS)
-  ccsolo: ccStandings,   // (COAST CLEAR ANY TIME — hidden: THE OWNER's runs only until its switch-on)
+  ccsolo: ccStandings,   // (COAST CLEAR ANY TIME)
   botblitz: botblitzStandings,   // (BOT BLITZ P4A — hidden: THE OWNER's runs only until its go-live; THE SWITCH api/_lib/botblitz.js#BOTBLITZ_COUNTS)
   sideways: sidewaysStandings,   // (SIDEWAYS P4A; live + counted since THE GO-LIVE, Dec 6 — THE SWITCH api/_lib/sideways.js#SIDEWAYS_COUNTS)
   freefall: freefallStandings,   // (FREEFALL F4A; live + counted since THE GO-LIVE — THE SWITCH api/_lib/freefall.js#FREEFALL_COUNTS)

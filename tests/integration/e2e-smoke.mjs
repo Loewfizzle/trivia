@@ -214,13 +214,13 @@ try {
     // (SIDEWAYS P4A: + SIDEWAYS — BEING BUILT, hidden (the owner's live test only) — 11: this host is no owner, so it can not start it either)
     // (SIDEWAYS's GO-LIVE, Dec 6: playable — the ten frozen games stay hidden)
     // (BOT BLITZ P4A: + BOT BLITZ — hidden (the owner's phone only) until its go-live — 11: this host is no owner)
-    // (COAST CLEAR ANY TIME, Dec 26: + ccsolo — hidden the same way — 12)
-    ok(ids.length === 12 && ids.includes('botblitz') && ids.includes('ccsolo') && !ids.includes('borderline') && !ids.includes('sideways') && !ids.includes('freefall') && !ids.includes('highrise') && !ids.includes('jaywalk') && !ids.includes('holdem') && res.every(r => r === false) && g === null,   // (HIGH RISE's GO-LIVE: playable — the ten frozen games stay hidden)
+    // (COAST CLEAR ANY TIME: playable since THE SWITCH-ON, Dec 26 — solo only, so never on this room's list below: still eight)
+    ok(ids.length === 11 && ids.includes('botblitz') && !ids.includes('ccsolo') && !ids.includes('borderline') && !ids.includes('sideways') && !ids.includes('freefall') && !ids.includes('highrise') && !ids.includes('jaywalk') && !ids.includes('holdem') && res.every(r => r === false) && g === null,   // (HIGH RISE's GO-LIVE: playable — the ten frozen games stay hidden)
       `HIDDEN GAMES: none of the ${ids.length} hidden games starts (${res.filter(r => r !== false).length} started; game ${g})`);
     // (LOBBY 2.0 A: in City 2.0 the room is the live city — its GAMES sheet lists the games; City 1.0's lobby keeps its cards)
     let cards = await host.$$eval('.lobby-screen .game-card', els => els.map(e => e.dataset.theme));
     if (!cards.length && await host.$('.rdk-games')) { await host.evaluate(() => document.querySelector('.rdk-games').click()); await host.waitForSelector('.rc-games-sheet .rc-game', { timeout: BOOT_WAIT_MS }); await sleep(600); await host.evaluate(() => document.querySelectorAll('.sh-msgs, [class*="toast"]').forEach(e => e.remove())); await host.screenshot({ path: `${OUT}smoke-games${SFX}.png` }); /* (HE10 add-on: the three tiles — the hidden games' COMING SOON message cleared first) */ cards =await host.$$eval('.rc-games-sheet .rc-game', els => els.map(e => e.dataset.game)); await host.evaluate(() => document.querySelector('.rc-games-sheet .sh-back').click()); await sleep(400); }
-    ok(cards.length === 8 && ['borderline', 'prism', 'overclock', 'holdem', 'jaywalk', 'highrise', 'freefall', 'sideways'].every(x => cards.includes(x)), `THE LOBBY: only the eight playable games (${cards.join(', ')}) — HOLD'EM + JAYWALK + HIGH RISE + FREEFALL + SIDEWAYS + BORDERLINE with no TEST tag`);
+    ok(cards.length === 8 && ['borderline', 'prism', 'overclock', 'holdem', 'jaywalk', 'highrise', 'freefall', 'sideways'].every(x => cards.includes(x)), `THE LOBBY: only the eight games a room can play, never the solo-only COAST CLEAR (${cards.join(', ')}) — HOLD'EM + JAYWALK + HIGH RISE + FREEFALL + SIDEWAYS + BORDERLINE with no TEST tag`);
     ok(!(await host.evaluate(() => [...document.querySelectorAll('.rc-game')].some(e => /\bTEST\b/.test(e.textContent)))), 'no TEST tag anywhere'); }
 
   // ---- each game: start, watch its opening screens on both phones, back to the lobby

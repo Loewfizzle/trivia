@@ -21,6 +21,7 @@ import { logoSvg, logoGlowSvg, logoRaceSvg, logoTrack, anchorsSvg, TAGLINE } fro
 import { toast } from '../ui/toast.js';
 import { APP_NAME, GAMES, MIN_PLAYERS, MAX_PLAYERS, colorHex } from '../config.js';
 import { GAME_ACC } from '../core/marks.js';
+import { META } from '../games/metas.js';
 import { setState } from '../store.js';
 import { slot, loadProfile, useEmulator, loadMe } from '../identity.js';
 import { rankBadge, emblem, RANK_COLORS } from '../ui/emblems.js';
@@ -336,13 +337,14 @@ export function createTitle() {
     remoteT = setTimeout(loadRemote, 0);
 
     // the sign is there from the start, dark (glass tubes only, like the boot screen); the power-on lights it
+    const party = GAMES.filter(g => g.playable && !(META[g.id] && META[g.id].SOLO_ONLY)).length;
     els.sign = h('div.nd-sign', { class: 'is-glass' },
       h('div.nd-bloom', { 'aria-hidden': 'true' }),   // PARTY NIGHTS: the logo's breath, behind the letters
       h('div.nd-logo-wrap', { [HTML]: logoSvg({ id: 'ndt', title: APP_NAME, premium: true }) + logoGlowSvg({ id: 'ndtg' }) + logoRaceSvg({ id: 'ndtr' }) + (/[?&]force=[^&]*anchors/.test(location.search) ? anchorsSvg() : '') }),
       // (City 2.0, SP3: SPEAKEASY in WHITE NEON — each character carries its tube letter; the punch + the race layers the same: ui/word-neon.js)
       h('div.nd-word.nd-wn', { [HTML]: `<span class="nd-word-g">${wordNeonChars('SPEAKEASY')}<span class="nd-word-p" aria-hidden="true">${wordNeonChars('SPEAKEASY', 'blaze')}</span><span class="nd-word-r" aria-hidden="true">${wordNeonChars('SPEAKEASY', 'blaze', 'i')}</span></span>${wordNeonDefs()}` }),
       h('div.nd-tag', TAGLINE),
-      els.sub = h('div.nd-sub', `${GAMES.filter(g => g.playable).length >= 4 ? `${GAMES.filter(g => g.playable).length} ` : ''}PARTY GAMES · ONE PHONE EACH`));   // (WINDOWS: "2 PARTY GAMES" undersold it — the count comes back with the games)
+      els.sub = h('div.nd-sub', `${party >= 4 ? `${party} ` : ''}PARTY GAMES · ONE PHONE EACH`));   // (`party`: the games friends can play together, never a solo-only one)   // (WINDOWS: "2 PARTY GAMES" undersold it — the count comes back with the games)
     // (11a-1: THE SIGN DECORATION SYSTEM's overlay lives in the logo's wrap — harbor/signdress.js; the scene drives it)
     scene.set({ dressHost: els.sign.querySelector('.nd-logo-wrap'), signLetters: [...els.sign.querySelectorAll('.nd-logo .ndl')] });   // (9c: the snow on each letter glows by its own light)
     els.actions = dk.buildActions();

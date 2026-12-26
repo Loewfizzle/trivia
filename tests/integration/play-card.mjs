@@ -28,7 +28,7 @@ await p.evaluateOnNewDocument(() => {
 await p.goto(`${BASE}/?emu&slot=${slot}&city=2`, { waitUntil: 'domcontentloaded', timeout: 90000 });
 await p.waitForFunction("!!(window.__district && window.__district.harbor() && window.__district.harbor().shown) && !!window.__arcade.state.uid && !!window.__nsGameCard", { timeout: 90000 });
 await p.waitForFunction("import('/js/identity.js').then(m => !!(m.loadMe() || {}).pid)", { timeout: 60000, polling: 300 });
-const NO_BOARD = ['borderline'];      // (js/core/boards.js#BOARD_GAMES)
+const NO_BOARD = ['borderline', 'ccsolo'];      // (js/core/boards.js#BOARD_GAMES)
 const games = ONLY ? ONLY.split(',') : await p.evaluate("import('/js/config.js').then(c => c.GAMES.filter(g => g.playable).map(g => g.id).concat('botblitz')).then(l => [...new Set(l)])");
 // (a row may read 2 px over itself: the ink of a line set at its own height, as before)
 /** the card opened, watched frame by frame until everything has landed: PLAY NOW's place in the sheet (the slide left out) + the sheet's height */
