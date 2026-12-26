@@ -2,6 +2,7 @@
 // One player: solo.js. The end: the console's podium frame over the turning globe.
 import { h, reducedMotion } from '../../ui/dom.js';
 import { toast } from '../../ui/toast.js';
+import { lazyImport } from '../../ui/lazy-import.js';
 import { createFinal } from '../../ui/final.js';
 import { colorHex } from '../../config.js';
 import { setState, isHost } from '../../store.js';
@@ -57,7 +58,7 @@ export function createView() {
       const w = died; if (w) { await w.end; if (!sure.has(w.k) || sure.get(w.k) !== w.a) await read(w); } died = null; if (gone) return null; setTimeout(() => { if (last() && !signal.dead) body.classList.remove('bl-own-line'); }, 4500);
       return !w || !some(w.a) ? null : !sure.has(w.k) ? 'answer' : sure.get(w.k) !== w.a ? 'change' : null;
     },
-    count: () => { import('../../errlog.js').then(m => m.countQuiet('line-dead')).catch(() => {}); },
+    count: () => { lazyImport(import('../../errlog.js'), '../../errlog.js', import.meta.url).then(m => m.countQuiet('line-dead')).catch(() => {}); },
   });
   const here = () => { const g = G(); if (g.phase !== 'ready') return; const p = `rooms/${st.code}/${NODE}/${g.matchId}/ready/${st.uid}`; put({ [p]: true }, p, true); };
   const mine = k => { if (sent.has(k)) return { a: sent.get(k) }; const g = G(), l = Number(g.k) === k && live(), v = l && l.my_picks; return v && v.a != null ? { a: v.a } : null; };

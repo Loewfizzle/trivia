@@ -47,7 +47,7 @@ export function midPose(id, view, a, b, least = 0) {
 /** out to `up`, then over and in to `to` · the same shape as camera.js#trip */
 export function wayTrip(from, up, to) { const o = {}; return { axis: [0, 1, 0], sign: 1, up, land: true, spin: t => zoom(from, up, smooth(t), o), drop: t => zoom(up, to, easy(t), o) }; }
 /** THE FINISH: the whole continent between the header and this much of the page */
-export const FOOT = 480 / 700, donePose = (id, view) => restPose(id, footed(view)), footed = view => ({ ...view, bottom: Math.round(view.h * FOOT) });
+export const FOOT = 440 / 700, donePose = (id, view) => restPose(id, footed(view)), footed = view => ({ ...view, bottom: Math.round(view.h * FOOT) });
 
 // ---- THE NAMES FILL IN: on the whole continent every won country wears its name where all of it fits on its own land; the others get none
 export const SIZES = Object.freeze([16, 14, 13, 12]);

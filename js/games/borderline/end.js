@@ -3,6 +3,7 @@
 import { h } from '../../ui/dom.js';
 import { endKeys, tapGuard } from '../../daily/end-keys.js';
 import { linesOf, boxAt } from './end-view.js';
+import { createFoot } from './end-foot.js';
 
 const ROWS = ['COUNTRIES', 'CAPITALS', 'STATES', 'STATE CAPITALS'], ONE = ['Country', 'Capital', 'State', 'State capital'];
 /** the big number's sizes: a tall page's, a short one's, the least (nothing else ever shrinks) */
@@ -17,8 +18,8 @@ export function createEnd({ world, usa, again = '', leave = '', onAgain, onShare
   const sum = h('b.bl-sum', '0'), of = h('span'), score = h('p.bl-score', sum, of), pts = h('p.bl-pts'), one = h('b'), two = h('span'), hint = h('p.bl-hint'), told = h('div.bl-told', { role: 'status', 'aria-live': 'polite' }, h('p.bl-told-w', one, two), hint);
   const boxes = [], rows = h('div.bl-rows', [world, world, usa, usa].map((n, row) => (n ? h('div.bl-row', h('span', ROWS[row]), h('b', Array.from({ length: n }, (_, i) => { const b = h('button.bl-box', { type: 'button', onclick: e => { e.stopPropagation(); choose(boxes.findIndex(x => x.b === b)); } }); boxes.push({ row, i, b }); return b; }))) : null)).filter(Boolean));
   const K = again ? null : endKeys('bl', { onShare, onBack, make: (a, w) => h('button', { ...a, class: `${a.class} bl-key ${w === 'share' ? 'is-share' : 'bl-start'}` }, w === 'share' ? 'SHARE' : 'BACK TO THE DAILIES') });
-  const rec = K ? K.rec : h('div.bl-end-rec'), keys = h('div.bl-keys', K ? [K.share, K.back] : h('button.bl-start.bl-key', { type: 'button', onclick: e => { e.stopPropagation(); onAgain(); } }, again), !K && leave ? h('button.bl-key.is-share', { type: 'button', onclick: e => { e.stopPropagation(); onBack(); } }, leave) : null);
-  const el = h('div.bl-end', onCount ? h('i.bl-end-light', { 'aria-hidden': 'true' }) : null, score, h('div.bl-end-line', pts, rec), rows, told, keys);
+  const rec = K ? K.rec : h('div.bl-end-rec'), keys = K ? h('div.bl-keys', [K.share, K.back]) : createFoot({ bar: { word: again, icon: 'again', on: () => onAgain() }, link: leave ? { word: leave, icon: 'back', on: () => onBack() } : null }).el;
+  const el = h(K ? 'div.bl-end' : 'div.bl-end.has-foot', onCount ? h('i.bl-end-light', { 'aria-hidden': 'true' }) : null, score, h('div.bl-end-line', pts, rec), rows, told, keys);
   const asked = k => [...rows.children].filter((_, i) => i > 1).forEach(r => { r.style.display = k ? '' : 'none'; }); let own = boxes, E = null, cur = -1, rects = null, guard = null, L = { edge: 1, top: 1 }, C = null;
   const ring = k => boxes.forEach((x, i) => x.b.classList.toggle('is-cur', i === k));
   function choose(k) {

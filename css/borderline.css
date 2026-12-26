@@ -100,6 +100,8 @@
 .bl-keys { display: flex; gap: 10px; width: min(calc(100% - 32px), 400px); margin-top: 14px; }
 .bl-hud .bl-keys button { pointer-events: none; } .bl-hud .bl-keys[data-armed] button { pointer-events: auto; }
 .bl-key { flex: 1; min-width: 0; height: 58px; padding: 0 6px; border-radius: 9px; font: 800 22px/1 var(--bl-num); letter-spacing: 0.05em; white-space: nowrap; cursor: pointer; }
+/* solo's end + STUDY's finish: the site's own bar and link (END-SCREEN STANDARD A) */
+.bl-keys.is-foot { display: grid; gap: 4px; --fin-cue: var(--bl-text); } .is-foot .final-bar { height: 66px; } .is-foot .final-links { height: 48px; } .bl-end.has-foot, .bl-end.has-foot.is-low { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); } .bl-end.has-foot .bl-told { margin-top: 6px; } .bl-end.has-foot .bl-rows { min-width: max-content; } .bl-end.has-foot .bl-keys { margin-top: 8px; }
 .bl-key.dy-endback { flex: 1.9; }
 .bl-key.is-share { border: 2px solid var(--bl-text); background: color-mix(in srgb, var(--bl-ink) 70%, transparent); color: var(--bl-text); }
 .bl-key.is-share:active { transform: scale(0.97); }
@@ -327,14 +329,13 @@ body.bl-day .music-btn svg, body.bl-day .music-btn .nd-cic .t, body.bl-day .musi
 .is-study .bl-choice:disabled { pointer-events: none; }
 .bl-won { position: absolute; inset: 0; opacity: 0; font-family: var(--bl-num); transition: opacity 0.14s ease; } .bl-won.is-on { opacity: 1; transition-duration: 0.22s; }
 .bl-won b { position: absolute; left: 0; top: 0; white-space: pre; text-align: center; font-weight: 700; line-height: 1.02; letter-spacing: 0; }
-.bl-done { position: absolute; left: 0; right: 0; bottom: 0; top: calc(100% * 480 / 700); display: grid; justify-items: center; align-content: end; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); color: var(--bl-text); opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s 0.3s; }
-.bl-hud[data-mode='done'] .bl-shade:not(.is-low) { opacity: 1; top: calc(100% * 480 / 700 - 24px); height: auto; }
+.bl-done { position: absolute; left: 0; right: 0; bottom: 0; top: calc(100% * 440 / 700); display: grid; justify-items: center; align-content: end; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); color: var(--bl-text); opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s 0.3s; }
+.bl-hud[data-mode='done'] .bl-shade:not(.is-low) { opacity: 1; top: calc(100% * 440 / 700 - 24px); height: auto; }
 .bl-hud[data-mode='done'] .bl-done { opacity: 1; visibility: visible; transition-delay: 0s; } .bl-hud[data-mode='done'] .bl-done button { pointer-events: auto; }
 .bl-done-n { font: 800 48px/0.9 var(--bl-num); color: var(--bl-hot-text); } .bl-done p { margin: 0; text-align: center; } .bl-done-f { margin-top: 5px; font: 700 18px/1.15 var(--font-ui); }
-.bl-done .bl-done-t { display: grid; place-content: center; width: min(calc(100% - 24px), 420px); height: 44px; margin-top: 8px; font: 600 17px/1.15 var(--font-ui); } .bl-done-t b { font: 800 19px/1.1 var(--bl-num); letter-spacing: 0.02em; text-transform: uppercase; } .bl-done-t b:empty { display: none; }
-.bl-done .bl-keys { margin-top: 8px; } .bl-done .bl-key { height: 54px; } .bl-done .bl-key.is-sure { white-space: normal; font-size: 18px; line-height: 1; letter-spacing: 0.02em; text-wrap: balance; }
+.bl-done .bl-done-t { display: grid; place-content: center; width: min(calc(100% - 24px), 420px); height: 44px; margin-top: 6px; font: 600 17px/1.15 var(--font-ui); } .bl-done-t b { font: 800 19px/1.1 var(--bl-num); letter-spacing: 0.02em; text-transform: uppercase; } .bl-done-t b:empty { display: none; }
+.bl-done .bl-keys { margin-top: 8px; }
 .bl-count span { display: inline-block; white-space: pre; }
-@media (min-height: 760px) { .bl-done { align-content: center; } .bl-done .bl-done-t { margin-top: 14px; } .bl-done .bl-keys { margin-top: 14px; } }
 
 /* A MATCH (docs/borderline.md "A MATCH"): the console's two round buttons in the header's corners, the run's marks a strip 10 pt high at 12 pt, the squares under it at 27 pt: all inside the header's 56 pt */
 .bl-head.is-room { left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 56px; display: block; }
