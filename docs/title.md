@@ -647,7 +647,9 @@ Friday and Saturday nights the city comes alive on the beat. Built for an iPhone
   a SOLO_RUNS list → every run + PLAY WITH FRIENDS the SAME plain white tube (`equal` — no pink on that card, THE DROP B add-on); else PLAY NOW
   (the pink MAIN, SOLO games) + PLAY WITH FRIENDS (the secondary tube;
   the MAIN without SOLO + "Needs 2+ players"); in a room: PICK THIS GAME (the host) / "The host picks the game" (a guest); HOW TO PLAY a quiet
-  link; THE BOARD's top three. PLAY WITH FRIENDS = the dock's HOST with the game kept in `sessionStorage nd:pick` → the room opens its options.
+  link; THE BOARD's top three. **IT NEVER MOVES** (Dec 26): the sheet opens at its full height, three faint rows + the YOU line's room kept from the first frame; the answer lands in
+  that room (0 to 2 scores, none, offline, an error: the room stays), so PLAY NOW stays under the finger; on a screen too short for it all the sheet scrolls inside, PLAY NOW in view
+  (`tests/integration/play-card.mjs`: every game × 390 / 402 / 430, 0 px). PLAY WITH FRIENDS = the dock's HOST with the game kept in `sessionStorage nd:pick` → the room opens its options.
 - **THE SIGNS open the card** (`title-taps.js#onCityTap`): a playable game's sign or the speakeasy's blade (`scene.js#bladeHit` — this week's
   game; never over the door); a hidden game's sign says COMING SOON. NEON SPEAKEASY's own gestures (a letter's tap, THE RACE, THE SURGE) are on
   the logo's letters and answered BEFORE any city hit — a card never steals them.

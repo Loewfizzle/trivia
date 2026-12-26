@@ -142,6 +142,8 @@ named (its own terms page was not read, only NASA's line for this picture).
 ## THE SOUND
 - **THE BAKE** (`python -P -E scripts/build-borderline-sounds.py`): the owner's seventeen picks, from the raw takes, each checked against the take he chose. Nothing of his folder is changed.
 - **THE PLAYER** (`sfx.js`) is a guest on the site's one engine: its context, its SFX slider, its mute, its leave cut. Fetched + decoded ahead. Locked, muted, off, away or a missing file = silence, nothing queued.
+  **ONE PLAYER FOR THE PAGE** (`pageSfx`, Dec 26): `load()` listens to the engine for good (its beds, hush, rebuild, unlock), so the daily, solo and the match share one player and each visit only holds it; before, every visit left a set
+  of listeners behind. The newest hold sounds: a rematch in place opens the next match before the old one goes, and the old one's way out must not cut the new one's sounds. The lab keeps its own `createSfx`. `tests/sound-left-behind.test.mjs`.
 - **WHAT WHEN** (`sound.js#EVENTS` + `frame`): the steps' own sounds; the ticks are the spin's own lights (`casino.js`: at most 15 a second, each of the last jumps louder); the lock as the spin lands and again as the country stands; three pulses at the end of a clock; the five reveals climb 0, 3, 5, 7, 12 semitones, a miss does not climb.
 - **THE LEVELS** (`mix.js`): one number a sound; `place` 7 dB up; a limiter + a ceiling at -1 dBFS. A skip or a hidden page stops everything.
 

@@ -693,7 +693,7 @@ note "Ask before touching the live site").
 - **THE ROOM PUSH's own rules** (`api/_lib/radio.js#roomOpened` + `room.js#roomPushLater`): asked 10 s after the room opened and only while
   the phone is still in it; the server wants the room's host a player + online, once a room an hour, ONE per sender an hour + 10 an hour in all
   (`PUSH_LIMITS`, rl/ — the shared `api/_lib/limit.js#take`); the push opens `/?room=CODE` (a room closed by then: "That room has closed").
-- **THE LOGS PRUNED ON WRITE** (`api/_lib/prune.js`): a log write prunes phonelog (the newest 40), errlog (quiet 30 days) + rl/ (older than
+- **THE LOGS PRUNED ON WRITE** (`api/_lib/prune.js`; since Dec 26 the day's own `today` call asks too, so a week without errors is cleaned as well — `api/_lib/housekeeping.js`, never waited on): a log write prunes phonelog (the newest 40), errlog (quiet 30 days) + rl/ (older than
   2 days) at most once an hour.
 
 ## THE BUSY-PC CHECK (LOBBY 2.0 A — the owner, Nov 3 8:49 pm) — before EVERY full local test run
@@ -767,9 +767,17 @@ load problem, not a flake to patch.
   (THE DEPLOY SKEW — starts its own deploy A :5176 / deploy B :5177 servers (`VERCEL_GIT_COMMIT_SHA`), the line's `switchOn` + `rules` = deploy
   B's new export; `SKEW_ROOT=<tree>` serves another tree — the BEFORE run) · `node tests/integration/wk-hidden.mjs [--hides 5000,30000] [--runs 2]
   [--plain 3]` (THE HIDDEN BOOT — the page hidden mid-bake: revealed 'ready' after the return, no change after) · `node tests/integration/sw-cache.mjs`
-  (the service worker: warm loads write nothing, no per-query copies, offline still loads — its counts on `postMessage('ns:sw-stats')`). Unit:
+  (the service worker: warm loads write nothing, no per-query copies, THE CAP never eats the boot (760 more files), offline still loads — its counts on `postMessage('ns:sw-stats')`). Unit:
   `tests/lazy-import.test.mjs` (no stray dynamic import), `tests/onscreen.test.mjs` (the gates on the on-screen clock), `safari-floor.test.mjs`
   (no lookbehind / static block / import attributes / regex v flag + the filter's corpus), `boot-watchdog.test.mjs` (#10 #11 #12).
+
+## THE HOTFIX PASS (Dec 26)
+On the emulators + `scripts/serve.mjs --emu`; the pass: docs/harbor/passes/hotfix-dec26.md.
+- `node tests/integration/play-card.mjs "<chromium>" [--site <url>]` — PLAY NOW NEVER MOVES: every game's pop-up at 390 / 402 / 430 and two short heights, with 0 / 1 / 2 / 3 scores, no answer yet, offline, an error.
+- `node tests/integration/solo-songs.mjs "<chromium>" [--site <url>] [--only solo,friends] [--measure]` — no lobby song on a solo start (≈ 5 min).
+- `node tests/integration/wipe-refused.mjs "<chromium>" [--rules=repo,live] [--only=jaywalk,overclock,borderline]` — THE WIPE: not one refused write between two games, on the repo's rules and on the published ones
+  (≈ 2 min; it loads rules into the running emulator: nothing else may use that one meanwhile).
+- Unit: `sound-left-behind` · `sw-boot-cap` · `album-scenes` · `housekeeping` · `host-wipe-rules` · `repo-growth` (a new large file anywhere).
 - **LOAD FIX 3 (Nov 10) — THE FREEZE LOOP:** `node tests/integration/wk-freeze.mjs [--runs 30] [--cpu 3] [--rtt 40] [--mbps 40] [--sw]
   [--drop 0.02] [--fail RE] [--stall RE --stall-n 1] [--mangle RE --mangle-from A --mangle-to B] [--x-fail RE] [--x-stall RE] [--junk V] [--skew
   --upstream A --skew-to B] [--live] [--out DIR] [--json f]` — WebKit 402×874 @3, a cold + a warm load a run through THE LINE

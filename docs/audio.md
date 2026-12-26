@@ -394,6 +394,11 @@ The rest followed in OC2 – OC4; OC5 plays Dumb Luck's five (19 the bell · 20 
   before a tap. After the tap the song loads + decodes (partyClaims keeps this phone's own player quiet meanwhile, as on any station
   change) — the music starts a moment after the first tap. Guard: the harbor `load` group's THE BOOT BUDGET (no audio before the reveal).
 
+## NO LOBBY SONG ON A SOLO START (THE HOTFIX PASS, Dec 26 2026) — `app.js#soloWalk`, `host.js#soloStarting` — docs/harbor/passes/hotfix-dec26.md
+- PLAY NOW opens a room for one: its lobby asked for a whole lobby song (2 to 5.6 MB on a cold phone) that the match cut a second later. A solo start (`isSoloMeta`, or on its way: `soloStarting()`) leaves the lobby's
+  player off and lets THE CITY'S OWN STATION play on through the walk, with no gap, until the match's own sound. A room with friends is untouched, a friend who joins later too. BOT BLITZ keeps its own way (`tapMod`).
+- Proof: `node tests/integration/solo-songs.mjs "<chromium>" [--only solo,friends] [--measure]` (every solo game on a cold 4G phone: the songs asked for, MB, the longest silence; a room + a late friend).
+
 ## THE MUSIC CACHE + THE QUIET TAB (THE SPEED PASS B, Nov 4 2026) — `audio/synced-songs.js`, `audio/settings.js` — docs/harbor/passes/speed-b.md
 - **One decode per song** on a page (`synced-songs.js#acquire / release`): every synced player (the stations, the party deck, the lobby song,
   PRISM DROP / SLIPSTREAM) shares the fetch + `decodeAudioData` of a song URL (refs); a song no player wants stays decoded `KEEP_N` = 1 for

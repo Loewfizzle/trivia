@@ -560,6 +560,9 @@ size again. `__district.away()`.
   Also: no regex lookbehind (iOS 16.0–16.3 — the profanity filter), a core sheet failing TWICE → the watchdog's reload, the hang watch's full
   snapshot every 5 s, the service worker writing only changed copies (one per page, no throwaway query, ≤ 700), the load log 60 + 60 rows.
   Proof: the `load` group (THE REJOIN LIMIT, a sheet failed twice), `wk-skew.mjs`, `wk-hidden.mjs`, `sw-cache.mjs`. The reveal 1.32 s (unchanged).
+- **THE CAP NEVER EATS THE BOOT (THE HOTFIX PASS, Dec 26):** past 700 copies the worker let the OLDEST go: the boot files. Measured in WebKit after 760 more files: 353 of the opening's 353 copies lost, offline = no city.
+  `sw.js#trim` now never lets go of (1) what the kept page names (index.html's BOOT PRELOAD list, its sheets + icons, the bundle) and (2) what the site asked for in the first 20 s after a page load (the city's
+  pictures; noted in META as `/__boot`, the newest 450); the others go, the oldest first. `tests/sw-boot-cap.test.mjs` (the pure steps), `sw-cache.mjs` (the real worker, then offline).
 - **THE LOST LOOK — THE BLANK CITY AFTER BEING AWAY (FR7 FIXES A's add-on, Nov 12 — a tester's iPhone: back to a tab that sat in the background, blank sky + black ground, the crisp lettering + the DOM signs still there; a refresh fixed it):** iOS can discard a canvas's backing store in the background. Every canvas through `ui/canvas-safe.js` is WATCHED (the 2D `contextlost` / `contextrestored` events; `anyLost()` = `isContextLost()` on a return) and the scene keeps a SENTINEL — one opaque pixel of a finished bake, picked as the window BLURS (THE BOOT CLEANUP: never by the once-a-second look — reading a fresh bake back waits for all the GPU owes; never in a frame). On every return (visible · pageshow · focus) + on a lost event: a lost context or a blank sentinel → THE ONE RE-FIT PATH: the DARK held over the city (`holdStart` with a dark picture — the old one IS the blank), the sky + every layer re-painted (`build` → `layout` → the bakers re-planned), the hold lets go when the new bake is in — ONE cut; `reportLost` tells the effect library (THE VAULT's cards drop their sprites, a lost surface gets a fresh canvas). At most once every 5 s. Proof: `kit/two-cameras.mjs` path `lost-hidden` (every canvas wiped while hidden, as iOS does it with no event → whole again in ~0.5 s in WebKit, one camera, no refresh; with the look switched off: never). `__district.lost()` says what happened.
 - **LOAD FIX 5 — THE DOUBLED CITY + NO TWO CAMERAS (Nov 11 — the owner's iPhone, the first open of the day: the billboard, EST. 1924 + the
   blade each TWICE, for good; passes/load-fix-5.md):** the city's box is `100lvh` and can change with NO window `resize` (Safari settling its
@@ -1553,6 +1556,7 @@ handoff live in its own file below (newest last). A link to a pass: `docs/harbor
 | THE CHRISTMAS PROMENADE | Nov 30 2026 | [passes/xmas-prom.md](harbor/passes/xmas-prom.md) | the big tree lit bottom-up at dusk, the presents growing, the bows, the trees' lights, the wheel, the first night; THE CHAMPION'S ANNOUNCEMENT seen only once its name showed |
 | THE CHRISTMAS SIGN | Nov 30 2026 | [passes/xmas-sign.md](harbor/passes/xmas-sign.md) | the fir bank + the C9 bulbs behind the whole sign, the worn Santa hat, THE CHRISTMAS ARC; THE BOARD's dailies week = best 5 of 7; the tab row never slides under a finger |
 | THE CHAMPION'S WEEK | Nov 29 2026 | [passes/champions-week.md](harbor/passes/champions-week.md) | BEST 5 OF 7 + the averages, THE CROWN COUNT, THE CHAMPION'S ANNOUNCEMENT, the "?", the inbox's four |
+| THE HOTFIX PASS | Dec 26 2026 | [passes/hotfix-dec26.md](harbor/passes/hotfix-dec26.md) | ten small fixes: sound left behind (BORDERLINE, BREACH), PLAY NOW never moves, no lobby song on a solo start, the worker's cap spares the boot, the album's scenes, BREACH's picture at 383 KB, the server's housekeeping on quiet weeks, no new large file unseen, the refused clean-up |
 
 ### THE GAME START — REDONE (LOBBY FIXES, Nov 4 — passes/lobby-fixes.md; supersedes 2B's push through the door)
 `core/room-show.js#START`: **FULL** (a room's first game + after a game change) = 5.0 s — the speakeasy's NEON sign powers down, THE GAME's OWN
@@ -2071,6 +2075,8 @@ texture masters, `.psd` / `.kra`, audio masters `.wav` / `.flac`); **only the BA
 - **THE GUARD** (`tests/repo-growth.test.mjs`): a file in git with a raw-source extension — anywhere — or any non-audio file over 2 MB
   must be on the frozen list of what was there on Nov 26 (`tests/fixtures/repo-raw-before.txt`: 81 files — it only shrinks) or a named
   row of `RAW_ALLOWED` with its reason (a BAKED output the site loads, e.g. a game's own shipped `.glb` under `assets/`).
+- **A NEW LARGE FILE ANYWHERE** (Dec 26, the same test): any file over 500 KB outside `docs/` + `screenshots/`, songs too, must be on the frozen list of Dec 26 (`tests/fixtures/repo-large-before.txt`: 145 files — it only
+  shrinks) or a named row of `LARGE_ALLOWED` with its reason. A pass that adds a song adds its row.
 
 ## THE FREEFALL CITY PASS (Nov 28) — FREEFALL ON THE SIGNS · THE ROW FACES · SIX NAMES ON FOUR SIGNS · THE END SCREENS
 - **FREEFALL ON THE SIGNS** (THE SIGN HOLD lifted — `SIGN_HOLD = []`, the switch kept for the next game): a ROOF sign spells **FREE / FALL**

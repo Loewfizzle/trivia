@@ -209,6 +209,7 @@ tests/integration/breach-lab.mjs  breach-sound.mjs       the lab in a real brows
   `frames.js`), with an alpha that fades out at its edge: the page lays it over the master. **A light layer also holds its neighbours'
   keys drawn DARK** — so two layers on at once paint a dark copy over a lit key (P1's half-lit keys): ONE KEY LIT AT A TIME (below).
   `empty.webp` is the same for the monitor with no text: the plate THE SCREEN is drawn over.
+  `off.webp` is packed at quality 84 (`br_pack.py oq=84`, 383 KB; 821 KB at 93 until Dec 26): the same pixels, no difference at phone size, also under every lit key (their edges are cut from the render, not from this file).
 - `frames.js#FRAMES.keys` = each key's tap rectangle (its collar's outer edge as the camera sees it), in the master's pixels.
 
 ## THE RULES + THE ONE CONFIG (`engine.js#CONFIG` — the owner's numbers, docs/games/plan.md "BREACH — P3 THE ENDINGS + THE SOUND")
@@ -479,6 +480,8 @@ HIGH RISE is daily and BREACH is not. **P4b sets `BREACH_SWITCH` AND BREACH's ro
 fails otherwise) — after the first week the weekday shifts (Mon, Wed, Fri, Sun, Tue, Thu, Sat, Mon …).
 
 ## THE SOUND (polish, never a dependency — the game is the same muted, locked or with no Web Audio)
+- **CLOSED = ASLEEP** (Dec 26): the tones have an AudioContext of their own. `tones.js#open()` (the daily's mount) lets it wake; the close it returns suspends it, and neither the page coming back nor a late resume
+  wakes it until BREACH is opened again. The lab pages never call it: there it sleeps with the page only. `tests/sound-left-behind.test.mjs`.
 - **THE KEY TONES** (`tones.js#keyVoice` — OPTION B, the owner's pick; his spec TONES-B + its reference clip): A HUNGARIAN MINOR — skull
   220 · pyramid 261.63 · alien 311.13 · Saturn 349.23 · Bitcoin 415.30 · bolt 523.25 Hz; three sawtooths at -6 / 0 / +6 cents + a sine an
   octave below → a 12 dB low-pass from 2600 Hz + 1.5 × the note closing to max(300, 1.5 × the note), 90 ms → a 6 ms attack, a 160 ms decay

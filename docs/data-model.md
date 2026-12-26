@@ -110,6 +110,9 @@ spy/{CODE}/                            ← top level, DOUBLE AGENT secrets (neve
   (deleted by the host, or by anyone once the room is gone; room.js removes it with the room)
 ```
 All player-writable nodes are listed in `ALL_PLAYER_NODES` (registry.js) and wiped by the host on match start/end.
+**THE WIPE** (Dec 26, `tests/host-wipe-rules.test.mjs`): one update a list, so ONE node the rules won't let the host delete whole takes the whole update down. Every node in it has a host delete rule at its own level, in the
+published rules too. BORDERLINE's `bl` has one only under the match: its old matches go one at a time, each in its own write, only the ones that are there (`host.js#pruneProofs`; the last match stays one start longer, a late
+result needs it), and a run of another game never asks about it (`kit/again.js#nodesOf`).
 CIPHER `game`: `{ id:'cipher', matchId, rounds, lengths[], roundMs, maxGuesses, participants{uid:true},
 round, rk (round as string, for rules), phase: intro|play|reveal|standings|final, phaseStartAt, phaseEndsAt,
 roundStartAt, secret (XOR+base64), used{len_idx:true}, reveal (plain word, only after the round), results{round:{uid:{pts,solved,n,t,speed,eff}}} }`.
@@ -609,7 +612,7 @@ stamp). Writes stop 40 min after the stamp. LIVE in `api/_lib/backup-pure.js` (n
   #roomGameProof`); a NEW game start id is registered only 90 s after the room's last (THE ROOM WINS' free hold). The newest 5 kept; swept with its room.
 - **`uidout/{uid}`: { pid, at }** — a device MAKE A NEW KEY signed out (THE HARDENING PASS — B14): SERVER only; its `ensure` answers `signed_out`
   until a restore / a passkey links it back; DURABLE; swept after 30 days (`api/_lib/old-nodes.js`).
-- **THE OLD NODES (C13)** — `api/_lib/old-nodes.js#sweepOldNodes`, once a day from the log prune, by keys + small leaves: `lb/{board}/w<week>` past 12
+- **THE OLD NODES (C13)** — `api/_lib/old-nodes.js#sweepOldNodes`, once a day (asked by a kept error + by `/api/daily today` — `api/_lib/housekeeping.js`), by keys + small leaves: `lb/{board}/w<week>` past 12
   weeks · `dly/{game}/{day}` past 90 days · `gplay/{week}` past 8 weeks · `radio/visits` + `radio/spotted` past 8 days · `here/` + `wx/` + `hosting/`
   a day old · `pkch/` a day past its expiry · `audit/` past its newest 2,000 · `uidout/` after 30 days.
 - **`rooms/{CODE}/pst/{matchId}/{uid}`: at** — PRISM DROP's SERVER start stamp (THE HARDENING PASS — B1): SERVER only (no rule — no phone, the

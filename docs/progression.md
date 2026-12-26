@@ -377,6 +377,7 @@ keeps below them where the legendary allows.
 the latest two per legendary (≤ 27, ~0.3 MB each); **the record on the server** (the pair's grant time = "first spotted"). Another device
 shows the LEGENDARY card + the date. Only what's owned — no ???, no totals. A server copy of the photos would need Firebase Storage (a new
 service + its rules) — not added.
+**ITS SCENES ARE LET GO** (Dec 26): a tile with no photo here gets a live fx scene (`upgradeScene`); `album-view.js#sceneHold` keeps them and destroys them when the album closes or is drawn again, one that lands after the close too.
 
 ### The owner's previews (never counted, never kept in the real album)
 `&sgdemo=<id>` with its legendary forced — the first-time sequence on its own ~2 s after it's in view (its prints go to a separate preview
