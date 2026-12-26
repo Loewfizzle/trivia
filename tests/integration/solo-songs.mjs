@@ -50,7 +50,8 @@ if (ONLY.includes('friends')) {
   const X = await phone('HOST'); await X.until(UP, 240000); await X.p.touchscreen.tap(195, 260); await sleep(3000); await X.ev("(() => { window.__nsGameCard('overclock'); return 1; })()"); await X.until("!!document.querySelector('.nd-card-sheet.is-in .nd-card-friends')"); await sleep(700);
   await X.ev("document.querySelector('.nd-card-friends').click()"); await X.until("!!window.__arcade.state.code && !!(window.__arcade.state.meta || {}).lm", 60000); const code = await X.ev('window.__arcade.state.code');
   const lm = await X.ev('JSON.stringify(window.__arcade.state.meta.lm)'); ok(/"songs":\["/.test(lm), `a room with friends: its queue of songs is there (${lm.slice(0, 90)})`);
-  await sleep(6000); const Y = await phone('LATE'); await Y.until(UP, 240000); await Y.p.touchscreen.tap(195, 260); await sleep(1500);
+  await sleep(6000); const Y = await phone('LATE'); await Y.until("!!(window.__arcade && window.__arcade.state.uid)", 240000);   // (joining needs no finished city: two of them at once are too much for one core)
+  await Y.p.touchscreen.tap(195, 260); await sleep(1500);
   await Y.p.evaluate(c => import('/js/room.js').then(m => m.joinRoom(c, { name: 'LATE', color: 'cyan', avatar: 'bolt' })).then(() => 1, e => { window.__joinErr = String(e && e.message); }), code);
   await Y.until(`window.__arcade.state.code === ${JSON.stringify(code)} && !!window.__arcade.state.meta`, 30000).catch(async () => console.log('NEVER JOINED', await Y.ev('window.__joinErr')));
   await Y.p.touchscreen.tap(195, 260); const song = "(() => { const d = window.__arcade.lobbyMusicDebug(); return !!d && (d.slots || []).some(v => !v.paused && v.gain > 0.02); })()"; const heard = await Y.until(song, 60000).then(() => true, () => false);   // (once heard = heard: a fade a moment later says nothing)
