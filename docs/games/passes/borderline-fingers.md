@@ -38,6 +38,8 @@ The game's doc: docs/borderline.md ("PINCH AND DRAG", "THE CAMERA", "THE LAB"). 
 - `C.all` is null again once the answer is told: the fade lives in a class, taken away by `between()` and `ask()`.
 - In the lab `play(ms)` and `until()` move the clock by hand; a check with real touches runs in real time.
 - The page's first touch wakes the sound (~130 ms at a quarter of the speed). In a game that is START; a speed test without a first tap counts it to the first drag.
+- `e2e-borderline-live.mjs` starts its own server on 5274, the port the comparison's old version stands on: give it `--port`.
+- `borderline-daily-same.mjs --fingers off` must open the old daily with ITS switches (`wider`, `aside`), or names stand elsewhere and it goes red for nothing.
 
 ## The review (a helper who did not build it, six pictures at real phone size)
 Shape and place read at once on Slovenia, Qatar and Mexico; the hint is understood. Fixed: on the whole globe the country was "a few pale pixels" (above). Left, and why: Gambia's western half reads as lines (the river's mouth is in its outline; it is 67 x 16 pt now and a pinch makes it bigger) · SUNRISE's shadow under a big country darkens its neighbours (the look's own, not this pass).
