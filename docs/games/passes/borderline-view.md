@@ -44,9 +44,9 @@ No longer side under 23 pt at 375, 390, 402 or 430. 23 to 25 countries keep the 
 - The unit tests also with the whole PC held to one core: 216 of 216.
 
 ## The review (a helper who had not seen the game, 21 pictures at a phone's real size)
-He named all eleven countries from the map alone, knew every picked button at once and that the game was waiting, and which state was asked and tapped.
+The helper named all eleven countries from the map alone, knew every picked button at once and that the game was waiting, and which state was asked and tapped.
 Fixed: friends' tags lay on Georgia, told before, and seemed to belong to it (`picks.js#put`, `lit`).
-Not changed, each follows a decision of the owner's or was so before: BLACKOUT's grey button reads a little "off" to him · Gambia is so thin that it looks like a river, and at 50 pt long it has no ring (the ring is for under 40) · after your answer "Waiting for 4" takes the place of "What's the capital of" · a name that would touch the two names being told steps back for those two seconds (Virginia beside Kentucky).
+Not changed, each follows a decision of the owner's or was so before: BLACKOUT's grey button reads a little "off" · Gambia is so thin that it looks like a river, and at 50 pt long it has no ring (the ring is for under 40) · after your answer "Waiting for 4" takes the place of "What's the capital of" · a name that would touch the two names being told steps back for those two seconds (Virginia beside Kentucky).
 
 ## An old bug, found by the sixty days
 Leaving the screen while America's shaders were still being compiled threw an error in the console (three.js' `compileAsync` asked a material that was gone; `globe.js` unchanged since long before). `globe.js#built` stops asking when the page is left.
@@ -58,3 +58,12 @@ Leaving the screen while America's shaders were still being compiled threw an er
 - `s.play()` moves the game's clock, not the browser's animations: a picture of the button waits 0.7 s of real time.
 - The lab takes three.js from its CDN: when this PC's line was gone for 90 s, three checks went red with `ERR_CONNECTION_TIMED_OUT`, no page had loaded.
 - A suite's own time limit must count the wait for THE ONE-RUN LOCK: 20 minutes were not enough beside another session.
+- Fresh emulators need a fresh test server too: it keeps a day's questions in memory (`api/_lib/borderline-daily.js#DAYS`), the wiped database has none, and every section of e2e-borderline-daily fails with "reading 'w'".
+
+## Every red on the way, and its cause
+- Unit: BORDERLINE's budget (raised by name, above) · `choices.js` had an `export` in the middle of a line, which the old-Safari check cannot read (a line of its own now).
+- `borderline-daily-same.mjs`: it also counted the page's hidden warm-up buttons, which come and go on real time (it reads the real panel now) · the console error of the old bug above (fixed).
+- e2e-borderline-live: cut off by its own 20 minutes, 14 of them spent waiting for another session's timing run (given its time: green).
+- e2e-borderline-daily: the last trap above, made by this pass itself.
+- The lab's `covers`, `sizes`, `near`: this PC's line to the CDN was gone for 90 seconds.
+- `borderline-speed.mjs`, the Northeast's box, one frame of 50 ms (the old code too, 6 of 7 runs): the script placed all five states in one frame. It places one after another now, every frame still counted.
