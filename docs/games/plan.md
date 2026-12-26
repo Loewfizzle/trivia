@@ -2689,6 +2689,9 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - BORDERLINE's page in PLAY shows no board (it has none), and its EARTH has solid green land.
 - During "Last chance to change" the big number and its bar fade; the button's frame is the only clock.
 - **ORDER** (replaces the one above): this (PINCH AND DRAG) · THE 50 STATES (the last pass).
+- **THE 50 STATES (Ben, Dec 25 + 26):** name the lit state from four, then its capital from four; five states = 10 questions. No placing here; the daily and THE FULL GAME keep it.
+- The light lands on the whole map, then the map moves in; for the small Northeast states the box opens by itself. Pinch and drag work here too.
+- **ORDER** (replaces the one above): this (the round, solo and a match) · STUDY FOR THE 50 (the last pass) · Jan 11: the daily's points against real scores.
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
