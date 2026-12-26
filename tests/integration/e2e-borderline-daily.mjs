@@ -5,6 +5,7 @@
 //   second   another device in the middle: it goes on where the run is; the first one catches up at its next answer
 //   away     a question handed out and left alone starts its own clock: a miss, and the run goes on there
 //   turn     a run over 4 am: it goes on, and counts for the day it began
+//   froze    a phone that stands still for 0.9 s on the way to a state: its question has its own piece of the map alone (the fade began late and ran into it)
 //   short    a page of 812 on a screen of 874: every button inside what the phone shows
 //   slow     slow 3G + a server that takes 1.5 s: the picture never stands still
 // The server:  DAILY_TEST=1 DAILY_TEST_OFF=borderline DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu      (BORDERLINE's row is off: the emulators' own opener)
@@ -30,7 +31,7 @@ const A = process.argv.slice(2), arg = k => { const i = A.indexOf(k); return i <
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms)), DAY = streakDay(Date.now()); let n = 0, bad = 0;
 const ok = (c, what) => { n++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
-planned('e2e-borderline-daily', 56, () => n, { part: ONLY.length > 0 });
+planned('e2e-borderline-daily', 57, () => n, { part: ONLY.length > 0 });
 const browser = await puppeteer.launch({ executablePath: A[0], headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'], protocolTimeout: 180000 }), errors = [];
 
 async function phone(name, { w = 390, h = 844 } = {}) {
@@ -139,6 +140,12 @@ const SECTIONS = {
     await ref('/').update({ [`${b}/b`]: set, [`${b}/s/${t.pid}`]: begun, [`${b}/p/${t.pid}`]: { ...(await val(`${a}/p/${t.pid}`)), h: Date.now(), st: begun }, [`${a}/s/${t.pid}`]: null, [`${a}/p/${t.pid}`]: null });
     await t.p.goto(guardUrl(`${BASE}/?emu&slot=${t.slot}`, 'e2e-borderline-daily')); await signed(t); await open(t); if ((await st(t)).phase === 'open') await start(t); await until(t, at(2), 30000); ok(marksOf(await st(t)).filter(v => v === true).length === 2, 'after 4 am: yesterday\'s run goes on where it was'); await goTo(t, set, 16, 2); await until(t, `${ST}.run().phase === 'end'`, 20000); await until(t, 'window.__borderlineDaily.finish() && window.__borderlineDaily.finish().score != null', 20000);
     ok(await val(`${b}/r/${t.pid}`) === 20 && await val(`${a}/r/${t.pid}`) == null, 'its score is on the day it began'); await sleep(400); await shot(t, 'turn-end'); await t.close();
+  },
+  async froze() {
+    const t = await phone('z'); await screen(t); await until(t, `!!document.querySelector('${TICKET}')`); await open(t); await start(t); await until(t, at(0)); const set = await setOf(); await goTo(t, set, 14); await play(t, set, 14); await until(t, `(s => s.run().phase === 'tell' && !!s.run().told)(${ST})`, 20000);
+    const seen = await t.p.evaluate(`(async s => { const { longOf } = await import('/js/games/borderline/stop.js'), f = () => new Promise(r => requestAnimationFrame(r)), r = s.run(), left = () => longOf(r) - (r.last - r.at);
+      while (r.phase === 'tell' && left() > 40) await f(); const end = performance.now() + 930; while (performance.now() < end); while (r.phase !== 'q') await f(); return { ...s.show.usa.sees }; })(${ST})`), left = await alone(t);
+    ok(!left.length, `a phone that stood still on the way: its question has its own piece of the map alone ${JSON.stringify(seen)} ${left}`);
   },
   async short() {
     const t = await phone('s', { w: 402, h: 812 }); await t.cdp.send('Emulation.setDeviceMetricsOverride', { width: 402, height: 812, deviceScaleFactor: 2, mobile: true, screenWidth: 402, screenHeight: 874 }); await t.p.evaluate(() => { const s = document.createElement('style'); s.textContent = '.dy-overlay { height: 874px !important; bottom: auto !important; }'; document.head.append(s); });

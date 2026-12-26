@@ -251,7 +251,7 @@ export function createStage(app, o = {}) {
     else if (p === 'hop') { if (way_) { unlens(); pose = { ...A.L.pose }; }
       goldDone(); hud.over(false); hud.marks(run); hud.tagsOff(); hud.between(); to('limeK', 0, 200); to('burst', 0); to('race', 0); const ms = longOf(run); A.hop(run, ms); hopPieces(pieceOf(run), ms); walkTo(leanPose(A.L, usa.info, stateNow(run).key), (run.j ? ms : ms * 0.5) + LONG.ask - 20, run.j ? 0 : ms * 0.5);
     } else if (p === 'ask') { goldDone(); hud.ask(run); hud.marks(run); A.land(run); }
-    else if (p === 'q') { ahead(); if (walk) { pose = { ...walk.b }; walk = null; } }
+    else if (p === 'q') { ahead(); pieces(pieceOf(run)); if (walk) { pose = { ...walk.b }; walk = null; } }
     else if (p === 'held') { hud.locked(run); hud.clock(run, now()); }
     else if (p === 'tell') {
       hud.told(run); hud.marks(run); const st = stateNow(run); A.tell(run); to('race', 1, 640, { from: 0, ease: u => clamp(u) }); hud.tag('city', st.capital, 'capital', run.ok ? '' : 'here'); hud.wait('city', calm ? 0 : 520);
