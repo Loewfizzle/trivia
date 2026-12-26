@@ -86,9 +86,9 @@ test('PLAY NOW → playSolo: the room, this phone its host + online, the default
   const fn = host.slice(host.indexOf('async function playSoloNow'), host.indexOf('// (PLAY NOW — the podium'));
   assert.match(fn, /setState\(\{ view: 'setup', setupMode: 'solo', setupGame: gameId, setupSolo: settings \|\| null \}\)/, 'a guest without a name sets one up first');
   assert.match(fn, /await Promise\.race\(\[createSoloRoom\(prof, gameId\), /);
-  assert.match(fn, /startGame\(gameId, soloSettings\(meta, settings\), \{ solo: true \}\)/);
+  assert.match(fn, /startGame\(gameId, soloSettings\(meta, settings\), \{ solo: true, inPlace: !!tap \}\)/);
   assert.match(fn, /if \(!ok\) \{[^\n]*\n[^\n]*\n      if \(state\.code === room\) \{ toast\('COULDN’T START — TAP PLAY AGAIN', 'err'\); await leaveRoom\(\)/);   // (THE CITY POLISH PASS: never a silent bounce)
-  assert.match(host, /const kind = solo \|\| isSoloMeta\(state\.meta\) \? 'solo' : inPlace \? 'inplace' : quick;/, 'every start in a solo room is THE SOLO START (PLAY AGAIN too)');
+  assert.match(host, /const kind = inPlace && solo \? 'inplace' : solo \|\| isSoloMeta\(state\.meta\) \? 'solo' : inPlace \? 'inplace' : quick;/, 'every start in a solo room is THE SOLO START (PLAY AGAIN too), but for a cartridge whose own picture stands there since the tap (BOT BLITZ P4E: atTap)');
   assert.match(host, /globalThis\.__nsPlayNow = Object\.freeze\(\{ isSolo: \(\) => isSoloMeta\(state\.meta\), again: \(\) => rematch\(\), leave: \(\) => soloLeave\(\) \}\)/);
   // (THE DROP A Group 0 (c) — THE LOST RUN: BACK TO THE CITY settles this match's report (≤ 3 s, the queue lazy) BEFORE the room is closed)
   assert.match(host, /async function soloLeave\(\) \{[\s\S]{0,400}q\.settle\(q\.matchKey\(code, m\), 3000\)[\s\S]{0,200}return leaveRoom\(\);/);
@@ -140,6 +140,6 @@ test('PD-6 TWO SOLO BUTTONS: no list / one / two — each a solo run with its mo
   const taps = read('js/screens/title-taps.js');
   assert.match(taps, /cardActions\(\{ solo: m\.solo, runs: m\.runs/);
   assert.match(taps, /playSolo\(g\.id, mode \? \{ settings: \{ mode \} \} : \{\}\)/);
-  assert.match(read('js/host.js'), /startGame\(gameId, soloSettings\(meta, settings\), \{ solo: true \}\)/);
+  assert.match(read('js/host.js'), /startGame\(gameId, soloSettings\(meta, settings\), \{ solo: true, inPlace: !!tap \}\)/);
   assert.match(read('js/screens/setup.js'), /m\.playSolo\(game, want \? \{ settings: want \} : \{\}\)/);
 });

@@ -2,6 +2,7 @@
 // asked for again when it fails; the rest comes after it (arrive.js), one after another. It keeps what came (PLAY AGAIN, a run whose graphics were lost), knows how fast the line is.
 // No three.js: it is loaded with the game's card, long before the picture. THE RULES NEVER WAIT for it.
 import { SIZE, urlOf } from './needs.js';
+import { lazyImport } from '../../ui/lazy-import.js';
 
 /** a file of the start is asked for this often, a breath apart (ms) · no byte for so long = it is asked for again · a file that came faster than this was on the phone already: it says nothing about the line */
 export const TRIES = 3, BREATH = [400, 1300], STALL_MS = 12000, HERE_MS = 60;
@@ -42,7 +43,7 @@ export function createFeed({ fetchFn = (...a) => fetch(...a), now = () => perfor
     return W;
   }
   async function cookIt(name, buf) {
-    if (cookFn) return cookFn(name, buf); const here = async () => (await import('./mesh.js')).cook(name, buf), w = worker(); if (!w) return here();
+    if (cookFn) return cookFn(name, buf); const here = async () => (await lazyImport(import('./mesh.js'), './mesh.js')).cook(name, buf), w = worker(); if (!w) return here();
     return new Promise((ok, no) => { const id = ++seq, t = setTimeout(() => { if (waiting.delete(id)) here().then(ok, no); }, 4000), end = f => v => { clearTimeout(t); f(v); }; waiting.set(id, { ok: end(ok), no: end(no), here: () => { clearTimeout(t); here().then(ok, no); } }); w.postMessage({ id, name, buf }); });
   }
   /** a model, its maths done → mesh.js#cook's arrays or null (missing, broken) */

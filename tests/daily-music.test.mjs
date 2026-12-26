@@ -13,11 +13,11 @@ const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*
 test('TWO SONGS AT ONCE — a daily RUN rests BOTH synced players: the city radio\'s gate, the lobby song\'s gate, the warm-up; the host\'s duty to the room\'s queue goes on; the stop is AT ONCE in render(), before the run\'s own track starts', () => {
   assert.match(code, /const inDailyRun = st => !!\(dailyOn\(st\) && st\.daily\.v === 'run'\);/);
   assert.match(code, /const run = inDailyRun\(state\);/);
-  assert.match(code, /lobbySynced = lobbyMusicTick\(state, moodOn\(\) && lob && !run, lob\);/, 'the room\'s synced song: not ACTIVE on this phone in a run — its third argument (the host keeps the room\'s queue going) is the lobby\'s as ever');
+  assert.match(code, /lobbySynced = lobbyMusicTick\(state, moodOn\(\) && lob && !run && !tapMod\(\), lob\);/, 'the room\'s synced song: not ACTIVE on this phone in a run — its third argument (the host keeps the room\'s queue going) is the lobby\'s as ever');
   assert.match(code, /partySynced = partyMusicTick\(!!cc && moodOn\(\) && !state\.code && !run, /, 'the city\'s synced radio: off in a run');
   assert.match(code, /document\.visibilityState === 'visible' && !state\.code && !run && !settings\.musicOff && !settings\.muted;/, 'nothing is warmed ahead for a radio that rests');
   const stop = code.indexOf('if (inDailyRun(st)) { if (partySynced) partySynced = partyMusicTick(false, false, false); if (lobbySynced) lobbySynced = lobbyMusicTick(st, false, false); }');
-  const play = code.indexOf('const [track, fallback] = musicFor(st); playMusic(track, fallback);');
+  const play = code.indexOf('const T = st.code && tapMod(), [track, fallback] = T && T.musicFor ? T.musicFor(st.game || {}) : musicFor(st); playMusic(track, fallback);');
   assert.ok(stop > 0 && play > stop && play - stop < 260, 'render(): the synced players stop NOW, right before the run\'s own track is asked for (not at the next 250-ms tick)');
   // the run's track itself is untouched: the day deck by day, the evening deck by night, a row with its own music silent
   assert.match(code, /if \(dailyOn\(st\) && st\.daily\.v === 'run'\) return \(DAILIES\.find\(d => d\.id === st\.daily\.id\) \|\| gameRow\(st\.daily\.id\) \|\| \{\}\)\.ownMusic \? \[null\] : \[document\.body\.dataset\.look === 'day' \? 'mood:day' : 'mood:evening', 'menu'\];/);
