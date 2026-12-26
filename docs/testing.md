@@ -776,7 +776,7 @@ On the emulators + `scripts/serve.mjs --emu`; the pass: docs/harbor/passes/hotfi
 - `node tests/integration/play-card.mjs "<chromium>" [--site <url>]` — PLAY NOW NEVER MOVES: every game's pop-up at 390 / 402 / 430 and two short heights, with 0 / 1 / 2 / 3 scores, no answer yet, offline, an error.
 - `node tests/integration/solo-songs.mjs "<chromium>" [--site <url>] [--only solo,friends] [--measure]` — no lobby song on a solo start (≈ 5 min).
 - `node tests/integration/wipe-refused.mjs "<chromium>" [--rules=repo,live] [--only=jaywalk,overclock,borderline]` — THE WIPE: not one refused write between two games, on the repo's rules and on the published ones
-  (≈ 2 min; it loads rules into the running emulator: nothing else may use that one meanwhile).
+  (≈ 2 min; it loads rules into the running emulator: nothing else may use that one meanwhile). By hand, on a PC with room: on one core two phones with a city each stand still over 10 s and the host changes in the middle.
 - Unit: `sound-left-behind` · `sw-boot-cap` · `album-scenes` · `housekeeping` · `host-wipe-rules` · `repo-growth` (a new large file anywhere).
 - **LOAD FIX 3 (Nov 10) — THE FREEZE LOOP:** `node tests/integration/wk-freeze.mjs [--runs 30] [--cpu 3] [--rtt 40] [--mbps 40] [--sw]
   [--drop 0.02] [--fail RE] [--stall RE --stall-n 1] [--mangle RE --mangle-from A --mangle-to B] [--x-fail RE] [--x-stall RE] [--junk V] [--skew
