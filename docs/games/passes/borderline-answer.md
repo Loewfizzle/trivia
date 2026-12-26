@@ -26,3 +26,17 @@ A phone that landed in a running match (a refresh, a late joiner) stopped asking
 - `goOffline()` in a test is no longer a phone that is gone: the page finds its line dead and dials again. The tests cut the line inside the page (`e2e-borderline-match.mjs#wire`).
 - The database client applies its own writes at once: a cut host sees its own match go on. Only what the server confirms counts.
 - A state can lie under the names altogether (seven wrong answers round West Virginia): then no place is 6 pt clear. The lines are drawn UNDER the names.
+- A refusal is quiet only when EVERY path of its write is expected (`firebase.js#expectRefusal`). An answer writes two, the seal and the room's mark, and only the seal was named: each answer that came too late was an error row in /admin. Both are named now (`view.js#put`).
+- The button picked before a line died showed the capital question's colour for half a second in the new question (its `::before` fades): `was-pick` takes the fade away (`hud.js#ask`).
+
+## Calls made
+- A change's `at` must be the server's now, too (above): it is one word more than the brief's rule.
+- STUDY's START page keeps "TAP AGAIN TO START OVER"; the brief named the finish.
+- The wide ring is as big at the landing as at the question, so it does not jump.
+- At 375 the rows of solo's end are centred by their own width; the daily's stand as they stood.
+- The lab's "bots that change now and then" change four answers in ten, once.
+- The test that cuts a line shuts the database's second way (long polling) with it, or the phone comes back by that.
+
+## The review (a helper who had not seen the game, 18 pictures at a phone's real size)
+Understood at once: which answer is yours, that it can still be changed, that the phone lost its line, that the buttons belong to the same site; Gambia is found through its ring.
+Not changed, each is the owner's own word or view (OPEN FOR BEN): "Your answer didn't arrive" stands over the next question and can be read as being about that one · during the last 1.5 s the big number still says 9 · STUDY's "44 of 44" over a map with South Africa and South Sudan left out.
