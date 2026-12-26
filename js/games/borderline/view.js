@@ -1,6 +1,6 @@
 // BORDERLINE — THE ROOM'S SCREEN (docs/borderline.md "A MATCH"): what the shared state says goes to the match on the page (match/screen.js), an answer goes to the database: the pick into the seal, `true` into the room, in ONE write.
 // One player: solo.js. The end: the console's podium frame over the turning globe.
-import { h } from '../../ui/dom.js';
+import { h, reducedMotion } from '../../ui/dom.js';
 import { toast } from '../../ui/toast.js';
 import { createFinal } from '../../ui/final.js';
 import { colorHex } from '../../config.js';
@@ -15,7 +15,7 @@ import { cssOf } from './look.js';
 import { mountMatch } from './match/screen.js';
 import { mountSolo } from './solo.js';
 import { NODE } from './match/director.js';
-import { rowsOf } from './match/podium.js';
+import { rowsOf, standFinal } from './match/podium.js';
 import { questionsOf } from './match/logic.js';
 
 const FONT = 'https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700;800&display=swap', SOON = 'Solo run on. You play in the next one.', OLD = 'BORDERLINE needs the new database rules.';
@@ -50,15 +50,15 @@ export function createView() {
       if (!g.participants[st.uid]) { host.append(h('p.bl-wait', SOON)); return; }
       solo = mountSolo(host, { sound: sounds(), paintOn: body, onBack: leave, stage: { onGold: gold } }); paintOn(solo.look()); if (TEST) globalThis.__blRoom = { solo, view: api }; return;
     }
-    if (g.phase === 'final') { showFinal(); return; }
+    if (g.phase === 'final') { showFinal(true); return; }      // (a refresh: told already)
     const people = Object.keys(g.participants).map(uid => ({ uid, name: ((st.players || {})[uid] || {}).name || (g.names || {})[uid], color: colorHex(((st.players || {})[uid] || {}).color) }));
     M = mountMatch(host, { me: st.uid, people, game: G, online, done: () => (live() || none).done, ready: () => (live() || none).ready, mine, knows: k => sent.has(k) || Number(G().k) !== k || G().phase !== 'play' || !!live(), lock, here, skew: () => serverNow() - Date.now() }, { onTell: tell, stage: { sound: sounds(), paintOn: body, onGold: gold } });
     paintOn(M.look); if (TEST) globalThis.__blRoom = { M, stage: M.stage, view: api };
   }
-  function showFinal() {
+  function showFinal(all = false) {
     if (final || gone) return; const g = G(), rows = rowsOf(g, u => ((st.players || {})[u] || {}).name); tell(false);
     final = createFinal({ game: g, rows: rows.map(r => ({ uid: r.uid, rank: r.rank, score: r.right, scoreText: `${r.right} of ${questionsOf(g)}` })), players: st.players, me: st.uid, presence: st.presence, kicker: 'BORDERLINE · MATCH', mode: 'MATCH', winnerLine: n => n });
-    wrap = h('div.bl-final', final.el); host.append(wrap); body.classList.remove('bl-gold'); body.classList.add('bl-over-now');
+    wrap = standFinal(final.el, { all: all || reducedMotion(), width: host.clientWidth || 375 }); host.append(wrap.el); body.classList.remove('bl-gold'); body.classList.add('bl-over-now');
   }
   const api = {
     mount(el, s) { st = s; host = h('div.bl-app.bl-room'); el.append(host); open(); },

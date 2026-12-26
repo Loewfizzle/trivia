@@ -31,6 +31,8 @@ export function createSound(sfx) {
     light(i, n) { sfx.play('tick', { db: i === n - 1 ? 7 : 4, rate: i === n - 1 ? 1.26 : 1 }); },
     /** STUDY: the whole continent is won */
     won() { sfx.play('perfect'); },
+    /** solo's end: a row of boxes begins to fill */
+    row(i) { sfx.play('reveal-note', { rate: rateOf(CLIMB[Math.min(i, CLIMB.length - 1)]) }); },
     end(r) { const s = scoreOf(r); sfx.play(s.right === s.of ? 'perfect' : 'finish'); },
   };
   return S;

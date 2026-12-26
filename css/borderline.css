@@ -86,6 +86,9 @@
 .bl-hud .bl-box.is-right { border-color: var(--bl-hot); background: var(--bl-hot); box-shadow: 0 0 9px color-mix(in srgb, var(--bl-glow) 45%, transparent); }
 .bl-box::after { content: ''; position: absolute; inset: -6px; border: 2.5px solid var(--bl-text); border-radius: 7px; opacity: 0; }
 .bl-box.is-cur::after { opacity: 1; }
+/* THE BOXES FILL (solo's end: end.js#COUNT) · all of them right: the look's own light goes over the page, once */
+.bl-end-light ~ .bl-end-line .bl-pts, .bl-end-light ~ .bl-told .bl-hint { transition: opacity 0.2s ease; } .bl-end.is-counting :is(.bl-pts, .bl-hint) { opacity: 0 !important; transition: none !important; } .is-counting .bl-sum { text-align: right; } .bl-hud .bl-box.is-new { animation: bl-box-in 0.2s ease-out; } @keyframes bl-box-in { from { transform: scale(1.3); } to { transform: none; } }
+.bl-end-light { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .bl-end-light::before { content: ''; position: absolute; top: -10%; bottom: -10%; left: 0; width: 70%; opacity: 0; transform: translateX(-130%) skewX(-14deg); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bl-hot) 46%, transparent), transparent); } .is-bright .bl-end-light::before { opacity: 1; animation: bl-sweep 0.9s ease-in-out both; } @keyframes bl-sweep { to { transform: translateX(190%) skewX(-14deg); } }
 .bl-told { display: grid; place-items: center; width: min(calc(100% - 24px), 420px); height: 44px; margin-top: 16px; text-align: center; color: var(--bl-text); }
 .bl-told > * { grid-area: 1 / 1; margin: 0; }
 .bl-told-w { display: grid; gap: 4px; font: 600 17px/1.15 var(--font-ui); visibility: hidden; }
@@ -365,21 +368,32 @@ body.bl-in-room .menu-btn, body.bl-in-room .music-btn, body.bl-in-room[data-them
 body.bl-in-room.bl-gold .menu-btn, body.bl-in-room.bl-gold .music-btn, body.bl-in-room.bl-gold[data-theme]:not([data-theme='']) .music-btn { --bl-m: var(--bl-b-text); }
 body.bl-in-room .music-btn svg { stroke: var(--bl-m); }
 body.bl-over-now .menu-btn, body.bl-over-now .music-btn { --bl-m: var(--text) !important; }
+/* (an end screen: solid ground under the two corner buttons, so no border of the map runs through them) */
+body.bl-in-room:has(.bl-hud:is([data-mode='end'], [data-mode='done'])) :is(.menu-btn, .music-btn), body.bl-in-room[data-theme]:not([data-theme='']):has(.bl-hud:is([data-mode='end'], [data-mode='done'])) .music-btn { background: var(--bl-ink); } body.bl-in-room.bl-over-now :is(.menu-btn, .music-btn), body.bl-in-room.bl-over-now[data-theme]:not([data-theme='']) .music-btn { background: var(--bg-0); }
 /* THE END OF A MATCH (match/podium.js): the console's frame over the turning globe, a row a player */
 .bl-final { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; user-select: auto; background: linear-gradient(color-mix(in srgb, var(--bg-0) 50%, transparent) 0, color-mix(in srgb, var(--bg-0) 84%, transparent) 30%, color-mix(in srgb, var(--bg-0) 96%, transparent) 100%); }
 .bl-final > .final { flex: 1 1 auto; min-height: 0; background: none; --fin-bg: color-mix(in srgb, var(--bg-0) 96%, transparent); }
 /* (the console's solid backing under the buttons is for rows that scroll behind them: with room to spare the globe's own shade goes on) */
 .bl-final > .final:not(.has-more) { --fin-bg: transparent; }
 .bl-app:has(.bl-final) .bl-hud { visibility: hidden; opacity: 0; }
-.bl-lab-end { display: grid; align-content: center; gap: 18px; height: 100%; box-sizing: border-box; padding: 60px 16px 20px; color: var(--text); } .bl-lab-end h2 { margin: 0; text-align: center; font: 700 22px/1 var(--font-ui); letter-spacing: 0.1em; } .bl-lab-end .bl-keys { margin: 0 auto; }
-.bl-podium { display: grid; gap: 6px; width: min(100%, 400px); margin: 0 auto; padding: 0; list-style: none; color: var(--text); }
-.bl-podium:has(> :nth-child(7)) { gap: 5px; } .bl-podium > li { min-height: 42px; } .bl-podium:has(> :nth-child(7)) > li { min-height: 35px; }
-.bl-pod { display: flex; align-items: center; gap: 12px; padding: 0 12px 0 0; border-radius: 8px; overflow: hidden; background: var(--bg-2); font: 700 18px/1.1 var(--font-ui); }
-.bl-pod-n { align-self: stretch; display: grid; place-items: center; width: 40px; border-left: 6px solid var(--c, var(--text)); font: 800 24px/1 var(--bl-num); }
-.bl-pod-w { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bl-pod-w small { margin-left: 8px; font: 700 13px/1 var(--font-ui); color: var(--text-dim); }
-.bl-pod-why { margin: 8px 0 0; text-align: center; color: var(--text-dim); font: 600 14px/1.2 var(--font-ui); }
-.bl-pod-s { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 10px; font: 800 21px/1 var(--bl-num); letter-spacing: 0.03em; white-space: nowrap; } .bl-pod-s small { font: 700 15px/1 var(--bl-num); color: var(--text-dim); }
-.bl-pod.is-first { background: var(--bg-3); } .bl-pod.is-me { box-shadow: inset 0 0 0 2px var(--text); }
+.bl-final > .final { gap: 8px; } .bl-final .final-actions { margin-top: auto; }
+/* (the winner: one small word, his name once and big; nothing behind it but the picture that is there) */
+.bl-final .winner { min-height: 0; } .bl-final .winner .winner-title { display: block; font: 700 14px/16px var(--font-ui); letter-spacing: 0.22em; text-indent: 0.22em; } .bl-final .winner-title::before, .bl-final .winner-title::after { content: none; } .bl-final .burst { display: none; }
+.bl-final .crowned .winner-title { animation: bl-lit 0.25s ease both; } .bl-final .winner-name { margin-top: 8px; height: 48px; font: 800 var(--px, 44px)/48px var(--bl-num); letter-spacing: 0.01em; white-space: nowrap; }
+.bl-final .crowned .winner-name { animation: rise 0.4s var(--ease) both; }
+@keyframes bl-lit { from { opacity: 0; } to { opacity: 1; } }
+.bl-podium { display: grid; gap: 4px; width: min(100%, 400px); margin: 0 auto; padding: 0; list-style: none; color: var(--text); }
+.bl-pod { position: relative; display: flex; align-items: center; height: 34px; padding-right: 12px; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--bg-2) 55%, transparent); font: 700 18px/1.1 var(--font-ui); }
+.bl-pod > * { position: relative; } .bl-pod-lit { position: absolute; inset: 0; border-left: 6px solid var(--c, var(--text)); border-radius: 6px; background: var(--bg-2); }
+.bl-pod-n { z-index: 1; flex: none; width: 46px; padding-left: 6px; box-sizing: border-box; text-align: center; font: 800 22px/34px var(--bl-num); }
+.bl-pod-w { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 24px; } .bl-pod-w small { margin-left: 8px; font: 700 13px/1 var(--font-ui); color: var(--text-dim); }
+.bl-pod-why { margin: 6px 0 0; text-align: center; color: var(--text-dim); font: 600 14px/1.2 var(--font-ui); }
+.bl-pod-s { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 10px; font: 800 20px/1 var(--bl-num); letter-spacing: 0.03em; white-space: nowrap; } .bl-pod-s small { font: 700 15px/1 var(--bl-num); color: var(--text-dim); }
+.bl-pod.is-first .bl-pod-lit { background: var(--bg-3); } .bl-pod.is-me .bl-pod-lit { box-shadow: inset 0 0 0 2px var(--text); }
+/* (every row has its place from the start; what it says comes at its own moment, the winner's last: podium.js#LIT) */
+.bl-pod-lit, .bl-pod-w, .bl-pod-s { animation: bl-lit 0.22s ease var(--at, 0ms) both; } .bl-pod-n { animation: bl-num-lit 0.22s ease var(--at, 0ms) both; } .bl-pod-why { animation: bl-lit 0.3s ease 2400ms both; } @keyframes bl-num-lit { from { opacity: 0.45; } to { opacity: 1; } }
+.bl-final:not(.is-all) .final:not(.crowned) .final-bar { opacity: 0.4; pointer-events: none; }
+.bl-final.is-all :is(.bl-pod-lit, .bl-pod-w, .bl-pod-s, .bl-pod-n, .bl-pod-why, .winner-title, .winner-name) { animation: none !important; opacity: 1 !important; }
 
 /* THE LAB's own: the tab, the panel, the readout */
 .bl-tab { position: absolute; z-index: 9; right: calc(env(safe-area-inset-right, 0px) + 10px); top: calc(env(safe-area-inset-top, 0px) + 60px); min-width: 48px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }

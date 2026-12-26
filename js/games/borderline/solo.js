@@ -19,7 +19,7 @@ export function mountSolo(host, o = {}) {
   const lab = !!o.records; let told = false; const first = () => { if (told || (!lab && read(OUTLINED))) return false; told = true; if (!lab) write(OUTLINED, '1'); return true; };
   const study = createStudy({ book, first, on, r: () => dice, name: k => SAID[k], onAgain: () => { stage.again(); }, onBack: () => toPage(false) });
   const stage = createStage(host, {
-    look: o.look || wear(), paintOn: o.paintOn, sound: o.sound, room: true, still: true, straight: true, aside: true, hint: () => { const first = !hinted; hinted = true; return first; }, again: 'PLAY AGAIN', leave: 'BACK', onAgain: wear,
+    look: o.look || wear(), paintOn: o.paintOn, sound: o.sound, room: true, still: true, straight: true, aside: true, count: true, hint: () => { const first = !hinted; hinted = true; return first; }, again: 'PLAY AGAIN', leave: 'BACK', onAgain: wear,
     study, round: seed => { if (on()) return study.deal(on(), dice); const d = dealChoice(seed, what, had.had); round = d.n; return { stops: d.stops, states: d.states, times: timesOf(what) }; },
     land: world => { if (!what.code) return null; if (!lands.has(what.id)) lands.set(what.id, landFor(what.id, world)); return lands.get(what.id); },
     onHad: (kind, key) => (what.code ? had.addLand(what.id, round, key) : had.add(kind, key)),

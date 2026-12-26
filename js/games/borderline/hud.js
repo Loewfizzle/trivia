@@ -15,7 +15,7 @@ const GROW_ = '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke
 export const THE = new Set(['Central African Republic', 'Czech Republic', 'Dominican Republic', 'DR Congo', 'Netherlands', 'Philippines', 'Republic of the Congo', 'United Arab Emirates', 'United Kingdom', 'United States']);
 export const upper = s => s.toLocaleUpperCase('en');
 
-export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onName, onLock, onShut, onBox, onShare, onHome, again = 'AGAIN', leave = '', room = false, who = null }) {
+export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onName, onLock, onShut, onBox, onCount = null, onShare, onHome, again = 'AGAIN', leave = '', room = false, who = null }) {
   const set = (el_, c, on) => el_.classList.toggle(c, on), pair = () => [h('i'), h('i')], tap = f => e => { e.stopPropagation(); f(); };
   const halves = Array.from({ length: world }, pair), halvesU = Array.from({ length: usa }, pair);
   const group = l => (l.length ? h('div.bl-marks-g', { style: { '--n': l.length } }, l.map(p => h('span.bl-mark', p))) : null), theirs = group(halvesU), marks = h('div.bl-marks', { role: 'img', 'aria-label': 'Nothing answered yet' }, [group(halves), theirs].filter(Boolean)); set(marks, 'is-both', world > 0 && usa > 0);
@@ -27,7 +27,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   const choices = h('div.bl-choices', btns), five = h('div.bl-names', names, lock), panel = h('section.bl-panel', { 'aria-label': 'The question' }, h('div.bl-q', h('h2', small, big), num), h('div.bl-bar', bar), h('div.bl-both', choices, five));
   const sign = h('h1.bl-title', { 'aria-label': 'BORDERLINE', [HTML]: titleMarkup() }), go = h('button.bl-start', { type: 'button', onclick: tap(onStart) }, 'START'), title = h('div.bl-open', sign, go);
   const where = h('p.bl-where', { 'aria-hidden': 'true' }), ring = h('div.bl-ring', { 'aria-hidden': 'true', [HTML]: RING });      // (the spin: which country is coming · the look: where it is, when it is too small to see)
-  const last = createEnd({ world, usa, again, leave, onAgain, onShare, onBack: onHome, onBox }), end = last.el;
+  const last = createEnd({ world, usa, again, leave, onAgain, onShare, onBack: onHome, onBox, onCount }), end = last.el;
   const tag = kind => { const t = h(`div.bl-tag.is-${kind}`, h('i.bl-pin'), h('span', h('small'), h('b'))); return { el: t, small: t.querySelector('small'), b: t.querySelector('b'), on: false, w: 0, hh: 0 }; };
   const tags = { name: tag('name'), pick: tag('pick'), city: tag('city'), wrong: tag('wrong') }; for (let i = 0; i < 5; i++) { tags[`p${i}`] = tag('pick'); tags[`s${i}`] = tag('state'); }
   // THE NEIGHBOURS' NAMES: four sets (nothing picked wrong, each of the three wrong ones), written while the question is on — so the reveal only turns one of them up
@@ -56,7 +56,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
       if (inAsk) { if (words || !panel.classList.contains('is-between')) small.textContent = words ?? kept; } else { if (words) where.textContent = words; set(where, 'is-on', !!words); set(where, 'is-note', !!words); } set(panel, 'is-note', !!words && inAsk); if (words && !still) said.textContent = words;      // (between two questions the words are fading: the line goes with them)
     },
     /** the opener · the run · the end: which layer is there */
-    mode(m) { if (m === state) return; state = m; el.dataset.mode = m; if (m === 'run') last.watch(); if (m === 'end') last.arm(); },
+    mode(m) { if (m === state) return; state = m; el.dataset.mode = m; if (m === 'run') last.watch(); if (m === 'end') last.arm(); else last.stop(); },
     /** the page in the capital half's colours (`is-paper`: this half is a bright one) */
     gold(on) { warmNow = on; set(el, 'is-gold', on); set(el, 'is-paper', !!look && look[on ? 'b' : 'a'].paper === 1); },
     wear(l) { look = l; this.gold(warmNow); },
@@ -113,7 +113,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     over(on) { set(over, 'is-on', on); set(el, 'is-table', on); },
     /** the mark that says the box opens is there only while it does (never over the answers) */
     opens(on) { set(over, 'is-shut', !on); },
-    end(E, line) { last.fill(E, line); said.textContent = `${E.right} of ${E.of}. ${line || ''}`; },
+    end(E, line, count) { last.fill(E, line, count); said.textContent = `${E.right} of ${E.of}. ${line || ''}`; },
     /** a name on the map: its words; `null` = away */
     tag(k, words, line = '', how = '', px = 0) { const t = tags[k]; t.on = words != null; if (t.on) { set(t.el, 'is-here', how === 'here'); set(t.el, 'is-land', how === 'land'); set(t.el, 'is-little', how === 'little'); [t.w, t.hh] = this.sizeOf(k, words, line, px, how); } set(t.el, 'is-on', t.on); },
     /** … and when it lands (ms after its moment) */

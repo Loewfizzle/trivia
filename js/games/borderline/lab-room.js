@@ -1,15 +1,19 @@
 // BORDERLINE — THE LAB's ROOM (/borderline-lab?room=4, 2 … 8; docs/borderline.md "THE LAB"): a whole match on one phone, no server: the real director (match/room.js) at the host's own pace, four times a second, and pretend players who
-// answer like people. The room's two corner buttons stand there so the header is as wide as it will be; they do nothing. The end: the rows of match/podium.js on a plain page; AGAIN = the next match of the same room.
+// answer like people. The room's two corner buttons stand there so the header is as wide as it will be; they do nothing. The end: the scoreboard (match/podium.js) in a frame like the console's (js/ui/final.js needs the shop's room + database, which
+// never load here: the same pieces under the same names, `.crowned` after the same 2.5 s); REMATCH = the next match of the same room, ROOM = the lab's own page.
 // IT STANDS SOMEWHERE (?at=reveal: a country's answer with mixed picks · ?at=states: the five states being told · ?at=final: the scoreboard, a whole match played ahead of it): everybody's answers are made up here, the clock is moved by hand and stops
 // there. ?picks=one (all on one wrong button) | right (nobody misses) | tie (the first two end level) · ?gone=1 (the last one leaves half-way) · ?tell=0 … 4 (which of the five states; 5: all are told).
-import { h, HTML } from '../../ui/dom.js';
+import { h, HTML, reducedMotion } from '../../ui/dom.js';
 import { colorHex } from '../../config.js';
 import { mountMatch } from './match/screen.js';
 import { createRoom, botAnswer } from './match/room.js';
 import { deckOf, askAt, packPut, FIND_AT, choiceIn } from './match/logic.js';
 import { stepOf } from './steps.js';
 import { rng } from './questions.js';
-import { podiumRows } from './match/podium.js';
+import { podiumRows, standFinal, rowsOf } from './match/podium.js';
+import { finHeader, finFrame, fitHeader } from '../../ui/fin-neon.js';
+import { ACCENT } from './meta.js';
+import { finInk } from '../../core/fin-ink.js';
 import { unsealed } from '../kit/seal.js';
 import { NODE } from './match/director.js';
 
@@ -29,10 +33,13 @@ export function labRoom(app, { n, seed, what = null, look = null, stage = {}, on
   const bots = t => { const g = R.game; for (let i = 1; i < n; i++) { const u = `p${i}`; if (g.phase === 'ready') { if (t > from + 300 + i * 170) R.ready[u] = true; } else if (g.phase === 'play' && !unsealed(g, NODE, g.k) && !(R.done[g.k] || none)[u]) { if (!R.online[u]) continue; const b = at ? { ms: 300 + i * 90, a: madeUp(g, i, g.k) } : botAnswer(g, u, i - 1, g.k); if (t >= g.at + b.ms) R.lock(u, g.k, b.a, t); } } };
   function tick(t) { if (!last) from = last = t; if (t - last < 250) return; last = t; bots(t); R.tick(t); if (R.game.phase === 'final' && !box) end(); }
   function end() {
-    box = h('div.bl-final', h('div.bl-lab-end', h('h2', 'THE MATCH IS OVER'), podiumRows(R.game, { me, colorOf: u => people.find(p => p.uid === u).color }), h('div.bl-keys', { 'data-armed': '' }, h('button.bl-start.bl-key', { type: 'button', onclick: () => next() }, 'NEXT MATCH'), h('button.bl-key.is-share', { type: 'button', onclick: onBack }, 'BACK')))); app.append(box);
+    const rows = rowsOf(R.game, u => (u === me ? 'BO' : people.find(p => p.uid === u).name)), tie = rows.filter(r => r.rank === 1).length, all = tie === rows.length, word = all ? 'ALL TIED' : tie > 1 ? 'DEADLOCK' : 'WINNER', drawn = (d, w, cls, on) => h(`button.${cls}`, { type: 'button', onclick: on }, h('i.final-ico', { [HTML]: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>` }), h(cls.includes('bar') ? 'span.final-bar-t' : 'span', w));
+    const el = h('div.panel-full.final.has-accent', { class: all ? 'is-alltied' : null, style: { '--fin': ACCENT, '--fin-ink': finInk(ACCENT) } }, h('div.sheet-kicker.fn-kick', finHeader('borderline', 'MATCH')), h('div.winner', h('div.winner-title', { class: tie > 1 ? 'is-tied' : null }, word), h('div.winner-name', all ? 'NOBODY TAKES FIRST' : tie > 1 ? 'SHARED VICTORY' : rows[0].name)), h('div.final-body', podiumRows(R.game, { me, nameOf: u => rows.find(r => r.uid === u).name, colorOf: u => people.find(p => p.uid === u).color })),
+      h('div.final-actions', h('div.final-foot', drawn('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M20 3.5v4.8h-4.8"/>', 'REMATCH', 'final-bar.final-rematch', () => next()), h('div.final-links', drawn('<path d="M6 20V4h12v16"/><path d="M3.5 20h17"/><path d="M14.6 12.4h.01"/>', 'ROOM', 'final-link.final-back', onBack)), h('div.final-xp')))); finFrame(el, 'borderline'); document.body.classList.add('bl-over-now');
+    const calm = reducedMotion(); box = standFinal(el, { all: calm, width: app.clientWidth || 375 }).el; app.append(box); fitHeader(el.firstChild); setTimeout(() => el.classList.add('crowned'), calm ? 0 : 2500);
   }
   function next() {
-    if (M) M.destroy(); if (box) box.remove(); box = null; last = 0; round++; R = createRoom({ people, seed: `${seed} ${round}`, matchId: `lab${round}`, used, settings: { what: what || 'full' }, now: Date.now() }); if (look) R.game.look = look;
+    if (M) M.destroy(); if (box) box.remove(); box = null; document.body.classList.remove('bl-over-now'); last = 0; round++; R = createRoom({ people, seed: `${seed} ${round}`, matchId: `lab${round}`, used, settings: { what: what || 'full' }, now: Date.now() }); if (look) R.game.look = look;
     M = mountMatch(app, { me, people, game: () => R.game, online: () => R.online, ready: () => R.ready, done: () => R.done[R.game.k], mine: k => (R.seal[k] || none)[me] || null, lock: (k, a) => R.lock(me, k, a, M.stage.clock()), here: () => { R.ready[me] = true; }, skew: () => 0, tick }, { stage });
     return M;
   }
