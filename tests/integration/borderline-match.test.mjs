@@ -42,7 +42,7 @@ const first = (g, u, j, k) => ({ ms: 1500 + j * 400, a: j === 0 || k % (j + 1) ?
 test('three players, everybody\'s phone reports: each is paid once, what a match of the other games pays; the winner more; a streak day; no board row', async () => {
   const m = await seed({ n: 3, seed: 'three', say: first }), out = await Promise.all(m.uids.map(u => report(u, m).catch(e => e))); assert.ok(out.some(r => r.status === 'counted'), JSON.stringify(out)); for (const u of m.uids) await report(u, m).catch(() => {});
   const got = await Promise.all(m.uids.map(xpOf)); assert.ok(got.every(g => g.p === 1 && g.st === 1), JSON.stringify(got)); assert.deepEqual(got.map(g => g.w), [1, 0, 0]); assert.ok(got[0].xp > got[2].xp && got[2].xp > got[1].xp && got[1].xp >= XP.played, `first, third, second: ${JSON.stringify(got)}`);
-  const o = (await report(m.uids[0], m)).outcome; assert.equal(o.gid, 'borderline'); assert.equal(o.n, 3); assert.equal(o.win, true); assert.deepEqual(o.pbs, []); assert.deepEqual(o.ranks, []);
+  const o = (await report(m.uids[0], m)).outcome; assert.equal(o.gid, 'borderline'); assert.equal(o.n, 3); assert.equal(o.win, true); assert.deepEqual(o.pbs || [], []); assert.deepEqual(o.ranks || [], [], 'no record, no place on a board');      // (the second report reads the stored outcome: the database keeps no empty list)
   const lb = (await val('lb')) || {}; assert.deepEqual(Object.keys(lb).filter(k => /borderline/.test(k)), [], 'NO LEADERBOARD');
 });
 test('a round of ten pays exactly what the full game pays; two players: 95 for the winner, as in every other game', async () => {
