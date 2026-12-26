@@ -2,7 +2,7 @@
 .bl-app { --bl-num: 'Saira Condensed', 'Arial Narrow', var(--font-ui); --bl-h: 62px; --bl-gap: 9px; }
 /* THE COLOURS: none is written in this file. They are the look's (js/games/borderline/look.js#cssOf puts them on the page as --bl-…: the country half's; --bl-b-…: the capital half's). In a capital question
    the capital half's take their names; a button keeps both, one over the other, so one can come up through the other. What shines on a dark half throws a soft shadow on a bright one: --bl-glow */
-.bl-hud.is-gold { --bl-ink: var(--bl-b-ink); --bl-text: var(--bl-b-text); --bl-tag: var(--bl-b-tag); --bl-tag-edge: var(--bl-b-tag-edge); --bl-tag-on: var(--bl-b-tag-on); --bl-tag-on-edge: var(--bl-b-tag-on-edge); --bl-tag-plate: var(--bl-b-tag-plate); --bl-tag-ring: var(--bl-b-tag-ring); --bl-hot: var(--bl-b-hot); --bl-hot-ink: var(--bl-b-hot-ink); --bl-hot-text: var(--bl-b-hot-text); --bl-placed: var(--bl-b-placed); --bl-pick-line: var(--bl-b-pick-line); --bl-name1: var(--bl-b-name1); --bl-name2: var(--bl-b-name2); --bl-cur1: var(--bl-b-cur1); --bl-cur2: var(--bl-b-cur2); --bl-cur-glow: var(--bl-b-cur-glow); --bl-frame: var(--bl-b-frame); --bl-plate: var(--bl-b-plate); --bl-plate-line: var(--bl-b-plate-line); --bl-near: var(--bl-b-near); --bl-near-edge: var(--bl-b-near-edge); }
+.bl-hud.is-gold { --bl-ink: var(--bl-b-ink); --bl-text: var(--bl-b-text); --bl-tag: var(--bl-b-tag); --bl-tag-edge: var(--bl-b-tag-edge); --bl-tag-on: var(--bl-b-tag-on); --bl-tag-on-edge: var(--bl-b-tag-on-edge); --bl-tag-plate: var(--bl-b-tag-plate); --bl-tag-ring: var(--bl-b-tag-ring); --bl-hot: var(--bl-b-hot); --bl-hot-ink: var(--bl-b-hot-ink); --bl-hot-text: var(--bl-b-hot-text); --bl-placed: var(--bl-b-placed); --bl-taken: var(--bl-b-taken); --bl-taken-ink: var(--bl-b-taken-ink); --bl-pick-line: var(--bl-b-pick-line); --bl-name1: var(--bl-b-name1); --bl-name2: var(--bl-b-name2); --bl-cur1: var(--bl-b-cur1); --bl-cur2: var(--bl-b-cur2); --bl-cur-glow: var(--bl-b-cur-glow); --bl-frame: var(--bl-b-frame); --bl-plate: var(--bl-b-plate); --bl-plate-line: var(--bl-b-plate-line); --bl-near: var(--bl-b-near); --bl-near-edge: var(--bl-b-near-edge); }
 .bl-hud, .bl-warm { --bl-glow: var(--bl-hot); --bl-lamp: var(--bl-text); --bl-over: var(--bl-ink); }
 .bl-hud.is-paper { --bl-glow: color-mix(in srgb, var(--bl-text) 55%, transparent); --bl-lamp: color-mix(in srgb, var(--bl-text) 40%, transparent); --bl-over: var(--bl-ink); }
 .bl-tag { --e: var(--bl-tag-edge); --bl-edge: 2px 0 0 var(--e), -2px 0 0 var(--e), 0 2px 0 var(--e), 0 -2px 0 var(--e), 1.5px 1.5px 0 var(--e), -1.5px 1.5px 0 var(--e), 1.5px -1.5px 0 var(--e), -1.5px -1.5px 0 var(--e); }      /* (a clean edge round a letter: no smudge on the block under it) */
@@ -184,6 +184,7 @@ body.bl-day:has(.bl-hud[data-mode='end']) .music-btn, body.bl-day[data-look="day
 .bl-panel.is-last .bl-bar i { background: var(--bl-text); }
 .bl-panel.is-done .bl-num, .bl-panel.is-told .bl-num { color: color-mix(in srgb, var(--bl-text) 72%, transparent); text-shadow: none; }      /* (the answer is being told: lime means RIGHT now, nothing else) */
 .bl-panel.is-done .bl-bar i, .bl-panel.is-told .bl-bar i { background: color-mix(in srgb, var(--bl-text) 60%, transparent); }
+.bl-panel.is-running .bl-num { color: var(--bl-hot-text); text-shadow: 0 0 18px color-mix(in srgb, var(--bl-glow) 50%, transparent); } .bl-panel.is-running .bl-bar i { background: var(--bl-hot); }      /* (a match: you are in, the clock runs on for the others) */
 .bl-both { display: grid; }
 .bl-choices, .bl-names { grid-area: 1 / 1; }
 .bl-names, .is-find .bl-choices { visibility: hidden; }
@@ -294,9 +295,12 @@ body.bl-day:has(.bl-hud[data-mode='end']) .music-btn, body.bl-day[data-look="day
   .bl-app:has(.bl-hud[data-mode='run']) .bl-tab { display: none; } }      /* (the lab's own tab lies over Maine there) */
 
 /* THE WAIT (the daily: its answers come from the server): what was tapped breathes, then a calm line. Nothing jumps, nothing freezes */
-.is-wait .bl-choice.is-pick { background: color-mix(in srgb, var(--bl-text) 24%, var(--bl-btn1)); }
-.is-wait .bl-choice.is-pick::before { background: color-mix(in srgb, var(--bl-text) 24%, var(--bl-b-btn1)); }
-.is-wait .bl-choice.is-pick, .is-wait.is-find .bl-lock { animation: bl-breathe 1.2s ease-in-out infinite; }
+.is-wait.is-find .bl-lock { animation: bl-breathe 1.2s ease-in-out infinite; }
+/* THE PICKED BUTTON IS UNMISTAKABLE (Dec 26: a faint one looked like a frozen game): until the answer is told it is FILLED, at once (its own ::before lies under the letters: no fade there); the frame on it breathes, never the button. A match: from the tap on; elsewhere: while a slow line keeps it waiting */
+:is(.is-match, .is-wait) .bl-choice.is-pick:not(.is-right):not(.is-miss) { color: var(--bl-taken-ink); opacity: 1; }
+:is(.is-match, .is-wait) .bl-choice.is-pick:not(.is-right):not(.is-miss)::before { opacity: 1; transition: none; border-color: var(--bl-taken); background: var(--bl-taken); box-shadow: none; }
+:is(.is-match, .is-wait) .bl-choice.is-pick:not(.is-right):not(.is-miss)::after { content: ''; position: absolute; inset: -1.5px; box-sizing: border-box; border: 2.5px solid var(--bl-text); border-radius: 9px; box-shadow: inset 0 0 0 1.5px var(--bl-ink); pointer-events: none; animation: bl-frame 1.2s ease-in-out infinite; }
+@keyframes bl-frame { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 @keyframes bl-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
 .bl-panel.is-note .bl-q-s { opacity: 1; }
 .bl-panel.is-note.is-done:not(.is-told) .bl-q-s { color: var(--bl-text); }
@@ -361,6 +365,7 @@ body.bl-day .music-btn svg, body.bl-day .music-btn .nd-cic .t, body.bl-day .musi
 .bl-pick-tag::after { content: ''; position: absolute; box-sizing: border-box; left: 0; right: 0; bottom: 0; height: 4px; border-top: 1px solid var(--bg-0); background: var(--c, var(--text)); }
 .bl-picks .bl-pick-tag { opacity: 0; transform: translateY(9px); transition: opacity 0.15s ease; }
 .bl-picks.is-up .bl-pick-tag { opacity: 1; transform: none; transition: opacity 0.18s ease var(--wait, 0ms), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1) var(--wait, 0ms); }
+.bl-picks:has(.is-kept) { z-index: 1; } .bl-picks .bl-pick-tag.is-kept { opacity: 1; transform: none; transition: none; }      /* (your own: it stands there since your tap) */
 .bl-stands { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; } .bl-stands.is-on { opacity: 1; }
 .bl-stand { position: absolute; left: 0; top: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
 .bl-stand-line { position: absolute; left: 0; top: -1px; height: 2px; transform-origin: 0 50%; background: var(--bl-text); box-shadow: 0 0 0 1px var(--bl-ink); }
@@ -420,4 +425,4 @@ body .bl-app:has(.bl-hud[data-mode='open']) .bl-tab { top: calc(env(safe-area-in
 .bl-sw.is-on .bl-sw-m { background: var(--bl-hot); border-color: var(--bl-hot); }
 .bl-credits { margin: 14px 0 0; font: 500 13px/1.45 var(--font-ui); color: var(--bl-text); }
 .bl-fps { position: absolute; z-index: 7; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 66px); padding: 7px 9px; border-radius: 6px; background: color-mix(in srgb, var(--bl-ink) 82%, transparent); color: var(--bl-text); font: 700 12px/1.4 var(--font-mono); white-space: pre; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .bl-stage .bl-title, .bl-stage.is-seen .bl-hud .bl-title * { animation: none !important; } .bl-t-pulse { opacity: 1; } .bl-hud:not([data-mode='open']) .bl-t-up, .bl-hud:not([data-mode='open']) .bl-t-lo { transform: none; } .bl-tag.is-on > span, .bl-tag .bl-pin { animation-duration: 0.15s; animation-name: bl-in; } .bl-panel, .bl-open, .bl-end { transition-duration: 0.15s; } @keyframes bl-in { from { opacity: 0; } to { opacity: 1; } } }
+@media (prefers-reduced-motion: reduce) { :is(.is-match, .is-wait) .bl-choice.is-pick::after { animation: none !important; } .bl-stage .bl-title, .bl-stage.is-seen .bl-hud .bl-title * { animation: none !important; } .bl-t-pulse { opacity: 1; } .bl-hud:not([data-mode='open']) .bl-t-up, .bl-hud:not([data-mode='open']) .bl-t-lo { transform: none; } .bl-tag.is-on > span, .bl-tag .bl-pin { animation-duration: 0.15s; animation-name: bl-in; } .bl-panel, .bl-open, .bl-end { transition-duration: 0.15s; } @keyframes bl-in { from { opacity: 0; } to { opacity: 1; } } }

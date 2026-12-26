@@ -476,7 +476,7 @@ export function createStage(app, o = {}) {
     show.glowing = Math.max(ch.fill.v, ch.burst.v) * clamp(ch.lift.v); show.hollow = ch.fill.v > 0.02 || ch.burst.v > 0 ? 0 : 1; show.slide = P === 'open' ? 0 : 0.1 * smooth(near);
     for (const k in sees) sees[k] = ch[`see_${k}`].v; if (A && ((usaOn && P !== 'end') || show.flat > 0)) { A.frame(run, t, show); show.usa = { ...A.look, flat: show.flat, ne: ch.ne.v, close: A.close, open: A.open, eight: A.eight, sees, pane: ['fask', 'find', 'fheld', 'show', 'gold'].includes(P) && (way_ || LK === 1) ? paneOf(A.pane || A.L.frame) : null, burst: ch.burst.v, race: ch.race.v, kick: ch.kick.v, soft }; } else show.usa = null; if (!show.usa) show.flat = 0;
     snd.frame(run, t, show); if (names && names.job && !usaOn && ['ask', 'q', 'held', 'tell'].includes(P)) think(P === 'tell' ? 1e9 : 2); hud.nearBy(ch.names.v);
-    if (mute) return; G.frame(pose, show); if ((['q', 'ask', 'find', 'fask'].includes(P) && !run.free) || (live && !run.told && (P === 'held' || P === 'fheld'))) hud.clock(run, t);
+    if (mute) return; G.frame(pose, show); if ((['q', 'ask', 'find', 'fask'].includes(P) && !run.free) || (live && !run.told && (P === 'held' || P === 'fheld'))) hud.clock(run, t); if (live) hud.runs(!run.told && ((P === 'held' && !run.late && run.pick >= 0) || (P === 'fheld' && !run.find.late)));
     labels();
   }
   /** the box's frame as the picture's own window (−1 … 1), half a line inside it */

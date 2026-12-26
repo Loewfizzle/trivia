@@ -9,11 +9,11 @@ import { FIND_AT, unpackPut } from './logic.js';
 /** THE SIZES (pt; a button at 375 has 164 inside): a tag's height, the gap, two letters' width, with seven or eight on one button, a name's own room, the most that stands on one button, how many side by side on a state */
 export const TAG = Object.freeze({ h: 17, gap: 2, w: 22, small: 18, air: 6, most: 162, row: 4 });
 /** WHEN (ms after the answer is told): the first tag, each further one, how long one rises, the text's own move just before · a state's: after it is told, before the next one */
-export const WHEN = Object.freeze({ up: 400, each: 50, rise: 180, text: 150, state: 250, off: 150 });
+export const WHEN = Object.freeze({ up: 400, each: 50, rise: 180, text: 150, state: 250, off: 150, own: 100, slide: 180 });
 /** the button's text while tags stand: one line, the biggest and the smallest it may be */
 export const TEXT = Object.freeze({ big: 22, least: 15 });
 
-const firstName = n => String(n || '').trim().split(/\s+/)[0].toLocaleUpperCase('en');
+const none = Object.freeze({}), firstName = n => String(n || '').trim().split(/\s+/)[0].toLocaleUpperCase('en');
 /** NAMES OR LETTERS, decided once a match: up to four players whose first names would all fit on ONE button have them; everybody else two letters. `line` = [{ uid, name, short }] in the squares' order, `wide(text)` = its width at 13 pt → { names, of: { uid: word } } */
 export function wordsOf(line, me, wide) {
   const full = line.map(p => (p.uid === me ? 'YOU' : firstName(p.name))), fits = line.length <= 4 && full.every(Boolean) && new Set(full).size === full.length && full.reduce((a, w) => a + nameWide(w, wide), 0) + TAG.gap * (full.length - 1) <= TAG.most;
@@ -82,23 +82,32 @@ export function createPicks(stage, line, me, calm = false) {
   const pen = document.createElement('canvas').getContext('2d'), size = new Map(); let face = '', words = null, set = '', up = 0, left = 0, state = -1, placed = '', shown = false, rested = true;
   const wide = (w, px = 13, em = 0) => { const id = `${px} ${w}`; if (!size.has(id)) { face ||= getComputedStyle(layers[0]).fontFamily; pen.font = `${px === 13 ? 800 : 700} ${px}px ${face}`; size.set(id, pen.measureText(w).width + em * px * w.length); } return size.get(id); };
   const word = () => (words ||= wordsOf(line, me, wide)), room = () => { const v = stage.view(), low = v.h <= 740; return { w: (Math.min(v.w, 560) - 32 - (low ? 8 : 9)) / 2 - 3, h: low ? 52 : 62 }; };
-  function clear() { set = ''; up = 0; layers.forEach(l => { l.classList.remove('is-up'); l.replaceChildren(); }); texts.forEach(t => { t.classList.remove('is-high'); t.style.fontSize = t.style.transform = ''; }); }
+  let own = -1, seen = '';      // (the button that carries this player's own tag, from the tap on · the question it was put there for)
+  function clear(but = -1) { set = ''; up = 0; if (own !== but) { own = -1; seen = ''; } layers.forEach((l, i) => { l.classList.remove('is-up'); if (i !== but) l.replaceChildren(); }); texts.forEach((t, i) => { if (i === but) return; t.classList.remove('is-high'); t.style.fontSize = t.style.transform = ''; }); }
+  /** YOUR OWN PICK, AT ONCE: the button gives a little and is back by 120 ms (100 + the frame it begins in), its text has moved up in one line, the YOU tag stands under it (the fill: borderline.css) */
+  function take(i) {
+    const p = mine.get(me), W = word(); own = i; p.el.textContent = W.of[me]; p.el.classList.remove('is-small'); p.el.classList.add('is-kept'); p.el.style.width = `${tagWide(W.of[me], 1, W.names, wide)}px`; layers[i].replaceChildren(p.el); lift(i, WHEN.own); if (calm || !btns[i].animate) return;
+    btns[i].animate([{ transform: 'none' }, { transform: 'scale(0.97)' }, { transform: 'none' }], { duration: WHEN.own, easing: 'ease-out' }); p.el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: WHEN.own, easing: 'ease-out' });
+  }
+  /** the answer is told: the own tag goes from the button's middle to its place among the others (`l` = who stands on it) and is there before the first of them rises */
+  function slide(l) { const W = word(), el = mine.get(me).el, ws = l.map(u => tagWide(W.of[u], l.length, W.names, wide)), at = l.indexOf(me), dx = (ws.reduce((a, w) => a + w, 0) + TAG.gap * (l.length - 1)) / 2 - ws.slice(0, at).reduce((a, w) => a + w + TAG.gap, 0) - ws[at] / 2; if (Math.abs(dx) > 0.5 && !calm && el.animate) el.animate([{ transform: `translateX(${dx.toFixed(1)}px)` }, { transform: 'none' }], { duration: WHEN.slide, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' }); }
   /** the reveal of a name or a capital: whose tag stands on which button (written while the answer is told, seen a moment later) */
   function write(res) {
     const on = onButtons(res, line), W = word(); let n = 0; const turn = Object.fromEntries(line.filter(p => on.some(l => l.includes(p.uid))).map(p => [p.uid, n++]));
-    layers.forEach((l, i) => l.replaceChildren(...on[i].map(u => { const p = mine.get(u), w = W.of[u]; p.el.textContent = w; p.el.classList.toggle('is-small', !W.names && on[i].length > 6); p.el.style.width = `${tagWide(w, on[i].length, W.names, wide)}px`; p.el.style.setProperty('--wait', `${turn[u] * WHEN.each}ms`); return p.el; })));
+    layers.forEach((l, i) => l.replaceChildren(...on[i].map(u => { const p = mine.get(u), w = W.of[u]; p.el.textContent = w; if (own !== i) p.el.classList.remove('is-kept'); p.el.classList.toggle('is-small', !W.names && on[i].length > 6); p.el.style.width = `${tagWide(w, on[i].length, W.names, wide)}px`; p.el.style.setProperty('--wait', `${turn[u] * WHEN.each}ms`); return p.el; })));
   }
-  /** the text of a button that carries tags moves up: in one line, over them */
-  function lift(r) {
+  /** the text of a button that carries tags moves up: in one line, over them (`only`: that button's; else every one's but the own, which has it already) */
+  function lift(only = -1, ms = WHEN.text) {
     const q = room(), W = q.w - 6; layers.forEach((l, i) => {
-      if (!l.firstChild) return; const t = texts[i], say = t.textContent, w22 = wide(say, TEXT.big, 0.015), px = textSize(w22, W), was = btns[i].classList.contains('is-long') ? 22 : 25, one = wide(say, was, 0.015) <= q.w - 13, to = `translateY(${(textMiddle(q.h) - q.h / 2).toFixed(1)}px)`;
-      t.classList.add('is-high'); t.style.fontSize = `${px}px`; t.style.transform = to; if (!calm && t.animate) t.animate([{ transform: `translateY(0) scale(${one ? (was / px).toFixed(3) : 1})` }, { transform: to }], { duration: WHEN.text, easing: 'ease-out' });
+      if (!l.firstChild || (only >= 0 ? i !== only : i === own)) return; const t = texts[i], say = t.textContent, w22 = wide(say, TEXT.big, 0.015), px = textSize(w22, W), was = btns[i].classList.contains('is-long') ? 22 : 25, one = wide(say, was, 0.015) <= q.w - 13, to = `translateY(${(textMiddle(q.h) - q.h / 2).toFixed(1)}px)`;
+      t.classList.add('is-high'); t.style.fontSize = `${px}px`; t.style.transform = to; if (!calm && t.animate) t.animate([{ transform: `translateY(0) scale(${one ? (was / px).toFixed(3) : 1})` }, { transform: to }], { duration: ms, easing: 'ease-out' });
     });
   }
   function buttons(game, r, t) {
     const k = stepOf(r), id = `${game.matchId} ${k}`, on = r.phase === 'tell' && game.res && game.res[k];
-    if (on) { left = 0; if (set !== id) { clear(); set = id; write(game.res[k]); } const d = t - r.at; if (up < 1 && d >= WHEN.up - WHEN.text) { up = 1; lift(r); } if (up < 2 && d >= WHEN.up) { up = 2; layers.forEach(l => l.classList.add('is-up')); } return; }
-    if (!set) return; if (!['turn', 'spin', 'hop', 'home'].includes(r.phase)) { clear(); return; } if (!left) { left = t; layers.forEach(l => l.classList.remove('is-up')); } else if (t - left > 240 || t < left) clear();      // (the words fade first: hud.js#between)
+    if (r.phase === 'held' && me && r.pick >= 0 && !r.late) { if (seen !== id) { clear(); seen = id; take(r.pick); } return; }
+    if (on) { left = 0; if (set !== id) { const keep = own >= 0 && seen === id && (game.res[k][me] || none).a === own ? own : -1; clear(keep); set = id; write(game.res[k]); if (keep >= 0) slide(onButtons(game.res[k], line)[keep]); } const d = t - r.at; if (up < 1 && d >= WHEN.up - WHEN.text) { up = 1; lift(); } if (up < 2 && d >= WHEN.up) { up = 2; layers.forEach(l => l.classList.add('is-up')); } return; }
+    if (!set && own < 0) return; if (!['turn', 'spin', 'hop', 'home'].includes(r.phase)) { clear(); return; } if (!left) { left = t; layers.forEach(l => l.classList.remove('is-up')); } else if (t - left > 240 || t < left) clear();      // (the words fade first: hud.js#between)
   }
   // ---- THE FIVE STATES
   const hide = () => { if (shown) { shown = false; ground.classList.remove('is-on'); } };

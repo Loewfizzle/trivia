@@ -38,7 +38,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   // (THE NORTHEAST'S BOX: its little place on the big map · its frame, four lines that only ever move + stretch · the mark that says it opens · the X that shuts it)
   const little = h('div.bl-little', { 'aria-hidden': 'true' }), lines = ['t', 'r', 'b', 'l'].map(k => h(`i.bl-line.is-${k}`, { 'aria-hidden': 'true' })), grow = h('i.bl-grow', { 'aria-hidden': 'true', [HTML]: GROW_ }), shut = h('button.bl-shut', { type: 'button', 'aria-label': 'Close the Northeast', onclick: tap(onShut), [HTML]: SHUT_ }); over.append(little, ...lines, grow, shut);
   const shade = h('div.bl-shade'), low = h('div.bl-shade.is-low'), el = h('div.bl-hud', shade, low, h('div.bl-scrim'), over, ring, map, head, where, panel, title, end, said);
-  const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false, ringAt = '';
+  const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false, going = false, ringAt = '';
   const mark = (x, v, now) => { set(x, 'is-right', v === true); set(x, 'is-miss', v === false); set(x, 'is-now', now); };
   return {
     el, panel, head, tags, tagsBox: map, last, open: title, start: go,
@@ -47,12 +47,14 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     /** every look the reveals will need, drawn once where nobody sees it (a browser prepares its shadows, dashes + dimming at their first drawing: 150 ms in the middle of a reveal) */
     warm() {
       const w = h('div.bl-warm', { 'aria-hidden': 'true', inert: '' }), looks = (p, sel, list) => p.querySelectorAll(sel).forEach((x, i) => { const s = x.querySelector('span'); if (s) s.textContent = 'ABC'; x.classList.add(list[i % list.length]); });
-      const p = panel.cloneNode(true), n = panel.cloneNode(true); p.classList.add('is-on', 'is-done', 'is-last'); looks(p, '.bl-choice', ['is-right', 'is-miss', 'is-pick', 'is-long']); n.classList.add('is-on', 'is-find'); looks(n, '.bl-name', ['is-cur', 'is-put', 'is-right', 'is-miss', 'is-long']); n.querySelector('.bl-lock').disabled = false;
+      const p = panel.cloneNode(true), n = panel.cloneNode(true); p.classList.add('is-on', 'is-done', 'is-last'); looks(p, '.bl-choice', ['is-right', 'is-miss', 'is-pick', 'is-long']); p.classList.add('is-wait'); n.classList.add('is-on', 'is-find'); looks(n, '.bl-name', ['is-cur', 'is-put', 'is-right', 'is-miss', 'is-long']); n.querySelector('.bl-lock').disabled = false;
       const t = ['name', 'pick', 'city', 'wrong', 's0', 's1'].map((k, i) => { const c = tags[k].el.cloneNode(true); c.classList.add('is-on'); set(c, 'is-here', k === 'city'); c.querySelector('b').textContent = 'ABC'; c.querySelector('small').textContent = 'abc'; c.style.transform = `translate(${90 + (i % 2) * 180}px, ${200 + i * 60}px)`; return c; });
       const m = marks.cloneNode(true), e = end.cloneNode(true); e.querySelectorAll('.bl-box').forEach((x, i) => x.classList.add(['is-right', 'is-miss'][i % 2])); m.querySelectorAll('i').forEach((x, i) => x.classList.add(['is-right', 'is-miss', 'is-now'][i % 3])); e.classList.add('is-warm-look'); w.append(p, n, ...t, e, h('header.bl-head', m)); return w;
     },
     /** THE WAIT (a run judged elsewhere): the answer is on its way: what was tapped breathes · one calm line (null: away), where the eye is · `still`: only seen (a screen reader keeps "Right" or "Missed") */
     waits(on) { if (on !== waits) { waits = on; set(panel, 'is-wait', on); } },
+    /** A MATCH: you are in, the others still think: the clock's number and bar run on in full colour until the answer is told */
+    runs(on) { if (on !== going) { going = on; set(panel, 'is-running', on); } },
     note(words, still = false) {
       if (words === noted) return; if (noted == null) { inAsk = panel.classList.contains('is-on'); kept = small.textContent; } noted = words;
       if (inAsk) { if (words || !panel.classList.contains('is-between')) small.textContent = words ?? kept; } else { if (words) where.textContent = words; set(where, 'is-on', !!words); set(where, 'is-note', !!words); } set(panel, 'is-note', !!words && inAsk); if (words && !still) said.textContent = words;      // (between two questions the words are fading: the line goes with them)

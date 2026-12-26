@@ -3,8 +3,9 @@
 // A half: PAPER 1 = a bright one (light does not show on it: what shines elsewhere is laid on as ink, the block throws a real shadow) · the picture: sky neb1 neb2 (the sky's three
 // colours) sea land dots edge air line lights crest lit rim hollow (the outline of a missed one) shade bevel foot star1 star2 · what things MEAN: hot (this one, right), placed, pick (the wrong one) · the page: ink text
 // CASINO = the three bright colours the countries flash in while the globe turns: the look's own, never the answer's. The third one flashes in the storm only: the single jumps before the slam keep to the first two, the farthest from the answer.
-// tag tagEdge tagOn tagOnEdge tagPlate tagRing (a name that stands on the answer's colour) hotInk hotText btn1 btn2 btnLine shine name1 name2 cur1 cur2 curGlow frame plate plateLine near nearEdge shade1 shade2 scrim.
+// tag tagEdge tagOn tagOnEdge tagPlate tagRing (a name that stands on the answer's colour) hotInk hotText btn1 btn2 btnLine shine taken takenInk (the picked button while it waits + its letters: from `placed`) name1 name2 cur1 cur2 curGlow frame plate plateLine near nearEdge shade1 shade2 scrim.
 import { BORDERLINE_SWITCH } from '../../core/alt-pairs.js';
+import { contrast } from './ink.js';
 
 const c = h => (typeof h === 'string' ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) : h), x = (h, k) => c(h).map(v => v * k);
 export const rgb = c;
@@ -16,7 +17,7 @@ export const alpha = (h, a) => `rgba(${c(h).map(v => Math.round(v * 255)).join('
 /** the names of what a look may be made of (their number = the shaders' own switch) */
 export const SURF = Object.freeze(['dots', 'veil', 'grid', 'bare', 'hatch', 'facets']), SKY = Object.freeze(['clouds', 'aurora', 'floor', 'none', 'dawn', 'shards']);
 const PIC = ['sky', 'neb1', 'neb2', 'sea', 'land', 'dots', 'edge', 'air', 'line', 'lights', 'crest', 'lit', 'rim', 'hollow', 'shade', 'bevel', 'foot', 'star1', 'star2', 'hot', 'placed', 'pick'];
-const PAGE = ['ink', 'text', 'tag', 'tagEdge', 'tagOn', 'tagOnEdge', 'tagPlate', 'tagRing', 'hot', 'hotInk', 'hotText', 'placed', 'pickLine', 'btn1', 'btn2', 'btnLine', 'shine', 'name1', 'name2', 'cur1', 'cur2', 'curGlow', 'frame', 'plate', 'plateLine', 'near', 'nearEdge', 'shade1', 'shade2', 'scrim'];
+const PAGE = ['ink', 'text', 'tag', 'tagEdge', 'tagOn', 'tagOnEdge', 'tagPlate', 'tagRing', 'hot', 'hotInk', 'hotText', 'placed', 'taken', 'takenInk', 'pickLine', 'btn1', 'btn2', 'btnLine', 'shine', 'name1', 'name2', 'cur1', 'cur2', 'curGlow', 'frame', 'plate', 'plateLine', 'near', 'nearEdge', 'shade1', 'shade2', 'scrim'];
 /** the title: the two words, and THE BORDER between them: `line` = at rest, `head` = the spark that runs along it, `trail` = its glow + its tail, `core` = the thin light in it (in the tail on a dark look only: on a bright one it would thin the colour out) */
 export const TITLE = ['up1', 'up2', 'upWall', 'low1', 'low2', 'lowEdge', 'lowWall', 'line', 'head', 'trail', 'core', 'halo1', 'halo2'];
 const NONE = '#000000', WHITE = '#ffffff';
@@ -24,7 +25,7 @@ const NONE = '#000000', WHITE = '#ffffff';
 const half = o => {
   const h = { paper: 0, stars: 0, neb1: NONE, neb2: NONE, dots: o.land, lights: NONE, crest: o.lit || WHITE, lit: WHITE, rim: WHITE, shade: NONE, bevel: NONE, foot: NONE, star1: WHITE, star2: WHITE, text: WHITE, hotText: o.hot, shine: alpha(WHITE, 0.3), ...o };
   h.hollow ||= h.paper ? h.text : h.rim; h.tag ||= h.text; h.tagPlate ||= 'transparent'; h.tagRing ||= 'transparent'; h.tagEdge ||= h.ink; h.tagOn ||= h.tag; h.tagOnEdge ||= h.tagEdge; h.pickLine ||= h.pick; h.name1 ||= h.btn1; h.name2 ||= h.btn2; h.cur1 ||= h.btn1; h.cur2 ||= h.btn1; h.curGlow ||= alpha(h.text, 0.45); h.frame ||= alpha(h.line, 0.85); h.plate ||= h.btn2; h.plateLine ||= h.text; h.near ||= h.text; h.nearEdge ||= h.tagEdge;
-  h.btnLine ||= alpha(h.line, 0.6); h.scrim ||= h.ink; h.shade1 ||= alpha(h.ink, h.paper ? 0.74 : 0.64); h.shade2 ||= alpha(h.ink, 0.96); return Object.freeze(h);
+  h.taken ||= h.placed; h.takenInk ||= contrast(h.hotInk, h.taken) >= contrast(h.text, h.taken) ? h.hotInk : h.text; h.btnLine ||= alpha(h.line, 0.6); h.scrim ||= h.ink; h.shade1 ||= alpha(h.ink, h.paper ? 0.74 : 0.64); h.shade2 ||= alpha(h.ink, 0.96); return Object.freeze(h);
 };
 /** `how`: surf + sky (their names) · relief, dotty, table = how strongly the hills, the surface's own drawing, the table's grid show · gloss = a hard light on the block's top · even = how flat its top is lit · wall = how light its walls are · under = the country half's shade stays under the capital half's · won = STUDY: a won country is the answer's colour itself, this bright (0: mixed with its land, study-map.js#WON: on these three that was mud) */
 const look = (id, name, casino, how, a, b, title) => Object.freeze({ casino: Object.freeze(casino), id, name, surf: 'dots', sky: 'clouds', relief: 1, dotty: 1, table: 1, gloss: 0, even: 0, wall: 1, under: 0, won: 0, ...how, a: half(a), b: half(b), title: Object.freeze(title) });
@@ -49,7 +50,7 @@ export const CANDY = look('candy', 'CANDY', ['#00d8ff', '#3dff8a', '#ff8a1f'], {
   { up1: WHITE, up2: '#ffd6f2', upWall: '#c01a8a', low1: '#fffb8a', low2: '#ffe600', lowEdge: '#ffffe6', lowWall: '#a88600', line: '#ff3fb4', head: WHITE, trail: '#ff3fb4', core: WHITE, halo1: '#ff2f9e', halo2: '#ffd400' });
 
 // ---- 4 · BLACKOUT: pure black, thin white borders, bare land, nothing in the sky → electric blue borders
-const BARE = { tagOn: NONE, tagOnEdge: 'transparent', tagPlate: WHITE, tagRing: NONE, sky: NONE, sea: NONE, dots: NONE, hot: WHITE, placed: '#7c7c7c', pick: WHITE, ink: NONE, hotInk: NONE };
+const BARE = { tagOn: NONE, tagOnEdge: 'transparent', tagPlate: WHITE, tagRing: NONE, sky: NONE, sea: NONE, dots: NONE, hot: WHITE, placed: '#7c7c7c', taken: '#b4b4b4', pick: WHITE, ink: NONE, hotInk: NONE };
 export const BLACKOUT = look('blackout', 'BLACKOUT', ['#1f6bff', '#00dcff', '#d43cff'], { surf: 'bare', sky: 'none', relief: 0, even: 1, table: 0, dotty: 0, wall: 0.8 },
   { ...BARE, land: '#141414', edge: '#262626', air: '#4c4c4c', line: '#c6c6c6', btn1: '#1c1c1c', btn2: '#0e0e0e', btnLine: 'rgba(255, 255, 255, 0.62)', cur1: '#4a4a4a', cur2: '#333333', near: '#cfcfcf' },
   { ...BARE, land: '#030a1a', edge: '#0b2f80', air: '#0f3fb0', line: '#2f7bff', btn1: '#0c2c6c', btn2: '#071a44', btnLine: 'rgba(79, 143, 255, 0.95)', near: '#c4d8ff' },
