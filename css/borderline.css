@@ -297,6 +297,7 @@ body.bl-day:has(.bl-hud[data-mode='end']) .music-btn, body.bl-day[data-look="day
 
 /* SHORT PHONES (375 × 667) */
 @media (max-height: 740px) { .bl-app { --bl-h: 52px; --bl-gap: 8px; } .bl-panel { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); } .bl-q h2 { font-size: 24px; } .bl-num { font-size: 46px; } .bl-bar { margin: 10px 2px 11px; } .bl-tag.is-state > span { font-size: 15.5px; } .bl-name.is-put span { transform: translateY(-3px); } .bl-name span { font-size: 18px; line-height: 0.94; } .bl-name.is-long span { font-size: 16px; } .bl-name i { bottom: 3px; }
+  .bl-list-in { gap: 8px; } .bl-pickrows { gap: 4px; }      /* (seven rows of 44: the words under them stay clear of START) */
   .bl-app:has(.bl-hud[data-mode='run']) .bl-tab { display: none; } }      /* (the lab's own tab lies over Maine there) */
 
 /* THE WAIT (the daily: its answers come from the server): what was tapped breathes, then a calm line. Nothing jumps, nothing freezes */

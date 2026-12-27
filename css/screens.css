@@ -175,8 +175,12 @@
 .opt-row[aria-checked='true'] .opt-dot { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 45%, transparent 50%); }
 .opt-label { font-family: var(--font-ui); font-weight: 700; font-size: 15px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text); }
 .opt-sub { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; color: var(--text-dim); }
-/* BORDERLINE's list (OPTIONS 1): six rows of one line, all of them seen at once on the smallest phone, INITIATE still on the page */
-.sh.options[data-theme='borderline'] .opt-list { max-height: none; gap: 5px; }
+/* BORDERLINE's list (OPTIONS 1; seven rows since THE 50 STATES): rows of one line, INITIATE always on the page: where the sheet is too tall for the phone the rows alone scroll */
+.sh.options[data-theme='borderline'] .sh-body > * { flex: none; }
+.sh.options[data-theme='borderline'] .sh-body > .field { flex: 0 1 auto; min-height: 160px; }
+.sh.options[data-theme='borderline'] .opt-list { max-height: none; min-height: 0; gap: 5px; overscroll-behavior: contain; }
+.sh.options[data-theme='borderline'] .opt-list > * { flex: none; }
+@media (max-height: 740px) { .sh.options[data-theme='borderline'] .sh-body { gap: 8px; } }
 .sh.options[data-theme='borderline'] .opt-row { grid-template-columns: 18px 1fr auto; grid-template-rows: auto; min-height: 44px; padding: 4px 12px; border-radius: 9px; }
 .sh.options[data-theme='borderline'] .opt-dot { grid-row: auto; }
 .sh.options[data-theme='borderline'] .opt-label { font-size: 17px; letter-spacing: 0.02em; white-space: nowrap; }

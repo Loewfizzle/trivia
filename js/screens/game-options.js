@@ -122,5 +122,6 @@ export function openGameOptions(g, { meta = null, onClose = null } = {}) {
       startBtn,
       h('button.btn.btn-text.btn-block', { type: 'button', onclick: close }, 'CANCEL')] });
   renderEst();
+  for (const l of sheet.el.querySelectorAll('.opt-list')) { const c = l.querySelector('[aria-checked="true"]'); if (c && l.scrollHeight > l.clientHeight) l.scrollTop = c.offsetTop - l.offsetTop - l.clientHeight + c.offsetHeight + 4; }   // (a list that scrolls opens on what was picked last)
   return { close, el: sheet.el };
 }

@@ -51,9 +51,9 @@ export function limits(L, usa, lines, V) {
   const size = d => { const B = boxAt(from(d)); return [B[1] - B[0], B[3] - B[2]]; }, fits = (d, r) => { const [a, b] = size(d); return a <= F.w - 2 * r && b <= F.h - 2 * r; };
   const near = (a, b, r) => { if (fits(a, r)) return a; for (let i = 0; i < 14; i++) { const d = (a + b) / 2; if (fits(d, r)) b = d; else a = d; } return b; }, least = near(start.dist * NEAR, start.dist, RIM), tight = near(least * 0.7, least, RIM_FAR);
   const seen = p => { const o = at(L, p), a = unproject(o, F.x, F.y), b = unproject(o, F.x + F.w, F.y), c = unproject(o, F.x, F.y + F.h), d = unproject(o, F.x + F.w, F.y + F.h); return [min(a[0], c[0]), max(b[0], d[0]), min(c[1], d[1]), max(a[1], b[1])]; }, W = seen(whole);
-  /** the nearest allowed pose from the same distance: first what the page shows, then the state on it (`r`: how near the rim it may come) */
-  function hold(p, r = RIM) {
-    let q = p; const home = seen(start), u = 1 - out(p.dist), S = seen(q), R = [min(W[0], lerp(W[0], home[0], u)), max(W[1], lerp(W[1], home[1], u)), min(W[2], lerp(W[2], home[2], u)), max(W[3], lerp(W[3], home[3], u))];
+  /** the nearest allowed pose from the same distance: first what the page shows, then the state on it (`rim`: how near the edge it may come; at the very end of the way out as near as the whole map has it) */
+  function hold(p, rim = RIM) {
+    let q = p; const home = seen(start), u = 1 - out(p.dist), r = deep ? lerp(0, rim, min(1, u * 4)) : rim, S = seen(q), R = [min(W[0], lerp(W[0], home[0], u)), max(W[1], lerp(W[1], home[1], u)), min(W[2], lerp(W[2], home[2], u)), max(W[3], lerp(W[3], home[3], u))];
     const put_ = (a, b, lo, hi) => (b - a >= hi - lo ? (lo + hi - a - b) / 2 : a < lo ? lo - a : b > hi ? hi - b : 0), dx = put_(S[0], S[1], R[0], R[1]), dy = put_(S[2], S[3], R[2], R[3]); if (dx || dy) q = { ...q, px: q.px + dx, py: q.py + dy };
     for (let i = 0; i < 4; i++) { const B = boxAt(q), x = put_(-B[1], -B[0], -(F.x + F.w - r), -(F.x + r)), y = put_(-B[3], -B[2], -(F.y + F.h - r), -(F.y + r)); if (abs(x) + abs(y) < 0.05) break; q = moved(at(L, q), -x, -y).pose; } return q;
   }
@@ -64,21 +64,21 @@ export function place(L, p, g, x, y) { const a = unproject(at(L, p), x, y); retu
 
 /** THE LIGHT: it jumps over any of the fifty (never the one it lands on, at most one of the eight small ones, far enough to be a jump) and slows down; `ms` = from its first moment to its landing → [{ key, at }]. The same on every phone of a match */
 export const JUMPS = 7;
-export function jumps(usa, L, goal, seed, ms) {
-  const r = rng(`light ${seed} ${goal}`), keys = Object.keys(usa.states), spot = k => onTable(L.put[usa.states[k].sheet], usa.states[k].label), out = [], when = gaps(JUMPS, ms, 1.2, 1.35); let small = 0;
-  while (out.length < JUMPS) { const k = keys[Math.floor(r() * keys.length)], was = out.at(-1), a = spot(k), far = q => hypot(a[0] - q[0], a[1] - q[1]); if (k === goal || out.some(o => o.key === k) || (usa.states[k].ne && small) || (was && far(spot(was.key)) < 0.12) || (out.length === JUMPS - 1 && far(spot(goal)) < 0.12)) continue; if (usa.states[k].ne) small++; out.push({ key: k, at: when[out.length] }); }
+export function jumps(usa, goal, seed, ms) {
+  const r = rng(`light ${seed} ${goal}`), keys = Object.keys(usa.states), out = [], when = gaps(JUMPS, ms, 1.2, 1.35); let small = 0;
+  while (out.length < JUMPS) { const k = keys[Math.floor(r() * keys.length)], was = out.at(-1), near = q => usa.states[q].sheet === usa.states[k].sheet && hypot(usa.states[k].label[0] - usa.states[q].label[0], usa.states[k].label[1] - usa.states[q].label[1]) < 0.12; if (k === goal || out.some(o => o.key === k) || (usa.states[k].ne && small) || (was && near(was.key)) || (out.length === JUMPS - 1 && near(goal))) continue; if (usa.states[k].ne) small++; out.push({ key: k, at: when[out.length] }); }
   return out;
 }
 
 /** THE END: all of America where the globe stands, between the header (`top`) and the number (`bottom`): the whole table, smaller → a layout, with `F` = where the Northeast's frame stands in it */
 export function endView(L, usa, top, bottom) {
   const all = ['main', 'ak', 'hi', 'ne'].flatMap(s => usa.sheets[s].frame.map(p => onTable(L.put[s], p))), page = o => boxOf(all.map(q => project(o, q))), mid = [L.pose.px, L.pose.py], c = [L.w / 2, (top + bottom) / 2]; let k = 1, o = over(L, mid, { pt: L.pt, tilt: LEAN, at: c });
-  for (let i = 0; i < 6; i++) { const B = page(o); k *= min((L.w - 16) / (B[1] - B[0]), (bottom - top) / (B[3] - B[2])); o = over(L, mid, { pt: L.pt * k, tilt: LEAN, at: c }); const C = page(o); o = moved(o, L.w / 2 - (C[0] + C[1]) / 2, (top + bottom) / 2 - (C[2] + C[3]) / 2); }
+  for (let i = 0; i < 6; i++) { const B = page(o); k *= min((L.w - 16) / (B[1] - B[0]), (bottom - top) / (B[3] - B[2])); o = over(L, mid, { pt: L.pt * k, tilt: LEAN, at: c }); for (let j = 0; j < 4; j++) { const C = page(o); o = moved(o, L.w / 2 - (C[0] + C[1]) / 2, (top + bottom) / 2 - (C[2] + C[3]) / 2); } }
   const [x0, y0, x1, y1] = L.pane, P = boxOf([[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(q => project(o, q))); return Object.assign(o, { F: { x: P[0], y: P[2], w: P[1] - P[0], h: P[3] - P[2] } });
 }
 /**
- * WHERE THE STATE'S OWN NAME STANDS at its reveal: on it as long as more than half of it can still be seen, else right beside it, over the sea rather than over a neighbour; whole on the free page (in the box: whole in its frame). `g` = pick-spot.js#createGround Â·
- * `sizes` = [{ px, w, h }], the biggest first: the first that finds a good place â†’ { x, y, px, w, h, on: does it stand on its state }
+ * WHERE THE STATE'S OWN NAME STANDS at its reveal: on it as long as more than half of it can still be seen, else right beside it, over the sea rather than over a neighbour; whole on the free page (in the box: whole in its frame). `g` = pick-spot.js#createGround ·
+ * `sizes` = [{ px, w, h }], the biggest first: the first that finds a good place → { x, y, px, w, h, on: does it stand on its state }
  */
 export function nameSpot({ g, key, label, sizes, bounds, shut = [] }) {
   const mine = g.sums([g.cells(key, true)]), land = g.land(), all = [...g.cells(key, true)].map(g.middle), B = boxOf(all.length ? all : [label]); let last = null;

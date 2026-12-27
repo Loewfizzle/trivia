@@ -67,6 +67,63 @@ A run takes one state from each of these five groups (both ratings together), th
 4. Iowa, Montana, Nebraska, New Jersey, Pennsylvania, Rhode Island, South Carolina, Wyoming, Alabama, Connecticut
 5. Kansas, Maryland, Mississippi, South Dakota, Delaware, Kentucky, Missouri, West Virginia, New Hampshire, Vermont
 
+## THE 50 STATES: the round
+
+A state lights up on the map: name it from four, then its capital from four (the three wrong cities are the ones above). A round takes one state from each of the five groups, from the easiest to the hardest. No two of a round touch, and none is an answer in another one's question.
+
+| State | The three wrong states |
+| --- | --- |
+| Alabama | Mississippi, Georgia, Louisiana |
+| Alaska | Hawaii, Washington, Montana |
+| Arizona | New Mexico, Utah, Nevada |
+| Arkansas | Louisiana, Missouri, Alabama |
+| California | Oregon, Nevada, Washington |
+| Colorado | Wyoming, Utah, Kansas |
+| Connecticut | Rhode Island, Massachusetts, New Jersey |
+| Delaware | Maryland, New Jersey, Rhode Island |
+| Florida | Georgia, Alabama, Louisiana |
+| Georgia | Alabama, South Carolina, Mississippi |
+| Hawaii | Alaska, Florida, California |
+| Idaho | Montana, Oregon, Wyoming |
+| Illinois | Indiana, Iowa, Missouri |
+| Indiana | Illinois, Ohio, Kentucky |
+| Iowa | Nebraska, Missouri, Illinois |
+| Kansas | Nebraska, Oklahoma, Colorado |
+| Kentucky | Tennessee, Virginia, Indiana |
+| Louisiana | Mississippi, Arkansas, Alabama |
+| Maine | New Hampshire, Vermont, New York |
+| Maryland | Delaware, West Virginia, New Jersey |
+| Massachusetts | Connecticut, New Hampshire, Rhode Island |
+| Michigan | Wisconsin, Ohio, Minnesota |
+| Minnesota | Wisconsin, North Dakota, Michigan |
+| Mississippi | Alabama, Louisiana, Tennessee |
+| Missouri | Arkansas, Illinois, Kansas |
+| Montana | Wyoming, North Dakota, Idaho |
+| Nebraska | Kansas, South Dakota, Iowa |
+| Nevada | Utah, Arizona, Oregon |
+| New Hampshire | Vermont, Maine, Massachusetts |
+| New Jersey | Delaware, Connecticut, Maryland |
+| New Mexico | Arizona, Colorado, Utah |
+| New York | Pennsylvania, Ohio, Massachusetts |
+| North Carolina | South Carolina, Virginia, Tennessee |
+| North Dakota | South Dakota, Montana, Nebraska |
+| Ohio | Indiana, Pennsylvania, Illinois |
+| Oklahoma | Kansas, Arkansas, Nebraska |
+| Oregon | Washington, Idaho, Nevada |
+| Pennsylvania | New York, Ohio, West Virginia |
+| Rhode Island | Connecticut, Delaware, Massachusetts |
+| South Carolina | North Carolina, Georgia, Virginia |
+| South Dakota | North Dakota, Nebraska, Wyoming |
+| Tennessee | Kentucky, North Carolina, Arkansas |
+| Texas | New Mexico, Oklahoma, Louisiana |
+| Utah | Colorado, Nevada, Wyoming |
+| Vermont | New Hampshire, Massachusetts, Connecticut |
+| Virginia | North Carolina, West Virginia, Kentucky |
+| Washington | Oregon, Idaho, Montana |
+| West Virginia | Virginia, Kentucky, Pennsylvania |
+| Wisconsin | Minnesota, Michigan, Iowa |
+| Wyoming | Colorado, Utah, South Dakota |
+
 ## The world: 147 countries
 
 NAME = naming the country from its shape and its place. CAPITAL = naming its capital. The three wrong cities: the country's own big cities first, then capitals nearby.

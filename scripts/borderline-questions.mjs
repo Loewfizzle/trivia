@@ -2,6 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import { STATES } from '../js/games/borderline/states.js';
 import { STOPS, GROUPS, TIERS } from '../js/games/borderline/questions.js';
+import { WRONG } from '../js/games/borderline/state-names.js';
 const row = a => `| ${a.join(' | ')} |`, table = (head, rows) => [row(head), row(head.map(() => '---')), ...rows.map(row)].join('\n'), nameOf = t => (STATES.find(s => s.key === (t.key || t)) || t).name;
 const out = `# BORDERLINE — every question (GENERATED: \`node scripts/borderline-questions.mjs\`)
 
@@ -16,6 +17,12 @@ ${table(['State', 'Capital', 'The three wrong answers', 'Find', 'Capital'], STAT
 A run takes one state from each of these five groups (both ratings together), then asks the five from the easiest to find to the hardest; their capitals from the easiest to the hardest.
 
 ${TIERS.map((T, i) => `${i + 1}. ${T.map(nameOf).join(', ')}`).join('\n')}
+
+## THE 50 STATES: the round
+
+A state lights up on the map: name it from four, then its capital from four (the three wrong cities are the ones above). A round takes one state from each of the five groups, from the easiest to the hardest. No two of a round touch, and none is an answer in another one's question.
+
+${table(['State', 'The three wrong states'], STATES.map(s => [s.name, WRONG[s.key].map(nameOf).join(', ')]))}
 
 ## The world: ${STOPS.length} countries
 
