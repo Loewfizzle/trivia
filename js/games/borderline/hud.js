@@ -33,7 +33,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   const where = h('p.bl-where', { 'aria-hidden': 'true' }), ring = h('div.bl-ring', { 'aria-hidden': 'true', [HTML]: RING });      // (the spin: which country is coming · the look: where it is, when it is too small to see)
   const last = createEnd({ world, usa, again, leave, onAgain, onShare, onBack: onHome, onBox, onCount }), end = last.el;
   const tag = kind => { const t = h(`div.bl-tag.is-${kind}`, h('i.bl-pin'), h('span', h('small'), h('b'))); return { el: t, small: t.querySelector('small'), b: t.querySelector('b'), on: false, w: 0, hh: 0 }; };
-  const tags = { name: tag('name'), pick: tag('pick'), city: tag('city'), wrong: tag('wrong') }; for (let i = 0; i < 5; i++) { tags[`p${i}`] = tag('pick'); tags[`s${i}`] = tag('state'); }
+  let usual = 0; const tags = { name: tag('name'), pick: tag('pick'), city: tag('city'), wrong: tag('wrong') }; for (let i = 0; i < 5; i++) { tags[`p${i}`] = tag('pick'); tags[`s${i}`] = tag('state'); }
   // THE NEIGHBOURS' NAMES: four sets (nothing picked wrong, each of the three wrong ones), written while the question is on — so the reveal only turns one of them up
   const nears = [0, 1, 2, 3].map(() => h('div.bl-near', [0, 1, 2, 3].map(() => h('b')))), pen = document.createElement('canvas').getContext('2d'), wideOf = new Map(), sizes = new Map();
   /** the thin line from a wrong pick's name into its state (america.js): its two ends and the dot */
@@ -138,8 +138,11 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     opens(on) { set(over, 'is-shut', !on); },
     end(E, line, count) { last.fill(E, line, count); said.textContent = `${E.right} of ${E.of}. ${line || ''}`; },
     /** a name on the map: its words; `null` = away */
-    tag(k, words, line = '', how = '', px = 0) { const t = tags[k]; t.on = words != null; if (t.on) { set(t.el, 'is-here', how === 'here'); set(t.el, 'is-land', how === 'land'); set(t.el, 'is-little', how === 'little'); [t.w, t.hh] = this.sizeOf(k, words, line, px, how); } set(t.el, 'is-on', t.on); },
+    tag(k, words, line = '', how = '', px = 0) { const t = tags[k]; t.on = words != null; if (t.on) { set(t.el, 'is-here', how === 'here'); set(t.el, 'is-land', how === 'land'); set(t.el, 'is-little', how === 'little'); if (t.font) this.stateFont(k, 0); [t.w, t.hh] = this.sizeOf(k, words, line, px, how); } set(t.el, 'is-on', t.on); },
     /** … and when it lands (ms after its moment) */
+    /** a state's name while one places it: its size (0: the usual one, and how big that is on this page) */
+    stateFont(k, px) { const t = tags[k]; if (t.font === px) return; t.font = px; if (px) t.el.style.setProperty('--sfs', `${px}px`); else t.el.style.removeProperty('--sfs'); },
+    stateSize: () => (usual ||= parseFloat(getComputedStyle(tags.s0.el.querySelector('span')).getPropertyValue('--sfs0')) || 16.5),
     wait(k, ms) { tags[k].el.style.setProperty('--wait', `${ms}ms`); },
     /** the sizes the answer's name may have on the globe, the biggest first (28 pt at least) */
     nameSizes(words) { const two = words.length > 16 && twoLines(words), long = (two ? Math.max(...two.map(l => l.length)) : words.length) > 11, low = el.clientHeight <= 740; return long ? [33, 28] : low ? [34, 28] : [40, 34, 28]; },
@@ -148,10 +151,10 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     plated: () => !/^\s*(transparent)?\s*$/.test(getComputedStyle(el).getPropertyValue('--bl-tag-plate')),
     sizeOf(k, words, line = '', px = 0, how = '') {
       const t = tags[k], id = `${/^[sp]\d$/.test(k) ? k[0] : k} ${words} ${line} ${px}${how === 'little' ? ' little' : ''}`; if (t.has !== id) { t.has = id; if (k === 'name') t.el.style.setProperty('--fs', `${px || this.nameSizes(words)[0]}px`); const two = (k === 'name' || k === 'pick') && words.length > 16 && twoLines(words); t.b.textContent = upper(two ? two.join('\n') : words); t.small.textContent = line; set(t.el, 'is-long', (two ? Math.max(...two.map(l => l.length)) : words.length) > 11); }
-      if (!sizes.has(id)) sizes.set(id, [t.el.offsetWidth, t.el.offsetHeight]); return sizes.get(id);
+      if (!sizes.has(id) && t.font) this.stateFont(k, 0); if (!sizes.has(id)) sizes.set(id, [t.el.offsetWidth, t.el.offsetHeight]); return sizes.get(id);
     },
     /** a new size of page: everything is measured again */
-    resized() { sizes.clear(); wideOf.clear(); },
+    resized() { sizes.clear(); wideOf.clear(); usual = 0; },
     /** how wide a neighbour's name is (one line of it) */
     wide(text) { if (!wideOf.has(text)) { pen.font = `700 14px ${getComputedStyle(nears[0]).fontFamily}`; wideOf.set(text, pen.measureText(text).width + 1); } return wideOf.get(text); },
     /** the neighbours' names of set `i`: written, not shown */

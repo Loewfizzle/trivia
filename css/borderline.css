@@ -288,7 +288,7 @@ body.bl-day:has(.bl-hud[data-mode='end']) .music-btn, body.bl-day[data-look="day
 .bl-pick-line { top: -1px; height: 2px; transform-origin: 0 50%; }
 .bl-pick-dot { top: 0; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 3px; }
 .bl-pick-line.is-on, .bl-pick-dot.is-on { opacity: 1; }
-.bl-tag.is-state > span { font-size: 16.5px; line-height: 0.92; letter-spacing: 0.02em; }
+.bl-tag.is-state { --sfs0: 16.5px; } .bl-tag.is-state > span { font-size: var(--sfs, var(--sfs0)); line-height: 0.92; letter-spacing: 0.02em; }
 .bl-tag.is-pick small, .bl-tag.is-wrong small, .bl-tag.is-city small { margin-bottom: 1px; }
 .bl-tag.is-city, .bl-tag.is-wrong { --at: translate(-50%, calc(-100% - 11px)); }
 .bl-tag.is-city.is-below, .bl-tag.is-wrong.is-below { --at: translate(-50%, 11px); }
@@ -304,7 +304,7 @@ body.bl-day:has(.bl-hud[data-mode='end']) .music-btn, body.bl-day[data-look="day
 @keyframes bl-pin { from { opacity: 0; transform: scale(3); } to { opacity: 1; transform: none; } }
 
 /* SHORT PHONES (375 × 667) */
-@media (max-height: 740px) { .bl-app { --bl-h: 52px; --bl-gap: 8px; } .bl-panel { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); } .bl-q h2 { font-size: 24px; } .bl-num { font-size: 46px; } .bl-bar { margin: 10px 2px 11px; } .bl-tag.is-state > span { font-size: 15.5px; } .bl-name.is-put span { transform: translateY(-3px); } .bl-name span { font-size: 18px; line-height: 0.94; } .bl-name.is-long span { font-size: 16px; } .bl-name i { bottom: 3px; }
+@media (max-height: 740px) { .bl-app { --bl-h: 52px; --bl-gap: 8px; } .bl-panel { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); } .bl-q h2 { font-size: 24px; } .bl-num { font-size: 46px; } .bl-bar { margin: 10px 2px 11px; } .bl-tag.is-state { --sfs0: 15.5px; } .bl-name.is-put span { transform: translateY(-3px); } .bl-name span { font-size: 18px; line-height: 0.94; } .bl-name.is-long span { font-size: 16px; } .bl-name i { bottom: 3px; }
   .bl-list-in { gap: 8px; } .bl-pickrows { gap: 4px; }      /* (seven rows of 44: the words under them stay clear of START) */
   .bl-app:has(.bl-hud[data-mode='run']) .bl-tab { display: none; } }      /* (the lab's own tab lies over Maine there) */
 

@@ -7,8 +7,8 @@ import { STATES, stateBy } from '../js/games/borderline/states.js';
 import { deal, dealStates, TIERS } from '../js/games/borderline/questions.js';
 import { createRun, step, start, answer, skip, askOf, stateNow, choose, tapState, lockIn, placed, shownOf, scoreOf, leftOf, clockOf, FIND, CLOCK, HOLD, EACH, toldAt, LONG } from '../js/games/borderline/stop.js';
 import { parseBin, sheetsOf } from '../js/games/borderline/maps.js';
-import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, within, MARK, CLOSE, PINS, apart, clearOf, toldNames, LOW, OWN } from '../js/games/borderline/table.js';
-import { createGround, placePick, DOT, HIDES } from '../js/games/borderline/pick-spot.js';
+import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, within, MARK, CLOSE, PINS, apart, clearOf, toldNames, LOW, OWN, HIGH } from '../js/games/borderline/table.js';
+import { createGround, placePick, seatNames, LEAST, DOT, HIDES } from '../js/games/borderline/pick-spot.js';
 import { LENS, ZOOM } from '../js/games/borderline/finger.js';
 import { eyeOf, spot } from '../js/games/borderline/camera.js';
 
@@ -173,4 +173,22 @@ test('"YOUR PICK" NEVER LIES ON THE ASKED STATE (Ben, Dec 26): every two neighbo
 test('one that still waits is never covered, and the place is worked out in small pieces', () => {
   const v = { w: 402, h: 700, top: 56, bottom: 502 }, Q = layout(usa, v), g = createGround({ Q, sheets: ['main'], lines, put: Q.put }), waits = ['MO', 'MS', 'OK'], run = placePick({ g, t: { w: 88, hh: 37 }, pick: 'AR', asked: 'LA', waits, label: project(Q, onTable(Q.put.main, usa.states.AR.label)), bounds: [8, 60, 394, 500] }); let q, steps = 0; do { q = run.next(); steps++; } while (!q.done);
   const [x, y] = q.value.at; assert.equal(q.value.over, false); assert.ok(steps >= 5, `${steps}`); for (const k of [...waits, 'LA']) for (let i = 0; i <= 16; i++) for (let j = 0; j <= 8; j++) { const p = offTable(Q.put.main, unproject(Q, x - 44 + 88 * i / 16, y - 18.5 + 37 * j / 8)); assert.ok(away(own(k, 'main'), p[0], p[1]) >= 0, k); }
+});
+test('THE NAMES WHILE YOU PLACE THEM: on their state, over water or over one that is not placed; never on a placed one, on another name, off the page; the same places whoever is asked and in whatever order', async () => {
+  const nameOf = k => STATES.find(s => s.key === k).name; let x = 11, own = 0, sea = 0, land = 0, none = 0, all = 0; const dice = n => (x = (x * 48271) % 2147483647) % n;
+  for (const [w, h, bottom] of [[375, 667, 469], [402, 700, 502], [430, 932, 693]]) {
+    const Q = layout(usa, { w, h, top: 68, bottom }), F = Q.frame, P = Object.fromEntries(['main', 'box'].map(k => [k, createGround({ Q, sheets: k === 'main' ? ['main', 'ak', 'hi'] : ['ne'], lines, put: Q.put })])), keys = Object.keys(usa.states), base = h <= 740 ? 15.5 : 16.5;
+    const seated = (kind, on, plated) => { const list = on.filter(([k]) => (kind === 'main') === !usa.states[k].ne).map(([key, name]) => { const s = usa.states[key], at = project(Q, onTable(Q.put[kind === 'main' ? s.sheet : 'ne'], s.label), HIGH); return { key, w: name.length * base * 0.47, hh: base * 0.92, px: base, at, rise: project(Q, onTable(Q.put[kind === 'main' ? s.sheet : 'ne'], s.label), 0)[1] - at[1] }; }); const it = seatNames({ g: P[kind], list, placed: on.map(o => o[0]), plated, sea: kind === 'main' ? 14 : 40, bounds: kind === 'main' ? [8, 72, w - 8, bottom - 2] : [F.x + 3, F.y + 3, F.x + F.w - 3, F.y + F.h - 3], shut: kind === 'main' ? [[F.x - 4, F.y - 4, F.x + F.w + 8, F.y + F.h + 8]] : [] }); for (;;) { const r = it.next(); if (r.done) return [r.value, list]; } };
+    for (let n = 0; n < 60; n++) {
+      const pool = [...keys], on = Array.from({ length: 5 }, () => pool.splice(dice(pool.length), 1)[0]).map((k, i, a) => [k, nameOf(n % 3 ? k : a[(i + 1) % 5])]); for (const kind of ['main', 'box']) {
+        const plated = n % 5 === 4, [S, list] = seated(kind, on, plated), B = []; for (const o of list) { all++; const q = S.get(o.key); if (!q) { none++; continue; } const b = [q.x - q.w / 2, q.y - q.hh / 2, q.x + q.w / 2, q.y + q.hh / 2], say = `${w} ${kind}: ${on.map(a => a.join('=')).join(', ')}: ${o.key}`; assert.ok(q.px >= LEAST, say); assert.ok(b[0] >= (kind === 'main' ? 8 : F.x + 3) && b[2] <= (kind === 'main' ? w - 8 : F.x + F.w - 3) && b[1] >= (kind === 'main' ? 72 : F.y + 3) && b[3] <= (kind === 'main' ? bottom - 2 : F.y + F.h - 3), `${say}: on the page`);
+          for (const c of B) assert.ok(b[0] >= c[2] || c[0] >= b[2] || b[1] >= c[3] || c[1] >= b[3], `${say}: on another name`); B.push(b); for (const [k] of on) if (k !== o.key && P[kind].has(k)) assert.equal(P[kind].count(P[kind].sums([P[kind].cells(k, true)]), b[0] + 1, q.on ? q.y - q.px * 0.36 : b[1] + 1, b[2] - 1, q.on ? q.y + q.px * 0.36 : b[3] - 1), 0, `${say}: on ${k}, placed too`);
+          if (q.on) own++; else if (P[kind].count(P[kind].land(), ...b) === 0) sea++; else land++; }
+        const turned = [...on].reverse(), [T] = seated(kind, turned, plated); assert.deepEqual([...T].sort((a, b) => (a[0] < b[0] ? -1 : 1)), [...S].sort((a, b) => (a[0] < b[0] ? -1 : 1)), 'the order they were placed in changes nothing');
+      }
+    }
+  }
+  assert.ok(none === 0 && own > 90 && sea > 200 && land > 120, `${all}: ${own} on their own, ${sea} over water, ${land} over a free one, ${none} without a place`);
+  // who asks for it hands over the placed states and their names, and nothing else: the five never get there
+  const code = readFileSync(new URL('../js/games/borderline/america.js', import.meta.url), 'utf8'), at = code.indexOf('function* seatAll(on)'), body = code.slice(at, code.indexOf('function seatOf(', at)); assert.ok(at > 0 && !/\br\.|run\b|states\.map|\.order/.test(body), 'seatAll knows the placed ones only'); assert.match(code, /seatAll\(r\.find\.put\.map\(\(key, i\) => key && \{ key, name: r\.states\[i\]\.name, tag: `s\$\{i\}` \}\)\.filter\(Boolean\)\)/);
 });
