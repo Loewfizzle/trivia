@@ -34,8 +34,10 @@ Every country with each of its four answers. A miss names the picked capital; x,
 - Port 5273 may be another session's server: check whose folder it serves before the first run, or you measure the wrong code.
 - Several pages in one puppeteer window: the ones behind get no frames and wait for ever. One browser context each.
 - In a match the waiting line is `.bl-say`, not the small line over the question.
+- The page keeps unseen copies of the buttons ("ABC", `.bl-warm`) that warm the looks up; on a busy PC they are still there when a check counts `.bl-choice`. Ask for the panel's own.
 - The lab's match with nobody but you silent has no "Time's up" of its own case: the others' picks come by themselves, look at the squares BEFORE zero and compare.
 
 ## The proof
 Each fix red on the code before (52de36ce), green after: `borderline-hand-checks.mjs --only stray,states,step,match` · `borderline-checks.mjs --part timeup,low,end` · `tests/borderline-match.test.mjs`, `borderline-screen.test.mjs`, `borderline-america.test.mjs` · `e2e-playnow.mjs --only noname`. Pictures before and after at 402 x 700 and 375 x 667: Downloads\NEON\borderline-shots\FIXES. No picture of 1a, 1b, 1e: a stray answer, a landing and one blank frame don't show in a still.
+THE DAILY against 52de36ce (`borderline-daily-same.mjs`): 60 playing days dealt the same, the time of all 5580 steps the same, 49140 things on the page the same. With `--names` (new: every name that differs, listed): in 40 days only "you tapped" for "your pick" on the five states; none of the capitals' names above came up in them.
 Not tested: a real iPhone; the live site.
