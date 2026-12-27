@@ -10,7 +10,8 @@ async function open(qs, [w, h]) {
   const g = { p, ev: js => p.evaluate(js), play: ms => p.evaluate(m => window.__bl.play(m), ms), close: () => ctx.close(), go: () => p.evaluate('__bl.play(900), __bl.go(0)'), pick: right => p.evaluate(r => { const s = window.__bl; s.answer((s.ask().right + (r ? 0 : 1)) % 4); }, right),
     /** from the step it is at to the step `a`, by taps wherever a tap goes on: quick */
     to: (a, q = null, ms = 0) => p.evaluate((x, y, m) => { const s = window.__bl; for (let i = 0; i < 900; i++) { const r = s.run(); if (r.phase === x && (y == null || r.q === y)) { if (m) s.play(m); return; } s.play(20); } throw new Error(`never ${x}, at ${s.run().phase}`); }, a, q, ms),
-    async shot(name) { await new Promise(r => setTimeout(r, 420)); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.__bl.draw(); r(); }))); await p.screenshot({ path: `${OUT}/${name}-${w}x${h}.png` }); n++; },
+    async shot(name) { await new Promise(r => setTimeout(r, /^(miss|capital-right)/.test(name) ? 1100 : 420));      // (a miss: the state's own name lands 400 ms after the pick's, on the page's clock)
+      await p.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.__bl.draw(); r(); }))); await p.screenshot({ path: `${OUT}/${name}-${w}x${h}.png` }); n++; },
     /** one state by taps: its name, its capital */
     state: () => p.evaluate(() => { const s = window.__bl, i = s.run().i; for (let k = 0; k < 400; k++) { const r = s.run(); if (r.i !== i || ['home', 'end'].includes(r.phase)) return; if (r.phase === 'q') s.answer(s.ask().right); else if (r.phase === 'tell') s.skip(); s.play(40); } }) }; return g;
 }

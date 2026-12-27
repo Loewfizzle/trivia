@@ -84,7 +84,7 @@ export function createStatesStudy(o) {
   /** once a frame at the finish: the box as it stands, the wave */
   function finish(t) {
     const { A } = B, r = run(), hud = X().hud, o_ = fifty.open, still = !B.trip, F = B.frameOf(); B.soften(t); A.open = o_; A.close = 0; A.eight = 0; A.live = A.L; A.pane = F; hud.over(true); hud.overBy(1); hud.opens(r.phase === 'end'); hud.box(F, r.phase === 'end' ? o_ : 1, r.phase === 'end' && !!box && still && o_ === 1);
-    if (r.phase === 'end' && still && !named && t >= (box ? box.at : 0)) names(box && box.on ? 'open' : 'done');
+    if (r.phase === 'home' && fin) work(gridFor('done'), 1); if (r.phase === 'end' && still && !named && t >= (box ? box.at : 0)) { const kind = box && box.on ? 'open' : 'done'; if (!work(gridFor(kind), 3).job) names(kind); }      // (all at once would hold the page for a quarter of a second)
     if (wave) { if (!wave.heard && t >= wave.at) { wave.heard = true; X().snd.play('won'); } for (const [k, d] of wave.far) { const x = t - wave.at - d * (WAVE - 480); A.to(k, 'lit', x < 0 ? 0 : smooth(x / 130) * (1 - smooth((x - 130) / 340))); } if (t > wave.at + WAVE) { wave = null; for (const k of by.keys()) A.to(k, 'lit', 0); } }
   }
   function tellState(key) { const was = told; told = key; if (was && was !== key) B.set(was, 'lit', 0, 200); if (key) { B.set(key, 'lit', 0.85, 90); const s = by.get(key); study.page.tell(s.name, `Capital: ${s.capital}`); } else study.page.tell(null); }
@@ -122,7 +122,7 @@ export function createStatesStudy(o) {
         hud.told(r); if (!r.q) { B.tellName(); return; } hud.tag('name', null); B.A.look.from = B.spotOf(s.key, B.A.look.cap);
         if (!r.ok) { B.set(s.key, 'pale', 1, 260); B.set(s.key, 'lift', small(s.key) ? 0.14 : 0.4, 520, 120); X().toldCity(s.capital); } else { hud.tag('city', s.capital, 'capital', ''); hud.wait('city', calm ? 0 : 260); to('race', 1, 380, { from: 0, ease: u => clamp(u) }); to('burst', 1, 400, { wait: 280, from: 0 }); to('kick', 0, 560, { wait: 600, from: 0 }); }      // (it has 1200 ms, and what fills the map is the won colour: no flood)
       } else if (p === 'turn') { B.unname(); hud.between(); B.hollow(500); B.gold(false); B.A.look.from = B.spot(s.key); if (calm) X().goldDone(); else X().goldWave(...TURN.wave); B.go(B.close(s.key), r.at + TURN.cam[0], TURN.cam[1], easy, B.spot(s.key)); }
-      else if (p === 'home') home(r); else if (p === 'end') { gold(false); if (!calm) B.here(shut()); hud.mode('done'); fill(); names('done'); }
+      else if (p === 'home') home(r); else if (p === 'end') { gold(false); if (!calm) B.here(shut()); hud.mode('done'); fill(); }
     },
     /** a tap on the way: straight to the question; the map comes the rest of the way while the choices rise */
     rush() {
@@ -144,7 +144,7 @@ export function createStatesStudy(o) {
   };
   function home(r) {
     const { hud, calm, now, to, gold } = X(); gone(); hud.el.append(study.page.el); hud.quiet(); hud.tagsOff(); hud.coming(null); B.start(); const last = r.stops[r.stops.length - 1].key; for (const k of by.keys()) B.sink(k, calm ? 0 : SETTLE); B.set(last, 'pale', 0); B.set(last, 'fill', 1); B.clean(); to('mood', 0, 480); to('half', 0, 480); setTimeout(() => { if (run() === r) gold(false); }, 260);
-    fill(); layFinish(); B.go(shut(), r.at, HOME, easy, B.spot(last)); if (calm) return; const p = k => project(fin.Q, B.spot(k)), a = p(last); let most = 1; const far = [...by.keys()].map(k => { const q = p(k), d = Math.hypot(q[0] - a[0], q[1] - a[1]); most = Math.max(most, d); return [k, d]; }); wave = { at: r.at + HOME, far: far.map(([k, d]) => [k, d / most]), heard: false };
+    fill(); layFinish(); B.go(shut(), r.at, HOME, easy, B.spot(last)); if (calm) { wave = { at: r.at + 200, far: [], heard: false }; return; } const p = k => project(fin.Q, B.spot(k)), a = p(last); let most = 1; const far = [...by.keys()].map(k => { const q = p(k), d = Math.hypot(q[0] - a[0], q[1] - a[1]); most = Math.max(most, d); return [k, d]; }); wave = { at: r.at + HOME, far: far.map(([k, d]) => [k, d / most]), heard: false };
   }
 
   const api = {
