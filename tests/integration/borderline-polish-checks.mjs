@@ -44,4 +44,20 @@ PARTS.fifty = async size => {
     await g.close();
   }
 };
+/** THE FIVE STATES, THE RESULT (the rest of no. 6): one button has the frame while its state is told, no state's name stands on the map twice; all told: five buttons as they are */
+PARTS.result = async size => {
+  const keys = ['CO', 'TX', 'GA', 'OH', 'MA'], put = ['CO', 'GA', 'TX', 'OH', 'CT'], NAME = Object.fromEntries(STATES.map(s => [s.key, s.name.toUpperCase()])), up = k => NAME[k];
+  const see = g => g.ev(async () => { await new Promise(r => setTimeout(r, 420)); const s = window.__bl, T = s.hud().tags; return { p: s.run().phase, b: [...s.hud().panel.querySelectorAll('.bl-name')].map(q => [Number(getComputedStyle(q).opacity), Number(getComputedStyle(q, '::after').opacity) || 0, /is-right/.test(q.className) ? 'right' : /is-miss/.test(q.className) ? 'miss' : '']), tags: Object.keys(T).filter(k => T[k].on && T[k].x != null && getComputedStyle(T[k].el).opacity > 0.05).map(k => [k, T[k].b.textContent.replace(/\s+/g, ' ')]) }; }), whole = v => v.b.every(q => q[0] === 1 && q[1] === 0);
+  for (const how of ['told', 'skip', 'back']) {
+    const g = await page('seed=a', size, { dsf: SHOTS ? 2 : 1 }); await mount(g, keys); await place(g, put); await g.ev(() => { window.__bl.lock(); window.__bl.until('show'); });
+    if (how === 'skip') { await g.ev(() => { const s = window.__bl; s.play(1000); s.skip(); s.play(50); }); const v = await see(g); ok(v.p === 'show' && whole(v) && v.b.map(q => q[2]).join() === 'right,miss,miss,right,miss', `a tap past them: all five stand there as they are (${v.b.map(q => q.join('/')).join(' ')})`); await g.close(); continue; }
+    if (how === 'back') { await g.ev(async () => { const s = window.__bl, r = s.run(); s.until('gold'); s.play(300); }); const v = await see(g); ok(whole(v), 'on to the capitals: nothing of it is left on the buttons'); await g.close(); continue; }
+    for (let i = 0; i < 5; i++) {
+      await g.ev(i => { const s = window.__bl; for (let k = 0; k < 900 && !(s.run().phase === 'show' && ([...s.hud().panel.querySelectorAll('.bl-name')].filter(b => /is-(right|miss)/.test(b.className)).length) >= i + 1); k++) s.play(16.7); s.play(500); }, i); const v = await see(g); if (SHOTS) await g.shot(`${SHOTS}/result-${i + 1}-${size.join('x')}.png`);
+      ok(v.b.every((q, k) => near(q[0], k === i ? 1 : 0.45, 0.02) && q[1] === (k === i ? 1 : 0)), `state ${i + 1} is told: its button has the frame, the others step back (${v.b.map(q => q.slice(0, 2).join('/')).join(' ')})`); const said = v.tags.map(t => t[1]); ok(new Set(said).size === said.length, `no name twice: ${said.join(', ')}`);
+      const may = [...keys.slice(0, i + 1), ...(put[i] !== keys[i] ? [put[i]] : [])].map(up); ok(said.every(n => may.includes(n)) && said.includes(up(keys[i])), `only what has been told is named (${said.join(', ')})`);
+    }
+    let v = null; for (let k = 0; k < 30; k++) { v = await see(g); if ((whole(v) && v.tags.length === 5) || v.p !== 'show') break; await g.ev(() => window.__bl.play(120)); } ok(v.p === 'show' && whole(v) && v.b.map(q => q[2]).join() === 'right,miss,miss,right,miss', `all told: five buttons as they are (${v.p}: ${v.b.map(q => q.join('/')).join(' ')})`); if (SHOTS) await g.shot(`${SHOTS}/result-all-${size.join('x')}.png`); ok(v.tags.length === 5, `and the five names (${v.tags.map(t => t[1]).join(', ')})`); await g.close();
+  }
+};
 const jobs = SIZES.flatMap(z => Object.keys(PARTS).filter(k => !ONLY.length || ONLY.includes(k)).map(k => [k, z])); await Promise.all([0, 1, 2].map(async () => { while (jobs.length) { const [k, z] = jobs.shift(), t = Date.now(); try { await PARTS[k](z); } catch (e) { ok(false, `${k}: ${String(e.stack || e).slice(0, 500)}`); } console.log(`     ${k} ${z.join('x')}: ${((Date.now() - t) / 1000).toFixed(0)} s`); } })); console.log(`${n - bad} of ${n} checks${bad ? `, ${bad} RED` : ', all green'}`); await b.close(); process.exit(bad ? 1 : 0);
