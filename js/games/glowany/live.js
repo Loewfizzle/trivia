@@ -11,13 +11,13 @@ import { REDUCED } from './table.js';
 export const POP = Object.freeze({ by: 1.15, ms: 200 }), SURE_MS = 600, MOST = 254, AWAY_MS = 8000;
 
 /** o = { path: 'rooms/{CODE}/gwl/{match}', me, playing, people: [{ uid, name, color }] } */
-export function createSquares(host, { path, me, playing, people }) {
+export function createSquares(host, { path, me, playing, people, can = () => true }) {
   const short = shorts(people), line = [...people].sort((a, b) => (b.uid === me) - (a.uid === me)), row = h('div.ga-who', { role: 'list', 'aria-label': 'the players' });
   const at = line.map(p => { const el = h('span.ga-sq', { role: 'listitem', class: p.uid === me ? 'is-me' : null, style: { '--c': p.color } }, h('b', p.uid === me ? 'YOU' : short[p.uid])); row.append(el); return { ...p, el, n: 0, since: null, was: '' }; });
   let off = !playing, r = -1, go = 0, mine = 0, sent = 0, busy = false, wait = 0, shown = false, gone = false;
   host.append(row);
   function push() {
-    if (off || gone || busy || mine <= sent || r < 0) return; const t = serverNow() - go;
+    if (off || gone || busy || mine <= sent || r < 0 || !can(r)) return; const t = serverNow() - go;
     if (t < SURE_MS) { clearTimeout(wait); wait = setTimeout(push, SURE_MS - t + 20); return; } if (t > RUN_MS) return;
     const n = Math.min(MOST, mine), p = `${path}/${r}/${me}`, of = r, end = go + RUN_MS; busy = true;
     expectRefusal(p, 'glow words: a player’s square (rules not published yet, or the round is over)', 90_000, 'late-round');
@@ -31,6 +31,7 @@ export function createSquares(host, { path, me, playing, people }) {
     say(n) { mine = n; push(); },
     /** what the room says: counts = gwl/{match} · online(uid) */
     paint(counts, online) {
+      push();
       const C = (counts && counts[r]) || {}; /* (this phone's own count stands in its copy before the database has taken it: with the old rules it never does) */ if (!shown && !off && (sent > 0 || Object.keys(C).some(u => u !== me))) { shown = true; row.classList.add('is-on'); }
       if (!shown) return; const t = performance.now();
       for (const p of at) {

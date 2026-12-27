@@ -21,7 +21,8 @@ export function openWords({ uid, name, color, words }) {
   return openSheet({ title: name, cls: 'ga-words', label: `the words ${name} found`, body: [h('div.ga-ws-all', { style: { '--c': color } }, any ? all.map(part) : h('p.ga-ws-0', 'NO WORDS'))] });
 }
 /** the colours this phone saw during the match: who has left before the end keeps his */
-let hues = {}; export const keepColours = h => { hues = h; };
+let hues = {};
+export const keepColours = h => { hues = h; };
 export function finalScene(el, game, st) {
   const P = (st && st.players) || {}, me = st && st.uid, rows = gameStandings(game), at = litAt(rows.map(r => r.rank)), nameOf = u => (P[u] || {}).name || (game.names || {})[u] || 'GHOST';
   el.dataset.podium = 'all'; el.classList.add('ga-pod-body');

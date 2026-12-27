@@ -20,7 +20,7 @@ const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>
 
 /** THE SERVER in memory: the room's two nodes, through dealStep + endStep */
 function server(code, m, uids) {
-  const rounds = uids.length === 1 ? 1 : L.ROUNDS, B = S.boardsOf(SECRET, { code, m, rounds }).map(b => ({ grid: b.grid, salt: b.salt, fp: S.fingerprintsOf(b) }));
+  const rounds = uids.length === 1 ? 1 : L.ROUNDS, B = S.boardsOf(SECRET, { code, m, go: 7, rounds }).map(b => ({ grid: b.grid, salt: b.salt, fp: S.fingerprintsOf(b) }));
   const X = { gwb: {}, gw: {}, here: new Set(uids), boards: () => X.gwb[m] || null, words: () => X.gw[m] || null,
     go(r, now) { const d = S.dealStep(X.gwb, { m, r, uids, board: B[r], words: X.words(), now }); if (d.next) X.gwb = d.next; return d; },
     end(uid, r, list, now) {
@@ -57,11 +57,11 @@ function play(uids, { seed = 1, plan = () => ({ n: 6 }), hostGone = null, leave 
 const byHand = (lists, u, late = () => false) => { let p = 0, n = 0, lg = 0; for (let r = 0; r < 3; r++) for (const w of late(u, r) ? [] : lists[`${u}${r}`] || []) { p += ptsFor(w.length); n++; lg = Math.max(lg, w.length); } return { p, n, lg }; };
 
 test('THE BOARDS: three clean ones a match, the fewest possible points first; the same for the same match, new for every other; nothing of them can be guessed without the secret', () => {
-  const a = S.boardsOf(SECRET, { code: 'ABCD', m: 'x1' }); assert.equal(a.length, 3); assert.deepEqual(a, S.boardsOf(SECRET, { code: 'ABCD', m: 'x1' }));
+  const a = S.boardsOf(SECRET, { code: 'ABCD', m: 'x1', go: 7 }); assert.equal(a.length, 3); assert.deepEqual(a, S.boardsOf(SECRET, { code: 'ABCD', m: 'x1', go: 7 }));
   assert.ok(a[0].pp <= a[1].pp && a[1].pp <= a[2].pp); assert.equal(new Set(a.map(b => b.grid)).size, 3); assert.equal(new Set(a.map(b => b.salt)).size, 3);
-  for (let i = 0; i < 12; i++) for (const b of S.boardsOf(SECRET, { code: 'WXYZ', m: `y${i}` })) { assert.equal(gridProblem(b.grid), null, 'the daily\'s own rules for a good board'); assert.deepEqual(rudeOn(b.grid), []); assert.equal(b.pp, [...solve(b.grid).keys()].reduce((s, w) => s + ptsFor(w.length), 0)); }
-  for (const other of [S.boardsOf('another', { code: 'ABCD', m: 'x1' }), S.boardsOf(SECRET, { code: 'ABCE', m: 'x1' }), S.boardsOf(SECRET, { code: 'ABCD', m: 'x2' })]) assert.ok(other.every(b => !a.some(q => q.grid === b.grid)));
-  assert.equal(S.boardsOf(SECRET, { code: 'ABCD', m: 'x1', rounds: 1 }).length, 1);
+  for (let i = 0; i < 12; i++) for (const b of S.boardsOf(SECRET, { code: 'WXYZ', m: `y${i}`, go: 7 })) { assert.equal(gridProblem(b.grid), null, 'the daily\'s own rules for a good board'); assert.deepEqual(rudeOn(b.grid), []); assert.equal(b.pp, [...solve(b.grid).keys()].reduce((s, w) => s + ptsFor(w.length), 0)); }
+  for (const other of [S.boardsOf('another', { code: 'ABCD', m: 'x1', go: 7 }), S.boardsOf(SECRET, { code: 'ABCE', m: 'x1', go: 7 }), S.boardsOf(SECRET, { code: 'ABCD', m: 'x2', go: 7 }), S.boardsOf(SECRET, { code: 'ABCD', m: 'x1', go: 8 })]) assert.ok(other.every(b => !a.some(q => q.grid === b.grid)));
+  assert.equal(S.boardsOf(SECRET, { code: 'ABCD', m: 'x1', go: 7, rounds: 1 }).length, 1);
 });
 
 test('A BOARD OPENS ONCE, 4 s ahead, for everybody; never before the round before is closed and told; the room keeps the last few matches only', () => {
@@ -76,7 +76,7 @@ test('A BOARD OPENS ONCE, 4 s ahead, for everybody; never before the round befor
 });
 
 test('THE JUDGE is the daily\'s: only real words on real paths, each once, found inside the 80 s; words that arrive late are judged like the others', () => {
-  const [{ grid }] = S.boardsOf(SECRET, { code: 'ABCD', m: 'j' }), all = [...solve(grid)], go = 5_000_000, J = (list, now = go + RUN_MS + 200) => S.judgeRound({ grid, go, chunks: S.listOf(list.join(',')), now });
+  const [{ grid }] = S.boardsOf(SECRET, { code: 'ABCD', m: 'j', go: 7 }), all = [...solve(grid)], go = 5_000_000, J = (list, now = go + RUN_MS + 200) => S.judgeRound({ grid, go, chunks: S.listOf(list.join(',')), now });
   const good = all.slice(0, 30).map(([w, p], i) => packed(p, w, 1000 + i * 2000)), base = J(good); assert.equal(base.n, 30); assert.equal(base.p, all.slice(0, 30).reduce((s, [w]) => s + ptsFor(w.length), 0)); assert.equal(base.w, all.slice(0, 30).map(x => x[0]).join(' '));
   assert.deepEqual(J(good, go + 9 * 60_000), base, 'nine minutes later (the signal was gone): the same'); assert.equal(S.listOf(good.join(',')).length, 3, 'cut into the daily\'s chunks of 12');
   const [w0, p0] = all[0], twice = J([packed(p0, w0, 1000), packed(p0, w0, 3000)]); assert.equal(twice.n, 1, 'a word counts once');
@@ -87,13 +87,13 @@ test('THE JUDGE is the daily\'s: only real words on real paths, each once, found
 });
 
 test('WHAT YOU MISSED: at most three, five letters or more, everyday words, the longest first, none you found', () => {
-  let some = 0; for (let i = 0; i < 40; i++) { const [{ grid }] = S.boardsOf(SECRET, { code: 'MISS', m: `q${i}`, rounds: 1 }), all = [...solve(grid).keys()], m = S.missedOf(grid, []); some += m.length ? 1 : 0; assert.ok(m.length <= 3); for (const w of m) assert.ok(w.length >= 5 && isEasy(w) && all.includes(w), w); assert.deepEqual(m, [...m].sort((a, b) => b.length - a.length)); const left = S.missedOf(grid, m); assert.ok(left.every(w => !m.includes(w))); assert.deepEqual(S.missedOf(grid, all), []); }
+  let some = 0; for (let i = 0; i < 40; i++) { const [{ grid }] = S.boardsOf(SECRET, { code: 'MISS', m: `q${i}`, go: 7, rounds: 1 }), all = [...solve(grid).keys()], m = S.missedOf(grid, []); some += m.length ? 1 : 0; assert.ok(m.length <= 3); for (const w of m) assert.ok(w.length >= 5 && isEasy(w) && all.includes(w), w); assert.deepEqual(m, [...m].sort((a, b) => b.length - a.length)); const left = S.missedOf(grid, m); assert.ok(left.every(w => !m.includes(w))); assert.deepEqual(S.missedOf(grid, all), []); }
   assert.ok(some >= 38, `nearly every board has one: ${some} of 40`);
 });
 
 test('THE POINTS: the daily\'s table; two players who find the same word both score it; the match = the rounds added up', () => {
   assert.deepEqual([3, 4, 5, 6, 7, 8, 9, 12].map(ptsFor), [1, 1, 2, 3, 5, 11, 11, 11]);
-  const same = (all) => all.filter(([w]) => w.length >= 5).slice(0, 4), { game, lists } = play(['a', 'b', 'c'], { seed: 5, plan: u => (u === 'c' ? { n: 2 } : { words: same }) });
+  const same = (all) => all.filter(([w]) => w.length >= 5).slice(0, 4), { game, lists } = play(['a', 'b', 'c'], { seed: 5, plan: u => (u === 'c' ? { words: all => all.filter(([w]) => w.length === 3).slice(0, 2) } : { words: same }) });
   assert.deepEqual(lists.a0, lists.b0); assert.deepEqual(game.res[0].a, game.res[0].b); assert.ok(game.res[0].a.p >= 8); for (const u of ['a', 'b', 'c']) assert.deepEqual(game.results[u], byHand(lists, u));
   assert.deepEqual(game.bw[0].by, ['a', 'b'], 'the best word: both found it'); assert.equal(L.byLine(['a', 'b', 'c'], u => u.toUpperCase()), 'A +2'); assert.equal(L.byLine(['a'], u => u.toUpperCase()), 'A');
 });
@@ -162,6 +162,16 @@ test('THE TICKET: only the server\'s own; for this room, this match, this player
 test('THE STANDINGS\' ROWS: up to eight, the old order first, then the new one; every total = what was there + this round', () => {
   const { game } = play(U(8), { seed: 61, plan: (u, r) => ({ n: r === 1 ? 9 - Number(u.slice(1)) : Number(u.slice(1)) }) });
   for (const r of [0, 1]) { const rows = standRows({ ...game, r }, u => u.toUpperCase()); assert.equal(rows.length, 8); assert.deepEqual(rows.map(x => x.was.at), [0, 1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(rows.map(x => x.now.at).sort(), [0, 1, 2, 3, 4, 5, 6, 7]); const was = L.standingsAfter(game, r), is = L.standingsAfter(game, r + 1); for (const x of rows) { const a = r ? was.find(q => q.uid === x.uid).p : 0, b = is.find(q => q.uid === x.uid); assert.equal(b.p - a, game.res[r][x.uid].p); assert.deepEqual([x.was.p, x.now.p, x.now.rank], [a, b.p, b.rank]); } }
+});
+
+test('A BOARD SEEN ONCE NEVER COMES BACK: another first GO, other boards; no first GO, none at all; a match id used before by others is refused', () => {
+  assert.throws(() => S.boardsOf(SECRET, { code: 'ABCD', m: 'x1' }), /first GO/); const solo = S.boardsOf(SECRET, { code: 'ABCD', m: 'x1', go: 100, rounds: 1 })[0].grid; assert.ok(S.boardsOf(SECRET, { code: 'ABCD', m: 'x1', go: 101 }).every(b => b.grid !== solo));
+  const gwb = S.dealStep(null, { m: 'x1', r: 0, uids: ['a'], board: { grid: 'G' }, words: null, now: 5 }).next; assert.equal(S.dealStep(gwb, { m: 'x1', r: 0, uids: ['a', 'b'], board: { grid: 'H' }, words: null, now: 9 }).no, 'no_match'); assert.equal(S.dealStep(gwb, { m: 'x1', r: 0, uids: ['a'], board: { grid: 'H' }, words: null, now: 9 }).node.grid, 'G');
+});
+
+test('WHOM A ROUND WAITS FOR: everybody with a seat; a phone that dropped a moment ago has its 4 s; not who has left, nor who has been gone for long', () => {
+  const now = 100_000, on = { v: 2, online: true, lastSeen: now - 60_000, c: { x: 1 } }, off = ms => ({ v: 2, online: false, lastSeen: now - ms }), players = { a: {}, b: {}, c: {}, d: {} };
+  assert.deepEqual(S.waitedFor({ uids: ['a', 'b', 'c', 'd', 'e'], uid: 'a', players, pres: { a: off(90_000), b: on, c: off(3000), d: off(S.AWAY_MS + 1), e: on }, now }), ['a', 'b', 'c']); assert.deepEqual(S.waitedFor({ uids: ['a', 'b'], uid: 'a', players: null, pres: null, now }), ['a']);
 });
 
 test('THE SQUARES\' LETTERS: two each, the same for the whole match, no two alike', () => {

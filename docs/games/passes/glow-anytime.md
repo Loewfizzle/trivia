@@ -16,6 +16,15 @@ what it was.
   answered. Here it told its player a round of zeros. The claim waits for the server now (`js/host.js#claimHost`); docs/data-model.md.
 - **THE HOST WATCH** (`tests/integration/kit/host-watch.mjs`) passed when it had recorded no heartbeat at all, and measured a silence to the new host's first beat. No beats = red; a silence ends at the claim.
 
+## The review (a helper with fresh eyes read the code; all six findings are fixed, each with a test but the last two)
+1. A run alone opened again after its 80 seconds (the phone had thrown the page away) stood on TIME for good, its words not handed in. It goes straight to its end now. Its second half: the room's own end could be
+   reported before the words had come, and was refused for good; the server says "still being sealed" now and the phone asks again.
+2. A tampered host could have one match paid twice by rewriting the night's row in between. Who played is the server's own list now.
+3. A phone that lost its line for a second at the bell lost the round: it closed as soon as everybody ONLINE was judged. Gone for less than 12 s counts as here.
+4. A tampered host could see a board of a match beforehand by starting a run alone under the same id. The boards hang on the first GO too, the server's clock.
+5. The moment words are written decides whether they were in time, not the moment the call began.
+6. A square stayed dark for the match when its first count came a moment before the round had been told to everybody.
+
 ## Decided here (each follows something already established)
 - The standings card is headed with the round just played (ROUND 1 OF 3), the 3-2-1 after it with the round to come.
 - A match has no HOLD (the other games' matches have none). Fewer than 3 good words over the whole match = played, not paid, like the short solo run.

@@ -128,7 +128,7 @@ export function mountSolo(host, table, { code, uid, matchId, key }) {
   const again = performance.now() - (globalThis.__nsAgainAt || -1e9) < 5000;   // (PLAY AGAIN: straight on, never the rules a second time)
   table.machine.title(plateTitle({ buzz: !REDUCED() }));
   R = loadRound(key, 0); if (R && !R.grid) R = null;
-  if (!R) { if (cardFirst(visits()) && !again) rulesCard(); else begin(); } else { started = true; if (R.end) { table.idle('TIME', { label: 'WORD' }); over(0); } else table.open(R, { found: foundOf(R.w) }); }
+  if (!R) { if (cardFirst(visits()) && !again) rulesCard(); else begin(); } else { started = true; /* (its 80 s went by while the page was gone: TIME at once, the words handed in) */ if (R.end || serverNow() >= R.go + RUN_MS) { table.idle('TIME', { label: 'WORD' }); over(0); } else table.open(R, { found: foundOf(R.w) }); }
   return {
     onWord(packed) { if (R && !ended) { R.w.push(packed); saveRound(key, 0, R); } },
     onOver() { over(); },

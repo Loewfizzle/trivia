@@ -71,7 +71,7 @@ export function mountMatch(host, table, { code, uid, matchId, key, state: st0 })
   }
 
   // ---- WHAT THE ROOM SAYS → WHAT IS ON THE SCREEN
-  const live = createSquares(host, { path: `rooms/${code}/gwl/${matchId}`, me: uid, playing, people: Object.keys(st0.game.participants || {}).sort((a, b) => (nameOf(a) < nameOf(b) ? -1 : nameOf(a) > nameOf(b) ? 1 : a < b ? -1 : 1)).map(u => ({ uid: u, name: nameOf(u), color: colorOf(u) })) });
+  const live = createSquares(host, { can: r => { const g = G(); return !!g && g.phase === 'play' && g.r === r; }, path: `rooms/${code}/gwl/${matchId}`, me: uid, playing, people: Object.keys(st0.game.participants || {}).sort((a, b) => (nameOf(a) < nameOf(b) ? -1 : nameOf(a) > nameOf(b) ? 1 : a < b ? -1 : 1)).map(u => ({ uid: u, name: nameOf(u), color: colorOf(u) })) });
   function run() {
     if (gone || final) return; const g = G(), now = serverNow(); if (!g || g.matchId !== matchId) return;
     if (st.live && st.liveKey === liveKeyFor(g)) { take(st.live.boards); live.paint(st.live.counts, u => isOnline(st.presence, u)); }

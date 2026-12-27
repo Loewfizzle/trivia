@@ -278,13 +278,13 @@ glyph strip). `glow/daily-run.js` is never edited for this game.
 - **Points**: the daily's table. Two players who find the same word both score it. A match = three rounds added up; a tie: more words, then the longest word, then a shared place (`logic.js#ranked`).
 
 **THE SERVER HALF** (`api/_lib/glowany.js`, `api/report.js#gwStart` / `#gwEnd`; works without a rules change)
-- `{ gwGo: match, code, r }`: the match's boards come out of HMAC(KEY_PEPPER, code | match | n) with the daily's own rules for a good and clean board, played from the fewest possible points to the most. Nothing
+- `{ gwGo: match, code, r }`: the match's boards come out of HMAC(KEY_PEPPER, code | match | the GO of round 1 | n) with the daily's own rules for a good and clean board, played from the fewest possible points to the most. Nothing
   secret is stored, and **the room only ever holds the boards that were opened** (every seat can read all of a room). It writes `rooms/{CODE}/gwb/{match}/{r}` = { grid, salt, fp, go: now + 4 s } once; any later asking gets
   the same one. Refused before the round before is closed and its standings were up (`DEAL_AFTER_MS`).
 - The host asks 9 s into the standings, any other phone 2 s later; a phone whose line to the database is dead asks over HTTP, and the answer itself is a board. A slow server makes the wait longer, never the round shorter.
 - The phone judges at once by the salted fingerprints and keeps its words in localStorage. `{ gwEnd }` after go + 80 s hands them in, again and again until the match is final. The server judges them with the daily's judge
   (`glow-run.js#judgeWords`, `z: null`, chunks of 12: with the daily's `z`, words that come late would be dropped without a word) into `rooms/{CODE}/gw/{match}/{uid}/r/{r}`. The first list stands.
-- **A round closes** (`gw/{match}/x/{r}`) when everybody who is seated and online is judged, 4 s after the 80 at the latest. Words that come later are kept with `lt: 1`: they count in no standings and no result (points once
+- **A round closes** (`gw/{match}/x/{r}`) when everybody who is seated and here is judged, 4 s after the 80 at the latest. Here = online, or gone for less than 12 s (`waitedFor`): a phone that is only changing its line at the bell has its 4 s. Words that come later are kept with `lt: 1`: they count in no standings and no result (points once
   shown never change) but show that he played.
 - `gw` + `gwb` are named by no rule: only the server writes them. They stand in `SERVER_WRITTEN` and the backup's list, **never in `ALL_PLAYER_NODES`** (a host's clean-up that names them is refused as a whole).
 - **The pay** = the proof games' path, from `gw`, never from what the host wrote. Paid: 3 good words or more (`gwPlayed`). One good word = he counts as a player. Alone: 15 XP a run, the first four a day over all games.

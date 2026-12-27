@@ -8,6 +8,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { buildDay, solve } from './glow.js';
 import { judgeWords, holdOf, WORDS_MAX } from './glow-run.js';
 import { isEasy } from './glow-easy.js';
+import { normalizePresence } from '../../js/core/room-logic.js';
 import { CHUNK_MAX, CHUNK_RE, RUN_MS, fingerprint } from '../../js/games/glow/rules.js';
 import { CLOSE_MS, DEAL_AFTER_MS, GAME_ID, LEAD_MS, ROUNDS, closedBy, closeAt, endAt, gameStandings, roundOf, WORTH } from '../../js/games/glowany/logic.js';
 
@@ -17,12 +18,14 @@ export const KEEP = 4;
 export const MISSED = Object.freeze({ most: 3, len: 5 });
 
 const mac = (secret, text) => createHmac('sha256', String(secret)).update(text).digest('hex');
+/** `go` = the GO of the match's first round, on the SERVER's clock: a room, a match id and a number are all the host's own to choose, and a board he had seen under them once would come again */
 /** THE BOARDS of a match, from the fewest possible points to the most (one player: one board) → [{ grid, salt, pp }] */
-export function boardsOf(secret, { code, m, rounds = ROUNDS }) {
+export function boardsOf(secret, { code, m, go, rounds = ROUNDS }) {
+  if (!(Number(go) > 0)) throw new Error('boardsOf: the first GO');
   const all = [];
   for (let n = 0; n < rounds; n++) {
-    const seed = mac(secret, `glowany-board:${code}|${m}|${n}`), D = buildDay(`any-${seed}`);
-    all.push({ grid: D.g, salt: mac(secret, `glowany-salt:${code}|${m}|${n}`).slice(0, 12), pp: D.pp });
+    const seed = mac(secret, `glowany-board:${code}|${m}|${go}|${n}`), D = buildDay(`any-${seed}`);
+    all.push({ grid: D.g, salt: mac(secret, `glowany-salt:${code}|${m}|${go}|${n}`).slice(0, 12), pp: D.pp });
   }
   return all.sort((a, b) => a.pp - b.pp);
 }
@@ -38,6 +41,7 @@ function pruned(tree, m, when) { const keys = Object.keys(tree).filter(k => k !=
  */
 export function dealStep(cur, { m, r, uids, board, words, now }) {
   const M = (cur && cur[m]) || {};
+  if (M.p && Object.keys(M.p).sort().join() !== uids.slice().sort().join()) return { no: 'no_match' };   // (a match id used before, by others)
   if (M[r]) return { next: undefined, node: M[r], again: true };
   if (r > 0) {
     if (!M[r - 1]) return { no: 'no_round' };
@@ -68,8 +72,8 @@ export function missedOf(grid, found, most = MISSED.most) {
 }
 
 /**
- * THE END OF A ROUND (PURE): `cur` = rooms/{CODE}/gw/{match} → { next (undefined: nothing to write), row, again }. The first list stands. `here` = the players who are in the room
- * now (`go0`: the match's own GO, the same on every node: report.js pays by it): once every one of them is judged the round is CLOSED (`x`), and what comes later is kept (it shows he played) but is not in the match any more (`lt`)
+ * THE END OF A ROUND (PURE): `cur` = rooms/{CODE}/gw/{match} → { next (undefined: nothing to write), row, again }. The first list stands. `here` = the players the round still
+ * waits for (`go0`: the match's own GO, the same on every node: report.js pays by it): once every one of them is judged the round is CLOSED (`x`), and what comes later is kept (it shows he played) but is not in the match any more (`lt`)
  */
 export function endStep(cur, { uid, r, row, board, go0 = 0, here, now, solo = false }) {
   const T = cur || {}, mine = T[uid] || {}, have = mine.r && mine.r[r];
@@ -81,9 +85,9 @@ export function endStep(cur, { uid, r, row, board, go0 = 0, here, now, solo = fa
 }
 
 const bad = why => ({ p: 0, n: 0, lg: 0, bad: String(why).slice(0, 24) });
-/** THE SERVER'S OWN RESULT, one player alone → { game, v } (`v.wait`: his words are still on their way) */
+/** THE SERVER'S OWN RESULT, one player alone → { game, v } (`v.wait`: his words are still on their way: the room's end can be reported before the phone that was locked has sent them) */
 export function glowanySolo({ matchId, uid, node }) {
-  const j = node && node.r && node.r[0], v = !(node && Number(node.go) > 0) ? { ok: false, why: 'no go' } : !j ? { ok: false, why: 'no words', wait: true } : { ok: true };
+  const j = node && node.r && node.r[0], v = !j || !(Number(node.go) > 0) ? { ok: false, why: 'no words', wait: true } : { ok: true };
   const row = v.ok ? { p: j.p, n: j.n, lg: j.lg, ...(j.hh ? { hh: 1 } : {}) } : bad(v.why);
   return { game: { id: GAME_ID, matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: row } }, v };
 }
@@ -104,6 +108,9 @@ export { gameStandings };
 /** THE TICKET (one player alone): the board's GO, signed, for a run whose room is gone when the signal comes back. The label keeps it apart from every other use of the secret */
 export const ticketOf = (secret, { code, m, uid, go }) => mac(secret, `glowany-go:${code}|${m}|${uid}|${go}`).slice(0, 40);
 export function ticketOk(secret, tk, what) { const a = Buffer.from(ticketOf(secret, what)), b = Buffer.from(String(tk || '')); return a.length === b.length && timingSafeEqual(a, b); }
+/** whom a round waits for before it closes ahead of its 4 s: everybody with a seat but who has been gone for longer than AWAY_MS (a phone that is just changing its line, or loading the page again, has its 4 s) */
+export const AWAY_MS = 12_000;
+export const waitedFor = ({ uids, uid, players, pres, now }) => { const P = normalizePresence(pres); return uids.filter(u => u === uid || (players && players[u] && P[u] && (P[u].online || now - P[u].lastSeen < AWAY_MS))); };
 /** may a round be handed in? → 0, or how long it still runs (ms) */
 export const tooEarly = (board, now) => Math.max(0, endAt(board) - now);
-export { ROUNDS, RUN_MS, CLOSE_MS };
+export { ROUNDS, RUN_MS, CLOSE_MS, LEAD_MS };

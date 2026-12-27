@@ -62,8 +62,8 @@ test('A BOARD: any seat of the match may ask; it opens once, 4 s ahead, with sal
   const a = await go(R, 'gb'); assert.equal(a.ok, true); assert.equal(a.go, clock + L.LEAD_MS); assert.match(a.grid, /^[A-Z]{16}$/); assert.match(a.salt, /^[0-9a-f]{12}$/);
   const all = [...solve(a.grid).keys()]; assert.equal(a.fp.length, all.length * fingerprint(a.salt, 'ABC').length); for (const w of all) assert.ok(a.fp.includes(fingerprint(a.salt, w))); assert.ok(!('tk' in a), 'no ticket in a match');
   tick(1200); const b = await go(R, 'ga'); assert.deepEqual([b.grid, b.salt, b.go], [a.grid, a.salt, a.go], 'the second asking: the same board, the same moment');
-  const kept = JSON.stringify(await val(`rooms/${R.code}`)); for (const x of boardsOf(fb().pepper, { code: R.code, m: R.m }).slice(1)) assert.ok(!kept.includes(x.grid) && !kept.includes(x.salt), 'the next boards are nowhere in the room');
-  assert.deepEqual(boardsOf(fb().pepper, { code: R.code, m: R.m })[0].grid, a.grid, 'the one with the fewest points comes first');
+  const kept = JSON.stringify(await val(`rooms/${R.code}`)); for (const x of boardsOf(fb().pepper, { code: R.code, m: R.m, go: a.go }).slice(1)) assert.ok(!kept.includes(x.grid) && !kept.includes(x.salt), 'the next boards are nowhere in the room');
+  assert.deepEqual(boardsOf(fb().pepper, { code: R.code, m: R.m, go: a.go })[0].grid, a.grid, 'the one with the fewest points comes first');
   // all of them at once, at a cold server: still one board
   const Q = await room(['ga', 'gb', 'gc', 'gd', 'ge', 'gf', 'gg', 'gh']), many = await Promise.all(Q.uids.map(u => go(Q, u))); assert.equal(new Set(many.map(x => `${x.grid}${x.go}`)).size, 1); assert.ok(many.every(x => x.ok));
 });
@@ -110,6 +110,20 @@ test('WHO COUNTS: a phone that never said a word is no player and is not paid; t
 test('THE LEAVER: gone after two rounds, seat and all: the others are paid, the round does not wait for him, and he is not lost', async () => {
   const { R } = await match(['ga', 'gb', 'gq'], (u, r, g) => (u === 'gq' && r === 2 ? null : words(g, 6)), async (Q, r) => { if (r === 1) await ref(`rooms/${Q.code}`).update({ 'players/gq': null, 'presence/gq': null }); });
   const W = await val(`rooms/${R.code}/gw/${R.m}`), B = await val(`rooms/${R.code}/gwb/${R.m}`); assert.ok(W.x[2] < B[2].go + RUN_MS + 1000, 'the third round closed at once'); const rep = await report(R); assert.equal(rep.status, 'counted'); const rec = await val(`results/${R.code}_${R.m}`); assert.ok(rec.o[pidOf.ga] && rec.o[pidOf.gb], 'both who stayed'); assert.ok((await stats('gq')) === null || (await stats('gq')).xp >= 0);
+});
+
+test('A HOST WHO REWRITES THE NIGHT: his own name alone in it, then everybody again: the match is paid once', async () => {
+  const us = ['ha', 'hb'], { R } = await match(us, (u, r, g) => words(g, 6)), N = `rooms/${R.code}/night/${R.m}/p`, p = await val(N); await ref(N).set({ ha: 3 }); await report(R, 'ha').catch(() => {}); const x1 = await Promise.all(us.map(stats)); await ref(N).set(p); tick(120_000);
+  for (const u of us) await report(R, u).catch(() => {}); const x2 = await Promise.all(us.map(stats)), keys = Object.keys((await val('results')) || {}).filter(k => k.startsWith(`${R.code}_`)); assert.deepEqual(keys, [`${R.code}_${R.m}`], 'one record'); assert.ok(x2.every(s => s.g.glowany.p === 1), 'one play each'); assert.ok(x1.every(s => !s || !s.g || s.g.glowany.p === 1));
+});
+
+test('A SHORT DROP AT THE BELL: whose line went a second ago still has the 4 s; the round does not close over him', async () => {
+  const R = await room(['da', 'db']), G = await go(R); clock = G.go + RUN_MS + 150; await ref(`rooms/${R.code}/presence/db`).set({ v: 2, online: false, lastSeen: clock - 1000 }); assert.equal((await end(R, 'da', 0, words(G.grid, 4))).ok, true); assert.equal(await val(`rooms/${R.code}/gw/${R.m}/x`), null, 'not closed yet');
+  tick(1500); const e = await end(R, 'db', 0, words(G.grid, 5)); assert.deepEqual([e.ok, e.n, e.lt], [true, 5, undefined]); assert.ok(await val(`rooms/${R.code}/gw/${R.m}/x/0`), 'now it is');
+});
+
+test('ALONE, THE PHONE LOCKED OVER THE END: the room ends by its clock and is reported before his words have come: "still being sealed", never refused for good; then paid', async () => {
+  const R = await room(['gk']), G = await go(R); clock = G.go + RUN_MS + L.CLOSE_MS + L.HEAR_MS + 10; assert.equal((await host(R)).phase, 'final'); await assert.rejects(report(R), e => e.status === 425); tick(3000); assert.equal((await end(R, 'gk', 0, words(G.grid, 6))).ok, true); const rep = await report(R); assert.equal(rep.status, 'counted'); assert.equal((await stats('gk')).xp, 15);
 });
 
 test('ALONE: 15 XP, the streak, the private best (points, then words), what was missed; once; too short pays nothing and is no play; the fifth run of a day pays nothing more', async () => {

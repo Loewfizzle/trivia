@@ -313,7 +313,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   // clamped to ≤ now — and one that FINISHED BEFORE THE PROGRESS RESET is never paid in the new epoch: sealed done (never retried), the phone
   // told quietly ('before_reset' — no outcome, no message)
   const at = Math.min(night.at, now);
-  if (night.g === 'botblitz') key = bbKey(key0); else if (night.g === 'ccsolo') key = ccKey(key0); else if (night.g === 'glowany' && Object.keys(night.p || {}).length <= 1) key = gwKey(key0);   // (GLOW WORDS ANY TIME: a run alone; its matches keep the plain name)
+  if (night.g === 'botblitz') key = bbKey(key0); else if (night.g === 'ccsolo') key = ccKey(key0); else if (night.g === 'glowany' && Object.keys((await rd(`${R0}/gwb/${matchId}/p`)) || night.p || {}).length <= 1) key = gwKey(key0);   // (GLOW WORDS ANY TIME: a run alone; its matches keep the plain name. Who played = the SERVER's own list: the night's row is the host's to write, and two names would be two payments)
   // HIGH RISE S4A — THE SWITCH, asked ONCE (the fresh-eyes review: before the one earlier write a HIGH RISE match could reach)
   const hrOff = !!SWITCHED[night.g] && !(await SWITCHED[night.g].counts());   // (FREEFALL F4A: + FREEFALL — its own switch, the same path)
   if (Number(resetAt) > 0 && at < Number(resetAt)) {
@@ -905,12 +905,13 @@ export const gwKey = key => `${key}_gw`;
 export async function gwStart(uid, body, now = Date.now()) {
   const code = String(body.code || ''), m = String(body.gwGo || ''), r = Number(body.r), R = `rooms/${code}`;
   if (!/^[A-Z]{4}$/.test(code) || !BB_MATCH.test(m) || !Number.isInteger(r) || r < 0 || r >= GW.ROUNDS) return { ok: false, code: 'no_match' };
-  const [id, mid, phase, part, seat, mine, words] = await Promise.all([val(`${R}/game/id`), val(`${R}/game/matchId`), val(`${R}/game/phase`), val(`${R}/game/participants`), val(`${R}/players/${uid}/name`), reportableGame('glowany', uid), val(`${R}/gw/${m}`)]);
+  const [id, mid, phase, part, seat, mine, words, first] = await Promise.all([val(`${R}/game/id`), val(`${R}/game/matchId`), val(`${R}/game/phase`), val(`${R}/game/participants`), val(`${R}/players/${uid}/name`), reportableGame('glowany', uid), val(`${R}/gw/${m}`), val(`${R}/gwb/${m}/0/go`)]);
   const uids = Object.keys(part || {}), solo = uids.length === 1;
   if (id !== 'glowany' || mid !== m || phase === 'final' || seat == null || !part || !part[uid] || uids.length > MAX_PLAYERS || (solo && r > 0)) return { ok: false, code: 'no_match' };
   if (!mine) return { ok: false, code: 'not_reportable' };
   if (solo && (await val(`results/${gwKey(`${code}_${m}`)}/st`))) return { ok: false, code: 'again' };
-  const secret = fb().pepper, B = GW.boardsOf(secret, { code, m, rounds: solo ? 1 : GW.ROUNDS })[r], board = { grid: B.grid, salt: B.salt, fp: GW.fingerprintsOf(B) };
+  if (r > 0 && !(first > 0)) return { ok: false, code: 'no_round' };
+  const secret = fb().pepper, B = GW.boardsOf(secret, { code, m, go: first || now + GW.LEAD_MS, rounds: solo ? 1 : GW.ROUNDS })[r], board = { grid: B.grid, salt: B.salt, fp: GW.fingerprintsOf(B) };
   let S = null;
   await ref(`${R}/gwb`).transaction(cur => { S = GW.dealStep(cur, { m, r, uids, board, words, now }); return S.no && cur === null ? null : S.next; });   // (a transaction's first guess is null, never a reason to give up: null back = the database sends what is really there)
   if (!S || S.no) return { ok: false, code: (S && S.no) || 'no_match', ...(S && S.wait ? { retry: true, retryAfter: S.wait } : {}) };
@@ -933,15 +934,15 @@ export async function gwEnd(uid, body, now = Date.now()) {
   if (board && M.p && M.p[uid]) {
     const wait = GW.tooEarly(board, now); if (wait > 0) return { ok: false, code: 'too_soon', retry: true, retryAfter: wait };
     const uids = Object.keys(M.p), solo = uids.length === 1, [pres, players] = solo ? [null, null] : await Promise.all([val(`${R}/presence`), val(`${R}/players`)]);
-    const here = uids.filter(u => u === uid || (players && players[u] && isOnline(pres, u))), row = GW.judgeRound({ grid: board.grid, go: board.go, chunks, now });
+    const here = GW.waitedFor({ uids, uid, players, pres, now }), t0 = Date.now(), row = GW.judgeRound({ grid: board.grid, go: board.go, chunks, now });
     let S = null;
-    await ref(`${R}/gw/${m}`).transaction(cur => { S = GW.endStep(cur, { uid, r, row, board, go0: Number(M[0] && M[0].go) || board.go, here, now, solo }); return S.next; });
+    await ref(`${R}/gw/${m}`).transaction(cur => { S = GW.endStep(cur, { uid, r, row, board, go0: Number(M[0] && M[0].go) || board.go, here, now: now + Date.now() - t0, solo }); return S.next; });   // (the moment it is WRITTEN: the host closes the round by its own clock, whatever this call has cost)
     return { ok: true, ...told(S.row, board.grid, solo), ...(S.again ? { again: 1 } : {}) };
   }
   const go = Number(body.go), key = gwKey(`${code}_${m}`), secret = fb().pepper;
   if (r !== 0 || !GW.ticketOk(secret, body.tk, { code, m, uid, go })) return { ok: false, code: 'no_match' };
   const wait = GW.tooEarly({ go }, now); if (wait > 0) return { ok: false, code: 'too_soon', retry: true, retryAfter: wait };
-  const { grid } = GW.boardsOf(secret, { code, m, rounds: 1 })[0], row = GW.judgeRound({ grid, go, chunks, now });
+  const { grid } = GW.boardsOf(secret, { code, m, go, rounds: 1 })[0], row = GW.judgeRound({ grid, go, chunks, now });
   if (await val(`results/${key}/st`)) return { ok: true, ...told(row, grid, true), again: 1 };
   const at = Math.min(now, go + GW.RUN_MS);   // (its day = the day it was played on)
   if (now - at > BB_LATE_MS || at < Number((await val(RESET_AT)) || 0)) return { ok: false, code: 'too_old' };
