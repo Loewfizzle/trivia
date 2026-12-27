@@ -55,12 +55,7 @@ export const MIX = Object.freeze({
   pop: Object.freeze([0.33, 0.47, 0.67, 0.88]),   // a pop by its size: small −20 · a pop −17 · a big pop −14 · THE BIG BANG −8.6 dB
   trail: 0.27,                           // backfire-3, a burst's small last pop: −22 dB
   perfect: 0.3,                          // the shimmer's first note −21 dB (over a corner's note, under the bang)
-  // GEAR UP (P4A put the car sounds UNDER the engine — the owner after P4A: "MUCH LOUDER, a big moment"). P4B: OVER the engine's loudest
-  // bed by 11+ dB (K-weighted) — and through THE PHONE-SPEAKER MODEL (sound-data.js `phone`: nothing under ≈ 350 Hz, where a phone plays
-  // nothing) the upshift lands at −13.0 dB against the engine's −31.7 at full speed (+18.7 dB), with the engine dipped under it + THE BIG
-  // BANG (backfire-2) on the gear tick at −13.2 phone. `?gearvol=` (−12 … +12 dB) moves the whole GEAR UP FROM THE DEFAULT (the lab + the test page)
-  // P5 — +6 dB THE DEFAULT (the owner's pick by ear from P4B's `?gearvol=6`; every level below × 1.995 = +6.0 dB): through the phone model
-  // the upshift −7.0 vs the engine's −31.7 at full speed (+24.7 dB); its peak lands over full scale — the soft limiter rounds it, as the bang's
+  // GEAR UP (P4A put the car sounds UNDER the engine — the owner after P4A: "MUCH LOUDER, a big moment"). P4B: OVER the engine's loudest …
   gear: 3.67,                            // gear-shift (loud −16.1 · phone −18.3): −4.8 dB · phone −7.0 (P4B 1.84: −10.8 · −13.0)
   gearB: 4.59,                           // gear-shift-b (−14.4 · phone −21.0): −1.2 dB · phone −7.8 — `?gear=shift-b` (P4B 2.3)
   gearBlow: 1.74,                        // gear-blowoff (−17.0 · phone −17.8) layered with the upshift: −12.2 dB · phone −13.0 (P4B 0.87)

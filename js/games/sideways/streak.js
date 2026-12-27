@@ -1,17 +1,5 @@
 // SIDEWAYS — HOT STREAK (P4D — docs/sideways.md "HOT STREAK"; the owner's notes: docs/games/plan.md "SIDEWAYS — HOT STREAK + THE ICON (Dec 6)").
-// FUN, NOT DIFFICULTY: a count the run's OWN events drive — LOOK + SOUND ONLY. Never the speed, never the score (CORNERS), never the hash,
-// never the proof's verdict, never a board. PURE + INTEGERS ONLY + CROSS-ENGINE SAFE (the lint reads it, as the engine): the same streak on
-// every engine, live or replayed (the end screen's BEST STREAK is the judge's own replay — a refresh shows the same number).
-//   +1   a PERFECT corner (the engine's K.pf) · a NEAR MISS on a car (the engine's K.nm) · 7A: a CLEAN JUMP (the engine's K.jn — its landing)
-//   HOLD a corner whose exit was judged NOT perfect (the engine's K.pj − K.pf): the count STAYS (P5 — THE HOT STREAK FIX, the owner's
-//        run: 18 PERFECTS in 37 corners gave BEST STREAK 3 — P4D's one-level-down wiped every streak at HOT; docs/games/plan.md
-//        "SIDEWAYS — GO-LIVE (Dec 6)")
-//   0    a BARRIER SCRAPE: the car's outermost corner within STREAK.gapCm of the barrier (its foot SHOULDER past the edge line — the view's
-//        sparks' own test, in whole numbers: the model's half box turned by the nose's angle off the road). Once a scrape: the next only
-//        after the car has come STREAK.offCm clear (the sparks' own hysteresis)
-// THE LEVELS: HOT ≥ 3 · ON FIRE ≥ 6 · NUCLEAR ≥ 10 (STREAK.at). BEST STREAK = the highest count of the run.
-// In one tick the gains come first, then a scrape (a fault always has the last word).
-//   createStreak() · resetStreak(S) · streakStep(S, K, C) (after the engine's step — engine.js#tick does it) · levelOf(n)
+// FUN, NOT DIFFICULTY: a count the run's OWN events drive — LOOK + SOUND ONLY. Never the speed, never the score (CORNERS), never the hash, …
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { MASK } from './course.js';
 import { FP, STREAK, CHASE } from './tuning.js';

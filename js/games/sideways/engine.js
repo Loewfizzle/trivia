@@ -1,24 +1,5 @@
 // SIDEWAYS — THE ENGINE (P1 + P2A + P3A — docs/sideways.md "THE ENGINE"): FIXED-STEP TICKS (60 a second), ONE INPUT (not held · held on
-// the LEFT half of the screen · held on the RIGHT half — TWO THUMBS, the only steering since P3A).
-// PURE + INTEGERS ONLY + CROSS-ENGINE SAFE: no DOM, no three.js; never a sine, a root, a power, a float in the state, a random number
-// that is not the seed's, a clock or a frame time (tests/sideways-engine.test.mjs lints these three files). Positions are fixed point
-// (FP a metre), angles A16 (the direction table: tables.js), every division is of small integers through Math.floor / a shift.
-//
-// THE DRIFT: the car drives itself at its stage's speed. HELD → its HEADING turns to the thumb's side (the half of the screen it is on,
-// as it is now); the direction it MOVES only closes a share of its gap to the heading every tick (GRIP) — so
-// the car SLIDES, nose into the corner. RELEASED → the turning stops, the slide settles straight, and the heading eases onto the road's
-// own direction (THE STRAIGHTEN — it lines the car up on a straight; it is far too slow to take a corner). OUT = the car's centre past
-// the road's painted edge (+ THE GRACE). The score = CORNERS CLEARED.
-// THE STAGES (P2A): the road's own samples carry the speed, the width, the stage and the bridges (course.js); the car reports `stage` (GEAR
-// UPs behind it), `bridge` (1 on a bridge) and `gearTick` (the tick of its latest GEAR UP, −1 before the first) — for the view.
-//
-// PERFECT (P3A): a corner taken on a TIGHT LINE and EXITED STRAIGHT + CENTRED — judged HERE, by the step, from the car's own numbers
-// (the RESULT, never the number of taps): part of the replay + the result's hash. The car reports `pf` (perfects so far) + `pfTick`.
-//
-// A RUN = (seed, its table and its INPUT EVENTS: tick * 4 + the input from that tick on, LOG V4).
-// `replay(seed, log, T)` runs the SAME `step` the live run uses.
-//   createRun() · resetRun(R, seed, T) · tick(R, inp) · replay(seed, log, T) · resultOf(R) · tuneOf(over) · copyCar(to, from) · step(K, C, inp)
-//   inputOf(inp) (an input as the engine reads it: a side, or nothing)
+// the LEFT half of the screen · held on the RIGHT half — TWO THUMBS, the only steering since P3A). …
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { createCourse, resetCourse, ensure, MASK, JUMP_RAMP } from './course.js';
 import { trafficTick } from './traffic.js';

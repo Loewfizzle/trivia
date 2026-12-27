@@ -1,12 +1,5 @@
 // SIDEWAYS — THE HUD IN THE 3D VIEW (P4B — docs/sideways.md "THE HUD"; FREEFALL FIX D's hudgl.js is the way): the owner's iPhone hitch hunt
-// after P4A — only `?hud=0` helped (1.7 % → 1.1 % of frames over 20 ms) — so the run's HUD is drawn INSIDE the WebGL picture, the frame's last
-// pass: CORNERS (the big number + its caption), PERFECT's flash + its tally, the new GEAR UP flash, TWO THUMBS' guide (it fades after the
-// fourth press), and THE MATCH's pieces — the rivals' name tags, THE EDGE MARKERS ("ALICE +3"), the small clock of the last 30 s.
-// THE SAME LOOK: every piece is PAINTED FROM ITS PAGE SOURCE (the stage's own elements, hidden while this draws — kit/hudpaint.js: the
-// computed font, colour + text-shadows; the glows at 1×, the letters + their tight edges at the phone's own 3×), at the same place.
-// BAKED at a QUIET MOMENT (the warm-up · a size · a look · the rivals' list) — reads the page there, never in a frame. A FRAME writes no page
-// and allocates nothing: a number is laid from its digits (no string), a quad's numbers go into arrays made once, a value that did not change
-// re-lays nothing.
+// after P4A — only `?hud=0` helped (1.7 % → 1.1 % of frames over 20 ms) — so the run's HUD is drawn INSIDE the WebGL picture, the frame's last …
 import * as THREE from 'three';
 import { bakeEl, glyphSet, nm } from '../kit/hudpaint.js';
 

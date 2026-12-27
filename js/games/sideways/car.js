@@ -1,17 +1,5 @@
 // SIDEWAYS — THE CAR (P1 — docs/sideways.md "THE CAR"): "80s Car" by Nick Ladd (CC BY 3.0 — assets/sideways/models/CREDITS.md), the
-// owner's file as it came (assets/sideways/models/car.glb: 55 nodes, 51 meshes, 9 flat-colour materials, no textures). Our own small
-// reader (JAYWALK's way — no GLTFLoader): the 51 meshes become SEVEN pieces —
-//   paint   every "Paint" primitive → ONE mesh whose material colour IS the car's colour (`?paint=<hex>`; later: each ghost its own)
-//   rest    everything else of the body (glass, trim, black) → ONE mesh, vertex colours
-//   lamps   the four tail lamps → ONE unlit mesh (bright by night: the emissive; plain by day)
-//   pods    (P3A — THE POP-UP HEADLIGHTS) the two light pods on the hood ARE separate pieces of the model: each a small "Paint" box
-//           (its housing) with the headlight glass on its front. They become ONE group hinged on the pods' rear lower edge — its two
-//           meshes: the housings (the car's paint) + the glass (unlit, its own material: dark until the lights snap on). The view
-//           turns the group: DOWN (flush with the hood — by day, and on the start line) … UP (the model's own pose).
-//   wheels  Wheel_FL / FR / RL / RR → four meshes, each around its own hub: spun about X by the car's speed
-// The model's nose is −Z (three's "into the screen") — so heading 0 = up the screen needs NO half turn (the notes' 180° is for a +Z game).
-// Its origin is moved to the middle of the wheelbase, on the ground. `boxCar()` = the box-wedge placeholder behind `?car=box`: the same
-// shape of answer, so the view never asks which one it holds.
+// owner's file as it came (assets/sideways/models/car.glb: 55 nodes, 51 meshes, 9 flat-colour materials, no textures). Our own small …
 import * as THREE from 'three';
 
 export const CAR_URL = new URL('../../../assets/sideways/models/car.glb', import.meta.url);

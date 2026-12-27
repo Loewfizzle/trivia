@@ -1,24 +1,5 @@
 // SIDEWAYS — THE COURSE (P1 + P2A — docs/sideways.md "THE COURSE" · "THE STAGES"): the road = f(seed). PURE + INTEGERS ONLY + CROSS-ENGINE
-// SAFE (shifts, xors, Math.imul, + − ×, an integer division of small integers through Math.floor — never a sine, a root, a float in the
-// state, a clock or a dice that is not the seed's). The road is its CENTRE LINE, one sample every half metre: straights + corners (a corner
-// = the heading stepping the same amount every sample). It is built AHEAD lazily, into a ring (zero garbage for ever): the same samples
-// whoever asks, whenever.
-// THE STAGES (P2A): the road is a run of STAGES — each a run of corners at ONE speed, ending on a BRIDGE (a straight, STRAIGHT UP THE SCREEN:
-// the stage's last corner is THE RETURN, it brings the heading back to exactly 0). Part way across the bridge = GEAR UP: from there the
-// speed + the width climb to the next stage's (a straight line across the rest of the span) — the next stage is faster + harder.
-//   createCourse() · resetCourse(C, seed, T) · ensure(C, upTo) · stageRow(stage)
-// A sample k (read through `k & MASK` — the last RING samples are kept):
-//   px py   where the centre line is (FP)            ph   the heading of the piece from k to k + 1 (A16)
-//   pc      the heading's step a sample (0 on a straight, ± in a corner: its side)
-//   ps      the side of THE NEXT CORNER (+1 right, −1 left) — a corner is "next" until its last sample is behind
-//   pk      corners CLEARED once the car is at this sample (how many corners end at or before it)
-//   pw      the road's half width here (FP)           pv   the car's speed here (FP a tick)
-//   pg      GEAR UPs behind this sample (the stage the car is in = pg + the lab's `from`)      pb   1 on a bridge
-//   pj      7A — THE JUMP: 1 = this sample is the RAMP's (its lane: the jump's) · 2 = THE BROKEN GAP (the whole deck) · 0 = road
-//   pt      THE CHEVRONS (P2B): a sign stands on the OUTSIDE of the corner at this sample — ±1 a sharp corner · ±2 a hairpin (the sign = the
-//           way the corner bends: + right, − left); 0 = none
-// v13 — GOLD GEMS (GEM in tuning.js): a ring of the gems laid so far (`gN`): gA where (FP along) · gL across (FP from the centre line) · gT its
-//   kind (1 THE INSIDE · 2 THE SQUEEZE) — laid as a corner begins (gemCorner — their own dice, never the road's: v13's road IS v12's)
+// SAFE (shifts, xors, Math.imul, + − ×, an integer division of small integers through Math.floor — never a sine, a root, a float in the …
 import { hashString } from '../../core/rng.js';
 import { seedRng, nextRng } from '../lightsout/rng.js';
 import { sinA, cosA, SIN_SHIFT } from './tables.js';

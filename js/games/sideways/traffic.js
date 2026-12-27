@@ -1,31 +1,5 @@
 // SIDEWAYS — TRAFFIC (P4C — docs/sideways.md "TRAFFIC"): slower cars driving THE SAME WAY, in the highway's three painted lanes. PURE +
-// INTEGERS ONLY + CROSS-ENGINE SAFE (the engine's own rules: shifts, Math.floor, Math.imul, the seeded integer dice — never a float, a sine
-// that is not the table's, a clock). Part of THE COURSE (its state lives on the course object: every ghost's own road carries its own
-// copy) — the same cars for every phone of a match, in every engine, and in the judge's replay.
-//
-// THE MODEL: a stage's traffic is ONE RIGID PATTERN — every car of the stage drives at ONE speed (the row's `tf` percent of the stage's own),
-// so the cars never move against each other: THE GAP RULE is proven on the pattern once, when it is laid. The pattern is laid when the
-// course draws the stage's first sample after its bridge (A — the ANCHOR) at THE PACE CLOCK's tick there (tT = the tick a car driving the
-// centre line at the road's own speed reaches A — course.js#pace): car j is at A + o_j at tick tT, and moves V a tick from there.
-//   ENTRY  a car is on the road from the moment it passes A (the bridge's far end) — before that it is not (the bridge stays clear)
-//   EXIT   it leaves the road `TRAFFIC.exitCm` before the next bridge (E — known once the course draws that bridge)
-//   THE SEE LINE (P6B — v8, `T.line`): MEASURED FROM THE PLAYER, NEVER THE PACE — each car is decided ONCE by THE RUN'S OWN CAR (engine.js#step's
-//          `own`), the tick it first stands past A: its REAR ≥ THE SEE LINE ahead of your NOSE → on the road until its exit; closer → it never
-//          exists for this run. The same answer whenever the road is built (a phone 600 m ahead, the judge 320 m). Fewer cars only, never more.
-//   THE PLAYER'S ANCHOR + THE OWN PRUNE (v8, `T.anchor`): a stage's pattern is timed when THE RUN'S OWN CAR passes P (`anchorCm` before A), and
-//          what it would not reach before the exit comes off when it passes `pruneCm` before it — never by the pace clock, never by how far
-//          the road was built (v7 pruned at the drawn bridge: the phone + the judge disagreed). The whole story: docs/sideways.md "THE SEE LINE".
-// THE GAP RULE (pattern time): never three abreast — a PAIR fills the two OUTER lanes and leaves the MIDDLE (the road's own line: every
-// corner's radius is built for it), only where it leaves a drifting car's width + room, and never two pairs running;
-// between two cars at least both lengths + yours + `swBase` ticks of closing, and `swLane` more for every lane the free way moves.
-// A car = (lane −1 · 0 · +1, its offset, its kind — SUV · sports car · delivery van · THE COP CAR · THE SEMI: P4C's add-on, JAYWALK's car kit).
-//   trafficReset(C) · trafficStage(C) (the course, at a stage's anchor) · trafficExit(C, bridgeSample) · carAlong(C, s, j, t, loose) ·
-//   carPose(C, id, t, out, loose) · trafficSee(C, al, t) (THE SEE LINE — the run's own car) · trafficTick(K, C, al, stage, own) (the
-//   engine's step: THE SEE LINE · THE HIT → OUT 'car' · THE NEAR MISS → the car's `nm*`)
-// v13 — SMART TRAFFIC (`T.smart`; SMART in tuning.js): THE LANE CHANGE + THE BRAKE, laid on the pattern (trafficStage — their own dice, every
-//   fairness rule checked there: a move that would break one is never laid), STARTED by THE RUN'S OWN CAR (trafficSee — `tbt`, the tick it
-//   signals): slipOf (how far a braking semi has dropped behind the pattern) + latOf (a lane changer's place across the road) are part of
-//   carAlong / carPose — the hit, the near miss, THE AIR, the bots' look and the drawing all read them. gemBeside: THE SQUEEZE's place (GEM)
+// INTEGERS ONLY + CROSS-ENGINE SAFE (the engine's own rules: shifts, Math.floor, Math.imul, the seeded integer dice — never a float, a sine …
 import { seedRng, nextRng } from '../lightsout/rng.js';
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { FP, DS, RING, TICK_HZ, START_AT, AHEAD, COL, TRAFFIC, KINDS, K_SEMI, K_COP, COP_PCT, CAR_BOX, CHASE, SMART, SMART14, GEM, CAR_FAR } from './tuning.js';
@@ -168,12 +142,7 @@ export function trafficStage(C, stage, S, A, tT, lead) {
   if (T.smart && stage + T.from >= SMART.from) smartLay(C, s, stage + T.from, rows, lane, dv, swLane, V, T.smart >= 2 ? SMART14 : SMART);   // (v14: SMART14's chances)
 }
 
-/** v13 — SMART TRAFFIC laid on slot s's pattern (`rows` rows: RM their masks · RD the die each drew on top of THE GAP RULE's least (−1 the
- *  first) · RJ its first car): THE LANE CHANGE for a single car · THE BRAKE for a semi — its own dice (the seed + the road stage: never the
- *  pattern's), the chance growing a stage from SMART.from. THE FAIRNESS RULES, with the gaps the pattern really has: never two moved rows
- *  running, never a pair; a lane change ONE lane over, THE GAP RULE held to the rows before + after it DURING the move (the car across both
- *  lanes — the free way as narrow as it gets) and AFTER it; a brake only where the gap behind the semi holds its whole drop more. Its trigger
- *  distance (FP): the warning + the move at the stage's closing + a margin — trafficSee keeps it on the picture */
+/** v13 — SMART TRAFFIC laid on slot s's pattern (`rows` rows: RM their masks · RD the die each drew on top of THE GAP RULE's least (−1 the … */
 function smartLay(C, s, rs, rows, lane, dv, swLane, V, P) {
   const k = rs - P.from, lc = P.lc0 + P.lcK * k, br = P.br0 + P.brK * k, base = s * MAXC;
   const lcP = lc > P.lcMax ? P.lcMax : lc, brP = br > P.brMax ? P.brMax : br;
@@ -370,12 +339,7 @@ function ownPrune(C, s, al, t) {
   }
 }
 
-/** 7B — THE COP CHASE: the slot's CHASE COP (its car index j) — or −1: none (yet). The FIRST cop car of the stage's pattern, in the order it was
- *  laid, whose PASS POINT E (where a car on the stage's pace passes it: A + o · vp / (vp − V) — a pattern number, the same for every phone of a
- *  match) is ≥ `clearT` ticks of travel past the bridge, has `c0` … `c1` of the stage's corners still to come, no HAIRPIN sign from 12 m behind
- *  it to `hairCm` on, and its seeded dice (the seed, the stage, the car) under `pct`. A stage whose jump was planned (course.js#jP) has none;
- *  nor an older rule set. `idx` = the asking car's sample: a pass point whose look-ahead lies past what every engine surely has built (idx +
- *  AHEAD) is not decided yet (−1 — every later cop is further still). PURE + integers; reads the course only, writes nothing */
+/** 7B — THE COP CHASE: the slot's CHASE COP (its car index j) — or −1: none (yet). The FIRST cop car of the stage's pattern, in the order it was … */
 const HAIR_S = Math.floor(cm(CHASE.hairCm) / DS);
 export function chaseCop(C, s, idx) {
   const T = C.T, st = C.tsK[s];
@@ -410,13 +374,7 @@ export const AIR_NONE = 1 << 20;
 const AIR_ALONG = 3 * FP;
 const abs = v => (v < 0 ? 0 - v : v);
 /**
- * ONE TICK of traffic for car K (the engine's step, after the move): `al` = your car's distance up the road now (FP), K.al the tick
- * before. `own` = K is THE RUN'S OWN CAR (engine.js#tick — the live run, the replay, the judge, a ghost's confirmed car): THE SEE LINE is
- * decided first (trafficSee); a look-ahead's car (own 0) reads the cars not decided yet as on the road (carAlong's `loose`). THE HIT (your box against a car's box — both rotated, the separating-axis test, integers) → 1 (the step puts the car OUT,
- * cause 'car': K.hitId = the car). THE NEAR MISS (feel only — never in the hash, never scored): the tick your centre passes a car's
- * centre with at most `nearCm` of air between the two boxes and no touch → K.nm++ · nmTick · nmSide (the side the car was on: −1 left)
- * · nmKind · nmId. THE AIR (K.air) for the bots. → 0
- */
+ * ONE TICK of traffic for car K (the engine's step, after the move): `al` = your car's distance up the road now (FP), K.al the tick … */
 export function trafficTick(K, C, al, stage, own = 0) {
   K.air = AIR_NONE;
   if (own) trafficSee(C, al, K.t);

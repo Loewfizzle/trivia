@@ -117,12 +117,7 @@ const LAMP_V = /* glsl */`
 attribute vec4 aL;
 varying vec2 vUv; varying vec4 vL;
 void main() { vUv = uv; vL = aL; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`;
-// THE SOFT LIGHTS (Dec 16 — the owner: "they're cut off like by a horizontal line — it needs to diffuse more"). THE CAUSE: a quad's SHAPE
-// was read off its BRIGHTNESS (over 1.5 = "a beam") — so a cop's light bar turned into a beam every time its pulse passed 1.5: brightest
-// along the quad's own edge, a hard line; the beam itself began AT its brightest (a line across the road); and every quad was depth-tested
-// — cut where it met a car's body, the barrier, the deck. NOW a quad's KIND is its own number (LAMP.*: the sign + the tens of `a`), every
-// kind fades to NOTHING at all four edges of its quad, a flare carries a wide soft second HALO (uHalo: whole by night, a third by day),
-// and nothing is depth-tested (light is ADDED — it is never clipped by what it touches).
+// THE SOFT LIGHTS (Dec 16 — the owner: "they're cut off like by a horizontal line — it needs to diffuse more"). THE CAUSE: a quad's SHAPE …
 /** a lamp quad's kind, carried in `a` beside its brightness: a FLARE (a bright core + its halo) · a BEAM on the deck (−) · a POOL of spill (+ 8) ·
  *  a plume of tire SPRAY on the deck (+ 16 — THE STORM) */
 export const LAMP = Object.freeze({ beam: -1, pool: 8, spray: 16, top: 1.5, flare: 1.4 });

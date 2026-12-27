@@ -15,12 +15,7 @@ export const AHEAD = 640;
 export const START_AT = 48;
 /** THE CEILING (the site's rule for every endless game): a hidden 30:00 safety stop — nobody is near it */
 export const CEILING_TICKS = 30 * 60 * TICK_HZ;
-/** a run's log = its INPUT EVENTS, one whole number each: tick * 4 + the input from that tick on (never more than MAX_LOG: an event past it is
- *  not taken, live and replay alike). THE INPUT: 0 = let go · 2 = held, the LEFT half of the screen · 3 = held, the RIGHT half (1 — a hold with
- *  no side — is refused). THE RULE SET's version (LOG_V) is in the run's hash from tick 0, so no run is ever mistaken for another set's; an old
- *  set's run is judged by ITS OWN table (RULE_SETS below), paid, and ranks only while proof.js#RANKED names it. The sets, newest first (the whole
- *  story of each: docs/sideways.md): v13 GOLD GEMS + SMART TRAFFIC (a fresh board `sideways-v13`) · v12 THE LATE GAME · v11 THE COP CHASE ·
- *  v10 JUMPS · v9 THE CURVE KEEPS CLIMBING · v8 THE SEE LINE · v7 FAIR TRAFFIC · v6 TRAFFIC · v5 THE STRAIGHTEN REMOVED · v4 TWO THUMBS + PERFECT */
+/** a run's log = its INPUT EVENTS, one whole number each: tick * 4 + the input from that tick on (never more than MAX_LOG: an event past it is … */
 export const MAX_LOG = 16384;
 export const LOG_V = 14;
 export const IN_NONE = 0, IN_LEFT = 2, IN_RIGHT = 3;
@@ -184,15 +179,7 @@ export const TUNE = Object.freeze({
   from: 0,
   /** THE GRACE: the car's centre may be this far past the painted edge line before it is OUT (FP — 0.35 m: the barrier is drawn there) */
   grace: 358,
-  /** PERFECT (P3A — docs/sideways.md "PERFECT"; judged by the step, part of the replay + the hash): a corner taken on A TIGHT LINE and
-   *  EXITED STRAIGHT + CENTRED — the RESULT is judged, never the number of taps.
-   *    pfOut    THE LINE: all the way through the corner the car's centre is never further than this to the OUTSIDE of the centre
-   *             line, percent of the road's half width (it never runs wide)
-   *    pfWait   THE EXIT is judged this many ticks after the corner's last sample is behind (0.3 s) — or the moment the next
-   *             corner begins, when that comes first (an S-bend)
-   *    pfHead   … the direction the car MOVES is within this of the road's own (A16 — 6°)
-   *    pfSlide  … the slide is over: the nose within this of the direction it moves (A16 — 8°)
-   *    pfLat    … and the car's centre within this of the centre line, percent of the half width */
+  /** PERFECT (P3A — docs/sideways.md "PERFECT"; judged by the step, part of the replay + the hash): a corner taken on A TIGHT LINE and … */
   pfOut: 25,
   pfWait: 18,
   pfHead: 6 * DEG,

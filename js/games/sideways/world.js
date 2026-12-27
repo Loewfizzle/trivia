@@ -1,18 +1,5 @@
 // SIDEWAYS — THE WORLD's SHAPES (P2C — docs/sideways.md "THE WORLD"): THE BRIDGE (the owner's two approved paintings, built in code) + THE
-// TOWERS THROUGH THE CLOUDS. A VIEW's file: WHERE they stand is scenery.js's (pure, f(the course)); this file is WHAT they are.
-// Everything is DECO BLOCKS — ONE instanced unit box a draw, each block with its own place + turn, a TAPER (its top narrower or wider:
-// a spire, a pyramid, a sunburst's ray), its day colour, its night NEON, and what it is:
-//   kind 0  a BODY (lit; by night a dark silhouette — with rows of lit WINDOWS when flagged)
-//        1  a TRIM (by day an accent — mint, salmon; by night a NEON TUBE: unlit, it glows through the bloom)
-//        2  a CABLE piece (by night a string of lights: a bead of its neon at each piece's middle)
-//        3  a HANGER (by night a soft glow)
-//   flag 1  THE HEAD of a bridge tower — the part that spans the road (P3A, the owner: it stays SOLID — the car drives under it; P2C faded it)
-//        2  WINDOWS on its upright faces (a baked picture — never a window's own geometry)
-// THE SHAPES ARE TEMPLATES, laid once behind the opening (plain code, garbage and all — nothing is driving yet): a bridge for every row
-// of THE STAGES (its length + its deck's width are the row's), six tower variants. In a run a bridge is ONE copy of its template into
-// the instance buffers; a tower is one tight loop over its template (scaled, moved, tinted) — typed arrays only: ZERO GARBAGE IN PLAY.
-// NO three.js HERE (the shapes are numbers: the unit tests read them in Node) — the two things that are three's take it as their first
-// argument: createBlocks(THREE, max) · windowTexture(THREE).
+// TOWERS THROUGH THE CLOUDS. A VIEW's file: WHERE they stand is scenery.js's (pure, f(the course)); this file is WHAT they are. …
 import { ranged } from './ranges.js';
 import { STAGES, COL, GEAR_AT, PER_M, DS, FP } from './tuning.js';
 import { TOWER_A, TOWER_B, TOWER_KINDS, TOWER_TINTS } from './scenery.js';
@@ -76,17 +63,7 @@ function matrixOf(r, m, o) {
   m[o + 12] = r.x; m[o + 13] = r.y; m[o + 14] = r.z; m[o + 15] = 1;
 }
 
-// =====================================================================================================================================
-// THE BRIDGE (the look target: Downloads\grok\sideways\look\bridge\bridge-day.png + bridge-night.png — two tall stepped ART DECO towers
-// with setbacks, fins, the tall arch for the road, a SUNBURST CROWN; cream with mint + salmon; the main cables in big sweeping curves
-// tower to tower and down to the deck's ends; thin hangers at EVEN spacing; by night neon outlines, strings of lights, lit deck edges).
-// OURS RUNS STRAIGHT UP THE SCREEN under an overhead camera, so:
-//   THE LEGS stand OUTSIDE the deck (never over the road), stepped, sinking into the clouds like the piers
-//   THE HEAD (the arch, the beam over it, its setbacks, the sunburst) spans the road — SOLID: the bridge is a straight, the car drives under it
-//   THE CABLES hang in the legs' own plane, outside the barrier; the hangers drop to a SIDE DECK (a cream walk either side, its outer
-//   rail lit by night) — the road's own deck + barriers + tubes run straight through
-// Local axes: x across (0 = the centre line), y up (0 = the road), z = −(metres along) from the bridge's first sample.
-// =====================================================================================================================================
+// THE BRIDGE (the look target: Downloads\grok\sideways\look\bridge\bridge-day.png + bridge-night.png � two tall stepped ART DECO towers �
 /** metres: the legs · the head · the cables (all the view + the tests need to know of the bridge's size) */
 export const BRIDGE = Object.freeze({
   legIn: 0.2,          // a leg's inner face, past the barrier's outer face

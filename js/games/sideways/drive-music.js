@@ -1,15 +1,5 @@
 // SIDEWAYS — THE MUSIC (P5B — docs/sideways.md "THE MUSIC"; the owner's picks, Dec 6): the game's OWN driving tracks REPLACE the site's
-// mood music inside SIDEWAYS (the lab, the test page, the cartridge — app.js plays nothing while the cartridge says ownMusic):
-//   NIGHT = night-drive ("Chillwave Nightdrive", Bogart VGM, CC BY 3.0) · DAY = day-drive ("happy lofi day", Tarush Singhal, CC0) —
-//   by THE GAME LOOK. `?music=0` = the old shared music. (P6 — the owner kept the picks: the backups + `?music=b` are gone.)
-// ONLY the current look's song is fetched — in the BACKGROUND, after the title shows (the game never waits: a first run on slow signal may
-// start silent, the music joins at the next start). It is DECODED OFF THE RUN (never while the car drives — a quiet moment: the title, the
-// end), mono 32 kHz (12 MB for 96 s, where a stereo 48 kHz buffer would hold 37). It plays on ONE buffer voice that LOOPS ON THE SAMPLE:
-// the file is the loop PADDED either side (scripts/build-sideways-assets.py --only=music), the voice loops the window [at, at + loop] — a
-// decoder's MP3 delay can never make a gap. The voice plugs into the shared music input (music.js#musicInput: the low-pass → the MUSIC bus
-// — the site's MUSIC ON / HEAR THE HARBOR / ALL OFF + its volume apply as to any song); THE MUSIC OFF / MUTED = nothing fetched, decoded
-// or played. In play: it starts at GO, the car's sounds duck it (GEAR UP, the crash — sfx.js through `hands`), HOT STREAK's sweep reaches
-// it (the shared low-pass), at OUT it drops to END_LEVEL and plays on under the end screen — PLAY AGAIN flows straight back in.
+// mood music inside SIDEWAYS (the lab, the test page, the cartridge — app.js plays nothing while the cartridge says ownMusic): …
 import { MUSIC_DATA, MUSIC_REV } from './music-data.js';
 
 /** the set a page plays: 'a' the picks · 'old' the site's shared mood music (`?music=0`) — P6: the backups gone (the owner kept the picks) */

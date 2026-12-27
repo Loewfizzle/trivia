@@ -1,14 +1,5 @@
 // SIDEWAYS — THE SCENERY (P2C — docs/sideways.md "THE WORLD"): WHERE the world's pieces stand = f(the course). PURE + INTEGERS ONLY +
-// CROSS-ENGINE SAFE (shifts, xors, Math.imul, + − ×, Math.floor — never a sine, a root, a float, a clock, a dice that is not the seed's):
-// the same bridge towers, the same skyscraper tops for every player, in every engine. The VIEW only draws them
-// (world.js builds their shapes) — nothing here is a rule: the engine never reads it, a replay never depends on it.
-// Nothing here touches the course's own dice: a place is a HASH of (the run's seed — `C.sd` — and the slot), read with the road's own
-// samples. Every function writes whole numbers into the caller's `out` (made once: zero garbage) and reads only samples that are
-// already built — the caller's promise: `k + REACH < C.n` (the view's window ends 282 samples short of what the engine keeps built).
-//   bridgeAt(C, k, out)        a bridge sample → the WHOLE bridge: its first sample, its length, its two towers' samples
-//   towerAt(C, slot, side, out) THE TOWERS THROUGH THE CLOUDS: a slot every TOWER_EVERY samples, either side → a skyscraper top, or none
-//   neonAt(sd, stage, first)   THE NEON PALETTES: the pair of colours a stage wears
-// (P2C's BILLBOARDS — boardAt — are gone: the owner, Dec 4, "they look dumb".)
+// CROSS-ENGINE SAFE (shifts, xors, Math.imul, + − ×, Math.floor — never a sine, a root, a float, a clock, a dice that is not the seed's): …
 import { MASK, stageRow } from './course.js';
 import { FP, PER_M, COL } from './tuning.js';
 

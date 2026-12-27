@@ -1,13 +1,5 @@
 // SIDEWAYS — THE GHOSTS (P4B — docs/sideways.md "THE MATCH"; FREEFALL F4B's ghosts.js is the model). PURE (no DOM, no three.js): every rival
-// of a match is driven HERE from their own proof node — the chunks they send (250 ms flushes) — on the match's ONE road (the course every
-// phone lays from the same seed: the cars step on the SAME shared course, never one of their own).
-//   conf   the CONFIRMED car: stepped through their input events exactly as the judge will, to their last event's tick
-//   run    the DRAWN car: the confirmed car carried on to THE WORLD's tick with their last input held (what their thumb is most likely
-//          doing) — always ON THE ROAD on screen while they are alive: a prediction that would leave the road is HELD (stood still, then
-//          faded) until their own `e` says it did (a ghost is NEVER shown OUT during their signal drop); a correction is eased in
-//   watch  WATCH THE LEADER: an EXACT playback WATCH_DELAY ticks behind the world (by then their chunks are here) — a late chunk older than
-//          that rebuilds it from the confirmed car (never from the start: the shared road's ring keeps only 2 km behind)
-// ZERO GARBAGE in a frame: stepGhost / stepWatch make nothing (the event lists grow only when a chunk ARRIVES — a network moment).
+// of a match is driven HERE from their own proof node — the chunks they send (250 ms flushes) — on the match's ONE road (the course every …
 import { createCar, copyCar, step, startCar, ST_RUN } from './engine.js';
 import { createCourse, resetCourse } from './course.js';
 import { IN_NONE, IN_LEFT, IN_RIGHT, MATCH_CAP_TICKS, FP, JUMP } from './tuning.js';

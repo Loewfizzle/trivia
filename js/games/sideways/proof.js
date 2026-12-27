@@ -212,15 +212,7 @@ export function thumbPeak(events) {
 }
 
 /**
- * THE JUDGE OF ONE NODE (PURE — the host's podium AND the server's count): { seed, node, mirror } →
- *   { ok: true, corners, perfects, distance, stage, outTick, tick, hash, cause, escapes (SIDEWAYS DAILY B — the cops escaped), holds, moves, thumb, cut? } | { ok: false, why }
- * THE SERVER'S OWN REPLAY with THE SAME ENGINE the phone ran — the phone's `e` (its claim) is never read. Refused: no GO · a rule set
- * that is not this one ('rules') · more chunks than its clock allows · a hole / a bad chunk / a text that is not canonical ('chunks') · a
- * chunk's clock running back · a log AHEAD of the real clock · more holds than a solo run has · THE THUMB's SPEED ('thumb') · everything
- * engine.js#replay refuses (an event after the out: 'after' — a log that is not a rising list of real changes). A log BEHIND the clock with
- * no silence to explain it — or past a hold with no way back — is CUT: judged up to its last on-time event, the last input then held (the
- * car drives on with it until the road ends the run). `mirror` = the HOST's own live mirror (a chunk in flight carries the phone's estimate).
- */
+ * THE JUDGE OF ONE NODE (PURE — the host's podium AND the server's count): { seed, node, mirror } → … */
 export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = null, holds = HOLDS_MAX } = {}) {   // (THE SIDEWAYS DAILY A: `holds` — a daily try's 3 + THE ROOM WINS' 3)
   if (!node || typeof node !== 'object' || !(Number(node.go) > 0)) return { ok: false, why: 'no go' };
   // (P4B — THE RULE SETS: the node's own `rs` (none = this deploy's), judged by ITS table; a MATCH's nodes must all name the match's)

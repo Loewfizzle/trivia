@@ -1,17 +1,5 @@
 // SIDEWAYS — THE CARS YOU SEE (THE INVISIBLE CAR HOTFIX, Dec 11 — docs/sideways.md "TRAFFIC" → "EVERY CAR YOU CAN HIT IS DRAWN"): WHICH of
-// the course's traffic cars the picture draws, WHERE and HOW SOLID — ONE place, no three.js (cars.js draws what this picks; the view's chaser
-// asks it for a pattern car's place; tests/sideways-carsee.test.mjs proves it against the engine in Node). VIEW ONLY: it reads the course,
-// decides nothing the rules see — the engine, the judge and every board are untouched.
-//
-// THE RULE: EVERY CAR THE ENGINE CAN HIT IS DRAWN, FULLY VISIBLE, WHERE THE ENGINE HAS IT — always, at every quality tier.
-//   (1) THE CHASE HIDE (7B): the lit cop is not drawn as a pattern car only while it is HIS stage's car (the slot still holds the chase's
-//       stage — a slot is reused every 4 stages, and a car of a later stage with the same id was hidden for the rest of the run: THE CAUSE
-//       of the live "HIT A CAR" with no car on screen) AND the chaser covers it (drawn whole on its place) or it is out of reach behind you
-//   (2) THE FADES: the exit fade only on a car out of reach BEHIND you; the far fade only past the hittable zone (it ends ≥ 56 m out)
-//   (3) THE CAP: a kind's slots are filled NEAREST FIRST (the hittable zone, then the rest) — the cap only ever drops the farthest
-//   pickCars(C, ft, youA, CH, hit, out) → n rows of ROW numbers · poseOf(C, id, ft, out) → the pattern car's drawn place
-//   (v13 — SMART TRAFFIC: a braking semi drawn where it has dropped to (slipAt) · a lane changer where it is across the road (latAt) — the engine's
-//   slipOf / latOf as floats at the picture's tick; a row's SIGNAL (its blinker's side · the semi's caution · + its brake lights) for cars.js)
+// the course's traffic cars the picture draws, WHERE and HOW SOLID — ONE place, no three.js (cars.js draws what this picks; the view's chaser …
 import { FP, DS, RING, A16, CAR_FAR, SMART } from './tuning.js';
 import { TRAFFIC_SLOTS, TRAFFIC_MAX, TRAFFIC_REACH } from './traffic.js';
 
@@ -41,11 +29,7 @@ export const CH_STAGE = 11 + 7 * 4, CH_N = CH_STAGE + 4;
 /** v12 — THE WRECK's pose (the view writes it): [CH_STAGE + 1] his lift (m) · [+ 2] his roll (rad) · [+ 3] his pitch (rad) — the bar + lamps go dark
  *  once he is wrecked (CH[4] = 0). The tumbling cop is no pattern car: the picker never hides one for him */
 export const CH_LIFT = CH_STAGE + 1, CH_ROLL = CH_STAGE + 2, CH_PITCH = CH_STAGE + 3;
-/** v12 — THE WRECK (THE SHAKE — docs/sideways.md "THE LATE GAME (v12)"): the near miss put him on your line — he lunges at the car you threaded
- *  (`hit` s: from his place to its tail, eased), THE HIT (fx.wreck: the flash, the sparks, the fireball, the smoke — the crunch + the boom,
- *  the siren cut), then he TUMBLES off behind you: his speed bleeding off (`brake` a second — he falls back as you drive on), `side` m to the
- *  side away from the car, up `lift` m and down, `roll` rad over, his lights out, fading over the last `fade` s of `life` (reduced motion: no
- *  roll, no lift — a slide + the fade). view.js#wreckFrame draws it — the numbers here, so the Node guard reads the same ones. he meets the car on its FLANK on your line's side, `back` m at most behind its centre (a car's rear corner — beside a semi, never inside its 15 m), `flank` m past its side */
+/** v12 — THE WRECK (THE SHAKE — docs/sideways.md "THE LATE GAME (v12)"): the near miss put him on your line — he lunges at the car you threaded … */
 export const WRECK = Object.freeze({ hit: 0.24, life: 1.7, fade: 0.55, brake: 1.4, side: 3.4, lift: 2.2, roll: 5.4, pitch: 0.45, back: 4, flank: 0.7 });
 
 const Q = new Float64Array(4), SW = SMART.warn, SM = SMART.move, SDROP = SMART.brakeCm * FP / 100;

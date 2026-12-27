@@ -1,11 +1,5 @@
 // SIDEWAYS — THE FIRE (docs/sideways.md "THE FIRE" · "THE MOMENTS" · "THE EVENTS"): every visual effect of a run + the ONE EVENT BUS the
-// sounds hang on. A VIEW's file: the engine, the replay and the hash never read it.
-//   THE SPRITES   ONE fixed pool of GPU particles (Kenney's Particle Pack, CC0: assets/sideways/fx/fx.webp), flown in their shader — nothing
-//                 moved on the CPU after its birth; ONE instanced draw (+ its glow twin)
-//   THE RIBBONS   ONE mesh of quads laid a frame at a time: the SKID MARKS + the tail lamps' LIGHT TRAILS (+ its twin)
-//   THE MOMENTS   BACKFIRE (popPlan) · PERFECT · GEAR UP · POP-UP HEADLIGHTS · YOUR BEST · THE CRASH (crashPose) · the chase · THE WRECK · the gem
-//   THE EVENTS    fx.on(name, fn) → its off() (EVENTS). A payload is ONE object a name, reused: copy what you keep.
-// ZERO GARBAGE IN PLAY. NOTHING EVER COVERS THE ROAD AHEAD. NO three.js of its own (the pure halves are read in Node): createFx takes THREE.
+// sounds hang on. A VIEW's file: the engine, the replay and the hash never read it. …
 import { ranged } from './ranges.js';
 import { MASK } from './course.js';
 import { FP, A16, START_AT, PER_M } from './tuning.js';

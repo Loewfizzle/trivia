@@ -1,12 +1,5 @@
 // SIDEWAYS — THE ROADSIDE (P2B — docs/sideways.md "THE ROAD"): the STREET LAMP + the CHEVRON SIGN's frame — Kenney's "City Kit (Roads)"
-// models (CC0 — assets/sideways/models/CREDITS.md), the owner's files as they came (lamp.glb · sign.glb), read by the car's own small
-// reader (no GLTFLoader). Their colours are a palette picture the files only NAME (it is not in the delivery): each face points at ONE
-// cell of it, so a vertex's `u` IS its colour's name — the view colours the pieces itself:
-//   aTone 0  the pole / the posts / the frame (lit)      1  the lamp's GLASS (unlit: pale by day, the night's glow)
-//         2  the sign's own panel (dark — the game's chevron face stands in front of it)
-// The sign's FACE is ours: a plane the view draws its chevrons on, tilted back toward the overhead camera.
-// (P2C's BILLBOARD is gone — the owner, Dec 4: "they look dumb".)
-//   loadProps() → { lamp, sign, face } (geometries, in metres) · boxProps() (plain boxes — what the page falls back to)
+// models (CC0 — assets/sideways/models/CREDITS.md), the owner's files as they came (lamp.glb · sign.glb), read by the car's own small …
 import * as THREE from 'three';
 import { reader } from './car.js';
 

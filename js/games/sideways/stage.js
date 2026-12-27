@@ -1,24 +1,5 @@
 // SIDEWAYS — THE STAGE (P4A — docs/sideways.md "THE GAME"): THE RUN ON A PAGE — the input, the loop, the view, the sounds, the HUD, the
-// title, the crash — ONE copy for the three places a run is driven (FREEFALL's stage.js is the pattern): THE LAB (/sideways-lab — lab.js
-// adds its panel), THE TEST PAGE (/sideways-play — play.js) and THE CARTRIDGE (view.js — the proof, the end screen). P1 – P3B's lab.js
-// loop, moved here whole; what each place adds comes in through `o`:
-//   o.q        the switches (URLSearchParams — the lab's every one; the test page's A/B; the cartridge none)
-//   o.lab      the lab's own (the tuning switches, the bot, the paint, the pins, its own OUT card + DRIVE AGAIN)
-//   o.hook     a window name for the tests ('__sw' the lab · '__swPlay' the test page · '__swStage' the cartridge on a local emulator page)
-//   o.best     { read() → { corners, metres }, write(corners, metres) } — YOUR BEST + its gold line
-//   o.go       () → Promise<{ seed, t0, note }> — THE CARTRIDGE's GO: the run's seed is picked AFTER the tap, tick 0 = `t0` (this page's
-//              clock) — THE RUN RUNS ON THE CLOCK from then on (the proof's speed check); none = the lab's way (a frame's time, a stall dropped)
-//   o.holds    the pauses a run may take (THE HOLD: the page hidden holds a SOLO run — 3 · 2 · 1 back) + o.resume(i) → Promise<this page's
-//              clock at the server's stamp | 0 (none) | −1 (no way back)> · o.onHide(held) · o.onUnstamped() → the run's note
-//   o.onRun(R) · o.onFrame() · o.onOut(result, log, holds) · o.onEnd(result) (after THE CRASH — none: the lab's own OUT card)
-//   o.music    'own' (the page plays the mood decks itself: the lab, the test page) · 'console' (the cartridge: the console's station)
-//   o.look     () → 'day' | 'night' (the cartridge: THE GAME LOOK, read live) · none = the page's own (`?look=`, the sun)
-//   o.note     the page's quiet line on the start screen (the test page: TEST PAGE — NOTHING COUNTS YET)
-// THE HITCH HUNT (P4A — GROUP 0): `?fps=1` the hitches · `?fps=2` THE BREAKDOWN (each hitch: ours = update · build · submit / busy / wait)
-// + THE UPLOAD METER (the bytes + calls handed to the GPU a frame) · the A/B switches, each turning ONE moving system off, named at the
-// head of the line: `?road=static` · `?skid=0` · `?trails=0` · `?fx=0` (the sprites) · `?fire=0` (THE FIRE whole — P3A's old `?fx=0`) ·
-// `?chase=0` · `?clouds=0` · `?water=0` · `?hud=0` (no HTML over the canvas in a run) · `?gear=shift|shift-b|blowoff|none` (the sound).
-// P4D — `?streak=hot|fire|nuclear` (the lab + the test page — never a clocked run): HOT STREAK's look held at that level the whole run.
+// title, the crash — ONE copy for the three places a run is driven (FREEFALL's stage.js is the pattern): THE LAB (/sideways-lab — lab.js …
 import { h } from '../../ui/dom.js';
 import { createRun, resetRun, tick, step, copyCar, createCar, replay, resultOf, logOf, tuneOf, inputOf, ST_RUN, ST_OUT } from './engine.js';
 // (THE HOLD + THE CAP — B3: the ghost bots (bot.js) are NEVER in a live page's module graph — loaded on demand only by the lab or a LOCAL test
@@ -209,13 +190,7 @@ export function createStage(root, o = {}) {
   D[DRAWN.ju] = -1; D[DRAWN.jr] = -1; D[DRAWN.jt] = -1; D[DRAWN.jl] = -1;   // (7A — no jump on the record before a run)
   D[DRAWN.idx] = START_AT; D[DRAWN.fade] = 1; D[DRAWN.stage] = pinStage >= 0 ? pinStage : T.from;
   let state = 'load', armed = false, frameNo = 0, shown = -1, shownPf = 0, splitN = 0, progs = 0, gone = false;
-  // (ZERO GARBAGE IN PLAY: the clocks are floats that change every frame — in a typed array, never a variable a closure holds)
-  //  N: [0] the tick time owed (the lab's way) · [1] the last frame's time · [2] the picture's clock, s · [3] when the car was out ·
-  //  [4] the panel's last paint · [5] this frame's own work, ms · [6] the last write to the page · [7] the last tier step · [8] the last look
-  //  change · [9] how much of THE TITLE's logo shows · [10] the picture's clock when the car was out · [11] when the OUT card came up ·
-  //  [12] the phone's own cadence · [13] THE SOFT RULE's last step · [14] THE CLOCK: this page's time of the segment's first tick ·
-  //  [15] the count's end (a hold's way back; 0 none) · [16] the fps line's last paint · [17] this frame's update ms · [18] its build ms ·
-  //  [19] its submit ms
+  // (ZERO GARBAGE IN PLAY: the clocks are floats that change every frame — in a typed array, never a variable a closure holds) …
   const N = new Float64Array(21), MUS_AT = 20, ACC = 0, LAST = 1, CLOCK = 2, OUT_AT = 3, PANEL_AT = 4, WORK = 5, DOM_AT = 6, TIER_AT = 7, LOOK_AT = 8, TITLE_A = 9, CLOCK_OUT = 10, CARD_AT = 11, CAD = 12, SOFT_AT = 13, T0 = 14, COUNT_END = 15, FPS_AT = 16, F_UPD = 17, F_BUILD = 18, F_SUB = 19;
   N[TIER_AT] = -1e9; N[LOOK_AT] = -1e9; N[DOM_AT] = -1e9; N[CAD] = TICK_MS; N[SOFT_AT] = -1e9;
   // THE CLOCK's integers: [0] the segment's first tick · [1] the holds used · [2] the pause's tick (the run stands there) · [3] the count's
@@ -485,17 +460,7 @@ export function createStage(root, o = {}) {
     if (FPS) fpsLine();
   }
 
-  // ---- THE INPUT: TWO THUMBS. Every thumb on the glass is remembered with its HALF of the screen: the newest thumb speaks. Four slots, made once.
-  // 7A — THE GHOST THUMB (two players, live: "my car was automatically steering hard right"): a thumb was removed ONLY by its pointerup /
-  // pointercancel — when iOS never delivered that lift, a stale RIGHT thumb spoke for ever, nothing cleared it between runs, and a 5th thumb
-  // overwrote slot 0.
-  // THE STEERING HOTFIX (Dec 10 — the owner, Justin, Bill on iPhones: "steering is 100% broken — literally nothing"): 7A's two removers
-  // DROPPED FINGERS THAT WERE REALLY ON THE GLASS whenever iOS's delivery differed from a desktop engine's — `lostpointercapture` taken as a
-  // lift (iOS's implicit touch capture), and THE TRUTH FROM THE GLASS pairing a touch with a thumb BY POSITION (< 48 px) on touchstart and
-  // dropping every touch thumb it could not match / count (iOS's own order of touchstart vs pointerdown, its coordinates, its touch list).
-  // Now ONE rule each, nothing by position, nothing on a touchstart: a thumb goes at ITS OWN pointerup / pointercancel · when the glass is
-  // EMPTY (a touchend / touchcancel with `e.touches.length === 0` — every touch thumb goes: the ghost's cure) · a lost capture lifts only a
-  // mouse / pen (never a touch) · letGo() at every run's start + whenever the run is not driven (setState) · all 4 taken → the OLDEST.
+  // ---- THE INPUT: TWO THUMBS. Every thumb on the glass is remembered with its HALF of the screen: the newest thumb speaks. Four slots, made once. …
   const PID = new Int32Array(4).fill(-1), PSIDE = new Uint8Array(4), PAGE = new Int32Array(4), PTOUCH = new Uint8Array(4);
   let newest = -1, age = 0, keyInp = IN_NONE, padInp = IN_NONE;
   const IQ = new Uint8Array(64);   // (THE PRESS QUEUE — below)
@@ -528,14 +493,7 @@ export function createStage(root, o = {}) {
   function letGo() { PID.fill(-1); PTOUCH.fill(0); newest = -1; keyInp = IN_NONE; padInp = IN_NONE; iqH = 0; iqN = 0; iqLast = IN_NONE; }
   /** THE INPUT now: 0 · a side (2 left · 3 right — a thumb's half; P4B: else THE CONTROLLER's hold; else an arrow key) */
   const inputNow = () => (!armed ? IN_NONE : newest >= 0 ? PSIDE[newest] : padInp !== IN_NONE ? padInp : keyInp);
-  // ---- THE PRESS QUEUE (THE QUICK-TAPS HOTFIX, Dec 11 — Bill: "it doesn't register, especially with a lot of immediate lefts and rights").
-  // The ticks used to READ THE THUMBS ONCE A FRAME: a tap whose press + lift both landed between two frames (a quick tap in a slow frame, a
-  // tap under one tick) never reached the engine; and THE THUMB cap (20 changes a second — the rule set's) skipped a change "until the next
-  // tick" — but the next tick read the glass again: a short tap held back by the cap was GONE. Now EVERY change of the input is queued IN
-  // ORDER the moment its event arrives (noteIn — every input handler calls it); each tick takes the queue's HEAD and lets it go only once the
-  // engine TOOK it (the cap waits, never drops). THE RULE: EVERY PRESS THE PLAYER MAKES TURNS THE CAR — at least one tick, in order. A lift
-  // still in the queue between two DIFFERENT sides goes (L → R straight: the lift is no press, and the cap keeps its room); a re-press of
-  // the same side keeps its lift (L · 0 · L — two presses). The engine + the judge are untouched (every replay identical).
+  // ---- THE PRESS QUEUE (THE QUICK-TAPS HOTFIX, Dec 11 — Bill: "it doesn't register, especially with a lot of immediate lefts and rights"). …
   function noteIn() {
     if (state !== 'run') return;
     const v = inputOf(inputNow());
@@ -580,13 +538,7 @@ export function createStage(root, o = {}) {
   // THE EMPTY GLASS: a touchend / touchcancel with no finger left lets every touch thumb go (a touchstart only says "the game's touch")
   stage.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false, signal: sig.signal });
   for (const n of ['touchend', 'touchcancel']) stage.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); glass(e); }, { passive: false, signal: sig.signal });   // (a touchcancel is never cancelable)
-  // `?inputlog=1` (THE STEERING HOTFIX; THE QUICK-TAPS HOTFIX, Dec 11 — OFF THE ROAD): any page (the lab, /sideways-play, the cartridge, the
-  // daily). The page's own order of pointer / touch / capture events is RECORDED QUIETLY through the run (nothing drawn, nothing written to
-  // the page while you drive) and shows ONLY once the run is over — the lab's OUT card, the end screen (the test page's, the cartridge's, the
-  // daily's): the last 40 events + the thumb table + ONE count line (presses seen · changes the engine took · cancels · the cap's waits) —
-  // one phone screenshot right after a miss. Each event line: seconds since the GO · the event (PD / PU / PC! pointer down / up / cancel ·
-  // TS / TE / TC! touch start / end / cancel · lc / gc capture lost / got · pm / tm moves ×n) · its pointer + side or its touches · after
-  // it: the thumbs (pointer id + side, * = the newest) · the input · q = presses waiting · k = the engine's tick. Off = nothing listens.
+  // `?inputlog=1` (THE STEERING HOTFIX; THE QUICK-TAPS HOTFIX, Dec 11 — OFF THE ROAD): any page (the lab, /sideways-play, the cartridge, the …
   if (/[?&]inputlog=1\b/.test(typeof location === 'object' ? location.search : '')) {
     const box = h('pre.sw-inputlog', { 'aria-hidden': 'true', hidden: true, style: { position: 'fixed', left: '4px', right: '4px', top: 'calc(env(safe-area-inset-top, 0px) + 4px)', margin: '0', zIndex: '2147483000', pointerEvents: 'none', font: '10px/1.22 ui-monospace, Menlo, monospace', color: '#fff', background: 'rgba(6, 3, 18, 0.9)', padding: '4px 6px', whiteSpace: 'pre', overflow: 'hidden', maxHeight: 'calc(100dvh - 8px)' } });
     document.body.append(box);
