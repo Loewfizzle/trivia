@@ -5,38 +5,57 @@ import { h } from '../../ui/dom.js';
 import { STATE_TIMES, landOf } from './choices.js';
 import { clamp, easy, lerp, outCubic, smooth } from './camera.js';
 import { askOf, LONG, SKIP_AFTER } from './stop.js';
-import { CELL } from './names.js';
+import { CELL, sums } from './names.js';
 import { heartOf, offTable, onTable, over, pick, project, unproject, within } from './table.js';
 import { at, endView, frameIn, sheetOf, stateBox } from './states-view.js';
-import { SETTLE, lettersOn, nameOn, wonBy, wonOf } from './study-map.js';
+import { SETTLE, SIZES, lettersOn, nameOn, wonBy, wonOf } from './study-map.js';
+import { createGround } from './pick-spot.js';
 import { doneWith, grow, longFor, newStudy, nextKey, placeFor, sizeOf, wayOf, OUT as HOME, WAVE } from './study.js';
 import { FIRST, POP } from './study-show.js';
 
 export const ID = 'states', SAID = 'The 50 states';
 /** THE WAYS (ms; study.js#WAY has the steps): out to the whole map and in to the next state — beside it, or with the map held in between · from one small state to the next: one move · when that one rises · how long the ring goes along · the turn: its wave [from, how long], the camera [from, how long] */
 export const OUT = Object.freeze({ near: 600, whole: 700 }), INTO = Object.freeze({ first: 1000, near: 1000, whole: 1200 }), HOP = 1200, RISE = 900, RING = 400, TURN = Object.freeze({ wave: Object.freeze([100, 900]), cam: Object.freeze([100, 1000]) });
-/** the names of the held map go so long before it moves · the box of the finish: how long it grows · the air over "50 of 50" (pt) · how far an outline steps back while a capital is asked */
-export const GO = 170, GROW = 250, AIR = 16, BACK = -0.3;
+/** the names of the held map go so long before it moves · the box of the finish: how long it grows · the air over "50 of 50" (pt) · how far an outline steps back while something is asked · how far the known ones do while a NAME is asked (`smooth` makes about 0.7 of it; a capital: 1) */
+export const GO = 170, GROW = 250, AIR = 16, BACK = -0.3, PART = 0.63;
+/** the asked state's own name in its capital question: these sizes, whole on its own land, or none */
+export const OWN = Object.freeze([28, 24, 22]);
 export const HINT = 'Tap a state to see its name', HINT_BOX = 'Tap the box for the small ones';
 
 // ---- PURE: which state every cell of the page shows, where the names stand, the open box of the finish
-/** `Q` = a layout with its camera · `sheets` = the pieces that are asked · `F` = only inside this frame · `skip(key)` = not this one → the grid study-map.js#nameOn reads; `ids` = key → its number in it. A generator: a state a piece */
-export function* gridOf(Q, usa, lines, sheets, { F = null, skip = () => false } = {}) {
-  const y0 = Q.view.top, w = Math.ceil(Q.w / CELL), H = Math.ceil((Q.view.bottom - y0) / CELL), G = { w, h: H, y0, id: new Uint8Array(w * H) };
+/** `Q` = a layout with its camera · `sheets` = the pieces that are asked · `F` = only inside this frame · `skip(key)` = not this one → the grid study-map.js#nameOn reads (`cell`: how fine, pt: that one reads 3). A generator: a state a piece */
+export function* gridOf(Q, usa, lines, sheets, { F = null, skip = () => false, cell = CELL } = {}) {
+  const y0 = Q.view.top, w = Math.ceil(Q.w / cell), H = Math.ceil((Q.view.bottom - y0) / cell), G = { w, h: H, y0, id: new Uint8Array(w * H) };
   for (const s of sheets) for (const o of lines[s]) {
     if (skip(o.key)) continue; const put = Q.put[s], R = o.rings.map(r => { const out = new Float64Array(r.length); for (let i = 0; i < r.length; i += 2) { const p = project(Q, onTable(put, [r[i], r[i + 1]])); out[i] = p[0]; out[i + 1] = p[1]; } return out; }); let a = 1e9, b = -1e9; for (const r of R) for (let i = 1; i < r.length; i += 2) { a = Math.min(a, r[i]); b = Math.max(b, r[i]); }
-    for (let j = Math.max(0, Math.floor((a - y0) / CELL)); j < Math.min(H, Math.ceil((b - y0) / CELL)); j++) {
-      const y = y0 + (j + 0.5) * CELL, X = []; if (F && (y < F.y + 2 || y > F.y + F.h - 2)) continue; for (const r of R) for (let n = r.length, i = 0, k = n - 2; i < n; k = i, i += 2) if ((r[i + 1] > y) !== (r[k + 1] > y)) X.push(r[i] + (r[k] - r[i]) * (y - r[i + 1]) / (r[k + 1] - r[i + 1]));
-      X.sort((p, q) => p - q); for (let k = 0; k + 1 < X.length; k += 2) for (let i = Math.max(0, Math.ceil(X[k] / CELL - 0.5)); (i + 0.5) * CELL <= X[k + 1] && i < w; i++) { const x = (i + 0.5) * CELL; if (!F || (x > F.x + 2 && x < F.x + F.w - 2)) G.id[j * w + i] = usa.states[o.key].id; }
+    for (let j = Math.max(0, Math.floor((a - y0) / cell)); j < Math.min(H, Math.ceil((b - y0) / cell)); j++) {
+      const y = y0 + (j + 0.5) * cell, X = []; if (F && (y < F.y + 2 || y > F.y + F.h - 2)) continue; for (const r of R) for (let n = r.length, i = 0, k = n - 2; i < n; k = i, i += 2) if ((r[i + 1] > y) !== (r[k + 1] > y)) X.push(r[i] + (r[k] - r[i]) * (y - r[i + 1]) / (r[k + 1] - r[i + 1]));
+      X.sort((p, q) => p - q); for (let k = 0; k + 1 < X.length; k += 2) for (let i = Math.max(0, Math.ceil(X[k] / cell - 0.5)); (i + 0.5) * cell <= X[k + 1] && i < w; i++) { const x = (i + 0.5) * cell; if (!F || (x > F.x + 2 && x < F.x + F.w - 2)) G.id[j * w + i] = usa.states[o.key].id; }
     } yield null;
   } return G;
 }
 /** one state's name on its own land: whole, 12 pt or more; else its two letters; else none (`null`) */
 export const nameFor = (G, s, wide, want) => nameOn(G, s.id, s.name, wide, want) || nameOn(G, s.id, s.key, wide, want);
-/** WHO WEARS A NAME on that map: the eight small ones only in the box (`F`), all the others only on the big map. A generator → key → { lines, px, x, y } */
+/** … where not even the letters find a place in cells of 3 pt (FLORIDA, TENNESSEE): once more in steps of 1 pt. `G` = a grid of 1 pt with that state alone → { lines, px, x, y } or null */
+export function tightOn(G, s, wide, want) {
+  const A = sums(G, s.id); for (const px of SIZES) {
+    const w = Math.ceil(wide(s.key, px)) + 2, h = Math.ceil(px * 0.72) + 2, all = w * h; if (all > A.n) continue; let best = null; for (let j = 0; j + h <= G.h; j++) for (let i = 1; i + w < G.w; i++) { const x = i + w / 2, y = G.y0 + j + h / 2, far = (x - want[0]) ** 2 + (y - want[1]) ** 2; if (G.id[(j + (h >> 1)) * G.w + i + (w >> 1)] !== s.id || (best && far >= best.far) || A.in(i, j, i + w, j + h) !== all) continue; best = { lines: [s.key], px, x, y, far }; } if (best) return best;
+  } return null;
+}
+/** the biggest of `sizes` (each () → [px, w, h]) that stands whole on a state's own land (`mine` = its cells: pick-spot.js#createGround), as near as it can to `want`, inside `bounds`; `UP` pt more under it: the hollow state floats → { px, x, y } or null */
+export const UP = 4;
+export function landSpot(g, mine, sizes, want, bounds) {
+  for (const size of sizes) {
+    const [px, w] = size(), W = w + 4, H = px * 0.72 + 6;      // (capitals: 0.72 of their size, their edge round them)
+    if (mine.all < W * H / 4) continue; let best = null;
+    for (let y = bounds[1] + H / 2; y <= bounds[3] - H / 2; y += 2) for (let x = bounds[0] + W / 2; x <= bounds[2] - W / 2; x += 2) { const far = (x - want[0]) ** 2 + (y - want[1]) ** 2; if (best && far >= best.far) continue; const a = x - W / 2, b = y - H / 2, c = x + W / 2, d = y + H / 2 + UP, cells = (Math.ceil(c / 2) - Math.floor(a / 2)) * (Math.ceil((d - g.y0) / 2) - Math.floor((b - g.y0) / 2)); if (g.count(mine, a, b, c, d) >= cells) best = { px, x, y, far }; }
+    if (best) return best;
+  } return null;
+}
+/** WHO WEARS A NAME on that map: the eight small ones only in the box (`F`), all the others only on the big map; the box `open`: everybody on its sheet, the big ones round the eight too. A generator → key → { lines, px, x, y } */
 export function* namesOn(Q, usa, lines, wide, F, open = false) {
   const out = new Map(), small = k => !!usa.states[k].ne, all = landOf(ID).all; for (const box of open ? [true] : [false, true]) {
-    const G = yield* gridOf(Q, usa, lines, box ? ['ne'] : ['main', 'ak', 'hi'], { F: box ? F : null }); for (const s of all) { if (small(s.key) !== box) continue; const S = usa.states[s.key], n = nameFor(G, { id: S.id, name: s.name, key: s.key }, wide, project(Q, onTable(Q.put[sheetOf(usa, s.key)], S.label))); if (n) out.set(s.key, n); yield null; }
+    const G = yield* gridOf(Q, usa, lines, box ? ['ne'] : ['main', 'ak', 'hi'], { F: box ? F : null }); for (const s of all) { if (open ? !lines.ne.some(o => o.key === s.key) : small(s.key) !== box) continue; const S = usa.states[s.key], sheet = open ? 'ne' : sheetOf(usa, s.key), one = { id: S.id, name: s.name, key: s.key }, want = project(Q, onTable(Q.put[sheet], S.label)); let n = nameFor(G, one, wide, want); if (!n) { yield null; n = tightOn(yield* gridOf(Q, usa, lines, [sheet], { F: box ? F : null, cell: 1, skip: k => k !== s.key }), one, wide, want); } if (n) out.set(s.key, n); yield null; }
   } return out;
 }
 /** THE BOX OPEN at the finish: as table.js opens it, but it ends at `bottom` → a layout with that camera, `frame` */
@@ -56,8 +75,9 @@ export function createStatesStudy(o) {
     if (more && !X().calm && num().animate) num().animate([{ transform: 'none' }, { transform: 'scale(1.2)', offset: 0.4 }, { transform: 'none' }], { duration: POP, easing: 'ease-out' });
   }
   const words = () => { const r = run(); if (firstAt !== r.n && o.first && o.first()) firstAt = r.n; return firstAt === r.n ? FIRST : 'Tap to go on'; };
-  /** the capital's question is on (or on its way): the won ones and the outlines have stepped back; they come up again with the way out */
-  const back = r => (r.q === 1 && ['ask', 'q', 'held', 'tell'].includes(r.phase)) || r.phase === 'turn' || (r.phase === 'drop' && !!S().only);
+  /** something is asked, or on its way: the won ones and the outlines have stepped back, and stay so from place to place; they are full on the held map and at the finish · its CAPITAL: all the way · THE OUTLINES come up at a name's miss, too: that is what the line under it tells */
+  const back = r => !['open', 'home', 'end'].includes(r.phase) && !(r.phase === 'spin' && wayOf(r) !== 'near') && !(r.phase === 'look' && wayOf(r) === 'whole'), lined = r => back(r) && !(r.phase === 'tell' && !r.q && !r.ok);
+  const deep = r => (r.q === 1 && ['ask', 'q', 'held', 'tell'].includes(r.phase)) || r.phase === 'turn' || (r.phase === 'drop' && !!S().only);
   /** from one small state to the next the box stays: one move, never by way of the whole map — unless that is due, or only a capital is asked */
   const hops = r => { const a = r.i && r.stops[r.i - 1], b = r.stops[r.i]; return !!a && wayOf(r) === 'near' && !b.only && small(a.key) && small(b.key); };
 
@@ -92,10 +112,10 @@ export function createStatesStudy(o) {
 
   /** what a study of the fifty does otherwise than their round (states-show.js#use) */
   const KIND = { wave: TURN.wave, next: () => nextKey(rec()), frame: t => (run().phase === 'drop' && S().only ? 1 - smooth((t - run().at) / 250) : 1) };
-  /** THE CAPITAL'S QUESTION: the asked state wears its own name; on its land where there is room, else under it (or over it) */
+  /** THE CAPITAL'S QUESTION: the asked state wears its own name where it stands whole on its own land, else none (the question says it): never on a neighbour. The land counts as it lies and as the hollow one floats over it */
   function own() {
-    const { key, name } = S(), { hud } = X(), v = X().view(), Q = at(B.A.L, B.lean(key)), E = stateBox(Q, B.usa, B.A.lines, key), [w, H] = hud.sizeOf('name', name, '', 28), p = project(Q, B.spot(key)), mid = c => clamp(c, w / 2 + 10, v.w - w / 2 - 10), room = E[1] - E[0] > w + 20 && E[3] - E[2] > H * 2;
-    hud.tag('name', name, '', '', 28); hud.wait('name', 0); hud.place('name', room ? [mid(p[0]), clamp(p[1], v.top + H, v.bottom - H)] : E[3] + 12 + H < v.bottom - 6 ? [mid((E[0] + E[1]) / 2), E[3] + 12 + H / 2] : [mid((E[0] + E[1]) / 2), Math.max(v.top + H / 2 + 6, E[2] - 12 - H / 2)], v.w);
+    const { key, name } = S(), { hud } = X(), v = X().view(), Q = at(B.A.L, B.lean(key)), g = createGround({ Q, sheets: [sheetOf(B.usa, key)], lines: B.A.lines, put: B.A.L.put }), mine = g.sums([g.cells(key, false)]), n = landSpot(g, mine, OWN.map(px => () => [px, ...hud.sizeOf('name', name, '', px)]), project(Q, B.spot(key)), [8, v.top + 4, v.w - 8, v.bottom - 6]);
+    if (!n) { hud.tag('name', null); return; } hud.tag('name', name, '', '', n.px); hud.wait('name', 0); hud.place('name', [n.x, n.y], v.w);
   }
   /** a state stands up, after `wait` ms · a hollow one, for its capital alone */
   function rise(key, wait = 0) { B.set(key, 'pale', 0); if (!wait) { B.land(key); return; } due.push([X().now() + wait, () => B.land(key)]); }
@@ -177,7 +197,7 @@ export function createStatesStudy(o) {
     get won() { return wonBy(X().look(), smooth(low)); },
     /** ONE FRAME: the look of every state that lies: won (above 0), missed (below), neither. The quiet work */
     frame(t, dt) {
-      if (!B.A || (!onNow && !some)) return; const r = run(), P = r.phase, { calm, ch } = X(), step = calm ? 1 : dt * 1000 / SETTLE, unseen = P === 'open' && ch.flat.v < 0.01, dim = onNow && P !== 'open' && back(r); low = dim ? Math.min(1, low + step) : Math.max(0, low - step);
+      if (!B.A || (!onNow && !some)) return; const r = run(), P = r.phase, { calm, ch } = X(), step = calm ? 1 : dt * 1000 / SETTLE, unseen = P === 'open' && ch.flat.v < 0.01, dim = onNow && lined(r), goal = !onNow || !back(r) ? 0 : deep(r) ? 1 : PART; low = low < goal ? Math.min(goal, low + step) : Math.max(goal, low - step);
       if (onNow && P === 'look' && named && t - r.at > 1500 - GO) unname(); if (onNow && (P === 'q' || P === 'end' || (P === 'tell' && !r.ok)) && !B.trip) { const g = P === 'end' ? fin && gridFor(box && box.on ? 'done' : 'open') : gridFor('whole'); if (g && g.job) work(g, 1); }
       const asked = onNow && (['drop', 'ask', 'q', 'held', 'tell', 'turn'].includes(P) || (P === 'look' && wayOf(r) === 'first')) ? S().key : null, { picked } = B; some = false;
       for (const [k, v] of look) { const b = !onNow || k === asked || k === picked ? 0 : won.has(k) ? 1 : owed.has(k) ? (dim ? BACK : -1) : 0, n = v === b ? v : unseen ? b : v < b ? Math.min(b, v + step) : Math.max(b, v - step); if (n) some = true; if (n !== v) look.set(k, n); B.A.paint(k, n > 0 ? smooth(n) : n); }

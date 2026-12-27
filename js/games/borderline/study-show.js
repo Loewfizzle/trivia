@@ -14,6 +14,8 @@ import { createDone } from './study-page.js';
 const D2R = Math.PI / 180, ROW2 = 2048, HALF = 1;      // (HALF: the outline's width that glsl.js draws at half its strength)
 /** the names of the whole continent go this long before the map moves again (ms) */
 const GO = 170;
+/** how far the known ones step back while a NAME is asked (`smooth` makes about 0.7 of it; a capital: 1) */
+const PART = 0.63;
 /** the count's pop (ms) · the line of a phone's first miss */
 export const POP = 200, FIRST = 'Outlined until you know it. Tap to go on';
 
@@ -32,8 +34,9 @@ export function createStudy(o) {
   const tally = () => { const S = rec(), n = String(S.won.length), more = !!id && tuned === id && Number(n) > Number(num.textContent); tuned = id; num.textContent = n; count.lastChild.textContent = ` of ${sizeOf(S)} known`; if (more && !X.calm && num.animate) num.animate([{ transform: 'none' }, { transform: 'scale(1.2)', offset: 0.4 }, { transform: 'none' }], { duration: POP, easing: 'ease-out' }); };      // (a country that has just been won: the number pops as it settles)
   /** THE FIRST MISS on this phone, ever: what the outline means is said once, for as long as that reveal stands */
   const words = () => { const r = run(); if (firstAt !== r.n && o.first && o.first()) firstAt = r.n; return firstAt === r.n ? FIRST : 'Tap to go on'; };
-  /** the capital's question is on (or on its way): the won ones and the owed outlines have stepped back; they come up again with the way out, together with the new one */
-  const back = r => (r.q === 1 && ['turn', 'ask', 'q', 'held', 'tell'].includes(r.phase)) || r.phase === 'turn' || (r.phase === 'drop' && !!r.stops[r.i].only);
+  /** something is asked, or on its way: the won ones and the owed outlines have stepped back, and stay so from place to place; they are full on the held continent and at the finish · its CAPITAL: all the way · THE OUTLINES come up at a name's miss, too: that is what the line under it tells */
+  const back = r => !['open', 'home', 'end'].includes(r.phase) && !(r.phase === 'spin' && wayOf(r) !== 'near') && !(r.phase === 'look' && wayOf(r) === 'whole'), lined = r => back(r) && !(r.phase === 'tell' && !r.q && !r.ok);
+  const deep = r => (r.q === 1 && ['turn', 'ask', 'q', 'held', 'tell'].includes(r.phase)) || r.phase === 'turn' || (r.phase === 'drop' && !!r.stops[r.i].only);
 
   // ---- THE NAMES of the whole continent: which page shows whom (the globe's own picture, read once), where each name fits. Worked out in the quiet moments, a piece a frame; the last piece waits for nobody
   const wide = (t, px) => { if (!pen) { pen = document.createElement('canvas').getContext('2d'); pen.font = `700 100px ${getComputedStyle(layer).fontFamily}`; } return pen.measureText(t).width * px / 100; };
@@ -98,7 +101,7 @@ export function createStudy(o) {
     frame(t, dt) {
       const r = run(), P = r.phase, L = X.palette(), G = X.globe(); if (onNow && P === 'look' && named && t - r.at > 1500 - GO) unname();
       const quiet = P === 'open' || P === 'q' || P === 'end' || (P === 'tell' && !r.ok); if (quiet) { if (jobs.length) jobs.shift()(); else { const Q = [...grids.values()].find(q => q.job); if (Q) work(Q, 1); } }
-      const asked = onNow && (['drop', 'ask', 'q', 'held', 'tell', 'turn'].includes(P) || (P === 'look' && wayOf(r) === 'first')) ? (X.world().country(r.stops[r.i].name) || {}).id : 0, pose = X.pose(), f = X.view().h / 2 / Math.tan(pose.fov / 2) / pose.dist, away = onNow && !(P === 'spin' && wayOf(r) === 'first') ? AWAY : 0, k = X.calm ? 1 : 1 - Math.exp(-dt / 0.12), by = X.calm ? 1 : dt * 1000 / SETTLE, dim = onNow && back(r); let any = false, some = false; low = dim ? Math.min(1, low + by) : Math.max(0, low - by);
+      const asked = onNow && (['drop', 'ask', 'q', 'held', 'tell', 'turn'].includes(P) || (P === 'look' && wayOf(r) === 'first')) ? (X.world().country(r.stops[r.i].name) || {}).id : 0, pose = X.pose(), f = X.view().h / 2 / Math.tan(pose.fov / 2) / pose.dist, away = onNow && !(P === 'spin' && wayOf(r) === 'first') ? AWAY : 0, k = X.calm ? 1 : 1 - Math.exp(-dt / 0.12), by = X.calm ? 1 : dt * 1000 / SETTLE, dim = onNow && lined(r), goal = !onNow || !back(r) ? 0 : deep(r) ? 1 : PART; let any = false, some = false; low = low < goal ? Math.min(goal, low + by) : Math.max(goal, low - by);
       if (idx) for (let i = 1; i < 256; i++) {
         const w = onNow && won.has(i) && i !== asked ? 1 : 0, u = onNow && idx.left.has(i) ? 1 : idx.ids.has(i) ? 0 : away, e = onNow && owed.has(i) && i !== asked ? (dim ? HALF : breadth(i) * f < NARROW ? EDGE.thin : EDGE.wide) / 5 : 0; if (!w && !u && !e && !wonL[i] && !outL[i] && !owedL[i]) continue;
         wonL[i] = w > wonL[i] ? Math.min(1, wonL[i] + by) : Math.max(w, wonL[i] - by); outL[i] += (u - outL[i]) * k; if (Math.abs(u - outL[i]) < 0.004) outL[i] = u; owedL[i] += (e - owedL[i]) * k; if (Math.abs(e - owedL[i]) < 0.004) owedL[i] = e; some = some || wonL[i] > 0 || outL[i] > 0;
@@ -108,7 +111,7 @@ export function createStudy(o) {
       if (any) G.paint(); return onNow || some ? 1 : 0;
     },
     labels() { if (ownAt && run().q && ['ask', 'q', 'held'].includes(run().phase)) X.hud.place('name', ownAt, X.view().w); },
-    peek: () => ({ id, rec: id && rec(), won: [...won], owed: [...owed], named, names: named ? [...gridFor(named === 'done').names].filter(([i]) => won.has(i)).map(([i, n]) => ({ id: i, name: X.world().countryOf(i).name, px: n.px, x: n.x, y: n.y })) : [], pose: X.pose(), told }), page: done, count, off() { document.body.removeAttribute('data-leave-free'); },
+    peek: () => ({ id, rec: id && rec(), won: [...won], owed: [...owed], named, names: named ? [...gridFor(named === 'done').names].filter(([i]) => won.has(i)).map(([i, n]) => ({ id: i, name: X.world().countryOf(i).name, px: n.px, x: n.x, y: n.y })) : [], pose: X.pose(), told, low, look: { won: [...wonL], owed: [...owedL] } }), page: done, count, off() { document.body.removeAttribute('data-leave-free'); },
   };
   let ownAt = null;
   /** THE CAPITAL'S QUESTION: the asked country wears its own name; on its land where there is room, else under it (or over it) */
