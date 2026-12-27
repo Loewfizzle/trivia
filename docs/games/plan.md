@@ -2779,3 +2779,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **PLAY AGAIN on a weak line** asks for its board again for up to 6 s before it gives up.
 - **An overdue round:** a phone that got an answer from the database waits 4 s before it asks again.
 - No change to rules, scoring, points or the daily.
+
+## SIDEWAYS U1: SNOW SOONER, FAIR GEMS, SO CLOSE (Ben, Dec 26 to 27)
+- The weather comes sooner: NEON FOG from road corner 16, SNOW from 34, THE STORM from 64, THE TUNNEL CITY from 153 (were 44, 97, 153, 213). END OF THE LINE is earned at the new tunnel.
+- A gold gem counts when any part of your car touches it. Rule set v15. THE SAME BOARD, no reset, every old score stays.
+- The gem is lemon gold with a dark outline and floats lower, so it is where it looks.
+- The end card gets one SO CLOSE line. A best streak becomes a record of your own.
+- WHAT'S NEW is short this time. The big one comes with the last pass of the upgrade.
+- The ten passes: Downloads\grok\sideways\look-pass\SIDEWAYS-ROADMAP.md. Never two SIDEWAYS passes at once.
