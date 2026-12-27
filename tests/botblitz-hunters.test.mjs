@@ -30,6 +30,11 @@ test('THE HUNT: three pairs, three missiles — the ring follows until a line is
   const S = of(ev, 'swoop'); assert.equal(S.length, 1); assert.equal(S[0].t, B[2].t, 'the last one lands, he comes down');
 });
 
+test('ONE SECOND TO GET OUT (P4G): 60 ticks from the lock to the landing — a leader who leaves in time is never touched, one who stays is hit', () => {
+  const run1 = late => { const run = scene({ count: 40, gun: RIFLE, things: [ufo()], rows: three() }); let t0 = 0; const ev = go(run, 500, r => { const T = r.things[0]; if (T && T.tm && T.turn === 1 && !t0) t0 = r.t; steer(r, t0 ? Math.min(3000, Math.max(0, r.t - t0 - late) * 100) : 0); }); return { hit: of(ev, 'blast')[0], lock: of(ev, 'lock')[0] }; };
+  assert.equal(UF.fall, 60); const stay = run1(999), out = run1(20), slow = run1(52); assert.equal(stay.hit.him, 1); assert.equal(stay.hit.t - stay.lock.t, 60); assert.equal(out.hit.him, 0, 'a third of a second to see it is enough'); assert.equal(slow.hit.him, 1);
+});
+
 test('THE BLAST: 1.4 units round its middle, 45 % of the drones that stand in it, never the last one; the leader only within 1.05; a SHIELD and MEGA BOT stop it', () => {
   const hit = (count, ax, special = 0) => { const run = scene({ count, special, cold: true, things: [ufo({ y: UF.hi, st: 1, turn: 1, tm: UF.fall - 30, ax })] }); const ev = go(run, 40); return { run, b: of(ev, 'blast')[0], cracks: of(ev, 'crack').length }; };
   assert.deepEqual([UF.blast, UF.kill, LEAD.blast], [1400, 45, 1050]);

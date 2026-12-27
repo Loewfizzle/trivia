@@ -9,6 +9,7 @@ import { halfWidth } from './army.js';
 import { isMega, doorUp, raging } from './engine.js';
 import { createPods, sizeOf as podSize, GLASS, SIDE } from './pods.js';
 import { createUfo, createBrutes, DUST } from './hunters.js';
+import { createHordeView, BODIES } from './hordeview.js';
 import { FOE, BLUE } from './look.js';
 import { FP, BLOB, UFO, BRUTE, ROGUES, ROCK, ROCK_W, ROCK_V, STEEL, POD, STRAY, LASER, UF, BLOB_D, WALL, MEGA } from './tuning.js';
 
@@ -52,7 +53,7 @@ function spiked(g) {
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('aT', new THREE.Float32BufferAttribute(T, 1)); out.setIndex(I); return out;
 }
 
-export function createFoes(S, fx, labels) {
+export function createFoes(S, fx, labels, target) {
   const group = new THREE.Group(), glow = new THREE.Group(), V3 = a => ({ value: new THREE.Vector3(...a) });
   // ---- the jelly
   const J = instanced(jellyGeo(), JELLY, { aP: 4, aS: 4 }), jv = /* glsl */`
@@ -69,7 +70,7 @@ export function createFoes(S, fx, labels) {
   const jellyG = still(new THREE.Mesh(J.geo, new THREE.ShaderMaterial({ uniforms: { uBend: S.uBend, uTime: S.uTime }, vertexShader: jv, fragmentShader: 'precision highp float; varying vec3 vN; varying float vY, vW; void main() { gl_FragColor = vec4(vec3(0.05, 0.3, 0.06) * step(0.0, normalize(vN).y) + vW, 1.0); }' })));
   jelly.renderOrder = 4; group.add(jelly); glow.add(jellyG);
   // ---- the rogues: their OWN shape, spikes and edges — never the army's in another colour
-  const rogue = createBots(RIVALS, S, { colours: MAGENTA, geometry: spikeGeometry(), uGlowC: V3([1, 0.86, 0.97]), uRim: V3([1, 0.55, 0.9]) });
+  const rogue = createBots(RIVALS + BODIES, S, { colours: MAGENTA, geometry: spikeGeometry(), uGlowC: V3([1, 0.86, 0.97]), uRim: V3([1, 0.55, 0.9]) });
   rogue.U.uRun.value = 1; group.add(rogue.shadow, rogue.body); glow.add(rogue.glow);
   const RS = packSlots(RIVALS, 0.6, 0.62);
   // ---- the rocks (P3C): plain matte sandstone, dark cracks that glow WHITE as it breaks; about one in five is a PRIZE: solid polished gold, whole, with a glint — the only gold rock
@@ -118,10 +119,10 @@ export function createFoes(S, fx, labels) {
     fragmentShader: 'precision highp float; uniform float uTime, uA, uNight; varying vec3 vN, vP; void main() { float e = 1.0 - abs(normalize(vN).z), h = step(0.86, max(fract(vP.x * 4.0 + vP.z * 2.3), fract(vP.z * 4.6))), s = smoothstep(0.1, 0.0, abs(fract(vP.y - uTime * 0.6) - 0.5)); float a = (0.07 + 0.85 * pow(e, 2.6) + 0.13 * h + 0.16 * s) * uA; gl_FragColor = vec4(mix(vec3(0.25, 0.85, 1.0), vec3(1.0), e * 0.6) * a, a * mix(0.9, 0.4, uNight)); }' })));
   dome.renderOrder = 9; dome.visible = false; group.add(dome);
   // ---- the pods (P4B: pods.js) · the models: they arrive when they arrive (a thing without its model still has its number + its ring)
-  const pods = createPods(S), ship = createUfo(S, fx), men = createBrutes(S, fx); group.add(pods.group, ship.group, men.group); glow.add(pods.glow, ship.glow, men.glow);
+  const pods = createPods(S), ship = createUfo(S, fx, target), men = createBrutes(S, fx), horde = createHordeView(rogue, RIVALS + BODIES, fx, labels, target), hv = {}; group.add(pods.group, ship.group, men.group); glow.add(pods.glow, ship.glow, men.glow);
 
   // ---- a thing's own picture: its smoothed place, the light of a hit, how many of its bodies stood at the start
-  const seen = new Map(), dying = [], thrown = [], held = [];
+  const idle = [], seen = new Map(), dying = [], thrown = [], held = [];
   let jn = 0, rn = 0, wn = 0, sn = 0, bn = 0, tick = 0;
   const vis = T => {
     let v = seen.get(T.id); if (!v) { v = { x: T.x / FP, f: 0, hp: T.hp, hit: 0, n0: 0, alive: 0, spots: null, r: 0, on: 0, t: 0, see: 0, now: 0 }; seen.set(T.id, v); }
@@ -145,7 +146,7 @@ export function createFoes(S, fx, labels) {
   function frame(run, y, dt, time, a, place, army, strays, left = 1, zapped = null) {
     army.y = y;
     tick++; jn = rn = wn = sn = bn = 0; let sN = 0;
-    pods.begin(); ship.begin(); men.begin(); const lit = run.rows.some(r => r.l && r.y > run.y);
+    pods.begin(); ship.begin(); men.begin(); const lit = !!run.aims || run.rows.some(r => r.l && r.y > run.y);   // (`aims`: the lab's ?show=target, a road without pairs)
     gn = un = 0; for (const r of run.rows) { const f = r.y / FP - y; if (!r.l || f < 0 || f > 46 || gn > 7) continue; place(0, GATE_H, f, at); gs[gn * 2] = at[1]; place(0, 0, f, at); gs[gn * 2 + 1] = at[1]; gn++; }   // (the gates' signs on the screen)
     // (MEGA BOT breaks a dozen things a second: only the three nearest say their numbers, the rest are just hit)
     near.length = 0; if (isMega(run)) for (const T of run.things) if (T.st < 9 && T.hp > 0 && T.y > run.y && (T.k === BLOB || T.k === ROGUES || T.k === BRUTE || T.k === ROCK)) { near.push(T.y); near.sort((p, q) => p - q); if (near.length > 3) near.length = 3; }
@@ -175,7 +176,7 @@ export function createFoes(S, fx, labels) {
         const n = Math.max(hp > 0 ? 1 : 0, Math.ceil(v.spots.length * Math.min(1, hp / v.n0))), wide = Math.max(0.25, halfWidth(Math.max(1, hp)) / FP / v.reach), S0 = v.spots; v.r += (wide - v.r) * (fresh ? 1 : Math.min(1, dt * 5));
         for (let k = 0; v.alive > n; v.alive--) if (k++ < 6) { const s = S0[v.alive - 1]; fx.sparks(4, v.x + s[0] * v.big * v.r, 0.5, f + s[1] * v.big + v.up, 3.6, FOE.magenta, { up: 3.8, life: 0.42 }); }
         const front = n ? S0[n - 1][1] * v.big : 0, up = S0.length > 8 ? Math.min(0, -v.reach * wide - front) : 0; v.up += (up - v.up) * (fresh ? 1 : Math.min(1, dt * 7));
-        for (let i = 0; i < n && rn < RIVALS; i++, rn++) { const o = rn * 4; rogue.P[o] = v.x + S0[i][0] * v.big * v.r; rogue.P[o + 1] = 0; rogue.P[o + 2] = f + S0[i][1] * v.big + v.up; rogue.P[o + 3] = i * 1.7; rogue.F[o] = 0; rogue.F[o + 1] = BOT_K * 1.5 * v.big * (0.94 + (i * 0.618 % 1) * 0.12) * come; rogue.F[o + 2] = white; rogue.F[o + 3] = 0; }
+        for (let i = 0; i < n && rn < RIVALS; i++, rn++) { const o = rn * 4; rogue.P[o] = v.x + S0[i][0] * v.big * v.r; rogue.P[o + 1] = 0; rogue.P[o + 2] = f + S0[i][1] * v.big + v.up; rogue.P[o + 3] = i * 1.7; rogue.F[o] = 0; rogue.F[o + 1] = BOT_K * 1.5 * v.big * (0.94 + (i * 0.618 % 1) * 0.12) * come; rogue.F[o + 2] = white * 0.5; rogue.F[o + 3] = 0; }   // (half the light of any other hit, P4G: the bodies that fall are seen)
         ly = 1.3;
       } else if (T.k === UFO) {
         // THE VILLAIN: while he hunts he hangs high up the page, out of reach, no number; in the swoop his number is ALWAYS his health — what he stole is in his tank
@@ -216,7 +217,7 @@ export function createFoes(S, fx, labels) {
           tag = false; fx.zone(v.x, f, 0.85, 0.01, [0.3, 0.92, 1], 0.9); place(v.x, 1.05 + Math.sin(time * 4) * 0.14, f, at); labels.icon(T.v, at[0], at[1], 52, BLUE, 1);
         }
       } else if (T.k === STRAY) {
-        const G = strays[sN] || (strays[sN] = {}); sN++; G.x = v.x; G.f = f; G.n = Math.min(12, T.v); G.t = time; G.id = T.id % 7; G.s = Math.max(1.05, army.kin * 0.95) * come;
+        const G = idle[sN] || (idle[sN] = {}); strays[sN] = G; sN++; G.x = v.x; G.f = f; G.n = Math.min(12, T.v); G.t = time; G.id = T.id % 7; G.s = Math.max(1.05, army.kin * 0.95) * come;
         tag = false; place(v.x, 1.5, f, at); labels.num(T.v, at[0], at[1] - 4, cap * 0.8, BLUE, al * see(v, at[1] - 4, cap, dt), 10);
       }
       if (tag && T.k === ROCK && f > 15) for (const O of run.things) if (O.k === ROCK && O !== T && O.st < 9 && O.y < T.y && T.y - O.y < 9 * FP && Math.abs(O.x - T.x) < ROCK_W) { al *= Math.max(0, 1 - (f - 15) / 3); break; }   // (two in a row far away: the near one's number only)
@@ -236,7 +237,7 @@ export function createFoes(S, fx, labels) {
         labels.num(shown, at[0], at[1], (T.k === BRUTE ? 1.4 * Math.max(29, cap * 1.08) : T.k === UFO ? Math.max(29, cap * 1.08) : cap) * (T.k === ROCK ? 0.92 : 1) * (1 + 0.1 * v.hit), INK[T.k], al * see(v, at[1], cap, dt));
       }
     }
-    strays.length = sN;
+    strays.length = sN; rn = horde.frame(run, y, dt, time, a, place, strays, rn, hv);
     // (shot down: he falls first — the UFO spins on to the road, the brute goes down on his knees; the burst is view.js's)
     for (let i = dying.length - 1; i >= 0; i--) { const g = dying[i]; g.t += dt / g.d; g.f -= (y - g.y0) * 0.6; g.y0 = y; if (g.t >= 1) { dying.splice(i, 1); continue; } if (g.k === UFO) ship.fall(g, g.t, time); else if (g.fly) men.toss(g, g.t); else men.fall(g, g.t, time); }
     // (THE SLAM threw them, P3E: rocks, gray steel + jelly fly up and over the rail)
@@ -257,7 +258,7 @@ export function createFoes(S, fx, labels) {
     BE.geo.instanceCount = bn; beamM.visible = beamG.visible = bn > 0; if (bn) { upload(BE.a.aP, bn * 4); upload(BE.a.aS, bn * 4); }
   }
   return {
-    group, glow, frame, INK, ufo: ship, brute: men, clear() { seen.clear(); dying.length = thrown.length = held.length = 0; },
+    group, glow, frame, INK, ufo: ship, brute: men, row: e => horde.row(e), clear() { seen.clear(); horde.clear(); dying.length = thrown.length = held.length = 0; },
     /** THE ARMY SAVES YOU: these stay where they are (`k` at [x …], f ahead) … · … pushed back to `f` · the blow has landed: they are gone → where they were */
     hold(k, xs, f, y, w = 0) { held.length = 0; for (const x of xs) held.push({ k, x, f, y0: y, r: 0.4, w }); }, push(f) { for (const g of held) if (g.f < f) g.f = f; }, letGo() { const out = held.slice(); held.length = 0; return out; },
     /** THE SLAM threw it: `k` at (x, f), `m` bodies of it */

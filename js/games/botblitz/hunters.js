@@ -20,7 +20,7 @@ function poser() {
 }
 
 // ================================================================ THE UFO
-export function createUfo(S, fx) {
+export function createUfo(S, fx, target) {
   const group = new THREE.Group(), glow = new THREE.Group(), put = poser(), I = new THREE.Matrix4(), hit = [0, 0], up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
   let U = null, tick = 0, last = null;
   const rig = rigUnits(S, UFO_PARTS, 1, { rim: [0.3, 1, 0.42], edge: [0.24, 1, 0.34], neon: 0.7, shine: 0.55, glass: 5 }); group.add(rig[0].group); glow.add(rig[0].glow);
@@ -66,9 +66,9 @@ export function createUfo(S, fx) {
       if (U) pose(x, y, f, s * left, v.roll, pitch, v.yw, v, look, T.got, time, white);
       // ---- the ring + the missile
       if (T.st === 1) {
-        if (!T.tm) { if (lit && T.turn < UF.shots) { v.ring = Math.min(1, (v.ring || 0) + dt * 5); fx.zone(army.x, 0, UF.blast / FP * (1.62 + 0.1 * Math.sin(time * 9)), 0.012, FOE.green, 0.62 * v.ring); } else v.ring = 0; }
+        if (!T.tm) { if (lit && T.turn < UF.shots) { v.ring = Math.min(1, (v.ring || 0) + dt * 5); target.white(army.x, time * 0.9, v.ring); } else v.ring = 0; }
         else {
-          const snap = Math.max(0, 1 - tm / 7), u = Math.min(1, tm / UF.fall); fx.zone(T.ax / FP, 0, UF.blast / FP * (1 + 0.62 * snap * snap), u, FOE.green, 1);
+          const u = Math.min(1, tm / UF.fall); target.red(T.ax / FP, tm); fx.zone(T.ax / FP, 0, 0.01, 0.03, FOE.green, 0);   // (WHITE while it follows, RED once it stands: target.js, P4G · fx's own zone only dims the aim's mark)
           if (v.shot !== T.turn) { v.shot = T.turn; v.sd = T.turn & 1 ? 1 : -1; if (v.sd > 0) v.k0 = 1; else v.k1 = 1; v.sx = x + v.sd * 0.92 * s; v.sy = y - 0.31 * s; v.sf = f - 0.3; fx.flash(v.sx, v.sy, v.sf - 0.3, 3.4, PALE); }
           fly(v, u, T.ax / FP, dt); v.fly = tick;
         }

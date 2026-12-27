@@ -8,6 +8,7 @@ import { geoOf } from './model.js';
 import { readGlb } from './mesh.js';
 import { BOT_K } from './botmesh.js';
 import { SAVE_C } from './look.js';
+import { MINI } from './goldgun.js';
 
 /** his size: this many times a drone's (the owner: 2.2 to 2.5) · the hole he stands in (units: across, along): no drone comes nearer */
 export const LEAD_X = 2.35, LEAD_K = BOT_K * LEAD_X, HOLE = Object.freeze([0.88, 0.84]);
@@ -30,7 +31,7 @@ function build(glb) {
   const X = -0.505, Y = 0.56, box = (w, h, d, y, z, k, n, x = 0) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(X + x, Y + y, z); add(g, GUN0 + n, k); }, rod = (r, d, y, z, k, n, x = 0, s = 10) => { const g = new THREE.CylinderGeometry(r, r, d, s); g.rotateX(Math.PI / 2); g.translate(X + x, Y + y, z); add(g, GUN0 + n, k); };
   box(0.15, 0.17, 0.34, 0.02, 0.2, 2, 0); rod(0.062, 0.3, 0.05, 0.5, 3, 0); box(0.11, 0.2, 0.12, -0.13, 0.12, 3, 0); box(0.05, 0.05, 0.12, 0.13, 0.26, 3, 0); box(0.2, 0.09, 0.12, 0, 0.14, 3, 0, 0.12);
   box(0.16, 0.19, 0.56, 0.02, 0.26, 2, 1); rod(0.056, 0.44, 0.05, 0.74, 3, 1); rod(0.085, 0.12, 0.05, 0.86, 2, 1); box(0.1, 0.24, 0.14, -0.17, 0.32, 3, 1); box(0.07, 0.09, 0.26, 0.15, 0.24, 3, 1); box(0.15, 0.14, 0.18, -0.01, -0.1, 3, 1); box(0.2, 0.09, 0.12, 0, 0.16, 3, 1, 0.12);
-  rod(0.185, 0.3, 0.02, 0.14, 2, 2, 0, 14); rod(0.13, 0.12, 0.02, 0.33, 3, 2, 0, 12); for (let i = 0; i < 6; i++) rod(0.042, 0.5, 0.02 + 0.105 * Math.sin(i * 1.0472), 0.6, i & 1 ? 3 : 2, 2, 0.105 * Math.cos(i * 1.0472), 6); rod(0.16, 0.07, 0.02, 0.8, 2, 2, 0, 14); box(0.13, 0.12, 0.2, 0.22, 0.14, 3, 2); box(0.2, 0.1, 0.14, 0, 0.14, 3, 2, 0.14);
+  for (const [t, ...q] of MINI) if (t === 'rod') rod(q[0], q[1], q[2], q[3], q[4], 2, q[5], q[6]); else box(q[0], q[1], q[2], q[3], q[4], q[5], 2, q[6]);   // (the minigun: the pieces the gold gun is painted from too)
   let n = 0; for (const p of L) n += p.g.attributes.position.count;
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), K = new Float32Array(n * 2), E = new Float32Array(n).fill(1), cut = Math.cos(TILT), sit = Math.sin(TILT); let o = 0;
   for (const { g, part, kind } of L) {

@@ -21,7 +21,7 @@ export function createDrag(app, { width, lane, onDown, onMove, onUp, busy, butto
     if (drag) return;
     drag = { id: e.pointerId, x: e.clientX };
     try { app.setPointerCapture(e.pointerId); } catch { /* fine */ }
-    onDown();
+    onDown(e.clientX);
   }, sig);
   app.addEventListener('pointermove', e => {
     if (tap && tap.id === e.pointerId) {
@@ -45,4 +45,22 @@ export function createDrag(app, { width, lane, onDown, onMove, onUp, busy, butto
   }, sig);
   document.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { key = 0; onUp(); } }, sig);
   return { held: () => !!drag, key: () => key, dispose() { ac.abort(); } };
+}
+
+/** THE SIDE (P4G, the owner: a left thumb lay on the button) — the RAMPAGE button stands away from the thumb: judged by where the last five drags of this run STARTED, when the run's first RAMPAGE is full, then it stays there
+ *  for the whole run. Two in three of them on one half = clear. Not clear, or no drag at all: where it stood last time on this phone; a phone that knows nothing: the left (most steer with the right thumb) */
+export const STARTS = 5, HAND_KEY = 'bb:button-side';
+export function createSide({ store = null } = {}) {
+  let ls = store; if (!ls) try { ls = globalThis.localStorage || null; } catch { ls = null; }
+  let side = -1, set = false; const L = []; try { if (ls && ls.getItem(HAND_KEY) === 'r') side = 1; } catch { /* nothing kept */ }
+  return {
+    begin() { L.length = 0; set = false; },
+    /** a drag starts at `x` of a page `w` wide */
+    from(x, w) { if (!(w > 0) || !Number.isFinite(x)) return; L.push(x < w / 2 ? -1 : 1); if (L.length > STARTS) L.shift(); },
+    /** −1 = the button stands on the left · 1 = on the right */
+    judge() {
+      if (set) return side; set = true; const r = L.filter(q => q > 0).length, l = L.length - r; if (l !== r && 3 * Math.max(l, r) >= 2 * L.length) side = l > r ? 1 : -1;
+      try { if (ls) ls.setItem(HAND_KEY, side > 0 ? 'r' : 'l'); } catch { /* private mode: this visit */ } return side;
+    },
+  };
 }

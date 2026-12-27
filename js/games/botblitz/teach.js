@@ -1,5 +1,5 @@
 // BOT BLITZ — THE FIRST THREE RUNS (P4F, the owner: no pop-up, no tutorial — docs/botblitz.md "THE LABELS"): a short word in the sky the first time a run brings each kind of enemy into reach,
-// and TAP! over the RAMPAGE button. Kept on this phone; a phone that keeps nothing says them every time. The words wait behind the big ones, never lie over a lit pair's numbers + are dropped when late.
+// TAP! under the RAMPAGE button until he has pressed it once in his life, MOVE! over THE UFO's red target (P4G). Kept on this phone; a phone that keeps nothing says them every time. The words wait behind the big ones, never lie over a lit pair's numbers + are dropped when late.
 import { BLOB, ROGUES, STEEL, RANGE } from './tuning.js';
 
 const KEY = 'bb:first-runs';
@@ -16,8 +16,8 @@ export function createTeach({ store = null, always = false } = {}) {
   let on = false, tap = false; const met = new Set();
   return {
     /** a run begins (one more) · … goes on after a refresh (the same one: what it met by then was said) */
-    begin() { if (K.n < 99) K.n++; keep(); met.clear(); on = always || K.n <= RUNS; tap = on && (always || !K.p); },
-    again(run) { on = always || K.n <= RUNS; tap = on && (always || !K.p); met.clear(); if (run.t > 0) for (const [k] of LABELS) if (run.things.some(T => T.k === k && T.y - run.y < FROM)) met.add(k); },
+    begin() { if (K.n < 99) K.n++; keep(); met.clear(); on = always || K.n <= RUNS; tap = always || !K.p; },
+    again(run) { on = always || K.n <= RUNS; tap = always || !K.p; met.clear(); if (run.t > 0) for (const [k] of LABELS) if (run.things.some(T => T.k === k && T.y - run.y < FROM)) met.add(k); },
     off() { on = tap = false; },
     /** the label that is due now, or -1 (`free` = nothing else is said + nothing lies there): each kind once a run, at its first meeting; too near = dropped */
     due(run, free) {
@@ -28,7 +28,8 @@ export function createTeach({ store = null, always = false } = {}) {
       }
       return -1;
     },
-    /** TAP! is wanted (until he pressed it once, ever) · he pressed */
+    /** MOVE! is wanted (P4G: the first three runs) · TAP! is wanted (until he pressed it once, ever: not only in the first three) · he pressed */
+    move: () => on,
     tap: () => tap, pressed() { tap = always; if (!K.p) { K.p = 1; keep(); } },
   };
 }

@@ -15,11 +15,11 @@ const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 /** a page that only knows its listeners */
 const stage = () => { const L = {}; return { L, addEventListener(k, f) { (L[k] = L[k] || []).push(f); }, setPointerCapture(id) { this.cap = id; }, fire(k, e) { const ev = { preventDefault() { ev.stopped = true; }, pointerType: 'touch', ...e }; for (const f of L[k] || []) f(ev); return ev; } }; };
 globalThis.document = globalThis.document || stage(); if (!globalThis.document.fire) Object.assign(globalThis.document, stage());
-const { createDrag, SWIPE, TAP_MS, TAP_PX } = await import('../js/games/botblitz/controls.js');
+const { createDrag, createSide, STARTS, HAND_KEY, SWIPE, TAP_MS, TAP_PX } = await import('../js/games/botblitz/controls.js');
 const BTN = { button: true, closest: () => BTN }, ROAD = { closest: () => null }, OTHER = { closest: () => OTHER };
-function desk({ from = 0, busy = () => false } = {}) {
+function desk({ from = 0, busy = () => false, side = null } = {}) {
   const app = stage(), S = { taps: 0, moved: 0, moves: 0, downs: 0, ups: 0, lit: false, on: true }, button = { hit: t => S.on && t === BTN, hears: at => at - from >= 500, down: v => { S.lit = v; }, on: () => S.on };
-  const d = createDrag(app, { width: () => 390, lane: 9, onDown: () => S.downs++, onMove: u => { S.moved += u; S.moves++; }, onUp: () => S.ups++, busy, button, onTap: () => S.taps++ });
+  const d = createDrag(app, { width: () => 390, lane: 9, onDown: x => { S.downs++; if (side) side.from(x, 390); }, onMove: u => { S.moved += u; S.moves++; }, onUp: () => S.ups++, busy, button, onTap: () => S.taps++ });
   const P = (k, id, x, y, t, target = ROAD) => app.fire(k, { pointerId: id, clientX: x, clientY: y, timeStamp: t, target }); return { S, d, app, P };
 }
 const px = n => n * SWIPE * 9 / 390;
@@ -51,9 +51,9 @@ test('its first half second hears nothing (that finger steers); a thumb that res
 test('the other buttons stay the page’s own; no scroll, no zoom from the RAMPAGE button; the space bar', () => {
   const { S, P, app } = desk(); P('pointerdown', 1, 50, 50, 1000, OTHER); assert.equal(S.downs, 0); assert.equal(app.fire('touchmove', { target: OTHER }).stopped, undefined); assert.equal(app.fire('touchmove', { target: BTN }).stopped, true);
   const n = S.taps, k = document.fire('keydown', { code: 'Space', key: ' ' }); assert.equal(k.stopped, true); assert.equal(S.taps, n + 1); document.fire('keydown', { code: 'Space', key: ' ', repeat: true }); assert.equal(S.taps, n + 1, 'held down = once'); S.on = false; assert.equal(document.fire('keydown', { code: 'Space', key: ' ' }).stopped === true && S.taps > n + 1, false);
-  const css = read('css/botblitz.css'); assert.match(css, /\.bb-rage \{[^}]*width: 84px; height: 84px;[^}]*touch-action: none;[^}]*user-select: none/); assert.match(css, /\.bb-rage \{[^}]*safe-area-inset-left, 0px\) \+ 12px[^}]*safe-area-inset-bottom, 0px\) \+ 12px/);
-  const mine = css.slice(css.indexOf('.bb-rage {'), css.indexOf('/* THE END CARD (P3F')); assert.doesNotMatch(mine, /border-radius/); for (const m of mine.matchAll(/@keyframes [\w-]+ (\{(?:[^{}]*\{[^{}]*\})*[^{}]*\})/g)) for (const q of m[1].matchAll(/([a-z-]+):/g)) assert.ok(['opacity', 'transform'].includes(q[1]), q[1]);
-  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.bb-rage[^}]*is-live \.bb-rage-in \.bb-rage-l \{ animation: none/);
+  const css = read('css/botblitz.css'); assert.match(css, /\.bb-rage \{[^}]*width: 88px; height: 88px;[^}]*touch-action: none;[^}]*user-select: none/); assert.match(css, /\.bb-rage \{[^}]*safe-area-inset-left, 0px\) \+ 12px[^}]*safe-area-inset-bottom, 0px\) \+ 90px/); assert.match(css, /max-height: 739\.9px\) \{ \.bb-rage \{ bottom: calc\(env\(safe-area-inset-bottom, 0px\) \+ 44px/);
+  const mine = css.slice(css.indexOf('.bb-rage {'), css.indexOf('/* THE END CARD (P3F')); assert.doesNotMatch(mine, /border-radius/); for (const m of mine.matchAll(/@keyframes [\w-]+ (\{(?:[^{}]*\{[^{}]*\})*[^{}]*\})/g)) for (const q of m[1].matchAll(/([a-z-]+):/g)) assert.ok(['opacity', 'transform', 'animation-timing-function'].includes(q[1]), q[1]);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{\s+\.bb-rage[^{}]*is-live \.bb-rage-in \.bb-rage-l[^{}]*\{ animation: none/);
   assert.match(read('js/games/botblitz/rage.js'), /tabindex: '-1'/, 'the space bar is the game’s: the button never takes it twice');
 });
 
@@ -62,7 +62,9 @@ test('what it shows: nothing · dim · ready · something in its reach', async (
   const src = read('js/games/botblitz/rage.js'); assert.match(src, /showsOf = run => \(!isFull\(run\) \? OFF : !canPress\(run\) \? DIM : aimOf\(run\) \|\| \(run\.boss && run\.boss\.ph === CORE && isOpen\(run\.boss\)\) \? LIVE : READY\)/);
   const run = createRun({ seed: 'b1' }); assert.equal(isFull(run), false); run.rg = RG.need; assert.equal(canPress(run), true); run.sp = MEGA; run.spT = 9; assert.equal(canPress(run), false);
   const st = read('js/games/botblitz/stage.js'), i = st.indexOf('steer(run, X[0] * FP);\n    if (combat'), j = st.indexOf('press(run, ev)', i), k = st.indexOf('step(run, ev);', j); assert.ok(i > 0 && j > i && k > j, 'steer, press, step');
-  assert.match(st, /F\.room = rage\.on\(\) \? ROOM : 0/); assert.match(read('js/games/botblitz/view.js'), /Math\.max\(Math\.max\(10, room\), /); assert.match(src, /ROOM = EDGE \+ SIDE \+ 8/);
+  assert.match(st, /F\.room = rage\.on\(\) \? ROOM : 0; F\.side = rage\.at\(\)/); assert.match(src, /SIDE = 88, EDGE = 12, ROOM = EDGE \+ SIDE \+ 12/);
+  // (THE COUNT + its small lines make room on the side it stands on)
+  const v = read('js/games/botblitz/view.js'); assert.match(v, /Math\.max\(Math\.max\(10, room\), Math\.min\(vw - Math\.max\(10, roomR\) - w, /); assert.match(v, /l = s\.side > 0 \? 0 : s\.room \|\| 0, r = s\.side > 0 \? s\.room \|\| 0 : 0/); assert.match(v, /vw - roomR, room\)/); assert.match(v, /Math\.max\(80 \+ room, Math\.min\(vw - 80 - roomR, /);
 });
 
 test('THE LABELS: each kind once a run, as it comes into reach, in the first three runs of this phone; they wait for a free sky, come never too late', () => {
@@ -72,7 +74,7 @@ test('THE LABELS: each kind once a run, as it comes into reach, in the first thr
   assert.equal(T.due(R(foe(ROGUES, FROM - 1)), () => false), -1); assert.equal(T.due(R(foe(ROGUES, LATE - 1)), () => true), -1, 'too near: dropped'); assert.equal(T.due(R(foe(ROGUES, FROM - 1)), () => true), -1, '… for this run');
   assert.equal(LABELS[T.due(R(foe(ROCK, 9000), foe(STEEL, 9000)), () => true)][1], 'DODGE SPIKES!');
   for (let i = 1; i < RUNS; i++) { T = createTeach({ store }); T.begin(); assert.ok(T.due(R(foe(ROGUES, 9000)), () => true) >= 0, `run ${i + 1}`); assert.equal(T.tap(), true); }
-  T = createTeach({ store }); T.begin(); assert.equal(T.due(R(foe(ROGUES, 9000)), () => true), -1, 'the fourth'); assert.equal(T.tap(), false);
+  T = createTeach({ store }); T.begin(); assert.equal(T.due(R(foe(ROGUES, 9000)), () => true), -1, 'the fourth'); assert.equal(T.tap(), true, 'TAP! stands until he has pressed it once in his life (P4G)'); assert.equal(T.move(), false, 'MOVE! only in the first three'); T.pressed(); assert.equal(T.tap(), false);
   const T2 = createTeach({ store: { getItem: () => null, setItem() { throw new Error('private'); } } }); T2.begin(); assert.equal(T2.tap(), true); T2.pressed(); assert.equal(T2.tap(), false, 'he pressed it once');
   const T3 = createTeach({ store: { getItem: () => '{"n":2,"p":1}', setItem() {} } }); T3.again({ y: 0, t: 900, things: [foe(BLOB, 4000)] }); assert.equal(T3.tap(), false); assert.equal(T3.due(R(foe(BLOB, 9000)), () => true), -1); assert.ok(T3.due(R(foe(STEEL, 9000)), () => true) >= 0, 'a refresh: the same run goes on');
   for (const bad of ['x', '7', '{"n":-4}', 'null']) assert.doesNotThrow(() => createTeach({ store: { getItem: () => bad, setItem() {} } }).begin());
@@ -95,8 +97,41 @@ test('THE NEW SOUNDS: the button’s own, HE’S GETTING AWAY!, a press ends wha
   for (let k = 0; k < 40; k++) { const r = createRun({ seed: `w${k}` }), ev = []; for (let i = 0; i < 180; i++) { ev.length = 0; steer(r, 0); step(r, ev); assert.ok(!ev.some(e => ['mega', 'avalanche', 'boss', 'rampage'].includes(e.k))); } }
 });
 
-test('PAINTED ONCE (P4F, the speed): the button is three small pictures that only move + fade, RAMPAGE! is a big word of its own: no css shape, text or shadow is painted as the pulse begins or as it goes', () => {
+test('PAINTED ONCE (P4F, the speed): the button is a few small pictures that only move + fade, RAMPAGE! is a big word of its own: no css shape, text or shadow is painted as the pulse begins or as it goes', () => {
   const r = readFileSync(new URL('../js/games/botblitz/rage.js', import.meta.url), 'utf8'), css = readFileSync(new URL('../css/botblitz.css', import.meta.url), 'utf8'), s = readFileSync(new URL('../js/games/botblitz/stage.js', import.meta.url), 'utf8');
-  assert.match(r, /pic\('bb-rage-l'\), S = pic\('bb-rage-s'\), W = pic\('bb-rage-w'\)/); assert.match(css, /\.bb-rage-in canvas \{[^}]*will-change: transform, opacity;/); assert.ok(!/\.bb-rage[^{]*\{[^}]*(clip-path|filter|box-shadow)/.test(css), 'no css shape on it');
+  for (const k of 'lswtngbx') assert.ok(r.includes(`pic('bb-rage-${k}')`), k); assert.match(css, /\.bb-rage canvas \{[^}]*will-change: transform, opacity;/); assert.ok(!/\.bb-rage[^{]*\{[^}]*(clip-path|filter|box-shadow)/.test(css), 'no css shape on it');
   assert.match(css, /\.bb-shout\.is-rage, \.bb-shout\.is-boss,[^{]*\{ opacity: 0\.0019; transform: none; \}/, 'painted ahead'); assert.ok(s.includes("rage: h('div.bb-shout.is-gold.is-rage'"));
+});
+
+test('THE SIDE (P4G): away from the thumb — five starts left, five right, mixed, none, a new run; it stays for the whole run and is remembered as the next one\'s first guess', () => {
+  const box = () => { const K = {}; return { K, getItem: k => K[k] ?? null, setItem(k, v) { K[k] = v; } }; }, go = (S, xs) => { S.begin(); for (const x of xs) S.from(x, 390); return S.judge(); };
+  const L = [40, 90, 120, 60, 180], R = [350, 300, 260, 210, 380]; assert.equal(STARTS, 5);
+  let b = box(), S = createSide({ store: b }); assert.equal(go(S, L), 1, 'a left thumb: the right side'); for (const x of R) S.from(x, 390); assert.equal(S.judge(), 1, 'it stays there for the whole run'); assert.equal(b.K[HAND_KEY], 'r');
+  assert.equal(go(S, []), 1, 'a new run, no drag yet: where it was'); assert.equal(createSide({ store: b }).judge(), 1, 'the phone remembers'); assert.equal(go(S, R), -1); assert.equal(b.K[HAND_KEY], 'l');
+  assert.equal(go(createSide({ store: box() }), []), -1, 'nothing known: the left side'); assert.equal(go(createSide({ store: box() }), [40, 350, 60, 300]), -1, 'half + half: unclear'); assert.equal(go(createSide({ store: box() }), [350, 40, 60, 300, 90, 100]), 1, 'only the last five count: four of them left');
+  S = createSide({ store: box() }); assert.equal(go(S, [...R, ...L]), 1, 'he changed his thumb'); S = createSide({ store: box() }); S.begin(); S.from(undefined, 390); S.from(NaN, 390); S.from(50, 0); assert.equal(S.judge(), -1, 'the keys say nothing about a thumb');
+  S = createSide({ store: { getItem() { throw new Error('private'); }, setItem() { throw new Error('private'); } } }); assert.equal(go(S, L), 1);
+});
+test('A DRAG THAT CROSSES THE MIDDLE counts where it STARTED: it moves the button nowhere', () => {
+  const side = createSide({ store: null }), { P, S } = desk({ side }); side.begin();
+  for (let i = 0; i < 5; i++) { P('pointerdown', i, 60, 600, 1000 * i + 1000); for (let x = 90; x < 380; x += 40) P('pointermove', i, x, 600, 1000 * i + 1000 + x); P('pointerup', i, 380, 600, 1000 * i + 1500); }
+  assert.equal(S.downs, 5); assert.equal(side.judge(), 1); P('pointerdown', 9, 350, 600, 9000); P('pointermove', 9, 20, 600, 9100); assert.equal(side.judge(), 1);
+});
+test('THE TAP RULES ON THE RIGHT TOO: tap, wobble, slide, a thumb that rests, a second finger', () => {
+  const { S, P, d } = desk(); P('pointerdown', 1, 335, 710, 1000, BTN); P('pointermove', 1, 330, 706, 1080, BTN); P('pointerup', 1, 330, 706, 1200, BTN); assert.equal(S.taps, 1); assert.equal(S.moved, 0);
+  P('pointerdown', 2, 335, 710, 2000, BTN); P('pointermove', 2, 315, 710, 2050, BTN); P('pointermove', 2, 285, 710, 2080); assert.ok(Math.abs(S.moved + px(30)) < 1e-9); P('pointerup', 2, 285, 710, 2100); assert.equal(S.taps, 1); P('pointerdown', 3, 335, 710, 3000, BTN); P('pointerup', 3, 335, 710, 3000 + TAP_MS, BTN); assert.equal(S.taps, 1);
+  P('pointerdown', 4, 100, 600, 4000); P('pointerdown', 5, 335, 710, 4100, BTN); P('pointerup', 5, 335, 710, 4200, BTN); assert.equal(S.taps, 2); assert.equal(d.held(), true);
+});
+test('IT COMES FROM THE MIDDLE (P4G): 0.35 s there, 0.3 s on its way, it hears as soon as it has landed; a red target, gray steel, THE HORDE\'s numbers or a lit pair in the way: it stands in its place at once', () => {
+  const r = read('js/games/botblitz/rage.js'), s = read('js/games/botblitz/stage.js'), css = read('css/botblitz.css'); assert.match(r, /DEAF_MS = 500, FLY_MS = 650/); assert.match(r, /BIG = 170, ABOVE = 70/); assert.match(r, /deaf = m \? FLY_MS : DEAF_MS/); assert.match(css, /animation: bb-rage-f 0\.65s linear both/);
+  const m = s.slice(s.indexOf('function middle()'), s.indexOf('let moveOn')); assert.match(m, /hordeOn\(run\)/); assert.match(m, /T\.k === STEEL && T\.y > run\.y/); assert.match(m, /T\.k === UFO && T\.st === 1 && T\.tm/); assert.match(m, /run\.rows\.some\(r => r\.l/); assert.match(css, /prefers-reduced-motion: reduce[\s\S]*bb-rage-still/);
+});
+test('THE UFO\'S TARGET, the picture (P4G): white while it follows, red from the lock, never green; at most three flashes a second, 25 % fill; the ship, his beam + the missile\'s trail stay green; MOVE! in the first three runs', () => {
+  const t = read('js/games/botblitz/target.js'), h = read('js/games/botblitz/hunters.js'), s = read('js/games/botblitz/stage.js'), u = h.slice(h.indexOf('export function createUfo'), h.indexOf('export function createBrutes'));
+  assert.match(u, /target\.white\(army\.x/); assert.match(u, /target\.red\(T\.ax \/ FP, tm\)/); assert.match(u, /FOE\.green/); const every = Number(t.match(/\(tm - 8\) % (\d+) </)[1]); assert.ok(60 / every <= 3, `${60 / every} flashes a second`); assert.match(t, /0\.25 \* \(1\.0 - smoothstep\(vS\.y/);
+  assert.match(t, /R = UF\.blast \/ FP/, 'the ring is as big as the blast'); assert.match(s, /teach\.move\(\) && !run\.dk \? run\.things\.find\(q => q\.k === UFO && q\.st === 1 && q\.tm > 0\)/);
+});
+test('THE HORDE, the picture: 45 a row, eight rows, two halves with an empty middle, inside the rails; every row\'s bodies follow the rules\' own count; bolts go into the half he faces', () => {
+  const v = read('js/games/botblitz/hordeview.js'), w = read('js/games/botblitz/view.js'), L = JSON.parse(v.match(/LINES = Object\.freeze\((\[\[.*?\]\])\)/)[1]); assert.equal(L.flat().reduce((a, b) => a + b), 45); assert.match(v, /ROW = 45, BODIES = ROW \* HD\.rows/); assert.match(v, /x = G \+ 0\.3 \+/);
+  assert.match(v, /Math\.ceil\(S\.length \* rowLeft\(H, r, j\)/); assert.match(v, /H\.ph === TOLD\) \{ v\.k/, 'no number before the rules made them'); assert.doesNotMatch(v, /Math\.random\(\)(?!, z)/, 'only the moment a body falls is chance'); assert.match(w, /hordeQ = over === 0 && !him \? hordeAim\(run\) : null/); assert.match(read('js/games/botblitz/stage.js'), /call\('THE HORDE', 'horde', 44\)/);
 });
