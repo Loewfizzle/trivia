@@ -42,3 +42,5 @@ A phone whose page was opened before this pass reads `states` as THE FULL GAME a
 - Smoke 40.
 - Budget, by name: `game-budget.json` borderline 63 modules, 642 KB → 67, 690.
 - The pictures: Downloads\NEON\borderline-shots\STATES.
+- The daily, last and each alone, on the newest main: `daily-borderline` 8, `e2e-borderline-daily` 74, `e2e-borderline-live` 46, and `borderline-daily-same` against 050cb4fe: sixty playing days, 5,580 steps, 49,140 things at 5,460 looks at a reveal: nothing different.
+- Unit 4,784.
