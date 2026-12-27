@@ -16,6 +16,7 @@ The game's doc: docs/borderline.md ("THE 50 STATES", "WHAT YOU PLAY", "THE LAB")
 - **The smallest size is 44 pt**, not 40, to have some air: Rhode Island alone needs the camera a little nearer inside the box.
 - **The hint stands inside the box** for the eight small states: over the panel it lay on the box's lower line.
 - **At the whole map the fingers' rim goes**: a state on the coast (California) would else stop the map a few points before its own place.
+- **In the capital question the eight small states float a third as high** as the others (`states-show.js#glassLift`): at full height Delaware's outline lay over Pennsylvania. The daily and THE FULL GAME keep theirs.
 - **The jumps are drawn from the match's own seed**, so every phone of a match sees the same lights.
 
 ## Found on the way
@@ -26,3 +27,9 @@ The game's doc: docs/borderline.md ("THE 50 STATES", "WHAT YOU PLAY", "THE LAB")
 - `code` on a row does not make it a continent: ask `kind`.
 - The glass behind the Northeast's sheet is a mesh of its own (`flat.js` `glass`): it has to fade with the sheet, or a dark square stays on the page.
 - A picture taken by the harness changes the page's size: the map goes back to its start then (`fit`), as it does when a phone is turned.
+
+## The review (a helper who did not build it, 30 pictures at real phone size, no code read)
+In all six rounds the lit state, its place, the task, the pick, the right answer and the next question were named without help; the ring on the small states "works very well". Fixed: in the capital question a tiny state seemed to stand in two places (above). Left, and why: the first lights show other states under "State 1 of 5" (a still picture; it moves for 0.9 s) · a wrong pick that is not on the page has only its dashed button (the owner's rule) · COLORADO is wider than Colorado, readable · the hint lies over the map in the box (three questions at most) · the Northeast's box runs off the right edge of the whole map (the daily's own layout).
+
+## An old page (3d)
+A phone whose page was opened before this pass reads `states` as THE FULL GAME and stops at the first question: `Cannot read properties of null (reading 'key')`, `stopFor`; it shows "THE FULL GAME, 20 questions" and nothing more until it is reloaded. The others play on to the end, each question running to its number as beside a phone that doesn't answer, and are paid. Proof: `e2e-borderline-match.mjs --only=oldpage` with a server of the code before (050cb4fe).

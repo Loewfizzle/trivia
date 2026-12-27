@@ -72,7 +72,9 @@ export function createFifty() {
   const unname = () => { X.hud.tag('name', null); X.hud.tag('pick', null); X.hud.pickLine(null); if (picked) { sink(picked, 220); picked = null; } };
 
   /** the capital's question: the state stands hollow, everything else lies; what the reveal needs */
-  function hollow(ms = 0) { const { key } = S(), c = usa.cities[key][0], K = A.look; K.cur = usa.states[key].id; K.cap = [c[1], c[2]]; set(key, 'pale', 0, ms); set(key, 'fill', 0, ms); set(key, 'lift', 1, 200); }
+  /** how high the hollow state floats over its ground in the capital question: one of the eight small ones lower, or its outline lies over its neighbour and it seems to stand in two places */
+  const glassLift = key => (usa.states[key].ne ? 0.35 : 1);
+  function hollow(ms = 0) { const { key } = S(), c = usa.cities[key][0], K = A.look; K.cur = usa.states[key].id; K.cap = [c[1], c[2]]; set(key, 'pale', 0, ms); set(key, 'fill', 0, ms); set(key, 'lift', glassLift(key), 200); }
   /** THE GOLD GOES, and with it what the last reveal lit: before the next light is there */
   function clean() { for (const k of ['burst', 'race', 'limeK', 'crest', 'kick']) X.to(k, 0, k === 'limeK' ? 240 : 0); X.to('mood', 0, 460); X.to('half', 0, 460); X.waveOn(0); for (const k of ['pale', 'names', 'nk']) X.to(k, k === 'nk' ? 1 : 0); X.to('fill', 1); A.look.cur = 0; }
 
@@ -97,7 +99,7 @@ export function createFifty() {
         hud.ask(r); hud.marks(r); hud.coming(null); ringOff(); if (!r.q) { set(s.key, 'fill', 1); begin(); } else { unname(); hollow(); X.goldDone(); goldAt = true; if (trip && trip.at + trip.ms > r.at + LONG.ask) go(close(s.key), X.now(), 320, outCubic, spot(s.key)); }
       } else if (p === 'q') { if (!r.q) X.had(s.key); const n = r.stops[r.i + 1]; if (r.q && n) slack = 6; }
       else if (p === 'held') { hud.locked(r, X.live && r.pick >= 0); hud.clock(r, X.now()); }
-      else if (p === 'tell') { hud.told(r); hud.marks(r); if (!r.q) tellName(); else { if (!r.ok) { set(s.key, 'pale', 1, 260); set(s.key, 'lift', 0.4, 520, 120); } A.look.from = placeOf(L(), usa, s.key, A.look.cap).at; X.toldCity(s.capital); } }
+      else if (p === 'tell') { hud.told(r); hud.marks(r); if (!r.q) tellName(); else { if (!r.ok) { set(s.key, 'pale', 1, 260); set(s.key, 'lift', 0.4 * glassLift(s.key), 520, 120); } A.look.from = placeOf(L(), usa, s.key, A.look.cap).at; X.toldCity(s.capital); } }
       else if (p === 'turn') { unname(); hud.between(); hollow(700); goldAt = false; A.look.from = spot(s.key); if (X.calm) X.goldDone(); else X.goldWave(TURN.wave[0], TURN.wave[1]); go(close(s.key), r.at + TURN.cam[0], TURN.cam[1], easy, spot(s.key)); }
       else if (p === 'home') { hud.quiet(); hud.tagsOff(); hud.marks(r); hud.coming(null); clean(); X.to('mood', 0, 800); X.to('half', 0, 800); setTimeout(() => { if (run === r) X.gold(false); }, 420); E = asStates(endOfRun(r)); rest(700); go(whole2(), r.at, X.calm ? 0 : LONG.home - 300, easy, r.stops.length ? spot(r.stops[r.stops.length - 1].key) : null); }
       else if (p === 'end') { X.gold(false); rest(0); if (!X.calm) here(whole2()); X.ended(E); }
