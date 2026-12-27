@@ -14,8 +14,8 @@ import { FULL, choiceOf, wayMs, turnMs, cardOf, dealLand, roomKey, roomMemory } 
 export { FIND_AT, STEPS, limitOf };
 export const GAME_ID = 'borderline', STOPS = 5;
 /** THE MATCH's OWN TIMES (ms): the most question 1 waits for everybody's maps · picks are taken this long after zero · from "all in" to the answer, never less · an answer is told this long after it was sent out (it has to
- *  reach every phone first) · the last one on the map gets this much, with two players this much · how long the end's globe rises before the podium stands */
-export const READY_MAX = 6000, GRACE = 1000, BEAT = 700, LEAD = 350, LAST_ONE = 10000, LAST_OF_TWO = 15000, RISE = 1100, AWAY_MS = 5000;
+ *  reach every phone first) · the last one on the map gets this much, with two players TWO_GETS (Dec 27: 25 s; LAST_OF_TWO, 15, is what the server's judge and pages opened before then still read: what is longer passes it too) · how long the end's globe rises before the podium stands */
+export const READY_MAX = 6000, GRACE = 1000, BEAT = 700, LEAD = 350, LAST_ONE = 10000, LAST_OF_TWO = 15000, TWO_GETS = 25000, RISE = 1100, AWAY_MS = 5000;
 /** THE LAST CHANCE (Dec 26): everybody who is here has answered: a pick may still be moved for this long (a country, a capital; the five states' LOCK IN is final) · then the answer comes this long after the close (when the clock ran out: BEAT) */
 export const CHANCE = 1500, BEAT_ALL = 350;
 /** by when the shared state must have changed (the server's clock), a healthy host given; null: it waits for people (the podium) */

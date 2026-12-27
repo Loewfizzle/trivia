@@ -1,10 +1,11 @@
 // BORDERLINE — WHOLE MATCHES (js/games/borderline/match/; docs/borderline.md "A MATCH"): PURE. The real director over a room in memory, every phone's own run beside it, a clock by hand.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRoom, botAnswer, apply } from '../js/games/borderline/match/room.js';
 import { nextStep, createSolo, createGame, waitedFor } from '../js/games/borderline/match/director.js';
 import { createMatchSource, placeOf, verdictOf } from '../js/games/borderline/match/source.js';
-import { FIND_AT, STEPS, GRACE, BEAT, LAST_ONE, LAST_OF_TWO, READY_MAX, CHANCE, BEAT_ALL, limitOf, arriveMs, tellMs, deckOf, askAt, scores, ranking, finalRanks, shorts, dealMatch, nightOf, packPut, orderOf, grade } from '../js/games/borderline/match/logic.js';
+import { FIND_AT, STEPS, GRACE, BEAT, LAST_ONE, LAST_OF_TWO, TWO_GETS, READY_MAX, CHANCE, BEAT_ALL, limitOf, arriveMs, tellMs, deckOf, askAt, scores, ranking, finalRanks, shorts, dealMatch, nightOf, packPut, orderOf, grade } from '../js/games/borderline/match/logic.js';
 import { LONG, EACH, step, answer, choose, tapState, lockIn, skip, leftOf, scoreOf, shownOf } from '../js/games/borderline/stop.js';
 import { stepOf } from '../js/games/borderline/steps.js';
 import { GROUPS, TIERS, groupOf } from '../js/games/borderline/questions.js';
@@ -42,14 +43,15 @@ test('IT GOES ON when all who are here have answered, or when the clock is out (
   assert.deepEqual(R.game.res[2].u1, { a: -1, t: limitOf(2), r: 0 }); assert.ok(BEAT >= 500 && BEAT <= 1000);
 });
 test('A LAST-MOMENT TAP counts: stamped up to a second after zero it is taken, its time is the whole clock and no more', () => {
-  const zero = k => (k === FIND_AT ? 500 + LAST_OF_TWO : limitOf(k)), R = play(2, (i, k, g) => ({ ms: i ? zero(k) + 700 : 500, a: right(g, k) })); assert.equal(S(R, 1).right, 20);
+  const zero = k => (k === FIND_AT ? 500 + TWO_GETS : limitOf(k)), R = play(2, (i, k, g) => ({ ms: i ? zero(k) + 700 : 500, a: right(g, k) })); assert.equal(S(R, 1).right, 20);
   for (let k = 0; k < STEPS; k++) { const t = R.game.res[k].u1.t; assert.ok(t <= zero(k) + (k === FIND_AT ? 50 : 0) && t >= zero(k), `step ${k}: ${t}`); }
 });
-test('THE LAST ONE ON THE MAP: 10 s once all the others have locked in, 15 s with two players, never more than was left, said once', () => {
-  for (const [n, most] of [[2, LAST_OF_TWO], [4, LAST_ONE]]) {
+test('THE LAST ONE ON THE MAP: 10 s once all the others have locked in, 25 s with two players, never more than was left, said once', () => {
+  for (const [n, most] of [[2, TWO_GETS], [4, LAST_ONE]]) {
     const R = play(n, (i, k, g) => (k === FIND_AT ? (i === n - 1 ? null : { ms: 5000 + i * 100, a: right(g, k) }) : { ms: 500, a: right(g, k) })), hurry = R.steps.filter(s => s.p.last); assert.equal(hurry.length, 1); assert.equal(hurry[0].p.last, `u${n - 1}`); assert.equal(hurry[0].p.ends - hurry[0].t, most);
     const shut = R.steps.find(s => s.p.ca && s.t > hurry[0].t); assert.ok(Math.abs(shut.t - hurry[0].p.ends - GRACE) < 60); assert.equal(R.game.res[FIND_AT][`u${n - 1}`].r, '00000');
   }
+  assert.deepEqual([LAST_ONE, TWO_GETS, LAST_OF_TWO], [10000, 25000, 15000]); /* (the last one: the server's judge and pages opened before Dec 27 read it) */ assert.match(readFileSync(new URL('../js/ui/help.js', import.meta.url), 'utf8'), /gets 10 seconds, or 25 with two players/);
   const late = play(3, (i, k, g) => (k === FIND_AT ? (i === 2 ? { ms: 44000, a: right(g, k) } : { ms: 37000, a: right(g, k) }) : { ms: 500, a: right(g, k) })); assert.ok(!late.steps.some(s => s.p.last), 'eight seconds were left: nothing is said'); assert.equal(late.game.res[FIND_AT].u2.r, '11111');
 });
 test('A PLAYER WHO LEAVES or loses the signal is not waited for; what is missing costs the whole clock; one who comes back plays on', () => {

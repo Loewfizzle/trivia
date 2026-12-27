@@ -8,12 +8,12 @@ import { shownOf, toldAt } from '../stop.js';
 import { FIND_AT, AWAY_MS } from './logic.js';
 
 const SAYS = { think: 'thinking', in: 'locked in', right: 'right', miss: 'missed' };
-/** what one player's square says while this phone's run `r` stands where it stands → { s, n (their count of the five states) } · `ready`: before the first question (their maps are here) */
-export function faceOf(game, r, t, uid, { done = null, ready = null } = {}) {
+/** what one player's square says while this phone's run `r` stands where it stands → { s, n (their count of the five states) } · `ready`: before the first question (their maps are here) · `bell`: its clock is out: who was in before (line.js#createBell), nobody after */
+export function faceOf(game, r, t, uid, { done = null, ready = null, bell = null } = {}) {
   const P = r.phase, k = stepOf(r), v = game.res && game.res[k] && game.res[k][uid]; if (P === 'open') return { s: ready && ready[uid] ? 'in' : 'think' };
   if (P === 'tell') return { s: v && v.r ? 'right' : 'miss' };
   if (P === 'show') { const all = r.states.length, g = String((v && v.r) || '').padEnd(all, '0'); if (t - r.at >= toldAt(r, all)) { const n = [...g].filter(c => c === '1').length; return { s: n ? 'right' : 'miss', n: `${n}/${all}` }; } return { s: g[shownOf(r, t) - 1] === '1' ? 'right' : 'miss' }; }
-  if (['q', 'held', 'find', 'fheld', 'ask', 'fask'].includes(P)) { if (v) return { s: k === FIND_AT ? (/[A-Z]/.test(v.a) ? 'in' : 'think') : v.a >= 0 ? 'in' : 'think' }; return { s: Number(game.k) === k && done && done[uid] ? 'in' : 'think' }; }
+  if (['q', 'held', 'find', 'fheld', 'ask', 'fask'].includes(P)) { if (bell) return { s: bell.in[uid] ? 'in' : 'think' }; if (v) return { s: k === FIND_AT ? (/[A-Z]/.test(v.a) ? 'in' : 'think') : v.a >= 0 ? 'in' : 'think' }; return { s: Number(game.k) === k && done && done[uid] ? 'in' : 'think' }; }
   return { s: 'think' };
 }
 /** how a square jumps when its player has locked in: so much bigger, for so long (ms) */

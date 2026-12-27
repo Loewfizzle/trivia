@@ -5,7 +5,7 @@ import { createStage } from '../stage.js';
 import { createMatchSource } from './source.js';
 import { createSquares, faceOf } from './squares.js';
 import { shorts, orderOf, packPut, unpackPut } from './logic.js';
-import { lineOf } from './line.js';
+import { lineOf, createBell } from './line.js';
 import { stepOf } from '../steps.js';
 import { FIND_AT, choiceIn, questionsOf } from './logic.js';
 import { createPicks } from './picks.js';
@@ -20,7 +20,7 @@ export function mountMatch(host, env, o = {}) {
   const KEY = `bl:put:${g0.matchId}`, kept = () => { try { return unpackPut(sessionStorage.getItem(KEY)); } catch { return []; } }, keep = put => { try { sessionStorage.setItem(KEY, packPut(put)); } catch { /* private mode: only a refresh forgets it */ } };
   /** WHAT IS PLAYED, said first: while the phones come together, and in the first moment of the first spin */
   const first = h('div.bl-first', h('b', choiceIn(g0).name), h('span', `${questionsOf(g0)} questions`)), SAID = 1500;
-  let stage = null, told = null, here = false, dead = false, picks = null, hurried = false, marked = ''; const none = {};
+  let stage = null, told = null, here = false, dead = false, picks = null, hurried = false, marked = ''; const none = {}, bell_ = createBell();
   /** do the words stand in one line: in their own place over a question, beside the clock over the five states, across the opener? */
   let face = ''; const pen = document.createElement('canvas').getContext('2d'), fits = (words, where) => { const w = Math.min(stage ? stage.view().w : 375, 560); face ||= getComputedStyle(stage.hud().panel).getPropertyValue('--font-ui') || 'sans-serif'; pen.font = `600 ${where === 'open' ? 20 : 16}px ${face}`; return pen.measureText(words).width <= w - (where === 'open' ? 52 : where === 'small' ? 104 : 40); };
   const source = createMatchSource({
@@ -29,8 +29,9 @@ export function mountMatch(host, env, o = {}) {
     note(run, miss = false) {
       const Z = env.signal; if (Z) Z.tick(Date.now()); const game = env.game(), t = stage ? stage.clock() : 0, on = env.online() || none, done = env.done() || none, ready = env.ready() || none; if (!game) return null; if (!here && stage && stage.here()) { here = true; if (playing) env.here(); }
       first.classList.toggle('is-on', run.phase === 'open' || (run.i === 0 && run.phase === 'spin' && t - run.at < SAID && !run.leg));
-      squares.paint(Object.fromEntries(line.map(u => [u, faceOf(game, run, t, u, { done, ready })])), on, { t, asking: ['q', 'held', 'find', 'fheld'].includes(run.phase), gone: game.gone }); if (stage && run.phase !== 'open') { picks ||= createPicks(stage, them, playing ? env.me : null, calm); picks.paint(game, run, t, source.chance(run, t)); }
-      const now = ['tell', 'turn', 'show', 'gold', 'home', 'end'].includes(run.phase); if (now !== told) { told = now; if (o.onTell) o.onTell(now); } const words = lineOf({ game, run, me: env.me, done, ready, online: on, nameOf: u => nameOf_[u] || (game.names || {})[u] || 'one more', watching: !playing, free: !!(source.chance(run, t) || none).free, fits });
+      const bell = run.phase === 'open' ? null : bell_({ game, k: stepOf(run), now: t + env.skew(), done: run.pick >= 0 && !run.late && playing ? { ...done, [env.me]: true } : done, online: on });
+      squares.paint(Object.fromEntries(line.map(u => [u, faceOf(game, run, t, u, { done, ready, bell })])), on, { t, asking: ['q', 'held', 'find', 'fheld'].includes(run.phase), gone: game.gone }); if (stage && run.phase !== 'open') { picks ||= createPicks(stage, them, playing ? env.me : null, calm); picks.paint(game, run, t, source.chance(run, t)); }
+      const now = ['tell', 'turn', 'show', 'gold', 'home', 'end'].includes(run.phase); if (now !== told) { told = now; if (o.onTell) o.onTell(now); } const words = lineOf({ game, run, me: env.me, done, ready, online: on, nameOf: u => nameOf_[u] || (game.names || {})[u] || 'one more', watching: !playing, bell, free: !!(source.chance(run, t) || none).free, fits });
       // A DEAD LINE says so before anything else, also over a reveal; then a map that is still on its way
       const small = run.phase !== 'open' && stepOf(run) === FIND_AT, say = Z && Z.words(), own = say ? say.find(w => fits(w, run.phase === 'open' ? 'open' : small ? 'small' : 'own')) || say.at(-1) : miss ? 'Loading the map…' : null, cut = !!(Z && Z.dead);
       if (stage && `${!!own}${cut}` !== marked) { marked = `${!!own}${cut}`; stage.hud().panel.classList.toggle('is-line', !!own); stage.hud().panel.classList.toggle('is-cut', cut); }

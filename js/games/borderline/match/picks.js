@@ -147,7 +147,7 @@ export function createPicks(stage, line, me, calm = false) {
     const k = stepOf(r), id = `${game.matchId} ${k}`, on = r.phase === 'tell' && game.res && game.res[k];
     if (r.phase === 'held' && me && r.pick >= 0 && !r.late) { if (seen !== id) { going = []; clear(); seen = id; take(r.pick); } else if (own !== r.pick) move(r.pick); burn.at(C && C.free && C.all != null && !calm ? { i: own, on: t - C.all, ms: C.end - C.all, ...room() } : null); return; } burn.at(null);
     if (on) { left = 0; if (set !== id) { const keep = own >= 0 && seen === id && (game.res[k][me] || none).a === own ? own : -1; clear(keep); set = id; write(game.res[k]); if (keep >= 0) slide(onButtons(game.res[k], line)[keep]); } const d = t - r.at; if (up < 1 && d >= WHEN.up - WHEN.text) { up = 1; lift(); } if (up < 2 && d >= WHEN.up) { up = 2; layers.forEach(l => l.classList.add('is-up')); } return; }
-    if (!set && own < 0) return; if (!['turn', 'spin', 'hop', 'home'].includes(r.phase)) { clear(); return; } if (!left) { left = t; layers.forEach(l => l.classList.remove('is-up')); } else if (t - left > 240 || t < left) clear();      // (the words fade first: hud.js#between)
+    if (!set && own < 0) return; if (!['turn', 'spin', 'hop', 'home'].includes(r.phase)) { clear(); return; } if (!left) { left = t; layers.forEach(l => l.classList.remove('is-up')); if (me) mine.get(me).el.classList.remove('is-kept'); /* (YOU goes with the words) */ } else if (t - left > 240 || t < left) clear();      // (the words fade first: hud.js#between)
   }
   // ---- THE FIVE STATES
   const hide = () => { if (shown) { shown = false; ground.classList.remove('is-on'); under.classList.remove('is-on'); } };
