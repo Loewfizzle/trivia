@@ -53,6 +53,9 @@ A subagent that had never seen the game got twelve pictures without a word.
 - **Fixed after it:** a cracked leader's own red ring melted into the red target → it steps back while the target stands on him; the white ring was weak on a pale road → a wider navy edge; RAMPAGE touched the plate's edge → a little narrower.
 - **Kept:** two sums are close on purpose; the numbers stand over the robots they count.
 
+## The cloud
+- Run 52174513309: nine jobs green, one red: `botblitz-test.test.mjs`, "EVERY RUN IS KEPT". The game and the server were right; the test asked for more than two pages of 6000 letters, and how many there are hung on how long six random runs' logs are. Measured: 8 of 60 tries red with the old rules, 3 of 60 with RULES 15, so it was there since P4D. Now each page size asks for what six rows always need (6000: two, 3000: three) and both hand out every row once: 12 rounds green.
+
 ## Calls made
 - Clear side = two thirds of the last five starts; 3 of 5 is unclear and keeps the remembered side.
 - On its way to its place the gun swings out to the side first, then down: the straight way led over the leader.

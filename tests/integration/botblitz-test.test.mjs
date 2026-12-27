@@ -119,8 +119,9 @@ test('EVERY RUN IS KEPT, once: the row opens at GO, closes at END; counted, refu
   tick(OPEN_MS + 1000); await ref('testAdmins').remove(); const T = (await admin('bbTest')).test, L = T.lines.find(x => x.nm === 'BILL'); assert.equal(L.id, 'A'); assert.equal(L.left, 2, 'the last one never ended: LEFT after 30 minutes'); assert.equal(L.runs, 3); assert.ok(L.typ > 0 && L.best >= L.typ && L.top >= W.res.score && L.ends);
   const P = (await admin('bbKept')).kept; assert.equal(P.next, null); assert.equal(P.of, 6); assert.equal(P.rows.length, 6); const text = JSON.stringify(P); for (const bad of [bill, ben, 't-bill', link, W.G.tk, W.R.code, W.R.m]) assert.ok(!text.includes(bad), `in the saved file: ${bad}`);
   for (const r of P.rows.filter(x => x.sc)) { const again = resultOf(replay({ seed: r.sd, log: unpackLog(r.l), until: r.t })); assert.deepEqual([again.score, again.ticks, again.by], [r.sc, r.t, r.end.by]); }
-  // (in pages: the same rows, each once)
-  const { keptPage } = await import('../../api/_lib/bbrun.js'); const all = []; let at = 0, pages = 0; do { const q = await keptPage(ben, at, clock, 6000); all.push(...q.rows); at = q.next; pages++; } while (at != null); assert.ok(pages > 2); assert.deepEqual(all, P.rows);
+  // (in pages: the same rows, each once · a row costs 1500 letters + its log, and how long the logs are is chance: six rows need at least two pages of 6000 and three of 3000, whatever they hold)
+  const { keptPage } = await import('../../api/_lib/bbrun.js');
+  for (const [page, least] of [[6000, 2], [3000, 3]]) { const all = []; let at = 0, pages = 0; do { const q = await keptPage(ben, at, clock, page); all.push(...q.rows); at = q.next; pages++; } while (at != null); assert.ok(pages >= least, `${pages} pages of ${page}`); assert.deepEqual(all, P.rows); }
 });
 
 test('A FAILING RECORD NEVER COSTS A SCORE · 30 days, 200 a player, and the pruning never reads a log', async () => {
