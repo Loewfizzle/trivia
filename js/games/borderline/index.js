@@ -4,7 +4,7 @@ import { state, subscribe } from '../../store.js';
 import { usedOf } from '../kit/night.js';
 import { lazyView, gameSheets } from '../lazy-view.js';
 import { lazyImport } from '../../ui/lazy-import.js';
-import { GAME_ID } from './match/logic.js';
+import { GAME_ID, choiceIn } from './match/logic.js';
 import { createGame, createSolo, nextStep, waitedFor, NODE } from './match/director.js';
 
 export * from './meta.js';
@@ -29,10 +29,10 @@ export async function start({ matchId, settings, participants, now, used }) {
 export function prepare() { /* nothing to top up: the shared state holds the whole deal */ }
 export function step(game, { now, live, online }) { const l = live || {}; return nextStep(game, { now, online: waitedFor(game, online, state.presence, now), ready: l.ready || {}, done: l.done || {}, picks: l.seal_picks || {} }); }
 
-/** THE WALK INSIDE, every phone: the globe, America and the sounds at once, the match's five countries the moment the deal is known (js/games/borderline/maps.js finds them in the cache) */
+/** THE WALK INSIDE, every phone: the globe, America and the sounds at once, the match's five countries the moment the deal is known (js/games/borderline/maps.js finds them in the cache); the fifty states need no map but America's */
 export function preload() {
   const got = lazyImport(import('./maps.js'), './maps.js'), take = names => got.then(M => Promise.all(names.map(n => fetch(M.file(n)).then(r => r.arrayBuffer())))).catch(() => {});
   take(['world.bin', 'maps.json', 'world-id.png', 'lights.webp', 'relief.webp', 'usa.bin', 'usa.json', 'usa-sdf.webp', 'usa-lights.webp']); lazyImport(import('./sfx.js'), './sfx.js').then(S => S.fetchSounds()).catch(() => {});
-  let off = null; const look = () => { const g = state.game; if (!g || g.id !== GAME_ID || g.phase === 'final') return false; if (g.keys) take(g.keys.c.split(' ').map(k => `c/${k}.bin`)); return true; }; if (look()) return;
+  let off = null; const look = () => { const g = state.game; if (!g || g.id !== GAME_ID || g.phase === 'final') return false; if (g.keys && choiceIn(g).kind !== 'states') take(g.keys.c.split(' ').map(k => `c/${k}.bin`)); return true; }; if (look()) return;
   off = subscribe(() => { if (off && look()) { off(); off = null; } }); setTimeout(() => { if (off) { off(); off = null; } }, 15_000);
 }

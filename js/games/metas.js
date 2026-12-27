@@ -8,7 +8,7 @@ const HE_MODES = ['tournament', 'cash'], HE_SPEEDS = ['turbo', 'standard', 'deep
 const heClean = (s = {}) => ({ mode: HE_MODES.includes(s.mode) ? s.mode : HE_DEF.mode, speed: HE_SPEEDS.includes(s.speed) ? s.speed : HE_DEF.speed });
 const HE_LENGTHS = { turbo: { 2: 11, 4: 15, 6: 19, 8: 20 }, standard: { 2: 31, 4: 41, 6: 46, 8: 54 }, deep: { 2: 42, 4: 67, 6: 95, 8: 111 } };
 // (BORDERLINE: choices.js#LIST — a test holds the two together)
-const BL = { full: ['THE FULL GAME', '20 questions'], world: ['THE WHOLE WORLD', '147 countries'], africa: ['AFRICA', '44 countries'], asia: ['ASIA + OCEANIA', '42 countries'], europe: ['EUROPE', '37 countries'], americas: ['THE AMERICAS', '24 countries'] };
+const BL = { full: ['THE FULL GAME', '20 questions'], world: ['THE WHOLE WORLD', '147 countries'], africa: ['AFRICA', '44 countries'], asia: ['ASIA + OCEANIA', '42 countries'], europe: ['EUROPE', '37 countries'], americas: ['THE AMERICAS', '24 countries'], states: ['THE 50 STATES', '50 states'] };
 const blClean = s => ({ what: s && Object.hasOwn(BL, s.what) ? s.what : 'full' });
 // (JAYWALK + HIGH RISE: shut while your run is live (count + play), open once it ended (its `e`) or you watch)
 const runLocked = (game, uid, live) => { if (game.phase !== 'count' && game.phase !== 'play') return false; if (!game.participants || !game.participants[uid]) return false; const r = live && live.runs ? live.runs[uid] : undefined; return !(r && r.e); };

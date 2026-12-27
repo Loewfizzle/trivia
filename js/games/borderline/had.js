@@ -1,4 +1,4 @@
-// BORDERLINE — WHAT THIS PHONE HAS HAD (solo + the lab): the countries and states it was asked, so the others are dealt first; a group starts over once it is through. A CONTINENT (choices.js) has a memory of its own (`x`), round by round. Kept on the phone; private mode: this visit.
+// BORDERLINE — WHAT THIS PHONE HAS HAD (solo + the lab): the countries and states it was asked, so the others are dealt first; a group starts over once it is through. A CONTINENT and THE 50 STATES (choices.js) have a memory of their own (`x`), round by round. Kept on the phone; private mode: this visit.
 import { TIERS, remember } from './questions.js';
 import { LIST, EMPTY, landAdd } from './choices.js';
 const KEY = 'bl:had';

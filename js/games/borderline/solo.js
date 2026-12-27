@@ -15,13 +15,13 @@ const read = k => { try { return localStorage.getItem(k); } catch { return null;
 /** o = { sound, paintOn, onBack, look, what (the lab: starts with this one; else the phone's last), stage (the lab's switches), study (the lab: null = as the phone remembers, true, false), records (the lab's own { get, set }: never the phone's) } */
 export function mountSolo(host, o = {}) {
   const had = phoneHad(), lands = new Map(); let what = choiceOf(o.what || read(WHAT)), round = 0, page = null, all = o.study ?? read(HOW) === 'study';
-  const book = studyBook(o.records || { get: () => read(KEPT), set: v => write(KEPT, v) }), dice = o.stage && o.stage.seed ? rng(`study ${o.stage.seed}`) : Math.random, on = () => (all && what.code ? what.id : null), toPage = open => { page.fresh(); stage.toStart(); page.open(open); };
+  const book = studyBook(o.records || { get: () => read(KEPT), set: v => write(KEPT, v) }), dice = o.stage && o.stage.seed ? rng(`study ${o.stage.seed}`) : Math.random, on = () => (all && what.kind === 'land' ? what.id : null), toPage = open => { page.fresh(); stage.toStart(); page.open(open); };
   const lab = !!o.records; let told = false; const first = () => { if (told || (!lab && read(OUTLINED))) return false; told = true; if (!lab) write(OUTLINED, '1'); return true; };
   const study = createStudy({ book, first, on, r: () => dice, name: k => SAID[k], onAgain: () => { stage.again(); }, onBack: () => toPage(false) });
   const stage = createStage(host, {
     look: o.look || wear(), paintOn: o.paintOn, sound: o.sound, room: true, still: true, straight: true, aside: true, count: true, hint: () => { const first = !hinted; hinted = true; return first; }, again: 'PLAY AGAIN', leave: 'BACK', onAgain: wear,
     study, round: seed => { if (on()) return study.deal(on(), dice); const d = dealChoice(seed, what, had.had); round = d.n; return { stops: d.stops, states: d.states, times: timesOf(what) }; },
-    land: world => { if (!what.code) return null; if (!lands.has(what.id)) lands.set(what.id, landFor(what.id, world)); return lands.get(what.id); },
+    land: world => { if (what.kind !== 'land') return null; if (!lands.has(what.id)) lands.set(what.id, landFor(what.id, world)); return lands.get(what.id); },
     onHad: (kind, key) => (what.code ? had.addLand(what.id, round, key) : had.add(kind, key)),
     sure: () => !page || page.sure(), onHome: end => { if (!end) { o.onBack(); return; } toPage(true); },      // (the end's BACK: here again, with the list open)
     endLine: E => { best.set(what.id, Math.max(best.get(what.id) || 0, E.right)); return `Practice · Best tonight: ${best.get(what.id)}`; }, ...o.stage,

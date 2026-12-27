@@ -7,7 +7,7 @@ import { TOUCH } from '../js/games/borderline/touch.js';
 import { rng } from '../js/games/borderline/questions.js';
 import { createRun, start, step, answer, skip, leftOf, askOf, LONG, createRun as plainRun, longOf } from '../js/games/borderline/stop.js';
 
-const LANDS = LIST.filter(c => c.code).map(c => c.id), RUNS = 200, touch = (a, b) => TOUCH[a].split(' ').includes(b);
+const LANDS = LIST.filter(c => c.kind === 'land').map(c => c.id), RUNS = 200, touch = (a, b) => TOUCH[a].split(' ').includes(b);
 /** one player: knows a share of the names + capitals from the start (the same ones all along), guesses one of four at the rest, and remembers nothing he was told */
 function play(id, seed, knows, { store = false, most = 60000 } = {}) {
   const r = rng(seed), known = new Set(); for (const s of landOf(id).all) for (const q of [0, 1]) if (r() < knows) known.add(`${s.key} ${q}`);

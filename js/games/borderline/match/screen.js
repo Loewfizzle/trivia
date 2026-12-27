@@ -38,7 +38,7 @@ export function mountMatch(host, env, o = {}) {
     },
   });
   if (env.tick) source.tick = env.tick; squares.wear(look);
-  let L = null; const land = world => (choiceIn(g0).code ? (L ||= landFor(choiceIn(g0).id, world)) : null);
+  let L = null; const land = world => (choiceIn(g0).kind === 'land' ? (L ||= landFor(choiceIn(g0).id, world)) : null);
   stage = createStage(host, { ...o.stage, look, source, land, room: true, podium: true, aside: true, who: squares.el, onPut: put => { if (playing) keep(put); }, onHome: () => {} });
   stage.hud().el.append(first); stage.hud().el.classList.add('is-match'); stage.hud().el.classList.toggle('is-watching', !playing);
   return { stage, squares, source, look, picks: () => picks, get dead() { return dead; }, destroy() { dead = true; if (told && o.onTell) o.onTell(false); stage.dispose(); } };

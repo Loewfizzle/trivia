@@ -21,10 +21,10 @@ const BEHIND = 5000;
 
 const kids = o => (o && typeof o === 'object' ? Object.keys(o).filter(k => o[k] != null) : []);
 const same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
-/** do these cards belong to what the host picked: one of every level, no country twice, no state in a round of five countries */
+/** do these cards belong to what the host picked: one of every level, no country twice, no state in a round of five countries (THE 50 STATES: five of them, one of every level) */
 export function keysOk(game) {
   const C = choiceIn(game), words = w => (typeof w === 'string' && w ? w.split(' ') : []), c = words(game.keys && game.keys.c), s = words(game.keys && game.keys.s), one = (keys, groups) => keys.length === groups.length && groups.every(g => keys.filter(k => g.some(x => x.key === k)).length === 1);
-  if (new Set(c).size !== C.places || c.length !== C.places || !(C.kind === 'land' ? c.every(k => landOf(C.id).all.some(x => x.key === k)) : one(c, GROUPS))) return false;
+  if (new Set(c).size !== C.places || c.length !== C.places || !(C.kind === 'states' ? one(c, TIERS) : C.kind === 'land' ? c.every(k => landOf(C.id).all.some(x => x.key === k)) : one(c, GROUPS))) return false;
   return C.states ? one(s, TIERS) : !s.length;
 }
 /** step k's own times as the host kept them ([when it opened, when its clock was out], director.js `tms`) → null, or what is wrong with them */

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LIST, FULL, EMPTY, LAND_TIMES, choiceOf, sizeLine, landOf, shortOf, landAdd, dealLand, dealChoice, roomKey, roomMemory, timesOf, wayMs } from '../js/games/borderline/choices.js';
+import { LIST, FULL, EMPTY, LAND_TIMES, STATE_TIMES, turnMs, choiceOf, sizeLine, landOf, shortOf, landAdd, dealLand, dealChoice, roomKey, roomMemory, timesOf, wayMs } from '../js/games/borderline/choices.js';
 import { COUNTRIES } from '../js/games/borderline/countries.js';
 import { GROUPS, clash, byKey, dealWorld, deal } from '../js/games/borderline/questions.js';
 import { LONG, STEPS, FIND_AT, createRun, start, step, answer, scoreOf, longOf, kindOf, limitOf } from '../js/games/borderline/stop.js';
@@ -23,13 +23,13 @@ function play(n, what, say, { seed = 's1', used = {}, matchId = 'm1', each = nul
   assert.equal(R.game.phase, 'final', `${what}: the match ends`); R.t = t; return R;
 }
 
-test('THE LIST: six rows, the full game first; every country stands in exactly one continent, 44 / 42 / 37 / 24', () => {
-  assert.deepEqual(LIST.map(c => c.id), ['full', 'world', 'africa', 'asia', 'europe', 'americas']); assert.deepEqual(LANDS.map(c => c.count), [44, 42, 37, 24]); assert.equal(FULL, choiceOf('nonsense')); assert.equal(choiceOf(undefined), FULL);
+test('THE LIST: seven rows, the full game first; every country stands in exactly one continent, 44 / 42 / 37 / 24', () => {
+  assert.deepEqual(LIST.map(c => c.id), ['full', 'world', 'africa', 'asia', 'europe', 'americas', 'states']); assert.deepEqual(LANDS.map(c => c.count), [44, 42, 37, 24]); assert.equal(FULL, choiceOf('nonsense')); assert.equal(choiceOf(undefined), FULL);
   const all = LANDS.flatMap(c => landOf(c.id).all.map(s => s.key)); assert.equal(all.length, COUNTRIES.length); assert.equal(new Set(all).size, COUNTRIES.length); assert.ok(COUNTRIES.every(s => all.includes(s.key))); assert.equal(LIST[1].count, COUNTRIES.length);
   // … and in the one its own line in countries.js stands under
   let sec = ''; const under = {}; for (const l of readFileSync(new URL('../js/games/borderline/countries.js', import.meta.url), 'utf8').split('\n')) { const s = /^\s*\/\/ -+ (.+)$/.exec(l), k = /^\s*\["([a-z]+)"/.exec(l); if (s) sec = s[1]; else if (k) under[k[1]] = sec; }
   const says = { africa: /^Africa/, asia: /^(Asia|Oceania)/, europe: /^Europe/, americas: /^the Americas/ }; for (const c of LANDS) for (const s of landOf(c.id).all) assert.match(under[s.key], says[c.id], s.key);
-  assert.deepEqual(LIST.map(sizeLine), ['20 questions', '147 countries', '44 countries', '42 countries', '37 countries', '24 countries']); assert.ok(LIST.every(c => !/daily/i.test(c.name)));
+  assert.deepEqual(LIST.map(sizeLine), ['20 questions', '147 countries', '44 countries', '42 countries', '37 countries', '24 countries', '50 states']); assert.ok(LIST.every(c => !/daily/i.test(c.name)));
   for (const c of LANDS) { const L = landOf(c.id); assert.equal(L.by.size, c.count, 'no two short codes alike'); assert.ok([...L.by.keys()].every(k => /^[a-z]{3}$/.test(k))); assert.deepEqual(L.levels.flat(), L.all); assert.ok(L.levels.every(l => l.length >= 4)); }
 });
 
@@ -110,11 +110,11 @@ test('ON EVERY PHONE: a round of ten beside the room, its clock seconds wrong: t
   }
 });
 
-test('THE TIMES: a continent\'s first country as today, the next four open 4.1 s after the reveal; THE WHOLE WORLD and THE FULL GAME read stop.js\'s own; a run without `times` never sees any of it', () => {
-  for (const c of LIST) for (let i = 0; i < 5; i++) { const today = LONG.spin[kindOf(i, 5)] + LONG.look + LONG.drop + LONG.ask; assert.equal(wayMs(c, i), c.kind === 'land' && i ? 4100 : today, `${c.id} ${i}`); assert.equal(arriveMs(i * 2, c), wayMs(c, i)); assert.equal(arriveMs(i * 2 + 1, c), LONG.turn + LONG.ask); }
+test('THE TIMES: a continent\'s first country as today, the next four open 4.1 s after the reveal; a state 6.1 s, then 3.6 s, its capital 1.88 s; THE WHOLE WORLD and THE FULL GAME read stop.js\'s own; a run without `times` never sees any of it', () => {
+  for (const c of LIST) for (let i = 0; i < 5; i++) { const today = LONG.spin[kindOf(i, 5)] + LONG.look + LONG.drop + LONG.ask; assert.equal(wayMs(c, i), c.kind === 'states' ? (i ? 3600 : 6100) : c.kind === 'land' && i ? 4100 : today, `${c.id} ${i}`); assert.equal(arriveMs(i * 2, c), wayMs(c, i)); assert.equal(arriveMs(i * 2 + 1, c), c.kind === 'states' ? 1880 : LONG.turn + LONG.ask); assert.equal(turnMs(c), arriveMs(i * 2 + 1, c)); }
   assert.equal(timesOf(FULL), null); assert.equal(timesOf(LIST[1]), null); assert.deepEqual([LAND_TIMES.spin.hop, LAND_TIMES.spin.hop + LAND_TIMES.look.hop, LAND_TIMES.spin.hop + LAND_TIMES.look.hop + LAND_TIMES.drop.hop], [1700, 2200, 3720]);
   const D = deal('t', { part: 'world' }), a = createRun(D), b = createRun({ ...D, times: LAND_TIMES }); assert.equal(a.times, null); for (const [i, k] of [[0, 'first'], [2, 'hop'], [4, 'last']]) for (const phase of ['spin', 'look', 'drop']) { for (const r of [a, b]) { r.i = i; r.phase = phase; } assert.equal(longOf(a), phase === 'spin' ? LONG.spin[k] : LONG[phase]); assert.equal(longOf(b), LAND_TIMES[phase][k]); }
-  assert.equal(longOf(Object.assign(b, { phase: 'ask' })), LONG.ask);
+  assert.equal(longOf(Object.assign(b, { phase: 'ask' })), LONG.ask); const s = createRun({ ...D, times: STATE_TIMES }); for (const i of [0, 1, 4]) for (const [phase, ms] of [['spin', i ? 1200 : 3700], ['look', 1000], ['drop', 1020], ['turn', 1500], ['ask', LONG.ask], ['home', LONG.home]]) assert.equal(longOf(Object.assign(s, { i, phase })), ms, `${phase} ${i}`);
 });
 
 test('ONE PHONE, no match: a round of ten runs to its end on its own; the full game and the whole world are dealt as they always were', () => {
