@@ -26,7 +26,7 @@ test('S20 — THE FIRST-PLAY HINT: a run over in under 5 s shows ONE line, until
 
 test('S20 — the wiring: the end card\'s ONE line (cartridge + test page), a real run counted at its out', () => {
   const ec = read('js/games/sideways/endscreen.js');
-  assert.match(ec, /hint\(text\) \{ hintL\.textContent = text \|\| ''; \}/);
+  assert.match(ec, /hint\(text\) \{ hintL\.textContent = text \|\| ''; reach\(\); \}/);
   assert.match(read('js/games/sideways/final.js'), /EC\.hint\(hintFor\(\{ ticks: r\.e, store: ls, accountBest: cleanBest\(ls\.get\(SRV_BEST_KEY\)\) \}\)\)/);
   assert.match(read('js/games/sideways/screen.js'), /learnRun\(ls, r\.corners\);/);
   assert.match(read('js/games/sideways/play.js'), /EC\.hint\(hintFor\(\{ ticks: r\.outTick, store: ls \}\)\);/);

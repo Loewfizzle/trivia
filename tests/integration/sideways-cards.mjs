@@ -1,14 +1,16 @@
 // SIDEWAYS — THE CARDS PASS on real pages (docs/sideways.md "THE BACKFIRES" · "WHAT'S NEW" · "THE CARDS"; the lab + a ghost that drives, the test
 // page, the card preview):
-//   node tests/integration/sideways-cards.mjs "<chromium>" [<shots folder>] [--only=bf,gate,wn,cards] [--sizes=390x844,402x874,430x932,1440x900]
+//   node tests/integration/sideways-cards.mjs "<chromium>" [<shots folder>] [--only=bf,gate,wn,close,cards] [--sizes=390x844,402x874,430x932,1440x900]
 //   bf     BIG GEAR (the ghost from stage 11 — the GEAR UP into 12): the double pop (`bf` #5, then #4 ≈ 0.2 s later), NO BIG BANG (`gear.big`), the
 //          tailpipe FLASH's sprites live (+ the shots AT it — night + day, a phone + 1440) · a long drift's exit pops: only #1 – #3, never two
 //          within 4 s, the burst it voices hushed · no page error
 //   gate   60 fps: the frames from 1 s before BIG GEAR to 6 s after (the double pop, the drift exits after) + a whole stretch — night + day, the
 //          middle tier, 1× + 4× CPU (THE TIMING RUN: kit/run-lock.mjs — a quiet machine); GATE_Q='seed=187&bot=great&from=17' = the densest road
 //          (BIG GEAR into stage 18) with THE SCORE's fade counted (the board + HUD pass)
-//   wn     WHAT'S NEW on /sideways-play?whatsnew=1 — over the title (no run starts under it), "NEW ON THE ROAD", four lines each with its icon,
+//   wn     WHAT'S NEW on /sideways-play?whatsnew=1 — over the title (no run starts under it), "NEW ON THE ROAD", U1's two lines each with its icon,
 //          17 px + inside the sheet at every size, ONE tap (GOT IT) closes it, the run then starts as ever · without the switch: none
+//   close  U1 — SO CLOSE + YOUR STREAK in the console's real end frame (swend-preview.html): every line at 390 × 844 + 375 × 667 — one line, whole,
+//          the card as tall as with REACHED · never beside NEW BEST, the hint, a run not counted, a match
 //   cards  the three cards' slim strips at 390 with a 12-letter name (W × 12) + the full cards (fullcard-preview.html): the car WHOLE + clear of
 //          the plate and the tier gem (the hero box measured on the page) — the shots
 // Never the live site (kit/live-guard.mjs). Needs `node scripts/serve.mjs` (E2E_BASE, default :5173).
@@ -131,10 +133,10 @@ if (want('wn')) {
       return { title: (sh.querySelector('.sh-title, h2, [role=heading]') || {}).textContent || sh.textContent.slice(0, 40), lines, inView: pr.top >= 0 && pr.bottom <= innerHeight + 0.5 };
     });
     ok(/NEW ON THE ROAD/.test(c.title), `${tag}: "NEW ON THE ROAD" (${c.title})`);
-    ok(c.lines.length === 4 && c.lines.every(l => l.icon), `${tag}: four lines, each with its icon`);
+    ok(c.lines.length === 2 && c.lines.every(l => l.icon), `${tag}: two lines, each with its icon`);
     ok(c.lines.every(l => l.fs >= 17 && l.inside), `${tag}: 17 px+ and inside the sheet (${c.lines.map(l => `${l.fs}${l.inside ? '' : '✗'}`).join(' ')})`);
     ok(c.inView, `${tag}: the whole sheet on the screen`);
-    ok(/GOLD GEMS/.test(c.lines[0].t) && /CARS BLINK/.test(c.lines[1].t) && /SEMIS FLASH AMBER/.test(c.lines[2].t) && /3 NEW CARDS/.test(c.lines[3].t), `${tag}: the owner's four lines`);
+    ok(c.lines[0].t === 'FAIRER GEMS: touch one and it counts' && c.lines[1].t === 'SNOW AND STORM: they come much sooner', `${tag}: the owner's two lines, word for word`);
     ok((await t.p.evaluate("window.__swPlay.state()")) === 'ready', `${tag}: no run started under it`);
     await snap(t, `wn-${w}-${look}`);
     await t.p.click('.gk-wn-sideways .gk-wn-ok');
@@ -147,6 +149,29 @@ if (want('wn')) {
   await sleep(2500);
   ok(!(await t.p.evaluate("!!document.querySelector('.gk-wn-sideways')")), 'WN: the test page without the switch shows none (only the cartridge asks)');
   await t.close();
+}
+
+if (want('close')) {
+  const P = 'tests/integration/swend-preview.html?', S = '&s=14&long=9';
+  const LINES = [['best2', 'c=34&g=3&best=36', '2 CORNERS FROM YOUR BEST'], ['best1', 'c=128&g=11&best=129', '1 CORNER FROM YOUR BEST'], ['gems2', 'c=52&gm=6&g=4&best=90&own=none', '2 GEMS FROM THE GOLD RUSH CARD'],
+    ['gem1', 'c=52&gm=7&g=4&best=90&own=none', '1 GEM FROM THE GOLD RUSH CARD'], ['cop', 'c=52&gm=1&wk=1&g=4&best=90&own=none', '1 COP FROM THE SHAKEDOWN CARD'], ['best10', 'c=120&g=11&best=130', '10 CORNERS FROM YOUR BEST'],
+    ['fog', 'c=15&gm=2&g=1', '3 CORNERS FROM THE FOG'], ['snow', 'c=33&gm=2&g=3', '3 CORNERS FROM THE SNOW'], ['storm', 'c=64&gm=1&g=6&best=60', '1 CORNER FROM THE STORM'], ['tunnel', 'c=147&gm=4&g=13&best=140', '10 CORNERS FROM THE TUNNEL']];
+  const NONE = [['newbest', 'c=34&gm=2&g=3&best=33&nb=1', 'REACHED THE NEON FOG'], ['refused', 'c=34&g=3&best=36&rjw=thumb', 'REACHED THE NEON FOG'], ['hint', 'c=9&g=0&best=11&e=200', ''], ['match', 'c=34&g=3&best=36&mode=match', 'REACHED THE NEON FOG'], ['owned', 'c=52&gm=7&g=4&best=90&own=card-goldrush', 'REACHED THE SNOW'], ['unknown', 'c=52&gm=7&g=4&best=90', 'REACHED THE SNOW'], ['corrected', 'c=34&g=3&best=36&srv=80', 'REACHED THE NEON FOG']];
+  const read = t => t.p.evaluate(() => { const q = s => document.querySelector(s), l = q('.sw-ec-reach'), r = l.getBoundingClientRect(), e = q('.sw-fin .sw-ec'), f = q('.sw-final .final'), bar = q('.sw-final .final-bar').getBoundingClientRect(), k = q('.sw-ec-sk'), kr = k.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(l); const gr = g.getBoundingClientRect(), cs = getComputedStyle(l);
+    return { t: l.textContent, sk: k.textContent, skIn: kr.left >= 0 && kr.right <= innerWidth && k.scrollWidth <= k.clientWidth + 1, close: l.classList.contains('is-close'), lines: g.getClientRects().length, l: Math.round(gr.left), r: Math.round(innerWidth - gr.right), h: Math.round(e.getBoundingClientRect().height * 10) / 10, fs: cs.fontSize, fw: cs.fontWeight, col: cs.color, over: f.scrollHeight - f.clientHeight, bar: bar.bottom <= innerHeight, lh: r.height }; });
+  for (const [w, h] of [[390, 844], [375, 667]]) {
+    const at = async (n, q, look) => { const t = await open(`${P}${q}${S}&look=${look}`, { w, h, dpr: 3 }); await waitFor(t.p, "document.body.dataset.ready === '1'", 30000); const c = await read(t); await snap(t, `close-${w}-${n}-${look}`); return [t, c]; };
+    const [t0, base] = await at('reached', 'c=34&g=3&best=90', 'night'); await t0.close();
+    ok(base.t === 'REACHED THE NEON FOG' && base.sk === 'STREAK 14 · YOUR LONGEST' && base.skIn, `CLOSE ${w}: nothing near — "${base.t}" · "${base.sk}"`);
+    for (const [n, q, say] of LINES) {
+      const look = LINES.findIndex(x => x[0] === n) % 2 ? 'day' : 'night', [t, c] = await at(n, q, look);
+      ok(c.t === say && c.close && c.lines === 1 && c.l >= 8 && c.r >= 8, `CLOSE ${w} ${look}: "${c.t}" — one line, ${c.l} / ${c.r} px of air`);
+      ok(c.h <= base.h + 0.6 && c.bar && c.over <= base.over, `CLOSE ${w} ${n}: the card no taller (${c.h} · REACHED's ${base.h}), the bar on the screen`);
+      ok(c.fs === (w <= 375 ? '14px' : '15px') && c.fw === '900' && c.col === 'rgb(255, 255, 255)', `CLOSE ${w} ${n}: ${c.fs} · ${c.fw} · ${c.col}`);
+      noErrors(t, `CLOSE ${w} ${n}`); await t.close();
+    }
+    if (w === 390) for (const [n, q, say] of NONE) { const [t, c] = await at(n, q, 'night'); ok(c.t === say && !c.close, `CLOSE: ${n} — never (the line: "${c.t}")`); if (n === 'match') ok(c.sk === 'BEST STREAK 14', `a match's streak as it was: "${c.sk}"`); await t.close(); }
+  }
 }
 
 if (want('cards')) {

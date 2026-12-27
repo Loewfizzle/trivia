@@ -7,7 +7,8 @@ import { createRun, resetRun, tick, resultOf, logOf, tuneOf } from '../js/games/
 import { createBot } from '../js/games/sideways/bot.js';
 import { TICK_HZ } from '../js/games/sideways/tuning.js';
 import { packRange, finalCount, START_LEAD_MS, RESUME_LEAD_MS, CLOCK, RULES } from '../js/games/sideways/proof.js';
-import { TRIES, HOLDS, ROOM_HOLDS, GO_LEAD_MS, swScore, swCorners, swPerfects, judgeTry, resumeOf, holdsOf, holdsLeft, nextHoldKind, tryLive, legT0, zOf, HOLD_BACK_MS } from '../js/games/sideways/daily.js';
+import { TRIES, HOLDS, ROOM_HOLDS, GO_LEAD_MS, swScore, swCorners, swPerfects, judgeTry, resumeOf, holdsOf, holdsLeft, nextHoldKind, tryLive, legT0, zOf, HOLD_BACK_MS, FRESH_MAX } from '../js/games/sideways/daily.js';
+import { MAX_AGAIN } from '../api/_lib/start-ask.js';
 import { openTry, reopenTry, addStamp, closeTry, bestTry, dayScore, heldDay, triesView, shareOf, roomHold, roomFree, openOf, leftOf } from '../api/_lib/sideways-tries.js';
 import { MEASURE } from '../js/core/weekly.js';
 import { BEST_RULES, isBetter } from '../js/core/daily-best.js';
@@ -90,6 +91,18 @@ test('THE HELD TRY = EXACT RESUME: a run held twice, each way back the SERVER\'s
   const again = judgeTry({ seed: SEED, tr: rec.t[0], node }).r;
   assert.equal(again.s, r.s, 'a closed try re-judged (THE RECOUNT) = the same score'); assert.ok(!again.cut);
   assert.equal(r.ce, res.escapes, 'the cops escaped = the engine\'s own count'); assert.equal(triesView(rec)[0].ce, r.ce); assert.deepEqual(shareOf(rec).e, [r.ce, null, null]);
+});
+
+test('U1 — A TRY OF WHICH NOTHING REACHED THE SERVER starts over three times once its tick 0 has passed, then it is closed; before tick 0 it is always free', () => {
+  const o = openTry(null, { uid: 'u1', now: NOW, startedAt: NOW, day: 'd20261229' });
+  let rec = o.record, go = o.go;
+  const ask = (now, again = false) => resumeOf({ seed: SEED, tr: rec.t[0], node: { go, z: rec.t[0].z }, now, again });
+  // hidden in its 3 · 2 · 1, ten times over: nothing can have been driven
+  for (let i = 0; i < 10; i++) { const now = go + START_LEAD_MS - 1; assert.equal(ask(now).kind, 'fresh'); const re = reopenTry(rec, 0, { now, go0: go }); rec = re.record; go = re.go; assert.equal(rec.t[0].kr, undefined); }
+  // its opening may have been driven with the line held back
+  for (let i = 1; i <= FRESH_MAX; i++) { const now = go + START_LEAD_MS + 20000; assert.equal(ask(now).kind, 'fresh', `restart ${i}`); const re = reopenTry(rec, 0, { now, go0: go }); rec = re.record; go = re.go; assert.equal(rec.t[0].kr, i); }
+  assert.deepEqual(ask(go + START_LEAD_MS + 20000), { end: 'hold' }, 'the fourth: the try is closed as it stands');
+  assert.equal(ask(go + START_LEAD_MS - 1).kind, 'fresh', 'still free before tick 0'); assert.equal(FRESH_MAX, MAX_AGAIN);
 });
 
 test('MAY THE TRY GO ON? (START on a try in flight) — fresh · a counted hold · an empty leg · no hold reached the server · a late hold chunk · no hold left · THE ROOM WINS · too long · the phone\'s own end', () => {

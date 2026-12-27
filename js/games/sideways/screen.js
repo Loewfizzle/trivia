@@ -67,6 +67,7 @@ export function createView() {
   let go = 0, proven = false, spent = false, started = false, wroteE = false, whyNot = '', goTimer = 0, finalTimer = 0, plainT = 0, capN = -1, final = null, finalWrap = null, holdSrv = 0, holdN = 0, pauseWhy = 'pause', againing = false, lastR = null;
   // P4B — the match
   let isMatch = false, haveGo = false, goAsked = false, goTries = 0, mSeed = '', mPlayAt = 0, adopted = false, pumpIv = 0, lateGo = false, missed = false, everProven = false, finalSeen = 0, stranded = false;
+  let wasDup = false;   // (U1 — TWO TABS)
   let outAt = 0, outRes = null, outShown = false, callEl = null, callLine = '', callDone = false, liveRuns = null, followUid = '', followPick = '', watchKey = '', countNames = null, playersSeen = null, partsSeen = null, outSrv = 0, finalRes = '';
   const meRec = { corners: 0, over: false, cause: '' };
   const hexOf = u => colorHex(((st.players && st.players[u]) || {}).color) || '#00f0ff';
@@ -376,6 +377,10 @@ export function createView() {
   function sync() {
     const g = st && st.game;
     if (!g || !S) return;
+    // U1 — TWO TABS (FREEFALL FIX B — G2's way): a tab that yields WATCHES, a tab handed the match back takes it up AS A REFRESH does — from the node
+    // as it stands. Before: the tab that took over stayed a watcher and never wrote the run's end (the room waited for it), the one handed back
+    // wrote on behind an end the other tab had written
+    { const d = dup(); if (isMatch && d !== wasDup && adopted && !final) { mSeed = ''; mPlayAt = 0; adopted = false; } wasDup = d; }
     if (matchLeft()) lateProof('seen');
     if (isMatch) { pumpMatch(); if (final) final.refresh(); return; }
     // FIX A — S16 (FREEFALL FIX B — S8): a phone NOT in the room's solo run (back after the host started it alone) holds no run — its tap's GO

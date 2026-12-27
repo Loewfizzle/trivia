@@ -26,14 +26,14 @@ export function createGame({ matchId, settings, participants, now, seed, look = 
 const NONE = Object.freeze({ c: 0, p: 0, t: 0, w: '', e: -1 });
 /**
  * ONE SOLO proof node → its result row (THE JUDGE's): { c: corners, p: perfects, t: the out tick, w: the cause, d: metres, g: GEAR UPs, go,
- * s? (P4D — BEST STREAK: the end screen's line only — never a score, a verdict or a board; the server's own row never carries it),
+ * s? (P4D — BEST STREAK: the end screen's line only; U1 — `gm` gems + `wk` cops wrecked, SOLO: SO CLOSE's — never a score, a verdict or a board; the server's own row never carries it),
  * h? (holds), cut?, bad? (why — a refused log: no run) }. No GO = no run. `mirror` = the host's own live mirror (proof.js).
  */
 export function scoreNode(code, matchId, node, mirror = true) {
   if (!node || !(Number(node.go) > 0)) return { ...NONE };
   const v = judgeSolo({ code, matchId, node, mirror });
   if (!v.ok) return { ...NONE, go: Number(node.go), bad: String(v.why || 'refused').slice(0, 24) };
-  return { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, e: v.outTick, d: v.distance, g: v.stage, go: Number(node.go), ...(v.streak > 0 ? { s: v.streak } : {}), ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1, cw: String(v.cut.why || '').slice(0, 8) } : {}) };   // (FIX A — S7: `cw` = why it was cut: the end screen's line)
+  return { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, e: v.outTick, d: v.distance, g: v.stage, go: Number(node.go), ...(v.streak > 0 ? { s: v.streak } : {}), ...(v.gems > 0 ? { gm: v.gems } : {}), ...(v.wrecks > 0 ? { wk: v.wrecks } : {}), ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1, cw: String(v.cut.why || '').slice(0, 8) } : {}) };   // (FIX A — S7: `cw` = why it was cut: the end screen's line)
 }
 /** P4B — a MATCH's judged row (the host's podium + the server's count — the same shape): { c, p, t: THE TICK OF THE LAST CORNER (the
  *  tie-break), w: 'out' | 'cap', e: the end's tick, d, g, m: the input changes (FIX A — PLAYED: logic.js#swPlayed), cut?, bad? } */

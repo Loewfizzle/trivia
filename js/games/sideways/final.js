@@ -6,7 +6,7 @@ import { lazyImport } from '../../ui/lazy-import.js';
 import { h } from '../../ui/dom.js';
 import { endWords } from './logic.js';
 import { endCard } from './endscreen.js';
-import { BOARD, SRV_BEST_KEY, BEST_KEY, cleanBest, wouldLine, hintFor } from './lines.js';
+import { BOARD, SRV_BEST_KEY, BEST_KEY, cleanBest, wouldLine, hintFor, closeLine, ownsFrom, longestStreak, STREAK_KEY } from './lines.js';
 
 const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* fine */ } } };
 let SH = null;
@@ -31,15 +31,15 @@ export const shareNow = (game, state) => (SH ? SH.shareRun(game, state, extra) :
 
 /** the server's answer (profile/queue.js — it REPLAYED the run): THE SWITCH OFF = WOULD COUNT (the owner's line) · counting ON = NEW BEST /
  *  YOUR BEST + THE AVERAGE (a dash under 5 counted runs). /api down = just the number. */
-function serverAnswer(el, EC, game, code, state) {
+function serverAnswer(el, EC, game, code, state, near) {
   lazyImport(import('../../profile/queue.js'), '../../profile/queue.js').then(Q => {
     const k = Q.matchKey(code, game.matchId);
     const show = o => {
       if (!o || !el.isConnected) return;
-      if (o.would) { EC.would(wouldLine(o.would)); el.dataset.would = String(o.would.corners != null ? o.would.corners : o.would.floor); return; }
-      if (o.hd) EC.checked();
+      if (o.would) { EC.close(''); EC.would(wouldLine(o.would)); el.dataset.would = String(o.would.corners != null ? o.would.corners : o.would.floor); return; }
+      if (o.hd) { EC.checked(); near = () => ''; EC.close(''); }
       if (o.items) EC.cards(o.items);   // (THE CARDS PASS: a card this run unlocked — the server's own answer)
-      { const why = (Array.isArray(o.rjw) ? o.rjw : []).find(v => v && v !== 'held'); if (why) { EC.note(boardWords(why)); return; } }   // (FIX A — S7 (d))
+      { const why = (Array.isArray(o.rjw) ? o.rjw : []).find(v => v && v !== 'held'); if (why) { EC.close(''); EC.note(boardWords(why)); return; } }   // (FIX A — S7 (d))
       const pb = (o.pbs || []).find(x => x.b === BOARD), cur = (o.bests || {})[BOARD], av = o.av && BOARD in o.av ? o.av[BOARD] : undefined;
       if (pb) {
         ls.set(SRV_BEST_KEY, cleanBest(pb.v)); EC.best(cleanBest(pb.v), pb.prev != null && cleanBest(pb.prev) > 0, av);
@@ -47,7 +47,7 @@ function serverAnswer(el, EC, game, code, state) {
         const nb = pb.prev != null && cleanBest(pb.prev) > 0;
         if (nb !== extraNow.isNew) { setShareExtra({ isNew: nb }); shareMod().then(m => { m.redraw(game); m.warmShare(game, state, extra); }).catch(() => {}); }
       }
-      else if (cur != null) { ls.set(SRV_BEST_KEY, cleanBest(cur)); EC.best(cleanBest(cur), false, av); }
+      else if (cur != null) { ls.set(SRV_BEST_KEY, cleanBest(cur)); EC.best(cleanBest(cur), false, av); EC.close(near(cleanBest(cur))); }
     };
     show(Q.outcomeFor(k));
     const off = Q.onOutcome((kk, o) => { if (kk === k) show(o); });
@@ -66,7 +66,12 @@ export function finalScene(el, game, state) {
   const unproven = solo && !(Number(r.go) > 0) && !r.bad && runNote.matchId === game.matchId && !!runNote.why;
   const corners = unproven ? runNote.corners : Math.max(0, Math.floor(Number(r.c) || 0));
   const EC = endCard({});
-  EC.set({ words: (game.unproven && !solo) || r.bad || unproven ? 'NOT COUNTED' : r.w === 'cap' && !solo ? 'TIME’S UP' : endWords(r.w) || (solo ? 'THE RUN IS OVER' : 'NO RUN'), corners, perfects: unproven ? 0 : r.p, streak: unproven ? 0 : r.s, reached: unproven ? -1 : r.g });   // (P4D — r.s: BEST STREAK, the judge's own replay)
+  // U1 — SO CLOSE + YOUR STREAK: SOLO and counted only (a match's end stays as it was) — the judge's own numbers (`gm` · `wk`: director.js)
+  const counted = solo && !unproven && !r.bad && !game.unproven, gems = Math.max(0, Number(r.gm) || 0);
+  const near = best => (counted ? closeLine({ corners, best, gems, wrecks: Number(r.wk) || 0, road: corners - gems, owns: ownsFrom(ls.get('ns:show')) }) : '');
+  let longest = solo ? false : null;
+  if (counted) { const k = longestStreak(ls.get(STREAK_KEY), r.s, game.matchId); if (k.mark !== ls.get(STREAK_KEY)) ls.set(STREAK_KEY, k.mark); longest = k.longest; }
+  EC.set({ words: (game.unproven && !solo) || r.bad || unproven ? 'NOT COUNTED' : r.w === 'cap' && !solo ? 'TIME’S UP' : endWords(r.w) || (solo ? 'THE RUN IS OVER' : 'NO RUN'), corners, perfects: unproven ? 0 : r.p, streak: unproven ? 0 : r.s, longest, reached: unproven ? -1 : r.g });   // (P4D — r.s: BEST STREAK, the judge's own replay)
   // (FIX B — S20: a run over in under 5 s — the one calm line, until this phone / account has learnt it)
   if (Number(r.e) >= 0 && !r.bad) EC.hint(hintFor({ ticks: r.e, store: ls, accountBest: cleanBest(ls.get(SRV_BEST_KEY)) }));
   if (unproven) EC.note(runNote.why);
@@ -79,11 +84,11 @@ export function finalScene(el, game, state) {
     if (c) el.append(h('div.sw-fin-call', c.ok ? `YOUR CALL WAS RIGHT${c.bonus ? ` · +${c.bonus} POINTS` : ''}` : 'YOUR CALL MISSED'));
   }
   // YOUR BEST as this phone knows it (the server's last answer; the test page's own before counting) — the server's answer replaces it
-  EC.best(cleanBest(ls.get(SRV_BEST_KEY)) || cleanBest(ls.get(BEST_KEY)), false, null);
+  { const b = cleanBest(ls.get(SRV_BEST_KEY)) || cleanBest(ls.get(BEST_KEY)); EC.best(b, false, null); EC.close(near(b)); }
   lazyImport(import('../../profile/public.js'), '../../profile/public.js').then(P => {
     const av = ((P.pubOf(state.players && state.players[uid]) || {}).av || {})[BOARD];
     if (av != null && el.isConnected && !EC.el.classList.contains('is-new')) EC.best(cleanBest(ls.get(SRV_BEST_KEY)) || cleanBest(ls.get(BEST_KEY)), false, av);
   }).catch(() => {});
   if (!code || game.unproven || r.bad || unproven || !(corners > 0)) return;
-  serverAnswer(el, EC, game, code, state);
+  serverAnswer(el, EC, game, code, state, near);
 }

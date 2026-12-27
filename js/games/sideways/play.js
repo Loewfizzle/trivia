@@ -12,7 +12,7 @@
 //   7B / v12 — ?whoop=b · ?sirenfade=1 · ?wreck=b: the chase's takes · v13 — ?gem=b: the gem's backup chime · ?music=0: the old shared music (the whole list: play-keys.js)
 import { h } from '../../ui/dom.js';
 import { createStage } from './stage.js';
-import { BEST_KEY, BEST_M_KEY, cleanBest, hintFor, learnRun } from './lines.js';
+import { BEST_KEY, BEST_M_KEY, cleanBest, hintFor, learnRun, closeLine, ownsFrom, longestStreak, PLAY_STREAK_KEY } from './lines.js';
 import { endCard } from './endscreen.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { PAGE_KEYS } from './play-keys.js';
@@ -52,8 +52,10 @@ if (BOTS) {
 } else S = createStage(app, {
   q, hook: '__swPlay', best, music: 'own', note: 'TEST PAGE — NOTHING COUNTS YET',
   onEnd: r => {
-    EC.set({ words: r.words, corners: r.corners, perfects: r.perfects, streak: r.streak, reached: r.stage + (r.from || 0) });
+    const k = longestStreak(ls.get(PLAY_STREAK_KEY), r.streak); ls.set(PLAY_STREAK_KEY, k.mark);
+    EC.set({ words: r.words, corners: r.corners, perfects: r.perfects, streak: r.streak, longest: k.longest, reached: r.stage + (r.from || 0) });
     EC.best(r.best, r.isNew, null);
+    EC.close(closeLine({ corners: r.corners, best: r.best, gems: r.gems, wrecks: r.wrecks, road: r.from ? -1 : r.road, owns: ownsFrom(ls.get('ns:show')) }));   // (U1 — SO CLOSE; a run that began further on: no weather line)
     EC.hint(hintFor({ ticks: r.outTick, store: ls }));   // (FIX B — S20: THE FIRST-PLAY HINT — the test page's own phone memory)
     learnRun(ls, r.corners);
     endEl.hidden = false; endAt = performance.now();

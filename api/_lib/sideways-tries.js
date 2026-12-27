@@ -34,13 +34,14 @@ export function openTry(rec0, { uid, now, startedAt, day, k = null }) {
   const go = now + GO_LEAD_MS, z = zOf(go + START_LEAD_MS, 0);
   return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), go, z, rs: rulesOfDay(day), ...(k ? { sk: k.k, skn: k.n } : {}) } } }, i, go, z };
 }
-/** a try that played NOTHING (hidden in its first 3 · 2 · 1) starts over at tick 0 — a new GO, nothing spent (inside the transaction; `go0` = the
+/** a try that played NOTHING (hidden in its first 3 · 2 · 1) starts over at tick 0 — a new GO, nothing spent; counted (`kr`) once
+ *  its tick 0 had passed: at most daily.js#FRESH_MAX (inside the transaction; `go0` = the
  *  GO it had: another START in between = moved on) → { record, go, z } | null */
 export function reopenTry(rec, i, { now, go0, k = null }) {
   const tr = rec && rec.t && rec.t[i];
   if (!tr || isNum(tr.e) || Number(tr.go) !== Number(go0) || stampsOf(tr).length) return null;
   const go = now + GO_LEAD_MS, z = zOf(go + START_LEAD_MS, 0);
-  return { record: { ...rec, t: { ...rec.t, [i]: { ...tr, go, z, ...(k ? { sk: k.k, skn: k.n } : {}) } } }, go, z };
+  return { record: { ...rec, t: { ...rec.t, [i]: { ...tr, go, z, ...againOf(wayLeg(tr), now, tr.kr), ...(k ? { sk: k.k, skn: k.n } : {}) } } }, go, z };
 }
 /** THE START KEY's view of the try (./start-key.js): the START / way back that opened what it plays now, its GO = the last stamp's (none: the try's own) */
 const wayLeg = tr => { const h = stampsOf(tr); return { k: tr.sk, kn: tr.skn, go: h.length ? Number(h[h.length - 1]) + RESUME_LEAD_MS : Number(tr.go) + START_LEAD_MS }; };

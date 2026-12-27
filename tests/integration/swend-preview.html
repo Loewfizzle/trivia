@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SIDEWAYS end screen preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/screens.css">
+<link rel="stylesheet" href="/css/board.css">
+<link rel="stylesheet" href="/css/vault.css">
+<link rel="stylesheet" href="/css/sideways.css">
+<style>html, body { margin: 0; background: #07040f; } .sw-stage { position: relative; height: 100dvh; overflow: hidden; }</style>
+<script>
+  // SIDEWAYS U1 — THE SOLO END CARD in the console's REAL frame (no server: the board's read answered here from a fixture; NEVER the live site):
+  //   ?c=34&gm=2&wk=0&g=3&s=14 (the judge's row: corners · gems · cops wrecked · the stage · the streak) · &best=36 (YOUR BEST as this phone
+  //   knows it) · &long=9 (this phone's longest streak) · &own=card-goldrush · &own=none (it knows what it owns) · &nb=1 (the server: a NEW BEST) ·
+  //   &rjw=thumb (the server: not counted) · &e=100 (out at that tick: THE FIRST-PLAY HINT) · &case=top|out · &look=night|day · &mode=match
+  const Q = new URLSearchParams(location.search), CASE = Q.get('case') || 'out';
+  const face = (id, n, c, a, v, av, rank) => ({ id, n, a, c, l: 12 + rank, rank, v, ...(av === undefined ? {} : { av }) });
+  const WORLD = CASE === 'empty' ? [] : [face('b1', 'MAXIMILIANOS', 'green', 'ghost', 212, 141, 1), face('b2', 'DEX', 'cyan', 'bolt', 188, 120, 2),
+    CASE === 'top' ? face('bme', 'BENNY', 'magenta', 'crown', 160, 88, 3) : face('b3', 'LUNA', 'yellow', 'moon', 171, null, 3),
+    ...Array.from({ length: 8 }, (_, i) => face(`bx${i}`, `PLAYER ${i + 4}`, 'violet', 'star', 150 - i * 6, 80, 4 + i)),
+    ...(CASE === 'top' ? [] : [face('bme', 'BENNY', 'magenta', 'crown', 88, 61, 12)])];
+  const TABLE = [{ n: 'DEX', a: 'bolt', c: 'cyan', v: 188, av: 120 }, { n: 'BENNY', a: 'crown', c: 'magenta', v: 88, av: 61, me: true }, { n: 'OPAL', a: 'heart', c: 'red', v: 54, av: null }];
+  try { sessionStorage.setItem('na:slot', 'swp'); localStorage.setItem('na:swp:me', JSON.stringify({ pid: 'pmeeeeeeeeee', profile: { bid: 'bme', n: 'BENNY', a: 'crown', c: 'magenta', x: 2400 } })); localStorage.setItem('ns:endb:fr', Q.get('fr') ? '1' : '0'); } catch { /* fine */ }
+  const realFetch = window.fetch.bind(window), json = d => new Response(JSON.stringify(d), { status: 200, headers: { 'content-type': 'application/json' } });
+  window.fetch = (u, o) => { const url = String((u && u.url) || u); if (url.includes('/api/board')) return Promise.resolve(json({ b: 'sideways-v13', p: 'all', rows: WORLD })); if (url.includes('/api/admin')) return Promise.resolve(json({})); if (url.includes('/api/profile')) return Promise.resolve(json({ rows: TABLE })); return realFetch(u, o); };
+</script>
+</head>
+<body>
+<div class="sw-stage" id="stage"></div>
+<script type="module">
+  import { setState } from '/js/store.js';
+  import { createFinal } from '/js/ui/final.js';
+  import { loadGame } from '/js/games/registry.js';
+  import { endLogo } from '/js/games/sideways/endscreen.js';
+  import { installEmblems } from '/js/ui/emblems.js';
+  import { h } from '/js/ui/dom.js';
+  const Q = new URLSearchParams(location.search), match = Q.get('mode') === 'match', look = Q.get('look') === 'day' ? 'day' : 'night', num = (k, d) => (Q.has(k) ? Number(Q.get(k)) : d);
+  const stage = document.getElementById('stage'); stage.dataset.look = look; document.body.dataset.look = look;
+  installEmblems();
+  await loadGame('sideways');
+  const put = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* fine */ } };
+  put('sw:best13', Q.get('best')); put('sw:streak', Q.has('long') ? `${Q.get('long')}|old|0` : null);
+  put('ns:show', Q.has('own') ? JSON.stringify({ items: { 'card-gilded': { name: 'GILDED' }, ...(Q.get('own') === 'none' ? {} : { [Q.get('own')]: { name: 'X' } }) } }) : null);
+  const row = { c: num('c', 34), p: 12, t: 4000, w: 'out', e: num('e', 4100), d: 9000, g: num('g', 3), go: 1, ...(num('s', 0) ? { s: num('s', 0) } : {}), ...(num('gm', 0) ? { gm: num('gm', 0) } : {}), ...(num('wk', 0) ? { wk: num('wk', 0) } : {}) };
+  const players = { me: { name: 'BENNY', color: 'magenta', avatar: 'crown' }, ...(match ? { u2: { name: 'DEX', color: 'cyan', avatar: 'bolt' } } : {}) };
+  const results = { me: row, ...(match ? { u2: { ...row, c: 12 } } : {}) };
+  const ans = Q.get('nb') ? { pbs: [{ b: 'sideways-v13', v: row.c, prev: row.c - 1 }], av: { 'sideways-v13': 21 } } : Q.get('rjw') ? { rjw: [Q.get('rjw')] } : Q.has('srv') ? { bests: { 'sideways-v13': num('srv', 0) }, av: { 'sideways-v13': 21 } } : null;
+  try { sessionStorage.removeItem('rc:ABCD_mprev'); if (ans) sessionStorage.setItem('rc:ABCD_mprev', JSON.stringify(ans)); } catch { /* fine */ }
+  const game = { id: 'sideways', matchId: 'mprev', mode: match ? 'match' : 'solo', phase: 'final', participants: Object.fromEntries(Object.keys(players).map(u => [u, true])), results };
+  setState({ code: 'ABCD', uid: 'me', players, rv: {}, meta: { hostId: 'me', status: 'playing' }, game });
+  globalThis.__nsPlayNow = { isSolo: () => !match, again: () => false, leave: () => false };
+  const rows = Object.keys(players).map((u, i) => ({ uid: u, rank: i + 1, score: results[u].c }));
+  const final = createFinal({ game, rows, players, me: 'me', presence: {}, kicker: `SIDEWAYS · ${match ? 'MATCH' : 'SOLO'}`, mode: match ? 'MATCH' : 'SOLO', scoreLabel: 'CORNERS', winnerLine: nm => `${nm} WINS` });
+  const kick = final.el.querySelector('.sheet-kicker');
+  if (kick) { kick.classList.add('sw-kick'); kick.replaceChildren(endLogo(match ? 'match' : 'solo')); }
+  stage.append(h('div.sw-final', final.el));
+  setTimeout(() => { document.body.dataset.ready = '1'; }, 2500);   // (the block's rows, the fonts + the server's answer are in)
+</script>
+</body>
+</html>

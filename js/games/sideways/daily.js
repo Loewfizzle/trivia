@@ -83,12 +83,16 @@ export function judgeTry({ seed, tr, node }) {
   return { r: { c: v.corners, p: v.perfects, s: swScore(v.corners, v.perfects), k: v.outTick, w: v.cause || '', d: v.distance, g: v.stage, m: v.moves, hn: v.holds, ce: v.escapes | 0, ...(featsOf(v) ? { ft: featsOf(v) } : {}), ...(v.cut ? { cut: 1 } : {}) }, v };   // (THE CARDS PASS: `ft` — the try's feats, feats.js)
 }
 
+/** U1 — a try whose opening may have been driven starts over at most this often (THE START KEY's own three: api/_lib/start-ask.js#MAX_AGAIN) */
+export const FRESH_MAX = 3;
 /**
  * MAY THE OPEN TRY GO ON? (START on a try in flight — PURE; the server's db half writes what it says). The log as the server HAS it (every leg
  * read once: a chunk that never landed is gone with the hold — FREEFALL's UNDO GUARD):
  *   · the phone ENDED it (`e`, never the server's `x`) → { end: 'fin' }
  *   · a log that does not read → { end: 'bad' }
- *   · NOTHING played at all (hidden in its first 3 · 2 · 1) → { ok, kind: 'fresh' } — the try starts over at tick 0 (a new GO; nothing spent)
+ *   · NOTHING of it reached the server (hidden in its first 3 · 2 · 1) → { ok, kind: 'fresh' } — the try starts over at tick 0 (a new GO, nothing
+ *     spent). U1: once its tick 0 has passed the server can not tell a lost line from a phone that kept the opening to itself — FRESH_MAX times a
+ *     try (`kr`, one count with THE START KEY's), then → { end: 'hold' }
  *   · the log ENDS in a hold the server has no way back for yet → { ok, kind: 'stamp', T } — when it COUNTED (THE PAUSE GAP), the car still on the
  *     road at T, the pause not too long, a hold left
  *   · the last leg EMPTY (hidden in its 3 · 2 · 1: nothing past its hold) → { ok, kind: 'restamp', T } — its way back stamped again (a hold spent —
@@ -104,7 +108,7 @@ export function resumeOf({ seed, tr, node, now, again = false }) {
   const log = L.log, last = log.length ? log[log.length - 1] : null;
   let H = 0;
   for (const e of log) if (isHold(e)) H++;
-  if (!log.length && !S) return { ok: 1, kind: 'fresh', T: 0, ev: [], holds: [], spend: null };
+  if (!log.length && !S) return !again && now >= Number(tr.go) + START_LEAD_MS && (Number(tr.kr) || 0) >= FRESH_MAX ? { end: 'hold' } : { ok: 1, kind: 'fresh', T: 0, ev: [], holds: [], spend: null };
   let kind;
   if (last && isHold(last) && H === S + 1) kind = 'stamp';
   else if (last && isHold(last) && H === S && S > 0) kind = 'restamp';

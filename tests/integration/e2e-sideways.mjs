@@ -103,7 +103,7 @@ try {
   // P4D — HOT STREAK: the host's judged row carries BEST STREAK (`s` = the judge's replay = the phone's own), the podium says it from 3
   {
     const row = await P.ev(`(${S}.game.results || {})['${uid}'] || null`), sk = await P.ev("(document.querySelector('.sw-fin .sw-ec-sk') || {}).textContent || ''");
-    const want = res.streak >= 3 ? `BEST STREAK ${res.streak}` : '';
+    const want = res.streak >= 3 ? `STREAK ${res.streak}` : '';
     ok(v.streak === res.streak && (row && (row.s || 0)) === res.streak && sk === want, `HOT STREAK: the judge's ${v.streak} = the phone's ${res.streak} = the row's s ${row && row.s} → the podium "${sk || '(hidden under 3)'}"`);
   }
   const fin = await P.ev("({ t: document.querySelector('.sw-fin .sw-ec-cause').textContent, n: document.querySelector('.sw-fin .sw-ec-n').textContent, pf: document.querySelector('.sw-fin .sw-ec-pf').textContent, logo: !!document.querySelector('.sw-final .sw-kick .sw-ec-logo-img'), bar: (document.querySelector('.sw-final .final-bar') || {}).textContent || '', eb: !!document.querySelector('.sw-final .eb') })");
