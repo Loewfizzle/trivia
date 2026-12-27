@@ -1,13 +1,15 @@
-// BORDERLINE — STUDY, THE RUN (docs/borderline.md "STUDY"): every country of a continent until its name and its capital are both right; nothing is lost, nothing comes twice in a row but the last one; it is kept after every answer.
+// BORDERLINE — STUDY, THE RUN (docs/borderline.md "STUDY"; the fifty states: "STUDY FOR THE 50"): every country of a continent, or every state, until its name and its capital are both right; nothing is lost, nothing comes twice in a row but the last one; it is kept after every answer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newStudy, readStudy, tell, orderFor, coming, begun, doneWith, sizeOf, nextKey, placeFor, grow, longFor, wayOf, partly, studyBook, WAY, TURN, TOLD, BACK, EVERY } from '../js/games/borderline/study.js';
-import { LIST, landOf } from '../js/games/borderline/choices.js';
+import { createHash } from 'node:crypto';
+import { LIST, landOf, STATE_TIMES } from '../js/games/borderline/choices.js';
 import { TOUCH } from '../js/games/borderline/touch.js';
+import { BESIDE } from '../js/games/borderline/state-names.js';
 import { rng } from '../js/games/borderline/questions.js';
 import { createRun, start, step, answer, skip, leftOf, askOf, LONG, createRun as plainRun, longOf } from '../js/games/borderline/stop.js';
 
-const LANDS = LIST.filter(c => c.kind === 'land').map(c => c.id), RUNS = 200, touch = (a, b) => TOUCH[a].split(' ').includes(b);
+const WORLD = LIST.filter(c => c.kind === 'land').map(c => c.id), LANDS = [...WORLD, 'states'], RUNS = 200, touch = (a, b) => (BESIDE[a] || TOUCH[a].split(' ')).includes(b), timesOf = id => (id === 'states' ? STATE_TIMES : null);
 /** one player: knows a share of the names + capitals from the start (the same ones all along), guesses one of four at the rest, and remembers nothing he was told */
 function play(id, seed, knows, { store = false, most = 60000 } = {}) {
   const r = rng(seed), known = new Set(); for (const s of landOf(id).all) for (const q of [0, 1]) if (r() < knows) known.add(`${s.key} ${q}`);
@@ -22,7 +24,7 @@ function play(id, seed, knows, { store = false, most = 60000 } = {}) {
   return { S, asked, missed, n };
 }
 
-test('two hundred runs of every continent, by players who know nothing, 45 %, 80 % and all of it: every country is asked, every miss comes back, none twice in a row but the last, it always ends', () => {
+test('two hundred runs of every continent and of the fifty states, by players who know nothing, 45 %, 80 % and all of it: every country is asked, every miss comes back, none twice in a row but the last, it always ends', () => {
   for (const id of LANDS) for (let i = 0; i < RUNS; i++) {
     const knows = [0, 0.45, 0.8, 1][i % 4], P = play(id, `${id} ${i}`, knows), { S, asked, missed, n } = P; assert.ok(doneWith(S)); assert.equal(S.won.length, n); assert.equal(Object.keys(S.owed).length, 0);
     assert.equal(new Set(asked.map(a => a.key)).size, n, 'every country'); for (const [k, m] of missed) assert.equal(asked.filter(a => a.key === k).length, m + 1, `${k}: once more for every miss`);
@@ -34,7 +36,7 @@ test('two hundred runs of every continent, by players who know nothing, 45 %, 80
 test('the order: easy to hard by the continent\'s own five levels; two neighbours one after the other only where a level has nobody else', () => {
   let all = 0, bad = 0; const firsts = {}; for (const id of LANDS) for (let i = 0; i < 100; i++) {
     const o = orderFor(id, rng(`o ${id} ${i}`)), L = landOf(id).levels; assert.equal(new Set(o).size, landOf(id).all.length); let at = 0; for (const l of L) { assert.deepEqual(new Set(o.slice(at, at + l.length)), new Set(l.map(s => s.key)), id); at += l.length; }
-    all++; if (o.some((k, j) => j && touch(o[j - 1], k))) bad++; (firsts[id] ||= {})[o[0]] = (firsts[id][o[0]] || 0) + 1;
+    all++; if (o.some((k, j) => j && touch(o[j - 1], k))) { bad++; assert.notEqual(id, 'states', `the fifty states: never two that touch (${o})`); } (firsts[id] ||= {})[o[0]] = (firsts[id][o[0]] || 0) + 1;
   }
   assert.ok(bad <= all * 0.02, `${bad} of ${all} orders have two neighbours in a row`); for (const id of LANDS) { const f = Object.values(firsts[id]); assert.ok(f.length >= 5 && Math.max(...f) <= 50, `${id}: everybody of the first level opens it now and then (${JSON.stringify(firsts[id])})`); }
 });
@@ -68,7 +70,7 @@ test('the book: one record a continent, nothing of one touches another; a store 
 
 /** the run as the stage plays it: every answer goes into the record, the place after it into the run, before the reveal is over */
 function run(id, seed, knows) {
-  const r = rng(seed); let S = newStudy(id, r), t = 1000; const R = createRun({ stops: [placeFor(S, r)], free: longFor }, t), seen = [], ways = []; start(R, t); ways.push(wayOf(R)); seen.push(['spin', 0, 0]);
+  const r = rng(seed); let S = newStudy(id, r), t = 1000; const R = createRun({ stops: [placeFor(S, r)], free: longFor, times: timesOf(id) }, t), seen = [], ways = []; start(R, t); ways.push(wayOf(R)); seen.push(['spin', 0, 0]);
   for (let i = 0; R.phase !== 'end' && i < 400000; i++) {
     t += 50; for (const p of step(R, t)) { seen.push([p, R.i, R.q]); if (p === 'spin') ways.push(wayOf(R)); }
     if (R.phase === 'q') {
@@ -90,3 +92,14 @@ test('its own times: the choices stand 2 s after a near one, 3.8 s after the who
   const p = plainRun({ stops: [placeFor(newStudy('africa', rng('z')))] }, 0); assert.equal(p.free, null); const at = (phase, x = {}) => longOf({ ...p, phase, ...x }); assert.equal(at('q'), 10000); assert.equal(at('q', { q: 1 }), 8000); assert.equal(at('turn'), 2100); assert.equal(at('tell', { ok: true, q: 1 }), 1500); assert.equal(at('tell', { ok: true }), 2500); assert.equal(at('tell'), 4000); assert.equal(at('home'), 1900);
 });
 test('the next five are never told: the map holds their names back', () => { const S = partly('africa', 0.5, rng('f')); assert.deepEqual(coming(S), S.left.slice(0, 5)); assert.equal(nextKey(S), S.left[0]); });
+test('THE 50 STATES: the first one takes the round\'s own flight and light, all the others the ways of a continent; the turn too', () => {
+  const S = newStudy('states', rng('t')), R = createRun({ stops: [placeFor(S)], free: longFor, times: STATE_TIMES }, 0), at = (i, phase, x = {}) => longFor({ ...R, i, phase, stops: Array(8).fill(R.stops[0]), ...x }); assert.deepEqual(['spin', 'look', 'drop'].map(p => at(0, p)), [3700, 1000, 1020]); assert.deepEqual(['spin', 'look', 'drop'].map(p => at(1, p)), [600, 0, 1020]); assert.deepEqual(['spin', 'look', 'drop'].map(p => at(5, p)), [700, 1500, 1220]); assert.equal(at(1, 'turn'), 1200); assert.equal(at(0, 'q'), Infinity); assert.equal(at(0, 'tell', { ok: false }), Infinity);
+  for (const s of landOf('states').all) { const p = placeFor({ ...S, at: { key: s.key, q: 1, name: true } }); assert.ok(p.only && p.name === s.name && p.capital === s.capital); assert.equal(new Set(p.asks[0].choices).size, 4); assert.equal(p.asks[1].choices[p.asks[1].right], s.capital); }
+});
+test('stopped after every single answer and taken up from the phone\'s own text: two hundred studies of the fifty states end like one played through', () => {
+  for (let i = 0; i < RUNS; i++) { const knows = [0, 0.45, 0.8, 1][i % 4], a = play('states', `s ${i}`, knows), b = play('states', `s ${i}`, knows, { store: true }); assert.deepEqual(a.S, b.S); assert.deepEqual(a.asked, b.asked); }
+});
+test('THE CONTINENTS\' STUDIES ARE WHAT THEY WERE before the fifty states came: the same dice, the same records, the same buttons, to the letter', () => {
+  const WAS = { africa: '44cd95736dc55ecb', asia: 'ee8e3d280ecdf405', europe: '1386454e5536dab6', americas: '7e179b3489c1f82b' };      // (written by the code of aa938810)
+  for (const id of WORLD) { const h = createHash('sha256'); for (let i = 0; i < 40; i++) { const r = rng(`same ${id} ${i}`); let s = newStudy(id, r), n = 0; h.update(JSON.stringify(s)); while (s.at && n++ < 900) { const p = placeFor(s, r); h.update(JSON.stringify(p)); s = tell(s, r() < 0.7); h.update(JSON.stringify(s)); } h.update(JSON.stringify(partly(id, 0.4, r))); } assert.equal(h.digest('hex').slice(0, 16), WAS[id], id); }
+});

@@ -1,17 +1,18 @@
-// BORDERLINE — STUDY, THE RUN (docs/borderline.md "STUDY"): PURE. One continent, every country of it until name and capital are both right. No clock, no points, nothing asked twice in a row but the last one left. Solo alone
+// BORDERLINE — STUDY, THE RUN (docs/borderline.md "STUDY"): PURE. One continent, every country of it (or THE 50 STATES, every one of them) until name and capital are both right. No clock, no points, nothing asked twice in a row but the last one left. Solo alone
 // (solo.js); a match, THE WHOLE WORLD, THE FULL GAME and the daily never load a run of it. The picture: study-show.js. The page: study-page.js.
 //   A RECORD (plain, kept on the phone after every answer) = { v, id, won: [keys, as they were won], first: [those right when they were first asked], owed: { key: 'n' (its name, so both come back) | 'c' (only its capital) },
 //     left: [the keys still to come, in order], at: { key, q (the question it stands at: 0 name, 1 capital), name (was its name right? null: not asked yet) } | null = all of them are won }
 import { TOUCH } from './touch.js';
+import { BESIDE } from './state-names.js';
 import { landOf, LAND_TIMES } from './choices.js';
 import { stopFor, shuffled } from './questions.js';
 
 export const VERSION = 1;
 /** a missed one comes back after so many others (or a place or two later, where it would stand beside a neighbour); fewer left: after all of them */
 export const BACK = 5, LATER = 2, DEALS = 160;
-const near = (a, b) => !!a && !!b && TOUCH[a].split(' ').includes(b);
+const near = (a, b) => !!a && !!b && (BESIDE[a] || TOUCH[a].split(' ')).includes(b);      // (a state's key is two capital letters, a country's a word: never the same)
 
-/** THE ORDER: the continent's own five levels, easy to hard, mixed inside each; no two neighbours one after the other, as far as that goes; who comes next is chance alone among those that fit (an order that runs into a corner is dealt again) */
+/** THE ORDER: the five levels of the continent (or of the states), easy to hard, mixed inside each; no two neighbours one after the other, as far as that goes; who comes next is chance alone among those that fit (an order that runs into a corner is dealt again) */
 export function orderFor(id, r) {
   let best = null; const levels = landOf(id).levels.map(l => l.map(s => s.key));
   for (let go = 0; go < DEALS; go++) {
@@ -51,14 +52,14 @@ export function tell(S0, ok) {
 }
 
 // ---- AS A RUN (stop.js plays it: `free` = no clock, its own times)
-/** how long the ways take (ms): `first` = a sitting's first place: the big spin · `near` = out just far enough, over, in · `whole` = every fifth place, and before the last one comes again: the whole continent, held so its names can be read */
+/** how long the ways take (ms): `first` = a sitting's first place: the big spin (THE 50 STATES: the flight and the light, the round's own times: the run carries them, `times`) · `near` = out just far enough, over, in · `whole` = every fifth place, and before the last one comes again: the whole continent, held so its names can be read */
 export const WAY = Object.freeze({ first: Object.freeze({ spin: LAND_TIMES.spin.first, look: LAND_TIMES.look.first, drop: LAND_TIMES.drop.first }), near: Object.freeze({ spin: 600, look: 0, drop: 1020 }), whole: Object.freeze({ spin: 700, look: 1500, drop: 1220 }) });
 export const EVERY = 5, TURN = 1200, TOLD = Object.freeze([900, 1200]), OUT = 1200, WAVE = 1500;
 /** which way leads to the place a run stands at */
 export const wayOf = r => (r.i === 0 ? 'first' : r.i % EVERY === 0 || r.stops[r.i].again ? 'whole' : 'near');
 /** a step's own length; undefined: stop.js's. A miss stays until a tap (`go`: there was one), a question for as long as it takes · `calm`: reduced motion, no wave at the end */
 export function longFor(r) {
-  switch (r.phase) { case 'spin': case 'look': case 'drop': return WAY[wayOf(r)][r.phase]; case 'q': return Infinity; case 'tell': return r.go ? 0 : r.ok ? TOLD[r.q] : Infinity; case 'turn': return TURN; case 'home': return r.calm ? 500 : OUT + WAVE; default: return undefined; }
+  switch (r.phase) { case 'spin': case 'look': case 'drop': { const w = wayOf(r); return w === 'first' && r.times ? r.times[r.phase].first : WAY[w][r.phase]; } case 'q': return Infinity; case 'tell': return r.go ? 0 : r.ok ? TOLD[r.q] : Infinity; case 'turn': return TURN; case 'home': return r.calm ? 500 : OUT + WAVE; default: return undefined; }
 }
 /** the place a record stands at, as a run plays it (its buttons mixed anew). `only`: its capital alone · `again`: the one just asked, for it is the last */
 export function placeFor(S, r = Math.random, before = null) { const { key, q } = S.at; return { ...stopFor(landOf(S.id).all.find(s => s.key === key), r), only: q === 1, again: key === before }; }
@@ -66,7 +67,7 @@ export function placeFor(S, r = Math.random, before = null) { const { key, q } =
 export function grow(run, stop) { run.stops.push(stop); run.marks.push([null, null]); run.picks.push([null, null]); run.used.push([0, 0]); }
 
 /**
- * THE BOOK: the records of the four continents. `store` = { get(), set(text) } (the phone's own, or the lab's); one that refuses keeps them for this visit. Read once.
+ * THE BOOK: the records of the four continents and of the fifty states. `store` = { get(), set(text) } (the phone's own, or the lab's); one that refuses keeps them for this visit. Read once.
  */
 export function studyBook(store = {}, r = Math.random) {
   let all = {}; try { const v = JSON.parse(store.get() || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) all = { ...v }; } catch { all = {}; }
