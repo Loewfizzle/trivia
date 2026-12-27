@@ -121,7 +121,7 @@ body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies o
 @media (prefers-reduced-motion: reduce) { .bb-sum { transform: none; } .bb-left-in { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .bb-shout, .bb-shout.is-on { transform: none; } .bb-shout.is-rage.is-on, .bb-shout.is-boss.is-on, .bb-shout.is-chance.is-on { animation: none; } }
 
-/* THE RAMPAGE BUTTON (P4F; P4G: THE GOLD GUN — rage.js): 88 px, on the side away from the thumb (.is-r = right), there only while a RAMPAGE is full + waits. A bright plate, the gold minigun breaking out of it; every part a picture painted ahead of time. Only transform + opacity move */
+/* THE RAMPAGE BUTTON (P4F; P4G: THE GOLD GUN — rage.js): 88 px, on the side away from the thumb (.is-r = right), there only while a RAMPAGE is full + waits. A dark plate with a gold rim (P4H), the gold minigun breaking out of it; every part a picture painted ahead of time. Only transform + opacity move */
 .bb-rage { position: absolute; z-index: 4; left: calc(env(safe-area-inset-left, 0px) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 90px); width: 88px; height: 88px; padding: 0; border: 0; background: none; color: #1c0d00; pointer-events: none; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; outline: none; }
 .bb-rage.is-r { left: auto; right: calc(env(safe-area-inset-right, 0px) + 12px); }
 @media (max-height: 739.9px) { .bb-rage { bottom: calc(env(safe-area-inset-bottom, 0px) + 44px); } }   /* (higher up it would cover the leader there) */
@@ -141,19 +141,22 @@ body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies o
 .bb-rage.is-r canvas.is-right { opacity: 1; }
 .bb-rage .bb-rage-g { left: calc(var(--gx) - var(--gh)); top: calc(var(--gy) - var(--gh)); width: calc(2 * var(--gh)); height: calc(2 * var(--gh)); }
 .bb-rage .bb-rage-g.is-right { left: calc(88px - var(--gx) - var(--gh)); }
-/* (one glint every 2 s; at both its ends it is out, so it never shows past the cut corners) */
+/* (one glint every 1.2 s, P4H; at both its ends it is out, so it never shows past the cut corners) */
 .bb-rage-c { position: absolute; inset: 0; overflow: hidden; }
 .bb-rage-c .bb-rage-n { left: -10px; top: -12px; width: 34px; height: 112px; opacity: 0; }
-.bb-rage.is-on:not(.is-dim) .bb-rage-n { animation: bb-rage-n 2s linear infinite; }
-@keyframes bb-rage-n { 0%, 52% { opacity: 0; transform: translateX(-14px) rotate(24deg); } 60% { opacity: 0.8; transform: translateX(14px) rotate(24deg); } 72% { opacity: 0.8; transform: translateX(56px) rotate(24deg); } 80%, 100% { opacity: 0; transform: translateX(86px) rotate(24deg); } }
-.bb-rage .bb-rage-x { left: 82px; top: -26px; width: 26px; height: 26px; opacity: 0; }
-.bb-rage .bb-rage-x.is-b { left: -7px; top: 12px; }
-.bb-rage.is-r .bb-rage-x { left: -20px; }
-.bb-rage.is-r .bb-rage-x.is-b { left: 69px; }
+.bb-rage.is-on:not(.is-dim) .bb-rage-n { animation: bb-rage-n 1.2s linear infinite; }
+@keyframes bb-rage-n { 0%, 32% { opacity: 0; transform: translateX(-14px) rotate(24deg); } 45% { opacity: 0.85; transform: translateX(14px) rotate(24deg); } 65% { opacity: 0.85; transform: translateX(56px) rotate(24deg); } 78%, 100% { opacity: 0; transform: translateX(86px) rotate(24deg); } }
+.bb-rage .bb-rage-x { left: 77px; top: -31px; width: 35px; height: 35px; opacity: 0; }
+.bb-rage .bb-rage-x.is-b { left: -12px; top: 8px; }
+.bb-rage.is-r .bb-rage-x { left: -24px; }
+.bb-rage.is-r .bb-rage-x.is-b { left: 65px; }
 .bb-rage.is-on:not(.is-dim) .bb-rage-x { animation: bb-rage-x 2s ease-in-out infinite; }
 .bb-rage.is-on:not(.is-dim) .bb-rage-x.is-b { animation-delay: 1s; }
 @keyframes bb-rage-x { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); } 12% { opacity: 1; transform: scale(1.1) rotate(18deg); } 28% { opacity: 1; transform: scale(0.9) rotate(32deg); } 42% { opacity: 0; transform: scale(0.2) rotate(45deg); } }
 .bb-rage.is-dim .bb-rage-p { opacity: 0.45; }
+/* (P4H: a warm glow behind the dark plate as long as a press works; it breathes while something is in reach) */
+.bb-rage.is-on .bb-rage-in .bb-rage-l { opacity: 0.5; }
+.bb-rage.is-dim .bb-rage-in .bb-rage-l { opacity: 0.0019; }
 .bb-rage.is-live .bb-rage-in .bb-rage-l { opacity: 0.9; animation: bb-rage-l 0.62s ease-in-out infinite alternate; }
 .bb-rage.is-live .bb-rage-p { animation: bb-rage-s 0.62s ease-in-out infinite alternate; }
 @keyframes bb-rage-l { from { opacity: 0.5; transform: scale(0.94); } to { opacity: 1; transform: scale(1.1); } }
@@ -162,21 +165,20 @@ body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies o
 .bb-rage.is-down .bb-rage-in .bb-rage-w { opacity: 0.6; }
 /* TAP!: under it, on a dark plate of its own */
 .bb-rage .bb-rage-t { top: 93px; height: 25px; opacity: 0.0019; transition: opacity 0.12s linear; }
-.bb-rage.is-on.is-tip:not(.is-fly) .bb-rage-t { opacity: 1; }
-/* IT COMES FROM THE MIDDLE: 170 px long over the leader's head (--fx, --fy from its place), it holds 0.35 s, flies 0.3 s; the plate springs up as it lands */
-.bb-rage-f { position: absolute; left: calc(var(--gx) - var(--bh)); top: calc(var(--gy) - var(--bh)); width: calc(2 * var(--bh)); height: calc(2 * var(--bh)); opacity: 0.0019; pointer-events: none; will-change: transform, opacity; transform: scale(var(--bk)); }
+.bb-rage.is-on.is-tip .bb-rage-t { opacity: 1; }
+/* THE BIG ONE over the leader's head (P4H, entrance.js: its place, size + light are written by the one clock) · TAP! under it, the first times · what a finger can hit up there: 170 x 110 px, only while it is there */
+.bb-rage-f { position: absolute; left: calc(var(--gx) - var(--bh)); top: calc(var(--gy) - var(--bh)); width: calc(2 * var(--bh)); height: calc(2 * var(--bh)); opacity: 0.0019; pointer-events: none; will-change: transform, opacity; }
 .bb-rage.is-r .bb-rage-f { left: calc(88px - var(--gx) - var(--bh)); }
 .bb-rage .bb-rage-b { width: 100%; height: 100%; }
-.bb-rage.is-fly .bb-rage-in, .bb-rage.is-fly.is-on .bb-rage-in { opacity: 0.0019; animation: none; }
-.bb-rage.is-fly .bb-rage-f { animation: bb-rage-f 0.65s linear both; }
-@keyframes bb-rage-f { 0% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(0.4); } 11% { opacity: 1; transform: translate(var(--fx), var(--fy)) scale(1.1); } 20% { transform: translate(var(--fx), var(--fy)) scale(1); } 54% { opacity: 1; transform: translate(var(--fx), var(--fy)) scale(1); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.7); } 76% { opacity: 1; transform: translate(calc(var(--fx) * 0.1), calc(var(--fy) * 0.8)) scale(0.72); animation-timing-function: cubic-bezier(0.2, 0.5, 0.5, 1); } 97% { opacity: 1; transform: translate(0px, 0px) scale(var(--bk)); } 100% { opacity: 1; transform: translate(0px, 0px) scale(var(--bk)); } }   /* (P4G: out to its side first, then down: never over him on the way) */
+.bb-rage .bb-rage-u { width: 148px; height: 52px; opacity: 0.0019; }
+.bb-rage-o { position: absolute; left: calc(var(--gx) - 85px); top: calc(var(--gy) - 55px); width: 170px; height: 110px; pointer-events: none; touch-action: none; }
+.bb-rage.is-r .bb-rage-o { left: calc(88px - var(--gx) - 85px); }
+.bb-rage.is-on.is-open .bb-rage-o { pointer-events: auto; }
+.bb-rage.is-home .bb-rage-p { animation: bb-rage-home 0.2s ease-out; }
+@keyframes bb-rage-home { 0% { transform: scale(1.14); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {
-  .bb-rage.is-on .bb-rage-in, .bb-rage.is-fly.is-on .bb-rage-in, .bb-rage.is-go .bb-rage-in, .bb-rage.is-live .bb-rage-p, .bb-rage.is-live .bb-rage-in .bb-rage-l, .bb-rage.is-on:not(.is-dim) .bb-rage-n, .bb-rage.is-on:not(.is-dim) .bb-rage-x { animation: none; transform: none; }
-  .bb-rage.is-fly.is-on .bb-rage-in { opacity: 1; }
-  .bb-rage.is-fly .bb-rage-f { animation-name: bb-rage-still; }
+  .bb-rage.is-on .bb-rage-in, .bb-rage.is-go .bb-rage-in, .bb-rage.is-home .bb-rage-p, .bb-rage.is-live .bb-rage-p, .bb-rage.is-live .bb-rage-in .bb-rage-l, .bb-rage.is-on:not(.is-dim) .bb-rage-n, .bb-rage.is-on:not(.is-dim) .bb-rage-x { animation: none; transform: none; }
 }
-/* (less motion: it stands in both places at once + fades out in the middle) */
-@keyframes bb-rage-still { 0%, 54% { opacity: 1; transform: translate(var(--fx), var(--fy)) scale(1); } 100% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(1); } }
 
 /* MOVE! (P4G): on the road over the red target, painted ahead of time, only its place is written */
 .bb-move { position: absolute; left: -60px; top: -30px; width: 120px; z-index: 2; text-align: center; pointer-events: none; opacity: 0.0019; will-change: transform, opacity; font: 900 27px/30px var(--font-display); letter-spacing: 0.02em; color: #fff; text-shadow: 2.4px 0 0 #d8081f, -2.4px 0 0 #d8081f, 0 2.4px 0 #d8081f, 0 -2.4px 0 #d8081f, 1.8px 1.8px 0 #d8081f, -1.8px 1.8px 0 #d8081f, 1.8px -1.8px 0 #d8081f, -1.8px -1.8px 0 #d8081f, 0 4px 0 #33020b; }

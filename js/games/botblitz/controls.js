@@ -5,7 +5,7 @@
 export const SWIPE = 1.1;
 /** A TAP: down for less than this (ms), moved less than this (css px); anything else on the button is steering */
 export const TAP_MS = 300, TAP_PX = 12;
-/** createDrag(app, { width(), lane, onDown, onMove(units), onUp, busy(), button, onTap }) → { held(), key(), dispose() } — `units` = the lane's · `button` = rage.js: { hit(target), hears(at), down(on), on() } */
+/** createDrag(app, { width(), lane, onDown, onMove(units), onUp, busy(), button, onTap }) → { held(), key(), dispose() } — `units` = the lane's · `button` = rage.js: { hit(target), hears(at, target), down(on), on() } */
 export function createDrag(app, { width, lane, onDown, onMove, onUp, busy, button = null, onTap = null }) {
   const ac = new AbortController(), sig = { signal: ac.signal };
   let drag = null, key = 0, tap = null;
@@ -17,7 +17,7 @@ export function createDrag(app, { width, lane, onDown, onMove, onUp, busy, butto
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (onUi(e) || busy()) return;
     // (on the button: a tap until it proves to be something else — also by a second finger while the first one steers)
-    if (!tap && button && button.hit(e.target) && button.hears(e.timeStamp)) { tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, out: setTimeout(() => button.down(false), TAP_MS) }; button.down(true); }   // (a thumb that RESTS on it: the light goes out, so nobody waits for a shot that won't come)
+    if (!tap && button && button.hit(e.target) && button.hears(e.timeStamp, e.target)) { tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, out: setTimeout(() => button.down(false), TAP_MS) }; button.down(true); }   // (a thumb that RESTS on it: the light goes out, so nobody waits for a shot that won't come)
     if (drag) return;
     drag = { id: e.pointerId, x: e.clientX };
     try { app.setPointerCapture(e.pointerId); } catch { /* fine */ }
