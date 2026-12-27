@@ -28,7 +28,7 @@ function paint(P) {
   const r = all / 2, q = l.createRadialGradient(r, r, 0, r, r, r); q.addColorStop(0, 'rgba(255, 206, 60, 1)'); q.addColorStop(0.6, 'rgba(255, 200, 50, 0.95)'); q.addColorStop(1, 'rgba(255, 170, 20, 0)'); l.fillStyle = q; l.fillRect(0, 0, all, all);
   // (the plate: near-white gold above, deep under the word, a dark edge)
   slabOf(c, 0, 17); c.fillStyle = '#241000'; c.fill(); const b = c.createLinearGradient(0, 3, 0, SIDE - 3); b.addColorStop(0, '#fff6c8'); b.addColorStop(0.3, '#ffe27a'); b.addColorStop(0.66, '#ffc21a'); b.addColorStop(1, '#ffb000'); slabOf(c, 3, 15.5); c.fillStyle = b; c.fill();
-  c.fillStyle = '#1c0d00'; c.font = `700 15px ${css('--font-ui')}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; try { c.letterSpacing = '0.4px'; } catch { /* an older phone: a little closer */ } c.fillText('RAMPAGE', SIDE / 2, SIDE - 10);
+  c.fillStyle = '#1c0d00'; c.font = `700 15px ${css('--font-ui')}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; try { c.letterSpacing = '0px'; } catch { /* an older phone: a little closer */ } c.fillText('RAMPAGE', SIDE / 2 - 2, SIDE - 10);
   slabOf(w, 3, 15.5); w.fillStyle = '#fffbe6'; w.fill();
   slabOf(t, 0, 8, SIDE, TAP_H); t.fillStyle = '#1c0d00'; t.fill(); t.font = `900 18px ${css('--font-display')}`; t.textAlign = 'center'; t.textBaseline = 'middle'; t.fillStyle = '#ffe27a'; t.fillText('TAP!', SIDE / 2, TAP_H / 2 + 1);
   // (the glint: a slanted bar of light)

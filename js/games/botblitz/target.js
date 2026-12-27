@@ -14,7 +14,7 @@ const F = `precision highp float; uniform float uPx; varying vec2 vP; varying ve
   void main() { float r = length(vP), px = max(1e-4, fwidth(r)) * uPx, R = ${R.toFixed(3)}; vec4 c = vec4(0.0); vec3 navy = vec3(0.02, 0.04, 0.16);
     if (vS.x < 0.5) { // (IT FOLLOWS: four broken arcs, a crosshair tick in every gap, white, 3 px, a navy edge)
       R *= ${WIDE.toFixed(2)}; float an = fract((atan(vP.y, vP.x) + vS.y) / 1.570796) - 0.5, d = abs(r - R) / px, side = abs(sin(an * 1.570796)) * r / px, tick = max(side, (abs(r - R) - 0.24 * R) / px + 1.5), arc = max(d, (0.13 - abs(an)) * 1.570796 * R / px + 1.5), q = min(arc, tick);
-      c = over(c, navy, 1.0 - smoothstep(3.4, 4.4, q)); c = over(c, vec3(1.0), 1.0 - smoothstep(1.2, 2.0, q)); }
+      c = over(c, navy, 1.0 - smoothstep(4.2, 5.2, q)); c = over(c, vec3(1.0), 1.0 - smoothstep(1.2, 2.0, q)); }
     else if (vS.x < 1.5) { // (LOCKED: thick + red, a dark edge, its thin inner line flashes, four corner marks, a light red fill that grows until the landing)
       R *= 1.0 + vS.w; float d = (r - R) / px; vec2 m = abs(vP); float p = max(m.x, m.y), o = min(m.x, m.y), S = R * 1.3, k = max(abs(p - S) / px, (S * 0.6 - o) / px + 2.5); vec3 red = vec3(1.0, 0.122, 0.18);
       c = over(c, vec3(1.0, 0.3, 0.34), 0.25 * (1.0 - smoothstep(vS.y * R - px, vS.y * R + px, r))); c = over(c, vec3(1.0), fract(vS.z) * (1.0 - smoothstep(R - px, R, r)));
