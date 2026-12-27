@@ -331,7 +331,8 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
     longest silence, where each one fell and how long every page stood still. The room may have changed hands only after a **measured silence of 10 s or more**; a change without one is RED.
     Why: in both cloud runs of COAST CLEAR's switch-on BOB was the host before the case. Compared 050cb4fe with today's code, one core each, 3 runs plain, 3 at `SLOW=3` (one of the
     old code's never got past the boot), 3 more with the beats logged at both ends and the two cores swapped: nobody took the room in any of the 17 whole runs. The host's page sent its beat every 2.0 to 2.9 s in both versions; the
-    ANSWER came up to 9.4 s (old) and 11.9 s (new) late; the longest silence at the database was 8.8 s (old) and 8.0 s (new). So our code does not cause it: a squeezed machine delivers
+    ANSWER came up to 9.4 s (old) and 11.9 s (new) late; the longest silence at the database was 8.8 s (old) and 8.0 s (new). A later one-core run of the new code measured **11.9 s** in the lobby (her page never stood still
+    for more than 0.8 s; in the lobby silence costs nobody the room). So our code does not cause it: a squeezed machine delivers
     late, and a cloud runner is slower still. **Not measured: the silence in those two cloud runs**; every later run logs its own.
     CONN also checks THE TITLE's CLOCK (a stubbed /api/time 5 s ahead → serverNow follows, 0 sockets).
   - **CONN — THE DATABASE CONNECTIONS (Oct 28, ~1.5 min; in the cloud's tests job after the smoke test):** `node e2e-conn.mjs "<browser path>" ./shots-conn`
