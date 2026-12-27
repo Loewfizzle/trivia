@@ -1,7 +1,7 @@
 // SIDEWAYS — THE CARDS' FIXTURE (THE CARDS PASS, Dec 18 — docs/sideways.md "THE CARDS"): real bot runs on real SOLO seeds
 // (logic.js#seedOf(code, matchId, go) — the seed the server judges a solo run on), cut at the exact ticks where each reaches a card's line and
-// where it JUST MISSES it. TWO runs: the ACE (it drives the safe line — far, but few gems) for 1 / 2 cops WRECKED + road stage 19 / 20 (shown
-// 20 / 21 — THE TUNNEL CITY); the SHAKER (a great run's hands that thread cars — it takes the risky gems) for 7 / 8 GOLD GEMS. Each cut is a
+// where it JUST MISSES it. TWO runs: the ACE (it drives the safe line — far, but few gems) for 1 / 2 cops WRECKED + road stage 14 / 15 (shown
+// 15 / 16 — THE TUNNEL CITY, U1); the SHAKER (a great run's hands that thread cars — it takes the risky gems) for 7 / 8 GOLD GEMS. Each cut is a
 // PREFIX of its run's log; tests/sideways-cards.test.mjs turns it into a proof node and puts it through the SERVER's own path
 // (api/_lib/sideways.js#sidewaysSolo → the row's `ft` → core/match-report.js → the flags → the cards). The bots' planners are slow (the ace
 // ~1.7 ms a tick): they drive once here, the test only replays.
@@ -10,9 +10,10 @@ import { writeFileSync } from 'node:fs';
 import { createRun, resetRun, tick, logOf, replay } from '../js/games/sideways/engine.js';
 import { createBot } from '../js/games/sideways/bot.js';
 import { RULE_SETS, TICK_HZ } from '../js/games/sideways/tuning.js';
+import { FEATS } from '../js/games/sideways/feats.js';
 import { seedOf } from '../js/games/sideways/logic.js';
 
-const GO = 1_800_000_000_000, CAP = 15 * 60 * TICK_HZ, T = RULE_SETS.v14;
+const GO = 1_800_000_000_000, CAP = 15 * 60 * TICK_HZ, T = RULE_SETS.v15;
 const countOf = (k, x) => (k === 'gems' ? x.gems : k === 'wrecks' ? x.wrecks : x.stage);
 const liveOf = (k, K) => (k === 'gems' ? K.gm : k === 'wrecks' ? K.cwn : K.stage);
 /** a bot on solo seeds until one run reaches every line of `want` → { matchId, log, cuts } */
@@ -43,6 +44,6 @@ function find(skill, want, tries) {
   throw new Error(`${skill}: no run reached every line`);
 }
 const gems = find('shaker', { gems: [7, 8] }, 40);
-const ace = find('ace', { wrecks: [1, 2], stage: [19, 20] }, 8);
-writeFileSync(new URL('../tests/fixtures/sideways-feats.json', import.meta.url), JSON.stringify({ _: 'scripts/sideways-feats-fixture.mjs — real bot runs on real solo seeds, cut at the card lines (THE CARDS PASS)', code: 'CARD', go: GO, rules: 'v14', runs: { gems, ace } }) + '\n');
+const ace = find('ace', { wrecks: [1, 2], stage: [FEATS.endofline - 1, FEATS.endofline] }, 8);
+writeFileSync(new URL('../tests/fixtures/sideways-feats.json', import.meta.url), JSON.stringify({ _: 'scripts/sideways-feats-fixture.mjs — real bot runs on real solo seeds, cut at the card lines (THE CARDS PASS)', code: 'CARD', go: GO, rules: 'v15', runs: { gems, ace } }) + '\n');
 console.log('gems cuts', gems.cuts, 'ace cuts', ace.cuts);

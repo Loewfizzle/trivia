@@ -77,6 +77,7 @@
 //   cover   (Dec 18 — THE SCORE OUT OF THE WAY) the road / a car behind the score's box, OLD box vs NEW over the same frames of a v14 run (390 · 430 · 1440,
 //           night + day) + THE FADE's timing; COVER_Q · COVER_SECS · COVER_SHOTS=<ticks> (the before shots off a worktree via E2E_BASE)
 //   webkit  (Playwright's WebKit when it is installed — the iPhone's engine) the page loads, a held press turns the car, a run ends, shots
+import { LOG_V } from '../../js/games/sideways/tuning.js';
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { mkdirSync, existsSync } from 'node:fs';
@@ -374,7 +375,7 @@ if (want('jumps')) {
     const t = await open(`seed=3&look=${look}&from=3&bot=ace`, { dpr: 2 });
     ok(await waitFor(t.p, READY), `JUMPS (${look}): the lab from stage 4, the ace driving`);
     const j = await t.p.evaluate(() => { const C = window.__sw.R.course; return { k: Array.from(C.jK), lip: C.jL[0], lane: C.jN[0], s: C.jS[0], e: C.jE[0], v: window.__sw.T.v, jump: window.__sw.T.jump }; });
-    ok(j.v === 11 && j.jump === 1 && j.k[0] === 0 && j.lip > j.s && j.e > j.lip, `JUMPS (${look}): rule set v11 (7A's jumps kept) — the run's first stage carries a jump (lip at sample ${j.lip}, the ${['left', 'middle', 'right'][j.lane + 1]} lane)`);
+    ok(j.v === LOG_V && j.jump === 1 && j.k[0] === 0 && j.lip > j.s && j.e > j.lip, `JUMPS (${look}): rule set v${j.v} (7A's jumps kept) — the run's first stage carries a jump (lip at sample ${j.lip}, the ${['left', 'middle', 'right'][j.lane + 1]} lane)`);
     const progs0 = await t.p.evaluate(() => window.__sw.view.programs());
     await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
     // every frame: the run's tick · the jump's state · is the lane call's first arrow on the screen? the ramp? · the camera's zoom · the JUMP marker
@@ -483,16 +484,16 @@ if (want('jumps')) {
 }
 
 if (want('chase')) {
-  // 7B — THE COP CHASE (rule set v11): a seed whose stage 5 carries a chase (CHASE_SEED — scripts' probe) — the ace drives: the cop lights up as
+  // 7B — THE COP CHASE: a seed whose first stages on the CURRENT rule set (15 since v15 — 18 was v12's: its cop is never met now); stage 5 carries a chase (CHASE_SEED — scripts' probe) — the ace drives: the cop lights up as
   // it passes him (a real chase — the engine's), the chaser behind the car on its line (never over the car, never off the screen), THE CLOSING
   // GLOW, the whoop + THE SIREN, ESCAPED at the bridge (the callout, the siren off, he peels off) — then BUSTED (the gap forced to 0 by hand: the
   // ram, the crash, "BUSTED"); nothing compiled mid-run; the shots (375 / 390 / 430, night + day: lit up · mid-chase · escaped · busted)
-  const CS = Number(process.env.CHASE_SEED || 18);
+  const CS = Number(process.env.CHASE_SEED || 15);
   for (const look of ['night', 'day']) {
     const t = await open(`seed=${CS}&look=${look}&from=3&bot=ace`, { dpr: 2 });
     ok(await waitFor(t.p, READY), `THE COP CHASE (${look}): the lab from stage 4, the ace driving (seed ${CS})`);
     const v = await t.p.evaluate(() => ({ v: window.__sw.T.v, chase: window.__sw.T.chase }));
-    ok(v.v === 12 && v.chase === 1, `THE COP CHASE (${look}): rule set v12 — the chase on`);
+    ok(v.v === LOG_V && v.chase === 1, `THE COP CHASE (${look}): rule set v${v.v} — the chase on`);
     const progs0 = await t.p.evaluate(() => window.__sw.view.programs());
     await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
     const rec = await t.p.evaluate(() => new Promise(res => {

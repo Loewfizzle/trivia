@@ -414,7 +414,10 @@ export function createStage(root, o = {}) {
       const wait = Math.max(0, tapAt + DIP_IN_MS - performance.now());
       setTimeout(() => {
         if (gone || n !== goN) return;
-        if (G && G.seed != null && G.seed !== seed) { seed = G.seed; begin(); }
+        // (`G.rs` — a daily try's rule set, the server's: the run is driven by the very set it is judged by)
+        const rt = G && G.rs && Object.prototype.hasOwnProperty.call(RULE_SETS, G.rs) ? RULE_SETS[G.rs] : null, reset = !!rt && rt !== (T_RUN || T);
+        if (rt) T_RUN = rt;
+        if (G && G.seed != null && (G.seed !== seed || reset)) { seed = G.seed; begin(); }
         if (G && G.note) { runNote.textContent = G.note; runNote.hidden = false; }
         dip.classList.remove('is-on');
         if (G && G.adopt) { adopt(G.adopt, G.t0); return; }   // (THE SIDEWAYS DAILY A: a held try picked up — driven to its hold, then its 3 · 2 · 1)

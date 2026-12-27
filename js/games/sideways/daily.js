@@ -26,6 +26,10 @@ export const QUIET_MS = 20_000;
 export const PROOF_DAYS = 7;
 /** a hold is taken back only this long (proof.js#HOLD_MAX_MS, less the clock's 2 s grant + a margin): a longer pause = the try is over */
 export const HOLD_BACK_MS = HOLD_MAX_MS - 2500;
+/** ONE DAY, ONE RULE SET — for everybody and all three tries, from a FIXED date (never the deploy's hour): the first SIDEWAYS day of v15 (FAIR GEMS).
+ *  The server writes it on a try as it opens (sideways-tries.js#openTry); the phone drives the set the try names (daily-run.js → stage.js) */
+export const V15_DAY = 'd20261229';
+export const rulesOfDay = day => (/^d\d{8}$/.test(String(day)) ? (String(day) >= V15_DAY ? 'v15' : 'v14') : RULES);
 const MS = 1000 / TICK_HZ;
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
 

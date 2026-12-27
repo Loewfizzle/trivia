@@ -26,10 +26,10 @@ test('ONE NAME: the board is sideways-v13 everywhere — lines.js#BOARD the one 
   for (const f of ['js/core/match-report.js', 'js/games/sideways/lines.js', 'api/report.js', 'api/_lib/sideways-daily.js', 'api/_lib/sideways.js']) assert.doesNotMatch(src(f).replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ''), /'sideways-v14'/, `${f}: no live sideways-v14`);
 });
 
-test('WHAT RANKS: v14 runs (the client plays v14 only); a NEW v13 node is judged by its own rules, paid, never ranked', () => {
-  assert.equal(RULES, 'v14');
-  assert.deepEqual([...RANKED], ['v14']);
-  assert.deepEqual([...MATCH_RULES], ['v14']);
+test('WHAT RANKS: v14 + v15 runs (one road, a fairer grab); a NEW v13 node is judged by its own rules, paid, never ranked', () => {
+  assert.equal(RULES, 'v15');
+  assert.deepEqual([...RANKED], ['v14', 'v15']);
+  assert.deepEqual([...MATCH_RULES], ['v14', 'v15']);
 });
 
 test('THE DAILY + A MATCH land on the one board', () => {

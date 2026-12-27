@@ -62,8 +62,8 @@ function carsOf(seed, samples = 30000, T = TUNE) {
 }
 
 test('THE TABLE: v7 rows carry the traffic (16 numbers), stage 1 a few cars (P6), it climbs; v6\'s stage 1 has none; v5 rows are P4B\'s (12 numbers, no traffic)', () => {
-  assert.equal(LOG_V, 14); assert.equal(RULES, 'v14');
-  assert.equal(RULE_SETS.v14, TUNE); assert.equal(RULE_SETS.v13.stages, TUNE.stages, 'v14: v13\'s road'); assert.notEqual(RULE_SETS.v12.stages, TUNE.stages, 'v13: THE LATE ROAD — a new table (the traffic gap from stage 10)'); assert.notEqual(RULE_SETS.v11.stages, TUNE.stages, 'v12: THE LATE GAME — a new table'); assert.equal(RULE_SETS.v10.stages, RULE_SETS.v11.stages, '7B: v11 = v10\'s table + THE COP CHASE'); assert.equal(RULE_SETS.v9.stages, RULE_SETS.v10.stages, '7A: v10 = v9\'s table + JUMPS'); assert.equal(RULE_SETS.v7.stages, RULE_SETS.v8.stages, 'P6B: v7 + v8 = one road, one pattern'); assert.equal(RULE_SETS.v8.stages, STAGES_V8, 'FIX A: v8 keeps its own table'); assert.notEqual(STAGES, STAGES_V8); assert.equal(RULE_SETS.v6.stages[0][COL.tg], 0, 'v6: STAGE 1 IS CLEAN'); assert.equal(RULE_SETS.v5.stages, STAGES_V5); assert.equal(RULE_SETS.v5.traffic, 0); assert.equal(RULE_SETS.v5.v, 5);
+  assert.equal(LOG_V, 15); assert.equal(RULES, 'v15');
+  assert.equal(RULE_SETS.v15, TUNE); assert.equal(RULE_SETS.v14.touch, 0); assert.equal(RULE_SETS.v13.stages, TUNE.stages, 'v14: v13\'s road'); assert.notEqual(RULE_SETS.v12.stages, TUNE.stages, 'v13: THE LATE ROAD — a new table (the traffic gap from stage 10)'); assert.notEqual(RULE_SETS.v11.stages, TUNE.stages, 'v12: THE LATE GAME — a new table'); assert.equal(RULE_SETS.v10.stages, RULE_SETS.v11.stages, '7B: v11 = v10\'s table + THE COP CHASE'); assert.equal(RULE_SETS.v9.stages, RULE_SETS.v10.stages, '7A: v10 = v9\'s table + JUMPS'); assert.equal(RULE_SETS.v7.stages, RULE_SETS.v8.stages, 'P6B: v7 + v8 = one road, one pattern'); assert.equal(RULE_SETS.v8.stages, STAGES_V8, 'FIX A: v8 keeps its own table'); assert.notEqual(STAGES, STAGES_V8); assert.equal(RULE_SETS.v6.stages[0][COL.tg], 0, 'v6: STAGE 1 IS CLEAN'); assert.equal(RULE_SETS.v5.stages, STAGES_V5); assert.equal(RULE_SETS.v5.traffic, 0); assert.equal(RULE_SETS.v5.v, 5);
   assert.equal(RULE_SETS.v4.assist, 20); assert.equal(RULE_SETS.v4.stages, STAGES_V5);
   for (const r of STAGES_V5) assert.equal(r.length, 12);
   for (const r of STAGES) assert.equal(r.length, 16);
@@ -217,7 +217,7 @@ test('THE NEAR MISS: a close pass without a touch → the car\'s `nm` (feel only
 });
 
 test('v7 vs v5: a v5 node is judged by P4B\'s table (no traffic — never refused); a MATCH is v7 only (an easier set is never a match\'s)', () => {
-  assert.deepEqual([...MATCH_RULES], ['v14']); assert.ok(MATCH_RULES_OK('v14') && !MATCH_RULES_OK('v13') && !MATCH_RULES_OK('v12') && !MATCH_RULES_OK('v11') && !MATCH_RULES_OK('v10') && !MATCH_RULES_OK('v9') && !MATCH_RULES_OK('v8') && !MATCH_RULES_OK('v7') && !MATCH_RULES_OK('v6') && !MATCH_RULES_OK('v5') && !MATCH_RULES_OK('v4'));
+  assert.deepEqual([...MATCH_RULES], ['v14', 'v15']); assert.ok(MATCH_RULES_OK('v15') && MATCH_RULES_OK('v14') && !MATCH_RULES_OK('v13') && !MATCH_RULES_OK('v12') && !MATCH_RULES_OK('v11') && !MATCH_RULES_OK('v10') && !MATCH_RULES_OK('v9') && !MATCH_RULES_OK('v8') && !MATCH_RULES_OK('v7') && !MATCH_RULES_OK('v6') && !MATCH_RULES_OK('v5') && !MATCH_RULES_OK('v4'));
   const R = resetRun(createRun(), 9, RULE_SETS.v5);
   for (let i = 0; i < 1200 && R.car.st === ST_RUN; i++) tick(R, i % 100 < 40 ? IN_LEFT : IN_NONE);
   const log = logOf(R), text = packLog(log);

@@ -12,8 +12,8 @@
 // streak, the XP once, THE GAUNTLET, THE THROWAWAY GATE), a better later one RAISES it (the lists, the points, DAILY BEST). A HELD try is the day's
 // only when every closed try is held — an honest try always wins the day.
 import { askOf, againOf } from './start-ask.js';
-import { TRIES, GO_LEAD_MS, ROOM_HOLDS, zOf, stampsOf, holdsOf, holdsLeft, nextHoldKind, legT0 } from '../../js/games/sideways/daily.js';
-import { RULES, START_LEAD_MS, RESUME_LEAD_MS } from '../../js/games/sideways/proof.js';
+import { TRIES, GO_LEAD_MS, ROOM_HOLDS, zOf, stampsOf, holdsOf, holdsLeft, nextHoldKind, legT0, rulesOfDay } from '../../js/games/sideways/daily.js';
+import { START_LEAD_MS, RESUME_LEAD_MS } from '../../js/games/sideways/proof.js';
 
 export { TRIES };
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
@@ -25,14 +25,14 @@ export const usedOf = rec => triesOf(rec).length;
 export const leftOf = rec => Math.max(0, TRIES - usedOf(rec));
 
 /** START a NEW try (inside the record's transaction): refused while one is open or once all three are used. Its GO = now + GO_LEAD_MS (tick 0
- *  3 s on — the 3 · 2 · 1). → { record, i, go, z } | { refused: 'open' | 'no_tries' } */
-export function openTry(rec0, { uid, now, startedAt, k = null }) {
+ *  3 s on — the 3 · 2 · 1); its rule set = THE DAY's (daily.js#rulesOfDay). → { record, i, go, z } | { refused: 'open' | 'no_tries' } */
+export function openTry(rec0, { uid, now, startedAt, day, k = null }) {
   const rec = rec0 && typeof rec0 === 'object' ? rec0 : { st: startedAt || now, n: 0, t: {} };
   if (openOf(rec)) return { refused: 'open' };
   const i = usedOf(rec);
   if (i >= TRIES) return { refused: 'no_tries' };
   const go = now + GO_LEAD_MS, z = zOf(go + START_LEAD_MS, 0);
-  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), go, z, rs: RULES, ...(k ? { sk: k.k, skn: k.n } : {}) } } }, i, go, z };
+  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), go, z, rs: rulesOfDay(day), ...(k ? { sk: k.k, skn: k.n } : {}) } } }, i, go, z };
 }
 /** a try that played NOTHING (hidden in its first 3 · 2 · 1) starts over at tick 0 — a new GO, nothing spent (inside the transaction; `go0` = the
  *  GO it had: another START in between = moved on) → { record, go, z } | null */

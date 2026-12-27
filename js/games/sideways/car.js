@@ -29,8 +29,15 @@ export function reader(buf) {
 
 /** a pile of primitives → ONE indexed geometry (position · normal · colour), moved by `off` */
 function pile() {
-  const pos = [], nor = [], col = [], idx = [];
+  const pos = [], nor = [], col = [], idx = [], hub = [];
   return {
+    /** another pile taken in, standing round its hub (THE WHEELS: `aHub` = the hub + 1) */
+    take(p, h) {
+      const base = pos.length / 3, q = p.raw; while (hub.length < base * 4) hub.push(0);
+      for (let v = 0; v < q.pos.length; v += 3) { pos.push(q.pos[v] + h[0], q.pos[v + 1] + h[1], q.pos[v + 2] + h[2]); hub.push(h[0], h[1], h[2], 1); }
+      for (const n of q.nor) nor.push(n); for (const c of q.col) col.push(c); for (const i of q.idx) idx.push(base + i);
+    },
+    raw: { pos, nor, col, idx },
     add(P, Nn, I, t, rgb) {
       const base = pos.length / 3;
       for (let v = 0; v < P.length; v += 3) { pos.push(P[v] + t[0], P[v + 1] + t[1], P[v + 2] + t[2]); nor.push(Nn[v], Nn[v + 1], Nn[v + 2]); col.push(rgb[0], rgb[1], rgb[2]); }
@@ -42,6 +49,7 @@ function pile() {
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
       g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
       g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+      if (hub.length) g.setAttribute('aHub', new THREE.BufferAttribute(new Float32Array(hub), 4));
       g.setIndex(pos.length / 3 > 65535 ? new THREE.BufferAttribute(new Uint32Array(idx), 1) : new THREE.BufferAttribute(new Uint16Array(idx), 1));
       g.computeBoundingSphere();
       return g;
@@ -51,13 +59,20 @@ function pile() {
 
 /** THE PODS, down: how far the group turns about its hinge (radians — the front drops into the hood's line) */
 export const POD_DOWN = -0.36;
-/** the pieces → the answer every car gives: { group, paint (the material), lampMat, wheels [4 meshes], radius (a wheel's, m), rear [[x, z] × 2]
+/** the pieces → the answer every car gives: { group, paint (the material), lampMat, spin (THE WHEELS' roll, radians — a uniform: they are one mesh with the body), radius (a wheel's, m), rear [[x, z] × 2]
  *  (the rear wheels on the ground, m, car space), head [[x, y, z] × 2], tail [[x, y, z] × 2], half [w, l] (m), tris, meshes,
  *  pods (the hinged group), podGlass (its glass mesh), glassMat } */
-function assemble({ paintG, restG, lampG, wheelG, hubs, radius, head, tail, half, tris, podG, glassG, hinge }) {
+function assemble({ paintG, restG, lampG, hubs, radius, head, tail, half, tris, podG, glassG, hinge }) {
   const group = new THREE.Group();
   const paint = new THREE.MeshLambertMaterial({ color: 0xff2fa0 });
-  const body = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // (U1 — THE WHEELS + THE BODY = ONE MESH: four wheels were four draws, eight by day; each vertex of a wheel turns round its own hub here)
+  const body = new THREE.MeshLambertMaterial({ vertexColors: true }), spin = { value: 0 };
+  body.onBeforeCompile = s => {
+    s.uniforms.uSpin = spin;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aHub; uniform float uSpin;\nvec3 rolled(vec3 p) { float c = cos(uSpin), s = sin(uSpin); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (aHub.w > 0.5) objectNormal = rolled(objectNormal);')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (aHub.w > 0.5) transformed = aHub.xyz + rolled(transformed - aHub.xyz);');
+  };
   const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true });
   const add = (g, m) => { const mesh = new THREE.Mesh(g, m); mesh.castShadow = true; mesh.frustumCulled = false; group.add(mesh); return mesh; };
   const meshes = [add(paintG, paint), add(restG, body)];
@@ -67,11 +82,10 @@ function assemble({ paintG, restG, lampG, wheelG, hubs, radius, head, tail, half
   pods.position.set(0, hinge[0], hinge[1]);
   const podPaint = new THREE.Mesh(podG, paint), podGlass = new THREE.Mesh(glassG, glassMat);
   podPaint.frustumCulled = false; podGlass.frustumCulled = false; pods.add(podPaint, podGlass); group.add(pods);
-  const wheels = wheelG.map((g, i) => { const w = add(g, body); w.position.set(hubs[i][0], hubs[i][1], hubs[i][2]); return w; });
   group.scale.setScalar(CAR_SCALE);
   const S = CAR_SCALE;
   return {
-    group, paint, lampMat, lamps, wheels, meshes: [...meshes, ...wheels], radius: radius * S, tris, pods, podGlass, glassMat,
+    group, paint, lampMat, lamps, spin, meshes, radius: radius * S, tris, pods, podGlass, glassMat,
     rear: [[hubs[2][0] * S, hubs[2][2] * S], [hubs[3][0] * S, hubs[3][2] * S]],
     head: head.map(p => p.map(v => v * S)), tail: tail.map(p => p.map(v => v * S)), half: [half[0] * S, half[1] * S],
   };
@@ -138,12 +152,13 @@ export async function loadCar(url = CAR_URL) {
   }
   // a lamp a side: the middle of that side's pieces
   const side = (list, s) => { const L = list.filter(p => p[0] * s > 0); return L.length ? [0, 1, 2].map(k => L.reduce((a, p) => a + p[k], 0) / L.length) : [s * 0.22, 0.25, 0]; };
+  const hubs = hubs0.map(h => [h[0] + off[0], h[1] + off[1], h[2] + off[2]]), tris = paintP.tris() + restP.tris() + lampP.tris() + podP.tris() + glassP.tris() + wheelP.reduce((a, p) => a + p.tris(), 0);
+  wheelP.forEach((p, i) => restP.take(p, hubs[i]));
   return assemble({
-    paintG: paintP.geo(), restG: restP.geo(), lampG: lampP.geo(), wheelG: wheelP.map(p => p.geo()), podG: podP.geo(), glassG: glassP.geo(), hinge,
-    hubs: hubs0.map(h => [h[0] + off[0], h[1] + off[1], h[2] + off[2]]), radius,
+    paintG: paintP.geo(), restG: restP.geo(), lampG: lampP.geo(), podG: podP.geo(), glassG: glassP.geo(), hinge, hubs, radius,
     head: [side(boxes.head, -1), side(boxes.head, 1)], tail: [side(boxes.tail, -1), side(boxes.tail, 1)],
     half: [(maxX - minX) / 2, (maxZ - minZ) / 2],
-    tris: paintP.tris() + restP.tris() + lampP.tris() + podP.tris() + glassP.tris() + wheelP.reduce((a, p) => a + p.tris(), 0),
+    tris,
   });
 }
 
@@ -165,10 +180,10 @@ export function boxCar() {
     put(lampP, new THREE.BoxGeometry(0.14, 0.05, 0.03), [s * W * 0.3, 0.2, L / 2], [1, 0.06, 0.03]);
   }
   const hubs = [[-W * 0.42, 0.105, -L * 0.3], [W * 0.42, 0.105, -L * 0.3], [-W * 0.42, 0.105, L * 0.3], [W * 0.42, 0.105, L * 0.3]];
-  const wheelG = hubs.map(() => { const p = pile(), g = new THREE.CylinderGeometry(0.105, 0.105, 0.07, 10); g.rotateZ(Math.PI / 2); put(p, g, [0, 0, 0], [0.015, 0.015, 0.02]); put(p, new THREE.BoxGeometry(0.075, 0.03, 0.15), [0, 0, 0], [0.5, 0.5, 0.55]); return p.geo(); });
+  for (const at of hubs) { const p = pile(), g = new THREE.CylinderGeometry(0.105, 0.105, 0.07, 10); g.rotateZ(Math.PI / 2); put(p, g, [0, 0, 0], [0.015, 0.015, 0.02]); put(p, new THREE.BoxGeometry(0.075, 0.03, 0.15), [0, 0, 0], [0.5, 0.5, 0.55]); restP.take(p, at); }
   return assemble({
-    paintG: paintP.geo(), restG: restP.geo(), lampG: lampP.geo(), wheelG, hubs, radius: 0.105, podG: podP.geo(), glassG: glassP.geo(), hinge,
+    paintG: paintP.geo(), restG: restP.geo(), lampG: lampP.geo(), hubs, radius: 0.105, podG: podP.geo(), glassG: glassP.geo(), hinge,
     head: [[-W * 0.32, hinge[0] + 0.025, hinge[1] - 0.17], [W * 0.32, hinge[0] + 0.025, hinge[1] - 0.17]], tail: [[-W * 0.3, 0.2, L / 2], [W * 0.3, 0.2, L / 2]], half: [W / 2, L / 2],
-    tris: paintP.tris() + restP.tris() + lampP.tris() + 4 * 32,
+    tris: paintP.tris() + restP.tris() + lampP.tris(),
   });
 }

@@ -144,7 +144,28 @@ export function step(K, C, inp, own = 0) {
 /** v13 — GOLD GEMS, one tick of car K at `al` (FP up the road), `lat`: every gem its centre CROSSED this tick (K.al → al) — within its box's
  *  half width + GEM.rCm of the gem's line = GRABBED (+1 to the score: K.gm · the tick K.gt · the gem K.gg). PURE + integers */
 const GEM_R = Math.floor((CAR_BOX[1] + GEM.rCm) * FP / 100);
+/** v15 — FAIR GEMS: the circle's radius · how far up / down the road a gem can be touched from (the box's corner + the circle + a bend's slack) */
+const GEM_T = Math.floor(GEM.touchCm * FP / 100), GEM_W = 6 * FP;
+/** v15 — does any part of the car's rules box (turned by its nose, where it stands) touch gem i's circle? In the WORLD, where both are drawn (a bend bends nothing) */
+function gemTouch(K, C, i) {
+  const g = C.gA[i], j = Math.floor(g / DS), m = j & MASK, f = g - j * DS, l = C.gL[i], hh = C.ph[m] + Math.floor(C.pc[m] * f / DS), s = sinA(hh), c = cosA(hh);
+  const dx = C.px[m] + ((f * s + l * c) >> SIN_SHIFT) - K.x, dy = C.py[m] + ((f * c - l * s) >> SIN_SHIFT) - K.y, S = sinA(K.h), Q = cosA(K.h);
+  let u = (dx * S + dy * Q) >> SIN_SHIFT, w = (dx * Q - dy * S) >> SIN_SHIFT;
+  u = (u < 0 ? 0 - u : u) - JPL; w = (w < 0 ? 0 - w : w) - JPW;
+  if (u < 0) u = 0;
+  if (w < 0) w = 0;
+  return u <= GEM_T && w <= GEM_T && u * u + w * w <= GEM_T * GEM_T;
+}
 function gemStep(K, C, al, lat) {
+  if (C.T.touch) {
+    while (K.gi < C.gN) {
+      const i = K.gi & (GEMS - 1), g = C.gA[i];
+      if (g > al + GEM_W) return;
+      if (gemTouch(K, C, i)) { K.gm++; K.gt = K.t; K.gg = K.gi; K.ct = K.t; } else if (g > al - GEM_W) return;
+      K.gi++;
+    }
+    return;
+  }
   while (K.gi < C.gN) {
     const i = K.gi & (GEMS - 1), g = C.gA[i];
     if (g > al) return;
@@ -219,7 +240,7 @@ export function jumpAhead(C, al, ahead) {
 }
 export const jumpNear = (C, al, ahead) => jumpAhead(C, al, ahead) >= 0;
 /** v13 — a gem car K has not crossed yet within `ahead` (FP) up the road (the bots' eyes: a human's hands go for it) */
-export function gemNear(C, K, ahead) { for (let g = K.gi; g < C.gN; g++) { const a = C.gA[g & (GEMS - 1)]; if (a > K.al + ahead) return false; if (a > K.al) return true; } return false; }
+export function gemNear(C, K, ahead) { const back = C.T.touch ? K.al - GEM_W : K.al; for (let g = K.gi; g < C.gN; g++) { const a = C.gA[g & (GEMS - 1)]; if (a > K.al + ahead) return false; if (a > back) return true; } return false; }
 
 // ---- A RUN: the car + its road + its log
 export function createRun() {

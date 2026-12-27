@@ -17,7 +17,7 @@ export const START_AT = 48;
 export const CEILING_TICKS = 30 * 60 * TICK_HZ;
 /** a run's log = its INPUT EVENTS, one whole number each: tick * 4 + the input from that tick on (never more than MAX_LOG: an event past it is … */
 export const MAX_LOG = 16384;
-export const LOG_V = 14;
+export const LOG_V = 15;
 export const IN_NONE = 0, IN_LEFT = 2, IN_RIGHT = 3;
 /** THE MATCH's CAP (P4B — the owner: 4:00 of driving; THE BELL · TIME'S UP): a match's run is played to this tick at the most */
 export const MATCH_CAP_TICKS = 4 * 60 * TICK_HZ;
@@ -212,6 +212,9 @@ export const TUNE = Object.freeze({
   late: 1,
   /** v13 — GOLD GEMS (1; 0 = v12 and older): the course lays a gem every few corners (GEM below), the step grabs it: +1 CORNER */
   gem: 1,
+  /** v15 — FAIR GEMS (1; 0 = v14 and older): a gem is a circle of GEM.touchCm — grabbed on the first tick ANY PART of your car touches it (0:
+   *  only the car's centre, as it crossed the gem's line) */
+  touch: 1,
   /** v13 — SMART TRAFFIC (1; 0 = v12 and older): a car may SIGNAL + CHANGE LANE, a SEMI may light its CAUTION lights + BRAKE (SMART below) ·
    *  v14 — BUSIER SMART TRAFFIC (2): the same moves + every fairness rule, their chances SMART14's */
   smart: 2,
@@ -224,8 +227,9 @@ export const TUNE = Object.freeze({
  *  MEANER CURVE II — no SEE LINE) · v6 = P4C's (its STAGES, the old traffic rules) · v5 = P4B's (its STAGES, no traffic, no straighten) · v4 =
  *  P4A's (v5 + THE STRAIGHTEN 20 · 55) — an old run is judged by its own table; any other name is refused ('rules'). Built here once (whole
  *  numbers only, as engine.js#tuneOf would) */
-const V13 = Object.freeze({ ...TUNE, smart: 1, v: 13 });   // (v14 = v13's road + SMART14's busier chances — docs/sideways.md "v14")
-const V12 = Object.freeze({ ...TUNE, stages: STAGES_V12, gem: 0, smart: 0, v: 12 });
+const V14 = Object.freeze({ ...TUNE, touch: 0, v: 14 });   // (v15 = v14's road, traffic + gem places, a fairer grab — docs/sideways.md "v15")
+const V13 = Object.freeze({ ...V14, smart: 1, v: 13 });   // (v14 = v13's road + SMART14's busier chances — docs/sideways.md "v14")
+const V12 = Object.freeze({ ...V14, stages: STAGES_V12, gem: 0, smart: 0, v: 12 });
 const V11 = Object.freeze({ ...V12, stages: STAGES_V11, late: 0, v: 11 });
 const V10 = Object.freeze({ ...V11, chase: 0, v: 10 });
 const V9 = Object.freeze({ ...V10, jump: 0, v: 9 });
@@ -233,7 +237,7 @@ const V8 = Object.freeze({ ...V9, stages: STAGES_V8, thumb: 0, v: 8 });
 const V7 = Object.freeze({ ...V8, line: 0, anchor: 0, v: 7 });
 const V6 = Object.freeze({ ...V7, stages: STAGES_V6, fair: 0, v: 6 });
 const V5 = Object.freeze({ ...V6, stages: STAGES_V5, traffic: 0, v: 5 });
-export const RULE_SETS = Object.freeze({ v14: TUNE, v13: V13, v12: V12, v11: V11, v10: V10, v9: V9, v8: V8, v7: V7, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
+export const RULE_SETS = Object.freeze({ v15: TUNE, v14: V14, v13: V13, v12: V12, v11: V11, v10: V10, v9: V9, v8: V8, v7: V7, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
 
 // TRAFFIC — every field's legend: docs/sideways.md "THE NUMBERS' LEGENDS (moved from tuning.js)"
 export const TRAFFIC = Object.freeze({ midFrom: 3, first: 180, horizon: 2700, swBase: 24, swLane: 54, exitCm: 1200, lag0: 30, lagPer: 36, lagMax: 300, corrCm: 80, nearCm: 140, trailCm: 240, maxCars: 32, slots: 4,
@@ -266,7 +270,7 @@ export const CHASE = Object.freeze({ from: 2, pct: 100, c0: 2, c1: 7, hairCm: 60
 // CHASE.kinds — every field's legend: docs/sideways.md "THE NUMBERS' LEGENDS (moved from tuning.js)"
 
 // GOLD GEMS — every field's legend: docs/sideways.md "THE NUMBERS' LEGENDS (moved from tuning.js)"
-export const GEM = Object.freeze({ every0: 5, every1: 9, start: 3, inPct: 55, nearCm: 50, tpct: 55, winCm: 6000, rCm: 35 });
+export const GEM = Object.freeze({ every0: 5, every1: 9, start: 3, inPct: 55, nearCm: 50, tpct: 55, winCm: 6000, rCm: 35, touchCm: 160 });
 /** the gems the course keeps (a ring — a few lie ahead at most: one every ~7 corners) */
 export const GEMS = 32;
 

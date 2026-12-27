@@ -525,7 +525,7 @@ RULES.sideways = {
     ]],
     ['HOW IT COUNTS', [
       'EVERY CORNER you clear COUNTS.',
-      'GOLD GEMS: drive through one = +1 CORNER.',
+      'GOLD GEMS: touch one = +1 CORNER.',
       'A clean, tight corner = PERFECT.',
       'PERFECTS + near misses = HOT STREAK (just for show).',
       'EACH BRIDGE: GEAR UP — faster.',

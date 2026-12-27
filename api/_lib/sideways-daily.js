@@ -149,7 +149,7 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
   if (resume) { const last = triesOf(rec).filter(x => Number.isFinite(x.e)).pop() || null; return { ended: 'gone', prior: null, last: last ? { i: last.i, c: last.c || 0, p: last.p || 0, ce: last.ce || 0, w: last.w || '' } : null, run: { left: leftOf(rec), tries: triesView(rec) } }; }
   let opened = null, refused = null;
   const tx = await recRef.transaction(cur => {
-    const r = openTry(cur, { uid, now: goNow(), startedAt, k });
+    const r = openTry(cur, { uid, now: goNow(), startedAt, day, k });
     if (r.refused) { refused = r.refused; opened = null; return undefined; }
     refused = null; opened = r;
     return r.record;

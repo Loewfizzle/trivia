@@ -374,7 +374,7 @@ test('THE CAR: the owner\'s file as it came + its exact credit; the Paint materi
   const car = code(`${SW}car.js`), view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`));
   assert.match(car, /else if \(pr\.name === 'Paint'\) paintP\.add\(/); assert.match(car, /const paint = new THREE\.MeshLambertMaterial\(\{ color: 0xff2fa0 \}\);/, 'hot pink by default');
   assert.match(lab, /const paint = LAB && \/\^\[0-9a-f\]\{6\}\$\/i\.test\(q\.get\('paint'\) \|\| ''\) \? `#\$\{q\.get\('paint'\)\}` : '#ff2fa0';/);
-  assert.match(view, /const roll = dspd \* dt \/ car\.radius;\s*for \(let i = 0; i < 4; i\+\+\) car\.wheels\[i\]\.rotation\.x -= roll;/, 'the wheels roll by the distance driven');
+  assert.match(view, /const roll = dspd \* dt \/ car\.radius;\s*car\.spin\.value = \(car\.spin\.value - roll\) % TAU;/, 'the wheels roll by the distance driven');
   assert.match(car, /const names = \['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'\];/);
   assert.match(lab, /car = LAB && q\.get\('car'\) === 'box' \? boxCar\(\) : await loadCar\(\);/); assert.match(lab, /catch \{ car = boxCar\(\); el\.dataset\.car = 'box'; \}/, 'a car that will not load = the box, never a dead page');
   // night: the lamps + their glows + the underglow; day: none of it, a real shadow

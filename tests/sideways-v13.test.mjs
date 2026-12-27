@@ -16,7 +16,7 @@ const cm = v => Math.floor(v * FP / 100), PL = cm(CAR_BOX[0]), KL = KINDS.map(k 
 const at = (from, rs = 'v13') => Object.freeze({ ...RULE_SETS[rs], from });
 
 test('v13 — THE TABLE: GOLD GEMS + SMART TRAFFIC on v12\'s road; v12 and every older set lay none', () => {
-  assert.equal(LOG_V, 14); assert.equal(TUNE.v, 13); assert.equal(TUNE.gem, 1); assert.equal(TUNE.smart, 1);
+  assert.equal(LOG_V, 15); assert.equal(TUNE.v, 13); assert.equal(TUNE.gem, 1); assert.equal(TUNE.smart, 1);
   for (const v of ['v12', 'v11', 'v10', 'v9', 'v8', 'v7', 'v6', 'v5', 'v4']) { assert.equal(RULE_SETS[v].gem, 0, `${v}: no gems`); assert.equal(RULE_SETS[v].smart, 0, `${v}: no smart traffic`); }
   // (v13 — THE LATE ROAD: v12's rows; from stage 10 the traffic gap × 90 % — the corners, the speeds, the deck all v12's)
   for (let i = 0; i < TUNE.stages.length; i++) for (let c = 0; c < 16; c++) assert.equal(TUNE.stages[i][c], c === 12 && i >= 9 ? Math.floor(RULE_SETS.v12.stages[i][c] * 90 / 100) : RULE_SETS.v12.stages[i][c], `v13's row ${i + 1}: v12's — from stage 10 its traffic gap × 90 %`);

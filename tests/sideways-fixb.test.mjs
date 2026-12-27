@@ -68,7 +68,7 @@ test('S13 · S15 · S14 · THE SOLO STING', () => {
   assert.match(blk, /JUMPS: hit the RAMP to fly the gap\. Miss = OUT\./, '7A — v10: the line of the jump');
   const pics = help.slice(help.indexOf('RULES.sideways.pics = ['), help.indexOf('// HIGH RISE — THE GO-LIVE'));
   assert.equal((pics.match(/svg\('/g) || []).length, 20, 'one drawing a line');
-  assert.match(blk, /GOLD GEMS: drive through one = \+1 CORNER\./, 'v13: the gems'); assert.match(blk, /BLINKERS: that car is changing lanes!/, 'v13: the lane change'); assert.match(blk, /FLASHING AMBER is about to BRAKE/, 'v13: the brake');
+  assert.match(blk, /GOLD GEMS: touch one = \+1 CORNER\./, 'v13: the gems'); assert.match(blk, /BLINKERS: that car is changing lanes!/, 'v13: the lane change'); assert.match(blk, /FLASHING AMBER is about to BRAKE/, 'v13: the brake');
   assert.match(read('js/games/metas.js'), /OWN_VICTORY_SOUND: false, SOLO_STING: false, ACCENT: '#7614f5'/);
   assert.match(read('js/ui/final.js'), /const quiet = solo && !!mod && mod\.SOLO_STING === false;\n    if \(!\(mod && mod\.OWN_VICTORY_SOUND\) && !quiet\) pgSfx\('victory'\);/);
 });

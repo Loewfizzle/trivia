@@ -986,13 +986,20 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   // THE COVER (docs/sideways.md "THE SCORE UP TOP"): the deck ahead behind the score's box this frame? Slices as quads vs the box (separating
   // axes), the box's foot lowered by a car's height. Nothing allocated. COV[0] = 1 | 0
   const LASTD = new Float64Array(1), COV = new Float64Array(1), COV_AHEAD = 230, COV_STEP = 4, COV_PAD = 4, COV_CAR_H = 3.4;
-  const QX = new Float64Array(4), QY = new Float64Array(4), RX = new Float64Array(4), RY = new Float64Array(4);
+  const QX = new Float64Array(5), QY = new Float64Array(5), RX = new Float64Array(4), RY = new Float64Array(4);
   function coverFrame(didx) { COV[0] = SBOX[0] < 0 ? 0 : coverOf(didx, SBOX[0], SBOX[1], SBOX[2], SBOX[3]); }
-  function onPic(x, y, z, q) { V.set(x, y, z).project(cam); if (V.z >= 1) return false; QX[q] = (V.x + 1) / 2 * w; QY[q] = (1 - V.y) / 2 * h; return true; }
+  // (U1 — the camera's whole matrix once a frame, the point through PT: a decimal handed to a call is boxed — 700 a frame, 6 KB of garbage, the heap's biggest filler)
+  const VP = new Float64Array(16), PT = new Float64Array(3), LS = new Float64Array(5), AX = new Float64Array(2);   // (LS: the slice before — its two corners + its lift · AX: the axis)
+  function camNow() { const p = cam.projectionMatrix.elements, m = cam.matrixWorldInverse.elements; for (let c = 0; c < 16; c += 4) for (let i = 0; i < 4; i++) VP[c + i] = p[i] * m[c] + p[i + 4] * m[c + 1] + p[i + 8] * m[c + 2] + p[i + 12] * m[c + 3]; }
+  function onPic(q) {
+    const x = PT[0], y = PT[1], z = PT[2], k = 1 / (VP[3] * x + VP[7] * y + VP[11] * z + VP[15]);
+    if ((VP[2] * x + VP[6] * y + VP[10] * z + VP[14]) * k >= 1) return false;
+    QX[q] = ((VP[0] * x + VP[4] * y + VP[8] * z + VP[12]) * k + 1) / 2 * w; QY[q] = (1 - (VP[1] * x + VP[5] * y + VP[9] * z + VP[13]) * k) / 2 * h; return true;
+  }
   function sliceHits() {
     for (let i = 0; i < 6; i++) {
-      let nx, ny;
-      if (i === 0) { nx = 1; ny = 0; } else if (i === 1) { nx = 0; ny = 1; } else { const p = i - 2, q = (p + 1) & 3; nx = QY[q] - QY[p]; ny = QX[p] - QX[q]; }
+      if (i < 2) { AX[0] = 1 - i; AX[1] = i; } else { const p = i - 2, q = (p + 1) & 3; AX[0] = QY[q] - QY[p]; AX[1] = QX[p] - QX[q]; }
+      const nx = AX[0], ny = AX[1];
       let q0 = 1e18, q1 = -1e18, r0 = 1e18, r1 = -1e18;
       for (let k = 0; k < 4; k++) { const dq = QX[k] * nx + QY[k] * ny, dr = RX[k] * nx + RY[k] * ny; if (dq < q0) q0 = dq; if (dq > q1) q1 = dq; if (dr < r0) r0 = dr; if (dr > r1) r1 = dr; }
       if (q1 < r0 || r1 < q0) return false;
@@ -1001,22 +1008,27 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   }
   function coverOf(didx, l, t, r, b) {
     if (!C) return 0;
+    RX[0] = l - COV_PAD; RY[0] = t - COV_PAD; RX[1] = r + COV_PAD; RY[1] = t - COV_PAD; RX[2] = r + COV_PAD; RX[3] = l - COV_PAD;
+    const foot = b + COV_PAD;
+    camNow();
     const end = didx + COV_AHEAD / STEP_M;
-    let lx = 0, ly = 0, rx0 = 0, ry0 = 0, lift = 0, have = false;
+    let have = false;
     for (let k = didx; k <= end; k += COV_STEP) {
       if (k >= C.n) break;
       sample(k);
       const ax = Math.cos(SM[2]), az = Math.sin(SM[2]), e = SM[3] + SHOULDER;   // (the deck a car can be on: the lanes + the shoulder, never the wall)
-      if (!onPic(SM[0] + ax * e, 0, SM[1] + az * e, 2) || !onPic(SM[0] - ax * e, 0, SM[1] - az * e, 3)) { have = false; continue; }
-      const my = (QY[2] + QY[3]) / 2, cx2 = QX[2], cy2 = QY[2], cx3 = QX[3], cy3 = QY[3];
-      V.set(SM[0], COV_CAR_H, SM[1]).project(cam);
-      const up = V.z < 1 ? Math.max(0, my - (1 - V.y) / 2 * h) : 0, raise = up > lift ? up : lift;
+      PT[1] = 0; PT[0] = SM[0] + ax * e; PT[2] = SM[1] + az * e;
+      if (!onPic(2)) { have = false; continue; }
+      PT[0] = SM[0] - ax * e; PT[2] = SM[1] - az * e;
+      if (!onPic(3)) { have = false; continue; }
+      PT[0] = SM[0]; PT[1] = COV_CAR_H; PT[2] = SM[1]; QY[4] = 1e9;
+      onPic(4);
+      const up = Math.max(0.0, (QY[2] + QY[3]) / 2 - QY[4]);
       if (have) {
-        QX[0] = lx; QY[0] = ly; QX[1] = rx0; QY[1] = ry0;
-        RX[0] = l - COV_PAD; RY[0] = t - COV_PAD; RX[1] = r + COV_PAD; RY[1] = t - COV_PAD; RX[2] = r + COV_PAD; RY[2] = b + COV_PAD + raise; RX[3] = l - COV_PAD; RY[3] = b + COV_PAD + raise;
+        QX[0] = LS[0]; QY[0] = LS[1]; QX[1] = LS[2]; QY[1] = LS[3]; RY[2] = foot + Math.max(up, LS[4]); RY[3] = RY[2];
         if (sliceHits()) return 1;
       }
-      lx = cx3; ly = cy3; rx0 = cx2; ry0 = cy2; lift = up; have = true;
+      LS[0] = QX[3]; LS[1] = QY[3]; LS[2] = QX[2]; LS[3] = QY[2]; LS[4] = up; have = true;
     }
     return 0;
   }
@@ -1936,14 +1948,16 @@ void main() {
       // … the night's shadow under it (the day's is the sun's own): on the deck, smaller + fainter as it climbs — gone over the gap (it falls away)
       { const up = jy > 0.05 && dout < 0.5 && night, overGap = C && C.pj[didx & MASK] === 2;
         blobU.uA.value = up && !overGap ? 0.55 * Math.max(0, 1 - jy / 3.6) : 0;
-        blob.position.set(up ? cx : 0, up ? 0.05 : -5000, up ? cz : 0); blob.rotation.set(0, -dh, 0); const bs = 1 + jy * 0.12; blob.scale.set(3.2 * bs, 1, 5.6 * bs); }
+        blob.position.set(up ? cx : 0, up ? 0.05 : -5000, up ? cz : 0); blob.rotation.set(0, -dh, 0); const bs = 1 + jy * 0.12; blob.scale.set(3.2 * bs, 1, 5.6 * bs);
+        // (U1 — NO DRAW THAT SHOWS NOTHING: in a run the shadow is drawn only in the air, a jump's pieces only while one is placed; the opening draws them all: compiled)
+        const run = d[DRAWN.run] === 1, jp0 = !run || JP[0] >= 0; blob.material.visible = !run || up; ramp.material.visible = jp0; rampGlow.material.visible = jp0; arrows.material.visible = jp0; arrowsGlow.material.visible = jp0; edgeM.visible = jp0; }
       // THE POP-UP HEADLIGHTS: the pods turn on their hinge (down … up); the glass, its glow, the flares + the pools take the lights' own factor
       const headK = night ? FN[FXN.head] : 0;
       car.pods.rotation.x = (1 - FN[FXN.pods]) * POD_DOWN;
       car.glassMat.color.setScalar(night ? 0.16 + 0.84 * Math.min(1, headK) : 0.62); glassGlowM.color.setScalar(Math.min(1.7, headK));
       glowHeadK.value = headK; roadU.uHead.value.copy(HEAD_GLOSS).multiplyScalar(Math.min(1.4, headK));
       const roll = dspd * dt / car.radius;
-      for (let i = 0; i < 4; i++) car.wheels[i].rotation.x -= roll;
+      car.spin.value = (car.spin.value - roll) % TAU;
       // the camera: ahead of the car up the screen, leaning to where the road goes (the sample ~26 m on), eased
       // (P6 — FAIR TRAFFIC: past 32 m/s — v7's faster stages — the lean looks further up the road + reaches further, so a car coming round a
       //  sharp curve is on the picture sooner; at the old speeds the camera is exactly P5B's)

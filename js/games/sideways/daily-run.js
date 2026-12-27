@@ -112,7 +112,8 @@ export function createView() {
     take(r, true);
     state = 'live'; line('');
     if (document.visibilityState === 'hidden') setTimeout(() => S && S.hold(), 0);
-    return held ? { seed: r.run.seed, t0: perfOf(r.run.t0), adopt: { ev: r.run.ev || [], holds: r.run.holds || [], at: r.run.T } } : { seed: r.run.seed, t0: perfOf(r.run.t0), note: '' };
+    const rs = r.run.rs;   // (the day's rule set, as the server wrote it on the try: the stage drives it, the judge replays it)
+    return held ? { seed: r.run.seed, rs, t0: perfOf(r.run.t0), adopt: { ev: r.run.ev || [], holds: r.run.holds || [], at: r.run.T } } : { seed: r.run.seed, rs, t0: perfOf(r.run.t0), note: '' };
   }
   /** a way back on THIS page (the stage's PAUSED · 3 · 2 · 1 asks it): the last chunk lands, START stamps it → this page's clock at the stamp;
    *  the server's run differs from this page's → adopted (the stage counts to its leg itself: 0 back) · the try over → −1 + its end card */

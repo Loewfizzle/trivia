@@ -18,7 +18,7 @@ import { makeClock } from '../kit/proof-clock.js';
 export const RULES = `v${LOG_V}`;
 /** the rule sets whose runs RANK on `sideways-v7` (P6B: v8 + v7 · FIX A: v9 only — a phone can't name an older, easier road to rank); any
  *  other set is paid, never ranked (api/_lib/sideways.js#serverRow's `old`) */
-export const RANKED = Object.freeze(['v14']);   // (THE OLD BOARD BACK — Dec 18: v14 ALONE ranks NEW runs, on `sideways-v13` again (v13's rows stay ranked as they were; a NEW v13 node is judged by its own, paid, never ranked — as v13 treated v12))   // (v14's line: v14 ALONE ranks, on ONE FRESH BOARD `sideways-v14`)   // (v13 — GOLD GEMS + SMART TRAFFIC: v13 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v13`) — a v12 / v11 … node is judged by its own table, paid, never ranked)
+export const RANKED = Object.freeze(['v14', 'v15']);   // (U1 — FAIR GEMS: v15 drives v14's road, only a gem's reach differs: ONE board, every row kept)   // (THE OLD BOARD BACK — Dec 18: v14 ALONE ranks NEW runs, on `sideways-v13` again (v13's rows stay ranked as they were; a NEW v13 node is judged by its own, paid, never ranked — as v13 treated v12))   // (v14's line: v14 ALONE ranks, on ONE FRESH BOARD `sideways-v14`)   // (v13 — GOLD GEMS + SMART TRAFFIC: v13 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v13`) — a v12 / v11 … node is judged by its own table, paid, never ranked)
 // (THE LATE GAME's line:)   // (THE LATE GAME: v12 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v12`) — a v11 / v10 … node is judged by its own table, paid, never ranked)
 // (7B's line:)   // (7B — THE COP CHASE: v11 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v11`) — a v10 / v9 … node is judged by its own table, paid, never ranked)
 // (7A's line:)   // (7A — JUMPS: v10 ALONE ranks — a v9 node is judged by its own table, paid, never ranked; the board is NOT reset: 7B ends with ONE fresh board)
@@ -29,7 +29,7 @@ export const RULES_OK = rs => typeof rs === 'string' && Object.prototype.hasOwnP
  *  (an easier road: never a match's); a phone still on P4B's deploy in a v6 match is refused 'rules' (it drives, it is not ranked).
  *  P6: v7 ONLY (the fresh board's rule set — v6 is P4C's road: a phone still on the old deploy is refused 'rules' in a v7 match).
  *  P6B: v8 ONLY (every phone of a match on THE SEE LINE — a phone still on P6's deploy is refused 'rules' in a v8 match) */
-export const MATCH_RULES = Object.freeze(['v14']);   // (v14 ONLY — a phone still on v13's deploy is refused 'rules' in a v14 match)   // (v13 ONLY — a phone still on THE LATE GAME's deploy is refused 'rules' in a v13 match)
+export const MATCH_RULES = Object.freeze(['v14', 'v15']);   // (U1: they DRIVE identically — a match judges both names by its OWN set, the first GO's: judgeNode)   // (v14 ONLY — a phone still on v13's deploy is refused 'rules' in a v14 match)   // (v13 ONLY — a phone still on THE LATE GAME's deploy is refused 'rules' in a v13 match)
 // (THE LATE GAME's line:)   // (THE LATE GAME: v12 ONLY — a phone still on 7B's deploy is refused 'rules' in a v12 match)
 // (7B's line:)   // (7B: v11 ONLY — a phone still on 7A's deploy is refused 'rules' in a v11 match)
 // (7A's line:)   // (7A: v10 ONLY — a phone still on FIX B's deploy is refused 'rules' in a v10 match)
@@ -216,7 +216,7 @@ export function thumbPeak(events) {
 export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = null, holds = HOLDS_MAX } = {}) {   // (THE SIDEWAYS DAILY A: `holds` — a daily try's 3 + THE ROOM WINS' 3)
   if (!node || typeof node !== 'object' || !(Number(node.go) > 0)) return { ok: false, why: 'no go' };
   // (P4B — THE RULE SETS: the node's own `rs` (none = this deploy's), judged by ITS table; a MATCH's nodes must all name the match's)
-  const rs = node.rs == null ? RULES : node.rs, match = mode === 'match';
+  const own = node.rs == null ? RULES : node.rs, match = mode === 'match', rs = match && MATCH_RULES_OK(rules) && MATCH_RULES_OK(own) ? rules : own;
   if (!RULES_OK(rs) || (rules != null && rs !== rules)) return { ok: false, why: 'rules' };
   if (overChunkCeiling(node, CHUNKS_PER_SEC)) return { ok: false, why: 'too many chunks' };
   { const over = writeBound(node.c); if (over) return { ok: false, why: over }; }   // (THE HOLD + THE CAP — D6: past THE CAP before anything is joined)

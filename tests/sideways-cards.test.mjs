@@ -1,5 +1,5 @@
 // SIDEWAYS — THE CARDS (THE CARDS PASS, Dec 18 — docs/sideways.md "THE CARDS"; the owner's picks: docs/games/plan.md): GOLD RUSH (rare, 8 gems
-// in one run) · SHAKEDOWN (epic, 2 cops wrecked in one run) · END OF THE LINE (legendary, THE TUNNEL CITY — stage 21). Earned ONLY from the
+// in one run) · SHAKEDOWN (epic, 2 cops wrecked in one run) · END OF THE LINE (legendary, THE TUNNEL CITY — stage 16 since U1). Earned ONLY from the
 // feat words of the SERVER's replay of a v13 run (js/games/sideways/feats.js → the row's `ft` → core/match-report.js → the flags
 // `sideways-<word>` → api/_lib/catalog.js's achievements → the cards) — solo, a match, a daily try; the client never writes a card. Their art =
 // FREEFALL's pipeline (js/fx/sw-specs.js = css/vault.css; assets/vault/sw/*.webp baked by scripts/build-sideways-cards.mjs).
@@ -12,6 +12,7 @@ import { FEATS, FEAT_WORDS, featsOf, featWords } from '../js/games/sideways/feat
 import { replay } from '../js/games/sideways/engine.js';
 import { RULE_SETS, TICK_HZ } from '../js/games/sideways/tuning.js';
 import { seedOf } from '../js/games/sideways/logic.js';
+import { TUNNEL_FROM } from '../js/games/sideways/districts.js';
 import { finalCount, packRange, START_LEAD_MS, judgeNode } from '../js/games/sideways/proof.js';
 import { judgeTry } from '../js/games/sideways/daily.js';
 import { sidewaysSolo, sidewaysMatch, serverRow, withFeats } from '../api/_lib/sideways.js';
@@ -47,12 +48,13 @@ function judged(k) {
   return { row: out.game.results.u1, v: out.v, game: out.game };
 }
 
-test('THE FEATS (PURE): 8 gems · 2 wrecks · road stage 20 (THE TUNNEL CITY, shown 21) — on a v13 judge\'s answer only; the words read back only when known', () => {
-  assert.deepEqual(FEATS, { goldrush: 8, shakedown: 2, endofline: 20 });
+test('THE FEATS (PURE): 8 gems · 2 wrecks · road stage 15 (THE TUNNEL CITY, shown 16) — on a v13 judge\'s answer only; the words read back only when known', () => {
+  assert.deepEqual(FEATS, { goldrush: 8, shakedown: 2, endofline: 15 });
+  assert.equal(FEATS.endofline, TUNNEL_FROM, 'a plain number (the server reads feats.js without an import) held to the zones\' ONE table');
   assert.deepEqual(FEAT_WORDS, ['goldrush', 'shakedown', 'endofline']);
   const v = (o = {}) => ({ ok: true, rules: 'v13', gems: 0, wrecks: 0, stage: 0, ...o });
-  assert.equal(featsOf(v({ gems: 8, wrecks: 2, stage: 20 })), 'goldrush shakedown endofline');
-  assert.equal(featsOf(v({ gems: 7, wrecks: 1, stage: 19 })), '', 'one short of every line = nothing');
+  assert.equal(featsOf(v({ gems: 8, wrecks: 2, stage: 15 })), 'goldrush shakedown endofline');
+  assert.equal(featsOf(v({ gems: 7, wrecks: 1, stage: 14 })), '', 'one short of every line = nothing');
   assert.equal(featsOf(v({ gems: 12 })), 'goldrush');
   assert.equal(featsOf(v({ wrecks: 3 })), 'shakedown');
   assert.equal(featsOf(v({ stage: 72 })), 'endofline');
@@ -75,14 +77,14 @@ test('THE JUDGE carries the run\'s gems + cops wrecked (proof.js#judgeNode — t
   assert.ok(v.gems >= 8);
 });
 
-test('THE REAL RUNS (the fixture — real bot runs, real solo seeds): each card\'s line EARNS it on the SERVER\'s path, one short of it never does (7 gems · 1 cop · stage 20)', () => {
-  const want = { 'gems-8': 'goldrush', 'wrecks-2': 'shakedown', 'stage-20': 'endofline' };
+test('THE REAL RUNS (the fixture — real bot runs, real solo seeds): each card\'s line EARNS it on the SERVER\'s path, one short of it never does (7 gems · 1 cop · stage 15)', () => {
+  const want = { 'gems-8': 'goldrush', 'wrecks-2': 'shakedown', 'stage-15': 'endofline' };
   for (const [k, word] of Object.entries(want)) {
     const { row, v } = judged(k);
     assert.ok(v.ok && !row.bad, `${k}: judged (${v.why || ''})`);
     assert.ok(featWords(row.ft).includes(word), `${k}: the row carries ${word} (ft "${row.ft || ''}" — gems ${v.gems} · wrecks ${v.wrecks} · stage ${v.stage})`);
   }
-  const miss = { 'gems-7': ['goldrush', v => v.gems === 7], 'wrecks-1': ['shakedown', v => v.wrecks === 1], 'stage-19': ['endofline', v => v.stage === 19] };
+  const miss = { 'gems-7': ['goldrush', v => v.gems === 7], 'wrecks-1': ['shakedown', v => v.wrecks === 1], 'stage-14': ['endofline', v => v.stage === 14] };
   for (const [k, [word, exact]] of Object.entries(miss)) {
     const { row, v } = judged(k);
     assert.ok(v.ok && exact(v), `${k}: the run stops exactly one short (gems ${v.gems} · wrecks ${v.wrecks} · stage ${v.stage})`);
@@ -99,8 +101,8 @@ test('SOLO: the server\'s row → the flags → the cards (matchStep — the cou
   for (const w of featWords(game.results.u1.ft)) assert.equal(res.next.pa.gf[`sideways-${w}`], 1, `the flag sideways-${w}`);
   assert.ok(res.next.it['card-goldrush'] && res.next.ac['gold-rush'] && res.items.includes('card-goldrush'), 'GOLD RUSH awarded by the step (its id in the outcome\'s items)');
   // the ACE's run is a script (the bot): THE SIGNATURE holds it — its row's feats wait in the held row (`ff`) for the owner's RELEASE, never on a board
-  const ace = judged('stage-20'), aex = extractMatch(ace.game), ah = aex.rejected.find(r => r.v === 'held');
-  assert.ok(ace.row.sg === 1 && ah && ah.ff === 'endofline' && !(aex.rows.u1 && aex.rows.u1.f), `the held ace keeps END OF THE LINE for the RELEASE (${JSON.stringify(ah)})`);
+  const ace = judged('stage-15'), aex = extractMatch(ace.game), ah = aex.rejected.find(r => r.v === 'held');
+  assert.ok(ace.row.sg === 1 && ah && ah.ff === ace.row.ft && ah.ff.split(' ').includes('endofline') && !(aex.rows.u1 && aex.rows.u1.f), `the held ace keeps END OF THE LINE for the RELEASE (${JSON.stringify(ah)})`);
   // the just-miss runs: none of their own card
   const g7 = judged('gems-7').game, r7 = matchStep(null, { key: 'k2', gid: 'sideways', row: extractMatch(g7).rows.u1, n: 1, now: FX.go + 3_600_000, at: FX.go + 3_600_000, gap: 0 });
   assert.ok(!r7.next.it['card-goldrush'], '7 gems: no GOLD RUSH');

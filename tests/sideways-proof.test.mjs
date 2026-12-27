@@ -248,7 +248,7 @@ test('THE LINES + THE SHARE CARD\'s words: WOULD COUNT; the card from public num
 });
 
 test('P6 — A FRESH BOARD: a run on the RANKED set ranks on `sideways-v13`; a run the judge replayed on an older set is paid, never ranked · FIX A (S10): ONLY v9 ranks — v8 + v7 are paid, never ranked (the board is NOT reset)', () => {
-  assert.equal(RULES, 'v14'); assert.deepEqual([...RANKED], ['v14']);
+  assert.equal(RULES, 'v15'); assert.deepEqual([...RANKED], ['v14', 'v15']);
   { const v12o = serverRow({ ok: true, rules: 'v12', corners: 33, perfects: 4, outTick: 2100, cause: 'cop', distance: 950, stage: 2 }); assert.equal(v12o.old, 'v12', 'v13: a v12 run is OLD — paid, never ranked (ONE FRESH BOARD)'); }
   { const v11o = serverRow({ ok: true, rules: 'v11', corners: 33, perfects: 4, outTick: 2100, cause: 'cop', distance: 950, stage: 2 }); assert.equal(v11o.old, 'v11', 'THE LATE GAME: a v11 run is OLD — paid, never ranked (ONE FRESH BOARD)'); }
   { const v10o = serverRow({ ok: true, rules: 'v10', corners: 33, perfects: 4, outTick: 2100, cause: 'jump', distance: 950, stage: 2 }); assert.equal(v10o.old, 'v10', '7B: a v10 run is OLD — paid, never ranked (ONE FRESH BOARD)'); }
