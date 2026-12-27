@@ -24,6 +24,12 @@ concurrency:
   group: tests-${{ github.ref }}-${{ (github.event_name != 'push' || contains(github.event.head_commit.message, '[ci]') || contains(join(github.event.commits.*.message, ' '), '[ci]') || contains(github.event.head_commit.message, '[harbor]') || contains(join(github.event.commits.*.message, ' '), '[harbor]')) && 'full' || 'skip' }}
   cancel-in-progress: true
 
+# (THE CLOUD's RED, Dec 26: a job's checkout hung for 20 minutes on a dead line to GitHub, until the job's own limit cancelled it. git gives up on a
+#  line that sends nothing for a minute; actions/checkout then asks again by itself, up to 3 times.)
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 permissions:
   contents: read
 

@@ -1,6 +1,7 @@
 // CITY 2.0 — THE HARBOR end to end: the `windows` cloud job's groups (windows, snow, doors, blackout) — tests/integration/harbor-jobs.mjs#CI_JOBS.
 // Registered with G() in their original order; run through ../e2e-harbor.mjs (JOB=windows, or ONLY=<groups>). Shared helpers: ./kit.mjs.
 // ADDING A GROUP: G('name', …) in its job's file (harbor-e2e/<job>.mjs) + the name in ../harbor-jobs.mjs (CI_JOBS).
+import { readFileSync } from 'node:fs';
 import { OUT, SHOTS, t0, sleep, ok, okF, okT, GR, open, ev, waitFor, tap, harborUp, G, settled, errors, log } from './kit.mjs';
 // (PERF-B: how many of the windows group's pages run at once — WIN_POOL=1 = the old serial order)
 const WIN_POOL = Math.max(1, +(process.env.WIN_POOL || 3));
@@ -669,33 +670,51 @@ G('snow', async () => {
 // iPhone's DPR: the door's box read back each frame, the pixels changed since the last one counted. At the latch (the frames round k → 0)
 // nothing may jump beyond what was already moving there (people passing in front): never more than the frames before + a small margin.
 // (Before 9d the live leaf was a plain amber board that turned into the baked door at k = 0 — thousands of pixels in one frame.)
+// (THE CLOUD's RED, Dec 26 — "at the latch ≤ 343 pixels", the frames round it 96: the count was the GUEST walking off in front of the shop
+// door, on the real clock. One late frame = twice his step; the same jump comes with the door long shut + no leaf drawn at all. So: the
+// live city still has to swing the door open + shut for a guest; then the SAME drawn door is shut once more on the closer's own curve, one
+// 60th of a second a drawn frame, with nobody painted in front of it — what changes is the door, however slow the machine.)
+const DOOR_HOOK = u => {
+  if (!/\/js\/screens\/harbor\/people\.js/.test(u)) return null;
+  let s = readFileSync(new URL('../../../js/screens/harbor/people.js', import.meta.url), 'utf8');
+  for (const [from, to] of [['  function draw(c, pass, env) {\n', "  globalThis.__doorHook = true;\n  function draw(c, pass, env) {\n    if (globalThis.__door && pass === 'near') return;\n"],
+    ['    doors: () => ({ ...(now.doors', '    doors: () => globalThis.__door || ({ ...(now.doors']]) {
+    if (s.split(from).length !== 2) throw new Error(`doors: people.js no longer holds "${from.trim()}" once — the test's hook needs its new line`);
+    s = s.split(from).join(to);
+  }
+  return { status: 200, contentType: 'text/javascript; charset=utf-8', body: s };
+};
+DOOR_HOOK('/js/screens/harbor/people.js');   // (a changed line fails here, by name — an intercept that throws is only "the server")
 G('doors', async () => {
   for (const L of [{ id: 'side', when: '2026-10-21T22:00' }, { id: 'shop', when: '2026-10-21T13:00' }]) {
-    const P = await open({ slot: `dr${L.id}`, qs: `when=${L.when}&wx=clear&force=doors,no-planes${GR}`, view: [402, 874], dpr: 3 });
+    const P = await open({ slot: `dr${L.id}`, qs: `when=${L.when}&wx=clear&force=doors,no-planes&nobundle${GR}`, view: [402, 874], dpr: 3, intercept: DOOR_HOOK });
     await harborUp(P.page);
-    await ev(P.page, `(() => {
-      const sp = window.__district.harbor().speakeasy, cv = document.querySelector('canvas'), x = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-      const R = window.__dr = { rows: [], rect: null, prev: null, s: cv.width / cv.clientWidth };
-      const tick = () => { if (!window.__dr) return; requestAnimationFrame(tick);
-        const d = sp.doors(), k = d['${L.id}'], r = d.rects['${L.id}'];
-        if (r && !R.rect) { R.rect = { x: Math.floor((r.x - 4) * R.s), y: Math.floor((r.y - 4) * R.s), w: Math.ceil((r.w + 8) * R.s), h: Math.ceil((r.h + 8) * R.s) }; x.canvas.width = R.rect.w; x.canvas.height = R.rect.h; }
-        if (!R.rect) return;
-        x.clearRect(0, 0, R.rect.w, R.rect.h); x.drawImage(cv, R.rect.x, R.rect.y, R.rect.w, R.rect.h, 0, 0, R.rect.w, R.rect.h);
-        const px = x.getImageData(0, 0, R.rect.w, R.rect.h).data; let n = 0;
-        if (R.prev) for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i] - R.prev[i]) + Math.abs(px[i + 1] - R.prev[i + 1]) + Math.abs(px[i + 2] - R.prev[i + 2]) > 40) n++;
-        R.prev = px; R.rows.push([k, n]); };
+    if (!await ev(P.page, 'globalThis.__doorHook === true')) throw new Error('doors: the page did not load the hooked people.js');
+    // 1. THE LIVE CITY: a guest swings it open, it shuts behind them (only a close watched from its swing: the doorman's hold may be under way)
+    await ev(P.page, `(() => { const sp = window.__district.harbor().speakeasy, W = window.__dw = { shut0: false, swung: 0, closes: 0 };
+      const tick = () => { if (!window.__dw) return; requestAnimationFrame(tick); const k = sp.doors()['${L.id}'];
+        if (k === 0) { if (W.shut0 && W.swung >= 5) W.closes++; W.shut0 = true; if (W.closes < 1) W.swung = 0; } else if (W.shut0 && k > 0.3) W.swung++; };
       requestAnimationFrame(tick); })()`);
-    await waitFor(P.page, `(() => { const r = window.__dr.rows; let n = 0; for (let i = 30; i < r.length; i++) if (r[i - 1][0] > 0 && r[i][0] === 0) n++; return n >= 1 && r.length > 0 && r[r.length - 1][0] === 0 && r.slice(-12).every(q => q[0] === 0); })()`, `${L.id}: a door swung shut`, 60000);
-    const rows = await ev(P.page, '(() => { const r = window.__dr.rows; window.__dr = null; return r; })()');
-    // (C4b: only a close watched from its swing — the doorman's hold may be under way when the page opens: the first 30 frames skipped)
-    const ends = []; for (let i = 30; i < rows.length; i++) if (rows[i - 1][0] > 0 && rows[i][0] === 0) ends.push(i);
-    // (the baseline: what moves there anyway — the frames before the latch AND after it (a guest walking off in front of the shop door
-    // keeps changing ~100 px a frame on its own); a snap is a one-frame spike far above both)
+    await waitFor(P.page, 'window.__dw.closes >= 1', `${L.id}: a guest's door swung shut`, 90000);
+    const live = await ev(P.page, '(() => { const w = window.__dw; window.__dw = null; return w; })()');
+    // 2. THE LATCH, the door alone: every step waits for the city to have drawn it
+    const rows = await ev(P.page, `(async () => {
+      const { doorOpenK, DOOR } = await import('/js/core/harbor-people.js');
+      const sp = window.__district.harbor().speakeasy, cv = document.querySelector('canvas'), x = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), s = cv.width / cv.clientWidth;
+      const next = () => new Promise(r => requestAnimationFrame(r)), rows = [];
+      const show = async k => { globalThis.__door = { side: 0, shop: 0, '${L.id}': k }; for (let i = 0; i < 600; i++) { await next(); if (sp.doors()['${L.id}'] === k) { await next(); return; } } throw new Error('the city never drew the door at ' + k); };
+      const lg = { tOpen: -60, tClose: 0 }, ks = []; for (let t = 0; t <= DOOR.close + 1e-6; t += 1 / 60) ks.push(doorOpenK(lg, t)); while (ks[ks.length - 1] > 0) ks.push(0); for (let i = 0; i < 14; i++) ks.push(0);
+      await show(ks[0]); const r = sp.doors().rects['${L.id}'], R = { x: Math.floor((r.x - 4) * s), y: Math.floor((r.y - 4) * s), w: Math.ceil((r.w + 8) * s), h: Math.ceil((r.h + 8) * s) }; x.canvas.width = R.w; x.canvas.height = R.h;
+      let prev = null;
+      for (const k of ks) { await show(k); x.clearRect(0, 0, R.w, R.h); x.drawImage(cv, R.x, R.y, R.w, R.h, 0, 0, R.w, R.h);
+        const px = x.getImageData(0, 0, R.w, R.h).data; let n = 0;
+        if (prev) for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i] - prev[i]) + Math.abs(px[i + 1] - prev[i + 1]) + Math.abs(px[i + 2] - prev[i + 2]) > 40) n++;
+        prev = px; rows.push([k, n]); }
+      globalThis.__door = null; return rows; })()`);
+    const e = rows.findIndex((q, i) => i > 0 && rows[i - 1][0] > 0 && q[0] === 0);
     const medOf = a => { const v = a.map(q => q[1]).sort((x, y) => x - y); return v[v.length >> 1] || 0; };
-    const res = ends.map(e => { const med = Math.max(medOf(rows.slice(Math.max(1, e - 24), e - 4)), medOf(rows.slice(e + 3, e + 12))), latch = Math.max(...rows.slice(e - 4, e + 3).map(q => q[1])); return { med, latch }; });
-    const worst = res.reduce((a, q) => (q.latch - 2.5 * q.med - 60 > a.latch - 2.5 * a.med - 60 ? q : a), res[0]);
-    const swung = rows.filter(q => q[0] > 0.3).length;
-    ok(swung >= 5 && worst && worst.latch <= 2.5 * worst.med + 60, `THE DOORS NEVER SNAP (${L.id}, ${L.when.slice(11)}): at the latch ≤ ${worst ? worst.latch : '?'} pixels changed in a frame (what moves there anyway, the frames round it: ${worst ? worst.med : '?'}; ${ends.length} closes, ${swung} frames swung open)`);
+    const med = Math.max(medOf(rows.slice(Math.max(1, e - 24), e - 4)), medOf(rows.slice(e + 3, e + 12))), latch = Math.max(...rows.slice(e - 4, e + 3).map(q => q[1]));
+    ok(live.swung >= 5 && e > 24 && latch <= 2.5 * med + 60, `THE DOORS NEVER SNAP (${L.id}, ${L.when.slice(11)}): at the latch ≤ ${latch} pixels changed in a frame (the frames round it: ${med}; a guest's swing watched live over ${live.swung} frames, then the door alone in ${e} steps)`);
     await P.ctx.close();
   }
 });

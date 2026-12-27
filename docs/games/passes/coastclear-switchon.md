@@ -45,6 +45,12 @@ Everything on the mini PC, on this pass's own emulators and ports (a scratch cop
 - **The same run, `reload`**: the unit suite was running on that core too, and the start gave up after its own 20 seconds without an answer, as it should.
 - **Second run, `reload`**: the suite's own fault. It looked up the player's id for 20 seconds, the one wait `--one` did not make longer, and went on with none. The server had paid the run. It waits
   as long as for everything else now, and says so when there is no profile.
+- **The cloud's first run (690c12d1: tests 52030779502, harbor 52030779527), three reds, none from the game.** Tests and workflows only; each proven both ways:
+  - *harbor `windows`, THE DOORS NEVER SNAP (the shop's door)*: the count was the guest walking off in front of the door, on the real clock, so one late frame doubled his step. A guest still has to swing the
+    door in the live city; then the same drawn door is shut once more, step by step, with nobody in front. The sound door changes 0–1 pixels (47 slowed six times); the old bug put back changes 1,056–2,341.
+  - *tests, e2e-presence, HOST REFRESH "claimed by BOB"*: ALICE's page had stood still for over 10 seconds before the case, so BOB was the host by the rules and the test refreshed a guest. The same two reds
+    come with her page held for 11 seconds. The case refreshes whoever is the host now, with a beat just in; a refreshed host that goes quiet is still red.
+  - *tests, "rules + /api + room races"*: never started. GitHub's own checkout hung for 20 minutes on a dead line. git gives up after a minute of silence now, and the checkout asks again.
 
 ## Not tested
 A real iPhone.

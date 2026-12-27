@@ -136,28 +136,36 @@ await H.run(async () => {
   // ---------------------------------------------------------------- 4. the host refreshes mid-question
   q = await nextPlay(host, q);
   if ((await phase(host)) !== 'play') { ok(false, 'HOST REFRESH: a challenge to refresh in'); return; }
-  const hostUid = uids[0];
+  // (THE CLOUD's RED, Dec 26 — "claimed by BOB", yet nobody tried: ALICE's page had stood still for > 10 s BEFORE this case (a runner that
+  //  freezes; the same two reds with her page held 11 s on purpose), so BOB was the host by the rules + the test refreshed a guest. The case
+  //  is about THE HOST: whoever the database names now, with a beat just in.)
+  const metaNow = () => admin(db => get(ref(db, `rooms/${H.code}/meta`))).then(x => x.val() || {});
+  const m0 = await metaNow(); let m1 = m0;
+  for (let k = 0; k < 80 && !(m1.hostBeat > m0.hostBeat); k++) { await sleep(250); m1 = await metaNow(); }
+  const hostUid = m1.hostId, hi = uids.indexOf(hostUid), NAME = H.NAMES[hi], others = [0, 1, 2].filter(i => i !== hi), eye = pages[others[0]];
+  if (hi !== 0) log(`the host is ${NAME} now: ALICE's page stood still for over 10 s earlier (a slow machine)`);
+  if (!(m1.hostBeat > m0.hostBeat)) { ok(false, `HOST REFRESH: a host to refresh (${NAME}: no heartbeat for 20 s)`); return; }
   // the client side alone (the rules refuse a claim anyway): no phone may even TRY while the host's beat is fresh
   const claims = [];
-  for (const i of [1, 2]) pages[i].on('console', m => { if (/claim host/.test(m.text())) claims.push(`${H.NAMES[i]}: ${m.text().slice(0, 120)}`); });
-  log('ALICE (host) refreshes mid-challenge');
-  const aliceOld = await connsOf(hostUid);
-  await H.refresh(pages[0]);
-  await backInRoom(0);
-  await newLine(hostUid, aliceOld, [pages[1]]);
+  for (const i of others) pages[i].on('console', m => { if (/claim host/.test(m.text())) claims.push(`${H.NAMES[i]}: ${m.text().slice(0, 120)}`); });
+  log(`${NAME} (host) refreshes mid-challenge`);
+  const hostOld = await connsOf(hostUid);
+  await H.refresh(pages[hi]);
+  await backInRoom(hi);
+  await newLine(hostUid, hostOld, [eye]);
   await sleep(500);
   await lateDisconnect(hostUid);
   // the client's timeout is 10 s (+ 4 s a rank): watch 15 s
   let deposed = null;
   for (let k = 0; k < 30; k++) {
-    const id = await evalIn(pages[1], s => s.meta && s.meta.hostId);
+    const id = await evalIn(eye, s => s.meta && s.meta.hostId);
     if (id && id !== hostUid) { deposed = id; break; }
     await sleep(500);
   }
-  if (process.env.DIAG) log('HOST diag', JSON.stringify(await evalIn(pages[2], (s, h) => ({ me: s.uid, conn: s.connected, dup: s.dupTab, meta: s.meta && { hostId: s.meta.hostId, status: s.meta.status, beat: s.meta.hostBeat }, now: window.__arcade.serverNow(), pres: s.presence }), hostUid)));
-  ok(!deposed, `HOST REFRESH: the refreshed host is NOT deposed while its heartbeat is fresh (${deposed ? 'claimed by ' + H.nameOf(deposed) : 'still ALICE'})`);
+  if (process.env.DIAG) log('HOST diag', JSON.stringify(await evalIn(pages[others[1]], (s, h) => ({ me: s.uid, conn: s.connected, dup: s.dupTab, meta: s.meta && { hostId: s.meta.hostId, status: s.meta.status, beat: s.meta.hostBeat }, now: window.__arcade.serverNow(), pres: s.presence }), hostUid)));
+  ok(!deposed, `HOST REFRESH: the refreshed host is NOT deposed while its heartbeat is fresh (${deposed ? 'claimed by ' + H.nameOf(deposed) : `still ${NAME}`})`);
   ok(!claims.length, `HOST REFRESH: no phone even tried to claim the host (${claims.join(' · ') || 'none'})`);
-  ok(await onlineOn(pages[1], hostUid), 'HOST REFRESH: …and the room sees the host online');
-  ok(await evalIn(pages[0], s => s.meta.hostId === s.uid), 'HOST REFRESH: ALICE\'s page runs the room again');
+  ok(await onlineOn(eye, hostUid), 'HOST REFRESH: …and the room sees the host online');
+  ok(await evalIn(pages[hi], s => s.meta.hostId === s.uid), `HOST REFRESH: ${NAME}'s page runs the room again`);
   await env.cleanup().catch(() => {});
 });
