@@ -9,6 +9,7 @@ import { landFor } from './continent.js';
 import { createStudy } from './study-show.js';
 import { studyBook } from './study.js';
 import { rng } from './questions.js';
+import { createFifty } from './states-show.js';
 
 const LOOK = 'bl:look', WHAT = 'bl:what', HOW = 'bl:how', KEPT = 'bl:study', OUTLINED = 'bl:outlined', SAID = { africa: 'Africa', asia: 'Asia + Oceania', europe: 'Europe', americas: 'The Americas' }; let wore = null, hinted = false; const best = new Map();      // (this visit's: gone with the page; the best = each choice on its own)
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode: this visit */ } }, wear = () => { wore = nextLook(wore, read(LOOK)); write(LOOK, wore); return lookBy(wore); };
@@ -20,7 +21,7 @@ export function mountSolo(host, o = {}) {
   const study = createStudy({ book, first, on, r: () => dice, name: k => SAID[k], onAgain: () => { stage.again(); }, onBack: () => toPage(false) });
   const stage = createStage(host, {
     look: o.look || wear(), paintOn: o.paintOn, sound: o.sound, room: true, still: true, straight: true, aside: true, count: true, hint: () => { const first = !hinted; hinted = true; return first; }, again: 'PLAY AGAIN', leave: 'BACK', onAgain: wear,
-    study, round: seed => { if (on()) return study.deal(on(), dice); const d = dealChoice(seed, what, had.had); round = d.n; return { stops: d.stops, states: d.states, times: timesOf(what) }; },
+    study, fifty: createFifty(), round: seed => { if (on()) return study.deal(on(), dice); const d = dealChoice(seed, what, had.had, (o.stage && o.stage.state) || null); round = d.n; return { stops: d.stops, states: d.states, times: timesOf(what) }; },
     land: world => { if (what.kind !== 'land') return null; if (!lands.has(what.id)) lands.set(what.id, landFor(what.id, world)); return lands.get(what.id); },
     onHad: (kind, key) => (what.code ? had.addLand(what.id, round, key) : had.add(kind, key)),
     sure: () => !page || page.sure(), onHome: end => { if (!end) { o.onBack(); return; } toPage(true); },      // (the end's BACK: here again, with the list open)

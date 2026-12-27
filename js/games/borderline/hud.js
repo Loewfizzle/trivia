@@ -42,13 +42,13 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   // (THE NORTHEAST'S BOX: its little place on the big map · its frame, four lines that only ever move + stretch · the mark that says it opens · the X that shuts it)
   const little = h('div.bl-little', { 'aria-hidden': 'true' }), lines = ['t', 'r', 'b', 'l'].map(k => h(`i.bl-line.is-${k}`, { 'aria-hidden': 'true' })), grow = h('i.bl-grow', { 'aria-hidden': 'true', [HTML]: GROW_ }), shut = h('button.bl-shut', { type: 'button', 'aria-label': 'Close the Northeast', onclick: tap(onShut), [HTML]: SHUT_ }); over.append(little, ...lines, grow, shut);
   const shade = h('div.bl-shade'), low = h('div.bl-shade.is-low'), words_ = h('p.bl-say', { 'aria-hidden': 'true' }), el = h('div.bl-hud', shade, low, h('div.bl-scrim'), over, ring, map, head, where, words_, panel, title, end, said);
-  const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false, going = false, ringAt = '', ringWide = 0, softAt = -1e9, soft = null, told_ = null, now_ = '';
+  const LINE = 1.5; let wide = { w: 1, h: 1 }, shownN = -1, thing = 'country', state = '', look = null, warmNow = false, noted = null, inAsk = false, kept = '', waits = false, going = false, ringAt = '', ringWide = 0, softAt = -1e9, soft = null, told_ = null, now_ = '';
   const ringTo = (xy, wide) => { if (wide !== ringWide) { ringWide = wide; ring.replaceChildren(h('i', { [HTML]: wide ? wideRing(wide) : RING }).firstChild); } const to = `translate(${xy[0].toFixed(1)}px, ${xy[1].toFixed(1)}px)`; if (to !== ringAt) ring.style.transform = ringAt = to; };
   const mark = (x, v, now) => { set(x, 'is-right', v === true); set(x, 'is-miss', v === false); set(x, 'is-now', now); };
   return {
     el, panel, head, tags, tagsBox: map, last, open: title, start: go,
     /** WHAT THIS ROUND HAS (solo: it changes from round to round): with America's five or without → did it change. Nothing stays empty where they would be */
-    shape(states) { const on = states && usa > 0; if (!theirs || (theirs.style.display !== 'none') === on) return false; theirs.style.display = on ? '' : 'none'; set(marks, 'is-both', world > 0 && on); last.shape(on); return true; },
+    shape(states, fifty = false) { const on = states && usa > 0, was = thing; thing = fifty ? 'state' : 'country'; if (!theirs || ((theirs.style.display !== 'none') === on && was === thing)) return false; theirs.style.display = on ? '' : 'none'; set(marks, 'is-both', world > 0 && on); last.shape(on, fifty); return true; },      // (`fifty`: THE 50 STATES: the five are states, asked like countries)
     /** every look the reveals will need, drawn once where nobody sees it (a browser prepares its shadows, dashes + dimming at their first drawing: 150 ms in the middle of a reveal) */
     warm() {
       const w = h('div.bl-warm', { 'aria-hidden': 'true', inert: '' }), looks = (p, sel, list) => p.querySelectorAll(sel).forEach((x, i) => { const s = x.querySelector('span'); if (s) s.textContent = 'ABC'; x.classList.add(list[i % list.length]); });
@@ -65,7 +65,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
       if (inAsk) { if (words || !panel.classList.contains('is-between')) small.textContent = words ?? kept; } else { if (words) where.textContent = words; set(where, 'is-on', !!words); set(where, 'is-note', !!words); } set(panel, 'is-note', !!words && inAsk); if (words && !still) said.textContent = words;      // (between two questions the words are fading: the line goes with them)
     },
     /** A MATCH: its words over a question have a place of their own, 4 pt over the small line (`y`: from the page's bottom to the panel's top); the question stays as it is. null: away */
-    say(words) { if (words === told_) return; told_ = words; if (words) { words_.textContent = words; said.textContent = words; } set(words_, 'is-on', !!words); }, sayAt(y) { words_.style.bottom = `${Math.round(y + 4)}px`; },
+    say(words) { if (words === told_) return; told_ = words; if (words) { words_.textContent = words; said.textContent = words; } set(words_, 'is-on', !!words); }, sayAt(y) { words_.style.bottom = `${Math.round(y + 4)}px`; }, sayUp(v) { words_.style.marginBottom = v ? '12px' : ''; },
     /** A MATCH: a pick that may be changed (source.js#chance; null: nothing of the kind): which button it stands on now, whether the others can be tapped, whether the question is closed for this phone */
     pick(i, C) {
       const id = C ? `${i} ${C.free} ${C.shut} ${C.all}` : ''; if (id === now_) return; now_ = id; set(panel, 'is-open', !!C && C.free); if (!C) return; set(panel, 'is-shut', C.shut);
@@ -82,7 +82,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     marks(r) {
       if (r.free) return;      // (STUDY counts for itself: study-show.js)
       const live = !['open', 'end', 'home'].includes(r.phase), words = [];
-      r.marks.forEach((m, i) => m.forEach((v, q) => { mark(halves[i][q], v, live && !r.leg && i === r.i && q === r.q && v == null); if (v != null) words.push(`country ${i + 1}${q ? ', capital' : ''} ${v ? 'right' : 'missed'}`); }));
+      r.marks.forEach((m, i) => m.forEach((v, q) => { mark(halves[i][q], v, live && !r.leg && i === r.i && q === r.q && v == null); if (v != null) words.push(`${thing} ${i + 1}${q ? ', capital' : ''} ${v ? 'right' : 'missed'}`); }));
       const at = r.leg ? r.order[r.j] : -1, capitals = r.leg && ['hop', 'ask', 'q', 'held', 'tell'].includes(r.phase);
       r.smarks.forEach((m, i) => m.forEach((v, q) => { mark(halvesU[i][q], v, live && v == null && (q ? capitals && i === at : ['fask', 'find', 'fheld'].includes(r.phase))); if (v != null) words.push(`state ${i + 1}${q ? ', capital' : ''} ${v ? 'right' : 'missed'}`); }));
       marks.setAttribute('aria-label', words.length ? words.join(', ') : 'Nothing answered yet');
@@ -90,7 +90,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     /** one half of a state's mark (the reveals, one by one) */
     markState(i, ok) { mark(halvesU[i][0], ok, false); },
     ask(r) {
-      noted = null; panel.classList.remove('is-note'); const a = askOf(r), cap = r.leg || r.q, name = r.leg ? stateNow(r).name : r.stops[r.i].name; small.textContent = cap ? `What’s the capital of${!r.leg && THE.has(name) ? ' the' : ''}` : r.of || `Country ${r.i + 1} of ${r.stops.length}`; big.textContent = cap ? `${upper(name)}?` : 'Name this country';
+      noted = null; panel.classList.remove('is-note'); const a = askOf(r), cap = r.leg || r.q, name = r.leg ? stateNow(r).name : r.stops[r.i].name; small.textContent = cap ? `What’s the capital of${!r.leg && THE.has(name) ? ' the' : ''}` : r.of || (thing === 'state' ? `State ${r.i + 1} of ${r.stops.length}` : `Country ${r.i + 1} of ${r.stops.length}`); big.textContent = cap ? `${upper(name)}?` : `Name this ${thing}`;
       btns.forEach((b, i) => { const t = upper(a.choices[i]); b.firstChild.textContent = t; b.className = b.classList.contains('is-pick') && el.classList.contains('is-match') ? 'bl-choice was-pick' : 'bl-choice'; set(b, 'is-long', t.length > 12); b.disabled = false; }); shownN = -1; panel.classList.add('is-on'); panel.classList.remove('is-done', 'is-late', 'is-between', 'is-find', 'is-last', 'is-shut', 'is-fading'); said.textContent = cap ? `${small.textContent} ${big.textContent}` : big.textContent;
     },
     locked(r, open = false) { btns.forEach((b, i) => { b.disabled = !open; set(b, 'is-pick', i === r.pick); }); panel.classList.add('is-done'); set(panel, 'is-late', r.late); },
@@ -107,7 +107,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     sealed(r) { names.forEach(b => { b.disabled = true; b.classList.remove('is-cur'); }); lock.disabled = true; lock.classList.remove('is-awake'); panel.classList.add('is-told'); },
     toldState(r, i) { const ok = r.smarks[i][0]; set(names[i], 'is-right', ok); set(names[i], 'is-miss', !ok); said.textContent = `${r.states[i].name}: ${ok ? 'right' : 'missed'}`; },
     /** the spin's own line: "Country 3 of 5" (or its own words); null = away */
-    coming(r, words = null) { if (r) where.classList.remove('is-note'); if (r) where.textContent = words || `Country ${r.i + 1} of ${r.stops.length}`; set(where, 'is-on', !!r); },
+    coming(r, words = null) { if (r) where.classList.remove('is-note'); if (r) where.textContent = words || (thing === 'state' ? `State ${r.i + 1} of ${r.stops.length}` : `Country ${r.i + 1} of ${r.stops.length}`); set(where, 'is-on', !!r); },
     /** the ring round a country too small to see from space; null = away */
     /** (`wide`: how far across, if it is not the usual one) */ ring(xy, wide = 0) { soft = null; if (xy) ringTo(xy, wide); set(ring, 'is-soft', false); set(ring, 'is-on', !!xy); },
     /** … while fingers move the globe: it follows the country and comes and goes softly */
@@ -130,6 +130,8 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
       const o = Math.max(0, 1 - open * 4).toFixed(3); if (grow.style.opacity !== o) grow.style.opacity = little.style.opacity = o; set(over, 'is-open', ready);
     },
     over(on) { set(over, 'is-on', on); set(el, 'is-table', on); },
+    /** how much of the frame is there (THE 50 STATES: it fades with the Northeast's own map) */
+    overBy(v) { const s = v >= 0.995 ? '' : v.toFixed(2); if (over.style.opacity !== s) over.style.opacity = s; },
     /** the mark that says the box opens is there only while it does (never over the answers) */
     opens(on) { set(over, 'is-shut', !on); },
     end(E, line, count) { last.fill(E, line, count); said.textContent = `${E.right} of ${E.of}. ${line || ''}`; },

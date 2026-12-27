@@ -20,7 +20,7 @@ export function createEnd({ world, usa, again = '', leave = '', onAgain, onShare
   const K = again ? null : endKeys('bl', { onShare, onBack, make: (a, w) => h('button', { ...a, class: `${a.class} bl-key ${w === 'share' ? 'is-share' : 'bl-start'}` }, w === 'share' ? 'SHARE' : 'BACK TO THE DAILIES') });
   const rec = K ? K.rec : h('div.bl-end-rec'), keys = K ? h('div.bl-keys', [K.share, K.back]) : createFoot({ bar: { word: again, icon: 'again', on: () => onAgain() }, link: leave ? { word: leave, icon: 'back', on: () => onBack() } : null }).el;
   const el = h(K ? 'div.bl-end' : 'div.bl-end.has-foot', onCount ? h('i.bl-end-light', { 'aria-hidden': 'true' }) : null, score, h('div.bl-end-line', pts, rec), rows, told, keys);
-  const asked = k => [...rows.children].filter((_, i) => i > 1).forEach(r => { r.style.display = k ? '' : 'none'; }); let own = boxes, E = null, cur = -1, rects = null, guard = null, L = { edge: 1, top: 1 }, C = null;
+  const asked = f => [...rows.children].forEach((r, i) => { r.style.display = f(i) ? '' : 'none'; }); let own = boxes, E = null, cur = -1, rects = null, guard = null, L = { edge: 1, top: 1 }, C = null;
   const ring = k => boxes.forEach((x, i) => x.b.classList.toggle('is-cur', i === k));
   function choose(k) {
     if (!E || el.parentNode.dataset.mode !== 'end') return; cur = k; ring(k); el.classList.toggle('is-told', k >= 0); if (k < 0) { onBox(-1); return; }
@@ -32,7 +32,7 @@ export function createEnd({ world, usa, again = '', leave = '', onAgain, onShare
   return {
     el, keys, rows, rec, share: K && K.share, back: K && K.back, get box() { return boxes[cur] || null; }, get at() { return L; },
     /** a round without America: its two rows are not there, nor their boxes (the last ten) */
-    shape(on) { asked(on); own = on ? boxes : boxes.filter(x => x.row < 2); },
+    shape(on, fifty = false) { const f = row => on || (fifty ? row > 1 : row < 2); asked(f); own = on ? boxes : boxes.filter(x => f(x.row)); },      // (`fifty`: THE 50 STATES: only America's two)
     /** a run begins: from here on the fingers are counted (the buttons will come up under one) */
     watch() { if (guard) guard.off(); guard = tapGuard(keys); },
     /** the end shows: `E_` = end-view.js's shape · `line`: what stands under the score */

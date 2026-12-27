@@ -12,6 +12,7 @@ import { createPicks } from './picks.js';
 import { h, reducedMotion } from '../../../ui/dom.js';
 import { landFor } from '../continent.js';
 import { lookBy } from '../look.js';
+import { createFifty } from '../states-show.js';
 
 export function mountMatch(host, env, o = {}) {
   const g0 = env.game(), look = lookBy(g0.look) || undefined, nameOf_ = Object.fromEntries(env.people.map(p => [p.uid, p.name])), playing = !!(g0.participants && g0.participants[env.me]), order = orderOf(g0), short = shorts(order.map(uid => ({ uid, name: nameOf_[uid] || (g0.names || {})[uid] || '?' })));
@@ -39,7 +40,7 @@ export function mountMatch(host, env, o = {}) {
   });
   if (env.tick) source.tick = env.tick; squares.wear(look);
   let L = null; const land = world => (choiceIn(g0).kind === 'land' ? (L ||= landFor(choiceIn(g0).id, world)) : null);
-  stage = createStage(host, { ...o.stage, look, source, land, room: true, podium: true, aside: true, who: squares.el, onPut: put => { if (playing) keep(put); }, onHome: () => {} });
+  stage = createStage(host, { ...o.stage, look, source, land, fifty: choiceIn(g0).kind === 'states' ? createFifty() : null, room: true, podium: true, aside: true, who: squares.el, onPut: put => { if (playing) keep(put); }, onHome: () => {} });
   stage.hud().el.append(first); stage.hud().el.classList.add('is-match'); stage.hud().el.classList.toggle('is-watching', !playing);
   return { stage, squares, source, look, picks: () => picks, get dead() { return dead; }, destroy() { dead = true; if (told && o.onTell) o.onTell(false); stage.dispose(); } };
 }

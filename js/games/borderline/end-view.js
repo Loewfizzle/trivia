@@ -9,13 +9,15 @@ const said = (ask, pick) => (ask && pick >= 0 ? ask.choices[pick] ?? null : null
 export function endOfRun(r) {
   const s = scoreOf(r); return { right: s.right, of: s.of, ms: s.ms, rows: s.rows, list: r.stops.map((q, i) => ({ key: q.key, name: q.name, capital: q.capital, said: [0, 1].map(k => said(q.asks[k], r.picks[i][k])) })), states: r.states.map((q, i) => ({ key: q.key, name: q.name, capital: q.capital, put: r.find.put[i] || null, said: said(q.ask, r.spicks[i]) })) };
 }
+/** THE 50 STATES: the same run, its five are states: rows 2 + 3, and the ones on the map (`named`: they were picked from four, never tapped on a map) */
+export const asStates = E => ({ ...E, named: true, rows: [[], [], E.rows[0], E.rows[1]], list: [], states: E.list.map(q => ({ key: q.key, name: q.name, capital: q.capital, put: q.said[0], said: q.said[1] })) });
 /** which country (or none) a box is about: rows 0 + 1 = a country, its capital · 2 + 3 = a state, its capital */
 export const countryOfBox = (E, row, i) => (row < 2 && E.list[i] ? E.list[i].name : null);
 /** THE TWO LINES of a box: what it was · what the player did */
 export function linesOf(E, row, i) {
   const q = row < 2 ? E.list[i] : E.states[i], one = `${up(q.name)}. Capital: ${up(q.capital)}.`; if (E.rows[row][i]) return [one, 'You got it.'];
-  if (row === 2) { const s = q.put && stateBy(q.put); return [one, s ? `You tapped ${up(s.name)}.` : 'You left it empty.']; }
-  const w = row < 2 ? q.said[row] : q.said; return [one, w ? `You picked ${up(w)}.` : 'You ran out of time.'];
+  if (row === 2 && !E.named) { const s = q.put && stateBy(q.put); return [one, s ? `You tapped ${up(s.name)}.` : 'You left it empty.']; }
+  const w = row < 2 ? q.said[row] : row === 2 ? q.put : q.said; return [one, w ? `You picked ${up(w)}.` : 'You ran out of time.'];
 }
 /** a finger at x, y → the box it means: the nearest one, no dead ground between them; more than `air` pt outside all of them: none (−1). `rects` = [{ x, y, w, h }] */
 export function boxAt(rects, x, y, air = 10) {

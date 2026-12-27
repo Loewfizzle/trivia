@@ -16,6 +16,7 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines, aside = t
   let plated = false, jobs = [], run = null, hov = null, shown = 0, path = [], hopAt = 0, hops = [0], lastHop = -1;
   const flash = (key, v = 1) => { to(key, 'lit', v, 0); }, dim = (key, ms = 260) => to(key, 'lit', 0, ms);
   /** the table at this size */
+  api.to = to;      // (THE 50 STATES say themselves what a state looks like: states-show.js)
   api.fit = view => { rooms.clear(); spots.clear(); edges.clear(); grounds.clear(); placed_.clear(); jobs = []; api.L = api.live = layout(usa.info, view); F.lay(api.L); hud.lay(api.L); const m = api.L.pose; show.heart = [m.px, m.py - 0.05]; show.from = [m.px, m.py + 0.02]; };
   api.clear = () => { for (const c of C) for (const x of c) Object.assign(x, { v: 0, a: 0, b: 0 }); hov = null; run = null; jobs = []; shown = 0; show.cur = 0; path = []; };
   api.begin = r => { api.clear(); run = r; };
@@ -195,8 +196,10 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines, aside = t
       part_(told.length ? told : list, told.length ? 6 : 1);
       for (const q of list) hud.place(q.k, [q.x, Math.max(view.top + q.h / 2 + 4, Math.min(view.bottom - q.h / 2 - 2, q.y))], view.w); hud.pickLine(wire, wired); return;
     }
-    if (tg.city.on) { const s = stateNow(r), all = usa.info.cities[s.key], a = at(s.key, all[0].slice(1), 1), name = tg.wrong.on ? s.ask.choices[r.pick] : null, w_ = name ? at(s.key, all.find(c => c[0] === name).slice(1), 1) : null, up = !w_ || (a && a[1] <= w_[1]); hud.place('city', a, view.w, !up); if (name) hud.place('wrong', apart(a, w_), view.w, up); }
+    if (tg.city.on) { const s = stateNow(r); api.cities(s.key, s.ask, r.pick, view); }
   };
+  /** a told capital's name, and the picked city's, each at its place in the state */
+  api.cities = (key, ask, pick, view) => { const tg = hud.tags; if (!tg.city.on) return; const all = usa.info.cities[key], a = at(key, all[0].slice(1), 1), name = tg.wrong.on ? ask.choices[pick] : null, w_ = name ? at(key, all.find(c => c[0] === name).slice(1), 1) : null, up = !w_ || (a && a[1] <= w_[1]); hud.place('city', a, view.w, !up); if (name) hud.place('wrong', apart(a, w_), view.w, up); };
   /** A MATCH: WHERE A STATE LIES ON THE PAGE NOW, the camera at rest → { at: its name's place, box: [x0, x1, y0, y1], ne: on the Northeast's sheet, frame (that sheet's window) }, or null: it is not to be seen (the box stands open and it is not in it) */
   api.whereIs = key => {
     const s = usa.info.states[key]; if (!s) return null; const open = api.open >= 1, Q = open ? api.L.open : api.L; if (open || s.ne) { if (!shown_[key]) return null; const p = project(Q, inBox(key)); return within(Q.frame, p[0], p[1]) ? { at: p, box: edgeOf(key, Q).box, ne: true, frame: Q.frame } : null; }
