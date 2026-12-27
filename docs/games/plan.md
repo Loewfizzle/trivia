@@ -2692,6 +2692,8 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **THE 50 STATES (Ben, Dec 25 + 26):** name the lit state from four, then its capital from four; five states = 10 questions. No placing here; the daily and THE FULL GAME keep it.
 - The light lands on the whole map, then the map moves in; for the small Northeast states the box opens by itself. Pinch and drag work here too.
 - **ORDER** (replaces the one above): this (the round, solo and a match) · STUDY FOR THE 50 (the last pass) · Jan 11: the daily's points against real scores.
+- **STUDY FOR THE 50 (Ben, Dec 26, late):** it is built now, not on Monday. After it one REVIEW (nothing is fixed in it), then one FIX + POLISH pass. All of it is live before Mon Dec 28, 4 am New York.
+- **A tap right after a flick must count on the globe too,** the daily included (Ben, Dec 26).
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
