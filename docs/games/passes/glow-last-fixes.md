@@ -24,3 +24,5 @@ Ben's order: `docs/games/plan.md` "GLOW WORDS: THE LAST FIXES (Ben, Dec 27)". Ho
 - The daily: `e2e-glow-daily` 20 of 20, `daily-glow.test` 10 of 10. Smoke 48 of 48. `glowany-server.test` 13 of 13.
 - **One red, not ours but closed:** `e2e-glow-daily-b`'s frame check (8.6 % long frames) measured while another pass's unit suite and browser match ran on the same PC. It never took the one-run lock: it does now
   (`timing: true`), and waits for a quiet PC like every other speed check. Measured there: 0 of 470 frames over 20 ms, 28 of 28 checks.
+- **The first cloud run (2f53f6ea): one job of ten red**, the phone suites, and not from this pass: JAYWALK and HIGH RISE showed no first screen because that runner's Chrome had lost its WebGL. The same messages at the
+  same seconds here with WebGL taken away, all green with it. Closed in the test's own browser (docs/testing.md "NO WebGL IN THE CLOUD"); nothing on the site changed.

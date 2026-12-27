@@ -13,7 +13,11 @@ import { noticeSeen } from './notice-seen.mjs';   // (a new week's notice never 
 export async function ocRig({ BASE, BROWSER = 'chromium', results, t0 = Date.now(), gl = false }) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const pw = await import(pathToFileURL(process.env.WK_PLAYWRIGHT || join(homedir(), 'wk', 'node_modules', 'playwright', 'index.mjs')).href);
-const browser = await pw[BROWSER].launch(BROWSER === 'chromium' ? { executablePath: process.env.CHROME || 'C:/Users/benja/AppData/Local/ms-playwright/chromium-1248/chrome-win64/chrome.exe', args: testArgs((process.env.CHROME_ARGS || '').split(' ').filter(Boolean), { realCompositor: true, softGL: gl }) } : {});
+// (THE CLOUD's WebGL, Dec 27: Chrome switches WebGL off for a browser's whole life once its graphics process has died three times (crashed on purpose here: two are survived, the third is not), and on
+//  a runner without a graphics card that came about by luck: JAYWALK and HIGH RISE then never showed a first screen, in four of five suites. So there it draws in software from the start and
+//  counts no crashes. CLOUD_GL=1 = the same browser here)
+const CLOUD_GL = gl && BROWSER === 'chromium' && (process.env.CLOUD_GL === '1' || (process.platform === 'linux' && !!process.env.CI)) ? ['--disable-gpu', '--enable-unsafe-swiftshader', '--disable-gpu-process-crash-limit'] : [];
+const browser = await pw[BROWSER].launch(BROWSER === 'chromium' ? { executablePath: process.env.CHROME || 'C:/Users/benja/AppData/Local/ms-playwright/chromium-1248/chrome-win64/chrome.exe', args: testArgs([...CLOUD_GL, ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean)], { realCompositor: true, softGL: gl }) } : {});
 const DB = 'http://127.0.0.1:9000', NS = 'ns=demo-arcade-default-rtdb';
 const dbGet = path => fetch(`${DB}/${path}.json?${NS}`, { headers: { Authorization: 'Bearer owner' } }).then(r => r.json());
 const ok = (c, what) => { results.push({ ok: !!c, what }); console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`, c ? 'OK  ' : 'FAIL', what); };
@@ -69,6 +73,7 @@ async function phone(name, wire = null, o = {}) {
   await p.goto(url);
   if (!await waitFor(UP, 60000)) throw new Error(`${name}: the city never came up`);
   if (!await waitFor(`!!(${S}.ready && ${S}.uid)`, 60000)) throw new Error(`${name}: the page was never ready`);
+  if (gl && !await p.evaluate(() => { const c = document.createElement('canvas').getContext('webgl2'); if (!c) return false; const x = c.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return true; })) throw new Error(`${name}: this BROWSER has no WebGL (never the game: kit/oc-solo-rig.mjs CLOUD_GL)`);
   await p.evaluate(DRIVER);
   const cut = () => { line.dead = true; for (const s of line.socks) s.broken = true; };
   const back = async () => { line.dead = false; for (const s of [...line.socks]) { if (s.broken) { line.socks.delete(s); await s.ws.close({ code: 4001, reason: 'signal back' }).catch(() => {}); } } };
