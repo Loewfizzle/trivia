@@ -33,3 +33,12 @@ In all six rounds the lit state, its place, the task, the pick, the right answer
 
 ## An old page (3d)
 A phone whose page was opened before this pass reads `states` as THE FULL GAME and stops at the first question: `Cannot read properties of null (reading 'key')`, `stopFor`; it shows "THE FULL GAME, 20 questions" and nothing more until it is reloaded. The others play on to the end, each question running to its number as beside a phone that doesn't answer, and are paid. Proof: `e2e-borderline-match.mjs --only=oldpage` with a server of the code before (050cb4fe).
+
+## The proof
+- Pure: 10,000 rounds by the owner's rules, the right answer in every place about equally often, all fifty in ten rounds, broken-off rounds; every state at 375 x 667, 402 x 700 and 430 x 932 whole and at least 40 pt, at no place the fingers reach does it leave the page; a thousand rough gestures; the light. On one core too.
+- Real touches in the lab: a round at two sizes, pinch and drag outside and in the box, Rhode Island and Delaware from the light to the capital, a tap on the landed light, reduced motion, a room, a change a blink after a flick.
+- A match on the emulators: `states` (three phones, a refresh, a changed answer, a new host, counted and paid) with the repo's rules and `statesold` with the published ones; `oldpage`; and again fast, full, next, ten, solo, fingers, change, old, leave, line.
+- 60 fps at a quarter of the speed, 3x (`borderline-states-speed.mjs --cpu 4`, Rhode Island): HOLOGRAM 59.0, SUNRISE 59.4 frames a second, 95 of 100 frames within 16.8 ms; no slow frame on the way into the Northeast. A few of 33 to 83 ms at the very start and when the choices appear: AFRICA has the same ones (58.9), it is the page they share.
+- Smoke 40.
+- Budget, by name: `game-budget.json` borderline 63 modules, 642 KB → 67, 690.
+- The pictures: Downloads\NEON\borderline-shots\STATES.
