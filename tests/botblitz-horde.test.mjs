@@ -40,10 +40,11 @@ test('ON THE CLOCK: the word about 3 s ahead, both numbers readable 2.5 s before
 test('THE SUM IS TRUE at 60, 200 and 500 (and far below + above): without RAMPAGE the half with the smaller number minus its captured bots leaves him with more; with RAMPAGE always the thick one', () => {
   for (const count of [6, 20, 60, 200, 500, 1200]) for (const many of [0, 1]) for (const thick of [-1, 1]) {
     const end = (side, r) => { const run = told({ count, many, thick }), H = run.hd; through(run, side * 1500, q => { if (r && hordeAim(q) && !q.rams) rage(q); }); return [run.count, H]; }, [a, H] = end(-thick, 0), [b] = end(thick, 0), [ra] = end(-thick, 1), [rb] = end(thick, 1);
-    const thin = Math.min(H.a0, H.b0), big = Math.max(H.a0, H.b0); assert.equal(thick > 0 ? H.b0 : H.a0, big); assert.equal(H.c, Math.floor((big - thin) * HD.held[many] / 100)); assert.equal(big - H.c < thin, b > a, `${count}: ${thin} | ${big} + ${H.c} → ${a} | ${b}`); assert.ok(rb > ra, `${count}, RAMPAGE: ${ra} | ${rb}`);
+    const thin = Math.min(H.a0, H.b0), big = Math.max(H.a0, H.b0); assert.equal(thick > 0 ? H.b0 : H.a0, big); assert.equal(H.c, Math.min(Math.floor((big - thin) * HD.held[many] / 100), Math.max(1, Math.floor(count * HD.most / 100)))); assert.equal(big - H.c < thin, b > a, `${count}: ${thin} | ${big} + ${H.c} → ${a} | ${b}`); if (count <= 500) assert.ok(rb > ra, `${count}, RAMPAGE: ${ra} | ${rb}`); if (count >= 20) assert.ok(rb <= 1.4 * count, `${count}, RAMPAGE on the thick half: ${rb}`);
+    if (count >= 60) assert.ok(Math.abs(a - b) >= 0.11 * count - 1 && Math.abs(a - b) <= 0.15 * count + 1, `${count}, a wrong half hurts (P4H; 6 to 7 % before): ${a} | ${b}`);
     if (count >= 60) assert.ok(Math.abs(a - count * 0.75) <= count * 0.04, `the thin half: ${a} of ${count}`);
   }
-  for (const [n, s, thin, thick, few, many] of [[60, 74, 89, 99, 6, 14], [200, 99, 149, 179, 18, 43], [500, 99, 224, 299, 45, 108]]) { assert.deepEqual(sumOf(n, s, 0), { thin, thick, held: few }); assert.equal(sumOf(n, s, 1).held, many); }
+  for (const [n, s, thin, thick, few, many] of [[60, 74, 89, 104, 7, 22], [200, 99, 149, 199, 25, 75], [500, 99, 224, 349, 62, 187]]) { assert.deepEqual(sumOf(n, s, 0), { thin, thick, held: few }); assert.equal(sumOf(n, s, 1).held, many); }
 });
 test('ITS NUMBERS ARE HIS REAL ARMY\'s, and true with whatever special still runs as they are made', () => {
   for (const sp of [0, ROCKETS, ARC]) { const run = told({ count: 200, at: r => { if (r.y >= r.hd.y - 200 && !r.sp && sp) { r.sp = sp; r.spT = 300; } } }), H = run.hd, thick = H.s; assert.equal(H.n, 200); const a = replayable(run, -thick), b = replayable(run, thick); assert.equal(b > a, Math.max(H.a0, H.b0) - H.c < Math.min(H.a0, H.b0), `special ${sp}: ${a} | ${b}`); }

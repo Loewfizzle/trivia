@@ -16,7 +16,7 @@ export function createLabels(uView) {
     fragmentShader: 'precision highp float; uniform sampler2D tT; varying vec2 vUv; varying vec4 vC, vI; void main() { vec4 t = texture2D(tT, vUv, -0.6); float o = smoothstep(0.35, 0.6, t.g), l = smoothstep(0.38, 0.6, t.r); if (o < 0.004) discard; gl_FragColor = vec4(mix(vI.rgb, vC.rgb, l), 1.0) * o * vC.a; }' })));
   mesh.renderOrder = 2;
   let A = null, n = 0; signAtlas().then(x => { A = x; U.tT.value = x.t; });
-  const chars = new Int8Array(16), more = { v: 0, x: 0, y: 0, at: 9 }, sumUp = { v: 0, at: 9, x: 0, y: 0 }, gains = [0, 1].map(() => ({ v: 0, x: 0, y: 0, at: 9 })), gone = { v: 0, at: 9 }, line = { k: 0, on: -1 }, tag = { x: 0, y: 0, half: 40, h: 28, foot: 0, w: 390, l: 0 };
+  const chars = new Int8Array(16), more = { v: 0, x: 0, y: 0, at: 9 }, sumUp = { v: 0, at: 9, x: 0, y: 0 }, gains = [0, 1].map(() => ({ v: 0, x: 0, y: 0, at: 9 })), gone = { v: 0, at: 9 }, net = { v: 0, at: 9 }, line = { k: 0, on: -1 }, tag = { x: 0, y: 0, half: 40, h: 28, foot: 0, w: 390, l: 0 };
   function quad(x, y, w, h, u, c, ink, al) {
     if (n >= MAXQ) return; const q = n * 4, R = a.aR.array, T = a.aU.array, C = a.aC.array, I = a.aI.array; n++;
     R[q] = x; R[q + 1] = y; R[q + 2] = w; R[q + 3] = h; T[q] = u[0]; T[q + 1] = u[1]; T[q + 2] = u[2]; T[q + 3] = u[3]; C[q] = c[0]; C[q + 1] = c[1]; C[q + 2] = c[2]; C[q + 3] = al; I[q] = ink[0]; I[q + 1] = ink[1]; I[q + 2] = ink[2]; I[q + 3] = 1;
@@ -44,30 +44,34 @@ export function createLabels(uView) {
     home(x, y, half, h, foot, w, l = 0) { tag.x = x; tag.y = y; tag.half = half; tag.h = h; tag.foot = foot; tag.w = w; tag.l = l; },
     /** "+26 BOTS" at (x, y): it stands a moment, then flies into the count (one that comes while it still stands adds to it: never two on top of each other) */
     gain(v, x, y) { let g = gains.find(q => q.at < HOLD); if (g) { g.v += v; g.at = Math.min(g.at, 0.1); return; } g = gains[0].at > gains[1].at ? gains[0] : gains[1]; g.v = v; g.x = x; g.y = y; g.at = 0; },
-    /** "-54 BOTS": ONE red number, it adds up while the hits come close together → true when it is a new one (the tag shakes) */
-    loss(v) { if (gone.at < ADD_UP) { gone.v += v; gone.at = Math.min(gone.at, 0.16); return false; } gone.v = v; gone.at = 0; return true; },
+    /** THE PLACE UNDER THE COUNT HOLDS ONE NUMBER (P4H): what comes last stands there alone — a loss, what he smashed gave, or a row of THE HORDE. Never two on top of each other
+     *  "-54 BOTS": ONE red number, it adds up while the hits come close together → true when it is a new one (the tag shakes) */
+    loss(v) { net.at = 9; sumUp.v = 0; if (gone.at < ADD_UP) { gone.v += v; gone.at = Math.min(gone.at, 0.16); return false; } gone.v = v; gone.at = 0; return true; },
     /** (THE ARMY SAVES YOU) what it cost: this number and no other · 0 = nothing stands there until the blow lands */
-    cost(v) { gone.v = v; gone.at = v ? 0 : 9; },
+    cost(v) { net.at = 9; sumUp.v = 0; gone.v = v; gone.at = v ? 0 : 9; },
+    /** A ROW OF THE HORDE (P4H): what it was in the end, freed less lost, "-3 BOTS" red, "+8 BOTS" blue; the next row's takes its place; nothing for 0 */
+    net(v) { gone.at = 9; sumUp.v = 0; net.v = v; net.at = v ? 0 : 9; },
     /** THE SMALL LINE under the count: -1 none · danger.js#LINE. One line at a time stands there: a loss or a gain goes first (`busy`) */
     line(i, cut = false) { line.want = i; if (cut) line.k = 0; },   // (`cut`: gone at once — the slow motion of a save would hold its fade for half a second)
-    busy: () => gone.at < LOSS_S || (sumUp.v > 0 && sumUp.at < 0.9 + FLY), saying: () => (line.k > 0.5 ? line.on : -1),
+    busy: () => gone.at < LOSS_S || net.at < LOSS_S || (sumUp.v > 0 && sumUp.at < 0.9 + FLY), saying: () => (line.k > 0.5 ? line.on : -1),
     /** how wide "465 BOTS × 10" is */
     wideBots: (v, cap, tail) => (A ? botsW(v, cap, -1) + SPACE * cap + wide(spell(tail, 12), cap / CAP) : 0),
     /** "+15 MORE", small + white, on the side that was missed: 0.7 s, no buzz, no shake */
     more(v, x, y) { more.v = v; more.x = x; more.y = y; more.at = 0; },
     /** WHAT MEGA BOT RAINED, one number that adds up under the count: `add` more now, it stands at (x, y); 0.9 s after the last one it flies into the count, the next starts anew */
-    tally(add, x, y, dt) { if (add) { if (sumUp.at > 0.9) sumUp.v = 0; sumUp.v += add; sumUp.at = 0; } else sumUp.at += dt; const t = sumUp.at; if (!sumUp.v || t > 0.9 + FLY) return; if (t > 0.9) { fly(sumUp, (t - 0.9) / FLY, 32); return; } sumUp.x = x; sumUp.y = y; api.bots(sumUp.v, x, y, 32 * (1 + 0.28 * Math.max(0, 1 - t * 6)), POP_INK, 1, 10); },
-    clear() { line.k = 0; line.want = -1; for (const g of gains) g.at = 9; more.at = sumUp.at = gone.at = 9; sumUp.v = gone.v = 0; },
+    tally(add, x, y, dt) { if (add) { gone.at = net.at = 9; if (sumUp.at > 0.9) sumUp.v = 0; sumUp.v += add; sumUp.at = 0; } else sumUp.at += dt; const t = sumUp.at; if (!sumUp.v || t > 0.9 + FLY) return; if (t > 0.9) { fly(sumUp, (t - 0.9) / FLY, 32); return; } sumUp.x = x; sumUp.y = y; api.bots(sumUp.v, x, y, 32 * (1 + 0.28 * Math.max(0, 1 - t * 6)), POP_INK, 1, 10); },
+    clear() { line.k = 0; line.want = -1; for (const g of gains) g.at = 9; more.at = sumUp.at = gone.at = net.at = 9; sumUp.v = gone.v = 0; },
     end(dt) {
       for (const g of gains) {
         if (g.at > HOLD + FLY) continue; g.at += dt; const t = g.at; if (t > HOLD) { fly(g, Math.min(1, (t - HOLD) / FLY), 27); continue; }
         const q = Math.min(1, t / 0.14); api.bots(g.v, keep(g.v, g.x, 27, 10), g.y - 18 * (1 - (1 - q) * (1 - q)), 27 * (q < 1 ? 0.6 + 0.6 * q : 1.2 - Math.min(0.2, (t - 0.14) * 2)), POP_INK, 1, 10);
       }
-      if (A && gone.at < LOSS_S) {
-        gone.at += dt; const t = gone.at, q = Math.min(1, t / 0.16), e = 1 - (1 - q) * (1 - q), al = t > LOSS_S - 0.25 ? Math.max(0, (LOSS_S - t) / 0.25) : 1, cap = 25 * (1 + 0.3 * Math.max(0, 1 - t * 5)), w = botsW(gone.v, 25, 11), low = tag.y + tag.h + 20;
+      const g1 = net.at < LOSS_S ? net : gone, up = g1 === net && net.v > 0, sg = up ? 10 : 11, v1 = Math.abs(g1.v);
+      if (A && g1.at < LOSS_S) {
+        g1.at += dt; const t = g1.at, q = Math.min(1, t / 0.16), e = 1 - (1 - q) * (1 - q), al = t > LOSS_S - 0.25 ? Math.max(0, (LOSS_S - t) / 0.25) : 1, cap = 25 * (1 + 0.3 * Math.max(0, 1 - t * 5)), w = botsW(v1, 25, sg), low = tag.y + tag.h + 20;
         // (it drops out under the tag; a tag that hangs at the foot of the screen has no room there: then it comes out beside it, or over it when it is too wide for that)
         let x = tag.x, y = low; if (low + 13 > tag.foot) { const l = tag.x - tag.l - tag.half - 12, r = tag.w - tag.x - tag.half - 12; if (Math.max(l, r) > w + 6) { x = r >= l ? tag.x + tag.half + 12 + w / 2 : tag.x - tag.half - 12 - w / 2; y = tag.y; } else y = tag.y - tag.h - 24; }
-        x = keep(gone.v, x, 25, 11); const under = y === low; api.bots(gone.v, under ? x : tag.x + (x - tag.x) * (0.6 + 0.4 * e), under ? y + 5 * (1 - e) : y, cap, LOST_INK, al, 11, LOST);
+        x = keep(v1, x, 25, sg); const under = y === low; api.bots(v1, under ? x : tag.x + (x - tag.x) * (0.6 + 0.4 * e), under ? y + 5 * (1 - e) : y, cap, up ? POP_INK : LOST_INK, al, sg, up ? WHITE : LOST);
       }
       { const busy = api.busy(), on = line.want >= 0 && !busy && (line.on === line.want || line.k < 0.02); if (on) line.on = line.want; line.k = Math.max(0, Math.min(1, line.k + (on ? dt : -dt) * 7));
         if (A && line.k > 0.02 && line.on >= 0) { const w = LINE_PT * LINE_K, x = Math.max(tag.l + w / 2 - 4, Math.min(tag.w - w / 2 + 4, tag.x)); quad(x - w / 2, tag.y + tag.h + 4 + 4 * (1 - line.k), w, LINE_PT, LINES[line.on], WHITE, line.on === LINE.HIT || line.on === LINE.OUT ? HIT_INK : LINE_INK, line.k); } }

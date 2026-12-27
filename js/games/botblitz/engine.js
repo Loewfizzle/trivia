@@ -1,6 +1,6 @@
 // BOT BLITZ — THE PURE ENGINE (docs/botblitz.md "THE RULES"; JAYWALK's contract): 60 ticks a second, INTEGERS ONLY, no Math.random, no Date, no frame clock.
 // A run = (the rules' version, the seed, the log: the steering + the presses): the same three give the same run on every phone and in a replay. What is drawn is decoration.
-import { RULES, SPEED, LANE_HALF, START, COUNT_MAX, ADD, SUB, MUL, DIV, GUN, CEILING, AHEAD, RIFLE, MINIGUN, MINI_TICKS, worthAt, chipAt, COLS, RANGE, LIT, AIM_HELP, CX_MAX, THINGS,
+import { RULES, FIRST_RED, SPEED, LANE_HALF, START, COUNT_MAX, ADD, SUB, MUL, DIV, GUN, CEILING, AHEAD, RIFLE, MINIGUN, MINI_TICKS, worthAt, chipAt, COLS, RANGE, LIT, AIM_HELP, CX_MAX, THINGS,
   BLOB, UFO, BRUTE, ROGUES, ROCK, POD, STRAY, BY, UF, BR, BD, RG, foeHit, FOE, WAVES, RO, BLOB_D, TRADE, ROCK_D, ROCK_V, ROCK_AT, ROCK_FREE, ROCK_W, ROCK_LANES, WALL, ROCKETS, ARC, SHIELD, SPECIALS, RK, AR, POD_D, STRAY_W, TOUCH, LASER, STEEL, STEEL_PCT, ROCK_PCT, RAIN, MEGA, MG, BEAM, LEAD, SAVE, LZ, BS, BOSS, HORDE, HD, cutAt, DOCK, FP, isGood, isEnemy } from './tuning.js';
 import { div, isqrt, clamp, halfWidth, halfOf, longOf, leftAt, rightAt, reachAt, colsOf, colAt, rateOf, applyGate, isLive, speedAt, wallShots, wallRow, wallX } from './army.js';
 import { rowAt, startOf, placeOf, lineOf, firstOf, zoneOf, BOSS_K } from './course.js';
@@ -73,6 +73,12 @@ function bring(run) {
     if (B.av) { run.av = B.av.call; run.ae = B.av.end; run.an = B.av.n; run.ac = 0; }
     run.rows.push({ i: B.i, y: B.y, l: B.l ? gateFor(run, gate(B.l)) : null, r: B.r ? gateFor(run, gate(B.r)) : null, stop: B.stop, zone: B.zone }); run.next++;
   }
+}
+/** THE FIRST RED GATES (P4H): the pair ahead, as the one before it is passed. A − over three quarters of his real army becomes three quarters of it (at least 1); of two − the smaller shrinks in proportion. What stands on the gate is what it takes */
+function spare(run) {
+  const R = run.rows.find(q => q.l); if (!R || R.i < FIRST_RED.from || R.i > FIRST_RED.to) return;
+  const L = [R.l, R.r].filter(g => g.op === SUB), big = Math.max(0, ...L.map(g => g.n)), most = Math.max(1, div(run.count * FIRST_RED.most, 100)); if (big <= most) return;
+  for (const g of L) g.n = g.n === big ? most : Math.max(1, div(g.n * most, big));
 }
 /** the thumb moved: the centre is asked for at `x` (FP) from the NEXT tick on. One change event a tick at most → true when it was logged */
 export function steer(run, x) {
@@ -594,7 +600,7 @@ export function step(run, ev = null) {
     const was = run.rg; if (!gun && R.i >= RG.free) pick(run, !(miss || (last && !spared)));
     say(ev, { k: 'gate', rg: run.rg, was, full: was < RG.need && run.rg >= RG.need ? 1 : 0, i: R.i, side, op: g.op, n: g.n, from, to, miss, best: !gun && (!last || spared) && !miss && !isGood(g.op) && !isGood(o.op) ? 1 : 0 });   // (best: both were red, this one was the better)
     if (last && !spared && direct(run, g.op, ev, { id: -1, kind: 0, x: run.cx, f: 0 })) return;
-    lock(run, ev);
+    spare(run); lock(run, ev);
   }
   if (run.t >= CEILING) run.st = ST_CEILING;
 }

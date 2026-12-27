@@ -3,7 +3,7 @@
 // see is what decides. Everything the lab page switches comes in as an option; the cartridge will run this same file.
 import { h, reducedMotion } from '../../ui/dom.js';
 import { createTiers, quantile } from '../kit/tiers.js';
-import { SAVE, ROGUES, BLOB_D, BS, UF, RANGE, TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, SUB, DIV, STEEL, RG, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN, BY, BOSS, UFO, BRUTE, ROCK, BLOB, LASER, WALL, CX_MAX, POD, MEGA } from './tuning.js';
+import { SAVE, FIRST_RED, ROGUES, BLOB_D, BS, UF, RANGE, TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, SUB, DIV, STEEL, RG, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN, BY, BOSS, UFO, BRUTE, ROCK, BLOB, LASER, WALL, CX_MAX, POD, MEGA } from './tuning.js';
 import { STRESS_SEED, COMBAT_SEED, STORM, ONLY, drawAhead, planAt } from './course.js';
 import { toCore, cwarnOf, isOpen, lastOpening, CORE, LEAVING, GONE } from './fight.js';
 import { COME } from './bossview.js';
@@ -120,7 +120,7 @@ export function createStage(app, o = {}) {
     if (run.rows.some(r => r.l && r.y > run.y && r.y - run.y - far < RANGE && view.at(0, 0, Math.max(0, r.y - run.y - far) / FP)[1] > y - len * 0.36)) return null;
     return { x: Math.max(len / 2 + 8, Math.min(W0 - len / 2 - 8, x[0])), y, hy: x[1], len, tap: S ? S.tap : 0 };
   }
-  /** MOVE! (P4G, the first three runs): on the road right above the red target, as long as it stands. One write as it comes + goes, then only its place */
+  /** MOVE! (P4G; P4H: until he has got away from three of them): on the road right above the red target, as long as it stands. One write as it comes + goes, then only its place */
   let moveOn = false;
   function aimed() {
     const T = state === 'run' && teach.move() && !run.dk ? run.things.find(q => q.k === UFO && q.st === 1 && q.tm > 0) : null; if (!!T !== moveOn) { moveOn = !!T; moveW.classList.toggle('is-on', moveOn); }
@@ -143,6 +143,8 @@ export function createStage(app, o = {}) {
     const SOON = {
       storm: () => row(r => plan(r) === 'W' && r.y - STORM.from - ROCK_AT - 4000 <= run.y), ufo: () => row(r => r.i > 11 && !r.stop && planAt(run.seed, r.i).danger === 'U' && r.y - 27000 <= run.y),
       brute: () => row(r => plan(r) === 'm' && r.y - 24000 <= run.y), door: () => row(r => plan(r) === 'o' && r.y - 24000 <= run.y), wall: () => row(r => plan(r) === 'H' && r.y - WALL.back - 31000 <= run.y), mega: () => his(0), slam: () => his(1), missiles: () => his(2),
+      // (P4H: the pair before the first red gate that asks for more than he has)
+      gate: () => { const L = run.rows.filter(r => r.l && r.y > run.y), k = L.findIndex(r => r.i >= FIRST_RED.from && r.i <= FIRST_RED.to && [r.l, r.r].some(g => g.op === SUB && (g.n * 100 > (o.count || 10) * FIRST_RED.most || o.count > 100))); return k > 0 && L[k - 1].y - run.y > 9000 ? L[k - 1] : null; },
       avalanche: () => (run.av && !run.ac && run.av - run.y < 5000 ? run.rows[0] : null),
       horde: () => (run.hd && !run.hd.t && run.hd.y - run.y < 9000 ? row(r => r.y >= run.hd.y) || run.rows[0] : null),
       stop: () => row(r => dock(r) && r.stop === 1 && r.y - run.y < DOCK.lead + 9000), ride: () => row(r => dock(r) && r.stop > 1 && r.y - run.y < DOCK.lead + 9000), saved: () => row(r => r.l && !r.stop && r.y - run.y > 25000), armor: () => row(r => dock(r) && r.y - run.y > DOCK.lead + 17500 && r.y - run.y < DOCK.lead + 21000),
@@ -154,7 +156,7 @@ export function createStage(app, o = {}) {
       for (let i = 0; i < 9000 && !isOver(run); i++) {
         const at = soon();
         if (at && at.i == null) return boss1();
-        if (at) { if (!['stop', 'ride', 'armor', 'saved', 'avalanche'].includes(o.show)) { run.rows = run.rows.filter(r => r.i >= at.i); run.things = run.things.filter(T => T.id >= at.i * 16); } if (o.count) run.count = o.count; if (o.show === 'wall') { run.count = run.peak = o.count || planAt(run.seed, at.i).e; run.cr = run.sf = run.mini = run.sp = run.spT = run.sp2 = 0; } if (o.show === 'armor') wall(at); if (o.show === 'saved') { wall(at); run.cr = 1; run.saves = 0; run.count = run.peak = o.count || 320; run.sp = run.spT = run.sp2 = run.mini = 0; } run.rg = run.rt = run.x2 = 0; if (o.show === 'horde') { run.cr = run.sf = run.mini = run.sp = run.spT = run.sp2 = 0; if (o.at === 'gold') { run.rg = RG.need; run.x2 = 1; } } return; }
+        if (at) { if (!['stop', 'ride', 'armor', 'saved', 'avalanche'].includes(o.show)) { run.rows = run.rows.filter(r => r.i >= at.i); run.things = run.things.filter(T => T.id >= at.i * 16); } if (o.count) run.count = o.count; if (o.show === 'gate') { run.count = run.peak = o.count || 10; run.cr = run.sf = run.mini = run.sp = run.spT = run.sp2 = 0; } if (o.show === 'wall') { run.count = run.peak = o.count || planAt(run.seed, at.i).e; run.cr = run.sf = run.mini = run.sp = run.spT = run.sp2 = 0; } if (o.show === 'armor') wall(at); if (o.show === 'saved') { wall(at); run.cr = 1; run.saves = 0; run.count = run.peak = o.count || 320; run.sp = run.spT = run.sp2 = run.mini = 0; } run.rg = run.rt = run.x2 = 0; if (o.show === 'horde') { run.cr = run.sf = run.mini = run.sp = run.spT = run.sp2 = 0; if (o.at === 'gold') { run.rg = RG.need; run.x2 = 1; } } return; }
         ev.length = 0; steer(run, autopilot(run, { from: run.cx, rate: 90 })); step(run, ev); drawAhead(run.seed, run.next);
       }
     }
@@ -346,6 +348,7 @@ export function createStage(app, o = {}) {
       // (THE HORDE, P4G: its word stands in the sky + is gone before the two numbers do)
       if (e.k === 'horde') { say.textContent = 'The horde. Pick a side'; call('THE HORDE', 'horde', 44); }
       if (e.k === 'told') say.textContent = `Left ${nice(e.a)}, right ${nice(e.b)}. ${nice(e.c)} bots behind the ${e.s > 0 ? 'right' : 'left'}`;
+      if (e.k === 'blast' && !quiet && !e.him && !e.n && run.sp !== SHIELD && run.sp !== MEGA) teach.dodged();   // (he got away with all of his bots, by himself)
       if (e.k === 'rampage') { say.textContent = 'Rampage'; call('RAMPAGE!', 'rage', 84); }
       if (e.k === 'gate') {
         e.row = row; say.textContent = e.full ? 'Rampage is ready. The next ship pays double' : e.op === GUN ? (e.n === MINIGUN ? 'Minigun' : 'Rifle') : `${run.count}`;

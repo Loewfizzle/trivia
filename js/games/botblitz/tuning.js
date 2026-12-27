@@ -100,7 +100,9 @@ export const RO = Object.freeze({ at: 34000, v: 31, was: 62, home: 20, pct: 67, 
 /** THE HORDE (P4G, the owner; horde.js): once a run, in the 4th sector (course.js#HORDE_K), `beats` beats without a pair. Everything in ticks at the army's own speed: the word comes `call` before the line of the pair in front of it, both numbers are set + shown `tell` after that line (made for the army he has THEN), the first of `rows` rows
  *  reaches him `lead` after it, one more every `step`; the rows come at him `v` a tick · THE SUM: the thin half holds what he can shoot in that time + `thin` % of his army, the thick one `more` % of his army more (at least `least`); behind it are captured bots, `held` % of that difference (few | many) ·
  *  a hit takes 1 robot, under RAMPAGE `rage` · `gap` = the empty strip between the halves (half) */
-export const HD = Object.freeze({ beats: 3, call: 45, tell: 10, lead: 170, rows: 8, step: 40, v: 31, thin: 25, more: 15, least: 10, held: Object.freeze([60, 145]), rage: 6, gap: 250 });
+export const HD = Object.freeze({ beats: 3, call: 45, tell: 10, lead: 170, rows: 8, step: 40, v: 31, thin: 25, more: 25, least: 4, held: Object.freeze([50, 150]), most: 40, rage: 6, gap: 250 });
+/** THE FIRST RED GATES (P4H, the owner: a beginner who guesses must not lose everything): in the beats `from` … `to` (0:25 to 0:42) a − takes at most so many per cent of his REAL army, set as the pair before is passed */
+export const FIRST_RED = Object.freeze({ from: 8, to: 14, most: 75 });
 /** a blob clump's half depth · a contact trades at least one body a tick, a clump within ~TRADE ticks */
 export const BLOB_D = 750, TRADE = 16;
 

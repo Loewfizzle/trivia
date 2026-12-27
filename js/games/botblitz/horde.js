@@ -18,7 +18,7 @@ export const frontOf = (H, right) => { for (let j = H.r; j < HD.rows; j++) if (r
 /** the captured bots that come with row `j` */
 export const freedBy = (H, j) => div(H.c * (j + 1), HD.rows) - div(H.c * j, HD.rows);
 /** THE SUM: `n` bots that land `shots` hits while the rows come → the thin half, the thick one, the captured bots */
-export function sumOf(n, shots, many) { const thin = shots + div(n * HD.thin, 100), more = Math.max(HD.least, div(n * HD.more, 100)); return { thin, thick: thin + more, held: div(more * HD.held[many ? 1 : 0], 100) }; }
+export function sumOf(n, shots, many) { const thin = shots + div(n * HD.thin, 100), more = Math.max(HD.least, div(n * HD.more, 100)); return { thin, thick: thin + more, held: Math.min(div(more * HD.held[many ? 1 : 0], 100), Math.max(1, div(n * HD.most, 100))) }; }
 /** the ticks the guns have for it: from the first row in reach to the last one's arrival · the hits this run lands in them (the guns, + a special that still runs: the numbers are always true) */
 export const spanAt = v => div(RANGE, v + HD.v) + (HD.rows - 1) * HD.step;
 export function shotsOf(run) {

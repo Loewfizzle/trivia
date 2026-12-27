@@ -119,7 +119,7 @@ export function createFoes(S, fx, labels, target) {
     fragmentShader: 'precision highp float; uniform float uTime, uA, uNight; varying vec3 vN, vP; void main() { float e = 1.0 - abs(normalize(vN).z), h = step(0.86, max(fract(vP.x * 4.0 + vP.z * 2.3), fract(vP.z * 4.6))), s = smoothstep(0.1, 0.0, abs(fract(vP.y - uTime * 0.6) - 0.5)); float a = (0.07 + 0.85 * pow(e, 2.6) + 0.13 * h + 0.16 * s) * uA; gl_FragColor = vec4(mix(vec3(0.25, 0.85, 1.0), vec3(1.0), e * 0.6) * a, a * mix(0.9, 0.4, uNight)); }' })));
   dome.renderOrder = 9; dome.visible = false; group.add(dome);
   // ---- the pods (P4B: pods.js) · the models: they arrive when they arrive (a thing without its model still has its number + its ring)
-  const pods = createPods(S), ship = createUfo(S, fx, target), men = createBrutes(S, fx), horde = createHordeView(rogue, RIVALS + BODIES, fx, labels, target), hv = {}; group.add(pods.group, ship.group, men.group); glow.add(pods.glow, ship.glow, men.glow);
+  const pods = createPods(S), ship = createUfo(S, fx, target), men = createBrutes(S, fx), horde = createHordeView(rogue, RIVALS + BODIES, fx, labels, target, BOT_K), hv = {}; group.add(pods.group, ship.group, men.group); glow.add(pods.glow, ship.glow, men.glow);
 
   // ---- a thing's own picture: its smoothed place, the light of a hit, how many of its bodies stood at the start
   const idle = [], seen = new Map(), dying = [], thrown = [], held = [];

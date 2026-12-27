@@ -75,7 +75,7 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
     const hl = !dr && !wl && !rage && !!hordeQ && Math.abs(far - hordeQ.f / FP) < 0.4, hx = hl ? (hordeQ.right ? 1 : -1) * (HD.gap / FP + 0.25 + rand() * (LANE_HALF - HD.gap - 500) / FP) : 0;
     const bend = dr || wl || hl || (rage && rageAt), to = hl ? hx : wl ? wx : dr ? A3[0] + (run.cx > dr.x ? 0.95 : -0.95) + (rand() - 0.5) * 0.7 : rage && rageAt ? R3[0] : 0, m = rage && rageAt ? 0 : metalAt(x, far);   // (RAMPAGE: every gun on the one target, wherever on the road it is)
     if (!him || !lead) { fx.shot(x, f, lead && f < 2.4 && Math.abs(x - lastX) < 0.8 ? k * 0.5 : k, far, g, s, m, 0, bend ? to - x + (dr || wl || hl ? 0 : 0.35 * Math.sin(f * 9)) : 0, rage); return; } const h = HAND[g]; lead.kick(); fx.shot(x + h[0], f + h[2], k, far, g, 1.3, m, h[1], bend ? to - x - h[0] : 0, rage); }, onLost: (x, f, y = 0.4) => { if (lostN++ < 14) fx.sparks(2, x, y, f, 2.4, TEAM, { life: 0.45 }); if (onLost) onLost(); } });
-  let wallOn, hordeQ = null, rageAt = null, goldPop = 0, avT = 0, avK = 0, stormN = 0, clangT = 0, rackK = 0; const R3 = [0, 0, 0], avC = [0, 0, 0], avD = [0, 0, 0];   // (P3E: RAMPAGE's target · the newest gold piece's flash · the dust over the horizon · the missiles of this wave · the door's sparks · the launchers)
+  let wallOn, hordeQ = null, rageAt = null, goldPop = 0, avT = 0, avK = 0, avLow = false, stormN = 0, clangT = 0, rackK = 0; const R3 = [0, 0, 0], avC = [0, 0, 0], avD = [0, 0, 0];   // (P3E: RAMPAGE's target · the newest gold piece's flash · the dust over the horizon · the missiles of this wave · the door's sparks · the launchers)
   let lostN = 0, bigAt = -9, fellN = 0, rainN = 0, redT = 0, dimK = 0, tagT = 0, smokeT = 0, endN = 1, cutT = 0, boomF = 0, boomT = 0, tipN = 0, arcT = 0; const arcF = [0, 0, 0], arcS = [1, 1, 1];
   /** at most three big lights a second, whatever breaks (P3B) */
   const big = (x, y, f, size, c) => { if (time - bigAt < FLASH_GAP) return false; bigAt = time; fx.flash(x, y, f, size, c); return true; };
@@ -182,13 +182,13 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
       else if (e.k === 'scorch') { count(e.from, e.to); army = e.to; lostN = 0; swarm.shrink(e.to, 0, Math.min(60, e.n), e.mega ? BY_FAN : BY_BURN, e.x / FP, e.w / FP); shake = Math.max(shake, 0.6); fx.sparks(16, lastX + (e.x / FP - lastX) * 0.5, 0.6, 0.2, 6, EMBER, { wide: 2.4, up: 5, life: 0.5 }); lostN1(e.n); }
       else if (e.k === 'bank') { B.n = e.n; B.x = e.x; B.v = e.to - e.from; B.at = 0; bump = 0.7; fx.ring(lastX, 0, 9, 0.5, TEAM); }
       // AVALANCHE! (P3E): dust boils up over the horizon for a breath and a half
-      else if (e.k === 'avalanche') { avT = 1.5; for (let i = 0; i < 3; i++) { avC[i] = 0.62 * [0.82, 0.8, 0.8][i] + 0.38 * L.haze[i]; avD[i] = avC[i] * 0.72; } shake = Math.max(shake, 0.5); }   // (steel's own dust, in the zone's light)
+      else if (e.k === 'avalanche') { avT = 1.5; avLow = false; for (let i = 0; i < 3; i++) { avC[i] = 0.62 * [0.82, 0.8, 0.8][i] + 0.38 * L.haze[i]; avD[i] = avC[i] * 0.72; } shake = Math.max(shake, 0.5); }   // (steel's own dust, in the zone's light)
       // THE HORDE (P4G): the horizon turns pink from rail to rail · a row arrives: what is left of it on his side takes its bots, behind the thick half some are free + run in
-      else if (e.k === 'horde') { avT = 1.1; for (let i = 0; i < 3; i++) { avC[i] = 0.8 * FOE.magenta[i] + 0.2 * L.haze[i]; avD[i] = avC[i] * 0.7; } }
+      else if (e.k === 'horde') { avT = 1.1; avLow = true; for (let i = 0; i < 3; i++) { avC[i] = 0.8 * FOE.magenta[i] + 0.2 * L.haze[i]; avD[i] = avC[i] * 0.7; } }
       else if (e.k === 'row') {
-        foes.row(e); if (e.from === e.to && !e.met) return; count(e.from, e.to); army = e.to; lostN = 0; const hx = (e.right ? 1 : -1) * MID;
-        if (e.n) { swarm.shrink(e.to - e.free, 0, Math.min(30, e.n), BY_POINT, lastX * 0.6 + hx * 0.4, 1); lostN1(e.n); shake = Math.max(shake, 0.4); } if (e.met) fx.sparks(12, lastX * 0.5 + hx * 0.5, 0.6, 0.9, 5, FOE.magenta, { wide: 2.8, up: 4.4, life: 0.5 });
-        if (e.free) { swarm.grow(e.to, hx, 1.2, 0, 1.4, 4); rainN += e.free; }
+        foes.row(e); labels.net(e.to - e.from); if (e.to < e.from) tagT = 1; if (e.from === e.to && !e.met) return; count(e.from, e.to); army = e.to; lostN = 0; const hx = (e.right ? 1 : -1) * MID;
+        if (e.n) { swarm.shrink(e.to - e.free, 0, Math.min(30, e.n), BY_POINT, lastX * 0.6 + hx * 0.4, 1); shake = Math.max(shake, 0.4); } if (e.met) fx.sparks(12, lastX * 0.5 + hx * 0.5, 0.6, 0.9, 5, FOE.magenta, { wide: 2.8, up: 4.4, life: 0.5 });
+        if (e.free) swarm.grow(e.to, hx, 1.2, 0, 1.4, 4);
       }
       else if (e.k === 'rampage') { fx.ring(lastX, 0, 11, 0.55, PRIZE); fx.ring(lastX, 0, 8, 0.6, WHITE); fx.sparks(26, lastX, 1, 0.2, 6, PRIZE, { wide: 2.4, up: 6, life: 0.7 }); big(lastX, 1.2, 0.3, 6, PRIZE); punch = 1; bump = 1; goldPop = 1; swarm.kick(5); }
       // A SHOT ON THE DOOR: it rings + sparks off, it never hurts him
@@ -316,7 +316,7 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
       rageAt = raging(run) && over === 0 ? aimOf(run) : null; if (rageAt) { foes.spot(rageAt, dist, R3); if (rageAt.k === HORDE) R3[0] = 3.5 * Math.sin(time * 4.6); } hordeQ = over === 0 && !him ? hordeAim(run) : null;   // (RAMPAGE sweeps THE HORDE from side to side)
       wallOn = over === 0 && !him ? wallShot(run) : undefined; goldPop = Math.max(0, goldPop - dt * 2.6);
       if (s.run && open < 0.35 && run.m && !him && g0 < 0.6) swarm.fire(dt, raging(run) ? MINIGUN : gunOf(run), run.m, hitAt);
-      if (avT > 0 && !s.skip) { avT -= dt; avK += dt; while (avK > 0.035) { avK -= 0.035; fx.puffs(2, 0, 0.1, 43, 1.6, avC, { wide: 13, up: 2.6, life: 1.15, size: 4.4, cold: true }); fx.puffs(1, 0, 0, 40, 1.2, avD, { wide: 11, up: 1.5, life: 0.9, size: 3.2, cold: true }); } }
+      if (avT > 0 && !s.skip) { avT -= dt; avK += dt; while (avK > 0.035) { avK -= 0.035; if (avLow) { if (rand() < 0.75) fx.puffs(1, 0, 0, 41.5, 0.9, avC, { wide: 7.5, up: 0.45, life: 0.9, size: 2.5, cold: true }); continue; } fx.puffs(2, 0, 0.1, 43, 1.6, avC, { wide: 13, up: 2.6, life: 1.15, size: 4.4, cold: true }); fx.puffs(1, 0, 0, 40, 1.2, avD, { wide: 11, up: 1.5, life: 0.9, size: 3.2, cold: true }); } }
       army1.x = s.x; army1.half = halfWidth(run.count) / FP; army1.kin = swarm.kin();
       lasers.frame(run, s.y, s.a || 0, time, 1);   // (whatever ended him stays in view)
       foes.group.visible = foes.glow.visible = !fellN; labels.begin(); target.begin(); if (!fellN && !cardOn) { zapped.k = zapT < ZAP_S && run.sp === ARC ? 1 - 0.55 * zapT / ZAP_S : 0; foes.frame(run, s.y, dt, time, s.a || 0, spotPx, army1, strays, 1, zapped); if (army1.stomp) { army1.stomp = 0; shake = Math.max(shake, 0.2); } }
