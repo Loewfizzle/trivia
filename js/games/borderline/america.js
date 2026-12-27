@@ -16,6 +16,8 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines, aside = t
   let plated = false, jobs = [], run = null, hov = null, shown = 0, path = [], hopAt = 0, hops = [0], lastHop = -1;
   const flash = (key, v = 1) => { to(key, 'lit', v, 0); }, dim = (key, ms = 260) => to(key, 'lit', 0, ms);
   /** the table at this size */
+  /** THE LOOK OF A STATE THAT LIES (STUDY: states-study.js): won (0 … 1) or missed (0 … −1), painted flat on the ground */
+  api.paint = (key, v) => { F.st[(128 + idOf(key)) * 4 + 3] = v; }; /* the checks': how high, how full, how lit, picked */ api.stands = key => [...F.st.subarray(idOf(key) * 4, idOf(key) * 4 + 4)];
   api.to = to;      // (THE 50 STATES say themselves what a state looks like: states-show.js)
   api.fit = view => { rooms.clear(); spots.clear(); edges.clear(); grounds.clear(); placed_.clear(); jobs = []; api.L = api.live = layout(usa.info, view); F.lay(api.L); hud.lay(api.L); const m = api.L.pose; show.heart = [m.px, m.py - 0.05]; show.from = [m.px, m.py + 0.02]; };
   api.clear = () => { for (const c of C) for (const x of c) Object.assign(x, { v: 0, a: 0, b: 0 }); hov = null; run = null; jobs = []; shown = 0; show.cur = 0; path = []; };

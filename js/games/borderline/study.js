@@ -74,8 +74,8 @@ export function studyBook(store = {}, r = Math.random) {
   const S = new Map(), of = id => { if (!S.has(id)) S.set(id, readStudy(id, all[id]) || newStudy(id, r)); return S.get(id); }, keep = (id, v) => { S.set(id, v); all[id] = v; try { store.set(JSON.stringify(all)); } catch { /* private mode: this visit */ } return v; };
   return { of, keep, tell: (id, ok) => keep(id, tell(of(id), ok)), over: id => keep(id, newStudy(id, r)) };
 }
-/** THE LAB's: a study with a share of it won (every fourth of them not at once) and up to three owed among the next ones, as it would stand after a few misses; `share` 0 … 1, one country at least is left */
-export function partly(id, share, r = Math.random) {
-  const all = orderFor(id, r), won = all.splice(0, Math.min(all.length - 1, Math.round(all.length * share))), owed = {}; if (won.length) [2, 4, 5].forEach((i, k) => { if (all[i]) owed[all[i]] = k === 1 ? 'n' : 'c'; }); const at = all.shift();
+/** THE LAB's: a study with a share of it won (every fourth of them not at once) and up to three owed among the next ones, as it would stand after a few misses; `share` 0 … 1, one country at least is left · `lead`: this one is asked first */
+export function partly(id, share, r = Math.random, lead = null) {
+  const all = orderFor(id, r).filter(k => k !== lead), won = all.splice(0, Math.min(all.length - (lead ? 0 : 1), Math.round(all.length * share))), owed = {}; if (won.length) [2, 4, 5].forEach((i, k) => { if (all[i]) owed[all[i]] = k === 1 ? 'n' : 'c'; }); const at = lead || all.shift();
   return stand({ v: VERSION, id, won, first: won.filter((_, i) => i % 4 !== 2), owed, left: all, at: null }, at);
 }

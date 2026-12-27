@@ -32,7 +32,7 @@ const D2R = Math.PI / 180, QUIET = { play() {}, quiet() {}, frame() {}, load() {
  *  sure (solo.js): may a run begin now? (a finished STUDY asks once more before it is wiped)
  *  straight (solo.js): a tap once the light has landed on a country goes straight to its question
  *  THE 50 STATES (solo.js, match/screen.js; states-show.js; nobody else sets it): fifty = the picture of a round of states, asked wherever `ZZ()` stands below (a run of any other choice never gets there)
- *  STUDY (solo.js; study-show.js; nobody else sets it): study = what a run without a clock (`run.free`) does its own way; asked wherever `SY` stands below
+ *  STUDY (solo.js; study-show.js; nobody else sets it): study = what a run without a clock (`run.free`) does its own way; asked wherever `SY` stands below · study50 (states-study.js; it may come later than the stage: solo.js) = the same for all fifty states: `SY()` is it then, `ZZ()` its picture
  *  WHAT IS PLAYED (solo.js; choices.js + continent.js; nobody else sets them): round(seed) → { stops, states, times }: this round, dealt by the caller — with America's five or without, as it comes · land(world) → the continent it is about, or null: the opener's globe stands turned to it */
 export function createStage(app, o = {}) {
   let fixed = null, mute = false;   // (the checks' own clock: `play`)
@@ -41,11 +41,11 @@ export function createStage(app, o = {}) {
   const canvas = h('canvas.bl-canvas', { 'aria-label': 'The globe' }), snd = o.sound || QUIET;
   let run = null, G = null, world = null, usa = null, A = null, dead = false, raf = 0, hold = false, last = 0, frames = 0, work = 0, seed = o.seed || String(Date.now()), pose = null, space = null, opener = null, look = o.look || HOLOGRAM, view = { w: 1, h: 1, top: 80, bottom: 500 }, way = 1;
   let T = null, dest = null, near = 0, autoAt = 0, cut = 0, casino = null, colours = null, golden = false;
-  const maps = new Map(), GL = new Map(), Z = o.fifty || null, ZZ = () => (Z && Z.is(run) ? Z : null), glowOf = new Float32Array(256);
-  const J = o.source || null, live = !!(J && J.live), hud = createHud({ room: !!o.room, who: o.who || null, world: nStops, usa: nStates, again: o.onShare ? '' : o.again || 'AGAIN', leave: o.leave || '', onShare: () => o.onShare(), onHome: () => o.onHome(true), onBox: (row, i) => { if (row >= 0) snd.play('tap'); tellBox(row, i); }, onCount: o.count ? (what, i) => (what === 'row' ? snd.play('row', i) : snd.play('end', run)) : null, onAnswer: i => say(i), onBack: () => { if (J || o.ended) o.onHome(); else home(); }, onStart: () => { snd.play('tap'); go(0); }, onAgain: () => { snd.quiet(); snd.play('tap'); const l = o.onAgain && o.onAgain(); if (l) wear(l); deck(); go(0); }, onName: i => { if (choose(run, i, now())) { snd.play('tap'); hud.found(run); BX.stay(); } }, onShut: () => { if (BX.ready(now())) { snd.play('tap'); box(false); } }, onLock: () => { if (lockIn(run, now())) began('fheld'); } });
+  const maps = new Map(), GL = new Map(), Z = o.fifty || null, ZZ = () => (Z && Z.is(run) ? (run.free && o.study50 ? o.study50.picture : Z) : null), glowOf = new Float32Array(256);
+  const J = o.source || null, live = !!(J && J.live), hud = createHud({ room: !!o.room, who: o.who || null, world: nStops, usa: nStates, again: o.onShare ? '' : o.again || 'AGAIN', leave: o.leave || '', onShare: () => o.onShare(), onHome: () => o.onHome(true), onBox: (row, i) => { if (row >= 0) snd.play('tap'); tellBox(row, i); }, onCount: o.count ? (what, i) => (what === 'row' ? snd.play('row', i) : snd.play('end', run)) : null, onAnswer: i => say(i), onBack: () => { if (J || o.ended) o.onHome(); else home(); }, onStart: () => { snd.play('tap'); go(0); }, onAgain: () => { snd.quiet(); snd.play('tap'); const l = o.onAgain && o.onAgain(); if (l) wear(l); deck(); go(0); }, onName: i => { if (choose(run, i, now())) { snd.play('tap'); hud.found(run); BX.stay(); } }, onShut: () => { const Y = SY(); if (Y && Y.shut) Y.shut(); else if (BX.ready(now())) { snd.play('tap'); box(false); } }, onLock: () => { if (lockIn(run, now())) began('fheld'); } });
   const el = h('div.bl-stage', canvas, hud.el); app.append(el);
   /** another look, at once: numbers in the picture, variables on the page — nothing is loaded, compiled or laid out again */
-  function wear(l) { look = l; colours = null; const to_ = o.paintOn || app; for (const [k, v] of Object.entries(cssOf(l))) to_.style.setProperty(k, v); hud.wear(l); if (G) G.wear(l); if (study) study.wear(); } let study = null; wear(look);
+  function wear(l) { look = l; colours = null; const to_ = o.paintOn || app; for (const [k, v] of Object.entries(cssOf(l))) to_.style.setProperty(k, v); hud.wear(l); if (G) G.wear(l); if (study) study.wear(); if (o.study50 && study) o.study50.wear(); } let study = null; wear(look);
   if (!o.ended) { const warm = hud.warm(); el.append(warm); setTimeout(() => warm.remove(), 1500); }      // (while the maps are on their way)
 
   // ---- the channels: value, from, to, when, how long
@@ -72,12 +72,12 @@ export function createStage(app, o = {}) {
   /** asked for until it is here (a dead spot on the line never ends a run) */
   const sure = async (get, on = () => true) => { for (;;) { try { return await get(); } catch (e) { if (dead || !on()) return null; await new Promise(r => setTimeout(r, 1500)); } } };
   /** the stops of this run, the next ones asked for ahead (one after another: the first is what the player waits for), then America */
-  const fresh = () => { seed = o.seed || `${Date.now()}`; run = live ? J.deal(now()) : J ? farRun(now()) : createRun(o.round ? o.round(seed) : deal(seed, { part, n: nStops, country: o.country, state: o.state, had: o.had ? o.had() : null }), now()); if (o.round || live) { nStates = run.states.length; if (hud.shape(nStates > 0, !!ZZ()) && G) { edges = null; hud.last.fit(view.w, view.h); } } if (study && study.dealt() && G) { poses.clear(); asks.clear(); lims.clear(); rests.clear(); view = { ...view, bottom: hud.panel.offsetTop }; } whose(); };
+  const fresh = () => { seed = o.seed || `${Date.now()}`; run = live ? J.deal(now()) : J ? farRun(now()) : createRun(o.round ? o.round(seed) : deal(seed, { part, n: nStops, country: o.country, state: o.state, had: o.had ? o.had() : null }), now()); if (o.round || live) { nStates = run.states.length; if (hud.shape(nStates > 0, !!ZZ()) && G) { edges = null; hud.last.fit(view.w, view.h); } } if (study && (o.study50 ? study.dealt() | o.study50.dealt() : study.dealt()) && G) { poses.clear(); asks.clear(); lims.clear(); rests.clear(); view = { ...view, bottom: hud.panel.offsetTop }; } whose(); };
   /** whose fingers: the globe's (hand.js), or the flat map's */
   const whose = () => { const h_ = ZZ() ? (hand ? Z.hand : null) : ball; if (!ball || h_ === hand) return; hand.reset(); hand = h_; if (hand) hand.reset(); };
   /** STUDY: this run is one (study-show.js), or null */
   const counts = () => (typeof o.count === 'function' ? o.count() : !!o.count) && !calm && !SY();
-  const SY = () => (study && run && run.free ? study : null), here_ = () => (run.free ? run.stops.slice(run.i) : run.stops);
+  const SY = () => (study && run && run.free ? (o.study50 && Z.is(run) ? o.study50 : study) : null), here_ = () => (run.free ? run.stops.slice(run.i) : run.stops);
   const had = (kind, key) => { if (o.onHad) o.onHad(kind, key); };
   const STUCK = 3000;      // (a file that hangs keeps nobody waiting: the next one is asked for beside it)
   function deck(keepRun = false) {
@@ -95,13 +95,13 @@ export function createStage(app, o = {}) {
   const limOf = m => once(lims, m.key, () => limitsOf(m.head, poseFor(m), view, space, tall(m.head.r, m.head.rings.length)));
   let want = 0, stale = false;
   /** SOLO: something else is to be played (on the opener): it is dealt now, or as soon as the first round's maps are through */
-  function change() { if (run && run.phase !== 'open') return; aimGlobe(); if (warmed) deck(); else stale = true; }
+  function change() { if (dead || (run && run.phase !== 'open')) return; aimGlobe(); if (warmed) deck(); else stale = true; }
   function go(dir) { if (o.sure && run && run.phase === 'open' && !want && !o.sure()) return; way = dir; if (stale) { want = 1; return; } if (live) { if (!want) { want = 1; snd.load(); hud.mode('run'); } return; } if (J) { if (run.phase === 'open' && !want) { want = 1; snd.load(); arrive(); } return; } want = 1; snd.load(); const p = run.stops.length ? 'spin' : 'fly'; if (start(run, now(), ready)) { want = 0; began(p); } }
   function home() {
     want = 0; snd.quiet(); if (run.phase === 'open') { if (o.onHome) o.onHome(); return; } homeward();
   }
   function homeward() {
-    snd.quiet(); if (ZZ() && run.phase !== 'open') Z.leave();
+    snd.quiet(); if (ZZ() && run.phase !== 'open') ZZ().leave();
     to('lift', 0, 300); to('mood', 0, 500); to('half', 0, 500); to('limeK', 0, 300); to('crest', 0, 200); to('nk', 1, 300); fold(700); const flat = ch.flat.v > 0.01; deck(); T = { spin: flat ? back(pose, opener) : mover(pose, opener), t: now(), ms: 1100 }; aimGlobe(1100);
   }
   // ---- THE OPENER's GLOBE turned to a continent (continent.js): there in 0.7 s, its countries come up from the middle out and stay faintly lit, then it sways. No continent: it turns on, as ever
@@ -190,7 +190,7 @@ export function createStage(app, o = {}) {
   function began(p) {
     if (p === 'all') return; tapOn = !live && firstTold(p) && (!o.hint || o.hint()); if (live) { if (p === 'held' || p === 'fheld') J.lock(run); } else if (J) { if (p === 'q' || p === 'find') shown(); else if (p === 'held' || p === 'fheld') sent(); }
     const Y = SY(); if (Y) Y.began(p); if ((!Y || Y.sounds(p)) && !(p === 'end' && counts())) snd.play(p, run, p === 'tell' ? { ok: run.ok, q: run.leg ? 1 : run.q } : null);
-    if (ZZ()) { Z.began(p); if (p === 'q') ahead(); return; }
+    if (ZZ()) { ZZ().began(p); if (p === 'q') ahead(); return; }
     if (flatOn() && p !== 'home' && p !== 'end') { america(p); return; }
     const s = run.phase === 'open' || run.phase === 'end' || !run.stops.length || flatOn() ? null : S();
     if (p === 'spin') {
@@ -250,7 +250,7 @@ export function createStage(app, o = {}) {
   function goldIn(ms, wait = 0) { const r = M().head.r * (wait ? 1 : 0.06), e = farEdge(closeFor(M())); waveOn = now() + wait; to('fill', 0, ms * 0.7, { ease: u => clamp(u) }); to('half', 1, ms * 0.8, { wait }); to('mood', 1, 0); to('crest', 1, 200, { wait, from: 0 }); to('wave', e, ms, { wait, from: r * 0.45, ease: grow(r * 0.45, e) }); }
   /** `straight`: what a tap skips is simply done, and the camera comes the rest of the way while the choices rise, slowing (stop.js#hurry) */
   function rush() {
-    const p = hurry(run, now()), Y = SY(); if (!p) return null; snd.quiet(); if (ZZ()) { Z.rush(); began(p); return p; } if (Y) { to('nk', 1, 300, { from: G.stop() === M() ? null : 0 }); hud.coming(null); clearPick(); to('mood', 0); to('half', 0, 200); to('crest', 0, 100); } else snd.play('look'); hud.ring(null); swap(M()); for (const k of ['pale', 'burst', 'race', 'wave']) to(k, 0); to('fill', 1); to('limeK', 0, 200); waveOn = 0; to('lift', 1, calm ? 200 : 300, { ease: spring });
+    const p = hurry(run, now()), Y = SY(); if (!p) return null; snd.quiet(); if (ZZ()) { ZZ().rush(); began(p); return p; } if (Y) { to('nk', 1, 300, { from: G.stop() === M() ? null : 0 }); hud.coming(null); clearPick(); to('mood', 0); to('half', 0, 200); to('crest', 0, 100); } else snd.play('look'); hud.ring(null); swap(M()); for (const k of ['pale', 'burst', 'race', 'wave']) to(k, 0); to('fill', 1); to('limeK', 0, 200); waveOn = 0; to('lift', 1, calm ? 200 : 300, { ease: spring });
     to('kick', 0, 420, { wait: 260, from: 0 }); ch.kick.a = 1; ch.kick.v = 0; ch.kick.late = true; dest = askFor(M()); walkTo(dest, LONG.ask); if (walk) walk.e = outCubic; if (Y && run.q) to('wave', farEdge(dest), 0); began(p); if (Y && run.q) { walkTo(dest, LONG.ask); if (walk) walk.e = outCubic; } else if (Y) setGold(false); return p;
   }
   /** while a question is on: what the next moves need is worked out now, never in a moving picture (one thing a question) */
@@ -427,7 +427,7 @@ export function createStage(app, o = {}) {
     } T2.up(e.pointerId, false);
     if (!F.on || e.pointerId !== F.id) return; F.on = false; const quick = e.timeStamp - F.t < 90;
     if (run.phase === 'open' && quick && F.far > 24 && Math.abs(F.vx) > 0.55 && Math.abs(F.vx) > Math.abs(F.vy) * 0.8) { go(F.vx > 0 ? -1 : 1); return; }
-    if (F.far < 12 && ok) { if (run.phase === 'end') { if (SY()) study.point(e.clientX, e.clientY); else hud.last.clear(); } else skipNow(); }
+    if (F.far < 12 && ok) { if (run.phase === 'end') { if (SY()) SY().point(e.clientX, e.clientY); else hud.last.clear(); } else skipNow(); }
   };
   function put(key) { const did = tapState(run, key, now()); if (did) { snd.play(did === 'lift' ? 'unplace' : 'place'); A.placed(run); hud.found(run); T2.shut(); BX.did(did, now()); if (o.onPut) o.onPut(run.find.put); } return did; }
   function skipNow() { if (now() - run.at >= SKIP_AFTER) tapOn = false; const Y = SY(), p = skip(run, now(), ready); if (!p && Y && Y.tap()) return true; if (!p && o.straight) return !!rush(); if (p) { if (p === 'all') A.showAll(run); else snd.quiet(); began(p); } return !!p; }
@@ -443,7 +443,7 @@ export function createStage(app, o = {}) {
   function fit() {
     const w = el.clientWidth, H = el.clientHeight; if (!w || !H) return; poses.clear(); asks.clear(); lims.clear(); rests.clear(); if (hand) hand.reset(); hud.resized(); view = { w, h: H, top: hud.head.offsetTop + hud.head.offsetHeight, bottom: hud.panel.offsetTop }; hud.last.fit(w, H); if (live || hand) hud.sayAt(H - view.bottom); unlens(); G.resize(w, H, devicePixelRatio || 1);
     space = spacePose(w, H, pose ? pose.lon : 0.35, pose ? pose.lat : 0.24); opener = openPose(w, H, space.lon, space.lat, hud.room()); if (!pose) pose = { ...opener }; if (facing) opener = { ...opener, lon: facing.L.lon, lat: facing.L.lat }; if (A) A.fit(view);
-    if (!run) return; const P = run.phase; if (ZZ() && P !== 'open' && A) { Z.fit(); return; }
+    if (!run) return; const P = run.phase; if (ZZ() && P !== 'open' && A) { ZZ().fit(); return; }
     const Y = SY(), at_ = Y && Y.fit(); if (P === 'open') pose = { ...opener }; else if (at_) { walk = null; pose = at_; } else if (E && (P === 'end' || P === 'home')) { face = sailing = null; pose = endPose(); const q = P === 'end' && hud.last.box; if (q) { tellBox(q.row, q.i); if (told) { sailing = null; pose = { ...told.pose }; told.at = 0; } } }
     else if (flatOn()) { if (P !== 'fly' && P !== 'home') { walk = null; pose = { ...(['ask', 'q', 'held', 'tell'].includes(P) ? leanPose(A.L, usa.info, stateNow(run).key) : A.L.pose) }; if (P === 'hop') pose = { ...leanPose(A.L, usa.info, stateNow(run).key) }; } }
     else if (G.stop() && P !== 'spin' && P !== 'look' && P !== 'home') { dest = Y ? askFor(G.stop()) : poseFor(G.stop()); walk = null; if (P === 'drop') T = trip({ ...pose }, dest, { kind: 'hop', space: pose }); else pose = { ...(P === 'turn' || run.q ? closeFor(G.stop()) : dest) }; }
@@ -463,7 +463,7 @@ export function createStage(app, o = {}) {
   /** once while the opening screen stands still: a browser is slow at the first one */
   function rehearse() { for (const kind of ['first', 'hop', 'last']) planOf(kind, 2800, trip({ ...opener }, { ...space, lon: 1.2, lat: 0.4 }, { kind, space, rich: landAt() }), 1, [], kind); }
   function planOf(kind, ms, trip_, goal, choices, name, own = null) {
-    places ||= world.places(); const no = SY() && study.skip(), all = no ? places.filter(p => !no.has(p.id)) : places, at = new Map(), seen = t => { const k = Math.min(ms, Math.round(t / 60) * 60); let f = at.get(k); if (!f) { const p = { ...trip_.spin(k / ms) }, e = eyeOf(p), on = new Set(places.filter(q => { const d = q.v[0] * e.C[0] + q.v[1] * e.C[1] + q.v[2] * e.C[2]; if (d < 1.0 + (Math.hypot(...e.C) - 1) * 0.2) return false; const s = spot(q.v, e, p, view.w, view.h); return s && s[0] > 14 && s[0] < view.w - 14 && s[1] > view.top && s[1] < view.h - 40; }).map(q => q.v)); at.set(k, f = v => on.has(v)); } return f; };
+    places ||= world.places(); const no = SY() && SY().skip(), all = no ? places.filter(p => !no.has(p.id)) : places, at = new Map(), seen = t => { const k = Math.min(ms, Math.round(t / 60) * 60); let f = at.get(k); if (!f) { const p = { ...trip_.spin(k / ms) }, e = eyeOf(p), on = new Set(places.filter(q => { const d = q.v[0] * e.C[0] + q.v[1] * e.C[1] + q.v[2] * e.C[2]; if (d < 1.0 + (Math.hypot(...e.C) - 1) * 0.2) return false; const s = spot(q.v, e, p, view.w, view.h); return s && s[0] > 14 && s[0] < view.w - 14 && s[1] > view.top && s[1] < view.h - 40; }).map(q => q.v)); at.set(k, f = v => on.has(v)); } return f; };
     return spinPlan({ ms, kind, places: all, goal: all.some(p => p.id === goal) ? goal : all[0].id, choices, seen, seed: name, ...own });
   }
   const lit = new Float32Array(256), wash = new Uint8Array(256), flare = new Float32Array(256);
@@ -507,7 +507,7 @@ export function createStage(app, o = {}) {
     else if (!calm && T && P === 'spin') { pose = { ...T.spin(u) }; if (G.stop() && G.stop() !== M() && near < 0.01 && ch.lift.v < 0.01) swap(M()); } else if (!calm && T && P === 'drop') pose = { ...T.drop(u) }; else if (!calm && T && P === 'fly') { pose = { ...T.spin(u) }; if (P === 'fly' && G.stop() && near < 0.01) G.use(null); }
     if (walk && !(P === 'spin' || P === 'fly')) { const w = clamp((t - walk.at) / walk.ms); pose = glide(walk.a, walk.b, (walk.e || easy)(w), {}); if (w >= 1) { pose = { ...walk.b }; walk = null; } }
     if (hand && P !== 'open' && P !== 'end' && !ZZ()) byHand(t);
-    settle(t); if (ZZ() && P !== 'open') Z.frame(t); missed(t); ringFrame(P, u); if (ch.kick.late && t < ch.kick.at) ch.kick.v = 0;
+    settle(t); if (ZZ() && P !== 'open') ZZ().frame(t); missed(t); ringFrame(P, u); if (ch.kick.late && t < ch.kick.at) ch.kick.v = 0;
     if (A && usaOn && !ZZ()) {      // (the lens: while a finger rests on the big map, or as two have opened it)
       if (BX.goes(t, T2.count() > 0)) box(false); if (P === 'show' || (P === 'gold' && BX.on)) { const w = P === 'show' && A.wide(run, t, BX.on); if (w !== BX.on) box(w); } boxFrame(t); if (way_ && T2.aim) aimed();
       const inBox = zoomed(t), k = P === 'find' && (!way_ || inBox) ? T2.want(t, calm) : 1; if ((!way_ || inBox) && (k !== LK || LK > 1)) {
@@ -518,8 +518,8 @@ export function createStage(app, o = {}) {
     }
     soft += ((['fask', 'find', 'fheld', 'show', 'gold'].includes(P) || (P === 'fly' && u > 0.88) ? 0 : 1) - soft) * Math.min(1, dt * 9);
     const dlon = Math.abs(Math.atan2(Math.sin(pose.lon - was.lon), Math.cos(pose.lon - was.lon))), moving = P === 'spin' && T && !calm;
-    show.spin = moving ? Math.max(dlon * Math.cos(pose.lat), Math.abs(pose.lat - was.lat)) / 6.2832 * Math.min(2, 0.0167 / Math.max(dt, 0.004)) * 0.4 : 0; { const d = Math.atan2(Math.sin(pose.lon - was.lon), Math.cos(pose.lon - was.lon)); if (Math.abs(d) > 1e-4) show.spinSign = Math.sign(d); } show.casino = !!casino; show.slam = P === 'look' && !calm && !(SY() && !study.first()) ? (1 - smooth(u / 0.6)) * (bulky ? 0.5 : 1) : 0; if (T && T.axis) show.axis = T.axis;
-    if (P === 'end') hud.last.tick(t); if (E && !ZZ() && (P === 'home' || P === 'end')) endLights(t, dt); else if (!usaOn) turnLights(t, dt); show.study = study ? study.frame(t, dt) : 0; show.won = study ? study.won : null; if (P === 'drop' && u > 0.4 && !golden && SY() && S().only) setGold(true); show.told = E && told ? told.id : 0; show.low = E && (P === 'home' || P === 'end') ? [over_() - 2, over_() - 92] : null;
+    show.spin = moving ? Math.max(dlon * Math.cos(pose.lat), Math.abs(pose.lat - was.lat)) / 6.2832 * Math.min(2, 0.0167 / Math.max(dt, 0.004)) * 0.4 : 0; { const d = Math.atan2(Math.sin(pose.lon - was.lon), Math.cos(pose.lon - was.lon)); if (Math.abs(d) > 1e-4) show.spinSign = Math.sign(d); } show.casino = !!casino; show.slam = P === 'look' && !calm && !(SY() && !SY().first()) ? (1 - smooth(u / 0.6)) * (bulky ? 0.5 : 1) : 0; if (T && T.axis) show.axis = T.axis;
+    if (P === 'end') hud.last.tick(t); if (E && !ZZ() && (P === 'home' || P === 'end')) endLights(t, dt); else if (!usaOn) turnLights(t, dt); show.study = study ? study.frame(t, dt) : 0; if (o.study50 && study) o.study50.frame(t, dt); show.won = study ? (SY() || study).won : null; if (P === 'drop' && u > 0.4 && !golden && SY() && S().only) setGold(true); show.told = E && told ? told.id : 0; show.low = E && (P === 'home' || P === 'end') ? [over_() - 2, over_() - 92] : null;
     const s = G.stop(), r = s ? s.head.r : 0.1; if (s) { const fd = Math.max(poseFor(s).dist, closeFor(s).dist) * 1.25; near = clamp(1 - (Math.log(pose.dist) - Math.log(fd)) / Math.max(0.25, Math.min(1.4, Math.log((T && T.land ? T.up : space).dist * 0.93 / fd)))); near = (P === 'fly' ? near * clamp(1 - u * 4) : smooth(near)) * ch.nk.v; } else near = 0;
     show.time = calm ? 0 : (t - t0) / 1000; show.near = near;
     for (const k of ['wave', 'crest', 'mood', 'lime', 'lift', 'fill', 'burst', 'race', 'kick', 'flat', 'pale', 'half']) show[k] = ch[k].v; if (calm && usaOn) show.flat = ch.flat.b; show.waveW = usaOn ? 0.02 + show.wave * 0.16 : 0.004 + r * 0.05 + show.wave * 0.13 + (P === 'look' ? 0.035 : 0); show.limeK = t < limeOn ? 0 : ch.limeK.v; if (t < waveOn && (P === 'turn' || P === 'gold')) show.wave = -1;
@@ -534,9 +534,9 @@ export function createStage(app, o = {}) {
   /** the box's frame as the picture's own window (−1 … 1), half a line inside it */
   const paneOf = F_ => [(F_.x + 0.7) / view.w * 2 - 1, 1 - (F_.y + F_.h - 0.7) / view.h * 2, (F_.x + F_.w - 0.7) / view.w * 2 - 1, 1 - (F_.y + 0.7) / view.h * 2];
   function labels() {
-    const tg = hud.tags; if (run.phase === 'end') return; if (ZZ() && run.phase !== 'open') { Z.labels(); return; } if (flatOn()) { if (A && run.phase !== 'home') A.labels(run, G, view); return; } const s = G.stop(); if (!s) return; const inView = p => p && p[0] > 6 && p[0] < view.w - 6 && p[1] > view.top + 24 && p[1] < view.bottom - 8 ? p : null;
+    const tg = hud.tags; if (run.phase === 'end') return; if (ZZ() && run.phase !== 'open') { ZZ().labels(); return; } if (flatOn()) { if (A && run.phase !== 'home') A.labels(run, G, view); return; } const s = G.stop(); if (!s) return; const inView = p => p && p[0] > 6 && p[0] < view.w - 6 && p[1] > view.top + 24 && p[1] < view.bottom - 8 ? p : null;
     if (names && names.out) { const P = names.out, k = run.pick >= 0 && !run.q ? names.wrong.indexOf(askOf(run).choices[run.pick]) : -1; if (tg.name.on) hud.place('name', [P.name.x, P.name.y], view.w); if (tg.pick.on) hud.place('pick', P.picks[k] ? [P.picks[k].x, P.picks[k].y] : null, view.w); }
-    if (SY()) study.labels();
+    if (SY()) SY().labels();
     if (tg.city.on) { const a = G.at(placeOfCity(S().capital), 1), w = tg.wrong.on ? inView(G.at(placeOfCity(askOf(run).choices[run.pick]), world.city(askOf(run).choices[run.pick]).code === world.city(S().capital).code ? 1 : 0)) : null, up_ = !w || a[1] <= w[1]; hud.place('city', a, view.w, !up_); if (tg.wrong.on) hud.place('wrong', apart(a, w), view.w, up_); }
   }
 
@@ -564,7 +564,7 @@ export function createStage(app, o = {}) {
     if (o.tier != null) G.tier(o.tier);
     if (o.ended) { E.list.forEach(homeAt); setGold(false); fit(); frame(now(), 0.016); el.classList.add('is-ready'); seen(); ro.observe(el); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); return; }
     if (o.study) study = o.study.attach({ hud, snd, to, calm, GL, maps, now, gold: setGold, close: closeFor, look: () => look, run: () => run, world: () => world, view: () => view, pose: () => pose, globe: () => G, palette: () => G.palette, stop: () => M(), fetch: key => { const mine = run; sure(() => fetchStop(key), () => run === mine); }, walk: (b, ms) => { if (b) walkTo(b, ms); else walk = null; } });
-    if (Z) Z.attach({ hud, snd, to, ch, calm, now, live, gold: setGold, goldWave: goldRoll, goldDone, toldCity, fade, flight, run: () => run, view: () => view, looking: () => looking(), keep: () => (o.keep ? o.keep() : []), edge: () => ({ edge: edge(), top: over_() }), pose: p => (p ? pose = p : pose), waveOn: v => { waveOn = v; }, had: key => had('c', key),
+    if (Z) Z.attach({ hud, snd, to, ch, calm, now, live, gold: setGold, goldWave: goldRoll, goldDone, toldCity, fade, flight, run: () => run, view: () => view, looking: () => looking(), keep: () => (o.keep ? o.keep() : []), edge: () => ({ edge: edge(), top: over_() }), pose: p => (p ? pose = p : pose), waveOn: v => { waveOn = v; }, had: key => had('c', key), look: () => look,
       flat: () => { if (G.stop()) G.use(null); T = walk = null; near = 0; for (const k of ['flat', 'ne']) ch[k].v = ch[k].a = ch[k].b = 1; }, ended: e => { E = e; T = null; if (o.podium) { hud.mode('podium'); return; } hud.end(e, o.endLine ? o.endLine(e) : '', counts()); hud.mode('end'); } });
     aimGlobe(); fresh(); fit(); ro.observe(el); hud.mode('open'); hud.marks(run);
     frame(now(), 0.016); el.classList.add('is-ready'); seen(); performance.mark('bl-globe'); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); snd.load();
@@ -581,7 +581,7 @@ export function createStage(app, o = {}) {
     /** … on to a step (question `q`), drawing nothing on the way but its last moment */
     until(phase, q = null, most = 200000) { const ok = () => run.phase === phase && (q == null || (run.leg ? 1 : run.q) === q); if (fixed == null) { fixed = now(); hold = true; } mute = true; for (let i = 0; i < most / 16.667 && !ok(); i++) { fixed += 16.667; frame(fixed, 0.016667); } mute = false; frame(fixed + 0.01, 0.00001); return ok(); }, ask: () => askOf(run), /** another country leads, from the opener: no page load in between */ async visit(country) { o.country = country; T = walk = null; pose = { ...opener }; hud.mode('open'); ch.lift.v = ch.lift.b = ch.mood.v = ch.mood.b = ch.limeK.v = ch.limeK.b = 0; G.use(null); deck(); while (!GL.has(country)) await new Promise(r => setTimeout(r, 10)); }, live() { fixed = null; hold = false; last = 0; },
     end: () => ({ E, told: told && { name: told.name, tiny: told.tiny, done: told.done, box: told.B }, sailing: !!sailing, face, ...hud.last.at, radius: radiusOf(view.w, edge()), line: hud.last.el.querySelector('.bl-pts').textContent }), hud: () => hud,
-    clock: () => now(), study: () => study, here: () => warmed && (ZZ() ? !!A && drawn : here_().every(s => GL.has(s.key)) && (!nStates || !!A)), anew, waits: () => slow, loaded: () => (ZZ() ? !!A && drawn : here_().every(s => GL.has(s.key)) && (!nStates || !!A)), hold(v = true) { hold = v; if (!v) last = 0; }, answer: i => say(i), skip: skipNow, space: () => space, lonLat, look: () => look, wear, change, toStart: homeward, again: () => { const s = o.sure; o.sure = null; deck(); go(0); o.sure = s; }, facing: () => facing,
+    clock: () => now(), study: () => SY() || study, here: () => warmed && (ZZ() ? !!A && drawn : here_().every(s => GL.has(s.key)) && (!nStates || !!A)), anew, waits: () => slow, loaded: () => (ZZ() ? !!A && drawn : here_().every(s => GL.has(s.key)) && (!nStates || !!A)), hold(v = true) { hold = v; if (!v) last = 0; }, answer: i => say(i), skip: skipNow, space: () => space, lonLat, look: () => look, wear, change, toStart: homeward, again: () => { const s = o.sure; o.sure = null; deck(); go(0); o.sure = s; }, facing: () => facing,
     meter: { start() { M_.n = 0; M_.on = true; }, stop() { M_.on = false; const a = [...M_.a.subarray(0, M_.n)], s = a.reduce((x, y) => x + y, 0); return { frames: M_.n, fps: 1000 * M_.n / s, p50: quantile(a, 0.5), p95: quantile(a, 0.95), over20: 100 * a.filter(x => x > 20).length / Math.max(1, a.length), max: Math.max(0, ...a), tier: G.info().tier }; } },
     dispose() { dead = true; if (study) study.off(); snd.quiet(); cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('keydown', key); document.removeEventListener('visibilitychange', hid); removeEventListener('pagehide', away_); removeEventListener('blur', away_); for (const n of NO) document.removeEventListener(n, never); for (const n of ['touchstart', 'touchmove']) document.removeEventListener(n, two); hud.last.off(); canvas.removeEventListener('webglcontextlost', lostGl); if (G) G.dispose(); el.remove(); },
   };
