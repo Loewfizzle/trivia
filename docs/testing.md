@@ -70,6 +70,10 @@ THE RULE (CLAUDE.md's one line; this is its full text):
 the real minutes; on Dec 26 the step fell at 10:41:26, 3 s after the page's reveal: "0 changes after" was red. The clock is pinned to a whole minute with no step within three minutes of it now. A test that
 pins a clock pins the MINUTE too.
 
+**A FIXTURE THAT PICKS A WINNER ASKS THE GAME'S OWN RANKING (Dec 27; `server.test.mjs`, SIDEWAYS — THE HOLD):** its road comes from the clock, so once in a while the two honest bots end on the same number of
+corners. The rule: the one there first. The test took GREAT whenever they were equal: red, though the server was right. It uses `logic.js#standings` now. It also looks for a road the held ace WINS: on a road he
+lost, the held-winner check was skipped without a word.
+
 **A guest is not the door, and ALICE is not always the host (Dec 26):** a pixel count on the live city holds everyone who walks through it, and one late frame doubles their step: hold the people out of the
 picture and step the thing by drawn frames (harbor `doors`). A case about THE HOST asks the database who that is first: a host whose heartbeat did not arrive for 10 seconds has been replaced, rightly (`e2e-presence.mjs`, "WHO TOOK THE ROOM").
 A count of live canvases asks the browser to collect first (`HeapProfiler.collectGarbage`, harbor `longnight`): what is left is held, the rest was only waiting.

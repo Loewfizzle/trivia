@@ -4997,10 +4997,12 @@ test('SIDEWAYS — THE HOLD + THE CAP: a flagged solo run HELD (RELEASE → the 
   const PM = await Promise.all(U.map(u => val(`uids/${u}`)));
   tick(60_000);
   const g0 = clock - 400_000, MS = 1000 / 60;
-  let matchId, S, ace;   // (the same: a road the ace can be measured on)
-  for (let k = 0; k < 6; k++) { matchId = `mh${k}${Math.floor(clock % 1e6).toString(36)}`; S = matchStart(code, matchId, { a: { go: g0 } }); ace = botRun(S.seed, 0, { skill: 'ace' }); if (ace.result.corners >= SIG.from) break; }
-  assert.ok(ace.result.corners >= SIG.from, `the ace's match run: ${ace.result.corners} corners`);
-  const runs = [ace, ...['great', 'decent'].map((s, k) => botRun(S.seed, k + 1, { skill: s }))];
+  const { standings } = await import('../../js/games/sideways/logic.js');
+  const topOf = (runs, ks) => standings(ks.map(k => ({ uid: k, corners: runs[k].result.corners, perfects: runs[k].result.perfects, tick: runs[k].result.cornerTick }))).filter(x => x.rank === 1).map(x => x.uid);
+  let matchId, S, runs;   // (the same: a road the ace can be measured on — and, Dec 27, WINS: on a road he loses, THE HELD WINNER below was skipped without a word)
+  for (let k = 0; k < 12; k++) { matchId = `mh${k.toString(36)}${Math.floor(clock % 1e6).toString(36)}`; S = matchStart(code, matchId, { a: { go: g0 } }); runs = ['ace', 'great', 'decent'].map((s, i) => botRun(S.seed, i, { skill: s })); if (runs[0].result.corners >= SIG.from && topOf(runs, [0, 1, 2]).join() === '0') break; }
+  assert.ok(runs[0].result.corners >= SIG.from, `the ace's match run: ${runs[0].result.corners} corners`);
+  assert.deepEqual(topOf(runs, [0, 1, 2]), [0], 'the ace on top of his match');
   const nodes = {};
   U.forEach((u, i) => { const c = {}; runs[i].chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); nodes[u] = { go: g0 + i * 41, rs: RS, c, e: runs[i].end.e }; });
   await ref(`rooms/${code}`).update({
@@ -5019,13 +5021,11 @@ test('SIDEWAYS — THE HOLD + THE CAP: a flagged solo run HELD (RELEASE → the 
   for (const k of [1, 2]) assert.equal((await heldOf(PM[k])).length, 0, `${NM[k]} (${runs[k].skill}): never held`);
   const res = await val(`results/${code}_${matchId}`);
   assert.ok(res && res.o && res.o[PM[0]] && res.o[PM[0]].hd === 1, 'the ace\'s outcome: BEING CHECKED');
-  const aceTop = runs[0].result.corners > Math.max(runs[1].result.corners, runs[2].result.corners);
-  if (aceTop) {
-    const night = await val(`rooms/${code}/night/${matchId}`), best = runs[1].result.corners >= runs[2].result.corners ? 1 : 2;
-    assert.equal(night.p[U[best]], 3, `THE HELD WINNER: the night's 3 points moved to the best honest run (${NM[best]}) — ${JSON.stringify(night.p)}`);
-    assert.ok(!(night.p[U[0]] >= 3), 'the held ace keeps no win');
-  }
-  console.log(`[sideways hold] solo ace ${A.res.corners} corners: AGREE ${rowA.sa} ‰ · WANT ${rowA.sw} ‰ — HELD · honest great ${H.res.corners} corners — counted · match: ace ${runs[0].result.corners} vs ${runs[1].result.corners} / ${runs[2].result.corners} (the ace on top: ${aceTop})`);
+  // (THE GAME's OWN RANKING, equal corners → the one there first: the cloud, Dec 27: GREAT and DECENT both 31, DECENT 45 ticks earlier; the server gave him the win, rightly, and the test wanted GREAT)
+  const night = await val(`rooms/${code}/night/${matchId}`), best = topOf(runs, [1, 2]);
+  for (const k of best) assert.equal(night.p[U[k]], 3, `THE HELD WINNER: the night's 3 points moved to the best honest run (${NM[k]}) — ${JSON.stringify(night.p)}`);
+  assert.ok(!(night.p[U[0]] >= 3), 'the held ace keeps no win');
+  console.log(`[sideways hold] solo ace ${A.res.corners} corners: AGREE ${rowA.sa} ‰ · WANT ${rowA.sw} ‰ — HELD · honest great ${H.res.corners} corners — counted · match: ace ${runs[0].result.corners} vs ${runs[1].result.corners} / ${runs[2].result.corners}, the win to ${best.map(k => NM[k]).join(' + ')}`);
 });
 
 // SIDEWAYS — THE OLD BOARD BACK (Dec 18 — the owner: "keep the friends' scores"; docs/sideways.md "THE OLD BOARD BACK"): the rows v14 wrote on

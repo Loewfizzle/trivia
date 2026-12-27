@@ -51,6 +51,10 @@ Ben's decisions: docs/games/plan.md "THE ROOF SIGNS + THE NEW LIGHTHOUSE" + docs
 - **The cloud's first run (b311eded: tests 52051762738 all green; harbor 52051762737, 14 of 15 jobs):** `city`, LOAD WEATHER "kept on this device … 0 changes after". The sun climbed one step 3 s after that
   page's reveal (10:41:26 on its pinned clock, computed to the second), and the city re-baked its light, as it should. The check pinned the hour and kept the real minutes: a fault of the test, older than
   this pass. It pins a calm minute now (docs/testing.md "THE SUN TAKES A STEP"); with the clock set just before the step it is red again, with the calm minute green.
+- **The cloud's second run (aa938810: harbor 52055473201 green, 15 of 15; tests 52055473259, 8 of 9 jobs):** `server.test.mjs`, SIDEWAYS — THE HOLD, "the night's 3 points moved to the best honest run". The same
+  site code had passed it in the first run. The test's road comes from the clock; the exact match rebuilt: GREAT and DECENT both 31 corners, DECENT there 45 ticks earlier. The server gave him the win, as the
+  rule says; the test wanted GREAT. A fault of the test, older than this pass (docs/testing.md "A FIXTURE THAT PICKS A WINNER"). On that very match the old test is red with the same words, the new one green;
+  122 of 122. **Fixed after the second run, on the PC only: a third cloud run is Ben's.**
 - e2e-presence on HALF a core: neither version got past the boot. Too tight to say anything; not used.
 
 ## Not tested
