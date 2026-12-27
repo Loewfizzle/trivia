@@ -2562,6 +2562,14 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - THE HORDE, once a run: pink from rail to rail in two halves with two numbers. Pick a side, or press the RAMPAGE you earned.
   - It stays hard, and it stays a little mini game: no levels, no upgrades, no giant multipliers. The rules change: RULES 15, a fresh board.
   - NEXT: A CONTROLLER (Ben; a pass of its own, because it touches the pad kit that JAYWALK, HIGH RISE and SIDEWAYS share: an analog channel, RT as its own press), PRIZES ON THE ROCK WALL (some of the four rocks carry a gold prize, the weakest none), SWITCH GATES. Then the daily question. WAITS: THE LOST ARMY, THE PARADE, enemy names.
+- **BOT BLITZ P4H, THE OWNER'S DECISIONS (Ben, Dec 27, after his first run of P4G + the team's review, 8 of 10 from all six):**
+  - His friends don't play again before this pass is live: everybody has only one first look, so the gun has to be right first.
+  - THE GUN'S PLACE IS RIGHT (Ben, on his iPhone): don't move it. It must be MUCH BRIGHTER GOLD, on a dark plate with a gold rim (he left that to the team). He likes MOVE!.
+  - It always makes its entrance in the middle and can be tapped there. The first time RAMPAGE is ready the game slows down for a moment, three times at most, until his first tap. No pop-up, nothing to read but TAP!.
+  - THE HORDE: a flood, not drill rows; a wrong half must hurt.
+  - BEGINNERS: in two of four first runs the red gate at 0:25 took the whole army. It leaves a quarter at least.
+  - THE SUMS PAY: × was the right pick 88 % of the time between 1:00 and 2:45. It must be worth doing the sum.
+  - Only polish: no controller, no prizes on the wall, no switch gates in this pass. They come after his friends have played.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
