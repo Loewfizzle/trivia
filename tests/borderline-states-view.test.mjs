@@ -4,9 +4,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseBin, sheetsOf } from '../js/games/borderline/maps.js';
-import { layout, outlines, project, onTable } from '../js/games/borderline/table.js';
-import { at, frameIn, askView, stateBox, limits, jumps, endView, JUMPS, IN } from '../js/games/borderline/states-view.js';
+import { createGround } from '../js/games/borderline/pick-spot.js';
+import { layout, outlines, placeOf, project, onTable } from '../js/games/borderline/table.js';
+import { at, frameIn, askView, stateBox, limits, jumps, endView, nameSpot, JUMPS, IN } from '../js/games/borderline/states-view.js';
 import { createFlatHand } from '../js/games/borderline/states-hand.js';
+import { STATES } from '../js/games/borderline/states.js';
 import { rng } from '../js/games/borderline/questions.js';
 
 const A = new URL('../assets/borderline/', import.meta.url), usa = JSON.parse(readFileSync(new URL('usa.json', A), 'utf8')), buf = readFileSync(new URL('usa.bin', A)), lines = outlines(usa, sheetsOf(parseBin(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)), Object.keys(usa.sheets))), KEYS = Object.keys(usa.states), SMALL = ['CT', 'DE', 'MA', 'MD', 'NH', 'NJ', 'RI', 'VT'];
@@ -38,4 +40,11 @@ test("THE NORTHEAST'S BOX: at rest exactly the layout's own frame, whole on the 
 });
 test('THE END: all of America, its four pieces, between the header and the number', () => {
   for (const P of PHONES) { const top = 76, bottom = P.h * 0.48, Q = endView(P.L, usa, top, bottom); for (const s of ['main', 'ak', 'hi', 'ne']) for (const q of usa.sheets[s].frame) { const [x, y] = project(Q, onTable(P.L.put[s], q)); assert.ok(x >= 7 && x <= P.w - 7 && y >= top - 2 && y <= bottom + 2, `${P.say} ${s}: ${round(x)}, ${round(y)}`); } }
+});
+test('THE REVEAL: a name that does not stand on its own state stands over water or over a state that was no answer: never over one of the three that stood there with it', () => {
+  let own = 0, off = 0, sea = 0; for (const P of PHONES) for (const k of ['WV', 'NH', 'RI', 'CT', 'DE', 'NJ', 'SC', 'MS', 'MA', 'MD', 'VT', 'KY', 'IN']) {
+    const v = askView(P.L, usa, lines, k), F = v.box ? P.L.open.frame : null, bounds = F ? [F.x + 5, F.y + 5, F.x + F.w - 5, F.y + F.h - 5] : [8, 74, P.w - 8, P.bottom - 6], g = createGround({ Q: v.Q, sheets: [v.sheet], lines, put: P.L.put, big: v.box }), label = project(v.Q, placeOf(P.L, usa, k).at), name = STATES.find(s => s.key === k).name, of = px => ({ px, w: name.length * px * 0.46, h: Math.round(px * 0.95) }), most = name.length > 11 ? [28, 24, 21] : [34, 28, 24], B = stateBox(v.Q, usa, lines, k, 0), sizes = !v.box && of(most[0]).w > B[1] - B[0] ? [22, 18].map(of) : most.map(of);
+    const mid = q => { const b = stateBox(v.Q, usa, lines, q, 0); return hypot((b[0] + b[1]) / 2 - label[0], (b[2] + b[3]) / 2 - label[1]); }, near = g.keys.filter(q => q !== k).sort((a, b) => mid(a) - mid(b)).slice(0, 5);
+    for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) for (let c = b + 1; c < 5; c++) { const three = [near[a], near[b], near[c]], o = nameSpot({ g, key: k, label, sizes, bounds, three }); assert.ok(o, `${P.say} ${k}`); if (o.on) { own++; continue; } off++; const box = [o.x - o.w / 2, o.y - o.h / 2, o.x + o.w / 2, o.y + o.h / 2], share = q => g.count(g.sums([g.cells(q, false)]), ...box) / (o.w * o.h / 4); if (g.count(g.land(), ...box) === 0) sea++; for (const q of three) assert.ok(share(q) < 0.06, `${P.say}: ${name} over ${q}, one of its answers (${share(q).toFixed(2)})`); }
+  } assert.ok(own > 90 && off > 90 && sea > 30, `${own} on their own, ${off} beside, ${sea} of them over water alone`);
 });
