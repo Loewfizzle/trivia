@@ -8,6 +8,8 @@ import { smooth, clamp, lerp } from './camera.js';
 import { createGround, placePick } from './pick-spot.js';
 
 const KEYS = ['lift', 'fill', 'lit', 'pick', 'pale', 'flash'], spring = u => { u = clamp(u); return 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; };
+/** THEIR CAPITALS: how high a state floats there over its ground, always low, or it is seen twice: the one that is asked · the four others · the light as it jumps · a missed one once it is told */
+export const FLOAT = Object.freeze({ asked: 0.35, wait: 0.1, light: 0.25, missed: 0.14 });
 /** createAmerica({ usa (maps.js#loadUsa), F (flat.js), G (globe.js), hud, now, calm, snd, lines (table.js#outlines), aside (the name of a wrong pick keeps off the asked state: pick-spot.js; false: as it was before Dec 26) }) */
 export function createAmerica({ usa, F, G, hud, now, calm, snd, lines, aside = true }) {
   const C = Array.from({ length: 51 }, () => KEYS.map(() => ({ v: 0, a: 0, b: 0, at: 0, ms: 0, e: smooth }))), idOf = key => usa.info.states[key].id, show = { show: 1, cur: 0, cap: [0, 0], from: [0, 0], heart: [0, 0] };
@@ -64,21 +66,21 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines, aside = t
   };
   api.showAll = r => { const n = r.states.length; while (shown < n) { reveal(r, shown, shown < n - 1); shown++; } pickOff(r, n - 1); rest(r); };
 
-  // ---- THEIR CAPITALS: the five lie low, pale glass; the light hops between them; the one that is asked stands up, hollow; told, it is solid lime (right) or pale glass (missed)
-  api.gold = r => { api.showAll(r); hud.tagsOff(); r.states.forEach(s => { to(s.key, 'pale', 1, 700); to(s.key, 'fill', 0, 700); to(s.key, 'lift', 0.32, 600); }); show.cur = 0; };
+  // ---- THEIR CAPITALS: the five lie low, pale glass; the light hops between them; the one that is asked pops up as it lands, and floats low, hollow (no spring on the way down: it would dip under its place); told, it is solid lime (right) or pale glass (missed)
+  api.gold = r => { api.showAll(r); hud.tagsOff(); r.states.forEach(s => { to(s.key, 'pale', 1, 700); to(s.key, 'fill', 0, 700); to(s.key, 'lift', FLOAT.wait, 600); }); show.cur = 0; };
   api.hop = (r, ms) => {
-    if (r.j) { const was = r.states[r.order[r.j - 1]], ok = r.smarks[r.order[r.j - 1]][1]; to(was.key, 'fill', ok ? 1 : 0); to(was.key, 'pale', ok ? 0 : 1, 200); to(was.key, 'lift', 0.32, 260); } show.cur = 0;
+    if (r.j) { const was = r.states[r.order[r.j - 1]], ok = r.smarks[r.order[r.j - 1]][1]; to(was.key, 'fill', ok ? 1 : 0); to(was.key, 'pale', ok ? 0 : 1, 200); to(was.key, 'lift', FLOAT.wait, 260); } show.cur = 0;
     const goal = stateNow(r), others = r.states.filter(s => s !== goal), n = r.j ? 5 : 8; path = []; for (let i = n - 1; i > 0; i--) path.unshift(others[(i * 3 + r.j) % others.length].key); path.push(goal.key); for (let i = 1; i < path.length; i++) if (path[i] === path[i - 1]) path[i - 1] = others[(others.findIndex(s => s.key === path[i]) + 1) % others.length].key; hopAt = now(); hops = [...gaps(n - 1, ms * 0.73, 1.2, 1.2), ms * 0.73]; lastHop = -1;
   };
-  api.land = r => { lastHop = path.length; path = []; for (const s of r.states) if (s !== stateNow(r)) dim(s.key, 160); const s = stateNow(r); show.cur = idOf(s.key); to(s.key, 'pale', 0, 200); to(s.key, 'fill', 0); to(s.key, 'lift', 1, 320, 0, spring); to(s.key, 'lit', 0, 420); const c = usa.info.cities[s.key][0]; show.cap = [c[1], c[2]]; };
-  api.tell = r => { const s = stateNow(r); show.cur = idOf(s.key); if (!r.ok) { to(s.key, 'pale', 1, 260); to(s.key, 'lift', 0.4, 520, 120); } const p = placeOf(api.L, usa.info, s.key, show.cap); show.from = p.at; };
+  api.land = r => { lastHop = path.length; path = []; for (const s of r.states) if (s !== stateNow(r)) { dim(s.key, 160); to(s.key, 'lift', FLOAT.wait, 160); } const s = stateNow(r); show.cur = idOf(s.key); to(s.key, 'pale', 0, 200); to(s.key, 'fill', 0); to(s.key, 'lift', FLOAT.asked, 320); to(s.key, 'lit', 0, 420); const c = usa.info.cities[s.key][0]; show.cap = [c[1], c[2]]; };
+  api.tell = r => { const s = stateNow(r); show.cur = idOf(s.key); if (!r.ok) { to(s.key, 'pale', 1, 260); to(s.key, 'lift', FLOAT.missed, 520, 120); } const p = placeOf(api.L, usa.info, s.key, show.cap); show.from = p.at; };
 
   // ---- one frame
   api.frame = (r, t) => {
     if (jobs.length) jobs.shift()();
     if (r.phase === 'show') { const n = shownOf(r, t), all = r.states.length; while (shown < n) reveal(r, shown++); if (shown === all && t - r.at >= toldAt(r, all)) { shown++; pickOff(r, all - 1); rest(r); } }      // (the beat at the end: only the five true ones)
     if (r.phase === 'gold') show.from = [api.L.pose.px, api.L.pose.py + 0.02];
-    if (r.phase === 'hop' && path.length) { let i = 0; while (i + 1 < hops.length && t - hopAt >= hops[i + 1]) i++; if (i !== lastHop) { if (lastHop >= 0) dim(path[lastHop], 220); lastHop = i; flash(path[i]); to(path[i], 'lift', i === path.length - 1 ? 1 : 0.7, 90); if (i < path.length - 1) to(path[i], 'lift', 0.32, 200, 100); snd.play('light', i, path.length); } }
+    if (r.phase === 'hop' && path.length) { let i = 0; while (i + 1 < hops.length && t - hopAt >= hops[i + 1]) i++; if (i !== lastHop) { if (lastHop >= 0) { dim(path[lastHop], 220); to(path[lastHop], 'lift', FLOAT.wait, 200); } lastHop = i; flash(path[i]); to(path[i], 'lift', i === path.length - 1 ? 1 : FLOAT.light, 90); snd.play('light', i, path.length); } }
     for (let id = 1; id <= 50; id++) for (let k = 0; k < 6; k++) { const c = C[id][k]; if (c.v !== c.b) { const u = c.ms ? (t - c.at) / c.ms : t >= c.at ? 1 : 0; c.v = u >= 1 ? c.b : u <= 0 ? c.a : c.a + (c.b - c.a) * c.e(u); } F.st[k < 4 ? id * 4 + k : (128 + id) * 4 + k - 4] = c.v; }
   };
   const high = () => HIGH * (1 - LOWER * api.open), at = (key, p, up = 0) => { const q = placeOf(api.L, usa.info, key, p || usa.info.states[key].label), lift = C[idOf(key)][0].v * high(); return G.at(world(q.at, up * lift)); };

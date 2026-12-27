@@ -140,7 +140,7 @@ export function createStatesStudy(o) {
       } else if (p === 'q') { if (r.q) B.later(); } else if (p === 'held') hud.locked(r, false);
       else if (p === 'tell') {
         hud.told(r); if (!r.q) { B.tellName(); return; } hud.tag('name', null); B.A.look.from = B.spotOf(s.key, B.A.look.cap);
-        if (!r.ok) { B.set(s.key, 'pale', 1, 260); B.set(s.key, 'lift', small(s.key) ? 0.14 : 0.4, 520, 120); X().toldCity(s.capital); } else { hud.tag('city', s.capital, 'capital', ''); hud.wait('city', calm ? 0 : 260); to('race', 1, 380, { from: 0, ease: u => clamp(u) }); to('burst', 1, 400, { wait: 280, from: 0 }); to('kick', 0, 560, { wait: 600, from: 0 }); }      // (it has 1200 ms, and what fills the map is the won colour: no flood)
+        if (!r.ok) { B.set(s.key, 'pale', 1, 260); B.set(s.key, 'lift', 0.14, 520, 120); X().toldCity(s.capital); } else { hud.tag('city', s.capital, 'capital', ''); hud.wait('city', calm ? 0 : 260); to('race', 1, 380, { from: 0, ease: u => clamp(u) }); to('burst', 1, 400, { wait: 280, from: 0 }); to('kick', 0, 560, { wait: 600, from: 0 }); }      // (it has 1200 ms, and what fills the map is the won colour: no flood)
       } else if (p === 'turn') { B.unname(); hud.between(); B.hollow(500); B.gold(false); B.A.look.from = B.spot(s.key); if (calm) X().goldDone(); else X().goldWave(...TURN.wave); B.go(B.close(s.key), r.at + TURN.cam[0], TURN.cam[1], easy, B.spot(s.key)); }
       else if (p === 'home') home(r); else if (p === 'end') { gold(false); if (!calm) B.here(shut()); hud.mode('done'); fill(); }
     },

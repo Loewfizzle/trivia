@@ -77,9 +77,9 @@ export function createFifty() {
   const unname = () => { X.hud.tag('name', null); X.hud.tag('pick', null); X.hud.pickLine(null); if (picked) { sink(picked, 220); picked = null; } };
 
   /** the capital's question: the state stands hollow, everything else lies; what the reveal needs */
-  /** how high the hollow state floats over its ground in the capital question: one of the eight small ones lower, or its outline lies over its neighbour and it seems to stand in two places */
-  const glassLift = key => (usa.states[key].ne ? 0.35 : 1);
-  function hollow(ms = 0) { const { key } = S(), c = usa.cities[key][0], K = A.look; K.cur = usa.states[key].id; K.cap = [c[1], c[2]]; set(key, 'pale', 0, ms); set(key, 'fill', 0, ms); set(key, 'lift', glassLift(key), 200); }
+  /** how high the hollow state floats over its ground in the capital question: low, or its outline lies over its neighbour and it seems to stand in two places */
+  const glassLift = () => 0.35;
+  function hollow(ms = 0) { const { key } = S(), c = usa.cities[key][0], K = A.look; K.cur = usa.states[key].id; K.cap = [c[1], c[2]]; set(key, 'pale', 0, ms); set(key, 'fill', 0, ms); set(key, 'lift', glassLift(key), ms || 200); }
   /** THE GOLD GOES, and with it what the last reveal lit: before the next light is there */
   function clean() { for (const k of ['burst', 'race', 'limeK', 'crest', 'kick']) X.to(k, 0, k === 'limeK' ? 240 : 0); X.to('mood', 0, 460); X.to('half', 0, 460); X.waveOn(0); for (const k of ['pale', 'names', 'nk']) X.to(k, k === 'nk' ? 1 : 0); X.to('fill', 1); A.look.cur = 0; }
 
