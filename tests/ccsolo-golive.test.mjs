@@ -103,8 +103,8 @@ test('THE CITY: no sign yet; on the roof board from its `board` day, never NEW f
   for (const at of [ny(ROW.board, 5), ny(LAST, 12), ny(AFTER, 12)]) { assert.deepEqual(shelfOrder(OPEN, SERVED, at).map(g => [g.id, g.isNew]), shelfOrder(OPEN.map(({ board, ...g }) => g), SERVED, at).map(g => [g.id, g.isNew])); assert.equal(shelfOrder(OPEN, SERVED, at).find(g => g.id === 'ccsolo').isNew, false); }
 });
 
-test('SOLO ONLY: the title counts the games friends can play together (8); a room lists none of it, counts no vote for it, starts none; no board, no tab, no weekly goal', () => {
-  const party = OPEN.filter(g => !(META[g.id] && META[g.id].SOLO_ONLY)); assert.equal(party.length, 8); assert.equal(OPEN.length, 10);
+test('SOLO ONLY: the title counts the games friends can play together (9: GLOW WORDS with friends too, Dec 27); a room lists none of it, counts no vote for it, starts none; no board, no tab, no weekly goal', () => {
+  const party = OPEN.filter(g => !(META[g.id] && META[g.id].SOLO_ONLY)); assert.equal(party.length, 9); assert.ok(party.some(g => g.id === 'glowany')); assert.equal(OPEN.length, 10);
   const title = read('js/screens/title.js'), rc = read('js/screens/room-city.js'); assert.match(title, /const party = GAMES\.filter\(g => g\.playable && !\(META\[g\.id\] && META\[g\.id\]\.SOLO_ONLY\)\)\.length;/); assert.match(title, /party >= 4 \? `\$\{party\} ` : ''\}PARTY GAMES · ONE PHONE EACH/);
   assert.match(rc, /const playableIds = \(\) => GAMES\.filter\(g => g\.playable && !\(META\[g\.id\] && META\[g\.id\]\.SOLO_ONLY\)\)/); assert.equal((rc.match(/playableIds\(\)\.includes\(/g) || []).length, 2, 'the preselected game + MOST WANTED'); assert.doesNotMatch(rc, /x\.id === (?:id|mw\.dataset\.g) && x\.playable/);
   assert.ok(!BOARD_GAMES.includes('ccsolo') && !GOAL_GAMES.includes('ccsolo')); assert.doesNotMatch(/export const TABS = [^\n]*/.exec(read('js/board/view.js'))[0], /ccsolo/);

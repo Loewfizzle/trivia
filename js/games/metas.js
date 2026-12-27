@@ -108,7 +108,7 @@ export const META = Object.freeze({
   }),
   // (GLOW WORDS ANY TIME: one round alone, three in a match: glowany/logic.js)
   glowany: Object.freeze({
-    DEFAULT_SETTINGS: {}, SOLO: true, SOLO_ONLY: true, NO_BOARD: true, CARD_LINE: true, NO_ROOM_SETTINGS: true, MUSIC: 'mood:evening', BANNER_NAME: 'GLOW WORDS', LOOKS: ['day', 'night'], ACCENT: '#6dff9a', NEON: { name: [['GLOW', '#6dff9a', '#1fbf62'], ['WORDS', '#ff5fd2', '#e02fae']], mode: ['#ffd0f0', '#ff5fd2'], line: ['#6dff9a', '#ff5fd2'] },
+    DEFAULT_SETTINGS: {}, SOLO: true, NO_BOARD: true, CARD_LINE: true, NO_ROOM_SETTINGS: true, MUSIC: 'mood:evening', BANNER_NAME: 'GLOW WORDS', LOOKS: ['day', 'night'], ACCENT: '#6dff9a', NEON: { name: [['GLOW', '#6dff9a', '#1fbf62'], ['WORDS', '#ff5fd2', '#e02fae']], mode: ['#ffd0f0', '#ff5fd2'], line: ['#6dff9a', '#ff5fd2'] },
     cleanSettings: () => ({}), OPTIONS: [], estimateMinutes: () => 5, chatLocked: (game, uid) => game.phase !== 'final' && !!(game.participants && game.participants[uid]),
   }),
   borderline: Object.freeze({

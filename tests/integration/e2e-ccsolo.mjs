@@ -80,7 +80,7 @@ const scene = {
   async levels() {
     const P = await phone('LEVI');   // (a plain player: this suite never makes a phone the owner's)
     ok(await P.ev("import('/js/config.js').then(c => c.isPlayable('ccsolo') && !c.isOwnerTest('ccsolo'))") && !(await dbGet(`testAdmins/${P.pid}`)) && !(await dbGet('testReportAll')), 'a plain player: it is on, no owner, no test switch on the server');
-    ok(/^8 PARTY GAMES · ONE PHONE EACH$/.test((await P.ev("(document.querySelector('.nd-sub') || {}).textContent")) || ''), 'the title counts the games friends can play: 8');
+    ok(/^9 PARTY GAMES · ONE PHONE EACH$/.test((await P.ev("(document.querySelector('.nd-sub') || {}).textContent")) || ''), 'the title counts the games friends can play: 9');
     await P.waitFor("!/coming soon/i.test(document.body.innerText)", 15000); await P.tap('.nd-tab-play'); ok(await P.waitFor("!!document.querySelector('.nd-shelf-sheet.is-in .nd-shelf-row[data-game=\"ccsolo\"]')", 15000), 'PLAY lists COAST CLEAR');
     const L = await P.ev(`(async () => { const C = await import('/js/config.js'), O = await import('/js/core/game-order.js'), M = await import('/js/core/marks.js'), rows = [...document.querySelectorAll('.nd-shelf-row')], e = rows.find(r => r.dataset.game === 'ccsolo');
       return { got: rows.map(r => r.dataset.game), want: O.shelfOrder(C.GAMES.filter(g => g.playable), O.storedOrder()).map(g => g.id), news: rows.filter(r => r.querySelector('.gm-new')).length, held: O.isHeld(C.GAMES.find(g => g.id === 'ccsolo').topUntil, O.dayKeyOf((await import('/js/core/streak.js')).streakDay(Date.now()))), isNew: !!e.querySelector('.gm-new'), text: e.innerText,
