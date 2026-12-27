@@ -35,3 +35,22 @@ what it was.
 - A player whose line is dead for 8 seconds: his square is struck through, his place in the match stays.
 - One change in the daily's own parts: the machine's bottom line makes a text fit by itself and knows the comma. No text of the daily is long enough to be touched by it.
 - The roof opens on GLOW WORDS on its first day (two new signs on the same day: the first row of `config.js` stands first).
+
+## The tests
+| what | where | checks |
+| --- | --- | --- |
+| the rules, whole matches with bots (2 to 8, leavers, a new host), the server's steps | `tests/glowany.test.mjs` | 20 |
+| the server on the emulators: forged words, too early, late, twice, a cold server, a host who rewrites the night | `tests/integration/glowany-server.test.mjs` | 13 |
+| the rule of `gwl` | `tests/integration/rules.test.mjs` | 4 of its cases |
+| in the browser (`e2e-glowany.mjs`, by part): solo 20 · quiet 7 · room 11 · match 26 · line 13 · slow 6 · eight 9 · squares 12 · old (a whole match on the rules that are live today) 8 | `ONLY=<part>` | 112 |
+| the snow on a lit sign that shrinks | `tests/snow-freeze.test.mjs` | red without the fix |
+| the host watch | `tests/host-watch.test.mjs` | 6 |
+
+**Reds on the way and their causes** (nothing was re-run to make it green):
+- `e2e-glowany` match, once: the test waited to SEE the room's screen of a player who joins in the middle of a round; he was in and watching already. The harness takes the game itself for "in the room" too.
+- `e2e-glowany` slow, once: it judged the phone's speed while two other suites had the PC (18 s; 3.8 s alone). It asks now for half a round at most.
+- `glowany-server` THE HOLD, once: it searched the whole database for a held list and found another suite's. It compares before and after now.
+- `safari-floor`: its reader did not understand an `export` in the middle of a line of `podium.js`. The line is two lines now.
+- `e2e-presence`, once: my own copy of the tests pointed at a database that was not running. With the right one it is green.
+
+**Not tested**: a real iPhone (the feel of the swipe in a match, the sounds with eight phones in one room).
