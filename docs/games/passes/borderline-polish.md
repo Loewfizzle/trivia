@@ -31,3 +31,9 @@ Fixed: West Virginia's name under Virginia, Massachusetts's far from its state. 
 
 ## The proof
 Each change red on the code before (2f53f6ea), green after: `borderline-polish-checks.mjs` (new: `capital,fifty,result,names`) · `borderline-study50-checks.mjs` (`back`, `own`, `load`) · `borderline-study-checks.mjs` (`back`) · `tests/borderline-states-view.test.mjs` "THE REVEAL" · `tests/borderline-america.test.mjs` "THE NAMES WHILE YOU PLACE THEM". The new `states-study.js` runs beside the files of 58554ae5 (`borderline-study50-checks.mjs --late <folder>`). Pictures before and after at 402 x 700 and 375 x 667, all fifty states placed: Downloads\NEON\borderline-shots\POLISH.
+THE DAILY against 2f53f6ea (`borderline-daily-same.mjs --names`): 60 playing days dealt the same, the time of all 5580 steps the same, the same points. Of 11,284 names looked at, only two kinds moved: 220 entries in the five states' result (a placed name is gone until its own state's turn, "you tapped" at most 21 pt), 294 at a state's capital (the capital and "your pick" lie on the state, which floats lower: up to 21 pt further down). Nothing of questions 1 to 10. The whole list: Downloads\NEON\borderline-shots\POLISH\moved-names.txt.
+An open page of the version before and a new one played one match together, each as the host once: `fast` 13 of 13 twice, `states` 18 of 18.
+
+## Two old faults in the daily's own test, found on the way
+- **The second device came too late on a crowded PC**: at question 2 the first device's own 8 s ran out while the second was still loading. It is loaded before the first one begins. Proven with 9 s added to its way in: red before, green after.
+- **"Dragged left" depended on the day's country**: Canada, seen from close by, fills the page and has no room to the side. The direction is read with the finger still down.
