@@ -113,7 +113,8 @@ export async function createHarness({ name, slot = 'e', hook = null, sizes = REV
     await p.waitForSelector('.input-code');
     await p.type('.setup-screen input.input:not(.input-code)', NAMES[i]);
     await p.click('.form-cta .btn-primary');
-    await p.waitForSelector('.lobby-screen, .title-screen.is-room', { timeout: BOOT_WAIT_MS });
+    // (in the room: its screen, or, for one who comes in the middle of a game, the game itself: the room's screen may be gone before it is looked for)
+    await p.waitForFunction(() => { if (document.querySelector('.lobby-screen, .title-screen.is-room')) return true; const s = window.__arcade && window.__arcade.state; return !!(s && s.code && s.game && s.players && s.players[s.uid]); }, { timeout: BOOT_WAIT_MS });
     uids[i] = await evalIn(p, s => s.uid);
     return p;
   }
