@@ -21,12 +21,12 @@ const ufo = (o = {}) => ({ k: UFO, n: 9000, x: 0, y: 22000, w: UF.w, v: 12, ...o
 /** three pairs a beat apart, the first one `y` ahead */
 const three = (y = 6000) => [0, 1, 2].map(i => ({ i, y: y + i * GATE_EVERY, l: gate(ADD, 1), r: gate(ADD, 1) }));
 
-test('THE HUNT: three pairs, three missiles — the ring follows until a line is passed, LOCKS there and stays; the missile lands 0.9 s later, about 13 units before the next pair; nothing can hit him up there', () => {
+test('THE HUNT: three pairs, three missiles — the ring follows until a line is passed, LOCKS there and stays; the missile lands 1.0 s later (P4G), about 11 units before the next pair; nothing can hit him up there', () => {
   const run = scene({ count: 60, gun: RIFLE, things: [ufo()], rows: three() }); const at = []; let hung = true;
   const ev = go(run, 700, r => { const T = r.things[0]; steer(r, r.t % 90 < 45 ? 1500 : -1500); if (T && T.st === 1) { hung = hung && !isTarget(T) && T.y - r.y >= UF.hi - 200 && T.hp === 9000; if (T.tm) at.push([T.turn, T.ax]); } });
   const L = of(ev, 'lock'), B = of(ev, 'blast'), G = of(ev, 'gate'); assert.equal(L.length, 3); assert.equal(B.length, 3); assert.ok(hung, 'out of reach, unhurt');
   L.forEach((l, j) => { assert.equal(l.n, j + 1); assert.equal(l.t, G[j].t, 'as you pass the pair'); assert.equal(B[j].t - l.t, UF.fall); assert.equal(B[j].ax, l.x); assert.deepEqual([...new Set(at.filter(a => a[0] === j + 1).map(a => a[1]))], [l.x], 'it stays where it locked'); });
-  assert.ok(Math.abs(UF.fall / TICK_HZ - 0.9) < 0.01); for (const i of [30, 60, 100]) { const left = GATE_EVERY - UF.fall * speedOf(i); assert.ok(left > 10500 && left < 14000, `beat ${i}: ${left} before the next line`); }
+  assert.ok(Math.abs(UF.fall / TICK_HZ - 1) < 0.01); for (const i of [30, 60, 100]) { const left = GATE_EVERY - UF.fall * speedOf(i); assert.ok(left > 10000 && left < 14000, `beat ${i}: ${left} before the next line`); }
   const S = of(ev, 'swoop'); assert.equal(S.length, 1); assert.equal(S[0].t, B[2].t, 'the last one lands, he comes down');
 });
 

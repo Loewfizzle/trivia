@@ -6,7 +6,7 @@ import { createRun, step, steer, replay, isOver, hashOf, resultOf, saveState, ha
 import { approach, colsOf } from '../js/games/botblitz/army.js';
 import * as K from '../js/games/botblitz/tuning.js';
 const { FP } = K;
-import { planAt, rowAt, firstOf, lenOf, sectorOf, isRide, handOf, handAt, miniOf, lineOf, speedOf, avalancheBeats, megaBeats, ufoBeats, bruteBeats, gunBack, tempoOf, SHUFFLED, BOSS_K, BOSS_ARMY, STRESS_SEED, ONLY } from '../js/games/botblitz/course.js';
+import { planAt, rowAt, firstOf, lenOf, sectorOf, isRide, handOf, handAt, miniOf, lineOf, speedOf, avalancheBeats, megaBeats, ufoBeats, bruteBeats, gunBack, tempoOf, SHUFFLED, BOSS_K, HORDE_N, BOSS_ARMY, STRESS_SEED, ONLY } from '../js/games/botblitz/course.js';
 import { cwarnOf, croundOf, CLAWS, CORE } from '../js/games/botblitz/fight.js';
 import { createHuman, BEN } from '../js/games/botblitz/bot.js';
 import { createSwarm, packSlots, tailSlots, bodiesOf, PACK, MOST, CAP } from '../js/games/botblitz/swarm.js';
@@ -104,7 +104,7 @@ const plan = (s, k) => Array.from({ length: lenOf(k) }, (_, j) => planAt(s, firs
 test('THE SAFE PAIR: behind every ship from about 1:04 on (THE BOSS\'s own sector but for that): + against +, the smaller 35 – 41 % of the expected army, the better one 25 – 40 % more, nothing beside it, no extra beat', () => {
   let n = 0; for (let s = 0; s < 80; s++) for (let k = SHUFFLED; k < 13; k++) {
     if (k === BOSS_K) continue; const b = planAt(`q${s}`, firstOf(k)); n++; assert.equal(b.plan, 'N'); assert.deepEqual([b.l[0], b.r[0]], [ADD, ADD]); assert.deepEqual([b.things.length, b.danger], [0, '.']);
-    const lo = Math.min(b.l[1], b.r[1]), hi = Math.max(b.l[1], b.r[1]); assert.ok(lo >= b.e * 0.33 && lo <= b.e * 0.43, `${lo} of ${b.e}`); assert.ok(hi >= lo * 1.22 && hi <= lo * 1.44 && hi > lo, `${lo} ${hi}`); assert.equal(lo % 5 + hi % 5, 0, 'round numbers'); assert.equal(lenOf(k), [12, 12, 12, 13, 12, 13, 13, 12][k] || 14);
+    const lo = Math.min(b.l[1], b.r[1]), hi = Math.max(b.l[1], b.r[1]); assert.ok(lo >= b.e * 0.33 && lo <= b.e * 0.43, `${lo} of ${b.e}`); assert.ok(hi >= lo * 1.22 && hi <= lo * 1.44 && hi > lo, `${lo} ${hi}`); assert.equal(lo % 5 + hi % 5, 0, 'round numbers'); assert.equal(lenOf(k), [12, 12, 12, 17, 12, 13, 13, 12][k] || 14);
     // (nothing that was sent before it, or is written for the beat behind it, meets the army at its gates)
     const next = planAt(`q${s}`, firstOf(k) + 1); for (const T of next.things) if (K.isEnemy(T.k) && T.k !== UFO && T.k !== BRUTE) assert.ok(GATE_EVERY - T.back > 0, `${k}: ${T.k}`);
   } assert.equal(n, 80 * 10);
@@ -158,16 +158,16 @@ test('EVERY HAND FITS, FOR 2,000 SEEDS; the runs differ from each other; the sam
   assert.ok(hands.size > 1990, `${hands.size} different runs of 2,000`); assert.ok(same / n < 0.2, `${same} begin like the one before`);
 });
 
-test('THE EVEN SHUFFLE (P4C): over 2,000 seeds each of the four opens 20 – 30 % of the runs, no order of the first three things comes in more than 15 %; THE BOSS stands at the same beat as before', () => {
+test('THE EVEN SHUFFLE (P4C): over 2,000 seeds each of the four opens 20 – 30 % of the runs, no order of the first three things comes in more than 15 %; THE BOSS stands at the same beat in every run (P4G: four further on, THE HORDE\'s)', () => {
   const one = {}, three = {}, N = 2000; for (let s = 0; s < N; s++) { const L = handAt(`even${s}`, 2, 'O').flat(); one[L[0]] = (one[L[0]] || 0) + 1; const t = L.slice(0, 3).join(''); three[t] = (three[t] || 0) + 1; }
   assert.deepEqual(Object.keys(one).sort(), ['A', 'H', 'U', 'g']); for (const [i, v] of Object.entries(one)) assert.ok(v >= 0.2 * N && v <= 0.3 * N, `${i} opens ${(100 * v / N).toFixed(1)} %`);
   assert.ok(Object.keys(three).length >= 20, `${Object.keys(three).length} orders`); for (const [i, v] of Object.entries(three)) assert.ok(v <= 0.15 * N, `${i}: ${(100 * v / N).toFixed(1)} %`);
-  assert.equal(firstOf(BOSS_K), 99); assert.deepEqual([lenOf(3), lenOf(7)], [13, 12]);
+  assert.equal(firstOf(BOSS_K), 103); assert.deepEqual([lenOf(3), lenOf(7)], [17, 12]);
 });
 
 test('EVERY FIRST MEETING IS GENTLE, wherever it stands: the first avalanche has five slow rows, the second a slower pace than the later ones; the first MEGA BOT meets no brute; a brute has a door from the second one on', () => {
   for (let s = 0; s < 60; s++) {
-    let av = 0, br = 0, mg = 0; for (let i = 0; i < 160; i++) { const b = planAt(`g${s}`, i); if (b.av) { if (!av) assert.equal(b.av.n, AV.first); else assert.ok(b.av.n >= 6); const T = tempoOf(i, Math.max(1, av)); if (av) assert.deepEqual(T, i > firstOf(BOSS_K) ? AV.over : av === 1 ? AV.tempo2 : AV.tempo); av++; }
+    let av = 0, br = 0, mg = 0; for (let i = 0; i < 160 + HORDE_N; i++) { const b = planAt(`g${s}`, i); if (b.av) { if (!av) assert.equal(b.av.n, AV.first); else assert.ok(b.av.n >= 6); const T = tempoOf(i, Math.max(1, av)); if (av) assert.deepEqual(T, i > firstOf(BOSS_K) ? AV.over : av === 1 ? AV.tempo2 : AV.tempo); av++; }
       for (const T of b.things) if (T.k === BRUTE) assert.equal(T.dr !== 0, br++ > 0, `the ${br}. brute`); if (b.his) assert.equal(b.his.him.some(T => T.k === BRUTE), mg++ > 0); }
     assert.ok(av >= 4 && br >= 4 && mg >= 4);
   }

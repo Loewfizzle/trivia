@@ -3,6 +3,7 @@
 import { FP, MUL, SUB, UFO, BRUTE, ROGUES, ROCK, STEEL, LASER, ROCK_V, AIM_HELP, ROCK_AT, UF, RO, LIT, MG, MINIGUN } from './tuning.js';
 import { gunOf, isLive, isMega, raging, leftOf, rightOf, colAt, rateNow, resultOf, ST_RUN, atShutters } from './engine.js';
 import { still } from './fight.js';
+import { COMING, TOLD } from './horde.js';
 import { CUES, GATE_CUE, EVENT_CUE } from './cues.js';
 import { createDanger } from './danger.js';
 
@@ -68,7 +69,8 @@ export function createEars(cue) {
       else if (T.k === ROGUES && T.st < 9 && f < RO.at && !charged.has(T.id)) { charged.add(T.id); cue(CUES.CHARGE, { x: T.x / FP }); }
     }
     // (AVALANCHE, P3E: one roar from the shout to the last row — the single rocks' own roll is in it)
-    rumble.on = run.ac && run.ae > run.y ? Math.min(1, (run.ae - run.y) / 5000) : 0; if (rumble.on) roll.near = 0; cue(CUES.RUMBLE, rumble);
+    rumble.on = run.ac && run.ae > run.y ? Math.min(1, (run.ae - run.y) / 5000) : 0; if (rumble.on) roll.near = 0; else if (run.hd && (run.hd.ph === COMING || run.hd.ph === TOLD)) rumble.on = 0.45;   // (THE HORDE, P4G: the same roar, quiet, as long as it comes)
+    cue(CUES.RUMBLE, rumble);
     cue(CUES.ROLL, roll); cue(CUES.BEAM, beam); cue(CUES.HUM, hum); heart.on = danger.heart(); cue(CUES.HEART, heart); if (safe) cue(CUES.SAFE);
     if (said.size > 200) { const keep = run.rows.length ? run.rows[0].i * 2 : 0; for (const k of said.keys()) if (k < keep) said.delete(k); }
   }

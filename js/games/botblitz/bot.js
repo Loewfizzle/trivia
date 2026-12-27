@@ -4,8 +4,9 @@
 import { hashString } from '../../core/rng.js';
 import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive, doorUp, aimOf, saveState, hitOn, canPress, isTarget } from './engine.js';
 import { wallSpot } from './army.js';
+import { TOLD, rowLeft, rowY, freedBy, hordeAim } from './horde.js';
 import { CLAWS, isOpen } from './fight.js';
-import { ADD, GUN, LIT, ROCK_LANES, WALL, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, RANGE, UF, BR, SHIELD, ROCKETS, ARC, MEGA, LEAD, LASER, LZ, BS, BOSS, RIFLE, worthAt, chipAt } from './tuning.js';
+import { ADD, GUN, LIT, ROCK_LANES, WALL, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, RANGE, UF, BR, SHIELD, ROCKETS, ARC, MEGA, HD, LEAD, LASER, LZ, BS, BOSS, RIFLE, worthAt, chipAt } from './tuning.js';
 
 /** the hits a second the army makes now, all columns */
 export const firepower = run => rateNow(run) / 60 + (run.sp === ROCKETS ? 30 : 0) + (run.sp === ARC ? 60 : 0);
@@ -45,9 +46,15 @@ export function wallPlace(run, rule = 1, who = '', blind = null) {
   if (run.wo) to = ROCK_LANES.reduce((b, x, j) => (run.wo & 1 << j && (b === null || Math.abs(x - run.cx) < Math.abs(b - run.cx)) ? x : b), null);
   return wallSpot(ROCK_LANES.indexOf(to), reachAt(run));
 }
+/** THE HORDE (P4G) as he sees it: how many bots he would have at the end if he stood on that side from now on: what his guns still take off it, what the rest costs, what is freed */
+export function hordeWorth(run, right) {
+  const H = run.hd, v = speedAt(run.y) + HD.v, rage = run.rt > 0 ? HD.rage * 1.4 : 1, late = Math.max(0, rowY(H, H.r) - run.y - RANGE) / v; let left = 0, held = 0; for (let j = H.r; j < HD.rows; j++) { left += rowLeft(H, right, j); if ((right ? 1 : -1) === H.s) held += freedBy(H, j); }
+  const t = Math.max(0, (rowY(H, HD.rows - 1) - run.y) / v - late) / 60; return Math.max(1, run.count - Math.max(0, left - (run.sp === SHIELD ? 1e9 : firepower(run) * t * rage))) + held;
+}
 /** where the careful bot wants to stand */
 export function wants(run, rule = 1, who = '', blind = null) {
   const n = run.count, R = reachAt(run), row = nextRow(run), fire = firepower(run), side = betterSide(run, rule, who), N = 21, mega = run.sp === MEGA, shield = run.sp === SHIELD || mega, wide = Math.max(1, leftAt(run, 0) + rightAt(run, 0)), SPEED = speedAt(run.y), him = shield || run.sf > 60 ? 0 : run.cr ? (saveState(run) > 1 ? HELD : 9) : 4, room = run.cr ? 700 : 350;
+  const hd = run.hd && run.hd.ph === TOLD ? (() => { const L = hordeWorth(run, 0), r = hordeWorth(run, 1) * (typeof rule === 'object' ? ex(rule.noise / 3 * bell(`${run.seed}|${who}h${run.hd.i}`)) : 1); return { side: r > L ? 1 : -1, swing: Math.min(4, 1.5 + 4 * Math.abs(r - L) / Math.max(4, n)) }; })() : null;
   const tGate = row ? (row.y - run.y) / SPEED / 60 : 9, lit = row && isLit(run, row);
   let best = 0, top = -1e9; const hole = mega ? null : wallPlace(run, rule, who, blind);
   for (let j = 0; j < N; j++) {
@@ -59,6 +66,7 @@ export function wants(run, rule = 1, who = '', blind = null) {
       // (the fire lands on the side it stands on: right over, while it counts)
       if (lit) s += (sd === side ? shared(a, b, Math.min(0, side * 4500), Math.max(0, side * 4500)) / wide : 0) * 1.5;
     }
+    if (hd) s += (Math.sign(x) === hd.side ? 1 : -1) * hd.swing * 1.5 - (Math.abs(x) < 400 ? 1 : 0) - Math.abs(Math.abs(x) - 1100) / 6000;
     if (hole !== null) s -= Math.min(9, Math.abs(x - hole) / 300);
     // THE BOSS (P3F): out of a called lane, into the gap of the MEGA LASER; between two of them he stands under ONE claw, the weaker one, until it is off
     const Q = run.boss;
@@ -119,13 +127,13 @@ export function createHuman({ who = '', noise = 0.7, late = 18, blind = 3, rate 
   const Q = [], rule = { noise, look: 30 + 2 * late }; let seed = null; const miss = T => isDanger(T) && hashString(`${seed}|${who}:${T.id}`) % 10 < blind;
   return run => { seed = run.seed; Q.push(Math.round(wants(run, rule, who, blind ? miss : null))); const to = Q.length > late ? Q.shift() : run.cx, d = to - run.x; return Math.round(run.x + (d > rate ? rate : d < -rate ? -rate : d)); };
 }
-/** WHEN HE PRESSES RAMPAGE (P4F; the game is tuned with all three): 'once' = the moment it may be · 'crowd' = a green or pink group of 60 or more is in reach · 'boss' = like 'crowd' until 3:00, from then on saved for THE BOSS's open core (behind him 'crowd' again). The last two `late` ticks behind
+/** WHEN HE PRESSES RAMPAGE (P4F; the game is tuned with all three): 'once' = the moment it may be · 'crowd' = a green or pink group of 60 or more is in reach · 'boss' = like 'crowd' until 3:00, from then on saved for THE BOSS's open core (behind him 'crowd' again) · P4G: 'never' · 'horde' = like 'crowd' until 1:15, then saved for THE HORDE, pressed as its first row comes into reach (behind it 'crowd' again). The last two `late` ticks behind
  *  what he sees → a function: the run → does he press now? */
-export const WAYS = Object.freeze(['once', 'crowd', 'boss']), PRESS_LATE = 30, PRESS_CROWD = 60, SAVE_FROM = 10800;
+export const WAYS = Object.freeze(['never', 'once', 'crowd', 'horde', 'boss']), PRESS_LATE = 30, PRESS_CROWD = 60, SAVE_FROM = 10800, HORDE_FROM = 4500;
 export function createPress(way = 'crowd', late = PRESS_LATE) {
-  let seen = 0;
+  if (way === 'never') return () => false; let seen = 0;
   return run => {
-    const B = run.boss, save = way === 'boss' && run.t >= SAVE_FROM && !(B && B.ph > 2), sees = canPress(run) && (way === 'once' || (save ? !!B && isOpen(B) : run.things.some(T => (T.k === BLOB || T.k === ROGUES) && T.hp >= PRESS_CROWD && isTarget(T) && T.y > run.y && T.y - run.y <= RANGE)));
+    const B = run.boss, save = way === 'boss' && run.t >= SAVE_FROM && !(B && B.ph > 2), many = way === 'horde' && run.t >= HORDE_FROM && !(run.hd && run.hd.ph > TOLD), sees = canPress(run) && (way === 'once' || (many ? !!hordeAim(run, true) : (save ? !!B && isOpen(B) : run.things.some(T => (T.k === BLOB || T.k === ROGUES) && T.hp >= PRESS_CROWD && isTarget(T) && T.y > run.y && T.y - run.y <= RANGE))));
     if (!sees) { seen = 0; return false; } return way === 'once' || ++seen > late;
   };
 }

@@ -28,7 +28,7 @@ test('THE AVALANCHE: once in every hand of two sectors from the 3rd on (P4B); th
     for (let j = 0; j < m; j++) { const T = L[at + j].things; assert.ok(T.every(q => q.k === STEEL) && T.length % 2 === 0); for (let q = 0; q < T.length; q += 2) { assert.equal(T[q].back, T[q + 1].back); assert.ok(Math.abs(T[q].x - T[q + 1].x) === 2250 && T[q].x * T[q + 1].x > 0 && T[q].r + T[q + 1].r === 3, 'one half'); rows.push([Math.sign(T[q].x), lineOf(i0 + j) - T[q].back - Math.floor(K.ROCK_AT * K.ROCK_V / (v + K.ROCK_V))]); } }
     assert.equal(rows.length, L[at].av.n); assert.ok(nth ? rows.length >= 6 : rows.length === AV.first, `sector ${k}: ${rows.length}`);
     assert.ok(rows[0][1] - L[at].av.call >= 1.5 * TICK_HZ * v, 'the warning'); assert.ok(rows.at(-1)[1] <= lineOf(i0 + m) - LIT, 'home before the next pair lights up');
-    for (let q = 1; q < rows.length; q++) { n++; if (rows[q][0] !== rows[q - 1][0]) turns++; const d = rows[q][1] - rows[q - 1][1], gap = d / v; assert.ok(gap > T0[0] - 1 && gap < T0[1] + 1, `${gap} ticks, the ${nth + 1}. one`); assert.ok(Math.abs(d - rows[1][1] + rows[0][1]) < v, 'one steady pace'); }
+    for (let q = 1; q < rows.length; q++) { n++; if (rows[q][0] !== rows[q - 1][0]) turns++; const d = rows[q][1] - rows[q - 1][1], gap = d / (nth ? Math.max(v, AV.apart) : v); assert.ok(gap > T0[0] - 1 && gap < T0[1] + 1, `${gap} ticks, the ${nth + 1}. one`); assert.ok(Math.abs(d - rows[1][1] + rows[0][1]) < v, 'one steady pace'); }
   }
   assert.ok(turns / n > 0.65 && turns / n < 0.75, `${turns / n}`);
 });
@@ -37,8 +37,8 @@ test('THE AVALANCHE: once in every hand of two sectors from the 3rd on (P4B); th
 const AVALS = seed => { const L = []; for (let i = 24; i < 100; i++) if (planAt(seed, i).av) L.push(i); return L; };
 test('HALF THE ROAD IS FREE, IN TIME, FOR ANY ARMY: 1, 50, 200, 500 bots — whoever goes to the free half of the nearest row is never hit himself, not even a fifth of a second late; a small army loses nobody', () => {
   for (const count of [1, 50, 200, 500]) for (const late of [0, 12]) {   // (a human's reaction, a slow thumb + every place on the road: tests/botblitz-army.test.mjs)
-    let cracks = 0, rows = 0, lost = 0, runs = 0;
-    for (let s = 0; s < 5; s++) for (const i0 of AVALS(`q${s}`)) {
+    let cracks = 0, rows = 0, lost = 0, runs = 0;   // (P4G: fifteen courses, five before: the share of the late ones is 0.9 % of 1,250 rows, and three in a hundred was luck)
+    for (let s = 0; s < 15; s++) for (const i0 of AVALS(`q${s}`)) {
       const k = sectorOf(i0), seed = `q${s}`, run = scene({ count, cold: true, things: Array.from({ length: avalancheBeats(k) }, (_, j) => planAt(seed, i0 + j).things.map(T => ({ ...T, d: ROCK_D, y: lineOf(i0 + j) - T.back }))).flat() });
       rows += run.things.length / 2; runs++; run.y = lineOf(i0 - 1); let cur = -1, wait = 0;
       for (let t = 0; t < 1400; t++) {
@@ -104,9 +104,9 @@ test('WHAT ARRIVES WHILE IT RUNS (P4F): its clock stands still while a ship has 
   const av = start(); av.av = av.y + 500; av.ae = av.y + 60000; av.an = 5; assert.equal(left(av, 60), 60); assert.ok(av.ac, 'it was called meanwhile'); assert.ok(raging(av), 'and he goes on firing');
 });
 
-test('A HIT ON GREEN OR PINK (P4F): 1 + a thirtieth of the army, 3 … 10, three times that in a RAMPAGE, 1 as MEGA BOT; gates, rocks, the UFO, THE BRUTE take what they always took', () => {
+test('A HIT ON GREEN OR PINK (P4F): 1 + a thirtieth of the army, 3 … 10, three times that in a RAMPAGE, 1 as MEGA BOT; pink a third more (P4G); gates, rocks, the UFO, THE BRUTE take what they always took', () => {
   const at = (count, k, f = () => {}) => { const run = scene({ count, things: [{ k, n: 500, y: 8000 }] }); f(run); return hitOn(run, run.things[0]); }, rage = r => { r.rg = RG.need; assert.ok(press(r)); };
-  for (const [n, h] of [[1, 3], [59, 3], [60, 3], [89, 3], [90, 4], [269, 9], [270, 10], [5000, 10]]) for (const k of [BLOB, K.ROGUES]) { assert.equal(at(n, k), h, `${n} bots`); assert.equal(at(n, k, rage), h * 3, `${n} bots, RAMPAGE`); assert.equal(at(n, k, r => { r.sp = MEGA; r.spT = 99; }), 1, 'MEGA BOT'); }
+  for (const [n, h] of [[1, 3], [59, 3], [60, 3], [89, 3], [90, 4], [269, 9], [270, 10], [5000, 10]]) for (const [k, m] of [[BLOB, 100], [K.ROGUES, K.RO.soft]]) { assert.equal(at(n, k, r => { r.pk = 1; }), Math.floor(h * m / 100), `${n} bots`); assert.equal(at(n, k, r => { r.pk = 1; rage(r); }), Math.floor(h * m / 100) * 3, `${n} bots, RAMPAGE`); assert.equal(at(n, k, r => { r.sp = MEGA; r.spT = 99; }), 1, 'MEGA BOT'); }
   for (const n of [1, 90, 5000]) for (const f of [undefined, rage]) { assert.deepEqual([K.UFO, BRUTE, POD].map(k => at(n, k, f)), [1, 1, 1]); assert.equal(at(n, K.ROCK, f), at(1, K.ROCK), 'a rock: by the course alone'); }
   // … for real: the same army, the same time, a gate and a green crowd
   const fire = (count, o) => { const run = scene({ count, gun: RIFLE, ...o }); go(run, 40); assert.equal(run.count, count, 'nobody has touched him'); return run; };

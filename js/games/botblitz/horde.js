@@ -1,0 +1,36 @@
+// BOT BLITZ — THE HORDE (P4G; docs/botblitz.md "THE HORDE"): once a run, in the 4th sector, pink from rail to rail in two halves with an empty gap between them. PURE + integers, part of the rules: engine.js runs it once a tick + does the shooting; bot.js + the picture only read it.
+// `run.hd` = null until it is on the course ahead, then { i: its first beat · y: the line of the pair in front of it · s: the THICK half's side (−1 left, 1 right) · m: 1 = many captured bots · ph: WAIT, COMING (the word, the horizon), TOLD (both numbers stand), PAST · t: ticks since it came ·
+// y1 + gap: the first row's place as it came, how far apart the rows are · n: the army its numbers were made for · a0, b0: the robots of the left + the right half · a, b: how many are left · c: the captured bots behind the thick half · r: the rows that arrived · f: the bots freed so far }
+import { HD, RANGE, RK, AR, ROCKETS, ARC } from './tuning.js';
+import { div, speedAt, rateOf, colsOf } from './army.js';
+
+export const WAIT = 0, COMING = 1, TOLD = 2, PAST = 3;
+/** its numbers, for the hash */
+export const HFIELDS = Object.freeze(['i', 'y', 's', 'm', 'ph', 't', 'y1', 'gap', 'n', 'a0', 'b0', 'a', 'b', 'c', 'r', 'f']);
+export const newHorde = (i, y, { s, m }) => ({ i, y, s, m, ph: WAIT, t: 0, y1: 0, gap: 0, n: 0, a0: 0, b0: 0, a: 0, b: 0, c: 0, r: 0, f: 0 });
+/** where row `j` is now (FP, on the road) */
+export const rowY = (H, j) => H.y1 + j * H.gap - HD.v * H.t;
+/** how many robots stood in the rows behind row `j` of a half of `n0` · how many are left in row `j` of the half `right` (they fall from the front) */
+const behind = (n0, j) => n0 - div(n0 * (j + 1), HD.rows);
+export const rowLeft = (H, right, j) => { if (j < H.r) return 0; const n0 = right ? H.b0 : H.a0, left = right ? H.b : H.a; return Math.max(0, Math.min(left - behind(n0, j), div(n0 * (j + 1), HD.rows) - div(n0 * j, HD.rows))); };
+/** the first row of that half that still has robots (−1: none) */
+export const frontOf = (H, right) => { for (let j = H.r; j < HD.rows; j++) if (rowLeft(H, right, j)) return j; return -1; };
+/** the captured bots that come with row `j` */
+export const freedBy = (H, j) => div(H.c * (j + 1), HD.rows) - div(H.c * j, HD.rows);
+/** THE SUM: `n` bots that land `shots` hits while the rows come → the thin half, the thick one, the captured bots */
+export function sumOf(n, shots, many) { const thin = shots + div(n * HD.thin, 100), more = Math.max(HD.least, div(n * HD.more, 100)); return { thin, thick: thin + more, held: div(more * HD.held[many ? 1 : 0], 100) }; }
+/** the ticks the guns have for it: from the first row in reach to the last one's arrival · the hits this run lands in them (the guns, + a special that still runs: the numbers are always true) */
+export const spanAt = v => div(RANGE, v + HD.v) + (HD.rows - 1) * HD.step;
+export function shotsOf(run) {
+  const v = speedAt(run.y), wait = Math.max(0, div(rowY(run.hd, 0) - run.y - RANGE, v + HD.v)), T = spanAt(v), m = colsOf(run.count), mini = Math.max(0, Math.min(T, run.mini - wait)), sp = Math.max(0, Math.min(T, run.spT - wait));
+  return div(mini * rateOf(2, m) + (T - mini) * rateOf(run.gun, m), 3600) + (run.sp === ROCKETS ? div(sp, RK.every) * 3 * RK.hp : run.sp === ARC ? div(sp, AR.every) * AR.hits.reduce((a, b) => a + b, 0) : 0);
+}
+/** is it here: something to shoot at, to choose, to press for */
+export const hordeOn = run => !!run.hd && run.hd.ph === TOLD;
+/** WHAT IS HIT NOW: the half the leader faces (the exact middle = the left one, as at a pair), its first row with robots, once it is in reach → { right, j, f } or null. `both`: under RAMPAGE the fire sweeps: the nearest row of either half, in turn */
+export function hordeAim(run, both = false) {
+  if (!hordeOn(run)) return null; const H = run.hd, one = right => { const j = frontOf(H, right); if (j < 0) return null; const f = rowY(H, j) - run.y; return f <= RANGE ? { right, j, f } : null; };
+  if (!both) return one(run.cx > 0 ? 1 : 0); return one(run.shots & 1) || one(run.shots & 1 ? 0 : 1);
+}
+/** `n` robots of that half fall */
+export function fell(run, right, n) { const H = run.hd; if (right) H.b = Math.max(0, H.b - n); else H.a = Math.max(0, H.a - n); }

@@ -23,7 +23,7 @@ function played(seed) {
   }
   return { run, S: W.done(run), O, count };
 }
-const RUNS = Array.from({ length: 14 }, (_, i) => played(`kept-${i}`));
+const RUNS = Array.from({ length: 24 }, (_, i) => played(`kept-${i}`));
 
 test('THE WATCHER: what it stores is what happened — the gates, the red seconds, the army at every minute, what ended it, THE BOSS, the biggest loss within 15 seconds', () => {
   let bosses = 0; const ends = new Set();

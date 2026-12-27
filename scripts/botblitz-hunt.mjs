@@ -1,14 +1,14 @@
 // BOT BLITZ — THE HUNT REPORT (P3B; docs/botblitz.md "THE AUTOPILOT"): what the game is TUNED with. Whole runs of the real rules, on random courses, by the human-like player (bot.js#createHuman), one that dodges
 // everything and one that never dodges: how long they live, what ends them, how often something dangerous is near, how many pairs are obvious. Pure Node, nothing drawn; shared out over worker threads.
-//   node scripts/botblitz-hunt.mjs [--runs 500] [--dir <another copy's js/games/botblitz>] [--only human,BEN] (P4F: each of the two in his three ways of pressing RAMPAGE: at once · at a crowd of 60 · saved from 3:00 on for THE BOSS's open core; --only "BEN boss" = one of them) [--threads 8] [--times 3] (his army three times as big at 2:00: how much longer he lives) [--orders 10] (the order of events of so many runs) [--shuffle 2000] (P4C: what opens the shuffle, how often each order comes)
+//   node scripts/botblitz-hunt.mjs [--runs 500] [--dir <another copy's js/games/botblitz>] [--only human,BEN] (each of the two in his five ways of pressing RAMPAGE, P4F + P4G: never · at once · at a crowd of 60 · saved from 1:15 on for THE HORDE · saved from 3:00 on for THE BOSS's open core; --only "BEN boss" = one of them) [--threads 8] [--times 3] (his army three times as big at 2:00: how much longer he lives) [--orders 10] (the order of events of so many runs) [--shuffle 2000] (P4C: what opens the shuffle, how often each order comes)
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { cpus } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 const BENS = { noise: 0.5, late: 5, blind: 0, rate: 150 };
-// (P4F: a fourth entry = how he presses RAMPAGE, bot.js#createPress; the last three press like 'crowd')
-const WHO = [['BEN once', BENS, null, 'once'], ['BEN crowd', BENS, null, 'crowd'], ['BEN boss', BENS, null, 'boss'], ['human once', {}, null, 'once'], ['human crowd', {}, null, 'crowd'], ['human boss', {}, null, 'boss'], ['dodges all', { blind: 0, late: 0 }], ['never dodges', { blind: 10 }],
+// (P4F: a fourth entry = how he presses RAMPAGE, bot.js#createPress; the others press like 'crowd')
+const WHO = [...[['BEN', BENS], ['human', {}]].flatMap(([n, p]) => ['never', 'once', 'crowd', 'horde', 'boss'].map(way => [`${n} ${way}`, p, null, way])), ['dodges all', { blind: 0, late: 0 }], ['never dodges', { blind: 10 }],
   // (P3F: BEN plays up to THE BOSS, the human-like one fights him)
   ['human vs BOSS', { noise: 0.5, late: 5, blind: 0, rate: 150 }, {}]];
 export const MIN = [0, 3600, 5400, 7200, 10800, 14400], CLOCK = ['0:00', '1:00', '1:30', '2:00', '3:00', '4:00'];
@@ -26,7 +26,7 @@ async function orders(n, dir) {
 }
 
 function play(E, K, B, C, w, r, times = 1) {
-  const run = E.createRun({ seed: `hunt-${r}` }), h = B.createHuman({ who: '', ...WHO[w][1] }), h2 = WHO[w][2] ? B.createHuman({ who: '', ...WHO[w][2] }) : null, thumb = B.createPress ? B.createPress(WHO[w][3] || 'crowd') : null, o = { grp: { 1: [0, 0, 0, 0, 0, 0, 0], 4: [0, 0, 0, 0, 0, 0, 0] }, pr: 0, prB: 0, prC: 0, rt: 0, rtOn: 0, sec: [0, 0, 0, 0, 0, 0, 0, 0], t: 0, by: 0, tail: 0, near: 0, live: 0, gap: 0, pairs: MIN.map(() => [0, 0, 0, 0, 0]), rel: MIN.map(() => []), loss: {}, mega: 0, pods: 0, rain: [], ufo: [0, 0, 0, 0, 0, 0], stole: [], br: {}, reach: {}, guns: {}, first: 0, score: 0, top: 0, peak: 0, cracks: 0, mends: 0, crackBy: {}, late: 0, walls: [], wt: 0, at: [], saves: 0, savedBy: {} }; let W = null;
+  const run = E.createRun({ seed: `hunt-${r}` }), h = B.createHuman({ who: '', ...WHO[w][1] }), h2 = WHO[w][2] ? B.createHuman({ who: '', ...WHO[w][2] }) : null, thumb = B.createPress && WHO[w][3] !== 'never' ? B.createPress(WHO[w][3] || 'crowd') : null, o = { grp: { 1: [0, 0, 0, 0, 0, 0, 0], 4: [0, 0, 0, 0, 0, 0, 0] }, np: [0, 0, 0, 0], hd: null, pr: 0, prB: 0, prC: 0, rt: 0, rtOn: 0, sec: [0, 0, 0, 0, 0, 0, 0, 0], t: 0, by: 0, tail: 0, near: 0, live: 0, gap: 0, pairs: MIN.map(() => [0, 0, 0, 0, 0]), rel: MIN.map(() => []), loss: {}, mega: 0, pods: 0, rain: [], ufo: [0, 0, 0, 0, 0, 0], stole: [], br: {}, reach: {}, guns: {}, first: 0, score: 0, top: 0, peak: 0, cracks: 0, mends: 0, crackBy: {}, late: 0, walls: [], wt: 0, at: [], saves: 0, savedBy: {} }; let W = null;
   const back = new Int32Array(180), ev = [], G = new Map(); let calm = 0, seen = -1, rained = 0, from = 0; const met = new Map();
   while (!E.isOver(run) && run.t < 60 * 900) {
     if (run.t && run.t % 3600 === 0) { if (run.t === 7200 && times > 1) run.count = Math.min(K.COUNT_MAX, run.count * times); o.at.push(run.count); }
@@ -34,7 +34,7 @@ function play(E, K, B, C, w, r, times = 1) {
     if (thumb && thumb(run) && E.press(run, ev)) { o.pr++; if (run.boss && run.boss.ph < 5) { o.prB++; if (run.boss.ph === 2) o.prC++; } }
     E.step(run, ev); if (run.rt > 0) { o.rt++; if (E.aimOf(run) || (run.boss && run.m && run.boss.ph < 3)) o.rtOn++; }
     // (GREEN + PINK, P4F: every group the army shot at, by how it ended: shot dead before it touched anybody, or not)
-    for (const T of run.things) if ((T.k === K.BLOB || T.k === K.ROGUES) && !(run.sp === K.MEGA)) { let g = G.get(T.id); if (!g) G.set(T.id, g = { k: T.k, m: T.m, shot: 0, got: 0, dead: 0, f: 0 }); if (!T.got && T.y > run.y && T.y - run.y <= K.RANGE && Math.abs(T.x - run.cx) <= T.w) g.f++; if (T.got) g.got = 1; else if (T.hp < T.m) g.shot = 1; }
+    for (const T of run.things) if ((T.k === K.BLOB || T.k === K.ROGUES) && !(run.sp === K.MEGA)) { let g = G.get(T.id); if (!g) G.set(T.id, g = { k: T.k, m: T.m, shot: 0, got: 0, dead: 0, f: 0 }); if (!T.got && T.y > run.y && T.y - run.y <= K.RANGE && Math.abs(T.x - run.cx) <= T.w) g.f++; if (run.rt > 0) g.r = 1; if (T.got) g.got = 1; else if (T.hp < T.m) g.shot = 1; }
     for (const e of ev) if (e.k === 'down' && G.has(e.id) && run.sp !== K.MEGA) { const g = G.get(e.id); g.shot = 1; if (!g.got) g.dead = 1; }
     const s = E.speedAt(run.y), R = E.nextRow(run), lit = R && E.isLit(run, R); let danger = false, pull = !!run.dk || lit;
     for (const T of run.things) {
@@ -56,6 +56,8 @@ function play(E, K, B, C, w, r, times = 1) {
     if (!run.dk) { const w = run.sp === K.ROCKETS ? 'rockets' : run.sp === K.ARC ? 'arc' : run.mini > 0 && !run.sp ? 'minigun' : ''; if (w) { const q = o.reach[w] || (o.reach[w] = [0, 0]); q[1]++; if (run.things.some(T => K.isEnemy(T.k) && E.isTarget(T) && T.y - run.y > -300 && T.y - run.y < K.RANGE)) q[0]++; } }
     for (const e of ev) {
       if (e.k === 'wall') W = { from: run.count, best: 0, open: 0, cr: 0, end: 0 }; else if (W && e.k === 'down' && e.through) { W.open = 1; W.best = e.through === 2 ? 1 : 0; } else if (W && e.k === 'crack' && e.by === K.BY + K.ROCK) { W.cr = 1; o.wt = run.t; } else if (e.k === 'out' && W && e.by === K.BY + K.ROCK) { W.end = 1; }
+      // THE HORDE (P4G): what he had before + after it, which half most of its rows met him on, was it pressed away
+      if (e.k === 'told') o.hd = { n: run.count, at: run.t, thick: 0, better: e.s * (Math.abs(e.a - e.b) > e.c ? -1 : 1), on: 0, pr: 0, end: 0 }; else if (e.k === 'row') { o.hd.on += (e.right ? 1 : -1) === o.hd.better ? 1 : 0; o.hd.thick += e.free ? 1 : 0; if (run.rt > 0) o.hd.pr = 1; } else if (e.k === 'hordeover') o.hd.end = run.count;
       // THE BOSS (P3F): how he was met, how it ended
       if (e.k === 'boss') o.boss = { at: run.t, army: run.count, cr: o.fix || run.cr, sh: run.sp === K.SHIELD || !!o.pod, win: 0, away: 0, end: 0, C: 0 }; else if (!run.boss && run.bd && e.k === 'special' && e.s === K.SHIELD) o.pod = 1; else if (!run.boss && run.bd && e.k === 'repair') o.fix = 1;
       if (e.k === 'bossdown') { o.boss.win = run.boss.t; o.boss.end = run.count; } else if (e.k === 'away') { o.boss.away = 1; o.boss.end = run.count; o.boss.C = run.boss.C; }
@@ -68,7 +70,7 @@ function play(E, K, B, C, w, r, times = 1) {
     }
     if (run.t % 60 === 0) for (const T of run.things) if (T.k === K.POD && T.v === K.MEGA && !T.met) { T.met = 1; o.pods++; }
   }
-  for (const g of G.values()) { const q = o.grp[g.k]; if (g.shot && (g.dead || g.got)) { q[0]++; if (g.dead) q[1]++; if (g.m >= 60) { q[2]++; if (g.dead) q[3]++; } } else if (g.got) q[4]++; if (g.f > 0 && (g.dead || g.got)) { q[5]++; if (g.dead) q[6]++; } }
+  for (const g of G.values()) { const q = o.grp[g.k]; if (g.shot && (g.dead || g.got)) { q[0]++; if (g.dead) q[1]++; if (g.m >= 60) { q[2]++; if (g.dead) q[3]++; } } else if (g.got) q[4]++; if (g.f > 0 && (g.dead || g.got)) { q[5]++; if (g.dead) q[6]++; if (!g.r) { const j = g.k === 4 ? 2 : 0; o.np[j]++; if (g.dead) o.np[j + 1]++; } } }
   if (W) { W.lost = Math.max(0, W.from - run.count) / Math.max(1, W.from); o.walls.push(W); }
   for (const m of met.values()) (o.br[m.w] || (o.br[m.w] = [])).push([m.end ? m.end - m.t : 0, m.hit || 0]);
   o.t = run.t; o.tail = run.t > 180 ? back[run.t % 180] : 0; o.score = E.scoreOf(run); o.top = run.peak >= K.COUNT_MAX ? 1 : 0; o.peak = run.peak; o.cracks = run.cracks; o.mends = run.mends; o.saves = run.saves || 0; o.opens = C.handAt(run.seed, 2, 'O')[0][0]; return o;
@@ -100,6 +102,8 @@ if (!isMainThread) {
     // (P4F: what the button is worth, who dies before he touches the army)
     const gr = k => { const a = [0, 1, 2, 3, 4, 5, 6].map(i => sum(L.map(o => o.grp[k][i]))); return `${pc(a[6], a[5])} of the ${a[5]} he stood in front of, ${pc(a[1], a[0])} of the ${a[0]} he shot at (60 and more: ${pc(a[3], a[2])} of ${a[2]}; ${a[4]} never shot at)`; }, Bs = L.filter(o => o.boss), No = Bs.filter(o => !o.prB), Co = Bs.filter(o => o.prC), wins = l => `${pc(l.filter(o => o.boss.win).length, l.length)} of ${l.length}`;
     console.log(`${''.padEnd(13)} * P4F: average life ${clock(sum(T) / L.length)} · average score ${Math.round(sum(L.map(o => o.score)) / L.length)} · pressed ${(sum(L.map(o => o.pr)) / L.length).toFixed(1)} times a run, something to shoot for ${pc(sum(L.map(o => o.rtOn)), sum(L.map(o => o.rt)))} of it · shot dead before they touch: green ${gr(1)}, pink ${gr(4)} · THE BOSS: reached ${pc(Bs.length, L.length)}, beaten ${wins(Bs)}, without a press in the fight ${wins(No)}, pressed in his core's rounds ${wins(Co)}`);
+    console.log(`${''.padEnd(13)} * P4G: stood in front of + shot dead before they touch, without RAMPAGE: pink ${pc(sum(L.map(o => o.np[3])), sum(L.map(o => o.np[2])))} of ${sum(L.map(o => o.np[2]))}, green ${pc(sum(L.map(o => o.np[1])), sum(L.map(o => o.np[0])))} of ${sum(L.map(o => o.np[0]))}`);
+    { const Hs = L.filter(o => o.hd && o.hd.end), g = l => `${l.length}: ${q(l.map(o => o.hd.n), 0.5)} bots before it, ${q(l.map(o => 100 * o.hd.end / o.hd.n), 0.5).toFixed(0)} % after it`; if (Hs.length) console.log(`${''.padEnd(13)} * THE HORDE: met by ${pc(L.filter(o => o.hd).length, L.length)} (at ${clock(q(Hs.map(o => o.hd.at), 0.5))}, the earliest ${clock(q(Hs.map(o => o.hd.at), 0))}, the latest ${clock(q(Hs.map(o => o.hd.at), 1))}) · pressed ${g(Hs.filter(o => o.hd.pr))} · not pressed ${g(Hs.filter(o => !o.hd.pr))}, on the better half ${pc(Hs.filter(o => !o.hd.pr && o.hd.on > 4).length, Hs.filter(o => !o.hd.pr).length)}`); }
     const cb = {}; for (const o of L) for (const i of Object.keys(o.crackBy)) cb[i] = (cb[i] || 0) + o.crackBy[i]; const cracks = sum(L.map(o => o.cracks)), mends = sum(L.map(o => o.mends));
     console.log(`${''.padEnd(13)} cracked ${(cracks / L.length).toFixed(1)} times a run (never: ${pc(L.filter(o => !o.cracks).length, L.length)}) · repaired in time ${pc(mends, cracks)} · by ${Object.entries(cb).sort((a, b) => b[1] - a[1]).map(([i, v]) => `${by[i] || i} ${pc(v, cracks)}`).join(' · ')}`);
     console.log(`${''.padEnd(13)} danger near ${pc(sum(L.map(o => o.near)), sum(L.map(o => o.live)))} of the time · longest calm ${(q(L.map(o => o.gap), 0.95) / 60).toFixed(1)} s (nineteen in twenty; worst ${(Math.max(...L.map(o => o.gap)) / 60).toFixed(1)}) · army lost to: ${Object.entries(loss).sort((a, b) => b[1] - a[1]).map(([i, v]) => `${kind(i)} ${pc(v, all)}`).join(' ')}`);

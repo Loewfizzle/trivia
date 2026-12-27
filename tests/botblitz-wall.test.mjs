@@ -121,7 +121,9 @@ test('WHERE IT STANDS: on a beat of its own, once in every hand of two sectors f
     for (const i of W) {
       const P = planAt(seed, i), k = sectorOf(i), v = speedOf(i), meets = lineOf(i) - WALL.back; assert.equal(P.l, null); assert.equal(P.r, null); assert.ok(planAt(seed, i - 1).l, 'a pair before it'); assert.ok('OPDBfmoHT'.includes(planAt(seed, i + 1).plan)); assert.notEqual(k, BOSS_K);
       // (everything written for the beats round it, by the place where it meets the army)
-      for (let j = i - 5; j <= i + 2; j++) if (j !== i) for (const T of planAt(seed, j).things) { if (T.k !== STEEL && T.k !== ROCK && !K.isEnemy(T.k)) continue; const roll = T.k === STEEL || T.k === ROCK ? Math.floor(K.ROCK_AT * K.ROCK_V / (v + K.ROCK_V)) : 0, at = lineOf(j) - T.back - roll; assert.ok(Math.abs(at - meets) > v * 60 || T.k === K.UFO, `beat ${j} of ${i}: ${T.k} only ${Math.abs(at - meets)} away`); }
+      //  (P4G: the magenta runs half as fast; it starts so much nearer that it meets the army where it always did)
+      const was = Math.floor(K.RO.at * K.RO.was / (v + K.RO.was)) - Math.floor(K.RO.at * K.RO.v / (v + K.RO.v));
+      for (let j = i - 5; j <= i + 2; j++) if (j !== i) for (const T of planAt(seed, j).things) { if (T.k !== STEEL && T.k !== ROCK && !K.isEnemy(T.k)) continue; const roll = T.k === STEEL || T.k === ROCK ? Math.floor(K.ROCK_AT * K.ROCK_V / (v + K.ROCK_V)) : T.k === K.ROGUES ? -was : 0, at = lineOf(j) - T.back - roll; assert.ok(Math.abs(at - meets) > v * 60 || T.k === K.UFO, `beat ${j} of ${i}: ${T.k} only ${Math.abs(at - meets)} away`); }
       // (it comes into reach only once the pair before it is passed: the count is final, no gate takes its fire)
       const run = scene({ n: 60, seed, i, crossed: 1 }); step(run); assert.ok(run.things[0].y - run.y > RANGE + 2000);
     }

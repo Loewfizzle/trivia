@@ -8,7 +8,7 @@ import { CUES } from '../js/games/botblitz/cues.js';
 import { MIX } from '../js/games/botblitz/mix.js';
 import { createRun, press, canPress, step, steer, isOver, replay, hashOf, scoreOf, resultOf, isLit, nextRow, halfWidth, reachAt, leftAt, rightAt, HIM } from '../js/games/botblitz/engine.js';
 import { fighting, still, isOpen, cwarnOf, croundOf, targetOf, hitWorth, newBoss, ENTER, CLAWS, CORE, DYING, LEAVING, GONE, LEFT, RIGHT, HEART } from '../js/games/botblitz/fight.js';
-import { rowAt, planAt, threat, gapAt, gapShare, lineOf, firstOf, lenOf, placeOf, rankOf, handOf, miniOf, drawAhead, drawnTo, BOSS_K, FIGHT } from '../js/games/botblitz/course.js';
+import { rowAt, planAt, threat, gapAt, gapShare, lineOf, firstOf, lenOf, placeOf, rankOf, handOf, miniOf, drawAhead, drawnTo, BOSS_K, HORDE_N, FIGHT } from '../js/games/botblitz/course.js';
 import { createHuman, createPress, BEN } from '../js/games/botblitz/bot.js';
 import { BS, BS_POD, BOSS, BY, POD, SHIELD, ROCKETS, ARC, MEGA, GUN, ADD, SUB, MUL, DIV, RIFLE, LANE_HALF, LEAD, LIT, RG, DOCK, FP, RULES, AR, RK } from '../js/games/botblitz/tuning.js';
 
@@ -22,7 +22,7 @@ function met(o) { const run = near(o); while (!run.boss) step(run); return run; 
 
 
 test('HIS SECTOR (P3F): sector 8, all of it in the Black Hole: a SHIELD pod (5, near the middle), then only road; the 8th ship is no ride any more, the one behind him is; his pairs: two of three blue, every third red, no gun', () => {
-  assert.equal(RULES, 14); assert.equal(lenOf(BOSS_K), FIGHT + 3); assert.equal(FIGHT, 29);
+  assert.equal(RULES, 15); assert.equal(lenOf(BOSS_K), FIGHT + 3); assert.equal(FIGHT, 29);
   for (let s = 0; s < 60; s++) {
     const seed = `q${s}`, a = rowAt(seed, A), T = a.things; assert.equal(rowAt(seed, A - 1).stop, 1, 'the 8th ship banks, no ride'); assert.equal(rowAt(seed, A - 1).zone, 6);
     assert.ok(!a.l && T.length === 1 && T[0].k === POD && T[0].v === SHIELD && T[0].n === BS_POD.n && Math.abs(T[0].x) <= 1500, 'the SHIELD, nothing else'); assert.equal(planAt(seed, A).plan, 'Q');
@@ -33,7 +33,7 @@ test('HIS SECTOR (P3F): sector 8, all of it in the Black Hole: a SHIELD pod (5, 
 });
 
 test('HE MAKES THE COURSE NO HARDER: the first beat behind him is what the first one behind the 8th ship was (threat, gaps, the sector\'s kind, MEGA BOT\'s weapon), and it grows from there', () => {
-  const B = firstOf(BOSS_K + 1); assert.equal(placeOf(A - 1), A - 1); for (let i = A; i < B; i++) assert.equal(placeOf(i), A); assert.equal(placeOf(B), A + 1); assert.equal(placeOf(B + 25), A + 26);
+  const B = firstOf(BOSS_K + 1); const N = HORDE_N; assert.equal(placeOf(A - 1), A - 1 - N); for (let i = A; i < B; i++) assert.equal(placeOf(i), A - N); assert.equal(placeOf(B), A + 1 - N); assert.equal(placeOf(B + 25), A + 26 - N);
   assert.equal(threat(B), 3500); assert.equal(gapAt(B), gapAt(A)); assert.equal(gapShare(B), 70); assert.equal(rankOf(BOSS_K + 1), BOSS_K); assert.equal(rankOf(7), 7);
   assert.deepEqual([6, 7, 9, 10, 11].map(k => [handOf(k).h, handOf(k).half]), [[2, 0], [2, 1], [3, 0], [3, 1], [4, 0]], 'he stands between two hands, never in one'); assert.deepEqual([2, 4, 6, 9].map(miniOf), [true, false, true, false]);
 });
@@ -138,7 +138,7 @@ test('THE REPLAY holds the fight: whole runs of BEN\'s, a win and a flight among
   let win = 0, off = 0; for (const r of [WON, LET]) { const run = createRun({ seed: `hunt-${r}` }), h = createHuman(BEN), thumb = createPress('boss'); while (!isOver(run) && !(run.boss && run.boss.ph === GONE && !run.dk)) { steer(run, h(run)); if (thumb(run)) press(run); step(run); } assert.ok(run.presses.length > 0); if (run.met === 2) win++; else off++; const again = replay({ seed: run.seed, log: run.log, presses: run.presses, until: run.t }); assert.notEqual(hashOf(replay({ seed: run.seed, log: run.log, until: run.t })), hashOf(run), 'without the presses it is another run'); assert.equal(hashOf(again), hashOf(run)); assert.equal(scoreOf(again), scoreOf(run)); assert.equal(run.lost, 0); const other = replay({ seed: run.seed, log: run.log, presses: run.presses, until: run.t }); other.boss.C++; assert.notEqual(hashOf(other), hashOf(run), 'he is in the hash'); }
   assert.deepEqual([win, off], [1, 1]);
 });
-const WON = 8, LET = 23;
+const WON = 8, LET = 3;
 
 test('THE END CARD (P3F): the record line is the first one that fits; his fight stands before how he died; every line of it exists in the lab', () => {
   const line = o => recordLine({ score: 9000, best: 40000, ...o });
