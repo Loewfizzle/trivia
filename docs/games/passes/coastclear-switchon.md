@@ -24,4 +24,27 @@ The start's walk is what closed the open sheets (`room-city.js#startFx`). A phon
 game. The one-core run showed it. `app.js` closes every open sheet as a game's screen takes over from the city. The new `slow` scene of `e2e-ccsolo` moves the phone's clock past the walk: red
 without the fix on COAST CLEAR and on PRISM DROP, green with it.
 
-@@TESTS@@
+## The daily did not move
+Its suites pass with their checks unchanged: e2e-coastclear, cc-look, cc-squares, e2e-daily. Nothing under `js/games/coastclear/` or in its stylesheet changed.
+
+## The tests
+Everything on the mini PC, on this pass's own emulators and ports (a scratch copy, never committed), on the code after the rebase.
+
+| suite | checks |
+| --- | --- |
+| unit | 4,773 |
+| ccsolo-server · coastclear · progression · server · botblitz-test | 6 · 18 · 10 · 122 · 8 |
+| e2e-ccsolo (+ the `slow` scene; every phone a plain player's) | 78 / 78 |
+| e2e-coastclear · cc-look · cc-squares · e2e-daily | 45 · 111 · 9 sizes · 176 |
+| smoke · e2e-playnow (Chromium + WebKit) · play-card | 47 · 42 in each · 68 |
+| the city's 18 groups that name the games list, the signs, the roof board or the game start | 202 |
+
+## The reds, each with its cause
+- **main's cloud run 52017378763** (BORDERLINE PINCH AND DRAG, eaa6a861): PRISM DROP's slow-line check. BORDERLINE's own pass fixed it (050cb4fe, run 52023361285 green) before this pass's push.
+- **e2e-ccsolo held to one processor core, first run, `levels`**: the PLAY list over the running game, above. A real bug, fixed.
+- **The same run, `reload`**: the unit suite was running on that core too, and the start gave up after its own 20 seconds without an answer, as it should.
+- **Second run, `reload`**: the suite's own fault. It looked up the player's id for 20 seconds, the one wait `--one` did not make longer, and went on with none. The server had paid the run. It waits
+  as long as for everything else now, and says so when there is no profile.
+
+## Not tested
+A real iPhone.

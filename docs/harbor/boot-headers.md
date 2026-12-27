@@ -313,6 +313,9 @@ Above `GAMES`:
 // A game comes back = playable: true (and off FROZEN_IDS — derived, nothing to edit).
 ```
 
+(COAST CLEAR's SWITCH-ON, Dec 26: a row's `live` day = 14 days of NEW, on top of PLAY, and its place on the roof board. `topUntil` = a day too, for a game that is not NEW: right under the NEW
+ones through that day — core/game-order.js, docs/progression.md "THE GAMES LIST ORDER".)
+
 Above `DAILIES`:
 
 ```js
