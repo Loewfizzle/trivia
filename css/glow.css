@@ -212,9 +212,9 @@ body[data-look="day"] .gl-host .ga-in { border-color: rgba(255, 150, 70, 0.5); b
 .gl-host .ga-sq b { display: block; font: 800 13px/23px var(--font-ui); letter-spacing: 0; }
 .gl-host .ga-sq::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-top: 1px solid #05060a; background: var(--c, #fff); }
 .gl-host .ga-sq.is-me b { font-size: 11px; }
-.gl-host .ga-sq.is-in { background: #2a6f4b; box-shadow: inset 0 0 0 1px #62d69a; color: #ffffff; }
+.gl-host .ga-sq-on { position: absolute; inset: 0; border-radius: inherit; background: var(--c, #fff); color: var(--ink, #0b0a14); font-style: normal; opacity: 0; }      /* (his word: his colour over the whole square, live.js#pop) */
 .gl-host .ga-sq.is-off { opacity: 0.4; }
-.gl-host .ga-sq.is-gone b::after { content: ''; position: absolute; left: 3px; right: 3px; top: 11px; height: 2px; background: currentColor; }      /* (he has left: a line through his letters) */
+.gl-host .ga-sq.is-gone > b::after { content: ''; position: absolute; left: 3px; right: 3px; top: 11px; height: 2px; background: currentColor; }      /* (he has left: a line through his letters) */
 @media (max-width: 389px) { .gl-host .ga-who { gap: 3px; } .gl-host .ga-sq { width: 26px; height: 26px; border-radius: 6px; } .gl-host .ga-sq b { line-height: 21px; } }
 
 /* ---- BETWEEN TWO ROUNDS (stand.js): up to eight rows, each on its own line by a transform; the sliding is transform + opacity only */
@@ -235,6 +235,8 @@ body[data-look="day"] .gl-host .ga-st-h { color: #ffd9b8; }
 .gl-host .ga-bw b { font: 800 19px/1.2 var(--font-mono); letter-spacing: 0.03em; color: #ff86dc; }
 .gl-host .ga-bw small { font: 700 15px/1.2 var(--font-ui); letter-spacing: 0.02em; color: #f2f5ff; }
 .gl-host .ga-late { margin: -4px 0 0; font: 700 13px/1.2 var(--font-ui); letter-spacing: 0.08em; color: #ffd36b; } .gl-host .ga-late:empty { display: none; }
+.gl-host .ga-stand .ga-st-h { margin-top: auto; }
+.gl-host .ga-next { flex: none; height: 17px; margin: auto 0 0; font: 700 14px/17px var(--font-ui); letter-spacing: 0.12em; color: #a9b6cf; font-variant-numeric: tabular-nums; }
 @media (max-height: 700px) { .gl-host .ga-stand .ga-in { gap: 7px; } .gl-host .ga-st { font-size: 15px; } .gl-host .ga-st-n, .gl-host .ga-st-s { font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { .gl-host .ga-end, .gl-host .ga-st { animation: none; transition: none; } }
 
@@ -243,17 +245,26 @@ body[data-look="day"] .gl-host .ga-st-h { color: #ffd9b8; }
 .ga-final > .final { flex: 1 1 auto; min-height: 0; overflow: hidden; background: none; gap: 10px; --fin-bg: transparent; }
 .ga-final .final-actions { flex: none; }
 .ga-final .winner { flex: none; min-height: 0; width: 100%; } .ga-final .final-actions { margin-top: auto; }
-.ga-final .ga-pod-body { flex: 0 1 auto; min-height: 0; width: min(100%, 420px); margin: 0 auto; overflow-y: auto; overscroll-behavior: contain; }
-.ga-pods { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.ga-pod { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: 44px; padding: 0 12px 0 0; border: 0; border-radius: 7px; overflow: hidden; background: #0e1320; color: #f2f5ff; font: 700 18px/1.2 var(--font-ui); text-align: left; touch-action: pan-y; }
-.ga-pod > * { position: relative; }
-.ga-pod-lit { position: absolute !important; inset: 0; border-left: 7px solid var(--c, #fff); background: #1a2132; }
-.ga-pod.is-first .ga-pod-lit { background: #2c3650; } .ga-pod.is-me .ga-pod-lit { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.8); }
-.ga-pod-n { flex: none; width: 34px; padding-left: 9px; box-sizing: border-box; text-align: center; font: 800 21px/1 var(--font-num); }
-.ga-pod-w { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ga-pod-w small { margin-left: 8px; font: 700 12px/1 var(--font-ui); letter-spacing: 0.08em; color: #a9b6cf; }
-.ga-pod-c { flex: none; font: 700 12.5px/1 var(--font-ui); letter-spacing: 0.05em; color: #a9b6cf; }
-.ga-pod-s { flex: none; min-width: 36px; text-align: right; font: 800 22px/1 var(--font-num); }
-.ga-pod-go { flex: none; width: 7px; height: 7px; margin-left: 1px; border-top: 2px solid #a9b6cf; border-right: 2px solid #a9b6cf; transform: rotate(45deg); }
+.ga-final .winner-name { font: 800 clamp(21px, 6.4vw, 28px)/1.2 var(--font-ui); letter-spacing: 0.06em; }      /* (the winner's name, or what stands in its place) */
+/* THE ROWS: the end-screen board's own layout (css/components.css .eb-list) with this game's button in it. The box takes the room between the winner and the foot and is the only thing that scrolls;
+   its padding is the glow's room round your card. A row is as high as eight of them allow, 46 to 60 pt */
+.ga-final .ga-pod-body { flex: 1 1 0; min-height: 0; container-type: size; align-self: stretch; margin: 0 calc(-1 * var(--gutter)); padding: 12px var(--gutter) 14px; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ga-final .ga-pod-body::-webkit-scrollbar { display: none; }
+.ga-pods { --eb-lg: 6px; --eb-d: 3; --eb-side: 61px; --eb-you: #ff8fe0; --eb-rh: clamp(46px, calc((100cqh - (var(--n) - 1) * var(--eb-lg)) / var(--n)), 60px); box-sizing: border-box; max-width: 440px; margin: 0 max(-7px, calc((100cqw - 440px) / 2)); }
+.ga-final .ga-pods li { display: block; }
+.ga-pod { position: relative; display: grid; grid-template-columns: var(--eb-mw) minmax(0, 1fr) var(--eb-side); align-items: center; column-gap: 7px; --eb-mw: 30px; width: 100%; height: var(--eb-rh); padding: 0; border: 0; background: none; color: #f2f5ff; text-align: left; touch-action: pan-y; }
+.ga-pod .eb-card { display: block; height: var(--eb-rh); }
+.ga-pod .eb-n { font-size: 20px; color: #dfe6f4; }
+.ga-pod .eb-v { gap: 3px; } .ga-pod .eb-v small { font: 700 12px/1 var(--font-ui); letter-spacing: 0.02em; color: #b9c4da; }
+@media (max-width: 380px) { .ga-pods { --eb-side: 58px; margin-right: -11px; } .ga-pod { --eb-mw: 25px; column-gap: 4px; } .ga-pod .eb-v small { font-size: 11.5px; letter-spacing: 0; } }      /* (375: a 12-letter name stays whole beside a picture) */
+.ga-more { position: sticky; bottom: -14px; z-index: 5; display: block; height: 34px; margin: -34px calc(-1 * var(--gutter)) 0; background: linear-gradient(180deg, transparent, rgb(4, 6, 14)); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.ga-more::after { content: ''; position: absolute; left: 50%; bottom: 9px; width: 10px; height: 10px; margin-left: -6px; border: solid #dfe6f4; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.ga-pod-body.is-down .ga-more { opacity: 1; }
+/* (the plain row, until the card is there or if it cannot come: the same place, the same height) */
+.ga-plain { display: flex; align-items: center; gap: 10px; height: 100%; box-sizing: border-box; padding: 0 12px 0 14px; border-radius: 12px; border-left: 7px solid var(--c, #fff); background: #1a2132; font: 700 20px/1.2 var(--font-ui); letter-spacing: 0.05em; }
+.ga-plain span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ga-plain small { font: 700 12px/1 var(--font-ui); letter-spacing: 0.1em; color: #ffd36b; }
+.ga-pod.is-me .ga-plain { box-shadow: 0 0 0 1.5px rgba(255, 128, 214, 0.95); }
+.ga-pod .ga-left { color: #ffd36b; font-weight: 800; letter-spacing: 0.12em; }
 @keyframes ga-lit { from { opacity: 0; } to { opacity: 1; } }
 .ga-pod > * { animation: ga-lit 0.24s ease var(--at, 0ms) both; }
 .final:not(.crowned) .ga-pod.is-first > * { animation: none; opacity: 0; }

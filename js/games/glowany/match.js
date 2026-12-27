@@ -81,7 +81,7 @@ export function mountMatch(host, table, { code, uid, matchId, key, state: st0 })
     // (the newest board there is: a phone that slept through a round goes on in the one that is on)
     let r = -1; for (const n of [0, 1, 2]) if (B[n] && n >= g.r) r = n;
     if (r > opened && !(g.phase === 'stand' && r === g.r)) { if (now >= B[r].go - 3100 || opened < 0 || cardOf < 0) { dropCard(); open(r); } }
-    else if (g.phase === 'stand' && cardOf !== g.r && !held && opened <= g.r) { table.close(); if (opened < g.r) table.idle('TIME', { label: label(g.r) }); cardOf = g.r; card = standCard(table, host, { game: g, me: uid, nameOf, colorOf, still: now - g.phaseStartAt > 2500 }); if (lateRow === g.r) card.late(true); }
+    else if (g.phase === 'stand' && cardOf !== g.r && !held && opened <= g.r) { table.close(); if (opened < g.r) table.idle('TIME', { label: label(g.r) }); cardOf = g.r; card = standCard(table, host, { game: g, me: uid, nameOf, colorOf, still: now - g.phaseStartAt > 2500, next: g.r + 1 < rounds ? () => (B[g.r + 1] || {}).go : null }); if (lateRow === g.r) card.late(true); }
     if (opened < 0 && cardOf < 0) table.idle(line.dead ? 'RECONNECTING' : 'GET READY', { label: label(g.r), foot: playing ? HOW : 'YOU PLAY IN THE NEXT MATCH' });
     for (let n = 0; n < rounds; n++) { const k = loadRound(key, n); if (k && !k.sent && now > endAt({ go: k.go })) handIn(n); }
     line.tick(Date.now(), document.visibilityState !== 'hidden'); host.classList.toggle('is-cut', line.dead);

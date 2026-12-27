@@ -2750,3 +2750,15 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **THE FRIENDS' SQUARES** above the machine: a square pops when its player finds a word; no numbers, never a word. No pad, no gap and no part of the machine moves. They need a rules change
   that Ben publishes in the morning; without it they simply don't show.
 - **Three cloud runs** are allowed for this pass.
+
+## GLOW WORDS: THE LAST FIXES (Ben, Dec 27) (the pass log: docs/games/passes/glow-last-fixes.md)
+- **The end of a match shows the players' slim cards** (Ben's standing rule: slim cards wherever a player list shows), in the end board's layout: place, card 46 to 60 pt high, points with the words small under
+  them; medals for 1 to 3; no line under a card. The winner is still shown last, a tap on a card opens the words he found, LEFT, REMATCH and ROOM stay. The winner's name is bigger. Eight players stand at
+  402 × 874 without scrolling; where they don't fit only the list scrolls.
+- **A friend's square, when he finds a word:** it grows to 1.2 times, above its neighbours, fills with HIS OWN colour (dark or white letters, whichever reads), then is dark again: half a second, every word.
+  Reduced motion: the colour without the growing. No number, no word.
+- **BEST WORD** says "CONSTANTINAA AND 2 MORE", never "+2" (it read as points).
+- **Between rounds one quiet line** at the card's foot: "NEXT ROUND IN 6", at 0 GET READY; it never counts up. Not after the last round.
+- **PLAY AGAIN on a weak line** asks for its board again for up to 6 s before it gives up.
+- **An overdue round:** a phone that got an answer from the database waits 4 s before it asks again.
+- No change to rules, scoring, points or the daily.

@@ -72,8 +72,11 @@ export function bestWord(words, uids, r) {
   for (const u of uids) if (roundOf(words, u, r)) for (const w of wordsOf(words, u, r)) if (!best || w.length > best.length || (w.length === best.length && w < best)) best = w;
   return best ? { w: best, p: ptsFor(best.length), by: uids.filter(u => roundOf(words, u, r) && wordsOf(words, u, r).includes(best)) } : null;
 }
-/** the names under it: "ANNA" · "ANNA +2" */
-export const byLine = (by, nameOf) => (by && by.length ? `${nameOf(by[0])}${by.length > 1 ? ` +${by.length - 1}` : ''}` : '');
+/** the names under it: "ANNA" · "ANNA AND 2 MORE" (never "+2": that reads as points) */
+export const byLine = (by, nameOf) => (by && by.length ? `${nameOf(by[0])}${by.length > 1 ? ` AND ${by.length - 1} MORE` : ''}` : '');
+/** NEXT ROUND IN n: the whole seconds until the next 3 · 2 · 1: the length of the standings, and once the next board is there its own GO minus 3 s. It never counts up (`was` = what it said last) */
+export const nextIn = ({ now, at, go = 0, was = Infinity }) => Math.max(0, Math.min(was, Math.ceil(((num(go) > 0 ? num(go) - 3000 : num(at) + STAND_MS) - now) / 1000)));
+export const nextLine = n => (n > 0 ? `NEXT ROUND IN ${n}` : 'GET READY');
 
 /** the end of a match, one row a player: { p, n, lg } (the shape the report and the podium read) */
 export const resultsOf = game => Object.fromEntries(Object.keys((game && game.participants) || {}).map(u => { const { p, n, lg } = totalOf(game.res, u); return [u, { p, n, lg }]; }));

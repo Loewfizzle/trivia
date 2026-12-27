@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as L from '../js/games/glowany/logic.js';
+import { createLine, askBoard, ROOM_MS, REST_MS } from '../js/games/glowany/line.js';
 import { createGame, nextStep, nextRun } from '../js/games/glowany/director.js';
 globalThis.location ||= { search: '', hostname: 'localhost', href: 'http://localhost/' };
 const { standRows } = await import('../js/games/glowany/stand.js');
@@ -95,7 +96,7 @@ test('THE POINTS: the daily\'s table; two players who find the same word both sc
   assert.deepEqual([3, 4, 5, 6, 7, 8, 9, 12].map(ptsFor), [1, 1, 2, 3, 5, 11, 11, 11]);
   const same = (all) => all.filter(([w]) => w.length >= 5).slice(0, 4), { game, lists } = play(['a', 'b', 'c'], { seed: 5, plan: u => (u === 'c' ? { words: all => all.filter(([w]) => w.length === 3).slice(0, 2) } : { words: same }) });
   assert.deepEqual(lists.a0, lists.b0); assert.deepEqual(game.res[0].a, game.res[0].b); assert.ok(game.res[0].a.p >= 8); for (const u of ['a', 'b', 'c']) assert.deepEqual(game.results[u], byHand(lists, u));
-  assert.deepEqual(game.bw[0].by, ['a', 'b'], 'the best word: both found it'); assert.equal(L.byLine(['a', 'b', 'c'], u => u.toUpperCase()), 'A +2'); assert.equal(L.byLine(['a'], u => u.toUpperCase()), 'A');
+  assert.deepEqual(game.bw[0].by, ['a', 'b'], 'the best word: both found it'); assert.equal(L.byLine(['a', 'b', 'c'], u => u.toUpperCase()), 'A AND 2 MORE'); assert.equal(L.byLine(['a'], u => u.toUpperCase()), 'A');
 });
 
 test('A TIE: more words, then the longest word, then a shared place', () => {
@@ -188,4 +189,45 @@ test('THE DAILY DOES NOT MOVE: the any-time game never touches its id, its serve
 test('NO DATABASE RULE knows its nodes, and no clean-up of a host names them: the server alone writes them', () => {
   const room = JSON.parse(read('database.rules.json')).rules.rooms.$code; for (const n of ['gw', 'gwb']) assert.ok(!(n in room), n);
   const reg = read('js/games/registry.js'); for (const list of ['NEW_PLAYER_NODES', 'PROOF_NODE_LIST', 'ALL_PLAYER_NODES', 'LOCKED_PROOF_NODES']) { const m = new RegExp(`${list} = [^\\n]*`).exec(reg); assert.ok(m, list); assert.doesNotMatch(m[0], /'gw|'gwb/, list); }
+});
+
+test('NEXT ROUND IN n: from the length of the standings, then from the next board\'s GO minus 3 s; it never counts up, at 0 it says GET READY', () => {
+  const at = 1_000_000; let was; const say = (now, go) => { was = L.nextIn({ now, at, go, was }); return L.nextLine(was); };
+  assert.equal(say(at, 0), `NEXT ROUND IN ${L.STAND_MS / 1000}`); assert.equal(say(at + L.STAND_MS - 1200, 0), 'NEXT ROUND IN 2');
+  assert.equal(say(at + L.STAND_MS - 1200, at + L.STAND_MS + 9000), 'NEXT ROUND IN 2', 'a board that opens later than thought never makes it jump up');
+  assert.equal(say(at + L.STAND_MS, 0), 'GET READY'); assert.equal(say(at + L.STAND_MS + 5000, at + L.STAND_MS + 60_000), 'GET READY', 'no number comes back');
+  assert.equal(L.nextIn({ now: at, at, go: at + 7000 }), 4, 'the next board is there: its own 3 · 2 · 1');
+});
+
+/** askBoard on a clock of its own: `answers(t)` = what the server says t ms after the first question (it may throw) */
+async function board(answers, { goneAt = Infinity } = {}) {
+  let t = 0, asked = 0, slow = 0; const out = await askBoard({ ask: async () => { asked++; t += 40; return answers(t); }, wait: async ms => { t += ms; }, now: () => t, gone: () => t >= goneAt, slow: () => { slow++; } });
+  return { out, t, asked, slow };
+}
+const NO = { ok: false, code: 'no_match' }, YES = { ok: true, grid: 'x' };
+test('PLAY AGAIN ON A WEAK LINE: the room\'s write is still on its way (no_match) → asked again for up to 6 s, then given up; every other refusal at once', async () => {
+  const late = await board(t => (t < 3000 ? NO : YES)); assert.equal(late.out.r, YES, 'the write arrives after 3 s: the run starts'); assert.ok(late.asked <= 8 && late.t < 3700, `${late.asked} questions, ${late.t} ms`);
+  const never = await board(() => NO); assert.deepEqual(never.out, { no: true }); assert.ok(never.t >= ROOM_MS && never.t < ROOM_MS + 1200, `given up after ${never.t} ms`); assert.ok(never.asked <= 14, `${never.asked} questions`);
+  for (const x of [{ ok: false, code: 'not_yours' }, { ok: false }]) { const r = await board(() => x); assert.deepEqual(r.out, { no: true }); assert.equal(r.asked, 1); }
+  const bad = await board(() => { throw Object.assign(new Error('x'), { status: 400 }); }); assert.deepEqual(bad.out, { no: true }); assert.equal(bad.asked, 1);
+});
+test('...no line at all is no refusal: it is asked until there is one, NO SIGNAL from the second time on; the 6 s begin with the first no_match; a closed screen stops it', async () => {
+  const back = await board(t => { if (t < 20_000) throw new Error('offline'); return t < 23_000 ? NO : YES; }); assert.equal(back.out.r, YES); assert.ok(back.slow >= 1);
+  const retry = await board(t => (t < 4000 ? { ok: false, retry: true, retryAfter: 900 } : YES)); assert.equal(retry.out.r, YES);
+  const shut = await board(() => NO, { goneAt: 1500 }); assert.equal(shut.out, null);
+});
+
+/** the line on a clock of its own, a tick every 250 ms; `answer(t)` = ms until the database answers a write, or null (never) */
+async function line(ms, answer, due = () => 0) {
+  let t = 0, writes = 0, dials = 0, counted = 0; const open = [];
+  const l = createLine({ due, ask: () => { writes++; const a = answer(t); return new Promise(r => { if (a != null) open.push([t + a, r]); }); }, again: () => { dials++; }, count: () => { counted++; } });
+  let deadAt = null; for (; t <= ms; t += 250) { for (const x of open.splice(0)) if (x[0] <= t) x[1](); else open.push(x); await null; await null; await null; l.tick(t); await null; if (l.dead && deadAt == null) deadAt = t; }
+  return { writes, dials, counted, deadAt, dead: l.dead };
+}
+test('A ROUND THAT IS OVERDUE (the host gone, a slow server): after an answer the phone rests 4 s before it writes again; a dead line is noticed as before', async () => {
+  const slow = await line(13_000, () => 60); assert.ok(slow.writes >= 2 && slow.writes <= 3, `${slow.writes} writes in 13 s (it was about 40)`); assert.equal(slow.dials, 0); assert.equal(slow.deadAt, null);
+  assert.ok(REST_MS === 4000);
+  const dead = await line(13_000, () => null); assert.equal(dead.writes, 1); assert.equal(dead.dials, 1); assert.ok(dead.deadAt >= 6500 && dead.deadAt <= 7000, `dead after ${dead.deadAt} ms`);
+  const dies = await line(20_000, t => (t < 5000 ? 60 : null)); assert.equal(dies.dead, true, 'alive at first, then dead: noticed after the rest'); assert.ok(dies.deadAt <= 11_500, `${dies.deadAt}`);
+  const fine = await line(13_000, () => 60, () => null); assert.equal(fine.writes, 0, 'nothing overdue: not one write');
 });

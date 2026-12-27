@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GLOW WORDS ANY TIME — preview</title>
+<link rel="icon" href="data:,">
+<!-- GLOW WORDS ANY TIME (docs/glow.md "ANY TIME") without Firebase or /api: the REAL screen of a match (js/games/glowany/view.js) on made-up rooms, real slim cards on the players. Nothing counts.
+       ?view=play | stand | end    a round with the squares (tap a square: its player finds a word) · between two rounds · the end of the match
+       &n=2..8 &long=1             the players; 12-letter names · &me=0..7 which of them is you (default 1)
+       &look=night | day           &safe=1 the iPhone's safe areas (62 / 34) · &r=0 | 1 which round has just been played (stand)
+       &tie=1                      everybody level (end) · &gone=1 the last player left the room, the one before him lost his line (end) · &all=1 as after a refresh (end)
+       &labmarks=all               the real cards (js/vault/approved.js; without it: plain colours)
+     tests/integration/glowany-look.mjs takes the pictures. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap">
+<link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/components.css"><link rel="stylesheet" href="/css/screens.css"><link rel="stylesheet" href="/css/title.css"><link rel="stylesheet" href="/css/board.css">
+<script type="importmap">{ "imports": { "/js/firebase.js": "/tests/integration/fake-firebase.js" } }</script>
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #04050f; } #app { position: fixed; inset: 0; }</style>
+<script>{ const q = new URLSearchParams(location.search); if (q.get('safe')) document.documentElement.style.cssText = '--safe-t: 62px !important; --safe-b: 34px !important';
+  const F = window.fetch.bind(window); window.fetch = (u, o) => (String((u && u.url) || u).includes('/api/') ? Promise.resolve(new Response('{"ok":false,"retry":true}', { status: 200, headers: { 'content-type': 'application/json' } })) : F(u, o)); }</script>
+</head>
+<body><div id="app"></div>
+<script type="module">
+const q = new URLSearchParams(location.search), view = q.get('view') || 'end', N = Math.max(2, Math.min(8, Number(q.get('n')) || 8)), look = q.get('look') === 'day' ? 'day' : 'night', LONG = !!q.get('long'), r = Number(q.get('r')) || 0;
+document.body.dataset.look = look; document.body.dataset.theme = 'glowany'; globalThis.__glowPreview = true; try { localStorage.setItem('ns:look', look); localStorage.setItem('na:settings', JSON.stringify({ musicOff: true, sfxOff: true })); } catch { /* fine */ }
+const { h } = await import('/js/ui/dom.js'), { setState, state } = await import('/js/store.js'), { loadGame, liveKeyFor } = await import('/js/games/registry.js'), { watchRoomProfiles } = await import('/js/profile/public.js'), { installEmblems } = await import('/js/ui/emblems.js');
+const NAMES = LONG ? ['MAXIMILIANOS', 'WILHELMMMMMM', 'CONSTANTINAA', 'BARTHOLOMEWW', 'EVE', 'WOLFGANGMMMM', 'GRACEHOPPERR', 'HAL'] : ['ALICE', 'BOB', 'CHARLIE', 'DANA', 'EVE', 'FRANK', 'GRACE', 'HAL'], COLORS = ['cyan', 'magenta', 'yellow', 'green', 'orange', 'violet', 'red', 'blue'], AV = ['bolt', 'eye', 'diamond', 'ghost', 'crown', 'star', 'moon', 'cube'];
+const CARDS = ['card-goldrush', 'card-velvet', 'card-frostbite', 'card-inferno', 'card-gilded', 'card-midnight', 'card-noquarter', 'card-circuit'], XP = [90, 2400, 11000, 640, 0, 5200, 24000, 1500];
+const U = NAMES.slice(0, N).map((_, i) => `u${i}`), me = `u${Math.min(N - 1, Number(q.get('me') ?? 1) || 0)}`, pid = i => `p${'abcdefgh'[i].repeat(11)}`, now = Date.now(), map = f => Object.fromEntries(U.map((u, i) => [u, f(i, u)]));
+window.__fakeDb = Object.fromEntries(U.map((u, i) => [`profiles/${pid(i)}`, { n: NAMES[i], t: '0001', a: AV[i], c: COLORS[i], x: XP[i], cd: CARDS[i], mn: 100 + i }]));
+let players = map(i => ({ name: NAMES[i], color: COLORS[i], avatar: AV[i], pid: pid(i), joinedAt: now - 9e5 + i })), presence = map(() => ({ v: 2, online: true, lastSeen: now, c: { x: 1 } }));
+const G = await import('/__dev/api-lib/glow.js'), { fingerprint } = await import('/js/games/glow/rules.js'), D = G.buildDay(1215), all = [...G.solve(D.g).keys()], fp = all.map(w => fingerprint('preview', w)).sort().join(''), pts = w => (w.length >= 8 ? 11 : [0, 0, 0, 1, 1, 2, 3, 5][w.length]);
+const board = go => ({ grid: D.g, salt: 'preview', fp, go }), take = (i, k) => all.filter((_, j) => (j * 7 + i * 3 + k) % (5 + ((i + k) % 5)) === 0).slice(0, 34 - i * 4), words = map(i => ({ r: Object.fromEntries([0, 1, 2].map(k => { const w = q.get('tie') ? all.slice(0, 9) : take(i, k); return [k, { w: w.join(' '), n: w.length, p: w.reduce((a, x) => a + pts(x), 0), lg: Math.max(0, ...w.map(x => x.length)) }]; })) }));
+const L = await import('/js/games/glowany/logic.js'), D2 = await import('/js/games/glowany/director.js'), row = k => map((_, u) => L.roundOf(words, u, k)), names = map(i => NAMES[i]);
+let game = { ...D2.createGame({ matchId: `m${now}`, participants: map(() => true), names, now }), r }, boards = { p: map(() => 1) };
+if (view === 'play') { game.phaseStartAt = now - 20000; boards[0] = board(now - 12000); }
+else if (view === 'stand') { for (let k = 0; k <= r; k++) boards[k] = board(now - 90000 * (r + 1 - k)); game = { ...game, phase: 'stand', phaseStartAt: now - (Number(q.get('at')) || 0), res: Object.fromEntries([...Array(r + 1).keys()].map(k => [k, row(k)])), bw: { [r]: { w: 'STEALTH', p: 5, by: U.slice(0, 3).reverse() } } }; }
+else { game = { ...game, r: 2, phase: 'final', res: { 0: row(0), 1: row(1), 2: row(2) } }; game.results = L.resultsOf(game); if (q.get('gone')) { delete players[U[N - 1]]; if (N > 2) presence[U[N - 2]] = { v: 2, online: false, lastSeen: now - 60000 }; } }
+installEmblems(); await loadGame('glowany'); watchRoomProfiles(players); await new Promise(res => setTimeout(res, 50));
+setState({ ready: true, code: 'ABCD', uid: me, players, presence, rv: {}, meta: { hostId: me, status: 'playing' }, game, live: { boards, words: view === 'end' ? words : null, counts: null }, liveKey: liveKeyFor(game) });
+const { createView } = await import('/js/games/glowany/view.js'), { loadSheet, gameSheets } = await import('/js/games/lazy-view.js'); await Promise.all(gameSheets('glow').map(loadSheet)); if (q.get('all')) window.__all = 1;
+document.body.append(h('button.menu-btn', { type: 'button', 'aria-label': 'Menu' }, h('span.mb-bars', h('i'), h('i'), h('i'))), h('button.music-btn', { type: 'button', 'aria-label': 'Music' }, h('span.nd-cic')));
+const el = h('section.screen.screen-in'), V = createView(); document.getElementById('app').append(el); const mounted = view === 'end' && !q.get('all') ? { ...state, game: { ...game, phase: 'play', r: 2, phaseStartAt: now } } : state; V.mount(el, mounted);
+/** the match ends while the page looks on (never the first thing it sees: that would be a refresh) */
+if (view === 'end' && !q.get('all')) { const t = setInterval(() => { if (!globalThis.__glowAny) return; clearInterval(t); V.update(state); }, 100); }
+const counts = { 0: {} }; window.__word = i => { counts[0][U[i]] = (counts[0][U[i]] || 0) + 1; setState({ live: { ...state.live, counts: { 0: { ...counts[0] } } } }); V.update(state); };
+window.__next = go => { setState({ live: { ...state.live, boards: { ...state.live.boards, [r + 1]: board(go) } } }); V.update(state); };
+document.addEventListener('click', e => { const s = e.target.closest && e.target.closest('.ga-who'); if (s) window.__word(Math.floor(Math.random() * N)); }); window.__ready = 1;
+</script>
+</body>
+</html>

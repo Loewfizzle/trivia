@@ -18,6 +18,7 @@ import { GAME_ID, WORTH } from './logic.js';
 import { addVisit, bestOf, foundOf, keepBest, loadRound, pointsLine, saveRound, sweepRounds, visits, wordsLine } from './keep.js';
 import { glassCard, drawPoints } from './glass.js';
 import { HOW, REDUCED } from './table.js';
+import { askBoard } from './line.js';
 
 /** TIME stands on the green screen this long before the card · NO SIGNAL is said only after this · the report waits this long for the room's own end */
 export const TIME_MS = 1400, QUIET_MS = 6000, REPORT_WAIT_MS = 12_000;
@@ -29,7 +30,7 @@ export const RULES = Object.freeze({
 });
 
 export function mountSolo(host, table, { code, uid, matchId, key }) {
-  let gone = false, R = null, started = false, ended = false, on = true, sentT = 0, quietT = 0, endT = 0, off = null, card = null, keys = null, busy = false, leaving = false, net = 'wait', told = null, judged = null, asks = 0;
+  let gone = false, R = null, started = false, ended = false, on = true, sentT = 0, quietT = 0, endT = 0, off = null, card = null, keys = null, busy = false, leaving = false, net = 'wait', told = null, judged = null;
   const pid = () => { const m = loadMe(); return (m && m.pid) || ''; }, wait = ms => new Promise(r => setTimeout(r, ms));
 
   // ---- THE START
@@ -42,15 +43,9 @@ export function mountSolo(host, table, { code, uid, matchId, key }) {
   /** the server's board; no line: the green screen says so and it is asked for again */
   async function begin() {
     if (gone || started) return; started = true; table.idle('GET READY', { foot: HOW });
-    for (;;) {
-      let r = null;
-      try { r = await api('report', { gwGo: matchId, code, r: 0 }, { timeout: 6000 }); } catch (e) { if (gone) return; if (e && e.status >= 400 && e.status < 500 && ![401, 408, 425, 429].includes(e.status)) { refused(); return; } }
-      if (gone) return;
-      if (r && r.ok) { sweepRounds(key); R = { grid: r.grid, salt: r.salt, fp: r.fp, go: r.go, tk: r.tk, w: [] }; saveRound(key, 0, R); table.open(R); return; }
-      if (r && !r.retry) { refused(); return; }
-      if (++asks > 1) table.idle('NO SIGNAL', { foot: 'TRYING AGAIN' });
-      await wait(Math.max(800, Math.min(4000, (r && r.retryAfter) || 1500))); if (gone) return;
-    }
+    const x = await askBoard({ ask: () => api('report', { gwGo: matchId, code, r: 0 }, { timeout: 6000 }), wait, now: () => performance.now(), gone: () => gone, slow: () => table.idle('NO SIGNAL', { foot: 'TRYING AGAIN' }) });
+    if (!x) return; if (x.no) { refused(); return; } const { r } = x;
+    sweepRounds(key); R = { grid: r.grid, salt: r.salt, fp: r.fp, go: r.go, tk: r.tk, w: [] }; saveRound(key, 0, R); table.open(R);
   }
   /** no board for this match (an old page, a second start) → back to the city, this game's pop-up open */
   function refused() { table.idle('ONE MOMENT'); setTimeout(() => { if (!gone) city(true); }, 1200); }

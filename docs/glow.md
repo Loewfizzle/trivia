@@ -296,20 +296,30 @@ end screen and in the pop-up (the contract's `CARD_LINE`). The end: points, word
 `api/_lib/glow-easy.js`, built by `scripts/glow-easy.mjs`), the XP line, PLAY AGAIN, BACK TO THE CITY.
 
 **A MATCH** (`director.js`): `play` (r) → TIME → `stand` (r) → the next board's GO → … → `final`. In a round: your own score and words only. The standings: TIME for 1.2 s at least, then the card, first in the old order, then the rows
-slide into the new one; BEST WORD with who found it. They are up ten seconds before the next 3 · 2 · 1. The words chat is shut for the players until the end. A late joiner watches and plays in the next match. The end: the console's
-frame, told from the last place to the first; a tap on a player shows his words. No first board within 45 s = back to the room; no later one = the match ends with the rounds it has.
+slide into the new one; BEST WORD with who found it ("ANNA AND 2 MORE", never "+2": that reads as points); at the card's foot NEXT ROUND IN 6 (`logic.js#nextIn`: the standings' own length, then the next board's GO minus
+3 s; it never counts up, at 0 it says GET READY; none after the last round). They are up ten seconds before the next 3 · 2 · 1. The words chat is shut for the players until the end. A late joiner watches and plays in the next match. The end: the console's
+frame, told from the last place to the first; a tap on a player shows his words (THE END's ROWS below). No first board within 45 s = back to the room; no later one = the match ends with the rounds it has.
 
 **THE SQUARES** (`live.js`; BORDERLINE's): one small square per player in the empty strip above the machine, on the corner buttons' line: 28 pt with 5 between, 26 with 3 under 390 pt (eight fit at 375). Yours first (YOU), two letters each,
-the player's colour as the bar at the bottom. It pops when its player finds a word. No number, never a word; no pad, no gap and no part of the machine moves for them.
+the player's colour as the bar at the bottom. When its player finds a word it grows to 1.2 times above its neighbours and a layer in HIS colour, with its own letters (`core/fin-ink.js`: dark or white), comes and goes over it by opacity: 520 ms (`POP`),
+then it is dark again. Never at the first look at a round (a reload: old words are no news). Reduced motion: the colour alone. No number, never a word; no pad, no gap and no part of the machine moves for them.
 - `rooms/{CODE}/gwl/{match}/{r}/{uid}` = how many words he has, a whole number 0 to 254, never lower than before, from the board's GO to 83 s after it: the player's own phone writes it. **It is in NO wipe list**
   (`NEW_PLAYER_NODES` included; `tests/registration.test.mjs#NEVER_WIPED`): the old rules would refuse that whole clean-up. Not in the backup's list either. It goes with its room.
 - The rules are published by hand (Dec 27: OPEN until Ben has done it). Until then the first refusal stops the writing for that match (`expectRefusal(…, 'late-round')` before each write: counted, no error row), no count arrives and no square shows.
   Losing them never touches the match.
 
+**THE END's ROWS** (`podium.js`, Dec 27): the shared slim cards (`ui/strip-board.js`, never a second card system) in the end board's layout (`.eb-list`). The row itself (`button.ga-pod`) carries the tap, `data-uid`, the colour, the
+turn it is shown in and its height (46 to 60 px from the free room, the box is a size container), so nothing moves when the cards come: until then, or without them, a plain row with the name. Who left the room is taken from
+`game.names` and the kept colours: LV 68 · LEFT. Only the list scrolls; where rows stand below its edge a small arrow says so.
+
+**A WEAK LINE** (`line.js`, pure): `askBoard` = alone, the server says `no_match` until the room's own write has arrived: asked again every half second for 6 s, any other refusal ends it at once. `createLine` = a round that is
+overdue: one small write asks whether the line lives; after an answer it rests 4 s (it wrote about three times a second before); no answer within 4 s = hang up and dial again, as before.
+
 **In the lists**: no NEW tag, held near the top for 7 streak days (`topUntil`; of two held games the later one stands first: docs/progression.md "THE GAMES LIST ORDER"), on the roof from Dec 27 (`board`), its neon sign on the
 skyline held (`SIGN_HOLD`) until the city builds it with COAST CLEAR's and BORDERLINE's.
 
-**Tests**: `tests/glowany.test.mjs` (whole matches with bots, 2 to 8), `tests/integration/glowany-server.test.mjs`, `tests/integration/e2e-glowany.mjs` (`--only=room,solo,quiet,match,line,slow,eight,squares,old`; `old` = the rules as published before the squares; the cloud's own job plays solo + match).
+**Tests**: `tests/glowany.test.mjs` (whole matches with bots, 2 to 8), `tests/integration/glowany-server.test.mjs`, `tests/integration/e2e-glowany.mjs` (`--only=room,solo,quiet,match,line,slow,eight,squares,old`; `old` = the rules as published before the squares; the cloud's own job plays solo + match; solo's PLAY AGAIN runs with the room's write held back 3 s).
+The look: `tests/integration/glowany-look.mjs "<chromium>" <outDir> --base=…` (the squares, the standings, the end with 2 to 8 long names, day and night, eight sizes) on `glowany-preview.html`, the real screen on made-up rooms.
 
 ## THE BACKUP
 Every GLOW WORDS node lives under `dly/` (DURABLE — `api/_lib/backup.js`): `dly/glow/{day}/b` (the day), `p/{pid}` (the run), `w/{uid}` (the
