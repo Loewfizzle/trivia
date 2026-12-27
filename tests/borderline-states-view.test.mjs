@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseBin, sheetsOf } from '../js/games/borderline/maps.js';
 import { layout, outlines, project, onTable } from '../js/games/borderline/table.js';
-import { askView, stateBox, limits, jumps, endView, JUMPS, IN } from '../js/games/borderline/states-view.js';
+import { at, frameIn, askView, stateBox, limits, jumps, endView, JUMPS, IN } from '../js/games/borderline/states-view.js';
 import { createFlatHand } from '../js/games/borderline/states-hand.js';
 import { rng } from '../js/games/borderline/questions.js';
 
@@ -32,6 +32,9 @@ test('THE HAND itself, a thousand rough gestures: every frame the state is on th
 test('THE LIGHT: seven jumps over any of the fifty, slower and slower, never on the one it lands on, at most one small one; the same on every phone; the round\'s own five come no more often than others', () => {
   const seen = {}, five = ['CO', 'TX', 'RI', 'AK', 'OH']; let own = 0, all = 0; for (let j = 0; j < 2000; j++) { const goal = five[j % 5], J = jumps(usa, goal, `s${j}`, 900); assert.equal(J.length, JUMPS); assert.ok(J.every(q => q.key !== goal && q.at >= 0 && q.at < 900) && new Set(J.map(q => q.key)).size === JUMPS && J.filter(q => SMALL.includes(q.key)).length <= 1); const gap = J.map((q, i) => (J[i + 1] ? J[i + 1].at : 900) - q.at); gap.slice(1).forEach((g, i) => assert.ok(g >= gap[i] - 1e-6, `slower: ${gap.map(round)}`)); for (const q of J) { seen[q.key] = (seen[q.key] || 0) + 1; all++; if (five.includes(q.key)) own++; } if (j < 20) assert.deepEqual(J, jumps(usa, goal, `s${j}`, 900)); }
   assert.equal(Object.keys(seen).length, 50); assert.ok(own / all < 0.13, `the five of the round: ${(own / all * 100).toFixed(1)} % of the places`);
+});
+test("THE NORTHEAST'S BOX: at rest exactly the layout's own frame, whole on the page; at the end it stands on the page too, inside what the end leaves the map", () => {
+  for (const P of PHONES) { const F = frameIn(at(P.L, P.L.pose)); for (const k of ['x', 'y', 'w', 'h']) assert.ok(Math.abs(F[k] - P.L.frame[k]) < 0.01, `${P.say} ${k}: ${F[k]}, not ${P.L.frame[k]}`); assert.ok(F.x > 0 && F.x + F.w < P.w && F.y + F.h < P.L.view.bottom); const bottom = P.h * 0.48, E = endView(P.L, usa, 76, bottom).F; assert.ok(E.x >= 7 && E.x + E.w <= P.w - 7 && E.y + E.h <= bottom + 0.5, `${P.say}, the end: ${E.x + E.w}, ${E.y + E.h}`); }
 });
 test('THE END: all of America, its four pieces, between the header and the number', () => {
   for (const P of PHONES) { const top = 76, bottom = P.h * 0.48, Q = endView(P.L, usa, top, bottom); for (const s of ['main', 'ak', 'hi', 'ne']) for (const q of usa.sheets[s].frame) { const [x, y] = project(Q, onTable(P.L.put[s], q)); assert.ok(x >= 7 && x <= P.w - 7 && y >= top - 2 && y <= bottom + 2, `${P.say} ${s}: ${round(x)}, ${round(y)}`); } }

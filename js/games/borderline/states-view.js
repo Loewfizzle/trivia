@@ -70,11 +70,14 @@ export function jumps(usa, goal, seed, ms) {
   return out;
 }
 
-/** THE END: all of America where the globe stands, between the header (`top`) and the number (`bottom`): the whole table, smaller → a layout, with `F` = where the Northeast's frame stands in it */
+/** THE BOX's FRAME on the page wherever the camera stands: the place of its foot on the left and of its head on the right (all four leaning corners would be wider than the page: 404 on 402); at rest it is `L.frame`, to the point */
+export function frameIn(Q, [x0, y0, x1, y1] = Q.pane) { const a = project(Q, [x0, y0]), b = project(Q, [x1, y1]); return { x: a[0], y: b[1], w: b[0] - a[0], h: a[1] - b[1] }; }
+
+/** THE END: all of America where the globe stands, between the header (`top`) and the air over the number (`bottom`): the whole table with the Northeast's frame, smaller → a layout, with `F` = where the Northeast's frame stands in it */
 export function endView(L, usa, top, bottom) {
-  const all = ['main', 'ak', 'hi', 'ne'].flatMap(s => usa.sheets[s].frame.map(p => onTable(L.put[s], p))), page = o => boxOf(all.map(q => project(o, q))), mid = [L.pose.px, L.pose.py], c = [L.w / 2, (top + bottom) / 2]; let k = 1, o = over(L, mid, { pt: L.pt, tilt: LEAN, at: c });
+  const all = ['main', 'ak', 'hi', 'ne'].flatMap(s => usa.sheets[s].frame.map(p => onTable(L.put[s], p))), page = o => { const F = frameIn(o); return boxOf([...all.map(q => project(o, q)), [F.x, F.y], [F.x + F.w, F.y + F.h]]); }, mid = [L.pose.px, L.pose.py], c = [L.w / 2, (top + bottom) / 2]; let k = 1, o = over(L, mid, { pt: L.pt, tilt: LEAN, at: c });
   for (let i = 0; i < 6; i++) { const B = page(o); k *= min((L.w - 16) / (B[1] - B[0]), (bottom - top) / (B[3] - B[2])); o = over(L, mid, { pt: L.pt * k, tilt: LEAN, at: c }); for (let j = 0; j < 4; j++) { const C = page(o); o = moved(o, L.w / 2 - (C[0] + C[1]) / 2, (top + bottom) / 2 - (C[2] + C[3]) / 2); } }
-  const [x0, y0, x1, y1] = L.pane, P = boxOf([[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(q => project(o, q))); return Object.assign(o, { F: { x: P[0], y: P[2], w: P[1] - P[0], h: P[3] - P[2] } });
+  return Object.assign(o, { F: frameIn(o) });
 }
 /**
  * WHERE THE STATE'S OWN NAME STANDS at its reveal: on it as long as more than half of it can still be seen, else right beside it, over the sea rather than over a neighbour; whole on the free page (in the box: whole in its frame). `g` = pick-spot.js#createGround ·

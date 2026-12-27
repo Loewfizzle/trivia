@@ -399,9 +399,9 @@ export function createStage(app, o = {}) {
   /**
    * AN ANSWER TAPPED WHILE ANOTHER FINGER RESTS ON THE GLOBE: the browser sends no click for a second finger. So a press on an answer that had company is taken here, when it is lifted on the same button (a click that comes after all says the same thing again)
    */
-  let flicked = -1e9;      // (THE 50 STATES: Chrome swallows the click of a tap that comes right after a flick over the map; such a press is taken at its lift too)
+  let flicked = -1e9;      // (Chrome swallows the click of a tap that comes right after a flick, over the globe and over the map of the states; such a press is taken at its lift too)
   const touching = new Set(), pressed = new Map(), choiceAt = (x, y) => { const q = document.elementFromPoint(x, y); return q && q.closest('.bl-choice'); };
-  function press(e, btn) { if (e.isPrimary) { touching.clear(); pressed.clear(); if (hand) hand.forget(); } touching.add(e.pointerId); if (btn && btn.matches('.bl-choice')) pressed.set(e.pointerId, { btn, two: e.timeStamp - flicked < 400 && ZZ() }); if (touching.size > 1) for (const p of pressed.values()) p.two = true; }
+  function press(e, btn) { if (e.isPrimary) { touching.clear(); pressed.clear(); if (hand) hand.forget(); } touching.add(e.pointerId); if (btn && btn.matches('.bl-choice')) pressed.set(e.pointerId, { btn, two: e.timeStamp - flicked < 400 }); if (touching.size > 1) for (const p of pressed.values()) p.two = true; }
   function let_(e) { touching.delete(e.pointerId); const p = pressed.get(e.pointerId); if (!p) flicked = e.timeStamp; pressed.delete(e.pointerId); if (p && p.two && e.type === 'pointerup' && !p.btn.disabled && choiceAt(e.clientX, e.clientY) === p.btn) say([...hud.panel.querySelectorAll('.bl-choice')].indexOf(p.btn)); }
   /** does this touch take the globe? On its free part; one that begins at the page's side edge is the phone's own */
   const grabs = e => !!hand && !run.leg && run.phase !== 'open' && run.phase !== 'end' && e.clientY > view.top && e.clientY < view.bottom && (e.pointerType === 'mouse' ? e.button === 0 : e.clientX >= SIDE && e.clientX <= view.w - SIDE);

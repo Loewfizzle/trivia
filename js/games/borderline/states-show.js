@@ -5,7 +5,7 @@ import { over, project, unproject, placeOf, onTable, leanPose } from './table.js
 import { clamp, lerp, smooth, easy, outCubic } from './camera.js';
 import { askOf, LONG } from './stop.js';
 import { STATES } from './states.js';
-import { askView, at, endView, jumps, limits, nameSpot, stateBox } from './states-view.js';
+import { askView, at, endView, frameIn, jumps, limits, nameSpot, stateBox } from './states-view.js';
 import { createGround, placePick } from './pick-spot.js';
 import { createFlatHand } from './states-hand.js';
 import { endOfRun, nameBeside, asStates } from './end-view.js';
@@ -36,7 +36,7 @@ export function createFifty() {
   }
   const whole = () => ({ pose: { ...L().pose }, box: 0, only: null }), ask = key => { const v = askAt(key); return { pose: v.Q.pose, box: v.box ? 1 : 0, only: v.box ? null : v.sheet }; }, close = key => ({ pose: lean(key), box: 0, only: placeOf(L(), usa, key).sheet }), spot = key => placeOf(L(), usa, key).at;
   /** THE BOX's FRAME on the page: the small one wherever the camera has it, growing to the open one */
-  function frameOf() { const Q = at(L(), X.pose()), [x0, y0, x1, y1] = L().pane, P = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(q => project(Q, q)), F = [min(...P.map(p => p[0])), min(...P.map(p => p[1])), max(...P.map(p => p[0])), max(...P.map(p => p[1]))], O = L().open.frame; return { x: lerp(F[0], O.x, open), y: lerp(F[1], O.y, open), w: lerp(F[2] - F[0], O.w, open), h: lerp(F[3] - F[1], O.h, open) }; }
+  function frameOf() { const F = frameIn(at(L(), X.pose())), O = L().open.frame; return { x: lerp(F.x, O.x, open), y: lerp(F.y, O.y, open), w: lerp(F.w, O.w, open), h: lerp(F.h, O.h, open) }; }
 
   // ---- THE LIGHT: it jumps over any of the fifty, slows down, and lands. Nothing of the round is told by it: only one in five hundred of its places is the round's
   function jumping(t) {
@@ -54,7 +54,7 @@ export function createFifty() {
     const s = S(), v = askAt(s.key), F = v.box ? L().open.frame : null; X.hud.sayUp(v.box); const V = X.view(), bounds = F ? [F.x + 5, F.y + 5, F.x + F.w - 5, F.y + F.h - 5] : [8, V.top + 6, V.w - 8, V.bottom - 6], shut = X.keep();
     names = { key: s.key, own: null, picks: new Map(), job: (function* () {
       const g = once(grounds, s.key, () => createGround({ Q: v.Q, sheets: [v.sheet], lines: A.lines, put: L().put, big: v.box })); let n = 0; for (const k of g.keys) { g.cells(k, false); if (++n % 5 === 0) yield; } g.land(); yield;
-      const label = project(v.Q, spot(s.key)), sizes = (s.name.length > 11 ? [28, 24, 21] : [34, 28, 24]).map(px => { const [w, h] = X.hud.sizeOf('name', s.name, '', px); return { px, w, h }; }); yield; names.own = nameSpot({ g, key: s.key, label, sizes, bounds, shut }); yield; const o = names.own, box = o && [o.x - o.w / 2 - 8, o.y - o.h / 2 - 2, o.x + o.w / 2 + 8, o.y + o.h / 2 + 2];
+      const label = project(v.Q, spot(s.key)), of = px => { const [w, h] = X.hud.sizeOf('name', s.name, '', px); return { px, w, h }; }, most = s.name.length > 11 ? [28, 24, 21] : [34, 28, 24], B = stateBox(v.Q, usa, A.lines, s.key, 0), sizes = /* a name wider than its state stands small: 22 pt */ !v.box && of(most[0]).w > B[1] - B[0] ? [of(22)] : most.map(of); yield; names.own = nameSpot({ g, key: s.key, label, sizes, bounds, shut }); yield; const o = names.own, box = o && [o.x - o.w / 2 - 8, o.y - o.h / 2 - 2, o.x + o.w / 2 + 8, o.y + o.h / 2 + 2];
       for (const wrong of s.asks[0].choices) {
         if (wrong === s.name) continue; const key = keyOf(wrong); if (!g.has(key)) continue; const B = stateBox(v.Q, usa, A.lines, key, 0), W = F ? [F.x, F.y, F.x + F.w, F.y + F.h] : [0, V.top, V.w, V.bottom], seen = max(0, min(B[1], W[2]) - max(B[0], W[0])) * max(0, min(B[3], W[3]) - max(B[2], W[1])), share = seen / max(1, (B[1] - B[0]) * (B[3] - B[2]));
         if (share < 0.3) continue; yield; const how = v.box && usa.states[key].ne ? 'little' : '', [w, hh] = X.hud.sizeOf('pick', wrong, 'your pick', 0, how), p = spot(key), at_ = project(v.Q, v.box ? inBox(key) : p); const q = yield* placePick({ g, t: { w, hh }, pick: key, asked: s.key, label: at_, name: box, plated: !!o && o.on && X.hud.plated(), bounds, shut }); if (q) names.picks.set(wrong, { ...q, how });
@@ -142,7 +142,7 @@ export function createFifty() {
     tellBox(row, i) { X.hud.tag('name', null); X.hud.ring(null); told = null; const q = row >= 0 && E && E.states[i]; if (!q || !A) return; told = { row, i, key: q.key, name: q.name, done: false, at: X.now() + (trip ? max(0, trip.at + trip.ms - X.now()) : 0) }; if (!trip) named(); }, told: () => told,
   };
   // ---- THE END: all of America where the globe stands; the five of the round stand on it, full = right, an outline = missed
-  let last = null; const whole2 = () => { const V = X.view(), { top } = X.edge(), k = `${V.w} ${V.h} ${top}`; if (!last || last.k !== k || last.L !== L()) last = { k, L: L(), Q: endView(L(), usa, V.top - 8, top - 14) }; return { pose: last.Q.pose, box: 0, only: null }; };
+  let last = null; const whole2 = () => { const V = X.view(), { top } = X.edge(), k = `${V.w} ${V.h} ${top}`; if (!last || last.k !== k || last.L !== L()) last = { k, L: L(), Q: endView(L(), usa, V.top - 8, top - 20) }; return { pose: last.Q.pose, box: 0, only: null }; };
   function rest(ms) { run.stops.forEach((q, i) => { const ok = run.marks[i][0] === true; set(q.key, 'pale', ok ? 0 : 1, ms); set(q.key, 'fill', ok ? 1 : 0, ms); set(q.key, 'lift', 1, ms); set(q.key, 'lit', 0, ms); }); }
   function named() {
     told.done = true; const Q = at(L(), whole2().pose), B = stateBox(Q, usa, A.lines, told.key), b = { x: (B[0] + B[1]) / 2, y: (B[2] + B[3]) / 2, w: B[1] - B[0], h: B[3] - B[2] }, wide = max(b.w, b.h), ring = max(56, Math.round(wide + 20)); let to = null, px = 0; for (px of [30, 25, 21]) { const [w, h] = X.hud.sizeOf('name', told.name, '', px); to = nameBeside(b, w, h, X.view(), X.edge().top, ring / 2 + 2); if (!to[2]) break; }
