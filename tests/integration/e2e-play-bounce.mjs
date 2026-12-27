@@ -106,7 +106,7 @@ try {
     //  the moment the match is written; then PLAY NOW's own call (title-taps.js: the card's solo tube → host.js#playSolo), no sheet in between)
     const P = await phone({ name: 'QUICK' }), N = Number(opt('quick', 10));
     const PLAY = `import('/js/host.js').then(h => { window.__pbSolo = null; h.playSolo('${GAME}').then(v => { window.__pbSolo = v; }, () => { window.__pbSolo = 'threw'; }); return true; })`;
-    // (the leave, the look at "the room is gone" and the second tap run in the PAGE, on its own clock: 300 ms from one to the other. From outside each step waits its turn on a crowded PC, and the
+    // (the leave, the look at "the room is gone" and the second tap run in the PAGE, on its own clock: 100 ms from one to the other (300 once came out as 680 on a crowded PC, past the 500 this is about). From outside each step waits its turn on a crowded PC, and the
     //  second tap came after 567 ms once; a try can't be taken twice either: ten tries open 20 rooms, all that one phone may open in 10 minutes — room-join-pure.js#OPEN_LIMITS)
     let good = 0;
     for (let i = 1; i <= N; i++) {
@@ -116,7 +116,7 @@ try {
       const was = await P.ev(`({ code: ${S}.code, m: (${S}.game || {}).matchId || '' })`), tWrote = Date.now();
       const L = await P.ev(`(async () => {
         const t0 = performance.now(), wait = ms => new Promise(r => setTimeout(r, ms)); await Promise.race([globalThis.__nsPlayNow.leave().catch(() => {}), wait(8000)]);
-        while (${S}.code && performance.now() - t0 < 8000) await wait(10); const out = !${S}.code, left = performance.now(); await wait(300); const gap = Math.round(performance.now() - left); ${PLAY}; return { out, gap, took: Math.round(left - t0) }; })()`).catch(e => ({ out: false, gap: -1, took: -1, e: String(e).slice(0, 80) })), { out, gap } = L;
+        while (${S}.code && performance.now() - t0 < 8000) await wait(10); const out = !${S}.code, left = performance.now(); await wait(100); const gap = Math.round(performance.now() - left); ${PLAY}; return { out, gap, took: Math.round(left - t0) }; })()`).catch(e => ({ out: false, gap: -1, took: -1, e: String(e).slice(0, 80) })), { out, gap } = L;
       const landed = await P.waitFor(`${ROUTE}.startsWith('game:${GAME}:') && !!${S}.code && ${S}.code !== ${JSON.stringify(was.code)} && !!(${S}.game && ${S}.game.id === '${GAME}' && ${S}.game.matchId !== ${JSON.stringify(was.m)})`, 10000);
       const now = await P.ev(`({ route: ${ROUTE}, code: ${S}.code, m: (${S}.game || {}).matchId || '', solo: window.__pbSolo })`), red = await P.red();
       if (wrote && landed && !red.length) good++;

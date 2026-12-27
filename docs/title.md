@@ -642,6 +642,7 @@ Friday and Saturday nights the city comes alive on the beat. Built for an iPhone
   BOARD · PLAY · YOU ] [ HOST ]` — 4 icons, the max, unchanged.
 - **THE GAMES SHELF** (`title-taps.js#shelf`, THE SHEET): the playable games, ONE ROW each (THE ROW — the game's neon mark as its icon, the name,
   "solo · 2–8" / "2–8", "≈ N min").
+- **NO NAME YET** (Dec 27): PLAY NOW and PLAY WITH FRIENDS close every sheet before the name form opens (`host.js#playSoloNow`, `title-dock.js#host`), or it opened under the games list; PLAY WITH FRIENDS forgets the game of an abandoned PLAY NOW. The check: `e2e-playnow.mjs --only noname`.
 - **THE GAME CARD** (`title-taps.js#gameCard`, THE SHEET — nested ‹ to the shelf; it replaced the old preview): the art, the one line, the players +
   minutes as ONE plain line (THE DROP B add-on — never pills: "SOLO · 2–8 PLAYERS · ABOUT 5 MIN"), the actions (`core/room-logic.js#cardActions`):
   a SOLO_RUNS list → every run + PLAY WITH FRIENDS the SAME plain white tube (`equal` — no pink on that card, THE DROP B add-on); else PLAY NOW
