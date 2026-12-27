@@ -67,7 +67,7 @@ THE RULE (CLAUDE.md's one line; this is its full text):
 | THE DELAY: reopening INSIDE the countdown cancels it — "ran out +1" | cloud, harbor `city` job, group `panel` (d0a4e625 — this pass's fifth push) | the case set itself up through the ☰ menu (open + its settle animation + the ADMIN row + the sheet), which STILL outran the 5-s countdown on the cloud (CITY A already moved it 3 → 5 s; the product's delays are 0 / 3 / 5) — the countdown ran out before the reopen, so no cancel happened to judge | the reopen goes through the panel's own `open()` — the SAME code the ☰ row calls, where the cancel lives (remote-panel.js#open); the ☰ route is the group's other reopens; the check unchanged | panel 3 × locally (below) |
 
 **A guest is not the door, and ALICE is not always the host (Dec 26):** a pixel count on the live city holds everyone who walks through it, and one late frame doubles their step: hold the people out of the
-picture and step the thing by drawn frames (harbor `doors`). A case about THE HOST asks the database who that is first: a page that stood still for 10 seconds has been replaced, rightly (`e2e-presence.mjs`).
+picture and step the thing by drawn frames (harbor `doors`). A case about THE HOST asks the database who that is first: a host whose heartbeat did not arrive for 10 seconds has been replaced, rightly (`e2e-presence.mjs`, "WHO TOOK THE ROOM").
 A count of live canvases asks the browser to collect first (`HeapProfiler.collectGarbage`, harbor `longnight`): what is left is held, the rest was only waiting.
 
 ## THE DEPLOY WATCH (THE NO-RED PASS, Dec 10) — a tagged push always deploys
@@ -99,8 +99,8 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   cancels a full run in flight — a newer full run cancels an older one). The build machine (THE MINI PC, below) runs `node --test tests/*.test.mjs` before every push. Budget
   ≈ 95–105 billed cloud minutes a pass (THE SPEED PASS — FR6 G8's real count: this workflow ≈ 8–10, the harbor's 15 jobs ≈ 85–95 billed; a re-run costs one job). It runs the unit tests (in FIVE parallel shards since Dec 7 — THE UNIT SHARDS: `node --test --test-shard=N/5`; one 4-core runner went past its 10-minute ceiling at SIDEWAYS P4C, the seed sweeps + match sims ≈ 40% of the suite's CPU, and five runs were cancelled unread),
   and beside them TWO emulator jobs (THE SPLIT, Dec 22 — the one job took 24 min 56 s of its 25): **`api`** = the rules tests, every `/api` suite, the room races (no
-  browser; ≈ 8 min of its 20) · **`browser`** = the smoke test, the no-WebGL guest, room-doors, fix-pass, one PRISM DROP match, CONN + presence with headless Chrome (≈ 17 min of
-  its 25). The one list of what each runs: `tests/workflows.test.mjs#CLOUD` — a suite added to `tests.yml` is a line there too. They run **next to** the Vercel
+  browser; ≈ 8 min of its 20) · **`browser`** = the smoke test, the no-WebGL guest, fix-pass, one PRISM DROP match, CONN + presence with headless Chrome (24 min 31 s of
+  its 25 on Dec 26: room-doors, ≈ 5 min there, moved to the **`solo`** job, ≈ 10 of its 20). The one list of what each runs: `tests/workflows.test.mjs#CLOUD` — a suite added to `tests.yml` is a line there too. They run **next to** the Vercel
   deploy, never in front of it; a failure is a red ✗ on the commit (and an email). (Since Oct 27 Vercel itself deploys only a push whose LAST
   commit carries `[harbor]`, `[ci]` or `[deploy]` — `vercel.json#ignoreCommand`, CLAUDE.md → Testing.) The smoke
   test's screenshots are attached to a failed run. Nothing there needs a secret. `gh run list` / `gh run watch` from the terminal.
@@ -327,6 +327,12 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
     (`SHOTS=0`) — three phones play LAST SIGNAL: a lobby left before its chat strip loaded leaks none (the module held on a slow line);
     a guest refreshes mid-question + the old page's late onDisconnect → still online, the question waits for them; the presence node
     wiped to "offline" → the phone heals itself; the HOST refreshes + the late onDisconnect → not deposed, no phone even tries to claim.
+    + **WHO TOOK THE ROOM (Dec 26; `kit/host-watch.mjs`, `tests/host-watch.test.mjs`):** the suite reads every heartbeat's SERVER stamp from the room's first minute on and logs the
+    longest silence, where each one fell and how long every page stood still. The room may have changed hands only after a **measured silence of 10 s or more**; a change without one is RED.
+    Why: in both cloud runs of COAST CLEAR's switch-on BOB was the host before the case. Compared 050cb4fe with today's code, one core each, 3 runs plain, 3 at `SLOW=3` (one of the
+    old code's never got past the boot), 3 more with the beats logged at both ends and the two cores swapped: nobody took the room in any of the 17 whole runs. The host's page sent its beat every 2.0 to 2.9 s in both versions; the
+    ANSWER came up to 9.4 s (old) and 11.9 s (new) late; the longest silence at the database was 8.8 s (old) and 8.0 s (new). So our code does not cause it: a squeezed machine delivers
+    late, and a cloud runner is slower still. **Not measured: the silence in those two cloud runs**; every later run logs its own.
     CONN also checks THE TITLE's CLOCK (a stubbed /api/time 5 s ahead → serverNow follows, 0 sockets).
   - **CONN — THE DATABASE CONNECTIONS (Oct 28, ~1.5 min; in the cloud's tests job after the smoke test):** `node e2e-conn.mjs "<browser path>" ./shots-conn`
     watches every page's WebSockets through the DevTools protocol and counts the open database sockets in each state — a first visit's

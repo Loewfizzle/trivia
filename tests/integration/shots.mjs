@@ -147,6 +147,8 @@ const SCENE = {
   // (SIDEWAYS P5B — THE CHEVRONS TILE beside FREEFALL's + JAYWALK's cards, night + day)
   'pn-freefall': ['2026-11-10T20:30', { act: 'card', game: 'freefall' }], 'pn-freefall-day': ['2026-11-10T13:30', { act: 'card', game: 'freefall' }],
   'pn-borderline': ['2026-12-26T20:30', { act: 'card', game: 'borderline' }], 'pn-borderline-day': ['2026-12-26T13:30', { act: 'card', game: 'borderline' }], 'bl-shelf': ['2026-12-26T20:30', { act: 'shelf' }], 'bl-shelf-day': ['2026-12-26T13:30', { act: 'shelf' }], 'bl-help': ['2026-12-26T20:30', { act: 'help', game: 'borderline' }],
+  // (THE ROOF SIGNS — COAST CLEAR's new lighthouse on its real screens: the card, the list, HOW TO PLAY)
+  'pn-ccsolo': ['2026-12-27T20:30', { act: 'card', game: 'ccsolo' }], 'pn-ccsolo-day': ['2026-12-27T13:30', { act: 'card', game: 'ccsolo' }], 'cc-shelf': ['2026-12-27T20:30', { act: 'shelf' }], 'cc-shelf-day': ['2026-12-27T13:30', { act: 'shelf' }], 'cc-help': ['2026-12-27T20:30', { act: 'help', game: 'ccsolo' }], 'cc-help-day': ['2026-12-27T13:30', { act: 'help', game: 'ccsolo' }],
   'pn-shelf-owner': ['2026-11-10T20:30', { act: 'shelf', owner: true }], 'pn-shelf-owner-day': ['2026-11-10T13:30', { act: 'shelf', owner: true }],
   'sw-help': ['2026-11-10T20:30', { act: 'help', game: 'sideways' }], 'sw-help-day': ['2026-11-10T13:30', { act: 'help', game: 'sideways' }],
   // (FREEFALL F5C: HOW TO PLAY on its tab — the city's night + day behind the sheet)

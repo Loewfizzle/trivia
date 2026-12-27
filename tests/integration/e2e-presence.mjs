@@ -11,12 +11,15 @@
 //      (client + rules) — the host is NOT deposed.
 import { createHarness, BOOT_WAIT_MS } from './kit/harness.mjs';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { get, ref, set, update } from 'firebase/database';
+import * as sdk from 'firebase/database';
+import { slowOf, stillWatch, verdict, watchHost } from './kit/host-watch.mjs';
 import { planned } from './kit/planned.mjs';
 import { settle } from './kit/settle.mjs';
-planned('e2e-presence', 13, () => H.checks.length);   // (BUG HUNT, Dec 22: an early end is a failure)
+planned('e2e-presence', 14, () => H.checks.length);   // (BUG HUNT, Dec 22: an early end is a failure)
 
-const H = await createHarness({ name: 'presence', slot: 'pr', sizes: [[390, 844]] });
+const { get, ref, set, update } = sdk;
+const still = (page, i) => { page.on('console', m => { if (/^STOOD STILL|claim host/.test(m.text())) log(H.NAMES[i], m.text().slice(0, 200)); }); return stillWatch(page); };
+const H = await createHarness({ name: 'presence', slot: 'pr', sizes: [[390, 844]], beforeLoad: still });
 const env = await initializeTestEnvironment({ projectId: 'demo-arcade', database: { host: '127.0.0.1', port: 9000 } });
 const admin = async fn => { let out; await env.withSecurityRulesDisabled(async ctx => { out = await fn(ctx.database('http://127.0.0.1:9000?ns=demo-arcade-default-rtdb')); }); return out; };
 const { log, ok, sleep, evalIn, waitFor, pages, uids } = H;
@@ -48,6 +51,7 @@ async function backInRoom(i) {
 await H.run(async () => {
   // ---------------------------------------------------------------- 1. the lobby's chat strip arriving late
   const host = await H.createRoom();
+  const W = watchHost({ env, sdk, url: 'http://127.0.0.1:9000?ns=demo-arcade-default-rtdb', code: H.code });   // (who runs the room, from its first minute)
   await H.join(1);
   // CHARLIE joins on a slow line: the chat UI module (the menu imports it at boot, the lobby's strip waits for it) is HELD
   // from the first paint until his lobby is gone
@@ -55,6 +59,7 @@ await H.run(async () => {
   H.ctxs[2] = ctx;
   const p = await ctx.newPage();
   p.on('pageerror', e => { H.errors.push(`CHARLIE pageerror: ${e.message}`); });
+  await still(p, 2);
   await p.setViewport(H.VIEW);
   let held = null;
   await p.setRequestInterception(true);
@@ -136,14 +141,20 @@ await H.run(async () => {
   // ---------------------------------------------------------------- 4. the host refreshes mid-question
   q = await nextPlay(host, q);
   if ((await phase(host)) !== 'play') { ok(false, 'HOST REFRESH: a challenge to refresh in'); return; }
-  // (THE CLOUD's RED, Dec 26 — "claimed by BOB", yet nobody tried: ALICE's page had stood still for > 10 s BEFORE this case (a runner that
-  //  freezes; the same two reds with her page held 11 s on purpose), so BOB was the host by the rules + the test refreshed a guest. The case
-  //  is about THE HOST: whoever the database names now, with a beat just in.)
+  // (WHO TOOK THE ROOM, Dec 26 — "claimed by BOB", yet nobody tried: BOB was the host BEFORE this case, so the test refreshed a guest. Measured on one core, old code
+  //  against new: the host's page sends its beat every 2 to 3 s, but a squeezed machine delivers it up to 12 s late, and 10 s of silence is what the rules let a room
+  //  change hands on. So: the case refreshes whoever the database names now, with a beat just in; and the check above is red for a change WITHOUT a measured silence
+  //  of 10 s — docs/testing.md "WHO TOOK THE ROOM")
   const metaNow = () => admin(db => get(ref(db, `rooms/${H.code}/meta`))).then(x => x.val() || {});
   const m0 = await metaNow(); let m1 = m0;
   for (let k = 0; k < 80 && !(m1.hostBeat > m0.hostBeat); k++) { await sleep(250); m1 = await metaNow(); }
   const hostUid = m1.hostId, hi = uids.indexOf(hostUid), NAME = H.NAMES[hi], others = [0, 1, 2].filter(i => i !== hi), eye = pages[others[0]];
-  if (hi !== 0) log(`the host is ${NAME} now: ALICE's page stood still for over 10 s earlier (a slow machine)`);
+  const seen = W.read(), V = verdict(seen, H.nameOf);
+  log('THE SILENCES of 4 s or more', JSON.stringify(slowOf(W.beats).map(x => ({ ...x, host: H.nameOf(x.host) }))));
+  log('THE HEARTBEAT', JSON.stringify({ longest: Object.fromEntries(Object.entries(seen.gaps).map(([u, g]) => [H.nameOf(u), g])), changes: seen.changes.map(c => ({ ...c, from: H.nameOf(c.from), to: H.nameOf(c.to) })) }));
+  for (let i = 0; i < 3; i++) log(`${H.NAMES[i]}'s page stood still`, JSON.stringify(await pages[i].evaluate(() => window.__still).catch(() => null)));
+  ok(V.ok, `HOST REFRESH: until now the room changed hands only after a measured silence of 10 s or more (${V.why})`);
+  await W.stop();
   if (!(m1.hostBeat > m0.hostBeat)) { ok(false, `HOST REFRESH: a host to refresh (${NAME}: no heartbeat for 20 s)`); return; }
   // the client side alone (the rules refuse a claim anyway): no phone may even TRY while the host's beat is fresh
   const claims = [];
