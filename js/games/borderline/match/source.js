@@ -50,7 +50,7 @@ export function createMatchSource(env) {
       const g = G(), z = skew(); if (!g || g.at == null) return null; const P = r.phase; if (P === 'open') return 'land'; if (P === 'home' || P === 'end') return null;
       const s = stepOf(r), k = Number(g.k) || 0, over = g.phase === 'last' || g.phase === 'final';
       if (WAITING.includes(P) || ASKING.includes(P)) {
-        if (toldStep(g, s) && (k === s + 1 || (over && k === s))) { if (!WAITING.includes(P)) { r.pace.ends = Math.min(r.pace.ends, t); return null; } if (!r.told) { hear(r, s, verdictOf(g, s, env.me), null); r.pace = paceOf(g, z, g.ta); } else r.pace.due = g.ta - z; return null; }
+        if (toldStep(g, s) && (k === s + 1 || (over && k === s))) { if (!WAITING.includes(P)) { r.pace.ends = Math.min(r.pace.ends, t); return null; } if (!r.told) { const N = placeOf(g, t + z); if (N && !N.told) return 'land'; /* (its reveal is over: it is never played, or a phone that wakes is told the capital in its own question) */ hear(r, s, verdictOf(g, s, env.me), null); r.pace = paceOf(g, z, g.ta); } else r.pace.due = g.ta - z; return null; }
         if (k !== s) return 'land'; if (P === 'held') { const m = env.mine(s); if (m && m.a >= 0 && m.a !== r.pick) pick(r, m.a); }      // (what the database has counts: a change it would not take falls back to the pick before it)
         r.pace = paceOf(g, z); if (isShut(g, s) && !WAITING.includes(P)) r.pace.ends = Math.min(r.pace.ends, t); return null;
       }

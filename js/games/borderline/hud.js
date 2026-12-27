@@ -96,11 +96,11 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     locked(r, open = false) { btns.forEach((b, i) => { b.disabled = !open; set(b, 'is-pick', i === r.pick); }); panel.classList.add('is-done'); set(panel, 'is-late', r.late); },
     told(r) { const a = askOf(r); btns.forEach((b, i) => { set(b, 'is-right', i === a.right); set(b, 'is-miss', i === r.pick && !r.ok); }); said.textContent = `${r.ok ? 'Right' : r.late ? 'Out of time' : 'Missed'}. ${a.choices[a.right]}.`; },
     /** the change: the buttons stay, their words go */
-    between() { panel.classList.add('is-between'); panel.classList.remove('is-shut', 'is-done', 'is-late', 'is-find', 'is-last', 'is-told', 'is-fading'); btns.forEach(b => { b.className = 'bl-choice'; b.disabled = true; }); },
+    between() { if (panel.classList.contains('is-find')) { btns.forEach(b => { b.firstChild.textContent = ''; }); num.textContent = ''; } /* (after the five states: the four still have the last country's words) */ panel.classList.add('is-between'); panel.classList.remove('is-shut', 'is-done', 'is-late', 'is-find', 'is-last', 'is-told', 'is-fading'); btns.forEach(b => { b.className = 'bl-choice'; b.disabled = true; }); },
     /** FIND 5 STATES: the panel with the five names */
     find(r) {
       noted = null; panel.classList.remove('is-note'); small.textContent = 'Tap a state. Hold or pinch to zoom.'; big.textContent = 'Find these states'; names.forEach((b, i) => { const t = upper(r.states[i].name); b.className = 'bl-name'; b.lastChild.textContent = t; set(b, 'is-long', /\S{10,}/.test(t)); b.disabled = false; }); shownN = -1;
-      panel.classList.remove('is-done', 'is-late', 'is-between', 'is-last', 'is-told'); panel.classList.add('is-on', 'is-find'); this.found(r); said.textContent = `Find these states: ${r.states.map(s => s.name).join(', ')}`;
+      panel.classList.remove('is-done', 'is-late', 'is-between', 'is-last', 'is-told', 'is-fading'); panel.classList.add('is-on', 'is-find'); this.found(r); said.textContent = `Find these states: ${r.states.map(s => s.name).join(', ')}`;
     },
     /** which name is lit, which stand on the map, whether LOCK IN is awake */
     found(r) { names.forEach((b, i) => { set(b, 'is-cur', i === r.find.cur); set(b, 'is-put', r.find.put[i] != null); b.setAttribute('aria-pressed', String(i === r.find.cur)); }); lock.disabled = !placed(r) || r.phase !== 'find'; set(lock, 'is-awake', !lock.disabled); },

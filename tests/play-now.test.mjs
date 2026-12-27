@@ -85,6 +85,8 @@ test('PLAY NOW → playSolo: the room, this phone its host + online, the default
   const host = read('js/host.js');
   const fn = host.slice(host.indexOf('async function playSoloNow'), host.indexOf('// (PLAY NOW — the podium'));
   assert.match(fn, /setState\(\{ view: 'setup', setupMode: 'solo', setupGame: gameId, setupSolo: settings \|\| null \}\)/, 'a guest without a name sets one up first');
+  assert.match(fn, /if \(!prof \|\| !prof\.name\) \{ closeAll\(\); setState\(/, 'and nothing stands over the form (the list of games did, Dec 27)');
+  assert.match(read('js/screens/title-dock.js'), /if \(!p \|\| !p\.name\) \{ closeAll\(\); setState\(\{ view: 'setup', setupMode: 'host', setupGame: null \}\); return; \}/, 'PLAY WITH FRIENDS the same; an abandoned PLAY NOW leaves no game behind');
   assert.match(fn, /await Promise\.race\(\[createSoloRoom\(prof, gameId\), /);
   assert.match(fn, /startGame\(gameId, soloSettings\(meta, settings\), \{ solo: true, inPlace: !!tap \}\)/);
   assert.match(fn, /if \(!ok\) \{[^\n]*\n[^\n]*\n      if \(state\.code === room\) \{ toast\('COULDN’T START — TAP PLAY AGAIN', 'err'\); await leaveRoom\(\)/);   // (THE CITY POLISH PASS: never a silent bounce)

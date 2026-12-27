@@ -6,11 +6,13 @@
 //            rested, the database line PARKED (0 sockets after the grace — CONN)
 //   friends  PRISM DROP's card → PLAY WITH FRIENDS → a normal room (unlocked, not solo) with PRISM DROP's options open
 //   holdem   HOLD'EM's card: no PLAY NOW — "Needs 2+ players" + PLAY WITH FRIENDS (the main) → a room with HOLD'EM's options open
+//   noname   a phone without a name: PLAY NOW / PLAY WITH FRIENDS → the form that asks for it, nothing standing over it · an abandoned PLAY NOW never picks
+//            the game of a PLAY WITH FRIENDS after it · the name typed → the room
 //   sign     a tap on the PRISM DROP sign in the skyline → PRISM DROP's card
 //   pause    THE DROP B add-on: a solo SURVIVAL hidden 60 s → its clock + engine stand still, the 3-2-1 back, the result = time PLAYED, the
 //            podium's board; a SCORE RUSH hidden 20 s mid-song → the song + the clock stand where they stopped
 //   (PD-6: the solo case also checks BOTH solo tubes, PLAY AGAIN keeping the mode, and the podium's XP line — runs 1, 3, 4 pay; the 5th says DONE)
-//   node tests/integration/e2e-playnow.mjs [--browser webkit|chromium] [--base http://localhost:5173] [--only solo,lost,one,friends,holdem,pause,sign,quit] [--shots DIR]
+//   node tests/integration/e2e-playnow.mjs [--browser webkit|chromium] [--base http://localhost:5173] [--only solo,lost,one,friends,noname,holdem,pause,sign,quit] [--shots DIR]
 import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
 import { pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
@@ -18,7 +20,7 @@ import { join } from 'node:path';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { planned } from './kit/planned.mjs';
-planned('e2e-playnow', 42, () => results.length, { part: process.argv.some(a => a.startsWith('--only')) });   // (BUG HUNT, Dec 22: an early end is a failure)
+planned('e2e-playnow', 50, () => results.length, { part: process.argv.some(a => a.startsWith('--only')) });   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
@@ -34,10 +36,10 @@ const results = [];
 const ok = (c, what) => { results.push({ ok: !!c, what }); console.log(c ? 'OK  ' : 'FAIL', `${BROWSER}: ${what}`); };
 const UP = '!!(window.__district && window.__district.harbor() && window.__district.harbor().shown) && !!window.__arcade';
 
-async function phone(name) {
+async function phone(name, { nameless = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: BROWSER === 'webkit', hasTouch: true });
   const slot = `pn${name.slice(0, 3)}${Date.now() % 1000}`;
-  await ctx.addInitScript(([s, n]) => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem(`na:${s}:profile`, JSON.stringify({ name: n, color: 'magenta', avatar: 'bolt' })); } catch { /* fine */ } }, [slot, name.toUpperCase().slice(0, 8)]);
+  await ctx.addInitScript(([s, n, no]) => { try { localStorage.setItem('nd:entered', '1'); if (!no) localStorage.setItem(`na:${s}:profile`, JSON.stringify({ name: n, color: 'magenta', avatar: 'bolt' })); } catch { /* fine */ } }, [slot, name.toUpperCase().slice(0, 8), nameless]);
   const p = await noticeSeen(await ctx.newPage());
   const errs = [];
   p.on('pageerror', e => { if (!/ResizeObserver loop/i.test(e.message)) errs.push(e.message); });   // (the browser's own benign notice — errlog.js ignores it too)
@@ -246,6 +248,21 @@ try {
     await P.shot('friends-options');
     await P.ev("import('/js/room.js').then(m => m.leaveRoom())"); await sleep(800);
     await P.ctx.close();
+  }
+  if (!ONLY.length || ONLY.includes('noname')) {
+    const P = await phone('noname', { nameless: true });
+    // (what the finger meets at the name's field and at the button: the form itself; no sheet left anywhere)
+    const form = "(() => { const f = document.querySelector('.setup-screen'); if (!f) return null; const at = e => { const r = e.getBoundingClientRect(), q = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 4, r.top + r.height / 2)); return !!q && f.contains(q); }; return { title: f.querySelector('.bar-title').textContent, name: at(f.querySelector('input')), sheets: document.querySelectorAll('.sh.is-in:not(.is-out)').length }; })()";
+    const back = async () => { await P.ev("document.querySelector('.setup-screen .icon-btn').click()"); await P.waitFor("!document.querySelector('.setup-screen')", 8000); await P.ev("import('/js/ui/sheet.js').then(m => m.closeAllSheets())"); await sleep(500); };
+    for (const g of ['borderline', 'overclock', 'glowany']) for (const [act, want] of [['solo', 'SOLO // PLAY NOW'], ['friends', 'HOST // NEW ROOM']]) {
+      await openCard(P, g); await P.ev(`document.querySelector('.nd-card-${act}').click()`); await P.waitFor("!!document.querySelector('.setup-screen')", 10000); await sleep(700);
+      const r = await P.ev(form); await P.shot(`noname-${g}-${act}`); ok(r && r.title === want && r.name && !r.sheets, `no name yet, ${g}: ${act === 'solo' ? 'PLAY NOW' : 'PLAY WITH FRIENDS'} → the form stands free (${JSON.stringify(r)})`); await back();
+    }
+    await openCard(P, 'overclock'); await P.ev("document.querySelector('.nd-card-solo').click()"); await P.waitFor("!!document.querySelector('.setup-screen')", 10000); await back();
+    const typed = async n => { await P.p.fill('.setup-screen input', n); await P.ev("document.querySelector('.setup-screen .btn-primary').click()"); };
+    await openCard(P, 'borderline'); await P.ev("document.querySelector('.nd-card-friends').click()"); await P.waitFor("!!document.querySelector('.setup-screen')", 10000); await sleep(400); await typed('NEWBIE');
+    const opts = await P.waitFor(`!!${S}.code && [...document.querySelectorAll('.sh.options.is-in .sh-t b')].some(b => /BORDERLINE/.test(b.textContent))`, 20000); ok(opts, `PLAY NOW left again, then PLAY WITH FRIENDS and a name: a room with the game of the second tap (${await P.ev("[...document.querySelectorAll('.sh.options .sh-t b')].map(b => b.textContent).join()")})`);
+    ok(P.errs.length === 0, `no name: no page error (${P.errs.slice(0, 2).join(' | ') || 'none'})`); await P.ev("import('/js/room.js').then(m => m.leaveRoom())"); await sleep(800); await P.ctx.close();
   }
   if (!ONLY.length || ONLY.includes('holdem')) {
     const P = await phone('holder');

@@ -398,11 +398,16 @@ export function createStage(app, o = {}) {
   const meant_ = () => (way_ || !small(aim) ? aim : null);
   /**
    * AN ANSWER TAPPED WHILE ANOTHER FINGER RESTS ON THE GLOBE: the browser sends no click for a second finger. So a press on an answer that had company is taken here, when it is lifted on the same button (a click that comes after all says the same thing again)
+   * — a TAP only: short, on its place, and no other finger moving meanwhile. A swipe, a long hold or a pinch that ends on a button is no answer of ours; what the browser itself calls a click still is
    */
   let flicked = -1e9;      // (Chrome swallows the click of a tap that comes right after a flick, over the globe and over the map of the states; such a press is taken at its lift too)
-  const touching = new Set(), pressed = new Map(), choiceAt = (x, y) => { const q = document.elementFromPoint(x, y); return q && q.closest('.bl-choice'); };
-  function press(e, btn) { if (e.isPrimary) { touching.clear(); pressed.clear(); if (hand) hand.forget(); } touching.add(e.pointerId); if (btn && btn.matches('.bl-choice')) pressed.set(e.pointerId, { btn, two: e.timeStamp - flicked < 400 }); if (touching.size > 1) for (const p of pressed.values()) p.two = true; }
-  function let_(e) { touching.delete(e.pointerId); const p = pressed.get(e.pointerId); if (!p) flicked = e.timeStamp; pressed.delete(e.pointerId); if (p && p.two && e.type === 'pointerup' && !p.btn.disabled && choiceAt(e.clientX, e.clientY) === p.btn) say([...hud.panel.querySelectorAll('.bl-choice')].indexOf(p.btn)); }
+  const STILL = 12, SHORT = 600, touching = new Map() /* id → where it is, and where it was as the last answer was pressed */, pressed = new Map(), choiceAt = (x, y) => { const q = document.elementFromPoint(x, y); return q && q.closest('.bl-choice'); };
+  function press(e, btn) { if (e.isPrimary) { touching.clear(); pressed.clear(); if (hand) hand.forget(); } touching.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); if (btn && btn.matches('.bl-choice')) { pressed.set(e.pointerId, { btn, x: e.clientX, y: e.clientY, at: e.timeStamp, far: 0, two: e.timeStamp - flicked < 400 }); for (const f of touching.values()) { f.x0 = f.x; f.y0 = f.y; } } if (touching.size > 1) for (const p of pressed.values()) p.two = true; }
+  function moved(e) {
+    const p = pressed.get(e.pointerId), f = touching.get(e.pointerId); if (p) p.far = Math.max(p.far, Math.hypot(e.clientX - p.x, e.clientY - p.y)); if (!f) return;
+    f.x = e.clientX; f.y = e.clientY; if (Math.hypot(f.x - f.x0, f.y - f.y0) > STILL) for (const [id, q] of pressed) if (id !== e.pointerId) q.busy = true;      // (a finger that dragged before and rests now has its place from the press on)
+  }
+  function let_(e) { if (e.type === 'pointerup') moved(e); touching.delete(e.pointerId); const p = pressed.get(e.pointerId); if (!p || p.far >= STILL) flicked = e.timeStamp; pressed.delete(e.pointerId); if (p && p.two && !p.busy && p.far < STILL && e.timeStamp - p.at < SHORT && e.type === 'pointerup' && !p.btn.disabled && choiceAt(e.clientX, e.clientY) === p.btn) say([...hud.panel.querySelectorAll('.bl-choice')].indexOf(p.btn)); }
   /** does this touch take the globe? On its free part; one that begins at the page's side edge is the phone's own */
   const grabs = e => !!hand && !run.leg && run.phase !== 'open' && run.phase !== 'end' && e.clientY > view.top && e.clientY < view.bottom && (e.pointerType === 'mouse' ? e.button === 0 : e.clientX >= SIDE && e.clientX <= view.w - SIDE);
   const down = e => {
@@ -413,7 +418,7 @@ export function createStage(app, o = {}) {
     F.on = true; F.id = e.pointerId; F.x = F.x0 = e.clientX; F.y = F.y0 = e.clientY; F.t = e.timeStamp; F.vx = F.vy = F.far = 0;
   };
   const move = e => {
-    if (e.pointerId === boxed) { hud.last.move(e.clientX, e.clientY); return; }
+    moved(e); if (e.pointerId === boxed) { hud.last.move(e.clientX, e.clientY); return; }
     if (finding()) { T2.move(e.pointerId, e.clientX, e.clientY); aimed(); return; }
     if (hand) { if (e.pointerType === 'mouse' && !e.buttons) hand.up(e.pointerId, now()); else hand.move(e.pointerId, e.clientX, e.clientY, now()); }
     if (!F.on || e.pointerId !== F.id) return; const dx = e.clientX - F.x, dy = e.clientY - F.y, dt = Math.max(1, e.timeStamp - F.t); F.x = e.clientX; F.y = e.clientY; F.t = e.timeStamp; F.far = Math.max(F.far, Math.hypot(e.clientX - F.x0, e.clientY - F.y0)); F.vx += (dx / dt - F.vx) * 0.5; F.vy += (dy / dt - F.vy) * 0.5;
@@ -545,8 +550,9 @@ export function createStage(app, o = {}) {
   let meter = null, prev = 0;
   function loop(ts) {
     raf = requestAnimationFrame(loop); if (hold) { last = 0; return; } const real = last ? ts - last : 16.7; last = ts; if (M_.on && M_.n < M_.a.length) M_.a[M_.n++] = real; if (meter) meter(real);
-    const c0 = performance.now(), t = now(), dt = Math.min(0.1, prev ? (t - prev) / 1000 : 0.0167); prev = t; frame(t, dt);
-    if (o.tier == null && real < 1000) { tiers.sample(ts, work); if (++frames % 10 === 0) tiers.tick(ts); } work = performance.now() - c0;
+    const c0 = performance.now(), t = now(), dt = Math.min(0.1, prev ? (t - prev) / 1000 : 0.0167); prev = t;
+    if (o.tier == null && real < 1000) { tiers.sample(ts, work); if (++frames % 10 === 0) tiers.tick(ts); }      // (before the picture is drawn: another quality is another size of canvas, and that empties it)
+    frame(t, dt); work = performance.now() - c0;
   }
   function fpsBox() {
     const box = h('div.bl-fps', { role: 'status' }, '… FPS'), R = new Float32Array(600); let n = 0, i = 0, at = 0; el.append(box);

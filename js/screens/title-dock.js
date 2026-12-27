@@ -9,6 +9,7 @@ import { loadProfile } from '../identity.js';
 import { firebaseReady } from '../firebase.js';
 import { hostRoom, joinRoom, pendingResume } from '../room.js';
 import { lazyImport } from '../ui/lazy-import.js';
+import { closeAll } from '../ui/layers.js';
 const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 // (FR7 FIXES B: HOST's create raced against this — at the database's 101st connection it never answers; one attempt at a time)
@@ -377,7 +378,7 @@ export function createDockWork(T) {
   async function host() {
     if (T.busy) return;
     const p = loadProfile();
-    if (!p || !p.name) { setState({ view: 'setup', setupMode: 'host' }); return; }
+    if (!p || !p.name) { closeAll(); setState({ view: 'setup', setupMode: 'host', setupGame: null }); return; }   // (null: an abandoned PLAY NOW's game; PLAY WITH FRIENDS keeps its own in nd:pick)
     T.busy = true;
     openJoin(false);
     T.els.host.classList.add('is-busy');

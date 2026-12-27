@@ -84,14 +84,14 @@ test('THE MAPS: question 1 waits until everyone has them, six seconds at most', 
 
 // ---- the phones
 /** a phone beside the room: its own clock is `off` ms wrong; it answers by hand · away(t): the page stands still */
-function phone(R, uid, { off = 0, say, away = () => false, forget = () => false }) {
-  let r = null, src = null; const mine = {}, seen = [], P = { seen, land: 0, get run() { return r; } };
-  const env = { me: uid, game: () => R.game, skew: () => off, mine: k => (R.seal[k] && R.seal[k][uid] ? { a: R.seal[k][uid].a } : null), draft: () => mine.put || [], lock: (k, a) => R.lock(uid, k, a, P.now) };
+function phone(R, uid, { off = 0, say, away = () => false, forget = () => false, sees = () => R.game }) {
+  let r = null, src = null; const mine = {}, seen = [], P = { seen, land: 0, went: [], get run() { return r; } };
+  const env = { me: uid, game: () => sees(P.now), skew: () => off, mine: k => (R.seal[k] && R.seal[k][uid] ? { a: R.seal[k][uid].a } : null), draft: () => mine.put || [], lock: (k, a) => R.lock(uid, k, a, P.now) };
   P.frame = now => {
     P.now = now; const t = now - off; if (away(now)) return; if (!src || forget(now)) { src = createMatchSource(env); r = src.deal(t); }
     const land = () => { const n = src.deal(t), L = src.land(n, t); if (!L) return; r = n; P.land++; if (L.held) { src.hold(r, L.pick, t); src.lock(r); } src.follow(r, t); };
     if ((r.phase !== 'open' && t - r.last >= 1000) || src.follow(r, t) === 'land') land();
-    const go = p => { if (p === 'q' || p === 'find') seen.push([stepOf(r), now]); if (p === 'held' || p === 'fheld') src.lock(r); }; for (const p of step(r, t, () => true)) go(p);
+    const go = p => { P.went.push([p, stepOf(r), now]); if (p === 'q' || p === 'find') seen.push([stepOf(r), now]); if (p === 'held' || p === 'fheld') src.lock(r); }; for (const p of step(r, t, () => true)) go(p);
     if (r.phase === 'q' || r.phase === 'find') { const k = stepOf(r), s = say(k, R.game); if (s && t - r.pace.open >= s.ms) { if (k === FIND_AT) { deckOf(R.game).states.forEach((q, i) => { if (r.find.put[i] !== q.key) { choose(r, i, t); tapState(r, q.key, t); } }); if (lockIn(r, t)) go('fheld'); } else if (answer(r, s.a, t)) go('held'); } }
     assert.equal(skip(r, t), null, 'nothing is skipped in a match');
   }; return P;
@@ -109,6 +109,20 @@ test('AWAY AND BACK: a phone that stood still for 3, 12 or 40 seconds, or that w
   for (const [gap, forget] of [[3000, false], [12000, false], [40000, false], [50, true]]) for (let from = 9000; from < 190_000; from += 13_700) {
     let gone = false; const { R, ph } = together(2, [{ say: (k, g) => ({ ms: 2500, a: right(g, k) }) }, { say: (k, g) => ({ ms: 1500, a: k % 3 ? right(g, k) : wrong(g, k) }), away: t => t - T0 > from && t - T0 < from + gap, forget: t => { if (forget && !gone && t - T0 > from + gap) return gone = true; return false; } }], 32), p = ph[1], res = R.game.res;
     assert.ok(p.land <= 3, `${p.land} landings`); for (let k = 0; k < STEPS; k++) { const v = verdictOf(R.game, k, 'u1'), r = p.run, m = k === FIND_AT ? r.smarks.map(x => x[0]) : k < FIND_AT ? r.marks[k >> 1][k & 1] : r.smarks[r.order[k - FIND_AT - 1]][1]; assert.deepEqual(m, v.ok, `gone at ${from} for ${gap}: step ${k}`); assert.ok(res[k].u1); }
+  }
+});
+test('AWAKE ON THE OLD STATE (the review, no. 1): a phone asleep in a question wakes in the next one, sees for a moment what it saw last, then the new state: the reveal it slept through is never played (it named the capital in the capital\'s own question); one that was only a moment late still plays it', () => {
+  for (const what of ['full', 'states']) for (const [s, late] of [[2, false], [2, true], ...(what === 'full' ? [[FIND_AT, false], [FIND_AT, true]] : [[4, false]])]) {
+    const R = createRoom({ people: people(3), seed: 'wake', now: T0, settings: { what } }); for (const p of R.people) R.ready[p.uid] = true; let t = T0, from = 0, till = Infinity, old = null, fresh = Infinity;
+    const others = (k, g) => ({ ms: 1500, a: right(g, k) }), P = phone(R, 'u0', { say: (k, g) => (k < s ? others(k, g) : null), sees: now => (old && now < fresh ? old : R.game) }), O = ['u1', 'u2'].map(u => phone(R, u, { say: others }));
+    for (let i = 1; i < 40000 && t < till + 400; i++) {
+      t += 16; const g = R.game; if (i % 15 === 0) R.tick(t); O.forEach(p => p.frame(t));
+      if (!from && g.k === s && t >= g.at + 500 && (late ? R.steps.at(-1).p.ca : true)) { from = t; old = structuredClone(g); if (!late) delete R.online.u0; } if (from && till === Infinity && R.game.k === s + 1 && t >= (late ? R.game.ta + 250 : R.game.at + 600)) { till = t; fresh = t + 100; R.online.u0 = true; }
+      if (!from || t >= till) P.frame(t);
+    }
+    const after = P.went.filter(w => w[2] >= till), told = after.filter(w => ['tell', 'turn', 'show', 'gold', 'hop'].includes(w[0])); assert.ok(from && till < Infinity);
+    if (late) { assert.equal(told[0] && told[0][0], s === FIND_AT ? 'show' : 'tell', `${what} ${s}: a moment late, its reveal is played`); continue; }
+    assert.deepEqual(told, [], `${what} ${s}: nothing of the reveal it slept through`); assert.deepEqual([stepOf(P.run), P.run.phase], [s + 1, 'q'], `${what} ${s}: it stands in the question that is on`); assert.ok(P.run.pick < 0 && P.run.pace.ends === R.game.ends);
   }
 });
 test('THE CLOCK RUNS ON for the one who has answered, drops for the last one on the map; a reveal of the five states is the same state on every phone', () => {

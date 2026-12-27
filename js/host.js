@@ -430,7 +430,7 @@ export const tapMod = () => tapped;
 async function playSoloNow(gameId, settings) {
   globalThis.__nsHandoff = { at: performance.now(), why: `solo ${gameId}` };   // (THE SCHOOL-BOOK FIX — THE HAND-OFF)
   const prof = loadProfile();
-  if (!prof || !prof.name) { setState({ view: 'setup', setupMode: 'solo', setupGame: gameId, setupSolo: settings || null }); return false; }   // (PD-6: the button's mode rides along)
+  if (!prof || !prof.name) { closeAll(); setState({ view: 'setup', setupMode: 'solo', setupGame: gameId, setupSolo: settings || null }); return false; }   // (PD-6: the button's mode rides along; closeAll: the list of games stood over the form that asks for the name)
   if (!isPlayable(gameId)) { toast('COMING SOON', 'info'); return false; }
   if (state.code && !isSoloMeta(state.meta)) { toast('You’re in a room — the host picks the game', 'info'); return false; }
   const mod0 = GAME_MODULES[gameId], tap = mod0 && mod0.atTap ? mod0.atTap() : null; if (tap) { tapped = mod0; closeAll(); }   // (BOT BLITZ P4E: a cartridge that is here already may put its own first picture up at the tap)
