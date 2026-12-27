@@ -59,7 +59,7 @@ const WEEK_AGO = Date.now() - 30 * 86_400_000;
   await openDailies(Date.now());
 }
 
-const browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await puppeteer.launch({ executablePath: exe, headless: true, timing: true, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });   // (timing: its frame check is only true on a quiet PC: kit/run-lock.mjs)
 const errors = [];
 try {
   const ctx = await browser.createBrowserContext();

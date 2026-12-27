@@ -16,3 +16,11 @@ Ben's order: `docs/games/plan.md` "GLOW WORDS: THE LAST FIXES (Ben, Dec 27)". Ho
 375, 390, 402, 430 and 1440 × 900, day and night, with the iPhone's safe areas and with Safari's toolbars, 2 / 5 / 8 players with 12-letter names, real cards.
 - First pass: the words touched the card and MAXIMILIANOS was cut at 375 → narrower columns, a slightly wider list.
 - Second pass: at 390 × 664 the list ended exactly after the sixth row and nobody could know of two more → a small arrow; NEXT ROUND IN stood glued to BEST WORD → at the card's foot, by itself.
+
+## Tests (Dec 27)
+- Unit: 4829 of 4829. New: NEXT ROUND IN, `askBoard` (a late room write, given up after 6 s, any other refusal at once, no line), an overdue round's writes counted (3 at most in 13 s).
+- `e2e-glowany` whole, nine parts, all green; new in it: PLAY AGAIN with the room's write 3 s late (six times `no_match`, then the board), the end's slim cards, the host's phone dying with the end of a round (the
+  standings 8.3 s after it), a refresh pops no square, a square's own colour.
+- The daily: `e2e-glow-daily` 20 of 20, `daily-glow.test` 10 of 10. Smoke 48 of 48. `glowany-server.test` 13 of 13.
+- **One red, not ours but closed:** `e2e-glow-daily-b`'s frame check (8.6 % long frames) measured while another pass's unit suite and browser match ran on the same PC. It never took the one-run lock: it does now
+  (`timing: true`), and waits for a quiet PC like every other speed check.
