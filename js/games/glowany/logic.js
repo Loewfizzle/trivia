@@ -55,6 +55,17 @@ export function totalOf(res, uid, rounds = ROUNDS) {
 /** THE STANDINGS after `rounds` rounds */
 export const standingsAfter = (game, rounds) => ranked(Object.keys((game && game.participants) || {}).map(u => totalOf(game.res, u, rounds)));
 
+// ---- WHO: the squares' letters (live.js)
+const letters = name => { const l = Array.from(String(name || '').toLocaleUpperCase('en')).filter(c => /[\p{L}\p{N}]/u.test(c)); return l.length ? l : ['?']; };
+/** two letters each, the same for the whole match (BORDERLINE's rule): the first two · two that begin alike: the first and the first one that differs · the same name twice: A1, A2. people = [{ uid, name }] → { uid: 'MA' } */
+export function shorts(people) {
+  const L = people.map(p => letters(p.name)), code = L.map(l => l.slice(0, 2).join('')), out = {}, first = code.slice();
+  L.forEach((l, i) => { const others = first.map((_, j) => j).filter(j => j !== i && first[j] === first[i]); if (!others.length) return; const n = l.findIndex((c, x) => x > 0 && others.every(j => L[j][x] !== c)); if (n > 0) code[i] = l[0] + l[n]; });
+  const taken = new Set(code.filter((c, i) => code.indexOf(c) === code.lastIndexOf(c)));
+  code.forEach((c, i) => { if (taken.has(c)) { out[people[i].uid] = c; return; } let n = 1; while (taken.has(L[i][0] + n)) n++; const w = L[i][0] + n; taken.add(w); out[people[i].uid] = w; });
+  return out;
+}
+
 /** THE BEST WORD of a round: the most points, then the longest, then the alphabet → { w, p, by: [uid, …] } | null. A word two players found is both of theirs */
 export function bestWord(words, uids, r) {
   let best = '';

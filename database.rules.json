@@ -392,6 +392,16 @@
             }
           }
         },
+        "gwl": {
+          "$match": {
+            "$r": {
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $code + '/game/id').val() === 'glowany' && root.child('rooms/' + $code + '/game/matchId').val() === $match && root.child('rooms/' + $code + '/game/participants/' + $uid).exists() && root.child('rooms/' + $code + '/players/' + auth.uid).exists() && !root.child('rooms/' + $code + '/kicked/' + auth.uid).exists() && newData.exists() && $r.matches(/^[0-2]$/) && root.child('rooms/' + $code + '/game/phase').val() === 'play' && now >= root.child('rooms/' + $code + '/gwb/' + $match + '/' + $r + '/go').val() && now <= root.child('rooms/' + $code + '/gwb/' + $match + '/' + $r + '/go').val() + 83000",
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 254 && (!data.exists() || newData.val() >= data.val())"
+              }
+            }
+          }
+        },
         "oc": {
           "$match": {
             ".write": "auth != null && root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid && !newData.exists() && newData.parent().parent().child('game/matchId').val() !== $match && !(root.child('rooms/' + $code + '/night/' + $match + '/at').isNumber() && root.child('rooms/' + $code + '/night/' + $match + '/at').val() > now - 600000)",

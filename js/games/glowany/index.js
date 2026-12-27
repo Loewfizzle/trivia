@@ -10,8 +10,8 @@ import { lazyImport } from '../../ui/lazy-import.js';
 export { finalScene } from './podium.js';
 
 export const createView = lazyView(() => lazyImport(import('./view.js'), './view.js'), gameSheets('glow'));
-/** the server's two nodes of this match (no phone writes them): its boards, and the words as judged */
-export const livePaths = g => ({ boards: `gwb/${g.matchId}`, words: `gw/${g.matchId}` });
+/** the server's two nodes of this match (no phone writes them): its boards, and the words as judged · with friends: + how many words each has (the squares: live.js) */
+export const livePaths = g => ({ boards: `gwb/${g.matchId}`, words: `gw/${g.matchId}`, ...(g.rounds > 1 ? { counts: `gwl/${g.matchId}` } : {}) });
 export async function start({ matchId, participants, now }) {
   const ids = Object.keys(participants || {});
   if (!ids.length || ids.length > 8) return null;

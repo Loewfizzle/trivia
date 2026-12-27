@@ -299,10 +299,17 @@ end screen and in the pop-up (the contract's `CARD_LINE`). The end: points, word
 slide into the new one; BEST WORD with who found it. They are up ten seconds before the next 3 · 2 · 1. The words chat is shut for the players until the end. A late joiner watches and plays in the next match. The end: the console's
 frame, told from the last place to the first; a tap on a player shows his words. No first board within 45 s = back to the room; no later one = the match ends with the rounds it has.
 
+**THE SQUARES** (`live.js`; BORDERLINE's): one small square per player in the empty strip above the machine, on the corner buttons' line: 28 pt with 5 between, 26 with 3 under 390 pt (eight fit at 375). Yours first (YOU), two letters each,
+the player's colour as the bar at the bottom. It pops when its player finds a word. No number, never a word; no pad, no gap and no part of the machine moves for them.
+- `rooms/{CODE}/gwl/{match}/{r}/{uid}` = how many words he has, a whole number 0 to 254, never lower than before, from the board's GO to 83 s after it: the player's own phone writes it. **It is in NO wipe list**
+  (`NEW_PLAYER_NODES` included; `tests/registration.test.mjs#NEVER_WIPED`): the old rules would refuse that whole clean-up. Not in the backup's list either. It goes with its room.
+- The rules are published by hand (Dec 27: OPEN until Ben has done it). Until then the first refusal stops the writing for that match (`expectRefusal(…, 'late-round')` before each write: counted, no error row), no count arrives and no square shows.
+  Losing them never touches the match.
+
 **In the lists**: no NEW tag, held near the top for 7 streak days (`topUntil`; of two held games the later one stands first: docs/progression.md "THE GAMES LIST ORDER"), on the roof from Dec 27 (`board`), its neon sign on the
 skyline held (`SIGN_HOLD`) until the city builds it with COAST CLEAR's and BORDERLINE's.
 
-**Tests**: `tests/glowany.test.mjs` (whole matches with bots, 2 to 8), `tests/integration/glowany-server.test.mjs`, `tests/integration/e2e-glowany.mjs` (`--only=solo,quiet,match,line,slow,eight`; the cloud's own job plays solo + match).
+**Tests**: `tests/glowany.test.mjs` (whole matches with bots, 2 to 8), `tests/integration/glowany-server.test.mjs`, `tests/integration/e2e-glowany.mjs` (`--only=room,solo,quiet,match,line,slow,eight,squares,old`; `old` = the rules as published before the squares; the cloud's own job plays solo + match).
 
 ## THE BACKUP
 Every GLOW WORDS node lives under `dly/` (DURABLE — `api/_lib/backup.js`): `dly/glow/{day}/b` (the day), `p/{pid}` (the run), `w/{uid}` (the

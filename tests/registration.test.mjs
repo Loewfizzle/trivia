@@ -43,6 +43,9 @@ const WAITS = Object.freeze({ ccsolo: CCSOLO_WAITS, borderline: BORDERLINE_WAITS
 /** a live node only the SERVER writes (rules: .write false) — not a player node, never in the wipe list (its dealer clears it) */
 const SERVER_LIVE = Object.freeze({ gw: 'GLOW WORDS ANY TIME — rooms/{CODE}/gw, the words as THE SERVER judged them (api/report.js#gwEnd): no database rule names it', gwb: 'GLOW WORDS ANY TIME — rooms/{CODE}/gwb, the boards THE SERVER dealt, one round at a time (api/report.js#gwStart): no database rule names it', cs: 'COAST CLEAR ANY TIME — rooms/{CODE}/cs, the runs THE SERVER stamped (api/report.js#ccStart): no database rule names it', holdem: "HOLD'EM's public table — rooms/{CODE}/holdem, written by THE DEALER (api/_lib/holdem-store.js) only", bb: 'BOT BLITZ — rooms/{CODE}/bb, the runs THE SERVER stamped (api/report.js#bbStart): no database rule names it, only the server writes + prunes it' });
 
+/** a phone's own live node that NO wipe list names, on purpose (Ben, Dec 27): until the rules are published the database refuses a clean-up that names it AS A WHOLE, the rest of the list with it. It goes with its room */
+export const NEVER_WIPED = Object.freeze({ gwl: "GLOW WORDS ANY TIME — rooms/{CODE}/gwl, the friends' squares (glowany/live.js): one whole number per player and round" });
+
 /** every place ONE game must be registered in → [[key, what is missing]] */
 async function gaps(g) {
   const reg = read('js/games/registry.js'), help = read('js/ui/help.js'), art = read('js/ui/game-art.js'), base = read('css/base.css');
@@ -71,7 +74,7 @@ async function gaps(g) {
   for (const n of proofs[id] || []) if (!PROOF_NODE_LIST.includes(n) && !SERVER_LIVE[n]) miss('proofnode', `registry.js PROOF_NODE_LIST lacks '${n}' (its proof tree — wiped at the wrong time)`);
   const lp = /export const livePaths = [^\n]*/.exec(idx);
   if (!lp) miss('live', 'index.js livePaths');
-  else for (const n of [...lp[0].matchAll(/[`']([a-z]+)(?:\/|')/g)].map(x => x[1])) if (!ALL_PLAYER_NODES.includes(n) && !NEW_PLAYER_NODES.includes(n) && !SERVER_LIVE[n]) miss('live', `a livePaths node '${n}' outside ALL_PLAYER_NODES / NEW_PLAYER_NODES — never wiped`);
+  else for (const n of [...lp[0].matchAll(/[`']([a-z]+)(?:\/|')/g)].map(x => x[1])) if (!ALL_PLAYER_NODES.includes(n) && !NEW_PLAYER_NODES.includes(n) && !SERVER_LIVE[n] && !NEVER_WIPED[n]) miss('live', `a livePaths node '${n}' outside ALL_PLAYER_NODES / NEW_PLAYER_NODES — never wiped`);
   if (!new RegExp(`\\['${id}', \\{`).test(smoke)) miss('smoke', 'tests/integration/e2e-smoke.mjs — its smoke start');
   if (!(id in (budget.games || {}))) miss('budget', 'tests/integration/game-budget.json — THE PER-GAME BUDGET');
   if (!graph.includes(`"${id}": [`)) miss('graph', 'js/games/preload-graph.js — its preload graph (node scripts/build-preload-graph.mjs)');
@@ -113,6 +116,9 @@ test('JAYWALK is playable, no waits (THE GO-LIVE PASS): a playable game has no w
   assert.equal(ok({ playable: true }, { meta: 'the go-live pass — x' }), false, 'a playable row with a wait left is red');
 });
 
+test('T1 — THE NAMED EXCEPTION: `gwl` stands in no wipe list, and the rules know it', () => {
+  for (const n of Object.keys(NEVER_WIPED)) { assert.ok(!ALL_PLAYER_NODES.includes(n) && !NEW_PLAYER_NODES.includes(n) && !PROOF_NODE_LIST.includes(n), n); assert.ok(JSON.parse(read('database.rules.json')).rules.rooms.$code[n], `${n}: its rule`); }
+});
 test('T1 — the cross-check bites: a SOLO meta without SOLO_OK, a proof node outside the list, a livePaths node never wiped are named', () => {
   // (a synthetic game through the same rules: the checks above fail loudly on exactly these)
   const fake = { SOLO: true }, proof = ['zz'], live = "export const livePaths = g => ({ boards: `zzlive/${g.matchId}` });";

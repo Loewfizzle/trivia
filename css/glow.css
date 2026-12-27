@@ -205,6 +205,18 @@ body[data-look="day"] .gl-host .ga-in { border-color: rgba(255, 150, 70, 0.5); b
 .gl-host .ga-keys:not([data-armed]) .btn { pointer-events: none; }
 @media (max-height: 700px) { .gl-host .ga-in { gap: 4px; padding: 9px 12px 10px; } .gl-host .ga-keys { gap: 7px; } .gl-host .ga-end .gl-end-seg { height: 42px; } .gl-host .ga-end .gl-end-big { padding: 6px 14px 5px; } }
 
+/* ---- THE FRIENDS' SQUARES (live.js; BORDERLINE's): in the empty strip above the machine, on the corner buttons' line; the player's own colour is the bar at the bottom. Hidden until a count has come */
+.gl-host .ga-who { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 17px); z-index: 2; display: flex; justify-content: center; gap: 5px; opacity: 0; transition: opacity 0.3s ease; pointer-events: none; }
+.gl-host .ga-who.is-on { opacity: 1; }
+.gl-host .ga-sq { position: relative; box-sizing: border-box; width: 28px; height: 28px; border-radius: 7px; overflow: hidden; background: #171b24; box-shadow: inset 0 0 0 1px #4a5160; color: #dfe6f4; text-align: center; }
+.gl-host .ga-sq b { display: block; font: 800 13px/23px var(--font-ui); letter-spacing: 0; }
+.gl-host .ga-sq::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-top: 1px solid #05060a; background: var(--c, #fff); }
+.gl-host .ga-sq.is-me b { font-size: 11px; }
+.gl-host .ga-sq.is-in { background: #2a6f4b; box-shadow: inset 0 0 0 1px #62d69a; color: #ffffff; }
+.gl-host .ga-sq.is-off { opacity: 0.4; }
+.gl-host .ga-sq.is-gone b::after { content: ''; position: absolute; left: 3px; right: 3px; top: 11px; height: 2px; background: currentColor; }      /* (he has left: a line through his letters) */
+@media (max-width: 389px) { .gl-host .ga-who { gap: 3px; } .gl-host .ga-sq { width: 26px; height: 26px; border-radius: 6px; } .gl-host .ga-sq b { line-height: 21px; } }
+
 /* ---- BETWEEN TWO ROUNDS (stand.js): up to eight rows, each on its own line by a transform; the sliding is transform + opacity only */
 .gl-host .ga-stand .ga-in { justify-content: center; gap: 12px; }
 .gl-host .ga-st-h { margin: 0; font: 800 17px/1.1 var(--font-display); letter-spacing: 0.12em; color: #c9ffd9; }

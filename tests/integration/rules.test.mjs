@@ -3348,3 +3348,25 @@ test('BORDERLINE: "my maps are here" before the first question only, own + in th
   await assertFails(remove(ref(db('p2'), BL)), 'not a guest’s to clear'); await assertSucceeds(remove(ref(db('host'), BL))); await seed(blRoom()); await assertFails(set(ref(db('p2'), `${BL}/ready/p2`), true), 'it has begun');
   const r = blRoom(); r.rooms[CODE].kicked = { p2: true }; await seed(r); await assertFails(update(ref(db('p2'), '/'), pickOf('p2', 0, 1))); await assertSucceeds(set(ref(db('host'), `${R}/meta/settings/borderline`), {}).catch(e => { throw e; }), 'its settings');
 });
+
+// ---- GLOW WORDS ANY TIME — THE FRIENDS' SQUARES (docs/glow.md "THE SQUARES"): gwl/{match}/{round}/{uid} = how many words that player has. His own phone alone, during his round alone
+const GWL = `${R}/gwl/m1`;
+const gwRoom = (game = {}, go = now() - 10_000) => { const r = lobbyRoom({}); r.rooms[CODE].meta.status = 'playing'; r.rooms[CODE].players.p3 = { name: 'THREE', color: 'lime', avatar: 'eye', joinedAt: 3 }; r.rooms[CODE].game = { id: 'glowany', matchId: 'm1', phase: 'play', participants: { host: true, p2: true }, r: 0, rounds: 3, ...game }; r.rooms[CODE].gwb = { m1: { 0: { grid: 'ABCDEFGHIJKLMNOP', salt: 's', fp: 'f', go } } }; return r; };
+const sq = (uid, v, k = 0, of = uid, m = 'm1') => set(ref(db(uid), `${R}/gwl/${m}/${k}/${of}`), v);
+test('GLOW WORDS: a player says how many words he has: a whole number, 0 to 254, never fewer than before; the others read it', async () => {
+  await seed(gwRoom()); await assertSucceeds(sq('p2', 0)); await assertSucceeds(sq('p2', 1)); await assertSucceeds(sq('p2', 1), 'the same again'); await assertSucceeds(sq('p2', 9)); await assertFails(sq('p2', 8), 'fewer'); await assertSucceeds(sq('p2', 254)); await assertSucceeds(sq('host', 3));
+  for (const bad of [255, -1, 1.5, '4', true, { n: 4 }]) { await seed(gwRoom()); await assertFails(sq('p2', bad), JSON.stringify(bad)); } await seed(gwRoom()); await sq('p2', 2); await assertFails(remove(ref(db('p2'), `${GWL}/0/p2`)), 'never taken back'); assert.equal((await get(ref(db('host'), `${GWL}/0/p2`))).val(), 2); await assertFails(get(ref(db('stranger'), GWL)));
+});
+test('GLOW WORDS: a square is its player’s alone; no late joiner, no kicked one, no stranger, not the host for him; nothing but squares', async () => {
+  await seed(gwRoom()); await assertFails(sq('host', 1, 0, 'p2'), 'for somebody else'); await assertFails(sq('p3', 1), 'a late joiner'); await assertFails(sq('stranger', 1)); await assertFails(set(ref(db('host'), GWL), { 0: { host: 1 } }), 'a whole tree'); await assertFails(remove(ref(db('host'), GWL)), 'a clean-up that names it');
+  const k = gwRoom(); k.rooms[CODE].kicked = { p2: true }; await seed(k); await assertFails(sq('p2', 1), 'kicked'); const l = gwRoom(); delete l.rooms[CODE].players.p2; await seed(l); await assertFails(sq('p2', 1), 'gone from the room');
+});
+test('GLOW WORDS: only in this match, this game, while a round is on: from its GO to three seconds after its end', async () => {
+  for (const [ms, ok] of [[-2000, false], [500, true], [82_000, true], [84_500, false]]) { await seed(gwRoom({}, now() - ms)); await (ok ? assertSucceeds : assertFails)(sq('p2', 1), `${ms} ms after the GO`); }
+  await seed(gwRoom()); for (const k of [1, 2, 3, 'x', '01']) await assertFails(sq('p2', 1, k), `round ${k}: no board`); await assertFails(sq('p2', 1, 0, 'p2', 'm2'), 'another match');
+  for (const g of [{ phase: 'stand' }, { phase: 'final' }, { id: 'borderline' }, { matchId: 'm2' }]) { await seed(gwRoom(g)); await assertFails(sq('p2', 1), JSON.stringify(g)); }
+  const two = gwRoom({ r: 2 }); two.rooms[CODE].gwb.m1[2] = { go: now() - 3000 }; two.rooms[CODE].gwb.m1[3] = { go: now() - 3000 }; await seed(two); await assertSucceeds(sq('p2', 1, 2)); await assertFails(sq('p2', 1, 3), 'there is no fourth round');
+});
+test('GLOW WORDS: the boards and the judged words are the server’s: no phone writes them, the host neither', async () => {
+  await seed(gwRoom()); for (const u of ['host', 'p2']) for (const [p, v] of [['gwb/m1/1', { go: 1 }], ['gwb/m1/0/go', 1], ['gw/m1/p2/r/0', { p: 99 }], ['gw/m1/x/0', 1]]) await assertFails(set(ref(db(u), `${R}/${p}`), v), `${u} ${p}`);
+});

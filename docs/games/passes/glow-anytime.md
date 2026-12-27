@@ -1,3 +1,26 @@
 # GLOW WORDS ANY TIME — the pass log (Dec 27, overnight)
 
-The owner's order: `docs/games/plan.md` "GLOW WORDS ANY TIME (Ben, Dec 27, overnight)". The game: `docs/glow.md` "ANY TIME".
+The owner's order: `docs/games/plan.md` "GLOW WORDS ANY TIME (Ben, Dec 27, overnight)". How it works: `docs/glow.md` "ANY TIME" + "THE SQUARES". **RE-PUBLISH: YES** (`rooms/$code/gwl`, the
+friends' squares; without it no square shows and nothing else changes).
+
+## What the player gets
+GLOW WORDS in GAMES, any time, beside the daily: alone (80 seconds, a fresh board, your own best) or with 2 to 8 friends (three rounds, the same board for everybody at the same moment). The daily is
+what it was.
+
+## Found on the way
+- **THE SNOW FREEZE** (Ben's iPhone, Dec 26, 10:34 pm): the neon sign laid its tubes anew and kept the flakes that sat on the old, bigger one; one of them melted into a place that no longer existed and
+  every frame after it threw. `harbor/glasswx.js#setSign` clears `landers` + `passers` too. A unit test lets it snow on a lit sign that shrinks 15 and 30 percent: red without the fix.
+- **THE SECOND ROUND's BOARD was refused** by our own server on the first test match: a transaction's first guess is empty, and the step answered that guess with "no round" for good. Asked again on the real
+  value now (`api/report.js#gwStart`); a cold server at a round's start is a test.
+- **THE HOST WATCH** (`tests/integration/kit/host-watch.mjs`) passed when it had recorded no heartbeat at all, and measured a silence to the new host's first beat. No beats = red; a silence ends at the claim.
+
+## Decided here (each follows something already established)
+- The standings card is headed with the round just played (ROUND 1 OF 3), the 3-2-1 after it with the round to come.
+- A match has no HOLD (the other games' matches have none). Fewer than 3 good words over the whole match = played, not paid, like the short solo run.
+- Words that arrive after a round was closed are kept apart: they count nowhere, and the card says YOUR WORDS CAME TOO LATE.
+- No board from the server for 45 seconds: the match ends with the rounds it has; before the first round everybody goes back to the room.
+- The room chat is locked for the players until the podium (a word typed there would be a word given away). The late joiner may write.
+- The three boards of a match are sorted by how many points they hold.
+- A player whose line is dead for 8 seconds: his square is struck through, his place in the match stays.
+- One change in the daily's own parts: the machine's bottom line makes a text fit by itself and knows the comma. No text of the daily is long enough to be touched by it.
+- The roof opens on GLOW WORDS on its first day (two new signs on the same day: the first row of `config.js` stands first).

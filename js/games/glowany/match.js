@@ -13,6 +13,8 @@ import { foundOf, loadRound, saveRound, sweepRounds } from './keep.js';
 import { standCard } from './stand.js';
 import { standFinal } from './podium.js';
 import { createLine } from './line.js';
+import { createSquares } from './live.js';
+import { isOnline } from '../../core/room-logic.js';
 import { HOW, REDUCED } from './table.js';
 
 /** TIME stands on the green screen at least this long before anything covers it */
@@ -51,7 +53,7 @@ export function mountMatch(host, table, { code, uid, matchId, key, state: st0 })
   // ---- A ROUND
   function open(r) {
     opened = r; overAt = 0; const kept = loadRound(key, r) || { w: [], go: B[r].go }; if (playing) saveRound(key, r, kept);
-    table.open(B[r], { found: playing ? foundOf(kept.w) : new Map(), label: label(r), watch: !playing }); if (live) live.round(r, kept.w.length);
+    table.open(B[r], { found: playing ? foundOf(kept.w) : new Map(), label: label(r), watch: !playing }); live.round(r, B[r], kept.w.length);
   }
   /** the words of a round, handed in once its 80 s are over; again until the server has them or the match is final */
   async function handIn(r) {
@@ -68,10 +70,10 @@ export function mountMatch(host, table, { code, uid, matchId, key, state: st0 })
   }
 
   // ---- WHAT THE ROOM SAYS → WHAT IS ON THE SCREEN
-  let live = null;
+  const live = createSquares(host, { path: `rooms/${code}/gwl/${matchId}`, me: uid, playing, people: Object.keys(st0.game.participants || {}).sort((a, b) => (nameOf(a) < nameOf(b) ? -1 : nameOf(a) > nameOf(b) ? 1 : a < b ? -1 : 1)).map(u => ({ uid: u, name: nameOf(u), color: colorOf(u) })) });
   function run() {
     if (gone || final) return; const g = G(), now = serverNow(); if (!g || g.matchId !== matchId) return;
-    if (st.live && st.liveKey === liveKeyFor(g)) take(st.live.boards);
+    if (st.live && st.liveKey === liveKeyFor(g)) { take(st.live.boards); live.paint(st.live.counts, u => isOnline(st.presence, u)); }
     const held = overAt && performance.now() - overAt < TIME_MS;
     if (g.phase === 'final') { if (!held) showFinal(); return; }
     const w = now >= askNext ? wanted(now) : -1; if (w >= 0) ask(w);
@@ -85,7 +87,7 @@ export function mountMatch(host, table, { code, uid, matchId, key, state: st0 })
   }
   function dropCard() { if (card) { card.off(); card = null; } }
   function showFinal(all = false) {
-    if (final || gone) return; const g = G(), rows = gameStandings(g); table.close(); if (live) live.off();
+    if (final || gone) return; const g = G(), rows = gameStandings(g); table.close(); live.off();
     final = createFinal({ game: g, rows, players: st.players, me: uid, presence: st.presence, kicker: 'GLOW WORDS · MATCH', mode: 'MATCH', winnerLine: n => n });
     dropCard(); wrap = standFinal(final.el, { all: all || REDUCED() }); host.append(wrap.el); host.classList.add('is-final');
   }
@@ -93,13 +95,13 @@ export function mountMatch(host, table, { code, uid, matchId, key, state: st0 })
   table.machine.title(plateTitle({ buzz: false })); sweepRounds(key);
   if (st.game.phase === 'final') showFinal(true); else { run(); tick = setInterval(run, 250); }
   return {
-    onWord(packed, n) { const k = loadRound(key, opened); if (k) { k.w.push(packed); saveRound(key, opened, k); if (live) live.say(opened, n); } },
+    onWord(packed, n) { const k = loadRound(key, opened); if (k) { k.w.push(packed); saveRound(key, opened, k); live.say(n); } },
     onOver() { overAt = performance.now(); handIn(opened); },
-    onFit() { if (card) card.fit(); if (live) live.fit(); },
+    onFit() { if (card) card.fit(); },
     onLook() {},
     update(s) { st = s; if (final) { final.refresh(); return; } run(); },
     holdsRun: () => false,
-    test: { opened: () => opened, card: () => card, boards: () => B, line, final: () => final, wanted: () => wanted(serverNow()), lead: LEAD_MS },
-    unmount() { gone = true; clearInterval(tick); if (live) live.off(); dropCard(); if (final) final.destroy(); if (wrap) wrap.el.remove(); },
+    test: { opened: () => opened, card: () => card, boards: () => B, line, squares: () => live.test(), final: () => final, wanted: () => wanted(serverNow()), lead: LEAD_MS },
+    unmount() { gone = true; clearInterval(tick); live.off(); dropCard(); if (final) final.destroy(); if (wrap) wrap.el.remove(); },
   };
 }
