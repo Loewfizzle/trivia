@@ -38,7 +38,12 @@ What the levers do (for the next balance): closer pairs broke two promises (18 o
 - **THE LAB:** `?show=rampage` (`&side=left|right`, `&at=ready|dim|pink|press`), `?show=target` (`&at=hit|miss|cracked`, `&zone=`), `?show=horde` (`&count=60|200|500`, `&at=gold`), `?show=crowd`.
 
 ## The proof
-@@PROOF@@
+- **The rules** (`botblitz-horde.test.mjs`, `-hunters`, `-button`, `-hunt`; green on ONE core too): the horde's sum at 60, 200 and 500 and beyond; the centre left, right, exactly in the middle; a change of side between two rows; an army wider than its half; one last bot; a RAMPAGE before, in, late, never; a refresh in the middle; the server's replay; the lock tick, 60 ticks to the landing, a leader who leaves in time, one who doesn't; the side (five left, five right, mixed, none, a new run), a drag that crosses the middle. 291 BOT BLITZ tests.
+- **The touch, with real touches** (`botblitz-press.mjs`, 32 checks): everything of P4F's, on both sides, from the middle to its place, three phones.
+- **On the site** (`e2e-botblitz.mjs`, 82 checks): honest, locked phone, no signal, the rules, the board, loading, press. The friends' way in (42), lost graphics (31), files still loading (24), every file late, missing or broken (24 whole runs), the server (9 + 8), /admin (15).
+- **SPEED** (390 × 844 at 3 ×, `--cpu 4`, alone): the horde with 500 bots, with and without a RAMPAGE, a missile over 500 bots, the combat scene: 60 fps, no frame over 20 ms. The gun's flight: none in 3 × 20 s. Inside the site with 300 and 500 bots: 59.9 fps, the longest frame 17.0 ms.
+- **The gun had lost two frames** the first time it ever came on the right: once for a picture mirrored by css, once for a big picture the browser had never drawn. Now the right side has pictures of its own, and they lie there unseen (opacity 0.0019) from the start.
+- **THE FIRST START**, against the live code of the same hour, in turn: 4G 2.1 – 2.4 s (live 2.0 – 2.2; P4E's table 2.70), again 1.3 s on the slow line. The slow line: 7.71 – 8.67 s, the middle of seven 7.78 (live 7.62 – 8.41; P4E's table 7.67): about 0.1 s more, for 18 KB more code.
 
 ## Fresh eyes
 A subagent that had never seen the game got twelve pictures without a word.
@@ -54,10 +59,10 @@ A subagent that had never seen the game got twelve pictures without a word.
 - It also skips the middle in an avalanche and once THE HORDE's numbers stand.
 - MOVE! is a word of the page over the picture, like the other big ones.
 - An avalanche's rows stand a little further apart (`AV.apart`) and full speed comes a little later (`FAST.over`): without it the lives were too short for the target. Pairs are not closer together.
-- The game's code budget went from 840 to 900 KB and from 66 to 72 modules (it is 875 KB, 70: four new files).
+- The game's code budget went from 840 to 900 KB and from 66 to 72 modules (it is 872 KB, 70: four new files).
 
 ## What gave
-Nothing of the brief was cut; the sparkles and the scorch are in. A loss of one bot still says "−1 BOTS" (the word is one picture; seen by the fresh eyes, there since P3C).
+Nothing of the brief was cut; the sparkles and the scorch are in. The first start on a slow line is about 0.1 s behind P4E's table (above). A loss of one bot still says "−1 BOTS" (the word is one picture; seen by the fresh eyes, there since P3C).
 
 ## Not tested
 A real iPhone (does he see the gun, does the target save him); WebKit; the live site.

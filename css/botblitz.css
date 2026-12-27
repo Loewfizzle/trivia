@@ -136,9 +136,11 @@ body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies o
 .bb-rage canvas { position: absolute; left: 0; top: 0; width: 88px; height: 88px; pointer-events: none; will-change: transform, opacity; }   /* (pictures painted once, rage.js) */
 .bb-rage .bb-rage-l { left: -16px; top: -16px; width: 120px; height: 120px; opacity: 0.0019; transition: opacity 0.12s linear; }
 .bb-rage .bb-rage-w { opacity: 0.0019; transition: opacity 0.08s linear; }
-/* (what points up to the road is mirrored when it stands on the right) */
-.is-r .bb-rage-m, .is-r .bb-rage-b { transform: scaleX(-1); }
+/* (it always points up to the road: a picture of its own for the right side, nothing is mirrored here) */
+.bb-rage canvas.is-right, .bb-rage.is-r .bb-rage-g, .bb-rage.is-r .bb-rage-b { opacity: 0.0019; }
+.bb-rage.is-r canvas.is-right { opacity: 1; }
 .bb-rage .bb-rage-g { left: calc(var(--gx) - var(--gh)); top: calc(var(--gy) - var(--gh)); width: calc(2 * var(--gh)); height: calc(2 * var(--gh)); }
+.bb-rage .bb-rage-g.is-right { left: calc(88px - var(--gx) - var(--gh)); }
 /* (one glint every 2 s; at both its ends it is out, so it never shows past the cut corners) */
 .bb-rage-c { position: absolute; inset: 0; overflow: hidden; }
 .bb-rage-c .bb-rage-n { left: -10px; top: -12px; width: 34px; height: 112px; opacity: 0; }
@@ -146,6 +148,8 @@ body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies o
 @keyframes bb-rage-n { 0%, 52% { opacity: 0; transform: translateX(-14px) rotate(24deg); } 60% { opacity: 0.8; transform: translateX(14px) rotate(24deg); } 72% { opacity: 0.8; transform: translateX(56px) rotate(24deg); } 80%, 100% { opacity: 0; transform: translateX(86px) rotate(24deg); } }
 .bb-rage .bb-rage-x { left: 82px; top: -26px; width: 26px; height: 26px; opacity: 0; }
 .bb-rage .bb-rage-x.is-b { left: -7px; top: 12px; }
+.bb-rage.is-r .bb-rage-x { left: -20px; }
+.bb-rage.is-r .bb-rage-x.is-b { left: 69px; }
 .bb-rage.is-on:not(.is-dim) .bb-rage-x { animation: bb-rage-x 2s ease-in-out infinite; }
 .bb-rage.is-on:not(.is-dim) .bb-rage-x.is-b { animation-delay: 1s; }
 @keyframes bb-rage-x { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); } 12% { opacity: 1; transform: scale(1.1) rotate(18deg); } 28% { opacity: 1; transform: scale(0.9) rotate(32deg); } 42% { opacity: 0; transform: scale(0.2) rotate(45deg); } }

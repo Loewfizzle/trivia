@@ -1,18 +1,18 @@
-// BOT BLITZ P4E — EVERY FILE LATE, MISSING, BROKEN (docs/botblitz.md "THE FIRST START"): node botblitz-late.mjs "<browser>" [outDir] [--base http://localhost:PORT] [--only name,name] [--ticks 16200]
+// BOT BLITZ P4E — EVERY FILE LATE, MISSING, BROKEN (docs/botblitz.md "THE FIRST START"): node botblitz-late.mjs "<browser>" [outDir] [--base http://localhost:PORT] [--only name,name] [--ticks 17100]
 // One course, the test player at the wheel, a whole run into THE BOSS's fight — again and again, each time with other files late (they land while their enemy is on the road), missing (every try fails) or
 // broken (words instead of a model). The rules may not notice: the same run to the last number, no error, no program compiled after the first frame, and what is missing is named in the run's note.
 import { mkdirSync } from 'node:fs';
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 
-const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : process.argv[i + 1]; }, BASE = arg('base', process.env.E2E_SITE || 'http://localhost:5173'), CH = process.argv[2], OUT = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : '', only = (arg('only', '') || '').split(',').filter(Boolean), TICKS = Number(arg('ticks', 16200));
+const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : process.argv[i + 1]; }, BASE = arg('base', process.env.E2E_SITE || 'http://localhost:5173'), CH = process.argv[2], OUT = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : '', only = (arg('only', '') || '').split(',').filter(Boolean), TICKS = Number(arg('ticks', 17100));
 guardUrl(BASE, 'botblitz-late'); if (OUT) mkdirSync(OUT, { recursive: true });
 const GLB = ['mothership', 'megabot', 'ufo', 'brute', 'boss'], all = v => Object.fromEntries(GLB.map(n => [n, v]));
 /** a file's fate: 'missing' · 'broken' · a number = it is held back until that tick of the run */
 const CASES = {
   whole: {}, 'mothership missing': { mothership: 'missing' }, 'mothership broken': { mothership: 'broken' }, 'mothership late': { mothership: 1790 }, 'megabot missing': { megabot: 'missing' }, 'megabot broken': { megabot: 'broken' }, 'megabot late': { megabot: 3260 },
-  'ufo missing': { ufo: 'missing' }, 'ufo broken': { ufo: 'broken' }, 'ufo late': { ufo: 4400 }, 'brute missing': { brute: 'missing' }, 'brute broken': { brute: 'broken' }, 'brute late': { brute: 5000 }, 'boss missing': { boss: 'missing' }, 'boss broken': { boss: 'broken' }, 'boss late': { boss: 14700 },
-  'all missing': all('missing'), 'all broken': all('broken'), 'all late': all(6000), 'all late + the boss': all(14700), 'every sound missing': { mp3: 'missing' }, 'every sound late': { mp3: 2000 }, 'the next sky late': { blackhole: 2400 }, 'every other sky missing': { blackhole: 'missing', city: 'missing', frozen: 'missing', storm: 'missing', day: 'missing', warp: 'missing' },
+  'ufo missing': { ufo: 'missing' }, 'ufo broken': { ufo: 'broken' }, 'ufo late': { ufo: 4400 }, 'brute missing': { brute: 'missing' }, 'brute broken': { brute: 'broken' }, 'brute late': { brute: 5000 }, 'boss missing': { boss: 'missing' }, 'boss broken': { boss: 'broken' }, 'boss late': { boss: 15600 },
+  'all missing': all('missing'), 'all broken': all('broken'), 'all late': all(6000), 'all late + the boss': all(15600), 'every sound missing': { mp3: 'missing' }, 'every sound late': { mp3: 2000 }, 'the next sky late': { blackhole: 2400 }, 'every other sky missing': { blackhole: 'missing', city: 'missing', frozen: 'missing', storm: 'missing', day: 'missing', warp: 'missing' },
 };
 const names = Object.keys(CASES).filter(n => !only.length || only.includes(n)); let bad = 0; const ok = (v, t) => { console.log(`${v ? '  ✓' : '  ✗ RED'} ${t}`); if (!v) bad++; };
 // (a browser a lane: a second tab counts as hidden now and then, and a hidden page draws nothing)
@@ -24,12 +24,12 @@ async function one(name, b) {
     const real = window.fetch.bind(window), held = window.__held = []; window.__tick = 0; window.__free = t => { window.__tick = t; for (let i = held.length - 1; i >= 0; i--) if (held[i].at <= t) held.splice(i, 1)[0].go(); };
     window.fetch = (u, o) => { const s = String((u && u.url) || u), n = /\/assets\/botblitz\/.*\/([\w-]+)\.(\w+)/.exec(s), k = n && (n[1] in f ? f[n[1]] : f[n[2]]); if (k == null || k === undefined) return real(u, o); if (k === 'missing') return Promise.reject(new TypeError('no such file')); if (k === 'broken') return Promise.resolve(new Response('these are words, not a file')); return (window.__tick >= k ? Promise.resolve() : new Promise(go => held.push({ at: k, go }))).then(() => real(u, o)); };
   }, fate);
-  await p.goto(`${BASE}/botblitz-lab.html?seed=late-0&auto=1&panel=0`, { waitUntil: 'domcontentloaded' });
+  await p.goto(`${BASE}/botblitz-lab.html?seed=late-13&auto=1&panel=0`, { waitUntil: 'domcontentloaded' });
   // (a held file never holds the picture for ever: this lab run is a test of what comes AFTER the first frame)
   await p.waitForFunction('window.__bb && window.__bb.arrivals && document.querySelector(".bb-load")', { timeout: 30000 }).catch(() => {});
   const held = Object.values(fate).some(v => typeof v === 'number'); if (held) await p.evaluate(() => { window.__bb.arrivals.short = () => 0; });
   await p.waitForFunction('document.body.dataset.ready === "1"', { timeout: 40000 }); await p.evaluate(() => { window.__bb.hold(true); });
-  const shots = OUT && !only.includes('noshots') ? [1900, 3400, 4500, 5200, 14900] : [];
+  const shots = OUT && !only.includes('noshots') ? [1900, 3400, 4500, 5200, 15800] : [];
   const r = await p.evaluate(async (N, at) => {
     const s = window.__bb, prog0 = s.view.programs(), marks = {}; let more = 0, seen = {};
     while (s.run().t < N && s.state() !== 'over') {
@@ -52,9 +52,9 @@ const rest = names.filter(n => n !== 'whole'); const LANES = 3;
 await Promise.all(Array.from({ length: LANES }, async () => {
   const b = await open();
   while (rest.length) {
-    const n = rest.shift(), r = await one(n, b).catch(e => ({ state: `stopped: ${e.message}`, errs: [], late: [], here: [], failed: [], fate: CASES[n] })), models = GLB.filter(m => m in r.fate && !(m === 'boss' && r.fate[m] < 14400)); const held = Object.values(r.fate).some(v => typeof v === 'number'), first = Object.keys(r.fate)[0], any = first === 'mp3';   // (he comes at 4:01: a file that lands before is not late · they come one after another: who stands behind a held one waits with him)
+    const n = rest.shift(), r = await one(n, b).catch(e => ({ state: `stopped: ${e.message}`, errs: [], late: [], here: [], failed: [], fate: CASES[n] })), models = GLB.filter(m => m in r.fate && !(m === 'boss' && r.fate[m] < 15290)); const held = Object.values(r.fate).some(v => typeof v === 'number'), first = Object.keys(r.fate)[0], any = first === 'mp3';   // (he comes at 4:15 since RULES 15 (THE HORDE): a file that lands before is not late · they come one after another: who stands behind a held one waits with him)
     ok(r.state === whole.state, `${n}: the same run ${r.state === whole.state ? '' : r.state}`); ok(!r.errs.length && r.gl === 0, `${n}: no error ${r.errs[0] || ''}`); ok(!r.more, `${n}: no program after the first frame ${r.more ? `${r.prog0} → ${r.more}` : ''}`);
-    ok(models.every(m => r.late.includes(m)) && r.late.every(m => models.includes(m) || (held && (any || GLB.indexOf(m) > GLB.indexOf(first)))), `${n}: the note names ${models.join(' ') || 'nobody'} (${r.note || '–'})`); if (Object.values(r.fate).some(v => typeof v === 'number')) { ok(r.here.length === 5, `${n}: they came after all`); if (r.fate.boss > 14400) ok(!r.mid, `${n}: THE BOSS's picture never changes in his fight`); } else if (models.length) ok(models.every(m => !r.here.includes(m)), `${n}: they never came`);
+    ok(models.every(m => r.late.includes(m)) && r.late.every(m => models.includes(m) || (held && (any || GLB.indexOf(m) > GLB.indexOf(first)))), `${n}: the note names ${models.join(' ') || 'nobody'} (${r.note || '–'})`); if (Object.values(r.fate).some(v => typeof v === 'number')) { ok(r.here.length === 5, `${n}: they came after all`); if (r.fate.boss > 15290) ok(!r.mid, `${n}: THE BOSS's picture never changes in his fight`); } else if (models.length) ok(models.every(m => !r.here.includes(m)), `${n}: they never came`);
   }
   await b.close();
 }));

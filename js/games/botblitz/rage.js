@@ -34,12 +34,13 @@ function paint(P) {
   // (the glint: a slanted bar of light)
   const s = n.createLinearGradient(0, 0, SHINE, 0); s.addColorStop(0, 'rgba(255, 255, 255, 0)'); s.addColorStop(0.5, 'rgba(255, 255, 255, 0.95)'); s.addColorStop(1, 'rgba(255, 255, 255, 0)'); n.fillStyle = s; n.fillRect(0, 0, SHINE, SIDE);
   for (const v of P.stars) { const z = pen(v, STAR), m = STAR / 2; if (!z) continue; for (const [d, e, o] of [[m, 3.4, '#a85c00'], [m - 1.6, 2.2, '#ffffff']]) { z.fillStyle = o; z.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, u = i & 1 ? e : d; z[i ? 'lineTo' : 'moveTo'](m + u * Math.sin(a), m - u * Math.cos(a)); } z.closePath(); z.fill(); } }
-  drawGun(g, half(GUN.len), half(GUN.len), GUN.len, GUN.tilt); drawGun(f, half(BIG), half(BIG), BIG, GUN.tilt);
+  // (a gun of its own for the right side: a picture mirrored by css cost two frames the first time)
+  drawGun(g, half(GUN.len), half(GUN.len), GUN.len, GUN.tilt); drawGun(f, half(BIG), half(BIG), BIG, GUN.tilt); for (const [v, n] of [[P.gunR, GUN.len], [P.flyR, BIG]]) { const z = pen(v, 2 * half(n)); if (z) { z.translate(2 * half(n), 0); z.scale(-1, 1); drawGun(z, half(n), half(n), n, GUN.tilt); } }
 }
 
 export function createRage(side = null) {
-  const pic = c => h(`canvas.${c}`, { width: 1, height: 1 }), P = { light: pic('bb-rage-l'), slab: pic('bb-rage-s'), white: pic('bb-rage-w'), tap: pic('bb-rage-t'), shine: pic('bb-rage-n'), gun: pic('bb-rage-g'), fly: pic('bb-rage-b'), stars: [pic('bb-rage-x'), pic('bb-rage-x.is-b')] }, fly = h('span.bb-rage-f', P.fly);
-  const el = h('button.bb-rage', { type: 'button', tabindex: '-1', 'aria-label': 'Rampage', 'aria-hidden': 'true' }, h('span.bb-rage-in', P.light, h('span.bb-rage-p', P.slab, h('span.bb-rage-m', P.gun, h('span.bb-rage-c', P.shine), ...P.stars), P.white)), P.tap, fly);
+  const pic = c => h(`canvas.${c}`, { width: 1, height: 1 }), P = { light: pic('bb-rage-l'), slab: pic('bb-rage-s'), white: pic('bb-rage-w'), tap: pic('bb-rage-t'), shine: pic('bb-rage-n'), gun: pic('bb-rage-g'), gunR: pic('bb-rage-g.is-right'), fly: pic('bb-rage-b'), flyR: pic('bb-rage-b.is-right'), stars: [pic('bb-rage-x'), pic('bb-rage-x.is-b')] }, fly = h('span.bb-rage-f', P.fly, P.flyR);
+  const el = h('button.bb-rage', { type: 'button', tabindex: '-1', 'aria-label': 'Rampage', 'aria-hidden': 'true' }, h('span.bb-rage-in', P.light, h('span.bb-rage-p', P.slab, h('span.bb-rage-m', P.gun, P.gunR, h('span.bb-rage-c', P.shine), ...P.stars), P.white)), P.tap, fly);
   for (const [n, v] of [['--gx', GUN.x], ['--gy', GUN.y], ['--gh', half(GUN.len)], ['--bh', half(BIG)], ['--bk', (GUN.len / BIG).toFixed(4)]]) el.style.setProperty(n, n === '--bk' ? v : `${v}px`);
   paint(P); if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 15px "Chakra Petch"'), document.fonts.load('900 18px "Orbitron"')]).then(() => paint(P), () => { /* (its own letters never came: the phone's) */ });
   let shows = OFF, since = Infinity, deaf = DEAF_MS, goT = 0, flyT = 0, held = false, tip = false, at = -1; const box = { w: 390, x: 0, y: 0 };
