@@ -94,24 +94,25 @@ export function* seatNames({ g, list, placed, bounds, shut = [], plated = false,
   for (const n of L) { yield; const mine = g.sums([g.cells(n.key, false)]), others = near(n); yield; const s = onOwn(g, mine, others, n, sizes(n), free); if (s) seat(n, s.size, s.x, s.y, true); else rest.push({ ...n, all: mine.all }); }
   if (!rest.length) return out; const land = g.land(); rest.sort((a, b) => a.all - b.all);      // (the smallest state first: it has the fewest places near it)
   for (const n of rest) {
-    yield; const own = g.sums([g.cells(n.key, true)]); yield; const others = near(n); yield; if (!own.all) continue;
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const c of g.cells(n.key, true)) { const [x, y] = g.middle(c); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const mid = [(x0 + x1) / 2, (y0 + y1) / 2]; let best = null;
-    for (const [over, to] of PASSES) {
-      const reach = to || sea;
-      for (const s of over === 'sea' || reach > 18 ? sizes(n) : sizes(n).slice(0, 1)) {
-        const { w, hh } = s, area = w * hh / CELL / CELL, step = reach > 18 ? 4 : 2; let rows = 0; best = null;
-        for (let y = y0 - hh / 2 - reach; y <= y1 + hh / 2 + reach; y += step) {
-          if (++rows % 12 === 0) yield; for (let x = x0 - w / 2 - reach; x <= x1 + w / 2 + reach; x += step + 1) {
-            const a = x - w / 2, b = y - hh / 2, c = x + w / 2, d = y + hh / 2; if (Math.min(c, x1) - Math.max(a, x0) < Math.min(w, x1 - x0) * 0.4 && Math.min(d, y1) - Math.max(b, y0) < Math.min(hh, y1 - y0) * 0.4) continue;      // (over it, under it or beside it, never off a corner)
-            if (!free(a, b, c, d) || g.count(others, a - 1, b - 1, c + 1, d + 1)) continue; const hides = g.count(own, a, b, c, d); if (hides > area * 0.06) continue; const dry = g.count(land, a, b, c, d) - hides; if (over === 'sea' && dry > 0) continue; if (!g.count(own, a - reach, b - reach, c + reach, d + reach)) continue;
-            // (as near as it can, over or under its middle rather than at a corner, and nearer to its own state than to another one that stands there)
-            const gap = g.count(own, a - 3, b - 3, c + 3, d + 3) ? 0 : g.count(own, a - 8, b - 8, c + 8, d + 8) ? 5 : 14, theirs = g.count(others, a - 6, b - 6, c + 6, d + 6) ? 14 : 0, cost = gap + theirs + Math.max(0, dry) / area * 6 + hides / area * 60 + Math.hypot(x - mid[0], (y - mid[1]) * 1.3) * 0.35; if (!best || cost < best.cost) best = { x, y, cost };
-          }
+    yield; n.own = g.sums([g.cells(n.key, true)]); yield; n.others = near(n); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const c of g.cells(n.key, true)) { const [x, y] = g.middle(c); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } n.box = [x0, y0, x1, y1];
+  }
+  // (reach by reach, not name by name: who can stand right beside its state does so before anybody looks further away, or Virginia's place goes to West Virginia)
+  for (const [over, to] of PASSES) for (const n of rest) {
+    if (out.has(n.key) || !n.own.all) continue; const reach = to || sea, { own, others } = n, [x0, y0, x1, y1] = n.box, mid = [(x0 + x1) / 2, (y0 + y1) / 2]; let best = null; yield;
+    for (const s of over === 'sea' || reach > 18 ? sizes(n) : sizes(n).slice(0, 1)) {
+      const { w, hh } = s, area = w * hh / CELL / CELL, step = reach > 18 ? 4 : 2; let rows = 0; const small = (n.px - s.px) * 4; if (over !== 'sea') best = null;      // (over water a smaller name nearer by beats a big one further off)
+      for (let y = y0 - hh / 2 - reach; y <= y1 + hh / 2 + reach; y += step) {
+        if (++rows % 12 === 0) yield; for (let x = x0 - w / 2 - reach; x <= x1 + w / 2 + reach; x += step + 1) {
+          const a = x - w / 2, b = y - hh / 2, c = x + w / 2, d = y + hh / 2; if (Math.min(c, x1) - Math.max(a, x0) < Math.min(w, x1 - x0) * 0.4 && Math.min(d, y1) - Math.max(b, y0) < Math.min(hh, y1 - y0) * 0.4) continue;      // (over it, under it or beside it, never off a corner)
+          if (!free(a, b, c, d) || g.count(others, a - 1, b - 1, c + 1, d + 1)) continue; const hides = g.count(own, a, b, c, d); if (hides > area * 0.06) continue; const dry = g.count(land, a, b, c, d) - hides; if (over === 'sea' && (dry > 0 || a > x1 + 14 || c < x0 - 14)) continue;      // (like a caption: far over or under it, never far beside it)
+          if (!g.count(own, a - reach, b - reach, c + reach, d + reach) || reach < 40 && g.count(others, a - 5, b - 5, c + 5, d + 5) && !g.count(own, a - 5, b - 5, c + 5, d + 5)) continue;      // (right at another placed state and not at its own: that place is the other one's, as long as there is any choice)
+          // (as near as it can, over or under its middle rather than at a corner, and nearer to its own state than to another one that stands there)
+          const gap = g.count(own, a - 3, b - 3, c + 3, d + 3) ? 0 : g.count(own, a - 8, b - 8, c + 8, d + 8) ? 5 : 14, theirs = g.count(others, a - 6, b - 6, c + 6, d + 6) ? 14 : 0, cost = small + gap + theirs + Math.max(0, dry) / area * 6 + hides / area * 60 + Math.hypot(x - mid[0], (y - mid[1]) * 1.3) * 0.35; if (!best || cost < best.cost) best = { x, y, cost, s };
         }
-        if (best) { seat(n, s, best.x, best.y, false); break; }
       }
-      if (best) break;
+      if (best && over !== 'sea') break;
     }
+    if (best) seat(n, best.s, best.x, best.y, false);
   }
   return out;
 }
