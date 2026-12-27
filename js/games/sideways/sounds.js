@@ -221,7 +221,7 @@ export const nearHorn = (kind, sinceHorn) => (sinceHorn < NEAR_HORN.gap ? '' : k
 
 // ---- THE DISTRICTS (Dec 16 — docs/sideways.md "THE DISTRICTS"): THE STORM's rain (a loop) + its thunder · THE TUNNEL's echo. LATE SOUNDS —
 // never among the sounds decoded before the first drive (most runs never hear them): fetched + decoded behind the run once it reaches THE
-// SNOW (sfx.js#fetchLate). `?rain=b` · `?thunder=b` = the backups (the lab + the test page). The game works silent.
+// FOG (sfx.js#fetchLate). `?rain=b` · `?thunder=b` = the backups (the lab + the test page). The game works silent.
 const late = (id, file, pri) => Object.freeze({ id, dir: 'sw', file, pri, data: DISTRICT_SOUND[file] || null, late: true });
 export const LATE = Object.freeze([late('rain', 'rain-loop', 0), late('rain-b', 'rain-loop-b', 0), late('thunder', 'thunder', 3), late('thunder-b', 'thunder-b', 3)]);
 /** THE STORM's levels: the rain WELL UNDER THE ENGINE (the file −14.1 dB → −30 dB; the engine's bed sits at −25.5 … −22.5), in / out over

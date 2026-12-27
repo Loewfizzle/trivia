@@ -5,22 +5,22 @@
 //   THE FAIRNESS RULE: the road, the cars, the barrier + the lane markings keep their colours + readability in EVERY zone — and FOG +
 //   SNOW NEVER HIDE TRAFFIC.
 
-/** five stages a zone (~10 corners a stage): CLEAR 1–5 (DOWNTOWN as ever) · NEON FOG 6–10 · SNOW 11–15 · THE STORM 16–20 · THE TUNNEL
- *  CITY 21+ (THE FINAL ZONE: no loop back). `id` = the switch's word · `name` = THE MOMENT's (big, on the bridge) · `short` = the bragging
+/** THE ZONES (U1, Dec 27 — SOONER), as the player counts stages: CLEAR 1–2 (DOWNTOWN as ever) · NEON FOG 3–4 · SNOW 5–7 · THE STORM 8–15 ·
+ *  THE TUNNEL CITY 16+ (THE FINAL ZONE: no loop back). ONE table: every other file reads it (never a stage number of its own). `id` = the switch's word · `name` = THE MOMENT's (big, on the bridge) · `short` = the bragging
  *  line's words ("REACHED THE SNOW") · `from` = its first stage, counted from 0 */
 export const DISTRICTS = Object.freeze([
   Object.freeze({ id: 'clear', name: 'DOWNTOWN', short: 'DOWNTOWN', from: 0 }),
-  Object.freeze({ id: 'fog', name: 'NEON FOG', short: 'THE NEON FOG', from: 5 }),
-  Object.freeze({ id: 'snow', name: 'SNOW', short: 'THE SNOW', from: 10 }),
-  Object.freeze({ id: 'storm', name: 'THE STORM', short: 'THE STORM', from: 15 }),
-  Object.freeze({ id: 'tunnel', name: 'THE TUNNEL CITY', short: 'THE TUNNEL CITY', from: 20 }),
+  Object.freeze({ id: 'fog', name: 'NEON FOG', short: 'THE NEON FOG', from: 2 }),
+  Object.freeze({ id: 'snow', name: 'SNOW', short: 'THE SNOW', from: 4 }),
+  Object.freeze({ id: 'storm', name: 'THE STORM', short: 'THE STORM', from: 7 }),
+  Object.freeze({ id: 'tunnel', name: 'THE TUNNEL CITY', short: 'THE TUNNEL CITY', from: 15 }),
 ]);
-export const CLEAR = 0, FOG = 1, SNOW = 2, STORM = 3, TUNNEL = 4, PER_DISTRICT = 5;
+export const CLEAR = 0, FOG = 1, SNOW = 2, STORM = 3, TUNNEL = 4, TUNNEL_FROM = DISTRICTS[4].from;
 /** THE DISTRICTS' words (Dec 16) still open their bands: every link the owner was given keeps working */
 export const ALIASES = Object.freeze({ downtown: 'clear', docks: 'fog', desert: 'snow' });
 const whole = n => { const v = Math.floor(Number(n)); return v > 0 ? v : 0; };
 /** the zone of a stage (0 = the first stage) → 0 … 4 */
-export const districtOf = stage => { const d = Math.floor(whole(stage) / PER_DISTRICT); return d > TUNNEL ? TUNNEL : d; };
+export const districtOf = stage => { const s = whole(stage); let d = TUNNEL; while (d > 0 && s < DISTRICTS[d].from) d--; return d; };
 /** the lab switch `?district=clear|fog|snow|storm|tunnel` (+ the old words) → the stage a run starts in (−1: not a zone's word; clear = 0) */
 export const districtFrom = word => { const w = typeof word === 'string' && Object.prototype.hasOwnProperty.call(ALIASES, word) ? ALIASES[word] : word, d = DISTRICTS.find(x => x.id === w); return d ? d.from : -1; };
 /** the stage a GEAR UP entered is a zone's FIRST (THE MOMENT: its name on the bridge) → the zone, or 0 (none: CLEAR is never announced) */
@@ -32,16 +32,13 @@ export const reachedShort = stage => { const d = districtOf(stage); return d > 0
 /** the share's ONE stat line: its parts joined — the run's own stat first, the zone, NEW BEST last (card.js shrinks it to fit: never a second line) */
 export const statLine = (stat, stage, isNew = false) => [stat, reachedShort(stage), isNew ? 'NEW BEST' : ''].filter(Boolean).join(' · ');
 
-// ---- THE DAILY's REACHED (look only — the server's own CORNERS of a try, never a new field): rule set v12 lays a fixed number of corners a
-// stage (tuning.js#STAGES — the unit test sums them), so a try that finished every corner before a zone has reached it: 44 · 97 · 153 · 213.
-export const ZONE_CORNERS = Object.freeze([0, 44, 97, 153, 213]);
-/** the zone a try of `c` corners reached → 0 … 4 */
-export const zoneOfCorners = c => { const n = whole(c); let z = 0; while (z < TUNNEL && n >= ZONE_CORNERS[z + 1]) z++; return z; };
-/** the daily end card's line ("REACHED THE SNOW" — '' in CLEAR) · the daily share's words for it */
-export const reachedByCorners = c => { const z = zoneOfCorners(c); return z > 0 ? `REACHED ${DISTRICTS[z].short}` : ''; };
-export const shortByCorners = c => { const z = zoneOfCorners(c); return z > 0 ? DISTRICTS[z].short : ''; };
+// ---- THE ROAD CORNER a zone begins at (look only): the rules lay a fixed number of corners a
+// stage (tuning.js#STAGES — the unit test sums them), so a run that finished every ROAD corner before a zone has reached it (a score = road corners + gems: never the measure of a zone).
+export const ZONE_CORNERS = Object.freeze([0, 16, 34, 64, 153]);
+/** the zone a run of `road` ROAD corners reached → 0 … 4 */
+export const zoneOfCorners = road => { const n = whole(road); let z = 0; while (z < TUNNEL && n >= ZONE_CORNERS[z + 1]) z++; return z; };
 
-// ---- THE TUNNEL CITY's light: a colour pair a stage past 21 (its strips + rings; the walls take the first) — never the same twice running.
+// ---- THE TUNNEL CITY's light: a colour pair a stage from its first (its strips + rings; the walls take the first) — never the same twice running.
 // NIGHT = neon · DAY = white-gold tunnel lights, their accent the stage's (soft).
 export const TUNNEL_LIGHTS = Object.freeze([
   Object.freeze({ a: 0x2fe9ff, b: 0xff3fc0 }),   // cyan · pink

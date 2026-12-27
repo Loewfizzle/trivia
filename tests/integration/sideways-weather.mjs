@@ -19,6 +19,7 @@ import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DISTRICTS as ZONE_TABLE } from '../../js/games/sideways/districts.js';
 
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
 const argv = process.argv.slice(2), OUT = argv.slice(1).find(a => !a.startsWith('--')) || null;
@@ -40,7 +41,9 @@ const ok = (c, what) => { checks++; console.log(c ? 'OK  ' : 'FAIL', what); if (
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const waitFor = async (p, js, ms = 40000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await p.evaluate(js)) return true; } catch { /* loading */ } await sleep(40); } return false; };
 const READY = "!!window.__sw && !!window.__sw.view && window.__sw.state() !== 'load' && window.__sw.view.meter.calls > 0";
-const DISTRICTS = ['clear', 'fog', 'snow', 'storm', 'tunnel'], FROM = { clear: 0, fog: 5, snow: 10, storm: 15, tunnel: 20 };
+const DISTRICTS = ['clear', 'fog', 'snow', 'storm', 'tunnel'], FROM = Object.fromEntries(ZONE_TABLE.map(z => [z.id, z.from]));   // (THE ONE TABLE — never a stage number of its own here)
+/** a zone's last stage, its densest road (the tunnel: stage 26, the traffic's floor) */
+const LAST = { clear: FROM.fog - 1, fog: FROM.snow - 1, snow: FROM.storm - 1, storm: FROM.tunnel - 1, tunnel: 25 };
 const ZONES = arg('zones', '').split(',').filter(Boolean), LOOKS = arg('looks', 'night,day').split(',').filter(Boolean);
 /** a TIGHT TURN is on screen: chevron signs stand along the road just ahead of the car (the course's own `pt`) */
 const TURN = '(() => { const s = window.__sw, C = s.R.course, k = s.R.car.idx; let n = 0; for (let i = -10; i < 70; i++) if (C.pt[(k + i) & 4095]) n++; return n >= 3; })()';
@@ -71,9 +74,9 @@ if (want('play')) {
   // /sideways-play?district=tunnel STARTS IN THE TUNNEL CITY (until Dec 17 the page dropped the key: every such link was a plain run)
   const PREADY = "!!window.__swPlay && !!window.__swPlay.view && window.__swPlay.state() !== 'load' && window.__swPlay.view.meter.calls > 0";
   const pinfo = p => p.evaluate(() => { const s = window.__swPlay, v = s.view; return { state: s.state(), stage: s.D[9], from: s.R.course.T.from, d: v.districtInfo() }; });
-  for (const [q, from, zone, name] of [['district=tunnel&look=night&seed=7', 20, 4, 'THE TUNNEL CITY'], ['district=tunnel&look=day&seed=7', 20, 4, 'THE TUNNEL CITY (day)'], ['district=storm&seed=7&rain=b&thunder=b', 15, 3, 'THE STORM (the backup takes)'],
-    ['district=fog&seed=7', 5, 1, 'NEON FOG'], ['district=snow&seed=7', 10, 2, 'SNOW'], ['district=docks&seed=7', 5, 1, 'the old word docks = NEON FOG'], ['district=desert&seed=7', 10, 2, 'the old word desert = SNOW'],
-    ['from=3&seed=7', 3, 0, 'from=3 (the jumps)'], ['seed=7', 0, 0, 'a plain link']]) {
+  for (const [q, from, zone, name] of [['district=tunnel&look=night&seed=7', FROM.tunnel, 4, 'THE TUNNEL CITY'], ['district=tunnel&look=day&seed=7', FROM.tunnel, 4, 'THE TUNNEL CITY (day)'], ['district=storm&seed=7&rain=b&thunder=b', FROM.storm, 3, 'THE STORM (the backup takes)'],
+    ['district=fog&seed=7', FROM.fog, 1, 'NEON FOG'], ['district=snow&seed=7', FROM.snow, 2, 'SNOW'], ['district=docks&seed=7', FROM.fog, 1, 'the old word docks = NEON FOG'], ['district=desert&seed=7', FROM.snow, 2, 'the old word desert = SNOW'],
+    ['from=3&seed=7', 3, 1, 'from=3 (the jumps — in NEON FOG since U1)'], ['seed=7', 0, 0, 'a plain link']]) {
     const t = await open(q, { page: 'sideways-play' });
     ok(await waitFor(t.p, PREADY), `PLAY ?${q}: the test page is up`);
     const s = await pinfo(t.p);
@@ -181,7 +184,7 @@ if (want('fair')) {
   }, which, pts || null);
   for (const look of ['night', 'day']) {
     // ---- NEON FOG: the mist over the road band + on the cars (a run deep in the fog's densest stage: traffic about)
-    let t = await open(`seed=7&look=${look}&bot=ace&from=9`, { dpr: 2 });
+    let t = await open(`seed=7&look=${look}&bot=ace&from=${LAST.fog}`, { dpr: 2 });
     ok(await waitFor(t.p, READY), `FAIR fog ${look}: the lab is up`); await tap(t);
     await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 240", 30000);
     const road = [], cars = [], odd = [];
@@ -193,7 +196,7 @@ if (want('fair')) {
     ok(cars.length >= 4 && carTop <= 1, `FAIR fog ${look}: on a CAR's own pixels the mist changes NOTHING — ${carTop.toFixed(1)} of 255 over ${cars.length} cars (they cut through it: the stencil)${odd.length ? ` · ${odd.length} whose very middle is not its body (a semi's hitch: id · m ahead · the mist there — ${odd.slice(0, 3).map(o => o.join(' · ')).join(' | ')})` : ''}`);
     noErrors(t, `FAIR fog ${look}`); await t.close();
     // ---- SNOW: the flakes over the lane ahead against the rest of the screen
-    t = await open(`seed=7&look=${look}&bot=ace&from=12`, { dpr: 2 });
+    t = await open(`seed=7&look=${look}&bot=ace&from=${LAST.snow}`, { dpr: 2 });
     ok(await waitFor(t.p, READY), `FAIR snow ${look}: the lab is up`); await tap(t);
     await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 240", 30000);
     // (the flakes are drawn RED for this reading — a white flake over the white snowfield changes no pixel: the first take counted too
@@ -215,7 +218,7 @@ if (want('fair')) {
 if (want('moment')) {
   // THE MOMENT: the GEAR UP that enters NEON FOG — the name in GEAR UP's place (the GL HUD's own record), the crossfade, the fog's own level
   for (const look of ['night', 'day']) {
-    const t = await open(`seed=7&look=${look}&bot=ace&from=4`);
+    const t = await open(`seed=7&look=${look}&bot=ace&from=${FROM.fog - 1}`);
     ok(await waitFor(t.p, READY), `MOMENT ${look}: the lab is up (a run a stage before NEON FOG)`); await tap(t);
     ok(await waitFor(t.p, 'window.__sw.R.car.stage >= 1', 90000), `MOMENT ${look}: the ghost reaches the bridge's shift line`);
     await sleep(300);
@@ -235,7 +238,7 @@ if (want('moment')) {
 if (want('tunnel')) {
   // THE TUNNEL CITY: the entrance (the storm's last bridge → THE PORTAL → inside), the walls + rings, a WINDOW, the strips' breath — live
   for (const look of ['night', 'day']) {
-    const t = await open(`seed=7&look=${look}&bot=ace&from=19`);
+    const t = await open(`seed=7&look=${look}&bot=ace&from=${FROM.tunnel - 1}`);
     ok(await waitFor(t.p, READY), `TUNNEL ${look}: the lab is up (the storm's last stage)`); await tap(t);
     ok(await waitFor(t.p, 'window.__sw.R.car.stage >= 1', 90000), `TUNNEL ${look}: the ghost reaches the entrance bridge's shift line`);
     let s = await info(t.p);
@@ -267,7 +270,7 @@ if (want('tunnel')) {
 }
 
 if (want('sound')) {
-  // THE STORM's SOUND + THE TUNNEL ECHO: the late sounds are asked for from THE SNOW on (never in CLEAR · NEON FOG), the rain loops under the
+  // THE STORM's SOUND + THE TUNNEL ECHO: the late sounds are asked for from THE FOG on (never in CLEAR; heard in THE STORM alone), the rain loops under the
   // engine, a thunder follows a bolt, the echo's send comes up inside the tunnel — and the game runs on with none of it
   for (const [dist, more] of [['clear', ''], ['fog', ''], ['storm', ''], ['storm', 'rain=b&thunder=b'], ['tunnel', '']]) {
     const t = await open(qOf(dist, 'night', more)), reqs = [];
@@ -277,7 +280,8 @@ if (want('sound')) {
     const want2 = dist === 'storm' ? "window.__sw.snd.state().rain > 0.05 && window.__sw.snd.state().thunders >= 1" : dist === 'tunnel' ? 'window.__sw.snd.state().echo > 0.5' : 'window.__sw.R.car.t > 400';
     const got = await waitFor(t.p, want2, 40000), st = await t.p.evaluate(() => { const s = window.__sw.snd.state(); return { rain: s.rain, rains: s.rains, thunders: s.thunders, echo: s.echo, late: s.late, loops: s.loops, unlocked: s.unlocked, d: window.__sw.view.districtInfo() }; });
     const files = reqs.filter(u => /rain-loop|thunder/.test(u)).map(u => u.split('/').pop().split('?')[0]).sort().join(' ');
-    if (dist === 'clear' || dist === 'fog') ok(!st.late && files === '' && st.rain === 0 && st.echo === 0, `SOUND ${dist}: nothing of the storm is fetched or played${dist === 'fog' ? ' — fog + snow are quiet' : ''} (${files || 'no file'}; late ${st.late})`);
+    if (dist === 'clear') ok(!st.late && files === '' && st.rain === 0 && st.echo === 0, `SOUND clear: nothing of the storm is fetched or played (${files || 'no file'}; late ${st.late})`);
+    if (dist === 'fog') ok(st.late && files === 'rain-loop.mp3 thunder.mp3' && st.rain === 0 && st.rains === 0 && st.thunders === 0 && st.echo === 0, `SOUND fog: the storm's two files are fetched behind the run, five stages before it (${files}) — and nothing of it is heard: fog + snow are quiet`);
     if (dist === 'storm') {
       ok(got && st.unlocked && st.rain > 0.05 && st.rain < 0.2 && st.thunders >= 1, `SOUND storm${more ? ' (?rain=b&thunder=b)' : ''}: the rain loops at ${st.rain.toFixed(2)} (well under the engine), ${st.thunders} thunder(s) after ${st.d.thunders} bolt(s)`);
       ok(files === (more ? 'rain-loop-b.mp3 thunder-b.mp3' : 'rain-loop.mp3 thunder.mp3'), `SOUND storm${more ? ' (the backups)' : ''}: its two files, fetched behind the run — ${files}`);
@@ -315,7 +319,7 @@ if (want('lights')) {
     return { line, lit };
   }, which);
   for (const [w, h] of SIZES) for (const look of ['night', 'day']) {
-    const t = await open(`seed=11&look=${look}&bot=ace&chaseon=1&from=6`, { w, h, dpr: 3 });
+    const t = await open(`seed=11&look=${look}&bot=ace&chaseon=1&from=${LAST.fog}`, { w, h, dpr: 3 });
     ok(await waitFor(t.p, READY), `LIGHTS ${look} ${w}: the lab is up`);
     await tap(t);
     ok(await waitFor(t.p, "window.__sw.view.chaseState().a > 0.95 && window.__sw.view.chaseState().bar > 0.5 && window.__sw.R.car.bridge === 0", 60000), `LIGHTS ${look} ${w}: a cop chases (pinned: ?chaseon=1)`);
@@ -389,7 +393,7 @@ if (want('speed') || ONLY.includes('change')) {   // (`--only=change`: the zone 
   // THE GATE: a MEASURED 60 fps in EVERY district, both looks, at every quality tier, 1× + 4× CPU — NUCLEAR's look pinned, a cop chase pinned
   // on, each district on ITS OWN densest road (its last stage; THE TUNNEL CITY: stage 26 — the traffic's floor), the canvas a 3× phone's.
   // A long frame = over 20 ms; DOWNTOWN's row is the baseline every district is held to (the line: its share of long frames + 1 point).
-  const LAST = { clear: 4, fog: 9, snow: 14, storm: 19, tunnel: 25 }, TIERS = arg('tiers', '2,1,0').split(',').map(Number), RATES = arg('cpu', '1,4').split(',').map(Number), rows = [];
+  const TIERS = arg('tiers', '2,1,0').split(',').map(Number), RATES = arg('cpu', '1,4').split(',').map(Number), rows = [];
   const measure = (t, secs) => t.p.evaluate(secs2 => new Promise(res => {
     const s = window.__sw, gaps = [], t0 = performance.now();
     let last = 0, calls = 0, skip = 40, restarts = 0, gd = 0, sm = 0;
@@ -448,6 +452,7 @@ if (want('speed') || ONLY.includes('change')) {   // (`--only=change`: the zone 
     }));
     console.log(`     CHANGE → ${dist.padEnd(7)} ${look.padEnd(5)} (4× CPU): the longest frame round the GEAR UP ${r.worst.toFixed(1)} ms · over 20 ms ${r.late} of ${r.n}${dist === 'tunnel' ? ` · inside ${r.d.inside.toFixed(2)}, the portal at sample ${r.d.tunnelAt}` : ''}`);
     ok(r.gear && r.worst < 50, `CHANGE → ${dist} ${look}: no big frame at the district change — the longest ${r.worst.toFixed(1)} ms (3 frames = 50 ms the line; ${r.late} of ${r.n} over 20 ms at 4× CPU)`);
+    ok(r.gear && r.late === 0, `CHANGE → ${dist} ${look}: no frame over 20 ms from a second before the GEAR UP to six after it, at 4× CPU (${r.late} of ${r.n})`);
     noErrors(t, `CHANGE ${dist} ${look}`);
     await t.close();
   }

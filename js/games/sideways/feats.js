@@ -6,8 +6,8 @@
 // FEAT_WORDS: never the rules' tables through it).
 
 /** goldrush = 8+ GOLD GEMS in one run · shakedown = 2+ cops WRECKED in one run (THE SHAKE) · endofline = reached THE TUNNEL CITY (road
- *  stage 20, shown as stage 21 — districts.js TUNNEL's `from`) */
-export const FEATS = Object.freeze({ goldrush: 8, shakedown: 2, endofline: 20 });
+ *  stage 15 from 0, shown as stage 16 — districts.js#TUNNEL_FROM, held to it by tests/sideways-cards.test.mjs) */
+export const FEATS = Object.freeze({ goldrush: 8, shakedown: 2, endofline: 15 });
 export const FEAT_WORDS = Object.freeze(Object.keys(FEATS));
 /** the judge's answer → 'goldrush shakedown endofline' ('' = none) */
 export function featsOf(v) {

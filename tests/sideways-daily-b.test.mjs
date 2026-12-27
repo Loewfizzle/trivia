@@ -63,7 +63,8 @@ test('THE END CARD\'s words: ONE stat line (PERFECT · cops escaped) · YOUR BES
 test('THE SHARE: the corners big + ONE stat line from the server\'s kept try — "14 PERFECT · 2 COPS ESCAPED" · BUSTED in the cops\' place; never the course, never the seed', () => {
   const I = SWS.swInputs({ c: [63, 88, 41], p: [14, 21, 9], e: [2, 1, 0], w: ['cop', 'car', 'out'], b: 1, nb: 0, day: 'd20261214', seed: 'dSECRET', ev: [1, 2, 3] });
   assert.deepEqual(Object.keys(I).sort(), ['b', 'c', 'day', 'e', 'g', 'nb', 'p', 'w'], 'v13: + g (each try’s stage — its zone) · the only keys — a seed / a log dropped');
-  // (THE WEATHER ZONES, Dec 17: the zone the kept try reached rides in the one line — 88 corners = NEON FOG, from 44)
+  // (THE WEATHER ZONES: the zone the kept try reached rides in the one line — by its STAGE, never its corners: they hold its gems)
+  I.g = [null, 3, null];
   assert.deepEqual(SWS.fiveLine({ inputs: I }), { big: '88 CORNERS', stat: '21 PERFECT · THE NEON FOG · 1 COP ESCAPED' });
   assert.equal(SWS.shareLine(I), 'SIDEWAYS · 88 CORNERS · 21 PERFECT · THE NEON FOG · 1 COP ESCAPED · neonspeakeasy.com');
   assert.deepEqual(SWS.fiveLine({ inputs: SWS.swInputs({ c: [30], p: [4], e: [0], w: ['out'], b: 0 }) }), { big: '30 CORNERS', stat: '4 PERFECT' }, 'nothing in CLEAR: the line as it always was');

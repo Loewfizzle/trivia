@@ -8,12 +8,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { DISTRICTS, ALIASES, districtOf, districtFrom, enters, reachedLine, reachedShort, statLine, tunnelLight, TUNNEL_LIGHTS, TUNNEL_DAY, CALM, breathe, BOLT, boltAt, boltLight, DST, BEATS, CLEAR, FOG, SNOW, STORM, TUNNEL } from '../js/games/sideways/districts.js';
+import { DISTRICTS, TUNNEL_FROM, ALIASES, districtOf, districtFrom, enters, reachedLine, reachedShort, statLine, tunnelLight, TUNNEL_LIGHTS, TUNNEL_DAY, CALM, breathe, BOLT, boltAt, boltLight, DST, BEATS, CLEAR, FOG, SNOW, STORM, TUNNEL } from '../js/games/sideways/districts.js';
 import { DISTRICT_SKY, DISTRICT_SOUND, DISTRICT_REV } from '../js/games/sideways/district-data.js';
 import { LATE, STORM_SND, ECHO, SOUNDS, MIX } from '../js/games/sideways/sounds.js';
 import { SKY, SKY_W, SKY_H } from '../js/games/sideways/sky-data.js';
 import * as DVIEW from '../js/games/sideways/district-view.js';
-import { STAGES, COL } from '../js/games/sideways/tuning.js';
+import { STAGES, COL, JUMP, CHASE } from '../js/games/sideways/tuning.js';
 import { endWords, perfectsLine } from '../js/games/sideways/logic.js';
 
 const { portalTemplate, PORTAL_TINT, TUN, TUBE, RAIN, SNOWFALL, MIST, FLASH, fogNoise } = DVIEW;
@@ -24,28 +24,32 @@ const SPRAY = numsOf('SPRAY'), FOG_LAMP = numsOf('FOG_LAMP'), LAMP = numsOf('LAM
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const SW = 'js/games/sideways/';
 
-test('THE ZONES: CLEAR 1–5 (DOWNTOWN as ever) · NEON FOG 6–10 · SNOW 11–15 · THE STORM 16–20 · THE TUNNEL CITY 21 + — THE FINAL ZONE, no loop back', () => {
-  assert.deepEqual(DISTRICTS.map(d => [d.id, d.name, d.short, d.from]), [['clear', 'DOWNTOWN', 'DOWNTOWN', 0], ['fog', 'NEON FOG', 'THE NEON FOG', 5], ['snow', 'SNOW', 'THE SNOW', 10], ['storm', 'THE STORM', 'THE STORM', 15], ['tunnel', 'THE TUNNEL CITY', 'THE TUNNEL CITY', 20]]);
+test('THE ZONES (U1 — sooner): CLEAR 1–2 (DOWNTOWN as ever) · NEON FOG 3–4 · SNOW 5–7 · THE STORM 8–15 · THE TUNNEL CITY 16 + — THE FINAL ZONE, no loop back', () => {
+  assert.deepEqual(DISTRICTS.map(d => [d.id, d.name, d.short, d.from]), [['clear', 'DOWNTOWN', 'DOWNTOWN', 0], ['fog', 'NEON FOG', 'THE NEON FOG', 2], ['snow', 'SNOW', 'THE SNOW', 4], ['storm', 'THE STORM', 'THE STORM', 7], ['tunnel', 'THE TUNNEL CITY', 'THE TUNNEL CITY', 15]]);
   assert.deepEqual([CLEAR, FOG, SNOW, STORM, TUNNEL], [0, 1, 2, 3, 4]);
-  const want = s => (s < 5 ? 0 : s < 10 ? 1 : s < 15 ? 2 : s < 20 ? 3 : 4);
+  assert.equal(TUNNEL_FROM, DISTRICTS[TUNNEL].from);
+  const want = s => (s < 2 ? 0 : s < 4 ? 1 : s < 7 ? 2 : s < 15 ? 3 : 4);
   for (let s = 0; s < 400; s++) assert.equal(districtOf(s), want(s), `stage ${s + 1}`);
   // (a run past the tunnel stays inside: stage 26 — the traffic's floor — 100, 1,000)
   for (const s of [25, 26, 99, 999, 1e6]) assert.equal(districtOf(s), TUNNEL);
   // (never a throw, never off the table: what a drawn record or a judge's row could ever hold)
   for (const s of [-1, -40, NaN, undefined, null, '', 'x', 4.9, Infinity]) assert.ok(districtOf(s) >= 0 && districtOf(s) <= 4, String(s));
-  assert.equal(districtOf(4.9), 0); assert.equal(districtOf('7'), 1);
-  // the difficulty it is matched to (the same bands as Dec 16): the chase peaks in the SNOW (stage 14), the top speed in the Storm (18), the traffic's floor in the Tunnel (26)
-  assert.equal(districtOf(14 - 1), SNOW); assert.equal(districtOf(18 - 1), STORM); assert.equal(districtOf(26 - 1), TUNNEL);
+  assert.equal(districtOf(1.9), 0); assert.equal(districtOf('3'), 1);
+  // what the road does where a zone begins: the FOG at the first stage a JUMP can lie on; the late game's ramp in THE STORM; the traffic's floor in the Tunnel (26)
+  assert.equal(DISTRICTS[FOG].from, JUMP.from); assert.equal(districtOf(JUMP.from - 1), CLEAR);
+  assert.equal(districtOf(CHASE.lateFrom), STORM); assert.equal(districtOf(26 - 1), TUNNEL);
+  // NO OTHER FILE keeps a stage number of its own: the picture's code asks TUNNEL_FROM
+  for (const f of ['view', 'district-view', 'world', 'stage', 'sfx', 'hudgl']) assert.ok(!/(?:\bst|[sS]tage|I\[3\]|T\.from)\s*(?:[<>=!]=*)\s*(?:1[4-9]|2[01])\b/.test(read(`${SW}${f}.js`).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')), `${f}.js: a hard-coded stage`);
   assert.ok(STAGES.length >= 26, 'v12\'s table reaches the tunnel');
 });
 
-test('THE MOMENT: a zone is announced on the ONE GEAR UP that enters it (stages 6 · 11 · 16 · 21) — CLEAR never, a stage inside one never; the switch\'s words + the old ones', () => {
+test('THE MOMENT: a zone is announced on the ONE GEAR UP that enters it (stages 3 · 5 · 8 · 16) — CLEAR never, a stage inside one never; the switch\'s words + the old ones', () => {
   const at = []; for (let s = 0; s < 60; s++) if (enters(s)) at.push([s, enters(s)]);
-  assert.deepEqual(at, [[5, 1], [10, 2], [15, 3], [20, 4]]);
+  assert.deepEqual(at, [[2, 1], [4, 2], [7, 3], [15, 4]]);
   assert.equal(enters(0), 0); assert.equal(enters(-3), 0); assert.equal(enters(NaN), 0);
   // the switch: ?district=clear|fog|snow|storm|tunnel → the stage a run starts in — and THE DISTRICTS' words (Dec 16) still open their bands
-  assert.deepEqual(['clear', 'fog', 'snow', 'storm', 'tunnel'].map(districtFrom), [0, 5, 10, 15, 20]);
-  assert.deepEqual(['downtown', 'docks', 'desert'].map(districtFrom), [0, 5, 10], 'every link the owner was given keeps working');
+  assert.deepEqual(['clear', 'fog', 'snow', 'storm', 'tunnel'].map(districtFrom), [0, 2, 4, 7, 15]);
+  assert.deepEqual(['downtown', 'docks', 'desert'].map(districtFrom), [0, 2, 4], 'every link the owner was given keeps working');
   assert.deepEqual(ALIASES, { downtown: 'clear', docks: 'fog', desert: 'snow' });
   for (const w of ['', 'FOG', 'DOCKS', 'moon', '__proto__', 'constructor', 'toString', 'hasOwnProperty', undefined, null, 7]) assert.equal(districtFrom(w), -1, String(w));
   const st = read(`${SW}stage.js`);
@@ -56,15 +60,15 @@ test('THE MOMENT: a zone is announced on the ONE GEAR UP that enters it (stages 
 });
 
 test('BRAGGING: the end card\'s ONE line "REACHED THE SNOW" (the judge\'s own stage, the zone\'s own name) — nothing in CLEAR; the share folds it into ITS ONE STAT LINE', () => {
-  assert.equal(reachedLine(0), ''); assert.equal(reachedLine(4), '');
-  assert.equal(reachedLine(5), 'REACHED THE NEON FOG'); assert.equal(reachedLine(12), 'REACHED THE SNOW'); assert.equal(reachedLine(19), 'REACHED THE STORM');
-  assert.equal(reachedLine(20), 'REACHED THE TUNNEL CITY'); assert.equal(reachedLine(31), 'REACHED THE TUNNEL CITY');
+  assert.equal(reachedLine(0), ''); assert.equal(reachedLine(1), '');
+  assert.equal(reachedLine(2), 'REACHED THE NEON FOG'); assert.equal(reachedLine(6), 'REACHED THE SNOW'); assert.equal(reachedLine(14), 'REACHED THE STORM');
+  assert.equal(reachedLine(15), 'REACHED THE TUNNEL CITY'); assert.equal(reachedLine(31), 'REACHED THE TUNNEL CITY');
   for (const bad of [undefined, null, NaN, -1, 'x']) assert.equal(reachedLine(bad), '');
-  assert.equal(reachedShort(11), 'THE SNOW'); assert.equal(reachedShort(7), 'THE NEON FOG');
+  assert.equal(reachedShort(5), 'THE SNOW'); assert.equal(reachedShort(3), 'THE NEON FOG');
   for (const d of DISTRICTS.slice(1)) assert.ok(reachedLine(d.from).length <= 24 && /^REACHED THE /.test(reachedLine(d.from)), reachedLine(d.from));
   // the share: ONE line — the run's own stat, the district, NEW BEST (never a second line)
-  assert.equal(statLine(perfectsLine(12), 3, false), perfectsLine(12));
-  assert.equal(statLine(perfectsLine(12), 11, false), `${perfectsLine(12)} · THE SNOW`);
+  assert.equal(statLine(perfectsLine(12), 1, false), perfectsLine(12));
+  assert.equal(statLine(perfectsLine(12), 5, false), `${perfectsLine(12)} · THE SNOW`);
   assert.equal(statLine(perfectsLine(12), 22, true), `${perfectsLine(12)} · THE TUNNEL CITY · NEW BEST`);
   assert.ok(!statLine('A', 20, true).includes('\n'));
   // the end card reads the JUDGE's row (`g` — director.js#scoreNode: v.stage), never the phone's own memory of the run
@@ -75,10 +79,10 @@ test('BRAGGING: the end card\'s ONE line "REACHED THE SNOW" (the judge\'s own st
   assert.ok(endWords('out') !== undefined);
 });
 
-test('THE TUNNEL CITY\'s LIGHT: a colour pair a stage past 21, never the same twice running; white-gold by day', () => {
+test('THE TUNNEL CITY\'s LIGHT: a colour pair a stage from its first, never the same twice running; white-gold by day', () => {
   assert.ok(TUNNEL_LIGHTS.length >= 5);
-  for (let s = 20; s < 200; s++) { const a = tunnelLight(s), b = tunnelLight(s + 1); assert.ok(a && b && (a.a !== b.a || a.b !== b.b), `stage ${s + 1} → ${s + 2}`); assert.notEqual(a.a, a.b); }
-  assert.equal(tunnelLight(20), TUNNEL_LIGHTS[0]); assert.equal(tunnelLight(20 + TUNNEL_LIGHTS.length), TUNNEL_LIGHTS[0]);
+  for (let s = TUNNEL_FROM; s < 200; s++) { const a = tunnelLight(s), b = tunnelLight(s + 1); assert.ok(a && b && (a.a !== b.a || a.b !== b.b), `stage ${s + 1} → ${s + 2}`); assert.notEqual(a.a, a.b); }
+  assert.equal(tunnelLight(TUNNEL_FROM), TUNNEL_LIGHTS[0]); assert.equal(tunnelLight(TUNNEL_FROM + TUNNEL_LIGHTS.length), TUNNEL_LIGHTS[0]);
   assert.ok(tunnelLight(3) && tunnelLight(-5) && tunnelLight(NaN), 'never off the list');
   for (const c of [TUNNEL_DAY.a, TUNNEL_DAY.b]) { const r = c >> 16, g = c >> 8 & 255, b = c & 255; assert.ok(r > 240 && g > 200 && b > 100 && r >= g && g >= b, 'white-gold'); }
   assert.ok(BEATS.night > 0.4 && BEATS.night < 0.8 && BEATS.day > 0.4 && BEATS.day < 1);
@@ -152,7 +156,7 @@ test('THE ROADSIDE PROPS ARE GONE (the owner: "they don\'t read and look cheap")
   assert.match(view, /ti = SC\[TWR\.tint\] \* 9, ne = SC\[TWR\.neon\] \* 6;/);
   assert.ok(/export const bakeShape/.test(world), 'world.js#bakeShape stays: the portal is baked with it');
   // THE PORTAL: its mouth is wider than the deck (never a block over the road under the arch's clearance), within its blocks
-  const o = STAGES[20][COL.w] / 10 + 1.6 + 0.55, P = portalTemplate(o);
+  const o = STAGES[TUNNEL_FROM][COL.w] / 10 + 1.6 + 0.55, P = portalTemplate(o);
   assert.ok(P.n > 30 && P.n <= 96, `the portal: ${P.n} blocks`); assert.equal(PORTAL_TINT.length, 3);
   for (let b = 0; b < P.n; b++) {
     const m = P.m, q = b * 16, x = m[q + 12], y = m[q + 13], sx = Math.hypot(m[q], m[q + 1]), sy = Math.hypot(m[q + 4], m[q + 5]), flag = P.info[b * 4 + 3];
@@ -208,7 +212,7 @@ test('THE WEATHER STOPS DEAD AT THE PORTAL — a streak / a flake / a car\'s spr
   assert.match(dv, /float swOut\(vec3 p\) \{ return uClip\.w > 0\.5 && uClip\.x \* p\.x \+ uClip\.y \* p\.z \+ uClip\.z > 0\.0 \? 0\.0 : 1\.0; \}/);
   assert.equal((dv.match(/swOut\(p\)/g) || []).length, 2, 'the rain\'s + the snow\'s vertex shaders both ask');
   // (the plane holds from the moment the portal is in the window — the storm's last bridge sees it — to the end of the entrance stage)
-  assert.match(dv, /const known = I\[2\] === 1 && I\[3\] <= 20, entering = known && I\[3\] === 20, under = entering && !D\.outside\(cx, cz\);/);
+  assert.match(dv, /const known = I\[2\] === 1 && I\[3\] <= TF, entering = known && I\[3\] === TF, under = entering && !D\.outside\(cx, cz\);/);
   assert.match(dv, /clipU\.value\.w = known \? 1 : 0;/);
   assert.match(dv, /S\[DST\.rain\] = under \? 0 : rainK;/, 'the rain\'s level (its sound) is 0 the moment the car is under the portal — never a fade through the wall');
   assert.match(dv, /if \(rainK > 0\.5 && run && !under\) \{/, 'no lightning under the tunnel\'s roof');
@@ -219,10 +223,11 @@ test('THE WEATHER STOPS DEAD AT THE PORTAL — a streak / a flake / a car\'s spr
   assert.ok(side(12, -340) > 0 && side(12, -260) < 0 && side(-80, -301) > 0);
 });
 
-test('THE DAY TUBE (the owner: "a tube, not grey racetrack walls") — and THE NIGHT TUNNEL IS APPROVED AS IT IS: its numbers are Dec 16\'s own', () => {
+test('THE DAY TUBE (the owner: "a tube, not grey racetrack walls") — and THE NIGHT TUNNEL: Dec 16\'s numbers, its headlights VIOLET on the navy walls (U1 — a warm light there made GREY)', () => {
   // the night's: the strips' edges 0.03 … 0.065 · 0.011 … 0.024, their light × 0.7, their wash × 1, the walls 0x1c2040, the vault 0x0b0d1c + its slow bands (0.7 + 0.3 cos), the rings ADDED (no body), one every 48 m
   assert.deepEqual([TUBE.s1[0], TUBE.s2[0], TUBE.gain[0], TUBE.wash[0], TUBE.body[0], TUBE.vault[0], TUBE.bands[0], TUBE.solid[0], TUBE.top[0]], [[0.03, 0.065], [0.011, 0.024], 0.7, 1, 0x1c2040, 0x0b0d1c, 0.3, 0, 0]);
   assert.equal(CALM.ring, 48);
+  assert.match(read(`${SW}district-view.js`), /c \+= vec3\(0\.22, 0\.16, 0\.75\) \* uHead \* 0\.35 \*/, 'the night\'s headlights on the walls: violet'); assert.match(read(`${SW}district-view.js`), /wallU\.uHead\.value = night \? headK : 0;/, 'the day\'s walls take none');
   const dv = read(`${SW}district-view.js`);
   assert.match(dv, /ringEvery: night => \(night \? CALM\.ring : TUN\.ringDay\)/);
   assert.match(dv, /uVault\.rgb \* \(1\.0 - uVaultK \+ uVaultK \* cos\(top \* 30\.0 \+ uT \* 0\.7\)\)/, 'the night\'s vault: 0.7 + 0.3 cos, as approved');
@@ -237,22 +242,22 @@ test('THE DAY TUBE (the owner: "a tube, not grey racetrack walls") — and THE N
   assert.ok(TUBE.solid[1] > 0.8);
 });
 
-test('THE DAILY\'s REACHED (look only): the zone a try reached by its own CORNERS — rule set v12\'s fixed corners a stage; the end card\'s line + the share\'s one stat line', async () => {
-  const { ZONE_CORNERS, zoneOfCorners, reachedByCorners, shortByCorners } = await import('../js/games/sideways/districts.js');
+test('THE ROAD CORNER A ZONE BEGINS AT = the stage table summed; THE DAILY\'s REACHED (look only) goes by the try\'s STAGE, never by its score (that holds the gems)', async () => {
+  const { ZONE_CORNERS, zoneOfCorners } = await import('../js/games/sideways/districts.js');
   // the table = the sum of v12's corners a stage up to each zone's first stage (a new rule set with other rows fails here — and gets its own table)
   const sums = DISTRICTS.map(d => { let n = 0; for (let i = 0; i < d.from; i++) n += STAGES[i][COL.n]; return n; });
-  assert.deepEqual(Array.from(ZONE_CORNERS), sums);
-  assert.deepEqual([0, 43, 44, 96, 97, 152, 153, 212, 213, 999].map(zoneOfCorners), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+  assert.deepEqual(Array.from(ZONE_CORNERS), sums); assert.deepEqual(sums, [0, 16, 34, 64, 153]);
+  assert.deepEqual([0, 15, 16, 33, 34, 63, 64, 152, 153, 999].map(zoneOfCorners), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
   for (const bad of [undefined, null, NaN, -4, 'x']) assert.equal(zoneOfCorners(bad), 0);
-  assert.equal(reachedByCorners(43), ''); assert.equal(reachedByCorners(44), 'REACHED THE NEON FOG'); assert.equal(reachedByCorners(120), 'REACHED THE SNOW'); assert.equal(shortByCorners(300), 'THE TUNNEL CITY');
   const SWS = await import('../js/games/sideways/daily-share.js');
-  assert.equal(SWS.statLine({ p: 14, e: 2, w: 'car', c: 120 }), '14 PERFECT · THE SNOW · 2 COPS ESCAPED');
-  assert.equal(SWS.statLine({ p: 14, e: 2, w: 'cop', c: 230 }), '14 PERFECT · THE TUNNEL CITY · BUSTED');
+  assert.equal(SWS.statLine({ p: 14, e: 2, w: 'car', c: 48, g: 5 }), '14 PERFECT · THE SNOW · 2 COPS ESCAPED');
+  assert.equal(SWS.statLine({ p: 14, e: 2, w: 'cop', c: 230, g: 21 }), '14 PERFECT · THE TUNNEL CITY · BUSTED');
   assert.equal(SWS.statLine({ p: 3, e: 0, w: 'out', c: 12 }), '3 PERFECT', 'nothing in CLEAR — the line as it always was');
   assert.equal(SWS.statLine({ p: 3, e: 1, w: 'out' }), '3 PERFECT · 1 COP ESCAPED');
+  assert.equal(SWS.statLine({ p: 3, e: 0, w: 'out', c: 18 }), '3 PERFECT', 'a try with no stage names no zone: 18 may be 14 corners + 4 gems — still in CLEAR');
   const run = read(`${SW}daily-run.js`);
-  assert.match(run, /C\.reach\.textContent = mine \? \(Number\.isInteger\(mine\.g\) \? reachedLine\(mine\.g\) : reachedByCorners\(c\)\) : '';/, 'v13: by the try\'s stage (its corners hold the gems too) — by the corners for a try kept before');
-  assert.equal(SWS.statLine({ p: 3, e: 0, w: 'out', c: 99, g: 5 }), '3 PERFECT · THE NEON FOG', 'v13: the zone by the STAGE when the try has one');
+  assert.match(run, /C\.reach\.textContent = mine && Number\.isInteger\(mine\.g\) \? reachedLine\(mine\.g\) : '';/, 'by the try\'s stage alone (its corners hold the gems too)');
+  assert.equal(SWS.statLine({ p: 3, e: 0, w: 'out', c: 99, g: 3 }), '3 PERFECT · THE NEON FOG', 'v13: the zone by the STAGE when the try has one');
   assert.match(run, /h\('div\.sw-ec', logo, cause, n, cap, stat, reach, cards, best, note\)/, 'the line sits under the stat, as on the solo card (THE CARDS PASS: a NEW CARD line under it)');
   // (nothing new on the server: the judge's files + the tries' record never name a zone)
   for (const f of ['api/_lib/sideways-daily.js', 'api/_lib/sideways-tries.js']) assert.ok(!/district|reachedLine|ZONE_CORNERS|zoneOf/i.test(read(f)), f);

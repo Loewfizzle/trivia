@@ -15,6 +15,7 @@ import { createFx, FXN, FX_FILE } from './fx.js';
 import { POD_DOWN } from './car.js';
 import { ranged } from './ranges.js';
 import { createDistricts, portalTemplate, PORTAL_TINT, BACK_PARS, BACK_SKY, BACK_END, WATER_PARS, WATER_DRY, DST, TUN, FLASH, SNOWFALL } from './district-view.js';
+import { TUNNEL_FROM } from './districts.js';
 
 const TAU = Math.PI * 2, RAD_A = TAU / A16, STEP_M = DS / FP;
 const BACK = 96, FRONT = 448, NS_WIN = BACK + FRONT, CHUNK = 8;      // the ribbon's window: 48 m behind … 224 m ahead; a new one every 4 m
@@ -877,7 +878,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   // tunnel's pair; laid ONCE here (the deck's width of the tunnel's first stage) — the road's build finds its place, a commit only moves it
   const portalU = decoU(new THREE.Vector4(-34, -9, 0, 0.7)), portalB = createBlocks(THREE, 96);
   portalU.uSeq = { value: new THREE.Vector4(0, 1, 1e6, 0) }; portalU.uNeonA0 = portalU.uNeonA1 = { value: DV.TA }; portalU.uNeonB0 = portalU.uNeonB1 = { value: DV.TB };
-  { const T = portalTemplate(STAGES[Math.min(20, STAGES.length - 1)][COL.w] / 10 + SHOULDER + WALL_T), c = new THREE.Color();
+  { const T = portalTemplate(STAGES[Math.min(TUNNEL_FROM, STAGES.length - 1)][COL.w] / 10 + SHOULDER + WALL_T), c = new THREE.Color();
     if (T.n > portalB.max) throw new Error('the portal is over its blocks');
     portalB.m.set(T.m); portalB.info.set(T.info); portalB.n = T.n;
     for (let i = 0; i < T.n; i++) { const g = T.role[i * 2 + 1]; c.set(PORTAL_TINT[T.role[i * 2]]); portalB.col.set([c.r, c.g, c.b], i * 3); portalB.glow.set([g === 1 ? 1 : 0, g === 2 ? 1 : 0, 0], i * 3); }
@@ -1487,7 +1488,7 @@ void main() {
       PB[4] = k;
       if (k >= lim) return;
       const m = SC[BR.k0] & MASK, st = C.pg[m] + C.T.from, row = st < 0 ? 0 : st >= BT.length ? BT.length - 1 : st, T = BT[row];
-      if (st >= 20) { PB[4] = SC[BR.k0] + BRIDGE_SPAN; return; }   // (a bridge inside the tunnel: nothing to stage)
+      if (st >= TUNNEL_FROM) { PB[4] = SC[BR.k0] + BRIDGE_SPAN; return; }   // (a bridge inside the tunnel: nothing to stage)
       PB[0] = SC[BR.k0]; PB[1] = row; PB[2] = 0; PB[3] = T.n; PB[4] = SC[BR.k0] + BRIDGE_SPAN;
       bridgeB.m.set(T.m); bridgeB.col.set(T.col); bridgeB.glow.set(T.glow); bridgeB.info.set(T.info);
     }
@@ -1533,7 +1534,7 @@ void main() {
       // THE DISTRICTS — THE TUNNEL CITY: is this sample inside it (its walls: both · one side open — a WINDOW)? THE PORTAL stands just past
       // the entrance bridge's end (the bridge of the stage before the tunnel's first: found at its first sample in the window)
       const kk = k < 0 ? 0 : k >= C.n ? C.n - 1 : k, stg = C.pg[kk & MASK] + C.T.from;
-      if (C.pb[kk & MASK] === 1 && DV.tunnelFrom() < 0 && (s === 0 || C.pb[(kk - 1) & MASK] !== 1) && bridgeAt(C, kk, SC) && C.pg[SC[BR.k0] & MASK] + C.T.from === 19) DV.tunnelAt(SC[BR.k0] + SC[BR.len] + TUN.portal);
+      if (C.pb[kk & MASK] === 1 && DV.tunnelFrom() < 0 && (s === 0 || C.pb[(kk - 1) & MASK] !== 1) && bridgeAt(C, kk, SC) && C.pg[SC[BR.k0] & MASK] + C.T.from === TUNNEL_FROM - 1) DV.tunnelAt(SC[BR.k0] + SC[BR.len] + TUN.portal);
       const tw = DV.wallsAt(k, stg, C.T.from);
       if (k >= RS[11]) {
       // the surface: left edge, right edge (its normal is straight up: written once, shared by both sets)
@@ -1634,7 +1635,7 @@ void main() {
     // THE TUNNEL: its rings · its walls drawn only while the window reaches it · THE PORTAL at its first sample
     DV.rings.instanceMatrix.array.set(sRing); DV.ringSide.set(sRingSide); DV.rings.count = RS[12]; DV.ringsGlow.count = RS[12]; DV.rings.instanceMatrix.needsUpdate = true; DV.ringSideA.needsUpdate = true;
     { const kf = k0 + NS - 1 < C.n ? k0 + NS - 1 : C.n - 1, kp = DV.tunnelFrom(), on = kp >= 0 && kp > k0 - 160 && kp < k0 + NS;
-      DV.wallM.visible = C.pg[kf & MASK] + C.T.from >= 20; DV.wallGlowM.visible = DV.wallM.visible && look === 'night';
+      DV.wallM.visible = C.pg[kf & MASK] + C.T.from >= TUNNEL_FROM; DV.wallGlowM.visible = DV.wallM.visible && look === 'night';
       portal.visible = on; portalGlow.visible = on && look === 'night'; if (on) { sample(kp); portal.position.set(SM[0], 0, SM[1]); DV.portalAt(SM[0], SM[1], Math.sin(SM[2]), -Math.cos(SM[2])); } }   // (… and THE WEATHER STOPS DEAD at its plane)
     // THE BRIDGE (P2C — the first bridge in the window; scenery.js#bridgeAt): it runs straight up the screen (the course's rule), and its
     // whole shape is its stage's row's — world.js laid a TEMPLATE for every row behind the opening. A new bridge in the window = ONE
@@ -1645,11 +1646,11 @@ void main() {
         NUMI[0] = SC[BR.k0]; NUMI[3] = row;
         // (P5 — THE BRIDGE AHEAD: staged + handed over already → nothing to copy; half handed over → the rest now (counted); none → whole)
         // (THE TUNNEL CITY: a bridge inside it is a plain straight — no towers, no cables; THE WAVE still runs along the barriers' tubes)
-        if (st >= 20) { /* nothing to lay */ }
+        if (st >= TUNNEL_FROM) { /* nothing to lay */ }
         else if (PRE && PB[0] === SC[BR.k0] && PB[1] === row) { if (PB[2] < PB[3]) { bridgeB.flushRange(PB[2], PB[3]); PB[5]++; } }
         else { bridgeB.m.set(T.m); bridgeB.col.set(T.col); bridgeB.glow.set(T.glow); bridgeB.info.set(T.info); bridgeB.flush(T.n); if (PRE) PB[5]++; }
         PB[0] = -1; PB[2] = 0; PB[3] = 0;
-        { const bn = st >= 20 ? 0 : T.n; bridge.count = bn; bridgeGlow.count = bn; bridge.visible = bn > 0; bridgeGlow.visible = bn > 0; }
+        { const bn = st >= TUNNEL_FROM ? 0 : T.n; bridge.count = bn; bridgeGlow.count = bn; bridge.visible = bn > 0; bridgeGlow.visible = bn > 0; }
         bridge.position.set(C.px[m] / FP, 0, -C.py[m] / FP);
         waveU.value.x = -C.py[m] / FP; waveU.value.y = 1 / T.len;
       }
@@ -1908,7 +1909,7 @@ void main() {
       if (PRE && WORLD && NUMI[0] < 0 && !SHOT[0] && C) bridgeAhead();   // (P5 — THE BRIDGE AHEAD: a slice a frame while no bridge stands)
       WORK[3] = performance.now() - r0; if (WORK[3] > WORK[4]) WORK[4] = WORK[3];
       // THE DISTRICTS: the tunnel's first stage fades in by the car's own place (past THE PORTAL), not on the bridge before it
-      const tin = DV.enter(dstage, didx, C ? C.T.from : 0), pfade = C && dstage === 20 && C.T.from < 20 ? tin : dfade;
+      const tin = DV.enter(dstage, didx, C ? C.T.from : 0), pfade = C && dstage === TUNNEL_FROM && C.T.from < TUNNEL_FROM ? tin : dfade;
       if (dstage !== PAL[0] || pfade !== PAL[1]) { PAL[0] = dstage; PAL[1] = pfade; paintStage(dstage, pfade); }
       const night = look === 'night';
       // THE FIRE: this frame's effects are born + the moments are read off the drawn car (the shake asked, the pods, the crash's pose come back in FN)

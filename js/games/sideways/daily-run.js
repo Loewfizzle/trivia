@@ -29,7 +29,7 @@ import { endWords } from './logic.js';
 import { createProofWriter } from '../kit/proof-writer.js';
 import { CLOCK, finalCount, packRange, RESUME_LEAD_MS } from './proof.js';
 import { TRIES, HOLDS, ALL_HOLDS, swCorners, HOWTO, statOf, bestLine } from './daily.js';
-import { reachedByCorners, reachedLine } from './districts.js';
+import { reachedLine } from './districts.js';
 
 export const GAME_ID = 'sideways';
 // THE LID PASS — G2 (js/daily/today.js — the hubs): the run's end on its way is OWED (`today` names it OPEN meanwhile: this phone's own `today`
@@ -217,7 +217,7 @@ export function createView() {
     C.n.textContent = String(c); C.n.dataset.dg = String(String(c).length); C.n.setAttribute('aria-label', cornersOf(c));
     C.cap.textContent = c === 1 ? 'CORNER' : 'CORNERS';
     C.stat.textContent = mine ? statOf({ p: mine.p, ce: mine.ce }) : '';
-    C.reach.textContent = mine ? (Number.isInteger(mine.g) ? reachedLine(mine.g) : reachedByCorners(c)) : '';   // (v13: by the try's STAGE — its corners hold the gems too)   // (THE WEATHER ZONES: "REACHED THE SNOW" — the try's own corners, the server's)
+    C.reach.textContent = mine && Number.isInteger(mine.g) ? reachedLine(mine.g) : '';   // (THE WEATHER ZONES: "REACHED THE SNOW" — by the try's STAGE, the server's; never by its score: that holds the gems)
     showCards(C.cards, r && r.credit && r.credit.items);   // (THE CARDS PASS: a card this try unlocked — the server's credit of the try)
     C.el.dataset.corners = String(c); C.el.dataset.left = String(left); if (why) C.el.dataset.ended = why;
     const dayC = r && r.score != null ? swCorners(r.score) : null;

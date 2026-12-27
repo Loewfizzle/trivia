@@ -5,7 +5,7 @@
 // THE FAIRNESS RULE: the mist is cut out of every car + the road's edge (the view's stencil) and never passes MIST.road over the road;
 // the flakes thin to SNOWFALL.lane over the lane ahead; the flash adds FLASH.k of light at the most.
 import { DISTRICT_SKY, DISTRICT_REV } from './district-data.js';
-import { districtOf, FOG, SNOW, STORM, TUNNEL, tunnelLight, TUNNEL_DAY, boltAt, boltLight, breathe, CALM, DST } from './districts.js';
+import { districtOf, FOG, SNOW, STORM, TUNNEL, TUNNEL_FROM as TF, tunnelLight, TUNNEL_DAY, boltAt, boltLight, breathe, CALM, DST } from './districts.js';
 import { bakeShape } from './world.js';
 
 const SKY_URL = 'assets/sideways/sky/', IDS = ['', 'fog', 'snow', 'storm'];
@@ -17,7 +17,7 @@ export { DST };
 /** THE TUNNEL (m): the ledge · the wall's reach + rise · the rings' height + thickness · a WINDOW every winEvery, win long · THE PORTAL's
  *  samples past the bridge · the most rings · a ring every ringDay by DAY (the night's: districts.js#CALM.ring) */
 export const TUN = Object.freeze({ ledge: 3.4, reach: 12, rise: 0.74, ringH: 12.5, ringT: 0.5, winEvery: 420, winAt: 300, win: 46, portal: 12, rings: 14, ringDay: 24 });
-/** THE TUBE's numbers a look, [night, day] — the night's are Dec 16's (approved as it is): body · vault · the strips' edges (ledge ·
+/** THE TUBE's numbers a look, [night, day] — the night's are Dec 16's (its headlights' colour: U1): body · vault · the strips' edges (ledge ·
  *  slope) · gain · wash · the wall's top melting into the vault (NO GREY VOID) · the vault's bands · the rings' body */
 export const TUBE = Object.freeze({ body: [0x1c2040, 0xcbb588], vault: [0x0b0d1c, 0x1c1611], s1: [[0.03, 0.065], [0.046, 0.1]], s2: [[0.011, 0.024], [0.023, 0.05]], gain: [0.7, 1.5], wash: [1, 0.85], top: [0, 1], bands: [0.3, 0], solid: [0, 0.94] });
 /** THE RAIN: streaks a soft level (the lowest drops them first) · box (m) · length + width · fall (m/s) · light [night, day] */
@@ -79,7 +79,8 @@ void main() {
   vec3 c = uBody * (0.55 + 0.45 * (1.0 - smoothstep(0.5, 2.0, v))) * (0.8 + 0.2 * seam) * (0.9 + 0.1 * step(0.5, fract(v * 2.5 + 0.25)));
   c += lc * (exp(-abs(v - 0.5) * 5.0) * 0.1 + exp(-abs(v - 1.05) * 6.0) * 0.14) * uPulse * uTube.z;
   vec2 dp = vP.xz - uCar.xy; float ahead = dot(dp, uCar.zw), off = length(dp - uCar.zw * ahead);
-  c += vec3(1.0, 0.9, 0.66) * uHead * 0.42 * smoothstep(-3.0, 9.0, ahead) * exp(-max(ahead, 0.0) / 24.0) * exp(-pow(max(off - 6.0, 0.0) / 8.0, 2.0));
+  // (the headlights: violet — a warm light on the navy wall made GREY; uHead is the night's alone)
+  c += vec3(0.22, 0.16, 0.75) * uHead * 0.35 * smoothstep(-3.0, 9.0, ahead) * exp(-max(ahead, 0.0) / 24.0) * exp(-pow(max(off - 6.0, 0.0) / 8.0, 2.0));
   float dc = distance(vP.xz, uCop.xy);
   c += (vec3(1.0, 0.08, 0.1) * uCop.z * (1.0 - side) + vec3(0.15, 0.35, 1.0) * uCop.w * side) * exp(-dc * dc / 620.0) * 0.8;
   c = mix(c + light, uHaze, smoothstep(uFog.x, uFog.y, vD));
@@ -330,7 +331,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     },
     /** how far INSIDE the tunnel the car is, 0 … 1 (eased over THE PORTAL's metres): the entrance stage's crossfade runs on it */
     enter(stage, idx, from) {
-      const t = stage > 20 || (stage === 20 && from >= 20) ? 1 : stage === 20 && I[1] >= 0 ? Math.max(0, Math.min(1, (idx - I[1] + 16) / 70)) : 0;
+      const t = stage > TF || (stage === TF && from >= TF) ? 1 : stage === TF && I[1] >= 0 ? Math.max(0, Math.min(1, (idx - I[1] + 16) / 70)) : 0;
       return (S[DST.inside] = t * t * (3 - 2 * t));
     },
     /** the tunnel's first sample (the view's road found THE PORTAL) · −1: none known */
@@ -339,10 +340,10 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     /** THE PORTAL's place + the road's way on there: THE WEATHER STOPS DEAD at this plane */
     portalAt(x, z, fx, fz) { PL[0] = x; PL[1] = z; PL[2] = fx; PL[3] = fz; I[2] = 1; clipU.value.set(fx, fz, -(fx * x + fz * z), 1); },
     /** is (x, z) out in the weather? (the cars' spray asks) */
-    outside: (x, z) => I[2] === 0 || I[3] > 20 || PL[2] * (x - PL[0]) + PL[3] * (z - PL[1]) <= 0,
+    outside: (x, z) => I[2] === 0 || I[3] > TF || PL[2] * (x - PL[0]) + PL[3] * (z - PL[1]) <= 0,
     /** is the road's sample k inside the tunnel? → 0 no · 1 both walls · 2 the LEFT one open (a window) · 3 the right one */
     wallsAt(k, stage, from) {
-      if (stage < 20 || (stage === 20 && from < 20 && (I[1] < 0 || k < I[1]))) return 0;
+      if (stage < TF || (stage === TF && from < TF && (I[1] < 0 || k < I[1]))) return 0;
       const m = k * 0.5, w = m % TUN.winEvery;
       return w >= TUN.winAt && w < TUN.winAt + TUN.win ? 2 + (Math.floor(m / TUN.winEvery) & 1) : 1;
     },
@@ -352,7 +353,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     frame(d, DR, night, seed, cx, cz, fx, fz, headK, CH, beat, softL, softOn, X) {
       const t = d[DR.t], dt = d[DR.dt], idx = d[DR.idx], lv = softL < 0 ? 0 : softL > 2 ? 2 : softL, run = d[DR.run] === 1;
       // THE WEATHER STOPS DEAD AT THE PORTAL: whole outside its plane, gone the moment the car is under it — never a fade through the wall
-      const known = I[2] === 1 && I[3] <= 20, entering = known && I[3] === 20, under = entering && !D.outside(cx, cz);
+      const known = I[2] === 1 && I[3] <= TF, entering = known && I[3] === TF, under = entering && !D.outside(cx, cz);
       const rainK = entering ? (idx < I[1] + 130 ? 1 : 0) : K[2];
       S[DST.rain] = under ? 0 : rainK; S[DST.fog] = K[0]; S[DST.snow] = K[1];
       clipU.value.w = known ? 1 : 0;
@@ -416,7 +417,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     /** the levels now: [0] fog · [1] snow · [2] the storm's weight */
     levels: K,
     /** the rain where the CARS are (their spray) */
-    wet: () => (I[3] === 20 && I[2] === 1 ? 1 : K[2]),
+    wet: () => (I[3] === TF && I[2] === 1 ? 1 : K[2]),
     /** a ring every … metres in this look */
     ringEvery: night => (night ? CALM.ring : TUN.ringDay),
     /** the soft pass is hidden whole (deep in the tunnel, no window near): the view may skip drawing it */
