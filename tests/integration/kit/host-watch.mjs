@@ -3,26 +3,27 @@
 // PURE part: gapsOf(beats) + verdict(…), tests/host-watch.test.mjs. The live part: watchHost({ env, url, code }) on the emulators only.
 /** a host silent this long may be replaced (core/room-logic.js#HOST_TIMEOUT_MS) */
 export const SILENT_MS = 10_000;
-/** [{ host, beat }] in the order they landed → { gaps: { uid: the longest silence, ms }, changes: [{ from, to, silent, at }] }. A change's `silent` = the old host's last beat → the
- *  new host's first one (the claim writes it at once): what the room itself had to go by */
+/** [{ host, beat, t }] in the order they landed (`beat` = the server's stamp, `t` = this process's clock) → { n: how many heartbeats, gaps: { uid: the longest silence, ms }, changes: [{ from, to, silent, at }] }.
+ *  A change's `silent` = the old host's last beat → the CLAIM: the moment `meta/hostId` changed, not the new host's first beat, which may be seconds later (a claim after 7 s would pass as 10). The claim carries no stamp
+ *  of its own: its time is `t` on the server's clock, read from the beat that travelled fastest; never later than the new host's first beat. No beat before it, or no `t`: unmeasured */
 export function gapsOf(beats) {
-  const gaps = {}, changes = []; let host = null, last = null, open = null;
-  for (const b of beats) {
-    if (!b || !b.host) continue;
-    if (host && b.host !== host && !open) open = { from: host, to: b.host, last };   // (the claim: hostId first, its beat a moment later)
-    host = b.host;
-    if (open && b.beat > open.last) { const silent = b.beat - open.last; gaps[open.from] = Math.max(gaps[open.from] || 0, silent); changes.push({ from: open.from, to: b.host, silent, at: b.beat }); open = null; last = b.beat; continue; }
-    if (open) continue;
-    if (last != null && b.beat > last) gaps[host] = Math.max(gaps[host] || 0, b.beat - last);
-    if (typeof b.beat === 'number') last = b.beat;
+  const gaps = {}, changes = [], rows = beats.filter(b => b && b.host), num = v => typeof v === 'number' && Number.isFinite(v);
+  let host = null, last = null, since = null, n = 0, lag = Infinity; const seen = new Set();
+  for (const b of rows) if (num(b.beat) && num(b.t) && !seen.has(b.beat)) { seen.add(b.beat); lag = Math.min(lag, b.t - b.beat); }
+  for (const [i, b] of rows.entries()) {
+    if (host && b.host !== host) {
+      const next = rows.slice(i).find(x => x.host === b.host && num(x.beat) && (last == null || x.beat > last)), at = num(b.t) && lag < Infinity ? Math.min(b.t - lag, next ? next.beat : Infinity) : null, silent = at == null || last == null ? null : Math.max(0, at - last);
+      if (silent != null) gaps[host] = Math.max(gaps[host] || 0, silent); changes.push({ from: host, to: b.host, silent, at }); since = at;   // (his own silence counts from here)
+    } else if (host && last != null && num(b.beat) && b.beat > last) gaps[host] = Math.max(gaps[host] || 0, b.beat - Math.max(last, since || 0));
+    host = b.host; if (num(b.beat) && (last == null || b.beat > last)) { last = b.beat; n++; }
   }
-  if (open) changes.push({ from: open.from, to: open.to, silent: null, at: null });
-  return { gaps, changes };
+  return { n, gaps, changes };
 }
 /** every silence of `ms` or more: [{ host, silent, status, t }] — `status` = the room's when it ended ('lobby' silences cost nobody the room: there a claim goes by presence), `t` = ms since the watch began */
 export const slowOf = (beats, ms = 4000) => beats.flatMap((b, i) => { const a = beats.slice(0, i).reverse().find(x => typeof x.beat === 'number'); return a && b.beat - a.beat >= ms ? [{ host: b.host, silent: b.beat - a.beat, status: `${a.status} → ${b.status}`, t: b.t - beats[0].t }] : []; });
-/** may the room have changed hands? Only when EVERY change followed a measured silence of SILENT_MS or more; a change with no such gap is a fault → { ok, why } */
-export function verdict({ changes }, nameOf = u => u) {
+/** may the room have changed hands? Not one heartbeat recorded = the watch saw nothing: red. Otherwise only when EVERY change followed a measured silence of SILENT_MS or more; a change with no such gap is a fault → { ok, why } */
+export function verdict({ n, changes }, nameOf = u => u) {
+  if (!n) return { ok: false, why: 'not one heartbeat was recorded: nothing was measured' };
   const bad = changes.find(c => !(c.silent >= SILENT_MS));
   if (bad) return { ok: false, why: `${nameOf(bad.to)} took the room from ${nameOf(bad.from)} after only ${bad.silent == null ? 'an unmeasured' : `${(bad.silent / 1000).toFixed(1)} s of`} silence` };
   return { ok: true, why: changes.length ? changes.map(c => `${nameOf(c.to)} took it from ${nameOf(c.from)} after ${(c.silent / 1000).toFixed(1)} s without a heartbeat`).join(' · ') : 'nobody took the room' };

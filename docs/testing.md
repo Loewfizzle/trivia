@@ -337,6 +337,7 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
     wiped to "offline" → the phone heals itself; the HOST refreshes + the late onDisconnect → not deposed, no phone even tries to claim.
     + **WHO TOOK THE ROOM (Dec 26; `kit/host-watch.mjs`, `tests/host-watch.test.mjs`):** the suite reads every heartbeat's SERVER stamp from the room's first minute on and logs the
     longest silence, where each one fell and how long every page stood still. The room may have changed hands only after a **measured silence of 10 s or more**; a change without one is RED.
+    (Dec 27, GLOW WORDS ANY TIME: the silence ends at the CLAIM, the moment `meta/hostId` changed, no longer at the new host's first beat, which can be seconds later; and a watch that recorded no heartbeat at all is RED.)
     Why: in both cloud runs of COAST CLEAR's switch-on BOB was the host before the case. Compared 050cb4fe with today's code, one core each, 3 runs plain, 3 at `SLOW=3` (one of the
     old code's never got past the boot), 3 more with the beats logged at both ends and the two cores swapped: nobody took the room in any of the 17 whole runs. The host's page sent its beat every 2.0 to 2.9 s in both versions; the
     ANSWER came up to 9.4 s (old) and 11.9 s (new) late; the longest silence at the database was 8.8 s (old) and 8.0 s (new). A later one-core run of the new code measured **11.9 s** in the lobby (her page never stood still
