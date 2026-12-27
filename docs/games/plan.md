@@ -2730,3 +2730,20 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **BOT BLITZ's sign waits:** nothing shows while the game is hidden, not on Ben's phone either. **GLOW WORDS' sign waits** until it is a game of its own, not only a daily.
 - **The skyline's tube signs** (BORDERLINE + COAST CLEAR) are not part of this and stay open.
 - **COAST CLEAR's new lighthouse: "Big beam"**, everywhere the icon shows, one drawing for the daily and the game, the same greens; the gaps between its parts stay open at every size.
+
+## GLOW WORDS ANY TIME (Ben, Dec 27, overnight) (the daily's game, any time: solo + friends; the pass log: docs/games/passes/glow-anytime.md)
+- **A game of its own beside the daily** (id `glowany`, shown as GLOW WORDS). Never the daily's id, its server path, its secret or its boards. The daily does not change. No new art.
+- **SOLO:** one mode, 80 seconds, a fresh board each time. No leaderboard. A personal best (points, then words). XP like every solo game; fewer than 3 good words = TOO SHORT TO COUNT.
+  A held run is paid but sets no best; no /admin list for it. PLAY AGAIN and BACK TO THE CITY, no SHARE. No pause: a refresh comes back into the same run. The end names at most three
+  everyday words of 5 or more letters you missed. Nothing of the daily's wording (TODAY, the date, ONE RUN, ADMITTED, DAILY BEST, BACK TO THE DAILIES).
+- **FRIENDS, 2 to 8, each on their own phone:** three rounds of 80 seconds, a new board each, the same board for everybody at the same moment. The daily's points; two players who find the
+  same word BOTH score; the three rounds are added up. A tie: more words, then the longest word, then a shared place. About 5 minutes.
+- **During a round** you see your own score and words only. **Between rounds:** TIME, then a dark card with the old order that slides into the new one, and the BEST WORD with who found it.
+  Points once shown never change: words that arrive later don't count in the match.
+- **The end** is the console's podium, told from last place to first. A tap on a player shows his words. REMATCH in place with new boards.
+- **THE SERVER makes and judges everything.** No future board ever stands where a phone can read it. The whole game works without a rules change.
+- **LIVE FOR EVERYONE, no NEW tag.** Held for 7 streak days in PLAY: BORDERLINE (NEW), GLOW WORDS, COAST CLEAR, then popularity. **On the roof** with the sign drawn on Dec 26 (seven signs,
+  JAYWALK stays). Its neon sign on the skyline comes later, with COAST CLEAR's and BORDERLINE's.
+- **THE FRIENDS' SQUARES** above the machine: a square pops when its player finds a word; no numbers, never a word. No pad, no gap and no part of the machine moves. They need a rules change
+  that Ben publishes in the morning; without it they simply don't show.
+- **Three cloud runs** are allowed for this pass.

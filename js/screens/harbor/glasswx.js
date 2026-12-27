@@ -680,7 +680,7 @@ export function createGlassWeather({ host = typeof document !== 'undefined' ? do
 
   return {
     /** the sign's rect (title.js#logoRect) — the tubes re-laid when it moves */
-    setSign(nr) { if (!nr) return; if (signRect && Math.abs(signRect.x - nr.x) < 0.5 && Math.abs(signRect.y - nr.y) < 0.5 && Math.abs(signRect.w - nr.w) < 0.5) return; signRect = { ...nr }; geo = signGeometry(nr); beads = []; drips = []; },
+    setSign(nr) { if (!nr) return; if (signRect && Math.abs(signRect.x - nr.x) < 0.5 && Math.abs(signRect.y - nr.y) < 0.5 && Math.abs(signRect.w - nr.w) < 0.5) return; signRect = { ...nr }; geo = signGeometry(nr); beads = []; drips = []; landers = []; passers = []; },   // (every one of them points into the OLD tubes: a flake left behind melted into a bead that is not there, and each frame threw — THE SNOW FREEZE, Dec 27)
     /** the glass shapes: [{ id, kind: 'circle' | 'pill', group, el, x, y, w, h }] (title.js: JOIN · the pill · HOST · ☰ · ♪); idle: the dock at rest */
     setGlass(list, isIdle = false) {
       glass = (list || []).filter(g => g.el).map(g => ({ ...g, inner: g.kind === 'circle' ? (g.w > 50 ? 0.7 : 0.66) : 0, edge: g.kind === 'pill' ? Math.min(9, g.h * 0.16) : 0 }));
