@@ -80,11 +80,11 @@ export function endView(L, usa, top, bottom) {
   return Object.assign(o, { F: frameIn(o) });
 }
 /**
- * WHERE THE STATE'S OWN NAME STANDS at its reveal: on it as long as more than half of it can still be seen, else right beside it (12 pt), over the sea rather than over a neighbour, and never over one of the `three` that stood among the answers with it while there is
+ * WHERE THE STATE'S OWN NAME STANDS at its reveal: on it as long as more than half of it can still be seen, else right beside it (12 pt), over the sea rather than over a neighbour, and never over one of the `wrongs` that stood among the answers with it while there is
  * any other place so near; whole on the free page (in the box: whole in its frame). `g` = pick-spot.js#createGround · `sizes` = [{ px, w, h }], the biggest first: the first that finds a good place → { x, y, px, w, h, on: does it stand on its state }
  */
-export function nameSpot({ g, key, label, sizes, bounds, shut = [], three = [] }) {
-  const mine = g.sums([g.cells(key, true)]), land = g.land(), bad = g.sums(three.filter(k => k !== key && g.has(k)).map(k => g.cells(k, false))), all = [...g.cells(key, true)].map(g.middle), B = boxOf(all.length ? all : [label]); let last = null;
+export function nameSpot({ g, key, label, sizes, bounds, shut = [], wrongs = [] }) {
+  const mine = g.sums([g.cells(key, true)]), land = g.land(), bad = g.sums(wrongs.filter(k => k !== key && g.has(k)).map(k => g.cells(k, false))), all = [...g.cells(key, true)].map(g.middle), B = boxOf(all.length ? all : [label]); let last = null;
   for (const s of sizes) {
     const { w, h } = s, area = w * h / 4, reach = 34; let best = null; for (let y = max(bounds[1] + h / 2, B[2] - h / 2 - reach); y <= min(bounds[3] - h / 2, B[3] + h / 2 + reach); y += 2) for (let x = max(bounds[0] + w / 2, B[0] - w / 2 - reach); x <= min(bounds[2] - w / 2, B[1] + w / 2 + reach); x += 3) {
       const a = x - w / 2, b = y - h / 2, c = x + w / 2, d = y + h / 2; if (shut.some(q => a < q[2] && c > q[0] && b < q[3] && d > q[1])) continue; const own = g.count(mine, a, b, c, d), hid = own / max(1, mine.all), on = own / area, others = max(0, g.count(land, a, b, c, d) - own) / area;

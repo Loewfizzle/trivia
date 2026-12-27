@@ -175,7 +175,8 @@ test('THE PAGE: noindex, linked from nowhere, mapped like cleanUrls, in THE PAGE
   for (const f of ['questions.js', 'countries.js', 'touch.js', 'names.js', 'states.js', 'stop.js', 'camera.js', 'table.js', 'finger.js', 'mix.js', 'sound.js', 'look.js', 'title.js', 'casino.js', 'steps.js', 'pick-spot.js', 'hand.js', 'hint.js', 'states-view.js', 'states-hand.js', 'state-names.js']) assert.doesNotMatch(code(J + f), /document|window|three|Date\.now|performance/, `${f} is pure`);
 });
 test('NO PILLS, no emoji, no "loading" words; right + wrong are SHAPES (solid / an open frame / a dashed frame)', () => {
-  const css = read('css/borderline.css'); for (const p of ['borderline-lab.html', 'css/borderline.css', ...files.map(f => J + f)]) { assert.doesNotMatch(read(p), /\p{Extended_Pictographic}/u, p); assert.doesNotMatch(code(p), /'[^']*\b(loading|please wait|slowing down)\b[^']*'/i, p); }
+  const OWNERS = "start.textContent = waits() ? 'LOADING' :"; assert.ok(code(`${J}start.js`).includes(OWNERS));      // (the one place the owner asked for the word: START, while the file of STUDY ALL 50 is on its way; Dec 27)
+  const css = read('css/borderline.css'); for (const p of ['borderline-lab.html', 'css/borderline.css', ...files.map(f => J + f)]) { assert.doesNotMatch(read(p), /\p{Extended_Pictographic}/u, p); assert.doesNotMatch(p.endsWith('/start.js') ? code(p).replace(OWNERS, '') : code(p), /'[^']*\b(loading|please wait|slowing down)\b[^']*'/i, p); }
   for (const v of [...css.matchAll(/border-radius:\s*([^;}]+)/g)].map(m => m[1])) assert.ok(/^\d+px$/.test(v.trim()) && parseInt(v, 10) <= 10, v);
   assert.match(css, /\.bl-mark i\.is-miss \{[^}]*background: none; border: 2px solid/); assert.match(css, /\.bl-choice\.is-miss \{ border: 2\.5px dashed/); assert.match(css, /prefers-reduced-motion/);
 });
