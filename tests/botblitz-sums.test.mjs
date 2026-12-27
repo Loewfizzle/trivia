@@ -1,0 +1,22 @@
+// BOT BLITZ — P4H: THE SUMS PAY (docs/botblitz.md "THE SUMS PAY"): from beat 24 on the + beside a × (the − beside a ÷) is set for the army he really has. A file of its own: its whole runs take a while.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRun, step, steer, isOver, nextRow, isLit } from '../js/games/botblitz/engine.js';
+import { autopilot } from '../js/games/botblitz/bot.js';
+import { realFor, fireAt, gapAt, REAL } from '../js/games/botblitz/course.js';
+import { applyGate } from '../js/games/botblitz/army.js';
+import { MUL, DIV, ADD, SUB, RIFLE, LIT } from '../js/games/botblitz/tuning.js';
+
+test('THE NUMBER: at 4 to 900 bots the × is the wrong side 55 % of the time, the ÷ 65 % — counted with what his guns shoot into the other one; the two results stay close; a round number, at least 1', () => {
+  for (const [op, live, want] of [[MUL, ADD, 55], [DIV, SUB, 65]]) for (const a of [4, 12, 40, 100, 250, 600, 900]) { let wrong = 0, N = 0; for (let s = 0; s < 600; s++) { const i = REAL + s % 50, n = realFor(`x${s}`, i, op, 2, a, RIFLE); assert.ok(Number.isInteger(n) && n >= 1 && (a <= 100 || n < 20 || n % 5 === 0), `${n}`);
+    const f = fireAt(a, i, RIFLE), L = applyGate(a, op, 2), v = live === ADD ? a + n + f : a - n + f; N++; if (v > L) wrong++; if (n > 1 && a >= 40) { const d = 100 * Math.abs(v - L) / Math.min(v, L); assert.ok(d >= 8 && d <= gapAt(i) + 30, `${a} bots, beat ${i}: ${v} against ${L}`); } }
+    // (a small army's guns beat the × whatever stands beside it: there the + is always the answer)
+    if (op === MUL ? fireAt(a, REAL, RIFLE) < a * 0.6 : a >= 40) assert.ok(Math.abs(100 * wrong / N - want) < 7, `${op} at ${a}: ${(100 * wrong / N).toFixed(1)} %`); }
+});
+test('SET ONCE, AS THE PAIR LIGHTS UP: before beat 24 nothing changes; what he has at that moment decides, what he has later does not; the locked side never changes', () => {
+  const run = createRun({ seed: 'sums', count: 200, gun: 1 }), seen = new Map(); let early = 0, late = 0; while (run.t < 60 * 170 && !isOver(run)) { run.sf = 9; run.count = 200; const R = nextRow(run), old = R && [R.l.op, R.l.n, R.r.op, R.r.n].join(); steer(run, 0); step(run); if (!R || seen.has(R.i) || !run.rows.includes(R) || R.y - run.y > LIT) continue; seen.set(R.i, 1); const L = [R.l, R.r].find(g => g.op === MUL || g.op === DIV), O = R.l === L ? R.r : R.l; if (!L || (L.op === MUL ? ADD : SUB) !== O.op) continue; if (R.i < REAL) { early++; assert.ok(!R.set); } else if (!run.boss) { late++; assert.ok(R.set && isLit(run, R)); const n = realFor(run.seed, R.i, L.op, L.n, 200, run.gun); assert.ok(Math.abs(O.n - n) <= 6, `${old} → ${O.n}, ${n}`); } }
+  assert.ok(early >= 3 && late >= 4, `${early} ${late}`);
+});
+test('DOING THE SUMS OUTLIVES ALWAYS TAKING × AND ÷ (P4H, the owner; P4G had to let them be even): 95 % right lives more than 1.03 times as long over 200 courses', () => {
+  const life = rule => { let t = 0; for (let i = 0; i < 200; i++) { const run = createRun({ seed: `r${i}` }); while (!isOver(run)) { steer(run, autopilot(run, { rule })); step(run); } t += run.t / 60; } return t / 200; }, a = life(0.95), lock = life('lock'); assert.ok(a > 1.03 * lock, `${a.toFixed(1)} s against ${lock.toFixed(1)} s`);
+});

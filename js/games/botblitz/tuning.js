@@ -1,7 +1,7 @@
 // BOT BLITZ — EVERY NUMBER OF THE RULES (docs/botblitz.md "THE RULES" · "THE GUNS" · "THE ENEMIES"): integers only, FP = 1000 to the unit. Nothing here knows
 // a frame, a clock or a screen; the view's own numbers live with the view.
 /** the version of these rules: in every run + its hash (a run is only ever replayed by its own) */
-export const RULES = 15;
+export const RULES = 16;
 export const TICK_HZ = 60;
 export const TICK_MS = 1000 / TICK_HZ;
 /** positions: 1000 = one unit */

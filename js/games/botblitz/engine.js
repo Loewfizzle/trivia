@@ -3,7 +3,7 @@
 import { RULES, FIRST_RED, SPEED, LANE_HALF, START, COUNT_MAX, ADD, SUB, MUL, DIV, GUN, CEILING, AHEAD, RIFLE, MINIGUN, MINI_TICKS, worthAt, chipAt, COLS, RANGE, LIT, AIM_HELP, CX_MAX, THINGS,
   BLOB, UFO, BRUTE, ROGUES, ROCK, POD, STRAY, BY, UF, BR, BD, RG, foeHit, FOE, WAVES, RO, BLOB_D, TRADE, ROCK_D, ROCK_V, ROCK_AT, ROCK_FREE, ROCK_W, ROCK_LANES, WALL, ROCKETS, ARC, SHIELD, SPECIALS, RK, AR, POD_D, STRAY_W, TOUCH, LASER, STEEL, STEEL_PCT, ROCK_PCT, RAIN, MEGA, MG, BEAM, LEAD, SAVE, LZ, BS, BOSS, HORDE, HD, cutAt, DOCK, FP, isGood, isEnemy } from './tuning.js';
 import { div, isqrt, clamp, halfWidth, halfOf, longOf, leftAt, rightAt, reachAt, colsOf, colAt, rateOf, applyGate, isLive, speedAt, wallShots, wallRow, wallX } from './army.js';
-import { rowAt, startOf, placeOf, lineOf, firstOf, zoneOf, BOSS_K } from './course.js';
+import { REAL, realFor, rowAt, startOf, placeOf, lineOf, firstOf, zoneOf, BOSS_K } from './course.js';
 import { CORE, newBoss, fightTick, still, isOpen, fighting, targetOf, hitWorth, clearPairs, toCore, HEART, DYING, GONE, LEFT, RIGHT, FIELDS } from './fight.js';
 import { newHorde, hordeOn, hordeAim, sumOf, shotsOf, rowY, rowLeft, freedBy, fell, HFIELDS, WAIT, COMING, TOLD, PAST } from './horde.js';
 export { hordeOn, hordeAim } from './horde.js';
@@ -79,6 +79,11 @@ function spare(run) {
   const R = run.rows.find(q => q.l); if (!R || R.i < FIRST_RED.from || R.i > FIRST_RED.to) return;
   const L = [R.l, R.r].filter(g => g.op === SUB), big = Math.max(0, ...L.map(g => g.n)), most = Math.max(1, div(run.count * FIRST_RED.most, 100)); if (big <= most) return;
   for (const g of L) g.n = g.n === big ? most : Math.max(1, div(g.n * most, big));
+}
+/** THE SUMS PAY (P4H): the pair that has just lit up, once: the + beside a ×, the − beside a ÷ is set for the army he really has (course.js#realFor) */
+function real(run) {
+  const R = nextRow(run); if (!R || R.i < REAL || R.set || R.y - run.y > LIT) return; R.set = 1; if ((run.boss && run.boss.ph !== GONE) || run.sp === MEGA) return;
+  const [g, o] = R.l.op === MUL || R.l.op === DIV ? [R.l, R.r] : [R.r, R.l]; if ((g.op === MUL && o.op === ADD) || (g.op === DIV && o.op === SUB)) o.n = realFor(run.seed, R.i, g.op, g.n, run.count, run.gun);
 }
 /** the thumb moved: the centre is asked for at `x` (FP) from the NEXT tick on. One change event a tick at most → true when it was logged */
 export function steer(run, x) {
@@ -580,7 +585,7 @@ export function step(run, ev = null) {
   run.y += speedAt(run.y);
   bring(run); if (run.ms === 1) stretch(run); stop(run, ev);
   if (run.av && !run.ac && run.y >= run.av) { run.ac = 1; say(ev, { k: 'avalanche', n: run.an }); }
-  march(run, ev);
+  real(run); march(run, ev);
   if (run.bd && !run.boss && !run.dk && run.y >= run.bd.y) arrive(run, ev); else if (run.boss && !run.dk && fightTick(run, ev) === 'ride') rideOn(run, ev);
   if (!run.dk && !still(run)) { fire(run, ev); specials(run, ev); } else { run.m = 0; if (run.sp !== MEGA && run.mk > 0) specials(run, ev); }
   rampage(run, ev);

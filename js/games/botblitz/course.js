@@ -101,6 +101,14 @@ function tricky(a, i, op, k, flip, e = a, strict = true) {
   }
   return best && cost < (i < LEAN || !strict ? 30 : 60) ? [[op, k], best] : null;
 }
+/** THE SUMS PAY (P4H, the owner: × was the right pick 88 % of the time): from beat REAL on, not at THE BOSS, the + or − beside a × or ÷ is set for his REAL army `a` as the pair lights up. By the seed the × is the wrong side REAL_MUL times in a hundred,
+ *  the ÷ REAL_DIV times; the two results stay as close as everywhere (gapAt), counted with what his guns can shoot into it → the number, a round one */
+export const REAL = 24, REAL_MUL = 55, REAL_DIV = 65;
+export function realFor(seed, i, op, k, a, gun) {
+  const f = fireAt(a, i, gun), L = applyGate(a, op, k), live = hashString(`${seed}:real ${i}`) % 100 < (op === MUL ? REAL_MUL : REAL_DIV), g = 100 + gapAt(i), want = live ? div(L * g, 100) : div(L * 100, g), n = Math.max(1, op === MUL ? want - a - f : a + f - want);
+  // (a round number, as round as the gap allows — a small army gets a plain one —, rounded to the side that keeps the answer)
+  const d = div(L * gapAt(i), 300), s = n < 20 || d < 5 ? 1 : n < 200 || d < 10 ? 5 : 10, low = Math.max(1, div(n, s) * s), up = low < n ? low + s : low; return (op === MUL) === live ? up : low;
+}
 /** A FLIPPABLE RED (P2B): a small − that an army of `a`, facing it from the moment it lights, turns blue with a little time to spare (FLIP_K % of what it can shoot) */
 const FLIP_K = 84, small = (a, i, g) => { const f = fireAt(a, i, g), n = round(div(f * FLIP_K, 100)); return n * 100 <= f * 88 ? n : Math.max(1, n - (n <= 10 ? 1 : n <= 100 ? 5 : n <= 500 ? 10 : 50)); };
 /** TWO BLUES (P4B): + against +, a close sum. The smaller is `lo` … `hi` % of `a`, the better one 25 to `up` % more (round numbers inside those bounds; where there is none, the nearest one) */
