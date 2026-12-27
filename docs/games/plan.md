@@ -2555,6 +2555,13 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - THE ANNOUNCER: a new BOT BLITZ (take A2), HE'S GETTING AWAY! (take A2). No BOSS DESTROYED!: OVERTIME is the yell for a win. The button's own sound: rampage-ready 1.
   - It stays a little mini game: no levels, no weapon upgrades. The rules change: a fresh board (RULES 14).
   - NEXT: Ben plays it once, then his friends get the link, then he decides whether it becomes a daily. WAITS: the UFO's strong beam, shots that stop at lit gates in front of a pod (his friends' runs decide), THE PARADE, THE LOST ARMY, enemy names.
+- **BOT BLITZ P4G, THE OWNER'S DECISIONS (Ben, Dec 26 + 27), after his own runs and the first 13 runs of two friends (replayed exactly):**
+  - THE BUTTON WAS NEVER SEEN. RAMPAGE was full in 12 of the friends' 13 runs and never pressed. A friend: "Never even saw it." Ben steers with his left thumb: the button lay under it, and its gold looked dull. New: a bright, sparkling gold 3D gun, on the side away from the thumb, and it first appears where the eyes are.
+  - THE UFO'S TARGET: 13 of 20 direct hits landed on a player who had hardly moved: nobody saw that it had locked. White while it follows, flashing red from the lock, 1 second to get out. The missile keeps its size. Red on the road is allowed for this one thing (Ben overrules P3C's "never red").
+  - PINK MUST DIE when you face it: 3 of 55 groups did.
+  - THE HORDE, once a run: pink from rail to rail in two halves with two numbers. Pick a side, or press the RAMPAGE you earned.
+  - It stays hard, and it stays a little mini game: no levels, no upgrades, no giant multipliers. The rules change: RULES 15, a fresh board.
+  - NEXT: A CONTROLLER (Ben; a pass of its own, because it touches the pad kit that JAYWALK, HIGH RISE and SIDEWAYS share: an analog channel, RT as its own press), PRIZES ON THE ROCK WALL (some of the four rocks carry a gold prize, the weakest none), SWITCH GATES. Then the daily question. WAITS: THE LOST ARMY, THE PARADE, enemy names.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
