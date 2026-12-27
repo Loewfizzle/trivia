@@ -43,11 +43,12 @@ G('billboard', async () => {
 // the live clock show the SAME face at the same server moment; the first JAYWALK face arrives BY A TURN (the board held HOLD'EM until JAYWALK's art
 // had decoded — never a pop-in); the slats run on the crisp layer; reduced motion = a cut. &force=trivision = a turn every 8 s.
 G('trivision', async () => {
-  const qs = 'wx=clear&when=2026-12-20T21:30&force=trivision,no-hints';   // (CITY PASS 2: the five-game era — the newest 5 on the board)
+  const qs = 'wx=clear&when=2026-12-27T21:30&force=trivision,no-hints';   // (THE ROOF SIGNS: the push day's six, COAST CLEAR first)
   const A = await open({ slot: 'tva', qs, view: [402, 874], dpr: 3 }), B = await open({ slot: 'tvb', qs, view: [390, 844] });
   await Promise.all([harborUp(A.page), harborUp(B.page)]);
   const tri = p => ev(p, 'window.__district.tri()');
   const t0 = await tri(A.page);
+  ok(t0 && (t0.faces || []).slice(0, 6).join() === 'ccsolo,borderline,sideways,freefall,highrise,jaywalk' && !/botblitz|glow|holdem/.test(t0.faces.join()), `THE ROOF SIGNS — the push day's six on the live board, COAST CLEAR first: ${t0 && (t0.faces || []).join(' · ')}`);
   // (CITY H2 — ONE FACE FROM THE FIRST FRAME: the board is ON the newest game (JAYWALK) at the reveal — its picture warmed under the boot screen,
   //  a CUT before any frame was painted, never an opening turn after it; then the shared clock's turns)
   // (CITY PART 2 — the cloud's red after CITY PART 1: the rotation is HIGH RISE → JAYWALK → HOLD'EM now, and &force=trivision dates JAYWALK
@@ -85,13 +86,13 @@ G('trivision', async () => {
   { const C = await open({ slot: 'tvc', qs, view: [430, 932], dpr: 3 }); await harborUp(C.page);
     const fill = p => ev(p, `(async () => { const b = window.__district.harbor().neon.boards.find(x => x.spot && x.spot.mount === 'speak') || window.__district.harbor().neon.boards[0]; if (!b || !b.rect) return null; const R = b.rect, d = window.devicePixelRatio || 1;
       const M = await import('/js/screens/harbor/board-faces.js'), T = await import('/js/core/harbor-trivision.js'); await new Promise(r => M.warmFaces(r, r));
-      return T.boardGames('2026-12-26').map(id => { const cv = M.faceCanvas(id, R.w * d, R.h * d); if (!cv) return { id, none: true }; const W = cv.width, H = cv.height, px = cv.getContext('2d').getImageData(0, 0, W, H).data, lum = i => (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11);
+      return [...T.boardGames('2026-12-27'), 'botblitz', 'glow'].map(id => { const cv = M.faceCanvas(id, R.w * d, R.h * d); if (!cv) return { id, none: true }; const W = cv.width, H = cv.height, px = cv.getContext('2d').getImageData(0, 0, W, H).data, lum = i => (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11);
         let x0 = W, x1 = -1, edge = 0; const ring = Math.max(1, Math.round(Math.min(W, H) * 0.015));
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = lum((y * W + x) * 4); if (v > 90) { if (x < x0) x0 = x; if (x > x1) x1 = x; } if ((x < ring || y < ring || x >= W - ring || y >= H - ring) && v > 60) edge++; }
         return { id, w: W, h: H, span: (x1 - x0 + 1) / W, edge }; }); })()`);
     const rows = [];
     for (const [phone, p] of [[390, B.page], [402, A.page], [430, C.page]]) { const c = await fill(p); if (c) rows.push({ phone, c }); }
-    ok(rows.length === 3 && rows.every(r => r.c.length === 5 && r.c.every(f => !f.none && f.span >= 0.8 && f.edge === 0)),
+    ok(rows.length === 3 && rows.every(r => r.c.length === 8 && r.c.every(f => !f.none && f.span >= 0.8 && f.edge === 0)),
       `THE NAME FILLS THE FACE — the lit span of each face's width, nothing lit on its edge: ${rows.map(r => `${r.phone}: ${r.c.map(f => `${f.id} ${f.none ? 'NONE' : `${Math.round(f.span * 100)} %${f.edge ? ` EDGE ${f.edge}` : ''}`}`).join(' · ')} (${r.c[0] && r.c[0].w}×${r.c[0] && r.c[0].h} px)`).join(' | ')}`);
     await C.ctx.close(); }
   await A.ctx.close(); await B.ctx.close();

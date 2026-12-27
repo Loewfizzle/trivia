@@ -39,7 +39,8 @@ export function gameLogoSvg(game, { id = `tl-${game.id}`, lit = false, blur = 1,
   const lh = lines.length > 1 ? 42 : 56, s = lh / 14, lw = 10 * s, gap = lw * 0.32;
   const tubes = [];
   // the mark
-  for (const t of markFor(game).tubes) tubes.push({ d: t.d, col: tint || t.col, mark: true });
+  const M = markFor(game);   // (`sign`: a solid mark's own line version — a tube can only bend: THE LIGHTHOUSE)
+  for (const t of M.sign || M.tubes) tubes.push({ d: t.d, col: tint || t.col, mark: true });
   // the letters, line by line, from x 118
   lines.forEach((ln, li) => {
     const y0 = lines.length > 1 ? 4 + li * (lh + 10) : (100 - lh) / 2;

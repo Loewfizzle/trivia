@@ -32,7 +32,7 @@ test('A GAME WITHOUT A LEADERBOARD SHOWS NONE on its page in PLAY: no box, no fe
 });
 test('EARTH: solid green land wherever the mark is a picture; its line on a tube sign and every other mark as they were', () => {
   const land = MARKS.borderline.tubes[1]; assert.equal(land.fill, land.col); assert.equal(land.w, 5); const svg = markSvg({ id: 'borderline' }); assert.match(svg, /fill:#46f08a;stroke-width:3\.75/); assert.match(svg, /stroke:#2f8dff;fill:none;stroke-width:7/);
-  assert.deepEqual(Object.keys(MARKS).filter(k => MARKS[k].tubes.some(t => t.fill || t.edge)), ['borderline']); assert.match(read('js/ui/game-art.js'), /fill="\$\{t\.fill\}"/);
+  assert.deepEqual(Object.keys(MARKS).filter(k => MARKS[k].tubes.some(t => t.fill || t.edge)), ['borderline', 'coastclear', 'ccsolo'], 'solid parts: EARTH + THE LIGHTHOUSE alone'); assert.match(read('js/ui/game-art.js'), /fill="\$\{t\.fill\}"/);
 });
 test('THE LAST CHANCE: the page knows its whole length; after a dead line nothing reads as being about the question that stands there now', () => {
   assert.match(read('js/games/borderline/hud.js'), new RegExp(`const CHANCE = ${CHANCE};`)); assert.deepEqual(WORDS.answer, ['Your last answer didn’t arrive']); assert.deepEqual(WORDS.change, ['Your last change didn’t arrive. Your earlier pick counts.', 'Your last change didn’t arrive']); assert.deepEqual(WORDS.back, ['You’re back']);

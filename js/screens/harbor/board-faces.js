@@ -37,7 +37,7 @@ function loadFam(fam) {
   return p;
 }
 const loadAll = fams => Promise.all(fams.map(loadFam)).catch(e => { tries++; throw e; });
-/** the five game faces' fonts → onReady (they are in) | onFail(why) (the scene retries on its backoff — the board waits; never a fallback) */
+/** the game faces' fonts → onReady (they are in) | onFail(why) (the scene retries on its backoff — the board waits; never a fallback) */
 export function warmFaces(onReady, onFail) {
   loadAll(GAME_FAM).then(() => { if (onReady) onReady(); }, e => { if (onFail) onFail(`the board's fonts failed (${(e && e.message) || e})`); });
 }
@@ -147,6 +147,54 @@ function world(x, cx, cy, r) {
   x.restore();
   x.lineWidth = r * 0.1; x.strokeStyle = '#dff1ff'; x.beginPath(); x.arc(cx, cy, r * 0.92, 0, Math.PI * 2); x.stroke();
 }
+// ---- THE ROOF SIGNS (Dec 26): what COAST CLEAR, BOT BLITZ and GLOW WORDS are drawn with (Ben's approved code, as it is)
+const FAMB = 'NSB Block', CORE = 'rgba(255,255,255,0.18)';
+const lit = (x, col, blur, fn) => { x.save(); x.shadowColor = col; x.shadowBlur = blur; fn(); x.restore(); };
+const disc = (x, cx, cy, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); };
+// the block face's L has a hook that reads as a U when it is wide: a plain one
+const plainL = (x, l, b, lw, lh, blur, col, glow) => { const q = lh * 0.05; x.save(); x.beginPath(); x.roundRect(l, b - lh, lw * 0.4, lh, q); x.roundRect(l, b - lh * 0.27, lw, lh * 0.27, q); x.shadowColor = glow; x.shadowBlur = blur; x.fillStyle = glow; x.fill(); x.fill(); x.shadowBlur = 0; x.shadowColor = 'transparent'; x.fillStyle = col; x.fill(); x.fillStyle = CORE; x.fill(); x.restore(); };
+// one word on the baseline `base`, H tall, as wide as W (each letter stretched at most sxMax); pic = { i, w, draw(cx, base) } = the letter a picture stands for
+function wordRow(x, text, x0, W, H, base, col, glow, pic, sxMax = 1.6) {
+  const font = F(FAMB, 100), ms = [...text].map(c => ink(x, font, c)), a = Math.max(...ms.map(m => m.a)), px = (H / a) * 100, k = px / 100, g = px * 0.055, pw = pic ? H * pic.w : 0;
+  const ws = ms.map((m, i) => (pic && i === pic.i ? 0 : m.w * k)), sum = ws.reduce((s, v) => s + v, 0), sx = Math.min(sxMax, (W - g * (ms.length - 1) - pw) / sum);
+  let lx = x0 + W / 2 - (sum * sx + g * (ms.length - 1) + pw) / 2;
+  [...text].forEach((c, i) => {
+    const cw = pic && i === pic.i ? pw : ws[i] * sx;
+    if (pic && i === pic.i) pic.draw(lx + cw / 2, base);
+    else if (c === 'L') plainL(x, lx, base, cw, H, px * 0.1, col, glow);
+    else neon(x, FAMB, px, c, lx + cw / 2, base, col, glow, { blur: px * 0.1, sx, core: CORE });
+    lx += cw + g;
+  });
+}
+// COAST CLEAR's O: the radar screen, one red searchlight on it
+function radar(x, cx, cy, r) {
+  lit(x, '#2dff7a', r * 0.45, () => disc(x, cx, cy, r * 0.95, '#06351c'));
+  x.save(); x.beginPath(); x.arc(cx, cy, r * 0.95, 0, Math.PI * 2); x.clip();
+  const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, '#1c8a4c'); g.addColorStop(1, '#06351c'); x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2);
+  for (const [c, a0, a1] of [['rgba(120,255,170,0.95)', -0.5, -0.12], ['rgba(120,255,170,0.35)', -0.86, -0.5]]) { x.fillStyle = c; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, r, Math.PI * a0, Math.PI * a1); x.closePath(); x.fill(); }
+  x.strokeStyle = 'rgba(150,255,190,0.7)'; x.lineWidth = r * 0.07; x.beginPath(); x.arc(cx, cy, r * 0.5, 0, Math.PI * 2); x.stroke(); x.restore();
+  lit(x, '#ff3b4e', r * 0.3, () => disc(x, cx - r * 0.34, cy + r * 0.36, r * 0.24, '#ff4a5c'));
+  x.lineWidth = r * 0.13; x.strokeStyle = '#d9ffe6'; x.beginPath(); x.arc(cx, cy, r * 0.91, 0, Math.PI * 2); x.stroke();
+}
+// BOT BLITZ's O: the leader's white helmet, his one cyan eye, an antenna
+function helmet(x, cx, cy, r) {
+  const w = r * 1.12, h = r * 0.92, y = cy + r * 0.06, top = y - h;
+  x.fillStyle = '#dfe8ff'; x.fillRect(cx - r * 0.09, top - r * 0.26, r * 0.18, r * 0.4); lit(x, '#22d3f5', r * 0.3, () => disc(x, cx, top - r * 0.3, r * 0.2, '#22d3f5'));
+  x.fillStyle = '#2f66ff'; for (const s of [-1, 1]) { x.beginPath(); x.roundRect(cx + s * w - r * 0.16, y - r * 0.3, r * 0.32, r * 0.6, r * 0.12); x.fill(); }
+  lit(x, 'rgba(120,170,255,0.9)', r * 0.35, () => { x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(cx - w, top, w * 2, h * 2, [r * 0.9, r * 0.9, r * 0.55, r * 0.55]); x.fill(); });
+  x.fillStyle = '#071a5c'; x.beginPath(); x.roundRect(cx - w * 0.78, y - r * 0.5, w * 1.56, r, r * 0.42); x.fill();
+  lit(x, '#22d3f5', r * 0.45, () => disc(x, cx, y, r * 0.36, '#6fefff'));
+}
+// one letter's own ink exactly in the box l, t, w, h (every letter of a row shares its top + bottom); no glow = a flat letter
+function glyphBox(x, c, l, t, w, h, col, glow) {
+  const m = ink(x, F(FAMB, 100), c); x.save();
+  if (glow) { x.shadowColor = glow; x.shadowBlur = h * 0.12; }
+  let put;
+  if (c === 'L') { const q = h * 0.05; x.beginPath(); x.roundRect(l, t, w * 0.4, h, q); x.roundRect(l, t + h * 0.73, w, h * 0.27, q); put = () => x.fill(); }
+  else { const ax = w / m.w, ay = h / m.h; x.translate(l + m.l * ax, t + m.a * ay); x.scale(ax, ay); x.font = F(FAMB, 100); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; put = () => x.fillText(c, 0, 0); }
+  if (glow) { x.fillStyle = glow; put(); put(); }
+  x.shadowColor = 'transparent'; x.fillStyle = col; put(); x.restore();
+}
 /** THE GAME FACES (the owner's list, Dec 20 11:47 am) — each (x, w, h) in the face's own pixels */
 const GAMES = {
   // BORDERLINE — BORDER (green) over LINE (blue), the O in BORDER is the globe (Ben's design, Dec 25)
@@ -198,6 +246,32 @@ const GAMES = {
     x.save(); x.shadowColor = '#ffb000'; x.shadowBlur = s * 0.45; x.fillStyle = '#ffd84a';
     ['spade', 'heart', 'club', 'diamond'].forEach((k, i) => SUIT[k](x, cx0 + i * gap, cy, s));
     x.restore();
+  },
+  // COAST CLEAR: COAST (deep orange) over CLEAR (gold), the O of COAST is the radar (Ben's pick, Dec 26)
+  ccsolo(x, w, h) {
+    field(x, w, h, '#030711', '#061226');
+    const padX = w * 0.045, padY = h * 0.07, gap = h * 0.055, W = w - padX * 2, H = (h - padY * 2 - gap) / 2;
+    wordRow(x, 'COAST', padX, W, H, padY + H, '#ff6a00', '#ff3d00', { i: 1, w: 1.06, draw: (cx, b) => radar(x, cx, b - H / 2, H * 0.53) });
+    wordRow(x, 'CLEAR', padX, W, H, padY + H * 2 + gap, '#ffd21f', '#ffa200');
+  },
+  // BOT BLITZ: BOT (white) over BLITZ (electric blue), the O is the leader's helmet (Ben's pick, Dec 26)
+  botblitz(x, w, h) {
+    field(x, w, h, '#03040f', '#060a24');
+    const padX = w * 0.045, top = h * 0.1, bot = h * 0.07, gap = h * 0.055, W = w - padX * 2, all = h - top - bot - gap, H1 = all * 0.55, H2 = all - H1;
+    wordRow(x, 'BOT', padX, W, H1, top + H1, '#ffffff', '#4d8dff', { i: 1, w: 1.34, draw: (cx, b) => helmet(x, cx, b - H1 / 2, H1 / 2) });
+    wordRow(x, 'BLITZ', padX, W, H2, h - bot, '#0f55ff', '#0036ff', null, 1.8);
+  },
+  // GLOW WORDS: GLOW lit in lime, WORDS dark on the machine's five lit pink pads (Ben's pick, Dec 26)
+  glow(x, w, h) {
+    field(x, w, h, '#040602', '#0a1004');
+    const padX = w * 0.045, padY = h * 0.07, W = w - padX * 2, g = w * 0.013, s = (W - g * 4) / 5, ph = h * 0.42, H = h - padY * 2 - ph - h * 0.05, t = h - padY - ph;
+    const ms = [...'GLOW'].map(c => ink(x, F(FAMB, 100), c).w), gk = H * 0.055, k = (W - gk * 3) / ms.reduce((a, v) => a + v, 0);
+    let lx = padX; [...'GLOW'].forEach((c, i) => { glyphBox(x, c, lx, padY, ms[i] * k, H, '#d5ff2e', '#8fe000'); lx += ms[i] * k + gk; });
+    [...'WORDS'].forEach((c, i) => {
+      const l = padX + i * (s + g);
+      lit(x, '#ff2fc0', ph * 0.18, () => { x.fillStyle = '#ff7fdf'; x.beginPath(); x.roundRect(l, t, s, ph, ph * 0.07); x.fill(); });
+      glyphBox(x, c, l + s * 0.1, t + ph * 0.13, s * 0.8, ph * 0.74, '#1c0314');
+    });
   },
 };
 /** THE CHAMPION's FIVE STYLES (the owner's list): [board top, board mid, frame, CONGRATS font, its colour, its glow, name font, name colour, name glow, opts] */
@@ -256,7 +330,7 @@ export function faceCanvas(id, w, h, champ = champRec) {
   while (FACE_CACHE.size > CACHE_MAX) { const [k0, c0] = FACE_CACHE.entries().next().value; FACE_CACHE.delete(k0); c0.width = c0.height = 0; }
   return cv;
 }
-/** the faces this module draws (a game face per GAMES row id it knows — tests/trivision.test.mjs: every one of the newest 5 has one) */
+/** the faces this module draws (a game face per GAMES row id it knows — tests/trivision.test.mjs: every game with a day on the roof has one; BOT BLITZ + GLOW WORDS wait for theirs) */
 export const FACE_IDS = Object.freeze(Object.keys(GAMES));
 /** signs.js#setFacePainter's painter: the face into the board's rect R (screen pt), at the context's own pixel scale */
 export function paintFace(id, x, R) {

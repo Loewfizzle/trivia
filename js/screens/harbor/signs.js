@@ -168,7 +168,7 @@ const skewP = (p, k, base) => (k ? { ...p, pts: p.pts.map(([x, y]) => [x + (base
 // a mark (0..100 box) into a square: → [{ polys, col }]
 function markTubes(g, x0, y0, size) {
   const m = markFor(g), s = size / 100;
-  return m.tubes.map(t => ({ polys: flattenPath(t.d, s, x0, y0, 1), col: hexRgb(t.col), k: t.w ? t.w / (m.w || 7) : 1 }));   // (k: a tube's own width t.w — FREEFALL's thin core)
+  return (m.sign || m.tubes).map(t => ({ polys: flattenPath(t.d, s, x0, y0, 1), col: hexRgb(t.col), k: t.w ? t.w / (m.w || 7) : 1 }));   // (k: a tube's own width t.w — FREEFALL's thin core)
 }
 /**
  * THE GAME BLADE's layout (NEON PASS 3, the owner: "the LETTERS must win"): the cabinet R → the bulbs' OUTER FRAME (a ring just
@@ -640,9 +640,9 @@ export function buildBillboard(spot, content, ctx) {
     if (content.game && ih > 4) {
       const m = markFor(content.game), ms = Math.min(ih * 0.98, R.w * 0.3), s2 = ms / 100, mx = cx - ms / 2, my = top + (ih - ms) / 2, lw = 12;
       x.save(); x.translate(mx, my); x.scale(s2, s2); x.lineCap = 'round'; x.lineJoin = 'round';
-      for (const t of m.tubes) { const p = new Path2D(t.d); x.save(); x.translate((sd > 0 ? -1 : 1) * 4, 5); x.strokeStyle = rgba(pt.shade, 0.45); x.lineWidth = lw + 9; x.stroke(p); x.restore(); }
-      for (const t of m.tubes) { const p = new Path2D(t.d); x.strokeStyle = rgba(pt.edge); x.lineWidth = lw * (t.w ? t.w / (m.w || 7) : 1) + 7; x.stroke(p); }
-      for (const t of m.tubes) { const p = new Path2D(t.d); x.strokeStyle = rgba(pt.mark ? pt.mark : mix(hexRgb(t.col), pt.ink, 0.45)); x.lineWidth = lw * (t.w ? t.w / (m.w || 7) : 1); x.stroke(p); }
+      for (const t of m.sign || m.tubes) { const p = new Path2D(t.d); x.save(); x.translate((sd > 0 ? -1 : 1) * 4, 5); x.strokeStyle = rgba(pt.shade, 0.45); x.lineWidth = lw + 9; x.stroke(p); x.restore(); }
+      for (const t of m.sign || m.tubes) { const p = new Path2D(t.d); x.strokeStyle = rgba(pt.edge); x.lineWidth = lw * (t.w ? t.w / (m.w || 7) : 1) + 7; x.stroke(p); }
+      for (const t of m.sign || m.tubes) { const p = new Path2D(t.d); x.strokeStyle = rgba(pt.mark ? pt.mark : mix(hexRgb(t.col), pt.ink, 0.45)); x.lineWidth = lw * (t.w ? t.w / (m.w || 7) : 1); x.stroke(p); }
       x.restore();
     }
     // the name: shadow → keyline → the letters → a lighter top edge (condensed: drawn in a squeezed frame)

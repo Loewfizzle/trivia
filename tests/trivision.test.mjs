@@ -1,13 +1,13 @@
 // THE TRI-VISION (Nov 12 night — core/harbor-trivision.js; CITY PASS 2 — THE ROOF BOARD REDONE, the owner Dec 19 9:30 am + Dec 20 11:47 am): the
-// roof board turns between THE NEWEST 5 LIVE GAMES (+ THE WEEKLY CHAMPION in his week), each face the game's NAME drawn in code
-// (screens/harbor/board-faces.js). The clock (every gap 45–60 s, the same on every phone, &force=trivision's 8 s), the newest 5 + the 6th off, no
+// roof board turns between THE NEWEST 8 GAMES with a day on the roof (+ THE WEEKLY CHAMPION in his week), each face the game's NAME drawn in code
+// (screens/harbor/board-faces.js). The clock (every gap 45–60 s, the same on every phone, &force=trivision's 8 s), the newest 8 + the 9th off, no
 // COMING SOON / OPEN NOW anywhere, the champion's week + five styles, the billposter home while it turns, the slats' ripple, the scene's pieces.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { triFaces, triKeeps, triClock, turnsBetween, chapterTurns, chapterHash, triKnobs, triProgress, slatU, slatLook, boardGames, BOARD_N, faceKey, newestFace,
   faceDates, setBoardChamp, champOn, champStyle, lastWeekKey, isChampId, sameFace, CHAMP_STYLES, rowLive } from '../js/core/harbor-trivision.js';
-import { GAMES } from '../js/config.js';
+import { GAMES, DAILIES, setOwnerPhone } from '../js/config.js';
 import { SCHEDULE, knob } from '../js/core/harbor-schedule.js';
 import { weekKey } from '../js/core/week.js';
 
@@ -22,19 +22,19 @@ test('the timetable: billboard.trivision (every 45–60 s, a 1.2 s turn, readabl
   for (const id of ['billboard.holdem', 'billboard.jaywalk', 'billboard.drop']) assert.ok(!SCHEDULE.some(r => r.id === id), `${id}: retired with its poster`);
 });
 
-test('THE NEWEST 5 (the owner, Dec 20): today SIDEWAYS · FREEFALL · HIGH RISE · JAYWALK · HOLD\'EM, newest first; OVERCLOCK + PRISM DROP never; the 6th-newest off', () => {
-  assert.equal(BOARD_N, 5);
-  assert.deepEqual(boardGames(TODAY), ['sideways', 'freefall', 'highrise', 'jaywalk', 'holdem']);
-  for (const id of ['overclock', 'prism']) assert.ok(!boardGames(TODAY).includes(id), `${id}: no live day — never on the board`);
-  // BORDERLINE's day (Dec 26): it leads, HOLD'EM (the oldest) is off; EVERY game that has a day has a face of its own in the painter
-  const NOW = ['borderline', 'sideways', 'freefall', 'highrise', 'jaywalk']; assert.deepEqual(boardGames('2026-12-26'), NOW); assert.deepEqual(boardGames('2026-12-25'), boardGames(TODAY), 'the day before: as it was');
-  const faces = read('js/screens/harbor/board-faces.js');
-  for (const id of GAMES.filter(g => rowLive(g)).map(g => g.id)) assert.match(faces, new RegExp(`\\n  ${id}\\(x, w, h\\) \\{`), `${id}: its own face (board-faces.js GAMES)`);
-  // A NEW GAME PUSHES THE OLDEST OFF: a 6th dated row → the newest 5 of six; the oldest (HOLD'EM) off the board
-  const rows = [...GAMES, { id: 'newgame', name: 'NEW GAME', playable: true, live: '2027-01-08' }];
-  assert.deepEqual(boardGames('2027-01-07', rows), NOW, 'the day before its go-live: as today');
-  assert.deepEqual(boardGames('2027-01-08', rows), ['newgame', 'borderline', 'sideways', 'freefall', 'highrise'], 'from it: the 6th-newest (JAYWALK) is not on the board');
-  assert.ok(!boardGames('2027-01-08', rows).includes('jaywalk'));
+/** the six of the push day (Ben, Dec 26: THE ROOF SIGNS) */
+const SIX = ['ccsolo', 'borderline', 'sideways', 'freefall', 'highrise', 'jaywalk'];
+/** the rows with BOT BLITZ on (its own row, made playable) and GLOW WORDS as a game (it has no row yet) */
+const later = (...more) => [...GAMES.filter(g => !more.some(m => m.id === g.id)), ...more];
+const BB = { ...GAMES.find(g => g.id === 'botblitz'), playable: true, live: '2027-01-08' }, GW = { id: 'glow', name: 'GLOW WORDS', playable: true, live: '2027-01-15' };
+
+test('THE NEWEST 8 (Ben, Dec 26): the push day = COAST CLEAR, BORDERLINE, SIDEWAYS, FREEFALL, HIGH RISE, JAYWALK; the days before it show what they showed; OVERCLOCK + PRISM DROP never', () => {
+  assert.equal(BOARD_N, 8);
+  const FIVE = ['sideways', 'freefall', 'highrise', 'jaywalk', 'holdem'];
+  assert.deepEqual(boardGames(TODAY), FIVE); assert.deepEqual(boardGames('2026-12-25'), FIVE, 'HOLD\'EM\'s last day, counted');
+  assert.deepEqual(boardGames('2026-12-26'), ['borderline', 'sideways', 'freefall', 'highrise', 'jaywalk'], 'Dec 26, as it was');
+  assert.equal(GAMES.find(g => g.id === 'ccsolo').board, '2026-12-27'); assert.deepEqual(boardGames('2026-12-27'), SIX); assert.deepEqual(boardGames('2027-12-27'), SIX, 'HOLD\'EM never comes back');
+  for (const k of [TODAY, '2026-12-26', '2026-12-27', '2027-06-01']) for (const id of ['overclock', 'prism']) assert.ok(!boardGames(k).includes(id), `${id}: no day on the roof`);
   // the past stays true: a day before a game's go-live never shows it
   assert.deepEqual(boardGames('2026-11-19'), ['jaywalk', 'holdem']);
   assert.deepEqual(boardGames('2026-11-07'), []);
@@ -43,6 +43,34 @@ test('THE NEWEST 5 (the owner, Dec 20): today SIDEWAYS · FREEFALL · HIGH RISE 
   assert.equal(faceKey('2026-12-05', Date.UTC(2026, 11, 6, 10, 0)), '2026-12-06', '5 am ET Dec 6: SIDEWAYS\' day');
   assert.equal(faceKey('2026-12-05', null), '2026-12-05');
   assert.equal(triFaces('2026-12-05', Date.UTC(2026, 11, 6, 10, 0))[0], 'sideways');
+  // the push day's champion is the seventh face; the board opens on the newest game: COAST CLEAR
+  const F = triFaces('2026-12-27', Date.UTC(2026, 11, 27, 17), 0, { n: 'NEON', week: lastWeekKey(Date.UTC(2026, 11, 27, 17)) }); assert.deepEqual(F.slice(0, 6), SIX); assert.equal(F.length, 7); assert.ok(isChampId(F[6])); assert.equal(newestFace(F, faceDates()), 0);
+});
+
+test('EIGHT PLACES: BOT BLITZ joining makes seven, GLOW WORDS eight, JAYWALK stays each time; a ninth pushes the oldest off', () => {
+  assert.deepEqual(boardGames('2027-01-07', later(BB)), SIX, 'the day before: as it was'); assert.deepEqual(boardGames('2027-01-08', later(BB)), ['botblitz', ...SIX]);
+  assert.deepEqual(boardGames('2027-01-15', later(BB, GW)), ['glow', 'botblitz', ...SIX]);
+  const nine = later(BB, GW, { id: 'newgame', name: 'NEW GAME', playable: true, live: '2027-02-01' });
+  assert.deepEqual(boardGames('2027-01-31', nine), ['glow', 'botblitz', ...SIX]); assert.deepEqual(boardGames('2027-02-01', nine), ['newgame', 'glow', 'botblitz', ...SIX.slice(0, 5)], 'the ninth: JAYWALK is off');
+});
+
+test('A ROOF DAY: `live`, or else `board`; `boardUntil` = the last day, counted; a hidden game has none, on no phone, whatever its row says; every game with a day has a face', () => {
+  const d = { id: 'x', playable: true };
+  assert.equal(rowLive({ ...d, live: '2026-11-08' }), '2026-11-08'); assert.equal(rowLive({ ...d, board: '2026-11-09' }), '2026-11-09'); assert.equal(rowLive({ ...d, live: '2026-11-08', board: '2026-11-09' }), '2026-11-08', '`live` first');
+  for (const bad of [null, d, { ...d, live: 'soon' }, { ...d, playable: false, live: '2026-11-08', board: '2026-11-08' }]) assert.equal(rowLive(bad), null);
+  const two = [{ ...d, id: 'a', live: '2026-11-01', boardUntil: '2026-11-10' }, { ...d, id: 'b', board: '2026-11-05' }];
+  assert.deepEqual(['2026-11-04', '2026-11-10', '2026-11-11'].map(k => boardGames(k, two)), [['a'], ['b', 'a'], ['b']]);
+  // BOT BLITZ is hidden: not even a `live` / `board` day on its row shows it, on Ben's phone either
+  const hid = later({ ...GAMES.find(g => g.id === 'botblitz'), live: '2026-12-01', board: '2026-12-01' }), row = GAMES.find(g => g.id === 'botblitz');
+  assert.ok(!row.playable && row.preview && !row.live && !row.board);
+  for (const own of [true, false]) { setOwnerPhone(own); try { assert.deepEqual(boardGames('2026-12-27', hid), SIX); assert.ok(!('botblitz' in faceDates(hid))); } finally { setOwnerPhone(false); } }
+  // GLOW WORDS is only a daily: no row, so no face shows; its face's key is the id its row must have (docs/glow.md)
+  assert.ok(!GAMES.some(g => g.id === 'glow') && DAILIES.some(x => x.id === 'glow'));
+  const faces = read('js/screens/harbor/board-faces.js'), has = id => new RegExp(`\\n  ${id}\\(x, w, h\\) \\{`).test(faces);
+  for (const id of [...GAMES.filter(g => rowLive(g)).map(g => g.id), 'botblitz', 'glow']) assert.ok(has(id), `${id}: its own face (board-faces.js GAMES)`);
+  // the roof reads its day in ONE place; the games list never reads `board`
+  assert.match(read('js/screens/harbor/signs.js'), /BOARD_GAME_IDS = new Set\(GAMES\.filter\(g => rowLive\(g\)\)\.map\(g => g\.id\)\)/);
+  assert.doesNotMatch(read('js/core/game-order.js').replace(/\/\/.*$/gm, '').replace(/\/\*\*[\s\S]*?\*\//g, ''), /\bboard(Until)?\b/);
 });
 
 test('NO COMING SOON / OPEN NOW / NOW OPEN: not on a face, not in the board\'s content, not in /admin or the radio feed — the switches are gone', () => {
@@ -72,7 +100,7 @@ test('THE WEEKLY CHAMPION\'s face: only in the champion\'s week (the week after 
   const F = triFaces(TODAY, WED, 0, rec);
   assert.equal(F.length, 6); assert.deepEqual(F.slice(0, 5), ['sideways', 'freefall', 'highrise', 'jaywalk', 'holdem']); assert.ok(isChampId(F[5]), F[5]);
   assert.equal(triFaces(TODAY, WED, 0, null).length, 5, 'no champion = not shown');
-  assert.equal(triFaces(TODAY, WED + 7 * 864e5, 0, rec).length, 5, 'the week after = not shown');
+  assert.deepEqual(triFaces(TODAY, WED + 7 * 864e5, 0, rec), SIX, 'the week after = not shown (the six games of Dec 30)');
   assert.equal(newestFace(F, faceDates()), 0, 'the board still opens on the newest game');
   // the module state: setBoardChamp(rec) → triFaces' default
   setBoardChamp(rec); assert.equal(triFaces(TODAY, WED).length, 6); setBoardChamp(null); assert.equal(triFaces(TODAY, WED).length, 5);

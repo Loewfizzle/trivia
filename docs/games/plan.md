@@ -2718,4 +2718,13 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **COAST CLEAR any time wears the daily's green lighthouse, everywhere.**
 - **It goes on for everyone.** No NEW tag: the game has been a daily for a while.
 - **It is held right under the NEW games for 7 days,** then popularity decides.
-- **Not on the roof board** (it would push JAYWALK off). **Its city sign comes later,** together with BORDERLINE's.
+- **Not on the roof board** (it would push JAYWALK off): REPLACED the same evening, below. **Its city sign comes later,** together with BORDERLINE's.
+
+### THE ROOF SIGNS + THE NEW LIGHTHOUSE (Ben, Dec 26 evening; built Dec 26 to 27: docs/harbor/passes/roof-signs.md)
+- **Three roof signs, all three picked:** COAST CLEAR (COAST deep orange over CLEAR gold, the O is the radar) · BOT BLITZ (BOT white over BLITZ blue, the O is the leader's helmet) · GLOW WORDS
+  (GLOW in lime, WORDS dark on five pink pads).
+- **COAST CLEAR goes on the roof now, without a NEW tag.** Its row has a day of its own for the roof (`board`); the games list never reads it.
+- **The roof holds up to eight games.** HOLD'EM left on Dec 26 and does not come back. JAYWALK stays.
+- **BOT BLITZ's sign waits:** nothing shows while the game is hidden, not on Ben's phone either. **GLOW WORDS' sign waits** until it is a game of its own, not only a daily.
+- **The skyline's tube signs** (BORDERLINE + COAST CLEAR) are not part of this and stay open.
+- **COAST CLEAR's new lighthouse: "Big beam"**, everywhere the icon shows, one drawing for the daily and the game, the same greens; the gaps between its parts stay open at every size.

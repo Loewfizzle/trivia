@@ -1,8 +1,8 @@
 // THE TRI-VISION (Nov 12 night — the owner's notes; docs/harbor.md "THE TRI-VISION") — the speakeasy's roof board TURNS between its faces: vertical
 // slats turn in a quick ripple left → right like a real tri-vision. PURE + one small module state (the weekly champion's record).
-// CITY PASS 2 — THE ROOF BOARD REDONE (the owner, Dec 19 9:30 am + Dec 20 11:47 am — the inbox): the faces = THE NEWEST 5 LIVE GAMES (each GAMES row's
-//   `playable` + its `live` day, newest first — today SIDEWAYS · FREEFALL · HIGH RISE · JAYWALK · HOLD'EM; a new game pushes the oldest off; a row
-//   with no `live` day is never on it) + THE WEEKLY CHAMPION's face in the same rotation (only in the champion's week — no champion, no face). Each
+// CITY PASS 2 — THE ROOF BOARD REDONE (the owner, Dec 19 9:30 am + Dec 20 11:47 am — the inbox): the faces = THE NEWEST 8 GAMES (each `playable` GAMES row's
+//   `live` day, or else its `board` day — on the roof, never NEW: COAST CLEAR —, newest first; until its `boardUntil`, counted: HOLD'EM left on Dec 26; a ninth
+//   pushes the oldest off; a row with neither day is never on it) + THE WEEKLY CHAMPION's face in the same rotation (only in the champion's week — no champion, no face). Each
 //   face = the game's NAME drawn in code in its own style (screens/harbor/board-faces.js — lazy), self-lit, the same by day + night. No posters, no
 //   COMING SOON / NOW OPEN, no /admin switches (they were retired with the posters).
 //   THE CLOCK (every phone the same face at the same server-clock moment): the turns come in CHAPTERS of every[0] + every[1] s (105 s) — two turns
@@ -19,15 +19,17 @@ import { GAMES } from '../config.js';
 const KEY_RE = /^\d{4}-\d{1,2}-\d{1,2}$/;
 const dayNum = key => { const [y, m, d] = String(key).split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
 
-/** THE NEWEST 5 (the owner, Dec 20: "not all 7"): how many game faces the board turns between */
-export const BOARD_N = 5;
-/** PURE on a GAMES row: the day the game went live ('YYYY-MM-DD') | null (never playable / no `live` day = never on the board) */
-export const rowLive = row => (row && row.playable && KEY_RE.test(String(row.live || '')) ? String(row.live) : null);
-/** PURE: the game faces a day key shows — the newest BOARD_N rows live on that day, newest first (a tie: the later row first) */
+/** THE NEWEST 8 (the owner, Dec 26 — was 5): how many game faces the board turns between */
+export const BOARD_N = 8;
+/** PURE on a GAMES row: its first day on the roof ('YYYY-MM-DD') = its `live` day, or else its `board` day (the games list never reads that one) | null (hidden / neither = never on the board) */
+export const rowLive = row => (row && row.playable ? [row.live, row.board].map(d => String(d || '')).find(d => KEY_RE.test(d)) || null : null);
+/** PURE: is a row still on the roof on day number d? `boardUntil` = its last day there, counted (none = until a newer game pushes it off) */
+const stays = (row, d) => !KEY_RE.test(String(row.boardUntil || '')) || d <= dayNum(row.boardUntil);
+/** PURE: the game faces a day key shows — the newest BOARD_N rows on the roof that day, newest first (a tie: the later row first) */
 export function boardGames(dayKey, games = GAMES, n = BOARD_N) {
   if (!KEY_RE.test(String(dayKey || ''))) return [];
   const d = dayNum(dayKey);
-  return (games || []).map((g, i) => ({ id: g && g.id, l: rowLive(g), i })).filter(x => x.l && dayNum(x.l) <= d)
+  return (games || []).map((g, i) => ({ id: g && g.id, l: rowLive(g), i, g })).filter(x => x.l && dayNum(x.l) <= d && stays(x.g, d))
     .sort((a, b) => dayNum(b.l) - dayNum(a.l) || b.i - a.i).slice(0, n).map(x => x.id);
 }
 /** THE ONE DAY LINE: a game goes live at the 4 am ET turn (the streak day), but the board's own day key is its WORK DAY — still YESTERDAY until
@@ -69,7 +71,7 @@ export function champStyle(n, c, N) {
   const k = Math.max(1, N | 0), nc = n - ((((n - c) % k) + k) % k);
   return ((Math.floor(nc / k) % CHAMP_STYLES) + CHAMP_STYLES) % CHAMP_STYLES;
 }
-/** the faces a day key turns between, in order: the newest 5 games (newest first), then the champion's face ('champ-<style>') in its week; null
+/** the faces a day key turns between, in order: the newest 8 games (newest first), then the champion's face ('champ-<style>') in its week; null
  *  when fewer than two are up. nowMs: the games judged on the streak day (faceKey) + the champion's week + style on the city clock (force: the
  *  &force=trivision pace — the style follows the turns the phone shows) */
 export function triFaces(dayKey, nowMs = null, force = 0, rec = CHAMP) {
@@ -80,14 +82,14 @@ export function triFaces(dayKey, nowMs = null, force = 0, rec = CHAMP) {
   }
   return F.length >= 2 ? F : null;
 }
-/** CITY H1 — THE BOARD OPENS ON THE NEWEST GAME (the owner): PURE — the index in F of the face whose date is the latest (a game's `live` day);
+/** CITY H1 — THE BOARD OPENS ON THE NEWEST GAME (the owner): PURE — the index in F of the face whose date is the latest (rowLive);
  *  a tie → the later face; no dates → 0 (the champion's face has none: never the opening face) */
 export function newestFace(F, dates = {}) {
   let best = 0, bd = -Infinity;
   (F || []).forEach((f, i) => { const ds = [].concat(dates[f] || []).filter(d => KEY_RE.test(String(d))); const n = ds.length ? Math.max(...ds.map(dayNum)) : -Infinity; if (n > -Infinity && n >= bd) { bd = n; best = i; } });
   return best;
 }
-/** each game face's date — its `live` day (for newestFace) */
+/** each game face's date — rowLive (for newestFace) */
 export function faceDates(games = GAMES) {
   const o = {};
   for (const g of games || []) { const l = rowLive(g); if (l) o[g.id] = [l]; }

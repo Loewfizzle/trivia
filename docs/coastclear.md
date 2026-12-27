@@ -477,11 +477,13 @@ press itself was part of the wait.
 
 The daily's game, alone, any time, from the games list, in three levels. **LIVE for everyone since Dec 26** (built hidden the same day).
 
-- **One icon, the daily's:** the ticket's green lighthouse. The four paths live once, in `core/marks.js#lighthouse` (in the ticket's 24 box); `daily/ticket-art.js` draws them as they are, the
-  mark takes them into the 100 box (`marks.js#absPath`), its tube 5.5 wide so the lantern stays open. The PLAY list, the pop-up's tile, the HOW TO PLAY tab: `#9cff7a`, on a dark ground by
+- **One icon, the daily's:** the green lighthouse, since Dec 27 Ben's "Big beam". Its six parts live once, in `core/marks.js#lighthouse` (in the ticket's 24 box): a see-through beam (34 %; 30 % on the day
+  ticket), roof, lamp, balcony, the tower's three slanted bands, all SOLID with thin outlines, + the wave, a line. `daily/ticket-art.js` draws them in the ticket's ink, the mark takes them into the 100 box
+  (`absPath`). **THE GAPS STAY OPEN:** no white core line, no thick house stroke, a thin glow only (css/daily.css `.cc-lh`; `solid` in the mark). A sign that can only bend tubes (the start's) draws its
+  clean line version, `sign`. The PLAY list, the pop-up's tile, the HOW TO PLAY tab: `#9cff7a`, on a dark ground by
   day too, so the ticket's day green is not needed there. The sign at the start is pink, like every game's.
 - **Its place in PLAY:** `config.js` `topUntil` holds it right under the NEW games for 7 streak days, then popularity decides (docs/progression.md "THE GAMES LIST ORDER"). No NEW tag, no `live`
-  day, so it is never on the roof board. Its city sign is held (`harbor-neon.js#SIGN_HOLD`) until the city chat builds it together with BORDERLINE's.
+  day; the roof board reads its own `board` day (on the roof from Dec 27: docs/harbor.md "THE TRI-VISION"). Its city sign is held (`harbor-neon.js#SIGN_HOLD`) until the city chat builds it together with BORDERLINE's.
 - **Solo only:** never on a room's list, no votes, not counted in the title's N PARTY GAMES, no leaderboard, no weekly goal.
 
 - **A game of its own beside the daily.** The id is `ccsolo`, shown as COAST CLEAR — never `coastclear`: the daily's cards and records hang on that one. `js/games/ccsolo/` is thin: it mounts

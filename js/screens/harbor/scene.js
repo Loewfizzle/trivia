@@ -1196,7 +1196,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   };
   const triTurns = [];
   // CITY PASS 2 — THE ROOF BOARD REDONE: the board's face when the tri-vision isn't turning — &force=board-face's pin, else today's newest game
-  //  (core/harbor-trivision.js#triFaces — the newest 5), else the day's game (a city with no live game rows)
+  //  (core/harbor-trivision.js#triFaces — the newest 8), else the day's game (a city with no live game rows)
   const boardPin = () => (clock.force.has('board-face') ? qp.get('face') || null : null);
   const boardWant = (key, l) => { const pin = boardPin(); if (pin) return pin; const F = key ? triFaces(key, clock.now(), triForce()) : null; return F ? F[newestFace(F, faceDates())] : boardGameOf(key, l); };
   let boardHintKey = '', boardInSig = '', boardFxDone = '';

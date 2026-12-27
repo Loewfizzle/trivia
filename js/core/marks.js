@@ -128,9 +128,16 @@ export const MARKS = {
     { d: 'M42 48 L36 84 H64 L58 48', col: '#ff5ec4' },
     { d: 'M14 66 H30 M22 60 V72', col: '#8ff0ff' },
   ] },
-  // COAST CLEAR: THE LIGHTHOUSE. ONE drawing (`art`, the ticket's own paths in its 24 box: daily/ticket-art.js draws them as they are); the
-  // tubes = the same paths in the 100 box, for the game any time (`ccsolo`, under the table)
-  coastclear: lighthouse(['M9.6 20.6l1.1-10.4h2.6l1.1 10.4', 'M10 10.2h4M10.5 7.7h3l-.3-2.6h-2.4z', 'M14.6 6.1l5.6-2.2M14.6 7.6l5.8 1', 'M3.6 20.6c2.2-1.3 4.4-1.3 6.6 0s4.4 1.3 6.6 0 2.4-1 3.6-.6']),
+  // COAST CLEAR: THE LIGHTHOUSE (Ben's pick "Big beam", Dec 26). ONE drawing (`art`, in the ticket's 24 box: daily/ticket-art.js; `edge` = the
+  // outline, `a` = see-through, `w` = a line alone: the mark's own tube width); the tubes = the same parts in the 100 box, for the game any time (`ccsolo`, under the table)
+  coastclear: lighthouse([
+    { d: 'M9.2 4.4L22.6 0V10.8L9.2 6.4Z', edge: 0, a: 0.34 },           // the beam
+    { d: 'M3.7 3.1Q6.7 -1.3 9.7 3.1Z', edge: 0.5 },                     // the roof
+    { d: 'M4.9 4.3h3.6v2.2h-3.6z', edge: 0.3 },                         // the lamp
+    { d: 'M3.1 7.6h7.2v1h-7.2z', edge: 0.5 },                           // the balcony
+    { d: 'M4.60 10.00L8.80 10.00L8.97 11.08L4.14 12.97ZM3.86 14.72L9.24 12.83L9.55 14.78L3.56 16.68ZM3.28 18.43L9.82 16.53L10.30 19.60L3.10 19.60Z', edge: 0.45 },   // the tower's three slanted bands
+    { d: 'M1.2 22.4q2.7-2 5.4 0t5.4 0 5.4 0 5.4 0', w: 1.5 },           // the wave
+  ]),
   // THE DROP (THE DROP A — PRISM DROP's daily): a block falling onto a rising stack, the day's one gap
   drop: { blade: 'PRISM DROP', tubes: [
     { d: 'M40 12 H60 V32 H40 Z', col: '#7cf3ff' },
@@ -160,20 +167,28 @@ export const MARKS = {
   ] },
 };
 MARKS.ccsolo = { ...MARKS.coastclear, blade: 'COASTCLEAR' };   // (COAST CLEAR ANY TIME: one game, one mark; a city sign holds 10 letters — it has none yet: harbor-neon.js#SIGN_HOLD)
-/** (`w` 5.5: at the house's 7 the glow fills the lantern in at the list's 40 pt; the ticket keeps its own width) */
-function lighthouse(art) { return { blade: 'COAST CLEAR', w: 5.5, small: true, art, tubes: art.map(d => ({ d: absPath(d, 100 / 24), col: '#9cff7a' })) }; }
-/** a path in any letters (relative ones, H V, a smooth S) → the absolute M L C Z the tubes speak (tube-path.js), × k */
-export function absPath(d, k = 1) {
-  let x = 0, y = 0, sx = 0, sy = 0, c2 = null, out = '';
-  const n2 = v => +(v * k).toFixed(2), put = (l, ...p) => { out += `${l}${p.map(n2).join(' ')} `; };
+/** the drawing's real box, its outlines counted: x 0.45 … 23.55 · y 0 … 24.15 — centred in the 100 box at LH_K, a margin round it. `solid`: the renderers
+ *  draw no white core and no thick stroke on it. `sign` = the clean LINE version, for a sign that can only bend tubes (ui/tube-logo.js): the roof, the
+ *  tower, one slanted stripe, the beam's two edges, the wave */
+function lighthouse(art) {
+  const LH_K = 3.9, col = '#9cff7a', n = v => +(v * LH_K).toFixed(2), at = d => absPath(d, LH_K, 50 - 12 * LH_K, 50 - 12.075 * LH_K);
+  return { blade: 'COAST CLEAR', w: n(1.5), small: true, solid: true, art, tubes: art.map(p => ({ d: at(p.d), col, ...(p.w ? {} : { fill: col, edge: n(p.edge) }), ...(p.a ? { a: p.a } : {}) })),
+    sign: ['M13 18 Q28 -5 43 18', 'M11 78 L18 31 H38 L45 78 Z', 'M14.5 60 L40 47', 'M55 13 L95 3', 'M55 24 L95 41', 'M5 92 Q16.25 84 27.5 92 Q38.75 100 50 92 Q61.25 84 72.5 92 Q83.75 100 95 92'].map(d => ({ d, col })) };
+}
+/** a path in any letters (relative ones, H V, a smooth S or T) → the absolute M L C Q Z the tubes speak (tube-path.js), × k, moved by ox, oy */
+export function absPath(d, k = 1, ox = 0, oy = 0) {
+  let x = 0, y = 0, sx = 0, sy = 0, c2 = null, q1 = null, out = '';
+  const n2 = (v, i) => +(v * k + (i % 2 ? oy : ox)).toFixed(2), put = (l, ...p) => { out += `${l}${p.map(n2).join(' ')} `; };
   for (const [, l, rest] of d.matchAll(/([a-z])([^a-z]*)/gi)) {
-    const n = (rest.match(/-?(?:\d+\.?\d*|\.\d+)/g) || []).map(Number), L = l.toUpperCase(), rel = l !== L, w = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4 }[L] || 0;
+    const n = (rest.match(/-?(?:\d+\.?\d*|\.\d+)/g) || []).map(Number), L = l.toUpperCase(), rel = l !== L, w = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2 }[L] || 0;
+    if (L !== 'Q' && L !== 'T') q1 = null;
     if (L === 'Z') { out += 'Z '; x = sx; y = sy; c2 = null; continue; }
     for (let i = 0; w && i + w <= n.length; i += w) {
       const X = v => (rel ? x : 0) + v, Y = v => (rel ? y : 0) + v, a = n.slice(i, i + w);
       if (L === 'H' || L === 'V') { if (L === 'H') x = X(a[0]); else y = Y(a[0]); put('L', x, y); c2 = null; continue; }
       const p = a.map((v, j) => (j % 2 ? Y(v) : X(v)));
       if (L === 'M' || L === 'L') { put(L === 'M' && !i ? 'M' : 'L', ...p); [x, y] = p; if (L === 'M' && !i) [sx, sy] = p; c2 = null; continue; }
+      if (L === 'Q' || L === 'T') { const c = L === 'Q' ? p.slice(0, 2) : q1 ? [2 * x - q1[0], 2 * y - q1[1]] : [x, y], e = p.slice(-2); put('Q', ...c, ...e); q1 = c; [x, y] = e; c2 = null; continue; }
       const q = L === 'C' ? p : [...(c2 ? [2 * x - c2[0], 2 * y - c2[1]] : [x, y]), ...p];
       put('C', ...q); c2 = [q[2], q[3]]; [x, y] = [q[4], q[5]];
     }

@@ -38,7 +38,9 @@ const LAND = [
  *  JAYWALK's sneaker + HIGH RISE's tower + FREEFALL's ball through the floor (their game marks, multi-colour) · a star */
 export const TICKET_ART = {
   password: tube('<path d="M6.6 20.6V4.6c0-.6.5-1.1 1.1-1.1h8.6c.6 0 1.1.5 1.1 1.1v16"/><circle cx="12" cy="10.6" r="1.6"/><path d="M12 12.2v3"/><path d="M4 20.6h16"/>'),
-  coastclear: tube((MARKS.coastclear.art || []).map(d => `<path d="${d}"/>`).join('')),   // (THE LIGHTHOUSE: one drawing, core/marks.js — COAST CLEAR any time wears it too)
+  // THE LIGHTHOUSE (Ben's pick, Dec 26): one drawing, core/marks.js — COAST CLEAR any time wears it too. Solid parts in the ticket's ink, no white core over
+  // them; the box = the drawing's real one, so it stands centred; its softer glow + the day's fainter beam: css/daily.css `.cc-lh`
+  coastclear: `<svg viewBox="-0.075 0 24.15 24.15" aria-hidden="true" class="cc-lh"><g class="t">${MARKS.coastclear.art.map(p => `<path d="${p.d}" style="${p.w ? `stroke-width:${p.w}` : `fill:var(--tk);stroke-width:${p.edge}${p.a ? `;opacity:var(--lh-beam, ${p.a})` : ''}`}"/>`).join('')}</g></svg>`,
   star: tube('<path d="M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/>'),
   // THE DROP B — THE DROP's prism (PRISM DROP's own mark, small): a white beam in, the prism in the ticket's ink, the light split OUT in three
   // spectral tubes (red · green · blue — PRISM's mark colours; the `sp` strokes keep their own colours by day too)

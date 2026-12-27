@@ -93,9 +93,9 @@ export function dayChart(dateKey, o = {}) {
   // THE BILLBOARD's hints (each one's window — it shows its spell every few minutes inside it)
   { const seen = new Map(); for (let q = DAY_FROM * 4; q < DAY_TO * 4; q++) { const hh = q / 4, lc = hh < 24 ? { y, m, d, h: Math.floor(hh), mi: (hh % 1) * 60, s: 0 } : (() => { const p = new Date(Date.UTC(y, m - 1, d) + 864e5); return { y: p.getUTCFullYear(), m: p.getUTCMonth() + 1, d: p.getUTCDate(), h: Math.floor(hh - 24), mi: ((hh - 24) % 1) * 60, s: 0 }; })();
       for (const x of hintsAt(lc, { level: lv })) { const k = `${x.id}|${x.lines.join(' ')}`, e = seen.get(k); if (e && e.h1 >= hh - 0.25) e.h1 = hh + 0.25; else { const it = { cat: 'billboard', h0: hh, h1: hh + 0.25, label: `THE BILLBOARD: ${x.lines.join(' / ')}`, big: false }; seen.set(k, it); items.push(it); } } } }
-  // (CITY PASS 2 — THE ROOF BOARD REDONE: the faces by name, in the board's own order — the newest 5 games, newest first; the champion's face in his week)
+  // (CITY PASS 2 — THE ROOF BOARD REDONE: the faces by name, in the board's own order — the newest 8 games, newest first; the champion's face in his week)
   const TRI_NAME = Object.fromEntries(GAMES.map(g => [g.id, g.name]));
-  // THE TRI-VISION — the roof board turns between the newest 5 games all day (every 45–60 s by the timetable's clock); the hints still take their spells
+  // THE TRI-VISION — the roof board turns between the newest 8 games all day (every 45–60 s by the timetable's clock); the hints still take their spells
   { const F = triFaces(key); if (F) { const K = triKnobs(), d0 = day0, n = turnsBetween(d0 + DAY_FROM * 3600, d0 + DAY_TO * 3600, K).length;
     items.push({ cat: 'billboard', h0: DAY_FROM, h1: DAY_TO, label: `THE TRI-VISION: the roof board turns ${F.map(f => TRI_NAME[f] || (f.startsWith('champ-') ? 'THE CHAMPION' : f.toUpperCase())).join(' → ')} — ${n} turns (every ${K.every[0]}–${K.every[1]} s; no billposter)`, big: false }); } }
   items.sort((a, b) => a.h0 - b.h0 || (b.big - a.big));

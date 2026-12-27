@@ -276,3 +276,8 @@ proof — pruned after 7 days), `s` · `r` · `x` · `h` · `n` (the shared dail
 ## THE SHORT PAGE — NOTHING CUT OFF (Dec 24 2026 — docs/coastclear.md "THE SHORT PAGE"; `js/daily/foot.js`)
 In the iPhone's home-screen app the page can end one status bar short of the screen. The run is laid out only in the height the phone shows (`keepFoot` in daily-run.js's mount, undone in its unmount); the strip under it
 takes the painting's own colour. At 402 × 874 with a window of 812 the pads are 81.24, their gap 9.21; a full window and a browser tab are unchanged. (Dec 23's stretch to the screen's foot cut the lowest controls off: gone.)
+
+## THE ROOF SIGN (Ben's pick, Dec 26 — docs/harbor.md "THE TRI-VISION")
+GLOW lit in lime over WORDS, dark on the machine's five lit pink pads: drawn and ready in `js/screens/harbor/board-faces.js` under the key **`glow`**. GLOW WORDS is only a daily today, so nothing shows.
+**When it becomes a game of its own, its row in `config.js#GAMES` must have the id `glow`** (this face's key), be `playable` and have a `live` day (or a `board` day: on the roof without a NEW tag). Then
+the sign shows by itself; nothing else to do. `tests/trivision.test.mjs` holds the face + the rule.
