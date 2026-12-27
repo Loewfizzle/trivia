@@ -24,7 +24,8 @@ Ben's decisions: docs/games/plan.md "THE ROOF SIGNS + THE NEW LIGHTHOUSE" + docs
 - **WHO TOOK THE ROOM FROM ALICE: the machine, not our code** (docs/testing.md "WHO TOOK THE ROOM"). 17 whole runs on one core, old code against new: nobody took the room. Her phone sent every heartbeat
   on time (2.0 to 2.9 s apart) in both; the squeezed machine delivered up to 9.4 s late (old) and 11.9 s (new); the longest silence at the database 8.8 s (old), 8.0 s (new). A first look said "only the
   new code goes quiet in the lobby" (5.9 to 8.0 s in 3 of 3 runs, never in the old code's 2); with the cores swapped and nothing else running it was gone. A later one-core run reached 11.9 s in the lobby, so a squeezed
-  machine alone passes the 10 s. The two cloud runs' own silence was never measured.
+  machine alone passes the 10 s. The two cloud runs' own silence was never measured. This
+  pass's own cloud run, green: 7.9 s of silence, her page frozen for 7.4 s at once.
   The test is red now for a change of host without a measured silence of 10 s.
 - **The browser job** (24:31 of 25:00): room-doors, about five minutes there, went to the solo job. Every check kept.
 - The daily finish race + the 14 server suites that had not run on c4bffe4b: green in the cloud on 9c843015 (BORDERLINE's push carried ac704cb8).
@@ -36,8 +37,8 @@ Ben's decisions: docs/games/plan.md "THE ROOF SIGNS + THE NEW LIGHTHOUSE" + docs
 | the 33 server suites of the cloud's list | all green (rules 142, server 122, coastclear 18, ccsolo-server 6 …) |
 | e2e-coastclear · cc-look · cc-squares · e2e-ccsolo | 45 · 111 · green · 78 |
 | smoke · room-doors · fix-pass · e2e-presence | 47 · 19 · 7 · 14 |
-| e2e-playnow (Chromium + WebKit) · play-card | 42 in WebKit, the last printed · 68 |
-| unit | 4,791 |
+| e2e-playnow (Chromium + WebKit) · play-card | 42 in each · 68 |
+| unit | 4,793 |
 | e2e-daily · daily-tickets | 176 · 5 |
 | the city: trivision, trionce, trivision-rebuild, billboard, neon, core, dock, skyline, gamestart, sololook, newstart, panelrows, tapfit, helpcold, load, longnight | all green |
 | on ONE core: the four unit files · e2e-presence · the city's `trivision` | 37 · 14 · 8 |
@@ -47,6 +48,9 @@ Ben's decisions: docs/games/plan.md "THE ROOF SIGNS + THE NEW LIGHTHOUSE" + docs
 - unit, three files that pinned the old drawing or the cloud's old job list: changed with what they pin.
 - the city's `load`, THE REJOIN LIMIT, twice: this pass's scratch copy only. The test cuts the database's line by its address; the copy had moved the port and missed that one pattern, so the line was
   never dead. With the pattern right: 35 of 35. Nothing changed in the repo.
+- **The cloud's first run (b311eded: tests 52051762738 all green; harbor 52051762737, 14 of 15 jobs):** `city`, LOAD WEATHER "kept on this device … 0 changes after". The sun climbed one step 3 s after that
+  page's reveal (10:41:26 on its pinned clock, computed to the second), and the city re-baked its light, as it should. The check pinned the hour and kept the real minutes: a fault of the test, older than
+  this pass. It pins a calm minute now (docs/testing.md "THE SUN TAKES A STEP"); with the clock set just before the step it is red again, with the calm minute green.
 - e2e-presence on HALF a core: neither version got past the boot. Too tight to say anything; not used.
 
 ## Not tested

@@ -66,6 +66,10 @@ THE RULE (CLAUDE.md's one line; this is its full text):
 | … paused −1 ms after the cut — "media after the ramp: all paused", then "voice victory3 PLAYING" | cloud, harbor `audio` job, group `mediacut` (4e041215 — this pass's fourth push); LOCAL 1 of 6 | a REAL bug: the leave's cut paused every voice, but nothing kept a song from STARTING AGAIN while still left (a blur — before the page hides: iOS's app switch): music.js#apply checks hidden / hushed / resting, not the cut, and every play (the watchdog, a re-drive) goes through playEl | `engine.js#leftCut` + playEl holds every SONG element's play while the cut is on (silent activation blobs still play); the page back = the cut off + heal() → the song goes on | mediacut 8 × locally + the whole `audio` job + audio-leave.mjs (below) |
 | THE DELAY: reopening INSIDE the countdown cancels it — "ran out +1" | cloud, harbor `city` job, group `panel` (d0a4e625 — this pass's fifth push) | the case set itself up through the ☰ menu (open + its settle animation + the ADMIN row + the sheet), which STILL outran the 5-s countdown on the cloud (CITY A already moved it 3 → 5 s; the product's delays are 0 / 3 / 5) — the countdown ran out before the reopen, so no cancel happened to judge | the reopen goes through the panel's own `open()` — the SAME code the ☰ row calls, where the cancel lives (remote-panel.js#open); the ☰ route is the group's other reopens; the check unchanged | panel 3 × locally (below) |
 
+**THE SUN TAKES A STEP (Dec 26; `kit/calm-sun.mjs`, `tests/calm-sun.test.mjs`):** the city re-bakes, rightly, when the sun climbs one step. The harbor's `load` weather checks pinned the hour (10 am) and kept
+the real minutes; on Dec 26 the step fell at 10:41:26, 3 s after the page's reveal: "0 changes after" was red. The clock is pinned to a whole minute with no step within three minutes of it now. A test that
+pins a clock pins the MINUTE too.
+
 **A guest is not the door, and ALICE is not always the host (Dec 26):** a pixel count on the live city holds everyone who walks through it, and one late frame doubles their step: hold the people out of the
 picture and step the thing by drawn frames (harbor `doors`). A case about THE HOST asks the database who that is first: a host whose heartbeat did not arrive for 10 seconds has been replaced, rightly (`e2e-presence.mjs`, "WHO TOOK THE ROOM").
 A count of live canvases asks the browser to collect first (`HeapProfiler.collectGarbage`, harbor `longnight`): what is left is held, the rest was only waiting.
@@ -333,7 +337,8 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
     old code's never got past the boot), 3 more with the beats logged at both ends and the two cores swapped: nobody took the room in any of the 17 whole runs. The host's page sent its beat every 2.0 to 2.9 s in both versions; the
     ANSWER came up to 9.4 s (old) and 11.9 s (new) late; the longest silence at the database was 8.8 s (old) and 8.0 s (new). A later one-core run of the new code measured **11.9 s** in the lobby (her page never stood still
     for more than 0.8 s; in the lobby silence costs nobody the room). So our code does not cause it: a squeezed machine delivers
-    late, and a cloud runner is slower still. **Not measured: the silence in those two cloud runs**; every later run logs its own.
+    late, and a cloud runner is slower still. **Not measured: the silence in those two cloud runs**; every later run logs its own. The
+    first that did (52051762738, green): ALICE silent for 7.9 s in the lobby, her page frozen for 7.4 s at once; on the PC never more than 1.9 s.
     CONN also checks THE TITLE's CLOCK (a stubbed /api/time 5 s ahead → serverNow follows, 0 sockets).
   - **CONN — THE DATABASE CONNECTIONS (Oct 28, ~1.5 min; in the cloud's tests job after the smoke test):** `node e2e-conn.mjs "<browser path>" ./shots-conn`
     watches every page's WebSockets through the DevTools protocol and counts the open database sockets in each state — a first visit's
