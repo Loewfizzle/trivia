@@ -53,6 +53,7 @@ what it was.
 - `safari-floor`: its reader did not understand an `export` in the middle of a line of `podium.js`. The line is two lines now.
 - `e2e-ccsolo`: its list check wanted COAST CLEAR right under the NEW games. GLOW WORDS is held one day longer and stands above it now (the owner's order); the check knows the rule. Its other red was a test
   switch another suite had left in the database.
+- `e2e-harbor`, two checks: the room's list has nine games now, and the roof's face `glow` is called `glowany`. 296 checks on the mini PC, 294 green at first, both groups whole and green after.
 - `e2e-play-bounce` quick, once: the test's own second tap came 567 ms after the leave (it asks for 500) on a crowded PC; the game was right. The leave and the tap run on the page's own clock now.
   On the way: ten tries open 20 rooms, all that one phone may open in ten minutes, so more tries than ten are red by themselves.
 - `e2e-presence`, once: my own copy of the tests pointed at a database that was not running. With the right one it is green.
