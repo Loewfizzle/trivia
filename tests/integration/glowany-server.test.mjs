@@ -137,7 +137,8 @@ test('ALONE: 15 XP, the streak, the private best (points, then words), what was 
 });
 
 test('THE HOLD (the daily\'s bars): a run no hand could do is paid, but sets no best, and nothing goes to any list', async () => {
-  const R = await room(['gm']), G = await go(R); clock = G.go + RUN_MS + 100; const all = [...solve(G.grid)].map(([w, p], i) => packWord(w, p, 500 + i * 300)).slice(0, 200), e = await end(R, 'gm', 0, all); assert.ok(e.ok && e.n > 50); await host(R); const rep = await report(R); assert.equal(rep.status, 'counted'); const s = await stats('gm'); assert.equal(s.xp, 15); assert.equal(s.gwa, undefined); assert.equal(rep.outcome.gb.best, null); assert.ok(!Object.keys((await val('/')) || {}).some(k => /held/i.test(k)));
+  // (another suite may have left its own held list in this database: what counts is that this run adds nothing to any)
+  const held = async () => JSON.stringify(Object.entries((await val('/')) || {}).filter(([k]) => /held/i.test(k))), was = await held(), R = await room(['gm']), G = await go(R); clock = G.go + RUN_MS + 100; const all = [...solve(G.grid)].map(([w, p], i) => packWord(w, p, 500 + i * 300)).slice(0, 200), e = await end(R, 'gm', 0, all); assert.ok(e.ok && e.n > 50); await host(R); const rep = await report(R); assert.equal(rep.status, 'counted'); const s = await stats('gm'); assert.equal(s.xp, 15); assert.equal(s.gwa, undefined); assert.equal(rep.outcome.gb.best, null); assert.equal(await held(), was);
 });
 
 test('A SECOND START of a counted run, and a room built by hand: nothing', async () => {
