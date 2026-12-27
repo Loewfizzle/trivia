@@ -204,8 +204,14 @@ export const HOST_SILENT_MS = 3500;
 let beatAcked = 0, beatRoom = '';
 const lineSilent = game => Object.keys(game.participants || {}).length > 1 && beatAcked > 0 && beatRoom === state.code && Date.now() - beatAcked > HOST_SILENT_MS;
 
+// NOT THE HOST BEFORE THE SERVER SAYS SO (GLOW WORDS ANY TIME, Dec 27): the claim used to stand in this phone's own copy the moment it was sent. A phone whose line had
+// died without its knowing hears no heartbeat either: after 10 s it was "the host" of its own old copy and decided from it (a round told with "+0" for everybody), and what it
+// decided waited to be sent. The claim is asked of the server alone (applyLocally: false), one at a time
+let claimOpen = null;
 export async function claimHost(oldHost) {
   const code = state.code;
+  if (claimOpen === code) return;
+  claimOpen = code;
   try {
     // cur is null on the first run if the local cache is cold; proposing ourselves
     // then just makes the server hand back the real value and re-run the function.
@@ -214,7 +220,7 @@ export async function claimHost(oldHost) {
     const here = () => state.code === code && !!(state.players && state.players[state.uid]);
     if (!here()) return;
     expectRefusal(`rooms/${code}/meta`, 'host claim refused: the host is still alive');   // (THE ERRORS GROUP's add-on: an expected refusal — quiet)
-    const res = await runTransaction(dbRef(`rooms/${code}/meta/hostId`), cur => (!here() ? undefined : cur === oldHost || cur == null ? state.uid : undefined));
+    const res = await runTransaction(dbRef(`rooms/${code}/meta/hostId`), cur => (!here() ? undefined : cur === oldHost || cur == null ? state.uid : undefined), { applyLocally: false });
     if (res.committed && res.snapshot.val() === state.uid && here()) {
       myClaim = { code, at: Date.now() };   // (SPEED PASS B: this phone's own claim says its own line — watchHand stays quiet)
       lastBeat = 0; beatRoom = state.code; beatAcked = Date.now();
@@ -224,7 +230,7 @@ export async function claimHost(oldHost) {
   } catch (e) {
     // Security rules reject the claim if the host is actually still alive. Fine.
     console.warn('claim host', e && e.message);
-  }
+  } finally { if (claimOpen === code) claimOpen = null; }
 }
 
 // THE DROP B add-on (Ben, Nov 13 9:59 pm) — A SOLO RUN PAUSES WHILE HIDDEN: in a room of ONE this phone is the host, so the page hiding

@@ -239,7 +239,7 @@ body[data-look="day"] .gl-host .ga-st-h { color: #ffd9b8; }
 @media (prefers-reduced-motion: reduce) { .gl-host .ga-end, .gl-host .ga-st { animation: none; transition: none; } }
 
 /* ---- THE END OF A MATCH (podium.js) inside the console's end frame (components.css .final): only the list scrolls */
-.ga-final { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; background: rgba(4, 6, 14, 0.9); color: var(--text); }
+.ga-final { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; background: rgba(4, 6, 14, 0.975); color: var(--text); }
 .ga-final > .final { flex: 1 1 auto; min-height: 0; overflow: hidden; background: none; gap: 10px; --fin-bg: transparent; }
 .ga-final .final-actions { flex: none; }
 .ga-final .winner { flex: none; min-height: 0; width: 100%; } .ga-final .final-actions { margin-top: auto; }

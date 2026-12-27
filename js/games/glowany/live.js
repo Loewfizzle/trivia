@@ -31,7 +31,7 @@ export function createSquares(host, { path, me, playing, people }) {
     say(n) { mine = n; push(); },
     /** what the room says: counts = gwl/{match} · online(uid) */
     paint(counts, online) {
-      const C = (counts && counts[r]) || {}; if (!shown && Object.keys(C).length) { shown = true; row.classList.add('is-on'); }
+      const C = (counts && counts[r]) || {}; /* (this phone's own count stands in its copy before the database has taken it: with the old rules it never does) */ if (!shown && !off && (sent > 0 || Object.keys(C).some(u => u !== me))) { shown = true; row.classList.add('is-on'); }
       if (!shown) return; const t = performance.now();
       for (const p of at) {
         const n = Math.max(p.n, Number(C[p.uid]) || 0), on = online(p.uid); if (on) p.since = null; else p.since ??= t;

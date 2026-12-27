@@ -20,10 +20,12 @@ export function openWords({ uid, name, color, words }) {
   const part = (list, r) => h('section.ga-ws', h('h3', `ROUND ${r + 1}`), list.length ? h('div.ga-ws-l', list.slice().sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).map(w => h('span.ga-ws-w', { class: w.length >= 6 ? 'is-long' : null }, w, h('small', `+${ptsFor(w.length)}`)))) : h('p.ga-ws-0', 'NO WORDS'));
   return openSheet({ title: name, cls: 'ga-words', label: `the words ${name} found`, body: [h('div.ga-ws-all', { style: { '--c': color } }, any ? all.map(part) : h('p.ga-ws-0', 'NO WORDS'))] });
 }
+/** the colours this phone saw during the match: who has left before the end keeps his */
+let hues = {}; export const keepColours = h => { hues = h; };
 export function finalScene(el, game, st) {
   const P = (st && st.players) || {}, me = st && st.uid, rows = gameStandings(game), at = litAt(rows.map(r => r.rank)), nameOf = u => (P[u] || {}).name || (game.names || {})[u] || 'GHOST';
   el.dataset.podium = 'all'; el.classList.add('ga-pod-body');
-  el.append(h('ol.ga-pods', { tabindex: '0', 'aria-label': 'everybody’s points' }, rows.map((r, i) => { const color = colorHex((P[r.uid] || {}).color), n = ((game.results || {})[r.uid] || {}).n || 0; return h('li', h('button.ga-pod', {
+  el.append(h('ol.ga-pods', { tabindex: '0', 'aria-label': 'everybody’s points' }, rows.map((r, i) => { const color = colorHex((P[r.uid] || {}).color || hues[r.uid]), n = ((game.results || {})[r.uid] || {}).n || 0; return h('li', h('button.ga-pod', {
     type: 'button', class: [r.uid === me ? 'is-me' : '', r.rank === 1 ? 'is-first' : ''].filter(Boolean).join(' ') || null, style: { '--c': color, '--at': `${at[i]}ms` }, dataset: { uid: r.uid }, 'aria-label': `${r.rank}. ${nameOf(r.uid)}, ${r.score} points, ${n} words. Show the words`,
     onclick: () => openWords({ uid: r.uid, name: nameOf(r.uid), color, words: state.game && state.game.matchId === game.matchId && state.live ? state.live.words : null }) },
   h('i.ga-pod-lit', { 'aria-hidden': 'true' }), h('span.ga-pod-n', String(r.rank)), h('span.ga-pod-w', nameOf(r.uid), r.uid !== me && !isOnline(st && st.presence, r.uid) ? h('small', 'LEFT') : null), h('span.ga-pod-c', `${n} ${n === 1 ? 'WORD' : 'WORDS'}`), h('span.ga-pod-s', String(r.score)), h('i.ga-pod-go', { 'aria-hidden': 'true' }))); })));

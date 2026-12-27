@@ -11,7 +11,7 @@ import { plateTitle } from '../glow/sign.js';
 import { ASK_AT_MS, CLOSE_MS, HEAR_MS, LEAD_MS, OTHERS_ASK_MS, STAND_MS, endAt, gameStandings } from './logic.js';
 import { foundOf, loadRound, saveRound, sweepRounds } from './keep.js';
 import { standCard } from './stand.js';
-import { standFinal } from './podium.js';
+import { keepColours, standFinal } from './podium.js';
 import { createLine } from './line.js';
 import { createSquares } from './live.js';
 import { isOnline } from '../../core/room-logic.js';
@@ -25,7 +25,8 @@ export const ALONE_MS = CLOSE_MS + HEAR_MS + STAND_MS;
 export function mountMatch(host, table, { code, uid, matchId, key, state: st0 }) {
   let st = st0, gone = false, final = null, wrap = null, card = null, cardOf = -1, opened = -1, overAt = 0, B = {}, tick = 0, asking = false, askNext = 0, lateRow = -1; const mountedAt = serverNow(), sending = new Set();
   const G = () => st.game, playing = !!((st.game.participants || {})[uid]), rounds = st.game.rounds, label = r => `ROUND ${r + 1} OF ${rounds}`;
-  const nameOf = u => ((st.players || {})[u] || {}).name || ((G() || {}).names || {})[u] || 'GHOST', colorOf = u => colorHex(((st.players || {})[u] || {}).color);
+  const nameOf = u => ((st.players || {})[u] || {}).name || ((G() || {}).names || {})[u] || 'GHOST', hue = {}, colorOf = u => { const c = ((st.players || {})[u] || {}).color; if (c) hue[u] = c; return colorHex(hue[u]); };   // (who has left keeps his colour)
+  for (const u of Object.keys(st0.game.participants || {})) colorOf(u);
   const line = createLine({
     /** the shared state must have moved by: the end of the round + the server's 4 s · the end of the standings + the next board */
     due: () => { const g = G(); if (!g || g.phase === 'final') return null; const b = B[g.r], skew = serverNow() - Date.now(); return (g.phase === 'stand' ? g.phaseStartAt + STAND_MS + 1000 : b ? endAt(b) + CLOSE_MS + HEAR_MS + 1000 : Infinity) - skew; },
@@ -87,7 +88,7 @@ export function mountMatch(host, table, { code, uid, matchId, key, state: st0 })
   }
   function dropCard() { if (card) { card.off(); card = null; } }
   function showFinal(all = false) {
-    if (final || gone) return; const g = G(), rows = gameStandings(g); table.close(); live.off();
+    if (final || gone) return; const g = G(), rows = gameStandings(g); table.close(); live.off(); keepColours(hue);
     final = createFinal({ game: g, rows, players: st.players, me: uid, presence: st.presence, kicker: 'GLOW WORDS · MATCH', mode: 'MATCH', winnerLine: n => n });
     dropCard(); wrap = standFinal(final.el, { all: all || REDUCED() }); host.append(wrap.el); host.classList.add('is-final');
   }

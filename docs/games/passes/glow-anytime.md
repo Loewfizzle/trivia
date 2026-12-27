@@ -12,6 +12,8 @@ what it was.
   every frame after it threw. `harbor/glasswx.js#setSign` clears `landers` + `passers` too. A unit test lets it snow on a lit sign that shrinks 15 and 30 percent: red without the fix.
 - **THE SECOND ROUND's BOARD was refused** by our own server on the first test match: a transaction's first guess is empty, and the step answered that guess with "no round" for good. Asked again on the real
   value now (`api/report.js#gwStart`); a cold server at a round's start is a test.
+- **A HOST BY ITS OWN SAY-SO** (every game, not new): a phone whose line had died without its knowing heard no heartbeat, claimed the room in its own copy and decided from that copy until the server
+  answered. Here it told its player a round of zeros. The claim waits for the server now (`js/host.js#claimHost`); docs/data-model.md.
 - **THE HOST WATCH** (`tests/integration/kit/host-watch.mjs`) passed when it had recorded no heartbeat at all, and measured a silence to the new host's first beat. No beats = red; a silence ends at the claim.
 
 ## Decided here (each follows something already established)
