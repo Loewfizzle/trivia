@@ -31,6 +31,7 @@ import { freefallSolo, freefallMatch, FREEFALL_COUNTS } from './_lib/freefall.js
 import { sidewaysSolo, sidewaysMatch, sidewaysLive, sidewaysCalls, SIDEWAYS_COUNTS } from './_lib/sideways.js';   // (SIDEWAYS P4A — the solo run's proof node; its counting ON since THE GO-LIVE, Dec 6)   // (FREEFALL F4A — the solo run's proof node; its counting ON since THE GO-LIVE)
 import * as KEPT from './_lib/bbrun.js'; import { isTester, isHidden, mayBePaid } from './_lib/gtest.js';   // (BOT BLITZ P4D: every run is kept while it is hidden · THE PRIVATE TEST's players)
 import * as CC from './_lib/ccsolo.js'; import { ccsoloSolo, ccsoloMatch } from './_lib/ccsolo.js';   // (COAST CLEAR ANY TIME — ccStart + ccEnd below)
+import * as GW from './_lib/glowany.js'; import { glowanySolo, glowanyMatch } from './_lib/glowany.js';   // (GLOW WORDS ANY TIME — gwStart + gwEnd below)
 import * as BB from './_lib/botblitz.js'; import { botblitzSolo, botblitzMatch } from './_lib/botblitz.js';   // (BOT BLITZ P4A — the solo run's log replayed; its GO + its END come in through THIS function: bbStart + bbEnd)
 import { overclockSolo, whyCode } from './_lib/overclock.js';   // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: the solo run's proof node judged — its matches stay host-graded)
 import { judgeMatch as judgeBorderline, BORDERLINE_COUNTS } from './_lib/borderline-match.js';   // (BORDERLINE MULTIPLAYER 2B — a match graded again from the players' own sealed picks)
@@ -135,6 +136,7 @@ export const PROOF_GAMES = Object.freeze({
   //  re-grade (DROP_GUARD — trust-lists.js#SOLO_PROOF names the hybrid))
   overclock: Object.freeze({ node: PROOF_NODES.overclock, solo: overclockSolo, match: null, live: null, calls: null }),
   ccsolo: Object.freeze({ node: PROOF_NODES.ccsolo, solo: ccsoloSolo, match: ccsoloMatch, live: null, calls: null }),   // (COAST CLEAR ANY TIME: SOLO only)
+  glowany: Object.freeze({ node: PROOF_NODES.glowany, solo: glowanySolo, match: glowanyMatch, live: null, calls: null }),   // (GLOW WORDS ANY TIME: alone + a match, both from the words the server judged itself)
   botblitz: Object.freeze({ node: PROOF_NODES.botblitz, solo: botblitzSolo, match: botblitzMatch, live: null, calls: null }),   // (BOT BLITZ P4A: SOLO only — a record of two is refused: botblitzMatch)
 });
 // (THE FIX PASS — M1: a proof game missing here would be paid from the host's own game.results — for a solo run, the player's own claim. ONE
@@ -253,7 +255,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   let done = await val(`results/${key}`);
   // (BOT BLITZ P4A — the cheat review: a solo run has a record of its OWN (bbKey), read by its own player alone. Kept under the match's plain name, a host's run under the id of
   //  a match to come stood there first: that match was "already checked" and its winner got nothing)
-  for (const own of [bbKey, ccKey]) if (!done) { const b = await val(`results/${own(key0)}`); if (b && b.by === uid) { done = b; key = own(key0); } }   // (COAST CLEAR ANY TIME: the same, its own name)
+  for (const own of [bbKey, ccKey, gwKey]) if (!done) { const b = await val(`results/${own(key0)}`); if (b && b.by === uid) { done = b; key = own(key0); } }   // (COAST CLEAR ANY TIME: the same, its own name)
   if (done && done.st === 'done') return { ok: true, status: done.pre ? 'before_reset' : 'done', outcome: myPid ? (done.o && done.o[myPid]) || null : null };
   // THE DROP A Group 0 (c) — THE LOST RUN: a match the server already VERIFIED and held for a resend (M4's 'retry') carries its checked extract
   // (`xs` — the server's own, server-only node): the resend credits from it, never from the room — a solo room closed by BACK TO THE CITY (or
@@ -311,7 +313,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   // clamped to ≤ now — and one that FINISHED BEFORE THE PROGRESS RESET is never paid in the new epoch: sealed done (never retried), the phone
   // told quietly ('before_reset' — no outcome, no message)
   const at = Math.min(night.at, now);
-  if (night.g === 'botblitz') key = bbKey(key0); else if (night.g === 'ccsolo') key = ccKey(key0);
+  if (night.g === 'botblitz') key = bbKey(key0); else if (night.g === 'ccsolo') key = ccKey(key0); else if (night.g === 'glowany' && Object.keys(night.p || {}).length <= 1) key = gwKey(key0);   // (GLOW WORDS ANY TIME: a run alone; its matches keep the plain name)
   // HIGH RISE S4A — THE SWITCH, asked ONCE (the fresh-eyes review: before the one earlier write a HIGH RISE match could reach)
   const hrOff = !!SWITCHED[night.g] && !(await SWITCHED[night.g].counts());   // (FREEFALL F4A: + FREEFALL — its own switch, the same path)
   if (Number(resetAt) > 0 && at < Number(resetAt)) {
@@ -410,7 +412,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     const M = PG.match({ code, matchId, uids: all, nodes: proofTree, game, meta });   // (HIGH RISE FUN PASS A: + the room's game + meta — the match's own row, api/_lib/highrise.js#matchWant; the other games ignore them)
     if (!M.game) throw new ApiError(409, 'unverifiable', `This match has no proof (${M.why}).`);
     jwGo = M.game.playAt;
-    judged = M.game.results[uid] || null; matchPlayed = new Set(M.played || []); matchGame = M.game; swSig = M.sig || null; swRuns = M.runs || null;
+    judged = M.game.results[uid] || null; matchPlayed = new Set(M.played || []); if (M.gave) gaveOne = new Set(M.gave); matchGame = M.game; swSig = M.sig || null; swRuns = M.runs || null;
     for (const [u, r] of Object.entries(M.game.results)) if (r.bad || r.cut) console.warn(`${night.g} match run`, `${code}_${matchId}`, u, r.bad || 'cut');
     return M.game;
   };
@@ -713,6 +715,12 @@ export default route(['POST'], async (req, res) => {
     send(res, 200, body.ccGo !== undefined ? await ccStart(uid, body, Date.now()) : await ccEnd(uid, body, Date.now()), { 'Server-Timing': T.header() });
     return;
   }
+  if (body && (body.gwGo !== undefined || body.gwEnd !== undefined)) {
+    // (GLOW WORDS ANY TIME: a board + the end of a round — the report's own budget)
+    if (!reportBudget(uid, Date.now(), clientIp(req))) { send(res, 200, { ok: false, code: 'slow_down', retry: true, retryAfter: 60_000 }); return; }
+    send(res, 200, body.gwGo !== undefined ? await gwStart(uid, body, Date.now()) : await gwEnd(uid, body, Date.now()), { 'Server-Timing': T.header() });
+    return;
+  }
   if (body && body.holdem) {
     // (THE HARDENING PASS — B9: the dealer keeps its own per-uid budget; + the ADDRESS's, so a fresh uid is no fresh budget)
     if (!dealerAddrBudget(null, Date.now(), clientIp(req))) { send(res, 429, { error: 'slow_down', message: 'Too many moves — wait a moment.' }, { 'Server-Timing': T.header() }); return; }
@@ -885,4 +893,62 @@ export async function ccEnd(uid, body, now = Date.now()) {
   if (!J.v.ok) console.warn('ccsolo run refused', key, J.v.why);
   await claimTx(`results/${key}`, cur => (cur ? undefined : { st: 'retry', at: now, g: 'ccsolo', by: uid, xs: JSON.stringify({ ex, pids: { [uid]: pid }, at, win: null, src: 'ccticket' }) }));
   return { ok: true, late: 1 };
+}
+
+/**
+ * GLOW WORDS ANY TIME — A BOARD (docs/glow.md "ANY TIME"): POST /api/report { gwGo: matchId, code, r }. Any player of the match may ask (the host's phone does, the others after
+ * 2 s without one); the board opens ONCE, 4 s from now, for everybody. The three boards come from HMAC(KEY_PEPPER, room | match | n): nothing about one that is not open yet stands
+ * in the room, and asking too soon only says how long to wait. No database rule names `gwb` or `gw`: no phone and no host can write them.
+ */
+/** the record of a run alone: its own name, never the match's plain one (processReport says why) */
+export const gwKey = key => `${key}_gw`;
+export async function gwStart(uid, body, now = Date.now()) {
+  const code = String(body.code || ''), m = String(body.gwGo || ''), r = Number(body.r), R = `rooms/${code}`;
+  if (!/^[A-Z]{4}$/.test(code) || !BB_MATCH.test(m) || !Number.isInteger(r) || r < 0 || r >= GW.ROUNDS) return { ok: false, code: 'no_match' };
+  const [id, mid, phase, part, seat, mine, words] = await Promise.all([val(`${R}/game/id`), val(`${R}/game/matchId`), val(`${R}/game/phase`), val(`${R}/game/participants`), val(`${R}/players/${uid}/name`), reportableGame('glowany', uid), val(`${R}/gw/${m}`)]);
+  const uids = Object.keys(part || {}), solo = uids.length === 1;
+  if (id !== 'glowany' || mid !== m || phase === 'final' || seat == null || !part || !part[uid] || uids.length > MAX_PLAYERS || (solo && r > 0)) return { ok: false, code: 'no_match' };
+  if (!mine) return { ok: false, code: 'not_reportable' };
+  if (solo && (await val(`results/${gwKey(`${code}_${m}`)}/st`))) return { ok: false, code: 'again' };
+  const secret = fb().pepper, B = GW.boardsOf(secret, { code, m, rounds: solo ? 1 : GW.ROUNDS })[r], board = { grid: B.grid, salt: B.salt, fp: GW.fingerprintsOf(B) };
+  let S = null;
+  await ref(`${R}/gwb`).transaction(cur => { S = GW.dealStep(cur, { m, r, uids, board, words, now }); return S.no && cur === null ? null : S.next; });   // (a transaction's first guess is null, never a reason to give up: null back = the database sends what is really there)
+  if (!S || S.no) return { ok: false, code: (S && S.no) || 'no_match', ...(S && S.wait ? { retry: true, retryAfter: S.wait } : {}) };
+  // (the words of matches whose boards are gone go with them)
+  if (!S.again && r === 0) await Promise.all([val(`${R}/gwb`), val(`${R}/gw`)]).then(([b, w]) => { const old = Object.keys(w || {}).filter(k => !(b || {})[k]); return old.length ? ref(`${R}/gw`).update(Object.fromEntries(old.map(k => [k, null]))) : null; }).catch(() => {});
+  const { grid, salt, fp, go } = S.node;
+  return { ok: true, r, grid, salt, fp, go, ...(solo ? { tk: GW.ticketOf(secret, { code, m, uid, go }) } : {}) };
+}
+/**
+ * GLOW WORDS ANY TIME — THE END OF A ROUND: { gwEnd: matchId, code, r, l: "WORD.PATH.T,…" }, never before its 80 s are over, once (the first list stands). The server judges the words
+ * (the daily's own judge) onto rooms/{CODE}/gw/{match}/{uid} and closes the round once everybody who is here is judged. THE ROOM IS GONE (alone, BACK TO THE CITY with no signal:
+ * + go, tk): the signed ticket stands for the board, the run is judged HERE and left where the report finds a checked match (a source of its own: 'gwticket').
+ */
+export async function gwEnd(uid, body, now = Date.now()) {
+  const code = String(body.code || ''), m = String(body.gwEnd || ''), r = Number(body.r) || 0, chunks = GW.listOf(body.l), R = `rooms/${code}`;
+  if (!/^[A-Z]{4}$/.test(code) || !BB_MATCH.test(m) || !Number.isInteger(r) || r < 0 || r >= GW.ROUNDS) return { ok: false, code: 'no_match' };
+  if (!chunks) return { ok: false, code: 'bad_log' };
+  const told = (row, grid, solo) => { const { p, n, lg, w, lt } = row; return { p, n, lg, w, ...(lt ? { lt } : {}), ...(solo ? { miss: GW.missedOf(grid, w ? w.split(' ') : []) } : {}) }; };
+  const M = await val(`${R}/gwb/${m}`), board = M && M[r];
+  if (board && M.p && M.p[uid]) {
+    const wait = GW.tooEarly(board, now); if (wait > 0) return { ok: false, code: 'too_soon', retry: true, retryAfter: wait };
+    const uids = Object.keys(M.p), solo = uids.length === 1, [pres, players] = solo ? [null, null] : await Promise.all([val(`${R}/presence`), val(`${R}/players`)]);
+    const here = uids.filter(u => u === uid || (players && players[u] && isOnline(pres, u))), row = GW.judgeRound({ grid: board.grid, go: board.go, chunks, now });
+    let S = null;
+    await ref(`${R}/gw/${m}`).transaction(cur => { S = GW.endStep(cur, { uid, r, row, board, go0: Number(M[0] && M[0].go) || board.go, here, now, solo }); return S.next; });
+    return { ok: true, ...told(S.row, board.grid, solo), ...(S.again ? { again: 1 } : {}) };
+  }
+  const go = Number(body.go), key = gwKey(`${code}_${m}`), secret = fb().pepper;
+  if (r !== 0 || !GW.ticketOk(secret, body.tk, { code, m, uid, go })) return { ok: false, code: 'no_match' };
+  const wait = GW.tooEarly({ go }, now); if (wait > 0) return { ok: false, code: 'too_soon', retry: true, retryAfter: wait };
+  const { grid } = GW.boardsOf(secret, { code, m, rounds: 1 })[0], row = GW.judgeRound({ grid, go, chunks, now });
+  if (await val(`results/${key}/st`)) return { ok: true, ...told(row, grid, true), again: 1 };
+  const at = Math.min(now, go + GW.RUN_MS);   // (its day = the day it was played on)
+  if (now - at > BB_LATE_MS || at < Number((await val(RESET_AT)) || 0)) return { ok: false, code: 'too_old' };
+  if (!(await reportableGame('glowany', uid))) return { ok: false, code: 'not_reportable' };
+  const pid = await payeeOf(uid, at);
+  if (!pid) return { ok: false, code: 'no_profile' };
+  const ex = extractMatch(glowanySolo({ matchId: m, uid, node: { go, r: { 0: row } } }).game, {});
+  await claimTx(`results/${key}`, cur => (cur ? undefined : { st: 'retry', at: now, g: 'glowany', by: uid, xs: JSON.stringify({ ex, pids: { [uid]: pid }, at, win: null, src: 'gwticket' }) }));
+  return { ok: true, ...told(row, grid, true), late: 1 };
 }

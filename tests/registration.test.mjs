@@ -36,12 +36,12 @@ export const CCSOLO_WAITS = Object.freeze({});   // (COAST CLEAR ANY TIME: EMPTY
 /** BORDERLINE (docs/borderline.md "A MATCH"): EMPTY since MULTIPLAYER 2B, its going live */
 export const BORDERLINE_WAITS = Object.freeze({});
 /** … and what it will NEVER have (the owner, Dec 24: BORDERLINE has no leaderboard): out of THE BOARD for good */
-export const NO_BOARD = Object.freeze({ borderline: ['boards', 'boardtab'], ccsolo: ['boards', 'boardtab', 'smoke'] });   // (COAST CLEAR ANY TIME: `smoke` = a room of two never starts it, SOLO ONLY; a plain player's start: tests/integration/e2e-ccsolo.mjs · private bests only — a row in core/boards.js would make them public; the owner, Dec 26)
+export const NO_BOARD = Object.freeze({ borderline: ['boards', 'boardtab'], ccsolo: ['boards', 'boardtab', 'smoke'], glowany: ['boards', 'boardtab'] });   // (GLOW WORDS ANY TIME: private bests only — the owner, Dec 27)   // (COAST CLEAR ANY TIME: `smoke` = a room of two never starts it, SOLO ONLY; a plain player's start: tests/integration/e2e-ccsolo.mjs · private bests only — a row in core/boards.js would make them public; the owner, Dec 26)
 /** … a SOLO that is never reported, on purpose: SOLO: true (one player may start it) without a SOLO_OK row. THE ONE NAMED EXCEPTION */
 export const PRACTICE_SOLO = Object.freeze({ borderline: 'BORDERLINE\'s solo is practice: the owner, Dec 25' });
 const WAITS = Object.freeze({ ccsolo: CCSOLO_WAITS, borderline: BORDERLINE_WAITS, botblitz: BOTBLITZ_WAITS, jaywalk: JAYWALK_WAITS, highrise: HIGHRISE_WAITS, freefall: FREEFALL_WAITS, sideways: SIDEWAYS_WAITS });
 /** a live node only the SERVER writes (rules: .write false) — not a player node, never in the wipe list (its dealer clears it) */
-const SERVER_LIVE = Object.freeze({ cs: 'COAST CLEAR ANY TIME — rooms/{CODE}/cs, the runs THE SERVER stamped (api/report.js#ccStart): no database rule names it', holdem: "HOLD'EM's public table — rooms/{CODE}/holdem, written by THE DEALER (api/_lib/holdem-store.js) only", bb: 'BOT BLITZ — rooms/{CODE}/bb, the runs THE SERVER stamped (api/report.js#bbStart): no database rule names it, only the server writes + prunes it' });
+const SERVER_LIVE = Object.freeze({ gw: 'GLOW WORDS ANY TIME — rooms/{CODE}/gw, the words as THE SERVER judged them (api/report.js#gwEnd): no database rule names it', gwb: 'GLOW WORDS ANY TIME — rooms/{CODE}/gwb, the boards THE SERVER dealt, one round at a time (api/report.js#gwStart): no database rule names it', cs: 'COAST CLEAR ANY TIME — rooms/{CODE}/cs, the runs THE SERVER stamped (api/report.js#ccStart): no database rule names it', holdem: "HOLD'EM's public table — rooms/{CODE}/holdem, written by THE DEALER (api/_lib/holdem-store.js) only", bb: 'BOT BLITZ — rooms/{CODE}/bb, the runs THE SERVER stamped (api/report.js#bbStart): no database rule names it, only the server writes + prunes it' });
 
 /** every place ONE game must be registered in → [[key, what is missing]] */
 async function gaps(g) {

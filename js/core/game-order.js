@@ -4,7 +4,8 @@
 // sits ON TOP with a NEW foil line (the newest first). THE SERVER works the order out ONCE a streak day (the 4 am turn — api/_lib/activity.js
 // #gameOrder → progress/gameOrder) and serves only the ORDER — no counts — inside the cached GET ?live=1 the city already reads (no new idle
 // poll — THE CITY'S IDLE POLLS rule); every phone the same; the config's own order is the fallback when it can't be read.
-// A row's `topUntil` (config.js, a streak day): held right under the NEW games through that day, with no NEW line; from the next day it does nothing.
+// A row's `topUntil` (config.js, a streak day): held right under the NEW games through that day, with no NEW line; from the next day it does nothing. Of two held
+// games the one with the later `topUntil` stands first.
 import { streakDay } from './streak.js';
 
 export const POP_DAYS = 14, NEW_DAYS = 14;
@@ -49,7 +50,7 @@ export function shelfOrder(games = [], served = null, now = Date.now()) {
   const ord = Array.isArray(served) ? served.filter(x => typeof x === 'string') : [];
   const rank = g => { const i = ord.indexOf(g.id); return i < 0 ? 500 + games.indexOf(g) : i; };
   const fresh = g => isNew(g.live, day), held = g => !fresh(g) && isHeld(g.topUntil, day);
-  return [...games].sort((a, b) => (fresh(b) - fresh(a)) || (fresh(a) && fresh(b) ? dayNum(b.live) - dayNum(a.live) : 0) || (held(b) - held(a)) || rank(a) - rank(b))
+  return [...games].sort((a, b) => (fresh(b) - fresh(a)) || (fresh(a) && fresh(b) ? dayNum(b.live) - dayNum(a.live) : 0) || (held(b) - held(a)) || (held(a) && held(b) ? dayNum(b.topUntil) - dayNum(a.topUntil) : 0) || rank(a) - rank(b))
     .map(g => ({ ...g, isNew: fresh(g) }));
 }
 

@@ -36,6 +36,7 @@ const ALL_GAMES = [
   ['freefall', {}],  // (FREEFALL's GO-LIVE, Nov 28: ON for everyone — started here by a REGULAR host, like the five)
   ['sideways', {}],  // (SIDEWAYS's GO-LIVE, Dec 6 — P5: ON for everyone — started here by a REGULAR host, like the six)
   ['borderline', { what: 'europe' }],   // (BORDERLINE MULTIPLAYER 2B, Dec 26: ON for everyone — started here by a REGULAR host, like the seven)
+  ['glowany', {}],   // (GLOW WORDS ANY TIME, Dec 27: ON for everyone — started here by a REGULAR host, like the eight)
 ];
 const GAMES = ONLY_GAMES.length ? ALL_GAMES.filter(([id]) => ONLY_GAMES.includes(id)) : ALL_GAMES;
 // (FR7 FIXES B — FR7-A F: `GAMES=cipher` — the docs' old example — started NOTHING and passed. A filter that names no playable game is a

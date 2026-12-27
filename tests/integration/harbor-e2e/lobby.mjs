@@ -43,12 +43,12 @@ G('billboard', async () => {
 // the live clock show the SAME face at the same server moment; the first JAYWALK face arrives BY A TURN (the board held HOLD'EM until JAYWALK's art
 // had decoded — never a pop-in); the slats run on the crisp layer; reduced motion = a cut. &force=trivision = a turn every 8 s.
 G('trivision', async () => {
-  const qs = 'wx=clear&when=2026-12-27T21:30&force=trivision,no-hints';   // (THE ROOF SIGNS: the push day's six, COAST CLEAR first)
+  const qs = 'wx=clear&when=2026-12-27T21:30&force=trivision,no-hints';   // (THE ROOF SIGNS: the push day's seven, GLOW WORDS first)
   const A = await open({ slot: 'tva', qs, view: [402, 874], dpr: 3 }), B = await open({ slot: 'tvb', qs, view: [390, 844] });
   await Promise.all([harborUp(A.page), harborUp(B.page)]);
   const tri = p => ev(p, 'window.__district.tri()');
   const t0 = await tri(A.page);
-  ok(t0 && (t0.faces || []).slice(0, 6).join() === 'ccsolo,borderline,sideways,freefall,highrise,jaywalk' && !/botblitz|glow|holdem/.test(t0.faces.join()), `THE ROOF SIGNS — the push day's six on the live board, COAST CLEAR first: ${t0 && (t0.faces || []).join(' · ')}`);
+  ok(t0 && (t0.faces || []).slice(0, 7).join() === 'glowany,ccsolo,borderline,sideways,freefall,highrise,jaywalk' && !/botblitz|holdem/.test(t0.faces.join()), `THE ROOF SIGNS — the push day's seven on the live board, GLOW WORDS first: ${t0 && (t0.faces || []).join(' · ')}`);
   // (CITY H2 — ONE FACE FROM THE FIRST FRAME: the board is ON the newest game (JAYWALK) at the reveal — its picture warmed under the boot screen,
   //  a CUT before any frame was painted, never an opening turn after it; then the shared clock's turns)
   // (CITY PART 2 — the cloud's red after CITY PART 1: the rotation is HIGH RISE → JAYWALK → HOLD'EM now, and &force=trivision dates JAYWALK

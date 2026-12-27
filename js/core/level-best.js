@@ -11,3 +11,12 @@ export function bestStep(cur, { k, lv, s = null }) {
   const nb = was == null || s < was;
   return { next: nb ? { ...(cur || {}), [k]: s } : cur, r: { lv, s, best: nb ? s : was, ...(nb ? { nb: 1 } : {}), ...(was == null ? { first: 1 } : { was }) } };
 }
+/**
+ * GLOW WORDS ANY TIME (docs/glow.md): one best, the more the better — the points, then the words (pstats/{pid}/gwa = { p, n }). `run` = { p, n, hh? (held: paid, never a best) }
+ * → { next, r: { p, n, best: { p, n } | null, nb?, first?, was? } }
+ */
+export function wordBestStep(cur, { p, n, hh = 0 }) {
+  const was = Number(cur && cur.p) > 0 ? { p: Number(cur.p), n: Number(cur.n) || 0 } : null, run = { p: Number(p) || 0, n: Number(n) || 0 };
+  const nb = !hh && run.p > 0 && (!was || run.p > was.p || (run.p === was.p && run.n > was.n));
+  return { next: nb ? run : cur || null, r: { ...run, best: nb ? run : was, ...(nb ? { nb: 1 } : {}), ...(nb && !was ? { first: 1 } : {}), ...(nb && was ? { was } : {}) } };
+}

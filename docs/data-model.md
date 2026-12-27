@@ -90,6 +90,8 @@ rooms/{CODE}/meta/settings/chat: { filter: bool }                 ← host; "Fil
                                                     ct, pk 0–40, ak } — counts ≤ pieces ≤ 20/s of play; sc / ln / se bounded by the play clock (docs/prism.md)
   prismq/{matchId}/{target}/{uid}-{piece}: { f, n ≤ 30, g 0-9, at = now }   ← PRISM DROP junk attack: from yourself, ONE a piece (create-only),
                                                     battle + play only, never at / from a board that is out
+  gwb/{matchId}:         { p: { uid: 1 }, {r}: { grid, salt, fp, go } }   ← GLOW WORDS ANY TIME (glowany): the boards that were OPENED, r 0–2. SERVER only (no rule names it); never in a wipe list: a host's clean-up that names it is refused as a whole
+  gw/{matchId}:          { {uid}: { r: { {r}: { p, n, lg, w, lt? } } }, x: { {r}: at } }   ← GLOW WORDS ANY TIME: the words as the server judged them (lt = came after the round closed: counts in no points), x = when round r closed. SERVER only, as gwb
   prismcall/{matchId}/{uid}: { w, at }            ← Call the Winner: only when out, ≤ 12 s after, a live player, once
   meta/slip: { seed, n }                          ← host; SLIPSTREAM room playlist
   glready/{matchId}/{uid}: { at }                 ← GRIDLOCK: fleet placed (own, during 'place')

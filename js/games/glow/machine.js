@@ -43,7 +43,7 @@ export function meterOf(frac) {
 }
 
 // ---- THE GLYPH STRIPS (a monospace face — every char one cell; built once a fit, drawn by drawImage)
-function strip({ size, ink, glow = '', dpr, weight = 700, chars = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-·:' }) {
+function strip({ size, ink, glow = '', dpr, weight = 700, chars = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-·:,' }) {
   const fs = Math.max(4, size * dpr), pad = Math.ceil(fs * (glow ? 0.45 : 0.12));
   const probe = document.createElement('canvas').getContext('2d');
   probe.font = LCD_FONT.replace('{w}', String(weight)).replace('{s}', String(fs));
@@ -212,7 +212,10 @@ export function createMachine() {
     if (st.label) text(g, S.label, st.label, padX, top, { track: 0.32 });
     if (st.plus) text(g, S.plus, st.plus, b.w - padX, top + b.h * 0.02, { align: 'r' });
     if (st.mode === 'run') text(g, S.label, `FOUND ${String(st.found).padStart(2, '0')}`, padX, bot, { track: 0.32 });
-    else if (st.foot) text(g, S.label, st.foot, padX, bot, { track: 0.32 });
+    else if (st.foot && S.label) {   // (a longer line — GLOW WORDS ANY TIME's — stands closer together; one that fits is as it was)
+      const n = st.foot.length, t = Math.max(0.03, Math.min(0.32, ((b.w - padX * 2) * dpr / S.label.adv - n) / Math.max(1, n - 1)));
+      text(g, S.label, st.foot, padX, bot, { track: t, k: Math.min(1, (b.w - padX * 2) / textW(S.label, st.foot, t)) });
+    }
   }
   // ---- THE SCORE (red 7-segment, three positions — the leading zeros lit, as the still's "023")
   const scoreStr = n => String(Math.max(0, Math.min(999, Math.round(n)))).padStart(3, '0');

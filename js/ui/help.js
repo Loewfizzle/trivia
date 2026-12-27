@@ -473,6 +473,16 @@ RULES.ccsolo = {
   ]]],
 };
 
+// GLOW WORDS ANY TIME (docs/glow.md "ANY TIME")
+RULES.glowany = {
+  goal: 'Swipe words. Long ones score big.',
+  sections: [
+    ['HOW TO PLAY', ['Swipe through letters that touch, also diagonally.', '3 letters or more. No tile twice in one word.', '80 seconds a board.', '3 or 4 letters 1 point, 5 = 2, 6 = 3, 7 = 5, 8 or more = 11.']],
+    ['ALONE', ['One board. Beat your best: points first, then words.']],
+    ['WITH FRIENDS', ['Three rounds. Everybody gets the same board at the same moment.', 'You both find a word? You both score.', 'Most points after three rounds wins. Level? More words, then the longest word.']],
+  ],
+};
+
 // BORDERLINE — MULTIPLAYER 2B (its going live; docs/borderline.md "A MATCH")
 RULES.borderline = {
   goal: 'Questions about the map. Most right answers win.',
@@ -597,7 +607,7 @@ const LEGEND = [
   ['0', 'C', 'Not in the word'],
 ];
 
-const TAB = { jaywalk: 'JW', highrise: 'HR', holdem: 'HE', rum: 'RR', stakes: 'HS', gridlock: 'GL', slip: 'SS', prism: 'PD', cipher: 'CB', signal: 'LS', bluff: 'NB', overclock: 'OC', pulse: 'PU', golf: 'NP', agent: 'DA', freefall: 'FF', sideways: 'SW', botblitz: 'BB', borderline: 'BL', ccsolo: 'CC' };
+const TAB = { jaywalk: 'JW', highrise: 'HR', holdem: 'HE', rum: 'RR', stakes: 'HS', gridlock: 'GL', slip: 'SS', prism: 'PD', cipher: 'CB', signal: 'LS', bluff: 'NB', overclock: 'OC', pulse: 'PU', golf: 'NP', agent: 'DA', freefall: 'FF', sideways: 'SW', botblitz: 'BB', borderline: 'BL', ccsolo: 'CC', glowany: 'GW' };
 
 let sheet = null;
 

@@ -78,7 +78,8 @@ test('ON FOR EVERYONE: playable, no TEST, never NEW; no gate for hidden games is
 
 test('HELD RIGHT UNDER THE NEW GAMES for 7 streak days, the go-live day counted; from the day after, popularity alone', () => {
   assert.match(String(LAST), /^\d{4}-\d{2}-\d{2}$/); assert.ok(isHeld(LAST, FIRST) && isHeld(LAST, LAST) && !isHeld(LAST, AFTER)); assert.equal(isHeld(undefined, FIRST), false); assert.equal(isHeld('soon', FIRST), false); assert.equal(isHeld(LAST, null), false);
-  const news = OPEN.map(g => (g.id === 'borderline' ? { ...g, live: FIRST } : { ...g, live: g.live && '2026-01-01' })), old = news.map(g => ({ ...g, live: g.live && '2026-01-01' })), rest = SERVED.filter(x => x !== 'ccsolo' && x !== 'borderline');
+  const ALONE = OPEN.filter(g => g.id !== 'glowany');   // (GLOW WORDS ANY TIME, held a day longer: the next test)
+  const news = ALONE.map(g => (g.id === 'borderline' ? { ...g, live: FIRST } : { ...g, live: g.live && '2026-01-01' })), old = news.map(g => ({ ...g, live: g.live && '2026-01-01' })), rest = SERVED.filter(x => x !== 'ccsolo' && x !== 'borderline');
   for (const at of [ny(FIRST, 4), ny(FIRST, 27.9), ny(LAST, 4), ny(LAST, 27.99)]) {
     assert.deepEqual(ids(news, SERVED, at), ['borderline', 'ccsolo', ...rest], 'under the NEW one'); assert.deepEqual(ids(old, SERVED, at), ['ccsolo', ...rest, 'borderline'], 'nothing NEW: on top');
     for (const none of [null, [], SERVED.filter(x => x !== 'ccsolo')]) { assert.equal(ids(news, none, at)[1], 'ccsolo', 'no served order, or one that does not know it yet'); assert.equal(ids(old, none, at)[0], 'ccsolo'); }
@@ -88,21 +89,22 @@ test('HELD RIGHT UNDER THE NEW GAMES for 7 streak days, the go-live day counted;
   assert.deepEqual(ids(old, null, next), old.map(g => g.id), 'the config\'s order, as ever'); assert.deepEqual(ids(old.map(({ topUntil, ...g }) => g), SERVED, next), SERVED, 'the same as with no such field');
 });
 
-test('today\'s list: right under BORDERLINE; the 14 NEW days of other games did not change; two games held at once keep the served order', () => {
-  const at = ny('2026-12-26', 18); assert.deepEqual(ids(OPEN, SERVED, at).slice(0, 2), ['borderline', 'ccsolo']); assert.deepEqual(ids(OPEN, null, at).slice(0, 2), ['borderline', 'ccsolo']);
+test('today\'s list: right under BORDERLINE; the 14 NEW days of other games did not change; two games held at once: the later last day first, the same day = the served order', () => {
+  const at = ny('2026-12-26', 18); assert.deepEqual(ids(OPEN, SERVED, at).slice(0, 3), ['borderline', 'glowany', 'ccsolo']); assert.deepEqual(ids(OPEN, null, at).slice(0, 3), ['borderline', 'glowany', 'ccsolo']);
   assert.equal(isNew('2026-12-26', '2027-01-08'), true); assert.equal(isNew('2026-12-26', '2027-01-09'), false);
   const two = [{ id: 'a' }, { id: 'b', topUntil: LAST }, { id: 'c', topUntil: LAST, live: LAST }, { id: 'd', topUntil: LAST }]; assert.deepEqual(ids(two, ['a', 'd', 'c', 'b'], ny(LAST, 12)), ['c', 'd', 'b', 'a'], 'NEW and held: NEW wins');
+  const later = [{ id: 'a' }, { id: 'b', topUntil: LAST }, { id: 'd', topUntil: AFTER }]; for (const served of [['a', 'b', 'd'], ['d', 'b', 'a'], null]) assert.deepEqual(ids(later, served, ny(LAST, 12)).slice(0, 2), ['d', 'b'], 'held longer stands first, whatever the served order'); assert.equal(ids(later, ['a', 'b', 'd'], ny(AFTER, 12))[0], 'd', 'the other one\'s hold is over');
 });
 
 test('THE CITY: no sign yet; on the roof board from its `board` day, never NEW for it — JAYWALK is still there', () => {
   assert.ok(SIGN_HOLD.includes('ccsolo') && !signRoster(GAMES).some(g => g.id === 'ccsolo')); assert.ok(!('live' in ROW)); assert.equal(TV.rowLive(ROW), ROW.board);
-  const on = TV.boardGames(ROW.board); assert.equal(on[0], 'ccsolo'); assert.ok(on.includes('jaywalk')); assert.ok(!TV.boardGames(FIRST).includes('ccsolo'), 'the day before: as it was');
+  const on = TV.boardGames(ROW.board); assert.deepEqual(on.slice(0, 2), ['glowany', 'ccsolo'], 'the same day: the newer row first'); assert.ok(on.includes('jaywalk')); assert.ok(!TV.boardGames(FIRST).includes('ccsolo'), 'the day before: as it was');
   // (the list does not know the field: with it or without it, the same order, never the NEW line)
   for (const at of [ny(ROW.board, 5), ny(LAST, 12), ny(AFTER, 12)]) { assert.deepEqual(shelfOrder(OPEN, SERVED, at).map(g => [g.id, g.isNew]), shelfOrder(OPEN.map(({ board, ...g }) => g), SERVED, at).map(g => [g.id, g.isNew])); assert.equal(shelfOrder(OPEN, SERVED, at).find(g => g.id === 'ccsolo').isNew, false); }
 });
 
 test('SOLO ONLY: the title counts the games friends can play together (8); a room lists none of it, counts no vote for it, starts none; no board, no tab, no weekly goal', () => {
-  const party = OPEN.filter(g => !(META[g.id] && META[g.id].SOLO_ONLY)); assert.equal(party.length, 8); assert.equal(OPEN.length, 9);
+  const party = OPEN.filter(g => !(META[g.id] && META[g.id].SOLO_ONLY)); assert.equal(party.length, 8); assert.equal(OPEN.length, 10);
   const title = read('js/screens/title.js'), rc = read('js/screens/room-city.js'); assert.match(title, /const party = GAMES\.filter\(g => g\.playable && !\(META\[g\.id\] && META\[g\.id\]\.SOLO_ONLY\)\)\.length;/); assert.match(title, /party >= 4 \? `\$\{party\} ` : ''\}PARTY GAMES · ONE PHONE EACH/);
   assert.match(rc, /const playableIds = \(\) => GAMES\.filter\(g => g\.playable && !\(META\[g\.id\] && META\[g\.id\]\.SOLO_ONLY\)\)/); assert.equal((rc.match(/playableIds\(\)\.includes\(/g) || []).length, 2, 'the preselected game + MOST WANTED'); assert.doesNotMatch(rc, /x\.id === (?:id|mw\.dataset\.g) && x\.playable/);
   assert.ok(!BOARD_GAMES.includes('ccsolo') && !GOAL_GAMES.includes('ccsolo')); assert.doesNotMatch(/export const TABS = [^\n]*/.exec(read('js/board/view.js'))[0], /ccsolo/);

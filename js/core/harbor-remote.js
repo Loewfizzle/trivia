@@ -58,7 +58,7 @@ export const INPUTS = {
   // (SCHED Group 4: which billboard hint the preview loops — core/harbor-billboard.js)
   hint: { kind: 'select', label: 'HINT', options: ['fireworks', 'party', 'lookup', 'postcard'], default: 'fireworks' },
   // (CITY PASS 2 — THE ROOF BOARD: the face held (&force=board-face) + the champion's name (&force=board-champ) — the HOLD'EM / JAYWALK bars retired)
-  face: { kind: 'select', label: 'THE FACE', options: ['borderline', 'sideways', 'freefall', 'highrise', 'jaywalk', 'holdem', 'champ-0', 'champ-1', 'champ-2', 'champ-3', 'champ-4'], default: 'sideways' },
+  face: { kind: 'select', label: 'THE FACE', options: ['glowany', 'borderline', 'sideways', 'freefall', 'highrise', 'jaywalk', 'holdem', 'champ-0', 'champ-1', 'champ-2', 'champ-3', 'champ-4'], default: 'sideways' },
   champ: { kind: 'text', label: 'THE NAME', default: 'CHAMPIONNAME' },
   // (CITY B — THE BLADE'S WEEKLY LOOK: any part of the speakeasy blade's look; '' = the week's own — core/harbor-speakeasy.js#bladeStyle)
   bk: { kind: 'select', label: 'KIND', options: ['', 'enamel', 'neon', 'bulb'], labels: { '': 'THE WEEK’S' } },
@@ -274,7 +274,7 @@ export const EVENTS = [
   // (SP3 + SP6 — THE ROOF SIGNS' HOURLY MODES, every named sign in one mode, its turn coming round fast: neon.js#planRoof)
   { id: 'roof-spell', label: 'ROOF SIGNS · SPELL', cat: 'signs', group: 'THE CITY’S NEON', night: true, hint: 'the letters light one by one, a hold, two flashes' },
   { id: 'roof-race', label: 'ROOF SIGNS · RACE', cat: 'signs', group: 'THE CITY’S NEON', night: true, hint: 'a bright pulse once round each sign’s frame' },
-  { id: 'board-face', label: 'THE ROOF BOARD · ONE FACE', cat: 'signs', group: 'THE CITY’S NEON', inputs: ['face'], kw: 'roof board tri-vision face coast clear borderline sideways freefall high rise jaywalk holdem champion name look review', hint: 'CITY PASS 2: the roof board held on ONE face (&face= a game id with a day on the roof, or champ-0 … champ-4 with &force=board-champ) — no turns (the look review)' },
+  { id: 'board-face', label: 'THE ROOF BOARD · ONE FACE', cat: 'signs', group: 'THE CITY’S NEON', inputs: ['face'], kw: 'roof board tri-vision face glow words coast clear borderline sideways freefall high rise jaywalk holdem champion name look review', hint: 'CITY PASS 2: the roof board held on ONE face (&face= a game id with a day on the roof, or champ-0 … champ-4 with &force=board-champ) — no turns (the look review)' },
   { id: 'board-champ', label: 'THE CHAMPION ON THE ROOF BOARD', cat: 'signs', group: 'THE CITY’S NEON', inputs: ['champ'], kw: 'weekly champion congrats name roof board tri-vision five styles', hint: 'CITY PASS 2: a weekly champion on this phone (&champ= the name, 12 letters max) — the champion’s face joins the roof board’s turns (+ &force=trivision for a turn every 8 s)' },
   { id: 'trivision', label: 'THE TRI-VISION · A TURN EVERY 8 s', cat: 'signs', group: 'THE CITY’S NEON', kw: 'tri-vision trivision billboard slats turn ripple newest games champion', hint: 'THE TRI-VISION: the roof board’s slats turn between the newest 8 games (+ the champion in his week) every 8 s (the look review) instead of every 45–60 s' },
   { id: 'blade-look', label: 'THE BLADE’S WEEKLY LOOK', cat: 'signs', group: 'THE CITY’S NEON', inputs: ['bk', 'bf', 'bp', 'bb'], kw: 'speakeasy blade enamel neon bulb panel font colour week look', hint: 'CITY B: the speakeasy blade in any combo — KIND (enamel · neon tubes · bulb letters), FONT, PANEL, BULBS (the link: &blade=<kind>-<font>-<panel>-<bulb>, any part)' },

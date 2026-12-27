@@ -225,8 +225,9 @@ html.nd-nohalo .nd-c2 .nd-sign .nd-tag.nd-tag { text-shadow: 0 0 10px rgba(3, 3,
 .nd-card .nd-pv-art { width: 120px; height: 120px; margin-bottom: 12px; }
 .nd-card .nd-pv-blurb { margin-bottom: 12px; }
 /* (COAST CLEAR ANY TIME: three buttons — on the shortest page the mark gives, so HOW TO PLAY stands in the first look) */
-@media (max-height: 600px) { .nd-card[data-game="ccsolo"] .nd-pv-art { width: 64px; height: 64px; margin-bottom: 8px; } .nd-card[data-game="ccsolo"] :is(.nd-pv-blurb, .nd-pv-meta) { margin-bottom: 8px; } }
+@media (max-height: 600px) { .nd-card:is([data-game="ccsolo"], [data-game="glowany"]) .nd-pv-art { width: 64px; height: 64px; margin-bottom: 8px; } .nd-card:is([data-game="ccsolo"], [data-game="glowany"]) :is(.nd-pv-blurb, .nd-pv-meta) { margin-bottom: 8px; } }
 .nd-card .nd-pv-meta { margin-bottom: 16px; }
+.nd-card .nd-pv-line { margin: -8px 0 20px; min-height: 18px; text-align: center; font: 700 13px/18px var(--font-ui); letter-spacing: 0.1em; color: #ffd36b; }   /* (your best: gold = a card accent) */
 .nd-card-actions { display: flex; flex-direction: column; gap: 10px; margin: 0 auto 10px; max-width: 420px; }
 .nd-card-actions .btn { min-height: 52px; }
 /* (PD-6 — TWO SOLO BUTTONS: a solo tube's small line under its label — SCORE RUSH / ONE SONG, SURVIVAL / UNTIL YOU TOP OUT) */

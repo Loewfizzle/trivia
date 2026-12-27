@@ -69,6 +69,10 @@
       "soundDecodedMb": 50,
       "wireKb": 12000
     },
+    "glowany": {
+      "modules": 50,
+      "kb": 320
+    },
     "borderline": {
       "modules": 67,
       "kb": 696

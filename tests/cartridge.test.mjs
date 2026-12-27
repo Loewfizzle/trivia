@@ -37,7 +37,7 @@ export const BUILDING = Object.freeze(['botblitz']);   // (COAST CLEAR ANY TIME:
 const CHECKED = [...PLAYABLE, ...DAILY_ONLY, ...BUILDING];
 
 test('every registered game is PLAYABLE (and checked), DAILY-ONLY (checked, never in a room) or EXEMPT (hidden, frozen) — never neither', () => {
-  assert.deepEqual([...PLAYABLE].sort(), ['borderline', 'ccsolo', 'freefall', 'highrise', 'holdem', 'jaywalk', 'overclock', 'prism', 'sideways']);   // (HE10: + HOLD'EM · THE GO-LIVE PASS: + JAYWALK · HIGH RISE's GO-LIVE: + HIGH RISE · FREEFALL's GO-LIVE: + FREEFALL)
+  assert.deepEqual([...PLAYABLE].sort(), ['borderline', 'ccsolo', 'freefall', 'glowany', 'highrise', 'holdem', 'jaywalk', 'overclock', 'prism', 'sideways']);   // (HE10: + HOLD'EM · THE GO-LIVE PASS: + JAYWALK · HIGH RISE's GO-LIVE: + HIGH RISE · FREEFALL's GO-LIVE: + FREEFALL)
   for (const id of registered) assert.equal([PLAYABLE, DAILY_ONLY, EXEMPT, BUILDING].filter(l => l.includes(id)).length, 1, `${id}: exactly one of playable / daily-only / exempt / being built`);
   for (const id of BUILDING) { const g = GAMES.find(x => x.id === id); assert.ok(g && g.playable === false && g.preview === true && !g.sign, `${id}: a GAMES row, playable false, preview, NO sign (never offered)`); }
   for (const id of EXEMPT) assert.ok(!PLAYABLE.includes(id), `${id} is exempt — it isn't playable`);
@@ -61,7 +61,7 @@ test('THE CONSOLE NEVER NAMES A GAME: the room, the dock, the banner, the start,
     'js/screens/room-banner.js', 'js/screens/game-options.js', 'js/core/room-show.js', 'js/chat/chat.js', 'js/chat/ui.js', 'js/ui/final.js', 'js/games/cartridge.js', 'js/games/contract.js'];
   for (const f of files) { const s = read(f).replace(/\/\/[^\n]*/g, '').replace(/^export const SHEETS = .*$/m, ''); for (const id of ids) assert.ok(!s.includes(id), `${f} names ${id}`); }
   // (COAST CLEAR ANY TIME: contract.js#SHEETS — the table of a cartridge whose look sheet has ANOTHER name — is the one line that names sheets: `ccsolo` wears css/coastclear.css)
-  assert.match(read('js/games/contract.js'), /^export const SHEETS = Object\.freeze\(\{ highrise: 'highrise-play', ccsolo: 'coastclear' \}\);/m);
+  assert.match(read('js/games/contract.js'), /^export const SHEETS = Object\.freeze\(\{ highrise: 'highrise-play', ccsolo: 'coastclear', glowany: 'glow' \}\);/m);
   // (THE BEFORE-LAUNCH PASS — REVIEW B2 T7: the settings sheet, HOW TO PLAY, the title's taps + the intercom too — each with TODAY's names
   //  allowed (the settings sheet's per-game rows, a frozen game's board), so a NEW game named there fails here)
   const ALLOWED = { 'js/ui/settings-panel.js': ['prism', 'holdem', 'slip', 'pulse'], 'js/ui/help.js': [], 'js/screens/title-taps.js': ['pulse'], 'js/audio/intercom.js': [] };
@@ -117,7 +117,7 @@ test("THE THIN META: the registry's static imports are the meta files only; ever
   assert.deepEqual(statics.filter(s => /meta/.test(s)), ['./metas.js'], 'the boot’s game data = ONE module');
   const { META: ROWS } = await import('../js/games/metas.js');
   assert.deepEqual(Object.keys(ROWS).sort(), [...PLAYABLE, ...BUILDING].sort(), 'a row for every playable game + any being built (FREEFALL F4A: a hidden row — THE ONE META MODULE; playable since its GO-LIVE), no other');
-  assert.equal(registered.length, 23);   // (COAST CLEAR ANY TIME: + ccsolo, hidden)   // (BORDERLINE MULTIPLAYER 1: + BORDERLINE, being built)   // (BOT BLITZ P4A: + BOT BLITZ, being built)   // (SIDEWAYS P4A: + SIDEWAYS, being built)   // (FREEFALL F4A: + FREEFALL, being built)   // (HIGH RISE S4A: + HIGH RISE, being built)   // (HE3: + HOLD'EM, being built; THE DROP A: + THE DROP — daily-only; JAYWALK H1: + JAYWALK, being built)
+  assert.equal(registered.length, 24);   // (GLOW WORDS ANY TIME: + glowany)   // (COAST CLEAR ANY TIME: + ccsolo, hidden)   // (BORDERLINE MULTIPLAYER 1: + BORDERLINE, being built)   // (BOT BLITZ P4A: + BOT BLITZ, being built)   // (SIDEWAYS P4A: + SIDEWAYS, being built)   // (FREEFALL F4A: + FREEFALL, being built)   // (HIGH RISE S4A: + HIGH RISE, being built)   // (HE3: + HOLD'EM, being built; THE DROP A: + THE DROP — daily-only; JAYWALK H1: + JAYWALK, being built)
   for (const id of CHECKED) {
     const meta = read(`js/games/${id}/meta.js`);
     if (PLAYABLE.includes(id) || BUILDING.includes(id)) assert.ok(meta.includes("import { META } from '../metas.js';\n") && meta.trimEnd().endsWith(`} = META.${id};`) && /^export const \{[^}]+\} = META\.\w+;$/m.test(meta), `${id}/meta.js = its ROW of metas.js (CITY PART 1)`);
@@ -127,7 +127,7 @@ test("THE THIN META: the registry's static imports are the meta files only; ever
     // (FREEFALL F4A: its logic.js is the pure RULES' file the lab + the test page load — it never imports the console's meta; its ONE source
     //  is the cartridge's own `export * from './meta.js'`)
     // (SIDEWAYS P4A: the same — its logic.js is the pure words / seeds / scoring the stage + the server read)
-    if (id === 'freefall' || id === 'sideways' || id === 'botblitz' || id === 'borderline' || id === 'ccsolo') assert.match(read(`js/games/${id}/index.js`), /^export \* from '\.\/meta\.js';$/m, `${id}: index.js re-exports the meta (one source)`);
+    if (id === 'freefall' || id === 'sideways' || id === 'botblitz' || id === 'borderline' || id === 'ccsolo' || id === 'glowany') assert.match(read(`js/games/${id}/index.js`), /^export \* from '\.\/meta\.js';$/m, `${id}: index.js re-exports the meta (one source)`);
     else for (const k of ['DEFAULT_SETTINGS', 'chatLocked']) assert.equal(L[k], M[k], `${id}: logic.js ${k} IS the meta one (one source)`);
     for (const k of ['OPTIONS', 'estimateMinutes', 'BANNER_NAME', 'chatLocked']) assert.ok(k in M, `${id}: meta carries ${k}`);
     assert.ok('MUSIC' in M, `${id}: meta carries MUSIC`);
@@ -142,5 +142,6 @@ test("THE BOOT BYTES: no game's logic in the title's static graph (scripts/boot-
   // (CITY PART 1 — THE ONE META MODULE: the five metas → one module: 29.5 → 25.0 KB, 308 → 304 boot modules — the room for the next go-lives)
   // (HIGH RISE FUN PASS A — a NAMED raise, 30 → 31 KB: HIGH RISE's MODE option (NORMAL · TWIST MODE) in metas.js, +0.34 KB, its words trimmed to the bone — 30.3 KB; still no game logic)
   // (COAST CLEAR ANY TIME — a NAMED raise, 31 → 32 KB: its row in metas.js + registry.js, +0.65 KB; still no game logic)
-  assert.ok(g.games < 32 * 1024, `js/games at boot: ${(g.games / 1024).toFixed(1)} KB`);
+  // (GLOW WORDS ANY TIME — a NAMED raise, 32 → 33 KB: its row in metas.js + registry.js, +0.7 KB; still no game logic)
+  assert.ok(g.games < 33 * 1024, `js/games at boot: ${(g.games / 1024).toFixed(1)} KB`);
 });

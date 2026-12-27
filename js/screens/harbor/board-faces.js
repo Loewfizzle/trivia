@@ -262,7 +262,7 @@ const GAMES = {
     wordRow(x, 'BLITZ', padX, W, H2, h - bot, '#0f55ff', '#0036ff', null, 1.8);
   },
   // GLOW WORDS: GLOW lit in lime, WORDS dark on the machine's five lit pink pads (Ben's pick, Dec 26)
-  glow(x, w, h) {
+  glowany(x, w, h) {
     field(x, w, h, '#040602', '#0a1004');
     const padX = w * 0.045, padY = h * 0.07, W = w - padX * 2, g = w * 0.013, s = (W - g * 4) / 5, ph = h * 0.42, H = h - padY * 2 - ph - h * 0.05, t = h - padY - ph;
     const ms = [...'GLOW'].map(c => ink(x, F(FAMB, 100), c).w), gk = H * 0.055, k = (W - gk * 3) / ms.reduce((a, v) => a + v, 0);

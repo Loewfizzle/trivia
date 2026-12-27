@@ -172,3 +172,87 @@ body[data-daily]:has(.gl-mach) .music-btn svg, body[data-daily]:has(.gl-mach) .m
 /* (the dailies' stage draws its desktop column's two 1-px cyan edge lines (::before / ::after) — over the machine's blurred sides they read as a
    hairline (the fresh-eyes review): off while the machine fills the screen) */
 .dy-stage:has(> .gl-host)::before, .dy-stage:has(> .gl-host)::after { display: none; }
+
+/* ================= GLOW WORDS ANY TIME (js/games/glowany/ — docs/glow.md "ANY TIME"; prefix ga-): the same machine as a room's game. Nothing above this line knows it. */
+.screen.ga-screen { display: block; padding: 0; max-width: none; overflow: hidden; background: #07070c; }
+body[data-look="day"] .screen.ga-screen { background: #d9c7a8; }
+/* the corners: the daily's dark disc (cream by day) for ☰ and the music */
+body[data-theme="glowany"]:has(.ga-host:not(.is-final)) :is(.menu-btn, .music-btn) { top: calc(var(--safe-t) + 11px) !important; color: #eef2fb; --ic: #eef2fb; background: rgba(10, 11, 16, 0.86); border: 0; box-shadow: inset 0 0 0 1px #5d6370, 0 3px 8px rgba(0, 0, 0, 0.45); }
+body[data-theme="glowany"]:has(.ga-host) .menu-btn { left: calc(var(--safe-l) + 12px); }
+body[data-theme="glowany"]:has(.ga-host) .music-btn { right: calc(var(--safe-r) + 12px) !important; }
+body[data-theme="glowany"][data-look="day"]:has(.ga-host:not(.is-final)) :is(.menu-btn, .music-btn) { color: #3a2c20; --ic: #3a2c20; background: rgba(250, 244, 232, 0.92); box-shadow: inset 0 0 0 1px #b8a78c, 0 3px 8px rgba(60, 40, 20, 0.3); }
+body[data-theme="glowany"]:has(.ga-host:not(.is-final)) :is(.menu-btn, .music-btn)::before { opacity: 0 !important; }
+body[data-theme="glowany"]:has(.ga-host:not(.is-final)) .music-btn :is(svg, .nd-cic .t) { stroke: currentColor; }
+
+/* ---- THE DARK CARD (glass.js — the daily's end card, its place set in px) */
+.gl-host .ga-end { position: absolute; inset: 0; z-index: 6; overflow: hidden; background: rgba(3, 4, 8, 0.58); animation: gl-in 0.25s ease-out both; }
+body[data-look="day"] .gl-host .ga-end { background: rgba(40, 28, 16, 0.42); }
+.gl-host .ga-in { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 7px; padding: 14px 14px 13px; border-radius: 14px; text-align: center; container-type: inline-size;
+  background: linear-gradient(rgba(12, 14, 20, 0.97), rgba(5, 6, 10, 0.98)); border: 1px solid rgba(109, 255, 154, 0.42);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 26px rgba(109, 255, 154, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 40px rgba(0, 0, 0, 0.6); }
+body[data-look="day"] .gl-host .ga-in { border-color: rgba(255, 150, 70, 0.5); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 22px rgba(255, 140, 50, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 34px rgba(50, 30, 10, 0.5); }
+.gl-host .ga-end .gl-end-seg { height: clamp(50px, min(9.4vh, 22cqw), 92px); }
+.gl-host .ga-end .gl-end-stat { letter-spacing: 0.1em; }
+.gl-host .ga-best { min-height: 17px; font: 800 14px/17px var(--font-ui); letter-spacing: 0.12em; color: #ffd36b; }
+.gl-host .is-short .ga-best { display: none; }   /* (no run, no best line) */
+.gl-host .ga-best.is-new { color: #ff86dc; text-shadow: 0 0 10px rgba(255, 95, 210, 0.55); }
+.gl-host .ga-end .gl-end-w.is-long > span:first-child { color: #ff86dc; }
+.gl-host .ga-miss { min-height: 17px; max-width: 100%; font: 700 clamp(12px, 3.6cqw, 14px)/17px var(--font-ui); letter-spacing: 0.04em; color: #a9b6cf; }
+.gl-host .ga-miss span { margin-right: 8px; letter-spacing: 0.12em; }
+.gl-host .ga-miss b { font-weight: 800; color: #eef3ff; }
+.gl-host .ga-xp { min-height: 15px; font: 700 clamp(11px, 3.4cqw, 12.5px)/15px var(--font-ui); letter-spacing: 0.06em; color: #a9b6cf; }
+.gl-host .gl-end-foot.ga-keys { width: 100%; display: flex; flex-direction: column; gap: 9px; flex: 0 0 auto; }
+.gl-host .ga-keys:not([data-armed]) .btn { pointer-events: none; }
+@media (max-height: 700px) { .gl-host .ga-in { gap: 4px; padding: 9px 12px 10px; } .gl-host .ga-keys { gap: 7px; } .gl-host .ga-end .gl-end-seg { height: 42px; } .gl-host .ga-end .gl-end-big { padding: 6px 14px 5px; } }
+
+/* ---- BETWEEN TWO ROUNDS (stand.js): up to eight rows, each on its own line by a transform; the sliding is transform + opacity only */
+.gl-host .ga-stand .ga-in { justify-content: center; gap: 12px; }
+.gl-host .ga-st-h { margin: 0; font: 800 17px/1.1 var(--font-display); letter-spacing: 0.12em; color: #c9ffd9; }
+body[data-look="day"] .gl-host .ga-st-h { color: #ffd9b8; }
+.gl-host .ga-sts { position: relative; flex: 0 0 auto; width: 100%; margin: 0; padding: 0; list-style: none; }
+.gl-host .ga-st { position: absolute; left: 0; right: 0; top: 0; height: var(--rh, 34px); display: flex; align-items: center; gap: 7px; padding-right: 9px; box-sizing: border-box; border-radius: 6px; overflow: hidden; background: #151a24; color: #f2f5ff; font: 700 17px/1 var(--font-ui); transition: transform 0.55s cubic-bezier(0.3, 0.9, 0.3, 1); will-change: transform; }
+.gl-host .ga-st.is-me { background: #2b3448; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.75); }
+.gl-host .ga-st-bar { flex: none; align-self: stretch; width: 7px; background: var(--c, #fff); }
+.gl-host .ga-st-n { flex: none; width: 19px; font: 800 18px/1 var(--font-num); text-align: center; }
+.gl-host .ga-st-w { flex: 1 1 auto; min-width: 0; text-align: left; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-host .ga-st-g { flex: none; font: 700 16px/1 var(--font-num); color: #8dffb2; transition: opacity 0.3s ease 0.35s; }
+.gl-host .ga-sts.is-turned .ga-st-g { opacity: 0.62; }
+.gl-host .ga-st-s { flex: none; min-width: 38px; text-align: right; font: 800 20px/1 var(--font-num); }
+.gl-host .ga-sts.is-still .ga-st, .gl-host .ga-sts.is-still .ga-st-g { transition: none; }
+.gl-host .ga-bw { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 8px; font: 700 13px/1.25 var(--font-ui); letter-spacing: 0.1em; color: #a9b6cf; }
+.gl-host .ga-bw b { font: 800 19px/1.2 var(--font-mono); letter-spacing: 0.03em; color: #ff86dc; }
+.gl-host .ga-bw small { font: 700 15px/1.2 var(--font-ui); letter-spacing: 0.02em; color: #f2f5ff; }
+.gl-host .ga-late { margin: -4px 0 0; font: 700 13px/1.2 var(--font-ui); letter-spacing: 0.08em; color: #ffd36b; } .gl-host .ga-late:empty { display: none; }
+@media (max-height: 700px) { .gl-host .ga-stand .ga-in { gap: 7px; } .gl-host .ga-st { font-size: 15px; } .gl-host .ga-st-n, .gl-host .ga-st-s { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .gl-host .ga-end, .gl-host .ga-st { animation: none; transition: none; } }
+
+/* ---- THE END OF A MATCH (podium.js) inside the console's end frame (components.css .final): only the list scrolls */
+.ga-final { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; background: rgba(4, 6, 14, 0.9); color: var(--text); }
+.ga-final > .final { flex: 1 1 auto; min-height: 0; overflow: hidden; background: none; gap: 10px; --fin-bg: transparent; }
+.ga-final .final-actions { flex: none; }
+.ga-final .winner { flex: none; min-height: 0; width: 100%; } .ga-final .final-actions { margin-top: auto; }
+.ga-final .ga-pod-body { flex: 0 1 auto; min-height: 0; width: min(100%, 420px); margin: 0 auto; overflow-y: auto; overscroll-behavior: contain; }
+.ga-pods { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.ga-pod { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: 44px; padding: 0 12px 0 0; border: 0; border-radius: 7px; overflow: hidden; background: #0e1320; color: #f2f5ff; font: 700 18px/1.2 var(--font-ui); text-align: left; touch-action: pan-y; }
+.ga-pod > * { position: relative; }
+.ga-pod-lit { position: absolute !important; inset: 0; border-left: 7px solid var(--c, #fff); background: #1a2132; }
+.ga-pod.is-first .ga-pod-lit { background: #2c3650; } .ga-pod.is-me .ga-pod-lit { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.8); }
+.ga-pod-n { flex: none; width: 34px; padding-left: 9px; box-sizing: border-box; text-align: center; font: 800 21px/1 var(--font-num); }
+.ga-pod-w { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ga-pod-w small { margin-left: 8px; font: 700 12px/1 var(--font-ui); letter-spacing: 0.08em; color: #a9b6cf; }
+.ga-pod-c { flex: none; font: 700 12.5px/1 var(--font-ui); letter-spacing: 0.05em; color: #a9b6cf; }
+.ga-pod-s { flex: none; min-width: 36px; text-align: right; font: 800 22px/1 var(--font-num); }
+.ga-pod-go { flex: none; width: 7px; height: 7px; margin-left: 1px; border-top: 2px solid #a9b6cf; border-right: 2px solid #a9b6cf; transform: rotate(45deg); }
+@keyframes ga-lit { from { opacity: 0; } to { opacity: 1; } }
+.ga-pod > * { animation: ga-lit 0.24s ease var(--at, 0ms) both; }
+.final:not(.crowned) .ga-pod.is-first > * { animation: none; opacity: 0; }
+.final.crowned .ga-pod.is-first > * { animation-delay: 0ms; }
+.ga-final:not(.is-all) .final:not(.crowned) .final-bar { opacity: 0.4; pointer-events: none; }
+.ga-final.is-all :is(.ga-pod > *, .winner-title, .winner-name) { animation: none !important; opacity: 1 !important; }
+@media (prefers-reduced-motion: reduce) { .ga-pod > * { animation: none; } }
+/* a player's words */
+.ga-ws-all { display: grid; gap: 14px; padding-bottom: 6px; border-top: 4px solid var(--c, #fff); padding-top: 12px; }
+.ga-ws h3 { margin: 0 0 7px; font: 700 13px/1 var(--font-ui); letter-spacing: 0.14em; color: var(--text-dim); }
+.ga-ws-l { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.ga-ws-w { font: 700 17px/1.3 var(--font-mono); color: #b8ffcb; } .ga-ws-w small { margin-left: 4px; font: 700 13px/1 var(--font-num); color: var(--text-dim); } .ga-ws-w.is-long { color: #ff86dc; }
+body[data-look="day"] .ga-ws-w { color: #b8ffcb; }
+.ga-ws-0 { margin: 0; font: 700 14px/1.3 var(--font-ui); letter-spacing: 0.08em; color: var(--text-dim); }

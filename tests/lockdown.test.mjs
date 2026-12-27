@@ -128,7 +128,7 @@ test('A3 GHOST SEATS — the paid count = the DISTINCT PROFILES among the real n
   const rep = read('api/report.js');
   assert.match(rep, /const real = countReal\(named\.filter\(countsIt\), players, known, namedPids\);/);
   assert.match(rep, /const playedIt = u => !proven \|\| proven\.has\(u\), countsIt = u => \(there \? there\.has\(u\) : playedIt\(u\)\);/, 'who counts = who played; only a match with its own list differs …');
-  assert.equal(rep.split('gaveOne = ').length - 1, 2, '… and that is BORDERLINE alone (one real answer: null until its judge says who gave one)'); assert.match(rep, /matchPlayed = J\.played; gaveOne = J\.gave;/); assert.match(rep, /if \(gaveOne\) there = new Set\(\[\.\.\.proven\]\.filter\(u => gaveOne\.has\(u\)\)\);/);
+  assert.equal(rep.split('gaveOne = ').length - 1, 3, '… and that is BORDERLINE (one real answer: null until its judge says who gave one) + a proof game whose own judge says it: GLOW WORDS ANY TIME (one good word)'); assert.match(rep, /if \(M\.gave\) gaveOne = new Set\(M\.gave\);/); assert.equal((read('api/_lib/glowany.js').match(/\bgave\b/g) || []).length > 0, true); for (const f of ['ccsolo', 'jaywalk', 'highrise']) assert.doesNotMatch(read(`api/_lib/${f}.js`), /\bgave:/, f); assert.match(rep, /matchPlayed = J\.played; gaveOne = J\.gave;/); assert.match(rep, /if \(gaveOne\) there = new Set\(\[\.\.\.proven\]\.filter\(u => gaveOne\.has\(u\)\)\);/);
   const st = read('api/_lib/holdem-store.js');
   assert.match(st, /const realN = new Set\(Object\.keys\(ex\.rows\)\.map\(u => pids\[u\]\)\.filter\(Boolean\)\)\.size;\n  if \(realN < 2\) return 'skipped';/, "the dealer's count: profiles dealt in");
 });
@@ -205,12 +205,12 @@ test('A4 — /api/report: the small leaves first, an unnamed caller refused befo
   assert.match(R.rooms.$code.game.$k1['.validate'], /newData\.val\(\)\.length <= 4000/, 'a game leaf ≤ 4,000');
   const ids = R.rooms.$code.meta.settings.$game['.validate'];
   // (COAST CLEAR ANY TIME — THE ONE NAMED EXCEPTION: `ccsolo` has a level but no entry (no rules change): host.js#startGameNow never writes meta/settings for a
-  //  NO_ROOM_SETTINGS game — one refused path refuses the whole start — and the level rides in the game itself. Nothing else may use it)
+  //  NO_ROOM_SETTINGS game — one refused path refuses the whole start — and the level rides in the game itself. GLOW WORDS ANY TIME: + `glowany`, the same way — it has no setting at all. Nothing else may use it)
   assert.match(read('js/host.js'), /\.\.\.\(mod\.NO_ROOM_SETTINGS \? \{\} : \{ \[`meta\/settings\/\$\{gameId\}`\]: settings \}\),/); assert.equal((read('js/host.js').match(/meta\/settings\//g) || []).length, 1, 'one writer');
   // (BOT BLITZ P4A: a game with NO settings writes an empty one — nothing, for the rules — and needs no entry; the day it gets its first option this goes red)
   return Promise.all([import('../js/config.js'), import('../js/games/metas.js')]).then(([{ GAMES }, { META }]) => { for (const g of GAMES) {
     const M = META[g.id], none = !!M && !(M.OPTIONS || []).length && !Object.keys(M.DEFAULT_SETTINGS || {}).length && !Object.keys(M.cleanSettings({ a: 1 }) || {}).length;
-    assert.ok(ids.includes(g.id) || (g.id === 'botblitz' && none) || (g.id === 'ccsolo' && M.NO_ROOM_SETTINGS === true), `meta/settings takes ${g.id} (a new game adds its id to the rule)`);
+    assert.ok(ids.includes(g.id) || (g.id === 'botblitz' && none) || (['ccsolo', 'glowany'].includes(g.id) && M.NO_ROOM_SETTINGS === true), `meta/settings takes ${g.id} (a new game adds its id to the rule)`);
   } });
 });
 

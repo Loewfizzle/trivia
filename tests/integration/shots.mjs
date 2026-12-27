@@ -148,6 +148,7 @@ const SCENE = {
   'pn-freefall': ['2026-11-10T20:30', { act: 'card', game: 'freefall' }], 'pn-freefall-day': ['2026-11-10T13:30', { act: 'card', game: 'freefall' }],
   'pn-borderline': ['2026-12-26T20:30', { act: 'card', game: 'borderline' }], 'pn-borderline-day': ['2026-12-26T13:30', { act: 'card', game: 'borderline' }], 'bl-shelf': ['2026-12-26T20:30', { act: 'shelf' }], 'bl-shelf-day': ['2026-12-26T13:30', { act: 'shelf' }], 'bl-help': ['2026-12-26T20:30', { act: 'help', game: 'borderline' }],
   // (THE ROOF SIGNS — COAST CLEAR's new lighthouse on its real screens: the card, the list, HOW TO PLAY)
+  'pn-glowany': ['2026-12-27T20:30', { act: 'card', game: 'glowany' }], 'pn-glowany-day': ['2026-12-27T13:30', { act: 'card', game: 'glowany' }], 'ga-help': ['2026-12-27T20:30', { act: 'help', game: 'glowany' }], 'ga-help-day': ['2026-12-27T13:30', { act: 'help', game: 'glowany' }],
   'pn-ccsolo': ['2026-12-27T20:30', { act: 'card', game: 'ccsolo' }], 'pn-ccsolo-day': ['2026-12-27T13:30', { act: 'card', game: 'ccsolo' }], 'cc-shelf': ['2026-12-27T20:30', { act: 'shelf' }], 'cc-shelf-day': ['2026-12-27T13:30', { act: 'shelf' }], 'cc-help': ['2026-12-27T20:30', { act: 'help', game: 'ccsolo' }], 'cc-help-day': ['2026-12-27T13:30', { act: 'help', game: 'ccsolo' }],
   'pn-shelf-owner': ['2026-11-10T20:30', { act: 'shelf', owner: true }], 'pn-shelf-owner-day': ['2026-11-10T13:30', { act: 'shelf', owner: true }],
   'sw-help': ['2026-11-10T20:30', { act: 'help', game: 'sideways' }], 'sw-help-day': ['2026-11-10T13:30', { act: 'help', game: 'sideways' }],
@@ -218,7 +219,7 @@ const SCENE = {
 };
 // CITY PASS 2 — THE ROOF BOARD's LOOK REVIEW: every face held still (&force=board-face&face=…) by night, by day and in falling snow; the champion's five
 // styles with a 12-letter name (&force=board-champ&champ=…; --qs "champ=SHORT" for another) — e.g. --scenes board-holdem-snow --crop bill
-for (const f of ['ccsolo', 'botblitz', 'glow', 'borderline', 'sideways', 'freefall', 'highrise', 'jaywalk', 'holdem', 'champ-0', 'champ-1', 'champ-2', 'champ-3', 'champ-4'])
+for (const f of ['ccsolo', 'botblitz', 'glowany', 'borderline', 'sideways', 'freefall', 'highrise', 'jaywalk', 'holdem', 'champ-0', 'champ-1', 'champ-2', 'champ-3', 'champ-4'])
   for (const [look, when, wx] of [['night', '2026-12-20T21:30', 'clear'], ['day', '2026-12-20T13:30', 'clear'], ['snow', '2026-12-18T21:00', 'snow']])
     SCENE[`board-${f}-${look}`] = [when, { qs: `wx=${wx}&force=board-face,board-champ,no-hints&face=${f}&champ=CHAMPIONNAME` }];
 const scenes = String(opt('scenes', 'night,day')).split(',').filter(Boolean).map(s => {

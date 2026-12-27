@@ -226,7 +226,7 @@ export function createTaps(T) {
     let mins = null;
     try { mins = mod.estimateMinutes ? mod.estimateMinutes(mod.DEFAULT_SETTINGS || {}) : null; } catch { mins = null; }
     const only = !!(META[g.id] && META[g.id].SOLO_ONLY);   // (BOT BLITZ P4A)
-    return { solo, runs, only, board: BOARD_GAMES.includes(g.id) && !(META[g.id] && META[g.id].NO_BOARD), players: only ? 'SOLO' : `${playersLine(solo, min, MAX_PLAYERS)} PLAYERS`, mins: mins ? `≈ ${Math.round(mins)} MIN` : null };
+    return { solo, runs, only, board: BOARD_GAMES.includes(g.id) && !(META[g.id] && META[g.id].NO_BOARD), line: !!(META[g.id] && META[g.id].CARD_LINE), players: only ? 'SOLO' : `${playersLine(solo, min, MAX_PLAYERS)} PLAYERS`, mins: mins ? `≈ ${Math.round(mins)} MIN` : null };
   }
   // (the game's neon mark: ui/mark-svg.js — ONE builder, shared with the room's PICK A GAME)
 
@@ -264,7 +264,7 @@ export function createTaps(T) {
     if (!metaOf(g.id)) { loadGame(g.id).then(x => x && gameCard(g)).catch(() => {}); return; }   // (a game being built has no meta at boot)
     sfx('select');
     const m = meta(g);
-    if (m.only) { lazyImport(import('../games/preload.js'), '../games/preload.js', import.meta.url).then(P => P.preloadGame(g.id)).then(G => G && G.ahead && G.ahead()).catch(() => { /* its start loads it */ }); }   // (BOT BLITZ P4D — THE FIRST START)
+    if (m.only || m.line) { lazyImport(import('../games/preload.js'), '../games/preload.js', import.meta.url).then(P => P.preloadGame(g.id)).then(G => G && G.ahead && G.ahead()).catch(() => { /* its start loads it */ }); }   // (BOT BLITZ P4D — THE FIRST START)
     let sheet = null;
     const close = () => { if (sheet) sheet.close(); };
     const A = cardActions({ solo: m.solo, runs: m.runs, only: m.only, inRoom: !!state.code, host: isHost() });
@@ -296,7 +296,8 @@ export function createTaps(T) {
         h('div.nd-pv-body',
           h('p.nd-pv-blurb', g.blurb),
           // (THE DROP B add-on: ONE plain quiet line — "SOLO · 2–8 PLAYERS · ABOUT 5 MIN" — never two pills)
-          h('p.nd-pv-meta', [m.players, m.mins ? m.mins.replace('≈', 'ABOUT') : null].filter(Boolean).join(' · '), padOk(g) ? padMark() : null)),
+          h('p.nd-pv-meta', [m.players, m.mins ? m.mins.replace('≈', 'ABOUT') : null].filter(Boolean).join(' · '), padOk(g) ? padMark() : null),
+          m.line ? h('p.nd-pv-line') : null),   // (GLOW WORDS ANY TIME: its room kept, the cartridge's ahead() writes your best in it)
         actions,
         isFriendTest(g.id) ? h('p.nd-card-note', { style: { 'font-size': '13px' } }, 'YOUR TEST RUNS ARE SAVED FOR 30 DAYS', h('br'), 'SO BEN CAN MAKE THE GAME BETTER') : null,
         h('div.nd-pv-actions',

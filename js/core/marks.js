@@ -6,7 +6,7 @@
 // the signs pick it up from the GAMES registry automatically. A game without a mark gets its initials in tube letters.
 
 /** each game's OWN accent (its body[data-theme] --accent) — the PLAY shelf + PICK A GAME's icon glow, the title's game cards; ONE table (THE FREEFALL CITY PASS) */
-export const GAME_ACC = Object.freeze({ rum: '#f0c75e', stakes: '#f2c869', overclock: '#ff6a1a', gridlock: '#7fb2ff', slip: '#ffc46b', prism: '#d6f0ff', golf: '#2ff5d2', agent: '#e6e9ef', pulse: '#a374ff', cipher: '#3dff8b', signal: '#ff4466', bluff: '#efe6d2', holdem: '#f2c14e', jaywalk: '#ff4fc4', highrise: '#ff4fd8', freefall: '#27e0e6', botblitz: '#22d3f5', sideways: '#9a5cff', borderline: '#46f08a', ccsolo: '#9cff7a' });
+export const GAME_ACC = Object.freeze({ rum: '#f0c75e', stakes: '#f2c869', overclock: '#ff6a1a', gridlock: '#7fb2ff', slip: '#ffc46b', prism: '#d6f0ff', golf: '#2ff5d2', agent: '#e6e9ef', pulse: '#a374ff', cipher: '#3dff8b', signal: '#ff4466', bluff: '#efe6d2', holdem: '#f2c14e', jaywalk: '#ff4fc4', highrise: '#ff4fd8', freefall: '#27e0e6', botblitz: '#22d3f5', sideways: '#9a5cff', borderline: '#46f08a', ccsolo: '#9cff7a', glowany: '#6dff9a' });
 export const MARKS = {
   // CIPHER BREACH: a grid of letter tiles, two of them lit yellow like a hint
   cipher: { blade: 'CIPHER', tubes: [
@@ -167,6 +167,7 @@ export const MARKS = {
   ] },
 };
 MARKS.ccsolo = { ...MARKS.coastclear, blade: 'COASTCLEAR' };   // (COAST CLEAR ANY TIME: one game, one mark; a city sign holds 10 letters — it has none yet: harbor-neon.js#SIGN_HOLD)
+MARKS.glowany = { ...MARKS.glow, blade: 'GLOWWORDS' };   // (GLOW WORDS ANY TIME: one game, one mark)
 /** the drawing's real box, its outlines counted: x 0.45 … 23.55 · y 0 … 24.15 — centred in the 100 box at LH_K, a margin round it. `solid`: the renderers
  *  draw no white core and no thick stroke on it. `sign` = the clean LINE version, for a sign that can only bend tubes (ui/tube-logo.js): the roof, the
  *  tower, one slanted stripe, the beam's two edges, the wave */

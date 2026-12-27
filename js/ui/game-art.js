@@ -297,11 +297,12 @@ export const MARK_TILES = Object.freeze({
   holdem: { bg: ['#0e3322', '#06170f', '#020705'], c: [49, 47], k: 1.22 },       // (the casino's felt under the gold card + the cream spade)
   botblitz: { bg: ['#0d2450', '#071028', '#03050f'], c: [50, 49.3], k: 1.1 },   // (P4D: THE SQUAD on the night of his first zone)
   ccsolo: { bg: ['#0a2a3a', '#061722', '#02080d'], c: [50, 50], k: 1.0 },   // (COAST CLEAR ANY TIME — the night harbor under THE LIGHTHOUSE: x 5 … 95 · y 3 … 97)
+  glowany: { bg: ['#2a0f2c', '#120716', '#050208'], c: [50, 50], k: 1.06 },   // (GLOW WORDS ANY TIME — the machine's pink dusk under the four pads)
   borderline: { bg: ['#0c1f44', '#060f26', '#02040c'], c: [50, 50], k: 1.0 },    // (BORDERLINE MULTIPLAYER 1 — deep space under the earth)
 });
-const OVERCLOCK = markTile('overclock', MARK_TILES.overclock), PRISM = markTile('prism', MARK_TILES.prism), HOLDEM = markTile('holdem', MARK_TILES.holdem), BOTBLITZ = markTile('botblitz', MARK_TILES.botblitz), BORDERLINE = markTile('borderline', MARK_TILES.borderline), CCSOLO = markTile('ccsolo', MARK_TILES.ccsolo);
+const OVERCLOCK = markTile('overclock', MARK_TILES.overclock), PRISM = markTile('prism', MARK_TILES.prism), HOLDEM = markTile('holdem', MARK_TILES.holdem), BOTBLITZ = markTile('botblitz', MARK_TILES.botblitz), BORDERLINE = markTile('borderline', MARK_TILES.borderline), CCSOLO = markTile('ccsolo', MARK_TILES.ccsolo), GLOWANY = markTile('glowany', MARK_TILES.glowany);
 
-const ART = { sideways: () => SIDEWAYS, botblitz: () => BOTBLITZ, borderline: () => BORDERLINE, ccsolo: () => CCSOLO, freefall: () => FREEFALL, highrise: () => HIGHRISE, jaywalk: () => JAYWALK, holdem: () => HOLDEM, rum: () => RUM, stakes: () => STAKES, gridlock, slip, prism: () => PRISM, overclock: () => OVERCLOCK, golf: () => GOLF, pulse: () => PULSE, cipher, signal: () => SIGNAL, bluff: () => BLUFF, agent };
+const ART = { sideways: () => SIDEWAYS, botblitz: () => BOTBLITZ, borderline: () => BORDERLINE, ccsolo: () => CCSOLO, glowany: () => GLOWANY, freefall: () => FREEFALL, highrise: () => HIGHRISE, jaywalk: () => JAYWALK, holdem: () => HOLDEM, rum: () => RUM, stakes: () => STAKES, gridlock, slip, prism: () => PRISM, overclock: () => OVERCLOCK, golf: () => GOLF, pulse: () => PULSE, cipher, signal: () => SIGNAL, bluff: () => BLUFF, agent };
 
 /** Just the SVG (e.g. the How to Play tabs). */
 export const gameArtSvg = id => (ART[id] ? svgEl(ART[id]()) : null);

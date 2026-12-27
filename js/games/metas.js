@@ -106,6 +106,11 @@ export const META = Object.freeze({
     SOLO_RUNS: [{ mode: 'easy', label: 'EASY', sub: '12 LIGHTS' }, { mode: 'normal', label: 'NORMAL', sub: '18 LIGHTS' }, { mode: 'expert', label: 'EXPERT', sub: '24 LIGHTS' }],
     cleanSettings: s => ({ mode: s && ['easy', 'expert'].includes(s.mode) ? s.mode : 'normal' }), OPTIONS: [], estimateMinutes: () => 2, chatLocked: runLocked,
   }),
+  // (GLOW WORDS ANY TIME: one round alone, three in a match: glowany/logic.js)
+  glowany: Object.freeze({
+    DEFAULT_SETTINGS: {}, SOLO: true, SOLO_ONLY: true, NO_BOARD: true, CARD_LINE: true, NO_ROOM_SETTINGS: true, MUSIC: 'mood:evening', BANNER_NAME: 'GLOW WORDS', LOOKS: ['day', 'night'], ACCENT: '#6dff9a', NEON: { name: [['GLOW', '#6dff9a', '#1fbf62'], ['WORDS', '#ff5fd2', '#e02fae']], mode: ['#ffd0f0', '#ff5fd2'], line: ['#6dff9a', '#ff5fd2'] },
+    cleanSettings: () => ({}), OPTIONS: [], estimateMinutes: () => 5, chatLocked: (game, uid) => game.phase !== 'final' && !!(game.participants && game.participants[uid]),
+  }),
   borderline: Object.freeze({
     DEFAULT_SETTINGS: { what: 'full' }, SOLO: true, MUSIC: 'mood:evening', BANNER_NAME: 'BORDERLINE', LOOKS: ['night'], ACCENT: '#2f8dff', NEON: { name: [['BORDERLINE', '#46f08a', '#1fbf62']], mode: ['#bfe0ff', '#2f8dff'], line: ['#46f08a', '#1fbf62'] },
     cleanSettings: blClean, OPTIONS: [{ key: 'what', label: 'WHAT YOU PLAY', type: 'list', tell: 1, when: n => n > 1, choices: Object.keys(BL).map(value => ({ value, label: BL[value][0], sub: BL[value][1] })) }], estimateMinutes: s => (blClean(s).what === 'full' ? 5 : 2), chatLocked: game => !/final|solo/.test(game.phase) && globalThis.__blTell !== game.matchId,

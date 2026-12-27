@@ -126,6 +126,7 @@ jobs:
             node --test botblitz-server.test.mjs
             node --test botblitz-test.test.mjs
             node --test ccsolo-server.test.mjs
+            node --test glowany-server.test.mjs
             node --test borderline-match.test.mjs
             node --test room-races.test.mjs
           '
@@ -236,6 +237,49 @@ jobs:
             node lightsout-sfx.mjs "$CHROME"
             node e2e-room-doors.mjs "$CHROME" ./shots
           '
+
+  glow:
+    name: GLOW WORDS ANY TIME - a solo run and a match of three phones (emulators, headless Chrome)
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[ci]') || contains(join(github.event.commits.*.message, ' '), '[ci]') || contains(github.event.head_commit.message, '[harbor]') || contains(join(github.event.commits.*.message, ' '), '[harbor]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tests/integration/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install (firebase-admin for /api; emulators; puppeteer-core for the pages)
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix tests/integration --no-audit --no-fund
+      - name: Cache the emulator downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('tests/integration/package-lock.json') }}
+      - name: Let Chrome use its sandbox (Ubuntu 24.04 restricts user namespaces)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # (GLOW WORDS ANY TIME, Dec 27: a job of its own - real rounds of 80 seconds, ~9 minutes of the players' own clock)
+      - name: GLOW WORDS - a run alone with a reload, a match of three rounds with a refresh, a late joiner, the pay, the rematch
+        working-directory: tests/integration
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: |
+          npx firebase emulators:exec --only database,auth --project demo-arcade --config ../../firebase.json '
+            set -e
+            (cd ../.. && node scripts/serve.mjs --emu > /tmp/serve.log 2>&1 &)
+            for i in $(seq 1 30); do curl -sf http://localhost:5173/ > /dev/null && break; sleep 1; done
+            node e2e-glowany.mjs "$CHROME" ./shots-glowany --only=solo,match
+          '
+
   phone:
     name: a phone locked, cut off, thrown away and updated in the middle of a run (emulators, headless Chrome)
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[ci]') || contains(join(github.event.commits.*.message, ' '), '[ci]') || contains(github.event.head_commit.message, '[harbor]') || contains(join(github.event.commits.*.message, ' '), '[harbor]')

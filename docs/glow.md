@@ -266,6 +266,44 @@ timer, the sound files) — the run's path (START, the chunks, FINISH, RESUME, T
 - **THE PREVIEW** (`tests/integration/glow-preview.html`): `?view=run&still-state=1` = the approved stills' screen · `&grid=1202` (an 8-letter
   word) · `&frame=390x664` = a Safari height on any screen. THE LISTEN PAGE: `tests/integration/glow-sounds.html`.
 
+## ANY TIME (Dec 27 2026 — `glowany`; Ben's decisions: docs/games/plan.md "GLOW WORDS ANY TIME"; the pass: docs/games/passes/glow-anytime.md)
+
+The daily's game, any time: alone, or 2 to 8 friends, each on their own phone. A game of its own beside the daily: id `glowany`, shown as GLOW WORDS — never `glow`, never `/api/daily`, never THE DAILY SECRET, never a
+day's board or a leaderboard. The daily (`js/games/glow/`) did not change but for one line of its green screen (`machine.js#drawInfo`: a foot too long for the glass is drawn a little narrower; + the comma in the
+glyph strip). `glow/daily-run.js` is never edited for this game.
+
+- **The files** (`js/games/glowany/`): `logic.js` + `director.js` (pure) · `table.js` (the daily's machine, pads, fit, judge and sounds; one round at a time, it knows no room) · `solo.js` · `match.js` ·
+  `stand.js` (the standings between rounds) · `podium.js` (the end of a match in the console's own frame) · `glass.js` (the dark card over the machine's face) · `keep.js` (what the phone keeps) · `line.js`
+  (a dead line: hang up + dial again) · `card.js` (the pop-up's best line). The sheet is the daily's (`css/glow.css`, `.ga-…`).
+- **Points**: the daily's table. Two players who find the same word both score it. A match = three rounds added up; a tie: more words, then the longest word, then a shared place (`logic.js#ranked`).
+
+**THE SERVER HALF** (`api/_lib/glowany.js`, `api/report.js#gwStart` / `#gwEnd`; works without a rules change)
+- `{ gwGo: match, code, r }`: the match's boards come out of HMAC(KEY_PEPPER, code | match | n) with the daily's own rules for a good and clean board, played from the fewest possible points to the most. Nothing
+  secret is stored, and **the room only ever holds the boards that were opened** (every seat can read all of a room). It writes `rooms/{CODE}/gwb/{match}/{r}` = { grid, salt, fp, go: now + 4 s } once; any later asking gets
+  the same one. Refused before the round before is closed and its standings were up (`DEAL_AFTER_MS`).
+- The host asks 9 s into the standings, any other phone 2 s later; a phone whose line to the database is dead asks over HTTP, and the answer itself is a board. A slow server makes the wait longer, never the round shorter.
+- The phone judges at once by the salted fingerprints and keeps its words in localStorage. `{ gwEnd }` after go + 80 s hands them in, again and again until the match is final. The server judges them with the daily's judge
+  (`glow-run.js#judgeWords`, `z: null`, chunks of 12: with the daily's `z`, words that come late would be dropped without a word) into `rooms/{CODE}/gw/{match}/{uid}/r/{r}`. The first list stands.
+- **A round closes** (`gw/{match}/x/{r}`) when everybody who is seated and online is judged, 4 s after the 80 at the latest. Words that come later are kept with `lt: 1`: they count in no standings and no result (points once
+  shown never change) but show that he played.
+- `gw` + `gwb` are named by no rule: only the server writes them. They stand in `SERVER_WRITTEN` and the backup's list, **never in `ALL_PLAYER_NODES`** (a host's clean-up that names them is refused as a whole).
+- **The pay** = the proof games' path, from `gw`, never from what the host wrote. Paid: 3 good words or more (`gwPlayed`). One good word = he counts as a player. Alone: 15 XP a run, the first four a day over all games.
+- **THE HOLD** (the daily's bars) is for a run alone only: held = paid, but no best; on no /admin list. In a match no run is held: nobody is ranked anywhere but in his own room.
+- A run whose room is gone when the signal is back: the start's signed ticket (`tk`) stands for the board, for a week.
+
+**ALONE**: the rules card on a phone's first visits, then the board and its 3 · 2 · 1. A reload or a locked phone comes back into the same run, its clock still running. The best (`stats/{pid}/gwa` { p, n }: points, then words) shows on the
+end screen and in the pop-up (the contract's `CARD_LINE`). The end: points, words, best, your words with the longest marked, at most three you missed (5 letters or more, SCOWL size 35 or smaller:
+`api/_lib/glow-easy.js`, built by `scripts/glow-easy.mjs`), the XP line, PLAY AGAIN, BACK TO THE CITY.
+
+**A MATCH** (`director.js`): `play` (r) → TIME → `stand` (r) → the next board's GO → … → `final`. In a round: your own score and words only. The standings: TIME for 1.2 s at least, then the card, first in the old order, then the rows
+slide into the new one; BEST WORD with who found it. They are up ten seconds before the next 3 · 2 · 1. The words chat is shut for the players until the end. A late joiner watches and plays in the next match. The end: the console's
+frame, told from the last place to the first; a tap on a player shows his words. No first board within 45 s = back to the room; no later one = the match ends with the rounds it has.
+
+**In the lists**: no NEW tag, held near the top for 7 streak days (`topUntil`; of two held games the later one stands first: docs/progression.md "THE GAMES LIST ORDER"), on the roof from Dec 27 (`board`), its neon sign on the
+skyline held (`SIGN_HOLD`) until the city builds it with COAST CLEAR's and BORDERLINE's.
+
+**Tests**: `tests/glowany.test.mjs` (whole matches with bots, 2 to 8), `tests/integration/glowany-server.test.mjs`, `tests/integration/e2e-glowany.mjs` (`--only=solo,quiet,match,line,slow,eight`; the cloud's own job plays solo + match).
+
 ## THE BACKUP
 Every GLOW WORDS node lives under `dly/` (DURABLE — `api/_lib/backup.js`): `dly/glow/{day}/b` (the day), `p/{pid}` (the run), `w/{uid}` (the
 proof — pruned after 7 days), `s` · `r` · `x` · `h` · `n` (the shared daily nodes), `rj/{pid}` (a REJECTED held day — any daily).
@@ -278,6 +316,6 @@ In the iPhone's home-screen app the page can end one status bar short of the scr
 takes the painting's own colour. At 402 × 874 with a window of 812 the pads are 81.24, their gap 9.21; a full window and a browser tab are unchanged. (Dec 23's stretch to the screen's foot cut the lowest controls off: gone.)
 
 ## THE ROOF SIGN (Ben's pick, Dec 26 — docs/harbor.md "THE TRI-VISION")
-GLOW lit in lime over WORDS, dark on the machine's five lit pink pads: drawn and ready in `js/screens/harbor/board-faces.js` under the key **`glow`**. GLOW WORDS is only a daily today, so nothing shows.
-**When it becomes a game of its own, its row in `config.js#GAMES` must have the id `glow`** (this face's key), be `playable` and have a `live` day (or a `board` day: on the roof without a NEW tag). Then
-the sign shows by itself; nothing else to do. `tests/trivision.test.mjs` holds the face + the rule.
+GLOW lit in lime over WORDS, dark on the machine's five lit pink pads: drawn and ready in `js/screens/harbor/board-faces.js` under the key **`glowany`** (the game any time; until Dec 27 the key was `glow` and nothing showed).
+It shows because the row `glowany` in `config.js#GAMES` is `playable` and has a `board` day (on the roof without a NEW tag). The daily's own id `glow` has no row there and no face.
+`tests/trivision.test.mjs` holds the face + the rule. Two rows with the same newest day: the roof opens on the one that stands first in the config (`harbor-trivision.js#newestFace`).

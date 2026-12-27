@@ -62,7 +62,7 @@ test('☰ STATS renders from that stored copy — never "Couldn\'t read the numb
   await new Promise(r => setTimeout(r, 30));
   const body = sheet.body[1], text = body.textContent;
   assert.doesNotMatch(text, /Couldn.t read the numbers/, 'the sheet is alive');
-  assert.doesNotMatch(text, /GLOW WORDS|THE PASSWORD|The dailies|finish rate|Nobody has played it/, 'no dailies block, no empty heading');
+  assert.equal((text.match(/GLOW WORDS/g) || []).length, 1, 'GLOW WORDS once: the any-time game\'s row in Games played, never its daily'); assert.doesNotMatch(text, /THE PASSWORD|The dailies|finish rate|Nobody has played it/, 'no dailies block, no empty heading');
   assert.match(text, /Matches per day/); assert.match(text, /Most active players/); assert.match(text, /Games played/);
   assert.doesNotMatch(text, /Couldn.t read this part/, 'no block broke');
 });

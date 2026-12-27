@@ -83,10 +83,10 @@ export function triFaces(dayKey, nowMs = null, force = 0, rec = CHAMP) {
   return F.length >= 2 ? F : null;
 }
 /** CITY H1 — THE BOARD OPENS ON THE NEWEST GAME (the owner): PURE — the index in F of the face whose date is the latest (rowLive);
- *  a tie → the later face; no dates → 0 (the champion's face has none: never the opening face) */
+ *  a tie → the FIRST of them (F has the newest first, of one day the newest ROW: GLOW WORDS + COAST CLEAR, both Dec 27); no dates → 0 (the champion's face has none: never the opening face) */
 export function newestFace(F, dates = {}) {
   let best = 0, bd = -Infinity;
-  (F || []).forEach((f, i) => { const ds = [].concat(dates[f] || []).filter(d => KEY_RE.test(String(d))); const n = ds.length ? Math.max(...ds.map(dayNum)) : -Infinity; if (n > -Infinity && n >= bd) { bd = n; best = i; } });
+  (F || []).forEach((f, i) => { const ds = [].concat(dates[f] || []).filter(d => KEY_RE.test(String(d))); const n = ds.length ? Math.max(...ds.map(dayNum)) : -Infinity; if (n > bd) { bd = n; best = i; } });
   return best;
 }
 /** each game face's date — rowLive (for newestFace) */
