@@ -121,3 +121,20 @@ export function pick(L, usa, lines, x, y, on = 'map') {
 /** two pins nearer than this (pt) would be one blob: the picked city's steps aside, straight away from the capital's */
 export const PINS = 20;
 export function apart(a, w) { if (!a || !w) return w; const dx = w[0] - a[0], dy = w[1] - a[1], d = Math.hypot(dx, dy); return d >= PINS ? w : d < 0.5 ? [a[0], a[1] + PINS] : [a[0] + dx / d * PINS, a[1] + dy / d * PINS]; }
+/**
+ * THE LOWER ONE OF A CAPITAL'S TWO NAMES stands under its dot, and ends LOW pt over the panel at least: where it would not, the name moves and its dot stays: a hair up, else beside the dot (right, then left), else over it.
+ * `t`, `up` = { at: the dot, w, h: the name's size, off: from the dot to the name } — it, and the other one, which stands over its own dot (null: none) → null: it stands well · [the name's middle, its top's way from the dot]
+ */
+export const LOW = 8;
+export function clearOf(t, up, floor, wide) {
+  const lim = floor - LOW, [x, y] = t.at, mid = v => Math.max(t.w / 2 + 8, Math.min(wide - t.w / 2 - 8, v)), over = y + t.off + t.h - lim; if (over <= 0) return null; if (over <= 3) return [mid(x), t.off - over];
+  const u = up && mid(up.at[0]), other = up && [u - up.w / 2, up.at[1] - up.off - up.h, u + up.w / 2, up.at[1] - up.off], pin = q => [q.at[0] - q.off + 2, q.at[1] - q.off + 2, q.at[0] + q.off - 2, q.at[1] + q.off - 2];
+  const meet = (a, b, air) => Math.max(0, Math.min(a[2], b[2]) + air - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) + air - Math.max(a[1], b[1]));
+  const side = t.w / 2 + t.off + 2, foot = lim - t.h - y, top = Math.min(-t.h / 2, foot), under = up ? Math.min(foot, Math.max(top, other[3] + 4 - y)) : top, spots = [...[top, under, foot].flatMap(d => [[x + side, d], [x - side, d]]), [x, -t.off - t.h]];
+  const cost = ([cx, dy]) => { const m = mid(cx), b = [m - t.w / 2, y + dy, m + t.w / 2, y + dy + t.h]; return 6 * meet(b, pin(t), 0) + (up ? meet(b, other, 4) + meet(b, pin(up), 0) : 0) + Math.max(0, b[3] - lim) * t.w; };
+  let best = null, least = 1e9; for (const s of spots) { const c = cost(s); if (c < least - 0.5) { least = c; best = s; } } return [mid(best[0]), best[1]];
+}
+/** both names of a told capital: the right one and, picked wrong, the other (`w`: its dot, stepped aside already) → each one's own place, or null (js/games/borderline/hud.js#place) */
+export function toldNames(a, w, ta, tw, here, floor, wide) {
+  const A = a && { at: a, w: ta.w, h: ta.hh, off: here ? 15 : 11 }, W = w && { at: w, w: tw.w, h: tw.hh, off: 11 }, up = !W || !A || a[1] <= w[1]; return { up, city: up || !A ? null : clearOf(A, W, floor, wide), wrong: up && W ? clearOf(W, A, floor, wide) : null };
+}

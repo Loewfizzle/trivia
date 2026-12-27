@@ -19,7 +19,7 @@ const GROW_ = '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke
 export const THE = new Set(['Central African Republic', 'Czech Republic', 'Dominican Republic', 'DR Congo', 'Netherlands', 'Philippines', 'Republic of the Congo', 'United Arab Emirates', 'United Kingdom', 'United States']);
 export const upper = s => s.toLocaleUpperCase('en');
 
-export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onName, onLock, onShut, onBox, onCount = null, onShare, onHome, again = 'AGAIN', leave = '', room = false, who = null }) {
+export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onName, onLock, onShut, onBox, onCount = null, onShare, onHome, again = 'AGAIN', leave = '', room = false, who = null, once = '' }) {
   const set = (el_, c, on) => el_.classList.toggle(c, on), pair = () => [h('i'), h('i')], tap = f => e => { e.stopPropagation(); f(); };
   const halves = Array.from({ length: world }, pair), halvesU = Array.from({ length: usa }, pair);
   const group = l => (l.length ? h('div.bl-marks-g', { style: { '--n': l.length } }, l.map(p => h('span.bl-mark', p))) : null), theirs = group(halvesU), marks = h('div.bl-marks', { role: 'img', 'aria-label': 'Nothing answered yet' }, [group(halves), theirs].filter(Boolean)); set(marks, 'is-both', world > 0 && usa > 0);
@@ -29,7 +29,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   const btns = [0, 1, 2, 3].map(i => h('button.bl-choice', { type: 'button', onclick: tap(() => onAnswer(i)) }, h('span')));
   const names = Array.from({ length: 5 }, (_, i) => h('button.bl-name', { type: 'button', 'aria-pressed': 'false', onclick: tap(() => onName(i)) }, h('i'), h('span', '\u00a0'))), lock = h('button.bl-lock', { type: 'button', disabled: true, onclick: tap(onLock) }, h('span', 'LOCK IN'));
   const choices = h('div.bl-choices', btns), five = h('div.bl-names', names, lock), panel = h('section.bl-panel', { 'aria-label': 'The question' }, h('div.bl-q', h('h2', small, big), num), h('div.bl-bar', bar), h('div.bl-both', choices, five));
-  const sign = h('h1.bl-title', { 'aria-label': 'BORDERLINE', [HTML]: titleMarkup() }), go = h('button.bl-start', { type: 'button', onclick: tap(onStart) }, 'START'), title = h('div.bl-open', sign, go);
+  const sign = h('h1.bl-title', { 'aria-label': 'BORDERLINE', [HTML]: titleMarkup() }), go = h('button.bl-start', { type: 'button', onclick: tap(onStart) }, 'START'), title = h('div.bl-open', sign, go, once ? h('p.bl-once', once) : null);
   const where = h('p.bl-where', { 'aria-hidden': 'true' }), ring = h('div.bl-ring', { 'aria-hidden': 'true', [HTML]: RING });      // (the spin: which country is coming · the look: where it is, when it is too small to see)
   const last = createEnd({ world, usa, again, leave, onAgain, onShare, onBack: onHome, onBox, onCount }), end = last.el;
   const tag = kind => { const t = h(`div.bl-tag.is-${kind}`, h('i.bl-pin'), h('span', h('small'), h('b'))); return { el: t, small: t.querySelector('small'), b: t.querySelector('b'), on: false, w: 0, hh: 0 }; };
@@ -94,7 +94,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
       btns.forEach((b, i) => { const t = upper(a.choices[i]); b.firstChild.textContent = t; b.className = b.classList.contains('is-pick') && el.classList.contains('is-match') ? 'bl-choice was-pick' : 'bl-choice'; set(b, 'is-long', t.length > 12); b.disabled = false; }); shownN = -1; panel.classList.add('is-on'); panel.classList.remove('is-done', 'is-late', 'is-between', 'is-find', 'is-last', 'is-shut', 'is-fading'); said.textContent = cap ? `${small.textContent} ${big.textContent}` : big.textContent;
     },
     locked(r, open = false) { btns.forEach((b, i) => { b.disabled = !open; set(b, 'is-pick', i === r.pick); }); panel.classList.add('is-done'); set(panel, 'is-late', r.late); },
-    told(r) { const a = askOf(r); btns.forEach((b, i) => { set(b, 'is-right', i === a.right); set(b, 'is-miss', i === r.pick && !r.ok); }); said.textContent = `${r.ok ? 'Right' : r.late ? 'Out of time' : 'Missed'}. ${a.choices[a.right]}.`; },
+    told(r) { const a = askOf(r); if (r.late) { kept = 'Time’s up'; if (noted == null) small.textContent = kept; } btns.forEach((b, i) => { set(b, 'is-right', i === a.right); set(b, 'is-miss', i === r.pick && !r.ok); }); said.textContent = `${r.ok ? 'Right' : r.late ? 'Out of time' : 'Missed'}. ${a.choices[a.right]}.`; },
     /** the change: the buttons stay, their words go */
     between() { if (panel.classList.contains('is-find')) { btns.forEach(b => { b.firstChild.textContent = ''; }); num.textContent = ''; } /* (after the five states: the four still have the last country's words) */ panel.classList.add('is-between'); panel.classList.remove('is-shut', 'is-done', 'is-late', 'is-find', 'is-last', 'is-told', 'is-fading'); btns.forEach(b => { b.className = 'bl-choice'; b.disabled = true; }); },
     /** FIND 5 STATES: the panel with the five names */
@@ -167,6 +167,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     },
     away(k, on) { set(tags[k].el, 'is-away', on); },
     tagsOff(list = Object.keys(tags)) { this.nearOn(-1); this.pickLine(null); for (const k of list) if (tags[k].on) this.tag(k, null); },
-    place(k, xy, w, below) { const t = tags[k]; if (!t.on) return; if (!xy) { t.x = null; t.el.style.transform = 'translate(-999px, 0)'; return; } const half = t.w / 2 + 8, x = Math.max(half, Math.min(w - half, xy[0])); t.x = x; t.y = xy[1]; t.el.style.transform = `translate(${x.toFixed(1)}px, ${xy[1].toFixed(1)}px)`; t.el.style.setProperty('--dx', `${(xy[0] - x).toFixed(1)}px`); if (t.below !== below) { t.below = below; set(t.el, 'is-below', !!below); } },
+    /** `spot` (table.js#clearOf): the name's own place, its dot stays at `xy` */
+    place(k, xy, w, below, spot = null) { const t = tags[k]; if (!t.on) return; if (!xy) { t.x = null; t.el.style.transform = 'translate(-999px, 0)'; return; } const half = t.w / 2 + 8, x = Math.max(half, Math.min(w - half, spot ? spot[0] : xy[0])); t.x = x; t.y = xy[1]; t.el.style.transform = `translate(${x.toFixed(1)}px, ${xy[1].toFixed(1)}px)`; t.el.style.setProperty('--dx', `${(xy[0] - x).toFixed(1)}px`); if (t.below !== below) { t.below = below; set(t.el, 'is-below', !!below); } const ny = spot ? spot[1].toFixed(1) : ''; if (t.ny !== ny) { t.ny = ny; set(t.el, 'is-moved', !!spot); t.el.style.setProperty('--ny', `${ny || 0}px`); } },
   };
 }

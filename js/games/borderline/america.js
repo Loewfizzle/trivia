@@ -1,6 +1,6 @@
 // BORDERLINE — AMERICA'S OWN SHOW (docs/borderline.md "PLAYING AMERICA"): what each of the fifty states looks like now — how high it stands, how full, lit, the wrong pick — and the names
 // on the map. stage.js says WHEN; the numbers go to the picture through flat.js's small table. Every one of them is a channel here too: a skip always lands right.
-import { layout, placeOf, onTable, offTable, unproject, project, inside, world, within, HIGH, LOWER, MARK, CLOSE, apart } from './table.js';
+import { layout, placeOf, onTable, offTable, unproject, project, inside, world, within, HIGH, LOWER, MARK, CLOSE, apart, toldNames } from './table.js';
 import { gaps } from './casino.js';
 import { stateNow, shownOf, toldAt } from './stop.js';
 import { stateBy } from './states.js';
@@ -50,7 +50,7 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines, aside = t
     if (ok) { to(s.key, 'pale', 0, 120); to(s.key, 'lift', 1.25, 140); to(s.key, 'lift', 1, 340, 150); hud.tag(`s${i}`, s.name, '', 'land'); return; }
     // (A MISS: the true one stands up full, in the answer's colour, with its name — whoever stands there by mistake steps off its name until his own turn; the pick flashes once, then it is an outline)
     r.states.forEach((q, j) => { if (j > i && r.find.put[j] === s.key) hud.tag(`s${j}`, null); }); to(s.key, 'pale', 0, 120); to(s.key, 'fill', 1); to(s.key, 'lift', 1.25, 160); to(s.key, 'lift', 1, 340, 170); hud.tag(`s${i}`, s.name, '', 'land'); api.at[i] = s.key;
-    if (on) { const j = r.states.findIndex(q => q.key === on); if (j >= 0 && j < i) hud.tag(`s${j}`, null); to(on, 'pick', 1, 200); to(on, 'flash', 1); to(on, 'flash', 0, 380, 60); to(on, 'fill', 0, 200); to(on, 'lift', 0, 260); hud.tag(`p${i}`, stateBy(on).name, 'your pick', usa.info.states[on].ne ? 'little' : ''); }
+    if (on) { const j = r.states.findIndex(q => q.key === on); if (j >= 0 && j < i) hud.tag(`s${j}`, null); to(on, 'pick', 1, 200); to(on, 'flash', 1); to(on, 'flash', 0, 380, 60); to(on, 'fill', 0, 200); to(on, 'lift', 0, 260); hud.tag(`p${i}`, stateBy(on).name, 'you tapped', usa.info.states[on].ne ? 'little' : ''); }
   }
   /** all are told: the missed ones empty out to a strong outline — which ones were they? */
   const rest = r => r.states.forEach((s, i) => { if (r.smarks[i][0]) return; to(s.key, 'pale', 1, 420); to(s.key, 'fill', 0, 420); to(s.key, 'lift', 1, 300); if (hud.tags[`s${i}`].on) hud.tag(`s${i}`, s.name); });
@@ -108,10 +108,10 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines, aside = t
   /** AHEAD OF THE ANSWERS (from LOCK IN on, one small piece a frame): where the names of the ones that were mixed up will stand — worked out in the frame that shows them it would be a hitch */
   api.ahead = r => {
     jobs = []; if (aside) {
-      plated = hud.plated(); const slow = g => () => { if (!g.next().done) jobs.unshift(slow(g)); }; r.states.forEach((s, i) => { const on = r.find.put[i]; if (!on || on === s.key) return; jobs.push(() => { hud.tag(`p${i}`, stateBy(on).name, 'your pick', usa.info.states[on].ne ? 'little' : ''); hud.tag(`p${i}`, null); hud.sizeOf(`s${i}`, s.name); }, () => jobs.unshift(slow(placeOne(r, i)))); });
+      plated = hud.plated(); const slow = g => () => { if (!g.next().done) jobs.unshift(slow(g)); }; r.states.forEach((s, i) => { const on = r.find.put[i]; if (!on || on === s.key) return; jobs.push(() => { hud.tag(`p${i}`, stateBy(on).name, 'you tapped', usa.info.states[on].ne ? 'little' : ''); hud.tag(`p${i}`, null); hud.sizeOf(`s${i}`, s.name); }, () => jobs.unshift(slow(placeOne(r, i)))); });
       if (jobs.length) jobs.unshift(() => {}, () => {});
     } else r.states.forEach((s, i) => {
-      const on = r.find.put[i]; if (!on || on === s.key || !shown_[on]) return; const S = api.L, O = api.L.open, T = hud.tags; jobs.push(() => { hud.tag(`p${i}`, stateBy(on).name, 'your pick', usa.info.states[on].ne ? 'little' : ''); hud.tag(`p${i}`, null); });
+      const on = r.find.put[i]; if (!on || on === s.key || !shown_[on]) return; const S = api.L, O = api.L.open, T = hud.tags; jobs.push(() => { hud.tag(`p${i}`, stateBy(on).name, 'you tapped', usa.info.states[on].ne ? 'little' : ''); hud.tag(`p${i}`, null); });
       for (const Q of [O, S]) for (const k of [s.key, on]) if (shown_[k]) jobs.push(() => edgeOf(k, Q)); const own = [[on, `p${i}`], [s.key, `s${i}`]];
       if (shown_[s.key]) jobs.push(() => half(s.key, T[`s${i}`], on, O), () => half(on, T[`p${i}`], s.key, O), () => pairOf(s.key, T[`s${i}`], on, T[`p${i}`], O)); for (const [k, t] of own) if (usa.info.states[k].ne) jobs.push(() => spotOf(k, T[t], S));
     });
@@ -201,7 +201,7 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines, aside = t
     if (tg.city.on) { const s = stateNow(r); api.cities(s.key, s.ask, r.pick, view); }
   };
   /** a told capital's name, and the picked city's, each at its place in the state */
-  api.cities = (key, ask, pick, view) => { const tg = hud.tags; if (!tg.city.on) return; const all = usa.info.cities[key], a = at(key, all[0].slice(1), 1), name = tg.wrong.on ? ask.choices[pick] : null, w_ = name ? at(key, all.find(c => c[0] === name).slice(1), 1) : null, up = !w_ || (a && a[1] <= w_[1]); hud.place('city', a, view.w, !up); if (name) hud.place('wrong', apart(a, w_), view.w, up); };
+  api.cities = (key, ask, pick, view) => { const tg = hud.tags; if (!tg.city.on) return; const all = usa.info.cities[key], a = at(key, all[0].slice(1), 1), name = tg.wrong.on ? ask.choices[pick] : null, w_ = name ? at(key, all.find(c => c[0] === name).slice(1), 1) : null, q = apart(a, w_), P = toldNames(a, q, tg.city, tg.wrong, !!name, view.bottom, view.w); hud.place('city', a, view.w, !P.up, P.city); if (name) hud.place('wrong', q, view.w, P.up, P.wrong); };
   /** A MATCH: WHERE A STATE LIES ON THE PAGE NOW, the camera at rest → { at: its name's place, box: [x0, x1, y0, y1], ne: on the Northeast's sheet, frame (that sheet's window) }, or null: it is not to be seen (the box stands open and it is not in it) */
   api.whereIs = key => {
     const s = usa.info.states[key]; if (!s) return null; const open = api.open >= 1, Q = open ? api.L.open : api.L; if (open || s.ne) { if (!shown_[key]) return null; const p = project(Q, inBox(key)); return within(Q.frame, p[0], p[1]) ? { at: p, box: edgeOf(key, Q).box, ne: true, frame: Q.frame } : null; }

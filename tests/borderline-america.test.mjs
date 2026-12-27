@@ -7,7 +7,7 @@ import { STATES, stateBy } from '../js/games/borderline/states.js';
 import { deal, dealStates, TIERS } from '../js/games/borderline/questions.js';
 import { createRun, step, start, answer, skip, askOf, stateNow, choose, tapState, lockIn, placed, shownOf, scoreOf, leftOf, clockOf, FIND, CLOCK, HOLD, EACH, toldAt, LONG } from '../js/games/borderline/stop.js';
 import { parseBin, sheetsOf } from '../js/games/borderline/maps.js';
-import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, within, MARK, CLOSE, PINS, apart, OWN } from '../js/games/borderline/table.js';
+import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, within, MARK, CLOSE, PINS, apart, clearOf, toldNames, LOW, OWN } from '../js/games/borderline/table.js';
 import { createGround, placePick, DOT, HIDES } from '../js/games/borderline/pick-spot.js';
 import { LENS, ZOOM } from '../js/games/borderline/finger.js';
 import { eyeOf, spot } from '../js/games/borderline/camera.js';
@@ -144,6 +144,15 @@ test('the sheets\' own sums: off the table and on again', () => { const L = layo
 test('THE WRONG CITY always has its pin: one that would stand on the capital\'s steps aside, the way it lies, as far as it must and no farther', () => {
   assert.deepEqual(apart([100, 100], [160, 100]), [160, 100]); assert.deepEqual(apart([100, 100], [106, 100]), [100 + PINS, 100]); assert.deepEqual(apart([100, 100], [100, 97]), [100, 100 - PINS]);
   assert.deepEqual(apart([100, 100], [100, 100]), [100, 100 + PINS]); assert.equal(apart([1, 1], null), null); assert.deepEqual(apart(null, [5, 5]), [5, 5]);
+});
+
+test('A CAPITAL\'S NAME ENDS OVER THE PANEL (Dec 27): as it stood where it fits; a hair up, else beside its dot, else over it; never off the page', () => {
+  const A = { w: 110, hh: 48 }, W = { w: 120, hh: 40 }, floor = 500, wide = 375; assert.deepEqual(toldNames([180, 200], [190, 300], A, W, true, floor, wide), { up: true, city: null, wrong: null }); assert.deepEqual(toldNames([180, 200], null, A, W, false, floor, wide), { up: true, city: null, wrong: null });
+  assert.deepEqual(clearOf({ at: [190, 443], w: 120, h: 40, off: 11 }, null, floor, wide), [190, 9], 'two points too low: two points up'); assert.equal(toldNames([180, 480], [190, 300], A, W, true, floor, wide).up, false); assert.ok(toldNames([180, 480], [190, 300], A, W, true, floor, wide).city, 'the right one too, when it is the lower one');
+  let n = 0, meets = 0, covers = 0; for (let x = 12; x < wide - 11; x += 9) for (let y = 380; y <= floor - LOW; y += 7) for (const [dx, dy] of [[0, -20], [-14, -15], [60, -40], [-90, -70], [130, -4], [0, -160]]) {
+    const a = [x + dx, y + dy]; if (a[0] < 6 || a[0] > wide - 6) continue; const P = toldNames(a, [x, y], A, W, true, floor, wide), mid = (v, w) => Math.max(w / 2 + 8, Math.min(wide - w / 2 - 8, v)), s = P.wrong || [mid(x, W.w), 11], b = [s[0] - W.w / 2, y + s[1], s[0] + W.w / 2, y + s[1] + W.hh], m = mid(a[0], A.w), o = [m - A.w / 2, a[1] - 15 - A.hh, m + A.w / 2, a[1] - 15], hit = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3], at = `${x},${y} beside ${a}`; n++;
+    assert.ok(b[3] <= floor - LOW + 1e-6, `${at}: ends at ${b[3]}`); assert.ok(b[0] >= 7.99 && b[2] <= wide - 7.99, `${at}: off the page`); if (P.wrong && hit(b, o)) meets++; if (P.wrong && hit(b, [x - 3, y - 3, x + 3, y + 3])) covers++;
+  } assert.ok(n > 2000 && covers <= 1 && meets < n * 0.04, `${n} made-up pairs of dots, down to the very edge: ${meets} names touch, ${covers} on its own dot (the real ones, none: borderline-checks.mjs#low)`);
 });
 
 test('"YOUR PICK" NEVER LIES ON THE ASKED STATE (Ben, Dec 26): every two neighbours on the big map, at every phone: off the asked state and off its name, whole on the page, clear of the box; off its state it has a line that ends in it, never over the asked one', () => {

@@ -48,6 +48,8 @@
 .bl-open .bl-start { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 9.5%); }
 /* SOLO's START SCREEN (start.js): START and BACK side by side, the line that says what is played under them; THE LIST over title and globe, START stays */
 .bl-open.has-list { --w: min(100% - 32px, 400px); } .bl-open.has-list .bl-start { left: calc(50% - var(--w) / 2); width: calc(var(--w) - 118px); min-width: 0; padding: 0; }
+/* THE DAILY's one line under START */
+.bl-once { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 9.5% - 35px); margin: 0; text-align: center; white-space: nowrap; font: 500 16px/20px var(--font-ui); color: var(--bl-text); text-shadow: 0 0 3px var(--bl-ink), 0 0 8px var(--bl-ink); }
 .bl-open-back { position: absolute; left: calc(50% + var(--w) / 2 - 108px); bottom: calc(env(safe-area-inset-bottom, 0px) + 9.5%); width: 108px; height: 64px; padding: 0; border: 2px solid var(--bl-text); border-radius: 9px; background: color-mix(in srgb, var(--bl-ink) 70%, transparent); color: var(--bl-text); font: 700 20px/1 var(--font-ui); letter-spacing: 0.08em; cursor: pointer; }
 .bl-open-back:active { transform: scale(0.97); }
 /* (a finished STUDY: BACK is the bright, wide one; START OVER, which wipes the map, the quiet one on its right) */
@@ -85,6 +87,7 @@
 .bl-row > span { font: 700 19px/1 var(--bl-num); letter-spacing: 0.04em; white-space: nowrap; color: var(--bl-text); }
 .bl-row b { display: flex; gap: 7px; }
 .bl-hud .bl-box { position: relative; box-sizing: border-box; width: 39px; height: 29px; padding: 0; border: 2px solid var(--bl-text); border-radius: 3px; background: color-mix(in srgb, var(--bl-ink) 60%, transparent); pointer-events: none; }
+@media (max-width: 380px) { .bl-hud .bl-box { width: 36px; } }      /* (or the rows reach past the page's margin) */
 .bl-hud .bl-box.is-right { border-color: var(--bl-hot); background: var(--bl-hot); box-shadow: 0 0 9px color-mix(in srgb, var(--bl-glow) 45%, transparent); }
 .bl-box::after { content: ''; position: absolute; inset: -6px; border: 2.5px solid var(--bl-text); border-radius: 7px; opacity: 0; }
 .bl-box.is-cur::after { opacity: 1; }
@@ -291,6 +294,7 @@ body.bl-day:has(.bl-hud[data-mode='end']) .music-btn, body.bl-day[data-look="day
 .bl-tag.is-city.is-here { --e: var(--bl-tag-edge); --bl-tag-on: var(--bl-tag); --bl-tag-plate: transparent; --bl-tag-ring: transparent; }      /* (a missed capital: its country is hollow, the name needs no plate) */
 .bl-tag.is-city.is-here { --at: translate(-50%, calc(-100% - 15px)); }
 .bl-tag.is-city.is-here.is-below { --at: translate(-50%, 15px); }
+.bl-tags .bl-tag.is-moved:is(.is-city, .is-wrong) { --at: translate(-50%, var(--ny)); }      /* (it would have ended on the panel: the name has a place of its own, the dot stays) */
 .bl-tag.is-wrong > span { font-size: 20px; }
 .bl-tag.is-wrong small { font-size: 13px; }
 @keyframes bl-pin { from { opacity: 0; transform: scale(3); } to { opacity: 1; transform: none; } }
@@ -309,7 +313,7 @@ body.bl-day:has(.bl-hud[data-mode='end']) .music-btn, body.bl-day[data-look="day
 @keyframes bl-frame { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 @keyframes bl-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
 .bl-panel.is-note .bl-q-s { opacity: 1; }
-.bl-panel.is-note.is-done:not(.is-told) .bl-q-s { color: var(--bl-text); }
+.bl-panel.is-note.is-done:not(.is-told) .bl-q-s, .bl-panel.is-late .bl-q-s { color: var(--bl-text); }
 .bl-where { padding: 0 24px; } .bl-where.is-note { font-size: 20px; }
 
 /* THE DAILY: inside the dailies' own layer (its height = what the phone shows: js/daily/foot.js). One back button, the game's; the console's music button in the look's colours */

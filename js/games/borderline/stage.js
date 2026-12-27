@@ -9,7 +9,7 @@ import { deal, byKey } from './questions.js';
 import { createRun, step, start, answer, skip, hurry, partOf, askOf, longOf, kindOf, leftOf, stateNow, tapState, choose, lockIn, shownOf, placed, LONG, SKIP_AFTER } from './stop.js';
 import { FIND_AT, farRun, stepOf, hear, land, clockIs } from './steps.js';
 import { WIDE, WIDE_WAS, outlineOn, spacePose, openPose, stopPose, askPose, trip, mix, glide, easy, dirOf, eyeOf, lonLat, clamp, lerp, smooth, outCubic, between, spot, ground } from './camera.js';
-import { AT, LEAN, leanPose, outlines, pick, lens, over, heartOf, project, within, apart, placeOf } from './table.js';
+import { AT, LEAN, leanPose, outlines, pick, lens, over, heartOf, project, within, apart, toldNames, placeOf } from './table.js';
 import { createFingers, createBox, REST } from './finger.js';
 import { createHint } from './hint.js';
 import { createHand, limitsOf, ringed as ringNow, ringWide, smallness, EDGE as SIDE } from './hand.js';
@@ -42,7 +42,7 @@ export function createStage(app, o = {}) {
   let run = null, G = null, world = null, usa = null, A = null, dead = false, raf = 0, hold = false, last = 0, frames = 0, work = 0, seed = o.seed || String(Date.now()), pose = null, space = null, opener = null, look = o.look || HOLOGRAM, view = { w: 1, h: 1, top: 80, bottom: 500 }, way = 1;
   let T = null, dest = null, near = 0, autoAt = 0, cut = 0, casino = null, colours = null, golden = false;
   const maps = new Map(), GL = new Map(), Z = o.fifty || null, ZZ = () => (Z && Z.is(run) ? (run.free && o.study50 ? o.study50.picture : Z) : null), glowOf = new Float32Array(256);
-  const J = o.source || null, live = !!(J && J.live), hud = createHud({ room: !!o.room, who: o.who || null, world: nStops, usa: nStates, again: o.onShare ? '' : o.again || 'AGAIN', leave: o.leave || '', onShare: () => o.onShare(), onHome: () => o.onHome(true), onBox: (row, i) => { if (row >= 0) snd.play('tap'); tellBox(row, i); }, onCount: o.count ? (what, i) => (what === 'row' ? snd.play('row', i) : snd.play('end', run)) : null, onAnswer: i => say(i), onBack: () => { if (J || o.ended) o.onHome(); else home(); }, onStart: () => { snd.play('tap'); go(0); }, onAgain: () => { snd.quiet(); snd.play('tap'); const l = o.onAgain && o.onAgain(); if (l) wear(l); deck(); go(0); }, onName: i => { if (choose(run, i, now())) { snd.play('tap'); hud.found(run); BX.stay(); } }, onShut: () => { const Y = SY(); if (Y && Y.shut) Y.shut(); else if (BX.ready(now())) { snd.play('tap'); box(false); } }, onLock: () => { if (lockIn(run, now())) began('fheld'); } });
+  const J = o.source || null, live = !!(J && J.live), hud = createHud({ room: !!o.room, who: o.who || null, once: J && !live ? '20 questions against the clock. One try.' : '', world: nStops, usa: nStates, again: o.onShare ? '' : o.again || 'AGAIN', leave: o.leave || '', onShare: () => o.onShare(), onHome: () => o.onHome(true), onBox: (row, i) => { if (row >= 0) snd.play('tap'); tellBox(row, i); }, onCount: o.count ? (what, i) => (what === 'row' ? snd.play('row', i) : snd.play('end', run)) : null, onAnswer: i => say(i), onBack: () => { if (J || o.ended) o.onHome(); else home(); }, onStart: () => { snd.play('tap'); go(0); }, onAgain: () => { snd.quiet(); snd.play('tap'); const l = o.onAgain && o.onAgain(); if (l) wear(l); deck(); go(0); }, onName: i => { if (choose(run, i, now())) { snd.play('tap'); hud.found(run); BX.stay(); } }, onShut: () => { const Y = SY(); if (Y && Y.shut) Y.shut(); else if (BX.ready(now())) { snd.play('tap'); box(false); } }, onLock: () => { if (lockIn(run, now())) began('fheld'); } });
   const el = h('div.bl-stage', canvas, hud.el); app.append(el);
   /** another look, at once: numbers in the picture, variables on the page — nothing is loaded, compiled or laid out again */
   function wear(l) { look = l; colours = null; const to_ = o.paintOn || app; for (const [k, v] of Object.entries(cssOf(l))) to_.style.setProperty(k, v); hud.wear(l); if (G) G.wear(l); if (study) study.wear(); if (o.study50 && study) o.study50.wear(); } let study = null; wear(look);
@@ -173,7 +173,7 @@ export function createStage(app, o = {}) {
   function waiting(t, dt) {      // (the lab + solo ask nobody: there it only ever says how to go on)
     const P = run.phase, Y = SY(), kind = Y && Y.waits() ? 'next' : !J ? '' : run.wait && (P === 'held' || P === 'fheld') ? 'answer' : run.wait && P === 'tell' ? 'next' : want ? 'begin' : ''; slow = kind ? slow + dt * 1000 : 0; hud.waits(kind === 'answer' && slow > 250);
     if (hand) hud.say(slow ? null : hinted());
-    if (kind && slow > (kind === 'answer' ? 1300 : 1800)) hud.note(LINES[kind][(J ? J.lost() : navigator.onLine === false) ? 1 : 0]); else hud.note(Y ? Y.miss() : tapOn && !run.wait ? 'Tap to go on' : null, true);
+    if (kind && slow > (kind === 'answer' ? 1300 : 1800)) hud.note(LINES[kind][(J ? J.lost() : navigator.onLine === false) ? 1 : 0]); else hud.note(Y ? Y.miss() : tapOn && !run.wait ? (run.late ? 'Time’s up. Tap to go on' : 'Tap to go on') : null, true);
   }
   /** ONCE A RUN: its first reveal says that a tap goes on, until the first tap or its end (`o.hint`: may it, asked as that reveal begins — solo: once a visit). Never in a match: nothing can be skipped there */
   let tapOn = false; const firstTold = p => (p === 'tell' ? !run.leg && !run.i && !run.q : p === 'show' && !run.stops.length);
@@ -542,7 +542,7 @@ export function createStage(app, o = {}) {
     const tg = hud.tags; if (run.phase === 'end') return; if (ZZ() && run.phase !== 'open') { ZZ().labels(); return; } if (flatOn()) { if (A && run.phase !== 'home') A.labels(run, G, view); return; } const s = G.stop(); if (!s) return; const inView = p => p && p[0] > 6 && p[0] < view.w - 6 && p[1] > view.top + 24 && p[1] < view.bottom - 8 ? p : null;
     if (names && names.out) { const P = names.out, k = run.pick >= 0 && !run.q ? names.wrong.indexOf(askOf(run).choices[run.pick]) : -1; if (tg.name.on) hud.place('name', [P.name.x, P.name.y], view.w); if (tg.pick.on) hud.place('pick', P.picks[k] ? [P.picks[k].x, P.picks[k].y] : null, view.w); }
     if (SY()) SY().labels();
-    if (tg.city.on) { const a = G.at(placeOfCity(S().capital), 1), w = tg.wrong.on ? inView(G.at(placeOfCity(askOf(run).choices[run.pick]), world.city(askOf(run).choices[run.pick]).code === world.city(S().capital).code ? 1 : 0)) : null, up_ = !w || a[1] <= w[1]; hud.place('city', a, view.w, !up_); if (tg.wrong.on) hud.place('wrong', apart(a, w), view.w, up_); }
+    if (tg.city.on) { const a = G.at(placeOfCity(S().capital), 1), w = tg.wrong.on ? inView(G.at(placeOfCity(askOf(run).choices[run.pick]), world.city(askOf(run).choices[run.pick]).code === world.city(S().capital).code ? 1 : 0)) : null, q = apart(a, w), P = toldNames(a, q, tg.city, tg.wrong, !run.ok, view.bottom, view.w); hud.place('city', a, view.w, !P.up, P.city); if (tg.wrong.on) hud.place('wrong', q, view.w, P.up, P.wrong); }
   }
 
   // ---- the loop
