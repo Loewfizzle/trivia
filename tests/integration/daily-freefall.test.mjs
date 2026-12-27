@@ -290,6 +290,25 @@ test('THE FRESH-EYES REVIEW: hidden in the 3 · 2 · 1 (an EMPTY leg 0) = a hold
   assert.ok(top && top.rows.some(x => x.k === vp), 'on EVERYONE ON SCORES');
 });
 
+test('TWO FINISHES OF THE HONEST TRY, the second one IN THE GAP (the first has claimed the swap, its score is not written yet): the second waits for it — never the HELD try\'s score back', async () => {
+  const uid = 'fd-gap'; await ensure(uid, 'FfGap');
+  const pid = await pidOf(uid);
+  const s = await D(uid, { action: 'start', game: 'freefall' }, NOW + 7600e3), day = `dly/freefall/${s.day}`;
+  const { endAt } = await uploadDive(s);
+  const f = await D(uid, { action: 'finish', game: 'freefall' }, endAt + 100);
+  assert.equal(f.counted, false, 'the first try is HELD');
+  const s2 = await D(uid, { action: 'start', game: 'freefall' }, endAt + 10e3), p2 = await playLeg(s2, makeBot('human', 'gap')), honest = scoreOf(p2.run);
+  assert.notEqual(honest, f.score);
+  await writeEnd(s2.run.path, p2.end);
+  // (the cloud's red, Dec 26: what the winning call leaves for a moment — its claim on x/, the day still on the held score — held open 600 ms)
+  await ref(`${day}/x/${pid}`).set(p2.end + 90);
+  const winner = new Promise(r => setTimeout(r, 600)).then(() => ref('/').update({ [`${day}/r/${pid}`]: honest, [`${day}/x/${pid}`]: null }));
+  const g = await D(uid, { action: 'finish', game: 'freefall' }, p2.end + 100);
+  await winner;
+  assert.equal(g.score, honest, 'the honest try\'s score'); assert.equal(g.again, true, 'the winner\'s — never counted twice');
+  assert.equal(await val(`${day}/r/${pid}`), honest);
+});
+
 test('THE ROOM WINS: a FREE hold (the room really started a game) — none of the 3 used; a fake / lonely room refused; one free hold a game start', async () => {
   const uid = 'fd-gus'; await ensure(uid, 'FfGus');
   const pid = await pidOf(uid);

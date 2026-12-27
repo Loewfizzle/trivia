@@ -51,6 +51,12 @@ Everything on the mini PC, on this pass's own emulators and ports (a scratch cop
   - *tests, e2e-presence, HOST REFRESH "claimed by BOB"*: ALICE's page had stood still for over 10 seconds before the case, so BOB was the host by the rules and the test refreshed a guest. The same two reds
     come with her page held for 11 seconds. The case refreshes whoever is the host now, with a beat just in; a refreshed host that goes quiet is still red.
   - *tests, "rules + /api + room races"*: never started. GitHub's own checkout hung for 20 minutes on a dead line. git gives up after a minute of silence now, and the checkout asks again.
+- **The cloud's second run (c4bffe4b: tests 52034950105, 8 of 9 jobs; harbor 52034950155, 14 of 15).** The first run's three reds are green. The job that had never started ran for the first time and found an
+  old fault; one city check read the browser's garbage. Both fixed after that run, on the PC only: a third cloud run is Ben's.
+  - *tests, "rules + /api + room races", daily-freefall.test.mjs*: **a real race in `api/daily.js#finishRun`, older than this pass, in every daily with tries.** A held try replaced by an honest one: the winning
+    call first claims the swap, then writes the score. A second finish in that gap answered with the HELD score. The stored day was right. It waits for the winner now; a new test holds the gap open (red before, green after).
+  - *harbor `perf`, THE LONG NIGHT*: 333 canvases against 252, then 262 by itself; the first run read 265 on the same code. The count held canvases already let go, waiting for the browser's collector. It collects
+    first now: flat at 235–248 over the eight trips; 15 canvases a trip kept on purpose are red (367).
 
 ## Not tested
 A real iPhone.

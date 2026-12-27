@@ -999,6 +999,9 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
     if (!tx.committed) swap = false;
     // (a RELEASE never goes on beside a call that is counting this day — or one that died less than a minute ago: the row stays, the next tap finishes it)
     if (release && !swap && tx.snapshot.val() != null) throw new ApiError(503, 'busy', 'That day is being counted right now — try again in a minute.');
+    // (THE CLOUD's RED, Dec 26: … and a second FINISH in that gap — the day claimed, the honest score not written yet — read the HELD score back and
+    //  answered with it. It waits for the call that is counting: that one writes the score, then takes x/{pid} away)
+    if (!swap && tx.snapshot.val() != null) for (let i = 0; i < 30 && (await val(`${base}/x/${pid}`)) != null; i++) await new Promise(r => setTimeout(r, 100));
   }
   const claim = await ref(`${base}/r/${pid}`).transaction(cur => { was = cur; return cur != null ? (swap || (cart.tries && isBetter(cart.id, score, cur) && score > Number(cur)) ? score : undefined) : score; });
   const kept = claim.snapshot.val();

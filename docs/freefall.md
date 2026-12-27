@@ -364,6 +364,7 @@ keeps its board row, THE AVERAGE and the cards off. Since the go-live each held 
 - **AN HONEST TRY ALWAYS WINS THE DAY** (`api/daily.js#finishRun` `swap` + `raiseRun({ first })` — generic): a day whose kept claim is HELD
   (non-counting) takes the next honest try's score, lower or higher — into the histogram ONCE, off the non-counting list, its FULL points. (THE
   GAUNTLET's counted finish for that day stays unwritten — the day's step ran at the held try: OPEN FOR BEN.)
+  A second finish that lands while the first is still writing the honest score waits for it (Dec 26), so no answer names the held score.
 - **THE POINTS** (`core/daily-points.js#freefallPoints`): FLOOR + 90 × (floors / 180)^0.6, 180+ = 100 — the cap from the human-paced bot on 120
   sealed towers: p10 104 · median 145 · p90 179 floors (THE BOTTOM 4 %: the median well under 200 → the cap ≈ the p90). 50 → 51 · 100 → 73 ·
   145 → 89. DAILY BEST: the most floors (the earlier tick on a tie). The score line "N FLOORS" (`metas.js`). SHARE inputs (spoiler-free):

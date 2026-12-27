@@ -68,6 +68,7 @@ THE RULE (CLAUDE.md's one line; this is its full text):
 
 **A guest is not the door, and ALICE is not always the host (Dec 26):** a pixel count on the live city holds everyone who walks through it, and one late frame doubles their step: hold the people out of the
 picture and step the thing by drawn frames (harbor `doors`). A case about THE HOST asks the database who that is first: a page that stood still for 10 seconds has been replaced, rightly (`e2e-presence.mjs`).
+A count of live canvases asks the browser to collect first (`HeapProfiler.collectGarbage`, harbor `longnight`): what is left is held, the rest was only waiting.
 
 ## THE DEPLOY WATCH (THE NO-RED PASS, Dec 10) — a tagged push always deploys
 Twice Vercel never processed a TAGGED push to main — no deployment, no status on the commit, not even "Ignored Build Step": da1e9a48 (FREEFALL F2,

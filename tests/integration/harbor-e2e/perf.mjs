@@ -338,7 +338,16 @@ G('longnight', async () => {
   const { Q: A, p, code } = await L2.hostRoom('lna', [402, 874], { init: GL_COUNT });
   const { Q: B } = await L2.joinRoom('lnb', code);
   await L2.settledRoom(p, 2, 40000).catch(() => {}); await sleep(2000);
-  const sample = x => ev(x, "import('/js/ui/canvas-safe.js').then(m => { const c = m.canvasMb(); return { n: c.n, mb: +c.mb.toFixed(1), gl: window.__glLive ? window.__glLive() : -1 }; })");
+  // (THE CLOUD's RED, Dec 26 — 252 … 333, then 262 by itself on the last trip; the same code read 252 … 265 an hour before: canvases already let
+  //  go, waiting for the browser's garbage collector, which runs when it likes. "Piling up" = what is still HELD: collected first, then counted;
+  //  `raw` = the count before it, said in the line)
+  const gc = new Map();
+  const sample = async x => {
+    if (!gc.has(x)) gc.set(x, await x.createCDPSession());
+    const read = () => ev(x, "import('/js/ui/canvas-safe.js').then(m => { const c = m.canvasMb(); return { n: c.n, mb: +c.mb.toFixed(1), gl: window.__glLive ? window.__glLive() : -1 }; })");
+    const raw = (await read()).n; await gc.get(x).send('HeapProfiler.collectGarbage');
+    return { ...await read(), raw };
+  };
   const S = [await sample(p)], after = [];
   for (let i = 1; i <= 8; i++) {
     await L2.startOC(p);
@@ -353,7 +362,7 @@ G('longnight', async () => {
   // (the MB floor is SAID, not judged — measured Nov 13: in Chromium it never told the fix from no fix (the pre-pass code 64.1 → 64.5, the fix 64.2 →
   //  66.1) and the cloud's 2-core runner drifted 59.8 → 64.4 on the fixed code; the WebKit run is the MB proof — wk-longnight.mjs: 79 → 62 at the peak)
   if (mb1 - mb0 > 4) { warnings.push(`[warning] THE LONG NIGHT's MB floor rose ${mb0} → ${mb1} over 8 trips (said, not judged — wk-longnight.mjs is the MB proof)`); log('WARN', `the long night's MB floor ${mb0} → ${mb1}`); }
-  ok(peak <= n0 * 1.25 && S.at(-1).gl <= S[1].gl, `THE LONG NIGHT — 8 trips city → game → room: the live canvases never pile up (the first trips ${n0}, the peak ${peak}; the MB floor ${mb0} → ${mb1}), the GPU contexts flat (${S[1].gl} → ${S.at(-1).gl}) — ${S.map(s => s.n).join(' ')}`);
+  ok(peak <= n0 * 1.25 && S.at(-1).gl <= S[1].gl, `THE LONG NIGHT — 8 trips city → game → room: the live canvases never pile up (the first trips ${n0}, the peak ${peak}; the MB floor ${mb0} → ${mb1}), the GPU contexts flat (${S[1].gl} → ${S.at(-1).gl}) — ${S.map(s => s.n).join(' ')} (before a collection ${S.map(s => s.raw).join(' ')})`);
   ok(after.every(n => n === 0), `…and NO CITY FRAME after the unmount — the title going away stops the city at once (the frames drawn after each game start: ${after.join(' ')})`);
   await A.ctx.close(); await B.ctx.close();
   // the menus: title → YOUR CARD → title
@@ -366,7 +375,7 @@ G('longnight', async () => {
     M.push(await sample(q));
   }
   const m0 = med(M.slice(1, 4).map(s => s.n)), mpeak = Math.max(...M.slice(1).map(s => s.n));
-  ok(mpeak <= m0 * 1.25 && M.at(-1).gl <= M[1].gl, `THE LONG NIGHT — 6 trips title → YOUR CARD → title: canvases ${M.map(s => s.n).join(' ')} (peak ${mpeak} vs ${m0}), GPU contexts ${M[1].gl} → ${M.at(-1).gl}`);
+  ok(mpeak <= m0 * 1.25 && M.at(-1).gl <= M[1].gl, `THE LONG NIGHT — 6 trips title → YOUR CARD → title: canvases ${M.map(s => s.n).join(' ')} (peak ${mpeak} vs ${m0}; before a collection ${M.map(s => s.raw).join(' ')}), GPU contexts ${M[1].gl} → ${M.at(-1).gl}`);
   log('longnight', `trips ${JSON.stringify(S)} · menus ${JSON.stringify(M)}`);
   await C.ctx.close();
 });
