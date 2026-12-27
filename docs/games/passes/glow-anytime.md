@@ -51,6 +51,10 @@ what it was.
 - `e2e-glowany` slow, once: it judged the phone's speed while two other suites had the PC (18 s; 3.8 s alone). It asks now for half a round at most.
 - `glowany-server` THE HOLD, once: it searched the whole database for a held list and found another suite's. It compares before and after now.
 - `safari-floor`: its reader did not understand an `export` in the middle of a line of `podium.js`. The line is two lines now.
+- `e2e-ccsolo`: its list check wanted COAST CLEAR right under the NEW games. GLOW WORDS is held one day longer and stands above it now (the owner's order); the check knows the rule. Its other red was a test
+  switch another suite had left in the database.
+- `e2e-play-bounce` quick, once: the test's own second tap came 567 ms after the leave (it asks for 500) on a crowded PC; the game was right. The leave and the tap run on the page's own clock now.
+  On the way: ten tries open 20 rooms, all that one phone may open in ten minutes, so more tries than ten are red by themselves.
 - `e2e-presence`, once: my own copy of the tests pointed at a database that was not running. With the right one it is green.
 
 **Not tested**: a real iPhone (the feel of the swipe in a match, the sounds with eight phones in one room).
