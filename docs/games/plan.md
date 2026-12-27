@@ -2697,6 +2697,8 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **THE REVIEW'S FIXES COME IN TWO PASSES (Ben, Dec 27).** The first one before his match that afternoon (docs/games/passes/borderline-fixes.md). The rest that evening, with the match's own notes: no. 8 and STUDY's points
   (nos. 16 to 19). Nos. 7 and 14, the names and heights on the daily's own map: after the daily's first day (Mon Dec 28). Nos. 9, 21, 22 and 23 are left as they are. (The numbers are the review's list: `Downloads\NEON\borderline-shots\REVIEW\LIST.md`.)
 - **A MATCH OF TWO: the second player has 25 s on the five-states map** after the first has locked in (Ben, Dec 27; it was 15). With three and more it stays 10.
+- **BORDERLINE: THE POLISH (Ben, Dec 27), part 2 of the review's fixes, the last pass:** nos. 7 and 14 come tonight too, not after the daily's first day (replaces the line above).
+  Each is a commit of its own, and no. 7 falls out if it isn't green by 9 pm. With them: nos. 8, 16, 17, 18, 19 and the rest of no. 6.
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
