@@ -2811,3 +2811,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - Night becomes a dreamlike Starry Night all the time, alive for 2 seconds at NUCLEAR. This pass shows ONE such sky on a test link only; Ben decides on his phone.
 - "FROM YOUR BEST" stays ahead of the weather line on the end card (Ben's team, 4 to 1).
 - (Add-on, 10:40 pm) The glow on the road under the player's car at night takes the car's own paint colour, never the road's neon: half as bright, one third smaller, a soft edge. Rivals and traffic stay as they are.
+
+## SIDEWAYS U3: LIGHTS, DRIFT RIBBONS, TRAFFIC, SMOKE, ROAD COLOURS (Ben, Dec 27 to 28)
+- Every beam starts at its lamp, also in a slide. The cop and every traffic car have two beams, one a lamp.
+- Drift ribbons replace the light trails and the grey tyre marks.
+- Traffic gets the player's drawing style with today's models. No pink, yellow or orange paint: those are the player, the gem and the blinkers.
+- The road's colour pairs are picked per weather zone, for day and for night, so the same road can wear other colours by day than by night.
+- The faded score is 65 % everywhere (Ben, Dec 28). The Starry Night is a YES for every night sky, in pass 8, deeper and brighter at NUCLEAR, without the violet veil.
+- The new crash comes with the flames, in pass 5.
