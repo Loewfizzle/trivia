@@ -5,7 +5,7 @@ import { hashString } from '../../core/rng.js';
 import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive, doorUp, aimOf, saveState, hitOn, canPress, isTarget, aimAt } from './engine.js';
 import { frontOf } from './stream.js';
 import { wallSpot } from './army.js';
-import { TOLD, rowLeft, rowY, freedBy, hordeAim } from './horde.js';
+import { TOLD, rowLeft, rowY, freedBy, hordeAim, wallAt } from './horde.js';
 import { CLAWS, isOpen } from './fight.js';
 import { ADD, GUN, LIT, ROCK_LANES, WALL, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, RANGE, UF, BR, SHIELD, ROCKETS, ARC, MEGA, HD, SM, LEAD, LASER, LZ, BS, BOSS, RIFLE, worthAt, chipAt } from './tuning.js';
 
@@ -77,11 +77,11 @@ export function wants(run, rule = 1, who = '', blind = null) {
     } else if (Q && Q.ph === CLAWS && !lit && Q.L > 0 && Q.R > 0 && (x > 0 ? 1 : -1) === (Q.R < Q.L ? 1 : -1)) s += 0.5;
     for (const T of run.things) {
       if (T.r && T.k === ROCK && hole !== null) continue;
-      const f = T.y - run.y; if (T.st >= 9 || f < -2500 || (blind && blind(T))) continue;
+      const f = T.k === STEEL && T.v ? (T.turn ? -9999 : Math.round((T.y - run.y) * (SPEED + ROCK_V) / (SPEED + T.v))) : T.y - run.y; if (T.st >= 9 || f < -2500 || (blind && blind(T))) continue;
       const on = shared(a, b, T.x - T.w, T.x + T.w);
       if (T.k === STEEL) {
         // (it can only be dodged: a share of the army, by how much of it is covered)
-        if (f > 20000 || f < -1500) continue; if (mega) { s += on > ROCK_FREE && !run.wp ? 1.2 : 0; continue; } if (shield) continue; if (f > -200) s -= him * near(x, T.x, T.w, room) * (f < 9000 ? 1 : f < 14000 ? 0.6 : 0.25); if (on < ROCK_FREE || T.st) continue;
+        if (f > 20000 || f < -1500) continue; if (mega) { s += on > ROCK_FREE && !run.wp ? 1.2 : 0; continue; } if (shield) continue; if (f > -200) s -= him * near(x, T.x, T.w, room) * (T.v ? (f < 5200 ? 1 : f < 9500 ? 0.3 : 0.08) : f < 9000 ? 1 : f < 14000 ? 0.6 : 0.25); if (on < ROCK_FREE || T.st) continue; if (T.v) { s -= f < 5200 ? 0.8 * on / (2 * T.w) : 0; continue; }
         s -= 0.6 + 9 * STEEL_PCT / 100 * on / (2 * T.w) * (f < 12000 ? 1.8 : 0.8);
       } else if (T.k === BLOB || T.k === ROGUES || T.k === ROCK) {
         if (mega) { s += f > 0 && f < 16000 && on > 300 && !run.wp ? 0.8 : 0; continue; }   // (the slam + the storm reach the whole road)
@@ -139,7 +139,7 @@ export const WAYS = Object.freeze(['never', 'once', 'crowd', 'horde', 'boss']), 
 export function createPress(way = 'crowd', late = PRESS_LATE) {
   if (way === 'never') return () => false; let seen = 0;
   return run => {
-    const B = run.boss, save = way === 'boss' && run.t >= SAVE_FROM && !(B && B.ph > 2), many = way === 'horde' && run.t >= HORDE_FROM && !(run.hd && run.hd.ph > TOLD), sees = canPress(run) && (way === 'once' || (many ? !!hordeAim(run, true) : (save ? !!B && isOpen(B) : run.things.some(T => (T.k === BLOB || T.k === ROGUES) && T.hp >= PRESS_CROWD && isTarget(T) && T.y > run.y && T.y - run.y <= RANGE))));
+    const B = run.boss, save = way === 'boss' && run.t >= SAVE_FROM && !(B && B.ph > 2), many = way === 'horde' && run.t >= HORDE_FROM && !(run.hd && run.hd.ph > TOLD), sees = canPress(run) && (way === 'once' || (many ? !!hordeAim(run, true) : (save ? !!B && isOpen(B) : wallAt(run) !== null || run.things.some(T => (T.k === BLOB || T.k === ROGUES) && T.hp >= PRESS_CROWD && isTarget(T) && T.y > run.y && T.y - run.y <= RANGE))));
     if (!sees) { seen = 0; return false; } return way === 'once' || ++seen > late;
   };
 }

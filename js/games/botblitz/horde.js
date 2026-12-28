@@ -1,7 +1,7 @@
 // BOT BLITZ — THE HORDE (P4G; docs/botblitz.md "THE HORDE"): once a run, in the 4th sector, pink from rail to rail in two halves with an empty gap between them. PURE + integers, part of the rules: engine.js runs it once a tick + does the shooting; bot.js + the picture only read it.
 // `run.hd` = null until it is on the course ahead, then { i: its first beat · y: the line of the pair in front of it · s: the THICK half's side (−1 left, 1 right) · m: 1 = many captured bots · ph: WAIT, COMING (the word, the horizon), TOLD (both numbers stand), PAST · t: ticks since it came ·
 // y1 + gap: the first row's place as it came, how far apart the rows are · n: the army its numbers were made for · a0, b0: the robots of the left + the right half · a, b: how many are left · c: the captured bots behind the thick half · r: the rows that arrived · f: the bots freed so far }
-import { HD, RANGE, RK, AR, ROCKETS, ARC } from './tuning.js';
+import { HD, AM, RANGE, RK, AR, ROCKETS, ARC } from './tuning.js';
 import { div, speedAt, rateOf, colsOf } from './army.js';
 
 export const WAIT = 0, COMING = 1, TOLD = 2, PAST = 3;
@@ -34,3 +34,12 @@ export function hordeAim(run, both = false) {
 }
 /** `n` robots of that half fall */
 export function fell(run, right, n) { const H = run.hd; if (right) H.b = Math.max(0, H.b - n); else H.a = Math.max(0, H.a - n); }
+// ---- THE AMBUSH (P4I; docs/botblitz.md "THE AMBUSH"): `run.am` = 0 the seven picks were never full · 1 they are, the gun waits for the ship · 2 it is there, and so is the wall (or it is on its way) · 3 all that is behind him: every later gun comes at once. `run.wl` = the wall: { t: ticks since the ship set him down (−1: not yet) · y: its place · c: his army as it appeared · n0, n: its robots, how many are left · hot: 1 = a RAMPAGE was on it · k: 0 on its way, 1 it stands, 2 gone }
+export const AFIELDS = Object.freeze(['t', 'y', 'c', 'n0', 'n', 'hot', 'k']);
+export const newAmbush = () => ({ t: -1, y: 0, c: 0, n0: 0, n: 0, hot: 0, k: 0 });
+/** its number for an army of `n` */
+export function ambushOf(n) { let [a, v] = AM.size[0]; for (const [b, u] of AM.size) { if (n < b) return v + div((u - v) * Math.max(0, n - a), Math.max(1, b - a)); a = b; v = u; } return v; }
+/** how far ahead it is, once it can be hit (null: not) */
+export const wallAt = run => { const W = run.wl; return W && W.k === 1 && W.n > 0 && W.y - run.y <= RANGE ? W.y - run.y : null; };
+/** what `q` hits take off it */
+export function melt(W, q, hot) { if (hot) { W.hot = 1; W.n = Math.max(0, W.n - q * div(W.n0 + AM.melt - 1, AM.melt)); } else if (!W.hot) W.n = Math.min(W.n, Math.max(W.n0 - div(W.n0 * AM.guns, 100), W.n - q * Math.max(1, div(W.n0, AM.chip)))); }
