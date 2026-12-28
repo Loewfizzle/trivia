@@ -19,6 +19,8 @@ export const LEAF = Object.freeze({ size: 20, garden: Object.freeze([20, 35]), s
 const WATER = 1880;   // (picture px: a tray's line over this shows no water to swim in)
 /** PURE: is there water to show at this fit? */
 export const hasWater = fit => trayOf(fit).y / dayScene(fit).c * PX_PT >= WATER;
+/** PURE: a height on the screen (402-wide pt) → the same one on koi.js's own page, where the tag's middle always lies at MID (tagMid = where it lies on this screen) */
+export const onPage = (y, tagMid) => y - tagMid + MID;
 /** PURE: a ring's look at the share p of its life */
 export const ringAt = p => ({ w: RING.from + (RING.to - RING.from) * (1 - (1 - p) ** 2.2), a: RING.alpha * (1 - p) ** 1.5 * Math.min(1, p * 12) });
 /**
@@ -97,13 +99,15 @@ export function createLife({ off = false, random = Math.random } = {}) {
     const x = (side < 0 ? 0 : W0) - side * between([18, 28]), y0 = (fit.safeT || 0) / k + 66, y1 = how === 'water' ? Math.min(tray - 15, mid / k + between([-14, 18])) : how === 'ground' ? tray - 9 : tray - 26;
     const way = leafWay({ x, side: -side, y0, y1, fall: between(LEAF.fall), how, turn: random() < 0.5 ? -1 : 1, r: random() });
     const q = leaf.getContext('2d'); q.clearRect(0, 0, leaf.width, leaf.height); q.drawImage(leaves[o.kind ?? Math.floor(random() * 3) % 3], 0, 0);
+    if (how === 'ground') { q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(96, 0, 14, 0.42)'; q.fillRect(0, 0, leaf.width, leaf.height); q.globalCompositeOperation = 'source-over'; }   // (at the shrine a deeper red: it reads in front of the orange post)
     const half = LEAF.size / 2, frames = way.frames.map(f => ({ offset: f.offset, opacity: f.opacity, transform: `translate3d(${(ox + (f.X - half) * k).toFixed(2)}px, ${((f.Y - half) * k).toFixed(2)}px, 0) scale(1, ${f.flat.toFixed(3)}) rotate(${f.rot.toFixed(1)}deg) scale(${f.side3.toFixed(3)}, 1)` }));
     const a = fall = leaf.animate(frames, { duration: way.ms, easing: 'linear', fill: 'both' });
     a.way = way; const end = () => { if (fall === a) { fall = null; a.cancel(); } }; a.finished.then(end, () => {});
-    if (how === 'water') landT = setTimeout(() => { if (fall === a) ringAtPt(way.frames.find(f => f.offset * way.ms >= way.land).X, y1 + 3); }, way.land);
+    if (how === 'water') landT = setTimeout(() => { if (fall === a) ringAtPt(way.frames.find(f => f.offset * way.ms >= way.land).X, onPage(y1 + 1, mid / k)); }, way.land);
     return true;
   }
   const noLeaf = () => { clearTimeout(leafT); clearTimeout(landT); leafT = 0; if (fall) { const a = fall; fall = null; a.cancel(); } };
+  /** a ring at a place of koi.js's own page (its y: the tag's middle = MID) */
   function ringAtPt(x, y) { if (off || !live() || held) return; rings.push({ x, y, at: performance.now() }); if (rings.length > 3) rings.shift(); wake(); }
 
   function onSee() { if (seen()) { touched = performance.now(); wake(); } else { rest(); rings = []; if (fall) { const a = fall; fall = null; clearTimeout(landT); a.cancel(); } } }

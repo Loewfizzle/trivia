@@ -111,6 +111,13 @@ test('A LEAF: in its side strip, it only falls, lies down at its end, fades; tra
     assert.ok(Math.max(...F.map(f => f.Y)) < 593, `${how}: never under the tray's line`);
   }
 });
+test('THE LEAF\'S RING opens where the leaf lies, on every screen (it once sat 10 pt over it on the owner\'s phone)', async () => {
+  const s = src('js/games/password/life.js'), line = s.match(/export const onPage = .*/)[0], num = n => Number(s.match(new RegExp(`${n} = ([\\d.]+)`))[1]);
+  const { onPage } = await import(`data:text/javascript,${encodeURIComponent(`const MID = ${num('MID')};\n${line}`)}`);
+  // the pond's canvas lies at (tag's middle - (MID - POND.y)) on the screen: a page height p shows at tagMid - MID + p
+  for (const tagMid of [540, 569, 584.5, 601]) for (const y of [560, 590, 612]) assert.ok(Math.abs(tagMid - num('MID') + onPage(y, tagMid) - y) < 1e-9);
+  assert.match(s, /ringAtPt\(way\.frames\.find\([^;]*onPage\(y1 \+ 1, mid \/ k\)\)/);
+});
 test('THE KEYS BY DAY: like a normal iPhone keyboard: 7 pt from both sides, a letter 34.6 wide with ~4.7 between at 402, the plate\'s heights; the tap cells meet and reach the sides', async () => {
   const { dayKeyBoxes, keyBoxes } = await import('../js/games/password/keypad.js');
   for (const [W, H] of [[402, 874], [402, 812], [390, 844], [430, 932], [375, 667], [375, 548], [1440, 900]]) {
