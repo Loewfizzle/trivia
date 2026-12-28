@@ -2581,6 +2581,12 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - THE AMBUSH: "I don't even know what that is ... it wasn't impressionable." It had no word on the screen, and pressed at once the wall melted in 0.7 s, far away. It gets a word, AMBUSH!, and a finish right in front of him.
   - THE ROAD: "I don't know." If the fight had worked he would have felt it. Pink must look like an army coming at him.
   - NEXT, not in this pass: P4J NO WAY BACK (his concrete barriers + ARMOR CRACKED!), then P4K THE UFO + one SHIELD, then his friends play.
+- **BOT BLITZ P4J, THE OWNER'S DECISIONS (Ben, Dec 28, after he played P4I-2: 61,018 points, 5:22):**
+  - NO WAY BACK is his idea: "they're just concrete barriers. So it forces you to commit ... you either die or you shoot your way through it."
+  - "I'm not scared because I played this so many times. I'm definitely playing more careful." The way back from 1 bot stays as easy as it is.
+  - His replayed run: the first gun was full at 0:38 and came at 2:50, because a minigun and two avalanches stood behind the ships. A gate showed -150 and became -270; a +1 became +260, and the x2 he took beside it was suddenly the worse one.
+  - THE TEAM'S CALL: the toll of an ignored group stays 5 / 10 / 15 % (more hardly changed anything in a trial).
+  - NEXT, not in this pass: P4K = ARMOR CRACKED! + how it is repaired, THE UFO, one SHIELD at about 3:00, and three small ones: the MINIGUN's white ring becomes a tag with a bar beside the count; the ambush's number stands above the wall, smaller; the gold gun stays bright when he did not press. Then his friends play.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
