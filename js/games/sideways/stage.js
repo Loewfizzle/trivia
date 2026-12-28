@@ -188,7 +188,7 @@ export function createStage(root, o = {}) {
     if (WN.seen() || MATCH || gone || state !== 'ready') return;
     lazyImport(import('./whatsnew.js'), './whatsnew.js').then(W => { if (!gone && state === 'ready' && !MATCH) { WN.mark(); W.openWhatsNew(); } }).catch(() => {});
   }
-  const RIVALS = [], SC = new Float64Array(3), MS3 = new Float64Array(2);
+  const RIVALS = [], SC = new Float64Array(3);
   const SH = new Int32Array(3);
   const HERO_BACK = 160, heroIn = k => k - HERO_BACK >= R.course.n - (MASK + 1);
   let bot = null, view = null, raf = 0, best = 0, bestM = 0, stageW = 1, stageH = 1, settled = false, result = null, wentOut = null;
@@ -742,7 +742,7 @@ export function createStage(root, o = {}) {
     }
   }
   function matchHud() {
-    const tau = worldTau(performance.now()), left = (MATCH_CAP_TICKS - tau) / TICK_HZ, ref = watchI >= 0 ? watchCar : K;
+    const tau = worldTau(performance.now()), left = (MATCH_CAP_TICKS - tau) / TICK_HZ;
     const driving = watchI >= 0 || (!spectate && (state === 'run' || state === 'held'));
     HR[HUD.clock] = driving && tau >= 0 && left <= 30 && left > 0 ? left : -1;
     if (watchI >= 0) { const W = RIVALS[watchI].G.watch; HR[HUD.num] = W.corners; HR[HUD.pf] = W.pf; HR[HUD.sk] = 0; HR[HUD.skT] = -1; }   // (P4D: a ghost's run has no streak — only YOURS burns)
@@ -757,7 +757,6 @@ export function createStage(root, o = {}) {
       RV[o2 + RIV.x] = SC[0]; RV[o2 + RIV.y] = SC[1];
       RV[o2 + RIV.a] = alive && off === 0 && !RIVALS[i].near && SC[2] > 0 && SC[1] > (ghud ? ghud.markTop : MARK_TOP) + 12 && SC[1] < stageH - MARK_FOOT * 0.5 ? 1 : 0;   // (never over the score's block: under it the tag, the marker's lane above)
     }
-    void ref; void MS3;
   }
   /** the match's start (THE FIRST GO): its seed + rule set + this page's clock at tick 0 — my run (a player) or none (a spectator) */
   // (THE MATCH E2E's finds: a match adopted BEFORE the stage is warm — a late joiner's mount, a slow phone's car / sounds — waits for the
