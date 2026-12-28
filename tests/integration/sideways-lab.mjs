@@ -78,7 +78,8 @@
 //           night + day) + THE FADE's timing; COVER_Q · COVER_SECS · COVER_SHOTS=<ticks> (the before shots off a worktree via E2E_BASE)
 //   webkit  (Playwright's WebKit when it is installed — the iPhone's engine) the page loads, a held press turns the car, a run ends, shots
 import { LOG_V, TUNE, CAR_FAR } from '../../js/games/sideways/tuning.js';
-import { createRun, resetRun, tick } from '../../js/games/sideways/engine.js';
+import { createRun, resetRun, tick, tuneOf } from '../../js/games/sideways/engine.js';
+import { pickCars, ROW, ROWS_MAX } from '../../js/games/sideways/carsee.js';
 import { createBot } from '../../js/games/sideways/bot.js';
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
@@ -2003,9 +2004,20 @@ if (want('seeline')) {
   const CASES = [];
   for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3]]) for (const l of ['night', 'day']) for (const line of [1, 0]) if (line || w === 390) CASES.push({ w, h, dpr, l, line, lead: 300 });   // (the old way's A/B at 390 only)
   CASES.push({ w: 390, h: 844, dpr: 3, l: 'night', line: 1, lead: 0 });   // (+ v8 on the pace: the stage's whole stream of cars, every one at the far fade)
+  // (a pinned road goes stale with a rule set — v15 left one car on 31 and on 37: THE ENGINE picks the road, by the picture's own picker)
+  const seeSeed = (from, lead) => {
+    const T = tuneOf({ from: 2, paceLag: lead }), out = new Float64Array(ROW * ROWS_MAX);
+    for (let seed = from; seed < from + 200; seed++) {
+      const R = resetRun(createRun(), seed, T), g = createBot('ace', seed), K = R.car, met = new Set();
+      while (K.st === 0 && K.t < 40 * 60) { tick(R, g.held(R)); const n = pickCars(R.course, K.t, K.al, null, null, out); for (let i = 0; i < n; i++) if (out[i * ROW + 5] > 0) met.add(`${R.course.tsK[Math.floor(out[i * ROW] / 32)]}:${out[i * ROW]}`); }
+      if (met.size >= 3 && K.stage >= 2) return seed;
+    }
+    throw new Error('no road with three cars + two GEAR UPs in 200 seeds');
+  };
+  const SEE = { 390: 23, 402: seeSeed(31, 300), 430: seeSeed(131, 300) };
   for (const { w, h, dpr, l, line, lead } of CASES) {
     const tag = `seeline-${w}-${l}-${line ? 'v8' : 'v7way'}${lead ? '' : '-pace'}`;
-    const t = await open(`seed=${w === 390 ? 23 : w === 402 ? 31 : 37}&bot=ace&from=2${lead ? `&lead=${lead}` : ''}&look=${l}${line ? '' : '&line=0&anchor=0'}`, { w, h, dpr });
+    const t = await open(`seed=${SEE[w]}&bot=ace&from=2${lead ? `&lead=${lead}` : ''}&look=${l}${line ? '' : '&line=0&anchor=0'}`, { w, h, dpr });
     await waitFor(t.p, READY);
     await t.p.evaluate(() => {
       const s = window.__sw, first = new Map(), cv = s.el.querySelector('canvas').getBoundingClientRect();
