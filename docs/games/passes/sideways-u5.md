@@ -1,0 +1,28 @@
+# SIDEWAYS U5 — FLAMES, THE NEW ENGINE, NUCLEAR, THE CRASH (Dec 28 2026)
+
+LOOK + SOUND ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or daily change. The standing text: docs/sideways.md "THE FIRE", "THE SOUND", "U5". The owner's decisions: docs/games/plan.md.
+
+## What was built
+1. **The engine:** one loop by revs of its own (`fx.js#revStep`, one call a frame): down as a slide starts, climbing all through it, a breath at the release, then the pull. The sound and the jets' length read the same number. `engine-off` and `engine-surge` are gone.
+2. **Pops, chirps, music:** no pop into a slide; one rule for a release's pop and its flame; one chirp every 2 s at the most; the screech 3 dB softer; the music louder (0.72 to 0.9).
+3. **The jets:** one mesh, one draw. HOT 2.2 m, ON FIRE 3.7, NUCLEAR 5.5, longer at a streak of 20 and 30; they shoot out on a PERFECT, a clean jump, a near miss.
+4. **NUCLEAR's ignition:** bang, jets, both ribbons, one flat ring, the world behind the road dark for a moment.
+5. **The crash:** one jagged star at the point of contact, six pieces in the car's paint, comic puffs. No smoke in a slide.
+6. **The lights:** flat ellipses on the road (your tail light, the cop's two, the braking semi's); the braking semi = two lamps and a bar; two flat wedges as the cop closes in.
+7. **The tap bug** (`gasStep`, now `sounds.js#slideStep`): a tap after a slide counted as a second release and stretched the slide's length. The length freezes at the first release.
+
+## Calls made
+- GEAR UP shoots the jets out too (5.5 m); its own two tail flashes and the long drift's 1-in-3 flash went with the old tail flash.
+- The share picture shows the flame of the run's own highest level, HOT's at least, shot out 2.75 m and straight back.
+- A lost streak ends a burst that is still out, so that the stutter is seen.
+- The ring gets thin at its end instead of fading; it runs along with the car.
+- The cop's wreck: the same star, its pieces in his pale colour.
+- The dim takes the tunnel's walls too, never its rings, the rain, the snow or the mist.
+- The braking semi's red pool got the same two hard steps. His driving lamps are a little lower (6 x 4.5 pt), so that the braking ones still jump in size.
+- The cop's roof halo is smaller (8 to 5.6 m); his pools are at full strength by day. The wedge that is not flashing keeps 55 %.
+- The red light on the road stays out in the gaps of a lost streak's stutter.
+
+## Traps found
+- The jets' program compiled in the middle of the first run: the warm frames' own `update()` hid the jets before anything was drawn. `WARM` keeps them in the picture behind the opening.
+- An `if (level lost)` with a burst still out hid the whole stutter (the unit test's stand-in three.js found it, no picture did).
+- A ribbon laid at full width from its first piece starts with a blunt cap: the ignition's ease in over a few frames.

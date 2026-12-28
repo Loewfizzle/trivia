@@ -799,8 +799,9 @@ hash never hear any of it.
 
 ### THE ENGINE (U5 — `fx.js#REV`, `revStep`, called once a frame by `stage.js` → `DRAWN.rev`; the sound: `sounds.js#ENGINE`, `engStep`; `tests/sideways-rev.test.mjs`)
 **THE TRAP:** the car's speed is constant inside a gear, so a pitch that follows the speed never climbs. The engine has REVS OF ITS OWN (0 … 1), for the sound and the jets' length only; the rules and the replay never read them.
-- **THE CURVE:** a slide starts → down 0.35 in 0.05 s, then it CLIMBS all through the slide (toward 0.85) · the release → a breath, then the pull to 1 (1.1 s) · a new slide in the breath: down again (S-bends dip and rise).
-- **ONE LOOP**, `engine-on`: the pitch (0.72 + 0.44 × rev) × the gear's part (0.96 … 1.08), 5 dB softer at rev 0, a flutter of 0.6 % so no note stands still, and on a long straight at full revs 4 % more over 3 s. No fake gear shift.
+- **THE CURVE:** a slide starts → down to about 0.38 in 0.12 s, then it CLIMBS all through the slide (toward 0.85) · the release → a breath, then the pull to 1 (1.1 s) · a new slide in the breath: down again (S-bends dip and rise).
+- **ONE LOOP**, `engine-on`: the pitch (0.72 + 0.44 × rev) × the gear's part (0.96 … 1.08), 5 dB softer at rev 0, a flutter of 0.6 % so no note stands still, and THE CREEP: once the revs are at the top (about 1.5 s after a corner) 4 % more over 3 s, gone 0.12 s into the next slide. No fake gear shift.
+  Recorded, the longest stay on one note (within 3 %): 0.6 s in an easy drive, 1.7 s in a hot one.
   `engine-off` and the surge are gone. **THE REV** (`engine-rev`): the start of a drive, whole on the first one, half as loud (10 dB) after PLAY AGAIN.
 - **THE DIPS never multiply, the deepest wins:** GEAR UP (× 0.32 for 0.6 s) · −4 dB for 0.3 s under the whoop, the air brake, the gem, the near miss · −4 dB while the announcer speaks. The music's ducks the same way (`DUCK`).
 
@@ -824,9 +825,12 @@ hash never hear any of it.
 | the chase · the cop's wreck | `whoop` + `siren-loop` · `cop-wreck` | the siren louder as he closes, cut at his own hit |
 | THE STORM · THE TUNNEL | `rain-loop` · `thunder` · the echo (engine + siren) | late |
 
+- **THE SLIDE UNDER THE THUMB** (`sounds.js#slideStep`): all the crackle needs. Real after 8 ticks to one side; its length FREEZES at the first release. TRAP (U4): quick taps counted on from the old slide (20 ticks became 32, 44, 60).
+- **A BLAST** cuts the crackle, a release's pop and a chirp that still ring, never GEAR UP's own pop. TRAP: the pop-ups wait at most 400 ms (`LATE_MS`) for the browser's sound; on the build PC it takes about 300.
+
 ### THE ORDER OF LOUDNESS (`sounds.js#LEVEL`: dB THROUGH A PHONE's SPEAKER; the gain follows from the file's own `phone` number)
 As it comes OUT of the game, over the engine at full pull (recorded, U4): 1 the crash +7.5 · 2 the announcer +7 · 3 PERFECT, NUCLEAR, GEAR UP +5.2 … 6.1 · 4 the whoop, the air brake, the siren up close +4.4 … 4.7 ·
-5 the gem, the near miss, the horns +1 … 2 (the near miss + its horn +4) · 6 the release pops ≈ 0 … +0.7 · 7 the engine · 8 the screech −5.7 (U5: 3 dB less), the corner note −9.8. **A bang is at most 10 dB over the engine** (in bed with headphones it must not hurt).
+5 the gem, the near miss, the horns +1 … 2 (the near miss + its horn +4) · 6 the release pops ≈ 0 … +0.7 · 7 the engine · 8 the screech −8.6 (U5: 3 dB softer; it was −5.7), the corner note −9.8. **A bang is at most 10 dB over the engine** (in bed with headphones it must not hurt).
 - **TRAP — THE LIMITER** (`LIMITER`): the old one (−8 / 6 / 8) took 4 to 8 dB off exactly the bangs: the crash came out under the announcer, a PERFECT under the whoop. It only catches what is over full scale now. A level in the table is
   what goes IN; after any change of it RECORD the game: `tests/integration/sideways-ears.mjs --only=single` (2.5 min; whole: two drives, 9 min).
 - **`?enginevol=`** (dB, −9 … +9, the test page): the owner finds the engine's level by ear. The engine is about 5 dB over the one before U4; not more: the quiet dip is what makes a bang big.
