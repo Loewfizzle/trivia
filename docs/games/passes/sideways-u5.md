@@ -54,3 +54,10 @@ Recorded: the longest stay on one note 0.7 s (easy), 1.7 s (hot) · small / big 
 2. The music is louder now (0.72 to 0.9): right, or more?
 3. GEAR UP also shoots the jets out: keep?
 4. The jets at a streak of 30 reach 13.75 m on a PERFECT: right, or too long?
+
+## TESTS (on the final code)
+A match with rivals (2, 3, 4 and 8 phones), e2e-sideways 34 of 34, the daily, smoke 48 of 48, v13 44 of 44, the lab's fx, traffic, chase, streak, sound, run, jumps, wreck and share picture, the weather's look, lights, moment and tunnel, ten zone cells at 4x CPU, two recorded drives.
+REDS FROM A FULL PC, not from the code, for the next pass: a timing section beside a match = hundreds of long frames; the EIGHT-phone match beside anything heavy (my own lab sections, then twelve simulations of another pass at 99 % CPU) = getting ready takes 8 s, not 3.5, pages freeze past their 5 s GO window: NO GO. Look at the whole PC's load before starting it.
+
+## NOT TESTED
+A real iPhone (nor WebKit) · the full weather and size matrix, season runs · THE CHASE's wedges at their full 70 pt (58 seen) · how the engine and the music's level sound on a phone's speaker.

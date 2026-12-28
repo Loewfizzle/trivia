@@ -110,7 +110,9 @@ try {
   const fin = await P.ev("({ t: document.querySelector('.sw-fin .sw-ec-cause').textContent, n: document.querySelector('.sw-fin .sw-ec-n').textContent, pf: document.querySelector('.sw-fin .sw-ec-pf').textContent, logo: !!document.querySelector('.sw-final .sw-kick .sw-ec-logo-img'), bar: (document.querySelector('.sw-final .final-bar') || {}).textContent || '', eb: !!document.querySelector('.sw-final .eb') })");
   // (every way out the rules name — logic.js's words: 7A's MISSED THE JUMP + 7B's BUSTED too; a bot that reaches a jump stage can miss it)
   ok(['OFF THE ROAD', 'HIT A CAR', 'MISSED THE JUMP', 'BUSTED'].includes(fin.t) && fin.n === String(res.corners) && /^\d+ PERFECTS?$/.test(fin.pf) && fin.logo && /PLAY AGAIN/.test(fin.bar), `the podium: the DRIFT logo · ${fin.t} · ${fin.n} · ${fin.pf} · ${fin.bar.trim()}`);
-  ok(fin.eb, 'THE END-SCREEN BOARD\'s block is in the frame (END_BOARD)');
+  // (U5: the block is a LAZY chunk — asked for with the podium, in the frame a moment later: wait for it, never read it in the podium's own frame)
+  const eb0 = Date.now(), eb = fin.eb || await P.ev("new Promise(r => { const t0 = performance.now(), f = () => { const e = !!document.querySelector('.sw-final .eb'); if (e || performance.now() - t0 > 3000) r(e); else requestAnimationFrame(f); }; f(); })");
+  ok(eb, `THE END-SCREEN BOARD's block is in the frame (END_BOARD — ${Date.now() - eb0} ms after the podium was read)`);
   await P.shot('p4a-cartridge-end.png');
   // ---- 4. THE SWITCH IS ON (the code's own — THE GO-LIVE): COUNTED — a stranger's, with no flip
   const counted = async (code, m, ms = 30000) => { const end = Date.now() + ms; let d = null; while (Date.now() < end && !(d && d.st === 'done')) { d = await dbGet(`results/${code}_${m}`); await sleep(250); } return d; };
