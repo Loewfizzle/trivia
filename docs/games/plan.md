@@ -2576,6 +2576,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - THE AVALANCHE is fast and strictly left, right, left, right.
   - THE AMBUSH (his idea): within 5 seconds of having the FIRST RAMPAGE of a run he gets into a situation where he needs it, or he almost dies. The road is almost never free that fast, so the next mothership brings that first gun. Only the first: AFTER IT NOTHING EVER FORCES HIM, HE CAN ALWAYS SAVE A RAMPAGE FOR THE BOSS (his rule).
   - NEXT, not in this pass: P4J NO WAY BACK (his idea: concrete barriers behind a pair, the same squad in both halves, seen before he picks, about 3 s, once a ship; ARMOR CRACKED! + how it gets repaired). P4K: THE UFO (SHOOT THE UFO!, half the army at most, a little less health until 3:30) + one SHIELD about 3:00 for a cracked leader. Then his friends play. Later: guarded gates, a prize on top of a rock, pick one of two.
+- **BOT BLITZ P4I-2, THE OWNER'S DECISIONS (Ben, Dec 28, after he played P4I: 134,146 points, 6:26, THE BOSS beaten):**
+  - THE AVALANCHE "is better": it stays exactly as it is, the late ones too.
+  - THE AMBUSH: "I don't even know what that is ... it wasn't impressionable." It had no word on the screen, and pressed at once the wall melted in 0.7 s, far away. It gets a word, AMBUSH!, and a finish right in front of him.
+  - THE ROAD: "I don't know." If the fight had worked he would have felt it. Pink must look like an army coming at him.
+  - NEXT, not in this pass: P4J NO WAY BACK (his concrete barriers + ARMOR CRACKED!), then P4K THE UFO + one SHIELD, then his friends play.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
