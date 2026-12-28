@@ -325,7 +325,8 @@ export function createView() {
     } else if (final && g.phase === 'final' && String(g.rescored || 0) !== finalRes) { final.destroy(); final = null; if (finalWrap) { finalWrap.remove(); finalWrap = null; } showFinal(podiumGame(g)); }
     if (RH && (RH.on || RH.wait) && !holdsRun()) pingRouter();
   }
-  const runLive = () => isMatch && proven && started && adopted && !missed && !stranded && !!S && !blind() && !S.me(meRec).over;
+  // (U1: `!wroteE` — a run whose end is written is no live one: a page back after its own end only watches, its parked car never "over" — it held the podium back)
+  const runLive = () => isMatch && proven && started && adopted && !missed && !stranded && !wroteE && !!S && !blind() && !S.me(meRec).over;
   function holdsRun() {
     if (!isMatch) return !!S && started && (S.state() === 'run' || S.state() === 'held' || S.state() === 'go');
     if (gone || !proven || !S || blind()) return false;

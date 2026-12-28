@@ -15,9 +15,10 @@
 //   B — 4. AN 8-PLAYER MATCH: the start on all, 7 ghosts a phone, everyone's end, the podium in sidewaysMatch's order + NET (bytes down a phone)
 //   C — THE EDGES (FIX A — S19): 5. a refresh mid-match · 6. the host's tab closed (S3: the podium ≈ 30 s after the last car) · 7. ☰ LEAVE
 //       mid-run · 8. SOLO: the page hidden (PAUSED · 3 · 2 · 1) · 9. SOLO: a refresh (S6: the run's end from its node, no throwaway run)
-//   node tests/integration/e2e-sideways-match.mjs "<chromium>" [outDir] [--only=a|b|c]
+//   D — 11. ONE PLAYER IN TWO TABS mid-match, handed back to the first (U1)
+//   node tests/integration/e2e-sideways-match.mjs "<chromium>" [outDir] [--only=a|b|c|d]
 import { planned } from './kit/planned.mjs';
-planned('e2e-sideways-match', 124, () => BOOK.checks.length, { part: process.argv.some(a => a.startsWith('--only')) });   // (BUG HUNT, Dec 22: an early end is a failure; + 3 when the outs leave time to CALL THE WINNER — the run says so when they do not)
+planned('e2e-sideways-match', 135, () => BOOK.checks.length, { part: process.argv.some(a => a.startsWith('--only')) });   // (BUG HUNT, Dec 22: an early end is a failure; + 3 when the outs leave time to CALL THE WINNER — the run says so when they do not)
 if (process.env.GPU === 'off') delete process.env.GPU; else process.env.GPU = process.env.GPU || '1';
 const { mkdirSync, writeFileSync } = await import('node:fs');
 const { createHarness, NAMES } = await import('./kit/harness.mjs');
@@ -661,7 +662,43 @@ async function partC() {
   }   // (the last room: the runner closes it)
 }
 
-const PARTS = [['a', partA], ['b', partB], ['c', partC]];
+// =====================================================================================================================================
+// D — U1: ONE PLAYER, TWO TABS mid-match, handed back to the first. The tab that takes over ends the run as a refresh does (its node as it stands);
+// the first one, back on screen, WATCHES: it writes nothing behind that end, and the room gets its podium from one honest run
+async function partD() {
+  section = '11 two tabs';
+  const { host, code } = await openRoom('st', 2, ['great', 'great']);
+  ok(await startPlain(host), 'the host starts a 2-player match');
+  ok(!!(await allDrive([0, 1])), 'both drive');
+  await until(async () => { const s = await sample(pages[1]); return s && s.tick > 420; }, 30000);
+  const m = (await sample(pages[1])).m, nodeOf = () => dbGet(`rooms/${code}/sw/${m}/${uids[1]}`), nCh = n => Object.keys((n && n.c) || {}).length;
+  const url = pages[1].url(), tab2 = await H.ctxs[1].newPage();
+  tab2.on('pageerror', e => BOOK.errors.push(`[${section}] BOB tab 2 pageerror: ${e.message}`));
+  await tab2.setViewport({ width: 390, height: 844 });
+  await tab2.goto(url); await pages[1].bringToFront();   // (THE TAB YOU LOOK AT PLAYS — identity.js: the new one yields behind it)
+  const y = await until(async () => { const s = await state(tab2), d = await tab2.$('.dup-tab'); return d && s && s.adopted ? s : null; }, 40000);
+  const a1 = await state(pages[1]), n1 = await nodeOf(); await sleep(1500); const n2 = await nodeOf();
+  ok(!!y && !y.proven && !y.stranded && a1.proven && !n2.e && nCh(n2) > nCh(n1), `BOB's second tab opened behind the first: it only watches (proven ${y && y.proven}); his run goes on from the first (${nCh(n1)} → ${nCh(n2)} chunks, no end)`);
+  // … the second tab ON SCREEN: it takes over
+  await tab2.bringToFront();
+  const took = await until(async () => { const s = await state(tab2); return s && s.stranded && s.adopted ? s : null; }, 20000), n3 = await until(async () => { const n = await nodeOf(); return n && n.e ? n : null; }, 20000);
+  ok(!!took && !!n3, `the second tab TAKES OVER → his run is ended where its node stood, as a refresh ends it (${JSON.stringify(n3 && n3.e)}) — before U1 it was never ended: the room waited for him`);
+  // … HANDED BACK to the first
+  const errs0 = H.errors.length;
+  await pages[1].bringToFront();
+  const back = await until(async () => { const s = await state(pages[1]), l = await sample(pages[1]); return s && s.adopted && l && l.spect && !(await pages[1].$('.dup-tab')) ? { s, l } : null; }, 20000);
+  await sleep(2500);
+  const n4 = await nodeOf(), w = await pages[1].evaluate('window.__swGame.writer()');
+  ok(!!back && nCh(n4) === nCh(n3) && JSON.stringify(n4.e) === JSON.stringify(n3 && n3.e) && !w.dead, `HANDED BACK, the first tab watches: nothing written behind the end (${nCh(n3)} → ${nCh(n4)} chunks, the same end, its writer ${w.dead || 'clean'}) — "${back ? back.l.watch.replace(/\n/g, ' / ') : ''}"`);
+  await H.shot(pages[1], 'd11-handed-back');
+  await pages[0].evaluate('window.__swStage.driver(null)');   // (ALICE lets go of the wheel: never a wait on a ghost's long run)
+  ok(!!(await until(async () => (await all([0, 1], podiumOn)).every(Boolean), 60000, 500)), 'ALICE is out → the podium on both phones: nobody is waited for');
+  const J = await resultsOf(code, m, 2);
+  ok(J.same && !(((J.g && J.g.results) || {})[uids[1]] || {}).bad, `the host's rows == the server's sidewaysMatch, BOB's run counted to where it was taken over (${JSON.stringify(((J.g && J.g.results) || {})[uids[1]])})`);
+  ok(H.errors.length === errs0, `no error on any phone (${H.errors.slice(errs0, errs0 + 2).join(' | ') || 'clean'})`);
+}
+
+const PARTS = [['a', partA], ['b', partB], ['c', partC], ['d', partD]];
 for (const [id, fn] of PARTS) {
   if (ONLY && !ONLY.split(',').includes(id)) continue;
   let fatal = null;
