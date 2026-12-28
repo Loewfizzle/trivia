@@ -1,6 +1,7 @@
 // SIDEWAYS — THE CAR (docs/sideways.md "THE NEW CAR", U2: car-e.glb) + the placeholder box. Its pop-up headlights are cut from "80s Car" by
 // Nick Ladd (CC BY 3.0 — assets/sideways/models/CREDITS.md; the lab's panel carries the credit).
 import * as THREE from 'three';
+import { LIGHT_GLSL } from './light.js';
 
 /** the box car's own units → metres (the lamp's, the sign's + the box's: car-e.glb is in metres) */
 export const CAR_SCALE = 3.6;
@@ -74,14 +75,16 @@ function assemble({ paintG, restG, lampG, hubs, head, tail, half, tris, podG, gl
 export const CAR_E_URL = new URL('../../../assets/sideways/models/car-e.glb', import.meta.url);
 export const CAR_E_REV = 1;
 /** THE PICTURE's reading (the car + the rivals): alpha 128 = PAINT (rgb 0) · 255 = its own colour · uWing = the wing's pale edge (a pale tint of the
- *  paint: pink gives #FF9AD0) · uTail = the tail light. `p` = the paint, sRGB; → rgb, a = 1 where it is lit by itself */
-export const CAR_GLSL = `uniform sampler2D uMap; uniform vec4 uWing; uniform vec4 uTail; uniform vec3 uSun;
+ *  paint: pink gives #FF9AD0) · uTail = the tail light. `p` = the paint, sRGB; → rgb, a = 1 where it is lit by itself · U6: `n` `w` `y` `nt` = THE LIGHT's
+ *  (light.js: four flat steps, darker toward the wheels, one streak of gloss) */
+export const CAR_GLSL = `uniform sampler2D uMap; uniform vec4 uWing; uniform vec4 uTail;
+${LIGHT_GLSL}
 float swIn(vec2 u, vec4 r) { return step(r.x, u.x) * step(r.y, u.y) * step(u.x, r.z) * step(u.y, r.w); }
 vec3 swPale(vec3 p) { return mix(p, vec3(1.0), 0.514); }
-vec4 swCar(vec2 u, vec3 p, vec3 n) {
+vec4 swCar(vec2 u, vec3 p, vec3 n, vec3 w0, float y, float nt) {
   vec4 c = texture2D(uMap, u); float w = clamp((1.0 - c.a) * 2.008, 0.0, 1.0), red = swIn(u, uTail) * step(0.8, c.r) * step(c.g, 0.3);
   vec3 col = mix(c.rgb + p * w, swPale(p), swIn(u, uWing));
-  return vec4(col * mix(mix(vec3(0.68, 0.6, 0.74), vec3(1.0), step(0.42, dot(normalize(n), uSun))), vec3(1.0), red), max(red, w * 0.5)); }`;
+  return vec4(mix(mix(swLit(col, n, y, nt), vec3(1.0, 0.98, 0.99), swGloss(w0, n, nt) * mix(0.45, 1.0, smoothstep(0.2, 0.7, col.r))), col, red), max(red, w * 0.5)); }`;
 /** U3 — THE COMIC BEAMS, from the LAMPS (they are the glass's own mesh, so no draw of their own): two cones, ONE shape — it starts at the pods' discs, at
  *  their height, and slopes down to the road `len` m on (the shader, in the world: at any slide, in a jump too). m: `x` a lamp off the middle · `w0` → `w1`
  *  half wide · the bright step inside = `inner` of that · `a` the two flat steps · `melt` where the far end starts to go · `gone` it ends before the barrier */
@@ -99,16 +102,16 @@ void main() {
   float b = mix(${f2(BEAM.a[0])}, ${f2(BEAM.a[1])}, 1.0 - smoothstep(-px, px, e - hw * ${f2(BEAM.inner)})) * (1.0 - smoothstep(-px, px, e - hw));
   gl_FragColor = vec4(vec3(1.0, 0.965, 0.878) * b * (1.0 - smoothstep(${f2(BEAM.melt)}, 1.0, t)) * (1.0 - smoothstep(uBeam.y - ${f2(BEAM.gone)}, uBeam.y, t * ${f2(BEAM.len)})) * uBeam.x, 0.0);
 }`;
-const CEL_V = `attribute float aO; varying vec2 vUv; varying vec3 vN; varying float vO;
-void main() { vUv = uv; vO = aO; vN = mat3(modelMatrix) * normal; vec4 q = projectionMatrix * modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+const CEL_V = `attribute float aO; varying vec2 vUv; varying vec3 vN; varying float vO; varying vec3 vW; varying float vY;
+void main() { vUv = uv; vO = aO; vN = mat3(modelMatrix) * normal; vW = mat3(modelMatrix) * position; vY = position.y + (aO > 1.5 ? 1.25 : 0.0); vec4 q = projectionMatrix * modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * (abs(aO - 1.0) < 0.5 ? min(0.16, 0.00356 * q.w / projectionMatrix[1][1]) : 0.0), 1.0); }`;
-const CEL_F = `uniform vec3 uPaint; uniform float uNight; uniform float uSlide; varying vec2 vUv; varying vec3 vN; varying float vO;
+const CEL_F = `uniform vec3 uPaint; uniform float uNight; uniform float uSlide; varying vec2 vUv; varying vec3 vN; varying float vO; varying vec3 vW; varying float vY;
 ${CAR_GLSL}
 void main() {
   vec3 p = sRGBTransferOETF(vec4(uPaint, 1.0)).rgb;
   if (abs(vO - 1.0) < 0.5) { gl_FragColor = vec4(mix(vec3(0.102, 0.059, 0.141), swPale(p), uNight), 1.0); return; }
-  vec4 c = vO > 1.5 ? vec4(p * mix(vec3(0.68, 0.6, 0.74), vec3(1.0), step(0.42, dot(normalize(vN), uSun))), 0.5) : swCar(vUv, p, vN);
-  gl_FragColor = vec4(min(c.rgb * mix(1.0, c.a > 0.75 ? 1.0 + 0.4 * uSlide : c.a > 0.25 ? 0.95 : 0.8, uNight), vec3(1.0)), 1.0);
+  vec4 c = vO > 1.5 ? vec4(swLit(p, vN, vY, uNight), 0.5) : swCar(vUv, p, vN, vW, vY, uNight);
+  gl_FragColor = vec4(min(c.rgb * mix(1.0, c.a > 0.75 ? 1.0 + 0.4 * uSlide : c.a > 0.25 ? 1.0 : 0.86, uNight), vec3(1.0)), 1.0);
 }`;
 export async function loadCar() {
   const res = await fetch(`${CAR_E_URL}?v=${CAR_E_REV}`);
@@ -135,7 +138,7 @@ export async function loadCar() {
   const im = json.images[0], iv = json.bufferViews[im.bufferView], blob = new Blob([new Uint8Array(buf, bin + (iv.byteOffset || 0), iv.byteLength)], { type: im.mimeType }), E = json.asset.extras;
   const pic = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => createImageBitmap(blob));   // (paint = rgb 0: a picture read premultiplied is the same picture)
   const map = new THREE.Texture(pic); map.flipY = false; map.anisotropy = 4; map.colorSpace = THREE.NoColorSpace; map.needsUpdate = true;
-  const paint = new THREE.ShaderMaterial({ vertexShader: CEL_V, fragmentShader: CEL_F, uniforms: { uPaint: { value: new THREE.Color(0xff2fa0) }, uNight: { value: 0 }, uSlide: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uMap: { value: map }, uWing: { value: new THREE.Vector4(...E.uv.wing) }, uTail: { value: new THREE.Vector4(...E.uv.tail) } } });
+  const paint = new THREE.ShaderMaterial({ vertexShader: CEL_V, fragmentShader: CEL_F, uniforms: { uPaint: { value: new THREE.Color(0xff2fa0) }, uNight: { value: 0 }, uSlide: { value: 0 }, uMap: { value: map }, uWing: { value: new THREE.Vector4(...E.uv.wing) }, uTail: { value: new THREE.Vector4(...E.uv.tail) } } });
   paint.color = paint.uniforms.uPaint.value; paint.emissive = new THREE.Color();   // (the view's own way to paint a car)
   const glassMat = new THREE.ShaderMaterial({ vertexShader: GLASS_V, fragmentShader: GLASS_F, uniforms: { uCol: { value: new THREE.Color(1, 1, 1) }, uBeam: { value: new THREE.Vector2(0, 99) } }, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });

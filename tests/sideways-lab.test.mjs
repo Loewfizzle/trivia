@@ -351,7 +351,7 @@ test('THE CALM CAMERA (P2B — ?cam=calm): half the sideways lead, eased in, no 
   assert.match(view, /if \(CALM\) NUM\[1\] = tgtSet \? NUM\[1\] \+ \(leadNow - NUM\[1\]\) \* \(1 - Math\.exp\(-dt \* LEAD_EASE\)\) : leadNow;/, 'the lead eases in');
   // (P3A: every shake is asked for by THE FIRE — the crash, a big backfire — and the calm camera is asked for none)
   assert.match(read(`${SW}fx.js`), /N\[FXN\.kick\] = calm \|\| reduced \? 0 : F\[23\];/, 'no shake at OUT, none at a backfire'); assert.match(view, /if \(FN\[FXN\.kick\] > NUM\[0\]\) NUM\[0\] = FN\[FXN\.kick\];/);
-  assert.match(view, /FN\[FXN\.roll\] \+ \(CALM \|\| dout \? 0 : Math\.max\(-0\.09, Math\.min\(0\.09, slip \* 0\.16\)\)\)\);/, 'no body roll');
+  assert.match(view, /leanTo\(dh - dv, CALM \|\| REDUCED\)/, 'no body roll (U6: THE LEAN — tests/sideways-light.test.mjs)'); assert.match(view, /FN\[FXN\.roll\] \+ LN\[1\]\);/);
   assert.match(view, /else \{ const k = 1 - Math\.exp\(-dt \* \(5\.5 \+ 6 \* crk\)\); tgt\.x \+= \(want\.x - tgt\.x\) \* k; tgt\.z \+= \(want\.z - tgt\.z\) \* \(1 - Math\.exp\(-dt \* 14\)\); \}/, 'the camera\'s own follow is P2A\'s, in both (5.5 a second sideways, 14 up the screen — `crk` is 0 in a run: only THE CRASH quickens it)');
 });
 

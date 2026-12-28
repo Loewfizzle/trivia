@@ -13,6 +13,7 @@ import { bridgeAt, towerAt, neonAt, BR, TW as TWR, TOWER_EVERY, NEON_PAIRS, REAC
 import { createBlocks, bridgeTemplates, towerTemplates, windowTexture, DECO_V, DECO_F, DECO_GLOW_F, BRIDGE_MAX, SKY_MAX, SKY_FLOOR, NEONS } from './world.js';
 import { createFx, FXN, FX_FILE } from './fx.js';
 import { POD_DOWN, CAR_GLSL, BEAM } from './car.js';
+import { SUN, SHADOW, SHADOW_GLSL, shadowAt, leanTo, leanStep, leanLift } from './light.js';
 import { ranged } from './ranges.js';
 import { createDistricts, portalTemplate, PORTAL_TINT, BACK_PARS, BACK_SKY, BACK_END, WATER_PARS, WATER_DRY, DST, TUN, FLASH, SNOWFALL } from './district-view.js';
 import { TUNNEL_FROM } from './districts.js';
@@ -117,8 +118,20 @@ const LOOKS = {
 // ---- THE ROAD's SURFACE (P2B): three.js's own Lambert (the sun, its shadow map, the fog) with three pieces added — …
 const ROAD_PARS = `varying vec3 vLane; varying vec3 vRW;
 uniform vec3 uTint; uniform vec3 uSunC; uniform float uSheen;
-uniform float uNight; uniform float uGloss; uniform float uAsK; uniform vec2 uCar; uniform vec2 uCarF; uniform vec2 uBest; uniform vec3 uNA0; uniform vec3 uNB0; uniform vec3 uNA1; uniform vec3 uNB1; uniform vec4 uWave;
-float swPaint = 0.0; float swRough = 0.7;`;
+uniform float uNight; uniform float uGloss; uniform float uAsK; uniform vec2 uCar; uniform vec2 uCarF; uniform vec4 uShade; uniform vec2 uShadeH; uniform vec2 uBest; uniform vec3 uNA0; uniform vec3 uNB0; uniform vec3 uNA1; uniform vec3 uNB1; uniform vec4 uWave;
+float swPaint = 0.0; float swRough = 0.7;
+${SHADOW_GLSL}`;
+/** U6 — THE SHADOW under your car (light.js#SHADOW; uShade: its middle x, z from the car's · its strength · 1 = the sun has drawn its own): the last word on the
+ *  road's colour. By day it only fills up what the sun's own shadow has not taken yet: one shape, never two */
+const ROAD_SHADE = `
+if (uShade.z > 0.0) {
+  vec2 sd = vRW.xz - uCar - uShade.xy; float sk = uShade.z * swShade(vec2(dot(sd, vec2(-uCarF.y, uCarF.x)), dot(sd, uCarF)), uShadeH);
+  #if NUM_DIR_LIGHTS > 0
+  if (uShade.w > 0.5) { float full = max(BRDF_Lambert(diffuseColor.rgb).g * directionalLights[0].color.g * saturate(dot(normal, directionalLights[0].direction)), 1e-4); sk *= 0.5 + 0.5 * clamp(reflectedLight.directDiffuse.g / full, 0.0, 1.0); }
+  #endif
+  outgoingLight *= 1.0 - sk;
+}
+#include <opaque_fragment>`;
 const ROAD_PAINT = `
 #ifdef USE_MAP
   swRough = sampledDiffuseColor.a;
@@ -482,9 +495,12 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
-/** 7A — the night's SHADOW under a car in the air (the day's is the sun's own): a soft dark disc on the deck */
+/** 7A · U6 — THE SHADOW under a car in the air (both looks): the road's own patch as a quad (BLOB_M m wide) on the deck */
+const BLOB_M = 12;
 const BLOB_V = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const BLOB_F = `uniform float uA; varying vec2 vUv; void main() { float d = length((vUv - 0.5) * 2.0); gl_FragColor = vec4(0.0, 0.0, 0.0, uA * (1.0 - smoothstep(0.3, 1.0, d))); }`;
+const BLOB_F = `uniform float uA; uniform vec2 uH; varying vec2 vUv;
+${SHADOW_GLSL}
+void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, uA * swShade((vUv - 0.5) * ${BLOB_M.toFixed(1)}, uH)); }`;
 /** 7A — the ramp's wedge: 1 m wide (scaled to its lane), RAMP_M long up the road (local −z), JUMP_LOOK.rampH high at the lip */
 function rampGeometry(THREE) {
   const L = RAMP_M, H = JUMP_LOOK.rampH;
@@ -584,7 +600,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
 
   // ---- the lights (on every layer: a pass that saw no lights would re-key every material — the other games' rule)
   const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight();
-  const SUN_DIR = new THREE.Vector3(-0.45, 0.78, 0.42).normalize();
+  const SUN_DIR = new THREE.Vector3(...SUN);   // (U6: light.js — the ONE sun)
   sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.near = 10; sun.shadow.camera.far = 160; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
   const sc = sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.updateProjectionMatrix();
   hemi.layers.enableAll(); sun.layers.enableAll();
@@ -689,14 +705,14 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   // (plain stand-ins until the pictures are in — the SAME programs: a picture swapped in compiles nothing)
   const px1 = (r, g, b, a, srgb) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
   const grey1 = px1(122, 121, 113, 178, true), conc1 = px1(184, 184, 184, 255, true), flat1 = px1(128, 128, 255, 255, false), flat2 = px1(128, 128, 255, 255, false);
-  const roadU = { uTint: hazeU, uSunC: { value: new THREE.Color() }, uSheen: { value: DAY_ROAD.sheen }, uNight: { value: 1 }, uGloss: { value: 1 }, uAsK: { value: 1 }, uCar: { value: new THREE.Vector2() }, uCarF: { value: new THREE.Vector2(0, -1) }, uBest: { value: new THREE.Vector2(-1, 0) },
+  const roadU = { uTint: hazeU, uSunC: { value: new THREE.Color() }, uSheen: { value: DAY_ROAD.sheen }, uNight: { value: 1 }, uGloss: { value: 1 }, uAsK: { value: 1 }, uCar: { value: new THREE.Vector2() }, uCarF: { value: new THREE.Vector2(0, -1) }, uShade: { value: new THREE.Vector4(0, 0, 0, 0) }, uShadeH: { value: new THREE.Vector2(1.39, 2.64) }, uBest: { value: new THREE.Vector2(-1, 0) },
     uNA0: { value: NEON.a0 }, uNB0: { value: NEON.b0 }, uNA1: { value: NEON.a1 }, uNB1: { value: NEON.b1 }, uWave: waveU };
   const surfM = new THREE.MeshLambertMaterial({ map: grey1, normalMap: flat1 });
   surfM.normalScale.set(0.7, 0.7);
   surfM.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, roadU);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLane; varying vec3 vLane; varying vec3 vRW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLane = aLane; vRW = (modelMatrix * vec4(position, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${ROAD_PARS}`).replace('#include <map_fragment>', `#include <map_fragment>\n${ROAD_PAINT}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${ROAD_GLOSS}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${ROAD_PARS}`).replace('#include <map_fragment>', `#include <map_fragment>\n${ROAD_PAINT}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${ROAD_GLOSS}`).replace('#include <opaque_fragment>', ROAD_SHADE);
   };
   const wallM = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: conc1, normalMap: flat2 });
   wallM.normalScale.set(0.6, 0.6);
@@ -916,7 +932,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   }
 
   // ---- the glows (2 quads: the tail light's pool, the underglow)
-  const underC = new THREE.Color(0xff2fa0).multiplyScalar(0.25), GQ = 2, glowG = new THREE.BufferGeometry(), glP = new Float32Array(GQ * 4 * 3), glC = new Float32Array(GQ * 4 * 3), glK = new Float32Array(GQ * 4), glUv = new Float32Array(GQ * 4 * 2);
+  const underC = new THREE.Color(0xff2fa0).multiplyScalar(0.167), GQ = 2, glowG = new THREE.BufferGeometry(), glP = new Float32Array(GQ * 4 * 3), glC = new Float32Array(GQ * 4 * 3), glK = new Float32Array(GQ * 4), glUv = new Float32Array(GQ * 4 * 2);
   for (let q = 0; q < GQ; q++) { const u = [0, 0, 1, 0, 0, 1, 1, 1]; glUv.set(u, q * 8); const k = q < 1 ? 3 : 2; for (let v = 0; v < 4; v++) glK[q * 4 + v] = k; }
   glowG.setAttribute('position', new THREE.BufferAttribute(glP, 3).setUsage(THREE.DynamicDrawUsage));
   glowG.setAttribute('aCol', new THREE.BufferAttribute(glC, 3)); glowG.setAttribute('aKind', new THREE.BufferAttribute(glK, 1)); glowG.setAttribute('uv', new THREE.BufferAttribute(glUv, 2));
@@ -1013,7 +1029,8 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     if (fx) fx.setCar(car);
     // (the car's body hides the tube it is in front of — at the wall, and when it leaves the deck over it)
     for (const m of car.meshes) carOcc.push(ride(new THREE.Mesh(m.geometry, occM), m, true));
-    if (car.cel) { car.cel.uNight = nightU; car.cel.uSun.value.copy(SUN_DIR); }
+    if (car.cel) car.cel.uNight = nightU;
+    roadU.uShadeH.value.set(car.half[0] - 0.1, car.half[1]);
     scene.add(car.group);
     applyLook();
   }
@@ -1037,7 +1054,9 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const JC = new Float64Array([-1, -1, 0, 0, 0, 0, 0]);
   const JTIP = [], edgeG = edgeGeometry(THREE, JTIP), edgeM = new THREE.ShaderMaterial({ vertexShader: EDGE_V, fragmentShader: EDGE_F, uniforms: { uSunDir: { value: SUN_DIR }, uNight: nightU } });
   const edgeNear = new THREE.Mesh(edgeG, edgeM), edgeFar = new THREE.Mesh(edgeG, edgeM);
-  const blobU = { uA: { value: 0 } };
+  const blobU = { uA: { value: 0 }, uH: { value: new THREE.Vector2(1.3, 2.6) } }, [SHX, SHZ] = shadowAt(0).map(v => v / SHADOW.off);
+  /** LN — THE LEAN: [0] the body's roll now (rad, eased) · [1] as this picture shows it */
+  const LN = new Float64Array(2);
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: BLOB_V, fragmentShader: BLOB_F, uniforms: blobU, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   blob.renderOrder = 3;
   for (const m of [ramp, edgeNear, edgeFar, blob, arrows]) { m.frustumCulled = false; m.position.set(0, -5000, 0); scene.add(m); }
@@ -1254,9 +1273,9 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const gM4 = new THREE.Matrix4(), gQ = new THREE.Quaternion(), gE = new THREE.Euler(0, 0, 0, 'YXZ'), gP = new THREE.Vector3(), gS = new THREE.Vector3(1, 1, 1);
   const GHOST_V = /* glsl */`
 attribute vec3 aC; attribute float aT; attribute vec4 aG; uniform float uK;
-varying vec3 vC; varying float vA; varying vec3 vN; varying vec2 vUv; varying float vT;
+varying vec3 vC; varying float vA; varying vec3 vN; varying vec2 vUv; varying float vT; varying vec3 vW; varying float vY;
 void main() {
-  vUv = uv; vT = aT;
+  vUv = uv; vT = aT; vW = mat3(modelMatrix * instanceMatrix) * position; vY = position.y;
   vC = aT > 4.5 ? vec3(1.0) : aT > 2.5 ? aG.rgb : aT > 1.5 ? aC * 1.4 : aT > 0.5 ? aG.rgb : aC;
   vA = aG.a;
   vN = normalize(mat3(modelMatrix * instanceMatrix) * normal);
@@ -1266,15 +1285,14 @@ void main() {
 }`;
   const GHOST_F = /* glsl */`
 uniform float uK;
-varying vec3 vC; varying float vA; varying vec3 vN; varying vec2 vUv; varying float vT;
+varying vec3 vC; varying float vA; varying vec3 vN; varying vec2 vUv; varying float vT; varying vec3 vW; varying float vY;
 ${HUD_GLSL}
 ${CAR_GLSL}
 void main() {
   if (vA < 0.004) discard;
   // (U2 — the new car: its picture in the rival's own paint · the outline: by night a pale tint of it)
-  if (vT > 2.5 && vT < 4.5) { vec3 p = sRGBTransferOETF(vec4(vC, 1.0)).rgb; gl_FragColor = vec4(vT > 3.5 ? (uK > 1.1 ? swPale(p) : vec3(0.102, 0.059, 0.141)) : swCar(vUv, p, vN).rgb, vA * swHud()); return; }
-  float l = 0.62 + 0.38 * max(dot(normalize(vN), normalize(vec3(0.35, 1.0, 0.45))), 0.0);
-  gl_FragColor = vec4(min(vC * l * uK, vec3(1.0)), vA * swHud());
+  if (vT > 2.5 && vT < 4.5) { vec3 p = sRGBTransferOETF(vec4(vC, 1.0)).rgb; gl_FragColor = vec4(vT > 3.5 ? (uK > 1.1 ? swPale(p) : vec3(0.102, 0.059, 0.141)) : swCar(vUv, p, vN, vW, vY, step(1.1, uK)).rgb, vA * swHud()); return; }
+  gl_FragColor = vec4(min(swLit(vC * uK, vN, vY, step(1.1, uK)), vec3(1.0)), vA * swHud());
 }`;
   /** the car's pieces → ONE geometry (metres, the car's own frame): position · normal · aC (its colour) · aT (0 its own · 1 THE PAINT · 2 a lamp) */
   function ghostGeometry(c) {
@@ -1305,7 +1323,7 @@ void main() {
     if (ghostMesh) return ghostMesh;
     const g = ghostGeometry(car), aG = new THREE.InstancedBufferAttribute(new Float32Array(GHOST_MAX * 4), 4);
     aG.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aG', aG);
-    const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ vertexShader: GHOST_V, fragmentShader: GHOST_F, uniforms: { uK: { value: 1 }, uHudR: HUDU.uHudR, uHudF: HUDU.uHudF, uMap: car.cel ? car.cel.uMap : { value: null }, uWing: car.cel ? car.cel.uWing : { value: new THREE.Vector4() }, uTail: car.cel ? car.cel.uTail : { value: new THREE.Vector4() }, uSun: { value: SUN_DIR } }, transparent: true, depthWrite: !!car.cel, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8, fog: false }), GHOST_MAX);
+    const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ vertexShader: GHOST_V, fragmentShader: GHOST_F, uniforms: { uK: { value: 1 }, uHudR: HUDU.uHudR, uHudF: HUDU.uHudF, uMap: car.cel ? car.cel.uMap : { value: null }, uWing: car.cel ? car.cel.uWing : { value: new THREE.Vector4() }, uTail: car.cel ? car.cel.uTail : { value: new THREE.Vector4() } }, transparent: true, depthWrite: !!car.cel, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8, fog: false }), GHOST_MAX);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.renderOrder = car.cel ? 5.5 : 4; m.count = 0; m.visible = false;
     // (U2: ONE layer of a see-through car — the body first, its outline only outside it: it writes its depth, so it is drawn after the fire + the smoke)
     scene.add(m);
@@ -1313,7 +1331,7 @@ void main() {
     return m;
   }
   // (the car's PAINT is the car's — `?paint=`; U2: and so is its underglow; its skid's ember is the pair's)
-  function setPaint(hex) { paintC.set(hex); underC.copy(paintC).multiplyScalar(0.25); if (car) { car.paint.color.copy(paintC); car.paint.emissive.copy(paintC).multiplyScalar(look === 'night' ? 0.42 : 0); } }
+  function setPaint(hex) { paintC.set(hex); underC.copy(paintC).multiplyScalar(0.167); if (car) { car.paint.color.copy(paintC); car.paint.emissive.copy(paintC).multiplyScalar(look === 'night' ? 0.42 : 0); } }
 
   const bloom = createBloom(renderer);
   // (the stage the palette was last painted for: [0] the stage, [1] the fade — a frame repaints it only when one moved)
@@ -1794,7 +1812,7 @@ void main() {
     flip() { if (!WHOLE && base > -1e8) { RS[0] = RS_NONE; roadTo(base); WORK[4] = 0; WORK[5] = 0; } },
     shot(d, into) {
       const keep = FN.slice(), sv = fx.sprites.visible, rv = fx.ribbons.visible, jv = !!fx.jets && fx.jets.visible, ts = tgtSet, tg = tgt.clone(), sh = NUM[0], ti = titleU.uA.value, tq = titleQ.visible;
-      FN.fill(0); FN[FXN.shown] = 1; FN[FXN.pods] = look === 'night' ? 1 : 0; FN[FXN.head] = look === 'night' ? 1 : 0; NUM[0] = 0;
+      FN.fill(0); FN[FXN.shown] = 1; FN[FXN.pods] = look === 'night' ? 1 : 0; FN[FXN.head] = look === 'night' ? 1 : 0; FN[FXN.lean] = leanTo(d[DRAWN.h] - d[DRAWN.v], CALM || REDUCED); NUM[0] = 0;
       fx.sprites.visible = false; fx.ribbons.visible = false; if (fx.jets) fx.jets.visible = false; tgtSet = false; titleQ.visible = false;
       const bx = roadU.uBest.value.x; roadU.uBest.value.x = -1;   // (YOUR BEST's gold line is the screen's, not the card's)
       SHOT[0] = 1;
@@ -1865,6 +1883,8 @@ void main() {
       // THE FIRE: this frame's effects are born + the moments are read off the drawn car (the shake asked, the pods, the crash's pose come back in FN)
       timeU.value = dt0;
       sample(didx);
+      // U6 — THE LEAN: the body rolls out of its slide (light.js#LEAN), before fx.update: the jets hang on it (the share picture: there at once)
+      { const to = dout ? 0 : leanTo(dh - dv, CALM || REDUCED); LN[1] = SHOT[0] ? to : LN[0] = leanStep(LN[0], to, dt); FN[FXN.lean] = LN[1]; }
       if (!SHOT[0]) fx.update(d, SM[2], NUMI[5]);
       if (FN[FXN.kick] > NUM[0]) NUM[0] = FN[FXN.kick];
       { const dk = 1 - DIM_K * FN[FXN.dim]; DV.U.uDim.value = dk; skyDecoU.uGlowK.value = SKY_GLOW * dk; }   // (U5 — THE DIM: one factor; the towers' glow twin with it)
@@ -1883,11 +1903,12 @@ void main() {
         else if (jr >= 0) { jy = JUMP_LOOK.rampH * jr; jp = JUMP_LOOK.lean * Math.min(1, jr * 3); }
         else if (tl < 0.6 && !REDUCED) { const b = Math.exp(-tl * 7); jy = -JUMP_LOOK.bounce * b * Math.cos(tl * 24); jp = -0.04 * b * Math.sin(tl * 24); }
       }
-      car.group.position.set(cx, FN[FXN.y] + jy, cz); car.group.rotation.set(FN[FXN.pitch] + jp, -dh - FN[FXN.yaw], FN[FXN.roll] + (CALM || dout ? 0 : Math.max(-0.09, Math.min(0.09, slip * 0.16))));
-      // … the night's shadow under it (the day's is the sun's own): on the deck, smaller + fainter as it climbs — gone over the gap (it falls away)
-      { const up = jy > 0.05 && dout < 0.5 && night, overGap = C && C.pj[didx & MASK] === 2;
-        blobU.uA.value = up && !overGap ? 0.55 * Math.max(0, 1 - jy / 3.6) : 0;
-        blob.position.set(up ? cx : 0, up ? 0.05 : -5000, up ? cz : 0); blob.rotation.set(0, -dh, 0); const bs = 1 + jy * 0.12; blob.scale.set(3.2 * bs, 1, 5.6 * bs);
+      car.group.position.set(cx, FN[FXN.y] + jy + leanLift(LN[1], car.half[0]), cz); car.group.rotation.set(FN[FXN.pitch] + jp, -dh - FN[FXN.yaw], FN[FXN.roll] + LN[1]);
+      // U6 — THE SHADOW, away from the light: on the ground the road's own shader draws it; in the air the blob — bigger, paler, further off as it climbs, gone over the gap (it falls away)
+      { const up = jy > 0.05 && dout < 0.5, overGap = C && C.pj[didx & MASK] === 2, sk = SHADOW.k[night ? 1 : 0], fl = Math.max(0, jy), so = 0.55 * fl + SHADOW.off, bs = 1 + fl * SHADOW.grow;
+        roadU.uShade.value.set(SHX * so, SHZ * so, up || dout > 0.5 || !shown ? 0 : sk, night ? 0 : 1);
+        blobU.uA.value = up && !overGap ? sk * (night ? 1 : 0.6) * Math.max(0, 1 - fl * SHADOW.fade) : 0; blobU.uH.value.copy(roadU.uShadeH.value).multiplyScalar(bs);
+        blob.position.set(up ? cx + SHX * so : 0, up ? 0.05 : -5000, up ? cz + SHZ * so : 0); blob.rotation.set(0, -dh, 0); blob.scale.set(BLOB_M, 1, BLOB_M);
         // (U1 — NO DRAW THAT SHOWS NOTHING: in a run the shadow is drawn only in the air, a jump's pieces only while one is placed; the opening draws them all: compiled)
         const run = d[DRAWN.run] === 1, jp0 = !run || JP[0] >= 0; blob.material.visible = !run || up; ramp.material.visible = jp0; rampGlow.material.visible = jp0; arrows.material.visible = jp0; arrowsGlow.material.visible = jp0; edgeM.visible = jp0; }
       // THE POP-UP HEADLIGHTS: the pods turn on their hinge (down … up); the glass, its glow + the beams take the lights' own factor · U2: the tail light burns brighter in a slide

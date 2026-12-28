@@ -34,7 +34,7 @@ test('ONE DRAW: the body + its outline are one mesh; the outline has no shadow o
   const car = read('js/games/sideways/car.js'), view = read('js/games/sideways/view.js');
   assert.match(car, /add\(group, geo\(\['body', 'hull'\], \[0, 1\]\), paint\)/); assert.match(car, /meshes: \[body\]/);
   assert.match(view, /for \(const m of car\.meshes\) carOcc\.push/, 'every piece hides the glow');
-  assert.match(view, /swCar\(vUv, p, vN\)/); assert.match(view, /uK > 1\.1 \? swPale\(p\)/, 'a rival\'s night outline: a pale tint of his own colour');
+  assert.match(view, /swCar\(vUv, p, vN, vW, vY, step\(1\.1, uK\)\)\.rgb/, 'U6: … under the same light'); assert.match(view, /uK > 1\.1 \? swPale\(p\)/, 'a rival\'s night outline: a pale tint of his own colour');
   const pale = c => Math.round((c / 255 + (1 - c / 255) * 0.514) * 255); assert.deepEqual([255, 0x2f, 0xa0].map(pale), [255, 0x9a, 0xd1], '#FF2FA0 → #FF9AD0 (± 1)');
 });
 test('THE COMIC BEAMS: one shape (the cones never double), two flat steps, the far end melts, on the road under cars + gems; the score keeps 65 %', () => {
@@ -46,11 +46,11 @@ test('THE COMIC BEAMS: one shape (the cones never double), two flat steps, the f
   assert.match(view, /if \(car\.beam\.x > 0\) beamEnd\(didx, cx, cz, Math\.sin\(dh\), -Math\.cos\(dh\)\);/); assert.match(view, /!\(car\.beam && o === car\.podGlass\)/); assert.match(view, /gg\.setDrawRange\(0, g0\.userData\.solid\)/);
   assert.match(view, /gl_Position\.z = -0\.999 \* gl_Position\.w;/, 'the underglow is pulled to the front');
   // (U3: the traffic's + the cop's: two cones in ONE quad, by night, under cars — half as bright while the car signals; the chaser has them too)
-  assert.match(cars, /if \(\(aL\.a >= 0\.0 && aL\.a < 8\.0\) \|\| aL\.a >= 16\.0\) gl_Position\.z/); assert.match(cars, /if \(night\) beams\(nl\+\+, x, -y, th, lp, kind === 3 \? COLD : CREAM, CAR_BEAM\.k \* k1 \* \(PK\[o \+ 8\] !== 0 \? CAR_BEAM\.sig : 1\)\);/); assert.match(cars, /if \(night\) \{ beams\(nl\+\+, x, -y, th, lp, COLD,/);
+  assert.match(cars, /if \(\(aL\.a >= 0\.0 && aL\.a < 8\.0\) \|\| \(aL\.a >= 16\.0 && aL\.a < 32\.0\)\) gl_Position\.z/, 'U6: … and the shadows (32 …) stay on the road'); assert.match(cars, /if \(night\) beams\(nl\+\+, x, -y, th, lp, kind === 3 \? COLD : CREAM, CAR_BEAM\.k \* k1 \* \(PK\[o \+ 8\] !== 0 \? CAR_BEAM\.sig : 1\)\);/); assert.match(cars, /if \(night\) \{ beams\(nl\+\+, x, -y, th, lp, COLD,/);
   assert.doesNotMatch(cars, /E\.order = /, 'the shared rotation keeps ONE order (YXZ): a beam tilts after it turns');
   assert.match(read('js/games/sideways/hudgl.js'), /lo: 0\.65, down: 0\.15,/);
-  // the owner's add-on: the glow under the car = its own paint, half as bright (0.5 → 0.25), a third smaller, a soft edge — never the road's neon
-  assert.match(view, /underC\.copy\(paintC\)\.multiplyScalar\(0\.25\)/); assert.match(view, /pow\(max\(1\.0 - r \* r, 0\.0\), 2\.0\)/); assert.doesNotMatch(view, /NEON\.under/); assert.match(view, /ch \* 2\.27;[^\n]*fwx \* 3\.47;/);
+  // the owner's add-on: the glow under the car = its own paint, half as bright (0.5 → 0.25; U6: a third weaker again, 0.167, so that the shadow shows), a third smaller, a soft edge — never the road's neon
+  assert.match(view, /underC\.copy\(paintC\)\.multiplyScalar\(0\.167\)/); assert.match(view, /pow\(max\(1\.0 - r \* r, 0\.0\), 2\.0\)/); assert.doesNotMatch(view, /NEON\.under/); assert.match(view, /ch \* 2\.27;[^\n]*fwx \* 3\.47;/);
   // (fresh eyes) in a chase the cop hides the glow layer behind him, your tail light lies on the road (U5: below)
   assert.match(view, /ride\(copOcc, TR\.meshes\[3\], true\)/); assert.match(view, /copOcc\.count = TR\.meshes\[3\]\.count; copOcc\.visible = copOcc\.count > 0;/);
 });
