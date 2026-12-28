@@ -71,6 +71,30 @@ export function ribbonStep(S, slip, tick, ok) {
   else if (tick - S[2] >= BACKFIRE.hold) S[0] = side;
   return S[0];
 }
+/** THE ENGINE's REVS (U5): one number, 0 (bottom) … 1 (top), for the sound's pitch and the jets' length — never the rules, never the replay. A slide
+ *  (over `slip` rad under the thumb; the other side = a new one) drops to `drop` for `wait` s, then climbs to `top` over `climb` s; the release = a
+ *  breath at `breath` for `wait` s, then the pull from `from` to 1 over `pull` s. `tau` = how fast each is followed (s): never a jump */
+export const REV = Object.freeze({ slip: 6 * Math.PI / 180, end: 3 * Math.PI / 180, drop: 0.35, top: 0.85, climb: 0.55, breath: 0.3, wait: 0.12, from: 0.55, pull: 1.1, tauDrop: 0.05, tauClimb: 0.12, tauPull: 0.22, tauOut: 0.012 });
+/** its record: [0] the answer · [1] before the last smoothing · [2] in a slide · [3] since (s) · [4] the slide's side · [5] the clock · [6] the last frame's slip */
+export const revNew = () => revReset(new Float64Array(7), 0);
+export function revReset(S, t) { S.fill(0); S[0] = S[1] = REV.from; S[3] = S[5] = t; return S; }
+export function revStep(S, held, slip, t) {
+  const a = slip < 0 ? -slip : slip, side = slip < 0 ? -1 : 1, dt = t > S[5] ? t - S[5] : 0;
+  // (a press while the LAST slide still swings out is a new one only once its angle grows again)
+  if (held && a > REV.slip && (side !== S[4] || (S[2] === 0 && a > S[6] + 1e-4))) { S[2] = 1; S[3] = t; S[4] = side; }
+  else if (S[2] === 1 && !held) { S[2] = 0; S[3] = t; }
+  else if (S[2] === 1 && a < REV.end) { S[2] = 0; S[3] = t - REV.wait; S[4] = 0; }   // (straight again under the thumb: no breath, it pulls)
+  const u = t - S[3], early = u < REV.wait, up = (u - REV.wait) / REV.climb;
+  const goal = S[2] === 1 ? (early ? REV.drop : REV.drop + (REV.top - REV.drop) * (up < 1 ? up : 1)) : S[4] !== 0 && early ? REV.breath : REV.from + (1 - REV.from) * (u < REV.pull ? u / REV.pull : 1);
+  S[1] += (goal - S[1]) * (1 - Math.exp(-dt / (early && S[4] !== 0 ? REV.tauDrop : S[2] === 1 ? REV.tauClimb : REV.tauPull)));
+  S[0] += (S[1] - S[0]) * (1 - Math.exp(-dt / REV.tauOut));
+  S[5] = t; S[6] = a;
+  return S[0];
+}
+/** ONE RULE for a release's sound + its flame (U5): after a real slide of `ticks` and more = 2 (pop-big), always · after a shorter one = 1 (pop-small),
+ *  only if no pop and no blast was heard for `gap` s · else 0: nothing is heard, nothing shoots out */
+export const RELEASE = Object.freeze({ ticks: 36, gap: 1.5 });
+export const releasePop = (holdTicks, since) => (holdTicks >= RELEASE.ticks ? 2 : since >= RELEASE.gap ? 1 : 0);
 /** how far the car's outermost corner reaches sideways from its centre (metres): `a` = the nose's angle off the road (radians) */
 export function reachOf(a, halfW, halfL) { const c = Math.cos(a), s = Math.sin(a); return halfW * (c < 0 ? -c : c) + halfL * (s < 0 ? -s : s); }
 
@@ -130,7 +154,10 @@ export const FXN = Object.freeze({
   drop: 10,       // … how deep the fall is (the camera watches it)
   best: 11,       // YOUR BEST: the gold flash, 1 → 0
   brkX: 12, brkZ: 13, brkR: 14,   // the barrier tube broken by the crash: where · how wide (0 = whole)
-  n: 15,
+  dim: 15,        // U5 — NUCLEAR's ignition: the world behind the road goes dark, 0 … 1 (1 = × 0.55; the view's)
+  cop: 16,        // … written by THE VIEW: the chaser's middle behind the car's, metres (0 = none) — the jets end there
+  jet: 17,        // … how long the jets are drawn this frame, metres (0 = not lit)
+  n: 18,
 });
 
 // THE SHADERS
@@ -279,7 +306,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   const QT = new Float64Array(8), QS = new Int8Array(8), QI = new Int8Array(8), QN = new Int8Array(8), PLAN = new Int32Array(13), POSE = new Float64Array(8), CS = new Float64Array(5);
   let C = null, car = null;
   const handlers = EVENTS.map(() => []), counts = new Uint32Array(EVENTS.length), LOG = new Float64Array(64 * 2);
-  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0, beat: false, cls: 0, hold: 0, peak: 0 }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0, big: false }, best: { m: 0 }, crash: { side: 0, gap: false, cop: false }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0 }, jump: {}, land: {}, chase: { id: -1 }, escape: { wreck: false }, wreck: { side: 0 }, gem: { n: 0 }, brake: {} };
+  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0, beat: false, cls: 0, hold: 0, peak: 0, snd: 0 }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0, big: false }, best: { m: 0 }, crash: { side: 0, gap: false, cop: false }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0, demo: false }, jump: {}, land: {}, chase: { id: -1 }, escape: { wreck: false }, wreck: { side: 0 }, gem: { n: 0 }, brake: {} };
   // (THE BACKFIRES: [0] the last drift pop's time (the picture's clock) · [1] BIG GEAR's second flash due (0 none) · [2] flashes so far)
   const BFT = new Float64Array(3);
   const PAY = EVENTS.map(n => EV[n]);
