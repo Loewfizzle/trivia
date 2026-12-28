@@ -280,8 +280,8 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   let C = null, car = null;
   const handlers = EVENTS.map(() => []), counts = new Uint32Array(EVENTS.length), LOG = new Float64Array(64 * 2);
   const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0, beat: false, cls: 0, hold: 0, peak: 0 }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0, big: false }, best: { m: 0 }, crash: { side: 0, gap: false, cop: false }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0 }, jump: {}, land: {}, chase: { id: -1 }, escape: { wreck: false }, wreck: { side: 0 }, gem: { n: 0 }, brake: {} };
-  // (THE BACKFIRES: [0] the last drift pop's time (the picture's clock) · [1] BIG GEAR's second flash due (0 none))
-  const BFT = new Float64Array(2);
+  // (THE BACKFIRES: [0] the last drift pop's time (the picture's clock) · [1] BIG GEAR's second flash due (0 none) · [2] flashes so far)
+  const BFT = new Float64Array(3);
   const PAY = EVENTS.map(n => EV[n]);
   let logN = 0;
   function fire(code) {
@@ -343,6 +343,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
 
   /** THE BACKFIRES' FLASH (a long drift's exit, BIG GEAR's double): a tiny ADDITIVE burst at each tailpipe, BF.flash s — by night a blue-white core in an orange edge, by day warmer + smaller */
   function tailFlash() {
+    BFT[2]++;
     const night = nightU.value > 0.5, s = night ? 1 : 0.72, tz = car.tail[0][2] + PZ + 0.25;
     for (let x = -1; x <= 1; x += 2) {
       blankE(); at(x * PX, PY + 0.34, tz + 0.15);
@@ -719,7 +720,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     stats() {
       let alive = 0; const now = timeU.value;
       for (let i = 0; i < POOL; i++) { const t = data[i * STRIDE + 6]; if (now >= t && now < t + data[i * STRIDE + 7]) alive++; }
-      return { on: ON, born: I[3], alive, queued: I[4], pops: I[15], scraping: I[8], sliding: I[7], crash: I[12], best: F[22], streak: I[22], events: Object.fromEntries(EVENTS.map((n, i) => [n, counts[i]])),
+      return { on: ON, born: I[3], alive, queued: I[4], pops: I[15], scraping: I[8], sliding: I[7], crash: I[12], best: F[22], streak: I[22], flashes: BFT[2], events: Object.fromEntries(EVENTS.map((n, i) => [n, counts[i]])),
         log: Array.from({ length: Math.min(logN, 64) }, (_, k) => { const i = (logN - 1 - k) % 64; return [EVENTS[LOG[i * 2]], LOG[i * 2 + 1]]; }), skids: I[1] };
     },
     /** a sprite's cells in use (the tests': every cell of the atlas has a job) */

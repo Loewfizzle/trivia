@@ -759,7 +759,7 @@ keep.** Nothing here is a rule: the engine never hears it.
 | --- | --- | --- |
 | `popups` | the first frame of a NIGHT run (the headlights flip up; the lights snap on 0.2 s later). Never by day | `{}` |
 | `slide` | the car starts to slide (the nose over ≈ 6° off the moving direction) · the slide ends | `{ on }` — true at the start, false at the end |
-| `pop` | ONE POP of a backfire — an event a pop, at the frame its flame is born | `{ i, n, big, size }` — which pop of its burst (0 …), how many the burst has, `big` (a big pop or THE BIG BANG), `size` 0 small · 1 pop · 2 big · 3 THE BIG BANG |
+| `pop` | ONE POP of a backfire — an event a pop, at the frame its flame is born | `{ i, n, big, size, beat, cls, hold, peak }` — which pop of its burst (0 …), how many the burst has, `big` (a big pop or THE BIG BANG), `size` 0 small · 1 pop · 2 big · 3 THE BIG BANG · U4: `cls` whose burst (`BURST`), `hold` + `peak` the release's ticks + its deepest slip (the sound picks its pop by them) |
 | `scrape` | the car's corner comes within a hair of a barrier (the sparks start) · it is clear again, or the run is over | `{ on, side }` — `side` −1 the left barrier · +1 the right |
 | `perfect` | the engine judged a corner PERFECT (the frame that draws that tick) | `{ n, tick }` — the run's perfects so far · the engine's tick |
 | `gear` | GEAR UP: **the frame that first draws the car's own `gearTick`** — at most one frame (16.7 ms) after the tick; the bridge's flash, the shockwave and THE BIG BANG begin in that same frame. **3B's punch lands here** | `{ stage, tick, pair }` — GEAR UPs behind the car · `car.gearTick` (the tick its sample's `pg` stepped: two fifths across the bridge) · the NEW neon pair (0 … 7) |
@@ -776,114 +776,68 @@ keep.** Nothing here is a rule: the engine never hears it.
 | `wreck` | v12 — THE WRECK (THE SHAKE): the view's frame where the tumbling cop meets the car you threaded (`view.js#wreckFrame` → `fx.wreck`): the hit flash, the sparks, the fireball, the smoke + the crunch and the boom; the escape that came with it carries `wreck: true` (the siren cuts at the hit, never fades) | `{ side }` — the way he tumbles |
 | `gem` | v13 — GOLD GEMS: THE GRAB — the drawn record's `gm` stepped (the engine's grab); `gemview.js` calls `fx.gem(x, y, z)` at the gem's place: the gold burst, the ring, the sparks, the "+1" over your car | `{ n }` — grabs seen |
 | `brake` | v13 — SMART TRAFFIC: a SEMI STARTS TO BRAKE within ≈ 90 m (cars.js sees its signal turn to braking, once a brake — `onBrake` → `fx.brake()`): the air brake | `{}` |
-| `bf` | THE CARDS PASS — THE BACKFIRES (`fx.js#BF`): ONE of the owner's ElevenLabs pops — BIG GEAR's (the GEAR UP into stage 12 · 15 · 18: #5 at once, #4 0.2 s later) · a LONG drift's exit (1 time in 3, never two within 4 s — fx's own dice: #1 / #2 / #3); each with its tailpipe FLASH. (`gear` carries `big` on a BIG GEAR — no BIG BANG then; a `pop` of the burst a drift pop voices carries `hush` — its sound skipped, its flames drawn) | `{ k }` — the take, 1 … 5 |
 
 A pop that is still queued when the run ends is dropped (never heard after the crash). With `?fx=0` every event still fires
 (the bus is not the view's). The lab E2E's `fx` section hears a whole run on it.
 
-## THE SOUND (P3B — `sounds.js` the table + THE MIX (pure) · `sfx.js` the player · `sound-data.js` GENERATED · `assets/sideways/audio/`)
-**Sound is POLISH: the game works silent** — locked, muted, no audio at all, a missing file: nothing plays, nothing throws, the game
-never asks the sounds anything. Every sound hangs on THE EVENTS (`fx.on`) or on the car the lab draws; the engine, the replay and
-the hash never hear any of it.
+## THE SOUND (rewritten in U4, Dec 28 2026 — `sounds.js` the table, THE MIX + every small rule (pure) · `sfx.js` the player · `sound-data.js` GENERATED · `assets/sideways/audio/`; the sound before U4: git, and the pass logs p3b … cards)
+**The owner: loud, aggressive street racing.** A heavy growling engine that pulls hard out of a corner; the moment you lift off, pops, bangs, flames; the big blast on a PERFECT is the
+signature: always, at full size, and everything round it quieter. **Sound is POLISH: the game works silent** (locked, muted, no audio, a missing file: nothing plays, nothing throws). The rules, the replay and the
+hash never hear any of it.
 
-- **THE PLAYER** (`sfx.js` — the site's sound-engine pattern, FREEFALL's): a buffer source → its voice's gain → a soft limiter →
-  the console's SFX bus (the Effects slider, THE ONE MUTE, THE CUT apply there). 10 voices by PRIORITY (`sounds.js#admit`: a
-  corner's note never takes a moment's voice). An effect asks `isUnlocked()`; the looping sources are BEDS (a leave stops them at
-  once); a live run holds the audio's lease (`__nsHoldAwake`).
-- **DECODED BEFORE THE FIRST DRIVE:** the 18 files' bytes are asked for as the page opens and decoded AT ONCE through an
-  `OfflineAudioContext` (a decode needs no tap — only a sound does; a buffer belongs to no context, so it survives iOS's context
-  rebuild too). The page says TAP TO DRIVE only once they are in (`whenReady`, 1.5 s at the most). **Nothing is fetched or decoded
-  in a run** (the E2E counts both). A browser without an offline context decodes at the first tap, the shared way.
-- **UNLOCKED AT THE FIRST TAP, the shared way** (`engine.js#installAudio` — the tap that starts the run); the site's SOUND SETTING
-  is the page's (MUSIC ON · HEAR THE HARBOR · ALL OFF — the panel's SOUND switch IS that setting: `sound-state.js#soundTap`).
-- **THE LOOPS** — the engine, the drift screech, the scrape: ONE source each for a whole run (made at its start, let go at the
-  crash); their gain + pitch are set from the frame **only when the target has moved** (a steady car asks the audio nothing).
-  **A loop's file is saved PADDED** — `[its last 0.2 s][the loop][its first 0.2 s]`: ANY window of the loop's own length inside the
-  file is the seamless loop, so the player's window (`at` 0.15 s … + `loop`) holds whatever lead-in a browser's MP3 decoder leaves
-  or trims (no click at the loop point — the build measures the seam: a jump of 0.03 – 0.29 of the sound's own typical step).
-  **THE SCRAPE LOOPS AT EXACTLY 1.700 s.**
-- **ZERO GARBAGE:** a one-shot makes ONE thing — its buffer source (a source plays once: the platform's rule); its voice is one of
-  a pool made once; the frame's numbers live in typed arrays; a handler makes nothing; the three loops' sources are made once a run.
+- **THE PLAYER:** a buffer source → its voice's gain → a soft limiter → the console's SFX bus (the Effects slider, THE ONE MUTE, THE CUT). Ten voices by PRIORITY (`admit`; the blast, the crash, the announcer 5). An
+  effect asks `isUnlocked()`; every loop is a BED (a leave stops it at once, the frame starts it again); a live run holds the audio's lease.
+- **TWO SETS** (`snd(…, set)`): THE FIRST (at most 560 KB) is what the first drive waits for (`whenReady`, 1.5 s at the most): the engine, the screech, the chirp, the corner note, the pops, PERFECT, GEAR UP, the crash,
+  the glass, the gem, the near miss, the horns, the jump, the landing, the pop-ups, the scrape. THE SECOND follows by itself behind the title, never waited for: the chase, the splash, the fall, the streaks, NUCLEAR, the
+  explosion, the double bang, the announcer. All of them at most 760 KB; the rain + the thunder stay LATE (asked for from THE FOG on). A rebuilt audio context decodes what is missing of both. Tests: `sideways-sound`, `sideways-sound-files`.
+- **ZERO GARBAGE:** a one-shot makes ONE thing (its buffer source); the frame's numbers live in typed arrays; a handler makes nothing.
+- **A LOOP's FILE IS PADDED** (`[its last 0.2 s][the loop][its first 0.2 s]`): any window of the loop's own length is seamless whatever a browser's MP3 decoder does with the lead-in.
 
-| sound | when (the event) | file | how |
-| --- | --- | --- | --- |
-| THE ENGINE | always while driving | `engine-loop.mp3` | its pitch rises with speed (× 0.80 at 24 m / s → × 1.24 at 32.6) + a little in a slide; a little louder with speed; **a small lift at each GEAR UP** (+ 0.10 of pitch, a sixth of level, gone in half a second); in over 0.25 s; **cut cleanly at the crash** (a 20 ms ramp) |
-| THE DRIFT SCREECH | while the car slides | `screech-loop.mp3` | in with the slide's STRENGTH (nothing under 6°, whole at 22° — its square), out as the car straightens: ramps both ways, never a hard cut |
-| THE GRIP CHIRP | `slide` ends — a REAL straighten | `grip-chirp.mp3` | only after a slide of 0.3 s + that got deep, never two within 0.4 s (a tiny tap makes none) |
-| THE BACKFIRES | `pop` — one sound a pop, in the frame of its flame | `backfire-1.mp3` · `backfire-2.mp3` · `backfire-3.mp3` · `backfire-4.mp3` | a pop = backfire-1 or -4 (the dice); **THE BIG BANG = backfire-2** (the punchiest, the loudest); **backfire-3 (weak) only ever a burst's SMALL LAST pop**; every pop ± 4.5 % of pitch + ± 1.5 dB — no two bursts alike. The four are loudness-matched by the build (3 + 4 arrived 5 – 10 dB quieter); backfire-1's 0.2 s of rumble before its pop is cut |
-| THE SCRAPE | `scrape` on / off | `scrape-loop.mp3` | its loop in while the car's corner is on the barrier, **a quick fade out** (90 ms) |
-| A CORNER CLEARED | the engine's count (the lab's `corner`) | `corner-blip.mp3` | SOFT + short, **rising a step through each stage** (a major pentatonic from an octave under the file's note), back to its first note at every GEAR UP |
-| PERFECT | `perfect` | `corner-blip.mp3` × 3 | a short bright shimmer — the blip itself a fifth, an octave and an octave + a fifth up, 55 ms apart (no file of its own) — over the corner's note; THE BIG BACKFIRE with it is THE FIRE's own burst |
-| GEAR UP | `gear` | P4A — CAR SOUNDS: `gear-shift.mp3` (the upshift — the default, with `gear-blowoff.mp3` softly at its start) · `gear-shift-b.mp3` (`?gear=shift-b`) · the blow-off alone (`?gear=blowoff`) · `?gear=none` | on the `gear` tick, MIXED UNDER THE ENGINE (the upshift −26 dB, the blow-off −32 dB — the P3B synth take sat at −8 dB, the loudest thing in a run: the owner, "loud + out of place"). The take is `sounds.js#GEAR_TAKES`; the music ducks briefly under it. P3B's `gear-up.mp3` + `gear-up-rev.mp3` + `?gear=rev` are GONE |
-| THE POP-UPS | `popups` (night starts only) | `pop-ups.mp3` | |
-| YOUR BEST | `best` (once a run) | `new-best.mp3` (JAYWALK's — reused, not copied) | |
-| THE MATCH's CAP (P4B) | 4:00 — TIME'S UP | `19-starting-bell.mp3` (OVERCLOCK's — reused, not copied; CC0 / the Sonniss bundle: no credit asked) | THE BELL, `bell` 0.8 — the car stands where 4:00 found it |
-| THE CRASH | `crash` | `rail-hit.mp3` + `shatter.mp3` (FREEFALL's — reused) · `?crash=b`: + `crash-b.mp3` (sfx-crash) instead | **a heavy clang + breaking glass**, the glass a moment later + a touch lower (under the clang — never a dropped drink); the engine + the screech cut; the music ducks |
-| THE FALL | `fall` | `fall.mp3` | sfx-fall's whoosh (its last 0.9 s: its loud end lands on the splash) |
-| THE SPLASH | `splash` | `splash.mp3` | sfx-fall's own tail: the splash far below |
-| HIT A CAR (P4C) | `hit` | `car-crash.mp3` | the delivery's car-into-car crash ("Car Crash_EXT.wav" by PauliusI, CC0 — `Downloads\grok\sideways\fx\sounds\traffic\`, its README), matched to the clang (−10.5 dB), `carHit` 1.25 — THE crash's first sound: its own `crash` clang + glass follow softer (`crashAfterHit` 0.45, the clang 0.12 s behind) |
-| THE NEAR MISS (P4C) | `near` | `near-whoosh.mp3` + `horn.mp3` · `horn-truck.mp3` | the whoosh at once (FREEFALL's whoosh — "Whoosh - Weighted string - Airy whistle" by Sadiquecat, CC0 — re-cut 3 semitones up, `near` 0.62); the passed car's horn 0.09 s behind it (JAYWALK's — "JM_TRANSPORT_EXT_Horn-01A-Car_Short_Mini-Countryman" by Julien_Matthey · the box truck's own "Truck Horn" by Pierre SIBANARCO, BigSoundBank, both CC0 — cut short, `horn` 0.5), **never within 2.6 s of the last horn** (`NEAR_HORN`) |
-| THE JUMP (7A) | `jump` · `land` | `jump-whoosh.mp3` · `landing.mp3` (`landing-b.mp3` behind `?landing=b`) | the launch off the lip: FREEFALL's whoosh ("Whoosh - Weighted string - Airy whistle" by Sadiquecat, CC0) re-cut 4 semitones DOWN (`jump` 0.95); the touchdown: "S019_Landing_Impact_Mono.wav" by Pól (CC0 — the pick, `land` 1.3) · take B "Car Land/Hit" by JustInvoke (**CC BY 4.0** — credited on the served pages while it ships: `js/ui/credits.js` + the lab), the two matched to ONE level (−10 dB) under the soft limiter; MISSED THE JUMP: no barrier, no glass — the rail's clang low + soft (`gapClunk` 0.4), then THE FALL |
-| THE COP CHASE (7B) | `chase` · `escape` · `crash` (BUSTED) | `whoop.mp3` (`whoop-b.mp3` behind `?whoop=b`) · `siren-loop.mp3` · `siren-fade.mp3` (behind `?sirenfade=1`) | the delivery's `fx\sounds\cop\` (its README.txt — five Freesound originals, **all CC0**): he lights up = the WHOOP ("MISC_Police_Siren_Various_Stationary_001.wav" by conleec — the pick · take B "police2.wav" by guitarguy1985), both matched to −12 dB (`whoop` 0.95); THE SIREN = one wail ("MISC_Police_Siren_Wailer_Static_001.wav" by conleec, 4.802 s), decoded gapless by ffmpeg + PADDED like every loop here (the seam: a jump of 0.74 typical steps, +0.55 dB) — its own source for the chase, starting under the whoop's tail (`sirenDelay` 0.45 s, in over `sirenIn`), its level from `siren` 0.3 (far) to 0.55 (on your bumper); the music ducks to `musicChase` 0.55 while he chases; ESCAPED = the siren fades out over `sirenOut` 0.8 s (+ `?sirenfade=1`: "MISC_Police_Siren_Start_Away_001.wav" by conleec, high-passed 350 Hz in the delivery, at the loop's level — the owner judges it by ear); BUSTED = the crash's own clang + glass, the siren wailing `sirenBust` 0.6 s over them. The OGG was NOT used: the padded MP3 window is seamless on every browser (no Safari proof needed) |
-| THE WRECK (v12 — THE SHAKE) | `wreck` (the view fires it at his hit) · `escape` (its `wreck` flag: the siren CUTS at his hit — `wreckCut`) | `cop-wreck.mp3` (`cop-wreck-b.mp3` behind `?wreck=b`) | the owner's delivery `Downloads\NEON\sideways-v12\cop-wreck-v2.wav` (+ `-b-v2`): "Car Crash" by squareal (freesound 237375, CC0) + "sfx_exp_medium5" (the backup: "sfx_exp_short_hard5") by Juhani Junkala, 512 Sound Effects (8-bit style), CC0 — the v2 mixes, matched to HIT A CAR's level by the build (both takes one level) |
-| GOLD GEMS (v13) | `gem` — ONE chime a grab, its rate 1 ± `gemRate`/2 (a tiny pitch change each time — never a second sound) | `gem-pickup.mp3` (`gem-pickup-b.mp3` behind `?gem=b`) | the owner's delivery `Downloads\NEON\sideways-v13\`: "Gem Sparkle" by Qvantor (freesound 878614, CC0) · the backup "UI Reward Sparkle V02" by zenosounds (freesound 885421, **CC BY 4.0** — it ships for the switch: credited on the lab + the site's credits) — the build levels both to the near miss's whoosh (the pick arrived at −9.1 LUFS), `gem` 0.42 sets it a hair under PERFECT's shimmer |
-| THE AIR BRAKE (v13 — SMART TRAFFIC) | `brake` — one of the two takes, in turn at random | `air-brake.mp3` · `air-brake-b.mp3` | the same delivery: "VEHCnst_Street Construction Cement Mixer Truck Air Brake_Usi Pro AB_RambleRecordings_001" by buzkill (freesound 825460, CC0) + "Truck, air release." by SoundLover16 (freesound 511853, **CC BY 4.0** — credited) — both at ONE level by the build (−14), `brake` 0.45 |
-| THE BACKFIRES (THE CARDS PASS) | `bf` — BIG GEAR: #5 then #4 at GEAR UP's level × `?gearvol=` (`bfGear` 2.5 · 2.0), in place of THE BIG BANG · a long drift's exit: #1 / #2 / #3 at `bfDrift` 0.8 (−12.4 dB), its crackle's own pops hushed; each 1 ± `bfRate`/2 | `bf-1.mp3` · `bf-2.mp3` · `bf-3.mp3` · `bf-4.mp3` · `bf-5.mp3` | the owner's ElevenLabs takes (`Downloads\NEON\sideways-backfire\` — "Backfires — made with ElevenLabs sound effects (commercial licence)"): the silence trimmed both ends, a small mid lift on #1 + #4, all five matched to the old pops' −10.5 (#1 + #3 arrived ~10 dB under #4) — `scripts/build-sideways-assets.py --only=audio` |
+### THE ENGINE (`sounds.js#GAS`, `gasStep`)
+**THE TRAP:** the car's speed is constant inside a gear, so a pitch that follows the speed never climbs. The engine has A THROTTLE OF ITS OWN, for the sound only.
+- Two loops all the time, `engine-on` + `engine-off`, cross-faded with equal power, behind ONE shared gain (`eng.bus`: the dips, `?enginevol=`, THE TUNNEL ECHO's send).
+- **ON the gas:** the pitch climbs 0.85 → 1.2 in 1.2 s, then holds with a slow small waver. **A REAL SLIDE** (over `BACKFIRE.slide` to one side for 8 ticks under the thumb: the drift ribbon's rule, worked out in the
+  player's own frame) takes the gas off: 0.75 in 0.12 s, the off loop in 0.1 s. Quick left-right taps keep the engine on. **OUT = the tick the thumb lets go** (never the ribbon's end); the gas comes 0.25 s later unless a new
+  hold has started (S-bends: it stays off), the on loop back in 0.2 s. A gear lifts the whole range a little (0.96 … 1.08).
+- **THE SURGE** (`engine-surge`): as the gas comes back after a slide longer than 26 ticks, at most every 4 s; the next slide cuts it. **THE REV** (`engine-rev`): the start of a drive, whole on the first one, half as loud (10 dB) after PLAY AGAIN.
+- **THE DIPS never multiply, the deepest wins:** GEAR UP (× 0.32 for 0.6 s) · −4 dB for 0.3 s under the whoop, the air brake, the gem, the near miss · −4 dB while the announcer speaks. The music's ducks the same way (`DUCK`).
 
-**THE MIX — ONE TABLE** (`sounds.js#MIX`: a gain on the file; the level beside it = the file's own loudness + the gain, full scale
-0 dB). The ENGINE is the bed, under everything; the car's sounds over the music; THE MOMENTS on top:
+### WHAT PLAYS WHEN
+| moment (event) | sound | how |
+| --- | --- | --- |
+| into a slide | `pop-small` | every third real slide, 4 s apart at least |
+| out of a real slide (`pop`, a burst's first flame) | `pop-small` · `pop-big` | ONE SOUND A BURST, on the release's own tick; big after 26 ticks or 0.3 rad; the pitch a touch different each time |
+| a long slide without a PERFECT | `crackle` | a slide of 0.9 s and more, only once the corner is judged (`K.pj` up, `K.pf` not), within 0.4 s of the release, 4 s apart; a blast cuts it |
+| PERFECT (`perfect`) | `perfect-blast-1` · `perfect-blast-5` · `perfect-blast-3` in turn + the shimmer (`corner-blip` × 3) | always, at full size; the BIG flame comes first now (`fx.js#popPlan`), on the blast's own tick |
+| GEAR UP · BIG GEAR (`gear`) | `gear-up` + `pop-big` · `gear-up` + `double-bang` | `?gearvol=` (dB, −12 … +12) on all of it |
+| HOT, ON FIRE reached · NUCLEAR (`streak`) | `streak-up` · `nuke-ignite` | NUCLEAR's bang IN PLACE of that PERFECT's blast, never both; the music's sweep from ON FIRE |
+| a level lost · snuffed | `flame-out` | snuffed: 5 dB softer |
+| a streak of 15, 20, 30, 40 … | `explosion` | a beat after the blast |
+| the screech · the chirp · the scrape | `screech-loop` · `grip-chirp` · `scrape-loop` | with the slide's strength · a real straighten · on the barrier |
+| a corner cleared | `corner-blip` | a step up its stage's scale |
+| the pop-ups · YOUR BEST · THE MATCH's cap | `pop-ups` · `new-best` (JAYWALK's) · `19-starting-bell` (OVERCLOCK's) | |
+| the gem · the near miss · the air brake | `gem` · `near-miss` + `horn-car` / `horn-truck` · `air-brake` | the horn 0.09 s later, 2.6 s apart at least |
+| the jump · the landing | `jump` · `landing` | |
+| a car hit · the crash · the fall · the splash | `car-crash` · `barrier-hit` + `glass` · `fall` · `splash` | after a car hit the clang + the glass are softer; a missed jump = the clang, low + soft |
+| the chase · the cop's wreck | `whoop` + `siren-loop` · `cop-wreck` | the siren louder as he closes, cut at his own hit |
+| THE STORM · THE TUNNEL | `rain-loop` · `thunder` · the echo (engine + siren) | late |
 
-| `MIX` | gain | sits at | |
-| --- | --- | --- | --- |
-| `engine` | 0.15 … 0.21 | −25.5 … −22.5 dB | the bed |
-| `screech` | 0.2 | −22.5 dB at a full slide | |
-| `scrape` | 0.62 | −18.5 dB | |
-| `whoop` | 0.95 | −12.4 dB | 7B — the cop lights up |
-| `siren` | 0.3 … 0.55 | −23.7 … −18.4 dB | 7B — THE SIREN, far … on your bumper (`sirenGain`) · `musicChase` 0.55: the music under the car while he chases |
-| `wreck` | 0.78 | −12.7 dB | v12 — THE WRECK behind you: ≈ 4 dB under your own HIT A CAR (`carHit` −8.6) · `wreckCut` 0.24 s: the siren's cut at his hit |
-| `chirp` | 0.24 | −22 dB | |
-| `corner` | 0.16 | −26.5 dB | the softest one-shot: hundreds a run |
-| `pop` | 0.33 · 0.47 · 0.67 · 0.88 | −20 · −17 · −14 · −8.6 dB | small · a pop · a big pop · THE BIG BANG (`trail` 0.27: backfire-3, −22 dB) |
-| `perfect` | 0.3 | −21 dB | over a corner's note |
-| `gear` · `gearB` · `gearBlow` · `gearBlowAlone` | 0.32 · 0.26 · 0.18 · 0.32 | −26 · −26 · −32 · −27 dB | P4A: UNDER the engine's bed (it was 1.1 / −8 dB) |
-| `popups` | 1.0 | −16 dB | |
-| `best` | 1.2 | | |
-| `rail` | 1.0 | −10.5 dB | + `glass` 0.7 (`glassB` 0.5) |
-| `fall` · `splash` | 1.4 · 1.5 | −14 · −13 dB | |
-| `carHit` · `crashAfterHit` | 1.25 · 0.45 | −8.6 dB · the clang + glass × 0.45 | P4C — HIT A CAR's crunch over everything; the crash's own clang + glass after it, softer |
-| `near` · `horn` | 0.62 · 0.5 | −17.2 · −19 dB | P4C — THE NEAR MISS: a whoosh under a pop, a toot never a blare |
-| `music` | 0.72 | of the listener's own music level | while the car drives; whole on the start line + the OUT card |
-| `duckGear` · `duckCrash` | 0.4 for 1.0 s · 0.3 for 2.3 s | | in over 0.12 s, back over 0.9 s |
+### THE ORDER OF LOUDNESS (`sounds.js#LEVEL`: dB THROUGH A PHONE's SPEAKER; the gain follows from the file's own `phone` number)
+1 the crash (−4.5) · 2 the announcer (−6.6) · 3 PERFECT, NUCLEAR (−8), GEAR UP (−9.5) · 4 the whoop, the air brake, the siren up close (≈ −12) · 5 the gem, the near miss, the horns (≈ −14) · 6 the release pops (−16) ·
+7 the engine (−17.5 at full pull, −21 off the gas; the surge −16.6) · 8 the screech (−22.5), the corner note (−26.5). **A bang is at most 10 dB over the engine at full pull** (in bed with headphones it must not hurt).
+- **`?enginevol=`** (dB, −9 … +9, the test page): the owner finds the engine's level by ear. The engine is about 5 dB over the one before U4; not more: the quiet dip is what makes a bang big.
+- The proof is the game's own output, recorded: `tests/integration/sideways-ears.mjs`.
 
-- **THE MUSIC** — the shared music system's mood decks, by THE GAME LOOK (`sounds.js#MUSIC`): **DAY = `mood:day`** (the DAY deck: the
-  lo-fi / chill one) · **NIGHT = `mood:late`** (the LATE NIGHT deck: the nightwave / late-night synth one — the other games play
-  `mood:evening` by night). It starts with the first tap, sits UNDER the car's sounds while it drives (`music`), ducks under GEAR UP
-  + the crash. On the lab a deck's next song is this device's shuffle (`mood.js#nextForDevice` — no server clock on a page with zero
-  server calls); the cartridge will get the console's station.
-- **THE PHONE-SPEAKER CHECK** (the build: every file's level through a model of a phone's speaker — nothing under ≈ 350 Hz —
-  `sound-data.js` `phone`): GEAR UP arrived with 95 % of itself under 250 Hz — **−18.6 dB on a phone**, 7 dB under a backfire pop.
-  The build adds the harmonics of its own lows + lifts its saws + a short punch higher up (a sine falling 420 → 170 Hz, 70 ms):
-  **−11.3 dB on a phone** (a pop's own level there), its sub whole underneath. The reversed take gets the same work, mirrored.
-- **RAIL-HIT** (clipped in its original — the delivery's notes): gain down (× 0.7), a gentle low-pass (3 kHz), a soft limiter
-  (its peak −5.8 dB) — a heavy clang, never crackly. The owner judges it in game.
-- **THE FILES** (`python -P -E scripts/build-sideways-assets.py --only=audio` — the owner's `sounds\` + `fx\sounds\` are only READ;
-  decoded + encoded by the `imageio-ffmpeg` package's own ffmpeg): 16 MP3s, mono 44.1 kHz 96 kbps (GEAR UP's two stereo, 128),
-  **247 KB in all** + the two reused files (54 KB, already the site's). `sound-data.js` is GENERATED (each file's seconds, loop,
-  hit, levels). Not used: `sfx-speed-up.mp3`.
-- **THE CREDITS** (`assets/sideways/audio/CREDITS.md` AND the lab's panel — a `.md` never ships). **Two are CC BY 4.0:**
-  `pop-ups.mp3` — "Pop up headlights.mp3" by TurboTheSergal (https://freesound.org/people/TurboTheSergal/sounds/523355/),
-  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), trimmed + levelled · `backfire-4.mp3` — "car pass by - afterfire
-  crackle-tune crackle map anti-lag street …" by klankbeeld (https://freesound.org/people/klankbeeld/sounds/873008/), CC BY 4.0,
-  cut to one pop + levelled. CC0 (Freesound; courtesy lines): the engine — "car rev.wav" by erik90 · the screech — "Chrysler LHS
-  tire squeal 04" by audible-edge · the chirp — "tire_skid_02" by loganzsound · backfire-1 + the scrape + the rail hit — Pól ·
-  backfire-2 — "BACKFIRE.ogg" by CeebFrack · backfire-3 — "Car Antilag" by modusmogulus · the fall — "FallingWhoosh3" by Huglex ·
-  the splash — "Big Water Splash" by qubodup · the crash's other glass — "car crash long 1" by Logicogonist. GEAR UP (P4A): "G13.2-02-Sports Cars Race.wav" by craigsmith · "Car Acceleration Drive By.wav" by alexftw123 · "Turbo Spooling and Blow Off.WAV" by EwanPenman11 (Freesound, CC0). The corner's
-  note: made for this game.
-- **THE LAB:** the panel's **SOUND line** (ON / OFF + the site's setting, how many sounds are decoded, GEAR UP's take — with
-  `?gear=rev`: how far off the shift its punch landed —, the crash's glass, the song, **each event's last play + its count**) + the
-  SOUND switch; `?gear=rev` · `?crash=b`. **THE DOOR:** the page runs the site's shared audio engine now — a shared module may call
-  the server (the engine counts a leave: a beacon to `/api/log`) — so, as HIGH RISE's + FREEFALL's test pages, every request to
-  `/api/` stops on the page before it leaves the phone: still ZERO SERVER CALLS (the E2E reads every request).
+### THE ANNOUNCER (`sounds.js#SAY`, `sayNext`)
+`say-nuclear` the first time in a run, 0.45 s after `nuke-ignite` starts · `say-tunnel` at the tunnel's mouth, once a run · `say-busted` when the cop catches you, over the crash's tail · `say-record` when you pass your best, after the
+record sound, only over an old best of 10 corners and more. Never two at once. BUSTED cuts everything; NUCLEAR and TUNNEL CITY go before NEW RECORD, which waits 3 s at most and then drops out. Never in the first 2 s of a run (a run that
+starts in the tunnel says it at 2 s). The music goes to a third under it and back over 0.6 s. The daily and matches have it too.
+
+### THE MUSIC, THE FILES, THE CREDITS
+- **THE MUSIC** — the shared mood decks by THE GAME LOOK (`sounds.js#MUSIC`): DAY = `mood:day` · NIGHT = `mood:late` (the game's own songs: "THE MUSIC"). Under the car while it drives (0.72; 0.84 ON FIRE, 0.94 NUCLEAR, 0.55 in a chase).
+- **THE FILES:** `python -P -E scripts/build-sideways-assets.py --only=audio` (the sources in `Downloads\NEON\sideways-sounds-v2` + `sideways-announcer` are only READ): MP3, mono, 96 kbps.
+- **THE CREDITS** (`assets/sideways/audio/CREDITS.md`, the lab's panel, the site's Credits sheet): the new sounds + the announcer: made with ElevenLabs on the owner's plan. Kept from before: the screech ("Chrysler LHS tire squeal 04" by
+  audible-edge, CC0), the chirp ("tire_skid_02" by loganzsound, CC0), the corner note.
 
 ## THE STUTTERS (P3B — the owner's iPhone, a 56 s day run: 59.9 fps · p99 21 ms · **40 frames over 20 ms — "road" 9 · "frame" 31**)
 **"frame" 31 = the GPU** (our own code at ≈ 1 ms in the frame before each). **"road" 9:** a window was rebuilt in one frame of
@@ -1481,7 +1435,7 @@ perfects · stage · hash).
   amber at the turning side's front + rear corners + a side repeater (three amber beats along that side), 1.6 soft blinks a second; the car's nose
   turns a touch into its move · THE SEMI's CAUTION — its four corners blinking together + two amber beacons on the cab's roof in turn · braking: big red
   BRAKE LIGHTS + a red pool behind it by night. Reduced motion: steady.
-- **THE SOUND:** the gem's chime (`gem-pickup.mp3` — ONE a grab, its pitch a touch off each time; `?gem=b` the backup) · the AIR BRAKE as a semi starts to
+- **THE SOUND:** the gem's chime (`gem.mp3` — ONE a grab, its pitch a touch off each time) · the AIR BRAKE as a semi starts to
   brake within ≈ 90 m (`air-brake.mp3` · `air-brake-b.mp3`, in turn at random) — "THE SOUND" above. The game works silent.
 - **HOW TO PLAY:** + "BLINKERS: that car is changing lanes!" · "A semi FLASHING AMBER is about to BRAKE." · "GOLD GEMS: drive through one = +1 CORNER."
 - **THE DAILY's REACHED** (THE WEATHER ZONES' line) reads the try's STAGE now (the server kept it with every try — `sideways-tries.js` hands `g` to
@@ -2364,12 +2318,7 @@ never in the drawn record: only YOUR streak burns):
 - **BY DAY** the flames read (fire covers by day: a real fire's orange — warmer, less glow); the trails are night's only (as ever).
 - THE EVENT: `streak` { level, was, how } ("THE EVENTS").
 
-**THE SOUND** (`sounds.js` MIX + `STREAK_SND` — no new file): REACHED = HOT backfire-1 · ON FIRE backfire-4 + the near-miss whoosh ·
-NUCLEAR THE BIG BANG (backfire-2) + the whoosh, low · LOST = the fall, soft (0.3) + quick (×1.3) · SNUFFED = the same, softer (only when a
-flame was burning). **THE MUSIC OPENS UP** from ON FIRE: its level under the car 0.72 → **0.84** (ON FIRE) → **0.94** (NUCLEAR) + at the
-moment a level is reached, a quick LOW-PASS SWEEP that opens again (700 Hz in 0.04 s, held 0.09 s, open over 1.1 s — the shared engine's
-`filterMusic`, which is already wide open in a run: it can only darken, so the opening is the sweep back up). Never left shut (a crash,
-the page leaving: opened at once).
+**THE SOUND:** U4 — "THE SOUND" → WHAT PLAYS WHEN (`streak-up`, `nuke-ignite`, `flame-out`, the explosions); the music opens up from ON FIRE (`STREAK_SND`).
 
 **THE HUD** (`hudgl.js` — redrawn only when it changes): **STREAK n** under the PERFECT tally, a warm orange, only while ≥ 3 · THE
 CALLOUT as a level is REACHED — HOT · ON FIRE (smaller) · NUCLEAR (GEAR UP's size), PERFECT's flash (0.85 s), in GEAR UP's place (GEAR UP's
@@ -3134,18 +3083,9 @@ ONE (the game's) · the end card ONE · after, the city's ONE; without the fix i
   the SHAKER bot's run cut at 7 / 8 gems, the ACE's at 1 / 2 wrecks + stage 19 / 20 — through `sidewaysSolo`; the ace's run is HELD by THE SIGNATURE
   (a script) and keeps `endofline` for the RELEASE), solo / match / daily → the cards, the catalog, the art.
 
-## THE BACKFIRES (THE CARDS PASS, Dec 18 2026 — LOOK + SOUND ONLY: fx's own dice, never the engine's; the v12 + v13 replay hashes unchanged)
-The game's backfires (P3A — a burst of pops on every real drift release, THE BIG BANG on every GEAR UP) stay; the owner's ElevenLabs takes join
-them at two moments (`fx.js#BF`):
-- **BIG GEAR** — the GEAR UP into stage 12 · 15 · 18 (as shown; `bigGear(rs)`): a DOUBLE POP, #5 at once, #4 0.2 s later, at GEAR UP's level
-  (`?gearvol=` on them) — IN PLACE OF that gear's BIG BANG (the gear's own flames + rings stay).
-- **A LONG DRIFT's EXIT** (a release of a LONG burst — `BURST.long`, 54+ ticks held): ONE pop, #1 / #2 / #3 at random, 1 time in 3 (`driftPop`),
-  never two within 4 s — it VOICES that release: its crackle's flames are drawn, their sound hushed (the pop event's `hush`).
-- **THE FLASH** (`fx.js#tailFlash`): each of these pops = a tiny ADDITIVE burst at both tailpipes, 0.12 s — by night a blue-white core in an orange
-  edge, by day warmer (a white-gold core) and smaller (× 0.72).
-- **THE SOUND:** `bf-1 … bf-5.mp3` (THE SOUND's table above) — a small random pitch each pop (1 ± 6 %). The game works silent (the sound is the
-  event's; nothing waits on it). Credited on the site's Credits sheet + the lab's panel: "Backfires — made with ElevenLabs sound effects
-  (commercial licence)".
+## THE BACKFIRES' FLASH (THE CARDS PASS, Dec 18 2026; U4: the LOOK only — `fx.js#BF`, fx's own dice, never the engine's)
+A tiny ADDITIVE burst at both tailpipes, 0.12 s, by day smaller and warmer (`tailFlash`): twice on a BIG GEAR (the GEAR UP into stage 12 · 15 · 18 as shown; 0.2 s apart), and on a LONG drift's exit 1 time in 3, never two within 4 s
+(`driftPop`). Its sounds of then are gone: "THE SOUND" → WHAT PLAYS WHEN.
 
 ## WHAT'S NEW (THE CARDS PASS, Dec 18 2026 — `js/games/sideways/whatsnew.js` on THE KIT's sheet, FREEFALL's way)
 ONE card, "NEW ON THE ROAD", once a device (`ns:wn:sideways` = `cards-dec18` — `stage.js#wnStore`; storage that fails = SEEN), on the TITLE of a
