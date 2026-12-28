@@ -32,7 +32,7 @@ function jrOf(K, C) {
 function jumpD(D, K, C, a) { D[DRAWN.ju] = juOf(K, a); D[DRAWN.jr] = jrOf(K, C); D[DRAWN.jn] = K.jn; D[DRAWN.jt] = K.jt; D[DRAWN.jl] = K.jl; D[DRAWN.why] = K.why; chaseD(D, K); }
 /** 7B — THE COP CHASE in the drawn record (the view's chaser, the fire's events, the sound's siren, the HUD's glow) */
 function chaseD(D, K) { D[DRAWN.ch] = K.ch; D[DRAWN.cg] = K.cg; D[DRAWN.cid] = K.cid; D[DRAWN.ct0] = K.ct0; D[DRAWN.cte] = K.cte; D[DRAWN.ces] = K.ces; D[DRAWN.chn] = K.chn; D[DRAWN.cwn] = K.cwn; D[DRAWN.cwid] = K.cwid; D[DRAWN.cwt] = K.cwt; D[DRAWN.gm] = K.gm; D[DRAWN.gg] = K.gg; }
-import { CRASH, crashScale } from './fx.js';
+import { CRASH, crashScale, REV, revNew, revReset, revStep } from './fx.js';
 import { musicFor, HEARD, gearVol, engineVol } from './sounds.js';
 import { uploadMeter, uploadLine } from './ranges.js';
 import { endWords, causeOf } from './logic.js';
@@ -99,6 +99,8 @@ export function createStage(root, o = {}) {
    *  never BUSTED by it; ESCAPED at each bridge as ever). The run is no longer its log's (the replay line says so) */
   const CHASE_ON = !CLOCKED && q.get('chaseon') === '1', CAR = LAB ? q.get('car') || '' : '', STARRY = !CLOCKED && q.get('sky') === 'starry';   // (U2 — the lab's `?car=box` the placeholder · `?sky=starry` ONE STARRY NIGHT: the test page + the lab, never a run that counts)
   const PIN_SK = !CLOCKED ? Math.max(0, ['', 'hot', 'fire', 'nuclear'].indexOf(q.get('streak') || '-')) : 0;
+  // U5 — `?streak=nuclear` on THE TEST PAGE: the pin lights nothing by itself; NUCLEAR's whole ignition 3 s after GO, then every 8 s of the run (ticks)
+  const NUKE_DEMO = !LAB && PIN_SK === 3, NUKE_FIRST = 180, NUKE_EVERY = 480;
   // P4B — THE HUD IN THE 3D VIEW (hudgl.js — the hitch hunt's one help): drawn in the picture by default; `?hud=dom` = P4A's HTML HUD (the A/B) · `?hud=0` = none
   const HUD_DOM = q.get('hud') === 'dom', HUD_GL = !HUD0 && !HUD_DOM;
   // THE A/B SWITCHES (P4A — THE HITCH HUNT): each ONE moving system off; named at the head of the `?fps=` line (a screenshot says which were on)
@@ -167,7 +169,21 @@ export function createStage(root, o = {}) {
   const R = createRun(), K = R.car, S = createCar(), HP = { x: 0, y: 0, h: 0, k: 0, lat: 0 };
   const D = new Float64Array(DRAWN.n), X = DRAWN.x, Y = DRAWN.y, H = DRAWN.h, V = DRAWN.v;   // the drawn car (the view's input — ONE typed record, for ever)
   D[DRAWN.ju] = -1; D[DRAWN.jr] = -1; D[DRAWN.jt] = -1; D[DRAWN.jl] = -1;   // (7A — no jump on the record before a run)
-  D[DRAWN.idx] = START_AT; D[DRAWN.fade] = 1; D[DRAWN.stage] = pinStage >= 0 ? pinStage : T.from;
+  D[DRAWN.idx] = START_AT; D[DRAWN.fade] = 1; D[DRAWN.stage] = pinStage >= 0 ? pinStage : T.from; D[DRAWN.rev] = REV.from;
+  // U5 — THE ENGINE's REVS (fx.js#revStep), one step a frame for the car that is drawn: mine, or the watched rival's (`revOf` whose they are: 0 none —
+  // no run on: a calm middle · 1 mine · 2 + i a rival's — a new car, a new run: from the start). The sound's pitch + the jets' length read D[rev]
+  const REVS = revNew(); let revOf = 0, nukeAt = 0;
+  function revs() {
+    if (D[DRAWN.run] !== 1) { revOf = 0; D[DRAWN.rev] = REV.from; return; }
+    if (revOf !== watchI + 2) { revOf = watchI + 2; revReset(REVS, D[DRAWN.t]); }
+    D[DRAWN.rev] = revStep(REVS, D[DRAWN.held], D[H] - D[V], D[DRAWN.t]);
+  }
+  /** U5 — THE TEST PAGE's ignition, on the run's own clock (its callout with it) */
+  function nukeDemo() {
+    if (K.t < nukeAt) return;
+    nukeAt = K.t < NUKE_FIRST ? NUKE_FIRST : K.t + NUKE_EVERY;
+    if (K.t >= NUKE_FIRST && view && typeof view.fx.ignite === 'function') { view.fx.ignite(); HM[SK_AT] = N[CLOCK]; callL = 3; }
+  }
   let state = 'load', armed = false, frameNo = 0, shown = -1, shownPf = 0, splitN = 0, progs = 0, gone = false;
   // (ZERO GARBAGE IN PLAY: the clocks are floats that change every frame — in a typed array, never a variable a closure holds) …
   const N = new Float64Array(21), MUS_AT = 20, ACC = 0, LAST = 1, CLOCK = 2, OUT_AT = 3, PANEL_AT = 4, WORK = 5, DOM_AT = 6, TIER_AT = 7, LOOK_AT = 8, TITLE_A = 9, CLOCK_OUT = 10, CARD_AT = 11, CAD = 12, SOFT_AT = 13, T0 = 14, COUNT_END = 15, FPS_AT = 16, F_UPD = 17, F_BUILD = 18, F_SUB = 19;
@@ -305,7 +321,7 @@ export function createStage(root, o = {}) {
   function begin() {
     letGo();   // (7A — a run starts with nothing held)
     resetRun(R, seed, T_RUN || T);
-    capped = false; watchI = -1; watchCar = null;
+    capped = false; watchI = -1; watchCar = null; revOf = 0; nukeAt = 0;
     for (let i = 0; i < RIVALS.length; i++) { resetGhost(RIVALS[i].G, seed, T_RUN || T); stopWatch(RIVALS[i].G); }   // (each ghost on its OWN ring, laid from the match's seed)
     bot = PLAY ? playDriver(PLAY.ev) : isSkill(botName) ? BOTS.createBot(botName, typeof seed === 'number' ? seed : BOT_DICE, { lite: true }) : null;   // (P4C: a page's ghost plans LITE — the full plan is the sim's)   // (P4B: a string seed — the cartridge's, a match's — takes this page's own dice: two phones' test ghosts never drive alike)
     N[ACC] = 0; shown = -1; meter.runSpikes = 0; meter.pending = false; result = null; wentOut = null;
@@ -325,6 +341,7 @@ export function createStage(root, o = {}) {
     letGo(); setState('run'); armed = false; N[LAST] = 0; meter.n = 0;      // (the meter's frames are THIS run's: never the page's first second)
     IQS.press = 0; IQS.cancel = 0; IQS.tcancel = 0; IQS.wait = 0; IQS.longest = 0; iqW = 0; IQS.merged = 0; IQS.deep = 0; if (ilog) ilog.run();   // (THE PRESS QUEUE's counts + the input log: THIS run's)
     if (DM) DM.go();   // (P5B — THE MUSIC starts at GO — or comes back up from the end screen's level)
+    if (view && typeof view.fx.pinned === 'function') view.fx.pinned(NUKE_DEMO);   // (U5: a pinned NUCLEAR is lit with no ignition of its own)
     if (view) view.feel(!REDUCED && !CALM && !(ST && ST.settings && ST.settings.reducedFx));   // (P5B — CAMERA FEEL: off under reduced motion / the site's Reduced effects / the calm camera)
     // P5B — THE BLANK SCORE's own cause (the owner's iPhone, found by e2e-sideways-rematch): the podium turns the GL HUD off (screen.js#showFinal
     // → hudOff(true)) and nothing turned it back on — the console's PLAY AGAIN keeps the WARM stage, so every run after the first drew no
@@ -819,6 +836,7 @@ export function createStage(root, o = {}) {
     nv.reset(R.course); nv.settle(K.idx, 2); bestLine(nv);
     // (FIX B — N4: a rebuild mid-run / mid-watch is not a new run — the new fire adopts what the record shows, quietly; the watched rival's cars back)
     if (state === 'run' || state === 'held' || watchI >= 0) nv.fx.adopt();
+    if (typeof nv.fx.pinned === 'function') nv.fx.pinned(NUKE_DEMO);
     if (watchI >= 0) nv.trafficFrom(RIVALS[watchI].G.C);
     nv.title(N[TITLE_A]);
     nv.feel(!REDUCED && !CALM && !(ST && ST.settings && ST.settings.reducedFx));
@@ -847,7 +865,7 @@ export function createStage(root, o = {}) {
     // P4D — HOT STREAK (streak.js — stepped with every tick: R.sk): its level (the `?streak=` pin's at least) + the count shown while ≥ HOT
     {
       const sk = R.sk, l = PIN_SK > sk.lvl ? PIN_SK : sk.lvl, show = l > 0 ? (PIN_SK && sk.n < STREAK.at[PIN_SK - 1] ? STREAK.at[PIN_SK - 1] : sk.n) : 0;
-      if (l > shownSkL) { HM[SK_AT] = N[CLOCK]; callL = l; if (HUD_DOM) { callK++; for (let i = 0; i < 3; i++) { if (i === l - 1) callEls[i].dataset.k = callK & 1 ? 'a' : 'b'; else delete callEls[i].dataset.k; } N[DOM_AT] = performance.now(); } }
+      if (l > shownSkL && !NUKE_DEMO) { HM[SK_AT] = N[CLOCK]; callL = l; if (HUD_DOM) { callK++; for (let i = 0; i < 3; i++) { if (i === l - 1) callEls[i].dataset.k = callK & 1 ? 'a' : 'b'; else delete callEls[i].dataset.k; } N[DOM_AT] = performance.now(); } }
       shownSkL = l;
       if (show !== shownSk) { shownSk = show; if (HUD_DOM) { streakEl.textContent = show ? 'STREAK ' + String(show) : ''; N[DOM_AT] = performance.now(); } }
     }
@@ -944,6 +962,8 @@ export function createStage(root, o = {}) {
     else if (N[TITLE_A] > 0) { N[TITLE_A] = Math.max(0, N[TITLE_A] - dt / 250); view.title(N[TITLE_A]); }
     // THE WAVE: at every GEAR UP the new neon pair runs up the bridge while the sky crossfades (the same two seconds) — view.bridgeFlash
     view.bridgeFlash(state === 'run' && K.gearTick >= 0 ? (K.t - K.gearTick) / FADE_TICKS : -1);
+    revs();
+    if (NUKE_DEMO && state === 'run' && !lost) nukeDemo();
     if (!lost) { if (DM) { const b = DM.beat(); view.beat(b >= 0 ? (b / BEATS[lookNow === 'day' ? 'day' : 'night']) % 1 : -1); } view.frame(D); if (ghud) hudFrame(); }   // (P5B — THE LOST CONTEXT: nothing drawn until the rebuilt view is up)
     const w2 = performance.now();
     if (snd) snd.frame(D, K, R.course, lost ? null : view.district);

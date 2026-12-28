@@ -431,16 +431,14 @@ SND_KEPT = [
     ('corner-blip', 'sounds/sfx-corner-blip.mp3', 'A CORNER CLEARED', f'made for this game (synthesised) — {CC0}'),
 ]
 # U4's LOOPS: (out name, the pick in loops\, what it is, its level: ('loud' | 'phone', dB), its presence: a bell (Hz, q, dB) or None).
-# THE TWO ENGINES are matched through A PHONE's SPEAKER (engine-off arrived 4 dB thinner there: a bell in its mids + the level)
+# (U5: ONE engine loop, by the revs — the off loop + the surge went)
 SND_LOOPS = [
-    ('engine-on', 'engine-on_2', 'THE ENGINE on the throttle (a loop)', ('phone', -14.0), None),
-    ('engine-off', 'engine-off_2', 'THE ENGINE off the throttle (a loop)', ('phone', -14.0), (900, 0.8, 4.0)),
+    ('engine-on', 'engine-on_2', 'THE ENGINE (a loop)', ('phone', -14.0), None),
     ('scrape-loop', 'scrape-loop_1', 'THE SCRAPE (a loop)', ('loud', -14.5), None),
     ('siren-loop', 'siren-loop_1', 'THE COP CHASE — THE SIREN (a loop)', ('loud', -13.2), None),
 ]
 # U4's ONE-SHOTS: (out name, the pick, what it is, its `loud` in dB)
 SND_SHOTS = [
-    ('engine-surge', 'engine-surge_1', 'THE ENGINE pulling out of a corner', -11.0),
     ('engine-rev', 'engine-rev_1', "THE START's rev", -11.5),
     ('perfect-blast-1', 'perfect-blast_1', 'PERFECT — THE BLAST, take 1', -9.0),
     ('perfect-blast-5', 'perfect-blast_5', 'PERFECT — THE BLAST, take 5', -9.0),
@@ -597,7 +595,6 @@ def audio():
         return lambda a: to_loud(wrap_filt(a, 'peak', *bell) if bell else a, target, measure=measure)
     # (THE SCRAPE dips 3 dB as it wraps, more than anywhere inside it: heard every 2 s — its end laid over its start)
     for name, src, _, want, bell in SND_LOOPS: loop(name, f'{SND_V2}loops/{src}.wav', level(want, bell), 0.1 if name == 'scrape-loop' else 0.0)
-    assert abs(data['engine-on']['phone'] - data['engine-off']['phone']) <= 0.5, 'the two engines are matched through a phone'
 
     # U4 — THE ONE-SHOTS + THE ANNOUNCER: cut + level only, never another take. The head: from 6 ms before the sound starts (a pop's sound is
     # ON its flame) · the level: matched under the soft limiter · the tail: cut where it has fallen 45 dB under the peak, a short fade

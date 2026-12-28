@@ -3,16 +3,14 @@
 // loop PADDED either side: any window of that length is the seamless loop) ·
 // `loud` the K-weighted level of its loudest 100 ms (dB) · `phone` the same through a phone's speaker (nothing under ≈ 350 Hz) · `peak` (dB).
 export const SOUND_REV = 2;
-export const SOUND_KB = 687;
+export const SOUND_KB = 622;
 export const SOUND_DATA = Object.freeze({
   'screech-loop': Object.freeze({"s": 2.8193, "loud": -8.4, "phone": -8.4, "peak": -1.9, "loop": 2.419252, "at": 0.15}),
   'grip-chirp': Object.freeze({"s": 0.3968, "loud": -9.8, "phone": -9.8, "peak": -1.8}),
   'corner-blip': Object.freeze({"s": 0.26, "loud": -10.8, "phone": -10.9, "peak": -3.1}),
   'engine-on': Object.freeze({"s": 4.5829, "loud": -12.1, "phone": -14.0, "peak": -3.3, "loop": 4.182948, "at": 0.15}),
-  'engine-off': Object.freeze({"s": 4.4004, "loud": -11.4, "phone": -14.0, "peak": -1.8, "loop": 4.000431, "at": 0.15}),
   'scrape-loop': Object.freeze({"s": 2.3, "loud": -14.5, "phone": -14.8, "peak": -4.9, "loop": 1.9, "at": 0.15}),
   'siren-loop': Object.freeze({"s": 5.4, "loud": -13.2, "phone": -13.2, "peak": -7.8, "loop": 5.0, "at": 0.15}),
-  'engine-surge': Object.freeze({"s": 0.9949, "loud": -11.0, "phone": -12.6, "peak": -2.5}),
   'engine-rev': Object.freeze({"s": 1.4547, "loud": -11.5, "phone": -13.4, "peak": -2.0}),
   'perfect-blast-1': Object.freeze({"s": 0.9813, "loud": -9.0, "phone": -10.9, "peak": -2.4}),
   'perfect-blast-5': Object.freeze({"s": 1.0698, "loud": -9.0, "phone": -11.3, "peak": -1.0}),

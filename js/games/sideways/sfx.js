@@ -1,11 +1,11 @@
 // SIDEWAYS — THE SOUND (docs/sideways.md "THE SOUND"; the table, the mix + every small rule: sounds.js; the files: assets/sideways/audio/ +
 // CREDITS.md, JAYWALK's new-best, OVERCLOCK's bell). The site's sound-engine pattern (docs/audio.md — FREEFALL's player): every
 // sound a buffer source → its voice's gain → A SOFT LIMITER → the console's SFX bus (the Effects slider, THE ONE MUTE and THE CUT
-// apply there). Hung on THE EVENTS (fx.js's bus) + the drawn car's own frame (THE ENGINE's throttle, the crackle, the announcer).
+// apply there). Hung on THE EVENTS (fx.js's bus) + the drawn car's own frame (THE ENGINE by its revs, the crackle, the announcer).
 //   DECODED BEFORE THE FIRST DRIVE   THE FIRST SET: the bytes are fetched as the page opens and decoded AT ONCE through an OfflineAudioContext (a
 //                 decode needs no tap — only a sound does; a buffer belongs to no context): nothing of it is fetched or decoded in a run. THE
 //                 SECOND SET follows behind the title. (A browser without one decodes at the first tap, the shared way.)
-//   THE LOOPS     the engine's two, the drift screech, the scrape: ONE source each for a whole run, their gain + pitch set from the frame
+//   THE LOOPS     the engine's, the drift screech, the scrape: ONE source each for a whole run, their gain + pitch set from the frame
 //                 (a change only — never a call a frame). A loop's file is PADDED (sound-data.js): the loop window is seamless
 //                 whatever the browser's MP3 decoder does with the lead-in.
 //   ZERO GARBAGE  a one-shot makes ONE thing — its buffer source (a source plays once: the platform's own rule); its voice is one of
@@ -13,7 +13,7 @@
 // AUDIO IS POLISH: locked, muted, no audio at all, a missing file — nothing plays, nothing throws; the game never asks it anything.
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadIn, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
-import { SOUNDS, LOOPS, VOICES, LEVEL, MIX, DUCK, LIMITER, TRIM, GAS, GAS_IN, GAS_OUT, GAS_ON, gasNew, gasReset, gasStep, gasRate, gearRate, gasOn, gasOff, SURGE, surges, DIP, gearDip, SCREECH, slideOf, chirps, popsIn, popOut, CRACKLE, crackles, BLASTS, bigStreak,
+import { SOUNDS, LOOPS, VOICES, LEVEL, MIX, DUCK, LIMITER, TRIM, ENGINE, engNew, engReset, engStep, SLIDE_IN, SLIDE_OUT, slideNew, slideStep, DIP, gearDip, SCREECH, slideOf, chirps, POP_OF, CRACKLE, crackles, BLASTS, bigStreak,
   CRASH_SND, SHIMMER, HEARD, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic, sirenDb, SAY, sayNew, sayReset, sayAsk, sayDrop, sayNext, gainOf, LATE, STORM_SND, lateGain, ECHO } from './sounds.js';
 import { DST } from './districts.js';
 import { SOUND_REV } from './sound-data.js';
@@ -148,11 +148,11 @@ function lateStart(id, rate, vol, delay, t0) {
 /** play one sound: id, rate, level, delay (s) */
 export const play = (id, rate = 1, vol = 1, delay = 0) => start(id, rate, vol, delay, false);
 
-// ---- THE LOOPS: ONE source each for a whole run (made at its start, let go at the crash); gains + pitches set from the frame. THE ENGINE is two
-// of them behind ONE shared gain (made once a context): it carries the dips, `?enginevol=` and THE TUNNEL ECHO's send — for the surge + the rev too
+// ---- THE LOOPS: ONE source each for a whole run (made at its start, let go at the crash); gains + pitches set from the frame. THE ENGINE's
+// stands behind a gain of its own (made once a context): it carries the dips, `?enginevol=` and THE TUNNEL ECHO's send — for the start's rev too
 const loops = { on: false, ctx: null, src: LOOPS.map(() => null), g: LOOPS.map(() => null), bed: null, stopAt: 0 };
 const eng = { ctx: null, bus: null, src: null, g: null };
-const L_ON = 0, L_OFF = 1, L_SCR = 2, L_RAIL = 3;
+const L_ON = 0, L_SCR = 1, L_RAIL = 2;
 function engBus(ctx) {
   if (eng.ctx === ctx) return eng.bus;
   const g = ctx.createGain(), es = echoOf(ctx);
@@ -160,15 +160,15 @@ function engBus(ctx) {
   eng.ctx = ctx; eng.bus = g; eng.src = null; eng.g = null;
   return g;
 }
-/** THE SURGE · THE REV: the engine's own one-shots — one at a time, never one of the ten voices */
-function engShot(id, rate, vol) {
-  const buf = bufs.get(id), ctx = loops.ctx;
+/** THE START's REV: the engine's own one-shot, never one of the ten voices */
+function engRev(vol) {
+  const buf = bufs.get('engine-rev'), ctx = loops.ctx;
   if (!loops.on || !buf) return false;
   try {
     engCut(0.03);
     const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
-    src.buffer = buf; src.playbackRate.value = rate; g.gain.value = vol; src.connect(g); g.connect(engBus(ctx)); src.start(t, leadIn(buf));
-    eng.src = src; eng.g = g; noted(id, rate, vol, t, performance.now());
+    src.buffer = buf; g.gain.value = vol; src.connect(g); g.connect(engBus(ctx)); src.start(t, leadIn(buf));
+    eng.src = src; eng.g = g; noted('engine-rev', 1, vol, t, performance.now());
     return true;
   } catch { return false; }
 }
@@ -187,7 +187,7 @@ function startLoops() {
     for (let i = 0; i < LOOPS.length; i++) {
       const src = ctx.createBufferSource(), g = ctx.createGain(), d = BY[LOOPS[i]].data;
       src.buffer = bufs.get(LOOPS[i]); src.loop = true; src.loopStart = d.at; src.loopEnd = d.at + d.loop;
-      g.gain.value = 0; src.connect(g); g.connect(i <= L_OFF ? eb : dst); src.start(0, d.at);
+      g.gain.value = 0; src.connect(g); g.connect(i === L_ON ? eb : dst); src.start(0, d.at);
       loops.src[i] = src; loops.g[i] = g;
     }
     loops.ctx = ctx; loops.on = true;
@@ -197,7 +197,7 @@ function startLoops() {
   } catch { loops.on = false; return false; }
 }
 /** the loops stop: a short ramp (never a click), then the sources */
-function stopLoops(fade = GAS.cut) {
+function stopLoops(fade = ENGINE.cut) {
   if (!loops.on) return;
   loops.on = false; loops.stopAt = performance.now() + 120;
   engCut(fade);
@@ -275,8 +275,8 @@ function echoOf(ctx) {
 }
 
 // (typed records: a frame + a handler make nothing) S — the numbers · I — the counts · M — the music's ducks: [level, until (ms)] each
-const T = 0, G_ON = 1, R_ON = 2, G_OFF = 3, R_OFF = 4, G_BUS = 5, G_SCR = 6, R_SCR = 7, G_RAIL = 8, LIFT = 9, SLID = 10, PEAK = 11, CHIRPED = 12, HORNED = 13, HIT = 14, LEASE = 15, SWEEP = 16, GEARED = 17, SHOT = 18, SAID = 19, POPPED = 20, SURGED = 21, CRACKED = 22, OUT = 23, JUDGED = 24, MUSIC = 25, NS = 26;
-const CORNERS = 0, STEP = 1, RUN = 2, SLIDING = 3, RAILING = 4, SKL = 5, SK = 6, PF = 7, PJ = 8, PFQ = 9, NUKE = 10, SLIDES = 11, BLAST = 12, HISS = 13, CLEAN = 14, THUNDERS = 15, STRUCK = 16, REV = 17, NI = 18;
+const T = 0, G_ON = 1, R_ON = 2, G_BUS = 3, G_SCR = 4, R_SCR = 5, G_RAIL = 6, LIFT = 7, SLID = 8, PEAK = 9, CHIRPED = 10, HORNED = 11, HIT = 12, LEASE = 13, SWEEP = 14, GEARED = 15, SHOT = 16, SAID = 17, BLASTED = 18, CRACKED = 19, OUT = 20, JUDGED = 21, MUSIC = 22, NS = 23;
+const CORNERS = 0, STEP = 1, RUN = 2, SLIDING = 3, RAILING = 4, SKL = 5, SK = 6, PF = 7, PJ = 8, PFQ = 9, NUKE = 10, BLAST = 11, HISS = 12, CLEAN = 13, THUNDERS = 14, STRUCK = 15, REV = 16, NI = 17;
 const M_GEAR = 0, M_CRASH = 1, M_STORM = 2, M_SAY = 3;
 let drives = 0;   // (this page's: the first start's rev is whole, PLAY AGAIN's half as loud)
 
@@ -287,12 +287,12 @@ let drives = 0;   // (this page's: the first start's rev is whole, PLAY AGAIN's 
  *   music   { duck(level, seconds), level(), tone?(hz, seconds) } — the shared music's hands (+ its low-pass: HOT STREAK's sweep); or null
  */
 export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVol = 1, bestNow = null, rnd = Math.random } = {}) {
-  const S = new Float64Array(NS), I = new Int32Array(NI), M = new Float64Array(8), G = gasNew(), Q = sayNew();
+  const S = new Float64Array(NS), I = new Int32Array(NI), M = new Float64Array(8), E = engNew(), L = slideNew(), Q = sayNew();
   const last = new Float64Array(HEARD.length).fill(-1), heard = new Uint32Array(HEARD.length), H = Object.fromEntries(HEARD.map((n, i) => [n, i]));
   const NEVER = -1e9;
   function fresh() {
-    S.fill(0); S[SURGED] = S[CRACKED] = S[POPPED] = S[HORNED] = S[HIT] = S[OUT] = S[JUDGED] = S[GEARED] = S[SHOT] = NEVER; S[MUSIC] = 1;
-    I[STEP] = I[SLIDING] = I[RAILING] = I[SKL] = I[SK] = I[PFQ] = I[NUKE] = I[SLIDES] = I[HISS] = 0; siren.owed = false;
+    S.fill(0); S[CHIRPED] = S[BLASTED] = S[CRACKED] = S[HORNED] = S[HIT] = S[OUT] = S[JUDGED] = S[GEARED] = S[SHOT] = NEVER; S[MUSIC] = 1;
+    I[STEP] = I[SLIDING] = I[RAILING] = I[SKL] = I[SK] = I[PFQ] = I[NUKE] = I[HISS] = 0; L.fill(0); siren.owed = false;
   }
   fresh();
   const note = i => { last[i] = S[T]; heard[i]++; };
@@ -302,6 +302,10 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
   const at = (id, k = 1, vary = 0, delay = 0) => start(id, vary ? 1 - vary / 2 + vary * rnd() : 1, LV[id] * k, delay, false);
   /** … one of the order's 4 and 5: the engine dips a moment under it */
   const over = (id, k, vary, delay) => { S[SHOT] = S[T]; return at(id, k, vary, delay); };
+  /** a blast sounds (PERFECT's, NUCLEAR's, GEAR UP's): a chirp still ringing goes, and none for a moment */
+  const blast = t => { S[BLASTED] = t; cut('chirp'); };
+  /** NUCLEAR's jets shoot out (a near miss, a clean landing): the big pop with them */
+  const jets = () => { if (I[SKL] >= 3) at('pop-big', 1, MIX.popRate); };
   const hush = () => { for (let i = 0; i < SAY.ids.length; i++) cut(SAY.ids[i]); S[SAID] = 0; M[M_SAY * 2 + 1] = 0; };
   const sweep = (hz, s) => { if (music && music.tone) { try { music.tone(hz, s); } catch { /* polish */ } } };
   const offs = [];
@@ -310,14 +314,15 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
     on('popups', () => at('pop-ups'));
     on('slide', p => {
       if (p.on) { I[SLIDING] = 1; S[SLID] = S[T]; S[PEAK] = 0; }
-      else { I[SLIDING] = 0; if (chirps(S[T] - S[SLID], S[PEAK], S[T] - S[CHIRPED])) { S[CHIRPED] = S[T]; at('chirp', 0.7 + 0.3 * S[PEAK], 0.12); } }
+      else { I[SLIDING] = 0; if (chirps(S[T] - S[SLID], S[PEAK], S[T] - S[CHIRPED], S[T] - S[BLASTED])) { S[CHIRPED] = S[T]; at('chirp', 0.7 + 0.3 * S[PEAK], 0.12); } }
     });
-    // ONE SOUND A BURST: a release's first flame (its later flames, a streak's rhythm: look only). PERFECT's + GEAR UP's bursts have their own
-    on('pop', p => { if (!p.beat && p.i === 0 && p.cls < 3) at(popOut(p.hold, p.peak), 1, MIX.popRate); });
+    // ONE SOUND A BURST: a release's first flame (its later flames, a streak's rhythm: look only), and THE FIRE says which (`snd`: 0 none — then no flame
+    // either). PERFECT's + GEAR UP's bursts have their own
+    on('pop', p => { if (p.snd > 0 && !p.beat && p.i === 0 && p.cls < 3) at(POP_OF[p.snd], 1, MIX.popRate); });
     on('scrape', p => { I[RAILING] = p.on ? 1 : 0; });
     on('perfect', () => { I[PFQ] = 1; });           // (the frame plays it: NUCLEAR reached by it has its own bang)
     on('gear', p => {
-      I[STEP] = 0; S[LIFT] = 1; S[GEARED] = S[T];
+      I[STEP] = 0; S[LIFT] = 1; S[GEARED] = S[T]; blast(S[T]);
       at('gear-up', gearGain); if (p.big) at('double-bang', gearGain); else at('pop-big', gearGain * db(MIX.gearPop));
       duck(M_GEAR, DUCK.gear);
     });
@@ -330,11 +335,12 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
       over('near-miss', 1, 0.06);
       const horn = nearHorn(p.kind, S[T] - S[HORNED]);
       if (horn) { S[HORNED] = S[T]; at(horn, 1, NEAR_HORN.rateVar, NEAR_HORN.delay); }
+      jets();
     });
     // HIT A CAR: the crunch (THE crash's own event follows in the same frame — its clang + glass go softer under it)
     on('hit', () => { S[HIT] = S[T]; at('car-crash'); });
     on('crash', p => {
-      stopLoops(GAS.cut); I[RAILING] = 0; awake(false); cut('crackle'); hush(); sayDrop(Q);
+      stopLoops(ENGINE.cut); I[RAILING] = 0; awake(false); cut('crackle'); hush(); sayDrop(Q);
       sirenOff(MIX.sirenOut, p && p.cop ? MIX.sirenBust : 0);   // (BUSTED: he wails a moment over the crash)
       duck(M_CRASH, DUCK.crash);
       if (p && p.cop) sayAsk(Q, SAY.busted, S[T] + SAY.bust);
@@ -344,16 +350,17 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
     });
     on('fall', () => at('fall'));
     on('splash', () => at('splash'));
-    // HOT STREAK: a level REACHED = streak-up; NUCLEAR = its own bang in place of that PERFECT's (the frame) · LOST = flame-out · SNUFFED = the same, softer
+    // HOT STREAK: a level REACHED = streak-up; NUCLEAR = its own bang in place of that PERFECT's (the frame; `demo`: the test page plays it again and
+    // again — the announcer too) · LOST = flame-out · SNUFFED = the same, softer
     on('streak', p => {
       I[SKL] = p.level;
       if (p.how === 1) {
-        if (p.level >= 3) I[NUKE] = 1; else at('streak-up');
+        if (p.level >= 3) { I[NUKE] = 1; if (p.demo) Q[6 + SAY.nuclear] = 0; } else at('streak-up');
         if (p.level >= 2) { sweep(STREAK_SND.hz, STREAK_SND.in); S[SWEEP] = S[T] > 0 ? S[T] : 1e-6; }
       } else if (p.how === 2) at('flame-out'); else if (p.was > 0) at('flame-out', db(MIX.snuff));
     });
     on('jump', () => at('jump', 1, 0.04));
-    on('land', () => at('landing'));
+    on('land', () => { at('landing'); jets(); });
     // THE COP CHASE: the whoop, THE SIREN under its tail · ESCAPED = it fades behind you, by THE WRECK = it CUTS at his hit
     on('chase', () => { over('whoop'); siren.owed = !sirenOn(MIX.sirenDelay); });   // (OWED: the second set is still on its way · a locked phone, a rebuilt context cut it mid-chase: the frame starts it)
     on('escape', p => { if (p && p.wreck) sirenOff(0.05, MIX.wreckCut); else sirenOff(MIX.sirenOut); });
@@ -384,25 +391,26 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
   function bangs(K, t) {
     if (K.pj !== I[PJ]) { S[JUDGED] = t; I[CLEAN] = K.pf === I[PF] ? 1 : 0; I[PJ] = K.pj; I[PF] = K.pf; }
     if (I[PFQ] || I[NUKE]) {
-      cut('crackle'); I[HISS] = 0;
+      // (a release's pop still ringing goes with the crackle — never GEAR UP's own, which sounds beside it)
+      cut('crackle'); I[HISS] = 0; blast(t); cut('pop-small'); if (t - S[GEARED] > 0.5) cut('pop-big');
       if (I[NUKE]) { at('nuke-ignite'); sayAsk(Q, SAY.nuclear, t + SAY.nuke); } else { at(BLASTS[I[BLAST] % BLASTS.length], 1, MIX.blastRate); I[BLAST]++; }
       if (I[PFQ]) for (let i = 0; i < SHIMMER.length; i++) start('blip', SHIMMER[i][0], LV.blip * db(MIX.shimmer) * SHIMMER[i][1], SHIMMER[i][2], false);
       I[PFQ] = I[NUKE] = 0;
     }
     if (I[HISS]) {
       if (t - S[OUT] > CRACKLE.late) I[HISS] = 0;
-      else if (S[JUDGED] >= S[OUT] - CRACKLE.late) { I[HISS] = 0; if (I[CLEAN] && crackles(G[8], S[JUDGED] - S[OUT], t - S[CRACKED])) { S[CRACKED] = t; note(H.crackle); at('crackle', 1, 0.06); } }
+      else if (S[JUDGED] >= S[OUT] - CRACKLE.late) { I[HISS] = 0; if (I[CLEAN] && crackles(L[3], S[JUDGED] - S[OUT], t - S[CRACKED])) { S[CRACKED] = t; note(H.crackle); at('crackle', 1, 0.06); } }
     }
   }
   return {
     /**
      * ONE FRAME (after the picture): d = the drawn car (the view's DRAWN record), K = the engine's car, C = the course, X = the view's weather.
-     * THE ENGINE's throttle, the loops' pitch + level, a corner cleared, the bangs, the announcer, the music's level.
+     * THE ENGINE by its revs, the loops' pitch + level, a corner cleared, the bangs, the announcer, the music's level.
      */
     frame(d, K, C, X = null) {
       const run = d[DRAWN.run], now = performance.now(), t = d[DRAWN.t];
       if (run === 1 && I[RUN] !== 1) {
-        fresh(); hush(); sayReset(Q, t); gasReset(G, t); I[CORNERS] = K.corners; I[PF] = K.pf; I[PJ] = K.pj; I[REV] = 1;
+        fresh(); hush(); sayReset(Q, t); engReset(E, t); I[CORNERS] = K.corners; I[PF] = K.pf; I[PJ] = K.pj; I[REV] = 1;
       }
       S[T] = t;
       if (X) weather(X, run);
@@ -411,26 +419,24 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
         if (now - S[LEASE] > 1000) { S[LEASE] = now; awake(true); }
         const slip = d[DRAWN.h] - d[DRAWN.v], spd = d[DRAWN.spd], k = slideOf(slip);
         if (I[SLIDING] === 1 && k > S[PEAK]) S[PEAK] = k;
-        if (S[LIFT] > 0) { S[LIFT] -= d[DRAWN.dt] / GAS.liftS; if (S[LIFT] < 0) S[LIFT] = 0; }
-        const ev = gasStep(G, d[DRAWN.held] > 0.5 ? 1 : 0, slip, d[DRAWN.tick], t);
-        if (ev & GAS_IN) { engCut(SURGE.cut); I[SLIDES]++; if (popsIn(I[SLIDES], t - S[POPPED])) { S[POPPED] = t; at('pop-small', 1, MIX.popRate); } }
-        if (ev & GAS_OUT) { S[OUT] = t; I[HISS] = 1; }
+        if (S[LIFT] > 0) { S[LIFT] -= d[DRAWN.dt] / ENGINE.liftS; if (S[LIFT] < 0) S[LIFT] = 0; }
+        I[SKL] = d[DRAWN.skl];
+        const ev = slideStep(L, d[DRAWN.held] > 0.5 ? 1 : 0, slip, d[DRAWN.tick]);
+        if (ev === SLIDE_IN) engCut(ENGINE.revCut); else if (ev === SLIDE_OUT) { S[OUT] = t; I[HISS] = 1; }
+        engStep(E, d[DRAWN.rev], spd, S[LIFT], t, rnd);
         if (!loops.on && startLoops()) {
-          S[G_ON] = S[G_OFF] = S[G_SCR] = S[G_RAIL] = 0; S[R_ON] = S[R_OFF] = S[R_SCR] = S[G_BUS] = 0;
-          if (I[REV] && t - Q[5] < 1) { I[REV] = 0; engShot('engine-rev', 1, LV['engine-rev'] * (drives++ ? db(MIX.revAgain) : 1)); }
+          S[G_ON] = S[G_SCR] = S[G_RAIL] = S[R_ON] = S[R_SCR] = S[G_BUS] = 0;
+          if (I[REV] && t - Q[5] < 1) { I[REV] = 0; engRev(LV['engine-rev'] * (drives++ ? db(MIX.revAgain) : 1)); }
         }
         if (loops.on) {
-          const ctx = loops.ctx, g = loops.g, first = S[G_ON] === 0 && S[G_OFF] === 0, rate = gasRate(G, t) * gearRate(spd, S[LIFT]), dip = Math.min(gearDip(t - S[GEARED]), t - S[SHOT] < DIP.shotS || t < S[SAID] ? DIP.shot : 1);
-          ease(g[L_ON].gain, G_ON, LV['engine-on'] * gasOn(G, t), 0.003, first ? GAS.fadeIn / 3 : 0.015, ctx);
-          ease(g[L_OFF].gain, G_OFF, LV['engine-off'] * gasOff(G), 0.003, 0.015, ctx);
-          ease(loops.src[L_ON].playbackRate, R_ON, rate, 0.003, 0.02, ctx);
-          ease(loops.src[L_OFF].playbackRate, R_OFF, rate, 0.003, 0.02, ctx);
+          const ctx = loops.ctx, g = loops.g, first = S[G_ON] === 0, dip = Math.min(gearDip(t - S[GEARED]), t - S[SHOT] < DIP.shotS || t < S[SAID] ? DIP.shot : 1);
+          ease(g[L_ON].gain, G_ON, LV['engine-on'] * E[1], 0.003, first ? ENGINE.fadeIn / 3 : 0.015, ctx);
+          ease(loops.src[L_ON].playbackRate, R_ON, E[0], 0.0015, 0.015, ctx);
           ease(eng.bus.gain, G_BUS, engineVol * dip, 0.004, dip * engineVol < S[G_BUS] ? 0.02 : 0.08, ctx);
           const sg = LV.screech * k * k, cg = I[RAILING] === 1 ? LV.scrape : 0;
           ease(g[L_SCR].gain, G_SCR, sg, 0.004, sg > S[G_SCR] ? SCREECH.up : SCREECH.down, ctx);
           ease(loops.src[L_SCR].playbackRate, R_SCR, SCREECH.r0 + (SCREECH.r1 - SCREECH.r0) * k, 0.006, 0.08, ctx);
           ease(g[L_RAIL].gain, G_RAIL, cg, 0.001, cg > S[G_RAIL] ? 0.012 : CRASH_SND.scrapeOut / 3, ctx);
-          if ((ev & GAS_ON) && surges(G[8], t - S[SURGED])) { S[SURGED] = t; note(H.surge); engShot('engine-surge', gearRate(spd, 0) * SURGE.rate, LV['engine-surge']); }
         }
         if (siren.owed && (d[DRAWN.ch] !== 1 || sirenOn(0))) siren.owed = false;
         // THE SIREN louder as he closes (a change only)
@@ -440,7 +446,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
         bangs(K, t);
         const sk = d[DRAWN.sk] | 0;
         if (sk !== I[SK]) { if (sk > I[SK] && bigStreak(sk)) at('explosion', 1, 0.04, 0.12); I[SK] = sk; }
-      } else if (I[RUN] === 1) { if (loops.on) stopLoops(GAS.cut); if (run !== 2) { sirenOff(0.15); hush(); } awake(false); I[SKL] = 0; I[PFQ] = I[NUKE] = 0; sayDrop(Q); }
+      } else if (I[RUN] === 1) { if (loops.on) stopLoops(ENGINE.cut); if (run !== 2) { sirenOff(0.15); hush(); } awake(false); I[SKL] = 0; I[PFQ] = I[NUKE] = 0; sayDrop(Q); }
       I[RUN] = run;
       // THE ANNOUNCER: one line at a time; the music and the engine under it
       const line = sayNext(Q, t);
@@ -470,7 +476,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
     state() {
       return { ready: ready(), ready2: ready2(), decoded: bufs.size, of: SOUNDS.length, decodes, decodedAt, unlocked: (() => { try { return isUnlocked(); } catch { return false; } })(), loops: loops.on,
         rain: rain.on ? rain.lvl : 0, rains: rain.starts, thunders: I[STRUCK], echo: echo.lvl, late: lateAsked,
-        engine: [Math.hypot(S[G_ON], S[G_OFF]), S[R_ON]], gas: G[0], mix: G[9], bus: S[G_BUS], screech: [S[G_SCR], S[R_SCR]], scrape: S[G_RAIL], music: S[MUSIC], siren: siren.on ? siren.lvl : 0, sirens: siren.starts, lates: lateN, sounding: slots.filter(v => v.on).length,
+        engine: [S[G_ON], S[R_ON]], creep: E[5], slide: L[3], bus: S[G_BUS], screech: [S[G_SCR], S[R_SCR]], scrape: S[G_RAIL], music: S[MUSIC], siren: siren.on ? siren.lvl : 0, sirens: siren.starts, lates: lateN, sounding: slots.filter(v => v.on).length,
         last: Object.fromEntries(HEARD.map((n, i) => [n, last[i]])), heard: Object.fromEntries(HEARD.map((n, i) => [n, heard[i]])) };
     },
   };

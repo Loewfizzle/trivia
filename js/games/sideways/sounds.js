@@ -1,5 +1,5 @@
-// SIDEWAYS — THE SOUNDS' TABLE + THE MIX + THE SMALL RULES (U4 — docs/sideways.md "THE SOUND"). PURE: no audio, no DOM, no clock — the list
-// of sounds, ONE table of levels, THE ENGINE's own throttle, which pop a burst plays, the crackle's rule, THE ANNOUNCER's order. The player
+// SIDEWAYS — THE SOUNDS' TABLE + THE MIX + THE SMALL RULES (U4, U5 — docs/sideways.md "THE SOUND"). PURE: no audio, no DOM, no clock — the list
+// of sounds, ONE table of levels, THE ENGINE's pitch + level by its revs (fx.js#revStep), the crackle's rule, THE ANNOUNCER's order. The player
 // is sfx.js. A VIEW's file: the engine, the replay and the hash never hear it — the game works silent.
 import { SOUND_DATA } from './sound-data.js';
 import { DISTRICT_SOUND } from './district-data.js';
@@ -9,9 +9,8 @@ import { DISTRICT_SOUND } from './district-data.js';
  *  its SET: 1 = the first drive waits for it · 2 = fetched right after, never waited for */
 const snd = (id, pri, set, dir = 'sw', file = id) => Object.freeze({ id, dir, file, pri, set, data: SOUND_DATA[file] || null });
 export const SOUNDS = Object.freeze([
-  snd('engine-on', 0, 1), snd('engine-off', 0, 1), snd('screech', 0, 1, 'sw', 'screech-loop'), snd('scrape', 0, 1, 'sw', 'scrape-loop'),
-  snd('engine-surge', 0, 1), snd('engine-rev', 0, 1),
-  snd('chirp', 2, 1, 'sw', 'grip-chirp'), snd('blip', 1, 1, 'sw', 'corner-blip'),
+  snd('engine-on', 0, 1), snd('screech', 0, 1, 'sw', 'screech-loop'), snd('scrape', 0, 1, 'sw', 'scrape-loop'),
+  snd('engine-rev', 0, 1), snd('chirp', 2, 1, 'sw', 'grip-chirp'), snd('blip', 1, 1, 'sw', 'corner-blip'),
   snd('pop-small', 2, 1), snd('pop-big', 3, 1), snd('crackle', 2, 1),
   snd('perfect-blast-1', 5, 1), snd('perfect-blast-5', 5, 1), snd('perfect-blast-3', 5, 1), snd('gear-up', 4, 1),
   snd('car-crash', 5, 1), snd('barrier-hit', 5, 1), snd('glass', 4, 1),
@@ -25,7 +24,7 @@ export const SOUNDS = Object.freeze([
 ]);
 export const SOUND_IDS = Object.freeze(SOUNDS.map(s => s.id));
 /** the loops of a whole run (a source each — never one a play) */
-export const LOOPS = Object.freeze(['engine-on', 'engine-off', 'screech', 'scrape']);
+export const LOOPS = Object.freeze(['engine-on', 'screech', 'scrape']);
 export const VOICES = 10;
 const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x), gain = dB => Math.pow(10, dB / 20);
 
@@ -42,8 +41,8 @@ export const LEVEL = Object.freeze({
   whoop: -11.1, 'air-brake': -10.1, landing: -9, 'cop-wreck': -9.5, jump: -12.5, fall: -13, splash: -12, 'streak-up': -12,
   gem: -13.2, 'near-miss': -14.1, 'horn-car': -14.9, 'horn-truck': -14.9,
   'pop-small': -14.4, 'pop-big': -15, crackle: -15, 'pop-ups': -15.5, 'flame-out': -17,
-  'engine-on': -16.5, 'engine-off': -20, 'engine-surge': -15.6, 'engine-rev': -16,   // (≈ 5 dB over the engine before U4: −22.5 at its loudest)
-  scrape: -18.5, screech: -21.5, chirp: -21, blip: -25.5,
+  'engine-on': -16.5, 'engine-rev': -16,   // (at full pull; `quiet` dB softer at the bottom of its revs. ≈ 5 dB over the engine before U4: −22.5 at its loudest)
+  scrape: -18.5, screech: -24.5, chirp: -21, blip: -25.5,   // (U5: the screech 3 dB softer — the engine sings through a slide now)
 });
 /** a sound's gain at its level — `db` over it */
 export const gainOf = (id, db = 0) => { const s = SOUNDS.find(x => x.id === id); return s && s.data && LEVEL[id] != null ? gain(LEVEL[id] + db - s.data.phone) : gain(db); };
@@ -59,7 +58,8 @@ export const MIX = Object.freeze({
   // THE SIREN: far … on your bumper (dB) · in / out / over the crash / under the whoop's tail (s) · the cut at the cop's own hit (s)
   siren: Object.freeze([-21, -11.2]), sirenIn: 0.35, sirenOut: 0.8, sirenBust: 0.6, sirenDelay: 0.45, wreckCut: 0.24,
   // THE MUSIC: under the car while it drives (a share of the listener's own level); lifted ON FIRE + NUCLEAR; lower while a cop chases
-  music: 0.72, musicFire: 0.84, musicNuke: 0.94, musicChase: 0.55, duckIn: 0.12, duckOut: 0.9,
+  // (U5: more of it. TRAP: js/audio/music.js caps a level at 1 — NUCLEAR has all there is)
+  music: 0.9, musicFire: 0.95, musicNuke: 1, musicChase: 0.75, duckIn: 0.12, duckOut: 0.9,
 });
 /** THE MUSIC's DUCKS — [the level, seconds]; the DEEPEST one wins, they never multiply. `say`: as long as the line (its seconds: sfx.js), back over `sayOut` */
 export const DUCK = Object.freeze({ gear: Object.freeze([0.34, 0.6]), crash: Object.freeze([0.3, 2.3]), storm: Object.freeze([0.6, 1.4]), say: 0.33, sayOut: 0.6 });
@@ -78,56 +78,50 @@ export const TRIM = 1;
 export const MUSIC = Object.freeze({ day: 'mood:day', night: 'mood:late', fallback: 'menu' });
 export const musicFor = look => [look === 'day' ? MUSIC.day : MUSIC.night, MUSIC.fallback];
 
-// ---- THE ENGINE (U4): two loops, ON and OFF the gas, by A THROTTLE OF ITS OWN — for the sound only: the car's speed is constant inside a
-// gear, the rules + the replay never see it. A REAL SLIDE (`slip` rad to one side for `ticks` ticks under the thumb — the drift ribbon's
-// rule, fx.js#BACKFIRE: quick left-right taps keep the engine on) takes the gas off: the pitch falls to `low` in `drop` s, the mix to the off
-// loop in `offS` s. OUT = the tick the thumb lets go; the gas comes `wait` s later unless a new hold has started (in S-bends it stays off):
-// the mix back in `onS` s, the pitch climbs `from` → `to` over `climb` s, then holds with a slow small waver. A gear lifts the whole range
-// a little (`gears`), its first moment a little more (`lift`, fading over `liftS`)
-export const GAS = Object.freeze({ slip: 0.14, ticks: 8, low: 0.75, drop: 0.12, offS: 0.1, wait: 0.25, onS: 0.2, from: 0.85, to: 1.2, climb: 1.2, waver: 0.01, waverHz: 0.31,
-  gears: Object.freeze([0.96, 1.08]), v0: 24, v1: 32.6, lift: 0.05, liftS: 0.55, climbDb: -2.5, fadeIn: 0.25, cut: 0.02 });
-/** gasStep's answers */
-export const GAS_IN = 1, GAS_OUT = 2, GAS_ON = 4;
-/** the throttle's record: [0] on the gas · [1] since (s) · [2] the pitch it dropped from · [3] the side of the slide being timed · [4] since which
- *  tick · [5] held · [6] the thumb let go at (−1: not waiting) · [7] the tick the slide began · [8] the last slide's ticks · [9] the mix 0 off … 1 on · [10] t · [11] this slide is a real one already */
-export const gasNew = () => new Float64Array(12);
-export function gasReset(G, t) { G.fill(0); G[0] = 1; G[1] = t; G[2] = GAS.from; G[6] = -1; G[9] = 1; G[10] = t; }
-/** ONE FRAME: held 0 / 1 · slip (rad) · the engine's tick · t the picture's clock (s) → GAS_IN a real slide began | GAS_OUT the thumb let go after it | GAS_ON the gas is back */
-export function gasStep(G, held, slip, tick, t) {
-  const a = slip < 0 ? -slip : slip, side = slip < 0 ? -1 : 1, dt = t > G[10] ? t - G[10] : 0;
-  let ev = 0;
-  if (!held || a < GAS.slip) G[3] = 0;
-  else if (side !== G[3]) { G[3] = side; G[4] = tick; G[11] = 0; }
-  else if (G[11] === 0 && tick - G[4] >= GAS.ticks) {
-    G[11] = 1; G[7] = G[4]; ev = GAS_IN;
-    if (G[0] === 1) { G[2] = gasRate(G, t); G[0] = 0; G[1] = t; }
-  }
-  if (held) G[6] = -1;
-  else if (G[0] === 0) {
-    if (G[5] === 1) { G[6] = t; G[8] = tick - G[7]; ev |= GAS_OUT; }
-    if (G[6] >= 0 && t - G[6] >= GAS.wait) { G[0] = 1; G[1] = t; G[6] = -1; ev |= GAS_ON; }
-  }
-  G[5] = held ? 1 : 0;
-  G[9] = clamp01(G[9] + (G[0] === 1 ? dt / GAS.onS : -dt / GAS.offS)); G[10] = t;
-  return ev;
-}
-/** how far the climb is, 0 … 1 (fast at first, easing into the top) */
-const climbed = (G, t) => { const u = clamp01((t - G[1]) / GAS.climb); return u * (2 - u); };
-/** the throttle's pitch, before the gear's */
-export function gasRate(G, t) {
-  if (G[0] === 0) return G[2] + (GAS.low - G[2]) * clamp01((t - G[1]) / GAS.drop);
-  const over = t - G[1] - GAS.climb;
-  return GAS.from + (GAS.to - GAS.from) * climbed(G, t) + (over > 0 ? GAS.waver * Math.sin(over * 2 * Math.PI * GAS.waverHz) : 0);
-}
+// ---- THE ENGINE (U5): ONE loop, on all the time, by THE REVS (fx.js#revStep, 0 the bottom … 1 the top — the drawn record's `rev`, the jets' length
+// too): down as a slide starts, up all through it, a breath at the release, then it pulls. Never the car's speed (constant inside a gear: a pitch
+// that follows it sits on one note), never the rules or the replay. The pitch = (`lo` + `span` × rev) × the gear's part (`gears`: the table's first
+// stage … its last · its first moment a little more: `lift`, fading over `liftS`) · the level `quiet` dB softer at the bottom · a tiny FLUTTER (a new
+// place every `every` s, eased over `ease` s) so no note ever stands still · THE CREEP on a long straight: from the top (`top`) `creep` more over
+// `creepS` s, gone over `creepOut` s as the next slide starts. No fake gear shift
+export const ENGINE = Object.freeze({ lo: 0.72, span: 0.44, quiet: -5, flutter: 0.006, every: 0.05, ease: 0.05, top: 0.985, creep: 0.04, creepS: 3, creepOut: 0.12,
+  gears: Object.freeze([0.96, 1.08]), v0: 24, v1: 32.6, lift: 0.05, liftS: 0.55, fadeIn: 0.25, cut: 0.02, revCut: 0.06 });
 /** the gear's part: the table's first stage … its last · `lift` 1 → 0 after a GEAR UP */
-export const gearRate = (spd, lift) => GAS.gears[0] + (GAS.gears[1] - GAS.gears[0]) * clamp01((spd - GAS.v0) / (GAS.v1 - GAS.v0)) + GAS.lift * clamp01(lift);
-/** the two loops' shares (equal power) — the on loop is `climbDb` softer as the climb begins */
-export const gasOn = (G, t) => Math.sin(G[9] * Math.PI / 2) * gain(GAS.climbDb * (G[0] === 1 ? 1 - climbed(G, t) : 0));
-export const gasOff = G => Math.cos(G[9] * Math.PI / 2);
-/** THE SURGE as the gas comes back: after a slide longer than `ticks`, at most once every `gap` s; the next slide cuts it (over `cut` s) */
-/** (`rate`: the take's own revs lie under the loop's — measured off the recorded game: 0.66 … 0.90 over 0.86 … 1.18 — so it runs faster: ONE engine) */
-export const SURGE = Object.freeze({ ticks: 26, gap: 4, cut: 0.06, rate: 1.28 });
-export const surges = (slideTicks, since) => slideTicks > SURGE.ticks && since >= SURGE.gap;
+export const gearRate = (spd, lift) => ENGINE.gears[0] + (ENGINE.gears[1] - ENGINE.gears[0]) * clamp01((spd - ENGINE.v0) / (ENGINE.v1 - ENGINE.v0)) + ENGINE.lift * clamp01(lift);
+/** its record: [0] the pitch · [1] the level (a gain) · [2] the flutter · [3] where it is going · [4] its next place at (s) · [5] the creep, 0 … 1 · [6] the clock */
+export const engNew = () => engReset(new Float64Array(7), 0);
+export function engReset(E, t) { E.fill(0); E[4] = E[6] = t; return E; }
+/** ONE FRAME: rev 0 … 1 · the speed · the gear's lift · t the picture's clock (s) · rnd 0 … 1 → E[0] the pitch, E[1] the level */
+export function engStep(E, rev, spd, lift, t, rnd) {
+  const r = clamp01(rev), dt = t > E[6] ? Math.min(t - E[6], 0.1) : 0;
+  if (t >= E[4]) { E[4] = t + ENGINE.every; E[3] = 2 * (rnd() + rnd() + rnd() - 1.5) * ENGINE.flutter; }
+  E[2] += (E[3] - E[2]) * (1 - Math.exp(-dt / ENGINE.ease));
+  if (r >= ENGINE.top) E[5] = clamp01(E[5] + dt / ENGINE.creepS); else E[5] -= E[5] * (1 - Math.exp(-dt / ENGINE.creepOut));
+  E[6] = t;
+  E[0] = (ENGINE.lo + ENGINE.span * r) * (1 + ENGINE.creep * E[5]) * (1 + E[2]) * gearRate(spd, lift);
+  E[1] = gain(ENGINE.quiet * (1 - r));
+  return E[0];
+}
+/** THE SLIDE UNDER THE THUMB — all THE CRACKLE needs: a REAL one (over `slip` rad to one side for `ticks` ticks under the thumb: the drift ribbon's rule,
+ *  fx.js#BACKFIRE) and its length, FROZEN at its FIRST release: a tap that is no real slide is no release, and never counts on from the last one */
+export const SLIDE = Object.freeze({ slip: 0.14, ticks: 8 });
+export const SLIDE_IN = 1, SLIDE_OUT = 2;
+/** [0] the side being timed · [1] since which tick · [2] it is a real one · [3] the last slide's ticks */
+export const slideNew = () => new Float64Array(4);
+/** ONE FRAME: held 0 / 1 · slip (rad) · the engine's tick → SLIDE_IN a real slide began | SLIDE_OUT the thumb let go of one (its length: L[3]) */
+export function slideStep(L, held, slip, tick) {
+  const a = slip < 0 ? -slip : slip, side = slip < 0 ? -1 : 1;
+  if (!held) {
+    const real = L[2] === 1;
+    if (real) L[3] = tick - L[1];
+    L[0] = 0; L[2] = 0;
+    return real ? SLIDE_OUT : 0;
+  }
+  if (a < SLIDE.slip) { L[0] = 0; L[2] = 0; }   // (straight again under the thumb, or on its way to the other side: over, with no release)
+  else if (side !== L[0]) { L[0] = side; L[1] = tick; L[2] = 0; }
+  else if (L[2] === 0 && tick - L[1] >= SLIDE.ticks) { L[2] = 1; return SLIDE_IN; }
+  return 0;
+}
 /** THE ENGINE's DIPS — the deepest wins, never multiplied: `gear` under GEAR UP (held `gearS`, eased back over `backS`) · `shot` (−4 dB) under
  *  every one-shot of the order's 4 and 5 for `shotS` s, and as long as the announcer speaks */
 export const DIP = Object.freeze({ gear: 0.32, gearS: 0.6, backS: 0.35, shot: gain(-4), shotS: 0.3 });
@@ -142,16 +136,14 @@ export const SCREECH = Object.freeze({ from: 6 * Math.PI / 180, full: 22 * Math.
 /** how deep the slide is, 0 … 1 (`slip` = the nose against the moving direction, radians) */
 export const slideOf = slip => clamp01(((slip < 0 ? -slip : slip) - SCREECH.from) / (SCREECH.full - SCREECH.from));
 
-// ---- THE GRIP CHIRP: as the tyres bite back on a REAL straighten — a slide of at least CHIRP.s seconds that got CHIRP.deep deep, and
-// never two within CHIRP.gap (a tiny tap makes none)
-export const CHIRP = Object.freeze({ s: 0.3, deep: 0.45, gap: 0.4 });
-export const chirps = (lastedS, peak, sinceS) => lastedS >= CHIRP.s && peak >= CHIRP.deep && sinceS >= CHIRP.gap;
+// ---- THE GRIP CHIRP: as the tyres bite back on a REAL straighten — a slide of at least CHIRP.s seconds that got CHIRP.deep deep — at most one
+// every CHIRP.gap s, and never within CHIRP.blast s of a blast (PERFECT's, NUCLEAR's, GEAR UP's: a blast that comes after it cuts it)
+export const CHIRP = Object.freeze({ s: 0.3, deep: 0.45, gap: 2, blast: 0.4 });
+export const chirps = (lastedS, peak, sinceS, sinceBlast) => lastedS >= CHIRP.s && peak >= CHIRP.deep && sinceS >= CHIRP.gap && sinceBlast >= CHIRP.blast;
 
-// ---- THE POPS: ONE SOUND A BURST (never one a flame). INTO a slide: a small one, every `nth` real slide, `gap` s apart at least. OUT of a real
-// slide, at once: small after a short one, big after a long (`ticks`) or a deep (`deep` rad) one
-export const POPS = Object.freeze({ nth: 3, gap: 4, ticks: 26, deep: 0.3 });
-export const popsIn = (n, since) => n % POPS.nth === 0 && since >= POPS.gap;
-export const popOut = (hold, peak) => (hold >= POPS.ticks || peak >= POPS.deep ? 'pop-big' : 'pop-small');
+// ---- THE POPS: OUT of a real slide only (never into one), ONE SOUND A BURST. Which one is THE FIRE's word (the `pop` event's `snd`: fx.js#releasePop —
+// one rule for the sound and its flame): 0 nothing · 1 the small · 2 the big. While NUCLEAR burns a near miss and a clean landing play the big one too
+export const POP_OF = Object.freeze(['', 'pop-small', 'pop-big']);
 /** THE CRACKLE: only after a slide of `ticks` (0.9 s) and more, only once its corner is judged WITHOUT a PERFECT, within `late` s of the release
  *  (`apart`: the judging against the release, s — the corner may be judged a moment before the thumb lets go), `gap` s apart at least */
 export const CRACKLE = Object.freeze({ ticks: 54, late: 0.4, gap: 4 });
@@ -204,7 +196,7 @@ export function admit(slots, pri, max = VOICES) {
 }
 
 /** THE EVENTS the sounds hang on (fx.js's bus) + the ones the player's own frame finds — the panel's SOUND line names each */
-export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake', 'corner', 'surge', 'crackle', 'say']);
+export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake', 'corner', 'crackle', 'say']);
 /** THE SIREN's level by how close he is (0 far … 1 on you), dB */
 export const sirenDb = close => MIX.siren[0] + (MIX.siren[1] - MIX.siren[0]) * clamp01(close);
 /** THE NEAR MISS's horn: never twice within `gap` s; `delay` s after the whoosh (the car you passed, behind you now); a truck (kind 4) has its own */

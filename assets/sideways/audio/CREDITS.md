@@ -9,11 +9,9 @@ of `Downloads\grok\sideways\sounds\`; all only read). The same lines are on the 
 | `screech-loop.mp3` | THE DRIFT SCREECH (a loop) | "Chrysler LHS tire squeal 04 (04-25-2009).wav" by audible-edge (https://freesound.org/people/audible-edge/sounds/71739/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
 | `grip-chirp.mp3` | THE GRIP CHIRP | "tire_skid_02" by loganzsound (https://freesound.org/people/loganzsound/sounds/774265/) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
 | `corner-blip.mp3` | A CORNER CLEARED | made for this game (synthesised) — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) |
-| `engine-on.mp3` | THE ENGINE on the throttle (a loop) | `engine-on_2` — made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same) |
-| `engine-off.mp3` | THE ENGINE off the throttle (a loop) | `engine-off_2` — made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same) |
+| `engine-on.mp3` | THE ENGINE (a loop) | `engine-on_2` — made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same) |
 | `scrape-loop.mp3` | THE SCRAPE (a loop) | `scrape-loop_1` — made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same) |
 | `siren-loop.mp3` | THE COP CHASE — THE SIREN (a loop) | `siren-loop_1` — made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same) |
-| `engine-surge.mp3` | THE ENGINE pulling out of a corner | `engine-surge_1` — made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same) |
 | `engine-rev.mp3` | THE START's rev | `engine-rev_1` — made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same) |
 | `perfect-blast-1.mp3` | PERFECT — THE BLAST, take 1 | `perfect-blast_1` — made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same) |
 | `perfect-blast-5.mp3` | PERFECT — THE BLAST, take 5 | `perfect-blast_5` — made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same) |

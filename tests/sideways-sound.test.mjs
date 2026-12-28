@@ -1,5 +1,5 @@
-// SIDEWAYS — THE SOUND (U4 — docs/sideways.md "THE SOUND"): the table + the mix + the small rules (sounds.js — pure: THE ENGINE's throttle, one
-// sound a burst, the crackle, THE ANNOUNCER's order), and THE PLAYER (sfx.js) on the REAL js/audio/engine.js over a fake DOM + AudioContext:
+// SIDEWAYS — THE SOUND (U4, U5 — docs/sideways.md "THE SOUND"): the table + the mix + the small rules (sounds.js — pure: THE ENGINE by its revs, one
+// sound a burst, the chirp, the crackle, THE ANNOUNCER's order), and THE PLAYER (sfx.js) on the REAL js/audio/engine.js over a fake DOM + AudioContext:
 // every event plays its sound, two sets, nothing decodes mid-run, mute = silent, the game runs with audio unavailable. The files' own
 // numbers + the two size lines: tests/sideways-sound-files.test.mjs.
 import test from 'node:test';
@@ -7,9 +7,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import * as SN from '../js/games/sideways/sounds.js';
 import { SOUND_DATA } from '../js/games/sideways/sound-data.js';
-import { EVENTS, BACKFIRE } from '../js/games/sideways/fx.js';
+import { EVENTS, BACKFIRE, REV, revNew, revReset, revStep } from '../js/games/sideways/fx.js';
 
-const { SOUNDS, LOOPS, VOICES, LEVEL, MIX, DUCK, GAS, GAS_IN, GAS_OUT, GAS_ON, SAY, SHIMMER, BLASTS, CORNER_STEPS, HEARD, LATE, gainOf, cornerRate, admit } = SN;
+const { SOUNDS, LOOPS, VOICES, LEVEL, MIX, DUCK, ENGINE, SLIDE, SLIDE_IN, SLIDE_OUT, SAY, SHIMMER, BLASTS, CORNER_STEPS, HEARD, LATE, gainOf, cornerRate, admit } = SN;
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const code = p => read(p).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/([;{},)])\s*\/\/.*$/gm, '$1');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -30,7 +30,7 @@ test('THE TABLE: every sound is a file with its numbers; two sets — the first 
 });
 
 test('THE ORDER OF LOUDNESS (the owner) in the phone band: the crash > the announcer > PERFECT, GEAR UP, NUCLEAR > the whoop, the air brake, the siren up close > the gem, the near miss, the horns > the release pops > the engine > the screech > the corner note', () => {
-  const order = [['car-crash', 'barrier-hit'], SAY.ids, [...BLASTS, 'nuke-ignite', 'gear-up', 'double-bang'], ['whoop', 'air-brake'], ['gem', 'near-miss', 'horn-car', 'horn-truck'], ['pop-small', 'pop-big', 'crackle'], ['engine-on', 'engine-surge', 'engine-off'], ['screech'], ['blip']];
+  const order = [['car-crash', 'barrier-hit'], SAY.ids, [...BLASTS, 'nuke-ignite', 'gear-up', 'double-bang'], ['whoop', 'air-brake'], ['gem', 'near-miss', 'horn-car', 'horn-truck'], ['pop-small', 'pop-big', 'crackle'], ['engine-on'], ['screech'], ['blip']];
   // (LEVEL is what goes IN; the limiters take a different bite of each file, so the levels inside a group are trimmed by the RECORDED output —
   //  that every sound comes OUT in this order is measured by tests/integration/sideways-ears.mjs. Here: every group's middle over the next one's)
   const mid = g => g.reduce((x, id) => x + LEVEL[id], 0) / g.length;
@@ -38,46 +38,63 @@ test('THE ORDER OF LOUDNESS (the owner) in the phone band: the crash > the annou
   for (let i = 2; i < order.length; i++) for (const a of order[i - 2]) for (const b of order[i]) assert.ok(LEVEL[a] > LEVEL[b], `${a} over ${b}, two places down`);
   assert.ok(MIX.siren[1] > LEVEL.gem && MIX.siren[1] < LEVEL['gear-up'] && MIX.siren[0] < LEVEL.gem, 'the siren: up close with the whoop, far away under the gem');
   for (const b of [...BLASTS, 'nuke-ignite', 'gear-up', 'double-bang', 'explosion']) assert.ok(LEVEL[b] - LEVEL['engine-on'] <= 10, `${b}: at most 10 dB over the engine at full pull`);
-  assert.ok(LEVEL['engine-surge'] > LEVEL['engine-on'], 'the surge: the engine at its loudest');
+  assert.equal(LEVEL.screech, -24.5, 'U5: the screech 3 dB softer'); assert.ok(LEVEL.screech > LEVEL.blip);
   // a level is what is HEARD: the gain makes up for the file
   for (const id of Object.keys(LEVEL)) { const s = SOUNDS.find(x => x.id === id); near(20 * Math.log10(gainOf(id)) + s.data.phone, LEVEL[id], 0.01, id); assert.ok(gainOf(id) < 4, `${id}: a gain of ${gainOf(id).toFixed(2)}`); }
   for (const id of [...BLASTS, 'nuke-ignite', 'car-crash', 'barrier-hit', ...SAY.ids]) assert.equal(SOUNDS.find(s => s.id === id).pri, 5, `${id}: the highest priority`);
 });
 
-// ============================================================ THE ENGINE's throttle
-/** a drive by hand: [seconds, held, slip] pieces at 60 frames a second → every frame's { t, ev, rate, mix } */
-const drive = parts => {
-  const G = SN.gasNew(), out = []; let n = 0; SN.gasReset(G, 0);
-  for (const [s, held, slip] of parts) for (let i = 0, k = Math.round(s * 60); i < k; i++) { n++; const t = n / 60, ev = SN.gasStep(G, held, slip, n, t); out.push({ t, ev, rate: SN.gasRate(G, t), mix: G[9], on: SN.gasOn(G, t), off: SN.gasOff(G) }); }
+// ============================================================ THE ENGINE by its revs
+/** a drive by hand: [seconds, held, slip] pieces at `fps` frames a second → every frame's { t, rev, rate, level, creep, ev } (the revs: fx.js's own curve) */
+const drive = (parts, { fps = 60, rnd = () => 0.5, spd = 24 } = {}) => {
+  const E = SN.engNew(), V = revNew(), L = SN.slideNew(), out = []; let n = 0; SN.engReset(E, 0); revReset(V, 0);
+  for (const [s, held, slip] of parts) for (let i = 0, k = Math.round(s * fps); i < k; i++) { n++; const t = n / fps, rev = revStep(V, held, slip, t), ev = SN.slideStep(L, held, slip, Math.round(t * 60)), rate = SN.engStep(E, rev, spd, 0, t, rnd); out.push({ t, rev, rate, level: E[1], creep: E[5], ev, ticks: L[3] }); }
   return out;
 };
-const when = (o, bit) => o.filter(x => x.ev & bit).map(x => x.t);
-test('THE THROTTLE: on the gas the pitch climbs 0.85 → 1.2 in 1.2 s and holds; a real slide drops it to 0.75 in 0.12 s; the gas comes 0.25 s after the thumb lets go and climbs again', () => {
-  assert.deepEqual([GAS.slip, GAS.ticks], [BACKFIRE.slide, BACKFIRE.hold], 'the drift ribbon\'s own rule');
-  const o = drive([[2, 0, 0], [1, 1, 0.3], [2, 0, 0.05]]), at = t => o[Math.round(t * 60) - 1];
-  near(at(0.05).rate, 0.87, 0.02, 'the start'); near(at(1.25).rate, 1.2, 0.012, 'the top'); assert.ok(at(0.6).rate > 1.0 && at(0.6).rate < 1.15);
-  for (let t = 1.3; t < 2; t += 0.1) near(at(t).rate, 1.2, 0.012, 'it holds, with a small waver');
-  const [i] = when(o, GAS_IN), [u] = when(o, GAS_OUT), [g] = when(o, GAS_ON);
-  near(i, 2 + 9 / 60, 0.02, 'the slide is real after 8 ticks'); near(u, 3, 0.02, 'OUT = the thumb'); near(g - u, 0.25, 0.02, 'the gas');
-  near(at(i + 0.13).rate, 0.75, 0.001, 'down'); near(at(i + 0.11).mix, 0, 0.02, 'the off loop'); near(at(2.9).rate, 0.75, 0.001, 'held');
-  near(at(u + 0.2).rate, 0.75, 0.001, 'no roar on the bang\'s own tick'); near(at(g + 0.21).mix, 1, 0.02, 'back on in 0.2 s'); near(at(g + 1.25).rate, 1.2, 0.012, 'the pull out of the corner');
-  for (const x of o) near(Math.sin(x.mix * Math.PI / 2) ** 2 + x.off ** 2, 1, 1e-9, 'equal power');
-  for (let k = 1; k < o.length; k++) if (!(o[k].ev & GAS_ON)) assert.ok(Math.abs(o[k].rate - o[k - 1].rate) < 0.08, `no jump at ${o[k].t}`);
+const when = (o, ev) => o.filter(x => x.ev === ev).map(x => x.t), dice = seed => () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+const G0 = ENGINE.gears[0];
+test('THE ENGINE: the pitch 0.72 + 0.44 × rev, the level 5 dB softer at the bottom and today\'s at the top; ONE loop, no off loop, no surge', () => {
+  const at = rev => { const E = SN.engNew(); SN.engStep(E, rev, 24, 0, 1 / 60, () => 0.5); return [E[0] / G0, 20 * Math.log10(E[1])]; };
+  near(at(0)[0], 0.72, 1e-9, 'the bottom'); near(at(0.5)[0], 0.94, 1e-9, 'the middle'); near(at(1)[0], 1.16, 1e-3, 'the top'); near(at(0)[1], -5, 1e-9, 'softer'); near(at(1)[1], 0, 1e-9, 'whole at full pull'); assert.equal(LEVEL['engine-on'], -16.5, 'the level at full pull stays');
+  { const E = SN.engNew(); SN.engStep(E, 0, 32.6, 1, 1 / 60, () => 0.5); near(E[0], 0.72 * 1.13, 1e-9, 'the last gear + its first moment'); }
+  assert.ok(!SOUNDS.some(s => /engine-(off|surge)/.test(s.id))); assert.deepEqual(LOOPS, ['engine-on', 'screech', 'scrape']);
+  for (const p of ['sounds.js', 'sfx.js']) assert.doesNotMatch(read(`${SW}${p}`), /engine-off|engine-surge|gasRate|\bGAS\b|SURGE|popsIn|popOut/, `${p}: nothing of them is left`);
 });
-test('QUICK LEFT-RIGHT-LEFT keeps the engine on; S-BENDS (a new hold within 0.25 s) keep it off; a slide the thumb left never drops it', () => {
+test('THE CREEP: on a long straight 4 % more over 3 s once the revs are at the top; gone smoothly as the next slide starts; short corners never get it', () => {
+  const o = drive([[6, 0, 0], [0.6, 1, 0.3], [1, 0, 0]]), at = t => o[Math.round(t * 60) - 1];
+  const top = o.find(x => x.rev >= ENGINE.top).t; assert.ok(top > 1 && top < 2, `at the top after ${top} s`); near(at(top).creep, 0, 0.01, 'not before');
+  near(at(top + 1.5).creep, 0.5, 0.02, 'half of it'); near(at(5.9).rate / G0, 1.16 * 1.04, 0.002, 'whole'); near(at(5.9).rate, at(5.4).rate, 0.004, 'and there it stays');
+  near(at(6.6).creep, 0, 0.01, 'gone in the slide');
+  for (let k = 1; k < o.length; k++) assert.ok(Math.abs(o[k].rate / o[k - 1].rate - 1) < 0.065, `no jump at ${o[k].t.toFixed(2)}: ${o[k - 1].rate} → ${o[k].rate}`);
+  assert.equal(Math.max(...drive([[1, 0, 0], ...Array.from({ length: 8 }, (_, i) => [[0.5, 1, i % 2 ? -0.3 : 0.3], [0.35, 0, 0.1]]).flat()]).map(x => x.creep)), 0);
+});
+test('THE FLUTTER: 0.6 % at the most as it lands, never a jump, the same at 30 and 120 frames a second — and no note is held for 2 s in a twisty road', () => {
+  for (const fps of [30, 60, 120]) {
+    const o = drive([[12, 0, 0]], { fps, rnd: dice(7) }).filter(x => x.t > 6).map(x => x.rate), mid = o.reduce((a, b) => a + b, 0) / o.length, sd = Math.sqrt(o.reduce((a, b) => a + (b / mid - 1) ** 2, 0) / o.length);
+    assert.ok(sd > 0.002 && sd < 0.006, `${fps}: ${(sd * 100).toFixed(2)} %`); for (let k = 1; k < o.length; k++) assert.ok(Math.abs(o[k] / o[k - 1] - 1) < 0.012, `${fps}: step`);
+  }
+  const d = dice(3), road = [[2, 0, 0]]; for (let i = 0; i < 30; i++) road.push([0.42 + d() * 0.33, 1, i % 2 ? -0.3 : 0.3], [0.22 + d() * 0.4, 0, 0.1]);
+  const o = drive(road, { rnd: dice(5) }).filter(x => x.t > 2); let held = 0, from = 0; for (let k = 1; k < o.length; k++) { if (Math.abs(o[k].rate / o[from].rate - 1) > 0.03) from = k; held = Math.max(held, o[k].t - o[from].t); }
+  assert.ok(held < 1, `the longest on one note (± half a semitone): ${held.toFixed(2)} s`);
+});
+test('THE SLIDE UNDER THE THUMB: real after 8 ticks to one side; its length FROZEN at its first release — a quick tap after it is no release and never counts on', () => {
+  assert.deepEqual([SLIDE.slip, SLIDE.ticks], [BACKFIRE.slide, BACKFIRE.hold], 'the drift ribbon\'s own rule');
   const tap = [[0.1, 1, 0.3], [0.1, 1, -0.3]];
-  assert.deepEqual(when(drive([[1, 0, 0], ...tap, ...tap, ...tap, [1, 0, 0]]), GAS_IN), [], 'taps: the engine stays on');
-  assert.deepEqual(when(drive([[1, 0, 0], [0.05, 1, 0.2], [0.5, 0, 0.2]]), GAS_IN), [], 'no thumb: no drop');
-  const s = drive([[1, 0, 0], [0.5, 1, 0.3], [0.15, 0, 0.1], [0.5, 1, -0.3], [0.15, 0, 0.1], [0.5, 1, 0.3], [1, 0, 0]]);
-  assert.equal(when(s, GAS_ON).length, 1, 'the gas once, after the last bend'); assert.equal(when(s, GAS_IN).length, 3); assert.equal(when(s, GAS_OUT).length, 3, 'a pop out of each');
-  assert.ok(s.filter(x => x.t > 1.3 && x.t < 2.8).every(x => x.mix < 0.05), 'off all the way through');
+  assert.deepEqual(when(drive([[1, 0, 0], ...tap, ...tap, ...tap, [1, 0, 0]]), SLIDE_IN), [], 'left-right-left taps: none'); assert.deepEqual(when(drive([[1, 0, 0], [0.5, 0, 0.2]]), SLIDE_IN), [], 'no thumb: none');
+  // THE BUG (U4): 20 ticks became 32, 44, 60 by three quick taps
+  const o = drive([[1, 0, 0], [20 / 60, 1, 0.3], [0.1, 0, 0.2], [0.1, 1, 0.2], [0.1, 0, 0.2], [0.1, 1, 0.2], [0.1, 0, 0.1], [0.16, 1, 0.1], [0.5, 0, 0]]);
+  assert.equal(when(o, SLIDE_OUT).length, 1, 'ONE release'); near(when(o, SLIDE_OUT)[0], 1 + 21 / 60, 0.02, 'the thumb\'s'); assert.equal(o.at(-1).ticks, 20, 'its length stands');
+  const s = drive([[1, 0, 0], [0.5, 1, 0.3], [0.15, 0, 0.1], [0.5, 1, -0.3], [0.15, 0, 0.1], [0.5, 1, 0.3], [1, 0, 0]]); assert.equal(when(s, SLIDE_IN).length, 3); assert.equal(when(s, SLIDE_OUT).length, 3, 'S-bends: each its own');
+  assert.equal(when(drive([[0.5, 1, 0.3], [0.5, 1, 0.05], [0.5, 0, 0]]), SLIDE_OUT).length, 0, 'straight again under the thumb: over, no release');
 });
-test('THE SURGE + THE POPS + THE CRACKLE + THE EXPLOSIONS: how often each may sound', () => {
-  assert.ok(SN.surges(27, 4) && !SN.surges(26, 99) && !SN.surges(60, 3.9));
-  assert.deepEqual([1, 2, 3, 4, 5, 6].filter(n => SN.popsIn(n, 5)), [3, 6]); assert.equal(SN.popsIn(3, 3.9), false);
-  assert.equal(SN.popOut(12, 0.2), 'pop-small'); assert.equal(SN.popOut(30, 0.2), 'pop-big', 'long'); assert.equal(SN.popOut(12, 0.4), 'pop-big', 'deep');
+test('THE CHIRP + THE CRACKLE + THE EXPLOSIONS: how often each may sound; which pop = THE FIRE\'s word', () => {
+  assert.ok(SN.chirps(0.3, 0.45, 2, 0.4)); assert.ok(!SN.chirps(0.29, 1, 9, 9) && !SN.chirps(1, 0.44, 9, 9), 'a tiny tap makes none'); assert.ok(!SN.chirps(1, 1, 1.99, 9), 'one every 2 s'); assert.ok(!SN.chirps(1, 1, 9, 0.39), 'never on a blast');
+  assert.deepEqual(SN.POP_OF, ['', 'pop-small', 'pop-big']);
   assert.ok(SN.crackles(54, 0.3, 4) && SN.crackles(54, -0.2, 4)); assert.ok(!SN.crackles(53, 0.3, 9) && !SN.crackles(80, 0.41, 9) && !SN.crackles(80, 0.1, 3.9));
   assert.deepEqual(Array.from({ length: 52 }, (_, n) => n).filter(SN.bigStreak), [15, 20, 30, 40, 50]);
+});
+test('THE MUSIC under the car (U5): 0.9 · ON FIRE 0.95 · NUCLEAR 1 · a chase 0.75 — never over 1 (js/audio/music.js caps it there); the ducks stay', () => {
+  assert.deepEqual([0, 1, 2, 3].map(SN.streakMusic), [0.9, 0.9, 0.95, 1]); assert.equal(MIX.musicChase, 0.75); assert.deepEqual([DUCK.gear[0], DUCK.crash[0], DUCK.storm[0], DUCK.say], [0.34, 0.3, 0.6, 0.33]);
 });
 test('THE DIPS: GEAR UP takes the engine down to 0.32 for 0.6 s, then back; `?enginevol=` −9 … +9 dB, `?gearvol=` −12 … +12', () => {
   near(SN.gearDip(0), 0.32, 1e-9, 'down'); near(SN.gearDip(0.59), 0.32, 1e-9, 'held'); assert.ok(SN.gearDip(0.8) > 0.32 && SN.gearDip(0.8) < 1); assert.equal(SN.gearDip(1), 1);
@@ -160,8 +177,8 @@ updateSettings({ musicOff: false, sfxOff: false, muted: false });
 
 // a fake bus (fx.js's shape) + the drawn car's record
 const mkBus = () => { const hs = {}; return { on(n, fn) { (hs[n] ||= []).push(fn); return () => { hs[n] = hs[n].filter(f => f !== fn); }; }, fire(n, p = {}) { for (const fn of hs[n] || []) fn(p); }, names: () => Object.keys(hs) }; };
-const DR = { x: 0, y: 1, h: 2, v: 3, spd: 5, t: 7, dt: 8, held: 11, tick: 14, run: 17, sk: 28, skl: 29, ch: 37, cg: 38, n: 49 };
-const mkD = (run, t, o = {}) => { const d = new Float64Array(DR.n); d[DR.run] = run; d[DR.spd] = o.spd || 26; d[DR.h] = o.slip || 0; d[DR.held] = o.held ? 1 : 0; d[DR.t] = t; d[DR.tick] = Math.round(t * 60); d[DR.dt] = 1 / 60; d[DR.sk] = o.sk || 0; d[DR.ch] = o.ch || 0; d[DR.cg] = o.cg || 0; return d; };
+const DR = { x: 0, y: 1, h: 2, v: 3, spd: 5, t: 7, dt: 8, held: 11, tick: 14, run: 17, sk: 28, skl: 29, ch: 37, cg: 38, rev: 49, n: 50 };
+const mkD = (run, t, o = {}) => { const d = new Float64Array(DR.n); d[DR.run] = run; d[DR.spd] = o.spd || 26; d[DR.h] = o.slip || 0; d[DR.held] = o.held ? 1 : 0; d[DR.t] = t; d[DR.tick] = Math.round(t * 60); d[DR.dt] = 1 / 60; d[DR.sk] = o.sk || 0; d[DR.skl] = o.skl || 0; d[DR.rev] = o.rev == null ? 1 : o.rev; d[DR.ch] = o.ch || 0; d[DR.cg] = o.cg || 0; return d; };
 const K0 = { corners: 0, pf: 0, pj: 0 };
 const ids = (from = 0) => SFX.played().slice(from).map(p => p.id);
 /** a one-shot that has played out (the fake sources never end by themselves): its voice is free again */
@@ -176,7 +193,7 @@ const rig = (o = {}) => {
     ev(name, p = {}, o2 = {}) { endAll(); const from = SFX.counts().plays; bus.fire(name, p); R.one(o2); return R.since(from); } };
   return R;
 };
-const pop = (hold, peak) => ({ i: 0, n: 3, size: 1, beat: false, cls: 1, hold, peak });
+const pop = snd => ({ i: 0, n: 3, size: 1, beat: false, cls: 1, hold: 40, peak: 0.3, snd });
 
 test('THE GAME RUNS WITH AUDIO UNAVAILABLE; THE FIRST SET is fetched + decoded behind the opening, THE SECOND right after it, never waited for', async () => {
   assert.equal(E.getContext(), null, 'no audio context exists yet');
@@ -190,7 +207,7 @@ test('THE GAME RUNS WITH AUDIO UNAVAILABLE; THE FIRST SET is fetched + decoded b
   const { bus, snd, go } = rig(), before = SFX.counts().plays;
   assert.deepEqual(bus.names().sort(), [...EVENTS].sort(), 'a handler on every event of THE FIRE\'s bus');
   assert.ok(EVENTS.every(n => HEARD.includes(n)), 'the SOUND line knows them all');
-  assert.doesNotThrow(() => { go(0.5, { held: 1, slip: 0.3 }); for (const n of EVENTS) bus.fire(n, { i: 0, n: 1, cls: 1, hold: 30, peak: 0.3, level: 3, how: 1, was: 2, kind: 1, cop: true, on: true }); go(0.5); });
+  assert.doesNotThrow(() => { go(0.5, { held: 1, slip: 0.3 }); for (const n of EVENTS) bus.fire(n, { i: 0, n: 1, cls: 1, hold: 40, peak: 0.3, snd: 2, level: 3, how: 1, was: 2, kind: 1, cop: true, on: true }); go(0.5); });
   assert.equal(SFX.counts().plays, before, 'nothing played'); assert.equal(SFX.loopsNow(), null, 'no loop'); assert.equal(snd.state().unlocked, false);
   snd.end();
 });
@@ -203,17 +220,17 @@ test('EVERY EVENT PLAYS ITS SOUND (after the first tap) — and NOTHING is fetch
   const s0 = nodes.filter(n => n.kind === 'src').length;
   assert.deepEqual(go(0.02), ['engine-rev'], 'the start: the rev');
   const L = SFX.loopsNow(), rev = SFX.played().at(-1).gain;
-  assert.ok(L && L.src.length === 4 && L.src.every(x => x.loop)); assert.equal(nodes.filter(n => n.kind === 'src').length - s0, 5, 'four loops, ONE source each, and the rev');
-  for (let i = 0; i < 4; i++) { const d = SOUNDS.find(s => s.id === LOOPS[i]).data; near(L.src[i].loopEnd - L.src[i].loopStart, d.loop, 1e-9, 'the padded window'); }
-  assert.ok(L.g[0].outs[0] === L.bus && L.g[1].outs[0] === L.bus, 'the engine\'s two behind ONE shared gain');
-  go(2); assert.ok(L.g[0].gain.value > 0 && L.g[1].gain.value < 0.01, 'on the gas'); const top = L.src[0].playbackRate.value;
-  go(0.5, { held: 1, slip: 0.4 }); assert.ok(L.g[0].gain.value < 0.01 && L.g[1].gain.value > 0 && L.src[1].playbackRate.value < top * 0.7, 'a slide: off the gas, the pitch down'); near(L.g[2].gain.value, gainOf('screech'), 1e-6, 'the screech is in');
-  assert.deepEqual(go(1), ['engine-surge'], 'out of a long slide: the surge'); assert.equal(L.g[2].gain.value, 0);
-  { const sg = nodes.filter(n => n.kind === 'src').at(-1); go(0.3, { held: 1, slip: 0.4 }); assert.ok(sg.stopped, 'the next slide cuts it'); go(1); }
+  assert.ok(L && L.src.length === 3 && L.src.every(x => x.loop)); assert.equal(nodes.filter(n => n.kind === 'src').length - s0, 4, 'three loops, ONE source each, and the rev');
+  for (let i = 0; i < 3; i++) { const d = SOUNDS.find(s => s.id === LOOPS[i]).data; near(L.src[i].loopEnd - L.src[i].loopStart, d.loop, 1e-9, 'the padded window'); }
+  assert.ok(L.g[0].outs[0] === L.bus && L.g[1].outs[0] !== L.bus && L.g[2].outs[0] !== L.bus, 'the engine alone behind its own gain (the dips, the echo)');
+  { const rv = nodes.filter(n => n.kind === 'src').at(-1); assert.deepEqual(go(0.3, { held: 1, slip: 0.4 }), [], 'into a slide: no pop'); assert.ok(rv.stopped, 'the first slide cuts the start\'s rev'); }
+  go(2); near(L.g[0].gain.value, gainOf('engine-on'), 0.004, 'at full pull: its whole level'); const top = L.src[0].playbackRate.value;
+  go(0.5, { held: 1, slip: 0.4, rev: 0 }); near(L.g[0].gain.value, gainOf('engine-on', -5), 0.004, 'at the bottom 5 dB softer — and it never stops'); near(L.src[0].playbackRate.value / top, 0.72 / 1.16, 0.02, 'the pitch down'); near(L.g[1].gain.value, gainOf('screech'), 1e-6, 'the screech is in');
+  assert.deepEqual(go(1), [], 'out of it: no surge'); assert.equal(L.g[1].gain.value, 0);
   // the events, one by one
   assert.deepEqual(ev('popups'), ['pop-ups']);
-  assert.deepEqual(ev('pop', pop(12, 0.2)), ['pop-small']); assert.deepEqual(ev('pop', pop(40, 0.2)), ['pop-big']);
-  assert.deepEqual(ev('pop', { ...pop(40, 0.3), i: 1 }), [], 'ONE SOUND A BURST'); assert.deepEqual(ev('pop', { ...pop(40, 0.3), beat: true }), [], 'a streak\'s rhythm: look only'); assert.deepEqual(ev('pop', { ...pop(40, 0.3), cls: 3 }), [], 'PERFECT\'s burst has its own');
+  assert.deepEqual(ev('pop', pop(1)), ['pop-small']); assert.deepEqual(ev('pop', pop(2)), ['pop-big']); assert.deepEqual(ev('pop', pop(0)), [], 'THE FIRE says none: none');
+  assert.deepEqual(ev('pop', { ...pop(2), i: 1 }), [], 'ONE SOUND A BURST'); assert.deepEqual(ev('pop', { ...pop(2), beat: true }), [], 'a streak\'s rhythm: look only'); assert.deepEqual(ev('pop', { ...pop(2), cls: 3 }), [], 'PERFECT\'s burst has its own');
   for (const b of [...BLASTS, BLASTS[0]]) assert.deepEqual(ev('perfect', { n: 1 }), [b, 'blip', 'blip', 'blip'], 'PERFECT: the three blasts in turn + the shimmer');
   near(SFX.played().at(-4).gain, gainOf(BLASTS[0]), 1e-9, 'at full size, every time'); assert.deepEqual(SFX.played().slice(-3).map(p => p.rate), SHIMMER.map(x => x[0]));
   assert.deepEqual(ev('gear', { big: false }), ['gear-up', 'pop-big']); near(L.bus.gain.value, SN.DIP.gear, 1e-9, 'the engine dips under it');
@@ -222,7 +239,7 @@ test('EVERY EVENT PLAYS ITS SOUND (after the first tap) — and NOTHING is fetch
   assert.deepEqual(ev('gem'), ['gem']); near(L.bus.gain.value, SN.DIP.shot, 1e-9, '−4 dB under the gem'); go(0.5);
   assert.deepEqual(ev('best', { m: 120 }), ['best'], 'no old best: no announcer'); assert.deepEqual(go(4), []);
   K.corners = 1; assert.deepEqual(go(0.02), ['blip']); assert.equal(SFX.played().at(-1).rate, cornerRate(0)); K.corners = 2; go(0.02); assert.equal(SFX.played().at(-1).rate, cornerRate(1));
-  ev('scrape', { on: true }); near(L.g[3].gain.value, gainOf('scrape'), 1e-9, 'the scrape'); ev('scrape', { on: false }); assert.equal(L.g[3].gain.value, 0);
+  ev('scrape', { on: true }); near(L.g[2].gain.value, gainOf('scrape'), 1e-9, 'the scrape'); ev('scrape', { on: false }); assert.equal(L.g[2].gain.value, 0);
   assert.deepEqual(ev('near', { kind: 0 }), ['near-miss', 'horn-car']); assert.deepEqual(ev('near', { kind: 4 }), ['near-miss'], 'no second horn within the gap'); go(3); assert.deepEqual(ev('near', { kind: 4 }), ['near-miss', 'horn-truck']);
   assert.deepEqual(ev('jump'), ['jump']); assert.deepEqual(ev('land'), ['landing']); assert.deepEqual(ev('brake'), ['air-brake']);
   // THE CHASE
@@ -234,6 +251,10 @@ test('EVERY EVENT PLAYS ITS SOUND (after the first tap) — and NOTHING is fetch
   assert.deepEqual(go(1), ['say-nuclear'], 'then the announcer'); near(SFX.played().at(-1).when - SFX.played().at(-2).when, 0, 5, 'later');
   assert.deepEqual(ev('streak', { level: 2, was: 3, how: 2 }), ['flame-out']); const lost = SFX.played().at(-1).gain; assert.deepEqual(ev('streak', { level: 0, was: 2, how: 3 }), ['flame-out']); assert.ok(SFX.played().at(-1).gain < lost, 'snuffed: softer');
   assert.deepEqual(ev('streak', { level: 0, was: 0, how: 3 }), []);
+  // THE TEST PAGE's ignition (`demo`): NUCLEAR's bang again, and the announcer speaks again; a second one of the run's own: the bang only
+  assert.deepEqual(ev('streak', { level: 3, was: 2, how: 1 }), ['nuke-ignite']); assert.ok(!go(1).includes('say-nuclear'), 'once a run'); assert.deepEqual(ev('streak', { level: 3, was: 2, how: 1, demo: true }), ['nuke-ignite']); assert.deepEqual(go(1), ['say-nuclear']);
+  // … while it burns the jets shoot out at a near miss + a clean landing: the big pop with them (at HOT, ON FIRE: none)
+  go(3, { skl: 3 }); assert.deepEqual(ev('near', { kind: 0 }, { skl: 3 }), ['near-miss', 'horn-car', 'pop-big']); assert.deepEqual(ev('land', {}, { skl: 3 }), ['landing', 'pop-big']); go(3, { skl: 2 }); assert.deepEqual(ev('land', {}, { skl: 2 }), ['landing']); go(0.1);
   assert.deepEqual([14, 15, 16, 20, 21, 30].map(sk => go(0.02, { sk }).length), [0, 1, 0, 1, 0, 1], 'an explosion at 15, 20, 30');
   // THE CRASH
   R.bus.fire('hit', { kind: 2 }); assert.deepEqual(ev('crash', { side: 1 }), ['barrier-hit', 'glass']); assert.deepEqual(SFX.played().slice(-3).map(p => p.id), ['car-crash', 'barrier-hit', 'glass']); assert.ok(SFX.played().at(-2).gain < gainOf('barrier-hit'), 'softer after the crunch');
@@ -243,14 +264,22 @@ test('EVERY EVENT PLAYS ITS SOUND (after the first tap) — and NOTHING is fetch
   R.run = 0; go(0.1); await sleep(130); R.run = 1; assert.ok(go(0.1).includes('engine-rev')); near(SFX.played().at(-1).gain / rev, Math.pow(10, MIX.revAgain / 20), 1e-6, 'PLAY AGAIN: half as loud'); R.snd.end();
 });
 
-test('THE POPS INTO A SLIDE (every third, 4 s apart) · THE CRACKLE (0.9 s and more, judged without a PERFECT, in time, 4 s apart) · a blast cuts it', async () => {
+test('NO POP INTO A SLIDE · THE CRACKLE (0.9 s and more, judged without a PERFECT, in time, 4 s apart; quick taps after a short slide make none) · a blast cuts it, a release\'s pop and a chirp', async () => {
   await sleep(130);
   const R = rig(), { go, K } = R; go(1);
-  const slide = s => go(s, { held: 1, slip: 0.2 }).filter(x => x === 'pop-small').length;
-  const got = []; for (let i = 0; i < 6; i++) { got.push(slide(0.3)); go(1.2); } assert.deepEqual(got, [0, 0, 1, 0, 0, 1]);
+  for (let i = 0; i < 6; i++) { assert.ok(!go(0.3, { held: 1, slip: 0.2 }).some(x => /^pop/.test(x)), 'into a slide: nothing'); go(1.2); }
   const corner = (s, pf, wait = 0.1) => { go(s, { held: 1, slip: 0.2 }); go(wait); K.pj++; if (pf) K.pf++; const h = go(0.1).includes('crackle'); go(1); return h; };
   go(4); assert.equal(corner(1, 0), true, 'a long slide, no PERFECT'); assert.equal(corner(1, 0), false, 'too soon'); go(4); assert.equal(corner(0.7, 0), false, 'too short'); assert.equal(corner(1, 1), false, 'a PERFECT'); assert.equal(corner(1, 0, 0.45), false, 'judged too late');
+  // THE BUG (U4): a short slide, then two quick taps — its length counted on to 0.9 s and more
+  go(0.7, { held: 1, slip: 0.2 }); for (let i = 0; i < 2; i++) { go(0.07, { slip: 0.2 }); go(0.05, { held: 1, slip: 0.2 }); } go(0.05); K.pj++; assert.ok(!go(0.2).includes('crackle'), 'a tap never lengthens the slide before it'); go(2);
   assert.equal(corner(1, 0), true); go(4); go(1, { held: 1, slip: 0.2 }); go(0.02); K.pj++; go(0.05); const c = nodes.filter(n => n.kind === 'src').at(-1); assert.equal(SFX.played().at(-1).id, 'crackle'); R.bus.fire('perfect', { n: 2 }); R.one(); assert.ok(c.stopped, 'the blast cuts the crackle');
+  const src = () => nodes.filter(n => n.kind === 'src').at(-1), blast = () => { R.bus.fire('perfect', { n: 3 }); R.one(); };
+  for (const k of [1, 2]) { go(1); R.bus.fire('pop', pop(k)); const q = src(); assert.ok(!q.stopped); blast(); assert.ok(q.stopped, `… and a release's ${k === 1 ? 'small' : 'big'} pop still ringing`); }
+  go(1); R.bus.fire('gear', { big: false }); const g = src(); blast(); assert.ok(BLASTS.includes(SFX.played().at(-4).id)); assert.ok(!g.stopped, 'never GEAR UP\'s own pop beside it');
+  // THE CHIRP: one every 2 s, never within 0.4 s of a blast
+  const chirp = () => { R.bus.fire('slide', { on: true }); go(0.4, { held: 1, slip: 0.4 }); const n = SFX.counts().plays; R.bus.fire('slide', { on: false }); R.one(); return R.since(n).slice(0, SFX.counts().plays - n).includes('chirp'); };
+  go(3); assert.equal(chirp(), true); go(0.5); assert.equal(chirp(), false, 'too soon'); go(1.7); assert.equal(chirp(), true); const h = src(); assert.ok(!h.stopped); blast(); assert.ok(h.stopped, 'a blast right after it cuts it');
+  go(3); R.bus.fire('slide', { on: true }); go(0.4, { held: 1, slip: 0.4 }); blast(); { const n = SFX.counts().plays; R.bus.fire('slide', { on: false }); R.one(); assert.equal(SFX.counts().plays, n, 'none right after a blast'); }
   R.snd.end();
 });
 
@@ -271,7 +300,7 @@ test('MUTE = SILENT: with the site\'s sound off nothing plays, no loop runs, not
   updateSettings({ muted: true }); await sleep(250);
   assert.equal(E.audioHushed(), true, 'the site is hushed');
   const R = rig(), before = SFX.counts().plays;
-  R.go(0.5, { held: 1, slip: 0.4 }); for (const [n, p] of [['popups'], ['pop', pop(30, 0.4)], ['perfect', { n: 1 }], ['streak', { level: 3, was: 2, how: 1 }], ['gear', { big: true }], ['chase', {}], ['crash', { cop: true }]]) R.ev(n, p);
+  R.go(0.5, { held: 1, slip: 0.4 }); for (const [n, p] of [['popups'], ['pop', pop(2)], ['perfect', { n: 1 }], ['streak', { level: 3, was: 2, how: 1 }], ['gear', { big: true }], ['chase', {}], ['crash', { cop: true }]]) R.ev(n, p);
   R.K.corners = 4; R.go(1);
   assert.equal(SFX.counts().plays, before, 'nothing played'); assert.equal(SFX.loopsNow(), null, 'no loop runs'); R.snd.end();
   updateSettings({ muted: false }); await sleep(50);
