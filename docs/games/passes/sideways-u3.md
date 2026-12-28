@@ -37,3 +37,9 @@ Every question of the brief ends on the right answer, but: the red + blue glow a
 - Code 916 KB, 56 files (the line 970; 962 before the pass). Night contrast of every allowed pair in its zone: 43 or more (the line 32).
 - Tests: the unit suite · the solo run 34 · the match with rivals 138 · the daily 32 · v13 44 · the cards 217 · the weather 194 · the lab: traffic, chase, world, load 153, neon 58, fx + glow 120, alloc 8, speed 20 + 20 · smoke 48.
 - TWO REDS ON THE WAY, both the tests': one quoted the old shader line of the screen-door (it follows the new one) · the tunnel's NO STROBING counted the light's step between two DRAWN frames, so a 90 ms stall of a busy PC read as a flicker (0.0604): it counts the step in 1/60 s now, the limit unchanged (0.03).
+
+## OPEN FOR BEN
+1. In a chase by night the red and blue glow along the BOTTOM of the screen (7B's signal that the cop is close) is now the softest, most cloud-like thing on the road. Keep it, or two hard flat edges in the comic style?
+2. The semi's cab keeps its amber lamps while he brakes (the traffic's own rule): next to the all-red rear a stranger may read them as a turn signal. Off while braking?
+3. The cop fades in far up the road, right behind the score, and looks speckled there for half a second. Let him appear a little later, below the score?
+4. By day EMBER's pale yellow right edge is the softest of the pairs in the storm and the tunnel. A stronger yellow there?
