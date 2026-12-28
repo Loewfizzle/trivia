@@ -42,7 +42,7 @@ export function leafWay({ x, side, y0, y1, fall, how, turn = 1, r = 0 }) {
 
 export function createLife({ off = false, random = Math.random } = {}) {
   const swim = [0, 1].map(() => h('canvas.pw-koi')), ripples = [0, 1, 2].map(() => h('canvas.pw-ring')), pond = h('i.pw-pond', swim, ripples), leaf = h('canvas.pw-leaf'), el = h('div.pw-day.pw-life', { 'aria-hidden': 'true' }, pond, leaf);
-  const G = new Map([...swim, ...ripples].map(c => [c, c.getContext('2d')])), g = [...G.values()].every(Boolean), drawn = [0, 0], offs = [0, 1].map(() => document.createElement('canvas'));
+  const G = new Map([...swim, ...ripples].map(c => [c, c.getContext('2d')])), g = [...G.values()].every(Boolean), drawn = [0, 0], tmps = [{}, {}];   // (tmps: koi.js's own helper canvases, a pair a fish)
   let fit = null, k = 1, ox = 0, mid = 0, water = false, atlas = null, leaves = null, fish = null, baked = '', scene = null, gone = false, held = false;
   let raf = 0, last = 0, hushed = 0, T = 20 + random() * 200, speed = 1, touched = 0, rings = [], leafT = 0, fall = null, landT = 0, stopT = 0;
   const still = () => reducedMotion(), seen = () => document.visibilityState !== 'hidden';
@@ -51,9 +51,8 @@ export function createLife({ off = false, random = Math.random } = {}) {
   function bake() {
     if (!g || !atlas || !fit || !water) return;
     const M = KOI.density * k, key = M.toFixed(3); if (baked === key) return; baked = key;
-    const cut = ([x, y, w, hh], j) => { const c = cv(KOI.len[j] * M * 3 / 7, KOI.len[j] * M), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(atlas, x, y, w, hh, 0, 0, c.width, c.height); return c; };
-    fish = [0, 1].map(j => ({ pic: cut(LIFE.koi[j], j), shade: cut(LIFE.shade[j], j) }));
-    for (const c of offs) c.width = 0;   // (koi.js sizes them again)
+    const cut = ([x, y, w, hh], j, m = M) => { const c = cv(KOI.len[j] * m * 3 / 7, KOI.len[j] * m), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(atlas, x, y, w, hh, 0, 0, c.width, c.height); return c; };
+    fish = [0, 1].map(j => ({ pic: cut(LIFE.koi[j], j), shade: cut(LIFE.shade[j], j, M / 2) }));   // (the shade is blurred and at 14 %: half the density)
   }
   /** the three leaves at their drawn size (once a size: a leaf in play decodes nothing) */
   function cutLeaves() {
@@ -71,7 +70,7 @@ export function createLife({ off = false, random = Math.random } = {}) {
     drawn[j] = now;
     const c = swim[j], n = TRACK.pts.length, s = (sOf(TRACK, j, T) - KOI.len[j] / 2) / lengthOf(TRACK), p = TRACK.pts[Math.floor(((s % 1) + 1) % 1 * n) % n], at = carry(c, p[0], p[1]);
     G.get(c).clearRect(0, 0, c.width, c.height);
-    drawKoi(G.get(c), j, T, fish[j].pic, fish[j].shade, offs[j], { len: KOI.len[j], alpha: KOI.alpha, m: KOI.density * k, ...at });
+    drawKoi(G.get(c), j, T, fish[j].pic, fish[j].shade, tmps[j], { len: KOI.len[j], alpha: KOI.alpha, m: KOI.density * k, ...at });
   }
   function drawRings(now) {
     const M = KOI.density * k;
