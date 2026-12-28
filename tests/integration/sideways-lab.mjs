@@ -498,6 +498,7 @@ if (want('chase')) {
   for (const look of ['night', 'day']) {
     const t = await open(`seed=${CS}&look=${look}&from=3&bot=ace`, { dpr: 2 });
     ok(await waitFor(t.p, READY), `THE COP CHASE (${look}): the lab from stage 4, the ace driving (seed ${CS})`);
+    await touch(t.cdp, 'touchStart', 195, 500); await sleep(60); await touch(t.cdp, 'touchEnd');   // (a real tap: the sound is on — BUSTED is heard below)
     const v = await t.p.evaluate(() => ({ v: window.__sw.T.v, chase: window.__sw.T.chase }));
     ok(v.v === LOG_V && v.chase === 1, `THE COP CHASE (${look}): rule set v${v.v} — the chase on`);
     const progs0 = await t.p.evaluate(() => window.__sw.view.programs());
@@ -543,6 +544,11 @@ if (want('chase')) {
     ok(b.c.a > 0.5 && b.c.dist < 5, `BUSTED (${look}): he RAMS — ${b.c.dist.toFixed(1)} m behind (the ram) and lit`);
     if (look === 'night') await snap(t, 'chase-7b-busted-night');
     ok(await waitFor(t.p, "window.__sw.state() === 'out'", 8000), 'BUSTED: the crash, then the OUT card');
+    {
+      ok(await t.p.evaluate(() => window.__sw.audio.isUnlocked()), `BUSTED (${look}): the sound is on`); await sleep(900);
+      const v = await t.p.evaluate(() => window.__sw.sfx.played().filter(p => /^(say-|barrier-hit)/.test(p.id)).map(p => [p.id, p.when])), i = v.findIndex(x => x[0] === 'say-busted');
+      ok(i > 0 && v[i - 1][0] === 'barrier-hit' && v[i][1] - v[i - 1][1] > 0.3 && v[i][1] - v[i - 1][1] < 1.2 && v.filter(x => x[0] === 'say-busted').length === 1, `BUSTED (${look}): the announcer says it once, over the crash's tail (${i > 0 ? (v[i][1] - v[i - 1][1]).toFixed(2) : '—'} s after the bang; ${v.map(x => x[0]).join(' · ')})`);
+    }
     noErrors(t, `THE COP CHASE (${look})`);
     await t.close();
   }

@@ -32,14 +32,16 @@ const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x), gain = dB => Math.pow(10, dB /
 // ---- THE MIX — ONE TABLE: how loud each sound IS (dB: the K-weighted level of its loudest 100 ms THROUGH A PHONE's SPEAKER, full scale = 0);
 // the gain on the file follows from the file's own number (sound-data.js `phone`). THE ORDER (the owner): 1 the crash · 2 the announcer ·
 // 3 PERFECT, GEAR UP, NUCLEAR · 4 the whoop, the air brake, the siren up close · 5 the gem, the near miss, the horns · 6 the release pops ·
-// 7 the engine · 8 the screech, the corner note. A bang is at most 10 dB over the engine at full pull (in bed with headphones it must not hurt)
+// 7 the engine · 8 the screech, the corner note. A bang is at most 10 dB over the engine at full pull (in bed with headphones it must not hurt).
+// LEVEL goes IN; what comes OUT is what counts: the limiters bite each file differently, so the numbers inside a group are trimmed by the
+// game's RECORDED output (tests/integration/sideways-ears.mjs --only=single): crash +7.5 over the engine · announcer +6.8 … 7.1 · bangs +5.2 … 6.1 · ≈ +4.5 · +1 … 4 · pops ≈ 0 … +0.7
 export const LEVEL = Object.freeze({
-  'car-crash': -3.5, 'barrier-hit': -4, glass: -9,
-  'say-busted': -7, 'say-nuclear': -7, 'say-tunnel': -6.6, 'say-record': -7,
-  'perfect-blast-1': -8, 'perfect-blast-5': -8, 'perfect-blast-3': -8, 'nuke-ignite': -8, 'gear-up': -9, 'double-bang': -8, explosion: -9,
-  whoop: -11, 'air-brake': -10.8, landing: -9, 'cop-wreck': -9.5, jump: -12.5, fall: -13, splash: -12, 'streak-up': -12,
-  gem: -13.4, 'near-miss': -13.8, 'horn-car': -14.4, 'horn-truck': -14.4,
-  'pop-small': -15, 'pop-big': -15, crackle: -15, 'pop-ups': -15.5, 'flame-out': -17,
+  'car-crash': -2.8, 'barrier-hit': -3, glass: -8.5,
+  'say-busted': -8.2, 'say-nuclear': -8.5, 'say-tunnel': -7, 'say-record': -8.2,
+  'perfect-blast-1': -7.5, 'perfect-blast-5': -7.1, 'perfect-blast-3': -8.9, 'nuke-ignite': -8, 'gear-up': -8.6, 'double-bang': -7.2, explosion: -8.6,
+  whoop: -11.1, 'air-brake': -10.1, landing: -9, 'cop-wreck': -9.5, jump: -12.5, fall: -13, splash: -12, 'streak-up': -12,
+  gem: -13.2, 'near-miss': -14.1, 'horn-car': -14.9, 'horn-truck': -14.9,
+  'pop-small': -14.4, 'pop-big': -15, crackle: -15, 'pop-ups': -15.5, 'flame-out': -17,
   'engine-on': -16.5, 'engine-off': -20, 'engine-surge': -15.6, 'engine-rev': -16,   // (≈ 5 dB over the engine before U4: −22.5 at its loudest)
   scrape: -18.5, screech: -21.5, chirp: -21, blip: -25.5,
 });
@@ -124,7 +126,7 @@ export const gasOn = (G, t) => Math.sin(G[9] * Math.PI / 2) * gain(GAS.climbDb *
 export const gasOff = G => Math.cos(G[9] * Math.PI / 2);
 /** THE SURGE as the gas comes back: after a slide longer than `ticks`, at most once every `gap` s; the next slide cuts it (over `cut` s) */
 /** (`rate`: the take's own revs lie under the loop's — measured off the recorded game: 0.66 … 0.90 over 0.86 … 1.18 — so it runs faster: ONE engine) */
-export const SURGE = Object.freeze({ ticks: 26, gap: 4, cut: 0.06, rate: 1.3 });
+export const SURGE = Object.freeze({ ticks: 26, gap: 4, cut: 0.06, rate: 1.28 });
 export const surges = (slideTicks, since) => slideTicks > SURGE.ticks && since >= SURGE.gap;
 /** THE ENGINE's DIPS — the deepest wins, never multiplied: `gear` under GEAR UP (held `gearS`, eased back over `backS`) · `shot` (−4 dB) under
  *  every one-shot of the order's 4 and 5 for `shotS` s, and as long as the announcer speaks */
