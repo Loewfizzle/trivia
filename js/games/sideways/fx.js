@@ -11,7 +11,7 @@ const C_TONGUE = 0, C_LONG = 1, C_WISP = 2, C_HOT = 3, C_SMOKE = 4, C_PUFF = 5, 
 /** the pool: sprites · ribbon pieces a wheel */
 export const POOL = 512, SKID = 128;
 /** THE EVENTS (3B's sounds — docs/sideways.md "THE EVENTS") */
-export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake', 'bf']);
+export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake']);
 export const STREAK_HOW = Object.freeze({ up: 1, down: 2, snuff: 3 });
 export const STREAK_FX = Object.freeze({ flame: Object.freeze([0, 30, 36, 44]), trail: Object.freeze([0, 0, 46, 56]), beat: Object.freeze([0, 0, 0.48, 0.34]), burst: 0.3, glow: 22 });
 
@@ -35,11 +35,12 @@ export function popPlan(sd, tick, cls, out) {
   } else if (cls === BURST.gear) {
     out[1] = 0; out[2] = POP.bang; out[3] = 150 + g; out[4] = POP.pop; out[5] = 230 + g + g; out[6] = POP.small; n = 3;
   } else {
-    const k = 3 + (h >>> 16) % 2;
+    // (U4 — a PERFECT: THE BIG BANG first, on the blast's own tick, its crackle after)
+    const pf = cls >= BURST.perfect ? 1 : 0, k = 3 + pf + (h >>> 16) % 2;
     let t = 0;
-    for (let i = 0; i < k; i++) { out[1 + i * 2] = t; out[2 + i * 2] = i % 2 ? POP.small : POP.pop; t += g + ((h >>> (i * 3 + 20)) & 15); }
+    for (let i = 0; i < k; i++) { out[1 + i * 2] = t; out[2 + i * 2] = pf && i === 0 ? POP.bang : i % 2 ? POP.small : POP.pop; t += g + ((h >>> (i * 3 + 20)) & 15); }
     n = k;
-    if (cls >= BURST.perfect || d < 50) { out[1 + n * 2] = t + 70; out[2 + n * 2] = POP.bang; n++; }
+    if (!pf && d < 50) { out[1 + n * 2] = t + 70; out[2 + n * 2] = POP.bang; n++; }
   }
   out[0] = n;
   return n;
@@ -278,9 +279,9 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   const QT = new Float64Array(8), QS = new Int8Array(8), QI = new Int8Array(8), QN = new Int8Array(8), PLAN = new Int32Array(13), POSE = new Float64Array(8), CS = new Float64Array(5);
   let C = null, car = null;
   const handlers = EVENTS.map(() => []), counts = new Uint32Array(EVENTS.length), LOG = new Float64Array(64 * 2);
-  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0, beat: false, hush: false }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0, big: false }, best: { m: 0 }, crash: { side: 0, gap: false, cop: false }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0 }, jump: {}, land: {}, chase: { id: -1 }, escape: { wreck: false }, wreck: { side: 0 }, gem: { n: 0 }, brake: {}, bf: { k: 0 } };
-  // (THE BACKFIRES: [0] the last drift pop's time (the picture's clock) · [1] BIG GEAR's second pop due (0 none) · [2] the queued burst is HUSHED)
-  const BFT = new Float64Array(3);
+  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0, beat: false, cls: 0, hold: 0, peak: 0 }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0, big: false }, best: { m: 0 }, crash: { side: 0, gap: false, cop: false }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0 }, jump: {}, land: {}, chase: { id: -1 }, escape: { wreck: false }, wreck: { side: 0 }, gem: { n: 0 }, brake: {} };
+  // (THE BACKFIRES: [0] the last drift pop's time (the picture's clock) · [1] BIG GEAR's second flash due (0 none))
+  const BFT = new Float64Array(2);
   const PAY = EVENTS.map(n => EV[n]);
   let logN = 0;
   function fire(code) {
@@ -289,7 +290,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     for (let i = 0; i < hs.length; i++) hs[i](p);
   }
   const EVN = {}; EVENTS.forEach((n, i) => { EVN[n] = i; });
-  const E_POPUPS = EVN.popups, E_SLIDE = EVN.slide, E_POP = EVN.pop, E_SCRAPE = EVN.scrape, E_PERFECT = EVN.perfect, E_GEAR = EVN.gear, E_BEST = EVN.best, E_CRASH = EVN.crash, E_FALL = EVN.fall, E_SPLASH = EVN.splash, E_NEAR = EVN.near, E_HIT = EVN.hit, E_STREAK = EVN.streak, E_JUMP = EVN.jump, E_LAND = EVN.land, E_CHASE = EVN.chase, E_ESCAPE = EVN.escape, E_WRECK = EVN.wreck, E_GEM = EVN.gem, E_BRAKE = EVN.brake, E_BF = EVN.bf;
+  const E_POPUPS = EVN.popups, E_SLIDE = EVN.slide, E_POP = EVN.pop, E_SCRAPE = EVN.scrape, E_PERFECT = EVN.perfect, E_GEAR = EVN.gear, E_BEST = EVN.best, E_CRASH = EVN.crash, E_FALL = EVN.fall, E_SPLASH = EVN.splash, E_NEAR = EVN.near, E_HIT = EVN.hit, E_STREAK = EVN.streak, E_JUMP = EVN.jump, E_LAND = EVN.land, E_CHASE = EVN.chase, E_ESCAPE = EVN.escape, E_WRECK = EVN.wreck, E_GEM = EVN.gem, E_BRAKE = EVN.brake;
 
   const FLAME = new Float32Array(3), HOTC = new Float32Array([1, 0.62, 0.2]);
   /** FIX B — S4 (+ N4): [0] 1 = the next frame ADOPTS the drawn record's counters (PERFECTs · GEAR UPs · near misses · the streak's level · the
@@ -340,9 +341,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   /** a point of the car (its own metres: x right, z back) → E's start */
   function at(lx, y, lz) { E[0] = P[0] + lx * P[2] - lz * P[3]; E[1] = P[6] + y; E[2] = P[1] + lx * P[3] + lz * P[2]; }
 
-  /** THE BACKFIRES (THE CARDS PASS): ONE of the owner's pops — the tailpipe FLASH + its sound's event (`k` = the take, 1 … 5) */
-  function backfire(k) { if (ON) tailFlash(); EV.bf.k = k; fire(E_BF); }
-  /** … the FLASH: a tiny ADDITIVE burst at each tailpipe, BF.flash s — by night a blue-white core in an orange edge, by day warmer + smaller */
+  /** THE BACKFIRES' FLASH (a long drift's exit, BIG GEAR's double): a tiny ADDITIVE burst at each tailpipe, BF.flash s — by night a blue-white core in an orange edge, by day warmer + smaller */
   function tailFlash() {
     const night = nightU.value > 0.5, s = night ? 1 : 0.72, tz = car.tail[0][2] + PZ + 0.25;
     for (let x = -1; x <= 1; x += 2) {
@@ -391,10 +390,10 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   /** a burst is queued: its pops fall due on the picture's clock. A NEW BURST REPLACES what was still queued of the last one (a new
    *  release, a PERFECT, a GEAR UP: the old crackle is over) — bursts never run into each other, a pop's `i` / `n` are its own burst's.
    *  THE BIG BURST is never cut short by a mere release: while a PERFECT's or a GEAR UP's pops are still due, a release's own are not taken */
-  function burst(cls, tick, hush = false) {
+  function burst(cls, tick) {
     if (I[4] > 0 && I[19] >= BURST.perfect && cls < BURST.perfect) return false;
     const n = popPlan(C ? C.sd : 1, tick, cls, PLAN), t0 = timeU.value;
-    I[4] = 0; I[19] = cls; BFT[2] = hush ? 1 : 0;
+    I[4] = 0; I[19] = cls;
     for (let i = 0; i < n && I[4] < 8; i++) { QT[I[4]] = t0 + PLAN[1 + i * 2] / 1000; QS[I[4]] = PLAN[2 + i * 2]; QI[I[4]] = i; QN[I[4]] = n; I[4]++; }
     I[14] = n;
     return true;
@@ -526,7 +525,8 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         if (held) { const a = slip < 0 ? -slip : slip; if (a > F[1]) F[1] = a; }
         if (!held && I[6]) {
           const cls = burstOf(tick - I[5], F[1]), bf = cls === BURST.long && driftPop(now - BFT[0], rnd());
-          if (cls >= 0 && burst(cls, tick, bf) && bf) { BFT[0] = now; backfire(1 + Math.floor(rnd() * 3)); }
+          EV.pop.hold = tick - I[5]; EV.pop.peak = F[1];
+          if (cls >= 0 && burst(cls, tick) && bf) { BFT[0] = now; if (ON) tailFlash(); }
         }
         // PERFECT: the big burst, a ring on the deck round the car
         if (d[DR.pf] > I[9]) {
@@ -538,7 +538,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         // GEAR UP: THE BIG BANG at once, the shockwave rippling out through the clouds below (the wave + the sky's fade are the view's)
         if (d[DR.gears] > I[10]) {
           EV.gear.stage = d[DR.gears]; EV.gear.tick = tick; EV.gear.pair = pair; EV.gear.big = bigGear(d[DR.stage]); burst(BURST.gear, tick);
-          if (EV.gear.big) { backfire(5); BFT[1] = now + BF.second; }   // (THE BACKFIRES — BIG GEAR: #5 now, #4 a beat later)
+          if (EV.gear.big) { if (ON) tailFlash(); BFT[1] = now + BF.second; }
           if (ON) {
             ring(P[0], -26, P[1] - 8, 5, 64, 1.7, neon.a, 1.0, 0); ring(P[0], -26, P[1] - 8, 5, 58, 1.7, neon.b, 0.95, 0.24); ring(P[0], -27, P[1] - 8, 4, 50, 1.6, WHITE, 0.55, 0.48);
             ring(P[0], 0.07, P[1], 3, 46, 0.6, neon.a, 0.45, 0);
@@ -547,14 +547,14 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         }
       }
       I[6] = held ? 1 : 0; I[9] = d[DR.pf]; I[10] = d[DR.gears];
-      if (BFT[1] > 0 && now >= BFT[1]) { BFT[1] = 0; if (run === 1) backfire(4); }
+      if (BFT[1] > 0 && now >= BFT[1]) { BFT[1] = 0; if (ON && run === 1) tailFlash(); }
       // the pops that are due
       if (I[4] > 0) {
         let keep = 0;
         for (let i = 0; i < I[4]; i++) {
           if (now >= QT[i] && run === 1) {
             if (ON) pop(QS[i]);
-            EV.pop.i = QI[i]; EV.pop.n = QN[i]; EV.pop.size = QS[i]; EV.pop.big = QS[i] >= POP.big; EV.pop.beat = false; EV.pop.hush = BFT[2] > 0; I[15]++; fire(E_POP);
+            EV.pop.i = QI[i]; EV.pop.n = QN[i]; EV.pop.size = QS[i]; EV.pop.big = QS[i] >= POP.big; EV.pop.beat = false; EV.pop.cls = I[19]; I[15]++; fire(E_POP);
           } else if (run === 1) { QT[keep] = QT[i]; QS[keep] = QS[i]; QI[keep] = QI[i]; QN[keep] = QN[i]; keep++; }
         }
         I[4] = keep;

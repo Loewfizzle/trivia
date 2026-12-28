@@ -1,174 +1,159 @@
-// SIDEWAYS — THE SOUNDS' TABLE + THE MIX (P3B — docs/sideways.md "THE SOUND"). PURE: no audio, no DOM, no clock — the list of
-// sounds, ONE table of levels, and the small rules the player (sfx.js) follows: which file a backfire pop plays, a corner's note, the
-// engine's pitch, the screech's level, GEAR UP's takes (P4A: car sounds — an upshift + a turbo blow-off, UNDER the engine). The unit
-// tests read all of it without a sound card. A VIEW's file: the engine, the replay and the hash never
-// hear it — the game works silent.
+// SIDEWAYS — THE SOUNDS' TABLE + THE MIX + THE SMALL RULES (U4 — docs/sideways.md "THE SOUND"). PURE: no audio, no DOM, no clock — the list
+// of sounds, ONE table of levels, THE ENGINE's own throttle, which pop a burst plays, the crackle's rule, THE ANNOUNCER's order. The player
+// is sfx.js. A VIEW's file: the engine, the replay and the hash never hear it — the game works silent.
 import { SOUND_DATA } from './sound-data.js';
 import { DISTRICT_SOUND } from './district-data.js';
 
-/** a sound: its id, its file (`dir/file.mp3` under audio/ — or `assets/sideways/audio/` for `sw`), its PRIORITY (who keeps a voice
- *  when all are busy: 4 a moment that must sound · 3 a big one · 2 the car's · 1 a corner's note) */
-const snd = (id, dir, file, pri) => Object.freeze({ id, dir, file, pri, data: SOUND_DATA[file] || null });
+/** a sound: its id (= its file under assets/sideways/audio/, unless `dir` says another folder under audio/) · its PRIORITY (who keeps a voice
+ *  when all are busy: 5 the blast, the crash, the announcer · 4 a moment · 3 a big one · 2 the car's · 1 a corner's note · 0 a loop) ·
+ *  its SET: 1 = the first drive waits for it · 2 = fetched right after, never waited for */
+const snd = (id, pri, set, dir = 'sw', file = id) => Object.freeze({ id, dir, file, pri, set, data: SOUND_DATA[file] || null });
 export const SOUNDS = Object.freeze([
-  snd('engine', 'sw', 'engine-loop', 0), snd('screech', 'sw', 'screech-loop', 0), snd('scrape', 'sw', 'scrape-loop', 0),
-  snd('chirp', 'sw', 'grip-chirp', 2), snd('blip', 'sw', 'corner-blip', 1),
-  snd('pop1', 'sw', 'backfire-1', 2), snd('bang', 'sw', 'backfire-2', 3), snd('pop3', 'sw', 'backfire-3', 2), snd('pop4', 'sw', 'backfire-4', 2),
-  snd('gear', 'sw', 'gear-shift', 3), snd('gear-b', 'sw', 'gear-shift-b', 3), snd('blow', 'sw', 'gear-blowoff', 3), snd('popups', 'sw', 'pop-ups', 3),
-  snd('rail', 'sw', 'rail-hit', 4), snd('glass-b', 'sw', 'crash-b', 4), snd('fall', 'sw', 'fall', 4), snd('splash', 'sw', 'splash', 4),
-  // REUSED, not copied: FREEFALL's shatter (THE CRASH's glass) · JAYWALK's new-best (YOUR BEST)
-  snd('glass', 'freefall', 'shatter', 4), snd('best', 'jaywalk', 'new-best', 3),
-  // P4B — THE BELL at THE MATCH's CAP (4:00 — TIME'S UP): OVERCLOCK's starting bell (CC0 / the Sonniss bundle — no credit asked)
-  snd('bell', 'sfx/overclock', '19-starting-bell', 4),
-  // P4C — TRAFFIC: HIT A CAR (the delivery's car-into-car crash) · THE NEAR MISS (FREEFALL's whoosh up 3 semitones · JAYWALK's horns, cut
-  // short — re-cut by the build: assets/sideways/audio/CREDITS.md)
-  snd('carhit', 'sw', 'car-crash', 4), snd('near', 'sw', 'near-whoosh', 2), snd('horn', 'sw', 'horn', 2), snd('horn-t', 'sw', 'horn-truck', 2),
-  // 7A — JUMPS: the launch (FREEFALL's whoosh, 4 semitones down) · the touchdown (the pick · `?landing=b`)
-  snd('jump', 'sw', 'jump-whoosh', 3), snd('land', 'sw', 'landing', 4), snd('land-b', 'sw', 'landing-b', 4),
-  // 7B — THE COP CHASE: the whoop as he lights up (the pick · `?whoop=b`) · THE SIREN (a loop of its own for the chase — sfx.js#siren) · the
-  // siren fading at the bridge (`?sirenfade=1`) — the delivery's fx/sounds/cop/ (CC0)
-  snd('whoop', 'sw', 'whoop', 4), snd('whoop-b', 'sw', 'whoop-b', 4), snd('siren', 'sw', 'siren-loop', 0), snd('siren-fade', 'sw', 'siren-fade', 3),
-  // v12 — THE SHAKE: THE WRECK behind you — a car-crash hit + a short boom (the delivery's cop-wreck-v2 · `?wreck=b` its backup — CC0)
-  snd('wreck', 'sw', 'cop-wreck', 2), snd('wreck-b', 'sw', 'cop-wreck-b', 2),
-  // v13 — GOLD GEMS: the grab's chime (`?gem=b` its backup) · SMART TRAFFIC: a semi's AIR BRAKE (both takes, in turn at random)
-  snd('gem', 'sw', 'gem-pickup', 3), snd('gem-b', 'sw', 'gem-pickup-b', 3), snd('brake', 'sw', 'air-brake', 2), snd('brake-b', 'sw', 'air-brake-b', 2),
-  // THE CARDS PASS — THE BACKFIRES (the owner's ElevenLabs takes — fx.js#BF): a LONG drift's exit pop (#1 · #2 · #3) · BIG GEAR's double pop (#5, then #4)
-  snd('bf1', 'sw', 'bf-1', 3), snd('bf2', 'sw', 'bf-2', 3), snd('bf3', 'sw', 'bf-3', 3), snd('bf4', 'sw', 'bf-4', 3), snd('bf5', 'sw', 'bf-5', 3),
+  snd('engine-on', 0, 1), snd('engine-off', 0, 1), snd('screech', 0, 1, 'sw', 'screech-loop'), snd('scrape', 0, 1, 'sw', 'scrape-loop'),
+  snd('engine-surge', 0, 1), snd('engine-rev', 0, 1),
+  snd('chirp', 2, 1, 'sw', 'grip-chirp'), snd('blip', 1, 1, 'sw', 'corner-blip'),
+  snd('pop-small', 2, 1), snd('pop-big', 3, 1), snd('crackle', 2, 1),
+  snd('perfect-blast-1', 5, 1), snd('perfect-blast-5', 5, 1), snd('perfect-blast-3', 5, 1), snd('gear-up', 4, 1),
+  snd('car-crash', 5, 1), snd('barrier-hit', 5, 1), snd('glass', 4, 1),
+  snd('gem', 3, 1), snd('near-miss', 2, 1), snd('horn-car', 2, 1), snd('horn-truck', 2, 1), snd('jump', 3, 1), snd('landing', 4, 1), snd('pop-ups', 3, 1),
+  snd('best', 3, 1, 'jaywalk', 'new-best'),   // REUSED: JAYWALK's new-best (YOUR BEST)
+  // the second set
+  snd('whoop', 4, 2), snd('siren', 0, 2, 'sw', 'siren-loop'), snd('cop-wreck', 4, 2), snd('air-brake', 4, 2), snd('splash', 4, 2), snd('fall', 4, 2),
+  snd('streak-up', 3, 2), snd('flame-out', 2, 2), snd('nuke-ignite', 5, 2), snd('explosion', 4, 2), snd('double-bang', 5, 2),
+  snd('say-busted', 5, 2), snd('say-nuclear', 5, 2), snd('say-tunnel', 5, 2), snd('say-record', 5, 2),
+  snd('bell', 4, 2, 'sfx/overclock', '19-starting-bell'),   // REUSED: THE BELL at THE MATCH's cap (OVERCLOCK's)
 ]);
 export const SOUND_IDS = Object.freeze(SOUNDS.map(s => s.id));
-/** the three loops (a source each for a whole run — never one a play) */
-export const LOOPS = Object.freeze(['engine', 'screech', 'scrape']);
+/** the loops of a whole run (a source each — never one a play) */
+export const LOOPS = Object.freeze(['engine-on', 'engine-off', 'screech', 'scrape']);
 export const VOICES = 10;
+const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x), gain = dB => Math.pow(10, dB / 20);
 
-// ---- THE MIX — ONE TABLE OF LEVELS (a gain on the file; the files are loudness-matched by the build: sound-data.js `loud`).
-// The ENGINE is the bed, under everything; the car's own sounds over the music; THE MOMENTS on top; the music DUCKS under GEAR UP +
-// the crash. The dB beside each = where it sits (its file's `loud` + the gain), full scale = 0.
-export const MIX = Object.freeze({
-  engine: Object.freeze([0.15, 0.21]),   // −25.5 … −22.5 dB: the start line's speed … the last stage's (a little louder with speed)
-  engineLift: 0,                         // (P3B's GEAR UP lift of the engine's LEVEL — P4B: it DIPS instead, below; its pitch still lifts: ENGINE.lift)
-  // P4B — GEAR UP IS A BIG MOMENT (the owner: "MUCH LOUDER — above the engine, the engine dips under it, the big backfire bang on the shift"):
-  // the engine DIPS to this share of its level for ENGINE_DIP_S, then back (a smooth ease)
-  engineDip: 0.32,                       // −9.9 dB under GEAR UP
-  screech: 0.2,                          // −22.5 dB at a full slide (it fades in with the slide's strength — its square)
-  scrape: 0.62,                          // −18.5 dB
-  chirp: 0.24,                           // −22 dB
-  corner: 0.16,                          // −26.5 dB — SOFT: hundreds of them a run
-  pop: Object.freeze([0.33, 0.47, 0.67, 0.88]),   // a pop by its size: small −20 · a pop −17 · a big pop −14 · THE BIG BANG −8.6 dB
-  trail: 0.27,                           // backfire-3, a burst's small last pop: −22 dB
-  perfect: 0.3,                          // the shimmer's first note −21 dB (over a corner's note, under the bang)
-  // GEAR UP (P4A put the car sounds UNDER the engine — the owner after P4A: "MUCH LOUDER, a big moment"). P4B: OVER the engine's loudest …
-  gear: 3.67,                            // gear-shift (loud −16.1 · phone −18.3): −4.8 dB · phone −7.0 (P4B 1.84: −10.8 · −13.0)
-  gearB: 4.59,                           // gear-shift-b (−14.4 · phone −21.0): −1.2 dB · phone −7.8 — `?gear=shift-b` (P4B 2.3)
-  gearBlow: 1.74,                        // gear-blowoff (−17.0 · phone −17.8) layered with the upshift: −12.2 dB · phone −13.0 (P4B 0.87)
-  gearBlowAlone: 3.19,                   // … alone (`?gear=blowoff`): −6.9 dB · phone −7.7 (P4B 1.6)
-  gearBang: 2.19,                        // THE BIG BANG on the shift (backfire-2, loud −7.5 · phone −14.0): −0.7 dB · phone −7.2 (P4B 1.1; the limiter rounds its peak)
-  // THE CARDS PASS — THE BACKFIRES (bf-1 … bf-5, each loud −10.5): BIG GEAR's double pop in place of the bang (× `?gearvol=` like all GEAR UP):
-  // #5 −2.5 dB, #4 −4.5 dB · a long drift's exit pop −12.4 dB (over a big pop's −14: it is the rarer one) · each a little higher or lower (±`bfRate`)
-  bfGear: Object.freeze([2.5, 2.0]), bfDrift: 0.8, bfRate: 0.12,
-  popups: 1.0,                           // −16 dB
-  best: 1.2,
-  bell: 0.8,                             // P4B — THE BELL at a match's cap
-  rail: 1.0,                             // −10.5 dB: the clang
-  glass: 0.7, glassB: 0.5,               // the glass over it (FREEFALL's shatter, a touch lower in pitch · `?crash=b`: sfx-crash)
-  fall: 1.4,                             // −14 dB
-  splash: 1.5,                           // −13 dB: far below, but heard
-  // P4C — TRAFFIC: HIT A CAR's crunch is THE crash's first sound (the barrier's clang after it, softer — `crashAfterHit`); THE NEAR MISS =
-  // a quick whoosh on the side you passed + (not every time: NEAR_HORN) the passed car's horn, a little behind it, quieter
-  carHit: 1.25,                          // −8.6 dB: over everything
-  crashAfterHit: 0.45,                   // the clang + the glass when a car hit came first (they follow the crunch, never cover it)
-  near: 0.62,                            // −17.2 dB: a whoosh, under a pop
-  horn: 0.5,                             // −19 dB (the truck's −18.5): heard, never a blare
-  // 7A — JUMPS: the launch's whoosh (a car leaving the deck) · the touchdown's thump (both takes at one level: the build matched them) ·
-  // MISSED THE JUMP: no barrier — a dull clunk of the car's belly on the broken edge (the rail's clang, low + soft), then THE FALL as ever
-  jump: 0.95,                            // −12.9 dB: over the engine, under GEAR UP
-  land: 1.3,                             // −7.7 dB: a big moment — the touchdown is the jump's payoff
-  gapClunk: 0.4,                         // −18.5 dB
-  // 7B — THE COP CHASE: the WHOOP as he lights up (over the engine, a call) · THE SIREN under the moments, louder as he closes (its level
-  // from far to on you) · the music ducks a little while he chases · the siren fades out over `sirenOut` s at the bridge (+ `?sirenfade=1`:
-  // the delivery's fade one-shot on top) · BUSTED: the siren holds `sirenBust` s over the crash, then fades
-  whoop: 0.95,                           // −12.4 dB
-  siren: Object.freeze([0.3, 0.55]),     // −23.7 … −18.4 dB (the file −13.2): far … on your bumper
-  sirenFade: 0.55,                       // −18.4 dB: where the loop was
-  sirenIn: 0.35, sirenOut: 0.8, sirenBust: 0.6, sirenDelay: 0.45,   // (s — the siren starts under the whoop's tail)
-  musicChase: 0.55,                      // the music under the car while a cop chases (0.72 → 0.55 — "ducks a little")
-  // v12 — THE WRECK (THE SHAKE): the crunch + the boom where he hits the car you threaded — BEHIND you: a few dB under your own HIT A CAR
-  // (carHit −8.6) · the siren CUTS at his hit (`wreckCut` s after the escape = view.js#WRECK.hit — the lunge; a 50 ms ramp, never a click)
-  wreck: 0.78,                           // −12.7 dB (the file −10.5 after the build): ≈ 4 dB under HIT A CAR
-  // v13 — THE GEM's chime (the file −13.0 after the build — the delivery's −9.1 LUFS brought down): ONE chime a grab, −20.5 dB, a hair under
-  // PERFECT's shimmer; its pitch moves a touch a grab (`gemRate` — never a second sound) · THE AIR BRAKE (the file −14.0): −21 dB, a semi up the
-  // road — a call, never over the engine's moments
-  gem: 0.42, gemRate: 0.06,
-  brake: 0.45,
-  wreckCut: 0.24,
-
-  // THE MUSIC: under the car while it drives (a share of the listener's own music level), whole on the start line + the OUT card;
-  // it DUCKS under GEAR UP + the crash — [the level, seconds it stays down], in over DUCK_IN, back over DUCK_OUT
-  music: 0.72, duckGear: Object.freeze([0.34, 0.6]), duckCrash: Object.freeze([0.3, 2.3]), duckIn: 0.12, duckOut: 0.9,   // (P4B: GEAR UP's duck ≈ 0.6 s, deeper)
-  // P4D — HOT STREAK (no new file: the backfires, THE BIG BANG, the whoosh, the fall): a level REACHED = HOT a pop · ON FIRE a big pop +
-  // the whoosh · NUCLEAR THE BIG BANG + the whoosh, low; a level LOST = the fall, soft + quick (pitched up); a SNUFF (a scrape put the
-  // flame out) = the same, softer. THE MUSIC OPENS UP from ON FIRE: a small LIFT of its level while the car drives (the shared engine's
-  // low-pass is already wide open in a run — filterMusic can only darken it, so the opening is a quick SWEEP: STREAK_SND)
-  streakWhoosh: 0.7,                     // P5B: the level's ONE sound (the pop / THE BIG BANG on a level are gone — the owner) — −16 dB
-  cool: 0.3,                             // the fall at −24.5 dB: heard, small — a breath out
-  snuff: 0.2,                            // −28 dB
-  musicFire: 0.84, musicNuke: 0.94,      // the music under the car: 0.72 → 0.84 ON FIRE → 0.94 NUCLEAR (a share of the listener's own level)
+// ---- THE MIX — ONE TABLE: how loud each sound IS (dB: the K-weighted level of its loudest 100 ms THROUGH A PHONE's SPEAKER, full scale = 0);
+// the gain on the file follows from the file's own number (sound-data.js `phone`). THE ORDER (the owner): 1 the crash · 2 the announcer ·
+// 3 PERFECT, GEAR UP, NUCLEAR · 4 the whoop, the air brake, the siren up close · 5 the gem, the near miss, the horns · 6 the release pops ·
+// 7 the engine · 8 the screech, the corner note. A bang is at most 10 dB over the engine at full pull (in bed with headphones it must not hurt)
+export const LEVEL = Object.freeze({
+  'car-crash': -4.5, 'barrier-hit': -5.5, glass: -10,
+  'say-busted': -6.6, 'say-nuclear': -6.6, 'say-tunnel': -6.6, 'say-record': -6.6,
+  'perfect-blast-1': -8, 'perfect-blast-5': -8, 'perfect-blast-3': -8, 'nuke-ignite': -8, 'gear-up': -9.5, 'double-bang': -8.5, explosion: -9.5,
+  whoop: -11.5, 'air-brake': -12, landing: -9, 'cop-wreck': -10.5, jump: -13, fall: -14, splash: -13, 'streak-up': -13,
+  gem: -14, 'near-miss': -14.3, 'horn-car': -14, 'horn-truck': -14,
+  'pop-small': -16, 'pop-big': -16, crackle: -16, 'pop-ups': -16.5, 'flame-out': -18,
+  'engine-on': -17.5, 'engine-off': -21, 'engine-surge': -16.6, 'engine-rev': -17,   // (≈ 5 dB over the engine before U4: −22.5 at its loudest)
+  scrape: -19.5, screech: -22.5, chirp: -22, blip: -26.5,
 });
-/** P4D — HOT STREAK's sounds: the fall's pitch for a level lost · a snuff · the whoosh's pitch by the level reached (lower = bigger) ·
- *  THE MUSIC's SWEEP when ON FIRE / NUCLEAR is reached: down to `hz` in `in` s, held `hold` s, open again over `out` s */
-export const STREAK_SND = Object.freeze({ coolRate: 1.3, snuffRate: 1.6, whoosh: Object.freeze([1, 1, 0.86, 0.72]), hz: 700, in: 0.04, hold: 0.09, out: 1.1 });
+/** a sound's gain at its level — `db` over it */
+export const gainOf = (id, db = 0) => { const s = SOUNDS.find(x => x.id === id); return s && s.data && LEVEL[id] != null ? gain(LEVEL[id] + db - s.data.phone) : gain(db); };
+export const MIX = Object.freeze({
+  gearPop: 6.5,                          // dB: GEAR UP's pop-big over a release's (−9.5)
+  snuff: -5,                             // dB: a flame put out by a scrape = flame-out, softer
+  after: -7,                             // dB: the clang + the glass when a car hit came first (they follow the crunch, never cover it)
+  gapClunk: -10, clunkRate: 0.72,        // MISSED THE JUMP: the belly on the broken edge = the clang, low + soft
+  revAgain: -10,                         // the start's rev after PLAY AGAIN: half as loud to the ear
+  shimmer: 5.5,                          // dB: PERFECT's shimmer over a corner's note (−21)
+  best: 1.2, bell: 0.8,                  // (gains: other games' files, at their level before U4)
+  gemRate: 0.06, popRate: 0.12, blastRate: 0.03,
+  // THE SIREN: far … on your bumper (dB) · in / out / over the crash / under the whoop's tail (s) · the cut at the cop's own hit (s)
+  siren: Object.freeze([-22, -12.6]), sirenIn: 0.35, sirenOut: 0.8, sirenBust: 0.6, sirenDelay: 0.45, wreckCut: 0.24,
+  // THE MUSIC: under the car while it drives (a share of the listener's own level); lifted ON FIRE + NUCLEAR; lower while a cop chases
+  music: 0.72, musicFire: 0.84, musicNuke: 0.94, musicChase: 0.55, duckIn: 0.12, duckOut: 0.9,
+});
+/** THE MUSIC's DUCKS — [the level, seconds]; the DEEPEST one wins, they never multiply. `say`: as long as the line (its seconds: sfx.js), back over `sayOut` */
+export const DUCK = Object.freeze({ gear: Object.freeze([0.34, 0.6]), crash: Object.freeze([0.3, 2.3]), storm: Object.freeze([0.6, 1.4]), say: 0.33, sayOut: 0.6 });
+/** HOT STREAK: THE MUSIC's SWEEP when ON FIRE / NUCLEAR is reached: down to `hz` in `in` s, held `hold` s, open again over `out` s */
+export const STREAK_SND = Object.freeze({ hz: 700, in: 0.04, hold: 0.09, out: 1.1 });
 /** the music's level under the car at a streak level (0 none · 1 HOT · 2 ON FIRE · 3 NUCLEAR) */
 export const streakMusic = lvl => (lvl >= 3 ? MIX.musicNuke : lvl >= 2 ? MIX.musicFire : MIX.music);
-/** a soft limiter after the game's own sounds (FREEFALL's): a bang over a GEAR UP never clips */
+/** an explosion at a streak of 15, 20, 30 and every 10 after */
+export const bigStreak = n => n === 15 || (n >= 20 && n % 10 === 0);
+/** a soft limiter after the game's own sounds: a bang over a GEAR UP never clips */
 export const LIMITER = Object.freeze({ threshold: -8, knee: 6, ratio: 8, attack: 0.002, release: 0.16 });
 export const TRIM = 0.8;
 
-/** THE MUSIC by THE GAME LOOK (the console's mood stations — audio/mood.js): DAY = the DAY deck (the lo-fi / chill one) · NIGHT = the
- *  LATE NIGHT deck (the nightwave / late-night synth one). The menu's songs if a deck will not load. */
+/** THE MUSIC by THE GAME LOOK (the console's mood stations — audio/mood.js); the menu's songs if a deck will not load */
 export const MUSIC = Object.freeze({ day: 'mood:day', night: 'mood:late', fallback: 'menu' });
 export const musicFor = look => [look === 'day' ? MUSIC.day : MUSIC.night, MUSIC.fallback];
 
-// ---- THE ENGINE: its loop's pitch + level from the car's speed (the table's first stage … its last), a little more in a slide (the
-// wheels spin up), a small LIFT at each GEAR UP that settles in about a second
-export const ENGINE = Object.freeze({ v0: 24, v1: 32.6, r0: 0.8, r1: 1.24, slide: 0.05, lift: 0.1, liftS: 0.55, fadeIn: 0.25, cut: 0.02 });
-/** P4B — the engine's DIP under GEAR UP: held this long (s), then eased back over DIP_BACK_S — `dip` 1 → 0 */
-export const ENGINE_DIP_S = 0.6, DIP_BACK_S = 0.35;
-export const engineDipK = dip => 1 - (1 - MIX.engineDip) * clamp01(dip);
-/** P4B — `?gearvol=` (a dB offset, −12 … +12; anything else = 0) → the gain every GEAR UP sound is multiplied by */
-export const gearVol = v => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) ? Math.pow(10, Math.max(-12, Math.min(12, n)) / 20) : 1; };
-const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
-/** the engine's playback rate: `spd` m / s · `slide` 0 … 1 · `lift` 1 → 0 (a GEAR UP's, fading) */
-export const engineRate = (spd, slide, lift) => ENGINE.r0 + (ENGINE.r1 - ENGINE.r0) * clamp01((spd - ENGINE.v0) / (ENGINE.v1 - ENGINE.v0)) + ENGINE.slide * clamp01(slide) + ENGINE.lift * clamp01(lift);
-export const engineGain = (spd, lift) => (MIX.engine[0] + (MIX.engine[1] - MIX.engine[0]) * clamp01((spd - ENGINE.v0) / (ENGINE.v1 - ENGINE.v0))) * (1 + MIX.engineLift * clamp01(lift));
+// ---- THE ENGINE (U4): two loops, ON and OFF the gas, by A THROTTLE OF ITS OWN — for the sound only: the car's speed is constant inside a
+// gear, the rules + the replay never see it. A REAL SLIDE (`slip` rad to one side for `ticks` ticks under the thumb — the drift ribbon's
+// rule, fx.js#BACKFIRE: quick left-right taps keep the engine on) takes the gas off: the pitch falls to `low` in `drop` s, the mix to the off
+// loop in `offS` s. OUT = the tick the thumb lets go; the gas comes `wait` s later unless a new hold has started (in S-bends it stays off):
+// the mix back in `onS` s, the pitch climbs `from` → `to` over `climb` s, then holds with a slow small waver. A gear lifts the whole range
+// a little (`gears`), its first moment a little more (`lift`, fading over `liftS`)
+export const GAS = Object.freeze({ slip: 0.14, ticks: 8, low: 0.75, drop: 0.12, offS: 0.1, wait: 0.25, onS: 0.2, from: 0.85, to: 1.2, climb: 1.2, waver: 0.01, waverHz: 0.31,
+  gears: Object.freeze([0.96, 1.08]), v0: 24, v1: 32.6, lift: 0.05, liftS: 0.55, climbDb: -2.5, fadeIn: 0.25, cut: 0.02 });
+/** gasStep's answers */
+export const GAS_IN = 1, GAS_OUT = 2, GAS_ON = 4;
+/** the throttle's record: [0] on the gas · [1] since (s) · [2] the pitch it dropped from · [3] the side of the slide being timed · [4] since which
+ *  tick · [5] held · [6] the thumb let go at (−1: not waiting) · [7] the tick the slide began · [8] the last slide's ticks · [9] the mix 0 off … 1 on · [10] t · [11] this slide is a real one already */
+export const gasNew = () => new Float64Array(12);
+export function gasReset(G, t) { G.fill(0); G[0] = 1; G[1] = t; G[2] = GAS.from; G[6] = -1; G[9] = 1; G[10] = t; }
+/** ONE FRAME: held 0 / 1 · slip (rad) · the engine's tick · t the picture's clock (s) → GAS_IN a real slide began | GAS_OUT the thumb let go after it | GAS_ON the gas is back */
+export function gasStep(G, held, slip, tick, t) {
+  const a = slip < 0 ? -slip : slip, side = slip < 0 ? -1 : 1, dt = t > G[10] ? t - G[10] : 0;
+  let ev = 0;
+  if (!held || a < GAS.slip) G[3] = 0;
+  else if (side !== G[3]) { G[3] = side; G[4] = tick; G[11] = 0; }
+  else if (G[11] === 0 && tick - G[4] >= GAS.ticks) {
+    G[11] = 1; G[7] = G[4]; ev = GAS_IN;
+    if (G[0] === 1) { G[2] = gasRate(G, t); G[0] = 0; G[1] = t; }
+  }
+  if (held) G[6] = -1;
+  else if (G[0] === 0) {
+    if (G[5] === 1) { G[6] = t; G[8] = tick - G[7]; ev |= GAS_OUT; }
+    if (G[6] >= 0 && t - G[6] >= GAS.wait) { G[0] = 1; G[1] = t; G[6] = -1; ev |= GAS_ON; }
+  }
+  G[5] = held ? 1 : 0;
+  G[9] = clamp01(G[9] + (G[0] === 1 ? dt / GAS.onS : -dt / GAS.offS)); G[10] = t;
+  return ev;
+}
+/** how far the climb is, 0 … 1 (fast at first, easing into the top) */
+const climbed = (G, t) => { const u = clamp01((t - G[1]) / GAS.climb); return u * (2 - u); };
+/** the throttle's pitch, before the gear's */
+export function gasRate(G, t) {
+  if (G[0] === 0) return G[2] + (GAS.low - G[2]) * clamp01((t - G[1]) / GAS.drop);
+  const over = t - G[1] - GAS.climb;
+  return GAS.from + (GAS.to - GAS.from) * climbed(G, t) + (over > 0 ? GAS.waver * Math.sin(over * 2 * Math.PI * GAS.waverHz) : 0);
+}
+/** the gear's part: the table's first stage … its last · `lift` 1 → 0 after a GEAR UP */
+export const gearRate = (spd, lift) => GAS.gears[0] + (GAS.gears[1] - GAS.gears[0]) * clamp01((spd - GAS.v0) / (GAS.v1 - GAS.v0)) + GAS.lift * clamp01(lift);
+/** the two loops' shares (equal power) — the on loop is `climbDb` softer as the climb begins */
+export const gasOn = (G, t) => Math.sin(G[9] * Math.PI / 2) * gain(GAS.climbDb * (G[0] === 1 ? 1 - climbed(G, t) : 0));
+export const gasOff = G => Math.cos(G[9] * Math.PI / 2);
+/** THE SURGE as the gas comes back: after a slide longer than `ticks`, at most once every `gap` s; the next slide cuts it (over `cut` s) */
+export const SURGE = Object.freeze({ ticks: 26, gap: 4, cut: 0.06 });
+export const surges = (slideTicks, since) => slideTicks > SURGE.ticks && since >= SURGE.gap;
+/** THE ENGINE's DIPS — the deepest wins, never multiplied: `gear` under GEAR UP (held `gearS`, eased back over `backS`) · `shot` (−4 dB) under
+ *  every one-shot of the order's 4 and 5 for `shotS` s, and as long as the announcer speaks */
+export const DIP = Object.freeze({ gear: 0.32, gearS: 0.6, backS: 0.35, shot: gain(-4), shotS: 0.3 });
+export const gearDip = since => (since < 0 ? 1 : 1 - (1 - DIP.gear) * clamp01(1 - (since - DIP.gearS) / DIP.backS));
+const knob = (v, most) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) ? gain(Math.max(-most, Math.min(most, n))) : 1; };
+/** `?gearvol=` (dB, −12 … +12) → the gain on every GEAR UP sound · `?enginevol=` (dB, −9 … +9) → on the whole engine; anything else = 1 */
+export const gearVol = v => knob(v, 12);
+export const engineVol = v => knob(v, 9);
 
-// ---- THE DRIFT SCREECH: in with the slide's strength (nothing under THE FIRE's own line: ≈ 6°; whole at 22°), never a hard cut
+// ---- THE DRIFT SCREECH: in with the slide's strength (nothing under ≈ 6°; whole at 22°), never a hard cut
 export const SCREECH = Object.freeze({ from: 6 * Math.PI / 180, full: 22 * Math.PI / 180, up: 0.05, down: 0.11, r0: 0.93, r1: 1.07 });
 /** how deep the slide is, 0 … 1 (`slip` = the nose against the moving direction, radians) */
 export const slideOf = slip => clamp01(((slip < 0 ? -slip : slip) - SCREECH.from) / (SCREECH.full - SCREECH.from));
-export const screechGain = slip => { const k = slideOf(slip); return MIX.screech * k * k; };
 
 // ---- THE GRIP CHIRP: as the tyres bite back on a REAL straighten — a slide of at least CHIRP.s seconds that got CHIRP.deep deep, and
 // never two within CHIRP.gap (a tiny tap makes none)
 export const CHIRP = Object.freeze({ s: 0.3, deep: 0.45, gap: 0.4 });
 export const chirps = (lastedS, peak, sinceS) => lastedS >= CHIRP.s && peak >= CHIRP.deep && sinceS >= CHIRP.gap;
 
-// ---- THE BACKFIRES: one sound a pop (fx.js's `pop` event: i of n, its size 0 small · 1 a pop · 2 a big pop · 3 THE BIG BANG).
-// The four files mixed, never two bursts alike: a pop is backfire-1 or backfire-4 (by the dice), THE BIG BANG is backfire-2 (the
-// punchiest — the loudest by the table), backfire-3 (weak) only ever a burst's SMALL LAST pop; each with a small change of pitch
-// (± POP.pitch) + level (± POP.db). `rnd` = the look's dice (0 … 1). → writes [the sound's index in POP_IDS, rate, gain] into `out`.
-export const POP = Object.freeze({ pitch: 0.045, db: 1.5, trail: 0.5, big: 0.93, small: 1.07 });
-export const POP_IDS = Object.freeze(['pop1', 'bang', 'pop3', 'pop4']);
-/** THE CARDS PASS — THE BACKFIRES: the owner's take k (1 … 5 — fx.js#BF) → its sound */
-export const BF_IDS = Object.freeze(['', 'bf1', 'bf2', 'bf3', 'bf4', 'bf5']);
-export function popSound(size, i, n, rnd, out) {
-  const r1 = rnd(), r2 = rnd(), r3 = rnd();
-  const pitch = 1 + (r1 * 2 - 1) * POP.pitch, vol = Math.pow(10, (r2 * 2 - 1) * POP.db / 20);
-  if (size >= 3) { out[0] = 1; out[1] = pitch; out[2] = MIX.pop[3] * vol; return out; }
-  // a burst's small last pop: sometimes the weak one (never the first, never a big one)
-  if (size <= 1 && n > 1 && i === n - 1 && r3 < POP.trail) { out[0] = 2; out[1] = pitch * POP.small; out[2] = MIX.trail * vol; return out; }
-  out[0] = r3 < 0.5 ? 0 : 3;
-  out[1] = pitch * (size === 2 ? POP.big : size === 0 ? POP.small : 1);
-  out[2] = MIX.pop[size < 0 ? 0 : size] * vol;
-  return out;
-}
+// ---- THE POPS: ONE SOUND A BURST (never one a flame). INTO a slide: a small one, every `nth` real slide, `gap` s apart at least. OUT of a real
+// slide, at once: small after a short one, big after a long (`ticks`) or a deep (`deep` rad) one
+export const POPS = Object.freeze({ nth: 3, gap: 4, ticks: 26, deep: 0.3 });
+export const popsIn = (n, since) => n % POPS.nth === 0 && since >= POPS.gap;
+export const popOut = (hold, peak) => (hold >= POPS.ticks || peak >= POPS.deep ? 'pop-big' : 'pop-small');
+/** THE CRACKLE: only after a slide of `ticks` (0.9 s) and more, only once its corner is judged WITHOUT a PERFECT, within `late` s of the release
+ *  (`apart`: the judging against the release, s — the corner may be judged a moment before the thumb lets go), `gap` s apart at least */
+export const CRACKLE = Object.freeze({ ticks: 54, late: 0.4, gap: 4 });
+export const crackles = (slideTicks, apart, since) => slideTicks >= CRACKLE.ticks && (apart < 0 ? -apart : apart) <= CRACKLE.late && since >= CRACKLE.gap;
+/** PERFECT's blast: the three takes in turn */
+export const BLASTS = Object.freeze(['perfect-blast-1', 'perfect-blast-5', 'perfect-blast-3']);
 
 // ---- A CORNER CLEARED: the blip, SOFT + short, RISING A STEP through each stage (a major pentatonic from an octave under the file's
 // own note: hundreds stay pleasant), back to its first note at every GEAR UP
@@ -176,25 +161,30 @@ export const CORNER_STEPS = Object.freeze([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24
 export const CORNER_BASE = 0.5;
 /** the note of the n-th corner of its stage (n from 0) — a playback rate */
 export const cornerRate = n => CORNER_BASE * Math.pow(2, CORNER_STEPS[n < 0 ? 0 : n >= CORNER_STEPS.length ? CORNER_STEPS.length - 1 : Math.floor(n)] / 12);
+/** PERFECT's shimmer on top of the blast: the corner blip, three times, a fifth and an octave up — [rate, level, delay s] */
+export const SHIMMER = Object.freeze([Object.freeze([1.5, 1, 0]), Object.freeze([2, 0.8, 0.055]), Object.freeze([3, 0.55, 0.11])]);
+/** THE CRASH: the clang + the glass a hair later, under it */
+export const CRASH_SND = Object.freeze({ glassDelay: 0.035, cut: 0.02, scrapeOut: 0.09, after: 0.12 });
 
-// ---- PERFECT: a short, bright shimmer — the corner blip itself, three times, a fifth and an octave up, a twentieth of a second
-// apart (no file of its own). THE BIG BACKFIRE that comes with it is THE FIRE's own burst (its pops' sounds).
-export const SHIMMER = Object.freeze([Object.freeze([1.5, 1, 0]), Object.freeze([2, 0.8, 0.055]), Object.freeze([3, 0.55, 0.11])]);   // [rate, level, delay s]
-
-// ---- THE CRASH: a heavy clang + breaking glass (never a dropped drink: the glass sits UNDER the clang, a touch lower + later)
-export const CRASH_SND = Object.freeze({ glassRate: 0.9, glassDelay: 0.035, glassBRate: 1, cut: 0.02, scrapeOut: 0.09 });
-
-// ---- GEAR UP's TAKES (P4A — `?gear=shift|shift-b|blowoff|none` in the lab + the test page, so the owner picks by ear; the default =
-// `shift`): each a list of [the sound, its MIX level's name, its delay s] played together on the `gear` tick
-export const GEAR_TAKES = Object.freeze({
-  shift: Object.freeze([Object.freeze(['gear', 'gear', 0]), Object.freeze(['blow', 'gearBlow', 0])]),
-  'shift-b': Object.freeze([Object.freeze(['gear-b', 'gearB', 0]), Object.freeze(['blow', 'gearBlow', 0])]),
-  blowoff: Object.freeze([Object.freeze(['blow', 'gearBlowAlone', 0])]),
-  none: Object.freeze([]),
-});
-export const GEAR_DEFAULT = 'shift';
-/** a switch's word → a take's name (anything else = the default) */
-export const gearTake = w => (Object.prototype.hasOwnProperty.call(GEAR_TAKES, w) ? w : GEAR_DEFAULT);
+// ---- THE ANNOUNCER (U4): BUSTED · NUCLEAR (the first time in a run) · TUNNEL CITY (at the mouth, once a run) · NEW RECORD (an old best of `best`
+// corners and more). Never two at once. BUSTED cuts everything; NUCLEAR and TUNNEL CITY go before NEW RECORD; a line waits `wait` s at most,
+// then it drops out; nothing in a run's first `quiet` s. (s after its moment: `nuke` after nuke-ignite starts · `bust` over the crash's tail)
+export const SAY = Object.freeze({ ids: Object.freeze(['say-busted', 'say-nuclear', 'say-tunnel', 'say-record']), busted: 0, nuclear: 1, tunnel: 2, record: 3, quiet: 2, wait: 3, nuke: 0.45, bust: 0.55, gap: 0.1, best: 10 });
+/** its record: [0 … 3] when each line is due (−1 not) · [4] the line being said ends at · [5] the run began at · [6 … 9] said / asked this run */
+export const sayNew = () => sayReset(new Float64Array(10), 0);
+export function sayReset(Q, t) { Q.fill(0); Q[0] = Q[1] = Q[2] = Q[3] = -1; Q[4] = -1; Q[5] = t; return Q; }
+/** ask for a line at `at` — once a run each */
+export function sayAsk(Q, k, at) { if (Q[6 + k] === 1) return false; Q[6 + k] = 1; Q[k] = at; return true; }
+/** a run is over: only BUSTED may still speak */
+export function sayDrop(Q) { Q[1] = Q[2] = Q[3] = -1; }
+/** → the line to say now (−1 none) */
+export function sayNext(Q, t) {
+  if (Q[0] >= 0 && t >= Q[0]) { Q[0] = -1; return 0; }
+  for (let k = 1; k < 4; k++) if (Q[k] >= 0 && t - Q[k] > SAY.wait) Q[k] = -1;
+  if (t - Q[5] < SAY.quiet || t < Q[4] + SAY.gap) return -1;
+  for (let k = 1; k < 4; k++) if (Q[k] >= 0 && t >= Q[k] && !(k === 3 && (Q[1] >= 0 || Q[2] >= 0))) { Q[k] = -1; return k; }
+  return -1;
+}
 
 /** who keeps a voice: → the index of a free one · −2 = refused (every voice is busy with something more important) · else the
  *  voice to take over (the least important, the oldest among those). `slots`: { on, pri, at } */
@@ -209,25 +199,22 @@ export function admit(slots, pri, max = VOICES) {
   return live < max ? -1 : pick < 0 ? -2 : pick;
 }
 
-/** THE EVENTS the sounds hang on (fx.js's bus) + the one the lab's own count gives (`corner`) — the panel's SOUND line names each */
-export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake', 'bf', 'corner']);
-/** 7B — the siren's level by how close he is (0 far … 1 on you) */
-export const sirenGain = close => MIX.siren[0] + (MIX.siren[1] - MIX.siren[0]) * (close < 0 ? 0 : close > 1 ? 1 : close);
-/** P4C — THE NEAR MISS's horn: never twice within `gap` seconds (a pass in a cluster whooshes, it does not honk every time); the horn
- *  comes `delay` s after the whoosh (the car you passed, behind you now), the box truck's own horn for a truck (kind 4); the whoosh pans
- *  to the side the car was on (`pan`) */
+/** THE EVENTS the sounds hang on (fx.js's bus) + the ones the player's own frame finds — the panel's SOUND line names each */
+export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake', 'corner', 'surge', 'crackle', 'say']);
+/** THE SIREN's level by how close he is (0 far … 1 on you), dB */
+export const sirenDb = close => MIX.siren[0] + (MIX.siren[1] - MIX.siren[0]) * clamp01(close);
+/** THE NEAR MISS's horn: never twice within `gap` s; `delay` s after the whoosh (the car you passed, behind you now); a truck (kind 4) has its own */
 export const NEAR_HORN = Object.freeze({ gap: 2.6, delay: 0.09, rateVar: 0.06 });
-export const nearHorn = (kind, sinceHorn) => (sinceHorn < NEAR_HORN.gap ? '' : kind === 4 ? 'horn-t' : 'horn');
+export const nearHorn = (kind, sinceHorn) => (sinceHorn < NEAR_HORN.gap ? '' : kind === 4 ? 'horn-truck' : 'horn-car');
 
-// ---- THE DISTRICTS (Dec 16 — docs/sideways.md "THE DISTRICTS"): THE STORM's rain (a loop) + its thunder · THE TUNNEL's echo. LATE SOUNDS —
-// never among the sounds decoded before the first drive (most runs never hear them): fetched + decoded behind the run once it reaches THE
-// FOG (sfx.js#fetchLate). `?rain=b` · `?thunder=b` = the backups (the lab + the test page). The game works silent.
+// ---- THE DISTRICTS (docs/sideways.md "THE DISTRICTS"): THE STORM's rain (a loop) + its thunder · THE TUNNEL's echo. LATE SOUNDS — in no set:
+// fetched + decoded behind the run once it reaches THE FOG (sfx.js#fetchLate)
 const late = (id, file, pri) => Object.freeze({ id, dir: 'sw', file, pri, data: DISTRICT_SOUND[file] || null, late: true });
-export const LATE = Object.freeze([late('rain', 'rain-loop', 0), late('rain-b', 'rain-loop-b', 0), late('thunder', 'thunder', 3), late('thunder-b', 'thunder-b', 3)]);
-/** THE STORM's levels: the rain WELL UNDER THE ENGINE (the file −14.1 dB → −30 dB; the engine's bed sits at −25.5 … −22.5), in / out over
- *  these seconds · the thunder with the other moments (the file −13.4 → −11.1 dB; `b`: −10.2 → −11.1), ± `thunderVar` of pitch a strike,
- *  the music dipping a little under it [the level, seconds] */
-export const STORM_SND = Object.freeze({ rain: 0.16, rainB: 0.18, rainIn: 1.2, rainOut: 0.8, rainDead: 0.25, thunder: 1.3, thunderB: 0.9, thunderVar: 0.1, duck: Object.freeze([0.6, 1.4]) });
+export const LATE = Object.freeze([late('rain', 'rain-loop', 0), late('thunder', 'thunder', 3)]);
+/** THE STORM's levels (dB, over ALL frequencies: thunder is deep): the rain WELL UNDER THE ENGINE, in / out over these seconds · the thunder with
+ *  the other moments, ± `thunderVar` of pitch a strike */
+export const STORM_SND = Object.freeze({ rain: -30, rainIn: 1.2, rainOut: 0.8, rainDead: 0.25, thunder: -11, thunderVar: 0.1 });
+export const lateGain = (id, db) => { const s = LATE.find(x => x.id === id); return s && s.data ? gain(db - s.data.loud) : 0; };
 /** THE TUNNEL ECHO (the engine + the siren only, while inside): ONE short feedback delay behind a send — `wet` the send's level, in / out
  *  over `fade` s, its repeats darkened at `tone` Hz */
 export const ECHO = Object.freeze({ delay: 0.105, feedback: 0.36, wet: 0.55, tone: 2600, fade: 0.5 });
