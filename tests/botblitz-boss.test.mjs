@@ -22,7 +22,7 @@ function met(o) { const run = near(o); while (!run.boss) step(run); return run; 
 
 
 test('HIS SECTOR (P3F): sector 8, all of it in the Black Hole: a SHIELD pod (5, near the middle), then only road; the 8th ship is no ride any more, the one behind him is; his pairs: two of three blue, every third red, no gun', () => {
-  assert.equal(RULES, 16); assert.equal(lenOf(BOSS_K), FIGHT + 3); assert.equal(FIGHT, 29);
+  assert.equal(RULES, 17); assert.equal(lenOf(BOSS_K), FIGHT + 3); assert.equal(FIGHT, 29);
   for (let s = 0; s < 60; s++) {
     const seed = `q${s}`, a = rowAt(seed, A), T = a.things; assert.equal(rowAt(seed, A - 1).stop, 1, 'the 8th ship banks, no ride'); assert.equal(rowAt(seed, A - 1).zone, 6);
     assert.ok(!a.l && T.length === 1 && T[0].k === POD && T[0].v === SHIELD && T[0].n === BS_POD.n && Math.abs(T[0].x) <= 1500, 'the SHIELD, nothing else'); assert.equal(planAt(seed, A).plan, 'Q');
@@ -135,10 +135,9 @@ test('OVERTIME: a unit pays 20, a ship 20 a bot — 20 with a RAMPAGE too, never
 });
 
 test('THE REPLAY holds the fight: whole runs of BEN\'s, a win and a flight among them, played again from the seed + the log give the same hash; no thing is ever dropped', () => {
-  let win = 0, off = 0; for (const r of [WON, LET]) { const run = createRun({ seed: `hunt-${r}` }), h = createHuman(BEN), thumb = createPress('boss'); while (!isOver(run) && !(run.boss && run.boss.ph === GONE && !run.dk)) { steer(run, h(run)); if (thumb(run)) press(run); step(run); } assert.ok(run.presses.length > 0); if (run.met === 2) win++; else off++; const again = replay({ seed: run.seed, log: run.log, presses: run.presses, until: run.t }); assert.notEqual(hashOf(replay({ seed: run.seed, log: run.log, until: run.t })), hashOf(run), 'without the presses it is another run'); assert.equal(hashOf(again), hashOf(run)); assert.equal(scoreOf(again), scoreOf(run)); assert.equal(run.lost, 0); const other = replay({ seed: run.seed, log: run.log, presses: run.presses, until: run.t }); other.boss.C++; assert.notEqual(hashOf(other), hashOf(run), 'he is in the hash'); }
+  let win = 0, off = 0; for (let r = 0; r < 80 && !(win && off); r++) { const run = createRun({ seed: `hunt-${r}` }), h = createHuman(BEN), thumb = createPress('boss'); while (!isOver(run) && !(run.boss && run.boss.ph === GONE && !run.dk)) { steer(run, h(run)); if (thumb(run)) press(run); step(run); } if (!run.met || !run.presses.length || isOver(run) || (run.met === 2 ? win : off)) continue; if (run.met === 2) win++; else off++; const again = replay({ seed: run.seed, log: run.log, presses: run.presses, until: run.t }); assert.notEqual(hashOf(replay({ seed: run.seed, log: run.log, until: run.t })), hashOf(run), 'without the presses it is another run'); assert.equal(hashOf(again), hashOf(run)); assert.equal(scoreOf(again), scoreOf(run)); assert.equal(run.lost, 0); const other = replay({ seed: run.seed, log: run.log, presses: run.presses, until: run.t }); other.boss.C++; assert.notEqual(hashOf(other), hashOf(run), 'he is in the hash'); }
   assert.deepEqual([win, off], [1, 1]);
 });
-const WON = 8, LET = 15;
 
 test('THE END CARD (P3F): the record line is the first one that fits; his fight stands before how he died; every line of it exists in the lab', () => {
   const line = o => recordLine({ score: 9000, best: 40000, ...o });

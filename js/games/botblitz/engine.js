@@ -31,7 +31,7 @@ export const ST_RUN = 0, ST_OUT = 1, ST_CEILING = 2;
 export function createRun({ seed, count = 0, gun = 0, special = 0, also = 0, zone = 1, weapon = 0 } = {}) {
   const at = zone > 1 ? startOf(String(seed), zone) : null; if (at) gun = Math.max(gun, RIFLE); count = count || (at ? at.count : START);
   const run = { v: RULES, seed: String(seed), t: 0, y: at ? at.y : 0, y0: at ? at.y : 0, bank: 0, stops: 0, zone, dk: 0, dl: 0, x: 0, cx: 0, count, peak: count, gate: 0, st: ST_RUN, by: 0, gun: Math.min(gun, RIFLE), mini: gun === MINIGUN ? MINI_TICKS : 0, sp: special, spT: special ? SPECIALS[special].ticks : 0, sp2: also, mk: 0,
-    rkT: 0, rk: [], arcT: 0, arc: [], fa: 0, shots: 0, hits: 0, kills: 0, next: at ? at.i : 0, rows: [], things: [], mp: null, ms: 0, rain: 0, wp: weapon, wt: 0, wn: 0, av: 0, ae: 0, an: 0, ac: 0, rg: 0, rn: 0, rt: 0, x2: 0, rams: 0, bd: null, boss: null, hd: null, sg: [], sn: 0, st0: 0, am: 0, wl: null, rw: 0, kp: 0, sh: sectorAt(zone), pk: 0, pw: 0, met: 0, prize: 0, ot: 0, oy: 0, ott: 0, skip: 0, wi: -1, walls: 0, wo: 0, wb: 0, wc: 0, wd: 0, lost: 0, cr: 0, sf: 0, cracks: 0, mends: 0, saves: 0, n0: count, log: [], presses: [], hit: new Int32Array(COLS), m: 0 };
+    rkT: 0, rk: [], arcT: 0, arc: [], fa: 0, shots: 0, hits: 0, kills: 0, next: at ? at.i : 0, rows: [], things: [], mp: null, ms: 0, rain: 0, wp: weapon, wt: 0, wn: 0, av: 0, ae: 0, an: 0, ac: 0, rg: 0, rn: 0, rt: 0, x2: 0, rams: 0, bd: null, boss: null, hd: null, sv: 0, sg: [], sn: 0, st0: 0, am: 0, wl: null, rw: 0, kp: 0, sh: sectorAt(zone), pk: 0, pw: 0, met: 0, prize: 0, ot: 0, oy: 0, ott: 0, skip: 0, wi: -1, walls: 0, wo: 0, wb: 0, wc: 0, wd: 0, lost: 0, cr: 0, sf: 0, cracks: 0, mends: 0, saves: 0, n0: count, log: [], presses: [], hit: new Int32Array(COLS), m: 0 };
   bring(run);
   return run;
 }
@@ -116,7 +116,7 @@ function dooms(run, T) {
   if (!T.c1 || T.st >= 9) return false;
   if (T.k === STEEL || T.k === ROCK) return T.st === 1 && !T.turn && onHim(run, T.x, T.w);
   if (T.k === LASER) return T.st === 1 && !inGap(run, T);
-  return (T.k === BLOB || T.k === ROGUES) && T.got > 0 && toll(run, T, overlap(run, T.x, T.w, T.y - run.y, T.d)) >= run.count;
+  return (T.k === BLOB || T.k === ROGUES) && T.got > 0 && toll(run, T, overlap(run, T.x, T.w, T.y - run.y, T.d)) >= run.count - div(T.n0, TRADE) - 1;
 }
 /** THE ARMY SAVES YOU (P4B): how many bots a save would go by now, 0 = none: enough of them now, or enough as what is about to end him touched them — THE SCREEN'S BLUE IS THIS AND NOTHING ELSE, so blue is always kept */
 export function savers(run, c1 = 0) { return enough(run, Math.max(c1, run.n0, run.count)); }
@@ -141,7 +141,8 @@ function rescue(run, by, ev, at, T, n1) {
 /** A DIRECT HIT ON THE LEADER: whole → his armour cracks + LEAD.safe ticks of peace; cracked → his army takes it for him, or true: the run is over. `T` = what hit him (none: a gate — nobody saves him from his own choice) */
 function direct(run, by, ev, at, T = null) {
   if (covered(run) || run.sf > 0) return false;
-  if (run.cr) { const n1 = T ? savers(run, T.c1 || 0) : 0; if (n1) { rescue(run, by, ev, at, T, T.c1 >= SAVE.need ? T.c1 : n1); return false; } out(run, by, ev, at); return true; }
+  // (P4I: what the screen showed as this tick began is what counts, blue or red: run.sv. The big crowds of the late minutes could cross the line within one tick)
+  if (run.cr) { const n1 = T ? Math.max(run.sv, run.sv && T.c1 || 0) : 0; if (n1) { rescue(run, by, ev, at, T, T.c1 >= SAVE.need ? T.c1 : n1); return false; } out(run, by, ev, at); return true; }
   run.cr = 1; run.sf = LEAD.safe; run.cracks++; say(ev, { k: 'crack', by, ...at }); return false;
 }
 const spot = (run, T) => ({ id: T.id, kind: T.k, x: T.x, f: T.y - run.y });
@@ -460,7 +461,7 @@ function trade(run, T, ev) {
   if (run.sp === MEGA) { say(ev, { k: 'crush', id: T.id, kind: T.k, x: T.x, f: T.y - run.y, n }); return false; }
   if (shielded(run)) { say(ev, { k: 'burst', id: T.id, kind: T.k, x: T.x, f: T.y - run.y, n }); return false; }
   // (THE ARMY SAVES YOU: a crowd that would take everybody is stopped as half of them are gone — never first down to the last)
-  touched(run, T); if (run.cr && T.c1 >= SAVE.need && all >= run.count && (T.c2 || 0) + n >= div(T.c1 * SAVE.cost, 100) && savers(run, T.c1)) return direct(run, BY + T.k, ev, spot(run, T), T);
+  touched(run, T); if (run.cr && T.c1 >= SAVE.need && all >= run.count && (T.c2 || 0) + n >= div(T.c1 * SAVE.cost, 100) && run.sv) return direct(run, BY + T.k, ev, spot(run, T), T);
   return lose(run, n, T, ev, 'trade');
 }
 /** A ROCK rolls at the army once it is near enough to be seen. It charges the DRONES once, at first touch (a graze is free): the number left × the share of it the army covers. A numbered one with no more left on it than he has drones is stopped by
@@ -588,6 +589,7 @@ function stop(run, ev) {
 function prepare(run) {
   if (run.am !== 1 || run.wl || run.sh > AM.ships || run.sp === MEGA || run.mk) return; const v = speedAt(run.y), to = run.y + (run.dl - run.dk + AM.land + AM.come) * v, L = run.rows.filter(R => R.y > run.y && !R.done && R.y - (R.l ? 9000 : GATE) < to);
   if (L.some(R => R.stop || !(R.plan === '_' || (R.l && !'mg'.includes(R.plan) && !'Uu'.includes(R.danger || '-')))) || (run.av && !run.ac && run.av < to)) return;
+  for (let i = run.next; i < run.next + 3; i++) { const A = rowAt(run.seed, i).av; if (A && A.call < to) return; }   // (an avalanche called before the wall is here would lock the gun: it may still lie beyond what the course has brought)
   const end = L.length ? L[L.length - 1].y : run.y; for (const R of L) R.l = R.r = null; run.things = run.things.filter(T => T.y < run.y || T.y > Math.max(end, to) + 1000); run.sg = run.sg.filter(g => g.y > Math.max(end, to) + 1000); run.wl = newAmbush();
 }
 const GATE = 19000;
@@ -650,7 +652,7 @@ function land(run, ev) {
  *  swoop · lift · part · roar · charge · trample · slam · clang · avalanche · rampage · calm · wave · gone · stray · special · spent · volley · boom · zap · mega · fading · crush · unmega · slice · clean · crack · repair · dock · bank · undock · out · save · wall · aside · THE BOSS (P3F): boss · fight · warn · beam · scorch · ward · bhit · claw · core · open · shut · bossdown · away · skip · THE HORDE (P4G): horde · told · row · hordeover · THE STREAM (P4I): bump (a row of it touched the army) · freed (a group is shot down) · THE AMBUSH (P4I): ambush (the wall stands on the horizon) · melted · smite */
 export function step(run, ev = null) {
   if (run.st !== ST_RUN) return;
-  run.t++; run.n0 = run.count; if (run.sf > 0) run.sf--;
+  run.t++; run.sv = run.cr ? savers(run) : 0; run.n0 = run.count; if (run.sf > 0) run.sf--;
   run.cx += clamp(clamp(run.x, reachAt(run)) - run.cx, CX_MAX);
   run.y += speedAt(run.y);
   bring(run); if (run.ms === 1) stretch(run); stop(run, ev);

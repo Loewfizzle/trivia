@@ -105,13 +105,13 @@ test('ALWAYS FAIR: over whole courses the leader of 1, 50, 200 and 500 has a way
       for (; next < 125; next++) { const B = rowAt(seed, next); if (B.y - y > AHEAD) break; for (const T of [...B.things, ...(B.his ? B.his.not : [])]) { if (T.k === LASER) assert.ok(Math.abs(T.x) + LEAD.half <= 1200 + T.w && (!T.v || T.far + LEAD.half <= 1200 + T.w), `the gap of beat ${next}`); if ([ROCK, STEEL, LASER].includes(T.k)) L.push({ ...T, i: next, y: B.y - T.back, dir: T.x > 0 ? -1 : 1 }); } }
       y += speedAt(y); t++;
       for (const T of L) {
-        if (T.k === LASER) { if (T.v && T.y - y < LZ.see) { T.x += T.dir * T.v; if (Math.abs(T.x) > T.far) { T.x = Math.sign(T.x) * T.far; T.dir = -T.dir; } } } else if (T.y - y <= ROCK_AT) T.y -= ROCK_V;
+        if (T.k === LASER) { if (T.v && T.y - y < LZ.see) { T.x += T.dir * T.v; if (Math.abs(T.x) > T.far) { T.x = Math.sign(T.x) * T.far; T.dir = -T.dir; } } } else if (T.y - y <= (T.k === STEEL && T.v ? K.AV.at : ROCK_AT)) T.y -= T.k === STEEL && T.v ? T.v : ROCK_V;   // (THE AVALANCHE's barrels have a speed of their own: P4I)
         if (T.y > y) continue; T.gone = 1; if (T.k === ROCK && (T.n < N || T.r)) continue; n++;   // (THE WALL is no thing to dodge but to break: tests/botblitz-wall.test.mjs)
         const r = Math.floor((t - last) * RATE / STEP), pre = new Int32Array(J + 1); last = t; for (let j = 0; j < J; j++) pre[j + 1] = pre[j] + can[j];
         const nx = new Uint8Array(J); let any = 0; for (let j = 0; j < J; j++) { const x = (j - M) * STEP, d = Math.abs(x - T.x); if ((T.k === LASER ? d + LEAD.half <= T.w + LZ.edge : d >= T.w + LEAD.half) && pre[Math.min(J, j + r + 1)] - pre[Math.max(0, j - r)] > 0) { nx[j] = 1; any = 1; } }
         assert.ok(any, `${seed}, beat ${T.i}: no way for the leader of ${N}`); can = nx;
       }
-      const gray = L.filter(T => T.k === STEEL && !T.gone && Math.abs(T.x) < 2000 && Math.abs(T.y - y) < 14000); for (const a of gray) for (const b of gray) assert.ok(a.x === b.x || Math.abs(a.y - b.y) > 6000, 'gray in both middle lanes');
+      const gray = L.filter(T => T.k === STEEL && !T.v && !T.gone && Math.abs(T.x) < 2000 && Math.abs(T.y - y) < 14000); for (const a of gray) for (const b of gray) assert.ok(a.x === b.x || Math.abs(a.y - b.y) > 6000, 'gray in both middle lanes');
       L = L.filter(T => !T.gone);
     }
   }

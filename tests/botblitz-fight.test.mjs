@@ -21,7 +21,7 @@ export function follow(run, make = createSwarm) {
       else if (e.k === 'row' || e.k === 'smite' || e.k === 'bump') { if (e.n) S.shrink(e.to - (e.free || 0), 0, Math.min(30, e.n), BY_POINT, 0, 1); if (e.free) S.grow(e.to, 1, 1.2, 0, 1.4, 4); }
       else if (e.k === 'save') { hurtN = 0; S.smash(e.to); } else if (e.k === 'stray') pour(e);
       else if (['trade', 'lift', 'blast', 'trample', 'crash'].includes(e.k)) { if (e.from <= e.to) continue; if (e.k === 'trade' || e.k === 'lift') { hurtN += e.from - e.to; hurt = e; } else S.shrink(e.to, 0, Math.min(50, e.from - e.to), BY_POINT, e.x / K.FP, 1); }
-      else if (e.k === 'down' && (e.kind === K.UFO || e.kind === K.BRUTE)) { if (e.n) later.push([time + FALL, () => S.grow(run.count, 0, 1.5, Math.min(60, e.n) >> 1)]); } else if ((e.k === 'down' || e.k === 'crush' || e.k === 'freed') && (e.n || e.rain) && e.to > e.from) pour(e, 1);
+      else if (e.k === 'down' && (e.kind === K.UFO || e.kind === K.BRUTE)) { if (e.n) later.push([time + FALL, () => S.grow(run.count, 0, 1.5, Math.min(60, e.n) >> 1)]); } else if ((e.k === 'down' || e.k === 'crush' || e.k === 'freed' || e.k === 'melted') && (e.n || e.rain) && e.to > e.from) pour(e, 1);
       else if (e.k === 'unmega') S.burst();
     }
     while (later.length && later[0][0] <= time) later.shift()[1]();

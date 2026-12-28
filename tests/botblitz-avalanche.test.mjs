@@ -8,7 +8,7 @@ import * as K from '../js/games/botblitz/tuning.js';
 import { planAt, rowAt, after, fireAt, lineOf, speedOf, lenOf, firstOf, sectorOf, avalancheBeats, tempoOf, SHUFFLED, BOSS_K, MOST, PACK_MOST, ROCK_MOST, STRESS_SEED, ONLY } from '../js/games/botblitz/course.js';
 import { createPress, autopilot, createHuman, BEN } from '../js/games/botblitz/bot.js';
 
-const { TICK_HZ, ADD, SUB, DIV, GUN, RIFLE, MINIGUN, BLOB, BRUTE, ROGUES, ROCK, STEEL, POD, MEGA, SHIELD, BR, BD, AV, RG, WAVES, SLAM, STORMS, LIT, GATE_EVERY, ROCK_D, ROCK_W, ROCK_LANES, THINGS, RAIN } = K;
+const { TICK_HZ, ADD, SUB, DIV, GUN, RIFLE, MINIGUN, BLOB, BRUTE, ROGUES, ROCK, STEEL, POD, MEGA, SHIELD, BR, BD, AV, RG, WAVES, SLAM, STORMS, LIT, GATE_EVERY, ROCK_D, ROCK_W, ROCK_LANES, THINGS, RAIN, AHEAD } = K;
 const thing = (T, i) => ({ id: i + 1, x: 0, w: 1000, d: 300, st: 0, tm: 0, ax: 0, got: 0, acc: 0, turn: 0, v: 0, dir: 1, r: 0, g: 0, dr: 0, sw: 0, ...T, hp: T.n || 0, m: T.n || 0, n0: T.k === ROCK ? T.n : 0 });
 function scene({ count = 100, gun = 0, special = 0, weapon = 0, things = [], rows = [], cold = false } = {}) {
   const run = createRun({ seed: STRESS_SEED, count, gun, special, weapon });
@@ -19,37 +19,45 @@ const go = (run, n, at = null) => { const all = []; for (let i = 0; i < n && !is
 const of = (ev, k) => ev.filter(e => e.k === k);
 const door = (o = {}) => ({ k: BRUTE, n: 9000, x: 0, y: 6200, w: BR.w, d: BR.d, v: 10, st: 1, acc: 6200, dr: 1, ...o }), steel = (lane, y, o = {}) => ({ k: STEEL, x: ROCK_LANES[lane], y, w: ROCK_W, d: ROCK_D, ...o });
 
-test('THE AVALANCHE: once in every hand of two sectors from the 3rd on (P4B); the shout, then more than a second and a half; rows that fill one half of the road — two lanes that touch —, five the first time, seven or more later, about 70 % on the other side than the one before; no pair until the last is home', () => {
-  let turns = 0, n = 0;
+test('THE AVALANCHE: once in every hand of two sectors from the 3rd on (P4B); the shout, then more than a second and a half; rows that fill one half of the road, two lanes that touch; STRICTLY left, right, left, right (P4I); five the first time, six the second, six to eight later, each at its own steady pace; no pair until the last is home', () => {
+  assert.deepEqual([AV.v * TICK_HZ, AV.rows.map(r => [...r]), [...AV.step], [...AV.last]], [7200, [[5, 5], [6, 6], [6, 8]], [45, 33, 28], [24, 20]], '7.2 units a second; 0.75, 0.55, 0.47 s apart, 0.40 down to 0.33 s from 4:00 on');
+  const sizes = new Set(); let all = 0;
   for (let s = 0; s < 40; s++) for (let k = 0, met = 0; k < 14; k++) {
     const L = Array.from({ length: lenOf(k) }, (_, j) => planAt(`q${s}`, firstOf(k) + j)), at = L.findIndex(b => b.av), i0 = firstOf(k) + at;
-    if (at < 0) continue; assert.ok(k >= SHUFFLED && k !== BOSS_K); const nth = met++, T0 = nth ? tempoOf(i0, nth) : [AV.step1, AV.step1];
-    const m = avalancheBeats(k), v = speedOf(i0), rows = []; assert.equal(L.filter(b => b.av).length, 1); assert.ok(L.slice(at, at + m).every(b => b.plan === 'A' && !b.l)); assert.ok(L[at + m].l || L[at + m].plan === 'T', 'then a pair or the ship');
-    for (let j = 0; j < m; j++) { const T = L[at + j].things; assert.ok(T.every(q => q.k === STEEL) && T.length % 2 === 0); for (let q = 0; q < T.length; q += 2) { assert.equal(T[q].back, T[q + 1].back); assert.ok(Math.abs(T[q].x - T[q + 1].x) === 2250 && T[q].x * T[q + 1].x > 0 && T[q].r + T[q + 1].r === 3, 'one half'); rows.push([Math.sign(T[q].x), lineOf(i0 + j) - T[q].back - Math.floor(K.ROCK_AT * K.ROCK_V / (v + K.ROCK_V))]); } }
-    assert.equal(rows.length, L[at].av.n); assert.ok(nth ? rows.length >= 6 : rows.length === AV.first, `sector ${k}: ${rows.length}`);
+    if (at < 0) continue; assert.ok(k >= SHUFFLED && k !== BOSS_K); const nth = met++, step = tempoOf(i0, nth), m = avalancheBeats(k), v = speedOf(i0), rows = []; all++;
+    assert.equal(L.filter(b => b.av).length, 1); assert.ok(L.slice(at, at + m).every(b => b.plan === 'A' && !b.l && !b.stream)); assert.ok(L[at + m].l || L[at + m].plan === 'T', 'then a pair or the ship');
+    for (let j = 0; j < m; j++) { const T = L[at + j].things; assert.ok(T.every(q => q.k === STEEL && q.v === AV.v) && T.length % 2 === 0); for (let q = 0; q < T.length; q += 2) { assert.equal(T[q].back, T[q + 1].back); assert.ok(Math.abs(T[q].x - T[q + 1].x) === 2250 && T[q].x * T[q + 1].x > 0 && T[q].r + T[q + 1].r === 3, 'one half'); rows.push([Math.sign(T[q].x), lineOf(i0 + j) - T[q].back - Math.floor(AV.at * AV.v / (v + AV.v))]); } }
+    const [lo, hi] = AV.rows[Math.min(2, nth)]; assert.equal(rows.length, L[at].av.n); assert.ok(rows.length >= lo && rows.length <= hi, `sector ${k}: ${rows.length}`); if (nth > 1) sizes.add(rows.length); assert.equal(nth < 2 ? step : AV.step[2] >= step && step >= AV.last[1], nth < 2 ? AV.step[nth] : true);
     assert.ok(rows[0][1] - L[at].av.call >= 1.5 * TICK_HZ * v, 'the warning'); assert.ok(rows.at(-1)[1] <= lineOf(i0 + m) - LIT, 'home before the next pair lights up');
-    for (let q = 1; q < rows.length; q++) { n++; if (rows[q][0] !== rows[q - 1][0]) turns++; const d = rows[q][1] - rows[q - 1][1], gap = d / (nth ? Math.max(v, AV.apart) : v); assert.ok(gap > T0[0] - 1 && gap < T0[1] + 1, `${gap} ticks, the ${nth + 1}. one`); assert.ok(Math.abs(d - rows[1][1] + rows[0][1]) < v, 'one steady pace'); }
+    for (let q = 1; q < rows.length; q++) { assert.equal(rows[q][0], -rows[q - 1][0], 'never two on the same side'); const gap = (rows[q][1] - rows[q - 1][1]) / v; assert.ok(Math.abs(gap - step) < 1, `${gap} ticks, the ${nth + 1}. one`); }
   }
-  assert.ok(turns / n > 0.65 && turns / n < 0.75, `${turns / n}`);
+  assert.ok(all > 100 && sizes.size === 3, `${all}, ${[...sizes]}`);
 });
 
+/** one avalanche ridden: a hand of `hand` a tick starts for the free half of the next row `late` ticks after the one before went by → { left, cracks, hits, at: the ticks the rows passed him } */
+function ride(seed, i0, { count, late = 0, hand = 150, from = 0 }) {
+  const run = scene({ count, cold: true }), at = [], hits = []; run.y = lineOf(i0 - 4); run.gate = i0; run.cx = run.x = from; let cur = -1, wait = 0, cracks = 0;   // (they roll from 42 units away on)
+  let j = 0; const m = avalancheBeats(sectorOf(i0));
+  for (let t = 0; t < 1400; t++) {
+    for (; j < m && lineOf(i0 + j) - run.y <= AHEAD; j++) for (const [z, T] of planAt(seed, i0 + j).things.entries()) run.things.push({ ...thing(T, 0), id: (i0 + j) * 16 + z, d: ROCK_D, y: lineOf(i0 + j) - T.back });   // (dealt as the game deals them)
+    const T = run.things.filter(q => !q.turn && q.st < 9).sort((a, b) => a.y - b.y)[0]; if (!T) { if (j < m) { step(run); continue; } break; }
+    if (T.id >> 1 !== cur) { cur = T.id >> 1; wait = late; } if (wait > 0) wait--; else steer(run, run.x + Math.max(-hand, Math.min(hand, (T.x > 0 ? -900 : 900) - run.x))); run.cr = 0; run.sf = 0; const ev = []; step(run, ev); cracks += of(ev, 'crack').length; hits.push(...of(ev, 'crash')); if (T.turn) at.push(run.t);
+  }
+  assert.equal(at.length, planAt(seed, i0).av.n, 'every row came'); return { left: run.count, cracks, hits, at };
+}
 /** where a course's avalanches before THE BOSS begin (behind him, P4B: tests/botblitz-army.test.mjs) */
 const AVALS = seed => { const L = []; for (let i = 24; i < 100; i++) if (planAt(seed, i).av) L.push(i); return L; };
-test('HALF THE ROAD IS FREE, IN TIME, FOR ANY ARMY: 1, 50, 200, 500 bots — whoever goes to the free half of the nearest row is never hit himself, not even a fifth of a second late; a small army loses nobody', () => {
-  for (const count of [1, 50, 200, 500]) for (const late of [0, 12]) {   // (a human's reaction, a slow thumb + every place on the road: tests/botblitz-army.test.mjs)
-    let cracks = 0, rows = 0, lost = 0, runs = 0;   // (P4G: fifteen courses, five before: the share of the late ones is 0.9 % of 1,250 rows, and three in a hundred was luck)
-    for (let s = 0; s < 15; s++) for (const i0 of AVALS(`q${s}`)) {
-      const k = sectorOf(i0), seed = `q${s}`, run = scene({ count, cold: true, things: Array.from({ length: avalancheBeats(k) }, (_, j) => planAt(seed, i0 + j).things.map(T => ({ ...T, d: ROCK_D, y: lineOf(i0 + j) - T.back }))).flat() });
-      rows += run.things.length / 2; runs++; run.y = lineOf(i0 - 1); let cur = -1, wait = 0;
-      for (let t = 0; t < 1400; t++) {
-        const T = run.things.filter(q => q.st < 9 && q.y - run.y > -(longOf(run) + ROCK_D)).sort((a, b) => a.y - b.y)[0]; if (!T) break;
-        const row = (T.id - 1) >> 1; if (row !== cur) { cur = row; wait = late; }
-        if (wait > 0) wait--; else steer(run, T.x > 0 ? -9e6 : 9e6); run.cr = 0; run.sf = 0; const ev = []; step(run, ev); cracks += of(ev, 'crack').length;
-      }
-      lost += 1 - run.count / count;
-    }
-    assert.ok(late ? cracks <= rows * 0.02 : cracks === 0, `${count} bots, ${late} late: ${cracks} of ${rows}`); if (count <= 50 && !late) assert.equal(lost, 0, `${count}: nobody is lost`); assert.ok(lost / runs < 0.85, `${count}: ${lost / runs}`);
-  }
+test('FAIR AT ANY SIZE (P4I): 1, 50, 200, 500 and 1,999 bots, every avalanche of fifteen courses — whoever is in the free half in time is never hit himself and keeps at least 80 % of his army through a whole one; a fifth of a second late with an ordinary thumb is still fine until 4:00; a row charges once, as it passes HIM, and only its own half', () => {
+  const steps = new Map();
+  for (const count of [1, 50, 200, 500, 1999]) for (const [late, hand] of [[0, 150], [12, 300]]) for (let s = 0; s < 15; s++) AVALS(`q${s}`).forEach((i0, nth) => {
+    const step0 = tempoOf(i0, nth); if (late && step0 < AV.step[2]) return; const R = ride(`q${s}`, i0, { count, late, hand }), say = `${count} bots, ${late} late, q${s} ${i0}`;
+    assert.equal(R.cracks, 0, say); assert.ok(R.left >= 0.8 * count, `${say}: ${R.left}`); assert.equal(R.hits.length, new Set(R.hits.map(e => e.id >> 1)).size, 'a row charges once'); assert.ok(R.hits.every(e => e.f <= 0 && e.f > -400), 'as it passes his line');
+    for (let q = 1; q < R.at.length; q++) steps.set(R.at[q] - R.at[q - 1] - step0, 1);
+  });
+  assert.ok([...steps.keys()].every(d => Math.abs(d) <= 1), `${[...steps.keys()]}`);
+  // who stands in its way is hit himself; the half beside it is worth nothing to it
+  const hit = (x, count = 1) => { const run = scene({ count, cold: true, things: [1, 2].map(r => steel(r + 1, 6000, { v: AV.v, r })) }); steer(run, x); run.cx = x; const ev = go(run, 60); return [of(ev, 'crack').length, count - run.count]; };
+  assert.deepEqual(hit(2000), [1, 0]); assert.deepEqual(hit(-2000), [0, 0]); assert.deepEqual(hit(-2000, 20), [0, 0], 'a small army beside it loses nobody'); assert.ok(hit(0, 1999)[1] > 0);
 });
 
 test('ONE ROW IS ONE HIT: a whole row through the middle of a wide army costs no more than one gray rock always did', () => {
@@ -58,8 +66,8 @@ test('ONE ROW IS ONE HIT: a whole row through the middle of a wide army costs no
 });
 
 /** pairs one after the other, the leader takes `picks[j]` ('r' the right one, 'w' the wrong one, 'g' a weapon gate) */
-function streak(picks, { from = RG.free, count = 60 } = {}) {
-  const run = scene({ count, cold: true, rows: picks.map((p, j) => ({ i: from + j, y: 2000 + j * 3000, l: p === 'g' ? { op: GUN, n: MINIGUN, gun: { g: MINIGUN, alt: [ADD, 0] } } : gate(ADD, p === 'w' ? 1 : 9), r: gate(ADD, 5) })) }); run.rows.forEach((r, j) => { r.i = from + j; });
+function streak(picks, { from = RG.free, count = 60, am = 3 } = {}) {   // (`am` 3: the first gun of the run + its ambush are over: tests/botblitz-ambush.test.mjs)
+  const run = scene({ count, cold: true, rows: picks.map((p, j) => ({ i: from + j, y: 2000 + j * 3000, l: p === 'g' ? { op: GUN, n: MINIGUN, gun: { g: MINIGUN, alt: [ADD, 0] } } : gate(ADD, p === 'w' ? 1 : 9), r: gate(ADD, 5) })) }); run.rows.forEach((r, j) => { r.i = from + j; }); run.am = am;
   steer(run, -9e6); const ev = go(run, Math.ceil((picks.length * 3000 + 500) / K.SPEED)); return { run, ev, rg: of(ev, 'gate').map(e => e.rg) };
 }
 test('RAMPAGE, THE COUNT: seven right picks in a row; a wrong one empties it; a weapon gate + the first four pairs count neither way; an equal gate is right; a direct hit on the leader is not', () => {
@@ -91,7 +99,7 @@ test('WHEN IT CAN BE PRESSED (P4F): not while a ship docks, not from the call of
   // the mothership: the tick before she takes him, and the one she lets him go
   const ship = ready(r => { r.rows = [{ i: 9, y: r.y + 3000, l: null, r: null, stop: 1, zone: 1 }]; }); let n = 0; while (!ship.dk && n++ < 400) { assert.ok(canPress(ship), 'she is only on her way'); step(ship); } assert.ok(ship.dk); while (ship.dk) { no(ship, 'she has him'); step(ship); } assert.ok(canPress(ship), 'free again');
   // the avalanche: from its call to the moment its last row is behind him
-  const av = ready(r => { r.av = r.y + 3000; r.ae = r.y + 9000; r.an = 5; }); assert.ok(canPress(av), 'not called yet'); av.ac = 1; no(av, 'called'); av.y = av.ae - 1; no(av, 'its last row'); av.y = av.ae; assert.ok(canPress(av), 'behind him');
+  const av = ready(r => { r.av = r.y + 3000; r.ae = r.y + 9000; r.an = 5; }); assert.equal(canPress(av), 3000 >= RG.quiet * K.SPEED, 'nor in the seconds before its call (P4I): its five would be over before the first pink comes'); av.av = av.y + (RG.quiet + 1) * K.SPEED; assert.ok(canPress(av), 'not called yet'); av.ac = 1; no(av, 'called'); av.y = av.ae - 1; no(av, 'its last row'); av.y = av.ae; assert.ok(canPress(av), 'behind him');
   // a wrong moment is no lost one: it is still full afterwards
   assert.ok(isFull(ship) && isFull(av));
 });
@@ -174,7 +182,8 @@ test('NOTHING IS EVER DROPPED: the list of things on the road never overflows �
 
 test('NEVER ONE BIGGER HIT (the owner): the crowds, the magenta and the rocks of the later minutes stay under what P3D already had', () => {
   assert.deepEqual([MOST, PACK_MOST, ROCK_MOST], [340, 185, 160]);
-  for (let s = 0; s < 30; s++) for (let i = 22; i < 160; i++) { const b = planAt(`q${s}`, i); for (const T of b.things) { if (T.k === ROGUES) assert.ok(T.n <= MOST, `${i}: ${T.n} magenta`); if (T.k === BLOB) assert.ok(T.n <= PACK_MOST); if (T.k === ROCK) assert.ok(T.n <= ROCK_MOST * 1.2, `${i}: a rock of ${T.n}`); if (T.k === BRUTE) assert.ok(T.n <= 240); } }
+  for (let s = 0; s < 30; s++) for (let i = 22; i < 160; i++) { const b = planAt(`q${s}`, i); for (const T of b.things) { if (T.k === ROGUES) assert.ok(T.n <= (i < 53 ? MOST : 3100), `${i}: ${T.n} magenta`);   // (P4I, on purpose: a fair avalanche ends nobody, so from about 2:50 on it is the pink squads that do)
+    if (T.k === BLOB) assert.ok(T.n <= PACK_MOST); if (T.k === ROCK) assert.ok(T.n <= ROCK_MOST * 1.2, `${i}: a rock of ${T.n}`); if (T.k === BRUTE) assert.ok(T.n <= 240); } }
 });
 
 test('A TRICKY PAIR IS TRICKY FOR WHO COMES TO IT: none is more than twice as good, or deadly, for the typical army', () => {

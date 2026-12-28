@@ -178,7 +178,7 @@ export const MOST = 340, PACK_MOST = 185, ROCK_MOST = 160;
 /** … nor past a share (%) of the army the course expects: a magenta squad · a clump of jelly (P4B) */
 export const SQUAD_PCT = 120, CLUMP_PCT = 75;
 /** … and from about 2:50 on it is THE PINK SQUADS that end a run (P4I: a fair avalanche no longer does): their ceiling and their share of the expected army climb, by the beat */
-const LATE_MOST = [[52, 340], [70, 1100], [98, 1999], [130, 3000]], LATE_PCT = [[52, 120], [70, 300], [98, 600], [130, 900]];
+const LATE_MOST = [[53, 340], [64, 700], [95, 2100], [128, 3100]], LATE_PCT = [[53, 120], [64, 220], [95, 630], [128, 930]];
 const squad = (a, pct, i, most = ramp(LATE_MOST, i)) => Math.max(6, Math.min(most, div(a * ramp(LATE_PCT, i), 100), div(a * pct * threat(i), 10000))), clump = (a, n) => Math.max(6, Math.min(n, div(a * CLUMP_PCT, 100)));
 /** THE MAGENTA AMBUSH: a squad of about a fifth of the expected army, more later, that runs at the side you are on and meets you just before the pair lights up */
 const ambush = (rand, a, i) => [rogues((at(rand, 0, 1) ? 1 : -1) * 1200, squad(a, 22, i), sooner(1500, i))];
@@ -401,6 +401,8 @@ function compose(rand, k, S) {
   const H = deal(rand, HUNT), P = deal(rand, REST); let h = 0, p = 0; return { R: W.R.map(r => (r === 'h' ? H[h++] : r === '?' ? P[p++ % P.length] : r)), D: W.D };
 }
 /** THE DANGERS BESIDE THE PAIRS: one each, dealt so that their shares hold over a run (DEAL, of a hundred pairs — the first pair of a sector stays clean), never one that would meet what stands before it */
+/** a place where a laser gate may stand is rare since THE STREAM (nothing pink beside it): it goes before gray steel there */
+const LASER_FIRST = 100;
 export const DEAL = Object.freeze({ r: 36, y: 14, a: 28, l: 8, n: 14 });   // (P4I: half the gray, and `n`: nothing but THE STREAM)
 /** … and from place LATE_AT of the course on (about 2:50) */
 export const DEAL_LATE = Object.freeze({ r: 28, y: 14, a: 42, l: 8, n: 8 }), LATE_AT = 60;
@@ -419,7 +421,7 @@ function dangers(rand, S, k, { R, D }) {
     for (const d of Object.keys(DEAL)) {
       if (i < 12 && d !== 'r' && d !== 'y' && d !== 'n') continue; if (d === 'l' && (i < 18 || was === 'L' || R.includes('L'))) continue;
       if ((d === 'r' || d === 'y') && was === 'w') continue; if ((d === 'y' || d === 'l') && ('Av'.includes(was || '-') || 'OACHW'.includes(R[j + 1] || '-') || D[j + 1] || R[j - 2] === 'c' || 'ylz'.includes(out[j - 1] || '-') || j + 1 === z)) continue;   // (never one more row of it)
-      const owed = (placeOf(i) < LATE_AT ? DEAL : DEAL_LATE)[d] * (S.dn + 1) - 100 * (S.dc[d] || 0) + at(rand, 0, 60); if (owed > top) { top = owed; best = d; }
+      const owed = (placeOf(i) < LATE_AT ? DEAL : DEAL_LATE)[d] * (S.dn + 1) - 100 * (S.dc[d] || 0) + at(rand, 0, 60) + (d === 'l' ? LASER_FIRST : 0); if (owed > top) { top = owed; best = d; }
     }
     if (best !== '.') S.dc = { ...S.dc, [best]: (S.dc[best] || 0) + 1 }; S.dn++; return best;
   }
@@ -449,7 +451,7 @@ export function paper(L, i, a, p, q) {
 export const checkOf = (L, k) => { const i = firstOf(k), a = k ? curve(i) : 1; return [div(paper(L, i, a, 3, 4) * 100, a), div(paper(L, i, a * 3, 19, 20) * 100, a * 3)]; };
 /** THE BUDGET: what both should be left with, by the sector (from the last on: the same): this is the run's difficulty — a good player's army shrinks against the course from the 2nd minute on, a great one's from
  *  the 4th · how far off is fair (%) · how often one is drawn at most (then the nearest of them) */
-export const BUDGET = Object.freeze([[12400, 6030], [135, 165], [172, 160], [200, 130], [105, 110], [40, 76], [40, 64], [40, 62], [52, 65], [54, 66]].map(Object.freeze)), FAIR = 7, TRIES = 40;
+export const BUDGET = Object.freeze([[12400, 6030], [135, 165], [172, 160], [200, 130], [105, 110], [40, 76], [40, 64], [40, 62], [54, 40], [53, 37]].map(Object.freeze)), FAIR = 7, TRIES = 40;
 export const offOf = (L, k) => { const T = BUDGET[Math.min(rankOf(k), BUDGET.length - 1)]; return Math.max(...checkOf(L, k).map((v, j) => div(Math.abs(v - T[j]) * 100, T[j]))); };
 // (ONE try at a time — `J`: the sector being drawn: a phone draws the next one over many frames)
 const draw = (S, seed, k) => ({ S0: k >= SHUFFLED && k !== BOSS_K && !handOf(k).half ? (H => ({ ...S, hand: H, last: H[1][H[1].length - 1] }))(handAt(seed, k, S.last)) : S, seed, k, i0: firstOf(k), q: 0, off: 1e9, best: null });

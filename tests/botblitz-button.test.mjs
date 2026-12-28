@@ -61,7 +61,7 @@ test('the other buttons stay the page’s own; no scroll, no zoom from the RAMPA
 
 test('what it shows: nothing · dim · ready · something in its reach', async () => {
   // (rage.js draws with the page's h(): only its reading of the run is asked here)
-  const src = read('js/games/botblitz/rage.js'); assert.match(src, /showsOf = run => \(!isFull\(run\) \? OFF : !canPress\(run\) \? DIM : aimOf\(run\) \|\| \(run\.boss && run\.boss\.ph === CORE && isOpen\(run\.boss\)\) \? LIVE : READY\)/);
+  const src = read('js/games/botblitz/rage.js'); assert.match(src, /showsOf = run => \(!isFull\(run\) \|\| run\.am === 1 \? OFF : !canPress\(run\) \? DIM : coreOpen\(run\) \|\| walled\(run\) \|\| \(aimOf\(run\) && !run\.kp\) \? LIVE : READY\)/);
   const run = createRun({ seed: 'b1' }); assert.equal(isFull(run), false); run.rg = RG.need; assert.equal(canPress(run), true); run.sp = MEGA; run.spT = 9; assert.equal(canPress(run), false);
   const st = read('js/games/botblitz/stage.js'), i = st.indexOf('steer(run, X[0] * FP);\n    if (combat'), j = st.indexOf('press(run, ev)', i), k = st.indexOf('step(run, ev);', j); assert.ok(i > 0 && j > i && k > j, 'steer, press, step');
   assert.match(st, /F\.room = rage\.on\(\) \? ROOM : 0; F\.side = rage\.at\(\)/); assert.match(src, /SIDE = 88, EDGE = 12, ROOM = EDGE \+ SIDE \+ 12/);
@@ -84,7 +84,7 @@ test('THE LABELS: each kind once a run, as it comes into reach, in the first thr
 
 test('THE SPIKES sit where the bolts sat, straight out of the roll, the drum is no wider, the narrow gap drum has none; PINK falls from the front, its number of bodies follows its health', () => {
   const s = read('js/games/botblitz/foes.js'), n = k => Number(s.match(new RegExp(`SPIKE = \\{[^}]*\\b${k}: ([0-9.]+)`))[1]);
-  assert.equal(n('x'), 0.44); assert.ok(n('x') + n('r') < 1.06 * 0.95, 'inside the drum’s own sides'); assert.ok(n('out') >= 0.28); assert.match(s, /if \(aT > 0\.5 && aS\.w > 0\.5\) p \*= 0\.5/); assert.match(s, /\[r \* 0\.8 \* come, 0, 1, 1\]/); assert.doesNotMatch(s, /a bolt a plate/);
+  assert.equal(n('x'), 0.44); assert.ok(n('x') + n('r') < 1.06 * 0.95, 'inside the drum’s own sides'); assert.ok(n('out') >= 0.28); assert.match(s, /if \(aT > 0\.5 && aS\.w > 0\.5\) p \*= 0\.5/); assert.match(s, /\[r \* 0\.8 \* come, 0, fast, 1\]/); assert.doesNotMatch(s, /a bolt a plate/);
   assert.match(s, /Math\.ceil\(v\.spots\.length \* Math\.min\(1, hp \/ v\.n0\)\)/); assert.match(s, /L\.sort\(\(p, q\) => q\[1\] - p\[1\]\)/);
 });
 

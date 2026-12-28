@@ -4,18 +4,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { again, differs, bot, table } from '../scripts/botblitz-real.mjs';
-import { createRun, step, steer, isOver, resultOf } from '../js/games/botblitz/engine.js';
+import { createRun, step, steer, press, isOver, resultOf } from '../js/games/botblitz/engine.js';
 import { packLog } from '../js/games/botblitz/runlog.js';
-import { createHuman } from '../js/games/botblitz/bot.js';
+import { createHuman, createPress } from '../js/games/botblitz/bot.js';
 import { SKY_URL, HERO_URL, modelUrl } from '../js/games/botblitz/needs.js';
 import { MARKS } from '../js/core/marks.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'), code = p => read(p).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 
 test('THE SAVED FILE: a run played again ends as it was stored, whatever order the database gives its keys; one changed number is seen', () => {
-  const sd = 'friends-1', run = createRun({ seed: sd }), h = createHuman({ who: '' }), log = []; let last = null;
-  while (!isOver(run)) { const x = h(run); if (x !== last) { log.push([run.t, x]); steer(run, last = x); } step(run); }
-  const a = again({ sd, l: packLog(log) }), R = resultOf(run); assert.deepEqual([a.sc, a.t, a.pk], [R.score, R.ticks, R.peak]);
+  const sd = 'friends-1', run = createRun({ seed: sd }), h = createHuman({ who: '' }), thumb = createPress('crowd');
+  while (!isOver(run)) { steer(run, h(run)); if (thumb(run)) press(run); step(run); }   // (with his presses since P4I: nearly every run has a RAMPAGE now)
+  const a = again({ sd, l: packLog(run.log, run.presses) }), R = resultOf(run); assert.deepEqual([a.sc, a.t, a.pk], [R.score, R.ticks, R.peak]);
   const turned = v => (Array.isArray(v) ? v.map(turned) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, turned(x)])) : v);
   assert.deepEqual(differs(turned(a), a), []); assert.deepEqual(differs({ ...a, saves: a.saves + 1 }, a), ['saves']); assert.equal(again({ sd, l: '!' }).why, 'no log');
   const L = [bot(sd, {}, ''), a]; assert.equal(differs(L[0], a).length, 0, 'the same test player, the same course: the same run'); assert.match(table('A, from run 4', L, 1).join('\n'), /^A, from run 4 +2 runs \+ 1 left early · median [\s\S]*ended by [\s\S]*THE BOSS: /); assert.match(table('B', [], 2)[0], /no finished run · 2 left early/);
