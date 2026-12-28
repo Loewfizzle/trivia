@@ -48,7 +48,7 @@ export const NIGHT_K = Object.freeze([0.75, 0.6]);
 const dim = k => Math.pow(k, 2.2);   // (a share of the screen's own colour, in the light's numbers)
 const HEAD = new THREE.Color(1, 0.92, 0.72), TAIL = new THREE.Color(1, 0.1, 0.06), CREAM = { r: 1, g: 0.965, b: 0.878 }, COLD = { r: 0.867, g: 0.922, b: 1 };   // (U3 — the beams: cream · the cop's #DDEBFF, the screen's own)
 /** the quads' sizes (m): a head / a tail lamp's flare (its core is a seventh of it — the rest is halo) */
-export const FLARE = Object.freeze({ head: 1.5, tail: 2.75 });
+export const FLARE = Object.freeze({ head: 1.5, tail: 1.5 });
 /** U3 — THE COMIC BEAMS of the traffic + the cop (by night): both cones in ONE quad, from the lamps' own height down to the road `len` m on (50 pt); `k` = its
  *  one flat step (60 % of your own beams' bright one), `sig` × it while the car signals (the amber is the brightest thing on it) · `lamp` = where the lamps lie across the quad (0 … 1) */
 export const CAR_BEAM = Object.freeze({ len: 4.6, k: 0.18, sig: 0.5, lamp: 0.42 });

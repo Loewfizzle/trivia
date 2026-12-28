@@ -90,7 +90,7 @@ test('A PINNED NUCLEAR (the test page): lit quietly; ignite() plays the whole of
 
 test('THE RING (as source): one flat ring at a level reached — its violet rim at NUCLEAR and with the big explosion; its own kind in the shader; the star\'s spikes MOD 11', () => {
   const fx = src('js/games/sideways/fx.js');
-  assert.match(fx, /flatRing\(lvl >= 3\);/); assert.match(fx, /if \(sk > I\[18\] && bigStreak\(sk\) && ON && run === 1\) flatRing\(true\);/); assert.equal(fx.split('flatRing(').length - 1, 3, 'its two callers + itself: a plain PERFECT has none');
+  assert.match(fx, /flatRing\(lvl >= 3\);/); assert.match(fx, /if \(sk > I\[18\] && bigStreak\(sk\) && ON && run === 1\) flatRing\(true\);/); assert.equal(fx.split('flatRing(').length - 1, 4, 'its three callers + itself: a plain PERFECT has none'); assert.match(fx, /flatRing\(false, neon\.a\);/, 'GEAR UP\'s on the road is the same flat ring, in the new pair\'s colour'); assert.match(fx, /K\.z = now < F\[17\] && !forced \? 1 : 0;/, 'the ignition\'s ribbons are never the PERFECT\'s white');
   assert.match(fx, /if \(vK\.z > 4\.5\) \{/); assert.match(fx, /id = mod\(floor\(an \+ 0\.5\), 11\.0\)/, 'or one spike is cut at the seam'); assert.ok(near(IGNITE.ring[1] * 13, 220, 15) && near(IGNITE.ring[0] * 13, 45, 8)); assert.equal(IGNITE.s, 0.4);
   assert.match(fx, /jets\.renderOrder = 5\.2;/); assert.ok(EVENTS.length === 20);
 });

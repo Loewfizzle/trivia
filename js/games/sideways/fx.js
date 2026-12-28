@@ -650,7 +650,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
           EV.gear.stage = d[DR.gears]; EV.gear.tick = tick; EV.gear.pair = pair; EV.gear.big = bigGear(d[DR.stage]); burst(BURST.gear, tick); shoot(JETS.big); J[2] = now;
           if (ON) {
             ring(P[0], -26, P[1] - 8, 5, 64, 1.7, neon.a, 1.0, 0); ring(P[0], -26, P[1] - 8, 5, 58, 1.7, neon.b, 0.95, 0.24); ring(P[0], -27, P[1] - 8, 4, 50, 1.6, WHITE, 0.55, 0.48);
-            ring(P[0], 0.07, P[1], 3, 46, 0.6, neon.a, 0.45, 0);
+            flatRing(false, neon.a);
           }
           fire(E_GEAR);
         }
@@ -716,7 +716,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
         // (HOT and on: both in the streak's colour, day + night)
         const lvl = I[22], worn = night && lvl === 0, K = ribU.uK.value;
         ribU.uA.value = worn ? neon.a : HEAT[lvl]; ribU.uB.value = worn ? neon.b : HEAT[lvl];
-        ribU.uCore.value = CORE[lvl >= 3 ? 1 : 0]; K.x = lvl >= 3 ? RIBBON.core[1] : night ? RIBBON.core[0] : 0; K.y = night || lvl > 0 ? 1 : RIBBON.ink; K.z = now < F[17] ? 1 : 0;
+        ribU.uCore.value = CORE[lvl >= 3 ? 1 : 0]; K.x = lvl >= 3 ? RIBBON.core[1] : night ? RIBBON.core[0] : 0; K.y = night || lvl > 0 ? 1 : RIBBON.ink; K.z = now < F[17] && !forced ? 1 : 0;   // (the ignition's are NUCLEAR's from their first piece, never the PERFECT's white)
         ribbons.visible = now < F[15] + RIBBON.life;
       }
 
@@ -840,9 +840,9 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
     }
     CS[0] = ox * THROW[1]; CS[1] = oz * THROW[1];
   }
-  /** ONE FLAT RING runs out over the road, with the car (U5): `rim` = NUCLEAR's violet one */
-  function flatRing(rim) {
-    blankE(); E[0] = P[0]; E[1] = 0.05; E[2] = P[1]; E[3] = P[4] * 1.12; E[5] = P[5] * 1.12; E[6] = IGNITE.s; E[7] = IGNITE.ring[0]; E[8] = RINGC.r; E[9] = RINGC.g; E[10] = RINGC.b; E[12] = C_RING; E[13] = rim ? 1 : 0; E[14] = 5; E[15] = 2; E[16] = IGNITE.ring[1] / IGNITE.ring[0] - 1; emit();
+  /** ONE FLAT RING runs out over the road, with the car (U5): `rim` = NUCLEAR's violet one (GEAR UP's: in the new pair's colour) */
+  function flatRing(rim, c = RINGC) {
+    blankE(); E[0] = P[0]; E[1] = 0.05; E[2] = P[1]; E[3] = P[4] * 1.12; E[5] = P[5] * 1.12; E[6] = IGNITE.s; E[7] = IGNITE.ring[0]; E[8] = c.r; E[9] = c.g; E[10] = c.b; E[12] = C_RING; E[13] = rim ? 1 : 0; E[14] = 5; E[15] = 2; E[16] = IGNITE.ring[1] / IGNITE.ring[0] - 1; emit();
   }
   /** a level REACHED: its ring · NUCLEAR: the jets shoot out + (the first time in a run) both ribbons are laid, the world behind the road goes dark */
   function reach(lvl, demo) {

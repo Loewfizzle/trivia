@@ -276,7 +276,7 @@ function echoOf(ctx) {
 
 // (typed records: a frame + a handler make nothing) S — the numbers · I — the counts · M — the music's ducks: [level, until (ms)] each
 const T = 0, G_ON = 1, R_ON = 2, G_BUS = 3, G_SCR = 4, R_SCR = 5, G_RAIL = 6, LIFT = 7, SLID = 8, PEAK = 9, CHIRPED = 10, HORNED = 11, HIT = 12, LEASE = 13, SWEEP = 14, GEARED = 15, SHOT = 16, SAID = 17, BLASTED = 18, CRACKED = 19, OUT = 20, JUDGED = 21, MUSIC = 22, NS = 23;
-const CORNERS = 0, STEP = 1, RUN = 2, SLIDING = 3, RAILING = 4, SKL = 5, SK = 6, PF = 7, PJ = 8, PFQ = 9, NUKE = 10, BLAST = 11, HISS = 12, CLEAN = 13, THUNDERS = 14, STRUCK = 15, REV = 16, NI = 17;
+const CORNERS = 0, STEP = 1, RUN = 2, SLIDING = 3, RAILING = 4, SKL = 5, SK = 6, PF = 7, PJ = 8, PFQ = 9, NUKE = 10, BLAST = 11, HISS = 12, CLEAN = 13, THUNDERS = 14, STRUCK = 15, REV = 16, CHQ = 17, NI = 18;
 const M_GEAR = 0, M_CRASH = 1, M_STORM = 2, M_SAY = 3;
 let drives = 0;   // (this page's: the first start's rev is whole, PLAY AGAIN's half as loud)
 
@@ -292,7 +292,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
   const NEVER = -1e9;
   function fresh() {
     S.fill(0); S[CHIRPED] = S[BLASTED] = S[CRACKED] = S[HORNED] = S[HIT] = S[OUT] = S[JUDGED] = S[GEARED] = S[SHOT] = NEVER; S[MUSIC] = 1;
-    I[STEP] = I[SLIDING] = I[RAILING] = I[SKL] = I[SK] = I[PFQ] = I[NUKE] = I[HISS] = 0; L.fill(0); siren.owed = false;
+    I[STEP] = I[SLIDING] = I[RAILING] = I[SKL] = I[SK] = I[PFQ] = I[NUKE] = I[HISS] = I[CHQ] = 0; L.fill(0); siren.owed = false;
   }
   fresh();
   const note = i => { last[i] = S[T]; heard[i]++; };
@@ -314,7 +314,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
     on('popups', () => at('pop-ups'));
     on('slide', p => {
       if (p.on) { I[SLIDING] = 1; S[SLID] = S[T]; S[PEAK] = 0; }
-      else { I[SLIDING] = 0; if (chirps(S[T] - S[SLID], S[PEAK], S[T] - S[CHIRPED], S[T] - S[BLASTED])) { S[CHIRPED] = S[T]; at('chirp', 0.7 + 0.3 * S[PEAK], 0.12); } }
+      else { I[SLIDING] = 0; if (chirps(S[T] - S[SLID], S[PEAK], S[T] - S[CHIRPED], S[T] - S[BLASTED])) I[CHQ] = 1; }   // (the frame plays it: a PERFECT in the same frame has the moment)
     });
     // ONE SOUND A BURST: a release's first flame (its later flames: look only), and THE FIRE says which (`snd`: 0 none — then no flame
     // either). PERFECT's + GEAR UP's bursts have their own
@@ -395,8 +395,9 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
       cut('crackle'); I[HISS] = 0; blast(t); cut('pop-small'); if (t - S[GEARED] > 0.5) cut('pop-big');
       if (I[NUKE]) { at('nuke-ignite'); sayAsk(Q, SAY.nuclear, t + SAY.nuke); } else { at(BLASTS[I[BLAST] % BLASTS.length], 1, MIX.blastRate); I[BLAST]++; }
       if (I[PFQ]) for (let i = 0; i < SHIMMER.length; i++) start('blip', SHIMMER[i][0], LV.blip * db(MIX.shimmer) * SHIMMER[i][1], SHIMMER[i][2], false);
-      I[PFQ] = I[NUKE] = 0;
+      I[PFQ] = I[NUKE] = I[CHQ] = 0;
     }
+    if (I[CHQ]) { I[CHQ] = 0; S[CHIRPED] = t; at('chirp', 0.7 + 0.3 * S[PEAK], 0.12); }
     if (I[HISS]) {
       if (t - S[OUT] > CRACKLE.late) I[HISS] = 0;
       else if (S[JUDGED] >= S[OUT] - CRACKLE.late) { I[HISS] = 0; if (I[CLEAN] && crackles(L[3], S[JUDGED] - S[OUT], t - S[CRACKED])) { S[CRACKED] = t; note(H.crackle); at('crackle', 1, 0.06); } }
@@ -446,7 +447,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
         bangs(K, t);
         const sk = d[DRAWN.sk] | 0;
         if (sk !== I[SK]) { if (sk > I[SK] && bigStreak(sk)) at('explosion', 1, 0.04, 0.12); I[SK] = sk; }
-      } else if (I[RUN] === 1) { if (loops.on) stopLoops(ENGINE.cut); if (run !== 2) { sirenOff(0.15); hush(); } awake(false); I[SKL] = 0; I[PFQ] = I[NUKE] = 0; sayDrop(Q); }
+      } else if (I[RUN] === 1) { if (loops.on) stopLoops(ENGINE.cut); if (run !== 2) { sirenOff(0.15); hush(); } awake(false); I[SKL] = 0; I[PFQ] = I[NUKE] = I[CHQ] = 0; sayDrop(Q); }
       I[RUN] = run;
       // THE ANNOUNCER: one line at a time; the music and the engine under it
       const line = sayNext(Q, t);

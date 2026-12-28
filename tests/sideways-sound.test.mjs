@@ -280,6 +280,7 @@ test('NO POP INTO A SLIDE · THE CRACKLE (0.9 s and more, judged without a PERFE
   const chirp = () => { R.bus.fire('slide', { on: true }); go(0.4, { held: 1, slip: 0.4 }); const n = SFX.counts().plays; R.bus.fire('slide', { on: false }); R.one(); return R.since(n).slice(0, SFX.counts().plays - n).includes('chirp'); };
   go(3); assert.equal(chirp(), true); go(0.5); assert.equal(chirp(), false, 'too soon'); go(1.7); assert.equal(chirp(), true); const h = src(); assert.ok(!h.stopped); blast(); assert.ok(h.stopped, 'a blast right after it cuts it');
   go(3); R.bus.fire('slide', { on: true }); go(0.4, { held: 1, slip: 0.4 }); blast(); { const n = SFX.counts().plays; R.bus.fire('slide', { on: false }); R.one(); assert.equal(SFX.counts().plays, n, 'none right after a blast'); }
+  go(3); R.bus.fire('slide', { on: true }); go(0.4, { held: 1, slip: 0.4 }); { const n = SFX.counts().plays; R.bus.fire('slide', { on: false }); R.bus.fire('perfect', { n: 4 }); R.one(); assert.ok(!R.since(n).slice(0, SFX.counts().plays - n).includes('chirp'), 'a PERFECT in the very frame the slide ends: the blast alone'); }
   R.snd.end();
 });
 

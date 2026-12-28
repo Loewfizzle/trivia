@@ -720,9 +720,8 @@ draw calls; the events + the crash's pose still run) · `?chase=0` = the chase l
 - **GEAR UP** (on every bridge, at the car's own `gearTick` — two fifths across): THE BRIDGE's FLASH — the NEW neon pair sweeps up
   the cables + the towers, then on down the barriers ahead (P2C's wave, its front BRIGHT now: `flash` 0.9; `?gear=soft` = P2C's
   0.35) · **a SHOCKWAVE: three rings ripple out through the clouds 26 m below the deck** (in the new pair's two colours + white,
-  5 → 64 m in 1.7 s, a quarter second apart — a phone shows 30 m across: wider rings were off the screen at once) **+ one ring of
-  light racing out along the DECK** (3 → 46 m in 0.6 s, faint: on a bridge a phone sees the clouds only as two thin strips beside
-  the walks — this is the shockwave it sees) · the sky's two-second crossfade (P2A) · THE BIG BANG at the exhausts. **`gear` is fired in the frame that
+  5 → 64 m in 1.7 s, a quarter second apart — a phone shows 30 m across: wider rings were off the screen at once) **+ one ring on
+  the DECK** (U5: THE FLAT RING, `flatRing(false, neon.a)`, in the new pair's colour; before: a soft wash 46 m wide) · the sky's two-second crossfade (P2A) · THE BIG BANG at the exhausts. **`gear` is fired in the frame that
   first draws tick `gearTick`** (its payload carries that tick, the stage and the new pair): the moment 3B's punch lands.
 - **THE POP-UP HEADLIGHTS** — the model's two light pods ARE separate pieces (each a small "Paint" box with the headlight's glass
   on its front: `car.js` finds them by their shape, the node names are anonymous) → ONE group hinged on the pods' rear lower edge.
@@ -3301,3 +3300,5 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
 - **THE LIGHTS ON THE ROAD ARE FLAT:** your tail light (`view.js#TAIL_POOL`, 44 x 20 pt, out while the jets are lit and in the air), the cop's two (`cars.js#CHASER_BAR.spill`, 50 x 28), the braking semi's: ellipses of two hard steps, 35 + 15 % (`POOL_STEPS`), never a gradient. The road shader's red streak (`uTail`) is gone.
 - **THE CLOSING GLOW** (`hudgl.js#GLOW`): as the cop closes in, a flat wedge from each lower corner, red left, blue right, 45 + 20 %, 20 to 70 pt high, under the words, in the glow's old quad.
 - **THE DIM** (`view.js#DIM_K` 0.45): one uniform on the backdrop's last line (sky, water, clouds, towers), the tunnel's walls and the towers' glow twin.
+- **THE LAMPS OF THE OTHERS** (`cars.js#FLARE.tail` 2.75 → 1.5 m): a tail lamp's halo as tight as a head lamp's; the fog still widens it (`FOG_LAMP`). The storm's tyre spray stays soft: weather.
+- **A CHIRP WAITS FOR ITS FRAME** (`sfx.js#CHQ`): a slide that ends in the very frame of a PERFECT has the blast alone.
