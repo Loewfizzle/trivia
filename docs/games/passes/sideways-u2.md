@@ -34,3 +34,10 @@ Delete the old car (`loadOld`, `?car=old`, car.glb; the Nick Ladd credit stays w
 - The chasing cop at night: your tyres' neon was drawn right across him. He hides the glow layer behind him now (`view.js#copOcc`), and the tail lights' streaks lie on the road (0.4 m).
 - The gem's palest side looked creamy in the fog: more gold.
 - Seen, not changed: the beams reach over the barrier in a deep slide; the faded score over a glowing road edge (the 45 % is the owner's); traffic keeps its soft single beam (not this pass).
+
+## The numbers (the mini PC, 390 x 844 at 3x, 4x CPU)
+- Every zone, night + day: 59.9 fps, no frame over 20 ms; draw calls up to 52 by night (the line 52), 35 by day (45). The starry sky starting to move: the worst frame 16.9 ms, the same as without it.
+- Code 962 KB (the line 970). The new car 212 KB with its picture (the line 350), the cop 111 KB, the starry sky 111 KB (test link only).
+- **RED, not solved here: `sideways-lab --only=speed`, "the heap grew under 3 MB in 20 s".** By night it read 3.26 / 3.32 / 3.21 MB. Measured beside the live code (5bee3918) the same way: the live code
+  read 2.68, 3.19 and, by day with the box car, 3.61. After a collection both keep 0.58 MB, and the two make the same amount in all (about 20 MB in 20 s): the check reads
+  the heap without a collection, so it lands anywhere on the collector's saw. The test was NOT changed: how it should measure is the owner's call.

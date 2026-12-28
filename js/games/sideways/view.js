@@ -2083,7 +2083,7 @@ void main() {
         // the twins ride their originals (the car's lamps, the road's tubes): this frame's world matrices, copied
         car.group.updateMatrixWorld(); road.updateMatrixWorld(); bridge.updateMatrixWorld(); portal.updateMatrixWorld();
         for (let i = 0; i < TW.length; i++) { TW[i].matrixWorld.copy(TO[i].matrixWorld); if (!GLOW_OLD) TW[i].matrix.copy(TO[i].matrixWorld); }
-        if (copOcc) copOcc.count = TR.meshes[3].count;
+        if (copOcc) { copOcc.count = TR.meshes[3].count; copOcc.visible = copOcc.count > 0; }
         bloom.prepare(glowScene, cam);
       } else renderer.shadowMap.needsUpdate = true;                                // (the sun's map: once, in the main picture's render)
       // 7A — THE JUMP in view: the ramp's chevrons chase (still under reduced motion) · the rods spark (a few at a time, while it is near)
