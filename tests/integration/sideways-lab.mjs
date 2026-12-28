@@ -77,7 +77,9 @@
 //   cover   (Dec 18 — THE SCORE OUT OF THE WAY) the road / a car behind the score's box, OLD box vs NEW over the same frames of a v14 run (390 · 430 · 1440,
 //           night + day) + THE FADE's timing; COVER_Q · COVER_SECS · COVER_SHOTS=<ticks> (the before shots off a worktree via E2E_BASE)
 //   webkit  (Playwright's WebKit when it is installed — the iPhone's engine) the page loads, a held press turns the car, a run ends, shots
-import { LOG_V } from '../../js/games/sideways/tuning.js';
+import { LOG_V, TUNE } from '../../js/games/sideways/tuning.js';
+import { createRun, resetRun, tick } from '../../js/games/sideways/engine.js';
+import { createBot } from '../../js/games/sideways/bot.js';
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { SOUNDS } from '../../js/games/sideways/sounds.js';
@@ -2667,9 +2669,20 @@ if (want('sound')) {
     noErrors(t, 'ON THE TICK');
     await t.close();
   }
-  // A WHOLE RUN WITH SOUND + EFFECTS at 4× CPU, the canvas at 3×: the first-timer's ghost on seed 14 (its GEAR UP + its crash in it)
+  // (THE ROAD IS PICKED, never pinned: a new rule set steers the ghost another way, seed 14 lost its GEAR UP with v15. The first road where the lab's
+  //  own first-timer has a GEAR UP, PERFECTs and a crash within a minute)
+  const soundSeed = () => {
+    for (let seed = 1; seed < 400; seed++) {
+      const R = createRun(), g = createBot('first', seed, { lite: true }); resetRun(R, seed, TUNE);
+      while (R.car.st === 0 && R.car.t < 3600) tick(R, g.held(R));
+      if (R.car.st !== 0 && R.car.stage >= 1 && R.car.pf >= 1) return seed;
+    }
+    throw new Error('no road with a GEAR UP + a crash in 400 seeds');
+  };
+  const SND_SEED = soundSeed();
+  // A WHOLE RUN WITH SOUND + EFFECTS at 4× CPU, the canvas at 3×: the first-timer's ghost on that road (its GEAR UP + its crash in it)
   for (const l of ['night', 'day']) {
-    const t = await open(`seed=14&bot=first&look=${l}&tier=2`, { dpr: 3 });
+    const t = await open(`seed=${SND_SEED}&bot=first&look=${l}&tier=2`, { dpr: 3 });
     await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     ok(await waitFor(t.p, "window.__sw && window.__sw.state() === 'run'", 120000), `SOUND SPEED (${l}): the ghost is off the start line (4× CPU)`);
     await tap(t);
