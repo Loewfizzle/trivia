@@ -23,6 +23,7 @@ service worker, nothing of this game).
 | pass | date | log | what |
 | --- | --- | --- | --- |
 | U1 — SNOW SOONER, FAIR GEMS, SO CLOSE | Dec 27 2026 | `docs/games/passes/sideways-u1.md` | **RULE SET v15** (a touch takes a gem; road, traffic + driving = v14's) on the SAME board · the weather sooner (3 · 5 · 8 · 16) · the lemon gem · SO CLOSE + STREAK n · YOUR LONGEST · WHAT'S NEW · draw calls 58 → 50 by night · two tabs mid-match — "U1" at the end |
+| U5 — FLAMES, THE NEW ENGINE, NUCLEAR, THE CRASH | Dec 28 2026 | `docs/games/passes/sideways-u5.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): THE JETS (one mesh, one draw) · NUCLEAR's ignition · one engine loop by its own revs · the crash's one star · no smoke in a slide · flat lights on the road |
 | U4 — THE SOUNDS | Dec 28 2026 | `docs/games/passes/sideways-u4.md` | **SOUND + LOOK ONLY** (rule set v15 as it was): 32 new sounds in two sets · the engine's own throttle, two loops · one sound a burst, the blast on every PERFECT, its big flame first · the announcer · `?enginevol=` · the old takes + their switches gone · the braking semi: two lamps + a bar · EMBER out of the day's storm + tunnel |
 | U3 — LIGHTS, DRIFT RIBBONS, TRAFFIC, SMOKE, ROAD COLOURS | Dec 28 2026 | `docs/games/passes/sideways-u3.md` | **LOOK ONLY** (rule set v15 as it was): beams from the lamps, two for every car + the cop · drift ribbons · the traffic in your car's style · the edges' colours by zone + look · comic puffs · the old car, the light trails, the tyre marks + the lamps' pools gone |
 | U2 — THE NEW CARS, COMIC BEAMS, THE 3D GEM, ONE STARRY NIGHT | Dec 27 2026 | `docs/games/passes/sideways-u2.md` | **LOOK ONLY** (rule set v15 as it was): car-e.glb + cop.glb, the lamps' comic beams, the cut gem, `?sky=starry` on a test link, the day's jump arrows, PERFECT behind the car on a jump |
@@ -642,30 +643,28 @@ COSMETIC ONLY, view-side: the engine, the replay and the hash never read it (LOG
   it, the seed's own progression.
 
 ## THE FIRE (P3A — `fx.js`; the owner's P3 split: 3A = the fixes + every visual effect · 3B = every sound, on THE EVENTS)
-**ONE pool of GPU sprites + ONE mesh of ribbons** — each with its twin in the glow's pass by night (THE BLOOM PASS DRAWS TWINS:
-its own material, riding its original — the ghosting's rule). A VIEW's file: it reads the drawn car (the lab's typed record —
+**ONE pool of GPU sprites (+ its twin in the glow's pass by night) + ONE mesh of ribbons + ONE mesh of jets (U5)** — four materials, all compiled behind the opening (`prime`: `WARM` keeps the jets in the picture there). A VIEW's file: it reads the drawn car (the lab's typed record —
 `view.js#DRAWN`: `held` · `lat` · `hw` · `tick` · `pf` · `gears` · `run` · `ot` · `side` are P3A's) + the road, and decides
 nothing. The engine, the replay and the hash never read it. `?fx=0` = THE FIRE off (P2C's picture — the A/B + the before of the
 draw calls; the events + the crash's pose still run) · `?chase=0` = the chase lights alone off.
 - **THE SPRITES** (FREEFALL's blaze method): a FIXED pool of **512**, ONE instanced draw, flown IN THEIR SHADER — a sprite has a
   start, a throw, a birth, a life, a size, a cell of the atlas, a colour; nothing is moved on the CPU after its birth (a dead one
   draws nothing). Four ways to stand: a camera-facing quad turned by its own seed (its corners rounded off) · a STREAK along its
-  own flight, its base where it is (a spark) · a STREAK along a direction of its own (the exhaust's tongue: it points BACK from the
-  car while it rides with it) · FLAT on a level (a ring on the deck, the clouds, the water — both its faces drawn: the quad lies
+  own flight, its base where it is (a spark) · FLAT on a level (a ring on the deck, the clouds, the water — both its faces drawn: the quad lies
   face down). **A standing sprite's depth is taken a little nearer the camera, by its own size** — the deck it stands on never cuts
   it in half (a flame with a straight edge), a thing well in front of it still hides it. **Light that may COVER a
   little** (a premultiplied blend: `out = its light + (1 − its cover) × what is behind`): smoke covers, fire adds — and **by DAY fire
-  covers too** (added light would wash out on a sunlit road). `heat` = the fire's ramp: white-hot → yellow → the sprite's own
-  colour as it ages.
+  covers too** (added light would wash out on a sunlit road). `E[14]` = the KIND: 0 light · 1 `heat`, the fire's ramp (white-hot → yellow → its own
+  colour) · U5, drawn in the shader with hard edges: 2 a comic puff · 3 the crash's star · 4 a piece of paint · 5 the flat ring (in metres).
 - **THE ATLAS** = `assets/sideways/fx/fx.webp` — twelve sprites of **Kenney's Particle Pack 1.1 (CC0)**, 4 × 3 cells of 256, one
   grey picture (a sprite's light is its alpha), **23 KB**: `muzzle_02` · `muzzle_04` (the exhaust's tongues) · `flame_01` (the wisp)
-  · `fire_01` (the hot speckle) · `smoke_07` · `smoke_04` · `circle_05` (a soft dot: a core, an ember, a halo) · `star_07` (a glint)
+  · `fire_01` (the hot speckle; U5: these four, the shards' cell and the scorch as a flame rest in the picture, no code names them) · `smoke_07` · `smoke_04` · `circle_05` (a soft dot: a core, an ember, a halo) · `star_07` (a glint)
   · `trace_07` (a streak: every spark) · `circle_02` (a ring) · `scorch_01` (a burst's flash) · `dirt_01` (the shards).
   `scripts/build-sideways-assets.py --only=fx` reads the owner's zip IN MEMORY (`Downloads\grok\sideways\fx\particles\` — never
   unpacked, moved or edited; its `License.txt` must say CC0). `fx.js#CELLS` names the cells in the build's order (a unit test holds
   the two lists together). The courtesy credit is in `assets/sideways/fx/CREDITS.md` and on the lab's panel.
 - **THE BACKFIRE — the signature.** A release after a REAL slide (the nose at least 8° off the moving direction, a hold of 8 ticks
-  or more — a tap or a correction is no backfire) and the exhausts spit flame, in PATTERNS (`fx.js#popPlan` — whole numbers from
+  or more — a tap or a correction is no backfire) and the exhausts pop, in PATTERNS (`fx.js#popPlan` — whole numbers from
   the run's seed + the tick: the same run pops the same way, a ghost's too):
 
   | the release | the pattern |
@@ -676,23 +675,27 @@ draw calls; the events + the crash's pose still run) · `?chase=0` = the chase l
   | a PERFECT | the crackle, ALWAYS ending on THE BIG BANG |
   | a GEAR UP | THE BIG BANG at once (the shift's punch), then two pops of afterburn |
 
-  **Each pop = its own flame puff at each exhaust**, layered sprites: a white-hot core · the tongue (a streak that rides with the
-  car for its 0.15 s) · a wisp that falls behind, turns and cools · the hot speckle · smoke after a real pop · 1 – 5 sparks; THE
-  BIG BANG adds its flash + a halo 6.5 m across (the biggest flame) and the only shake a backfire gives. **By night the flame
-  takes the WARM colour of the neon pair** (`fx.js#warmer`: MIAMI's pink · SUNSET's orange · ULTRAVIOLET's violet · TOXIC's lime ·
-  GOLD RUSH's crimson · ICE's white · LAGOON's coral · EMBER's flame); by day a real fire's orange. An event a pop (`pop`).
-- **THE TYRE SMOKE** — off both rear wheels while the car slides (over ≈ 6°): 14 – 30 puffs a second a wheel by how deep the slide
-  is, soft, billowing (each grows 2.5×), gone in under a second; by night dark, **lit by its side's colour of the pair**; by day
-  pale. It is born at the wheels and left behind: it never lies over the road ahead.
+  **Each pop = a few sparks a pipe in the flame's colour (U5); its flame = THE JETS.** ONE RULE for the ear and the eye (`fx.js#releasePop`, the event's `snd`): a release after 36 ticks and
+  more is heard (`pop-big`) and shoots the jets 2.75 m; a shorter one (`pop-small`, 2 m) only with 1.5 s of quiet behind it; unheard = nothing. Only a burst's first pop counts, the later ones are sparks.
+- **THE JETS (U5 — `fx.js#JETS`, `jetLength`, `burstOn` / `burstNow`, `jetsFrame`, `JET_V` / `JET_F`; `tests/sideways-jets.test.mjs`).** Two flames, one mesh, one draw, no twin, no texture: a wide root 0.42 m UNDER
+  the bumper (never road between car and flame, the tail lamps clear), soft lobes that run back, two flat colours round a white core, an edge (day: dark ink · night: thin and pale), by night a tight glow of
+  their own on the road in the same draw. The tip bends to where the car CAME from.
+  - LENGTH: HOT 2.2 m · ON FIRE 3.7 · NUCLEAR 5.5, from a streak of 20 6.9, from 30 8.25 (length only) × (0.6 + 0.4 × the engine's revs); HOT never under 2 m. Half width 0.42 · 0.5 · 0.6 m.
+  - A BURST: at once, held 0.24 s, back over 0.16 s. +5.5 m on a PERFECT, a clean jump, a near miss, NUCLEAR reached, GEAR UP. The bigger one wins, an equal one starts the clock again, never added; 13.75 m at the most.
+    Without a streak HOT's flame shows only while a burst lasts.
+  - A COP ON YOUR TAIL: the view hands over his distance (`FXN.cop`, last frame's), the flames end at his middle. Traffic, gems and he are always drawn over them (they lie low and test the depth).
+  - LOST: the flame stutters orange for 0.3 s, then the comic puff. In the air it rides up with the car (`jump`). Reduced motion: it burns steady, no burst.
+  - Never stuck: the record `J` is cleared in `reset()` and on ADOPT. Rivals and ghosts have none.
+- **NUCLEAR's IGNITION (U5 — `reach`, `IGNITE`, `dimAt`)**, the first time in a run: the bang, the jets shoot out, both ribbons laid for a second even with no slide (none in the air), ONE FLAT RING over the road (40 → 220 pt in
+  0.4 s: a 3 pt line + a 2 pt violet rim), and the world BEHIND THE ROAD goes to 0.55 (in 0.1 s, held 0.3, out 0.3): `FXN.dim`, one factor for sky, water, clouds, towers + their glow twin; never the road, the cars,
+  the gems, the words. The voice at 0.45 s. Again in the same run: ring, bang, jets only. Reduced motion: no dark. THE RING without its rim: HOT + ON FIRE reached; with it: whenever the big explosion plays (15, 20, 30 …); a plain PERFECT has none.
+  `?streak=nuclear` on the test page plays it 3 s after GO and every 8 s (`stage.js#NUKE_FIRST`).
+- **NO SMOKE IN A SLIDE (U5):** the ribbons say it. Comic puffs only at a landing, a lost streak, the crash and a missed jump, six at once at the most.
 - **THE SPARKS** — a spray off the car's side when its OUTERMOST CORNER is within a hair (10 cm) of a barrier (`fx.js#reachOf`:
   a car 24° sideways reaches 2.4 m from its own centre — the brush is judged where the picture shows it; it ends once the corner
   is 42 cm clear): 46 sparks a second, streaks that arc inward + fall, in the barrier's own neon by night. `scrape` at its start
   + its stop.
-- **THE SKID MARKS** (the ribbons) — a piece a frame from each rear wheel's real place while the car slides: rubber that stays
-  7 s; **by night each wheel's mark GLOWS in its side's colour of the pair** (the left wheel's the pair's first, the right one's its
-  second) and fades over 2.6 s behind the car — through the bloom (the ribbons' twin).
-- **THE LIGHT TRAILS** (the ribbons) — from the two tail lamps, by night: a red ribbon as long as 0.14 … 0.5 s of driving —
-  **longer with speed** (3 m at the start line's 24 m / s, 16 m at the last stage's 32.6).
+- **THE DRIFT RIBBONS** — "U3" at the end; U5: full width at 0.2 rad (5 pt and more at the tyre in a normal slide), NUCLEAR's violet `#8F3BFF` with a core `#6FC4FF` half as wide.
 - **THE CHASE LIGHTS** (the view's own — the tubes' shader): **the barrier tube on the side of the corner that comes NEXT pulses in
   sequence TOWARD it** — a pulse every 14 m of tube, running up the road 4.3 a second (60 m / s: they outrun the car). The side is
   the course's own `ps` (a vertex of the tube carries the metres along + it): a left corner next = the LEFT tube chases = the side
@@ -705,15 +708,15 @@ draw calls; the events + the crash's pose still run) · `?chase=0` = the chase l
   `?cam=calm`** or the phone's "reduce motion".
 - **ZERO GARBAGE IN PLAY:** every buffer is made at the start; an emitter's numbers ride ONE scratch array, a frame that emits
   uploads the pool once, the look's dice are whole numbers in a typed array, an event's payload is ONE object a name. A unit test
-  reads `update`, the emitters and the crash's burst for a closure, a `new`, a list or a string. **WARMED BEHIND THE OPENING:** the
-  atlas is uploaded with the rest, a sprite is in the air for the warm frames (the sprites' program + their twin's, the ribbons'
-  two), every emitter has run forty times; a whole run — its backfires, its GEAR UP, its crash — compiles nothing, loads nothing.
+  reads `update`, the emitters and the crash's star for a closure, a `new`, a list or a string. **WARMED BEHIND THE OPENING:** the
+  atlas is uploaded with the rest, a sprite is in the air for the warm frames (the sprites' program + their twin's, the ribbons', the
+  jets'), every emitter has run forty times; a whole run — its backfires, its GEAR UP, its crash — compiles nothing, loads nothing.
 
 ## THE MOMENTS (P3A)
 - **PERFECT** ("PERFECT" above — the engine's): the word flashes at the top, under the score, for **0.85 s** (its own layer —
   opacity + transform only; two animation names take turns, so a new perfect always restarts it and no layout is read); a small
-  tally stays under it (`3 PERFECT`); the OUT card says **`N CORNERS · M PERFECTS`**; a ring opens on the deck round the car;
-  the exhausts give THE BIG BURST. The page writes the tally in the same frame as a corner's number (the run's one write).
+  tally stays under it (`3 PERFECT`); the OUT card says **`N CORNERS · M PERFECTS`**; 
+  the exhausts give THE BIG BURST, the jets shoot out 5.5 m. The page writes the tally in the same frame as a corner's number (the run's one write).
 - **GEAR UP** (on every bridge, at the car's own `gearTick` — two fifths across): THE BRIDGE's FLASH — the NEW neon pair sweeps up
   the cables + the towers, then on down the barriers ahead (P2C's wave, its front BRIGHT now: `flash` 0.9; `?gear=soft` = P2C's
   0.35) · **a SHOCKWAVE: three rings ripple out through the clouds 26 m below the deck** (in the new pair's two colours + white,
@@ -738,8 +741,8 @@ draw calls; the events + the crash's pose still run) · `?chase=0` = the chase l
 
   | real time | what |
   | --- | --- |
-  | 0 | THE SMASH: where the car meets the barrier — a fire burst, 34 sparks + shards thrown over the edge, smoke; **the barrier's tube is broken there** (dark, its ends flickering); the shake. `crash` |
-  | 0.1 – 0.55 s | A BREATH OF SLOW MOTION (the whole picture's clock at 0.3×: its fire + its smoke too): the car rides up over the barrier (1.3 m), rolling away from the road |
+  | 0 | THE SMASH (U5 — `fx.js#star`, `STAR`): **ONE JAGGED STAR AT THE POINT OF CONTACT** (the barrier, the car or the cop you hit): eleven spikes, flat steps white · gold · orange + a dark edge, about 100 pt, 0.34 s; six chunky pieces in the car's own paint fly out of it, four comic puffs outlive it by 0.3 s. A missed jump has only its dust, as comic puffs. The cop's wreck: the same star. **The barrier's tube is broken there** (dark, its ends flickering); the shake. `crash` |
+  | 0.1 – 0.55 s | A BREATH OF SLOW MOTION (the whole picture's clock at 0.3×: its star too): the car rides up over the barrier (1.3 m), rolling away from the road |
   | ≈ 0.5 s | it tips over the edge. `fall` |
   | – 1.3 s | THE DROP (an arcade's gravity: the water is 70 m down) — **the camera lets go of the road ahead and WATCHES THE CAR**: it stays over it, its target sliding down the screen as the car falls (a thing `d` below the deck is seen `d / tan 58°` further down the screen); ≈ 0.9 s in a puff of cloud swallows the car |
   | ≈ 1.3 s | THE SPLASH far below: a white burst, two rings widening on the water. `splash` |
@@ -760,7 +763,7 @@ keep.** Nothing here is a rule: the engine never hears it.
 | --- | --- | --- |
 | `popups` | the first frame of a NIGHT run (the headlights flip up; the lights snap on 0.2 s later). Never by day | `{}` |
 | `slide` | the car starts to slide (the nose over ≈ 6° off the moving direction) · the slide ends | `{ on }` — true at the start, false at the end |
-| `pop` | ONE POP of a backfire — an event a pop, at the frame its flame is born | `{ i, n, big, size, beat, cls, hold, peak }` — which pop of its burst (0 …), how many the burst has, `big` (a big pop or THE BIG BANG), `size` 0 small · 1 pop · 2 big · 3 THE BIG BANG · U4: `cls` whose burst (`BURST`), `hold` + `peak` the release's ticks + its deepest slip (the sound picks its pop by them) |
+| `pop` | ONE POP of a backfire — an event a pop, at the frame its flame is born | `{ i, n, big, size, cls, hold, peak, snd }` — which pop of its burst (0 …), how many the burst has, `big` (a big pop or THE BIG BANG), `size` 0 small · 1 pop · 2 big · 3 THE BIG BANG · U4: `cls` whose burst (`BURST`), `hold` + `peak` the release's ticks + its deepest slip · U5: `snd` what it is HEARD as (0 nothing · 1 `pop-small` · 2 `pop-big`: `releasePop`) |
 | `scrape` | the car's corner comes within a hair of a barrier (the sparks start) · it is clear again, or the run is over | `{ on, side }` — `side` −1 the left barrier · +1 the right |
 | `perfect` | the engine judged a corner PERFECT (the frame that draws that tick) | `{ n, tick }` — the run's perfects so far · the engine's tick |
 | `gear` | GEAR UP: **the frame that first draws the car's own `gearTick`** — at most one frame (16.7 ms) after the tick; the bridge's flash, the shockwave and THE BIG BANG begin in that same frame. **3B's punch lands here** | `{ stage, tick, pair }` — GEAR UPs behind the car · `car.gearTick` (the tick its sample's `pg` stepped: two fifths across the bridge) · the NEW neon pair (0 … 7) |
@@ -770,7 +773,7 @@ keep.** Nothing here is a rule: the engine never hears it.
 | `splash` | ≈ 1.3 s after the crash: it meets the water | `{}` |
 | `near` | P4C — THE NEAR MISS: the engine's own `nm` count stepped (your centre passed a TRAFFIC car's with ≤ 1.4 m of air, no touch); a few sparks off that side in the same frame | `{ side, kind }` — the side the car was on (−1 left) · its kind (0 sedan … 4 box truck) |
 | `hit` | P4C — HIT A CAR: fired just BEFORE that out's own `crash`, in the same frame; the impact's burst where the two met | `{ kind }` — the kind of the car you hit |
-| `streak` | P4D — HOT STREAK's level changed (streak.js's count, through the drawn record — YOUR car only, never a ghost's): a level REACHED (its pop / THE BIG BANG + rings in the same frame) · LOST (a corner not perfect — the cool-down puff) · SNUFFED (a scrape — the flame out). Never on the crash (the run's end drops the level silently) | `{ level, was, how }` — 0 none · 1 HOT · 2 ON FIRE · 3 NUCLEAR · `how` 1 reached · 2 lost · 3 snuffed |
+| `streak` | P4D — HOT STREAK's level changed (streak.js's count, through the drawn record — YOUR car only, never a ghost's): a level REACHED (its pop / THE BIG BANG + rings in the same frame) · LOST (a corner not perfect — the cool-down puff) · SNUFFED (a scrape — the flame out). Never on the crash (the run's end drops the level silently) | `{ level, was, how, demo }` — 0 none · 1 HOT · 2 ON FIRE · 3 NUCLEAR · `how` 1 reached · 2 lost · 3 snuffed · U5: `demo` the test page's repeated ignition |
 | `jump` · `land` | 7A — THE JUMP: the launch off the ramp's lip · the touchdown past the gap | `{}` |
 | `chase` | 7B — THE COP CHASE: the cop LIT UP (the engine's own `chn` count stepped — you passed the stage's chase cop): the whoop + THE SIREN start | `{ id }` — the lit car's id |
 | `escape` | 7B — ESCAPED: the next bridge — the cop gave up (the engine's `ces`); the siren fades, he peels off, ESCAPED! + HOT STREAK +3 | `{}` |
@@ -794,29 +797,27 @@ hash never hear any of it.
 - **ZERO GARBAGE:** a one-shot makes ONE thing (its buffer source); the frame's numbers live in typed arrays; a handler makes nothing.
 - **A LOOP's FILE IS PADDED** (`[its last 0.2 s][the loop][its first 0.2 s]`): any window of the loop's own length is seamless whatever a browser's MP3 decoder does with the lead-in.
 
-### THE ENGINE (`sounds.js#GAS`, `gasStep`)
-**THE TRAP:** the car's speed is constant inside a gear, so a pitch that follows the speed never climbs. The engine has A THROTTLE OF ITS OWN, for the sound only.
-- Two loops all the time, `engine-on` + `engine-off`, cross-faded with equal power, behind ONE shared gain (`eng.bus`: the dips, `?enginevol=`, THE TUNNEL ECHO's send).
-- **ON the gas:** the pitch climbs 0.85 → 1.2 in 1.2 s, then holds with a slow small waver. **A REAL SLIDE** (over `BACKFIRE.slide` to one side for 8 ticks under the thumb: the drift ribbon's rule, worked out in the
-  player's own frame) takes the gas off: 0.75 in 0.12 s, the off loop in 0.1 s. Quick left-right taps keep the engine on. **OUT = the tick the thumb lets go** (never the ribbon's end); the gas comes 0.25 s later unless a new
-  hold has started (S-bends: it stays off), the on loop back in 0.2 s. A gear lifts the whole range a little (0.96 … 1.08).
-- **THE SURGE** (`engine-surge`): as the gas comes back after a slide longer than 26 ticks, at most every 4 s; the next slide cuts it. **THE REV** (`engine-rev`): the start of a drive, whole on the first one, half as loud (10 dB) after PLAY AGAIN.
+### THE ENGINE (U5 — `fx.js#REV`, `revStep`, called once a frame by `stage.js` → `DRAWN.rev`; the sound: `sounds.js#ENGINE`, `engStep`; `tests/sideways-rev.test.mjs`)
+**THE TRAP:** the car's speed is constant inside a gear, so a pitch that follows the speed never climbs. The engine has REVS OF ITS OWN (0 … 1), for the sound and the jets' length only; the rules and the replay never read them.
+- **THE CURVE:** a slide starts → down 0.35 in 0.05 s, then it CLIMBS all through the slide (toward 0.85) · the release → a breath, then the pull to 1 (1.1 s) · a new slide in the breath: down again (S-bends dip and rise).
+- **ONE LOOP**, `engine-on`: the pitch (0.72 + 0.44 × rev) × the gear's part (0.96 … 1.08), 5 dB softer at rev 0, a flutter of 0.6 % so no note stands still, and on a long straight at full revs 4 % more over 3 s. No fake gear shift.
+  `engine-off` and the surge are gone. **THE REV** (`engine-rev`): the start of a drive, whole on the first one, half as loud (10 dB) after PLAY AGAIN.
 - **THE DIPS never multiply, the deepest wins:** GEAR UP (× 0.32 for 0.6 s) · −4 dB for 0.3 s under the whoop, the air brake, the gem, the near miss · −4 dB while the announcer speaks. The music's ducks the same way (`DUCK`).
 
 ### WHAT PLAYS WHEN
 | moment (event) | sound | how |
 | --- | --- | --- |
-| into a slide | `pop-small` | every third real slide, 4 s apart at least |
-| out of a real slide (`pop`, a burst's first flame) | `pop-small` · `pop-big` | ONE SOUND A BURST, on the release's own tick; big after 26 ticks or 0.3 rad; the pitch a touch different each time |
+| out of a real slide (`pop`, a burst's first pop) | `pop-big` · `pop-small` | U5 — ONE RULE with the jets (`fx.js#releasePop`, the event's `snd`): `pop-big` after 36 ticks and more; `pop-small` after a shorter one, only with 1.5 s without a pop or a blast. Never INTO a slide. A blast cuts a pop that still rings |
 | a long slide without a PERFECT | `crackle` | a slide of 0.9 s and more, only once the corner is judged (`K.pj` up, `K.pf` not), within 0.4 s of the release, 4 s apart; a blast cuts it |
 | PERFECT (`perfect`) | `perfect-blast-1` · `perfect-blast-5` · `perfect-blast-3` in turn + the shimmer (`corner-blip` × 3) | always, at full size; the BIG flame comes first now (`fx.js#popPlan`), on the blast's own tick |
 | GEAR UP · BIG GEAR (`gear`) | `gear-up` + `pop-big` · `gear-up` + `double-bang` | `?gearvol=` (dB, −12 … +12) on all of it |
 | HOT, ON FIRE reached · NUCLEAR (`streak`) | `streak-up` · `nuke-ignite` | NUCLEAR's bang IN PLACE of that PERFECT's blast, never both; the music's sweep from ON FIRE |
 | a level lost · snuffed | `flame-out` | snuffed: 5 dB softer |
 | a streak of 15, 20, 30, 40 … | `explosion` | a beat after the blast |
-| the screech · the chirp · the scrape | `screech-loop` · `grip-chirp` · `scrape-loop` | with the slide's strength · a real straighten · on the barrier |
+| the screech · the chirp · the scrape | `screech-loop` · `grip-chirp` · `scrape-loop` | with the slide's strength (U5: 3 dB softer) · a real straighten, one every 2 s at the most, never within 0.4 s of a blast · on the barrier |
 | a corner cleared | `corner-blip` | a step up its stage's scale |
 | the pop-ups · YOUR BEST · THE MATCH's cap | `pop-ups` · `new-best` (JAYWALK's) · `19-starting-bell` (OVERCLOCK's) | |
+| at NUCLEAR: a near miss · a clean landing | + `pop-big` | U5 |
 | the gem · the near miss · the air brake | `gem` · `near-miss` + `horn-car` / `horn-truck` · `air-brake` | the horn 0.09 s later, 2.6 s apart at least |
 | the jump · the landing | `jump` · `landing` | |
 | a car hit · the crash · the fall · the splash | `car-crash` · `barrier-hit` + `glass` · `fall` · `splash` | after a car hit the clang + the glass are softer; a missed jump = the clang, low + soft |
@@ -825,11 +826,10 @@ hash never hear any of it.
 
 ### THE ORDER OF LOUDNESS (`sounds.js#LEVEL`: dB THROUGH A PHONE's SPEAKER; the gain follows from the file's own `phone` number)
 As it comes OUT of the game, over the engine at full pull (recorded, U4): 1 the crash +7.5 · 2 the announcer +7 · 3 PERFECT, NUCLEAR, GEAR UP +5.2 … 6.1 · 4 the whoop, the air brake, the siren up close +4.4 … 4.7 ·
-5 the gem, the near miss, the horns +1 … 2 (the near miss + its horn +4) · 6 the release pops ≈ 0 … +0.7 · 7 the engine · 8 the screech −5.7, the corner note −9.8. **A bang is at most 10 dB over the engine** (in bed with headphones it must not hurt).
+5 the gem, the near miss, the horns +1 … 2 (the near miss + its horn +4) · 6 the release pops ≈ 0 … +0.7 · 7 the engine · 8 the screech −5.7 (U5: 3 dB less), the corner note −9.8. **A bang is at most 10 dB over the engine** (in bed with headphones it must not hurt).
 - **TRAP — THE LIMITER** (`LIMITER`): the old one (−8 / 6 / 8) took 4 to 8 dB off exactly the bangs: the crash came out under the announcer, a PERFECT under the whoop. It only catches what is over full scale now. A level in the table is
   what goes IN; after any change of it RECORD the game: `tests/integration/sideways-ears.mjs --only=single` (2.5 min; whole: two drives, 9 min).
 - **`?enginevol=`** (dB, −9 … +9, the test page): the owner finds the engine's level by ear. The engine is about 5 dB over the one before U4; not more: the quiet dip is what makes a bang big.
-- The surge runs at × 1.28 (`SURGE.rate`): the take's own revs lie under the loop's; at × 1 two engines sounded at once.
 
 ### THE ANNOUNCER (`sounds.js#SAY`, `sayNext`)
 `say-nuclear` the first time in a run, 0.45 s after `nuke-ignite` starts · `say-tunnel` at the tunnel's mouth, once a run · `say-busted` when the cop catches you, over the crash's tail · `say-record` when you pass your best, after the
@@ -837,7 +837,7 @@ record sound, only over an old best of 10 corners and more. Never two at once. B
 starts in the tunnel says it at 2 s). The music goes to a third under it and back over 0.6 s. The daily and matches have it too.
 
 ### THE MUSIC, THE FILES, THE CREDITS
-- **THE MUSIC** — the shared mood decks by THE GAME LOOK (`sounds.js#MUSIC`): DAY = `mood:day` · NIGHT = `mood:late` (the game's own songs: "THE MUSIC"). Under the car while it drives (0.72; 0.84 ON FIRE, 0.94 NUCLEAR, 0.55 in a chase).
+- **THE MUSIC** — the shared mood decks by THE GAME LOOK (`sounds.js#MUSIC`): DAY = `mood:day` · NIGHT = `mood:late` (the game's own songs: "THE MUSIC"). Under the car while it drives (U5: 0.9; 0.95 ON FIRE, 1 NUCLEAR, 0.75 in a chase; TRAP: `js/audio/music.js` caps a level at 1).
 - **THE FILES:** `python -P -E scripts/build-sideways-assets.py --only=audio` (the sources in `Downloads\NEON\sideways-sounds-v2` + `sideways-announcer` are only READ): MP3, mono, 96 kbps.
 - **THE CREDITS** (`assets/sideways/audio/CREDITS.md`, the lab's panel, the site's Credits sheet): the new sounds + the announcer: made with ElevenLabs on the owner's plan. Kept from before: the screech ("Chrysler LHS tire squeal 04" by
   audible-edge, CC0), the chirp ("tire_skid_02" by loganzsound, CC0), the corner note.
@@ -929,7 +929,7 @@ every phone of a match meets the same cars at the same ticks, in every engine, a
   as it leaves before the next (16 m) — an opaque car never sorts (THE INVISIBLE CAR HOTFIX: never inside the hittable zone — below). **THE JOLT:** the car you hit is shoved 1.1 m away from you + twists,
   easing out over a second. Zero garbage (ranged uploads of the cars drawn — `ranges.js`), the programs compiled behind the opening
   (`view.prime`). Draw calls: + 1 a kind in view (+ 1 for the lamps by night). Ghosts stay see-through + your own car: never confused.
-- **THE CRASH into a car:** the impact's burst where the two met (`fx.js#carBurst` — a white-hot burst, sparks both ways, shards, smoke) +
+- **THE CRASH into a car:** U5 — the one star where the two met (`fx.js#star`) +
   the car you hit jolts, then THE CRASH as ever (thrown clear over the barrier on the side away from the car, the drop, the splash). A
   ghost's crash into a car shows as its crash (its own road's traffic — the same cars).
 - **THE BOTS** (`bot.js` — THE LINE PLAN): while a car is within 70 m ahead the bots plan the drive as chains of LINES (a simple driver held
@@ -1021,9 +1021,8 @@ THE SIM's table (before → after) is in "THE NUMBERS — P4C" below and in `doc
   3.19 · `gearBang` 2.19). Through THE PHONE-SPEAKER MODEL: the upshift **−7.0 dB** vs the engine's −31.7 at full speed (**+24.7 dB** over it; P4B
   +18.7) · THE BIG BANG −7.2 phone; the peaks go over full scale — the soft limiter rounds them. The engine's dip (0.32, 0.6 s) + THE BIG BANG on
   the gear tick unchanged. `?gearvol=` moves it FROM THE DEFAULT (−6 = P4B's level).
-- **THE SHARE CARD's BURST** (`fx.js#heroBurst`): the hero frame's car gets THE BIG BANG's backfire + the exhaust flame + NUCLEAR's tail burst +
-  the heat pool — the game's own emitters, born 0.05 s before the frame (they catch it flaring), the car held still; the pool, the dice + the
-  clocks put back after the one render (the whole pool re-sent once — at the END only). The shot's camera + crop now centre the car + its burst
+- **THE SHARE CARD's BURST** (`fx.js#heroBurst`; U5): the hero frame's car with THE JETS of the run's own highest level (HOT's at least), shot out 2.75 m and straight back, + a pop's sparks; everything put
+  back after the one render. The shot's camera + crop now centre the car + its burst
   (`SHOT_TAIL` 1.6 m behind its middle — P4A's look-ahead put a drifting car against a side, its tail off the card). Both looks, 1080 × 1350 (the
   lab E2E's `p5`: warm pixels night 8,991 vs 6,823 without · day 1,767 vs 0). `?cardburst=0` = P4A's plain car (the A/B).
 - **THE BRIDGE AHEAD** (`view.js` — the owner's iPhone: the big frames were a new bridge's copy, 85 – 132 KB once a stage): while no bridge
@@ -1865,11 +1864,10 @@ stage 21 · the chase: "I don't feel any pressure… I don't drive any different
 - PROVEN: the replay = the live run (wrecks, escapes, the hash); Node = Chromium = WebKit (`sideways-cross.mjs` THE SHAKE: seeds 10 + 38 wreck at
   ticks 6582 + 7209 into the same cars, the same hashes; the lab's playback wrecks at Node's tick 12987); v11 never wrecks.
 
-### THE WRECK ON SCREEN + SOUND (`view.js#wreckFrame` — its numbers `carsee.js#WRECK`; `fx.js#wreck` · `wreckBurst`; `cars.js` the tumble's pose)
+### THE WRECK ON SCREEN + SOUND (`view.js#wreckFrame` — its numbers `carsee.js#WRECK`; `fx.js#wreck`; `cars.js` the tumble's pose)
 - **THE LUNGE** (0.24 s): from his place on your line to the threaded car's FLANK on your side near its rear (a car's rear corner — beside a
   semi's trailer, never inside its 15 m).
-- **THE HIT:** `fx.wreck` → a hit flash (night neon-hot pink-orange · day white-gold) + the crash's sparks + shards (`carBurst`) + a short FIREBALL
-  (hot tongues riding his momentum: night orange-pink, day gold → orange) + a SMOKE puff (dark by night, grey by day) → the `wreck` event: the
+- **THE HIT:** `fx.wreck` → THE CRASH's one star at the hit, riding his momentum, its pieces in his pale colour (U5) → the `wreck` event: the
   crunch + the boom; **the siren CUTS at his hit** (the escape that came with it carries `wreck: true` — never the fade behind you).
 - **THE TUMBLE** (1.7 s): his speed bleeding off (you drive away from him), 3.4 m to the side away from the car, up 2.2 m and down, 5.4 rad over,
   his lights out (bar + lamps — and they stay out until the next chase lights), fading over the last 0.55 s. Reduced motion: a slide + the fade.
@@ -2308,17 +2306,7 @@ Live = replayed, tick for tick (a refresh, a catch-up of many ticks a frame, THE
 (`sideways-cross.mjs`). The bots (180 s, 20 seeds a rank): the ace best streak p50 **12** (NUCLEAR 3 / 6) · great **4** (ON FIRE 4 / 20) ·
 decent **3** (HOT 12 / 20) · a first-timer **1**.
 
-**THE LOOK** (`fx.js` — the existing sprite pool + ribbons, no new cell, no new program; every emitter warmed in `prime`; a ghost's car is
-never in the drawn record: only YOUR streak burns):
-- **HOT** — a steady exhaust flame (a tongue + a white-hot core at each pipe, riding with the car; `STREAK_FX.flame` a second) · the light
-  trails longer + brighter (`STREAK_TRAIL` × their life — never past the ring's 0.8 s · `STREAK_TAIL` the tail lamps' light).
-- **ON FIRE** — + backfire pops ON A RHYTHM (`STREAK_FX.beat` 0.48 s; never over a burst's own pops; their sound = the `pop` event's) + the
-  trail itself in flames (flame left on the road behind each tail lamp).
-- **NUCLEAR** — + THE BURST flaring at the tail every 0.3 s (light, never paint: refine 1 — born on the roof it read as a muddy decal) +
-  a hot glow = a pool of heat FLAT on the deck round the car (refine 2 — a standing glow tinted the roof orange).
-- A level **REACHED** — its pop (HOT a pop · ON FIRE a big pop + a ring · NUCLEAR THE BIG BANG + two wide rings; the shake THE BIG BANG's
-  own 0.2) · **LOST** (a corner) — a cool-down puff of smoke off the exhausts · **SNUFFED** (a scrape) — a smaller puff, the flame out.
-- **BY DAY** the flames read (fire covers by day: a real fire's orange — warmer, less glow); the trails are night's only (as ever).
+**THE LOOK (U5)** = THE JETS by level, NUCLEAR's ignition, the ribbons in the level's colour: "THE FIRE". Only YOUR streak burns (a ghost's car is never in the drawn record). LOST or SNUFFED: the stutter, then a puff.
 - THE EVENT: `streak` { level, was, how } ("THE EVENTS").
 
 **THE SOUND:** U4 — "THE SOUND" → WHAT PLAYS WHEN (`streak-up`, `nuke-ignite`, `flame-out`, the explosions); the music opens up from ON FIRE (`STREAK_SND`).
@@ -3085,9 +3073,7 @@ ONE (the game's) · the end card ONE · after, the city's ONE; without the fix i
   the SHAKER bot's run cut at 7 / 8 gems, the ACE's at 1 / 2 wrecks + stage 19 / 20 — through `sidewaysSolo`; the ace's run is HELD by THE SIGNATURE
   (a script) and keeps `endofline` for the RELEASE), solo / match / daily → the cards, the catalog, the art.
 
-## THE BACKFIRES' FLASH (THE CARDS PASS, Dec 18 2026; U4: the LOOK only — `fx.js#BF`, fx's own dice, never the engine's)
-A tiny ADDITIVE burst at both tailpipes, 0.12 s, by day smaller and warmer (`tailFlash`): twice on a BIG GEAR (the GEAR UP into stage 12 · 15 · 18 as shown; 0.2 s apart), and on a LONG drift's exit 1 time in 3, never two within 4 s
-(`driftPop`). Its sounds of then are gone: "THE SOUND" → WHAT PLAYS WHEN.
+## THE BACKFIRES' FLASH — gone in U5 (THE JETS shoot out instead). `fx.js#BF.big` still names BIG GEAR's stages (12 · 15 · 18) for the sound.
 
 ## WHAT'S NEW (THE CARDS PASS, Dec 18 2026 — `js/games/sideways/whatsnew.js` on THE KIT's sheet, FREEFALL's way)
 ONE card, "NEW ON THE ROAD", once a device (`ns:wn:sideways` = `cards-dec18` — `stage.js#wnStore`; storage that fails = SEEN), on the TITLE of a
