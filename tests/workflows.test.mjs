@@ -185,7 +185,7 @@ test('THE SPLIT — the emulator jobs: every suite runs in exactly one of them, 
   assert.deepEqual(suitesOf(J.phone), CLOUD.phone, 'the phone job');
   const all = [...suitesOf(J.api), ...suitesOf(J.browser), ...suitesOf(J.solo), ...suitesOf(J.glow), ...suitesOf(J.phone)];
   assert.equal(all.length, 54, '34 node suites + 7 browser suites + 4 solo suites + 2 glow suites + 7 phone suites');
-  assert.equal(new Set(all.map(l => /[\w-]+(\.test)?\.mjs/.exec(l)[0])).size, 53, 'none twice');
+  assert.equal(new Set(all.map(l => /[\w-]+(\.test)?\.mjs/.exec(l)[0])).size, 54, 'none twice');
   assert.equal(suitesOf(J.unit).length, 0);
   for (const l of all) assert.ok(existsSync(new URL(`tests/integration/${/[\w-]+(\.test)?\.mjs/.exec(l)[0]}`, root)), l);
 });
