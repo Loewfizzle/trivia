@@ -2851,3 +2851,9 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - A PERFECT, a near miss and a clean jump shoot the jets out for a moment.
 - No smoke in a slide any more: the drift ribbons are the slide. Smoke stays at a landing, a lost streak and the crash.
 - Fewer pops and chirps, the music about 2 dB louder, NEW RECORD stays silent in the daily.
+
+## SIDEWAYS U6: THE OLD ENGINE BACK, REAL FIRE, DEPTH (Ben, Dec 28)
+- The engine is the one from before U4 again (engine-loop), a little deeper, moving softly with the corners, much quieter than U5's. The ElevenLabs engine is out. Every other new sound stays.
+- The flames look like real fire: moving, glowing, no drawn outline. Same colours, sizes, bursts and rules as U5.
+- The player's car, the cop, the traffic and the gems get real light and shadow, so that they no longer look pasted on.
+- The day sky (Sunset 1) moves to pass 7. Eleven passes in all.
