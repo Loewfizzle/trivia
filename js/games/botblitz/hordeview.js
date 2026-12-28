@@ -53,8 +53,8 @@ export function createHordeView(rogue, cap, fx, labels, target, tall = 1) {
             body(x, b, s[2] * 9 + j, SIZE * s[3] * Math.max(0, Math.min(come, (47 - b) / 6)), 0);
           }
         }
-        // (the captured ones: in their pocket behind the thick half's front line, waving)
-        if (told && !gone && f < 34 && H.c) { const g = herd[j]; g.x = H.s * MID; g.f = f + HELD_AT; g.n = Math.min(8, freedBy(H, j)); g.t = time; g.id = j; g.s = 1.2 * come; if (g.n) strays.push(g); }
+        // (the captured ones: in their pocket behind the thick half's front line, waving — also in a row that runs past him: an empty hole in the flood said nothing)
+        const T = H.s > 0 ? 1 : 0; if (told && (!gone || (side[j] === 1 - T && alive[T][j] > 0)) && f < 34 && H.c) { const g = herd[j]; g.x = H.s * MID; g.f = f + HELD_AT; g.n = Math.min(8, freedBy(H, j)); g.t = time; g.id = j; g.s = 1.2 * come; if (g.n) strays.push(g); }
       }
       for (let i = falls.length - 1; i >= 0; i--) { const g = falls[i]; g.t += dt; g.y -= HD.v * 60 / FP * dt * 0.4; const u = Math.max(0, g.t / FALL_S), f = g.y - y; if (u >= 1) { if (burst++ < 7) fx.sparks(3, g.x, 0.4, f, 3.4, FOE.magenta, { up: 3.4, life: 0.36, chunk: i & 1 ? 0.2 : 0 }); falls.splice(i, 1); continue; } body(g.x, f - 0.5 * u, g.z * 9, SIZE * g.s, 1.45 * u * u + 0.001, 0.12 * Math.sin(u * 3.14)); }
       const first = Math.max(-7, f0(H.r) - 1.4); if (H.ph !== PAST && far > first) target.line(first, far + 1.2, 1);

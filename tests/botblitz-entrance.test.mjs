@@ -3,9 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createEntrance, GUN_KEY, TIMES, HANG, FIRST, FLY, EASE, SLOW, WAIT, HEAR_MS, LATE, POP, LEAP } from '../js/games/botblitz/entrance.js';
+import { createEntrance, GUN_KEY, TIMES, HANG, FIRST, LEAST, FLY, EASE, SLOW, WAIT, HEAR_MS, LATE, POP, LEAP } from '../js/games/botblitz/entrance.js';
 import { GOLD, lightOf } from '../js/games/botblitz/goldgun.js';
-import { createRun, step, steer, press, canPress, hashOf, replay } from '../js/games/botblitz/engine.js';
+import { createRun, step, steer, press, canPress, hashOf, replay, nextRow, isLit } from '../js/games/botblitz/engine.js';
+import { autopilot } from '../js/games/botblitz/bot.js';
 import { RG } from '../js/games/botblitz/tuning.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'), box = (K = {}) => ({ K, getItem: k => K[k] ?? null, setItem(k, v) { K[k] = v; } }), F = 1 / 60, near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
@@ -56,4 +57,8 @@ test('THE GOLD (P4H): brighter than P4G\'s in every light, golden all the way: n
   for (let t = 0; t <= 0.66; t += 0.02) assert.ok(lum(at(GOLD, t)) > lum(at(old, t)), `at ${t}`); for (let t = 0; t <= 0.68; t += 0.02) { const [r, , b] = at(GOLD, t); assert.ok(b < 0.33 * r, `golden at ${t}`); }
   assert.ok(lightOf(0.62) > 0.3 + 0.62 * 0.62 + 0.1); assert.ok(lightOf(0.18) < 0.3 + 0.62 * 0.18); assert.match(read('js/games/botblitz/goldgun.js'), /DARK = 0\.7;/);
   const r = read('js/games/botblitz/rage.js'), css = read('css/botblitz.css'); for (const c of ['#1a1206', '#fff6c8', '#ffd21f', '#ffb800', '#fff0a0', '#ffc21a', '#ffe27a']) assert.ok(r.includes(c), c); assert.match(css, /bb-rage-n 1\.2s linear infinite/); assert.match(r, /STAR = 35/); assert.match(read('js/games/botblitz/stage.js'), /rage\.tip\(rage\.shows\(\) >= READY && teach\.tap\(\)\)/);
+});
+test('A SHORT WINDOW IS ENOUGH (P4H): in every perfect run the gun is full at 0:50, 0.7 s before the next pair lights up + three seconds before MEGA BOT — it comes there and then, a second long, and leaves as the pair needs the place (not 12 s later)', () => {
+  assert.ok(LEAST >= 0.8 && LEAST < FIRST); const s = readFileSync(new URL('../js/games/botblitz/stage.js', import.meta.url), 'utf8'); assert.match(s, /S \? SLOW \* LEAST \+ FLY : HANG \+ FLY/); assert.match(s, /import \{[^}]*\bSHIELD\b[^}]*\} from '\.\/tuning\.js'/, 'a dodge asks for the SHIELD: a name that is not there would end the run');
+  for (const seed of ['fill1', 'fill2', 'a', 'b']) { const run = createRun({ seed }); let full = 0; while (run.rg < RG.need && run.t < 4000) { steer(run, autopilot(run, {})); step(run); } full = run.t; assert.equal(Math.round(full / 60), 50, seed); assert.ok(canPress(run)); const v = run.y; let lit = 0; while (!lit) { steer(run, autopilot(run, {})); step(run); const R = nextRow(run); if (R && isLit(run, R)) lit = run.t; } assert.ok((lit - full) / 60 >= SLOW * LEAST + FLY - 0.05, `${seed}: ${(lit - full) / 60} s`); assert.ok(run.y > v); }
 });

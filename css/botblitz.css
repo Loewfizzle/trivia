@@ -161,6 +161,10 @@ body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies o
 .bb-rage.is-live .bb-rage-p { animation: bb-rage-s 0.62s ease-in-out infinite alternate; }
 @keyframes bb-rage-l { from { opacity: 0.5; transform: scale(0.94); } to { opacity: 1; transform: scale(1.1); } }
 @keyframes bb-rage-s { from { transform: scale(1); } to { transform: scale(1.055); } }
+/* (the first times, while the middle isn't free: the plate itself is bigger, till the big gun comes — a stranger saw it third) */
+.bb-rage.is-wait .bb-rage-p { transform-origin: 10% 95%; animation: bb-rage-wait 0.5s cubic-bezier(0.3, 0, 0.4, 1) infinite alternate; }
+.bb-rage.is-wait.is-r .bb-rage-p { transform-origin: 90% 95%; }
+@keyframes bb-rage-wait { from { transform: scale(1.14); } to { transform: scale(1.36); } }
 .bb-rage.is-down .bb-rage-p { animation: none; transform: scale(0.94); }
 .bb-rage.is-down .bb-rage-in .bb-rage-w { opacity: 0.6; }
 /* TAP!: under it, on a dark plate of its own */
@@ -178,6 +182,7 @@ body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies o
 @keyframes bb-rage-home { 0% { transform: scale(1.14); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {
   .bb-rage.is-on .bb-rage-in, .bb-rage.is-go .bb-rage-in, .bb-rage.is-home .bb-rage-p, .bb-rage.is-live .bb-rage-p, .bb-rage.is-live .bb-rage-in .bb-rage-l, .bb-rage.is-on:not(.is-dim) .bb-rage-n, .bb-rage.is-on:not(.is-dim) .bb-rage-x { animation: none; transform: none; }
+  .bb-rage.is-wait .bb-rage-p { animation: none; transform: scale(1.2); }
 }
 
 /* MOVE! (P4G): on the road over the red target, painted ahead of time, only its place is written */

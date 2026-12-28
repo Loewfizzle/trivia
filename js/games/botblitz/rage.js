@@ -47,7 +47,7 @@ export function createRage(side = null, { store = null, still = false } = {}) {
   const el = h('button.bb-rage', { type: 'button', tabindex: '-1', 'aria-label': 'Rampage', 'aria-hidden': 'true' }, h('span.bb-rage-in', P.light, h('span.bb-rage-p', P.slab, h('span.bb-rage-m', P.gun, P.gunR, h('span.bb-rage-c', P.shine), ...P.stars), P.white)), P.tap, fly, P.say, spot);
   for (const [n, v] of [['--gx', GUN.x], ['--gy', GUN.y], ['--gh', half(GUN.len)], ['--bh', half(FIRST_BIG.len)]]) el.style.setProperty(n, `${v}px`);
   paint(P); if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 13px "Chakra Petch"'), document.fonts.load('900 18px "Orbitron"')]).then(() => paint(P), () => { /* (its own letters never came: the phone's) */ });
-  let shows = OFF, since = Infinity, bigAt = Infinity, goT = 0, held = false, tip = false, at = -1, big = false, open = false; const box = { w: 390, x: 0, y: 0 }, E = createEntrance({ store, still }), M = { x: 0, y: 0, len: BIG, tx: 0, ty: 0, k: 1 }, HOME = GUN.len / FIRST_BIG.len;
+  let shows = OFF, since = Infinity, bigAt = Infinity, goT = 0, held = false, tip = false, at = -1, big = false, open = false, wait = false; const box = { w: 390, x: 0, y: 0 }, E = createEntrance({ store, still }), M = { x: 0, y: 0, len: BIG, tx: 0, ty: 0, k: 1 }, HOME = GUN.len / FIRST_BIG.len;
   const set = (k, on) => el.classList.toggle(k, on), dress = () => { set('is-on', shows > OFF); set('is-dim', shows === DIM); set('is-live', shows === LIVE); el.setAttribute('aria-hidden', String(shows === OFF)); };
   /** the big one, where its clock says (two or three writes a frame while it is there, none after it) */
   function show() {
@@ -56,7 +56,9 @@ export function createRage(side = null, { store = null, still = false } = {}) {
     big = true; const p = E.pose(), s = HOME + (M.len / FIRST_BIG.len - HOME) * p.s; fly.style.opacity = Math.max(0.0019, p.o).toFixed(3); fly.style.transform = `translate(${(M.x * p.u).toFixed(1)}px, ${(M.y * p.v).toFixed(1)}px) scale(${s.toFixed(4)})`;
     if (E.slowed()) { const w = E.hanging(); P.say.style.opacity = w ? p.o.toFixed(3) : '0.0019'; if (w) P.say.style.transform = `translate(${M.tx.toFixed(1)}px, ${M.ty.toFixed(1)}px) scale(${(M.k * p.s).toFixed(4)})`; }
   }
-  const away = () => { E.off(); show(); set('is-home', false); };
+  /** the first times, as long as the big one can't come: the plate itself is bigger */
+  const waits = v => { if (v !== wait) { wait = v; set('is-wait', v); } };
+  const away = () => { E.off(); show(); waits(false); set('is-home', false); };
   const api = {
     el, shows: () => shows, on: () => shows > OFF, /** −1 = it stands on the left · 1 = on the right */ at: () => at, /** the big one is there */ flying: () => E.on(), entrance: E,
     /** the page's width + where its place is (from the left side's; read when the page changes its size, never in a run) */
@@ -66,14 +68,14 @@ export function createRage(side = null, { store = null, still = false } = {}) {
       const s = showsOf(run);
       if (s !== shows) { if (!shows) { since = performance.now(); clearTimeout(goT); set('is-go', false); set('is-home', false); if (side) { at = side.judge(); set('is-r', at > 0); } E.fill(!free); } shows = s; if (!s) { since = Infinity; away(); api.down(false); api.tip(false); } dress(); }
       if (!s || !free) return;
-      if (E.wants()) { const m = free(E.first()); if (!E.tick(!!m, s === LIVE)) return; const gx = at < 0 ? box.x + GUN.x : box.w - box.x - GUN.x, gy = box.y + GUN.y, l = at < 0 ? box.x : box.w - box.x - SIDE; M.x = m.x - gx; M.y = m.y - gy; M.len = m.len; M.tx = m.x - l - SAY_W / 2; M.ty = m.hy - TAP_UP - box.y - SAY_H / 2; M.k = (m.tap || FIRST_BIG.tap) / FIRST_BIG.tap; bigAt = performance.now(); show(); } else if (E.hanging() && !free(E.slowed())) E.cut();
+      if (E.wants()) { const m = free(E.first()); if (!E.tick(!!m, s === LIVE)) { waits(E.first() && s >= READY); return; } waits(false); const gx = at < 0 ? box.x + GUN.x : box.w - box.x - GUN.x, gy = box.y + GUN.y, l = at < 0 ? box.x : box.w - box.x - SIDE; M.x = m.x - gx; M.y = m.y - gy; M.len = m.len; M.tx = m.x - l - SAY_W / 2; M.ty = m.hy - TAP_UP - box.y - SAY_H / 2; M.k = (m.tap || FIRST_BIG.tap) / FIRST_BIG.tap; bigAt = performance.now(); show(); } else if (E.hanging() && !free(E.slowed())) E.cut();
     },
     /** `dt` seconds of the page: the entrance goes on · → how fast the game runs in them */
     step(dt) { if (!E.on()) return 1; const k = E.slow(); E.step(dt); show(); return k; },
     /** gone at once: the run is over, a new one stands at the line */
     off() { if (!shows && !held) return; shows = OFF; since = Infinity; away(); api.down(false); api.tip(false); dress(); },
     /** … pressed: a short knock as it goes */
-    go() { E.press(); show(); set('is-home', false); set('is-go', true); clearTimeout(goT); goT = setTimeout(() => set('is-go', false), 260); },
+    go() { E.press(); show(); waits(false); set('is-home', false); set('is-go', true); clearTimeout(goT); goT = setTimeout(() => set('is-go', false), 260); },
     /** is this finger on it (its plate, or the big one), and does it hear it? (`t` = the touch's own time) */
     hit: t => shows > OFF && !!t && el.contains(t), hears: (t, on = null) => (on && spot.contains(on) ? t - bigAt >= HEAR_MS : t - since >= DEAF_MS),
     /** it lights up under the finger at once */

@@ -3,7 +3,7 @@
 // see is what decides. Everything the lab page switches comes in as an option; the cartridge will run this same file.
 import { h, reducedMotion } from '../../ui/dom.js';
 import { createTiers, quantile } from '../kit/tiers.js';
-import { SAVE, FIRST_RED, ROGUES, BLOB_D, BS, UF, RANGE, TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, SUB, DIV, STEEL, RG, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN, BY, BOSS, UFO, BRUTE, ROCK, BLOB, LASER, WALL, CX_MAX, POD, MEGA } from './tuning.js';
+import { SAVE, FIRST_RED, SHIELD, ROGUES, BLOB_D, BS, UF, RANGE, TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, SUB, DIV, STEEL, RG, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN, BY, BOSS, UFO, BRUTE, ROCK, BLOB, LASER, WALL, CX_MAX, POD, MEGA } from './tuning.js';
 import { STRESS_SEED, COMBAT_SEED, STORM, ONLY, drawAhead, planAt } from './course.js';
 import { toCore, cwarnOf, isOpen, lastOpening, CORE, LEAVING, GONE } from './fight.js';
 import { COME } from './bossview.js';
@@ -18,7 +18,7 @@ import { ease, ZONES } from './look.js';
 import { SWAP_S, SLOW_S, slowAt } from './pose.js';
 import { createDrag, createSide } from './controls.js';
 import { createRage, ROOM, KEEP_TICKS, READY, ABOVE, BIG, FIRST_BIG, FIRST_LOW, LOW } from './rage.js';
-import { SLOW, FIRST, HANG, FLY } from './entrance.js';
+import { SLOW, LEAST, HANG, FLY } from './entrance.js';
 import { createTeach, LABELS, SHOW_TICKS } from './teach.js';
 import { tubeButton } from '../../ui/components.js';
 import { createChase, endLine } from './lines.js';
@@ -116,7 +116,7 @@ export function createStage(app, o = {}) {
   /** IS THE MIDDLE FREE for the big gold gun (P4H)? Its place over the leader's head, or null: a press would not work now, THE BOSS is there, a red target or gray steel is in reach, an avalanche, THE HORDE's numbers, or it would lie on a lit pair before it has left */
   function middle(first) {
     if (quiet || !canPress(run) || hordeOn(run) || (run.boss && run.boss.ph !== GONE) || run.things.some(T => T.st < 9 && ((T.k === STEEL && T.y > run.y && T.y - run.y <= RANGE + 3000) || (T.k === UFO && T.st === 1 && T.tm)))) return null;
-    const S = first ? (H0 < LOW ? FIRST_LOW : FIRST_BIG) : null, len = S ? S.len : BIG, x = view.at(px, HEAD, 0), y = x[1] - (S ? S.up : ABOVE), far = speedAt(run.y) * TICK_HZ * (rage.flying() ? FLY : S ? SLOW * FIRST + FLY : HANG + FLY);
+    const S = first ? (H0 < LOW ? FIRST_LOW : FIRST_BIG) : null, len = S ? S.len : BIG, x = view.at(px, HEAD, 0), y = x[1] - (S ? S.up : ABOVE), far = speedAt(run.y) * TICK_HZ * (rage.flying() ? FLY : S ? SLOW * LEAST + FLY : HANG + FLY);
     if (run.rows.some(r => r.l && r.y > run.y && r.y - run.y - far < RANGE && view.at(0, 0, Math.max(0, r.y - run.y - far) / FP)[1] > y - len * 0.36)) return null;
     return { x: Math.max(len / 2 + 8, Math.min(W0 - len / 2 - 8, x[0])), y, hy: x[1], len, tap: S ? S.tap : 0 };
   }

@@ -2,7 +2,7 @@
 // game slows down while it hangs there. One clock for all of it, moved on by the stage (advance()): a locked phone stops it + goes on where it was. No picture here (rage.js) and no rule: slower only means fewer ticks a second.
 export const GUN_KEY = 'bb:gun', TIMES = 3;
 /** seconds of the page: it pops up · leaps out of the plate · hangs there (a usual one, the first times) · flies back · the speed comes back · how slow */
-export const POP = 0.13, LEAP = 0.2, HANG = 0.35, FIRST = 1.6, FLY = 0.3, EASE = 0.25, SLOW = 0.35;
+export const POP = 0.13, LEAP = 0.2, HANG = 0.35, FIRST = 1.6, LEAST = 0.9, FLY = 0.3, EASE = 0.25, SLOW = 0.35;
 /** the first times it waits so many ticks for something to shoot at · it hears a finger so long after it came (ms) · … and so long after it left the middle (s): the finger aims at where it was */
 export const WAIT = 240, HEAR_MS = 200, LATE = 0.15;
 const soft = q => { const k = Math.max(0, Math.min(1, q)); return k * k * (3 - 2 * k); };
