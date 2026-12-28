@@ -2740,7 +2740,7 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
   the frame before) / BUSY (a 4 ms ping that could not run) / WAIT (the GPU, the compositor) + **THE UPLOAD METER** (`ranges.js` — the
   bytes + calls handed to the GPU a frame: bufferData / bufferSubData / texImage / texSubImage, counted). `?fps=1` = the hitches only.
 - **THE A/B SWITCHES** (each ONE moving system off, named at the head of the line — a screenshot says which were on): `?road=static` (ONE
-  1.5 km window laid once — no road upload in the first ≈ 50 s; past it no road is drawn) · `?skid=0` · `?trails=0` · `?fx=0` (the sprites)
+  1.5 km window laid once — no road upload in the first ≈ 50 s; past it no road is drawn) · `?skid=0` · `?fx=0` (the sprites)
   · `?fire=0` (THE FIRE whole — P3A's old `?fx=0`) · `?chase=0` · `?clouds=0` · `?water=0` · `?hud=0` (no HTML over the canvas in a run —
   FREEFALL FIX D found its iPhone stutter THERE) · `?gear=…`.
 - **WHAT WAS CUT** (measured on the beelink: `tests/integration/sideways-uploads.mjs` — a wrapper on WebGL2's own methods, so it reads ANY
