@@ -2819,3 +2819,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - The road's colour pairs are picked per weather zone, for day and for night, so the same road can wear other colours by day than by night.
 - The faded score is 65 % everywhere (Ben, Dec 28). The Starry Night is a YES for every night sky, in pass 8, deeper and brighter at NUCLEAR, without the violet veil.
 - The new crash comes with the flames, in pass 5.
+
+## SIDEWAYS U4: THE SOUNDS (Ben, Dec 27 to 28)
+- 32 new sounds from ElevenLabs, picked by Ben one by one. Five of the old ones stay: the drift screech, the grip chirp, the corner note, PERFECT's shimmer, the new-record sound.
+- The engine has two voices, on and off the gas, driven by the slides: it drops when a slide starts and pulls hard out of the corner. The car's real speed does not change.
+- The PERFECT blast is the signature: always, and at full size. Everything around it is quieter, so that it stays special.
+- The announcer (male, voice B): NUCLEAR, TUNNEL CITY, BUSTED, NEW RECORD.
+- The sound files may weigh 760 KB, the first drive waits for no more than 560.
+- A braking semi has two big brake lights and a bar, no longer a red wall (Ben, Dec 28).
