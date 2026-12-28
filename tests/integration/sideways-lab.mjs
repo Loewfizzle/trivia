@@ -130,9 +130,9 @@ if (want('load')) {
     touchAction: getComputedStyle(document.querySelector('.sw-stage')).touchAction, select: getComputedStyle(document.querySelector('.sw-stage')).userSelect || getComputedStyle(document.querySelector('.sw-stage')).webkitUserSelect,
     callout: getComputedStyle(document.body).webkitTouchCallout, viewport: document.querySelector('meta[name=viewport]').content,
   }));
-  ok(d.robots === 'noindex, nofollow' && d.links.join() === 'https://poly.pizza/m/7tPSW5UYD20,https://creativecommons.org/licenses/by/3.0/,https://freesound.org/people/TurboTheSergal/sounds/523355/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/people/klankbeeld/sounds/873008/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/people/JustInvoke/sounds/446135/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/s/321173/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/s/101948/,https://creativecommons.org/licenses/by/4.0/', 'LOAD: noindex, nofollow; the page links to nothing but its own switches + the credits (the car\'s CC BY 3.0, the CC BY 4.0 sounds\' — THE DISTRICTS: + the storm\'s rain + its backup thunder)');
+  ok(d.robots === 'noindex, nofollow' && d.links.join() === 'https://poly.pizza/m/7tPSW5UYD20,https://creativecommons.org/licenses/by/3.0/,https://freesound.org/people/TurboTheSergal/sounds/523355/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/people/klankbeeld/sounds/873008/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/people/JustInvoke/sounds/446135/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/s/885421/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/s/511853/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/s/321173/,https://creativecommons.org/licenses/by/4.0/,https://freesound.org/s/101948/,https://creativecommons.org/licenses/by/4.0/', 'LOAD: noindex, nofollow; the page links to nothing but its own switches + the credits (the car\'s CC BY 3.0, the CC BY 4.0 sounds\' — THE DISTRICTS: + the storm\'s rain + its backup thunder)');
   ok(/“80s Car” by Nick Ladd, licensed under CC BY 3.0, via Poly Pizza/.test(d.credit), `LOAD: THE CAR's CREDIT is on the page that serves it — ${d.credit}`);
-  ok(d.num === '0' && d.cap === 'CORNERS' && d.numPx >= 40 && d.numPx <= 52, `LOAD: CORNERS at the top-right (P6 — THE SCORE IN THE CORNER: smaller, ${d.numPx} px)`);
+  ok(d.num === '0' && d.cap === 'CORNERS' && d.numPx === 37, `LOAD: CORNERS at the top-right (P6 — THE SCORE IN THE CORNER: smaller, ${d.numPx} px)`);
   ok(d.state === 'ready' && /HOLD TO DRIFT/.test(d.hint) && /TAP TO DRIVE/.test(d.hint) && d.out && d.panel, 'LOAD: the car waits — HOLD TO DRIFT · TAP TO DRIVE; no OUT card; THE PANEL IS CLOSED');
   ok(d.tab[0] >= 44 && d.tab[1] >= 44, `LOAD: the LAB tab is a corner tab with ${d.tab[0]} × ${d.tab[1]} pt of touch`);
   ok(d.car === 'real' && d.info.carTris > 3000, `LOAD: THE REAL CAR is in (${d.info.carTris} triangles)`);
@@ -1517,7 +1517,7 @@ if (want('title')) {
 }
 
 if (want('fx')) {
-  // THE FIRE + THE MOMENTS + THE EVENTS (P3A): a ghost's whole run (a real first-timer's hands on seed 14: 14 corners, 4 PERFECTs, a
+  // THE FIRE + THE MOMENTS + THE EVENTS (P3A): a ghost's whole run (a real first-timer's hands on seed 71 since rule set v15 (14 before: its road ends at corner 4 now): 14 corners, 4 PERFECTs, a
   // GEAR UP, then off the road 33 s in) — every event of THE BUS is heard as it is fired, with its payload: the pop-up headlights, the
   // slides, the BACKFIRE's pops (their patterns), the PERFECTs (= the engine's own count + the HUD's tally), the GEAR UP (at the car's own
   // gearTick, THE BIG BANG with it), the barrier scrape, THE CRASH → the fall → the splash → the card. The sprites + the ribbons are
@@ -1553,8 +1553,8 @@ if (want('fx')) {
   const EVN = n => `window.__ev.some(e => e[0] === '${n}')`;
   const calls = {};
   for (const l of ['night', 'day']) {
-    const t = await openFx(`seed=14&bot=first&look=${l}`);
-    ok(await waitFor(t.p, READY), `FX (${l}): a ghost's whole run (seed 14, a first-timer's hands)`);
+    const t = await openFx(`seed=71&bot=first&look=${l}`);
+    ok(await waitFor(t.p, READY), `FX (${l}): a ghost's whole run (seed 71, a first-timer's hands)`);
     await t.p.evaluate(() => document.fonts.ready.then(() => true));
     const b0 = await t.p.evaluate(() => ({ i: window.__sw.view.info(), reqs: performance.getEntriesByType('resource').filter(r => r.name.startsWith(location.origin) && !r.name.includes('favicon')).length, names: performance.getEntriesByType('resource').map(r => r.name.replace(location.origin, '').split('?')[0]) }));
     ok(b0.names.includes('/assets/sideways/fx/fx.webp') && b0.i.fxIn && b0.i.fx === true, `FX (${l}): THE FIRE's atlas (one picture, twelve sprites) is asked for + uploaded BEFORE the first drive`);
@@ -1618,7 +1618,7 @@ if (want('fx')) {
     ok(r.cardAt - r.crashAt > 1350 && r.cardAt - r.crashAt < 1800 && r.card && r.carGone > 600 && r.carGone < 1400 && r.dropMost > 65 && r.broken > 0,
       `FX (${l}): ≈ 1.5 s in all (${Math.round(r.cardAt - r.crashAt)} ms): the car is hidden in the clouds ${Math.round(r.carGone)} ms in, the camera watched it drop ${r.dropMost.toFixed(0)} m, the barrier's tube is broken where it went through`);
     ok(r.shakeCrash > 0.5 && r.shakeMost <= 0.21, `FX (${l}): the camera shake is TINY — ${(r.shakeMost * 0.7).toFixed(2)} m at the most in the run (a BIG BANG's kick), ${(r.shakeCrash * 0.7).toFixed(2)} m at the crash`);
-    ok(r.cap === `${last.corners} CORNERS · ${last.perfects} PERFECT${last.perfects === 1 ? '' : 'S'}${last.streak >= 3 ? ` · BEST STREAK ${last.streak}` : ''}`, `FX (${l}): the OUT card — "${r.cap}"`);   // (P4D: BEST STREAK from HOT — reached in this run since the P5 fix)
+    ok(r.cap === `${last.corners} CORNERS · ${last.perfects} PERFECT${last.perfects === 1 ? '' : 'S'}${last.streak >= 3 ? `BEST STREAK ${last.streak}` : ''}`, `FX (${l}): the OUT card — "${r.cap}"`);   // (P4D: BEST STREAK from HOT — reached in this run since the P5 fix)
     // THE SPRITES + THE RIBBONS are drawn; their twins ride; nothing loaded, nothing compiled
     ok(r.born > 600 && r.aliveMost > 40 && r.aliveMost <= 512 && r.aliveSlide / Math.max(1, r.slideFrames) > 8 && r.skids > 200 && (l === 'night' ? r.trails > 500 && r.trailMost > 0.14 : r.trails === 0),
       `FX (${l}): ${r.born} sprites born in the run from ONE pool of 512 (${r.aliveMost} alive at the most), tyre smoke in every slide, ${r.skids} skid pieces laid${l === 'night' ? `, the tail lamps' light trails (${r.trails} pieces, up to ${r.trailMost.toFixed(2)} s long)` : ', no light trails by day'}`);
@@ -1629,7 +1629,7 @@ if (want('fx')) {
     noErrors(t, `FX ${l}`);
     await t.close();
     // BEFORE: the same run with THE FIRE off (?fire=0 — P2C's picture; P4A: P3A's ?fx=0 — ?fx=0 is the sprites alone now): the events + the crash still run, nothing is drawn for them
-    const u = await openFx(`seed=14&bot=first&look=${l}&fire=0`);
+    const u = await openFx(`seed=71&bot=first&look=${l}&fire=0`);
     await waitFor(u.p, READY);
     const before = await u.p.evaluate(() => new Promise(res => { const s = window.__sw; let calls = 0; const f = () => { calls = Math.max(calls, s.view.info().calls); if (s.state() === 'out') return res({ calls, born: s.fx.stats().born, ev: s.fx.stats().events, last: s.last, i: s.view.info() }); requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     calls[`${l}0`] = before.calls;
@@ -1677,7 +1677,7 @@ if (want('fx')) {
   }
   // THE BUSIEST MOMENTS AT 4× CPU, the canvas at 3×: the whole run — its GEAR UP in it — and THE CRASH itself, frame by frame
   for (const l of ['night', 'day']) {
-    const t = await openFx(`seed=14&bot=first&look=${l}&tier=2`, { dpr: 3 });
+    const t = await openFx(`seed=71&bot=first&look=${l}&tier=2`, { dpr: 3 });
     await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     ok(await waitFor(t.p, "window.__sw && window.__sw.state() === 'run'", 120000), `FX SPEED (${l}): the ghost is off the start line (4× CPU, the canvas at 3×)`);
     const r = await t.p.evaluate(() => new Promise(res => { const s = window.__sw, K = s.R.car, gear = [], crash = []; let last = 0; const f = now => { const st = s.state(); if (last) { if (st === 'run' && K.gearTick >= 0 && K.t - K.gearTick < 150) gear.push(now - last); if (st === 'crash') crash.push(now - last); } last = now; if (st === 'out') return res({ gear, crash, st: s.stutters(), frames: s.meter.n, t: K.t, dpr: s.view.info().dpr, calls: s.view.info().calls }); requestAnimationFrame(f); }; requestAnimationFrame(f); }));
@@ -1694,7 +1694,7 @@ if (want('fx')) {
   // barrier sparks, THE CRASH (the smash · the tip in slow motion · into the clouds · the splash), the pop-up headlights; day + night
   if (OUT) for (const l of ['night', 'day']) {
     {
-      const t = await openFx(`seed=14&bot=first&look=${l}`, { dpr: 3 });
+      const t = await openFx(`seed=71&bot=first&look=${l}`, { dpr: 3 });
       await waitFor(t.p, READY);
       const got = await grabMany(t, [
       ['popups-1', "window.__sw.state() === 'run'", 9], ['popups-2', "window.__sw.state() === 'run' && window.__sw.R.car.t > 14", 0],
@@ -1710,7 +1710,7 @@ if (want('fx')) {
       await t.close();
     }
     // … and the whole phone with its HUD: PERFECT's flash + the tally; THE CRASH's card
-    const t = await openFx(`seed=14&bot=first&look=${l}`, { dpr: 3 });
+    const t = await openFx(`seed=71&bot=first&look=${l}`, { dpr: 3 });
     await waitFor(t.p, READY);
     if (await waitFor(t.p, "window.__ev.some(e => e[0] === 'perfect' && window.__sw.R.car.t - e[1] > 8 && window.__sw.R.car.t - e[1] < 30)", 60000)) await snap(t, `fx-${l}-hud-perfect`);
     if (await waitFor(t.p, "window.__sw.state() === 'out'", 60000)) { await sleep(400); await snap(t, `fx-${l}-out-card`); }
@@ -2131,6 +2131,9 @@ if (want('gl')) {
     v.frame(s.D); s.hud.frame(s.hudRec, new Float64Array(64), 0, c.width, c.height); gl.readPixels(x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, A);
     return { with: white(A), without: white(B), num: s.hud.info().num, corners: s.R.car.corners, t: s.R.car.t, state: s.state(), mem: { ...v.renderer.info.memory }, gl: s.gl(), contexts: (window.__glAll || []).length, live: (window.__glAll || []).filter(x => !x.isContextLost()).length };
   });
+  // (the digits are counted by their white: the score is read while it is WHOLE — over the road it fades to 45 % by design, never white)
+  const WHOLE = 'window.__sw.hudRec[17] >= 1';
+  await waitFor(t.p, WHOLE, 15000);
   const a0 = await hudPx();
   ok(a0.with - a0.without >= 60 && a0.num === a0.corners, `GL: the score draws in the picture — ${a0.with - a0.without} white pixels of its own (${a0.with} with the HUD, ${a0.without} without), the number ${a0.num}`);
   // (1) a loss the page never gets back: the rebuild a moment later (a fresh canvas, the view, the HUD re-baked) — the run ticks on
@@ -2138,12 +2141,13 @@ if (want('gl')) {
   const lostSeen = await waitFor(t.p, 'window.__sw.gl().lost', 3000);
   ok(lostSeen && await waitFor(t.p, 'window.__sw.gl().rebuilds >= 1 && !window.__sw.gl().lost', 15000), 'GL: a LOST CONTEXT (WEBGL_lose_context, never restored) → the page rebuilds the view a moment later');
   await waitFor(t.p, "window.__sw.R.car.corners > 0", 2000);
+  await waitFor(t.p, WHOLE, 15000);
   const a1 = await hudPx();
   ok(a1.with - a1.without >= 60 && a1.num === a1.corners && a1.state === 'run' && a1.t > a0.t, `GL: after the rebuild THE SCORE STILL DRAWS — ${a1.with - a1.without} white pixels of its own, the number ${a1.num}; the run went on (tick ${a0.t} → ${a1.t})`);
   // (2) a loss the browser gives back: the rebuild at once (three.js's own restore would re-upload the HUD's emptied canvases — never relied on)
   await t.p.evaluate(() => { const lc = window.__sw.view.renderer.getContext().getExtension('WEBGL_lose_context'); window.__lc2 = lc; lc.loseContext(); setTimeout(() => lc.restoreContext(), 300); });
   ok(await waitFor(t.p, 'window.__sw.gl().rebuilds >= 2 && !window.__sw.gl().lost', 6000), 'GL: a loss + a RESTORE → rebuilt at once');
-  await sleep(300);
+  await sleep(300); await waitFor(t.p, WHOLE, 15000);
   const a2 = await hudPx();
   ok(a2.with - a2.without >= 60 && a2.num === a2.corners, `GL: after the restore the score draws — ${a2.with - a2.without} white pixels of its own, the number ${a2.num}`);
   ok(a2.live === 1 && a2.contexts >= 2, `GL: THE CONTEXTS — ${a2.contexts} made, ${a2.live} live (every old one given back: forceContextLoss)`);

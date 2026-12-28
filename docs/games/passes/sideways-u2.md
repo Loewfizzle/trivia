@@ -41,3 +41,5 @@ Delete the old car (`loadOld`, `?car=old`, car.glb; the Nick Ladd credit stays w
 - **RED, not solved here: `sideways-lab --only=speed`, "the heap grew under 3 MB in 20 s".** By night it read 3.26 / 3.32 / 3.21 MB. Measured beside the live code (5bee3918) the same way: the live code
   read 2.68, 3.19 and, by day with the box car, 3.61. After a collection both keep 0.58 MB, and the two make the same amount in all (about 20 MB in 20 s): the check reads
   the heap without a collection, so it lands anywhere on the collector's saw. The test was NOT changed: how it should measure is the owner's call.
+- OLD REDS of `sideways-lab` found on the way (red on the live code too, in sections no pass had run since v15), fixed: the effects' drive ended at corner 4 on v15's road (seed 14 → 71: the same
+  14 corners, 4 perfects) · the score's size (37 px) and two sound credits were never written into LOAD · GL counted the digits' white while the score was faded over the road: it waits until it is whole.
