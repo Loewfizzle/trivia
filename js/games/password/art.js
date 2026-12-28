@@ -33,7 +33,7 @@ export const FILES = Object.freeze({
   'garden.webp': 424614,
   'heads.webp': 10066,
   'knob-front-night.webp': 1076,
-  'life.webp': 44874,
+  'life.webp': 44744,
   'peep-front-night.webp': 2548,
   'plaque-2x.webp': 14886,
   'plaque.webp': 23856,

@@ -19,10 +19,10 @@ export const LEAF = Object.freeze({ size: 20, garden: Object.freeze([20, 35]), s
 const WATER = 1880;   // (picture px: a tray's line over this shows no water to swim in)
 /** PURE: is there water to show at this fit? */
 export const hasWater = fit => trayOf(fit).y / dayScene(fit).c * PX_PT >= WATER;
-/** PURE: a height on the screen (402-wide pt) → the same one on koi.js's own page, where the tag's middle always lies at MID (tagMid = where it lies on this screen) */
-export const onPage = (y, tagMid) => y - tagMid + MID;
 /** PURE: a ring's look at the share p of its life */
 export const ringAt = p => ({ w: RING.from + (RING.to - RING.from) * (1 - (1 - p) ** 2.2), a: RING.alpha * (1 - p) ** 1.5 * Math.min(1, p * 12) });
+/** PURE: a height on the screen (402-wide pt) → the same one on koi.js's own page, where the tag's middle always lies at MID (tagMid = where it lies on this screen) */
+export const onPage = (y, tagMid) => y - tagMid + MID;
 /**
  * PURE: one leaf's whole way as keyframes. o = { x, side (1 = to the right: which way it drifts), y0, y1, fall (s), how: 'water' | 'ground' | 'air', turn, r (0..1) } in 402-wide pt → { frames, ms, land }
  *   'water' = it lands, drifts, fades · 'ground' = it settles, lies a moment, fades · 'air' = it is gone before it reaches the tray
