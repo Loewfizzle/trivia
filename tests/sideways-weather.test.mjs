@@ -194,6 +194,7 @@ test('THE FAIRNESS RULE, in numbers: the mist never passes a third over the road
   // THE SPRAY: a pale plume on the DECK behind a car (never over a car: it is drawn with the lamps — after the cars, never on the road's edge)
   assert.ok(SPRAY.k[0] <= 1 && SPRAY.k[1] <= 1 && SPRAY.len >= 8 && LAMP.spray === 16 && FOG_LAMP.bloom > 0 && FOG_LAMP.day > 0 && FOG_LAMP.day <= 1);
   assert.match(cars, /lamp\(nl\+\+, x \+ fx \* \(lp\.zr - SPRAY\.len \/ 2 \+ 0\.6\), 0\.07,/, 'the plume lies on the deck, behind the tail');
+  assert.equal(SPRAY.brake, 0.5); assert.match(cars, /sk \* fd \* \(PK\[o \+ 8\] === 3 \? SPRAY\.brake : 1\)/, 'U5: half of it while the semi brakes: his red shows');
   // LOWER TIERS THIN THE WEATHER FIRST (the soft level picks the count; the mist drops its second layer) — never the rule above
   for (const [name, n] of [['rain', RAIN.n], ['snow', SNOWFALL.n]]) assert.deepEqual([n.length, n[0] < n[1], n[1] < n[2], n[0] * 2.5 < n[2] + 1, n[2] <= 600], [3, true, true, true, true], `${name}: ${n.join(' · ')}`);
   assert.match(dv, /mistU\.uHi\.value\.set\(\(MIST\.hi - MIST\.y\) \/ Math\.max\(1, X\[1\] - MIST\.y\), lv > 0 \? 1 : 0\);/);

@@ -135,7 +135,7 @@ test('EVERY NEON IS A UNIFORM (the view, as source): a GEAR UP writes colours â€
   assert.match(view, /NEON\.a0\.copy\(P0\.a\); NEON\.b0\.copy\(P0\.b\); NEON\.a1\.copy\(P1\.a\); NEON\.b1\.copy\(P1\.b\);/);
   // who reads it: the tubes (+ their twin), the road's gloss, the bridge, the towers, the lamps + pools, the chevrons, the ember (U2: the underglow = the car's own paint)
   assert.match(view, /const tubeU = \{ uA0: \{ value: NEON\.a0 \}, uB0: \{ value: NEON\.b0 \}, uA1: \{ value: NEON\.a1 \}, uB1: \{ value: NEON\.b1 \}, uWave: waveU, uT: timeU, uChase: chaseU, uBreak: \{ value: new THREE\.Vector3\(0, 0, 0\) \} \};/);
-  assert.match(view, /uNA0: \{ value: NEON\.a0 \}, uNB0: \{ value: NEON\.b0 \}, uNA1: \{ value: NEON\.a1 \}, uNB1: \{ value: NEON\.b1 \}, uWave: waveU,/, 'the wet gloss');
+  assert.match(view, /uNA0: \{ value: NEON\.a0 \}, uNB0: \{ value: NEON\.b0 \}, uNA1: \{ value: NEON\.a1 \}, uNB1: \{ value: NEON\.b1 \}, uWave: waveU \};/, 'the wet gloss');
   assert.match(view, /uSeq: waveU, uNeonA0: \{ value: NEON\.a0 \}, uNeonB0: \{ value: NEON\.b0 \}, uNeonA1: \{ value: NEON\.a1 \}, uNeonB1: \{ value: NEON\.b1 \}, uAccA: \{ value: NEON\.da \}, uAccB: \{ value: NEON\.db \},/, 'the bridge: the pair + the day\'s pastels');
   assert.match(view, /skyDecoU\.uNeonA0 = skyDecoU\.uNeonA1 = \{ value: NEON\.a \}; skyDecoU\.uNeonB0 = skyDecoU\.uNeonB1 = \{ value: NEON\.b \};/, 'the towers: the pair crossfaded with the sky');
   assert.match(view, /uGlassA: \{ value: NEON\.glassA \}, uGlassB: \{ value: NEON\.glassB \}/);

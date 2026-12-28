@@ -316,7 +316,7 @@ test('U3 — TRAFFIC IN YOUR CAR\'S STYLE: JAYWALK\'s four files untouched · fo
   // U4 — THE SEMI's REAR: grey doors, two square lamps, a bar while he brakes — never a red wall · amber = about to, red = now
   const rear = src.match(/export const REAR = Object\.freeze\((\{.+\})\);/)[1], R = new Function(`return ${rear}`)(), area = (R.x * 2) * (R.y1 - R.y0), red = 2 * R.on[0] * R.on[1] + (R.x * 2 - 2 * R.on[0]) * R.bar;
   assert.deepEqual([R.day, R.night, R.ink, R.dull, R.red, R.pale], [0x9a97b5, 0x5a5670, 0x241d33, 0xa81e2c, 0xff2a2a, 0xffd0c8]);
-  assert.ok(red / area < 0.6, `braking, ${(red / area * 100).toFixed(0)} % of his rear is red`); assert.ok(R.on[0] * R.on[1] > 2.5 * R.off[0] * R.off[1], 'the lamps jump in size');
+  assert.ok(red / area < 0.6, `braking, ${(red / area * 100).toFixed(0)} % of his rear is red`); assert.ok(R.on[0] * R.on[1] > 2.5 * R.off[0] * R.off[1], 'the lamps jump in size'); const grey = R.y1 - R.bar - R.y0 - R.on[1]; assert.ok(grey > 0.5 && grey < 0.65, `U5: ${(grey / 0.192).toFixed(1)} pt of grey between the lamps and the bar: never one arch`);
   const br = src.slice(src.indexOf('if (sg === 3 && fd > 0.05'), src.indexOf('} else if (sg !== 0 && fd > 0.05')); assert.ok(br.length > 300); assert.doesNotMatch(br, /AMBER|kb|kR|kB|SIG\.hz/, 'braking: no amber anywhere on him, nothing blinks');
   const see = readFileSync(new URL('../js/games/sideways/carsee.js', import.meta.url), 'utf8'); assert.match(see, /sg = sl <= 0 \? 2 : sl < SDROP \? 3 : 0;/, 'about to · now · done');
 });

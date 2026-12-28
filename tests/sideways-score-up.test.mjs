@@ -41,7 +41,7 @@ test('U2 — A JUMP AHEAD: PERFECT + the callouts + ESCAPED! under the car, unti
   assert.equal(at({ pfT: PF_S, jA: 1 }), false, 'the flash is over');
   assert.equal(at({ pfT: 0.5, low: 640 }), true, 'low stays low for its flash: never a hop back up');
   for (const i of [0, 1]) { at({ pfT: 0.2 }); D[i] = 0; assert.equal(lowNow(H, D, 0, 1), true, i ? 'in the air' : 'on the ramp'); }
-  assert.deepEqual({ ...LOW }, { car: 0.64, under: 100, tail: 9, half: 26, gap: 12, edge: 8, fit: 150 });
+  assert.deepEqual({ ...LOW }, { car: 0.64, under: 100, tail: 14, half: 26, gap: 12, edge: 8, fit: 150 });
   assert.match(stage, /if \(lowNow\(HR, D, DRAWN\.jr, DRAWN\.ju\)\) lowPlace\(\); else HR\[HUD\.low\] = 0;/); assert.match(stage, /HR\[HUD\.low\] = stageH \* LOW\.car \+ LOW\.under;/);
   for (const k of ['P.pf', 'P.esc', 'calls[i]']) assert.ok(hud.includes(`flash(${k}, keyframe(PF_FRAMES,`), k);
   // U3 — beside the car's flames, never on them, whole on the screen, over LEFT + RIGHT: the hud's own flash(), run on every phone, word and place of the flames

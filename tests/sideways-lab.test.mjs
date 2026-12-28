@@ -532,7 +532,7 @@ test('THE A/B SWITCHES (P4A — THE HITCH HUNT): each turns ONE moving system of
   assert.match(lab, /fx: AB\.fire, chase: AB\.chase,/, 'THE FIRE whole = `?fire=0` (P3A\'s `?fx=0`)'); assert.match(lab, /parts: AB\.parts, skid: AB\.skid, clouds: AB\.clouds, water: AB\.water, cardBurst: q\.get\('cardburst'\) !== '0', bridgeAhead: q\.get\('bridge'\) !== 'old', starry: STARRY, starryHold: STARRY && PIN_SK === 3 \}\);/);
   assert.match(fx, /const PARTS = parts !== false, SKIDS = skid !== false;/);
   assert.match(view, /water\.visible = waterOn !== false;/); assert.match(view, /if \(cloudsOn === false\) \{ clouds\.visible = false; cloudsNear\.visible = false; \}/);
-  assert.match(view, /const fx = createFx\(THREE, \{[^}]*parts: partsOn, skid \}\)/);
+  assert.match(view, /const fx = createFx\(THREE, \{[^}]*parts: partsOn, skid, jump: JUMP_LOOK \}\)/);
   // the `?fps=` line names the switches that are on (a screenshot says which were) — and the lab's header + panel name each
   assert.match(lab, /return s\.length \? `AB \$\{s\.join\(' · '\)\} — ` : 'AB all on — ';/);
   for (const k of ['?fps=1|2', '?road=static', '?skid=0', '?fx=0 (the sprites)', '?fire=0', '?clouds=0', '?water=0', '?hud=0', '?gear=soft', '?gearvol=<dB>', '?enginevol=<dB>']) assert.ok(head.includes(k), `the lab's header names ${k}`);

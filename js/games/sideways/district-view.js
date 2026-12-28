@@ -55,7 +55,7 @@ export const PORTAL_TINT = Object.freeze([0x7f7a74, 0xffe2a0, 0xa7a097]);
 // lights alone. A look's numbers are uniforms (TUBE).
 const WALL_V = 'varying vec2 vW; varying vec3 vP; varying float vD; void main() { vW = uv; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }';
 const WALL_F = `uniform vec3 uA; uniform vec3 uB; uniform vec3 uBody; uniform vec3 uHaze; uniform float uNight; uniform float uPulse; uniform vec4 uCar; uniform float uHead; uniform vec4 uCop; uniform vec2 uFog;
-uniform float uRing; uniform vec4 uStrip; uniform vec4 uTube; uniform vec3 uVaultC;
+uniform float uDim; uniform float uRing; uniform vec4 uStrip; uniform vec4 uTube; uniform vec3 uVaultC;
 varying vec2 vW; varying vec3 vP; varying float vD;
 void main() {
   float v = abs(vW.y), side = step(0.0, vW.y);
@@ -83,6 +83,7 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
   #endif
   #include <colorspace_fragment>
+  gl_FragColor.rgb *= uDim;
 }`;
 // THE RINGS: a half ellipse over the road — light added by night, a pale band by day (uSolid)
 const RING_V = 'attribute float aSide; varying float vV; varying float vS; void main() { vV = uv.y; vS = aSide; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }';
@@ -172,7 +173,7 @@ const FLASH_V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(po
 const FLASH_F = 'uniform vec3 uC; uniform vec2 uF; varying vec2 vUv; void main() { gl_FragColor = vec4(uC * (uF.x * (0.62 + 0.38 * exp(-pow((vUv.x - uF.y) / 0.6, 2.0))) * (0.8 + 0.2 * vUv.y)), 1.0); }';
 
 /** the backdrop's extra lines (view.js#BACK_F): the lightning in the sky's band · THE VAULT (uVaultK = its bands' depth: none by day) */
-export const BACK_PARS = 'uniform vec2 uFlash; uniform vec4 uVault; uniform float uVaultK; uniform vec2 uWin; uniform float uAsp; uniform float uT;';
+export const BACK_PARS = 'uniform vec2 uFlash; uniform vec4 uVault; uniform float uVaultK; uniform vec2 uWin; uniform float uAsp; uniform float uT; uniform float uDim;';
 export const BACK_SKY = `
   { float fl = uFlash.x * exp(-pow((vUv.x - uFlash.y) / 0.5, 2.0)); sky = sky * (1.0 + 2.2 * fl) + vec3(0.42, 0.52, 0.7) * fl * 0.55; soft *= 1.0 + 0.8 * uFlash.x; }`;
 export const BACK_END = `
@@ -214,13 +215,13 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
   const cA = new THREE.Color(), cB = new THREE.Color();
   // ---- the uniforms the view's own shaders read (the backdrop, the water, the clouds)
   const U = { uFlash: { value: new THREE.Vector2(0, 0.5) }, uVault: { value: new THREE.Vector4(0, 0, 0, 0) }, uVaultK: { value: TUBE.bands[0] },
-    uWin: { value: new THREE.Vector2(0, 0) }, uAsp: { value: 0.46 }, uDry: { value: new THREE.Vector4(0.8, 0.6, 0.4, 0) }, uK: { value: 1 } };
+    uWin: { value: new THREE.Vector2(0, 0) }, uAsp: { value: 0.46 }, uDry: { value: new THREE.Vector4(0.8, 0.6, 0.4, 0) }, uK: { value: 1 }, uDim: { value: 1 } };   // (uDim: U5 — THE DIM, the view's a frame)
   const clipU = { value: new THREE.Vector4(0, -1, 0, 0) }, velU = { value: new THREE.Vector3() }, eyeU = { value: new THREE.Vector3(0, 64, 40) }, windU = { value: new THREE.Vector2(...MIST.wind) };
   // ---- THE TUNNEL: the walls' two materials (the picture's + the glow twin's), THE RINGS
   const TA = new THREE.Color(), TB = new THREE.Color();
   const wallU = { uA: { value: TA }, uB: { value: TB }, uBody: { value: new THREE.Color() }, uHaze: hazeU, uNight: nightU, uPulse: { value: 1 }, uCar: { value: new THREE.Vector4(0, 0, 0, -1) }, uHead: { value: 0 },
     uCop: { value: new THREE.Vector4(0, 0, 0, 0) }, uFog: { value: new THREE.Vector2(140, 360) },
-    uRing: { value: CALM.ring }, uStrip: { value: new THREE.Vector4(...TUBE.s1[0], ...TUBE.s2[0]) }, uTube: { value: new THREE.Vector4(0, TUBE.gain[0], TUBE.wash[0], 0) }, uVaultC: { value: new THREE.Color() } };
+    uRing: { value: CALM.ring }, uStrip: { value: new THREE.Vector4(...TUBE.s1[0], ...TUBE.s2[0]) }, uTube: { value: new THREE.Vector4(0, TUBE.gain[0], TUBE.wash[0], 0) }, uVaultC: { value: new THREE.Color() }, uDim: U.uDim };
   const wallM = new THREE.ShaderMaterial({ vertexShader: WALL_V, fragmentShader: WALL_F, uniforms: wallU, side: THREE.DoubleSide, fog: false });
   const wallGlowM = new THREE.ShaderMaterial({ vertexShader: WALL_V, fragmentShader: WALL_F, uniforms: wallU, side: THREE.DoubleSide, fog: false, defines: { SW_GLOW: 1 } });
   const ringG = new THREE.InstancedBufferGeometry();

@@ -14,10 +14,10 @@ export const PF_FRAMES = [{ at: 0, o: 0, s: 1.7 }, { at: 0.14, o: 1, s: 1 }, { a
 export const GEAR_FRAMES = [{ at: 0, o: 0, s: 1.9 }, { at: 0.12, o: 1, s: 1 }, { at: 0.78, o: 1, s: 1 }, { at: 1, o: 0, s: 1.04 }];
 export const CALL_S = PF_S;
 /** U2 — A JUMP AHEAD: PERFECT + the callouts + ESCAPED! show BEHIND the car — its lowest place on the screen (64 % down) + `under` px (H[low] = their middle, px; 0 = the usual place).
- *  U3 — BESIDE its flames, never on them: `tail` m of road behind it, `half` px of flame either side, `gap` px clear (H[lowL] · H[lowR] = the free edges, px;
+ *  U3 — BESIDE its flames, never on them: `tail` m of road behind it (U5 — a burst of the jets reaches 13.75), `half` px of flame either side, `gap` px clear (H[lowL] · H[lowR] = the free edges, px;
  *  H[lowS] = the side with more road, −1 | 1 — where a word finds `fit` px of the screen, else the roomier side); `edge` px from the screen's side, always whole:
  *  a word too wide for its side is drawn smaller */
-export const LOW = Object.freeze({ car: 0.64, under: 100, tail: 9, half: 26, gap: 12, edge: 8, fit: 150 });
+export const LOW = Object.freeze({ car: 0.64, under: 100, tail: 14, half: 26, gap: 12, edge: 8, fit: 150 });
 export function lowNow(H, D, jr, ju) {
   const p = H[HUD.pfT], s = H[HUD.skT], e = H[HUD.escT];
   return ((p >= 0 && p < PF_S) || (s >= 0 && s < CALL_S) || (e >= 0 && e < ESC_S)) && (H[HUD.low] > 0 || H[HUD.jA] > 0.004 || D[jr] >= 0 || D[ju] >= 0);
@@ -26,17 +26,22 @@ export function lowNow(H, D, jr, ju) {
 export const ESC_S = 1.25, JUMP_EDGE = 58;
 /** THE DISTRICTS — THE MOMENT: a district's NAME shows this long on its bridge (in GEAR UP's place, over every other flash) */
 export const DIST_S = 2.6, DIST_FRAMES = [{ at: 0, o: 0, s: 1.22 }, { at: 0.1, o: 1, s: 1 }, { at: 0.84, o: 1, s: 1 }, { at: 1, o: 0, s: 1.03 }];
-export const GLOW = Object.freeze({ hMin: 0.1, hK: 0.22, hz: 2.6, a: 0.9, aK: 0.7 });
+/** 7B — THE CLOSING GLOW. U5: a flat wedge out of each lower corner, red left, blue right — `lo` … `hi` px high at the screen's side as he closes in, `wide` px along the
+ *  bottom (never past `half` of the screen) · two hard steps (`k`: the inner, `in` of its size · the outer) · in turn, `hz`; `rest` = its strength while the other flashes */
+export const GLOW = Object.freeze({ lo: 20, hi: 70, wide: 186, half: 0.48, in: 0.6, k: Object.freeze([0.45, 0.2]), rest: 0.4, hz: 2.6 });
 const GLOW_V = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }`;
 const GLOW_F = /* glsl */`
-uniform float uK, uT, uH, uSteady;
+uniform float uK, uT, uH, uSteady; uniform vec2 uS;
 varying vec2 vUv;
 void main() {
-  float y = vUv.y / uH; if (y > 1.0) discard;
-  float fall = (1.0 - y) * (1.0 - y) * (0.6 + 0.4 * (1.0 - y)), side = smoothstep(0.3, 0.7, vUv.x);
+  if (vUv.y > uH) discard;
+  // (q: 0 in the corner … 1 on the wedge's slope)
+  float side = step(0.5, vUv.x), q = min(vUv.x, 1.0 - vUv.x) / uS.x + vUv.y / uH, px = length(vec2(uS.y, 1.0 / uH) * vec2(dFdx(vUv.x), dFdy(vUv.y))) * 0.7;
+  float a = mix(${GLOW.k[1].toFixed(2)}, ${GLOW.k[0].toFixed(2)}, 1.0 - smoothstep(-px, px, q - ${GLOW.in.toFixed(2)})) * (1.0 - smoothstep(-px, px, q - 1.0 + px));
+  if (a < 0.002) discard;
   float ph = fract(uT), red = uSteady > 0.5 ? 0.7 : smoothstep(0.0, 0.08, ph) * (1.0 - smoothstep(0.38, 0.5, ph)), blue = uSteady > 0.5 ? 0.7 : smoothstep(0.5, 0.58, ph) * (1.0 - smoothstep(0.88, 1.0, ph));
-  vec3 c = mix(vec3(1.0, 0.06, 0.1) * (0.35 + 1.25 * red), vec3(0.12, 0.32, 1.0) * (0.35 + 1.25 * blue), side);
-  gl_FragColor = vec4(c * fall * uK, 0.0);
+  a *= uK * mix(${GLOW.rest.toFixed(2)}, 1.0, mix(red, blue, side));
+  gl_FragColor = vec4(mix(vec3(1.0, 0.165, 0.31), vec3(0.184, 0.482, 1.0), side) * a, a);
 }`;
 export const FADE = Object.freeze({ lo: 0.65, down: 0.15, up: 0.3, hold: 0.25 });
 /** THE EDGE MARKERS stack this far apart (px), at most this many each way */
@@ -116,7 +121,7 @@ export function createHud({ renderer, src, reduced = false }) {
     return t;
   }
   // 7B — THE CLOSING GLOW: one quad over the whole canvas (the shader keeps its bottom band), drawn FIRST (under the HUD's words)
-  const glowU = { uK: { value: 0 }, uT: { value: 0 }, uH: { value: 0.2 }, uSteady: { value: reduced ? 1 : 0 } };
+  const glowU = { uK: { value: 0 }, uT: { value: 0 }, uH: { value: 0.2 }, uS: { value: new THREE.Vector2(0.48, 2) }, uSteady: { value: reduced ? 1 : 0 } };
   const glowM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ vertexShader: GLOW_V, fragmentShader: GLOW_F, uniforms: glowU, ...BLEND }));
   glowM.frustumCulled = false; glowM.matrixAutoUpdate = false; glowM.visible = false; glowM.renderOrder = -10; scene.add(glowM);
   /** an element → a SPRITE: its baked layers, one quad each, at its own place; `cx, cy` = its middle (a flash scales about it) */
@@ -280,7 +285,7 @@ export function createHud({ renderer, src, reduced = false }) {
     }
     if (P.jump) { const a = H[HUD.jA]; if (on && a > 0.004) { const hw = P.jump.w / 2, x = Math.max(JUMP_EDGE + hw, Math.min(w - JUMP_EDGE - hw, H[HUD.jX])), B = P.blk, meet = x + hw > B[0] - 6 && x - hw < B[2] + 6 && P.jump.t < B[3] + 6 && P.jump.t + P.jump.h > B[1] - 6; showS(P.jump, true, a, 1, x - P.jump.cx, meet ? B[3] + 6 - P.jump.t : 0); } else showS(P.jump, false); }
     // 7B — THE CLOSING GLOW (the cop chase)
-    { const k = on ? H[HUD.cg] : 0; glowM.visible = k > 0.004; if (glowM.visible) { glowU.uK.value = GLOW.a + GLOW.aK * k; glowU.uK.value *= Math.min(1, k * 4); glowU.uH.value = GLOW.hMin + GLOW.hK * k; glowU.uT.value = H[HUD.clk] * GLOW.hz / 2; } }
+    { const k = on ? H[HUD.cg] : 0; glowM.visible = k > 0.004; if (glowM.visible) { glowU.uK.value = Math.min(1, k * 4); glowU.uH.value = (GLOW.lo + (GLOW.hi - GLOW.lo) * k) / h; const s = Math.min(GLOW.half, GLOW.wide / w); glowU.uS.value.set(s, 1 / s); glowU.uT.value = H[HUD.clk] * GLOW.hz / 2; } }
     // TWO THUMBS' guide: fades after the run's fourth press
     if (P.split) showS(P.split, on && H[HUD.split] > 0.002, H[HUD.split]);
     // THE MATCH's clock (the last 30 s): m:ss
