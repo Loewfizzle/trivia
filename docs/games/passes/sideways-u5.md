@@ -35,6 +35,7 @@ Left: the storm's tyre spray and the gem's grab stay soft (weather; an older loo
 Seen afterwards by posing: a traffic car and a gem are drawn over the flames, day + night.
 Recorded: the longest stay on one note 0.7 s (easy), 1.7 s (hot) · small / big pops a minute 16 / 16 and 6 / 24 · chirps 15 and 11 (18 and 17 before the last fix) · highest sample -1.5 dBFS, none over full scale · the order of loudness as U4 set it.
 - The draw calls stood at 53 in one frame (night, the box car, NUCLEAR + a chase; U4: 52 there, measured now, U4's log had it without NUCLEAR). The sparks' bloom twin rests while the jets are lit: 52 again.
+- OLDER THAN THIS PASS: the tunnel's walls + rings compiled at its mouth, in the middle of a run (U4 the same: 48 to 52 programs; two frames of 50 and 83 ms at 4x CPU). Found by one 33 ms frame in the night storm that came back at the same tick. The warm frames draw them now: 0 of 2,968 frames over 20 ms from the storm into the tunnel.
 
 ## THE LINES (none moved)
 | what | the line | U5 |

@@ -241,7 +241,7 @@ if (want('tunnel')) {
     const t = await open(`seed=7&look=${look}&bot=ace&from=${FROM.tunnel - 1}`);
     ok(await waitFor(t.p, READY), `TUNNEL ${look}: the lab is up (the storm's last stage)`); await tap(t);
     ok(await waitFor(t.p, 'window.__sw.R.car.stage >= 1', 90000), `TUNNEL ${look}: the ghost reaches the entrance bridge's shift line`);
-    let s = await info(t.p);
+    let s = await info(t.p); const prog0 = await t.p.evaluate(() => window.__sw.view.programs());
     ok(s.d.tunnelAt > s.idx && s.d.inside === 0 && s.d.weights[3] > 0.99 && s.d.rain > 0, `TUNNEL ${look}: on the bridge it is still THE STORM (rain ${s.d.rain}, inside ${s.d.inside}) — THE PORTAL stands ${((s.d.tunnelAt - s.idx) / 2).toFixed(0)} m on`);
     ok(await waitFor(t.p, 'window.__sw.view.districtInfo().portal', 20000), `TUNNEL ${look}: THE PORTAL is in the window`);
     await snap(t, `tunnel-portal-${look}-390`);
@@ -265,6 +265,7 @@ if (want('tunnel')) {
     const seen = await t.p.evaluate(() => new Promise(res => { const v = window.__sw.view, t0 = performance.now(); let win = 0, hid = 0, n = 0; const f = now => { const d = v.districtInfo(); win = Math.max(win, d.win[0], d.win[1]); n++; if (d.win[0] < 0.004 && d.win[1] < 0.004) hid++; if (now - t0 < 16000 && !(win > 0.95 && hid > 60)) requestAnimationFrame(f); else res({ win, hid, n }); }; requestAnimationFrame(f); }));
     ok(seen.win > 0.95 && seen.hid > 60, `TUNNEL ${look}: a WINDOW TO THE CITY opened (${seen.win.toFixed(2)}), and between windows the vault hides the soft pass (${seen.hid} of ${seen.n} frames: not drawn)`);
     await snap(t, `tunnel-inside-${look}-390`);
+    { const prog1 = await t.p.evaluate(() => window.__sw.view.programs()); ok(prog1 === prog0, `TUNNEL ${look}: NOTHING COMPILED at its mouth or inside (${prog0} → ${prog1} programs; before U5 its walls + rings did, 50 to 80 ms in the middle of a run)`); }
     noErrors(t, `TUNNEL ${look}`);
     await t.close();
   }

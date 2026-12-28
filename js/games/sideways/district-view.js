@@ -211,7 +211,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
   // (K: the levels as painted — [0] fog · [1] snow · [2] rain · PL: THE PORTAL's place + the road's way on there)
   const K = new Float64Array(3), PL = new Float64Array(4);   // (PL: THE PORTAL's place x, z + the road's way on there x, z)
   const OUT = { rec: null, tex: null, haze: 0 };
-  let primed = false;
+  let primed = false, was = -1;
   const cA = new THREE.Color(), cB = new THREE.Color();
   // ---- the uniforms the view's own shaders read (the backdrop, the water, the clouds)
   const U = { uFlash: { value: new THREE.Vector2(0, 0.5) }, uVault: { value: new THREE.Vector4(0, 0, 0, 0) }, uVaultK: { value: TUBE.bands[0] },
@@ -395,10 +395,18 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
         if (!bank.visible) { bank.visible = true; bankU.uK.value = 0; mistU.uK.value = 0; }
         mist.visible = true;
         if (!flash.visible) { flash.visible = true; flashU.uF.value.x = 0; }
+        // (U5: … THE TUNNEL CITY's walls + rings too: they compiled at its mouth, 50 – 80 ms in the middle of a run)
+        if (was < 0) was = (wallM.visible ? 1 : 0) + (wallGlowM.visible ? 2 : 0) + (rings.count > 0 ? 4 : 0);
+        wallM.visible = true; wallGlowM.visible = night;
+        if (!rings.count) rings.count = ringsGlow.count = 1;
+        rings.visible = true; ringsGlow.visible = night && softL > 0;
       }
     },
     /** the warm frames (the view's prime): on = every weather mesh drawn at nothing; off = as the zone says */
-    prime(on) { primed = !!on; },
+    prime(on) {
+      primed = !!on;
+      if (!on && was >= 0) { wallM.visible = (was & 1) > 0; wallGlowM.visible = (was & 2) > 0; if (!(was & 4)) { rings.count = ringsGlow.count = 0; rings.visible = ringsGlow.visible = false; } was = -1; }
+    },
     /** the fog's noise (the view puts it on the GPU behind the opening) */
     noise,
     /** the levels now: [0] fog · [1] snow · [2] the storm's weight */
