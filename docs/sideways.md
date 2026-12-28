@@ -595,7 +595,7 @@ COSMETIC ONLY, view-side: the engine, the replay and the hash never read it (LOG
   arch, sunburst), its cable lights, its hangers, its walks' rails · the towers through the clouds' trims (each tower deals the pair
   one of four ways) · the street lamps' glass + their pools (a lamp takes ITS SIDE's colour, lightened — it still reads as a lamp) ·
   the chevrons' glow (a sharp corner's arrows = the pair's first colour; **a hairpin's stay hot red in every pair** — the one warning
-  colour) · the car's underglow (first colour) · (P3A — THE FIRE) the skid marks (each wheel's its side's colour), the tyre smoke's
+  colour) · (U2: no longer the car's underglow — it is the car's own paint) · (P3A — THE FIRE) the skid marks (each wheel's its side's colour), the tyre smoke's
   tint, the barrier sparks, the backfire's flame (the pair's WARM colour), the GEAR UP's shockwave rings, the embers. NOT the car's
   paint (`?paint=`), its head + tail lamps, the windows, the title's logo.
 - **THE PROGRESSION** (`scenery.js#neonAt(sd, stage, first)` — PURE, whole numbers, in the cross-engine sweep): the pair of a stage = a hash

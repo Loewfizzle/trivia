@@ -2805,3 +2805,4 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - The gem is cut in big sides with real light and dark, and is seen to turn.
 - Night becomes a dreamlike Starry Night all the time, alive for 2 seconds at NUCLEAR. This pass shows ONE such sky on a test link only; Ben decides on his phone.
 - "FROM YOUR BEST" stays ahead of the weather line on the end card (Ben's team, 4 to 1).
+- (Add-on, 10:40 pm) The glow on the road under the player's car at night takes the car's own paint colour, never the road's neon: half as bright, one third smaller, a soft edge. Rivals and traffic stay as they are.

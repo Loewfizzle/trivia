@@ -414,8 +414,8 @@ void main() {
   }
   // (THE SOFT LIGHTS, Dec 16: a flare = a bright core + a wide soft halo, gone at its quad's edge)
   vec2 d = vUv * 2.0 - 1.0; float r = length(d);
-  float a = vKind > 2.5 ? pow(max(1.0 - r * 2.16, 0.0), 2.2) + 0.1 * exp(-r * r * 4.2) * (1.0 - smoothstep(0.55, 1.0, r)) : pow(max(1.0 - r, 0.0), 1.4);
-  gl_FragColor = vec4((vKind < 2.5 ? uUnder : vCol) * a, 1.0);          // (the underglow = the pair's first colour: a uniform)
+  float a = vKind > 2.5 ? pow(max(1.0 - r * 2.16, 0.0), 2.2) + 0.1 * exp(-r * r * 4.2) * (1.0 - smoothstep(0.55, 1.0, r)) : pow(max(1.0 - r * r, 0.0), 2.0);
+  gl_FragColor = vec4((vKind < 2.5 ? uUnder : vCol) * a, 1.0);          // (the underglow = the car's own PAINT, soft to nothing at its edge — U2: a uniform)
   #include <colorspace_fragment>
 }`;
 
@@ -649,7 +649,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   const nightU = { value: 1 }, hazeU = { value: new THREE.Color() }, timeU = { value: 0 }, camU = { value: new THREE.Vector3() };
   // ---- THE NEON PALETTES (the add-on, Dec 4 — the owner: "always the same pink + cyan"): the neon is a PAIR (world.js#NEONS — its first …
   const NEON = { a0: new THREE.Color(), b0: new THREE.Color(), a1: new THREE.Color(), b1: new THREE.Color(), a: new THREE.Color(), b: new THREE.Color(), da: new THREE.Color(), db: new THREE.Color(), ta: new THREE.Color(), tb: new THREE.Color(),
-    glassA: new THREE.Color(), glassB: new THREE.Color(), poolA: new THREE.Color(), poolB: new THREE.Color(), ink: new THREE.Color(), under: new THREE.Color(), ember: new THREE.Color() };
+    glassA: new THREE.Color(), glassB: new THREE.Color(), poolA: new THREE.Color(), poolB: new THREE.Color(), ink: new THREE.Color(), ember: new THREE.Color() };
   /** every pair's colours, made once (linear: what a uniform holds) */
   const PAIRS = NEONS.map(n => ({ a: new THREE.Color(n.a), b: new THREE.Color(n.b), da: new THREE.Color(n.da), db: new THREE.Color(n.db) }));
   /** THE WAVE: x the bridge's first z · y 1 / its length · z its front along the bridge (bridge lengths; far past = the new pair
@@ -989,12 +989,12 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   }
 
   // ---- the glows (4 quads: 2 tail flares, THE COMIC BEAMS — both cones, one shape — the underglow)
-  const GQ = 4, glowG = new THREE.BufferGeometry(), glP = new Float32Array(GQ * 4 * 3), glC = new Float32Array(GQ * 4 * 3), glK = new Float32Array(GQ * 4), glUv = new Float32Array(GQ * 4 * 2);
+  const underC = new THREE.Color(0xff2fa0).multiplyScalar(0.25), GQ = 4, glowG = new THREE.BufferGeometry(), glP = new Float32Array(GQ * 4 * 3), glC = new Float32Array(GQ * 4 * 3), glK = new Float32Array(GQ * 4), glUv = new Float32Array(GQ * 4 * 2);
   for (let q = 0; q < GQ; q++) { const u = [0, 0, 1, 0, 0, 1, 1, 1]; glUv.set(u, q * 8); const k = q < 2 ? 3 : q < 3 ? 1 : 2; for (let v = 0; v < 4; v++) glK[q * 4 + v] = k; }
   glowG.setAttribute('position', new THREE.BufferAttribute(glP, 3).setUsage(THREE.DynamicDrawUsage));
   glowG.setAttribute('aCol', new THREE.BufferAttribute(glC, 3)); glowG.setAttribute('aKind', new THREE.BufferAttribute(glK, 1)); glowG.setAttribute('uv', new THREE.BufferAttribute(glUv, 2));
   { const idx = new Uint16Array(GQ * 6); for (let q = 0; q < GQ; q++) { const a = q * 4, o = q * 6; idx[o] = a; idx[o + 1] = a + 2; idx[o + 2] = a + 1; idx[o + 3] = a + 1; idx[o + 4] = a + 2; idx[o + 5] = a + 3; } glowG.setIndex(new THREE.BufferAttribute(idx, 1)); }
-  const glow = new THREE.Mesh(glowG, new THREE.ShaderMaterial({ vertexShader: GLOW_V, fragmentShader: GLOW_F, uniforms: { uUnder: { value: NEON.under }, uHeadK: { value: 1 } }, transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  const glow = new THREE.Mesh(glowG, new THREE.ShaderMaterial({ vertexShader: GLOW_V, fragmentShader: GLOW_F, uniforms: { uUnder: { value: underC }, uHeadK: { value: 1 } }, transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     // (THE SOFT LIGHTS: never clipped by the road, the barrier or another car (U2: but the beams, under them) — and never over ITS OWN car either: the car's body writes the
     //  stencil (setCar), its glows are drawn everywhere else — the paint stays the paint)
     stencilWrite: true, stencilFunc: THREE.NotEqualStencilFunc, stencilRef: 1, stencilWriteMask: 0 }));
@@ -1381,8 +1381,8 @@ void main() {
     ghostMesh = m;
     return m;
   }
-  // (the car's PAINT is the car's — `?paint=`; its underglow + its skid's ember are the pair's now)
-  function setPaint(hex) { paintC.set(hex); if (car) { car.paint.color.copy(paintC); car.paint.emissive.copy(paintC).multiplyScalar(look === 'night' ? 0.42 : 0); } }
+  // (the car's PAINT is the car's — `?paint=`; U2: and so is its underglow; its skid's ember is the pair's)
+  function setPaint(hex) { paintC.set(hex); underC.copy(paintC).multiplyScalar(0.25); if (car) { car.paint.color.copy(paintC); car.paint.emissive.copy(paintC).multiplyScalar(look === 'night' ? 0.42 : 0); } }
 
   const bloom = createBloom(renderer);
   // (the stage the palette was last painted for: [0] the stage, [1] the fade — a frame repaints it only when one moved)
@@ -1453,7 +1453,7 @@ void main() {
       // by day plain pale glass
       if (night) { NEON.glassA.copy(NEON.a).lerp(WHITE, 0.45); NEON.glassB.copy(NEON.b).lerp(WHITE, 0.45); NEON.poolA.copy(NEON.glassA).multiplyScalar(0.17); NEON.poolB.copy(NEON.glassB).multiplyScalar(0.17); }
       else { NEON.glassA.set(L.glass); NEON.glassB.set(L.glass); NEON.poolA.setScalar(0); NEON.poolB.setScalar(0); }
-      NEON.ink.copy(NEON.a).lerp(WHITE, 0.12); NEON.under.copy(NEON.a).multiplyScalar(0.5); NEON.ember.copy(NEON.b);
+      NEON.ink.copy(NEON.a).lerp(WHITE, 0.12); NEON.ember.copy(NEON.b);
     }
     // THE TOWERS THROUGH THE CLOUDS follow the stage (the same two colours, the same fade): DAY — their pastel washed by the stage's own
     // light (the sky at its horizon: peach, rose, gold, mint);
@@ -2075,7 +2075,7 @@ void main() {
         }
         const fwx = shh, fz = -ch, at = BEAM.len / 2 - car.head[0][2];             // the car's forward on the ground: where its NOSE points · the beams begin at the lamps, under the car
         GV[0] = cx + fwx * at; GV[1] = 0.05; GV[2] = cz + fz * at; GV[3] = ch * BEAM.side; GV[4] = 0; GV[5] = shh * BEAM.side; GV[6] = fwx * BEAM.len / 2; GV[7] = 0; GV[8] = fz * BEAM.len / 2; quad(2);
-        GV[0] = cx; GV[1] = 0.045; GV[2] = cz; GV[3] = ch * 3.4; GV[4] = 0; GV[5] = shh * 3.4; GV[6] = fwx * 5.2; GV[7] = 0; GV[8] = fz * 5.2; quad(3);
+        GV[0] = cx; GV[1] = 0.045; GV[2] = cz; GV[3] = ch * 2.27; GV[4] = 0; GV[5] = shh * 2.27; GV[6] = fwx * 3.47; GV[7] = 0; GV[8] = fz * 3.47; quad(3);
         glowG.attributes.position.needsUpdate = true;
         // the twins ride their originals (the car's lamps, the road's tubes): this frame's world matrices, copied
         car.group.updateMatrixWorld(); road.updateMatrixWorld(); bridge.updateMatrixWorld(); portal.updateMatrixWorld();
