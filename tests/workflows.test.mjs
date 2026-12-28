@@ -164,7 +164,7 @@ const CLOUD = {
   // (OC SOLO — BUG HUNT, Dec 22: its own job — the browser one had no room for it)
   solo: ['node e2e-oc-solo.mjs', 'node e2e-oc-lost.mjs --only slow,drop40,closed,refresh,nogo', 'node lightsout-sfx.mjs "$CHROME"', 'node e2e-room-doors.mjs "$CHROME" ./shots'],   // (THE ROOF SIGNS, Dec 26: + the doors, from the browser job)
   // (GLOW WORDS ANY TIME, Dec 27: its own job — real rounds of 80 seconds)
-  glow: ['node e2e-glowany.mjs "$CHROME" ./shots-glowany --only=solo,match'],
+  glow: ['node glowany-foot.mjs "$CHROME"', 'node e2e-glowany.mjs "$CHROME" ./shots-glowany --only=solo,match'],
   // (PHONE BEHAVIOUR — BUG HUNT, Dec 23: its own job — real runs, on a server with every daily open)
   phone: ['suite node e2e-phone-dailies.mjs --par 2 --only answer-jaywalk,deaf-highrise,second-jaywalk,lost-highrise,back-highrise,gone-breach,thrown-breach,between-breach,awake-password,awake-coastclear,awake-glow,awake-breach,awake-jaywalk',
     'suite node e2e-phone-hands.mjs --par 2 --only nosig-highrise,nogo-jaywalk,again-highrise,taps-highrise', 'suite node e2e-phone-solo.mjs --par 2 --only end-highrise,lock-jaywalk,gone-prism',
@@ -184,7 +184,7 @@ test('THE SPLIT — the emulator jobs: every suite runs in exactly one of them, 
   assert.deepEqual(suitesOf(J.glow), CLOUD.glow, 'the glow job');
   assert.deepEqual(suitesOf(J.phone), CLOUD.phone, 'the phone job');
   const all = [...suitesOf(J.api), ...suitesOf(J.browser), ...suitesOf(J.solo), ...suitesOf(J.glow), ...suitesOf(J.phone)];
-  assert.equal(all.length, 53, '34 node suites + 7 browser suites + 4 solo suites + the glow suite + 7 phone suites');
+  assert.equal(all.length, 54, '34 node suites + 7 browser suites + 4 solo suites + 2 glow suites + 7 phone suites');
   assert.equal(new Set(all.map(l => /[\w-]+(\.test)?\.mjs/.exec(l)[0])).size, 53, 'none twice');
   assert.equal(suitesOf(J.unit).length, 0);
   for (const l of all) assert.ok(existsSync(new URL(`tests/integration/${/[\w-]+(\.test)?\.mjs/.exec(l)[0]}`, root)), l);
