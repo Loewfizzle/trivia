@@ -1,6 +1,6 @@
 // SIDEWAYS — THE SCORE OUT OF THE WAY (Dec 18 — the owner, from the players: "it sits over the road ahead in the top right"; docs/sideways.md
 // "THE SCORE UP TOP"; the pass log docs/games/passes/sideways-board-hud.md). The block UP into the strip under the status bar, beside the music
-// button, ~80 % of its size; THE COVER (the view: the deck behind the box this frame) → the GL HUD's block eases to 45 % (THE SCORE'S DARK BLOB — 30 % before) and back; the JUMP
+// button, ~80 % of its size; THE COVER (the view: the deck behind the box this frame) → the GL HUD's block eases to 65 % and back; the JUMP
 // marker drops under the block where they would meet; the cars no longer thin under it. Read as source (hudgl.js + view.js import three.js);
 // the page itself: tests/integration/sideways-lab.mjs --only=corner,cover.
 import test from 'node:test';
@@ -19,15 +19,15 @@ test('THE PLACE: the strip under the status bar, beside the music button (var(--
   assert.match(src('css/components.css'), /:root \{ --cb-room: calc\(var\(--cb\) \+ 20px\); \}/, 'the console\'s room for the corner button');
 });
 
-test('THE FADE: 45 % (THE SCORE\'S DARK BLOB — was 30 %), down in 0.15 s, up in 0.3 s after a 0.25 s hold — the score block only (the flashes never fade)', () => {
-  assert.match(hud, /export const FADE = Object\.freeze\(\{ lo: 0\.45, mist: 0\.65, down: 0\.15, up: 0\.3, hold: 0\.25 \}\);/);
+test('THE FADE: 65 % (U3 — was 45 %, 65 % only by day in fog + snow), down in 0.15 s, up in 0.3 s after a 0.25 s hold — the score block only (the flashes never fade)', () => {
+  assert.match(hud, /export const FADE = Object\.freeze\(\{ lo: 0\.65, down: 0\.15, up: 0\.3, hold: 0\.25 \}\);/);
   assert.match(hud, /sa: 17, low: 18, n: 19 \}\);/, 'the HUD record\'s slot');
   assert.match(hud, /const sa = H\[HUD\.sa\] > 0 \? H\[HUD\.sa\] : 1, blk = on && H\[HUD\.sa\] >= 0;[^\n]*\n    P\.numQ\.show\(blk, sa\);\n    showS\(P\.cap, blk, sa\);/);
   assert.match(hud, /P\.tallyQ\.show\(blk && pf > 0, sa\);/);
   assert.match(hud, /P\.skQ\.show\(blk && sk > 0, sa\);/);
   for (const k of ['showS(P.pf, true, f.o', 'showS(P.gear, true, f.o', 'showS(calls[i], true, f.o']) assert.ok(hud.includes(k), `${k}: a flash keeps its own alpha`);
   assert.match(stage, /if \(view\.scoreCover > 0\.5 && st === 'run'\) SA\[2\] = ck;/, 'covered only in a run');
-  assert.match(stage, /SA\[0\] = lo && SA\[0\] >= to \? Math\.max\(to, SA\[0\] - dt \* k \/ FADE\.down\) : lo \? Math\.min\(to, SA\[0\] \+ dt \* k \/ FADE\.up\) : Math\.min\(1, SA\[0\] \+ dt \* k \/ FADE\.up\);/);
+  assert.match(stage, /SA\[0\] = lo \? Math\.max\(FADE\.lo, SA\[0\] - dt \* k \/ FADE\.down\) : Math\.min\(1, SA\[0\] \+ dt \* k \/ FADE\.up\);/);
   assert.match(stage, /const SA = new Float64Array\(\[1, 0, -1\]\);/, 'made once — nothing allocated a frame');
 });
 

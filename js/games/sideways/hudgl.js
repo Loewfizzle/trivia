@@ -35,7 +35,7 @@ void main() {
   vec3 c = mix(vec3(1.0, 0.06, 0.1) * (0.35 + 1.25 * red), vec3(0.12, 0.32, 1.0) * (0.35 + 1.25 * blue), side);
   gl_FragColor = vec4(c * fall * uK, 0.0);
 }`;
-export const FADE = Object.freeze({ lo: 0.45, mist: 0.65, down: 0.15, up: 0.3, hold: 0.25 });
+export const FADE = Object.freeze({ lo: 0.65, down: 0.15, up: 0.3, hold: 0.25 });
 /** THE EDGE MARKERS stack this far apart (px), at most this many each way */
 export const MARK_GAP = 22, MARKS_EACH = 3;
 

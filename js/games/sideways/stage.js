@@ -671,8 +671,8 @@ export function createStage(root, o = {}) {
     // this frame's camera) → the block eases to FADE.lo in FADE.down s, back to whole in FADE.up s once clear for FADE.hold s (linear, the clock's dt)
     { const ck = N[CLOCK], dt = Math.max(0, Math.min(0.1, ck - SA[1])); SA[1] = ck;
       if (view.scoreCover > 0.5 && st === 'run') SA[2] = ck;
-      const lo = SA[2] >= 0 && ck - SA[2] < FADE.hold, k = 1 - FADE.lo, to = view.mistDay ? FADE.mist : FADE.lo;   // (U2: 65 % by day in fog + snow)
-      SA[0] = lo && SA[0] >= to ? Math.max(to, SA[0] - dt * k / FADE.down) : lo ? Math.min(to, SA[0] + dt * k / FADE.up) : Math.min(1, SA[0] + dt * k / FADE.up);
+      const lo = SA[2] >= 0 && ck - SA[2] < FADE.hold, k = 1 - FADE.lo;
+      SA[0] = lo ? Math.max(FADE.lo, SA[0] - dt * k / FADE.down) : Math.min(1, SA[0] + dt * k / FADE.up);
       HR[HUD.sa] = scoreOff() ? -1 : SA[0]; }
     if (o.hudFill) o.hudFill(HR, RV);
     ghud.frame(HR, RV, nRiv, stageW, stageH);

@@ -37,11 +37,11 @@ test('ONE DRAW: the body + its outline are one mesh; the outline has no shadow o
   assert.match(view, /swCar\(vUv, p, vN\)/); assert.match(view, /uK > 1\.1 \? swPale\(p\)/, 'a rival\'s night outline: a pale tint of his own colour');
   const pale = c => Math.round((c / 255 + (1 - c / 255) * 0.514) * 255); assert.deepEqual([255, 0x2f, 0xa0].map(pale), [255, 0x9a, 0xd1], '#FF2FA0 → #FF9AD0 (± 1)');
 });
-test('THE COMIC BEAMS: one shape (the cones never double), two flat steps, the far end melts, on the road under cars + gems; the score keeps 65 % by day in fog + snow', () => {
+test('THE COMIC BEAMS: one shape (the cones never double), two flat steps, the far end melts, on the road under cars + gems; the score keeps 65 %', () => {
   const view = read('js/games/sideways/view.js');
   assert.match(view, /if \(aKind > 1\.5\) gl_Position\.z = -0\.999 \* gl_Position\.w;/, 'all but the beams are pulled to the front'); assert.match(view, /depthWrite: false, depthTest: true, side: THREE\.DoubleSide, blending: THREE\.AdditiveBlending,/);
   assert.match(view, /a: \[0\.14, 0\.3\]/); assert.match(view, /abs\(vUv\.x \* 2\.0 - 1\.0\)/, 'mirrored: the nearer cone alone answers');
-  assert.match(read('js/games/sideways/hudgl.js'), /lo: 0\.45, mist: 0\.65,/); assert.match(view, /get mistDay\(\) \{ return look === 'day' &&/);
+  assert.match(read('js/games/sideways/hudgl.js'), /lo: 0\.65, down: 0\.15,/);
   // the owner's add-on: the glow under the car = its own paint, half as bright (0.5 → 0.25), a third smaller, a soft edge — never the road's neon
   assert.match(view, /underC\.copy\(paintC\)\.multiplyScalar\(0\.25\)/); assert.match(view, /pow\(max\(1\.0 - r \* r, 0\.0\), 2\.0\)/); assert.doesNotMatch(view, /NEON\.under/); assert.match(view, /ch \* 2\.27;[^\n]*fwx \* 3\.47;/);
   // (fresh eyes) in a chase the cop hides the glow layer behind him, your tail lights' streaks lie on the road, the fire starts a step behind the tail light

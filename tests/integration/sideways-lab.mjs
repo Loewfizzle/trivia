@@ -681,7 +681,7 @@ if (want('glow')) {
     console.log(`  SCORE ${m.name} (tick ${m.tick}): the edge ${m.edge.toFixed(1)} : 1 (the fill ${m.fill.toFixed(2)} · the ring ${m.ringMed.toFixed(3)}) · 5–14 px out: ${(100 * m.blob).toFixed(0)} % of the picture's light (faded ${(100 * m.blobF).toFixed(0)} %) · faded at ${m.lo}: the letters ${(100 * m.ghost).toFixed(0)} % of what is behind them, the ring ${(100 * m.ringF).toFixed(0)} %`);
     ok(m.fillN > 150 && m.edge >= 4.5, `THE CRISP EDGE ${m.name}: the number vs its outline ${m.edge.toFixed(1)} : 1 (≥ 4.5)`);
     ok(m.bandN > 500 && m.blob >= 0.85 && m.blobF >= 0.93, `… NO BLOB: 5 – 14 px past the letters the picture keeps ${(100 * m.blob).toFixed(0)} % of its light whole (≥ 85), ${(100 * m.blobF).toFixed(0)} % faded (≥ 93)`);
-    // (the GPU blends the sRGB-coded values: an outline at 45 % leaves (1 − 0.45)^2.2 ≈ 27 % of the light behind it, in linear light)
+    // (the GPU blends the sRGB-coded values: an outline at 65 % leaves (1 − 0.65)^2.2 ≈ 10 % of the light behind it, in linear light)
     ok(m.ghost >= 0.98 && m.ringF >= Math.pow(1 - m.lo, 2.2) * 0.85, `… THE GHOST at ${Math.round(m.lo * 100)} %: the letters ${(100 * m.ghost).toFixed(0)} % of the light behind them (never darker) · the outline keeps ${(100 * m.ringF).toFixed(0)} % (no dark stamp)`);
     noErrors(t, `SCORE ${m.name}`);
     await t.close();
@@ -1810,7 +1810,7 @@ if (want('cover')) {
       await t.close(); continue;
     }
     const r = await t.p.evaluate(async (secs, w) => {
-      const s = window.__sw, v = s.view, HR = s.hudRec, OLD = [w - 106, 58, w - 13, 150], c = s.el.querySelector('canvas').getBoundingClientRect(), LO = (await import('/js/games/sideways/hudgl.js')).FADE.lo + 0.01;   // (FADE.lo: 30 % → 45 % — THE SCORE'S DARK BLOB)
+      const s = window.__sw, v = s.view, HR = s.hudRec, OLD = [w - 106, 58, w - 13, 150], c = s.el.querySelector('canvas').getBoundingClientRect(), LO = (await import('/js/games/sideways/hudgl.js')).FADE.lo + 0.01;   // (FADE.lo: 65 % since U3)
       let L = 1e9, T = 1e9, R = -1e9, B = -1e9;
       for (const q of ['.sw-num', '.sw-cap', '.sw-tally', '.sw-streak']) { const e = s.el.querySelector(q).getBoundingClientRect(); if (e.width < 1) continue; L = Math.min(L, e.left - c.left); T = Math.min(T, e.top - c.top); R = Math.max(R, e.right - c.left); B = Math.max(B, e.bottom - c.top); }
       const NEW = [L, T, R, B], inBox = (x, y, b, p) => x > b[0] - p && x < b[2] + p && y > b[1] - p && y < b[3] + p;

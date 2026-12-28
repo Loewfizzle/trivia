@@ -3231,7 +3231,7 @@ the small lines read badly; faded, the glow stayed and left a dark stamp)
 - **THE CUT** (`kit/hudpaint.js#glyphSet(el, chars, cut)` — `hudgl.js` codes' 4th argument, the number + the tally + STREAK; FREEFALL's
   sets never cut): the edges' layer has the letters themselves cut out of it (`destination-out`), so where the letter is only the letter is —
   ONE alpha fades the block and the outline never lays its dark under a faded letter (the caption is one sprite layer already).
-- **THE FADE 45 %** (`FADE.lo` 0.3 → 0.45 — the owner): the letters, the outline + the shadow take the same alpha.
+- **THE FADE 45 %** (`FADE.lo` 0.3 → 0.45 — the owner; **0.65 since U3**): the letters, the outline + the shadow take the same alpha.
 - **THE END CARD** (`stage.js#scoreOff` — the lab's OUT card, a host's END; never while a match is WATCHED): the corner block hides (the GL
   HUD record's `sa` = −1; `.sw-noscore` for `?hud=dom`) — the end screen's big number is the score; the next run's start brings it back. The
   console's end screens (`screen.js#showFinal`, the daily's card) turned the whole HUD off already — this is the test page's + the lab's.
@@ -3279,7 +3279,7 @@ Proof: `tests/integration/e2e-sideways-frames.mjs` (thumb · solo · match · po
 
 - SIDEWAYS v13 — GOLD GEMS + SMART TRAFFIC (Dec 18): a gem / a lane change / a brake = the RULES' (course + pattern, judged); a smart move is laid only where THE GAP RULE holds DURING + AFTER it and STARTED by the run's own car (whole on the picture, ≥ 1 s of warning) → docs/sideways.md "v13".
 - SIDEWAYS — THE CARDS (Dec 18): a card = a feat word of the SERVER's replay (`sideways/feats.js`, v13+ — never retroactive, never the client's); THE BACKFIRES are look + sound only (fx's own dice) → docs/sideways.md "THE CARDS".
-- SIDEWAYS — ONE BOARD + THE SCORE UP TOP (Dec 18): v13 + v14 rank on `sideways-v13` (ONE name: `lines.js#BOARD`) · the score block fades (45 %) while the deck is behind it (`hudgl.js#FADE`), never the cars; its edge a THIN CRISP OUTLINE, never a wide glow (Dec 18); hidden on the end card → docs/sideways.md "THE OLD BOARD BACK + THE SCORE UP TOP" + "THE CRISP EDGE".
+- SIDEWAYS — ONE BOARD + THE SCORE UP TOP (Dec 18): v13 + v14 rank on `sideways-v13` (ONE name: `lines.js#BOARD`) · the score block fades (65 %) while the deck is behind it (`hudgl.js#FADE`), never the cars; its edge a THIN CRISP OUTLINE, never a wide glow (Dec 18); hidden on the end card → docs/sideways.md "THE OLD BOARD BACK + THE SCORE UP TOP" + "THE CRISP EDGE".
 - SIDEWAYS — THE WEATHER ZONES (Dec 17 — THE DISTRICTS redone): LOOK ONLY — a zone = f(the drawn stage) (`districts.js`), its ATMOSPHERE, never a roadside prop; THE FAIRNESS RULE (the road, cars, barrier + lane markings never change; FOG + SNOW NEVER HIDE TRAFFIC; no light recolours the road's edge) · NO GREY VOID · every pulse slow + smooth · a lamp's KIND is never its brightness → docs/sideways.md "THE WEATHER ZONES".
 
 ## PHONE BEHAVIOUR — BUG HUNT (Dec 23 2026 — docs/games/passes/phone-bug-hunt.md)
@@ -3333,7 +3333,7 @@ LOOK ONLY: no rule, no server, no board, no daily change; LOG_V stays 15.
   the road under cars and gems. In the player's glow mesh the depth test is ON and every quad but the beams is pulled to the front in the vertex shader.
 - The road's own soft streak and the white blob on the nose are gone; the lamps are two round 5 pt lights on the pods (by night).
 - THE GLOW UNDER THE CAR = its own PAINT (`underC`), × 0.25, a third smaller, soft to nothing — never the road's neon (the owner's add-on).
-- The score over the road keeps 45 %, but 65 % by day in fog + snow (`hudgl.js#FADE.mist`).
+- The score over the road keeps 65 % everywhere (`hudgl.js#FADE.lo`; U3 — it was 45 %, 65 % only by day in fog + snow).
 ### THE GEM (`gemview.js#gemGeometry`, `GEM_LOOK`, `GEM_LIGHT`)
 - Six big sides, a flat top, a crown, a deep point; every side ONE flat tone of four, neighbours never the same, at least one amber side at every angle
   (`tests/sideways-gem.test.mjs` turns it all the way round). What counts as a touch did not change (GEM.touchCm). WHAT'S NEW's icon is the same cut.
