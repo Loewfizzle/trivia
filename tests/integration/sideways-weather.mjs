@@ -10,7 +10,7 @@
 //   moment   a GEAR UP that enters a zone: the name shows, the whole atmosphere crossfades, no long frame
 //   tunnel   THE TUNNEL CITY: the portal — THE WEATHER STOPS DEAD at it —, the walls + rings (a ring twice as often by day), a window to
 //            the city, nothing strobes (the strips' breath is slow + smooth)
-//   sound    THE STORM's rain + thunder (the late sounds — never fetched in CLEAR; `?rain=b` · `?thunder=b`), THE TUNNEL ECHO's send
+//   sound    THE STORM's rain + thunder (the late sounds — never fetched in CLEAR), THE TUNNEL ECHO's send
 //   lights   THE SOFT LIGHTS: every lamp quad fades to nothing at its edges (the picture's own pixels round a chasing cop + a traffic car)
 //   shots    every zone — its first frame, its bridge moment, mid-zone, a TIGHT TURN — night + day at 390 + 430 (LOOK at them)
 //   speed    (`--seed=` the road — v13: a seed whose smart traffic lands inside the measure) the fps matrix: every zone × both looks × every tier × 1× + 4× CPU, NUCLEAR + a chase pinned on
@@ -273,10 +273,10 @@ if (want('tunnel')) {
 if (want('sound')) {
   // THE STORM's SOUND + THE TUNNEL ECHO: the late sounds are asked for from THE FOG on (never in CLEAR; heard in THE STORM alone), the rain loops under the
   // engine, a thunder follows a bolt, the echo's send comes up inside the tunnel — and the game runs on with none of it
-  for (const [dist, more] of [['clear', ''], ['fog', ''], ['storm', ''], ['storm', 'rain=b&thunder=b'], ['tunnel', '']]) {
-    const t = await open(qOf(dist, 'night', more)), reqs = [];
+  for (const dist of ['clear', 'fog', 'storm', 'tunnel']) {
+    const t = await open(qOf(dist, 'night', '')), reqs = [];
     t.p.on('request', r => reqs.push(r.url()));
-    ok(await waitFor(t.p, READY), `SOUND ${dist}${more ? ' (the backups)' : ''}: the lab is up`); await tap(t);
+    ok(await waitFor(t.p, READY), `SOUND ${dist}: the lab is up`); await tap(t);
     await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.snd && window.__sw.snd.state().loops", 15000);
     const want2 = dist === 'storm' ? "window.__sw.snd.state().rain > 0.05 && window.__sw.snd.state().thunders >= 1" : dist === 'tunnel' ? 'window.__sw.snd.state().echo > 0.5' : 'window.__sw.R.car.t > 400';
     const got = await waitFor(t.p, want2, 40000), st = await t.p.evaluate(() => { const s = window.__sw.snd.state(); return { rain: s.rain, rains: s.rains, thunders: s.thunders, echo: s.echo, late: s.late, loops: s.loops, unlocked: s.unlocked, d: window.__sw.view.districtInfo() }; });
@@ -284,8 +284,8 @@ if (want('sound')) {
     if (dist === 'clear') ok(!st.late && files === '' && st.rain === 0 && st.echo === 0, `SOUND clear: nothing of the storm is fetched or played (${files || 'no file'}; late ${st.late})`);
     if (dist === 'fog') ok(st.late && files === 'rain-loop.mp3 thunder.mp3' && st.rain === 0 && st.rains === 0 && st.thunders === 0 && st.echo === 0, `SOUND fog: the storm's two files are fetched behind the run, five stages before it (${files}) — and nothing of it is heard: fog + snow are quiet`);
     if (dist === 'storm') {
-      ok(got && st.unlocked && st.rain > 0.05 && st.rain < 0.2 && st.thunders >= 1, `SOUND storm${more ? ' (?rain=b&thunder=b)' : ''}: the rain loops at ${st.rain.toFixed(2)} (well under the engine), ${st.thunders} thunder(s) after ${st.d.thunders} bolt(s)`);
-      ok(files === (more ? 'rain-loop-b.mp3 thunder-b.mp3' : 'rain-loop.mp3 thunder.mp3'), `SOUND storm${more ? ' (the backups)' : ''}: its two files, fetched behind the run — ${files}`);
+      ok(got && st.unlocked && st.rain > 0.05 && st.rain < 0.2 && st.thunders >= 1, `SOUND storm: the rain loops at ${st.rain.toFixed(2)} (well under the engine), ${st.thunders} thunder(s) after ${st.d.thunders} bolt(s)`);
+      ok(files === 'rain-loop.mp3 thunder.mp3', `SOUND storm: its two files, fetched behind the run — ${files}`);
     }
     if (dist === 'tunnel') ok(got && st.echo > 0.5 && st.echo <= 0.56 && st.rain === 0, `SOUND tunnel: THE ECHO's send is up inside (${st.echo.toFixed(2)}) — the engine + the siren only`);
     noErrors(t, `SOUND ${dist}`);

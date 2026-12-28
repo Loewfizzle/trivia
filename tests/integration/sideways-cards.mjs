@@ -1,9 +1,8 @@
 // SIDEWAYS — THE CARDS PASS on real pages (docs/sideways.md "THE BACKFIRES" · "WHAT'S NEW" · "THE CARDS"; the lab + a ghost that drives, the test
 // page, the card preview):
 //   node tests/integration/sideways-cards.mjs "<chromium>" [<shots folder>] [--only=bf,gate,wn,close,cards] [--sizes=390x844,402x874,430x932,1440x900]
-//   bf     BIG GEAR (the ghost from stage 11 — the GEAR UP into 12): the double pop (`bf` #5, then #4 ≈ 0.2 s later), NO BIG BANG (`gear.big`), the
-//          tailpipe FLASH's sprites live (+ the shots AT it — night + day, a phone + 1440) · a long drift's exit pops: only #1 – #3, never two
-//          within 4 s, the burst it voices hushed · no page error
+//   bf     BIG GEAR (the ghost from stage 11 — the GEAR UP into 12; `gear.big`): the tailpipe FLASH twice, 0.2 s apart (+ the shot AT it — night + day,
+//          a phone + 1440) · a long drift's exit: a flash now and then, never two within 4 s · no page error (U4: the LOOK only — its sounds: sideways-lab.mjs `sound`)
 //   gate   60 fps: the frames from 1 s before BIG GEAR to 6 s after (the double pop, the drift exits after) + a whole stretch — night + day, the
 //          middle tier, 1× + 4× CPU (THE TIMING RUN: kit/run-lock.mjs — a quiet machine); GATE_Q='seed=187&bot=great&from=17' = the densest road
 //          (BIG GEAR into stage 18) with THE SCORE's fade counted (the board + HUD pass)
@@ -49,12 +48,13 @@ async function open(path, { w = 390, h = 844, dpr = 2 } = {}) {
 }
 const noErrors = (t, name) => ok(!t.errs.length && !t.logs.some(l => !/favicon/.test(l)), `${name}: no page error (${[...t.errs, ...t.logs].slice(0, 2).join(' | ') || 'clean'})`);
 const snap = async (t, name) => { if (OUT) await t.p.screenshot({ path: join(OUT, `${name}.png`) }); };
-// the lab's events → window.__bf (each pop: its take + the picture's clock; each gear's `big`; the hushed pops)
+// the lab's events → window.__bf: each gear's `big` + the road's stage + the picture's clock; each FLASH (fx.stats().flashes, a frame's eye) with the run's tick
 const listen = t => t.p.evaluate(() => {
-  const s = window.__sw, B = (window.__bf = { pops: [], gears: [], hushed: 0, pops0: 0 });
-  s.fx.on('bf', p => B.pops.push([p.k, performance.now(), s.R.car.t]));
-  s.fx.on('gear', p => B.gears.push([p.big, s.R.car.stage + ((s.R.T && s.R.T.from) || 0), performance.now()]));   // (the ROAD's stage: the lab's `from` + the run's GEAR UPs)
-  s.fx.on('pop', p => { B.pops0++; if (p.hush) B.hushed++; });
+  const s = window.__sw, B = (window.__bf = { flashes: [], gears: [], big: 0 });
+  let n = s.fx.stats().flashes;
+  s.fx.on('gear', p => { if (p.big && !B.big) B.big = performance.now(); B.gears.push([p.big, s.R.car.stage + ((s.R.T && s.R.T.from) || 0), performance.now(), s.R.car.t]); });   // (the ROAD's stage: the lab's `from` + the run's GEAR UPs)
+  const f = () => { const m = s.fx.stats().flashes; for (; n < m; n++) B.flashes.push([performance.now(), s.R.car.t]); requestAnimationFrame(f); };
+  requestAnimationFrame(f);
 });
 
 // (U1: THE ROAD IS PICKED, never pinned — a new rule set steers the test ghost another way (v15: one more gem, out before the GEAR UP on road 3): the first
@@ -74,28 +74,25 @@ if (want('bf')) {
     const tag = `BF ${w} ${look}`, t = await open(`sideways-lab?seed=${SEED}&bot=great&from=10&look=${look}`, { w, h, dpr: w > 700 ? 1 : 2 });
     ok(await waitFor(t.p, READY), `${tag}: the lab is up`);
     await listen(t); await t.p.evaluate(() => window.__sw.start());
-    // BIG GEAR — the GEAR UP into stage 12 (the run starts on road stage 10 = shown 11): the double pop, shot AT its flash
-    const big = await waitFor(t.p, 'window.__bf.pops.some(x => x[0] === 5)', 90000);
-    ok(big, `${tag}: BIG GEAR's first pop (#5)`);
+    // BIG GEAR — the GEAR UP into stage 12 (the run starts on road stage 10 = shown 11): two flashes, shot AT the first
+    const big = await waitFor(t.p, 'window.__bf.big > 0', 90000);
+    ok(big, `${tag}: BIG GEAR came`);
     if (big) {
-      await snap(t, `bf-${w}-${look}-a-big5`);
+      await snap(t, `bf-${w}-${look}-a-big`);
       const live = await t.p.evaluate(() => window.__sw.fx.stats().alive);
-      await sleep(240);
-      const B = await t.p.evaluate(() => window.__bf);
-      const g = B.gears.find(x => x[0]), p5 = B.pops.find(x => x[0] === 5), p4 = B.pops.find(x => x[0] === 4);
+      await sleep(400);
+      const B = await t.p.evaluate(() => window.__bf), g = B.gears.find(x => x[0]), F = B.flashes.filter(x => g && x[1] >= g[3] - 3 && x[1] <= g[3] + 40);
       ok(!!g && g[1] === 11, `${tag}: the gear was BIG — the GEAR UP into stage 12 (road stage ${g && g[1]})`);
       ok(B.gears.filter(x => !x[0]).every(x => ![11, 14, 17].includes(x[1])), `${tag}: every other GEAR UP is not (${B.gears.map(x => `${x[1] + 1}${x[0] ? '★' : ''}`).join(' ')})`);
-      ok(!!p4 && p4[2] - p5[2] >= 9 && p4[2] - p5[2] <= 18, `${tag}: #4 follows ≈ 0.2 s later on the run's clock (${p4 ? p4[2] - p5[2] : '—'} ticks — 12 = 0.2 s; ${p4 ? Math.round(p4[1] - p5[1]) : '—'} ms of this headless page's wall clock)`);
+      ok(F.length >= 2 && F[1][1] - F[0][1] >= 9 && F[1][1] - F[0][1] <= 18, `${tag}: THE FLASH twice, 0.2 s apart on the run's clock (${F.map(x => x[1] - g[3]).join(' · ')} ticks after the gear; 12 = 0.2 s)`);
       ok(live > 0, `${tag}: sprites alive at the flash (${live})`);
     }
-    // the drift exits: only #1 – #3, never two within 4 s (the run's own clock: 60 ticks a second)
+    // the drift exits: never two within 4 s (the run's own clock: 60 ticks a second)
     await sleep(w > 700 ? 6000 : 14000);
-    const B = await t.p.evaluate(() => window.__bf), dr = B.pops.filter(x => x[0] <= 3);
-    const gaps = dr.slice(1).map((x, i) => (x[2] - dr[i][2]) / 60);
-    console.log(`     ${tag}: ${dr.length} drift pops (${dr.map(x => `#${x[0]}`).join(' ')}) · gaps ${gaps.map(x => x.toFixed(1)).join(' ')} s · ${B.hushed} of ${B.pops0} burst pops hushed`);
-    ok(dr.every(x => x[0] >= 1 && x[0] <= 3), `${tag}: a drift pop is #1 – #3`);
-    ok(gaps.every(x => x >= 4 - 1e-6), `${tag}: never two within 4 s`);
-    ok(!dr.length || B.hushed > 0, `${tag}: a drift pop voices its burst (its crackle hushed)`);
+    const B = await t.p.evaluate(() => window.__bf), bg = B.gears.filter(x => x[0]).map(x => x[3]), dr = B.flashes.filter(x => !bg.some(k => x[1] >= k - 3 && x[1] <= k + 40));
+    const gaps = dr.slice(1).map((x, i) => (x[1] - dr[i][1]) / 60);
+    console.log(`     ${tag}: ${dr.length} drift flashes · gaps ${gaps.map(x => x.toFixed(1)).join(' ')} s`);
+    ok(gaps.every(x => x >= 4 - 0.1), `${tag}: never two within 4 s`);
     noErrors(t, tag);
     await t.close();
   }
@@ -114,19 +111,19 @@ if (want('gate')) {
         const s = window.__sw, G = [], t0 = performance.now();
         let last = 0, big = -1, cov = 0, faded = 0;
         const f = now => {
-          if (big < 0 && window.__bf.pops.some(x => x[0] === 5)) big = now;
+          if (big < 0 && window.__bf.big) big = now;
           if (last) G.push(now, now - last);
           if (big > 0 && now - big <= 6000) { cov += s.view.scoreCover; if (s.hudRec[17] < 0.99) faded++; }   // (the score's fade at work in the window)
           last = now;
           if ((big > 0 && now - big > 6500) || now - t0 > 120000 || s.state() !== 'run') {
             let worst = 0, n = 0, late = 0, sum = 0;
             for (let i = 0; i < G.length; i += 2) if (big > 0 && G[i] > big - 1000 && G[i] <= big + 6000) { n++; sum += G[i + 1]; if (G[i + 1] > worst) worst = G[i + 1]; if (G[i + 1] > 20) late++; }
-            res({ big: big > 0, worst, n, late, cov, faded, fps: n ? 1000 * n / sum : 0, drift: window.__bf.pops.filter(x => x[0] <= 3).length, state: s.state() });
+            res({ big: big > 0, worst, n, late, cov, faded, fps: n ? 1000 * n / sum : 0, drift: window.__bf.flashes.length, state: s.state() });
           } else requestAnimationFrame(f);
         };
         requestAnimationFrame(f);
       }));
-      console.log(`     ${tag}: ${r.fps.toFixed(1)} fps over ${r.n} frames round BIG GEAR · the longest ${r.worst.toFixed(1)} ms · over 20 ms ${r.late} · drift pops ${r.drift} · the score covered ${r.cov} frames, fading / faded ${r.faded}`);
+      console.log(`     ${tag}: ${r.fps.toFixed(1)} fps over ${r.n} frames round BIG GEAR · the longest ${r.worst.toFixed(1)} ms · over 20 ms ${r.late} · flashes ${r.drift} · the score covered ${r.cov} frames, fading / faded ${r.faded}`);
       ok(r.big, `${tag}: BIG GEAR came (${r.state})`);
       if (rate === 1) ok(r.fps >= 58 && r.late <= Math.max(2, r.n * 0.02), `${tag}: a steady 60 round BIG GEAR — ${r.fps.toFixed(1)} fps, ${r.late} long of ${r.n}`);
       else ok(r.worst < 50, `${tag}: no big frame round BIG GEAR — the longest ${r.worst.toFixed(1)} ms (3 frames = 50 ms the line)`);

@@ -76,7 +76,7 @@ test('THE SURGE + THE POPS + THE CRACKLE + THE EXPLOSIONS: how often each may so
   assert.deepEqual(Array.from({ length: 52 }, (_, n) => n).filter(SN.bigStreak), [15, 20, 30, 40, 50]);
 });
 test('THE DIPS: GEAR UP takes the engine down to 0.32 for 0.6 s, then back; `?enginevol=` −9 … +9 dB, `?gearvol=` −12 … +12', () => {
-  assert.equal(SN.gearDip(0), 0.32); near(SN.gearDip(0.59), 0.32, 1e-9, 'held'); assert.ok(SN.gearDip(0.8) > 0.32 && SN.gearDip(0.8) < 1); assert.equal(SN.gearDip(1), 1);
+  near(SN.gearDip(0), 0.32, 1e-9, 'down'); near(SN.gearDip(0.59), 0.32, 1e-9, 'held'); assert.ok(SN.gearDip(0.8) > 0.32 && SN.gearDip(0.8) < 1); assert.equal(SN.gearDip(1), 1);
   near(20 * Math.log10(SN.DIP.shot), -4, 1e-9, 'under a one-shot');
   assert.equal(SN.engineVol(null), 1); assert.equal(SN.engineVol(''), 1); assert.equal(SN.engineVol('x'), 1); near(20 * Math.log10(SN.engineVol('4')), 4, 1e-9, '+4'); near(20 * Math.log10(SN.engineVol('-20')), -9, 1e-9, 'the floor'); near(20 * Math.log10(SN.engineVol('99')), 9, 1e-9, 'the top');
   near(20 * Math.log10(SN.gearVol('99')), 12, 1e-9, 'gearvol');
@@ -125,7 +125,7 @@ class Node_ {
   addEventListener() {} getFloatTimeDomainData() {}
 }
 let decodes = 0;
-const mkBuf = () => { const d = new Float32Array(4800); for (let i = 480; i < d.length; i++) d[i] = 0.5; return { duration: 3.9, sampleRate: 48000, length: 4800, numberOfChannels: 1, getChannelData: () => d }; };
+const mkBuf = () => { const d = new Float32Array(4800); for (let i = 480; i < d.length; i++) d[i] = 0.5; return { duration: 1.2, sampleRate: 48000, length: 4800, numberOfChannels: 1, getChannelData: () => d }; };
 const decodeFake = function (ab, ok) { decodes++; const b = mkBuf(); return new Promise(res => setTimeout(() => { if (ok) ok(b); res(b); }, 2)); };
 class FakeAC {
   get currentTime() { const n = performance.now(); if (this.state === 'running') this._t += (n - this._at) / 1000; this._at = n; return this._t; }
@@ -232,7 +232,7 @@ test('EVERY EVENT PLAYS ITS SOUND (after the first tap) — and NOTHING is fetch
   assert.deepEqual(ev('streak', { level: 0, was: 0, how: 3 }), []);
   assert.deepEqual([14, 15, 16, 20, 21, 30].map(sk => go(0.02, { sk }).length), [0, 1, 0, 1, 0, 1], 'an explosion at 15, 20, 30');
   // THE CRASH
-  R.bus.fire('hit', { kind: 2 }); assert.deepEqual(ev('crash', { side: 1 }), []); assert.deepEqual(SFX.played().slice(-3).map(p => p.id), ['car-crash', 'barrier-hit', 'glass']); assert.ok(SFX.played().at(-2).gain < gainOf('barrier-hit'), 'softer after the crunch');
+  R.bus.fire('hit', { kind: 2 }); assert.deepEqual(ev('crash', { side: 1 }), ['barrier-hit', 'glass']); assert.deepEqual(SFX.played().slice(-3).map(p => p.id), ['car-crash', 'barrier-hit', 'glass']); assert.ok(SFX.played().at(-2).gain < gainOf('barrier-hit'), 'softer after the crunch');
   assert.ok(L.src.every(x => x.stopped), 'the loops are cut'); R.run = 2; go(0.1);
   assert.deepEqual(ev('fall'), ['fall']); assert.deepEqual(ev('splash'), ['splash']); assert.deepEqual(ev('crash', { gap: true }), ['barrier-hit'], 'MISSED THE JUMP: a clunk, no glass');
   assert.equal(decodes, d0, 'NOTHING decodes in a run'); assert.equal(fetched.length, f0, 'nothing is fetched');
