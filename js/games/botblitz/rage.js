@@ -21,7 +21,7 @@ const GUN = { len: 104, x: 51, y: 20, tilt: 0.8 }, half = len => Math.ceil(len *
 /** the plate's shape: two corners cut (`o` = in from its edge) */
 const slabOf = (c, o, k, w = SIDE, H = SIDE) => { c.beginPath(); c.moveTo(o + k, o); c.lineTo(w - o, o); c.lineTo(w - o, H - o - k); c.lineTo(w - o - k, H - o); c.lineTo(o, H - o); c.lineTo(o, o + k); c.closePath(); };
 /** its light reaches this far past it · TAP!'s own plate under it: high · a sparkle's size · the glint: wide */
-const GLOW = 16, TAP_H = 25, STAR = 35, SHINE = 34, SAY_W = 148, SAY_H = 52;
+const GLOW = 16, TAP_H = 25, STAR = 35, SHINE = 34, HIT = 55, SAY_W = 148, SAY_H = 52;
 /** ALL OF IT IS PAINTED ONCE, as small pictures: css shapes, icons + words were painted again as the pulse began + as it went, and that cost a frame or two on a slow phone (P4F). After this they only move + fade. */
 function paint(P) {
   const k = Math.min(3, Math.max(1, window.devicePixelRatio || 1)), pen = (v, w, H = w) => { v.width = Math.round(w * k); v.height = Math.round(H * k); const c = v.getContext('2d'); if (c) c.setTransform(k, 0, 0, k, 0, 0); return c; }, css = n => getComputedStyle(document.documentElement).getPropertyValue(n) || 'sans-serif';
@@ -47,13 +47,13 @@ export function createRage(side = null, { store = null, still = false } = {}) {
   const el = h('button.bb-rage', { type: 'button', tabindex: '-1', 'aria-label': 'Rampage', 'aria-hidden': 'true' }, h('span.bb-rage-in', P.light, h('span.bb-rage-p', P.slab, h('span.bb-rage-m', P.gun, P.gunR, h('span.bb-rage-c', P.shine), ...P.stars), P.white)), P.tap, fly, P.say, spot);
   for (const [n, v] of [['--gx', GUN.x], ['--gy', GUN.y], ['--gh', half(GUN.len)], ['--bh', half(FIRST_BIG.len)]]) el.style.setProperty(n, `${v}px`);
   paint(P); if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 13px "Chakra Petch"'), document.fonts.load('900 18px "Orbitron"')]).then(() => paint(P), () => { /* (its own letters never came: the phone's) */ });
-  let shows = OFF, since = Infinity, bigAt = Infinity, goT = 0, held = false, tip = false, at = -1, big = false, open = false, wait = false; const box = { w: 390, x: 0, y: 0 }, E = createEntrance({ store, still }), M = { x: 0, y: 0, len: BIG, tx: 0, ty: 0, k: 1 }, HOME = GUN.len / FIRST_BIG.len;
+  let shows = OFF, since = Infinity, bigAt = Infinity, goT = 0, held = false, tip = false, at = -1, big = false, open = false, wait = false; const box = { w: 390, x: 0, y: 0 }, E = createEntrance({ store, still }), M = { x: 0, y: 0, tall: 1, len: BIG, tx: 0, ty: 0, k: 1 }, HOME = GUN.len / FIRST_BIG.len;
   const set = (k, on) => el.classList.toggle(k, on), dress = () => { set('is-on', shows > OFF); set('is-dim', shows === DIM); set('is-live', shows === LIVE); el.setAttribute('aria-hidden', String(shows === OFF)); };
   /** the big one, where its clock says (two or three writes a frame while it is there, none after it) */
   function show() {
-    const v = E.on(), o = E.open(); if (o !== open) { open = o; set('is-open', o); if (o) spot.style.transform = `translate(${M.x.toFixed(1)}px, ${M.y.toFixed(1)}px)`; }
-    if (!v) { if (big) { big = false; fly.style.opacity = P.say.style.opacity = ''; fly.style.transform = P.say.style.transform = ''; set('is-home', true); clearTimeout(goT); goT = setTimeout(() => set('is-home', false), 220); } return; }
-    big = true; const p = E.pose(), s = HOME + (M.len / FIRST_BIG.len - HOME) * p.s; fly.style.opacity = Math.max(0.0019, p.o).toFixed(3); fly.style.transform = `translate(${(M.x * p.u).toFixed(1)}px, ${(M.y * p.v).toFixed(1)}px) scale(${s.toFixed(4)})`;
+    const v = E.on(), o = E.open(); if (o !== open) { open = o; set('is-open', o); if (o) spot.style.transform = `translate(${M.x.toFixed(1)}px, ${M.y.toFixed(1)}px) scale(1, ${(E.slowed() ? M.tall : 1).toFixed(3)})`; }
+    if (!v) { if (big) { big = false; set('is-empty', false); fly.style.opacity = P.say.style.opacity = ''; fly.style.transform = P.say.style.transform = ''; set('is-home', true); clearTimeout(goT); goT = setTimeout(() => set('is-home', false), 220); } return; }
+    if (!big) { big = true; set('is-empty', true); } const p = E.pose(), s = HOME + (M.len / FIRST_BIG.len - HOME) * p.s; fly.style.opacity = Math.max(0.0019, p.o).toFixed(3); fly.style.transform = `translate(${(M.x * p.u).toFixed(1)}px, ${(M.y * p.v).toFixed(1)}px) scale(${s.toFixed(4)})`;
     if (E.slowed()) { const w = E.hanging(); P.say.style.opacity = w ? p.o.toFixed(3) : '0.0019'; if (w) P.say.style.transform = `translate(${M.tx.toFixed(1)}px, ${M.ty.toFixed(1)}px) scale(${(M.k * p.s).toFixed(4)})`; }
   }
   /** the first times, as long as the big one can't come: the plate itself is bigger */
@@ -68,7 +68,7 @@ export function createRage(side = null, { store = null, still = false } = {}) {
       const s = showsOf(run);
       if (s !== shows) { if (!shows) { since = performance.now(); clearTimeout(goT); set('is-go', false); set('is-home', false); if (side) { at = side.judge(); set('is-r', at > 0); } E.fill(!free); } shows = s; if (!s) { since = Infinity; away(); api.down(false); api.tip(false); } dress(); }
       if (!s || !free) return;
-      if (E.wants()) { const m = free(E.first()); if (!E.tick(!!m, s === LIVE)) { waits(E.first() && s >= READY); return; } waits(false); const gx = at < 0 ? box.x + GUN.x : box.w - box.x - GUN.x, gy = box.y + GUN.y, l = at < 0 ? box.x : box.w - box.x - SIDE; M.x = m.x - gx; M.y = m.y - gy; M.len = m.len; M.tx = m.x - l - SAY_W / 2; M.ty = m.hy - TAP_UP - box.y - SAY_H / 2; M.k = (m.tap || FIRST_BIG.tap) / FIRST_BIG.tap; bigAt = performance.now(); show(); } else if (E.hanging() && !free(E.slowed())) E.cut();
+      if (E.wants()) { const m = free(E.first()); if (!E.tick(!!m, s === LIVE)) { waits(E.first() && s >= READY); return; } waits(false); const gx = at < 0 ? box.x + GUN.x : box.w - box.x - GUN.x, gy = box.y + GUN.y, l = at < 0 ? box.x : box.w - box.x - SIDE; M.x = m.x - gx; M.y = m.y - gy; M.len = m.len; M.tx = m.x - l - SAY_W / 2; M.ty = m.hy - TAP_UP - box.y - SAY_H / 2; M.k = (m.tap || FIRST_BIG.tap) / FIRST_BIG.tap; M.tall = (HIT + Math.max(HIT, m.hy - TAP_UP - m.y + SAY_H / 2 * M.k + 6)) / (2 * HIT); bigAt = performance.now(); show(); } else if (E.hanging() && !free(E.slowed())) E.cut();
     },
     /** `dt` seconds of the page: the entrance goes on · → how fast the game runs in them */
     step(dt) { if (!E.on()) return 1; const k = E.slow(); E.step(dt); show(); return k; },

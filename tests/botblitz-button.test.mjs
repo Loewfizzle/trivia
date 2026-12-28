@@ -127,7 +127,7 @@ test('THE TAP RULES ON THE RIGHT TOO: tap, wobble, slide, a thumb that rests, a 
 test('THE UFO\'S TARGET, the picture (P4G): white while it follows, red from the lock, never green; at most three flashes a second, 25 % fill; the ship, his beam + the missile\'s trail stay green', () => {
   const t = read('js/games/botblitz/target.js'), h = read('js/games/botblitz/hunters.js'), s = read('js/games/botblitz/stage.js'), u = h.slice(h.indexOf('export function createUfo'), h.indexOf('export function createBrutes'));
   assert.match(u, /target\.white\(army\.x/); assert.match(u, /target\.red\(T\.ax \/ FP, tm\)/); assert.match(u, /FOE\.green/); const every = Number(t.match(/\(tm - 8\) % (\d+) </)[1]); assert.ok(60 / every <= 3, `${60 / every} flashes a second`); assert.match(t, /0\.25 \* \(1\.0 - smoothstep\(vS\.y/);
-  assert.match(t, /R = UF\.blast \/ FP/, 'the ring is as big as the blast'); assert.match(s, /e\.k === 'blast' && !quiet && !e\.him && !e\.n && run\.sp !== SHIELD && run\.sp !== MEGA\) teach\.dodged\(\)/); assert.match(s, /teach\.move\(\) && !run\.dk \? run\.things\.find\(q => q\.k === UFO && q\.st === 1 && q\.tm > 0\)/);
+  assert.match(t, /R = UF\.blast \/ FP/, 'the ring is as big as the blast'); assert.match(s, /Math\.abs\(e\.ax - run\.cx\) > LEAD\.blast && !run\.sf\) teach\.dodged/); assert.match(s, /teach\.move\(\) && !run\.dk \? run\.things\.find\(q => q\.k === UFO && q\.st === 1 && q\.tm > 0\)/);
 });
 test('THE HORDE, the picture (P4H: A FLOOD): six loose lines a row fill the road up to the next one, no two alike; nobody before his row, nobody in the middle or on the rails; a clear pocket for the captured bots', () => {
   const gap = 6, seen = new Set(); assert.equal(BODIES, 720); assert.equal(LINES.flat().reduce((a, b) => a + b), 90);

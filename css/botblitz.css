@@ -175,9 +175,12 @@ body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies o
 .bb-rage.is-r .bb-rage-f { left: calc(88px - var(--gx) - var(--bh)); }
 .bb-rage .bb-rage-b { width: 100%; height: 100%; }
 .bb-rage .bb-rage-u { width: 148px; height: 52px; opacity: 0.0019; }
-.bb-rage-o { position: absolute; left: calc(var(--gx) - 85px); top: calc(var(--gy) - 55px); width: 170px; height: 110px; pointer-events: none; touch-action: none; }
+.bb-rage-o { position: absolute; left: calc(var(--gx) - 85px); top: calc(var(--gy) - 55px); width: 170px; height: 110px; pointer-events: none; touch-action: none; transform-origin: 50% 0; }
 .bb-rage.is-r .bb-rage-o { left: calc(88px - var(--gx) - 85px); }
 .bb-rage.is-on.is-open .bb-rage-o { pointer-events: auto; }
+/* ONE GUN AT A TIME (P4I): while the big one is in the middle the plate stands empty + dim, without TAP!; the gun lands in it */
+.bb-rage.is-on.is-empty .bb-rage-s { opacity: 0.45; }
+.bb-rage.is-on.is-empty .bb-rage-in .bb-rage-g, .bb-rage.is-on.is-empty .bb-rage-in .bb-rage-l, .bb-rage.is-on.is-empty .bb-rage-c, .bb-rage.is-on.is-empty .bb-rage-in .bb-rage-x, .bb-rage.is-on.is-empty .bb-rage-t { opacity: 0.0019; animation: none; }
 .bb-rage.is-home .bb-rage-p { animation: bb-rage-home 0.2s ease-out; }
 @keyframes bb-rage-home { 0% { transform: scale(1.14); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {

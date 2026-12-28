@@ -143,7 +143,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
     for (const i of order) { if (st[i] === EXTRA) { leave(i, how, side, px, pf, rnd() * 0.12); out++; } else if (lose > 0) { leave(i, how, side, px, pf, 0.24 * rnd() * Math.min(1, (pack - m) / 40)); lose--; out++; } else if (slot[i] < m) free[slot[i]] = 1; }
     let s = 0;
     for (const i of order) if (st[i] !== GONE && st[i] !== LIFTED && slot[i] >= m) { while (free[s]) s++; slot[i] = s; free[s] = 1; }
-    pack = m;
+    pack = Math.min(pack, m);   // (P4I: never up: bots that are still falling out of THE UFO or THE BRUTE are in the count already — grow() has to find them missing, or they are never drawn)
     // (a loss the bodies don't show — 4,812 → 601: copies of the edge's own bodies leave, the army stays full)
     for (let k = 0; out < show && k < order.length; k++) { const i = order[k]; if (st[i] === GONE || st[i] === LIFTED) continue; const c = add(GONE, x[i], f[i], -1); if (c < 0) break; big[c] = big[i]; leave(c, how, side, px, pf, rnd() * 0.2); out++; }
     return out;
