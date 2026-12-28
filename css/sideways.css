@@ -84,7 +84,7 @@
 .sw-wn-t { flex: 1; min-width: 0; }
 .sw-wn-ic { position: relative; flex: none; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
 .sw-wn-ic { width: 34px; height: 34px; }
-.sw-wn-gem::before { content: ''; width: 24px; height: 32px; background: linear-gradient(90deg, #e08a00 0 36%, #ffd21f 36% 68%, #fff6c8 68%); clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%); }
+.sw-wn-gem::before { content: ''; width: 32px; height: 25px; background: linear-gradient(#fff6c8 0 30%, transparent 30%), linear-gradient(90deg, #e08a00 0 34%, #ffd21f 34% 66%, #ffe873 66%); clip-path: polygon(20% 0, 80% 0, 100% 30%, 50% 100%, 0 30%); }
 .sw-wn-gem { filter: drop-shadow(0 0 1px #2a1838) drop-shadow(0 0 7px rgba(255, 226, 60, 0.75)); }
 .sw-wn-snow { filter: drop-shadow(0 0 6px rgba(140, 220, 255, 0.85)); }
 .sw-wn-snow i { position: absolute; left: 50%; top: 1px; width: 4px; height: 32px; margin-left: -2px; background: #f2fbff; }
@@ -136,5 +136,5 @@ body[data-look=day] .gk-wn-sideways .sh-panel { background: linear-gradient(180d
 .sw-final .sw-fin-plain li.is-me span { color: #ff8fe0; }
 /* FIX B — S20 THE FIRST-PLAY HINT: ONE calm line under the numbers for a run over in under 5 s (lines.js#hintFor) — white on the dark plate
    (≥ 12 : 1), the violet's edge as a small bar above it: read, not a tutorial wall */
-.sw-ec-hint { margin: 8px auto 2px; padding-top: 7px; max-width: 92%; border-top: 2px solid rgba(195, 161, 255, 0.55); font-family: var(--font-display); font-size: 15px; font-weight: 800; letter-spacing: 0.14em; line-height: 1.3; text-align: center; color: #f4efff; }
+.sw-ec-hint { margin: 8px auto 2px; padding-top: 7px; max-width: 92%; border-top: 2px solid rgba(195, 161, 255, 0.55); font-family: var(--font-display); font-size: 15px; font-weight: 800; letter-spacing: 0.14em; line-height: 1.3; text-align: center; text-wrap: balance; color: #f4efff; }
 .sw-ec-hint:empty { display: none; }

@@ -22,6 +22,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| U1 — SNOW SOONER, FAIR GEMS, SO CLOSE | Dec 27 2026 | `docs/games/passes/sideways-u1.md` | **RULE SET v15** (a touch takes a gem; road, traffic + driving = v14's) on the SAME board · the weather sooner (3 · 5 · 8 · 16) · the lemon gem · SO CLOSE + STREAK n · YOUR LONGEST · WHAT'S NEW · draw calls 58 → 50 by night · two tabs mid-match — "U1" at the end |
 | THE WAKE WITHOUT FRAMES + THE EMPTY PODIUM | Dec 22 2026 | `docs/games/passes/rooms-bug-hunt.md` GROUP 0 | fixes only (no rule, score, look or replay change): a run steps on the clock when the page gets no animation frame · a phone with an empty / partial copy of the match keeps the host's podium |
 | THE CARDS MOVE | Dec 21 2026 | `docs/games/passes/sideways-cards-motion.md` | **LOOK ONLY, vault code only** (nothing in js/games/sideways): GOLD RUSH, SHAKEDOWN + END OF THE LINE have motion, slim + full — `docs/vault.md` "SIDEWAYS's THREE CARDS" → THE CARDS MOVE |
 | THE SCORE'S DARK BLOB (a hotfix) | Dec 18 2026 | `docs/games/passes/sideways-score-hotfix.md` | **THE CRISP EDGE:** 7A's wide soft black glow → a thin crisp dark outline + one small tight shadow, day + night (the outline CUT out from under the letters in the GL HUD's bake) · **THE FADE 30 → 45 %**, one alpha for every layer (the faded ghost never darker than the picture) · **the corner score hidden on the end card** — "THE CRISP EDGE" |
@@ -1585,18 +1586,18 @@ readability in EVERY zone; **FOG + SNOW NEVER HIDE TRAFFIC.** What that means in
 ### THE ZONES (`districts.js#DISTRICTS` · `districtOf(stage)` — the stage = the DRAWN record's: GEAR UPs behind the car + the lab's `from`)
 | # | zone (`id`) | stages | sky | under the deck | on the screen |
 | ---: | --- | --- | --- | --- | --- |
-| 0 | CLEAR (`clear` — DOWNTOWN as ever) | 1 – 5 | today's four in turn (N1 … N4 · D1 … D4) | the water + the clouds, the towers through them | — (never announced) |
-| 1 | NEON FOG (`fog`) | 6 – 10 | `fog-night` (a misty overcast, tinted violet) · `fog-day` (a milk-pale overcast) | **THE BANK**: a thick sheet of slow billows — the city glowing up through it in pools of the stage's own neon pair by night, milk + its pastels by day; the towers' neon ghosts through it | **THE MIST** rolling over the road in wisps · every car's lights BLOOM (on by day too) · the night's glow lifted |
-| 2 | SNOW (`snow`) | 11 – 15 | `snow-night` (a moonlit dusk, its moon on the LEFT: the score's corner stays clear) · `snow-day` (a heavy white overcast, cooled) | **THE SNOWFIELD** (the water's own shader, dry + white: soft drifts, a fine sparkle) under a thin mist | **THE FLAKES** streaking past the camera as the car drives (dots when it stands), glittering in the headlights by night |
-| 3 | THE STORM (`storm`) | 16 – 20 | `storm-night` · `storm-day` (heavy dark clouds) | dark water, storm clouds (dark by day too) | heavier **RAIN** · the cars' **TIRE SPRAY** · **LIGHTNING** that lights the WHOLE screen (at most one every 9 s) + its thunder |
-| 4 | THE TUNNEL CITY (`tunnel`) | 21 + | the city's own sky — seen through its WINDOWS only | the vault | **THE WEATHER STOPS DEAD AT THE PORTAL** · the walls + their light strips · THE RINGS · THE ECHO |
-THE FINAL ZONE: no loop back. The bands are Dec 16's (the chase peaks in the snow — stage 14 —, the top speed in the storm — 18 —, the
-traffic's floor in the tunnel — 26). **REMOVED (the owner): the built roadside props** — the docks' cranes, container stacks, shed +
+| 0 | CLEAR (`clear` — DOWNTOWN as ever) | 1 – 2 | today's four in turn (N1 … N4 · D1 … D4) | the water + the clouds, the towers through them | — (never announced) |
+| 1 | NEON FOG (`fog`) | 3 – 4 | `fog-night` (a misty overcast, tinted violet) · `fog-day` (a milk-pale overcast) | **THE BANK**: a thick sheet of slow billows — the city glowing up through it in pools of the stage's own neon pair by night, milk + its pastels by day; the towers' neon ghosts through it | **THE MIST** rolling over the road in wisps · every car's lights BLOOM (on by day too) · the night's glow lifted |
+| 2 | SNOW (`snow`) | 5 – 7 | `snow-night` (a moonlit dusk, its moon on the LEFT: the score's corner stays clear) · `snow-day` (a heavy white overcast, cooled) | **THE SNOWFIELD** (the water's own shader, dry + white: soft drifts, a fine sparkle) under a thin mist | **THE FLAKES** streaking past the camera as the car drives (dots when it stands), glittering in the headlights by night |
+| 3 | THE STORM (`storm`) | 8 – 15 | `storm-night` · `storm-day` (heavy dark clouds) | dark water, storm clouds (dark by day too) | heavier **RAIN** · the cars' **TIRE SPRAY** · **LIGHTNING** that lights the WHOLE screen (at most one every 9 s) + its thunder |
+| 4 | THE TUNNEL CITY (`tunnel`) | 16 + | the city's own sky — seen through its WINDOWS only | the vault | **THE WEATHER STOPS DEAD AT THE PORTAL** · the walls + their light strips · THE RINGS · THE ECHO |
+THE FINAL ZONE: no loop back. The bands are U1's (Dec 27 — SOONER; Dec 16's were 6 · 11 · 16 · 21): look only, the road's own steps did not move (the chase
+peaks at stage 14, in the storm; the top speed at 18 and the traffic's floor at 26, in the tunnel). **REMOVED (the owner): the built roadside props** — the docks' cranes, container stacks, shed +
 teal water glow, the desert's mesas, dunes, big moon + hot sun: the city's towers stand in every zone (`view.js#laySky` reads the
 towers' own templates again; `tests/sideways-weather.test.mjs` holds that none of it is left).
 
 ### THE MOMENT (the bridge = the doorway)
-A GEAR UP that ENTERS a zone (`districts.js#enters`: stages 6 · 11 · 16 · 21 — never CLEAR, never a stage inside one):
+A GEAR UP that ENTERS a zone (`districts.js#enters`: stages 3 · 5 · 8 · 16 — never CLEAR, never a stage inside one):
 - **its NAME, big, in GEAR UP's place + style** — NEON FOG · SNOW · THE STORM · THE TUNNEL / CITY (`.sw-dist`, a GL HUD sprite a zone,
   baked with the HUD; held 2.6 s — `hudgl.js#DIST_S`); every other flash waits for it;
 - **THE WHOLE SCREEN's ATMOSPHERE switches, not just the sky:** the sky, the fog's colour, the palette AND the weather's own levels (the
@@ -1654,7 +1655,7 @@ The camera is overhead and never turns: the tunnel is drawn CUT AWAY — its roo
   `g`), the zone's own name (THE NEON FOG · THE SNOW · THE STORM · THE TUNNEL CITY); none in CLEAR.
 - **The share card: folded into ITS ONE STAT LINE** — "12 PERFECTS · THE SNOW · NEW BEST" (`districts.js#statLine`; the type shrinks to fit).
 - **THE DAILY carries it too (look only — nothing new on the server):** rule set v12 lays a fixed number of corners a stage, so the zone
-  a try reached is read off the try's own CORNERS (`districts.js#ZONE_CORNERS` 44 · 97 · 153 · 213 — the unit test sums the table's
+  a try reached is read off the try's own CORNERS (`districts.js#ZONE_CORNERS` 16 · 34 · 64 · 153, ROAD corners — U1: a gem's corner never counts — the unit test sums the table's
   rows): the daily's end card shows the line under its stat (`daily-run.js`), its share + THE BIG FIVE + the plain line fold it into
   the one stat line — "14 PERFECT · THE SNOW · 2 COPS ESCAPED" (`daily-share.js#statLine`; the shared painter fits it). A named call: a
   try that finished every corner before a zone has reached it (the solo card reads the judge's exact stage).
@@ -3101,7 +3102,7 @@ ONE (the game's) · the end card ONE · after, the city's ONE; without the fix i
 | --- | --- | --- | --- | --- |
 | GOLD RUSH | rare | 8+ GOLD GEMS in one run | `goldrush` → `sideways-goldrush` | `gold-rush` |
 | SHAKEDOWN | epic | 2+ cops WRECKED in one run (THE SHAKE) | `shakedown` → `sideways-shakedown` | `shakedown` |
-| END OF THE LINE | legendary | THE TUNNEL CITY reached (road stage 20 — shown stage 21) | `endofline` → `sideways-endofline` | `end-of-the-line` |
+| END OF THE LINE | legendary | THE TUNNEL CITY reached (road stage 15 — shown stage 16; U1 — it was 20 / 21) | `endofline` → `sideways-endofline` | `end-of-the-line` |
 
 - **THE FEATS** (`js/games/sideways/feats.js` — PURE, no import): the judge's answer (`proof.js#judgeNode` — it carries the engine's own `gems` +
   `wrecks` now, outside the hash) → the words; a run judged on a rule set under v13 earns nothing (nothing retroactive; a stored try is never re-read).
@@ -3281,3 +3282,29 @@ Proof: `tests/integration/e2e-sideways-frames.mjs` (thumb · solo · match · po
 - **A GO THAT NEVER GOT THROUGH NEVER COUNTS**, so the solo run says NOT COUNTED — NO CONNECTION from the start (`screen.js`); "YOUR RUN COUNTS WHEN IT IS BACK" only for a run whose
   GO is on the server. The daily: a way back with no signal waits on the PAUSED cover (it drove on behind it); one lock on a very slow line = one pause (`stage.js`, `daily.js`).
 - **A PAUSE OVER TEN MINUTES** ends the daily's try, scored as it stood (the rule since DAILY A). Its card says so: PAUSED OVER 10 MINUTES (end `long`; it said THE TRY HAD ENDED).
+
+## U1 — SNOW SOONER, FAIR GEMS, SO CLOSE (Dec 27 2026 — `docs/games/passes/sideways-u1.md`)
+### v15 — FAIR GEMS
+- **A TOUCH TAKES IT** (`engine.js`, `tuning.js` `touch` 1): the gem is a circle of `GEM.touchCm`; it is grabbed on the first tick ANY PART of your car's box
+  touches it (integers, the world's coordinates — straight, sideways or on a bend). Before, a point near the car's middle had to pass close by.
+- Everything else is v14's: the road, the traffic, where the gems lie, the driving. 200 v14 drives replay the same under v14.
+- **THE SAME BOARD:** `proof.js#RANKED` = v14 + v15 on `sideways-v13`. A match plays the newest set on every phone.
+- **THE DAILY: one day, one rule set** (`daily.js#rulesOfDay`): v14 up to Dec 28, v15 from `V15_DAY` = Dec 29. A later rule set needs its own day here.
+- **THE LEMON GEM** (`gemview.js`): lemon gold with a dark edge, so it stands off a yellow kerb, an orange kerb, a pale car, a lamp; 1.4 m up, so it is where it looks.
+### THE WEATHER, SOONER
+ONE table (`districts.js#DISTRICTS`, `ZONE_CORNERS`). A zone goes by the ROAD (stages or road corners), never by the score. The storm's sounds load from the fog on.
+### SO CLOSE (`lines.js#closeLine`, `final.js`)
+One line on the SOLO end card in REACHED's place — the first that is true: 1 – 3 short of your best (10+) · one short of a card you do not own (GOLD RUSH, SHAKEDOWN)
+· 4 – 10 short of your best and within a tenth · the next weather 1 – 3 road corners away (the tunnel 1 – 10), only while your best is below it. Never beside NEW BEST or
+THE FIRST-PLAY HINT, never on a run that is not counted or is held. `ownsFrom` reads what the server already told this phone; not known = no card line.
+### STREAK n · YOUR LONGEST (`lines.js#longestStreak`)
+This phone's own mark (`sw:streak`), solo only; the first run only sets it. A match says BEST STREAK n as before.
+### WHAT'S NEW (`whatsnew.js`, `stage.js#WN_ID`)
+Two lines. `/sideways-play?whatsnew=1` shows it again.
+### THE SPEED
+Draw calls: 50 by night (line 52), 33 by day. A decimal handed to a function that is not inlined becomes an object: THE COVER reads through a Float64Array.
+### TWO TABS + THE FREE RESTART
+- A match in two tabs: whenever a tab takes the match or gives it up it reads the run again as a refresh does (`screen.js#sync`, `wasDup`). The one that takes over
+  ends the run where the server has it; the other watches. Proof: `e2e-sideways-match.mjs --only=d`.
+- `runLive()` is false once the run's end is written: a page back after it must not hold the podium.
+- A daily try of which nothing reached the server starts over: free before its first tick, then `FRESH_MAX` (3) times, then it closes as it stands (`daily.js#resumeOf`).

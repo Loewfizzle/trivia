@@ -982,7 +982,7 @@ Unlocked ONLY by FREEFALL's achievements on the feat flags of the SERVER's repla
 `freefall-bottom`) — nothing is awarded while THE SWITCH is OFF.
 
 ## SIDEWAYS's THREE CARDS (THE CARDS PASS, Dec 18 — LIVE from the deploy, straight out of the lab; docs/sideways.md "THE CARDS")
-GOLD RUSH (rare — 8 gems in one run) · SHAKEDOWN (epic — 2 cops wrecked in one run) · END OF THE LINE (legendary — THE TUNNEL CITY, stage 21). The
+GOLD RUSH (rare — 8 gems in one run) · SHAKEDOWN (epic — 2 cops wrecked in one run) · END OF THE LINE (legendary — THE TUNNEL CITY, stage 16 since U1, Dec 27). The
 owner approved the art Dec 18: SHIPPED (`js/vault/approved.js`) + their tiers (`js/vault/catalog.js#SHIPPED_TIERS`) — never a lab row. FREEFALL's
 pipeline exactly: `assets/vault/sw/*.webp` (1280 × 720) baked by `scripts/build-sideways-cards.mjs` from the masters OUTSIDE the repo (RAW ART OFF GIT —
 `<NS_ART_SRC>\sideways\cards\` or the owner's delivery `Downloads\NEON\sideways-cards\`; the picks card-gold-rush-b.png · card-shakedown-b.png ·
