@@ -39,7 +39,7 @@ if (window.__boot && window.__boot.old) throw new Error('NEON SPEAKEASY: this br
 if (window.__boot) window.__boot.stage('app');
 // (SHELL 2.0 B1: declared before anything can render — routeKey / paintLook run from the first render on; B2: + paintLook's + paintCrew's)
 const wanting = new Set();
-let lookMod = null, lookSun = null, lookSunAt = -1e9, lookOnNow = false, lookHooked = false, lookLock = null;
+let lookMod = null, lookSun = null, lookSunAt = -1e9, lookOnNow = false, lookHooked = false, lookLock = null, lookFrom = null;
 let radioGate = null, crewSeen;
 
 // THE BOARD and the profile load only when opened (they're behind the title's buttons)
@@ -99,7 +99,9 @@ function paintLook(st) {
   lookOnNow = !!(g && st.meta && st.meta.status === 'playing' && st.quit !== g.matchId);
   // (DM2 — THE DAILY SCREEN + a daily run wear THE GAME LOOK too (night = neon, day = the dailies' clear morning sky), live from Settings)
   // (BREACH P4b — a daily row with ONE look (`look: 'night'` — BREACH's terminal) wears it while its RUN is on screen, whatever the setting says)
-  if (!lookOnNow && dailyOn(st)) { lookOnNow = true; const dr = st.daily.v === 'run' ? DAILIES.find(d => d.id === st.daily.id) : null; lookLock = (dr && dr.look) || null; if (lookLock) { if (document.body.dataset.look !== lookLock) document.body.dataset.look = lookLock; return; } applyLook(); return; }
+  // (THE EARLY DAY — the owner, Dec 27: a row's `dayFrom` (THE PASSWORD: 4) = by AUTO its RUN is DAY from that hour on this phone's clock; TODAY + every other game: the real sun)
+  lookFrom = null;
+  if (!lookOnNow && dailyOn(st)) { lookOnNow = true; const dr = st.daily.v === 'run' ? DAILIES.find(d => d.id === st.daily.id) : null; lookLock = (dr && dr.look) || null; lookFrom = dr && dr.dayFrom ? dr.dayFrom : null; if (lookLock) { if (document.body.dataset.look !== lookLock) document.body.dataset.look = lookLock; return; } applyLook(); return; }
   if (!lookOnNow) { lookLock = null; if (document.body.dataset.look) delete document.body.dataset.look; return; }
   lookLock = lookLockOf(metaOf(g.id));
   if (lookLock) { if (document.body.dataset.look !== lookLock) document.body.dataset.look = lookLock; return; }
@@ -110,9 +112,14 @@ async function applyLook() {
   if (!lookHooked) { lookHooked = true; window.addEventListener(lookMod.LOOK_EVENT, () => { if (lookOnNow) applyLook(); }); setInterval(() => { if (lookOnNow) applyLook(); }, 60000); }
   if (lookLock) return;
   const choice = lookMod.currentLook();
-  if (choice === 'auto' && performance.now() - lookSunAt > 55000) { lookSunAt = performance.now(); lookSun = await lookMod.sunUpNow(serverNow()); }
+  const early = () => choice === 'auto' && lookFrom !== null && lookMod.earlyDay(serverNow(), lookFrom);   // (decided at once, before any wait for the sun: the run opens in its day)
+  if (choice === 'auto' && performance.now() - lookSunAt > 55000) {
+    lookSunAt = performance.now();
+    const sun = lookMod.sunUpNow(serverNow()).then(up => { lookSun = up; });
+    if (early()) sun.then(() => { if (lookOnNow) applyLook(); }); else await sun;                          // (…the sun is still read behind it: leaving the run, TODAY has its own look at once)
+  }
   if (!lookOnNow || lookLock) return;
-  const v = lookMod.resolveLook(choice, lookSun !== false);
+  const v = early() ? 'day' : lookMod.resolveLook(choice, lookSun !== false);
   if (document.body.dataset.look !== v) {
     document.body.dataset.look = v;
     render(state);   // (PW2 — a game whose music follows the look (THE PASSWORD's musicFor) gets its station re-read + crossfaded)

@@ -45,7 +45,8 @@ export const LIGHT_PX = 480;   // (css px across at scale 1; the canvas below is
 /** THE LIGHT's picture, drawn once: cream, full in the middle, falling away without an edge; a grain of about a level keeps the slope from showing steps */
 export function paintLight(cv, N = 512) {
   cv.width = cv.height = N;
-  const g = cv.getContext('2d'), im = g.createImageData(N, N), d = im.data;
+  const g = cv.getContext('2d'); if (!g) return cv;   // (no canvas to be had: the flat wash alone is the light)
+  const im = g.createImageData(N, N), d = im.data;
   let r = 20261228;
   for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i += 4) {
     r = (Math.imul(r, 1664525) + 1013904223) | 0;

@@ -2801,6 +2801,8 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   said yes** (brook for word one, drops for word two, the birds through both, never a plain loop). Two koi in the garden's pond, one soft ring for a green letter. One maple leaf now and then in both scenes; it may
   drift across the writing on the post, but never stops on it. The keys as wide as on his screens, like a normal iPhone keyboard. WELCOME IN / LOCKED OUT in the name plate's gold lettering, the solved words cream. The
   day share card = the real garden behind a lacquer panel. No fish where there is no water to show (Safari with its bars).
+- **THE EARLY DAY (Ben, Dec 27, 11 pm):** "people play THE PASSWORD early in the morning, when it is still dark": by AUTO its run is DAY from 4:00 am on the phone's clock until the real sunset. A saved DAY or NIGHT
+  wins. TODAY, the city and every other game keep the real sun.
 - **GLOW WORDS ANY TIME (Ben's iPhone, Dec 27):** the strip under a short page takes the dark end screen's colour, not the machine's brown. The page is never stretched to the screen's foot.
 ## SIDEWAYS U2: THE NEW CARS, COMIC BEAMS, THE 3D GEM, ONE STARRY NIGHT (Ben, Dec 26 to 27)
 - The player's car is the new pink 80s wedge (Meshy model E, repainted): black panel lines, a slatted grey engine cover, a separate wing, a full-width red tail light. The cop is the new black and white one with a pale edge day and night.

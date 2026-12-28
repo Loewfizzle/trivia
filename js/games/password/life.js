@@ -47,7 +47,7 @@ export function createLife({ off = false, random = Math.random } = {}) {
   const cv = (w, hh) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(hh)) });
   /** the two fish at their drawn size (once a size) */
   function bake() {
-    if (!atlas || !fit || !water) return;
+    if (!g || !atlas || !fit || !water) return;
     const M = KOI.density * k, key = M.toFixed(3); if (baked === key) return; baked = key;
     const cut = ([x, y, w, hh], j) => { const c = cv(KOI.len[j] * M * 3 / 7, KOI.len[j] * M), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(atlas, x, y, w, hh, 0, 0, c.width, c.height); return c; };
     fish = [0, 1].map(j => ({ pic: cut(LIFE.koi[j], j), shade: cut(LIFE.shade[j], j) }));
@@ -55,14 +55,14 @@ export function createLife({ off = false, random = Math.random } = {}) {
   }
   /** the three leaves at their drawn size (once a size: a leaf in play decodes nothing) */
   function cutLeaves() {
-    if (!atlas || !leaf.width || (leaves && leaves[0].width === leaf.width)) return;
+    if (!g || !atlas || !leaf.width || (leaves && leaves[0].width === leaf.width)) return;
     leaves = LIFE.leaf.map(([x, y, w, hh]) => { const c = cv(leaf.width, leaf.width), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(atlas, x, y, w, hh, 0, 0, c.width, c.height); return c; });
   }
-  const wipe = () => g.clearRect(0, 0, pond.width, pond.height);
+  const wipe = () => g && g.clearRect(0, 0, pond.width, pond.height);
   function draw() {
     wipe();
     const M = KOI.density * k;
-    if (scene !== 'garden' || !water) return;
+    if (!g || scene !== 'garden' || !water) return;   // (no canvas to be had — iOS over its memory: nothing lives here, the game goes on)
     if (fish) for (const j of [0, 1]) drawKoi(g, j, T, fish[j].pic, fish[j].shade, offs[j], { len: KOI.len[j], alpha: KOI.alpha, m: M, ox: 0, oy: POND.y });
     const now = performance.now();
     rings = rings.filter(r => now - r.at < RING.ms);

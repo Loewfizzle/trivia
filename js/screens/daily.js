@@ -696,6 +696,8 @@ function openRun(id) {
     // of a player's FIRST run (never on a resume, a held run or a seen one — the server's flag, every device)
     const hint = row.lesson && typeof mod.HINT === 'string' && !(t && t.lessons && t.lessons[id]) && !(heldRun() && heldRun().id === id)
       && !(t && t.started && t.started[id]) ? mod.HINT : null;
+    // (THE EARLY DAY: a run resumed straight from the city, the look not read yet — its first picture is the right one: ≤ 2 s, then as before)
+    if (row.dayFrom) for (let i = 0; i < 50 && !document.body.dataset.look; i++) { await new Promise(r => setTimeout(r, 40)); if (gone) return; }
     mount(hint);
   })().catch(e => { console.warn('[daily run]', e); if (!gone) stage.append(h('p.dy-quiet.dy-fail', 'The daily couldn’t open. Check your signal and try again.')); });
 

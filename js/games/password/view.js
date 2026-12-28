@@ -89,6 +89,7 @@ export function createView() {
       place(); unbare();
       mood();
       if (was && was !== lk) later(() => { if (scene && root.dataset.lk === wish()) dropLook(lk === 'day' ? 'night' : 'day'); }, DROP_MS);
+      if (lk === 'day' && run && run.done) headline();
       later(ahead, 1500);
     } });
     mo = createMoments(); dayUi = createDay();
@@ -137,12 +138,15 @@ export function createView() {
     });
     lookMo.observe(document.body, { attributes: true, attributeFilter: ['data-look'] });
   }
+  /** the end's headline in the plate's lettering: early in play, at once on an end screen */
+  function headline() { dayUi.heads().then(src => { if (src && root) { root.style.setProperty('--pw-heads', `url("${src}")`); root.classList.add('has-heads'); } }); }
   /** THE BACK ROOM's painting of this look, fetched early + kept painted under THE FRONT DOOR's (the reveal decodes nothing) */
-  function ahead() { if (!scene || root.dataset.lk !== wish()) return; scene.preload('back', wish()); if (stageOf(run) === 'front') scene.warm('back', wish()); if (!isDay()) return; dayUi.heads().then(src => { if (src && root) { root.style.setProperty('--pw-heads', `url("${src}")`); root.classList.add('has-heads'); } }); if (!(st && st.life && st.life.quiet)) pwBed.load(stageOf(run) === 'back' ? 'shrine' : 'garden'); }
+  function ahead() { if (!scene || root.dataset.lk !== wish()) return; scene.preload('back', wish()); if (stageOf(run) === 'front') scene.warm('back', wish()); if (!isDay()) return; headline(); if (!(st && st.life && st.life.quiet)) pwBed.load(stageOf(run) === 'back' ? 'shrine' : 'garden'); }
   /** THE MEMORY: the look that left the screen gives its pictures back */
   function dropLook(lk) { scene.drop(lk); if (mo) mo.drop(lk); if (lk === 'day') dayUi.drop(); }
   /** BY DAY what lives round the board: the background sound, the koi, the leaves (none of it by night, or before the server's run is in; no fish + no leaf on an end screen) */
-  function mood(flying = '') {   // (flying = the flight's kind: at its start the run already stands on the next word)
+  function mood(flying = '') { try { living(flying); } catch (e) { console.warn('[password] by day', e); } }   // (polish: whatever fails in it, the board + the keys go on)
+  function living(flying) {   // (flying = the flight's kind: at its start the run already stands on the next word)
     if (!life) return;
     const at = isDay() && synced && run ? (stageOf(run) === 'back' ? 'shrine' : 'garden') : null;
     pwBed.want(at && flying === 'one' ? 'flight' : at, { low: ending });
@@ -455,9 +459,10 @@ export function createView() {
         stop() {
           if (flight !== me) return;
           flight = null; noTimers();
-          if (at === 'glow' || at === 'fly') { if (next) render(); else setDoors(run); }
-          if (play) play.stop();
-          root.classList.remove('is-fly', 'is-cut'); go();
+          try { if (at === 'glow' || at === 'fly') { if (next) render(); else setDoors(run); } } finally {
+            if (play) play.stop();
+            root.classList.remove('is-fly', 'is-cut'); go();
+          }
         },
       };
       still = me.stop;
@@ -508,6 +513,7 @@ export function createView() {
     if (gone) return;
     if (flight) flight.open();
     root.classList.remove('is-wash', 'is-cut');
+    guard.arm(...els.endPlate.children, dayUi.wash);   // (the light's own way out has begun: the end's keys act once it is gone, never under it)
   }
   /** a wait a tap (by day) or a look change ends at once */
   const heldFor = ms => new Promise(res => { const go = () => { if (still === go) still = null; if (skipReveal === go) skipReveal = null; res(); }; still = go; if (isDay()) skipReveal = go; later(go, ms); });
@@ -592,7 +598,7 @@ export function createView() {
     if (under) washOut();
     if (mo) mo.panelOff();
     fitTitle(title);
-    guard.arm(...els.endPlate.children, under ? dayUi.wash : null);
+    if (!under) guard.arm(...els.endPlate.children);   // (under the light: washOut)
     tickClock({ set textContent(t) { doors.say(t); } });   // (on the small tag between the panel + the plate, in the room's place)
     if (finished) return;
     record();

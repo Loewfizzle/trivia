@@ -192,6 +192,11 @@ Only the day look again; the night's bytes + pixels are the proof (the same hash
   gold). The solved words cream. The ticket sheet keeps its own look.
 - **THE SHARE CARD BY DAY = THE GARDEN'S CARD** (`share.js#dayCard`): the garden's gate + maple untouched, under them one lacquer panel (34 % of the card): the name plate, the guesses, the time, both words' squares under
   THE GARDEN / THE SHRINE, the address. `renderShare` gives a promise by day only; a failed picture = the drawn sky card (`plain`). SHARE TODAY's strip + the share line are unchanged.
+- **THE EARLY DAY** (Ben, Dec 27, 11 pm: people play it early, still in the dark): by AUTO a RUN is DAY from 4:00 am on the phone's own clock, then the real sun as ever (`config.js#DAILIES` `dayFrom: 4`,
+  `kit/look.js#earlyDay`, `app.js#applyLook`; until noon); a saved DAY / NIGHT wins; TODAY, the city and every other game keep the sun. It is decided before any wait for the sun: no night picture is asked for.
+- **THE SHARE NEVER WAITS ON A LINE:** the card's pictures get 2.5 s, then the phone's own sharp ones 1.2 s, then the drawn sky card. **The end's two keys act only once the light is gone** (`washOut` arms them).
+- **SPEED, run B** (390 × 844 @3x, the CPU slowed 4 ×, both flights): p95 16.8 ms, Layout 0, no image decode outside a flight. In the air Chrome draws the flying picture again each time it has grown 1.5 × (beside
+  the main thread: no late frame; counted apart). The pieces that leave as a flight begins are layers from the mount (`will-change: opacity`), the light travels by transform.
 - **THE TESTS' SWITCHES** (the preview): `&life=0` no koi, no leaf · `&life=<n>` the same ones every time · `&bed=0` no background sound; `window.__password.life()` / `.bed()` / `.flight()`.
 - **BUDGET:** the pictures 2,010 KB in all (≤ 2,450); a day run ≤ 1,100 KB high / 640 low without the background sound.
 

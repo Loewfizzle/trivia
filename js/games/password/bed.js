@@ -20,7 +20,7 @@ export const restOf = r => TIMES.rest[0] + (TIMES.rest[1] - TIMES.rest[0]) * r;
 
 export function createBed({ random = Math.random } = {}) {
   const bufs = new Map(), asked = new Map(), on = {};   // on: name → { src, g, ctx, to } (what sounds now)
-  let scene = null, low = false, away = false, hooks = null, birdT = 0, birdsAt = 0;
+  let scene = null, low = false, away = false, hooks = null, birdT = 0, birdsAt = 0, freeT = 0;
   const audible = () => !away && document.visibilityState !== 'hidden' && !settings.muted && !settings.sfxOff && settings.sfx > 0 && isUnlocked();
   function fetchOne(name) {
     if (asked.has(name)) return asked.get(name);
@@ -78,11 +78,11 @@ export function createBed({ random = Math.random } = {}) {
       const c = navigator.connection || {};
       if (c.saveData) return Promise.resolve();                                                 // (Save-Data: polish the player asked not to pay for)
       const list = first === 'garden' ? ['brook', 'birds', 'drops'] : ['drops', 'birds'];
-      return list.reduce((p, n) => p.then(() => fetchOne(n)), Promise.resolve());
+      return list.reduce((p, n) => p.then(() => (scene ? fetchOne(n) : null)), Promise.resolve());   // (left meanwhile: nothing more is fetched)
     },
     want(next, { low: l = false } = {}) {
-      scene = next; low = !!l;
-      if (!scene) { clearTimeout(birdT); birdsAt = 0; for (const name of Object.keys(on)) end(name, TIMES.out); unhook(); return; }
+      scene = next; low = !!l; clearTimeout(freeT);
+      if (!scene) { clearTimeout(birdT); birdsAt = 0; for (const name of Object.keys(on)) end(name, TIMES.out); unhook(); freeT = setTimeout(() => { bufs.clear(); asked.clear(); }, 20000); return; }   // (gone for good: the decoded sound's memory back)
       hook(); sync();
     },
     log: () => ({ scene, low, on: Object.fromEntries(Object.entries(on).map(([k, x]) => [k, { to: x.to, now: Math.round(x.g.gain.value * 1000) / 1000 }])), rest: birdsAt ? Math.round(birdsAt - performance.now()) : 0, loaded: [...bufs.keys()], hooked: !!hooks }),

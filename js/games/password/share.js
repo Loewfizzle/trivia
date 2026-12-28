@@ -135,12 +135,14 @@ function squares(c, marks, x, y, cell, gap, L) {
     else { c.strokeStyle = 'rgba(255,255,255,0.09)'; c.lineWidth = 2; rr(c, cx + 1, cy + 1, cell - 2, cell - 2, cell * 0.12); c.stroke(); }
   }));
 }
+/** the two pictures in ≤ `ms` (a stalled line settles nothing by itself: SHARE never waits on it) */
+const pair = (t, ms) => Promise.race([Promise.all([picOf(PICS['front-day'][t]), picOf(PLAQUE[t])]), new Promise((_, no) => setTimeout(() => no(new Error('share: a slow line')), ms))]);
 async function dayCard({ run, dayNo = null }) {
-  const [garden, plaque] = await Promise.all([picOf(PICS['front-day'].src2), picOf(PLAQUE.src2)]);
+  const [garden, plaque] = await pair('src2', 2500).catch(() => pair('src', 1200));   // (…then the sharp ones a 3x phone has already played with; then the drawn sky card)
   const { cv, c, W, H } = shareFrame({ bg0: '#120808', bg1: '#120808' }, 'garden'), D = DAY_CARD, [px, py, pw, ph] = D.panel, cb = !!document.body.dataset.cb, T = tokens('day');
   const L = { hit: cb ? T.good : '#2eb05c', near: cb ? T.close : '#de9c20' }, k = W / garden.naturalWidth;
   c.imageSmoothingQuality = 'high';
-  c.drawImage(garden, 0, D.from, garden.naturalWidth, H / k, 0, 0, W, H);
+  c.drawImage(garden, 0, D.from * garden.naturalWidth / 860, garden.naturalWidth, H / k, 0, 0, W, H);
   // the lacquer panel: the board's own (dark, one gold line inside its edge), a soft shadow on the water
   c.save(); c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 34; c.shadowOffsetY = 12; c.fillStyle = '#160a09'; rr(c, px, py, pw, ph, 16); c.fill(); c.restore();
   const g = c.createLinearGradient(px, py, px + pw, py + ph); g.addColorStop(0, '#2a0f0c'); g.addColorStop(0.45, '#1a0b0a'); g.addColorStop(1, '#130807'); c.fillStyle = g; rr(c, px, py, pw, ph, 16); c.fill();

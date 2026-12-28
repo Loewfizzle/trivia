@@ -24,8 +24,8 @@ export const currentLook = () => mem || savedLook();
 export const resolveLook = (choice, sunUp) => (choice === 'day' || choice === 'night' ? choice : sunUp ? 'day' : 'night');
 // THE REAL SUNRISE + SUNSET (THE SMALL FIXES PASS — the owner, Dec 12: the games went DAY while it was still dark): AUTO = DAY exactly from the
 // real sunrise to the real sunset — the sun's UPPER EDGE at the horizon (refraction + the disc: the −0.833° core/sky.js#sunTimes itself uses),
-// from sky.js's own sun at this phone's zone's place; NIGHT otherwise. (It used to be the city's day + golden + DAWN light ≥ 0.5 — DAY with the
-// sun ~10° below the horizon.) The CITY's own dawn / golden blend is untouched. Only sky.js exports older than this pass are read (placeOf ·
+// from sky.js's own sun at this phone's zone's place; NIGHT otherwise. The
+// CITY's own dawn / golden blend is untouched. Only sky.js exports older than this pass are read (placeOf ·
 // localParts · sunPosition — THE STALE-MODULE RULE). sky.js unreachable → THE PHONE's CLOCK (day CLOCK_DAY[0] – CLOCK_DAY[1]), never always-day.
 export const HORIZON_EL = -0.833;
 export const CLOCK_DAY = Object.freeze([7, 17]);
@@ -34,13 +34,18 @@ export function sunUpAt(S, ms, tz) {
   const p = S.placeOf(tz, S.localParts(ms, tz).off);
   return S.sunPosition(ms, p.lat, p.lon).el > HORIZON_EL;
 }
-/** PURE: the phone's-clock fallback — DAY from CLOCK_DAY[0]:00 to CLOCK_DAY[1]:00 local (the zone's hour; the device's own if Intl can't) */
-export function clockSunUp(ms, tz) {
+function hourOf(ms, tz) {
   let h;
   try { h = +new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(new Date(ms)) % 24; } catch { h = NaN; }
-  if (!Number.isFinite(h)) h = new Date(ms).getHours();
+  return Number.isFinite(h) ? h : new Date(ms).getHours();
+}
+/** PURE: the phone's-clock fallback — DAY from CLOCK_DAY[0]:00 to CLOCK_DAY[1]:00 local */
+export function clockSunUp(ms, tz) {
+  const h = hourOf(ms, tz);
   return h >= CLOCK_DAY[0] && h < CLOCK_DAY[1];
 }
+/** PURE: THE EARLY DAY (docs/cartridge.md): `from`:00 to noon, the phone's clock */
+export const earlyDay = (ms, from, tz = phoneZone()) => { const h = hourOf(ms, tz); return from > 0 && h >= from && h < 12; };
 const phoneZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
 /** is the sun up now at this phone's place? (the real sunrise → the real sunset; the phone's clock when sky.js can't load) */
 export async function sunUpNow(ms, { load = () => lazyImport(import('../../core/sky.js'), '../../core/sky.js'), tz = phoneZone() } = {}) {

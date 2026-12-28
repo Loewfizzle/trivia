@@ -26,7 +26,7 @@ import { planned } from './kit/planned.mjs';
 import { noticeSeen } from './kit/notice-seen.mjs';
 
 const H = await createHarness({ name: 'password', slot: 'pw', sizes: [[390, 844], [402, 874], [430, 932]] });
-planned('e2e-password', 68, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
+planned('e2e-password', 74, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const { log, sleep, ok, shotAll, BASE, browser } = H;
 const day = streakDay(Date.now());
 const [W1, W2] = (await pwDay(day)).words;   // (DM1: the day the server judges from — its stored pair / THE FROZEN SCHEDULE, never a formula)
@@ -43,6 +43,48 @@ const openPhone = async (slot, name, look = '') => {
   await ready(page);
   return page;
 };
+/** THE EARLY DAY (the owner, Dec 27): the REAL app, the look's own clock set by hand (Detroit, Dec 28 — only what app.js#applyLook asks the time for; the server's day is the real one).
+ *  AUTO at 6:30 am, the sun still down: TODAY in its night look → the run opens in THE GARDEN with no night picture ever asked for → BACK: TODAY's night again; then a run
+ *  open at 3:59 am passes 4:00 with its letters typed; a saved NIGHT stays night */
+async function earlyDay() {
+  const at = (h, m) => Date.UTC(2026, 11, 28, h + 5, m), ctx = await browser.createBrowserContext(), pg = await noticeSeen(await ctx.newPage()), asked = []; let patched = 0;
+  pg.on('pageerror', e => H.errors.push(`IVY pageerror: ${e.message}`));
+  await pg.setViewport(H.VIEW); await pg.emulateTimezone('America/Detroit'); await pg.setBypassServiceWorker(true);
+  await pg.evaluateOnNewDocument(t => { window.__lookNow = t; localStorage.setItem('na:pwivy:profile', JSON.stringify({ name: 'IVY', color: 'cyan', avatar: 'bolt' })); localStorage.setItem('nd:entered', '1'); }, at(6, 30));
+  await pg.setRequestInterception(true);
+  pg.on('request', async r => {
+    const u = new URL(r.url());
+    if (/password\/.*(night|peep-|wheel-|knob-)/.test(u.pathname)) asked.push(u.pathname);
+    if (u.origin !== new URL(BASE).origin || !/^\/(boot-bundle\.json|js\/app\.js)$/.test(u.pathname)) return r.continue().catch(() => {});
+    const res = await fetch(u), src = await res.text(), out = src.replace(/lookMod\.(sunUpNow|earlyDay)\(serverNow\(\)/g, (_, f) => { patched++; return `lookMod.${f}((window.__lookNow)`; });
+    r.respond({ status: 200, contentType: res.headers.get('content-type'), body: out }).catch(() => {});
+  });
+  await pg.goto(guardUrl(`${BASE}/?emu&slot=pwivy&daily=1`, 'e2e-password'));
+  const look = () => pg.evaluate(() => document.body.dataset.look), wait = (js, what) => pg.waitForFunction(js, { timeout: 40000, polling: 50 }).catch(e => { throw new Error(`THE EARLY DAY — ${what}: ${e.message}`); });
+  await wait(`!!document.querySelector('.dy-ticket[data-id="password"] .dy-play') && document.body.dataset.look`, 'TODAY');
+  await wait(`document.body.dataset.look === 'night'`, "TODAY's night");
+  ok(patched >= 2 && await look() === 'night', 'THE EARLY DAY, 6:30 am on AUTO (Detroit, Dec 28): TODAY wears its night, the sun still down');
+  const open = async () => { await pg.evaluate(() => document.querySelector('.dy-ticket[data-id="password"] .dy-play').click()); await wait(`!!document.querySelector('.dy-run .pw-screen .gk-kb-key') && window.__password && window.__password.run() && !window.__password.busy() && !window.__password.state().moment`, 'the run'); };
+  await pg.evaluate(() => { window.__lks = []; new MutationObserver(() => { const r = document.querySelector('.dy-run .pw-screen'); if (r && r.dataset.lk && window.__lks.at(-1) !== r.dataset.lk) window.__lks.push(r.dataset.lk); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-lk'] }); });
+  await open(); await sleep(2500);   // (…past the early fetch of the next painting)
+  const lks = await pg.evaluate(() => window.__lks.join());
+  ok(await look() === 'day' && lks === 'day' && !asked.length, `…the run opens in THE GARDEN at once: never a night look on it (${lks}), not one night picture asked for (${asked.length ? asked.join(' ') : 'none'})`);
+  await shotAll(pg, 'pw-11-early');
+  await pg.click('.dy-run .dy-back');
+  await wait(`!document.querySelector('.dy-run') && document.body.dataset.look === 'night'`, "BACK: TODAY's own look");
+  ok(true, "…BACK: TODAY is in its own night look again");
+  const clock = t => pg.evaluate(t => { window.__lookNow = t; window.dispatchEvent(new Event('ns-look')); }, t);   // (the app re-reads the look each minute: the same call)
+  await clock(at(3, 59)); await open();
+  ok(await look() === 'night', '…3:59 am: the run opens at NIGHT');
+  await typeWord(pg, 'CRA'); await clock(at(4, 0));
+  await wait(`document.body.dataset.look === 'day' && document.querySelector('.dy-run .pw-screen').dataset.lk === 'day' && !window.__password.state().moment`, '4:00');
+  const typed = await pg.evaluate(() => window.__password.state().typed); await typeWord(pg, 'NE');
+  ok([...typed].join('') === 'CRA' && [...await pg.evaluate(() => window.__password.state().typed)].join('') === 'CRANE', `…4:00: the run turns to DAY with its letters still typed, and the keys go on (${[...typed].join('')} → CRANE)`);
+  await pg.evaluate(() => import('/js/games/kit/look.js').then(m => m.saveLook('night'))); await wait(`document.body.dataset.look === 'night'`, 'a saved NIGHT');
+  await clock(at(6, 30)); await sleep(400);
+  ok(await look() === 'night', '…a saved NIGHT wins at 6:30 am');
+  await ctx.close();
+}
 const ready = page => page.waitForFunction(() => document.body.dataset.ready === '1' && window.__password && window.__password.run() && !window.__password.busy() && !window.__password.state().moment, { timeout: 30000 });   // (LOOK PASS 2: + THE FRONT DOOR's peephole has opened)
 const S = page => page.evaluate(() => window.__password.state());
 const tap = async (page, k) => { await page.click(`.gk-kb-key[data-k="${k}"]`); await sleep(40); };
@@ -303,5 +345,6 @@ await H.run(async () => {
     ok((await played(pg2)).length === 0, 'with no tap at all, nothing plays (never a sound without a gesture)');
     await pg2.close();
   }
+  await earlyDay();
   await dayRun;
 });

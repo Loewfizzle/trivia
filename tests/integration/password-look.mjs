@@ -246,8 +246,8 @@ if (!ONLY || ONLY === 'perf') {
     { name: 'D — by day: locked out', q: '&look=day&d1=TRAIN,SLOTH,BLIMP,FUDGE,MOODY', words: ['PIZZA'] },
   ];
   for (const [set, limit, label] of [[routes, 20, 'BY NIGHT'], [dayRoutes, 17, 'BY DAY']].filter(x => !ROUTE || x[2].endsWith(ROUTE.toUpperCase()))) {
-  const all = []; let layoutsAll = 0, decodesAll = 0;
-  for (const R of set) {
+  const all = []; let layoutsAll = 0, decodesAll = 0, flownAll = 0, lateAll = 0;
+  for (const R of set.filter(r => !process.env.PW_ROUTE || r.name.startsWith(process.env.PW_ROUTE))) {
     const t = await open(390, 844, R.q + (process.env.PW_Q || ''), { dpr: 3, safe: true });   // (PW_Q: a debug hook — &life=0 = without the koi + the leaf)
     if (process.env.PW_CSS) await t.p.addStyleTag({ content: process.env.PW_CSS });   // (a debug hook: hide a part to see what it costs)
     await until(t, '!window.__password.state().moment && !window.__password.busy()', 15000);
@@ -258,6 +258,7 @@ if (!ONLY || ONLY === 'perf') {
     await sleep(500);
     await t.p.tracing.start({ categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', ...(process.env.PW_DEBUG ? ['disabled-by-default-devtools.timeline.invalidationTracking'] : [])] });
     await t.p.evaluate(() => { window.__ft = []; });
+    await t.p.evaluate(() => { const r = document.querySelector('.pw-screen'); let was = '', at = performance.now(), l = 0; window.__slow = []; const mark = () => { const c = [...r.classList].filter(x => /^is-/.test(x)).join('.'), k = `${c} ${window.__password.state().moment || ''}`; if (k !== was) { was = k; at = performance.now(); console.timeStamp(`pw:${k}`); } }; new MutationObserver(mark).observe(r, { attributes: true, subtree: true, attributeFilter: ['class'] }); (function f(ts) { if (l && ts - l > 25) window.__slow.push(`${(ts - l).toFixed(0)} @ ${was} +${(ts - at).toFixed(0)}`); l = ts; requestAnimationFrame(f); })(performance.now()); });
     for (const word of R.words) {
       const K = await keyMids(t);
       const n0 = await t.p.evaluate(() => window.__password.run().doors.reduce((n, d) => n + d.guesses.length, 0));
@@ -273,8 +274,16 @@ if (!ONLY || ONLY === 'perf') {
     const mark = ev.find(e => e.name === 'TimeStamp' && e.args && e.args.data && e.args.data.message === 'pw-ending');
     const before = e => !mark || e.ts < mark.ts;
     const count = n => ev.filter(e => e.name === n && before(e)).length;
-    const layouts = count('Layout'), decodes = ev.filter(e => before(e) && /^(Decode Image|ImageDecodeTask|Decode LazyPixelRef)$/.test(e.name) && !(e.name === 'Decode Image' && e.args && e.args.imageType === 'png')).length;
+    // (BY DAY, run B: a decode belongs to THE FLYING PICTURE when it happens between a flight's launch and its cut: Chrome's compositor draws a layer again, beside the main thread,
+    //  each time its scale has grown 1.5 times. Those are counted apart (`flown`: at most two a picture and step), and no slow frame may follow one)
+    const marks = ev.filter(e => e.name === 'TimeStamp' && e.args && e.args.data && /^pw:/.test(e.args.data.message || '')).sort((a, b) => a.ts - b.ts), inFlight = e => { const m = marks.filter(b => b.ts <= e.ts).at(-1); return !!m && /is-fly dawn/.test(m.args.data.message) && e.ts - m.ts > 250e3; };
+    const layouts = count('Layout'), pics = ev.filter(e => before(e) && /^(Decode Image|ImageDecodeTask|Decode LazyPixelRef)$/.test(e.name) && !(e.name === 'Decode Image' && e.args && e.args.imageType === 'png')), decodes = pics.filter(e => !inFlight(e)).length, flown = pics.filter(inFlight).length;
+    flownAll += flown; lateAll += (await t.p.evaluate(() => window.__slow)).filter(x => { const m = /is-fly dawn \+(\d+)/.exec(x); return m && +m[1] > 250; }).length;
     if (process.env.PW_DEBUG) {
+      // (when: every slow frame, decode + long raster, in ms after the last class change of the screen — the flight's launch, its cut, its open)
+      const base = ev.filter(e => e.name === 'TimeStamp' && e.args && e.args.data && /^pw:/.test(e.args.data.message || '')), rel = ts => { const m = base.filter(b => b.ts <= ts).at(-1); return m ? `${m.args.data.message.slice(3)} +${((ts - m.ts) / 1000).toFixed(0)}` : 'before'; };
+      for (const e of ev.filter(e => before(e) && (/^(ImageDecodeTask|Decode Image)$/.test(e.name) || (/^(RasterTask|FunctionCall|TimerFire|Commit|MajorGC)$/.test(e.name) && e.dur > 14000) || (process.env.PW_DEBUG === '2' && e.name === 'RasterTask' && /is-fly/.test(rel(e.ts)))))) console.log(`     when ${e.name} ${((e.dur || 0) / 1000).toFixed(1)} ms · ${rel(e.ts)}${process.env.PW_DEBUG === '2' ? ` ${JSON.stringify(e.args).slice(0, 200)}` : ''}`);
+      const slowAt = await t.p.evaluate(() => window.__slow); console.log(`     slow frames: ${slowAt.join(' · ')}`);
       for (const e of ev.filter(e => e.name === 'Layout' && before(e)).slice(0, 6)) console.log('     layout', mark ? `${((mark.ts - e.ts) / 1000).toFixed(1)} ms before the end` : '', JSON.stringify(e.args).slice(0, 300));
       const inv = {}; for (const e of ev.filter(e => e.name === 'LayoutInvalidationTracking' && before(e))) { const k = JSON.stringify(e.args.data && [e.args.data.reason, e.args.data.nodeName]).slice(0, 120); inv[k] = (inv[k] || 0) + 1; }
       console.log(Object.entries(inv).slice(0, 16).map(([k, n]) => `     inval ${n} × ${k}`).join('\n'));
@@ -292,6 +301,7 @@ if (!ONLY || ONLY === 'perf') {
   console.log(`     perf ${label}: ${all.length} frames · p95 ${p95.toFixed(1)} ms · over 25 ms: ${slow} · Layout ${layoutsAll} · image decodes ${decodesAll}`);
   ok(p95 <= limit && slow <= Math.max(2, all.length * 0.01), `${label}: 60 fps through word one, a guess after it, word two + a lockout at 390 × 844 @3x, CPU slowed 4 x (p95 ${p95.toFixed(1)} ms; ${slow} of ${all.length} frames over 25 ms)`);
   ok(layoutsAll === 0, `${label}: NO LAYOUT through the moments (${layoutsAll} Layout events — the pieces placed once, the reveal swaps the two boards, the tag scales)`);
+  if (set === dayRoutes) ok(flownAll <= 8 && lateAll === 0, `${label}: in the air only the flying picture is drawn again (${flownAll} times, beside the main thread), and not one frame is late after a flight's first quarter second (${lateAll})`);
   ok(decodesAll === 0, `${label}: NO IMAGE DECODE through the moments (${decodesAll} — every piece decoded before it can show)`);
   }
 }

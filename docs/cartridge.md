@@ -292,7 +292,7 @@ the image saved). → 'shared' | 'saved' | 'copied' | 'none' | 'failed'. Tests: 
 **THE SOLO LANE (D3) + THE GAME LOOK.** `SOLO: true` lets ONE player start it (`minPlayersOf` → 1). A room of one plays it end to end and
 it counts for the STREAK + a SMALL, CAPPED XP (docs/profiles.md "THE SOLO LANE"). THE GAME LOOK (SHELL 2.0 B2 — ☰ → Settings → AUTO / DAY /
 NIGHT, per device, any match, no lock: `games/kit/look.js` + `body[data-look]`) is the console's: a game draws NO switch of its own, it
-reads the look LIVE (a change mid-game re-themes the screen at once). Right / close use the shared `--good` /
+reads the look LIVE (a change mid-game re-themes the screen at once). **THE EARLY DAY** (Dec 27): a daily row's `dayFrom` (THE PASSWORD: 4) = by AUTO its RUN alone is DAY from that hour on the phone's clock (`look.js#earlyDay`, until noon); everything else follows the sun. Right / close use the shared `--good` /
 `--close` tokens (COLOUR-BLIND swaps them), never colour alone (docs/match-kit.md).
 
 ### What plugs where
