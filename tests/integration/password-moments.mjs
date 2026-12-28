@@ -188,6 +188,7 @@ if (ONLY.includes('states')) {
   const jobs = [];
   for (const look of LOOKS) for (const name of Object.keys(PLAY)) { jobs.push([name, look, 'end', 0]); for (const at of name === 'start' ? [60, 400] : [120, 700, 1250]) jobs.push([name, look, 'switch', at]); }
   if (LOOKS.includes('day')) for (const [n, at] of [['start', 100], ['solve', 150], ['solve', 900], ['lock1', 300], ['lock2', 300], ['word2', 700]]) jobs.push([n, 'day', 'tap', at]);
+  if (arg('--state')) jobs.splice(0, jobs.length, ...jobs.filter(j => j.join(' ').startsWith(arg('--state'))));   // (one alone: --state "word2 day tap")
   const N = Number(process.env.PW_JOBS || 4);
   await Promise.all(Array.from({ length: N }, async () => { while (jobs.length) await state(...jobs.shift()); }));
 }

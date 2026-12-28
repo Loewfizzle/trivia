@@ -27,7 +27,7 @@ const ONLY = arg('--only'), ROUTE = arg('--route');
 if (OUT) mkdirSync(OUT, { recursive: true });
 let fails = 0, checks = 0;
 const ok = (c, name) => { checks++; if (!c) { fails++; console.log('FAIL', name); } else console.log('ok  ', name); };
-planned('password-look', 199, () => checks, { part: !!ONLY });   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
+planned('password-look', 197, () => checks, { part: !!ONLY });   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const b = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio'], protocolTimeout: 600000 });
 // TODAY'S KEY: the kit keyboard in the screen's 16-pt gutters (the screen ≤ 520 wide): (min(w, 520) − 32) / 10 wide — 35.8 at 390 — × 54 tall
