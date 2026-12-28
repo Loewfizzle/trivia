@@ -598,3 +598,360 @@ docs/sideways.md) and keeps the code's comments to one line. The game's doc: doc
 // Local axes: x across (0 = the centre line), y up (0 = the road), z = −(metres along) from the bridge's first sample.
 // =====================================================================================================================================
 ```
+
+## U3 — moved from js/games/sideways/fx.js
+
+### before `export const STREAK_HOW = Object.freeze({ up: 1, down: 2, snuff: 3 });`
+
+```js
+/** 7A — JUMPS' two (THE EVENTS' payloads): `jump` {} — the car leaves the ramp's lip · `land` {} — its touchdown past the gap (a clean jump) */
+/** P4C — TRAFFIC's two (THE EVENTS' payloads): `near` { side (the side the car was on: −1 left), kind (0 sedan … 4 box truck) } · `hit` { kind } — the crash into a car (its own `crash` follows) */
+/** P4D — HOT STREAK's one: `streak` { level (0 none · 1 HOT · 2 ON FIRE · 3 NUCLEAR — now), was (the level before), how (1 REACHED · 2 LOST — a corner not perfect · 3 SNUFFED — a scrape) } */
+```
+
+### before `export const STREAK_TRAIL = Object.freeze([1, 1.5, 1.65, 1.8]), STREAK_TAIL = Object.freez`
+
+```js
+/** P4D — the light trails by the streak's level: their life × (night) · the tail lamps' light (r, g, b — over 1 = the bloom's) */
+```
+
+### before `export const STREAK_FX = Object.freeze({ flame: Object.freeze([0, 30, 36, 44]), trail: Obj`
+
+```js
+/** P4D — the streak's fire: the steady exhaust flame's tongues a second (a pair) · the flame trail's puffs a second (a pair) · the rhythm's
+ *  pops apart (s) ON FIRE / NUCLEAR · THE BURST's pulse apart (s) · the hot glow's sprites a second — by the level (index = the level) */
+```
+
+### before `export function popPlan(sd, tick, cls, out) {`
+
+```js
+/**
+ * THE BACKFIRE's PATTERN for one burst → out = [n, (delay ms, size) × n] (an Int32Array of 13 — made once). The dice are the run's seed +
+ * the tick the burst begins (the same run, the same pops — a ghost's too):
+ *   a small corner      ONE small pop
+ *   a real drift        ONE BIG POP — or TWO POPS
+ *   a long drift        A CRACKLE of 3 – 4 quick pops — half the time ending on ONE BIG BANG
+ *   a PERFECT           the crackle, ALWAYS ending on THE BIG BANG
+ *   a GEAR UP           THE BIG BANG at once (the shift's punch), two pops of afterburn
+ */
+```
+
+### before `export const BF = Object.freeze({ big: Object.freeze([12, 15, 18]), gap: 4, odds: 3, secon`
+
+```js
+/** THE CARDS PASS — THE BACKFIRES (the owner's ElevenLabs takes — docs/sideways.md "THE BACKFIRES"; LOOK + SOUND only, fx's own dice, never
+ *  the engine's): BIG GEAR = the GEAR UP into stage 12 · 15 · 18 (as shown) — a double pop, #5 then #4 `second` s later, in place of that
+ *  gear's BIG BANG · a LONG drift's exit = ONE pop (#1 / #2 / #3 at random) 1 time in `odds`, never two within `gap` s (it voices that
+ *  release: its crackle's flames stay, their sound is hushed) · each pop a tailpipe FLASH (`flash` s) */
+```
+
+### before `export const CRASH = Object.freeze({`
+
+```js
+/** THE CRASH (the engine has stopped: a picture only) — its clock. `r` = REAL seconds since the car was out → how fast the picture's
+ *  clock runs: a breath of SLOW MOTION as the car tips over the edge (0.1 … 0.55 s), then the drop at full speed */
+```
+
+### before `export const DAY_FX = Object.freeze({ ringCover: 0.25, smokeG: 0.5, smokeK: 0.5, soot: 0.3`
+
+```js
+/** FIX B — S2 THE DAY EFFECTS: a ring's cover by day · the drift smoke (grey + × its side's neon) · ON FIRE + NUCLEAR's sooty smoke · the
+ *  skid's rubber by day (× its alpha) · NUCLEAR's heat pool by day */
+```
+
+### before `const PARTS = parts !== false, SKIDS = skid !== false, TRAILS = trails !== false;`
+
+```js
+  // P4A — THE HITCH HUNT's A/B switches (the lab + the test page): `?fx=0` the sprites (smoke, flames, sparks, embers) · `?skid=0` the skid
+  // marks · `?trails=0` the light trails — each off ALONE (the events still fire: the sounds never depend on a picture)
+```
+
+### before `const IBR = ranged(ib, 4);`
+
+```js
+  // (P4A — THE HITCH HUNT: a frame that emits hands the GPU only the sprites it wrote — P3A uploaded the whole pool, 45 KB, on every
+```
+
+### before `const RPR = ranged(ribG.attributes.position, 6), RTR = ranged(ribG.attributes.aT, 6);`
+
+```js
+  // (P4A: a frame's new pieces only — a skid pair + a trail pair; P3A uploaded all 736 pieces, 47 KB, on every frame of a slide AND every
+```
+
+### before `function pop(size) {`
+
+```js
+  /** ONE POP of THE BACKFIRE: a flame puff at each exhaust — layered sprites: a white-hot core, the tongue, a wisp, the speckle,
+   *  smoke after a real pop, sparks; THE BIG BANG adds its flash */
+```
+
+### before `if (nightU.value < 0.5) E[13] = DAY_FX.ringCover;`
+
+```js
+    // (FIX B — S2: by DAY a ring COVERS a little — added light washes out on the bright deck: PERFECT's gold read olive)
+```
+
+### before `adopt() { ADOPT[0] = 1; },`
+
+```js
+    /** FIX B — S4: the next frame takes what the drawn record already shows as SEEN (nothing of it fires again) */
+```
+
+### before `rebar(x, y, z) {`
+
+```js
+    /** 7A — THE BROKEN GAP's REBAR: a few sparks from a rod's hot tip at (x, y, z) (three's axes), dripping into the gap — the view's timer */
+```
+
+### before `wreck(x, z, vx, vz, side) {`
+
+```js
+    /** v12 — THE WRECK (the view, the frame the tumbling cop meets the car you threaded): at (x, z) — three's axes — moving (vx, vz) m/s:
+     *  a hit flash, the crash's sparks + shards, a short FIREBALL (night: neon-hot orange-pink · day: a white-gold flash) + smoke (day grey),
+     *  then the event (the sound's crunch + boom, the siren cut). `side` = the way he tumbles */
+```
+
+### before `gem(x, y, z) {`
+
+```js
+    /** v13 — GOLD GEMS: THE GRAB at (x, y, z) (three's axes — the gem's place, the view's): a gold-white flash, a gold ring racing out on the deck,
+     *  gold sparks bursting up + out with a few glints — then the event (the chime). SMART TRAFFIC: a semi starts to BRAKE (the air brake) */
+```
+
+### before `update(d, roadH, pair) {`
+
+```js
+    /**
+     * ONE FRAME, before the picture is drawn. d = the drawn car (the view's DRAWN record), `roadH` = the road's own heading at its
+     * sample (radians), `pair` = the neon pair worn now. It writes N (the view reads it back: the shake, the pods, the crash's pose) and gives birth to what the frame needs.
+     */
+```
+
+### before `if (ADOPT[0]) {`
+
+```js
+      // (FIX B — S4: ADOPT — the watched car's totals (or a rebuilt view's run so far) are the fire's "seen" counts, quietly: no BIG BANG, no
+```
+
+### at the end of `I[24] = d[DR.jn] | 0; I[25] = (d[DR.jt] | 0) + 1;`
+
+```js
+// (7A — a watched car's jumps so far: never a false launch / touchdown)
+```
+
+### before `const gap = d[DR.why] === 2, sv = Math.sin(d[DR.v]), cv = Math.cos(d[DR.v]), side = gap ? `
+
+```js
+          // the out: where it was going, how it spins — and the burst where it meets the barrier
+          // (7A — MISSED THE JUMP: off the broken edge, nose first — no barrier to break; the side it leans to = the side of the road it was on)
+```
+
+### before `if (d[DR.hid] >= 0) { if (ON) carBurst(d[DR.hx], -d[DR.hy], side); EV.hit.kind = d[DR.nmk]`
+
+```js
+          // P4C — HIT A CAR: the impact where the two met first (sparks + debris), its own event — then the crash as ever
+```
+
+### before `const cop = d[DR.why] === 3;`
+
+```js
+          // 7B — BUSTED: he rams you from behind — the impact's burst at your tail, then the crash as ever
+```
+
+### before `if (ON) {`
+
+```js
+          // the splash, far below: a white burst + rings on the water
+```
+
+### before `const u = Math.min(1, t / 0.26), back = 1 + 2.2 * (u - 1) * (u - 1) * (u - 1) + 1.2 * (u -`
+
+```js
+          // the flip (0 … 0.26 s, a little past the top and back), then the lights snap on — over-bright for a moment
+```
+
+### before `ring(P[0], 0.07, P[1], 3, 46, 0.6, neon.a, 0.45, 0);`
+
+```js
+            // (… and one racing out along the DECK: on a bridge a phone sees the clouds only as two thin strips)
+```
+
+### before `{`
+
+```js
+      // ---- P4D — HOT STREAK (streak.js's count, through the drawn record — LOOK + SOUND ONLY): a level REACHED = its pop (+ rings · NUCLEAR:
+      // THE BIG BANG) · LOST = a cool-down puff off the exhaust · SNUFFED (a scrape) = the flame out + a smaller puff. While it lasts: HOT a
+      // steady exhaust flame + the trails longer + brighter · ON FIRE + backfire pops on a rhythm + the trail itself in flames · NUCLEAR +
+      // THE BURST pulsing on the car + a hot glow round it. A ghost's car is never in the record: only YOUR streak burns
+```
+
+### before `if (lvl >= 2 && now >= F[27]) {`
+
+```js
+        // ON FIRE: the pops on a rhythm (never over a burst's own pops) — P5B (the owner: "the constant rhythm pops are annoying"): LOOK ONLY —
+        // the event says `beat`, the sound skips it (sfx.js): a backfire is HEARD only at its usual moments, as before the streak
+```
+
+### before `const nc = r === 0 ? neon.a : neon.b, soot = !night && I[22] >= 2, g = night ? 0.2 : soot `
+
+```js
+              // (FIX B — S2: by DAY the smoke wears its side's colour — a pastel of the pair, never grey on the grey deck; ON FIRE + NUCLEAR
+```
+
+### before `if (run === 1) {`
+
+```js
+      // ---- 7A — THE JUMP: the launch (sparks off the ramp's lip + the event) · the touchdown (a spark burst under the car, a dust ring, the event)
+```
+
+### before `if (run === 1) {`
+
+```js
+      // ---- 7B — THE COP CHASE: he lights up (the event — the whoop + the siren are the sound's) · ESCAPED at the bridge (the event)
+```
+
+### before `if (d[DR.ces] > I[27]) { I[27] = d[DR.ces] | 0; EV.escape.wreck = d[DR.cwn] > I[28]; if (E`
+
+```js
+        // (v12 — THE SHAKE: an escape by THE WRECK says so — the siren cuts at his hit, never a fade behind you)
+```
+
+### before `if (run === 1 && d[DR.nm] > I[20]) {`
+
+```js
+      // ---- P4C — THE NEAR MISS (the engine's own: a car passed with a hand's width of air): a few sparks off that side + the event
+```
+
+### before `if (run === 1 && F[22] > 0 && !I[13] && d[DR.idx] >= F[22]) { I[13] = 1; F[8] = now; EV.be`
+
+```js
+      // ---- YOUR BEST: the gold line is passed — the road ahead flashes gold
+```
+
+### before `if (car) for (let i = 0; i < 12; i++) { exhaustFlame(1 + (i % 3)); flameTrail(2 + (i & 1))`
+
+```js
+        // (P4D — HOT STREAK's every emitter, warm behind the opening: nothing of a level's fire is a first run in the drive)
+```
+
+### before `heroBurst(d, age = 0.05) {`
+
+```js
+    /**
+     * P5 — THE SHARE CARD's BURST (the owner: "the hero car gets THE BURST — its exhaust flames"): the posed car `d` (the replayed moment
+     * view.shot draws) gets THE BIG BANG's backfire + the exhaust flame + NUCLEAR's tail burst — the game's own flame look, its own
+     * emitters — born `age` s ago (the frame catches them flaring), the car held still (no throw of its own: the picture is frozen). For the
+     * card ALONE: → a restore() the shot calls after its one render (the pool, the dice + the clocks put back as they were; the whole pool
+     * re-sent once — at the END only, never in a run). null = no sprites (`?fx=0` · THE FIRE off · no car yet).
+     */
+```
+
+### before `function exhaustFlame(lvl) {`
+
+```js
+  /** P4D — HOT's STEADY FLAME: one short tongue at each exhaust, riding with the car (its throw = the car's own) — a flame that never goes out
+   *  while the streak lasts (by day the fire covers: a real fire's orange; by night the warm colour of the pair, + its glow twin) */
+```
+
+### before `const s = lvl >= 3 ? 2.1 : lvl >= 2 ? 1.85 : 1.6, tz = car.tail[0][2] + PZ + 0.25, bx = -P`
+
+```js
+    // (refine 1: P4D's first look was a pair of thin tongues — too small at 390 by day; now bigger + a white-hot core at each pipe)
+```
+
+### before `function flameTrail(lvl) {`
+
+```js
+  /** P4D — ON FIRE's FLAME TRAIL: flame left on the road behind each tail lamp (it stays where it was born, rises a little, cools) */
+```
+
+### before `function nukeGlow() {`
+
+```js
+  /** P4D — NUCLEAR's HOT GLOW: a big soft pool of light on the deck round the car, riding with it (short-lived, laid ~22 a second: a steady glow) — less by day */
+```
+
+### before `function nukeBurst() {`
+
+```js
+  /** P4D — NUCLEAR's BURST: a fire burst pulsing at the car's tail (every STREAK_FX.burst s) — light, never paint */
+```
+
+### before `function streakReach(lvl) {`
+
+```js
+  /** P4D — a level REACHED: its pop (HOT a pop · ON FIRE a big pop + a ring · NUCLEAR THE BIG BANG + two wide rings + a kick) */
+```
+
+### at the end of `if (lvl >= 3) { ring(P[0], 0.06, P[1], 2, 18, 0.6, GOLD, 0.8, 0.06); ring(P[0], 0.06, P[1]`
+
+```js
+// (THE BIG BANG kicks the camera its own 0.2: the shake stays tiny)
+```
+
+### before `function coolPuff(snuff) {`
+
+```js
+  /** P4D — a level LOST: a cool-down puff of smoke off each exhaust (SNUFFED by a scrape: smaller, quicker — the flame simply goes out) */
+```
+
+### before `function nearSparks(x, z, ch, sh, side, spd) {`
+
+```js
+  /** P4C — THE NEAR MISS's sparks: a short fan off the side of your car the passed car was on (x, z three's; ch / sh the car's heading) */
+```
+
+### before `function lipSparks() {`
+
+```js
+  /** P4C — HIT A CAR's impact: where your car met the other (x, z three's) — a white-hot burst, sparks both ways, a few shards + smoke */
+  /** 7A — the launch: a spray of sparks off the ramp's lip under the tail, thrown back + down */
+```
+
+### before `function landBurst(night) {`
+
+```js
+  /** 7A — the touchdown: sparks out from under the car, low + fast, + a dust ring on the deck (by night in the pair's colour) */
+```
+
+### before `function gapDust() {`
+
+```js
+  /** 7A — MISSED THE JUMP: a puff of concrete dust where the car went over the broken edge (no barrier, no fire) */
+```
+
+### before `function wreckBurst(x, z, vx, vz, side) {`
+
+```js
+  /** v12 — THE WRECK's burst behind you: carBurst's flash, sparks + shards — moving with him — then a short fireball + a smoke puff */
+```
+
+### before `blankE(); E[0] = x; E[1] = 1.2; E[2] = z; E[3] = vx * 0.85; E[5] = vz * 0.85; E[6] = 0.3; `
+
+```js
+    // the hit flash: a big white-hot burst (day: white-gold) — readable at the screen's bottom edge on a phone
+```
+
+### before `for (let k = 0; k < 9; k++) {`
+
+```js
+    // the fireball: hot tongues rolling up + back (night: orange-pink neon · day: gold → orange)
+```
+
+### at the end of `E[3] = vx * 0.85 + (rnd() - 0.5) * 5; E[4] = 2.5 + rnd() * 4; E[5] = vz * 0.85 + (rnd() - `
+
+```js
+// (they ride his momentum: near him, at the screen's foot)
+```
+
+### before `for (let k = 0; k < 5; k++) {`
+
+```js
+    // the smoke puff: dark by night (it reads on the neon), grey by day
+```
+
+### before `function crashBurst(side, roadH) {`
+
+```js
+  /** THE CRASH's burst: where the car meets the barrier — sparks, shards, a fire burst; the tube breaks there */
+```
