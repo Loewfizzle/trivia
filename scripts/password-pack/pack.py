@@ -96,7 +96,9 @@ def life():
         im.paste(t.resize(KOI, Image.LANCZOS), (i * (KOI[0] + 3), 0)); koi.append([i * (KOI[0] + 3), 0, *KOI])
         s = Image.new('L', k.size, 0); s.paste(a.resize((264, 640), Image.LANCZOS), (18, 30)); s = s.filter(ImageFilter.GaussianBlur(18)).resize(SHADE, Image.LANCZOS)
         d = Image.new('RGBA', SHADE, (5, 42, 51, 0)); d.putalpha(s); im.paste(d, (x2, i * (SHADE[1] + 8))); shade.append([x2, i * (SHADE[1] + 8), *SHADE])
-    for i in range(3): im.paste(day_pic(f'leaf-{i + 1}', 'RGBA').resize((LEAF, LEAF), Image.LANCZOS), (x1, i * (LEAF + 8))); leaf.append([x1, i * (LEAF + 8), LEAF, LEAF])
+    def warm(p):   # (GROUP 6: the leaves' crimson read pink beside the painted maple: the picture's own warm red)
+        r, g, b, a = p.split(); return Image.merge('RGBA', [r.point(lambda v: v * .97), Image.blend(g, r, .17), b.point(lambda v: v * .5), a])
+    for i in range(3): im.paste(warm(day_pic(f'leaf-{i + 1}', 'RGBA').resize((LEAF, LEAF), Image.LANCZOS)), (x1, i * (LEAF + 8))); leaf.append([x1, i * (LEAF + 8), LEAF, LEAF])
     im.save(os.path.join(OUT, 'life.webp'), 'WEBP', quality=86, method=6, exact=True)
     return {'src': 'life.webp', 'koi': koi, 'shade': shade, 'leaf': leaf}
 def heads():

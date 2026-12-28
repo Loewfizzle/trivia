@@ -68,7 +68,7 @@ const geo = t => t.p.evaluate(async () => {
     plate: { t: f.botOff + PLATE.y * k, b: f.botOff + (PLATE.y + PLATE.h) * k, l: f.ox + PLATE.x * k, r: f.ox + (PLATE.x + PLATE.w) * k },
     tiles: { l: Math.min(...tiles.map(x => x.l)), r: Math.max(...tiles.map(x => x.r)), t: Math.min(...tiles.map(x => x.t)), b: Math.max(...tiles.map(x => x.b)), w: Math.min(...tiles.map(x => x.w)), h: Math.min(...tiles.map(x => x.h)) },
     keys: { l: Math.min(...cells.map(x => x.l)), r: Math.max(...cells.map(x => x.r)), t: Math.min(...cells.map(x => x.t)), b: Math.max(...cells.map(x => x.b)), faceH: Math.min(...faces.map(x => x.h)), faceW: Math.min(...letterFaces.map(x => x.w)), cellW: Math.min(...cells.map(x => x.w)), cellH: Math.min(...cells.map(x => x.h)) },
-    tag: R(q('.pw-tagbox')), menu: R(q('.dy-back')), music: R(q('.music-btn')),
+    trayBox: R(q('.pw-tray')), tag: R(q('.pw-tagbox')), menu: R(q('.dy-back')), music: R(q('.music-btn')),
     framed: q('.pw-scene').classList.contains('is-framed'), blurOn: !!q('.pw-pic.is-on .pw-pic-blur') && getComputedStyle(q('.pw-pic.is-on .pw-pic-blur')).display !== 'none',
     overflowX: document.documentElement.scrollWidth > innerWidth + 1,
   };
@@ -91,8 +91,8 @@ if (!ONLY || ONLY === 'fit') {
     ok(inside(g.panel, 0, g.vh) && g.panel.l >= -0.5 && g.panel.r <= g.vw + 0.5 && inside(g.plate, 0, g.vh - g.safeB) && g.plate.l >= -0.5 && g.plate.r <= g.vw + 0.5,
       `${name}: never a crop — the panel ${g.panel.t.toFixed(0)}–${g.panel.b.toFixed(0)}, the plate ${g.plate.t.toFixed(0)}–${g.plate.b.toFixed(0)} ≤ ${(g.vh - g.safeB).toFixed(0)}, both inside the sides`);
     ok(g.plaque.t >= g.safeT - 0.5, `${name}: the name plate under the status bar (${g.plaque.t.toFixed(1)} ≥ ${g.safeT})`);
-    ok(g.tiles.l >= g.panel.l - 0.5 && g.tiles.r <= g.panel.r + 0.5 && g.tiles.t >= g.panel.t - 0.5 && g.tiles.b <= g.panel.b + 0.5 && g.keys.l >= g.plate.l - 0.5 && g.keys.r <= g.plate.r + 0.5 && g.keys.t >= g.plate.t - 0.5 && g.keys.b <= g.plate.b + 0.5,
-      `${name}: the tiles in the painted panel, every key on the painted plate`);
+    ok(g.tiles.l >= g.panel.l - 0.5 && g.tiles.r <= g.panel.r + 0.5 && g.tiles.t >= g.panel.t - 0.5 && g.tiles.b <= g.panel.b + 0.5 && (look === 'day' ? g.keys.l >= g.trayBox.l - 0.5 && g.keys.r <= g.trayBox.r + 0.5 : g.keys.l >= g.plate.l - 0.5 && g.keys.r <= g.plate.r + 0.5) && g.keys.t >= g.plate.t - 0.5 && g.keys.b <= g.plate.b + 0.5,
+      `${name}: the tiles in the painted panel, every key on the ${look === 'day' ? 'tray, from side to side (run B: the wider keys)' : 'painted plate'}`);
     ok(g.tag.t >= g.panel.foot + 1 && g.tag.b <= g.plate.t - 1, `${name}: THE DOOR TAG in the door between the panel (${g.panel.foot.toFixed(0)}) and the plate (${g.plate.t.toFixed(0)}): ${g.tag.t.toFixed(0)}–${g.tag.b.toFixed(0)}`);
     if (id === SHORT_EXCEPTION) ok(g.plate.b >= g.vh - g.safeB - 4 && g.plaque.t <= g.safeT + 8, `${name}: the tightest — the composition fills the height (tile ${g.tiles.w.toFixed(1)} pt wide, key ${g.keys.faceH.toFixed(1)} pt tall — under 34 / 40: OPEN FOR BEN)`);
     else ok(g.tiles.w >= 34 - 0.05 && g.keys.faceH >= 40 - 0.05, `${name}: a tile ${g.tiles.w.toFixed(1)} × ${g.tiles.h.toFixed(1)} pt (≥ 34 wide), a key ${g.keys.faceW.toFixed(1)} × ${g.keys.faceH.toFixed(1)} pt (≥ 40 tall; its tap cell ${g.keys.cellW.toFixed(1)} × ${g.keys.cellH.toFixed(1)})`);
