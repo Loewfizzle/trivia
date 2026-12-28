@@ -8,7 +8,9 @@ export const MINI = Object.freeze([
 ].map(Object.freeze));
 /** the gold (P4H, much brighter): in the shade · lit · a glint. A bright band + a darker one run along every round piece (BAND): polished metal */
 export const GOLD = Object.freeze([[0, 0xb86800], [0.16, 0xe89a00], [0.32, 0xffb900], [0.5, 0xffcf12], [0.68, 0xffe04a], [0.8, 0xffee90], [0.88, 0xffffff]]); const EDGE = '#241000', DARK = 0.7;
-const hump = (d, m) => Math.exp(-(((d - m) / 0.13) ** 2)); /** how much light a face gets that looks `d` (−1 … 1) at the lamp */ export const lightOf = d => 0.3 + 0.62 * d + 0.16 * (hump(d, 0.62) - 0.6 * hump(d, 0.18));
+const hump = (d, m) => Math.exp(-(((d - m) / 0.13) ** 2));
+/** how much light a face gets that looks `d` (−1 … 1) at the lamp */
+export const lightOf = d => 0.3 + 0.62 * d + 0.16 * (hump(d, 0.62) - 0.6 * hump(d, 0.18));
 function tint(t) { let i = 1; while (i < GOLD.length - 1 && GOLD[i][0] < t) i++; const [a, A] = GOLD[i - 1], [b, B] = GOLD[i], k = Math.max(0, Math.min(1, (t - a) / (b - a))), m = s => Math.round((A >> s & 255) + ((B >> s & 255) - (A >> s & 255)) * k); return `rgb(${m(16)},${m(8)},${m(0)})`; }
 const TURN = 0.5, DIP = 0.42, L = [-0.42, 0.74, 0.52];
 /** a point of the gun → [right, up, towards you]: its muzzle turned a little to you, seen from a little above */
