@@ -41,6 +41,7 @@ corners, decent 28 → 32. The two gems closest to each other on 400 roads: 154.
 - The lab's jump + chase checks still asked for rule sets v11 / v12.
 
 ## THE TESTS
+- Unit: 4,894 / 4,894 on the code with BOT BLITZ P4H in it; the new tests also on ONE core, 36 / 36. Smoke 48 / 48 · `e2e-sideways-nogl.mjs` green · `e2e-sideways-rematch.mjs` 26 / 26.
 - /api on the emulators: `daily-sideways.test.mjs` 11 / 11 (one new: the day v15 begins) · `server.test.mjs` SIDEWAYS 4 / 4 (a v15 run ranks on the same board).
 - Browser: `e2e-sideways.mjs` 34 / 34 · `e2e-sideways-daily.mjs` all OK · `e2e-sideways-match.mjs` 138 / 138 (part D, two tabs: 11; the code before fails 2 of them) ·
   `sideways-weather.mjs` 243 / 243 at 390 · `sideways-cards.mjs` (every group) · `sideways-v13.mjs` 132 / 132 · `sideways-lab.mjs` jumps 33, chase 32.
@@ -50,4 +51,8 @@ corners, decent 28 → 32. The two gems closest to each other on 400 roads: 154.
   under v15 and crashed first: the road is picked by the engine now) · the lab's rule-set numbers.
 
 ## THE PUSH
-@@PUSH@@
+ONE push, its top commit tagged for the ci run. No rules change (RE-PUBLISH: NO).
+
+## OPEN FOR BEN
+- THE WEATHER's SO CLOSE line can almost never show for the fog, the snow and the storm: it needs a best below that corner AND a run 1 – 3 corners before it, and such a run
+  is a new best, or 1 – 3 short of the best, whose own line comes first. It shows for the tunnel. Built as written; to see it more often it would have to win over "from your best".
