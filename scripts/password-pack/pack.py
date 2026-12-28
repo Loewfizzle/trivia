@@ -87,12 +87,12 @@ def day_pic(n, mode='RGB'):
 
 KOI, SHADE, LEAF = (150, 350), (60, 140), 96
 def life():
-    """the koi (150 x 350, head up, under the water's tint: how-i-tried-it.html's own numbers), the three leaves (96 px), the koi's shadows (filled dark + blurred once, here)"""
+    """the koi (150 x 350, head up, under the water's tint: .10 since Dec 28: at .26 their white bodies were gone over the bright water), the three leaves (96 px), the koi's shadows (filled dark + blurred once, here)"""
     x1, x2 = 2 * KOI[0] + 6, 2 * KOI[0] + LEAF + 12
     im = Image.new('RGBA', (x2 + SHADE[0], KOI[1]), (0, 0, 0, 0)); koi, shade, leaf = [], [], []
     for i in (0, 1):
         k = day_pic(f'koi-{i + 1}', 'RGBA'); a = k.getchannel('A')
-        t = Image.composite(Image.blend(k.convert('RGB'), Image.new('RGB', k.size, (20, 90, 100)), .26), Image.new('RGB', k.size, (20, 90, 100)), a.point(lambda v: 255 if v else 0)); t.putalpha(a)
+        t = Image.composite(Image.blend(k.convert('RGB'), Image.new('RGB', k.size, (20, 90, 100)), .10), Image.new('RGB', k.size, (20, 90, 100)), a.point(lambda v: 255 if v else 0)); t.putalpha(a)
         im.paste(t.resize(KOI, Image.LANCZOS), (i * (KOI[0] + 3), 0)); koi.append([i * (KOI[0] + 3), 0, *KOI])
         s = Image.new('L', k.size, 0); s.paste(a.resize((264, 640), Image.LANCZOS), (18, 30)); s = s.filter(ImageFilter.GaussianBlur(18)).resize(SHADE, Image.LANCZOS)
         d = Image.new('RGBA', SHADE, (5, 42, 51, 0)); d.putalpha(s); im.paste(d, (x2, i * (SHADE[1] + 8))); shade.append([x2, i * (SHADE[1] + 8), *SHADE])

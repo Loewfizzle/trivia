@@ -13,7 +13,7 @@ import { dayScene, trayOf, COMP_W } from './fit.js';
 import { drawKoi, sOf, lengthOf, TRACK } from './koi.js';
 
 const W0 = 402, MID = 584.5, POND = Object.freeze({ y: 500, h: 160 });            // (koi.js's own page: 402 wide, the tag's middle, the pond's window)
-export const KOI = Object.freeze({ len: Object.freeze([74, 66]), alpha: 0.88, density: 2, frame: 31, idle: 120, slow: 6, wake: 1.6 });
+export const KOI = Object.freeze({ len: Object.freeze([74, 66]), alpha: 1, density: 2, frame: 31, idle: 120, slow: 6, wake: 1.6 });
 export const RING = Object.freeze({ ms: 1600, from: 10, to: 44, line: 1.25, alpha: 0.35, flat: 0.36 });
 export const LEAF = Object.freeze({ size: 20, garden: Object.freeze([20, 35]), shrine: Object.freeze([35, 60]), first: 15, fall: Object.freeze([6, 7]) });
 const WATER = 1880;   // (picture px: a tray's line over this shows no water to swim in)

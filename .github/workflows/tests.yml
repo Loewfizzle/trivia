@@ -335,6 +335,8 @@ jobs:
             export E2E_BASE=http://localhost:5176
             suite node e2e-ccsolo.mjs "$CHROME" ./shots-ccsolo
             suite node e2e-coastclear.mjs "$CHROME" ./shots-coastclear
+            # (THE PASSWORD, Dec 28: a start answered late + the stylesheet of the letters held back, on the preview)
+            suite node password-late.mjs "$CHROME" --par 2
             echo "===== THE PHONE SUITES: $all"
             exit $red
           '
