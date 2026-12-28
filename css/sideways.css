@@ -46,7 +46,8 @@
   .sw-final .final > .sheet-kicker.sw-kick .sw-ec-mode { margin-top: -2px; font-size: 11px; }
   .sw-fin { gap: 2px; padding-top: 0; }
   .sw-fin .sw-ec-cause { font-size: 16px; }
-  .sw-fin .sw-ec-n { font-size: 50px; }
+  .sw-fin .sw-ec-n { font-size: 50px; line-height: 0.86; }
+  .sw-fin .sw-ec-reach { margin: 6px 0 3px; }   /* (U2: 8 px of air over + under the SO CLOSE line — taken from the number's line: the card no taller) */
   .sw-fin .sw-ec-stats { display: flex; gap: 0.9em; justify-content: center; }
   .sw-final .final { gap: 10px; }
   .sw-fin .sw-ec-stats:has(.is-long) { flex-direction: column; align-items: center; gap: 1px; }   /* (U1: … · YOUR LONGEST is too long to share it) */
@@ -66,6 +67,10 @@
 .sw-ec-n[data-dg='4'], .sw-ec-n[data-dg='5'] { font-size: 72px; }
 .sw-ec-cap { margin-top: -2px; font-family: var(--font-display); font-weight: 700; font-size: 14px; line-height: 1.1; letter-spacing: 0.36em; padding-left: 0.36em; color: #d9c8ff; }
 .sw-ec-stats { display: contents; }
+/* U2 — SOLO: "12 PERFECTS · STREAK 14" on ONE line (it fits every phone; … · YOUR LONGEST never does: two lines) */
+.sw-ec .sw-ec-stats.is-one { display: flex; justify-content: center; gap: 0; white-space: nowrap; }
+.sw-ec-stats.is-one > * { margin-top: 0; } .sw-ec-stats.is-one .sw-ec-sk { padding-left: 0; }
+.sw-ec-stats.is-one .sw-ec-sk:not(:empty)::before { content: '·'; margin: 0 0.6em 0 0.4em; color: #ffc83c; }
 .sw-ec-pf { margin-top: 2px; font-family: var(--font-display); font-weight: 700; font-size: 13px; line-height: 1.2; letter-spacing: 0.2em; padding-left: 0.2em; color: #ffc83c; }
 /* P4D — HOT STREAK's line with the run's stats (hidden under 3): a warm orange */
 .sw-ec-sk { font-family: var(--font-display); font-weight: 700; font-size: 13px; line-height: 1.2; letter-spacing: 0.2em; padding-left: 0.2em; color: #ff9f4a; }

@@ -21,7 +21,7 @@ test('THE PLACE: the strip under the status bar, beside the music button (var(--
 
 test('THE FADE: 45 % (THE SCORE\'S DARK BLOB — was 30 %), down in 0.15 s, up in 0.3 s after a 0.25 s hold — the score block only (the flashes never fade)', () => {
   assert.match(hud, /export const FADE = Object\.freeze\(\{ lo: 0\.45, down: 0\.15, up: 0\.3, hold: 0\.25 \}\);/);
-  assert.match(hud, /sa: 17, n: 18 \}\);/, 'the HUD record\'s slot');
+  assert.match(hud, /sa: 17, low: 18, n: 19 \}\);/, 'the HUD record\'s slot');
   assert.match(hud, /const sa = H\[HUD\.sa\] > 0 \? H\[HUD\.sa\] : 1, blk = on && H\[HUD\.sa\] >= 0;[^\n]*\n    P\.numQ\.show\(blk, sa\);\n    showS\(P\.cap, blk, sa\);/);
   assert.match(hud, /P\.tallyQ\.show\(blk && pf > 0, sa\);/);
   assert.match(hud, /P\.skQ\.show\(blk && sk > 0, sa\);/);
@@ -31,6 +31,28 @@ test('THE FADE: 45 % (THE SCORE\'S DARK BLOB — was 30 %), down in 0.15 s, up i
   assert.match(stage, /const SA = new Float64Array\(\[1, 0, -1\]\);/, 'made once — nothing allocated a frame');
 });
 
+test('U2 — A JUMP AHEAD: PERFECT + the callouts + ESCAPED! under the car, until that flash is over; GEAR UP + the districts stay up', () => {
+  // (hudgl.js imports three.js: its own lines, run here)
+  const own = n => { const a = hud.search(new RegExp('^export (const|function) ' + n + '\\b', 'm')), fn = hud.startsWith('export function', a); return hud.slice(a + 7, fn ? hud.indexOf('\n}', a) + 2 : hud.indexOf(';', a) + 1); };
+  const { HUD, LOW, lowNow, PF_S } = new Function([...['HUD', 'PF_S', 'CALL_S', 'ESC_S', 'LOW', 'lowNow'].map(own), 'return { HUD, LOW, lowNow, PF_S };'].join('\n'))();
+  const D = new Float64Array([-1, -1]), H = new Float64Array(HUD.n), at = o => { H.fill(0); H[HUD.pfT] = H[HUD.skT] = H[HUD.escT] = -1; D[0] = D[1] = -1; for (const k in o) H[HUD[k]] = o[k]; return lowNow(H, D, 0, 1); };
+  assert.equal(at({ pfT: 0.2 }), false, 'no jump: its usual place'); assert.equal(at({ jA: 1 }), false, 'no flash: nothing to place');
+  for (const k of ['pfT', 'skT', 'escT']) assert.equal(at({ [k]: 0.2, jA: 0.5 }), true, k);
+  assert.equal(at({ pfT: PF_S, jA: 1 }), false, 'the flash is over');
+  assert.equal(at({ pfT: 0.5, low: 640 }), true, 'low stays low for its flash: never a hop back up');
+  for (const i of [0, 1]) { at({ pfT: 0.2 }); D[i] = 0; assert.equal(lowNow(H, D, 0, 1), true, i ? 'in the air' : 'on the ramp'); }
+  assert.deepEqual({ ...LOW }, { car: 0.64, under: 100 });
+  assert.match(stage, /HR\[HUD\.low\] = lowNow\(HR, D, DRAWN\.jr, DRAWN\.ju\) \? stageH \* LOW\.car \+ LOW\.under : 0;/);
+  for (const k of ['P.pf', 'P.esc', 'calls[i]']) assert.ok(hud.includes(`showS(${k}, true, f.o, reduced ? 1 : f.s, 0, lowY)`), k);
+  assert.ok(hud.includes('showS(P.gear, true, f.o, reduced ? 1 : f.s)'));
+  const w = hud.slice(hud.indexOf('function lowNow'), hud.indexOf('\n}', hud.indexOf('function lowNow'))); assert.doesNotMatch(w, /new |=>|\[\]/, 'nothing allocated');
+});
+test('U2 — THE JUMP ARROWS BY DAY: #FFF8EC with a #2A1838 edge, on the lane + the ramp (linear in the shader)', () => {
+  const lin = h => [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const got = n => view.match(new RegExp(n + ' = vec3\\(([^)]+)\\)'))[1].split(',').map(Number);
+  for (const [n, h] of [['DAY_CREAM', '#FFF8EC'], ['DAY_EDGE', '#2A1838']]) got(n).forEach((v, i) => assert.ok(Math.abs(v - lin(h)[i]) < 0.002, `${n} ${i}: ${v} · ${lin(h)[i]}`));
+  for (const s of ['RAMP_F', 'ARROW_F']) { const at = view.indexOf('const ' + s + ' = '), b = view.slice(at, view.indexOf('}`;', at)); assert.ok(b.includes('${DAY_INK}') && /DAY_CREAM/.test(b.slice(b.indexOf('} else {'))) && /DAY_EDGE/.test(b.slice(b.indexOf('} else {'))), s); }
+});
 test('THE COVER: the deck (lanes + shoulder) ahead, a slice at a time as a quad against the box, a car\'s height on it — after the picture\'s render, nothing allocated', () => {
   assert.match(view, /const LASTD = new Float64Array\(1\), COV = new Float64Array\(1\), COV_AHEAD = 230, COV_STEP = 4, COV_PAD = 4, COV_CAR_H = 3\.4;/);
   assert.match(view, /e = SM\[3\] \+ SHOULDER;   \/\/ \(the deck a car can be on/);

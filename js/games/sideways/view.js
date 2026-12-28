@@ -435,10 +435,11 @@ void main() { gl_FragColor = vec4(texture2D(tSign, vUv).rgb * uK * mix(vec3(1.0)
 }`;
 // ---- 7A — THE RAMP: a wedge in its lane (uv: x across 0 … 1, y up the ramp 0 … 1 · aTop 1 = its slope, 0 = its sides + lip). NIGHT: a dark plate
 // under NEON CHEVRONS in the stage's pair (they chase up the ramp), its edges + lip lit — its twin in the glow pass draws the light alone. DAY:
-// PAINTED STRIPES (the pair's pastel + cream), dark chevrons, a white lip; the sides plain concrete
+// the pair's pastel, cream chevrons with a dark edge (U2), a white lip; the sides plain concrete
 // (7B follow-up — the owner: the ramp's chevrons pointed BACKWARDS: their tip is now at the FRONT, pointing up the road the way traffic goes)
 const RAMP_V = `attribute float aTop; varying vec2 vUv; varying float vTop; void main() { vUv = uv; vTop = aTop; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const RAMP_F = `uniform vec3 uA; uniform vec3 uB; uniform vec3 uDa; uniform vec3 uDb; uniform float uNight; uniform float uGlow; uniform float uT; varying vec2 vUv; varying float vTop;
+const DAY_INK = 'const vec3 DAY_CREAM = vec3(1.0, 0.939, 0.838), DAY_EDGE = vec3(0.0232, 0.0091, 0.0395);';   // (U2: #FFF8EC · #2A1838, linear)
+const RAMP_F = `${DAY_INK} uniform vec3 uA; uniform vec3 uB; uniform vec3 uDa; uniform vec3 uDb; uniform float uNight; uniform float uGlow; uniform float uT; varying vec2 vUv; varying float vTop;
 void main() {
   float x = abs(vUv.x - 0.5) * 2.0, c = fract(vUv.y * 3.0 + x * 0.75 - uT * 1.2), chev = step(0.5, c) * step(c, 0.84) * vTop;
   float rim = max(step(0.9, x), step(0.93, vUv.y)) * vTop;
@@ -448,10 +449,10 @@ void main() {
     float on = max(chev, rim);
     col = uGlow > 0.5 ? neon * on * 1.5 : mix(vec3(0.04, 0.035, 0.07) * (0.5 + 0.5 * vTop), neon * 1.2, on);
   } else {
-    float st = step(0.5, fract((vUv.x * 0.8 + vUv.y * 1.4) * 3.0));
-    vec3 paint = mix(vec3(0.97, 0.95, 0.89), mix(uDa, uDb, 0.4) * 0.92, st);
-    col = mix(vec3(0.56, 0.54, 0.57), paint, vTop);
-    col = mix(col, vec3(0.09, 0.08, 0.11), chev * 0.92);
+    // (U2: the arrows' own cream + its 2 pt dark edge, on the pair's plain pastel)
+    col = mix(vec3(0.56, 0.54, 0.57), mix(uDa, uDb, 0.4) * 0.8, vTop);
+    col = mix(col, DAY_EDGE, step(0.42, c) * step(c, 0.92) * vTop);
+    col = mix(col, DAY_CREAM, chev);
     col = mix(col, vec3(1.0), rim * 0.85);
     col *= 1.0 - uGlow;
   }
@@ -460,9 +461,9 @@ void main() {
 }`;
 // ---- 7B — THE LANE CALL: chevron ARROWS painted flat on the deck in the ramp's lane (uv: x across 0 … 1, y up the road 0 … 1; aI the arrow's
 // number, 0 = the furthest from the ramp). NIGHT: neon in the stage's pair, a pulse running up the lane toward the ramp (still under reduced
-// motion) — its twin in the glow pass. DAY: BOLD PAINT — the pair's deep pastel with a dark rim. Outside the chevron: discarded
+// motion) — its twin in the glow pass. DAY: CREAM with a 2 pt dark edge (U2). Outside the chevron: discarded
 const ARROW_V = `attribute float aI; varying vec2 vUv; varying float vI; void main() { vUv = uv; vI = aI; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const ARROW_F = `uniform vec3 uA; uniform vec3 uB; uniform vec3 uDa; uniform vec3 uDb; uniform float uNight; uniform float uGlow; uniform float uT; varying vec2 vUv; varying float vI;
+const ARROW_F = `${DAY_INK} uniform vec3 uA; uniform vec3 uB; uniform vec3 uDa; uniform vec3 uDb; uniform float uNight; uniform float uGlow; uniform float uT; varying vec2 vUv; varying float vI;
 void main() {
   float x = abs(vUv.x - 0.5) * 2.0, c = vUv.y + x * 0.62;
   float outer = step(0.34, c) * step(c, 1.0) * step(x, 1.0), inner = step(0.44, c) * step(c, 0.9) * step(x, 0.9);
@@ -473,7 +474,7 @@ void main() {
     vec3 neon = mix(uA, uB, mod(vI, 2.0)) * k;
     col = uGlow > 0.5 ? neon * 1.6 * inner : mix(neon * 0.35, neon * 1.25, inner);
   } else {
-    col = mix(vec3(0.07, 0.06, 0.12), mix(uDa, uDb, 0.35) * 0.9, inner);
+    col = mix(DAY_EDGE, DAY_CREAM, step(0.46, c) * step(c, 0.88) * step(x, 0.86));
     col *= 1.0 - uGlow;
   }
   gl_FragColor = vec4(col, 1.0);

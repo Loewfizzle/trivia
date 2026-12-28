@@ -60,10 +60,10 @@ export const bestWords = (best, isNew) => { const v = whole(best); return !v ? '
 export function endCard({ header = '' } = {}) {
   const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n'), cap = h('div.sw-ec-cap', 'CORNERS'), pf = h('div.sw-ec-pf'), skL = h('div.sw-ec-sk'), bestL = h('div.sw-ec-best'), avgL = h('div.sw-ec-avg'), wouldL = h('div.sw-ec-would'), noteL = h('div.sw-ec-note'), hintL = h('div.sw-ec-hint');
   // THE DISTRICTS — BRAGGING: ONE line under the stats, "REACHED THE SNOW" (the furthest weather zone — the judge's own stage; none in CLEAR)
-  const reachL = h('div.sw-ec-reach'), cardsL = h('div.sw-ec-cards');
+  const reachL = h('div.sw-ec-reach'), cardsL = h('div.sw-ec-cards'), stats = h('div.sw-ec-stats', pf, skL);
   const hd = header ? h('div.sw-ec-hd', endLogo(header)) : null;
-  // (P5B: N PERFECTS + BEST STREAK in one box — two lines; one line side by side on the shortest screens: css .sw-ec-stats)
-  const el = h('div.sw-ec', hd, cause, n, cap, h('div.sw-ec-stats', pf, skL), reachL, cardsL, hintL, bestL, avgL, noteL, wouldL);
+  // (N PERFECTS + the streak in one box: SOLO = "12 PERFECTS · STREAK 14", ONE line (U2 — .is-one); with YOUR LONGEST, and a match: two — css .sw-ec-stats)
+  const el = h('div.sw-ec', hd, cause, n, cap, stats, reachL, cardsL, hintL, bestL, avgL, noteL, wouldL);
   // U1 — SO CLOSE takes the REACHED line's place (lines.js#closeLine) — never beside NEW BEST, never beside THE FIRST-PLAY HINT
   let far = '', near = '', isBest = false;
   const reach = () => { const c = isBest || hintL.textContent ? '' : near; reachL.textContent = c || far; reachL.classList.toggle('is-close', !!c); };
@@ -76,7 +76,7 @@ export function endCard({ header = '' } = {}) {
       n.textContent = String(c); n.setAttribute('aria-label', String(c)); n.dataset.dg = String(String(c).length);
       cap.textContent = c === 1 ? 'CORNER' : 'CORNERS';
       pf.textContent = perfectsLine(perfects);
-      skL.textContent = streakWords(streak, longest); skL.classList.toggle('is-long', !!longest);   // (P4D — hidden under 3)
+      skL.textContent = streakWords(streak, longest); skL.classList.toggle('is-long', !!longest); stats.classList.toggle('is-one', longest === false);   // (P4D — hidden under 3)
       far = reachedLine(reached); near = ''; reach();
     },
     /** U1 — SO CLOSE: its line · '' = the REACHED line */

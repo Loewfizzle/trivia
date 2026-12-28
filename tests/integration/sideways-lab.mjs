@@ -386,9 +386,10 @@ if (want('jumps')) {
         const K = s.R.car, J = s.view.jumpState(), c = J.call;
         let arrow = 0, ramp = 0;
         if (J.lip >= 0 && c.arrows > 0) { arrow = onScreen(c.at[0] + (c.pts[0] + c.pts[9]) / 2, c.at[2] + (c.pts[2] + c.pts[11]) / 2); ramp = onScreen(J.ramp[0], J.ramp[2]); }
+        if (s.view.laneCall[4] > 0.5) s.hudMoments[0] = s.D[7] - 0.2;   // (U2: a PERFECT flash held on while the call is up — where does it show?)
         s.view.screenOf(s.D[0], J.carY, -s.D[1], P); const cy = P[1] / innerHeight, cx = P[0] / innerWidth;
         const lc = s.view.laneCall;
-        out.push({ cx, t: K.t, idx: K.idx, jf: K.jf, jn: K.jn, jt: K.jt, st: K.st, y: J.carY, zoom: J.zoom, blob: J.blob, arrow, ramp, first: c.first, rampAt: c.rampAt, n: c.arrows, mark: lc[4], markX: lc[5] / innerWidth, sk: s.R.sk.n, skj: s.R.sk.jn, ju: s.D[31], cy, spd: K.spd });
+        out.push({ low: s.hudRec[18] / innerHeight, pfT: s.hudRec[2 + 1], cx, t: K.t, idx: K.idx, jf: K.jf, jn: K.jn, jt: K.jt, st: K.st, y: J.carY, zoom: J.zoom, blob: J.blob, arrow, ramp, first: c.first, rampAt: c.rampAt, n: c.arrows, mark: lc[4], markX: lc[5] / innerWidth, sk: s.R.sk.n, skj: s.R.sk.jn, ju: s.D[31], cy, spd: K.spd });
         if ((K.jn >= 1 && K.t > K.jl + 40) || K.st !== 0 || performance.now() - t0 > 30000) res(out); else requestAnimationFrame(f);
       };
       requestAnimationFrame(f);
@@ -402,6 +403,8 @@ if (want('jumps')) {
     ok(runup.length > 30 && zmax < 0.005, `NO JUMP CAMERA (${look}): the camera's zoom stays FLAT through the run-up (the most ${(zmax * 100).toFixed(2)} % over ${runup.length} frames — 7A's pull-back gone)`);
     const marked = rec.filter(r => r.mark > 0.5 && r.jt < 0);
     ok(marked.length > 20 && rec.filter(r => r.jf > 0).every(r => r.mark < 0.5), `THE LANE CALL (${look}): the JUMP marker at the screen's top edge — up for ${marked.length} frames before the lip, down in the air`);
+    const lows = marked.slice(2);
+    ok(lows.length > 20 && lows.every(r => r.low > r.cy + 0.08 && r.low * 844 < 844 - 130), `U2 (${look}): PERFECT with a jump ahead shows BEHIND the car — ${Math.min(...lows.map(r => (r.low - r.cy) * 844)).toFixed(0)} – ${Math.max(...lows.map(r => (r.low - r.cy) * 844)).toFixed(0)} px under it, clear of the thumb guide`);
     if (seen && marked.length) {
       const P = await t.p.evaluate(() => { const J = window.__sw.view.jumpState(), P = [0, 0, 0]; window.__sw.view.screenOf(J.call.lane[0], 0, J.call.lane[1], P); return P[0] / innerWidth; });
       ok(Number.isFinite(P), `THE LANE CALL (${look}): the marker sits over the ramp's lane (x ${(marked[marked.length - 1].markX * 100).toFixed(0)} % of the width)`);

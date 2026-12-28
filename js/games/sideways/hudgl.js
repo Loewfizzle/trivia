@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { bakeEl, glyphSet, nm } from '../kit/hudpaint.js';
 
 /** the per-frame record the stage fills (ONE Float64Array, for ever) */
-export const HUD = Object.freeze({ on: 0, num: 1, pf: 2, pfT: 3, gearT: 4, split: 5, clock: 6, sk: 7, skT: 8, skL: 9, jA: 10, jX: 11, cg: 12, escT: 13, clk: 14, dT: 15, dI: 16, sa: 17, n: 18 });   // (THE SCORE OUT OF THE WAY: sa the score block's alpha — FADE.lo … 1; 0 = 1)   // (THE DISTRICTS: dT the name's clock · dI which district, 1 … 4)   // (P4D: sk the STREAK shown (0 = none) · skT its callout's clock · skL the callout's level · 7B: jA jX THE LANE CALL's JUMP marker (alpha, x px) · cg THE CLOSING GLOW (0 none … 1 he is on you) · escT ESCAPED!'s clock · clk the page's clock, s)
+export const HUD = Object.freeze({ on: 0, num: 1, pf: 2, pfT: 3, gearT: 4, split: 5, clock: 6, sk: 7, skT: 8, skL: 9, jA: 10, jX: 11, cg: 12, escT: 13, clk: 14, dT: 15, dI: 16, sa: 17, low: 18, n: 19 });   // (THE SCORE OUT OF THE WAY: sa the score block's alpha — FADE.lo … 1; 0 = 1)   // (THE DISTRICTS: dT the name's clock · dI which district, 1 … 4)   // (P4D: sk the STREAK shown (0 = none) · skT its callout's clock · skL the callout's level · 7B: jA jX THE LANE CALL's JUMP marker (alpha, x px) · cg THE CLOSING GLOW (0 none … 1 he is on you) · escT ESCAPED!'s clock · clk the page's clock, s)
 /** a rival's slot in the rivals' record (8 numbers each): its tag's place + alpha, its edge marker (side −1 ahead · 1 behind · 0 none), the gap */
 export const RIV = Object.freeze({ x: 0, y: 1, a: 2, side: 3, mx: 4, gap: 5, n: 8 });
 export const RIVALS_MAX = 7;
@@ -15,6 +15,14 @@ export const GEAR_FRAMES = [{ at: 0, o: 0, s: 1.9 }, { at: 0.12, o: 1, s: 1 }, {
 /** P4D — HOT STREAK's callout (HOT · ON FIRE · NUCLEAR as each is REACHED): PERFECT's flash, number for number — under a second; it gives way
  *  to a GEAR UP's word (the same place: the two never show together) */
 export const CALL_S = PF_S;
+/** U2 — A JUMP AHEAD: PERFECT + the callouts + ESCAPED! show BEHIND the car — its lowest place on the screen (64 % down) + `under` px (H[low] = PERFECT's middle, px; 0 = the usual place) */
+export const LOW = Object.freeze({ car: 0.64, under: 100 });
+/** … is it low this frame? (records in, never a decimal handed over: nothing allocated) — a flash is on AND a jump is ahead (the JUMP marker up), under it (`jr`)
+ *  or flown (`ju` — the drawn record's fields); once low it stays low until its flash is over: never a hop back up over the road */
+export function lowNow(H, D, jr, ju) {
+  const p = H[HUD.pfT], s = H[HUD.skT], e = H[HUD.escT];
+  return ((p >= 0 && p < PF_S) || (s >= 0 && s < CALL_S) || (e >= 0 && e < ESC_S)) && (H[HUD.low] > 0 || H[HUD.jA] > 0.004 || D[jr] >= 0 || D[ju] >= 0);
+}
 /** 7B — ESCAPED! (the streak callout's style, a little longer) · THE JUMP marker's room from the corner buttons (px) */
 export const ESC_S = 1.25, JUMP_EDGE = 58;
 /** THE DISTRICTS — THE MOMENT: a district's NAME shows this long on its bridge (in GEAR UP's place, over every other flash) */
@@ -254,7 +262,8 @@ export function createHud({ renderer, src, reduced = false }) {
     showS(P.cap, blk, sa);
     // PERFECT: the flash (its keyframes; reduce motion: a plain fade) + the tally that stays
     const pfT = H[HUD.pfT];
-    if (on && pfT >= 0 && pfT < PF_S) { const f = keyframe(PF_FRAMES, pfT / PF_S); showS(P.pf, true, f.o, reduced ? 1 : f.s); } else showS(P.pf, false);
+    const lowY = H[HUD.low] > 0 ? H[HUD.low] - P.pf.cy : 0;
+    if (on && pfT >= 0 && pfT < PF_S) { const f = keyframe(PF_FRAMES, pfT / PF_S); showS(P.pf, true, f.o, reduced ? 1 : f.s, 0, lowY); } else showS(P.pf, false);
     const pf = H[HUD.pf] | 0;
     if (pf !== state.pf) { state.pf = pf; if (pf > 0) { let n = digits(pf, A2, 0); for (let i = 0; i < 8; i++) A2[n++] = P.sfx[i]; const W = spanOf(P.tallyC, A2, n); layCodes(P.tallyQ, P.tallyC, A2, n, P.tallyA.r - P.tallyC.ls - W, P.tallyA.base); } else P.tallyQ.done(0); }
     P.tallyQ.show(blk && pf > 0, sa);
@@ -272,10 +281,10 @@ export function createHud({ renderer, src, reduced = false }) {
     }
     // 7B — ESCAPED! (the cop gave up at the bridge): the callouts' place; it wins over a level's callout (the same moment: +3), GEAR UP's word wins over it
     const eT = H[HUD.escT], escOn = on && !gearOn && eT >= 0 && eT < ESC_S;
-    if (P.esc) { if (escOn) { const f = keyframe(PF_FRAMES, eT / ESC_S); showS(P.esc, true, f.o, reduced ? 1 : f.s); } else showS(P.esc, false); }
+    if (P.esc) { if (escOn) { const f = keyframe(PF_FRAMES, eT / ESC_S); showS(P.esc, true, f.o, reduced ? 1 : f.s, 0, lowY); } else showS(P.esc, false); }
     const cT = H[HUD.skT], cL = H[HUD.skL] | 0, calls = P.calls || NONE;
     for (let i = 0; i < calls.length; i++) {
-      if (on && !gearOn && !escOn && cL === i + 1 && cT >= 0 && cT < CALL_S) { const f = keyframe(PF_FRAMES, cT / CALL_S); showS(calls[i], true, f.o, reduced ? 1 : f.s); } else showS(calls[i], false);
+      if (on && !gearOn && !escOn && cL === i + 1 && cT >= 0 && cT < CALL_S) { const f = keyframe(PF_FRAMES, cT / CALL_S); showS(calls[i], true, f.o, reduced ? 1 : f.s, 0, lowY); } else showS(calls[i], false);
     }
     // 7B — THE LANE CALL: the JUMP marker over the ramp's lane (kept clear of the corner buttons)
     // (THE SCORE OUT OF THE WAY: over the ramp's lane still — but where it would meet the score's block it drops just under the block's foot)

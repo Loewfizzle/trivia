@@ -21,12 +21,12 @@ test('YOUR BEST, further: 4 to 10 short and within a tenth of it', () => {
   assert.equal(line({ corners: 120, best: 130 }), '10 CORNERS FROM YOUR BEST'); assert.equal(line({ corners: 119, best: 130 }), '');
 });
 test('A CARD you do not own: 6 or 7 gems, 1 cop — before the far best, after the near one; a phone that does not know skips it', () => {
-  assert.equal(line({ corners: 50, gems: 6 }), '2 GEMS FROM THE GOLD RUSH CARD'); assert.equal(line({ corners: 50, gems: 7 }), '1 GEM FROM THE GOLD RUSH CARD');
+  assert.equal(line({ corners: 50, gems: 6 }), '2 GEMS FROM GOLD RUSH'); assert.equal(line({ corners: 50, gems: 7 }), '1 GEM FROM GOLD RUSH');
   assert.equal(line({ corners: 50, gems: 5 }), ''); assert.equal(line({ corners: 50, gems: 8 }), '');
-  assert.equal(line({ corners: 50, wrecks: 1 }), '1 COP FROM THE SHAKEDOWN CARD'); assert.equal(line({ corners: 50, wrecks: 2 }), '');
-  assert.equal(line({ corners: 50, gems: 6, wrecks: 1, owns: id => id === 'card-goldrush' }), '1 COP FROM THE SHAKEDOWN CARD');
+  assert.equal(line({ corners: 50, wrecks: 1 }), '1 COP FROM SHAKEDOWN'); assert.equal(line({ corners: 50, wrecks: 2 }), '');
+  assert.equal(line({ corners: 50, gems: 6, wrecks: 1, owns: id => id === 'card-goldrush' }), '1 COP FROM SHAKEDOWN');
   for (const owns of [() => null, () => true]) assert.equal(closeLine({ corners: 50, gems: 7, wrecks: 1, owns }), '');
-  assert.equal(line({ corners: 34, best: 36, gems: 7 }), '2 CORNERS FROM YOUR BEST'); assert.equal(line({ corners: 120, best: 126, gems: 7 }), '1 GEM FROM THE GOLD RUSH CARD');
+  assert.equal(line({ corners: 34, best: 36, gems: 7 }), '2 CORNERS FROM YOUR BEST'); assert.equal(line({ corners: 120, best: 126, gems: 7 }), '1 GEM FROM GOLD RUSH');
 });
 test('THE NEXT WEATHER: 1 to 3 ROAD corners short (THE TUNNEL 1 to 10), only while your best is below its corner', () => {
   for (let z = 1; z < DISTRICTS.length; z++) {
@@ -37,6 +37,12 @@ test('THE NEXT WEATHER: 1 to 3 ROAD corners short (THE TUNNEL 1 to 10), only whi
   }
   assert.equal(line({ corners: 34, road: 31 }), '3 CORNERS FROM THE SNOW', 'the gems are not road');
   assert.equal(line({ corners: 160, road: 160 }), '', 'the last zone: nothing after it'); assert.equal(line({ corners: 15, road: -1 }), '', 'a run that began further on');
+});
+test('U2 — BOTH TRUE: YOUR BEST before the next weather, near and far', () => {
+  assert.equal(ZONE_CORNERS[2], 34); assert.equal(line({ corners: 31, road: 31 }), '3 CORNERS FROM THE SNOW');
+  assert.equal(line({ corners: 31, best: 33, road: 31 }), '2 CORNERS FROM YOUR BEST');
+  assert.equal(ZONE_CORNERS[4], 153); assert.equal(line({ corners: 146, road: 146 }), '7 CORNERS FROM THE TUNNEL');
+  assert.equal(line({ corners: 146, best: 152, road: 146 }), '6 CORNERS FROM YOUR BEST');
 });
 test('WHAT THIS PHONE OWNS = what the server has named to it: nothing known until the whole list came (the starter card is in it)', () => {
   const kept = JSON.stringify(withShow({ stats: { it: { 'card-goldrush': { at: 1 } }, ac: {} } }).show), part = JSON.stringify({ items: displayOf(['card-goldrush']) });

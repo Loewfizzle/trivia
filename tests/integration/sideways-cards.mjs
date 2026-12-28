@@ -168,12 +168,12 @@ if (want('wn')) {
 
 if (want('close')) {
   const P = 'tests/integration/swend-preview.html?', S = '&s=14&long=9';
-  const LINES = [['best2', 'c=34&g=3&best=36', '2 CORNERS FROM YOUR BEST'], ['best1', 'c=128&g=11&best=129', '1 CORNER FROM YOUR BEST'], ['gems2', 'c=52&gm=6&g=4&best=90&own=none', '2 GEMS FROM THE GOLD RUSH CARD'],
-    ['gem1', 'c=52&gm=7&g=4&best=90&own=none', '1 GEM FROM THE GOLD RUSH CARD'], ['cop', 'c=52&gm=1&wk=1&g=4&best=90&own=none', '1 COP FROM THE SHAKEDOWN CARD'], ['best10', 'c=120&g=11&best=130', '10 CORNERS FROM YOUR BEST'],
+  const LINES = [['best2', 'c=34&g=3&best=36', '2 CORNERS FROM YOUR BEST'], ['best1', 'c=128&g=11&best=129', '1 CORNER FROM YOUR BEST'], ['gems2', 'c=52&gm=6&g=4&best=90&own=none', '2 GEMS FROM GOLD RUSH'],
+    ['gem1', 'c=52&gm=7&g=4&best=90&own=none', '1 GEM FROM GOLD RUSH'], ['cop', 'c=52&gm=1&wk=1&g=4&best=90&own=none', '1 COP FROM SHAKEDOWN'], ['best10', 'c=120&g=11&best=130', '10 CORNERS FROM YOUR BEST'],
     ['fog', 'c=15&gm=2&g=1&best=15', '3 CORNERS FROM THE FOG'], ['snow', 'c=33&gm=2&g=3&best=33', '3 CORNERS FROM THE SNOW'], ['storm', 'c=63&g=6&best=63', '1 CORNER FROM THE STORM'], ['tunnel', 'c=147&gm=4&g=13&best=147', '10 CORNERS FROM THE TUNNEL']];
   const NONE = [['newbest', 'c=34&gm=2&g=3&best=33&nb=1', 'REACHED THE NEON FOG'], ['refused', 'c=34&g=3&best=36&rjw=thumb', 'REACHED THE NEON FOG'], ['hint', 'c=9&g=0&best=11&e=200', ''], ['match', 'c=34&g=3&best=36&mode=match', 'REACHED THE NEON FOG'], ['owned', 'c=52&gm=7&g=4&best=90&own=card-goldrush', 'REACHED THE SNOW'], ['unknown', 'c=52&gm=7&g=4&best=90', 'REACHED THE SNOW'], ['corrected', 'c=34&g=3&best=36&srv=80', 'REACHED THE NEON FOG']];
-  const read = t => t.p.evaluate(() => { const q = s => document.querySelector(s), l = q('.sw-ec-reach'), r = l.getBoundingClientRect(), e = q('.sw-fin .sw-ec'), f = q('.sw-final .final'), bar = q('.sw-final .final-bar').getBoundingClientRect(), k = q('.sw-ec-sk'), kr = k.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(l); const gr = g.getBoundingClientRect(), cs = getComputedStyle(l);
-    return { t: l.textContent, sk: k.textContent, skIn: kr.left >= 0 && kr.right <= innerWidth && k.scrollWidth <= k.clientWidth + 1, close: l.classList.contains('is-close'), lines: g.getClientRects().length, l: Math.round(gr.left), r: Math.round(innerWidth - gr.right), h: Math.round(e.getBoundingClientRect().height * 10) / 10, fs: cs.fontSize, fw: cs.fontWeight, col: cs.color, over: f.scrollHeight - f.clientHeight, bar: bar.bottom <= innerHeight, lh: r.height }; });
+  const read = t => t.p.evaluate(() => { const q = s => document.querySelector(s), l = q('.sw-ec-reach'), r = l.getBoundingClientRect(), e = q('.sw-fin .sw-ec'), f = q('.sw-final .final'), bar = q('.sw-final .final-bar').getBoundingClientRect(), k = q('.sw-ec-sk'), kr = k.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(l); const gr = g.getBoundingClientRect(), cs = getComputedStyle(l), rt = e => { const q = document.createRange(); q.selectNodeContents(e); return q.getBoundingClientRect(); }, pf = rt(q('.sw-ec-pf')), sr = rt(k), be = rt(q('.sw-ec-best'));
+    return { airUp: gr.top - Math.max(pf.bottom, k.textContent ? sr.bottom : 0), airDn: be.top - gr.bottom, one: Math.abs(pf.top - sr.top) < 2, sL: Math.min(pf.left, sr.left), sR: innerWidth - Math.max(pf.right, sr.right), dot: getComputedStyle(k, '::before').content, t: l.textContent, sk: k.textContent, skIn: kr.left >= 0 && kr.right <= innerWidth && k.scrollWidth <= k.clientWidth + 1, close: l.classList.contains('is-close'), lines: g.getClientRects().length, l: Math.round(gr.left), r: Math.round(innerWidth - gr.right), h: Math.round(e.getBoundingClientRect().height * 10) / 10, fs: cs.fontSize, fw: cs.fontWeight, col: cs.color, over: f.scrollHeight - f.clientHeight, bar: bar.bottom <= innerHeight, lh: r.height }; });
   for (const [w, h] of [[390, 844], [375, 667]]) {
     const at = async (n, q, look) => { const t = await open(`${P}${q}${S}&look=${look}`, { w, h, dpr: 3 }); await waitFor(t.p, "document.body.dataset.ready === '1'", 30000); const c = await read(t); await snap(t, `close-${w}-${n}-${look}`); return [t, c]; };
     const [t0, base] = await at('reached', 'c=34&g=3&best=90', 'night'); await t0.close();
@@ -182,8 +182,16 @@ if (want('close')) {
       const look = LINES.findIndex(x => x[0] === n) % 2 ? 'day' : 'night', [t, c] = await at(n, q, look);
       ok(c.t === say && c.close && c.lines === 1 && c.l >= 8 && c.r >= 8, `CLOSE ${w} ${look}: "${c.t}" — one line, ${c.l} / ${c.r} px of air`);
       ok(c.h <= base.h + 0.6 && c.bar && c.over <= base.over, `CLOSE ${w} ${n}: the card no taller (${c.h} · REACHED's ${base.h}), the bar on the screen`);
+      ok(c.airUp >= 8 && c.airDn >= 8, `CLOSE ${w} ${n}: ${c.airUp.toFixed(1)} px of air over it, ${c.airDn.toFixed(1)} under`);
       ok(c.fs === (w <= 375 ? '14px' : '15px') && c.fw === '900' && c.col === 'rgb(255, 255, 255)', `CLOSE ${w} ${n}: ${c.fs} · ${c.fw} · ${c.col}`);
       noErrors(t, `CLOSE ${w} ${n}`); await t.close();
+    }
+    // U2 — "12 PERFECTS · STREAK 14" on one line (not the longest); with YOUR LONGEST two, as before
+    ok(!base.one, `CLOSE ${w}: … · YOUR LONGEST keeps its own line`);
+    for (const [n, q] of [['one', 'c=52&gm=6&g=4&best=90&own=none'], ['one-wide', 'c=128&g=11&best=130']]) {
+      const [t, c] = await at(n, `${q}&s=${n === 'one' ? 14 : 114}&long=200&x=`, 'night');
+      ok(c.one && /·/.test(c.dot) && c.sL >= 12 && c.sR >= 12 && c.airUp >= 8 && c.airDn >= 8, `CLOSE ${w} ${n}: PERFECTS · ${c.sk} on ONE line (${c.sL.toFixed(0)} / ${c.sR.toFixed(0)} px at its sides), ${c.airUp.toFixed(1)} + ${c.airDn.toFixed(1)} px of air`);
+      ok(c.h <= (w === 375 ? 148.3 : 219.5) && c.bar, `CLOSE ${w} ${n}: the card no taller than before U2 (${c.h})`); await t.close();
     }
     if (w === 390) for (const [n, q, say] of NONE) { const [t, c] = await at(n, q, 'night'); ok(c.t === say && !c.close, `CLOSE: ${n} — never (the line: "${c.t}")`); if (n === 'match') ok(c.sk === 'BEST STREAK 14', `a match's streak as it was: "${c.sk}"`); await t.close(); }
   }

@@ -44,8 +44,8 @@ export function closeLine({ corners = 0, best = 0, gems = 0, wrecks = 0, road = 
   const c = cleanBest(corners), b = cleanBest(best), short = b - c;
   if (b >= CLOSE.from && short >= 1 && short <= CLOSE.near) return `${some(short, 'CORNER')} FROM YOUR BEST`;
   const g = FEATS.goldrush - gems, k = FEATS.shakedown - wrecks;
-  if (g >= 1 && g <= 2 && owns('card-goldrush') === false) return `${some(g, 'GEM')} FROM THE GOLD RUSH CARD`;
-  if (k === 1 && owns('card-shakedown') === false) return '1 COP FROM THE SHAKEDOWN CARD';
+  if (g >= 1 && g <= 2 && owns('card-goldrush') === false) return `${some(g, 'GEM')} FROM GOLD RUSH`;
+  if (k === 1 && owns('card-shakedown') === false) return '1 COP FROM SHAKEDOWN';
   if (short > CLOSE.near && short <= CLOSE.far && short * 10 <= b) return `${some(short, 'CORNER')} FROM YOUR BEST`;
   if (road >= 0) {
     const z = zoneOfCorners(road), at = ZONE_CORNERS[z + 1], left = at - road;

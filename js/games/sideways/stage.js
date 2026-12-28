@@ -40,7 +40,7 @@ import { playOf } from './runlink.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { currentLook, resolveLook, sunUpNow, LOOK_EVENT } from '../kit/look.js';
 import { createTiers } from '../kit/tiers.js';
-import { createHud, HUD, RIV, RIVALS_MAX, FADE } from './hudgl.js';
+import { createHud, HUD, RIV, RIVALS_MAX, FADE, LOW, lowNow } from './hudgl.js';
 import { createDriveMusic, musicSet } from './drive-music.js';
 
 const TICK_MS = 1000 / TICK_HZ, RAD_A = Math.PI * 2 / A16;
@@ -727,6 +727,8 @@ export function createStage(root, o = {}) {
     // 7B — THE LANE CALL's JUMP marker (the view's own record: alpha, x) · the page's clock (THE CLOSING GLOW's flashes)
     const lc = view.laneCall; HR[HUD.jA] = st === 'run' && lc ? lc[4] : 0; HR[HUD.jX] = lc ? lc[5] : 0; HR[HUD.clk] = N[CLOCK];
     chaseHud(st);
+    // U2 — A JUMP AHEAD: the flashes under the car (hudgl.js#LOW) until it has landed
+    HR[HUD.low] = lowNow(HR, D, DRAWN.jr, DRAWN.ju) ? stageH * LOW.car + LOW.under : 0;
     // (the guide: whole in a run until the fourth press, then a 0.6 s ease out — the page's own transition)
     if (st !== 'run') HR[HUD.split] = 0;
     else if (HM[SPLIT_AT] < 0) HR[HUD.split] = 1;
