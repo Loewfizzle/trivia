@@ -2570,6 +2570,12 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - BEGINNERS: in two of four first runs the red gate at 0:25 took the whole army. It leaves a quarter at least.
   - THE SUMS PAY: × was the right pick 88 % of the time between 1:00 and 2:45. It must be worth doing the sum.
   - Only polish: no controller, no prizes on the wall, no switch gates in this pass. They come after his friends have played.
+- **BOT BLITZ P4I, THE OWNER'S DECISIONS (Ben, Dec 27, after he played P4H; the team looked at the top crowd runners and their players' reviews):**
+  - "It looks beautiful. It sounds beautiful. It's very smooth. It plays good. It's just not there yet. It's missing something": very few enemies, just gates and barrels; RAMPAGE twice with nothing to use it on; the avalanche is slow and dull.
+  - THE ROAD GETS AN ENEMY: pink keeps coming. In 20 real runs an enemy was in reach 30 % of the time; the goal is about 55 to 60 %. Tricky close math stays the heart: the numbers on the gates are always readable.
+  - THE AVALANCHE is fast and strictly left, right, left, right.
+  - THE AMBUSH (his idea): within 5 seconds of having the FIRST RAMPAGE of a run he gets into a situation where he needs it, or he almost dies. The road is almost never free that fast, so the next mothership brings that first gun. Only the first: AFTER IT NOTHING EVER FORCES HIM, HE CAN ALWAYS SAVE A RAMPAGE FOR THE BOSS (his rule).
+  - NEXT, not in this pass: P4J NO WAY BACK (his idea: concrete barriers behind a pair, the same squad in both halves, seen before he picks, about 3 s, once a ship; ARMOR CRACKED! + how it gets repaired). P4K: THE UFO (SHOOT THE UFO!, half the army at most, a little less health until 3:30) + one SHIELD about 3:00 for a cracked leader. Then his friends play. Later: guarded gates, a prize on top of a rock, pick one of two.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
