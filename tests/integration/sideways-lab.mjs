@@ -141,7 +141,7 @@ if (want('load')) {
   const site = new URL(BASE).host, bad = t.reqs.filter(r => { const u = new URL(r.split(' ')[1]); return r.startsWith('POST') || r.startsWith('PUT') || /\/api\//.test(u.pathname) || (u.host !== site && !/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/.test(u.host)) || u.protocol.startsWith('ws'); });
   ok(bad.length === 0 && t.reqs.length > 10, `LOAD: ZERO SERVER CALLS — ${t.reqs.length} requests, all this site's files / the fonts / three.js (${bad.slice(0, 2).join(' | ') || 'none else'})`);
   ok(t.reqs.some(r => /three@0\.160\.0\/build\/three\.module\.js$/.test(r)) && !t.reqs.some(r => /three\.module\.min/.test(r)), 'LOAD: three.js 0.160, the READABLE build');
-  ok(t.reqs.some(r => /assets\/sideways\/models\/car\.glb/.test(r)), 'LOAD: the car is the repo\'s own car.glb');
+  ok(t.reqs.some(r => /assets\/sideways\/models\/car-e\.glb/.test(r)) && !t.reqs.some(r => /assets\/sideways\/models\/car\.glb/.test(r)), 'LOAD: the car is U2\'s car-e.glb — and the old car.glb is never asked for');
   // BEHIND THE OPENING: the look's four sky stages + the clouds + the ripple map were asked for, uploaded, and a frame of every pass drawn
   // (THE LOOK HERE IS THE SUN's — no ?look=: day or night by the hour the test runs at. The check follows whichever it is: never time-bound)
   const w = await t.p.evaluate(() => ({ warmed: window.__sw.warmed, i: window.__sw.view.info() }));
