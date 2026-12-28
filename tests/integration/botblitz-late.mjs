@@ -42,7 +42,7 @@ async function one(name, b) {
     const R0 = s.run(), R = { ...R0, boss: R0.boss && { ...R0.boss }, log: R0.log.slice() }, score = s.info().score;
     // (who is on the road keeps the picture he has: THE BOSS lands once his fight is over)
     const mid = s.arrivals.here('boss'); for (let i = 0; i < 1500 && s.run().boss && s.arrivals.waiting().length && s.state() !== 'over'; i++) { s.skip(6); if (i % 10 === 0) await new Promise(r => setTimeout(r)); }
-    for (let i = 0; i < 80 && s.arrivals.waiting().length; i++) await new Promise(r => setTimeout(r, 100)); let h = 2166136261; for (const [t, x] of R.log) { h = Math.imul(h ^ t, 16777619); h = Math.imul(h ^ x, 16777619); }
+    for (let i = 0; i < 600 && s.arrivals.waiting().length; i++) await new Promise(r => setTimeout(r, 100)); let h = 2166136261; for (const [t, x] of R.log) { h = Math.imul(h ^ t, 16777619); h = Math.imul(h ^ x, 16777619); }
     return { mid, state: [R.t, R.count, R.y, R.cx, R.peak, R.saves, score, R.boss ? [R.boss.ph, R.boss.L, R.boss.R, R.boss.C].join('/') : '-', h >>> 0].join(' '), prog0, more, late: s.arrivals.late(), failed: s.arrivals.failed(), here: ['mothership', 'megabot', 'ufo', 'brute', 'boss'].filter(n => s.arrivals.here(n)), note: s.note().lt || '', seen: Object.keys(seen), marks, gl: s.view.renderer.getContext().getError() };
   }, TICKS, shots);
   if (OUT) { const { writeFileSync } = await import('node:fs'); for (const [t, d] of Object.entries(r.marks)) writeFileSync(`${OUT}/${name.replace(/ /g, '-')}-${t}.jpg`, Buffer.from(d.split(',')[1], 'base64')); }

@@ -8,11 +8,11 @@ How it works now: docs/botblitz.md "THE STREAM" · "THE AVALANCHE" · "THE AMBUS
 | | P4H | P4I | the goal |
 | --- | --- | --- | --- |
 | something to shoot besides the gates, BEN / human-like | 40 % / 40 % | **61 % / 61 %** | 55 – 60 % |
-| the longest stretch without, the middle run | 6.9 s / 6.7 s | **3.3 s / 3.3 s** | |
-| the worst of all 100 | 9.9 s / 9.9 s | **4.4 s / 4.4 s** | never over 5 s |
+| the longest stretch without, the middle run | 6.9 s / 6.7 s | **3.3 s / 3.2 s** | |
+| the worst of all 100 | 9.9 s / 9.9 s | **4.5 s / 4.4 s** | never over 5 s |
 | over 5 s, how often in 100 runs | 247 / 198 | **0 / 0** | 0 |
-| RAMPAGE pressed at a crowd: something in reach for 3 of its 5 s | 40 % / 37 % | **91 % / 85 %** | 80 % |
-| … pressed at once | 3 % / 4 % | **89 % / 80 %** | 80 % |
+| RAMPAGE pressed at a crowd: something in reach for 3 of its 5 s | 40 % / 37 % | **93 % / 82 %** | 80 % |
+| … pressed at once | 3 % / 4 % | **89 % / 77 %** | 80 % |
 
 ## The balance table
 500 runs a line. BEN = the test player tuned to the owner; "horde" presses in THE HORDE, "boss" saves it for THE BOSS's open core.
@@ -20,32 +20,32 @@ How it works now: docs/botblitz.md "THE STREAM" · "THE AVALANCHE" · "THE AMBUS
 **After, RULES 17:**
 | | average life | median | past 6:30 | reaches THE BOSS | beats him | average score |
 | --- | --- | --- | --- | --- | --- | --- |
-| BEN, never | 4:29 | 4:00 | 4 % | **39 %** | 34 % | 48,733 |
-| BEN, once | 5:05 | 5:35 | 10 % | 61 % | 41 % | 68,524 |
-| BEN, crowd | 5:01 | 5:35 | 9 % | 58 % | 37 % | 65,555 |
-| BEN, horde | 4:58 | 5:33 | 9 % | 57 % | 37 % | 64,178 |
-| BEN, boss | 4:50 | 5:26 | 7 % | 51 % | 73 % | 65,542 |
-| human-like, never | 2:42 | 2:55 | 0 | 0 | | 23,819 |
-| human-like, once | 2:49 | 2:59 | 0 | 1 % | | 26,995 |
-| human-like, crowd | 2:49 | 2:59 | 0 | 0 | | 26,825 |
-| human-like, horde | 2:48 | 2:59 | 0 | 0 | | 26,500 |
-| human-like, boss | 2:48 | 2:59 | 0 | 0 | | 26,663 |
+| BEN, never | 4:32 | 4:00 | 5 % | 42 % | 32 % | 48,823 |
+| BEN, once | 5:00 | 5:33 | 10 % | 57 % | **41 %** | 66,374 |
+| BEN, crowd | 5:01 | 5:33 | 10 % | 58 % | 36 % | 64,674 |
+| BEN, horde | 4:58 | 5:33 | 10 % | 57 % | 35 % | 63,410 |
+| BEN, boss | 4:50 | 5:26 | 8 % | 51 % | 72 % | 64,755 |
+| human-like, never | 2:41 | 2:55 | 0 | 0 | | 23,352 |
+| human-like, once | 2:48 | 2:59 | 0 | 0 | | 26,832 |
+| human-like, crowd | 2:48 | 2:59 | 0 | 0 | | 26,618 |
+| human-like, horde | 2:47 | 2:59 | 0 | 0 | | 26,143 |
+| human-like, boss | 2:48 | 2:59 | 0 | 0 | | 26,525 |
 | **the targets** | 4:20 – 5:00 | 2:20 – 3:00 (human-like) | ≤ 14 % | 42 – 65 % | 15 – 38 % without · 60 – 78 % with one saved | |
 
 **Before, RULES 16** (docs/games/passes/botblitz-p4h.md, the same table): BEN never 4:46, 46 %, 22 %, 48,567 · once 4:53, 50 %, 27 %, 58,114 · crowd 4:55, 51 %, 28 %, 58,195 · horde 4:56, 52 %, 26 %, 58,600 · boss 4:49, 46 %, 70 %, 60,638. Human-like 2:37 – 2:42, medians 2:43 – 2:52, 21,490 – 23,788 points.
 
-**THREE NUMBERS ARE JUST OUTSIDE, after several tries:** BEN who never presses reaches THE BOSS in 39 % (42 asked: he keeps the RAMPAGE the ambush was made for, and pays half his army) · BEN who presses at once lives 5:05 (5:00) and beats THE BOSS in 41 % (38). Every other target holds. THE BOSS's core went from 1,210 to 1,225.
-**What ends the runs now:** pink 92 – 93 % of BEN's, gray steel 1 % (81 – 84 % before). That was the order: the enemy, not the avalanche.
-**He has a RAMPAGE in hand as THE BOSS comes in** 92 to 94 % of the runs that save it (75 asked).
-**THE SUMS, 400 courses:** 95 % right lives 1.07 × as long as always × and ÷ (P4H's rules on the same 400: 1.05).
-**Obvious pairs after 1:30:** 10 – 12 % for BEN, 5 – 8 % for the human-like one.
+**ONE NUMBER IS JUST OUTSIDE, after several tries:** BEN who presses every RAMPAGE at once beats THE BOSS in 41 % (38 asked). Every other target holds. THE BOSS's core went from 1,210 to 1,225.
+**What ends the runs now:** pink 90 – 92 % of BEN's, gray steel 1 – 3 % (81 – 84 % before). That was the order: the enemy, not the avalanche.
+**He has a RAMPAGE in hand as THE BOSS comes in** in 90 % of the runs that save it (75 asked).
+**THE SUMS, 400 courses:** 95 % right lives 1.10 × as long as always × and ÷ (P4H's rules on the same 400: 1.05).
+**Obvious pairs after 1:30:** 10 – 12 % for BEN, 6 – 9 % for the human-like one.
 HOLD: 280,005 points (1.5 × the best of all BEN's runs, 186,670).
 
 ## What was built
 1. **WHAT WAS BROKEN:** `swarm.js#shrink` never makes the pack bigger (whole runs of both players: whenever nobody is on his way in, the bodies that stand = `bodiesOf(run.count)`) · TAP! under the big gun can be tapped · one gun at a time · MOVE! goes away after three missiles that land more than 1.05 units from him.
 2. **THE STREAM**, `stream.js` + `streamview.js`. DEAL: half the gray steel, a new "none"; no gray in the rock storm; THE BRUTE's jelly halved.
 3. **THE AVALANCHE:** left, right, left, right; 7.2 units a second (2.4); 5 rows 0.75 s apart, 6 at 0.55, then 6 to 8 at 0.47, from 4:00 on 0.40 down to 0.33. In time he keeps 82 to 92 % through a whole one at 1, 50, 200, 500 and 1,999 bots, without a crack.
-4. **THE AMBUSH:** 80 runs a way of pressing: 69 filled the frame, 58 met the wall (the 2nd to the 6th ship). Not pressed: 42 to 50 % of the army left, the RAMPAGE too. Pressed at once or in reach: melted, 57 or 58 of 58. Never two in a run.
+4. **THE AMBUSH:** 80 runs a way of pressing: 63 filled the frame, 56 met the wall (most at the 3rd ship, 1:34 in the middle run; 1:03 at the earliest). Not pressed: 43 to 49 % of the army left, the RAMPAGE too. Pressed at once or in reach: melted, 56 of 56. Never two in a run.
 5. **THE CRUNCH** and **THE STAINS**. Nothing of the brief was cut.
 6. **THE LAB:** `?show=stream` · `?show=avalanche&n=1|2|3` · `?show=ambush&count=50|200|800` · `?show=missing`. All old links work.
 
@@ -72,10 +72,11 @@ What they missed in the new one is **the gold gun**: in P4H it stands there from
 - **"Saved on red":** 8 of 108 saves came although the screen showed red: late crowds are over the line within one tick. The shield asks what he had as the tick began (`run.sv`); the warning looks one tick ahead. Then 0 of 107.
 - **The ambush could lock its own gun:** an avalanche called before the wall was there (6 of 60 careful runs). The ship looks at the three beats not dealt yet as well. Then 0.
 - **Pink in front of the wall:** with some ships a group or a pod ran ahead of it (15 of 96). Everything that would be there before the wall gives way, also what comes later. Then 0 of 92, tested over forty runs.
+- **The first gun came too late:** at 2:18 in the middle run, because THE HORDE stood right behind the 3rd ship again and again and sent the ambush on. It never stands first behind a ship now: 1:34.
 - **The laser gates had nearly gone** (38 in 60 courses, 116 in P4H): they get first claim now (73).
 
 ## Two tests that asked too few runs
-Their lines are the old ones. THE MATH asked 61 courses: which 61 moved P4H's own number between 1.09 and 1.16 (line 1.1), now 400: 1.12. "Dodging everything lives longer" compared two middle runs of 81 and 41, now the average of 300 (line 1.15: 1.18).
+Their lines are the old ones. THE MATH asked 61 courses: which 61 moved P4H's own number between 1.09 and 1.16 (line 1.1), now 400: 1.14. "Dodging everything lives longer" compared two middle runs of 81 and 41, now the average of 300 (line 1.15: 1.22 over 400).
 
 ## Calls made
 - The groups are fuller than first built from 1:00 on (above).
@@ -84,9 +85,9 @@ Their lines are the old ones. THE MATH asked 61 courses: which 61 moved P4H's ow
 - A ship with a gun, a pod, THE HORDE, THE UFO or THE BRUTE right behind it leaves the ambush to the next one, not only one with an avalanche.
 
 ## What gave
-- The three numbers just outside (above).
+- The one number just outside (above).
 - **Laser gates: about a third fewer** (73 in 60 courses, 116 before).
-- **Dodging is worth less:** who dodges everything lived 1.44 × as long as the human-like player (the middle run), now 1.06 ×; on the average 1.67 ×, now 1.20 ×. What ends a run now has to be shot.
+- **Dodging is worth less:** who dodges everything lived 1.44 × as long as the human-like player (the middle run), now 1.08 ×; on the average 1.67 ×, now 1.22 ×. What ends a run now has to be shot.
 - The strangers' vote (above).
 
 ## Not tested
@@ -96,4 +97,4 @@ A real iPhone; WebKit; the live site. Whether the ambush feels great or unfair: 
 1. Is there enough to shoot?
 2. Is the avalanche fast enough?
 3. Did the ambush feel great or unfair?
-4. The first gold gun now comes with a ship, at about 1:05 at the earliest, in P4H at 0:50. Three of three strangers missed it in the seconds before. Shall it stay like that?
+4. The first gold gun now comes with a ship: at 1:34 in the middle run, 1:03 at the earliest; in P4H at 0:50 at the earliest. Three of three strangers missed it in the seconds before. Shall it stay like that?
