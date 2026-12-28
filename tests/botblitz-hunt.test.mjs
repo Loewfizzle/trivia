@@ -30,7 +30,7 @@ test('BEN (P3E, one of the two the game is tuned with): half of his runs go past
 });
 test('THE HUMAN (P3B; the other one): his typical run is 2:20 to 3:00 (P4G), hardly any is dead before a minute; dodging everything goes further (by less than before P4I: what ends him now has to be shot), never dodging clearly less far', async () => {
   // (P4I: a fair avalanche ends nobody any more, so perfect dodging is worth less: his middle run was 1.44 × as long, now 1.06 ×; on the average 1.67 ×, now 1.20 ×. The middle one jumps from clump to clump, the average does not: the old line, 1.15, on the average of 300)
-  const h = lives({}, 81), none = lives({ blind: 10 }, 41), [H, A] = (await autos([[{ human: {} }, 300], [{ human: { blind: 0 } }, 300]])).map(L => L.reduce((p, q) => p + q[0], 0) / 300), say = `${[m(h), H, A, m(none)].map(Math.round)}`;
-  assert.ok(m(h) > 140 && m(h) < 180, say); assert.ok(h[6].t >= 60, `a twelfth is gone by ${h[6].t}`); assert.ok(most(h) < 0.7, `${most(h)}`); assert.ok(A > 1.15 * H && m(none) < 0.85 * m(h), say);
+  const h = lives({}, 81), none = lives({ blind: 10 }, 41), [mean, best] = (await autos([[{ human: {} }, 300], [{ human: { blind: 0 } }, 300]])).map(L => L.reduce((p, q) => p + q[0], 0) / 300), say = `${[m(h), mean, best, m(none)].map(Math.round)}`;
+  assert.ok(m(h) > 140 && m(h) < 180, say); assert.ok(h[6].t >= 60, `a twelfth is gone by ${h[6].t}`); assert.ok(most(h) < 0.7, `${most(h)}`); assert.ok(best > 1.15 * mean && m(none) < 0.85 * m(h), say);
   const a = createRun({ seed: 'same' }), b = createRun({ seed: 'same' }), A = createHuman({ who: 'x' }), B = createHuman({ who: 'x' }); for (let i = 0; i < 3000; i++) { steer(a, A(a)); step(a); steer(b, B(b)); step(b); } assert.equal(hashOf(a), hashOf(b), 'the same hand, the same run');
 });
