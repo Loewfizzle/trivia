@@ -30,4 +30,10 @@ LOOK ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or daily chang
 Every question of the brief ends on the right answer, but: the red + blue glow along the bottom of the screen in a chase reads as a cloud. That is 7B's own signal, not this pass's: OPEN FOR BEN. By day EMBER's pale right edge is the softest of all the pairs in the storm and the tunnel.
 
 ## The numbers (the mini PC, 390 x 844 at 3x)
-@@NUMBERS@@
+- **Speed at 4x CPU:** 59.9 fps and NO frame over 20 ms (the worst 17 ms) in every zone by night and by day, with the traffic, a chase pinned on and NUCLEAR lit; the same on the hardest road with and without the chase.
+- Draw calls up to 50 by night (52 with the box car; the line 52), 35 by day (the line 45).
+- Our own garbage 2.7 to 3.0 KB a second by night, 3.0 to 3.6 by day (the line 4); three.js 51.4 / 29.4 (the lines 72 / 48).
+- NO LEAK: at most 0.74 MB kept after 20 s (the line 1).
+- Code 916 KB, 56 files (the line 970; 962 before the pass). Night contrast of every allowed pair in its zone: 43 or more (the line 32).
+- Tests: the unit suite · the solo run 34 · the match with rivals 138 · the daily 32 · v13 44 · the cards 217 · the weather 194 · the lab: traffic, chase, world, load 153, neon 58, fx + glow 120, alloc 8, speed 20 + 20 · smoke 48.
+- TWO REDS ON THE WAY, both the tests': one quoted the old shader line of the screen-door (it follows the new one) · the tunnel's NO STROBING counted the light's step between two DRAWN frames, so a 90 ms stall of a busy PC read as a flicker (0.0604): it counts the step in 1/60 s now, the limit unchanged (0.03).
