@@ -83,6 +83,7 @@ What they missed in the new one is **the gold gun**: in P4H it stands there from
 Their lines are the old ones. THE MATH asked 61 courses: which 61 moved P4H's own number between 1.09 and 1.16 (line 1.1), now 400: 1.14. "Dodging everything lives longer" compared two middle runs of 81 and 41, now the average of 300 (line 1.15: 1.22 over 400).
 
 ## Calls made
+- **The code's size line raised by name** (`game-budget.json`): 72 → 75 modules, 900 → 950 KB; it is 73 / 929, two new files (`stream.js`, `streamview.js`).
 - The groups are fuller than first built from 1:00 on (above).
 - THE BOSS's sector and the ones behind it are a little harder, his core 15 stronger: a fair avalanche had made everybody live longer.
 - The lab's own player has an ordinary thumb (150 a tick, 90 before): with the old one it was hit by every fast row.

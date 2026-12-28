@@ -10,7 +10,8 @@ import { FOE } from './look.js';
 export const STAINS = 64, STAIN_S = 3;
 const SIZE = 0.98, FALLS = 150, FALL_S = 0.26, NEAR = 0.35, RUSH = 24, INK = [0.27, 0.02, 0.18], W = LANE_HALF / FP;
 /** THE WALL: so many side by side, so many rows, so far apart; on its front rows a second layer stands on their shoulders */
-const WIDE = 17, DEEP = 9, STEP = 0.5, UPPER = 4, UP = 0.62; export const WALL_N = WIDE * DEEP + (WIDE - 1) * UPPER;
+const WIDE = 17, DEEP = 9, STEP = 0.5, UPPER = 4, UP = 0.62;
+export const WALL_N = WIDE * DEEP + (WIDE - 1) * UPPER;
 /** a chance of its own: 0 … 1 (decoration: the same on every phone, no rule) */
 const dice = (a, b) => { let q = Math.imul(a * 7919 + b * 104729 + 77, 2654435761); q = Math.imul(q ^ q >>> 15, 2246822519); return ((q ^ q >>> 13) >>> 0) / 4294967296; };
 /** the wall's places, the first to fall first: [x, how far behind its front, how high, phase, size] */
