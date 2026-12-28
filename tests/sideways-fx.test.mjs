@@ -152,6 +152,9 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
   // THE SMOKE (U3): few comic puffs, two flat tones, never the road's neon; flat on the deck behind a rear wheel, so cars + gems are always over it
   assert.deepEqual({ ...PUFF, light: [...PUFF.light], shade: [...PUFF.shade] }, { every: 0.1, most: 6, life: 0.5, light: [0x8e7bb8, 0xfff1dc], shade: [0x4a3d73, 0xb9a3d6] });
   assert.match(fx, /if \(now - PB\[i\] < PUFF\.life\) return;\s*PB\[i\] = now; I\[2\]\+\+;/, 'never more than six at once'); assert.match(fx, /E\[1\] = 0\.12; E\[2\] = z; E\[3\] = vx; E\[5\] = vz; E\[6\] = PUFF\.life;/); assert.match(fx, /lz = w\[1\] \+ 0\.9;/, 'behind the wheel'); assert.match(fx, /if \(sliding && ground\) F\[2\] \+= dt;/, 'none in the air');
+  // (U3's fresh eyes: the width eased twice, so a tapped slide draws one smooth outline; by day ON FIRE's trail is flat and shrinks, never a brown fade)
+  assert.ok(fx.includes('const wide = F[14] + (F[13] - F[14]) * e;') && fx.includes('Math.min(1, dt * RIBBON.ease)'), 'the width is eased twice');
+  assert.ok(fx.includes('if (vK.z > 1.2) al = smoothstep(0.16, 0.24, al);') && fx.includes('E[14] = day ? 1.4 : 1;'), 'the day trail is flat');
   // THE RULE: nothing ever covers the road ahead — smoke + flame are born at the car's rear, embers beside the deck or below it
   assert.match(fx, /const ha = C\.ph\[m\] \* RAD_A, side = rnd\(\) < 0\.5 \? -1 : 1, off = \(C\.pw\[m\] \/ FP \+ 3\.4 \+ rnd\(\) \* 13\) \* side;/, 'an ember: outside the barrier of ITS piece of road');
   assert.match(fx, /const tz = car\.tail\[0\]\[2\] \+ PZ \+ 0\.25,/, 'the flame: at the exhausts');
