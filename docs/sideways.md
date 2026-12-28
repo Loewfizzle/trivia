@@ -23,6 +23,7 @@ service worker, nothing of this game).
 | pass | date | log | what |
 | --- | --- | --- | --- |
 | U1 — SNOW SOONER, FAIR GEMS, SO CLOSE | Dec 27 2026 | `docs/games/passes/sideways-u1.md` | **RULE SET v15** (a touch takes a gem; road, traffic + driving = v14's) on the SAME board · the weather sooner (3 · 5 · 8 · 16) · the lemon gem · SO CLOSE + STREAK n · YOUR LONGEST · WHAT'S NEW · draw calls 58 → 50 by night · two tabs mid-match — "U1" at the end |
+| U3 — LIGHTS, DRIFT RIBBONS, TRAFFIC, SMOKE, ROAD COLOURS | Dec 28 2026 | `docs/games/passes/sideways-u3.md` | **LOOK ONLY** (rule set v15 as it was): beams from the lamps, two for every car + the cop · drift ribbons · the traffic in your car's style · the edges' colours by zone + look · comic puffs · the old car, the light trails, the tyre marks + the lamps' pools gone |
 | U2 — THE NEW CARS, COMIC BEAMS, THE 3D GEM, ONE STARRY NIGHT | Dec 27 2026 | `docs/games/passes/sideways-u2.md` | **LOOK ONLY** (rule set v15 as it was): car-e.glb + cop.glb, the lamps' comic beams, the cut gem, `?sky=starry` on a test link, the day's jump arrows, PERFECT behind the car on a jump |
 | THE WAKE WITHOUT FRAMES + THE EMPTY PODIUM | Dec 22 2026 | `docs/games/passes/rooms-bug-hunt.md` GROUP 0 | fixes only (no rule, score, look or replay change): a run steps on the clock when the page gets no animation frame · a phone with an empty / partial copy of the match keeps the host's podium |
 | THE CARDS MOVE | Dec 21 2026 | `docs/games/passes/sideways-cards-motion.md` | **LOOK ONLY, vault code only** (nothing in js/games/sideways): GOLD RUSH, SHAKEDOWN + END OF THE LINE have motion, slim + full — `docs/vault.md` "SIDEWAYS's THREE CARDS" → THE CARDS MOVE |
@@ -3344,3 +3345,19 @@ LOOK ONLY: no rule, no server, no board, no daily change; LOG_V stays 15.
 ### THREE SMALL FIXES
 - The day's jump arrows + the ramp's chevrons: #FFF8EC with a #2A1838 edge (`view.js#DAY_INK`). With a jump ahead, PERFECT + the callouts show under the car
   (`hudgl.js#LOW`) — U3: BESIDE its flames, 12 px clear, on the side with more road, whole on the screen (`stage.js#lowPlace`). STREAK fades less than the number (85 %). The solo end card: PERFECTS · STREAK on one line when it fits; "2 GEMS FROM GOLD RUSH".
+
+## U3 — LIGHTS, DRIFT RIBBONS, TRAFFIC, SMOKE, ROAD COLOURS (Dec 28 2026 — `docs/games/passes/sideways-u3.md`)
+LOOK ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. Where a line below differs from an older section, this one holds.
+### THE LIGHTS
+- YOUR BEAMS (`car.js#BEAM`, in the glass's own mesh: no draw of their own): from the lamps' own height down to the road, at every slide angle; `view.js#beamEnd` ends them before the barrier. `geometry.userData.solid` = the glass without them (the glow twin, the rivals).
+- THE TRAFFIC'S + THE COP'S (`cars.js#CAR_BEAM`, `beams()`): both cones in ONE quad, one flat step, cream (the cop #DDEBFF), by night, under cars and gems; half as bright while the car signals. The street lamps have NO pools.
+- THE FOG makes lamps wider, never the SIGNALS (`SIG`): a halo over a signalling car hid the car. The chaser's light on the road: `CHASER_BAR.spill` 14 m, by day 0.72 of the night's.
+### THE TRAFFIC (`cars.js#fit`, `carMaterial`)
+- JAYWALK's four files are the harbor's too: NEVER edited (their hashes: `tests/sideways-traffic.test.mjs`). Everything is made at load: each corner sorted by its colour BEFORE the paint flag (glass, lamps, tail lights, paint, trim) → `aT` (0 its own colour / the paint · 1 the outline · 2 a tail light · 3 the semi's body, drawn by place).
+- THE BOX RULE: the body is 9 cm a side smaller, the outline (1.25 pt) fills it up: the drawn car is as wide as ever over its box.
+- PAINTS: #DCE6F2 #6FB7E8 #5CC9A0 #B9A3F0; never pink, yellow, orange or grey. By night × 0.75, the semi's trailer × 0.6. Amber = a warning, only. A braking semi's whole rear is red (`aF` + 2 in the same number as the fade).
+### THE DRIFT RIBBONS + THE SMOKE (`fx.js#RIBBON`)
+- One a rear wheel, in a real slide only (over 8° for 8 ticks, out under 5°), tapered in the shader by age, gone after about a second; a slide the other way = a new ribbon; none in the air. Night: each edge's own colour with a pale core · day #1E1430 · HOT #FF8A1F · ON FIRE + NUCLEAR #FFC928 · a PERFECT = white for 0.15 s.
+- THE SMOKE: at most six puffs, two flat tones a look, half a second; never tinted by the road.
+### THE ROAD'S COLOURS (`scenery.js#neonAt(seed, stage, first, look)`)
+- The pair of a stage = f(road, stage, look, zone): the owner's table, at least two pairs a list, never the same twice running. A new zone or sky needs its own list there; the lab's `neon` check measures each by night in its own zone (the line 32), by day the eye judges. The tunnel's day strips never outshine the edge (`district-view.js#TUBE.gain` day ≤ 1).
