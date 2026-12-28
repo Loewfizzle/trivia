@@ -53,5 +53,5 @@ test('THE COMIC BEAMS: one shape (the cones never double), two flat steps, the f
   assert.match(view, /underC\.copy\(paintC\)\.multiplyScalar\(0\.25\)/); assert.match(view, /pow\(max\(1\.0 - r \* r, 0\.0\), 2\.0\)/); assert.doesNotMatch(view, /NEON\.under/); assert.match(view, /ch \* 2\.27;[^\n]*fwx \* 3\.47;/);
   // (fresh eyes) in a chase the cop hides the glow layer behind him, your tail lights' streaks lie on the road, the fire starts a step behind the tail light
   assert.match(view, /ride\(copOcc, TR\.meshes\[3\], true\)/); assert.match(view, /copOcc\.count = TR\.meshes\[3\]\.count; copOcc\.visible = copOcc\.count > 0;/);
-  const fx = readFileSync(new URL('../js/games/sideways/fx.js', import.meta.url), 'utf8'); assert.match(fx, /y = Math\.min\(p\[1\], 0\.4\)/); assert.match(fx, /PZ = c\.pipes \? 0\.3 : 0;/);
+  const fx = readFileSync(new URL('../js/games/sideways/fx.js', import.meta.url), 'utf8'); assert.match(fx, /PZ = c\.pipes \? 0\.3 : 0;/);
 });

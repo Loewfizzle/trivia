@@ -1564,12 +1564,12 @@ if (want('fx')) {
     ok(b0.names.includes('/assets/sideways/fx/fx.webp') && b0.i.fxIn && b0.i.fx === true, `FX (${l}): THE FIRE's atlas (one picture, twelve sprites) is asked for + uploaded BEFORE the first drive`);
     // the whole run, read frame by frame: the sprites alive, the twins, the draw calls, the HUD against the engine
     const r = await t.p.evaluate(() => new Promise(res => {
-      const s = window.__sw, v = s.view, K = s.R.car, o = { frames: 0, calls: 0, callsGear: 0, callsCrash: 0, aliveMost: 0, aliveSlide: 0, slideFrames: 0, twinsOff: 0, twins: 0, tallyBad: 0, pfFlash: [], carGone: -1, dropMost: 0, broken: 0, shakeMost: 0, shakeCrash: 0, trailMost: 0, pods: [], state: [], cardAt: -1, crashAt: -1, outShown: -1 };
+      const s = window.__sw, v = s.view, K = s.R.car, o = { frames: 0, calls: 0, callsGear: 0, callsCrash: 0, aliveMost: 0, aliveSlide: 0, slideFrames: 0, twinsOff: 0, twins: 0, tallyBad: 0, pfFlash: [], carGone: -1, dropMost: 0, broken: 0, shakeMost: 0, shakeCrash: 0, pods: [], state: [], cardAt: -1, crashAt: -1, outShown: -1 };
       let lastPf = 0, st = '';
       const f = () => {
         const state = s.state(), i = v.info(), fxs = s.fx.stats(), now = performance.now();
         if (state !== st) { st = state; o.state.push([state, now]); if (state === 'crash') o.crashAt = now; if (state === 'out') o.cardAt = now; }
-        o.frames++; o.calls = Math.max(o.calls, i.calls); o.aliveMost = Math.max(o.aliveMost, fxs.alive); o.trailMost = Math.max(o.trailMost, i.trail);
+        o.frames++; o.calls = Math.max(o.calls, i.calls); o.aliveMost = Math.max(o.aliveMost, fxs.alive);
         if (state === 'run') {
           if (fxs.sliding) { o.slideFrames++; o.aliveSlide += fxs.alive; }
           if (K.gearTick >= 0 && K.t - K.gearTick < 150) o.callsGear = Math.max(o.callsGear, i.calls);
@@ -1582,14 +1582,14 @@ if (want('fx')) {
         } else if (state === 'crash') {
           o.callsCrash = Math.max(o.callsCrash, i.calls); o.dropMost = Math.max(o.dropMost, i.drop); o.broken = Math.max(o.broken, i.broken); o.shakeCrash = Math.max(o.shakeCrash, i.shake);
           if (o.carGone < 0 && i.carShown === 0) o.carGone = now - o.crashAt;
-        } else if (state === 'out') { return res({ ...o, ev: window.__ev, counts: fxs.events, born: fxs.born, skids: fxs.skids, trails: fxs.trails, last: s.last, i1: v.info(), reqs: performance.getEntriesByType('resource').filter(r => r.name.startsWith(location.origin) && !r.name.includes('favicon')).length, stut: s.stutters(), cap: document.querySelector('.sw-out-cap').textContent, card: !document.querySelector('.sw-out').hidden }); }
+        } else if (state === 'out') { return res({ ...o, ev: window.__ev, counts: fxs.events, born: fxs.born, skids: fxs.skids, last: s.last, i1: v.info(), reqs: performance.getEntriesByType('resource').filter(r => r.name.startsWith(location.origin) && !r.name.includes('favicon')).length, stut: s.stutters(), cap: document.querySelector('.sw-out-cap').textContent, card: !document.querySelector('.sw-out').hidden }); }
         requestAnimationFrame(f);
       };
       requestAnimationFrame(f);
     }));
     calls[l] = r.calls;
     const ev = n => r.ev.filter(e => e[0] === n), last = r.last;
-    console.log(`     ${l}: ${last.corners} corners · ${last.perfects} PERFECT · ${last.stage} GEAR UP · out at tick ${last.outTick} — events: ${Object.entries(r.counts).map(([k, n]) => `${k} ${n}`).join(' · ')} · ${r.born} sprites born (the most alive at once ${r.aliveMost}; ${(r.aliveSlide / Math.max(1, r.slideFrames)).toFixed(0)} on average in a slide) · ${r.skids} skid pieces · ${r.trails} trail pieces · draw calls ${r.calls} at the most (${r.callsGear} in the GEAR UP, ${r.callsCrash} in the crash)`);
+    console.log(`     ${l}: ${last.corners} corners · ${last.perfects} PERFECT · ${last.stage} GEAR UP · out at tick ${last.outTick} — events: ${Object.entries(r.counts).map(([k, n]) => `${k} ${n}`).join(' · ')} · ${r.born} sprites born (the most alive at once ${r.aliveMost}; ${(r.aliveSlide / Math.max(1, r.slideFrames)).toFixed(0)} on average in a slide) · ${r.skids} ribbon pieces · draw calls ${r.calls} at the most (${r.callsGear} in the GEAR UP, ${r.callsCrash} in the crash)`);
     ok(last.same && last.corners >= 8 && last.stage >= 1 && last.perfects >= 1, `FX (${l}): the run is the sim's own — ${last.corners} corners, ${last.perfects} PERFECT, ${last.stage} GEAR UP; replay = live with the effects on`);
     // THE EVENTS, as heard
     ok(l === 'night' ? r.counts.popups === 1 : r.counts.popups === 0, `FX (${l}): \`popups\` — ${l === 'night' ? 'once, at the start of the night run' : 'never by day (the headlights stay down)'}`);
@@ -1624,10 +1624,10 @@ if (want('fx')) {
     ok(r.shakeCrash > 0.5 && r.shakeMost <= 0.21, `FX (${l}): the camera shake is TINY — ${(r.shakeMost * 0.7).toFixed(2)} m at the most in the run (a BIG BANG's kick), ${(r.shakeCrash * 0.7).toFixed(2)} m at the crash`);
     ok(r.cap === `${last.corners} CORNERS · ${last.perfects} PERFECT${last.perfects === 1 ? '' : 'S'}${last.streak >= 3 ? `BEST STREAK ${last.streak}` : ''}`, `FX (${l}): the OUT card — "${r.cap}"`);   // (P4D: BEST STREAK from HOT — reached in this run since the P5 fix)
     // THE SPRITES + THE RIBBONS are drawn; their twins ride; nothing loaded, nothing compiled
-    ok(r.born > 600 && r.aliveMost > 40 && r.aliveMost <= 512 && r.aliveSlide / Math.max(1, r.slideFrames) > 8 && r.skids > 200 && (l === 'night' ? r.trails > 500 && r.trailMost > 0.14 : r.trails === 0),
-      `FX (${l}): ${r.born} sprites born in the run from ONE pool of 512 (${r.aliveMost} alive at the most), tyre smoke in every slide, ${r.skids} skid pieces laid${l === 'night' ? `, the tail lamps' light trails (${r.trails} pieces, up to ${r.trailMost.toFixed(2)} s long)` : ', no light trails by day'}`);
+    ok(r.born > 600 && r.aliveMost > 40 && r.aliveMost <= 512 && r.aliveSlide / Math.max(1, r.slideFrames) > 8 && r.skids > 200,
+      `FX (${l}): ${r.born} sprites born in the run from ONE pool of 512 (${r.aliveMost} alive at the most), tyre smoke in every slide, ${r.skids} pieces of the drift ribbons laid`);
     // (by day the glow's pass is not drawn: nothing rides)
-    if (l === 'night') ok(r.twins >= 9 && r.twinsOff === 0, `FX (night): every twin in the glow's pass rides its original (${r.twins} of them — the sprites' + the ribbons' too: 0 off)`);
+    if (l === 'night') ok(r.twins >= 9 && r.twinsOff === 0, `FX (night): every twin in the glow's pass rides its original (${r.twins} of them — the sprites' too: 0 off)`);
     ok(r.i1.programs === b0.i.programs && r.i1.textures === b0.i.textures && r.reqs === b0.reqs && r.stut.why.shader === 0 && r.stut.why.pic === 0,
       `FX (${l}): the whole run — the backfires, the GEAR UP, the crash — compiles NOTHING and loads NOTHING (${b0.i.programs} → ${r.i1.programs} programs, ${b0.i.textures} → ${r.i1.textures} textures, ${b0.reqs} → ${r.reqs} files)`);
     noErrors(t, `FX ${l}`);

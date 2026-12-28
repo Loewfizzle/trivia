@@ -475,9 +475,9 @@ test('THE RANGED UPLOADS (P4A, as source): the sprites, the ribbons, the blocks 
   // THE FIRE: a sprite born = its own STRIDE floats (P3A: `ib.needsUpdate = true` — the whole pool, 45 KB, every frame of a slide)
   assert.match(fx, /const IBR = ranged\(ib, 4\);/); assert.match(fx, /IBR\.add\(o, STRIDE\);/);
   assert.doesNotMatch(fx, /\bib\.needsUpdate = true/, 'never the whole pool for one sprite');
-  // the ribbons: a frame's new skid pair + trail pair only (P3A: every piece, 47 KB, a frame)
+  // the drift ribbons (U3): a frame's new pair only
   assert.match(fx, /const RPR = ranged\(ribG\.attributes\.position, 6\), RTR = ranged\(ribG\.attributes\.aT, 6\);/);
-  assert.equal((fx.match(/RPR\.add\(q \* 12, 24\); RTR\.add\(q \* 4, 8\);/g) || []).length, 2, 'a skid pair · a trail pair');
+  assert.equal((fx.match(/RPR\.add\(/g) || []).length, 1); assert.match(fx, /if \(going && dt > 0\) \{ RPR\.add\(q0 \* 12, 24\); RTR\.add\(q0 \* 8, 16\); I\[1\]\+\+; \}/, 'a piece a wheel');
   assert.doesNotMatch(fx, /ribG\.attributes\.\w+\.needsUpdate = true/, 'never the whole ribbon mesh a frame');
   assert.match(fx, /IBR\.whole\(\); rT\.fill\(-100\); RTR\.whole\(\);/, 'a new run: the whole buffers, once');
   // the blocks (the bridge, the towers): only the blocks a layout uses
@@ -530,9 +530,9 @@ test('THE A/B SWITCHES (P4A — THE HITCH HUNT): each turns ONE moving system of
   assert.match(lab, /const FPS = q\.get\('fps'\) === '2' \? 2 : q\.get\('fps'\) === '1' \? 1 : 0, BRK = FPS === 2, HUD0 = off\('hud'\);/);
   assert.match(lab, /if \(HUD0\) el\.classList\.add\('sw-nohud'\);/);
   assert.match(lab, /fx: AB\.fire, chase: AB\.chase,/, 'THE FIRE whole = `?fire=0` (P3A\'s `?fx=0`)'); assert.match(lab, /parts: AB\.parts, skid: AB\.skid, clouds: AB\.clouds, water: AB\.water, cardBurst: q\.get\('cardburst'\) !== '0', bridgeAhead: q\.get\('bridge'\) !== 'old', starry: STARRY, starryHold: STARRY && PIN_SK === 3 \}\);/);
-  assert.match(fx, /const PARTS = parts !== false, SKIDS = skid !== false, TRAILS = trails !== false;/);
+  assert.match(fx, /const PARTS = parts !== false, SKIDS = skid !== false;/);
   assert.match(view, /water\.visible = waterOn !== false;/); assert.match(view, /if \(cloudsOn === false\) \{ clouds\.visible = false; cloudsNear\.visible = false; \}/);
-  assert.match(view, /const fx = createFx\(THREE, \{[^}]*parts: partsOn, skid, trails \}\)/);
+  assert.match(view, /const fx = createFx\(THREE, \{[^}]*parts: partsOn, skid \}\)/);
   // the `?fps=` line names the switches that are on (a screenshot says which were) — and the lab's header + panel name each
   assert.match(lab, /return s\.length \? `AB \$\{s\.join\(' · '\)\} — ` : 'AB all on — ';/);
   for (const k of ['?fps=1|2', '?road=static', '?skid=0', '?fx=0 (the sprites)', '?fire=0', '?clouds=0', '?water=0', '?hud=0', '?gear=shift|shift-b|blowoff|none']) assert.ok(head.includes(k), `the lab's header names ${k}`);
