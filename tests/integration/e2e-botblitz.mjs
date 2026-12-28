@@ -160,7 +160,8 @@ const scene = {
     // forty players on the board of all, three of them friends (a test's own names, on the emulator)
     const seedOf = async (i, name, v, friend) => { const pid = `pbbt${T[Math.floor(i / 24)]}${T[i % 24]}${'q'.repeat(6)}`; await dbPut(`profiles/${pid}`, { n: name, a: ['bolt', 'cat', 'ghost', 'moon'][i % 4], c: ['cyan', 'pink', 'gold', 'green'][i % 4], m: 9, x: 400 * i }); await dbPut(`lb/${BOARD}/all/${pid}`, v); await dbPut(`lb/${BOARD}/${wk}/${pid}`, v); await dbPut(`pstats/${pid}`, { b: { [BOARD]: { a: v } } }); if (friend) await dbPut(`pfr/${P.pid}/f/${pid}`, now - i * 1000); };
     await dbPut(`lb/${BOARD}`, null); await dbPut(`pstats/${P.pid}/g/prism`, { p: 5 });   // (listed: a player from before)
-    await Promise.all([seedOf(0, 'BILL', 2500, true), seedOf(1, 'MAXIMILIANNA', 9100, true), seedOf(2, 'KIM', 26000, true), ...Array.from({ length: 37 }, (_, i) => seedOf(3 + i, `PLAYER${i + 1}`, i < 12 ? 1200 + i * 60 : 9000 + i * 1300, false))]);
+    // (P4I-2: the course is the server's, a new one every time; whoever always takes the worse gate scored 1,714 to 17,227 on 120 of them: BILL + the dozen stand below all of that, everybody else far above it)
+    const [LOW, MID, TOP] = [1100, 60000, 160000]; await Promise.all([seedOf(0, 'BILL', LOW, true), seedOf(1, 'MAXIMILIANNA', MID, true), seedOf(2, 'KIM', TOP, true), ...Array.from({ length: 37 }, (_, i) => seedOf(3 + i, `PLAYER${i + 1}`, i < 12 ? 400 + i * 50 : MID + i * 1300, false))]);
     await sleep(500); await P.play(); await P.touch(); const W = `[...document.querySelectorAll('.bb-app .is-rival')].map(x => x.textContent).join('')`;
     ok(await P.waitFor(`/^BILL · [\\d,]+ TO GO$/.test(${W})`, 60000), `during the run, in the place of SCORE: “${await P.ev(W)}”`); await P.shot('p4a-countdown.png');
     ok(P.line.calls.filter(c => c.api === 'profile' && /"table"/.test(c.body)).length === 1, 'the names were asked ONCE, as the run starts');
@@ -169,7 +170,7 @@ const scene = {
     // YOUR TABLE from the end card
     await P.tap('.bb-fin-board'); ok(await P.waitFor("document.querySelectorAll('.bb-board .eb-list li').length === 10", 15000), 'BOARD on the end card → GLOBAL TOP 10'); await sleep(500); await P.shot('p4a-global.png');
     await P.tap('.bb-board .eb-tick'); ok(await P.waitFor("document.querySelector('.bb-board .eb-k').textContent === 'YOUR FRIENDS' && document.querySelectorAll('.bb-board .eb-list li').length === 4", 15000), 'FRIENDS ONLY → YOUR TABLE: the three friends + you'); await sleep(500); await P.shot('p4a-table.png');
-    const tb = await P.ev("[...document.querySelectorAll('.bb-board .eb-list li')].map(l => [l.className, l.querySelector('.eb-v').textContent])"); ok(tb.map(x => Number(x[1].replace(/\D/g, ''))).join() === `26000,9100,${mine},2500` && tb[2][0] === 'is-me', `in their order, my own row marked (${tb.map(x => x[1]).join(' · ')})`);
+    const tb = await P.ev("[...document.querySelectorAll('.bb-board .eb-list li')].map(l => [l.className, l.querySelector('.eb-v').textContent])"); ok(tb.map(x => Number(x[1].replace(/\D/g, ''))).join() === `${TOP},${MID},${mine},${LOW}` && tb[2][0] === 'is-me', `in their order, my own row marked (${tb.map(x => x[1]).join(' · ')})`);
     await P.tap('.bb-board .sh-x'); await sleep(500); await P.tap('.bb-final .bb-fin-city'); ok(await P.waitFor(`!${S}.code && ${UP}`, 30000), 'CITY → the city');
     // THE BOARD: its tab, on my own row
     await P.ev(`import('/js/store.js').then(m => m.setState({ view: 'board', boardGame: 'botblitz', boardBoard: null, boardPeriod: null }))`); ok(await P.waitFor("!!document.querySelector('.bd-row.is-me')", 20000), 'THE BOARD has the tab, my row is on it'); await sleep(1800); await P.shot('p4a-board.png');

@@ -99,6 +99,7 @@ Their lines are the old ones. THE MATH asked 61 courses: which 61 moved P4H's ow
 A real iPhone; WebKit; the live site. Whether the ambush feels great or unfair: only a thumb can tell.
 
 ## OPEN FOR BEN
+**ANSWERED by Ben, Dec 28 (134,146 points, 6:26, THE BOSS beaten), built in docs/games/passes/botblitz-p4i2.md:** (1) the road: "I don't know." · (2) the avalanche "is better": it stays as it is · (3) the ambush: "I don't even know what that is ... it wasn't impressionable." · (4) the first gold gun comes earlier: after five right picks, the wall at about 1:05.
 1. Is there enough to shoot?
 2. Is the avalanche fast enough?
 3. Did the ambush feel great or unfair?
