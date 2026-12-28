@@ -647,6 +647,9 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   page's graph) · /api: server.test "SIDEWAYS — THE HOLD + THE CAP" + daily-sideways.test "THE SIGNATURE HOLDS A TRY" · rules.test "THE HOLD + THE
   CAP, D6". The signature's sweep: `Downloads\NEON\sideways-hold-cap\probes\sig-bots.mjs <repo> [--seeds=40] [--cap=300] [--match=1] [--rows]`;
   the biggest honest try: `cap-size.mjs <repo>`.
+- **SIDEWAYS — `speed` AND `alloc` ALWAYS RUN TOGETHER (the owner, Dec 28):** `sideways-lab.mjs "<chromium>" --only=speed,alloc`, never one alone. `speed`'s memory
+  line is NO LEAK IN PLAY: garbage is collected before BOTH heap readings, 20 s of driving keep under 1 MB (the reading before the collection is still printed). It says
+  nothing about garbage: `alloc` guards that (our own code 4 KB a second, three.js 72 by night, 48 by day). A red `alloc` is fixed in the game, never at its line.
 - **SIDEWAYS — THE WEATHER ZONES (Dec 17 — `docs/games/passes/sideways-weather.md`; THE DISTRICTS' harness, Dec 16, redone):**
   `sideways-weather.mjs "<chromium>" [outDir] [--only=play,look,fair,moment,tunnel,sound,lights,shots,speed,quick] [--sizes=390x844,430x932]
   [--secs=9] [--tiers=2,1,0] [--cpu=1,4] [--zones=fog,snow] [--looks=night,day] [--tag=after]` on a plain `serve.mjs` (the lab + the test
