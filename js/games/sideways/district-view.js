@@ -1,9 +1,3 @@
-// SIDEWAYS — THE WEATHER ZONES ON SCREEN (Dec 17 — the detail: docs/sideways.md "THE WEATHER ZONES"). A VIEW's file (three.js = its first
-// argument): what a zone draws that CLEAR does not. LOOK ONLY. A zone = its ATMOSPHERE — NEON FOG: THE BANK under the deck (the soft
-// pass) + THE MIST over the road · SNOW: THE SNOWFIELD + THE FLAKES · THE STORM: the RAIN + the LIGHTNING's FLASH on the whole screen
-// (the cars' spray: cars.js) · THE TUNNEL: walls, rings, THE PORTAL, the vault — THE WEATHER STOPS DEAD AT THE PORTAL.
-// THE FAIRNESS RULE: the mist is cut out of every car + the road's edge (the view's stencil) and never passes MIST.road over the road;
-// the flakes thin to SNOWFALL.lane over the lane ahead; the flash adds FLASH.k of light at the most.
 import { DISTRICT_SKY, DISTRICT_REV } from './district-data.js';
 import { districtOf, FOG, SNOW, STORM, TUNNEL, TUNNEL_FROM as TF, tunnelLight, TUNNEL_DAY, boltAt, boltLight, breathe, CALM, DST } from './districts.js';
 import { bakeShape } from './world.js';
@@ -108,8 +102,6 @@ void main() {
   vQ = uv; vK = swOut(p); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
 const RAIN_F = 'uniform vec3 uC; uniform float uA; varying vec2 vQ; varying float vK; void main() { gl_FragColor = vec4(uC * (uA * vK * (1.0 - vQ.y) * (1.0 - abs(vQ.x * 2.0 - 1.0))), 1.0); }';
-// THE SNOW: a small soft quad along a moment of the flake's own path across the picture (it streaks as the car drives). Over the lane
-// ahead (uLane) only uThin.z of the flakes are kept, eased; by night a flake in the headlights' reach (uBeam) glitters slowly.
 const seg = 'float swSeg(vec2 p, vec2 a, vec2 b) { vec2 ab = b - a; float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); return length(p - a - ab * t); }';
 const SNOW_V = `attribute vec4 aBase; uniform vec3 uCam; uniform float uT; uniform vec3 uFall; uniform vec3 uVel; uniform vec3 uBox; uniform vec2 uSize; uniform float uAsp;
 uniform vec4 uLane; uniform vec4 uBeam; uniform vec3 uThin; uniform float uGlit;
@@ -162,8 +154,6 @@ void main() {
   gl_FragColor = vec4(c, uK * mix(uBody.x, uBody.y, bank));
   #include <colorspace_fragment>
 }`;
-// THE MIST (over the road): ONE sheet just above the deck; its second read = the noise where the eye's ray is hi m higher (the fog has
-// depth). Its alpha is held in uRoad.x … uRoad.y; the cars + the road's edge are cut out of it (the stencil).
 const MIST_F = `uniform sampler2D tF; uniform float uT; uniform float uK; uniform vec3 uTint; uniform vec3 uA; uniform vec3 uB; uniform float uNight; uniform vec2 uWind; uniform vec2 uRoad; uniform vec3 uEye; uniform vec2 uHi;
 varying vec3 vW; varying float vD;
 void main() {
@@ -213,8 +203,6 @@ export function fogNoise(n = 128) {
   return px;
 }
 
-/** createDistricts(THREE, { scene, soft (the soft pass's scene), ride (a twin into the glow's pass), timeU, nightU, hazeU, camU, neon (the
- *  view's pair: its own Color objects), SKY, skyTex, loadPicture, upload, reduced }) → the zones' pieces */
 export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU, camU, neon, SKY, skyTex, loadPicture, upload, reduced = false }) {
   const S = new Float64Array(DST.n), W = new Float64Array(5), BO = new Float64Array(4), tex = { night: [null, null, null, null], day: [null, null, null, null] };
   // (I: [0] the bolt whose thunder was called · [1] the tunnel's first sample (−1 unknown) · [2] the portal's plane known · [3] the stage painted · [4] night)
@@ -347,9 +335,6 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
       const m = k * 0.5, w = m % TUN.winEvery;
       return w >= TUN.winAt && w < TUN.winAt + TUN.win ? 2 + (Math.floor(m / TUN.winEvery) & 1) : 1;
     },
-    /** ONE FRAME: the drawn record, the look, the seed, the car's place + forward, the lamps' factor, the chase record, the beat (−1 none),
-     *  the soft level, the weather drawn at all, and X — [0 … 2] the camera's place · [3, 4] the target's velocity (m/s) · [5 … 8] THE LANE
-     *  AHEAD on the picture (car → the road laneM on; x in screen HEIGHTS) · [9, 10] the headlights' far end */
     frame(d, DR, night, seed, cx, cz, fx, fz, headK, CH, beat, softL, softOn, X) {
       const t = d[DR.t], dt = d[DR.dt], idx = d[DR.idx], lv = softL < 0 ? 0 : softL > 2 ? 2 : softL, run = d[DR.run] === 1;
       // THE WEATHER STOPS DEAD AT THE PORTAL: whole outside its plane, gone the moment the car is under it — never a fade through the wall

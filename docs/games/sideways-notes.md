@@ -598,3 +598,512 @@ docs/sideways.md) and keeps the code's comments to one line. The game's doc: doc
 // Local axes: x across (0 = the centre line), y up (0 = the road), z = −(metres along) from the bridge's first sample.
 // =====================================================================================================================================
 ```
+
+---
+
+# U3 — the comments moved Dec 28 from stage.js, hudgl.js, world.js, district-view.js, scenery.js (word for word)
+
+## U3 — moved from js/games/sideways/stage.js
+
+### before `const DIP_IN_MS = 130, DIP_OUT_MS = 220;`
+
+```js
+/** THE DIP (the cartridge's start): the screen darkens this fast at the tap — the run's own road (its seed picked by the server AFTER the
+ *  tap) is laid behind it — and comes back this fast once it is */
+```
+
+### before `if (!CLOCKED) { const f = districtFrom(q.get('district') || ''); if (f > 0) over.from = f; }`
+
+```js
+  // THE DISTRICTS — `?district=clear|fog|snow|storm|tunnel` (+ the old words docks · desert; the lab + the test page — never a clocked run): the run STARTS
+  // inside that district (its first stage); `&look=day|night` picks the look · `?rain=b` · `?thunder=b` = the storm's backup takes
+```
+
+### before `const PLAY = LAB ? playOf(q, RULE_SETS) : null;`
+
+```js
+  /** v12 — KEEP CRASHED RUNS: THE PLAYBACK (THE LAB only — /admin's REPLAY links): a kept run's own seed (`?sd=`), rule set (`?rs=`) + input log
+   *  (`?rlog=` — runlink.js) drive the car, exactly as the judge replayed it; `?at=` = the tick the picture starts at (the engine runs there
+   *  first, unseen — 5 s before the crash) */
+```
+
+### before `const WN = q.get('whatsnew') === '1' ? { seen: () => false, mark() {} } : o.whatsNew ? wnStore()`
+
+```js
+  // THE CARDS PASS — WHAT'S NEW (whatsnew.js): ONE card a device on a SOLO stage's title — the cartridge asks (`o.whatsNew`), a match + the daily
+  //  never do · `?whatsnew=1` (the test page) = a device that never saw it
+```
+
+### before `const CHASE_ON = !CLOCKED && q.get('chaseon') === '1', CAR = !CLOCKED ? q.get('car') || '' : '',`
+
+```js
+  // P4D — `?streak=hot|fire|nuclear` (the lab + the test page, never the cartridge's clocked run): HOT STREAK's LOOK held at a level (the count stays the run's)
+  /** 7B — `?chaseon=1` (THE LAB only — the speed + the look's shots): a cop chase PINNED on (started off every bridge, THE GAP held over 300 —
+   *  never BUSTED by it; ESCAPED at each bridge as ever). The run is no longer its log's (the replay line says so) */
+```
+
+### before `const gearEl = h('b.sw-gearw', { 'aria-hidden': 'true' }, 'GEAR UP');`
+
+```js
+  // P4B — GEAR UP's word (it flashes under the tally at a GEAR UP) + THE MATCH's pieces: the clock of the last 30 s, a rival's name tag, an
+  // edge marker's gap. With the HUD in the 3D view these are only the SOURCES of its look (hidden — css .sw-gl): never written in a run
+```
+
+### before `const distEls = DISTRICTS.slice(1).map(d => { const w = d.name.split(' '), cut = w.length > 2 ? `
+
+```js
+  // (P6 — THE SCORE IN THE CORNER: the score's block top-right; the flashes big + centred in their own block)
+  // THE DISTRICTS — THE MOMENT: the district's NAME, big, in GEAR UP's place on the bridge that enters it (GEAR UP's style; a long name on two lines)
+```
+
+### before `const logoEl = h('h1.sw-logo', { 'aria-label': 'SIDEWAYS' });`
+
+```js
+  // THE TITLE SCREEN (P2C; laid out again in P3A): THE LOGO up top (the view draws it over its dark band — this is its place on the
+  // page + its name for a reader), the car parked on the start line, clear in the middle, and BELOW THE CAR: how to play (two lines), ONE
+  // bar in SIDEWAYS's ELECTRIC VIOLET (the shell's end-screen bar — a rounded rectangle, never a pill; a tap anywhere drives too), the
+  // best. NOTHING lies over the car (the E2E measures it at 390 / 402 / 430).
+```
+
+### before `let inputOn = false;`
+
+```js
+  // (7A — THE GHOST THUMB: every state that is not a driven run lets every thumb go — the OUT card, the crash, the end, a pause, the count, a
+  //  cover; `inputOn` = the input's arrays exist — setState runs once before they are made)
+```
+
+### before `let MATCH = false, matchT0 = 0, spectate = false, T_RUN = PLAY ? PLAY.T : null, capped = false, `
+
+```js
+  // P4B — THE MATCH: on/off · this page's clock at tick 0 (0 = not adopted) · a spectator (no run of my own) · the rule set's table ·
+  // the rivals (ghosts.js — their cars on MY shared road) + their names / seats / paints · whom I watch (−1 none) · THE CAP reached
+```
+
+### before `const SH = new Int32Array(3);`
+
+```js
+  // THE HERO FRAME's moment (P4A — the share card): [0] the tick of the run's DEEPEST DRIFT so far · [1] how deep (the nose against the way it moves, A16)
+  // (the hero frame's moment: [0] its tick · [1] its slide · [2] its sample — FIX B — S11: kept only while its road is still in the course's ring)
+```
+
+### before `const HERO_BACK = 160, heroIn = k => k - HERO_BACK >= R.course.n - (MASK + 1);`
+
+```js
+  /** FIX B — S11: the hero frame draws from the LIVE course ring (RING samples): its window (HERO_BACK behind … the view's front ahead) must
+   *  still be there — the oldest sample the ring holds is course.n − RING */
+```
+
+### before `let lost = false, lostT = 0, rebuilding = false, glTries = 0, glDown = null, rebuilds = 0, losse`
+
+```js
+  // P5B — THE LOST CONTEXT (FREEFALL's stage.js + JAYWALK's lesson; the owner's iPhone: after a few REMATCHES the score went BLANK — iOS took
+  // the context, three.js gave it back by itself and re-uploaded the GL HUD's EMPTIED canvases): `lost` = no picture is drawn until the new
+  // view is up (the run itself ticks on — the clock's) · a loss → a WHOLE rebuild a moment later (or at once when the context comes back):
+  // a fresh canvas, the view, its pictures, THE GL HUD RE-BAKED from the page's sources, the sounds re-hung on its bus · a few tries, the
+  // no-GL line between them. `rebuilds` + `losses` = the tests' eyes.
+```
+
+### before `let bestByC = 0, bestK = -1, bestScan = 0, bestOwed = false;`
+
+```js
+  // FIX B — Group 3 YOUR BEST FROM THE ACCOUNT: a host's best that says `by: 'corners'` (the cartridge: THE BOARD's own best for this account —
+  // the same on any phone) puts the gold line at the CORNER COUNT: the first laid sample whose corner count BEATS it — crossing the line IS
+  // a new best. Without it (no account, offline, the lab + the test page) the line stays at this phone's best DISTANCE, as before.
+```
+
+### before `const WHY = ['frame', 'road', 'pic', 'shader', 'dom', 'gear', 'tier', 'look'], W_FRAME = 0, W_RO`
+
+```js
+  // ---- THE STUTTER METER (FREEFALL's hitch log): every frame of a run over 20 ms is NAMED by the one-off work that landed just before it
+  //   road    the road's window was rebuilt (every 4 m)          pic     a picture was uploaded to the GPU
+  //   shader  a program was compiled                              dom     the page was written (the HUD's number, a class, the panel)
+  //   gear    a GEAR UP's first frames (the crossfade starts)     tier    a quality step (the canvas is re-made)
+  //   look    the look turned (day ↔ night)                       frame   none of those — the browser's own (a collection, the compositor)
+```
+
+### before `const SOFT_N = 4, SOFT_SPAN = 5000, SOFT_HOLD = 5000, GPU_JS = 5, gAt = new Float64Array(SOFT_N)`
+
+```js
+  // THE SOFT RULE (P3B): a long frame — against the phone's OWN cadence — whose frame before held little of OUR work is the GPU's. SOFT_N
+  // of them within SOFT_SPAN ms → THE SOFT LEVEL steps down (a texture swap, nothing allocated — so it is made AT ONCE, in the run).
+```
+
+### before `const KIND = ['ours', 'busy', 'gpu'], bOurs = new Float32Array(HLOG), bBusy = new Float32Array(H`
+
+```js
+  // ---- `?fps=2` — THE BREAKDOWN (FREEFALL FIX B's): each hitch split into OURS (the update · the build · the submit of the frame before the
+  // gap), BUSY (the main thread held by other work in the gap — a 4 ms ping that could not run: a collection, Safari's own work) and the
+  // rest, WAIT with the thread free (the GPU, the compositor, the display) — put in the biggest of the three. Records made once.
+```
+
+### before `function adopt(A, t0) {`
+
+```js
+  /** THE SIDEWAYS DAILY A — A HELD TRY PICKED UP (a fresh page, or the server's log differs from this page's): the run REBUILT from the server's
+   *  events (`A.ev` — engine.js#replay's input, the v12 PLAYBACK's driver) to the hold's tick `A.at` unseen, its holds (`A.holds`) kept for the
+   *  writer, then PAUSED · 3 · 2 · 1 to `t0` (this page's clock at the leg's tick 0 — the server's stamp + 2.4 s): EXACT RESUME */
+```
+
+### before `setState('crash'); N[OUT_AT] = performance.now(); N[CLOCK_OUT] = N[CLOCK];`
+
+```js
+    // THE CRASH (P3A): the engine has stopped; the picture carries on for a second and a half — through the barrier, a breath of slow
+    // motion as the car tips over the edge, the drop through the clouds, the splash — then the card (a tap skips to it)
+```
+
+### before `stage.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: `
+
+```js
+  // iOS: no long-press callout, no magnifier, no scroll, no double-tap zoom — the touch is the game's (the CSS says the same)
+  // THE EMPTY GLASS: a touchend / touchcancel with no finger left lets every touch thumb go (a touchstart only says "the game's touch")
+```
+
+### before `let offPad = null;`
+
+```js
+  // P4B — THE CONTROLLER (kit/gamepad.js's HOLD channel — lazy: fetched on the first pad this page sees): LT · LB · D-pad left · the stick left
+  // = the LEFT half, the right ones = the RIGHT half — the SAME input a thumb gives (the same tick, the same log: the judge can't tell them
+  // apart); both held = two thumbs (the newest speaks); unplugged mid-hold = a release. A = the screen's main button (TAP TO DRIVE · DRIVE
+  // AGAIN · WATCH's next car; the podium's own data-pad marks first), B = the kit's own (back). Its quiet line never while a car is driven.
+```
+
+### before `const runTickNow = now => CK[0] + Math.floor((now - N[T0]) / TICK_MS);`
+
+```js
+  // ---- THE HOLD (the cartridge's SOLO run — FREEFALL's + HIGH RISE's): the page hidden holds the run at its tick; back = PAUSED · 3 · 2 · 1,
+  // then on. The run's clock stops at the pause (the time away + the count never were run time). No pause left: the run goes on unseen.
+```
+
+### before `if (o.recount && (state === 'go' || (state === 'run' && K.t === 0 && performance.now() < N[T0]))`
+
+```js
+    // (THE SIDEWAYS DAILY A — o.recount: hidden BEFORE tick 0 (nothing played) = back to the start line, the try's next START begins it again; hidden
+    //  in a way back's 3 · 2 · 1 = that way back asked for again on the return (the server stamps it anew — its leg was empty))
+```
+
+### before `if (!HOLDS && state === 'run' && o.onHide) { catchUp(performance.now()); try { o.onHide(false); `
+
+```js
+    // (FIX A — the review's S3: a MATCH never holds — but what was played goes up NOW (a locked / closed phone's node is complete to its last
+    //  word, so the host can end it at its own replayed out — match.js#endedFor); the run goes on unseen)
+```
+
+### before `const now = performance.now();`
+
+```js
+      // (PHONE BEHAVIOUR — a DAILY on a very slow line: three stamps too late, then it goes on behind the server's clock, a count of its own first — ≤ 5 s: THE
+      //  SPEED CHECK takes 8)
+```
+
+### before `const fit = () => {`
+
+```js
+  // ---- THE QUALITY TIERS (the match kit's rule — kit/tiers.js: a step only at a quiet moment, never in a run; a capped phone is not a slow one)
+  // THE LOGO's place: the page lays its box out (CSS: under the corner tab, in the sky), the view draws the picture there — never wider than
+  // the picture's own pixels on this screen (its own size: never upscaled). Read here, at a resize — never in a frame.
+```
+
+### before `function scoreBoxNow() {`
+
+```js
+  /** a BAKE of the GL HUD (a quiet moment: the warm-up, a size; a font that landed late → once more) */
+  /** P5 — CARS UNDER THE SCORE: the score's block (the number, its caption, the tally, the STREAK line — the GL HUD's own sources, laid
+   *  out where the picture draws them) → the view (CSS px from the canvas's top-left). A quiet moment only (a bake, a size) — never a frame */
+```
+
+### before `const worldTau = now => (now - matchT0) / TICK_MS;`
+
+```js
+  // ---- P4B — THE MATCH (docs/sideways.md "THE MATCH"): the rivals' ghosts on MY road, a frame at a time — ZERO GARBAGE, no page
+  /** the world's tick now (the match's clock: tick 0 = matchT0 on this page's clock), a fraction in */
+```
+
+### before `function matchHud() {`
+
+```js
+  /** THE MATCH's HUD record: the clock of the cap's last 30 s · a tag over each rival (none near the car on screen) · an EDGE MARKER for one
+   *  off the screen ahead / behind ("ALICE +3": the corner gap to the car on screen) — the GL HUD lays them (hudgl.js) */
+```
+
+### before `const viewOpts = () => ({ canvas, car, props, traffic, antialias: q.get('aa') == null || !LAB ? `
+
+```js
+  // ---- P5B — THE LOST CONTEXT + THE LEAKS (FREEFALL's stage.js: lost → preventDefault → a rebuild a moment later; restored → at once)
+  /** the view's switches — ONE place: the first build and a rebuild make the same view */
+```
+
+### before `function dropView(v, hd) {`
+
+```js
+  /** a view + its GL HUD let go WHOLE: the HUD's quads + atlases, the view's targets + renderer, then the CONTEXT ITSELF (forceContextLoss —
+   *  never left for a collection: iOS counts every live context, and a page over its budget loses the one it is drawing with) */
+```
+
+### before `noGl: false,`
+
+```js
+    /** SIDEWAYS — THE RED CLOUD: true once this page proved it can NOT draw the game (no WebGL — the view would not build): it can never drive a
+     *  run, so its host (screen.js) never asks a GO for it and never holds the room's move with one (THE RUN HOLD) */
+```
+
+### before `shot(w, hgt) {`
+
+```js
+    /**
+     * THE SHARE CARD's HERO FRAME (P4A — staged, FREEFALL F5A's way): the run REPLAYED to its deepest drift (or a second and a half before
+     * the out), the car drawn there once more for the card alone (view.shot) → a canvas of `w` × `h` | null. At the END only (never a run).
+     */
+```
+
+### before `setMatch(on) { MATCH = !!on; el.classList.toggle('is-match', MATCH); if (MATCH) { hint.hidden = `
+
+```js
+    // ---- P4B — THE MATCH's hands (screen.js + the test page's bot room drive the stage with them — FREEFALL F4B's)
+    /** a match on this stage: no title, no TAP TO DRIVE (3 · 2 · 1 starts it), no hold (a hidden phone's run goes on) */
+```
+
+### before `count(txt, names, goIn = 1000) {`
+
+```js
+    /** 3 · 2 · 1 + the names (BEFORE the GO): `txt` '3' | '2' | '1' — at '1' the GO is handed to the page's own timeline (it shows at
+     *  `goIn` ms with nothing written then) · '' = gone. names = [{ name, hex, me }] (built again only when they change) */
+```
+
+### before `thumbs: () => ({ ids: Array.from(PID), touch: Array.from(PTOUCH), newest, input: inputNow() }),`
+
+```js
+    /** P4B — THE CONTROLLER (kit/gamepad.js's HOLD channel): the pad's side now (0 · 2 left · 3 right) — the same input as a thumb */
+    /** 7A — THE GHOST THUMB's proof (the lab's): the thumbs remembered now (pointer ids, −1 free), the newest slot, THE INPUT as the engine gets it */
+```
+
+### before `driver(name) {`
+
+```js
+    /** 7A — the LAB's hands: a ghost takes the wheel (`name` — a skill) or lets go of it (null) mid-run (the jump tests: the ace to the ramp, then a thumb) */
+    // (THE LOCKDOWN CHECK: a TEST ghost's page too — `o.testBot`, a local emulator page only (screen.js / daily-run.js#TEST): the E2Es end a
+    //  run on purpose (the wheel let go → the next bend) instead of waiting out a seed's long tail)
+```
+
+### before `block(text) { const t = String(text || ''); if (t === blockTxt) return; blockTxt = t; el.classLi`
+
+```js
+    /** FIX A — S6 · S16 (FREEFALL FIX B — S8's block): the title holds NO run — `text` says why (a phone not in this room's solo run · a run
+     *  that ended when the page closed); '' = the title as it was */
+```
+
+### before `sound(flip = true) {`
+
+```js
+    /** P4A — THE LAB's SOUND SWITCH: the game's sound ON ↔ OFF (the site's own setting underneath — it stays the default on a fresh visit):
+     *  OFF = ALL OFF, ON = the sound + the music on. → 'ON' | 'OFF' now ('' = no sound engine) */
+```
+
+### before `clearTimeout(lostT); offGL(canvas);`
+
+```js
+      // P5B — THE LEAKS: the GL HUD's quads + atlases, the view, and THE CONTEXT ITSELF given back now (a REMATCH mounts a new stage: the old
+      // context never waits for a collection — iOS counts every live one)
+```
+
+### before `const OWN_MUSIC = o.music !== 'console';`
+
+```js
+    // THE SOUND (P3B): the shared engine, the game's sounds (+ the music on a page of its own) are asked for AT ONCE (beside the pictures);
+    // the bytes are fetched + DECODED behind the opening — nothing is fetched, decoded or loaded in a run. Any of it failing = a silent game.
+```
+
+### before `if (OWN_MUSIC && !DRIVE && MO) MO.loadMoodMusic().then(d => {`
+
+```js
+        // THE MUSIC by THE GAME LOOK (a page of its own — the lab, the test page: the shared music system's mood decks; the cartridge: the
+        // console's station, by its MUSIC row) — it starts with the first tap (the shared unlock), under the car's sounds
+```
+
+## U3 — moved from js/games/sideways/hudgl.js
+
+### before `export const CALL_S = PF_S;`
+
+```js
+/** P4D — HOT STREAK's callout (HOT · ON FIRE · NUCLEAR as each is REACHED): PERFECT's flash, number for number — under a second; it gives way
+ *  to a GEAR UP's word (the same place: the two never show together) */
+```
+
+### before `export function lowNow(H, D, jr, ju) {`
+
+```js
+/** … is it low this frame? (records in, never a decimal handed over: nothing allocated) — a flash is on AND a jump is ahead (the JUMP marker up), under it (`jr`)
+ *  or flown (`ju` — the drawn record's fields); once low it stays low until its flash is over: never a hop back up over the road */
+```
+
+### before `export const GLOW = Object.freeze({ hMin: 0.1, hK: 0.22, hz: 2.6, a: 0.9, aK: 0.7 });`
+
+```js
+/** 7B — THE CLOSING GLOW (the cop chase): a red / blue light along the screen's bottom edge — `hMin` + `hK` × the closeness of the screen's
+ *  height, red on the left half, blue on the right, the two flashing in turn `hz` times a second (the light bar's own rhythm); reduced motion:
+ *  a steady tint of both. Additive (never darkens the road) */
+```
+
+### before `export const FADE = Object.freeze({ lo: 0.45, mist: 0.65, down: 0.15, up: 0.3, hold: 0.25 });`
+
+```js
+/** THE SCORE OUT OF THE WAY (Dec 18 — the owner): the score block's alpha while the road / a car is behind it (`lo`), the ease down + back up
+ *  (s — the stage's own: stage.js#hudFrame), the hold after the last covered frame (a slice grazing the box never flickers it) */
+//  (THE SCORE'S DARK BLOB, Dec 18 — the owner: 30 % → 45 %, the outline fading WITH the letters — one alpha for every layer; `sa` < 0 = the
+//  block hidden: the end card's — the big number is the score)
+```
+
+### before `function dropCodes() {`
+
+```js
+  /** BAKE (a quiet moment — the warm-up, a size, a look, a font that landed): every piece from its source, as it looks NOW */
+  /** P5B — THE LEAKS: the code tables' atlases (one texture each) let go with the quads — a re-bake (a size: Safari's toolbar between two
+   *  runs, a font that landed) made five new ones and kept the old five on the GPU for the page's life */
+```
+
+### before `let flashFoot = P.gear.t + P.gear.h; for (const S of P.calls) flashFoot = Math.max(flashFoot, S.`
+
+```js
+    // (P6 — the edge markers AHEAD stack under the score's block wherever it sits: never over the corner's numbers)
+    // (FIX B — M3: … and under the centred flashes' column too (GEAR UP · the callouts — now under the block): a marker never meets a flash)
+```
+
+### before `if (P.jump) { const a = H[HUD.jA]; if (on && a > 0.004) { const hw = P.jump.w / 2, x = Math.max(`
+
+```js
+    // 7B — THE LANE CALL: the JUMP marker over the ramp's lane (kept clear of the corner buttons)
+    // (THE SCORE OUT OF THE WAY: over the ramp's lane still — but where it would meet the score's block it drops just under the block's foot)
+```
+
+## U3 — moved from js/games/sideways/world.js
+
+### before `const CREAM = 0xf3e6d0, DECK = 0xe2d5c0, CABLE = 0xb99f7c;`
+
+```js
+// ---- the colours (the paintings': cream with mint + salmon by day; pink + cyan neon by night)
+// (the cables + hangers a shade of sand: seen from above they lie over the cream walk — the painting's pale cables would vanish on it)
+```
+
+### before `const GLOW_A = 1, GLOW_B = 2, ACC_A = -1, ACC_B = -2;`
+
+```js
+/** THE NEON PALETTES (the add-on, Dec 4 — the owner: "always the same pink + cyan"): nothing in a shape names a neon colour — a block's
+ *  neon is a ROLE (GLOW_A the pair's first colour: the LEFT tube's · GLOW_B its second: the right tube's) and a trim's DAY colour is a role too
+ *  (ACC_A · ACC_B: the pair's pastels — MIAMI's are the paintings' salmon + mint). The view holds the pair as uniforms: a GEAR UP
+ *  changes two colours, nothing is rebuilt. */
+```
+
+### before `export const BRIDGE = Object.freeze({`
+
+```js
+// THE BRIDGE (the look target: Downloads\grok\sideways\look\bridge\bridge-day.png + bridge-night.png � two tall stepped ART DECO towers �
+```
+
+### before `const WIN = { flag: 2 };`
+
+```js
+// =====================================================================================================================================
+// THE TOWERS THROUGH THE CLOUDS: Art Deco skyscraper TOPS — stepped setbacks, fins, spires, a sunburst or a stepped crown — six variants.
+// A template's y = 0 is its TIP (everything is below it); its shaft runs down into the clouds (`floor`). Its colours are ROLES:
+//   col  0 the body · 1 its accent (the rims, the fins — the trim's day colour) · 2 its roof (a shade lighter)
+//   glow 0 none · 1 its neon · 2 its second neon
+// =====================================================================================================================================
+```
+
+### before `const DECO_PARS = 'varying vec3 vCol; varying vec3 vGlow; varying vec4 vInfo; varying vec3 vW; v`
+
+```js
+// ---- the blocks' shaders. uSeq = THE WAVE: x the bridge's
+// first z · y 1 / its length · z the wave's front along it (in bridge lengths; far past it = the new pair everywhere) · w how bright
+// the front itself flashes. uNeonA0 · B0 = the pair before the wave, uNeonA1 · B1 = the pair behind it; uAccA · B = the day's pastels. uFog: x, y a block sinks into the clouds between these
+// heights · z how much haze it always carries · w how much of it the clouds' haze takes with its depth.
+```
+
+### before `export const DECO_GLOW_F = 'uniform vec4 uFog; uniform float uGlowK; uniform vec3 uCut; uniform `
+
+```js
+/** the glow's twin: the neon alone — a body is BLACK (it hides what is behind it). uCut: x the glow
+ *  target's height (px) · y the sky band's share of the screen · z 1 = keep under the horizon line (the skyline's) */
+```
+
+### before `export function windowTexture(THREE) {`
+
+```js
+/** THE WINDOWS' picture (baked once — never a window's own geometry): 8 × 8 windows; rgb = a window's LIGHT (warm, a few cyan + pink;
+ *  an unlit one near-black), alpha = "this is glass" (by day: a darker band) */
+```
+
+## U3 — moved from js/games/sideways/district-view.js
+
+### before `import { DISTRICT_SKY, DISTRICT_REV } from './district-data.js';`
+
+```js
+// SIDEWAYS — THE WEATHER ZONES ON SCREEN (Dec 17 — the detail: docs/sideways.md "THE WEATHER ZONES"). A VIEW's file (three.js = its first
+// argument): what a zone draws that CLEAR does not. LOOK ONLY. A zone = its ATMOSPHERE — NEON FOG: THE BANK under the deck (the soft
+// pass) + THE MIST over the road · SNOW: THE SNOWFIELD + THE FLAKES · THE STORM: the RAIN + the LIGHTNING's FLASH on the whole screen
+// (the cars' spray: cars.js) · THE TUNNEL: walls, rings, THE PORTAL, the vault — THE WEATHER STOPS DEAD AT THE PORTAL.
+// THE FAIRNESS RULE: the mist is cut out of every car + the road's edge (the view's stencil) and never passes MIST.road over the road;
+// the flakes thin to SNOWFALL.lane over the lane ahead; the flash adds FLASH.k of light at the most.
+```
+
+### before `const seg = 'float swSeg(vec2 p, vec2 a, vec2 b) { vec2 ab = b - a; float t = clamp(dot(p - a, a`
+
+```js
+// THE SNOW: a small soft quad along a moment of the flake's own path across the picture (it streaks as the car drives). Over the lane
+// ahead (uLane) only uThin.z of the flakes are kept, eased; by night a flake in the headlights' reach (uBeam) glitters slowly.
+```
+
+### before `const MIST_F = 'uniform sampler2D tF; uniform float uT; uniform float uK; uniform vec3 uTint; un`
+
+```js
+// THE MIST (over the road): ONE sheet just above the deck; its second read = the noise where the eye's ray is hi m higher (the fog has
+// depth). Its alpha is held in uRoad.x … uRoad.y; the cars + the road's edge are cut out of it (the stencil).
+```
+
+### before `export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU, camU, neon, SK`
+
+```js
+/** createDistricts(THREE, { scene, soft (the soft pass's scene), ride (a twin into the glow's pass), timeU, nightU, hazeU, camU, neon (the
+ *  view's pair: its own Color objects), SKY, skyTex, loadPicture, upload, reduced }) → the zones' pieces */
+```
+
+### before `frame(d, DR, night, seed, cx, cz, fx, fz, headK, CH, beat, softL, softOn, X) {`
+
+```js
+    /** ONE FRAME: the drawn record, the look, the seed, the car's place + forward, the lamps' factor, the chase record, the beat (−1 none),
+     *  the soft level, the weather drawn at all, and X — [0 … 2] the camera's place · [3, 4] the target's velocity (m/s) · [5 … 8] THE LANE
+     *  AHEAD on the picture (car → the road laneM on; x in screen HEIGHTS) · [9, 10] the headlights' far end */
+```
+
+## U3 — moved from js/games/sideways/scenery.js
+
+### before `export const NEON_PAIRS = 8;`
+
+```js
+// ---- THE NEON PALETTES (P2C add-on — the owner: "always the same pink + cyan"): the neon is a PAIR (the left tube's colour + the right
+// one's — world.js#NEONS holds the colours), and every GEAR UP switches to another. WHICH pair a stage wears = f(the run's seed, the
+// stage): the first pair is the seed's, the order is the seed's — everyone on one seed sees the same colours (a match, the daily), and
+// two runs rarely look alike. READABILITY FIRST: the tubes ARE the road's edge — a pair may only appear on the sky stages where both
+// its colours stay clear of that stage's sky, clouds and sea: NEON_OK, THE TESTED TABLE (the lab's `neon` check measures every pair on
+// every night stage off the finished picture; the owner's rule: a pair that blends in is dropped).
+/** the pairs: 0 MIAMI · 1 SUNSET · 2 ULTRAVIOLET · 3 TOXIC · 4 GOLD RUSH · 5 ICE · 6 LAGOON · 7 EMBER */
+```
+
+### before `export const NEON_OK = Object.freeze([`
+
+```js
+/** the pairs each sky stage may wear (the stage = GEAR UPs behind the car, looping over 4: purple · magenta · teal · midnight by night) */
+// (measured Dec 4 — ΔE of a pair's weaker tube against what lies beside it, 10th percentile; + the owner's rule, by eye, on the 32 shots)
+//   purple     MIAMI 42 · SUNSET 53 · TOXIC 103 · GOLD RUSH 75 · ICE 65 · LAGOON 63 · EMBER 80     out: ULTRAVIOLET 43 (violet + blue ARE that sky)
+//   magenta    ULTRAVIOLET 61 · TOXIC 106 · ICE 68 · EMBER 58     out: SUNSET 24 · MIAMI 35 · GOLD RUSH 39 · LAGOON 41 (pink, crimson, coral on a pink sky)
+//   teal       SUNSET 79 · ULTRAVIOLET 58 · TOXIC 62 · GOLD RUSH 88 · LAGOON 61 · EMBER 90     out: ICE 33 · MIAMI 48 (cyan + ice blue on a teal sea)
+//   midnight   all eight (55 … 104)
+```
+
+### before `export const NEON_TITLE = Object.freeze([1, 4, 7]);`
+
+```js
+/** THE TITLE's PAIRS (P3A — the owner, Dec 4: the title's neon never fights THE LOGO's violet → cyan): a run's FIRST stage — the one the
+ *  title screen shows, the car parked on its start line — wears a pair with NO cyan, aqua or violet in it. Not MIAMI, ULTRAVIOLET, ICE
+ *  or LAGOON (the owner's list) — and not TOXIC either (its second colour is a teal: an aqua by any other name): the three WARM pairs,
+ *  SUNSET · GOLD RUSH · EMBER. A sky stage's list, the stage's own table cut down to them (EMBER clears every sky: never empty). */
+```
