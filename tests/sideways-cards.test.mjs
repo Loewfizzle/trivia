@@ -305,17 +305,11 @@ test('THE CARDS MOVE — the DRAW: the same frame at the same time, a loop later
   } finally { for (const [k, v] of Object.entries(had)) { if (v === undefined) delete globalThis[k]; else globalThis[k] = v; } }
 });
 
-test('THE BACKFIRES\' FLASH (fx.js#BF — LOOK only, fx\'s own dice): BIG GEAR = the GEAR UP into stage 12 · 15 · 18 (two) · a long drift\'s exit pop 1 in 3, never two within 4 s · a release\'s burst reports it was taken', async () => {
-  const { BF, bigGear, driftPop } = await import('../js/games/sideways/fx.js');
-  assert.deepEqual([...BF.big], [12, 15, 18]); assert.equal(BF.gap, 4); assert.equal(BF.odds, 3); assert.equal(BF.flash, 0.12);
+test('BIG GEAR (fx.js#BF): the GEAR UP into stage 12 · 15 · 18 as shown — the event says so (U5: its tail flash went, the jets shoot out)', async () => {
+  const { BF, bigGear } = await import('../js/games/sideways/fx.js');
+  assert.deepEqual([...BF.big], [12, 15, 18]);
   assert.deepEqual([...Array(25).keys()].filter(bigGear).map(rs => rs + 1), [12, 15, 18], 'the road stage entered (0-based) → shown 12 · 15 · 18');
-  assert.equal(driftPop(4, 0.2), true); assert.equal(driftPop(3.99, 0.01), false, 'never within 4 s'); assert.equal(driftPop(9, 0.34), false, '1 in 3');
-  let n = 0; for (let i = 0; i < 3000; i++) if (driftPop(10, ((i * 2654435761) >>> 0) / 4294967296)) n++;
-  assert.ok(n > 900 && n < 1100, `about 1 in 3 (${n} of 3000)`);
   const fx = read('js/games/sideways/fx.js');
-  assert.match(fx, /if \(cls >= 0 && burst\(cls, tick\) && bf\) \{ BFT\[0\] = now; if \(ON\) tailFlash\(\); \}/, 'a drift pop only for a burst really taken — fx\'s own rnd');
-  assert.match(fx, /I\[14\] = n;\s*return true;\s*\}/, 'burst() says it was taken (the look run found it saying nothing: the crackle hushed, no pop)');
-  assert.match(fx, /if \(EV\.gear\.big\) \{ if \(ON\) tailFlash\(\); BFT\[1\] = now \+ BF\.second; \}/);
-  assert.match(fx, /if \(BFT\[1\] > 0 && now >= BFT\[1\]\) \{ BFT\[1\] = 0; if \(ON && run === 1\) tailFlash\(\); \}/);
-  assert.doesNotMatch(fx.slice(fx.indexOf('function tailFlash('), fx.indexOf('function pop(size)')), /Math\.random|R\.rng|C\.rng/, 'the flash + the pop never touch the run\'s own random');
+  assert.match(fx, /I\[14\] = n;\s*return true;\s*\}/, 'burst() says it was taken (a release that was not taken is not heard)');
+  assert.doesNotMatch(fx, /tailFlash|driftPop/);
 });

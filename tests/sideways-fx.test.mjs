@@ -112,9 +112,10 @@ test('THE ATLAS: twelve of Kenney\'s Particle Pack sprites (CC0) in ONE grey pic
   const cr = read('assets/sideways/fx/CREDITS.md');
   assert.match(cr, /Particle Pack \(1\.1\)\*\* by Kenney Vleugels \(Kenney\.nl \/ www\.kenney\.nl\), \*\*Creative Commons Zero \(CC0 1\.0\)\*\*/); for (const c of CELLS) assert.ok(cr.includes(c));
   assert.ok((read(`${SW}lab.js`) + read(`${SW}stage.js`)).includes('THE FIRE’s SPRITES: Particle Pack by Kenney (www.kenney.nl), CC0.'));
-  // every cell has a job
+  // every cell the code names has a job (U5: the flames, the crash's shards and the scorch are drawn now — their cells rest in the picture, their names left the code)
   const fx = code(`${SW}fx.js`);
-  for (const n of ['C_TONGUE', 'C_LONG', 'C_WISP', 'C_HOT', 'C_SMOKE', 'C_PUFF', 'C_DOT', 'C_GLINT', 'C_STREAK', 'C_RING', 'C_BURST', 'C_SHARDS']) assert.ok(fx.split(`= ${n}`).length + fx.split(`? ${n}`).length + fx.split(`: ${n}`).length > 3, `${n} is flown`);
+  assert.doesNotMatch(fx, /C_(TONGUE|LONG|WISP|HOT|SHARDS)/);
+  for (const n of ['C_SMOKE', 'C_PUFF', 'C_DOT', 'C_GLINT', 'C_STREAK', 'C_RING', 'C_BURST']) assert.ok(fx.split(`= ${n}`).length + fx.split(`? ${n}`).length + fx.split(`: ${n}`).length > 3, `${n} is flown`);
 });
 
 test('THE DRIFT RIBBONS\' rule (U3): over 8 degrees for 8 ticks one starts, under 5 it ends; the other way is another ribbon; none in the air', () => {
@@ -130,7 +131,9 @@ test('THE DRIFT RIBBONS\' rule (U3): over 8 degrees for 8 ticks one starts, unde
   assert.ok(c.slice(12, 28).every(x => x === 0) && c[11] === 1 && c[28] === 1, 'none in the air, and a fresh one after the landing');
   // its size on a 390 pt screen (30 m across): at most 8 pt, never wider than the road edge's tube (view.js#WALL_T 0.55 m); gone after about a second
   assert.ok(RIBBON.half * 2 * 13 <= 8 && RIBBON.half * 2 < 0.55 && RIBBON.life >= 0.8 && RIBBON.life <= 1.1); assert.ok(SKID / 120 >= RIBBON.life, 'the ring holds a whole life at 120 frames a second');
-  assert.deepEqual([...RIBBON.heat], [0x1e1430, 0xff8a1f, 0xffc928, 0xffc928]); assert.equal(RIBBON.flash, 0.15);
+  assert.deepEqual([...RIBBON.heat], [0x1e1430, 0xff8a1f, 0xffc928, 0x8f3bff]); assert.equal(RIBBON.flash, 0.15);
+  // (U5: at the tyre 5 pt and more in a normal slide, full width at 0.2 rad; NUCLEAR's core half as wide)
+  assert.equal(RIBBON.full, 0.2); assert.ok(RIBBON.half * 2 * 13 * (0.17 - RIBBON.end) / (RIBBON.full - RIBBON.end) >= 5); assert.equal(RIBBON.nuke, 0x6fc4ff); assert.equal(RIBBON.core[1], 0.5);
 });
 
 test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ribbons, their twins ride, warmed behind the opening, ZERO GARBAGE', () => {
@@ -143,22 +146,21 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
   assert.match(fx, /if \(age < 0\.0 \|\| k >= 1\.0\) \{ gl_Position = vec4\(2\.0, 2\.0, 2\.0, 1\.0\); return; \}/, 'a dead sprite draws nothing');
   assert.match(fx, /blending: THREE\.CustomBlending, blendSrc: THREE\.OneFactor, blendDst: THREE\.OneMinusSrcAlphaFactor/, 'light that may cover: a premultiplied blend');
   assert.match(fx, /float cover = max\(vK\.y, vK\.z \* \(1\.0 - uNight\) \* 0\.62\);/, 'by DAY fire covers (added light would wash out on a bright road)');
-  assert.match(fx, /if \(ON\) \{ if \(PARTS\) \{ scene\.add\(sprites\); ride\(spritesGlow, sprites, false\); \} if \(SKIDS\) scene\.add\(ribbons\); \}/, 'the twins ride (THE GHOSTING\'s rule: both matrices — P4A: each only when its own A/B switch has it on)');
-  assert.equal(fx.split('new THREE.ShaderMaterial(').length - 1, 3, 'three materials: the sprites + their twin (ITS OWN), the ribbons (U3: no twin — drawn, not glowing)');
+  assert.match(fx, /if \(ON\) \{ if \(PARTS\) \{ scene\.add\(sprites\); ride\(spritesGlow, sprites, false\); scene\.add\(jets\); \} if \(SKIDS\) scene\.add\(ribbons\); \}/, 'the twins ride (THE GHOSTING\'s rule: both matrices — P4A: each only when its own A/B switch has it on)');
+  assert.equal(fx.split('new THREE.ShaderMaterial(').length - 1, 4, 'four materials: the sprites + their twin (ITS OWN), the ribbons + (U5) THE JETS (no twins — drawn, not glowing)');
   // THE DRIFT RIBBONS (U3): a piece starts with the last one's own end corners; the taper is the shader's, by age; HOT and on wear the streak's colour
   assert.match(fx, /rP\[o\] = RC\[c\]; rP\[o \+ 1\] = 0\.03; rP\[o \+ 2\] = RC\[c \+ 1\]; rP\[o \+ 3\] = RC\[c \+ 2\]; rP\[o \+ 4\] = 0\.03; rP\[o \+ 5\] = RC\[c \+ 3\];/);
   assert.match(fx, /w = vR\.z \* \(1\.0 - k \* k\)/); assert.match(fx, /worn = night && lvl === 0,/); assert.match(fx, /ribU\.uA\.value = worn \? neon\.a : HEAT\[lvl\]; ribU\.uB\.value = worn \? neon\.b : HEAT\[lvl\];/);
   assert.match(fx, /F\[17\] = now \+ RIBBON\.flash;/, 'a PERFECT: both white, from the frame it is counted'); assert.doesNotMatch(fx, /trails|TRAIL\b|uTail/, 'the light trails are gone');
-  // THE SMOKE (U3): few comic puffs, two flat tones, never the road's neon; flat on the deck behind a rear wheel, so cars + gems are always over it
-  assert.deepEqual({ ...PUFF, light: [...PUFF.light], shade: [...PUFF.shade] }, { every: 0.1, most: 6, life: 0.5, light: [0x8e7bb8, 0xfff1dc], shade: [0x4a3d73, 0xb9a3d6] });
-  assert.match(fx, /if \(now - PB\[i\] < PUFF\.life\) return;\s*PB\[i\] = now; I\[2\]\+\+;/, 'never more than six at once'); assert.match(fx, /E\[1\] = 0\.12; E\[2\] = z; E\[3\] = vx; E\[5\] = vz; E\[6\] = PUFF\.life;/); assert.match(fx, /lz = w\[1\] \+ 0\.9;/, 'behind the wheel'); assert.match(fx, /if \(sliding && ground\) F\[2\] \+= dt;/, 'none in the air');
-  // (U3's fresh eyes: the width eased twice, so a tapped slide draws one smooth outline; by day ON FIRE's trail is flat and shrinks, never a brown fade)
+  // THE PUFFS (U3, U5: none in a slide — a landing, a lost streak, the crash, a missed jump): few, comic, two flat tones, never the road's neon; flat on the deck
+  assert.deepEqual({ ...PUFF, light: [...PUFF.light], shade: [...PUFF.shade] }, { most: 6, life: 0.5, light: [0x8e7bb8, 0xfff1dc], shade: [0x4a3d73, 0xb9a3d6] });
+  assert.match(fx, /if \(now < PB\[i\]\) return;\s*PB\[i\] = now \+ life; I\[2\]\+\+;/, 'never more than six at once');
+  { const slide = fx.slice(fx.indexOf('const sliding = run === 1'), fx.indexOf('const lat = d[DR.lat]')); assert.ok(slide.length > 500); assert.doesNotMatch(slide, /puff\(|emit\(|C_SMOKE|C_PUFF/i, 'U5: a slide makes no smoke, only its ribbons'); }
+  // (U3's fresh eyes: the width eased twice, so a tapped slide draws one smooth outline)
   assert.ok(fx.includes('const wide = F[14] + (F[13] - F[14]) * e;') && fx.includes('Math.min(1, dt * RIBBON.ease)'), 'the width is eased twice');
-  assert.ok(fx.includes('if (vK.z > 1.2) al = smoothstep(0.16, 0.24, al);') && fx.includes('E[14] = day ? 1.4 : 1;'), 'the day trail is flat');
   // THE RULE: nothing ever covers the road ahead — smoke + flame are born at the car's rear, embers beside the deck or below it
   assert.match(fx, /const ha = C\.ph\[m\] \* RAD_A, side = rnd\(\) < 0\.5 \? -1 : 1, off = \(C\.pw\[m\] \/ FP \+ 3\.4 \+ rnd\(\) \* 13\) \* side;/, 'an ember: outside the barrier of ITS piece of road');
-  assert.match(fx, /const tz = car\.tail\[0\]\[2\] \+ PZ \+ 0\.25,/, 'the flame: at the exhausts');
-  assert.match(fx, /E\[15\] = 3; E\[16\] = 0\.5; E\[18\] = 0\.52; E\[19\] = back; emit\(\);/, '… its tongue points BACK from the car (a direction of its own) while it rides with it');
+  assert.match(fx, /tz = car\.tail\[0\]\[2\] - JETS\.root,/, 'the jets: their root tucked under the bumper'); assert.match(fx, /uBack\.value\.set\(-P\[3\], P\[2\]\)/, '… straight back from the car'); assert.match(fx, /uGo\.value\.set\(-P\[4\] \/ v, -P\[5\] \/ v\)/, '… the tip to where it came from');
   assert.match(fx, /fragmentShader: SPRITE_F, uniforms: spriteU, fog: false, side: THREE\.DoubleSide,/, 'a FLAT sprite (a ring) lies face down as its quad is laid: both sides are drawn');
   // the camera shake is tiny, and none with the calm camera / reduced motion
   for (const [, v] of fx.matchAll(/F\[23\] = Math\.max\(F\[23\], ([\d.]+)\);/g)) assert.ok(Number(v) <= 0.2, `a backfire's kick: ${v}`);
@@ -166,9 +168,10 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
   // behind the opening: the atlas uploaded with the rest, a sprite in the air for the warm frames, every emitter run hot
   assert.match(view, /jobs\.push\(loadPicture\(`\$\{FX_URL\}\$\{FX_FILE\}\?v=\$\{FX_REV\}`\)\.then\(im => \{ fxTex = upload\(im, false, false, false\); fx\.atlas\(fxTex\); \}, \(\) => \{\}\)\);/);
   assert.match(view, /prime\(on, idx\) \{\s*const k0 = [^\n]*\n\s*fx\.prime\(on\);/); assert.match(fx, /for \(let i = 0; i < 40; i\+\+\) \{ pop\(i & 3\); popPlan\(i, i \* 7, i % 5, PLAN\); crashPose\(i \/ 40, CS, POSE\); \}/);
+  assert.match(fx, /coolPuff\(\); reach\(1 \+ \(i % 3\), false\); star\(0, 0, 0, 0, paintOf\(\)\); setJets\(1 \+ \(i % 3\), 5\); \} jets\.visible = PARTS;/, 'U5: the jets\' program, the ring\'s, the star\'s + the pieces\' branches too');
   // ZERO GARBAGE IN PLAY: the frame's emitters make no list, record, closure, spread or string
   const body = (from, to) => fx.slice(fx.indexOf(from), fx.indexOf(to, fx.indexOf(from)));
-  for (const [name, src] of [['update', body('    update(d, roadH, pair) {', '    prime(on) {').slice(30)], ['emit … burst', body('  function rnd() {', '  const WHITE = {')], ['the throw + crashBurst', body('  function clearOfRoad(x, z, idx) {', '  return fx;')]]) {
+  for (const [name, src] of [['update', body('    update(d, roadH, pair) {', '    prime(on) {').slice(30)], ['emit … burst', body('  function rnd() {', '  const WHITE = {')], ['the throw + the star', body('  function clearOfRoad(x, z, idx) {', '  return fx;')]]) {
     assert.ok(src.length > 600, `${name} found`);
     assert.doesNotMatch(src, /=>|\bnew \w|\[\s*\.\.\.|\{\s*\.\.\.|`|\.map\(|\.filter\(|\.slice\(|\.push\(|\.subarray\(|Object\.\w+\(|JSON\./, `${name}: no closure, no new, no spread, no template, no list method`);
     assert.doesNotMatch(src, /=\s*\[[^\]]|=\s*\{[^}]/, `${name}: no list / record literal`);
@@ -225,14 +228,13 @@ test('THE EVENTS (3B\'s sounds hang on them): ONE bus — fx.on(name, fn); a pay
   const fx = code(`${SW}fx.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), doc = read('docs/sideways.md');
   assert.deepEqual([...EVENTS], ['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake'], 'v13: + THE GRAB (a gem) + a semi’s AIR BRAKE · P4C: + TRAFFIC’s near miss + its hit · P4D: + HOT STREAK · 7A: + the launch + the touchdown · 7B: + THE COP CHASE (lit · escaped) · v12: + THE WRECK (THE SHAKE — the view fires it at his hit)');
   assert.match(fx, /on\(name, fn\) \{ const c = EVN\[name\]; if \(c == null \|\| typeof fn !== 'function'\) return \(\) => \{\}; handlers\[c\]\.push\(fn\);/, 'fx.on → its off()');
-  assert.match(fx, /const EV = \{ popups: \{\}, slide: \{ on: false \}, pop: \{ i: 0, n: 0, big: false, size: 0, beat: false, cls: 0, hold: 0, peak: 0 \}, scrape: \{ on: false, side: 0 \}, perfect: \{ n: 0, tick: 0 \}, gear: \{ stage: 0, tick: 0, pair: 0, big: false \}, best: \{ m: 0 \}, crash: \{ side: 0, gap: false, cop: false \}, fall: \{\}, splash: \{\}, near: \{ side: 0, kind: 0 \}, hit: \{ kind: 0 \}, streak: \{ level: 0, was: 0, how: 0 \}, jump: \{\}, land: \{\}, chase: \{ id: -1 \}, escape: \{ wreck: false \}, wreck: \{ side: 0 \}, gem: \{ n: 0 \}, brake: \{\} \};/);
+  assert.match(fx, /const EV = \{ popups: \{\}, slide: \{ on: false \}, pop: \{ i: 0, n: 0, big: false, size: 0, cls: 0, hold: 0, peak: 0, snd: 0 \}, scrape: \{ on: false, side: 0 \}, perfect: \{ n: 0, tick: 0 \}, gear: \{ stage: 0, tick: 0, pair: 0, big: false \}, best: \{ m: 0 \}, crash: \{ side: 0, gap: false, cop: false \}, fall: \{\}, splash: \{\}, near: \{ side: 0, kind: 0 \}, hit: \{ kind: 0 \}, streak: \{ level: 0, was: 0, how: 0, demo: false \}, jump: \{\}, land: \{\}, chase: \{ id: -1 \}, escape: \{ wreck: false \}, wreck: \{ side: 0 \}, gem: \{ n: 0 \}, brake: \{\} \};/);
   // every event is fired where its moment is
   for (const e of ['E_POPUPS', 'E_SLIDE', 'E_POP', 'E_SCRAPE', 'E_PERFECT', 'E_GEAR', 'E_BEST', 'E_CRASH', 'E_FALL', 'E_SPLASH']) assert.ok(fx.includes(`fire(${e})`), `${e} is fired`);
-  assert.match(fx, /EV\.pop\.i = QI\[i\]; EV\.pop\.n = QN\[i\]; EV\.pop\.size = QS\[i\]; EV\.pop\.big = QS\[i\] >= POP\.big; EV\.pop\.beat = false; EV\.pop\.cls = I\[19\]; I\[15\]\+\+; fire\(E_POP\);/, 'an event a POP: which of its burst, how big, whose burst');
-  assert.match(fx, /EV\.pop\.big = false; EV\.pop\.beat = true; I\[15\]\+\+; fire\(E_POP\);/, 'P5B — a streak\'s RHYTHM pop says `beat` (LOOK ONLY: the sound skips it)');
+  assert.match(fx, /EV\.pop\.i = QI\[i\]; EV\.pop\.n = QN\[i\]; EV\.pop\.size = QS\[i\]; EV\.pop\.big = QS\[i\] >= POP\.big; EV\.pop\.cls = I\[19\]; EV\.pop\.snd = snd; I\[15\]\+\+; fire\(E_POP\);/, 'an event a POP: which of its burst, how big, whose burst, heard as what');
   assert.match(fx, /function burst\(cls, tick\) \{\s*if \(I\[4\] > 0 && I\[19\] >= BURST\.perfect && cls < BURST\.perfect\) return false;\s*const n = popPlan\(C \? C\.sd : 1, tick, cls, PLAN\), t0 = timeU\.value;\s*I\[4\] = 0; I\[19\] = cls;/, 'a new burst REPLACES what was still queued of the last one (bursts never run into each other) — but a release never cuts THE BIG BURST short');
   assert.match(fx, /if \(scr !== was\) \{ I\[8\] = scr \? side : 0; EV\.scrape\.on = scr; EV\.scrape\.side = side; fire\(E_SCRAPE\); \}/, 'scrape: its start + its stop');
-  assert.match(fx, /EV\.gear\.stage = d\[DR\.gears\]; EV\.gear\.tick = tick; EV\.gear\.pair = pair; EV\.gear\.big = bigGear\(d\[DR\.stage\]\); burst\(BURST\.gear, tick\);/, 'gear: fired in the frame that draws the car\'s gearTick — the punch');
+  assert.match(fx, /EV\.gear\.stage = d\[DR\.gears\]; EV\.gear\.tick = tick; EV\.gear\.pair = pair; EV\.gear\.big = bigGear\(d\[DR\.stage\]\); burst\(BURST\.gear, tick\); shoot\(JETS\.big\);/, 'gear: fired in the frame that draws the car\'s gearTick — the punch');
   assert.match(lab, /api\.view = view; api\.fx = view\.fx;/, 'the lab hands the bus out'); assert.match(lab, /const hook = o\.hook \? \(window\[o\.hook\] = api\) : null;/); assert.match(lab, /hook: '__sw'/);
   // the doc names every event + its payload
   const sec = doc.slice(doc.indexOf('## THE EVENTS'));

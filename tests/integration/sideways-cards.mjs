@@ -1,8 +1,8 @@
 // SIDEWAYS — THE CARDS PASS on real pages (docs/sideways.md "THE BACKFIRES" · "WHAT'S NEW" · "THE CARDS"; the lab + a ghost that drives, the test
 // page, the card preview):
 //   node tests/integration/sideways-cards.mjs "<chromium>" [<shots folder>] [--only=bf,gate,wn,close,cards] [--sizes=390x844,402x874,430x932,1440x900]
-//   bf     BIG GEAR (the ghost from stage 11 — the GEAR UP into 12; `gear.big`): the tailpipe FLASH twice, 0.2 s apart (+ the shot AT it — night + day,
-//          a phone + 1440) · a long drift's exit: a flash now and then, never two within 4 s · no page error (U4: the LOOK only — its sounds: sideways-lab.mjs `sound`)
+//   bf     BIG GEAR (the ghost from stage 11 — the GEAR UP into 12; `gear.big`): the jets shoot out 5.5 m at once and are back in 0.4 s (U5 — + the shot
+//          AT it — night + day, a phone + 1440) · no page error (the LOOK only — its sounds: sideways-lab.mjs `sound`)
 //   gate   60 fps: the frames from 1 s before BIG GEAR to 6 s after (the double pop, the drift exits after) + a whole stretch — night + day, the
 //          middle tier, 1× + 4× CPU (THE TIMING RUN: kit/run-lock.mjs — a quiet machine); GATE_Q='seed=187&bot=great&from=17' = the densest road
 //          (BIG GEAR into stage 18) with THE SCORE's fade counted (the board + HUD pass)
@@ -48,12 +48,11 @@ async function open(path, { w = 390, h = 844, dpr = 2 } = {}) {
 }
 const noErrors = (t, name) => ok(!t.errs.length && !t.logs.some(l => !/favicon/.test(l)), `${name}: no page error (${[...t.errs, ...t.logs].slice(0, 2).join(' | ') || 'clean'})`);
 const snap = async (t, name) => { if (OUT) await t.p.screenshot({ path: join(OUT, `${name}.png`) }); };
-// the lab's events → window.__bf: each gear's `big` + the road's stage + the picture's clock; each FLASH (fx.stats().flashes, a frame's eye) with the run's tick
+// the lab's events → window.__bf: each gear's `big` + the road's stage + the picture's clock; the JETS' length (fx.stats().jet) a frame, with the run's tick
 const listen = t => t.p.evaluate(() => {
-  const s = window.__sw, B = (window.__bf = { flashes: [], gears: [], big: 0 });
-  let n = s.fx.stats().flashes;
+  const s = window.__sw, B = (window.__bf = { jets: [], gears: [], big: 0 });
   s.fx.on('gear', p => { if (p.big && !B.big) B.big = performance.now(); B.gears.push([p.big, s.R.car.stage + ((s.R.T && s.R.T.from) || 0), performance.now(), s.R.car.t]); });   // (the ROAD's stage: the lab's `from` + the run's GEAR UPs)
-  const f = () => { const m = s.fx.stats().flashes; for (; n < m; n++) B.flashes.push([performance.now(), s.R.car.t]); requestAnimationFrame(f); };
+  const f = () => { B.jets.push(s.fx.stats().jet, s.R.car.t); if (B.jets.length > 24000) B.jets.length = 0; requestAnimationFrame(f); };
   requestAnimationFrame(f);
 });
 
@@ -74,25 +73,19 @@ if (want('bf')) {
     const tag = `BF ${w} ${look}`, t = await open(`sideways-lab?seed=${SEED}&bot=great&from=10&look=${look}`, { w, h, dpr: w > 700 ? 1 : 2 });
     ok(await waitFor(t.p, READY), `${tag}: the lab is up`);
     await listen(t); await t.p.evaluate(() => window.__sw.start());
-    // BIG GEAR — the GEAR UP into stage 12 (the run starts on road stage 10 = shown 11): two flashes, shot AT the first
+    // BIG GEAR — the GEAR UP into stage 12 (the run starts on road stage 10 = shown 11): the jets, shot AT the shift
     const big = await waitFor(t.p, 'window.__bf.big > 0', 90000);
     ok(big, `${tag}: BIG GEAR came`);
     if (big) {
       await snap(t, `bf-${w}-${look}-a-big`);
       const live = await t.p.evaluate(() => window.__sw.fx.stats().alive);
-      await sleep(400);
-      const B = await t.p.evaluate(() => window.__bf), g = B.gears.find(x => x[0]), F = B.flashes.filter(x => g && x[1] >= g[3] - 3 && x[1] <= g[3] + 40);
+      await sleep(700);
+      const B = await t.p.evaluate(() => window.__bf), g = B.gears.find(x => x[0]), F = (a, z) => { const o = []; for (let i = 0; i < B.jets.length; i += 2) if (g && B.jets[i + 1] >= g[3] + a && B.jets[i + 1] <= g[3] + z) o.push(B.jets[i]); return o; }, out = Math.max(0, ...F(0, 12));
       ok(!!g && g[1] === 11, `${tag}: the gear was BIG — the GEAR UP into stage 12 (road stage ${g && g[1]})`);
       ok(B.gears.filter(x => !x[0]).every(x => ![11, 14, 17].includes(x[1])), `${tag}: every other GEAR UP is not (${B.gears.map(x => `${x[1] + 1}${x[0] ? '★' : ''}`).join(' ')})`);
-      ok(F.length >= 2 && F[1][1] - F[0][1] >= 9 && F[1][1] - F[0][1] <= 18, `${tag}: THE FLASH twice, 0.2 s apart on the run's clock (${F.map(x => x[1] - g[3]).join(' · ')} ticks after the gear; 12 = 0.2 s)`);
-      ok(live > 0, `${tag}: sprites alive at the flash (${live})`);
+      ok(out >= 5.5 && out <= 13.75, `${tag}: THE JETS shoot out with the shift (${out.toFixed(1)} m)`);
+      ok(live > 0, `${tag}: sprites alive at the shift (${live})`);
     }
-    // the drift exits: never two within 4 s (the run's own clock: 60 ticks a second)
-    await sleep(w > 700 ? 6000 : 14000);
-    const B = await t.p.evaluate(() => window.__bf), bg = B.gears.filter(x => x[0]).map(x => x[3]), dr = B.flashes.filter(x => !bg.some(k => x[1] >= k - 3 && x[1] <= k + 40));
-    const gaps = dr.slice(1).map((x, i) => (x[1] - dr[i][1]) / 60);
-    console.log(`     ${tag}: ${dr.length} drift flashes · gaps ${gaps.map(x => x.toFixed(1)).join(' ')} s`);
-    ok(gaps.every(x => x >= 4 - 0.1), `${tag}: never two within 4 s`);
     noErrors(t, tag);
     await t.close();
   }
@@ -118,12 +111,12 @@ if (want('gate')) {
           if ((big > 0 && now - big > 6500) || now - t0 > 120000 || s.state() !== 'run') {
             let worst = 0, n = 0, late = 0, sum = 0;
             for (let i = 0; i < G.length; i += 2) if (big > 0 && G[i] > big - 1000 && G[i] <= big + 6000) { n++; sum += G[i + 1]; if (G[i + 1] > worst) worst = G[i + 1]; if (G[i + 1] > 20) late++; }
-            res({ big: big > 0, worst, n, late, cov, faded, fps: n ? 1000 * n / sum : 0, drift: window.__bf.flashes.length, state: s.state() });
+            res({ big: big > 0, worst, n, late, cov, faded, fps: n ? 1000 * n / sum : 0, jet: Math.max(0, ...window.__bf.jets.filter((_, i) => !(i & 1))), state: s.state() });
           } else requestAnimationFrame(f);
         };
         requestAnimationFrame(f);
       }));
-      console.log(`     ${tag}: ${r.fps.toFixed(1)} fps over ${r.n} frames round BIG GEAR · the longest ${r.worst.toFixed(1)} ms · over 20 ms ${r.late} · flashes ${r.drift} · the score covered ${r.cov} frames, fading / faded ${r.faded}`);
+      console.log(`     ${tag}: ${r.fps.toFixed(1)} fps over ${r.n} frames round BIG GEAR · the longest ${r.worst.toFixed(1)} ms · over 20 ms ${r.late} · the jets' longest ${r.jet.toFixed(1)} m · the score covered ${r.cov} frames, fading / faded ${r.faded}`);
       ok(r.big, `${tag}: BIG GEAR came (${r.state})`);
       if (rate === 1) ok(r.fps >= 58 && r.late <= Math.max(2, r.n * 0.02), `${tag}: a steady 60 round BIG GEAR — ${r.fps.toFixed(1)} fps, ${r.late} long of ${r.n}`);
       else ok(r.worst < 50, `${tag}: no big frame round BIG GEAR — the longest ${r.worst.toFixed(1)} ms (3 frames = 50 ms the line)`);

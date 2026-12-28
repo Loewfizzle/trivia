@@ -676,7 +676,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
           I[22] = lvl; if (lvl > I[23]) I[23] = lvl;
           if (run === 1 && !(PIN && was === 0)) {
             EV.streak.level = lvl; EV.streak.was = was; EV.streak.how = lvl > was ? STREAK_HOW.up : d[DR.skw] === 3 ? STREAK_HOW.snuff : STREAK_HOW.down;
-            if (lvl > was) { if (ON && car) reach(lvl, false); } else if (ON && car) { if (lvl === 0 && !reduced) J[5] = now + JETS.stutter; else coolPuff(); }
+            if (lvl > was) { if (ON && car) reach(lvl, false); } else if (ON && car) { if (lvl === 0 && !reduced) { J[5] = now + JETS.stutter; J[1] = 0; } else coolPuff(); }
             fire(E_STREAK);
           }
         }

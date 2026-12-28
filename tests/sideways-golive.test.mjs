@@ -79,7 +79,7 @@ test('GROUP 0 — THE LOOK FIXES as source: THE BRIDGE AHEAD (slices, the commit
   assert.match(view, /if \(PRE && PB\[0\] === SC\[BR\.k0\] && PB\[1\] === row\) \{ if \(PB\[2\] < PB\[3\]\) \{ bridgeB\.flushRange\(PB\[2\], PB\[3\]\); PB\[5\]\+\+; \} \}/, 'staged + sent → the commit copies nothing');
   assert.match(view, /bridge\.count = 0; bridge\.visible = true;/, 'drawn with no instance while its buffers go up');
   assert.match(read('js/games/sideways/world.js'), /flushRange\(a, b\) \{/);
-  assert.match(fx, /heroBurst\(d, age = 0\.05\) \{/); assert.match(fx, /try \{ pop\(POP\.bang\); exhaustFlame\(3\); nukeBurst\(\); nukeGlow\(\); \} finally \{ timeU\.value = t; \}/);
+  assert.match(fx, /heroBurst\(d, age = 0\.05\) \{/); assert.match(fx, /try \{ pop\(POP\.bang\); \} finally \{ timeU\.value = t; \}\s*setJets\(lvl, jetLength\(lvl, 0, 1\) \+ JETS\.long\); jets\.visible = true;/, 'U5: the run\'s own highest flame, shot out'); assert.match(fx, /IBR\.whole\(\); jets\.visible = lit;/, '… put back');
   assert.match(fx, /return \(\) => \{ data\.set\(keep\);/, 'the pool put back after the one render');
   assert.match(view, /unBurst = BURST_ON \? fx\.heroBurst\(d\) : null;/); assert.match(view, /if \(unBurst\) unBurst\(\);/);
   assert.match(cars, /export const HUD_GLSL = 'uniform vec4 uHudR; uniform vec2 uHudF; float swHud\(\)/);
