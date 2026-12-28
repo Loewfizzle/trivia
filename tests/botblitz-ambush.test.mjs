@@ -6,7 +6,7 @@ import { createRun, step, steer, press, isOver, isFull, canPress, replay, hashOf
 import * as K from '../js/games/botblitz/tuning.js';
 import { ambushOf, wallAt } from '../js/games/botblitz/horde.js';
 import { planAt, firstOf, sectorOf, STRESS_SEED } from '../js/games/botblitz/course.js';
-import { autopilot } from '../js/games/botblitz/bot.js';
+import { autopilot, createHuman, BEN } from '../js/games/botblitz/bot.js';
 import { packLog, sealOf } from '../js/games/botblitz/runlog.js';
 import { judge, lengthMs } from '../api/_lib/botblitz.js';
 
@@ -25,6 +25,12 @@ test('THE SHIP BRINGS THE FIRST GUN: full, nothing can be pressed; as she lets h
     let held = 0, t0 = 0, others = 0; const { run, ev } = ride(s, { stop: r => done(r), each: (r, L) => { if (r.am === 1) { held++; assert.equal(isFull(r), true); assert.equal(canPress(r), false, 'the ship brings it'); } if (r.am === 2 && !r.dk) { if (!t0) { t0 = r.t; assert.ok(canPress(r), 'from now on'); } const W = r.wl; if (W.k === 1) for (const T of [...r.things, ...r.rows.filter(q => q.l)]) if (T.y > r.y && T.y < W.y) others++; } } });
     const [a] = of(ev, 'ambush'), [z] = of(ev, 'smite'), dock = of(ev, 'undock').filter(e => e.t <= a.t).at(-1); assert.ok(held > 0); assert.equal(others, 0, `${s}: nothing else in front of it`); assert.ok(Math.abs(a.t - dock.t - AM.land) <= 1, 'as the gun lands'); const secs = (z.t - a.t) / TICK_HZ; assert.ok(secs >= 3 && secs <= 4, `${secs} s`); assert.equal(a.n, ambushOf(z.from)); assert.equal(run.rams, 0);
   }
+});
+
+test('NOTHING STANDS IN FRONT OF IT, whichever ship brings it: forty runs of the two test players — no pink, no pod, no rock, no pair, no avalanche between him and the wall, from the horizon on', () => {
+  let n = 0; const ships = new Set(); for (let q = 0; q < 40; q++) { const { run } = ride(`hunt-${q}`, { hand: createHuman(q & 1 ? BEN : {}), stop: done, each: r => { const W = r.wl; if (!W || W.k !== 1) return; const at = `hunt-${q} at ${r.t}`; ships.add(r.sh);
+    assert.ok(r.things.every(T => T.y <= r.y || T.st >= 9 || T.y - T.d >= W.y), at); assert.ok(r.sg.every(g => g.y <= r.y || g.y >= W.y), `${at}: pink`); assert.ok(r.rows.every(R => !R.l || R.y <= r.y || R.y >= W.y), `${at}: a pair`); assert.ok(!(r.ac && r.y < r.ae), `${at}: an avalanche`); assert.ok(!(r.hd && (r.hd.ph === 1 || r.hd.ph === 2)), `${at}: THE HORDE`); } }); if (run.wl) n++; }
+  assert.ok(n >= 24 && ships.size >= 3, `${n} ambushes, ships ${[...ships]}`);
 });
 
 test('ITS NUMBER comes from the army he really has: 150 at 50 bots, 420 at 200, 1,055 at 800, never under 150', () => { assert.deepEqual([1, 50, 200, 800].map(ambushOf), [150, 150, 420, 1055]); for (let n = 1; n < 2000; n += 7) assert.ok(ambushOf(n + 7) >= ambushOf(n)); });

@@ -128,7 +128,7 @@ export function createStage(app, o = {}) {
   }
   /** THE LABELS (P4F, teach.js): at SHOOT THROUGH!'s place, the first time a kind comes into reach — only when nothing else is said there + no lit pair's numbers lie under it */
   const said = n => n.classList.contains('is-on'), free = () => !shoutAt && !run.dk && !run.mk && !chance && !said(place) && !(said(mendW) && mendW.classList.contains('is-sky')) && !(said(lastW) && lastW.classList.contains('is-sky')) && !run.rows.some(r => r.l && r.y > run.y && view.at(0, 3.05, (r.y - run.y) / FP)[1] < skyB);
-  function label() { const i = teach.due(run, free); if (i < 0) return; hushed(); shoutAt = run.t; shoutT = SHOW_TICKS; tips[i].classList.add('is-on'); say.textContent = LABELS[i][1].toLowerCase(); }
+  function label() { if (walled(run)) return; const i = teach.due(run, free); if (i < 0) return; hushed(); shoutAt = run.t; shoutT = SHOW_TICKS; tips[i].classList.add('is-on'); say.textContent = LABELS[i][1].toLowerCase(); }
   function lastWord(text, sky, under) { lastW.textContent = text; lastW.classList.toggle('is-none', text[0] === 'N'); lastW.classList.toggle('is-sky', sky); lastW.classList.toggle('is-under', under); flash(lastW, 1250); }
   /** a run stands at the line (`as` = one that is on already · `z` = the zone it is seen in) */
   function reset(pose = true, as = null, z = 0) {
@@ -190,7 +190,7 @@ export function createStage(app, o = {}) {
     const t = run.t; run.av = run.mini = 0; run.things = run.things.filter(T => T.g === 7 && T.y > run.y - 6000);
     if (o.show === 'spikes') { run.sf = 9; run.ac = run.ae = 0; if (first || t % 230 === 0) { const i = paradeN % 5, L = ROCK_LANES; if (first) paradeN = 0; if (i % 2) { thing(STEEL, L[0]); thing(STEEL, L[1]); thing(STEEL, L[3], {}, 41000); } else { thing(STEEL, L[2]); thing(ROCK, L[0], { hp: 60, m: 60, n0: 60 }); } } return; }
     if (o.show === 'missing') { // (P4I: THE UFO is shot down while pink takes bots: the army must stand there whole afterwards)
-      run.sf = run.cr ? 9 : 0; if (first || t % 420 === 0) { run.things = []; run.count = run.peak = o.count || 120; if (!first) view.reset(run, px, false); crowd(ROGUES, 60, 11000); thing(UFO, 0, { st: 3, tm: 0, hp: 22, m: 400, n0: 400, got: 70 }, 9000); } return;
+      run.sf = run.cr ? 9 : 0; if (first || t % 420 === 0) { run.things = []; run.count = run.peak = o.count || 120; if (!first) view.reset(run, px, false); crowd(ROGUES, 60, 11000); thing(UFO, 0, { st: 3, tm: 0, hp: 11, m: 400, n0: 400, got: 70 }, 9000); } return;
     }
     if (o.show === 'target') { // (THE UFO's TARGET: it follows, locks, lands — every second one is dodged)
       const c = t % 200; let T = run.things[0]; if (first || !T) { run.aims = 1; run.things = []; T = thing(UFO, 0, { st: 1, turn: 0, hp: 400, n0: 400 }, UF.hi); } T.turn = Math.min(T.turn, 1); run.sf = run.cr || o.at === 'cracked' ? 9 : 0; if (o.at === 'cracked') run.cr = 1; if (c === 1 && !first) { run.count = run.peak = o.count || 120; view.reset(run, px, false); T.st = 1; T.tm = 0; T.y = run.y + UF.hi; }

@@ -2,17 +2,23 @@
 // A file of its own: these are the long ones. The rules, one by one: tests/botblitz-engine.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRun, step, steer, isOver, hashOf, scoreOf } from '../js/games/botblitz/engine.js';
+import { Worker } from 'node:worker_threads';
+import { createRun, step, steer, isOver, hashOf } from '../js/games/botblitz/engine.js';
 import { SPEED, TICK_HZ, GATE_FIRST, GATE_EVERY, BY, ROGUES, STREAM, STEEL } from '../js/games/botblitz/tuning.js';
-import { autopilot, createHuman, BEN } from '../js/games/botblitz/bot.js';
+import { createHuman, BEN } from '../js/games/botblitz/bot.js';
 
-const auto = (seed, opt) => { const run = createRun({ seed }); while (!isOver(run)) { steer(run, autopilot(run, opt)); step(run); } return run; };
+/** `n` whole runs of the careful bot, shared by four threads → [seconds, score] each, in the order of the courses */
+const HERE = new URL('../js/games/botblitz/', import.meta.url).href, CODE = `const { parentPort, workerData: W } = require('node:worker_threads'); (async () => { const E = await import(W.at + 'engine.js'), B = await import(W.at + 'bot.js'), out = []; for (const [w, i] of W.jobs) { const run = E.createRun({ seed: 'r' + i }); while (!E.isOver(run)) { E.steer(run, B.autopilot(run, W.ways[w][0])); E.step(run); } out.push([w, i, run.t / 60, E.scoreOf(run)]); } parentPort.postMessage(out); })();`;
+const autos = async ways => { const jobs = ways.flatMap(([, n], w) => Array.from({ length: n }, (_, i) => [w, i])), R = ways.map(() => []); await Promise.all([0, 1, 2, 3].map(k => new Promise((ok, no) => { const T = new Worker(CODE, { eval: true, workerData: { at: HERE, ways, jobs: jobs.filter((_, j) => j % 4 === k) } }); T.on('error', no); T.on('message', L => { for (const [w, i, t, s] of L) R[w][i] = [t, s]; ok(); }); }))); return R; };
 
-test('THE MATH IS THE GAME: 95 % right goes further than 75 %, that further than 55 % (P3E: by the score too); always the + side or always the locked side is worse than doing the sums (the locked side by the time too: tests/botblitz-sums.test.mjs, 200 courses); nobody dies in the safe opening', () => {
-  const med = opt => { const L = Array.from({ length: 61 }, (_, i) => auto(`r${i}`, opt)), of = f => L.map(f).sort((p, q) => p - q), t = of(r => r.t / TICK_HZ); assert.ok(t[0] > (GATE_FIRST + 3 * GATE_EVERY) / SPEED / TICK_HZ); return [t.reduce((p, q) => p + q) / 61, of(scoreOf)[30]]; };
-  const R = [{ rule: 0.95 }, { rule: 0.75 }, { rule: 0.55 }, { rule: 'live' }, { rule: 'lock' }].map(med), [a, b, c, plus, lock] = R.map(r => r[0]), [A, B, C, Plus, Lock] = R.map(r => r[1]), all = JSON.stringify(R.map(r => r.map(Math.round)));
-  // (P4H: from beat 24 on the + and the − are set for his real army, so the sums pay by the time as well; 61 courses are too few to tell by how much)
-  assert.ok(a > 1.1 * b && b > 1.05 * c && a > 1.15 * plus && a > 0.96 * lock && c > 55, all); assert.ok(A > 1.25 * B && B > C && A > 1.25 * Plus && A > 1.25 * Lock, all);
+test('THE MATH IS THE GAME: 95 % right goes further than 75 %, that further than 55 % (P3E: by the score too); always the + side or always the locked side is worse than doing the sums (the locked side by the time too: tests/botblitz-sums.test.mjs, 200 courses); nobody dies in the safe opening', async () => {
+  // (P4I: 400 courses where the lines are close, 61 before: by which 61 were asked the same rules gave 1.09 or 1.14 for the first line, and P4H's 1.16 or 1.09 — the lines themselves are the old ones)
+  const N = 400, FEW = 61, R = await autos([[{ rule: 0.95 }, N], [{ rule: 0.75 }, N], [{ rule: 'live' }, N], [{ rule: 0.55 }, FEW], [{ rule: 'lock' }, FEW]]);
+  const life = (w, n = N) => R[w].slice(0, n).reduce((p, q) => p + q[0], 0) / n, score = (w, n = N) => R[w].slice(0, n).map(q => q[1]).sort((p, q) => p - q)[n >> 1];
+  assert.ok(R.every(L => L.every(q => q[0] > (GATE_FIRST + 3 * GATE_EVERY) / SPEED / TICK_HZ)));
+  const [a, b, plus] = [0, 1, 2].map(w => life(w)), [A, B, Plus] = [0, 1, 2].map(w => score(w)), [a1, b1, , c1, lock1] = [0, 1, 2, 3, 4].map(w => life(w, FEW)), [A1, B1, , C1, Lock1] = [0, 1, 2, 3, 4].map(w => score(w, FEW)), all = JSON.stringify([[a, b, plus, A, B, Plus], [a1, b1, c1, lock1, A1, B1, C1, Lock1]].map(L => L.map(Math.round)));
+  // (P4H: from beat 24 on the + and the − are set for his real army, so the sums pay by the time as well: tests/botblitz-sums.test.mjs tells by how much)
+  assert.ok(a > 1.1 * b && b1 > 1.05 * c1 && a > 1.15 * plus && a1 > 0.96 * lock1 && c1 > 55, all); assert.ok(A > 1.25 * B && B1 > C1 && A > 1.25 * Plus && A1 > 1.25 * Lock1, all);
 });
 
 const lives = (opt, n) => Array.from({ length: n }, (_, i) => { const run = createRun({ seed: `hunt-${i}` }), H = createHuman(opt); while (!isOver(run)) { steer(run, H(run)); step(run); } return { t: run.t / TICK_HZ, by: run.by }; }).sort((p, q) => p.t - q.t), m = L => L[L.length >> 1].t, most = L => { const n = {}; for (const { by } of L) n[by] = (n[by] || 0) + 1; return Math.max(...Object.values(n)) / L.length; };

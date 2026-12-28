@@ -1,7 +1,7 @@
 // BOT BLITZ — THE PURE ENGINE (docs/botblitz.md "THE RULES"; JAYWALK's contract): 60 ticks a second, INTEGERS ONLY, no Math.random, no Date, no frame clock.
 // A run = (the rules' version, the seed, the log: the steering + the presses): the same three give the same run on every phone and in a replay. What is drawn is decoration.
 import { RULES, FIRST_RED, SPEED, LANE_HALF, START, COUNT_MAX, ADD, SUB, MUL, DIV, GUN, CEILING, AHEAD, RIFLE, MINIGUN, MINI_TICKS, worthAt, chipAt, COLS, RANGE, LIT, AIM_HELP, CX_MAX, THINGS,
-  BLOB, UFO, BRUTE, ROGUES, ROCK, POD, STRAY, BY, UF, BR, BD, RG, foeHit, FOE, WAVES, RO, BLOB_D, TRADE, ROCK_D, ROCK_V, ROCK_AT, ROCK_FREE, ROCK_W, ROCK_LANES, WALL, ROCKETS, ARC, SHIELD, SPECIALS, RK, AR, POD_D, STRAY_W, TOUCH, LASER, STEEL, STEEL_PCT, ROCK_PCT, RAIN, MEGA, MG, BEAM, LEAD, SAVE, LZ, BS, BOSS, HORDE, HD, STREAM, SM, AMBUSH, AM, AV, cutAt, DOCK, FP, isGood, isEnemy } from './tuning.js';
+  BLOB, UFO, BRUTE, ROGUES, ROCK, POD, STRAY, BY, UF, BR, BD, RG, foeHit, FOE, WAVES, RO, BLOB_D, TRADE, ROCK_D, ROCK_V, ROCK_AT, ROCK_FREE, ROCK_W, ROCK_LANES, WALL, ROCKETS, ARC, SHIELD, SPECIALS, RK, AR, POD_D, STRAY_W, TOUCH, LASER, STEEL, STEEL_PCT, ROCK_PCT, RAIN, MEGA, MG, BEAM, LEAD, SAVE, LZ, BS, BOSS, HORDE, HD, GATE_EVERY, STREAM, SM, AMBUSH, AM, AV, cutAt, DOCK, FP, isGood, isEnemy } from './tuning.js';
 import { div, isqrt, clamp, halfWidth, halfOf, longOf, leftAt, rightAt, reachAt, colsOf, colAt, rateOf, applyGate, isLive, speedAt, wallShots, wallRow, wallX } from './army.js';
 import { REAL, realFor, rowAt, startOf, placeOf, lineOf, firstOf, zoneOf, sectorOf, sectorAt, BOSS_K } from './course.js';
 import { CORE, newBoss, fightTick, still, isOpen, fighting, targetOf, hitWorth, clearPairs, toCore, HEART, DYING, GONE, LEFT, RIGHT, FIELDS } from './fight.js';
@@ -587,12 +587,20 @@ function stop(run, ev) {
 }
 /** THE AMBUSH (P4I). The ship that brings the first gun, as it hovers: is the road behind it free (an avalanche, THE UFO's hunt, a gun or THE HORDE right behind it: the next ship does it)? Then the pairs before the wall's place give way, with all that stands beside them — they are no picks */
 function prepare(run) {
-  if (run.am !== 1 || run.wl || run.sh > AM.ships || run.sp === MEGA || run.mk) return; const v = speedAt(run.y), to = run.y + (run.dl - run.dk + AM.land + AM.come) * v, L = run.rows.filter(R => R.y > run.y && !R.done && R.y - (R.l ? 9000 : GATE) < to);
-  if (L.some(R => R.stop || !(R.plan === '_' || (R.l && !'mg'.includes(R.plan) && !'Uu'.includes(R.danger || '-')))) || (run.av && !run.ac && run.av < to)) return;
-  for (let i = run.next; i < run.next + 3; i++) { const A = rowAt(run.seed, i).av; if (A && A.call < to) return; }   // (an avalanche called before the wall is here would lock the gun: it may still lie beyond what the course has brought)
-  const end = L.length ? L[L.length - 1].y : run.y; for (const R of L) R.l = R.r = null; run.things = run.things.filter(T => T.y < run.y || T.y > Math.max(end, to) + 1000); run.sg = run.sg.filter(g => g.y > Math.max(end, to) + 1000); run.wl = newAmbush();
+  if (run.am !== 1 || run.wl || run.sh > AM.ships || run.sp === MEGA || run.mk) return; const v = speedAt(run.y), to = run.y + (run.dl - run.dk + AM.land + AM.come) * v, past = to + AM.come * AM.v + 1000;
+  const busy = R => R.stop || (R.l ? 'mg'.includes(R.plan) || 'Uu'.includes(R.danger || '-') : 'cC'.includes(R.plan)), near = R => (R.stop ? R.y - DOCK.lead : R.l ? R.y - 9000 : R.y - GATE_EVERY - HD.call * v + past - to) < past, stay = k => k === BRUTE || k === UFO || k === POD;
+  if (run.rows.some(R => R.y > run.y && !R.done && busy(R) && near(R)) || run.things.some(T => T.y > run.y && T.y < past && (stay(T.k) || (T.k === ROCK && T.r))) || (run.av && !run.ac && run.av < to)) return;
+  // (… nor in the beats the course has not brought yet: an avalanche called before the wall is here would lock the gun)
+  for (let i = run.next; i < run.next + 3; i++) { const B = rowAt(run.seed, i); if ((B.av && B.av.call < to) || (busy(B) && near(B)) || B.things.some(T => (stay(T.k) || (T.k === ROCK && T.r)) && B.y - T.back < past)) return; }
+  run.wl = newAmbush(); run.wl.y = to; sweep(run);
 }
-const GATE = 19000;
+/** until the wall stands on the horizon everything that would be in front of it gives way, also what the course brings meanwhile (`W.y` = the place where it will meet him, so long) */
+function sweep(run) {
+  const W = run.wl, to = W.y, v = speedAt(run.y), past = to + AM.come * AM.v + 1000; for (const R of run.rows) if (R.l && R.y > run.y && R.y - 9000 < to) R.l = R.r = null;
+  run.things = run.things.filter(T => T.y < run.y || (T.y - T.d > past && (!(T.k === ROGUES || (T.k === BLOB && T.v)) || meets(T.y - T.d, RO.at, T.k === ROGUES ? RO.v : T.v, v) > to + 1000))); run.sg = run.sg.filter(g => g.y > past && meets(g.y, g.at, SM.v, v) > to + 1000);
+}
+/** where he meets what runs at him with `u` a tick from `at` on, himself at `v`: pink from behind the wall's place would be there before it */
+const meets = (y, at, u, v) => y - at + div(at * v, v + u);
 /** the wall is down: a RAMPAGE did it. A few bots come out of it */
 function fallen(run, ev) { const W = run.wl, n = Math.max(2, div(run.count * AM.free, 100)); W.k = 2; run.am = 3; run.kills++; const from = join(run, n); say(ev, { k: 'melted', n, from, to: run.count, f: W.y - run.y }); }
 /** its clock: the gun lands · it stands on the horizon, its number made for the army he has now · it comes, + what is left of it goes through his army: never the leader, never his armour, never the run. He keeps the RAMPAGE he has not pressed */
@@ -655,7 +663,7 @@ export function step(run, ev = null) {
   run.t++; run.sv = run.cr ? savers(run) : 0; run.n0 = run.count; if (run.sf > 0) run.sf--;
   run.cx += clamp(clamp(run.x, reachAt(run)) - run.cx, CX_MAX);
   run.y += speedAt(run.y);
-  bring(run); if (run.ms === 1) stretch(run); stop(run, ev);
+  bring(run); if (run.wl && !run.wl.k) sweep(run); if (run.ms === 1) stretch(run); stop(run, ev);
   if (run.av && !run.ac && run.y >= run.av) { run.ac = 1; say(ev, { k: 'avalanche', n: run.an }); }
   real(run); march(run, ev); ambush(run, ev);
   if (run.bd && !run.boss && !run.dk && run.y >= run.bd.y) arrive(run, ev); else if (run.boss && !run.dk && fightTick(run, ev) === 'ride') rideOn(run, ev);
