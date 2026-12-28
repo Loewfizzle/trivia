@@ -22,8 +22,8 @@ export const COP_REV = 1;
 const BAR_HZ = 2, BAR = Object.freeze({ size: 4.6, k: 2.3, base: 0.32, fwd: 0.16, copFwd: -0.065 });   // (`copFwd`: the new cop's bar stands a touch behind his middle)
 const RED = new THREE.Color(1, 0.12, 0.12), BLUE = new THREE.Color(0.15, 0.35, 1);
 /** 7B — THE CHASER's light bar (BOTH looks): red · blue in turn, HARD (on / off, a short ease) `hz` times a second, bigger quads + a spill of
- *  each colour on the deck beside him (U2: `spillX` m out + softer by day — his own black + white must read through it); reduced motion = both steady. A ghost's chaser (THE MATCH): its bar only, faint */
-export const CHASER_BAR = Object.freeze({ hz: 2.6, size: 8, k: 5, day: 2.4, spill: 21, spillK: 0.8, spillX: 3.2, spillDay: 1.15, ghost: 0.45, back: 9 });
+ *  each colour on the deck beside him (U2: `spillX` m out; U3: by day half as strong, `spillW` × as wide — it coloured the whole lower road); reduced motion = both steady. A ghost's chaser (THE MATCH): its bar only, faint */
+export const CHASER_BAR = Object.freeze({ hz: 2.6, size: 8, k: 5, day: 2.4, spill: 21, spillK: 0.8, spillX: 3.2, spillDay: 0.58, spillW: 0.667, ghost: 0.45, back: 9 });
 /** the bar's hard flash over half a beat (made ONCE: a closure made in the frame was 28 bytes of garbage a frame — the lab's `alloc` red) */
 const hard = w => (w < 0.08 ? w / 0.08 : w < 0.42 ? 1 : w < 0.5 ? (0.5 - w) / 0.08 : 0);
 /** 7B — the chase record the view writes a frame (CH — ONE Float64Array): [0] the chaser's alpha (0 none) · [1] x · [2] y (m, the engine's
@@ -39,10 +39,12 @@ const LAMPS_PER = 16, LAMP_MAX = PER_KIND * 5 * LAMPS_PER + 1;   // (THE WEATHER
 const PASTELS = [0xf4a7b9, 0x9fd3f2, 0xb7e4c7, 0xfde2a4, 0xcdb9f2, 0xf8c49e, 0xe9eaf0, 0xa8e0dc];
 /** NIGHT: the body's paint a touch deeper, and SELF-LIT (`EMIT` of its own colour — the deck's neon is everywhere: an unlit car vanished into it) */
 const NIGHT_K = 0.92, EMIT = 0.42;
-const HEAD = new THREE.Color(1, 0.92, 0.72), TAIL = new THREE.Color(1, 0.1, 0.06), BEAM = new THREE.Color(1, 0.86, 0.6);
-/** THE SOFT LIGHTS — the quads' sizes (m): a head / a tail lamp's flare (its core is a seventh of it — the rest is halo) · a beam: where its
- *  middle lies past the nose, its width (car widths), its length (it begins 1.6 m BEHIND the lamps: it swells in) */
-export const FLARE = Object.freeze({ head: 3.1, tail: 2.75, beamAt: 4.9, beamW: 2.1, beamL: 13 });
+const HEAD = new THREE.Color(1, 0.92, 0.72), TAIL = new THREE.Color(1, 0.1, 0.06), CREAM = { r: 1, g: 0.965, b: 0.878 }, COLD = { r: 0.867, g: 0.922, b: 1 };   // (U3 — the beams: cream · the cop's #DDEBFF, the screen's own)
+/** the quads' sizes (m): a head / a tail lamp's flare (its core is a seventh of it — the rest is halo) */
+export const FLARE = Object.freeze({ head: 1.5, tail: 2.75 });
+/** U3 — THE COMIC BEAMS of the traffic + the cop (by night): both cones in ONE quad, from the lamps' own height down to the road `len` m on (50 pt); `k` = its
+ *  one flat step (60 % of your own beams' bright one), `sig` × it while the car signals (the amber is the brightest thing on it) · `lamp` = where the lamps lie across the quad (0 … 1) */
+export const CAR_BEAM = Object.freeze({ len: 4.6, k: 0.18, sig: 0.5, lamp: 0.42 });
 /** THE WEATHER ZONES (Dec 17 — docs/sideways.md): THE STORM's TIRE SPRAY (a pale plume on the deck behind a car: length m · width in car
  *  widths · light [night, day] · your own car's a touch longer) · NEON FOG: the lamps BLOOM (a wider quad + more halo, the core unchanged)
  *  and are ON by day too (`day` of their night strength, no beams) */
@@ -134,7 +136,7 @@ const LAMP_V = /* glsl */`
 attribute vec4 aL;
 varying vec2 vUv; varying vec4 vL;
 void main() { vUv = uv; vL = aL; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
-  if (aL.a < 8.0 || aL.a >= 16.0) gl_Position.z = -0.999 * gl_Position.w; }`;   // (U2: a cop's spill lies ON the road, under the cars — his black + white stay his; every other light is pulled to the front: never clipped)
+  if ((aL.a >= 0.0 && aL.a < 8.0) || aL.a >= 16.0) gl_Position.z = -0.999 * gl_Position.w; }`;   // (a cop's spill + U3: every BEAM lie on the road, UNDER cars + gems; every other light is pulled to the front: never clipped)
 export const LAMP = Object.freeze({ beam: -1, pool: 8, spray: 16, top: 1.5, flare: 1.4 });
 const LAMP_F = /* glsl */`
 uniform float uHalo; uniform float uFs; uniform float uT;
@@ -144,10 +146,10 @@ void main() {
   vec2 p = vUv * 2.0 - 1.0;
   float d = length(p), edge = 1.0 - smoothstep(0.55, 1.0, d), a = abs(vL.a), k;
   if (vL.a < 0.0) {
-    // A BEAM: from behind the lamps (y 0) up the road (1) — it swells in from nothing, is widest + brightest a little past the lamps, and is
-    // gone before the quad's far end + both its sides
-    float y = 1.0 - vUv.y, w = 0.24 + 0.6 * y;
-    k = exp(-pow(p.x / w, 2.0) * 2.6) * (1.0 - smoothstep(0.7, 1.0, abs(p.x))) * smoothstep(0.0, 0.26, y) * pow(1.0 - y, 1.5) * 1.1;
+    // THE BEAMS: two cones, one shape (mirrored: never doubled), crisp sides, one flat step, only the far end melts
+    float y = 1.0 - vUv.y, x = abs(p.x), px = max(fwidth(x), 0.004);
+    k = (1.0 - smoothstep(-px, px, abs(x - ${CAR_BEAM.lamp.toFixed(2)}) - mix(0.09, 0.3, y))) * (1.0 - smoothstep(0.5, 1.0, y));
+    gl_FragColor = vec4(vL.rgb * k * a * swHud(), 1.0); return;
   } else if (a >= 16.0) {
     // TIRE SPRAY: from the car's tail (uv.y 0) back down the road — it widens + thins as it trails, churning slowly
     a -= 16.0; float s = vUv.y, wd = 0.34 + 0.66 * s;
@@ -200,6 +202,13 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
     const o = i * 4; aL.array[o] = c.r; aL.array[o + 1] = c.g; aL.array[o + 2] = c.b; aL.array[o + 3] = a;
   }
 
+  /** U3 — a car's two beams, one quad: from the lamps (`lz` m ahead of his middle, `lp.hy` high) down to the road, sloping — the far edge lies on it */
+  function beams(i, x, z, th, lp, c, k) {
+    const L = CAR_BEAM.len, up = lp.hy - 0.06, at = lp.zf - 0.15 + L / 2;
+    P.set(x + Math.sin(th) * at, 0.06 + up / 2, z + Math.cos(th) * at); E.set(Math.atan2(up, L), th, 0); Q.setFromEuler(E); SL.set(lp.hx * 2 / CAR_BEAM.lamp, 1, Math.hypot(up, L)); M4.compose(P, Q, SL); lamps.setMatrixAt(i, M4);
+    const o = i * 4; aL.array[o] = c.r; aL.array[o + 1] = c.g; aL.array[o + 2] = c.b; aL.array[o + 3] = LAMP.beam * k;
+  }
+
   const api = {
     /** v13 — the view's hand for SMART TRAFFIC's AIR BRAKE (fx.brake) */
     onBrake: null,
@@ -246,7 +255,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
               lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, FLARE.head * fs, FLARE.head * fs, HEAD, 1.35 * k1);
               lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zr, lp.hy, -y + rz * sd * lp.hx + fz * lp.zr, th, FLARE.tail * fs, FLARE.tail * fs, TAIL, 1.3 * k1);
             }
-            if (night) lamp(nl++, x + fx * (lp.zf + FLARE.beamAt), 0.06, -y + fz * (lp.zf + FLARE.beamAt), th, lp.w * FLARE.beamW, FLARE.beamL, BEAM, LAMP.beam * 0.78 * k1);
+            if (night) beams(nl++, x, -y, th, lp, kind === 3 ? COLD : CREAM, CAR_BEAM.k * k1 * (PK[o + 8] !== 0 ? CAR_BEAM.sig : 1));
             if (kind === 3 && night) {
               // the light bar: red on its left, blue on its right, on the roof
               const bx = rx * lp.w * 0.22 * barS, bz = rz * lp.w * 0.22 * barS;
@@ -285,22 +294,22 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
       // 7B — THE CHASER: the cop car on your line behind you, lit (both looks) · the ghosts' chasers: their bars only, faint
       if (CH && !primeOn) {
         const u = (D[X.t] * CHASER_BAR.hz) % 2;
-        const kR = reduced ? 0.6 : hard(u < 1 ? u : u - 1) * (u < 1 ? 1 : 0), kB = reduced ? 0.6 : hard(u >= 1 ? u - 1 : u) * (u >= 1 ? 1 : 0), dayK = night ? 1 : CHASER_BAR.day, spK = CHASER_BAR.spillK * (night ? 1 : CHASER_BAR.spillDay);
+        const kR = reduced ? 0.6 : hard(u < 1 ? u : u - 1) * (u < 1 ? 1 : 0), kB = reduced ? 0.6 : hard(u >= 1 ? u - 1 : u) * (u >= 1 ? 1 : 0), dayK = night ? 1 : CHASER_BAR.day, spK = CHASER_BAR.spillK * (night ? 1 : CHASER_BAR.spillDay), spW = CHASER_BAR.spill * (night ? 1 : CHASER_BAR.spillW);
         const a = CH[0];
         if (a > 0.01 && counts[3] < PER_KIND) {
           const h = CH[3], x = CH[1], y = CH[2], th = Math.PI - h, n = counts[3]++, mesh = meshes[3];
           // (v12 — THE WRECK: he leaves the deck, rolls + pitches off behind you — the view's pose; 0 · 0 · 0 while he drives)
-          P.set(x, CH[CH_LIFT], -y); E.set(CH[CH_PITCH], th, CH[CH_ROLL], 'YXZ'); Q.setFromEuler(E); E.order = 'XYZ'; M4.compose(P, Q, S1); mesh.setMatrixAt(n, M4);
+          P.set(x, CH[CH_LIFT], -y); E.set(CH[CH_PITCH], th, CH[CH_ROLL]); Q.setFromEuler(E); M4.compose(P, Q, S1); mesh.setMatrixAt(n, M4);
           aFs[3].array[n] = a; COL.setHex(0xffffff); if (night) COL.multiplyScalar(NIGHT_K); mesh.setColorAt(n, COL);
           const lp = LP[3], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, bk = CH[4] * a;
           if (CH[4] > 0 && nl + LAMPS_PER + 2 <= LAMP_MAX) {   // (v12 — a wrecked cop's lights are out)
-            if (night) for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, FLARE.head * fs, FLARE.head * fs, HEAD, 1.35 * a);
+            if (night) { beams(nl++, x, -y, th, lp, COLD, CAR_BEAM.k * a); for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, FLARE.head * fs, FLARE.head * fs, HEAD, 1.35 * a); }   // (U3: his two beams, as every car's — the white blob on his nose is gone)
             const bx = rx * lp.w * 0.22 * barS, bz = rz * lp.w * 0.22 * barS, bf = lp.zf * barF;
             lamp(nl++, x - bx + fx * bf, lp.top, -y - bz + fz * bf, th, CHASER_BAR.size * fs, CHASER_BAR.size * fs, RED, Math.min(LAMP.flare, (BAR.base + CHASER_BAR.k * kR * dayK) * bk));
             lamp(nl++, x + bx + fx * bf, lp.top, -y + bz + fz * bf, th, CHASER_BAR.size * fs, CHASER_BAR.size * fs, BLUE, Math.min(LAMP.flare, (BAR.base + CHASER_BAR.k * kB * dayK) * bk));
             // the spill on the deck: each colour's own side, as it flashes
-            lamp(nl++, x - rx * CHASER_BAR.spillX * barS, 0.06, -y - rz * CHASER_BAR.spillX * barS, th, CHASER_BAR.spill, CHASER_BAR.spill, RED, LAMP.pool + Math.min(LAMP.top, spK * (0.25 + kR) * bk));
-            lamp(nl++, x + rx * CHASER_BAR.spillX * barS, 0.06, -y + rz * CHASER_BAR.spillX * barS, th, CHASER_BAR.spill, CHASER_BAR.spill, BLUE, LAMP.pool + Math.min(LAMP.top, spK * (0.25 + kB) * bk));
+            lamp(nl++, x - rx * CHASER_BAR.spillX * barS, 0.06, -y - rz * CHASER_BAR.spillX * barS, th, spW, spW, RED, LAMP.pool + Math.min(LAMP.top, spK * (0.25 + kR) * bk));
+            lamp(nl++, x + rx * CHASER_BAR.spillX * barS, 0.06, -y + rz * CHASER_BAR.spillX * barS, th, spW, spW, BLUE, LAMP.pool + Math.min(LAMP.top, spK * (0.25 + kB) * bk));
           }
         }
         for (let g = 0; g < CH[10] && nl + 2 <= LAMP_MAX; g++) {
@@ -335,7 +344,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
         if (on) { P.set(x + (k - 2) * 3, 0, -y - 14); E.set(0, Math.PI, 0); Q.setFromEuler(E); M4.compose(P, Q, S1); m.setMatrixAt(0, M4); aFs[k].array[0] = 1; m.setColorAt(0, COL.setHex(PASTELS[k])); m.count = 1; m.visible = true; rM[k].whole(); rC[k].whole(); rF[k].whole(); }
         else { m.count = 0; m.visible = false; }
       }
-      if (on) { lamp(0, x, 0.6, -y - 14, Math.PI, 1, 1, HEAD, 1.3); lamp(1, x, 0.06, -y - 20, Math.PI, 3, 10, BEAM, LAMP.beam); lamps.count = 2; lamps.visible = true; rLM.whole(); rLA.whole(); }
+      if (on) { lamp(0, x, 0.6, -y - 14, Math.PI, 1, 1, HEAD, 1.3); beams(1, x, -y - 14, Math.PI, LP[0], CREAM, 1); lamps.count = 2; lamps.visible = true; rLM.whole(); rLA.whole(); }
       else { lamps.count = 0; lamps.visible = false; }
     },
     /** the tests' eyes: cars + lamps drawn the last frame, the draw calls it costs, whether the real models are in */

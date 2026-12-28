@@ -82,6 +82,23 @@ vec4 swCar(vec2 u, vec3 p, vec3 n) {
   vec4 c = texture2D(uMap, u); float w = clamp((1.0 - c.a) * 2.008, 0.0, 1.0), red = swIn(u, uTail) * step(0.8, c.r) * step(c.g, 0.3);
   vec3 col = mix(c.rgb + p * w, swPale(p), swIn(u, uWing));
   return vec4(col * mix(mix(vec3(0.68, 0.6, 0.74), vec3(1.0), step(0.42, dot(normalize(n), uSun))), vec3(1.0), red), max(red, w * 0.5)); }`;
+/** U3 — THE COMIC BEAMS, from the LAMPS (they are the glass's own mesh, so no draw of their own): two cones, ONE shape — it starts at the pods' discs, at
+ *  their height, and slopes down to the road `len` m on (the shader, in the world: at any slide, in a jump too). m: `x` a lamp off the middle · `w0` → `w1`
+ *  half wide · the bright step inside = `inner` of that · `a` the two flat steps · `melt` where the far end starts to go · `gone` it ends before the barrier */
+export const BEAM = Object.freeze({ x: 0.88, w0: 0.2, w1: 1.1, len: 10.2, inner: 0.56, a: [0.14, 0.3], melt: 0.56, side: 2.4, gone: 0.8, z: 2.643 });
+const f2 = v => v.toFixed(2);
+const GLASS_V = `attribute float aO; varying vec2 vUv; varying vec3 vC; varying float vO;
+void main() { vUv = uv; vC = color; vO = aO; vec4 w = modelMatrix * vec4(position, 1.0);
+  if (aO > 3.5) { vec4 l = modelMatrix * vec4(0.0, -0.03, -0.5, 1.0); vec2 f = -normalize(modelMatrix[2].xz); w.xz = l.xz + f * uv.y * ${f2(BEAM.len)} + vec2(-f.y, f.x) * (uv.x * 2.0 - 1.0) * ${f2(BEAM.side)}; w.y = mix(l.y, 0.05, uv.y); }
+  gl_Position = projectionMatrix * viewMatrix * w; }`;
+// (blended ONE · 1 − a: the glass + the discs cover (a 1), the beams only add light (a 0) — the screen's own colours)
+const GLASS_F = `uniform vec3 uCol; uniform vec2 uBeam; varying vec2 vUv; varying vec3 vC; varying float vO;
+void main() {
+  if (vO < 3.5) { gl_FragColor = sRGBTransferOETF(vec4(vC * uCol, 1.0)); return; }
+  float x = abs(vUv.x * 2.0 - 1.0) * ${f2(BEAM.side)}, t = vUv.y, hw = mix(${f2(BEAM.w0)}, ${f2(BEAM.w1)}, t), e = abs(x - ${f2(BEAM.x)}), px = max(fwidth(x), 0.004);
+  float b = mix(${f2(BEAM.a[0])}, ${f2(BEAM.a[1])}, 1.0 - smoothstep(-px, px, e - hw * ${f2(BEAM.inner)})) * (1.0 - smoothstep(-px, px, e - hw));
+  gl_FragColor = vec4(vec3(1.0, 0.965, 0.878) * b * (1.0 - smoothstep(${f2(BEAM.melt)}, 1.0, t)) * (1.0 - smoothstep(uBeam.y - ${f2(BEAM.gone)}, uBeam.y, t * ${f2(BEAM.len)})) * uBeam.x, 0.0);
+}`;
 const CEL_V = `attribute float aO; varying vec2 vUv; varying vec3 vN; varying float vO;
 void main() { vUv = uv; vO = aO; vN = mat3(modelMatrix) * normal; vec4 q = projectionMatrix * modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * (abs(aO - 1.0) < 0.5 ? min(0.16, 0.00356 * q.w / projectionMatrix[1][1]) : 0.0), 1.0); }`;
@@ -120,16 +137,19 @@ export async function loadCar() {
   const map = new THREE.Texture(pic); map.flipY = false; map.anisotropy = 4; map.colorSpace = THREE.NoColorSpace; map.needsUpdate = true;
   const paint = new THREE.ShaderMaterial({ vertexShader: CEL_V, fragmentShader: CEL_F, uniforms: { uPaint: { value: new THREE.Color(0xff2fa0) }, uNight: { value: 0 }, uSlide: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uMap: { value: map }, uWing: { value: new THREE.Vector4(...E.uv.wing) }, uTail: { value: new THREE.Vector4(...E.uv.tail) } } });
   paint.color = paint.uniforms.uPaint.value; paint.emissive = new THREE.Color();   // (the view's own way to paint a car)
-  const group = new THREE.Group(), lampMat = new THREE.MeshBasicMaterial({ vertexColors: true }), glassMat = new THREE.MeshBasicMaterial({ vertexColors: true }), pods = new THREE.Group();
+  const glassMat = new THREE.ShaderMaterial({ vertexShader: GLASS_V, fragmentShader: GLASS_F, uniforms: { uCol: { value: new THREE.Color(1, 1, 1) }, uBeam: { value: new THREE.Vector2(0, 99) } }, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  glassMat.color = glassMat.uniforms.uCol.value;
+  const group = new THREE.Group(), lampMat = new THREE.MeshBasicMaterial({ vertexColors: true }), pods = new THREE.Group();
   const add = (to, g, m) => { const x = new THREE.Mesh(g, m); x.frustumCulled = false; to.add(x); return x; };
   const body = add(group, geo(['body', 'hull'], [0, 1]), paint), lamps = add(group, tint(geo(['tail'], [2]), [1, 0.024, 0.024]), lampMat);
   body.castShadow = true;
-  pods.position.set(0, E.hinge[0], E.hinge[1]); add(pods, geo(['pods'], [2]), paint); const podGlass = add(pods, tint(lampDiscs(geo(['glass'], [2])), [1, 0.965, 0.807]), glassMat); group.add(pods);
-  return { group, paint, lampMat, lamps, meshes: [body], tris: E.tris, pods, podGlass, glassMat, rear: E.rear, head: E.head, tail: E.tail, half: E.half, pipes: E.pipes, glassN: podGlass.geometry.index.count - 72, cel: paint.uniforms };
+  pods.position.set(0, E.hinge[0], E.hinge[1]); add(pods, geo(['pods'], [2]), paint); const podGlass = add(pods, tint(lampDiscs(geo(['glass'], [2])), [1, 0.965, 0.807]), glassMat); podGlass.renderOrder = 3; group.add(pods);
+  return { group, paint, lampMat, lamps, meshes: [body], beam: glassMat.uniforms.uBeam.value, tris: E.tris, pods, podGlass, glassMat, rear: E.rear, head: E.head, tail: E.tail, half: E.half, pipes: E.pipes, glassN: podGlass.geometry.index.count - 78, cel: paint.uniforms };
 }
 
 /** U2 — the lamps as the player sees them (from behind, above): a round light, 5 pt on the phone, on top of each pod's front (#FFFBE8). In: the glass's
- *  geometry (in the pods' own frame: they go down with them) → the same + the two discs (aO 3 — by night only: `glassN` = the indices without them) */
+ *  geometry (in the pods' own frame: they go down with them) → the same + the two discs (aO 3) + U3: THE BEAMS' quad (aO 4) — by night only: `glassN` = the indices without them, `userData.solid` = without the beams */
 function lampDiscs(g) {
   const p = [...g.attributes.position.array], n = [...g.attributes.normal.array], u = [...g.attributes.uv.array], o = [...g.attributes.aO.array], ix = [...g.index.array], R = 0.2, S = 12;
   for (const x of [-0.881, 0.881]) {
@@ -137,6 +157,7 @@ function lampDiscs(g) {
     for (let i = 0; i <= S; i++) { const a = i / S * Math.PI * 2, r = i === S ? 0 : R; p.push(x + Math.cos(a) * r, -0.03 + Math.sin(a) * r * 0.5, -0.5 - Math.sin(a) * r * 0.87); n.push(0, 0.87, 0.5); u.push(0, 0); o.push(3); }
     for (let i = 0; i < S; i++) ix.push(b + S, b + i, b + (i + 1) % S);
   }
+  g.userData.solid = ix.length; const b = p.length / 3; for (let i = 0; i < 4; i++) { p.push(0, 0, 0); n.push(0, 1, 0); u.push(i & 1, i >> 1); o.push(4); } ix.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('aO', new THREE.Float32BufferAttribute(o, 1)); g.setIndex(ix);
   return g;
 }

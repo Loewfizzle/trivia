@@ -297,12 +297,12 @@ if (want('lights')) {
   // light mesh's colour off → the difference is that mesh's light alone: nothing of the scene is in it. A LINE = a pixel row where the light
   // steps hard right across its own width: over the columns the light reaches (20 + of them), the MEDIAN step from a row to the next but one;
   // the most of it over the rows + six moments of a chase. `traffic` = the cars' lamps + beams + a cop's bars + his spill (cars.js's ONE
-  // instanced mesh) · `car` = the player's own beams (view.js's glow quads): U2 — THE COMIC BEAMS have crisp sides on purpose, so only their FAR END is
+  // instanced mesh) · `car` = the player's own beams (U3: in the lamps' glass mesh, car.js#BEAM): U2 — THE COMIC BEAMS have crisp sides on purpose, so only their FAR END is
   // measured (the rows round it: they melt away, never a hard line across the road). Shots: the whole frame + zooms (LOOK at them).
   const TAG = arg('tag', 'after');
   const lightOf = (t, which) => t.p.evaluate(which2 => {
     const s = window.__sw, v = s.view, gl = v.renderer.getContext(), i = v.info(), W = i.pxW, H = i.pxH, D = s.D, keep = D[8];
-    const mesh = v.scene.children.find(o => o.geometry && o.geometry.attributes && (which2 === 'traffic' ? o.geometry.attributes.aL : o.geometry.attributes.aKind && o.geometry.attributes.aCol && o.geometry.attributes.position.count === 16));
+    let mesh = null; v.scene.traverse(o => { if (o.geometry && (which2 === 'traffic' ? o.geometry.attributes.aL : o.geometry.userData.solid)) mesh = o; });
     if (!mesh) return { line: -1, lit: 0 };
     const A = new Uint8Array(W * H * 4), B = new Uint8Array(W * H * 4);
     D[8] = 0;
@@ -312,7 +312,7 @@ if (want('lights')) {
     const L = new Float32Array(W * H); let lit = 0;
     for (let q = 0, o = 0; q < W * H; q++, o += 4) { const d = 0.2126 * (A[o] - B[o]) + 0.7152 * (A[o + 1] - B[o + 1]) + 0.0722 * (A[o + 2] - B[o + 2]); L[q] = d > 0 ? d : 0; if (d > 6) lit++; }
     let line = 0, y0 = 0, y1 = H - 2; const st = [];
-    if (which2 === 'car') { const P = mesh.geometry.attributes.position.array, q = v.project((P[30] + P[33]) / 2, -(P[32] + P[35]) / 2), y = H - q.y * i.dpr; y0 = Math.max(0, Math.round(y - 26 * i.dpr)); y1 = Math.min(H - 2, Math.round(y + 10 * i.dpr)); lit = P.length; }
+    if (which2 === 'car') { const far = 2.64 + Math.min(10.2, mesh.material.uniforms.uBeam.value.y), q = v.project(D[0] + Math.sin(D[2]) * far, D[1] + Math.cos(D[2]) * far), y = H - q.y * i.dpr; y0 = Math.max(0, Math.round(y - 26 * i.dpr)); y1 = Math.min(H - 2, Math.round(y + 10 * i.dpr)); }
     for (let y = y0; y < y1; y++) {
       st.length = 0;
       for (let x = 0; x < W; x++) { const p0 = L[y * W + x], p1 = L[(y + 2) * W + x]; if (p0 > 6 || p1 > 6) st.push(p1 > p0 ? p1 - p0 : p0 - p1); }

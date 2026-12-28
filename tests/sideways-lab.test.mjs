@@ -334,7 +334,7 @@ test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PA
   assert.match(view, /sSignDir\[ng\] = pt;/); assert.match(view, /float u = aDir < 0\.0 \? 1\.0 - uv\.x : uv\.x;/, 'the arrows point the way the corner bends (a left bend mirrors the picture)');
   assert.match(view, /const lm = k % LAMP_EVERY;\s*if \(!onBridge && !tw && \(lm === 0 \|\| lm === LAMP_EVERY \/ 2\) && nl < MAX_LAMPS\) \{/, 'a lamp a side every 48 m, the two sides staggered, none on a bridge');
   assert.match(view, /lampsGlow\.instanceMatrix = lamps\.instanceMatrix;/); assert.match(view, /facesGlow\.instanceMatrix = signs\.instanceMatrix;/); assert.match(view, /signsOcc\.instanceMatrix = signs\.instanceMatrix;/);
-  assert.match(view, /pools\.visible = night;/, 'the lamps\' pools: by night only (a glow quad — never a real light)'); assert.doesNotMatch(view, /PointLight|SpotLight|RectAreaLight/);
+  assert.doesNotMatch(view, /POOL_F|\bpools\b/, 'U3: the lamps\' pools are gone (a smudge at 390)'); assert.doesNotMatch(view, /PointLight|SpotLight|RectAreaLight/);
   assert.match(view, /lamps\.castShadow = true; signs\.castShadow = true;/, 'by day: real shadows');
   // the models: the car's own reader, their pieces named by the palette cell; stand-ins if they will not load
   assert.match(props, /import \{ reader \} from '\.\/car\.js';/); assert.match(props, /lamp: build\(lamp, LAMP_SCALE, u => \(u > 0\.5 \? 1 : 0\)\),/); assert.match(lab, /try \{ props = await loadProps\(\); \} catch \{ props = boxProps\(\); el\.dataset\.props = 'box'; \}/);
@@ -535,7 +535,7 @@ test('THE A/B SWITCHES (P4A — THE HITCH HUNT): each turns ONE moving system of
   assert.match(view, /const fx = createFx\(THREE, \{[^}]*parts: partsOn, skid, trails \}\)/);
   // the `?fps=` line names the switches that are on (a screenshot says which were) — and the lab's header + panel name each
   assert.match(lab, /return s\.length \? `AB \$\{s\.join\(' · '\)\} — ` : 'AB all on — ';/);
-  for (const k of ['?fps=1|2', '?road=static', '?skid=0', '?trails=0', '?fx=0 (the sprites)', '?fire=0', '?clouds=0', '?water=0', '?hud=0', '?gear=shift|shift-b|blowoff|none']) assert.ok(head.includes(k), `the lab's header names ${k}`);
+  for (const k of ['?fps=1|2', '?road=static', '?skid=0', '?fx=0 (the sprites)', '?fire=0', '?clouds=0', '?water=0', '?hud=0', '?gear=shift|shift-b|blowoff|none']) assert.ok(head.includes(k), `the lab's header names ${k}`);
   assert.match(head, /link\('fx 0 \(the sprites\)', \{ fx: 0 \}\), link\('fire 0 \(THE FIRE whole\)', \{ fire: 0 \}\)/);
   assert.match(head, /h\('span\.sw-sw-h', 'THE FIRE \(the effects\)'\), link\('on', \{ fire: null \}\), link\('off \(P2C’s picture\)', \{ fire: 0 \}\)/, 'THE FIRE\'s own switch is `?fire=` now');
 });

@@ -27,7 +27,7 @@
 //           + the OUT card; the test SEES P2A's ghost (?glow=p2a); a wall across the road hides its tubes' glow (?fire=0: the tubes' own colours)
 //   road    (P2B) THE ROAD DRESSED: the asphalt + concrete pictures + the lamp + sign models in before the first drive; THE CHEVRONS stand
 //           where the course's `pt` samples say (the outside of sharp corners + hairpins, arrows the way the corner bends); the lamps
-//           48 m a side, staggered; day = real shadows, night = pools + gloss; the draw calls; nothing loaded or compiled in a run
+//           48 m a side, staggered; day = real shadows, night = the lamps' glass + gloss (U3: no pools); the draw calls; nothing loaded or compiled in a run
 //   sky     (P2A) the sky band + the water + the clouds are in before the first drive; a GEAR UP crossfades to the next stage over ≈ 2 s
 //           and loads / compiles NOTHING; ?stage= pins one; day + night
 //   look    ?look=day|night + the phone's GAME LOOK read LIVE

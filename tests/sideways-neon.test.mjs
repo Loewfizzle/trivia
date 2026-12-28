@@ -158,7 +158,7 @@ test('EVERY NEON IS A UNIFORM (the view, as source): a GEAR UP writes colours â€
   assert.match(view, /uNA0: \{ value: NEON\.a0 \}, uNB0: \{ value: NEON\.b0 \}, uNA1: \{ value: NEON\.a1 \}, uNB1: \{ value: NEON\.b1 \}, uWave: waveU,/, 'the wet gloss');
   assert.match(view, /uSeq: waveU, uNeonA0: \{ value: NEON\.a0 \}, uNeonB0: \{ value: NEON\.b0 \}, uNeonA1: \{ value: NEON\.a1 \}, uNeonB1: \{ value: NEON\.b1 \}, uAccA: \{ value: NEON\.da \}, uAccB: \{ value: NEON\.db \},/, 'the bridge: the pair + the day\'s pastels');
   assert.match(view, /skyDecoU\.uNeonA0 = skyDecoU\.uNeonA1 = \{ value: NEON\.a \}; skyDecoU\.uNeonB0 = skyDecoU\.uNeonB1 = \{ value: NEON\.b \};/, 'the towers: the pair crossfaded with the sky');
-  assert.match(view, /uGlassA: \{ value: NEON\.glassA \}, uGlassB: \{ value: NEON\.glassB \}/); assert.match(view, /const poolU = \{ uColA: \{ value: NEON\.poolA \}, uColB: \{ value: NEON\.poolB \} \};/);
+  assert.match(view, /uGlassA: \{ value: NEON\.glassA \}, uGlassB: \{ value: NEON\.glassB \}/);
   assert.match(view, /uInk: \{ value: NEON\.ink \}/); assert.match(view, /uniforms: \{ uUnder: \{ value: underC \}, uHeadK: \{ value: 1 \} \}/);
   // (P3A: the skid marks are THE FIRE's ribbons â€” each wheel's mark glows in ITS SIDE's colour of the pair: the same two uniforms)
   assert.match(read(`${SW}fx.js`), /const ribU = \{ uT: timeU, uNight: nightU, uTrail: \{ value: 0\.2 \}, uA: \{ value: neon\.a \}, uB: \{ value: neon\.b \},/);
