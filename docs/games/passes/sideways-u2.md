@@ -43,3 +43,6 @@ Delete the old car (`loadOld`, `?car=old`, car.glb; the Nick Ladd credit stays w
   the heap without a collection, so it lands anywhere on the collector's saw. The test was NOT changed: how it should measure is the owner's call.
 - OLD REDS of `sideways-lab` found on the way (red on the live code too, in sections no pass had run since v15), fixed: the effects' drive ended at corner 4 on v15's road (seed 14 → 71: the same
   14 corners, 4 perfects) · the score's size (37 px) and two sound credits were never written into LOAD · GL counted the digits' white while the score was faded over the road: it waits until it is whole.
+- THE MEMORY LINE, STILL RED (`sideways-lab --only=speed`, "the heap grew under 3 MB in 20 s"; the last run: 3.26 night, 3.32 night box, the day under it). Looked into, Dec 28: eight drives of this
+  build read 2.32 to 3.62 MB (the same page twice: 2.33 and 3.62), with the fire off 2.71 to 3.32, the live code before this pass 2.68, 3.19 and 3.61. After a collection 0.55 to 0.76 MB stays,
+  so nothing leaks. The big once-a-frame functions run in the browser's warm-up code for their first 20 to 50 s, and that boxes every decimal. The check reads wherever the collector happens to be.
