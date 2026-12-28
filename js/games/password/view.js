@@ -306,6 +306,7 @@ export function createView() {
     // never on a timer beside a CSS animation (a late first frame showed the colour before the turn). A timer backs each landing up only for a
     // page whose animations never run (hidden: THE WAKE WITHOUT FRAMES — the run still steps on the clock). Transform only (the compositor).
     const SLACK = 400;
+    if (life) life.hush(120);
     return Promise.all(ts.map((t, c) => new Promise(done => {
       const face = t.firstChild, d = c * FLIP_STEP_MS, H = FLIP_MS / 2;
       let landed = false, a2 = null;
@@ -314,7 +315,7 @@ export function createView() {
       const fin = () => { if (a2) a2.cancel(); t.classList.remove('is-flip'); done(); };
       const touch = () => {
         if (landed || gone) return; landed = true;
-        land(t, c); if (marks[c] === HIT) pwSfx('hit'); else if (marks[c] === NEAR) pwSfx('near');
+        if (life) life.hush(); land(t, c); if (marks[c] === HIT) pwSfx('hit'); else if (marks[c] === NEAR) pwSfx('near');
         a2 = face.animate([{ transform: 'perspective(260px) rotateX(90deg)' }, { transform: 'perspective(260px) rotateX(0deg)' }], { duration: H, easing: 'ease-out', fill: 'forwards' });
         a1.cancel();
         a2.finished.then(fin, fin);
@@ -331,7 +332,7 @@ export function createView() {
     if (canGuess(run)) return;
     if (typed.length < WORD_LEN) { shake('NOT ENOUGH LETTERS'); return; }
     if (!judge.canType(typed)) { shake('NOT IN THE LIST'); return; }
-    busy = true; kb.lock(true);
+    busy = true; if (life) life.hush(80); kb.lock(true);
     const word = typed;
     pwSfx('submit');
     // THE BACK ROOM: every guess sent tries the vault wheel — a few clicks round on the ratchet's sound, then it settles back (moments.js)
@@ -347,6 +348,7 @@ export function createView() {
       await flip(r, resp.marks, word);
       if (gone) return;
       const row = rows()[r];
+      if (life) life.hush(90);
       if (row && resp.solved) row.classList.add('is-won');
       if (life && isDay() && resp.marks.includes(HIT)) life.ring();   // (word one's pond: one soft ring)
       // (THE REVIEW: THE FRONT DOOR solved — its keys show ITS final marks (the solving word's too) until THE CUT under the wash, never blank /
