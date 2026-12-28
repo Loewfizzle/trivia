@@ -4,12 +4,12 @@
 // nowhere), OPEN (no gate). **TEST PAGE — NOTHING COUNTS YET:** ZERO server calls, ZERO database writes — no XP, no boards, no profile, no
 // report. YOUR BEST = THIS PHONE only (`sw:play:best`). Its own ☰ (SOUND ON / OFF + HOW TO PLAY). The lab (/sideways-lab) stays the tuning page.
 //   SWITCHES (the speed hunt on the owner's iPhone — THE HITCH HUNT): ?fps=1|2 · ?road=static · ?skid=0 · ?fx=0 · ?fire=0 ·
-//   ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0|dom · ?gear=shift|shift-b|blowoff|none · ?gearvol=<dB> · ?tier= · ?dpr= · ?look=day|night · ?seed=N
+//   ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0|dom · ?gearvol=<dB> · ?enginevol=<dB> (U4 — the engine, −9 … +9) · ?tier= · ?dpr= · ?look=day|night · ?seed=N
 //   P4C — ?traffic=0: the same road with no cars (the owner's A/B) · P4D — ?streak=hot|fire|nuclear: HOT STREAK's look held at a level
 //   P4B — THE BOT ROOM: ?mode=match&rivals=1..7 (+ &spectate=1) — a match against the sims' bots (botmatch.js), nothing counts
-//   7A — ?from=N: start N stages up the road (`?from=3` = straight to the JUMPS) · ?landing=b: the touchdown's backup take
-//   THE WEATHER ZONES — ?district=clear|fog|snow|storm|tunnel: start inside that zone · ?rain=b · ?thunder=b: the storm's backup takes
-//   7B / v12 — ?whoop=b · ?sirenfade=1 · ?wreck=b: the chase's takes · v13 — ?gem=b: the gem's backup chime · ?music=0: the old shared music (the whole list: play-keys.js)
+//   7A — ?from=N: start N stages up the road (`?from=3` = straight to the JUMPS)
+//   THE WEATHER ZONES — ?district=clear|fog|snow|storm|tunnel: start inside that zone
+//   P5B — ?music=0: the old shared music (the whole list: play-keys.js)
 import { h } from '../../ui/dom.js';
 import { createStage } from './stage.js';
 import { BEST_KEY, BEST_M_KEY, cleanBest, hintFor, learnRun, closeLine, ownsFrom, longestStreak, PLAY_STREAK_KEY } from './lines.js';
@@ -27,7 +27,7 @@ window.fetch = (u, o) => (toApi(u) ? Promise.reject(new TypeError('this page nev
 if (pageBeacon) navigator.sendBeacon = (u, d) => (toApi(u) ? true : pageBeacon(u, d));
 
 // the page's switches = the stage's A/B ones + the look + a fixed road (the lab's tuning switches are never read here)
-// (THE WEATHER ZONES — GROUP 0: the list is play-keys.js's — `district`, `rain`, `thunder`, `from`, `wreck` … were missing from the page's own copy)
+// (THE WEATHER ZONES — GROUP 0: the list is play-keys.js's — `district`, `from` … were missing from the page's own copy)
 const q = new URLSearchParams();
 for (const k of PAGE_KEYS) if (Q.has(k)) q.set(k, Q.get(k));
 const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* a private window forgets */ } } };

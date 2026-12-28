@@ -1649,7 +1649,7 @@ reaches the stage. Until Dec 17 `district`, `rain`, `thunder`, `from`, `wreck`, 
 every `/sideways-play?district=…` link started a plain run. The whole list (nothing counts on this page; never the lab's tuning switches):
 - the speed hunt's A/B: `?fps=` · `?road=` · `?skid=` · `?fx=` · `?fire=` · `?chase=` · `?clouds=` · `?water=` · `?hud=` · `?tier=` · `?dpr=` · `?cardburst=` · `?bridge=`
 - the look + the road: `?look=` · `?seed=` · `?traffic=` · `?streak=` · `?from=` (N stages up the road) · `?district=` (clear | fog | snow | storm | tunnel — the run starts inside that zone)
-- by ear: `?gear=` · `?gearvol=` · `?music=` · `?rain=` · `?thunder=` · `?landing=` · `?whoop=` · `?sirenfade=` · `?wreck=` · `?gem=` (v13 — `?gem=b`: the gem's backup chime)
+- by ear: `?gearvol=` (GEAR UP, dB: −12 … +12) · `?enginevol=` (U4 — the engine, dB: −9 … +9) · `?music=` (the backup takes' switches are gone with their files: U4)
 - THE CARDS PASS: `?whatsnew=1` — WHAT'S NEW as for a device that never saw it (the stage reads it; never a counted run's)
 - U2: `?chaseon=1` (a cop chase pinned on) · `?sky=starry` (ONE STARRY NIGHT — with `?look=night`; `?streak=nuclear` beside it repeats its 2 seconds every 6). Never in a run that counts (`!CLOCKED`)
 - the page's own (never the stage's): `?mode=` · `?rivals=` · `?spectate=` (THE BOT ROOM).
@@ -1660,7 +1660,7 @@ has to pick; every switch this section + the page's header name is on the list. 
 ### THE LAB's SWITCHES (never a clocked run: nothing counts there)
 `?district=` = the run STARTS inside that zone (its first stage: `from` 5 · 10 · 15 · 20) — clear | fog | snow | storm | tunnel; the
 old words docks · desert · downtown still open their bands (`districts.js#ALIASES`: every link the owner was given keeps working) ·
-`&look=day|night` · `?rain=b` · `?thunder=b` (the storm's backups). The panel's eyes: `view.districtInfo()` · `view.weather`.
+`&look=day|night`. The panel's eyes: `view.districtInfo()` · `view.weather`.
 
 ### THE ASSETS (`scripts/build-sideways-districts.py` — the owner's delivery `Downloads\NEON\sideways-districts\` is only READ)
 - **Six skies** `assets/sideways/sky/{fog,snow,storm}-{night,day}.webp` — the best fit a zone + look among the delivery's picks +
@@ -1873,10 +1873,10 @@ stage 21 · the chase: "I don't feel any pressure… I don't drive any different
 - **carsee.js:** the tumbling cop is never a pattern car — every car you can still hit (the threaded one + the lit cop included) stays drawn,
   whole, where the engine has it; `tests/sideways-carsee.test.mjs` on v12 (the ace 266 corners to stage 24 · a through-drive to stage 29 · THE
   WRECK: the shaker's 6 wrecks, 586 ticks under them) + the lab's `seen` (both looks, 0 hidden).
-- **The lab:** `--only=wreck` (THE PLAYBACK of a real v12 run 4 s before its wreck, night · day · `?wreck=b`: the wreck at the run's own tick ·
+- **The lab:** `--only=wreck` (THE PLAYBACK of a real v12 run 4 s before its wreck, night · day: the wreck at the run's own tick ·
   the hit · the events · the siren cut + lights out · ESCAPED! · the tumble · behind your car · nothing compiled · NO BIG FRAME — worst 16.9 ms)
   + the shots 390 / 402 / 430 × night / day (`Downloads\NEON\sideways-v12\shots\`).
-- **The sound:** `cop-wreck.mp3` (the pick) · `cop-wreck-b.mp3` (`?wreck=b`, the lab + the test page) — "THE SOUND" above.
+- **The sound:** `cop-wreck.mp3` (new in U4) — "THE SOUND" above.
 - **HOW TO PLAY:** + "Thread a car close: he may WRECK into it!" (+ its drawing — the cop flipped over a burst).
 
 ### KEEP CRASHED RUNS (the hotfix's OPEN FOR BEN — the owner: YES; `api/_lib/swrun.js` · `swrun-pure.js` · `js/games/sideways/runlink.js`)
@@ -2096,7 +2096,7 @@ back to the ghost), nothing cleared it between runs, and a 5th thumb overwrote s
   m/s); the car never lower than ≈ 70 % down the screen, never nearer a side than ≈ 18 %.
 - **MISSED THE JUMP:** the car tips off the broken edge nose first (no barrier ride — `fx.js#GAP_TIP` · `GAP_HOP`), a puff of concrete dust,
   then THE FALL + THE SPLASH as ever.
-- **SOUND:** the launch = `jump-whoosh.mp3`, the touchdown = `landing.mp3` (`?landing=b` = `landing-b.mp3`, the lab + the test page) — "THE SOUND".
+- **SOUND:** the launch = `jump.mp3`, the touchdown = `landing.mp3` (both new in U4) — "THE SOUND".
 - **HOW TO PLAY:** "JUMPS: hit the RAMP to fly the gap. Miss = OUT." + its drawing (the ramp, the gap, the arc).
 - **NOTHING COMPILED MID-RUN:** the ramp, the edges + the night shadow are ALWAYS drawn (parked far under the world when no jump is near), so
   the warm-up compiles them: 37 → 37 programs by night, 26 → 26 by day through a whole jump.

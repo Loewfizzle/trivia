@@ -49,16 +49,12 @@ of `Downloads\grok\sideways\sounds\`; all only read). The same lines are on the 
 
 Reused, not copied: JAYWALK's `audio/jaywalk/new-best.mp3` (YOUR BEST — `audio/jaywalk/CREDITS.md`) · OVERCLOCK's starting bell.
 
-## THE DISTRICTS — THE STORM (Dec 16 2026) — `rain-loop.mp3` · `rain-loop-b.mp3` · `thunder.mp3` · `thunder-b.mp3`
+## THE DISTRICTS — THE STORM (Dec 16 2026, new in U4) — `rain-loop.mp3` · `thunder.mp3`
 
-Built by `scripts/build-sideways-districts.py` (the owner's delivery: `Downloads\NEON\sideways-districts\credits.txt`); MONO 96 kbps.
-LATE sounds: fetched behind a run from THE DESERT on (`sounds.js#LATE`), never before the first drive.
+Built by `scripts/build-sideways-districts.py` from `Downloads\NEON\sideways-sounds-v2\`; MONO 96 kbps. LATE sounds: fetched behind a
+run (`sounds.js#LATE`), never before the first drive.
 
-- `rain-loop.mp3` — **CC BY 4.0 — the credit is REQUIRED:** "Ambience, Rain, Heavy, A.wav" by InspectorJ (www.jshaw.co.uk) of Freesound.org,
-  licensed under CC BY 4.0. Trimmed and looped. — https://freesound.org/s/321173/ · https://creativecommons.org/licenses/by/4.0/
-  (the build: the rumble under 160 Hz out, levelled, saved padded.)
-- `thunder.mp3` — "Heavy Thunder Strike - no Rain - QUADRO.wav" by BlueDelta — https://freesound.org/s/446753/ — CC0 1.0
-  (the build: its mids brightened for a phone's speaker, levelled.)
-- `rain-loop-b.mp3` (`?rain=b`) — "R22-21-Rain on Hard Surface.wav" by craigsmith — https://freesound.org/s/486257/ — CC0 1.0
-- `thunder-b.mp3` (`?thunder=b`) — **CC BY 4.0 — the credit is REQUIRED:** "Dry Thunder3.wav" by juskiddink (freesound.org/s/101948),
-  licensed under CC BY 4.0. Trimmed, faded and normalised. — https://freesound.org/s/101948/
+- `rain-loop.mp3` — `rain-loop_3`, made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required;
+  credited all the same). (the build: the rumble under 160 Hz out, levelled, saved padded.)
+- `thunder.mp3` — `thunder_2`, made with ElevenLabs sound effects, December 27, 2026 (the same). (the build: its mids a little brightened for a
+  phone's speaker, levelled.)
