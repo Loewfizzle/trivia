@@ -8,9 +8,25 @@
 //   createLetters() → { canvas(), paint(cv, ch, st), watch(el), destroy() }   st = '' | 'typed' | 'hit' | 'near' | 'miss'
 export const SANS_FACE = 'Chakra Petch';
 export const SANS = `'${SANS_FACE}', system-ui, -apple-system, 'Segoe UI', sans-serif`;
-/** the webfont, once (a Promise — resolves when it is in, or failed: then the fallback stays) */
+/** the webfont, once (a Promise — resolves when it is IN). An empty answer is never the last word (Dec 28): the Google Fonts stylesheet may not be in yet, and then nobody knows
+ *  the face. So it is asked again whenever a stylesheet or a face lands, never on a clock; what never comes (offline) leaves the fallback standing + nothing running. */
 let fontIn = null;
-export const sansReady = () => fontIn || (fontIn = (globalThis.document && document.fonts && document.fonts.load ? Promise.all([600].map(w => document.fonts.load(`${w} 100px '${SANS_FACE}'`))).catch(() => []) : Promise.resolve([])));   // (600: the tiles, the keys + the tag)
+export const sansReady = () => fontIn || (fontIn = new Promise(done => {
+  const F = globalThis.document && document.fonts;
+  if (!F || !F.load) return;
+  let asking = false, again = false;
+  const ask = () => {
+    if (asking) { again = true; return; }
+    asking = true;
+    F.load(`${LTR_WEIGHT} 100px '${SANS_FACE}'`).catch(() => []).then(got => {   // (600: the tiles, the keys + the tag)
+      asking = false;
+      if (got.length) { listen('removeEventListener'); done(got); } else if (again) { again = false; ask(); }
+    });
+  };
+  const sheet = e => { if (e.target.nodeName === 'LINK') ask(); };   // (a link's `load` does not bubble: heard on its way down)
+  const listen = how => { document[how]('load', sheet, true); if (F[how]) F[how]('loadingdone', ask); };
+  listen('addEventListener'); ask();
+}));
 // the redo2 stills' inks (sampled — BIGGER TILES' review): a typed letter #fefcf0 · a lit glass's letter #ffffff · a ruled-out letter #a4a09a
 // (on its #141416 glass: 7.4 : 1)
 export const INK = Object.freeze({ '': '#fefcf0', typed: '#fefcf0', hit: '#ffffff', near: '#ffffff', miss: '#a4a09a' });

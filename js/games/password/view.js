@@ -59,7 +59,7 @@ export function createView() {
   // LOOK PASS 2 — THE MOMENTS (moments.js) + TWO BOARDS: each door's own grid, placed in ITS painting's slots once (a resize / a look change) —
   // THE DOOR REVEAL only swaps which one is current (opacity), so the solve never lays the page out again (Layout 0 through every moment)
   let mo = null, gi = 0, moment = '', peepAsked = false, shownAt = 0;
-  let dayUi = null, still = null, rising = false, flight = null;   // (flight = the flight on screen until its last light has gone: { open(), stop() })
+  let dayUi = null, still = null, rising = false, unheard = false, flight = null;   // (flight = the flight on screen until its last light has gone: { open(), stop() })
   // (still = the moment playing now, ended where it stands: a tap by day, a look change)
   const lettersOf = [];
   const els = {};
@@ -141,7 +141,9 @@ export function createView() {
   /** the end's headline in the plate's lettering: early in play, at once on an end screen */
   function headline() { dayUi.heads().then(src => { if (src && root) { root.style.setProperty('--pw-heads', `url("${src}")`); root.classList.add('has-heads'); } }); }
   /** THE BACK ROOM's painting of this look, fetched early + kept painted under THE FRONT DOOR's (the reveal decodes nothing) */
-  function ahead() { if (!scene || root.dataset.lk !== wish()) return; scene.preload('back', wish()); if (stageOf(run) === 'front') scene.warm('back', wish()); if (!isDay()) return; headline(); if (!(st && st.life && st.life.quiet)) pwBed.load(stageOf(run) === 'back' ? 'shrine' : 'garden'); }
+  function ahead() { if (!scene || root.dataset.lk !== wish()) return; scene.preload('back', wish()); if (stageOf(run) === 'front') scene.warm('back', wish()); if (!isDay()) return; headline(); hear(); }
+  /** BY DAY the background sound's files, once the run is in (before it the player has no scene: nothing would be fetched): asked too early = asked again at the end of resync() */
+  function hear() { unheard = !synced; if (unheard || !isDay() || (st && st.life && st.life.quiet)) return; pwBed.load(stageOf(run) === 'back' ? 'shrine' : 'garden'); }
   /** THE MEMORY: the look that left the screen gives its pictures back */
   function dropLook(lk) { scene.drop(lk); if (mo) mo.drop(lk); if (lk === 'day') dayUi.drop(); }
   /** BY DAY what lives round the board: the background sound, the koi, the leaves (none of it by night, or before the server's run is in; no fish + no leaf on an end screen) */
@@ -657,7 +659,7 @@ export function createView() {
     typed = ''; kb.clear(); kb.el.classList.remove('is-ready');
     render();
     if (run.done) end();
-    else peepStart();
+    else { peepStart(); if (unheard) later(hear, 300); }   // (a slow start's answer: the keys first, then the brook + the birds)
     return true;
   }
 
@@ -708,7 +710,7 @@ export function createView() {
       if (life) { life.destroy(); life = null; }
       if (root) { root.removeEventListener('pointerdown', onTap); clear(root); root.classList.remove('pw-screen', 'pw-bare', 'is-reveal', 'is-flood', 'is-cut', 'is-wash', 'is-dusk', 'is-ended', 'is-rise', 'is-fly'); delete root.dataset.stage; delete root.dataset.lk; root.style.removeProperty('--u'); }
       delete window.__password;
-      root = null; kb = null; doors = null; scene = null; lookMo = null; letters = null; lettersOf.length = 0; mo = null; ro = null; fit = null; revealing = false; ending = false; skipReveal = null; still = null; rising = false; dayUi = null; moment = ''; peepAsked = false; gi = 0;
+      root = null; kb = null; doors = null; scene = null; lookMo = null; letters = null; lettersOf.length = 0; mo = null; ro = null; fit = null; revealing = false; ending = false; skipReveal = null; still = null; rising = false; unheard = false; dayUi = null; moment = ''; peepAsked = false; gi = 0;
     },
   };
   return api;

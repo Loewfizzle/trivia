@@ -89,7 +89,8 @@ test('THE BACKGROUND SOUND by scene: the brook in the garden, the drops at the s
 });
 test('THE KOI: used as they were tried: never closer than 56 pt over a whole round, always in the pond; water only where the tray leaves some', async () => {
   const K = await import('../js/games/password/koi.js'), s = src('js/games/password/life.js');
-  assert.match(s, /len: Object\.freeze\(\[74, 66\]\), alpha: 0\.88/); assert.match(s, /oy: POND\.y/);
+  assert.match(s, /len: Object\.freeze\(\[74, 66\]\), alpha: 1, density/); assert.match(src('scripts/password-pack/pack.py'), /\(20, 90, 100\)\), \.10\)/);   // (THE KOI READ: not faded, a light tint)
+  assert.match(s, /oy: POND\.y/);
   assert.equal(typeof K.drawKoi, 'function');
   const P = K.TRACK.pts, L = K.lengthOf(K.TRACK), on = q => { const u = (((q / L) % 1) + 1) % 1 * 600, i = Math.floor(u), a = P[i % 600], b = P[(i + 1) % 600]; return [a[0] + (b[0] - a[0]) * (u - i), a[1] + (b[1] - a[1]) * (u - i)]; }, spine = (j, t, len) => Array.from({ length: 11 }, (_, i) => on(K.sOf(K.TRACK, j, t) - i * len / 10));
   let near = 1e9; for (let t = 0; t < 400; t += 0.5) { const a = spine(0, t, 74), b = spine(1, t, 66); for (const p of a) for (const q of b) near = Math.min(near, Math.hypot(p[0] - q[0], p[1] - q[1])); }
