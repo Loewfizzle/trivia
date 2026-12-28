@@ -430,7 +430,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
           ease(g[L_SCR].gain, G_SCR, sg, 0.004, sg > S[G_SCR] ? SCREECH.up : SCREECH.down, ctx);
           ease(loops.src[L_SCR].playbackRate, R_SCR, SCREECH.r0 + (SCREECH.r1 - SCREECH.r0) * k, 0.006, 0.08, ctx);
           ease(g[L_RAIL].gain, G_RAIL, cg, 0.001, cg > S[G_RAIL] ? 0.012 : CRASH_SND.scrapeOut / 3, ctx);
-          if ((ev & GAS_ON) && surges(G[8], t - S[SURGED])) { S[SURGED] = t; note(H.surge); engShot('engine-surge', gearRate(spd, 0), LV['engine-surge']); }
+          if ((ev & GAS_ON) && surges(G[8], t - S[SURGED])) { S[SURGED] = t; note(H.surge); engShot('engine-surge', gearRate(spd, 0) * SURGE.rate, LV['engine-surge']); }
         }
         if (siren.owed && (d[DRAWN.ch] !== 1 || sirenOn(0))) siren.owed = false;
         // THE SIREN louder as he closes (a change only)

@@ -34,14 +34,14 @@ const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x), gain = dB => Math.pow(10, dB /
 // 3 PERFECT, GEAR UP, NUCLEAR · 4 the whoop, the air brake, the siren up close · 5 the gem, the near miss, the horns · 6 the release pops ·
 // 7 the engine · 8 the screech, the corner note. A bang is at most 10 dB over the engine at full pull (in bed with headphones it must not hurt)
 export const LEVEL = Object.freeze({
-  'car-crash': -4.5, 'barrier-hit': -5.5, glass: -10,
-  'say-busted': -6.6, 'say-nuclear': -6.6, 'say-tunnel': -6.6, 'say-record': -6.6,
-  'perfect-blast-1': -8, 'perfect-blast-5': -8, 'perfect-blast-3': -8, 'nuke-ignite': -8, 'gear-up': -9.5, 'double-bang': -8.5, explosion: -9.5,
-  whoop: -11.5, 'air-brake': -12, landing: -9, 'cop-wreck': -10.5, jump: -13, fall: -14, splash: -13, 'streak-up': -13,
-  gem: -14, 'near-miss': -14.3, 'horn-car': -14, 'horn-truck': -14,
-  'pop-small': -16, 'pop-big': -16, crackle: -16, 'pop-ups': -16.5, 'flame-out': -18,
-  'engine-on': -17.5, 'engine-off': -21, 'engine-surge': -16.6, 'engine-rev': -17,   // (≈ 5 dB over the engine before U4: −22.5 at its loudest)
-  scrape: -19.5, screech: -22.5, chirp: -22, blip: -26.5,
+  'car-crash': -3.5, 'barrier-hit': -4, glass: -9,
+  'say-busted': -7, 'say-nuclear': -7, 'say-tunnel': -6.6, 'say-record': -7,
+  'perfect-blast-1': -8, 'perfect-blast-5': -8, 'perfect-blast-3': -8, 'nuke-ignite': -8, 'gear-up': -9, 'double-bang': -8, explosion: -9,
+  whoop: -11, 'air-brake': -10.8, landing: -9, 'cop-wreck': -9.5, jump: -12.5, fall: -13, splash: -12, 'streak-up': -12,
+  gem: -13.4, 'near-miss': -13.8, 'horn-car': -14.4, 'horn-truck': -14.4,
+  'pop-small': -15, 'pop-big': -15, crackle: -15, 'pop-ups': -15.5, 'flame-out': -17,
+  'engine-on': -16.5, 'engine-off': -20, 'engine-surge': -15.6, 'engine-rev': -16,   // (≈ 5 dB over the engine before U4: −22.5 at its loudest)
+  scrape: -18.5, screech: -21.5, chirp: -21, blip: -25.5,
 });
 /** a sound's gain at its level — `db` over it */
 export const gainOf = (id, db = 0) => { const s = SOUNDS.find(x => x.id === id); return s && s.data && LEVEL[id] != null ? gain(LEVEL[id] + db - s.data.phone) : gain(db); };
@@ -55,7 +55,7 @@ export const MIX = Object.freeze({
   best: 1.2, bell: 0.8,                  // (gains: other games' files, at their level before U4)
   gemRate: 0.06, popRate: 0.12, blastRate: 0.03,
   // THE SIREN: far … on your bumper (dB) · in / out / over the crash / under the whoop's tail (s) · the cut at the cop's own hit (s)
-  siren: Object.freeze([-22, -12.6]), sirenIn: 0.35, sirenOut: 0.8, sirenBust: 0.6, sirenDelay: 0.45, wreckCut: 0.24,
+  siren: Object.freeze([-21, -11.2]), sirenIn: 0.35, sirenOut: 0.8, sirenBust: 0.6, sirenDelay: 0.45, wreckCut: 0.24,
   // THE MUSIC: under the car while it drives (a share of the listener's own level); lifted ON FIRE + NUCLEAR; lower while a cop chases
   music: 0.72, musicFire: 0.84, musicNuke: 0.94, musicChase: 0.55, duckIn: 0.12, duckOut: 0.9,
 });
@@ -67,9 +67,10 @@ export const STREAK_SND = Object.freeze({ hz: 700, in: 0.04, hold: 0.09, out: 1.
 export const streakMusic = lvl => (lvl >= 3 ? MIX.musicNuke : lvl >= 2 ? MIX.musicFire : MIX.music);
 /** an explosion at a streak of 15, 20, 30 and every 10 after */
 export const bigStreak = n => n === 15 || (n >= 20 && n % 10 === 0);
-/** a soft limiter after the game's own sounds: a bang over a GEAR UP never clips */
-export const LIMITER = Object.freeze({ threshold: -8, knee: 6, ratio: 8, attack: 0.002, release: 0.16 });
-export const TRIM = 0.8;
+/** a soft limiter after the game's own sounds: a bang over a GEAR UP never clips. TRAP (measured off the recorded game, U4): the one before (−8 / 6 / 8) took
+ *  4 – 8 dB off exactly the bangs — the crash came out UNDER the announcer, a PERFECT under the whoop. It only catches what is over full scale now */
+export const LIMITER = Object.freeze({ threshold: 0, knee: 6, ratio: 3, attack: 0.002, release: 0.12 });
+export const TRIM = 1;
 
 /** THE MUSIC by THE GAME LOOK (the console's mood stations — audio/mood.js); the menu's songs if a deck will not load */
 export const MUSIC = Object.freeze({ day: 'mood:day', night: 'mood:late', fallback: 'menu' });
@@ -122,7 +123,8 @@ export const gearRate = (spd, lift) => GAS.gears[0] + (GAS.gears[1] - GAS.gears[
 export const gasOn = (G, t) => Math.sin(G[9] * Math.PI / 2) * gain(GAS.climbDb * (G[0] === 1 ? 1 - climbed(G, t) : 0));
 export const gasOff = G => Math.cos(G[9] * Math.PI / 2);
 /** THE SURGE as the gas comes back: after a slide longer than `ticks`, at most once every `gap` s; the next slide cuts it (over `cut` s) */
-export const SURGE = Object.freeze({ ticks: 26, gap: 4, cut: 0.06 });
+/** (`rate`: the take's own revs lie under the loop's — measured off the recorded game: 0.66 … 0.90 over 0.86 … 1.18 — so it runs faster: ONE engine) */
+export const SURGE = Object.freeze({ ticks: 26, gap: 4, cut: 0.06, rate: 1.3 });
 export const surges = (slideTicks, since) => slideTicks > SURGE.ticks && since >= SURGE.gap;
 /** THE ENGINE's DIPS — the deepest wins, never multiplied: `gear` under GEAR UP (held `gearS`, eased back over `backS`) · `shot` (−4 dB) under
  *  every one-shot of the order's 4 and 5 for `shotS` s, and as long as the announcer speaks */

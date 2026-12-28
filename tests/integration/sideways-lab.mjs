@@ -77,7 +77,7 @@
 //   cover   (Dec 18 — THE SCORE OUT OF THE WAY) the road / a car behind the score's box, OLD box vs NEW over the same frames of a v14 run (390 · 430 · 1440,
 //           night + day) + THE FADE's timing; COVER_Q · COVER_SECS · COVER_SHOTS=<ticks> (the before shots off a worktree via E2E_BASE)
 //   webkit  (Playwright's WebKit when it is installed — the iPhone's engine) the page loads, a held press turns the car, a run ends, shots
-import { LOG_V, TUNE } from '../../js/games/sideways/tuning.js';
+import { LOG_V, TUNE, CAR_FAR } from '../../js/games/sideways/tuning.js';
 import { createRun, resetRun, tick } from '../../js/games/sideways/engine.js';
 import { createBot } from '../../js/games/sideways/bot.js';
 import puppeteer from './kit/puppeteer.mjs';
@@ -1990,7 +1990,7 @@ if (want('seeline')) {
   // P6B — THE SEE LINE ON SCREEN (Bill, after P6: "the spawn issue is still there" — a car faded in 1 – 2 car lengths ahead right off a GEAR UP).
   // His moment on demand: `?lead=300` lays every stage's cars as if YOUR car were 5 s AHEAD of the pace (a thumb on the inside line, 4 – 5 s
   // ahead in THE SIM). Every car's FIRST drawn frame (its fade > 0): how far ahead its centre is (m) + where on the picture. v8: every car comes
-  // in at the far fade (≥ 70 m), never inside the picture; `?line=0` (v7's way) = the A/B that shows the old bug. A shot sequence after each
+  // in at the far fade (tuning.js#CAR_FAR; U4: 62 m), never inside the picture; `?line=0` (v7's way) = the A/B that shows the old bug. A shot sequence after each
   // GEAR UP (the phone sizes, night + day) → <shots>/seeline-*.
   const SEQ = [0, 160, 320, 480, 640, 800, 1000, 1300];
   const runs = [];
@@ -2038,7 +2038,7 @@ if (want('seeline')) {
     console.log(`   ${tag}: ${r.n} cars first drawn · the closest first frame ${r.min} m ahead${r.worst ? ` (fade ${r.worst.fd}, ${r.worst.on ? `ON the picture at ${r.worst.x}, ${r.worst.y}` : 'off the picture'}, stage ${r.worst.stage + 3})` : ''} · came in INSIDE the picture under 60 m: ${r.near} · ${gears} GEAR UPs (the first two shot) · ${r.state}`);
     if (line) {
       ok(r.n >= (lead ? 2 : 4), `THE SEE LINE (${tag}): cars met (${r.n})`);   // (a stage lays ~2 cars a stage at these speeds — THE SIM)
-      ok(r.min >= 68 && r.near === 0, `THE SEE LINE (${tag}): every car's first frame is at the far fade (the closest ${r.min} m ahead) — none comes in inside the picture near you (${r.near})`);
+      ok(r.min >= CAR_FAR[0] - 6 && r.near === 0, `THE SEE LINE (${tag}): every car's first frame is at the far fade (the closest ${r.min} m ahead) — none comes in inside the picture near you (${r.near})`);
     }
     noErrors(t, `THE SEE LINE ${tag}`);
     await t.close();
