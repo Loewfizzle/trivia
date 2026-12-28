@@ -325,7 +325,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
               lamp(nl++, x + bx + fx * bf, lp.top, -y + bz + fz * bf, th, bs, bs, AMBER, Math.min(LAMP.flare, (SIG.base + SIG.k * kB) * ks));
               if (sg === 3) {
                 for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + rx * sd * lp.hx + fx * z1, lp.hy, -y + rz * sd * lp.hx + fz * z1, th, SIG.brake * fs, SIG.brake * fs, BRAKE, Math.min(LAMP.flare, SIG.brakeK * ks));
-                if (night) lamp(nl++, x + fx * (z1 - 3), 0.06, -y + fz * (z1 - 3), th, lp.w * 2.2, 7, BRAKE, LAMP.pool + Math.min(LAMP.top, 0.7 * ks));
+                if (night) lamp(nl++, x + fx * (z1 - 1), 0.06, -y + fz * (z1 - 1), th, lp.w * 2.2, 7, BRAKE, LAMP.pool + Math.min(LAMP.top, 0.7 * ks));
               }
             }
           }
