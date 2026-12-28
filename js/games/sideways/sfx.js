@@ -210,11 +210,12 @@ function stopLoops(fade = GAS.cut) {
 
 // ---- 7B — THE SIREN: a loop of its own while a cop chases (made at the whoop, let go at the bridge / the crash / the run's end) — the
 // game's padded-loop way (sound-data.js: the window [at, at + loop] of the padded file) — never the MP3's lead-in at the seam
-const siren = { on: false, ctx: null, src: null, g: null, bed: null, lvl: 0, starts: 0 };
+const siren = { on: false, owed: false, ctx: null, src: null, g: null, bed: null, lvl: 0, starts: 0 };
 const sirenGain = close => db(sirenDb(close) - BY.siren.data.phone);
 function sirenOn(delay) {
   const ctx = getContext(), buf = bufs.get('siren'), d = BY.siren && BY.siren.data;
-  if (siren.on || !ctx || !buf || !d) return false;
+  if (siren.on) return true;
+  if (!ctx || !buf || !d) return false;
   try { if (!isUnlocked()) return false; } catch { return false; }
   try {
     const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
@@ -223,7 +224,7 @@ function sirenOn(delay) {
     src.connect(g); g.connect(out(ctx)); src.start(t + delay, d.at);
     { const es = echoOf(ctx); if (es) g.connect(es); }
     siren.on = true; siren.ctx = ctx; siren.src = src; siren.g = g; siren.lvl = sirenGain(0); siren.starts++;
-    if (!siren.bed && globalThis.__nsAudioBeds) siren.bed = globalThis.__nsAudioBeds({ pause() { sirenOff(0.02); }, resume() {} });
+    if (!siren.bed && globalThis.__nsAudioBeds) siren.bed = globalThis.__nsAudioBeds({ pause() { siren.owed ||= siren.on; sirenOff(0.02); }, resume() {} });
     return true;
   } catch { siren.on = false; return false; }
 }
@@ -275,7 +276,7 @@ function echoOf(ctx) {
 
 // (typed records: a frame + a handler make nothing) S — the numbers · I — the counts · M — the music's ducks: [level, until (ms)] each
 const T = 0, G_ON = 1, R_ON = 2, G_OFF = 3, R_OFF = 4, G_BUS = 5, G_SCR = 6, R_SCR = 7, G_RAIL = 8, LIFT = 9, SLID = 10, PEAK = 11, CHIRPED = 12, HORNED = 13, HIT = 14, LEASE = 15, SWEEP = 16, GEARED = 17, SHOT = 18, SAID = 19, POPPED = 20, SURGED = 21, CRACKED = 22, OUT = 23, JUDGED = 24, MUSIC = 25, NS = 26;
-const CORNERS = 0, STEP = 1, RUN = 2, SLIDING = 3, RAILING = 4, SKL = 5, SK = 6, PF = 7, PJ = 8, PFQ = 9, NUKE = 10, SLIDES = 11, BLAST = 12, HISS = 13, CLEAN = 14, THUNDERS = 15, STRUCK = 16, REV = 17, OWED = 18, NI = 19;
+const CORNERS = 0, STEP = 1, RUN = 2, SLIDING = 3, RAILING = 4, SKL = 5, SK = 6, PF = 7, PJ = 8, PFQ = 9, NUKE = 10, SLIDES = 11, BLAST = 12, HISS = 13, CLEAN = 14, THUNDERS = 15, STRUCK = 16, REV = 17, NI = 18;
 const M_GEAR = 0, M_CRASH = 1, M_STORM = 2, M_SAY = 3;
 let drives = 0;   // (this page's: the first start's rev is whole, PLAY AGAIN's half as loud)
 
@@ -291,7 +292,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
   const NEVER = -1e9;
   function fresh() {
     S.fill(0); S[SURGED] = S[CRACKED] = S[POPPED] = S[HORNED] = S[HIT] = S[OUT] = S[JUDGED] = S[GEARED] = S[SHOT] = NEVER; S[MUSIC] = 1;
-    I[STEP] = I[SLIDING] = I[RAILING] = I[SKL] = I[SK] = I[PFQ] = I[NUKE] = I[SLIDES] = I[HISS] = I[OWED] = 0;
+    I[STEP] = I[SLIDING] = I[RAILING] = I[SKL] = I[SK] = I[PFQ] = I[NUKE] = I[SLIDES] = I[HISS] = 0; siren.owed = false;
   }
   fresh();
   const note = i => { last[i] = S[T]; heard[i]++; };
@@ -354,7 +355,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
     on('jump', () => at('jump', 1, 0.04));
     on('land', () => at('landing'));
     // THE COP CHASE: the whoop, THE SIREN under its tail · ESCAPED = it fades behind you, by THE WRECK = it CUTS at his hit
-    on('chase', () => { over('whoop'); if (!bufs.has('siren')) I[OWED] = 1; else sirenOn(MIX.sirenDelay); });   // (OWED: the second set is still on its way)
+    on('chase', () => { over('whoop'); siren.owed = !sirenOn(MIX.sirenDelay); });   // (OWED: the second set is still on its way · a locked phone, a rebuilt context cut it mid-chase: the frame starts it)
     on('escape', p => { if (p && p.wreck) sirenOff(0.05, MIX.wreckCut); else sirenOff(MIX.sirenOut); });
     on('wreck', () => { sirenOff(0.05); at('cop-wreck'); });
     on('gem', () => over('gem', 1, MIX.gemRate));
@@ -431,7 +432,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
           ease(g[L_RAIL].gain, G_RAIL, cg, 0.001, cg > S[G_RAIL] ? 0.012 : CRASH_SND.scrapeOut / 3, ctx);
           if ((ev & GAS_ON) && surges(G[8], t - S[SURGED])) { S[SURGED] = t; note(H.surge); engShot('engine-surge', gearRate(spd, 0), LV['engine-surge']); }
         }
-        if (I[OWED] && (d[DRAWN.ch] !== 1 || sirenOn(0))) I[OWED] = 0;
+        if (siren.owed && (d[DRAWN.ch] !== 1 || sirenOn(0))) siren.owed = false;
         // THE SIREN louder as he closes (a change only)
         if (siren.on && DRAWN.cg != null) { const g = sirenGain(d[DRAWN.ch] === 1 ? 1 - d[DRAWN.cg] / 1000 : 0); if (g - siren.lvl > 0.01 || siren.lvl - g > 0.01) { siren.lvl = g; try { siren.g.gain.setTargetAtTime(g, siren.ctx.currentTime, 0.2); } catch { /* gone */ } } }
         // A CORNER CLEARED: the blip, a step up its stage's scale
@@ -490,7 +491,7 @@ try {
     bus = null; busCtx = null; gate.reset();
     loops.on = false; loops.src.fill(null); loops.g.fill(null); loops.stopAt = 0;
     eng.ctx = null; eng.bus = null; eng.src = null; eng.g = null;
-    siren.on = false; siren.src = null; siren.g = null; rain.on = false; rain.src = null; rain.g = null;
+    siren.owed ||= siren.on; siren.on = false; siren.src = null; siren.g = null; rain.on = false; rain.src = null; rain.g = null;
     if (bytes.size && !(ready() && ready2())) decode().catch(() => {});
   });
 } catch { /* no engine */ }

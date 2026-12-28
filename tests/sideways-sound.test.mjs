@@ -275,6 +275,26 @@ test('MUTE = SILENT: with the site\'s sound off nothing plays, no loop runs, not
   if (E.isUnlocked()) { const b = rig(); assert.deepEqual(b.ev('popups').filter(x => x === 'pop-ups'), ['pop-ups'], 'the sound is back'); b.snd.end(); }
 });
 
+test('A LOCKED PHONE + A REBUILT AUDIO CONTEXT in a chase: the engine, the siren and the voices come back by themselves; nothing is decoded again', async () => {
+  await sleep(130);
+  const R = rig(), d0 = decodes; R.go(1); R.ev('chase', { id: 1 }, { ch: 1, cg: 400 });
+  assert.ok(SFX.loopsNow() && R.snd.state().siren > 0);
+  // the leave: every bed is cut at once (engine.js); the way back: the first frame starts them
+  globalThis.document.visibilityState = 'hidden'; doc.hidden = true; doc.fire('visibilitychange'); for (let i = 0; i < 100 && SFX.loopsNow(); i++) await sleep(20);   // (THE CUT IN ONE ORDER: the master's ramp first, then the beds)
+  assert.equal(SFX.loopsNow(), null, 'locked: the engine is cut'); assert.equal(R.snd.state().siren, 0, 'and the siren');
+  doc.visibilityState = 'visible'; doc.hidden = false; doc.fire('visibilitychange'); { const c = E.getContext(); c.set('running'); } doc.fire('touchend'); await sleep(250); { const c = E.getContext(); if (c.state !== 'running') c.set('running'); }
+  R.go(0.1, { ch: 1, cg: 400 });
+  assert.ok(SFX.loopsNow(), 'back: the engine'); assert.ok(R.snd.state().siren > 0, 'and the siren, the chase still on');
+  // iOS never gives the context back: the next tap builds a new one
+  const old = E.getContext(); E.simulateStuck(); await sleep(20); for (let i = 0; i < 40 && E.getContext() === old; i++) { doc.fire('touchend'); await sleep(100); }
+  const ctx = E.getContext(); assert.notEqual(ctx, old, 'a new context'); ctx.set('running'); await sleep(60);
+  assert.equal(SFX.loopsNow(), null, 'the old loops are gone with it');
+  R.go(0.1, { ch: 1, cg: 400 });
+  const L = SFX.loopsNow(); assert.ok(L && L.src.every(x => x.context === ctx) && L.bus.context === ctx, 'the engine on the new one, behind a new shared gain'); assert.ok(R.snd.state().siren > 0, 'the siren too');
+  assert.deepEqual(R.ev('gem'), ['gem']); assert.equal(decodes, d0, 'nothing decoded again');
+  R.ev('escape', {}); R.go(0.5); assert.equal(R.snd.state().siren, 0); R.snd.end();
+});
+
 // ============================================================ the source: zero garbage, the lab's wiring, the docs
 test('ZERO GARBAGE (as source): the player\'s frame + its handlers make no list, record, closure or string; a one-shot makes ONE thing — its buffer source', () => {
   const sf = code(`${SW}sfx.js`), body = (from, to) => { const i = sf.indexOf(from); assert.ok(i > 0, from); return sf.slice(i + from.length, sf.indexOf(to, i)); };
