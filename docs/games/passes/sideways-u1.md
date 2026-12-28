@@ -52,6 +52,9 @@ corners, decent 28 → 32. The two gems closest to each other on 400 roads: 154.
 
 ## THE PUSH
 ONE push, its top commit tagged for the ci run. No rules change (RE-PUBLISH: NO).
+- The first run (52204325896): nine of ten jobs green, the site live. The red was GLOW WORDS' browser test ("PLAY AGAIN on a weak line"), a test's own mistake: the
+  second board was up, but the test looked at the server's last answer before it had read it. Reading it 0.4 s late on purpose gives the same red on the old test;
+  the test now waits for that answer. The game is untouched.
 
 ## OPEN FOR BEN
 - THE WEATHER's SO CLOSE line can almost never show for the fog, the snow and the storm: it needs a best below that corner AND a run 1 – 3 corners before it, and such a run
