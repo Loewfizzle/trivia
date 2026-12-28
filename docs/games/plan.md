@@ -2799,3 +2799,9 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **THE SOUNDS by day, only his picks:** the gate (word one), the bell (word two), the koto (the win); locked out = the bell alone, clearly quieter. Taps, flips and hits stay as they are.
 - **RUN B:** the flights through the gates, the birds + water in the background, the day share card. **LATER:** koi, leaves, ripples.
 - **GLOW WORDS ANY TIME (Ben's iPhone, Dec 27):** the strip under a short page takes the dark end screen's colour, not the machine's brown. The page is never stretched to the screen's foot.
+## SIDEWAYS U2: THE NEW CARS, COMIC BEAMS, THE 3D GEM, ONE STARRY NIGHT (Ben, Dec 26 to 27)
+- The player's car is the new pink 80s wedge (Meshy model E, repainted): black panel lines, a slatted grey engine cover, a separate wing, a full-width red tail light. The cop is the new black and white one with a pale edge day and night.
+- The player's headlights at night are comic-book beams: crisp sides, soft only at the far end, cream white, pointing where the nose points. The foggy smear goes. Traffic, the cop and headlights by day in bad weather follow in pass 3.
+- The gem is cut in big sides with real light and dark, and is seen to turn.
+- Night becomes a dreamlike Starry Night all the time, alive for 2 seconds at NUCLEAR. This pass shows ONE such sky on a test link only; Ben decides on his phone.
+- "FROM YOUR BEST" stays ahead of the weather line on the end card (Ben's team, 4 to 1).
