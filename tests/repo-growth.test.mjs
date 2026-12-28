@@ -109,7 +109,7 @@ test('RAW ART OFF GIT: no NEW raw-source file (a model, a .psd, an audio master 
   assert.equal(RAW_BEFORE.size, 81, 'the frozen list is the Nov 26 one (a line may be deleted WITH its file, never added)');
   assert.ok(hits.filter(f => RAW_BEFORE.has(f)).length <= RAW_BEFORE.size);
   for (const [f, why] of Object.entries(RAW_ALLOWED)) { assert.ok(fs.existsSync(f), `${f}: it is there`); assert.ok(String(why).length > 12, `${f}: says why it is in git`); }
-  assert.ok(Object.keys(RAW_ALLOWED).length <= 25, 'the allow-list stays SHORT');   // (25: + BOT BLITZ's boss, 250 KB packed, P3F)
+  assert.ok(Object.keys(RAW_ALLOWED).length <= 26, 'the allow-list stays SHORT');   // (25: + BOT BLITZ's boss, 250 KB packed, P3F · 26: + SIDEWAYS U2's two cars, 207 + 108 KB packed; car.glb goes in U3)
   // THE ONE PATH SETTING — node + Python; the bake tool + the three games' builders go through it
   const read = f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   assert.match(read('scripts/art-src.mjs'), /export const ART_SRC = process\.env\.NS_ART_SRC \|\| 'C:\\\\Users\\\\benja\\\\Downloads\\\\NEON\\\\art-src';/);

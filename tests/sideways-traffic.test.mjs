@@ -266,3 +266,34 @@ test('P4C\'s ADD-ON — JAYWALK\'s CAR KIT: the semi + the cop car are the stars
   // the cop car's bar: red then blue, two flashes a second at the most, steady with reduced motion
   assert.match(src, /const BAR_HZ = 2,/); assert.match(src, /kR = reduced \? 0\.6 :/);
 });
+
+test('U2 — THE NEW COP: one piece the kit\'s reader takes, in metres, nose +Z, on the ground · 2.2 × 4.9 m with his edge, the rules\' box as it was · the edge = an inside-out shell in the same mesh (alpha 0), no body corner is paint · JAYWALK\'s police.glb = the fallback, untouched', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { createHash } = await import('node:crypto');
+  const src = readFileSync(new URL('../js/games/sideways/cars.js', import.meta.url), 'utf8');
+  const b = readFileSync(new URL('../assets/sideways/models/cop.glb', import.meta.url)), jl = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + jl)), bin = 28 + jl;
+  assert.ok(b.length < 220 * 1024, `${b.length} bytes`);
+  assert.equal(j.nodes.length, 1); assert.equal(j.meshes.length, 1); assert.equal(j.meshes[0].primitives.length, 1, 'one piece = one draw');
+  const S = j.nodes[0].scale[0], [A, , C, I] = j.accessors, st = 16, at = i => [0, 2, 4].map(o => b.readInt16LE(bin + i * st + o) / 32767 * S), nor = i => [8, 9, 10].map(o => b.readInt8(bin + i * st + o) / 127), al = i => b.readUInt8(bin + i * st + 15);
+  assert.equal(C.type, 'VEC4');
+  const lo = [9, 9, 9], hi = [-9, -9, -9]; let edge = 0;
+  for (let i = 0; i < A.count; i++) { const a = al(i); assert.ok(a === 255 || a === 0, 'a body corner is 255 (his own colour), the edge 0'); if (!a) { edge++; continue; } at(i).forEach((v, c) => { lo[c] = Math.min(lo[c], v); hi[c] = Math.max(hi[c], v); }); }
+  const E = 0.11;   // (1.5 pt a side)
+  assert.ok(Math.abs(hi[0] - lo[0] + 2 * E - 2.2) < 0.01, 'the edge included 2.2 m wide'); assert.ok(hi[2] - lo[2] + 2 * E <= 4.905, '… at most 4.9 m long'); assert.ok(Math.abs(lo[1]) < 0.01 && hi[1] < 2, 'on the ground');
+  assert.deepEqual([...KINDS[3]], [212, 100], 'THE RULES\' BOX never moved');
+  // the shell faces IN (its winding against the way it grows), the body OUT; no triangle mixes the two
+  const io = bin + j.bufferViews[1].byteOffset; let inn = 0, out = 0, n = 0;
+  for (let k = 0; k < I.count; k += 3) {
+    const v = [0, 1, 2].map(o => b.readUInt16LE(io + (k + o) * 2)), a = al(v[0]);
+    assert.ok(v.every(i => al(i) === a));
+    const p = v.map(at), u = p[1].map((x, c) => x - p[0][c]), w = p[2].map((x, c) => x - p[0][c]), c = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const m = nor(v[0]).map((x, q) => x + nor(v[1])[q] + nor(v[2])[q]), d = c[0] * m[0] + c[1] * m[1] + c[2] * m[2]; n++;
+    if (a) { if (d > 0) out++; } else if (d < 0) inn++; 
+  }
+  assert.ok(edge > 300 && inn + out > n * 0.97, `${inn + out} of ${n} triangles face the right way`);
+  // the code: his own file, his own program, the edge 1.5 pt + the fairness marks (the fade, the score's box, the stencil)
+  assert.match(src, /models\/cop\.glb/); assert.match(src, /k === K_COP \? load\(/); assert.match(src, /return g \|\| kit\(n\)/, 'a cop that will not load = JAYWALK\'s police.glb');
+  const cop = src.slice(src.indexOf('function copMaterial'), src.indexOf('const LAMP_V'));
+  assert.match(cop, /customProgramCacheKey = \(\) => 'sw-cop-/); assert.match(cop, /0\.00356 \* q\.w/); assert.match(cop, /swHud\(\)/); assert.match(cop, /stencilRef = 2/);
+  assert.equal(createHash('sha1').update(readFileSync(new URL('../assets/jaywalk/variety/police.glb', import.meta.url))).digest('hex'), 'deed68031694d2f1ce438908b4d28ce603937abf');
+});
