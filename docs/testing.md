@@ -372,6 +372,7 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
     sends, grouping, typing indicators, unread + sound, profanity toggle, throttle hint, rules-rejected send → retry,
     offline send, fake-keyboard layout, kick (access lost), late joiner + refresh history, system lines, lock/unlock in
     all six games (badge counts, no sound/toast), golf frame pacing while the room chats, host clear (40 checks).
+  - GLOW WORDS ANY TIME, the strip under a short page: `node glowany-foot.mjs "<browser>" --base=http://localhost:<port>` (a plain serve.mjs, no emulator; ~15 s; in the cloud's glow job). THE PASSWORD by day: `password-look.mjs --only day`, `--only perf --route day|night`, `password-moments.mjs --only states`.
   - THE PASSWORD (PW1 — docs/password.md): `DAILY_TEST=1 node scripts/serve.mjs <port> --emu` + `E2E_BASE=http://localhost:<port> node e2e-password.mjs
     "<browser>" ./shots-password` (≈ 40 s; its own page password-daily.html — the real view + the real /api judge; a second phone fails door 1); `/api`:
     `node --test password.test.mjs` (in tests/integration, the emulators); the look: password-preview.html (a fake judge, fixed test words — docs/password.md).

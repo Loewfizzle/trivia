@@ -61,6 +61,11 @@ export const CREDITS = [
   // THE PASSWORD — THE LOOK REDO (Dec 19): the four painted scenes (THE FRONT DOOR / THE BACK ROOM × NIGHT / DAY — Downloads/grok/password/redo/
   //  notes.md: Grok's own art, no credit needed — named here as the site's other Grok art is). LOOK PASS 1's rendered vault + scans are gone.
   { group: 'ART', title: 'THE PASSWORD’s front door + back room (the painted scenes)', by: 'Art created with Grok', licence: 'Generated art — no CC licence claimed' },
+  // THE PASSWORD — THE JAPANESE MORNING (Dec 27): the garden, the shrine + its gate (Grok's own art); the name plate + the writing on the posts are set in two brush faces, rendered
+  //  offline into pictures (no font file ships): Yuji Boku + Yuji Syuku, both SIL OFL 1.1
+  { group: 'ART', title: 'THE PASSWORD’s Japanese morning (the garden, the shrine)', by: 'Art created with Grok', licence: 'Generated art — no CC licence claimed' },
+  { group: 'ART', title: 'Yuji Boku — THE PASSWORD’s brushed signs (合言葉, the writing on the gate)', by: 'Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)', licence: 'SIL Open Font License 1.1 (https://openfontlicense.org)', link: 'https://github.com/Kinutafontfactory/Yuji' },
+  { group: 'ART', title: 'Yuji Syuku — THE PASSWORD’s name plate', by: 'Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)', licence: 'SIL Open Font License 1.1 (https://openfontlicense.org)', link: 'https://github.com/Kinutafontfactory/Yuji' },
   // HE5 — NEON CASINO's rail + backdrop + the clay chips (Downloads/grok/holdem/credits.txt + chips/credits.txt); compressed copies only ship
   { group: 'ART', title: 'Leather026 — HOLD’EM’s black leather rail (recoloured)', by: 'ambientCG (https://ambientcg.com/a/Leather026)', licence: 'CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)', link: 'https://ambientcg.com/a/Leather026' },
   { group: 'ART', title: 'HOLD’EM’s NEON CASINO backdrop + the clay chips (AI-generated)', by: 'AI-generated with Grok', licence: 'Generated art — no CC licence claimed' },

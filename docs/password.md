@@ -21,6 +21,7 @@ the FASTER RUN by the server's own stamps, then the earlier finish, then the pid
 | `scripts/password-pack/pack.py` | THE LOOK REDO — THE PACK (offline): Grok's PNGs → the WebPs + `art.js`; `overlay <dir>` = the measurement check |
 | `js/games/password/sfx.js` + `sfx-set.js` (GENERATED) + `audio/sfx/password/` + `scripts/build-pw-sounds.py` | THE SOUNDS (LOOK PASS 2 — the owner's ElevenLabs picks, PICKS.md): 20 takes, mono 96 kbps (248 KB), trimmed to their attack, ONE mix (the gain baked through a look-ahead limiter), on the console's SFX bus (the PW2 Grok set + `build-pw-sfx.py` gone) |
 | `js/games/password/moments.js` · `scripts/password-pack/moments.py` | LOOK PASS 2 — THE MOMENTS: the peephole's cover, the door's edge light, the vault wheel's turn + spin, the light round the panel (the layers + their timing) · the pieces CUT FROM the paintings (run by pack.py → `art.js#MOMENTS`) |
+| `js/games/password/day.js` · `signs.js` · `scripts/password-pack/{plaque.mjs,signs.py}` | THE JAPANESE MORNING — the day's own pieces (the lacquer board, the plaque, the key tray, the wash, the dusk) · THE WRITING on the shrine's posts (pure dates + the drawing) · the plaque + the signs' atlas, rendered offline |
 | `js/games/password/share.js` | THE SHARE CARD (PW2): a 1080 × 1350 canvas in the look on screen + the one line, through the share sheet; the fallbacks |
 | `js/fx/pw-cards.js` + `pw-specs.js` · `assets/vault/pw/` · `scripts/build-pw-cards.mjs` · `art/pw-cards/src/` | THE CARD's motion + its data · the art (1280 × 720 webp) · the build · Grok's master (a copy) |
 | `api/_lib/pw.js` | THE SERVER's cartridge (`core/daily.js#registerDaily`, `judged: true`): the list, the spelling check, `judge` (one guess inside a transaction), `resume`, `verify` from the record; PW2: `flags` (crack / safe from the record → the award engine), `SAFE_GUESSES` 6 |
@@ -137,6 +138,39 @@ shared (or copied) and the image is saved. No emoji anywhere.
   players × both dailies × 30 days ≈ 200 k invocations a month (Vercel Hobby: 1 M) and ≈ 200 MB of database traffic (Spark: 10 GB); `dly/` is never pruned
   and there is no per-player call budget yet — both THE DAILY MODULE's (FABLE REVIEW #1, 14).
 
+## THE JAPANESE MORNING (the owner, Dec 27 2026 — docs/games/plan.md "THE PASSWORD — THE JAPANESE MORNING"; RUN A of 2)
+**ONLY THE DAY LOOK.** Word one = **THE GARDEN**, word two = **THE SHRINE**. The night (the doors, the peephole, the vault wheel, its sounds) did not move by a pixel or a byte: its files' hashes stand in
+`tests/password-look.test.mjs`, and ten screens were compared picture by picture with the code before (0 different). Rules, server, scores, tickets, boards, the share line: unchanged (the share line + the
+profile still say front door / back room: only the name ON THE SCREEN changes with the look, `fit.js`'s names by look). The approved look = two screens, 402 × 874 @3x (`japan-target.zip`: screen-1-garden,
+screen-2-shrine; the koi + the loose leaf there are a later pass, never still pictures). RUN B: the flights through the gates, the birds + the water, the day share card.
+- **THE PICTURES** (`scripts/password-pack/pack.py` → `assets/password/`; the sources in Downloads): garden · shrine-path (behind) · shrine-gate (in front, transparent, its shadow in it): **two layers, never
+  one** (`scene.js#dayLayer` — run B flies through them). The names `front-day` / `back-day` stay in every table. All pictures 2,063 KB (≤ 2,300); a day run 908 KB high / 512 low (≤ 1,000 / 560); one
+  picture ≤ 480 / 250. The old day paintings, the day peephole + the day vault wheel are deleted.
+- **ONE LACQUER BOARD** (`day.js` + css "THE JAPANESE MORNING"), drawn by the game over both scenes in the same place: picture px, slots 162 at x 212 387 562 737 912, y 652 826 1000 1174 1348 1522, tiles 156,
+  the frame 163,599 to 1127,1739. Every value is the approved screens' own CSS (`--p` = one of their pt). The name plate 合言葉 (Yuji Boku) · THE PASSWORD (Yuji Syuku) is ONE picture (`plaque.mjs`): **no font
+  file ships**; both faces are SIL OFL 1.1, credited in ☰ → CREDITS.
+- **THE FIT is the night's** (`fitOf`, FOOT 1923 + PLAQUE 148 as fixed numbers: a day number can never move the night). **The scene has its own cover scale** (`fit.js#dayScene`): max(W / 430, H / 932), top at 0, no
+  blur on a phone; a tablet + a desktop: phone size, blurred sides, the tray as wide as the scene.
+- **THE KEY TRAY** (`fit.js#trayOf`) covers the whole foot of the screen: lacquer, one gold line, the faint waves. The keys keep their geometry, tap areas, letters + marks. The strip under a short page = the
+  tray's foot colour (`#0f0504`, one constant in the view; `foot-colours.js` has no day rows for this game any more).
+- **THE TAG:** THE GARDEN · 3 OF 6 LEFT / THE SHRINE · 4 OF 6 LEFT (two widths, measured on the two screens); on the end screen the countdown.
+- **THE WRITING ON THE POSTS** (`signs.js`, PURE dates): left = the RUN's own day (`dateSigns(day)`: 令和 + year − 2018 + 年月日 in kanji numbers; never the phone's clock), right, always: 奉納　今日の合言葉. One atlas
+  (`signs.webp`, `signs.py`), drawn ONCE on one canvas in the gate's layer when the server's start has answered: dark ink with alpha, no blend mode. The longest line fits the post; tested to 2029.
+- **THE MOMENTS** (`view.js#DAWN`; transform + opacity only): START: the scene, then the board (no peephole; the keys free as soon as the run is in) · A WORD SOLVED: the won row, then a cream wash (`#FFF3D6`) up
+  0.6 s, held 0.12 s with THE CUT inside, out 0.6 s, onto THE SHRINE or the end screen · LOCKED OUT: no slam, one flat `#1C2A3A` layer over the scene alone, to 28 % in 0.9 s, staying · a tap skips · reduced
+  motion = short fades. **EVERY END STATE = A FRESH MOUNT**, and a look change in the middle of anything goes straight to the end state in the new look (`view.js#still`).
+- **THE SOUNDS** (`sfx.js`; `build-pw-sounds.py`): gate = word one · bell = word two · koto = as the winning end screen comes in · LOCKED OUT = the bell alone, at a third. Loaded only by day. 22 takes, 353 KB in all;
+  a phone loads one look's: 230 KB by day, 208 by night (≤ 235).
+- **MEMORY:** only the look on screen is loaded; the other one's pictures are fetched when the look changes, then the old layers are dropped.
+- **SPEED** (`password-look.mjs --only perf --route day`: 390 × 844 @3x, the CPU slowed 4 ×): p95 16.7–16.8 ms, Layout 0, image decodes 0. Three traps, all measured: a canvas whose transform goes from none to one
+  lays the page out (it always wears one); the slots leave + the tag widens only AFTER play's last frame; a mark on a key changes colours alone.
+- **THE CHECKS:** `password-look.mjs` DAY (both words at seven sizes) + PERF by day · `password-moments.mjs --only states` (a natural end, a tap, a look change at several moments, both looks: each pixel for pixel
+  a fresh mount) · `e2e-password.mjs` (three phones by day, the look changed in every state) · the unit tests of both.
+- **OPEN FOR BEN:** the approved screens draw the keys a little wider (34.6 of 402 pt; the game's are 32.3): the keys stayed as they are.
+
+**What no longer holds BY DAY in the sections below:** the painted panel / plate / door, the brass edges, the peephole's day cover, the day vault wheel, THE FLOOD, win-day, "THE BACK ROOM + the other look
+fetched 1.5 s after the mount" (the other look: only on a change), "the glass is the same by day and night" (the marks' colours are). By night all of it stands.
+
 ## THE LOOK REDO (the owner, Dec 19 2026 — docs/games/plan.md "THE PASSWORD — THE LOOK REDO"; the pass: docs/games/passes/password-look-redo.md)
 **(BIGGER TILES, Dec 20: the redo2 paintings + stills, the sans lettering, the keypad across the plate — the numbers below that changed are in
 "THE BIGGER TILES".)** **THE SCREEN = THE OWNER'S APPROVED STILL.** LOOK PASS 1's rendered (Blender) look was REJECTED — it buried the scene under full-width UI —
@@ -214,6 +248,7 @@ forcing a door's marks, since the stills' marks are no real answer's · PERF) ·
 in the panel + on the plate).
 
 ## THE MOMENTS + THE SOUNDS (LOOK PASS 2 — the owner, Dec 19 2026: docs/games/plan.md "THE PASSWORD — LOOK PASS 2"; the pass: docs/games/passes/password-look-2.md)
+**(Since Dec 27 this section is THE NIGHT's: by day "THE JAPANESE MORNING" above has its own calm moments + sounds.)**
 **THE ONE RULE (the owner): the approved stills stay the look — NO new art.** Every moving piece is CUT FROM Grok's own paintings
 (`scripts/password-pack/moments.py`, run by `pack.py` → `assets/password/{peep,knob,wheel}-*.webp` + `art.js#MOMENTS`); everything else is LIGHT
 (additive layers, no file) and SOUND. At rest the screen IS the painting: the pieces are off or the painting's own pixels (a piece "off" is kept
@@ -435,7 +470,7 @@ no list ships unreviewed; every answer must be in data/words/valid-5.json (a wor
   GUESSES · the mini grids · SHARE · the countdown; a look flip on it) + the server's score → one try; a second phone: six misses → LOCKED OUT
   (the door dims, no line under the grid, one mini grid + its word on the end screen, the same headline size), 206, no leak. DFIX1: the door
   sublines ≥ 11 px on one line at 390 / 402 / 430, the sounds START on the context after the first trusted tap, the LOCKED OUT sound, THE FIRST-TAP
-  CATCH on the preview (+ nothing without a tap). 40 checks.
+  CATCH on the preview (+ nothing without a tap). THE JAPANESE MORNING: three phones beside it BY DAY, the look changed in every state. 62 checks, ~70 s.
 - The look: `tests/integration/password-preview.html` (no Firebase; the fake judge's test words CRANE · LIGHT) — `?d1=TRAIN,CRANE&d2=STORM,FIGHT&typed=LI`
   (mid door 2, all three marks), `?d1=TRAIN&refuse=1`, `?end=crack | fail1 | fail2&still=1` (the end screens), `?d1=TRAIN&reveal=1` (THE DOOR REVEAL runs —
   `shots.mjs --cast 4400 --strip 12 --cast-from 1200` films it), `&look=day` + the tiny DAY / NIGHT toggle at the foot (`&toggle=0` hides it),

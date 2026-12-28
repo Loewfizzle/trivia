@@ -332,6 +332,11 @@ proof — pruned after 7 days), `s` · `r` · `x` · `h` · `n` (the shared dail
 In the iPhone's home-screen app the page can end one status bar short of the screen. The run is laid out only in the height the phone shows (`keepFoot` in daily-run.js's mount, undone in its unmount); the strip under it
 takes the painting's own colour. At 402 × 874 with a window of 812 the pads are 81.24, their gap 9.21; a full window and a browser tab are unchanged. (Dec 23's stretch to the screen's foot cut the lowest controls off: gone.)
 
+**THE STRIP TAKES THE DARK TOO** (Ben's iPhone, Dec 27): in ANY TIME a brown strip stood under the dark end screen, because `glowany/view.js#paintFoot` knew only the machine. Now it puts the cover's own colour
+over the machine's foot (`js/daily/foot.js#veiled`): the end of a match = `.ga-final`'s rgba(4, 6, 14, 0.975), a card up (a run alone at its end, between two rounds) = `glow/fit.js#END_VEIL` (one copy, the daily's
+too). One observer on the host calls it as a card or the end screen comes or goes. The page is never stretched. `tests/integration/glowany-foot.mjs` (402 × 874 with a window of 812, both looks: a round, the
+standings, the end, a refresh, a look change on it, REMATCH, a run alone, PLAY AGAIN, leaving): 20 of 58 red before, 58 green after.
+
 ## THE ROOF SIGN (Ben's pick, Dec 26 — docs/harbor.md "THE TRI-VISION")
 GLOW lit in lime over WORDS, dark on the machine's five lit pink pads: drawn and ready in `js/screens/harbor/board-faces.js` under the key **`glowany`** (the game any time; until Dec 27 the key was `glow` and nothing showed).
 It shows because the row `glowany` in `config.js#GAMES` is `playable` and has a `board` day (on the roof without a NEW tag). The daily's own id `glow` has no row there and no face.
