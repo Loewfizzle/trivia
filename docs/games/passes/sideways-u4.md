@@ -20,3 +20,12 @@ SOUND + LOOK ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 - The explosion plays 0.12 s after its PERFECT, so that the blast is heard first.
 - A missed jump is the barrier hit, low and soft, no glass.
 - The rain starts again after iOS rebuilt the audio (before, it stayed off until the next storm).
+
+## Traps found
+- The game's own limiter flattened exactly the bangs (above: "THE ORDER OF LOUDNESS"). Only the recorded output showed it; every number in the table looked right.
+- The surge's take is a lower rev than the loop under it: two engines at once. It runs at x 1.28.
+- A phone locked in a chase, or an audio context iOS rebuilt, came back without the siren (older than this pass). `siren.owed` starts it again.
+- Two browser tests pinned the past: seed 14 lost its GEAR UP with rule set v15; the streak line's test forced YOUR LONGEST into U2's one-line box. Both follow the game now.
+
+## The ears (a helper that built nothing)
+Two 60 s drives by night off the game's own output, with and without the music: `Downloads\NEON\sideways-shots\U4\drive-easy.m4a` · `drive-hot.m4a` (`-music-off`). Round one: 69 of 75 answers right, two causes (the limiter, the surge).

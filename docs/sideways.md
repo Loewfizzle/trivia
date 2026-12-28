@@ -824,10 +824,12 @@ hash never hear any of it.
 | THE STORM · THE TUNNEL | `rain-loop` · `thunder` · the echo (engine + siren) | late |
 
 ### THE ORDER OF LOUDNESS (`sounds.js#LEVEL`: dB THROUGH A PHONE's SPEAKER; the gain follows from the file's own `phone` number)
-1 the crash (−4.5) · 2 the announcer (−6.6) · 3 PERFECT, NUCLEAR (−8), GEAR UP (−9.5) · 4 the whoop, the air brake, the siren up close (≈ −12) · 5 the gem, the near miss, the horns (≈ −14) · 6 the release pops (−16) ·
-7 the engine (−17.5 at full pull, −21 off the gas; the surge −16.6) · 8 the screech (−22.5), the corner note (−26.5). **A bang is at most 10 dB over the engine at full pull** (in bed with headphones it must not hurt).
+As it comes OUT of the game, over the engine at full pull (recorded, U4): 1 the crash +7.5 · 2 the announcer +7 · 3 PERFECT, NUCLEAR, GEAR UP +5.2 … 6.1 · 4 the whoop, the air brake, the siren up close +4.4 … 4.7 ·
+5 the gem, the near miss, the horns +1 … 2 (the near miss + its horn +4) · 6 the release pops ≈ 0 … +0.7 · 7 the engine · 8 the screech −5.7, the corner note −9.8. **A bang is at most 10 dB over the engine** (in bed with headphones it must not hurt).
+- **TRAP — THE LIMITER** (`LIMITER`): the old one (−8 / 6 / 8) took 4 to 8 dB off exactly the bangs: the crash came out under the announcer, a PERFECT under the whoop. It only catches what is over full scale now. A level in the table is
+  what goes IN; after any change of it RECORD the game: `tests/integration/sideways-ears.mjs --only=single` (2.5 min; whole: two drives, 9 min).
 - **`?enginevol=`** (dB, −9 … +9, the test page): the owner finds the engine's level by ear. The engine is about 5 dB over the one before U4; not more: the quiet dip is what makes a bang big.
-- The proof is the game's own output, recorded: `tests/integration/sideways-ears.mjs`.
+- The surge runs at × 1.28 (`SURGE.rate`): the take's own revs lie under the loop's; at × 1 two engines sounded at once.
 
 ### THE ANNOUNCER (`sounds.js#SAY`, `sayNext`)
 `say-nuclear` the first time in a run, 0.45 s after `nuke-ignite` starts · `say-tunnel` at the tunnel's mouth, once a run · `say-busted` when the cop catches you, over the crash's tail · `say-record` when you pass your best, after the
