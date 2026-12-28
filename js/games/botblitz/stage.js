@@ -323,7 +323,7 @@ export function createStage(app, o = {}) {
   const drag = createDrag(app, { width: () => el.clientWidth, lane, onDown: x => { begin(); hand.from(x, el.clientWidth); }, onMove: move, onUp() {}, busy: () => shown || hold, button: rage, onTap() { if (state === 'run') tapT = KEEP_TICKS; } });
 
   // (THE STRESS RUN swings from rail to rail: the army never stands still while it is measured) · (?auto=1: the better gate, as a thumb would)
-  function auto() { if (stress) want += ((run.gate & 1 ? 2.2 : -2.2) - want) * 0.06; else if (o.auto === 'still') want = 0; else want = autopilot(run, { worst: o.auto === 'worst', from: want * FP, rate: 90 }) / FP; }
+  function auto() { if (stress) want += ((run.gate & 1 ? 2.2 : -2.2) - want) * 0.06; else if (o.auto === 'still') want = 0; else want = autopilot(run, { worst: o.auto === 'worst', from: want * FP, rate: 150 }) / FP; }
   /** ONE TICK of the rules: the thumb's ask, smoothed → the log → the step → what happened */
   function tick() {
     if (wait0) { march(); return; }

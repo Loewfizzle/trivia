@@ -199,7 +199,7 @@ function both(rand, a, i, side) {
 export function streamOf(rand, S, i, e, gun, late = false) {
   const L = [], v = speedOf(i), two = at(rand, 0, 99) < ramp(SM.twice, i) && !late;
   for (const meet of two ? [SM.early, SM.meet] : [SM.meet]) {
-    const n = placeOf(i) < 11 ? Math.min(5, 3 + div(e, 14)) : Math.max(8, Math.min(25, 6 + div(e, 20) + at(rand, 0, 3))), w = wideOf(n), share = Math.min(1000, div((w + AIM_HELP) * 1000, halfWidth(e))), m = Math.max(2, div(div(rateOf(gun, colsOf(e)) * share, 1000) * ramp(SM.secs, i), 6000)), deep = (div(n + perOf(n) - 1, perOf(n)) - 1) * SM.gap;
+    const n = placeOf(i) < 11 ? Math.min(5, 3 + div(e, 14)) : Math.max(placeOf(i) < 22 ? 9 : 15, Math.min(25, (placeOf(i) < 22 ? 7 : 12) + div(e, 18) + at(rand, 0, 3))), w = wideOf(n), share = Math.min(1000, div((w + AIM_HELP) * 1000, halfWidth(e))), m = Math.max(2, div(div(rateOf(gun, colsOf(e)) * share, 1000) * ramp(SM.secs, i), 6000)), deep = (div(n + perOf(n) - 1, perOf(n)) - 1) * SM.gap;
     S.sd = (S.sd + at(rand, 1, 2)) % 3; const back = Math.max(300, meet - 200 * SM.v) + deep; L.push({ x: (S.sd - 1) * SM.side, n, m, back, at: div((meet + deep - back) * (v + SM.v), SM.v), free: Math.max(SM.least, Math.min(SM.most, div(e * SM.free, 100))) });
   }
   return L;
