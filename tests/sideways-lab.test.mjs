@@ -70,7 +70,7 @@ test('ZERO SERVER WRITES: the lab opens no database, calls no /api, sends nothin
   assert.ok(lab0.indexOf('window.fetch = (u, o)') < lab0.indexOf('import(') , 'the door stands before any shared module is asked for');
   assert.match(lab0, /if \(q\.has\('debug'\)\) \{ try \{ q\.delete\('debug'\);/, 'the engine reports a cut only on a ?debug=1 link: the flag is dropped first');
   const fetches = FILES.flatMap(f => [...code(`${SW}${f}`).matchAll(/[^a-zA-Z.]fetch\(([^)]*)\)/g)].map(m => m[1]));
-  assert.deepEqual(fetches, ['`${CAR_E_URL}?v=${CAR_E_REV}`', '`${url}?v=${PROP_REV}`', 'urlOf(s', 'urlOf(BY[id]'], 'FOUR fetches: the car\'s own file · the roadside\'s two models · (P3B) the sounds\' own files · (THE DISTRICTS) the storm\'s two late sounds — the site\'s own, every one');
+  assert.deepEqual(fetches, ['`${CAR_E_URL}?v=${CAR_E_REV}`', '`${url}?v=${PROP_REV}`', 'urlOf(s'], 'THREE fetches: the car\'s own file · the roadside\'s two models · the sounds\' own files (U4: both sets + the storm\'s two late ones through one door) — the site\'s own, every one');
   // what it keeps: this browser's best score + (P3A) its best DISTANCE (YOUR BEST's gold line) — nothing else (the steering choice is gone)
   const labSrc = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), keys = [...labSrc.matchAll(/localStorage\.(?:get|set)Item\(([^,)]+)/g)].map(m => m[1].trim());
   assert.deepEqual([...new Set(keys)].sort(), ["'sw:lab:best'", 'BEST_KEY', 'WN_KEY'], '(THE CARDS PASS: WN_KEY = WHAT\'S NEW\'s memory — the cartridge\'s only: the lab never asks for it, its ?whatsnew=1 marks nothing)');
@@ -535,7 +535,7 @@ test('THE A/B SWITCHES (P4A — THE HITCH HUNT): each turns ONE moving system of
   assert.match(view, /const fx = createFx\(THREE, \{[^}]*parts: partsOn, skid \}\)/);
   // the `?fps=` line names the switches that are on (a screenshot says which were) — and the lab's header + panel name each
   assert.match(lab, /return s\.length \? `AB \$\{s\.join\(' · '\)\} — ` : 'AB all on — ';/);
-  for (const k of ['?fps=1|2', '?road=static', '?skid=0', '?fx=0 (the sprites)', '?fire=0', '?clouds=0', '?water=0', '?hud=0', '?gear=shift|shift-b|blowoff|none']) assert.ok(head.includes(k), `the lab's header names ${k}`);
+  for (const k of ['?fps=1|2', '?road=static', '?skid=0', '?fx=0 (the sprites)', '?fire=0', '?clouds=0', '?water=0', '?hud=0', '?gear=soft', '?gearvol=<dB>', '?enginevol=<dB>']) assert.ok(head.includes(k), `the lab's header names ${k}`);
   assert.match(head, /link\('fx 0 \(the sprites\)', \{ fx: 0 \}\), link\('fire 0 \(THE FIRE whole\)', \{ fire: 0 \}\)/);
   assert.match(head, /h\('span\.sw-sw-h', 'THE FIRE \(the effects\)'\), link\('on', \{ fire: null \}\), link\('off \(P2C’s picture\)', \{ fire: 0 \}\)/, 'THE FIRE\'s own switch is `?fire=` now');
 });

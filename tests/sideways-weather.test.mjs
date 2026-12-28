@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { DISTRICTS, TUNNEL_FROM, ALIASES, districtOf, districtFrom, enters, reachedLine, reachedShort, statLine, tunnelLight, TUNNEL_LIGHTS, TUNNEL_DAY, CALM, breathe, BOLT, boltAt, boltLight, DST, BEATS, CLEAR, FOG, SNOW, STORM, TUNNEL } from '../js/games/sideways/districts.js';
 import { DISTRICT_SKY, DISTRICT_SOUND, DISTRICT_REV } from '../js/games/sideways/district-data.js';
-import { LATE, STORM_SND, ECHO, SOUNDS, MIX } from '../js/games/sideways/sounds.js';
+import { LATE, STORM_SND, ECHO, SOUNDS, LEVEL } from '../js/games/sideways/sounds.js';
 import { SKY, SKY_W, SKY_H } from '../js/games/sideways/sky-data.js';
 import * as DVIEW from '../js/games/sideways/district-view.js';
 import { STAGES, COL, JUMP, CHASE } from '../js/games/sideways/tuning.js';
@@ -263,7 +263,7 @@ test('THE ROAD CORNER A ZONE BEGINS AT = the stage table summed; THE DAILY\'s RE
   for (const f of ['api/_lib/sideways-daily.js', 'api/_lib/sideways-tries.js']) assert.ok(!/district|reachedLine|ZONE_CORNERS|zoneOf/i.test(read(f)), f);
 });
 
-test('THE ASSETS: six skies (the chosen JPGs, cropped, .webp — never an .exr, never a backup) + four sounds, sized like the game\'s own; the credits ride with them', () => {
+test('THE ASSETS: six skies (the chosen JPGs, cropped, .webp — never an .exr, never a backup) + two sounds, sized like the game\'s own; the credits ride with them', () => {
   const dir = new URL('../assets/sideways/sky/', import.meta.url), files = readdirSync(dir);
   assert.ok(!files.some(f => /\.(exr|jpe?g|png|hdr)$/i.test(f)), 'no source picture in the repo');
   assert.ok(!files.some(f => /-b\./.test(f)), 'no backup sky in the repo');
@@ -282,8 +282,8 @@ test('THE ASSETS: six skies (the chosen JPGs, cropped, .webp — never an .exr, 
   assert.ok(total < 400 * 1024, `the six skies: ${Math.round(total / 1024)} KB`);
   assert.equal(SKY_W, 1280); assert.equal(SKY_H, 720); assert.ok(Number.isInteger(DISTRICT_REV));
   // the sounds: LATE — never in the table every run decodes before its first drive
-  assert.deepEqual(LATE.map(s => s.id), ['rain', 'rain-b', 'thunder', 'thunder-b']);
-  assert.ok(LATE.every(s => !SOUNDS.some(x => x.id === s.id || x.file === s.file)), 'a late sound is not one of the thirty');
+  assert.deepEqual(LATE.map(s => s.id), ['rain', 'thunder']);
+  assert.ok(LATE.every(s => !SOUNDS.some(x => x.id === s.id || x.file === s.file)), 'a late sound is in neither set');
   let akb = 0;
   for (const s of LATE) {
     const f = new URL(`../assets/sideways/audio/${s.file}.mp3`, import.meta.url);
@@ -291,21 +291,20 @@ test('THE ASSETS: six skies (the chosen JPGs, cropped, .webp — never an .exr, 
     assert.equal(readFileSync(f).subarray(0, 2).toString('hex').slice(0, 3), 'fff', `${s.file}.mp3 is an MP3`);
     assert.ok(s.data && s.data === DISTRICT_SOUND[s.file] && s.data.peak <= -0.9, `${s.id}: its numbers, a peak under −1 dB (${s.data && s.data.peak})`);
   }
-  assert.ok(akb < 300 * 1024, `the four sounds: ${Math.round(akb / 1024)} KB`);
-  for (const id of ['rain-loop', 'rain-loop-b']) { const d = DISTRICT_SOUND[id]; assert.ok(d.loop === 8 && d.at === 0.15 && Math.abs(d.s - (d.loop + 2 * d.at)) < 0.01, `${id}: saved PADDED — any window of 8 s is the loop`); }
-  // THE MIX: the rain WELL UNDER THE ENGINE's bed (−25.5 … −22.5 dB) · the thunder with the other moments · the echo short
-  const dB = g => 20 * Math.log10(g), rain = DISTRICT_SOUND['rain-loop'].loud + dB(STORM_SND.rain), engine = -9.0 + dB(MIX.engine[0]);
-  assert.ok(rain < engine - 3 && rain > -36, `the rain at ${rain.toFixed(1)} dB under the engine's ${engine.toFixed(1)}`);
-  for (const [id, g] of [['thunder', STORM_SND.thunder], ['thunder-b', STORM_SND.thunderB]]) { const lv = DISTRICT_SOUND[id].loud + dB(g); assert.ok(lv > -14 && lv < -8, `${id} at ${lv.toFixed(1)} dB (THE WRECK −12.7 · the touchdown −7.7)`); }
+  assert.ok(akb < 160 * 1024, `the two sounds: ${Math.round(akb / 1024)} KB`);
+  assert.deepEqual(Object.keys(DISTRICT_SOUND), ['rain-loop', 'thunder'], 'no backup takes (U4)');
+  { const d = DISTRICT_SOUND['rain-loop']; assert.ok(d.loop === 8 && d.at === 0.15 && Math.abs(d.s - (d.loop + 2 * d.at)) < 0.01, 'the rain: saved PADDED — any window of 8 s is the loop'); }
+  // THE MIX: the rain WELL UNDER THE ENGINE at full pull · the thunder with the other moments, as heard (STORM_SND's are levels: dB) · the echo short
+  assert.ok(STORM_SND.rain < LEVEL['engine-on'] - 3 && STORM_SND.rain > -36, `the rain at ${STORM_SND.rain} dB under the engine's ${LEVEL['engine-on']}`);
+  assert.ok(STORM_SND.thunder > -14 && STORM_SND.thunder < -8, `the thunder at ${STORM_SND.thunder} dB`);
   assert.ok(ECHO.delay > 0.05 && ECHO.delay < 0.2 && ECHO.feedback < 0.5 && ECHO.wet <= 0.6, 'a short, cheap echo');
   // THE CREDITS — on the page that serves them (a .md never ships) + the repo's copies
   const cr = read('js/ui/credits.js');
-  assert.ok(cr.includes('"Ambience, Rain, Heavy, A.wav" by InspectorJ (www.jshaw.co.uk) of Freesound.org') && cr.includes('https://freesound.org/s/321173/') && cr.includes('CC BY 4.0'), 'the rain\'s REQUIRED credit line, exactly');
-  assert.ok(cr.includes('"Dry Thunder3.wav" by juskiddink') && cr.includes('freesound.org/s/101948'), 'thunder-b\'s CC BY credit (the backup ships: ?thunder=b)');
+  assert.ok(!/InspectorJ|juskiddink|BlueDelta/.test(cr.split('\n').filter(l => /game: 'sideways'/.test(l)).join('\n')), 'U4: the storm\'s old sounds are gone, their credits too (the new ones: tests/sideways-sound-files.test.mjs)');
   assert.ok(/Poly Haven/.test(cr) && /ambientCG/.test(cr) && /Greg Zaal/.test(cr) && /Kloppenheim 02/.test(cr) && /Overcast Soil/.test(cr) && /Sergej Majboroda/.test(cr) && !/Qwantani/.test(cr), 'the skies\' authors (CC0 — a thank-you): the six pictures that ship');
   const lab = read(`${SW}lab.js`);
-  assert.ok(lab.includes('InspectorJ') && lab.includes('juskiddink'), 'the lab page plays them: it credits them');
+  assert.ok(lab.includes('Greg Zaal') && lab.includes('THE STORM’s rain + thunder') && !/InspectorJ|juskiddink/.test(lab), 'the lab page credits what it plays + shows');
   const skyCr = read('assets/sideways/sky/CREDITS.md');
   for (const w of ['kloofendal_overcast_puresky', 'kloppenheim_07_puresky', 'kloppenheim_02_puresky', 'overcast_soil_puresky', 'DaySkyHDRI061B', 'EveningSkyHDRI028B', 'fog-night.webp', 'snow-day.webp']) assert.ok(skyCr.includes(w), `the sky's credits: ${w}`);
-  assert.ok(read('assets/sideways/audio/CREDITS.md').includes('InspectorJ'));
+  assert.match(read('assets/sideways/audio/CREDITS.md'), /`rain-loop\.mp3` — `rain-loop_3`, made with ElevenLabs/);
 });

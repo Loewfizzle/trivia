@@ -12,13 +12,16 @@ const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const SW = 'js/games/sideways/';
 const uniq = a => [...new Set(a)].sort();
 
-test('THE LIST: one of each, never a lab tuning switch, the zone + the backup takes in it', () => {
+test('THE LIST: one of each, never a lab tuning switch, the zone + the two levels by ear in it', () => {
   assert.equal(new Set(PAGE_KEYS).size, PAGE_KEYS.length, 'no key twice');
   for (const k of PAGE_KEYS) { assert.match(k, /^[a-z]+$/); assert.ok(!LAB_ONLY.includes(k), `${k}: a lab-only switch is never handed on`); assert.ok(!PAGE_OWN.includes(k), `${k}: the page's own`); }
   // (the ones the page dropped until this pass — the brief's list + the others the docs name for the test page)
-  for (const k of ['district', 'rain', 'thunder', 'from', 'wreck', 'landing', 'whoop', 'sirenfade', 'music']) assert.ok(PAGE_KEYS.includes(k), `${k} reaches the stage`);
+  for (const k of ['district', 'from', 'music']) assert.ok(PAGE_KEYS.includes(k), `${k} reaches the stage`);
+  // (U4: the backup takes are gone with their files — nothing reads those keys any more; `?gear=soft` is a LOOK, the lab's alone)
+  for (const k of ['rain', 'thunder', 'wreck', 'landing', 'whoop', 'sirenfade', 'gem', 'crash']) assert.ok(!PAGE_KEYS.includes(k) && !LAB_ONLY.includes(k), `${k}: gone`);
+  assert.ok(LAB_ONLY.includes('gear'));
   // (… and what it always handed on)
-  for (const k of ['fps', 'road', 'skid', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gear', 'gearvol', 'tier', 'dpr', 'look', 'seed', 'traffic', 'streak', 'cardburst', 'bridge']) assert.ok(PAGE_KEYS.includes(k), k);
+  for (const k of ['fps', 'road', 'skid', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gearvol', 'enginevol', 'tier', 'dpr', 'look', 'seed', 'traffic', 'streak', 'cardburst', 'bridge']) assert.ok(PAGE_KEYS.includes(k), k);
   // (U2: the pinned chase, the starry sky — the test page's, never a run that counts · U3: ?car=box is the lab's alone)
   for (const k of ['chaseon', 'sky']) assert.ok(PAGE_KEYS.includes(k), k);
   // (the lab's TUNING never: a test-page run is the table's road)
@@ -36,7 +39,7 @@ test('THE PAGE copies exactly that list — its own copy is gone', () => {
 
 test('EVERY SWITCH THE STAGE READS is either on the page\'s list or the lab\'s own — a new switch has to pick', () => {
   const files = ['stage.js', 'drive-music.js'].map(f => read(`${SW}${f}`)).join('\n');
-  const keys = uniq([...files.matchAll(/\bq\.(?:get|has)\('([a-z]+)'\)/g), ...files.matchAll(/\b(?:int|off)\('([a-z]+)'/g)].map(m => m[1]));
+  const keys = uniq([...files.matchAll(/\bq\.(?:get|has)\('([a-z]+)'\)/g), ...files.matchAll(/\b(?:int|off|dbOf)\('([a-z]+)'/g)].map(m => m[1]));
   assert.ok(keys.length > 30, `the stage's switches: ${keys.length}`);
   // (the lab's tuning rows are a table: [['turn', 'turn'], …] — read it too)
   const tune = /if \(LAB\) for \(const \[k, key\] of \[(.*?)\]\) \{/.exec(files);
@@ -51,7 +54,7 @@ test('EVERY SWITCH THE STAGE READS is either on the page\'s list or the lab\'s o
   assert.match(files, /const CHASE_ON = !CLOCKED && q\.get\('chaseon'\) === '1', CAR = LAB \? q\.get\('car'\) \|\| '' : '', STARRY = !CLOCKED && q\.get\('sky'\) === 'starry';/, 'U2: none of the three in a run that counts');
   // every switch the stage gates on "not a clocked run" is the test page's too
   const open = uniq([...files.matchAll(/!CLOCKED && (?:!LAB && )?q\.get\('([a-z]+)'\)/g)].map(m => m[1]));
-  assert.ok(open.includes('rain') && open.includes('wreck') && open.includes('traffic'));
+  assert.ok(open.includes('chaseon') && open.includes('sky') && open.includes('traffic'));
   for (const k of open) assert.ok(PAGE_KEYS.includes(k), `?${k}= (the lab + the test page) reaches the stage`);
   assert.match(files, /if \(!CLOCKED\) \{ const f = districtFrom\(q\.get\('district'\) \|\| ''\); if \(f > 0\) over\.from = f; \}/);
   assert.match(files, /if \(!CLOCKED && !LAB\) \{ const f = int\('from', -1\);/);
