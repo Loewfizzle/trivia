@@ -3279,14 +3279,21 @@ LOOK ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. Where 
 ### THE LIGHTS
 - YOUR BEAMS (`car.js#BEAM`, in the glass's own mesh: no draw of their own): from the lamps' own height down to the road, at every slide angle; `view.js#beamEnd` ends them before the barrier. `geometry.userData.solid` = the glass without them (the glow twin, the rivals).
 - THE TRAFFIC'S + THE COP'S (`cars.js#CAR_BEAM`, `beams()`): both cones in ONE quad, one flat step, cream (the cop #DDEBFF), by night, under cars and gems; half as bright while the car signals. The street lamps have NO pools.
-- THE FOG makes lamps wider, never the SIGNALS (`SIG`): a halo over a signalling car hid the car. The chaser's light on the road: `CHASER_BAR.spill` 14 m, by day 0.72 of the night's.
+- THE FOG makes lamps wider, never the SIGNALS (`SIG`): a halo over a signalling car hid the car. The chaser's light on the road: "U5" below.
 ### THE TRAFFIC (`cars.js#fit`, `carMaterial`)
 - JAYWALK's four files are the harbor's too: NEVER edited (their hashes: `tests/sideways-traffic.test.mjs`). Everything is made at load: each corner sorted by its colour BEFORE the paint flag (glass, lamps, tail lights, paint, trim) → `aT` (0 its own colour / the paint · 1 the outline · 2 a tail light · 3 the semi's body, drawn by place).
 - THE BOX RULE: the body is 9 cm a side smaller, the outline (1.25 pt) fills it up: the drawn car is as wide as ever over its box.
-- PAINTS: #DCE6F2 #6FB7E8 #5CC9A0 #B9A3F0; never pink, yellow, orange or grey. By night × 0.75, the semi's trailer × 0.6. Amber = a warning, only. THE SEMI's REAR (U4, `cars.js#REAR`): grey doors, two dull red squares; braking (`aF` + 2 in the same number as the fade) the squares jump, a bar lights along the top, a small glow on the road, and ALL his amber is off: amber = about to, red = now. Once he has dropped back he shows nothing.
+- PAINTS: #DCE6F2 #6FB7E8 #5CC9A0 #B9A3F0; never pink, yellow, orange or grey. By night × 0.75, the semi's trailer #9C98C0 (U5). Amber = a warning, only. THE SEMI's REAR (U4, `cars.js#REAR`): grey doors, two dull red squares; braking (`aF` + 2 in the same number as the fade) the squares jump, a bar lights along the top (U5: lamps 10 x 7 pt with 3 pt of grey under the bar; driving 6 x 4.5; his spray halved while he brakes), a flat light on the road, and ALL his amber is off: amber = about to, red = now. Once he has dropped back he shows nothing.
 - THE FAR FADE: `CAR_FAR` [62, 6] (U4; it was [74, 18]). TRAP: the difference, 56 m, is a RULE (`traffic.js#SM_WHOLE`): move both numbers or none.
 ### THE DRIFT RIBBONS + THE SMOKE (`fx.js#RIBBON`)
 - One a rear wheel, in a real slide only (over 8° for 8 ticks, out under 5°), tapered in the shader by age, gone after about a second; a slide the other way = a new ribbon; none in the air. Night: each edge's own colour with a pale core · day #1E1430 · HOT #FF8A1F · ON FIRE + NUCLEAR #FFC928 · a PERFECT = white for 0.15 s.
 - THE SMOKE: at most six puffs, two flat tones a look, half a second; never tinted by the road.
 ### THE ROAD'S COLOURS (`scenery.js#neonAt(seed, stage, first, look)`)
 - The pair of a stage = f(road, stage, look, zone): the owner's table, at least two pairs a list, never the same twice running. A new zone or sky needs its own list there; the lab's `neon` check measures each by night in its own zone (the line 32), by day the eye judges. The tunnel's day strips never outshine the edge (`district-view.js#TUBE.gain` day ≤ 1).
+
+## U5 — FLAMES, THE NEW ENGINE, NUCLEAR, THE CRASH (Dec 28 2026 — `docs/games/passes/sideways-u5.md`)
+LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. The jets, the ignition, the crash's star: "THE FIRE". The engine, the pops, the chirps, the music: "THE SOUND". Where a line above differs, this holds.
+- **THREE SHARED NUMBERS:** `DRAWN.rev` (the engine's revs: `stage.js` steps them, the sound + the jets read them) · `FXN.cop` (metres to the chaser on your tail, 0 = none, last frame's: the jets end there) · `FXN.dim` (0 … 1: the world behind the road).
+- **THE LIGHTS ON THE ROAD ARE FLAT:** your tail light (`view.js#TAIL_POOL`, 44 x 20 pt, out while the jets are lit and in the air), the cop's two (`cars.js#CHASER_BAR.spill`, 50 x 28), the braking semi's: ellipses of two hard steps, 35 + 15 % (`POOL_STEPS`), never a gradient. The road shader's red streak (`uTail`) is gone.
+- **THE CLOSING GLOW** (`hudgl.js#GLOW`): as the cop closes in, a flat wedge from each lower corner, red left, blue right, 45 + 20 %, 20 to 70 pt high, under the words, in the glow's old quad.
+- **THE DIM** (`view.js#DIM_K` 0.45): one uniform on the backdrop's last line (sky, water, clouds, towers), the tunnel's walls and the towers' glow twin.

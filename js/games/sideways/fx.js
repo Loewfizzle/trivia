@@ -488,7 +488,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
     len = Math.min(JETS.cap, len + burstNow(J, now));
     if (N[FXN.cop] > 0) len = Math.min(len, N[FXN.cop] - car.tail[0][2]);
     if (WARM) { jets.visible = true; return; }
-    jets.visible = run === 1 && len > 0.25; N[FXN.jet] = jets.visible ? len : 0;
+    jets.visible = run === 1 && len > 0.25; N[FXN.jet] = jets.visible ? len : run === 1 && J[5] > 0 ? 0.01 : 0;   // (between two licks of the stutter the tail light on the road stays out)
     if (jets.visible) setJets(lvl || 1, len);
   }
   /** a burst is queued: its pops fall due on the picture's clock. A NEW BURST REPLACES what was still queued of the last one (a new
@@ -696,8 +696,8 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
         if (forced) side = I[16] || 2; else if (I[16] === 2 && side) I[16] = side;
         const going = side !== 0 && side === I[16], q0 = (I[1] % SKID) * 2;
         if (I[16] && !going) point();
-        const e = going && !forced ? Math.min(1, dt * RIBBON.ease) : 1;
-        F[13] += ((forced ? 1 : going ? Math.min(1, (Math.abs(slip) - RIBBON.end) / (RIBBON.full - RIBBON.end)) : 0) - F[13]) * e;
+        const e = going ? Math.min(1, dt * (forced ? 30 : RIBBON.ease)) : 1;
+        F[13] += ((!going ? 0 : forced ? 1 : Math.min(1, (Math.abs(slip) - RIBBON.end) / (RIBBON.full - RIBBON.end))) - F[13]) * e;
         const wide = F[14] + (F[13] - F[14]) * e;
         for (let r = 0; r < 2; r++) {
           const lx = car.rear[r][0], lz = car.rear[r][1], wx = P[0] + lx * ch - lz * sh, wz = P[1] + lx * sh + lz * ch;

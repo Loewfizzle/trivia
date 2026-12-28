@@ -157,7 +157,7 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
   assert.match(fx, /if \(now < PB\[i\]\) return;\s*PB\[i\] = now \+ life; I\[2\]\+\+;/, 'never more than six at once');
   { const slide = fx.slice(fx.indexOf('const sliding = run === 1'), fx.indexOf('const lat = d[DR.lat]')); assert.ok(slide.length > 500); assert.doesNotMatch(slide, /puff\(|emit\(|C_SMOKE|C_PUFF/i, 'U5: a slide makes no smoke, only its ribbons'); }
   // (U3's fresh eyes: the width eased twice, so a tapped slide draws one smooth outline)
-  assert.ok(fx.includes('const wide = F[14] + (F[13] - F[14]) * e;') && fx.includes('Math.min(1, dt * RIBBON.ease)'), 'the width is eased twice');
+  assert.ok(fx.includes('const wide = F[14] + (F[13] - F[14]) * e;') && fx.includes('Math.min(1, dt * (forced ? 30 : RIBBON.ease))'), 'the width is eased twice');
   // THE RULE: nothing ever covers the road ahead — smoke + flame are born at the car's rear, embers beside the deck or below it
   assert.match(fx, /const ha = C\.ph\[m\] \* RAD_A, side = rnd\(\) < 0\.5 \? -1 : 1, off = \(C\.pw\[m\] \/ FP \+ 3\.4 \+ rnd\(\) \* 13\) \* side;/, 'an ember: outside the barrier of ITS piece of road');
   assert.match(fx, /tz = car\.tail\[0\]\[2\] - JETS\.root,/, 'the jets: their root tucked under the bumper'); assert.match(fx, /uBack\.value\.set\(-P\[3\], P\[2\]\)/, '… straight back from the car'); assert.match(fx, /uGo\.value\.set\(-P\[4\] \/ v, -P\[5\] \/ v\)/, '… the tip to where it came from');
