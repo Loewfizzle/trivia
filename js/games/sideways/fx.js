@@ -391,6 +391,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
   const J = new Float64Array(6);
   function calmJets() { J.fill(-1e9); J[1] = 0; J[5] = 0; jets.visible = false; }
   calmJets();
+  let WARM = false;   // (the frames drawn behind the opening: the jets stay in the picture, or their program compiles in the run)
   let PIN = false;   // (`?streak=nuclear`: the level is held from the start, the ignition comes when the stage asks for it)
   const QT = new Float64Array(8), QS = new Int8Array(8), QI = new Int8Array(8), QN = new Int8Array(8), PLAN = new Int32Array(13), POSE = new Float64Array(8), CS = new Float64Array(5);
   let C = null, car = null;
@@ -486,6 +487,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
     } else J[5] = 0;
     len = Math.min(JETS.cap, len + burstNow(J, now));
     if (N[FXN.cop] > 0) len = Math.min(len, N[FXN.cop] - car.tail[0][2]);
+    if (WARM) { jets.visible = true; return; }
     jets.visible = run === 1 && len > 0.25; N[FXN.jet] = jets.visible ? len : 0;
     if (jets.visible) setJets(lvl || 1, len);
   }
@@ -784,6 +786,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
      *  picture's program + the glow twin's), every emitter has run a few dozen times; then the air is cleared */
     prime(on) {
       if (!ON) return;
+      WARM = on && PARTS && !!car;
       if (on) {
         P[0] = 0; P[1] = 0; P[2] = 1; P[3] = 0; P[4] = 0; P[5] = -20; P[6] = 0;
         if (car) for (let i = 0; i < 40; i++) { pop(i & 3); popPlan(i, i * 7, i % 5, PLAN); crashPose(i / 40, CS, POSE); }

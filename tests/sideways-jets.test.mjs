@@ -94,3 +94,7 @@ test('THE RING (as source): one flat ring at a level reached — its violet rim 
   assert.match(fx, /if \(vK\.z > 4\.5\) \{/); assert.match(fx, /id = mod\(floor\(an \+ 0\.5\), 11\.0\)/, 'or one spike is cut at the seam'); assert.ok(near(IGNITE.ring[1] * 13, 220, 15) && near(IGNITE.ring[0] * 13, 45, 8)); assert.equal(IGNITE.s, 0.4);
   assert.match(fx, /jets\.renderOrder = 5\.2;/); assert.ok(EVENTS.length === 20);
 });
+
+test('BEHIND THE OPENING the jets are drawn (their program compiles there, never in the run) — and are gone once it is warm', () => {
+  const r = rig(); r.d[D.run] = 0; r.fx.prime(true); r.go(0.05); assert.equal(r.fx.jets.visible, true); r.fx.prime(false); r.go(0.05); assert.equal(r.fx.jets.visible, false);
+});
