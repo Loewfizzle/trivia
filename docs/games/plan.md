@@ -2833,3 +2833,10 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - The announcer (male, voice B): NUCLEAR, TUNNEL CITY, BUSTED, NEW RECORD.
 - The sound files may weigh 760 KB, the first drive waits for no more than 560.
 - A braking semi has two big brake lights and a bar, no longer a red wall (Ben, Dec 28).
+
+## SIDEWAYS U5: FLAMES, THE NEW ENGINE, NUCLEAR, THE CRASH (Ben, Dec 28)
+- The engine revs with every corner (Ben's pick by ear, clip 2): it drops as a slide starts, climbs through it, takes a short breath at the release and pulls. One engine sound, the off-gas loop and the surge are gone.
+- Flames are flat comic jets that touch the car, two colours, a white core and an edge. HOT orange, ON FIRE gold, NUCLEAR blue and violet. They follow the engine and grow again at a streak of 20 and 30.
+- A PERFECT, a near miss and a clean jump shoot the jets out for a moment.
+- No smoke in a slide any more: the drift ribbons are the slide. Smoke stays at a landing, a lost streak and the crash.
+- Fewer pops and chirps, the music about 2 dB louder, NEW RECORD stays silent in the daily.
