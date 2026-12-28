@@ -8,12 +8,11 @@ import { FP, A16, START_AT, PER_M } from './tuning.js';
 export const CELLS = Object.freeze(['muzzle_02', 'muzzle_04', 'flame_01', 'fire_01', 'smoke_07', 'smoke_04', 'circle_05', 'star_07', 'trace_07', 'circle_02', 'scorch_01', 'dirt_01']);
 export const FX_FILE = 'fx.webp', FX_COLS = 4, FX_ROWS = 3;
 const C_TONGUE = 0, C_LONG = 1, C_WISP = 2, C_HOT = 3, C_SMOKE = 4, C_PUFF = 5, C_DOT = 6, C_GLINT = 7, C_STREAK = 8, C_RING = 9, C_BURST = 10, C_SHARDS = 11;
-/** the pool: sprites · skid pieces a wheel · trail pieces a lamp */
-export const POOL = 512, SKID = 320, TRAIL = 48;
+/** the pool: sprites · ribbon pieces a wheel */
+export const POOL = 512, SKID = 128;
 /** THE EVENTS (3B's sounds — docs/sideways.md "THE EVENTS") */
 export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake', 'bf']);
 export const STREAK_HOW = Object.freeze({ up: 1, down: 2, snuff: 3 });
-export const STREAK_TRAIL = Object.freeze([1, 1.5, 1.65, 1.8]), STREAK_TAIL = Object.freeze([Object.freeze([1, 0.1, 0.06]), Object.freeze([1.3, 0.3, 0.08]), Object.freeze([1.6, 0.52, 0.12]), Object.freeze([1.9, 0.9, 0.34])]);
 export const STREAK_FX = Object.freeze({ flame: Object.freeze([0, 30, 36, 44]), trail: Object.freeze([0, 0, 46, 56]), beat: Object.freeze([0, 0, 0.48, 0.34]), burst: 0.3, glow: 22 });
 
 // =====================================================================================================================================
@@ -57,6 +56,20 @@ export const BF = Object.freeze({ big: Object.freeze([12, 15, 18]), gap: 4, odds
 export const bigGear = rs => BF.big.includes(rs + 1);
 /** a long drift's exit pop? `since` s from the last one, `r` a die 0 … 1 */
 export const driftPop = (since, r) => since >= BF.gap && r < 1 / BF.odds;
+/** THE DRIFT RIBBONS (U3): one a rear wheel, only in a real slide. `end` the slip (radians) one ends under · `full` the slip it is widest at ·
+ *  `half` that half width (m: 0.54 m in all = 7 pt on a 390 pt screen, 13 pt a metre: a hair under the road edge's tube, 0.55) · `grow` widths a second ·
+ *  `life` s · `flash` s (a PERFECT: both white) · `ink` the day's cover · `heat` the streak's colour by its level */
+export const RIBBON = Object.freeze({ end: 0.087, full: 0.27, half: 0.27, grow: 8, life: 0.9, flash: 0.15, ink: 0.65, heat: Object.freeze([0x1e1430, 0xff8a1f, 0xffc928, 0xffc928]) });
+/** … its start + its end: over BACKFIRE.slide for BACKFIRE.hold ticks one starts, under `end` it ends; the other way is ANOTHER ribbon; none
+ *  while `ok` is false (in the air, no run). S = [the side laid now (0 none), the side waiting, since which tick] → the side laid */
+export function ribbonStep(S, slip, tick, ok) {
+  const a = slip < 0 ? -slip : slip, side = slip < 0 ? -1 : 1;
+  if (!ok || a < RIBBON.end || side !== S[0]) S[0] = 0;
+  if (!ok || a < BACKFIRE.slide) S[1] = 0;
+  else if (side !== S[1]) { S[1] = side; S[2] = tick; }
+  else if (tick - S[2] >= BACKFIRE.hold) S[0] = side;
+  return S[0];
+}
 /** how far the car's outermost corner reaches sideways from its centre (metres): `a` = the nose's angle off the road (radians) */
 export function reachOf(a, halfW, halfL) { const c = Math.cos(a), s = Math.sin(a); return halfW * (c < 0 ? -c : c) + halfL * (s < 0 ? -s : s); }
 
@@ -116,8 +129,7 @@ export const FXN = Object.freeze({
   drop: 10,       // … how deep the fall is (the camera watches it)
   best: 11,       // YOUR BEST: the gold flash, 1 → 0
   brkX: 12, brkZ: 13, brkR: 14,   // the barrier tube broken by the crash: where · how wide (0 = whole)
-  trail: 15,      // the light trails' life, s (longer with speed)
-  n: 16,
+  n: 15,
 });
 
 // =====================================================================================================================================
@@ -163,7 +175,7 @@ const SPRITE_COL = `float a = max(texture2D(tFx, vUv).r - 0.07, 0.0) * 1.075, k 
   if (vQ.z < 0.5) al *= 1.0 - smoothstep(0.34, 0.5, length(vQ.xy));                              // (a turning quad never shows its corners)
   vec3 col = vK.z > 0.5 ? mix(hot, vCol.rgb, smoothstep(0.12, 0.62, k)) : vCol.rgb;`;
 /** the picture: light that may cover (out = its light + (1 − its cover) × what is behind — a premultiplied blend). By DAY fire covers too */
-export const DAY_FX = Object.freeze({ ringCover: 0.25, smokeG: 0.5, smokeK: 0.5, soot: 0.3, skid: 1.3, glow: 0.62 });
+export const DAY_FX = Object.freeze({ ringCover: 0.25, glow: 0.62 });
 export const SPRITE_F = `uniform sampler2D tFx; uniform float uNight;
 varying vec2 vUv; varying vec4 vCol; varying vec3 vK; varying vec3 vQ;
 void main() {
@@ -181,24 +193,19 @@ void main() {
   gl_FragColor = vec4(col * al * vCol.a * 0.8, 1.0);
   #include <colorspace_fragment>
 }`;
-/** the ribbons: aK 0 the left wheel's skid · 1 the right wheel's · 2 a tail lamp's light trail */
-export const RIBBON_V = 'attribute float aT; attribute float aK; uniform float uT; varying float vAge; varying float vK; void main() { vAge = uT - aT; vK = aK; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-const RIBBON_LIGHT = `vec3 light = vec3(0.0);
-  if (vK > 1.5) { float t = clamp(1.0 - vAge / uTrail, 0.0, 1.0); light = uTail * t * t * uNight; }
-  else { float young = clamp(1.0 - vAge / 2.6, 0.0, 1.0); light = (vK < 0.5 ? uA : uB) * uNight * 0.85 * young * young; }`;
-export const RIBBON_F = `uniform float uNight; uniform float uTrail; uniform vec3 uA; uniform vec3 uB; uniform vec3 uTail; varying float vAge; varying float vK;
+/** THE DRIFT RIBBONS: aT = [its birth, its width 0 … 1] · aK = the corner's side −1 | +1 (+ 4 on the right wheel). The strip is laid at ONE width;
+ *  the shader cuts the ribbon out of it: as wide as the slide was deep, to a point with its age. uK = [the pale core, the cover, the flash] */
+const STRIP = 1.2;
+export const RIBBON_V = 'attribute vec2 aT; attribute float aK; uniform float uT; varying vec4 vR; void main() { float r = step(2.0, aK); vR = vec4(aK - 4.0 * r, uT - aT.x, aT.y, r); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+export const RIBBON_F = `uniform vec3 uA; uniform vec3 uB; uniform vec3 uCore; uniform vec3 uK; varying vec4 vR;
 void main() {
-  ${RIBBON_LIGHT}
-  float a = vK > 1.5 ? 0.0 : min(1.0, clamp(1.0 - vAge / 7.0, 0.0, 1.0) * 0.62 * (1.0 + ${(DAY_FX.skid - 1).toFixed(2)} * (1.0 - uNight)));   // (FIX B — S2: the rubber darker by day)
-  if (vAge > 7.0) discard;
-  gl_FragColor = vec4(vec3(0.02, 0.02, 0.03) * a + light, a);
+  float k = vR.y / ${RIBBON.life.toFixed(2)}, s = abs(vR.x) * ${STRIP.toFixed(1)}, w = vR.z * (1.0 - k * k), px = fwidth(s);
+  float a = clamp((w - s) / px + 0.5, 0.0, 1.0) * min(1.0, w / px);
+  if (k >= 1.0 || a <= 0.0) discard;
+  vec3 c = mix(vR.w < 0.5 ? uA : uB, uCore, uK.x * clamp((w * 0.29 - s) / px + 0.5, 0.0, 1.0));
+  gl_FragColor = vec4(mix(c, vec3(1.0), uK.z), a * mix(uK.y, 1.0, uK.z));
   #include <colorspace_fragment>
-}`;
-export const RIBBON_GLOW_F = `uniform float uNight; uniform float uTrail; uniform vec3 uA; uniform vec3 uB; uniform vec3 uTail; varying float vAge; varying float vK;
-void main() {
-  ${RIBBON_LIGHT}
-  gl_FragColor = vec4(light * 0.7, 1.0);
-  #include <colorspace_fragment>
+  gl_FragColor.rgb *= gl_FragColor.a;
 }`;
 
 // =====================================================================================================================================
@@ -206,9 +213,9 @@ void main() {
 // =====================================================================================================================================
 const RAD_A = Math.PI * 2 / A16, STRIDE = 22;
 /** the drawn car's record, as the view's DRAWN names it (the view hands the offsets in — one list, the view's) */
-export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, calm = false, reduced = false, enabled = true, parts = true, skid = true, trails = true }) {
+export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, calm = false, reduced = false, enabled = true, parts = true, skid = true }) {
   const ON = enabled !== false;
-  const PARTS = parts !== false, SKIDS = skid !== false, TRAILS = trails !== false;
+  const PARTS = parts !== false, SKIDS = skid !== false;
   // ---- THE SPRITES: one interleaved instance buffer (a frame that emits uploads it once)
   const data = new Float32Array(POOL * STRIDE);
   for (let i = 0; i < POOL; i++) { data[i * STRIDE + 6] = -1e6; data[i * STRIDE + 7] = 1; }
@@ -230,37 +237,36 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   // (THE BLOOM PASS DRAWS TWINS — each has ITS OWN material)
   const spritesGlow = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: SPRITE_V, fragmentShader: SPRITE_GLOW_F, uniforms: spriteU, fog: false, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   spritesGlow.visible = false;
-  // ---- THE RIBBONS: the skids (SKID pieces a wheel) then the trails (TRAIL pieces a lamp)
-  const RQ = SKID * 2 + TRAIL * 2, rP = new Float32Array(RQ * 12), rT = new Float32Array(RQ * 4).fill(-100), rK = new Float32Array(RQ * 4);
-  for (let q = 0; q < RQ; q++) { const k = q < SKID * 2 ? q % 2 : 2; rK[q * 4] = rK[q * 4 + 1] = rK[q * 4 + 2] = rK[q * 4 + 3] = k; }
+  // ---- THE DRIFT RIBBONS: SKID pieces a wheel, the two wheels' side by side
+  const RQ = SKID * 2, rP = new Float32Array(RQ * 12), rT = new Float32Array(RQ * 8).fill(-100), rK = new Float32Array(RQ * 4);
+  for (let i = 0; i < RQ * 4; i++) rK[i] = (i & 1 ? 1 : -1) + (i & 4);
   const ribG = new THREE.BufferGeometry();
   ribG.setAttribute('position', new THREE.BufferAttribute(rP, 3).setUsage(THREE.DynamicDrawUsage));
-  ribG.setAttribute('aT', new THREE.BufferAttribute(rT, 1).setUsage(THREE.DynamicDrawUsage)); ribG.setAttribute('aK', new THREE.BufferAttribute(rK, 1));
-  //  night frame at speed)
+  ribG.setAttribute('aT', new THREE.BufferAttribute(rT, 2).setUsage(THREE.DynamicDrawUsage)); ribG.setAttribute('aK', new THREE.BufferAttribute(rK, 1));
   const RPR = ranged(ribG.attributes.position, 6), RTR = ranged(ribG.attributes.aT, 6);
   { const idx = new Uint16Array(RQ * 6); for (let q = 0; q < RQ; q++) { const a = q * 4, o = q * 6; idx[o] = a; idx[o + 1] = a + 2; idx[o + 2] = a + 1; idx[o + 3] = a + 1; idx[o + 4] = a + 2; idx[o + 5] = a + 3; } ribG.setIndex(new THREE.BufferAttribute(idx, 1)); }
-  ribG.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e7);
-  const N = new Float64Array(FXN.n);
-  const ribU = { uT: timeU, uNight: nightU, uTrail: { value: 0.2 }, uA: { value: neon.a }, uB: { value: neon.b }, uTail: { value: new THREE.Color(1, 0.1, 0.06) } };
+  const N = new Float64Array(FXN.n), HEAT = RIBBON.heat.map(c => new THREE.Color(c));
+  const ribU = { uT: timeU, uA: { value: neon.a }, uB: { value: neon.b }, uCore: { value: new THREE.Color(0xfff6e8) }, uK: { value: new THREE.Vector3() } };
   const ribbons = new THREE.Mesh(ribG, new THREE.ShaderMaterial({ vertexShader: RIBBON_V, fragmentShader: RIBBON_F, uniforms: ribU, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...blend }));
   ribbons.frustumCulled = false; ribbons.renderOrder = 2;
-  const ribbonsGlow = new THREE.Mesh(ribG, new THREE.ShaderMaterial({ vertexShader: RIBBON_V, fragmentShader: RIBBON_GLOW_F, uniforms: ribU, side: THREE.DoubleSide, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  if (ON) { if (PARTS) { scene.add(sprites); ride(spritesGlow, sprites, false); } if (SKIDS || TRAILS) { scene.add(ribbons); ride(ribbonsGlow, ribbons, false); } }
+  if (ON) { if (PARTS) { scene.add(sprites); ride(spritesGlow, sprites, false); } if (SKIDS) scene.add(ribbons); }
 
   // ---- the state (typed: a frame makes nothing)
   /** an emitter's numbers: [0-2] start · [3-5] throw · [6] life · [7] size · [8-10] colour · [11] gain · [12] cell · [13] cover ·
    *  [14] heat · [15] mode · [16] grow · [17] gravity · [18] aspect · [19] spin · [20] delay (s) */
   const E = new Float32Array(21);
+  /** THE RIBBONS: the rule's own numbers · a wheel's last end corners [x, z, x, z] + its last place [x, z] */
+  const RS = new Int32Array(3), RC = new Float64Array(12);
   const RN = new Uint32Array([0x2545f491]);
-  /** [0] the next sprite · [1] the next skid piece · [2] the next trail piece · [3] sprites born (for the tests) · [4] the pops queued ·
+  /** [0] the next sprite · [1] the next ribbon piece · [3] sprites born (for the tests) · [4] the pops queued ·
    *  [5] the hold's first tick · [6] was held · [7] sliding · [8] scraping (0 | ±1) · [9] perfects seen · [10] GEAR UPs seen ·
    *  [11] the run's state seen · [12] the crash's stage (0 none · 1 out · 2 falling · 3 in the clouds · 4 the splash) · [13] the best line
-   *  passed · [14] the burst's count · [15] the pops fired · [16] skid on · [17] trail on · [19] the class of the burst that is popping */
+   *  passed · [14] the burst's count · [15] the pops fired · [16] the side the ribbons are laid on · [19] the class of the burst that is popping */
   const I = new Int32Array(29);   // (v12: [28] the wrecks seen)   // (7A: [24] the clean jumps seen · [25] the launch seen: its tick + 1 · 7B: [26] the chases seen · [27] the escapes seen)
   //   // (P4C: [20] the near misses seen · [21] the hit's burst done · P4D: [22] the streak's level seen · [23] the rhythm's pops)
   /** [0] when the last sprite dies · [1] the hold's peak slide · [2-3] smoke owed a wheel · [4] sparks owed · [5] embers owed ·
    *  [6] the run's first frame (the clock) · [8] the best flash began · (the crash's S — where it was going, its spin, its side — is CS) ·
-   *  [13] the last frame's clock · [14-17] the wheels' last places · [18-21] the lamps' last places · [22] the best line's sample ·
+   *  [14] the ribbons' width · [15] their last piece's clock · [17] PERFECT's flash until · [22] the best line's sample ·
    *  [23] the shake asked · [24] where the pods are */
   const F = new Float64Array(30);   // (P4D: [26] the exhaust flame owed · [27] the rhythm's next pop · [28] the flame trail owed · [29] THE BURST's next pulse + the glow owed: [25])
   const QT = new Float64Array(8), QS = new Int8Array(8), QI = new Int8Array(8), QN = new Int8Array(8), PLAN = new Int32Array(13), POSE = new Float64Array(8), CS = new Float64Array(5);
@@ -288,6 +294,12 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
 
   /** the dice (the look's own — never the engine's): 0 … 1 */
   function rnd() { RN[0] = Math.imul(RN[0], 1664525) + 1013904223; return (RN[0] >>> 8) / 16777216; }
+  /** a ribbon that breaks off wide (a jump, the crash): its last pieces narrow — never a straight cut */
+  function point() {
+    if (F[14] < 0.1) return;
+    for (let k = 0; k < 8 && k < I[1]; k++) for (let r = 0, t = ((I[1] - 1 - k) % SKID) * 16; r < 2; r++, t += 8) { rT[t + 1] *= (k + 1) / 8; rT[t + 3] *= (k + 1) / 8; rT[t + 5] *= k / 8; rT[t + 7] *= k / 8; }
+    RTR.whole();
+  }
   /** ONE SPRITE is born from E (the scratch): written into the pool's next place */
   function emit() {
     const o = (I[0] % POOL) * STRIDE, life = E[6];
@@ -402,8 +414,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       C = course; ADOPT[0] = adopt ? 1 : 0;
       for (let i = 0; i < POOL; i++) data[i * STRIDE + 6] = -1e6;
       IBR.whole(); rT.fill(-100); RTR.whole();
-      I.fill(0); F.fill(0); N.fill(0); BFT.fill(0); BFT[0] = -1e9; N[FXN.shown] = 1; N[FXN.trail] = 0.2; F[22] = -1; F[6] = -1; F[13] = -1;
-      { const tc = STREAK_TAIL[0]; ribU.uTail.value.setRGB(tc[0], tc[1], tc[2]); }   // (P4D: the tail lamps' own light again)
+      I.fill(0); F.fill(0); N.fill(0); BFT.fill(0); BFT[0] = -1e9; N[FXN.shown] = 1; F[22] = -1; F[6] = -1;
       sprites.visible = false; spritesGlow.visible = false;
     },
     adopt() { ADOPT[0] = 1; },
@@ -434,7 +445,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       if (ADOPT[0]) {
         ADOPT[0] = 0;
         I[9] = d[DR.pf]; I[10] = d[DR.gears]; I[20] = d[DR.nm]; I[11] = run; I[6] = d[DR.held] > 0.5 && run === 1 ? 1 : 0;
-        I[22] = run === 1 ? d[DR.skl] | 0 : 0; { const tc = STREAK_TAIL[I[22]]; ribU.uTail.value.setRGB(tc[0], tc[1], tc[2]); }
+        I[22] = run === 1 ? d[DR.skl] | 0 : 0;
         if (F[22] > 0 && d[DR.idx] >= F[22]) I[13] = 1;
         I[24] = d[DR.jn] | 0; I[25] = (d[DR.jt] | 0) + 1;
         I[26] = d[DR.chn] | 0; I[27] = d[DR.ces] | 0; I[28] = d[DR.cwn] | 0;   // (7B — its chases so far: never a false whoop)
@@ -513,6 +524,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         }
         // PERFECT: the big burst, a ring on the deck round the car
         if (d[DR.pf] > I[9]) {
+          F[17] = now + RIBBON.flash;
           EV.perfect.n = d[DR.pf]; EV.perfect.tick = tick; burst(BURST.perfect, tick);
           if (ON) { ring(P[0], 0.06, P[1], 2.5, 9, 0.4, night ? neon.b : GOLD, 0.8, 0); ring(P[0], 0.06, P[1], 2, 6, 0.3, WHITE, 0.6, 0.05); }
           fire(E_PERFECT);
@@ -547,7 +559,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         if (lvl !== I[22]) {
           const was = I[22];
           I[22] = lvl;
-          const tc = STREAK_TAIL[lvl]; ribU.uTail.value.setRGB(tc[0], tc[1], tc[2]);
           if (run === 1) {
             EV.streak.level = lvl; EV.streak.was = was;
             if (lvl > was) { EV.streak.how = STREAK_HOW.up; if (ON && car) streakReach(lvl); F[27] = now + 0.3; F[29] = now; }
@@ -579,11 +590,15 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         }
       }
 
-      // ---- THE SLIDE: tyre smoke off the rear wheels, the skid marks, the light trails
+      // ---- THE SLIDE: tyre smoke off the rear wheels, the drift ribbons
       const sliding = run === 1 && (slip > 0.1 || slip < -0.1);
       if (sliding !== (I[7] === 1)) { I[7] = sliding ? 1 : 0; EV.slide.on = sliding; fire(E_SLIDE); }
       if (ON && car) {
         const deep = Math.min(1, ((slip < 0 ? -slip : slip) - 0.1) / 0.3);
+        // (as wide as the slide is deep; a ribbon grows from nothing — one frame that lays nothing gives it its first place)
+        const side = ribbonStep(RS, slip, tick, SKIDS && run === 1 && !(d[DR.ju] >= 0)), going = side !== 0 && side === I[16], q0 = (I[1] % SKID) * 2;
+        if (I[16] && !going) point();
+        const wide = going ? Math.min((Math.abs(slip) - RIBBON.end) / (RIBBON.full - RIBBON.end), F[14] + dt * RIBBON.grow, 1) : 0;
         for (let r = 0; r < 2; r++) {
           const lx = car.rear[r][0], lz = car.rear[r][1], wx = P[0] + lx * ch - lz * sh, wz = P[1] + lx * sh + lz * ch;
           if (sliding) {
@@ -597,35 +612,24 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
               E[3] = P[4] * 0.14 + (rnd() - 0.5) * 2.4; E[4] = 0.9 + rnd() * 0.9; E[5] = P[5] * 0.14 + (rnd() - 0.5) * 2.4; E[6] = 0.6 + rnd() * 0.35; E[7] = 1.1 + rnd() * 0.5;
               E[8] = g + nc.r * k; E[9] = g + nc.g * k; E[10] = g + nc.b * k; E[11] = night ? 0.1 : 0; E[12] = rnd() < 0.5 ? C_SMOKE : C_PUFF; E[13] = (night ? 0.16 : 0.13) + 0.1 * deep; E[16] = 1.5; E[19] = (rnd() - 0.5) * 2.4; emit();
             }
-            // the skid mark: a piece a frame from the wheel's own place
-            if (I[16] && SKIDS) {
-              const px = F[14 + r * 2], pz = F[15 + r * 2], dx = wx - px, dz = wz - pz, len = Math.hypot(dx, dz) || 1, nx = -dz / len * 0.34, nz = dx / len * 0.34;
-              const q = (I[1] % SKID) * 2 + r, o = q * 12;
-              rP[o] = px - nx; rP[o + 1] = 0.03; rP[o + 2] = pz - nz; rP[o + 3] = px + nx; rP[o + 4] = 0.03; rP[o + 5] = pz + nz;
-              rP[o + 6] = wx - nx; rP[o + 7] = 0.03; rP[o + 8] = wz - nz; rP[o + 9] = wx + nx; rP[o + 10] = 0.03; rP[o + 11] = wz + nz;
-              rT[q * 4] = rT[q * 4 + 1] = rT[q * 4 + 2] = rT[q * 4 + 3] = now;
-            }
           }
-          F[14 + r * 2] = wx; F[15 + r * 2] = wz;
-        }
-        if (sliding && I[16] && SKIDS) { const q = (I[1] % SKID) * 2; RPR.add(q * 12, 24); RTR.add(q * 4, 8); I[1]++; }
-        I[16] = sliding ? 1 : 0;
-        // THE LIGHT TRAILS: from the tail lamps, by night — longer with speed
-        const trailing = TRAILS && night && run === 1 && spd > 6;
-        N[FXN.trail] = Math.min(0.78, (0.14 + 0.36 * Math.max(0, Math.min(1, (spd - 22) / 11))) * STREAK_TRAIL[I[22]]); ribU.uTrail.value = N[FXN.trail];   // (P4D: longer with the streak)
-        for (let r = 0; r < 2; r++) {
-          const p = car.tail[r], wx = P[0] + p[0] * ch - p[2] * sh, wz = P[1] + p[0] * sh + p[2] * ch;
-          if (trailing && I[17]) {
-            const px = F[18 + r * 2], pz = F[19 + r * 2], dx = wx - px, dz = wz - pz, len = Math.hypot(dx, dz) || 1, nx = -dz / len * 0.2, nz = dx / len * 0.2, y = Math.min(p[1], 0.4);
-            const q = SKID * 2 + (I[2] % TRAIL) * 2 + r, o = q * 12;
-            rP[o] = px - nx; rP[o + 1] = y; rP[o + 2] = pz - nz; rP[o + 3] = px + nx; rP[o + 4] = y; rP[o + 5] = pz + nz;
-            rP[o + 6] = wx - nx; rP[o + 7] = y; rP[o + 8] = wz - nz; rP[o + 9] = wx + nx; rP[o + 10] = y; rP[o + 11] = wz + nz;
-            rT[q * 4] = rT[q * 4 + 1] = rT[q * 4 + 2] = rT[q * 4 + 3] = now;
+          if (side && dt > 0) {
+            // a piece a frame: it starts with the last piece's own end corners (no step between two)
+            const c = r * 6, q = q0 + r, o = q * 12, t = q * 8, dx = wx - RC[c + 4], dz = wz - RC[c + 5], k = going ? RIBBON.half * STRIP / (Math.hypot(dx, dz) || 1) : 0;
+            rP[o] = RC[c]; rP[o + 1] = 0.03; rP[o + 2] = RC[c + 1]; rP[o + 3] = RC[c + 2]; rP[o + 4] = 0.03; rP[o + 5] = RC[c + 3];
+            rP[o + 6] = RC[c] = wx + dz * k; rP[o + 7] = 0.03; rP[o + 8] = RC[c + 1] = wz - dx * k; rP[o + 9] = RC[c + 2] = wx - dz * k; rP[o + 10] = 0.03; rP[o + 11] = RC[c + 3] = wz + dx * k;
+            RC[c + 4] = wx; RC[c + 5] = wz;
+            rT[t] = rT[t + 2] = F[15]; rT[t + 1] = rT[t + 3] = F[14]; rT[t + 4] = rT[t + 6] = now; rT[t + 5] = rT[t + 7] = wide;
           }
-          F[18 + r * 2] = wx; F[19 + r * 2] = wz;
         }
-        if (trailing && I[17]) { const q = SKID * 2 + (I[2] % TRAIL) * 2; RPR.add(q * 12, 24); RTR.add(q * 4, 8); I[2]++; }
-        I[17] = trailing ? 1 : 0;
+        if (going && dt > 0) { RPR.add(q0 * 12, 24); RTR.add(q0 * 8, 16); I[1]++; }
+        if (side) F[15] = now;
+        I[16] = side; F[14] = wide;
+        // (HOT and on: both in the streak's colour, day + night)
+        const lvl = I[22], lit = lvl > 0 || night, K = ribU.uK.value;
+        ribU.uA.value = lvl > 0 || !night ? HEAT[lvl] : neon.a; ribU.uB.value = lvl > 0 || !night ? HEAT[lvl] : neon.b;
+        K.x = night ? 1 : 0; K.y = lit ? 1 : RIBBON.ink; K.z = now < F[17] ? 1 : 0;
+        ribbons.visible = now < F[15] + RIBBON.life;
       }
 
       // ---- THE SPARKS: the car's outermost corner within a hair of a barrier — a spray off its side
@@ -686,8 +690,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       N[FXN.kick] = calm || reduced ? 0 : F[23];
       const alive = now < F[0];
       sprites.visible = alive; spritesGlow.visible = alive && night;
-      ribbonsGlow.visible = night;
-      F[13] = now;
     },
     /** EVERYTHING COMPILED + WARM BEHIND THE OPENING: one sprite of every kind is born (the frame that follows draws them — the
      *  picture's program + the glow twin's), every emitter has run a few dozen times; then the air is cleared */
@@ -698,7 +700,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         if (car) for (let i = 0; i < 40; i++) { pop(i & 3); popPlan(i, i * 7, i % 5, PLAN); crashPose(i / 40, CS, POSE); }
         if (car) for (let i = 0; i < 12; i++) { exhaustFlame(1 + (i % 3)); flameTrail(2 + (i & 1)); nukeGlow(); nukeBurst(); coolPuff(i % 2 === 0); streakReach(1 + (i % 3)); }
         blankE(); E[0] = 0; E[1] = 1; E[2] = 0; E[6] = 30; E[7] = 2; E[8] = 0.02; E[9] = 0.02; E[10] = 0.02; E[11] = 0.05; E[12] = C_SHARDS; emit();
-        sprites.visible = true; spritesGlow.visible = nightU.value > 0.5;
+        sprites.visible = true; spritesGlow.visible = nightU.value > 0.5; F[15] = timeU.value + 30;   // (… the ribbons' program too)
       } else { const k = F[22]; fx.reset(C); F[22] = k; }
     },
     heroBurst(d, age = 0.05) {
@@ -714,12 +716,12 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     stats() {
       let alive = 0; const now = timeU.value;
       for (let i = 0; i < POOL; i++) { const t = data[i * STRIDE + 6]; if (now >= t && now < t + data[i * STRIDE + 7]) alive++; }
-      return { on: ON, born: I[3], alive, queued: I[4], pops: I[15], scraping: I[8], sliding: I[7], crash: I[12], best: F[22], streak: I[22], trail: N[FXN.trail], events: Object.fromEntries(EVENTS.map((n, i) => [n, counts[i]])),
-        log: Array.from({ length: Math.min(logN, 64) }, (_, k) => { const i = (logN - 1 - k) % 64; return [EVENTS[LOG[i * 2]], LOG[i * 2 + 1]]; }), skids: I[1], trails: I[2] };
+      return { on: ON, born: I[3], alive, queued: I[4], pops: I[15], scraping: I[8], sliding: I[7], crash: I[12], best: F[22], streak: I[22], events: Object.fromEntries(EVENTS.map((n, i) => [n, counts[i]])),
+        log: Array.from({ length: Math.min(logN, 64) }, (_, k) => { const i = (logN - 1 - k) % 64; return [EVENTS[LOG[i * 2]], LOG[i * 2 + 1]]; }), skids: I[1] };
     },
     /** a sprite's cells in use (the tests': every cell of the atlas has a job) */
     cells: () => [C_TONGUE, C_LONG, C_WISP, C_HOT, C_SMOKE, C_PUFF, C_DOT, C_GLINT, C_STREAK, C_RING, C_BURST, C_SHARDS],
-    dispose() { geo.dispose(); ribG.dispose(); sprites.material.dispose(); spritesGlow.material.dispose(); ribbons.material.dispose(); ribbonsGlow.material.dispose(); blank.dispose(); },
+    dispose() { geo.dispose(); ribG.dispose(); sprites.material.dispose(); spritesGlow.material.dispose(); ribbons.material.dispose(); blank.dispose(); },
   };
   /** is a point of the deck's level (metres, three's axes) clear of the road — its barriers + THROW_CLEAR — near sample `idx`? */
   function clearOfRoad(x, z, idx) {

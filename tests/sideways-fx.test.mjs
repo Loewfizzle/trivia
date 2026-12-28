@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
-import { CELLS, FX_FILE, FX_COLS, FX_ROWS, POOL, SKID, TRAIL, EVENTS, POP, BURST, BACKFIRE, CRASH, SPLASH_AT, FXN, DROP_SEE, THROW, THROW_FAN, THROW_CLEAR, THROW_AT, popPlan, burstOf, reachOf, crashScale, crashPose, warmer } from '../js/games/sideways/fx.js';
+import { CELLS, FX_FILE, FX_COLS, FX_ROWS, POOL, SKID, RIBBON, EVENTS, POP, BURST, BACKFIRE, CRASH, SPLASH_AT, FXN, DROP_SEE, THROW, THROW_FAN, THROW_CLEAR, THROW_AT, popPlan, burstOf, ribbonStep, reachOf, crashScale, crashPose, warmer } from '../js/games/sideways/fx.js';
 import { NEONS } from '../js/games/sideways/world.js';
 import { NEON_TITLE } from '../js/games/sideways/scenery.js';
 
@@ -117,21 +117,38 @@ test('THE ATLAS: twelve of Kenney\'s Particle Pack sprites (CC0) in ONE grey pic
   for (const n of ['C_TONGUE', 'C_LONG', 'C_WISP', 'C_HOT', 'C_SMOKE', 'C_PUFF', 'C_DOT', 'C_GLINT', 'C_STREAK', 'C_RING', 'C_BURST', 'C_SHARDS']) assert.ok(fx.split(`= ${n}`).length + fx.split(`? ${n}`).length + fx.split(`: ${n}`).length > 3, `${n} is flown`);
 });
 
+test('THE DRIFT RIBBONS\' rule (U3): over 8 degrees for 8 ticks one starts, under 5 it ends; the other way is another ribbon; none in the air', () => {
+  const run = (slips, ok = () => true) => { const S = new Int32Array(3); return slips.map((deg, t) => ribbonStep(S, deg * Math.PI / 180, 100 + t, ok(t))); };
+  const flat = (deg, n) => Array(n).fill(deg);
+  assert.deepEqual(run(flat(7.9, 40)), flat(0, 40), 'a small slide: none');
+  const a = run([...flat(12, 20), ...flat(6, 5), 4.9, 6, 6]);
+  assert.equal(a.indexOf(1), BACKFIRE.hold); assert.ok(a.slice(8, 25).every(x => x === 1), 'it holds between 5 and 8 degrees'); assert.deepEqual(a.slice(25), [0, 0, 0], 'ended: 6 degrees starts no new one');
+  assert.deepEqual(run([...flat(12, 7), 7, ...flat(12, 7)]), flat(0, 15), 'eight ticks in a row');
+  const b = run([...flat(15, 12), ...flat(-15, 12)]);
+  assert.deepEqual(b.slice(8), [1, 1, 1, 1, ...flat(0, 8), -1, -1, -1, -1], 'the other way: the old one ends at once, the new one waits its own 8 ticks');
+  const c = run(flat(15, 40), t => t < 12 || t >= 20);
+  assert.ok(c.slice(12, 28).every(x => x === 0) && c[11] === 1 && c[28] === 1, 'none in the air, and a fresh one after the landing');
+  // its size on a 390 pt screen (30 m across): at most 8 pt, never wider than the road edge's tube (view.js#WALL_T 0.55 m); gone after about a second
+  assert.ok(RIBBON.half * 2 * 13 <= 8 && RIBBON.half * 2 < 0.55 && RIBBON.life >= 0.8 && RIBBON.life <= 1.1); assert.ok(SKID / 120 >= RIBBON.life, 'the ring holds a whole life at 120 frames a second');
+  assert.deepEqual([...RIBBON.heat], [0x1e1430, 0xff8a1f, 0xffc928, 0xffc928]); assert.equal(RIBBON.flash, 0.15);
+});
+
 test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ribbons, their twins ride, warmed behind the opening, ZERO GARBAGE', () => {
   const fx = code(`${SW}fx.js`), view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`));
   assert.doesNotMatch(read(`${SW}fx.js`), /from 'three'/, 'the pure halves are read in Node: three.js is handed in');
-  assert.ok(POOL >= 384 && POOL <= 768 && SKID >= 240 && TRAIL >= 32);
+  assert.ok(POOL >= 384 && POOL <= 768 && SKID === 128);
   // ONE instanced draw (a fixed pool, flown in its shader — nothing is moved on the CPU after its birth) + its twin by night
   assert.match(fx, /const ib = new THREE\.InstancedInterleavedBuffer\(data, STRIDE\)\.setUsage\(THREE\.DynamicDrawUsage\);/); assert.match(fx, /geo\.instanceCount = POOL;/);
   assert.match(fx, /vec3 p = aO \+ aV \* age \* \(1\.0 - 0\.25 \* k\) \+ vec3\(0\.0, -0\.5 \* aQ\.y \* age \* age, 0\.0\);/, 'its place = f(its birth, its throw, the clock)');
   assert.match(fx, /if \(age < 0\.0 \|\| k >= 1\.0\) \{ gl_Position = vec4\(2\.0, 2\.0, 2\.0, 1\.0\); return; \}/, 'a dead sprite draws nothing');
   assert.match(fx, /blending: THREE\.CustomBlending, blendSrc: THREE\.OneFactor, blendDst: THREE\.OneMinusSrcAlphaFactor/, 'light that may cover: a premultiplied blend');
   assert.match(fx, /float cover = max\(vK\.y, vK\.z \* \(1\.0 - uNight\) \* 0\.62\);/, 'by DAY fire covers (added light would wash out on a bright road)');
-  assert.match(fx, /if \(ON\) \{ if \(PARTS\) \{ scene\.add\(sprites\); ride\(spritesGlow, sprites, false\); \} if \(SKIDS \|\| TRAILS\) \{ scene\.add\(ribbons\); ride\(ribbonsGlow, ribbons, false\); \} \}/, 'the twins ride (THE GHOSTING\'s rule: both matrices — P4A: each only when its own A/B switch has it on)');
-  assert.equal(fx.split('new THREE.ShaderMaterial(').length - 1, 4, 'four materials: the sprites + their twin, the ribbons + their twin (a twin has ITS OWN)');
-  // the ribbons: the skids (each wheel's mark glows in ITS SIDE's colour by night) + the tail lamps' light trails, longer with speed
-  assert.match(fx, /const k = q < SKID \* 2 \? q % 2 : 2;/); assert.match(fx, /light = \(vK < 0\.5 \? uA : uB\) \* uNight \* 0\.85 \* young \* young;/);
-  assert.match(fx, /N\[FXN\.trail\] = Math\.min\(0\.78, \(0\.14 \+ 0\.36 \* Math\.max\(0, Math\.min\(1, \(spd - 22\) \/ 11\)\)\) \* STREAK_TRAIL\[I\[22\]\]\);/, 'the trails: longer with speed (P4D: + with the streak, never past the ring\'s 0.8 s)');
+  assert.match(fx, /if \(ON\) \{ if \(PARTS\) \{ scene\.add\(sprites\); ride\(spritesGlow, sprites, false\); \} if \(SKIDS\) scene\.add\(ribbons\); \}/, 'the twins ride (THE GHOSTING\'s rule: both matrices — P4A: each only when its own A/B switch has it on)');
+  assert.equal(fx.split('new THREE.ShaderMaterial(').length - 1, 3, 'three materials: the sprites + their twin (ITS OWN), the ribbons (U3: no twin — drawn, not glowing)');
+  // THE DRIFT RIBBONS (U3): a piece starts with the last one's own end corners; the taper is the shader's, by age; HOT and on wear the streak's colour
+  assert.match(fx, /rP\[o\] = RC\[c\]; rP\[o \+ 1\] = 0\.03; rP\[o \+ 2\] = RC\[c \+ 1\]; rP\[o \+ 3\] = RC\[c \+ 2\]; rP\[o \+ 4\] = 0\.03; rP\[o \+ 5\] = RC\[c \+ 3\];/);
+  assert.match(fx, /w = vR\.z \* \(1\.0 - k \* k\)/); assert.match(fx, /ribU\.uA\.value = lvl > 0 \|\| !night \? HEAT\[lvl\] : neon\.a; ribU\.uB\.value = lvl > 0 \|\| !night \? HEAT\[lvl\] : neon\.b;/);
+  assert.match(fx, /F\[17\] = now \+ RIBBON\.flash;/, 'a PERFECT: both white, from the frame it is counted'); assert.doesNotMatch(fx, /trails|TRAIL\b|uTail/, 'the light trails are gone');
   // THE RULE: nothing ever covers the road ahead — smoke + flame are born at the car's rear, embers beside the deck or below it
   assert.match(fx, /const ha = C\.ph\[m\] \* RAD_A, side = rnd\(\) < 0\.5 \? -1 : 1, off = \(C\.pw\[m\] \/ FP \+ 3\.4 \+ rnd\(\) \* 13\) \* side;/, 'an ember: outside the barrier of ITS piece of road');
   assert.match(fx, /const tz = car\.tail\[0\]\[2\] \+ PZ \+ 0\.25,/, 'the flame: at the exhausts');
