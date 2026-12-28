@@ -146,7 +146,7 @@ async function diffOf(p, a, c) {   // two PNGs → { max, n } (n = pixels more t
   }, a, c);
 }
 const PLAY = { start: { q: '', word: null }, solve: { q: '&d1=TRAIN,SLOTH', word: 'CRANE' }, lock1: { q: '&d1=TRAIN,SLOTH,BLIMP,FUDGE,MOODY', word: 'PIZZA' }, lock2: { q: '&d1=TRAIN,CRANE&d2=STORM,PLUMB,STORK,MOUND,FIGHT', word: 'CHAIR' }, word2: { q: '&d1=TRAIN,CRANE&d2=STORM', word: 'LIGHT' } };
-// how: 'end' = it runs to its end · 'tap' = a tap in its middle · 'hide' = the app switched away in its middle + back 0.6 s later (run B: the flights) · 'switch' = the look changes in its middle (ms after the flips' last landing)
+// how: 'back' = the look changed + changed back 0.25 s later (THE FINAL REVIEW: the first change's clean-up, 0.7 s late, threw away the look on screen: the name plate gone) · 'end' = it runs to its end · 'tap' = a tap in its middle · 'hide' = the app switched away in its middle + back 0.6 s later (run B: the flights) · 'switch' = the look changes in its middle (ms after the flips' last landing)
 async function state(name, look, how, at) {
   const P = PLAY[name], tag = `${name} ${look} ${how}${how === 'end' ? '' : ` at ${at} ms`}`, ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(String(e.message || e)));
@@ -165,6 +165,7 @@ async function state(name, look, how, at) {
       ok(!at1.left && at1.moment !== 'dawn', `${tag}: the flight is over the moment the app is away (${at1.left} layers still moving)`);
       await sleep(600); await p.evaluate(() => window.__see('visible'));
     } else await p.evaluate((h, l) => { if (h === 'tap') document.querySelector('.pw-screen').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); else document.body.dataset.look = l; }, how, other);
+    if (how === 'back') { await sleep(250); await p.evaluate(l => { document.body.dataset.look = l; }, look); }
   }
   const ended = name !== 'start' && name !== 'solve';
   const rest = `(s => s.look === '${now}' && s.pic.endsWith('-${now}') && !s.moment && !s.reveal && !s.busy ${ended ? "&& s.end && window.__password.finished() === 'RECORDED'" : ''}${name === 'solve' ? "&& s.pic.startsWith('back')" : ''})(window.__password.state())`;
@@ -193,6 +194,7 @@ if (ONLY.includes('states')) {
   for (const look of LOOKS) for (const name of Object.keys(PLAY)) { jobs.push([name, look, 'end', 0]); for (const at of name === 'start' ? [60, 400] : look === 'day' ? [120, 700, 1250, 2200, 3200] : [120, 700, 1250]) jobs.push([name, look, 'switch', at]); }
   if (LOOKS.includes('day')) for (const [n, at] of [['start', 100], ['solve', 150], ['solve', 900], ['lock1', 300], ['lock2', 300], ['word2', 700], ['solve', 1700], ['word2', 2000]]) jobs.push([n, 'day', 'tap', at]);
   if (LOOKS.includes('day')) for (const [n, at] of [['solve', 100], ['solve', 900], ['solve', 1900], ['word2', 900], ['word2', 2450]]) jobs.push([n, 'day', 'hide', at]);
+  for (const look of LOOKS) for (const [n, at] of [['start', 900], ['solve', 700], ['word2', 4500]]) jobs.push([n, look, 'back', at]);
   if (arg('--state')) jobs.splice(0, jobs.length, ...jobs.filter(j => j.join(' ').startsWith(arg('--state'))));   // (one alone: --state "word2 day tap")
   const N = Number(process.env.PW_JOBS || 4);
   await Promise.all(Array.from({ length: N }, async () => { while (jobs.length) await state(...jobs.shift()); }));

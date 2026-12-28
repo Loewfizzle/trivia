@@ -85,7 +85,7 @@ async function earlyDay() {
   ok(await look() === 'night', '…a saved NIGHT wins at 6:30 am');
   await ctx.close();
 }
-const ready = page => page.waitForFunction(() => document.body.dataset.ready === '1' && window.__password && window.__password.run() && !window.__password.busy() && !window.__password.state().moment, { timeout: 30000 });   // (LOOK PASS 2: + THE FRONT DOOR's peephole has opened)
+const ready = page => page.waitForFunction(() => document.body.dataset.ready === '1' && window.__password && window.__password.run() && !window.__password.busy() && !window.__password.state().moment && document.querySelector('.pw-screen[data-lk]:not(.pw-bare)'), { timeout: 30000 });   // (…and its painting ON: on a slow core the screen is still BARE here (hidden), its look not yet put on)   // (LOOK PASS 2: + THE FRONT DOOR's peephole has opened)
 const S = page => page.evaluate(() => window.__password.state());
 const tap = async (page, k) => { await page.click(`.gk-kb-key[data-k="${k}"]`); await sleep(40); };
 const typeWord = async (page, w) => { for (const ch of w) await tap(page, ch); };

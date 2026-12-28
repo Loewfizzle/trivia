@@ -88,7 +88,7 @@ export function createView() {
       doors.dress({ day: lk === 'day', names: lk === 'day' ? DAY_NAMES : DOOR_NAMES, back: tagBox().back });
       place(); unbare();
       mood();
-      if (was && was !== lk) later(() => { if (scene && root.dataset.lk === wish()) dropLook(lk === 'day' ? 'night' : 'day'); }, DROP_MS);
+      if (was && was !== lk) later(() => { if (scene && root.dataset.lk === lk && wish() === lk) dropLook(lk === 'day' ? 'night' : 'day'); }, DROP_MS);
       if (lk === 'day' && run && run.done) headline();
       later(ahead, 1500);
     } });
