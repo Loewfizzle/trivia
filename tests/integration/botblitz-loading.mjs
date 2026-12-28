@@ -25,7 +25,9 @@ const FIVE = "['mothership', 'megabot', 'ufo', 'brute', 'boss'].every(n => __bb.
 const S = {
   async again() {
     const P = await page('?zone=3&count=3&open=0&auto=worst&sound=0', { hold: 'megabot|brute|boss\\.glb' }), prog = await P.ev('__bb.view.programs()'); await P.wait("(() => { __bb.skip(30); return __bb.state() === 'over'; })()", 60000); await P.wait('__bb.shown()');
-    ok(!(await P.ev(FIVE)), 'the run is over and three models are still on their way'); await P.tap('PLAY AGAIN'); ok(await P.wait("__bb.state() === 'run' && __bb.run().t > 20", 15000), 'PLAY AGAIN: the next run is on at once'); await P.ev('__free()'); ok(await P.wait(FIVE, 30000), '… and they land in it'); ok(await P.ev('__bb.view.programs()') === prog && !P.errs.length, `no new program, no error (${P.errs.slice(0, 2)})`); await P.close();
+    ok(!(await P.ev(FIVE)), 'the run is over and three models are still on their way'); await P.tap('PLAY AGAIN'); ok(await P.wait("__bb.state() === 'run' && __bb.run().t > 20", 15000), 'PLAY AGAIN: the next run is on at once'); await P.ev('__free()');
+    // (P4H: the course is by chance, and a model lands only while its enemy is not on the road (view.js#idle). A run that ended with THE BRUTE in sight keeps him waiting for the next one: so the next one is played)
+    ok(await P.wait(`(() => { if (${FIVE}) return true; if (__bb.state() === 'over' && __bb.shown()) { const e = [...document.querySelectorAll('button')].find(x => x.offsetParent && x.textContent.trim() === 'PLAY AGAIN'); if (e) e.click(); } return false; })()`, 30000), '… and they land in it, or in the next one if this one ends with their enemy on the road'); ok(await P.ev('__bb.view.programs()') === prog && !P.errs.length, `no new program, no error (${P.errs.slice(0, 2)})`); await P.close();
   },
   async lost() {
     const P = await page('?count=120&gun=rifle&seed=look-2&open=0&auto=1&sound=0', { hold: 'megabot|brute|boss\\.glb' }); await P.wait('__bb.run().t > 90 && __bb.arrivals.here("mothership")'); const t = await P.ev('(() => { __bb.drop(); return __bb.run().t; })()'); await P.wait('__bb.gl().down', 5000);

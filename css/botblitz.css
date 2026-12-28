@@ -143,10 +143,10 @@ body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies o
 .bb-rage .bb-rage-g.is-right { left: calc(88px - var(--gx) - var(--gh)); }
 /* (one glint every 1.2 s, P4H; at both its ends it is out, so it never shows past the cut corners) */
 .bb-rage-c { position: absolute; inset: 0; overflow: hidden; }
-.bb-rage-c .bb-rage-n { left: -10px; top: -12px; width: 34px; height: 112px; opacity: 0; }
+.bb-rage-c .bb-rage-n { left: -10px; top: -12px; width: 34px; height: 112px; opacity: 0.0019; }   /* (0.0019, not 0: drawn unseen from the start; its first time cost 50 ms as the gun came, P4H) */
 .bb-rage.is-on:not(.is-dim) .bb-rage-n { animation: bb-rage-n 1.2s linear infinite; }
 @keyframes bb-rage-n { 0%, 32% { opacity: 0; transform: translateX(-14px) rotate(24deg); } 45% { opacity: 0.85; transform: translateX(14px) rotate(24deg); } 65% { opacity: 0.85; transform: translateX(56px) rotate(24deg); } 78%, 100% { opacity: 0; transform: translateX(86px) rotate(24deg); } }
-.bb-rage .bb-rage-x { left: 77px; top: -31px; width: 35px; height: 35px; opacity: 0; }
+.bb-rage .bb-rage-x { left: 77px; top: -31px; width: 35px; height: 35px; opacity: 0.0019; }
 .bb-rage .bb-rage-x.is-b { left: -12px; top: 8px; }
 .bb-rage.is-r .bb-rage-x { left: -24px; }
 .bb-rage.is-r .bb-rage-x.is-b { left: 65px; }

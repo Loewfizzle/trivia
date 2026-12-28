@@ -167,3 +167,10 @@ test('THE CAPTURED ONES of a row that runs past him stay in their pocket (P4H: n
 test('THE PLATE ITSELF IS BIGGER the first times, as long as the big one can not come (a stranger saw it third): bigger, never moved; gone with the entrance, a press, the end', () => {
   const c = read('css/botblitz.css'), r = read('js/games/botblitz/rage.js'); assert.match(r, /waits\(E\.first\(\) && s >= READY\); return; \} waits\(false\)/); assert.match(r, /const away = \(\) => \{ E\.off\(\); show\(\); waits\(false\)/); assert.match(r, /go\(\) \{ E\.press\(\); show\(\); waits\(false\)/); assert.ok(c.indexOf('.bb-rage.is-wait .bb-rage-p') < c.indexOf('.bb-rage.is-down .bb-rage-p'), 'a finger on it still shows'); assert.match(c, /@keyframes bb-rage-wait \{ from \{ transform: scale\(1\.14\); \} to \{ transform: scale\(1\.36\); \} \}/);
 });
+
+test('NO PICTURE OF THE BUTTON IS DRAWN FOR THE FIRST TIME AS IT COMES (P4H: the glint at opacity 0 cost 50 ms right before the slow motion): each lies there unseen from the start', () => {
+  const css = readFileSync(new URL('../css/botblitz.css', import.meta.url), 'utf8');
+  for (const [n, sel] of [['the glint', '.bb-rage-c .bb-rage-n {'], ['the sparkles', '.bb-rage .bb-rage-x {'], ['the light', '.bb-rage .bb-rage-l {'], ['TAP!', '.bb-rage .bb-rage-t {'], ['the big gun', '.bb-rage-f {'], ['the big TAP!', '.bb-rage .bb-rage-u {']]) {
+    const i = css.indexOf(sel); assert.ok(i >= 0, n); assert.match(css.slice(i, css.indexOf('}', i)), /opacity: 0\.0019;/, n);
+  }
+});
