@@ -3332,3 +3332,10 @@ The owner's five calls (docs/games/plan.md "THE SERVER-REVIEW PASS"), the review
   phone size, the sides the same picture blurred. THE QUALITY STEP (3x / 2x). 12 WebPs, 1,551 KB.
 - The proof: the four screens beside their stills (`password-look.mjs --only stills`) + a fresh-eyes reviewer's per-screen answers; 60 fps
   measured (p95 16.7 ms, Layout 0, image decodes 0).
+
+## LAST WEEK'S RACE: WON BY 7 PTS + THE FINAL RACE (Dec 28, 2026 — docs/progression.md "THE FINAL RACE"; RE-PUBLISH: NO)
+- **THE GOLD BOX** (SCORES → THIS WEEK, THE BOARD's RACE tab in the app): WON BY 7 PTS under the points, a thin line, SEE THE FINAL RACE ›.
+- **THE SHEET** (lazy, dark by day too): last week's top 10 + you, the winner WON · 1204 PTS in gold, the others how far behind; a row = that player's page.
+- **THE SERVER:** the list is frozen once at the crowning (`week/{wk}/fin`) and the crown is decided from it; weeks crowned before are frozen at the first look.
+- **GROUP 0 — THE KOI'S DRAWING COST** (THE PASSWORD by day): the fish strips straight onto their canvas (the detour only while one fades), the shadow at half
+  density. Six quiet runs of the day speed route: 8 to 11 late frames of about 1,450 (before: 14 and 16; the line is 14). The look: a mean difference of 0.25 of 255 at most.

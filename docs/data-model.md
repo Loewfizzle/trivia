@@ -577,7 +577,8 @@ Mirrored as `state.gv` (room.js listen). A refused vote = the quiet `late-vote`.
 
 ## week/ + progress/champion — THIS WEEK (Nov 29, server only but `progress/champion/pub`; docs/progression.md "THIS WEEK + THE CHAMPION")
 ```
-week/{wk}: { r: { [pid]: { t (the week's DAILY POINTS), at (when that total was reached) } }, b: { [game]: { [pid]: { s, at, e? } } }, full?: 1 (the backfill built it whole) }
+week/{wk}: { r: { [pid]: { t (the week's DAILY POINTS), at (when that total was reached) } }, b: { [game]: { [pid]: { s, at, e? } } }, full?: 1 (the backfill built it whole),
+            fin?: { at, r: { [pid]: { t, at } } } (THE FINAL RACE: `r` frozen ONCE at the crowning — the crown is decided from it; docs/progression.md) }
             (THE PLAYERS' PASS — THE POINTS BREAKDOWN reads ONE player's stats + their `r/{pid}/t`, never this node whole; it rewrites the copy only when it is BEHIND the stats — docs/progression.md)
 progress/champion: { pid, pub: { id (a BOARD id), week (the week won), pts, at } }   ← pub readable signed in; the whole node the server's
 pstats/{pid}/dp/w/{wk}: { t, g, at, b: { [game]: { s, at, e? } } }                   ← THE TRUTH (the finish's transaction); week/ is its copy

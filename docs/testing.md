@@ -2009,6 +2009,10 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
   each row's week made so its RACE total IS the row's): every slim card list without "FRIEND"; THE PASSWORD's rows "N GUESSES · m:ss" at
   375 / 390 / 430 (`&pwt=1` — the preview's run times, a lockout + a past-an-hour row); every RACE row tapped on THIS WEEK + THE BOARD → the
   sheet's TOTAL = the row; the FIT at 375 / 390 / 402 / 430 / 1440, night + day (the inks ≥ 4.5 : 1 on THE SHEET); /board public: no tap.
+- **THE FINAL RACE** (Dec 28 — docs/progression.md): `/api` = `daily-week.test.mjs` "THE FINAL RACE" (frozen once, two crownings at once, late points, a week
+  crowned before it, DON'T COUNT, hidden faces, your place, ties, 404) · unit = `tests/weekly.test.mjs` (the order freeze → winner, the words, the night inks) · browser
+  = `e2e-this-week.mjs` (`PART=final` = these alone, 42 checks in ≈ 35 s; `PART=rest` = all the others: run the two side by side) and `e2e-week-points.mjs` (THE BOARD). The
+  previews: `&fin=1|tie|two|one|14|out|ahead|first|long`, `&finans=old|down` (daily-preview.html; `&fin=` on board-preview.html?mode=app&g=race).
 - **THE OUTAGE LEFT BEHIND (an ORDER red, this pass's GROUP 0):** `progression.test.mjs` marks Nov 11 2026 an outage and leaves it; the SMOKE FIX
   case in `server.test.mjs` (a run over Nov 8 → Dec 10) read it when progression ran first on the same emulators (33 → 32). That case now clears
   `streak/outage` at its own start. Rule kept: a case that reads a shared node it does not wipe in `before` clears it itself.

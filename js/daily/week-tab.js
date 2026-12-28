@@ -8,8 +8,8 @@
 //   createWeek(env) → { paint(host, t), load(key), refresh(), reset(), seed(kept), drop() }   env = the screen's own pieces (the ink vars, the opener, the result …)
 // THE XP SCREEN + THE RACE (Dec 1 — the owner): THE BOARD's first tab THE RACE is THIS builder too (env.raceOnly: the champion + THE RACE, no
 // daily rows; env.help: the light-blue "?" top-right of THE RACE box → the SAME week-help.js sheet; env.fetch: /board's public answer). The gold
-// THE FINAL RACE (Dec 28): the gold box says the margin (WON BY 7 PTS — the server's `by`) + opens last week's final list (`fin` → week-final.js, lazy).
 // box reads REIGNING CHAMPION · WON <dates> (the box only — the sky show's words stay).
+// THE FINAL RACE (Dec 28): the gold box says the margin (WON BY 7 PTS — the server's `by`) + opens last week's final list (`fin` → week-final.js, lazy).
 import { h, reducedMotion } from '../ui/dom.js';
 import { rankMedal } from '../ui/medal.js';
 import { sfx } from '../audio/sfx.js';

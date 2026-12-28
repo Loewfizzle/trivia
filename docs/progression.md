@@ -1274,6 +1274,27 @@ at a time, all closed on every visit, the cards built only as a row opens.
 > **THE BOARD too (THE CHRISTMAS SIGN pass, Nov 30 — the owner: ONE rule everywhere):** DAILIES · THIS WEEK (ALL DAILIES + each daily's own board; YOUR TABLE's `points` answer) = `weekly.js#raceTotal` (best 5 of 7 from w20261130, `core/overall.js`), its note BEST 5 OF 7 DAYS.
 
 
+## THE FINAL RACE (Dec 28 2026 — the owner; RE-PUBLISH: NO)
+The gold box on THIS WEEK (SCORES) and on THE BOARD's RACE tab in the app says how close it was — **WON BY 7 PTS** · **WON BY 1 PT** · **TIED · GOT THERE
+FIRST** — and carries **SEE THE FINAL RACE ›** → a sheet with last week's list. Nobody's points and no crown changed with it.
+- **THE FROZEN LIST: `week/{wk}/fin` = { at, r: { [pid]: { t, at } } }** — a copy of `week/{wk}/r` written ONCE (`api/_lib/week.js#freezeRace`, a transaction:
+  whoever was first stays), server only (the `week` rule; no new rule), pruned with its week. **WHY FROZEN:** points can still land in a week after its crown
+  (a run started late on Sunday, a held run released days later) and the crown never moves — a live list could show somebody above the champion.
+- **WHAT DECIDES THE CROWN:** `crownWeek` waits as before (a running settle, the first hour), then freezes, then takes the winner FROM what is stored
+  (`winnerOf(wk, now, fin)`) — the champion and the list can't disagree, whichever instance was first. A freeze that fails = no crown now, the next call
+  does both. The owner's DON'T COUNT / UNDO (`recrownFor`) decides afresh from the SAME list; a week neither crowned nor frozen is left to its normal crowning.
+- **A WEEK CROWNED BEFORE THIS** (or a freeze that got lost) is frozen at the first answer that needs it, from `r` as it is then, with the champion's own total
+  = his crown's `pub.pts`. Somebody may then stand above that number: he keeps his place under the champion, the list shows points only, the box no margin.
+- **ONE BUILDER for both answers: `finalOf`** — DON'T COUNT accounts and hidden profiles out, re-ranked, the champion always first; read on every call (only the raw
+  list is kept, 60 s an instance). A DON'T COUNT viewer never sees himself in it. `week`'s `champ` gets `by` (the margin, 0 = a tie; missing = none to
+  say) + `fin: 1` (there is a second player); if it fails the tab still answers, the box as it was. /board without sign-in (`raceView`): unchanged.
+- **`POST /api/daily { action: 'weekFinal', week }`** → { week, rows (the top 10), me? (your row below it, your real place), n, out? (you have no row in that week) } —
+  LAST week only, with a champion on show, else 404. Board ids, never a pid.
+- **THE PHONE:** `js/daily/week-final.js` (LAZY, at the button) — `week-tab.js` lends its own row + dress, so a row looks and acts as in THE RACE (a tap = the
+  player's page, never the points breakdown). WON · 1204 PTS in gold foil, · 7 BEHIND, TIED; YOU WEREN'T IN THIS RACE. THE SHEET is dark by day too: the night
+  inks are set on it (`css/daily.css` `.sh.dy-wf-sheet` = `.bd-race`'s night values — `tests/weekly.test.mjs` compares them). No FRIENDS filter, no older weeks.
+- Tests: docs/testing.md "THE FINAL RACE".
+
 ## THE POINTS BREAKDOWN (THE PLAYERS' PASS — the owner, Dec 15 2026: "players asked"; docs/games/plan.md; the pass: docs/games/passes/players-pass.md)
 **Tap any row in THE RACE** — THIS WEEK (SCORES) and THE BOARD's RACE tab in the app, YOUR row too — → THE SHEET (`ui/sheet.js`) with that player's
 week: THE RACE drops whole DAYS (the best 5 day totals of 7), never single games, so the sheet shows, top to bottom:
