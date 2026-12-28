@@ -1692,7 +1692,7 @@ edge as "lines" — 246.6 before AND after; the median of five moments still did
 `/sideways-play` hands the stage ONLY the keys on ONE list (`play-keys.js` — the page's own copy is gone); a key missing there never
 reaches the stage. Until Dec 17 `district`, `rain`, `thunder`, `from`, `wreck`, `landing`, `whoop`, `sirenfade` + `music` were missing:
 every `/sideways-play?district=…` link started a plain run. The whole list (nothing counts on this page; never the lab's tuning switches):
-- the speed hunt's A/B: `?fps=` · `?road=` · `?skid=` · `?trails=` · `?fx=` · `?fire=` · `?chase=` · `?clouds=` · `?water=` · `?hud=` · `?tier=` · `?dpr=` · `?cardburst=` · `?bridge=`
+- the speed hunt's A/B: `?fps=` · `?road=` · `?skid=` · `?fx=` · `?fire=` · `?chase=` · `?clouds=` · `?water=` · `?hud=` · `?tier=` · `?dpr=` · `?cardburst=` · `?bridge=`
 - the look + the road: `?look=` · `?seed=` · `?traffic=` · `?streak=` · `?from=` (N stages up the road) · `?district=` (clear | fog | snow | storm | tunnel — the run starts inside that zone)
 - by ear: `?gear=` · `?gearvol=` · `?music=` · `?rain=` · `?thunder=` · `?landing=` · `?whoop=` · `?sirenfade=` · `?wreck=` · `?gem=` (v13 — `?gem=b`: the gem's backup chime)
 - THE CARDS PASS: `?whatsnew=1` — WHAT'S NEW as for a device that never saw it (the stage reads it; never a counted run's)
@@ -2740,7 +2740,7 @@ software (≈ 20 fps): it proves the page, the input path and the engine in Java
   the frame before) / BUSY (a 4 ms ping that could not run) / WAIT (the GPU, the compositor) + **THE UPLOAD METER** (`ranges.js` — the
   bytes + calls handed to the GPU a frame: bufferData / bufferSubData / texImage / texSubImage, counted). `?fps=1` = the hitches only.
 - **THE A/B SWITCHES** (each ONE moving system off, named at the head of the line — a screenshot says which were on): `?road=static` (ONE
-  1.5 km window laid once — no road upload in the first ≈ 50 s; past it no road is drawn) · `?skid=0` · `?trails=0` · `?fx=0` (the sprites)
+  1.5 km window laid once — no road upload in the first ≈ 50 s; past it no road is drawn) · `?skid=0` · `?fx=0` (the sprites)
   · `?fire=0` (THE FIRE whole — P3A's old `?fx=0`) · `?chase=0` · `?clouds=0` · `?water=0` · `?hud=0` (no HTML over the canvas in a run —
   FREEFALL FIX D found its iPhone stutter THERE) · `?gear=…`.
 - **WHAT WAS CUT** (measured on the beelink: `tests/integration/sideways-uploads.mjs` — a wrapper on WebGL2's own methods, so it reads ANY

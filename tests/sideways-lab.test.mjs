@@ -545,7 +545,7 @@ test('THE A/B SWITCHES (P4A — THE HITCH HUNT): each turns ONE moving system of
   assert.match(view, /const fx = createFx\(THREE, \{[^}]*parts: partsOn, skid, trails \}\)/);
   // the `?fps=` line names the switches that are on (a screenshot says which were) — and the lab's header + panel name each
   assert.match(lab, /return s\.length \? `AB \$\{s\.join\(' · '\)\} — ` : 'AB all on — ';/);
-  for (const k of ['?fps=1|2', '?road=static', '?skid=0', '?trails=0', '?fx=0 (the sprites)', '?fire=0', '?clouds=0', '?water=0', '?hud=0', '?gear=shift|shift-b|blowoff|none']) assert.ok(head.includes(k), `the lab's header names ${k}`);
+  for (const k of ['?fps=1|2', '?road=static', '?skid=0', '?fx=0 (the sprites)', '?fire=0', '?clouds=0', '?water=0', '?hud=0', '?gear=shift|shift-b|blowoff|none']) assert.ok(head.includes(k), `the lab's header names ${k}`);
   assert.match(head, /link\('fx 0 \(the sprites\)', \{ fx: 0 \}\), link\('fire 0 \(THE FIRE whole\)', \{ fire: 0 \}\)/);
   assert.match(head, /h\('span\.sw-sw-h', 'THE FIRE \(the effects\)'\), link\('on', \{ fire: null \}\), link\('off \(P2C’s picture\)', \{ fire: 0 \}\)/, 'THE FIRE\'s own switch is `?fire=` now');
 });

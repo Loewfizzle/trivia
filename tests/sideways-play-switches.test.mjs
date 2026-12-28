@@ -18,7 +18,7 @@ test('THE LIST: one of each, never a lab tuning switch, the zone + the backup ta
   // (the ones the page dropped until this pass — the brief's list + the others the docs name for the test page)
   for (const k of ['district', 'rain', 'thunder', 'from', 'wreck', 'landing', 'whoop', 'sirenfade', 'music']) assert.ok(PAGE_KEYS.includes(k), `${k} reaches the stage`);
   // (… and what it always handed on)
-  for (const k of ['fps', 'road', 'skid', 'trails', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gear', 'gearvol', 'tier', 'dpr', 'look', 'seed', 'traffic', 'streak', 'cardburst', 'bridge']) assert.ok(PAGE_KEYS.includes(k), k);
+  for (const k of ['fps', 'road', 'skid', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gear', 'gearvol', 'tier', 'dpr', 'look', 'seed', 'traffic', 'streak', 'cardburst', 'bridge']) assert.ok(PAGE_KEYS.includes(k), k);
   // (U2: the old car, the pinned chase, the starry sky — the test page's, never a run that counts)
   for (const k of ['car', 'chaseon', 'sky']) assert.ok(PAGE_KEYS.includes(k), k);
   // (the lab's TUNING never: a test-page run is the table's road)
