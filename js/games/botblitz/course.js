@@ -370,6 +370,7 @@ function lay(k, L, mini, fill = null) {
   const i0 = firstOf(k), R = ['N'], D = ['']; const put = (s, d = []) => { for (let j = 0; j < s.length; j++) { D[R.length] = d[j] || ''; R.push(s[j]); } };
   L.forEach((T, j) => {
     const own = (T === UFOS || (T === GUNS_ && mini)) && R[R.length - 1] !== 'c'; for (let q = fill ? fill[j] : 0; q > 0; q--) put('?'); if (!own && !PAIRS.includes(R[R.length - 1]) && R[R.length - 1] !== '?') put('?');
+    if (T === MANY && R.length === 1) put('?');   // (P4I: never the first thing behind a ship: THE AMBUSH needs the road there, and that ship is where most first guns come)
     const i = i0 + R.length;
     if (T === UFOS) put(`hhh${'v'.repeat(ufoBeats(i))}`, ['U', 'u', 'u', 'v']); else if (T === GUNS_) put(mini ? `m${'b'.repeat(bruteBeats(i))}` : 'obb'); else if (T === SLIDE) put('A'.repeat(avalancheBeats(k))); else if (T === ROW4) put('H'); else if (T === MANY) put(`C${'c'.repeat(HD.beats - 1)}`); else put(`O${'*'.repeat(megaBeats(i))}`);
   });

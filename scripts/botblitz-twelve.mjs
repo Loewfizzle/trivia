@@ -8,7 +8,7 @@ import { autopilot, createPress } from '../js/games/botblitz/bot.js';
 import { RULES, STEEL, SAVE, RG } from '../js/games/botblitz/tuning.js';
 import { packLog, sealOf } from '../js/games/botblitz/runlog.js';
 
-const GOAL = 12.05 * 3600, SEG = 180, WIDE = 14, TRY = 16, seed = process.argv[2] || 'twelve';
+const GOAL = 12.05 * 3600, SEG = 180, WIDE = 14, TRY = 16, seed = process.argv[2] || 'twelve-i';
 let r = 7; const rnd = n => { r = (r * 1103515245 + 12345) & 0x7fffffff; return (r >> 8) % n; };
 /** a copy of a run that shares its log so far (a chain of pieces: a run of 12 minutes has thousands of steps) */
 const copy = n => { const { log, presses } = n.run; n.run.log = []; n.run.presses = []; const run = structuredClone(n.run); n.run.log = log; n.run.presses = presses; return run; };
