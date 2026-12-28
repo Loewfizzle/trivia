@@ -343,7 +343,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   function backfire(k) { if (ON) tailFlash(); EV.bf.k = k; fire(E_BF); }
   /** … the FLASH: a tiny ADDITIVE burst at each tailpipe, BF.flash s — by night a blue-white core in an orange edge, by day warmer + smaller */
   function tailFlash() {
-    const night = nightU.value > 0.5, s = night ? 1 : 0.72, tz = car.tail[0][2] + 0.25;
+    const night = nightU.value > 0.5, s = night ? 1 : 0.72, tz = car.tail[0][2] + PZ + 0.25;
     for (let x = -1; x <= 1; x += 2) {
       blankE(); at(x * PX, PY + 0.34, tz + 0.15);
       E[3] = P[4]; E[5] = P[5]; E[6] = BF.flash; E[7] = 2.4 * s; E[8] = 1; E[9] = night ? 0.5 : 0.62; E[10] = night ? 0.12 : 0.18; E[11] = night ? 1.1 : 0.9; E[12] = C_DOT; E[16] = 0.5; emit();
@@ -351,12 +351,12 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       E[3] = P[4]; E[5] = P[5]; E[6] = BF.flash * 0.8; E[7] = 1.15 * s; E[8] = night ? 0.72 : 1; E[9] = night ? 0.86 : 0.96; E[10] = night ? 1 : 0.78; E[11] = night ? 2.0 : 1.5; E[12] = C_DOT; E[16] = 0.3; emit();
     }
   }
-  let PX = 0.52, PY = 0;   // (the exhausts: how far out · how much over the old car's — U2: at the two round pipes)
+  let PX = 0.52, PY = 0, PZ = 0;   // (the exhausts: how far out · over the old car's · behind it — U2: at the two round pipes, the fire a step behind the tail light)
   /** ONE POP of THE BACKFIRE: a flame puff at each exhaust — layered sprites: a white-hot core, the tongue, a wisp, the speckle,
    *  smoke after a real pop, sparks; THE BIG BANG adds its flash */
   function pop(size) {
     const s = size === POP.small ? 1.05 : size === POP.pop ? 1.45 : size === POP.big ? 2.1 : 3.0, night = nightU.value > 0.5;
-    const tz = car.tail[0][2] + 0.25, bx = P[3] * -1, bz = P[2];              // (backward on the ground)
+    const tz = car.tail[0][2] + PZ + 0.25, bx = P[3] * -1, bz = P[2];              // (backward on the ground)
     const back = Math.atan2(bz * up.z, bx);                                   // (… and on the screen: the tongue's own direction)
     flameColour();
     for (let x = -1; x <= 1; x += 2) {
@@ -426,7 +426,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     on(name, fn) { const c = EVN[name]; if (c == null || typeof fn !== 'function') return () => {}; handlers[c].push(fn); return () => { const i = handlers[c].indexOf(fn); if (i >= 0) handlers[c].splice(i, 1); }; },
     /** the atlas is in (uploaded by the view, behind the opening) */
     atlas(tex) { spriteU.tFx.value = tex; },
-    setCar(c) { car = c; PX = c.pipes ? c.pipes[1][0] : 0.52; PY = c.pipes ? c.pipes[1][1] - 0.34 : 0; },
+    setCar(c) { car = c; PX = c.pipes ? c.pipes[1][0] : 0.52; PY = c.pipes ? c.pipes[1][1] - 0.34 : 0; PZ = c.pipes ? 0.3 : 0; },
     /** a new run: its road; nothing of the last run is left in the air */
     reset(course, adopt = false) {
       C = course; ADOPT[0] = adopt ? 1 : 0;
@@ -817,7 +817,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
    *  while the streak lasts (by day the fire covers: a real fire's orange; by night the warm colour of the pair, + its glow twin) */
   function exhaustFlame(lvl) {
     // (refine 1: P4D's first look was a pair of thin tongues — too small at 390 by day; now bigger + a white-hot core at each pipe)
-    const s = lvl >= 3 ? 2.1 : lvl >= 2 ? 1.85 : 1.6, tz = car.tail[0][2] + 0.25, bx = -P[3], bz = P[2], back = Math.atan2(bz * up.z, bx);
+    const s = lvl >= 3 ? 2.1 : lvl >= 2 ? 1.85 : 1.6, tz = car.tail[0][2] + PZ + 0.25, bx = -P[3], bz = P[2], back = Math.atan2(bz * up.z, bx);
     flameColour();
     for (let x = -1; x <= 1; x += 2) {
       blankE(); at(x * PX, PY + 0.3, tz);
@@ -863,7 +863,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   }
   /** P4D — a level LOST: a cool-down puff of smoke off each exhaust (SNUFFED by a scrape: smaller, quicker — the flame simply goes out) */
   function coolPuff(snuff) {
-    const night = nightU.value > 0.5, tz = car.tail[0][2] + 0.3, bx = -P[3], bz = P[2], g = night ? 0.22 : 0.64, n = snuff ? 2 : 3;
+    const night = nightU.value > 0.5, tz = car.tail[0][2] + PZ + 0.3, bx = -P[3], bz = P[2], g = night ? 0.22 : 0.64, n = snuff ? 2 : 3;
     for (let x = -1; x <= 1; x += 2) for (let k = 0; k < n; k++) {
       blankE(); at(x * PX, PY + 0.4, tz);
       E[3] = P[4] * 0.3 + bx * 1.5 + (rnd() - 0.5); E[4] = 1.3 + rnd(); E[5] = P[5] * 0.3 + bz * 1.5 + (rnd() - 0.5); E[6] = snuff ? 0.45 + rnd() * 0.2 : 0.7 + rnd() * 0.4; E[7] = snuff ? 0.9 + rnd() * 0.4 : 1.2 + rnd() * 0.6;

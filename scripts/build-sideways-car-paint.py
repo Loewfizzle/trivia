@@ -69,7 +69,7 @@ s.poly([(0.55, 1.42), (-0.22, 1.42), (-0.22, 1.9), (0.55, 1.9)], GLASS)         
 s.line([(-0.30, 0.44), (-0.30, 1.6)], W - 1); s.line([(0.72, 0.44), (0.72, 1.6)], W - 1)  # the door
 s.poly([(-0.46, 1.20), (-0.86, 1.20), (-0.80, 0.86), (-0.56, 0.86)], VENT, W - 3)         # the scoop
 for z in (1.30, -1.65): s.disc((z, 0.525), 0.63 * D, INK)                                 # the arches
-s.line([(-2.2, 0.80), (-3, 0.80)], W - 1)
+s.poly([(-2.16, 0.82), (-3, 0.82), (-3, 1.35), (-2.16, 1.35)], INK); s.poly([(-2.24, 0.88), (-3, 0.88), (-3, 1.29), (-2.24, 1.29)], '#FF2A2A')   # the tail light goes round the corner (seen when the car is sideways)
 s.done()
 
 # ---- THE REAR (x across as seen from behind, y up) -> 240 x 435, standing: u = height, v = left .. right
