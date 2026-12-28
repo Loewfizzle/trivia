@@ -60,7 +60,9 @@ export const driftPop = (since, r) => since >= BF.gap && r < 1 / BF.odds;
  *  `half` that half width (m: 0.54 m in all = 7 pt on a 390 pt screen, 13 pt a metre: a hair under the road edge's tube, 0.55) · `grow` widths a second ·
  *  `life` s · `flash` s (a PERFECT: both white) · `ink` the day's cover · `heat` the streak's colour by its level */
 export const RIBBON = Object.freeze({ end: 0.087, full: 0.27, half: 0.27, grow: 8, life: 0.9, flash: 0.15, ink: 0.65, heat: Object.freeze([0x1e1430, 0xff8a1f, 0xffc928, 0xffc928]) });
-/** … its start + its end: over BACKFIRE.slide for BACKFIRE.hold ticks one starts, under `end` it ends; the other way is ANOTHER ribbon; none
+/** THE SMOKE (U3): a few comic puffs — one every `every` s of a slide, `most` alive, `life` s; two flat tones by [night, day]: its light, its shade */
+export const PUFF = Object.freeze({ every: 0.1, most: 6, life: 0.5, light: Object.freeze([0x8e7bb8, 0xfff1dc]), shade: Object.freeze([0x4a3d73, 0xb9a3d6]) });
+/** … a ribbon's start + its end: over BACKFIRE.slide for BACKFIRE.hold ticks one starts, under `end` it ends; the other way is ANOTHER ribbon; none
  *  while `ok` is false (in the air, no run). S = [the side laid now (0 none), the side waiting, since which tick] → the side laid */
 export function ribbonStep(S, slip, tick, ok) {
   const a = slip < 0 ? -slip : slip, side = slip < 0 ? -1 : 1;
@@ -176,9 +178,17 @@ const SPRITE_COL = `float a = max(texture2D(tFx, vUv).r - 0.07, 0.0) * 1.075, k 
   vec3 col = vK.z > 0.5 ? mix(hot, vCol.rgb, smoothstep(0.12, 0.62, k)) : vCol.rgb;`;
 /** the picture: light that may cover (out = its light + (1 − its cover) × what is behind — a premultiplied blend). By DAY fire covers too */
 export const DAY_FX = Object.freeze({ ringCover: 0.25, glow: 0.62 });
-export const SPRITE_F = `uniform sampler2D tFx; uniform float uNight;
+export const SPRITE_F = `uniform sampler2D tFx; uniform float uNight; uniform vec3 uShade;
 varying vec2 vUv; varying vec4 vCol; varying vec3 vK; varying vec3 vQ;
+float puff(vec2 q, float r) { return min(min(length(q) - 0.3 * r, length(q - vec2(0.22, 0.07) * r) - 0.21 * r), min(length(q - vec2(-0.2, 0.1) * r) - 0.23 * r, length(q - vec2(-0.03, -0.2) * r) - 0.22 * r)); }
 void main() {
+  if (vK.z > 1.5) {   // (THE SMOKE's puff: flat tones, a clear edge; it shrinks away. vK.y = which way round it is)
+    vec2 q = vec2(vK.y > 0.5 ? vQ.x : -vQ.x, vQ.y); float px = fwidth(q.x), r = 1.0 - smoothstep(0.55, 1.0, vK.x), a = clamp(0.5 - puff(q, r) / px, 0.0, 1.0);
+    if (a <= 0.0) discard;
+    gl_FragColor = vec4(mix(uShade, vCol.rgb, clamp(0.5 - puff(q + vec2(0.0, 0.13) * r, r * 0.88) / px, 0.0, 1.0)), a);
+    #include <colorspace_fragment>
+    gl_FragColor.rgb *= a; return;
+  }
   ${SPRITE_COL}
   float cover = max(vK.y, vK.z * (1.0 - uNight) * 0.62);
   if (al < 0.003) discard;
@@ -229,7 +239,8 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   geo.setAttribute('aP', new THREE.InterleavedBufferAttribute(ib, 4, 14)); geo.setAttribute('aQ', new THREE.InterleavedBufferAttribute(ib, 4, 18));
   geo.instanceCount = POOL; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e7);
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
-  const spriteU = { tFx: { value: blank }, uT: timeU, uNight: nightU, uUp: { value: up }, uGrid: { value: new THREE.Vector2(FX_COLS, FX_ROWS) } };
+  const spriteU = { tFx: { value: blank }, uT: timeU, uNight: nightU, uUp: { value: up }, uGrid: { value: new THREE.Vector2(FX_COLS, FX_ROWS) }, uShade: { value: null } };
+  const PLIGHT = PUFF.light.map(c => new THREE.Color(c)), PSHADE = PUFF.shade.map(c => new THREE.Color(c)); spriteU.uShade.value = PSHADE[0];
   const blend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
   // (a FLAT sprite — a ring on the deck, the clouds, the water — lies face DOWN as its quad is laid: both sides are drawn)
   const sprites = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: SPRITE_V, fragmentShader: SPRITE_F, uniforms: spriteU, fog: false, side: THREE.DoubleSide, ...blend }));
@@ -256,15 +267,15 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
    *  [14] heat · [15] mode · [16] grow · [17] gravity · [18] aspect · [19] spin · [20] delay (s) */
   const E = new Float32Array(21);
   /** THE RIBBONS: the rule's own numbers · a wheel's last end corners [x, z, x, z] + its last place [x, z] */
-  const RS = new Int32Array(3), RC = new Float64Array(12);
+  const RS = new Int32Array(3), RC = new Float64Array(12), PB = new Float64Array(PUFF.most);
   const RN = new Uint32Array([0x2545f491]);
-  /** [0] the next sprite · [1] the next ribbon piece · [3] sprites born (for the tests) · [4] the pops queued ·
+  /** [0] the next sprite · [1] the next ribbon piece · [2] the next puff · [3] sprites born (for the tests) · [4] the pops queued ·
    *  [5] the hold's first tick · [6] was held · [7] sliding · [8] scraping (0 | ±1) · [9] perfects seen · [10] GEAR UPs seen ·
    *  [11] the run's state seen · [12] the crash's stage (0 none · 1 out · 2 falling · 3 in the clouds · 4 the splash) · [13] the best line
    *  passed · [14] the burst's count · [15] the pops fired · [16] the side the ribbons are laid on · [19] the class of the burst that is popping */
   const I = new Int32Array(29);   // (v12: [28] the wrecks seen)   // (7A: [24] the clean jumps seen · [25] the launch seen: its tick + 1 · 7B: [26] the chases seen · [27] the escapes seen)
   //   // (P4C: [20] the near misses seen · [21] the hit's burst done · P4D: [22] the streak's level seen · [23] the rhythm's pops)
-  /** [0] when the last sprite dies · [1] the hold's peak slide · [2-3] smoke owed a wheel · [4] sparks owed · [5] embers owed ·
+  /** [0] when the last sprite dies · [1] the hold's peak slide · [2] since the last puff (s) · [4] sparks owed · [5] embers owed ·
    *  [6] the run's first frame (the clock) · [8] the best flash began · (the crash's S — where it was going, its spin, its side — is CS) ·
    *  [14] the ribbons' width · [15] their last piece's clock · [17] PERFECT's flash until · [22] the best line's sample ·
    *  [23] the shake asked · [24] where the pods are */
@@ -299,6 +310,14 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     if (F[14] < 0.1) return;
     for (let k = 0; k < 8 && k < I[1]; k++) for (let r = 0, t = ((I[1] - 1 - k) % SKID) * 16; r < 2; r++, t += 8) { rT[t + 1] *= (k + 1) / 8; rT[t + 3] *= (k + 1) / 8; rT[t + 5] *= k / 8; rT[t + 7] *= k / 8; }
     RTR.whole();
+  }
+  /** ONE COMIC PUFF at (x, z), drifting (vx, vz) m/s, `s` × its size (0.85 → 1.4 m: 11 … 18 pt). It lies FLAT, a hand off the deck: a car, a gem
+   *  and the fire are always over it. Never more than PUFF.most at once (PB = their births) */
+  function puff(x, z, vx, vz, s) {
+    const now = timeU.value, i = I[2] % PUFF.most, c = PLIGHT[nightU.value > 0.5 ? 0 : 1];
+    if (now - PB[i] < PUFF.life) return;
+    PB[i] = now; I[2]++;
+    blankE(); E[0] = x; E[1] = 0.12; E[2] = z; E[3] = vx; E[5] = vz; E[6] = PUFF.life; E[7] = s * (1 + rnd() * 0.2); E[8] = c.r; E[9] = c.g; E[10] = c.b; E[12] = C_PUFF; E[13] = rnd(); E[14] = 2; E[15] = 2; E[16] = 0.7; emit();
   }
   /** ONE SPRITE is born from E (the scratch): written into the pool's next place */
   function emit() {
@@ -351,20 +370,15 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       blankE(); at(ex, PY + 0.3, tz);
       E[3] = P[4] * 0.92 + bx * 5; E[4] = 0.5; E[5] = P[5] * 0.92 + bz * 5; E[6] = 0.13 + 0.035 * s; E[7] = (2.0 + rnd() * 0.7) * s; E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 1.25;
       E[12] = size >= POP.big ? C_LONG : C_TONGUE; E[13] = 0.12; E[14] = 1; E[15] = 3; E[16] = 0.5; E[18] = 0.52; E[19] = back; emit();
-      // the wisp: it falls behind, turns, cools
-      blankE(); at(ex, PY + 0.42, tz + 0.5 * s);
-      E[3] = P[4] * 0.5 + bx * 2; E[4] = 1.1; E[5] = P[5] * 0.5 + bz * 2; E[6] = 0.22 + 0.07 * s; E[7] = 1.3 * s; E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 0.95;
-      E[12] = C_WISP; E[13] = 0.1; E[14] = 1; E[16] = 1.3; E[19] = (rnd() - 0.5) * 5; emit();
+      // the wisp: it falls behind, turns, cools (night only: by day it reads as a brown smudge)
+      if (night) {
+        blankE(); at(ex, PY + 0.42, tz + 0.5 * s);
+        E[3] = P[4] * 0.5 + bx * 2; E[4] = 1.1; E[5] = P[5] * 0.5 + bz * 2; E[6] = 0.16 + 0.05 * s; E[7] = 1.3 * s; E[8] = FLAME[0]; E[9] = FLAME[1]; E[10] = FLAME[2]; E[11] = 0.95;
+        E[12] = C_WISP; E[13] = 0.1; E[14] = 1; E[16] = 1.3; E[19] = (rnd() - 0.5) * 5; emit();
+      }
       // the hot speckle
       blankE(); at(ex, PY + 0.34, tz + 0.3);
       E[3] = P[4] * 0.8; E[5] = P[5] * 0.8; E[6] = 0.1 + 0.03 * s; E[7] = 0.85 * s; E[8] = 1; E[9] = 0.8; E[10] = 0.4; E[11] = 1.2; E[12] = C_HOT; E[14] = 1; E[16] = 0.8; E[19] = 3; emit();
-      if (size >= POP.pop) {
-        // smoke: it covers a little, it stays behind
-        blankE(); at(ex, PY + 0.5, tz + 0.7);
-        const g = night ? 0.16 : 0.5;
-        E[3] = P[4] * 0.18 + bx; E[4] = 1.2; E[5] = P[5] * 0.18 + bz; E[6] = 0.5 + 0.12 * s; E[7] = 0.9 * s; E[8] = g + FLAME[0] * 0.1; E[9] = g + FLAME[1] * 0.1; E[10] = g + FLAME[2] * 0.1 + 0.02;
-        E[12] = C_PUFF; E[13] = 0.26; E[16] = 1.6; E[19] = (rnd() - 0.5) * 2; E[20] = 0.04; emit();
-      }
       // sparks
       const ns = size === POP.small ? 1 : size === POP.bang ? 5 : 2 + (size === POP.big ? 1 : 0);
       for (let k = 0; k < ns; k++) {
@@ -414,7 +428,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       C = course; ADOPT[0] = adopt ? 1 : 0;
       for (let i = 0; i < POOL; i++) data[i * STRIDE + 6] = -1e6;
       IBR.whole(); rT.fill(-100); RTR.whole();
-      I.fill(0); F.fill(0); N.fill(0); BFT.fill(0); BFT[0] = -1e9; N[FXN.shown] = 1; F[22] = -1; F[6] = -1;
+      I.fill(0); F.fill(0); N.fill(0); BFT.fill(0); BFT[0] = -1e9; PB.fill(-1e9); N[FXN.shown] = 1; F[22] = -1; F[6] = -1;
       sprites.visible = false; spritesGlow.visible = false;
     },
     adopt() { ADOPT[0] = 1; },
@@ -438,6 +452,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     /** YOUR BEST: the sample the gold line lies on (−1 = none) */
     best(k) { F[22] = k; },
     update(d, roadH, pair) {
+      spriteU.uShade.value = PSHADE[nightU.value > 0.5 ? 0 : 1];
       const now = d[DR.t], dt = d[DR.dt], run = d[DR.run], night = nightU.value > 0.5;
       const ch = Math.cos(d[DR.h]), sh = Math.sin(d[DR.h]), spd = d[DR.spd], slip = d[DR.h] - d[DR.v], tick = d[DR.tick];
       N[FXN.kick] = 0; F[23] = 0;
@@ -594,25 +609,19 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       const sliding = run === 1 && (slip > 0.1 || slip < -0.1);
       if (sliding !== (I[7] === 1)) { I[7] = sliding ? 1 : 0; EV.slide.on = sliding; fire(E_SLIDE); }
       if (ON && car) {
-        const deep = Math.min(1, ((slip < 0 ? -slip : slip) - 0.1) / 0.3);
+        // the smoke: a puff off one rear wheel, then the other — outside the ribbon, left behind
+        if (sliding) F[2] += dt;
+        if (F[2] >= PUFF.every) {
+          F[2] = 0;
+          const w = car.rear[I[2] & 1], o = w[0] < 0 ? -1 : 1, lx = w[0] + o * 0.9, lz = w[1] + 0.9;
+          puff(P[0] + lx * ch - lz * sh, P[1] + lx * sh + lz * ch, P[4] * 0.12 + o * ch * 1.6, P[5] * 0.12 + o * sh * 1.6, 1);
+        }
         // (as wide as the slide is deep; a ribbon grows from nothing — one frame that lays nothing gives it its first place)
         const side = ribbonStep(RS, slip, tick, SKIDS && run === 1 && !(d[DR.ju] >= 0)), going = side !== 0 && side === I[16], q0 = (I[1] % SKID) * 2;
         if (I[16] && !going) point();
         const wide = going ? Math.min((Math.abs(slip) - RIBBON.end) / (RIBBON.full - RIBBON.end), F[14] + dt * RIBBON.grow, 1) : 0;
         for (let r = 0; r < 2; r++) {
           const lx = car.rear[r][0], lz = car.rear[r][1], wx = P[0] + lx * ch - lz * sh, wz = P[1] + lx * sh + lz * ch;
-          if (sliding) {
-            // the smoke: soft, billowing, short-lived — lit by its side's neon by night
-            F[2 + r] += dt * (14 + 16 * deep);
-            while (F[2 + r] >= 1) {
-              F[2 + r] -= 1;
-              //  burn it SOOTY — the levels read apart by day)
-              const nc = r === 0 ? neon.a : neon.b, soot = !night && I[22] >= 2, g = night ? 0.2 : soot ? DAY_FX.soot : DAY_FX.smokeG, k = night ? 0.3 : soot ? 0.06 : DAY_FX.smokeK;
-              blankE(); E[0] = wx + (rnd() - 0.5) * 0.5; E[1] = 0.25; E[2] = wz + (rnd() - 0.5) * 0.5;
-              E[3] = P[4] * 0.14 + (rnd() - 0.5) * 2.4; E[4] = 0.9 + rnd() * 0.9; E[5] = P[5] * 0.14 + (rnd() - 0.5) * 2.4; E[6] = 0.6 + rnd() * 0.35; E[7] = 1.1 + rnd() * 0.5;
-              E[8] = g + nc.r * k; E[9] = g + nc.g * k; E[10] = g + nc.b * k; E[11] = night ? 0.1 : 0; E[12] = rnd() < 0.5 ? C_SMOKE : C_PUFF; E[13] = (night ? 0.16 : 0.13) + 0.1 * deep; E[16] = 1.5; E[19] = (rnd() - 0.5) * 2.4; emit();
-            }
-          }
           if (side && dt > 0) {
             // a piece a frame: it starts with the last piece's own end corners (no step between two)
             const c = r * 6, q = q0 + r, o = q * 12, t = q * 8, dx = wx - RC[c + 4], dz = wz - RC[c + 5], k = going ? RIBBON.half * STRIP / (Math.hypot(dx, dz) || 1) : 0;
@@ -788,12 +797,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     if (lvl >= 3) { ring(P[0], 0.06, P[1], 2, 18, 0.6, GOLD, 0.8, 0.06); ring(P[0], 0.06, P[1], 2, 10, 0.4, WHITE, 0.6, 0.12); }
   }
   function coolPuff(snuff) {
-    const night = nightU.value > 0.5, tz = car.tail[0][2] + PZ + 0.3, bx = -P[3], bz = P[2], g = night ? 0.22 : 0.64, n = snuff ? 2 : 3;
-    for (let x = -1; x <= 1; x += 2) for (let k = 0; k < n; k++) {
-      blankE(); at(x * PX, PY + 0.4, tz);
-      E[3] = P[4] * 0.3 + bx * 1.5 + (rnd() - 0.5); E[4] = 1.3 + rnd(); E[5] = P[5] * 0.3 + bz * 1.5 + (rnd() - 0.5); E[6] = snuff ? 0.45 + rnd() * 0.2 : 0.7 + rnd() * 0.4; E[7] = snuff ? 0.9 + rnd() * 0.4 : 1.2 + rnd() * 0.6;
-      E[8] = g; E[9] = g; E[10] = g + 0.03; E[11] = night ? 0.05 : 0; E[12] = k % 2 ? C_SMOKE : C_PUFF; E[13] = snuff ? 0.4 : 0.3; E[16] = 1.4; E[19] = (rnd() - 0.5) * 2; E[20] = k * 0.04; emit();
-    }
+    for (let x = -1; x <= 1; x += 2) { at(x * PX, 0, car.tail[0][2] + PZ + 0.8); puff(E[0], E[2], P[4] * 0.3, P[5] * 0.3, snuff ? 0.8 : 1); }
   }
   function nearSparks(x, z, ch, sh, side, spd) {
     const rx = ch * side, rz = sh * side, fx2 = sh, fz2 = -ch;
@@ -824,10 +828,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     const g = night ? 0.2 : 0.62;
     TMP.r = night ? neon.a.r : g; TMP.g = night ? neon.a.g : g; TMP.b = night ? neon.a.b : g - 0.04;
     ring(P[0], 0.07, P[1], 1.6, 7.5, 0.45, TMP, night ? 0.9 : 0.55, 0);
-    for (let k = 0; k < 5; k++) {
-      blankE(); E[0] = P[0] + (rnd() - 0.5) * 3; E[1] = 0.4 + rnd() * 0.5; E[2] = P[1] + (rnd() - 0.5) * 4; E[3] = (rnd() - 0.5) * 4 + P[4] * 0.2; E[4] = 1 + rnd() * 1.5; E[5] = (rnd() - 0.5) * 4 + P[5] * 0.2;
-      E[6] = 0.7 + rnd() * 0.4; E[7] = 2.2 + rnd() * 1.2; E[8] = g; E[9] = g; E[10] = g + 0.03; E[12] = k % 2 ? C_SMOKE : C_PUFF; E[13] = 0.35; E[16] = 1.4; E[19] = rnd() - 0.5; E[20] = 0.02; emit();
-    }
+    for (let x = -1; x <= 1; x += 2) for (let z = -1; z <= 1; z += 2) { at(x * 1.5, 0, 1.2 + z * 1.4); puff(E[0], E[2], P[4] * 0.2 + x * P[2] * 3, P[5] * 0.2 + x * P[3] * 3, 1); }
   }
   function gapDust() {
     const night = nightU.value > 0.5, g = night ? 0.18 : 0.6;

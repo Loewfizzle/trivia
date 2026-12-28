@@ -1623,7 +1623,7 @@ if (want('fx')) {
     ok(r.born > 600 && r.aliveMost > 40 && r.aliveMost <= 512 && r.aliveSlide / Math.max(1, r.slideFrames) > 8 && r.skids > 200,
       `FX (${l}): ${r.born} sprites born in the run from ONE pool of 512 (${r.aliveMost} alive at the most), tyre smoke in every slide, ${r.skids} pieces of the drift ribbons laid`);
     // (by day the glow's pass is not drawn: nothing rides)
-    if (l === 'night') ok(r.twins >= 9 && r.twinsOff === 0, `FX (night): every twin in the glow's pass rides its original (${r.twins} of them — the sprites' + the ribbons' too: 0 off)`);
+    if (l === 'night') ok(r.twins >= 9 && r.twinsOff === 0, `FX (night): every twin in the glow's pass rides its original (${r.twins} of them — the sprites' too: 0 off)`);
     ok(r.i1.programs === b0.i.programs && r.i1.textures === b0.i.textures && r.reqs === b0.reqs && r.stut.why.shader === 0 && r.stut.why.pic === 0,
       `FX (${l}): the whole run — the backfires, the GEAR UP, the crash — compiles NOTHING and loads NOTHING (${b0.i.programs} → ${r.i1.programs} programs, ${b0.i.textures} → ${r.i1.textures} textures, ${b0.reqs} → ${r.reqs} files)`);
     noErrors(t, `FX ${l}`);
