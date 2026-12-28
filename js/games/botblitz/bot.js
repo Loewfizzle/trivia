@@ -2,11 +2,12 @@
 // still land), faces the gate it means to take, shoots what is ahead, goes round what it can't shoot, steps out of a locked ring + a locked lane, shoots the UFO down while it can, picks up strays.
 // PURE: a run → where the centre should be (FP).
 import { hashString } from '../../core/rng.js';
-import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive, doorUp, aimOf, saveState, hitOn, canPress, isTarget } from './engine.js';
+import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive, doorUp, aimOf, saveState, hitOn, canPress, isTarget, aimAt } from './engine.js';
+import { frontOf } from './stream.js';
 import { wallSpot } from './army.js';
 import { TOLD, rowLeft, rowY, freedBy, hordeAim } from './horde.js';
 import { CLAWS, isOpen } from './fight.js';
-import { ADD, GUN, LIT, ROCK_LANES, WALL, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, RANGE, UF, BR, SHIELD, ROCKETS, ARC, MEGA, HD, LEAD, LASER, LZ, BS, BOSS, RIFLE, worthAt, chipAt } from './tuning.js';
+import { ADD, GUN, LIT, ROCK_LANES, WALL, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, RANGE, UF, BR, SHIELD, ROCKETS, ARC, MEGA, HD, SM, LEAD, LASER, LZ, BS, BOSS, RIFLE, worthAt, chipAt } from './tuning.js';
 
 /** the hits a second the army makes now, all columns */
 export const firepower = run => rateNow(run) / 60 + (run.sp === ROCKETS ? 30 : 0) + (run.sp === ARC ? 60 : 0);
@@ -14,7 +15,7 @@ export const firepower = run => rateNow(run) / 60 + (run.sp === ROCKETS ? 30 : 0
 export function worth(run, row, g, fire = true) {
   if (g.op === GUN) return g.n === RIFLE ? run.count * 2 + 6 : run.count + Math.max(10, run.count * (run.mini > 200 ? 0.08 : run.things.some(T => T.k === BRUTE && T.y > row.y) ? 0.42 : 0.24));   // (P3D: with a brute in sight up the road the minigun is worth more)
   if (!fire || !isLive(g.op)) return applyGate(run.count, g.op, g.n);
-  const v0 = speedAt(run.y), left = Math.max(0, Math.min(LIT, row.y - run.y) / v0 / 60 - 0.25), h = (run.rt > 60 && aimOf(run) ? 0 : rateNow(run)) / 60 * left * worthAt(row.i) * (run.count > 200 && !isMega(run) ? 0.72 : 1), v = run.count + (g.op === ADD ? g.n : -g.n) + h;
+  const v0 = speedAt(run.y), left = Math.max(0, Math.min(LIT, row.y - run.y) / v0 / 60 - 0.25), h = (run.rt > 60 && aimAt(run) ? 0 : rateNow(run)) / 60 * left * worthAt(row.i) * (run.count > 200 && !isMega(run) ? 0.72 : 1), v = run.count + (g.op === ADD ? g.n : -g.n) + h;
   return v < 1 ? 0 : v;
 }
 /** the better side of the pair ahead: −1 left · 1 right (a tie: the left). `rule` — 'live' the + / − side whatever it says · 'lock' the × ÷ (or gun) side · a number 0 – 1 =
@@ -108,6 +109,11 @@ export function wants(run, rule = 1, who = '', blind = null) {
       }
       else if (T.k === POD) { if (f > (mega ? 1e9 : 0) && f < 17000) s += on > 0 ? (T.v === MEGA ? 1.8 : T.v === SHIELD ? (run.bd ? (run.cr ? 6 : 2) * on / (2 * T.w) : 1.1) : 2) : 0; }   // (THE BOSS's SHIELD: he aims at it, most of all when his armour is cracked)
       else if (T.k === STRAY && f > -500 && f < 9000) s += on > 0 ? Math.min(1.2, 12 * T.v / Math.max(10, n)) : 0;
+    }
+    // THE STREAM (P4I): faced while it comes (the shots go on through it), out of its way as what is left arrives
+    if (!mega) for (const g of run.sg) {
+      const y = frontOf(g), f = y === null ? 1e9 : y - run.y; if (f > 19000 || f < -1500 || (blind && blind({ k: ROGUES, id: `s${g.id}` }))) continue; const on = shared(a, b, g.x - g.w, g.x + g.w), hits = fire * Math.max(0, Math.min(f / (SPEED + SM.v) / 60, 2)) * on / wide, part = Math.max(0, g.hp - hits) / g.m;
+      if (f > 1500) s += (part > 0 ? 0.35 : 0.7) * on / (2 * g.w); if (!shield && on > SM.graze) s -= Math.max(SM.pct / 100, 1 / Math.max(3, n)) * 9 * part * on / (2 * g.w) * (f < 7000 ? 1.5 : 0.8);
     }
     if (s > top) { top = s; best = x; }
   }

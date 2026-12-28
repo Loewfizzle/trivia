@@ -1,7 +1,7 @@
 // BOT BLITZ — EVERY NUMBER OF THE RULES (docs/botblitz.md "THE RULES" · "THE GUNS" · "THE ENEMIES"): integers only, FP = 1000 to the unit. Nothing here knows
 // a frame, a clock or a screen; the view's own numbers live with the view.
 /** the version of these rules: in every run + its hash (a run is only ever replayed by its own) */
-export const RULES = 16;
+export const RULES = 17;
 export const TICK_HZ = 60;
 export const TICK_MS = 1000 / TICK_HZ;
 /** positions: 1000 = one unit */
@@ -60,6 +60,8 @@ export const BLOB = 1, UFO = 2, BRUTE = 3, ROGUES = 4, ROCK = 5, POD = 6, STRAY 
 export const BOSS = 10;
 /** … nor is THE HORDE (P4G: `run.hd`): what RAMPAGE aims at while it is there */
 export const HORDE = 11;
+/** … nor THE STREAM (P4I: `run.sg`) */
+export const STREAM = 12;
 /** what ended a run besides a gate's kind (1 – 4): BY + the thing's kind */
 export const BY = 10;
 /** THE ENEMIES: the internal working names; `name` stays EMPTY until the owner names them — nothing may print an id */
@@ -101,6 +103,11 @@ export const RO = Object.freeze({ at: 34000, v: 31, was: 62, home: 20, pct: 67, 
  *  reaches him `lead` after it, one more every `step`; the rows come at him `v` a tick · THE SUM: the thin half holds what he can shoot in that time + `thin` % of his army, the thick one `more` % of his army more (at least `least`); behind it are captured bots, `held` % of that difference (few | many) ·
  *  a hit takes 1 robot, under RAMPAGE `rage` · `gap` = the empty strip between the halves (half) */
 export const HD = Object.freeze({ beats: 3, call: 45, tell: 10, lead: 170, rows: 8, step: 40, v: 31, thin: 25, more: 25, least: 4, held: Object.freeze([50, 150]), most: 40, rage: 6, gap: 250 });
+/** THE STREAM (P4I, the owner: something to shoot; stream.js): small pink robots in loose groups. From beat `from` (0:12) on; they run `v` a tick, their rows stand `gap` apart, a group is half `wide` wide by how many stand in a row (3, 4, 5), its middle at `side` or in the middle of the road · it meets him `meet` before its pair's line; a second one, `twice` % of the time
+ *  by the beat, before it (`early`) · `secs` = its health: so many hundredths of a second of the expected army's fire, as much of it as can land on it, by the beat · it costs `pct` % of his real army at most, at least one bot, never the leader; a row is `d` deep (half), an overlap under `graze` is free · shot down whole it frees `free` % of the expected army (`least` to `most` bots) ·
+ *  WHILE A RAMPAGE RUNS one more every `every` ticks, no bots in it: it runs in for `rush` ticks before it can be hit, stands `near` ahead or a little further, holds `last` ticks of all his fire; a hit takes `rage` */
+export const SM = Object.freeze({ from: 4, v: 31, gap: 780, wide: Object.freeze([850, 1080, 1300]), side: 2850, meet: 4300, early: 12300, twice: Object.freeze([[8, 0], [22, 35], [40, 60], [60, 90]].map(Object.freeze)), secs: Object.freeze([[4, 60], [11, 100], [46, 100], [70, 130]].map(Object.freeze)),
+  d: 300, pct: 5, graze: 300, free: 2, least: 2, most: 5, every: 34, rush: 16, near: 11500, last: 30, rage: 3 });
 /** THE FIRST RED GATES (P4H, the owner: a beginner who guesses must not lose everything): in the beats `from` … `to` (0:25 to 0:42) a − takes at most so many per cent of his REAL army, set as the pair before is passed */
 export const FIRST_RED = Object.freeze({ from: 8, to: 14, most: 75 });
 /** a blob clump's half depth · a contact trades at least one body a tick, a clump within ~TRADE ticks */
