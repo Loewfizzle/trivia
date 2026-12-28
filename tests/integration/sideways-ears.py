@@ -154,7 +154,7 @@ for n in talks:
     if n.endswith('-off'): continue
     t, g = song(R); at = lambda u, v: g[(t >= u) & (t < v)]
     for p in L:
-        s0 = p['when']; e0 = s0 + secs(p['id']); low, was = med(at(s0 + 0.35, e0 - 0.05)), med(at(s0 - 0.35, s0 - 0.05)); later = [q['when'] for q in R.played if q['id'] in ('gear-up', 'barrier-hit') and s0 - 2.5 < q['when'] < e0 + 1.2]
+        s0 = p['when']; e0 = s0 + secs(p['id']); low, was = med(at(s0 + 0.35, e0 - 0.05)), med(at(s0 - 0.35, s0 - 0.05)); later = [q['when'] for q in R.played if (q['id'] in ('gear-up', 'barrier-hit') and s0 - 2.5 < q['when'] < e0 + 1.2) or (q['id'].startswith('say-') and s0 < q['when'] < e0 + 2)]   # (another duck, or the next line right behind: its way back is not this one's)
         after = med(at(e0 + 1.5, e0 + 2.0)); q = at(e0 - 0.05, e0 + 2); tt = np.arange(len(q)) * 0.01 - 0.05; up = tt[np.argmax(q > low + 0.9 * (after - low))] if after > low else float('nan')
         info(f'  {p["id"]}: the music {was:.2f} → {low:.2f} under it → {after:.2f}; back (90 %) {up:.2f} s after its last word{"  (another duck near: " + str(len(later)) + ")" if later else ""}')
         say(0.24 <= low <= 0.42, f'{n}: under {p["id"]} the music is at {low:.2f} (about a third)', 'sounds.js#DUCK.say')
