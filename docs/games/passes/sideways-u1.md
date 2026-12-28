@@ -41,7 +41,13 @@ corners, decent 28 → 32. The two gems closest to each other on 400 roads: 154.
 - The lab's jump + chase checks still asked for rule sets v11 / v12.
 
 ## THE TESTS
-@@TESTS@@
+- /api on the emulators: `daily-sideways.test.mjs` 11 / 11 (one new: the day v15 begins) · `server.test.mjs` SIDEWAYS 4 / 4 (a v15 run ranks on the same board).
+- Browser: `e2e-sideways.mjs` 34 / 34 · `e2e-sideways-daily.mjs` all OK · `e2e-sideways-match.mjs` 138 / 138 (part D, two tabs: 11; the code before fails 2 of them) ·
+  `sideways-weather.mjs` 243 / 243 at 390 · `sideways-cards.mjs` (every group) · `sideways-v13.mjs` 132 / 132 · `sideways-lab.mjs` jumps 33, chase 32.
+- THE SPEED (390 × 844 at 3x, 4× CPU, NUCLEAR + a chase on): 59.9 fps in all ten cells (five zones, night + day), 0 of 8,002 frames over 20 ms; every GEAR UP into a
+  zone: the longest frame 17.0 ms, none over 20. `sideways-lab.mjs --only=speed` 20 / 20.
+- Three old checks were red and are fixed at the cause: "nine playable games" (now counted from the list) · BIG GEAR's road (the test ghost steers for one more gem
+  under v15 and crashed first: the road is picked by the engine now) · the lab's rule-set numbers.
 
 ## THE PUSH
 @@PUSH@@

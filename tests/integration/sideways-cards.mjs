@@ -17,6 +17,9 @@
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { takeRunLock } from './kit/run-lock.mjs';
+import { createRun, resetRun, tick } from '../../js/games/sideways/engine.js';
+import { TUNE } from '../../js/games/sideways/tuning.js';
+import { createBot } from '../../js/games/sideways/bot.js';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -54,9 +57,21 @@ const listen = t => t.p.evaluate(() => {
   s.fx.on('pop', p => { B.pops0++; if (p.hush) B.hushed++; });
 });
 
+// (U1: THE ROAD IS PICKED, never pinned — a new rule set steers the test ghost another way (v15: one more gem, out before the GEAR UP on road 3): the first
+//  road where the lab's own ghost is past BIG GEAR and 40 s on)
+const bfSeed = () => {
+  for (let seed = 1; seed < 60; seed++) {
+    const R = createRun(), g = createBot('great', seed, { lite: true }); resetRun(R, seed, { ...TUNE, from: 10 });
+    let at = -1;
+    while (R.car.st === 0 && (at < 0 || R.car.t < at + 2400)) { tick(R, g.held(R)); if (at < 0 && R.car.stage >= 1) at = R.car.t; }
+    if (at >= 0 && R.car.st === 0) return seed;
+  }
+  throw new Error('no road for BIG GEAR in 60 seeds');
+};
 if (want('bf')) {
+  const SEED = bfSeed();
   for (const [w, h] of [SIZES[0], SIZES[SIZES.length - 1]]) for (const look of ['night', 'day']) {
-    const tag = `BF ${w} ${look}`, t = await open(`sideways-lab?seed=3&bot=great&from=10&look=${look}`, { w, h, dpr: w > 700 ? 1 : 2 });
+    const tag = `BF ${w} ${look}`, t = await open(`sideways-lab?seed=${SEED}&bot=great&from=10&look=${look}`, { w, h, dpr: w > 700 ? 1 : 2 });
     ok(await waitFor(t.p, READY), `${tag}: the lab is up`);
     await listen(t); await t.p.evaluate(() => window.__sw.start());
     // BIG GEAR — the GEAR UP into stage 12 (the run starts on road stage 10 = shown 11): the double pop, shot AT its flash
@@ -90,7 +105,7 @@ if (want('gate')) {
   const unlock = await takeRunLock({ label: 'sideways-cards gate' });
   try {
     for (const rate of [1, 4]) for (const look of ['night', 'day']) {
-      const tag = `GATE ${look} ${rate}× CPU`, t = await open(`sideways-lab?${process.env.GATE_Q || 'seed=3&bot=great&from=10'}&tier=1&look=${look}`, { dpr: 3 });   // (GATE_Q — THE SCORE OUT OF THE WAY: the densest road, from=17's BIG GEAR into stage 18)
+      const tag = `GATE ${look} ${rate}× CPU`, t = await open(`sideways-lab?${process.env.GATE_Q || `seed=${bfSeed()}&bot=great&from=10`}&tier=1&look=${look}`, { dpr: 3 });   // (GATE_Q — THE SCORE OUT OF THE WAY: the densest road, from=17's BIG GEAR into stage 18)
       if (!(await waitFor(t.p, READY))) { ok(false, `${tag}: the lab is up`); await t.close(); continue; }
       await listen(t); await t.p.evaluate(() => window.__sw.start());
       await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 60", 30000);
