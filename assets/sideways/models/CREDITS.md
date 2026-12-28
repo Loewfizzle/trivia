@@ -12,3 +12,9 @@ scaled, its `Paint` material is recoloured, and its lamps glow by night (js/game
 `lamp.glb` (Kenney "City Kit (Roads)" light-curved) · `sign.glb` (Kenney "City Kit (Roads)" sign-highway-wide): **Kenney (www.kenney.nl), CC0** —
 https://kenney.nl/assets/city-kit-roads. CC0 1.0: no credit is required; a courtesy line. The files are the owner's delivery byte for
 byte (`Downloads\grok\sideways\models\`); the chevrons on the sign's face are drawn by the game.
+
+## The new car + the police car (SIDEWAYS U2)
+
+`car-e.glb` · `cop.glb`: made with Meshy from pictures made with Grok, for this game. The textures were thrown away and painted again in
+code (`scripts/build-sideways-car.mjs`, `scripts/build-sideways-cop.mjs`). The new car's POP-UP HEADLIGHTS are cut from `car.glb` above:
+"80s Car" by Nick Ladd, CC BY 3.0 — recoloured, scaled, moved. `car.glb` itself now loads only on `/sideways-play?car=old`.

@@ -13,8 +13,10 @@ export const PAGE_KEYS = Object.freeze([
   'rain', 'thunder', 'landing', 'whoop', 'sirenfade', 'wreck',
   // v13 — the gem's backup chime · THE CARDS PASS — WHAT'S NEW as for a device that never saw it
   'gem', 'whatsnew',
+  // U2 — the old car beside the new one · a cop chase pinned on · ONE STARRY NIGHT
+  'car', 'chaseon', 'sky',
 ]);
 /** … the keys the PAGE itself reads (never the stage's): THE BOT ROOM + its local test hooks · `debug` (dropped from the address) */
 export const PAGE_OWN = Object.freeze(['mode', 'rivals', 'spectate', 'bot', 'mseed', 'debug']);
 /** the LAB's own switches (its tuning + its test eyes) — never handed on by the test page */
-export const LAB_ONLY = Object.freeze(['turn', 'grip', 'assist', 'speed', 'lead', 'line', 'anchor', 'bot', 'paint', 'stage', 'live', 'soft', 'gpu', 'crash', 'chaseon', 'cam', 'neon', 'aa', 'glow', 'world', 'car']);
+export const LAB_ONLY = Object.freeze(['turn', 'grip', 'assist', 'speed', 'lead', 'line', 'anchor', 'bot', 'paint', 'stage', 'live', 'soft', 'gpu', 'crash', 'cam', 'neon', 'aa', 'glow', 'world']);

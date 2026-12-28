@@ -1,6 +1,6 @@
 // SIDEWAYS — GOLD GEMS ON SCREEN (v13; U1 — THE LEMON GEM: docs/sideways.md "v15 — FAIR GEMS"). LOOK ONLY: the course lays the gems (course.js),
-// the engine grabs them (engine.js#gemStep); this draws each where the rules have it, THE SIZE IT COUNTS: never wider than GEM.touchCm. A cut gem in
-// three flat golds with a dark outline (its own mesh — no draw call more), a soft lemon halo, ONE white four-point flash a second. THE GRAB: gone
+// the engine grabs them (engine.js#gemStep); this draws each where the rules have it, THE SIZE IT COUNTS: never wider than GEM.touchCm. U2 — THE 3D GEM:
+// six big sides in four flat golds, a dark outline (its own mesh — no draw call more), a soft lemon halo, a shine that sweeps over it. THE GRAB: gone
 // on that very tick — `onGrab` (fx.gem's burst + the chime) + a "+1" from the spot. Nothing allocated in a frame.
 import { FP, DS, RING, A16, GEMS, GEM } from './tuning.js';
 
@@ -9,52 +9,56 @@ const MAX = 4, MASK = RING - 1, RAD_A = Math.PI * 2 / A16, TAU = Math.PI * 2;
  *  pool's size, the window drawn (behind · ahead of your car), THE GRAB's "+1" (its life, its rise, its size) */
 /** (`tilt` — its axis tipped up the screen, square to the camera's look — the camera never turns: the gem shows its PROFILE, crown + point, as it spins)
  *  (THE GRAB's "+1" rides with YOUR car — `plusUp` m over it, `plusAhead` m up the road — so it stays on the picture as you drive on) */
-export const GEM_LOOK = Object.freeze({ r: GEM.touchCm / 100, top: 0.62, bottom: 1.6, y: 1.4, bob: 0.1, spin: 2.4, halo: 7, pool: 5.4, back: 30, ahead: 210, plus: 1.05, rise: 3, plusW: 6.5, plusUp: 3.4, plusAhead: 4, tilt: -0.95 });
+export const GEM_LOOK = Object.freeze({ r: GEM.touchCm / 100, z: 0.68, rt: 0.6, top: 0.78, bottom: 1.75, y: 1.4, bob: 0.1, spin: TAU / 2.4, halo: 7, pool: 5.4, back: 30, ahead: 210, plus: 1.05, rise: 3, plusW: 6.5, plusUp: 3.4, plusAhead: 4, tilt: -0.8 });
 
-function gemGeometry(THREE) {
-  const n = 8, rt = GEM_LOOK.r * 0.56, rg = GEM_LOOK.r, ht = GEM_LOOK.top, hp = -GEM_LOOK.bottom, P = [], F = [], H = [];
-  const T = i => [Math.cos(i / n * TAU) * rt, ht, Math.sin(i / n * TAU) * rt];
-  const G = k => [Math.cos(k / (2 * n) * TAU) * rg, 0, Math.sin(k / (2 * n) * TAU) * rg];
-  let f = 0;
-  const tri = (a, b, c) => {
-    // (every facet faces OUT: its normal away from the gem's middle — flat shading gives each its own light)
-    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0];
-    const cx = (a[0] + b[0] + c[0]) / 3, cy = (a[1] + b[1] + c[1]) / 3, cz = (a[2] + b[2] + c[2]) / 3;
-    const out = nx * cx + ny * cy + nz * cz > 0;
-    P.push(...a, ...(out ? b : c), ...(out ? c : b)); F.push(f, f, f); f++;
-    H.push(...a, ...(out ? c : b), ...(out ? b : c));   // (THE OUTLINE: the same facet turned inside out, drawn full size behind the gem)
+/** U2 — THE CUT: six big sides, a flat top, a crown, a deep point; longer one way than the other, so it is SEEN to turn. Its longest corner = GEM.touchCm.
+ *  `aB` the distance to a side's own edges (never a triangle's diagonal) · `aF` 0 | 1 the side's step (every second one darker) · 2 the flat top · −1 the hull */
+export function gemGeometry(THREE) {
+  const n = 6, L = GEM_LOOK, R = L.r / Math.hypot(Math.cos(TAU / 12), Math.sin(TAU / 12) * L.z), P = [], F = [], B = [], H = [];
+  const at = (k, y, i) => { const a = (i + 0.5) / n * TAU; return [Math.cos(a) * R * k, y, Math.sin(a) * R * k * L.z]; };
+  // (e: which corners' opposite edges are real)
+  const tri = (a, b, c, e, f) => {
+    const u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]), nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    if (nn[0] * (a[0] + b[0] + c[0]) + nn[1] * (a[1] + b[1] + c[1]) + nn[2] * (a[2] + b[2] + c[2]) < 0) { [b, c] = [c, b]; e = [e[0], e[2], e[1]]; }
+    P.push(...a, ...b, ...c); H.push(...a, ...c, ...b); F.push(f, f, f);
+    for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) B.push((k === j ? 1 : 0) + (e[j] ? 0 : 9));
   };
   for (let i = 0; i < n; i++) {
-    tri([0, ht, 0], T(i), T(i + 1));                         // the table
-    tri(T(i), G(2 * i), G(2 * i + 1)); tri(T(i), G(2 * i + 1), T(i + 1)); tri(T(i + 1), G(2 * i + 1), G(2 * i + 2));   // the crown
+    const a = at(L.rt, L.top, i), b = at(L.rt, L.top, i + 1), c = at(1, 0, i), d = at(1, 0, i + 1);
+    tri([0, L.top, 0], a, b, [1, 0, 0], 2);
+    tri(a, c, d, [1, 0, 1], i & 1); tri(a, d, b, [1, 1, 0], i & 1);
+    tri(c, d, [0, -L.bottom, 0], [1, 1, 1], 1 - (i & 1));
   }
-  for (let k = 0; k < 2 * n; k++) tri(G(k), G(k + 1), [0, hp, 0]);   // the pavilion, down to its point
-  P.push(...H); for (let i = H.length / 3; i > 0; i--) F.push(-1);
+  P.push(...H); for (let i = H.length / 3; i > 0; i--) { F.push(-1); B.push(9, 9, 9); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('aB', new THREE.Float32BufferAttribute(B, 3));
   g.setAttribute('aF', new THREE.Float32BufferAttribute(F, 1));
   g.computeVertexNormals();
   return g;
 }
 
+/** THE LIGHT: one, fixed, upper left (it never turns with the gem) · the steps: an even side is amber | gold | pale, an odd one a step darker (shade | amber):
+ *  two neighbours never share a tone, at most two sides are pale, an amber one shows at every angle (tests/sideways-gem.test.mjs counts them) */
+export const GEM_LIGHT = Object.freeze({ dir: Object.freeze([-0.627, 0.477, 0.615]), lo: -0.45, lo2: 0.49, hi: 0.685 });
+/** a side's tone (0 #993C00 · 1 #E68000 · 2 #FFCC17 · 3 #FFE98A) — `k` = its normal · the light, `point` = it runs to the point (GEM_V says the same) */
+export const toneOf = (f, k, point) => (f > 1.5 ? 3 : f > 0.5 ? (k < GEM_LIGHT.lo2 ? 0 : 1) : k < GEM_LIGHT.lo ? 1 : point && k > GEM_LIGHT.hi ? 3 : 2);
+const gl = x => x.toFixed(3);
 // (THE OUTLINE — `aF` −1: its hull keeps the circle's full size; the gem inside it is drawn 2 pt smaller, at any distance)
-const GEM_V = `attribute float aF; varying vec3 vN; varying vec3 vW; varying float vF;
+const GEM_V = `attribute float aF; attribute vec3 aB; varying vec3 vB; varying vec3 vW; varying float vT;
 void main() {
-  vF = aF; mat4 m = modelMatrix * instanceMatrix; vec4 q = projectionMatrix * viewMatrix * (m * vec4(0.0, 0.0, 0.0, 1.0));
-  float o = aF < 0.0 ? 0.0 : min(0.34, 0.0050 * q.w / projectionMatrix[1][1]);
-  vec4 w = m * vec4(position - normalize(position) * o, 1.0); vW = w.xyz; vN = normalize(mat3(m) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
-// three flat golds: shade · lit · the top; a light sweeping round it + each facet's own glint; the glow twin keeps the hot bits only
-const GEM_F = `uniform float uT; uniform float uNight; uniform float uGlow; varying vec3 vN; varying vec3 vW; varying float vF;
+  mat4 m = modelMatrix * instanceMatrix; vec4 q = projectionMatrix * viewMatrix * (m * vec4(0.0, 0.0, 0.0, 1.0));
+  float o = aF < 0.0 ? 0.0 : min(0.34, 0.0050 * q.w / projectionMatrix[1][1]), k = dot(normalize(mat3(m) * normal), vec3(${GEM_LIGHT.dir.map(gl).join(', ')}));
+  vB = aB; vT = aF < 0.0 ? -1.0 : aF > 1.5 ? 3.0 : aF > 0.5 ? step(${gl(GEM_LIGHT.lo2)}, k) : k < ${gl(GEM_LIGHT.lo)} ? 1.0 : normal.y < 0.0 && k > ${gl(GEM_LIGHT.hi)} ? 3.0 : 2.0;
+  vec4 w = m * vec4(position - normalize(position) * o, 1.0); vW = w.xyz - m[3].xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+// four flat tones, a thin pale edge between the sides, a white shine that crosses it in under 0.4 s every 2 s; the glow twin: the same tones, faint + tight
+const GEM_F = `uniform float uT; uniform float uNight; uniform float uGlow; varying vec3 vB; varying vec3 vW; varying float vT;
 void main() {
-  if (vF < -0.5) { gl_FragColor = vec4(uGlow > 0.5 ? vec3(0.0) : vec3(0.165, 0.094, 0.22), 1.0); return; }
-  vec3 n = normalize(vN), v = normalize(cameraPosition - vW), r = reflect(-v, n);
-  vec3 L = normalize(vec3(sin(uT * 1.7), 0.8, cos(uT * 1.7)));
-  float k = dot(n, normalize(vec3(-0.35, 0.75, 0.55))), sp = pow(max(dot(r, L), 0.0), 16.0), h = fract(sin(vF * 12.9898) * 43758.5453), tw = pow(max(0.0, sin(uT * 4.2 + h * 37.0)), 22.0);
-  vec3 hi = vec3(1.0, 0.965, 0.784), c = mix(vec3(0.878, 0.541, 0.0), vec3(1.0, 0.824, 0.122), smoothstep(-0.15, 0.3, k));
-  c = mix(c, hi, clamp(smoothstep(0.72, 0.95, k) + sp * 0.8 + tw * 0.7, 0.0, 1.0));
-  if (uGlow > 0.5) c *= mix(0.05, 0.16, uNight) + (0.5 * sp + 0.5 * tw) * mix(0.4, 0.8, uNight);
-  gl_FragColor = vec4(c, 1.0);
+  if (vT < -0.5) { gl_FragColor = vec4(uGlow > 0.5 ? vec3(0.0) : vec3(0.165, 0.094, 0.22), 1.0); return; }
+  vec3 c = vT < 0.5 ? vec3(0.6, 0.235, 0.0) : vT < 1.5 ? vec3(0.902, 0.502, 0.0) : vT < 2.5 ? vec3(1.0, 0.8, 0.09) : vec3(1.0, 0.914, 0.541);
+  float m = min(vB.x, min(vB.y, vB.z)), w = fwidth(m), e = 1.0 - smoothstep(w * 0.7, w * 1.7, m), s = dot(vW, vec3(0.75, 0.15, 0.6)) - fract(uT * 0.5) * 26.0 + 2.6, sh = exp(-s * s * 7.0);
+  if (uGlow > 0.5) { gl_FragColor = vec4(c * mix(0.03, 0.1, uNight) + vec3(1.0, 0.9, 0.6) * sh * mix(0.2, 0.35, uNight), 1.0); return; }
+  c = mix(c, vec3(1.0, 0.94, 0.66), e * 0.62); gl_FragColor = vec4(mix(c, vec3(1.0, 1.0, 0.94), sh * 0.8), 1.0);
 }`;
 // a billboard round the instance's place (its spin never turns it): THE HALO + its turning star · THE "+1"
 const BB_V = `uniform float uSize; varying vec2 vUv; void main() { vUv = uv; vec4 c = viewMatrix * modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += position.xy * uSize; gl_Position = projectionMatrix * c; }`;

@@ -12,7 +12,7 @@ import { LAMP_HEAD, FACE, SIGN_SCALE } from './props.js';
 import { bridgeAt, towerAt, neonAt, BR, TW as TWR, TOWER_EVERY, NEON_PAIRS, REACH, BRIDGE_SAMPLES as BRIDGE_SPAN } from './scenery.js';
 import { createBlocks, bridgeTemplates, towerTemplates, windowTexture, DECO_V, DECO_F, DECO_GLOW_F, BRIDGE_MAX, SKY_MAX, SKY_FLOOR, NEONS } from './world.js';
 import { createFx, FXN, FX_FILE } from './fx.js';
-import { POD_DOWN } from './car.js';
+import { POD_DOWN, CAR_GLSL } from './car.js';
 import { ranged } from './ranges.js';
 import { createDistricts, portalTemplate, PORTAL_TINT, BACK_PARS, BACK_SKY, BACK_END, WATER_PARS, WATER_DRY, DST, TUN, FLASH, SNOWFALL } from './district-view.js';
 import { TUNNEL_FROM } from './districts.js';
@@ -126,7 +126,7 @@ const LOOKS = {
 // ---- THE ROAD's SURFACE (P2B): three.js's own Lambert (the sun, its shadow map, the fog) with three pieces added — …
 const ROAD_PARS = `varying vec3 vLane; varying vec3 vRW;
 uniform vec3 uTint; uniform vec3 uSunC; uniform float uSheen;
-uniform float uNight; uniform float uGloss; uniform float uAsK; uniform vec2 uCar; uniform vec2 uCarF; uniform vec2 uBest; uniform vec3 uNA0; uniform vec3 uNB0; uniform vec3 uNA1; uniform vec3 uNB1; uniform vec4 uWave; uniform vec3 uHead; uniform vec3 uTail;
+uniform float uNight; uniform float uGloss; uniform float uAsK; uniform vec2 uCar; uniform vec2 uCarF; uniform vec2 uBest; uniform vec3 uNA0; uniform vec3 uNB0; uniform vec3 uNA1; uniform vec3 uNB1; uniform vec4 uWave; uniform vec3 uTail;
 float swPaint = 0.0; float swRough = 0.7;`;
 const ROAD_PAINT = `
 #ifdef USE_MAP
@@ -167,10 +167,8 @@ if (uNight > 0.5) {
   float old = smoothstep(uWave.z - 0.1, uWave.z, (uWave.x - vRW.z) * uWave.y);          // (the tubes' own colours: the NEW pair behind the wave)
   vec3 g = mix(uNA1, uNA0, old) * 0.5 * exp(-(vLane.x + foot) / 2.3) + mix(uNB1, uNB0, old) * 0.5 * exp(-(foot - vLane.x) / 2.3);
   vec2 rel = vRW.xz - uCar; float ah = dot(rel, uCarF), sd = dot(rel, vec2(-uCarF.y, uCarF.x));
-  float fw = max(ah, 0.0);                                                    // (ahead of the car only: behind it the lane's own width would go negative — a NaN, a black wedge)
-  float head = smoothstep(1.0, 6.0, ah) * exp(-fw / 24.0) * exp(-sd * sd / (1.6 + fw * 0.45));
   float tail = (1.0 - smoothstep(-3.4, -1.8, ah)) * exp(min(ah + 3.4, 0.0) / 4.5) * exp(-sd * sd / 3.0);
-  g += uHead * head + uTail * tail;
+  g += uTail * tail;                                                          // (U2: the lamps' light on the road = THE COMIC BEAMS alone)
   totalEmissiveRadiance += g * wet * uGloss * (1.0 - 0.6 * swPaint);
 } else {
   // FIX B — S2: THE DAY's SHEEN — a soft glare of the stage's own sun on the deck, growing toward it (up the screen), broken by the
@@ -381,19 +379,25 @@ void main() {
 }`;
 
 // ---- the glows (night): additive quads — the lamps' flares, the headlights' pools on the deck, the underglow
-const GLOW_V = 'attribute vec3 aCol; attribute float aKind; varying vec2 vUv; varying vec3 vCol; varying float vKind; void main() { vUv = uv; vCol = aCol; vKind = aKind; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-// (kind 0 a HEAD flare · 1 a headlight's pool · 2 the underglow · 3 a TAIL flare. P3A — THE POP-UP HEADLIGHTS: the head's two kinds
-//  take uHeadK: 0 while the pods are down, over 1 for the moment they snap on)
+/** U2 — THE COMIC BEAMS (the player's headlights by night; m on the road): a cone from each lamp (`x` m off the middle), `w0` → `w1` half wide,
+ *  `len` long from the lamp · the bright step inside is `inner` of that width · `a` = the two flat steps' light (cream #FFF6E0) · `melt` = where the far
+ *  end starts to go. The two cones are ONE shape: where they cross, the light never doubles. */
+export const BEAM = Object.freeze({ x: 0.88, w0: 0.2, w1: 1.05, len: 9.4, inner: 0.56, a: [0.14, 0.3], melt: 0.5, side: 2.4 });
+// (kind 1 THE BEAMS: on the road, UNDER cars + gems — depth-tested where they lie · 2 the underglow · 3 a TAIL flare: never clipped — pulled to the front)
+const GLOW_V = `attribute vec3 aCol; attribute float aKind; varying vec2 vUv; varying vec3 vCol; varying float vKind;
+void main() { vUv = uv; vCol = aCol; vKind = aKind; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); if (aKind > 1.5) gl_Position.z = -0.999 * gl_Position.w; }`;
+// (P3A — THE POP-UP HEADLIGHTS: the beams take uHeadK — 0 while the pods are down)
 const GLOW_F = `uniform vec3 uUnder; uniform float uHeadK; varying vec2 vUv; varying vec3 vCol; varying float vKind;
 void main() {
+  if (vKind < 1.5) {
+    float x = abs(vUv.x * 2.0 - 1.0) * ${BEAM.side.toFixed(2)}, t = vUv.y, hw = mix(${BEAM.w0.toFixed(2)}, ${BEAM.w1.toFixed(2)}, t), e = abs(x - ${BEAM.x.toFixed(2)}), px = max(fwidth(x), 0.004);
+    float b = mix(${BEAM.a[0].toFixed(2)}, ${BEAM.a[1].toFixed(2)}, 1.0 - smoothstep(-px, px, e - hw * ${BEAM.inner.toFixed(2)})) * (1.0 - smoothstep(-px, px, e - hw));
+    gl_FragColor = vec4(vCol * b * (1.0 - smoothstep(${BEAM.melt.toFixed(2)}, 1.0, t)) * min(uHeadK, 1.0), 1.0); return;   // (the screen's own colours: two FLAT steps)
+  }
+  // (THE SOFT LIGHTS, Dec 16: a flare = a bright core + a wide soft halo, gone at its quad's edge)
   vec2 d = vUv * 2.0 - 1.0; float r = length(d);
-  // (THE SOFT LIGHTS, Dec 16: a flare = a bright core + a wide soft halo, gone at its quad's edge · a beam swells in from BEHIND the lamps —
-  //  never a line across the road — and is gone before its quad's sides + far end; none of it is depth-tested: light is never clipped)
-  float flare = pow(max(1.0 - r * 2.16, 0.0), 2.2) + 0.1 * exp(-r * r * 4.2) * (1.0 - smoothstep(0.55, 1.0, r));
-  float bw = 0.12 + 0.6 * vUv.y, beam = exp(-pow(d.x / bw, 2.0) * 2.4) * (1.0 - smoothstep(0.7, 1.0, abs(d.x))) * smoothstep(0.02, 0.24, vUv.y) * pow(1.0 - vUv.y, 1.3) * 0.62;
-  float a = vKind < 0.5 || vKind > 2.5 ? flare : vKind < 1.5 ? beam : pow(max(1.0 - r, 0.0), 1.4);
-  a *= vKind < 1.5 ? uHeadK : 1.0;
-  gl_FragColor = vec4((vKind > 1.5 && vKind < 2.5 ? uUnder : vCol) * a, 1.0);          // (the underglow = the pair's first colour: a uniform)
+  float a = vKind > 2.5 ? pow(max(1.0 - r * 2.16, 0.0), 2.2) + 0.1 * exp(-r * r * 4.2) * (1.0 - smoothstep(0.55, 1.0, r)) : pow(max(1.0 - r, 0.0), 1.4);
+  gl_FragColor = vec4((vKind < 2.5 ? uUnder : vCol) * a, 1.0);          // (the underglow = the pair's first colour: a uniform)
   #include <colorspace_fragment>
 }`;
 
@@ -714,9 +718,8 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   // (plain stand-ins until the pictures are in — the SAME programs: a picture swapped in compiles nothing)
   const px1 = (r, g, b, a, srgb) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
   const grey1 = px1(122, 121, 113, 178, true), conc1 = px1(184, 184, 184, 255, true), flat1 = px1(128, 128, 255, 255, false), flat2 = px1(128, 128, 255, 255, false);
-  const HEAD_GLOSS = new THREE.Color(1, 0.9, 0.66).multiplyScalar(0.22);
   const roadU = { uTint: hazeU, uSunC: { value: new THREE.Color() }, uSheen: { value: DAY_ROAD.sheen }, uNight: { value: 1 }, uGloss: { value: 1 }, uAsK: { value: 1 }, uCar: { value: new THREE.Vector2() }, uCarF: { value: new THREE.Vector2(0, -1) }, uBest: { value: new THREE.Vector2(-1, 0) },
-    uNA0: { value: NEON.a0 }, uNB0: { value: NEON.b0 }, uNA1: { value: NEON.a1 }, uNB1: { value: NEON.b1 }, uWave: waveU, uHead: { value: new THREE.Color(1, 0.9, 0.66).multiplyScalar(0.22) }, uTail: { value: new THREE.Color(1, 0.08, 0.05).multiplyScalar(0.5) } };
+    uNA0: { value: NEON.a0 }, uNB0: { value: NEON.b0 }, uNA1: { value: NEON.a1 }, uNB1: { value: NEON.b1 }, uWave: waveU, uTail: { value: new THREE.Color(1, 0.08, 0.05).multiplyScalar(0.5) } };
   const surfM = new THREE.MeshLambertMaterial({ map: grey1, normalMap: flat1 });
   surfM.normalScale.set(0.7, 0.7);
   surfM.onBeforeCompile = sh => {
@@ -962,20 +965,20 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     titleU.uRect.value.set(TBOX[0] / w * 2 - 1, 1 - (TBOX[1] + lh / 2) / h * 2, lw / w, lh / h);
   }
 
-  // ---- the glows (7 quads: 2 head flares, 2 tail flares, 2 headlight pools, the underglow)
-  const GQ = 7, glowG = new THREE.BufferGeometry(), glP = new Float32Array(GQ * 4 * 3), glC = new Float32Array(GQ * 4 * 3), glK = new Float32Array(GQ * 4), glUv = new Float32Array(GQ * 4 * 2);
-  for (let q = 0; q < GQ; q++) { const u = [0, 0, 1, 0, 0, 1, 1, 1]; glUv.set(u, q * 8); const k = q < 2 ? 0 : q < 4 ? 3 : q < 6 ? 1 : 2; for (let v = 0; v < 4; v++) glK[q * 4 + v] = k; }
+  // ---- the glows (4 quads: 2 tail flares, THE COMIC BEAMS — both cones, one shape — the underglow)
+  const GQ = 4, glowG = new THREE.BufferGeometry(), glP = new Float32Array(GQ * 4 * 3), glC = new Float32Array(GQ * 4 * 3), glK = new Float32Array(GQ * 4), glUv = new Float32Array(GQ * 4 * 2);
+  for (let q = 0; q < GQ; q++) { const u = [0, 0, 1, 0, 0, 1, 1, 1]; glUv.set(u, q * 8); const k = q < 2 ? 3 : q < 3 ? 1 : 2; for (let v = 0; v < 4; v++) glK[q * 4 + v] = k; }
   glowG.setAttribute('position', new THREE.BufferAttribute(glP, 3).setUsage(THREE.DynamicDrawUsage));
   glowG.setAttribute('aCol', new THREE.BufferAttribute(glC, 3)); glowG.setAttribute('aKind', new THREE.BufferAttribute(glK, 1)); glowG.setAttribute('uv', new THREE.BufferAttribute(glUv, 2));
   { const idx = new Uint16Array(GQ * 6); for (let q = 0; q < GQ; q++) { const a = q * 4, o = q * 6; idx[o] = a; idx[o + 1] = a + 2; idx[o + 2] = a + 1; idx[o + 3] = a + 1; idx[o + 4] = a + 2; idx[o + 5] = a + 3; } glowG.setIndex(new THREE.BufferAttribute(idx, 1)); }
-  const glow = new THREE.Mesh(glowG, new THREE.ShaderMaterial({ vertexShader: GLOW_V, fragmentShader: GLOW_F, uniforms: { uUnder: { value: NEON.under }, uHeadK: { value: 1 } }, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    // (THE SOFT LIGHTS: never clipped by the road, the barrier or another car — but never over ITS OWN car either: the car's body writes the
+  const glow = new THREE.Mesh(glowG, new THREE.ShaderMaterial({ vertexShader: GLOW_V, fragmentShader: GLOW_F, uniforms: { uUnder: { value: NEON.under }, uHeadK: { value: 1 } }, transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    // (THE SOFT LIGHTS: never clipped by the road, the barrier or another car (U2: but the beams, under them) — and never over ITS OWN car either: the car's body writes the
     //  stencil (setCar), its glows are drawn everywhere else — the paint stays the paint)
     stencilWrite: true, stencilFunc: THREE.NotEqualStencilFunc, stencilRef: 1, stencilWriteMask: 0 }));
   glow.frustumCulled = false; glow.renderOrder = 3; scene.add(glow);
   const glowHeadK = glow.material.uniforms.uHeadK;
   const setGlowCol = (q, c, k) => { for (let v = 0; v < 4; v++) { const o = (q * 4 + v) * 3; glC[o] = c.r * k; glC[o + 1] = c.g * k; glC[o + 2] = c.b * k; } glowG.attributes.aCol.needsUpdate = true; };
-  const HEADC = new THREE.Color(1, 0.9, 0.66), TAILC = new THREE.Color(1, 0.08, 0.05), paintC = new THREE.Color(0xff2fa0);
+  const HEADC = { r: 1, g: 0.965, b: 0.878 }, TAILC = new THREE.Color(1, 0.08, 0.05), paintC = new THREE.Color(0xff2fa0);
 
   // ---- THE FIRE (P3A — fx.js): the sprites + the ribbons (+ their twins in the glow's scene), the moments, THE EVENT BUS
   const fx = createFx(THREE, { scene, ride, timeU, nightU, up: cloudU.uUp.value, neon: NEON, D: DRAWN, calm: CALM, reduced: REDUCED, enabled: FX_ON, parts: partsOn, skid, trails }), FN = fx.N;
@@ -1057,7 +1060,8 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     glassGlow = ride(new THREE.Mesh(car.podGlass.geometry, glassGlowM), car.podGlass, false);
     if (fx) fx.setCar(car);
     // (the car's body hides the tube it is in front of — at the wall, and when it leaves the deck over it)
-    for (let i = 0; i < 2; i++) carOcc.push(ride(new THREE.Mesh(car.meshes[i].geometry, occM), car.meshes[i], true));
+    for (const m of car.meshes) carOcc.push(ride(new THREE.Mesh(m.geometry, occM), m, true));
+    if (car.cel) { car.cel.uNight = nightU; car.cel.uSun.value.copy(SUN_DIR); }
     scene.add(car.group);
     applyLook();
   }
@@ -1295,20 +1299,26 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   let ghostMesh = null, ghostN = 0;
   const gM4 = new THREE.Matrix4(), gQ = new THREE.Quaternion(), gE = new THREE.Euler(0, 0, 0, 'YXZ'), gP = new THREE.Vector3(), gS = new THREE.Vector3(1, 1, 1);
   const GHOST_V = /* glsl */`
-attribute vec3 aC; attribute float aT; attribute vec4 aG;
-varying vec3 vC; varying float vA; varying vec3 vN;
+attribute vec3 aC; attribute float aT; attribute vec4 aG; uniform float uK;
+varying vec3 vC; varying float vA; varying vec3 vN; varying vec2 vUv; varying float vT;
 void main() {
-  vC = aT > 1.5 ? aC * 1.4 : aT > 0.5 ? aG.rgb : aC;
+  vUv = uv; vT = aT;
+  vC = aT > 4.5 ? vec3(1.0) : aT > 2.5 ? aG.rgb : aT > 1.5 ? aC * 1.4 : aT > 0.5 ? aG.rgb : aC;
   vA = aG.a;
   vN = normalize(mat3(modelMatrix * instanceMatrix) * normal);
-  gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+  vec4 q = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position + normal * (aT > 3.5 && aT < 4.5 ? min(0.16, 0.00356 * q.w / projectionMatrix[1][1]) : 0.0), 1.0);
+  if (aT > 4.5 && uK < 1.1) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);   // (the lamps' round lights: by night)
 }`;
   const GHOST_F = /* glsl */`
 uniform float uK;
-varying vec3 vC; varying float vA; varying vec3 vN;
+varying vec3 vC; varying float vA; varying vec3 vN; varying vec2 vUv; varying float vT;
 ${HUD_GLSL}
+${CAR_GLSL}
 void main() {
   if (vA < 0.004) discard;
+  // (U2 — the new car: its picture in the rival's own paint · the outline: by night a pale tint of it)
+  if (vT > 2.5 && vT < 4.5) { vec3 p = sRGBTransferOETF(vec4(vC, 1.0)).rgb; gl_FragColor = vec4(vT > 3.5 ? (uK > 1.1 ? swPale(p) : vec3(0.102, 0.059, 0.141)) : swCar(vUv, p, vN).rgb, vA * swHud()); return; }
   float l = 0.62 + 0.38 * max(dot(normalize(vN), normalize(vec3(0.35, 1.0, 0.45))), 0.0);
   gl_FragColor = vec4(min(vC * l * uK, vec3(1.0)), vA * swHud());
 }`;
@@ -1316,7 +1326,7 @@ void main() {
   function ghostGeometry(c) {
     const g0 = c.group, keep = [g0.position.clone(), g0.rotation.clone()];
     g0.position.set(0, 0, 0); g0.rotation.set(0, 0, 0); g0.updateMatrixWorld(true);
-    const P = [], N = [], C = [], T = [], I = [], nm = new THREE.Matrix3(), v = new THREE.Vector3();
+    const P = [], N = [], C = [], T = [], U = [], I = [], nm = new THREE.Matrix3(), v = new THREE.Vector3();
     g0.traverse(o => {
       if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
       const ga = o.geometry.attributes, base = P.length / 3, tone = o.material === c.paint ? 1 : o.material === c.lampMat || o.material === c.glassMat ? 2 : 0;
@@ -1325,7 +1335,7 @@ void main() {
         v.fromBufferAttribute(ga.position, i).applyMatrix4(o.matrixWorld); P.push(v.x, v.y, v.z);
         if (ga.normal) { v.fromBufferAttribute(ga.normal, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); } else N.push(0, 1, 0);
         if (ga.color) C.push(ga.color.getX(i), ga.color.getY(i), ga.color.getZ(i)); else C.push(0.1, 0.1, 0.12);
-        T.push(tone);
+        T.push(ga.aO && tone === 1 && ga.aO.getX(i) < 1.5 ? 3 + ga.aO.getX(i) : ga.aO && ga.aO.getX(i) > 2.5 ? 5 : tone); if (ga.uv) U.push(ga.uv.getX(i), ga.uv.getY(i)); else U.push(0, 0);
       }
       const ix = o.geometry.index;
       if (ix) for (let i = 0; i < ix.count; i++) I.push(base + ix.getX(i)); else for (let i = 0; i < ga.position.count; i++) I.push(base + i);
@@ -1333,7 +1343,7 @@ void main() {
     g0.position.copy(keep[0]); g0.rotation.copy(keep[1]); g0.updateMatrixWorld(true);
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-    g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(T, 1));
+    g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(T, 1)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     g.setIndex(P.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1));
     return g;
   }
@@ -1341,8 +1351,9 @@ void main() {
     if (ghostMesh) return ghostMesh;
     const g = ghostGeometry(car), aG = new THREE.InstancedBufferAttribute(new Float32Array(GHOST_MAX * 4), 4);
     aG.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aG', aG);
-    const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ vertexShader: GHOST_V, fragmentShader: GHOST_F, uniforms: { uK: { value: 1 }, uHudR: HUDU.uHudR, uHudF: HUDU.uHudF }, transparent: true, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8, fog: false }), GHOST_MAX);
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.renderOrder = 4; m.count = 0; m.visible = false;
+    const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ vertexShader: GHOST_V, fragmentShader: GHOST_F, uniforms: { uK: { value: 1 }, uHudR: HUDU.uHudR, uHudF: HUDU.uHudF, uMap: car.cel ? car.cel.uMap : { value: null }, uWing: car.cel ? car.cel.uWing : { value: new THREE.Vector4() }, uTail: car.cel ? car.cel.uTail : { value: new THREE.Vector4() }, uSun: { value: SUN_DIR } }, transparent: true, depthWrite: !!car.cel, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8, fog: false }), GHOST_MAX);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.renderOrder = car.cel ? 5.5 : 4; m.count = 0; m.visible = false;
+    // (U2: ONE layer of a see-through car — the body first, its outline only outside it: it writes its depth, so it is drawn after the fire + the smoke)
     scene.add(m);
     ghostMesh = m;
     return m;
@@ -1366,8 +1377,8 @@ void main() {
     bridgeU.uNightBody.value.set(L.body); titleU.uBack.value = L.titleBack;
     topDay.visible = !night; topNight.visible = night; topGlow.visible = night; glow.visible = night;
     nightU.value = night ? 1 : 0;
-    if (car) { car.lampMat.color.setScalar(night ? 1 : 0.62); if (lampGlow) lampGlow.visible = night; if (glassGlow) glassGlow.visible = night; car.paint.emissive.copy(paintC).multiplyScalar(night ? 0.42 : 0); }
-    setGlowCol(0, HEADC, 1); setGlowCol(1, HEADC, 1); setGlowCol(2, TAILC, 1); setGlowCol(3, TAILC, 1); setGlowCol(4, HEADC, 0.34); setGlowCol(5, HEADC, 0.34);
+    if (car) { car.lampMat.color.setScalar(night || car.cel ? 1 : 0.62); if (lampGlow) lampGlow.visible = night; if (glassGlow) glassGlow.visible = night; car.paint.emissive.copy(paintC).multiplyScalar(night ? 0.42 : 0); }
+    setGlowCol(0, TAILC, 1); setGlowCol(1, TAILC, 1); setGlowCol(2, HEADC, 1);
     DV.wallGlowM.visible = DV.wallM.visible && night; portalGlow.visible = portal.visible && night; portalU.uNightBody.value.set(0x4a4c72);
     PAL[0] = -1; layoutSky();
     // (a look change re-keys the lit materials once — never in a frame of play)
@@ -1895,6 +1906,8 @@ void main() {
     hudFade: () => ({ box: Array.from(SBOX), rect: HUDU.uHudR.value.toArray(), edge: HUDU.uHudF.value.x, floor: HUDU.uHudF.value.y }),
     /** THE SCORE OUT OF THE WAY: 1 = the road ahead (or a car on it) is behind the score's box this frame · 0 = clear (a number — no allocation) */
     get scoreCover() { return COV[0]; },
+    /** U2 — fog or snow by day: the score over the white road keeps more of itself (hudgl.js#FADE.mist) */
+    get mistDay() { return look === 'day' && (DV.levels[0] > 0.3 || DV.levels[1] > 0.3); },
     /** … the tests' eyes: the same test for ANY box, on the last frame's camera (the BEFORE box measured against the same frames) */
     coverOf: (l, t, r, b) => coverOf(LASTD[0], l, t, r, b),
     /** P4B — the car's paint for a moment (WATCH THE LEADER: the watched car wears its own colour) */
@@ -1935,7 +1948,7 @@ void main() {
       const shown = FN[FXN.shown] > 0.5;
       car.group.visible = shown;
       // (out: its lamps die with it — and a car that has gone into the clouds hides nothing, glows nowhere)
-      glow.visible = night && dout < 0.5; lampGlow.visible = night && shown; glassGlow.visible = night && shown; carOcc[0].visible = shown; carOcc[1].visible = shown;
+      glow.visible = night && dout < 0.5; lampGlow.visible = night && shown; glassGlow.visible = night && shown; for (let i = 0; i < carOcc.length; i++) carOcc[i].visible = shown;
       // 7A — THE JUMP (the picture's): up the ramp, the flight's arc, THE SUSPENSION on touchdown (off under reduced motion)
       const ju = d[DRAWN.ju], jr = d[DRAWN.jr], tl = d[DRAWN.jl] >= 0 ? (d[DRAWN.ft] - d[DRAWN.jl]) / 60 : 9;
       let jy = 0, jp = 0;
@@ -1951,11 +1964,12 @@ void main() {
         blob.position.set(up ? cx : 0, up ? 0.05 : -5000, up ? cz : 0); blob.rotation.set(0, -dh, 0); const bs = 1 + jy * 0.12; blob.scale.set(3.2 * bs, 1, 5.6 * bs);
         // (U1 — NO DRAW THAT SHOWS NOTHING: in a run the shadow is drawn only in the air, a jump's pieces only while one is placed; the opening draws them all: compiled)
         const run = d[DRAWN.run] === 1, jp0 = !run || JP[0] >= 0; blob.material.visible = !run || up; ramp.material.visible = jp0; rampGlow.material.visible = jp0; arrows.material.visible = jp0; arrowsGlow.material.visible = jp0; edgeM.visible = jp0; }
-      // THE POP-UP HEADLIGHTS: the pods turn on their hinge (down … up); the glass, its glow, the flares + the pools take the lights' own factor
+      // THE POP-UP HEADLIGHTS: the pods turn on their hinge (down … up); the glass, its glow + the beams take the lights' own factor · U2: the tail light burns brighter in a slide
       const headK = night ? FN[FXN.head] : 0;
       car.pods.rotation.x = (1 - FN[FXN.pods]) * POD_DOWN;
       car.glassMat.color.setScalar(night ? 0.16 + 0.84 * Math.min(1, headK) : 0.62); glassGlowM.color.setScalar(Math.min(1.7, headK));
-      glowHeadK.value = headK; roadU.uHead.value.copy(HEAD_GLOSS).multiplyScalar(Math.min(1.4, headK));
+      glowHeadK.value = headK;
+      if (car.cel) { car.podGlass.geometry.setDrawRange(0, headK > 0.01 ? Infinity : car.glassN); const s = night ? Math.min(1, Math.abs(slip) * 1.6) : 0; car.cel.uSlide.value = s; car.lampMat.color.setRGB(1, 1 + 7 * s, 1 + 4 * s); }
       const roll = dspd * dt / car.radius;
       car.spin.value = (car.spin.value - roll) % TAU;
       // the camera: ahead of the car up the screen, leaning to where the road goes (the sample ~26 m on), eased
@@ -2025,16 +2039,13 @@ void main() {
       // the glows (night)
       if (look === 'night') {
         const cu = Math.cos(PITCH), su2 = Math.sin(PITCH);
-        for (let i = 0; i < 4; i++) {
-          const p = i < 2 ? car.head[i] : car.tail[i - 2], r = i < 2 ? 2.7 : 2.3, wx = cx + p[0] * ch - p[2] * shh, wz = cz + p[0] * shh + p[2] * ch;   // (THE SOFT LIGHTS: the quad holds the halo — the core is a fifth of it)
+        for (let i = 0; i < 2; i++) {
+          const p = car.tail[i], r = 2.3, wx = cx + p[0] * ch - p[2] * shh, wz = cz + p[0] * shh + p[2] * ch;   // (THE SOFT LIGHTS: the quad holds the halo — the core is a fifth of it)
           GV[0] = wx; GV[1] = p[1] + 0.12; GV[2] = wz; GV[3] = r; GV[4] = 0; GV[5] = 0; GV[6] = 0; GV[7] = r * cu; GV[8] = -r * su2; quad(i);   // facing the camera (its pitch is fixed)
         }
-        const fwx = shh, fz = -ch;                                                 // the car's forward on the ground
-        for (let i = 0; i < 2; i++) {
-          const p = car.head[i], wx = cx + p[0] * ch - p[2] * shh, wz = cz + p[0] * shh + p[2] * ch, len = 20, wide = 7.6, at = len / 2 - 2.2;   // (it begins 2.2 m BEHIND the lamps: it swells in)
-          GV[0] = wx + fwx * at; GV[1] = 0.05; GV[2] = wz + fz * at; GV[3] = ch * wide / 2; GV[4] = 0; GV[5] = shh * wide / 2; GV[6] = fwx * len / 2; GV[7] = 0; GV[8] = fz * len / 2; quad(4 + i);
-        }
-        GV[0] = cx; GV[1] = 0.045; GV[2] = cz; GV[3] = ch * 3.4; GV[4] = 0; GV[5] = shh * 3.4; GV[6] = fwx * 5.2; GV[7] = 0; GV[8] = fz * 5.2; quad(6);
+        const fwx = shh, fz = -ch, at = BEAM.len / 2 - car.head[0][2];             // the car's forward on the ground: where its NOSE points · the beams begin at the lamps, under the car
+        GV[0] = cx + fwx * at; GV[1] = 0.05; GV[2] = cz + fz * at; GV[3] = ch * BEAM.side; GV[4] = 0; GV[5] = shh * BEAM.side; GV[6] = fwx * BEAM.len / 2; GV[7] = 0; GV[8] = fz * BEAM.len / 2; quad(2);
+        GV[0] = cx; GV[1] = 0.045; GV[2] = cz; GV[3] = ch * 3.4; GV[4] = 0; GV[5] = shh * 3.4; GV[6] = fwx * 5.2; GV[7] = 0; GV[8] = fz * 5.2; quad(3);
         glowG.attributes.position.needsUpdate = true;
         // the twins ride their originals (the car's lamps, the road's tubes): this frame's world matrices, copied
         car.group.updateMatrixWorld(); road.updateMatrixWorld(); bridge.updateMatrixWorld(); portal.updateMatrixWorld();

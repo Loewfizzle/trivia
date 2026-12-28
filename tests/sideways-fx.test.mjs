@@ -151,7 +151,7 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
     assert.doesNotMatch(src, /=\s*\[[^\]]|=\s*\{[^}]/, `${name}: no list / record literal`);
   }
   // THE FIRE off = the A/B (P2C's picture): the events + the crash's pose still run
-  assert.match(view, /const FX_ON = fxOn !== false, CHASE = FX_ON && chase !== false, REDUCED = !!reduced;/); assert.match(lab, /fx: AB\.fire, chase: AB\.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD \? 'p3a' : '', soft: pinSoft, parts: AB\.parts, skid: AB\.skid, trails: AB\.trails, clouds: AB\.clouds, water: AB\.water, cardBurst: q\.get\('cardburst'\) !== '0', bridgeAhead: q\.get\('bridge'\) !== 'old' \}\);/);
+  assert.match(view, /const FX_ON = fxOn !== false, CHASE = FX_ON && chase !== false, REDUCED = !!reduced;/); assert.match(lab, /fx: AB\.fire, chase: AB\.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD \? 'p3a' : '', soft: pinSoft, parts: AB\.parts, skid: AB\.skid, trails: AB\.trails, clouds: AB\.clouds, water: AB\.water, cardBurst: q\.get\('cardburst'\) !== '0', bridgeAhead: q\.get\('bridge'\) !== 'old', starry: STARRY, starryHold: STARRY && PIN_SK === 3 \}\);/);
   // (P4A: THE FIRE whole off is `?fire=0` now — P3A's old `?fx=0`; `?fx=0` = the sprites alone)
   assert.match(lab, /parts: !off\('fx'\), fire: !off\('fire'\), chase: !off\('chase'\),/); assert.match(lab, /const off = k => q\.get\(k\) === '0';/);
   // the shared numbers the view reads back are a typed record
@@ -170,7 +170,7 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
   assert.match(car, /export const POD_DOWN = -0\.36;/); assert.match(view, /car\.pods\.rotation\.x = \(1 - FN\[FXN\.pods\]\) \* POD_DOWN;/);
   assert.match(fx, /if \(run === 0\) \{ F\[24\] = 0; N\[FXN\.head\] = 0; F\[6\] = -1; \}\s*else if \(!night\) \{ F\[24\] = 0; N\[FXN\.head\] = 0; \}/, 'down on the start line, and all day');
   assert.match(fx, /const u = Math\.min\(1, t \/ 0\.26\)/, 'the flip: a quarter of a second'); assert.match(fx, /N\[FXN\.head\] = t < 0\.2 \? 0 : t < 0\.26 \? \(t - 0\.2\) \/ 0\.06 \* 1\.9 : 1 \+ 0\.9 \* Math\.exp\(-\(t - 0\.26\) \* 9\);/, 'the lights snap on — over-bright for a moment; all of it under a second');
-  assert.match(view, /a \*= vKind < 1\.5 \? uHeadK : 1\.0;/, 'the flares + the pools on the road take the lights\' own factor'); assert.match(view, /roadU\.uHead\.value\.copy\(HEAD_GLOSS\)\.multiplyScalar\(Math\.min\(1\.4, headK\)\);/);
+  assert.match(view, /\* min\(uHeadK, 1\.0\), 1\.0\); return;/, 'the beams on the road take the lights\' own factor'); assert.match(view, /glowHeadK\.value = headK;/);
   // YOUR BEST: a gold line at the best run's distance (per device), drawn by the road's own shader; passing it flashes the road ahead
   assert.match(view, /float line = \(1\.0 - smoothstep\(0\.3, 0\.44, bd\)\) \* onRoad, halo = exp\(-bd \/ 2\.4\) \* onRoad \* \(0\.3 \+ 0\.7 \* uNight\);/);
   assert.match(view, /smoothstep\(-2\.0, 6\.0, ahb\) \* exp\(-max\(ahb, 0\.0\) \/ 70\.0\)/, 'the flash lies AHEAD of the car');

@@ -70,7 +70,7 @@ test('ZERO SERVER WRITES: the lab opens no database, calls no /api, sends nothin
   assert.ok(lab0.indexOf('window.fetch = (u, o)') < lab0.indexOf('import(') , 'the door stands before any shared module is asked for');
   assert.match(lab0, /if \(q\.has\('debug'\)\) \{ try \{ q\.delete\('debug'\);/, 'the engine reports a cut only on a ?debug=1 link: the flag is dropped first');
   const fetches = FILES.flatMap(f => [...code(`${SW}${f}`).matchAll(/[^a-zA-Z.]fetch\(([^)]*)\)/g)].map(m => m[1]));
-  assert.deepEqual(fetches, ['`${url}?v=${CAR_REV}`', '`${url}?v=${PROP_REV}`', 'urlOf(s', 'urlOf(BY[id]'], 'FOUR fetches: the car\'s own file · the roadside\'s two models · (P3B) the sounds\' own files · (THE DISTRICTS) the storm\'s two late sounds — the site\'s own, every one');
+  assert.deepEqual(fetches, ['`${CAR_URL}?v=${CAR_REV}`', '`${CAR_E_URL}?v=${CAR_E_REV}`', '`${url}?v=${PROP_REV}`', 'urlOf(s', 'urlOf(BY[id]'], 'FIVE fetches: the car\'s own file (the old one on ?car=old, the new one everywhere else — never both) · the roadside\'s two models · (P3B) the sounds\' own files · (THE DISTRICTS) the storm\'s two late sounds — the site\'s own, every one');
   // what it keeps: this browser's best score + (P3A) its best DISTANCE (YOUR BEST's gold line) — nothing else (the steering choice is gone)
   const labSrc = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), keys = [...labSrc.matchAll(/localStorage\.(?:get|set)Item\(([^,)]+)/g)].map(m => m[1].trim());
   assert.deepEqual([...new Set(keys)].sort(), ["'sw:lab:best'", 'BEST_KEY', 'WN_KEY'], '(THE CARDS PASS: WN_KEY = WHAT\'S NEW\'s memory — the cartridge\'s only: the lab never asks for it, its ?whatsnew=1 marks nothing)');
@@ -321,7 +321,7 @@ test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PA
   assert.match(view, /diffuseColor\.rgb = mix\(diffuseColor\.rgb, diffuse, swPaint\);/, 'the paint goes on top of the asphalt');
   assert.match(view, /swRough = sampledDiffuseColor\.a;/, 'the roughness rides in the colour picture\'s alpha');
   assert.match(view, /if \(uNight > 0\.5\) \{/); assert.match(view, /vec3 g = mix\(uNA1, uNA0, old\) \* 0\.5 \* exp\(-\(vLane\.x \+ foot\) \/ 2\.3\) \+ mix\(uNB1, uNB0, old\) \* 0\.5 \* exp\(-\(foot - vLane\.x\) \/ 2\.3\);/, 'NIGHT GLOSS: the tubes\' colours along the road\'s edges (the neon pair\'s — the new one behind the wave)');
-  assert.match(view, /float fw = max\(ah, 0\.0\);/, '… the headlights\' lane (never a negative width behind the car: that was a NaN)'); assert.match(view, /totalEmissiveRadiance \+= g \* wet \* uGloss \* \(1\.0 - 0\.6 \* swPaint\);/);
+  assert.doesNotMatch(view, /float head = |roadU\.uHead/, '… no soft streak ahead of the car (U2: THE COMIC BEAMS are the light on the road)'); assert.match(view, /totalEmissiveRadiance \+= g \* wet \* uGloss \* \(1\.0 - 0\.6 \* swPaint\);/);
   const frame = view.slice(view.indexOf('    frame(d, plain = false) {'), view.indexOf('    meter,\n'));
   assert.equal((frame.match(/renderer\.render\(/g) || []).length, 3, 'NO SECOND RENDER for the gloss: a frame still draws the soft pass + the world, nothing more (+ the glow\'s own pass by night; P3A: + the title\'s one quad, only while the title shows)');
   assert.match(frame, /if \(titleQ\.visible\) \{ const auto = renderer\.autoClear; renderer\.autoClear = false; renderer\.render\(titleScene, cam\);/, '… the third is the title\'s — never in a run');
@@ -376,7 +376,7 @@ test('THE CAR: the owner\'s file as it came + its exact credit; the Paint materi
   assert.match(lab, /const paint = LAB && \/\^\[0-9a-f\]\{6\}\$\/i\.test\(q\.get\('paint'\) \|\| ''\) \? `#\$\{q\.get\('paint'\)\}` : '#ff2fa0';/);
   assert.match(view, /const roll = dspd \* dt \/ car\.radius;\s*car\.spin\.value = \(car\.spin\.value - roll\) % TAU;/, 'the wheels roll by the distance driven');
   assert.match(car, /const names = \['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'\];/);
-  assert.match(lab, /car = LAB && q\.get\('car'\) === 'box' \? boxCar\(\) : await loadCar\(\);/); assert.match(lab, /catch \{ car = boxCar\(\); el\.dataset\.car = 'box'; \}/, 'a car that will not load = the box, never a dead page');
+  assert.match(lab, /car = CAR === 'box' \? boxCar\(\) : await loadCar\(CAR === 'old'\);/); assert.match(lab, /catch \{ car = boxCar\(\); el\.dataset\.car = 'box'; \}/, 'a car that will not load = the box, never a dead page');
   // night: the lamps + their glows + the underglow; day: none of it, a real shadow
   assert.match(view, /glow\.visible = night;/); assert.match(view, /car\.paint\.emissive\.copy\(paintC\)\.multiplyScalar\(night \? 0\.42 : 0\)/);
   assert.match(car, /const mesh = new THREE\.Mesh\(g, m\); mesh\.castShadow = true;/, 'by day the car throws a real shadow');
@@ -539,7 +539,7 @@ test('THE A/B SWITCHES (P4A — THE HITCH HUNT): each turns ONE moving system of
   assert.match(lab, /const AB = Object\.freeze\(\{ road: ROAD, skid: !off\('skid'\), trails: !off\('trails'\), parts: !off\('fx'\), fire: !off\('fire'\), chase: !off\('chase'\), clouds: !off\('clouds'\), water: !off\('water'\), hud: !HUD0, hudMode: HUD0 \? 'off' : HUD_DOM \? 'dom' : 'gl' \}\);/);
   assert.match(lab, /const FPS = q\.get\('fps'\) === '2' \? 2 : q\.get\('fps'\) === '1' \? 1 : 0, BRK = FPS === 2, HUD0 = off\('hud'\);/);
   assert.match(lab, /if \(HUD0\) el\.classList\.add\('sw-nohud'\);/);
-  assert.match(lab, /fx: AB\.fire, chase: AB\.chase,/, 'THE FIRE whole = `?fire=0` (P3A\'s `?fx=0`)'); assert.match(lab, /parts: AB\.parts, skid: AB\.skid, trails: AB\.trails, clouds: AB\.clouds, water: AB\.water, cardBurst: q\.get\('cardburst'\) !== '0', bridgeAhead: q\.get\('bridge'\) !== 'old' \}\);/);
+  assert.match(lab, /fx: AB\.fire, chase: AB\.chase,/, 'THE FIRE whole = `?fire=0` (P3A\'s `?fx=0`)'); assert.match(lab, /parts: AB\.parts, skid: AB\.skid, trails: AB\.trails, clouds: AB\.clouds, water: AB\.water, cardBurst: q\.get\('cardburst'\) !== '0', bridgeAhead: q\.get\('bridge'\) !== 'old', starry: STARRY, starryHold: STARRY && PIN_SK === 3 \}\);/);
   assert.match(fx, /const PARTS = parts !== false, SKIDS = skid !== false, TRAILS = trails !== false;/);
   assert.match(view, /water\.visible = waterOn !== false;/); assert.match(view, /if \(cloudsOn === false\) \{ clouds\.visible = false; cloudsNear\.visible = false; \}/);
   assert.match(view, /const fx = createFx\(THREE, \{[^}]*parts: partsOn, skid, trails \}\)/);

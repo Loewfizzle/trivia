@@ -77,7 +77,8 @@ test('two gems are never both in the car\'s reach (the grab looks at one at a ti
 });
 
 test('THE LOOK is never wider than the circle that counts', () => {
-  assert.equal(GEM_LOOK.r * 100, GEM.touchCm); assert.ok(GEM_LOOK.bottom <= GEM_LOOK.r && Math.hypot(GEM_LOOK.r * 0.56, GEM_LOOK.top) <= GEM_LOOK.r);
+  // (U2: round the middle; the deep point hangs under it — tipped, it stays inside the circle on the road)
+  assert.equal(GEM_LOOK.r * 100, GEM.touchCm); assert.ok(GEM_LOOK.bottom * Math.sin(-GEM_LOOK.tilt) <= GEM_LOOK.r && Math.hypot(GEM_LOOK.r * GEM_LOOK.rt, GEM_LOOK.top) <= GEM_LOOK.r);
 });
 
 test('RANKED + A MATCH: v14 and v15 both; a mixed match is judged by its own set (the first GO\'s), both ways round; any other set is refused', () => {

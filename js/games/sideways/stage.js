@@ -108,7 +108,7 @@ export function createStage(root, o = {}) {
   // P4D — `?streak=hot|fire|nuclear` (the lab + the test page, never the cartridge's clocked run): HOT STREAK's LOOK held at a level (the count stays the run's)
   /** 7B — `?chaseon=1` (THE LAB only — the speed + the look's shots): a cop chase PINNED on (started off every bridge, THE GAP held over 300 —
    *  never BUSTED by it; ESCAPED at each bridge as ever). The run is no longer its log's (the replay line says so) */
-  const CHASE_ON = LAB && q.get('chaseon') === '1';
+  const CHASE_ON = !CLOCKED && q.get('chaseon') === '1', CAR = !CLOCKED ? q.get('car') || '' : '', STARRY = !CLOCKED && q.get('sky') === 'starry';   // (U2 — `?car=old` today's old car, `?car=box` the placeholder · `?sky=starry` ONE STARRY NIGHT: the test page + the lab, never a run that counts)
   const PIN_SK = !CLOCKED ? Math.max(0, ['', 'hot', 'fire', 'nuclear'].indexOf(q.get('streak') || '-')) : 0;
   // P4B — THE HUD IN THE 3D VIEW (hudgl.js — the hitch hunt's one help): drawn in the picture by default; `?hud=dom` = P4A's HTML HUD (the A/B) · `?hud=0` = none
   const HUD_DOM = q.get('hud') === 'dom', HUD_GL = !HUD0 && !HUD_DOM;
@@ -737,8 +737,8 @@ export function createStage(root, o = {}) {
     // this frame's camera) → the block eases to FADE.lo in FADE.down s, back to whole in FADE.up s once clear for FADE.hold s (linear, the clock's dt)
     { const ck = N[CLOCK], dt = Math.max(0, Math.min(0.1, ck - SA[1])); SA[1] = ck;
       if (view.scoreCover > 0.5 && st === 'run') SA[2] = ck;
-      const lo = SA[2] >= 0 && ck - SA[2] < FADE.hold, k = 1 - FADE.lo;
-      SA[0] = lo ? Math.max(FADE.lo, SA[0] - dt * k / FADE.down) : Math.min(1, SA[0] + dt * k / FADE.up);
+      const lo = SA[2] >= 0 && ck - SA[2] < FADE.hold, k = 1 - FADE.lo, to = view.mistDay ? FADE.mist : FADE.lo;   // (U2: 65 % by day in fog + snow)
+      SA[0] = lo && SA[0] >= to ? Math.max(to, SA[0] - dt * k / FADE.down) : lo ? Math.min(to, SA[0] + dt * k / FADE.up) : Math.min(1, SA[0] + dt * k / FADE.up);
       HR[HUD.sa] = scoreOff() ? -1 : SA[0]; }
     if (o.hudFill) o.hudFill(HR, RV);
     ghud.frame(HR, RV, nRiv, stageW, stageH);
@@ -837,7 +837,7 @@ export function createStage(root, o = {}) {
 
   // ---- P5B — THE LOST CONTEXT + THE LEAKS (FREEFALL's stage.js: lost → preventDefault → a rebuild a moment later; restored → at once)
   /** the view's switches — ONE place: the first build and a rebuild make the same view */
-  const viewOpts = () => ({ canvas, car, props, traffic, antialias: q.get('aa') == null || !LAB ? null : q.get('aa') === '1', glow: LAB && (q.get('glow') === 'p2a' || q.get('glow') === 'flat') ? q.get('glow') : '', calm: CALM, world: !(LAB && q.get('world') === '0'), neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: AB.fire, chase: AB.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft, parts: AB.parts, skid: AB.skid, trails: AB.trails, clouds: AB.clouds, water: AB.water, cardBurst: q.get('cardburst') !== '0', bridgeAhead: q.get('bridge') !== 'old' });
+  const viewOpts = () => ({ canvas, car, props, traffic, antialias: q.get('aa') == null || !LAB ? null : q.get('aa') === '1', glow: LAB && (q.get('glow') === 'p2a' || q.get('glow') === 'flat') ? q.get('glow') : '', calm: CALM, world: !(LAB && q.get('world') === '0'), neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: AB.fire, chase: AB.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft, parts: AB.parts, skid: AB.skid, trails: AB.trails, clouds: AB.clouds, water: AB.water, cardBurst: q.get('cardburst') !== '0', bridgeAhead: q.get('bridge') !== 'old', starry: STARRY, starryHold: STARRY && PIN_SK === 3 });
   /** THE GL HUD's sources: the page's own (hidden) elements — a rebuilt HUD bakes from them again, never from a canvas it emptied */
   const hudSrc = () => ({ root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls, jump: jumpEl, esc: escEl, dist: distEls });
   /** the car's sounds on the view's EVENT BUS (a rebuilt view has a new bus: the sounds are hung on it again) */
@@ -1201,11 +1201,11 @@ export function createStage(root, o = {}) {
     const sounds = Promise.all(mods).then(m => { [AE, SF, MU, MO, SS, ST] = m; if (OWN_MUSIC) AE.installAudio(); SF.fetchSounds(); return true; }, () => false);
     // (THE HOLD + THE CAP — B3: a ghost's page only — the lab's `?bot=` / a local test ghost — loads the bots before its first run; never a live page)
     if (botName) { try { await botMod(); } catch { /* no ghost: the page drives by thumb */ } }
-    try { car = LAB && q.get('car') === 'box' ? boxCar() : await loadCar(); } catch { car = boxCar(); el.dataset.car = 'box'; }
+    try { car = CAR === 'box' ? boxCar() : await loadCar(CAR === 'old'); } catch { car = boxCar(); el.dataset.car = 'box'; }
     // THE ROADSIDE's models (the lamp, the sign's frame): plain stand-ins if they will not load — never a dead page
     try { props = await loadProps(); } catch { props = boxProps(); el.dataset.props = 'box'; }
     // P4C — TRAFFIC's models (JAYWALK's Kenney cars + its truck): boxes if they will not load — the cars are a RULE, they always show
-    try { traffic = LAB && q.get('car') === 'box' ? boxTraffic() : await loadTraffic(); } catch { traffic = boxTraffic(); }
+    try { traffic = CAR === 'box' ? boxTraffic() : await loadTraffic(); } catch { traffic = boxTraffic(); }
     if (!traffic.real) el.dataset.traffic = 'box';
     if (gone) return false;
     try { view = createView(viewOpts()); }

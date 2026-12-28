@@ -24,7 +24,7 @@ export const TUBE = Object.freeze({ body: [0x1c2040, 0xcbb588], vault: [0x0b0d1c
 export const RAIN = Object.freeze({ n: [140, 260, 440], box: [52, 30, 70], len: 3.4, w: 0.13, fall: [-6, -34, 5], a: [0.4, 0.3] });
 /** THE SNOW: flakes a soft level · box · radius · fall + drift · streak (s of its own path drawn) · light · lane: the share kept over
  *  the lane ahead · laneR: that strip's half width (of the picture's height) · laneM: its reach (m) · beam: the headlights' (m) */
-export const SNOWFALL = Object.freeze({ n: [170, 320, 540], box: [64, 46, 96], r: 0.2, fall: [2.6, -4.2, 1.2], streak: 0.018, a: [0.92, 0.95], lane: 0.3, laneR: [0.05, 0.12], laneM: 60, beam: 24 });
+export const SNOWFALL = Object.freeze({ n: [170, 320, 540], box: [64, 46, 96], r: 0.2, fall: [2.6, -4.2, 1.2], streak: 0.018, a: [0.92, 0.95], lane: 0.3, laneR: [0.05, 0.12], laneM: 60, beam: 10 });
 /** THE BANK + THE MIST: the bank's height + alpha · the mist's height, its second layer's, its wind (m/s) · road: its alpha over the
  *  road band, floor … ceiling (a third at the very most) · its sheet's size + lead (m) */
 export const MIST = Object.freeze({ bankY: -7, bank: [0.8, 0.98], y: 1.6, hi: 11, wind: [5.5, 2.4], road: Object.freeze({ night: [0.02, 0.3], day: [0.02, 0.26] }), size: [640, 760], ahead: 96 });

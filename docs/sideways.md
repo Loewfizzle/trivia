@@ -1694,6 +1694,7 @@ every `/sideways-play?district=…` link started a plain run. The whole list (no
 - the look + the road: `?look=` · `?seed=` · `?traffic=` · `?streak=` · `?from=` (N stages up the road) · `?district=` (clear | fog | snow | storm | tunnel — the run starts inside that zone)
 - by ear: `?gear=` · `?gearvol=` · `?music=` · `?rain=` · `?thunder=` · `?landing=` · `?whoop=` · `?sirenfade=` · `?wreck=` · `?gem=` (v13 — `?gem=b`: the gem's backup chime)
 - THE CARDS PASS: `?whatsnew=1` — WHAT'S NEW as for a device that never saw it (the stage reads it; never a counted run's)
+- U2: `?car=` (`old` = the car before U2, `box` = the placeholder) · `?chaseon=1` (a cop chase pinned on) · `?sky=starry` (ONE STARRY NIGHT — with `?look=night`; `?streak=nuclear` beside it repeats its 2 seconds every 6). Never in a run that counts (`!CLOCKED`)
 - the page's own (never the stage's): `?mode=` · `?rivals=` · `?spectate=` (THE BOT ROOM).
 `tests/sideways-play-switches.test.mjs`: every switch `stage.js` reads is on this list or on the lab's own (`LAB_ONLY`) — a new switch
 has to pick; every switch this section + the page's header name is on the list. The browser's half: `sideways-weather.mjs --only=play`

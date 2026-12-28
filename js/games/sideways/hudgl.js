@@ -38,7 +38,7 @@ void main() {
  *  (s — the stage's own: stage.js#hudFrame), the hold after the last covered frame (a slice grazing the box never flickers it) */
 //  (THE SCORE'S DARK BLOB, Dec 18 — the owner: 30 % → 45 %, the outline fading WITH the letters — one alpha for every layer; `sa` < 0 = the
 //  block hidden: the end card's — the big number is the score)
-export const FADE = Object.freeze({ lo: 0.45, down: 0.15, up: 0.3, hold: 0.25 });
+export const FADE = Object.freeze({ lo: 0.45, mist: 0.65, down: 0.15, up: 0.3, hold: 0.25 });
 /** THE EDGE MARKERS stack this far apart (px), at most this many each way */
 export const MARK_GAP = 22, MARKS_EACH = 3;
 

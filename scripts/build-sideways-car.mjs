@@ -108,7 +108,8 @@ const uvOf = {
 };
 
 // ---- INTO THE GAME's FRAME: a half turn, the width, today's place
-const SX = Math.min(1, WIDE / ((hi[0] - lo[0]) * K)), DZ = NOSE + LEN / 2, game = ([x, y, z]) => [-x * SX, y, -z + DZ], gameN = ([x, y, z]) => unit([-x / SX, y, -z]);
+// (THE OUTLINE COUNTS, 11 cm a side + an end: with it the car is 3.0 x 5.5 m — exactly today's length over the rules' box)
+const EDGE = 0.11, SX = Math.min(1, WIDE / ((hi[0] - lo[0]) * K)), SZ = (LEN - 2 * EDGE) / LEN, DZ = NOSE + LEN / 2, game = ([x, y, z]) => [-x * SX, y, -z * SZ + DZ], gameN = ([x, y, z]) => unit([-x / SX, y, -z / SZ]);
 console.log(`width x ${SX.toFixed(3)}`);
 
 /** the welded normal (each corner by its angle): the outline's hull has no gap */

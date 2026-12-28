@@ -1,4 +1,4 @@
-// SIDEWAYS — THE CAR (P1 — docs/sideways.md "THE CAR"): "80s Car" by Nick Ladd (CC BY 3.0 — assets/sideways/models/CREDITS.md), the
+// SIDEWAYS — THE CAR (docs/sideways.md "THE NEW CAR", U2: car-e.glb, loadNew below). `?car=old` (P1 — "THE CAR"): "80s Car" by Nick Ladd (CC BY 3.0 — assets/sideways/models/CREDITS.md), the
 // owner's file as it came (assets/sideways/models/car.glb: 55 nodes, 51 meshes, 9 flat-colour materials, no textures). Our own small …
 import * as THREE from 'three';
 
@@ -91,8 +91,8 @@ function assemble({ paintG, restG, lampG, hubs, radius, head, tail, half, tris, 
   };
 }
 
-export async function loadCar(url = CAR_URL) {
-  const res = await fetch(`${url}?v=${CAR_REV}`);
+async function loadOld() {
+  const res = await fetch(`${CAR_URL}?v=${CAR_REV}`);
   if (!res.ok) throw new Error(`car.glb: ${res.status}`);
   const { json, acc } = reader(await res.arrayBuffer());
   const parent = new Map();
@@ -161,6 +161,80 @@ export async function loadCar(url = CAR_URL) {
     tris,
   });
 }
+
+// ---- U2 — THE NEW CAR (scripts/build-sideways-car.mjs → car-e.glb: metres, the nose −Z): the body + its outline = ONE mesh, one picture, flat light
+export const CAR_E_URL = new URL('../../../assets/sideways/models/car-e.glb', import.meta.url);
+export const CAR_E_REV = 1;
+/** THE PICTURE's reading (the car + the rivals): alpha 128 = PAINT (rgb 0) · 255 = its own colour · uWing = the wing's pale edge (a pale tint of the
+ *  paint: pink gives #FF9AD0) · uTail = the tail light. `p` = the paint, sRGB; → rgb, a = 1 where it is lit by itself */
+export const CAR_GLSL = `uniform sampler2D uMap; uniform vec4 uWing; uniform vec4 uTail; uniform vec3 uSun;
+float swIn(vec2 u, vec4 r) { return step(r.x, u.x) * step(r.y, u.y) * step(u.x, r.z) * step(u.y, r.w); }
+vec3 swPale(vec3 p) { return mix(p, vec3(1.0), 0.514); }
+vec4 swCar(vec2 u, vec3 p, vec3 n) {
+  vec4 c = texture2D(uMap, u); float w = clamp((1.0 - c.a) * 2.008, 0.0, 1.0), red = swIn(u, uTail) * step(0.8, c.r) * step(c.g, 0.3);
+  vec3 col = mix(c.rgb + p * w, swPale(p), swIn(u, uWing));
+  return vec4(col * mix(mix(vec3(0.68, 0.6, 0.74), vec3(1.0), step(0.42, dot(normalize(n), uSun))), vec3(1.0), red), max(red, w * 0.5)); }`;
+const CEL_V = `attribute float aO; varying vec2 vUv; varying vec3 vN; varying float vO;
+void main() { vUv = uv; vO = aO; vN = mat3(modelMatrix) * normal; vec4 q = projectionMatrix * modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * (abs(aO - 1.0) < 0.5 ? min(0.16, 0.00356 * q.w / projectionMatrix[1][1]) : 0.0), 1.0); }`;
+const CEL_F = `uniform vec3 uPaint; uniform float uNight; uniform float uSlide; varying vec2 vUv; varying vec3 vN; varying float vO;
+${CAR_GLSL}
+void main() {
+  vec3 p = sRGBTransferOETF(vec4(uPaint, 1.0)).rgb;
+  if (abs(vO - 1.0) < 0.5) { gl_FragColor = vec4(mix(vec3(0.102, 0.059, 0.141), swPale(p), uNight), 1.0); return; }
+  vec4 c = vO > 1.5 ? vec4(p * mix(vec3(0.68, 0.6, 0.74), vec3(1.0), step(0.42, dot(normalize(vN), uSun))), 0.5) : swCar(vUv, p, vN);
+  gl_FragColor = vec4(min(c.rgb * mix(1.0, c.a > 0.75 ? 1.0 + 0.4 * uSlide : c.a > 0.25 ? 0.95 : 0.8, uNight), vec3(1.0)), 1.0);
+}`;
+async function loadNew() {
+  const res = await fetch(`${CAR_E_URL}?v=${CAR_E_REV}`);
+  if (!res.ok) throw new Error(`car-e.glb: ${res.status}`);
+  const buf = await res.arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), bin = 28 + jl;
+  const KIND = { 5120: [Int8Array, 127], 5121: [Uint8Array, 255], 5123: [Uint16Array, 65535], 5126: [Float32Array, 1] }, W = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+  /** an accessor → its first `n` numbers a vertex, as floats (normalised where the file says so) */
+  const read = (i, n) => { const a = json.accessors[i], v = json.bufferViews[a.bufferView], [A, k] = KIND[a.componentType], st = (v.byteStride || W[a.type] * A.BYTES_PER_ELEMENT) / A.BYTES_PER_ELEMENT, at = bin + (v.byteOffset || 0) + (a.byteOffset || 0), s = new A(buf.slice(at, at + a.count * st * A.BYTES_PER_ELEMENT)), o = new Float32Array(a.count * n); for (let q = 0; q < a.count; q++) for (let c = 0; c < n; c++) o[q * n + c] = s[q * st + c] / (a.normalized ? k : 1); return o; };
+  /** meshes → ONE geometry · `tags` = each one's aO: 0 the picture · 1 the outline's hull · 2 plain paint */
+  const geo = (names, tags) => {
+    const P = [], N = [], U = [], O = [], I = [];
+    names.forEach((name, m) => {
+      const pr = json.meshes.find(x => x.name === name).primitives[0], at = pr.attributes, p = read(at.POSITION, 3), base = P.length / 3, c = p.length / 3;
+      for (const x of p) P.push(x); for (const x of read(at.NORMAL, 3)) N.push(x);
+      if (at.TEXCOORD_0 != null) for (const x of read(at.TEXCOORD_0, 2)) U.push(x); else for (let q = 0; q < c * 2; q++) U.push(0);
+      for (let q = 0; q < c; q++) O.push(tags[m]); for (const x of read(pr.indices, 1)) I.push(base + x);
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aO', new THREE.Float32BufferAttribute(O, 1));
+    g.setIndex(new THREE.Uint16BufferAttribute(I, 1)); g.computeBoundingSphere();
+    return g;
+  };
+  const tint = (g, c) => { const n = g.attributes.position.count, C = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) C[i] = c[i % 3]; g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g; };
+  const im = json.images[0], iv = json.bufferViews[im.bufferView], blob = new Blob([new Uint8Array(buf, bin + (iv.byteOffset || 0), iv.byteLength)], { type: im.mimeType }), E = json.asset.extras;
+  const pic = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => createImageBitmap(blob));   // (paint = rgb 0: a picture read premultiplied is the same picture)
+  const map = new THREE.Texture(pic); map.flipY = false; map.anisotropy = 4; map.colorSpace = THREE.NoColorSpace; map.needsUpdate = true;
+  const paint = new THREE.ShaderMaterial({ vertexShader: CEL_V, fragmentShader: CEL_F, uniforms: { uPaint: { value: new THREE.Color(0xff2fa0) }, uNight: { value: 0 }, uSlide: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uMap: { value: map }, uWing: { value: new THREE.Vector4(...E.uv.wing) }, uTail: { value: new THREE.Vector4(...E.uv.tail) } } });
+  paint.color = paint.uniforms.uPaint.value; paint.emissive = new THREE.Color();   // (the view's own way to paint a car)
+  const group = new THREE.Group(), lampMat = new THREE.MeshBasicMaterial({ vertexColors: true }), glassMat = new THREE.MeshBasicMaterial({ vertexColors: true }), pods = new THREE.Group();
+  const add = (to, g, m) => { const x = new THREE.Mesh(g, m); x.frustumCulled = false; to.add(x); return x; };
+  const body = add(group, geo(['body', 'hull'], [0, 1]), paint), lamps = add(group, tint(geo(['tail'], [2]), [1, 0.024, 0.024]), lampMat);
+  body.castShadow = true;
+  pods.position.set(0, E.hinge[0], E.hinge[1]); add(pods, geo(['pods'], [2]), paint); const podGlass = add(pods, tint(lampDiscs(geo(['glass'], [2])), [1, 0.965, 0.807]), glassMat); group.add(pods);
+  return { group, paint, lampMat, lamps, spin: { value: 0 }, meshes: [body], radius: E.radius, tris: E.tris, pods, podGlass, glassMat, rear: E.rear, head: E.head, tail: E.tail, half: E.half, pipes: E.pipes, glassN: podGlass.geometry.index.count - 72, cel: paint.uniforms };
+}
+
+/** U2 — the lamps as the player sees them (from behind, above): a round light, 5 pt on the phone, on top of each pod's front (#FFFBE8). In: the glass's
+ *  geometry (in the pods' own frame: they go down with them) → the same + the two discs (aO 3 — by night only: `glassN` = the indices without them) */
+function lampDiscs(g) {
+  const p = [...g.attributes.position.array], n = [...g.attributes.normal.array], u = [...g.attributes.uv.array], o = [...g.attributes.aO.array], ix = [...g.index.array], R = 0.2, S = 12;
+  for (const x of [-0.881, 0.881]) {
+    const b = p.length / 3;
+    for (let i = 0; i <= S; i++) { const a = i / S * Math.PI * 2, r = i === S ? 0 : R; p.push(x + Math.cos(a) * r, -0.03 + Math.sin(a) * r * 0.5, -0.5 - Math.sin(a) * r * 0.87); n.push(0, 0.87, 0.5); u.push(0, 0); o.push(3); }
+    for (let i = 0; i < S; i++) ix.push(b + S, b + i, b + (i + 1) % S);
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('aO', new THREE.Float32BufferAttribute(o, 1)); g.setIndex(ix);
+  return g;
+}
+
+/** THE CAR (`old` = the one before U2 — `?car=old`): one file fetched, never both */
+export const loadCar = old => (old ? loadOld() : loadNew());
 
 /** THE PLACEHOLDER (`?car=box`): a box wedge of the same size — a low nose, a cabin, four drums */
 export function boxCar() {
