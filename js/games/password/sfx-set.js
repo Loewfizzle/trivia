@@ -22,6 +22,8 @@ export const SET = Object.freeze({
   'vault-wheel': Object.freeze({ dur: 1.618, phone: -24.0, clicks: Object.freeze([0.135]), bytes: 20062 }),
   'vault-open': Object.freeze({ dur: 2.68, phone: -21.0, clicks: Object.freeze([0.235, 0.28, 0.41]), bytes: 32914 }),
   'win-night': Object.freeze({ dur: 3.48, phone: -21.0, clicks: Object.freeze([]), bytes: 42631 }),
-  'win-day': Object.freeze({ dur: 3.472, phone: -21.0, clicks: Object.freeze([]), bytes: 42318 }),
+  'gate': Object.freeze({ dur: 2.159, phone: -23.0, clicks: Object.freeze([]), bytes: 26644 }),
+  'bell': Object.freeze({ dur: 6.701, phone: -22.0, clicks: Object.freeze([]), bytes: 81188 }),
+  'koto': Object.freeze({ dur: 3.4, phone: -21.0, clicks: Object.freeze([]), bytes: 41691 }),
 });
-export const SET_BYTES = 253902;
+export const SET_BYTES = 361107;

@@ -4,7 +4,7 @@
 // (the owner). Played by THE DAILIES' ONE SOUND ENGINE (js/daily/sfx.js — the console's SFX bus, THE FIRST-TAP CATCH: a key tap's sound asked
 // for just before iOS's audio is running still plays, ≤ 400 ms late; every buffer decoded the moment the audio unlocks). Audio is POLISH:
 // before the unlock, muted, a missing file or a dead graph — nothing plays, nothing throws; the game works fully muted.
-//   pwSfx(name) → bool        pwSfxBytes() → Promise        pwSfxPlayed() → [{ name, at }] (the test hook)
+//   pwSfx(name) → bool        pwSfxBytes(look) → Promise        pwSfxPlayed() → [{ name, at }] (the test hook)
 // THE MAP (the owner's): tap (a key — the four takes in turn) · back (DEL) · submit (ENTER) · refuse (not a word — the shake) · flip (each
 // tile as it turns — the four takes in turn) · hit / near (a tile landing green / gold — quiet: five in a row never turn into noise; a ruled-
 // out tile lands silent) · peephole (the cover slides open as THE FRONT DOOR starts) · fail (LOCKED OUT: the cover slams + the deadbolt) ·
@@ -31,15 +31,25 @@ export const PW_SOUNDS = Object.freeze({
   wheel: ['vault-wheel', 1, 300],
   vault: ['vault-open', 1, 1500],
   'win-night': ['win-night', 1, 2000],
-  'win-day': ['win-day', 1, 2000],
+  // THE JAPANESE MORNING (the owner's picks, Dec 27: Downloads\grok\password\scenes\sounds\picks) — BY DAY, in place of peephole / open / wheel /
+  // vault / fail / the night's sting: word one solved = the gate · word two = the bell · the winning end screen comes in = the koto ·
+  // LOCKED OUT = the bell alone, clearly quieter (the one gain that is not in a file: it is the same take)
+  gate: ['gate', 1, 1500],
+  bell: ['bell', 1, 1500],
+  'win-day': ['koto', 1, 2000],
+  dusk: ['bell', 0.32, 1500],
 });
 export const PW_FILES = [...new Set(Object.values(PW_SOUNDS).flatMap(s => (Array.isArray(s[0]) ? s[0] : [s[0]])))];
+
+/** the takes a look plays: both looks' own + the ones they share (each look loads only its own — view.js) */
+const NIGHT_ONLY = ['peephole', 'lockout', 'door-open', 'vault-wheel', 'vault-open', 'win-night'], DAY_ONLY = ['gate', 'bell', 'koto'];
+export const pwFilesOf = look => PW_FILES.filter(f => !(look === 'day' ? NIGHT_ONLY : DAY_ONLY).includes(f));
 
 const S = createDailySfx({ dir: DIR, sounds: PW_SOUNDS });
 /** play one (never throws); `win` = the sting of the look on screen */
 export const pwSfx = (name, opts) => S.play(name === 'win' ? (globalThis.document && document.body.dataset.look === 'day' ? 'win-day' : 'win-night') : name, opts);
-/** fetch every file's bytes now (the mount — no AudioContext needed); they decode the moment the audio unlocks */
-export const pwSfxBytes = () => S.bytes();
+/** fetch the look's files now (the mount, a look change — no AudioContext needed); they decode the moment the audio unlocks */
+export const pwSfxBytes = look => S.bytes(pwFilesOf(look));
 /** the screen is left: silence */
 export const pwSfxStop = () => S.stop();
 export const pwSfxPlayed = () => S.played();

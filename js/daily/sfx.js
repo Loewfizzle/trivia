@@ -13,7 +13,7 @@
 //   tick); no file, no decode; the same gate, gap, first-tap catch + log)
 //   s.stop() = THE GAME LEFT (THE BUG HUNT, Dec 21): what sounds is cut, what is held or still loading never starts (each game's unmount)
 //   s.play(name, { gain, rate, shape, args }) → bool (`args` = a synth's own — a word's length —, kept by a held sound) (GLOW WORDS DAILY B: `rate` = the playback rate — a note pitched up a scale; `shape(g, src, ctx, t0)`
-//   = an envelope on the sound's own gain — the short-out's flicker) · s.bytes() → Promise (fetch every file now — no AudioContext needed) · s.played() → [{ name, at }] (the test hook)
+//   = an envelope on the sound's own gain — the short-out's flicker) · s.bytes(only?) → Promise (fetch every file now, or just the ones named (THE PASSWORD: a look's own) — no AudioContext needed) · s.played() → [{ name, at }] (the test hook)
 import { getContext, getSfxBus, isUnlocked, audioUnlocked, onUnlock } from '../audio/engine.js';
 
 export const CATCH_MS = 400;
@@ -34,7 +34,7 @@ export function createDailySfx({ dir, sounds }) {
   const takeOf = (name, f) => (Array.isArray(f) ? f[(turn[name] = ((turn[name] ?? -1) + 1) % f.length)] : f);
   const bytesOf = new Map();   // file → Promise<ArrayBuffer | null>
   const bufs = new Map();      // file → AudioBuffer | Promise | null (per context)
-  let bufCtx = null, held = null, decodeOnUnlock = false, out = null, visit = 0;
+  let bufCtx = null, held = null, decodeOnUnlock = false, wanted = new Set(), out = null, visit = 0;
   const last = {};
   const log = [];
 
@@ -102,13 +102,13 @@ export function createDailySfx({ dir, sounds }) {
     return true;
   }
   const engine = {
-    unlocked() { if (decodeOnUnlock) for (const f of files) buffer(f); setTimeout(go, 0); },
+    unlocked() { if (decodeOnUnlock) for (const f of wanted) buffer(f); setTimeout(go, 0); },
   };
   engines.add(engine);
 
   return {
     /** fetch every file's bytes now (the mount) + decode them all the moment the audio unlocks */
-    bytes() { decodeOnUnlock = true; hookUnlock(); try { if (isUnlocked()) for (const f of files) buffer(f); } catch { /* fine */ } return Promise.all(files.map(fetchBytes)); },
+    bytes(only = files) { for (const f of only) wanted.add(f); decodeOnUnlock = true; hookUnlock(); try { if (isUnlocked()) for (const f of only) buffer(f); } catch { /* fine */ } return Promise.all(only.map(fetchBytes)); },
     /** play one (never throws) */
     play(name, { gain = 1, rate = 1, shape = null, args = null } = {}) {
       try {

@@ -22,6 +22,7 @@ import imageio_ffmpeg
 
 sys.stdout.reconfigure(encoding='utf-8')
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.expanduser('~'), 'Downloads', 'grok', 'password', 'sounds')
+PICKS = os.environ.get('PW_PICKS', os.path.join(os.path.expanduser('~'), 'Downloads', 'grok', 'password', 'scenes', 'sounds', 'picks'))
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(ROOT, 'audio', 'sfx', 'password')
 JS = os.path.join(ROOT, 'js', 'games', 'password', 'sfx-set.js')
@@ -48,14 +49,20 @@ MIX = [('key-1',       'pw-key-1.wav',             -29.0),
        ('vault-wheel', 'pw-vault-wheel.wav',       -24.0),
        ('vault-open',  'pw-vault-open-backup.wav', -21.0),
        ('win-night',   'pw-win-night.wav',         -21.0),
-       ('win-day',     'pw-win-day.wav',           -21.0)]
+       # THE JAPANESE MORNING (Dec 27): the day's own three, from PICKS (the older day sting is gone)
+       ('gate',        'pick-gate.wav',            -23.0),
+       ('bell',        'pick-bell.wav',            -22.0),
+       ('koto',        'pick-koto.wav',            -21.0)]
 CLICKS = {'peephole', 'lockout', 'vault-wheel', 'vault-open', 'door-open'}
 
 def read(f):
-    w = wave.open(os.path.join(SRC, f)); n, ch, sw, sr = w.getnframes(), w.getnchannels(), w.getsampwidth(), w.getframerate()
-    assert sw == 2 and sr == SR, f'{f}: 16-bit 48 kHz expected'
+    w = wave.open(os.path.join(PICKS if f.startswith('pick-') else SRC, f)); n, ch, sw, sr = w.getnframes(), w.getnchannels(), w.getsampwidth(), w.getframerate()
+    assert sw == 2 and sr in (SR, 44100), f'{f}: 16-bit, 48 or 44.1 kHz expected'
     x = np.frombuffer(w.readframes(n), dtype='<i2').astype(np.float64).reshape(-1, ch) / 32768.0
-    return x.mean(axis=1)                                         # mono: (L + R) / 2
+    x = x.mean(axis=1)                                            # mono: (L + R) / 2
+    if sr == SR: return x
+    X = np.fft.rfft(x); m = round(n * SR / sr); Y = np.zeros(m // 2 + 1, complex); k = min(len(X), len(Y)); Y[:k] = X[:k]
+    return np.fft.irfft(Y, m) * m / n                             # (a 44.1 kHz pick to 48 kHz: the same band, nothing added)
 
 def phone(x):
     """THE PHONE SPEAKER: a 4th-order Butterworth high-pass at 200 Hz (its magnitude), zero phase"""

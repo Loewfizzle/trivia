@@ -9,6 +9,12 @@
 # + js/games/password/art.js (GENERATED: the files' bytes + THE MEASUREMENTS below — never edit art.js by hand).
 # + LOOK PASS 2's moments' pieces (moments.py — the peephole's cover, the vault wheel's sprite + plate, cut from the same paintings) + MOMENTS.
 #
+# THE JAPANESE MORNING (the owner, Dec 27 — docs/password.md "THE JAPANESE MORNING"): BY DAY the two scenes come from japan-target.zip
+# (Downloads\grok\password\scenes): front-day = THE GARDEN (garden.png), back-day = THE SHRINE: shrine-path.png behind + shrine-gate.png in front
+# (transparent, its shadow included) as TWO files (run B flies through the gates). Never repainted, only encoded. + plaque.webp (the name plate:
+# plaque.mjs renders it) + signs.webp (signs.py: the brushed signs of the shrine's posts, one atlas). The day's board is drawn by the game over
+# both scenes, so its table is one fixed set of numbers (DAY_BOARD), not a slots.json. NIGHT's files stay byte for byte what they were.
+#
 # THE MEASUREMENTS (in the picture's own px, 1290 x 2796; / 3 = pt at 430):
 #   the slots + the panel's frame = Grok's own `slots.json` (delivered with the redo2 paintings: every slot's EXACT box — never re-measured by
 #   eye): each tile = its slot inset by INSET px (the approved stills' lit glass fills its slot with ~3 px round it — measured: 3 on every
@@ -19,7 +25,7 @@
 #   four) · PLATE = the painted keypad plate (the same on all four) · KEYS = the redo2 stills' keys on it (measured: the same on all four —
 #   10 px side margins, ~12 px gaps, 30 px top / bottom, 16 px between rows; ENTER + DEL 1.5 x wide). Checked with
 #   `python pack.py overlay <out dir>` (lines on every slot + the frame + the plate + the keys + the tag: the overlay shots).
-import sys, os, json
+import sys, os, io, re, json, zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image, ImageFilter, ImageEnhance, ImageDraw
 
@@ -29,16 +35,26 @@ SRC = os.environ.get('PW_SRC', os.path.expanduser('~/Downloads/grok/password/red
 OUT = os.path.join(ROOT, 'assets', 'password')
 ART = os.path.join(ROOT, 'js', 'games', 'password', 'art.js')
 PICS = ['front-night', 'front-day', 'back-night', 'back-day']
+NIGHT = ['front-night', 'back-night']
+JAPAN = os.environ.get('PW_JAPAN', os.path.expanduser('~/Downloads/grok/password/scenes/japan-target.zip'))
+PLAQUE_PNG = os.environ.get('PW_PLAQUE', os.path.expanduser('~/Downloads/NEON/art-src/password-japan/plaque.png'))
+DAY = {'front-day': {'file': 'garden', 'art': 'garden'}, 'back-day': {'file': 'shrine-path', 'gate': 'shrine-gate', 'art': 'shrine-path'}}
+Q_DAY, Q_DAY2 = 84, 81
 
 INSET = 3                                                  # (a lit tile's glass inside its painted slot — the stills: 3 px each side)
-PLAQUE = {'front-night': 155, 'front-day': 156, 'back-night': 157, 'back-day': 148}
-TAG = {'front-night': [1814, 1887, 312, 978], 'front-day': [1840, 1913, 312, 978], 'back-night': [1932, 2005, 320, 971], 'back-day': [1912, 1985, 320, 971]}
+PLAQUE = {'front-night': 155, 'back-night': 157}
+TAG = {'front-night': [1814, 1887, 312, 978], 'back-night': [1932, 2005, 320, 971]}
+# THE DAY'S LACQUER BOARD (one, the same place for both words): the slots 162 px at x 212 387 562 737 912, y 652 826 1000 1174 1348 1522, the
+# frame 163,599 to 1127,1739. The tag = measured on the two approved screens (screen-1 / screen-2: 197.7 / 191.7 px of 402 wide, 28 tall)
+DAY_BOARD = {'cols': [212, 387, 562, 737, 912], 'rows': [652, 826, 1000, 1174, 1348, 1522], 'frame': [163, 599, 1127, 1739], 'plaque': 192}
+DAY_TAG = {'front-day': [1839, 1929, 328, 962], 'back-day': [1839, 1929, 337, 953]}
+PLAQUE_BOX = [257, 96, 777, 533]   # (plaque.png's place on the picture: x, y, w, h, its 30 px of air included)
 
 def table():
     """THE MEASUREMENTS from slots.json (the slots' exact boxes) + the stills' tag + the name plate"""
     S = json.load(open(os.path.join(SRC, 'slots.json'), encoding='utf-8'))
     T = {}
-    for name in PICS:
+    for name in NIGHT:
         g = S[name]; sl = g['slots']; f = g['frameBox']
         assert g['cols'] == 5 and g['rows'] == 6 and g['slotSize'] == 162, name
         cols = [next(q['x0'] for q in sl if q['col'] == c and q['row'] == 0) + INSET for c in range(5)]
@@ -46,6 +62,10 @@ def table():
         for q in sl: assert q['x1'] - q['x0'] == 162 and q['y1'] - q['y0'] == 162 and q['x0'] + INSET == cols[q['col']] and q['y0'] + INSET == rows[q['row']], (name, q)
         T[name] = {'cols': cols, 'rows': rows, 'w': 162 - 2 * INSET, 'h': 162 - 2 * INSET, 'frame': [f['x0'], f['y0'], f['x1'], f['y1']],
                    'foot': f['y1'], 'plaque': PLAQUE[name], 'tag': TAG[name]}
+    for name in DAY:
+        b = DAY_BOARD
+        T[name] = {'cols': [x + INSET for x in b['cols']], 'rows': [y + INSET for y in b['rows']], 'w': 156, 'h': 156, 'frame': b['frame'], 'foot': b['frame'][3],
+                   'plaque': b['plaque'], 'tag': DAY_TAG[name]}
     return T
 TABLE = table()
 PLATE = {'x': 65, 'y': 2013, 'w': 1160, 'h': 643}
@@ -56,23 +76,51 @@ KEYS = {'w': 103.5, 'rows': [
   {'top': 2443, 'h': 183, 'left': 248, 'pitch': 115.17, 'n': 7, 'go': [81, 155], 'back': [1054, 155]},
 ]}
 
+def day_pic(n, mode='RGB'):
+    with zipfile.ZipFile(JAPAN) as z:
+        name = next(x for x in z.namelist() if x.endswith('/' + n + '.png') or x == n + '.png')
+        return Image.open(io.BytesIO(z.read(name))).convert(mode)
+
+def save(im, f, q): im.save(os.path.join(OUT, f), 'WEBP', quality=q, method=6)
+LOW = (860, 1864)
+
 def pack():
     os.makedirs(OUT, exist_ok=True)
-    files = {}
-    import moments                                         # (LOOK PASS 2: the moments' pieces — cut from the same paintings)
-    MOM = moments.build(SRC, OUT, {n: TABLE[n]['frame'] for n in PICS})
-    for name in PICS:
+    for f in os.listdir(OUT):
+        if f.endswith('.webp'): os.remove(os.path.join(OUT, f))
+    files = {}; T = {n: dict(TABLE[n]) for n in PICS}
+    import moments, signs                                  # (LOOK PASS 2: the night moments' pieces — cut from the same paintings)
+    MOM = moments.build(SRC, OUT, {n: TABLE[n]['frame'] for n in NIGHT})
+    for name in NIGHT:
         im = Image.open(os.path.join(SRC, name + '.png')).convert('RGB')
         assert im.size == (1290, 2796), (name, im.size)
-        im.save(os.path.join(OUT, name + '.webp'), 'WEBP', quality=84, method=6)
-        im.resize((860, 1864), Image.LANCZOS).save(os.path.join(OUT, name + '-2x.webp'), 'WEBP', quality=80, method=6)
+        save(im, name + '.webp', 84)
+        save(im.resize(LOW, Image.LANCZOS), name + '-2x.webp', 80)
         b = im.resize((72, 156), Image.LANCZOS).filter(ImageFilter.GaussianBlur(2.2))
-        ImageEnhance.Brightness(b).enhance(0.5).save(os.path.join(OUT, name + '-blur.webp'), 'WEBP', quality=70, method=6)
+        save(ImageEnhance.Brightness(b).enhance(0.5), name + '-blur.webp', 70)
+        T[name].update({'src': name + '.webp', 'src2': name + '-2x.webp', 'blur': name + '-blur.webp'})
+    for name, d in DAY.items():
+        im = day_pic(d['file']); f = d['art']
+        assert im.size == (1290, 2796), (name, im.size)
+        save(im, f + '.webp', Q_DAY); save(im.resize(LOW, Image.LANCZOS), f + '-2x.webp', Q_DAY2)
+        whole = im
+        T[name].update({'src': f + '.webp', 'src2': f + '-2x.webp', 'blur': f + '-blur.webp'})
+        if 'gate' in d:
+            g = day_pic(d['gate'], 'RGBA'); whole = Image.alpha_composite(im.convert('RGBA'), g).convert('RGB')
+            save(g, d['gate'] + '.webp', 88); save(g.resize(LOW, Image.LANCZOS), d['gate'] + '-2x.webp', 88)
+            T[name].update({'gate': d['gate'] + '.webp', 'gate2': d['gate'] + '-2x.webp'})
+        b = whole.resize((72, 156), Image.LANCZOS).filter(ImageFilter.GaussianBlur(2.2))
+        save(ImageEnhance.Brightness(b).enhance(0.8), f + '-blur.webp', 70)
+    pl = Image.open(PLAQUE_PNG).convert('RGBA')
+    save(pl.resize((PLAQUE_BOX[2], PLAQUE_BOX[3]), Image.LANCZOS), 'plaque.webp', 90)
+    save(pl.resize((round(PLAQUE_BOX[2] * 2 / 3), round(PLAQUE_BOX[3] * 2 / 3)), Image.LANCZOS), 'plaque-2x.webp', 88)
+    SIGNS = signs.build(JAPAN, OUT)
     for f in sorted(os.listdir(OUT)): files[f] = os.path.getsize(os.path.join(OUT, f))
     J = lambda o: json.dumps(o, separators=(', ', ': '))
     lines = [
       "// THE PASSWORD — THE PICTURES (THE LOOK REDO). GENERATED by scripts/password-pack/pack.py — never edit by hand (docs/password.md \"THE LOOK REDO\").",
-      "// Grok's four painted scenes (the owner's approved stills with nothing drawn on them): THE FRONT DOOR / THE BACK ROOM x NIGHT / DAY, each",
+      "// NIGHT: Grok's two painted scenes (THE FRONT DOOR / THE BACK ROOM). DAY (THE JAPANESE MORNING): THE GARDEN (front-day) and THE SHRINE (back-day: `src` = the",
+      "// path behind, `gate` = the gate in front, transparent), the lacquer board on them drawn by the game (day.js), PLAQUE = the name plate, SIGNS = the brushed signs. Each",
       "// 1290 x 2796 px = a 430 x 932 pt phone at 3x (`src`), its LOW TIER (860 x 1864 — the quality step: `src2`) + a tiny pre-blurred copy (`blur`: a",
       "// wider screen's sides). THE MEASUREMENTS are in the picture's own px (/ 3 = pt): each tile's left (`cols`) + top (`rows`), a lit tile's",
       "// size (`w` x `h`), the panel's frame box + its foot, the name plate's top, the door tag (top, bottom, left, right); PLATE + KEYS = the painted keypad plate + the",
@@ -81,22 +129,18 @@ def pack():
       "export const PIC_W = 1290, PIC_H = 2796, PX_PT = 3;",
       "export const PICS = Object.freeze({",
     ]
-    for name in PICS:
-        t = dict(TABLE[name]); t.update({'src': '@' + name + '.webp', 'src2': '@' + name + '-2x.webp', 'blur': '@' + name + '-blur.webp'})
-        s = J(t)
-        for k in ('src', 'src2', 'blur'): s = s.replace('"@' + t[k][1:] + '"', "u('" + t[k][1:] + "')")
-        lines.append(f"  '{name}': Object.freeze({s}),")
-    lines += ["});", f"export const PLATE = Object.freeze({J(PLATE)});", f"export const KEYS = Object.freeze({J(KEYS)});"]
-    # THE MOMENTS (LOOK PASS 2 — moments.py): the peephole's cover + knob, the door's edge, the vault wheel's sprite + plate (+ the day's
-    # shadow), the panel's frame — picture px; every file name an address
+    addrs = lambda s: re.sub(r'"([^"]+\.webp)"', lambda m: "u('" + m.group(1) + "')", s)
+    for name in PICS: lines.append(f"  '{name}': Object.freeze({addrs(J(T[name]))}),")
+    lines += ["});", f"export const PLATE = Object.freeze({J(PLATE)});", f"export const KEYS = Object.freeze({J(KEYS)});",
+              f"export const PLAQUE = Object.freeze({addrs(J({'box': PLAQUE_BOX, 'src': 'plaque.webp', 'src2': 'plaque-2x.webp'}))});",
+              f"export const SIGNS = Object.freeze({addrs(json.dumps(SIGNS, separators=(', ', ': '), ensure_ascii=False))});"]
+    # THE MOMENTS (LOOK PASS 2 — moments.py, night only): the peephole's cover + knob, the door's edge, the vault wheel's sprite + plate,
+    # the panel's frame — picture px; every file name an address
     def addr(o):
         if isinstance(o, dict): return {k: addr(v) for k, v in o.items() if k != 'rest'}
         if isinstance(o, list): return [addr(v) for v in o]
-        if isinstance(o, str) and o.endswith('.webp'): return '@' + o
         return o
-    ms = J(addr(MOM))
-    import re
-    ms = re.sub(r'"@([^"]+)"', lambda m: "u('" + m.group(1) + "')", ms)
+    ms = addrs(J(addr(MOM)))
     lines += [f"export const MOMENTS = {ms};", "export const FILES = Object.freeze({"]
     lines += [f"  '{f}': {n}," for f, n in files.items()] + ["});", ""]
     with open(ART, 'w', newline='\n', encoding='utf-8') as fh: fh.write('\n'.join(lines))
@@ -106,7 +150,7 @@ def pack():
 def overlay(out):
     """the overlay shots: every slot (cyan), the panel's foot + the plaque's top (yellow), the tag (green), the plate + its keys (magenta)"""
     os.makedirs(out, exist_ok=True)
-    for name in PICS:
+    for name in NIGHT:
         g = TABLE[name]
         for kind, path in [('bg', os.path.join(SRC, name + '.png')), ('still', os.path.join(SRC, 'approved', 'still-' + name + '.png'))]:
             if not os.path.exists(path): continue

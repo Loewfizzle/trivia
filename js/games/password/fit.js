@@ -11,14 +11,16 @@
 //   fitOf({ W, H, safeT, safeB }) → { s, ox, topOff, botOff, W, H, tagH, tagFont, tagW, give, grow, band }
 //     s       px a pt (the composition is 430·s wide)        ox      its left edge on the screen
 //     topOff  the screen y of the picture's top, TOP GROUP    botOff  the same for the BOTTOM GROUP (= topOff − the give)
+//   (by day: dayScene(fit) · trayOf(fit) · tagBoxOf(fit, pic))
 //   tagOf(fit, pic) → { y, F, P } · seamOf(fit, pic) → [a, b] (the bottom layer's blend, screen y) · sizesOf(fit) → the tile + key sizes (pt)
 import { PICS, PLATE, KEYS, PX_PT } from './art.js';
 
 export const COMP_W = 430, COMP_H = 932;
 export const PLATE_TOP = PLATE.y / PX_PT, PLATE_BOT = (PLATE.y + PLATE.h) / PX_PT;
 export const PLATE_L = PLATE.x / PX_PT, PLATE_R = (PLATE.x + PLATE.w) / PX_PT;
-const FOOT = Math.max(...Object.values(PICS).map(p => p.foot)) / PX_PT;          // the lowest panel foot (THE BACK ROOM by day)
-const PLAQUE = Math.min(...Object.values(PICS).map(p => p.plaque)) / PX_PT;     // the highest name plate
+// (THE JAPANESE MORNING, Dec 27: fixed numbers, no longer read off the pictures. The day's board stands higher; the fit, so the keypad, stays where it was)
+const FOOT = 1923 / PX_PT;         // the lowest panel foot (THE BACK ROOM by night)
+const PLAQUE = 148 / PX_PT;        // the highest name plate
 // THE DOOR TAG (the redo2 stills — BIGGER TILES, Dec 20: 73 px tall, 666 px wide (the back room's 651), the text's cap height 28 px = 9.33 pt
 // at 430 → Chakra Petch 700 (cap 0.70 em) at 13.33 pt, which spans the still's line): its text never under 13 pt (the owner) — so it stops
 // shrinking there
@@ -81,14 +83,38 @@ export function fitOf({ W, H, safeT = 0, safeB = 0 }) {
   return { s, ox: (W - COMP_W * s) / 2, topOff, botOff, W, H, safeT, safeB, give, grow, band, tagH: t.tagH, tagFont: t.tagFont, tagK: t.k };
 }
 
+// ---- THE JAPANESE MORNING (the day look, Dec 27 — docs/password.md): the same fit; the scene, the key tray + the tag have their own numbers
+/** a phone's screen (its scene covers it edge to edge); wider = the scene at phone size with blurred sides */
+export const PHONE_W = 520;
+/** THE DAY'S SCENE: top at 0, covering the screen → { c, x, w, h, wide } (c = css px a pt of the painting) */
+export function dayScene(fit) {
+  const wide = fit.W > PHONE_W, c = Math.max(wide ? fit.s : fit.W / COMP_W, fit.H / COMP_H);
+  return { c, x: (fit.W - COMP_W * c) / 2, w: COMP_W * c, h: COMP_H * c, wide };
+}
+export const TRAY_TOP = 2010.4 / PX_PT;   // (its gold line, just over the keys: screen-1's 626.5 px of 402 wide)
+/** THE KEY TRAY: from its gold line to the foot of the screen, as wide as the scene → { x, y, w, h } */
+export function trayOf(fit) {
+  const d = dayScene(fit), y = fit.botOff + TRAY_TOP * fit.s;
+  return { x: d.wide ? d.x : 0, y, w: d.wide ? d.w : fit.W, h: fit.H - y };
+}
+// (the tag's text by day = the approved screens' 14 px of 402 wide; its box 28 px tall; the end's one long line needs a wider one)
+export const TAG_DAY = { h: 90 / PX_PT, font: 14 * COMP_W / 402, front: 634 / PX_PT, back: 616 / PX_PT, end: 720 / PX_PT };
+const isDay = name => String(name).endsWith('-day');
+/** THE DOOR TAG's box on a picture: { w, h, font, back } — back = how much narrower word two's is (a scale across: the change lays nothing out) */
+export function tagBoxOf(fit, name, { end = false } = {}) {
+  if (!isDay(name)) return { w: TAG_W.front * fit.tagK, h: fit.tagH, font: fit.tagFont, back: TAG_W.back / TAG_W.front };
+  const font = Math.max(TAG_DAY.font * fit.s, TAG_MIN_FONT), k = font / TAG_DAY.font;
+  return { w: (end ? TAG_DAY.end : TAG_DAY.front) * k, h: Math.max(TAG_DAY.h * fit.s, font * 1.7), font, back: end ? 1 : TAG_DAY.back / TAG_DAY.front };
+}
+
 /** the door tag on a picture: centred in the door between the panel's foot (F) + the plate's top (P) where the still has it (the same share of
  *  the door above it), kept ≥ TAG_GAP from both */
 export function tagOf(fit, name) {
   const p = PICS[name], s = fit.s;
   const F = fit.topOff + (p.foot / PX_PT) * s, P = fit.botOff + PLATE_TOP * s;
   const stillDoor = PLATE.y - p.foot - (p.tag[1] - p.tag[0]), share = stillDoor > 0 ? (p.tag[0] - p.foot) / stillDoor : 0.5;
-  const room = P - F - fit.tagH;
-  const y = Math.min(P - TAG_GAP - fit.tagH, Math.max(F + TAG_GAP, F + room * share));
+  const th = isDay(name) ? tagBoxOf(fit, name).h : fit.tagH, room = P - F - th;
+  const y = Math.min(P - TAG_GAP - th, Math.max(F + TAG_GAP, F + room * share));
   return { y, F, P };
 }
 /** the bottom layer's blend (screen y): it shows only below the panel's foot + is whole by the plate — the seam lies in the painted door */

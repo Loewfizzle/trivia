@@ -6,7 +6,9 @@
 // aria-label, each door's state + line in `data-d0` / `data-d1` ("on:4 OF 6 LEFT" — the tests read them). Its size is the fit's (view.js:
 // the redo2 still's 222 × 24.3 pt at 430 (the back room's 217 — a scale across), the text 13.3 pt (the still's cap height, 9.3 pt) — never
 // under 13 pt). It sits CENTRED between the panel's frame + the plate (the stills: fit.js#tagOf).
-//   createTag(names) → { el, set(run), say(line), layout({ w, h, font }), state(i), line(), destroy() }
+// THE JAPANESE MORNING (Dec 27): by day the same tag names the places (dress): THE GARDEN · 3 OF 6 LEFT / THE SHRINE · 4 OF 6 LEFT, set as the
+// approved screens have it (a normal word space round the dot). Only the shown name changes with the look: the state, the line + the hooks don't.
+//   createTag(names) → { el, set(run), say(line), layout({ w, h, font }), state(i), line(), dress({ names, day, back }), destroy() }
 import { h } from '../../ui/dom.js';
 import { doorState, doorLine, DOORS } from './logic.js';
 import { SANS, sansReady } from './letters.js';
@@ -16,13 +18,15 @@ export const TAG_WEIGHT = 600, TAG_STROKE = 0.009;   // (THE REVIEW, rounds 1–
 const fontOf = (ch, px) => `${TAG_WEIGHT} ${px}px ${SANS}`;
 // (the redo2 stills' line: no tracking, the dot 1¼ em between the two halves (measured: 50 px at 3x) — Chakra Petch at the still's cap height
 //  then spans THE FRONT DOOR · 3 OF 6 LEFT 204 pt at 430 (the still: 200.7 — its face a hair narrower) · THE BACK ROOM · … 197 (195.3))
+export const TAG_DAY_INK = '#fcf3da', TAG_DAY_GAP = 0.40;
 export const TAG_TRACK = 0.01, TAG_GAP_EM = 0.625;   // (THE REVIEW: + 0.01-em tracking at 600 — the two lines within ~2 % of the stills' widths)
 const SEP = '·';
 
 export function createTag(names) {
   const cv = h('canvas', { 'aria-hidden': 'true' });
   const el = h('div.pw-tag', { role: 'status', dataset: { line: '' } }, cv);
-  let box = { w: 0, h: 0, font: 13.3 }, text = ['', ''], door = 0, st = [], said = false;
+  let box = { w: 0, h: 0, font: 13.3 }, text = ['', ''], door = 0, st = [], said = false, day = false, back = 1;
+  const ink = () => (day ? TAG_DAY_INK : TAG_INK);
   function paint() {
     const dpr = Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
     const W = Math.max(1, Math.round(box.w * dpr)), H = Math.max(1, Math.round(box.h * dpr));
@@ -31,19 +35,19 @@ export function createTag(names) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, box.w, box.h);
     if (!text[0] || !box.w) return;
     let f = box.font;
-    const track = TAG_TRACK, gapEm = TAG_GAP_EM;
+    const track = day ? 0 : TAG_TRACK, gapEm = day ? TAG_DAY_GAP : TAG_GAP_EM;
     const own = (ch, px) => { g.font = fontOf(ch, px); return g.measureText(ch).width; };
     const cw = (ch, px) => own(said && /\d/.test(ch) ? '0' : ch, px);   // (a ticking line: every digit as wide as a 0 — it never shifts)
     const widthAt = px => { const t = s => [...s].reduce((n, ch) => n + cw(ch, px) + px * track, 0) - px * track; return { a: t(text[0]), b: text[1] ? t(text[1]) : 0, gap: text[1] ? px * gapEm * 2 : 0 }; };
     let m = widthAt(f);
     while (m.a + m.b + m.gap > box.w - box.h * 0.5 && f > 8) { f -= 0.5; m = widthAt(f); }   // (a longer line than the still's fits its tag — ≥ ¼ of its height clear each side)
     el.dataset.px = f.toFixed(1); el.dataset.fit = m.a + m.b + m.gap <= box.w - box.h * 0.5 + 0.5 ? '1' : '0';   // (the drawn size + whether it fitted — the E2E reads them)
-    g.font = `${TAG_WEIGHT} ${f}px ${SANS}`; g.fillStyle = TAG_INK; g.textBaseline = 'alphabetic';
+    g.font = `${TAG_WEIGHT} ${f}px ${SANS}`; g.fillStyle = ink(); g.textBaseline = 'alphabetic';
     const asc = g.measureText('H').actualBoundingBoxAscent || f * 0.7;
     const y = (box.h + asc) / 2;
     let x = (box.w - (m.a + m.b + m.gap)) / 2;
     // (the stills' ink between Chakra Petch's 600 + 700 (measured): 600 + a hairline of its own colour)
-    g.strokeStyle = TAG_INK; g.lineWidth = f * TAG_STROKE; g.lineJoin = 'round';
+    g.strokeStyle = ink(); g.lineWidth = f * TAG_STROKE; g.lineJoin = 'round';
     const run = s => { for (const ch of s) { const w = cw(ch, f), dx = said ? (w - own(ch, f)) / 2 : 0; g.font = fontOf(ch, f); g.fillText(ch, x + dx, y); g.strokeText(ch, x + dx, y); x += w + f * track; } x -= f * track; };
     run(text[0]);
     if (text[1]) {
@@ -52,8 +56,19 @@ export function createTag(names) {
     }
   }
   sansReady().then(() => { if (cv.isConnected || text[0]) paint(); });   // (the webfont landing after the first paint: painted again in it)
+  const label = () => el.setAttribute('aria-label', el.dataset.line ? `${names[door]}: ${el.dataset.line.toLowerCase()}` : names[door]);
   return {
     el,
+    /** the look on screen: its names (day = the approved day screens' setting) + how much narrower word two's box is (`back`: the view scales the
+     *  box across; by day the letters are scaled back, so they keep their own width) */
+    dress(o) {
+      day = !!o.day; names = o.names; back = o.back;
+      this.square();
+      if (said) return paint();
+      if (text[0]) { text = [names[door], text[1]]; label(); }
+      paint();
+    },
+    square() { cv.style.transform = day && door && back !== 1 ? `scale(${(1 / back).toFixed(4)}, 1)` : ''; },
     /** the door in play (or the last one played) + its line, from the run */
     set(run) {
       st = Array.from({ length: DOORS }, (_, i) => doorState(run, i));
@@ -63,7 +78,7 @@ export function createTag(names) {
       if (el.dataset.door !== String(door)) el.dataset.door = String(door);
       if (said || (next[0] === text[0] && next[1] === text[1])) return;
       text = next; el.dataset.line = line;
-      el.setAttribute('aria-label', line ? `${names[door]}: ${line.toLowerCase()}` : names[door]);
+      label(); this.square();
       paint();
     },
     /** THE END SCREEN (the owner, Dec 24): the tag says ONE line of its own (NEXT PASSWORD IN …) in the room's place, from now on */

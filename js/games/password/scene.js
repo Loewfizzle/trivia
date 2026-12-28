@@ -8,13 +8,19 @@
 // NEVER REVEAL UNBAKED: a picture's layer turns on only once it has DECODED (until then the screen's base shows); the layer on stays on until
 // its successor is ready. THE QUALITY STEP: the full 3x picture (`src`) where the composition needs it (430·s·dpr > 900 device px) on a phone
 // that isn't weak; else the 2x one (`src2` — a 2x screen, Save-Data, ≤ 2 GB of memory). The look is the console's (body[data-look]).
-//   createScene({ onShown }) → { el, set({ stage, look }), layout(fit), preload(stage, look), warm(stage, look), name(), ready(), destroy() }
+// THE JAPANESE MORNING (the owner, Dec 27): BY DAY a picture has no two halves (the lacquer tray covers the foot, so nothing has to give): THE GARDEN is
+// one layer; THE SHRINE is TWO, the path behind + the gate in front (kept apart: run B flies through the gates), and the writing on the gate's posts is
+// one canvas in the gate's layer (signs.js — drawn once: `sign(day)`). The scene has its own cover scale (fit.js#dayScene). THE MEMORY: only the look on
+// screen is held; the other one is fetched when the look changes, then the old one's layers go (`drop(look)`).
+//   createScene({ onShown }) → { el, set({ stage, look }), layout(fit), preload(stage, look), warm(stage, look), name(), ready(), isReady(stage, look), sign(day),
+//     drop(look), destroy() }
 import { h } from '../../ui/dom.js';
-import { PICS } from './art.js';
-import { COMP_W, COMP_H, seamOf } from './fit.js';
+import { PICS, SIGNS, PX_PT } from './art.js';
+import { COMP_W, COMP_H, seamOf, dayScene, trayOf } from './fit.js';
+import { columnFit, writePosts, MOST_SIGNS } from './signs.js';
 
 /** the tier: 'src' (3x) or 'src2' (2x) — from the composition's device px + the phone's own hints (read once a mount) */
-export function tierOf(fit, nav = globalThis.navigator || {}, dpr = globalThis.devicePixelRatio || 1) {
+export function tierOf(fit, nav = globalThis.navigator || {}, dpr = globalThis.devicePixelRatio || 1) {   // (by day: its own cover scale, { s: dayScene(fit).c })
   const c = nav.connection || {};
   if (c.saveData || (nav.deviceMemory && nav.deviceMemory <= 2)) return 'src2';
   return COMP_W * (fit ? fit.s : 1) * dpr > 900 ? 'src' : 'src2';
@@ -23,17 +29,19 @@ export function tierOf(fit, nav = globalThis.navigator || {}, dpr = globalThis.d
 export function createScene({ onShown = null } = {}) {
   const el = h('div.pw-scene', { 'aria-hidden': 'true' });
   const layers = new Map();
-  let stage = 'front', look = 'night', gone = false, fit = null, tier = null, shown = '';
+  let stage = 'front', look = 'night', gone = false, fit = null, tier = null, dayTier = null, shown = '', signDay = '';
   const nameOf = (st, lk) => `${st}-${lk}`;
+  const isDay = name => name.endsWith('-day');
+  const dec = i => Promise.race([(i.decode ? i.decode() : new Promise((res, rej) => { i.onload = res; i.onerror = rej; })).catch(() => {}), new Promise(res => setTimeout(res, 6000))]);   // (a download that HANGS: shown as it is after 6 s — never a board hidden while its clock runs)
   function layer(name) {
     if (layers.has(name)) return layers.get(name);
+    if (isDay(name)) return dayLayer(name);
     const p = PICS[name], url = p[tier || 'src'];
     const blur = h('i.pw-pic-blur'), top = h('i.pw-pic-top'), bot = h('i.pw-pic-bot');
     const L = h('div.pw-pic', { dataset: { k: name } }, blur, h('div.pw-pic-comp', top, bot));
     el.append(L);
     const img = new Image(); img.decoding = 'async'; img.src = url;
     const small = new Image(); small.src = p.blur;
-    const dec = i => Promise.race([(i.decode ? i.decode() : new Promise((res, rej) => { i.onload = res; i.onerror = rej; })).catch(() => {}), new Promise(res => setTimeout(res, 6000))]);   // (a download that HANGS: shown as it is after 6 s — never a board hidden while its clock runs)
     const done = () => {
       if (gone) return;
       blur.style.backgroundImage = `url("${p.blur}")`;
@@ -45,8 +53,50 @@ export function createScene({ onShown = null } = {}) {
     if (fit) place(rec);
     return rec;
   }
+  /** BY DAY: one picture, or the path + the gate (the gate's layer carries the writing) */
+  function dayLayer(name) {
+    const p = PICS[name], t = dayTier || 'src', url = p[t], load = src => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; };
+    const blur = h('i.pw-pic-blur'), top = h('i.pw-pic-top');
+    const cv = p.gate ? h('canvas.pw-signs') : null, front = p.gate ? h('i.pw-gate-pic') : null, gate = p.gate ? h('div.pw-gate', front, cv) : null;
+    const L = h('div.pw-pic.is-day', { dataset: { k: name } }, blur, h('div.pw-pic-comp', top, gate));
+    el.append(L);
+    const pics = [[load(url), top, url], [load(p.blur), blur, p.blur]];
+    if (gate) { const g = p[t === 'src2' ? 'gate2' : 'gate']; pics.push([load(g), front, g]); }
+    const atlas = gate ? load(SIGNS.src) : null;
+    const rec = { el: L, top, gate, cv, name, atlas: null, drawn: '' };
+    if (atlas) dec(atlas).then(() => { rec.atlas = atlas; write(rec); });
+    rec.ready = Promise.all([...pics.map(([i]) => dec(i)), atlas ? dec(atlas) : null]).then(() => {
+      if (gone) return;
+      for (const [, e, src] of pics) e.style.backgroundImage = `url("${src}")`;
+      write(rec); rec.ok = true;
+      L.classList.add('is-ready');
+    });
+    layers.set(name, rec);
+    if (fit) place(rec);
+    return rec;
+  }
+  /** the writing on the posts: once the run's day + the signs are in (again only at a new size) */
+  function write(rec) {
+    if (gone || !rec.cv || !rec.atlas || !rec.atlas.naturalWidth || !fit || !signDay) return;
+    const d = dayScene(fit), t = trayOf(fit), K = d.c / PX_PT, dpr = Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
+    const at = columnFit(MOST_SIGNS, t.y / K), top = at.y - 60, rows = (MOST_SIGNS - 1) * at.step + 120;
+    const W = Math.round(d.w * dpr), H = Math.round(rows * K * dpr), key = `${signDay} ${W} ${H} ${top.toFixed(1)}`;
+    if (rec.drawn === key) return;
+    rec.drawn = key;
+    rec.cv.width = W; rec.cv.height = H;
+    Object.assign(rec.cv.style, { top: `${(top * K).toFixed(2)}px`, width: `${d.w}px`, height: `${(rows * K).toFixed(2)}px` });
+    writePosts(rec.cv.getContext('2d'), rec.atlas, signDay, at, K * dpr, top);
+    rec.cv.dataset.day = signDay;
+  }
   /** a picture's two layers at the fit (static styles: set on a resize, never in play) */
   function place(rec) {
+    if (isDay(rec.name)) {
+      const d = dayScene(fit);
+      rec.el.classList.toggle('is-wide', d.wide);
+      Object.assign(rec.top.parentNode.style, { left: `${d.x}px`, width: `${d.w}px` });
+      for (const e of [rec.top, rec.gate]) if (e) Object.assign(e.style, { width: `${d.w}px`, height: `${d.h}px` });
+      return write(rec);
+    }
     const f = fit, s = f.s, w = COMP_W * s, hh = COMP_H * s;
     const comp = rec.top.parentNode;
     Object.assign(comp.style, { left: `${f.ox}px`, width: `${w}px` });
@@ -83,7 +133,7 @@ export function createScene({ onShown = null } = {}) {
     /** the fit (view.js, from its ResizeObserver): every layer placed; the first one picks THE QUALITY STEP's tier */
     layout(f) {
       fit = f;
-      if (!tier) tier = tierOf(f);
+      if (!tier) { tier = tierOf(f); dayTier = tierOf({ s: dayScene(f).c }); }
       el.classList.toggle('is-framed', f.ox > 0.5 || f.band > 0.5);
       for (const rec of layers.values()) place(rec);
       show();
@@ -94,7 +144,12 @@ export function createScene({ onShown = null } = {}) {
     warm(st, lk) { if (gone || !fit) return; const want = nameOf(st, lk); layer(want); for (const x of layers.values()) x.el.classList.toggle('is-warm', x.name === want); },
     /** the picture on screen now (its name — the view places the tiles + the tag on it) */
     name: () => shown || nameOf(stage, look),
-    tier: () => tier,
+    tier: () => (look === 'day' ? dayTier : tier) || tier,
+    isReady: (st, lk) => { const x = layers.get(nameOf(st, lk)); return !!x && x.el.classList.contains('is-ready'); },
+    /** THE WRITING's day (the RUN's own — the server's start has answered) */
+    sign(day) { if (!day || day === signDay) return; signDay = day; for (const x of layers.values()) write(x); },
+    /** a look that left the screen: its layers go (their pictures with them) */
+    drop(lk) { for (const [n, x] of [...layers]) if (n.endsWith(`-${lk}`) && n !== shown && n !== nameOf(stage, look)) { x.el.remove(); layers.delete(n); } },
     ready: () => Promise.all([...layers.values()].filter(x => x.el.classList.contains('is-on')).map(x => x.ready)),
     destroy() { gone = true; el.remove(); layers.clear(); },
   };

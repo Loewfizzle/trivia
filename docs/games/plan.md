@@ -2787,3 +2787,15 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - The end card gets one SO CLOSE line. A best streak becomes a record of your own.
 - WHAT'S NEW is short this time. The big one comes with the last pass of the upgrade.
 - The ten passes: Downloads\grok\sideways\look-pass\SIDEWAYS-ROADMAP.md. Never two SIDEWAYS passes at once.
+
+## THE PASSWORD — THE JAPANESE MORNING (Ben, Dec 27) (two runs; RUN A = the scenes, the board, the writing, the calm moments, the one-shot sounds)
+- **"Absolutely premium, top tier, the most visually impressive, chilled out." "Make it unique, its own style."** Only the DAY look changes; NIGHT (the doors, the peephole, the vault wheel, its sounds)
+  stays pixel for pixel. The rules, the server, the scores, the words, the tickets, the boards and the share line are unchanged.
+- **THE LOOK TARGET** = screen-1-garden.png + screen-2-shrine.png in Downloads\grok\password\scenes\japan-target.zip. The art is never repainted.
+- **Word one = THE GARDEN, word two = THE SHRINE.** One lacquer board drawn by the game, the same place for both words; the name plate 合言葉 · THE PASSWORD; a lacquer key tray over the whole foot of the
+  screen with one gold line and faint gold waves. The keyboard natural, never squeezed, never smaller than now; the guess squares the same size as now.
+- **THE WRITING on the shrine's posts:** left = the run's own day in the Japanese calendar (Dec 28, 2026 = 令和八年十二月二十八日), right = 奉納　今日の合言葉.
+- **CALM:** no peephole, no slam, no vault by day. The scene fades up, then the board. A solved word = a warm cream wash (#FFF3D6, never pure white). Locked out = the scene dims (#1C2A3A, 28 %).
+- **THE SOUNDS by day, only his picks:** the gate (word one), the bell (word two), the koto (the win); locked out = the bell alone, clearly quieter. Taps, flips and hits stay as they are.
+- **RUN B:** the flights through the gates, the birds + water in the background, the day share card. **LATER:** koi, leaves, ripples.
+- **GLOW WORDS ANY TIME (Ben's iPhone, Dec 27):** the strip under a short page takes the dark end screen's colour, not the machine's brown. The page is never stretched to the screen's foot.

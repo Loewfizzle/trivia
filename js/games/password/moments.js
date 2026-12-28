@@ -8,14 +8,15 @@
 //     shows above the panel + below it, never across the tiles).
 //   THE VAULT WHEEL (THE BACK ROOM): a guess = the wheel is tried: a few clicks round on the ratchet's sound, then it settles back (still
 //     locked) — `wheelTry()`; SOLVED = it spins round once, the light glows out round the panel — `wheelSpin()` + `panelLight()`. The turn
-//     shows the wheel's SPRITE over the PLATE built from the painting (+ by day the handles' own shadows on their own layer, turning about a
-//     point offset the way the light falls); at rest those layers are OFF — the screen is the painting itself. BIGGER TILES (Dec 20): the
+//     shows the wheel's SPRITE over the PLATE built from the painting at rest those layers are OFF — the screen is the painting itself. BIGGER TILES (Dec 20): the
 //     panel's frame stands IN FRONT of the wheel (its top rail over the lower bracket) — the turning layers are clipped at its top (`clip`).
+// BY DAY (THE JAPANESE MORNING, Dec 27) there is none of this: no peephole, no vault, no light down an edge (view.js#dawn + css/password.css are the
+// day's moments). A picture with no pieces answers every call at once with nothing to show.
 // 60 fps: everything placed once (a resize / a picture change — never in play), every motion a transform or an opacity (the Web Animations
 // API — the compositor's), the pictures decoded before they can show (NEVER REVEAL UNBAKED: a moment whose pieces aren't decoded plays its
 // sound + its light only). Reduced motion = fades only (no slide, no turn). Input is the view's: it locks the keys while a moment plays.
 //   createMoments() → { el, edge, layout(fit, look), show(pic), peep(state), peepOpen(), peepSlam(), edgeLight(), edgeOff(), wheelTry(),
-//                       wheelSpin(), panelLight(), panelOff(), ready(pic), stop(), destroy() }   (each moment → a Promise, resolved at its end)
+//                       wheelSpin(), panelLight(), panelOff(), ready(pic), stop(), drop(look), destroy() }   (each moment → a Promise, resolved at its end)
 import { h, reducedMotion } from '../../ui/dom.js';
 import { MOMENTS, PICS, PIC_W, PX_PT } from './art.js';
 import { PLATE_TOP } from './fit.js';
@@ -47,22 +48,20 @@ export function createMoments() {
     if (!M) return null;
     let rec;
     if (M.peep) {
-      // (THE REVIEW: by night the knob stands in the slot's middle — the cover is TWO LEAVES parting from behind it; by day one leaf, toward the knob)
-      const P = M.peep, two = !!P.knob, covs = (two ? [-1, 1] : [-1]).map(() => img('pw-mo-cov', P.cover));
-      const mvs = covs.map((c, i) => h('div.pw-mo-mv', { dataset: { dir: String(two && i ? 1 : -1) } }, c));
-      const clip = h(`div.pw-mo-peep${two ? '.is-two' : ''}`, ...mvs, h('i.pw-mo-kshade'));
-      const knob = P.knob ? img('pw-mo-knob', P.knob.src) : null;
+      // (THE REVIEW: the knob stands in the slot's middle — the cover is TWO LEAVES parting from behind it)
+      const P = M.peep, covs = [0, 1].map(() => img('pw-mo-cov', P.cover));
+      const mvs = covs.map((c, i) => h('div.pw-mo-mv', { dataset: { dir: String(i ? 1 : -1) } }, c));
+      const clip = h('div.pw-mo-peep.is-two', ...mvs, h('i.pw-mo-kshade'));
+      const knob = img('pw-mo-knob', P.knob.src);
       const el = h('div.pw-mo-pic', { dataset: { pic, peep: 'open' } }, clip, knob);
-      rec = { el, kind: 'peep', P, clip, mvs, knob, ready: Promise.all([...covs.map(decoded), knob ? decoded(knob) : true]).then(v => v.every(Boolean)) };
+      rec = { el, kind: 'peep', P, clip, mvs, knob, ready: Promise.all([...covs, knob].map(decoded)).then(v => v.every(Boolean)) };
     } else {
-      const W = M.wheel, plate = img('pw-mo-wplate', W.plate), spr = img('pw-mo-wspr', W.src), shd = W.shadow ? img('pw-mo-wshd', W.shadow.src) : null, even = W.even ? img('pw-mo-wspr.pw-mo-weven', W.even) : null;
-      const wheel = h('div.pw-mo-wheel', plate, shd, spr, even);
+      const W = M.wheel, plate = img('pw-mo-wplate', W.plate), spr = img('pw-mo-wspr', W.src);
+      const wheel = h('div.pw-mo-wheel', plate, spr);
       const clip = h('div.pw-mo-wclip', wheel);   // (the panel's frame in front: nothing that turns shows below its top rail)
-      // (BIGGER TILES — THE REVIEW: by day the lowest peg's painted shadow lies on the rail — the clean rail crossfades in while the wheel moves)
-      const rail = W.rail ? img('pw-mo-rail', W.rail.src) : null;
       const panel = h('div.pw-mo-panel', h('i.pw-mo-panel-glow'));
-      const el = h('div.pw-mo-pic', { dataset: { pic } }, clip, rail, panel);
-      rec = { el, kind: 'wheel', W, M, wheel, clip, rail, plate, spr, shd, even, panel, ready: Promise.all([decoded(plate), decoded(spr), shd ? decoded(shd) : true, even ? decoded(even) : true, rail ? decoded(rail) : true]).then(v => v.every(Boolean)) };
+      const el = h('div.pw-mo-pic', { dataset: { pic } }, clip, panel);
+      rec = { el, kind: 'wheel', W, M, wheel, clip, plate, spr, panel, ready: Promise.all([plate, spr].map(decoded)).then(v => v.every(Boolean)) };
     }
     rec.ok = false; rec.ready.then(v => { rec.ok = v; });
     grp.append(rec.el);
@@ -76,19 +75,14 @@ export function createMoments() {
     if (rec.kind === 'peep') {
       const [x, y, w, hh] = rec.P.box;
       box(rec.clip, x, y, w, hh); rec.clip.style.borderRadius = px(rec.P.r * K);
-      if (rec.knob) {
-        const { c: [cx, cy], r } = rec.P.knob; box(rec.knob, cx - r, cy - r, 2 * r, 2 * r);
-        // (the knob's own shadow on the cover — light only: under the knob, inside the slot)
-        Object.assign(rec.clip.lastChild.style, { left: px((cx - x - r * 1.3) * K), top: px((cy - y - r * 0.4) * K), width: px(r * 2.6 * K), height: px(r * 1.9 * K) });
-      } else rec.clip.lastChild.style.display = 'none';
+      const { c: [cx, cy], r } = rec.P.knob; box(rec.knob, cx - r, cy - r, 2 * r, 2 * r);
+      // (the knob's own shadow on the cover — light only: under the knob, inside the slot)
+      Object.assign(rec.clip.lastChild.style, { left: px((cx - x - r * 1.3) * K), top: px((cy - y - r * 0.4) * K), width: px(r * 2.6 * K), height: px(r * 1.9 * K) });
     } else {
       const W = rec.W, [x0, y0, S] = W.box, [cx, cy] = W.c, [px0, py0, pw, ph] = W.plateBox;
       box(rec.clip, 0, 0, PIC_W, W.clip || 1e4);
-      if (rec.rail) box(rec.rail, ...W.rail.box);
       box(rec.plate, px0, py0, pw, ph);
       box(rec.spr, x0, y0, S, S); rec.spr.style.transformOrigin = `${px((cx - x0) * K)} ${px((cy - y0) * K)}`;
-      if (rec.even) { box(rec.even, x0, y0, S, S); rec.even.style.transformOrigin = rec.spr.style.transformOrigin; }
-      if (rec.shd) { const [dx, dy] = W.shadow.off; box(rec.shd, x0, y0, S, S); rec.shd.style.transformOrigin = `${px((cx - x0 + dx) * K)} ${px((cy - y0 + dy) * K)}`; }
       const [a, b, c, d] = rec.M.panel, E = 150; box(rec.panel, a - E, b - E, c - a + 2 * E, d - b + 2 * E);   // (the glow's room round the frame: 50 pt — its inset; it fades to nothing inside it)
     }
   }
@@ -110,7 +104,7 @@ export function createMoments() {
     /** the fit (view.js's ResizeObserver) + the look → every piece placed; the pictures of both doors in this look built + decoding */
     layout(f, look) {
       fit = f;
-      for (const st of ['front', 'back']) build(`${st}-${look}`);
+      if (look === 'night') for (const st of ['front', 'back']) build(`${st}-${look}`);
       for (const rec of pieces.values()) place(rec);
       placeEdge();
     },
@@ -173,26 +167,20 @@ export function createMoments() {
       W.clicks.forEach((t, i) => { f.push({ transform: `rotate(${i * W.step}deg)`, offset: t / end, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' }); f.push({ transform: `rotate(${(i + 1) * W.step}deg)`, offset: (t + 55) / end, easing: 'linear' }); });
       f.push({ transform: `rotate(${W.clicks.length * W.step}deg)`, offset: W.hold / end, easing: 'cubic-bezier(0.45, 0, 0.3, 1)' }, { transform: 'rotate(0deg)', offset: 1 });
       r.wheel.classList.add('is-on');
-      // (the clean rail in as the lowest peg leaves it — over the first two clicks — out as the wheel settles back)
-      const rail = r.rail ? play(r.rail, [{ opacity: 0.004, offset: 0 }, { opacity: 0.004, offset: W.clicks[0] / end }, { opacity: 1, offset: (W.clicks[1] + 55) / end }, { opacity: 1, offset: W.hold / end }, { opacity: 0.004, offset: 1 }], { duration: end }) : null;
-      await Promise.all([play(r.spr, f, { duration: end }), r.shd ? play(r.shd, f, { duration: end }) : null, rail]);
+      await play(r.spr, f, { duration: end });
       if (gone) return;
-      r.wheel.classList.remove('is-on'); r.spr.getAnimations().forEach(a => a.cancel()); if (r.shd) r.shd.getAnimations().forEach(a => a.cancel());
+      r.wheel.classList.remove('is-on'); r.spr.getAnimations().forEach(a => a.cancel());
     },
     /** THE BACK ROOM solved: the wheel spins round once (and stops where it began — the painting) */
     async wheelSpin() {
       const r = recOf('wheel'), S = MO.spin;
       if (!r || !r.ok || reducedMotion()) return later(S.turn);
       const f = [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], o = { duration: S.turn, easing: 'cubic-bezier(0.6, 0, 0.2, 1)' };
-      for (const el of [r.spr, r.shd, r.even]) if (el) el.getAnimations().forEach(a => a.cancel());   // (a guess's try still settling: the spin takes over)
+      r.spr.getAnimations().forEach(a => a.cancel());   // (a guess's try still settling: the spin takes over)
       r.wheel.classList.add('is-on');
-      // (by day the EVEN-LIT copy takes over mid-spin — the window's light is painted into the wheel; turned, it would be lit from the wrong side)
-      // (THE REVIEW, round 3: LOCKED to the painted copy's angle — the same timing + easing, each keyframe's angle 360° × its offset — only the light changes)
-      const ev = r.even ? play(r.even, [{ transform: 'rotate(0deg)', opacity: 0.004 }, { transform: 'rotate(108deg)', opacity: 1, offset: 0.3 }, { transform: 'rotate(252deg)', opacity: 1, offset: 0.7 }, { transform: 'rotate(360deg)', opacity: 0.004 }], o) : null;
-      const rail = r.rail ? play(r.rail, [{ opacity: 0.004 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.88 }, { opacity: 0.004 }], o) : null;
-      await Promise.all([play(r.spr, f, o), r.shd ? play(r.shd, f, o) : null, ev, rail]);
+      await play(r.spr, f, o);
       if (gone) return;
-      r.wheel.classList.remove('is-on'); for (const el of [r.spr, r.shd, r.even]) if (el) el.getAnimations().forEach(a => a.cancel());
+      r.wheel.classList.remove('is-on'); r.spr.getAnimations().forEach(a => a.cancel());
     },
     /** the warm light glowing out round the panel (it holds until panelOff — the end screen) */
     panelLight() { const r = recOf('wheel'); if (r) r.lit = true; return r ? play(r.panel.firstChild, [{ opacity: 0 }, { opacity: 1 }], { duration: MO.spin.lightUp, easing: 'ease-out' }) : Promise.resolve(); },
@@ -204,6 +192,8 @@ export function createMoments() {
       for (const el of edge.children) el.getAnimations().forEach(a => a.cancel());   // (a light already up is a FINISHED animation held by its fill — not in `anims`)
       for (const rec of pieces.values()) { rec.el.classList.remove('is-moving'); if (rec.wheel) { rec.wheel.classList.remove('is-on'); if (rec.lit) { rec.lit = false; rec.panel.firstChild.getAnimations().forEach(a => a.cancel()); } } }
     },
+    /** a look that left the screen: its pieces go (THE MEMORY: view.js) */
+    drop(look) { for (const [n, rec] of [...pieces]) if (n.endsWith(`-${look}`) && n !== cur) { rec.el.remove(); pieces.delete(n); } },
     destroy() { gone = true; this.stop(); grp.remove(); edge.remove(); pieces.clear(); },
   };
 }
