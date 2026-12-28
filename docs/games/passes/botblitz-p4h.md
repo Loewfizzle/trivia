@@ -67,6 +67,9 @@ Fresh helpers, each alone, who knew nothing: 16 pictures of a real run, a quarte
 - **SPEED** (390 × 844 at 3 ×, the processor 4 × slower, alone): the horde with 500 bots, with and without RAMPAGE: middle 16.7 ms, worst 17.0. The slow motion: worst 16.9. No frame over 20 ms in any of them. **Found by it:** one frame of 50 ms right before the slow motion, every time: the glint's picture stood at opacity 0 and was drawn for the first time as the gun came. It lies there unseen from the start now (0.0019, P4G's own rule), and so do the sparkles: none in 3 × 5 s of the first time, none in the later entrances, free, blocked and on the right.
 - **THE FIRST START** on 4G, against P4G's code of the same hour: 2.19 s (2.19 · 2.19 · 2.39), P4G 2.21 s (2.14 · 2.21 · 2.24). The game's code grew by 6 KB on the line.
 
+- **The unit suite** (four shards): 4,876 green, one red of this pass's own: an `export` in the middle of a line in `goldgun.js`, which the Safari 14 check can't read. The line was split. **The smoke test:** green.
+- **A bug of this pass, found by the strangers' pictures:** a missing import would have stopped a run at THE UFO's first hit beside him. Every file was then checked for unknown names: none left.
+
 ## Two tests that were wrong
 - `botblitz-loading.mjs`, PLAY AGAIN while three models are on their way: red now and then, on P4G's code too. The course is by chance; a model lands only while its enemy is not on the road, and a run that ENDS with THE BRUTE in sight keeps him waiting for the next run (rebuilt on purpose: 12 s later still waiting, there at once in the next run). The game is right; the test now plays that next run.
 - `botblitz-late.mjs` needs a course that meets THE BOSS: THE UFO before tick 4400 and THE BRUTE before 5000: `late-20` under RULES 16.
