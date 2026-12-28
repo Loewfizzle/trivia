@@ -780,7 +780,8 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
       N[FXN.dim] = run === 1 ? dimAt(now - J[4]) : 0;
       N[FXN.kick] = calm || reduced ? 0 : F[23];
       const alive = now < F[0];
-      sprites.visible = alive; spritesGlow.visible = alive && night;
+      // (THE DRAW CALLS' LINE: lit jets bring their own light, so the sprites' bloom twin — the old flames' — rests while they are)
+      sprites.visible = alive; spritesGlow.visible = alive && night && (WARM || !jets.visible);
     },
     /** EVERYTHING COMPILED + WARM BEHIND THE OPENING: one sprite of every kind is born (the frame that follows draws them — the
      *  picture's program + the glow twin's), every emitter has run a few dozen times; then the air is cleared */

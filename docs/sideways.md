@@ -3301,4 +3301,5 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
 - **THE CLOSING GLOW** (`hudgl.js#GLOW`): as the cop closes in, a flat wedge from each lower corner, red left, blue right, 45 + 20 %, 20 to 70 pt high, under the words, in the glow's old quad.
 - **THE DIM** (`view.js#DIM_K` 0.45): one uniform on the backdrop's last line (sky, water, clouds, towers), the tunnel's walls and the towers' glow twin.
 - **THE LAMPS OF THE OTHERS** (`cars.js#FLARE.tail` 2.75 → 1.5 m): a tail lamp's halo as tight as a head lamp's; the fog still widens it (`FOG_LAMP`). The storm's tyre spray stays soft: weather.
-- **A CHIRP WAITS FOR ITS FRAME** (`sfx.js#CHQ`): a slide that ends in the very frame of a PERFECT has the blast alone.
+- **A CHIRP WAITS 0.13 s** (`sounds.js#CHIRP.wait`): a PERFECT is judged about 0.1 s after its slide; its blast has the moment alone. Before, half of the chirps were cut off by one.
+- **THE DRAW CALLS' LINE:** the jets are one draw more; while they are lit the sprites' bloom twin rests (`fx.js`, `spritesGlow`), so the busiest frame (night, the box car, NUCLEAR + a chase) stays at 52, as in U4. Measure it with `SPEED_Q='&streak=nuclear&chaseon=1'`: without it the speed section never sees that frame.

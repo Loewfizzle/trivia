@@ -13,7 +13,7 @@
 // AUDIO IS POLISH: locked, muted, no audio at all, a missing file — nothing plays, nothing throws; the game never asks it anything.
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadIn, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
-import { SOUNDS, LOOPS, VOICES, LEVEL, MIX, DUCK, LIMITER, TRIM, ENGINE, engNew, engReset, engStep, SLIDE_IN, SLIDE_OUT, slideNew, slideStep, DIP, gearDip, SCREECH, slideOf, chirps, POP_OF, CRACKLE, crackles, BLASTS, bigStreak,
+import { SOUNDS, LOOPS, VOICES, LEVEL, MIX, DUCK, LIMITER, TRIM, ENGINE, engNew, engReset, engStep, SLIDE_IN, SLIDE_OUT, slideNew, slideStep, DIP, gearDip, SCREECH, slideOf, CHIRP, chirps, POP_OF, CRACKLE, crackles, BLASTS, bigStreak,
   CRASH_SND, SHIMMER, HEARD, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic, sirenDb, SAY, sayNew, sayReset, sayAsk, sayDrop, sayNext, gainOf, LATE, STORM_SND, lateGain, ECHO } from './sounds.js';
 import { DST } from './districts.js';
 import { SOUND_REV } from './sound-data.js';
@@ -275,7 +275,7 @@ function echoOf(ctx) {
 }
 
 // (typed records: a frame + a handler make nothing) S — the numbers · I — the counts · M — the music's ducks: [level, until (ms)] each
-const T = 0, G_ON = 1, R_ON = 2, G_BUS = 3, G_SCR = 4, R_SCR = 5, G_RAIL = 6, LIFT = 7, SLID = 8, PEAK = 9, CHIRPED = 10, HORNED = 11, HIT = 12, LEASE = 13, SWEEP = 14, GEARED = 15, SHOT = 16, SAID = 17, BLASTED = 18, CRACKED = 19, OUT = 20, JUDGED = 21, MUSIC = 22, NS = 23;
+const T = 0, G_ON = 1, R_ON = 2, G_BUS = 3, G_SCR = 4, R_SCR = 5, G_RAIL = 6, LIFT = 7, SLID = 8, PEAK = 9, CHIRPED = 10, HORNED = 11, HIT = 12, LEASE = 13, SWEEP = 14, GEARED = 15, SHOT = 16, SAID = 17, BLASTED = 18, CRACKED = 19, OUT = 20, JUDGED = 21, MUSIC = 22, EASED = 23, NS = 24;
 const CORNERS = 0, STEP = 1, RUN = 2, SLIDING = 3, RAILING = 4, SKL = 5, SK = 6, PF = 7, PJ = 8, PFQ = 9, NUKE = 10, BLAST = 11, HISS = 12, CLEAN = 13, THUNDERS = 14, STRUCK = 15, REV = 16, CHQ = 17, NI = 18;
 const M_GEAR = 0, M_CRASH = 1, M_STORM = 2, M_SAY = 3;
 let drives = 0;   // (this page's: the first start's rev is whole, PLAY AGAIN's half as loud)
@@ -303,7 +303,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
   /** … one of the order's 4 and 5: the engine dips a moment under it */
   const over = (id, k, vary, delay) => { S[SHOT] = S[T]; return at(id, k, vary, delay); };
   /** a blast sounds (PERFECT's, NUCLEAR's, GEAR UP's): a chirp still ringing goes, and none for a moment */
-  const blast = t => { S[BLASTED] = t; cut('chirp'); };
+  const blast = t => { S[BLASTED] = t; I[CHQ] = 0; cut('chirp'); };
   /** NUCLEAR's jets shoot out (a near miss, a clean landing): the big pop with them */
   const jets = () => { if (I[SKL] >= 3) at('pop-big', 1, MIX.popRate); };
   const hush = () => { for (let i = 0; i < SAY.ids.length; i++) cut(SAY.ids[i]); S[SAID] = 0; M[M_SAY * 2 + 1] = 0; };
@@ -313,8 +313,8 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
   if (fx && fx.on) {
     on('popups', () => at('pop-ups'));
     on('slide', p => {
-      if (p.on) { I[SLIDING] = 1; S[SLID] = S[T]; S[PEAK] = 0; }
-      else { I[SLIDING] = 0; if (chirps(S[T] - S[SLID], S[PEAK], S[T] - S[CHIRPED], S[T] - S[BLASTED])) I[CHQ] = 1; }   // (the frame plays it: a PERFECT in the same frame has the moment)
+      if (p.on) { I[SLIDING] = 1; I[CHQ] = 0; S[SLID] = S[T]; S[PEAK] = 0; }
+      else { I[SLIDING] = 0; if (chirps(S[T] - S[SLID], S[PEAK], S[T] - S[CHIRPED], S[T] - S[BLASTED])) { I[CHQ] = 1; S[EASED] = S[T]; } }   // (it waits: sounds.js#CHIRP)
     });
     // ONE SOUND A BURST: a release's first flame (its later flames: look only), and THE FIRE says which (`snd`: 0 none — then no flame
     // either). PERFECT's + GEAR UP's bursts have their own
@@ -395,9 +395,9 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
       cut('crackle'); I[HISS] = 0; blast(t); cut('pop-small'); if (t - S[GEARED] > 0.5) cut('pop-big');
       if (I[NUKE]) { at('nuke-ignite'); sayAsk(Q, SAY.nuclear, t + SAY.nuke); } else { at(BLASTS[I[BLAST] % BLASTS.length], 1, MIX.blastRate); I[BLAST]++; }
       if (I[PFQ]) for (let i = 0; i < SHIMMER.length; i++) start('blip', SHIMMER[i][0], LV.blip * db(MIX.shimmer) * SHIMMER[i][1], SHIMMER[i][2], false);
-      I[PFQ] = I[NUKE] = I[CHQ] = 0;
+      I[PFQ] = I[NUKE] = 0;
     }
-    if (I[CHQ]) { I[CHQ] = 0; S[CHIRPED] = t; at('chirp', 0.7 + 0.3 * S[PEAK], 0.12); }
+    if (I[CHQ] && t - S[EASED] >= CHIRP.wait) { I[CHQ] = 0; S[CHIRPED] = t; at('chirp', 0.7 + 0.3 * S[PEAK], 0.12); }
     if (I[HISS]) {
       if (t - S[OUT] > CRACKLE.late) I[HISS] = 0;
       else if (S[JUDGED] >= S[OUT] - CRACKLE.late) { I[HISS] = 0; if (I[CLEAN] && crackles(L[3], S[JUDGED] - S[OUT], t - S[CRACKED])) { S[CRACKED] = t; note(H.crackle); at('crackle', 1, 0.06); } }

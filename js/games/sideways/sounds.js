@@ -137,8 +137,8 @@ export const SCREECH = Object.freeze({ from: 6 * Math.PI / 180, full: 22 * Math.
 export const slideOf = slip => clamp01(((slip < 0 ? -slip : slip) - SCREECH.from) / (SCREECH.full - SCREECH.from));
 
 // ---- THE GRIP CHIRP: as the tyres bite back on a REAL straighten — a slide of at least CHIRP.s seconds that got CHIRP.deep deep — at most one
-// every CHIRP.gap s, and never within CHIRP.blast s of a blast (PERFECT's, NUCLEAR's, GEAR UP's: a blast that comes after it cuts it)
-export const CHIRP = Object.freeze({ s: 0.3, deep: 0.45, gap: 2, blast: 0.4 });
+// every CHIRP.gap s, and never within CHIRP.blast s of a blast (PERFECT's, NUCLEAR's, GEAR UP's). It waits `wait` s: a PERFECT is judged about 0.1 s after its slide, and has the moment alone
+export const CHIRP = Object.freeze({ s: 0.3, deep: 0.45, gap: 2, blast: 0.4, wait: 0.13 });
 export const chirps = (lastedS, peak, sinceS, sinceBlast) => lastedS >= CHIRP.s && peak >= CHIRP.deep && sinceS >= CHIRP.gap && sinceBlast >= CHIRP.blast;
 
 // ---- THE POPS: OUT of a real slide only (never into one), ONE SOUND A BURST. Which one is THE FIRE's word (the `pop` event's `snd`: fx.js#releasePop —

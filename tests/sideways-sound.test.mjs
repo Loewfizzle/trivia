@@ -277,10 +277,10 @@ test('NO POP INTO A SLIDE · THE CRACKLE (0.9 s and more, judged without a PERFE
   for (const k of [1, 2]) { go(1); R.bus.fire('pop', pop(k)); const q = src(); assert.ok(!q.stopped); blast(); assert.ok(q.stopped, `… and a release's ${k === 1 ? 'small' : 'big'} pop still ringing`); }
   go(1); R.bus.fire('gear', { big: false }); const g = src(); blast(); assert.ok(BLASTS.includes(SFX.played().at(-4).id)); assert.ok(!g.stopped, 'never GEAR UP\'s own pop beside it');
   // THE CHIRP: one every 2 s, never within 0.4 s of a blast
-  const chirp = () => { R.bus.fire('slide', { on: true }); go(0.4, { held: 1, slip: 0.4 }); const n = SFX.counts().plays; R.bus.fire('slide', { on: false }); R.one(); return R.since(n).slice(0, SFX.counts().plays - n).includes('chirp'); };
+  const chirp = () => { R.bus.fire('slide', { on: true }); go(0.4, { held: 1, slip: 0.4 }); const n = SFX.counts().plays; R.bus.fire('slide', { on: false }); go(0.16); return R.since(n).slice(0, SFX.counts().plays - n).includes('chirp'); };
   go(3); assert.equal(chirp(), true); go(0.5); assert.equal(chirp(), false, 'too soon'); go(1.7); assert.equal(chirp(), true); const h = src(); assert.ok(!h.stopped); blast(); assert.ok(h.stopped, 'a blast right after it cuts it');
-  go(3); R.bus.fire('slide', { on: true }); go(0.4, { held: 1, slip: 0.4 }); blast(); { const n = SFX.counts().plays; R.bus.fire('slide', { on: false }); R.one(); assert.equal(SFX.counts().plays, n, 'none right after a blast'); }
-  go(3); R.bus.fire('slide', { on: true }); go(0.4, { held: 1, slip: 0.4 }); { const n = SFX.counts().plays; R.bus.fire('slide', { on: false }); R.bus.fire('perfect', { n: 4 }); R.one(); assert.ok(!R.since(n).slice(0, SFX.counts().plays - n).includes('chirp'), 'a PERFECT in the very frame the slide ends: the blast alone'); }
+  go(3); R.bus.fire('slide', { on: true }); go(0.4, { held: 1, slip: 0.4 }); blast(); { const n = SFX.counts().plays; R.bus.fire('slide', { on: false }); go(0.3); assert.equal(SFX.counts().plays, n, 'none right after a blast'); }
+  go(3); R.bus.fire('slide', { on: true }); go(0.4, { held: 1, slip: 0.4 }); { const n = SFX.counts().plays; R.bus.fire('slide', { on: false }); go(0.1); R.bus.fire('perfect', { n: 4 }); go(0.3); assert.ok(!R.since(n).slice(0, SFX.counts().plays - n).includes('chirp'), 'a PERFECT judged 0.1 s after its slide: the blast alone'); }
   R.snd.end();
 });
 

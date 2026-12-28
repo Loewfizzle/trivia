@@ -26,3 +26,11 @@ LOOK + SOUND ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 - The jets' program compiled in the middle of the first run: the warm frames' own `update()` hid the jets before anything was drawn. `WARM` keeps them in the picture behind the opening.
 - An `if (level lost)` with a burst still out hid the whole stutter (the unit test's stand-in three.js found it, no picture did).
 - A ribbon laid at full width from its first piece starts with a blunt cap: the ignition's ease in over a few frames.
+- Half of the chirps began 0.02 to 0.12 s before a PERFECT's blast that cut them off (the corner is judged just after its slide). A chirp now waits 0.13 s, and a blast in that time has the moment alone.
+
+## Fresh eyes and ears (a helper that built nothing; 24 shots + 2 clips + 4 recorded drives: Downloads/NEON/sideways-shots/U5)
+Yes to: the flames touch the car in every shot · the red tail lights are clear · the three levels are told apart · NUCLEAR is blue + violet by day · nothing ahead is hidden · the braking semi is two lamps and a bar · the jets end at the cop · the star at the point of contact · no smoke in a slide · it looks like the target.
+Found and fixed: GEAR UP's wide soft ring on the road (now the flat ring, in the new pair's colour) · two white ribbon stubs in the ignition's first tenth of a second (now NUCLEAR's own colours) · the wide red halo of traffic's and cops' tail lamps by night (2.75 to 1.5 m) · the chirp above.
+Left: the storm's tyre spray and the gem's grab stay soft (weather; an older look the owner knows).
+Seen afterwards by posing: a traffic car and a gem are drawn over the flames, day + night.
+Recorded: the longest stay on one note 0.7 s (easy), 1.7 s (hot) · small / big pops a minute 16 / 16 and 6 / 24 · chirps 18 and 17 · highest sample -1.5 dBFS, none over full scale · the order of loudness as U4 set it.
