@@ -28,7 +28,9 @@ SOUND + LOOK ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 - Two browser tests pinned the past: seed 14 lost its GEAR UP with rule set v15; the streak line's test forced YOUR LONGEST into U2's one-line box. Both follow the game now.
 
 ## The ears (a helper that built nothing)
-Two 60 s drives by night off the game's own output, with and without the music: `Downloads\NEON\sideways-shots\U4\drive-easy.m4a` · `drive-hot.m4a` (`-music-off`). Round one: 69 of 75 answers right, two causes (the limiter, the surge).
+Two 60 s drives by night off the game's own output, with and without the music: `Downloads\NEON\sideways-shots\U4\drive-easy.m4a` · `drive-hot.m4a` (`-music-off`). Round one: 69 of 75 answers right, two causes (the limiter, the surge). After the fixes, both drives recorded again: 75 of 75.
+The first round is kept in `before\`. Now: the game's limiter takes 1.5 dB at most (it took 8.6), the highest sample is -1.6 dBFS, the biggest bang is 7.9 dB over the engine, the surge and the loop climb together to within 0.02,
+no two lines together (the closest 0.11 s apart), the music at a third under every line and back in about half a second.
 
 ## Open for Ben
 1. The engine's level by ear, on the phone: `?enginevol=4`, `?enginevol=-4`, or as it is.
