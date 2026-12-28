@@ -46,7 +46,7 @@ test('NOTHING CUT OFF: on in the three painted dailies — called once at the mo
 });
 
 test('THE STRIP\'S COLOUR: every painted picture has its row of colours; the one where the screen cuts it', () => {
-  assert.deepEqual(Object.fromEntries(Object.entries(FOOT_COLOURS).map(([g, v]) => [g, Object.keys(v)])), { coastclear: ['night', 'day'], password: ['front-night', 'front-day', 'back-night', 'back-day'], glow: ['night', 'day'] });
+  assert.deepEqual(Object.fromEntries(Object.entries(FOOT_COLOURS).map(([g, v]) => [g, Object.keys(v)])), { coastclear: ['night', 'day'], password: ['front-night', 'back-night'], glow: ['night', 'day'] });
   for (const [g, v] of Object.entries(FOOT_COLOURS)) for (const [k, row] of Object.entries(v)) {
     const c = row.split(' '); assert.equal(c.length, 33, `${g} ${k}`); for (const x of c) assert.match(x, /^#[0-9a-f]{6}$/);
     assert.equal(footColour(g, k), c[32]); assert.equal(footColour(g, k, 5000), c[32]); assert.equal(footColour(g, k, 0), c[0]); assert.equal(footColour(g, k, 752), c[2]);
@@ -54,6 +54,10 @@ test('THE STRIP\'S COLOUR: every painted picture has its row of colours; the one
   assert.equal(veiled('#3c143c', [3, 4, 8, 0.58]), '#1b0b1e'); assert.equal(veiled('', [0, 0, 0, 1]), '');
   const css = src('css/glow.css'), veil = src('js/games/glow/daily-run.js');   // (the veil's numbers = the css's own)
   for (const v of ['3, 4, 8, 0.58', '40, 28, 16, 0.42']) { assert.ok(css.includes(`rgba(${v})`), v); assert.ok(veil.includes(`[${v}]`), v); }
+  // THE PASSWORD by day (THE JAPANESE MORNING, Dec 27): its foot is the key tray, so the strip is ONE constant = the tray's last colour
+  const pv = src('js/games/password/view.js'), foot = /export const DAY_FOOT = '(#\w{6})';/.exec(pv)[1];
+  assert.ok(src('css/password.css').includes(`background: linear-gradient(#2a0f0c, #150706 30%, ${foot})`), 'the tray ends in it');
+  assert.match(pv, /foot\.paint\(isDay\(\) \? DAY_FOOT : footColour\('password', pic,/); assert.equal(footColour('password', 'front-day'), '');
   assert.equal(footColour('glow', 'dusk'), ''); assert.equal(footColour('nope', 'day'), '');
 });
 
@@ -97,7 +101,9 @@ test('THE KEYS\' LABELS ≥ 4.5 : 1 on their own face', () => {
   const rows = [['COAST CLEAR SHARE', one(cc, /\[data-m="dig"\] \.cc-gl-dark \.cc-gl-t \{ color: (#\w{6})/), [one(cc, /\[data-m="dig"\] \.cc-gl-dark \.cc-gl-face \{ fill: (#\w{6})/)]],
     ['COAST CLEAR BACK', one(cc, /\[data-m="buoy"\] \.cc-gl-lit \.cc-gl-t \{ color: (#\w{6})/), [one(cc, /\[data-m="buoy"\] \.cc-gl-lit \.cc-gl-face \{ fill: (#\w{6})/)]],
     ['THE PASSWORD SHARE', one(pw, /--pw-key-ink: (#\w{6})/), [one(pw, /\.pw-key-glass \{[^}]*background: (#\w{6})/)]],
-    ['THE PASSWORD BACK', one(pw, /\.pw-key\.dy-endback \{ color: (#\w{6})/), one(pw, /\.dy-endback \.pw-key-glass \{ background: radial-gradient\(([^;]*)\);/).match(/#\w{6}/g)]];
+    ['THE PASSWORD BACK', one(pw, /\.pw-key\.dy-endback \{ color: (#\w{6})/), one(pw, /\.dy-endback \.pw-key-glass \{ background: radial-gradient\(([^;]*)\);/).match(/#\w{6}/g)],
+    ['THE PASSWORD SHARE by day', one(pw, /--pw-key-ink: (#\w{6})/), [one(pw, /\[data-lk="day"\] \.pw-key-glass \{ --k: (#\w{6})/)]],
+    ['THE PASSWORD BACK by day', one(pw, /\[data-lk="day"\] \.pw-end-kp \.dy-endback \{ color: (#\w{6})/), [one(pw, /\[data-lk="day"\] \.pw-end-kp \.dy-endback \.pw-key-glass \{ --k: (#\w{6})/)]]];
   for (const [n, ink, faces] of rows) for (const f of faces) assert.ok(con(ink, f) >= 4.5, `${n}: ${ink} on ${f} = ${con(ink, f).toFixed(2)}`);
 });
 

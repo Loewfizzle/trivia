@@ -1,11 +1,12 @@
 # DAILIES: NOTHING CUT OFF (Dec 24 2026 - docs/coastclear.md "THE SHORT PAGE"): the colour at the foot of each painted daily's picture, for the strip an
 # iPhone may leave under the page. Writes js/daily/foot-colours.js: for each picture, one colour a STEP (6 pt of the 932-pt composition) from FROM down,
 # each the mean of the last BAND pt of rows above that line. Run it after a picture changes:  python scripts/build-daily-foot.py   (needs Pillow)
+# THE PASSWORD by day (THE JAPANESE MORNING, Dec 27) has no row: its foot is the key tray, one colour (js/games/password/view.js#DAY_FOOT)
 import json
 from PIL import Image
 
 FROM, STEP, BAND, H = 740, 6, 14, 932
-PICS = {'coastclear': ['night', 'day'], 'password': ['front-night', 'front-day', 'back-night', 'back-day'], 'glow': ['night', 'day']}
+PICS = {'coastclear': ['night', 'day'], 'password': ['front-night', 'back-night'], 'glow': ['night', 'day']}
 out = {}
 for game, names in PICS.items():
     out[game] = {}

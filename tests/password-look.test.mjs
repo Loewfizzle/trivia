@@ -6,34 +6,41 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { FILES, PICS, PLATE, KEYS, PIC_W, PIC_H, PX_PT } from '../js/games/password/art.js';
-import { fitOf, tagOf, seamOf, sizesOf, COMP_W, COMP_H, PLATE_TOP, PLATE_BOT, TAG_MIN_FONT } from '../js/games/password/fit.js';
+import { fitOf, tagOf, seamOf, sizesOf, tagBoxOf, dayScene, trayOf, COMP_W, COMP_H, PLATE_TOP, PLATE_BOT, TAG_MIN_FONT } from '../js/games/password/fit.js';
 import { tierOf } from '../js/games/password/scene.js';
 import { INK, SHADOW } from '../js/games/password/letters.js';
+import { SIGNS, PLAQUE } from '../js/games/password/art.js';
+import { dateSigns, kanji, columnFit, POSTS, RIGHT_POST, MOST_SIGNS } from '../js/games/password/signs.js';
+import { createHash } from 'node:crypto';
 
 const read = f => readFileSync(f, 'utf8');
 const css = read('css/password.css');
 const NAMES = ['front-night', 'front-day', 'back-night', 'back-day'];
 // THE BUDGET (THE LOOK REDO — named in the pass's summary): every picture on disk; ONE run in ONE look on the HIGH tier fetches both stages'
 // pictures (+ their tiny blurs); the low tier the same at 2x; each picture's cap
-const BUDGET = { totalKb: 1700, runHighKb: 620, runLowKb: 320, highKb: 360, lowKb: 200, blurKb: 4 };   // (the redo: 1,551 KB · a night run 436 / 205 · a day run 544 / 268; BIGGER TILES' redo2: 1,483 KB · 418 / 199 · 527 / 257)
+// THE JAPANESE MORNING (Dec 27, the owner's numbers): all <= 2,300 KB; a DAY run <= 1,000 / 560 (the garden, the path, the gate, the plate, the signs);
+// one picture <= 480 / 250 — a night picture keeps its old cap (NIGHT below)
+const BUDGET = { totalKb: 2300, run: { night: [620, 320], day: [1000, 560] }, highKb: 480, lowKb: 250, blurKb: 4 }, NIGHT = { highKb: 360, lowKb: 200 };
+const DAY_FILES = { front: 'garden', back: 'shrine-path' }, isNight = n => n.endsWith('-night');
+const fileOf = n => (isNight(n) ? n : DAY_FILES[n.split('-')[0]]);
+const runKb = (lk, low) => { const kb = f => FILES[f] / 1024, t = low ? '-2x' : ''; return ['front', 'back'].reduce((s, st) => { const f = fileOf(`${st}-${lk}`); return s + kb(`${f}${t}.webp`) + kb(`${f}-blur.webp`); }, 0) + (lk === 'day' ? kb(`shrine-gate${t}.webp`) + kb(`plaque${t}.webp`) + kb('signs.webp') : 0); };   // (the redo: 1,551 KB · a night run 436 / 205 · a day run 544 / 268; BIGGER TILES' redo2: 1,483 KB · 418 / 199 · 527 / 257)
 
 test('THE PICTURES: the manifest = the files on disk at their bytes (nothing else in assets/password), the four paintings at 1290 × 2796', () => {
   const disk = readdirSync('assets/password').sort();
   assert.deepEqual(disk, Object.keys(FILES).sort(), 'assets/password holds exactly the manifest\'s pictures (LOOK PASS 1\'s renders are gone)');
   for (const [f, bytes] of Object.entries(FILES)) assert.equal(statSync(`assets/password/${f}`).size, bytes, f);
   assert.equal(PIC_W, 1290); assert.equal(PIC_H, 2796); assert.equal(PIC_W / PX_PT, COMP_W); assert.equal(PIC_H / PX_PT, COMP_H);
-  for (const n of NAMES) for (const k of ['src', 'src2', 'blur']) assert.match(PICS[n][k], new RegExp(`assets/password/${n}${k === 'src' ? '' : k === 'src2' ? '-2x' : '-blur'}\\.webp$`), `${n} ${k}`);
+  for (const n of NAMES) for (const k of ['src', 'src2', 'blur']) assert.match(PICS[n][k], new RegExp(`assets/password/${fileOf(n)}${k === 'src' ? '' : k === 'src2' ? '-2x' : '-blur'}\\.webp$`), `${n} ${k}`);
 });
 
 test('THE BUDGET: in all, one run in one look (high + low tier), each picture', () => {
   const kb = f => FILES[f] / 1024, total = Object.keys(FILES).reduce((s, f) => s + kb(f), 0);
   assert.ok(total <= BUDGET.totalKb, `all: ${total.toFixed(0)} KB > ${BUDGET.totalKb}`);
   for (const lk of ['night', 'day']) {
-    const hi = ['front', 'back'].reduce((s, st) => s + kb(`${st}-${lk}.webp`) + kb(`${st}-${lk}-blur.webp`), 0);
-    const lo = ['front', 'back'].reduce((s, st) => s + kb(`${st}-${lk}-2x.webp`) + kb(`${st}-${lk}-blur.webp`), 0);
-    assert.ok(hi <= BUDGET.runHighKb && lo <= BUDGET.runLowKb, `one ${lk} run: ${hi.toFixed(0)} KB (high) / ${lo.toFixed(0)} KB (low)`);
+    const hi = runKb(lk), lo = runKb(lk, true);
+    assert.ok(hi <= BUDGET.run[lk][0] && lo <= BUDGET.run[lk][1], `one ${lk} run: ${hi.toFixed(0)} KB (high) / ${lo.toFixed(0)} KB (low)`);
   }
-  for (const f of Object.keys(FILES)) { const cap = f.endsWith('-blur.webp') ? BUDGET.blurKb : f.endsWith('-2x.webp') ? BUDGET.lowKb : BUDGET.highKb; assert.ok(kb(f) <= cap, `${f}: ${kb(f).toFixed(0)} KB > ${cap}`); }
+  for (const f of Object.keys(FILES)) { const B = /-night/.test(f) ? NIGHT : BUDGET, cap = f.endsWith('-blur.webp') ? BUDGET.blurKb : f.endsWith('-2x.webp') ? B.lowKb : B.highKb; assert.ok(kb(f) <= cap, `${f}: ${kb(f).toFixed(0)} KB > ${cap}`); }
 });
 
 test('THE MEASUREMENTS (BIGGER TILES — the redo2 paintings + slots.json): each painting\'s 30 tiles the SAME size on all four, in order inside its panel\'s frame; the tag centred between the frame + the plate; the keys spread across the plate', () => {
@@ -47,11 +54,11 @@ test('THE MEASUREMENTS (BIGGER TILES — the redo2 paintings + slots.json): each
     assert.ok(fx0 < p.cols[0] && p.cols[4] + p.w < fx1 && fy0 < p.rows[0] && p.rows[5] + p.h < fy1 && fy1 === p.foot && fy0 > p.plaque, `${n}: the tiles inside the panel's frame, under the name plate`);
     assert.ok(fx0 >= 0 && fx1 <= PIC_W, `${n}: the frame inside the picture`);
     assert.ok(p.foot < p.tag[0] && p.tag[1] < PLATE.y, `${n}: the still's tag in the door between`);
-    assert.ok(Math.abs((p.tag[0] + p.tag[1]) / 2 - (p.foot + PLATE.y) / 2) <= 1, `${n}: the still's tag CENTRED between the frame + the plate`);
+    if (isNight(n)) assert.ok(Math.abs((p.tag[0] + p.tag[1]) / 2 - (p.foot + PLATE.y) / 2) <= 1, `${n}: the still's tag CENTRED between the frame + the plate`);   // (by day: where the approved screens have it, over the tray's gold line)
     assert.ok(Math.abs((p.tag[2] + p.tag[3]) / 2 - PIC_W / 2) <= 1, `${n}: … and across the picture`);
   }
-  // the panel's top rail of the back room (both looks) over the wheel's lower bracket: one frame top
-  assert.equal(PICS['back-night'].frame[1], 772); assert.equal(PICS['back-day'].frame[1], 772);
+  // the panel's top rail of the back room (by night) over the wheel's lower bracket: one frame top
+  assert.equal(PICS['back-night'].frame[1], 772);
   for (const r of KEYS.rows) {
     assert.ok(r.top >= PLATE.y && r.top + r.h <= PLATE.y + PLATE.h, 'a key row on the plate');
     const L = r.go ? r.go[0] : r.left, R = r.back ? r.back[0] + r.back[1] : r.left + (r.n - 1) * r.pitch + KEYS.w;
@@ -190,4 +197,74 @@ test('LOOK PASS 1\'s Blender look is gone from the shipped site (its renders, it
   assert.doesNotMatch(css, /plate-night|panel-night|keybezel|bezel-night|scene-front|wide-front|peep-|wheel-night/, 'no LOOK PASS 1 picture in the CSS');
   assert.doesNotMatch(read('js/ui/credits.js'), /CommonSpence|Bank Vault Door/, 'the vault model\'s credit went with it');
   for (const f of ['pw_scene.py', 'pw_render.py', 'pw_pack.py']) assert.throws(() => statSync(`scripts/password-render/${f}`), `the render rig is gone (${f})`);
+});
+
+// ============================================================ THE JAPANESE MORNING (the owner, Dec 27 — docs/password.md "THE JAPANESE MORNING")
+const DAY_SIZES = [[402, 874, 62, 34], [402, 812, 62, 34], [390, 844, 47, 34], [430, 932, 59, 34], [375, 667, 0, 0], [375, 548, 0, 0], [390, 664, 0, 0], [360, 800, 24, 0], [320, 568, 20, 0]];
+
+test('NIGHT NEVER MOVED: its ten pictures are byte for byte the ones of Dec 20; the fit\'s two numbers are fixed, no longer read off the pictures', () => {
+  const had = { 'front-night.webp': 'f53672f37bea5421', 'front-night-2x.webp': 'd1232e2b94950248', 'front-night-blur.webp': 'cb4330c3247dbe3f', 'back-night.webp': 'c4e590756ae3fb50', 'back-night-2x.webp': 'bfc1368c4559a4fa', 'back-night-blur.webp': '2a36b85b066bb403', 'peep-front-night.webp': '73b3b84cc53c240f', 'knob-front-night.webp': '3b3760b188fa58c3', 'wheel-back-night.webp': '81633031fc62cc56', 'wheel-back-night-plate.webp': '098e52424f3a418a' };
+  for (const [f, sha] of Object.entries(had)) assert.equal(createHash('sha256').update(readFileSync(`assets/password/${f}`)).digest('hex').slice(0, 16), sha, f);
+  assert.match(read('js/games/password/fit.js'), /const FOOT = 1923 \/ PX_PT;[\s\S]*const PLAQUE = 148 \/ PX_PT;/);
+});
+
+test('THE LACQUER BOARD: one board, the same place for both words, the owner\'s own numbers; nothing left of the old day paintings', () => {
+  const a = PICS['front-day'], b = PICS['back-day'];
+  for (const k of ['cols', 'rows', 'w', 'h', 'frame', 'foot', 'plaque']) assert.deepEqual(a[k], b[k], k);
+  assert.deepEqual(a.cols.map(x => x - 3), [212, 387, 562, 737, 912]); assert.deepEqual(a.rows.map(y => y - 3), [652, 826, 1000, 1174, 1348, 1522]);
+  assert.equal(a.w, 156); assert.deepEqual(a.frame, [163, 599, 1127, 1739]);
+  for (const f of ['front-day.webp', 'back-day.webp', 'peep-front-day.webp', 'wheel-back-day.webp']) assert.throws(() => statSync(`assets/password/${f}`), f);
+  const d = read('js/games/password/day.js');
+  assert.match(d, /const SLOT = 162, INSET = 3;/); assert.match(css, /linear-gradient\(140deg, #2e1210, #190908 35%, #110605 75%, #260e0c\)/, 'the approved lacquer'); assert.match(css, /linear-gradient\(#0c1216, #1c2930\)/, 'the approved slot');
+  // THE SHRINE = two layers (run B flies through the gate): the path behind, the gate in front
+  assert.match(b.src, /shrine-path\.webp$/); assert.match(b.gate, /shrine-gate\.webp$/); assert.ok(!('gate' in a));
+  // the type on the plate is a picture: no font file, no blend mode
+  assert.ok(!readdirSync('assets/fonts', { recursive: true }).some(f => /yuji/i.test(String(f))), 'no Yuji font ships'); assert.match(PLAQUE.src, /plaque\.webp$/);
+  assert.doesNotMatch(css.slice(css.indexOf('THE JAPANESE MORNING')) + read('js/games/password/signs.js'), /mix-blend-mode/);
+});
+
+test('BY DAY the fit is the night\'s own; the scene covers the phone from the top; the tray runs from its gold line to the foot of the screen, over every key', () => {
+  for (const [W, H, safeT, safeB] of DAY_SIZES) {
+    const f = fitOf({ W, H, safeT, safeB }), d = dayScene(f), t = trayOf(f), id = `${W}×${H}`;
+    assert.ok(!d.wide && Math.abs(d.c - Math.max(W / 430, H / 932)) < 1e-9 && d.x <= 1e-9 && d.x + d.w >= W - 1e-9 && d.h >= H - 1e-9, `${id}: covered`);
+    assert.ok(t.x === 0 && t.w === W && Math.abs(t.y + t.h - H) < 1e-9, `${id}: the tray to the foot`);
+    assert.ok(t.y < f.botOff + KEYS.rows[0].top / 3 * f.s && t.y > f.topOff + PICS['front-day'].foot / 3 * f.s, `${id}: the gold line between the board + the keys`);
+    for (const n of ['front-day', 'back-day']) {
+      const { y } = tagOf(f, n), b = tagBoxOf(f, n);
+      assert.ok(b.font >= TAG_MIN_FONT && y > f.topOff + PICS[n].foot / 3 * f.s && y + b.h < t.y - 0.5, `${id} ${n}: the tag between the board + the tray (${y.toFixed(1)} + ${b.h.toFixed(1)} < ${t.y.toFixed(1)})`);
+      assert.ok(b.w <= W - 16, `${id}: the tag inside the screen`);
+    }
+  }
+  for (const [W, H] of [[1440, 900], [820, 1180], [1024, 768]]) { const f = fitOf({ W, H }), d = dayScene(f), t = trayOf(f); assert.ok(d.wide && Math.abs(t.x - d.x) < 1e-9 && Math.abs(t.w - d.w) < 1e-9 && d.h >= H - 1e-9, `${W}×${H}: the tray as wide as the scene`); }
+});
+
+test('THE WRITING: the run\'s own day in the Japanese calendar', () => {
+  const want = { d20261228: '令和八年十二月二十八日', '2026-12-28': '令和八年十二月二十八日', d20270101: '令和九年一月一日', d20271010: '令和九年十月十日', d20271120: '令和九年十一月二十日', d20271231: '令和九年十二月三十一日', d20280101: '令和十年一月一日', d20281120: '令和十年十一月二十日', d20291231: '令和十一年十二月三十一日', d20291010: '令和十一年十月十日' };
+  for (const [d, s] of Object.entries(want)) assert.equal(dateSigns(d), s, d);
+  assert.deepEqual([1, 9, 10, 11, 19, 20, 21, 30, 31].map(kanji), ['一', '九', '十', '十一', '十九', '二十', '二十一', '三十', '三十一']);
+  for (const bad of ['', null, undefined, 'x', '2018-12-31', '2026-13-01', '2026-00-10', '2026-01-32']) assert.equal(dateSigns(bad), '', String(bad));
+  assert.equal(RIGHT_POST, '奉納　今日の合言葉');
+  const v = read('js/games/password/view.js');
+  assert.match(v, /scene\.sign\(runDayKey\(\)\);/, 'the day the server\'s start gave'); assert.doesNotMatch(read('js/games/password/signs.js') + read('js/games/password/scene.js'), /new Date|Date\.now|serverNow/, 'never the phone\'s clock');
+});
+
+test('THE WRITING fits: every sign of every day until 2039 is in the atlas; the longest line stands on the post, over the tray, at every size', () => {
+  assert.equal([...SIGNS.signs].length, 22); assert.equal(new Set(SIGNS.signs).size, 22);
+  let most = 0;
+  for (let y = 2026; y < 2030; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= 31; d++) { const s = dateSigns(`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`); most = Math.max(most, [...s].length); for (const ch of s) assert.ok(SIGNS.signs.includes(ch), ch); }
+  for (const ch of RIGHT_POST.replace('　', '')) assert.ok(SIGNS.signs.includes(ch), ch);
+  assert.equal(most, MOST_SIGNS); assert.ok([...RIGHT_POST].length <= MOST_SIGNS);
+  for (const [W, H, safeT, safeB] of [...DAY_SIZES, [1440, 900, 0, 0], [820, 1180, 0, 0]]) {
+    const f = fitOf({ W, H, safeT, safeB }), foot = trayOf(f).y / (dayScene(f).c / 3), { y, step, k } = columnFit(MOST_SIGNS, foot), half = POSTS.left(y) * k / 2;
+    assert.ok(y + (MOST_SIGNS - 1) * step + half <= foot && y - half > 0, `${W}×${H}: ${y.toFixed(0)} … ${(y + (MOST_SIGNS - 1) * step + half).toFixed(0)} of ${foot.toFixed(0)}`);
+    assert.ok(k > 0.6 && k <= 1, `${W}×${H}: the signs at ${k.toFixed(2)}`);
+    assert.ok(step >= half * 1.6, `${W}×${H}: the signs never lie on each other`);
+  }
+});
+
+test('THE MEMORY: the look that is not on screen loads nothing; it is fetched as the look changes, the old one\'s layers go', () => {
+  const v = read('js/games/password/view.js'), sc = read('js/games/password/scene.js');
+  assert.doesNotMatch(v, /preload\([^)]*'(night|day)'\)/); assert.match(v, /function ahead\(\) \{ if \(!scene \|\| root\.dataset\.lk !== wish\(\)\) return; scene\.preload\('back', wish\(\)\);/);
+  assert.match(v, /function dropLook\(lk\) \{ scene\.drop\(lk\); if \(mo\) mo\.drop\(lk\); if \(lk === 'day'\) dayUi\.drop\(\); \}/);
+  assert.match(sc, /drop\(lk\) \{ for \(const \[n, x\] of \[\.\.\.layers\]\) if \(n\.endsWith/);
 });
