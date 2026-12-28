@@ -9,15 +9,19 @@
 // its successor is ready. THE QUALITY STEP: the full 3x picture (`src`) where the composition needs it (430·s·dpr > 900 device px) on a phone
 // that isn't weak; else the 2x one (`src2` — a 2x screen, Save-Data, ≤ 2 GB of memory). The look is the console's (body[data-look]).
 // THE JAPANESE MORNING (the owner, Dec 27): BY DAY a picture has no two halves (the lacquer tray covers the foot, so nothing has to give): THE GARDEN is
-// one layer; THE SHRINE is TWO, the path behind + the gate in front (kept apart: run B flies through the gates), and the writing on the gate's posts is
-// one canvas in the gate's layer (signs.js — drawn once: `sign(day)`). The scene has its own cover scale (fit.js#dayScene). THE MEMORY: only the look on
+// one layer; THE SHRINE is TWO, the path behind + the gate in front (kept apart: the flight goes through the gates), and the writing on the gate's posts is
+// one canvas in the gate's layer (signs.js — drawn once: `sign(day)`). Each is a plain <img> layer of its own from the mount (will-change, an identity transform, its
+// aim point as the origin: flight.js), with no mask over it: on a wide screen the soft sides are two strips of the blurred picture laid OVER the column's edges. The scene has its own cover scale (fit.js#dayScene). THE MEMORY: only the look on
 // screen is held; the other one is fetched when the look changes, then the old one's layers go (`drop(look)`).
 //   createScene({ onShown }) → { el, set({ stage, look }), layout(fit), preload(stage, look), warm(stage, look), name(), ready(), isReady(stage, look), sign(day),
-//     drop(look), destroy() }
+//     drop(look), flies() → { pic, gate }, water() (the garden's own box: the pond lies in it — pond.js), destroy() }
 import { h } from '../../ui/dom.js';
 import { PICS, SIGNS, PX_PT } from './art.js';
 import { COMP_W, COMP_H, seamOf, dayScene, trayOf } from './fit.js';
 import { columnFit, writePosts, MOST_SIGNS } from './signs.js';
+import { originOf, fresh } from './flight.js';
+
+const SOFT = 10;   // (px: the column's soft side on a wide screen)
 
 /** the tier: 'src' (3x) or 'src2' (2x) — from the composition's device px + the phone's own hints (read once a mount) */
 export function tierOf(fit, nav = globalThis.navigator || {}, dpr = globalThis.devicePixelRatio || 1) {   // (by day: its own cover scale, { s: dayScene(fit).c })
@@ -55,25 +59,41 @@ export function createScene({ onShown = null } = {}) {
   }
   /** BY DAY: one picture, or the path + the gate (the gate's layer carries the writing) */
   function dayLayer(name) {
-    const p = PICS[name], t = dayTier || 'src', url = p[t], load = src => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; };
-    const blur = h('i.pw-pic-blur'), top = h('i.pw-pic-top');
-    const cv = p.gate ? h('canvas.pw-signs') : null, front = p.gate ? h('i.pw-gate-pic') : null, gate = p.gate ? h('div.pw-gate', front, cv) : null;
-    const L = h('div.pw-pic.is-day', { dataset: { k: name } }, blur, h('div.pw-pic-comp', top, gate));
+    const p = PICS[name], t = dayTier || 'src', load = src => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; };
+    const pic = (cls, src) => h(`img.${cls}`, { alt: '', draggable: 'false', decoding: 'async', src });
+    const blur = h('i.pw-pic-blur'), top = pic('pw-pic-top', p[t]);
+    const cv = p.gate ? h('canvas.pw-signs') : null, front = p.gate ? pic('pw-gate-pic', p[t === 'src2' ? 'gate2' : 'gate']) : null, gate = p.gate ? h('div.pw-gate', front, cv) : null;
+    const comp = h('div.pw-pic-comp', top, gate), sides = [0, 1].map(() => h('canvas.pw-side', { hidden: true }));
+    const L = h('div.pw-pic.is-day', { dataset: { k: name } }, blur, comp, sides);
     el.append(L);
-    const pics = [[load(url), top, url], [load(p.blur), blur, p.blur]];
-    if (gate) { const g = p[t === 'src2' ? 'gate2' : 'gate']; pics.push([load(g), front, g]); }
-    const atlas = gate ? load(SIGNS.src) : null;
-    const rec = { el: L, top, gate, cv, name, atlas: null, drawn: '' };
+    const small = load(p.blur), atlas = gate ? load(SIGNS.src) : null;
+    const rec = { el: L, comp, top, gate, cv, name, sides, small, atlas: null, drawn: '' };
     if (atlas) dec(atlas).then(() => { rec.atlas = atlas; write(rec); });
-    rec.ready = Promise.all([...pics.map(([i]) => dec(i)), atlas ? dec(atlas) : null]).then(() => {
+    rec.ready = Promise.all([dec(top), dec(small), front ? dec(front) : null, atlas ? dec(atlas) : null]).then(() => {
       if (gone) return;
-      for (const [, e, src] of pics) e.style.backgroundImage = `url("${src}")`;
-      write(rec); rec.ok = true;
+      blur.style.backgroundImage = `url("${p.blur}")`;
+      write(rec); soften(rec); rec.ok = true;
       L.classList.add('is-ready');
+      if (gate) requestAnimationFrame(() => requestAnimationFrame(() => fresh([gate])));
     });
     layers.set(name, rec);
     if (fit) place(rec);
     return rec;
+  }
+  /** a wide screen: the column's two soft sides = the blurred picture behind, laid over its edges (nothing masks a layer that flies) */
+  function soften(rec) {
+    const d = fit && dayScene(fit), im = rec.small;
+    if (!d || !im.naturalWidth) return;
+    const k = Math.max(fit.W / im.naturalWidth, fit.H / im.naturalHeight), w = im.naturalWidth * k, hh = im.naturalHeight * k;
+    rec.sides.forEach((cv, i) => {
+      cv.hidden = !d.wide; if (!d.wide) return;
+      const x = i ? d.x + d.w - SOFT : d.x - 1, W = SOFT + 1, H = Math.round(fit.H);
+      cv.width = W; cv.height = H; Object.assign(cv.style, { left: `${x}px`, width: `${W}px`, height: `${H}px` });
+      const g = cv.getContext('2d'), m = g.createLinearGradient(0, 0, W, 0);
+      g.imageSmoothingQuality = 'high'; g.drawImage(im, (fit.W - w) / 2 - x, (fit.H - hh) / 2, w, hh);
+      m.addColorStop(i ? 1 : 0, '#000'); m.addColorStop(i ? 0 : 1, '#0000');
+      g.globalCompositeOperation = 'destination-in'; g.fillStyle = m; g.fillRect(0, 0, W, H);
+    });
   }
   /** the writing on the posts: once the run's day + the signs are in (again only at a new size) */
   function write(rec) {
@@ -93,8 +113,10 @@ export function createScene({ onShown = null } = {}) {
     if (isDay(rec.name)) {
       const d = dayScene(fit);
       rec.el.classList.toggle('is-wide', d.wide);
-      Object.assign(rec.top.parentNode.style, { left: `${d.x}px`, width: `${d.w}px` });
-      for (const e of [rec.top, rec.gate]) if (e) Object.assign(e.style, { width: `${d.w}px`, height: `${d.h}px` });
+      Object.assign(rec.comp.style, { left: `${d.x}px`, width: `${d.w}px` });
+      const [ax, ay] = originOf(rec.gate ? 'two' : 'one', d.c);
+      for (const e of [rec.top, rec.gate]) if (e) Object.assign(e.style, { width: `${d.w}px`, height: `${d.h}px`, transformOrigin: `${ax.toFixed(2)}px ${ay.toFixed(2)}px` });
+      soften(rec);
       return write(rec);
     }
     const f = fit, s = f.s, w = COMP_W * s, hh = COMP_H * s;
@@ -150,6 +172,10 @@ export function createScene({ onShown = null } = {}) {
     sign(day) { if (!day || day === signDay) return; signDay = day; for (const x of layers.values()) write(x); },
     /** a look that left the screen: its layers go (their pictures with them) */
     drop(lk) { for (const [n, x] of [...layers]) if (n.endsWith(`-${lk}`) && n !== shown && n !== nameOf(stage, look)) { x.el.remove(); layers.delete(n); } },
+    /** BY DAY: the layers of the picture on screen that fly */
+    flies() { const x = layers.get(nameOf(stage, look)); return x && x.comp && x.ok ? { pic: x.top, gate: x.gate } : null; },
+    /** THE GARDEN's box (the pond is drawn in it) */
+    water() { const x = layers.get('front-day'); return x && x.ok ? x.comp : null; },
     ready: () => Promise.all([...layers.values()].filter(x => x.el.classList.contains('is-on')).map(x => x.ready)),
     destroy() { gone = true; el.remove(); layers.clear(); },
   };

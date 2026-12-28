@@ -8,7 +8,7 @@
 // THE END SCREEN (the board + keyboard leave; the headline, ONE number, the mini grids, SHARE, the countdown to 4 am Eastern), THE DAY LOOK
 // (css/password.css retokens under body[data-look] — the game draws no switch, it re-themes live), the sounds (sfx.js).
 // THE JAPANESE MORNING (the owner, Dec 27 — docs/password.md): BY DAY word one = THE GARDEN, word two = THE SHRINE; one lacquer board + the key tray are
-// the game's own (day.js), the moments are calm (dawn(), the start's rise, LOCKED OUT's dusk) and none of the night's play (no peephole, no wheel).
+// the game's own (day.js), the moments are calm (the flights: fly(), the start's rise, LOCKED OUT's dusk) and none of the night's play (no peephole, no wheel).
 // THE LOOK ON SCREEN = root.dataset.lk (the picture that is on, never the switch): it can change at any moment of a run: a moment in the middle goes
 // straight to its end state (`still`), then the new look shows that state; the old look's layers are dropped a moment later.
 //   createView() → { mount(el, state), update(state), unmount() }   state.game = the run shell (daily.create / start) · state.judge = a judge
@@ -28,6 +28,7 @@ import { PICS, PLATE, PX_PT } from './art.js';
 import { pwSfx, pwSfxBytes, pwSfxStop } from './sfx.js';
 import { createMoments, MO } from './moments.js';
 import { createDay } from './day.js';
+import { FLIGHT, playFlight, canFly } from './flight.js';
 import { createRun, applyGuess, canGuess, keyStates, doorOf, shareLine, DOOR_NAMES, DOORS, GUESSES, WORD_LEN, HIT, NEAR } from './logic.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { pwEndResult } from './end-card.js';   // (FIXES R2: THE END SCREEN's result — ONE builder, shared with TAP A TICKET's sheet)
@@ -56,13 +57,15 @@ export function createView() {
   // LOOK PASS 2 — THE MOMENTS (moments.js) + TWO BOARDS: each door's own grid, placed in ITS painting's slots once (a resize / a look change) —
   // THE DOOR REVEAL only swaps which one is current (opacity), so the solve never lays the page out again (Layout 0 through every moment)
   let mo = null, gi = 0, moment = '', peepAsked = false, shownAt = 0;
-  let dayUi = null, still = null, rising = false;   // (still = the moment playing now, ended where it stands: a tap by day, a look change)
+  let dayUi = null, still = null, rising = false, flight = null;   // (flight = the flight on screen until its last light has gone: { open(), stop() })
+  // (still = the moment playing now, ended where it stands: a tap by day, a look change)
   const lettersOf = [];
   const els = {};
   const later = (fn, ms) => { const t = setTimeout(() => { timers = timers.filter(x => x !== t); if (!gone) fn(); }, ms); timers.push(t); return t; };
   const wait = ms => new Promise(res => later(res, ms));
   const onKeyDown = e => { if (!kb || busy || ending || !synced || e.metaKey || e.ctrlKey || e.altKey) return; kb.key(e); };
   const onTap = () => { if (rising) risen(); if (skipReveal) skipReveal(); };
+  const onHide = () => { if (document.visibilityState === 'hidden' && flight) flight.stop(); };   // (an app switch in the middle: the end state stands)
   const wish = () => (document.body.dataset.look === 'day' ? 'day' : 'night');                  // the console's look
   const isDay = () => (root && root.dataset.lk ? root.dataset.lk : wish()) === 'day';           // the look ON SCREEN
 
@@ -77,7 +80,7 @@ export function createView() {
     scene = createScene({ onShown: name => {
       const lk = name.split('-')[1], was = root.dataset.lk;
       pic = name; shownAt = performance.now();
-      if (was !== lk) { if (was && still) still(); root.dataset.lk = lk; if (!was && lk === 'day') rise(); }
+      if (was !== lk) { if (was && still) still(); if (was && flight) flight.stop(); root.dataset.lk = lk; if (!was && lk === 'day') rise(); }
       if (mo) { mo.show(name); if (was && was !== lk) peepNow(); }
       doors.dress({ day: lk === 'day', names: lk === 'day' ? DAY_NAMES : DOOR_NAMES, back: tagBox().back });
       place(); unbare();
@@ -108,7 +111,7 @@ export function createView() {
     els.safe = h('i.pw-safe', { 'aria-hidden': 'true' });
     root.classList.add('pw-screen', 'pw-bare');   // (THE REVIEW, round 3: the pieces wait for the painting's first frame — scene.js onShown)
     els.cover = h('i.pw-cover', { 'aria-hidden': 'true' });   // (THE REVIEW, rounds 3 + 5: a fresh mount fades up as one picture — `pw-bare`)
-    root.append(scene.el, dayUi.dusk, mo.el, mo.edge, dayUi.board, dayUi.tray, els.safe, els.sign, els.play, els.tagbox, els.end, els.flood, dayUi.wash, els.cover);
+    root.append(scene.el, dayUi.dusk, mo.el, mo.edge, dayUi.board, dayUi.tray, els.safe, els.sign, els.play, els.tagbox, els.end, els.flood, dayUi.light, dayUi.wash, els.cover);
     root.addEventListener('pointerdown', onTap);
     guard = tapGuard(els.end);   // (from the mount: a finger may be down as the run ends)
     els.grids.forEach((g, i) => lettersOf[i].watch(g.firstChild.firstChild));
@@ -120,6 +123,7 @@ export function createView() {
     scene.set({ look: wish() });
     lookMo = new MutationObserver(() => {
       if (!scene) return;
+      if (flight && wish() === 'night') flight.stop();
       if (still && root.dataset.lk && wish() !== root.dataset.lk) still();   // (a moment in the middle: straight to its end state, in the new look)
       scene.set({ look: wish() });
       if (mo && fit) mo.layout(fit, wish());
@@ -346,7 +350,7 @@ export function createView() {
    * state. The run is ALREADY advanced (applyGuess) — a suspend here resumes on the right board.
    */
   function reveal(di, next) {
-    if (isDay()) return dawn(next);
+    if (isDay()) return canFly() && scene.flies() ? fly(next) : dawn(next);
     if (!next) return vault();
     if (reducedMotion()) { pwSfx('open'); moment = 'edge'; return (mo ? mo.edgeLight() : wait(300)).then(() => { if (mo) mo.edgeOff(200); moment = ''; render(); }); }
     revealing = true; moment = 'edge';
@@ -388,7 +392,60 @@ export function createView() {
     });
   }
   /**
-   * BY DAY a word solved (THE JAPANESE MORNING): the won row glows, a warm cream wash comes up, THE CUT happens inside it, it goes out: word one = the
+   * BY DAY a word solved = A FLIGHT (flight.js — run B): the won row glows; board, tag, tray + keys go while the picture flies at the gate; the light closes over it; THE
+   * CUT inside the light: word one = THE SHRINE with the next board (the keys are free as the light starts to go) · word two = the end screen (end() puts it in place,
+   * then open()). A tap = the light at once. A look change, an app switch, or 6 s whatever failed = the end state, at once.
+   */
+  function fly(next) {
+    revealing = true; moment = 'dawn';
+    return new Promise(res => {
+      const kind = next ? 'one' : 'two', F = FLIGHT[kind], mine = [];
+      let at = 'glow', free = false, play = null, quick = false, t0 = 0;
+      const t = (fn, ms) => mine.push(later(fn, ms)), noTimers = () => { for (const x of mine.splice(0)) clearTimeout(x); };
+      const go = () => { if (free) return; free = true; revealing = false; if (still === me.stop) still = null; skipReveal = null; moment = ''; res(); };
+      const launch = () => {
+        if (at !== 'glow') return;
+        const L = scene.flies();
+        if (!L) return me.stop();
+        at = 'fly'; t0 = performance.now(); root.classList.add('is-fly'); dayUi.aim(fit, kind);
+        play = playFlight(kind, { ...L, light: dayUi.light, wash: dayUi.wash, away: [dayUi.board, dayUi.tray, els.tagbox, els.play] });
+        me.anims = () => play.anims;
+        pwSfx(next ? 'gate' : 'bell');
+        t(cut, F.cut);
+      };
+      const cut = () => {
+        if (at !== 'fly') return;
+        at = 'cut'; skipReveal = null; root.classList.add('is-cut');
+        if (next) render(); else setDoors(run);                                          // THE CUT: the board, the tag, the keys, THE SHRINE
+        play.cut();
+        if (!next) return go();                                                          // (the light stays: end() works under it, then open())
+        const wait4 = () => (pic === 'back-day' ? t(me.open, quick ? 60 : Math.max(0, F.open - (performance.now() - t0))) : t(wait4, 40));   // (NEVER REVEAL UNBAKED: a slow line holds the light)
+        wait4();
+      };
+      const me = flight = {
+        lit: () => at === 'cut', anims: () => [],
+        open() {
+          if (at !== 'cut' || flight !== me) return;
+          at = 'open'; root.classList.remove('is-fly', 'is-cut'); go();
+          play.open(quick ? FLIGHT.hurryOut : FLIGHT.out).then(() => { if (flight === me) { noTimers(); flight = null; } });
+        },
+        /** the end state, at once, from anywhere */
+        stop() {
+          if (flight !== me) return;
+          flight = null; noTimers();
+          if (at === 'glow' || at === 'fly') { if (next) render(); else setDoors(run); }
+          if (play) play.stop();
+          root.classList.remove('is-fly', 'is-cut'); go();
+        },
+      };
+      still = me.stop;
+      skipReveal = () => { if (quick) return; quick = true; launch(); if (at !== 'fly') return; const ms = play.hurry(); t(cut, ms); };
+      t(launch, REVEAL.glow);
+      t(me.stop, FLIGHT.most);
+    });
+  }
+  /**
+   * BY DAY with Reduce Motion (or no Web Animations) a word solved = the plain wash: the won row glows, a warm cream wash comes up, THE CUT happens inside it, it goes out: word one = the
    * gate's sound, onto THE SHRINE · word two = the bell, onto the end screen (end() puts it in place under the wash + takes the wash away). A tap,
    * a look change = straight to the end state.
    */
@@ -422,11 +479,13 @@ export function createView() {
       }, rm ? 0 : REVEAL.glow);
     });
   }
-  /** BY DAY the winning end screen under the wash: held a moment, then the light goes */
+  /** BY DAY the winning end screen under the light: held a moment, then the light goes */
   async function washOut() {
     await new Promise(res => { let t = 0; const go = () => { clearTimeout(t); res(); }; t = setTimeout(go, 80); requestAnimationFrame(() => requestAnimationFrame(go)); });
-    await wait(DAWN.hold);
-    if (!gone) root.classList.remove('is-wash', 'is-cut');
+    await wait(flight ? FLIGHT.two.open - FLIGHT.two.cut : DAWN.hold);
+    if (gone) return;
+    if (flight) flight.open();
+    root.classList.remove('is-wash', 'is-cut');
   }
   /** a wait a tap (by day) or a look change ends at once */
   const heldFor = ms => new Promise(res => { const go = () => { if (still === go) still = null; if (skipReveal === go) skipReveal = null; res(); }; still = go; if (isDay()) skipReveal = go; later(go, ms); });
@@ -477,7 +536,7 @@ export function createView() {
     if (!run || !run.done || ending) return;
     ending = true;
     kb.lock(true);
-    const under = root.classList.contains('is-wash');   // (BY DAY word two: the end screen is put in place under the wash, whole)
+    const under = root.classList.contains('is-wash') || !!(flight && flight.lit());   // (BY DAY word two: the end screen is put in place under the wash, whole)
     if (under) root.classList.add('is-cut');
     risen();
     const { el: result, title, crack } = pwEndResult(run);
@@ -583,6 +642,7 @@ export function createView() {
       build();
       render();
       window.addEventListener('keydown', onKeyDown);
+      document.addEventListener('visibilitychange', onHide);
       pwSfxBytes(wish());   // (the sounds' bytes now; they decode on first use — never a wait, never a throw)
       resync();
       window.__password = {
@@ -591,6 +651,7 @@ export function createView() {
         enter: () => submit(), back: () => kb.key({ key: 'Backspace', preventDefault() {} }),
         state: () => ({ door: run && run.door, done: !!(run && run.done), guesses: run ? run.doors.map(d => d.guesses.length) : [], typed, busy, reveal: revealing, handoff: revealing, moment: moment || (rising ? 'rise' : ''), look: root && root.dataset.lk, end: !els.end.hidden && els.end.classList.contains('is-in'), ending, doors: doors ? [doors.state(0), doors.state(1)] : [], tag: doors ? doors.text() : '', pic, fit: fit && { s: fit.s, ox: fit.ox, topOff: fit.topOff, botOff: fit.botOff, give: fit.give } }),
         skip: () => { if (skipReveal) skipReveal(); },
+        flight: () => (flight ? flight.anims() : []),
         resync, share,
       };
     },
@@ -601,6 +662,8 @@ export function createView() {
       timers = [];
       clearInterval(clockT);
       window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('visibilitychange', onHide);
+      if (flight) { for (const a of flight.anims()) a.cancel(); flight = null; }
       typed = '';   // (letters typed but not sent are gone with the screen)
       if (ro) ro.disconnect();
       if (foot) { foot.off(); foot = null; }
@@ -611,7 +674,7 @@ export function createView() {
       if (scene) scene.destroy();
       for (const L of lettersOf) if (L) L.destroy();
       if (mo) mo.destroy();
-      if (root) { root.removeEventListener('pointerdown', onTap); clear(root); root.classList.remove('pw-screen', 'pw-bare', 'is-reveal', 'is-flood', 'is-cut', 'is-wash', 'is-dusk', 'is-ended', 'is-rise'); delete root.dataset.stage; delete root.dataset.lk; root.style.removeProperty('--u'); }
+      if (root) { root.removeEventListener('pointerdown', onTap); clear(root); root.classList.remove('pw-screen', 'pw-bare', 'is-reveal', 'is-flood', 'is-cut', 'is-wash', 'is-dusk', 'is-ended', 'is-rise', 'is-fly'); delete root.dataset.stage; delete root.dataset.lk; root.style.removeProperty('--u'); }
       delete window.__password;
       root = null; kb = null; doors = null; scene = null; lookMo = null; letters = null; lettersOf.length = 0; mo = null; ro = null; fit = null; revealing = false; ending = false; skipReveal = null; still = null; rising = false; dayUi = null; moment = ''; peepAsked = false; gi = 0;
     },

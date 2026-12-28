@@ -155,7 +155,7 @@ test('BIGGER TILES (Dec 20): the door\'s edge light is off over the panel\'s fra
 test('THE JAPANESE MORNING — the calm moments (the owner, Dec 27): the owner\'s beats, the cut inside the wash, each sound in its place, no slam, no peephole, no wheel by day', () => {
   const v = read('js/games/password/view.js'), css = read('css/password.css'), day = css.slice(css.indexOf('THE JAPANESE MORNING'));
   assert.match(v, /export const DAWN = Object\.freeze\(\{ up: 600, hold: 120, out: 600, dusk: 900,/);
-  assert.match(v, /function reveal\(di, next\) \{\n\s+if \(isDay\(\)\) return dawn\(next\);/); assert.match(v, /if \(isDay\(\)\) \{ peepNow\(\); return; \}/, 'nothing opens: the keys are free as soon as the run is in');
+  assert.match(v, /function reveal\(di, next\) \{\n\s+if \(isDay\(\)\) return canFly\(\) && scene\.flies\(\) \? fly\(next\) : dawn\(next\);/, 'run B: a flight; the plain wash only with Reduce Motion (tests/password-morning.test.mjs)'); assert.match(v, /if \(isDay\(\)\) \{ peepNow\(\); return; \}/, 'nothing opens: the keys are free as soon as the run is in');
   assert.match(v, /pwSfx\(next \? 'gate' : 'bell'\); root\.classList\.add\('is-wash'\);\n\s+await wait\(up\);/, 'word one: the gate · word two: the bell');
   assert.match(v, /root\.classList\.add\('is-cut'\); render\(\);[^\n]*THE CUT/, 'the cut under the full wash');
   assert.match(v, /while \(!done && !gone && pic !== 'back-day'/, 'NEVER REVEAL UNBAKED: the wash waits for THE SHRINE');

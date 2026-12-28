@@ -146,12 +146,12 @@ async function diffOf(p, a, c) {   // two PNGs → { max, n } (n = pixels more t
   }, a, c);
 }
 const PLAY = { start: { q: '', word: null }, solve: { q: '&d1=TRAIN,SLOTH', word: 'CRANE' }, lock1: { q: '&d1=TRAIN,SLOTH,BLIMP,FUDGE,MOODY', word: 'PIZZA' }, lock2: { q: '&d1=TRAIN,CRANE&d2=STORM,PLUMB,STORK,MOUND,FIGHT', word: 'CHAIR' }, word2: { q: '&d1=TRAIN,CRANE&d2=STORM', word: 'LIGHT' } };
-// how: 'end' = it runs to its end · 'tap' = a tap in its middle · 'switch' = the look changes in its middle (ms after the flips' last landing)
+// how: 'end' = it runs to its end · 'tap' = a tap in its middle · 'hide' = the app switched away in its middle + back 0.6 s later (run B: the flights) · 'switch' = the look changes in its middle (ms after the flips' last landing)
 async function state(name, look, how, at) {
   const P = PLAY[name], tag = `${name} ${look} ${how}${how === 'end' ? '' : ` at ${at} ms`}`, ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(String(e.message || e)));
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  await p.goto(guardUrl(`${BASE}/tests/integration/password-preview.html?toggle=0&look=${look}${P.q}`, 'password-moments'), { waitUntil: 'domcontentloaded' });
+  await p.goto(guardUrl(`${BASE}/tests/integration/password-preview.html?toggle=0&life=0&look=${look}${P.q}`, 'password-moments'), { waitUntil: 'domcontentloaded' });   // (life=0: no koi, no leaf: they never stand still)
   await p.waitForFunction('document.body.dataset.ready === "1" && !window.__password.busy() && !window.__password.state().moment', { timeout: 30000, polling: 50 });
   await sleep(1700);
   const other = look === 'day' ? 'night' : 'day', now = how === 'switch' ? other : look;
@@ -160,7 +160,11 @@ async function state(name, look, how, at) {
   if (how !== 'end') {
     if (P.word) await p.waitForFunction('[...document.querySelectorAll(".pw-grid.is-cur .pw-row")].some(r => r.querySelectorAll(".pw-tile.is-flip").length) ', { timeout: 8000, polling: 20 }).then(() => p.waitForFunction('!document.querySelector(".pw-tile.is-flip")', { timeout: 8000, polling: 20 }));
     await sleep(at);
-    await p.evaluate((h, l) => { if (h === 'tap') document.querySelector('.pw-screen').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); else document.body.dataset.look = l; }, how, other);
+    if (how === 'hide') {
+      const at1 = await p.evaluate(() => { const see = v => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }; window.__see = see; see('hidden'); const s = window.__password.state(); return { left: window.__password.flight().length, moment: s.moment }; });
+      ok(!at1.left && at1.moment !== 'dawn', `${tag}: the flight is over the moment the app is away (${at1.left} layers still moving)`);
+      await sleep(600); await p.evaluate(() => window.__see('visible'));
+    } else await p.evaluate((h, l) => { if (h === 'tap') document.querySelector('.pw-screen').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); else document.body.dataset.look = l; }, how, other);
   }
   const ended = name !== 'start' && name !== 'solve';
   const rest = `(s => s.look === '${now}' && s.pic.endsWith('-${now}') && !s.moment && !s.reveal && !s.busy ${ended ? "&& s.end && window.__password.finished() === 'RECORDED'" : ''}${name === 'solve' ? "&& s.pic.startsWith('back')" : ''})(window.__password.state())`;
@@ -186,8 +190,9 @@ async function state(name, look, how, at) {
 for (const name of ONLY.filter(n => n !== 'states')) for (const look of LOOKS) await run(name, look);
 if (ONLY.includes('states')) {
   const jobs = [];
-  for (const look of LOOKS) for (const name of Object.keys(PLAY)) { jobs.push([name, look, 'end', 0]); for (const at of name === 'start' ? [60, 400] : [120, 700, 1250]) jobs.push([name, look, 'switch', at]); }
-  if (LOOKS.includes('day')) for (const [n, at] of [['start', 100], ['solve', 150], ['solve', 900], ['lock1', 300], ['lock2', 300], ['word2', 700]]) jobs.push([n, 'day', 'tap', at]);
+  for (const look of LOOKS) for (const name of Object.keys(PLAY)) { jobs.push([name, look, 'end', 0]); for (const at of name === 'start' ? [60, 400] : look === 'day' ? [120, 700, 1250, 2200, 3200] : [120, 700, 1250]) jobs.push([name, look, 'switch', at]); }
+  if (LOOKS.includes('day')) for (const [n, at] of [['start', 100], ['solve', 150], ['solve', 900], ['lock1', 300], ['lock2', 300], ['word2', 700], ['solve', 1700], ['word2', 2000]]) jobs.push([n, 'day', 'tap', at]);
+  if (LOOKS.includes('day')) for (const [n, at] of [['solve', 100], ['solve', 900], ['solve', 1900], ['word2', 900], ['word2', 2450]]) jobs.push([n, 'day', 'hide', at]);
   if (arg('--state')) jobs.splice(0, jobs.length, ...jobs.filter(j => j.join(' ').startsWith(arg('--state'))));   // (one alone: --state "word2 day tap")
   const N = Number(process.env.PW_JOBS || 4);
   await Promise.all(Array.from({ length: N }, async () => { while (jobs.length) await state(...jobs.shift()); }));
