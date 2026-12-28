@@ -23,6 +23,7 @@ service worker, nothing of this game).
 | pass | date | log | what |
 | --- | --- | --- | --- |
 | U1 — SNOW SOONER, FAIR GEMS, SO CLOSE | Dec 27 2026 | `docs/games/passes/sideways-u1.md` | **RULE SET v15** (a touch takes a gem; road, traffic + driving = v14's) on the SAME board · the weather sooner (3 · 5 · 8 · 16) · the lemon gem · SO CLOSE + STREAK n · YOUR LONGEST · WHAT'S NEW · draw calls 58 → 50 by night · two tabs mid-match — "U1" at the end |
+| U2 — THE NEW CARS, COMIC BEAMS, THE 3D GEM, ONE STARRY NIGHT | Dec 27 2026 | `docs/games/passes/sideways-u2.md` | **LOOK ONLY** (rule set v15 as it was): car-e.glb + cop.glb, the lamps' comic beams, the cut gem, `?sky=starry` on a test link, the day's jump arrows, PERFECT behind the car on a jump |
 | THE WAKE WITHOUT FRAMES + THE EMPTY PODIUM | Dec 22 2026 | `docs/games/passes/rooms-bug-hunt.md` GROUP 0 | fixes only (no rule, score, look or replay change): a run steps on the clock when the page gets no animation frame · a phone with an empty / partial copy of the match keeps the host's podium |
 | THE CARDS MOVE | Dec 21 2026 | `docs/games/passes/sideways-cards-motion.md` | **LOOK ONLY, vault code only** (nothing in js/games/sideways): GOLD RUSH, SHAKEDOWN + END OF THE LINE have motion, slim + full — `docs/vault.md` "SIDEWAYS's THREE CARDS" → THE CARDS MOVE |
 | THE SCORE'S DARK BLOB (a hotfix) | Dec 18 2026 | `docs/games/passes/sideways-score-hotfix.md` | **THE CRISP EDGE:** 7A's wide soft black glow → a thin crisp dark outline + one small tight shadow, day + night (the outline CUT out from under the letters in the GL HUD's bake) · **THE FADE 30 → 45 %**, one alpha for every layer (the faded ghost never darker than the picture) · **the corner score hidden on the end card** — "THE CRISP EDGE" |
@@ -2433,6 +2434,8 @@ PLAY shelf, the card + HOW TO PLAY's tab (`Downloads/NEON/sideways-p4d/mark/`). 
 - **THE SOUNDS (P3B — `--only=audio`):** `assets/sideways/audio/` — "THE SOUND" above.
 
 ## THE CAR (`car.js` · `assets/sideways/models/`)
+**Since U2 (Dec 27 2026) this section is the OLD car's: `/sideways-play?car=old` alone loads it (it goes in U3). The car everybody drives: "U2" at the end of this file.**
+
 - **"80s Car" by Nick Ladd, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via Poly Pizza
   (https://poly.pizza/m/7tPSW5UYD20)** — the credit line, in `assets/sideways/models/CREDITS.md` (with the two changes made to the file:
   CC BY asks for that). **The credit ships wherever the car ships:** the lab's panel shows it with both links (a `.md` never deploys — `.vercelignore` — so CREDITS.md alone would leave the live page without it); the game's own credits screen takes it over when there is one. A 1980s wedge supercar, UNBRANDED: no textures, no text, anonymous
@@ -3309,3 +3312,34 @@ Draw calls: 50 by night (line 52), 33 by day. A decimal handed to a function tha
   ends the run where the server has it; the other watches. Proof: `e2e-sideways-match.mjs --only=d`.
 - `runLive()` is false once the run's end is written: a page back after it must not hold the podium.
 - A daily try of which nothing reached the server starts over: free before its first tick, then `FRESH_MAX` (3) times, then it closes as it stands (`daily.js#resumeOf`).
+
+## U2 — THE NEW CARS, COMIC BEAMS, THE 3D GEM, ONE STARRY NIGHT (Dec 27 2026 — `docs/games/passes/sideways-u2.md`)
+LOOK ONLY: no rule, no server, no board, no daily change; LOG_V stays 15.
+### THE NEW CAR (`car.js#loadNew` · `scripts/build-sideways-car.mjs` + `build-sideways-car-paint.py` → `car-e.glb`, 207 KB with its picture)
+- The owner's Meshy model, its own texture thrown away; its triangles sorted by where they face into ONE 1024 picture painted in code (top, rear, a plain side
+  sheet, the wing). THE PICTURE'S ALPHA: 255 = its own colour · 128 = PAINT (rgb 0) · never 0. `car.js#CAR_GLSL` reads it for the car AND the rivals (paint, the
+  wing's pale edge = mix(paint, white, 0.514), the self-lit tail): change it once, both follow.
+- ONE mesh, ONE draw: the body + its OUTLINE (an inside-out hull, attribute `aO` 1, pushed out 1.5 pt in the vertex shader; the shadow never sees the push) + the
+  pop-up headlights (from car.glb). Dark by day, a pale tint of the paint by night. Two flat steps of light from the sun's own direction, no gradient.
+- **THE BOX RULE:** body + outline = 5.5 m long, 3.0 m wide, exactly the old car's place over CAR_BOX. A wider or longer car makes "I touched it and it didn't
+  count" come back (`tests/sideways-car-e.test.mjs`).
+- The rivals (`view.js#ghostGeometry`): the same picture; the see-through car writes its depth and is drawn after the fire (renderOrder 5.5), so its outline shows
+  only outside it. The exhausts sit at the two round pipes (`car.pipes`). The wheels do not roll (one mesh).
+### THE NEW COP (`cars.js#copMaterial` · `scripts/build-sideways-cop.mjs` → `cop.glb`, 108 KB)
+- One piece, colours on the corners, his edge (#C9D4FF, 1.5 pt, day and night) in the same mesh; 2.2 × 4.9 m with it; the KINDS row unchanged. JAYWALK's
+  police.glb is untouched and is only his fallback. In a chase his spill lies ON the road, under the cars (depth-tested): his black and white stay his.
+### THE COMIC BEAMS (`view.js#BEAM`)
+- Two cones, one shape (never doubled), two flat steps (cream #FFF6E0, 30 % + 14 %), crisp sides, only the far end melts; they point where the NOSE points and lie on
+  the road under cars and gems. In the player's glow mesh the depth test is ON and every quad but the beams is pulled to the front in the vertex shader.
+- The road's own soft streak and the white blob on the nose are gone; the lamps are two round 5 pt lights on the pods (by night).
+- THE GLOW UNDER THE CAR = its own PAINT (`underC`), × 0.25, a third smaller, soft to nothing — never the road's neon (the owner's add-on).
+- The score over the road keeps 45 %, but 65 % by day in fog + snow (`hudgl.js#FADE.mist`).
+### THE GEM (`gemview.js#gemGeometry`, `GEM_LOOK`, `GEM_LIGHT`)
+- Six big sides, a flat top, a crown, a deep point; every side ONE flat tone of four, neighbours never the same, at least one amber side at every angle
+  (`tests/sideways-gem.test.mjs` turns it all the way round). What counts as a touch did not change (GEM.touchCm). WHAT'S NEW's icon is the same cut.
+### ONE STARRY NIGHT (`/sideways-play?look=night&sky=starry`, + `&streak=nuclear` to hold it lit)
+- The link alone compiles it (`SW_STARRY`) and downloads it (`starry-1.webp` 101 KB + `starry-flow.webp` 8 KB). Dead still while you drive; at NUCLEAR the strokes flow
+  for two seconds; every zone before the tunnel keeps it; its strokes lie softly in the water. Reduced motion: still.
+### THREE SMALL FIXES
+- The day's jump arrows + the ramp's chevrons: #FFF8EC with a #2A1838 edge (`view.js#DAY_INK`). With a jump ahead, PERFECT + the callouts show under the car
+  (`hudgl.js#LOW`). The solo end card: PERFECTS · STREAK on one line when it fits; "2 GEMS FROM GOLD RUSH".
