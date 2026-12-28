@@ -428,8 +428,8 @@ export function createView() {
         if (at !== 'glow') return;
         const L = scene.flies();
         if (!L) return me.stop();
-        at = 'fly'; t0 = performance.now(); root.classList.add('is-fly'); dayUi.aim(fit, kind);
-        play = playFlight(kind, { ...L, light: dayUi.light, wash: dayUi.wash, away: [dayUi.board, dayUi.tray, els.tagbox, els.play, life.el] });
+        at = 'fly'; t0 = performance.now(); root.classList.add('is-fly');
+        play = playFlight(kind, { ...L, light: dayUi.light, at: dayUi.aim(fit, kind), wash: dayUi.wash, away: [dayUi.board, dayUi.tray, els.tagbox, els.play, life.el] });
         mood(kind);
         me.anims = () => play.anims;
         pwSfx(next ? 'gate' : 'bell');

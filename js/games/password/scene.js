@@ -14,7 +14,7 @@
 // aim point as the origin: flight.js), with no mask over it: on a wide screen the soft sides are two strips of the blurred picture laid OVER the column's edges. The scene has its own cover scale (fit.js#dayScene). THE MEMORY: only the look on
 // screen is held; the other one is fetched when the look changes, then the old one's layers go (`drop(look)`).
 //   createScene({ onShown }) → { el, set({ stage, look }), layout(fit), preload(stage, look), warm(stage, look), name(), ready(), isReady(stage, look), sign(day),
-//     drop(look), flies() → { pic, gate }, water() (the garden's own box: the pond lies in it — pond.js), destroy() }
+//     drop(look), flies() → { pic, gate }, destroy() }
 import { h } from '../../ui/dom.js';
 import { PICS, SIGNS, PX_PT } from './art.js';
 import { COMP_W, COMP_H, seamOf, dayScene, trayOf } from './fit.js';
@@ -175,7 +175,6 @@ export function createScene({ onShown = null } = {}) {
     /** BY DAY: the layers of the picture on screen that fly */
     flies() { const x = layers.get(nameOf(stage, look)); return x && x.comp && x.ok ? { pic: x.top, gate: x.gate } : null; },
     /** THE GARDEN's box (the pond is drawn in it) */
-    water() { const x = layers.get('front-day'); return x && x.ok ? x.comp : null; },
     ready: () => Promise.all([...layers.values()].filter(x => x.el.classList.contains('is-on')).map(x => x.ready)),
     destroy() { gone = true; el.remove(); layers.clear(); },
   };

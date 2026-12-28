@@ -248,7 +248,7 @@ if (!ONLY || ONLY === 'perf') {
   for (const [set, limit, label] of [[routes, 20, 'BY NIGHT'], [dayRoutes, 17, 'BY DAY']].filter(x => !ROUTE || x[2].endsWith(ROUTE.toUpperCase()))) {
   const all = []; let layoutsAll = 0, decodesAll = 0;
   for (const R of set) {
-    const t = await open(390, 844, R.q, { dpr: 3, safe: true });
+    const t = await open(390, 844, R.q + (process.env.PW_Q || ''), { dpr: 3, safe: true });   // (PW_Q: a debug hook — &life=0 = without the koi + the leaf)
     if (process.env.PW_CSS) await t.p.addStyleTag({ content: process.env.PW_CSS });   // (a debug hook: hide a part to see what it costs)
     await until(t, '!window.__password.state().moment && !window.__password.busy()', 15000);
     await sleep(2200);                                        // (the pictures in + THE BACK ROOM's pictures + pieces preloaded — the game's own 1.5 s)

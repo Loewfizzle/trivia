@@ -41,7 +41,7 @@ export function leafWay({ x, side, y0, y1, fall, how, turn = 1, r = 0 }) {
 export function createLife({ off = false, random = Math.random } = {}) {
   const pond = h('canvas.pw-pond'), leaf = h('canvas.pw-leaf'), el = h('div.pw-day.pw-life', { 'aria-hidden': 'true' }, pond, leaf);
   const g = pond.getContext('2d'), offs = [0, 1].map(() => document.createElement('canvas'));
-  let fit = null, k = 1, ox = 0, mid = 0, water = false, atlas = null, fish = null, baked = '', scene = null, gone = false, held = false;
+  let fit = null, k = 1, ox = 0, mid = 0, water = false, atlas = null, leaves = null, fish = null, baked = '', scene = null, gone = false, held = false;
   let raf = 0, last = 0, T = 20 + random() * 200, speed = 1, touched = 0, rings = [], leafT = 0, fall = null, landT = 0, stopT = 0;
   const still = () => reducedMotion(), seen = () => document.visibilityState !== 'hidden';
   const cv = (w, hh) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(hh)) });
@@ -52,6 +52,11 @@ export function createLife({ off = false, random = Math.random } = {}) {
     const cut = ([x, y, w, hh], j) => { const c = cv(KOI.len[j] * M * 3 / 7, KOI.len[j] * M), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(atlas, x, y, w, hh, 0, 0, c.width, c.height); return c; };
     fish = [0, 1].map(j => ({ pic: cut(LIFE.koi[j], j), shade: cut(LIFE.shade[j], j) }));
     for (const c of offs) c.width = 0;   // (koi.js sizes them again)
+  }
+  /** the three leaves at their drawn size (once a size: a leaf in play decodes nothing) */
+  function cutLeaves() {
+    if (!atlas || !leaf.width || (leaves && leaves[0].width === leaf.width)) return;
+    leaves = LIFE.leaf.map(([x, y, w, hh]) => { const c = cv(leaf.width, leaf.width), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(atlas, x, y, w, hh, 0, 0, c.width, c.height); return c; });
   }
   const wipe = () => g.clearRect(0, 0, pond.width, pond.height);
   function draw() {
@@ -87,12 +92,11 @@ export function createLife({ off = false, random = Math.random } = {}) {
   const between = ([a, b]) => a + (b - a) * random();
   function next(s) { clearTimeout(leafT); leafT = 0; if (!scene || off || gone || still()) return; leafT = setTimeout(() => { leafT = 0; if (seen() && !held) drop(); next(between(LEAF[scene || 'garden']) + LEAF.fall[1]); }, s * 1000); }
   function drop(o = {}) {
-    if (fall || !atlas || !fit || !leaf.animate || !scene) return false;
+    if (fall || !leaves || !fit || !leaf.animate || !scene) return false;
     const tray = trayOf(fit).y / k, side = o.side || (random() < 0.5 ? -1 : 1), wet = scene === 'garden' && water, how = scene === 'shrine' ? 'ground' : wet ? 'water' : 'air';
     const x = (side < 0 ? 0 : W0) - side * between([18, 28]), y0 = (fit.safeT || 0) / k + 66, y1 = how === 'water' ? Math.min(tray - 15, mid / k + between([-14, 18])) : how === 'ground' ? tray - 9 : tray - 26;
     const way = leafWay({ x, side: -side, y0, y1, fall: between(LEAF.fall), how, turn: random() < 0.5 ? -1 : 1, r: random() });
-    const [sx, sy, sw, sh] = LIFE.leaf[o.kind ?? Math.floor(random() * 3) % 3], q = leaf.getContext('2d');
-    q.clearRect(0, 0, leaf.width, leaf.height); q.imageSmoothingQuality = 'high'; q.drawImage(atlas, sx, sy, sw, sh, 0, 0, leaf.width, leaf.height);
+    const q = leaf.getContext('2d'); q.clearRect(0, 0, leaf.width, leaf.height); q.drawImage(leaves[o.kind ?? Math.floor(random() * 3) % 3], 0, 0);
     const half = LEAF.size / 2, frames = way.frames.map(f => ({ offset: f.offset, opacity: f.opacity, transform: `translate3d(${(ox + (f.X - half) * k).toFixed(2)}px, ${((f.Y - half) * k).toFixed(2)}px, 0) scale(1, ${f.flat.toFixed(3)}) rotate(${f.rot.toFixed(1)}deg) scale(${f.side3.toFixed(3)}, 1)` }));
     const a = fall = leaf.animate(frames, { duration: way.ms, easing: 'linear', fill: 'both' });
     a.way = way; const end = () => { if (fall === a) { fall = null; a.cancel(); } }; a.finished.then(end, () => {});
@@ -107,7 +111,7 @@ export function createLife({ off = false, random = Math.random } = {}) {
   return {
     el,
     /** the pictures (by day only) */
-    load() { if (off || atlas) return Promise.resolve(); const i = new Image(); i.decoding = 'async'; i.src = LIFE.src; return (i.decode ? i.decode() : Promise.resolve()).then(() => { if (gone) return; atlas = i; bake(); draw(); wake(); }).catch(() => {}); },
+    load() { if (off || atlas) return Promise.resolve(); const i = new Image(); i.decoding = 'async'; i.src = LIFE.src; return (i.decode ? i.decode() : Promise.resolve()).then(() => { if (gone) return; atlas = i; bake(); cutLeaves(); draw(); wake(); }).catch(() => {}); },
     /** the fit (a resize only); tagMid = the tag's middle on the screen */
     layout(f, tagMid) {
       fit = f; const d = dayScene(f); k = d.w / W0; ox = d.x; mid = tagMid; water = hasWater(f);
@@ -117,7 +121,7 @@ export function createLife({ off = false, random = Math.random } = {}) {
       const s = LEAF.size * k, p = Math.round(s * Math.min(3, globalThis.devicePixelRatio || 1)); if (leaf.width !== p) leaf.width = leaf.height = p;
       leaf.style.width = leaf.style.height = `${s.toFixed(2)}px`;
       if (fall) { const a = fall; fall = null; a.cancel(); }
-      bake(); draw(); wake();
+      bake(); cutLeaves(); draw(); wake();
     },
     run(s) {
       if (off || gone) return;

@@ -4,7 +4,8 @@
 // stamp), the player's STREAK FLAME + count, NEONSPEAKEASY.COM as the foot's headline (CITY FIXES). Composed to FILL the card for 1–6 dailies, in the look on
 // screen (day / night). NO SPOILERS: never a word, a letter colour, a board or a searchlight. The one plain line is unchanged (today-logic.js).
 import { shareFrame, sendShare } from '/js/daily/share.js';
-import { sweepState, shareTodayLine, MAX_ROWS } from '/js/daily/today-logic.js';
+import { sweepState, shareTodayLine } from '/js/daily/today-logic.js';
+const MAX_ROWS = 6;   // (the copy's own: gone from today-logic.js)
 import { TICKET_PATHS, STAMP_WORD, serialOf, dateLineOf } from '/js/daily/ticket-art.js';
 
 const LOOKS = {

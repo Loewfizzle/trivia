@@ -32,8 +32,8 @@ export function createDay() {
       Object.assign(tray.style, { left: `${t.x}px`, top: `${t.y}px`, width: `${t.w}px`, height: `${Math.max(0, t.h)}px` });
       tray.classList.toggle('is-wide', dayScene(fit).wide);
     },
-    /** THE LIGHT over the point the flight aims at (a static place: a resize, the start of a flight) */
-    aim(fit, kind) { const d = dayScene(fit), [x, y] = originOf(kind, d.c); light.style.left = `${(d.x + x).toFixed(1)}px`; light.style.top = `${y.toFixed(1)}px`; },
+    /** where THE LIGHT goes for a flight: the point it aims at, from its place at rest (css: the middle, 45 % down) → a transform, never a layout in play */
+    aim(fit, kind) { const d = dayScene(fit), [x, y] = originOf(kind, d.c); return `translate(${(d.x + x - fit.W * 0.5).toFixed(1)}px, ${(y - fit.H * 0.45).toFixed(1)}px)`; },
     /** the plate's picture (by day only) — `tier` 'src' | 'src2' */
     load(tier) {
       if (!lit) { lit = true; paintLight(light); }

@@ -15,7 +15,8 @@
 // no share data → its name + its result line (its meta's scoreLine). Up to 6 sections, scaled evenly. Both looks (the day sky / the night neon).
 // THE BAR: shown 360 px wide in a text thread, THE PASSWORD's grid colours, the time and the address still read (the pass log's shots).
 import { shareFrame, prepShare, shareAddress, paintName, spacedText, spacedWidth, RHYTHM, FOOT, SMALL_MIN, base64Of, blobHash, keptLink, keepLink, rememberedLink } from '/js/daily/share.js';
-import { shareTodayLine, MAX_ROWS } from '/js/daily/today-logic.js';
+import { shareTodayLine } from '/js/daily/today-logic.js';
+const MAX_ROWS = 6;   // (the copy's own: THE SERVER-REVIEW PASS took it out of today-logic.js, and this page never opened again)
 import { dateLineOf, nameInkOf } from '/js/daily/ticket-art.js';
 import { dailyRow } from '/js/core/daily.js';
 import { lazyImport } from '/js/ui/lazy-import.js';

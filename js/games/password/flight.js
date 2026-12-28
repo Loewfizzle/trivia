@@ -67,13 +67,13 @@ export function fresh(els) {
 
 /**
  * THE PLAYER: play(kind, { pic, gate, light, wash, away }) → { anims, cut(), open(out), hurry(), stop() }
- *   away = the pieces that go while it flies (the board, the tray, the tag, the keys) — kept away until open()
+ *   at = the light's way to the aim point (day.js#aim) · away = the pieces that go while it flies (the board, the tray, the tag, the keys) — kept away until open()
  *   cut() = the pictures back at rest under the light · open(out) = the light goes, the pieces come in → a Promise (over) · stop() = nothing of it left, at once
  */
-export function playFlight(kind, { pic, gate, light, wash, away = [] }) {
+export function playFlight(kind, { pic, gate, light, at = '', wash, away = [] }) {
   const F = FLIGHT[kind], K = framesOf(kind), run = (el, frames, o) => el.animate(frames, { fill: 'both', easing: 'linear', ...o });
   const scene = [run(pic, K.pic, { duration: F.open }), gate && K.gate ? run(gate, K.gate, { duration: F.open }) : null].filter(Boolean);
-  let lit = [run(light, K.light, { duration: F.open }), run(wash, K.wash, { duration: F.open })];
+  let lit = [run(light, K.light.map(f => ({ ...f, transform: `${at} ${f.transform}` })), { duration: F.open }), run(wash, K.wash, { duration: F.open })];
   let ui = away.map(el => run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: FLIGHT.ui, easing: 'ease-out' })), over = false;
   const drop = list => { for (const a of list) { try { a.cancel(); } catch { /* gone */ } } };
   const rest = () => { if (!scene.length) return; drop(scene); scene.length = 0; fresh([pic, gate].filter(Boolean)); };
