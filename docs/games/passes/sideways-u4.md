@@ -29,3 +29,10 @@ SOUND + LOOK ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 
 ## The ears (a helper that built nothing)
 Two 60 s drives by night off the game's own output, with and without the music: `Downloads\NEON\sideways-shots\U4\drive-easy.m4a` · `drive-hot.m4a` (`-music-off`). Round one: 69 of 75 answers right, two causes (the limiter, the surge).
+
+## Open for Ben
+1. The engine's level by ear, on the phone: `?enginevol=4`, `?enginevol=-4`, or as it is.
+2. The music lies about 17 dB under the engine on the gas (14 off it), default sliders: louder, or right for street racing?
+3. About 76 release pops and 30 chirps a minute in both drives: right, or fewer?
+4. NEW RECORD never speaks in the daily: a daily run has no old best on the phone. On the test page, or with no account best, it goes by metres, so it can speak before the corner record falls.
+5. The sound files have about 20 KB left under the 760 KB line: a new take means an old one out, or a new line.
