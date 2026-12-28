@@ -621,8 +621,8 @@ COSMETIC ONLY, view-side: the engine, the replay and the hash never read it (LOG
 | CLEAR, second gear | SUNSET · GOLD RUSH · LAGOON · TOXIC | EMBER 73 · TOXIC 93 (GOLD RUSH + LAGOON failed the eye test on the magenta sky) |
 | NEON FOG | ULTRAVIOLET · MIAMI · TOXIC | MIAMI 53 · TOXIC 57 · GOLD RUSH 65 |
 | SNOW | SUNSET · GOLD RUSH · LAGOON | SUNSET 80 · GOLD RUSH 92 · LAGOON 60 |
-| THE STORM | all eight | MIAMI 69 · SUNSET 83 · ULTRAVIOLET 55 · TOXIC 79 · GOLD RUSH 96 · ICE 56 · LAGOON 79 · EMBER 97 |
-| THE TUNNEL | all eight | MIAMI 75 · SUNSET 67 · ULTRAVIOLET 43 · TOXIC 98 · GOLD RUSH 85 · ICE 65 · LAGOON 85 · EMBER 102 |
+| THE STORM | all but EMBER (U4: its pale edge was the softest) | MIAMI 69 · SUNSET 83 · ULTRAVIOLET 55 · TOXIC 79 · GOLD RUSH 96 · ICE 56 · LAGOON 79 · EMBER 97 |
+| THE TUNNEL | all but EMBER | MIAMI 75 · SUNSET 67 · ULTRAVIOLET 43 · TOXIC 98 · GOLD RUSH 85 · ICE 65 · LAGOON 85 · EMBER 102 |
 
 - **THE DAY'S STRIPES** (`NEONS` `sa` · `sb`) are the night's tubes but ICE's (navy + sky blue: its own were white on white). **THE FOG BY NIGHT** takes the pair at 60 % of
   its light (`district-view.js#MIST.dim`): the edge stands out of it.
@@ -1149,7 +1149,7 @@ dithered see-through, 1 – 2 car lengths ahead in the next lane; then a van is 
   front of him. P6's proofs (`sideways-fair.test.mjs`) only ever looked at the pace + 1 s, and the lab's `fair` section drove the ace (on the pace).
 - **THE RULE (absolute): measured from THE PLAYER'S OWN CAR, never the pace.** Each car is decided ONCE — on the tick it first stands past A — by THE
   RUN'S OWN CAR: its REAR ≥ **THE SEE LINE** ahead of your NOSE (`TRAFFIC.lineCm` 72 m — its centre then 76 m+ up the road, past the view's far fade
-  `CAR_FAR` 74 m: invisible on its first frame, the semi's whole 15 m counted; or `lineT` 1.5 s of travel at the stage's speed — the 72 m binds at
+  `CAR_FAR` (74 m; 62 since U4): invisible on its first frame, the semi's whole 15 m counted; or `lineT` 1.5 s of travel at the stage's speed — the 72 m binds at
   every speed today) → it is ON THE ROAD until its exit; closer → it **never exists for this run** (never drawn, never hit, no near miss).
 - **ONLY THE RUN'S OWN CAR DECIDES** (`engine.js#step`'s `own` — `tick()`: the live run, the replay, the judge; a ghost's CONFIRMED car). A look-ahead's
   copy (the bots' plans, the stage's drawn-car guess, a ghost's prediction + WATCH's playback) never writes a word; it reads an undecided car as THERE
@@ -3296,7 +3296,8 @@ LOOK ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. Where 
 ### THE TRAFFIC (`cars.js#fit`, `carMaterial`)
 - JAYWALK's four files are the harbor's too: NEVER edited (their hashes: `tests/sideways-traffic.test.mjs`). Everything is made at load: each corner sorted by its colour BEFORE the paint flag (glass, lamps, tail lights, paint, trim) → `aT` (0 its own colour / the paint · 1 the outline · 2 a tail light · 3 the semi's body, drawn by place).
 - THE BOX RULE: the body is 9 cm a side smaller, the outline (1.25 pt) fills it up: the drawn car is as wide as ever over its box.
-- PAINTS: #DCE6F2 #6FB7E8 #5CC9A0 #B9A3F0; never pink, yellow, orange or grey. By night × 0.75, the semi's trailer × 0.6. Amber = a warning, only. A braking semi's whole rear is red (`aF` + 2 in the same number as the fade).
+- PAINTS: #DCE6F2 #6FB7E8 #5CC9A0 #B9A3F0; never pink, yellow, orange or grey. By night × 0.75, the semi's trailer × 0.6. Amber = a warning, only. THE SEMI's REAR (U4, `cars.js#REAR`): grey doors, two dull red squares; braking (`aF` + 2 in the same number as the fade) the squares jump, a bar lights along the top, a small glow on the road, and ALL his amber is off: amber = about to, red = now. Once he has dropped back he shows nothing.
+- THE FAR FADE: `CAR_FAR` [62, 6] (U4; it was [74, 18]). TRAP: the difference, 56 m, is a RULE (`traffic.js#SM_WHOLE`): move both numbers or none.
 ### THE DRIFT RIBBONS + THE SMOKE (`fx.js#RIBBON`)
 - One a rear wheel, in a real slide only (over 8° for 8 ticks, out under 5°), tapered in the shader by age, gone after about a second; a slide the other way = a new ribbon; none in the air. Night: each edge's own colour with a pale core · day #1E1430 · HOT #FF8A1F · ON FIRE + NUCLEAR #FFC928 · a PERFECT = white for 0.15 s.
 - THE SMOKE: at most six puffs, two flat tones a look, half a second; never tinted by the road.

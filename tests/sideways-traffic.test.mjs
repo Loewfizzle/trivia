@@ -141,7 +141,7 @@ test('ENTRY · EXIT · THE PRUNE: a car is on the road from its bridge\'s far en
         if (a1 >= 0 && Math.abs(a1 - K.al) < 12 * FP) { near++; assert.equal(a2, a1, `seed ${seed} tick ${K.t}: car ${id} at the same place on both courses`); assert.ok(carPose(R.course, id, K.t, P1) && carPose(far, id, K.t, P2) && P1.x === P2.x && P1.y === P2.y); }
         if (Math.abs(a1 - K.al) < 12 * FP && a2 >= 0 && a1 < 0) assert.fail(`seed ${seed} tick ${K.t}: car ${id} only on the far course`);
         // (2) THE VIEW (the far course): a car once SEEN (−45 m … the far fade — P6B: v8's own prune takes a car off ≥ 120 m up the road, out
-        //     past the fade's 74 m, where nothing shows) is never taken off the pattern later
+        //     past the fade's start (CAR_FAR), where nothing shows) is never taken off the pattern later
         const key = `${far.tsK[s]}:${far.tsA[s]}:${j}`;
         if (a2 >= 0 && a2 - K.al > -45 * FP && a2 - K.al < CAR_FAR[0] * FP) { SEEN.add(key); drawn++; }
         if (SEEN.has(key) && far.tck[s * TRAFFIC_MAX + j] < 0) assert.fail(`seed ${seed} tick ${K.t}: car ${key} drawn, then pruned`);
@@ -312,5 +312,11 @@ test('U3 — TRAFFIC IN YOUR CAR\'S STYLE: JAYWALK\'s four files untouched · fo
   const at = s => { const i = src.indexOf(s); assert.ok(i > 0, s); return i; };
   assert.ok(at('put(GLASS, 0, 0)') < at('put(INK, 1, 0)') && at('put(REDL, 0, 2)') < at('put(INK, 1, 0)'), 'sports.glb\'s tail lights carry the paint flag');
   assert.match(src, /put\(INK, 1, 1\)/, 'the outline has its own tag'); assert.doesNotMatch(src, /MeshLambertMaterial/, 'two flat steps of light');
-  assert.match(src, /PK\[o \+ 8\] === 3 \? 2 \+ fd : fd/, 'the braking semi\'s whole rear is red as long as he is slower');
+  assert.match(src, /PK\[o \+ 8\] === 3 \? 2 \+ fd : fd/, 'the braking semi\'s lamps are lit as long as he is slower');
+  // U4 — THE SEMI's REAR: grey doors, two square lamps, a bar while he brakes — never a red wall · amber = about to, red = now
+  const rear = src.match(/export const REAR = Object\.freeze\((\{.+\})\);/)[1], R = new Function(`return ${rear}`)(), area = (R.x * 2) * (R.y1 - R.y0), red = 2 * R.on[0] * R.on[1] + (R.x * 2 - 2 * R.on[0]) * R.bar;
+  assert.deepEqual([R.day, R.night, R.ink, R.dull, R.red, R.pale], [0x9a97b5, 0x5a5670, 0x241d33, 0xa81e2c, 0xff2a2a, 0xffd0c8]);
+  assert.ok(red / area < 0.6, `braking, ${(red / area * 100).toFixed(0)} % of his rear is red`); assert.ok(R.on[0] * R.on[1] > 2.5 * R.off[0] * R.off[1], 'the lamps jump in size');
+  const br = src.slice(src.indexOf('if (sg === 3 && fd > 0.05'), src.indexOf('} else if (sg !== 0 && fd > 0.05')); assert.ok(br.length > 300); assert.doesNotMatch(br, /AMBER|kb|kR|kB|SIG\.hz/, 'braking: no amber anywhere on him, nothing blinks');
+  const see = readFileSync(new URL('../js/games/sideways/carsee.js', import.meta.url), 'utf8'); assert.match(see, /sg = sl <= 0 \? 2 : sl < SDROP \? 3 : 0;/, 'about to · now · done');
 });

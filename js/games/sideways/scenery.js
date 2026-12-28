@@ -93,7 +93,7 @@ const list = (...k) => Object.freeze(k), COLD = list(1, 4, 6), ALL = list(0, 1, 
  *  By night the lab's `neon` check measures every one of them against its own zone. TRAP: a list needs two pairs (never the same twice running) */
 export const NEON_OK = Object.freeze({
   night: Object.freeze([list(4, 7), list(3, 7), list(0, 3, 4), COLD, ALL]),
-  day: Object.freeze([list(1, 4), list(1, 3, 4, 6), list(0, 2, 3), COLD, ALL]),
+  day: Object.freeze([list(1, 4), list(1, 3, 4, 6), list(0, 2, 3), COLD, list(0, 1, 2, 3, 4, 5, 6)]),   // (U4: no EMBER by day — its pale edge was the softest)
 });
 /** THE TITLE's PAIRS: a run that starts in CLEAR opens on a warm one (no cyan, aqua or violet beside THE LOGO); elsewhere the whole list counts */
 export const NEON_TITLE = list(1, 4, 7);

@@ -15,13 +15,13 @@ export const FAR_IN = CAR_FAR[0], FAR_D = CAR_FAR[1];
 /** a car this far (m) along from your car can still be hit (the engine's reach + a sample + the interpolation's slack) — behind you, out of it
  *  = a fade may thin it; inside it, never */
 export const HIT_BACK = TRAFFIC_REACH / FP + 2;
-/** THE HITTABLE ZONE ahead (m): the cap fills these first (the far fade is whole by FAR_IN − FAR_D = 56 m: every car here is drawn whole) */
+/** THE HITTABLE ZONE ahead (m): the cap fills these first (the far fade is whole by FAR_IN − FAR_D = 56 m: THE RULES read it, never move it: every car here is drawn whole) */
 export const HIT_AHEAD = FAR_IN - FAR_D;
 /** the chaser covers the lit pattern car when drawn whole within this (m) of its place */
 const COVER = 0.6;
 /** a picked car's row: id · kind (the DRAWN kind: a chase cop before he lights = the cop car) · x · y (m, the engine's axes) · th (three's
  *  rotation.y) · fd (0 … 1 — 1 = solid) · rel (m along, ahead of you +) · h (rad, the road's heading there) */
-export const ROW = 9;   // (v13: + [8] the SIGNAL — 0 none · −1 / +1 the blinker, left / right · 2 the semi's caution · 3 … and braking)
+export const ROW = 9;   // (v13: + [8] the SIGNAL — 0 none · −1 / +1 the blinker, left / right · 2 the semi's caution · 3 braking)
 export const ROWS_MAX = PER_KIND * 5;
 /** the chase record's slots (cars.js#CH_N — the view writes it a frame): [5] the lit car's id · [CH_STAGE] its stage · [0] the chaser's
  *  alpha · [1] x · [2] y · [6 … 9] each slot's chase cop */
@@ -102,7 +102,7 @@ export function pickCars(C, ft, youA, CH, hit, out) {
           const u = ft - t0;
           // v13 — THE SIGNAL: the blinker from the start to a moment after the move (+ the nose turned a touch into it) · the semi's caution, braking
           if (C.tbh[id] === 1) { if (u < SW + SM + 12) sg = C.tbl[id] > C.tcl[id] ? 1 : -1; const w = (u - SW) / SM; if (w > 0 && w < 1) yaw = -(C.tbl[id] - C.tcl[id]) * 0.55 * w * (1 - w); }
-          else sg = sl > 0 && sl < SDROP ? 3 : 2;
+          else sg = sl <= 0 ? 2 : sl < SDROP ? 3 : 0;   // (U4: braked, he rolls on with no light at all — amber = about to, red = now)
         }
         if (id === hitId && hitAge >= 0) {
           // THE HIT: shoved away from you, a twist — easing out over a second

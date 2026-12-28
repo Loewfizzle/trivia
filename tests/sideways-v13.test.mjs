@@ -139,6 +139,7 @@ for (const RS of ['v13', 'v14']) test(`${RS} — SMART TRAFFIC — THE FAIRNESS 
 for (const RS of ['v13', 'v14']) test(`${RS} — SMART TRAFFIC — ON THE ROAD: a move starts only for a car ON the road, WHOLE on the picture, ≥ 1 s before it moves — and is over while the car is still ahead of your nose`, () => {
   let started = 0, done = 0;
   const WHOLE = (CAR_FAR[0] - CAR_FAR[1]) * FP;
+  assert.equal(CAR_FAR[0] - CAR_FAR[1], 56, 'U4 — THE TRAP: the fade may move, the 56 m is a RULE (when a car may signal): another number = other runs');
   for (let seed = 1; seed <= 32; seed++) {
     const from = [3, 8, 14, 20][seed % 4], R = resetRun(createRun(), seed, at(from, RS)), bot = createBot('ace', seed, { lite: true }), K = R.car, C = R.course;
     const watch = new Map();

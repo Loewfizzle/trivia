@@ -257,8 +257,9 @@ export const COP_PCT = 32;
 export const CAR_BOX = Object.freeze([260, 115]);
 // HOT STREAK — every field's legend: docs/sideways.md "THE NUMBERS' LEGENDS (moved from tuning.js)"
 /** P6 — THE FAR FADE (cars.js FAR_IN · FAR_D — the view's; here so THE SEE LINE's proofs read them in Node): a car is INVISIBLE from this
- *  many metres up the road from your car (its centre, along the road) and whole by FAR_IN − FAR_D */
-export const CAR_FAR = Object.freeze([74, 18]);
+ *  many metres up the road from your car (its centre, along the road) and whole by FAR_IN − FAR_D. U4: [74, 18] → [62, 6] (speckled for too long).
+ *  TRAP: the DIFFERENCE, 56, is a RULE (traffic.js#SM_WHOLE — when a car may signal): move both numbers or none */
+export const CAR_FAR = Object.freeze([62, 6]);
 export const STREAK = Object.freeze({ at: Object.freeze([3, 6, 10]), box: Object.freeze([275, 140]), wallCm: 160, gapCm: 10, offCm: 42 });
 
 // JUMPS — every field's legend: docs/sideways.md "THE NUMBERS' LEGENDS (moved from tuning.js)"

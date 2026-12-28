@@ -7,7 +7,7 @@
 // position every tick: they drive on through every car, so every car of every stage they reach is met): fast = THE TIGHT INSIDE LINE (AHEAD
 // of the pace — the cause) · tight · slow = a wide weaver (BEHIND it) · wide = the outside line. THE BOTS (bot.js — the engine's own run, the
 // cars on): great · decent · first. Per car: its REAR → your NOSE (m) on the first tick it is on the road · its CENTRE ahead of your car (m —
-// the view's far fade starts at cars.js FAR_IN, 74 m: a centre nearer = it comes on INSIDE THE PICTURE).
+// the view's far fade starts at carsee.js FAR_IN (CAR_FAR): a centre nearer = it comes on INSIDE THE PICTURE).
 import { createRun, resetRun, tick, ST_RUN } from '../js/games/sideways/engine.js';
 import { carAlong, TRAFFIC_SLOTS, TRAFFIC_MAX } from '../js/games/sideways/traffic.js';
 import { createBot } from '../js/games/sideways/bot.js';

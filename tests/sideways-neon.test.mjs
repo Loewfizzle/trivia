@@ -43,9 +43,9 @@ test('THE PAIRS: eight of them, MIAMI one of many — every colour its own, brig
   assert.deepEqual([NEONS[0].da, NEONS[0].db], [0xf4a68c, 0x8fd6bf], 'MIAMI\'s day = the paintings\' salmon + mint');
 });
 
-test('THE TABLE (U3 — the owner\'s): the pairs each zone may wear, by look — two at least, never one twice; every pair in play', () => {
+test('THE TABLE (U3 — the owner\'s; U4: no EMBER by day): the pairs each zone may wear, by look — two at least, never one twice', () => {
   const N = ['MIAMI', 'SUNSET', 'ULTRAVIOLET', 'TOXIC', 'GOLD RUSH', 'ICE', 'LAGOON', 'EMBER'], names = l => l.map(k => N[k]).sort(), set = (...w) => w.sort(), cold = set('SUNSET', 'GOLD RUSH', 'LAGOON');
-  assert.deepEqual(NEON_OK.day.map(names), [set('SUNSET', 'GOLD RUSH'), set('SUNSET', 'GOLD RUSH', 'LAGOON', 'TOXIC'), set('ULTRAVIOLET', 'MIAMI', 'TOXIC'), cold, set(...N)]);
+  assert.deepEqual(NEON_OK.day.map(names), [set('SUNSET', 'GOLD RUSH'), set('SUNSET', 'GOLD RUSH', 'LAGOON', 'TOXIC'), set('ULTRAVIOLET', 'MIAMI', 'TOXIC'), cold, set(...N.slice(0, 7))]);
   assert.deepEqual(NEON_OK.night.map(names), [set('GOLD RUSH', 'EMBER'), set('EMBER', 'TOXIC'), set('MIAMI', 'TOXIC', 'GOLD RUSH'), cold, set(...N)]);
   for (const look of LOOKS) for (const l of NEON_OK[look]) { assert.ok(Object.isFrozen(l) && l.length >= 2 && new Set(l).size === l.length, `${look}: ${l}`); assert.ok(l.every(k => k >= 0 && k < NEON_PAIRS)); }
   // a stage's row = its ZONE's (districts.js): clear's two gears · fog · snow · the storm + the tunnel

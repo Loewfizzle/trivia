@@ -56,9 +56,14 @@ export const FOG_LAMP = Object.freeze({ bloom: 0.85, halo: 0.8, day: 0.8 });
 const SPRAYC = new THREE.Color(0.66, 0.76, 0.94);
 /** v13 — SMART TRAFFIC's SIGNALS (BOTH looks — carsee.js's row [8]): THE BLINKER (amber, the turning side's front + rear corners, `hz` soft blinks a
  *  second) · THE SEMI's CAUTION (its four corners blinking together + two amber beacons on the cab's roof, in turn) · its BRAKE LIGHTS (big red
- *  flares at the tail + a red pool behind it by night). Soft quads (THE SOFT LIGHTS); by day `day` × brighter; reduced motion: steady */
-export const SIG = Object.freeze({ hz: 1.6, size: 5.4, base: 0.12, k: 1.6, day: 2.6, beacon: 4.6, brake: 6, brakeK: 1.4 });
-const AMBER = new THREE.Color(1, 0.58, 0.06), BRAKE = new THREE.Color(1, 0.06, 0.04);
+ *  flares at the tail; U4: a tight pair on his two lamps, and no amber any more: amber = about to, red = now — + the glow on the road behind him:
+ *  `pool` its light [night, day] · `poolW` · `poolL` its size, m: 50 × 24 pt). Soft quads (THE SOFT LIGHTS); by day `day` × brighter; reduced motion: steady */
+export const SIG = Object.freeze({ hz: 1.6, size: 5.4, base: 0.12, k: 1.6, day: 2.6, beacon: 4.6, brake: 2.6, brakeK: 0.8, pool: Object.freeze([0.4, 0.25]), poolW: 5, poolL: 2.6 });
+const AMBER = new THREE.Color(1, 0.58, 0.06), BRAKE = { r: 1, g: 0.165, b: 0.165 };   // (#FF2A2A, the screen's own)
+/** U4 — THE SEMI's REAR (m, by place on his doors; 1 pt = 0.066 m across, 0.192 m up when he stands level with you): grey doors split by a dark line · two
+ *  square lamps in the lower corners — DRIVING `off` (6 × 6 pt, dull) · BRAKING `on` (10 × 10, red, a pale `core` of 4) + a red `bar` (3) along the top.
+ *  Nothing lights the doors: no wall of red */
+export const REAR = Object.freeze({ x: 1.21, y0: 1.13, y1: 3.62, line: 0.05, off: Object.freeze([0.4, 1.15]), on: Object.freeze([0.665, 1.92]), core: Object.freeze([0.267, 0.77]), bar: 0.58, day: 0x9a97b5, night: 0x5a5670, ink: 0x241d33, dull: 0xa81e2c, red: 0xff2a2a, pale: 0xffd0c8 });
 
 /** THE OUTLINE's width in the picture (pt × 0.002375 — 1.25 pt) + how much smaller the body is for it, a side (m): body + outline = the size it always had */
 const EDGE = 0.00297, EDGE_M = 0.09;
@@ -135,7 +140,15 @@ export const hudUniforms = T => ({ uHudR: { value: new T.Vector4(-1e5, -1e5, -1e
 const COP_LIT = Object.freeze({ day: 1, night: 0.8, edge: 0.5 });
 /** U3 — ONE material for every kind (the cop's of U2, grown): your own car's drawing — two flat steps of light (one fixed sun, upper left), no gradient, an
  *  outline grown to 1.25 pt at any distance (the cop's 1.5) — dark by day, by night a pale tint of the car's own paint. `aF` = THE FADE (0 … 1) as a screen-door
- *  dither, + 2 = the semi is braking: his whole rear glows red. THE FAIRNESS RULE: a car's own pixels are marked (the stencil's second value) */
+ *  dither, + 2 = the semi is braking: his rear's lamps are lit. THE FAIRNESS RULE: a car's own pixels are marked (the stencil's second value) */
+const v3 = h => `vec3(${new THREE.Color(h).toArray().map(v => v.toFixed(4)).join(', ')})`, f3 = v => v.toFixed(3);
+/** U4 — his rear in the shader: q = how far in from the nearer lower corner (m); the pale core sits in the middle of the lit square */
+const REAR_GLSL = `vec3 semiRear(vec3 p, float nt, float on) {
+  vec2 q = vec2(${f3(REAR.x)} - abs(p.x), p.y - ${f3(REAR.y0)}), s = mix(vec2(${REAR.off.map(f3)}), vec2(${REAR.on.map(f3)}), on), d = abs(q - s * 0.5);
+  if (q.x < s.x && q.y < s.y) return on < 0.5 ? ${v3(REAR.dull)} : d.x < ${f3(REAR.core[0] / 2)} && d.y < ${f3(REAR.core[1] / 2)} ? ${v3(REAR.pale)} : ${v3(REAR.red)};
+  if (on > 0.5 && p.y > ${f3(REAR.y1 - REAR.bar)}) return ${v3(REAR.red)};
+  return abs(p.x) < ${f3(REAR.line)} ? ${v3(REAR.ink)} : mix(${v3(REAR.day)}, ${v3(REAR.night)}, nt);
+}`;
 const DIM_P = dim(NIGHT_K[0]), DIM_T = dim(NIGHT_K[1]);
 function carMaterial(emit, hud, cop) {
   const m = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -148,29 +161,29 @@ function carMaterial(emit, hud, cop) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nbool hull = abs(aT - 1.0) < 0.5; if (hull) { vec4 q = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); transformed += normal * min(0.3, mix(${EDGE.toFixed(5)}, 0.00356, uCop) * q.w / projectionMatrix[1][1]); }`)
       .replace('#include <project_vertex>', '#include <project_vertex>\nif (hull) { vec4 b = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - 0.3, 1.0); gl_Position.z = b.z / b.w * gl_Position.w; }');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vF; varying float vE; varying float vPa; varying vec3 vCn; varying vec3 vP; uniform float uEmit; uniform float uCop;\n${FADE_GLSL}\n${HUD_GLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying float vF; varying float vE; varying float vPa; varying vec3 vCn; varying vec3 vP; uniform float uEmit; uniform float uCop;\n${FADE_GLSL}\n${HUD_GLSL}\n${REAR_GLSL}`)
       .replace('#include <color_fragment>', `float nt = step(0.01, uEmit), lit = step(0.45, dot(normalize(vCn), vec3(-0.45, 0.8, 0.4)));
   vec3 c = vColor, sh = lit > 0.5 ? vec3(1.0) : vec3(0.47, 0.4, 0.56);
   if (uCop > 0.5) c *= vE > 0.5 ? vec3(mix(1.0, ${COP_LIT.edge.toFixed(2)}, nt)) : mix(${COP_LIT.day.toFixed(2)}, ${COP_LIT.night.toFixed(2)} / (1.0 + 0.8 * c.g), nt) * sh;
   else if (abs(vE - 1.0) < 0.5) c = mix(vec3(0.0103, 0.0048, 0.0176), mix(c / ${dim(NIGHT_K[0]).toFixed(3)}, vec3(1.0), 0.45) * ${dim(0.6).toFixed(3)}, nt);
   else if (abs(vE - 2.0) > 0.5) {
-    float red = 0.0;
+    bool rear = false;
     if (vE > 2.5) {
-      // THE SEMI, by place (m): the trailer's roof — two dark lines across, one slate stripe along · the cab's windscreen + its roof's edge · the rear — two tail
-      // lights, or (braking) all of it
+      // THE SEMI, by place (m): the trailer's roof — two dark lines across, one slate stripe along · the cab's windscreen + its roof's edge · U4: his rear's
+      // doors + lamps (REAR)
       bool top = vCn.y > 0.7; float x = abs(vP.x);
       if (vPa > 0.5) {
         if (top && x < 0.24) c = vec3(${new THREE.Color(SEMI.slate).toArray().map(v => v.toFixed(4)).join(', ')}) * mix(1.0, ${dim(NIGHT_K[1]).toFixed(3)}, nt);
         if (top && min(abs(vP.z + 0.6), abs(vP.z + 4.2)) < 0.13) c = vec3(0.018, 0.012, 0.033);
-        if (vP.z < -7.2 && !top) red = vF > 1.5 ? 1.0 : step(0.62, x) * step(x, 1.02) * step(0.9, vP.y) * step(vP.y, 1.55);
+        rear = vP.z < -7.5 && !top;
       } else if (vP.z > 6.3) c = vec3(${GLASS.toArray().map(v => v.toFixed(4)).join(', ')});
     }
-    c = red > 0.5 ? vec3(1.0, 0.0232, 0.0232) : c * sh * (vPa > 0.5 ? 1.0 : mix(1.0, ${dim(NIGHT_K[0]).toFixed(3)}, nt));
+    c = rear ? semiRear(vP, nt, step(1.5, vF)) : c * sh * (vPa > 0.5 ? 1.0 : mix(1.0, ${dim(NIGHT_K[0]).toFixed(3)}, nt));
   }
   diffuseColor.rgb = c;`)
       .replace('void main() {', 'void main() {\n  float swF = (vF > 1.5 ? vF - 2.0 : vF) * swHud();\n  if (swF < 0.995 && swHash(floor(gl_FragCoord.xy)) > swF) discard;');
   };
-  m.customProgramCacheKey = () => 'sw-cel-1';
+  m.customProgramCacheKey = () => 'sw-cel-2';
   return m;
 }
 const LAMP_V = /* glsl */`
@@ -293,7 +306,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
             const lp = LP[kind], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, k1 = fd * lk;
             for (let sd = -1; sd <= 1; sd += 2) {
               lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, FLARE.head * fs, FLARE.head * fs, HEAD, 0.95 * k1);
-              lamp(nl++, x * 1 + rx * sd * lp.tx + fx * lp.tz, lp.ty, -y + rz * sd * lp.tx + fz * lp.tz, th, FLARE.tail * fs, FLARE.tail * fs, TAIL, 1.3 * k1);
+              if (kind !== 4) lamp(nl++, x * 1 + rx * sd * lp.tx + fx * lp.tz, lp.ty, -y + rz * sd * lp.tx + fz * lp.tz, th, FLARE.tail * fs, FLARE.tail * fs, TAIL, 1.3 * k1);   // (U4: the semi's are painted on his doors — a halo would wash them)
             }
             if (night) beams(nl++, x, -y, th, lp, kind === 3 ? COLD : CREAM, CAR_BEAM.k * k1 * (PK[o + 8] !== 0 ? CAR_BEAM.sig : 1));
             if (kind === 3 && night) {
@@ -307,7 +320,12 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
           const sg = PK[o + 8];
           // (v13 — a semi STARTS to brake, near enough to hear: the event — once a brake: its signal tick, kept by the car's id)
           if (sg === 3 && BRK[id] !== C.tbt[id] + 1) { BRK[id] = C.tbt[id] + 1; if (rel > -6 && rel < 90 && api.onBrake) api.onBrake(); }
-          if (sg !== 0 && fd > 0.05 && nl + 8 <= LAMP_MAX) {
+          if (sg === 3 && fd > 0.05 && nl + 3 <= LAMP_MAX) {
+            // U4 — HE BRAKES: red alone. A tight flare on each lit lamp + the glow on the road behind him (both looks); on at once, steady
+            const lp = LP[4], fx = Math.sin(th), fz = Math.cos(th), hx = REAR.x - REAR.on[0] / 2, z1 = lp.zr - 0.05, zp = lp.zr - 0.4;
+            for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + fz * sd * hx + fx * z1, REAR.y0 + REAR.on[1] / 2, -y - fx * sd * hx + fz * z1, th, SIG.brake, SIG.brake, BRAKE, SIG.brakeK * fd);
+            lamp(nl++, x + fx * zp, 0.06, -y + fz * zp, th, SIG.poolW, SIG.poolL, BRAKE, LAMP.pool + SIG.pool[night ? 0 : 1] * fd);
+          } else if (sg !== 0 && fd > 0.05 && nl + 8 <= LAMP_MAX) {
             // v13 — THE SIGNAL (both looks): sd +1 = the car's LEFT here (cars.js's own axes) — the blinker's side is the row's −sg
             const lp = LP[kind], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, ks = fd * sdk, z0 = lp.zf * 0.94, z1 = lp.zr * 0.96, sz = SIG.size;
             const kk = Math.min(LAMP.flare, (SIG.base + SIG.k * kb) * ks);
@@ -315,18 +333,14 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
               if (sg < 2 && sd !== -sg) continue;
               const ax = rx * sd * lp.hx * 1.2, az = rz * sd * lp.hx * 1.2;
               lamp(nl++, x + ax + fx * z0, lp.hy, -y + az + fz * z0, th, sz, sz, AMBER, kk);
-              if (sg !== 3) lamp(nl++, x + ax + fx * z1, lp.hy, -y + az + fz * z1, th, sz, sz, AMBER, kk);   // (U3: braking, his rear is red alone)
+              lamp(nl++, x + ax + fx * z1, lp.hy, -y + az + fz * z1, th, sz, sz, AMBER, kk);
               if (sg < 2) lamp(nl++, x + ax * 1.08, lp.hy, -y + az * 1.08, th, sz * 0.8, sz * 0.8, AMBER, kk);   // (+ the side repeater: three amber beats along the turning side)
             }
             if (sg >= 2) {
-              // the cab's two beacons (in turn — red / blue's beat) · braking: the big red flares at the tail + the pool behind it
+              // the semi's CAUTION: the cab's two beacons (in turn — red / blue's beat)
               const bx = rx * lp.w * 0.3, bz = rz * lp.w * 0.3, bf = lp.zf * 0.82, bs = SIG.beacon;
               lamp(nl++, x - bx + fx * bf, lp.top, -y - bz + fz * bf, th, bs, bs, AMBER, Math.min(LAMP.flare, (SIG.base + SIG.k * kR) * ks));
               lamp(nl++, x + bx + fx * bf, lp.top, -y + bz + fz * bf, th, bs, bs, AMBER, Math.min(LAMP.flare, (SIG.base + SIG.k * kB) * ks));
-              if (sg === 3) {
-                for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + rx * sd * lp.hx + fx * z1, lp.hy, -y + rz * sd * lp.hx + fz * z1, th, SIG.brake, SIG.brake, BRAKE, Math.min(LAMP.flare, SIG.brakeK * ks));
-                if (night) lamp(nl++, x + fx * (z1 - 1), 0.06, -y + fz * (z1 - 1), th, lp.w * 2.2, 7, BRAKE, LAMP.pool + Math.min(LAMP.top, 0.7 * ks));
-              }
             }
           }
         }
