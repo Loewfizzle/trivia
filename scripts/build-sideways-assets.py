@@ -4,7 +4,8 @@
 
     python -P -E scripts/build-sideways-assets.py [source folder] [--only=sky,clouds,road,title,fx,audio,music]
     (-P -E: nothing is imported from the script's folder / the working folder / the environment; numpy lives in the user's site-packages,
-     which -I would hide)
+     which -I would hide · Downloads\\NEON\\art-src\\sideways holds only the car's model: give the delivery's folder,
+     Downloads\\grok\\sideways, for the other steps)
 
   THE 8 SKY STAGES → assets/sideways/sky/night-1 … night-4.webp · day-1 … day-4.webp (made with Grok for this game: no credit needed)
         night = look\\sky\\sky-N1-purple.png + look\\sky\\v2\\sky-N2-magenta.png · sky-N3-teal.png · sky-N4-midnight.png
@@ -43,12 +44,12 @@
         (FX below — two exhaust flames, a flame wisp, the hot speckle, two smokes, a soft dot, a glint, a streak, a ring, a burst, the
         shards), each 512 → 256 px, in ONE grey atlas 1024 x 768 (4 x 3 cells; a sprite's light IS its alpha — FREEFALL's rule).
         js/games/sideways/fx.js names the cells in this order (a unit test holds the two lists together).
-  THE SOUND (P3B) → assets/sideways/audio/*.mp3 — sounds\\ + fx\\sounds\\ (their notes.txt: CC0 but two CC BY 4.0 — backfire-4,
-        pop-ups): decoded through the imageio-ffmpeg package's own ffmpeg (pip install imageio-ffmpeg — the build machine has none on
-        its PATH), cut, loudness-matched, saved as MP3 (the site's audio format). The loops are saved PADDED (any window of the loop's
-        length is seamless: no click whatever a browser's MP3 decoder does with the lead-in); the four backfires matched (THE BIG
-        BANG 3 dB over); rail-hit tamed; GEAR UP (P4A) = the delivery's car sounds, kept as delivered. js/games/sideways/sound-data.js
-        is GENERATED (seconds, loops, levels) · assets/sideways/audio/CREDITS.md.
+  THE SOUND (P3B, U4) → assets/sideways/audio/*.mp3 — Downloads\\NEON\\sideways-sounds-v2\\ + sideways-announcer\\takes\\ (made with
+        ElevenLabs on the owner's paid plan) + three of P3B's sounds\\: decoded through the imageio-ffmpeg package's own ffmpeg (pip
+        install imageio-ffmpeg — the build machine has none on its PATH), cut, loudness-matched, saved as MP3 (the site's audio
+        format). The loops are saved PADDED (any window of the loop's length is seamless: no click whatever a browser's MP3 decoder
+        does with the lead-in); the two engines matched through a phone's speaker. js/games/sideways/sound-data.js
+        is GENERATED (seconds, loops, levels) · assets/sideways/audio/CREDITS.md. (THE STORM's rain + thunder: build-sideways-districts.py.)
 """
 import sys, os, io, json, shutil, struct, zipfile
 import numpy as np
@@ -406,81 +407,77 @@ def fx():
                 'The delivery: `Downloads\\grok\\sideways\\fx\\particles\\kenney_particle-pack.zip` (only read). Built by `scripts/build-sideways-assets.py --only=fx`.\n')
 
 
-# ---- THE SOUND (P3B — docs/sideways.md "THE SOUND"): the owner's delivered MP3s (sounds\ + fx\sounds\ — only READ) → assets/sideways/audio/
+# ---- THE SOUND (P3B, new in U4 — docs/sideways.md "THE SOUND"): the owner's delivered takes (only READ) → assets/sideways/audio/
 #   decoded through ffmpeg (the imageio-ffmpeg package's own binary: the build machine has no ffmpeg on its PATH), worked on as numbers,
-#   saved as MP3 (the site's audio format — mono 44.1 kHz 96 kbps; GEAR UP's two keep their stereo, 128 kbps).
+#   saved as MP3 (the site's audio format — mono 44.1 kHz 96 kbps).
 #   A LOOP is saved PADDED: [its last PAD seconds][the loop][its first PAD seconds] — ANY window of the loop's own length inside the file is
 #   the seamless loop, so the player's loop points (LOOP_AT … + the length) hold whatever lead-in a browser's MP3 decoder leaves or trims.
 #   LOUDNESS: the K-weighted level of a sound's loudest 100 ms (`loud`) + the same through A PHONE's SPEAKER (`phone`: nothing under ≈ 350 Hz).
-#   THE FOUR BACKFIRES are matched on it (3 + 4 arrive 8 – 10 dB quieter than 1); THE BIG BANG (2) is 3 dB over them.
-#   RAIL-HIT (clipped in its original): gain down, a gentle low-pass, a soft limiter — a heavy clang, never crackly.
-#   GEAR UP (P4A): the delivery's gearup-v2 car sounds (an upshift x2 + a turbo blow-off, CC0, -18 LUFS) — kept as delivered (mono);
-#   THE MIX (sounds.js) puts them UNDER the engine. P3B's synth take + its reversed twin are gone.
+#   Every take is matched to its level below under a soft limiter; THE MIX (sounds.js) does the rest.
 #   js/games/sideways/sound-data.js — GENERATED: each file's seconds, its loop, its levels.
 AUDIO = os.path.join(ROOT, 'assets', 'sideways', 'audio')
 SOUND_DATA = os.path.join(ROOT, 'js', 'games', 'sideways', 'sound-data.js')
 SR = 44100
 LOOP_PAD, LOOP_AT = 0.2, 0.15
 CC0 = 'CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)'
-# out name → (the delivery's file, what it is, its credit line)
-SND = [
-    ('engine-loop', 'sounds/sfx-engine-loop.mp3', 'THE ENGINE (a loop)', f'"car rev.wav" by erik90 (https://freesound.org/people/erik90/sounds/181460/) — {CC0}'),
+SND_V2 = 'neon:sideways-sounds-v2/'
+SAY = 'neon:sideways-announcer/takes/'
+MADE = "made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same)"
+VOICE = "made with ElevenLabs — the announcer's voice, December 26, 2026 (the owner's paid plan: no attribution required; credited all the same)"
+# the three of P3B that stay (out name, the delivery's file, what it is, its credit line)
+SND_KEPT = [
     ('screech-loop', 'sounds/sfx-drift-screech-loop.mp3', 'THE DRIFT SCREECH (a loop)', f'"Chrysler LHS tire squeal 04 (04-25-2009).wav" by audible-edge (https://freesound.org/people/audible-edge/sounds/71739/) — {CC0}'),
     ('grip-chirp', 'sounds/sfx-grip-chirp.mp3', 'THE GRIP CHIRP', f'"tire_skid_02" by loganzsound (https://freesound.org/people/loganzsound/sounds/774265/) — {CC0}'),
-    ('corner-blip', 'sounds/sfx-corner-blip.mp3', 'A CORNER CLEARED (+ PERFECT\'s shimmer, pitched up + layered)', f'made for this game (synthesised) — {CC0}'),
-    ('crash-b', 'sounds/sfx-crash.mp3', 'THE CRASH\'s glass, take B (`?crash=b`)', f'"car crash long 1" by Logicogonist (https://freesound.org/people/Logicogonist/sounds/807437/) — {CC0}'),
-    ('fall', 'sounds/sfx-fall.mp3', 'THE FALL (the whoosh)', f'"FallingWhoosh3" by Huglex (https://freesound.org/people/Huglex/sounds/842984/) — {CC0}'),
-    ('splash', 'sounds/sfx-fall.mp3', 'THE SPLASH far below', f'"Big Water Splash" by qubodup (https://freesound.org/people/qubodup/sounds/442773/) — {CC0}; slowed, low-passed, echoed in the delivery'),
-    ('backfire-1', 'fx/sounds/backfire-1-v2.mp3', 'A BACKFIRE POP', f'"S012_Engine_Backfire_Mono.wav" by Pól (https://freesound.org/people/Pól/sounds/385935/) — {CC0}'),
-    ('backfire-2', 'fx/sounds/backfire-2-v2.mp3', 'THE BIG BANG', f'"BACKFIRE.ogg" by CeebFrack (https://freesound.org/people/CeebFrack/sounds/105351/) — {CC0}'),
-    ('backfire-3', 'fx/sounds/backfire-3.mp3', 'A SMALL TRAILING POP', f'"Car Antilag (No cleanup, 32float)" by modusmogulus (https://freesound.org/people/modusmogulus/sounds/797835/) — {CC0}'),
-    ('backfire-4', 'fx/sounds/backfire-4.mp3', 'A BACKFIRE POP', '"car pass by - afterfire crackle-tune crackle map anti-lag street - Chr. Huygensweg ‘s-Hertogenbosch -Netherlands 1025 am 261002_00036" by klankbeeld (https://freesound.org/people/klankbeeld/sounds/873008/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); cut to one pop, levelled'),
-    # P4A — GEAR UP = CAR SOUNDS (the owner: the synth "whoomph" was loud + out of place): fx\sounds\gearup-v2\ (its notes.txt — CC0)
-    ('gear-shift', 'fx/sounds/gearup-v2/upshift.mp3', 'GEAR UP — the upshift (the default)', f'"G13.2-02-Sports Cars Race.wav" by craigsmith (https://freesound.org/people/craigsmith/sounds/438060/) — {CC0}; cut 12.30 – 14.10 s in the delivery'),
-    ('gear-shift-b', 'fx/sounds/gearup-v2/upshift-b.mp3', 'GEAR UP — the other upshift (`?gear=shift-b`)', f'"Car Acceleration Drive By.wav" by alexftw123 (https://freesound.org/people/alexftw123/sounds/152660/) — {CC0}; cut 1.40 – 3.10 s in the delivery'),
-    ('gear-blowoff', 'fx/sounds/gearup-v2/blowoff.mp3', 'GEAR UP — the turbo blow-off (layered softly under the upshift; alone: `?gear=blowoff`)', f'"Turbo Spooling and Blow Off.WAV" by EwanPenman11 (https://freesound.org/people/EwanPenman11/sounds/659544/) — {CC0}; cut 0.00 – 0.95 s in the delivery'),
-    ('pop-ups', 'fx/sounds/pop-ups-v2.mp3', 'THE POP-UP HEADLIGHTS', '"Pop up headlights.mp3" by TurboTheSergal (https://freesound.org/people/TurboTheSergal/sounds/523355/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); trimmed, levelled'),
-    ('rail-hit', 'fx/sounds/rail-hit-v2.mp3', 'THE CRASH\'s clang', f'"S021_Metal_Impact_Mono.wav" by Pól (https://freesound.org/people/Pól/sounds/385937/) — {CC0}; tamed (its original is clipped)'),
-    ('scrape-loop', 'fx/sounds/scrape-v2.mp3', 'THE SCRAPE (a loop of exactly 1.700 s)', f'"S023_Metal_Rail_Scrape_Mono.wav" by Pól (https://freesound.org/people/Pól/sounds/385939/) — {CC0}'),
-    # P4C — TRAFFIC: the car crash (the delivery's fx/sounds/traffic/ — its README.txt: CC0) + three cut from the repo's own (re-cut here:
-    # short, mono, loudness-matched to THE MIX — their credits are their games' CREDITS.md lines, repeated)
-    ('car-crash', 'fx/sounds/traffic/car-crash.mp3', "HIT A CAR (P4C — a car into a car: different from the barrier's clang)", f'"Car Crash_EXT.wav" by PauliusI (https://freesound.org/people/PauliusI/sounds/346299/) — {CC0}; cut 3.62 – 5.00 s in the delivery (its original clips at the punch — turned down, the shape kept)'),
-    ('near-whoosh', 'repo:audio/freefall/whoosh.mp3', "THE NEAR MISS (P4C — FREEFALL's whoosh, up 3 semitones)", f'"Whoosh - Weighted string - Airy whistle" by Sadiquecat (https://freesound.org/s/855733/) — {CC0}'),
-    ('horn', 'repo:audio/jaywalk/horn.mp3', "THE NEAR MISS's horn — a car's (P4C — JAYWALK's, shortened)", f'"JM_TRANSPORT_EXT_Horn-01A-Car_Short_Mini-Countryman" by Julien_Matthey (https://freesound.org/people/Julien_Matthey/sounds/436589/) — {CC0}'),
-    # 7A — JUMPS: the launch = FREEFALL's whoosh read 4 semitones DOWN (a heavier, longer rush — a car leaving the deck); the touchdown = the
-    # delivery's fx/sounds/jump/ (its README.txt): the pick (Pól, CC0) + the backup behind `?landing=b` (JustInvoke, **CC BY 4.0** — credited
-    # on the served pages while it ships: js/ui/credits.js + the lab), both matched to ONE level under the soft limiter (they came ~3 dB apart)
-    ('jump-whoosh', 'repo:audio/freefall/whoosh.mp3', "THE JUMP's launch (7A — FREEFALL's whoosh, down 4 semitones)", f'"Whoosh - Weighted string - Airy whistle" by Sadiquecat (https://freesound.org/s/855733/) — {CC0}'),
-    ('landing', 'fx/sounds/jump/landing.mp3', "THE JUMP's touchdown (7A — the pick)", f'"S019_Landing_Impact_Mono.wav" by Pól (https://freesound.org/people/P%C3%B3l/sounds/385933/) — {CC0}; cut 0.085 – 0.600 s in the delivery'),
-    ('landing-b', 'fx/sounds/jump/landing-b.mp3', "THE JUMP's touchdown, take B (`?landing=b`)", '"Car Land/Hit" by JustInvoke (https://freesound.org/people/JustInvoke/sounds/446135/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); cut 0.010 s – the end in the delivery, levelled'),
-    # 7B — THE COP CHASE: the delivery's fx/sounds/cop/ (its README.txt — five Freesound originals, all CC0): the WHOOP as the cop lights up
-    # (the pick · `?whoop=b`), THE SIREN (a seamless wail loop — decoded gapless by ffmpeg, then PADDED like every loop of the game: the
-    # player's loop window never hears the MP3's lead-in), the siren FADING at the bridge (`?sirenfade=1` — the owner judges it by ear)
-    ('whoop', 'fx/sounds/cop/whoop.mp3', "THE COP CHASE — the WHOOP as the cop lights up (7B — the pick)", f'"MISC_Police_Siren_Various_Stationary_001.wav" by conleec (https://freesound.org/people/conleec/sounds/159754/) — {CC0}; cut 5.597 – 6.320 s in the delivery'),
-    ('whoop-b', 'fx/sounds/cop/whoop-b.mp3', "THE COP CHASE — the whoop, take B (`?whoop=b`)", f'"police2.wav" by guitarguy1985 (https://freesound.org/people/guitarguy1985/sounds/70938/) — {CC0}; cut 0.297 – 1.250 s in the delivery'),
-    ('siren-loop', 'fx/sounds/cop/siren-loop.mp3', "THE COP CHASE — THE SIREN (a loop: one wail, 4.802 s)", f'"MISC_Police_Siren_Wailer_Static_001.wav" by conleec (https://freesound.org/people/conleec/sounds/159753/) — {CC0}; cut 4.540 – 9.342 s in the delivery'),
-    ('siren-fade', 'fx/sounds/cop/siren-fade.mp3', "THE COP CHASE — the siren fading at the bridge (`?sirenfade=1`)", f'"MISC_Police_Siren_Start_Away_001.wav" by conleec (https://freesound.org/people/conleec/sounds/159750/) — {CC0}; cut 4.6 – 6.6 s + a 350 Hz high-pass in the delivery'),
-    # v12 — THE SHAKE: THE WRECK behind you (the owner's delivery for THE LATE GAME — Downloads\\NEON\\sideways-v12\\, its credits-v2.txt: a
-    # car-crash foley hit + an 8-bit boom 0.2 s later, mixed for this brief, both sources CC0; the v2 mixes — credits-v2.txt names them without "-v2")
-    ('cop-wreck', 'neon:sideways-v12/cop-wreck-v2.wav', "THE WRECK — the cop slams into the car you threaded (v12 — the pick)", f'a mix of "Car Crash" by squareal (https://freesound.org/people/squareal/sounds/237375/ — cut 0.39 – 1.30 s) + "sfx_exp_medium5" by Juhani Junkala (SubspaceAudio), 512 Sound Effects (8-bit style) (https://opengameart.org/content/512-sound-effects-8-bit-style) — both {CC0}; the delivery\'s v2 mix, levelled'),
-    ('cop-wreck-b', 'neon:sideways-v12/cop-wreck-b-v2.wav', "THE WRECK, take B (`?wreck=b`)", f'a mix of "Car Crash" by squareal (https://freesound.org/people/squareal/sounds/237375/) + "sfx_exp_short_hard5" by Juhani Junkala (SubspaceAudio), 512 Sound Effects (8-bit style) (https://opengameart.org/content/512-sound-effects-8-bit-style) — both {CC0}; the delivery\'s v2 mix, levelled'),
-    # v13 — GOLD GEMS + SMART TRAFFIC (the owner's delivery Downloads\\NEON\\sideways-v13\\, its credits.txt): THE GEM's chime (the pick, CC0 ·
-    # `?gem=b` its backup, **CC BY 4.0** — it ships for the switch: credited) + THE AIR BRAKE (BOTH takes, played in turn at random — the second
-    # **CC BY 4.0**, credited)
-    ('gem-pickup', 'neon:sideways-v13/gem-pickup.wav', "GOLD GEMS — the grab's chime (v13 — the pick; a tiny pitch change a grab)", f'"Gem Sparkle" by Qvantor (https://freesound.org/s/878614/) — {CC0}; trimmed, levelled (the delivery measured it at −9.1 LUFS: brought well down)'),
-    ('gem-pickup-b', 'neon:sideways-v13/gem-pickup-b.wav', "GOLD GEMS — the chime, take B (`?gem=b`)", '"UI Reward Sparkle V02" by zenosounds (https://freesound.org/s/885421/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); trimmed and level-adjusted'),
-    ('air-brake', 'neon:sideways-v13/semi-airbrake.wav', "SMART TRAFFIC — a semi's AIR BRAKE (v13 — one of the two takes, in turn at random)", f'"VEHCnst_Street Construction Cement Mixer Truck Air Brake_Usi Pro AB_RambleRecordings_001" by buzkill (https://freesound.org/s/825460/) — {CC0}; cut, high-pass filtered, levelled'),
-    ('air-brake-b', 'neon:sideways-v13/semi-airbrake-b.wav', "SMART TRAFFIC — the AIR BRAKE's other take", '"Truck, air release." by SoundLover16 (https://freesound.org/s/511853/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); trimmed, high-pass filtered and level-adjusted'),
-    # THE CARDS PASS (Dec 18) — THE BACKFIRES (the owner's delivery Downloads\\NEON\\sideways-backfire\\ — its credits.txt + one LICENSE.txt a file):
-    # five ElevenLabs takes, ONE level (THE MIX sets them): BIG GEAR's double pop (#5 + #4) · a LONG drift's exit pop (#1 / #2 / #3, at random)
-    ('bf-1', 'neon:sideways-backfire/backfire-1.wav', "THE BACKFIRES — a long drift's exit pop, take 1 (THE CARDS PASS)", "Backfires — made with ElevenLabs sound effects (commercial licence — the owner's own Starter plan, a paid subscription: no attribution required; credited all the same)"),
-    ('bf-2', 'neon:sideways-backfire/backfire-2.wav', "THE BACKFIRES — a long drift's exit pop, take 2 (THE CARDS PASS)", "Backfires — made with ElevenLabs sound effects (commercial licence — the owner's own Starter plan, a paid subscription: no attribution required; credited all the same)"),
-    ('bf-3', 'neon:sideways-backfire/backfire-3.wav', "THE BACKFIRES — a long drift's exit pop, take 3 (THE CARDS PASS)", "Backfires — made with ElevenLabs sound effects (commercial licence — the owner's own Starter plan, a paid subscription: no attribution required; credited all the same)"),
-    ('bf-4', 'neon:sideways-backfire/backfire-4.wav', "THE BACKFIRES — BIG GEAR's double pop — the second (THE CARDS PASS)", "Backfires — made with ElevenLabs sound effects (commercial licence — the owner's own Starter plan, a paid subscription: no attribution required; credited all the same)"),
-    ('bf-5', 'neon:sideways-backfire/backfire-5.wav', "THE BACKFIRES — BIG GEAR's double pop — the first (THE CARDS PASS)", "Backfires — made with ElevenLabs sound effects (commercial licence — the owner's own Starter plan, a paid subscription: no attribution required; credited all the same)"),
-    ('horn-truck', 'repo:audio/jaywalk/truck-horn.mp3', "THE NEAR MISS's horn — the box truck's (P4C — JAYWALK's, its tail cut)", f'"Truck Horn" by Pierre SIBANARCO (BigSoundBank — https://bigsoundbank.com/truck-horn-s2721.html) — {CC0}'),
+    ('corner-blip', 'sounds/sfx-corner-blip.mp3', 'A CORNER CLEARED', f'made for this game (synthesised) — {CC0}'),
 ]
-SCRAPE_LOOP_S = 1.7
+# U4's LOOPS: (out name, the pick in loops\, what it is, its level: ('loud' | 'phone', dB), its presence: a bell (Hz, q, dB) or None).
+# THE TWO ENGINES are matched through A PHONE's SPEAKER (engine-off arrived 4 dB thinner there: a bell in its mids + the level)
+SND_LOOPS = [
+    ('engine-on', 'engine-on_2', 'THE ENGINE on the throttle (a loop)', ('phone', -14.0), None),
+    ('engine-off', 'engine-off_2', 'THE ENGINE off the throttle (a loop)', ('phone', -14.0), (900, 0.8, 4.0)),
+    ('scrape-loop', 'scrape-loop_1', 'THE SCRAPE (a loop)', ('loud', -14.5), None),
+    ('siren-loop', 'siren-loop_1', 'THE COP CHASE — THE SIREN (a loop)', ('loud', -13.2), None),
+]
+# U4's ONE-SHOTS: (out name, the pick, what it is, its `loud` in dB)
+SND_SHOTS = [
+    ('engine-surge', 'engine-surge_1', 'THE ENGINE pulling out of a corner', -11.0),
+    ('engine-rev', 'engine-rev_1', "THE START's rev", -11.5),
+    ('perfect-blast-1', 'perfect-blast_1', 'PERFECT — THE BLAST, take 1', -9.0),
+    ('perfect-blast-5', 'perfect-blast_5', 'PERFECT — THE BLAST, take 5', -9.0),
+    ('perfect-blast-3', 'perfect-blast_3', 'PERFECT — THE BLAST, take 3', -9.0),
+    ('explosion', 'explosion_2', 'A BIG STREAK — the explosion', -9.0),
+    ('double-bang', 'double-bang_1', 'BIG GEAR — two bangs, the second the bigger', -9.0),
+    ('nuke-ignite', 'nuke-ignite_2', 'NUCLEAR lights up', -10.0),
+    ('pop-small', 'pop-small_1', 'A BACKFIRE — a small pop', -12.5),
+    ('pop-big', 'pop-big_2', 'A BACKFIRE — a big pop', -10.5),
+    ('crackle', 'crackle_3', 'A BACKFIRE — a burst of crackles', -12.0),
+    ('gear-up', 'gear-up_3', 'GEAR UP', -10.5),
+    ('pop-ups', 'pop-ups_1', 'THE POP-UP HEADLIGHTS', -13.0),
+    ('gem', 'gem_1', "GOLD GEMS — the grab's chime", -13.0),
+    ('streak-up', 'streak-up_3', 'HOT STREAK — a level reached', -12.0),
+    ('flame-out', 'flame-out_1', 'HOT STREAK — the flame goes out', -13.0),
+    ('near-miss', 'near-miss_1', 'THE NEAR MISS', -13.0),
+    ('jump', 'jump_1', "THE JUMP's launch", -12.5),
+    ('landing', 'landing_1', "THE JUMP's touchdown", -10.0),
+    ('car-crash', 'car-crash_1', 'HIT A CAR', -10.5),
+    ('barrier-hit', 'barrier-hit_2', "THE CRASH — the barrier's clang", -10.5),
+    ('glass', 'glass_2', "THE CRASH's glass", -11.0),
+    ('fall', 'fall_1', 'THE FALL', -13.0),
+    ('splash', 'splash_1', 'THE SPLASH far below', -13.0),
+    ('horn-car', 'horn-car_1', "THE NEAR MISS's horn — a car's", -13.0),
+    ('horn-truck', 'horn-truck_1', "THE NEAR MISS's horn — a truck's", -12.5),
+    ('air-brake', 'air-brake_3', "SMART TRAFFIC — a semi's AIR BRAKE", -14.0),
+    ('whoop', 'whoop_1', 'THE COP CHASE — the WHOOP as the cop lights up', -12.0),
+    ('cop-wreck', 'cop-wreck_2', 'THE WRECK — the cop slams into the car you threaded', -10.5),
+]
+SND_SAY = [
+    ('say-nuclear', 'B_nuclear_2', 'THE ANNOUNCER — NUCLEAR', -11.0),
+    ('say-tunnel', 'B_tunnel_2', 'THE ANNOUNCER — the tunnel', -11.0),
+    ('say-busted', 'B_busted_2', 'THE ANNOUNCER — BUSTED', -11.0),
+    ('say-record', 'B_record_1', 'THE ANNOUNCER — NEW RECORD', -11.0),
+]
+# THE STORM's two are scripts/build-sideways-districts.py's own: never this list's
+STORM_SOUNDS = ('rain-loop', 'thunder')
 
 
 def audio():
@@ -547,12 +544,12 @@ def audio():
         if ni: x[:ni] *= sh(np.sin(np.linspace(0, np.pi / 2, ni)) ** 2)
         if no: x[-no:] *= sh(np.cos(np.linspace(0, np.pi / 2, no)) ** 2)
         return x
-    def to_loud(x, target, top=0.89):
+    def to_loud(x, target, top=0.89, measure=None):
         """gain to the target loudness, the peaks held under `top` by the soft limiter (the gain is searched: the limiter takes some back)"""
         lo, hi = -30.0, 40.0
         for _ in range(22):
             g = (lo + hi) / 2
-            if loud(soft(x * 10 ** (g / 20), top)) < target: lo = g
+            if (measure or loud)(soft(x * 10 ** (g / 20), top)) < target: lo = g
             else: hi = g
         return soft(x * 10 ** ((lo + hi) / 2 / 20), top)
     db = lambda v: 20 * np.log10(max(v, 1e-9))
@@ -560,183 +557,113 @@ def audio():
     built, data = {}, {}
     def keep(name, x, kbps=96, **more):
         out = enc(x, name, kbps)
+        # (an MP3 decodes a little over what went in: a file that would touch full scale is brought down and saved again)
+        pk = np.abs(dec(f'repo:assets/sideways/audio/{name}.mp3')).max()
+        if pk > 0.995 and name not in [k[0] for k in SND_KEPT]:
+            x = x * (0.98 / pk); out = enc(x, name, kbps)
         data[name] = {'s': round(len(x) / SR, 4), 'loud': round(float(loud(x)), 1), 'phone': round(float(phone(x)), 1), 'peak': round(db(np.abs(x).max()), 1), **more}
         built[name] = out
-        print(f'  → {os.path.relpath(out, ROOT)}  {os.path.getsize(out) / 1024:.1f} KB · {len(x) / SR:.3f} s · loud {data[name]["loud"]:.1f} dB · on a phone {data[name]["phone"]:.1f} dB · peak {data[name]["peak"]:.1f} dB{"".join(f" · {k} {v}" for k, v in more.items())}')
+        print(f'  → {os.path.relpath(out, ROOT)}  {os.path.getsize(out) / 1024:.1f} KB · {len(x) / SR:.3f} s · loud {data[name]["loud"]:.1f} dB · on a phone {data[name]["phone"]:.1f} dB · peak {data[name]["peak"]:.1f} dB (decoded: {db(pk):.1f}){"".join(f" · {k} {v}" for k, v in more.items())}', flush=True)
 
-    def loop(name, rel, n_want=None, shape=None):
+    def loop(name, rel, shape=None, lap=0.0):
         a = dec(rel)
-        if n_want is not None: assert abs(len(a) - n_want) <= 2, f'{rel}: the loop is {len(a)} samples, not {n_want}'; a = a[:n_want] if len(a) >= n_want else np.concatenate([a, a[:n_want - len(a)]])
+        if lap:                                                          # (its end laid over its start, equal power: the loop is that much shorter)
+            k = int(lap * SR); w = np.linspace(0, np.pi / 2, k); a = np.concatenate([a[:k] * np.sin(w) + a[-k:] * np.cos(w), a[k:-k]])
         n = len(a)
         # THE SEAM, measured: the jump across the wrap against the sound's own typical step from sample to sample
         step = np.median(np.abs(np.diff(a))); jump = abs(a[0] - a[-1])
         lv = lambda s: db(np.sqrt(np.mean(s ** 2)))
         assert jump <= 6 * step + 1e-4, f'{rel}: a click at the loop point (jump {jump:.4f}, a typical step {step:.4f})'
         assert abs(lv(a[:int(0.04 * SR)]) - lv(a[-int(0.04 * SR):])) < 3.0, f'{rel}: the level steps at the loop point'
-        if shape: a = shape(a, True)
+        if shape: a = shape(a)
         p = int(LOOP_PAD * SR)
         x = np.concatenate([a[-p:], a, a[:p]])
         if np.abs(x).max() > 0.89: x = x * (0.89 / np.abs(x).max())
         keep(name, x, loop=round(n / SR, 6), at=LOOP_AT)
         print(f'      its seam: a jump of {jump / max(step, 1e-9):.2f} typical steps · the level across it {lv(a[:int(0.04 * SR)]) - lv(a[-int(0.04 * SR):]):+.2f} dB · padded {LOOP_PAD} s either side')
 
-    # the loops — the engine gets a little presence (its fundamental, 170 Hz, is under a phone's speaker: its harmonics carry it there)
     def wrap_filt(a, *f):
         """a filter over a LOOP: run over three laps, the middle one kept (the filter's memory is the loop's own)"""
         n = len(a); return filt(np.concatenate([a, a, a]), *f)[n:2 * n]
-    loop('engine-loop', 'sounds/sfx-engine-loop.mp3', shape=lambda a, _: wrap_filt(wrap_filt(a, 'peak', 620, 0.8, 5.0), 'hp', 55, 0.7))
-    loop('screech-loop', 'sounds/sfx-drift-screech-loop.mp3')
-    loop('scrape-loop', 'fx/sounds/scrape-v2.mp3', n_want=int(round(SCRAPE_LOOP_S * SR)), shape=lambda a, _: wrap_filt(a, 'hp', 60, 0.7))
-    assert data['scrape-loop']['loop'] == SCRAPE_LOOP_S, 'THE SCRAPE loops at exactly 1.700 s'
 
-    # the one-shots, as delivered (a peak never over −1 dB)
-    for name, rel in (('grip-chirp', 'sounds/sfx-grip-chirp.mp3'), ('corner-blip', 'sounds/sfx-corner-blip.mp3'), ('crash-b', 'sounds/sfx-crash.mp3')):
+    # THE THREE THAT STAY (P3B), exactly as they were built: the screech's loop · the chirp + the blip as delivered (a peak never over −1 dB)
+    loop('screech-loop', SND_KEPT[0][1])
+    for name, rel, _, _ in SND_KEPT[1:]:
         a = dec(rel); keep(name, soft(a, 0.89) if np.abs(a).max() > 0.89 else a)
-    keep('pop-ups', fade(soft(filt(dec('fx/sounds/pop-ups-v2.mp3'), 'hp', 70, 0.7), 0.89), 0.001, 0.02))
 
-    # THE FALL + THE SPLASH: sfx-fall is a whoosh (0 … 1.5 s, building) and then a splash far below (from 1.5 s) — the game has an
-    # event for each (`fall` ≈ 0.5 s after the crash, `splash` ≈ 0.8 s later): the whoosh's last 0.9 s (its loud end lands on the
-    # splash) · the splash by itself
-    f = dec('sounds/sfx-fall.mp3')
-    assert abs(len(f) / SR - 3.0) < 0.02, 'sfx-fall is 3.0 s: the whoosh to 1.5 s, the splash from there'
-    keep('fall', fade(f[int(0.6 * SR):int(1.53 * SR)], 0.1, 0.06))
-    keep('splash', fade(f[int(1.5 * SR):], 0.004, 0.05))
+    # U4 — THE LOOPS: the picks are seamless already; the level (+ a bell) is a loop's own, so the seam stays seamless
+    def level(want, bell):
+        how, target = want; measure = phone if how == 'phone' else loud
+        return lambda a: to_loud(wrap_filt(a, 'peak', *bell) if bell else a, target, measure=measure)
+    # (THE SCRAPE dips 3 dB as it wraps, more than anywhere inside it: heard every 2 s — its end laid over its start)
+    for name, src, _, want, bell in SND_LOOPS: loop(name, f'{SND_V2}loops/{src}.wav', level(want, bell), 0.1 if name == 'scrape-loop' else 0.0)
+    assert abs(data['engine-on']['phone'] - data['engine-off']['phone']) <= 0.5, 'the two engines are matched through a phone'
 
-    # THE BACKFIRES — loudness-matched (3 + 4 arrive much quieter); 1 starts with 0.2 s of exhaust rumble: cut to 6 ms before its pop,
-    # so a pop's sound is ON its flame
-    bf = {}
-    for i in (1, 2, 3, 4):
-        a = dec(f'fx/sounds/backfire-{i}{"-v2" if i < 3 else ""}.mp3')
-        was = loud(a)
-        on = int(np.argmax(np.abs(a) > 0.25 * np.abs(a).max()))
-        cut = max(0, on - int(0.006 * SR))
-        a = fade(a[cut:], 0.003 if cut else 0.0, 0.02)
-        a = to_loud(a, -7.5 if i == 2 else -10.5)
-        bf[i] = (was, cut / SR)
-        keep(f'backfire-{i}', a)
-        print(f'      it arrived at {was:.1f} dB{f" · {cut / SR * 1000:.0f} ms of lead-in cut" if cut else ""}')
-    L = [data[f'backfire-{i}']['loud'] for i in (1, 3, 4)]
-    assert max(L) - min(L) <= 0.6, f'the three pops are matched: {L}'
-    assert 2.4 <= data['backfire-2']['loud'] - max(L) <= 3.6, 'THE BIG BANG is the loudest'
+    # U4 — THE ONE-SHOTS + THE ANNOUNCER: cut + level only, never another take. The head: from 6 ms before the sound starts (a pop's sound is
+    # ON its flame) · the level: matched under the soft limiter · the tail: cut where it has fallen 45 dB under the peak, a short fade
+    def trim(a, head=-34.0, tail=-45.0, fout=0.04):
+        pk = np.abs(a).max(); w = int(0.01 * SR); env = np.convolve(np.abs(a), np.ones(w) / w, mode='same')
+        on = max(0, int(np.argmax(np.abs(a) > pk * 10 ** (head / 20))) - int(0.006 * SR))
+        end = min(len(a), int(np.nonzero(env > pk * 10 ** (tail / 20))[0][-1]) + int(0.02 * SR))
+        return fade(a[on:end], 0.002 if on else 0.0, min(fout, (end - on) / SR / 3))
+    def second_bang(a):
+        """DOUBLE BANG arrives as two equal bangs: the first turned down (the limiter holds the second at the top), so the second is the bigger"""
+        w = int(0.005 * SR); e = np.convolve(a ** 2, np.ones(w) / w, mode='same')
+        lo, hi = int(0.1 * SR), int(0.4 * SR)
+        rise = e[lo + w:hi + w] / (e[lo - w:hi - w] + 1e-4); at = lo + int(np.argmax(rise)) - int(0.004 * SR)
+        g = np.ones(len(a)); g[:at] = BANG_ONE; r = int(0.006 * SR); g[at - r:at] = np.linspace(BANG_ONE, 1, r)
+        out = a * g
+        return out, at
+    BANG_ONE = 10 ** (-6 / 20)
+    TOP = {'perfect-blast-1': 0.76}                                    # (its crack comes 3 dB hotter out of the MP3: held lower, so the three blasts stay matched)
+    for name, src, _, target in SND_SHOTS + SND_SAY:
+        a = dec(f'{SAY if name.startswith("say-") else f"{SND_V2}takes/"}{src}.mp3')
+        was, long = loud(a), len(a) / SR
+        if name == 'double-bang': a, at = second_bang(a)
+        if name == 'crackle': a = fade(a[:int(0.68 * SR)], 0.0, 0.06)        # (five pops, then nothing worth its bytes)
+        x = trim(to_loud(a, target, TOP.get(name, 0.89)), head=-24.0 if name.startswith('say-') else -34.0)
+        if name == 'double-bang':
+            k = at   # (it starts at its first sample: no head was cut)
+            one, two = loud(x[:k]), loud(x[k:])
+            print(f'      its second bang at {at / SR:.3f} s: {two - one:+.1f} dB on the first'); assert two - one >= 2.0, "DOUBLE BANG's second is the bigger"
+        assert abs(loud(x) - target) <= 0.6, f'{name}: {loud(x):.1f} dB, not {target}'
+        keep(name, x)
+        print(f'      it arrived at {was:.1f} dB, {long:.3f} s')
 
-    # RAIL-HIT: clipped in its original (the delivery's notes) — gain down, a gentle low-pass, a soft limiter
-    r = dec('fx/sounds/rail-hit-v2.mp3')
-    r = soft(filt(r * 0.7, 'lp', 3000, 0.6), 0.72)
-    keep('rail-hit', fade(r, 0.0, 0.03))
-
-    # GEAR UP (P4A — the owner: the synth "whoomph" sounded loud + out of place) = CAR SOUNDS, the delivery's gearup-v2 (each at
-    # −18 LUFS there, 5 ms faded in — cut by the delivery; NOT auditioned by anyone): kept AS DELIVERED, made mono (the site's sounds),
-    # no level change here — THE MIX sets them UNDER the engine (sounds.js#MIX.gear · gearBlow). The old synth takes are gone.
-    for nme, rel in (('gear-shift', 'fx/sounds/gearup-v2/upshift.mp3'), ('gear-shift-b', 'fx/sounds/gearup-v2/upshift-b.mp3'), ('gear-blowoff', 'fx/sounds/gearup-v2/blowoff.mp3')):
-        x = dec(rel)
-        keep(nme, fade(soft(x, 0.89) if np.abs(x).max() > 0.89 else x, 0.0, 0.02))   # (the blow-off's decode touches full scale: held under it)
-    assert data['gear-shift']['loud'] < data['backfire-1']['loud'] - 3, 'the upshift arrives well under a pop (the old synth GEAR UP was ~9 LU over the delivery)'
-
-    # P4C — TRAFFIC. HIT A CAR: the delivery's pick (its original clips at the punch: its README) — held under the soft limiter, matched
-    # to the barrier's clang (both are THE crash's first sound). THE NEAR MISS: FREEFALL's whoosh read 3 semitones up (its samples taken as
-    # if slower: higher + shorter — a car's pass), faded; the horns cut short (a toot, never a blare) — all three matched a little under a pop
-    c = dec('fx/sounds/traffic/car-crash.mp3')
-    keep('car-crash', fade(to_loud(c, -10.5), 0.003, 0.06))
-    w = dec('repo:audio/freefall/whoosh.mp3')
-    up = 2 ** (3 / 12)
-    w = np.interp(np.arange(0, len(w) - 1, up), np.arange(len(w)), w)
-    keep('near-whoosh', fade(to_loud(w, -13.0), 0.004, 0.05))
-    # (JAYWALK NEW SOUNDS, Dec 24: audio/jaywalk/horn.mp3 is another sound now — SIDEWAYS keeps the old CC0 horn it was built from + its credit:
-    #  before a re-run put the old file back for this step — git show e759b71c:audio/jaywalk/horn.mp3)
-    hn = dec('repo:audio/jaywalk/horn.mp3')
-    keep('horn', fade(to_loud(hn[:int(0.42 * SR)], -13.0), 0.004, 0.06))
-    ht = dec('repo:audio/jaywalk/truck-horn.mp3')
-    keep('horn-truck', fade(to_loud(ht[:int(0.62 * SR)], -12.5), 0.003, 0.12))
-    assert data['near-whoosh']['s'] < 0.4 and data['horn']['s'] < 0.5 and data['horn-truck']['s'] < 0.7, "THE NEAR MISS's sounds are short"
-
-    # 7A — JUMPS: the launch's whoosh (4 semitones down: slower + lower — a car leaving the deck), a touch under the near miss's; the two
-    # touchdowns matched to ONE level (the README: 3 dB apart as delivered) under the soft limiter — a big thump, under the crash's clang
-    j = dec('repo:audio/freefall/whoosh.mp3')
-    dn = 2 ** (-4 / 12)
-    j = np.interp(np.arange(0, len(j) - 1, dn), np.arange(len(j)), j)
-    keep('jump-whoosh', fade(to_loud(j, -12.5), 0.004, 0.08))
-    for nme, rel in (('landing', 'fx/sounds/jump/landing.mp3'), ('landing-b', 'fx/sounds/jump/landing-b.mp3')):
-        x = dec(rel)
-        keep(nme, fade(to_loud(x, -10.0), 0.0, 0.03))
-    assert abs(data['landing']['loud'] - data['landing-b']['loud']) <= 0.6, 'the two touchdowns at one level'
-    assert data['landing']['peak'] <= -0.9 and data['landing-b']['peak'] <= -0.9, 'the touchdowns never clip'
-
-    # 7B — THE COP CHASE: the whoops matched to the near miss's level (a call, never a blare) · THE SIREN looped as delivered (−18 LUFS; its
-    # seam proven by loop() — THE MIX sets it under the engine's moments) · the fade at the same level as the loop's
-    for nme, rel in (('whoop', 'fx/sounds/cop/whoop.mp3'), ('whoop-b', 'fx/sounds/cop/whoop-b.mp3')):
-        keep(nme, fade(to_loud(dec(rel), -12.0), 0.0, 0.02))
-    assert abs(data['whoop']['loud'] - data['whoop-b']['loud']) <= 0.6, 'the two whoops at one level'
-    loop('siren-loop', 'fx/sounds/cop/siren-loop.mp3', n_want=211754)
-    keep('siren-fade', fade(to_loud(dec('fx/sounds/cop/siren-fade.mp3'), data['siren-loop']['loud']), 0.0, 0.1))
-
-    # v12 — THE SHAKE: THE WRECK (the delivery: −13.3 LUFS · −1.0 dBFS peak, mono 44.1 kHz) — matched to HIT A CAR's crunch (−10.5) under the
-    # soft limiter, both takes at ONE level: THE MIX sets them a few dB under your own crash (it is behind you — sounds.js#MIX.wreck)
-    for nme, rel in (('cop-wreck', 'neon:sideways-v12/cop-wreck-v2.wav'), ('cop-wreck-b', 'neon:sideways-v12/cop-wreck-b-v2.wav')):
-        keep(nme, fade(to_loud(dec(rel), data['car-crash']['loud']), 0.0, 0.04))
-    assert abs(data['cop-wreck']['loud'] - data['cop-wreck-b']['loud']) <= 0.6, 'the two wrecks at one level'
-
-    # v13 — THE GEM's chime: both takes at the near miss's whoosh level (the pick arrived at −9.1 LUFS — far too hot: brought down here, THE MIX
-    # sets it under PERFECT's shimmer) · THE AIR BRAKE: both takes at ONE level (the pick arrived at −20.6 LUFS — brought up to the take B's)
-    for nme, rel in (('gem-pickup', 'neon:sideways-v13/gem-pickup.wav'), ('gem-pickup-b', 'neon:sideways-v13/gem-pickup-b.wav')):
-        keep(nme, fade(to_loud(dec(rel), data['near-whoosh']['loud']), 0.0, 0.03))
-    assert abs(data['gem-pickup']['loud'] - data['gem-pickup-b']['loud']) <= 0.6, 'the two chimes at one level'
-    for nme, rel in (('air-brake', 'neon:sideways-v13/semi-airbrake.wav'), ('air-brake-b', 'neon:sideways-v13/semi-airbrake-b.wav')):
-        keep(nme, fade(to_loud(dec(rel), -14.0), 0.0, 0.05))
-    assert abs(data['air-brake']['loud'] - data['air-brake-b']['loud']) <= 0.6, 'the two air brakes at one level'
-
-    # THE CARDS PASS — THE BACKFIRES (ElevenLabs, 48 kHz stereo, −1.6 dBTP as delivered): the silence trimmed both ends (6 ms kept before the
-    # bang — a pop's sound ON its flame; the tail cut where it falls 45 dB under the peak, faded), a small MID LIFT on #1 + #4 (+4 dB at
-    # 2.4 kHz — they cut through a phone's speaker), all five matched to the old pops' level (−10.5: #1 + #3 arrived ~10 dB under #4 — lifted
-    # by the match) under the soft limiter; mono 96 kbps (the game's own sound format)
-    for i in (1, 2, 3, 4, 5):
-        a = dec(f'neon:sideways-backfire/backfire-{i}.wav')
-        was, pk = loud(a), np.abs(a).max()
-        on = int(np.argmax(np.abs(a) > 0.25 * pk)); cut = max(0, on - int(0.006 * SR))
-        env = np.convolve(np.abs(a), np.ones(int(0.01 * SR)) / int(0.01 * SR), mode='same')
-        end = min(len(a), int(np.nonzero(env > pk * 10 ** (-45 / 20))[0][-1]) + int(0.02 * SR))
-        a = a[cut:end]
-        if i in (1, 4): a = filt(a, 'peak', 2400, 0.9, 4.0)
-        a = fade(to_loud(a, -10.5), 0.002, 0.04)
-        keep(f'bf-{i}', a)
-        print(f'      it arrived at {was:.1f} dB · {cut / SR * 1000:.0f} ms of lead-in + {(end and (len(dec(f"neon:sideways-backfire/backfire-{i}.wav")) - end) / SR) or 0:.2f} s of tail cut')
-    L = [data[f'bf-{i}']['loud'] for i in (1, 2, 3, 4, 5)]
-    assert max(L) - min(L) <= 0.6, f'the five ElevenLabs backfires are matched: {L}'
-    assert all(data[f'bf-{i}']['s'] <= 1.2 for i in (1, 2, 3, 4, 5)), 'a backfire is short'
     total = sum(os.path.getsize(p) for p in built.values())
-    names = [s[0] for s in SND]
+    rows = ([(n, w, c) for n, _, w, c in SND_KEPT] + [(n, w, f'`{s}` — {MADE}') for n, s, w, _, _ in SND_LOOPS]
+            + [(n, w, f'`{s}` — {MADE}') for n, s, w, _ in SND_SHOTS] + [(n, w, f'`{s}` — {VOICE}') for n, s, w, _ in SND_SAY])
+    names = [r[0] for r in rows]
     assert sorted(names) == sorted(built), f'every sound of the list is built: {sorted(set(names) ^ set(built))}'
-    # (THE STORM's four — rain-loop · rain-loop-b · thunder · thunder-b — are scripts/build-sideways-districts.py's own: never this list's)
-    extra = [f for f in os.listdir(AUDIO) if f.endswith('.mp3') and f[:-4] not in built and f[:-4] not in ('rain-loop', 'rain-loop-b', 'thunder', 'thunder-b')]
-    assert not extra, f'assets/sideways/audio holds files the list does not name: {extra}'
     with open(SOUND_DATA, 'w', encoding='utf-8', newline='\n') as fh:
-        fh.write('// SIDEWAYS — THE SOUNDS\' NUMBERS (P3B — docs/sideways.md "THE SOUND"). GENERATED by scripts/build-sideways-assets.py --only=audio — never\n'
+        fh.write('// SIDEWAYS — THE SOUNDS\' NUMBERS (P3B, U4 — docs/sideways.md "THE SOUND"). GENERATED by scripts/build-sideways-assets.py --only=audio — never\n'
                  '// edited by hand. A file: `s` its seconds · `loop` a loop\'s own length (s) + `at` where the player\'s loop window starts (the file is the\n'
-                 '// loop PADDED either side: any window of that length is the seamless loop) · `hit` (unused since P4A) ·\n'
+                 '// loop PADDED either side: any window of that length is the seamless loop) ·\n'
                  '// `loud` the K-weighted level of its loudest 100 ms (dB) · `phone` the same through a phone\'s speaker (nothing under ≈ 350 Hz) · `peak` (dB).\n'
-                 f'export const SOUND_REV = 1;\nexport const SOUND_KB = {total / 1024:.0f};\nexport const SOUND_DATA = Object.freeze({{\n')
+                 f'export const SOUND_REV = 2;\nexport const SOUND_KB = {total / 1024:.0f};\nexport const SOUND_DATA = Object.freeze({{\n')
         for nme in names:
             fh.write(f"  '{nme}': Object.freeze({json.dumps(data[nme])}),\n")
         fh.write('});\n')
-    # (THE STORM's section — scripts/build-sideways-districts.py appends it — is kept as it stands: this build never drops another's credit)
+    # (THE STORM's section is kept as it stands: this build never drops another's credit)
     cpath = os.path.join(AUDIO, 'CREDITS.md')
     keep_tail = ''
     if os.path.exists(cpath):
-        old = open(cpath, encoding='utf-8').read()
+        with open(cpath, encoding='utf-8') as fh: old = fh.read()
         k = old.find('\n## THE DISTRICTS')
         if k >= 0: keep_tail = old[k:]
     with open(cpath, 'w', encoding='utf-8', newline='\n') as fh:
-        fh.write('# SIDEWAYS — the sounds (P3B)\n\n'
-                 'Cut, levelled and saved as MP3 by `scripts/build-sideways-assets.py --only=audio` from the owner\'s delivery\n'
-                 '(`Downloads\\grok\\sideways\\sounds\\` + `fx\\sounds\\` — only read; their `notes.txt` hold the full source notes).\n'
-                 'The same lines are on the lab\'s panel (a `.md` never ships). **Two are CC BY 4.0 — attribution required.**\n\n'
+        fh.write('# SIDEWAYS — the sounds (P3B, U4)\n\n'
+                 'Cut, levelled and saved as MP3 by `scripts/build-sideways-assets.py --only=audio` from the owner\'s deliveries\n'
+                 '(`Downloads\\NEON\\sideways-sounds-v2\\` + `Downloads\\NEON\\sideways-announcer\\` — made with ElevenLabs on his paid plan — and three\n'
+                 'of `Downloads\\grok\\sideways\\sounds\\`; all only read). The same lines are on the lab\'s panel (a `.md` never ships).\n\n'
                  '| file | what | from |\n| --- | --- | --- |\n')
-        for nme, _, what, cr in SND:
+        for nme, what, cr in rows:
             fh.write(f'| `{nme}.mp3` | {what} | {cr} |\n')
-        fh.write('\nReused, not copied: FREEFALL\'s `audio/freefall/shatter.mp3` (THE CRASH\'s glass — its credit: `audio/freefall/CREDITS.md`) ·\n'
-                 'JAYWALK\'s `audio/jaywalk/new-best.mp3` (YOUR BEST — `audio/jaywalk/CREDITS.md`). Not used: `sfx-speed-up.mp3`.\n')
+        fh.write('\nReused, not copied: JAYWALK\'s `audio/jaywalk/new-best.mp3` (YOUR BEST — `audio/jaywalk/CREDITS.md`) · OVERCLOCK\'s starting bell.\n')
         fh.write(keep_tail)
     print(f'assets/sideways/audio: {len(built)} files, {total / 1024:.0f} KB in all')
-
+    extra = [f for f in os.listdir(AUDIO) if f.endswith('.mp3') and f[:-4] not in built and f[:-4] not in STORM_SOUNDS]
+    assert not extra, f'assets/sideways/audio holds files the list does not name: {extra}'
 
 MUSIC_DIR = os.path.join(ROOT, 'audio', 'sideways')
 MUSIC_DATA = os.path.join(ROOT, 'js', 'games', 'sideways', 'music-data.js')
@@ -845,7 +772,7 @@ if want('title'):
 if want('fx'):
     print('THE FIRE (P3A): the sprites'); fx()
 if want('audio'):
-    print('THE SOUND (P3B): the delivered MP3s, cut + levelled'); audio()
+    print('THE SOUND (P3B, U4): the delivered takes, cut + levelled'); audio()
 if want('music'):
     print('THE MUSIC (P5B): the driving songs, mono + levelled + padded for the loop'); music()
 if ONLY is not None and all(o in ALONE for o in ONLY):

@@ -13,9 +13,10 @@
         screen (the camera never turns): a window CROP_DEG wide, centred on the part of the sky worth looking at, from just under the
         horizon up. NEON FOG wears the misty overcasts (a violet night, a milk-pale day); SNOW a moonlit dusk (its moon on the LEFT:
         the score's corner stays clear) + a heavy white overcast, cooled; THE STORM keeps its own two.
-  THE STORM's SOUNDS -> assets/sideways/audio/rain-loop.mp3 . rain-loop-b.mp3 . thunder.mp3 . thunder-b.mp3 (MONO 96 kbps, as the game's):
-        the rain loops saved PADDED (the game's way: any window of the loop's own length is seamless), the thunder BRIGHTENED in its mids
-        (the delivery is bass-heavy: a phone's speaker plays nothing under ~350 Hz) — every file peak-held under -1 dB.
+  THE STORM's SOUNDS (U4: Downloads\\NEON\\sideways-sounds-v2\\, made with ElevenLabs on the owner's paid plan) ->
+        assets/sideways/audio/rain-loop.mp3 . thunder.mp3 (MONO 96 kbps, as the game's): the rain loop saved PADDED (the game's way: any
+        window of the loop's own length is seamless), the thunder a little BRIGHTENED in its mids (a phone's speaker plays nothing under
+        ~350 Hz) — every file peak-held under -1 dB. SOUND_REV (build-sideways-assets.py) versions them, DISTRICT_REV only the skies.
   js/games/sideways/district-data.js — GENERATED (never edited by hand): each sky's file + its PALETTE (the upper sky . the middle . the
         sky at the horizon — measured off the picture; the sun's + the ground's colour are the district's own, named here) + the sounds'
         numbers (seconds, the loop's window, the loudness: whole + through a phone's speaker).
@@ -85,6 +86,8 @@ def sky():
 
 
 SR = 44100
+TAKES = r'C:\Users\benja\Downloads\NEON\sideways-sounds-v2'
+RAIN, THUNDER = os.path.join(TAKES, 'loops', 'rain-loop_3.wav'), os.path.join(TAKES, 'takes', 'thunder_2.mp3')
 
 
 def audio():
@@ -143,28 +146,34 @@ def audio():
         data[name] = {'s': round(len(x) / SR, 4), 'loud': round(float(loud(x)), 1), 'phone': round(float(phone(x)), 1), 'peak': round(db(np.abs(x).max()), 1), **more}
         print(f'  -> {os.path.relpath(out, ROOT)}  {kb(out)} . {len(x) / SR:.3f} s . loud {data[name]["loud"]:.1f} dB . on a phone {data[name]["phone"]:.1f} dB . peak {data[name]["peak"]:.1f} dB{"".join(f" . {k} {v}" for k, v in more.items())}')
 
-    # THE RAIN: an 8.00 s seamless loop (the delivery crossfaded it) — rumble out (a phone plays none of it, a headphone would hear a
-    # drone under the engine), then PADDED: [its last PAD s] + the loop + [its first PAD s]
+    def to_loud(x, target, soften):
+        """gain to the target loudness, the peaks held by the soft limiter (the gain is searched: the limiter takes some back)"""
+        lo, hi = -30.0, 40.0
+        for _ in range(18):
+            g = (lo + hi) / 2
+            if loud(soften(x * 10 ** (g / 20))) < target: lo = g
+            else: hi = g
+        return soften(x * 10 ** ((lo + hi) / 2 / 20))
+
+    # THE RAIN: an 8.00 s loop, seamless as made — rumble out (a phone plays none of it, a headphone would hear a drone under the
+    # engine), then PADDED: [its last PAD s] + the loop + [its first PAD s]
     PAD = 0.15
-    for name in ('rain-loop', 'rain-loop-b'):
-        a = dec(f'{name}.wav'); n = len(a)
-        step = np.median(np.abs(np.diff(a))); jump = abs(a[0] - a[-1])
-        assert jump <= 12 * step + 1e-3, f'{name}: a click at the loop point (jump {jump:.4f}, a typical step {step:.4f})'
-        # (filtered as a LOOP: three laps through the filter, the middle one kept — the seam stays seamless)
-        y = filt(np.concatenate([a, a, a]), 'hp', 160, 0.7071)[n:2 * n]
-        y = soft(y * (0.84 / np.abs(y).max()))
-        pad = int(PAD * SR)
-        keep(name, np.concatenate([y[-pad:], y, y[:pad]]), loop=round(n / SR, 6), at=PAD)
-    # THE THUNDER: bass-heavy as delivered — its mids BRIGHTENED so it reads on an iPhone speaker (a wide +7 dB bell at 900 Hz, a +4 dB
-    # shelf from 2.4 kHz, the sub under 45 Hz out), the peaks rounded by the game's soft limiter
-    for name in ('thunder', 'thunder-b'):
-        a = dec(f'{name}.wav')
-        before = phone(a) - loud(a)
-        y = filt(filt(filt(a, 'hp', 45, 0.7071), 'peak', 900, 0.6, 7.0), 'hs', 2400, 0.7071, 4.0)
-        y = soft(y * (1.25 / np.abs(y).max()))
-        n = len(y); fo = int(0.25 * SR); y[-fo:] *= np.cos(np.linspace(0, np.pi / 2, fo)) ** 2
-        keep(name, y)
-        print(f'     (a phone hears {before:+.1f} dB of it as delivered, {data[name]["phone"] - data[name]["loud"]:+.1f} dB now)')
+    a = dec(RAIN); n = len(a)
+    step = np.median(np.abs(np.diff(a))); jump = abs(a[0] - a[-1])
+    assert jump <= 12 * step + 1e-3, f'{RAIN}: a click at the loop point (jump {jump:.4f}, a typical step {step:.4f})'
+    # (filtered as a LOOP: three laps through the filter, the middle one kept — the seam stays seamless)
+    y = to_loud(filt(np.concatenate([a, a, a]), 'hp', 160, 0.7071)[n:2 * n], -14.1, soft)
+    pad = int(PAD * SR)
+    keep('rain-loop', np.concatenate([y[-pad:], y, y[:pad]]), loop=round(n / SR, 6), at=PAD)
+    # THE THUNDER: its mids a little BRIGHTENED so it reads on an iPhone speaker (a wide +4 dB bell at 900 Hz, the sub under 45 Hz out),
+    # the peaks rounded by the game's soft limiter; the tail cut where it has fallen 45 dB, a short fade
+    a = dec(THUNDER); before = phone(a) - loud(a)
+    y = to_loud(filt(filt(a, 'hp', 45, 0.7071), 'peak', 900, 0.6, 4.0), -11.0, soft)
+    w = int(0.05 * SR); env = np.convolve(np.abs(y), np.ones(w) / w, mode='same')
+    y = y[:min(len(y), int(np.nonzero(env > np.abs(y).max() * 10 ** (-45 / 20))[0][-1]) + w)]
+    fo = int(0.25 * SR); y[-fo:] *= np.cos(np.linspace(0, np.pi / 2, fo)) ** 2
+    keep('thunder', y)
+    print(f'     (a phone hears {before:+.1f} dB of it as delivered, {data["thunder"]["phone"] - data["thunder"]["loud"]:+.1f} dB now)')
     return data
 
 
@@ -199,4 +208,4 @@ if __name__ == '__main__':
     write_data(S, A)
     sk = sum(os.path.getsize(os.path.join(SKY_OUT, S[d][l]['file'])) for d in S for l in S[d])
     au = sum(os.path.getsize(os.path.join(AUDIO, f'{n}.mp3')) for n in A)
-    print(f'the six skies: {sk / 1024:.0f} KB (a look downloads its three) . the four sounds: {au / 1024:.0f} KB (a run fetches two, from the snow on)')
+    print(f'the six skies: {sk / 1024:.0f} KB (a look downloads its three) . the two sounds of the storm: {au / 1024:.0f} KB (fetched behind a run)')
