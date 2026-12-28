@@ -20,14 +20,14 @@ test('THE PLACE: the strip under the status bar, beside the music button (var(--
 });
 
 test('THE FADE: 45 % (THE SCORE\'S DARK BLOB — was 30 %), down in 0.15 s, up in 0.3 s after a 0.25 s hold — the score block only (the flashes never fade)', () => {
-  assert.match(hud, /export const FADE = Object\.freeze\(\{ lo: 0\.45, down: 0\.15, up: 0\.3, hold: 0\.25 \}\);/);
+  assert.match(hud, /export const FADE = Object\.freeze\(\{ lo: 0\.45, mist: 0\.65, down: 0\.15, up: 0\.3, hold: 0\.25 \}\);/);
   assert.match(hud, /sa: 17, low: 18, n: 19 \}\);/, 'the HUD record\'s slot');
   assert.match(hud, /const sa = H\[HUD\.sa\] > 0 \? H\[HUD\.sa\] : 1, blk = on && H\[HUD\.sa\] >= 0;[^\n]*\n    P\.numQ\.show\(blk, sa\);\n    showS\(P\.cap, blk, sa\);/);
   assert.match(hud, /P\.tallyQ\.show\(blk && pf > 0, sa\);/);
   assert.match(hud, /P\.skQ\.show\(blk && sk > 0, sa\);/);
   for (const k of ['showS(P.pf, true, f.o', 'showS(P.gear, true, f.o', 'showS(calls[i], true, f.o']) assert.ok(hud.includes(k), `${k}: a flash keeps its own alpha`);
   assert.match(stage, /if \(view\.scoreCover > 0\.5 && st === 'run'\) SA\[2\] = ck;/, 'covered only in a run');
-  assert.match(stage, /SA\[0\] = lo \? Math\.max\(FADE\.lo, SA\[0\] - dt \* k \/ FADE\.down\) : Math\.min\(1, SA\[0\] \+ dt \* k \/ FADE\.up\);/);
+  assert.match(stage, /SA\[0\] = lo && SA\[0\] >= to \? Math\.max\(to, SA\[0\] - dt \* k \/ FADE\.down\) : lo \? Math\.min\(to, SA\[0\] \+ dt \* k \/ FADE\.up\) : Math\.min\(1, SA\[0\] \+ dt \* k \/ FADE\.up\);/);
   assert.match(stage, /const SA = new Float64Array\(\[1, 0, -1\]\);/, 'made once — nothing allocated a frame');
 });
 

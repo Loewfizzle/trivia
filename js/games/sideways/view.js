@@ -290,11 +290,24 @@ vec3 skyAt(vec2 uv, float soft) {
 const BACK_V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }';
 const BACK_F = `${SKY_FN}
 uniform sampler2D tSoft; uniform float uBand; uniform float uHRow; uniform float uTop; uniform vec3 uHaze; varying vec2 vUv;
+#ifdef SW_STARRY
+uniform sampler2D tFlow; uniform vec2 uStar;
+#endif
 ${BACK_PARS}
 float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   float top = 1.0 - vUv.y;
-  vec3 sky = skyAt(vec2(vUv.x, uTop + min(top / uBand, 1.0) * (uHRow - uTop)), 0.0);        // (the band: the picture's rows uTop … the horizon)
+  vec2 at = vec2(vUv.x, uTop + min(top / uBand, 1.0) * (uHRow - uTop)); vec3 sky = skyAt(at, 0.0);        // (the band: the picture's rows uTop … the horizon)
+  #ifdef SW_STARRY
+  // (U2 — ONE STARRY NIGHT, a test link only: still = the picture itself; alive = two copies shifted along the strokes, faded into each other —
+  //  the flow map's blue: how far this spot may move, none on the sun, the skyline, the horizon — + a violet breath in the sky alone)
+  if (uStar.x > 0.0) {
+    vec3 f = texture2D(tFlow, vec2(at.x, 1.0 - at.y)).rgb; vec2 v = (f.rg - 0.502) * 2.0 * f.b * uStar.x * vec2(0.0385, 0.068);
+    float p = fract(uStar.y), q = fract(uStar.y + 0.5);
+    sky = mix(skyAt(at - v * (q - 0.5), 0.0), skyAt(at - v * (p - 0.5), 0.0), 1.0 - abs(2.0 * p - 1.0));
+    sky = mix(sky, vec3(0.305, 0.102, 1.0), 0.2 * uStar.x * f.b);
+  }
+  #endif
   vec3 soft = texture2D(tSoft, vUv).rgb;${BACK_SKY}
   // the horizon: the sky runs into the water over a short haze (the clouds dissolve into it — they never cover the sky)
   float k = smoothstep(uBand - 0.012, uBand + 0.02, top);
@@ -322,6 +335,11 @@ void main() {
   float up = 1.0 - exp(-t * 0.62);                                 // how far up the picture the mirror has climbed
   vec2 uv = vec2(sc.x + n.x * 0.03, clamp((1.0 - up) * uHRow - n.y * (0.035 + 0.03 * up) - 0.004, 0.01, uHRow));
   vec3 refl = skyAt(uv, 1.2 + t * 0.8);
+  #ifdef SW_STARRY
+  // (the painted strokes, softly: the picture's own marks — a sharp read over a soft one — lying flat on the water, at their real size)
+  { vec2 q = vec2(0.2 + sc.x * 0.55 + n.x * 0.008, 0.04 + abs(fract(t * 0.42) * 2.0 - 1.0) * 0.56 + n.y * 0.006); vec3 w = vec3(0.3, 0.5, 0.2);
+    refl *= mix(1.0, clamp(dot(skyAt(q, -0.5), w) / max(dot(skyAt(q, 4.0), w), 0.004), 0.45, 2.2), 0.6 * smoothstep(0.02, 0.2, t)); }
+  #endif
   vec3 c = mix(refl, uSea, 0.22 + 0.38 * up) * (0.95 - 0.2 * up) * (1.0 + n.y * 0.1 + n1.x * 0.05);          // (the ripples catch the light)${WATER_DRY}
   // the sun's glitter path: a lane under the sun, widening toward the camera — sparks where two ripples cross
   float lane = exp(-pow((sc.x - 0.5) / (0.035 + 0.11 * t), 2.0));
@@ -382,7 +400,7 @@ void main() {
 /** U2 — THE COMIC BEAMS (the player's headlights by night; m on the road): a cone from each lamp (`x` m off the middle), `w0` → `w1` half wide,
  *  `len` long from the lamp · the bright step inside is `inner` of that width · `a` = the two flat steps' light (cream #FFF6E0) · `melt` = where the far
  *  end starts to go. The two cones are ONE shape: where they cross, the light never doubles. */
-export const BEAM = Object.freeze({ x: 0.88, w0: 0.2, w1: 1.05, len: 9.4, inner: 0.56, a: [0.14, 0.3], melt: 0.5, side: 2.4 });
+export const BEAM = Object.freeze({ x: 0.88, w0: 0.2, w1: 1.1, len: 10.2, inner: 0.56, a: [0.14, 0.3], melt: 0.56, side: 2.4 });
 // (kind 1 THE BEAMS: on the road, UNDER cars + gems — depth-tested where they lie · 2 the underglow · 3 a TAIL flare: never clipped — pulled to the front)
 const GLOW_V = `attribute vec3 aCol; attribute float aKind; varying vec2 vUv; varying vec3 vCol; varying float vKind;
 void main() { vUv = uv; vCol = aCol; vKind = aKind; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); if (aKind > 1.5) gl_Position.z = -0.999 * gl_Position.w; }`;
@@ -571,7 +589,7 @@ void main() {
 const CLOUD_LAYERS = [[-54, 6, 80, 120, 0.5, 0.74, 0.55], [-33, 11, 48, 76, 0.9, 0.88, 0.3], [-16, 22, 26, 44, 1.5, 0.95, 0.15]];
 const CLOUD_N = CLOUD_LAYERS.reduce((a, l) => a + l[1], 0), TILE_X = 300, TILE_Z = 380;
 
-export function createView({ canvas, car: car0, props, traffic: trafficKit = null, antialias = null, glow: glowMode = '', calm = false, world = true, neon: neonPin = -1, flash: flashK = 0.9, fx: fxOn = true, chase = true, reduced = false, road: roadMode = '', gpu: gpuMode = '', soft: softPin = -1, parts: partsOn = true, skid = true, trails = true, clouds: cloudsOn = true, water: waterOn = true, cardBurst = true, bridgeAhead: bridgeAheadOn = true }) {
+export function createView({ canvas, car: car0, props, traffic: trafficKit = null, antialias = null, glow: glowMode = '', calm = false, world = true, neon: neonPin = -1, flash: flashK = 0.9, fx: fxOn = true, chase = true, reduced = false, road: roadMode = '', gpu: gpuMode = '', soft: softPin = -1, parts: partsOn = true, skid = true, trails = true, clouds: cloudsOn = true, water: waterOn = true, cardBurst = true, bridgeAhead: bridgeAheadOn = true, starry = false, starryHold = false }) {
   const PRE = bridgeAheadOn !== false;   // (P5 — THE BRIDGE AHEAD; `?bridge=old` = P2C's one-frame copy, the A/B)
   const BURST_ON = cardBurst !== false;   // (P5 — THE BURST in the share card's hero frame; `?cardburst=0` = P4A's plain car, the A/B)
   /** P3B — THE STUTTERS' A/B (the lab's switches): `?road=whole` = the road as P3A built it (the whole window in the frame that needs
@@ -583,6 +601,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   if (SHADOW_SOFT == null) SHADOW_SOFT = THREE.ShaderChunk.shadowmap_pars_fragment;
   THREE.ShaderChunk.shadowmap_pars_fragment = GPU_OLD || !SHADOW_RE.test(SHADOW_SOFT) ? SHADOW_SOFT : SHADOW_SOFT.replace(SHADOW_RE, SHADOW_4);
   const SKY_DEF = GPU_OLD ? {} : { SW_ONE_SKY: 1 };
+  if (starry) SKY_DEF.SW_STARRY = 1;   // (U2 — `/sideways-play?sky=starry` alone compiles + loads it)
   let softL = Number.isInteger(softPin) && softPin >= 0 && softPin < SOFT.length ? softPin : SOFT.length - 1;
   /** `?fx=0` — THE FIRE off (P3A's A/B: P2C's picture — no sprites, no ribbons, no chase lights: the before of the draw calls) ·
    *  `?chase=0` — the chase lights alone off (the tubes' colours as the palette has them: the neon + the ghost checks read them) */
@@ -624,6 +643,9 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   const blank = new THREE.DataTexture(new Uint8Array([20, 12, 40, 255]), 1, 1); blank.colorSpace = THREE.SRGBColorSpace; blank.needsUpdate = true;
   const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); flat.needsUpdate = true;
   const skyU = { tA: { value: blank }, tB: { value: blank }, uFade: { value: 1 }, uBand: { value: 0.2 }, uHRow: { value: 0.76 }, uTop: { value: 0 } };
+  // U2 — ONE STARRY NIGHT: its flow map · [how alive 0 … 1, the strokes' phase] · STN: [0] when NUCLEAR lit it, [1] the level before
+  const starU = { tFlow: { value: flat }, uStar: { value: new THREE.Vector2(0, 0) } }, STN = new Float64Array([-1e9, 0]), STAR = { rec: SKY.night[0], tex: null, haze: SKY.night[0].hor };
+  const skyOf = (look, stage) => (STAR.tex && look === 'night' && stage < TUNNEL_FROM ? STAR : DV.sky(look, stage));
   const nightU = { value: 1 }, hazeU = { value: new THREE.Color() }, timeU = { value: 0 }, camU = { value: new THREE.Vector3() };
   // ---- THE NEON PALETTES (the add-on, Dec 4 — the owner: "always the same pink + cyan"): the neon is a PAIR (world.js#NEONS — its first …
   const NEON = { a0: new THREE.Color(), b0: new THREE.Color(), a1: new THREE.Color(), b1: new THREE.Color(), a: new THREE.Color(), b: new THREE.Color(), da: new THREE.Color(), db: new THREE.Color(), ta: new THREE.Color(), tb: new THREE.Color(),
@@ -642,7 +664,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   // (P3B — THE BACKDROP IS DRAWN LAST of the solid things, behind them by its depth (it sits ON the far plane): the road, the walls
   //  and the car hide ≈ 40 % of an upright phone — P3A shaded the sky + the soft pass under all of it, then drew over it)
   const backM = new THREE.ShaderMaterial({ vertexShader: BACK_V, fragmentShader: BACK_F, depthTest: !GPU_OLD, depthFunc: THREE.LessEqualDepth, depthWrite: false, fog: false, defines: SKY_DEF,
-    uniforms: { ...skyU, tSoft: { value: softRT.texture }, uHaze: hazeU } });
+    uniforms: { ...skyU, tSoft: { value: softRT.texture }, uHaze: hazeU, ...(starry ? starU : null) } });
   const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), backM);
   back.frustumCulled = false; back.renderOrder = GPU_OLD ? -100 : 100; scene.add(back);
   // ---- THE WATER
@@ -1400,7 +1422,7 @@ void main() {
   const cA = new THREE.Color(), cB = new THREE.Color(), WHITE = new THREE.Color(0xffffff);
   function paintStage(stage, fade) {
     // (THE DISTRICTS: a stage's sky + palette = its district's — DOWNTOWN's four in turn, as ever; a district's first GEAR UP crossfades into it)
-    const A0 = DV.sky(look, stage - 1), a = A0.rec, ta = A0.tex, ha = A0.haze, B0 = DV.sky(look, stage), b = B0.rec, tb = B0.tex, hb = B0.haze, night = look === 'night';
+    const A0 = skyOf(look, stage - 1), a = A0.rec, ta = A0.tex, ha = A0.haze, B0 = skyOf(look, stage), b = B0.rec, tb = B0.tex, hb = B0.haze, night = look === 'night';
     skyU.tA.value = ta || tb || blank; skyU.tB.value = tb || ta || blank; skyU.uFade.value = fade;
     hazeU.value.copy(cA.set(ha)).lerp(cB.set(hb), fade); scene.fog.color.copy(hazeU.value);
     waterU.uSea.value.copy(cA.set(a.sea)).lerp(cB.set(b.sea), fade);
@@ -1777,6 +1799,7 @@ void main() {
     async warm(l = look) {
       const jobs = [];
       for (let i = 0; i < 4; i++) if (!skyTex[l][i]) jobs.push(loadPicture(`${SKY_URL}${SKY[l][i].file}?v=${ART_REV}`).then(im => { skyTex[l][i] = upload(im, true, false, true); }, () => {}));
+      if (starry && l === 'night' && !STAR.tex) jobs.push(loadPicture(`${SKY_URL}starry-1.webp?v=${ART_REV}`).then(im => { STAR.tex = upload(im, true, false, true); PAL[0] = -1; }, () => {}), loadPicture(`${SKY_URL}starry-flow.webp?v=${ART_REV}`).then(im => { starU.tFlow.value = upload(im, false, false, false); }, () => {}));
       if (!cloudTex) jobs.push(loadPicture(`${SKY_URL}${CLOUD_ATLAS.file}?v=${ART_REV}`).then(im => { cloudTex = upload(im, false, false, true); cloudU.tC.value = cloudTex; }, () => {}));
       if (!rippleTex) jobs.push(loadPicture(`${WATER_URL}?v=${ART_REV}`).then(im => { rippleTex = upload(im, false, true, true); waterU.tN.value = rippleTex; }, () => {}));
       // THE ROAD's pictures (P2B): the asphalt (its colour + its roughness in the alpha), its normal map, the concrete + its normal map
@@ -1814,7 +1837,7 @@ void main() {
     feel(on) { CF[6] = on && !CALM && !REDUCED ? 1 : 0; if (!CF[6]) { CF[3] = -1e9; CF[4] = -1e9; } },
     /** P6B — WATCH THE LEADER: the cars drawn are the WATCHED rival's (their own road's copy — THE SEE LINE their own car decided); null = mine */
     trafficFrom(course) { TC = course || null; },
-    reset(course) { CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); GM.reset(); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; hideJump(); JF[1] = 0; blobU.uA.value = 0; WXP[2] = 0; WXA[3] = 0; WXA[4] = 0; DV.reset(); portal.visible = false; portalGlow.visible = false; DV.wallM.visible = false; DV.wallGlowM.visible = false; PAL[0] = -1; },
+    reset(course) { STN[0] = -1e9; STN[1] = 0; CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); GM.reset(); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; hideJump(); JF[1] = 0; blobU.uA.value = 0; WXP[2] = 0; WXA[3] = 0; WXA[4] = 0; DV.reset(); portal.visible = false; portalGlow.visible = false; DV.wallM.visible = false; DV.wallGlowM.visible = false; PAL[0] = -1; },
     /** YOUR BEST (P3A): the gold line lies across the road at this sample of the run's road (0 or less = none) */
     best(k) { const on = k > 0; roadU.uBest.value.x = on ? k * STEP_M : -1; fx.best(on ? k : -1); },
     /** THE LAYOUTS RUN BEHIND THE OPENING (P2C — a new road is laid a few dozen times before the first drive: the engine has the
@@ -1993,6 +2016,12 @@ void main() {
       if (SHOT[0]) want.set(dx0 - Math.sin(dh) * SHOT_TAIL, 0, -dy0 + Math.cos(dh) * SHOT_TAIL);
       if (!tgtSet) { tgt.copy(want); tgtSet = true; }
       else { const k = 1 - Math.exp(-dt * (5.5 + 6 * crk)); tgt.x += (want.x - tgt.x) * k; tgt.z += (want.z - tgt.z) * (1 - Math.exp(-dt * 14)); }
+      // U2 — THE STARRY NIGHT comes alive the frame NUCLEAR is earned: in over 0.25 s, still again by 2.6 s (`&streak=nuclear`: every 6 s) — never under reduced motion
+      if (starry && !REDUCED) {
+        if (d[DRAWN.skl] >= 3 && STN[1] < 3) STN[0] = dt0; STN[1] = d[DRAWN.skl];
+        const u = d[DRAWN.run] !== 1 ? -1 : starryHold ? dt0 % 6 - 1 : dt0 - STN[0], e = u <= 0 || u >= 2.6 ? 0 : Math.min(1, u / 0.25) * Math.min(1, (2.6 - u) / 0.8);
+        starU.uStar.value.set(e, u * 1.5);
+      }
       // P5B — CAMERA FEEL: read off the drawn record (the gears, the near misses, the streak's level) — a kick the frame they rise
       if (d[DRAWN.run] === 1 && CF[6] > 0 && !SHOT[0]) {
         if (d[DRAWN.gears] > CF[0]) CF[3] = dt0;

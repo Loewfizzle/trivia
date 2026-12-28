@@ -15,7 +15,7 @@ test('THE FILE: under 350 KB with its picture, five pieces, one 1024 atlas', () 
   assert.equal(json.images.length, 1); assert.equal(json.images[0].mimeType, 'image/webp');
 });
 test('THE RULES\' BOX NEVER CHANGES: the car + its outline (11 cm a side) = today\'s 5.5 m long, at most 3.0 m wide', () => {
-  assert.deepEqual([...CAR_BOX], [520, 230], 'cm');
+  assert.deepEqual([...CAR_BOX], [260, 115], 'cm: half');
   const a = acc('body', 'POSITION'), wide = a.max[0] - a.min[0] + 0.22, long = a.max[2] - a.min[2] + 0.22;
   assert.ok(wide <= 3.001, `${wide} m wide`); assert.ok(Math.abs(long - 5.5) < 0.01, `${long} m long`);
   assert.ok(Math.abs(a.min[1]) < 0.02, 'it stands on the road'); assert.ok(a.min[2] < -2.6 && a.max[2] > 2.1, 'the nose is −Z');

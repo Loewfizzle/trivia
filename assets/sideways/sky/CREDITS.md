@@ -21,3 +21,8 @@ originals + the pictures not chosen are NOT in this repo.
 | `snow-night.webp` | Kloppenheim 02 (Pure Sky) — its moon on the left | Greg Zaal (original), Jarod Guest (sky edits) | Poly Haven — https://polyhaven.com/a/kloppenheim_02_puresky |
 | `storm-day.webp` | DaySkyHDRI061B | ambientCG (Lennart Demes) | ambientCG — https://ambientcg.com/a/DaySkyHDRI061B |
 | `storm-night.webp` | EveningSkyHDRI028B | ambientCG (Lennart Demes) | ambientCG — https://ambientcg.com/a/EveningSkyHDRI028B |
+
+## One starry night (SIDEWAYS U2 — a test link only: `/sideways-play?look=night&sky=starry`)
+
+`starry-1.webp`: the game's own first night sky (`night-1.webp`, above) repainted in brush strokes by code, for this game.
+`starry-flow.webp`: where those strokes run (red = right, green = down, 128 = zero, blue = how much a spot may move), lossless.
