@@ -4851,11 +4851,15 @@ test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways
   assert.equal(b.v7, B.res.corners, `the best on sideways-v13 = the server's replay of the v14 run (${b.v7})`);
   assert.ok(b.av && !b.old, 'THE AVERAGE takes it; the retired boards untouched');
   assert.equal(await val(`lb/sideways-v7/all/${pid}`), null, '7B: the retired sideways-v7 is never written'); assert.equal(await val(`lb/sideways-v11/all/${pid}`), null, 'THE LATE GAME: the retired sideways-v11 is never written'); assert.equal(await val(`lb/sideways-v12/all/${pid}`), null, 'v13: the retired sideways-v12 is never written'); assert.equal(await val(`lb/sideways-v14/all/${pid}`), null, 'THE OLD BOARD BACK: the retired sideways-v14 is never written');
-  // ---- KEEP CRASHED RUNS (v12): every judged run (all five above — paid or ranked) kept server-side: its GO, seed, rule set, log, result
+  // ---- U1: a v15 node (FAIR GEMS) ranks on the SAME board — the server's replay under its own set, the best only ever raised
+  tick(60_000);
+  const F = await seedRun('v15'), rf = await report(uid, F);
+  assert.equal(rf.status, 'counted'); assert.equal((await best()).v7, Math.max(B.res.corners, F.res.corners), `v15 on sideways-v13 (${F.res.corners} after ${B.res.corners})`);
+  // ---- KEEP CRASHED RUNS (v12): every judged run (all six above — paid or ranked) kept server-side: its GO, seed, rule set, log, result
   const { decodeLog } = await import('../../js/games/sideways/runlink.js');
   const { replay } = await import('../../js/games/sideways/engine.js');
   const runs = (await val(`swrun/${pid}`)) || {}, recB = runs[`${B.code}_${B.matchId}`];
-  assert.equal(Object.keys(runs).length, 5, `every judged run kept (${Object.keys(runs).length})`);
+  assert.equal(Object.keys(runs).length, 6, `every judged run kept (${Object.keys(runs).length})`);
   assert.ok(recB && recB.rs === 'v14' && recB.go > 0 && recB.sd === seedOf(B.code, B.matchId, recB.go) && recB.c === B.res.corners && recB.t === B.res.outTick && typeof recB.l === 'string' && recB.l.length > 10, `the v14 run's record: GO ${recB && recB.go}, ${recB && recB.c} corners, cause ${recB && recB.w}`);
   // (BREACH P3b's GROUP 0 — the cloud's red, Dec 19: this replayed the v14 run under v13's RULES — the same end only where v14's busier
   //  traffic never touched that run, and the run's seed comes from the test's clock: over 60 seeds 43 agreed, 17 did not — green or red by
@@ -4863,7 +4867,7 @@ test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways
   { const v = replay(recB.sd, decodeLog(recB.l), RULE_SETS[recB.rs]); assert.ok(v.ok && v.corners === recB.c && v.outTick === recB.t, 'the record replays to the judged run (under the rule set it carries)'); }
   assert.ok(JSON.stringify(recB).length < 4096, `tiny: ${JSON.stringify(recB).length} bytes`);
   // a resend never writes it twice (one row a run) · the rules' root is closed: no phone reads it
-  await report(uid, B); assert.equal(Object.keys((await val(`swrun/${pid}`)) || {}).length, 5, 'a resend keeps one row');
+  await report(uid, B); assert.equal(Object.keys((await val(`swrun/${pid}`)) || {}).length, 6, 'a resend keeps one row');
   // /admin → SIDEWAYS RUNS (owner-only): the list (no logs) + ONE record with its log
   const owner = await ensure('u-swrun-own', 'OWNSW');
   const was = process.env.ADMIN_PIDS; process.env.ADMIN_PIDS = owner.pid;
@@ -4871,7 +4875,7 @@ test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways
     await rejects(adminAction(uid, { action: 'swRuns' }, clock), 403, 'not_admin');
     const L = await adminAction('u-swrun-own', { action: 'swRuns' }, clock);
     const mine = L.runs.rows.filter(x => x.pid === pid);
-    assert.ok(mine.length === 5 && mine.every(x => !('l' in x) && x.ev > 0 && x.b > 0 && x.nm === who), `the list: ${mine.length} rows, no logs, the name`);
+    assert.ok(mine.length === 6 && mine.every(x => !('l' in x) && x.ev > 0 && x.b > 0 && x.nm === who), `the list: ${mine.length} rows, no logs, the name`);
     const one = await adminAction('u-swrun-own', { action: 'swRun', pid, key: `${B.code}_${B.matchId}` }, clock);
     assert.equal(one.run.l, recB.l, 'ONE record: its log (REPLAY)');
     await rejects(adminAction('u-swrun-own', { action: 'swRun', pid: '../x', key: 'y' }, clock), 400, 'bad_pid');

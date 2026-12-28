@@ -30,8 +30,8 @@ import { streakDay, dayNum, dayOf } from '../../js/core/streak.js';
 import { createRun, resetRun, tick, resultOf } from '../../js/games/sideways/engine.js';
 import { createBot } from '../../js/games/sideways/bot.js';
 import { TICK_HZ, RULE_SETS } from '../../js/games/sideways/tuning.js';
-import { packRange, finalCount, RULES } from '../../js/games/sideways/proof.js';
-import { TRIES, HOLDS, swScore } from '../../js/games/sideways/daily.js';
+import { packRange, finalCount } from '../../js/games/sideways/proof.js';
+import { TRIES, HOLDS, swScore, rulesOfDay, V15_DAY } from '../../js/games/sideways/daily.js';
 import { dailyPoints } from '../../js/core/daily-points.js';
 import { SW_BOARD } from '../../js/core/match-report.js';
 
@@ -53,7 +53,7 @@ const dailyRowTest = id => !['password', 'coastclear', 'glow', 'drop', 'sideways
 
 /** A PHONE: its own run on the START answer's seed (the bot's hands), its holds, what it has sent */
 function phone(answer, skill = 'decent', dice = 3) {
-  const R = createRun(); resetRun(R, answer.run.seed, RULE_SETS[RULES]);
+  const R = createRun(); resetRun(R, answer.run.seed, RULE_SETS[answer.run.rs]);
   return { R, bot: createBot(skill, dice), holds: [], sent: 0, k: 0, path: answer.run.path };
 }
 /**
@@ -111,16 +111,29 @@ test('THE ROW + THE PAIR: SIDEWAYS live by its own liveFrom (Mon Dec 14) — eve
   // START: the seed, the try's node, tick 0 three seconds on
   const s = await D(uid, { action: 'start', game: G }, NOW + 2000);
   assert.equal(s.run.seed, seed, 'the day\'s sealed seed — the same for everyone');
-  assert.equal(s.run.try, 0); assert.equal(s.run.T, 0); assert.equal(s.run.rs, RULES); assert.equal(s.run.left, TRIES - 1); assert.equal(s.run.pl, HOLDS);
+  assert.equal(s.run.try, 0); assert.equal(s.run.T, 0); assert.equal(s.run.rs, rulesOfDay(day)); assert.equal(s.run.rs, 'v14', 'a day before V15_DAY keeps the rules it was played with'); assert.equal(s.run.left, TRIES - 1); assert.equal(s.run.pl, HOLDS);
   assert.equal(s.run.path, `dly/${G}/${day}/w/${uid}/0`);
   assert.ok(s.run.t0 - (NOW + 2000) >= 2900 && s.run.t0 - (NOW + 2000) < 3500, `tick 0 = START + 3 s (${s.run.t0 - NOW - 2000})`);
   const node = await val(s.run.path);
-  assert.deepEqual([node.go, node.rs, node.p], [s.run.go, RULES, pid]);
+  assert.deepEqual([node.go, node.rs, node.p], [s.run.go, rulesOfDay(day), pid]);
   const t1 = await D(uid, { action: 'today' }, NOW + 3000);
   assert.ok(!JSON.stringify(t1).includes(seed), 'still no seed in `today` (only START hands it out)');
   assert.ok(t1.tries[G].tries[0].open);
   const other = await (async () => { await ensure('sw-ann', 'SwAnn'); return D('sw-ann', { action: 'start', game: G }, NOW + 4000); })();
   assert.equal(other.run.seed, seed, 'the same course for everyone');
+});
+
+// SIDEWAYS U1 — v15 (FAIR GEMS) from V15_DAY's start: one day, ONE rule set for everyone; a full try is the server's replay under it
+test('U1 — THE DAY v15 BEGINS: START names v15, a full try is judged under it (the server\'s corners = the phone\'s), counted, its record says v15', async () => {
+  const at = Date.UTC(Number(V15_DAY.slice(1, 5)), Number(V15_DAY.slice(5, 7)) - 1, Number(V15_DAY.slice(7)), 18, 0, 0), uid = 'sw-v15';
+  await ensure(uid, 'SwFair');
+  await openDailies(at); clearSwitchCache();
+  try {
+    const { s, P, f } = await oneTry(uid, at, 'decent', 11);
+    assert.equal(s.day, V15_DAY); assert.equal(s.run.rs, 'v15');
+    assert.equal(f.try.s, scoreOfP(P), `the server's replay = the phone's run (${corners(P)} corners)`);
+    assert.equal((await val(`dly/${G}/${s.day}/p/${await pidOf(uid)}`)).t[0].rs, 'v15');
+  } finally { await openDailies(NOW); clearSwitchCache(); }
 });
 
 test('A FULL TRY = THE DAY COUNTED: the SERVER\'s corners = the phone\'s · the streak + DAILY_XP once · the day\'s counted finish (THE GAUNTLET + PERFECT WEEK read it) · DAILY POINTS · EVERYONE + the histogram · DAILY BEST · the per-run board (sideways-v13) · KEEP CRASHED RUNS', async () => {
