@@ -18,6 +18,7 @@ byte (`Downloads\grok\sideways\models\`); the chevrons on the sign's face are dr
 `car-e.glb` · `cop.glb`: made with Meshy from pictures made with Grok, for this game. The textures were thrown away and painted again in
 code (`scripts/build-sideways-car.mjs`, `scripts/build-sideways-cop.mjs`). The new car's POP-UP HEADLIGHTS are cut from `car.glb` above:
 "80s Car" by Nick Ladd, CC BY 3.0 — recoloured, scaled, moved. `car.glb` itself now loads only on `/sideways-play?car=old`.
+
 ## The cop car (U2)
 
 `cop.glb` — made with Meshy from a Grok picture, the owner's own (`Downloads\grok\sideways\for-claude\cop-car.glb`). Repacked by
