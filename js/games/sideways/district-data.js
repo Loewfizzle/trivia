@@ -19,8 +19,6 @@ export const DISTRICT_SKY = Object.freeze({
   }),
 });
 export const DISTRICT_SOUND = Object.freeze({
-  'rain-loop': Object.freeze({ s: 8.3, loud: -14.1, phone: -14.5, peak: -3.7, loop: 8.0, at: 0.15 }),
-  'rain-loop-b': Object.freeze({ s: 8.3, loud: -15.1, phone: -15.3, peak: -3.7, loop: 8.0, at: 0.15 }),
-  'thunder': Object.freeze({ s: 3.8, loud: -13.4, phone: -25.6, peak: -2.1 }),
-  'thunder-b': Object.freeze({ s: 3.8, loud: -10.2, phone: -13.2, peak: -2.1 }),
+  'rain-loop': Object.freeze({ s: 8.3, loud: -14.1, phone: -14.7, peak: -2.3, loop: 8.0, at: 0.15 }),
+  'thunder': Object.freeze({ s: 3.6865, loud: -11.0, phone: -13.1, peak: -2.1 }),
 });
