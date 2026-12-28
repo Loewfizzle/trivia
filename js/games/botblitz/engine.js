@@ -258,6 +258,8 @@ function thin(run, g, n, ev) {
   if (g.hp < 1) return; g.hp = Math.max(0, g.hp - n); if (g.hp) return; run.kills++; const free = g.got || run.sp === MEGA ? 0 : g.free, from = free ? join(run, free) : run.count;
   say(ev, { k: 'freed', id: g.id, x: g.x, f: g.y + deepOf(g) - run.y, n: free, from, to: run.count, rage: g.k });
 }
+/** (P4I-2) how much of a group's width his whole army stands in front of. Until rules 17 only what the tip of his army touched in the first row was counted: a group that should cost 5 % cost 2 */
+const covers = (run, g) => Math.max(0, Math.min(run.cx + rightAt(run, run.cx), g.x + g.w) - Math.max(run.cx - leftAt(run, run.cx), g.x - g.w));
 /** … its clock: it runs at him from `at` on. A row that touches the army is gone + takes its part of what the group costs: its own share (`pc` %) of his real army, by how much of it is left and how much of its width he covers; at least one bot, never the leader */
 function pink(run, ev) {
   if (raging(run)) thick(run); if (!run.sg.length) return; let k = 0;
@@ -266,7 +268,7 @@ function pink(run, ev) {
     while (g.hp > 0 && g.r < rows) {
       const j = g.r, met = inRow(g, j), f = g.y + j * gapOf(g.n) - run.y; if (!met) { g.r++; continue; }
       const o = f < 6000 ? overlap(run, g.x, g.w, f, SM.d) : 0; if (o < SM.graze && f > -3200) break;
-      const on = o >= SM.graze; if (on && !g.c) { g.c = run.count; g.due = Math.max(1, div(div(run.count * g.pc * leftOf(g), g.n) * o, 200 * g.w)); g.paid = 0; g.row = j; }
+      const on = o >= SM.graze; if (on && !g.c) { g.c = run.count; g.due = Math.max(1, div(div(run.count * g.pc * leftOf(g), g.n) * covers(run, g), 200 * g.w)); g.paid = 0; g.row = j; }
       const from = run.count, now = g.due - div(g.due * behind(g, j), Math.max(1, behind(g, j) + met)), n = !on || shielded(run) ? 0 : Math.max(0, Math.min(from - 1, g.paid ? now : Math.max(1, now)));
       g.r++; g.got = 1; g.hp = Math.min(g.hp, div(g.m * behind(g, j), g.n)); if (!on) continue; g.due -= Math.min(g.due, Math.max(n, now)); g.paid += n; run.count = from - n;
       say(ev, { k: 'bump', id: g.id, j, x: g.x, f, met, n, from, to: run.count, ward: shielded(run) ? 1 : 0 });
@@ -593,8 +595,8 @@ function prepare(run) {
   if (run.rows.some(R => R.y > run.y && !R.done && busy(R) && near(R)) || run.things.some(T => T.y > run.y && T.y < past && (stay(T.k) || (T.k === ROCK && T.r))) || (run.av && !run.ac && run.av < to)) return;
   // (… nor in the beats the course has not brought yet: an avalanche called before the wall is here would lock the gun)
   for (let i = run.next; i < run.next + 3; i++) { const B = rowAt(run.seed, i); if ((B.av && B.av.call < to) || (busy(B) && near(B)) || B.things.some(T => (stay(T.k) || (T.k === ROCK && T.r)) && B.y - T.back < past)) return; }
-  // (P4I-2: … and the pair behind it is his two blue gates: never where a weapon waits)
-  let p = run.rows.length ? run.rows[0].i : run.next; for (; ; p++) { const B = rowAt(run.seed, p); if (B.stop && B.y > run.y + DOCK.lead) return; if (!B.l || B.y - 9000 < to) continue; if (B.l[0] === GUN || B.r[0] === GUN) return; break; }
+  // (P4I-2: … and the pair behind it is his two blue gates: never where a weapon waits, never with THE BRUTE between the wall and them)
+  let p = run.rows.length ? run.rows[0].i : run.next; for (; ; p++) { const B = rowAt(run.seed, p); if ((B.stop && B.y > run.y + DOCK.lead) || B.things.some(T => T.k === BRUTE)) return; if (!B.l || B.y - 9000 < to) continue; if (B.l[0] === GUN || B.r[0] === GUN) return; break; }
   run.wl = newAmbush(); run.wl.y = to; run.wl.p = p; sweep(run);
 }
 /** until the wall stands on the horizon everything that would be in front of it gives way, also what the course brings meanwhile (`W.y` = the place where it will meet him, so long) */

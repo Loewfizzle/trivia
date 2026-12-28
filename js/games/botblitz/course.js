@@ -178,9 +178,9 @@ export const MOST = 340, PACK_MOST = 185, ROCK_MOST = 160;
 /** … nor past a share (%) of the army the course expects: a magenta squad · a clump of jelly (P4B) */
 export const SQUAD_PCT = 120, CLUMP_PCT = 75;
 /** … and from about 2:50 on it is THE PINK SQUADS that end a run (P4I: a fair avalanche no longer does): their ceiling and their share of the expected army climb, by the beat */
-const LATE_MOST = [[53, 340], [64, 700], [95, 2100], [114, 3100]], LATE_PCT = [[53, 120], [64, 220], [95, 630], [114, 930]];
-/** (P4I-2, THE SQUADS ARE FAIR) … but the course does not know his army: as squad `size` of beat `i` comes alive it is cut to twice the army `n` he really has. From FAIR_TO[0] (about 3:25) on that limit climbs evenly to the size above, which it has reached as THE BOSS comes (about 45 s): this is what ends the long runs */
-export const FAIR_TO = [[77, 0], [95, 100]];
+const LATE_MOST = [[53, 340], [64, 700], [95, 2100], [118, 3400]], LATE_PCT = [[53, 120], [64, 220], [95, 630], [118, 1020]];
+/** (P4I-2, THE SQUADS ARE FAIR) … but the course does not know his army: as squad `size` of beat `i` comes alive it is cut to twice the army `n` he really has. From FAIR_TO[0] (about 3:30) on that limit climbs evenly to the size above, which it has reached as THE BOSS comes (about 45 s): this is what ends the long runs */
+export const FAIR_TO = [[79, 0], [99, 100]];
 export function squadLimit(i, n, size) { const two = Math.max(RO.few, n * RO.most); return size <= two ? size : two + div((size - two) * ramp(FAIR_TO, i), 100); }
 const squad = (a, pct, i, most = ramp(LATE_MOST, i)) => Math.max(6, Math.min(most, div(a * ramp(LATE_PCT, i), 100), div(a * pct * threat(i), 10000))), clump = (a, n) => Math.max(6, Math.min(n, div(a * CLUMP_PCT, 100)));
 /** THE MAGENTA AMBUSH: a squad of about a fifth of the expected army, more later, that runs at the side you are on and meets you just before the pair lights up */

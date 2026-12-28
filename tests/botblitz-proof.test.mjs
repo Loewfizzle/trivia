@@ -117,7 +117,7 @@ test('THE HOLD: a score over the line, a run over 12 minutes → HELD: the row s
   assert.equal(ex.rejected.length, 1); const r = ex.rejected[0]; assert.equal(r.v, 'held'); assert.equal(r.g, 'botblitz'); assert.equal(r.f, resultOf(run).score);
   const ok = extractMatch(botblitzSolo({ matchId: 'm1', uid: 'u', node: nodeOf(run) }).game); assert.deepEqual(ok.rows.u.rec, { 'botblitz-r18': resultOf(run).score }); assert.equal(ok.rows.u.sv, 1); assert.equal(ok.rows.u.solo, true);
   const no = extractMatch(botblitzSolo({ matchId: 'm1', uid: 'u', node: nodeOf(run, { rs: 1 }) }).game); assert.deepEqual(no.rows.u.rec, {}); assert.equal(no.rejected[0].v, 'old rules'); assert.ok(!no.rows.u.sv);
-  assert.deepEqual(HOLD, { score: 313040, ticks: 43200 });
+  assert.deepEqual(HOLD, { score: 322260, ticks: 43200 });
 });
 
 test('a phone left on the table (nobody steers) is no counted play · a record of two is refused', () => {

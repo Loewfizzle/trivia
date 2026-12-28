@@ -5,8 +5,8 @@ export const BOARD_RULES = 18, BOARD = `botblitz-r${BOARD_RULES}`;
 export const END_BOARD = Object.freeze({ b: BOARD, word: 'POINTS' });
 /** this phone's own memory of the best the SERVER last told it (polish: the first second of the end card) */
 export const BEST_KEY = `bb:srv-best-r${BOARD_RULES}`;
-/** THE HOLD (the owner): 1.5 × the best of BEN's 500 bot runs (scripts/botblitz-hunt.mjs, RULES 18: 208,693, keeping one for THE HORDE) · a run longer than 12 minutes */
-export const HOLD = Object.freeze({ score: 313040, ticks: 12 * 60 * 60 });
+/** THE HOLD (the owner): 1.5 × the best of BEN's 500 bot runs (scripts/botblitz-balance.mjs, RULES 18: 214,840, one RAMPAGE a run) · a run longer than 12 minutes */
+export const HOLD = Object.freeze({ score: 322260, ticks: 12 * 60 * 60 });
 
 export const num = n => String(Math.floor(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const clean = n => (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);

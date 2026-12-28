@@ -8,11 +8,11 @@ import { autopilot, createPress } from '../js/games/botblitz/bot.js';
 import { RULES, STEEL, SAVE, RG } from '../js/games/botblitz/tuning.js';
 import { packLog, sealOf } from '../js/games/botblitz/runlog.js';
 
-const GOAL = 12.05 * 3600, SEG = 180, WIDE = 14, TRY = 16, seed = process.argv[2] || 'twelve-i';
+const GOAL = 12.05 * 3600, SEG = 180, WIDE = 14, TRY = 16, seed = process.argv[2] || 'twelve-k';
 let r = 7; const rnd = n => { r = (r * 1103515245 + 12345) & 0x7fffffff; return (r >> 8) % n; };
 /** a copy of a run that shares its log so far (a chain of pieces: a run of 12 minutes has thousands of steps) */
 const copy = n => { const { log, presses } = n.run; n.run.log = []; n.run.presses = []; const run = structuredClone(n.run); n.run.log = log; n.run.presses = presses; return run; };
-const worth = run => 30 * Math.log2(1 + run.count) * (run.cr ? 0.75 : 1) + (run.cr ? 0 : 60) + 40 * (SAVE.most - run.saves) - 10 * run.mends + (run.rg >= RG.need ? 45 : 5 * run.rg), whole = (n, k) => { const L = []; for (; n; n = n.from) L.unshift(n[k]); return L.flat(); };
+const worth = run => 30 * Math.log2(1 + Math.min(run.count, 250)) * (run.cr ? 0.75 : 1) + (run.cr ? 0 : 60) + 40 * (SAVE.most - run.saves) - 10 * run.mends + (run.rg >= RG.need ? 45 : 5 * run.rg), whole = (n, k) => { const L = []; for (; n; n = n.from) L.unshift(n[k]); return L.flat(); };
 /** he presses RAMPAGE as a crowd of 60 comes into reach; every third try keeps it for later */
 const thumb = createPress('crowd', 0);
 /** half of the tries weave through gray steel: to the free half of the next row, as near to the middle as it goes */
