@@ -147,11 +147,11 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
   assert.equal(fx.split('new THREE.ShaderMaterial(').length - 1, 3, 'three materials: the sprites + their twin (ITS OWN), the ribbons (U3: no twin — drawn, not glowing)');
   // THE DRIFT RIBBONS (U3): a piece starts with the last one's own end corners; the taper is the shader's, by age; HOT and on wear the streak's colour
   assert.match(fx, /rP\[o\] = RC\[c\]; rP\[o \+ 1\] = 0\.03; rP\[o \+ 2\] = RC\[c \+ 1\]; rP\[o \+ 3\] = RC\[c \+ 2\]; rP\[o \+ 4\] = 0\.03; rP\[o \+ 5\] = RC\[c \+ 3\];/);
-  assert.match(fx, /w = vR\.z \* \(1\.0 - k \* k\)/); assert.match(fx, /ribU\.uA\.value = lvl > 0 \|\| !night \? HEAT\[lvl\] : neon\.a; ribU\.uB\.value = lvl > 0 \|\| !night \? HEAT\[lvl\] : neon\.b;/);
+  assert.match(fx, /w = vR\.z \* \(1\.0 - k \* k\)/); assert.match(fx, /worn = night && lvl === 0,/); assert.match(fx, /ribU\.uA\.value = worn \? neon\.a : HEAT\[lvl\]; ribU\.uB\.value = worn \? neon\.b : HEAT\[lvl\];/);
   assert.match(fx, /F\[17\] = now \+ RIBBON\.flash;/, 'a PERFECT: both white, from the frame it is counted'); assert.doesNotMatch(fx, /trails|TRAIL\b|uTail/, 'the light trails are gone');
   // THE SMOKE (U3): few comic puffs, two flat tones, never the road's neon; flat on the deck behind a rear wheel, so cars + gems are always over it
   assert.deepEqual({ ...PUFF, light: [...PUFF.light], shade: [...PUFF.shade] }, { every: 0.1, most: 6, life: 0.5, light: [0x8e7bb8, 0xfff1dc], shade: [0x4a3d73, 0xb9a3d6] });
-  assert.match(fx, /if \(now - PB\[i\] < PUFF\.life\) return;\s*PB\[i\] = now; I\[2\]\+\+;/, 'never more than six at once'); assert.match(fx, /E\[1\] = 0\.12; E\[2\] = z; E\[3\] = vx; E\[5\] = vz; E\[6\] = PUFF\.life;/); assert.match(fx, /lz = w\[1\] \+ 0\.9;/, 'behind the wheel');
+  assert.match(fx, /if \(now - PB\[i\] < PUFF\.life\) return;\s*PB\[i\] = now; I\[2\]\+\+;/, 'never more than six at once'); assert.match(fx, /E\[1\] = 0\.12; E\[2\] = z; E\[3\] = vx; E\[5\] = vz; E\[6\] = PUFF\.life;/); assert.match(fx, /lz = w\[1\] \+ 0\.9;/, 'behind the wheel'); assert.match(fx, /if \(sliding && ground\) F\[2\] \+= dt;/, 'none in the air');
   // THE RULE: nothing ever covers the road ahead — smoke + flame are born at the car's rear, embers beside the deck or below it
   assert.match(fx, /const ha = C\.ph\[m\] \* RAD_A, side = rnd\(\) < 0\.5 \? -1 : 1, off = \(C\.pw\[m\] \/ FP \+ 3\.4 \+ rnd\(\) \* 13\) \* side;/, 'an ember: outside the barrier of ITS piece of road');
   assert.match(fx, /const tz = car\.tail\[0\]\[2\] \+ PZ \+ 0\.25,/, 'the flame: at the exhausts');
