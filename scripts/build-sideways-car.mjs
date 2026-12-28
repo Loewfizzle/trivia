@@ -78,6 +78,12 @@ for (let round = 0; round < 6; round++) {
   F.forEach((_, f) => { if (to.has(pan[f])) pan[f] = to.get(pan[f]); });
   PN.forEach(n => n.fill(0)); F.forEach((_, f) => { for (let c = 0; c < 3; c++) PN[pan[f]][c] += faceN[f][c]; });
 }
+// (fine relief — the shoulders' louvres, the headlight slots, the windscreen's frame + wiper — takes ONE light: its zone's own)
+for (const [x0, x1, y0, z0, z1, both] of [[0.69, 1.25, 1.36, -1.84, -0.58, 0], [0, 1.05, 1.3, 0.28, 1.36, 1], [0, 1.05, 0.8, 1.37, 2.56, 1], [0, 0.69, 1.5, -1.84, -0.62, 1]]) for (const s of both ? [0] : [-1, 1]) {
+  const id = PN.length, sum = [0, 0, 0];
+  F.forEach((_, f) => { const [x, y, z] = mean[f]; if (Math.abs(x) < x0 || Math.abs(x) > x1 || (s && x * s < 0) || y < y0 || y > 1.9 || z < z0 || z > z1) return; pan[f] = id; for (let c = 0; c < 3; c++) sum[c] += faceN[f][c]; });
+  PN.push(sum);
+}
 const normal = PN.map(unit);
 
 // ---- THE SIDE EACH FACE IS PAINTED FROM → its texture coordinates (build-sideways-car-paint.py's sheets, texels)
@@ -89,7 +95,8 @@ function sheetOf(f) {
   if (ax > 0.8) for (const [wz, wy] of WHEELS) if (Math.hypot(z - wz, y - wy) < 0.535 && (ax > 1.38 || Math.hypot(z - wz, y - wy) < 0.5)) return ax > 1.3 && Math.abs(own[0]) > 0.7 ? 'wheel' : 'tyre';
   if (own[1] < -0.55 && y < 0.6) return 'under';
   if (z < -2.42 && own[2] < -0.5 && y < 1.45) return 'rear';
-  if (z > 2.3 && n[2] > 0.72) return 'nose';
+  if (z > 2.56 && n[2] > 0.72) return 'nose';
+  if (ax > 1.0 && y > 0.8 && y < 1.3 && z > -0.98 && z < -0.36) return 'side';            // the scoop, its walls too
   if (y > 1.4 || (n[1] > 0.42 && y > 0.75)) return 'top';
   return 'side';
 }
@@ -138,24 +145,26 @@ for (const [el, nY] of [[58, 24], [40, 10], [76, 8]]) for (let a = 0; a < nY; a+
   });
   for (let o = 0; o < W * W; o++) if (HF[o] >= 0 && HZB[o] > Z[o]) (Z[o] < -1e8 ? good : bad)[HF[o]]++;
 }
-const keepH = F.map((_, f) => good[f] > 0 && good[f] > bad[f] * 0.5), shell = { p: [], n: [], i: [] }, hs = new Map();
+// (the wing's end plates always, the slot under the tail light never: it would poke through the red)
+const plate = f => mean[f][2] < -1.9 && mean[f][1] > 1.6 && Math.abs(mean[f][0]) > 1.1, slot = f => mean[f][2] < -2.42 && mean[f][1] > 0.86 && mean[f][1] < 1.38 && Math.abs(mean[f][0]) < 1.12;
+const keepH = F.map((_, f) => plate(f) || (!slot(f) && good[f] > 0 && good[f] > bad[f] * 0.5)), shell = { p: [], n: [], i: [] }, hs = new Map();
 F.forEach((t, f) => { if (!keepH[f]) return; for (const v of [t[0], t[2], t[1]]) { if (!hs.has(v)) { hs.set(v, shell.p.length / 3); shell.p.push(...game(V[v])); shell.n.push(...gameN(unit(hull[v]))); } shell.i.push(hs.get(v)); } });
 { const sum = (l, k) => l.reduce((a, v, f) => a + (k(f) ? v : 0), 0); console.log(`hull: ${shell.i.length / 3} of ${F.length} faces · its edge kept ${(100 * sum(good, f => keepH[f]) / sum(good, () => true)).toFixed(1)} % · lines across the car ${sum(bad, () => true)} -> ${sum(bad, f => keepH[f])} px`); }
 console.log('sheets', JSON.stringify(count), 'panels', new Set(pan).size, 'corners', body.p.length / 3);
 
-// ---- THE TAIL LIGHT: the rear faces cut to the three lamps, 1 cm behind the paint (unlit + its glow's twin)
+// ---- THE TAIL LIGHT: three lamps, 1 cm behind the paint (unlit + its glow's twin)
 const LAMPS = [[104, 300], [314, 586], [600, 796]].map(([a, b]) => [(450 - b) * 3.7674 / 900, (450 - a) * 3.7674 / 900]), LY = [1.7 - 200 / 430 * 1.8, 1.7 - 94 / 430 * 1.8];
-const tail = { p: [], n: [], i: [] };
-const cut = (poly, c, at, s) => { const out = []; poly.forEach((a, k) => { const b = poly[(k + 1) % poly.length], da = (a[c] - at) * s, db = (b[c] - at) * s; if (da >= 0) out.push(a); if (da * db < 0) out.push(a.map((v, q) => v + (b[q] - v) * da / (da - db))); }); return out; };
-F.forEach((t, f) => {
-  if (sheetOf(f) !== 'rear') return;
-  for (const [x0, x1] of LAMPS) {
-    let p = t.map(v => V[v]); for (const [c, at, s] of [[0, x0, 1], [0, x1, -1], [1, LY[0], 1], [1, LY[1], -1]]) p = cut(p, c, at, s);
-    if (p.length < 3) continue;
-    const base = tail.p.length / 3; for (const q of p) { tail.p.push(...game([q[0], q[1], q[2] - 0.01])); tail.n.push(0, 0, 1); }
-    for (let k = 1; k < p.length - 1; k++) tail.i.push(base, base + k, base + k + 1);
+const tail = { p: [], n: [], i: [] }, back = V.filter(v => v[2] < -2.55 && Math.abs(v[0]) < 1.3), far = y => back.reduce((m, v) => (Math.abs(v[1] - y) < 0.09 ? Math.min(m, v[2]) : m), 9);
+{
+  // (smooth quads over the lamp's own relief: the slot in the old bumper would cut the red with ragged lines)
+  const YS = [0, 1 / 3, 2 / 3, 1].map(k => LY[0] + (LY[1] - LY[0]) * k), wide = back.reduce((m, v) => (v[2] < -2.66 && v[1] > LY[0] && v[1] < LY[1] ? Math.max(m, Math.abs(v[0])) : m), 0) - 0.05;
+  console.log(`the tail light: ${(wide * 2 * SX).toFixed(2)} m across`);
+  for (const [a, b] of LAMPS) {
+    const x0 = Math.max(a, -wide), x1 = Math.min(b, wide), base = tail.p.length / 3;
+    for (const y of YS) for (const x of [x0, x1]) { tail.p.push(...game([x, y, far(y) - 0.012])); tail.n.push(0, 0, 1); }
+    for (let k = 0; k < 3; k++) { const o = base + k * 2; tail.i.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
   }
-});
+}
 // ---- THE POP-UP HEADLIGHTS: today's housings (nodes 1 + 2) + their glass (5 + 6), one on each dark box of the bonnet. Down (POD_DOWN) their
 // lids lie 2 cm under the bonnet's own slope; up they stand out of it, the glass ahead
 const POD_DOWN = -0.36, BOX = { x: 0.905, z: 2.27, w: 0.38, l: 0.36 }, topAt = z => { let y = 0; F.forEach(t => { const [a, b, c] = t.map(v => V[v]); for (const x of [BOX.x, -BOX.x]) { const d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]); if (Math.abs(d) < 1e-9) continue; const u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / d, v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / d; if (u >= 0 && v >= 0 && u + v <= 1) y = Math.max(y, a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1])); } }); return y; };
