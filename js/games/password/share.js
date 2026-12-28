@@ -16,8 +16,9 @@
 // ADD-ON (Ben, Nov 14 11:25 am): on THIS card each room = ONE centred column — its small door + its label stacked and CENTRED over ITS OWN
 // grid, the two columns TOP-ALIGNED, the pair centred, an even gap (paintRooms); in SHARE TODAY the tiles never shrink under a FLOOR (≈ 22 px
 // on the 1080 card) — a tall grid makes its strip GROW (stripOf / sectionH: readability beats equal strip heights).
-//   renderShare({ run, look }) → <canvas>      shareRun({ run, line, look }) → 'shared' | 'saved' | 'copied' | 'none'
+//   renderShare({ run, look }) → <canvas> (by day a promise of it: THE GARDEN'S CARD)      shareRun({ run, line, look }) → 'shared' | 'saved' | 'copied' | 'none'
 //   paintSection(c, { run, look, W, H }) — SHARE TODAY's section (the rhythm's box, centred in W × H)
+import { PLAQUE, PICS } from './art.js';
 import { scoreOf, fmtTime, doorState, guessesLine, DOOR_NAMES, DOORS, HIT, NEAR } from './logic.js';
 import { SHARE_W, SHARE_H, SITE, shareFrame, shareFoot, sendShare, spacedText, RHYTHM, OWN, paintName, paintBig, paintStat, MADE, FAILED, measureOf } from '../../daily/share.js';   // (DM1 — THE DAILY KIT: the card's frame + its sender)
 import { nameInkOf } from '../../daily/ticket-art.js';   // (THE TICKET NAMES' LAST TWO, Dec 12: its OWN card's name in its ticket's ink — night bright, day darkened as far as its sky needs)
@@ -120,8 +121,54 @@ export function paintGrids(c, run, L, cx, top, cell, gap, gapX) {
   for (const d of played) { grid(c, d.marks, x0, top + (rows - d.marks.length) * (cell + gap), cell, gap, L); x0 += gw + gapX; }
 }
 
-/** the share image (a canvas, 1080 × 1350) */
-export function renderShare({ run, look = 'night', dayNo = null } = {}) {
+// ---------------------------------------------------------------------------------------------- BY DAY: THE GARDEN'S CARD (the owner, Dec 27 — docs/password.md "THE SHARE CARD BY DAY")
+/** the card's crop of the garden (px of its 860-wide picture) + the lacquer panel on the 1080 card: the gate and the maple stay clear above it, no word lies on the painting */
+export const DAY_CARD = Object.freeze({ from: 168, panel: Object.freeze([36, 822, 1008, 492]), gate: Object.freeze([640, 796]), cell: 44, gap: 7, names: Object.freeze(['THE GARDEN', 'THE SHRINE']) });
+const picOf = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('share: no picture')); i.src = src; });
+/** a grid on the lacquer: the board's own colours, flat; right = a bar, close = a dot (never by colour alone) */
+function squares(c, marks, x, y, cell, gap, L) {
+  marks.forEach((row, r) => row.forEach((m, i) => {
+    const cx = x + i * (cell + gap), cy = y + r * (cell + gap);
+    c.fillStyle = m === HIT ? L.hit : m === NEAR ? L.near : '#1c2026'; rr(c, cx, cy, cell, cell, cell * 0.12); c.fill();
+    if (m === HIT) { c.fillStyle = 'rgba(255,255,255,0.62)'; c.fillRect(cx + cell * 0.28, cy + cell * 0.82, cell * 0.44, cell * 0.06); }
+    else if (m === NEAR) { c.fillStyle = 'rgba(255,255,255,0.62)'; c.beginPath(); c.arc(cx + cell * 0.79, cy + cell * 0.21, cell * 0.07, 0, Math.PI * 2); c.fill(); }
+    else { c.strokeStyle = 'rgba(255,255,255,0.09)'; c.lineWidth = 2; rr(c, cx + 1, cy + 1, cell - 2, cell - 2, cell * 0.12); c.stroke(); }
+  }));
+}
+async function dayCard({ run, dayNo = null }) {
+  const [garden, plaque] = await Promise.all([picOf(PICS['front-day'].src2), picOf(PLAQUE.src2)]);
+  const { cv, c, W, H } = shareFrame({ bg0: '#120808', bg1: '#120808' }, 'garden'), D = DAY_CARD, [px, py, pw, ph] = D.panel, cb = !!document.body.dataset.cb, T = tokens('day');
+  const L = { hit: cb ? T.good : '#2eb05c', near: cb ? T.close : '#de9c20' }, k = W / garden.naturalWidth;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(garden, 0, D.from, garden.naturalWidth, H / k, 0, 0, W, H);
+  // the lacquer panel: the board's own (dark, one gold line inside its edge), a soft shadow on the water
+  c.save(); c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 34; c.shadowOffsetY = 12; c.fillStyle = '#160a09'; rr(c, px, py, pw, ph, 16); c.fill(); c.restore();
+  const g = c.createLinearGradient(px, py, px + pw, py + ph); g.addColorStop(0, '#2a0f0c'); g.addColorStop(0.45, '#1a0b0a'); g.addColorStop(1, '#130807'); c.fillStyle = g; rr(c, px, py, pw, ph, 16); c.fill();
+  c.strokeStyle = '#c9a04f'; c.lineWidth = 3; rr(c, px + 13, py + 13, pw - 26, ph - 26, 8); c.stroke();
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  // left: the name plate itself, the big number, the time
+  const s = scoreOf(run), lx = px + 214, pk = 300 / plaque.naturalWidth;
+  c.drawImage(plaque, lx - 150, py + 38, 300, plaque.naturalHeight * pk);
+  const F = 'system-ui, sans-serif', text = (t, x, y, px2, ink, ls = 0, face = `"Chakra Petch", ${F}`, w = 700) => { c.font = `${w} ${px2}px ${face}`; c.fillStyle = ink; spacedText(c, t, x + ls / 2, y, ls); };
+  text(String(s.guesses), lx, py + 304, 92, '#fff4da', 0, `"Chakra Petch", ${F}`);
+  text(s.guesses === 1 ? 'GUESS' : 'GUESSES', lx, py + 368, 27, '#f0c469', 7);
+  text(dayNo != null ? `${fmtTime(s.time)}  ·  Nº ${dayNo}` : fmtTime(s.time), lx, py + 410, 29, '#d9cdb2', 3);
+  // right: the two words side by side, each under its own name
+  const gw = 5 * D.cell + 4 * D.gap, mid = px + 402 + (pw - 446) / 2, cols = [mid - 30 - gw / 2, mid + 30 + gw / 2], n = Math.max(...run.doors.map(d => d.marks.length)), top = py + 82 + (6 - n) * (D.cell + D.gap) * 0.42;   // (short runs: the block near the panel's middle)
+  D.names.forEach((name, i) => {
+    const d = run.doors[i], st = doorState(run, i), x = cols[i];
+    text(name, x, top - 26, 25, st === 'open' ? '#5fd38a' : st === 'held' ? '#ff9a8c' : '#a99c86', 5);
+    if (d && d.marks.length) squares(c, d.marks, x - gw / 2, top, D.cell, D.gap, L);
+  });
+  // the foot, inside the panel: one gold hairline + the address
+  const fy = py + ph - 48; c.fillStyle = 'rgba(201,160,79,0.55)'; c.fillRect(px + 402, fy - 26, pw - 402 - 44, 2);
+  text(SITE.toUpperCase(), px + 402 + (pw - 446) / 2, fy + 1, 25, '#f0c469', 5);
+  return cv;
+}
+
+/** the share image (a canvas, 1080 × 1350) — by day a promise of it (its painting loads; without it the drawn sky card) */
+export function renderShare({ run, look = 'night', dayNo = null, plain = false } = {}) {
+  if (look === 'day' && !plain) return dayCard({ run, dayNo }).catch(() => renderShare({ run, look, dayNo, plain: true }));
   const L = tokens(look);
   const { cv, c, W, H } = shareFrame(L, look);   // (the ground + the day's sun — the kit)
   if (look === 'day') {
@@ -184,5 +231,5 @@ export function paintSection(c, { run, look = 'night', W = SHARE_W, H = SECTION_
 
 /** SHARE: the image through the share sheet with the line; no file sharing → the line shared (or copied) + the image saved (THE DAILY KIT's sender) */
 export async function shareRun({ run, line, look = 'night', dayNo = null } = {}) {
-  return sendShare(renderShare({ run, look, dayNo }), { file: 'the-password.png', line });
+  return sendShare(await renderShare({ run, look, dayNo }), { file: 'the-password.png', line });
 }

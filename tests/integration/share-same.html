@@ -52,7 +52,8 @@ const same = (a, b) => {
 };
 const out = [];
 for (const look of ['night', 'day']) {
-  for (const [k, run] of Object.entries(RUNS)) for (const dayNo of [null, 7]) out.push({ card: `password ${k} ${look}${dayNo ? ' #7' : ''}`, diff: same(NEW_PW.renderShare({ run, look, dayNo }), OLD_PW.renderShare({ run, look, dayNo })) });
+  // (THE JAPANESE MORNING, run B — Dec 27, ON PURPOSE: THE PASSWORD's own card BY DAY is THE GARDEN'S CARD (checked below); the drawn sky card it falls back to = `plain`, still the copy's pixels. Night: untouched)
+  for (const [k, run] of Object.entries(RUNS)) for (const dayNo of [null, 7]) out.push({ card: `password ${k} ${look}${look === 'day' ? ' (the fallback)' : ''}${dayNo ? ' #7' : ''}`, diff: same(NEW_PW.renderShare({ run, look, dayNo, plain: look === 'day' }), OLD_PW.renderShare({ run, look, dayNo })) });
   // (SKINS 2A — the EXPECTED copies were RE-TAKEN ON PURPOSE (Nov 14: the foot without its frame, ONE RHYTHM, COAST CLEAR's beam removed —
   //  tests/integration/_old/pw-share.js + cc-share.js): every card, clear + caught, must be pixel-identical to its copy again)
   for (const [k, inputs] of Object.entries(CCS)) out.push({ card: `coastclear ${k} ${look}`, diff: same(NEW_CC.renderShare({ inputs, look }), OLD_CC.renderShare({ inputs, look })) });
@@ -170,7 +171,7 @@ for (const look of ['night', 'day']) {
     // S8 — THE PASSWORD's OWN card by DAY: a room never opened = a LIGHT door (it was a near-black slab), a held door a light rose; the failed
     // room's label + the locked room's label read >= 4.5:1 on the sky
     {
-      const cv = NEW_PW.renderShare({ run: RUNS.lockedFront, look: 'day' }), g = cv.getContext('2d');
+      const cv = NEW_PW.renderShare({ run: RUNS.lockedFront, look: 'day', plain: true }), g = cv.getContext('2d');   // (the fallback card)
       const G0 = NEW_PW.ROOMS, gw = 5 * G0.cell + 4 * G0.gap, x0 = 540 - (2 * gw + G0.colGap) / 2, top = K.OWN.artY + Math.max(0, (K.OWN.artBot - K.OWN.artY - NEW_PW.roomsH(RUNS.lockedFront)) * 0.4);
       const leaf = i => { const mid = x0 + i * (gw + G0.colGap) + gw / 2, d = g.getImageData(Math.round(mid - 34 * G0.S / 2 + 12 * G0.S), Math.round(top + 16 * G0.S), 1, 1).data; return 0.2126 * d[0] + 0.7152 * d[1] + 0.0722 * d[2]; };
       out.push({ card: `password day: the room never opened is a LIGHT door (luma ${leaf(1).toFixed(0)}), the held door a light rose (${leaf(0).toFixed(0)}) — never a dark slab`, diff: leaf(1) > 200 && leaf(0) > 180 ? 0 : 1 });
@@ -181,6 +182,20 @@ for (const look of ['night', 'day']) {
         return (lum(bg[0], bg[1], bg[2]) + 0.05) / (dark + 0.05);
       };
       out.push({ card: `password day: the failed room's label ${ratio(0).toFixed(2)}:1 · the locked room's ${ratio(1).toFixed(2)}:1 on the sky (>= 4.5)`, diff: ratio(0) >= 4.5 && ratio(1) >= 4.5 ? 0 : 1 });
+    }
+    // THE GARDEN'S CARD (run B, Dec 27): 1080 x 1350; above the panel = the painting alone, pixel for pixel (no word, no shade on the gate or the maple); the panel dark; both names on it readable
+    {
+      const pic = new Image(); pic.src = (await import('/js/games/password/art.js')).PICS['front-day'].src2; await pic.decode();
+      const D = NEW_PW.DAY_CARD, [px, py, pw, ph] = D.panel, bare = document.createElement('canvas'); bare.width = 1080; bare.height = 1350;
+      const b = bare.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(pic, 0, D.from, pic.naturalWidth, 1350 * pic.naturalWidth / 1080, 0, 0, 1080, 1350);
+      const lum = (r, gg, bb) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(gg) + 0.0722 * f(bb); };
+      for (const [k, run] of Object.entries(RUNS)) {
+        const p = NEW_PW.renderShare({ run, look: 'day' }), cv = await p, g = cv.getContext('2d'), h = Math.floor((D.gate[1] - D.from) * 1080 / pic.naturalWidth) - 8, x = g.getImageData(0, 0, 1080, h).data, y = b.getImageData(0, 0, 1080, h).data;
+        let diff = 0; for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) diff++;
+        out.push({ card: `password ${k} day: a promise of a 1080 x 1350 card, the painting untouched down to the foot of the gate (${h} px)`, diff: typeof p.then === 'function' && cv.width === 1080 && cv.height === 1350 ? diff : 1 });
+        const n = Math.max(...run.doors.map(d => d.marks.length)), tx = g.getImageData(px + 420, Math.round(py + 40 + (6 - n) * (D.cell + D.gap) * 0.42), pw - 450, 32).data; let hi = 0, lo = 1; for (let i = 0; i < tx.length; i += 4) { const l = lum(tx[i], tx[i + 1], tx[i + 2]); hi = Math.max(hi, l); lo = Math.min(lo, l); }
+        out.push({ card: `password ${k} day: the names on the lacquer ${((hi + 0.05) / (lo + 0.05)).toFixed(1)}:1 (>= 4.5)`, diff: (hi + 0.05) / (lo + 0.05) >= 4.5 ? 0 : 1 });
+      }
     }
     // N6 — SHARE TODAY's PASSWORD grids are BOTTOM-aligned (a 3-row + a 2-row grid end on the same row; the short one starts lower)
     for (const look of ['night', 'day']) {

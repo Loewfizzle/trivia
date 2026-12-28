@@ -2797,7 +2797,10 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **THE WRITING on the shrine's posts:** left = the run's own day in the Japanese calendar (Dec 28, 2026 = 令和八年十二月二十八日), right = 奉納　今日の合言葉.
 - **CALM:** no peephole, no slam, no vault by day. The scene fades up, then the board. A solved word = a warm cream wash (#FFF3D6, never pure white). Locked out = the scene dims (#1C2A3A, 28 %).
 - **THE SOUNDS by day, only his picks:** the gate (word one), the bell (word two), the koto (the win); locked out = the bell alone, clearly quieter. Taps, flips and hits stay as they are.
-- **RUN B:** the flights through the gates, the birds + water in the background, the day share card. **LATER:** koi, leaves, ripples.
+- **THE LAST RUN (Ben, Dec 27, 10:14 pm):** the flights through the gates (word one: toward the garden's gate; word two: through the big gate, down the row), then the light. **The background sound: he heard it and
+  said yes** (brook for word one, drops for word two, the birds through both, never a plain loop). Two koi in the garden's pond, one soft ring for a green letter. One maple leaf now and then in both scenes; it may
+  drift across the writing on the post, but never stops on it. The keys as wide as on his screens, like a normal iPhone keyboard. WELCOME IN / LOCKED OUT in the name plate's gold lettering, the solved words cream. The
+  day share card = the real garden behind a lacquer panel. No fish where there is no water to show (Safari with its bars).
 - **GLOW WORDS ANY TIME (Ben's iPhone, Dec 27):** the strip under a short page takes the dark end screen's colour, not the machine's brown. The page is never stretched to the screen's foot.
 ## SIDEWAYS U2: THE NEW CARS, COMIC BEAMS, THE 3D GEM, ONE STARRY NIGHT (Ben, Dec 26 to 27)
 - The player's car is the new pink 80s wedge (Meshy model E, repainted): black panel lines, a slatted grey engine cover, a separate wing, a full-width red tail light. The cop is the new black and white one with a pale edge day and night.

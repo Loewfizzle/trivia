@@ -138,11 +138,11 @@ shared (or copied) and the image is saved. No emoji anywhere.
   players × both dailies × 30 days ≈ 200 k invocations a month (Vercel Hobby: 1 M) and ≈ 200 MB of database traffic (Spark: 10 GB); `dly/` is never pruned
   and there is no per-player call budget yet — both THE DAILY MODULE's (FABLE REVIEW #1, 14).
 
-## THE JAPANESE MORNING (the owner, Dec 27 2026 — docs/games/plan.md "THE PASSWORD — THE JAPANESE MORNING"; RUN A of 2)
+## THE JAPANESE MORNING (the owner, Dec 27 2026 — docs/games/plan.md "THE PASSWORD — THE JAPANESE MORNING"; two runs: A below, B after it)
 **ONLY THE DAY LOOK.** Word one = **THE GARDEN**, word two = **THE SHRINE**. The night (the doors, the peephole, the vault wheel, its sounds) did not move by a pixel or a byte: its files' hashes stand in
 `tests/password-look.test.mjs`, and ten screens were compared picture by picture with the code before (0 different). Rules, server, scores, tickets, boards, the share line: unchanged (the share line + the
 profile still say front door / back room: only the name ON THE SCREEN changes with the look, `fit.js`'s names by look). The approved look = two screens, 402 × 874 @3x (`japan-target.zip`: screen-1-garden,
-screen-2-shrine; the koi + the loose leaf there are a later pass, never still pictures). RUN B: the flights through the gates, the birds + the water, the day share card.
+screen-2-shrine).
 - **THE PICTURES** (`scripts/password-pack/pack.py` → `assets/password/`; the sources in Downloads): garden · shrine-path (behind) · shrine-gate (in front, transparent, its shadow in it): **two layers, never
   one** (`scene.js#dayLayer` — run B flies through them). The names `front-day` / `back-day` stay in every table. All pictures 2,063 KB (≤ 2,300); a day run 908 KB high / 512 low (≤ 1,000 / 560); one
   picture ≤ 480 / 250. The old day paintings, the day peephole + the day vault wheel are deleted.
@@ -151,7 +151,7 @@ screen-2-shrine; the koi + the loose leaf there are a later pass, never still pi
   file ships**; both faces are SIL OFL 1.1, credited in ☰ → CREDITS.
 - **THE FIT is the night's** (`fitOf`, FOOT 1923 + PLAQUE 148 as fixed numbers: a day number can never move the night). **The scene has its own cover scale** (`fit.js#dayScene`): max(W / 430, H / 932), top at 0, no
   blur on a phone; a tablet + a desktop: phone size, blurred sides, the tray as wide as the scene.
-- **THE KEY TRAY** (`fit.js#trayOf`) covers the whole foot of the screen: lacquer, one gold line, the faint waves. The keys keep their geometry, tap areas, letters + marks. The strip under a short page = the
+- **THE KEY TRAY** (`fit.js#trayOf`) covers the whole foot of the screen: lacquer, one gold line, the faint waves. The keys' letters + marks are the night's (their places: RUN B). The strip under a short page = the
   tray's foot colour (`#0f0504`, one constant in the view; `foot-colours.js` has no day rows for this game any more).
 - **THE TAG:** THE GARDEN · 3 OF 6 LEFT / THE SHRINE · 4 OF 6 LEFT (two widths, measured on the two screens); on the end screen the countdown.
 - **THE WRITING ON THE POSTS** (`signs.js`, PURE dates): left = the RUN's own day (`dateSigns(day)`: 令和 + year − 2018 + 年月日 in kanji numbers; never the phone's clock), right, always: 奉納　今日の合言葉. One atlas
@@ -166,7 +166,34 @@ screen-2-shrine; the koi + the loose leaf there are a later pass, never still pi
   lays the page out (it always wears one); the slots leave + the tag widens only AFTER play's last frame; a mark on a key changes colours alone.
 - **THE CHECKS:** `password-look.mjs` DAY (both words at seven sizes) + PERF by day · `password-moments.mjs --only states` (a natural end, a tap, a look change at several moments, both looks: each pixel for pixel
   a fresh mount) · `e2e-password.mjs` (three phones by day, the look changed in every state) · the unit tests of both.
-- **OPEN FOR BEN:** the approved screens draw the keys a little wider (34.6 of 402 pt; the game's are 32.3): the keys stayed as they are.
+
+### RUN B (the last run, Dec 27 2026): the flights, the background sound, the koi, the leaves, the keys, the headline, the card
+Only the day look again; the night's bytes + pixels are the proof (the same hashes; `password-moments.mjs` STATES + the stills against the code before). RE-PUBLISH: NO.
+- **THE FLIGHTS** (`flight.js`, PURE curve + a small player; `view.js#fly`): word one = the garden glides toward its own gate (aim 630,1100 of the picture, 1 to 2.0 in 1.5 s), THE CUT inside the light, the
+  shrine; keys free 1.79 s after the last tile (the night's reveal: 2.6 s, the line, because it counts in the tie-break time). Word two = through the big gate, down the row of gates (aim 657,1410; the path 1 to 3.0 in
+  2.2 s, the gate = path ^ 1.8, gone past 1.8), the light, the end screen in place under it. The scale grows by a constant RATIO (never linear), eased in over the first quarter; baked into 40 or more WAAPI
+  keyframes; transform + opacity only. **Traps, all measured:** the day pictures are plain `<img>` layers that wear an identity transform + `will-change` from the mount (no mask, no blend while they move); Chrome
+  keeps a raster of the scale a layer once had: `fresh()` drops + re-takes it, so an end state is pixel for pixel a fresh mount.
+- **THE LIGHT** = one soft round picture with fine grain, drawn once on a canvas (`paintLight`), scaled from the aim point, + the flat cream `.pw-wash` for the corners. It stays painted at opacity 0.0019 (a first
+  draw costs frames). BACK + the music button fade to 0.03 and still work.
+- **IT ALWAYS ENDS:** `stop()` = the end state at once; called by a look change, a hidden page, the 6 s timer, an unmount. A tap = the light comes up at once, then the cut. Reduced motion = RUN A's wash (`dawn()`).
+- **THE BACKGROUND SOUND** (`bed.js` + `bed-set.js`; `scripts/build-pw-bed.py` → `audio/sfx/password-bed/`, 949 KB, mono 80 kbps): THE GARDEN = the brook, THE SHRINE = the water drops, the birds through both (one
+  play, a rest of 3 to 12 s). The levels are in the files (Ben's list: brook −41 dB median, drops −37, birds −35, the key taps −29). In over 2 s, out in 0.6; under the end screen half as loud. ONE player a page
+  (a remount never doubles it); it registers through `holdBed`'s hub; it stops its own sources when hidden, muted, effects off or slider 0. Fetched one after the other, by day, 1.5 s after the scene shows; never with
+  Save-Data.
+- **THE KOI** (`life.js`, `koi.js` = the tried + measured file, unchanged): one fixed calm round, a pure function of the time, its middle on the tag's middle, under the board + the tag. One canvas at 2x, 30 frames
+  a second; tint + shadow are baked into `life.webp` (`pack.py#life`). A guess with a green letter = one soft ring. 120 s without a touch: they slow down, rest, no loop at all; the next touch wakes them. **No water to
+  show = no koi, no ring** (`hasWater`: the tray's line above picture y 1,880: Safari with its bars, small phones).
+- **THE LEAVES** (`life.js#leafWay`, PURE keyframes the compositor plays alone): one 20 pt maple leaf at a time in a side strip, every 20 to 35 s in the garden (it lands on the water: a ring, a drift), every 35 to
+  60 s at the shrine, the first after 15 s, in front of the post, down to the ground over the tray. With the board into a flight; none on an end screen, hidden, with reduced motion or by night.
+- **THE KEYS BY DAY** (`keypad.js#dayKeyBoxes`): the rows from 7 pt inside the tray's left edge to 7 pt inside its right: 34.6 pt a letter at 402, 4.7 between, the plate's heights; the tap cells meet + reach the
+  sides. The same 28 elements, placed only at a resize or a look change. The night's keys, the two end keys + `fitOf` did not move.
+- **THE HEADLINE BY DAY:** WELCOME IN / LOCKED OUT in the plate's lettering + gold = `heads.webp` (`heads.mjs`, Yuji Syuku), laid over the real text (a screen reader still reads it; a failed picture shows it in
+  gold). The solved words cream. The ticket sheet keeps its own look.
+- **THE SHARE CARD BY DAY = THE GARDEN'S CARD** (`share.js#dayCard`): the garden's gate + maple untouched, under them one lacquer panel (34 % of the card): the name plate, the guesses, the time, both words' squares under
+  THE GARDEN / THE SHRINE, the address. `renderShare` gives a promise by day only; a failed picture = the drawn sky card (`plain`). SHARE TODAY's strip + the share line are unchanged.
+- **THE TESTS' SWITCHES** (the preview): `&life=0` no koi, no leaf · `&life=<n>` the same ones every time · `&bed=0` no background sound; `window.__password.life()` / `.bed()` / `.flight()`.
+- **BUDGET:** the pictures 2,010 KB in all (≤ 2,450); a day run ≤ 1,100 KB high / 640 low without the background sound.
 
 **What no longer holds BY DAY in the sections below:** the painted panel / plate / door, the brass edges, the peephole's day cover, the day vault wheel, THE FLOOD, win-day, "THE BACK ROOM + the other look
 fetched 1.5 s after the mount" (the other look: only on a change), "the glass is the same by day and night" (the marks' colours are). By night all of it stands.
@@ -470,7 +497,7 @@ no list ships unreviewed; every answer must be in data/words/valid-5.json (a wor
   GUESSES · the mini grids · SHARE · the countdown; a look flip on it) + the server's score → one try; a second phone: six misses → LOCKED OUT
   (the door dims, no line under the grid, one mini grid + its word on the end screen, the same headline size), 206, no leak. DFIX1: the door
   sublines ≥ 11 px on one line at 390 / 402 / 430, the sounds START on the context after the first trusted tap, the LOCKED OUT sound, THE FIRST-TAP
-  CATCH on the preview (+ nothing without a tap). THE JAPANESE MORNING: three phones beside it BY DAY, the look changed in every state. 62 checks, ~70 s.
+  CATCH on the preview (+ nothing without a tap). THE JAPANESE MORNING: five phones beside it BY DAY, the look changed in every state, both flights cut short by a tap + by an app switch. 68 checks, ~70 s.
 - The look: `tests/integration/password-preview.html` (no Firebase; the fake judge's test words CRANE · LIGHT) — `?d1=TRAIN,CRANE&d2=STORM,FIGHT&typed=LI`
   (mid door 2, all three marks), `?d1=TRAIN&refuse=1`, `?end=crack | fail1 | fail2&still=1` (the end screens), `?d1=TRAIN&reveal=1` (THE DOOR REVEAL runs —
   `shots.mjs --cast 4400 --strip 12 --cast-from 1200` films it), `&look=day` + the tiny DAY / NIGHT toggle at the foot (`&toggle=0` hides it),

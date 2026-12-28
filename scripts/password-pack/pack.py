@@ -85,14 +85,20 @@ def day_pic(n, mode='RGB'):
         name = next(x for x in z.namelist() if x.endswith('/' + n + '.png') or x == n + '.png')
         return Image.open(io.BytesIO(z.read(name))).convert(mode)
 
-KOI, LEAF = (150, 350), 96
+KOI, SHADE, LEAF = (150, 350), (60, 140), 96
 def life():
-    """the koi (150 x 350, head up) side by side, the three leaves (96 px) under each other at their right"""
-    im = Image.new('RGBA', (KOI[0] * 2 + LEAF, KOI[1]), (0, 0, 0, 0))
-    for i in (0, 1): im.paste(day_pic(f'koi-{i + 1}', 'RGBA').resize(KOI, Image.LANCZOS), (i * KOI[0], 0))
-    for i in range(3): im.paste(day_pic(f'leaf-{i + 1}', 'RGBA').resize((LEAF, LEAF), Image.LANCZOS), (2 * KOI[0], i * (LEAF + 8)))
-    save(im, 'life.webp', 86)
-    return {'src': 'life.webp', 'koi': [[0, 0, *KOI], [KOI[0], 0, *KOI]], 'leaf': [[2 * KOI[0], i * (LEAF + 8), LEAF, LEAF] for i in range(3)]}
+    """the koi (150 x 350, head up, under the water's tint: how-i-tried-it.html's own numbers), the three leaves (96 px), the koi's shadows (filled dark + blurred once, here)"""
+    x1, x2 = 2 * KOI[0] + 6, 2 * KOI[0] + LEAF + 12
+    im = Image.new('RGBA', (x2 + SHADE[0], KOI[1]), (0, 0, 0, 0)); koi, shade, leaf = [], [], []
+    for i in (0, 1):
+        k = day_pic(f'koi-{i + 1}', 'RGBA'); a = k.getchannel('A')
+        t = Image.composite(Image.blend(k.convert('RGB'), Image.new('RGB', k.size, (20, 90, 100)), .26), Image.new('RGB', k.size, (20, 90, 100)), a.point(lambda v: 255 if v else 0)); t.putalpha(a)
+        im.paste(t.resize(KOI, Image.LANCZOS), (i * (KOI[0] + 3), 0)); koi.append([i * (KOI[0] + 3), 0, *KOI])
+        s = Image.new('L', k.size, 0); s.paste(a.resize((264, 640), Image.LANCZOS), (18, 30)); s = s.filter(ImageFilter.GaussianBlur(18)).resize(SHADE, Image.LANCZOS)
+        d = Image.new('RGBA', SHADE, (5, 42, 51, 0)); d.putalpha(s); im.paste(d, (x2, i * (SHADE[1] + 8))); shade.append([x2, i * (SHADE[1] + 8), *SHADE])
+    for i in range(3): im.paste(day_pic(f'leaf-{i + 1}', 'RGBA').resize((LEAF, LEAF), Image.LANCZOS), (x1, i * (LEAF + 8))); leaf.append([x1, i * (LEAF + 8), LEAF, LEAF])
+    im.save(os.path.join(OUT, 'life.webp'), 'WEBP', quality=86, method=6, exact=True)
+    return {'src': 'life.webp', 'koi': koi, 'shade': shade, 'leaf': leaf}
 def heads():
     """the two end headlines, the same box each (heads.mjs's 1260 x 270 cut to the ink's line)"""
     box = (58, 80, 1072, 190); w, h = box[2] - box[0], box[3] - box[1]

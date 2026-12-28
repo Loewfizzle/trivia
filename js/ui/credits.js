@@ -124,6 +124,8 @@ export const CREDITS = [
   // SHELL 2.0 B2 — THE GIFT CARDS' ART (art/gifts/src/README.txt): the player art generated with Grok Imagine (xAI) from family photos; the four
   // later cards are the owner's own photos, edited (no outside credit needed)
   { group: 'ART', title: 'The gift cards — player art', by: 'Art generated with Grok Imagine (xAI), from a family photo', licence: 'AI-generated — xAI terms of service', link: 'https://grok.com/imagine' },
+  // THE PASSWORD BY DAY — the background sound (Dec 27, run B): the brook is CC0 (no credit needed: credited anyway); the birds + the water drops = the ElevenLabs line below
+  { group: 'SOUND EFFECTS', title: '"Stream" — the brook in THE PASSWORD’s garden', by: 'gluckose (https://freesound.org/people/gluckose/sounds/333987/)', licence: 'CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)', link: 'https://freesound.org/people/gluckose/sounds/333987/' },
   // THE PASSWORD's sounds (LOOK PASS 2, Dec 19 — the owner's ElevenLabs picks, scripts/build-pw-sounds.py; his paid plan: a commercial licence,
   // no credit needed — credited as a courtesy, as BREACH's + SIDEWAYS' are. The PW2 Grok / Sonniss set is gone with its files)
   { group: 'SOUND EFFECTS', title: 'THE PASSWORD’s sounds', by: 'Sound effects generated with ElevenLabs', licence: 'Generated on a paid ElevenLabs plan (commercial licence) — trimmed, levelled + re-encoded; credited as a courtesy', link: 'https://elevenlabs.io/sound-effects' },

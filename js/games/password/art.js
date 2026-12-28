@@ -18,7 +18,7 @@ export const PLATE = Object.freeze({"x": 65, "y": 2013, "w": 1160, "h": 643});
 export const KEYS = Object.freeze({"w": 103.5, "rows": [{"top": 2043, "h": 184, "left": 75, "pitch": 115.22, "n": 10}, {"top": 2243, "h": 184, "left": 133, "pitch": 115.13, "n": 9}, {"top": 2443, "h": 183, "left": 248, "pitch": 115.17, "n": 7, "go": [81, 155], "back": [1054, 155]}]});
 export const PLAQUE = Object.freeze({"box": [257, 96, 777, 533], "src": u('plaque.webp'), "src2": u('plaque-2x.webp')});
 export const SIGNS = Object.freeze({"src": u('signs.webp'), "cell": 108, "per": 6, "signs": "令和年月日一二三四五六七八九十奉納今の合言葉"});
-export const LIFE = Object.freeze({"src": u('life.webp'), "koi": [[0, 0, 150, 350], [150, 0, 150, 350]], "leaf": [[300, 0, 96, 96], [300, 104, 96, 96], [300, 208, 96, 96]]});
+export const LIFE = Object.freeze({"src": u('life.webp'), "koi": [[0, 0, 150, 350], [153, 0, 150, 350]], "shade": [[408, 0, 60, 140], [408, 148, 60, 140]], "leaf": [[306, 0, 96, 96], [306, 104, 96, 96], [306, 208, 96, 96]]});
 export const HEADS = Object.freeze({"src": u('heads.webp'), "w": 1014, "h": 110});
 export const MOMENTS = {"front-night": {"peep": {"box": [481, 385, 343, 31], "r": 14, "cover": u('peep-front-night.webp'), "knob": {"c": [652, 400], "r": 24, "src": u('knob-front-night.webp')}}, "edge": 1105}, "back-night": {"wheel": {"c": [647.0, 540.5], "box": [475, 368, 344], "src": u('wheel-back-night.webp'), "plate": u('wheel-back-night-plate.webp'), "plateBox": [520, 407, 255, 268], "clip": 772}, "panel": [148, 772, 1143, 1923]}};
 export const FILES = Object.freeze({
@@ -33,7 +33,7 @@ export const FILES = Object.freeze({
   'garden.webp': 424614,
   'heads.webp': 10066,
   'knob-front-night.webp': 1076,
-  'life.webp': 40456,
+  'life.webp': 44874,
   'peep-front-night.webp': 2548,
   'plaque-2x.webp': 14886,
   'plaque.webp': 23856,

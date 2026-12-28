@@ -18,17 +18,19 @@ import { recordFinish, tickTurn, fitTitle, endShare, NOT_RECORDED, retryable } f
 import { endKeys, tapGuard } from '../../daily/end-keys.js';   // (THE END KEYS: SHARE + BACK as parts of the machine; no accidental tap)
 import { runDayKey as dayKeyOf } from '../../daily/clock.js';
 import { keepFoot, footColour } from '../../daily/foot.js';   // (NOTHING CUT OFF: only the height the phone really shows + the strip's colour)
-import { createKeypad, wideKey } from './keypad.js';
+import { createKeypad, wideKey, dayKeyBoxes } from './keypad.js';
 import { createScene } from './scene.js';
 import { createLetters } from './letters.js';
 import { createApiJudge } from './judge.js';
 import { createTag } from './tag.js';
-import { fitOf, tagOf, tagBoxOf, endFitOf, endKeysOf, PLATE_L, PLATE_TOP } from './fit.js';
+import { fitOf, tagOf, tagBoxOf, endFitOf, endKeysOf, trayOf, PLATE_L, PLATE_TOP } from './fit.js';
 import { PICS, PLATE, PX_PT } from './art.js';
 import { pwSfx, pwSfxBytes, pwSfxStop } from './sfx.js';
 import { createMoments, MO } from './moments.js';
 import { createDay } from './day.js';
 import { FLIGHT, playFlight, canFly } from './flight.js';
+import { createLife } from './life.js';
+import { pwBed } from './bed.js';
 import { createRun, applyGuess, canGuess, keyStates, doorOf, shareLine, DOOR_NAMES, DOORS, GUESSES, WORD_LEN, HIT, NEAR } from './logic.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { pwEndResult } from './end-card.js';   // (FIXES R2: THE END SCREEN's result — ONE builder, shared with TAP A TICKET's sheet)
@@ -63,8 +65,9 @@ export function createView() {
   const els = {};
   const later = (fn, ms) => { const t = setTimeout(() => { timers = timers.filter(x => x !== t); if (!gone) fn(); }, ms); timers.push(t); return t; };
   const wait = ms => new Promise(res => later(res, ms));
-  const onKeyDown = e => { if (!kb || busy || ending || !synced || e.metaKey || e.ctrlKey || e.altKey) return; kb.key(e); };
-  const onTap = () => { if (rising) risen(); if (skipReveal) skipReveal(); };
+  let life = null;   // (BY DAY the koi + the leaves — life.js; the background sound = bed.js)
+  const onKeyDown = e => { if (life) life.touch(); if (!kb || busy || ending || !synced || e.metaKey || e.ctrlKey || e.altKey) return; kb.key(e); };
+  const onTap = () => { if (life) life.touch(); if (rising) risen(); if (skipReveal) skipReveal(); };
   const onHide = () => { if (document.visibilityState === 'hidden' && flight) flight.stop(); };   // (an app switch in the middle: the end state stands)
   const wish = () => (document.body.dataset.look === 'day' ? 'day' : 'night');                  // the console's look
   const isDay = () => (root && root.dataset.lk ? root.dataset.lk : wish()) === 'day';           // the look ON SCREEN
@@ -80,14 +83,16 @@ export function createView() {
     scene = createScene({ onShown: name => {
       const lk = name.split('-')[1], was = root.dataset.lk;
       pic = name; shownAt = performance.now();
-      if (was !== lk) { if (was && still) still(); if (was && flight) flight.stop(); root.dataset.lk = lk; if (!was && lk === 'day') rise(); }
+      if (was !== lk) { if (was && still) still(); if (was && flight) flight.stop(); root.dataset.lk = lk; placeKeys(); if (!was && lk === 'day') rise(); }
       if (mo) { mo.show(name); if (was && was !== lk) peepNow(); }
       doors.dress({ day: lk === 'day', names: lk === 'day' ? DAY_NAMES : DOOR_NAMES, back: tagBox().back });
       place(); unbare();
+      mood();
       if (was && was !== lk) later(() => { if (scene && root.dataset.lk === wish()) dropLook(lk === 'day' ? 'night' : 'day'); }, DROP_MS);
       later(ahead, 1500);
     } });
     mo = createMoments(); dayUi = createDay();
+    life = createLife((st && st.life) || {});   // (the preview + the tests: none at all, or a fixed clock)
     // (each tile's letter is PAINTED on its own 3x canvas — typing + flipping never touch the layout; one painter a board: their tiles differ)
     lettersOf[0] = createLetters(); lettersOf[1] = createLetters(); letters = lettersOf[0];
     els.sign = h('h1.pw-sign', 'THE PASSWORD');   // (the painted name plate says it; this one is for a screen reader)
@@ -111,7 +116,7 @@ export function createView() {
     els.safe = h('i.pw-safe', { 'aria-hidden': 'true' });
     root.classList.add('pw-screen', 'pw-bare');   // (THE REVIEW, round 3: the pieces wait for the painting's first frame — scene.js onShown)
     els.cover = h('i.pw-cover', { 'aria-hidden': 'true' });   // (THE REVIEW, rounds 3 + 5: a fresh mount fades up as one picture — `pw-bare`)
-    root.append(scene.el, dayUi.dusk, mo.el, mo.edge, dayUi.board, dayUi.tray, els.safe, els.sign, els.play, els.tagbox, els.end, els.flood, dayUi.light, dayUi.wash, els.cover);
+    root.append(scene.el, dayUi.dusk, life.el, mo.el, mo.edge, dayUi.board, dayUi.tray, els.safe, els.sign, els.play, els.tagbox, els.end, els.flood, dayUi.light, dayUi.wash, els.cover);
     root.addEventListener('pointerdown', onTap);
     guard = tapGuard(els.end);   // (from the mount: a finger may be down as the run ends)
     els.grids.forEach((g, i) => lettersOf[i].watch(g.firstChild.firstChild));
@@ -127,15 +132,22 @@ export function createView() {
       if (still && root.dataset.lk && wish() !== root.dataset.lk) still();   // (a moment in the middle: straight to its end state, in the new look)
       scene.set({ look: wish() });
       if (mo && fit) mo.layout(fit, wish());
-      if (wish() === 'day') dayUi.load(scene.tier());
+      if (wish() === 'day') { dayUi.load(scene.tier()); life.load(); }
       pwSfxBytes(wish());
     });
     lookMo.observe(document.body, { attributes: true, attributeFilter: ['data-look'] });
   }
   /** THE BACK ROOM's painting of this look, fetched early + kept painted under THE FRONT DOOR's (the reveal decodes nothing) */
-  function ahead() { if (!scene || root.dataset.lk !== wish()) return; scene.preload('back', wish()); if (stageOf(run) === 'front') scene.warm('back', wish()); }
+  function ahead() { if (!scene || root.dataset.lk !== wish()) return; scene.preload('back', wish()); if (stageOf(run) === 'front') scene.warm('back', wish()); if (!isDay()) return; dayUi.heads().then(src => { if (src && root) { root.style.setProperty('--pw-heads', `url("${src}")`); root.classList.add('has-heads'); } }); if (!(st && st.life && st.life.quiet)) pwBed.load(stageOf(run) === 'back' ? 'shrine' : 'garden'); }
   /** THE MEMORY: the look that left the screen gives its pictures back */
   function dropLook(lk) { scene.drop(lk); if (mo) mo.drop(lk); if (lk === 'day') dayUi.drop(); }
+  /** BY DAY what lives round the board: the background sound, the koi, the leaves (none of it by night, or before the server's run is in; no fish + no leaf on an end screen) */
+  function mood(flying = '') {   // (flying = the flight's kind: at its start the run already stands on the next word)
+    if (!life) return;
+    const at = isDay() && synced && run ? (stageOf(run) === 'back' ? 'shrine' : 'garden') : null;
+    pwBed.want(at && flying === 'one' ? 'flight' : at, { low: ending });
+    if (flying) life.hold(); else life.run(ending ? null : at);
+  }
   /** THE MORNING's start: the scene fades up, then the board (the keys lie on the tray + are free as soon as the run is in) */
   function rise() {
     rising = true; root.classList.add('is-rise');
@@ -154,10 +166,18 @@ export function createView() {
     for (const g of root.querySelectorAll('.pw-grp-bot')) g.style.transform = `translate3d(${fit.ox}px, ${fit.botOff}px, 0)`;
     const plate = { left: `${PLATE_L * s}px`, top: `${PLATE_TOP * s}px`, width: `${PLATE.w * k}px`, height: `${PLATE.h * k}px` };
     Object.assign(els.kb.style, plate); Object.assign(els.endPlate.style, plate);
+    placeKeys();
     scene.layout(fit);
     if (mo) mo.layout(fit, wish());
-    dayUi.layout(fit); if (wish() === 'day') dayUi.load(scene.tier());
+    dayUi.layout(fit); if (wish() === 'day') { dayUi.load(scene.tier()); life.load(); }
+    life.layout(fit, tagOf(fit, 'front-day').y + tagBoxOf(fit, 'front-day').h / 2);
     place();
+  }
+  /** the keys: by day over the whole tray (keypad.js#dayKeyBoxes), by night on the painted plate — a resize or a look change only */
+  function placeKeys() {
+    if (!fit || !kb) return;
+    const t = trayOf(fit);
+    kb.place(isDay() ? dayKeyBoxes({ x: t.x, w: t.w, left: fit.ox + PLATE_L * fit.s, s: fit.s }) : null);
   }
   /** the picture on screen → the tiles in ITS painted slots, the end screen's result in its panel, THE DOOR TAG in its door */
   function place() {
@@ -222,7 +242,7 @@ export function createView() {
     const d = doorOf(run) || run.doors[DOORS - 1];
     const di = run.doors.indexOf(d);
     setDoors(run);
-    setStage(stageOf(run));
+    setStage(stageOf(run)); mood();
     useGrid(di);
     peepNow();
     root.classList.toggle('is-dusk', run.doors.some(x => x.state === 'failed'));   // (LOCKED OUT by day: the scene stays dimmed)
@@ -324,6 +344,7 @@ export function createView() {
       if (gone) return;
       const row = rows()[r];
       if (row && resp.solved) row.classList.add('is-won');
+      if (life && isDay() && resp.marks.includes(HIT)) life.ring();   // (word one's pond: one soft ring)
       // (THE REVIEW: THE FRONT DOOR solved — its keys show ITS final marks (the solving word's too) until THE CUT under the wash, never blank /
       //  never a guess behind while the front door is up)
       kb.setKeyStates(resp.solved && resp.next != null ? keyStates(run, resp.door) : keyStates(run));
@@ -408,7 +429,8 @@ export function createView() {
         const L = scene.flies();
         if (!L) return me.stop();
         at = 'fly'; t0 = performance.now(); root.classList.add('is-fly'); dayUi.aim(fit, kind);
-        play = playFlight(kind, { ...L, light: dayUi.light, wash: dayUi.wash, away: [dayUi.board, dayUi.tray, els.tagbox, els.play] });
+        play = playFlight(kind, { ...L, light: dayUi.light, wash: dayUi.wash, away: [dayUi.board, dayUi.tray, els.tagbox, els.play, life.el] });
+        mood(kind);
         me.anims = () => play.anims;
         pwSfx(next ? 'gate' : 'bell');
         t(cut, F.cut);
@@ -534,7 +556,7 @@ export function createView() {
   /** the board + keyboard leave (~0.4 s), one clean screen comes in; the server records the score */
   async function end() {
     if (!run || !run.done || ending) return;
-    ending = true;
+    ending = true; mood();
     kb.lock(true);
     const under = root.classList.contains('is-wash') || !!(flight && flight.lit());   // (BY DAY word two: the end screen is put in place under the wash, whole)
     if (under) root.classList.add('is-cut');
@@ -595,7 +617,7 @@ export function createView() {
   let shareH = null;
   const sharer = () => (shareH ||= endShare(async () => {
     const S = await lazyImport(import('./share.js'), './share.js');
-    return { cv: S.renderShare({ run, look: wish() }), name: 'the-password.png', line: shareLine(run, runDayKey()) };
+    return { cv: await S.renderShare({ run, look: wish() }), name: 'the-password.png', line: shareLine(run, runDayKey()) };
   }, () => shareLine(run, runDayKey()), wish));
   const share = () => sharer().send();
 
@@ -651,13 +673,14 @@ export function createView() {
         enter: () => submit(), back: () => kb.key({ key: 'Backspace', preventDefault() {} }),
         state: () => ({ door: run && run.door, done: !!(run && run.done), guesses: run ? run.doors.map(d => d.guesses.length) : [], typed, busy, reveal: revealing, handoff: revealing, moment: moment || (rising ? 'rise' : ''), look: root && root.dataset.lk, end: !els.end.hidden && els.end.classList.contains('is-in'), ending, doors: doors ? [doors.state(0), doors.state(1)] : [], tag: doors ? doors.text() : '', pic, fit: fit && { s: fit.s, ox: fit.ox, topOff: fit.topOff, botOff: fit.botOff, give: fit.give } }),
         skip: () => { if (skipReveal) skipReveal(); },
+        life: () => life, bed: () => pwBed.log(),
         flight: () => (flight ? flight.anims() : []),
         resync, share,
       };
     },
     update(state) { st = state; },
     unmount() {
-      gone = true; pwSfxStop();
+      gone = true; pwSfxStop(); pwBed.want(null);
       for (const t of timers) clearTimeout(t);
       timers = [];
       clearInterval(clockT);
@@ -674,6 +697,7 @@ export function createView() {
       if (scene) scene.destroy();
       for (const L of lettersOf) if (L) L.destroy();
       if (mo) mo.destroy();
+      if (life) { life.destroy(); life = null; }
       if (root) { root.removeEventListener('pointerdown', onTap); clear(root); root.classList.remove('pw-screen', 'pw-bare', 'is-reveal', 'is-flood', 'is-cut', 'is-wash', 'is-dusk', 'is-ended', 'is-rise', 'is-fly'); delete root.dataset.stage; delete root.dataset.lk; root.style.removeProperty('--u'); }
       delete window.__password;
       root = null; kb = null; doors = null; scene = null; lookMo = null; letters = null; lettersOf.length = 0; mo = null; ro = null; fit = null; revealing = false; ending = false; skipReveal = null; still = null; rising = false; dayUi = null; moment = ''; peepAsked = false; gi = 0;

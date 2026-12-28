@@ -3,9 +3,9 @@
 // the screen (one gold line, the faint waves) · the dusk over the scene (LOCKED OUT) · the cream wash + the light (a word solved: flight.js). All of it css/password.css's
 // "THE JAPANESE MORNING", copied from the approved screens' own CSS; shown by the picture ON SCREEN ([data-lk="day"] on the screen's root), so by
 // night none of it is ever painted. The plate's picture is fetched only by day.
-//   createDay() → { dusk, board, tray, light, wash, layout(fit), aim(fit, kind), load(tier), drop(), ready() }
+//   createDay() → { dusk, board, tray, light, wash, layout(fit), aim(fit, kind), load(tier), heads(), drop(), ready() }
 import { h } from '../../ui/dom.js';
-import { PICS, PLAQUE, PX_PT } from './art.js';
+import { PICS, PLAQUE, HEADS, PX_PT } from './art.js';
 import { trayOf, dayScene } from './fit.js';
 import { originOf, paintLight, LIGHT_PX } from './flight.js';
 
@@ -18,7 +18,7 @@ export function createDay() {
   const body = h('i.pw-tray-body'), waves = h('i.pw-tray-wv'), tray = h('div.pw-day.pw-tray', { 'aria-hidden': 'true' }, body, waves);
   const dusk = h('i.pw-day.pw-dusk', { 'aria-hidden': 'true' }), wash = h('i.pw-day.pw-wash', { 'aria-hidden': 'true' });
   const light = h('canvas.pw-day.pw-light', { 'aria-hidden': 'true', style: { width: `${LIGHT_PX}px`, height: `${LIGHT_PX}px` } });
-  let ready = null, lit = false;
+  let ready = null, lit = false, heads = null;
   return {
     dusk, board, tray, light, wash,
     /** everything at the fit (a resize only) */
@@ -42,6 +42,8 @@ export function createDay() {
       ready = (plate.decode ? plate.decode() : Promise.resolve()).catch(() => {}).then(() => { plate.classList.add('is-ready'); });
       return ready;
     },
+    /** THE END's two headlines in the plate's lettering (one picture), decoded long before an end screen → its address, or null (then the real text shows) */
+    heads() { if (!heads) { const i = new Image(); i.src = HEADS.src; heads = (i.decode ? i.decode() : Promise.resolve()).then(() => HEADS.src, () => null); heads.pic = i; } return heads; },
     drop() { ready = null; plate.classList.remove('is-ready'); plate.removeAttribute('src'); lit = false; light.width = light.height = 0; },
     ready: () => ready || Promise.resolve(),
   };

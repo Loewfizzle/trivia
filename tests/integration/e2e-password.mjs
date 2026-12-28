@@ -8,6 +8,7 @@
 // LOCKED OUT (the tag says it, no line under the grid, one mini grid + its word on the end screen), 206, THE BACK ROOM's word in no response.
 // THE JAPANESE MORNING (Dec 27): DAN's whole run BY DAY (THE GARDEN → THE SHRINE → the end screen) with the look changed + changed back in every state — typed
 // letters, a note, a guess the server has not answered, the flips, both washes, the shrine, the end screen — and EVE locked out by day, the look changed in the dusk.
+// … and (run B) both FLIGHTS cut short by a TAP (GUS) and by an APP SWITCH (HAL): the end state stands at once, the keys work, the server's record is right, the background sound is gone after.
 // DFIX1: THE SOUNDS start on the audio context after a trusted tap (the page installs the console's unlock), THE FIRST-TAP CATCH (a key's sound
 // asked for before any gesture + a real tap within 400 ms → it still plays; no tap → nothing), the finish retried (no status line meanwhile).
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
@@ -25,7 +26,7 @@ import { planned } from './kit/planned.mjs';
 import { noticeSeen } from './kit/notice-seen.mjs';
 
 const H = await createHarness({ name: 'password', slot: 'pw', sizes: [[390, 844], [402, 874], [430, 932]] });
-planned('e2e-password', 62, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
+planned('e2e-password', 68, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const { log, sleep, ok, shotAll, BASE, browser } = H;
 const day = streakDay(Date.now());
 const [W1, W2] = (await pwDay(day)).words;   // (DM1: the day the server judges from — its stored pair / THE FROZEN SCHEDULE, never a formula)
@@ -114,7 +115,22 @@ await H.run(async () => {
     await thereAndBack(e, 'the end screen by night', 'night'); await e.browserContext().close(); };
     const fay = async () => { const f = await openPhone('pw7', 'FAY', 'day'); for (let i = 0; i < 5; i++) { await typeWord(f, MISS); await enter(f); await settle(f); } await typeWord(f, MISS); await enter(f); await f.waitForFunction(() => document.querySelector('.pw-tag').dataset.d0.startsWith('held:') && !document.querySelector('.pw-endscr.is-in'), { timeout: 12000, polling: 'raf' }); await midway(f, 'locked out, the dusk falling', 'night', s => s.g === '6,0' && s.end);
     await thereAndBack(f, 'LOCKED OUT\'s end screen', 'night'); await flipLook(f, 'day'); await sleep(1100); ok((await endOf(f)).t === 'LOCKED OUT' && (await S(f)).pic === 'front-day' && await f.evaluate(() => Number(getComputedStyle(document.querySelector('.pw-dusk')).opacity) > 0.2), 'locked out by day: the scene stays in the dusk under the end screen'); await shotAll(f, 'pw-10-locked-day'); await f.browserContext().close(); };
+    // GUS + HAL: both flights, cut short in the middle by a tap / by leaving the app and coming back
+    const cut = async (slot, name, how, go) => {
+      const g = await openPhone(slot, name, 'day'), fly = () => g.waitForFunction(() => document.querySelector('.pw-screen').classList.contains('is-fly'), { timeout: 12000, polling: 'raf' });
+      await typeWord(g, W1); await enter(g); await fly(); await sleep(350); await go(g); await settle(g);
+      const a = await S(g); await typeWord(g, 'AB'); const typed = (await S(g)).typed; for (let i = 0; i < 2; i++) await tap(g, '⌫');
+      ok(a.pic === 'back-day' && a.door === 1 && !a.moment && typed === 'AB' && await g.evaluate(() => !/is-(fly|cut|wash|lit)/.test(document.querySelector('.pw-screen').className) && document.querySelector('.pw-life') !== null), `BY DAY, the first flight cut short by ${how}: THE SHRINE stands, the keys work`);
+      await typeWord(g, W2); await enter(g); await fly(); await sleep(350); await go(g);
+      await g.waitForFunction(() => document.querySelector('.pw-endscr.is-in') && window.__password.finished() === 'RECORDED' && !window.__password.state().moment, { timeout: 15000 });
+      const e = await endOf(g); ok(e.t === 'WELCOME IN' && e.playGone && e.inPanel && (await val(`dly/password/${day}/r/${await g.evaluate(() => window.__daily.pid)}`)) === 2, `… the second flight cut short by ${how}: the end screen whole, the server's 2`);
+      await g.evaluate(() => window.__suspend()); await sleep(100);
+      ok(await g.evaluate(() => import('/js/games/password/bed.js').then(m => { const l = m.pwBed.log(); return l.scene === null && !Object.keys(l.on).length && !l.hooked; })), '… and left: no background sound goes on');
+      await g.browserContext().close();
+    };
+    const away = async g => { const set = v => g.evaluate(x => { if (x) Object.defineProperty(document, 'visibilityState', { value: x, configurable: true }); else delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); }, v); await set('hidden'); await sleep(250); await set(null); };
     await Promise.all([dan(), eve(), fay()]);
+    await Promise.all([cut('pw8', 'GUS', 'a tap', g => g.mouse.click(6, 420)), cut('pw9', 'HAL', 'an app switch', away)]);
   };
   const dayRun = byDay().catch(e => ok(false, `BY DAY stopped: ${e.message}`));   // (beside the night's run: other phones, the same day's words)
 
