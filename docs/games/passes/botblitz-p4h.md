@@ -92,3 +92,5 @@ A real iPhone (is it bright enough in the sun, does the slow motion feel good); 
 1. Is the gun bright enough?
 2. Did the slow motion feel good, or was it in the way?
 3. Does THE HORDE feel like a flood?
+
+**ANSWERED by his run of Dec 27:** beautiful, smooth, it plays well, but too little to fight: P4I (docs/games/passes/botblitz-p4i.md).
