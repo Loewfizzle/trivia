@@ -26,7 +26,7 @@ export function placesOf(j, r, gap, thick) {
 }
 
 /** `tall` = how big a robot of size 1 is (botmesh.js#BOT_K) */
-export function createHordeView(rogue, cap, fx, labels, target, tall = 1) {
+export function createHordeView(rogue, cap, fx, labels, target, tall = 1, stain = null) {   // (`stain`: what falls here leaves its mark, P4I — streamview.js)
   let of = null, alive = null, dead = null, spots = null, side = null, falls = [], n0 = 0, pocket = 0; const num = [{ f: 0, v: 0, w: 60 }, { f: 0, v: 0, w: 60 }], herd = Array.from({ length: HD.rows }, () => ({})), at = [0, 0], b2 = [0, 0];
   /** how many bodies of row `j`, half `r` still stand, by the rules' own count */
   const bodies = (H, r, j) => { if (H.ph === COMING) return HALF_N; const N = r ? H.b0 : H.a0, full = Math.floor(N * (j + 1) / HD.rows) - Math.floor(N * j / HD.rows), left = rowLeft(H, r, j); return left ? Math.max(1, Math.ceil(HALF_N * left / Math.max(1, full))) : 0; };
@@ -56,7 +56,7 @@ export function createHordeView(rogue, cap, fx, labels, target, tall = 1) {
         // (the captured ones: in their pocket behind the thick half's front line, waving — also in a row that runs past him: an empty hole in the flood said nothing)
         const T = H.s > 0 ? 1 : 0; if (told && (!gone || (side[j] === 1 - T && alive[T][j] > 0)) && f < 34 && H.c) { const g = herd[j]; g.x = H.s * MID; g.f = f + HELD_AT; g.n = Math.min(8, freedBy(H, j)); g.t = time; g.id = j; g.s = 1.2 * come; if (g.n) strays.push(g); }
       }
-      for (let i = falls.length - 1; i >= 0; i--) { const g = falls[i]; g.t += dt; g.y -= HD.v * 60 / FP * dt * 0.4; const u = Math.max(0, g.t / FALL_S), f = g.y - y; if (u >= 1) { if (burst++ < 7) fx.sparks(3, g.x, 0.4, f, 3.4, FOE.magenta, { up: 3.4, life: 0.36, chunk: i & 1 ? 0.2 : 0 }); falls.splice(i, 1); continue; } body(g.x, f - 0.5 * u, g.z * 9, SIZE * g.s, 1.45 * u * u + 0.001, 0.12 * Math.sin(u * 3.14)); }
+      for (let i = falls.length - 1; i >= 0; i--) { const g = falls[i]; g.t += dt; g.y -= HD.v * 60 / FP * dt * 0.4; const u = Math.max(0, g.t / FALL_S), f = g.y - y; if (u >= 1) { if (burst++ < 7) fx.sparks(3, g.x, 0.4, f, 3.4, FOE.magenta, { up: 3.4, life: 0.36, chunk: i & 1 ? 0.2 : 0 }); if (stain) stain(g.x, g.y); falls.splice(i, 1); continue; } body(g.x, f - 0.5 * u, g.z * 9, SIZE * g.s, 1.45 * u * u + 0.001, 0.12 * Math.sin(u * 3.14)); }
       const first = Math.max(-7, f0(H.r) - 1.4); if (H.ph !== PAST && far > first) target.line(first, far + 1.2, 1);
       // THE TWO NUMBERS: the robots that half still has, over its front row · the captured bots still to be had, over the thick half's
       if (H.ph === TOLD) { v.k = Math.min(1, (v.k || 0) + dt * 6); for (let r = 0; r < 2; r++) {

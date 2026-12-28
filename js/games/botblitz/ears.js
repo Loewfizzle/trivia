@@ -22,7 +22,7 @@ export function metalOf(run, before) {
   for (let s = before.shots + 1; s <= run.shots; s++) {
     const c = Math.floor(s * 618034 % 1000000 * m / 1000000);
     // (GRAY STEEL in that column's way: it has rolled ROCK_V nearer since)
-    if (steel) { const q = colAt(x, l, r, c, m), T = run.things.find(o => o.k === STEEL && o.st < 9 && (o.y - run.y === run.hit[c] || o.y - run.y + ROCK_V === run.hit[c]) && Math.abs(q - o.x) <= o.w + AIM_HELP); if (T) return T.x > 0 ? 1 : 0; }
+    if (steel) { const q = colAt(x, l, r, c, m), T = run.things.find(o => o.k === STEEL && o.st < 9 && (o.y - run.y === run.hit[c] || o.y - run.y + (o.v || ROCK_V) === run.hit[c]) && Math.abs(q - o.x) <= o.w + AIM_HELP); if (T) return T.x > 0 ? 1 : 0; }
     if (!row || run.hit[c] !== row.y - run.y) continue;                                        // (that column's shot ended at something nearer)
     const side = colAt(x, l, r, c, m) > 0 ? 1 : 0; if (!isLive((side ? row.r : row.l).op)) return side;
   }
@@ -38,8 +38,10 @@ export function createEars(cue) {
     const face = run.cx > 0 ? 1 : 0, safe = danger.tick(run, ev); let flip = -1;
     for (const e of ev) {
       if (e.k === 'out') { cue(CUES.OUT, resultOf(run)); continue; }
-      if (e.k === 'gate') { cue(GATE_CUE[e.op], e); if (e.op === MUL) cue(CUES.BURST, e); if (e.miss) cue(CUES.MISS, { n: e.miss }); if (e.full) cue(CUES.READY, e); else if (e.rg > e.was) cue(CUES.PICK, { k: e.rg }); continue; }
+      if (e.k === 'gate') { cue(GATE_CUE[e.op], e); if (e.op === MUL) cue(CUES.BURST, e); if (e.miss) cue(CUES.MISS, { n: e.miss }); if (e.full && run.am !== 1) cue(CUES.READY, e); else if (e.rg > e.was) cue(CUES.PICK, { k: e.rg }); continue; }
       if (e.k === 'flip') { flip = e.i * 2 + e.side; cue(CUES.FLIP, { ...e, face: e.side === face }); } else if (EVENT_CUE[e.k]) cue(EVENT_CUE[e.k], e);
+      // (P4I: THE STREAM + THE AMBUSH in the sounds that are there: the clash as they meet, the charge as the wall stands there, the gun's own as the ship brings it)
+      if (e.k === 'bump') cue(CUES.HIT, { kind: ROGUES, n: e.n }); else if (e.k === 'freed') { if (e.n) cue(CUES.DOWN, { kind: ROGUES, n: e.n }); else if (run.t % 3 === 0) cue(CUES.HIT, { kind: ROGUES, n: 0 }); } else if (e.k === 'ambush') cue(CUES.CHARGE, { x: 0 }); else if (e.k === 'smite') cue(CUES.ROW, { n: e.n, free: 0, met: 1 }); else if (e.k === 'melted') cue(CUES.ROW, { n: 0, free: e.n, met: 1 }); else if (e.k === 'undock' && run.am === 2) cue(CUES.READY, e);
     }
     if (run.st !== ST_RUN) return;
     // the lit pair counts: one hook a side a tick at most
@@ -69,7 +71,7 @@ export function createEars(cue) {
       else if (T.k === ROGUES && T.st < 9 && f < RO.at && !charged.has(T.id)) { charged.add(T.id); cue(CUES.CHARGE, { x: T.x / FP }); }
     }
     // (AVALANCHE, P3E: one roar from the shout to the last row — the single rocks' own roll is in it)
-    rumble.on = run.ac && run.ae > run.y ? Math.min(1, (run.ae - run.y) / 5000) : 0; if (rumble.on) roll.near = 0; else if (run.hd && (run.hd.ph === COMING || run.hd.ph === TOLD)) rumble.on = 0.45;   // (THE HORDE, P4G: the same roar, quiet, as long as it comes)
+    rumble.on = run.ac && run.ae > run.y ? Math.min(1, (run.ae - run.y) / 5000) * (0.5 + 0.5 * Math.min(1, Math.max(0, run.y - run.av) / Math.max(1, (run.ae - run.av) * 0.6))) : 0; if (rumble.on) roll.near = 0; else if (run.hd && (run.hd.ph === COMING || run.hd.ph === TOLD)) rumble.on = 0.45;   // (THE HORDE, P4G: the same roar, quiet, as long as it comes)
     cue(CUES.RUMBLE, rumble);
     cue(CUES.ROLL, roll); cue(CUES.BEAM, beam); cue(CUES.HUM, hum); heart.on = danger.heart(); cue(CUES.HEART, heart); if (safe) cue(CUES.SAFE);
     if (said.size > 200) { const keep = run.rows.length ? run.rows[0].i * 2 : 0; for (const k of said.keys()) if (k < keep) said.delete(k); }

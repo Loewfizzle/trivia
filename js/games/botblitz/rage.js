@@ -14,8 +14,10 @@ export const DEAF_MS = 500, KEEP_TICKS = 12;
 /** in the middle (css px): how long the gun is · how far its middle stands over his head · the first times (+ on a short screen), with TAP! under it: how tall its letters are, how far over his head */
 export const BIG = 170, ABOVE = 70, FIRST_BIG = Object.freeze({ len: 220, up: 160, tap: 34 }), FIRST_LOW = Object.freeze({ len: 180, up: 130, tap: 28 }), LOW = 740, TAP_UP = 40;
 export const OFF = 0, DIM = 1, READY = 2, LIVE = 3;
-/** what it shows: not there · there, but not now (dim) · ready · … and something is in its reach: an enemy, a numbered rock, THE HORDE, THE BOSS's open core */
-export const showsOf = run => (!isFull(run) ? OFF : !canPress(run) ? DIM : aimOf(run) || (run.boss && run.boss.ph === CORE && isOpen(run.boss)) ? LIVE : READY);
+/** (P4I, THE AMBUSH) the wall is on its way: TAP! until it is gone · he saved it from there: it only glows, until THE BOSS's open core */
+export const walled = run => !!run.wl && run.wl.t >= 0 && run.wl.k < 2, coreOpen = run => !!run.boss && run.boss.ph === CORE && isOpen(run.boss);
+/** what it shows: not there (P4I: also while the first fill waits for the ship) · there, but not now (dim) · ready · … and something is in its reach: an enemy, a numbered rock, THE HORDE, THE BOSS's open core */
+export const showsOf = run => (!isFull(run) || run.am === 1 ? OFF : !canPress(run) ? DIM : coreOpen(run) || walled(run) || (aimOf(run) && !run.kp) ? LIVE : READY);
 /** the gun on the plate: how long, its middle from the plate's corner, how steep it points up to the road · its picture's half size, for a gun `len` long */
 const GUN = { len: 104, x: 51, y: 20, tilt: 0.8 }, half = len => Math.ceil(len * 0.56);
 /** the plate's shape: two corners cut (`o` = in from its edge) */

@@ -319,7 +319,7 @@ function beat(S, seed, i, role, d = '.', [ja, ma] = [0, 0], was = '') {
   // THE HORDE (P4G): which half is the thick one, few or many captured bots behind it; its numbers are the engine's (made for the army that really comes)
   else if (role === 'C') { horde = { s: at(rand, 0, 1) ? 1 : -1, m: at(rand, 0, 1) }; next = div(e * (100 - HD_COST), 100); }
   // THE AVALANCHE: told once, in its first beat; what it costs the expected army is small — it can be dodged whole
-  else if (role === 'A') { const i0 = i - ja, V = avalanche(seed, i0, ma, S.tour ? 0 : S.avs); T = rowsIn(V, i, ja, ma); if (!ja) av = { call: V.call, end: V.end, n: V.rows.length }; if (ja === ma - 1) S.avs++; next = div(e * 97, 100); }
+  else if (role === 'A') { const i0 = i - ja, V = avalanche(seed, i0, ma, S.tour ? 0 : S.avs); T = rowsIn(V, i, ja, ma); if (!ja) av = { call: V.call, end: V.end, n: V.rows.length, nth: S.tour ? 0 : S.avs }; if (ja === ma - 1) S.avs++; next = div(e * 97, 100); }
   // (which side is the better one for the expected army: −1 left, 1 right)
   const best = two && two[0][0] !== GUN ? ((after(e, two[0], f) > after(e, two[1], f)) !== !!swap ? -1 : 1) : 0;
   // THE DANGER beside the pair: one, never two — and what it costs the expected army
