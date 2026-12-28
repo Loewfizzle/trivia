@@ -111,7 +111,7 @@ js/games/sideways/district-view.js  THE WEATHER ZONES ON SCREEN — the skies + 
                                     the backdrop's + the water's extra lines (three.js as its argument)
 js/games/sideways/district-data.js  GENERATED (scripts/build-sideways-districts.py): the six skies' files + palettes, the four late sounds' numbers
 js/games/sideways/play-keys.js      THE TEST PAGE's SWITCHES — the ONE list of the query keys /sideways-play hands on to the stage (PURE)
-sideways-lab.html · css/sideways-lab.css · assets/sideways/models/car.glb · lamp.glb · sign.glb + CREDITS.md · assets/sideways/sky/*.webp + CREDITS.md
+sideways-lab.html · css/sideways-lab.css · assets/sideways/models/car-e.glb · cop.glb · lamp.glb · sign.glb + CREDITS.md · assets/sideways/sky/*.webp + CREDITS.md
 assets/sideways/road/asphalt.webp · asphalt-normal.webp · concrete.webp · concrete-normal.webp + CREDITS.md
 assets/sideways/title/logo.webp + CREDITS.md (P2C) · assets/sideways/fx/fx.webp + CREDITS.md (P3A) · assets/sideways/audio/*.mp3 + CREDITS.md (P3B)
 scripts/sideways-sim.mjs · scripts/build-sideways-assets.py · tests/fixtures/sideways-seeds.mjs · tests/sideways-*.test.mjs
@@ -1691,11 +1691,11 @@ edge as "lines" — 246.6 before AND after; the median of five moments still did
 `/sideways-play` hands the stage ONLY the keys on ONE list (`play-keys.js` — the page's own copy is gone); a key missing there never
 reaches the stage. Until Dec 17 `district`, `rain`, `thunder`, `from`, `wreck`, `landing`, `whoop`, `sirenfade` + `music` were missing:
 every `/sideways-play?district=…` link started a plain run. The whole list (nothing counts on this page; never the lab's tuning switches):
-- the speed hunt's A/B: `?fps=` · `?road=` · `?skid=` · `?trails=` · `?fx=` · `?fire=` · `?chase=` · `?clouds=` · `?water=` · `?hud=` · `?tier=` · `?dpr=` · `?cardburst=` · `?bridge=`
+- the speed hunt's A/B: `?fps=` · `?road=` · `?skid=` · `?fx=` · `?fire=` · `?chase=` · `?clouds=` · `?water=` · `?hud=` · `?tier=` · `?dpr=` · `?cardburst=` · `?bridge=`
 - the look + the road: `?look=` · `?seed=` · `?traffic=` · `?streak=` · `?from=` (N stages up the road) · `?district=` (clear | fog | snow | storm | tunnel — the run starts inside that zone)
 - by ear: `?gear=` · `?gearvol=` · `?music=` · `?rain=` · `?thunder=` · `?landing=` · `?whoop=` · `?sirenfade=` · `?wreck=` · `?gem=` (v13 — `?gem=b`: the gem's backup chime)
 - THE CARDS PASS: `?whatsnew=1` — WHAT'S NEW as for a device that never saw it (the stage reads it; never a counted run's)
-- U2: `?car=` (`old` = the car before U2, `box` = the placeholder) · `?chaseon=1` (a cop chase pinned on) · `?sky=starry` (ONE STARRY NIGHT — with `?look=night`; `?streak=nuclear` beside it repeats its 2 seconds every 6). Never in a run that counts (`!CLOCKED`)
+- U2: `?chaseon=1` (a cop chase pinned on) · `?sky=starry` (ONE STARRY NIGHT — with `?look=night`; `?streak=nuclear` beside it repeats its 2 seconds every 6). Never in a run that counts (`!CLOCKED`)
 - the page's own (never the stage's): `?mode=` · `?rivals=` · `?spectate=` (THE BOT ROOM).
 `tests/sideways-play-switches.test.mjs`: every switch `stage.js` reads is on this list or on the lab's own (`LAB_ONLY`) — a new switch
 has to pick; every switch this section + the page's header name is on the list. The browser's half: `sideways-weather.mjs --only=play`
@@ -2434,7 +2434,7 @@ PLAY shelf, the card + HOW TO PLAY's tab (`Downloads/NEON/sideways-p4d/mark/`). 
 - **THE SOUNDS (P3B — `--only=audio`):** `assets/sideways/audio/` — "THE SOUND" above.
 
 ## THE CAR (`car.js` · `assets/sideways/models/`)
-**Since U2 (Dec 27 2026) this section is the OLD car's: `/sideways-play?car=old` alone loads it (it goes in U3). The car everybody drives: "U2" at the end of this file.**
+**This section is the OLD car's, gone since U3 (Dec 28 2026: its file, its loader, `?car=old`, the wheels' roll; the raw file: Downloads\NEON\art-src\sideways\car.glb). The car everybody drives: "U2" at the end of this file.**
 
 - **"80s Car" by Nick Ladd, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via Poly Pizza
   (https://poly.pizza/m/7tPSW5UYD20)** — the credit line, in `assets/sideways/models/CREDITS.md` (with the two changes made to the file:

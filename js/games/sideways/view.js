@@ -1896,8 +1896,6 @@ void main() {
       car.glassMat.color.setScalar(night ? 0.16 + 0.84 * Math.min(1, headK) : 0.62); glassGlowM.color.setScalar(Math.min(1.7, headK));
       glowHeadK.value = headK;
       if (car.cel) { car.podGlass.geometry.setDrawRange(0, headK > 0.01 ? Infinity : car.glassN); const s = night ? Math.min(1, Math.abs(slip) * 1.6) : 0; car.cel.uSlide.value = s; car.lampMat.color.setRGB(1, 1 + 7 * s, 1 + 4 * s); }
-      const roll = dspd * dt / car.radius;
-      car.spin.value = (car.spin.value - roll) % TAU;
       const fast = dspd > LEAN_FROM ? Math.min(dspd - LEAN_FROM, 6) : 0, leadMax = LEAD_MAX + fast * LEAN_REACH;
       sample(didx + 52 + Math.round(fast * LEAN_AHEAD));
       const leadNow = Math.max(-leadMax, Math.min(leadMax, (SM[0] - dx0) * LEAD_K));

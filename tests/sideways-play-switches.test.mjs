@@ -18,9 +18,9 @@ test('THE LIST: one of each, never a lab tuning switch, the zone + the backup ta
   // (the ones the page dropped until this pass — the brief's list + the others the docs name for the test page)
   for (const k of ['district', 'rain', 'thunder', 'from', 'wreck', 'landing', 'whoop', 'sirenfade', 'music']) assert.ok(PAGE_KEYS.includes(k), `${k} reaches the stage`);
   // (… and what it always handed on)
-  for (const k of ['fps', 'road', 'skid', 'trails', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gear', 'gearvol', 'tier', 'dpr', 'look', 'seed', 'traffic', 'streak', 'cardburst', 'bridge']) assert.ok(PAGE_KEYS.includes(k), k);
-  // (U2: the old car, the pinned chase, the starry sky — the test page's, never a run that counts)
-  for (const k of ['car', 'chaseon', 'sky']) assert.ok(PAGE_KEYS.includes(k), k);
+  for (const k of ['fps', 'road', 'skid', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gear', 'gearvol', 'tier', 'dpr', 'look', 'seed', 'traffic', 'streak', 'cardburst', 'bridge']) assert.ok(PAGE_KEYS.includes(k), k);
+  // (U2: the pinned chase, the starry sky — the test page's, never a run that counts · U3: ?car=box is the lab's alone)
+  for (const k of ['chaseon', 'sky']) assert.ok(PAGE_KEYS.includes(k), k);
   // (the lab's TUNING never: a test-page run is the table's road)
   for (const k of ['turn', 'grip', 'assist', 'speed', 'lead', 'line', 'anchor', 'soft', 'stage']) assert.ok(!PAGE_KEYS.includes(k), `${k} stays the lab's`);
 });
@@ -48,7 +48,7 @@ test('EVERY SWITCH THE STAGE READS is either on the page\'s list or the lab\'s o
   // (… and nothing on the page's list the stage never reads: a dead key)
   const read1 = new Set([...keys, 'inputlog']);
   assert.deepEqual(PAGE_KEYS.filter(k => !read1.has(k)), [], 'a key on the list the stage never reads');
-  assert.match(files, /const CHASE_ON = !CLOCKED && q\.get\('chaseon'\) === '1', CAR = !CLOCKED \? q\.get\('car'\) \|\| '' : '', STARRY = !CLOCKED && q\.get\('sky'\) === 'starry';/, 'U2: none of the three in a run that counts');
+  assert.match(files, /const CHASE_ON = !CLOCKED && q\.get\('chaseon'\) === '1', CAR = LAB \? q\.get\('car'\) \|\| '' : '', STARRY = !CLOCKED && q\.get\('sky'\) === 'starry';/, 'U2: none of the three in a run that counts');
   // every switch the stage gates on "not a clocked run" is the test page's too
   const open = uniq([...files.matchAll(/!CLOCKED && (?:!LAB && )?q\.get\('([a-z]+)'\)/g)].map(m => m[1]));
   assert.ok(open.includes('rain') && open.includes('wreck') && open.includes('traffic'));

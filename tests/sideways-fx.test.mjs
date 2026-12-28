@@ -166,7 +166,7 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
   assert.match(view, /fract\(vCh\.x \/ \$\{CHASE_M\.toFixed\(1\)\} - uT \* \$\{CHASE_HZ\.toFixed\(1\)\}\)/, 'the pulses run UP the road (toward the corner)');
   assert.match(view, /const chaseU = \{ value: CHASE \? 1 : 0 \}/);
   // THE POP-UP HEADLIGHTS: the model's light pods ARE separate pieces — hinged, turned by the view; the lights snap on; day: they stay down
-  assert.match(car, /if \(lamp === 'head'\) glassP\.add\(/); assert.match(car, /else if \(housing\.has\(pr\)\) podP\.add\(/); assert.match(car, /pods\.position\.set\(0, hinge\[0\], hinge\[1\]\);/);
+  assert.match(car, /pods\.position\.set\(0, E\.hinge\[0\], E\.hinge\[1\]\); add\(pods, geo\(\['pods'\], \[2\]\), paint\)/);
   assert.match(car, /export const POD_DOWN = -0\.36;/); assert.match(view, /car\.pods\.rotation\.x = \(1 - FN\[FXN\.pods\]\) \* POD_DOWN;/);
   assert.match(fx, /if \(run === 0\) \{ F\[24\] = 0; N\[FXN\.head\] = 0; F\[6\] = -1; \}\s*else if \(!night\) \{ F\[24\] = 0; N\[FXN\.head\] = 0; \}/, 'down on the start line, and all day');
   assert.match(fx, /const u = Math\.min\(1, t \/ 0\.26\)/, 'the flip: a quarter of a second'); assert.match(fx, /N\[FXN\.head\] = t < 0\.2 \? 0 : t < 0\.26 \? \(t - 0\.2\) \/ 0\.06 \* 1\.9 : 1 \+ 0\.9 \* Math\.exp\(-\(t - 0\.26\) \* 9\);/, 'the lights snap on — over-bright for a moment; all of it under a second');

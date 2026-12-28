@@ -108,7 +108,7 @@ export function createStage(root, o = {}) {
   // P4D — `?streak=hot|fire|nuclear` (the lab + the test page, never the cartridge's clocked run): HOT STREAK's LOOK held at a level (the count stays the run's)
   /** 7B — `?chaseon=1` (THE LAB only — the speed + the look's shots): a cop chase PINNED on (started off every bridge, THE GAP held over 300 —
    *  never BUSTED by it; ESCAPED at each bridge as ever). The run is no longer its log's (the replay line says so) */
-  const CHASE_ON = !CLOCKED && q.get('chaseon') === '1', CAR = !CLOCKED ? q.get('car') || '' : '', STARRY = !CLOCKED && q.get('sky') === 'starry';   // (U2 — `?car=old` today's old car, `?car=box` the placeholder · `?sky=starry` ONE STARRY NIGHT: the test page + the lab, never a run that counts)
+  const CHASE_ON = !CLOCKED && q.get('chaseon') === '1', CAR = LAB ? q.get('car') || '' : '', STARRY = !CLOCKED && q.get('sky') === 'starry';   // (U2 — the lab's `?car=box` the placeholder · `?sky=starry` ONE STARRY NIGHT: the test page + the lab, never a run that counts)
   const PIN_SK = !CLOCKED ? Math.max(0, ['', 'hot', 'fire', 'nuclear'].indexOf(q.get('streak') || '-')) : 0;
   // P4B — THE HUD IN THE 3D VIEW (hudgl.js — the hitch hunt's one help): drawn in the picture by default; `?hud=dom` = P4A's HTML HUD (the A/B) · `?hud=0` = none
   const HUD_DOM = q.get('hud') === 'dom', HUD_GL = !HUD0 && !HUD_DOM;
@@ -1203,7 +1203,7 @@ export function createStage(root, o = {}) {
     const sounds = Promise.all(mods).then(m => { [AE, SF, MU, MO, SS, ST] = m; if (OWN_MUSIC) AE.installAudio(); SF.fetchSounds(); return true; }, () => false);
     // (THE HOLD + THE CAP — B3: a ghost's page only — the lab's `?bot=` / a local test ghost — loads the bots before its first run; never a live page)
     if (botName) { try { await botMod(); } catch { /* no ghost: the page drives by thumb */ } }
-    try { car = CAR === 'box' ? boxCar() : await loadCar(CAR === 'old'); } catch { car = boxCar(); el.dataset.car = 'box'; }
+    try { car = CAR === 'box' ? boxCar() : await loadCar(); } catch { car = boxCar(); el.dataset.car = 'box'; }
     // THE ROADSIDE's models (the lamp, the sign's frame): plain stand-ins if they will not load — never a dead page
     try { props = await loadProps(); } catch { props = boxProps(); el.dataset.props = 'box'; }
     // P4C — TRAFFIC's models (JAYWALK's Kenney cars + its truck): boxes if they will not load — the cars are a RULE, they always show

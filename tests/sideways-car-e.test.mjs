@@ -1,8 +1,8 @@
-// SIDEWAYS U2 — THE NEW CAR (scripts/build-sideways-car.mjs → assets/sideways/models/car-e.glb · js/games/sideways/car.js#loadNew): the FILE's own
+// SIDEWAYS U2 — THE NEW CAR (scripts/build-sideways-car.mjs → assets/sideways/models/car-e.glb · js/games/sideways/car.js#loadCar): the FILE's own
 // numbers (its size over the rules' box, its weight, one picture with only paint or fixed colour) + the promises as source. Pure: no browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { CAR_BOX } from '../js/games/sideways/tuning.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -24,11 +24,11 @@ test('WHAT THE GAME ASKS OF A CAR: the hinge, the lamps, the tail, the two round
   for (const k of ['hinge', 'head', 'tail', 'pipes', 'rear', 'front', 'radius', 'half', 'uv']) assert.ok(E[k], k);
   assert.ok(E.pipes.every(p => Math.abs(Math.abs(p[0]) - 0.5) < 0.05)); assert.ok(E.head.every(p => p[2] < -2.5));
   const car = read('js/games/sideways/car.js');
-  for (const k of ['group', 'paint', 'lampMat', 'lamps', 'spin', 'meshes', 'radius', 'pods', 'podGlass', 'glassMat', 'rear', 'head', 'tail', 'half', 'pipes', 'cel']) assert.match(car.slice(car.indexOf('return { group, paint, lampMat, lamps, spin: { value: 0 }')), new RegExp(`\\b${k}\\b`), k);
+  for (const k of ['group', 'paint', 'lampMat', 'lamps', 'meshes', 'pods', 'podGlass', 'glassMat', 'rear', 'head', 'tail', 'half', 'pipes', 'cel']) assert.match(car.slice(car.indexOf('return { group, paint, lampMat, lamps, meshes: [body]')), new RegExp(`\\b${k}\\b`), k);
 });
-test('ONE CAR A PHONE: the new one, or the old one on ?car=old — never both; a car that fails = the box', () => {
-  assert.match(read('js/games/sideways/car.js'), /export const loadCar = old => \(old \? loadOld\(\) : loadNew\(\)\);/);
-  assert.match(read('js/games/sideways/stage.js'), /await loadCar\(CAR === 'old'\);/);
+test('ONE CAR (U3: the old one is gone, its file too); a car that fails = the box', () => {
+  assert.doesNotMatch(read('js/games/sideways/car.js'), /loadOld|uSpin|aHub|car\.glb/); assert.ok(!existsSync(new URL('../assets/sideways/models/car.glb', import.meta.url)));
+  assert.match(read('js/games/sideways/stage.js'), /car = CAR === 'box' \? boxCar\(\) : await loadCar\(\); \} catch \{ car = boxCar\(\);/);
 });
 test('ONE DRAW: the body + its outline are one mesh; the outline has no shadow of its own (the push is the shader\'s) and is pale pink by night; the rivals read the same picture in their own paint', () => {
   const car = read('js/games/sideways/car.js'), view = read('js/games/sideways/view.js');

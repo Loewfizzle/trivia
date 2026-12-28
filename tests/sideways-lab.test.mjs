@@ -70,7 +70,7 @@ test('ZERO SERVER WRITES: the lab opens no database, calls no /api, sends nothin
   assert.ok(lab0.indexOf('window.fetch = (u, o)') < lab0.indexOf('import(') , 'the door stands before any shared module is asked for');
   assert.match(lab0, /if \(q\.has\('debug'\)\) \{ try \{ q\.delete\('debug'\);/, 'the engine reports a cut only on a ?debug=1 link: the flag is dropped first');
   const fetches = FILES.flatMap(f => [...code(`${SW}${f}`).matchAll(/[^a-zA-Z.]fetch\(([^)]*)\)/g)].map(m => m[1]));
-  assert.deepEqual(fetches, ['`${CAR_URL}?v=${CAR_REV}`', '`${CAR_E_URL}?v=${CAR_E_REV}`', '`${url}?v=${PROP_REV}`', 'urlOf(s', 'urlOf(BY[id]'], 'FIVE fetches: the car\'s own file (the old one on ?car=old, the new one everywhere else — never both) · the roadside\'s two models · (P3B) the sounds\' own files · (THE DISTRICTS) the storm\'s two late sounds — the site\'s own, every one');
+  assert.deepEqual(fetches, ['`${CAR_E_URL}?v=${CAR_E_REV}`', '`${url}?v=${PROP_REV}`', 'urlOf(s', 'urlOf(BY[id]'], 'FOUR fetches: the car\'s own file · the roadside\'s two models · (P3B) the sounds\' own files · (THE DISTRICTS) the storm\'s two late sounds — the site\'s own, every one');
   // what it keeps: this browser's best score + (P3A) its best DISTANCE (YOUR BEST's gold line) — nothing else (the steering choice is gone)
   const labSrc = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), keys = [...labSrc.matchAll(/localStorage\.(?:get|set)Item\(([^,)]+)/g)].map(m => m[1].trim());
   assert.deepEqual([...new Set(keys)].sort(), ["'sw:lab:best'", 'BEST_KEY', 'WN_KEY'], '(THE CARDS PASS: WN_KEY = WHAT\'S NEW\'s memory — the cartridge\'s only: the lab never asks for it, its ?whatsnew=1 marks nothing)');
@@ -355,15 +355,7 @@ test('THE CALM CAMERA (P2B — ?cam=calm): half the sideways lead, eased in, no 
   assert.match(view, /else \{ const k = 1 - Math\.exp\(-dt \* \(5\.5 \+ 6 \* crk\)\); tgt\.x \+= \(want\.x - tgt\.x\) \* k; tgt\.z \+= \(want\.z - tgt\.z\) \* \(1 - Math\.exp\(-dt \* 14\)\); \}/, 'the camera\'s own follow is P2A\'s, in both (5.5 a second sideways, 14 up the screen — `crk` is 0 in a run: only THE CRASH quickens it)');
 });
 
-test('THE CAR: the owner\'s file as it came + its exact credit; the Paint material is the colour; the wheels spin by the speed; ?car=box', () => {
-  const at = new URL('../assets/sideways/models/car.glb', import.meta.url), buf = readFileSync(at);
-  assert.equal(statSync(at).size, 316224, 'the file the owner delivered, byte for byte');
-  assert.equal(buf.readUInt32LE(0), 0x46546c67, 'a GLB');
-  const json = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'));
-  assert.deepEqual(json.nodes.filter(n => n.children).map(n => n.name).sort(), ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'], 'the four wheel groups');
-  assert.equal(json.materials.filter(m => m.name === 'Paint').length, 1, 'ONE Paint material');
-  assert.ok(!json.images && !json.textures, 'no textures: nothing branded can ride in');
-  assert.ok(json.nodes.every(n => !n.name || /^(group\d+|Wheel_(FL|FR|RL|RR))$/.test(n.name)), 'anonymous node names — no make, no badge');
+test('THE CAR: the pop-up headlights\' exact credit; the paint is the colour; ?car=box in the lab', () => {
   const credits = read('assets/sideways/models/CREDITS.md');
   assert.ok(credits.includes('"80s Car" by Nick Ladd, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via Poly Pizza (https://poly.pizza/m/7tPSW5UYD20)'), 'the exact credit line');
   assert.match(credits, /Two changes were made to the file/, 'CC BY: the changes are said');
@@ -372,11 +364,9 @@ test('THE CAR: the owner\'s file as it came + its exact credit; the Paint materi
   const page = (read(`${SW}lab.js`) + read(`${SW}stage.js`));
   assert.ok(page.includes("ext('https://poly.pizza/m/7tPSW5UYD20', '“80s Car” by Nick Ladd'), ', licensed under ', ext('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'), ', via Poly Pizza"), 'the credit line in the panel');
   const car = code(`${SW}car.js`), view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`));
-  assert.match(car, /else if \(pr\.name === 'Paint'\) paintP\.add\(/); assert.match(car, /const paint = new THREE\.MeshLambertMaterial\(\{ color: 0xff2fa0 \}\);/, 'hot pink by default');
+  assert.match(car, /const paint = new THREE\.MeshLambertMaterial\(\{ color: 0xff2fa0 \}\);/, 'hot pink by default');
   assert.match(lab, /const paint = LAB && \/\^\[0-9a-f\]\{6\}\$\/i\.test\(q\.get\('paint'\) \|\| ''\) \? `#\$\{q\.get\('paint'\)\}` : '#ff2fa0';/);
-  assert.match(view, /const roll = dspd \* dt \/ car\.radius;\s*car\.spin\.value = \(car\.spin\.value - roll\) % TAU;/, 'the wheels roll by the distance driven');
-  assert.match(car, /const names = \['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'\];/);
-  assert.match(lab, /car = CAR === 'box' \? boxCar\(\) : await loadCar\(CAR === 'old'\);/); assert.match(lab, /catch \{ car = boxCar\(\); el\.dataset\.car = 'box'; \}/, 'a car that will not load = the box, never a dead page');
+  assert.match(lab, /car = CAR === 'box' \? boxCar\(\) : await loadCar\(\);/); assert.match(lab, /catch \{ car = boxCar\(\); el\.dataset\.car = 'box'; \}/, 'a car that will not load = the box, never a dead page');
   // night: the lamps + their glows + the underglow; day: none of it, a real shadow
   assert.match(view, /glow\.visible = night;/); assert.match(view, /car\.paint\.emissive\.copy\(paintC\)\.multiplyScalar\(night \? 0\.42 : 0\)/);
   assert.match(car, /const mesh = new THREE\.Mesh\(g, m\); mesh\.castShadow = true;/, 'by day the car throws a real shadow');

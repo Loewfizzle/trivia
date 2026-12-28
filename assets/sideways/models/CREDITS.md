@@ -1,11 +1,10 @@
 # SIDEWAYS — the car
 
-`car.glb` — "80s Car" by Nick Ladd, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via Poly Pizza (https://poly.pizza/m/7tPSW5UYD20)
+The pop-up headlights of `car-e.glb` are cut from "80s Car" by Nick Ladd, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via Poly Pizza (https://poly.pizza/m/7tPSW5UYD20)
 
-Originally published on Google Poly (Nov 30 2017). The geometry is the author's, unchanged. Two changes were made to the file before it
+Originally published on Google Poly (Nov 30 2017). The geometry is the author's, unchanged. Two changes were made to the file (`car.glb`, no longer in the game since SIDEWAYS U3; kept with the raw art) before it
 came here (so the game can spin the wheels and recolour the body): each wheel's four pieces are grouped under an empty at the wheel's
-centre (`Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR`), and the body's colour material is renamed `Paint`. In the game the car is
-scaled, its `Paint` material is recoloured, and its lamps glow by night (js/games/sideways/car.js).
+centre (`Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR`), and the body's colour material is renamed `Paint`.
 
 ## The street lamp + the chevron sign's frame (P2B)
 
@@ -17,7 +16,7 @@ byte (`Downloads\grok\sideways\models\`); the chevrons on the sign's face are dr
 
 `car-e.glb` · `cop.glb`: made with Meshy from pictures made with Grok, for this game. The textures were thrown away and painted again in
 code (`scripts/build-sideways-car.mjs`, `scripts/build-sideways-cop.mjs`). The new car's POP-UP HEADLIGHTS are cut from `car.glb` above:
-"80s Car" by Nick Ladd, CC BY 3.0 — recoloured, scaled, moved. `car.glb` itself now loads only on `/sideways-play?car=old`.
+"80s Car" by Nick Ladd, CC BY 3.0 — recoloured, scaled, moved.
 
 ## The cop car (U2)
 

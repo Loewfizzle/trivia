@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=')[1];
 const SRC = process.argv.slice(2).find(a => !a.startsWith('--')) || path.join(os.homedir(), 'Downloads', 'grok', 'sideways', 'for-claude', 'player-car-E-written-prompt.glb');
-const OLD = path.join(ROOT, 'assets/sideways/models/car.glb'), OUT = arg('out') || path.join(ROOT, 'assets/sideways/models/car-e.glb');
+const OLD = path.join(process.env.NS_ART_SRC || 'C:/Users/benja/Downloads/NEON/art-src', 'sideways/car.glb'), OUT = arg('out') || path.join(ROOT, 'assets/sideways/models/car-e.glb');
 /** the drawn size (m) + where today's car lies about its origin (its nose −3.10, its tail +2.40): the new one takes the same place */
 const LEN = 5.5, WIDE = 2.78, NOSE = -3.1026, D = 150, N = 1024;
 
