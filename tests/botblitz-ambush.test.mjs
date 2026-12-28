@@ -2,9 +2,10 @@
 // in between; with an avalanche behind the ship; a first fill after the 7th ship; never a second one; a RAMPAGE kept until THE BOSS. Whole runs of the real rules, stepped for real.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRun, step, steer, press, isOver, isFull, canPress, replay, hashOf, resultOf, raging } from '../js/games/botblitz/engine.js';
+import { readFileSync } from 'node:fs';
+import { createRun, step, steer, press, isOver, isFull, canPress, replay, hashOf, resultOf, raging, longOf } from '../js/games/botblitz/engine.js';
 import * as K from '../js/games/botblitz/tuning.js';
-import { ambushOf, wallAt } from '../js/games/botblitz/horde.js';
+import { ambushOf, wallAt, veiled, burning } from '../js/games/botblitz/horde.js';
 import { planAt, firstOf, sectorOf, STRESS_SEED } from '../js/games/botblitz/course.js';
 import { autopilot, createHuman, BEN } from '../js/games/botblitz/bot.js';
 import { packLog, sealOf } from '../js/games/botblitz/runlog.js';
@@ -35,12 +36,12 @@ test('NOTHING STANDS IN FRONT OF IT, whichever ship brings it: forty runs of the
 
 test('ITS NUMBER comes from the army he really has: 150 at 50 bots, 420 at 200, 1,055 at 800, never under 150', () => { assert.deepEqual([1, 50, 200, 800].map(ambushOf), [150, 150, 420, 1055]); for (let n = 1; n < 2000; n += 7) assert.ok(ambushOf(n + 7) >= ambushOf(n)); });
 
-test('PRESSED at once or in time he melts it + it frees a few bots; the five seconds start when it is in reach, until then his guns fire as they do; PRESSED LATE it takes less; NEVER: he keeps 40 to 50 % at any size, his armour, the run — and the RAMPAGE', () => {
+test('PRESSED at once or in time he melts it + it frees a few bots; the five seconds start when it is in reach, until then his guns fire as they do; PRESSED LATE it still falls before it touches him (P4I-2), he loses nobody; its last row bursts 1 to 2 units in front of his army; NEVER: he keeps 40 to 50 % at any size, his armour, the run — and the RAMPAGE', () => {
   const s = GOOD[0]; for (const count of [2, 50, 200, 800, 1999]) {
-    let ran = 0; const now = ride(s, { count, when: r => r.am === 2, stop: done, each: r => { if (r.rams && r.wl && r.wl.k < 2 && wallAt(r) === null) { ran++; assert.equal(r.rt, RG.ticks, 'its time waits'); assert.equal(raging(r), false); } } }), [m] = of(now.ev, 'melted'); assert.ok(m, `${count}: melted`); assert.ok(ran > 30); assert.ok(m.f > (count < 50 ? 500 : 1500) && m.n >= 2 && m.n <= Math.max(2, 0.06 * m.to), `${count}: ${m.n} freed`); assert.equal(of(now.ev, 'smite').length, 0);
+    let ran = 0; const now = ride(s, { count, when: r => r.am === 2, stop: done, each: r => { if (r.rams && r.wl && r.wl.k < 2 && wallAt(r) === null) { ran++; assert.equal(r.rt, RG.ticks, 'its time waits'); assert.equal(raging(r), false); } } }), [m] = of(now.ev, 'melted'); assert.ok(m, `${count}: melted`); assert.ok(ran > 30); { const gap = m.f - longOf({ ...now.run, count: m.from }); assert.ok(gap >= 1000 && gap <= 2000, `${count}: the last row ${gap} in front of his army`); } assert.ok(m.n >= 2 && m.n <= Math.max(2, 0.06 * m.to), `${count}: ${m.n} freed`); assert.equal(of(now.ev, 'smite').length, 0);
     const time = ride(s, { count, when: r => r.wl && r.wl.k === 1 && r.wl.y - r.y < 16000, stop: done }); assert.equal(of(time.ev, 'melted').length, 1, `${count}: in time`);
-    const late = ride(s, { count, when: r => r.wl && r.wl.k === 1 && r.wl.y - r.y < 1800, stop: done }), [l] = of(late.ev, 'smite'), never = ride(s, { count, stop: done }), [n] = of(never.ev, 'smite');
-    if (count > 2) { const kept = n.to / n.from; assert.ok(kept >= 0.4 && kept <= 0.51, `${count}: keeps ${kept}`); if (l) assert.ok(l.to > n.to, 'late is better than never'); } assert.ok(never.run.count >= 1); assert.equal(never.run.cracks, 0); assert.equal(never.run.st, K.ST_RUN ?? never.run.st); assert.ok(isFull(never.run), 'he keeps it'); assert.equal(isFull(late.run), false);
+    const late = ride(s, { count, when: r => r.wl && r.wl.k === 1 && r.wl.y - r.y < 1800, stop: done }), [l] = of(late.ev, 'melted'), never = ride(s, { count, stop: done }), [n] = of(never.ev, 'smite');
+    if (count > 2) { const kept = n.to / n.from; assert.ok(kept >= 0.4 && kept <= 0.51, `${count}: keeps ${kept}`); } assert.ok(l && l.to >= l.from, `${count}: pressed late it falls`); assert.equal(of(late.ev, 'smite').length, 0); assert.ok(never.run.count >= 1); assert.equal(never.run.cracks, 0); assert.equal(never.run.st, K.ST_RUN ?? never.run.st); assert.ok(isFull(never.run), 'he keeps it'); assert.equal(isFull(late.run), false);
   }
 });
 
@@ -74,4 +75,31 @@ test('A REFRESH, A LOCKED PHONE at any moment of it (held, the ship, the gun lan
 
 test('A RAMPAGE KEPT from the ambush on is still there as THE BOSS comes: nothing takes it, nothing forces it', () => {
   let kept = 0; for (const s of GOOD) { const { run } = ride(s, { stop: r => !!r.boss, max: 30000, each: r => { if (r.am > 1) assert.ok(isFull(r), `${s} at ${r.t}`); } }); if (run.boss) { kept++; assert.equal(run.rams, 0); assert.ok(isFull(run)); } } assert.ok(kept >= 2, `${kept} came to THE BOSS`);
+});
+
+test('THE FINISH (P4I-2): pressed at once it burns row by row, the front first, all the way to him, never faster than it comes; each tick some fall; the slow motion knows how long it still has', () => {
+  for (const count of [20, 200, 800]) { const L = []; ride(GOOD[0], { count, when: r => r.am === 2, stop: done, each: r => { const W = r.wl; if (W && W.k === 1 && W.hot) L.push([W.n, W.y - r.y, burning(r, 120)]); } });
+    assert.ok(L.length > 60, `${count}: ${L.length} ticks`); for (let i = 1; i < L.length; i++) { assert.ok(L[i][0] <= L[i - 1][0]); assert.ok(L[i][2] < L[i - 1][2]); } const half = L[L.length >> 1]; assert.ok(Math.abs(half[0] / L[0][0] - 0.5) < 0.06, `${count}: half of it at half the way`); assert.ok(L.at(-1)[0] <= 0.05 * L[0][0] + 1 && L.at(-1)[2] < 3); }
+});
+
+test('THE PAIR BEHIND IT (P4I-2), over 100 runs: two blue gates, each worth 40 to 60 % of the army he has as the wall is gone; unseen until then; it counts as no pick + nothing dangerous stands before it', () => {
+  let n = 0, walked = 0; for (let q = 0; q < 100; q++) { let P = -1, rg = -1, saw = 0; const { run, ev } = ride(`btw-${q}`, { hand: createHuman(BEN), when: q & 1 ? r => r.am === 2 : () => false, max: 14000, stop: r => r.am === 3 && P >= 0 && !r.rows.some(R => R.i === P && R.l), each: (r, L) => {
+      const W = r.wl; if (W && W.k < 2 && W.p >= 0) assert.equal(veiled(r), W.p); if (saw || !W || W.k < 2 || !W.g) return; saw = 1; assert.equal(veiled(r), -1); const R = r.rows.find(o => o.i === W.p); assert.ok(R, `btw-${q}: a pair`); P = R.i;   // (99 of 100: at the moment the wall is gone; else as it comes over the horizon)
+      rg = r.rg; n++;
+      for (const g of [R.l, R.r]) { assert.equal(g.op, K.ADD); if (r.count > 12) assert.ok(g.n >= 0.4 * r.count && g.n <= 0.6 * r.count, `btw-${q}: +${g.n} for ${r.count}`); } assert.notEqual(R.l.n, R.r.n, 'never the same'); for (const T of r.things) if (T.st < 9 && T.y > r.y && T.y <= R.y) assert.ok([K.UFO, K.BRUTE, K.POD, K.STRAY].includes(T.k), `btw-${q}: ${T.k} before it`); } });
+    if (P >= 0 && !isOver(run)) { const g = of(ev, 'gate').at(-1); if (g && run.rt === 0 && !(q & 1)) { walked++; assert.equal(run.rg, rg, 'no pick'); assert.ok(!g.miss); assert.ok(g.to > g.from); } } }
+  assert.ok(n >= 85 && walked > 30, `${n} walls, ${walked} pairs walked through`);
+});
+
+test('THE FIRST FILL (P4I-2): two of its seven pieces are there from the start, five right picks fill it, a wrong one in between takes nothing; later ones take seven in a row, a wrong one starts them anew; a refresh knows it', () => {
+  const pair = (run, ok) => { run.rows = [{ i: 60 + run.gate, y: run.y + 900, set: 1, l: { op: K.ADD, n: 9, gun: null }, r: { op: K.ADD, n: 5, gun: null } }]; const x = ok ? -900 : 900; steer(run, x); run.cx = run.x = x; for (let t = 0; t < 12; t++) step(run); }, fresh = () => { const run = createRun({ seed: STRESS_SEED, count: 60 }); run.next = 1e6; return run; };
+  assert.equal(createRun({ seed: 'a' }).rg, 2); assert.deepEqual([RG.need, RG.lit], [7, 2]); const run = fresh(), seen = []; for (const ok of [1, 0, 1, 1, 0, 0, 1, 1]) { pair(run, ok); seen.push(run.rg); } assert.deepEqual(seen, [3, 3, 4, 5, 5, 5, 6, 7]); assert.equal(run.am, 1, 'full: the next ship brings the gun');
+  const late = fresh(); late.am = 3; late.rg = 0; const L = []; for (const ok of [1, 1, 0, 1, 1, 1, 1, 1, 1, 1]) { pair(late, ok); L.push(late.rg); } assert.deepEqual(L, [1, 2, 0, 1, 2, 3, 4, 5, 6, 7]);
+  let met = 0, late2 = 0; const at = []; for (let q = 0; q < 100; q++) { const { run, ev } = ride(`btw-${q}`, { hand: createHuman(BEN), max: 7200, stop: done }), a = of(ev, 'ambush')[0]; if (isOver(run)) continue; late2++; if (a) { met++; at.push(a.t / 60); } } at.sort((a, b) => a - b); const mid = at[at.length >> 1]; assert.ok(met >= 0.9 * late2, `${met} of ${late2} have met it by 2:00`); assert.ok(mid >= 60 && mid <= 72, `the middle run at ${mid} s`);
+});
+
+test('THE WORDS + THE NUMBERS (P4I-2): AMBUSH! hits like BOSS!, stands a second at least, then RAMPAGE!; no SHOOT PINK! while the wall comes; no slow motion for who wants less motion; nothing stands on the count', () => {
+  const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'), st = read('js/games/botblitz/stage.js'), css = read('css/botblitz.css'), v = read('js/games/botblitz/view.js'), g = read('js/games/botblitz/gates.js');
+  assert.match(css, /\.bb-shout\.is-ambush \{[^}]*min\(55px, 14vw\)[^}]*#c4107e/); assert.match(css, /\.is-ambush\.is-on \{ animation: bb-hit/); assert.match(css, /\.bb-shout\.is-ambush\.is-on \{ animation: none; \}/); assert.match(st, /AMBUSH_T = 96, AMBUSH_LEAST = 60/); assert.match(st, /function label\(\) \{ if \(wallComes\(run\)\) return;/); assert.match(st, /!skip && !calm\) \{ const n = burning/);
+  assert.match(g, /r\.i === veil \? 0/); assert.match(v, /if \(labels\.near\(E2\[1\]\)\) netAt\(n\); else labels\.gain/); for (const w of ['f * 0.7, 5); netAt(n); }', 'f * 0.6, 5); netAt(e.n); }']) assert.ok(v.includes(w), w); assert.doesNotMatch(v, /labels\.moment\(e\.n\)/);
 });

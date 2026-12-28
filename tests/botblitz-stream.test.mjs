@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRun, step, steer, press, isOver, replay, hashOf, colsOf, raging, aimOf } from '../js/games/botblitz/engine.js';
 import * as K from '../js/games/botblitz/tuning.js';
-import { newGroup, rowsOf, leftOf, deepOf } from '../js/games/botblitz/stream.js';
-import { planAt, lineOf, speedOf, firstOf, sectorOf, BOSS_K, HORDE_K, STRESS_SEED, tempoOf } from '../js/games/botblitz/course.js';
+import { newGroup, rowsOf, leftOf, deepOf, perOf, wideOf, gapOf, tollAt } from '../js/games/botblitz/stream.js';
+import { planAt, placeOf, lineOf, speedOf, firstOf, sectorOf, BOSS_K, HORDE_K, STRESS_SEED, tempoOf, squadLimit, FAIR_TO } from '../js/games/botblitz/course.js';
 import { createHuman, createPress, BEN } from '../js/games/botblitz/bot.js';
 
 const { ADD, SUB, MUL, DIV, PISTOL, RIFLE, ROCK, BLOB, STEEL, LASER, SHIELD, MEGA, SM, RG, LIT, GATE_EVERY } = K, of = (ev, k) => ev.filter(e => e.k === k);
@@ -18,7 +18,7 @@ const gate = (op, n) => ({ op, n, gun: null }), go = (run, n) => { const all = [
 
 test('SHOTS GO THROUGH THEM: a lit pair shows the same numbers at every tick, with pink running in front of it or without — any army, any gun, from any place, + every kind of gate', () => {
   let shot = 0; for (const count of [1, 8, 50, 200, 500, 1999]) for (const gun of [PISTOL, RIFLE]) for (const x of [-2600, -400, 1700]) for (const [l, r] of [[gate(ADD, 5), gate(ADD, 40)], [gate(SUB, 60), gate(DIV, 2)], [gate(MUL, 2), gate(SUB, 9)]]) {
-    const o = { count, gun, rows: [{ y: 14000, l, r }] }, a = scene({ ...o, rows: [{ y: 14000, l: { ...l }, r: { ...r } }] }), b = scene({ ...o, rows: [{ y: 14000, l: { ...l }, r: { ...r } }], sg: [[4000, { x: x > 0 ? 2850 : -2850 }], [9000, {}]] });
+    const o = { count, gun, rows: [{ y: 14000, l, r }] }, a = scene({ ...o, rows: [{ y: 14000, l: { ...l }, r: { ...r } }] }), b = scene({ ...o, rows: [{ y: 14000, l: { ...l }, r: { ...r } }], sg: [[4000, { x: x > 0 ? 2850 : -2850 }], [9000, { n: 63, m: 90, x: x > 0 ? SM.mid : -SM.mid }]] });
     for (const run of [a, b]) { steer(run, x); run.cx = x; }
     for (let t = 0; t < 120 && a.rows.length && b.rows.length; t++) { step(a); step(b); a.count = b.count = count; if (a.rows.length && b.rows.length) assert.deepEqual([b.rows[0].l.n, b.rows[0].r.n, b.shots], [a.rows[0].l.n, a.rows[0].r.n, a.shots], `${count} bots at ${x}, tick ${t}`); }
     shot += b.sg.reduce((s, g) => s + g.m - g.hp, 0) + (2 - b.sg.length) * 60;
@@ -28,11 +28,13 @@ test('SHOTS GO THROUGH THEM: a lit pair shows the same numbers at every tick, wi
   for (const k of [BLOB, ROCK]) { const T = { k, n: 4000, y: 14000, w: 1500, d: 700 }, a = scene({ count: 120, things: [T] }), b = scene({ count: 120, things: [T], sg: [[9000, { x: 0, m: 900 }]] }); go(a, 36); go(b, 36); assert.equal(b.count, a.count); assert.equal(b.things[0].hp, a.things[0].hp, `kind ${k}`); assert.ok(b.sg[0].hp < 900); }
 });
 
-test('WHAT ONE COSTS WHO IGNORES IT: 5 % of his REAL army at most, one bot at least, whatever the size of the group; never the leader; less when some of it was shot; nobody beside it, nobody under a SHIELD', () => {
+test('WHAT ONE COSTS WHO IGNORES IT: 5 % of his REAL army at most, one bot at least, whatever the size of the group; an army of 36 or 63 robots 5, 10 or 15 % by its place (P4I-2); never the leader; less when some of it was shot; nobody beside it, nobody under a SHIELD', () => {
   const cost = (count, o = {}, s = {}, at = 0) => { const run = scene({ count, cold: true, sg: [[6000, o]], ...s }); steer(run, at); run.cx = at; run.cr = 1; const ev = go(run, 200); assert.equal(of(ev, 'out').length, 0, 'never the run'); assert.equal(run.cr, 1); return count - run.count; };
   assert.equal(cost(1), 0, 'the leader alone'); for (const n of [3, 8, 25]) { assert.equal(cost(8, { n }), 1, `8 bots, ${n} robots`); const c = cost(50, { n }); assert.ok(c >= 1 && c <= 3, `50 bots, ${n} robots: ${c}`); const d = cost(500, { n }); assert.ok(d >= 1 && d <= 25, `500: ${d}`); } assert.ok(cost(500, { n: 25 }) >= 10);
   const half = scene({ count: 500, cold: true, sg: [[6000, { n: 25, m: 100 }]] }); half.sg[0].hp = 40; go(half, 200); assert.ok(500 - half.count < cost(500, { n: 25 }), 'what is left of it'); assert.equal(cost(20, { x: 2850 }, {}, -3300), 0, 'it runs past'); assert.equal(cost(200, {}, { special: SHIELD }), 0);
-  assert.equal(SM.pct, 5);
+  // (P4I-2: at 1, 8, 50 and 500 bots — he covers the whole width at 500, a part of it below)
+  assert.deepEqual([0, 21, 22, 65, 66, 200].map(tollAt), [5, 5, 10, 10, 15, 15]); for (const n of [36, 63]) { for (const pc of [5, 10, 15]) { assert.equal(cost(1, { n, pc }), 0); assert.equal(cost(8, { n, pc }), 1, `8 bots, ${pc} %`); const c = cost(50, { n, pc }), d = cost(500, { n, pc }); assert.ok(c >= 1 && c <= Math.ceil(0.5 * pc), `50 bots, ${pc} %: ${c}`); assert.ok(d <= 5 * pc && d >= 1.5 * pc, `500 bots, ${pc} %: ${d}`); } assert.ok(cost(500, { n, pc: 15 }) > cost(500, { n, pc: 5 })); }
+  assert.equal(cost(500, { n: 63, pc: 15, x: SM.mid }, {}, -3300), 0, 'the other half of the road is free');
 });
 
 test('A WHOLE GROUP SHOT DOWN frees 2 to 5 blue bots, once; one that touched him frees none; one of a RAMPAGE frees none', () => {
@@ -40,12 +42,12 @@ test('A WHOLE GROUP SHOT DOWN frees 2 to 5 blue bots, once; one that touched him
   assert.deepEqual(down({ free: 3 }), [3, 3]); assert.deepEqual(down({ free: 3 }, r => { r.sg[0].got = 1; }), [0, 0]); assert.deepEqual(down({ free: 0, k: 1 }, r => { r.sg[0].t = 99; }), [0, 0]); assert.deepEqual([SM.least, SM.most, SM.free], [2, 5, 2]);
 });
 
-test('WHERE IT COMES, over sixty courses: from the fifth pair on (0:12); 3 to 5 robots at first, 8 to 25 later; another side than the one before; never beside a missile, steel, a laser, never in an avalanche, THE HORDE, THE WALL, THE BOSS, MEGA BOT\'s stretch; it starts behind the line before + meets him before the next one: never through a gate', () => {
-  let n = 0, first = 1e9, big = 0; const sides = [0, 0, 0];
+test('WHERE IT COMES, over sixty courses: from the fifth pair on (0:12); 3 to 5 robots at first; P4I-2: from 0:30 on 33 to 36, from 1:00 on 60 to 63, nine a row, filling ONE half of the road, never both at once; another side than the one before; never beside a missile, steel, a laser, never in an avalanche, THE HORDE, THE WALL, THE BOSS, MEGA BOT\'s stretch; it starts behind the line before + meets him before the next one: never through a gate', () => {
+  let n = 0, first = 1e9, big = 0; const sides = [0, 0]; assert.deepEqual([5, 25, 36, 63].map(q => [perOf(q), wideOf(q), gapOf(q)]), [[3, 850, 780], [5, 1300, 780], [9, 1950, 630], [9, 1950, 630]]); assert.ok(deepOf(newGroup(1, 0, { x: 0, at: 0, n: 63, m: 9 })) <= 3800); assert.ok(SM.mid - SM.broad >= 300 && SM.mid + SM.broad <= K.LANE_HALF);
   for (let s = 0; s < 60; s++) { let was = null; for (let i = 0; i < 160; i++) { const b = planAt(`q${s}`, i); if (!b.stream) continue; assert.ok(!'AcCHOQq*T_'.includes(b.plan), `${i}: ${b.plan}`); assert.ok(sectorOf(i) !== BOSS_K && !(sectorOf(i) === HORDE_K && 'Cc'.includes(b.plan))); assert.ok(!'Uuylz'.includes(b.danger), `${i}: beside ${b.danger}`); assert.ok(b.things.every(T => ![STEEL, LASER].includes(T.k)) || !b.l, `${i}`); first = Math.min(first, i);
-    for (const g of b.stream) { n++; big = Math.max(big, g.n); assert.ok(i < 11 ? g.n >= 3 && g.n <= 5 : g.n >= 8 && g.n <= 25, `${i}: ${g.n}`); assert.ok([-1, 0, 1].includes(g.x / SM.side)); assert.notEqual(g.x, was, 'another side'); was = g.x; sides[g.x / SM.side + 1]++; assert.ok(g.free >= SM.least && g.free <= SM.most);
+    for (const g of b.stream) { n++; big = Math.max(big, g.n); const p = placeOf(i), army = p >= SM.half[0]; assert.ok(!army ? g.n >= 3 && g.n <= 5 : p < SM.half[1] ? g.n >= 33 && g.n <= 36 : g.n >= 60 && g.n <= 63, `${i}: ${g.n}`); assert.equal(g.pc, tollAt(p)); assert.ok(army ? Math.abs(g.x) === SM.mid : [-1, 0, 1].includes(g.x / SM.side)); assert.notEqual(Math.sign(g.x), was, 'another side'); was = Math.sign(g.x); if (army) sides[g.x > 0 ? 1 : 0]++; assert.ok(g.free >= SM.least && g.free <= SM.most);
       const G = newGroup(1, -g.back, g), v = speedOf(i), front = -g.back, back = front + deepOf(G); assert.ok(back <= 0 && front > -GATE_EVERY, `${i}: ${front} … ${back}`); const t = (front + GATE_EVERY) / 1; assert.ok(t > 0); const meet = (g.at * v) / (v + SM.v); assert.ok(meet > 0); } } }
-  assert.equal(first, SM.from); assert.ok(n > 3000 && big >= 20, `${n}, ${big}`); assert.ok(Math.min(...sides) > 0.25 * n, `${sides}`);
+  assert.equal(first, SM.from); assert.ok(n > 3000 && big === 63, `${n}, ${big}`); assert.ok(Math.min(...sides) > 0.4 * (sides[0] + sides[1]), `${sides}`);
 });
 
 test('in whole runs no robot of it is ever on a pair\'s line; none during a ship, an avalanche, THE BOSS; a RAMPAGE brings many more, not while THE BOSS is there; the replay is the run', () => {
@@ -68,6 +70,13 @@ test('THE GOAL (the owner): between 0:30 and THE BOSS there is something to shoo
   assert.ok(on / all > 0.55 && on / all < 0.66, `${on / all}`); assert.ok(worst <= 5 * K.TICK_HZ, `${worst / 60} s without`); assert.ok(pressed > 40 && good / pressed > 0.7, `${good} of ${pressed}`);
 });
 
-test('THE PICTURE: no number on a group under 30, no glow, never violet; 64 stains at most in one draw, gone in 3 s; SHOOT PINK! at the first one', () => {
+test('THE PICTURE: no number on a group, no glow, never violet; 64 stains at most in one draw, gone in 3 s; SHOOT PINK! at the first one', () => {
   const s = readFileSync(new URL('../js/games/botblitz/streamview.js', import.meta.url), 'utf8'), t = readFileSync(new URL('../js/games/botblitz/teach.js', import.meta.url), 'utf8'); assert.match(s, /\b64\b/); assert.doesNotMatch(s, /AdditiveBlending[^\n]*stain/i); assert.match(t, /SHOOT PINK!/); assert.match(t, /run\.sg|\.sg\b/);
+});
+
+test('THE SQUADS ARE FAIR (P4I-2): over whole runs no magenta squad comes alive with more than twice the army he really has (never under 8) until about 3:25; from there on the limit climbs evenly to the course\'s own size; what gives a bigger army a bigger squad is the course', () => {
+  assert.equal(squadLimit(10, 50, 700), 100); assert.equal(squadLimit(10, 1, 700), 8); assert.equal(squadLimit(10, 500, 700), 700); assert.equal(squadLimit(200, 50, 700), 700); let was = 100; for (let i = FAIR_TO[0][0]; placeOf(i) <= FAIR_TO[1][0]; i++) { const v = squadLimit(i, 50, 700); assert.ok(v >= was && v - was <= 60, `${i}: ${v}`); was = v; } assert.equal(was, 700);
+  let seen = 0, cut = 0, late = 0; for (let q = 0; q < 24; q++) { const run = createRun({ seed: `hunt-${q}` }), hand = createHuman(q & 1 ? {} : BEN), thumb = createPress('crowd'), met = new Set();
+    while (!isOver(run) && run.t < 16000) { steer(run, hand(run)); if (thumb(run)) press(run); const army = run.count; step(run); for (const T of run.things) if (T.k === K.ROGUES && !T.g && T.st < 9 && T.y - run.y < K.RO.at - 400 && !met.has(T.id)) { met.add(T.id); const i = Math.floor(T.id / 16), size = planAt(run.seed, i).things.find(o => o.k === K.ROGUES); if (placeOf(i) < FAIR_TO[0][0]) { seen++; if (size && size.n > T.m) cut++; assert.ok(T.m <= Math.max(8, 2 * Math.max(army, run.count) + 40), `hunt-${q}, beat ${i}: ${T.m} against ${army}`); } else if (T.m > 2 * army) late++; } } }
+  assert.ok(seen > 100 && cut > 10 && late > 5, `${seen} squads, ${cut} made smaller, ${late} bigger ones late`);
 });

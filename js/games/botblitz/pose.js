@@ -16,4 +16,7 @@ export function poseOf(t, ride, o = {}) {
 /** THE ARMY SAVES YOU (P4B), on the page's own clock (s): the bots are piled up at LEAP_S, the blow lands at BLOW_S, everything runs at its own speed again at SLOW_S */
 export const LEAP_S = 0.2, BLOW_S = 0.26, SLOW_S = 0.55;
 /** how fast the world runs `t` s into it — ONE number for the picture AND the rules, so nothing runs ahead and nothing has to catch up: it stands nearly still while they leap, then it picks up again */
+/** THE AMBUSH's FINISH (P4I-2), on the same clock: the wall's last rows burst in slow motion for FINISH_S, then the speed comes back until FINISHED_S */
+export const FINISH_S = 0.4, FINISHED_S = 0.6, FINISH = 0.3;
+export const finishAt = t => (t < FINISH_S ? FINISH : t < FINISHED_S ? FINISH + (1 - FINISH) * soft((t - FINISH_S) / (FINISHED_S - FINISH_S)) : 1);
 export const slowAt = t => (t >= SLOW_S ? 1 : t < BLOW_S ? 0.08 : 0.2 + 0.8 * soft((t - BLOW_S) / (SLOW_S - BLOW_S)) ** 2);

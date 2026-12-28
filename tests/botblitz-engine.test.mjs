@@ -234,7 +234,7 @@ test('THE LASER GATES IN THE COURSE: none in the first 50 seconds, then beside a
     assert.deepEqual([gapShare(17), gapShare(100)], [100, 70]);
   }
   assert.ok(all / 40 > 0.5 && all / 40 < 4, `${all / 40} a course: rare since P3E, the sectors belong to the hunt + the avalanche`);
-  const at = new Map(); for (const seed of ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10', 'q11', 'q12']) go(createRun({ seed, count: 5000 }), 9000, r => { r.count = 5000; r.cr = 0; for (const T of r.things) if (T.k === LASER && !T.st) { const key = seed + T.id, v = at.get(key) || [r.t, 0]; v[1] = r.t; at.set(key, v); } });
+  const at = new Map(); for (const seed of ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10', 'q11', 'q12']) go(createRun({ seed, count: 5000 }), 9000, r => { r.count = 5000; r.cr = 0; if (r.am < 2) r.am = 3; for (const T of r.things) if (T.k === LASER && !T.st) { const key = seed + T.id, v = at.get(key) || [r.t, 0]; v[1] = r.t; at.set(key, v); } });
   assert.ok(at.size > 3); for (const [a, b] of [...at.values()].filter(v => v[1] < 8990)) assert.ok(b - a >= 3 * TICK_HZ, `${b - a} ticks in sight`);
   // what it costs: 40 % of what stands outside at first, more by the distance alone (THE LATE RAMP), never over 70
   assert.deepEqual([10, 50, 70, 100, 140].map(K.cutAt), [40, 45, 52, 60, 70]);

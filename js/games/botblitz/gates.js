@@ -151,14 +151,14 @@ export function createGates(S) {
     passed(l, r, y, side, time, i = 0) { gone.push({ i, l: { op: l.op, n: l.n }, r: { op: r.op, n: r.n }, y, side, at: time }); if (gone.length > 2) gone.shift(); },
     flip(i, side, time) { flips.push({ i, side, at: time }); if (flips.length > 6) flips.shift(); const v = seen.get(i * 2 + side); if (v) v.at = -9; },
     /** ONE FRAME: the run's rows, y = the army's distance (units), time = the view's clock (s), `reach` = how far a pair is seen, `lit` = how near the nearest pair lights up,
-     *  `face` = the side the centre is on (−1 / 1) */
-    frame(rows, y, time, reach = 46, lit = 14.4, face = 1) {
+     *  `face` = the side the centre is on (−1 / 1) · `veil` = the beat of a pair that is not shown yet (P4I-2: the two behind THE AMBUSH's wall) */
+    frame(rows, y, time, reach = 46, lit = 14.4, face = 1, veil = -1) {
       clock = time; let near = null; for (const r of rows) if (r.l) { near = r; break; }
       for (const op of OPS) K[op].n = 0;
       pane.userData.n = 0; numsN = 0;
       // (the farthest first: glass + numerals are laid over what stands behind them)
       for (let i = rows.length - 1; i >= 0; i--) {
-        const r = rows[i], f = r.y / 1000 - y, come = fell ? 0 : Math.min(1, (reach - f) / 5);   // (a far pair comes up over the crest: two at most are read at once)
+        const r = rows[i], f = r.y / 1000 - y, come = fell || r.i === veil ? 0 : Math.min(1, (reach - f) / 5);   // (a far pair comes up over the crest: two at most are read at once)
         if (!r.l || come <= 0) continue;
         const on = r === near ? Math.max(0, Math.min(1, (lit - f) / 1.2)) : 0;
         for (let s = 0; s < 2; s++) {

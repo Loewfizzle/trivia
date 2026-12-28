@@ -113,7 +113,7 @@ export function wants(run, rule = 1, who = '', blind = null) {
     // THE STREAM (P4I): faced while it comes (the shots go on through it), out of its way as what is left arrives
     if (!mega) for (const g of run.sg) {
       const y = frontOf(g), f = y === null ? 1e9 : y - run.y; if (f > 19000 || f < -1500 || (blind && blind({ k: ROGUES, id: `s${g.id}` }))) continue; const on = shared(a, b, g.x - g.w, g.x + g.w), hits = fire * Math.max(0, Math.min(f / (SPEED + SM.v) / 60, 2)) * on / wide, part = Math.max(0, g.hp - hits) / g.m;
-      if (f > 1500) s += (part > 0 ? 0.35 : 0.7) * on / (2 * g.w); if (!shield && on > SM.graze) s -= Math.max(SM.pct / 100, 1 / Math.max(3, n)) * 9 * part * on / (2 * g.w) * (f < 7000 ? 1.5 : 0.8);
+      if (f > 1500) s += (part > 0 ? 0.35 : 0.7) * on / (2 * g.w); if (!shield && on > SM.graze) s -= Math.max(g.pc / 100, 1 / Math.max(3, n)) * 9 * part * on / (2 * g.w) * (f < 7000 ? 1.5 : 0.8);
     }
     if (s > top) { top = s; best = x; }
   }

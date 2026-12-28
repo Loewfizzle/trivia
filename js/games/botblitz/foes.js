@@ -11,6 +11,7 @@ import { createPods, sizeOf as podSize, GLASS, SIDE } from './pods.js';
 import { createUfo, createBrutes, DUST } from './hunters.js';
 import { createHordeView, BODIES } from './hordeview.js';
 import { createStreamView } from './streamview.js';
+import { veiled } from './horde.js';
 import { FOE, BLUE } from './look.js';
 import { FP, BLOB, UFO, BRUTE, ROGUES, ROCK, ROCK_W, ROCK_V, STEEL, POD, STRAY, LASER, UF, BLOB_D, WALL, MEGA } from './tuning.js';
 
@@ -148,7 +149,7 @@ export function createFoes(S, fx, labels, target) {
     army.y = y;
     tick++; jn = rn = wn = sn = bn = 0; let sN = 0;
     pods.begin(); ship.begin(); men.begin(); const lit = !!run.aims || run.rows.some(r => r.l && r.y > run.y);   // (`aims`: the lab's ?show=target, a road without pairs)
-    gn = un = 0; for (const r of run.rows) { const f = r.y / FP - y; if (!r.l || f < 0 || f > 46 || gn > 7) continue; place(0, GATE_H, f, at); gs[gn * 2] = at[1]; place(0, 0, f, at); gs[gn * 2 + 1] = at[1]; gn++; }   // (the gates' signs on the screen)
+    gn = un = 0; const veil = veiled(run); for (const r of run.rows) { const f = r.y / FP - y; if (!r.l || r.i === veil || f < 0 || f > 46 || gn > 7) continue; place(0, GATE_H, f, at); gs[gn * 2] = at[1]; place(0, 0, f, at); gs[gn * 2 + 1] = at[1]; gn++; }   // (the gates' signs on the screen)
     // (MEGA BOT breaks a dozen things a second: only the three nearest say their numbers, the rest are just hit)
     near.length = 0; if (isMega(run)) for (const T of run.things) if (T.st < 9 && T.hp > 0 && T.y > run.y && (T.k === BLOB || T.k === ROGUES || T.k === BRUTE || T.k === ROCK)) { near.push(T.y); near.sort((p, q) => p - q); if (near.length > 3) near.length = 3; }
     // (P3E: round a brute only the two nearest crowds say theirs — six numbers of one size told nothing)
@@ -171,6 +172,7 @@ export function createFoes(S, fx, labels, target) {
         const k0 = (T.w > 3000 ? 0.92 : 0.8) * Math.min(1.1, 0.55 + 6 / v.spots.length) * 1.02;
         for (let i = 0; i < live && jn < JELLY; i++, jn++) { const s = v.spots[i], o = jn * 4; J.a.aP.array.set([v.x + s[0], 0, f + s[1], i * 2.1], o); J.a.aS.array.set([k0 * s[2] * come, white * 0.4, 0, 0], o); }
       } else if (T.k === ROGUES) {
+        if (v.m !== T.m) { v.m = T.m; v.spots = null; v.hp = hp; v.hit = 0; }   // (P4I-2: the rules made it fit his army, far away: a smaller squad, not a hit one)
         // (PINK SHRINKS, P4F: at most ROG of them are drawn, so above that a drawn one stands for several — as many as its health at first sight says. The FRONT row falls first, bursts, the rest closes up to where the rules have the
         //  group's front; the group is as wide as the rules have it, a body is as big as it was)
         if (!v.spots) { const m = Math.max(hp, T.m || 0), n = Math.min(ROG, m), L = []; for (let i = 0; i < n; i++) L.push([RS[i * 2], RS[i * 2 + 1]]); v.spots = L.sort((p, q) => q[1] - p[1]); v.n0 = Math.max(1, m); v.big = m > n ? halfWidth(m) / halfWidth(n) : 1 + 0.3 * (1 - Math.sqrt(m / ROG)); v.reach = halfWidth(m) / FP; v.alive = Math.ceil(n * Math.min(1, hp / v.n0)); v.r = 1; v.up = 0; }

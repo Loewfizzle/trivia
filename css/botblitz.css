@@ -65,13 +65,17 @@ body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies o
 .bb-shout.is-boss.is-on { animation: bb-hit 0.34s linear; }
 @keyframes bb-hit { 0% { opacity: 0; transform: scale(1.6); } 38% { opacity: 1; transform: scale(0.9); } 62% { transform: scale(1.07); } 82% { transform: scale(0.985); } 100% { opacity: 1; transform: scale(1); } }
 /* SHOOT THROUGH! (P3G; P4B: one line up in the sky, just under the score, the road stays free) · BOTS SAVED YOU! (P4B): the same place; with THE BOSS there under him, clear of his numbers */
-.bb-shout.is-rage, .bb-shout.is-boss, .bb-shout.is-thru, .bb-shout.is-saved, .bb-shout.is-chance, .bb-shout.is-horde { opacity: 0.0019; transform: none; }   /* (painted while nobody sees it: no frame is lost as it comes) */
+.bb-shout.is-ambush, .bb-shout.is-rage, .bb-shout.is-boss, .bb-shout.is-thru, .bb-shout.is-saved, .bb-shout.is-chance, .bb-shout.is-horde { opacity: 0.0019; transform: none; }   /* (painted while nobody sees it: no frame is lost as it comes) */
 /* (P4D: BOSS! + HE'S GETTING AWAY! come in larger than they stand: letters that size cost a frame the first time. Their entrance is gone through once while the game loads, unseen) */
 .bb-shout.is-dry { animation: bb-dry 0.34s linear; }
 @keyframes bb-dry { 0% { transform: scale(1.6); } 38% { transform: scale(0.9); } 62% { transform: scale(1.07); } 100% { transform: scale(1); } }
-.bb-shout.is-rage.is-on, .bb-shout.is-boss.is-on, .bb-shout.is-thru.is-on, .bb-shout.is-saved.is-on, .bb-shout.is-chance.is-on, .bb-shout.is-horde.is-on { opacity: 1; }
+.bb-shout.is-rage.is-on, .bb-shout.is-boss.is-on, .bb-shout.is-thru.is-on, .bb-shout.is-saved.is-on, .bb-shout.is-chance.is-on, .bb-shout.is-horde.is-on, .bb-shout.is-ambush.is-on { opacity: 1; }
 /* THE HORDE (P4G): pink, big, in the sky; it is gone before the two numbers stand */
 .bb-shout.is-horde { transition: opacity 0.1s linear; font-size: min(58px, 13.6vw); letter-spacing: 0; color: #ff7ecb; text-shadow: 3px 0 0 #44052f, -3px 0 0 #44052f, 0 3px 0 #44052f, 0 -3px 0 #44052f, 2.2px 2.2px 0 #44052f, -2.2px 2.2px 0 #44052f, 2.2px -2.2px 0 #44052f, -2.2px -2.2px 0 #44052f, 0 6px 0 #22021a; }
+/* AMBUSH! (P4I-2): white with a magenta edge, it hits like BOSS! as the wall stands on the horizon */
+.bb-shout.is-ambush { transition: opacity 0.1s linear; font-size: min(55px, 14vw); letter-spacing: 0; color: #fff; text-shadow: 3px 0 0 #c4107e, -3px 0 0 #c4107e, 0 3px 0 #c4107e, 0 -3px 0 #c4107e, 2.2px 2.2px 0 #c4107e, -2.2px 2.2px 0 #c4107e, 2.2px -2.2px 0 #c4107e, -2.2px -2.2px 0 #c4107e, 0 6px 0 #44052f; }
+.bb-shout.is-ambush.is-on { animation: bb-hit 0.34s linear; }
+@media (max-height: 720px) { .bb-shout.is-ambush { margin-top: -10px; } }   /* (a low screen: clear of the wall's number) */
 .bb-shout.is-thru, .bb-shout.is-saved { transition: opacity 0.1s linear; top: calc(env(safe-area-inset-top, 0px) + 62px); font-size: min(34px, 7.6vw); letter-spacing: 0.01em; }
 /* (THE LABELS, P4F: the colour of what they name; gray steel's is white with the spikes' red edge) */
 .bb-shout.is-tip { font-size: min(38px, 9.2vw); }
@@ -119,7 +123,7 @@ body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies o
 .bb-sum.is-on { opacity: 1; transform: none; transition: opacity 0.08s linear, transform 0.2s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .bb-left.is-on .bb-left-in { opacity: 1; transform: none; transition: opacity 0.1s linear 0.16s, transform 0.22s cubic-bezier(0.2, 1.6, 0.4, 1) 0.16s; }
 @media (prefers-reduced-motion: reduce) { .bb-sum { transform: none; } .bb-left-in { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .bb-shout, .bb-shout.is-on { transform: none; } .bb-shout.is-rage.is-on, .bb-shout.is-boss.is-on, .bb-shout.is-chance.is-on { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bb-shout, .bb-shout.is-on { transform: none; } .bb-shout.is-rage.is-on, .bb-shout.is-boss.is-on, .bb-shout.is-chance.is-on, .bb-shout.is-ambush.is-on { animation: none; } }
 
 /* THE RAMPAGE BUTTON (P4F; P4G: THE GOLD GUN — rage.js): 88 px, on the side away from the thumb (.is-r = right), there only while a RAMPAGE is full + waits. A dark plate with a gold rim (P4H), the gold minigun breaking out of it; every part a picture painted ahead of time. Only transform + opacity move */
 .bb-rage { position: absolute; z-index: 4; left: calc(env(safe-area-inset-left, 0px) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 90px); width: 88px; height: 88px; padding: 0; border: 0; background: none; color: #1c0d00; pointer-events: none; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; outline: none; }

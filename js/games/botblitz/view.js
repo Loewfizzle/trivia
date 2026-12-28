@@ -28,11 +28,11 @@ import { halfWidth, halfLength, leftAt, rightAt, colAt, isLive } from './army.js
 import { gunOf, nextRow, raging, isMega, isLit, scoreOf, aimOf, shut, wallShot, atShutters, HIM, MANY, PINK, SOLID, hordeAim } from './engine.js';
 import { FP, MUL, GUN, isGood, RK, LIT, MINI_TICKS, SPECIALS, SHIELD, ARC, MEGA, MG, UFO, BRUTE, ROGUES, ROCK, STEEL, POD, DOCK, AIM_HELP, BEAM, BLOB, WAVES, RG, MINIGUN, WIDE, HORDE, LANE_HALF, HD, STREAM, AMBUSH } from './tuning.js';
 import { streamAim } from './stream.js';
-import { wallAt } from './horde.js';
+import { wallAt, veiled } from './horde.js';
 
 /** the tiers: the 3D scene's pixels a page pixel (never above the screen's own) + the bloom */
 export const TIERS = Object.freeze([{ dpr: 1.2, bloom: false }, { dpr: 1.5, bloom: true }, { dpr: 2, bloom: true }]);
-const WHITE = [1, 1, 1], RED1 = [1, 0.06, 0.1], OFF_C = [0.36, 0.42, 0.54], DUST = [0.86, 0.74, 0.6], SMOKE = [0.7, 0.76, 0.87], FIRE_C = [1, 0.6, 0.18], BLAST = [1, 0.42, 0.1], SPARK = [0.45, 0.68, 1], EMBER = [1, 0.74, 0.38], PLATE = [0.8, 0.84, 0.92], GOLD = [1, 0.8, 0.2], INK_GOLD = [0.14, 0.06, 0], SEAM = [1, 0.16, 0.22], FLASH_GAP = 0.36, SPIN_S = 0.45, OPEN_S = 0.95;
+const WHITE = [1, 1, 1], RED1 = [1, 0.06, 0.1], EDGE_C = [1, 0.16, 0.66], EDGE_S = 0.6, OFF_C = [0.36, 0.42, 0.54], DUST = [0.86, 0.74, 0.6], SMOKE = [0.7, 0.76, 0.87], FIRE_C = [1, 0.6, 0.18], BLAST = [1, 0.42, 0.1], SPARK = [0.45, 0.68, 1], EMBER = [1, 0.74, 0.38], PLATE = [0.8, 0.84, 0.92], GOLD = [1, 0.8, 0.2], INK_GOLD = [0.14, 0.06, 0], SEAM = [1, 0.16, 0.22], FLASH_GAP = 0.36, SPIN_S = 0.45, OPEN_S = 0.95;
 
 export function createView({ canvas, src, reduced = false, strikes = 0, onTick = null, onLost = null, onMended = null }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
@@ -77,7 +77,7 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
     const hl = !dr && !wl && !rage && !!hordeQ && Math.abs(far - hordeQ.f / FP) < 0.4, hx = hl ? (hordeQ.right ? 1 : -1) * (HD.gap / FP + 0.25 + rand() * (LANE_HALF - HD.gap - 500) / FP) : 0;
     const bend = dr || wl || hl || (rage && rageAt), to = hl ? hx : wl ? wx : dr ? A3[0] + (run.cx > dr.x ? 0.95 : -0.95) + (rand() - 0.5) * 0.7 : rage && rageAt ? R3[0] : 0, m = rage && rageAt ? 0 : metalAt(x, far);   // (RAMPAGE: every gun on the one target, wherever on the road it is)
     if (!him || !lead) { fx.shot(x, f, lead && f < 2.4 && Math.abs(x - lastX) < 0.8 ? k * 0.5 : k, far, g, s, m, 0, bend ? to - x + (dr || wl || hl ? 0 : 0.35 * Math.sin(f * 9)) : 0, rage); return; } const h = HAND[g]; lead.kick(); fx.shot(x + h[0], f + h[2], k, far, g, 1.3, m, h[1], bend ? to - x - h[0] : 0, rage); }, onLost: (x, f, y = 0.4) => { if (lostN++ < 14) fx.sparks(2, x, y, f, 2.4, TEAM, { life: 0.45 }); if (onLost) onLost(); } });
-  let wallOn, hordeQ = null, rageAt = null, goldPop = 0, avT = 0, avK = 0, avLow = false, stormN = 0, clangT = 0, rackK = 0; const R3 = [0, 0, 0], avC = [0, 0, 0], avD = [0, 0, 0];   // (P3E: RAMPAGE's target · the newest gold piece's flash · the dust over the horizon · the missiles of this wave · the door's sparks · the launchers)
+  let wallOn, hordeQ = null, rageAt = null, goldPop = 0, edgeT = 0, avT = 0, avK = 0, avLow = false, stormN = 0, clangT = 0, rackK = 0; const R3 = [0, 0, 0], avC = [0, 0, 0], avD = [0, 0, 0];   // (P3E: RAMPAGE's target · the newest gold piece's flash · the dust over the horizon · the missiles of this wave · the door's sparks · the launchers)
   let lostN = 0, bigAt = -9, fellN = 0, rainN = 0, redT = 0, dimK = 0, tagT = 0, smokeT = 0, endN = 1, cutT = 0, boomF = 0, boomT = 0, tipN = 0, arcT = 0; const arcF = [0, 0, 0], arcS = [1, 1, 1];
   /** at most three big lights a second, whatever breaks (P3B) */
   const big = (x, y, f, size, c) => { if (time - bigAt < FLASH_GAP) return false; bigAt = time; fx.flash(x, y, f, size, c); return true; };
@@ -175,7 +175,7 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
     /** a new run stands at the line: `n` bots at `x` (units); `pose` = the opening (the hero close up, everybody facing you) */
     reset(r, x = 0, pose = true) {
       const n = r.count; run = r; domeK = hurtN = hurtT = fellN = rainN = 0; zapT = 9; zap.length = 0; foes.clear(); labels.clear();
-      army = shownN = toN = fromN = n; spinT = 9; bump = shake = punch = 0; dist = r.y / FP; over = 0; popT = 9; later.length = crunches.length = 0; B.at = 9; B.n = B.v = up = scoreA = redT = tagT = 0; endN = 1; fx.clear(); if (boss) boss.clear(); prizeT = 9; if (lead) lead.reset(!!r.cr); bots.U.uOff.value = 0; sv.on = false; sv.t = 9; sv.hit = true; sv.e = null; saidT = 9; warn = NONE; gates.clear(); lasers.clear(); quake.clear(); rageAt = hordeQ = null; target.clear(); goldPop = avT = rackK = 0; stormN = -1;
+      army = shownN = toN = fromN = n; spinT = 9; bump = shake = punch = 0; dist = r.y / FP; over = 0; popT = 9; later.length = crunches.length = 0; B.at = 9; B.n = B.v = up = scoreA = redT = tagT = 0; endN = 1; fx.clear(); if (boss) boss.clear(); prizeT = 9; if (lead) lead.reset(!!r.cr); bots.U.uOff.value = 0; sv.on = false; sv.t = 9; sv.hit = true; sv.e = null; saidT = 9; warn = NONE; gates.clear(); lasers.clear(); quake.clear(); rageAt = hordeQ = null; target.clear(); goldPop = edgeT = avT = rackK = 0; stormN = -1;
       swarm.stand(n, x); open = pose ? 1 : 0; opening = pose; swarm.face(pose ? 0 : Math.PI, true); bots.U.uRun.value = pose ? 0 : 1; aim(0, x);
     },
     go() { opening = false; swarm.face(Math.PI); },
@@ -198,13 +198,13 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
         if (e.n) { swarm.shrink(e.to - e.free, 0, Math.min(30, e.n), BY_POINT, lastX * 0.6 + hx * 0.4, 1); shake = Math.max(shake, 0.4); } if (e.met) fx.sparks(12, lastX * 0.5 + hx * 0.5, 0.6, 0.9, 5, FOE.magenta, { wide: 2.8, up: 4.4, life: 0.5 });
         if (e.free) swarm.grow(e.to, hx, 1.2, 0, 1.4, 4);
       }
-      // THE STREAM (P4I): a row of it bursts on his front · a whole group is down: its bots run in. Both are ONE number under the count
+      // THE STREAM (P4I): a row of it bursts on his front · a whole group is down: its bots run in. What it took stands red under the count; what it gave stands where the last of it fell (P4I-2), never at his army
       else if (e.k === 'bump') { foes.stream.bump(e); const x = Math.max(lastX - 2.4, Math.min(lastX + 2.4, e.x / FP)); if (e.ward) { fx.sparks(6, x, 0.7, 0.9, 5, TEAM, { wide: 1.2, up: 4, life: 0.4 }); return; } if (!e.n) return; count(e.from, e.to); army = e.to; if (labels.moment(-e.n)) tagT = 1; lostN = 0; swarm.shrink(e.to, 0, Math.min(20, e.n), BY_POINT, x, 1); crunch(x, 0.9, 0.9, Math.min(6, 2 + e.met), Math.min(0.5, 0.2 + 0.03 * e.n)); }
-      else if (e.k === 'freed') { foes.stream.freed(e); if (!e.n) return; const f = Math.max(0.5, e.f / FP); count(e.from, e.to); army = e.to; labels.moment(e.n); swarm.grow(e.to, e.x / FP, 0.9, 0, f * 0.6, 4); fx.ring(e.x / FP, f, 4.2, 0.4, BLUE); }
+      else if (e.k === 'freed') { foes.stream.freed(e); if (!e.n) return; const f = Math.max(0.5, e.f / FP); count(e.from, e.to); army = e.to; swarm.grow(e.to, e.x / FP, 0.9, 0, f * 0.6, 4); fx.ring(e.x / FP, f, 4.2, 0.4, BLUE); }
       // THE AMBUSH (P4I): the wall stands on the horizon in its own dust · it goes through him · it melted
-      else if (e.k === 'ambush') { avT = 0.9; avLow = true; for (let i = 0; i < 3; i++) { avC[i] = 0.8 * FOE.magenta[i] + 0.2 * L.haze[i]; avD[i] = avC[i] * 0.7; } shake = Math.max(shake, 0.6); punch = Math.max(punch, 0.4); }
+      else if (e.k === 'ambush') { edgeT = EDGE_S; avT = 0.9; avLow = true; for (let i = 0; i < 3; i++) { avC[i] = 0.8 * FOE.magenta[i] + 0.2 * L.haze[i]; avD[i] = avC[i] * 0.7; } shake = Math.max(shake, 0.6); punch = Math.max(punch, 0.4); }
       else if (e.k === 'smite') { foes.stream.smite({ half: halfWidth(e.from) / FP }); if (!e.n) return; count(e.from, e.to); army = e.to; lostN = 0; swarm.shrink(e.to, 0, Math.min(70, e.n), BY_POINT, lastX, 1.4); lostN1(e.n); crunch(lastX, 1, Math.min(3.4, halfWidth(e.from) / FP), 14, 1.3); fx.sparks(20, lastX, 0.7, 0.9, 6.5, FOE.magenta, { wide: 3.4, up: 5, life: 0.55 }); punch = 1; }
-      else if (e.k === 'melted') { foes.stream.melted(); const f = Math.max(1, e.f / FP); for (const p of [-3, 0, 3]) { fx.sparks(12, p, 0.8, f, 7, FOE.magenta, { wide: 2, up: 7, life: 0.8, chunk: 0.34 }); fx.sparks(8, p, 0.8, f, 7, PRIZE, { wide: 2, up: 6, life: 0.6 }); } big(0, 1.2, f, 9, WHITE); fx.ring(0, f, 11, 0.6, PRIZE); fx.ring(0, f, 8, 0.7, WHITE); shake = Math.max(shake, 1); punch = 1; goldPop = 1; count(e.from, e.to); army = e.to; swarm.grow(e.to, 0, 3, 0, f * 0.6, 5); popAt(e.n, 0, 1.4, f * 0.6); }
+      else if (e.k === 'melted') { foes.stream.melted(); const f = Math.max(1, e.f / FP); for (const p of [-3, 0, 3]) { fx.sparks(12, p, 0.8, f, 7, FOE.magenta, { wide: 2, up: 7, life: 0.8, chunk: 0.34 }); fx.sparks(8, p, 0.8, f, 7, PRIZE, { wide: 2, up: 6, life: 0.6 }); } big(0, 1.2, f, 9, WHITE); fx.ring(0, f, 11, 0.6, PRIZE); fx.ring(0, f, 8, 0.7, WHITE); shake = Math.max(shake, 1); punch = 1; goldPop = 1; count(e.from, e.to); army = e.to; swarm.grow(e.to, 0, 3, 0, f * 0.6, 5); netAt(e.n); }
       else if (e.k === 'rampage') { fx.ring(lastX, 0, 11, 0.55, PRIZE); fx.ring(lastX, 0, 8, 0.6, WHITE); fx.sparks(26, lastX, 1, 0.2, 6, PRIZE, { wide: 2.4, up: 6, life: 0.7 }); big(lastX, 1.2, 0.3, 6, PRIZE); punch = 1; bump = 1; goldPop = 1; swarm.kick(5); }
       // A SHOT ON THE DOOR: it rings + sparks off, it never hurts him
       else if (e.k === 'clang') { if (time - clangT > 0.055) { clangT = time; const T = r.things.find(q => q.id === e.id); if (T) { foes.spot(T, dist, A3); fx.sparks(4, A3[0] + T.dr * 0.85, 1.3, A3[2] - 1.5, 7, WHITE, { wide: 0.9, up: 3, life: 0.26 }); } } }
@@ -245,7 +245,7 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
         const burst = () => {
           const x = ufo && wait ? x0 + (x0 > 0 ? -0.8 : 0.8) : fly ? x0 + (x0 > 0 ? 2.4 : -2.4) : x0, f = Math.max(0.6, f0 - (wait ? (dist - y0) * 0.6 : 0)), y = 0.9; big(x, y + 0.3, f, 7.5, WHITE); fx.ring(x, f, 7, 0.5, c); fx.ring(x, f, 4.4, 0.5, WHITE);
           fx.sparks(16, x, y, f, 7, ufo ? [0.1, 0.12, 0.14] : FOE.orange, { wide: 1.8, up: 7, life: 0.95, chunk: 0.55 }); fx.sparks(9, x, y, f, 6, ufo ? FOE.green : [0.26, 0.28, 0.34], { wide: 1.6, up: 6, life: 0.85, chunk: 0.34 }); fx.sparks(26, x, y, f, 7, c, { wide: 1.4, up: 6, life: 0.7 }); fx.puffs(6, x, y, f, 2.6, ufo ? [0.55, 1, 0.5] : BLAST, { wide: 1.6, up: 2, life: 0.5, size: 1.3 }); shake = Math.max(shake, 0.8); punch = Math.max(punch, 0.4);
-          if (e.rain) rained(e, x, f); else if (n) { const to = run.count; count(0, to); army = to; bump = 1; swarm.grow(to, x, 1.5, Math.min(60, n) >> 1, f * 0.7, 5); popAt(n, x, 1.4, f * 0.6); }
+          if (e.rain) rained(e, x, f); else if (n) { const to = run.count; count(0, to); army = to; bump = 1; swarm.grow(to, x, 1.5, Math.min(60, n) >> 1, f * 0.7, 5); netAt(n); }
         };
         if (wait) after(wait, burst); else burst(); return;
       } else if (e.k === 'down') {
@@ -343,7 +343,7 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
       fx.frame(dt, lastRoll, s.x, Math.min(R[0], 4.4), s.run ? (1 - o) * Math.min(1, Math.max(0, (army - 2) / 8)) : 0);
       aim(Math.min(dt, 0.05), s.x);
       fx.him(s.x, inBeam() ? HIM_R / 390 * Math.min(11.6, Z[0]) : 0); if (boss) { boss.shield(sv.e && over === 0 && run.boss && (sv.on || (run.sf > 0 && run.boss.lz === 2)) ? lastX : null); boss.frame(run, s.a || 0, dt, cam, world.skyU.uTop.value, world.skyU, spotPx, labels, s.x, over === 0); shake = Math.max(shake, boss.shake()); const q = boss.aim(), row = nextRow(run), shutT = over === 0 && !!s.run && atShutters(run) && !isMega(run), k = boss.knock(shutT); skyT = shutT || (!!q && over === 0 && fighting(run) && !!targetOf(run) && !(row && isLit(run, row))); if (skyT) skyAt(shutT ? k[0] : q[0], shutT ? k[1] : q[1]); }
-      world.frame(dist, X[0], time, over > 0); gates.frame(run.rows, s.y, time, run.boss && run.boss.ph < DYING ? (run.boss.ph ? 23.6 : 23.6 * Math.max(0, (run.boss.t - 128) / 22)) : o > 0.4 ? 30 : 37 + 7 * Math.min(1, run.count / 30), LIT / FP, s.x > 0 ? 1 : -1);
+      world.frame(dist, X[0], time, over > 0); gates.frame(run.rows, s.y, time, run.boss && run.boss.ph < DYING ? (run.boss.ph ? 23.6 : 23.6 * Math.max(0, (run.boss.t - 128) / 22)) : o > 0.4 ? 30 : 37 + 7 * Math.min(1, run.count / 30), LIT / FP, s.x > 0 ? 1 : -1, veiled(run));
 
       // the count spins to its new number; its punch + its gold / red fade
       if (spinT < SPIN_S) { spinT += dt; const t = Math.min(1, spinT / SPIN_S), e = 1 - (1 - t) * (1 - t) * (1 - t), was = shownN; shownN = t >= 1 ? toN : Math.round(fromN + (toN - fromN) * e); if (shownN !== was && onTick) onTick(shownN, toN > fromN); }
@@ -358,7 +358,7 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
       renderer.info.reset();
       if (glowing) bloom.prepare(glowScene, cam);
       renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam);
-      renderer.setRenderTarget(null); outU.uB.value = glowing ? 0.95 : 0; outU.uFade.value = 1; { const b = sv.on ? Math.min(1, sv.t / 0.08) * Math.max(0, 1 - Math.max(0, sv.t - 0.5) / 0.35) : 0, c = b > 0 ? SAVE_C : RED1; outU.uHit.value.set(c[0], c[1], c[2]); outU.uRed.value = Math.max(over > 0 ? Math.min(1, redT * 1.3) * 0.8 : 0, b * 0.62); outU.uIn.value = b > 0 ? 0.86 : 0.42; } outU.uDim.value = dimK; renderer.render(outScene, outCam);
+      renderer.setRenderTarget(null); outU.uB.value = glowing ? 0.95 : 0; outU.uFade.value = 1; { const b = sv.on ? Math.min(1, sv.t / 0.08) * Math.max(0, 1 - Math.max(0, sv.t - 0.5) / 0.35) : 0, p = over > 0 || b > 0 ? 0 : Math.max(0, edgeT / EDGE_S), c = b > 0 ? SAVE_C : p > 0 ? EDGE_C : RED1; if (edgeT > 0) edgeT -= dt; outU.uHit.value.set(c[0], c[1], c[2]); outU.uRed.value = Math.max(over > 0 ? Math.min(1, redT * 1.3) * 0.8 : 0, b * 0.62, 0.9 * p); outU.uIn.value = b > 0 ? 0.86 : 0.42; } outU.uDim.value = dimK; renderer.render(outScene, outCam);
       // ---- the count HANGS UNDER THE ARMY (the owner: never between it and the next pair), inside the screen; the special's tag beside it
       const a = Math.max(0, 1 - o * 1.6) * (cardOn ? 0 : Math.max(0, Math.min(1, 1 - (over - 1.3) * 4)));
       const flying = B.at < SAY_S + FLY_S + ROLL_S;
@@ -460,8 +460,9 @@ export function createView({ canvas, src, reduced = false, strikes = 0, onTick =
   function scrap(x, f, n, k = 0) { fx.sparks(n, x, 1.1, f, k ? 9 : 5.5, PLATE, { wide: 1.9, up: k ? 6.5 : 7, life: k ? 0.6 : 1, chunk: k ? 0.42 : 0.6 }); fx.sparks(k ? 7 : n >> 1, x, 1, f, k ? 8 : 5, SEAM, { wide: 1.4, up: 6, life: k ? 0.55 : 1, chunk: k ? 0.28 : 0.34 }); fx.sparks(n + 4, x, 0.8, f, 8, WHITE, { wide: 1, up: 5, life: 0.5 }); }
   /** what he smashed rains its bots: the number jumps, blue bots fall in, "+12" */
   function rained(e, x, f) { count(e.from, e.to); army = e.to; const born = bodiesOf(e.to) - bodiesOf(e.from); swarm.grow(e.to, x, 0.9, Math.max(0, Math.min(16, e.rain) - born), f * 0.6, 4); rainN += e.rain; }
-  /** "+26 BOTS" over the place they came from, then into the count */
-  function popAt(n, x, y, f) { spotPx(x, y, f, E2); labels.gain(n, E2[0], Math.max(safeT + 90, E2[1])); }
+  /** "+26 BOTS" over the place they came from, then into the count · (P4I-2) NOTHING STANDS ON THE COUNT: what would lie on it, + all that a big one gives (THE UFO, THE BRUTE, the wall), is one net number under it */
+  function popAt(n, x, y, f) { spotPx(x, y, f, E2); if (labels.near(E2[1])) netAt(n); else labels.gain(n, E2[0], Math.max(safeT + 90, E2[1])); }
+  function netAt(n) { labels.moment(n); }
   /** MEGA BOT, this frame: he walks (a foot lands every MG.step ticks: a small thump), his cannon burns into the one target ahead, his ring drains, in the last second he glows */
   function showMega(dt, s, him) {
     const works = him && over === 0 && up === 0 && s.run && !run.dk, shoots = works && !run.wp, W = WAVES[run.wp], ph = W ? Math.max(0, run.wt - 1 + (s.a || 0)) % W.every : 0, c = W ? ph - W.land : -1; rackK += ((him && run.wp === 2 && run.spT > MG.warn * 0.5 ? 1 : 0) - rackK) * Math.min(1, dt * 11);

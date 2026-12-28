@@ -3,7 +3,7 @@
 // from its own pairs: it never sees the player's.
 import { hashString, rngFrom } from '../../core/rng.js';
 import { ADD, SUB, MUL, DIV, GUN, PISTOL, RIFLE, MINIGUN, GATE_FIRST, GATE_EVERY, BLOB, UFO, BRUTE, ROGUES, ROCK, STEEL, RO, HD, POD, STRAY, SPECIALS, DOCK, RAIN, ROCK_LANES, ROCK_W, ROCK_AT, ROCK_V, WALL, UF, BR, BR_HP, BD, AV, POD_W, STRAY_W, SM, AIM_HELP, chipAt, ROCKETS, ARC, SHIELD, MEGA, LASER, LZ, LEAD, BS_POD, REACH_MIN, cutAt, ZONES_N, LANE_HALF, COLS, LIT, COUNT_MAX, worthAt } from './tuning.js';
-import { wideOf, perOf } from './stream.js';
+import { wideOf, perOf, gapOf, tollAt } from './stream.js';
 import { applyGate, approach, isLive, div, halfWidth, reachOf, rateOf, colsOf, speedAt, wallShots, wallRow } from './army.js';
 
 /** P1's course (gates only, nothing to shoot): fixed in the tests, now started from one */
@@ -178,7 +178,10 @@ export const MOST = 340, PACK_MOST = 185, ROCK_MOST = 160;
 /** … nor past a share (%) of the army the course expects: a magenta squad · a clump of jelly (P4B) */
 export const SQUAD_PCT = 120, CLUMP_PCT = 75;
 /** … and from about 2:50 on it is THE PINK SQUADS that end a run (P4I: a fair avalanche no longer does): their ceiling and their share of the expected army climb, by the beat */
-const LATE_MOST = [[53, 340], [64, 700], [95, 2100], [128, 3100]], LATE_PCT = [[53, 120], [64, 220], [95, 630], [128, 930]];
+const LATE_MOST = [[53, 340], [64, 700], [95, 2100], [114, 3100]], LATE_PCT = [[53, 120], [64, 220], [95, 630], [114, 930]];
+/** (P4I-2, THE SQUADS ARE FAIR) … but the course does not know his army: as squad `size` of beat `i` comes alive it is cut to twice the army `n` he really has. From FAIR_TO[0] (about 3:25) on that limit climbs evenly to the size above, which it has reached as THE BOSS comes (about 45 s): this is what ends the long runs */
+export const FAIR_TO = [[77, 0], [95, 100]];
+export function squadLimit(i, n, size) { const two = Math.max(RO.few, n * RO.most); return size <= two ? size : two + div((size - two) * ramp(FAIR_TO, i), 100); }
 const squad = (a, pct, i, most = ramp(LATE_MOST, i)) => Math.max(6, Math.min(most, div(a * ramp(LATE_PCT, i), 100), div(a * pct * threat(i), 10000))), clump = (a, n) => Math.max(6, Math.min(n, div(a * CLUMP_PCT, 100)));
 /** THE MAGENTA AMBUSH: a squad of about a fifth of the expected army, more later, that runs at the side you are on and meets you just before the pair lights up */
 const ambush = (rand, a, i) => [rogues((at(rand, 0, 1) ? 1 : -1) * 1200, squad(a, 22, i), sooner(1500, i))];
@@ -195,12 +198,12 @@ function both(rand, a, i, side) {
   const s = side && at(rand, 0, 9) < 6 ? side : at(rand, 0, 1) ? 1 : -1;
   return [...wall(s, NEAR + 1500, i), rogues(s * 2250, squad(a, 18, i, SQUAD), sooner(NEAR - 1500, i), 1)];
 }
-/** THE STREAM (P4I) in the gap in front of beat `i`'s line, for an expected army of `e`: one group, or two one after the other, each down another side than the one before (`S.sd`). It starts in that gap and meets him before the pair: it never runs through a gate */
+/** THE STREAM (P4I) in the gap in front of beat `i`'s line, for an expected army of `e`: one group, or two one after the other, each down another side than the one before (`S.sd`; P4I-2: from 0:30 on it fills that half of the road, there is no middle place any more). It starts in that gap and meets him before the pair: it never runs through a gate */
 export function streamOf(rand, S, i, e, gun, late = false) {
-  const L = [], v = speedOf(i), two = at(rand, 0, 99) < ramp(SM.twice, i) && !late;
+  const L = [], v = speedOf(i), p = placeOf(i), big = p >= SM.half[0], two = at(rand, 0, 99) < ramp(SM.twice, i) && !late;
   for (const meet of two ? [SM.early, SM.meet] : [SM.meet]) {
-    const n = placeOf(i) < 11 ? Math.min(5, 3 + div(e, 14)) : Math.max(placeOf(i) < 22 ? 9 : 15, Math.min(25, (placeOf(i) < 22 ? 7 : 12) + div(e, 18) + at(rand, 0, 3))), w = wideOf(n), share = Math.min(1000, div((w + AIM_HELP) * 1000, halfWidth(e))), m = Math.max(2, div(div(rateOf(gun, colsOf(e)) * share, 1000) * ramp(SM.secs, i), 6000)), deep = (div(n + perOf(n) - 1, perOf(n)) - 1) * SM.gap;
-    S.sd = (S.sd + at(rand, 1, 2)) % 3; const back = Math.max(300, meet - 200 * SM.v) + deep; L.push({ x: (S.sd - 1) * SM.side, n, m, back, at: div((meet + deep - back) * (v + SM.v), SM.v), free: Math.max(SM.least, Math.min(SM.most, div(e * SM.free, 100))) });
+    const n = big ? SM.army[p < SM.half[1] ? 0 : 1] - at(rand, 0, 3) : Math.min(5, 3 + div(e, 14)), w = wideOf(n), share = Math.min(1000, div((w + AIM_HELP) * 1000, halfWidth(e))), m = Math.max(2, div(div(rateOf(gun, colsOf(e)) * share, 1000) * ramp(SM.secs, i), 6000)), deep = (div(n + perOf(n) - 1, perOf(n)) - 1) * gapOf(n);
+    S.sd = !big ? (S.sd + at(rand, 1, 2)) % 3 : S.sd === 1 ? 2 * at(rand, 0, 1) : 2 - S.sd; const back = Math.max(300, meet - 200 * SM.v) + deep; L.push({ x: (S.sd - 1) * (big ? SM.mid : SM.side), n, m, pc: tollAt(p), back, at: div((meet + deep - back) * (v + SM.v), SM.v), free: Math.max(SM.least, Math.min(SM.most, div(e * SM.free, 100))) });
   }
   return L;
 }

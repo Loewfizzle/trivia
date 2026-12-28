@@ -24,7 +24,7 @@ async function one(name, b) {
     const real = window.fetch.bind(window), held = window.__held = []; window.__tick = 0; window.__free = t => { window.__tick = t; for (let i = held.length - 1; i >= 0; i--) if (held[i].at <= t) held.splice(i, 1)[0].go(); };
     window.fetch = (u, o) => { const s = String((u && u.url) || u), n = /\/assets\/botblitz\/.*\/([\w-]+)\.(\w+)/.exec(s), k = n && (n[1] in f ? f[n[1]] : f[n[2]]); if (k == null || k === undefined) return real(u, o); if (k === 'missing') return Promise.reject(new TypeError('no such file')); if (k === 'broken') return Promise.resolve(new Response('these are words, not a file')); return (window.__tick >= k ? Promise.resolve() : new Promise(go => held.push({ at: k, go }))).then(() => real(u, o)); };
   }, fate);
-  // (the course: he meets THE BOSS at 15300, THE UFO comes before 4400 + THE BRUTE before 5000, or a file held till then is not late. RULES 17: late-117. A change of the rules asks for a new one)
+  // (the course: he meets THE BOSS at 15300, THE UFO comes before 4400 + THE BRUTE before 5000, or a file held till then is not late. RULES 17 + 18: late-117. A change of the rules asks for a new one)
   await p.goto(`${BASE}/botblitz-lab.html?seed=late-117&auto=1&panel=0`, { waitUntil: 'domcontentloaded' });
   // (a held file never holds the picture for ever: this lab run is a test of what comes AFTER the first frame)
   await p.waitForFunction('window.__bb && window.__bb.arrivals && document.querySelector(".bb-load")', { timeout: 30000 }).catch(() => {});

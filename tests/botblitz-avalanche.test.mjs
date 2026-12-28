@@ -67,13 +67,13 @@ test('ONE ROW IS ONE HIT: a whole row through the middle of a wide army costs no
 
 /** pairs one after the other, the leader takes `picks[j]` ('r' the right one, 'w' the wrong one, 'g' a weapon gate) */
 function streak(picks, { from = RG.free, count = 60, am = 3 } = {}) {   // (`am` 3: the first gun of the run + its ambush are over: tests/botblitz-ambush.test.mjs)
-  const run = scene({ count, cold: true, rows: picks.map((p, j) => ({ i: from + j, y: 2000 + j * 3000, l: p === 'g' ? { op: GUN, n: MINIGUN, gun: { g: MINIGUN, alt: [ADD, 0] } } : gate(ADD, p === 'w' ? 1 : 9), r: gate(ADD, 5) })) }); run.rows.forEach((r, j) => { r.i = from + j; }); run.am = am;
+  const run = scene({ count, cold: true, rows: picks.map((p, j) => ({ i: from + j, y: 2000 + j * 3000, l: p === 'g' ? { op: GUN, n: MINIGUN, gun: { g: MINIGUN, alt: [ADD, 0] } } : gate(ADD, p === 'w' ? 1 : 9), r: gate(ADD, 5) })) }); run.rows.forEach((r, j) => { r.i = from + j; }); run.am = am; if (am) run.rg = 0;
   steer(run, -9e6); const ev = go(run, Math.ceil((picks.length * 3000 + 500) / K.SPEED)); return { run, ev, rg: of(ev, 'gate').map(e => e.rg) };
 }
 test('RAMPAGE, THE COUNT: seven right picks in a row; a wrong one empties it; a weapon gate + the first four pairs count neither way; an equal gate is right; a direct hit on the leader is not', () => {
   assert.equal(RG.need, 7); assert.deepEqual(streak([...'rrrwrr']).rg, [1, 2, 3, 0, 1, 2]); assert.deepEqual(streak([...'rrgrr']).rg, [1, 2, 2, 3, 4]); assert.deepEqual(streak([...'rrrr'], { from: 0 }).rg, [0, 0, 0, 0]);
   const full = streak([...'rrrrrrr']); assert.deepEqual(full.rg, [1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(of(full.ev, 'gate').map(e => !!e.full), [0, 0, 0, 0, 0, 0, 1].map(Boolean), 'the seventh says it is full'); assert.ok(isFull(full.run) && canPress(full.run));
-  const pair = (l, r, count) => { const run = scene({ count, cold: true, rows: [{ y: 600, l, r }] }); run.rows[0].i = 9; run.rg = 3; steer(run, -100); go(run, 8); return run.rg; };
+  const pair = (l, r, count) => { const run = scene({ count, cold: true, rows: [{ y: 600, l, r }] }); run.rows[0].i = 9; run.am = 3; run.rg = 3; steer(run, -100); go(run, 8); return run.rg; };
   assert.equal(pair(gate(ADD, 5), gate(ADD, 5), 60), 4, 'both the same: right'); assert.equal(pair(gate(SUB, 90), gate(DIV, 2), 60), 0, 'a direct hit empties it');
 });
 

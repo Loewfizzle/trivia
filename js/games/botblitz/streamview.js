@@ -3,11 +3,11 @@
 // robot, under everything; it rolls past him and is gone in 3 s. One mesh, 64 at most.
 import * as THREE from 'three';
 import { FP, SM, AM, LANE_HALF } from './tuning.js';
-import { leftOf } from './stream.js';
+import { leftOf, gapOf } from './stream.js';
 import { BEND, ADDITIVE, instanced, still, upload } from './glsl.js';
 import { FOE } from './look.js';
 
-export const STAINS = 64, STAIN_S = 3;
+export const STAINS = 64, STAIN_S = 3, PLUS_S = 0.75;
 const SIZE = 0.98, FALLS = 150, FALL_S = 0.26, NEAR = 0.35, RUSH = 24, INK = [0.27, 0.02, 0.18], W = LANE_HALF / FP;
 /** THE WALL: so many side by side, so many rows, so far apart; on its front rows a second layer stands on their shoulders */
 const WIDE = 17, DEEP = 9, STEP = 0.5, UPPER = 4, UP = 0.62;
@@ -27,21 +27,21 @@ const F = `precision highp float; varying vec2 vP; varying vec4 vS; void main() 
 export function createStreamView(rogue, cap, fx, labels, S, tall = 1) {
   const { geo, a: A } = instanced(new THREE.PlaneGeometry(1, 1), STAINS, { aP: 4, aS: 4 }), mesh = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { uBend: S.uBend }, vertexShader: V, fragmentShader: F, side: THREE.DoubleSide, ...ADDITIVE })));
   mesh.renderOrder = 1.5; mesh.visible = false;
-  const st = Array.from({ length: STAINS }, () => ({ t: 9, x: 0, y: 0, w: 1, s: 0 })), falls = [], by = [], met = new Map(), at = [0, 0]; let si = 0, dist = 0, tick = 0, wall = null, k = 0, pop = 0, was = 0;
+  const st = Array.from({ length: STAINS }, () => ({ t: 9, x: 0, y: 0, w: 1, s: 0 })), falls = [], by = [], plus = [], met = new Map(), at = [0, 0]; let si = 0, dist = 0, tick = 0, wall = null, k = 0, pop = 0, was = 0;
   /** it died here (y = along the run) */
   function stain(x, y, size = 1) { const s = st[si]; if (s.t < STAIN_S * 0.6 && s.y > dist - 4) return; si = (si + 1) % STAINS; s.t = 0; s.x = x; s.y = y; s.w = (0.62 + 0.3 * dice(si, 3)) * size; s.s = dice(si, Math.round(x * 97)) * 6.28; }
   const fall = (x, y, h, t, z, s) => { if (falls.length < FALLS) falls.push({ x, y, h, t, z, s }); else stain(x, y); };
   /** robot `i` of a group: aside · behind its front */
   const px = (g, i) => { const row = Math.floor(i / g.per), n = Math.min(g.per, g.n - row * g.per), c = i - row * g.per; return (g.x + ((c + 0.5) / n * 2 - 1) * g.w * (n < g.per ? n / g.per : 1)) / FP + (dice(g.id, i) - 0.5) * 0.36; };
-  const pf = (g, i) => (Math.floor(i / g.per) * SM.gap) / FP + dice(i, g.id) * 0.5;
+  const pf = (g, i) => (Math.floor(i / g.per) * gapOf(g.n)) / FP + dice(i, g.id) * 0.5;
   /** a row he let go by runs on past him until it is out of the picture */
   const pass = (M, i) => { if (!(M.hit >> Math.floor(i / M.g.per) & 1) && by.length < 90) by.push({ x: px(M.g, i), y: M.y + pf(M.g, i), z: dice(i, 21) * 9, s: 0.92 + 0.22 * dice(i, 33) }); };
   return {
-    mesh, stain, clear() { for (const s of st) s.t = 9; falls.length = by.length = 0; met.clear(); wall = null; k = 0; was = 0; },
+    mesh, stain, clear() { for (const s of st) s.t = 9; falls.length = by.length = plus.length = 0; met.clear(); wall = null; k = 0; was = 0; },
     /** a row of a group touched him: it bursts on his front */
     bump(e) { const M = met.get(e.id); if (M) M.hit |= 1 << e.j; for (let i = 0; i < e.met; i++) { const g = M && M.g, n = e.j * (g ? g.per : 1) + i; fall(g ? px(g, n) : e.x / FP, dist + Math.max(0.2, e.f / FP) + 0.5 * dice(i, e.j), 0, FALL_S * 0.5, i, 1); } },
     /** the last of a group fell */
-    freed(e) { const M = met.get(e.id); if (!M || !M.on) return; for (let i = M.g.n - M.left; i < M.g.n; i++) if (Math.floor(i / M.g.per) >= M.r) fall(px(M.g, i), M.y + pf(M.g, i), 0, -0.05 * dice(i, 8), i, 1); M.left = 0; },
+    freed(e) { if (e.n) { if (plus.length > 2) plus.shift(); plus.push({ n: e.n, x: e.x / FP, y: dist + Math.max(0.6, e.f / FP), t: 0 }); } const M = met.get(e.id); if (!M || !M.on) return; for (let i = M.g.n - M.left; i < M.g.n; i++) if (Math.floor(i / M.g.per) >= M.r) fall(px(M.g, i), M.y + pf(M.g, i), 0, -0.05 * dice(i, 8), i, 1); M.left = 0; },
     /** THE WALL: it stands on the horizon · its `n` left run on through him · it is down, all of it at once */
     smite(e) { if (wall) { wall.on = 2; wall.half = Math.min(W, e.half); } },
     melted() { if (!wall) return; for (let i = wall.fell; i < WALL_N; i++) { const p = PLACES[i]; fall(p[0], wall.y + p[1], p[2], -0.18 * dice(i, 5), p[3], p[4]); } wall = null; },
@@ -68,6 +68,8 @@ export function createStreamView(rogue, cap, fx, labels, S, tall = 1) {
         const g = falls[i]; g.t += dt; const u = Math.max(0, g.t / FALL_S), f = g.y - y; if (u >= 1) { if (burst++ < 6) fx.sparks(3, g.x, 0.4, f, 3.4, FOE.magenta, { up: 3.4, life: 0.36, chunk: i & 1 ? 0.2 : 0 }); stain(g.x, g.y); falls[i] = falls[falls.length - 1]; falls.pop(); continue; }
         body(g.x, f - 0.5 * u, g.z * 3, g.s, 1.45 * u * u + 0.001, g.h * (1 - u) + 0.12 * Math.sin(u * 3.14));
       }
+      // (WHAT IT GAVE, P4I-2: "+4 BOTS" lies on the road where the last of it fell + goes by with it: it never lies on the pair behind it; a pair's numbers win)
+      for (let i = plus.length - 1; i >= 0; i--) { const g = plus[i], f = g.y - y; g.t += dt; if (g.t > PLUS_S) { plus.splice(i, 1); continue; } place(g.x, 0.1, f, at); const px0 = at[0], py0 = at[1]; let free = 1; for (const r of run.rows) { const q = r.y / FP - y; if (!r.l || q < -1 || q > 30) continue; place(0, 3.05, Math.max(0, q), at); const top = at[1]; place(0, 0, Math.max(0, q), at); if (py0 > top - 14 && py0 < at[1] + 10) free = 0; } labels.plus(g.n, px0, py0, 0.75 + 0.25 * Math.min(1, g.t / 0.12), free * Math.min(1, (PLUS_S - g.t) / 0.2)); }
       let n = 0; for (const s of st) if (s.t < STAIN_S) { s.t += dt; const f = s.y - y; if (f < -9 || f > 46) continue; const o = n * 4; n++; A.aP.array[o] = s.x; A.aP.array[o + 1] = f; A.aP.array[o + 2] = s.w * 1.15; A.aP.array[o + 3] = s.w; A.aS.array[o] = s.s; A.aS.array[o + 1] = 0.92 * Math.min(1, (STAIN_S - s.t) / 0.9, (46 - f) / 5); }
       geo.instanceCount = n; mesh.visible = n > 0; if (n) { upload(A.aP, n * 4); upload(A.aS, n * 4); }
       return rn;

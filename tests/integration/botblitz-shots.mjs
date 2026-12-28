@@ -1,11 +1,11 @@
 // BOT BLITZ — THE PICTURES of a pass (docs/testing.md): the lab page at 390 × 844 at 3×, one picture every so many ticks of the run (the run is held while it is taken: the picture shows that very tick).
-//   node botblitz-shots.mjs "<chromium>" --base http://localhost:5350 --out <folder> --q "show=stream&seed=x" [--from 60] [--every 60] [--n 10] [--name stream] [--press 30 (a RAMPAGE so many ticks in, no other)] [--hands 0 (nobody presses)] [--css "<a rule>"] [--dpr 1]
+//   node botblitz-shots.mjs "<chromium>" --base http://localhost:5350 --out <folder> --q "show=stream&seed=x" [--from 60] [--every 60] [--n 10] [--name stream] [--press 30 (a RAMPAGE so many ticks in, no other)] [--hands 0 (nobody presses)] [--css "<a rule>"] [--dpr 1] [--w 390 --h 844]
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync } from 'node:fs';
 const A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(`--${k}`); return i < 0 ? d : A[i + 1]; }, OUT = opt('out', './shots'), every = Number(opt('every', 60)), n = Number(opt('n', 10)), from = Number(opt('from', 60)), press = Number(opt('press', -1)), name = opt('name', 'bb');
 mkdirSync(OUT, { recursive: true });
 const b = await puppeteer.launch({ executablePath: A[0], headless: true, protocolTimeout: 120000, args: ['--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
-await p.setViewport({ width: 390, height: 844, deviceScaleFactor: Number(opt('dpr', 1)), isMobile: true, hasTouch: true });
+await p.setViewport({ width: Number(opt('w', 390)), height: Number(opt('h', 844)), deviceScaleFactor: Number(opt('dpr', 1)), isMobile: true, hasTouch: true });
 await p.goto(`${opt('base', 'http://localhost:5350')}/botblitz-lab?open=0&sound=0&${/auto=/.test(opt('q', '')) ? '' : 'auto=1&'}${opt('q', '')}`); await p.waitForFunction(() => globalThis.__bb && __bb.run() && __bb.run().t > 0, { timeout: 60000, polling: 100 });
 if (opt('css')) await p.addStyleTag({ content: opt('css') }); if (opt('hands', '1') === '0' || press >= 0) await p.evaluate(() => __bb.hands(false)); const t0 = await p.evaluate(() => __bb.run().t); let did = false;
 for (let i = 0; i < n; i++) {
