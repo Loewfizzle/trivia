@@ -1957,7 +1957,7 @@ void main() {
       if (look === 'night') {
         const fwx = shh, fz = -ch;                                               // the car's forward on the ground: where its NOSE points
         // U5 — THE TAIL LIGHT: flat on the road (up the ramp with him); none in the air, none while the jets are lit
-        { const on = ju < 0 && FN[FXN.jet] <= 0 ? 0.5 : 0, z = car.tail[0][2] + TAIL_POOL.back, hw = TAIL_POOL.w * on, hl = TAIL_POOL.l * on;
+        { const on = ju < 0 && FN[FXN.jet] <= 0 && !(SHOT[0] && fx.jets && fx.jets.visible) ? 0.5 : 0, z = car.tail[0][2] + TAIL_POOL.back, hw = TAIL_POOL.w * on, hl = TAIL_POOL.l * on;
           GV[0] = cx - fwx * z; GV[1] = 0.06 + (jr >= 0 ? jy : 0); GV[2] = cz - fz * z; GV[3] = ch * hw; GV[4] = 0; GV[5] = shh * hw; GV[6] = fwx * hl; GV[7] = 0; GV[8] = fz * hl; quad(0); }
         GV[0] = cx; GV[1] = 0.045; GV[2] = cz; GV[3] = ch * 2.27; GV[4] = 0; GV[5] = shh * 2.27; GV[6] = fwx * 3.47; GV[7] = 0; GV[8] = fz * 3.47; quad(1);
         glowG.attributes.position.needsUpdate = true;

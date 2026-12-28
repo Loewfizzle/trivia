@@ -62,7 +62,7 @@ test('U5 — THE LIGHTS ON THE ROAD: your tail light, the cop\'s two pools, the 
   const pt = (w, l) => [Math.round(w / 0.066), Math.round(l * 0.848 / 0.066)];
   assert.deepEqual([pt(T.w, T.l), pt(...B.spill)], [[44, 20], [50, 28]]);
   assert.doesNotMatch(view, /uTail \*|uniform vec3 uTail/, 'the soft red streak in the road\'s shader is gone'); assert.match(view, /TAILC = \{ r: 1, g: 0\.165, b: 0\.165 \}/, '#FF2A2A');
-  assert.match(view, /const on = ju < 0 && FN\[FXN\.jet\] <= 0 \? 0\.5 : 0,/, 'none in the air, none while the jets are lit'); assert.match(view, /if \(aKind < 2\.5\) gl_Position\.z = /, 'it lies on the road, under every car');
+  assert.match(view, /const on = ju < 0 && FN\[FXN\.jet\] <= 0 && !\(SHOT\[0\] && fx\.jets && fx\.jets\.visible\) \? 0\.5 : 0,/, 'none in the air, none while the jets are lit (the share picture\'s posed ones too)'); assert.match(view, /if \(aKind < 2\.5\) gl_Position\.z = /, 'it lies on the road, under every car');
   for (const src of [view.slice(view.indexOf('if (vKind > 2.5)'), view.indexOf('gl_FragColor = vec4(uUnder')), cars.slice(cars.indexOf('// A LIGHT ON THE ROAD: two'), cars.indexOf('else k = pow('))]) { assert.ok(src.length > 100); assert.match(src, /fwidth/); assert.doesNotMatch(src, /exp\(|pow\(/, 'no gradient'); }
 });
 test('U5 — THE DIM (NUCLEAR\'s ignition): one factor for the whole backdrop, the towers\' glow, the tunnel\'s walls; × 0.55 at its deepest, nothing at 0; never the road · THE COP\'s distance for the jets · THE CLOSING GLOW = two flat wedges', () => {
