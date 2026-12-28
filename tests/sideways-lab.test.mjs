@@ -122,10 +122,10 @@ test('THE INPUT: TWO THUMBS — pointerdown / up / cancel on the stage, non-pass
 
 test('THE REPLAY LINE + THE PANEL: after every run replay(seed, log) is compared with the live run; a difference is RED and opens the panel', () => {
   const lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`));
-  assert.match(lab, /const r = resultOf\(R\), log = logOf\(R\), v = replay\(seed, log, T_RUN \|\| T, undefined, capped \? MATCH_CAP_TICKS : 0\);/, 'the run\'s own table (P4B: a match\'s rule set + THE CAP)');
-  assert.match(lab, /const same = v\.ok && v\.corners === r\.corners && v\.outTick === r\.outTick && v\.hash === r\.hash && v\.distance === r\.distance && v\.stage === r\.stage && v\.perfects === r\.perfects;/, 'P3A: the perfects too');
+  assert.match(lab, /const run = \{ seed, T: T_RUN \|\| T, cap: capped \? MATCH_CAP_TICKS : 0 \}; let seen = null;\s*const check = \(\) => seen \|\| \(seen = replay\(run\.seed, log, run\.T, undefined, run\.cap\)\);/, 'the run\'s own table (P4B: a match\'s rule set + THE CAP)');
+  assert.match(lab, /const isSame = \(\) => \{ const v = check\(\); return v\.ok && v\.corners === r\.corners && v\.outTick === r\.outTick && v\.hash === r\.hash && v\.distance === r\.distance && v\.stage === r\.stage && v\.perfects === r\.perfects;/, 'P3A: the perfects too');
   assert.match(lab, /\? `✓ REPLAY = LIVE —/); assert.match(lab, /: `✕ REPLAY ≠ LIVE —/);
-  assert.match(lab, /result = \{ \.\.\.r, from: T\.from, seed, log, same, replay: v,/, 'the stage hands the check to its host'); assert.match(lab, /onPaint: r => paint\(r\)/);
+  assert.match(lab, /result = \{ \.\.\.r, from: T\.from, seed, log, get same\(\) \{ return isSame\(\); \}, get replay\(\) \{ return check\(\); \},/, 'the stage hands the check to its host — U5: worked out when it is read, never in THE CRASH\'s own frame'); assert.match(lab, /const r = S\.state\(\) === 'out' \? owed : null;/, 'the panel reads it with the OUT card'); assert.match(lab, /onPaint: r => paint\(r\)/);
   assert.match(lab, /mReplay\.textContent = r\.same\s*\?/); assert.match(lab, /mReplay\.classList\.toggle\('is-same', r\.same\); mReplay\.classList\.toggle\('is-diff', !r\.same\);\s*if \(!r\.same\) toggle\(true\);/, 'a difference opens the panel');
   assert.match(lab, /const panel = h\('div\.sw-panel', \{ id: 'sw-panel', hidden: true \}/, 'closed by default');
   for (const k of ['seed', 'look', 'cam', 'glow', 'stage', 'from', 'car', 'paint', 'turn', 'grip', 'assist', 'speed', 'tier', 'bot', 'panel', 'dpr', 'aa', 'world', 'neon', 'gear', 'fx', 'chase']) assert.ok((read(`${SW}lab.js`) + read(`${SW}stage.js`)).includes(`?${k}=`), `the header names ?${k}=`);

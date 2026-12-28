@@ -405,11 +405,15 @@ export function createStage(root, o = {}) {
   function onOut() {
     setState('crash'); N[OUT_AT] = performance.now(); N[CLOCK_OUT] = N[CLOCK];
     if (DM) DM.out();   // (P5B — THE MUSIC drops quieter and plays on under the end)
-    const r = resultOf(R), log = logOf(R), v = replay(seed, log, T_RUN || T, undefined, capped ? MATCH_CAP_TICKS : 0);
-    const same = v.ok && v.corners === r.corners && v.outTick === r.outTick && v.hash === r.hash && v.distance === r.distance && v.stage === r.stage && v.perfects === r.perfects;
+    const r = resultOf(R), log = logOf(R);
+    // (U5 — THE CHECK IS LAZY: the whole run played again, worked out when somebody READS it (the lab's panel, the tests): it ran in THE CRASH's
+    //  own frame and grew with the run; in the game nobody reads it)
+    const run = { seed, T: T_RUN || T, cap: capped ? MATCH_CAP_TICKS : 0 }; let seen = null;
+    const check = () => seen || (seen = replay(run.seed, log, run.T, undefined, run.cap));
+    const isSame = () => { const v = check(); return v.ok && v.corners === r.corners && v.outTick === r.outTick && v.hash === r.hash && v.distance === r.distance && v.stage === r.stage && v.perfects === r.perfects; };
     const isNew = r.corners > best;
     const cause = K.st === ST_OUT ? causeOf(K.why) : 'cap';
-    result = { ...r, from: T.from, seed, log, same, replay: v, holds: Array.from(HT.subarray(0, CK[1])), cause, end: capped ? MATCH_CAP_TICKS : r.outTick, words: endWords(cause), best: Math.max(best, r.corners), was: best, isNew, look: lookNow, neon: view ? view.info().neon : 0 };
+    result = { ...r, from: T.from, seed, log, get same() { return isSame(); }, get replay() { return check(); }, holds: Array.from(HT.subarray(0, CK[1])), cause, end: capped ? MATCH_CAP_TICKS : r.outTick, words: endWords(cause), best: Math.max(best, r.corners), was: best, isNew, look: lookNow, neon: view ? view.info().neon : 0 };
     if (r.corners > best) best = r.corners;
     // YOUR BEST (per device / the server's): the furthest a run has come, metres — the next run's gold line
     if (r.distance > bestM) bestM = r.distance;
@@ -423,7 +427,7 @@ export function createStage(root, o = {}) {
     // P4C — HIT A CAR: which car (it jolts) + where the two met (THE CRASH's impact burst)
     D[DRAWN.otick] = K.outTick; D[DRAWN.hid] = K.why === 1 ? K.hitId : -1; D[DRAWN.why] = K.why; D[DRAWN.ju] = -1; D[DRAWN.jr] = -1; chaseD(D, K);   // (7A — MISSED THE JUMP's own fall · 7B — BUSTED: the chaser rams)
     if (K.why === 1 && carPose(R.course, K.hitId, K.outTick, HP)) { D[DRAWN.hx] = (K.x + HP.x) / 2 / FP; D[DRAWN.hy] = (K.y + HP.y) / 2 / FP; D[DRAWN.nmk] = HP.k; }
-    wentOut = { seed, ...r, log, same, stutters: stut.n, why: Object.fromEntries(WHY.map((n, i) => [n, cN[i]])) };
+    wentOut = { seed, ...r, log, get same() { return isSame(); }, stutters: stut.n, why: Object.fromEntries(WHY.map((n, i) => [n, cN[i]])) };
     if (hook) hook.last = wentOut;
     if (o.onOut) { try { o.onOut(result); } catch { /* the host's own business */ } }
     if (o.onPaint) o.onPaint(result);

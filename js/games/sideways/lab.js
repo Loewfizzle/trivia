@@ -105,9 +105,12 @@ function paintPanel() {
   mSeed.textContent = `seed ${S.seed()}${fixedSeed ? ' (?seed=)' : ''} · turn ${T.turn} · grip ${T.grip} · straighten ${T.assist} · speed ${T.speedPct} %${T.from ? ` · from stage ${T.from + 1}` : ''}${botName ? ` · bot: ${botName}` : ''}`;
 }
 /** THE REPLAY LINE (after every run): replay(seed, log) = the live run — the stage checked it; the panel says it (✓ / ✕ + the words) */
-function paint(r) {
+let owed = null;   // (U5: the run whose check is still to be read — with the OUT card, never in THE CRASH's own frame)
+function paint(res) {
+  if (res) owed = res;
+  const r = S.state() === 'out' ? owed : null;
   if (r) {
-    const v = r.replay;
+    owed = null; const v = r.replay;
     mReplay.textContent = r.same
       ? `✓ REPLAY = LIVE — seed ${r.seed}: ${r.corners} corners · ${r.perfects} PERFECT · ${r.distance} m · ${r.stage} GEAR UP${r.stage === 1 ? '' : 'S'} · out at tick ${r.outTick} · ${r.log.length} input events · hash ${r.hash.toString(16)}`
       : `✕ REPLAY ≠ LIVE — seed ${r.seed}: live ${r.corners} / ${r.perfects} / ${r.outTick} / ${r.hash.toString(16)} · replay ${v.ok ? `${v.corners} / ${v.perfects} / ${v.outTick} / ${v.hash.toString(16)}` : `refused (${v.why})`}`;
