@@ -1933,8 +1933,6 @@ void main() {
     hudFade: () => ({ box: Array.from(SBOX), rect: HUDU.uHudR.value.toArray(), edge: HUDU.uHudF.value.x, floor: HUDU.uHudF.value.y }),
     /** THE SCORE OUT OF THE WAY: 1 = the road ahead (or a car on it) is behind the score's box this frame · 0 = clear (a number — no allocation) */
     get scoreCover() { return COV[0]; },
-    /** U2 — fog or snow by day: the score over the white road keeps more of itself (hudgl.js#FADE.mist) */
-    get mistDay() { return look === 'day' && (DV.levels[0] > 0.3 || DV.levels[1] > 0.3); },
     /** … the tests' eyes: the same test for ANY box, on the last frame's camera (the BEFORE box measured against the same frames) */
     coverOf: (l, t, r, b) => coverOf(LASTD[0], l, t, r, b),
     /** P4B — the car's paint for a moment (WATCH THE LEADER: the watched car wears its own colour) */
