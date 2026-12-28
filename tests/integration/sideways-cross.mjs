@@ -60,16 +60,16 @@ const sceneryIn = async base => {
       was = R.pb[m];
       if (k % S.TOWER_EVERY === 0) for (let side = -1; side <= 1; side += 2) { if (S.towerAt(R, k / S.TOWER_EVERY, side, o)) { towers++; fold(S.TW.n); } else h = Math.imul(h ^ 7, 0x01000193) >>> 0; }
     }
-    // (the add-on) THE NEON PALETTES: the pair of each of the run's first 40 stages — the seed's, the same in every engine (P3A: the
-    // run's first stage — `from` — wears one of THE TITLE's PAIRS)
-    for (let st = from; st < from + 40; st++) h = Math.imul(h ^ S.neonAt(R.sd, st, from), 0x01000193) >>> 0;
+    // (the add-on) THE NEON PALETTES: the pair of each of the run's first 40 stages in both looks — the seed's, the same in every engine (a run
+    // that starts in CLEAR opens on one of THE TITLE's PAIRS)
+    for (const l of ['night', 'day']) for (let st = from; st < from + 40; st++) h = Math.imul(h ^ S.neonAt(R.sd, st, from, l), 0x01000193) >>> 0;
     out.push([h, bridges, towers, S.neonAt(R.sd, from, from)]);
   }
   return out;
 };
-const sceneryNode = await sceneryIn('../../js/games/sideways/');
+const sceneryNode = await sceneryIn('../../js/games/sideways/'), S0 = await import('../../js/games/sideways/scenery.js');
 // (7A — v10: a jump stage's one straight is longer: 6 bridges in 5.5 km on the `from` 5 seed — v9 made 7)
-ok(sceneryNode.every(c => c[1] >= 6 && c[2] >= 200 && [1, 4, 7].includes(c[3])), `Node: THE SCENERY — ${sceneryNode.map(c => c[1]).join(' · ')} bridges, ${sceneryNode.map(c => c[2]).join(' · ')} towers through the clouds in 5.5 km on three seeds; their runs open on the title's pairs ${sceneryNode.map(c => c[3] + 1).join(' · ')}`);
+ok(sceneryNode.every((c, i) => c[1] >= 6 && c[2] >= 200 && S0.NEON_OK.night[S0.neonRow([0, 0, 5][i])].includes(c[3])), `Node: THE SCENERY — ${sceneryNode.map(c => c[1]).join(' · ')} bridges, ${sceneryNode.map(c => c[2]).join(' · ')} towers through the clouds in 5.5 km on three seeds; their runs open on the pairs ${sceneryNode.map(c => c[3] + 1).join(' · ')}`);
 
 /** runs IN THE PAGE: the same fixture through the page's own copy of the engine + the bots, then the three recorded logs through its replay */
 const inPage = async ([n, logs]) => {

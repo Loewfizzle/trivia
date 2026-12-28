@@ -12,18 +12,18 @@ export const BRIDGE_MAX = 448, SKY_MAX = 640;
 
 const CREAM = 0xf3e6d0, DECK = 0xe2d5c0, CABLE = 0xb99f7c;
 const GLOW_A = 1, GLOW_B = 2, ACC_A = -1, ACC_B = -2;
-/** the pairs (scenery.js#NEON_OK says which sky stage may wear which; `a` · `b` the night's tubes, `da` · `db` the day's pastels) */
+/** the pairs (scenery.js#NEON_OK says where each may be worn): `a` · `b` the night's tubes, `sa` · `sb` the day's stripes, `da` · `db` its pastels */
 const pastel = (hex, k = 0.56) => { const m = (c, w) => Math.round(c + (w - c) * k); return (m(hex >> 16 & 255, 0xf3) << 16) | (m(hex >> 8 & 255, 0xe6) << 8) | m(hex & 255, 0xd0); };
 export const NEONS = Object.freeze([
   { name: 'MIAMI', a: 0xff3fc0, b: 0x2fe9ff, da: 0xf4a68c, db: 0x8fd6bf },          // (pink + cyan — by day the paintings' salmon + mint)
   { name: 'SUNSET', a: 0xff8a1f, b: 0xff2f8e },
-  { name: 'ULTRAVIOLET', a: 0xa64dff, b: 0x2f7bff },
+  { name: 'ULTRAVIOLET', a: 0xb866ff, b: 0x4d9bff },
   { name: 'TOXIC', a: 0xb6ff2e, b: 0x19e6c2 },
   { name: 'GOLD RUSH', a: 0xffc928, b: 0xff2a4f },
-  { name: 'ICE', a: 0xf4fbff, b: 0x8fd8ff },
+  { name: 'ICE', a: 0xf4fbff, b: 0x8fd8ff, sa: 0x2b3a8c, sb: 0x5cc8ff },
   { name: 'LAGOON', a: 0xff6f61, b: 0x27f0d8 },
-  { name: 'EMBER', a: 0xff5a2a, b: 0xffe14a },
-].map(n => Object.freeze({ da: pastel(n.a), db: pastel(n.b), ...n })));
+  { name: 'EMBER', a: 0xff5a2a, b: 0xfff08a },
+].map(n => Object.freeze({ sa: n.a, sb: n.b, da: pastel(n.a), db: pastel(n.b), ...n })));
 /** a colour (sRGB hex) → linear rgb (three's working space: what an instanced colour attribute holds) */
 const lin1 = v => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
 const lin = hex => [lin1((hex >> 16 & 255) / 255), lin1((hex >> 8 & 255) / 255), lin1((hex & 255) / 255)];

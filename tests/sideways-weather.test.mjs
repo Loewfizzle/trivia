@@ -129,7 +129,7 @@ test('NO STROBING — every pulse slow + smooth: the strips\' breath is a raised
 });
 
 test('LOOK ONLY: the rules never read a zone — the engine, the course, the traffic, the judge + the proof do not import one', () => {
-  for (const f of ['tables', 'tuning', 'course', 'engine', 'bot', 'scenery', 'traffic', 'streak', 'proof', 'logic', 'match', 'director', 'carsee', 'signature', 'sigline', 'ghosts', 'matchsim']) {
+  for (const f of ['tables', 'tuning', 'course', 'engine', 'bot', 'traffic', 'streak', 'proof', 'logic', 'match', 'director', 'carsee', 'signature', 'sigline', 'ghosts', 'matchsim']) {
     const s = read(`${SW}${f}.js`);
     assert.ok(!/district/i.test(s), `${f}.js never names a district`);
   }

@@ -20,8 +20,8 @@ export const RAIN = Object.freeze({ n: [140, 260, 440], box: [52, 30, 70], len: 
  *  the lane ahead · laneR: that strip's half width (of the picture's height) · laneM: its reach (m) · beam: the headlights' (m) */
 export const SNOWFALL = Object.freeze({ n: [170, 320, 540], box: [64, 46, 96], r: 0.2, fall: [2.6, -4.2, 1.2], streak: 0.018, a: [0.92, 0.95], lane: 0.3, laneR: [0.05, 0.12], laneM: 60, beam: 10 });
 /** THE BANK + THE MIST: the bank's height + alpha · the mist's height, its second layer's, its wind (m/s) · road: its alpha over the
- *  road band, floor … ceiling (a third at the very most) · its sheet's size + lead (m) */
-export const MIST = Object.freeze({ bankY: -7, bank: [0.8, 0.98], y: 1.6, hi: 11, wind: [5.5, 2.4], road: Object.freeze({ night: [0.02, 0.3], day: [0.02, 0.26] }), size: [640, 760], ahead: 96 });
+ *  road band, floor … ceiling (a third at the very most) · its sheet's size + lead (m) · dim: the pair's light in the fog by night */
+export const MIST = Object.freeze({ bankY: -7, bank: [0.8, 0.98], y: 1.6, hi: 11, wind: [5.5, 2.4], road: Object.freeze({ night: [0.02, 0.3], day: [0.02, 0.26] }), size: [640, 760], ahead: 96, dim: 0.6 });
 /** THE FLASH: the most light a bolt adds to a pixel [night, day] · its colour · the sky's own lift */
 export const FLASH = Object.freeze({ k: [0.26, 0.15], c: [0.72, 0.82, 1], hemi: 0.5 });
 
@@ -263,7 +263,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
   // ---- NEON FOG: the noise, THE BANK (the soft pass), THE MIST (the main picture, cut out of the cars)
   const noise = new THREE.DataTexture(fogNoise(128), 128, 128, THREE.RGBAFormat);
   noise.wrapS = noise.wrapT = THREE.RepeatWrapping; noise.magFilter = THREE.LinearFilter; noise.minFilter = THREE.LinearMipmapLinearFilter; noise.generateMipmaps = true; noise.needsUpdate = true;
-  const pairA = { value: neon.a }, pairB = { value: neon.b };
+  const fogA = new THREE.Color(), fogB = new THREE.Color(), pairA = { value: fogA }, pairB = { value: fogB };
   const bankU = { tF: { value: noise }, uT: timeU, uK: { value: 0 }, uBase: { value: new THREE.Color() }, uA: pairA, uB: pairB, uHaze: hazeU, uFog: wallU.uFog, uNight: nightU, uWind: windU, uBody: { value: new THREE.Vector2(...MIST.bank) } };
   const bank = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: FOG_V, fragmentShader: BANK_F, uniforms: bankU, transparent: true, depthWrite: false, depthTest: true, fog: false }));
   bank.position.y = MIST.bankY; bank.frustumCulled = false; bank.renderOrder = -2; bank.visible = false; soft.add(bank);
@@ -304,7 +304,8 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
       cA.set(DISTRICT_SKY.snow[look].sea); U.uDry.value.set(cA.r, cA.g, cA.b, U.uDry.value.w);
       bankU.uBase.value.set(DISTRICT_SKY.fog[look].sea);
       mistU.uTint.value.set(DISTRICT_SKY.fog[look].mid).lerp(cA.set(0xffffff), night ? 0.3 : 0.8);
-      pairA.value = night ? neon.a : neon.da; pairB.value = night ? neon.b : neon.db;
+      // (by night the fog is DARKER than the tubes: the road's edge stands out of it)
+      fogA.copy(night ? neon.a : neon.da).multiplyScalar(night ? MIST.dim : 1); fogB.copy(night ? neon.b : neon.db).multiplyScalar(night ? MIST.dim : 1);
       { const R = MIST.road[look]; mistU.uRoad.value.set(R[0], R[1]); }
       snowU.uC.value.setRGB(night ? 0.86 : 1, night ? 0.92 : 1, 1); rainU.uC.value.setRGB(night ? 0.72 : 0.84, night ? 0.82 : 0.9, 1);
       // THE TUNNEL's lights: the stage's pair (white-gold by day) · THE TUBE's numbers of the look
