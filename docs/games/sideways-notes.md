@@ -598,3 +598,172 @@ docs/sideways.md) and keeps the code's comments to one line. The game's doc: doc
 // Local axes: x across (0 = the centre line), y up (0 = the road), z = −(metres along) from the bridge's first sample.
 // =====================================================================================================================================
 ```
+
+## U3 (Dec 28 2026) — moved from view.js
+
+```js
+// view.js, before: export const CHASER = Object.freeze({ near: 4.9, far: 12.5, ease: 3, blend: 0.9, peel: 1.6
+/** 7B — THE CHASER (the cop car that lit up — docs/sideways.md "THE COP CHASE ON SCREEN"): he follows YOUR OWN LINE (the path your car drew)
+ *  `near` + `far` × (THE GAP / CHASE.gapMax) metres behind you (centre to centre — `near` = his nose on your tail), the distance eased `ease`
+ *  a second; he comes off the lit car's own place over `blend` s · ESCAPED: he peels off — `peelM` further back + `peelSide` m to a side over
+ *  `peel` s, fading · BUSTED: he closes to `ram` m in `ramS` s (the ram) and stays there, lit, while you crash */
+// view.js, before: export const LEAN_FROM = 32, LEAN_AHEAD = 6, LEAN_REACH = 0.8;
+/** P5B — CAMERA FEEL (subtle — the owner): GEAR UP = a small ZOOM-OUT kick (the camera ${GEAR}% further, eased back over 0.6 s) · NUCLEAR reached =
+ *  a short PULL-IN, eased back · a NEAR MISS = a tiny SHAKE (a few px at 390, gone inside 0.25 s, its own cooldown). View-only, read off the
+ *  drawn record; never the HUD (drawn in its own pass); reduced motion / the site's Reduced effects / the calm camera = none of them */
+/** P6 — FAIR TRAFFIC's LEAN: above LEAN_FROM m/s the camera's look-ahead sample moves LEAN_AHEAD samples further a m/s (½ m each) and its lean
+ *  reaches LEAN_REACH m further a m/s (at most 6 m/s over: v7's top 36.9 → +29 samples, +3.9 m) */
+// view.js, before: if (uNight < 0.5) {
+// FIX B — S2 THE DAY ROAD (the review's order — the night is untouched: every line below is DAY only):
+//   THE KERB   the barrier that ends your run = the clearest line on the screen: a bold painted kerb ${KERB_W} m wide against each
+//              barrier's foot — blocks of that side's NEON as paint + white (the pair the tubes wear by night, THE WAVE's new pair behind its
+//              front) + a dark contact line where the deck meets the barrier
+//   THE DECK   the asphalt takes the stage's sky (its horizon colour, hue only) — never one flat grey under four skies
+// view.js, before: const RAMP_V = `attribute float aTop; varying vec2 vUv; varying float vTop; void main() { 
+// ---- 7A — THE RAMP: a wedge in its lane (uv: x across 0 … 1, y up the ramp 0 … 1 · aTop 1 = its slope, 0 = its sides + lip). NIGHT: a dark plate
+// under NEON CHEVRONS in the stage's pair (they chase up the ramp), its edges + lip lit — its twin in the glow pass draws the light alone. DAY:
+// the pair's pastel, cream chevrons with a dark edge (U2), a white lip; the sides plain concrete
+// (7B follow-up — the owner: the ramp's chevrons pointed BACKWARDS: their tip is now at the FRONT, pointing up the road the way traffic goes)
+// view.js, before: const ARROW_V = `attribute float aI; varying vec2 vUv; varying float vI; void main() { vUv
+// ---- 7B — THE LANE CALL: chevron ARROWS painted flat on the deck in the ramp's lane (uv: x across 0 … 1, y up the road 0 … 1; aI the arrow's
+// number, 0 = the furthest from the ramp). NIGHT: neon in the stage's pair, a pulse running up the lane toward the ramp (still under reduced
+// motion) — its twin in the glow pass. DAY: CREAM with a 2 pt dark edge (U2). Outside the chevron: discarded
+// view.js, before: function edgeGeometry(THREE, tips) {
+/** 7A — ONE broken edge, built `edgeW` wide across (x), at the lip line z = 0, broken INTO the gap (local −z): the teeth (flat, a hand over
+ *  the deck), the slab's cut face (2.2 m deep, its normal into the gap — the far edge, turned round, shows it to the camera), the REBAR
+ *  (rods out of the slab, some bent down; their last 12 cm hot). The tips' places (local) → `tips` (x, y, z a rod). Made once */
+// view.js, before: const STATIC = roadMode === 'static', WHOLE = roadMode === 'whole' || STATIC, GPU_OLD = gp
+  /** P3B — THE STUTTERS' A/B (the lab's switches): `?road=whole` = the road as P3A built it (the whole window in the frame that needs
+   *  it, into the buffers it is drawn from) · `?gpu=p3a` = the passes as P3A drew them (the soft pass at half the canvas, the backdrop
+   *  first, three.js's own soft shadows, both sky pictures always read) — the "before" of every number of the pass */
+  // (P4A — `?road=static`: one long window, laid once — P3A's whole build, never again in the run)
+// view.js, before: const FX_ON = fxOn !== false, CHASE = FX_ON && chase !== false, REDUCED = !!reduced;
+  /** `?fx=0` — THE FIRE off (P3A's A/B: P2C's picture — no sprites, no ribbons, no chase lights: the before of the draw calls) ·
+   *  `?chase=0` — the chase lights alone off (the tubes' colours as the palette has them: the neon + the ghost checks read them) */
+// view.js, before: const WORLD = world !== false;
+  /** `?world=0` — THE WORLD off (P2C's A/B: P2B's bare roadside — no bridge, no towers through the clouds, no billboards): the before of
+   *  the draw calls + the frame budget, and the ghost test's strict half (the road's own tubes, nothing else glowing) */
+// view.js, before: const CALM = !!calm, LEAD_K = CALM ? 0.36 : 0.62, LEAD_MAX = CALM ? 5.5 : 11, LEAD_EASE = 
+  /** THE CALM CAMERA (P2B — `?cam=calm`, a lab switch to test the owner's possible motion sickness; the normal camera is unchanged):
+   *  HALF the sideways lead (× 0.36, ± 5.5 m — normal × 0.62, ± 11 m) · the lead itself EASES IN (4.5 a second, on top of the
+   *  camera's own follow — normal: none, the lead jumps with the road) · NO SHAKE at OUT · the car's body does not roll in a slide */
+// view.js, before: const idx = new Uint32Array((2 * NS - 1) * (verts / 2) * 6);
+    // strips of quads: each pair of neighbours in the cross-section's list, sample to sample
+    // P4A — THE ROAD's RING: sample k lives in slot k mod NS; row j joins slot j mod NS to slot (j + 1) mod NS, the rows laid TWICE over
+    // (2 NS − 1 of them) — so any window is ONE contiguous draw range from its first sample's slot (a window that moves only moves the
+    // range). `?road=whole` / `static` lay slot = sample: rows 0 … NS − 2, as before.
+// view.js, before: const chaseU = { value: CHASE ? 1 : 0 }, CHASE_GLSL = `float mine = swSide.x * step(vCh.y,
+  // THE BARRIER TOPS: a vertex carries its SIDE (its colour attribute: r = the left barrier, g = the right) — the colours are the pair's.
+  // DAY: paint (lit, shadowed) in the pair's softest pastels · NIGHT: THE TUBES — unlit, the pair's two colours, the old pair still ahead
+  // of THE WAVE; the front itself flashes.
+  // P3A — THE CHASE LIGHTS: a vertex also carries `aCh` — the metres along the road · the side of the corner that comes NEXT (the
+  // course's own `ps`). The tube on THAT side — the side to hold — pulses in sequence TOWARD the corner; the other one stays steady.
+  // By day the same pulse is a dash of the pair's vivid colour running along the pastel paint.
+// view.js, before: const DV = createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU, camU, neon: N
+  // ---- THE DISTRICTS (Dec 16 — district-view.js; docs/sideways.md "THE DISTRICTS"): the skies + palettes past DOWNTOWN, the roadside's other
+  // shapes, THE STORM's rain + lightning, THE TUNNEL CITY — its walls are a ribbon of the road's own window (`tunG`: build() lays it, the
+  // ring + the two sets + the ranged uploads are the road's), its rings, its portal. LOOK ONLY: the road's own meshes are never touched.
+// view.js, before: { const sn = surfG.attributes.normal.array, tn = topG.attributes.normal.array; for (let i 
+  // P3B — THE ROAD's TWO SETS OF BUFFERS (THE ROAD IN SLICES, below): the NEXT window is built into the set that is NOT on screen, a
+  // slice a frame; the frame that needs it swaps the two. What never changes is shared, written ONCE: the indices, the tops' sides, and
+  // the normals of the surface + the barrier tops (straight up).
+// view.js, before: const RANGED = ['position', 'normal', 'uv', 'aLane', 'aCh'];
+  // P4A — THE HITCH HUNT: A SLICE GOES UP WHEN IT IS BUILT. P3B handed the whole window (≈ 250 KB: the surface, the walls, the tops) to
+  // the GPU in the ONE frame that swapped it in; now each set's changing attributes carry UPLOAD RANGES (ranges.js — zero garbage) and an
+  // UPLOADER (a mesh of the staged set that draws nothing: its material is never drawn, but the renderer still hands a changed geometry's
+  // ranges to the GPU) takes each slice up in the very frame it was built — the swap itself uploads nothing.
+// view.js, before: const HUDU = hudUniforms(THREE), SBOX = new Float64Array([-1, 0, 0, 0]);
+  // P4C — TRAFFIC (cars.js): the course's cars, instanced a kind (built once; no traffic kit = none drawn — the rules still have them)
+  // P5 — CARS UNDER THE SCORE: the score's block on the picture (cars.js#HUD_GLSL) — the traffic, its lamps + the ghosts thin out under it
+// view.js, before: const CHR = new Float64Array(CH_N), CHS = new Float64Array(14), PR = new Float64Array(CHAS
+  // ---- 7B — THE CHASER (CHASER above): the record the cars draw him from (CHR — cars.js#CH_N) · his state (CHS: [0] — · [1] the distance
+  // eased · [2] the chases seen · [3] the light-up's time ([0] the escapes seen then) · [4 … 6] the lit car's place then (x, y, h) · [7] the escape's time (−1) · [8] the
+  // peel's side · [9] the out's time (BUSTED) · [10] the lit car's id · [11] the candidates' last look) · YOUR PATH (PR: x, y, h, s a frame —
+  // the ring; PRN: [0] points · [1] the head · [2] s) · a scratch pose (CP)
+// view.js, before: function layoutSky() {
+  // ---- THE SKY's place on the screen: the picture ACROSS the screen; the band = its rows down to the horizon. An upright phone shows
+  // the whole sky at the picture's real size (1170 px of its 1280: never upscaled); where that would be taller than BAND_MAX of the
+  // screen (a wide window), the band keeps to BAND_MAX and shows the picture's LOWER rows — the sun + the skyline. (The water's mirror
+  // still climbs the whole picture.)
+// view.js, before: {
+    // THE NEON PAIR follows the stage too (scenery.js#neonAt — f(the run's seed, the stage); `?neon=` pins one): the pair the car is
+    // leaving + the one it geared up to. The tubes, the gloss and the bridge read both (THE WAVE puts the new one behind its front);
+    // everything else takes the two crossfaded with the sky. Colours copied into uniforms that are already there: nothing is made.
+// view.js, before: const WORK = new Float64Array(7);
+  /** THE STUTTER METER's clocks (the lab reads them): [0] when a window was last built WHOLE in one frame (P3B: never in a run — a new
+   *  run's first window, a long stall, `?road=whole`) · [1] when a picture was last uploaded (ms) · [2] when a window was last swapped
+   *  in · [3] the road's own work in the last frame (ms: its slice, or its swap) · [4] the most it took in a frame since the run's
+   *  start · [5] the windows built whole since then */
+// view.js, before: const PB = new Int32Array([-1, 0, 0, 0, -1, 0]), PB_SCAN = 96, PB_SLICE = 48;   // ([5] br
+  // ---- P5 — THE BRIDGE AHEAD: while no bridge stands in the window, the NEXT one's blocks are copied + handed to the GPU PB_SLICE a frame (the
+  // mesh drawn with no instance meanwhile); the frame it enters only shows it. `?bridge=old` = P2C's one-frame copy.
+  //   PB: [0] the bridge staged (its first sample; −1 none) · [1] its row · [2] its blocks handed over · [3] its blocks · [4] the scan's next sample
+// view.js, before: for (let l = 0; l < SOFT_RT.length; l++) {
+      // THE SOFT PASS: a share of the screen's CSS size a level (P3B — SOFT; P3A: half the canvas, whatever the phone's ratio) · the
+      // bloom's targets at CSS size, a share a level (never the phone's 3×: a blur has no use for it). EVERY level's targets are sized
+      // here, at a quiet moment: a step in a run picks another, it allocates nothing.
+// view.js, before: async warm(l = look) {
+    /**
+     * EVERYTHING BUILT + UPLOADED BEHIND THE OPENING (FREEFALL's rule): the look's four sky stages, the clouds' atlas, the ripple map —
+     * decoded off the frame, uploaded here. The lab then draws a frame of every pass before the first drive (its programs compile there).
+     * A picture that will not load leaves its plain stand-in (the page still drives).
+     */
+// view.js, before: prime(on, idx) {
+    /** EVERY PROGRAM OF THE WORLD COMPILES BEHIND THE OPENING (P2C): the start line has no bridge (and may have no billboard) in its
+     *  window — for the warm frames a bridge stands in (`on`), so its programs (the picture's, the glow twin's, the
+     *  sun's depth) are the GPU's before the first drive; then it goes (`off`) and the road is laid as it is. P3A: THE FIRE the same
+     *  way — a sprite of the pool is in the air for the warm frames (the sprites' program + their twin's), every emitter has run. */
+// view.js, before: bridgeFlash(t) { NUM[2] = t < 0 || t >= 1 ? -1 : t; },
+    /** THE BRIDGE's FLASH — P3's hook, and THE WAVE of a GEAR UP's neon change (the add-on): `t` = how far the change has run, 0 … 1
+     *  (under 0 = none) — its front climbs the bridge's cables + towers and the barriers' tubes from the bridge's near end, the NEW pair
+     *  behind it, the old one still ahead; the front itself flashes (`flash`: the lab's `?gear=flash` makes it a bright one). */
+// view.js, before: shot(d, into) {
+    /**
+     * P4A — THE SHARE CARD's HERO FRAME (FREEFALL F5A's way: STAGED, never the crash): the car at `d` — a moment of the run the stage
+     * replayed (its deepest drift) — drawn ONCE more for the card alone, the camera snapped to it, THE FIRE's moving bits left out (the
+     * sprites + the ribbons: they belong to other moments) — P5: but THE BURST from its exhausts, posed for the card (fx.heroBurst) —, no shake, the pods up by night; the picture is copied out of the canvas in the
+     * same turn → `into` (a 2D canvas, the card's box). The screen's next frame is the scene as it was. Never in a run.
+     */
+// view.js, before: frame(d, plain = false) {
+    /**
+     * ONE FRAME. d = the drawn car, a typed record (DRAWN — the lab writes it, never a new object): x, y (metres, the engine's axes), h, v
+     * (radians, clockwise from up), idx (its sample), spd (m / s), out (0 | 1), t (seconds — the picture's clock), dt (seconds since the
+     * last frame), stage (the sky's stage: GEAR UPs behind the car), fade (0 … 1: how far the crossfade INTO that stage has come).
+     */
+// view.js, before: const fast = dspd > LEAN_FROM ? Math.min(dspd - LEAN_FROM, 6) : 0, leadMax = LEAD_MAX + fa
+      // the camera: ahead of the car up the screen, leaning to where the road goes (the sample ~26 m on), eased
+      // (P6 — FAIR TRAFFIC: past 32 m/s — v7's faster stages — the lean looks further up the road + reaches further, so a car coming round a
+      //  sharp curve is on the picture sooner; at the old speeds the camera is exactly P5B's)
+// view.js, before: const cr = dout > 0.5 && !REDUCED ? Math.min(1, d[DRAWN.ot] / 0.3) : 0, crk = cr * cr * (3
+      // (THE CRASH: the camera stays over the road and WATCHES THE DROP — a thing below the deck is seen further down the screen, so its
+      //  target slides that way as the car falls, all the way to the water)
+      //  target slides that way as the car falls, all the way to the water. It lets go of the road ahead — the lead + the look-ahead
+      //  ease out in the crash's first third of a second — and stays over the CAR: wherever it went out, the drop + the splash are on screen)
+// view.js, before: if (SHOT[0]) want.set(dx0 - Math.sin(dh) * SHOT_TAIL, 0, -dy0 + Math.cos(dh) * SHOT_TAIL);
+      // (7B — 7A's JUMP CAMERA is gone: the normal camera through a jump; THE LANE CALL calls it early)
+      // (P5 — THE SHARE CARD's hero frame: the camera over the car + its burst — the car a touch toward its tail, so the card's crop centres
+      //  car + flames, never clamped against the picture's edge: P4A's look-ahead put a drifting car near a side and its tail off the card)
+// view.js, before: { const vk = dt > 0.001 && WXP[2] === 1 ? 1 / dt : 0, vx = (tgt.x - WXP[0]) * vk, vz = (tg
+      // THE DISTRICTS' own frame: the rain, the lightning (the sky's light lifts a touch with it — never the road's colours), the tunnel's lights
+      // (the weather's numbers: the camera's place · the target's own velocity — the flakes streak against it · THE LANE AHEAD on the picture,
+      //  the car → the road SNOWFALL.laneM on: the snow thins over it · the headlights' far end: the flakes glitter there)
+```
+
+## U3 (Dec 28 2026) — moved from cars.js
+
+```js
+// cars.js, before: const PASTELS = [0xf4a7b9, 0x9fd3f2, 0xb7e4c7, 0xfde2a4, 0xcdb9f2, 0xf8c49e, 0xe9eaf0, 0xa
+/** THE FADE: over the first metres past the bridge a car comes onto, the last before its exit. P6B — v8 (THE SEE LINE, `T.line`): NO fade
+ *  past the bridge — a car is on this run's road only once it came on beyond THE SEE LINE (72 m from your nose), so it is never drawn near you
+ *  on its first frame: it comes in with the FAR FADE alone, out at the far end of the road (the dithered see-through car near you is gone) */
+//  (the numbers + THE RULE — never a fade inside the hittable zone: carsee.js)
+/** P6 — FAR FADE (FAIR TRAFFIC — the players: "semis spawn directly on top of me"): a car fades in from FAR UP THE ROAD — invisible from
+ *  FAR_IN metres ahead of your car (along the road), whole by FAR_IN − FAR_D — never a pop close by. Whole before THE REACTION RULE's SEE
+ *  (tuning.js#TRAFFIC.seeCm, 46 m): sideways-lab.mjs --only=fair measures the first-seen distance a stage on the phone */
+//  (P6B: the numbers live in tuning.js#CAR_FAR — THE SEE LINE is proven against them in Node; carsee.js reads them)
+/** DAY: the pastels (a fill car's own from its id) — the cop car + the semi keep their own colours (their models carry no paint) */
+// cars.js, before: export const LAMP = Object.freeze({ beam: -1, pool: 8, spray: 16, top: 1.5, flare: 1.4 });
+// THE SOFT LIGHTS (Dec 16 — the owner: "they're cut off like by a horizontal line — it needs to diffuse more"). THE CAUSE: a quad's SHAPE …
+/** a lamp quad's kind, carried in `a` beside its brightness: a FLARE (a bright core + its halo) · a BEAM on the deck (−) · a POOL of spill (+ 8) ·
+ *  a plume of tire SPRAY on the deck (+ 16 — THE STORM) */
+```
