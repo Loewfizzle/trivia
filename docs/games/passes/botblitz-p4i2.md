@@ -73,8 +73,9 @@ What confused them, in both versions: far numbers pile up (25 / 14 / 25) · the 
 ## The proof
 - **Unit:** all `tests/botblitz-*.test.mjs`. New: the squads' limit over whole runs · the toll at 1, 8, 50 and 500 bots, by place · a lit pair ends on the same number with and without pink · the finish at once, in time, late, never, with a refresh in between · the blue pair over 100 runs · the first fill at five with wrong picks in between, later ones at seven · the words · no number on the count. The new ones also on one core.
 - **Server:** `botblitz-server` 9, `botblitz-test` 8: the server's replay = the phone's; runs kept under RULES 17 keep their record and are never replayed.
-- **Browser,** on this pass's own emulators: the site itself, seven sections (82) · the friends' link 42 · /admin 15 · the button 45 · lost graphics 31 · loading 24 · every file late, missing or broken: 24 whole runs · the sound mix without clipping · the smoke test.
+- **Browser,** on this pass's own emulators: the site itself, seven sections (82) · the friends' link 42 · /admin 15 · the button 45 · lost graphics 31 · loading 24 · every file late, missing or broken: 24 whole runs · the sound mix without clipping.
 - **SPEED,** 390 × 844 at 3 ×, `--cpu 4`, alone, 11 s each after the first second: the stream with two groups on the road and 500 bots (881 to 897 at the end) 59.9 fps, 0 of 660 frames over 20 ms, twice; the ambush with 800 bots and RAMPAGE 59.9 fps, 0 and 1 of 660 (33 ms, at 1.03 s); p95 16.8 ms in all four.
+- **The whole unit suite** once, in four parts, and the smoke test (48 checks).
 - **Pictures** at real phone size: Downloads\NEON\botblitz-shots\P4I-2.
 
 ## Mistakes of this pass, found by its own checks
