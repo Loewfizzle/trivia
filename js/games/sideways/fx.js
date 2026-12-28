@@ -14,17 +14,20 @@ export const POOL = 512, SKID = 128;
 /** THE EVENTS (3B's sounds — docs/sideways.md "THE EVENTS") */
 export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake']);
 export const STREAK_HOW = Object.freeze({ up: 1, down: 2, snuff: 3 });
-/** THE JETS (U5): two flat comic flames, one a pipe, ONE mesh. By level (0 = no streak, wears HOT's): `col` core · body · outer · `ink` the day's edge · `pale` the
- *  night's · `len` metres, `grow` [streak, metres] at NUCLEAR (length only) · `wid` half width · `fill` how much of it the body fills [night, day] · `hot` never shorter · length ×
+/** THE JETS (U5; U6: real fire): two flames, one a pipe, ONE mesh. By level (0 = no streak, wears HOT's): `col` core · body · outer · `len` metres,
+ *  `grow` [streak, metres] at NUCLEAR (length only) · `wid` half width · `full` how thick it burns in that width · `hot` never shorter · length ×
  *  (rev[0] + rev[1] × the engine) · A BURST: at once, held `hold` s, back over `back` s: `big` a PERFECT, a near miss, a clean jump, GEAR UP · `small` / `long` a release · `cap` all in all ·
  *  `stutter` s a lost streak's · `root` how far under the bumper it starts */
 export const JETS = Object.freeze({
   col: Object.freeze([null, Object.freeze([0xfff3d0, 0xffa62b, 0xf0522a]), Object.freeze([0xffffff, 0xffd63a, 0xff7a1f]), Object.freeze([0xf4f7ff, 0x4aa8ff, 0x9a35ff])]),
-  ink: Object.freeze([0, 0x2a0f1e, 0x2a0f1e, 0x1b1040]), pale: Object.freeze([0, 0xffd9a0, 0xffd9a0, 0xd9c2ff]),
   len: Object.freeze([0, 2.2, 3.7, 5.5]), grow: Object.freeze([Object.freeze([20, 6.9]), Object.freeze([30, 8.25])]), wid: Object.freeze([0, 0.42, 0.5, 0.6]),
-  fill: Object.freeze([null, Object.freeze([0.62, 0.62]), Object.freeze([0.8, 0.8]), Object.freeze([0.62, 0.72])]),
+  full: Object.freeze([0, 0, 0.16, 0.06]),
   hot: 2, rev: Object.freeze([0.6, 0.4]), big: 5.5, small: 2, long: 2.75, hold: 0.24, back: 0.16, cap: 13.75, stutter: 0.3, root: 0.42,
 });
+/** THE FIRE's NOISE (U6) repeats every `cells`; `rate` = how many cells a second its three layers run back (whole numbers; the finer octaves are × 2 + × 4 of the same grid).
+ *  jetFlow: the clock (s) → each layer's place, always under `cells`: where it wraps it has run exactly one whole grid, so nothing jumps — and it never grows, so nothing gets coarse */
+export const JET_FLOW = Object.freeze({ cells: 64, rate: Object.freeze([7, 10, 15]) });
+export const jetFlow = (now, i) => now * JET_FLOW.rate[i] % JET_FLOW.cells;
 /** how long the flame of a level burns (m) at this streak + these revs, without a burst */
 export function jetLength(lvl, streak, rev) {
   if (lvl <= 0) return 0;
@@ -180,7 +183,8 @@ export const FXN = Object.freeze({
   dim: 15,        // U5 — NUCLEAR's ignition: the world behind the road goes dark, 0 … 1 (1 = × 0.55; the view's)
   cop: 16,        // … written by THE VIEW: the chaser's middle behind the car's, metres (0 = none) — the jets end there
   jet: 17,        // … how long the jets are drawn this frame, metres (0 = not lit)
-  n: 18,
+  lean: 18,       // U6 — written by THE VIEW before fx.update: the body's roll, rad (+ = its right side up): the pipes go with it
+  n: 19,
 });
 
 // THE SHADERS
@@ -290,8 +294,8 @@ void main() {
   gl_FragColor.rgb *= gl_FragColor.a;
 }`;
 
-/** THE JETS (U5): aS = [side −1 | +1, along 0 … 1, which pipe −1 | +1]. uJ = [length, half width (m), –, the body's share]; the root points straight back from the car,
- *  the tip bends to where the car came from. By night their own light lies on the road beside them, in the same draw (added: alpha 0) */
+/** THE JETS (U5): aS = [side −1 | +1, along 0 … 1, which pipe −1 | +1]. uJ = [length, half width (m), how thick it burns, –]; the root points straight back from the car,
+ *  the tip bends to where the car came from. Their own light lies on the road beside them (by day faint), in the same draw (added: alpha 0) */
 export const JET_V = `attribute vec3 aS; uniform vec3 uP0; uniform vec3 uP1; uniform vec2 uBack; uniform vec2 uGo; uniform vec4 uJ; varying vec4 vJ;
 void main() {
   float t = aS.y, w = uJ.y + 0.75; vec3 o = aS.z < 0.0 ? uP0 : uP1; vec2 g = normalize(uBack * (1.0 - 1.1 * t) + uGo * 1.1 * t + uBack * 0.001);
@@ -299,21 +303,29 @@ void main() {
   vJ = vec4(aS.x * w, t * uJ.x, t, aS.z);
   gl_Position = projectionMatrix * viewMatrix * vec4(c.x, o.y, c.y, 1.0);
 }`;
-export const JET_F = `uniform vec4 uJ; uniform float uT; uniform vec3 uC0; uniform vec3 uC1; uniform vec3 uC2; uniform vec3 uC3; uniform float uNight; varying vec4 vJ;
-float lick(float y, float ph) { float k = fract(y * 0.62 - uT * 3.6 + ph); return 1.0 - 0.5 * smoothstep(0.0, 0.74, k) * (1.0 - smoothstep(0.72, 1.0, k)); }   // (soft lobes that run back)
-float wide(float y, float t, float ph, float end) { return uJ.y * mix(0.78, 1.0, smoothstep(0.0, 0.2, t)) * pow(max(1.0 - t / end, 0.0), 0.7) * mix(1.0, lick(y, ph), smoothstep(0.12, 0.5, t)); }
+/** U6 — REAL FIRE: one `heat` (hot in the middle of the pipe's stream, cold at its side and its tip, eaten by a noise that runs back, more the further out: the tips tear off)
+ *  → outer, body, white core. `rnd4`: a cell's four corners, whole numbers all the way (under 2^24: the same on every phone), the grid repeating every 64 cells. uF = jetFlow's three */
+export const JET_F = `uniform vec4 uJ; uniform vec3 uF; uniform vec3 uC0; uniform vec3 uC1; uniform vec3 uC2; uniform float uNight; varying vec4 vJ;
+vec4 rnd4(vec2 i) { vec4 x = mod(vec4(i.x, i.x + 1.0, i.x, i.x + 1.0), 64.0), q = mod(vec4(i.yy, i.yy + 1.0), 64.0); q = mod((34.0 * q + 1.0) * q, 289.0) + x; return mod((34.0 * q + 1.0) * q, 289.0) / 289.0; }
+float ns(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); vec4 r = rnd4(i); return mix(mix(r.x, r.y, f.x), mix(r.z, r.w, f.x), f.y); }
 void main() {
-  float s = vJ.x, y = vJ.y, t = vJ.z, ph = vJ.w * 0.21 + (s < 0.0 ? 0.5 : 0.0), a = abs(s), px = fwidth(s), w = wide(y, t, ph, 1.0);
-  float cov = clamp((w - a) / px + 0.5, 0.0, 1.0) * step(0.001, w);
-  float gl = uNight * 0.42 * exp(-pow(max(a - w, 0.0) / 0.3, 2.0)) * smoothstep(0.0, 0.1, t) * pow(1.0 - t, 0.5) * (1.0 - smoothstep(uJ.y + 0.45, uJ.y + 0.74, a));
-  if (cov <= 0.0 && gl < 0.004) discard;
-  float w1 = w - mix(0.085, 0.06, uNight), w2 = min(w1, wide(y + 0.25, t, ph, 0.82) * uJ.w), w3 = min(w2 - 0.03, wide(y + 0.45, t, ph, 0.6) * uJ.w * 0.62);
-  vec3 c = mix(uC3, uC2, clamp((w1 - a) / px + 0.5, 0.0, 1.0));
-  c = mix(c, uC1, clamp((w2 - a) / px + 0.5, 0.0, 1.0) * step(0.02, w2));
-  c = mix(c, uC0, clamp((w3 - a) / px + 0.5, 0.0, 1.0) * step(0.02, w3));
-  gl_FragColor = vec4(c, cov);
+  float s = vJ.x, y = vJ.y, t = vJ.z, id = vJ.w * 9.0 + 20.0, W = uJ.y, a0 = abs(s), heat = 0.0;
+  if (a0 < W * 1.9) {
+    s += (ns(vec2(id, y * 0.9 - uF.x)) - 0.5) * 1.3 * W * smoothstep(0.05, 0.9, t);
+    float d = 1.0 - abs(s) / (W * mix(0.86, 1.25, smoothstep(0.0, 0.22, t)) * (1.0 - 0.4 * t));
+    vec2 p = vec2(s * 2.6 + id, y * 1.25 - uF.y), q = vec2(s * 5.5 - id, y * 2.4 - uF.z);
+    float n = ns(p) * 0.62 + ns(p * 2.0 + 7.0) * 0.38, f = ns(q) * 0.65 + ns(q * 2.0 + 3.0) * 0.35;
+    heat = min(d * 1.25, 1.0) * (1.1 + uJ.z - 0.55 * t) + (n - 0.5) * (0.5 + 1.6 * t) + (f - 0.5) * (0.24 + 0.95 * t) - 0.24 * t * t;
+    heat *= 1.0 - smoothstep(0.86, 1.0, t);
+  }
+  float a = smoothstep(0.03, 0.34, heat);
+  float gl = mix(0.2, 0.6, uNight) * exp(-pow(max(a0 - W * 0.6, 0.0) / 0.4, 2.0)) * smoothstep(0.0, 0.08, t) * (1.0 - t * t) * (1.0 - smoothstep(0.7, 1.0, t)) * (1.0 - smoothstep(W + 0.45, W + 0.74, a0));
+  if (a <= 0.004 && gl < 0.004) discard;
+  vec3 c = mix(uC2 * vec3(0.6, 0.42, 0.6), uC2, smoothstep(0.06, 0.32, heat));
+  c = mix(c, uC1, smoothstep(0.24, 0.64, heat)); c = mix(c, uC0, smoothstep(0.66, 1.0, heat - uJ.z));
+  gl_FragColor = vec4(c, a);
   #include <colorspace_fragment>
-  gl_FragColor.rgb = gl_FragColor.rgb * cov + mix(uC1, uC2, 0.55) * gl * (1.0 - cov);
+  gl_FragColor = vec4(gl_FragColor.rgb * a + mix(uC1, uC2, 0.6) * gl * (1.0 - a), a * mix(0.94, 0.75, uNight));
 }`;
 
 // THE EFFECTS (the view makes one: createFx(THREE, …))
@@ -357,14 +369,14 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
   const ribbons = new THREE.Mesh(ribG, new THREE.ShaderMaterial({ vertexShader: RIBBON_V, fragmentShader: RIBBON_F, uniforms: ribU, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...blend }));
   ribbons.frustumCulled = false; ribbons.renderOrder = 2;
   // ---- THE JETS (U5): one mesh, one draw — over the ring and the sparks, under whatever stands higher (they lie low and test the depth: traffic, gems, the cop)
-  const JN = 14, jetG = new THREE.BufferGeometry(), jetU = { uT: reduced ? { value: 0 } : timeU, uNight: nightU, uP0: { value: new THREE.Vector3() }, uP1: { value: new THREE.Vector3() }, uBack: { value: new THREE.Vector2(0, 1) }, uGo: { value: new THREE.Vector2(0, 1) }, uJ: { value: new THREE.Vector4() }, uC0: { value: null }, uC1: { value: null }, uC2: { value: null }, uC3: { value: null } };
-  const cols = a => a.map(c => new THREE.Color(c)), JC = JETS.col.map(c => c && cols(c)), JI = cols(JETS.ink), JP = cols(JETS.pale), RINGC = new THREE.Color(0xeef2ff), COPC = new THREE.Color(0xdce4ff);
+  const JN = 14, jetG = new THREE.BufferGeometry(), jetU = { uF: { value: new THREE.Vector3() }, uNight: nightU, uP0: { value: new THREE.Vector3() }, uP1: { value: new THREE.Vector3() }, uBack: { value: new THREE.Vector2(0, 1) }, uGo: { value: new THREE.Vector2(0, 1) }, uJ: { value: new THREE.Vector4() }, uC0: { value: null }, uC1: { value: null }, uC2: { value: null } };
+  const cols = a => a.map(c => new THREE.Color(c)), JC = JETS.col.map(c => c && cols(c)), RINGC = new THREE.Color(0xeef2ff), COPC = new THREE.Color(0xdce4ff);
   {
     const aS = [], idx = [];
     for (let e = -1; e <= 1; e += 2) { const b = aS.length / 3; for (let i = 0; i <= JN; i++) aS.push(-1, i / JN, e, 1, i / JN, e); for (let i = 0; i < JN; i++) { const a = b + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
     jetG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(aS.length), 3)); jetG.setAttribute('aS', new THREE.BufferAttribute(new Float32Array(aS), 3)); jetG.setIndex(idx);
   }
-  const jets = new THREE.Mesh(jetG, new THREE.ShaderMaterial({ vertexShader: JET_V, fragmentShader: JET_F, uniforms: jetU, side: THREE.DoubleSide, ...blend }));
+  const jets = new THREE.Mesh(jetG, new THREE.ShaderMaterial({ vertexShader: JET_V, fragmentShader: JET_F, uniforms: jetU, precision: 'highp', side: THREE.DoubleSide, ...blend }));
   jets.frustumCulled = false; jets.renderOrder = 5.2; jets.visible = false;
   if (ON) { if (PARTS) { scene.add(sprites); ride(spritesGlow, sprites, false); scene.add(jets); } if (SKIDS) scene.add(ribbons); }
 
@@ -457,11 +469,13 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
   function at(lx, y, lz) { E[0] = P[0] + lx * P[2] - lz * P[3]; E[1] = P[6] + y; E[2] = P[1] + lx * P[3] + lz * P[2]; }
 
   let PX = 0.52, PY = 0.34;   // (the exhausts: how far out · how high — U2: at the two round pipes)
+  /** a pipe's mouth (`x` −1 | +1) on the body as it leans (FXN.lean) → E's start */
+  function pipe(x, tz) { const r = N[FXN.lean], c = Math.cos(r), s = Math.sin(r), lx = x * PX; at(lx * c - PY * s, lx * s + PY * c + (s < 0 ? -s : s) * car.half[0], tz); }
   /** a pop's SPARKS, a few a pipe, in the flame's own colour (U5: its flame = THE JETS) */
   function pop(size) {
     const tz = car.tail[0][2] + 0.1, bx = -P[3], bz = P[2], ns = size === POP.small ? 1 : size === POP.bang ? 4 : 2, c = JC[I[22] || 1][1];
     for (let x = -1; x <= 1; x += 2) for (let k = 0; k < ns; k++) {
-      blankE(); at(x * PX, PY, tz);
+      blankE(); pipe(x, tz);
       const sp = 5 + rnd() * 9, sx = (rnd() - 0.5) * 6;
       E[3] = P[4] * 0.55 + bx * sp + P[2] * sx; E[4] = 1.5 + rnd() * 3.5; E[5] = P[5] * 0.55 + bz * sp + P[3] * sx; E[6] = 0.28 + rnd() * 0.25; E[7] = 0.75 + rnd() * 0.5;
       E[8] = c.r; E[9] = c.g; E[10] = c.b; E[11] = 1.4; E[12] = C_STREAK; E[14] = 1; E[15] = 1; E[17] = 13; E[18] = 0.2; emit();
@@ -472,11 +486,11 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
   function shoot(m) { if (!reduced) burstOn(J, m, timeU.value); }
   /** the flame's place, length + colours for this one picture (`lvl` 1 … 3) */
   function setJets(lvl, len) {
-    const night = nightU.value > 0.5, tz = car.tail[0][2] - JETS.root, v = Math.sqrt(P[4] * P[4] + P[5] * P[5]);
-    at(-PX, PY, tz); jetU.uP0.value.set(E[0], E[1], E[2]); at(PX, PY, tz); jetU.uP1.value.set(E[0], E[1], E[2]);
+    const tz = car.tail[0][2] - JETS.root, now = reduced ? 0 : timeU.value, v = Math.sqrt(P[4] * P[4] + P[5] * P[5]);
+    pipe(-1, tz); jetU.uP0.value.set(E[0], E[1], E[2]); pipe(1, tz); jetU.uP1.value.set(E[0], E[1], E[2]);
     jetU.uBack.value.set(-P[3], P[2]); if (v > 1) jetU.uGo.value.set(-P[4] / v, -P[5] / v); else jetU.uGo.value.copy(jetU.uBack.value);   // (a car at rest: straight back)
-    jetU.uJ.value.set(len + JETS.root, JETS.wid[lvl], 0, JETS.fill[lvl][night ? 0 : 1]);
-    jetU.uC0.value = JC[lvl][0]; jetU.uC1.value = JC[lvl][1]; jetU.uC2.value = JC[lvl][2]; jetU.uC3.value = (night ? JP : JI)[lvl];
+    jetU.uJ.value.set(len + JETS.root, JETS.wid[lvl], JETS.full[lvl], 0); jetU.uF.value.set(jetFlow(now, 0), jetFlow(now, 1), jetFlow(now, 2));
+    jetU.uC0.value = JC[lvl][0]; jetU.uC1.value = JC[lvl][1]; jetU.uC2.value = JC[lvl][2];
   }
   /** ONE FRAME of THE JETS: the level's flame × the engine + the burst · a lost streak stutters orange, then the puff · a cop on your tail: they end at his middle */
   function jetsFrame(d, now, run) {

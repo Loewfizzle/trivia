@@ -1,10 +1,10 @@
-// SIDEWAYS U5 — THE JETS, NUCLEAR'S IGNITION, THE CRASH's STAR (js/games/sideways/fx.js — docs/sideways.md "THE FIRE"): the lengths by level, streak and revs,
+// SIDEWAYS U5 + U6 — THE JETS (U6: real fire), NUCLEAR'S IGNITION, THE CRASH's STAR (js/games/sideways/fx.js — docs/sideways.md "THE FIRE"): the lengths by level, streak and revs,
 // the burst rule, a release's one rule, the dim — and THE EFFECTS THEMSELVES driven frame by frame in Node (a stand-in three.js: no picture, the real update),
 // so a stuck flame, a second ignition or a flame behind the cop's nose is caught here. The pictures: tests/integration/sideways-lab.mjs --only=fx,streak.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { JETS, IGNITE, STAR, RELEASE, FXN, EVENTS, jetLength, burstNow, burstOn, dimAt, releasePop, createFx } from '../js/games/sideways/fx.js';
+import { JETS, JET_F, JET_FLOW, jetFlow, IGNITE, STAR, RELEASE, FXN, EVENTS, jetLength, burstNow, burstOn, dimAt, releasePop, createFx } from '../js/games/sideways/fx.js';
 
 const src = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 /** the drawn record's own names (view.js imports three.js: read as text) */
@@ -88,12 +88,38 @@ test('A PINNED NUCLEAR (the test page): lit quietly; ignite() plays the whole of
   const q = rig({ reduced: true }); S = q.go(0.5, { sk: 10, skl: 3, pf: 1, rev: 0 }); assert.ok(S.every(x => near(x.jet, 5.5) && x.dim === 0));
 });
 
+test('REAL FIRE (U6): the noise never jumps and never gets coarse: where a layer\'s clock wraps it has run exactly one whole grid; the grid\'s numbers are whole and exact in 32 bits', () => {
+  assert.equal(JET_FLOW.cells, 64); assert.deepEqual([...JET_FLOW.rate], [7, 10, 15]); assert.ok(JET_FLOW.rate.every(r => Number.isInteger(r) && r > 0));
+  for (let i = 0; i < 3; i++) {
+    const r = JET_FLOW.rate[i]; let wraps = 0;
+    for (let f = 1; f < 60 * 1800; f += 1) { const now = f / 60, a = jetFlow(now - 1 / 60, i), b = jetFlow(now, i), step = b - a; assert.ok(b >= 0 && b < 64); if (step < 0) { wraps++; assert.ok(Math.abs(step + 64 - r / 60) < 1e-6, 'a wrap is one whole grid'); } else assert.ok(Math.abs(step - r / 60) < 1e-6, 'it runs back at one speed'); }
+    assert.ok(wraps >= 190, `half an hour: ${wraps} wraps`);
+  }
+  // the shader's own noise, in Node: a point and the same point one grid on are the same, in every octave used (x 1, x 2)
+  const mod = (a, b) => a - b * Math.floor(a / b), rnd = (x, y) => { let q = mod(y, 64); q = mod((34 * q + 1) * q, 289) + mod(x, 64); assert.ok((34 * q + 1) * q < 2 ** 24, 'whole numbers a 32-bit float holds exactly'); return mod((34 * q + 1) * q, 289) / 289; };
+  const seen = new Set(); for (let x = 0; x < 64; x++) for (let y = 0; y < 64; y++) { seen.add(rnd(x, y)); assert.equal(rnd(x, y), rnd(x + 64, y - 64)); assert.equal(rnd(x, y), rnd(x, y + 128)); } assert.ok(seen.size > 250, 'its values are spread');
+  assert.match(JET_F, /vec4 x = mod\(vec4\(i\.x, i\.x \+ 1\.0, i\.x, i\.x \+ 1\.0\), 64\.0\), q = mod\(vec4\(i\.yy, i\.yy \+ 1\.0\), 64\.0\); q = mod\(\(34\.0 \* q \+ 1\.0\) \* q, 289\.0\) \+ x; return mod\(\(34\.0 \* q \+ 1\.0\) \* q, 289\.0\) \/ 289\.0;/);
+  assert.match(JET_F, /ns\(p\) \* 0\.62 \+ ns\(p \* 2\.0 \+ 7\.0\) \* 0\.38/); assert.match(JET_F, /ns\(q\) \* 0\.65 \+ ns\(q \* 2\.0 \+ 3\.0\) \* 0\.35/); assert.equal(JET_F.split('uF.').length - 1, 3, 'a layer\'s scroll is added in cells, before the octaves'); assert.doesNotMatch(JET_F, /sin\(|uT\b|fract\(/);
+  // the frame hands the shader those three places; reduced motion: it stands still, as before
+  const at = (o, s) => { const r = rig(o); r.go(s, { sk: 10, skl: 3 }); const u = r.fx.jets.material.uniforms, F = u.uF.value; return [r, [F.x, F.y, F.z], u]; };
+  const [r, F, u] = at({}, 71); assert.ok(F.every((v, i) => near(v, jetFlow(r.timeU.value, i), 1e-9))); assert.deepEqual(at({ reduced: true }, 2)[1], [0, 0, 0]); assert.equal(r.fx.jets.material.precision, 'highp');
+  // ON FIRE burns thicker than HOT, in more width; three colours a level, no edge
+  assert.deepEqual([...JETS.full], [0, 0, 0.16, 0.06]); assert.equal(u.uJ.value.z, 0.06); assert.deepEqual(Object.keys(JETS).filter(k => ['ink', 'pale', 'fill'].includes(k)), []); assert.equal(u.uC3, undefined);
+  assert.deepEqual(JETS.col.slice(1).map(c => [...c]), [[0xfff3d0, 0xffa62b, 0xf0522a], [0xffffff, 0xffd63a, 0xff7a1f], [0xf4f7ff, 0x4aa8ff, 0x9a35ff]]);
+});
+
 test('THE RING (as source): one flat ring at a level reached — its violet rim at NUCLEAR and with the big explosion; its own kind in the shader; the star\'s spikes MOD 11', () => {
   const fx = src('js/games/sideways/fx.js');
   assert.match(fx, /spritesGlow\.visible = alive && night && \(WARM \|\| !jets\.visible\);/, 'the bloom twin rests while the jets are lit: 52 draw calls at NUCLEAR + a chase + the box car');
   assert.match(fx, /flatRing\(lvl >= 3\);/); assert.match(fx, /if \(sk > I\[18\] && bigStreak\(sk\) && ON && run === 1\) flatRing\(true\);/); assert.equal(fx.split('flatRing(').length - 1, 4, 'its three callers + itself: a plain PERFECT has none'); assert.match(fx, /flatRing\(false, neon\.a\);/, 'GEAR UP\'s on the road is the same flat ring, in the new pair\'s colour'); assert.match(fx, /K\.z = now < F\[17\] && !forced \? 1 : 0;/, 'the ignition\'s ribbons are never the PERFECT\'s white');
   assert.match(fx, /if \(vK\.z > 4\.5\) \{/); assert.match(fx, /id = mod\(floor\(an \+ 0\.5\), 11\.0\)/, 'or one spike is cut at the seam'); assert.ok(near(IGNITE.ring[1] * 13, 220, 15) && near(IGNITE.ring[0] * 13, 45, 8)); assert.equal(IGNITE.s, 0.4);
   assert.match(fx, /jets\.renderOrder = 5\.2;/); assert.ok(EVENTS.length === 20);
+});
+
+test('THE LEAN (U6): the pipes go with the leaning body; upright = the old place exactly', () => {
+  const r = rig(), at = lean => { r.fx.N[FXN.lean] = lean; r.go(0.05, { sk: 10, skl: 3 }); const u = r.fx.jets.material.uniforms; return [u.uP0.value, u.uP1.value].map(v => [v.x, v.y]); };
+  const a = at(0), b = at(0.2), c = at(-0.2); assert.ok(near(a[0][0], -0.52, 1e-6) && near(a[1][0], 0.52, 1e-6) && near(a[0][1], 0.34, 1e-6) && near(a[1][1], 0.34, 1e-6));
+  assert.ok(b[1][1] > b[0][1] + 0.15, 'its right side up'); assert.ok(near(b[0][1], c[1][1], 1e-6) && near(b[1][1], c[0][1], 1e-6) && near(b[0][0], -c[1][0], 1e-6), 'the other way = its mirror'); assert.ok(b[0][1] > 0.34 && c[1][1] > 0.34, 'never into the road');
 });
 
 test('BEHIND THE OPENING the jets are drawn (their program compiles there, never in the run) — and are gone once it is warm', () => {
