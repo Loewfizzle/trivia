@@ -110,3 +110,20 @@ export function weekSample({ faces, me, friends = [], games, rank = 4, champ = t
     race: cut(raceRows(r)), games: Object.fromEntries(games.map(g => [g, cut(dailyRows(g, b[g], WK))])),
     friends: { race: raceRows(tbl(r)).map(row), games: Object.fromEntries(games.map(g => [g, dailyRows(g, tbl(b[g]), WK).map(row)])) } };
 }
+/**
+ * THE FINAL RACE (Dec 28) — the `weekFinal` answer as api/_lib/week.js#finalView sends it + what the `week` answer's champion carries with it ({ by?, fin? }).
+ * kind: 1 (you 4th of 14) · 'tie' · 'two' (two players: you second) · 'one' (one player: no `by`, no `fin`) · '14' (you 14th) · 'out' (you have no row) ·
+ * 'ahead' (a week frozen late: somebody has more than the champion — no `by`) · 'first' (you won) · 'long' (the winner's name has 12 letters)
+ */
+export const FINAL_PTS = [1204, 1197, 1141, 1088, 1012, 967, 903, 846, 790, 731, 655, 540, 402, 311, 205];
+export function finalSample({ faces, me, kind = '1', week }) {
+  const strip = ({ f, ...x }) => { void f; return x; }, P = faces.slice(0, 14).map(strip), mine = { ...strip(me), me: 1 };
+  if (kind === 'long') P.unshift(...P.splice(P.findIndex(x => x.n.length === 12), 1));
+  const all = kind === 'one' ? [P[0]] : kind === 'two' ? [P[0], mine] : kind === 'out' ? P : (() => { const L = [...P]; L.splice(kind === '14' ? 13 : kind === 'first' ? 0 : 3, 0, mine); return L; })();
+  const rows = all.map((x, i) => ({ ...x, rank: i + 1, t: FINAL_PTS[i] }));
+  if (kind === 'tie') rows[1].t = rows[0].t;
+  if (kind === 'ahead') rows[1].t = rows[0].t + 12;
+  const at = rows.findIndex(x => x.me), rest = rows.slice(1), by = rest.length && rest.every(x => x.t <= rows[0].t) ? rows[0].t - rest[0].t : null;
+  return { champ: { ...rows[0], rank: undefined, t: undefined, week, pts: rows[0].t, ...(rest.length ? { fin: 1 } : {}), ...(by != null ? { by } : {}) },
+    answer: { week, rows: rows.slice(0, 10), ...(at >= 10 ? { me: rows[at] } : {}), n: rows.length, ...(at < 0 ? { out: 1 } : {}) } };
+}

@@ -37,6 +37,8 @@
 //   week   {}                  → { day, week, ends, champ, faces, race, games, friends }   THIS WEEK (_lib/week.js#weekView — server-only `week/{wk}`)
 //   weekPoints { id? | pid? }  → { week, day, face, me?, games: [{ id, name, ticket, p, mx? }], days: [{ d, t, c, g?, mx?, on? }], drop: { n, t }, total, of? }   THE POINTS
 //                                 BREAKDOWN (THE PLAYERS' PASS — _lib/week.js#pointsView): a RACE row's player by daily + by day; never a pid
+//   weekFinal { week }         → { week, rows: [{ id, rank, t, me?, …face }] (top 10), me?, n, out? }   THE FINAL RACE (Dec 28 — _lib/week.js#finalView): last
+//                                 week's list as it was frozen at the crowning; any other week / no champion on show = 404; never a pid
 //   points { pids? }           → { mine, friends: { pid: … }, table }   BOARD 2.0 A — DAILY POINTS for YOU + YOUR TABLE (the same friends `today` reads):
 //                                 per board (daily · daily-<game>) { week, all, avg, days } — the values THE DAILIES' BOARDS hold (core/overall.js)
 //
@@ -379,7 +381,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
         list = list.map(m => ({ a: m.a, cell: m.cell, ...(m.a === 'chord' ? { buoys: m.buoys } : {}) }));
       } else {
         if (!(cart.moves || []).includes(body.action)) throw new ApiError(400, 'bad_action', 'This daily has no such move.');
-        list = [{ a: body.action, cell: body.cell, buoys: body.buoys, at: body.at, add: body.add, k: body.k, fin: body.fin, aw: body.aw, ...(body.go === 1 ? { go: 1 } : {}), ...(body.i != null ? { i: body.i } : {}), ...(body.put != null ? { put: body.put } : {}) }];   // (BORDERLINE: `i` = the choice, `put` = the five states � THE DROP A: a run's chunk; THE DROP B: `aw` — away past the bound, no pause left; BREACH P4b: `go` — THE GO)
+        list = [{ a: body.action, cell: body.cell, buoys: body.buoys, at: body.at, add: body.add, k: body.k, fin: body.fin, aw: body.aw, ...(body.go === 1 ? { go: 1 } : {}), ...(body.i != null ? { i: body.i } : {}), ...(body.put != null ? { put: body.put } : {}) }];   // (BORDERLINE: `i` = the choice, `put` = the five states � THE DROP A: a run's chunk; THE DROP B: `aw` — away past the bound, no pause left; BREACH P4b: `go` — THE GO)
       }
       // the record HELD in the SDK's cache for this call (a listener): the transaction's first attempt then runs on the real value — ONE round
       // trip, not the "first null" two (the listener goes in `finally`, whatever happens)
@@ -649,6 +651,8 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       // (each daily's row: its name + ticket — the same two `today` sends — so the phone draws its mark + its ink; the numbers are the server's)
       return { ...v, games: v.games.map(g => { const r = dailyRow(g.id) || {}, c = dailyOf(g.id) || {}; return { ...g, name: r.name || c.name || String(g.id).toUpperCase(), ticket: r.ticket || g.id }; }) };
     }
+    // THE FINAL RACE (Dec 28): the gold box's SEE THE FINAL RACE — last week's frozen list (the same call budget)
+    case 'weekFinal': return (await weekLib()).finalView({ pid: await mine(uid), week: String(body.week || '').slice(0, 16), now });
     case 'lesson': {
       // DM2 — THE PRACTICE HARBOR (any daily's first-time lesson): seen once per PLAYER — remembered on the profile (pstats/{pid}/ls/{game}), so a
       // new device never repeats it. Never scored, never the day's board — only the flag.

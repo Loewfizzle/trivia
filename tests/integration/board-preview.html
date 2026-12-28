@@ -68,10 +68,13 @@
       const me = { id: 'b-me', n: ME.profile.n, a: ME.profile.a, c: ME.profile.c, l: 23, cd: ME.profile.cd };
       const G = ['password', 'coastclear', 'drop', 'jaywalk', 'highrise', 'freefall'];
       window.__bdWeek = window.__bdWeek || WS.weekSample({ faces, me, games: G, rank: Number(q.get('rank') || 4) });
+      // (THE FINAL RACE: &fin=1 | tie | … — week-sample.js#finalSample; without it an older server's answer)
+      if (q.get('fin') && !window.__bdFinal) { const { weekKey } = await import('/js/core/week.js'), { weekBack } = await import('/js/core/weekly.js'), F = WS.finalSample({ faces, me, kind: q.get('fin'), week: weekBack(weekKey(Date.now())) }); window.__bdWeek.champ = JSON.parse(JSON.stringify(F.champ)); window.__bdFinal = F.answer; }
       await new Promise(r => setTimeout(r, 200));
       const D = [['password', 'THE PASSWORD'], ['coastclear', 'COAST CLEAR'], ['glow', 'GLOW WORDS'], ['drop', 'PRISM DROP'], ['sideways', 'SIDEWAYS'], ['jaywalk', 'JAYWALK'], ['highrise', 'HIGH RISE'], ['freefall', 'FREEFALL']].map(([id, name]) => ({ id, name, ticket: id }));
       if (body.action === 'week') return new Response(JSON.stringify(window.__bdWeek), { status: 200, headers: { 'content-type': 'application/json' } });
       if (body.action === 'weekPoints') { window.__bdWp = (window.__bdWp || 0) + 1; window.__bdWpLast = body; const a = WS.weekPointsSample(body, D); return new Response(JSON.stringify(a || { error: 'not_found' }), { status: a ? 200 : 404, headers: { 'content-type': 'application/json' } }); }
+      if (body.action === 'weekFinal') { window.__bdWf = (window.__bdWf || 0) + 1; return new Response(JSON.stringify(window.__bdFinal || { error: 'not_found' }), { status: window.__bdFinal ? 200 : 404, headers: { 'content-type': 'application/json' } }); }
       return new Response('{"error":"bad_action"}', { status: 400 });
     }
     return realFetch(url, opts);

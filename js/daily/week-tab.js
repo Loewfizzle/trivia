@@ -8,6 +8,7 @@
 //   createWeek(env) → { paint(host, t), load(key), refresh(), reset(), seed(kept), drop() }   env = the screen's own pieces (the ink vars, the opener, the result …)
 // THE XP SCREEN + THE RACE (Dec 1 — the owner): THE BOARD's first tab THE RACE is THIS builder too (env.raceOnly: the champion + THE RACE, no
 // daily rows; env.help: the light-blue "?" top-right of THE RACE box → the SAME week-help.js sheet; env.fetch: /board's public answer). The gold
+// THE FINAL RACE (Dec 28): the gold box says the margin (WON BY 7 PTS — the server's `by`) + opens last week's final list (`fin` → week-final.js, lazy).
 // box reads REIGNING CHAMPION · WON <dates> (the box only — the sky show's words stay).
 import { h, reducedMotion } from '../ui/dom.js';
 import { rankMedal } from '../ui/medal.js';
@@ -17,7 +18,7 @@ import { lazyImport } from '../ui/lazy-import.js';
 import { stripKit, stripFor, stripFx, markMine } from '../ui/strip-board.js';
 import { noteChampion } from '../core/champ.js';
 import { TICKET_ART } from './ticket-art.js';
-import { weekLabel, youLine, ordOf, ofDays, avgValue, avgLine, RACE_LINE } from './week-text.js';
+import { weekLabel, wonBy, youLine, ordOf, ofDays, avgValue, avgLine, RACE_LINE } from './week-text.js';
 const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 const ptsOf = n => `${n} ${n === 1 ? 'PT' : 'PTS'}`;
@@ -86,11 +87,12 @@ export function createWeek(env) {
   const faceOf = r => (r.id && w.faces && w.faces[r.id]) || {};
   const everyone = L => [...(L.rows || []), ...(L.me ? [{ ...L.me, below: true }] : [])].map(r => ({ ...faceOf(r), ...r }));
   const table = rows => { const nm = env.names(), mine = env.me(); return (rows || []).map(r => ({ ...r, pid: r.k, me: r.me || (mine.pid && r.k === mine.pid) ? 1 : 0, name: r.k === mine.pid ? mine.name : nm[r.k] || 'FRIEND' })); };
-  async function dress(list, rows, label) {
+  /** the slim cards into a list's rows; `keep` = who holds the list's live surface (the tab's own list — or a sheet over it: a repaint destroys the tab's) */
+  async function dress(list, rows, label, keep = s => surfaces.push(s)) {
     const K = await stripKit();
     if (env.gone() || !list.isConnected) return;
     const surface = K.liveList(list, { label });
-    surfaces.push(surface);
+    keep(surface);
     const slots = [...list.querySelectorAll('.dy-crow .dy-card')];
     rows.forEach((r, i) => {
       const slot = slots[i];
@@ -107,8 +109,11 @@ export function createWeek(env) {
   // ---- THE REIGNING CHAMPION (was LAST WEEK'S CHAMPION — the owner, Dec 1 8:09 pm: the champion holds the title this week)
   function champEl(c) {
     const slot = h('div.dy-champ-card', env.opener(c.me ? { pid: env.me().pid } : { id: c.id, dg: 'week', row: c }, c.n));
-    const el = h('section.dy-champ', { 'aria-label': `Reigning champion: ${c.n}, won ${weekLabel(c.week)} with ${ptsOf(c.pts)}` },
-      h('i.dy-champ-fr', { 'aria-hidden': 'true' }), h('h2.dy-champ-t', CHAMP_TITLE), h('div.dy-champ-w', `WON ${weekLabel(c.week)}`), slot, h('div.dy-champ-p', ptsOf(c.pts)));
+    const by = c.by != null ? wonBy(c.by) : '';
+    const el = h(`section.dy-champ${c.fin ? '.has-fin' : ''}`, { 'aria-label': `Reigning champion: ${c.n}, won ${weekLabel(c.week)} with ${ptsOf(c.pts)}${by ? `, ${by.toLowerCase()}` : ''}` },
+      h('i.dy-champ-fr', { 'aria-hidden': 'true' }), h('h2.dy-champ-t', CHAMP_TITLE), h('div.dy-champ-w', `WON ${weekLabel(c.week)}`), slot, h('div.dy-champ-p', ptsOf(c.pts)),
+      by ? h('div.dy-champ-by', by) : null,
+      c.fin ? h('button.dy-champ-see', { type: 'button', 'data-press': true, 'aria-haspopup': 'dialog', onclick: () => openFinal(c) }, 'SEE THE FINAL RACE', h('i', { 'aria-hidden': 'true' }, '›')) : null);
     stripKit().then(K => {
       if (env.gone() || !slot.isConnected) return;
       const surface = K.liveList(slot, { label: 'week:champion' });
@@ -119,6 +124,11 @@ export function createWeek(env) {
       el.dataset.strips = '1';
     }).catch(() => {});
     return el;
+  }
+  /** THE FINAL RACE's sheet (week-final.js — lazy, at the tap): THE RACE's own row + dress lent to it — one builder. A new week meanwhile = the tab asks again */
+  function openFinal(c) {
+    sfx('select');
+    lazyImport(import('./week-final.js'), './week-final.js', import.meta.url).then(m => { if (!env.gone()) m.openWeekFinal({ week: c.week, rowEl, dress, onOld: () => { if (!env.gone()) ask(); } }); }).catch(() => {});
   }
   // ---- THE RACE
   function raceEl(fr) {

@@ -3,6 +3,7 @@
 //   crownWeek({ now })              Monday 4 am Eastern: last week's RACE winner → progress/champion, ONE idempotent transaction, at the first call after the
 //                                   turn (`start` / `today`'s day's close, `week`); never a DON'T COUNT account, never a hidden profile (no public face)
 //   recrownFor(pid)                 the owner flagged / un-flagged an account (/admin): the running champion decided afresh when that account is in it
+//   finalOf / finalView             THE FINAL RACE (Dec 28 — docs/progression.md "THE FINAL RACE"): last week's list, FROZEN at the crowning (week/{wk}/fin)
 //   pruneWeeks                      the weeks older than KEEP_WEEKS go (the champion record stays)
 // `week/{wk}` is server-only (the rules); its one read a call is kept ~15 s per instance, like the boards. DON'T COUNT (api/_lib/nocount.js) is applied AT READ.
 import { ref, val, emulated } from './fb.js';
@@ -19,7 +20,7 @@ import { ApiError } from './http.js';
 
 const CACHE_MS = 15_000, MARGIN = 10;
 let kept = null;   // { wk, at, node }
-export function forgetWeek() { kept = null; ids = null; }
+export function forgetWeek() { kept = null; ids = null; finKept = null; }
 async function weekNode(wk, now) {
   if (kept && kept.wk === wk && now - kept.at >= 0 && now - kept.at < CACHE_MS) return kept.node;
   const node = (await val(`week/${wk}`)) || {};
@@ -32,9 +33,21 @@ const CROWNED = new Set();
 /** how long into Monday the crown waits for a running settle (daily-places.js#settling) */
 export const SETTLE_WAIT_MS = 3600e3;
 export const forgetCrowned = () => CROWNED.clear();
-/** a week's RACE winner: the first place with a public face, never a DON'T COUNT account → { pid, id, t, at } | null */
-async function winnerOf(wk, now) {
-  const [r, nc] = await Promise.all([val(`week/${wk}/r`), noCountSet(now)]);
+/** THE FINAL RACE — the week's list FROZEN: `week/{wk}/fin` = { at, r: { [pid]: { t, at } } }, a copy of week/{wk}/r written ONCE (points can still land in
+ *  a week after its crown: a run started late on Sunday, a held run released days later — the crown never moves, so neither does its list).
+ *  `rec` = the record when the week is ALREADY crowned (crowned before this was built, or a freeze that got lost): frozen from r as it is now, with the
+ *  champion's own total = his crown's; a champion with no row in r = no freeze. → what is STORED (whoever was first) | null (nobody played) */
+async function freezeRace(wk, now, rec = null) {
+  const r = Object.fromEntries(raceRows(await val(`week/${wk}/r`)).map(x => [x.k, { t: x.t, at: x.at }]));
+  if (rec) { if (!r[rec.pid]) return val(`week/${wk}/fin`); r[rec.pid].t = Number(rec.pub.pts) || r[rec.pid].t; }
+  if (!Object.keys(r).length) return val(`week/${wk}/fin`);
+  const frozen = { at: Number(now) || 0, r };
+  const tx = await ref(`week/${wk}/fin`).transaction(c => c || frozen);   // (never undefined: a cold first pass sees null — the database asks again on the real value)
+  return tx.snapshot.val();
+}
+/** a week's RACE winner: the first place with a public face, never a DON'T COUNT account → { pid, id, t, at } | null — from THE FROZEN LIST when there is one */
+async function winnerOf(wk, now, fin = null) {
+  const [r, nc] = await Promise.all([fin ? fin.r : val(`week/${wk}/fin/r`).then(f => f || val(`week/${wk}/r`)), noCountSet(now)]);
   const rows = raceRows(r, { out: nc });
   for (let i = 0; i < rows.length; i += 5) {
     const some = rows.slice(i, i + 5), faces = await publicFaces(some.map(x => x.k));
@@ -43,6 +56,7 @@ async function winnerOf(wk, now) {
   }
   return null;
 }
+const crownedFor = (rec, wk) => !!(rec && rec.pid && rec.pub && rec.pub.week === wk);
 /** one week's crown, if it isn't decided yet → { week, win | null } (decided here) | null (nothing to do) */
 export async function crownWeek({ now = Date.now(), force = false, retro = false } = {}) {
   const wk = weekBack(weekKey(now));
@@ -54,7 +68,9 @@ export async function crownWeek({ now = Date.now(), force = false, retro = false
   // (THE BUG HUNT, Dec 21 — THE CROWN WAITS for a settle still running on another instance: the week's places are in it, or the next call crowns. Never
   //  past the week's first hour — a settle that keeps failing can't hold the crown)
   if (!force && !retro && now - turnAt(`d${weekKey(now).slice(1)}`) < SETTLE_WAIT_MS && await import('./daily-places.js').then(m => m.settling({ games: todaysDailies(), wk, now })).catch(() => false)) return null;
-  const win = await winnerOf(wk, now);
+  // (THE FINAL RACE: frozen after the waits, right before the winner is decided — and decided FROM what was frozen, whichever instance was first: the
+  //  champion and the list can never disagree. A freeze that fails = no crown now: the next call)
+  const win = await winnerOf(wk, now, await freezeRace(wk, now, crownedFor(cur, wk) ? cur : null));
   const tx = await ref('progress/champion').transaction(c => crownStep(c, { wk, win, now, force }));
   CROWNED.add(wk);
   await pruneWeeks(now).catch(() => {});
@@ -110,11 +126,13 @@ export async function championPub(now = Date.now()) {
   pubAt = now;
   return pubIs;
 }
-/** DON'T COUNT / UNDO (/admin): the running champion decided afresh — only when the account is the champion, or would be */
+/** DON'T COUNT / UNDO (/admin): the running champion decided afresh FROM THE SAME FROZEN LIST — only when the account is the champion, or would be. This way
+ *  skips the settle wait, so a week not crowned and not frozen yet (Monday's first hour) is left alone: its normal crowning comes, with the flag in it */
 export async function recrownFor(pid, now = Date.now()) {
   const wk = weekBack(weekKey(now)), cur = await val('progress/champion');
-  if (!cur || !cur.pub || cur.pub.week !== wk) { if (!(await val(`week/${wk}/r/${pid}`))) return null; }
-  const win = await winnerOf(wk, now);
+  const crowned = crownedFor(cur, wk);
+  if (!crowned && !(await val(`week/${wk}/fin/r/${pid}`))) return null;
+  const win = await winnerOf(wk, now, crowned ? await freezeRace(wk, now, cur) : null);
   if (!((cur && cur.pid === pid) || (win && win.pid === pid))) return null;
   return crownWeek({ now, force: true });
 }
@@ -125,9 +143,55 @@ export async function pruneWeeks(now = Date.now()) {
   await ref('/').update(gone);
 }
 
+// ---------------------------------------------------------------- THE FINAL RACE (Dec 28 — docs/progression.md "THE FINAL RACE")
+const FIN_MS = 60_000;
+let finKept = null;   // { wk, at, r } — the RAW frozen list only (it never changes); DON'T COUNT, the faces + the champion are applied on EVERY call: /admin runs in another function and can't clear this
+async function frozenOf(wk, now, rec) {
+  if (finKept && finKept.wk === wk && now - finKept.at >= 0 && now - finKept.at < FIN_MS) return finKept.r;
+  const fin = (await val(`week/${wk}/fin`)) || (await freezeRace(wk, now, rec));   // (crowned without one: the first answer that needs it freezes it)
+  if (!fin || !fin.r) return null;
+  finKept = { wk, at: now, r: fin.r };
+  return fin.r;
+}
+/**
+ * the final race of week wk, for THE GOLD BOX and THE SHEET alike → { rows: [{ k, t, at, rank }], faces, by | null } | null (no list, or the champion isn't in it).
+ * `rec` = that week's record, its champion's account counted. Without DON'T COUNT accounts and without hidden profiles, re-ranked, the crowned champion ALWAYS
+ * first (with his crown's own number). Never `keep: pid` — a flagged viewer must not see himself in it. `pid` = the faces asked down to that row (its real
+ * place). `by` = the champion's points minus second place's (0 = a tie) · null = no second place, or somebody has MORE (only a week frozen late)
+ */
+async function finalOf(wk, now, { rec, nc, pid = null }) {
+  const r = await frozenOf(wk, now, rec);
+  if (!r || !r[rec.pid]) return null;
+  const all = raceRows(r, { out: nc }), faces = await publicFaces([rec.pid]), rows = [];
+  const need = Math.max(RACE_SHOW + MARGIN, all.findIndex(x => x.k === pid) + 1);
+  for (let i = 0; i < all.length && (i < need || rows.length < RACE_SHOW);) {
+    const some = all.slice(i, i < need ? need : i + MARGIN);
+    Object.assign(faces, await publicFaces(some.map(x => x.k)));
+    rows.push(...some.filter(x => faces[x.k]));
+    i += some.length;
+  }
+  if (!faces[rec.pid]) return null;
+  const pts = Number(rec.pub.pts) || 0, rest = rows.filter(x => x.k !== rec.pid);
+  const list = [{ k: rec.pid, t: pts, at: r[rec.pid].at || 0 }, ...rest].map((x, i) => ({ ...x, rank: i + 1 }));
+  return { rows: list, faces, by: rest.length && rest.every(x => x.t <= pts) ? pts - rest[0].t : null };
+}
+/** THE SHEET's answer (`weekFinal`) → { week, rows: [{ …the public face, id, rank, t, me? }] (the top 10), me? (your row below it), n, out? (you have no row in
+ *  that week — never said to a DON'T COUNT or a hidden account) } — LAST week only, with a champion on show, else 404. Board ids, NEVER a pid */
+export async function finalView({ pid, week, now = Date.now() }) {
+  const wk = weekBack(weekKey(now)), none = () => new ApiError(404, 'not_found', 'That race isn’t on show.');
+  if (week !== wk) throw none();
+  const [rec, nc, mine] = await Promise.all([val('progress/champion'), noCountSet(now), publicFaces([pid])]);
+  if (!crownedFor(rec, wk) || nc.has(rec.pid)) throw none();
+  const F = await finalOf(wk, now, { rec, nc, pid });
+  if (!F) throw none();
+  const row = x => { const f = F.faces[x.k]; return { id: f.id, n: f.n, a: f.a, c: f.c, r: f.r, l: f.l, cd: f.cd, es: f.es, tb: f.tb, g: f.g, ...(f.cw ? { cw: f.cw } : {}), rank: x.rank, t: x.t, ...(x.k === pid ? { me: 1 } : {}) }; };
+  const T = topAndMe(F.rows, pid), inIt = F.rows.some(x => x.k === pid);
+  return { week: wk, rows: T.rows.map(row), ...(T.me ? { me: row(T.me) } : {}), n: F.rows.length, ...(!inIt && !nc.has(pid) && mine[pid] ? { out: 1 } : {}) };
+}
+
 // ---------------------------------------------------------------- THE TAB's ONE ANSWER
 /**
- * → { day, week, ends, champ: { id, week, pts, …face, me?, f? } | null, faces: { id: face }, race: { n, rows: [{ id, rank, t, me?, f? }], me? },
+ * → { day, week, ends, champ: { id, week, pts, …face, me?, f?, by? (THE GOLD BOX's WON BY — 0 = a tie), fin? (1 = there is a final race to see) } | null, faces: { id: face }, race: { n, rows: [{ id, rank, t, me?, f? }], me? },
  *     games: { [g]: { n, rows: [{ id, rank? (none = under 3 days), v, dn (days), me?, f? }], me?, mine?: { rank?, v, dn } } }, friends: { race: [{ k, rank, t, me? }], games: { [g]: [{ k, rank, s, e?, me? }] } } }
  * PUBLIC FACES ONLY: a stranger is a board id (faces), never a pid; YOUR TABLE is keyed by pid — your own friends list (the server's, ≤ 12), as `today`'s.
  */
@@ -139,6 +203,7 @@ export async function weekView({ pid, now = Date.now(), games = [] }) {
   for (const g of games) lists[g] = dailyRows(g, (node.b || {})[g], wk, { out: nc, keep: pid });
   // the faces of every row that can show (each list's top + a margin for hidden profiles), in one go
   const champ = champRec && champRec.pub && champRec.pub.week === weekBack(wk) && !nc.has(champRec.pid) ? champRec : null;
+  const final = champ ? finalOf(champ.pub.week, now, { rec: champ, nc }).catch(e => { console.warn('final race', e && e.message); return null; }) : null;   // (beside the rest; if it fails the tab still answers, without it)
   const cands = new Set([pid, ...(champ ? [champ.pid] : [])]);
   for (const rows of Object.values(lists)) for (const r of rows.slice(0, RACE_SHOW + MARGIN)) cands.add(r.k);
   const faces = await publicFaces([...cands]);
@@ -156,6 +221,8 @@ export async function weekView({ pid, now = Date.now(), games = [] }) {
   const out = { day: streakDay(now), week: wk, ends: weekEndsAt(now), champ: null, race: cut(lists.race), games: {} };
   for (const g of games) out.games[g] = cut(lists[g]);
   if (champ && faces[champ.pid]) out.champ = { ...faces[champ.pid], id: champ.pub.id, week: champ.pub.week, pts: champ.pub.pts, ...(champ.pid === pid ? { me: 1 } : {}), ...(friendsOf.has(champ.pid) && champ.pid !== pid ? { f: 1 } : {}) };
+  const F = await final;
+  if (out.champ && F && F.rows.length > 1) Object.assign(out.champ, { fin: 1 }, F.by != null ? { by: F.by } : {});
   // YOUR TABLE's week: you + your friends (the same ≤ 12 `today` reads), ranked among themselves
   const table = new Set([pid, ...tablePids(pfr || {}, pid, null, now)]);
   const mineOnly = node2 => Object.fromEntries(Object.entries(node2 || {}).filter(([k]) => table.has(k)));

@@ -304,3 +304,111 @@ test('THE POINTS BREAKDOWN (THE PLAYERS’ PASS): every RACE row’s sheet — t
   await ref(`week/${W3}/r`).update(Object.fromEntries(Object.keys(fakes).map(k => [k, null])));
   assert.ok((await P('x-amy', { id: boardId(bo) })).total > 0, 'back in the shown rows: answered');
 });
+
+// ---------------------------------------------------------------- THE FINAL RACE (Dec 28 — docs/progression.md "THE FINAL RACE"): week/{wk}/fin
+// Its own clock (the weeks of Feb 1 + Feb 8 2027) and its own players; every case sets the week's list itself.
+const FW = 'w20270201', FMON = dayStartAt('d20270208'), FT = FMON + 5 * H;   // (FW = the week that ends; FMON = its Monday 4 am turn; FT = past the settle wait)
+const F = {};   // name → pid
+const fuid = n => `f-${n}`;
+/** the week FW made afresh: { name: [points, at] }, no champion, no frozen list, no flags, nobody hidden */
+async function race(rows) {
+  for (const n of ['ada', 'bix', 'cal', 'dot', 'eve']) if (!F[n]) { await ensure(fuid(n), n.toUpperCase(), FMON - 30 * DAY); F[n] = await pidOf(fuid(n)); }
+  const r = Object.fromEntries(Object.entries(rows).map(([n, [t, a]]) => [F[n] || n, { t, at: a, d: { d20270201: { t, at: a } } }]));
+  await ref('week').remove();
+  await ref('/').update({ nocount: null, 'progress/champion': null, [`week/${FW}/r`]: Object.keys(r).length ? r : null, ...Object.fromEntries(Object.values(F).map(p => [`profiles/${p}/h`, null])) });
+  fresh();
+}
+const box = async (n, t = FT) => { fresh(); return (await D(fuid(n), { action: 'week' }, t)).champ; };
+const sheet = (n, t = FT, week = FW) => { fresh(); return D(fuid(n), { action: 'weekFinal', week }, t); };
+const lines = a => a.rows.map(r => [r.n, r.rank, r.t]);
+const gone = p => assert.rejects(p, e => e.status === 404 && e.code === 'not_found');
+const noPid = a => { for (const p of Object.values(F)) assert.ok(!JSON.stringify(a).includes(p), 'never a pid'); };
+const flagF = async (n, on, t = FT) => { if (!process.env.F_OWN) { await ensure('f-own', 'FOWNER', FMON - 30 * DAY); process.env.F_OWN = await pidOf('f-own'); } process.env.ADMIN_PIDS = process.env.F_OWN; fresh(); try { await adminAction('f-own', { action: 'noCount', pid: F[n], on }, t); } finally { process.env.ADMIN_PIDS = ''; } fresh(); };
+
+test('THE FINAL RACE: two calls at the turn = ONE frozen list, one champion; points that land after the crown move neither the list, nor WON BY, nor the crown', async () => {
+  await race({ ada: [900, 10], bix: [893, 20], cal: [700, 30] });
+  await Promise.all([D(fuid('dot'), { action: 'week' }, FT), D(fuid('eve'), { action: 'today' }, FT), crownWeek({ now: FT })]);
+  const fin = await val(`week/${FW}/fin`);
+  assert.deepEqual(fin.r, { [F.ada]: { t: 900, at: 10 }, [F.bix]: { t: 893, at: 20 }, [F.cal]: { t: 700, at: 30 } }, 't + at only, no days');
+  assert.deepEqual([await val('progress/champion/pid'), await val('progress/champion/pub/pts')], [F.ada, 900]);
+  await ref(`week/${FW}/r/${F.bix}`).update({ t: 1500, at: 99 }); await ref(`week/${FW}/r/${F.eve}`).set({ t: 1400, at: 98 }); await ref(`week/${FW}/r/${F.ada}/t`).set(950);
+  fresh(); await crownWeek({ now: FT + H });
+  assert.deepEqual(await val(`week/${FW}/fin`), fin, 'frozen once');
+  const c = await box('dot'), a = await sheet('dot'); noPid({ ...a }); noPid(c);
+  assert.deepEqual([c.n, c.pts, c.by, c.fin], ['ADA', 900, 7, 1]);
+  assert.deepEqual(lines(a), [['ADA', 1, 900], ['BIX', 2, 893], ['CAL', 3, 700]], 'his late points: the sheet still says the crown’s number');
+  assert.deepEqual([a.week, a.n, a.out, a.me], [FW, 3, 1, undefined], 'DOT was not in it');
+  assert.deepEqual(a.rows.map(r => r.id), [F.ada, F.bix, F.cal].map(boardId));
+  const b = await sheet('bix'); assert.deepEqual([b.rows[1].me, b.rows[0].me, b.out], [1, undefined, undefined], 'your own row marked');
+  for (const w of ['w20270125', 'w20270208', '', 'x']) await gone(sheet('dot', FT, w));
+  await gone(sheet('dot', FT + 7 * DAY));   // (the week turned while the screen was open)
+  const { raceQuery } = await import('../../api/board.js'); fresh();
+  const q = await raceQuery(FT); assert.deepEqual([q.champ.n, 'by' in q.champ, 'fin' in q.champ], ['ADA', false, false], '/board without sign-in: as it was');
+});
+
+test('THE FINAL RACE, a week crowned WITHOUT a frozen list: the first ask freezes it, the champion with his crown’s own number, always first; somebody ahead of him = no WON BY; he has no row = no box line, 404', async () => {
+  const crown = (n, pts) => ref('progress/champion').set({ pid: F[n], pub: { id: boardId(F[n]), week: FW, pts, at: FMON }, log: { [FW]: F[n] } });
+  await race({ ada: [905, 10], bix: [890, 20] }); await crown('ada', 900);
+  let c = await box('cal'); assert.deepEqual([c.by, c.fin, c.pts], [10, 1, 900]);
+  assert.deepEqual((await val(`week/${FW}/fin/r`)), { [F.ada]: { t: 900, at: 10 }, [F.bix]: { t: 890, at: 20 } });
+  assert.deepEqual(lines(await sheet('cal')), [['ADA', 1, 900], ['BIX', 2, 890]]);
+  // the sheet asked first freezes it too; somebody passed him after the crown
+  await race({ ada: [900, 10], bix: [960, 20], cal: [500, 5] }); await crown('ada', 900);
+  assert.deepEqual(lines(await sheet('dot')), [['ADA', 1, 900], ['BIX', 2, 960], ['CAL', 3, 500]]);
+  c = await box('dot'); assert.deepEqual([c.n, 'by' in c, c.fin], ['ADA', false, 1]);
+  assert.equal(await val('progress/champion/pid'), F.ada, 'the crown never moves');
+  await race({ bix: [890, 20], cal: [500, 5] }); await crown('ada', 900);
+  c = await box('dot'); assert.deepEqual([c.n, 'by' in c, 'fin' in c], ['ADA', false, false]); await gone(sheet('dot'));
+  assert.equal(await val(`week/${FW}/fin`), null, 'no row of his: no freeze');
+});
+
+test('THE FINAL RACE: a tie = 0; one player alone = no WON BY, no sheet button; a week nobody played freezes nothing; a hidden champion = no box, 404', async () => {
+  await race({ ada: [900, 10], bix: [900, 20] });
+  let c = await box('cal'); assert.deepEqual([c.n, c.by, c.fin], ['ADA', 0, 1], 'level: whoever got there first');
+  await ref(`profiles/${F.ada}/h`).set(true); assert.equal(await box('cal'), null); await gone(sheet('cal'));
+  await race({ ada: [900, 10] });
+  c = await box('cal'); assert.deepEqual([c.n, 'by' in c, 'fin' in c], ['ADA', false, false]);
+  await race({}); assert.equal(await box('cal'), null); assert.equal(await val(`week/${FW}/fin`), null); await gone(sheet('cal'));
+});
+
+test('THE FINAL RACE: a DON’T COUNT or a hidden runner-up is out and the margin follows; the champion flagged = the next one FROM THE SAME LIST, UNDO = back; a flagged / hidden viewer never sees himself in it and is never told he wasn’t', async () => {
+  await race({ ada: [900, 10], bix: [893, 20], cal: [850, 30], dot: [700, 40] });
+  assert.equal((await box('eve')).by, 7);
+  await flagF('bix', true); assert.equal((await box('eve')).by, 50); assert.deepEqual(lines(await sheet('eve')).map(x => x[0]), ['ADA', 'CAL', 'DOT']);
+  const v = await sheet('bix'); assert.ok(!v.out && !v.me && v.rows.every(r => !r.me) && v.n === 3, 'the flagged viewer');
+  await flagF('bix', false); assert.equal((await box('eve')).by, 7);
+  await ref(`profiles/${F.bix}/h`).set(true);
+  assert.equal((await box('eve')).by, 50); const hv = await sheet('bix'); assert.ok(!hv.out && !hv.me && hv.rows.every(r => !r.me), 'the hidden viewer');
+  await ref(`profiles/${F.eve}/h`).set(true); assert.equal((await sheet('eve')).out, undefined, 'hidden + not in it: not told'); await ref('/').update({ [`profiles/${F.bix}/h`]: null, [`profiles/${F.eve}/h`]: null });
+  // late points on the live list, then the owner's flag: decided from the frozen one
+  await ref(`week/${FW}/r/${F.dot}/t`).set(5000);
+  await flagF('ada', true); let c = await box('eve'); assert.deepEqual([c.n, c.pts, c.by], ['BIX', 893, 43]);
+  assert.deepEqual(lines(await sheet('eve')), [['BIX', 1, 893], ['CAL', 2, 850], ['DOT', 3, 700]]);
+  await flagF('ada', false); c = await box('eve'); assert.deepEqual([c.n, c.pts, c.by], ['ADA', 900, 7]);
+});
+
+test('THE FINAL RACE, Monday’s first hour: a flag set before the crown freezes nothing; the answer while Sunday’s places settle has no champion yet, then the crown comes with those places in the list', async () => {
+  await race({ ada: [900, 10], bix: [893, 20], cal: [850, 30] });
+  const T = FMON + 60e3, busy = `dly/password/d20270207/pl`;
+  await ref(busy).set({ at: T, st: 'busy', tok: 'other' });
+  assert.equal(await box('eve', T), null); assert.equal(await val(`week/${FW}/fin`), null, 'waiting: nothing frozen'); await gone(sheet('eve', T));
+  await flagF('ada', true, T + 1e3); assert.equal(await val(`week/${FW}/fin`), null, 'the flag does not freeze it early'); assert.equal(await val('progress/champion'), null);
+  await ref(`week/${FW}/r/${F.cal}`).update({ t: 865 });   // (Sunday's place lands)
+  await ref(busy).set({ at: T, st: 'done', tok: 'other', n: 0 });
+  const c = await box('eve', T + 5e3); assert.deepEqual([c.n, c.by, c.fin], ['BIX', 28, 1]);
+  assert.equal((await val(`week/${FW}/fin/r/${F.cal}/t`)), 865);
+  await flagF('ada', false, T + 9e3); assert.equal((await box('eve', T + 10e3)).n, 'ADA', 'UNDO: he is in the frozen list');
+  await ref(busy).remove();
+});
+
+test('THE FINAL RACE: the top 10 + YOU with your real place below it (a hidden player above you takes none); the prune takes the frozen list with its week', async () => {
+  const many = Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`pfin${String(i).padStart(8, '0')}`, [900 - i * 10, i + 1]]));
+  await ref('/').update(Object.fromEntries(Object.keys(many).map((p, i) => [`profiles/${p}`, { n: `P${i}`, a: 'bolt', c: 'cyan', m: 5, x: 10, ...(i === 22 || i === 4 ? { h: true } : {}) }])));
+  await race({ ...many, ada: [100, 50] });
+  await box('eve');   // (the first `week` after the turn crowns + freezes)
+  const a = await sheet('ada');
+  assert.equal(a.rows.length, 10); assert.deepEqual([a.me.n, a.me.rank, a.me.t, a.me.me, a.n], ['ADA', 23, 100, 1, 23]); assert.ok(a.rows.every((r, i) => r.rank === i + 1)); noPid(a); assert.ok(!JSON.stringify(a).includes('pfin'));
+  assert.ok(await val(`week/${FW}/fin`));
+  fresh(); await D(fuid('eve'), { action: 'today' }, FMON + 28 * DAY + 5 * H); assert.equal(await val(`week/${FW}`), null);
+  await ref('/').update({ week: null, 'progress/champion': null, ...Object.fromEntries(Object.keys(many).map(p => [`profiles/${p}`, null])) });
+});

@@ -304,6 +304,13 @@ const table2 = q.get('solo') === '1' ? [] : table;
     window.__dyPointsOf = b => weekPointsSample(b, D.map(d => ({ id: d.id, name: d.name, ticket: d.ticket })));   // (THE PLAYERS' PASS — THE POINTS BREAKDOWN)
     const games = D.map(d => d.id), un = (q.get('unplayed') || '').split(',').filter(Boolean);
     window.__dyWeek = q.get('wk') === 'down' ? null : weekSample({ faces: P, me: ME, friends: [['b1', 'P_ben'], ['b3', 'P_kim'], ['b5', 'P_max'], ['b9', 'P_x0']].slice(0, 3), games, rank: Number(q.get('rank') ?? 4), champ: q.get('champ') !== '0', empty: q.get('wk') === 'empty', played: games.filter(g => !un.includes(g)) });
+    // (THE FINAL RACE: &fin=1 | tie | two | one | 14 | out | ahead | first | long — the gold box's margin + its sheet (week-sample.js#finalSample), always LAST week of today's
+    //  date; &finans=old | down = the sheet's ask fails; without &fin the answer is an older server's: the box as it was)
+    if (q.get('fin') && window.__dyWeek) {
+      const { finalSample } = await import('/tests/integration/week-sample.js'), { weekKey } = await import('/js/core/week.js'), { weekBack } = await import('/js/core/weekly.js');
+      const F = finalSample({ faces: P, me: ME, kind: q.get('fin'), week: weekBack(weekKey(Date.now())) });
+      window.__dyWeek.champ = JSON.parse(JSON.stringify(F.champ)); window.__dyFinal = q.get('finans') || F.answer;
+    }
   }
   // the ALL TIME boards (12 rows a daily; YOU on them at 4TH once you have 10 days — &days=12 — else unranked below them)
   if (q.get('every') !== 'empty') {

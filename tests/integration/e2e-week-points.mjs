@@ -18,7 +18,7 @@ if (SHOTS) mkdirSync(OUT, { recursive: true });
 const fails = [];
 let checks = 0;
 const ok = (c, what) => { checks++; console.log(c ? 'OK  ' : 'FAIL', what); if (!c) fails.push(what); };
-planned('e2e-week-points', 427, () => checks);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
+planned('e2e-week-points', 440, () => checks);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const WEEK = 'state=swept&drop=1&dropst=done&jw=done&hr=done&ff=done&tab=scores&scope=week';
 const browser = await puppeteer.launch({ executablePath: process.argv[2], headless: true });
 const open = async (q, { w = 390, h = 844, dsf = 2, file = 'daily-preview.html', ready = `document.body.dataset.ready === '1'` } = {}) => {
@@ -170,6 +170,28 @@ try {
     ok(await p.evaluate(() => window.__bdWp === 3), `THE BOARD: one call a tap (${await p.evaluate(() => window.__bdWp)})`);
     await p.close();
   }
+  // THE FINAL RACE (Dec 28) on THE BOARD: the gold box's margin, SEE THE FINAL RACE → the sheet, a row = the player's page, one step back
+  for (const [w, h, look] of [[390, 844, 'night'], [402, 874, 'day']]) {
+    p = await open(`mode=app&g=race&look=${look}&fin=1`, { file: 'board-preview.html', w, h });
+    if (look === 'day') await p.evaluate(() => { document.body.dataset.look = 'day'; });
+    await raceRows(p, '.bd-race');
+    const g = await p.evaluate(() => { const c = document.querySelector('.bd-race .dy-champ'), by = c.querySelector('.dy-champ-by'), see = c.querySelector('.dy-champ-see'), r = see && see.getBoundingClientRect(); return { by: by && by.innerText, see: see && see.innerText.replace(/\s+/g, ' '), h: r && r.height, over: r && (r.right > innerWidth || by.scrollWidth > by.clientWidth + 1) }; });
+    ok(g.by === 'WON BY 7 PTS' && g.see === 'SEE THE FINAL RACE ›' && g.h >= 44 && !g.over, `THE BOARD ${look}: the gold box says "${g.by}" + "${g.see}"`);
+    await shot(p, `board-final-box-${look}`);
+    await p.evaluate(() => document.querySelector('.bd-race .dy-champ-see').scrollIntoView({ block: 'center' })); await p.tap('.bd-race .dy-champ-see');
+    await p.waitForFunction(`!!document.querySelector('.dy-wf-sheet.is-in .dy-wkl[data-strips]')`, { timeout: 15000, polling: 60 }); await new Promise(r => setTimeout(r, 400));
+    const s = await p.evaluate(() => { const s = document.querySelector('.dy-wf-sheet'), r = [...s.querySelectorAll('.dy-crow')], me = s.querySelector('.dy-crow.is-me .lb-rank'), pn = s.querySelector('.sh-panel').getBoundingClientRect(); return { t: s.querySelector('.sh-t b').innerText, n: r.length, strips: s.querySelectorAll('.vl-strip').length, l: r.map(x => x.querySelector('.lb-sub').innerText.trim()), me: me && getComputedStyle(me).color, by: getComputedStyle(s.querySelector('.dy-wf-by')).color, calls: window.__bdWf, inside: pn.left >= 0 && pn.right <= innerWidth && pn.top >= 0 }; });
+    ok(s.t === 'THE FINAL RACE' && s.n === 10 && s.strips === 10 && s.l[0] === 'WON · 1204 PTS' && s.l[1] === '1197 PTS · 7 BEHIND' && s.calls === 1 && s.inside, `THE BOARD ${look}: the sheet, ten rows, one call (${s.l.slice(0, 2).join(' / ')})`);
+    ok(s.me === 'rgb(255, 111, 200)' && s.by === 'rgb(185, 182, 214)', `THE BOARD ${look}: the night inks (you ${s.me}, BEHIND ${s.by})`);
+    await shot(p, `board-final-${look}`);
+    await p.tap('.dy-wf-sheet .dy-crow:nth-of-type(2) .dy-card'); await p.waitForSelector('.vl-full.pp', { timeout: 10000 }); await new Promise(r => setTimeout(r, 400));
+    ok(await p.evaluate(() => !window.__bdWp && !document.querySelector('.dy-wp-sheet')), `THE BOARD ${look}: a row = the player's page, not the points`);
+    await p.keyboard.press('Escape'); await new Promise(r => setTimeout(r, 700));
+    ok(await p.evaluate(() => !document.querySelector('.vl-full.pp') && !!document.querySelector('.dy-wf-sheet.is-in')), `THE BOARD ${look}: one step back = the sheet`);
+    await p.keyboard.press('Escape'); await new Promise(r => setTimeout(r, 500));
+    ok(await p.evaluate(() => !document.querySelector('.dy-wf-sheet') && !!document.querySelector('.bd-race .dy-champ')), `THE BOARD ${look}: … and the board again`);
+    await p.close();
+  }
   // (THE FRESH-EYES REVIEW #7: a week with EIGHT dailies — both halves of both pairs — at the smallest phone: the TOTAL in view, no scroll)
   for (const [w, h] of [[375, 667], [390, 844]]) {
     p = await open('mode=app&g=race&look=night', { file: 'board-preview.html', w, h, dsf: 3 });
@@ -181,9 +203,10 @@ try {
     await shot(p, `board-sheet-8-${w}`);
     await p.close();
   }
-  p = await open('mode=public&g=race', { file: 'board-preview.html' });
+  p = await open('mode=public&g=race&fin=1', { file: 'board-preview.html' });
   await p.waitForFunction(`document.querySelectorAll('.bd-race .dy-crow').length > 3`, { timeout: 15000 }).catch(() => {});
   ok(await p.evaluate(() => [...document.querySelectorAll('.bd-race .dy-crow .dy-card')].every(c => c.getAttribute('role') !== 'button')), '/board (public, no sign-in): the RACE rows open nothing');
+  ok(await p.evaluate(() => !document.querySelector('.dy-champ-see, .dy-champ-by')), '/board (public): no margin, no final race');
   await p.close();
 
   // ================================================================ 4. THE RESCORE (Dec 17): THE OUT OF ("259 / 300" — a week from the line on only) + TAP A DAY

@@ -113,6 +113,24 @@ test('THE CROWNING: one a week, idempotent; two phones = one; nobody played = no
   assert.match(read('api/daily.js'), /sweepRuns\(\{ games: todaysDailies\(\), now, settle: settleRun \}\)\)\.then\(\(\) => settleDays\(\{ games: todaysDailies\(\), now \}\)\.catch\(\(\) => null\)\)\.then\(\(\) => crownWeek\(\{ now \}\)\)/, 'after the day’s close + its sweep (GLOW WORDS DAILY A: every registered daily — THE PAIR\'s other half closes too) + THE PLACE BONUS\'s settle (Sunday\'s places in the week it crowns)');
 });
 
+test('THE FINAL RACE (Dec 28): the list is frozen after the waits, right before the winner is decided FROM it; written once; the sheet’s words; the phone’s half is lazy, with the night inks of its own', async () => {
+  const W = read('api/_lib/week.js'), crown = W.slice(W.indexOf('export async function crownWeek'), W.indexOf('/** THE CROWN COUNT\'s ledger made whole'));
+  assert.ok(crown.indexOf('SETTLE_WAIT_MS') < crown.indexOf('freezeRace('), 'never frozen before the settle wait');
+  assert.match(crown, /const win = await winnerOf\(wk, now, await freezeRace\(wk, now, crownedFor\(cur, wk\) \? cur : null\)\);\n\s+const tx = await ref\('progress\/champion'\)\.transaction/, 'the winner out of what was frozen');
+  assert.match(W, /ref\(`week\/\$\{wk\}\/fin`\)\.transaction\(c => c \|\| frozen\)/, 'once: whoever was first'); assert.match(W, /return tx\.snapshot\.val\(\);\n\}\n\/\*\* a week's RACE winner/, 'the stored one, never this call’s copy');
+  const final = W.slice(W.indexOf('async function finalOf'), W.indexOf('// ---------------------------------------------------------------- THE TAB'));
+  assert.doesNotMatch(final, /keep:/, 'a DON’T COUNT viewer never sees himself in it'); assert.match(W, /finKept = \{ wk, at: now, r: fin\.r \};/, 'only the raw list is kept: flags, faces + the champion on every call');
+  assert.match(read('api/daily.js'), /case 'weekFinal': return \(await weekLib\(\)\)\.finalView\(\{ pid: await mine\(uid\)/);
+  const race = W.slice(W.indexOf('export async function raceView')); assert.doesNotMatch(race, /finalOf|fin:/, '/board without sign-in: unchanged');
+  const { wonBy, behind } = await import('../js/daily/week-text.js');
+  assert.deepEqual([wonBy(7), wonBy(1), wonBy(0), behind(1197, 1204), behind(1204, 1204)], ['WON BY 7 PTS', 'WON BY 1 PT', 'TIED · GOT THERE FIRST', '7 BEHIND', 'TIED']);
+  const T = read('js/daily/week-tab.js'), F = read('js/daily/week-final.js'), C = read('css/daily.css');
+  assert.match(T, /lazyImport\(import\('\.\/week-final\.js'\), '\.\/week-final\.js', import\.meta\.url\)/); assert.doesNotMatch(T, /import \{[^}]*\} from '\.\/week-final\.js'/);
+  assert.match(T, /openWeekFinal\(\{ week: c\.week, rowEl, dress,/, 'ONE row builder'); assert.doesNotMatch(F, /lb-row|stripFor|weekPoints/, 'no copy of the row; never the points breakdown');
+  const own = C.slice(C.indexOf('.sh.dy-wf-sheet {'), C.indexOf('}', C.indexOf('.sh.dy-wf-sheet {'))), night = read('css/board.css').match(/\.bd-race \{[^}]*\}/)[0];
+  for (const v of ['--dy-ink', '--dy-dim', '--dy-seg-on', '--dy-seg-glow', '--dy-au', '--dy-au-ink']) { const of = s => (s.match(new RegExp(`${v}: ([^;]+);`)) || [])[1]; assert.ok(of(own) && of(own) === of(night), `${v} = the night value of .bd-race`); }
+});
+
 test('THE BACKFILL: the total from the kept days, the latest known finish as its time, the bests by each rule; twice = once; a live week is never lowered', () => {
   let dp = null;
   for (const [g, d, p] of [['password', MON, 80], ['freefall', MON, 60], ['password', TUE, 100], ['password', 'd20261128', 40]]) dp = pointsStep(dp, { game: g, day: d, pts: p });

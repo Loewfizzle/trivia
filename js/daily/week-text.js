@@ -41,6 +41,10 @@ export const pairRules = t => {
 };
 export const KEY_LINE = 'If you lose this account, your points, crowns, cards and streak are gone for good.';
 export const SAFE_LINE = 'YOUR ACCOUNT IS SAFE WITH A PASSKEY — KEEP YOUR KEY TOO.';
+/** THE GOLD BOX's margin (PURE — `by` = the server's: the champion's points minus second place's) */
+export const wonBy = by => (by === 0 ? 'TIED · GOT THERE FIRST' : `WON BY ${by} ${by === 1 ? 'PT' : 'PTS'}`);
+/** THE FINAL RACE's words behind a row's points (PURE): t = the row's, top = the winner's → 'TIED' · '7 BEHIND' */
+export const behind = (t, top) => (t === top ? 'TIED' : `${top - t} BEHIND`);
 export const ordOf = n => { const t = n % 100; return `${n}${t >= 11 && t <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'}`; };
 /** YOUR place on a closed row (PURE) — under 3 days of that daily: how many of the 3 */
 export const youLine = mine => (!mine ? 'NOT PLAYED' : mine.rank ? `YOU ${ordOf(mine.rank)}` : mine.dn ? `YOU ${ofDays(mine.dn, mine.of)}` : 'NOT PLAYED');

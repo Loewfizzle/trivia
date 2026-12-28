@@ -12,6 +12,7 @@ import { endsOf, endsOk, endsMachine } from './kit/daily-ends.mjs';
 
 const BASE = process.env.E2E_BASE || 'http://localhost:5173', OUT = String(process.argv[3] || './shots-this-week').replace(/\/?$/, '/'), SHOTS = process.env.SHOTS !== '0';
 if (SHOTS) mkdirSync(OUT, { recursive: true });
+const PART = process.env.PART || '';   // (PART=final = THE FINAL RACE's checks alone · PART=rest = all the others; without it: the whole file)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fails = [];
 let checks = 0;
@@ -33,8 +34,10 @@ const strips = p => p.waitForFunction(`[...document.querySelectorAll('.dy-cards'
 const rowsOf = p => p.evaluate(() => [...document.querySelectorAll('.dy-wk-d')].map(e => ({ id: e.dataset.id, open: e.classList.contains('is-open'), exp: e.querySelector('.dy-wk-b').getAttribute('aria-expanded'), cards: e.querySelectorAll('.dy-crow').length, strips: e.querySelectorAll('.vl-strip').length, h: Math.round(e.querySelector('.dy-wk-b').getBoundingClientRect().height), t: e.querySelector('.dy-wk-b').innerText.replace(/\s+/g, ' ') })));
 const tapRow = async (p, id) => { await p.evaluate(i => document.querySelector(`.dy-wk-d[data-id="${i}"] .dy-wk-b`).click(), id); await sleep(420); };
 try {
+  let p;
+  if (PART !== 'final') {
   // ================================================================ 1. the tab, whole
-  let p = await open(`${SIX}&tab=scores&look=night`);
+  p = await open(`${SIX}&tab=scores&look=night`);
   ok(await p.evaluate(() => [...document.querySelectorAll('.dy-scope-b')].map(b => b.textContent).join('|') === 'TODAY|THIS WEEK|ALL TIME' && document.querySelector('.dy-scope-b.is-on').textContent === 'TODAY'), 'SCORES: TODAY · THIS WEEK · ALL TIME — opens on TODAY');
   ok(await p.evaluate(() => !document.querySelector('.dy-week') && !window.__dyWeekCalls), 'the week’s call waits for its tab');
   await p.close();
@@ -157,6 +160,50 @@ try {
   for (const look of ['night', 'day']) { p = await open(`${WEEK}&look=${look}&open=freefall&see=0`, { dsf: 2 }); await strips(p); await shot(p, `week-open-${look}-1`); await p.evaluate(() => document.querySelector('.dy-wk-rows').scrollIntoView({ block: 'start' })); await sleep(400); await shot(p, `week-open-${look}-2`); await p.close(); }
   p = await open(`${WEEK}&look=day&rank=14`, { w: 1440, h: 900 }); await strips(p); await shot(p, 'week-1440-day'); ok(await p.evaluate(() => document.querySelector('.dy-champ').getBoundingClientRect().width <= 520), 'the desktop: the phone column'); await p.close();
 
+  }
+  if (PART !== 'rest') {
+  // ================================================================ 5b. THE FINAL RACE (Dec 28): the gold box's margin + SEE THE FINAL RACE → last week's list
+  const seeBox = p => p.evaluate(() => { const c = document.querySelector('.dy-champ'), R = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; }, by = c.querySelector('.dy-champ-by'), see = c.querySelector('.dy-champ-see'), card = c.querySelector('.dy-champ-card'), pts = c.querySelector('.dy-champ-p');
+    return { box: R(c), card: R(card), pts: R(pts), by: by && { ...R(by), t0: by.innerText, col: getComputedStyle(by).color, fs: getComputedStyle(by).fontSize }, see: see && { ...R(see), t0: see.innerText.replace(/\s+/g, ' '), rad: getComputedStyle(see).borderRadius, tag: see.tagName }, label: c.getAttribute('aria-label'), over: [...c.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > innerWidth).length }; });
+  const seeSheet = async p => { await p.click('.dy-champ-see'); await p.waitForFunction(`!!document.querySelector('.dy-wf-sheet.is-in .dy-wkl[data-strips]')`, { timeout: 15000, polling: 60 }); await sleep(450); return readSheet(p); };
+  const readSheet = p => p.evaluate(() => { const s = document.querySelector('.dy-wf-sheet'), rows = [...s.querySelectorAll('.dy-crow')], inside = document.querySelector('.dy-wf-sheet .sh-body').getBoundingClientRect(); return { title: s.querySelector('.sh-t b').innerText, week: s.querySelector('.sh-t small').innerText, n: rows.length, strips: s.querySelectorAll('.vl-strip').length, rank: rows.map(r => (r.querySelector('.lb-rank svg') ? 'M' : r.querySelector('.lb-rank').innerText.trim())), line: rows.map(r => r.querySelector('.lb-sub').innerText.trim()), foil: getComputedStyle(rows[0].querySelector('.lb-score')).webkitBackgroundClip + getComputedStyle(rows[0].querySelector('.lb-score')).backgroundImage.slice(0, 15), me: rows.map((r, i) => (r.classList.contains('is-me') ? [i, r.classList.contains('is-below'), getComputedStyle(r.querySelector('.lb-rank')).color, !!r.querySelector('.sb-me')] : null)).filter(Boolean), white: [...new Set(rows.filter(r => !r.classList.contains('is-me') && !r.querySelector('.lb-rank svg')).map(r => getComputedStyle(r.querySelector('.lb-rank')).color))], by: rows[1] && rows[1].querySelector('.dy-wf-by') ? getComputedStyle(rows[1].querySelector('.dy-wf-by')).color : null, out: (s.querySelector('.dy-wf-out') || {}).innerText || '', clip: [...s.querySelectorAll('.lb-score')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > inside.right).length + rows.filter(r => { const q = document.createRange(), k = r.querySelector('.lb-rank'); q.selectNodeContents(k); return !k.querySelector('svg') && q.getBoundingClientRect().right > r.querySelector('.vl-strip').getBoundingClientRect().left; }).length }; });
+  const lastWeek = await (async () => { const [{ weekKey }, { weekBack }, { weekLabel }] = await Promise.all([import('../../js/core/week.js'), import('../../js/core/weekly.js'), import('../../js/daily/week-text.js')]); return weekLabel(weekBack(weekKey(Date.now()))); })();
+  await Promise.all([[390, 844, 'night'], [402, 874, 'day'], [430, 932, 'night'], [375, 667, 'day'], [1440, 900, 'day']].map(async ([w, h, look]) => {
+    const p = await open(`${WEEK}&look=${look}&fin=1`, { w, h }); await strips(p);
+    const g = await seeBox(p);
+    ok(g.by && g.by.t0 === 'WON BY 7 PTS' && g.by.fs === '15px' && Math.abs(g.by.t - g.pts.b - 9) < 1 && g.see && g.see.t0 === 'SEE THE FINAL RACE ›' && g.see.tag === 'BUTTON' && g.see.h >= 44 && Math.abs(g.see.w - g.card.w) < 1 && Math.abs(g.box.b - g.see.b - 8) < 1 && g.see.rad === '0px' && g.see.t >= g.card.b && !g.over, `THE GOLD BOX ${w} ${look}: "${g.by && g.by.t0}" under the points, "${g.see && g.see.t0}" ${g.see && Math.round(g.see.w)} × ${g.see && Math.round(g.see.h)}, clear of the card`);
+    ok(/with 1204 PTS, won by 7 pts$/.test(g.label), `… said out loud: "${g.label}"`);
+    const s = await seeSheet(p);
+    ok(s.title === 'THE FINAL RACE' && s.week === lastWeek && s.n === 10 && s.strips === 10 && s.line[0] === 'WON · 1204 PTS' && /^textlinear-gradient/.test(s.foil) && s.line[1] === '1197 PTS · 7 BEHIND' && s.line[9] === '731 PTS · 473 BEHIND' && s.by === 'rgb(185, 182, 214)' && !s.clip, `THE SHEET ${w} ${look}: ${s.title} · ${s.week}, ten rows: ${s.line.slice(0, 2).join(' / ')}`);
+    ok(s.rank.join() === 'M,M,M,4TH,5TH,6TH,7TH,8TH,9TH,10TH' && s.me.length === 1 && s.me[0][0] === 3 && s.me[0][2] === 'rgb(255, 111, 200)' && s.me[0][3] && s.white.join() === 'rgb(255, 255, 255)', `… the medals, 4TH to 10TH white, YOU lit + pink by day too (${JSON.stringify(s.me)})`);
+    ok(!s.out && (await p.evaluate(() => window.__dyWfCalls)) === 1, '… one call'); await shot(p, `final-${w}-${look}`); await p.close();
+  }));
+  for (const [kind, by, want] of [['tie', 'TIED · GOT THERE FIRST', s => s.line[0] === 'WON · 1204 PTS' && s.line[1] === '1204 PTS · TIED' && s.line[2] === '1141 PTS · 63 BEHIND'], ['two', 'WON BY 7 PTS', s => s.n === 2 && s.me[0][0] === 1], ['14', 'WON BY 7 PTS', s => s.n === 11 && s.rank[10] === '14TH' && s.me[0][1] && s.line[10] === '311 PTS · 893 BEHIND'],
+    ['out', 'WON BY 7 PTS', s => s.n === 10 && !s.me.length && s.out === 'YOU WEREN’T IN THIS RACE'], ['ahead', null, s => s.line[0] === 'WON · 1204 PTS' && s.line[1] === '1216 PTS' && !s.line.some(l => /BEHIND|TIED/.test(l))], ['first', 'WON BY 7 PTS', s => s.me[0][0] === 0], ['long', 'WON BY 7 PTS', s => !s.clip]]) {
+    p = await open(`${WEEK}&look=night&fin=${kind}`); await strips(p); const g = await seeBox(p), s = await seeSheet(p);
+    ok((g.by ? g.by.t0 : null) === by && want(s), `&fin=${kind}: ${g.by ? g.by.t0 : 'no margin'} · ${s.line.slice(0, 2).join(' / ')}${s.out ? ` · ${s.out}` : ''}`); await shot(p, `final-${kind}`); await p.close();
+  }
+  p = await open(`${WEEK}&look=night&fin=one`); await strips(p); let g1 = await seeBox(p); ok(!g1.by && !g1.see && Math.abs(g1.box.b - g1.pts.b - 16) < 1, 'one player alone: the box as it was, no gap'); await p.close();
+  // the card's tap = the page, the button's = the sheet; a row's tap = that player's page, back = the sheet again; Esc, ×, the scrim; the live effects go with it
+  p = await open(`${WEEK}&look=night&fin=1`); await strips(p); const live0 = await p.evaluate(() => window.__daily2.surfaces());
+  await seeSheet(p); await p.click('.dy-wf-sheet .dy-crow:nth-of-type(2) .dy-card'); await p.waitForSelector('.vl-full.pp', { timeout: 10000 }); await sleep(500);
+  ok(await p.evaluate(() => !document.querySelector('.dy-wp-sheet') && !window.__dyWpCalls), 'a row = that player’s page, never the points breakdown'); await shot(p, 'final-row-page');
+  await p.keyboard.press('Escape'); await sleep(700); ok(await p.evaluate(() => !document.querySelector('.vl-full.pp') && !!document.querySelector('.dy-wf-sheet.is-in') && document.querySelectorAll('.dy-wf-sheet .dy-crow').length === 10), '… one step back: the sheet as it was');
+  // (the tab behind repaints with a fresh answer: the sheet keeps its own cards)
+  await p.evaluate(() => { [...document.querySelectorAll('.dy-fbox')][0].click(); }); await sleep(500); ok(await p.evaluate(() => document.querySelectorAll('.dy-wf-sheet .vl-strip').length === 10), 'the FRIENDS box changes nothing in the sheet');
+  await p.keyboard.press('Escape'); await sleep(500); ok(!(await p.$('.dy-wf-sheet')) && (await p.evaluate(() => window.__daily2.surfaces())) <= live0, 'Esc closes it');
+  await seeSheet(p); await p.click('.dy-wf-sheet .sh-x'); await sleep(500); ok(!(await p.$('.dy-wf-sheet')), '× closes it');
+  await seeSheet(p); await p.evaluate(() => document.querySelector('.dy-wf-sheet .sh-scrim').click()); await sleep(500); ok(!(await p.$('.dy-wf-sheet')), 'the scrim closes it'); await p.close();
+  // at once with a waiting line; no answer = a quiet line; the week over meanwhile = said, and the tab asks again
+  p = await open(`${WEEK}&look=night&fin=1`); await strips(p); await p.evaluate(() => { window.__dyWfDelay = 1500; }); await p.click('.dy-champ-see'); await p.waitForSelector('.dy-wf-sheet.is-in');
+  ok(await p.evaluate(() => document.querySelector('.dy-wf-body').getAttribute('aria-busy') === 'true' && document.querySelector('.dy-wf-body').innerText.trim() === '…'), 'the sheet opens at once, waiting'); await p.close();
+  for (const [a, words] of [['down', 'Can’t load the final race. Try again in a minute.'], ['old', 'A new week has started.']]) {
+    p = await open(`${WEEK}&look=day&fin=1&finans=${a}`); await strips(p); const n0 = await p.evaluate(() => window.__dyWeekCalls); await p.click('.dy-champ-see'); await p.waitForFunction(`!!document.querySelector('.dy-wf-body') && !document.querySelector('.dy-wf-body').hasAttribute('aria-busy')`, { timeout: 8000 }); await sleep(400);
+    const r = await p.evaluate(() => [document.querySelector('.dy-wf-body').innerText.trim(), window.__dyWeekCalls]); ok(r[0] === words && r[1] === n0 + (a === 'old' ? 1 : 0), `${a}: "${r[0]}"${a === 'old' ? ', the week asked again' : ''}`); await p.close();
+  }
+
+  }
+  if (PART !== 'final') {
   // ================================================================ 6. the two not-counting tickets + NEW DAILY BEST's foil rule
   for (const look of ['night', 'day']) {
     p = await open(`${SIX}&why=held:highrise,new:freefall,true:password&look=${look}`, { dsf: 2 }); await p.waitForFunction(`document.querySelectorAll('.dy-ticket .dy-rank').length === 6`, { timeout: 8000 });
@@ -188,6 +235,7 @@ try {
       await p.evaluate(() => document.querySelector('.dy-endback').click()); ok((await p.evaluate(() => window.__back)) === 2, '… BACK: the stamp comes down');
       await p.close();
     }
+  }
   }
 } catch (e) { fails.push(`threw: ${e.message}`); console.log(e); } finally { await browser.close(); }
 console.log(`\n${checks - fails.filter(f => !/^page error|^console|^threw/.test(f)).length} / ${checks} checks${fails.length ? ` — FAILED:\n  ${fails.join('\n  ')}` : ' — all green'}`);
