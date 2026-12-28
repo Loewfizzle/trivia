@@ -1,8 +1,10 @@
 // SIDEWAYS — GOLD GEMS ON SCREEN (v13; U1 — THE LEMON GEM: docs/sideways.md "v15 — FAIR GEMS"). LOOK ONLY: the course lays the gems (course.js),
 // the engine grabs them (engine.js#gemStep); this draws each where the rules have it, THE SIZE IT COUNTS: never wider than GEM.touchCm. U2 — THE 3D GEM:
-// six big sides in four flat golds, a dark outline (its own mesh — no draw call more), a soft lemon halo, a shine that sweeps over it. THE GRAB: gone
+// six big sides in flat golds, a dark outline (its own mesh — no draw call more), a soft lemon halo, a shine that sweeps over it; U6: the cars' light, three
+// inner facets, a shadow on the road. THE GRAB: gone
 // on that very tick — `onGrab` (fx.gem's burst + the chime) + a "+1" from the spot. Nothing allocated in a frame.
 import { FP, DS, RING, A16, GEMS, GEM } from './tuning.js';
+import { LIGHT } from './light.js';
 
 const MAX = 4, MASK = RING - 1, RAD_A = Math.PI * 2 / A16, TAU = Math.PI * 2;
 /** the look (m · s): the girdle's radius, the crown's + the pavilion's height, how high it hovers, its bob, its spin (rad / s), the halo's + the
@@ -38,24 +40,40 @@ export function gemGeometry(THREE) {
   return g;
 }
 
-/** THE LIGHT: one, fixed, upper left (it never turns with the gem) · the steps: an even side is amber | gold | pale, an odd one a step darker (shade | amber):
- *  two neighbours never share a tone, at most two sides are pale, an amber one shows at every angle (tests/sideways-gem.test.mjs counts them) */
-export const GEM_LIGHT = Object.freeze({ dir: Object.freeze([-0.627, 0.477, 0.615]), lo: -0.45, lo2: 0.49, hi: 0.685 });
-/** a side's tone (0 #993C00 · 1 #E68000 · 2 #FFCC17 · 3 #FFE26B) — `k` = its normal · the light, `point` = it runs to the point (GEM_V says the same) */
-export const toneOf = (f, k, point) => (f > 1.5 ? 3 : f > 0.5 ? (k < GEM_LIGHT.lo2 ? 0 : 1) : k < GEM_LIGHT.lo ? 1 : point && k > GEM_LIGHT.hi ? 3 : 2);
-const gl = x => x.toFixed(3);
+/** U6 — THE LIGHT is the cars' own (light.js): it never turns with the gem. Its big sides carry the shape: every second one gold, the ones between amber; of the
+ *  gold crown sides the ONE turned to the light is pale, of the amber ones the one turned away is DARK, always; the flat top is the palest. PURE: a side's own
+ *  way round the gem (its six ways 60 degrees apart, the cut's squash taken out) against two bearings: THE LIGHT's side of your eye · the other side of it */
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], AXIS = [0, Math.cos(GEM_LOOK.tilt), Math.sin(GEM_LOOK.tilt)], EYE = [0, Math.sin(58 * Math.PI / 180), Math.cos(58 * Math.PI / 180)];
+const round = v => { const a = dot3(v, AXIS), w = v.map((x, i) => x - a * AXIS[i]), l = Math.hypot(...w); return w.map(x => x / l); };
+const eyeR = round(EYE), sunR = round(LIGHT.dir);
+export const GEM_LIGHT = Object.freeze({ lit: Object.freeze(round(eyeR.map((v, i) => v + 0.3 * sunR[i]))), off: Object.freeze(round(eyeR.map((v, i) => v - 0.6 * sunR[i]))), pale: 0.5, dark: 0.5, darkLow: 0.7, glint: Object.freeze([0.93, 0.985]) });
+/** a side's tone (TONES) — `f` every second one · 2 the flat top; `lit` `off` = its way round · the two bearings, `point` = it runs to the point (GEM_V says the same) */
+export const toneOf = (f, lit, off, point) => (f > 1.5 ? 4 : f > 0.5 ? (off > (point ? GEM_LIGHT.darkLow : GEM_LIGHT.dark) ? 0 : 1) : !point && lit > GEM_LIGHT.pale ? 3 : 2);
+/** dark amber · amber · gold · pale · the flat top (the screen's own colours); a facet seen through a side = half a step lighter or darker (`INNER`) */
+export const TONES = Object.freeze([[0.64, 0.26, 0], [0.92, 0.49, 0], [1, 0.79, 0.08], [1, 0.9, 0.44], [1, 0.95, 0.64]].map(Object.freeze)), INNER = 0.5;
+const gl = x => x.toFixed(3), v3 = a => `vec3(${a.map(gl).join(', ')})`;
 // (THE OUTLINE — `aF` −1: its hull keeps the circle's full size; the gem inside it is drawn 2 pt smaller, at any distance)
-const GEM_V = `attribute float aF; attribute vec3 aB; varying vec3 vB; varying vec3 vW; varying float vT;
+// (vH: where the eye's line stands a little way INSIDE the gem — straight across a flat side, so the edges seen there are straight; vK: how THE LIGHT meets the three inner facets)
+const GEM_V = `attribute float aF; attribute vec3 aB; varying vec3 vB; varying vec3 vW; varying float vT; varying float vG; varying vec3 vH; varying vec3 vK;
 void main() {
-  mat4 m = modelMatrix * instanceMatrix; vec4 q = projectionMatrix * viewMatrix * (m * vec4(0.0, 0.0, 0.0, 1.0));
-  float o = aF < 0.0 ? 0.0 : min(0.34, 0.0050 * q.w / projectionMatrix[1][1]), k = dot(normalize(mat3(m) * normal), vec3(${GEM_LIGHT.dir.map(gl).join(', ')}));
-  vB = aB; vT = aF < 0.0 ? -1.0 : aF > 1.5 ? 3.0 : aF > 0.5 ? step(${gl(GEM_LIGHT.lo2)}, k) : k < ${gl(GEM_LIGHT.lo)} ? 1.0 : normal.y < 0.0 && k > ${gl(GEM_LIGHT.hi)} ? 3.0 : 2.0;
+  mat4 m = modelMatrix * instanceMatrix; mat3 r = mat3(m); vec4 q = projectionMatrix * viewMatrix * (m * vec4(0.0, 0.0, 0.0, 1.0));
+  float o = aF < 0.0 ? 0.0 : min(0.34, 0.0050 * q.w / projectionMatrix[1][1]);
+  vec3 way = r * normalize(vec3(normal.x + 0.0001, 0.0, normal.z * ${gl(GEM_LOOK.z)})); float lit = dot(way, ${v3(GEM_LIGHT.lit)}), off = dot(way, ${v3(GEM_LIGHT.off)});
+  bool point = normal.y < 0.0;
+  vB = aB; vT = aF < 0.0 ? -1.0 : aF > 1.5 ? 4.0 : aF > 0.5 ? (off > (point ? ${gl(GEM_LIGHT.darkLow)} : ${gl(GEM_LIGHT.dark)}) ? 0.0 : 1.0) : !point && lit > ${gl(GEM_LIGHT.pale)} ? 3.0 : 2.0;
+  vG = vT > 2.5 && vT < 3.5 ? smoothstep(${gl(GEM_LIGHT.glint[0])}, ${gl(GEM_LIGHT.glint[1])}, lit) : 0.0;
+  vH = position * 0.62 + refract(-(${v3(EYE)} * r), normal, 0.46) * 1.1;
+  vec3 s = ${v3(LIGHT.dir)} * r; vK = vec3(s.x, dot(s.xz, vec2(-0.5, 0.866)), dot(s.xz, vec2(-0.5, -0.866)));
   vec4 w = m * vec4(position - normalize(position) * o, 1.0); vW = w.xyz - m[3].xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-// four flat tones, a thin pale edge between the sides, a white shine that crosses it in under 0.4 s every 2 s; the glow twin: the same tones, faint + tight
-const GEM_F = `uniform float uT; uniform float uNight; uniform float uGlow; varying vec3 vB; varying vec3 vW; varying float vT;
+// flat tones, at most three big facets seen through them, a thin pale edge between the sides, a white glint while a side faces the sun, a white shine that crosses it in
+// under 0.4 s every 2 s; the glow twin: the same tones, faint + tight
+const GEM_F = `uniform float uT; uniform float uNight; uniform float uGlow; varying vec3 vB; varying vec3 vW; varying float vT; varying float vG; varying vec3 vH; varying vec3 vK;
+vec3 tone(float t) { vec3 c = mix(${v3(TONES[0])}, ${v3(TONES[1])}, clamp(t, 0.0, 1.0)); c = mix(c, ${v3(TONES[2])}, clamp(t - 1.0, 0.0, 1.0)); c = mix(c, ${v3(TONES[3])}, clamp(t - 2.0, 0.0, 1.0)); return mix(c, ${v3(TONES[4])}, clamp(t - 3.0, 0.0, 1.0)) * (1.0 + 0.36 * min(t, 0.0)); }
 void main() {
   if (vT < -0.5) { gl_FragColor = vec4(uGlow > 0.5 ? vec3(0.0) : vec3(0.165, 0.094, 0.22), 1.0); return; }
-  vec3 c = vT < 0.5 ? vec3(0.6, 0.235, 0.0) : vT < 1.5 ? vec3(0.902, 0.502, 0.0) : vT < 2.5 ? vec3(1.0, 0.8, 0.09) : vec3(1.0, 0.886, 0.42);
+  float t = floor(vT + 0.5);
+  if (t < 3.5) { vec3 h = vec3(vH.x + vH.y * 0.5, dot(vH, vec3(-0.5, -0.4, 0.866)), dot(vH, vec3(-0.5, 0.0, -0.866))); float k = h.x > max(h.y, h.z) ? vK.x : h.y > h.z ? vK.y : vK.z; t += k > 0.25 ? ${gl(INNER)} : k < -0.25 ? ${gl(-INNER)} : 0.0; }
+  vec3 c = mix(tone(t), vec3(1.0, 0.99, 0.92), vG * 0.8);
   float m = min(vB.x, min(vB.y, vB.z)), w = fwidth(m), e = 1.0 - smoothstep(w * 0.7, w * 1.7, m), s = dot(vW, vec3(0.75, 0.15, 0.6)) - fract(uT * 0.5) * 26.0 + 2.6, sh = exp(-s * s * 7.0);
   if (uGlow > 0.5) { gl_FragColor = vec4(c * mix(0.03, 0.1, uNight) + vec3(1.0, 0.9, 0.6) * sh * mix(0.2, 0.35, uNight), 1.0); return; }
   c = mix(c, vec3(1.0, 0.94, 0.66), e * 0.62); gl_FragColor = vec4(mix(c, vec3(1.0, 1.0, 0.94), sh * 0.8), 1.0);
@@ -74,8 +92,10 @@ void main() {
 }`;
 const PLUS_F = `uniform sampler2D tP; uniform float uA; varying vec2 vUv; void main() { vec4 c = texture2D(tP, vUv); if (c.a * uA < 0.01) discard; gl_FragColor = vec4(c.rgb, c.a * uA); }`;
 const POOL_V = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`;
-const POOL_F = `uniform float uNight; varying vec2 vUv; void main() { float d = length(vUv * 2.0 - 1.0), k = exp(-d * d * 4.5) * (1.0 - smoothstep(0.7, 1.0, d));
-  gl_FragColor = uNight > 0.5 ? vec4(1.0, 0.88, 0.28, k * 0.4) : vec4(0.1, 0.06, 0.12, k * 0.42); }`;
+// U6 — THE GEM's SHADOW: a small dark patch on the road where THE LIGHT puts it (`y` m under the gem), over the pool of its glow (by day there is no glow)
+const POOL_F = `uniform float uNight; varying vec2 vUv; void main() { vec2 p = (vUv * 2.0 - 1.0) * vec2(1.0, -1.0); float d = length(p), g = uNight > 0.5 ? exp(-d * d * 4.5) * (1.0 - smoothstep(0.7, 1.0, d)) * 0.4 : 0.0;
+  float s = (1.0 - smoothstep(0.5, 1.1, length((p * ${gl(GEM_LOOK.pool / 2)} - vec2(${gl(-LIGHT.dir[0] / LIGHT.dir[1] * GEM_LOOK.y)}, ${gl(-LIGHT.dir[2] / LIGHT.dir[1] * GEM_LOOK.y)})) * vec2(1.0, 1.15)))) * mix(0.5, 0.62, uNight), a = 1.0 - (1.0 - g) * (1.0 - s);
+  gl_FragColor = vec4(vec3(1.0, 0.88, 0.28) * g * (1.0 - s) / max(a, 0.001), a); }`;
 
 /** the "+1" picture (canvas — made behind the opening: the display font is in by then) */
 function plusTexture(THREE) {
