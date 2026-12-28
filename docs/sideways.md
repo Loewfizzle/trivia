@@ -3343,4 +3343,4 @@ LOOK ONLY: no rule, no server, no board, no daily change; LOG_V stays 15.
   for two seconds; every zone before the tunnel keeps it; its strokes lie softly in the water. Reduced motion: still.
 ### THREE SMALL FIXES
 - The day's jump arrows + the ramp's chevrons: #FFF8EC with a #2A1838 edge (`view.js#DAY_INK`). With a jump ahead, PERFECT + the callouts show under the car
-  (`hudgl.js#LOW`). The solo end card: PERFECTS · STREAK on one line when it fits; "2 GEMS FROM GOLD RUSH".
+  (`hudgl.js#LOW`) — U3: BESIDE its flames, 12 px clear, on the side with more road, whole on the screen (`stage.js#lowPlace`). STREAK fades less than the number (85 %). The solo end card: PERFECTS · STREAK on one line when it fits; "2 GEMS FROM GOLD RUSH".

@@ -1374,10 +1374,20 @@ if (want('neon')) {
     ok(d.neon === 5 && d.was === 5 && d.pin === 5 && d.name === 'ICE' && d.stage === 1 && d.cols[0].join() === '244,251,255', `NEON: ?neon=6 pins ICE through the GEAR UP (stage ${d.stage + 1}: still ${d.name} — ${d.cols[0].join(' ')} + ${d.cols[1].join(' ')})`);
     await t.close();
   }
-  // DAY: no tubes to read — every pair the table allows, in its own zone (the shots: LOOK at them); the road's painted edge line stays white
+  // DAY: no tubes to read — every pair the table allows, in its own zone, in the day's own stripe colours (the shots: LOOK at them)
+  const hexOf = c => (c[0] << 16) | (c[1] << 8) | c[2];
   for (const [zone, from] of ZONES) for (const k of S.NEON_OK.day[S.neonRow(from)]) {
     const t = await open(`seed=7&bot=ace&from=${from}&look=day&neon=${k + 1}&fire=0`, { dpr: 2 });
     const got = await waitFor(t.p, READY) && await waitFor(t.p, DRIFT, 40000);
+    const d = await t.p.evaluate(() => { const i = window.__sw.view.info(); return { neon: i.neon, stage: i.stage, look: i.look, cols: window.__sw.view.glowColors() }; });
+    ok(got && d.look === 'day' && d.neon === k && d.stage === from && hexOf(d.cols[0]) === W.NEONS[k].sa && hexOf(d.cols[1]) === W.NEONS[k].sb, `NEON (${zone}, day · ${NAMES[k]}): the stripes in the pair's day colours (${d.cols[0].join(' ')} · ${d.cols[1].join(' ')})`);
+    await snap(t, `neon-day-${slug(zone, k)}`);
+    await t.close();
+  }
+  // … and the bridge's accents + the barriers' paint are the pair's pastels; the road's edge lines stay white
+  for (let k = 0; k < S.NEON_PAIRS; k++) {
+    const t = await open(`seed=7&bot=ace&look=day&neon=${k + 1}&fire=0`, { dpr: 2 });
+    const got = await waitFor(t.p, READY) && await waitFor(t.p, "(() => { const s = window.__sw, i = s.view.info(); return i.bridge > 0 && s.R.car.idx >= i.bridgeAt + 4; })()", 70000);
     const d = await t.p.evaluate(() => {
       const s = window.__sw, v = s.view, gl = v.renderer.getContext(), i = v.info(), Wd = i.pxW, H = i.pxH, B = new Uint8Array(Wd * H * 4), keep = s.D[8];
       s.D[8] = 0; v.frame(s.D, true); gl.readPixels(0, 0, Wd, H, gl.RGBA, gl.UNSIGNED_BYTE, B); s.D[8] = keep;
@@ -1387,8 +1397,8 @@ if (want('neon')) {
       let best = 0, tint = 0; for (let dx = -8; dx <= 8; dx++) for (let dy = -4; dy <= 4; dy++) { const o = ((y + dy) * Wd + x + dx) * 4, lo = Math.min(B[o], B[o + 1], B[o + 2]); if (lo > best) { best = lo; tint = Math.max(B[o], B[o + 1], B[o + 2]) - lo; } }
       return { neon: i.neon, look: i.look, edge: best, tint, cols: v.glowColors() };
     });
-    ok(got && d.look === 'day' && d.neon === k && d.edge >= 150 && d.tint <= 16, `NEON (${zone}, day · ${NAMES[k]}): the road's painted edge line is still WHITE — lit paint, ${d.edge} of 255 at its whitest beside the car, ${d.tint} levels from neutral (no tint of the pair)`);
-    await snap(t, `neon-day-${slug(zone, k)}`);
+    ok(got && d.look === 'day' && d.neon === k && d.edge >= 150 && d.tint <= 16, `NEON (day · ${NAMES[k]}): the bridge wears the pair's pastels; the road's painted edge line is still WHITE — lit paint, ${d.edge} of 255 at its whitest beside the car, ${d.tint} levels from neutral (no tint of the pair)`);
+    await snap(t, `neon-day-${k + 1}-${NAMES[k].toLowerCase().replace(/ /g, '-')}`);
     await t.close();
   }
 }

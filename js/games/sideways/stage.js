@@ -660,7 +660,7 @@ export function createStage(root, o = {}) {
     const lc = view.laneCall; HR[HUD.jA] = st === 'run' && lc ? lc[4] : 0; HR[HUD.jX] = lc ? lc[5] : 0; HR[HUD.clk] = N[CLOCK];
     chaseHud(st);
     // U2 — A JUMP AHEAD: the flashes under the car (hudgl.js#LOW) until it has landed
-    HR[HUD.low] = lowNow(HR, D, DRAWN.jr, DRAWN.ju) ? stageH * LOW.car + LOW.under : 0;
+    if (lowNow(HR, D, DRAWN.jr, DRAWN.ju)) lowPlace(); else HR[HUD.low] = 0;
     // (the guide: whole in a run until the fourth press, then a 0.6 s ease out — the page's own transition)
     if (st !== 'run') HR[HUD.split] = 0;
     else if (HM[SPLIT_AT] < 0) HR[HUD.split] = 1;
@@ -676,6 +676,19 @@ export function createStage(root, o = {}) {
       HR[HUD.sa] = scoreOff() ? -1 : SA[0]; }
     if (o.hudFill) o.hudFill(HR, RV);
     ghud.frame(HR, RV, nRiv, stageW, stageH);
+  }
+  /** U3 — the low flash BESIDE the car's flames (hudgl.js#LOW): how far they reach across the screen — the drawn car, its tail's way, the way it came */
+  function lowPlace() {
+    const x = D[DRAWN.x], y = D[DRAWN.y]; let l = 1e9, r = -1e9;
+    for (let i = 0; i < 3; i++) {
+      const a = D[i === 1 ? DRAWN.h : DRAWN.v], t = i > 0 ? LOW.tail : 0;
+      view.screenOf(x - Math.sin(a) * t, 0, Math.cos(a) * t - y, SC);
+      if (SC[0] < l) l = SC[0]; if (SC[0] > r) r = SC[0];
+    }
+    HR[HUD.lowL] = l - LOW.half - LOW.gap; HR[HUD.lowR] = r + LOW.half + LOW.gap;
+    // (the side is picked once a flash: the road's middle, seen from the car — unless the word would not fit there)
+    if (!(HR[HUD.low] > 0)) { const C = R.course, m = D[DRAWN.idx] & MASK; view.screenOf(C.px[m] / FP, 0, -C.py[m] / FP, SC); const c = SC[0]; view.screenOf(x, 0, -y, SC); const sd = c < SC[0] ? -1 : 1, le = HR[HUD.lowL] - LOW.edge, ri = stageW - LOW.edge - HR[HUD.lowR]; HR[HUD.lowS] = (sd < 0 ? le : ri) >= LOW.fit ? sd : le > ri ? -1 : 1; }
+    HR[HUD.low] = stageH * LOW.car + LOW.under;
   }
   /** 7B — THE COP CHASE's HUD (THE CLOSING GLOW + ESCAPED!) — filled from the run's own car (G2) */
   const CHH = new Float64Array([0, -1, 0]);   // [0] the escapes seen · [1] the latest ESCAPED's clock (−1) · [2] the glow eased

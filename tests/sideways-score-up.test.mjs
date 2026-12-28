@@ -21,11 +21,11 @@ test('THE PLACE: the strip under the status bar, beside the music button (var(--
 
 test('THE FADE: 65 % (U3 — was 45 %, 65 % only by day in fog + snow), down in 0.15 s, up in 0.3 s after a 0.25 s hold — the score block only (the flashes never fade)', () => {
   assert.match(hud, /export const FADE = Object\.freeze\(\{ lo: 0\.65, down: 0\.15, up: 0\.3, hold: 0\.25 \}\);/);
-  assert.match(hud, /sa: 17, low: 18, n: 19 \}\);/, 'the HUD record\'s slot');
+  assert.match(hud, /sa: 17, low: 18, lowL: 19, lowR: 20, lowS: 21, n: 22 \}\);/, 'the HUD record\'s slot');
   assert.match(hud, /const sa = H\[HUD\.sa\] > 0 \? H\[HUD\.sa\] : 1, blk = on && H\[HUD\.sa\] >= 0;[^\n]*\n    P\.numQ\.show\(blk, sa\);\n    showS\(P\.cap, blk, sa\);/);
   assert.match(hud, /P\.tallyQ\.show\(blk && pf > 0, sa\);/);
-  assert.match(hud, /P\.skQ\.show\(blk && sk > 0, sa\);/);
-  for (const k of ['showS(P.pf, true, f.o', 'showS(P.gear, true, f.o', 'showS(calls[i], true, f.o']) assert.ok(hud.includes(k), `${k}: a flash keeps its own alpha`);
+  assert.match(hud, /P\.skQ\.show\(blk && sk > 0, Math\.min\(1, sa \+ 0\.2\)\);/, 'U3: STREAK\'s orange never reads weaker than the number');
+  for (const k of ['showS(S, true, f.o', 'showS(P.gear, true, f.o']) assert.ok(hud.includes(k), `${k}: a flash keeps its own alpha`);
   assert.match(stage, /if \(view\.scoreCover > 0\.5 && st === 'run'\) SA\[2\] = ck;/, 'covered only in a run');
   assert.match(stage, /SA\[0\] = lo \? Math\.max\(FADE\.lo, SA\[0\] - dt \* k \/ FADE\.down\) : Math\.min\(1, SA\[0\] \+ dt \* k \/ FADE\.up\);/);
   assert.match(stage, /const SA = new Float64Array\(\[1, 0, -1\]\);/, 'made once — nothing allocated a frame');
@@ -41,10 +41,19 @@ test('U2 — A JUMP AHEAD: PERFECT + the callouts + ESCAPED! under the car, unti
   assert.equal(at({ pfT: PF_S, jA: 1 }), false, 'the flash is over');
   assert.equal(at({ pfT: 0.5, low: 640 }), true, 'low stays low for its flash: never a hop back up');
   for (const i of [0, 1]) { at({ pfT: 0.2 }); D[i] = 0; assert.equal(lowNow(H, D, 0, 1), true, i ? 'in the air' : 'on the ramp'); }
-  assert.deepEqual({ ...LOW }, { car: 0.64, under: 100 });
-  assert.match(stage, /HR\[HUD\.low\] = lowNow\(HR, D, DRAWN\.jr, DRAWN\.ju\) \? stageH \* LOW\.car \+ LOW\.under : 0;/);
-  for (const k of ['P.pf', 'P.esc', 'calls[i]']) assert.ok(hud.includes(`showS(${k}, true, f.o, reduced ? 1 : f.s, 0, lowY)`), k);
+  assert.deepEqual({ ...LOW }, { car: 0.64, under: 100, tail: 9, half: 26, gap: 12, edge: 8, fit: 150 });
+  assert.match(stage, /if \(lowNow\(HR, D, DRAWN\.jr, DRAWN\.ju\)\) lowPlace\(\); else HR\[HUD\.low\] = 0;/); assert.match(stage, /HR\[HUD\.low\] = stageH \* LOW\.car \+ LOW\.under;/);
+  for (const k of ['P.pf', 'P.esc', 'calls[i]']) assert.ok(hud.includes(`flash(${k}, keyframe(PF_FRAMES,`), k);
+  // U3 — beside the car's flames, never on them, whole on the screen, over LEFT + RIGHT: the hud's own flash(), run on every phone, word and place of the flames
+  const a = hud.indexOf('  function flash('), S = { w: 0, cx: 0, cy: 200 }; let got = null;
+  const flash = new Function('HUD', 'LOW', 'reduced', 'showS', hud.slice(a, hud.indexOf('\n  }', a) + 4) + '\nreturn flash;')(HUD, LOW, false, (s, on, o, k, dx = 0, dy = 0) => { got = [s.cx + dx, s.cy + dy, s.w * k / 2, k]; });
+  for (const w of [390, 402, 430]) for (const word of [90, 150, 186]) for (let c = 20; c <= w - 20; c += 5) for (const s of [0.6, 1, 1.7]) {
+    S.w = word; S.cx = w / 2; H[HUD.low] = 640; H[HUD.lowL] = c - 38; H[HUD.lowR] = c + 38; H[HUD.lowS] = c < w / 2 ? 1 : -1; flash(S, { o: 1, s }, H, w);
+    const [x, y, hw, k] = got; assert.ok(x - hw >= LOW.edge - 0.01 && x + hw <= w - LOW.edge + 0.01, `${w}: whole on the screen`); assert.ok(Math.abs(x - c) - hw >= 26 + LOW.gap - 0.01, `${w}: ${word} px beside flames at ${c}`); assert.equal(y, 640); assert.ok(k <= 1);
+  }
+  H[HUD.low] = 0; flash(S, { o: 1, s: 1.7 }, H, 390); assert.deepEqual(got.slice(0, 2), [S.cx, S.cy], 'no jump ahead: its usual place');
   assert.ok(hud.includes('showS(P.gear, true, f.o, reduced ? 1 : f.s)'));
+  assert.doesNotMatch(stage.slice(stage.indexOf('  function lowPlace()'), stage.indexOf('/** 7B — THE COP CHASE\'s HUD')), /new |=>|\[\]|\{ \w+:/, 'nothing allocated');
   const w = hud.slice(hud.indexOf('function lowNow'), hud.indexOf('\n}', hud.indexOf('function lowNow'))); assert.doesNotMatch(w, /new |=>|\[\]/, 'nothing allocated');
 });
 test('U2 — THE JUMP ARROWS BY DAY: #FFF8EC with a #2A1838 edge, on the lane + the ramp (linear in the shader)', () => {

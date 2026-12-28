@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { bakeEl, glyphSet, nm } from '../kit/hudpaint.js';
 
 /** the per-frame record the stage fills (ONE Float64Array, for ever) */
-export const HUD = Object.freeze({ on: 0, num: 1, pf: 2, pfT: 3, gearT: 4, split: 5, clock: 6, sk: 7, skT: 8, skL: 9, jA: 10, jX: 11, cg: 12, escT: 13, clk: 14, dT: 15, dI: 16, sa: 17, low: 18, n: 19 });   // (THE SCORE OUT OF THE WAY: sa the score block's alpha — FADE.lo … 1; 0 = 1)   // (THE DISTRICTS: dT the name's clock · dI which district, 1 … 4)   // (P4D: sk the STREAK shown (0 = none) · skT its callout's clock · skL the callout's level · 7B: jA jX THE LANE CALL's JUMP marker (alpha, x px) · cg THE CLOSING GLOW (0 none … 1 he is on you) · escT ESCAPED!'s clock · clk the page's clock, s)
+export const HUD = Object.freeze({ on: 0, num: 1, pf: 2, pfT: 3, gearT: 4, split: 5, clock: 6, sk: 7, skT: 8, skL: 9, jA: 10, jX: 11, cg: 12, escT: 13, clk: 14, dT: 15, dI: 16, sa: 17, low: 18, lowL: 19, lowR: 20, lowS: 21, n: 22 });   // (THE SCORE OUT OF THE WAY: sa the score block's alpha — FADE.lo … 1; 0 = 1)   // (THE DISTRICTS: dT the name's clock · dI which district, 1 … 4)   // (P4D: sk the STREAK shown (0 = none) · skT its callout's clock · skL the callout's level · 7B: jA jX THE LANE CALL's JUMP marker (alpha, x px) · cg THE CLOSING GLOW (0 none … 1 he is on you) · escT ESCAPED!'s clock · clk the page's clock, s)
 /** a rival's slot in the rivals' record (8 numbers each): its tag's place + alpha, its edge marker (side −1 ahead · 1 behind · 0 none), the gap */
 export const RIV = Object.freeze({ x: 0, y: 1, a: 2, side: 3, mx: 4, gap: 5, n: 8 });
 export const RIVALS_MAX = 7;
@@ -13,8 +13,11 @@ export const PF_S = 0.85, GEAR_S = 1.4;
 export const PF_FRAMES = [{ at: 0, o: 0, s: 1.7 }, { at: 0.14, o: 1, s: 1 }, { at: 0.7, o: 1, s: 1 }, { at: 1, o: 0, s: 0.96 }];
 export const GEAR_FRAMES = [{ at: 0, o: 0, s: 1.9 }, { at: 0.12, o: 1, s: 1 }, { at: 0.78, o: 1, s: 1 }, { at: 1, o: 0, s: 1.04 }];
 export const CALL_S = PF_S;
-/** U2 — A JUMP AHEAD: PERFECT + the callouts + ESCAPED! show BEHIND the car — its lowest place on the screen (64 % down) + `under` px (H[low] = PERFECT's middle, px; 0 = the usual place) */
-export const LOW = Object.freeze({ car: 0.64, under: 100 });
+/** U2 — A JUMP AHEAD: PERFECT + the callouts + ESCAPED! show BEHIND the car — its lowest place on the screen (64 % down) + `under` px (H[low] = their middle, px; 0 = the usual place).
+ *  U3 — BESIDE its flames, never on them: `tail` m of road behind it, `half` px of flame either side, `gap` px clear (H[lowL] · H[lowR] = the free edges, px;
+ *  H[lowS] = the side with more road, −1 | 1 — where a word finds `fit` px of the screen, else the roomier side); `edge` px from the screen's side, always whole:
+ *  a word too wide for its side is drawn smaller */
+export const LOW = Object.freeze({ car: 0.64, under: 100, tail: 9, half: 26, gap: 12, edge: 8, fit: 150 });
 export function lowNow(H, D, jr, ju) {
   const p = H[HUD.pfT], s = H[HUD.skT], e = H[HUD.escT];
   return ((p >= 0 && p < PF_S) || (s >= 0 && s < CALL_S) || (e >= 0 && e < ESC_S)) && (H[HUD.low] > 0 || H[HUD.jA] > 0.004 || D[jr] >= 0 || D[ju] >= 0);
@@ -156,6 +159,12 @@ export function createHud({ renderer, src, reduced = false }) {
     for (let i = k - 1; i >= 0; i--) arr[at++] = tmp[i];
     return at;
   }
+  /** a flash of the callouts' kind (`f` its keyframe): in its own place — or low, beside the flames, where it pops UP to its size (never wider than its side) */
+  function flash(S, f, H, w) {
+    if (!(H[HUD.low] > 0)) { showS(S, true, f.o, reduced ? 1 : f.s); return; }
+    const sd = H[HUD.lowS], room = sd > 0 ? w - LOW.edge - H[HUD.lowR] : H[HUD.lowL] - LOW.edge, k = Math.max(0.5, Math.min(1, room / S.w)), hw = S.w * k / 2;
+    showS(S, true, f.o, k * (reduced ? 1 : f.s > 1 ? 2 - f.s : f.s), Math.max(LOW.edge + hw, Math.min(w - LOW.edge - hw, sd > 0 ? H[HUD.lowR] + hw : H[HUD.lowL] - hw)) - S.cx, H[HUD.low] - S.cy);
+  }
   const NONE = [], DG = new Uint8Array(10), A1 = new Uint8Array(32), A2 = new Uint8Array(32), A3 = new Uint8Array(16), A4 = new Uint8Array(32);
   // the page → canvas px; a text's baseline (its text node's own top + the font's ascent)
   const textTop = el => { for (const n of el.childNodes) if (n.nodeType === 3 && n.data.trim()) { const rg = document.createRange(); rg.selectNodeContents(n); const q = rg.getClientRects(); if (q.length) return q[0].top - oy; } return null; };
@@ -246,8 +255,7 @@ export function createHud({ renderer, src, reduced = false }) {
     showS(P.cap, blk, sa);
     // PERFECT: the flash (its keyframes; reduce motion: a plain fade) + the tally that stays
     const pfT = H[HUD.pfT];
-    const lowY = H[HUD.low] > 0 ? H[HUD.low] - P.pf.cy : 0;
-    if (on && pfT >= 0 && pfT < PF_S) { const f = keyframe(PF_FRAMES, pfT / PF_S); showS(P.pf, true, f.o, reduced ? 1 : f.s, 0, lowY); } else showS(P.pf, false);
+    if (on && pfT >= 0 && pfT < PF_S) flash(P.pf, keyframe(PF_FRAMES, pfT / PF_S), H, w); else showS(P.pf, false);
     const pf = H[HUD.pf] | 0;
     if (pf !== state.pf) { state.pf = pf; if (pf > 0) { let n = digits(pf, A2, 0); for (let i = 0; i < 8; i++) A2[n++] = P.sfx[i]; const W = spanOf(P.tallyC, A2, n); layCodes(P.tallyQ, P.tallyC, A2, n, P.tallyA.r - P.tallyC.ls - W, P.tallyA.base); } else P.tallyQ.done(0); }
     P.tallyQ.show(blk && pf > 0, sa);
@@ -261,14 +269,14 @@ export function createHud({ renderer, src, reduced = false }) {
     if (P.skQ) {
       const sk = H[HUD.sk] | 0;
       if (sk !== state.sk) { state.sk = sk; if (sk > 0) { let n = 0; for (let i = 0; i < 7; i++) A4[n++] = P.skPre[i]; n = digits(sk, A4, n); const W = spanOf(P.skC, A4, n); layCodes(P.skQ, P.skC, A4, n, P.skA.r - P.skC.ls - W, P.skA.base); } else P.skQ.done(0); }
-      P.skQ.show(blk && sk > 0, sa);
+      P.skQ.show(blk && sk > 0, Math.min(1, sa + 0.2));   // (U3: its orange fades less — at the block's 65 % it read weaker than the white)
     }
     // 7B — ESCAPED! (the cop gave up at the bridge): the callouts' place; it wins over a level's callout (the same moment: +3), GEAR UP's word wins over it
     const eT = H[HUD.escT], escOn = on && !gearOn && eT >= 0 && eT < ESC_S;
-    if (P.esc) { if (escOn) { const f = keyframe(PF_FRAMES, eT / ESC_S); showS(P.esc, true, f.o, reduced ? 1 : f.s, 0, lowY); } else showS(P.esc, false); }
+    if (P.esc) { if (escOn) flash(P.esc, keyframe(PF_FRAMES, eT / ESC_S), H, w); else showS(P.esc, false); }
     const cT = H[HUD.skT], cL = H[HUD.skL] | 0, calls = P.calls || NONE;
     for (let i = 0; i < calls.length; i++) {
-      if (on && !gearOn && !escOn && cL === i + 1 && cT >= 0 && cT < CALL_S) { const f = keyframe(PF_FRAMES, cT / CALL_S); showS(calls[i], true, f.o, reduced ? 1 : f.s, 0, lowY); } else showS(calls[i], false);
+      if (on && !gearOn && !escOn && cL === i + 1 && cT >= 0 && cT < CALL_S) flash(calls[i], keyframe(PF_FRAMES, cT / CALL_S), H, w); else showS(calls[i], false);
     }
     if (P.jump) { const a = H[HUD.jA]; if (on && a > 0.004) { const hw = P.jump.w / 2, x = Math.max(JUMP_EDGE + hw, Math.min(w - JUMP_EDGE - hw, H[HUD.jX])), B = P.blk, meet = x + hw > B[0] - 6 && x - hw < B[2] + 6 && P.jump.t < B[3] + 6 && P.jump.t + P.jump.h > B[1] - 6; showS(P.jump, true, a, 1, x - P.jump.cx, meet ? B[3] + 6 - P.jump.t : 0); } else showS(P.jump, false); }
     // 7B — THE CLOSING GLOW (the cop chase)
