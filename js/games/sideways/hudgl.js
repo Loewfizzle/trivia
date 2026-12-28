@@ -28,7 +28,7 @@ export const ESC_S = 1.25, JUMP_EDGE = 58;
 export const DIST_S = 2.6, DIST_FRAMES = [{ at: 0, o: 0, s: 1.22 }, { at: 0.1, o: 1, s: 1 }, { at: 0.84, o: 1, s: 1 }, { at: 1, o: 0, s: 1.03 }];
 /** 7B — THE CLOSING GLOW. U5: a flat wedge out of each lower corner, red left, blue right — `lo` … `hi` px high at the screen's side as he closes in, `wide` px along the
  *  bottom (never past `half` of the screen) · two hard steps (`k`: the inner, `in` of its size · the outer) · in turn, `hz`; `rest` = its strength while the other flashes */
-export const GLOW = Object.freeze({ lo: 20, hi: 70, wide: 186, half: 0.48, in: 0.6, k: Object.freeze([0.45, 0.2]), rest: 0.4, hz: 2.6 });
+export const GLOW = Object.freeze({ lo: 20, hi: 70, wide: 186, half: 0.48, in: 0.6, k: Object.freeze([0.45, 0.2]), rest: 0.55, hz: 2.6 });
 const GLOW_V = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }`;
 const GLOW_F = /* glsl */`
 uniform float uK, uT, uH, uSteady; uniform vec2 uS;
