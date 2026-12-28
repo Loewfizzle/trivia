@@ -2410,7 +2410,7 @@ if (want('streak')) {
     const t = await open(`seed=7&look=${l}`, { w, h, dpr: 3, page: 'sideways-play' });
     const end = await waitFor(t.p, "!!window.__swPlay && window.__swPlay.state() === 'ready'") && await t.p.evaluate(() => { window.__swPlay.start(); return true; }) && await waitFor(t.p, "(() => { const e = document.querySelector('.sw-end'); return !!e && !e.hidden; })()", 60000);
     const f = await t.p.evaluate(() => {
-      const sk = document.querySelector('.sw-ec-sk'), was = sk.textContent; sk.textContent = 'STREAK 123 · YOUR LONGEST';
+      const sk = document.querySelector('.sw-ec-sk'), was = sk.textContent; sk.textContent = 'STREAK 123 · YOUR LONGEST'; sk.classList.add('is-long'); sk.closest('.sw-ec-stats').classList.remove('is-one');   // (U2 — the card gives YOUR LONGEST a line of its own: endscreen.js)
       const e = document.querySelector('.sw-end'), bar = document.querySelector('.sw-ec-again').getBoundingClientRect(), r = sk.getBoundingClientRect();
       return { was, fits: e.scrollHeight <= e.clientHeight + 1, bar: bar.bottom <= innerHeight, inside: r.left >= 0 && r.right <= innerWidth, h: innerHeight };
     });
