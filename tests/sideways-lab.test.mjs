@@ -205,7 +205,7 @@ test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full shar
   assert.doesNotMatch(view, /SphereGeometry|EquirectangularReflectionMapping|CubeTexture|scene\.background =/, 'never a 360° wrap');
   // THE CROSSFADE: the two stages' pictures mixed by ONE number; the stage = the GEAR UPs behind the car, looping over 4
   assert.match(view, /return mix\(texture2D\(tA, c, soft\)\.rgb, texture2D\(tB, c, soft\)\.rgb, uFade\);/);
-  assert.match(view, /const A0 = DV\.sky\(look, stage - 1\), a = A0\.rec, ta = A0\.tex, ha = A0\.haze, B0 = DV\.sky\(look, stage\), b = B0\.rec, tb = B0\.tex, hb = B0\.haze/, 'N1 → N4 → N1 · D1 → D4 → D1');
+  assert.match(view, /const A0 = skyOf\(look, stage - 1\), a = A0\.rec, ta = A0\.tex, ha = A0\.haze, B0 = skyOf\(look, stage\), b = B0\.rec, tb = B0\.tex, hb = B0\.haze/, 'N1 → N4 → N1 · D1 → D4 → D1');
   assert.match(lab, /const FADE_TICKS = 2 \* TICK_HZ;/, '≈ 2 s');
   assert.match(lab, /if \(pinStage < 0\) \{ D\[DRAWN\.stage\] = K\.stage \+ T\.from; D\[DRAWN\.fade\] = K\.gearTick < 0 \? 1 : Math\.min\(1, \(K\.t - K\.gearTick \+ a\) \/ FADE_TICKS\); \}/);
   assert.match(lab, /const pinStage = LAB && \/\^\[1-4\]\$\/\.test\(q\.get\('stage'\) \|\| ''\) \? Number\(q\.get\('stage'\)\) - 1 : -1;/, '?stage=1..4 pins one (the lab\'s)');

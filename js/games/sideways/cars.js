@@ -142,7 +142,8 @@ function copMaterial(emit, hud) {
 const LAMP_V = /* glsl */`
 attribute vec4 aL;
 varying vec2 vUv; varying vec4 vL;
-void main() { vUv = uv; vL = aL; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`;
+void main() { vUv = uv; vL = aL; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+  if (aL.a < 8.0 || aL.a >= 16.0) gl_Position.z = -0.999 * gl_Position.w; }`;   // (U2: a cop's spill lies ON the road, under the cars — his black + white stay his; every other light is pulled to the front: never clipped)
 // THE SOFT LIGHTS (Dec 16 — the owner: "they're cut off like by a horizontal line — it needs to diffuse more"). THE CAUSE: a quad's SHAPE …
 /** a lamp quad's kind, carried in `a` beside its brightness: a FLARE (a bright core + its halo) · a BEAM on the deck (−) · a POOL of spill (+ 8) ·
  *  a plume of tire SPRAY on the deck (+ 16 — THE STORM) */
@@ -187,7 +188,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
   const lampG = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
   const aL = new THREE.InstancedBufferAttribute(new Float32Array(LAMP_MAX * 4), 4);
   aL.setUsage(THREE.DynamicDrawUsage); lampG.setAttribute('aL', aL);
-  const lamps = new THREE.InstancedMesh(lampG, new THREE.ShaderMaterial({ vertexShader: LAMP_V, fragmentShader: LAMP_F, uniforms: { uHudR: hud.uHudR, uHudF: hud.uHudF, uHalo: { value: 1 }, uFs: { value: 1 }, uT: { value: 0 } }, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+  const lamps = new THREE.InstancedMesh(lampG, new THREE.ShaderMaterial({ vertexShader: LAMP_V, fragmentShader: LAMP_F, uniforms: { uHudR: hud.uHudR, uHudF: hud.uHudF, uHalo: { value: 1 }, uFs: { value: 1 }, uT: { value: 0 } }, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false,
     // (never over the road's own edge — the barrier's tubes / paint — nor the player's car: the view's stencil; view.js "THE SOFT LIGHTS")
     stencilWrite: true, stencilFunc: THREE.NotEqualStencilFunc, stencilRef: 1, stencilWriteMask: 0 }), LAMP_MAX);
   const haloU = lamps.material.uniforms.uHalo, fsU = lamps.material.uniforms.uFs, lampT = lamps.material.uniforms.uT;
