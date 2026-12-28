@@ -25,7 +25,7 @@ import { verdictOf, clockOf, cardFirst, pointsOf } from './play.js';
 import { createBoard } from './board.js';
 import { plateTitle } from './sign.js';
 import { glowSfx } from './sfx.js';
-import { fitOf } from './fit.js';
+import { fitOf, END_VEIL } from './fit.js';
 import { createMachine } from './machine.js';
 import { segSheet, drawSeg } from '../coastclear/glyphs.js';
 const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
@@ -44,8 +44,6 @@ export const VISITS_KEY = 'gl:visits';
 const TEST = typeof location !== 'undefined' && ((/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '')) || !!globalThis.__glowPreview);
 const pointsLine = n => `${n} ${n === 1 ? 'POINT' : 'POINTS'}`;
 const wordsLine = n => `${n} ${n === 1 ? 'WORD' : 'WORDS'}`;
-/** the end card's own dimming over the painting (css/glow.css .gl-end) — the strip under a short page takes it too */
-const END_VEIL = { night: [3, 4, 8, 0.58], day: [40, 28, 16, 0.42] };
 const lookNow = () => (document.body && document.body.dataset.look === 'day' ? 'day' : 'night');
 const REDUCED = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** a judged word's reason, as the end card's list says it (never a code) */

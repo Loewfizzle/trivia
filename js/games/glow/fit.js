@@ -17,6 +17,8 @@
 //   fitOf({ W, H, safeT, safeB }) → { s, ox, top, sq: { plate, win }, grille, yOf(u), rect(box), board, pads, ... }
 import { PADS, PAD, GAP, PX_PT, PIC_W, PIC_H } from './art.js';
 
+/** an end card's own dimming over the painting (css/glow.css .gl-end) — the strip under a short page takes it too (the daily + ANY TIME: js/daily/foot.js#veiled) */
+export const END_VEIL = Object.freeze({ night: [3, 4, 8, 0.58], day: [40, 28, 16, 0.42] });
 export const COMP_W = PIC_W / PX_PT, COMP_H = PIC_H / PX_PT;   // 430 × 932
 const NAT = PIC_W / 720 / PX_PT;                               // Grok's native px → u (0.59722)
 const n2u = n => n * NAT;

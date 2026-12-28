@@ -52,8 +52,10 @@ test('THE STRIP\'S COLOUR: every painted picture has its row of colours; the one
     assert.equal(footColour(g, k), c[32]); assert.equal(footColour(g, k, 5000), c[32]); assert.equal(footColour(g, k, 0), c[0]); assert.equal(footColour(g, k, 752), c[2]);
   }
   assert.equal(veiled('#3c143c', [3, 4, 8, 0.58]), '#1b0b1e'); assert.equal(veiled('', [0, 0, 0, 1]), '');
-  const css = src('css/glow.css'), veil = src('js/games/glow/daily-run.js');   // (the veil's numbers = the css's own)
+  const css = src('css/glow.css'), veil = src('js/games/glow/fit.js');   // (the veil's numbers = the css's own; ONE copy, the daily's + ANY TIME's)
   for (const v of ['3, 4, 8, 0.58', '40, 28, 16, 0.42']) { assert.ok(css.includes(`rgba(${v})`), v); assert.ok(veil.includes(`[${v}]`), v); }
+  const any = src('js/games/glowany/view.js'), final = /const FINAL_VEIL = \[([^\]]*)\];/.exec(any)[1];
+  assert.ok(css.includes(`.ga-final { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; background: rgba(${final})`), 'the end of a match'); for (const f of ['daily-run.js', '../glowany/view.js']) { const t = src(`js/games/glow/${f}`); assert.match(t, /import \{[^}]*END_VEIL[^}]*\} from '\.\/fit\.js'|import \{ END_VEIL \} from '\.\.\/glow\/fit\.js'/, f); assert.doesNotMatch(t, /const END_VEIL/, f); }
   // THE PASSWORD by day (THE JAPANESE MORNING, Dec 27): its foot is the key tray, so the strip is ONE constant = the tray's last colour
   const pv = src('js/games/password/view.js'), foot = /export const DAY_FOOT = '(#\w{6})';/.exec(pv)[1];
   assert.ok(src('css/password.css').includes(`background: linear-gradient(#2a0f0c, #150706 30%, ${foot})`), 'the tray ends in it');

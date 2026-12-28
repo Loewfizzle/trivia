@@ -10,6 +10,8 @@
        &n=2..8 &long=1             the players; 12-letter names · &me=0..7 which of them is you (default 1)
        &look=night | day           &safe=1 the iPhone's safe areas (62 / 34) · &r=0 | 1 which round has just been played (stand)
        &tie=1                      everybody level (end) · &gone=1 the last player left the room, the one before him lost his line (end) · &all=1 as after a refresh (end)
+       ?view=solo                  a run alone whose 80 seconds are over: TIME, then its end card
+       window.__next(go) · __mount('play' | 'solo') = the console's next run in place (REMATCH, PLAY AGAIN) · __leave() = the screen is left (tests/integration/glowany-foot.mjs)
        &labmarks=all               the real cards (js/vault/approved.js; without it: plain colours)
      tests/integration/glowany-look.mjs takes the pictures. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap">
@@ -21,7 +23,7 @@
 </head>
 <body><div id="app"></div>
 <script type="module">
-const q = new URLSearchParams(location.search), view = q.get('view') || 'end', N = Math.max(2, Math.min(8, Number(q.get('n')) || 8)), look = q.get('look') === 'day' ? 'day' : 'night', LONG = !!q.get('long'), r = Number(q.get('r')) || 0;
+const q = new URLSearchParams(location.search), view = q.get('view') || 'end', N = view === 'solo' ? 1 : Math.max(2, Math.min(8, Number(q.get('n')) || 8)), look = q.get('look') === 'day' ? 'day' : 'night', LONG = !!q.get('long'), r = Number(q.get('r')) || 0;
 document.body.dataset.look = look; document.body.dataset.theme = 'glowany'; globalThis.__glowPreview = true; try { localStorage.setItem('ns:look', look); localStorage.setItem('na:settings', JSON.stringify({ musicOff: true, sfxOff: true })); } catch { /* fine */ }
 const { h } = await import('/js/ui/dom.js'), { setState, state } = await import('/js/store.js'), { loadGame, liveKeyFor } = await import('/js/games/registry.js'), { watchRoomProfiles } = await import('/js/profile/public.js'), { installEmblems } = await import('/js/ui/emblems.js');
 const NAMES = LONG ? ['MAXIMILIANOS', 'WILHELMMMMMM', 'CONSTANTINAA', 'BARTHOLOMEWW', 'EVE', 'WOLFGANGMMMM', 'GRACEHOPPERR', 'HAL'] : ['ALICE', 'BOB', 'CHARLIE', 'DANA', 'EVE', 'FRANK', 'GRACE', 'HAL'], COLORS = ['cyan', 'magenta', 'yellow', 'green', 'orange', 'violet', 'red', 'blue'], AV = ['bolt', 'eye', 'diamond', 'ghost', 'crown', 'star', 'moon', 'cube'];
@@ -33,18 +35,23 @@ const G = await import('/__dev/api-lib/glow.js'), { fingerprint } = await import
 const board = go => ({ grid: D.g, salt: 'preview', fp, go }), take = (i, k) => all.filter((_, j) => (j * 7 + i * 3 + k) % (5 + ((i + k) % 5)) === 0).slice(0, 34 - i * 4), words = map(i => ({ r: Object.fromEntries([0, 1, 2].map(k => { const w = q.get('tie') ? all.slice(0, 9) : take(i, k); return [k, { w: w.join(' '), n: w.length, p: w.reduce((a, x) => a + pts(x), 0), lg: Math.max(0, ...w.map(x => x.length)) }]; })) }));
 const L = await import('/js/games/glowany/logic.js'), D2 = await import('/js/games/glowany/director.js'), row = k => map((_, u) => L.roundOf(words, u, k)), names = map(i => NAMES[i]);
 let game = { ...D2.createGame({ matchId: `m${now}`, participants: map(() => true), names, now }), r }, boards = { p: map(() => 1) };
+/** a run alone as the phone keeps it (js/games/glowany/keep.js), its time over */
+function soloRun(id) { localStorage.setItem(`gwa:r:ABCD_${id}:0`, JSON.stringify({ grid: D.g, salt: 'preview', fp, go: Date.now() - 90000, tk: 'x', w: [], end: 1, sent: 1, jd: { p: 5, n: 2, lg: 7, w: 'STEALTH TEA', miss: [] } })); }
 if (view === 'play') { game.phaseStartAt = now - 20000; boards[0] = board(now - 12000); }
 else if (view === 'stand') { for (let k = 0; k <= r; k++) boards[k] = board(now - 90000 * (r + 1 - k)); game = { ...game, phase: 'stand', phaseStartAt: now - (Number(q.get('at')) || 0), res: Object.fromEntries([...Array(r + 1).keys()].map(k => [k, row(k)])), bw: { [r]: { w: 'STEALTH', p: 5, by: U.slice(0, 3).reverse() } } }; }
+else if (view === 'solo') soloRun(game.matchId);
 else { game = { ...game, r: 2, phase: 'final', res: { 0: row(0), 1: row(1), 2: row(2) } }; game.results = L.resultsOf(game); if (q.get('gone')) { delete players[U[N - 1]]; if (N > 2) presence[U[N - 2]] = { v: 2, online: false, lastSeen: now - 60000 }; } }
 installEmblems(); await loadGame('glowany'); watchRoomProfiles(players); await new Promise(res => setTimeout(res, 50));
 setState({ ready: true, code: 'ABCD', uid: me, players, presence, rv: {}, meta: { hostId: me, status: 'playing' }, game, live: { boards, words: view === 'end' ? words : null, counts: null }, liveKey: liveKeyFor(game) });
 const { createView } = await import('/js/games/glowany/view.js'), { loadSheet, gameSheets } = await import('/js/games/lazy-view.js'); await Promise.all(gameSheets('glow').map(loadSheet)); if (q.get('all')) window.__all = 1;
 document.body.append(h('button.menu-btn', { type: 'button', 'aria-label': 'Menu' }, h('span.mb-bars', h('i'), h('i'), h('i'))), h('button.music-btn', { type: 'button', 'aria-label': 'Music' }, h('span.nd-cic')));
-const el = h('section.screen.screen-in'), V = createView(); document.getElementById('app').append(el); const mounted = view === 'end' && !q.get('all') ? { ...state, game: { ...game, phase: 'play', r: 2, phaseStartAt: now } } : state; V.mount(el, mounted);
+const el = h('section.screen.screen-in'); let V = createView(); document.getElementById('app').append(el); const mounted = view === 'end' && !q.get('all') ? { ...state, game: { ...game, phase: 'play', r: 2, phaseStartAt: now } } : state; V.mount(el, mounted);
 /** the match ends while the page looks on (never the first thing it sees: that would be a refresh) */
 if (view === 'end' && !q.get('all')) { const t = setInterval(() => { if (!globalThis.__glowAny) return; clearInterval(t); V.update(state); }, 100); }
 const counts = { 0: {} }; window.__word = i => { counts[0][U[i]] = (counts[0][U[i]] || 0) + 1; setState({ live: { ...state.live, counts: { 0: { ...counts[0] } } } }); V.update(state); };
 window.__next = go => { setState({ live: { ...state.live, boards: { ...state.live.boards, [r + 1]: board(go) } } }); V.update(state); };
+window.__leave = () => { V.unmount(); el.replaceChildren(); };
+window.__mount = kind => { window.__leave(); const at = Date.now(), id = `m${at}`; if (kind === 'solo') soloRun(id); const g = { ...D2.createGame({ matchId: id, participants: kind === 'solo' ? { [me]: true } : map(() => true), names, now: at }), r: 0, phaseStartAt: at - 20000 }; setState({ game: g, live: { boards: { p: map(() => 1), ...(kind === 'play' ? { 0: board(at - 12000) } : {}) }, words: null, counts: null }, liveKey: liveKeyFor(g) }); V = createView(); V.mount(el, state); };
 document.addEventListener('click', e => { const s = e.target.closest && e.target.closest('.ga-who'); if (s) window.__word(Math.floor(Math.random() * N)); }); window.__ready = 1;
 </script>
 </body>
