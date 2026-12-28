@@ -33,4 +33,22 @@ Yes to: the flames touch the car in every shot · the red tail lights are clear 
 Found and fixed: GEAR UP's wide soft ring on the road (now the flat ring, in the new pair's colour) · two white ribbon stubs in the ignition's first tenth of a second (now NUCLEAR's own colours) · the wide red halo of traffic's and cops' tail lamps by night (2.75 to 1.5 m) · the chirp above.
 Left: the storm's tyre spray and the gem's grab stay soft (weather; an older look the owner knows).
 Seen afterwards by posing: a traffic car and a gem are drawn over the flames, day + night.
-Recorded: the longest stay on one note 0.7 s (easy), 1.7 s (hot) · small / big pops a minute 16 / 16 and 6 / 24 · chirps 18 and 17 · highest sample -1.5 dBFS, none over full scale · the order of loudness as U4 set it.
+Recorded: the longest stay on one note 0.7 s (easy), 1.7 s (hot) · small / big pops a minute 16 / 16 and 6 / 24 · chirps 15 and 11 (18 and 17 before the last fix) · highest sample -1.5 dBFS, none over full scale · the order of loudness as U4 set it.
+- The draw calls stood at 53 in one frame (night, the box car, NUCLEAR + a chase; U4: 52 there, measured now, U4's log had it without NUCLEAR). The sparks' bloom twin rests while the jets are lit: 52 again.
+
+## THE LINES (none moved)
+| what | the line | U5 |
+| --- | --- | --- |
+| code | 970 KB | 925 |
+| draw calls, NUCLEAR + a chase on the hardest road | 52 night / 45 day | 50 / 34 (the box car 52 / 36) |
+| our own garbage, with sound | 4 KB a second | 2.3 night, 3.6 day |
+| three.js' own | 72 / 48 KB a second | 51 / 29 |
+| NO LEAK, 20 s of driving | 1 MB | 0.6 to 0.7 |
+| frames at 4x CPU, 390 x 844 at 3x | 60 fps, none over 20 ms | 59.9, 0 of about 1170 in each of four drives; with every sound 0 of 1865 |
+| sound files | 560 / 760 KB | 371 / 676 |
+
+## OPEN FOR BEN
+1. The engine by ear on the iPhone: right, or `&enginevol=4` / `-4`?
+2. The music is louder now (0.72 to 0.9): right, or more?
+3. GEAR UP also shoots the jets out: keep?
+4. The jets at a streak of 30 reach 13.75 m on a PERFECT: right, or too long?
