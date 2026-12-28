@@ -27,4 +27,10 @@ LOOK ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or daily chang
 - A light quad pulled to the front of everything paints over the car it belongs to (the cop turned pink by day): a spill belongs on the road, with the depth test on.
 
 ## For U3
-Delete the old car (`loadOld`, `?car=old`, car.glb; the Nick Ladd credit stays while the pop-up headlights come from it) · the Starry Night in every zone, if the owner says yes · on a jump ramp at night the chasing cop is hard to see under the ramp's glow.
+Delete the old car (`loadOld`, `?car=old`, car.glb; the Nick Ladd credit stays while the pop-up headlights come from it) · the Starry Night in every zone, if the owner says yes.
+
+## Fresh eyes (a helper that built nothing) + what it changed
+- The tail light was gone in a deep slide: it goes round the corner now, and the fire starts 0.3 m behind it.
+- The chasing cop at night: your tyres' neon was drawn right across him. He hides the glow layer behind him now (`view.js#copOcc`), and the tail lights' streaks lie on the road (0.4 m).
+- The gem's palest side looked creamy in the fog: more gold.
+- Seen, not changed: the beams reach over the barrier in a deep slide; the faded score over a glowing road edge (the 45 % is the owner's); traffic keeps its soft single beam (not this pass).

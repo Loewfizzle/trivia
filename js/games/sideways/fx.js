@@ -672,7 +672,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
         for (let r = 0; r < 2; r++) {
           const p = car.tail[r], wx = P[0] + p[0] * ch - p[2] * sh, wz = P[1] + p[0] * sh + p[2] * ch;
           if (trailing && I[17]) {
-            const px = F[18 + r * 2], pz = F[19 + r * 2], dx = wx - px, dz = wz - pz, len = Math.hypot(dx, dz) || 1, nx = -dz / len * 0.2, nz = dx / len * 0.2, y = p[1];
+            const px = F[18 + r * 2], pz = F[19 + r * 2], dx = wx - px, dz = wz - pz, len = Math.hypot(dx, dz) || 1, nx = -dz / len * 0.2, nz = dx / len * 0.2, y = Math.min(p[1], 0.4);
             const q = SKID * 2 + (I[2] % TRAIL) * 2 + r, o = q * 12;
             rP[o] = px - nx; rP[o + 1] = y; rP[o + 2] = pz - nz; rP[o + 3] = px + nx; rP[o + 4] = y; rP[o + 5] = pz + nz;
             rP[o + 6] = wx - nx; rP[o + 7] = y; rP[o + 8] = wz - nz; rP[o + 9] = wx + nx; rP[o + 10] = y; rP[o + 11] = wz + nz;

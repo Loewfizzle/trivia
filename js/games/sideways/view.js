@@ -1065,6 +1065,9 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     HUDU.uHudF.value.set(HUD_EDGE * k, HUD_FLOOR);
   }
   const TR = trafficKit ? createTraffic(scene, trafficKit, REDUCED, HUDU) : null;
+  // (U2: the cop hides the glow layer behind him, as your own car does — in a chase your tyres' neon was drawn right across his black + white)
+  const copOcc = TR ? new THREE.InstancedMesh(TR.meshes[3].geometry, occMI, TR.meshes[3].instanceMatrix.count) : null;
+  if (copOcc) { copOcc.instanceMatrix = TR.meshes[3].instanceMatrix; copOcc.count = 0; ride(copOcc, TR.meshes[3], true); }
   // v13 — GOLD GEMS (gemview.js — LOOK ONLY: the engine grabs them) + SMART TRAFFIC's air brake (cars.js sees a semi start to brake → the event)
   const GM = createGems(THREE, { scene, ride, nightU, reduced: REDUCED, onGrab: (x, y, z) => fx.gem(x, y, z) });
   if (TR) TR.onBrake = () => fx.brake();
@@ -2080,6 +2083,7 @@ void main() {
         // the twins ride their originals (the car's lamps, the road's tubes): this frame's world matrices, copied
         car.group.updateMatrixWorld(); road.updateMatrixWorld(); bridge.updateMatrixWorld(); portal.updateMatrixWorld();
         for (let i = 0; i < TW.length; i++) { TW[i].matrixWorld.copy(TO[i].matrixWorld); if (!GLOW_OLD) TW[i].matrix.copy(TO[i].matrixWorld); }
+        if (copOcc) copOcc.count = TR.meshes[3].count;
         bloom.prepare(glowScene, cam);
       } else renderer.shadowMap.needsUpdate = true;                                // (the sun's map: once, in the main picture's render)
       // 7A — THE JUMP in view: the ramp's chevrons chase (still under reduced motion) · the rods spark (a few at a time, while it is near)

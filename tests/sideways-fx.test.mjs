@@ -134,7 +134,7 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
   assert.match(fx, /N\[FXN\.trail\] = Math\.min\(0\.78, \(0\.14 \+ 0\.36 \* Math\.max\(0, Math\.min\(1, \(spd - 22\) \/ 11\)\)\) \* STREAK_TRAIL\[I\[22\]\]\);/, 'the trails: longer with speed (P4D: + with the streak, never past the ring\'s 0.8 s)');
   // THE RULE: nothing ever covers the road ahead — smoke + flame are born at the car's rear, embers beside the deck or below it
   assert.match(fx, /const ha = C\.ph\[m\] \* RAD_A, side = rnd\(\) < 0\.5 \? -1 : 1, off = \(C\.pw\[m\] \/ FP \+ 3\.4 \+ rnd\(\) \* 13\) \* side;/, 'an ember: outside the barrier of ITS piece of road');
-  assert.match(fx, /const tz = car\.tail\[0\]\[2\] \+ 0\.25,/, 'the flame: at the exhausts');
+  assert.match(fx, /const tz = car\.tail\[0\]\[2\] \+ PZ \+ 0\.25,/, 'the flame: at the exhausts');
   assert.match(fx, /E\[15\] = 3; E\[16\] = 0\.5; E\[18\] = 0\.52; E\[19\] = back; emit\(\);/, '… its tongue points BACK from the car (a direction of its own) while it rides with it');
   assert.match(fx, /fragmentShader: SPRITE_F, uniforms: spriteU, fog: false, side: THREE\.DoubleSide,/, 'a FLAT sprite (a ring) lies face down as its quad is laid: both sides are drawn');
   // the camera shake is tiny, and none with the calm camera / reduced motion

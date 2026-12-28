@@ -41,7 +41,7 @@ export function gemGeometry(THREE) {
 /** THE LIGHT: one, fixed, upper left (it never turns with the gem) · the steps: an even side is amber | gold | pale, an odd one a step darker (shade | amber):
  *  two neighbours never share a tone, at most two sides are pale, an amber one shows at every angle (tests/sideways-gem.test.mjs counts them) */
 export const GEM_LIGHT = Object.freeze({ dir: Object.freeze([-0.627, 0.477, 0.615]), lo: -0.45, lo2: 0.49, hi: 0.685 });
-/** a side's tone (0 #993C00 · 1 #E68000 · 2 #FFCC17 · 3 #FFE98A) — `k` = its normal · the light, `point` = it runs to the point (GEM_V says the same) */
+/** a side's tone (0 #993C00 · 1 #E68000 · 2 #FFCC17 · 3 #FFE26B) — `k` = its normal · the light, `point` = it runs to the point (GEM_V says the same) */
 export const toneOf = (f, k, point) => (f > 1.5 ? 3 : f > 0.5 ? (k < GEM_LIGHT.lo2 ? 0 : 1) : k < GEM_LIGHT.lo ? 1 : point && k > GEM_LIGHT.hi ? 3 : 2);
 const gl = x => x.toFixed(3);
 // (THE OUTLINE — `aF` −1: its hull keeps the circle's full size; the gem inside it is drawn 2 pt smaller, at any distance)
@@ -55,7 +55,7 @@ void main() {
 const GEM_F = `uniform float uT; uniform float uNight; uniform float uGlow; varying vec3 vB; varying vec3 vW; varying float vT;
 void main() {
   if (vT < -0.5) { gl_FragColor = vec4(uGlow > 0.5 ? vec3(0.0) : vec3(0.165, 0.094, 0.22), 1.0); return; }
-  vec3 c = vT < 0.5 ? vec3(0.6, 0.235, 0.0) : vT < 1.5 ? vec3(0.902, 0.502, 0.0) : vT < 2.5 ? vec3(1.0, 0.8, 0.09) : vec3(1.0, 0.914, 0.541);
+  vec3 c = vT < 0.5 ? vec3(0.6, 0.235, 0.0) : vT < 1.5 ? vec3(0.902, 0.502, 0.0) : vT < 2.5 ? vec3(1.0, 0.8, 0.09) : vec3(1.0, 0.886, 0.42);
   float m = min(vB.x, min(vB.y, vB.z)), w = fwidth(m), e = 1.0 - smoothstep(w * 0.7, w * 1.7, m), s = dot(vW, vec3(0.75, 0.15, 0.6)) - fract(uT * 0.5) * 26.0 + 2.6, sh = exp(-s * s * 7.0);
   if (uGlow > 0.5) { gl_FragColor = vec4(c * mix(0.03, 0.1, uNight) + vec3(1.0, 0.9, 0.6) * sh * mix(0.2, 0.35, uNight), 1.0); return; }
   c = mix(c, vec3(1.0, 0.94, 0.66), e * 0.62); gl_FragColor = vec4(mix(c, vec3(1.0, 1.0, 0.94), sh * 0.8), 1.0);

@@ -3327,7 +3327,7 @@ LOOK ONLY: no rule, no server, no board, no daily change; LOG_V stays 15.
   only outside it. The exhausts sit at the two round pipes (`car.pipes`). The wheels do not roll (one mesh).
 ### THE NEW COP (`cars.js#copMaterial` · `scripts/build-sideways-cop.mjs` → `cop.glb`, 108 KB)
 - One piece, colours on the corners, his edge (#C9D4FF, 1.5 pt, day and night) in the same mesh; 2.2 × 4.9 m with it; the KINDS row unchanged. JAYWALK's
-  police.glb is untouched and is only his fallback. In a chase his spill lies ON the road, under the cars (depth-tested): his black and white stay his.
+  police.glb is untouched and is only his fallback. He hides the glow layer behind him (`view.js#copOcc`): your tyres' neon never crosses him. In a chase his spill lies ON the road, under the cars (depth-tested): his black and white stay his.
 ### THE COMIC BEAMS (`view.js#BEAM`)
 - Two cones, one shape (never doubled), two flat steps (cream #FFF6E0, 30 % + 14 %), crisp sides, only the far end melts; they point where the NOSE points and lie on
   the road under cars and gems. In the player's glow mesh the depth test is ON and every quad but the beams is pulled to the front in the vertex shader.
