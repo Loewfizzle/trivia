@@ -193,7 +193,7 @@ const rig = (o = {}) => {
     ev(name, p = {}, o2 = {}) { endAll(); const from = SFX.counts().plays; bus.fire(name, p); R.one(o2); return R.since(from); } };
   return R;
 };
-const pop = snd => ({ i: 0, n: 3, size: 1, beat: false, cls: 1, hold: 40, peak: 0.3, snd });
+const pop = snd => ({ i: 0, n: 3, size: 1, cls: 1, hold: 40, peak: 0.3, snd });
 
 test('THE GAME RUNS WITH AUDIO UNAVAILABLE; THE FIRST SET is fetched + decoded behind the opening, THE SECOND right after it, never waited for', async () => {
   assert.equal(E.getContext(), null, 'no audio context exists yet');
@@ -230,7 +230,7 @@ test('EVERY EVENT PLAYS ITS SOUND (after the first tap) — and NOTHING is fetch
   // the events, one by one
   assert.deepEqual(ev('popups'), ['pop-ups']);
   assert.deepEqual(ev('pop', pop(1)), ['pop-small']); assert.deepEqual(ev('pop', pop(2)), ['pop-big']); assert.deepEqual(ev('pop', pop(0)), [], 'THE FIRE says none: none');
-  assert.deepEqual(ev('pop', { ...pop(2), i: 1 }), [], 'ONE SOUND A BURST'); assert.deepEqual(ev('pop', { ...pop(2), beat: true }), [], 'a streak\'s rhythm: look only'); assert.deepEqual(ev('pop', { ...pop(2), cls: 3 }), [], 'PERFECT\'s burst has its own');
+  assert.deepEqual(ev('pop', { ...pop(2), i: 1 }), [], 'ONE SOUND A BURST'); assert.deepEqual(ev('pop', { ...pop(2), cls: 3 }), [], 'PERFECT\'s burst has its own');
   for (const b of [...BLASTS, BLASTS[0]]) assert.deepEqual(ev('perfect', { n: 1 }), [b, 'blip', 'blip', 'blip'], 'PERFECT: the three blasts in turn + the shimmer');
   near(SFX.played().at(-4).gain, gainOf(BLASTS[0]), 1e-9, 'at full size, every time'); assert.deepEqual(SFX.played().slice(-3).map(p => p.rate), SHIMMER.map(x => x[0]));
   assert.deepEqual(ev('gear', { big: false }), ['gear-up', 'pop-big']); near(L.bus.gain.value, SN.DIP.gear, 1e-9, 'the engine dips under it');

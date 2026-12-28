@@ -316,9 +316,9 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
       if (p.on) { I[SLIDING] = 1; S[SLID] = S[T]; S[PEAK] = 0; }
       else { I[SLIDING] = 0; if (chirps(S[T] - S[SLID], S[PEAK], S[T] - S[CHIRPED], S[T] - S[BLASTED])) { S[CHIRPED] = S[T]; at('chirp', 0.7 + 0.3 * S[PEAK], 0.12); } }
     });
-    // ONE SOUND A BURST: a release's first flame (its later flames, a streak's rhythm: look only), and THE FIRE says which (`snd`: 0 none — then no flame
+    // ONE SOUND A BURST: a release's first flame (its later flames: look only), and THE FIRE says which (`snd`: 0 none — then no flame
     // either). PERFECT's + GEAR UP's bursts have their own
-    on('pop', p => { if (p.snd > 0 && !p.beat && p.i === 0 && p.cls < 3) at(POP_OF[p.snd], 1, MIX.popRate); });
+    on('pop', p => { if (p.snd > 0 && p.i === 0 && p.cls < 3) at(POP_OF[p.snd], 1, MIX.popRate); });
     on('scrape', p => { I[RAILING] = p.on ? 1 : 0; });
     on('perfect', () => { I[PFQ] = 1; });           // (the frame plays it: NUCLEAR reached by it has its own bang)
     on('gear', p => {

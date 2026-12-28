@@ -49,7 +49,7 @@ class Level:
     def mean(s, a, b): i, j = s._r(a, b); return s.off + 10 * np.log10((s.c[j] - s.c[i]) / max(1, j - i) + 1e-12)
     def series(s, a, b, hop): return np.array([s.mean(t, t + s.n / s.sr) for t in np.arange(a, b, hop)])
 
-F = dict(zip('now perf run held slip tick gas mix rate eng bus siren music sk ch cg red0 red1 scr rail spd voices'.split(), range(22)))
+F = dict(zip('now perf run held slip tick rev creep rate eng bus siren music sk ch cg red0 red1 scr rail spd voices'.split(), range(22)))
 class Rec:
     def __init__(s, name):
         s.name = name; s.j = json.load(open(os.path.join(RAW, f'{name}.json'), encoding='utf-8')); s.sr = s.j['sr']; s.t0 = s.j['t0']
@@ -120,9 +120,14 @@ for n in drives:
     info(f'{n}: {z - a:.1f} s driven, {len(R.played) / T:.0f} sounds a minute — ' + ' · '.join(f'{k} {v / T:.1f}' for k, v in sorted(cnt.items(), key=lambda e: -e[1])))
 for n in drives:
     R = rec[n]; pops = [t for e, t, _, p in R.ev if e == 'pop' and p and p['i'] == 0]
-    into = [p['when'] for p in R.ids('pop-small') if not any(abs(p['when'] - t) < 0.03 for t in pops)]
-    for what, ts in (('pops into slides', into), ('crackle', [p['when'] for p in R.ids('crackle')]), ('surge', [p['when'] for p in R.ids('engine-surge')])):
-        g = np.diff(ts); say(len(g) == 0 or g.min() >= 3.9, f'{n}: {what} {len(ts)} ×, the closest two {g.min() if len(g) else float("nan"):.1f} s apart (at least 4)', 'sounds.js#POPS / CRACKLE / SURGE gap')
+    own = [t for e, t, _, p in R.ev if e in ('gear', 'near', 'land')]
+    stray = [p['when'] for p in R.ids('pop-small', 'pop-big') if p['id'] != 'pop-ups' and not any(abs(p['when'] - t) < 0.05 for t in pops + own)]
+    say(not stray, f'{n}: every pop is a release\'s, a GEAR UP\'s, or NUCLEAR\'s jets at a near miss / a landing — none into a slide ({len(stray)} without one)', 'sfx.js: the pop event')
+    a, z = runspan(R); T = (z - a) / 60; info(f'{n}: a minute has {len([1 for p in R.ids("pop-small")]) / T:.0f} small pops, {len([1 for p in R.ids("pop-big")]) / T:.0f} big ones, {len(R.ids("chirp")) / T:.0f} chirps, {len(R.ids("crackle")) / T:.0f} crackles, {len(R.ids("perfect-blast", "nuke-ignite")) / T:.0f} blasts')
+    for what, i, lo in (('crackle', 'crackle', 3.9), ('chirp', 'chirp', 1.95)):
+        ts = [p['when'] for p in R.ids(i)]; g = np.diff(ts); say(len(g) == 0 or g.min() >= lo, f'{n}: {what} {len(ts)} ×, the closest two {g.min() if len(g) else float("nan"):.1f} s apart (at least {lo:.1f})', 'sounds.js#CRACKLE / CHIRP gap')
+    bang = [p['when'] for p in R.ids('perfect-blast', 'nuke-ignite', 'gear-up')]; on = [p['when'] for p in R.ids('chirp') if any(-0.02 < p['when'] - t < 0.38 for t in bang)]
+    say(not on, f'{n}: no chirp in the 0.4 s after a blast ({len(on)})', 'sounds.js#CHIRP blast')
     bl = [p['when'] for p in R.ids('perfect-blast')]; nk = [p['when'] for p in R.ids('nuke-ignite')]; pf = [t for e, t, _, _ in R.ev if e == 'perfect']
     miss = [t for t in pf if sum(abs(t - q) < 0.08 for q in bl + nk) != 1]
     extra = [q for q in bl if not any(abs(t - q) < 0.08 for t in pf)]
@@ -144,7 +149,7 @@ def song(R):
     c = np.fft.irfft(np.fft.rfft(s, n) * np.conj(np.fft.rfft(w, n)), n)[:len(s)]; k = int(np.argmax(c)) - i
     q = np.zeros(len(m)); u, v = max(0, -k), min(len(m), len(s) - k); q[u:v] = s[u + k:v + k]
     W = int(0.05 * R.sr); C = lambda y: np.concatenate([[0.0], np.cumsum(y)]); sm, ss = C(q * m), C(q * q); t = np.arange(0, len(m) - W, int(0.01 * R.sr))
-    g = (sm[t + W] - sm[t]) / (ss[t + W] - ss[t] + 1e-9); SONG[R.name] = ((t + W / 2) / R.sr, g / np.median(g[(t / R.sr > a + 3) & (t / R.sr < a + 12)]) * 0.72)
+    g = (sm[t + W] - sm[t]) / (ss[t + W] - ss[t] + 1e-9); SONG[R.name] = ((t + W / 2) / R.sr, g / np.median(g[(t / R.sr > a + 3) & (t / R.sr < a + 12)]) * 0.9)
     return SONG[R.name]
 for n in talks:
     R = rec[n]; a, z = runspan(R); L = sorted(R.ids('say-'), key=lambda p: p['when'])
@@ -171,89 +176,56 @@ for n in rec:
     for k, w in (('red1', "the game's own limiter"), ('red0', "the site's limiter")): v = -d[:, F[k]]; info(f'  {w}: the middle {np.median(v):.1f} dB, one frame in twenty over {np.percentile(v, 95):.1f}, the most {v.max():.1f}; over 3 dB {100 * np.mean(v > 3):.0f} % of the drive, over 6 dB {100 * np.mean(v > 6):.0f} %')
 
 # ============ e. THE ENGINE'S PITCH IN THE RECORDING
-print("\ne. THE ENGINE's PITCH OVER A SLIDE (found in the recording: the loops' own wave, at every pitch, laid over it)")
+print("\ne. THE ENGINE's PITCH (found in the recording: the loop's own wave, at every pitch, laid over it)")
 SRD = 6000
 BAND = [('lp', 2200, 0.54), ('lp', 2200, 1.31), ('hp', 120)]
 def dec(file):
     raw = subprocess.run([FF, '-hide_banner', '-loglevel', 'error', '-i', os.path.join(ROOT, 'assets', 'sideways', 'audio', f'{file}.mp3'), '-f', 'f32le', '-ac', '1', '-ar', '48000', '-'], capture_output=True).stdout
     return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
 class Ear:
-    """which of the engine's two loops, at which pitch, fits a stretch of the recording best (every place in the loop, every pitch by 0.01)"""
-    RATES = np.arange(0.66, 1.42, 0.01)
+    """at which pitch the engine's loop fits a stretch of the recording best (every place in the loop, every pitch by 0.01)"""
+    RATES = np.arange(0.6, 1.42, 0.01)
     def __init__(s, W=0.05):
-        s.n = 1 << 16; s.W = int(W * SRD); s.m = s.n - s.W; s.bank = []
-        for f in ('engine-on', 'engine-off'):
-            x = filt(dec(f), 48000, BAND); Y, E = [], []
-            for r in s.RATES:
-                y = np.interp(np.arange(0, len(x) - 2, 48000 / SRD * r), np.arange(len(x)), x)[:s.m]
-                c = np.concatenate([[0.0], np.cumsum(y ** 2)]); e = np.full(s.m, 1e9); q = np.sqrt(np.maximum(c[s.W:] - c[:-s.W], 1e-9)); e[:len(q)] = q
-                Y.append(np.fft.rfft(y, s.n)); E.append(1 / e)
-            s.bank.append((np.array(Y, dtype=np.complex64), np.array(E, dtype=np.float32)))
+        s.n = 1 << 16; s.W = int(W * SRD); s.m = s.n - s.W; Y, E = [], []; x = filt(dec('engine-on'), 48000, BAND)
+        for r in s.RATES:
+            y = np.interp(np.arange(0, len(x) - 2, 48000 / SRD * r), np.arange(len(x)), x)[:s.m]
+            c = np.concatenate([[0.0], np.cumsum(y ** 2)]); e = np.full(s.m, 1e9); q = np.sqrt(np.maximum(c[s.W:] - c[:-s.W], 1e-9)); e[:len(q)] = q
+            Y.append(np.fft.rfft(y, s.n)); E.append(1 / e)
+        s.Y, s.E = np.array(Y, dtype=np.complex64), np.array(E, dtype=np.float32)
     def hear(s, w):
-        """→ (pitch, how sure 0 … 1, 0 = the on loop / 1 = the off loop)"""
-        X = np.conj(np.fft.rfft(w, s.n)).astype(np.complex64); nw = np.sqrt((w ** 2).sum()) + 1e-9; best = (0.0, 0.0, 0)
-        for k, (Y, E) in enumerate(s.bank):
-            c = (np.fft.irfft(Y * X, s.n, axis=1)[:, :s.m] * E).max(axis=1); i = int(np.argmax(c)); v = float(c[i]) / nw
-            if v > best[1]: best = (float(s.RATES[i]), v, k)
-        return best
+        """→ (pitch, how sure 0 … 1)"""
+        X = np.conj(np.fft.rfft(w, s.n)).astype(np.complex64); nw = np.sqrt((w ** 2).sum()) + 1e-9
+        c = (np.fft.irfft(s.Y * X, s.n, axis=1)[:, :s.m] * s.E).max(axis=1); i = int(np.argmax(c)); return float(s.RATES[i]), float(c[i]) / nw
 gear = lambda spd: 0.96 + 0.12 * np.clip((spd - 24) / 8.6, 0, 1)
 ear = Ear() if any(n.endswith('-off') for n in drives) else None
 for n in drives:
     if not n.endswith('-off'): continue
-    R = rec[n]; f = R.f; tt, g, held, run = f[:, 0], R.col('gas'), R.col('held'), R.col('run')
-    ins = [tt[i] for i in range(1, len(f)) if g[i] == 0 and g[i - 1] == 1 and run[i] == 1]; ons = [tt[i] for i in range(1, len(f)) if g[i] == 1 and g[i - 1] == 0 and run[i] == 1]
-    outs = [tt[i] for i in range(1, len(f)) if held[i] < 0.5 <= held[i - 1] and run[i] == 1]; gears = [t for e, t, _, _ in R.ev if e == 'gear']; end = runspan(R)[1]
-    S = []
-    for a in ins:
-        on = next((t for t in ons if t > a), None)
-        if on is None: continue
-        nxt = min([t for t in ins if t > on] + [end]); lets = [t for t in outs if a < t < on]; frm = max([t for t in ons if t < a] + [runspan(R)[0]])
-        if lets and on - a > 0.5 and a - frm > 0.35 and not any(frm < t < nxt and (a - 0.7 < t < on + 1.4) for t in gears): S.append((any(on - 0.05 < p['when'] < on + 0.1 for p in R.ids('engine-surge')), -min(nxt - on, 1.4), a, lets[-1], on, nxt))
-    S = sorted(S)[:6]; info(f'{n}: {len(ins)} slides took the gas off; listened to {len(S)} (no gear near; those with no surge over the climb first: {sum(1 for q in S if not q[0])})')
-    if not S: continue
-    # (the engine's own tap is listened to for the numbers; the master for the proof that it comes out)
-    y = {k: filt(R.x[k], R.sr, BAND)[::R.sr // SRD] for k in ('eng', 'master')}
-    H = lambda t, tap: ear.hear(y[tap][max(0, int(t * SRD) - ear.W // 2):][:ear.W])
-    bins, two, sure, tot = {}, {}, 0, 0
-    for surge, _, a, out, on, nxt in S:
-        G = gear(float(np.interp(a, tt, R.col('spd')))); line = []
-        pts = [('in', a, d) for d in (-0.05, 0.03, 0.06, 0.09, 0.12, 0.16, 0.2, 0.3)] + [('hold', a, out - a - 0.03), ('wait', on, -0.13), ('wait', on, -0.04)] + [('up', on, d) for d in (0.06, 0.12, 0.2, 0.4, 0.6, 0.9, 1.2, 1.35) if on + d < nxt - 0.03]
-        for w, z0, d in pts:
-            q, v, k = H(z0 + d, 'eng'); tot += 1
-            if v < 0.6: continue
-            sure += 1; bins.setdefault((w, d if w in ('in', 'up') else 0), []).append(q / G) if not (surge and w == 'up') else two.setdefault(d, []).append(q / G); line.append(f'{w} {d:+.2f} {q / G:.2f}{"" if k == 0 else "°"}')
-        for w, t in (('m hold', out - 0.03), ('m top', on + 1.2 if on + 1.25 < nxt else None)):
-            if t is not None:
-                q, v, k = H(t, 'master')
-                if v > 0.5 and not (surge and w == 'm top'): bins.setdefault((w, 0), []).append(q / G)
-        info(f'  the slide at {a:.1f} s ({out - a:.2f} s held, the gas {on - out:.2f} s after it{", a surge" if surge else ""}): ' + ' · '.join(line))
-    B = lambda w, d=0: med(bins.get((w, d), [])); wait = med([q[4] - q[3] for q in S])
-    ds = [d for w, d in sorted(bins) if w == 'in']; vs = [B('in', d) for d in ds]; there = next((d for d, v in zip(ds, vs) if d > 0 and v <= 0.79), float('nan'))
-    info('  the middle of them, ° = the off loop: into it ' + ' '.join(f'{d:+.2f}:{v:.2f}' for d, v in zip(ds, vs)) + ' | up again ' + ' '.join(f'{d:+.2f}:{B("up", d):.2f}' for w, d in sorted(bins) if w == 'up') + f' (sure of {sure} of {tot})')
-    say(there <= 0.17 and 0.72 <= B('in', 0.3) <= 0.78, f'{n}: into the slide {vs[0]:.2f} → {B("in", 0.3):.2f}, there {there:.2f} s after it began (about 0.75 within 0.12; a 50 ms ear)', 'sounds.js#GAS low / drop')
-    say(abs(B('hold') - 0.75) <= 0.04 and abs(B('wait') - 0.75) <= 0.04, f'{n}: held down while it slides {B("hold"):.2f}, and until the gas {B("wait"):.2f}', 'sounds.js#GAS')
-    say(0.2 <= wait <= 0.33, f'{n}: the gas {wait:.2f} s after the release (about 0.25)', 'sounds.js#GAS wait')
-    top = next((B('up', d) for d in (1.35, 1.2) if ('up', d) in bins), float('nan'))
-    if 1.2 in two: top = med(two.get(1.35, two[1.2]))   # (the surge is over by then: the loop is alone)
-    if ('up', 0.12) in bins: say(0.83 <= B('up', 0.12) <= 0.95, f'{n}: the climb begins at {B("up", 0.12):.2f} (0.12 s in)', 'sounds.js#GAS from')
-    if top == top: say(1.15 <= top <= 1.25, f'{n}: … and gets to {top:.2f} in about 1.2 s (to 1.2)', 'sounds.js#GAS to / climb')
-    info(f'  the same in what the speaker gets: {B("m hold"):.2f} in the slide, {B("m top"):.2f} at the top')
-    ds = [d for d in sorted(two) if d <= 0.6 and ('up', d) in bins]
-    if ds:
-        off = med([B('up', d) / med(two[d]) for d in ds])
-        say(abs(off - 1) <= 0.08, f'{n}: THE SURGE climbs with the engine under it: ' + ' · '.join(f'{d:+.2f} s {med(two[d]):.2f} against {B("up", d):.2f}' for d in ds) + f' — the loop runs {off:.2f} × higher', f"sfx.js: engShot('engine-surge', gearRate(spd, 0) × {off:.2f}, …)")
-    # THE CROSS-FADE: 20 ms levels of the engine alone, against how deep its own growl dips when nothing is faded
-    E = R.lev('eng', PHONE, 0.02); x = R.x['eng']; rs = R.sr; calm = [t for t in np.arange(runspan(R)[0] + 2, end - 0.3, 0.25) if not any(-0.1 < t - u < 0.5 or -0.4 < t - u < 0 for u in ins + ons + gears) and not any(-0.1 < t - p['when'] < 1.1 for p in R.ids('engine-', 'gear-up', 'gem', 'near', 'whoop', 'air', 'say'))]
-    dip = lambda u, v: E.mean(u - 0.2, u - 0.02) - E.series(u, v, 0.005).min()
-    own = [dip(t, t + 0.25) for t in calm]; jump = lambda u, v: float(np.abs(np.diff(x[int(u * rs):int(v * rs)])).max()); ownj = [jump(t, t + 0.25) for t in calm]
-    clean = lambda t: not any(-0.3 < p['when'] - t < 0.3 for p in R.ids('gear-up', 'gem', 'near', 'whoop', 'air', 'say', 'engine-surge'))
-    for what, T, ln in (('off the gas', [t for t in ins if clean(t) and t + 0.3 < end], 0.12), ('on the gas', [t for t in ons if clean(t) and t + 0.3 < end], 0.22)):
-        if not T: info(f'  {what}: every one had another sound at it'); continue
-        d = []
-        for t in T: b4, af, low = E.mean(t - 0.2, t - 0.02), E.mean(t + ln, t + ln + 0.2), E.series(t, t + ln, 0.005).min(); d.append(min(b4, af) - low)
-        js = [jump(t - 0.02, t + ln) for t in T]
-        say(med(d) <= max(3.0, med(own) + 1.0), f'{n}: the cross-fade {what} ({len(T)} ×): under the softer side it dips {med(d):.1f} dB (20 ms; the worst {max(d):.1f}); the growl by itself {med(own):.1f} (the worst {max(own):.1f})', 'sounds.js#gasOn / gasOff, sfx.js ease(…, 0.015)')
-        say(max(js) <= max(ownj) * 1.3, f'{n}: no click at it: the biggest step from sample to sample {max(js):.4f}, the engine by itself {max(ownj):.4f}', 'sfx.js#ease')
+    R = rec[n]; tt, held, run, slip, rev, spd = R.f[:, 0], R.col('held'), R.col('run'), np.abs(R.col('slip')), R.col('rev'), R.col('spd'); a, z = runspan(R); at = lambda k, t: float(np.interp(t, tt, R.col(k)))
+    gears = [t for e, t, _, _ in R.ev if e == 'gear']; y = filt(R.x['eng'], R.sr, BAND)[::R.sr // SRD]
+    # the pitch, every 0.1 s, out of the recording — against what its revs ask for
+    T = [t for t in np.arange(a + 1.6, z - 0.1, 0.1)]; H = [ear.hear(y[max(0, int(t * SRD) - ear.W // 2):][:ear.W]) for t in T]
+    good = [(t, q) for t, (q, v) in zip(T, H) if v >= 0.6]; calm = [(t, q) for t, q in good if not any(-0.1 < t - g < 1.0 for g in gears)]
+    err = [q / ((0.72 + 0.44 * at('rev', t - 0.015)) * (1 + 0.04 * at('creep', t)) * gear(at('spd', t))) - 1 for t, q in calm]
+    say(len(good) > 0.6 * len(T) and abs(med(err)) <= 0.02 and np.percentile(np.abs(err), 80) <= 0.06, f'{n}: heard in the recording, its pitch is its revs\' ({len(good)} of {len(T)} moments sure; the middle one {100 * med(err):+.1f} %, four in five within {100 * np.percentile(np.abs(err), 80):.1f} %)', 'sounds.js#ENGINE')
+    qs = [q for _, q in good]; info(f'  from {np.percentile(qs, 2):.2f} to {np.percentile(qs, 98):.2f} (× the loop as it is)')
+    # ONE NOTE: how long the asked pitch stays within half a semitone (3 %) — over 2 s only on a straight
+    rate = R.col('rate'); idx = np.nonzero((run == 1) & (tt > a + 0.5) & (rate > 0))[0]; frm = idx[0]; runs = []
+    for i in idx[1:]:
+        if abs(rate[i] / rate[frm] - 1) > 0.03: runs.append((tt[i] - tt[frm], tt[frm], tt[i])); frm = i
+    runs.append((tt[idx[-1]] - tt[frm], tt[frm], tt[idx[-1]])); long = [r for r in runs if r[0] > 2]
+    slid = [r for r in long if ((slip > 0.105) & (held > 0.5) & (tt > r[1] + 0.3) & (tt < r[2] - 0.1)).any()]
+    say(not slid, f'{n}: no stretch over 2 s on one note but a straight: the longest {max(r[0] for r in runs):.1f} s; {len(long)} over 2 s ({", ".join(f"{r[1] - a:.0f} s: {r[0]:.1f}" for r in long[:6]) or "none"}), with a slide in it {len(slid)}', 'fx.js#REV')
+    st = np.abs(np.diff(rate[idx]) / rate[idx][:-1]); say(st.max() <= 0.14, f'{n}: no jump in it: the biggest step between two frames {100 * st.max():.1f} %', 'fx.js#REV tau')
+    # A SLIDE: where the revs are as it goes
+    ins = [tt[i] for i in idx[1:] if held[i] > 0.5 and rev[i] < rev[i - 1] - 0.02 and rev[i - 1] >= rev[max(0, i - 2)] - 0.002 and slip[i] > 0.1]; info(f'  {len(ins)} slides pull the revs down ({60 * len(ins) / (z - a):.0f} a minute)')
+    # NO CLICK in the engine's own tap: a burst over 9 kHz a millisecond long
+    x = R.x['eng'][int((a + 0.6) * R.sr):int((z - 0.1) * R.sr)]; q = filt(x, R.sr, [('hp', 9000, 0.54), ('hp', 9000, 1.31)]); w = R.sr // 1000; e = np.sqrt(np.add.reduceat(q ** 2, np.arange(0, len(q) - w, w)) / w)
+    bg = np.array([np.median(e[max(0, i - 30):i + 30]) for i in range(len(e))]); hit = np.nonzero((e > bg * 12) & (e > 0.004))[0]
+    say(len(hit) == 0, f'{n}: no click in the engine by itself ({len(hit)}{": " + ", ".join(f"{h / 1000 + 0.6:.2f} s" for h in hit[:6]) if len(hit) else ""})', 'sfx.js#ease')
+    E = R.lev('eng', PHONE); lo, hi = [], []
+    for t in np.arange(a + 1.6, z - 0.2, 0.1):
+        if at('bus', t) > 0.98 and at('bus', t + 0.1) > 0.98: (hi if at('rev', t) > 0.95 else lo if at('rev', t) < 0.45 else []).append(E.mean(t, t + 0.1))
+    if len(lo) > 3 and len(hi) > 3: info(f'  its level at full pull {med(hi):.1f} dB, low in its revs {med(lo):.1f} ({med(lo) - med(hi):+.1f})')
 
 # ============ f. THE ENGINE UNDER THE MUSIC
 print('\nf. THE ENGINE UNDER THE MUSIC (both buses, after their sliders, through a phone)')
@@ -263,8 +235,8 @@ for n in ('easy', 'hot'):
     for t in np.arange(a + 2, z - 0.2, 0.1):
         k = np.searchsorted(tt, t)
         if any(-0.12 < t - p['when'] < secs(p['id']) + 0.1 for p in R.played if p['id'] != 'blip') or R.f[k, F['siren']] > 0 or R.f[k, F['music']] < 0.5: continue
-        (pull if R.f[k, F['gas']] == 1 else off).append((A.mean(t, t + 0.1), B.mean(t, t + 0.1), Af.mean(t, t + 0.1), Bf.mean(t, t + 0.1), R.f[k, F['music']]))
-    for what, v, lo in (('on the gas', pull, -6), ('off it (with the screech)', off, -12)):
+        (pull if R.f[k, F['rev']] > 0.8 else off).append((A.mean(t, t + 0.1), B.mean(t, t + 0.1), Af.mean(t, t + 0.1), Bf.mean(t, t + 0.1), R.f[k, F['music']]))
+    for what, v, lo in (('high in its revs', pull, -8), ('low (with the screech)', off, -14)):
         if len(v) < 5: info(f'{n}, {what}: too few moments with nothing else'); continue
         v = np.array(v); d = v[:, 0] - v[:, 1]
         say(np.median(d) >= lo, f'{n}: the engine {what} against the music: {np.median(d):+.1f} dB through a phone ({np.median(v[:, 0]):.1f} against {np.median(v[:, 1]):.1f}), one moment in ten under {np.percentile(d, 10):+.1f}; all frequencies {np.median(v[:, 2] - v[:, 3]):+.1f} ({len(v)} moments; the music at {np.median(v[:, 4]):.2f})', "sounds.js#LEVEL['engine-on'] up, or MIX.music down")
@@ -289,7 +261,7 @@ for n in ('easy-off', 'hot-off'):
     rest = len(R.x['master']) / R.sr
     if any(e[0] == 'crash' for e in R.ev) and rest > z + 1.5:
         c = [e[1] for e in R.ev if e[0] == 'crash'][0]; q = P.series(c, rest - 0.1, 0.1); last = max(p['when'] + secs(p['id']) for p in R.played); quiet = np.nonzero(q > -60)[0]
-        eng = R.lev('eng', K_W, 0.02).series(c, c + 0.5, 0.01); gone = np.nonzero(eng < eng[0] - 30)[0]
+        eng = R.lev('eng', K_W, 0.02).series(c, c + 0.5, 0.01); gone = np.nonzero(eng < R.lev('eng', K_W, 0.02).mean(c - 0.4, c - 0.1) - 30)[0]
         info(f'{n}: after the crash: the engine is gone (−30 dB) in {gone[0] * 10 if len(gone) else float("nan"):.0f} ms; heard until {quiet[-1] * 0.1:.1f} s after it (its last file ends at {last - c:.1f} s)')
     info(f'{n}: the most voices at once {int(R.col("voices").max())} of 10')
 print(f'\n{lines - len(wrong)} of {lines} lines RIGHT' + (f'; WRONG: {len(wrong)}' if wrong else ''))

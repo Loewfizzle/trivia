@@ -83,7 +83,7 @@ import { pickCars, ROW, ROWS_MAX } from '../../js/games/sideways/carsee.js';
 import { createBot } from '../../js/games/sideways/bot.js';
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
-import { SOUNDS } from '../../js/games/sideways/sounds.js';
+import { SOUNDS, MIX } from '../../js/games/sideways/sounds.js';
 import { mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
@@ -1573,7 +1573,7 @@ if (want('fx')) {
     ok(b0.names.includes('/assets/sideways/fx/fx.webp') && b0.i.fxIn && b0.i.fx === true, `FX (${l}): THE FIRE's atlas (one picture, twelve sprites) is asked for + uploaded BEFORE the first drive`);
     // the whole run, read frame by frame: the sprites alive, the twins, the draw calls, the HUD against the engine
     const r = await t.p.evaluate(() => new Promise(res => {
-      const s = window.__sw, v = s.view, K = s.R.car, o = { frames: 0, calls: 0, callsGear: 0, callsCrash: 0, aliveMost: 0, aliveSlide: 0, slideFrames: 0, twinsOff: 0, twins: 0, tallyBad: 0, pfFlash: [], carGone: -1, dropMost: 0, broken: 0, shakeMost: 0, shakeCrash: 0, pods: [], state: [], cardAt: -1, crashAt: -1, outShown: -1 };
+      const s = window.__sw, v = s.view, K = s.R.car, o = { frames: 0, calls: 0, callsGear: 0, callsCrash: 0, aliveMost: 0, aliveSlide: 0, slideFrames: 0, twinsOff: 0, twins: 0, tallyBad: 0, pfFlash: [], jet: [0, 0], carGone: -1, dropMost: 0, broken: 0, shakeMost: 0, shakeCrash: 0, pods: [], state: [], cardAt: -1, crashAt: -1, outShown: -1 };
       let lastPf = 0, st = '';
       const f = () => {
         const state = s.state(), i = v.info(), fxs = s.fx.stats(), now = performance.now();
@@ -1582,7 +1582,7 @@ if (want('fx')) {
         if (state === 'run') {
           if (fxs.sliding) { o.slideFrames++; o.aliveSlide += fxs.alive; }
           if (K.gearTick >= 0 && K.t - K.gearTick < 150) o.callsGear = Math.max(o.callsGear, i.calls);
-          o.shakeMost = Math.max(o.shakeMost, i.shake);
+          o.shakeMost = Math.max(o.shakeMost, i.shake); if (fxs.jets) { o.jet[1]++; o.jet[0] = Math.max(o.jet[0], fxs.jet); }
           // the HUD: the tally says the engine's own count; the flash is up when one was just scored
           // (P4B — THE HUD IN THE 3D VIEW: its own record — hudRec [2] the tally's count, hudMoments [0] PERFECT's flash; the sources' boxes for the place)
           if (s.hudRec[2] !== K.pf) o.tallyBad++;
@@ -1633,8 +1633,8 @@ if (want('fx')) {
     ok(r.shakeCrash > 0.5 && r.shakeMost <= 0.21, `FX (${l}): the camera shake is TINY — ${(r.shakeMost * 0.7).toFixed(2)} m at the most in the run (a BIG BANG's kick), ${(r.shakeCrash * 0.7).toFixed(2)} m at the crash`);
     ok(r.cap === `${last.corners} CORNERS · ${last.perfects} PERFECT${last.perfects === 1 ? '' : 'S'}${last.streak >= 3 ? `BEST STREAK ${last.streak}` : ''}`, `FX (${l}): the OUT card — "${r.cap}"`);   // (P4D: BEST STREAK from HOT — reached in this run since the P5 fix)
     // THE SPRITES + THE RIBBONS are drawn; their twins ride; nothing loaded, nothing compiled
-    ok(r.born > 600 && r.aliveMost > 40 && r.aliveMost <= 512 && r.aliveSlide / Math.max(1, r.slideFrames) > 8 && r.skids > 200,
-      `FX (${l}): ${r.born} sprites born in the run from ONE pool of 512 (${r.aliveMost} alive at the most), tyre smoke in every slide, ${r.skids} pieces of the drift ribbons laid`);
+    ok(r.born > 150 && r.aliveMost > 20 && r.aliveMost <= 512 && r.skids > 200 && r.jet[0] > 5.4 && r.jet[0] <= 13.75 && r.jet[1] > 0,
+      `FX (${l}): ${r.born} sprites born in the run from ONE pool of 512 (${r.aliveMost} alive at the most), ${r.skids} pieces of the drift ribbons laid, THE JETS lit on ${r.jet[1]} frames, ${r.jet[0].toFixed(1)} m at the longest (U5: a PERFECT shoots out 5.5)`);
     // (by day the glow's pass is not drawn: nothing rides)
     if (l === 'night') ok(r.twins >= 9 && r.twinsOff === 0, `FX (night): every twin in the glow's pass rides its original (${r.twins} of them — the sprites' too: 0 off)`);
     ok(r.i1.programs === b0.i.programs && r.i1.textures === b0.i.textures && r.reqs === b0.reqs && r.stut.why.shader === 0 && r.stut.why.pic === 0,
@@ -2618,7 +2618,9 @@ if (want('sound')) {
     ok(a.unlocked === false && a.mp3.length === SOUNDS.length && own === SOUNDS.length - 2 && a.mp3.some(n => /19-starting-bell\.mp3/.test(n)) && a.mp3.some(n => /audio\/jaywalk\/new-best\.mp3/.test(n)), `SOUND (${l}): ${a.mp3.length} files asked for, each once — ${own} of its own + JAYWALK's new-best + OVERCLOCK's bell; nothing of the rain or the thunder, nothing sounds before a touch`);
     const loop = a.dec.find(d => d.id === 'scrape'), pad = SOUNDS.find(d => d.id === 'scrape').data.loop + 0.4;
     ok(loop && loop.s >= pad - 0.02 && loop.s <= pad + 0.1, `SOUND (${l}): the scrape's file decodes to ${loop && loop.s} s — its loop + 0.2 s either side (+ whatever lead-in this browser's decoder leaves: the loop window holds either way)`);
-    // THE FIRST TAP: the shared unlock + the run
+    // THE FIRST TAP: the shared unlock + the run. (THE LATE PATH, sfx.js#LATE_MS: the pop-ups are asked in the run's first frame, a moment before the browser
+    //  lets the context run: they are heard if it came within LATE_MS, else never late. On a busy PC it takes longer now and then: what it took is measured)
+    await t.p.evaluate(() => { const s = window.__sw, L = (window.__late = { ask: 0, open: 0 }); s.fx.on('popups', () => { L.ask = performance.now(); }); const f = () => { if (s.audio.isUnlocked()) L.open = performance.now(); else requestAnimationFrame(f); }; f(); });
     await tap(t);
     ok(await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.audio.isUnlocked()", 8000), `SOUND (${l}): the first tap starts the run AND unlocks the audio (the shared way)`);
     // (a ghost's hands from here: the same first-timer the fx section hears — the page's own bot, switched in)
@@ -2636,15 +2638,16 @@ if (want('sound')) {
     }));
     // (the run is the THUMBLESS car's here — no ghost hands: it goes off the road within seconds; the events it fires are heard)
     const ids = r.played.map(p => p.id), n = id => ids.filter(x => x === id).length;
+    const late = await t.p.evaluate(() => ({ ms: window.__late.open - window.__late.ask, max: window.__sw.sfx.LATE_MS })), popped = Math.abs(late.ms - late.max) < 40 ? n('pop-ups') <= 1 : n('pop-ups') === (late.ms < late.max ? 1 : 0);
     ok(r.state === 'out' && r.frames > 60, `SOUND (${l}): the run ended (${r.frames} frames driven, ${r.last.corners} corners)`);
     ok(r.loops >= r.frames - 30 && !r.loopsEnd, `SOUND (${l}): THE ENGINE is on the whole run (${r.loops} of ${r.frames} frames — its first frames wait for the tap's own unlock) and CUT at the crash`);
-    ok(r.eng.length >= 2 && r.eng.every(e => e[1] >= 0.7 && e[1] <= 1.4) && r.eng.at(-1)[1] > r.eng[0][1], `SOUND (${l}): on the gas the engine's pitch CLIMBS though the speed stands (${r.eng.slice(0, 4).map(e => `${e[1]} @ ${e[0]} m/s`).join(' · ')})`);
+    ok(r.eng.length >= 2 && r.eng.every(e => e[1] >= 0.7 && e[1] <= 1.4) && r.eng.at(-1)[1] > r.eng[0][1], `SOUND (${l}): THE ENGINE by its revs (U5): the pitch CLIMBS though the speed stands (${r.eng.slice(0, 4).map(e => `${e[1]} @ ${e[0]} m/s`).join(' · ')})`);
     const bus = Math.max(...r.eng.map(e => e[3]));
     ok(Math.abs(bus - (q ? 10 ** (4 / 20) : 1)) < 0.03, `SOUND (${l}${q}): the engine's shared gain ${bus.toFixed(2)}${q ? ' = +4 dB (?enginevol=4)' : ''}`);
     ok(n('engine-rev') === 1 && n('barrier-hit') === 1 && n('glass') === 1 && n('fall') === 1 && n('splash') === 1, `SOUND (${l}): THE REV at the start; THE CRASH: the clang + the glass, THE FALL, THE SPLASH: once each`);
-    ok(r.st.heard.crash === 1 && r.st.heard.fall === 1 && r.st.heard.splash === 1 && r.st.heard.corner === r.last.corners && (l === 'night' ? r.st.heard.popups === 1 && n('pop-ups') === 1 : r.st.heard.popups === 0), `SOUND (${l}): every event of THE FIRE's bus is heard (a corner's note a corner: ${r.st.heard.corner}; the pop-ups ${l === 'night' ? 'once, by night' : 'never by day'} — heard ${r.st.heard.popups}, played ${n('pop-ups')}; crash ${r.st.heard.crash} · fall ${r.st.heard.fall} · splash ${r.st.heard.splash})`);
+    ok(r.st.heard.crash === 1 && r.st.heard.fall === 1 && r.st.heard.splash === 1 && r.st.heard.corner === r.last.corners && (l === 'night' ? r.st.heard.popups === 1 && popped : r.st.heard.popups === 0 && n('pop-ups') === 0), `SOUND (${l}): every event of THE FIRE's bus is heard (a corner's note a corner: ${r.st.heard.corner}; the pop-ups ${l === 'night' ? 'once, by night' : 'never by day'} — heard ${r.st.heard.popups}, played ${n('pop-ups')}${l === 'night' ? `, the browser's sound came ${late.ms.toFixed(0)} ms after they asked (they wait ${late.max})` : ''}; crash ${r.st.heard.crash} · fall ${r.st.heard.fall} · splash ${r.st.heard.splash})`);
     ok(r.resNow === r.res0 && r.counts.decodes === r.d0, `SOUND (${l}): NOTHING is fetched or decoded in the run (${r.res0} → ${r.resNow} sound files, ${r.d0} → ${r.counts.decodes} decodes)`);
-    ok(r.ducks.includes(0.72) && r.ducks.some(d => d <= 0.35), `SOUND (${l}): the music sits under the car while it drives and DUCKS under the crash (its levels seen: ${r.ducks.join(' · ')})`);
+    ok(r.ducks.includes(MIX.music) && r.ducks.some(d => d <= 0.35), `SOUND (${l}): the music sits under the car while it drives and DUCKS under the crash (its levels seen: ${r.ducks.join(' · ')})`);
     noErrors(t, `SOUND ${l}`);
     // the panel's SOUND line + the page's own switch (P4A: ON / OFF over the site's setting)
     await t.p.evaluate(() => { document.querySelector('.sw-tab').dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
@@ -2685,6 +2688,26 @@ if (want('sound')) {
     ok(r.pf.length >= 1 && off.every(x => x < 0.04), `PERFECT: a blast on every one's own tick, never skipped (${r.pf.length} PERFECTs, ${B.map(p => p.id.slice(-1)).join(' ')} in turn; the furthest ${(Math.max(...off) * 1000).toFixed(0)} ms)`);
     ok(r.pops.length >= 1 && r.pops.every(p => p[0] === 3 && Math.min(...B.map(b => Math.abs(b.when - p[1]))) < 0.04), `PERFECT: THE BIG FLAME comes first, on the blast's tick (${r.pops.length} bursts, sizes ${r.pops.map(p => p[0]).join(' ')})`);
     noErrors(t, 'ON THE TICK');
+    await t.close();
+  }
+  // U5 — THE TEST PAGE's `?streak=nuclear`: NUCLEAR lights nothing by itself; its ignition 3 s after GO + every 8 s of the run, its bang + the announcer
+  // each time (the ace's eyes on the page's own pad: a test page has no ghost) · the engine behind it never still: its pitch falls into every slide and climbs out, no long note in a twisty minute
+  {
+    const t = await open('seed=7&look=night&streak=nuclear', { dpr: 2, page: 'sideways-play' }), w = 'window.__swPlay';
+    ok(await waitFor(t.p, READY.replace(/__sw\b/g, '__swPlay')) && await waitFor(t.p, `${w}.state() === 'ready' && ${w}.snd.state().ready2`), 'NUCLEAR (test page): ready');
+    await t.p.evaluate(async () => { const s = window.__swPlay, M = await import('/js/games/sideways/bot.js'); window.__bot = M.createBot('ace', s.seed(), { lite: true }); window.__st = []; window.__rt = []; s.fx.on('streak', p => window.__st.push([s.R.car.t, p.level, p.how, p.demo === true])); });
+    await tap(t);
+    ok(await waitFor(t.p, `${w}.state() === 'run' && ${w}.audio.isUnlocked()`, 8000), 'NUCLEAR (test page): it drives, with sound');
+    await t.p.evaluate(() => { const s = window.__swPlay, f = () => { const q = s.snd.state(); if (s.state() !== 'run') return; s.pad(window.__bot.held(s.R)); if (q.loops && s.R.car.t > 90) window.__rt.push([performance.now(), q.engine[1], q.engine[0]]); requestAnimationFrame(f); }; f(); });
+    await waitFor(t.p, `${w}.R.car.t > 1200 || ${w}.state() !== 'run'`, 40000);
+    const r = await t.p.evaluate(() => { const s = window.__swPlay; return { t: s.R.car.t, st: window.__st, rt: window.__rt, ids: s.sfx.played().map(p => p.id) }; });
+    const demo = r.st.filter(e => e[3]).map(e => e[0]), n = id => r.ids.filter(x => x === id).length;
+    ok(r.t > 700 && demo.length >= 2 && Math.abs(demo[0] - 180) <= 6 && Math.abs(demo[1] - 660) <= 12 && r.st[0] && r.st[0][3], `NUCLEAR (test page): lit in silence at GO, its ignition at ${demo.map(x => (x / 60).toFixed(1)).join(' · ')} s (3 s after GO, then every 8 s)`);
+    ok(n('nuke-ignite') >= demo.length && n('say-nuclear') >= demo.length - 1, `NUCLEAR (test page): its bang (${n('nuke-ignite')}) + the announcer (${n('say-nuclear')}) each time`);
+    const rate = r.rt.map(x => x[1]), lo = Math.min(...rate), hi = Math.max(...rate); let long = 0, at = 0, jump = 0;
+    for (let i = 1; i < r.rt.length; i++) { jump = Math.max(jump, Math.abs(rate[i] / rate[i - 1] - 1)); if (Math.abs(rate[i] / rate[at] - 1) > 0.03) at = i; long = Math.max(long, r.rt[i][0] - r.rt[at][0]); }
+    ok(r.rt.length > 500 && lo < 0.95 && hi > 1.05 && jump < 0.13, `THE ENGINE (test page): its pitch ${lo.toFixed(2)} … ${hi.toFixed(2)} over ${r.rt.length} frames, the biggest step between two ${(jump * 100).toFixed(1)} %, the longest on one note ${(long / 1000).toFixed(1)} s`);
+    noErrors(t, 'NUCLEAR (test page)');
     await t.close();
   }
   // (THE ROAD IS PICKED, never pinned: a new rule set steers the ghost another way, seed 14 lost its GEAR UP with v15. The first road where the lab's

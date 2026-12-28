@@ -1,4 +1,4 @@
-// SIDEWAYS — THE EARS (U4 — docs/sideways.md "THE SOUND"): the game's OWN sound output, recorded sample by sample, and measured. Nobody judges a mix
+// SIDEWAYS — THE EARS (U4, U5 — docs/sideways.md "THE SOUND"): the game's OWN sound output, recorded sample by sample, and measured. Nobody judges a mix
 // by ear here: this records what a phone's speaker would get and sideways-ears.py says, in numbers, whether it is what was ordered.
 //   node scripts/serve.mjs 5341            (plain — never the live site)
 //   E2E_BASE=http://localhost:5341 node tests/integration/sideways-ears.mjs "<chromium>" <folder> [--only=easy,hot,easy-off,hot-off,tunnel-off,single,measure] [--secs=60]
@@ -17,7 +17,7 @@ import { guardUrl } from './kit/live-guard.mjs';
 import { createRun, resetRun, tick } from '../../js/games/sideways/engine.js';
 import { TUNE, START_AT, PER_M } from '../../js/games/sideways/tuning.js';
 import { createBot } from '../../js/games/sideways/bot.js';
-import { SOUNDS, LEVEL, MIX, SHIMMER, CRASH_SND, NEAR_HORN, GAS, gainOf } from '../../js/games/sideways/sounds.js';
+import { SOUNDS, LEVEL, MIX, SHIMMER, CRASH_SND, NEAR_HORN, ENGINE, gainOf } from '../../js/games/sideways/sounds.js';
 import { SOUND_DATA } from '../../js/games/sideways/sound-data.js';
 import { mkdirSync, writeFileSync, openSync, writeSync, closeSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -90,7 +90,7 @@ const RECORD = async taps => {
     const L = s.sfx.loopsNow(); if (!eng && L && L.bus) { eng = true; L.bus.connect(node, 0, 3); }
     const c = s.sfx.counts().plays; if (c > seen) { for (const x of s.sfx.played().slice(-(c - seen))) R.played.push(x); seen = c; }
     const q = s.snd.state(), D = s.D, K = s.R.car;
-    R.frames.push([ctx.currentTime, performance.now(), D[17], D[11], D[2] - D[3], D[14], q.gas, q.mix, q.engine[1], q.engine[0], q.bus, q.siren, s.drive ? s.drive.hands.level() : 1, s.R.sk.n, K.ch, K.cg, E.comps[0] ? E.comps[0].reduction : 0, E.comps[1] ? E.comps[1].reduction : 0, q.screech[0], q.scrape, D[5], q.sounding]);
+    R.frames.push([ctx.currentTime, performance.now(), D[17], D[11], D[2] - D[3], D[14], D[49], q.creep, q.engine[1], q.engine[0], q.bus, q.siren, s.drive ? s.drive.hands.level() : 1, s.R.sk.n, K.ch, K.cg, E.comps[0] ? E.comps[0].reduction : 0, E.comps[1] ? E.comps[1].reduction : 0, q.screech[0], q.scrape, D[5], q.sounding]);
     if (!R.over) requestAnimationFrame(f);
   };
   requestAnimationFrame(f);
@@ -165,7 +165,7 @@ const MOMENTS = {
   'siren up close': [['siren', 1, dB(MIX.siren[1] - SOUND_DATA['siren-loop'].phone), 0]],   // (5 s: its whole loop)
   'missed jump': [['barrier-hit', MIX.clunkRate, G('barrier-hit', MIX.gapClunk), 0]],
 };
-const LOOPING = [['engine-on', 'engine-on'], ['engine-off', 'engine-off'], ['screech', 'screech-loop'], ['scrape', 'scrape-loop'], ['siren', 'siren-loop']];
+const LOOPING = [['engine-on', 'engine-on'], ['screech', 'screech-loop'], ['scrape', 'scrape-loop'], ['siren', 'siren-loop']];
 async function single() {
   const t = await open('seed=7&look=night&panel=0', { music: false });
   const list = [...SOUNDS.filter(s => LEVEL[s.id] != null).map(s => [s.id, [[s.id, 1, G(s.id), 0]], !!(s.data && s.data.loop) || /^engine|^pop-ups|^flame|^streak/.test(s.id)]), ...Object.entries(MOMENTS)];
@@ -180,9 +180,9 @@ async function single() {
     await go(true);
     g.gain.setTargetAtTime(0, ctx.currentTime, 0.03); await nap(0.3);
     return marks;
-  }, list, Object.fromEntries(list.map(([n, ps]) => [n, Math.max(...ps.map(p => LEN(p[0]) + p[3]))])), { url: 'assets/sideways/audio/engine-on.mp3', ...SOUND_DATA['engine-on'], gain: G('engine-on') }, GAS.to);
+  }, list, Object.fromEntries(list.map(([n, ps]) => [n, Math.max(...ps.map(p => LEN(p[0]) + p[3]))])), { url: 'assets/sideways/audio/engine-on.mp3', ...SOUND_DATA['engine-on'], gain: G('engine-on') }, ENGINE.lo + ENGINE.span);
   await save(t, 'single', { marks });
-  // each loop's three laps as THIS browser decodes + loops the file (the engine's two at the pitches they really run at too)
+  // each loop's three laps as THIS browser decodes + loops the file
   for (const [id, file] of LOOPING) {
     const d = SOUND_DATA[file], s = await t.p.evaluate(async (url, d) => {
       const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await (await fetch(url)).arrayBuffer()), o = new OfflineAudioContext(1, Math.ceil(d.loop * 3 * 48000), 48000), s = o.createBufferSource();
