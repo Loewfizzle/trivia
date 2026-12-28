@@ -38,11 +38,11 @@
 //           BRIDGE's CROSSING frame by frame at 390 / 402 / 430 — its legs never over the road or the car; its HEAD is SOLID (P3A: no
 //           fade): the car drives under it, only ever on the bridge's own straight, for a fraction of a second; the towers follow the
 //           sky's stage; the wave's flash; the draw calls; the bridge's shots. (The billboards are gone.)
-//   neon    (P2C add-on) THE NEON PALETTES: THE TESTED TABLE — every pair on every night stage at 390, the finished picture read: each
-//           tube's own pixels against what lies just outside its barrier (ΔE, CIE Lab) — a pair scenery.js allows on a stage must stay
-//           clear of that stage's sky, clouds and sea (+ the 32 shots: LOOK at them); THE PROGRESSION — the pair of every stage is the
+//   neon    (P2C add-on) THE NEON PALETTES: THE TESTED TABLE — every pair a zone allows, by night, in that zone at 390, the finished picture read: each
+//           tube's own pixels against what lies just outside its barrier (ΔE, CIE Lab) — a pair scenery.js allows in a zone must stay
+//           clear of what is beside it there (+ every pair by day: LOOK at the shots); THE PROGRESSION — the pair of every stage is the
 //           seed's (scenery.js#neonAt), a new one a GEAR UP; THE WAVE — the new pair runs up the bridge (read off the picture: new
-//           behind the front, old ahead); ?neon= pins one; nothing compiled, nothing loaded; the day's pastels (?fire=0: the tubes' own colours)
+//           behind the front, old ahead); ?neon= pins one; nothing compiled, nothing loaded (?fire=0: the tubes' own colours)
 //   title   (P2C; P3A) THE TITLE SCREEN, both looks, 390 / 402 / 430 + 1440 × 900: THE LOGO at its own size over a soft DARK BAND right
 //           across the screen (read off the finished picture, the bloom in it: the scene behind the word dimmed, never a hard edge,
 //           nothing changed outside it), the car clear in the middle, everything else BELOW it — NOTHING over the car; ONE violet bar
@@ -681,7 +681,7 @@ if (want('glow')) {
     console.log(`  SCORE ${m.name} (tick ${m.tick}): the edge ${m.edge.toFixed(1)} : 1 (the fill ${m.fill.toFixed(2)} · the ring ${m.ringMed.toFixed(3)}) · 5–14 px out: ${(100 * m.blob).toFixed(0)} % of the picture's light (faded ${(100 * m.blobF).toFixed(0)} %) · faded at ${m.lo}: the letters ${(100 * m.ghost).toFixed(0)} % of what is behind them, the ring ${(100 * m.ringF).toFixed(0)} %`);
     ok(m.fillN > 150 && m.edge >= 4.5, `THE CRISP EDGE ${m.name}: the number vs its outline ${m.edge.toFixed(1)} : 1 (≥ 4.5)`);
     ok(m.bandN > 500 && m.blob >= 0.85 && m.blobF >= 0.93, `… NO BLOB: 5 – 14 px past the letters the picture keeps ${(100 * m.blob).toFixed(0)} % of its light whole (≥ 85), ${(100 * m.blobF).toFixed(0)} % faded (≥ 93)`);
-    // (the GPU blends the sRGB-coded values: an outline at 45 % leaves (1 − 0.45)^2.2 ≈ 27 % of the light behind it, in linear light)
+    // (the GPU blends the sRGB-coded values: an outline at 65 % leaves (1 − 0.65)^2.2 ≈ 10 % of the light behind it, in linear light)
     ok(m.ghost >= 0.98 && m.ringF >= Math.pow(1 - m.lo, 2.2) * 0.85, `… THE GHOST at ${Math.round(m.lo * 100)} %: the letters ${(100 * m.ghost).toFixed(0)} % of the light behind them (never darker) · the outline keeps ${(100 * m.ringF).toFixed(0)} % (no dark stamp)`);
     noErrors(t, `SCORE ${m.name}`);
     await t.close();
@@ -1265,12 +1265,12 @@ if (want('world')) {
 
 if (want('neon')) {
   // THE NEON PALETTES (P2C add-on — the owner: "always the same pink + cyan"): the neon is a PAIR, a new one every GEAR UP, the seed's.
-  // READABILITY FIRST — the barrier tubes ARE the road's edge: THE TESTED TABLE. Every pair on every night stage (?neon= + ?stage= pin
-  // both), a ghost mid-drift on the late road at 390: the finished picture WITHOUT the bloom is read — every pixel of a tube (its own
+  // READABILITY FIRST — the barrier tubes ARE the road's edge: THE TESTED TABLE. Every pair the table allows, by night, in its own zone
+  // (?neon= + ?from= pin both), a ghost mid-drift at 390: the finished picture WITHOUT the bloom is read — every pixel of a tube (its own
   // exact colour) against the pixels just OUTSIDE its barrier beside it (the sky, the clouds, the sea, a tower) → ΔE (CIE76, Lab). A
-  // pair's contrast on a stage = the 10th percentile of its weaker tube. scenery.js#NEON_OK may only hold pairs that stay clear.
+  // pair's contrast in a zone = the 10th percentile of its weaker tube. scenery.js#NEON_OK may only hold pairs that stay clear.
   const S = await import('../../js/games/sideways/scenery.js'), W = await import('../../js/games/sideways/world.js');
-  const NAMES = W.NEONS.map(n => n.name), CLEAR = 32;          // (the weakest pair the table allows measures 42; a reading moves by a few with the frame it is taken on)
+  const NAMES = W.NEONS.map(n => n.name), CLEAR = 32;          // (a reading moves by a few with the frame it is taken on)
   const measure = () => {
     const s = window.__sw, v = s.view, gl = v.renderer.getContext(), i = v.info(), Wd = i.pxW, H = i.pxH, dpr = i.dpr, D = s.D, keep = D[8];
     const B = new Uint8Array(Wd * H * 4);
@@ -1301,29 +1301,23 @@ if (want('neon')) {
     return { tubes: out, neon: i.neon, stage: i.stage, look: i.look };
   };
   const DRIFT = "(() => { const s = window.__sw, K = s.R.car; return s.state() === 'run' && K.corners >= 2 && Math.abs(K.h - K.v) > 2600 && K.held === 1; })()";
-  const table = [];
-  for (let n = 0; n < 4; n++) {
-    const row = [];
-    for (let k = 0; k < S.NEON_PAIRS; k++) {
-      const t = await open(`seed=7&bot=ace&from=3&look=night&stage=${n + 1}&neon=${k + 1}&fire=0`, { dpr: 2 });
+  // THE TABLE (U3): a row = a zone at the stage a run starts it in (`from`): every pair the table allows there, by night, in its own zone
+  const ZONES = [['clear, first gear', 0], ['clear, second gear', 1], ['fog', 2], ['snow', 4], ['storm', 7], ['tunnel', 15]];
+  const slug = (z, k) => `${z.replace(/\W+/g, '-')}-${NAMES[k].toLowerCase().replace(/ /g, '-')}`;
+  for (const [zone, from] of ZONES) {
+    const allowed = S.NEON_OK.night[S.neonRow(from)], row = [];
+    for (const k of allowed) {
+      const t = await open(`seed=7&bot=ace&from=${from}&look=night&neon=${k + 1}&fire=0`, { dpr: 2 });
       const got = await waitFor(t.p, READY) && await waitFor(t.p, DRIFT, 40000);
       const m = await t.p.evaluate(measure);
-      if (got && m.neon === k && m.stage === n) row.push(Math.min(m.tubes[0].p10, m.tubes[1].p10)); else row.push(-1);
-      if (m.tubes.some(x => x.n < 200)) row[k] = -1;
-      await snap(t, `neon-${n + 1}-${k + 1}-${NAMES[k].toLowerCase().replace(/ /g, '-')}`);
-      console.log(`     sky ${n + 1} · ${NAMES[k].padEnd(11)} left ΔE p10 ${m.tubes[0].p10.toFixed(0)} (median ${m.tubes[0].p50.toFixed(0)}, ${m.tubes[0].n} px) · right p10 ${m.tubes[1].p10.toFixed(0)} (median ${m.tubes[1].p50.toFixed(0)}, ${m.tubes[1].n} px)${S.NEON_OK[n].includes(k) ? '   ← in the table' : ''}`);
+      row.push(got && m.neon === k && m.stage === from && m.tubes.every(x => x.n >= 200) ? Math.min(m.tubes[0].p10, m.tubes[1].p10) : -1);
+      await snap(t, `neon-night-${slug(zone, k)}`);
+      console.log(`     ${zone} · ${NAMES[k].padEnd(11)} left ΔE p10 ${m.tubes[0].p10.toFixed(0)} (median ${m.tubes[0].p50.toFixed(0)}, ${m.tubes[0].n} px) · right p10 ${m.tubes[1].p10.toFixed(0)} (median ${m.tubes[1].p50.toFixed(0)}, ${m.tubes[1].n} px)`);
       await t.close();
     }
-    table.push(row);
+    const weak = allowed.filter((k, i) => row[i] < CLEAR);
+    ok(row.every(v => v >= 0) && weak.length === 0 && allowed.length >= 2, `NEON (${zone}, night): every pair the table allows there stays CLEAR of that zone — ${allowed.map((k, i) => `${NAMES[k]} ${Math.round(row[i])}`).join(' · ')} (the line: ΔE ${CLEAR}; −1 = not read)${weak.length ? ` — BLENDS IN: ${weak.map(k => NAMES[k]).join(', ')}` : ''}`);
   }
-  console.log(`     THE TESTED TABLE (a pair's weaker tube against what is beside it, ΔE p10; ✓ = scenery.js allows it there):\n${['purple', 'magenta', 'teal', 'midnight'].map((nm, n) => `       ${nm.padEnd(9)}${table[n].map((v, k) => `${NAMES[k].slice(0, 6).padStart(7)} ${String(Math.round(v)).padStart(3)}${S.NEON_OK[n].includes(k) ? '✓' : ' '}`).join('')}`).join('\n')}`);
-  ok(table.every(r => r.every(v => v >= 0)), `NEON: every pair read on every night stage — ${S.NEON_PAIRS} pairs × 4 stages at 390 (both tubes found in each picture)`);
-  for (let n = 0; n < 4; n++) {
-    const weak = S.NEON_OK[n].filter(k => table[n][k] < CLEAR);
-    ok(weak.length === 0 && S.NEON_OK[n].length >= 4, `NEON (sky ${n + 1}): every pair the table allows there stays CLEAR of that sky — ${S.NEON_OK[n].map(k => `${NAMES[k]} ${Math.round(table[n][k])}`).join(' · ')} (the line: ΔE ${CLEAR})${weak.length ? ` — BLENDS IN: ${weak.map(k => NAMES[k]).join(', ')}` : ''}`);
-  }
-  const used = new Set(S.NEON_OK.flat());
-  ok(used.size >= 6 && S.NEON_OK.every(l => l.length < S.NEON_PAIRS || true), `NEON: ${used.size} of the ${S.NEON_PAIRS} pairs are in play (MIAMI is one of many)`);
   // THE PROGRESSION + THE WAVE: a ghost drives through two GEAR UPs — every stage's pair is the seed's (scenery.js#neonAt on the page's own
   // course), a new one each GEAR UP; while the sky crossfades the new pair runs up the bridge: behind the wave's front the tubes are the NEW
   // colour, ahead of it the old one still (read off the picture); nothing compiled, nothing uploaded
@@ -1339,7 +1333,7 @@ if (want('neon')) {
       const f = () => {
         if (s.state() !== 'run') return res({ ...out, ended: true });
         const i = v.info();
-        if (i.stage !== last) { last = i.stage; out.stages.push([i.stage, i.neon, i.neonWas]); if (i.neon !== Sc.neonAt(C.sd, i.stage) || (i.stage > 0 && i.neonWas !== Sc.neonAt(C.sd, i.stage - 1))) { out.bad++; out.why = `stage ${i.stage}: ${i.neon} drawn, ${Sc.neonAt(C.sd, i.stage)} by the seed`; } if (!Sc.NEON_OK[i.stage & 3].includes(i.neon)) out.okList = false; read = false; }
+        if (i.stage !== last) { last = i.stage; out.stages.push([i.stage, i.neon, i.neonWas]); if (i.neon !== Sc.neonAt(C.sd, i.stage) || (i.stage > 0 && i.neonWas !== Sc.neonAt(C.sd, i.stage - 1))) { out.bad++; out.why = `stage ${i.stage}: ${i.neon} drawn, ${Sc.neonAt(C.sd, i.stage)} by the seed`; } if (!Sc.NEON_OK.night[Sc.neonRow(i.stage)].includes(i.neon)) out.okList = false; read = false; }
         if (K.gearTick >= 0 && K.t - K.gearTick < 130) out.waves.push([K.t - K.gearTick, i.wave, i.flash]);
         // mid-wave (its front between 55 % and 110 % of the bridge): the picture, without the bloom — the tubes' colours below + above the front
         if (!read && i.stage === 1 && i.wave > 0.55 && i.wave < 1.1) {
@@ -1359,7 +1353,7 @@ if (want('neon')) {
     }));
     const a0 = await t.p.evaluate(() => ({ p: window.__sw.view.info().programs, tx: window.__sw.view.info().textures, st: window.__sw.stutters() }));
     const seq = r.stages.map(x => NAMES[x[1]]);
-    ok(!r.ended && r.stages.length >= 3 && r.bad === 0 && r.okList, `NEON (seed ${seed}): THE PROGRESSION is the seed's — ${seq.join(' → ')} (scenery.js#neonAt for every stage; each from its sky's own list)${r.why ? ` — ${r.why}` : ''}`);
+    ok(!r.ended && r.stages.length >= 3 && r.bad === 0 && r.okList, `NEON (seed ${seed}): THE PROGRESSION is the seed's — ${seq.join(' → ')} (scenery.js#neonAt for every stage; each from its zone's own list)${r.why ? ` — ${r.why}` : ''}`);
     ok(r.stages.every((x, k) => k === 0 || x[1] !== r.stages[k - 1][1]) && r.stages.slice(1).every((x, k) => x[2] === r.stages[k][1]), `NEON (seed ${seed}): a NEW pair every GEAR UP (never the same twice running); the pair before the wave = the stage's before`);
     const w1 = r.waves.filter(x => x[1] < 1e5), rising = w1.every((x, k) => k === 0 || x[1] >= w1[k - 1][1] || x[0] < w1[k - 1][0]);
     ok(w1.length > 150 && rising && Math.max(...w1.map(x => x[1])) > 2.8 && r.waves.some(x => x[1] >= 1e5), `NEON (seed ${seed}): THE WAVE — view.bridgeFlash runs with the sky's crossfade: the front climbs 0 → ${Math.max(...w1.map(x => x[1])).toFixed(1)} bridge lengths in 2 s, then the new pair is everywhere`);
@@ -1380,7 +1374,17 @@ if (want('neon')) {
     ok(d.neon === 5 && d.was === 5 && d.pin === 5 && d.name === 'ICE' && d.stage === 1 && d.cols[0].join() === '244,251,255', `NEON: ?neon=6 pins ICE through the GEAR UP (stage ${d.stage + 1}: still ${d.name} — ${d.cols[0].join(' ')} + ${d.cols[1].join(' ')})`);
     await t.close();
   }
-  // DAY: softer — the bridge's accents + the barriers' paint are the pair's pastels; the road's edge lines stay white
+  // DAY: no tubes to read — every pair the table allows, in its own zone, in the day's own stripe colours (the shots: LOOK at them)
+  const hexOf = c => (c[0] << 16) | (c[1] << 8) | c[2];
+  for (const [zone, from] of ZONES) for (const k of S.NEON_OK.day[S.neonRow(from)]) {
+    const t = await open(`seed=7&bot=ace&from=${from}&look=day&neon=${k + 1}&fire=0`, { dpr: 2 });
+    const got = await waitFor(t.p, READY) && await waitFor(t.p, DRIFT, 40000);
+    const d = await t.p.evaluate(() => { const i = window.__sw.view.info(); return { neon: i.neon, stage: i.stage, look: i.look, cols: window.__sw.view.glowColors() }; });
+    ok(got && d.look === 'day' && d.neon === k && d.stage === from && hexOf(d.cols[0]) === W.NEONS[k].sa && hexOf(d.cols[1]) === W.NEONS[k].sb, `NEON (${zone}, day · ${NAMES[k]}): the stripes in the pair's day colours (${d.cols[0].join(' ')} · ${d.cols[1].join(' ')})`);
+    await snap(t, `neon-day-${slug(zone, k)}`);
+    await t.close();
+  }
+  // … and the bridge's accents + the barriers' paint are the pair's pastels; the road's edge lines stay white
   for (let k = 0; k < S.NEON_PAIRS; k++) {
     const t = await open(`seed=7&bot=ace&look=day&neon=${k + 1}&fire=0`, { dpr: 2 });
     const got = await waitFor(t.p, READY) && await waitFor(t.p, "(() => { const s = window.__sw, i = s.view.info(); return i.bridge > 0 && s.R.car.idx >= i.bridgeAt + 4; })()", 70000);
@@ -1504,8 +1508,8 @@ if (want('title')) {
   {
     const t = await open('seed=1&look=night');
     await waitFor(t.p, READY);
-    const pairs = await t.p.evaluate(async () => { const S = await import('/js/games/sideways/scenery.js'), C = await import('/js/games/sideways/course.js'), out = {}; for (let seed = 1; seed <= 400; seed++) { const k = S.neonAt(C.seedOf(seed), 0, 0); out[k] = (out[k] || 0) + 1; } return out; });
-    ok(Object.keys(pairs).every(k => [1, 4, 7].includes(Number(k))) && Object.keys(pairs).length === 3, `TITLE: over 400 seeds the title's pair is SUNSET ${pairs[1]} · GOLD RUSH ${pairs[4]} · EMBER ${pairs[7]} — never another`);
+    const pairs = await t.p.evaluate(async () => { const S = await import('/js/games/sideways/scenery.js'), C = await import('/js/games/sideways/course.js'), out = {}; for (let seed = 1; seed <= 400; seed++) { for (const l of ['night', 'day']) { const k = l + S.neonAt(C.seedOf(seed), 0, 0, l); out[k] = (out[k] || 0) + 1; } } return out; });
+    ok(Object.keys(pairs).sort().join() === 'day1,day4,night4,night7', `TITLE: over 400 seeds the title's pair is by night GOLD RUSH ${pairs.night4} · EMBER ${pairs.night7}, by day SUNSET ${pairs.day1} · GOLD RUSH ${pairs.day4} — never another`);
     await t.close();
   }
   // a tap ANYWHERE drives too (the stage), and a ?bot= ghost never waits on the title
@@ -1810,7 +1814,7 @@ if (want('cover')) {
       await t.close(); continue;
     }
     const r = await t.p.evaluate(async (secs, w) => {
-      const s = window.__sw, v = s.view, HR = s.hudRec, OLD = [w - 106, 58, w - 13, 150], c = s.el.querySelector('canvas').getBoundingClientRect(), LO = (await import('/js/games/sideways/hudgl.js')).FADE.lo + 0.01;   // (FADE.lo: 30 % → 45 % — THE SCORE'S DARK BLOB)
+      const s = window.__sw, v = s.view, HR = s.hudRec, OLD = [w - 106, 58, w - 13, 150], c = s.el.querySelector('canvas').getBoundingClientRect(), LO = (await import('/js/games/sideways/hudgl.js')).FADE.lo + 0.01;   // (FADE.lo: 65 % since U3)
       let L = 1e9, T = 1e9, R = -1e9, B = -1e9;
       for (const q of ['.sw-num', '.sw-cap', '.sw-tally', '.sw-streak']) { const e = s.el.querySelector(q).getBoundingClientRect(); if (e.width < 1) continue; L = Math.min(L, e.left - c.left); T = Math.min(T, e.top - c.top); R = Math.max(R, e.right - c.left); B = Math.max(B, e.bottom - c.top); }
       const NEW = [L, T, R, B], inBox = (x, y, b, p) => x > b[0] - p && x < b[2] + p && y > b[1] - p && y < b[3] + p;

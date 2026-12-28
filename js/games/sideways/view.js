@@ -598,7 +598,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   const NEON = { a0: new THREE.Color(), b0: new THREE.Color(), a1: new THREE.Color(), b1: new THREE.Color(), a: new THREE.Color(), b: new THREE.Color(), da: new THREE.Color(), db: new THREE.Color(), ta: new THREE.Color(), tb: new THREE.Color(),
     glassA: new THREE.Color(), glassB: new THREE.Color(), ink: new THREE.Color(), ember: new THREE.Color() };
   /** every pair's colours, made once (linear: what a uniform holds) */
-  const PAIRS = NEONS.map(n => ({ a: new THREE.Color(n.a), b: new THREE.Color(n.b), da: new THREE.Color(n.da), db: new THREE.Color(n.db) }));
+  const pairs = (a, b) => NEONS.map(n => ({ a: new THREE.Color(n[a]), b: new THREE.Color(n[b]), da: new THREE.Color(n.da), db: new THREE.Color(n.db) })), PAIRS = { night: pairs('a', 'b'), day: pairs('sa', 'sb') };
   /** THE WAVE: x the bridge's first z · y 1 / its length · z its front along the bridge (bridge lengths; far past = the new pair
    *  everywhere) · w how bright the front flashes — ONE vector the tubes, the road's gloss and the bridge all read */
   const waveU = { value: new THREE.Vector4(0, 1, 1e6, 0) };
@@ -1354,7 +1354,7 @@ void main() {
     {
       // (P3A: the stage a run STARTS in — the one the title shows — wears one of THE TITLE's PAIRS: no cyan, aqua or violet beside the logo)
       const sd = C ? C.sd : 1, first = C ? C.T.from : 0, st = stage < first ? first : stage;
-      const n1 = NEON_PIN >= 0 ? NEON_PIN : neonAt(sd, st, first), n0 = NEON_PIN >= 0 || st <= first ? n1 : neonAt(sd, st - 1, first), P0 = PAIRS[n0], P1 = PAIRS[n1];
+      const n1 = NEON_PIN >= 0 ? NEON_PIN : neonAt(sd, st, first, look), n0 = NEON_PIN >= 0 || st <= first ? n1 : neonAt(sd, st - 1, first, look), P0 = PAIRS[look][n0], P1 = PAIRS[look][n1];
       NUMI[5] = n1; NUMI[6] = n0;
       NEON.a0.copy(P0.a); NEON.b0.copy(P0.b); NEON.a1.copy(P1.a); NEON.b1.copy(P1.b);
       NEON.a.copy(P0.a).lerp(P1.a, fade); NEON.b.copy(P0.b).lerp(P1.b, fade);
@@ -1827,8 +1827,6 @@ void main() {
     hudFade: () => ({ box: Array.from(SBOX), rect: HUDU.uHudR.value.toArray(), edge: HUDU.uHudF.value.x, floor: HUDU.uHudF.value.y }),
     /** THE SCORE OUT OF THE WAY: 1 = the road ahead (or a car on it) is behind the score's box this frame · 0 = clear (a number — no allocation) */
     get scoreCover() { return COV[0]; },
-    /** U2 — fog or snow by day: the score over the white road keeps more of itself (hudgl.js#FADE.mist) */
-    get mistDay() { return look === 'day' && (DV.levels[0] > 0.3 || DV.levels[1] > 0.3); },
     /** … the tests' eyes: the same test for ANY box, on the last frame's camera (the BEFORE box measured against the same frames) */
     coverOf: (l, t, r, b) => coverOf(LASTD[0], l, t, r, b),
     /** P4B — the car's paint for a moment (WATCH THE LEADER: the watched car wears its own colour) */

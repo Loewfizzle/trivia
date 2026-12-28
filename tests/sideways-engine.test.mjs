@@ -51,8 +51,9 @@ test('THE LINT: the engine files are PURE + INTEGERS ONLY — no forbidden Math,
     assert.doesNotMatch(src, /\bdocument\b|\bwindow\b|from 'three'/, `${f}: no DOM, no three.js`);
   }
   // their imports: each other, the seeded integer dice the project already has (LIGHTS OUT's xorshift32) and core/rng.js's string hash
+  // (./districts.js: THE SCENERY's alone — which zone a stage is, for its neon; no rule file reads the scenery: sideways-neon.test.mjs)
   const imports = new Set(PURE.flatMap(f => [...read(`js/games/sideways/${f}`).matchAll(/from '([^']+)'/g)].map(m => m[1])));
-  assert.deepEqual([...imports].sort(), ['../../core/rng.js', '../lightsout/rng.js', './course.js', './engine.js', './streak.js', './tables.js', './traffic.js', './tuning.js']);
+  assert.deepEqual([...imports].sort(), ['../../core/rng.js', '../lightsout/rng.js', './course.js', './districts.js', './engine.js', './streak.js', './tables.js', './traffic.js', './tuning.js']);
   const dice = read('js/games/lightsout/rng.js').replace(/\/\/.*$/gm, '');
   assert.doesNotMatch(dice, /Math\.(?!imul)\w+/, 'the dice: shifts, xors and Math.imul only');
   assert.match(read('js/games/sideways/course.js'), /import \{ hashString \} from '\.\.\/\.\.\/core\/rng\.js';/, 'core/rng.js: its integer string hash only (never the float dice)');

@@ -585,12 +585,12 @@ COSMETIC ONLY, view-side: the engine, the replay and the hash never read it (LOG
 | ---: | --- | --- | --- |
 | 1 | MIAMI | pink `#ff3fc0` · cyan `#2fe9ff` | the paintings' salmon + mint |
 | 2 | SUNSET | orange `#ff8a1f` · hot pink `#ff2f8e` | apricot · rose |
-| 3 | ULTRAVIOLET | violet `#a64dff` · electric blue `#2f7bff` | lilac · periwinkle |
+| 3 | ULTRAVIOLET | violet `#b866ff` · electric blue `#4d9bff` | lilac · periwinkle |
 | 4 | TOXIC | lime `#b6ff2e` · teal `#19e6c2` | pistachio · mint |
 | 5 | GOLD RUSH | gold `#ffc928` · crimson `#ff2a4f` | butter · rose |
 | 6 | ICE | white `#f4fbff` · ice blue `#8fd8ff` | cream · powder blue |
 | 7 | LAGOON | coral `#ff6f61` · aqua `#27f0d8` | salmon · mint |
-| 8 | EMBER | flame `#ff5a2a` · lemon `#ffe14a` | apricot · butter |
+| 8 | EMBER | flame `#ff5a2a` · pale lemon `#fff08a` (U3: the gem keeps its yellow) | apricot · butter |
 
 - **WHAT WEARS THE PAIR** (by night): the two barrier tubes + their wet gloss on the asphalt · the bridge's tower outlines (rims, fins,
   arch, sunburst), its cable lights, its hangers, its walks' rails · the towers through the clouds' trims (each tower deals the pair
@@ -599,30 +599,31 @@ COSMETIC ONLY, view-side: the engine, the replay and the hash never read it (LOG
   colour) · (U2: no longer the car's underglow — it is the car's own paint) · (P3A — THE FIRE) the skid marks (each wheel's its side's colour), the tyre smoke's
   tint, the barrier sparks, the backfire's flame (the pair's WARM colour), the GEAR UP's shockwave rings, the embers. NOT the car's
   paint (`?paint=`), its head + tail lamps, the windows, the title's logo.
-- **THE PROGRESSION** (`scenery.js#neonAt(sd, stage, first)` — PURE, whole numbers, in the cross-engine sweep): the pair of a stage = a hash
-  of the run's seed + the stage, taken from THAT SKY STAGE's list; never the same pair twice running. **The first pair is the seed's
+- **THE PROGRESSION** (`scenery.js#neonAt(sd, stage, first, look)` — PURE, whole numbers, in the cross-engine sweep): the pair of a stage = a hash
+  of the run's seed + the stage, taken from THAT ZONE's list in THAT LOOK; never the same pair twice running. **The first pair is the seed's
   and so is the order** — everyone on a seed sees the same colours (a match, the daily), and runs rarely look alike (600 seeds: 300 +
   different first-six orders).
 - **THE TITLE's PAIRS (P3A — the owner: the title's neon never fights the logo's violet → cyan):** the stage a run STARTS in — the
   one the title screen shows (`first`: 0 in a real run, the lab's `from`) — wears a pair with NO cyan, aqua or violet in it:
-  `NEON_TITLE` = **SUNSET · GOLD RUSH · EMBER** (a third of the runs each on the opening sky). Not MIAMI, ULTRAVIOLET, ICE or LAGOON
+  `NEON_TITLE` = **SUNSET · GOLD RUSH · EMBER** (since U3 only for a run that starts in CLEAR — night GOLD RUSH · EMBER, day SUNSET · GOLD RUSH; elsewhere the zone's whole list counts). Not MIAMI, ULTRAVIOLET, ICE or LAGOON
   (the owner's list) — and, a call, not TOXIC either (its second colour is a teal: an aqua by another name). The run starts in that
   very pair (no jump at the tap); from the first GEAR UP on every pair is in play, as before. `?neon=` still pins any pair.
-- **READABILITY FIRST — THE TESTED TABLE** (`scenery.js#NEON_OK`): the barrier tubes ARE the road's edge, so a pair may only appear on
-  the sky stages where both its colours stay clear of that stage's sky, clouds and sea. Measured off the finished picture (the lab
-  E2E's `neon` section: every pair on every night stage at 390, each tube's own pixels against what lies just outside its barrier —
-  ΔE, CIE Lab, the 10th percentile of the pair's weaker tube; the line: 32) AND looked at (32 shots — the owner's rule: a pair that
-  blends in is dropped):
+- **READABILITY FIRST — THE TABLE (U3, Dec 28 — the owner's; `scenery.js#NEON_OK[look][neonRow(stage)]`)**: the barrier tubes ARE the road's edge, so a pair
+  may only be worn in the ZONES (`districts.js`) where it stands out. By night the lab E2E's `neon` section measures every pair the table allows, in its own zone,
+  off the finished picture at 390 (each tube's own pixels against what lies just outside its barrier — ΔE, CIE Lab, the 10th percentile of the pair's weaker
+  tube; the line: 32; at least two pairs a list). By day there are no tubes to read: its shots are looked at.
 
-| night sky | may wear | dropped there (ΔE — why) |
+| zone | day | night (its reading, Dec 28) |
 | --- | --- | --- |
-| 1 purple | MIAMI 42 · SUNSET 52 · TOXIC 103 · GOLD RUSH 75 · ICE 64 · LAGOON 59 · EMBER 82 | ULTRAVIOLET 45 — violet + blue ARE that sky (by eye) |
-| 2 magenta | ULTRAVIOLET 61 · TOXIC 106 · ICE 69 · EMBER 55 | SUNSET 24 · MIAMI 37 · GOLD RUSH 41 · LAGOON 42 — pink, crimson, coral on a pink sky |
-| 3 teal | SUNSET 79 · ULTRAVIOLET 58 · TOXIC 62 · GOLD RUSH 88 · LAGOON 61 · EMBER 90 | ICE 33 – 41 · MIAMI 49 — ice blue + cyan on a teal sea (MIAMI by eye) |
-| 4 midnight | all eight (57 … 94) | — |
+| CLEAR, first gear | SUNSET · GOLD RUSH | GOLD RUSH 81 · EMBER 67 |
+| CLEAR, second gear | SUNSET · GOLD RUSH · LAGOON · TOXIC | EMBER 73 · TOXIC 93 (GOLD RUSH + LAGOON failed the eye test on the magenta sky) |
+| NEON FOG | ULTRAVIOLET · MIAMI · TOXIC | MIAMI 53 · TOXIC 57 · GOLD RUSH 65 |
+| SNOW | SUNSET · GOLD RUSH · LAGOON | SUNSET 80 · GOLD RUSH 92 · LAGOON 60 |
+| THE STORM | all eight | MIAMI 69 · SUNSET 83 · ULTRAVIOLET 55 · TOXIC 79 · GOLD RUSH 96 · ICE 56 · LAGOON 79 · EMBER 97 |
+| THE TUNNEL | all eight | MIAMI 75 · SUNSET 67 · ULTRAVIOLET 43 · TOXIC 98 · GOLD RUSH 85 · ICE 65 · LAGOON 85 · EMBER 102 |
 
-  MIAMI is one of many now: two skies of four. (A reading moves with the frame it is taken on — ICE on teal read 33, then 41, then 33;
-  GOLD RUSH on purple 75, then 58. Across three runs the weakest pair the table allows read 42 every time.)
+- **THE DAY'S STRIPES** (`NEONS` `sa` · `sb`) are the night's tubes but ICE's (navy + sky blue: its own were white on white). **THE FOG BY NIGHT** takes the pair at 60 % of
+  its light (`district-view.js#MIST.dim`): the edge stands out of it.
 - **THE WAVE** (`view.bridgeFlash(t)` — P3's hook, driven at EVERY GEAR UP now, with the sky's own two-second crossfade): the new pair
   runs UP the bridge from its near end — its front climbs the cables, the towers and the barriers' tubes (3 bridge lengths in the 2 s:
   past the far end and everything the screen shows beyond it); **behind the front the NEW pair, ahead of it the old one still**, the
@@ -3231,7 +3232,7 @@ the small lines read badly; faded, the glow stayed and left a dark stamp)
 - **THE CUT** (`kit/hudpaint.js#glyphSet(el, chars, cut)` — `hudgl.js` codes' 4th argument, the number + the tally + STREAK; FREEFALL's
   sets never cut): the edges' layer has the letters themselves cut out of it (`destination-out`), so where the letter is only the letter is —
   ONE alpha fades the block and the outline never lays its dark under a faded letter (the caption is one sprite layer already).
-- **THE FADE 45 %** (`FADE.lo` 0.3 → 0.45 — the owner): the letters, the outline + the shadow take the same alpha.
+- **THE FADE 45 %** (`FADE.lo` 0.3 → 0.45 — the owner; **0.65 since U3**): the letters, the outline + the shadow take the same alpha.
 - **THE END CARD** (`stage.js#scoreOff` — the lab's OUT card, a host's END; never while a match is WATCHED): the corner block hides (the GL
   HUD record's `sa` = −1; `.sw-noscore` for `?hud=dom`) — the end screen's big number is the score; the next run's start brings it back. The
   console's end screens (`screen.js#showFinal`, the daily's card) turned the whole HUD off already — this is the test page's + the lab's.
@@ -3279,7 +3280,7 @@ Proof: `tests/integration/e2e-sideways-frames.mjs` (thumb · solo · match · po
 
 - SIDEWAYS v13 — GOLD GEMS + SMART TRAFFIC (Dec 18): a gem / a lane change / a brake = the RULES' (course + pattern, judged); a smart move is laid only where THE GAP RULE holds DURING + AFTER it and STARTED by the run's own car (whole on the picture, ≥ 1 s of warning) → docs/sideways.md "v13".
 - SIDEWAYS — THE CARDS (Dec 18): a card = a feat word of the SERVER's replay (`sideways/feats.js`, v13+ — never retroactive, never the client's); THE BACKFIRES are look + sound only (fx's own dice) → docs/sideways.md "THE CARDS".
-- SIDEWAYS — ONE BOARD + THE SCORE UP TOP (Dec 18): v13 + v14 rank on `sideways-v13` (ONE name: `lines.js#BOARD`) · the score block fades (45 %) while the deck is behind it (`hudgl.js#FADE`), never the cars; its edge a THIN CRISP OUTLINE, never a wide glow (Dec 18); hidden on the end card → docs/sideways.md "THE OLD BOARD BACK + THE SCORE UP TOP" + "THE CRISP EDGE".
+- SIDEWAYS — ONE BOARD + THE SCORE UP TOP (Dec 18): v13 + v14 rank on `sideways-v13` (ONE name: `lines.js#BOARD`) · the score block fades (65 %) while the deck is behind it (`hudgl.js#FADE`), never the cars; its edge a THIN CRISP OUTLINE, never a wide glow (Dec 18); hidden on the end card → docs/sideways.md "THE OLD BOARD BACK + THE SCORE UP TOP" + "THE CRISP EDGE".
 - SIDEWAYS — THE WEATHER ZONES (Dec 17 — THE DISTRICTS redone): LOOK ONLY — a zone = f(the drawn stage) (`districts.js`), its ATMOSPHERE, never a roadside prop; THE FAIRNESS RULE (the road, cars, barrier + lane markings never change; FOG + SNOW NEVER HIDE TRAFFIC; no light recolours the road's edge) · NO GREY VOID · every pulse slow + smooth · a lamp's KIND is never its brightness → docs/sideways.md "THE WEATHER ZONES".
 
 ## PHONE BEHAVIOUR — BUG HUNT (Dec 23 2026 — docs/games/passes/phone-bug-hunt.md)
@@ -3333,7 +3334,7 @@ LOOK ONLY: no rule, no server, no board, no daily change; LOG_V stays 15.
   the road under cars and gems. In the player's glow mesh the depth test is ON and every quad but the beams is pulled to the front in the vertex shader.
 - The road's own soft streak and the white blob on the nose are gone; the lamps are two round 5 pt lights on the pods (by night).
 - THE GLOW UNDER THE CAR = its own PAINT (`underC`), × 0.25, a third smaller, soft to nothing — never the road's neon (the owner's add-on).
-- The score over the road keeps 45 %, but 65 % by day in fog + snow (`hudgl.js#FADE.mist`).
+- The score over the road keeps 65 % everywhere (`hudgl.js#FADE.lo`; U3 — it was 45 %, 65 % only by day in fog + snow).
 ### THE GEM (`gemview.js#gemGeometry`, `GEM_LOOK`, `GEM_LIGHT`)
 - Six big sides, a flat top, a crown, a deep point; every side ONE flat tone of four, neighbours never the same, at least one amber side at every angle
   (`tests/sideways-gem.test.mjs` turns it all the way round). What counts as a touch did not change (GEM.touchCm). WHAT'S NEW's icon is the same cut.
@@ -3342,4 +3343,4 @@ LOOK ONLY: no rule, no server, no board, no daily change; LOG_V stays 15.
   for two seconds; every zone before the tunnel keeps it; its strokes lie softly in the water. Reduced motion: still.
 ### THREE SMALL FIXES
 - The day's jump arrows + the ramp's chevrons: #FFF8EC with a #2A1838 edge (`view.js#DAY_INK`). With a jump ahead, PERFECT + the callouts show under the car
-  (`hudgl.js#LOW`). The solo end card: PERFECTS · STREAK on one line when it fits; "2 GEMS FROM GOLD RUSH".
+  (`hudgl.js#LOW`) — U3: BESIDE its flames, 12 px clear, on the side with more road, whole on the screen (`stage.js#lowPlace`). STREAK fades less than the number (85 %). The solo end card: PERFECTS · STREAK on one line when it fits; "2 GEMS FROM GOLD RUSH".

@@ -2,6 +2,7 @@
 // CROSS-ENGINE SAFE (shifts, xors, Math.imul, + − ×, Math.floor — never a sine, a root, a float, a clock, a dice that is not the seed's): …
 import { MASK, stageRow } from './course.js';
 import { FP, PER_M, COL } from './tuning.js';
+import { districtOf } from './districts.js';
 
 /** how far past its own sample a place may read the road (samples) — the caller keeps `k + REACH` built */
 export const REACH = 200;
@@ -85,44 +86,29 @@ export function towerAt(C, slot, side, out) {
   return false;
 }
 
-// ---- THE NEON PALETTES (P2C add-on — the owner: "always the same pink + cyan"): the neon is a PAIR (the left tube's colour + the right
-// one's — world.js#NEONS holds the colours), and every GEAR UP switches to another. WHICH pair a stage wears = f(the run's seed, the
-// stage): the first pair is the seed's, the order is the seed's — everyone on one seed sees the same colours (a match, the daily), and
-// two runs rarely look alike. READABILITY FIRST: the tubes ARE the road's edge — a pair may only appear on the sky stages where both
-// its colours stay clear of that stage's sky, clouds and sea: NEON_OK, THE TESTED TABLE (the lab's `neon` check measures every pair on
-// every night stage off the finished picture; the owner's rule: a pair that blends in is dropped).
 /** the pairs: 0 MIAMI · 1 SUNSET · 2 ULTRAVIOLET · 3 TOXIC · 4 GOLD RUSH · 5 ICE · 6 LAGOON · 7 EMBER */
 export const NEON_PAIRS = 8;
-/** the pairs each sky stage may wear (the stage = GEAR UPs behind the car, looping over 4: purple · magenta · teal · midnight by night) */
-// (measured Dec 4 — ΔE of a pair's weaker tube against what lies beside it, 10th percentile; + the owner's rule, by eye, on the 32 shots)
-//   purple     MIAMI 42 · SUNSET 53 · TOXIC 103 · GOLD RUSH 75 · ICE 65 · LAGOON 63 · EMBER 80     out: ULTRAVIOLET 43 (violet + blue ARE that sky)
-//   magenta    ULTRAVIOLET 61 · TOXIC 106 · ICE 68 · EMBER 58     out: SUNSET 24 · MIAMI 35 · GOLD RUSH 39 · LAGOON 41 (pink, crimson, coral on a pink sky)
-//   teal       SUNSET 79 · ULTRAVIOLET 58 · TOXIC 62 · GOLD RUSH 88 · LAGOON 61 · EMBER 90     out: ICE 33 · MIAMI 48 (cyan + ice blue on a teal sea)
-//   midnight   all eight (55 … 104)
-export const NEON_OK = Object.freeze([
-  Object.freeze([0, 1, 3, 4, 5, 6, 7]),
-  Object.freeze([2, 3, 5, 7]),
-  Object.freeze([1, 2, 3, 4, 6, 7]),
-  Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]),
-]);
-/** THE TITLE's PAIRS (P3A — the owner, Dec 4: the title's neon never fights THE LOGO's violet → cyan): a run's FIRST stage — the one the
- *  title screen shows, the car parked on its start line — wears a pair with NO cyan, aqua or violet in it. Not MIAMI, ULTRAVIOLET, ICE
- *  or LAGOON (the owner's list) — and not TOXIC either (its second colour is a teal: an aqua by any other name): the three WARM pairs,
- *  SUNSET · GOLD RUSH · EMBER. A sky stage's list, the stage's own table cut down to them (EMBER clears every sky: never empty). */
-export const NEON_TITLE = Object.freeze([1, 4, 7]);
-export const NEON_FIRST = Object.freeze(NEON_OK.map(ok => Object.freeze(ok.filter(p => NEON_TITLE.includes(p)))));
-/**
- * the pair of a stage → 0 … NEON_PAIRS − 1. `stage` counts from the table's first row (the lab's `from` counts in); `first` = the
- * stage the run STARTS in (0 in a real run; the lab's `from`): that one wears one of THE TITLE's PAIRS. Never the same pair twice
- * running. Walked from the run's first stage (a stage's pair depends on the one before it): whole numbers only, asked when the stage changes.
- */
-export function neonAt(sd, stage, first = 0) {
-  let last = -1;
-  for (let n = first; n <= stage; n++) {
-    const ok = n === first ? NEON_FIRST[n & 3] : NEON_OK[n & 3], h = mix(sd, n, 61);
+const list = (...k) => Object.freeze(k), COLD = list(1, 4, 6), ALL = list(0, 1, 2, 3, 4, 5, 6, 7);
+/** THE TABLE (U3 — the owner's): the pairs a stage may wear in a look: CLEAR's first gear · its second · FOG · SNOW · THE STORM + THE TUNNEL.
+ *  By night the lab's `neon` check measures every one of them against its own zone. TRAP: a list needs two pairs (never the same twice running) */
+export const NEON_OK = Object.freeze({
+  night: Object.freeze([list(4, 7), list(3, 7), list(0, 3, 4), COLD, ALL]),
+  day: Object.freeze([list(1, 4), list(1, 3, 4, 6), list(0, 2, 3), COLD, ALL]),
+});
+/** THE TITLE's PAIRS: a run that starts in CLEAR opens on a warm one (no cyan, aqua or violet beside THE LOGO); elsewhere the whole list counts */
+export const NEON_TITLE = list(1, 4, 7);
+const WARM = Object.freeze({ night: NEON_OK.night.slice(0, 2).map(l => l.filter(p => NEON_TITLE.includes(p))), day: NEON_OK.day.slice(0, 2).map(l => l.filter(p => NEON_TITLE.includes(p))) });
+/** a stage's row in THE TABLE */
+export const neonRow = stage => { const z = districtOf(stage); return z === 0 ? (stage > 0 ? 1 : 0) : z < 4 ? z + 1 : 4; };
+/** the pair of a stage in a look → 0 … NEON_PAIRS − 1: the seed's, so everyone on one road in one look sees the same. `first` = the stage the
+ *  run STARTS in (the lab's `from`; 0 in a real run). Walked from there: a stage never wears the pair before it. Asked when the stage changes */
+export function neonAt(sd, stage, first = 0, look = 'night') {
+  let last = -1, n = first;
+  do {
+    const row = neonRow(n), ok = n === first && row < 2 ? WARM[look][row] : NEON_OK[look][row], h = mix(sd, n, 61);
     let i = h % ok.length;
     if (ok[i] === last) i = (i + 1 + (h >>> 9) % (ok.length - 1)) % ok.length;
     last = ok[i];
-  }
-  return last < 0 ? NEON_FIRST[first & 3][mix(sd, first, 61) % NEON_FIRST[first & 3].length] : last;
+  } while (++n <= stage);
+  return last;
 }

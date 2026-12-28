@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { bakeEl, glyphSet, nm } from '../kit/hudpaint.js';
 
 /** the per-frame record the stage fills (ONE Float64Array, for ever) */
-export const HUD = Object.freeze({ on: 0, num: 1, pf: 2, pfT: 3, gearT: 4, split: 5, clock: 6, sk: 7, skT: 8, skL: 9, jA: 10, jX: 11, cg: 12, escT: 13, clk: 14, dT: 15, dI: 16, sa: 17, low: 18, n: 19 });   // (THE SCORE OUT OF THE WAY: sa the score block's alpha — FADE.lo … 1; 0 = 1)   // (THE DISTRICTS: dT the name's clock · dI which district, 1 … 4)   // (P4D: sk the STREAK shown (0 = none) · skT its callout's clock · skL the callout's level · 7B: jA jX THE LANE CALL's JUMP marker (alpha, x px) · cg THE CLOSING GLOW (0 none … 1 he is on you) · escT ESCAPED!'s clock · clk the page's clock, s)
+export const HUD = Object.freeze({ on: 0, num: 1, pf: 2, pfT: 3, gearT: 4, split: 5, clock: 6, sk: 7, skT: 8, skL: 9, jA: 10, jX: 11, cg: 12, escT: 13, clk: 14, dT: 15, dI: 16, sa: 17, low: 18, lowL: 19, lowR: 20, lowS: 21, n: 22 });   // (THE SCORE OUT OF THE WAY: sa the score block's alpha — FADE.lo … 1; 0 = 1)   // (THE DISTRICTS: dT the name's clock · dI which district, 1 … 4)   // (P4D: sk the STREAK shown (0 = none) · skT its callout's clock · skL the callout's level · 7B: jA jX THE LANE CALL's JUMP marker (alpha, x px) · cg THE CLOSING GLOW (0 none … 1 he is on you) · escT ESCAPED!'s clock · clk the page's clock, s)
 /** a rival's slot in the rivals' record (8 numbers each): its tag's place + alpha, its edge marker (side −1 ahead · 1 behind · 0 none), the gap */
 export const RIV = Object.freeze({ x: 0, y: 1, a: 2, side: 3, mx: 4, gap: 5, n: 8 });
 export const RIVALS_MAX = 7;
@@ -12,13 +12,12 @@ export const RIVALS_MAX = 7;
 export const PF_S = 0.85, GEAR_S = 1.4;
 export const PF_FRAMES = [{ at: 0, o: 0, s: 1.7 }, { at: 0.14, o: 1, s: 1 }, { at: 0.7, o: 1, s: 1 }, { at: 1, o: 0, s: 0.96 }];
 export const GEAR_FRAMES = [{ at: 0, o: 0, s: 1.9 }, { at: 0.12, o: 1, s: 1 }, { at: 0.78, o: 1, s: 1 }, { at: 1, o: 0, s: 1.04 }];
-/** P4D — HOT STREAK's callout (HOT · ON FIRE · NUCLEAR as each is REACHED): PERFECT's flash, number for number — under a second; it gives way
- *  to a GEAR UP's word (the same place: the two never show together) */
 export const CALL_S = PF_S;
-/** U2 — A JUMP AHEAD: PERFECT + the callouts + ESCAPED! show BEHIND the car — its lowest place on the screen (64 % down) + `under` px (H[low] = PERFECT's middle, px; 0 = the usual place) */
-export const LOW = Object.freeze({ car: 0.64, under: 100 });
-/** … is it low this frame? (records in, never a decimal handed over: nothing allocated) — a flash is on AND a jump is ahead (the JUMP marker up), under it (`jr`)
- *  or flown (`ju` — the drawn record's fields); once low it stays low until its flash is over: never a hop back up over the road */
+/** U2 — A JUMP AHEAD: PERFECT + the callouts + ESCAPED! show BEHIND the car — its lowest place on the screen (64 % down) + `under` px (H[low] = their middle, px; 0 = the usual place).
+ *  U3 — BESIDE its flames, never on them: `tail` m of road behind it, `half` px of flame either side, `gap` px clear (H[lowL] · H[lowR] = the free edges, px;
+ *  H[lowS] = the side with more road, −1 | 1 — where a word finds `fit` px of the screen, else the roomier side); `edge` px from the screen's side, always whole:
+ *  a word too wide for its side is drawn smaller */
+export const LOW = Object.freeze({ car: 0.64, under: 100, tail: 9, half: 26, gap: 12, edge: 8, fit: 150 });
 export function lowNow(H, D, jr, ju) {
   const p = H[HUD.pfT], s = H[HUD.skT], e = H[HUD.escT];
   return ((p >= 0 && p < PF_S) || (s >= 0 && s < CALL_S) || (e >= 0 && e < ESC_S)) && (H[HUD.low] > 0 || H[HUD.jA] > 0.004 || D[jr] >= 0 || D[ju] >= 0);
@@ -27,9 +26,6 @@ export function lowNow(H, D, jr, ju) {
 export const ESC_S = 1.25, JUMP_EDGE = 58;
 /** THE DISTRICTS — THE MOMENT: a district's NAME shows this long on its bridge (in GEAR UP's place, over every other flash) */
 export const DIST_S = 2.6, DIST_FRAMES = [{ at: 0, o: 0, s: 1.22 }, { at: 0.1, o: 1, s: 1 }, { at: 0.84, o: 1, s: 1 }, { at: 1, o: 0, s: 1.03 }];
-/** 7B — THE CLOSING GLOW (the cop chase): a red / blue light along the screen's bottom edge — `hMin` + `hK` × the closeness of the screen's
- *  height, red on the left half, blue on the right, the two flashing in turn `hz` times a second (the light bar's own rhythm); reduced motion:
- *  a steady tint of both. Additive (never darkens the road) */
 export const GLOW = Object.freeze({ hMin: 0.1, hK: 0.22, hz: 2.6, a: 0.9, aK: 0.7 });
 const GLOW_V = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }`;
 const GLOW_F = /* glsl */`
@@ -42,11 +38,7 @@ void main() {
   vec3 c = mix(vec3(1.0, 0.06, 0.1) * (0.35 + 1.25 * red), vec3(0.12, 0.32, 1.0) * (0.35 + 1.25 * blue), side);
   gl_FragColor = vec4(c * fall * uK, 0.0);
 }`;
-/** THE SCORE OUT OF THE WAY (Dec 18 — the owner): the score block's alpha while the road / a car is behind it (`lo`), the ease down + back up
- *  (s — the stage's own: stage.js#hudFrame), the hold after the last covered frame (a slice grazing the box never flickers it) */
-//  (THE SCORE'S DARK BLOB, Dec 18 — the owner: 30 % → 45 %, the outline fading WITH the letters — one alpha for every layer; `sa` < 0 = the
-//  block hidden: the end card's — the big number is the score)
-export const FADE = Object.freeze({ lo: 0.45, mist: 0.65, down: 0.15, up: 0.3, hold: 0.25 });
+export const FADE = Object.freeze({ lo: 0.65, down: 0.15, up: 0.3, hold: 0.25 });
 /** THE EDGE MARKERS stack this far apart (px), at most this many each way */
 export const MARK_GAP = 22, MARKS_EACH = 3;
 
@@ -167,6 +159,12 @@ export function createHud({ renderer, src, reduced = false }) {
     for (let i = k - 1; i >= 0; i--) arr[at++] = tmp[i];
     return at;
   }
+  /** a flash of the callouts' kind (`f` its keyframe): in its own place — or low, beside the flames, where it pops UP to its size (never wider than its side) */
+  function flash(S, f, H, w) {
+    if (!(H[HUD.low] > 0)) { showS(S, true, f.o, reduced ? 1 : f.s); return; }
+    const sd = H[HUD.lowS], room = sd > 0 ? w - LOW.edge - H[HUD.lowR] : H[HUD.lowL] - LOW.edge, k = Math.max(0.5, Math.min(1, room / S.w)), hw = S.w * k / 2;
+    showS(S, true, f.o, k * (reduced ? 1 : f.s > 1 ? 2 - f.s : f.s), Math.max(LOW.edge + hw, Math.min(w - LOW.edge - hw, sd > 0 ? H[HUD.lowR] + hw : H[HUD.lowL] - hw)) - S.cx, H[HUD.low] - S.cy);
+  }
   const NONE = [], DG = new Uint8Array(10), A1 = new Uint8Array(32), A2 = new Uint8Array(32), A3 = new Uint8Array(16), A4 = new Uint8Array(32);
   // the page → canvas px; a text's baseline (its text node's own top + the font's ascent)
   const textTop = el => { for (const n of el.childNodes) if (n.nodeType === 3 && n.data.trim()) { const rg = document.createRange(); rg.selectNodeContents(n); const q = rg.getClientRects(); if (q.length) return q[0].top - oy; } return null; };
@@ -181,9 +179,6 @@ export function createHud({ renderer, src, reduced = false }) {
   }
   const state = { num: -1, pf: -1, sk: -1, clock: -999, gaps: new Int32Array(RIVALS_MAX).fill(-99999), sides: new Int8Array(RIVALS_MAX) };
 
-  /** BAKE (a quiet moment — the warm-up, a size, a look, a font that landed): every piece from its source, as it looks NOW */
-  /** P5B — THE LEAKS: the code tables' atlases (one texture each) let go with the quads — a re-bake (a size: Safari's toolbar between two
-   *  runs, a font that landed) made five new ones and kept the old five on the GPU for the page's life */
   function dropCodes() {
     if (!parts) return;
     for (const k of ['numC', 'tallyC', 'clockC', 'markC', 'skC']) { const C = parts[k]; if (C && C.t) { try { C.t.dispose(); } catch { /* fine */ } C.t = null; } }
@@ -218,8 +213,6 @@ export function createHud({ renderer, src, reduced = false }) {
     for (const el of [src.num, src.cap, src.tally, src.streak]) { if (!el) continue; const q = el.getBoundingClientRect(); if (q.width < 1 || q.height < 1) continue; P.blk[0] = Math.min(P.blk[0], q.left - ox); P.blk[1] = Math.min(P.blk[1], q.top - oy); P.blk[2] = Math.max(P.blk[2], q.right - ox); P.blk[3] = Math.max(P.blk[3], q.bottom - oy); }
     P.esc = src.esc ? sprite(src.esc) : null;
     P.dist = src.dist ? src.dist.map(el => sprite(el)) : [];   // (THE DISTRICTS: a name a district)
-    // (P6 — the edge markers AHEAD stack under the score's block wherever it sits: never over the corner's numbers)
-    // (FIX B — M3: … and under the centred flashes' column too (GEAR UP · the callouts — now under the block): a marker never meets a flash)
     let flashFoot = P.gear.t + P.gear.h; for (const S of P.calls) flashFoot = Math.max(flashFoot, S.t + S.h);
     if (P.esc) flashFoot = Math.max(flashFoot, P.esc.t + P.esc.h);
     for (const S of P.dist) flashFoot = Math.max(flashFoot, S.t + S.h);
@@ -262,8 +255,7 @@ export function createHud({ renderer, src, reduced = false }) {
     showS(P.cap, blk, sa);
     // PERFECT: the flash (its keyframes; reduce motion: a plain fade) + the tally that stays
     const pfT = H[HUD.pfT];
-    const lowY = H[HUD.low] > 0 ? H[HUD.low] - P.pf.cy : 0;
-    if (on && pfT >= 0 && pfT < PF_S) { const f = keyframe(PF_FRAMES, pfT / PF_S); showS(P.pf, true, f.o, reduced ? 1 : f.s, 0, lowY); } else showS(P.pf, false);
+    if (on && pfT >= 0 && pfT < PF_S) flash(P.pf, keyframe(PF_FRAMES, pfT / PF_S), H, w); else showS(P.pf, false);
     const pf = H[HUD.pf] | 0;
     if (pf !== state.pf) { state.pf = pf; if (pf > 0) { let n = digits(pf, A2, 0); for (let i = 0; i < 8; i++) A2[n++] = P.sfx[i]; const W = spanOf(P.tallyC, A2, n); layCodes(P.tallyQ, P.tallyC, A2, n, P.tallyA.r - P.tallyC.ls - W, P.tallyA.base); } else P.tallyQ.done(0); }
     P.tallyQ.show(blk && pf > 0, sa);
@@ -277,17 +269,15 @@ export function createHud({ renderer, src, reduced = false }) {
     if (P.skQ) {
       const sk = H[HUD.sk] | 0;
       if (sk !== state.sk) { state.sk = sk; if (sk > 0) { let n = 0; for (let i = 0; i < 7; i++) A4[n++] = P.skPre[i]; n = digits(sk, A4, n); const W = spanOf(P.skC, A4, n); layCodes(P.skQ, P.skC, A4, n, P.skA.r - P.skC.ls - W, P.skA.base); } else P.skQ.done(0); }
-      P.skQ.show(blk && sk > 0, sa);
+      P.skQ.show(blk && sk > 0, Math.min(1, sa + 0.2));   // (U3: its orange fades less — at the block's 65 % it read weaker than the white)
     }
     // 7B — ESCAPED! (the cop gave up at the bridge): the callouts' place; it wins over a level's callout (the same moment: +3), GEAR UP's word wins over it
     const eT = H[HUD.escT], escOn = on && !gearOn && eT >= 0 && eT < ESC_S;
-    if (P.esc) { if (escOn) { const f = keyframe(PF_FRAMES, eT / ESC_S); showS(P.esc, true, f.o, reduced ? 1 : f.s, 0, lowY); } else showS(P.esc, false); }
+    if (P.esc) { if (escOn) flash(P.esc, keyframe(PF_FRAMES, eT / ESC_S), H, w); else showS(P.esc, false); }
     const cT = H[HUD.skT], cL = H[HUD.skL] | 0, calls = P.calls || NONE;
     for (let i = 0; i < calls.length; i++) {
-      if (on && !gearOn && !escOn && cL === i + 1 && cT >= 0 && cT < CALL_S) { const f = keyframe(PF_FRAMES, cT / CALL_S); showS(calls[i], true, f.o, reduced ? 1 : f.s, 0, lowY); } else showS(calls[i], false);
+      if (on && !gearOn && !escOn && cL === i + 1 && cT >= 0 && cT < CALL_S) flash(calls[i], keyframe(PF_FRAMES, cT / CALL_S), H, w); else showS(calls[i], false);
     }
-    // 7B — THE LANE CALL: the JUMP marker over the ramp's lane (kept clear of the corner buttons)
-    // (THE SCORE OUT OF THE WAY: over the ramp's lane still — but where it would meet the score's block it drops just under the block's foot)
     if (P.jump) { const a = H[HUD.jA]; if (on && a > 0.004) { const hw = P.jump.w / 2, x = Math.max(JUMP_EDGE + hw, Math.min(w - JUMP_EDGE - hw, H[HUD.jX])), B = P.blk, meet = x + hw > B[0] - 6 && x - hw < B[2] + 6 && P.jump.t < B[3] + 6 && P.jump.t + P.jump.h > B[1] - 6; showS(P.jump, true, a, 1, x - P.jump.cx, meet ? B[3] + 6 - P.jump.t : 0); } else showS(P.jump, false); }
     // 7B — THE CLOSING GLOW (the cop chase)
     { const k = on ? H[HUD.cg] : 0; glowM.visible = k > 0.004; if (glowM.visible) { glowU.uK.value = GLOW.a + GLOW.aK * k; glowU.uK.value *= Math.min(1, k * 4); glowU.uH.value = GLOW.hMin + GLOW.hK * k; glowU.uT.value = H[HUD.clk] * GLOW.hz / 2; } }

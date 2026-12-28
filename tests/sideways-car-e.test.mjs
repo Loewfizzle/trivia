@@ -37,7 +37,7 @@ test('ONE DRAW: the body + its outline are one mesh; the outline has no shadow o
   assert.match(view, /swCar\(vUv, p, vN\)/); assert.match(view, /uK > 1\.1 \? swPale\(p\)/, 'a rival\'s night outline: a pale tint of his own colour');
   const pale = c => Math.round((c / 255 + (1 - c / 255) * 0.514) * 255); assert.deepEqual([255, 0x2f, 0xa0].map(pale), [255, 0x9a, 0xd1], '#FF2FA0 → #FF9AD0 (± 1)');
 });
-test('THE COMIC BEAMS: one shape (the cones never double), two flat steps, the far end melts, on the road under cars + gems; the score keeps 65 % by day in fog + snow', () => {
+test('THE COMIC BEAMS: one shape (the cones never double), two flat steps, the far end melts, on the road under cars + gems; the score keeps 65 %', () => {
   const view = read('js/games/sideways/view.js');
   // (U3: from the lamps, in the glass's own mesh — no draw of their own; they slope down to the road, end before the barrier, and never write the car's stencil)
   const car = read('js/games/sideways/car.js'), cars = read('js/games/sideways/cars.js');
@@ -48,7 +48,7 @@ test('THE COMIC BEAMS: one shape (the cones never double), two flat steps, the f
   // (U3: the traffic's + the cop's: two cones in ONE quad, by night, under cars — half as bright while the car signals; the chaser has them too)
   assert.match(cars, /if \(\(aL\.a >= 0\.0 && aL\.a < 8\.0\) \|\| aL\.a >= 16\.0\) gl_Position\.z/); assert.match(cars, /if \(night\) beams\(nl\+\+, x, -y, th, lp, kind === 3 \? COLD : CREAM, CAR_BEAM\.k \* k1 \* \(PK\[o \+ 8\] !== 0 \? CAR_BEAM\.sig : 1\)\);/); assert.match(cars, /if \(night\) \{ beams\(nl\+\+, x, -y, th, lp, COLD,/);
   assert.doesNotMatch(cars, /E\.order = /, 'the shared rotation keeps ONE order (YXZ): a beam tilts after it turns');
-  assert.match(read('js/games/sideways/hudgl.js'), /lo: 0\.45, mist: 0\.65,/); assert.match(view, /get mistDay\(\) \{ return look === 'day' &&/);
+  assert.match(read('js/games/sideways/hudgl.js'), /lo: 0\.65, down: 0\.15,/);
   // the owner's add-on: the glow under the car = its own paint, half as bright (0.5 → 0.25), a third smaller, a soft edge — never the road's neon
   assert.match(view, /underC\.copy\(paintC\)\.multiplyScalar\(0\.25\)/); assert.match(view, /pow\(max\(1\.0 - r \* r, 0\.0\), 2\.0\)/); assert.doesNotMatch(view, /NEON\.under/); assert.match(view, /ch \* 2\.27;[^\n]*fwx \* 3\.47;/);
   // (fresh eyes) in a chase the cop hides the glow layer behind him, your tail lights' streaks lie on the road, the fire starts a step behind the tail light

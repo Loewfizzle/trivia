@@ -10,26 +10,20 @@ const NM = 16;
 /** the most blocks: a bridge · the skyline (≈ 20 towers in the window) */
 export const BRIDGE_MAX = 448, SKY_MAX = 640;
 
-// ---- the colours (the paintings': cream with mint + salmon by day; pink + cyan neon by night)
-// (the cables + hangers a shade of sand: seen from above they lie over the cream walk — the painting's pale cables would vanish on it)
 const CREAM = 0xf3e6d0, DECK = 0xe2d5c0, CABLE = 0xb99f7c;
-/** THE NEON PALETTES (the add-on, Dec 4 — the owner: "always the same pink + cyan"): nothing in a shape names a neon colour — a block's
- *  neon is a ROLE (GLOW_A the pair's first colour: the LEFT tube's · GLOW_B its second: the right tube's) and a trim's DAY colour is a role too
- *  (ACC_A · ACC_B: the pair's pastels — MIAMI's are the paintings' salmon + mint). The view holds the pair as uniforms: a GEAR UP
- *  changes two colours, nothing is rebuilt. */
 const GLOW_A = 1, GLOW_B = 2, ACC_A = -1, ACC_B = -2;
-/** the pairs (scenery.js#NEON_OK says which sky stage may wear which; `a` · `b` the night's tubes, `da` · `db` the day's pastels) */
+/** the pairs (scenery.js#NEON_OK says where each may be worn): `a` · `b` the night's tubes, `sa` · `sb` the day's stripes, `da` · `db` its pastels */
 const pastel = (hex, k = 0.56) => { const m = (c, w) => Math.round(c + (w - c) * k); return (m(hex >> 16 & 255, 0xf3) << 16) | (m(hex >> 8 & 255, 0xe6) << 8) | m(hex & 255, 0xd0); };
 export const NEONS = Object.freeze([
   { name: 'MIAMI', a: 0xff3fc0, b: 0x2fe9ff, da: 0xf4a68c, db: 0x8fd6bf },          // (pink + cyan — by day the paintings' salmon + mint)
   { name: 'SUNSET', a: 0xff8a1f, b: 0xff2f8e },
-  { name: 'ULTRAVIOLET', a: 0xa64dff, b: 0x2f7bff },
+  { name: 'ULTRAVIOLET', a: 0xb866ff, b: 0x4d9bff },
   { name: 'TOXIC', a: 0xb6ff2e, b: 0x19e6c2 },
   { name: 'GOLD RUSH', a: 0xffc928, b: 0xff2a4f },
-  { name: 'ICE', a: 0xf4fbff, b: 0x8fd8ff },
+  { name: 'ICE', a: 0xf4fbff, b: 0x8fd8ff, sa: 0x2b3a8c, sb: 0x5cc8ff },
   { name: 'LAGOON', a: 0xff6f61, b: 0x27f0d8 },
-  { name: 'EMBER', a: 0xff5a2a, b: 0xffe14a },
-].map(n => Object.freeze({ da: pastel(n.a), db: pastel(n.b), ...n })));
+  { name: 'EMBER', a: 0xff5a2a, b: 0xfff08a },
+].map(n => Object.freeze({ sa: n.a, sb: n.b, da: pastel(n.a), db: pastel(n.b), ...n })));
 /** a colour (sRGB hex) → linear rgb (three's working space: what an instanced colour attribute holds) */
 const lin1 = v => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
 const lin = hex => [lin1((hex >> 16 & 255) / 255), lin1((hex >> 8 & 255) / 255), lin1((hex & 255) / 255)];
@@ -63,7 +57,6 @@ function matrixOf(r, m, o) {
   m[o + 12] = r.x; m[o + 13] = r.y; m[o + 14] = r.z; m[o + 15] = 1;
 }
 
-// THE BRIDGE (the look target: Downloads\grok\sideways\look\bridge\bridge-day.png + bridge-night.png � two tall stepped ART DECO towers �
 /** metres: the legs · the head · the cables (all the view + the tests need to know of the bridge's size) */
 export const BRIDGE = Object.freeze({
   legIn: 0.2,          // a leg's inner face, past the barrier's outer face
@@ -184,12 +177,6 @@ export function bridgeTemplates() { return STAGES.map((_, row) => bakeBridge(row
 export function bridgeBlocks(row) { return bridgeShape(row).rows; }
 export { STEP_M as BRIDGE_STEP_M };
 
-// =====================================================================================================================================
-// THE TOWERS THROUGH THE CLOUDS: Art Deco skyscraper TOPS — stepped setbacks, fins, spires, a sunburst or a stepped crown — six variants.
-// A template's y = 0 is its TIP (everything is below it); its shaft runs down into the clouds (`floor`). Its colours are ROLES:
-//   col  0 the body · 1 its accent (the rims, the fins — the trim's day colour) · 2 its roof (a shade lighter)
-//   glow 0 none · 1 its neon · 2 its second neon
-// =====================================================================================================================================
 const WIN = { flag: 2 };
 const TOWERS = [
   // 0 — THE ZIGGURAT: three setbacks + a needle
@@ -296,10 +283,6 @@ export function createBlocks(THREE, max) {
   };
 }
 
-// ---- the blocks' shaders. uSeq = THE WAVE: x the bridge's
-// first z · y 1 / its length · z the wave's front along it (in bridge lengths; far past it = the new pair everywhere) · w how bright
-// the front itself flashes. uNeonA0 · B0 = the pair before the wave, uNeonA1 · B1 = the pair behind it; uAccA · B = the day's pastels. uFog: x, y a block sinks into the clouds between these
-// heights · z how much haze it always carries · w how much of it the clouds' haze takes with its depth.
 const DECO_PARS = `varying vec3 vCol; varying vec3 vGlow; varying vec4 vInfo; varying vec3 vW; varying float vLight; varying vec2 vWin; varying float vAlong; varying float vFlash; varying vec2 vCu;`;
 export const DECO_V = `attribute vec3 aCol; attribute vec3 aGlow; attribute vec4 aInfo;
 uniform vec3 uSunDir; uniform vec4 uSeq; uniform vec3 uNeonA0; uniform vec3 uNeonB0; uniform vec3 uNeonA1; uniform vec3 uNeonB1; uniform vec3 uAccA; uniform vec3 uAccB;
@@ -344,8 +327,6 @@ void main() {
   gl_FragColor = vec4(c, a);
   #include <colorspace_fragment>
 }`;
-/** the glow's twin: the neon alone — a body is BLACK (it hides what is behind it). uCut: x the glow
- *  target's height (px) · y the sky band's share of the screen · z 1 = keep under the horizon line (the skyline's) */
 export const DECO_GLOW_F = `uniform vec4 uFog; uniform float uGlowK; uniform vec3 uCut; uniform sampler2D tWin;
 ${DECO_PARS}
 ${DECO_WIN}
@@ -363,8 +344,6 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-/** THE WINDOWS' picture (baked once — never a window's own geometry): 8 × 8 windows; rgb = a window's LIGHT (warm, a few cyan + pink;
- *  an unlit one near-black), alpha = "this is glass" (by day: a darker band) */
 export function windowTexture(THREE) {
   const W = 64, d = new Uint8Array(W * W * 4);
   let s = 77123;

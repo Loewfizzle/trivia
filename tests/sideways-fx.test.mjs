@@ -52,7 +52,7 @@ test('A RELEASE AFTER A REAL SLIDE: a tap or a correction is no backfire; a smal
   // the flame takes the WARM colour of the pair
   const c = hex => ({ r: (hex >> 16 & 255) / 255, g: (hex >> 8 & 255) / 255, b: (hex & 255) / 255 });
   const warm = NEONS.map(n => (warmer(c(n.a), c(n.b)) === 0 ? n.a : n.b).toString(16));
-  assert.deepEqual(warm, ['ff3fc0', 'ff8a1f', 'a64dff', 'b6ff2e', 'ff2a4f', 'f4fbff', 'ff6f61', 'ff5a2a'], 'MIAMI\'s pink · SUNSET\'s orange · ULTRAVIOLET\'s violet · TOXIC\'s lime · GOLD RUSH\'s crimson · ICE\'s white · LAGOON\'s coral · EMBER\'s flame');
+  assert.deepEqual(warm, ['ff3fc0', 'ff8a1f', 'b866ff', 'b6ff2e', 'ff2a4f', 'f4fbff', 'ff6f61', 'ff5a2a'], 'MIAMI\'s pink · SUNSET\'s orange · ULTRAVIOLET\'s violet · TOXIC\'s lime · GOLD RUSH\'s crimson · ICE\'s white · LAGOON\'s coral · EMBER\'s flame');
 });
 
 test('THE CRASH: ≈ 1.5 s — through the barrier, a breath of slow motion as the car tips over the edge, the drop through the clouds, the splash', () => {
