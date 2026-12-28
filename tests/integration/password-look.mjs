@@ -1,6 +1,6 @@
 // THE PASSWORD — THE LOOK CHECK (LOOK PASS 1; THE LOOK REDO — the owner, Dec 19: docs/password.md "THE LOOK REDO"), on the preview (no
 // Firebase: the fake judge, the test words CRANE · LIGHT; &still-state= = an approved still's state). Run from tests/integration against a
-// plain serve.mjs:   E2E_BASE=http://localhost:<port> node password-look.mjs "<browser>" [<shots dir>] [--only fit|look|ends|stills|perf]
+// plain serve.mjs:   E2E_BASE=http://localhost:<port> node password-look.mjs "<browser>" [<shots dir>] [--only fit|day|look|ends|stills|perf]
 //   FIT     THE FIT at the still's shape (430 / 390 / 402, the home-screen app's insets), Safari WITH its bars (375 × 548 · 390 × 664 ·
 //           430 × 746 · 375 × 667), a desktop + an iPad: never a crop of the panel, the plate or a key; the tiles in the painted panel, the keys
 //           on the painted plate, the tag in the door; the floors (a tile ≥ 34 pt wide, a key ≥ 40 pt tall — 375 × 548 the named exception);
@@ -8,6 +8,8 @@
 //   LOOK    NEVER REVEAL UNBAKED · the look switch (the painting + the tiles' places change, the glass + its marks do not) · THE BACK ROOM
 //   ENDS    the end screens (the result in the panel, SHARE + BACK on the plate) at five sizes · THE DOOR REVEAL's frames
 //   STILLS  THE HARD CHECK: the four screens at 430 × 932 @3x in their stills' states, beside the stills (side-by-side PNGs)
+//   DAY     THE JAPANESE MORNING (Dec 27): both words at the seven sizes: the scene covers the phone, ONE lacquer board at the owner's numbers under the
+//           tiles, the key tray from its gold line to the foot of the screen, the tag + the writing clear of everything, nothing of the night loaded
 //   PERF    60 fps on a mid-range phone: 390 × 844 @3x, the CPU slowed 4 x, a Chrome trace over (LOOK PASS 2) a solve, a back-room guess, a
 //           vault solve + a lockout of real play — THE MOMENTS included (touches on the
 //           keys, the letters, the flips, the keys' marks): p95 frame time, NO LAYOUT, NO IMAGE DECODE while typing + flipping
@@ -21,11 +23,11 @@ const argv = process.argv.slice(2), BROWSER = argv[0];
 const arg = n => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1]; };
 const BASE = arg('--base') || process.env.E2E_BASE || 'http://localhost:5173';
 const OUT = argv[1] && !argv[1].startsWith('--') ? argv[1] : null;
-const ONLY = arg('--only');
+const ONLY = arg('--only'), ROUTE = arg('--route');
 if (OUT) mkdirSync(OUT, { recursive: true });
 let fails = 0, checks = 0;
 const ok = (c, name) => { checks++; if (!c) { fails++; console.log('FAIL', name); } else console.log('ok  ', name); };
-planned('password-look', 94, () => checks, { part: !!ONLY });   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
+planned('password-look', 199, () => checks, { part: !!ONLY });   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const b = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio'], protocolTimeout: 600000 });
 // TODAY'S KEY: the kit keyboard in the screen's 16-pt gutters (the screen ≤ 520 wide): (min(w, 520) − 32) / 10 wide — 35.8 at 390 — × 54 tall
@@ -102,6 +104,36 @@ if (!ONLY || ONLY === 'fit') {
   }
 }
 
+// ============================================================================================================== DAY
+if (!ONLY || ONLY === 'day') {
+  const one = async ([w, h, safe], n) => {
+    const word = n ? 'back' : 'front', t = await open(w, h, `&still-state=${word}-day`, { safe: !!safe }), asked = [];
+    await until(t, `window.__password.state().pic === '${word}-day' && !window.__password.state().moment && ${n} <= [...document.querySelectorAll('.pw-signs')].filter(c => c.dataset.day).length`, 15000);
+    await sleep(900);
+    const g = await t.p.evaluate(async () => {
+      const F = await import('/js/games/password/fit.js'), S = await import('/js/games/password/signs.js'), R = e => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; }, q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
+      const st = window.__password.state(), d = F.dayScene({ ...st.fit, W: innerWidth, H: innerHeight }), on = q('.pw-pic.is-on'), tiles = qa('.pw-grid.is-cur .pw-tile').map(R), slots = qa('.pw-sl').map(R), tag = R(q('.pw-tagbox')), cv = on.querySelector('.pw-signs');
+      let ink = null;
+      if (cv) { const x = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), W = cv.width, k = R(cv).w / W; let top = 1e9, bot = 0, l = 1e9, inL = 0, inR = 1e9, r = 0, lum = 0; for (let y = 0; y < cv.height; y += 2) for (let c = 0; c < W; c += 2) { const i = (y * W + c) * 4; if (x.data[i + 3] > 40) { top = Math.min(top, y); bot = Math.max(bot, y); if (c < W / 2) { l = Math.min(l, c); inL = Math.max(inL, c); } else { inR = Math.min(inR, c); r = Math.max(r, c); } lum = Math.max(lum, x.data[i]); } } const b = R(cv); ink = { t: b.t + top * k, b: b.t + bot * k, l: b.l + l * k, inL: b.l + inL * k, inR: b.l + inR * k, r: b.l + r * k, lum, day: cv.dataset.day, postL: b.l + S.POSTS.left(600) * d.c / 3, postR: b.l + (1290 - S.POSTS.right(600)) * d.c / 3 }; }
+      return { vw: innerWidth, vh: innerHeight, tagText: st.tag, scene: R(on.querySelector('.pw-pic-top')), gate: on.querySelector('.pw-gate') && R(on.querySelector('.pw-gate')), wide: d.wide, blur: getComputedStyle(on.querySelector('.pw-pic-blur')).display, board: R(q('.pw-lac')), tray: R(q('.pw-tray-body')), tag, plaque: (r => ({ ...r, t: r.t + r.h * 0.18, l: r.l + r.w * 0.118, r: r.r - r.w * 0.118 }))(R(q('.pw-plaque'))), pq: q('.pw-plaque').naturalWidth, ink,
+        off: Math.max(...tiles.map((x, i) => Math.max(Math.abs(slots[i].l + slots[i].w / 2 - x.l - x.w / 2), Math.abs(slots[i].t + slots[i].h / 2 - x.t - x.h / 2)))), slot: slots[0].w / tiles[0].w, cells: qa('.pw-key[data-k]').map(R), menu: R(q('.dy-back')), music: R(q('.music-btn')),
+        night: performance.getEntriesByType('resource').map(r => r.name.split('/').pop()).filter(f => /-night|peep-|wheel-|knob-/.test(f)), sway: document.documentElement.scrollWidth - innerWidth };
+    });
+    const id = `${w} × ${h} ${n ? 'THE SHRINE' : 'THE GARDEN'}`, hit = (a, c) => a.l < c.r && a.r > c.l && a.t < c.b && a.b > c.t;
+    ok(g.scene.l <= 0.5 && g.scene.r >= g.vw - 0.5 && g.scene.t === 0 && g.scene.b >= g.vh - 0.5 && g.blur === 'none' || g.wide && g.scene.b >= g.vh - 0.5 && g.scene.l > 0 && g.blur !== 'none', `${id}: ${g.wide ? 'phone size, the sides blurred' : 'the painting covers the phone, no blur'} (${g.scene.l.toFixed(0)}–${g.scene.r.toFixed(0)} × ${g.scene.b.toFixed(0)})`);
+    ok(g.off < 0.6 && Math.abs(g.slot - 162 / 156) < 0.01 && g.board.l >= 0 && g.board.r <= g.vw, `${id}: every tile in the middle of its slot (${g.off.toFixed(2)} pt off)`);
+    ok(Math.abs(g.tray.b - g.vh) < 0.6 && (g.wide ? Math.abs(g.tray.l - g.scene.l) < 0.6 && Math.abs(g.tray.r - g.scene.r) < 0.6 : g.tray.l === 0 && g.tray.r === g.vw) && g.cells.every(c => c.t >= g.tray.t - 6 && c.b <= g.vh + 0.5), `${id}: the tray to the foot of the screen, every key on it`);
+    ok(g.tag.t >= g.board.b + 1 && g.tag.b <= g.tray.t - 2 && /^THE (GARDEN|SHRINE) · \d OF 6 LEFT$/.test(g.tagText) && g.tagText.includes(n ? 'SHRINE' : 'GARDEN'), `${id}: the tag "${g.tagText}" between the board (${g.board.b.toFixed(0)}) + the gold line (${g.tray.t.toFixed(0)}): ${g.tag.t.toFixed(0)}–${g.tag.b.toFixed(0)}`);
+    ok(g.pq > 0 && g.plaque.t >= -0.5 && !hit(g.menu, g.plaque) && !hit(g.music, g.plaque), `${id}: the name plate whole, ‹ BACK + the music button clear of it (${[g.plaque, g.menu, g.music].map(r => `${r.l.toFixed(0)}–${r.r.toFixed(0)} × ${r.t.toFixed(0)}–${r.b.toFixed(0)}`).join(' · ')})`);
+    if (n) ok(!!g.gate && g.ink.day === 'd20261228' && g.ink.l >= g.scene.l && g.ink.inL <= g.ink.postL + 0.5 && g.ink.inR >= g.ink.postR - 0.5 && g.ink.r <= g.scene.r && g.ink.t > 0 && g.ink.b < g.tray.t && !hit({ l: g.ink.l, r: g.ink.inL, t: g.ink.t, b: g.ink.b }, g.menu) && !hit({ l: g.ink.inR, r: g.ink.r, t: g.ink.t, b: g.ink.b }, g.music), `${id}: the writing on the posts, inside the wood, over the tray (${g.ink.t.toFixed(0)}–${g.ink.b.toFixed(0)}), clear of the corners`);
+    else ok(!g.gate, `${id}: no gate, no writing`);
+    ok(!g.night.length && g.sway <= 0 && !t.errs.length && !t.bad.length, `${id}: no picture of the night was fetched, no error (${[...g.night, ...t.errs, ...t.bad].slice(0, 3).join(' · ') || 'none'})`);
+    await shot(t, `day-${word}`); await t.close();
+  };
+  const jobs = [[402, 874, 1], [390, 844, 1], [430, 932, 1], [402, 812, 1], [375, 667, 0], [375, 548, 0], [1440, 900, 0]].flatMap(z => [0, 1].map(n => () => one(z, n)));
+  await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await jobs.shift()(); }));
+}
+
 // ============================================================================================================== LOOK
 if (!ONLY || ONLY === 'look') {
   const t = await open(390, 844, '&still-state=front-night', { safe: true });
@@ -110,14 +142,15 @@ if (!ONLY || ONLY === 'look') {
   const read = () => t.p.evaluate(() => ({
     pic: window.__password.state().pic,
     tileL: getComputedStyle(document.querySelector('.pw-grid.is-cur .pw-row:nth-child(2) .pw-tile:nth-child(5)')).left,
-    glass: ['.pw-grid.is-cur .pw-tile.is-hit .pw-face', '.pw-grid.is-cur .pw-tile.is-near .pw-face', '.pw-grid.is-cur .pw-tile.is-miss .pw-face', '.pw-key[data-st="hit"] .pw-key-glass'].map(s => getComputedStyle(document.querySelector(s)).backgroundImage + getComputedStyle(document.querySelector(s)).backgroundColor).join('|'),
+    // (by day the glass is the approved screens' own; what must never differ is a MARK: which tile + which key, in which colour)
+    glass: ['hit', 'near'].map(m => ['.pw-grid.is-cur .pw-tile.is-' + m + ' .pw-face', '.pw-key[data-st="' + m + '"] .pw-key-glass'].map(s => { const c = getComputedStyle(document.querySelector(s)), all = c.backgroundImage + c.backgroundColor, want = getComputedStyle(document.querySelector('.pw-screen')).getPropertyValue('--pw-' + m).trim().match(/[0-9a-f]{2}/gi).map(x => parseInt(x, 16)).join(', '); return want + (all.includes('rgb(' + want) ? ' on ' : ' MISSING ') + document.querySelectorAll(s).length; }).join(' · ')).join(' | '),
   }));
   const night = await read();
   await t.p.evaluate(() => { document.body.dataset.look = 'day'; });
   await until(t, "window.__password.state().pic === 'front-day'", 8000);
   await sleep(100);
   const day = await read();
-  ok(night.pic === 'front-night' && day.pic === 'front-day' && night.glass === day.glass && night.tileL !== day.tileL, `THE LOOK SWITCH: the painting (${night.pic} → ${day.pic}) + the tiles' places (its own slots: ${night.tileL} → ${day.tileL}) change — the glass + its marks are the SAME`);
+  ok(night.pic === 'front-night' && day.pic === 'front-day' && night.glass === day.glass && !/MISSING/.test(day.glass) && night.tileL !== day.tileL, `THE LOOK SWITCH: the painting (${night.pic} → ${day.pic}) + the tiles' places (its own slots: ${night.tileL} → ${day.tileL}) change — the marks are the SAME, in the same colours (${day.glass})`);
   await shot(t, 'look-day');
   await t.p.evaluate(() => { document.body.dataset.look = 'night'; for (let i = 0; i < 5; i++) window.__password.back(); window.__password.type('CRANE'); window.__password.enter(); });
   await until(t, "window.__password.run().door === 1 && window.__password.state().pic === 'back-night' && document.querySelector('.pw-screen').dataset.stage === 'back' && !window.__password.state().reveal", 12000);
@@ -165,12 +198,14 @@ if (!ONLY || ONLY === 'ends') {
 // (the preview's &still-state=), beside the still — side-by-side PNGs for the owner + the fresh-eyes reviewer (--stills <dir>: the stills;
 // the shots + the pairs go to <shots dir>/compare). Also: the share of pixels that differ from the still OUTSIDE the live pieces' places is
 // printed (the painting itself must match the still — a wrong picture, a wrong fit or a stray layer shows there).
+// (BY DAY, THE JAPANESE MORNING: the approved screens are 402 × 874 @3x — --day-stills <dir>: japan-target.zip's screen-1-garden.png + screen-2-shrine.png)
+const DAY_STILLS = arg('--day-stills');
 const STILLS_DIR = arg('--stills') || 'C:/Users/benja/Downloads/grok/password/redo2/approved';   // (BIGGER TILES, Dec 20: the redo2 stills are the spec)
 if (ONLY === 'stills' && OUT) {
   const { readFileSync, existsSync } = await import('node:fs');
   const dir = join(OUT, 'compare'); mkdirSync(dir, { recursive: true });
   for (const name of ['front-night', 'front-day', 'back-night', 'back-day']) {
-    const t = await open(430, 932, `&still-state=${name}`, { dpr: 3, safe: true });
+    const byDay = name.endsWith('-day'), t = await open(byDay ? 402 : 430, byDay ? 874 : 932, `&still-state=${name}`, { dpr: 3, safe: true });
     await until(t, `window.__password.state().pic === '${name}' && !window.__password.state().moment && !document.querySelector('.pw-pic.is-on ~ .pw-pic.is-ready:not(.is-on)')`, 15000);   // (LOOK PASS 2: at REST — the peephole has opened)
     await sleep(900);
     const mine = join(dir, `${name}-shot.png`);
@@ -178,7 +213,8 @@ if (ONLY === 'stills' && OUT) {
     const st = await t.p.evaluate(() => window.__password.state());
     ok(st.tag && /OF 6 LEFT/.test(st.tag), `${name}: the shot — the tag reads "${st.tag}"`);
     await t.close();
-    const still = join(STILLS_DIR, `still-${name}.png`);
+    if (byDay && !DAY_STILLS) continue;
+    const still = byDay ? join(DAY_STILLS, name === 'front-day' ? 'screen-1-garden.png' : 'screen-2-shrine.png') : join(STILLS_DIR, `still-${name}.png`);
     if (!existsSync(still)) { ok(false, `${name}: the still ${still} is there`); continue; }
     // the pair: the still (left) beside the shot (right), each at 645 × 1398, labelled
     const ctx = await b.createBrowserContext(), p = await ctx.newPage();
@@ -186,7 +222,7 @@ if (ONLY === 'stills' && OUT) {
     const uri = f => `data:image/png;base64,${readFileSync(f).toString('base64')}`;
     await p.setContent(`<body style="margin:0;background:#111;font:700 16px monospace;color:#ddd"><div style="display:flex;gap:20px">
       <figure style="margin:0"><figcaption style="height:30px;line-height:30px">THE APPROVED STILL — ${name}</figcaption><img src="${uri(still)}" style="width:645px;height:1398px;display:block"></figure>
-      <figure style="margin:0"><figcaption style="height:30px;line-height:30px">THE GAME (430 × 932 @3x) — ${name}</figcaption><img src="${uri(mine)}" style="width:645px;height:1398px;display:block"></figure></div></body>`);
+      <figure style="margin:0"><figcaption style="height:30px;line-height:30px">THE GAME (@3x) — ${name}</figcaption><img src="${uri(mine)}" style="width:645px;height:1398px;display:block"></figure></div></body>`);
     await p.evaluate(() => Promise.all([...document.images].map(i => i.decode())));
     await p.screenshot({ path: join(dir, `${name}-pair.png`), clip: { x: 0, y: 0, width: 1310, height: 1430 } });
     await ctx.close();
@@ -203,8 +239,15 @@ if (!ONLY || ONLY === 'perf') {
     { name: 'A — a solve, a back-room guess, a vault solve', q: '', words: ['TRAIN', 'SLOTH', 'CRANE', 'STORM', 'LIGHT'] },
     { name: 'B — a front-door lockout', q: '&d1=TRAIN,SLOTH,BLIMP,FUDGE,MOODY', words: ['PIZZA'] },
   ];
+  // BY DAY (THE JAPANESE MORNING — the owner's numbers: p95 16.7 ms, Layout 0, decodes 0): route C = a guess, word one (the wash, THE SHRINE), a guess
+  // there, word two (the wash) up to the end screen's start · route D = LOCKED OUT at word one (the dusk)
+  const dayRoutes = [
+    { name: 'C — by day: word one, a guess at the shrine, word two', q: '&look=day', words: ['TRAIN', 'SLOTH', 'CRANE', 'STORM', 'LIGHT'] },
+    { name: 'D — by day: locked out', q: '&look=day&d1=TRAIN,SLOTH,BLIMP,FUDGE,MOODY', words: ['PIZZA'] },
+  ];
+  for (const [set, limit, label] of [[routes, 20, 'BY NIGHT'], [dayRoutes, 17, 'BY DAY']].filter(x => !ROUTE || x[2].endsWith(ROUTE.toUpperCase()))) {
   const all = []; let layoutsAll = 0, decodesAll = 0;
-  for (const R of routes) {
+  for (const R of set) {
     const t = await open(390, 844, R.q, { dpr: 3, safe: true });
     if (process.env.PW_CSS) await t.p.addStyleTag({ content: process.env.PW_CSS });   // (a debug hook: hide a part to see what it costs)
     await until(t, '!window.__password.state().moment && !window.__password.busy()', 15000);
@@ -232,7 +275,7 @@ if (!ONLY || ONLY === 'perf') {
     const count = n => ev.filter(e => e.name === n && before(e)).length;
     const layouts = count('Layout'), decodes = ev.filter(e => before(e) && /^(Decode Image|ImageDecodeTask|Decode LazyPixelRef)$/.test(e.name) && !(e.name === 'Decode Image' && e.args && e.args.imageType === 'png')).length;
     if (process.env.PW_DEBUG) {
-      for (const e of ev.filter(e => e.name === 'Layout' && before(e)).slice(0, 6)) console.log('     layout', JSON.stringify(e.args).slice(0, 500));
+      for (const e of ev.filter(e => e.name === 'Layout' && before(e)).slice(0, 6)) console.log('     layout', mark ? `${((mark.ts - e.ts) / 1000).toFixed(1)} ms before the end` : '', JSON.stringify(e.args).slice(0, 300));
       const inv = {}; for (const e of ev.filter(e => e.name === 'LayoutInvalidationTracking' && before(e))) { const k = JSON.stringify(e.args.data && [e.args.data.reason, e.args.data.nodeName]).slice(0, 120); inv[k] = (inv[k] || 0) + 1; }
       console.log(Object.entries(inv).slice(0, 16).map(([k, n]) => `     inval ${n} × ${k}`).join('\n'));
       for (const e of ev.filter(e => before(e) && /PaintImage|Decode Image|DrawLazyPixelRef/.test(e.name) && /url|webp/.test(JSON.stringify(e.args))).slice(0, 12)) console.log('     img', e.name, JSON.stringify(e.args).slice(0, 260));
@@ -246,10 +289,11 @@ if (!ONLY || ONLY === 'perf') {
     await t.close();
   }
   const sorted = all.slice().sort((x, y) => x - y), p95 = sorted[Math.floor(sorted.length * 0.95)], slow = all.filter(v => v > 25).length;
-  console.log(`     perf ALL: ${all.length} frames · p95 ${p95.toFixed(1)} ms · over 25 ms: ${slow} · Layout ${layoutsAll} · image decodes ${decodesAll}`);
-  ok(p95 <= 20 && slow <= Math.max(2, all.length * 0.01), `60 fps through a solve, a back-room guess, a vault solve + a lockout at 390 × 844 @3x, CPU slowed 4 x (p95 ${p95.toFixed(1)} ms; ${slow} of ${all.length} frames over 25 ms)`);
-  ok(layoutsAll === 0, `NO LAYOUT through the moments (${layoutsAll} Layout events — the pieces placed once, the reveal swaps the two boards, the tag scales)`);
-  ok(decodesAll === 0, `NO IMAGE DECODE through the moments (${decodesAll} — every piece decoded before it can show)`);
+  console.log(`     perf ${label}: ${all.length} frames · p95 ${p95.toFixed(1)} ms · over 25 ms: ${slow} · Layout ${layoutsAll} · image decodes ${decodesAll}`);
+  ok(p95 <= limit && slow <= Math.max(2, all.length * 0.01), `${label}: 60 fps through word one, a guess after it, word two + a lockout at 390 × 844 @3x, CPU slowed 4 x (p95 ${p95.toFixed(1)} ms; ${slow} of ${all.length} frames over 25 ms)`);
+  ok(layoutsAll === 0, `${label}: NO LAYOUT through the moments (${layoutsAll} Layout events — the pieces placed once, the reveal swaps the two boards, the tag scales)`);
+  ok(decodesAll === 0, `${label}: NO IMAGE DECODE through the moments (${decodesAll} — every piece decoded before it can show)`);
+  }
 }
 
 await b.close();

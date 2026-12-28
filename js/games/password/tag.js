@@ -68,7 +68,7 @@ export function createTag(names) {
       if (text[0]) { text = [names[door], text[1]]; label(); }
       paint();
     },
-    square() { cv.style.transform = day && door && back !== 1 ? `scale(${(1 / back).toFixed(4)}, 1)` : ''; },
+    square() { cv.style.transform = day ? `scale(${door ? (1 / back).toFixed(4) : 1}, 1)` : ''; },   // (by day always a transform: from none to one lays the page out)
     /** the door in play (or the last one played) + its line, from the run */
     set(run) {
       st = Array.from({ length: DOORS }, (_, i) => doorState(run, i));

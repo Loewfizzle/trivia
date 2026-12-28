@@ -479,7 +479,7 @@ export function createView() {
     kb.lock(true);
     const under = root.classList.contains('is-wash');   // (BY DAY word two: the end screen is put in place under the wash, whole)
     if (under) root.classList.add('is-cut');
-    root.classList.add('is-ended'); risen();
+    risen();
     const { el: result, title, crack } = pwEndResult(run);
     clear(els.endPanel); clear(els.endPlate);
     els.end.classList.toggle('is-crack', crack);
@@ -493,13 +493,14 @@ export function createView() {
     placeEnd();
     // the board + the keys leave, the end screen comes in (the result in the panel, the buttons on the plate)
     els.play.classList.add('is-out');
-    setDoors(run); placeTag();
+    setDoors(run); if (!isDay()) placeTag();
     if (crack && !finished) pwSfx('win');   // (LOOK PASS 2: the sting as the board leaves — the vault's light still up; by day the koto, as the end screen comes in)
     // (THE REVIEW, round 5: the end's dark backing cross-fades WITH the leaving board + keys — dark into dark — then its contents come in. Shown
     //  on the NEXT frame: its first layout is the end screen's own entrance, after play's last frame (PERF: Layout 0 through play) — a timer
     //  backs the frame up for a page whose frames don't run)
     await new Promise(res => { let t = 0; const go = () => { clearTimeout(t); res(); }; t = setTimeout(go, 60); requestAnimationFrame(go); });
     if (gone) return;
+    root.classList.add('is-ended'); if (isDay()) placeTag();   // (by day the slots go + the tag widens for the countdown: also after play's last frame)
     els.end.hidden = false;
     void els.end.offsetWidth;
     els.end.classList.add('is-on');
