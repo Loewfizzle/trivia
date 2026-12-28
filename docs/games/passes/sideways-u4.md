@@ -38,3 +38,17 @@ no two lines together (the closest 0.11 s apart), the music at a third under eve
 3. About 76 release pops and 30 chirps a minute in both drives: right, or fewer?
 4. NEW RECORD never speaks in the daily: a daily run has no old best on the phone. On the test page, or with no account best, it goes by metres, so it can speak before the corner record falls.
 5. The sound files have about 20 KB left under the 760 KB line: a new take means an old one out, or a new line.
+
+## The numbers (the build PC, 390 x 844 @3x, 4x CPU)
+| line | the line | now |
+|---|---|---|
+| speed | 60 fps | 59.9, night + day; 0 of 4,683 frames over 20 ms. A whole run with sound: 1 of 1,863 by night (33 ms, no script of ours in it), 0 of 1,864 by day |
+| code | 970 KB | 915 |
+| draw calls | 52 night · 45 day | 47 · 31 (the box car 49 · 33) |
+| own garbage | 4 KB/s | 3.4 by day, with sound |
+| NO LEAK | 1 MB | 0.60 to 0.79 |
+| sound files | 560 KB first set · 760 all but rain + thunder | 435.7 · 740.4 |
+
+Tests: units 4,945 (+ the new ones on one core) · match with rivals 138 / 138 · smoke 48 / 48 · e2e-sideways 34 / 34 · the daily all OK · the lab's sound 49, traffic, chase 36, NEON 56, streak 79, see line 24, speed 20, alloc 8 · v13 44 · weather 138 + 13 · the ears 75 / 75.
+The see line's section was red on main before this pass: rule set v15 had left one car on two pinned roads. The engine picks them now.
+Not tested: a real iPhone, a full weather / size matrix, season runs.
