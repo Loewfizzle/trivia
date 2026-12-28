@@ -237,7 +237,7 @@ test('THE DAY TUBE (the owner: "a tube, not grey racetrack walls") — and THE N
   assert.ok(br > bg && bg > bb && br - bb > 40 && br > 180, `the day wall is warm tile: ${br} ${bg} ${bb} (it was the grey 157 150 138)`);
   assert.ok(vr >= vg && vg >= vb && vr < 48 && vr - vb >= 6, `beyond the wall: a clean warm DARK — ${vr} ${vg} ${vb} (it was the grey 125 120 111, banded)`);
   assert.equal(TUBE.bands[1], 0, 'no bands by day'); assert.equal(TUBE.top[1], 1, 'the wall\'s top fades into it');
-  assert.ok(TUBE.s1[1][1] >= TUBE.s1[0][1] * 1.5 && TUBE.s2[1][1] >= TUBE.s2[0][1] * 1.5 && TUBE.gain[1] >= TUBE.gain[0] * 2, 'the day strips: wide + bright');
+  assert.ok(TUBE.s1[1][1] >= TUBE.s1[0][1] * 1.5 && TUBE.s2[1][1] >= TUBE.s2[0][1] * 1.5 && TUBE.gain[1] > TUBE.gain[0] && TUBE.gain[1] <= 1, 'the day strips: wide, brighter than the night\'s — and never brighter than the road\'s own edge (U3: they outshone it)');
   assert.ok(TUN.ringDay * 2 <= CALM.ring && TUN.rings >= Math.ceil(272 / TUN.ringDay) + 1, `a ring every ${TUN.ringDay} m by day — ${TUN.rings} instances hold the window's`);
   assert.ok(TUBE.solid[1] > 0.8);
 });

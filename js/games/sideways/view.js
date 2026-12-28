@@ -685,7 +685,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   const px1 = (r, g, b, a, srgb) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
   const grey1 = px1(122, 121, 113, 178, true), conc1 = px1(184, 184, 184, 255, true), flat1 = px1(128, 128, 255, 255, false), flat2 = px1(128, 128, 255, 255, false);
   const roadU = { uTint: hazeU, uSunC: { value: new THREE.Color() }, uSheen: { value: DAY_ROAD.sheen }, uNight: { value: 1 }, uGloss: { value: 1 }, uAsK: { value: 1 }, uCar: { value: new THREE.Vector2() }, uCarF: { value: new THREE.Vector2(0, -1) }, uBest: { value: new THREE.Vector2(-1, 0) },
-    uNA0: { value: NEON.a0 }, uNB0: { value: NEON.b0 }, uNA1: { value: NEON.a1 }, uNB1: { value: NEON.b1 }, uWave: waveU, uTail: { value: new THREE.Color(1, 0.08, 0.05).multiplyScalar(0.5) } };
+    uNA0: { value: NEON.a0 }, uNB0: { value: NEON.b0 }, uNA1: { value: NEON.a1 }, uNB1: { value: NEON.b1 }, uWave: waveU, uTail: { value: new THREE.Color(1, 0.08, 0.05).multiplyScalar(0.2) } };
   const surfM = new THREE.MeshLambertMaterial({ map: grey1, normalMap: flat1 });
   surfM.normalScale.set(0.7, 0.7);
   surfM.onBeforeCompile = sh => {

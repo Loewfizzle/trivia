@@ -13,7 +13,7 @@ export { DST };
 export const TUN = Object.freeze({ ledge: 3.4, reach: 12, rise: 0.74, ringH: 12.5, ringT: 0.5, winEvery: 420, winAt: 300, win: 46, portal: 12, rings: 14, ringDay: 24 });
 /** THE TUBE's numbers a look, [night, day] — the night's are Dec 16's (its headlights' colour: U1): body · vault · the strips' edges (ledge ·
  *  slope) · gain · wash · the wall's top melting into the vault (NO GREY VOID) · the vault's bands · the rings' body */
-export const TUBE = Object.freeze({ body: [0x1c2040, 0xcbb588], vault: [0x0b0d1c, 0x1c1611], s1: [[0.03, 0.065], [0.046, 0.1]], s2: [[0.011, 0.024], [0.023, 0.05]], gain: [0.7, 1.5], wash: [1, 0.85], top: [0, 1], bands: [0.3, 0], solid: [0, 0.94] });
+export const TUBE = Object.freeze({ body: [0x1c2040, 0xcbb588], vault: [0x0b0d1c, 0x1c1611], s1: [[0.03, 0.065], [0.046, 0.1]], s2: [[0.011, 0.024], [0.023, 0.05]], gain: [0.7, 0.8], wash: [1, 0.6], top: [0, 1], bands: [0.3, 0], solid: [0, 0.94] });
 /** THE RAIN: streaks a soft level (the lowest drops them first) · box (m) · length + width · fall (m/s) · light [night, day] */
 export const RAIN = Object.freeze({ n: [140, 260, 440], box: [52, 30, 70], len: 3.4, w: 0.13, fall: [-6, -34, 5], a: [0.4, 0.3] });
 /** THE SNOW: flakes a soft level · box · radius · fall + drift · streak (s of its own path drawn) · light · lane: the share kept over

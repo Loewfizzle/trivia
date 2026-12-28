@@ -22,8 +22,8 @@ export const COP_REV = 1;
 const BAR_HZ = 2, BAR = Object.freeze({ size: 4.6, k: 2.3, base: 0.32, fwd: 0.16, copFwd: -0.065 });   // (`copFwd`: the new cop's bar stands a touch behind his middle)
 const RED = new THREE.Color(1, 0.12, 0.12), BLUE = new THREE.Color(0.15, 0.35, 1);
 /** 7B — THE CHASER's light bar (BOTH looks): red · blue in turn, HARD (on / off, a short ease) `hz` times a second, bigger quads + a spill of
- *  each colour on the deck beside him (U2: `spillX` m out; U3: by day half as strong, `spillW` × as wide — it coloured the whole lower road); reduced motion = both steady. A ghost's chaser (THE MATCH): its bar only, faint */
-export const CHASER_BAR = Object.freeze({ hz: 2.6, size: 8, k: 5, day: 2.4, spill: 21, spillK: 0.8, spillX: 3.2, spillDay: 0.58, spillW: 0.667, ghost: 0.45, back: 9 });
+ *  each colour on the deck beside him (U2: `spillX` m out; U3: a third smaller and weaker — a red cloud over the whole lower road; by day half of U2's); reduced motion = both steady. A ghost's chaser (THE MATCH): its bar only, faint */
+export const CHASER_BAR = Object.freeze({ hz: 2.6, size: 8, k: 5, day: 2.4, spill: 14, spillK: 0.55, spillX: 3.2, spillDay: 0.72, ghost: 0.45, back: 9 });
 /** the bar's hard flash over half a beat (made ONCE: a closure made in the frame was 28 bytes of garbage a frame — the lab's `alloc` red) */
 const hard = w => (w < 0.08 ? w / 0.08 : w < 0.42 ? 1 : w < 0.5 ? (0.5 - w) / 0.08 : 0);
 /** 7B — the chase record the view writes a frame (CH — ONE Float64Array): [0] the chaser's alpha (0 none) · [1] x · [2] y (m, the engine's
@@ -51,8 +51,8 @@ export const CAR_BEAM = Object.freeze({ len: 4.6, k: 0.18, sig: 0.5, lamp: 0.42 
 /** THE WEATHER ZONES (Dec 17 — docs/sideways.md): THE STORM's TIRE SPRAY (a pale plume on the deck behind a car: length m · width in car
  *  widths · light [night, day] · your own car's a touch longer) · NEON FOG: the lamps BLOOM (a wider quad + more halo, the core unchanged)
  *  and are ON by day too (`day` of their night strength, no beams) */
-export const SPRAY = Object.freeze({ len: 13, w: 2.0, k: [0.85, 1.0], own: 1.1 });
-export const FOG_LAMP = Object.freeze({ bloom: 0.85, halo: 2.2, day: 0.8 });
+export const SPRAY = Object.freeze({ len: 13, w: 2.0, k: [0.85, 0.7], own: 1.1 });
+export const FOG_LAMP = Object.freeze({ bloom: 0.85, halo: 0.8, day: 0.8 });
 const SPRAYC = new THREE.Color(0.66, 0.76, 0.94);
 /** v13 — SMART TRAFFIC's SIGNALS (BOTH looks — carsee.js's row [8]): THE BLINKER (amber, the turning side's front + rear corners, `hz` soft blinks a
  *  second) · THE SEMI's CAUTION (its four corners blinking together + two amber beacons on the cab's roof, in turn) · its BRAKE LIGHTS (big red
@@ -309,7 +309,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
           if (sg === 3 && BRK[id] !== C.tbt[id] + 1) { BRK[id] = C.tbt[id] + 1; if (rel > -6 && rel < 90 && api.onBrake) api.onBrake(); }
           if (sg !== 0 && fd > 0.05 && nl + 8 <= LAMP_MAX) {
             // v13 — THE SIGNAL (both looks): sd +1 = the car's LEFT here (cars.js's own axes) — the blinker's side is the row's −sg
-            const lp = LP[kind], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, ks = fd * sdk, z0 = lp.zf * 0.94, z1 = lp.zr * 0.96, sz = SIG.size * fs;
+            const lp = LP[kind], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, ks = fd * sdk, z0 = lp.zf * 0.94, z1 = lp.zr * 0.96, sz = SIG.size;
             const kk = Math.min(LAMP.flare, (SIG.base + SIG.k * kb) * ks);
             for (let sd = -1; sd <= 1; sd += 2) {
               if (sg < 2 && sd !== -sg) continue;
@@ -320,11 +320,11 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
             }
             if (sg >= 2) {
               // the cab's two beacons (in turn — red / blue's beat) · braking: the big red flares at the tail + the pool behind it
-              const bx = rx * lp.w * 0.3, bz = rz * lp.w * 0.3, bf = lp.zf * 0.82, bs = SIG.beacon * fs;
+              const bx = rx * lp.w * 0.3, bz = rz * lp.w * 0.3, bf = lp.zf * 0.82, bs = SIG.beacon;
               lamp(nl++, x - bx + fx * bf, lp.top, -y - bz + fz * bf, th, bs, bs, AMBER, Math.min(LAMP.flare, (SIG.base + SIG.k * kR) * ks));
               lamp(nl++, x + bx + fx * bf, lp.top, -y + bz + fz * bf, th, bs, bs, AMBER, Math.min(LAMP.flare, (SIG.base + SIG.k * kB) * ks));
               if (sg === 3) {
-                for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + rx * sd * lp.hx + fx * z1, lp.hy, -y + rz * sd * lp.hx + fz * z1, th, SIG.brake * fs, SIG.brake * fs, BRAKE, Math.min(LAMP.flare, SIG.brakeK * ks));
+                for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + rx * sd * lp.hx + fx * z1, lp.hy, -y + rz * sd * lp.hx + fz * z1, th, SIG.brake, SIG.brake, BRAKE, Math.min(LAMP.flare, SIG.brakeK * ks));
                 if (night) lamp(nl++, x + fx * (z1 - 1), 0.06, -y + fz * (z1 - 1), th, lp.w * 2.2, 7, BRAKE, LAMP.pool + Math.min(LAMP.top, 0.7 * ks));
               }
             }
@@ -334,7 +334,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
       // 7B — THE CHASER: the cop car on your line behind you, lit (both looks) · the ghosts' chasers: their bars only, faint
       if (CH && !primeOn) {
         const u = (D[X.t] * CHASER_BAR.hz) % 2;
-        const kR = reduced ? 0.6 : hard(u < 1 ? u : u - 1) * (u < 1 ? 1 : 0), kB = reduced ? 0.6 : hard(u >= 1 ? u - 1 : u) * (u >= 1 ? 1 : 0), dayK = night ? 1 : CHASER_BAR.day, spK = CHASER_BAR.spillK * (night ? 1 : CHASER_BAR.spillDay), spW = CHASER_BAR.spill * (night ? 1 : CHASER_BAR.spillW);
+        const kR = reduced ? 0.6 : hard(u < 1 ? u : u - 1) * (u < 1 ? 1 : 0), kB = reduced ? 0.6 : hard(u >= 1 ? u - 1 : u) * (u >= 1 ? 1 : 0), dayK = night ? 1 : CHASER_BAR.day, spK = CHASER_BAR.spillK * (night ? 1 : CHASER_BAR.spillDay), spW = CHASER_BAR.spill;
         const a = CH[0];
         if (a > 0.01 && counts[3] < PER_KIND) {
           const h = CH[3], x = CH[1], y = CH[2], th = Math.PI - h, n = counts[3]++, mesh = meshes[3];
