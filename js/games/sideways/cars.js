@@ -36,9 +36,12 @@ export { CH_N };
 const PAD_W = 0.1, PAD_L = 0.15;
 /** the lamps a car (PER_KIND — how many of a kind at once — + WHICH cars, where, how solid: carsee.js, THE INVISIBLE CAR HOTFIX) */
 const LAMPS_PER = 16, LAMP_MAX = PER_KIND * 5 * LAMPS_PER + 1;   // (THE WEATHER ZONES: + a car's tire spray in THE STORM · + your own car's)
-const PASTELS = [0xf4a7b9, 0x9fd3f2, 0xb7e4c7, 0xfde2a4, 0xcdb9f2, 0xf8c49e, 0xe9eaf0, 0xa8e0dc];
-/** NIGHT: the body's paint a touch deeper, and SELF-LIT (`EMIT` of its own colour — the deck's neon is everywhere: an unlit car vanished into it) */
-const NIGHT_K = 0.92, EMIT = 0.42;
+/** U3 — THE PAINTS (a fill car's own from its id): nothing pink, yellow or orange (you, the gem, the blinkers), nothing grey (it sinks into the road) · the
+ *  semi: its cab, its trailer · by night × 0.75, the trailer × 0.6 (only lamps + signals may be near white); the cop keeps his own colours */
+export const PAINTS = Object.freeze([0xdce6f2, 0x6fb7e8, 0x5cc9a0, 0xb9a3f0]);
+export const SEMI = Object.freeze({ cab: 0xc93a4b, trailer: 0xdce6f2, slate: 0x5a6b8c });
+export const NIGHT_K = Object.freeze([0.75, 0.6]);
+const dim = k => Math.pow(k, 2.2);   // (a share of the screen's own colour, in the light's numbers)
 const HEAD = new THREE.Color(1, 0.92, 0.72), TAIL = new THREE.Color(1, 0.1, 0.06), CREAM = { r: 1, g: 0.965, b: 0.878 }, COLD = { r: 0.867, g: 0.922, b: 1 };   // (U3 — the beams: cream · the cop's #DDEBFF, the screen's own)
 /** the quads' sizes (m): a head / a tail lamp's flare (its core is a seventh of it — the rest is halo) */
 export const FLARE = Object.freeze({ head: 1.5, tail: 2.75 });
@@ -57,25 +60,63 @@ const SPRAYC = new THREE.Color(0.66, 0.76, 0.94);
 export const SIG = Object.freeze({ hz: 1.6, size: 5.4, base: 0.12, k: 1.6, day: 2.6, beacon: 4.6, brake: 6, brakeK: 1.4 });
 const AMBER = new THREE.Color(1, 0.58, 0.06), BRAKE = new THREE.Color(1, 0.06, 0.04);
 
-/** a geometry fitted to a kind's box: centred, on the ground, its nose +Z (JAYWALK's models' own), `w` × `l` metres */
+/** THE OUTLINE's width in the picture (pt × 0.002375 — 1.25 pt) + how much smaller the body is for it, a side (m): body + outline = the size it always had */
+const EDGE = 0.00297, EDGE_M = 0.09;
+/** U3 — a vertex's kind (`aT`): 0 its own colour (or the car's paint: `paint`) · 1 THE OUTLINE (the hull, inside out) · 2 a tail light · 3 the semi's body (its
+ *  roof lines, stripe, windscreen + tail lights are drawn by place, in the shader) */
+const GLASS = new THREE.Color(0x241d33), INK = new THREE.Color(0x1c1428), TRIM = new THREE.Color(0x3b3150), LENS = new THREE.Color(0xfff1dc), REDL = new THREE.Color(0xff2a2a), CAB = new THREE.Color(SEMI.cab);
+/**
+ * JAYWALK's model (its file never touched) → SIDEWAYS's: fitted to the kind's box (centred, on the ground, its nose +Z) less the outline, its colours sorted
+ * by what each corner IS — glass + lights found by their colour BEFORE the paint flag (sports.glb's tail lights carry it) — + its outline's hull in the same
+ * mesh. `userData.head` / `.tail` = where its own lamps are [x, y, z] (m; null = none of its own)
+ */
 function fit(g, k) {
+  if (k === 4 && g.index) { g = g.toNonIndexed(); g.computeVertexNormals(); }   // (the semi's file rounds its corners' light: his faces are flat)
   g.computeBoundingBox();
-  const b = g.boundingBox, w = (KINDS[k][1] / 100 + PAD_W) * 2, l = (KINDS[k][0] / 100 + PAD_L) * 2;
+  const b = g.boundingBox, w = (KINDS[k][1] / 100 + PAD_W - EDGE_M) * 2, l = (KINDS[k][0] / 100 + PAD_L - EDGE_M) * 2;
   const sx = w / (b.max.x - b.min.x), sz = l / (b.max.z - b.min.z), sy = (sx + sz) / 2;
   g.translate(-(b.max.x + b.min.x) / 2, -b.min.y, -(b.max.z + b.min.z) / 2);
   g.scale(sx, sy, sz);
-  g.computeBoundingBox(); g.computeBoundingSphere();
-  if (!g.attributes.paint) g.setAttribute('paint', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
-  return g;
+  const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, F = g.attributes.paint ? g.attributes.paint.array : new Float32Array(P.length / 3), n = P.length / 3, ix = g.index ? g.index.array : Array.from({ length: n }, (_, i) => i);
+  const top = (b.max.y - b.min.y) * sy * 0.5, p = Array.from(P), m = Array.from(N), c = [], f = [], t = [], at = [[0, 0, 0, 0], [0, 0, 0, 0]];
+  const put = (col, paint, tag) => { c.push(col.r, col.g, col.b); f.push(paint); t.push(tag); };
+  for (let v = 0; v < n; v++) {
+    const r = C[v * 3], gr = C[v * 3 + 1], bl = C[v * 3 + 2], lamp = q => { const s = at[q]; s[0] += Math.abs(P[v * 3]); s[1] += P[v * 3 + 1]; s[2] += P[v * 3 + 2]; s[3]++; };
+    if (k === 4 && r > 0.6 && gr > 0.6) put(INK, 1, 3);                                   // the trailer
+    else if (k === 4 && r > 0.6) put(CAB, 0, 3);                                          // the cab
+    else if (bl > 0.99 && gr > r) put(GLASS, 0, 0);
+    else if (r > 0.99 && gr > 0.5 && bl < 0.1) { put(LENS, 0, 0); lamp(0); }
+    else if (r > 0.6 && gr < 0.14 && bl < 0.055) { put(REDL, 0, 2); lamp(1); }
+    else if (F[v] > 0.5 || (k === 2 && r > 0.55) || (k === 0 && r > 0.09 && P[v * 3 + 1] > top)) put(INK, 1, 0);   // the paint (+ the van's cab, white in the file · the SUV's roof: black on white was the cop's)
+    else put(r < 0.09 ? INK : TRIM, 0, 0);
+  }
+  // the hull: every place once, pushed out along the middle of its faces' ways
+  const seen = new Map(), hull = ix.length, I = Array.from(ix), to = new Array(n);
+  for (let v = 0; v < n; v++) {
+    const key = `${Math.round(P[v * 3] * 500)},${Math.round(P[v * 3 + 1] * 500)},${Math.round(P[v * 3 + 2] * 500)}`;
+    let h = seen.get(key);
+    if (h === undefined) { h = p.length / 3; seen.set(key, h); p.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); m.push(0, 0, 0); put(INK, 1, 1); }
+    for (let q = 0; q < 3; q++) m[h * 3 + q] += N[v * 3 + q];
+    to[v] = h;
+  }
+  for (let h = n; h < p.length / 3; h++) { const d = Math.hypot(m[h * 3], m[h * 3 + 1], m[h * 3 + 2]) || 1; for (let q = 0; q < 3; q++) m[h * 3 + q] /= d; }
+  for (let i = 0; i < hull; i += 3) I.push(to[ix[i]], to[ix[i + 2]], to[ix[i + 1]]);
+  const o = new THREE.BufferGeometry(), F3 = (a, s) => new THREE.Float32BufferAttribute(a, s);
+  o.setAttribute('position', F3(p, 3)); o.setAttribute('normal', F3(m, 3)); o.setAttribute('color', F3(c, 3)); o.setAttribute('paint', F3(f, 1)); o.setAttribute('aT', F3(t, 1)); o.setIndex(new THREE.Uint16BufferAttribute(I, 1));
+  o.computeBoundingBox(); o.boundingBox.min.x -= EDGE_M; o.boundingBox.max.x += EDGE_M; o.boundingBox.min.z -= EDGE_M; o.boundingBox.max.z += EDGE_M; o.computeBoundingSphere();
+  [o.userData.head, o.userData.tail] = at.map(s => (s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null));
+  return o;
 }
 /** the five kinds' geometries (JAYWALK's car kit) — a file that will not load is a box (the rules never wait on art) */
 export async function loadTraffic() {
   const load = u => fetch(u).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => (b ? parseGlb(b) : null)).catch(() => null), kit = n => load(new URL(`${n}.glb?v=${TRAFFIC_REV}`, DIR));
   let cop = true, real = 0;
   const out = await Promise.all(TRAFFIC_FILES.map((n, k) => (k === K_COP ? load(`${COP_URL}?v=${COP_REV}`).then(g => { cop = !!g; return g || kit(n); }) : kit(n))));
-  const geos = out.map((g, k) => { if (g) { real++; return k === K_COP && cop ? g : fit(g, k); } return fit(boxGeo(), k); });
+  const geos = out.map((g, k) => { if (g) { real++; return k === K_COP && cop ? edged(g) : fit(g, k); } return fit(boxGeo(), k); });
   return { geos, real: real === TRAFFIC_FILES.length, cop };
 }
+/** the new cop's file: its `paint` flag means THE OUTLINE — here every kind says so with `aT` */
+function edged(g) { g.setAttribute('aT', g.attributes.paint); g.setAttribute('paint', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1)); return g; }
 function boxGeo() {
   const g = new THREE.BoxGeometry(1, 0.7, 2).toNonIndexed(), n = g.attributes.position.count, col = new Float32Array(n * 3), paint = new Float32Array(n).fill(1);
   col.fill(0.6); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('paint', new THREE.BufferAttribute(paint, 1));
@@ -91,45 +132,45 @@ const FADE_GLSL = 'float swHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 
 export const HUD_GLSL = 'uniform vec4 uHudR; uniform vec2 uHudF; float swHud() { vec2 d = max(uHudR.xy - gl_FragCoord.xy, gl_FragCoord.xy - uHudR.zw); return mix(uHudF.y, 1.0, smoothstep(-uHudF.x, 0.0, max(d.x, d.y))); }';
 /** the score's box uniforms (the view owns them; none = far off the picture) */
 export const hudUniforms = T => ({ uHudR: { value: new T.Vector4(-1e5, -1e5, -1e5, -1e5) }, uHudF: { value: new T.Vector2(1, 1) } });
-/** the kinds' material: three's Lambert (the scene's hemi + sun, the day's shadows) — the vertex colour where the model is not PAINT, the
- *  car's own paint where it is (an instance colour), and THE FADE (an instance number) as a screen-door dither */
-function carMaterial(emit, hud) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-  // (THE FAIRNESS RULE: a car's own pixels are marked — the view's stencil, its second value: the fog's mist is never drawn over a car)
-  m.stencilWrite = true; m.stencilRef = 2; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp;
-  m.onBeforeCompile = sh => {
-    sh.uniforms.uEmit = emit; sh.uniforms.uHudR = hud.uHudR; sh.uniforms.uHudF = hud.uHudF;
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float paint; attribute float aF; varying float vF;')
-      .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb = mix(color.rgb, instanceColor.rgb, paint);\n#endif\nvF = aF;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vF; uniform float uEmit;\n${FADE_GLSL}\n${HUD_GLSL}`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * uEmit;')
-      .replace('void main() {', 'void main() {\n  float swF = vF * swHud();\n  if (swF < 0.995 && swHash(floor(gl_FragCoord.xy)) > swF) discard;');
-  };
-  m.customProgramCacheKey = () => 'sw-traffic-3';
-  return m;
-}
-/** U2 — THE COP's material: two flat steps of light (one fixed sun, upper left), no gradient; by night his whites sink (a roof already white drowned the lights) · THE EDGE (`paint` 1: the hull, inside out)
- *  grown EDGE_PT wide at any distance · the kinds' own fade, score box + stencil */
 const COP_LIT = Object.freeze({ day: 1, night: 0.8, edge: 0.5 });
-function copMaterial(emit, hud) {
+/** U3 — ONE material for every kind (the cop's of U2, grown): your own car's drawing — two flat steps of light (one fixed sun, upper left), no gradient, an
+ *  outline grown to 1.25 pt at any distance (the cop's 1.5) — dark by day, by night a pale tint of the car's own paint. `aF` = THE FADE (0 … 1) as a screen-door
+ *  dither, + 2 = the semi is braking: his whole rear glows red. THE FAIRNESS RULE: a car's own pixels are marked (the stencil's second value) */
+const DIM_P = dim(NIGHT_K[0]), DIM_T = dim(NIGHT_K[1]);
+function carMaterial(emit, hud, cop) {
   const m = new THREE.MeshBasicMaterial({ vertexColors: true });
   m.stencilWrite = true; m.stencilRef = 2; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uEmit = emit; sh.uniforms.uHudR = hud.uHudR; sh.uniforms.uHudF = hud.uHudF;
+    sh.uniforms.uEmit = emit; sh.uniforms.uHudR = hud.uHudR; sh.uniforms.uHudF = hud.uHudF; sh.uniforms.uCop = { value: cop ? 1 : 0 };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float paint; attribute float aF; varying float vF; varying float vE; varying vec3 vCn;')
-      .replace('#include <color_vertex>', 'vColor = color; vF = aF; vE = paint; vCn = mat3(modelMatrix) * mat3(instanceMatrix) * normal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (paint > 0.5) { vec4 q = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); transformed += normal * min(0.3, 0.00356 * q.w / projectionMatrix[1][1]); }')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nif (paint > 0.5) { vec4 b = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - 0.3, 1.0); gl_Position.z = b.z / b.w * gl_Position.w; }');
+      .replace('#include <common>', '#include <common>\nattribute float paint; attribute float aT; attribute float aF; uniform float uCop; varying float vF; varying float vE; varying float vPa; varying vec3 vCn; varying vec3 vP;')
+      .replace('#include <color_vertex>', 'vColor = mix(color, instanceColor, paint); vF = aF; vE = aT; vPa = paint; vP = position; vCn = mat3(modelMatrix) * mat3(instanceMatrix) * normal;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nbool hull = abs(aT - 1.0) < 0.5; if (hull) { vec4 q = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); transformed += normal * min(0.3, mix(${EDGE.toFixed(5)}, 0.00356, uCop) * q.w / projectionMatrix[1][1]); }`)
+      .replace('#include <project_vertex>', '#include <project_vertex>\nif (hull) { vec4 b = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - 0.3, 1.0); gl_Position.z = b.z / b.w * gl_Position.w; }');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vF; varying float vE; varying vec3 vCn; uniform float uEmit;\n${FADE_GLSL}\n${HUD_GLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying float vF; varying float vE; varying float vPa; varying vec3 vCn; varying vec3 vP; uniform float uEmit; uniform float uCop;\n${FADE_GLSL}\n${HUD_GLSL}`)
       .replace('#include <color_fragment>', `float nt = step(0.01, uEmit), lit = step(0.45, dot(normalize(vCn), vec3(-0.45, 0.8, 0.4)));
-  diffuseColor.rgb = vColor * (vE > 0.5 ? mix(1.0, ${COP_LIT.edge.toFixed(2)}, nt) : mix(${COP_LIT.day.toFixed(2)}, ${COP_LIT.night.toFixed(2)} / (1.0 + 0.8 * vColor.g), nt)) * (vE > 0.5 || lit > 0.5 ? vec3(1.0) : vec3(0.47, 0.4, 0.56));`)
-      .replace('void main() {', 'void main() {\n  float swF = vF * swHud();\n  if (swF < 0.995 && swHash(floor(gl_FragCoord.xy)) > swF) discard;');
+  vec3 c = vColor, sh = lit > 0.5 ? vec3(1.0) : vec3(0.47, 0.4, 0.56);
+  if (uCop > 0.5) c *= vE > 0.5 ? vec3(mix(1.0, ${COP_LIT.edge.toFixed(2)}, nt)) : mix(${COP_LIT.day.toFixed(2)}, ${COP_LIT.night.toFixed(2)} / (1.0 + 0.8 * c.g), nt) * sh;
+  else if (abs(vE - 1.0) < 0.5) c = mix(vec3(0.0103, 0.0048, 0.0176), mix(c / ${dim(NIGHT_K[0]).toFixed(3)}, vec3(1.0), 0.45) * ${dim(0.6).toFixed(3)}, nt);
+  else if (abs(vE - 2.0) > 0.5) {
+    float red = 0.0;
+    if (vE > 2.5) {
+      // THE SEMI, by place (m): the trailer's roof — two dark lines across, one slate stripe along · the cab's windscreen + its roof's edge · the rear — two tail
+      // lights, or (braking) all of it
+      bool top = vCn.y > 0.7; float x = abs(vP.x);
+      if (vPa > 0.5) {
+        if (top && x < 0.24) c = vec3(${new THREE.Color(SEMI.slate).toArray().map(v => v.toFixed(4)).join(', ')}) * mix(1.0, ${dim(NIGHT_K[1]).toFixed(3)}, nt);
+        if (top && min(abs(vP.z + 0.6), abs(vP.z + 4.2)) < 0.13) c = vec3(0.018, 0.012, 0.033);
+        if (vP.z < -7.2 && !top) red = vF > 1.5 ? 1.0 : step(0.62, x) * step(x, 1.02) * step(0.9, vP.y) * step(vP.y, 1.55);
+      } else if (vP.z > 6.3) c = vec3(${GLASS.toArray().map(v => v.toFixed(4)).join(', ')});
+    }
+    c = red > 0.5 ? vec3(1.0, 0.0232, 0.0232) : c * sh * (vPa > 0.5 ? 1.0 : mix(1.0, ${dim(NIGHT_K[0]).toFixed(3)}, nt));
+  }
+  diffuseColor.rgb = c;`)
+      .replace('void main() {', 'void main() {\n  float swF = (vF > 1.5 ? vF - 2.0 : vF) * swHud();\n  if (swF < 0.995 && swHash(floor(gl_FragCoord.xy)) > swF) discard;');
   };
-  m.customProgramCacheKey = () => 'sw-cop-1';
+  m.customProgramCacheKey = () => 'sw-cel-1';
   return m;
 }
 const LAMP_V = /* glsl */`
@@ -166,7 +207,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
   for (let k = 0; k < 5; k++) {
     const g = geos[k].clone(), aF = new THREE.InstancedBufferAttribute(new Float32Array(PER_KIND), 1);
     aF.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aF', aF);
-    const m = new THREE.InstancedMesh(g, k === K_COP && kit.cop ? copMaterial(emitU, hud) : carMaterial(emitU, hud), PER_KIND);
+    const m = new THREE.InstancedMesh(g, carMaterial(emitU, hud, k === K_COP && kit.cop), PER_KIND);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.setColorAt(0, new THREE.Color(1, 1, 1)); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     // (no shadow: the brief's "only if they're free" — they were not: a depth program compiled mid-run + a shadow-pass draw a kind)
@@ -186,7 +227,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
   scene.add(lamps);
   const rLM = ranged(lamps.instanceMatrix, 1), rLA = ranged(aL, 1);
   // the lamps' places a kind (the fitted box: x half spread, y height, z the nose / the tail)
-  const LP = geos.map(g => { const b = g.boundingBox; return { hx: (b.max.x - b.min.x) * 0.32, hy: Math.min(1.1, (b.max.y - b.min.y) * 0.42), zf: b.max.z, zr: b.min.z, w: b.max.x - b.min.x, top: b.max.y + 0.06 }; });
+  const LP = geos.map(g => { const b = g.boundingBox, { head: H, tail: T } = g.userData, o = { hx: (b.max.x - b.min.x) * 0.32, hy: Math.min(1.1, (b.max.y - b.min.y) * 0.42), zf: b.max.z, zr: b.min.z, tx: 0, ty: 0, tz: 0, w: b.max.x - b.min.x, top: b.max.y + 0.06 }; o.tx = T ? T[0] : o.hx; o.ty = T ? T[1] : o.hy; o.tz = T ? T[2] - 0.08 : o.zr; if (H) { o.hx = H[0]; o.hy = H[1]; } return o; });   // (U3: a model's own lamps, where it has them)
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), SL = new THREE.Vector3(), COL = new THREE.Color();
   /** P6 — THE FAIR TEST's eyes (sideways-lab.mjs --only=fair): every car drawn the last frame — its id, x, y (m), fade, metres ahead of you */
   const DRW = new Float64Array(PER_KIND * 5 * 5), PK = new Float64Array(ROWS_MAX * ROW), HIT = new Float64Array(3);
@@ -221,7 +262,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
       // (WX — the view's: [0] the rain where the cars drive · [1] the fog · [2 … 5] your own car's place + forward · [6] its spray)
       const wet = WX ? WX[0] : 0, fog = WX ? WX[1] : 0, fs = 1 + FOG_LAMP.bloom * fog, lk = night ? 1 : fog * FOG_LAMP.day, lit = lk > 0.04, sk = SPRAY.k[night ? 0 : 1] * wet;
       fsU.value = fs; lampT.value = reduced ? 0 : D[X.t];
-      emitU.value = night ? EMIT : 0; haloU.value = (night ? 1 : 0.34 + 0.66 * fog) * (soft <= 0 ? 0 : soft === 1 ? 0.6 : 1) * (1 + FOG_LAMP.halo * fog);   // (THE SOFT LIGHTS: night = a big soft bloom · day = subtle — the lowest soft level drops the halos first)
+      emitU.value = night ? 1 : 0; haloU.value = (night ? 1 : 0.34 + 0.66 * fog) * (soft <= 0 ? 0 : soft === 1 ? 0.6 : 1) * (1 + FOG_LAMP.halo * fog);   // (THE SOFT LIGHTS: night = a big soft bloom · day = subtle — the lowest soft level drops the halos first)
       for (let k = 0; k < 5; k++) counts[k] = 0;
       let nl = 0, near = 0, kinds = 0;
       drwN = 0;
@@ -238,11 +279,10 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
           if (rel > -12 && rel < 40) { near++; kinds |= 1 << kind; }
           const n = counts[kind]++, mesh = meshes[kind];
           P.set(x, 0, -y); E.set(0, th, 0); Q.setFromEuler(E); M4.compose(P, Q, S1); mesh.setMatrixAt(n, M4);
-          aFs[kind].array[n] = fd;
+          aFs[kind].array[n] = PK[o + 8] === 3 ? 2 + fd : fd;
           if (drwN < PER_KIND * 5) { const q = drwN++ * 5; DRW[q] = id; DRW[q + 1] = x; DRW[q + 2] = y; DRW[q + 3] = fd; DRW[q + 4] = rel; }
-          const hex = kind >= 3 ? 0xffffff : PASTELS[(id * 7 + kind * 3) % PASTELS.length];
-          COL.setHex(hex);
-          if (night) COL.multiplyScalar(NIGHT_K);
+          COL.setHex(kind === K_COP ? 0xffffff : kind === 4 ? SEMI.trailer : PAINTS[(id * 7 + kind * 3) & 3]);
+          if (night && kind !== K_COP) COL.multiplyScalar(kind === 4 ? DIM_T : DIM_P);
           mesh.setColorAt(n, COL);
           // (THE STORM: its tires' spray — a plume on the deck behind it; never past THE PORTAL)
           if (sk > 0.01 && nl < LAMP_MAX && fd > 0.05 && (!outside || outside(x, -y))) {
@@ -252,8 +292,8 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
           if (lit && nl + LAMPS_PER <= LAMP_MAX && fd > 0.05) {
             const lp = LP[kind], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, k1 = fd * lk;
             for (let sd = -1; sd <= 1; sd += 2) {
-              lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, FLARE.head * fs, FLARE.head * fs, HEAD, 1.35 * k1);
-              lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zr, lp.hy, -y + rz * sd * lp.hx + fz * lp.zr, th, FLARE.tail * fs, FLARE.tail * fs, TAIL, 1.3 * k1);
+              lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, FLARE.head * fs, FLARE.head * fs, HEAD, 0.95 * k1);
+              lamp(nl++, x * 1 + rx * sd * lp.tx + fx * lp.tz, lp.ty, -y + rz * sd * lp.tx + fz * lp.tz, th, FLARE.tail * fs, FLARE.tail * fs, TAIL, 1.3 * k1);
             }
             if (night) beams(nl++, x, -y, th, lp, kind === 3 ? COLD : CREAM, CAR_BEAM.k * k1 * (PK[o + 8] !== 0 ? CAR_BEAM.sig : 1));
             if (kind === 3 && night) {
@@ -275,7 +315,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
               if (sg < 2 && sd !== -sg) continue;
               const ax = rx * sd * lp.hx * 1.2, az = rz * sd * lp.hx * 1.2;
               lamp(nl++, x + ax + fx * z0, lp.hy, -y + az + fz * z0, th, sz, sz, AMBER, kk);
-              lamp(nl++, x + ax + fx * z1, lp.hy, -y + az + fz * z1, th, sz, sz, AMBER, kk);
+              if (sg !== 3) lamp(nl++, x + ax + fx * z1, lp.hy, -y + az + fz * z1, th, sz, sz, AMBER, kk);   // (U3: braking, his rear is red alone)
               if (sg < 2) lamp(nl++, x + ax * 1.08, lp.hy, -y + az * 1.08, th, sz * 0.8, sz * 0.8, AMBER, kk);   // (+ the side repeater: three amber beats along the turning side)
             }
             if (sg >= 2) {
@@ -300,10 +340,10 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
           const h = CH[3], x = CH[1], y = CH[2], th = Math.PI - h, n = counts[3]++, mesh = meshes[3];
           // (v12 — THE WRECK: he leaves the deck, rolls + pitches off behind you — the view's pose; 0 · 0 · 0 while he drives)
           P.set(x, CH[CH_LIFT], -y); E.set(CH[CH_PITCH], th, CH[CH_ROLL]); Q.setFromEuler(E); M4.compose(P, Q, S1); mesh.setMatrixAt(n, M4);
-          aFs[3].array[n] = a; COL.setHex(0xffffff); if (night) COL.multiplyScalar(NIGHT_K); mesh.setColorAt(n, COL);
+          aFs[3].array[n] = a; mesh.setColorAt(n, COL.setHex(0xffffff));
           const lp = LP[3], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, bk = CH[4] * a;
           if (CH[4] > 0 && nl + LAMPS_PER + 2 <= LAMP_MAX) {   // (v12 — a wrecked cop's lights are out)
-            if (night) { beams(nl++, x, -y, th, lp, COLD, CAR_BEAM.k * a); for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, FLARE.head * fs, FLARE.head * fs, HEAD, 1.35 * a); }   // (U3: his two beams, as every car's — the white blob on his nose is gone)
+            if (night) { beams(nl++, x, -y, th, lp, COLD, CAR_BEAM.k * a); for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, FLARE.head * fs, FLARE.head * fs, HEAD, 0.95 * a); }   // (U3: his two beams, as every car's — the white blob on his nose is gone)
             const bx = rx * lp.w * 0.22 * barS, bz = rz * lp.w * 0.22 * barS, bf = lp.zf * barF;
             lamp(nl++, x - bx + fx * bf, lp.top, -y - bz + fz * bf, th, CHASER_BAR.size * fs, CHASER_BAR.size * fs, RED, Math.min(LAMP.flare, (BAR.base + CHASER_BAR.k * kR * dayK) * bk));
             lamp(nl++, x + bx + fx * bf, lp.top, -y + bz + fz * bf, th, CHASER_BAR.size * fs, CHASER_BAR.size * fs, BLUE, Math.min(LAMP.flare, (BAR.base + CHASER_BAR.k * kB * dayK) * bk));
@@ -341,7 +381,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
       primeOn = !!on;
       for (let k = 0; k < 5; k++) {
         const m = meshes[k];
-        if (on) { P.set(x + (k - 2) * 3, 0, -y - 14); E.set(0, Math.PI, 0); Q.setFromEuler(E); M4.compose(P, Q, S1); m.setMatrixAt(0, M4); aFs[k].array[0] = 1; m.setColorAt(0, COL.setHex(PASTELS[k])); m.count = 1; m.visible = true; rM[k].whole(); rC[k].whole(); rF[k].whole(); }
+        if (on) { P.set(x + (k - 2) * 3, 0, -y - 14); E.set(0, Math.PI, 0); Q.setFromEuler(E); M4.compose(P, Q, S1); m.setMatrixAt(0, M4); aFs[k].array[0] = 1; m.setColorAt(0, COL.setHex(0xffffff)); m.count = 1; m.visible = true; rM[k].whole(); rC[k].whole(); rF[k].whole(); }
         else { m.count = 0; m.visible = false; }
       }
       if (on) { lamp(0, x, 0.6, -y - 14, Math.PI, 1, 1, HEAD, 1.3); beams(1, x, -y - 14, Math.PI, LP[0], CREAM, 1); lamps.count = 2; lamps.visible = true; rLM.whole(); rLA.whole(); }

@@ -293,7 +293,24 @@ test('U2 — THE NEW COP: one piece the kit\'s reader takes, in metres, nose +Z,
   assert.ok(edge > 300 && inn + out > n * 0.97, `${inn + out} of ${n} triangles face the right way`);
   // the code: his own file, his own program, the edge 1.5 pt + the fairness marks (the fade, the score's box, the stencil)
   assert.match(src, /models\/cop\.glb/); assert.match(src, /k === K_COP \? load\(/); assert.match(src, /return g \|\| kit\(n\)/, 'a cop that will not load = JAYWALK\'s police.glb');
-  const cop = src.slice(src.indexOf('function copMaterial'), src.indexOf('const LAMP_V'));
-  assert.match(cop, /customProgramCacheKey = \(\) => 'sw-cop-/); assert.match(cop, /0\.00356 \* q\.w/); assert.match(cop, /swHud\(\)/); assert.match(cop, /stencilRef = 2/);
+  const cop = src.slice(src.indexOf('function carMaterial'), src.indexOf('const LAMP_V'));   // (U3: one material for every kind)
+  assert.match(cop, /customProgramCacheKey = \(\) => 'sw-cel-/); assert.match(cop, /0\.00356, uCop\) \* q\.w/); assert.match(cop, /swHud\(\)/); assert.match(cop, /stencilRef = 2/);
   assert.equal(createHash('sha1').update(readFileSync(new URL('../assets/jaywalk/variety/police.glb', import.meta.url))).digest('hex'), 'deed68031694d2f1ce438908b4d28ce603937abf');
+});
+test('U3 — TRAFFIC IN YOUR CAR\'S STYLE: JAYWALK\'s four files untouched · four paints, none pink, yellow, orange or grey · the body gives way to its outline (the drawn size as it was) · glass + lights sorted by colour before the paint flag · no gradient', async () => {
+  const { readFileSync } = await import('node:fs'), { createHash } = await import('node:crypto');
+  for (const [n, sha] of Object.entries({'suv': '25d29e3147c73128c6a4181665e0c1485cb9ec28', 'sports': '076b7610dfb4ba2277c15cd0f4c18de44e14561e', 'delivery': '0e26f6404f1cecfe0709d3a63e02cdcdc3cfbec7', 'semi': '6531d711d030adcb5ec310cd05be7f48884a89d4'})) assert.equal(createHash('sha1').update(readFileSync(new URL(`../assets/jaywalk/variety/${n}.glb`, import.meta.url))).digest('hex'), sha, `${n}.glb is JAYWALK's + the harbor's too`);
+  const src = readFileSync(new URL('../js/games/sideways/cars.js', import.meta.url), 'utf8');
+  const P = src.match(/export const PAINTS = Object\.freeze\(\[([^\]]+)\]\)/)[1].split(',').map(Number);
+  assert.deepEqual(P, [0xdce6f2, 0x6fb7e8, 0x5cc9a0, 0xb9a3f0]);
+  for (const c of P) {
+    const [r, g, b] = [c >> 16, (c >> 8) & 255, c & 255], hi = Math.max(r, g, b), lo = Math.min(r, g, b), sat = (hi - lo) / hi;
+    assert.ok(hi > 190, 'light enough to stand off the road'); assert.ok(sat > 0.25 || lo > 215, 'a colour or near white, never grey');
+    assert.ok(r < hi, 'red never leads: no pink, no yellow, no orange');
+  }
+  assert.match(src, /PAD_W = 0\.1, PAD_L = 0\.15;/, 'body + outline = the box as closely as before'); assert.match(src, /w = \(KINDS\[k\]\[1\] \/ 100 \+ PAD_W - EDGE_M\) \* 2, l = \(KINDS\[k\]\[0\] \/ 100 \+ PAD_L - EDGE_M\) \* 2/);
+  const at = s => { const i = src.indexOf(s); assert.ok(i > 0, s); return i; };
+  assert.ok(at('put(GLASS, 0, 0)') < at('put(INK, 1, 0)') && at('put(REDL, 0, 2)') < at('put(INK, 1, 0)'), 'sports.glb\'s tail lights carry the paint flag');
+  assert.match(src, /put\(INK, 1, 1\)/, 'the outline has its own tag'); assert.doesNotMatch(src, /MeshLambertMaterial/, 'two flat steps of light');
+  assert.match(src, /PK\[o \+ 8\] === 3 \? 2 \+ fd : fd/, 'the braking semi\'s whole rear is red as long as he is slower');
 });

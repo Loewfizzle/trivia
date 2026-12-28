@@ -30,7 +30,7 @@ export const CH_STAGE = 11 + 7 * 4, CH_N = CH_STAGE + 4;
  *  once he is wrecked (CH[4] = 0). The tumbling cop is no pattern car: the picker never hides one for him */
 export const CH_LIFT = CH_STAGE + 1, CH_ROLL = CH_STAGE + 2, CH_PITCH = CH_STAGE + 3;
 /** v12 — THE WRECK (THE SHAKE — docs/sideways.md "THE LATE GAME (v12)"): the near miss put him on your line — he lunges at the car you threaded … */
-export const WRECK = Object.freeze({ hit: 0.24, life: 1.7, fade: 0.55, brake: 1.4, side: 3.4, lift: 2.2, roll: 5.4, pitch: 0.45, back: 4, flank: 0.7 });
+export const WRECK = Object.freeze({ hit: 0.24, life: 1.7, fade: 0.55, brake: 1.4, side: 3.4, lift: 2.2, roll: 6.3, pitch: 0.45, back: 4, flank: 0.7 });
 
 const Q = new Float64Array(4), SW = SMART.warn, SM = SMART.move, SDROP = SMART.brakeCm * FP / 100;
 /** v13 — THE BRAKE as the picture sees it at the fractional tick ft (FP behind the pattern — engine: traffic.js#slipOf) */
