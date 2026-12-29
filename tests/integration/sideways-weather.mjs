@@ -304,12 +304,18 @@ if (want('lights')) {
   const TAG = arg('tag', 'after');
   const lightOf = (t, which) => t.p.evaluate(which2 => {
     const s = window.__sw, v = s.view, gl = v.renderer.getContext(), i = v.info(), W = i.pxW, H = i.pxH, D = s.D, keep = D[8];
-    let mesh = null; v.scene.traverse(o => { if (o.geometry && (which2 === 'traffic' ? o.geometry.attributes.aL : o.geometry.userData.solid)) mesh = o; });
+    let mesh = null; v.scene.traverse(o => { if (o.geometry && (which2 !== 'car' ? o.geometry.attributes.aL : o.geometry.userData.solid)) mesh = o; });
     if (!mesh) return { line: -1, lit: 0 };
     const A = new Uint8Array(W * H * 4), B = new Uint8Array(W * H * 4);
     D[8] = 0;
-    mesh.material.colorWrite = false; v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, B);
-    mesh.material.colorWrite = true; v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, A);
+    // (U6 — ALONE: for the traffic's lights + shadows everything else leaves the picture (its layers), the ground = the road's own flat colour. Before, a light on a
+    //  pixel that is nearly full already counted for less: in a run's first ticks your car stands dead straight, its pale bumper = one row, and its edge was
+    //  read as a line of the light: 24.9 at one tick, 3 a moment later, on the code before U6 too. `shade` = the shadows in the same draw: what gets darker)
+    const M = mesh.material, R = v.renderer, off = [], alone = which2 !== 'car', back = R.getClearColor(M.__c = M.__c || v.scene.fog.color.clone()).getHex(), al = R.getClearAlpha();
+    if (alone) { v.scene.traverse(o => { if (o !== mesh) { off.push(o, o.layers.mask); o.layers.mask = 0; } }); R.setClearColor(/look=day/.test(location.search) ? 0x64564c : 0x2a2450, 1); }
+    M.colorWrite = false; v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, which2 === 'shade' ? A : B);
+    M.colorWrite = true; v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, which2 === 'shade' ? B : A);
+    if (alone) { for (let k = 0; k < off.length; k += 2) off[k].layers.mask = off[k + 1]; R.setClearColor(back, al); }
     D[8] = keep;
     const L = new Float32Array(W * H); let lit = 0;
     for (let q = 0, o = 0; q < W * H; q++, o += 4) { const d = 0.2126 * (A[o] - B[o]) + 0.7152 * (A[o + 1] - B[o + 1]) + 0.0722 * (A[o + 2] - B[o + 2]); L[q] = d > 0 ? d : 0; if (d > 6) lit++; }
@@ -327,18 +333,20 @@ if (want('lights')) {
     ok(await waitFor(t.p, READY), `LIGHTS ${look} ${w}: the lab is up`);
     await tap(t);
     ok(await waitFor(t.p, "window.__sw.view.chaseState().a > 0.95 && window.__sw.view.chaseState().bar > 0.5 && window.__sw.R.car.bridge === 0", 60000), `LIGHTS ${look} ${w}: a cop chases (pinned: ?chaseon=1)`);
-    let traffic = 0, car = 0, lit = 0;
+    let traffic = 0, car = 0, lit = 0, shade = 0, dark = 0;
     for (let i = 0; i < 6; i++) {
       const c = await t.p.evaluate(() => { const s = window.__sw, v = s.view, cs = v.chaseState(), q = v.project(cs.x, cs.y); return [q.x, q.y]; });
       if (i < 3) await snap(t, `lights-${TAG}-chase-${look}-${w}-${i}`);
       if (OUT && i === 0) await t.p.screenshot({ path: join(OUT, `lights-${TAG}-chase-zoom-${look}-${w}.png`), clip: { x: Math.max(0, Math.min(w - 220, Math.round(c[0] - 110))), y: Math.max(0, Math.min(h - 240, Math.round(c[1] - 150))), width: 220, height: 240 } });
       const a = await lightOf(t, 'traffic'); traffic = Math.max(traffic, a.line); lit = Math.max(lit, a.lit);
+      const d = await lightOf(t, 'shade'); shade = Math.max(shade, d.line); dark = Math.max(dark, d.lit);
       if (look === 'night') car = Math.max(car, (await lightOf(t, 'car')).line);
       await sleep(137);
     }
-    console.log(`  LINE ${TAG} ${look} ${w}: the cars' lamps + the cop's bars + spill ${traffic.toFixed(1)}${look === 'night' ? ` · the player's own lamps ${car.toFixed(1)}` : ''} (the light's own picture, levels of 255 from a row to the next but one across its width; ${lit} px lit at the most)`);
+    console.log(`  LINE ${TAG} ${look} ${w}: the cars' lamps + the cop's bars + spill ${traffic.toFixed(1)}${look === 'night' ? ` · the player's own lamps ${car.toFixed(1)}` : ''} (the light's own picture, levels of 255 from a row to the next but one across its width; ${lit} px lit at the most) · the cars' shadows ${shade.toFixed(1)} (${dark} px)`);
     if (TAG === 'after') {
       ok(lit > 2000 && traffic < 9, `LIGHTS ${look} ${w}: NO LINE in the cars' lights — the cop's bars + his spill${look === 'night' ? ', the lamps + the beams' : ''}: the hardest row step ${traffic.toFixed(1)} of 255 (the code before: 40 +)`);
+      ok(dark > 2000 && shade < 9, `LIGHTS ${look} ${w}: NO LINE in the cars' shadows (U6) — a soft patch: the hardest row step ${shade.toFixed(1)} of 255 (${dark} px)`);
       if (look === 'night') ok(car < 9, `LIGHTS ${look} ${w}: NO LINE across the far end of the player's own beams — the hardest row step ${car.toFixed(1)} of 255`);
     }
     // THE CLOSING GLOW (the screen's bottom edge)
