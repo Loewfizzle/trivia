@@ -131,7 +131,7 @@ void main() {
 const FLASH_V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const FLASH_F = 'uniform vec3 uC; uniform vec2 uF; varying vec2 vUv; void main() { gl_FragColor = vec4(uC * (uF.x * (0.62 + 0.38 * exp(-pow((vUv.x - uF.y) / 0.6, 2.0))) * (0.8 + 0.2 * vUv.y)), 1.0); }';
 
-/** the backdrop's extra lines (view.js#BACK_F): the lightning in the sky's band · U10 — TUNNEL CITY (uCity): its own sky + skyline in the band, darker under a jump's gap (uGap: its middle on the
+/** the backdrop's extra lines (view.js#BACK_F): the lightning in the sky's band · uGap: a jump's gap, or THE MOUTH (its middle on the
  *  picture, 0 … 1 · its half size) */
 export const BACK_PARS = 'uniform vec2 uFlash; uniform vec4 uGap; uniform float uAsp; uniform float uDim;';
 export const BACK_SKY = `
@@ -205,7 +205,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
   const U = { uFlash: { value: new THREE.Vector2(0, 0.5) }, uCity: { value: 0 }, uPtB: { value: 170 }, uSkyS: { value: 0 }, uGap: { value: new THREE.Vector4(0, 0, 0, 0) }, uLit: { value: new THREE.Vector2(0, 0) }, uSurge: { value: new THREE.Vector2(0, 0) }, uAt: { value: new THREE.Vector2(0, 0) }, uStreet: { value: new THREE.Color() },
     uAsp: { value: 0.46 }, uDry: { value: new THREE.Vector4(0.8, 0.6, 0.4, 0) }, uDryS: { value: new THREE.Color(DAY_ZONES.snowShade) }, uDryL: { value: new THREE.Color(DAY_ZONES.snowLit) }, uK: { value: 1 }, uDim: { value: 1 } };   // (uDim: U5 — THE DIM, the view's a frame)
   const clipU = { value: new THREE.Vector4(0, -1, 0, 0) }, velU = { value: new THREE.Vector3() }, eyeU = { value: new THREE.Vector3(0, 64, 40) }, windU = { value: new THREE.Vector2(...MIST.wind) };
-  // ---- TUNNEL CITY: the pair now (TA · TB; its colours are never brighter than half the barriers'), THE RINGS, the towers' material (view.js lays them), THE MOUTH's dark
+  // ---- TUNNEL CITY: the pair now (TA · TB), THE RINGS, the towers' material (view.js lays them), THE MOUTH's dark
   const TA = new THREE.Color(), TB = new THREE.Color(), P0 = [new THREE.Color(), new THREE.Color(), new THREE.Color()], P1 = [new THREE.Color(), new THREE.Color(), new THREE.Color()], fogU = { value: new THREE.Vector2(140, 360) };
   const litU = { uLit: U.uLit, uSurge: U.uSurge, uAt: U.uAt };
   const cityM = new THREE.ShaderMaterial({ vertexShader: CITY_V, fragmentShader: CITY_F, uniforms: { uA: { value: TA }, uB: { value: TB }, uStreet: U.uStreet, uBand: skyU.uBand, uRes: U.uRes = { value: new THREE.Vector2(4, 4) }, ...litU }, fog: false });
