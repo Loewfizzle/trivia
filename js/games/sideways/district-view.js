@@ -44,7 +44,7 @@ const GATE_V = 'varying float vZ; void main() { vZ = position.y; gl_Position = p
 const GATE_F = `varying float vZ; uniform vec3 uC; void main() { gl_FragColor = vec4(uC, smoothstep(0.0, 9.0, vZ));
   #include <colorspace_fragment>
 }`;
-// ---- THE WEATHER STOPS DEAD AT THE PORTAL: uClip = the portal's plane (xz normal · its offset · on) — a streak / a flake past it is not drawn
+// ---- THE WEATHER STOPS DEAD AT THE MOUTH: uClip = its plane (xz normal · its offset · on) — a streak / a flake past it is not drawn
 const CLIP_GLSL = 'uniform vec4 uClip; float swOut(vec3 p) { return uClip.w > 0.5 && uClip.x * p.x + uClip.y * p.z + uClip.z > 0.0 ? 0.0 : 1.0; }';
 // THE RAIN: a thin quad along the fall, wrapped round the camera's target
 const RAIN_V = `attribute vec4 aBase; uniform vec3 uCam; uniform float uT; uniform vec3 uFall; uniform vec3 uBox; uniform vec2 uSize; varying vec2 vQ; varying float vK;
@@ -188,10 +188,10 @@ export function fogNoise(n = 128) {
 
 export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU, camU, neon, SKY, skyU, skyTex, loadPicture, upload, hudR, reduced = false }) {
   const S = new Float64Array(DST.n), W = new Float64Array(5), BO = new Float64Array(4), tex = { night: [null, null, null, null], day: [null, null, null, null] };
-  // (I: [0] the bolt whose thunder was called · [1] the tunnel's first sample (−1 unknown) · [2] the portal's plane known · [3] the stage painted · [4] night · [5] the city's pair, −1 none yet)
+  // (I: [0] the bolt whose thunder was called · [1] the tunnel's first sample (−1 unknown) · [2] THE MOUTH's plane known · [3] the stage painted · [4] night · [5] the city's pair, −1 none yet)
   const I = new Int32Array([-1, -1, 0, -1, 1, -1]), asked = { night: [null, null, null, null], day: [null, null, null, null] };
-  // (K: the levels as painted — [0] fog · [1] snow · [2] rain · PL: THE PORTAL's place + the road's way on there)
-  const K = new Float64Array(3), PL = new Float64Array(4);   // (PL: THE PORTAL's place x, z + the road's way on there x, z)
+  // (K: the levels as painted — [0] fog · [1] snow · [2] rain)
+  const K = new Float64Array(3), PL = new Float64Array(4);   // (PL: THE MOUTH's place x, z + the road's way on there x, z)
   const OUT = { rec: null, tex: null, haze: 0 };
   // (U10 — TUNNEL CITY's clock: [0] the car crossed THE MOUTH at (s; −1 not) · [1] in the city (0 | 1) · [2 … 4] mouthAt: the black · the lights' reach · their light · [5] NUCLEAR's at · [6] the pair's fade 0 … 1 · [7] this frame's t · [8] the words' fade · [9] words on the picture · [10] this run was seen outside the city: only then is THE MOUTH crossed, never again by a view built anew in it)
   const CT = new Float64Array(11), MO = new Float64Array(3); CT[0] = -1; CT[5] = -1e9; CT[6] = 1;
@@ -319,10 +319,9 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     surge(t) { CT[5] = t; },
     /** the words' box on the picture (px, y up; the rings + the signs fade behind it) */
     word(on, k, l, b, r, t) { CT[9] = on ? 1 : 0; if (on) wordR.value.set(l * k, b * k, r * k, t * k); },
-    /** the tunnel's first sample (the view's road found THE PORTAL) · −1: none known */
+    /** the tunnel's first sample · −1: none known */
     tunnelAt(k) { I[1] = k; },
     tunnelFrom: () => I[1],
-    /** THE PORTAL's place + the road's way on there: THE WEATHER STOPS DEAD at this plane */
     portalAt(x, z, fx, fz) { PL[0] = x; PL[1] = z; PL[2] = fx; PL[3] = fz; I[2] = 1; gate.position.set(x, -2.5, z); gate.rotation.set(-Math.PI / 2, Math.atan2(-fx, -fz), 0); clipU.value.set(fx, fz, -(fx * x + fz * z), 1); },
     /** is (x, z) out in the weather? (the cars' spray asks) */
     outside: (x, z) => I[2] === 0 || I[3] > TF || PL[2] * (x - PL[0]) + PL[3] * (z - PL[1]) <= 0,
@@ -330,7 +329,6 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     wallsAt: (k, stage, from) => stage > TF || (stage === TF && (from >= TF || (I[1] >= 0 && k >= I[1]))),
     frame(d, DR, night, seed, cx, cz, fx, fz, headK, CH, softL, softOn, X) {
       const t = d[DR.t], dt = d[DR.dt], idx = d[DR.idx], lv = softL < 0 ? 0 : softL > 2 ? 2 : softL, run = d[DR.run] === 1;
-      // THE WEATHER STOPS DEAD AT THE PORTAL: whole outside its plane, gone the moment the car is under it — never a fade through the wall
       const known = I[2] === 1 && I[3] <= TF, entering = known && I[3] === TF, under = CT[1] === 1;
       const rainK = entering ? Math.max(0, Math.min(1, 1 - (idx - I[1]) / 10)) : K[2];   // (U10: past THE MOUTH it ends within a car's length)
       S[DST.rain] = under ? 0 : rainK; S[DST.fog] = K[0]; S[DST.snow] = K[1];

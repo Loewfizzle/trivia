@@ -1962,7 +1962,7 @@ void main() {
       else if (!WHOLE && !staged()) { stageStep(); if (dt > 0.025 && !staged()) stageStep(); }
       if (PRE && WORLD && NUMI[0] < 0 && !SHOT[0] && C) bridgeAhead();   // (P5 — THE BRIDGE AHEAD: a slice a frame while no bridge stands)
       WORK[3] = performance.now() - r0; if (WORK[3] > WORK[4]) WORK[4] = WORK[3];
-      // THE DISTRICTS: the tunnel's first stage fades in by the car's own place (past THE PORTAL), not on the bridge before it
+      // TUNNEL CITY begins at THE MOUTH, not on the bridge before it
       const tin = DV.enter(dstage, didx, C ? C.T.from : 0, dt0), pfade = C && dstage === TUNNEL_FROM && C.T.from < TUNNEL_FROM ? tin : dfade;
       if (dstage !== PAL[0] || pfade !== PAL[1]) { PAL[0] = dstage; PAL[1] = pfade; paintStage(dstage, pfade); }
       const night = look === 'night', inCity = DV.S[DST.inside];
