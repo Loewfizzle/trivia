@@ -60,7 +60,7 @@
 //           + the seconds to your nose (≥ 1.5 s — THE REACTION RULE; seen = any of its nose · middle · tail on the picture), no pop-in inside 40 m
 //   streak  (P4D) HOT STREAK: every level held (`?streak=`) at 390 + 1440 × 900, NUCLEAR at 402 + 430, night + day (+ the callout's shot —
 //           LOOK at them) · the HUD's STREAK line · nothing compiled as a level burns · a real streak on the ace's run = its replay · the
-//           OUT card's BEST STREAK · the test page reads `?streak=`. Its speed: SPEED_Q='&streak=nuclear' --only=speed · U8 — SPEED_NUKE=1: THE LIVING SKY again and again (every 3.2 s)
+//           OUT card's BEST STREAK · the test page reads `?streak=`. Its speed: SPEED_Q='&streak=nuclear' --only=speed · U8 — SPEED_NUKE=1: THE LIVING SKY again and again (every 3.2 s) · U9 — SPEED_NUKE=30 | 20: that streak crossed as often, its word, bang and voice with it
 //   marks   (U9) A STREAK OF 20 + 30: the one crossing — the ring, the dark beat, the word, the voice, whatever else holds the word's place
 //   gl      (P5B) THE LOST CONTEXT: the score's own pixels off the picture before a loss, after a loss never given back (the rebuild a
 //           moment later), after a loss + a restore (at once) — the run ticks on; every old context given back; the GPU's counts FLAT over re-bakes
@@ -2536,7 +2536,7 @@ if (want('speed')) {
   // the soft pass at 1.5×) — a 4× CPU throttle
   const rows = [];
   // (U8 — SPEED_FROM=0 | 1 | 2 | 4 | 7: from that stage, the real car alone — stage 25 lies in the tunnel, where THE LIVING SKY never wakes · SPEED_LOOK=night | day)
-  const FROM = process.env.SPEED_FROM || '25', ZONED = FROM !== '25', NUKE = process.env.SPEED_NUKE === '1';
+  const FROM = process.env.SPEED_FROM || '25', ZONED = FROM !== '25', NUKE = Number(process.env.SPEED_NUKE) || 0;   // (U9 — SPEED_NUKE=20 | 30: that streak crossed again and again, the whole moment)
   for (const [l, car] of [['night', ''], ['day', ''], ['night', '&car=box'], ['day', '&car=box']].filter(([l, c]) => !(ZONED && c) && (!process.env.SPEED_LOOK || process.env.SPEED_LOOK === l))) {
     const t = await open(`seed=3&bot=ace&from=${FROM}&tier=2&look=${l}${car}${process.env.SPEED_Q || ""}`, { dpr: 3 });
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 120") && await t.p.evaluate(() => window.__sw.view.info().dpr === 3), `SPEED (${l}${car ? ' · box' : ''}): a ghost on the hardest road, the canvas at 3×`);
@@ -2546,7 +2546,7 @@ if (want('speed')) {
       const s = window.__sw, gaps = [], when = [], t0 = performance.now(), m0 = performance.memory ? performance.memory.usedJSHeapSize : 0;
       let last = 0, calls = 0, tris = 0, skip = 30, restarts = 0, lit = 0, alive = 0;
       const f = now => {
-        if (nuke) { if (now - lit > 3200) { lit = now; s.view.fx.ignite(); } else if (now - lit > 1000 && now - lit < 1060) alive = Math.max(alive, s.view.info().alive); }
+        if (nuke) { if (nuke > 1 && now - lit > 3100) { s.R.sk.n = nuke - 1; s.R.sk.lvl = 3; } if (now - lit > 3200) { lit = now; if (nuke > 1) s.R.sk.n = nuke; else s.view.fx.ignite(); } else if (now - lit > 1000 && now - lit < 1060) alive = Math.max(alive, s.view.info().alive); }
         if (s.state() === 'out') { s.start(); restarts++; last = 0; skip = 10; }
         if (skip > 0) skip--; else if (last) { gaps.push(now - last); if (now - last > 20) when.push(`t${s.R.car.t} ${new Date().toTimeString().slice(0, 8)} ${Math.round(now - last)} ms`); }
         last = now; calls = Math.max(calls, s.view.meter.calls); tris = Math.max(tris, s.view.meter.tris);
