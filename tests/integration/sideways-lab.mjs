@@ -1396,7 +1396,9 @@ if (want('neon')) {
     await snap(t, `neon-day-${slug(zone, k)}`);
     await t.close();
   }
-  // … and the bridge's accents + the barriers' paint are the pair's pastels; the road's edge lines stay white
+  // … and the bridge's accents + the barriers' paint are the pair's pastels; the road's edge lines stay ONE cream (U7: #FFF1DC, the evening's light on it), the same
+  // for every pair
+  let cream = null;
   for (let k = 0; k < S.NEON_PAIRS; k++) {
     const t = await open(`seed=7&bot=ace&look=day&neon=${k + 1}&fire=0`, { dpr: 2 });
     const got = await waitFor(t.p, READY) && await waitFor(t.p, "(() => { const s = window.__sw, i = s.view.info(); return i.bridge > 0 && s.R.car.idx >= i.bridgeAt + 4; })()", 70000);
@@ -1406,10 +1408,11 @@ if (want('neon')) {
       // the painted edge line beside the car (the rule's edge): still white
       const C = s.R.course, K = s.R.car, m = K.idx & (C.px.length - 1), hw = C.pw[m] / 1024, p = v.screen(C.px[m] / 1024 - hw, 0.02, -C.py[m] / 1024), x = Math.round(p[0] * i.dpr), y = H - 1 - Math.round(p[1] * i.dpr);
       // (its whitest pixel — lit paint, so never 255 — and how far that pixel is from NEUTRAL: a tinted line would have a channel apart)
-      let best = 0, tint = 0; for (let dx = -8; dx <= 8; dx++) for (let dy = -4; dy <= 4; dy++) { const o = ((y + dy) * Wd + x + dx) * 4, lo = Math.min(B[o], B[o + 1], B[o + 2]); if (lo > best) { best = lo; tint = Math.max(B[o], B[o + 1], B[o + 2]) - lo; } }
-      return { neon: i.neon, look: i.look, edge: best, tint, cols: v.glowColors() };
+      let best = 0, tint = 0, ink = [0, 0, 0]; for (let dx = -8; dx <= 8; dx++) for (let dy = -4; dy <= 4; dy++) { const o = ((y + dy) * Wd + x + dx) * 4, lo = Math.min(B[o], B[o + 1], B[o + 2]); if (lo > best) { best = lo; tint = Math.max(B[o], B[o + 1], B[o + 2]) - lo; ink = [B[o], B[o + 1], B[o + 2]]; } }
+      return { neon: i.neon, look: i.look, edge: best, tint, ink, cols: v.glowColors() };
     });
-    ok(got && d.look === 'day' && d.neon === k && d.edge >= 150 && d.tint <= 16, `NEON (day · ${NAMES[k]}): the bridge wears the pair's pastels; the road's painted edge line is still WHITE — lit paint, ${d.edge} of 255 at its whitest beside the car, ${d.tint} levels from neutral (no tint of the pair)`);
+    cream = cream || d.ink; const apart = c => Math.max(...d.ink.map((v, q) => Math.abs(v - c[q]))), off = apart([255, 241, 220]), same = apart(cream);
+    ok(got && d.look === 'day' && d.neon === k && d.edge >= 200 && off <= 14 && same <= 3, `NEON (day · ${NAMES[k]}): the bridge wears the pair's pastels; the road's painted edge line is the one cream — ${d.ink.join(' ')} at its lightest beside the car, ${off} levels at most from #FFF1DC, ${same} from the first pair's (no tint of the pair)`);
     await snap(t, `neon-day-${k + 1}-${NAMES[k].toLowerCase().replace(/ /g, '-')}`);
     await t.close();
   }
