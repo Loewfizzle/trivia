@@ -51,6 +51,9 @@ test('THE VIEW: lit by the streak\'s own event, never under reduced motion, neve
   assert.match(view, /  if \(uStar\.x > 0\.0\) \{ vec4 a = swLive\(at, 0\.0\);/, 'the flow is read only while it moves');
   assert.match(view, /reset\(course\) \{ aliveCut\(AL\);/); assert.match(view, /trafficFrom\(course\) \{ TC = course \|\| null; aliveCut\(AL\); \}/);
   assert.match(view, /if \(LT\[2\] === 1 && LT\[1\] === 0 && \(LATE\.length \|\| LANDED\.length\)\) lateStep\(\);/, 'the day\'s melts: fetched + uploaded between runs alone, never before the stage stands open');
+  // U10 — the gear a run starts in belongs to the opening (MELT_WAIT at most, late or failed the drive starts), the others are sent for the moment the stage stands open; on the GPU never while a car drives
+  assert.match(view, /MELT_WAIT = 1500/); assert.match(view, /if \(melt\) \{ await Promise\.race\(\[melt, new Promise\(r => \{ setTimeout\(r, MELT_WAIT\); \}\)\]\); if \(LT\[1\] === 0\) while \(LANDED\.length\) landMelt\(\); \}/);
+  assert.match(view, /opened\(\) \{ LT\[2\] = 1; if \(LATE\.length\) lateSend\(\); \}/);
   const stg = read('js/games/sideways/stage.js'); assert.match(stg, /warmDone = true; view\.opened\(\);/); assert.match(stg, /bestLine\(nv\); nv\.opened\(\);/, 'a rebuilt picture too');
   const back = view.slice(view.indexOf('const BACK_F = '), view.indexOf('const WATER_F = ')); assert.match(back, /#include <colorspace_fragment>\n  gl_FragColor\.rgb \*= uDim;[^\n]*\n  gl_FragColor\.rgb \+= \(grain[^\n]*\n\}`;/, 'the dark beat is the last factor');
   const rows = /const LIVE = \{\s*night: (\[\[.*?\]\]),/.exec(view), night = rows ? JSON.parse(rows[1]) : []; assert.equal(night.length, 5, 'a row a zone');
