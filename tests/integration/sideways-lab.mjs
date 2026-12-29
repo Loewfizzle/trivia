@@ -1,5 +1,5 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,thumb,jumps,chase,glow,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,seen,fair,seeline,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,thumb,jumps,chase,glow,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,seen,fair,seeline,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,back,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   wreck   (v12 — THE SHAKE) THE PLAYBACK of a real v12 run 4 s before its wreck (night · day · ?wreck=b): the wreck at the run's own tick, the hit,
 //           the events, the siren cut + lights out, ESCAPED!, the tumble behind the car, nothing compiled, no big frame; the shots 390 / 402 / 430
@@ -2617,6 +2617,32 @@ if (want('gpu')) {
     }
     await t.close();
   }
+}
+
+if (want('sound') || want('back')) {
+  // THE WAY BACK (U6): the engine's own output (an analyser on its bus) while a ghost drives — whole · silent + nothing running with the page away (a locked
+  // phone, a call, another app) · whole again on return · whole again on the NEW context after one iOS would not give back (a tap rebuilds it)
+  const t = await open('seed=7&bot=ace&look=night&panel=0', { dpr: 2 });
+  ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run'"), 'BACK: a ghost drives');
+  const tap = async () => { await touch(t.cdp, 'touchStart', 195, 500); await sleep(60); await touch(t.cdp, 'touchEnd'); };
+  const level = () => t.p.evaluate(async () => {   // (the engine's RMS over 0.4 s; the analyser hangs on the bus of the moment, never kept)
+    const L = window.__sw.sfx.loopsNow(), A = window.__sw.audio, c = A.getContext(); if (!L || !c) return { rms: 0, state: c ? c.state : 'none', loops: false };
+    const a = c.createAnalyser(); a.fftSize = 2048; L.bus.connect(a); const d = new Float32Array(2048); let q = 0, n = 0;
+    for (let i = 0; i < 8; i++) { await new Promise(r => setTimeout(r, 50)); a.getFloatTimeDomainData(d); for (const x of d) { q += x * x; n++; } }
+    L.bus.disconnect(a); return { rms: +Math.sqrt(q / n).toFixed(5), state: c.state, loops: true, rebuilds: A.audioHealth().rebuilds };
+  });
+  await tap(); await waitFor(t.p, 'window.__sw.audio.isUnlocked()', 8000); await sleep(1500);
+  const on = await level(); ok(on.loops && on.rms > 0.004, `BACK: the engine is heard while he drives (${on.rms})`);
+  await t.p.evaluate(() => window.__sw.audio.simulateVisible(false)); await sleep(1200);
+  const away = await level(); ok(away.state !== 'running', `BACK: the page away — nothing runs (the context: ${away.state})`);
+  await t.p.evaluate(() => window.__sw.audio.simulateVisible(true));
+  ok(await waitFor(t.p, "window.__sw.state() !== 'run' || (window.__sw.audio.isUnlocked() && window.__sw.sfx.loopsNow())", 6000), 'BACK: on screen again, the loops start by themselves'); await sleep(900);
+  if (await t.p.evaluate(() => window.__sw.state() !== 'run')) { await tap(); await waitFor(t.p, "window.__sw.state() === 'run'", 8000); await sleep(900); }
+  const back = await level(); ok(back.state === 'running' && back.rms > on.rms * 0.3, `BACK: the engine is heard again (${back.rms})`);
+  await t.p.evaluate(() => window.__sw.audio.simulateStuck('interrupted')); await sleep(2200); await tap();
+  ok(await waitFor(t.p, 'window.__sw.audio.audioHealth().rebuilds >= 1 && window.__sw.audio.isUnlocked()', 8000), 'BACK: a context the phone would not give back → a tap makes a new one'); await sleep(1500);
+  const neu = await level(); ok(neu.state === 'running' && neu.rebuilds >= 1 && neu.rms > on.rms * 0.3, `BACK: the engine is heard on the new one too (${neu.rms}, ${neu.rebuilds} rebuilt)`);
+  noErrors(t, 'BACK'); await t.close();
 }
 
 if (want('sound')) {
