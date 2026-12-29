@@ -181,7 +181,7 @@ test('THE TOWERS THROUGH THE CLOUDS — six CALM variants (U9, world.js): plain 
 test('U9 — THE CALM TOWERS + THE SNOWFIELD: the roofs dark, the neon 57 % of the former, the bridge + the portal untouched · the field flat, still, no noise in it', async () => {
   const view = read(`${SW}view.js`), world = read(`${SW}world.js`), D = await import('../js/games/sideways/district-view.js');
   assert.match(view, /const SKY_GLOW = 0\.24; skyDecoU\.uGlowK\.value = SKY_GLOW; skyDecoU\.uNeonK\.value = 0\.275; \{ const c = new THREE\.Color\(0x140f2e\); skyDecoU\.uRoof\.value\.set\(c\.r, c\.g, c\.b, 1\); \}/);
-  assert.match(view, /uRoof: \{ value: new THREE\.Vector4\(\) \}/, 'off (0) for every other mesh of this shader'); assert.equal((view.match(/uRoof\.value/g) || []).length, 1);
+  assert.match(view, /uRoof: \{ value: new THREE\.Vector4\(0, 0, 0, 0\) \}/, 'off for every other mesh of this shader (a bare Vector4() has w = 1: it painted the bridge black)'); assert.equal((view.match(/uRoof\.value/g) || []).length, 1);
   assert.match(world, /if \(uRoof\.a > 0\.5 && vWin\.x < 0\.0 && kind < 0\.5\) \{ dark = uRoof\.rgb; clear = 0\.7; \}/);
   assert.doesNotMatch(D.WATER_DRY, /texture2D|uT\b/, 'the snowfield reads no noise picture and no clock: it lies still');
   // a drift never leaves its own row or its cell (it would be cut off in a straight line): its crest, its lit top, its shade at every shape the dice give

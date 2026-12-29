@@ -843,7 +843,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   // ---- THE WORLD: THE BRIDGE + THE TOWERS (world.js: ONE instanced unit box a draw, a TEMPLATE a shape) + their glow twins (a body is black: it hides what is behind it). WHERE = scenery.js, f(the course)
   const winTex = windowTexture(THREE), BT = bridgeTemplates(), TT = towerTemplates();
   const decoU = fog => ({ uSunDir: { value: SUN_DIR }, uSeq: waveU, uNeonA0: { value: NEON.a0 }, uNeonB0: { value: NEON.b0 }, uNeonA1: { value: NEON.a1 }, uNeonB1: { value: NEON.b1 }, uAccA: { value: NEON.da }, uAccB: { value: NEON.db }, uNight: nightU, uHaze: hazeU,
-    uNightBody: { value: new THREE.Color() }, uTint: { value: new THREE.Color(1, 1, 1) }, uFog: { value: fog }, tConc: { value: conc1 }, tWin: { value: winTex }, uFoot: { value: 0 }, uDeep: waterU.uSea, uDry: waterU.uDry, uT: timeU, uGlowK: { value: 1 }, uNeonK: { value: 1 }, uRoof: { value: new THREE.Vector4() }, uCut: { value: new THREE.Vector3(1, 0.2, 0) } });
+    uNightBody: { value: new THREE.Color() }, uTint: { value: new THREE.Color(1, 1, 1) }, uFog: { value: fog }, tConc: { value: conc1 }, tWin: { value: winTex }, uFoot: { value: 0 }, uDeep: waterU.uSea, uDry: waterU.uDry, uT: timeU, uGlowK: { value: 1 }, uNeonK: { value: 1 }, uRoof: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector3(1, 0.2, 0) } });
   // THE BRIDGE: in the main picture (full sharpness), sinking into the clouds as the piers do; by day it casts its shadow on the deck
   const bridgeU = decoU(new THREE.Vector4(-34, -9, 0, 0.7)), bridgeB = createBlocks(THREE, BRIDGE_MAX);
   bridgeU.uFoot = footU; bridgeU.uBand = skyU.uBand; bridgeU.uAccA = { value: NEON.xa }; bridgeU.uAccB = { value: NEON.xb };
