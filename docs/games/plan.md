@@ -2871,3 +2871,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - The announcer says NUCLEAR every time it is reached, and the sky goes dark for its beat every time. No shout at the start of a run.
 - The engine stays exactly as U6 left it. New takes (UNSTOPPABLE, an 80s supercar engine) are made for Ben to pick from and go into the pass after this one.
 - Sunset 1 and 2 are one pass now. Left: Starry Night, Tunnel City, final fixes.
+
+## SIDEWAYS U8: STARRY NIGHT (Ben, Dec 28 to 29)
+- Every night sky before the tunnel is a painted Starry Night. It stands still while you drive and comes alive for about two seconds each time NUCLEAR is reached. By day the sunset melts into its own painted version for the same two seconds and back.
+- The car shadows at night get stronger again.
+- The engine stays exactly as it is. The three 80s engines are not used.
+- The announcer says UNSTOPPABLE at a streak of 20. IMPOSSIBLE is not used.
+- Decided by the team for Ben: the lighter road by day stays, NUCLEAR's voice stays every time, no rev at the start, the music, the gem's sides, GEAR UP's flames and the flames at a streak of 30 stay, NEW RECORD stays silent in the daily.
+- Left: Tunnel City, final fixes.
