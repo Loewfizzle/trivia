@@ -406,7 +406,8 @@ void main() {
       if (vK.w < 0.5 && k < 0.36) { float r = length(g); vec2 a = abs(g); l += P * 0.2 * (1.0 - smoothstep(0.0, px, abs(r - 3.1) - 0.2)) + P * 0.2 * (1.0 - smoothstep(0.0, px, min(max(abs(a.x - 0.95) - 0.22, a.y - 1.35), max(a.x - 0.95, a.y - 0.22)))); }
       else if (vK.w < 0.5 && k < 0.72) { vec2 i = floor(g / vec2(2.3, 2.7)), f = abs(fract(g / vec2(2.3, 2.7)) - 0.5) * vec2(2.3, 2.7), a = abs((i + 0.5) * vec2(2.3, 2.7)); float in1 = (1.0 - smoothstep(0.0, px, f.x - 0.75)) * (1.0 - smoothstep(0.0, px, f.y - 0.85)) * step(a.x, q0.x - 2.0) * step(a.y, q0.y - 1.9); float r = swH2(i + vK.y * 311.0); c += BODY * 0.5 * in1; l += ${glsl3(CITY_INK.warm)} * 0.2 * in1 * step(r, 0.4); }
       else if (vK.w < 0.5) c *= 1.0 - 0.45 * smoothstep(1.6, 1.6 + px, e); }
-    else l = P * 0.17 * smoothstep(0.4 * px, px, e) * (1.0 - smoothstep(1.4 * px, 2.2 * px, e));
+    else { l = P * 0.17 * smoothstep(0.4 * px, px, e) * (1.0 - smoothstep(1.4 * px, 2.2 * px, e)); vec2 a = abs(vF.xy);   // (a fan · two vents)
+      c *= 1.0 - 0.6 * (fract(vK.y * 7.3) < 0.5 ? 1.0 - smoothstep(0.0, px, abs(length(a) - 1.05) - 0.3) : (1.0 - smoothstep(0.0, px, abs(a.x - 0.95) - 0.42)) * (1.0 - smoothstep(0.0, px, a.y - 1.25))); }
   } else {
     c = BODY * (vF.w > 1.5 ? 0.66 : 0.94) * (vK.z > 0.5 ? 1.25 : 1.0);
     if (vK.z < 1.5) {

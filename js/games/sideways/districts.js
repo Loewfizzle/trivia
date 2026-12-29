@@ -47,6 +47,8 @@ export const TUNNEL_LIGHTS = Object.freeze([
   Object.freeze({ a: 0xff2a4f, b: 0xffc928 }),   // crimson · gold
   Object.freeze({ a: 0x2f7bff, b: 0x7ad6ff }),   // electric blue · ice
 ]);
+/** … as the roofs wear them: a dim orange and a dim gold are brown up there too — those pairs' other colour, whole and light */
+export const CITY_ROOF = Object.freeze(TUNNEL_LIGHTS.map((L, i) => (i === 2 ? Object.freeze({ a: L.b, b: 0xff7db8 }) : i === 4 ? Object.freeze({ a: L.a, b: 0xff7a90 }) : L)));
 /** … the streets' own of the two (0 | 1): the first — but very dark orange is brown and very dark lime is olive: there the second */
 export const CITY_STREET = Object.freeze([0, 0, 1, 1, 0, 0]);
 /** THE MOUTH's clock (s after the car crosses it): the sides black within `in` · dark until `dark` · then the city switches on from near to far within `on`, `reach` m of it.

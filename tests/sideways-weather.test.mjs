@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { DISTRICTS, TUNNEL_FROM, ALIASES, districtOf, districtFrom, enters, reachedLine, reachedShort, statLine, TUNNEL_LIGHTS, CITY_STREET, MOUTH, mouthAt, SURGE, surgeAt, CALM, BOLT, boltAt, boltLight, DST, CLEAR, FOG, SNOW, STORM, TUNNEL } from '../js/games/sideways/districts.js';
+import { DISTRICTS, TUNNEL_FROM, ALIASES, districtOf, districtFrom, enters, reachedLine, reachedShort, statLine, TUNNEL_LIGHTS, CITY_STREET, CITY_ROOF, MOUTH, mouthAt, SURGE, surgeAt, CALM, BOLT, boltAt, boltLight, DST, CLEAR, FOG, SNOW, STORM, TUNNEL } from '../js/games/sideways/districts.js';
 import { DISTRICT_SKY, DISTRICT_SOUND, DISTRICT_REV } from '../js/games/sideways/district-data.js';
 import { LATE, STORM_SND, ECHO, SOUNDS, ENGINE, gainOf } from '../js/games/sideways/sounds.js';
 import { SOUND_DATA } from '../js/games/sideways/sound-data.js';
@@ -104,6 +104,8 @@ test('TUNNEL CITY\'s COLOURS (U10): a new pair at every GEAR UP, never the same 
     assert.ok(seen.size >= 4, `seed ${sd}: ${seen.size} pairs in fourteen stages`);
   }
   assert.equal(cityPairAt.length, 2, 'it never asks for the look: the same city by night and by day'); assert.equal(cityPairAt(77, 15), cityPairAt(77, 15, 0));
+  // (the roofs wear the pair dimmed: a dim orange, a dim gold are brown too — none of them there)
+  CITY_ROOF.forEach((P, i) => { for (const c of [P.a, P.b]) assert.ok(hueOf(c) < 20 || hueOf(c) > 70, `pair ${i}: a roof's hue ${hueOf(c).toFixed(0)}`); });
   // (very dark orange is brown, very dark lime is olive: those streets take the pair's second colour)
   TUNNEL_LIGHTS.forEach((P, i) => { const h = hueOf(CITY_STREET[i] ? P.b : P.a); assert.ok(h < 20 || h > 100, `pair ${i}: the streets' hue ${h.toFixed(0)}`); });
 });
@@ -257,6 +259,8 @@ test('THE WEATHER STOPS DEAD AT THE PORTAL — a streak / a flake / a car\'s spr
   assert.equal((dv.match(/swOut\(p\)/g) || []).length, 2, 'the rain\'s + the snow\'s vertex shaders both ask');
   // (the plane holds from the moment the portal is in the window — the storm's last bridge sees it — to the end of the entrance stage)
   assert.match(dv, /const known = I\[2\] === 1 && I\[3\] <= TF, entering = known && I\[3\] === TF, under = CT\[1\] === 1;/);
+  // (U10, the fresh eyes: the storm's sky came back for three frames at the crossing — the dark behind the ring stays until the black is whole)
+  assert.match(dv, /gate\.visible = known && \(CT\[1\] === 0 \|\| \(MO\[0\] < 1 && !D\.city\(\)\)\);/); assert.match(view, /if \(DV\.gate\.visible\) \{ const g = DV\.U\.uGap\.value/);
   assert.match(dv, /clipU\.value\.w = known \? 1 : 0;/);
   assert.match(dv, /S\[DST\.rain\] = under \? 0 : rainK;/, 'the rain\'s level (its sound) is 0 the moment the car is under the portal — never a fade through the wall');
   assert.match(dv, /if \(rainK > 0\.5 && run && !under\) \{/, 'no lightning under the tunnel\'s roof');

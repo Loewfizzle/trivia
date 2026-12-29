@@ -267,7 +267,7 @@ if (want('tunnel')) {
     // THE MOUTH, frame by frame (the picture's own clock): what the sky does, what the sides do, the voice's cue
     const F = await t.p.evaluate(M => new Promise(res => { const s = window.__sw, v = s.view, F = []; const t0 = performance.now(); let at = -1;
       const f = now => { const d = v.districtInfo(), W = v.weather, m = v.district[M], c = d.city; if (m === 1 && at < 0) at = s.D[7];
-        F.push([s.D[7], m, W.outside(s.D[0], -s.D[1]) ? 1 : 0, d.rainK, d.rain, d.flashOn ? 1 : 0, d.thunders, c.black, c.lit, d.clip]);
+        F.push([s.D[7], m, W.outside(s.D[0], -s.D[1]) ? 1 : 0, d.rainK, d.rain, d.flashOn ? 1 : 0, d.thunders, c.black, c.lit, d.clip, d.portal || c.black >= 1 || c.on ? 1 : 0]);
         if ((at < 0 || s.D[7] - at < 3) && now - t0 < 25000) requestAnimationFrame(f); else res(F); }; requestAnimationFrame(f); }), DST.mouth);
     const mi = F.findIndex(x => x[1] === 1), T0 = mi > 0 ? F[mi][0] : 0, before = F.slice(0, Math.max(0, mi)), after = F.slice(Math.max(0, mi)), by = x => x[0] - T0;
     ok(mi > 5 && after.every(x => x[1] === 1) && Math.abs(F.findIndex(x => x[2] === 0) - mi) <= 1, `CITY ${look}: THE MOUTH's cue goes 0 → 1 once, on the frame the car is under it (frame ${mi}; the plane at frame ${F.findIndex(x => x[2] === 0)})`);
@@ -275,6 +275,7 @@ if (want('tunnel')) {
     ok(new Set(before.filter(x => by(x) > -1).map(x => x[6])).size <= 1 && after.every(x => x[6] === (before.at(-1) || [])[6]), `CITY ${look}: no thunder in the last second before the mouth nor after it (the voice speaks there)`);
     const top = Math.max(...after.map(x => x[7])), dark = after.filter(x => x[7] >= 0.5), long = dark.length ? by(dark.at(-1)) : 0;
     ok(before.every(x => x[7] === 0 && x[8] === 0) && top > 0.9 && long >= 0.2 && long <= 0.7 && after.filter(x => by(x) > 0.9).every(x => x[7] <= 0.02), `CITY ${look}: the sides go BLACK (${top.toFixed(2)}) for half a second (${long.toFixed(2)} s), then never again`);
+    ok(after.every(x => x[10] === 1), `CITY ${look}: the storm's sky never comes back between the mouth and the city — the dark behind the ring stays until the black is whole (${after.filter(x => x[10] !== 1).length} frames without)`);
     const lit1 = after.find(x => x[8] >= 1), rise = after.every((x, i) => i === 0 || x[8] >= after[i - 1][8] - 1e-6);
     ok(after.length > 60 && after[0][8] < 0.2 && rise && !!lit1 && by(lit1) <= 1.3, `CITY ${look}: … and the city SWITCHES ON: ${after[0][8].toFixed(2)} → 1 in ${lit1 ? by(lit1).toFixed(2) : '–'} s, never back`);
     await snap(t, `city-mouth-${look}-390`);

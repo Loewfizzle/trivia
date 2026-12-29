@@ -1657,7 +1657,7 @@ void main() {
         }
         // THE STREET LAMPS: one a side every 48 m, the two sides staggered (none on a bridge: it has its towers); its arm over the edge line
         const lm = k % LAMP_EVERY;
-        if (!onBridge && !tw && (lm === 0 || lm === LAMP_EVERY / 2) && nl < MAX_LAMPS) {   // (… none in the city)
+        if (!onBridge && !tw && !(k < DV.tunnelFrom() && k > DV.tunnelFrom() - 100) && (lm === 0 || lm === LAMP_EVERY / 2) && nl < MAX_LAMPS) {   // (… none in the city, none right before its mouth)
           const sd = lm === 0 ? -1 : 1, d = (e + WALL_T / 2) * sd, lx = sx + rx * d, lz = sz + rz * d, hx = lx - rx * sd * reach, hz = lz - rz * sd * reach;
           Q.setFromAxisAngle(YUP, Math.atan2(rx * sd, rz * sd));
           M4.compose(V.set(lx, WALL_H, lz), Q, ONE3); M4.toArray(sLamp, nl * 16); sLampSide[nl] = sd;
@@ -2063,7 +2063,7 @@ void main() {
       hemi.intensity = L.hemi * (1 + FLASH.hemi * DV.S[DST.flash]);
       if (night) bloom.gain(1 + 0.25 * DV.levels[0]);   // (NEON FOG: every light blooms wider through it)
       // U10 — FAIRNESS FIRST: in a jump's gap the city below is darker (its middle on the picture)
-      if (JP[0] >= 0 && inCity > 0) { sample(JP[0] + (JUMP_GAP >> 1)); const g = DV.U.uGap.value, hw = SM[3] + 5; V.set(SM[0], 0, SM[1]).project(cam); g.x = (V.x + 1) / 2; g.y = (V.y + 1) / 2; V.set(SM[0] + hw, 0, SM[1] - JUMP_GAP * STEP_M * 0.5 - 2).project(cam); g.z = Math.abs((V.x + 1) / 2 - g.x); g.w = Math.abs((V.y + 1) / 2 - g.y); } else if (DV.gate.visible) { const g = DV.U.uGap.value, G = DV.gate.position, hw = (MOUTH_O + 0.6) * TUN.mouth[0]; V.set(G.x, 0.9, G.z).project(cam); g.x = (V.x + 1) / 2; g.y = (V.y + 1) / 2; V.set(G.x + hw, 0.9, G.z).project(cam); g.z = V.z < 1 ? Math.abs((V.x + 1) / 2 - g.x) : 0; V.set(G.x, 0.9 + TUN.ringH * TUN.mouth[1], G.z).project(cam); g.w = Math.max(0.01, Math.abs((V.y + 1) / 2 - g.y)); } else DV.U.uGap.value.z = 0;
+      if (DV.gate.visible) { const g = DV.U.uGap.value, G = DV.gate.position, hw = (MOUTH_O + 0.6) * TUN.mouth[0]; V.set(G.x, 0.9, G.z).project(cam); g.x = (V.x + 1) / 2; g.y = (V.y + 1) / 2; V.set(G.x + hw, 0.9, G.z).project(cam); g.z = V.z < 1 ? Math.abs((V.x + 1) / 2 - g.x) : 0; V.set(G.x, 0.9 + TUN.ringH * TUN.mouth[1], G.z).project(cam); g.w = Math.max(0.01, Math.abs((V.y + 1) / 2 - g.y)); } else if (JP[0] >= 0 && inCity > 0) { sample(JP[0] + (JUMP_GAP >> 1)); const g = DV.U.uGap.value, hw = SM[3] + 5; V.set(SM[0], 0, SM[1]).project(cam); g.x = (V.x + 1) / 2; g.y = (V.y + 1) / 2; V.set(SM[0] + hw, 0, SM[1] - JUMP_GAP * STEP_M * 0.5 - 2).project(cam); g.z = Math.abs((V.x + 1) / 2 - g.x); g.w = Math.abs((V.y + 1) / 2 - g.y); } else DV.U.uGap.value.z = 0;
       // THE WAVE: while a GEAR UP's change runs (bridgeFlash's `t`), its front climbs the bridge + the road beyond; else the new pair everywhere
       waveU.value.z = NUM[2] < 0 ? 1e6 : NUM[2] * WAVE; waveU.value.w = NUM[2] < 0 ? 0 : flashK;
       // THE SOFT PASS — the water + the clouds, at half size (before the main picture: a tiled GPU never breaks its canvas pass off)

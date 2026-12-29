@@ -1,5 +1,5 @@
 import { DISTRICT_SKY, DISTRICT_REV } from './district-data.js';
-import { districtOf, FOG, SNOW, STORM, TUNNEL, TUNNEL_FROM as TF, TUNNEL_LIGHTS, CITY_STREET, MOUTH, mouthAt, surgeAt, SURGE, boltAt, boltLight, CALM, DST } from './districts.js';
+import { districtOf, FOG, SNOW, STORM, TUNNEL, TUNNEL_FROM as TF, TUNNEL_LIGHTS, CITY_STREET, CITY_ROOF, MOUTH, mouthAt, surgeAt, SURGE, boltAt, boltLight, CALM, DST } from './districts.js';
 import { cityPairAt, CITY_INK, CITY_GLSL, CITY_SKY, CITY_WATER, CITY_V, CITY_F } from './world.js';
 
 const SKY_URL = 'assets/sideways/sky/', IDS = ['', 'fog', 'snow', 'storm'];
@@ -206,9 +206,10 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     uAsp: { value: 0.46 }, uDry: { value: new THREE.Vector4(0.8, 0.6, 0.4, 0) }, uDryS: { value: new THREE.Color(DAY_ZONES.snowShade) }, uDryL: { value: new THREE.Color(DAY_ZONES.snowLit) }, uK: { value: 1 }, uDim: { value: 1 } };   // (uDim: U5 — THE DIM, the view's a frame)
   const clipU = { value: new THREE.Vector4(0, -1, 0, 0) }, velU = { value: new THREE.Vector3() }, eyeU = { value: new THREE.Vector3(0, 64, 40) }, windU = { value: new THREE.Vector2(...MIST.wind) };
   // ---- TUNNEL CITY: the pair now (TA · TB), THE RINGS, the towers' material (view.js lays them), THE MOUTH's dark
-  const TA = new THREE.Color(), TB = new THREE.Color(), P0 = [new THREE.Color(), new THREE.Color(), new THREE.Color()], P1 = [new THREE.Color(), new THREE.Color(), new THREE.Color()], fogU = { value: new THREE.Vector2(140, 360) };
+  const TA = new THREE.Color(), TB = new THREE.Color(), five = () => Array.from({ length: 5 }, () => new THREE.Color()), P0 = five(), P1 = five(), PN = five(); PN[0] = TA; PN[1] = TB; PN[2] = U.uStreet.value;   // (the pair: its two colours · the streets' · the roofs' two — before · after · now)
+  const fogU = { value: new THREE.Vector2(140, 360) };
   const litU = { uLit: U.uLit, uSurge: U.uSurge, uAt: U.uAt };
-  const cityM = new THREE.ShaderMaterial({ vertexShader: CITY_V, fragmentShader: CITY_F, uniforms: { uA: { value: TA }, uB: { value: TB }, uStreet: U.uStreet, uBand: skyU.uBand, uRes: U.uRes = { value: new THREE.Vector2(4, 4) }, ...litU }, fog: false });
+  const cityM = new THREE.ShaderMaterial({ vertexShader: CITY_V, fragmentShader: CITY_F, uniforms: { uA: { value: PN[3] }, uB: { value: PN[4] }, uStreet: U.uStreet, uBand: skyU.uBand, uRes: U.uRes = { value: new THREE.Vector2(4, 4) }, ...litU }, fog: false });
   const ringG = new THREE.InstancedBufferGeometry();
   { const N = 40, P = new Float32Array((N + 1) * 6), UV = new Float32Array((N + 1) * 4), ix = [];
     for (let i = 0; i <= N; i++) {
@@ -316,8 +317,8 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     pair(sd, stage, first) {
       const n = cityPairAt(sd, stage, first), L = TUNNEL_LIGHTS[n]; U.uSkyS.value = (sd >>> 0) % 97 * 0.7;   // (each road its own skyline)
       if (n === I[5]) return;
-      for (let i = 0; i < 3; i++) P0[i].copy(i ? (i > 1 ? U.uStreet.value : TB) : TA);
-      P1[0].set(L.a); P1[1].set(L.b); P1[2].set(CITY_STREET[n] ? L.b : L.a); CT[6] = I[5] < 0 ? 1 : 0; I[5] = n; if (CT[6] === 1) { TA.copy(P1[0]); TB.copy(P1[1]); U.uStreet.value.copy(P1[2]); }
+      for (let i = 0; i < 5; i++) P0[i].copy(PN[i]);
+      P1[0].set(L.a); P1[1].set(L.b); P1[2].set(CITY_STREET[n] ? L.b : L.a); P1[3].set(CITY_ROOF[n].a); P1[4].set(CITY_ROOF[n].b); CT[6] = I[5] < 0 ? 1 : 0; I[5] = n; if (CT[6] === 1) for (let i = 0; i < 5; i++) PN[i].copy(P1[i]);
     },
     /** NUCLEAR in the city (10 · 20 · 30) */
     surge(t) { CT[5] = t; },
@@ -373,8 +374,8 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
       // TUNNEL CITY: its lights' reach (THE MOUTH, NUCLEAR's surge: both from the car outward), the new pair's fade
       U.uCity.value = D.city() ? 1 : 0; CT[8] += ((CT[9] > 0 ? 1 : 0) - CT[8]) * Math.min(1, dt * 14); hk0.value.z = hk1.value.z = CT[1] ? 1 + CT[8] : 0; U.uLit.value.set(MO[1], MO[2]); U.uAt.value.set(cx, cz); carR.value.set(cx, cz, fx, fz);
       { const u = t - CT[5], k = CT[1] === 1 ? surgeAt(u, reduced) : 0; U.uSurge.value.set(reduced ? 1e6 : (u - SURGE.from) * SURGE.v, k); }
-      if (CT[6] < 1) { CT[6] = Math.min(1, CT[6] + dt * 2); const q = CT[6] * CT[6] * (3 - 2 * CT[6]); TA.copy(P0[0]).lerp(P1[0], q); TB.copy(P0[1]).lerp(P1[1], q); U.uStreet.value.copy(P0[2]).lerp(P1[2], q); }
-      gate.visible = known && CT[1] === 0;
+      if (CT[6] < 1) { CT[6] = Math.min(1, CT[6] + dt * 2); const q = CT[6] * CT[6] * (3 - 2 * CT[6]); for (let i = 0; i < 5; i++) PN[i].copy(P0[i]).lerp(P1[i], q); }
+      gate.visible = known && (CT[1] === 0 || (MO[0] < 1 && !D.city()));   // (… until the black is whole: the storm's sky never comes back for a frame)
       rings.visible = rings.count > 0; ringsGlow.visible = rings.visible && night && softL > 0;
       // (the warm frames: every weather mesh is DRAWN, at nothing — its program + the noise are the GPU's before the first drive)
       if (primed) {
