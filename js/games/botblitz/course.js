@@ -419,8 +419,12 @@ function deck(k, k2, mini) {
 }
 /** THE HAND of the two sectors from `k` on: `last` = the big thing before it. First WHAT COMES FIRST, evenly among all that can (P4C, the owner: every run may open with any of them), then one of the hands that begin with it */
 export const miniOf = k => handOf(k).h % 2 === 0;
+const deckOf = k => deck(k, k + 1 === BOSS_K ? k + 2 : k + 1, miniOf(k));
+/** a phone works them out while it loads, one a call (P4J: the first one cost a frame in the middle of the first run): the `n`th hand's */
+export const DECKS = 6;
+export function deckAhead(n) { let k = SHUFFLED; for (;; k++) if (k !== BOSS_K && !handOf(k).half && n-- === 0) return deckOf(k).length; }
 export function handAt(seed, k, last) {
-  const rand = rngFrom(hashString(`${seed}:hand ${handOf(k).h}`)), k2 = k + 1 === BOSS_K ? k + 2 : k + 1, H = deck(k, k2, miniOf(k)).filter(([a]) => a[0] !== last), first = pick(rand, [...new Set(H.map(([a]) => a[0]))].sort());
+  const rand = rngFrom(hashString(`${seed}:hand ${handOf(k).h}`)), H = deckOf(k).filter(([a]) => a[0] !== last), first = pick(rand, [...new Set(H.map(([a]) => a[0]))].sort());
   return pick(rand, H.filter(([a]) => a[0] === first));
 }
 function compose(rand, k, S) {

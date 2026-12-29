@@ -4,7 +4,7 @@
 import { h, reducedMotion } from '../../ui/dom.js';
 import { createTiers, quantile } from '../kit/tiers.js';
 import { LEAD, SAVE, FIRST_RED, SHIELD, ROGUES, BLOB_D, BS, UF, RANGE, TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, ADD, SUB, MUL, DIV, STEEL, RG, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN, BY, BOSS, UFO, BRUTE, ROCK, BLOB, BAR, LASER, WALL, CX_MAX, POD, MEGA } from './tuning.js';
-import { STRESS_SEED, COMBAT_SEED, STORM, ONLY, drawAhead, planAt } from './course.js';
+import { STRESS_SEED, COMBAT_SEED, STORM, ONLY, DECKS, deckAhead, drawAhead, planAt } from './course.js';
 import { toCore, cwarnOf, isOpen, lastOpening, CORE, LEAVING, GONE } from './fight.js';
 import { COME } from './bossview.js';
 import { createRun, steer, press, canPress, raging, step, isOver, reachAt, resultOf, speedAt, scoreOf, hordeOn, roomAt, packAt } from './engine.js';
@@ -481,7 +481,7 @@ export function createStage(app, o = {}) {
     while (!dead && A.short(from) > 0) { await wait(100); L.p.tick(); }
   }
   /** THE RULES ONCE, UNSEEN: a few seconds of a course nobody plays, in small bites while the shaders compile. The touch then finds them warm (cold they cost it a frame) */
-  async function rehearse() { const r = createRun({ ...born, seed: 'rehearsal' }); for (let k = 0; k < 6 && !dead; k++) { await wait(0); for (let i = 0; i < 40; i++) { steer(r, 0); step(r); } } }
+  async function rehearse() { for (let n = 0; n < DECKS && !dead; n++) { await wait(0); deckAhead(n); } const r = createRun({ ...born, seed: 'rehearsal' }); for (let k = 0; k < 6 && !dead; k++) { await wait(0); for (let i = 0; i < 40; i++) { steer(r, 0); step(r); } } }
   const ready = (async () => {
     if (o.first && o.first.run) walk(o.first.run);
     const F0 = beginOf(), P0 = L.p, off = P0 ? feed.on(() => { P0.set('files', feed.share(startFiles(ZONES[F0.zone].sky))); P0.news(); }) : null; if (P0) P0.set('files', feed.share(startFiles(ZONES[F0.zone].sky)));
