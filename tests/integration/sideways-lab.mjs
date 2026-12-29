@@ -1327,7 +1327,9 @@ if (want('neon')) {
   // THE TABLE (U3): a row = a zone at the stage a run starts it in (`from`): every pair the table allows there, by night, in its own zone
   const ZONES = [['clear, first gear', 0], ['clear, second gear', 1], ['fog', 2], ['snow', 4], ['storm', 7], ['tunnel', 15]];
   const slug = (z, k) => `${z.replace(/\W+/g, '-')}-${NAMES[k].toLowerCase().replace(/ /g, '-')}`;
-  for (const [zone, from] of ZONES) {
+  // (U8 — NEON_PART=night | wave | day runs one part alone, so that the three can run side by side; without it: all of them)
+  const PART = process.env.NEON_PART || '', part = x => !PART || PART === x;
+  if (part('night')) for (const [zone, from] of ZONES) {
     const allowed = S.NEON_OK.night[S.neonRow(from)], row = [];
     for (const k of allowed) {
       const t = await open(`seed=7&bot=ace&from=${from}&look=night&neon=${k + 1}&fire=0`, { dpr: 2 });
@@ -1344,7 +1346,7 @@ if (want('neon')) {
   // THE PROGRESSION + THE WAVE: a ghost drives through two GEAR UPs — every stage's pair is the seed's (scenery.js#neonAt on the page's own
   // course), a new one each GEAR UP; while the sky crossfades the new pair runs up the bridge: behind the wave's front the tubes are the NEW
   // colour, ahead of it the old one still (read off the picture); nothing compiled, nothing uploaded
-  for (const seed of [7, 31]) {
+  if (part('wave')) for (const seed of [7, 31]) {
     const t = await open(`seed=${seed}&bot=ace&look=night&fire=0`, { dpr: 2 });
     ok(await waitFor(t.p, READY), `NEON (seed ${seed}): a ghost drives through two GEAR UPs`);
     await t.p.evaluate(() => document.fonts.ready.then(() => true));
@@ -1390,7 +1392,7 @@ if (want('neon')) {
     await t.close();
   }
   // ?neon= pins one pair for the whole run (a lab switch — any stage); the panel names it
-  {
+  if (part('wave')) {
     const t = await open('seed=7&bot=ace&look=night&neon=6&panel=1&fire=0', { dpr: 2 });
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.R.car.gearTick >= 0 && window.__sw.R.car.t - window.__sw.R.car.gearTick > 130", 70000), 'NEON: ?neon=6 — a ghost through a GEAR UP');
     const d = await t.p.evaluate(() => { const i = window.__sw.view.info(); return { neon: i.neon, was: i.neonWas, name: i.neonName, pin: i.neonPin, stage: i.stage, cols: window.__sw.view.glowColors() }; });
@@ -1399,7 +1401,7 @@ if (want('neon')) {
   }
   // DAY: no tubes to read — every pair the table allows, in its own zone, in the day's own stripe colours (the shots: LOOK at them)
   const hexOf = c => (c[0] << 16) | (c[1] << 8) | c[2];
-  for (const [zone, from] of ZONES) for (const k of S.NEON_OK.day[S.neonRow(from)]) {
+  if (part('day')) for (const [zone, from] of ZONES) for (const k of S.NEON_OK.day[S.neonRow(from)]) {
     const t = await open(`seed=7&bot=ace&from=${from}&look=day&neon=${k + 1}&fire=0`, { dpr: 2 });
     const got = await waitFor(t.p, READY) && await waitFor(t.p, DRIFT, 40000);
     const d = await t.p.evaluate(() => { const i = window.__sw.view.info(); return { neon: i.neon, stage: i.stage, look: i.look, cols: window.__sw.view.glowColors() }; });
@@ -1410,7 +1412,7 @@ if (want('neon')) {
   // … and the bridge's accents + the barriers' paint are the pair's pastels; the road's edge lines stay ONE cream (U7: #FFF1DC, the evening's light on it), the same
   // for every pair
   let cream = null;
-  for (let k = 0; k < S.NEON_PAIRS; k++) {
+  if (part('day')) for (let k = 0; k < S.NEON_PAIRS; k++) {
     const t = await open(`seed=7&bot=ace&look=day&neon=${k + 1}&fire=0`, { dpr: 2 });
     const got = await waitFor(t.p, READY) && await waitFor(t.p, "(() => { const s = window.__sw, i = s.view.info(); return i.bridge > 0 && s.R.car.idx >= i.bridgeAt + 4; })()", 70000);
     const d = await t.p.evaluate(() => {
