@@ -1928,7 +1928,7 @@ void main() {
       }
       car.group.position.set(cx, FN[FXN.y] + jy + leanLift(LN[1], car.half[0]), cz); car.group.rotation.set(FN[FXN.pitch] + jp, -dh - FN[FXN.yaw], FN[FXN.roll] + LN[1]);
       // U6 — THE SHADOW, away from the light, always the road's own shader (the ramp's too): bigger, paler, further off as the car climbs; it ends where the deck ends; gone as the car goes over the edge
-      { const fl = Math.max(0, jy), so = SHADOW.rise * fl + SHADOW.off, bs = 1 + fl * SHADOW.grow, sd = night ? SHN : SHD, k = shown ? SHADOW.k[night ? 1 : 0] * (1 - (1 - SHADOW.fog) * DV.levels[0]) * Math.max(0, 1 - fl * SHADOW.fade) * Math.max(0, 1 - 2 * Math.max(0, dout)) : 0;
+      { const fl = Math.max(0, jy), so = SHADOW.rise * fl + SHADOW.off, bs = 1 + fl * SHADOW.grow, sd = night ? SHN : SHD, k = shown ? SHADOW.k[night ? 1 : 0] * (1 - (1 - (night ? SHADOW.fogNight : SHADOW.fog)) * DV.levels[0]) * Math.max(0, 1 - fl * SHADOW.fade) * Math.max(0, 1 - 2 * Math.max(0, dout)) : 0;
         roadU.uShade.value.set(sd[0] * so, sd[1] * so, k, night ? 0 : 1); roadU.uShadeR.value.set(sd[0] * SHADOW.rise, sd[1] * SHADOW.rise); roadU.uShadeH.value.set(CARH[0] * bs, CARH[1] * bs); AIR[0] = fl > 0.05 && !(C && C.pj[didx & MASK] === 2) ? k : 0;
         // (U1 — NO DRAW THAT SHOWS NOTHING: in a run a jump's pieces are drawn only while one is placed; the opening draws them all: compiled)
         const run = d[DRAWN.run] === 1, jp0 = !run || JP[0] >= 0; ramp.material.visible = jp0; rampGlow.material.visible = jp0; arrows.material.visible = jp0; arrowsGlow.material.visible = jp0; edgeM.visible = jp0; }
