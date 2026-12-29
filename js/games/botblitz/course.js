@@ -493,8 +493,8 @@ export function paper(L, i, a, p, q) {
 /** the two that check a sector: a good player's army (right three times in four) of the size the course is written for, a great one's (nineteen in twenty) three times that → what is left of them (%) */
 export const checkOf = (L, k) => { const i = firstOf(k), a = k ? curve(i) : 1; return [div(paper(L, i, a, 3, 4) * 100, a), div(paper(L, i, a * 3, 19, 20) * 100, a * 3)]; };
 /** THE BUDGET: what both should be left with, by the sector (from the last on: the same): this is the run's difficulty — a good player's army shrinks against the course from the 2nd minute on, a great one's from
- *  the 4th · how far off is fair (%) · how often one is drawn at most (then the nearest of them) */
-export const BUDGET = Object.freeze([[12400, 6030], [135, 165], [172, 160], [140, 155], [105, 115], [42, 80], [41, 65], [40, 62], [56, 23], [52, 22]].map(Object.freeze)), FAIR = 7, TRIES = 40;
+ *  the 4th (P4K: the row of the sector that went is gone, the first one behind THE BOSS is harder with the bigger squads) · how far off is fair (%) · how often one is drawn at most (then the nearest of them) */
+export const BUDGET = Object.freeze([[12400, 6030], [135, 165], [172, 160], [140, 155], [105, 115], [42, 80], [41, 65], [45, 20], [52, 22]].map(Object.freeze)), FAIR = 7, TRIES = 40;
 export const offOf = (L, k) => { const T = BUDGET[Math.min(rankOf(k), BUDGET.length - 1)]; return Math.max(...checkOf(L, k).map((v, j) => div(Math.abs(v - T[j]) * 100, T[j]))); };
 // (ONE try at a time — `J`: the sector being drawn: a phone draws the next one over many frames)
 const draw = (S, seed, k) => ({ S0: k >= SHUFFLED && k !== BOSS_K && !handOf(k).half ? (H => ({ ...S, hand: H, last: H[1][H[1].length - 1] }))(handAt(seed, k, S.last)) : S, seed, k, i0: firstOf(k), q: 0, off: 1e9, best: null });

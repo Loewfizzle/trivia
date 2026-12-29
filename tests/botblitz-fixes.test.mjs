@@ -31,6 +31,6 @@ test('THE GAP: over the crowd only its two light edges, under it the chevrons as
 test('HE’S GETTING / AWAY!: two lines, the old size, painted ahead like the other big words; the old words are gone, for a screen reader too', () => {
   const s = code('stage.js'), css = file('css/botblitz.css');
   assert.match(s, /chance: h\('div\.bb-shout\.is-chance', \{ 'aria-hidden': 'true' \}, 'HE’S GETTING', h\('br'\), 'AWAY!'\)/); assert.match(s, /say\.textContent = 'He’s getting away'/);
-  assert.match(css, /\.bb-shout\.is-chance \{ top: 43%; font-size: min\(44px, 10\.3vw\); line-height: 1\.12;/); assert.match(css, /\.bb-shout\.is-chance, \.bb-shout\.is-horde \{ opacity: 0\.0019/);
+  assert.match(css, /\.bb-shout\.is-chance \{ top: 43%; font-size: min\(44px, 10\.3vw\); line-height: 1\.12;/); assert.match(css, /\.bb-shout\.is-chance, \.bb-shout\.is-flood \{ opacity: 0\.0019/);
   for (const f of ['stage.js', 'lab.js', 'view.js']) assert.doesNotMatch(code(f), /LAST CHANCE|Last chance/, f);
 });

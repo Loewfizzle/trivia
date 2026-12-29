@@ -30,7 +30,7 @@ export function createFloodView(rogue, cap, fx, tall = 1, stain = null) {
         const q = Math.max(0, 1 - (F.t + a) / FL.rush), rush = RUSH * q * Math.sqrt(q);
         for (let l = 0; l < FL.lanes; l++) {
           const f0 = (robotY(F, l, 0) - FL.v * a) / FP - y + rush, b = l * FL.per, to = F.a[l];
-          for (let j = gone[l]; j < to; j++) { const i = b + j, f = f0 + j * FL.gap / FP; if (f < 0.6) by.push(i, y + f); else if (falls.length < FALLS) falls.push({ i, y: y + f + PD[i], t: -0.06 * dice(i, 5) }); else if (stain) stain(PX[i], y + f); }
+          for (let j = gone[l]; j < to; j++) { const i = b + j, f = f0 + j * FL.gap / FP; if (f <= 0) by.push(i, y + f); else if (falls.length < FALLS) falls.push({ i, y: y + f + PD[i], t: -0.06 * dice(i, 5) }); else if (stain) stain(PX[i], y + f); }
           gone[l] = to; if (F.ph === PAST) continue;
           for (let j = to; j < FL.per; j++) { const i = b + j, f = f0 + j * FL.gap / FP + PD[i]; if (f > SEE) { if (f > SEE + 1) break; continue; } body(PX[i], f, PZ[i], PS[i] * Math.min(1, (SEE - f) / 3), 0); }
         }

@@ -687,7 +687,7 @@ function things(run, ev) {
     else if (T.k === ROGUES) {
 // (P4I-2, FAIR: as he sees it first it fits the army he has · P4K: and as long as it has not touched him it shrinks with him, whatever took his bots: its number falls in sight, as from shots)
       if (!T.turn && !T.g && f < RO.see) { T.turn = 1; const n = squadLimit(div(T.id, 16), run.count, T.m); if (n < T.hp) T.hp = T.m = n; }
-      else if (T.turn && !T.got && !shielded(run)) { const n = squadLimit(div(T.id, 16), run.count, T.m); if (n < T.hp) T.hp = n; }
+      else if (T.turn && !T.got) { const n = squadLimit(div(T.id, 16), run.count, T.m); if (n < T.hp) T.hp = n; }
       if (f < RO.at && f > -2000) { T.y -= RO.v; if (!T.v) T.x += clamp(clamp(run.cx, Math.max(0, LANE_HALF - T.w)) - T.x, RO.home); }
       T.w = T.d = halfWidth(T.hp); if (!run.pk && f <= RANGE && f > 0 && T.hp > 0 && run.sp !== MEGA) { run.pk = T.id; const n = Math.max(1, div(rateNow(run) * div(f, speedAt(run.y) + RO.v) * RO.first, 360000)); run.pw = div(T.hp + n - 1, n); }
       if (trade(run, T, ev)) return true;

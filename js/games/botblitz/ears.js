@@ -31,9 +31,9 @@ export function metalOf(run, before) {
 
 /** createEars(cue) → { hear(run, ev, before), reset, danger: THE WARNING (danger.js), stepped here once a tick } · `before` = { count, shots } as they stood before the step */
 export function createEars(cue) {
-  let hp = new Map(), said = new Map(), charged = new Set(), clashed = -99, meltT = -99;
+  let hp = new Map(), said = new Map(), charged = new Set(), sweptT = -99, clashed = -99, meltT = -99;
   const fire = { gun: 0, hits: 0, mega: false }, roll = { near: 0 }, hum = { near: 0 }, beam = { on: 0 }, heart = { on: 0 }, rumble = { on: 0 }, danger = createDanger();
-  function reset() { danger.reset(); hp = new Map(); said = new Map(); charged = new Set(); clashed = meltT = -99; }
+  function reset() { danger.reset(); hp = new Map(); said = new Map(); charged = new Set(); sweptT = clashed = meltT = -99; }
   function hear(run, ev, before) {
     const face = run.cx > 0 ? 1 : 0, safe = danger.tick(run, ev); let flip = -1;
     for (const e of ev) {
@@ -43,7 +43,7 @@ export function createEars(cue) {
       // (P4I: THE STREAM + THE AMBUSH in the sounds that are there: the clash as they meet, the charge as the wall stands there, the gun's own as the ship brings it)
       // (NO WAY BACK, P4J: steel as the army slams into its half, the pink ones start to run · the rows burst on it; a hard one is the clash)
       if (e.k === 'fixed') cue(CUES.CLANG, { x: e.side ? 1 : -1, n: 1 }); else if (e.k === 'inside') cue(CUES.CHARGE, { x: e.side ? 1 : -1 }); else if (e.k === 'clash') { if (e.n * 25 > e.from && run.t - clashed > 14) { clashed = run.t; cue(CUES.ROW, { n: e.n, free: 0, met: 1 }); } else cue(CUES.HIT, { kind: ROGUES, n: e.n }); } else if (e.k === 'broke') cue(CUES.DOWN, { kind: ROGUES, n: 0 });
-      if (e.k === 'bump') cue(CUES.HIT, { kind: ROGUES, n: e.n }); else if (e.k === 'freed') { if (e.n) cue(CUES.DOWN, { kind: ROGUES, n: e.n }); else if (run.t % 3 === 0) cue(CUES.HIT, { kind: ROGUES, n: 0 }); } else if (e.k === 'ambush') cue(CUES.CHARGE, { x: 0 }); else if (e.k === 'smite') cue(CUES.ROW, { n: e.n, free: 0, met: 1 }); else if (e.k === 'melted') cue(CUES.ROW, { n: 0, free: e.n, met: 1 }); else if (e.k === 'undock' && run.am === 2) cue(CUES.READY, e);
+      if (e.k === 'bump' || (e.k === 'swept' && run.t - sweptT >= 9)) { if (e.k === 'swept') sweptT = run.t; cue(CUES.HIT, { kind: ROGUES, n: e.n }); } else if (e.k === 'freed') { if (e.n) cue(CUES.DOWN, { kind: ROGUES, n: e.n }); else if (run.t % 3 === 0) cue(CUES.HIT, { kind: ROGUES, n: 0 }); } else if (e.k === 'ambush') cue(CUES.CHARGE, { x: 0 }); else if (e.k === 'smite') cue(CUES.ROW, { n: e.n, free: 0, met: 1 }); else if (e.k === 'melted') cue(CUES.ROW, { n: 0, free: e.n, met: 1 }); else if (e.k === 'undock' && run.am === 2) cue(CUES.READY, e);
     }
     if (run.st !== ST_RUN) return;
     // the lit pair counts: one hook a side a tick at most

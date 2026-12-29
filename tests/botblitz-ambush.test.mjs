@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRun, step, steer, press, isOver, isFull, canPress, replay, hashOf, resultOf, raging, longOf } from '../js/games/botblitz/engine.js';
 import * as K from '../js/games/botblitz/tuning.js';
-import { ambushOf, wallAt, veiled, burning } from '../js/games/botblitz/horde.js';
+import { ambushOf, wallAt, veiled, burning } from '../js/games/botblitz/ambush.js';
 import { planAt, firstOf, sectorOf, STRESS_SEED } from '../js/games/botblitz/course.js';
 import { autopilot, createHuman, BEN } from '../js/games/botblitz/bot.js';
 import { packLog, sealOf } from '../js/games/botblitz/runlog.js';
@@ -49,7 +49,7 @@ test('IT NEVER COMES TWICE, whatever he does; every later RAMPAGE is there the m
   for (const when of [() => false, r => r.am === 2, r => canPress(r)]) for (const s of GOOD.slice(0, 5)) { let full = 0; const { ev, run } = ride(s, { when, max: 13000, each: (r, L) => { if (r.am === 3 && L.some(e => e.k === 'gate' && e.full)) { full++; assert.equal(isFull(r), true); assert.notEqual(r.am, 1); } } }); assert.equal(of(ev, 'ambush').length, 1, s); assert.ok(of(ev, 'smite').length + of(ev, 'melted').length <= 1); assert.equal(run.am, 3); }
 });
 
-test('AN AVALANCHE (or a hunt, a gun, THE HORDE) right behind that ship: the next one does it; the pairs that give way count as no pick', () => {
+test('AN AVALANCHE (or a hunt, a gun, THE FLOOD) right behind that ship: the next one does it; the pairs that give way count as no pick', () => {
   // (the careful bot is full at 0:50 every time: here the gun is kept from him until the ship before that sector)
   // (P4J: behind the 2nd + the 3rd ship the course keeps the road free, so the later ones are looked at)
   let blocked = 0, free = 0; for (let q = 0; q < 120; q++) for (const k of [4, 5, 6]) {
@@ -101,6 +101,6 @@ test('THE FIRST FILL (P4I-2): two of its seven pieces are there from the start, 
 
 test('THE WORDS + THE NUMBERS (P4I-2): AMBUSH! hits like BOSS!, stands a second at least, then RAMPAGE!; no SHOOT PINK! while the wall comes; no slow motion for who wants less motion; nothing stands on the count', () => {
   const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'), st = read('js/games/botblitz/stage.js'), css = read('css/botblitz.css'), v = read('js/games/botblitz/view.js'), g = read('js/games/botblitz/gates.js');
-  assert.match(css, /\.bb-shout\.is-ambush \{[^}]*min\(55px, 14vw\)[^}]*#c4107e/); assert.match(css, /\.is-ambush\.is-on \{ animation: bb-hit/); assert.match(css, /\.bb-shout\.is-ambush\.is-on \{ animation: none; \}/); assert.match(st, /AMBUSH_T = 96, AMBUSH_LEAST = 60/); assert.match(st, /function label\(\) \{ if \(wallComes\(run\)\) return;/); assert.match(st, /!skip && !calm\) \{ const n = burning/);
+  assert.match(css, /\.bb-shout\.is-ambush \{[^}]*min\(55px, 14vw\)[^}]*#c4107e/); assert.match(css, /\.is-ambush\.is-on \{ animation: bb-hit/); assert.match(css, /\.bb-shout\.is-ambush\.is-on \{ animation: none; \}/); assert.match(st, /AMBUSH_T = 96, AMBUSH_LEAST = 60/); assert.match(st, /function label\(\) \{ if \(wallComes\(run\) \|\| floodOn\(run\)\) return;/); assert.match(st, /!skip && !calm\) \{ const n = burning/);
   assert.match(g, /r\.i === veil \? 0/); assert.match(v, /if \(labels\.near\(E2\[1\]\)\) netAt\(n\); else labels\.gain/); for (const w of ['f * 0.7, 5); netAt(n); }', 'f * 0.6, 5); netAt(e.n); }']) assert.ok(v.includes(w), w); assert.doesNotMatch(v, /labels\.moment\(e\.n\)/);
 });

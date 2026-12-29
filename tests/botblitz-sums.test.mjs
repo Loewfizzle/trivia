@@ -1,7 +1,7 @@
 // BOT BLITZ — P4H: THE SUMS PAY (docs/botblitz.md "THE SUMS PAY"): from beat 24 on the + beside a × (the − beside a ÷) is set for the army he really has. A file of its own: its whole runs take a while.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRun, step, steer, isOver, nextRow, isLit } from '../js/games/botblitz/engine.js';
+import { createRun, step, steer, isOver, nextRow, isLit, scoreOf } from '../js/games/botblitz/engine.js';
 import { autopilot } from '../js/games/botblitz/bot.js';
 import { realFor, fireAt, gapAt, REAL } from '../js/games/botblitz/course.js';
 import { applyGate } from '../js/games/botblitz/army.js';
@@ -20,6 +20,6 @@ test('SET ONCE, 19.7 UNITS BEFORE THE PAIR (P4J; as it lit up before): before be
     const L = [R.l, R.r].find(g => g.op === MUL || g.op === DIV), O = R.l === L ? R.r : R.l; if (!L || (L.op === MUL ? ADD : SUB) !== O.op || !was.has(R.i)) continue; if (R.i < REAL) { early++; assert.equal(key(R), was.get(R.i)); } else if (!run.boss && !(run.nb && run.nb.i === R.i)) { late++; const n = realFor(run.seed, R.i, L.op, L.n, run.count, run.gun); assert.ok(Math.abs(O.n - n) <= 6, `beat ${R.i}: ${was.get(R.i)} → ${O.n}, ${n}`); } }
   assert.ok(early >= 3 && late >= 4, `${early} ${late}`);
 });
-test('DOING THE SUMS OUTLIVES ALWAYS TAKING × AND ÷ (P4H, the owner; P4G had to let them be even): 95 % right lives more than 1.03 times as long over 200 courses', () => {
-  const life = rule => { let t = 0; for (let i = 0; i < 200; i++) { const run = createRun({ seed: `r${i}` }); while (!isOver(run)) { steer(run, autopilot(run, { rule })); step(run); } t += run.t / 60; } return t / 200; }, a = life(0.95), lock = life('lock'); assert.ok(a > 1.03 * lock, `${a.toFixed(1)} s against ${lock.toFixed(1)} s`);
+test('DOING THE SUMS PAYS IN POINTS (P4K, on purpose; by the time too before, 1.03 ×): 95 % right makes more than 1.3 × the points of always taking × and ÷ over 200 courses, and lives as long (the pink squads shrink with him, THE BOSS\'s gates fill every army: a small army lives on, it only scores little)', () => {
+  const all = rule => { let t = 0, p = 0; for (let i = 0; i < 200; i++) { const run = createRun({ seed: `r${i}` }); while (!isOver(run)) { steer(run, autopilot(run, { rule })); step(run); } t += run.t / 60; p += scoreOf(run); } return [t / 200, p / 200]; }, a = all(0.95), lock = all('lock'), say = `${a.map(Math.round)} against ${lock.map(Math.round)}`; assert.ok(a[1] > 1.3 * lock[1], say); assert.ok(a[0] > 0.96 * lock[0], say);
 });

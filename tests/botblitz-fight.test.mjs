@@ -18,7 +18,8 @@ export function follow(run, make = createSwarm) {
     for (const e of ev) {
       if (e.k === 'gate') { if (e.op === K.GUN) continue; if (K.isGood(e.op)) S.grow(e.to, 1, 1.5, Math.max(0, Math.min(60, Math.max(0, e.to - e.from)) - (bodiesOf(e.to) - bodiesOf(e.from)))); else S.shrink(e.to, e.side ? 1 : -1, Math.min(70, Math.max(0, e.from - e.to)), BY_SIDE); }
       else if (e.k === 'scorch') S.shrink(e.to, 0, Math.min(60, e.n), e.mega ? BY_FAN : BY_BURN, e.x / K.FP, e.w / K.FP); else if (e.k === 'slice') S.shrink(e.to, 0, Math.min(60, e.n), BY_CUT, e.x / K.FP, e.w / K.FP);
-      else if (e.k === 'row' || e.k === 'smite' || e.k === 'bump' || e.k === 'clash') { if (e.n) S.shrink(e.to - (e.free || 0), 0, Math.min(30, e.n), BY_POINT, 0, 1); if (e.free) S.grow(e.to, 1, 1.2, 0, 1.4, 4); }
+      else if (e.k === 'swept') S.shrink(e.to, 0, Math.min(12, e.n), BY_POINT, run.cx / K.FP, 1.2); else if (e.k === 'floodover') S.grow(e.to, 0, 3, 0, 3, 5);
+      else if (e.k === 'smite' || e.k === 'bump' || e.k === 'clash') { if (e.n) S.shrink(e.to - (e.free || 0), 0, Math.min(30, e.n), BY_POINT, 0, 1); if (e.free) S.grow(e.to, 1, 1.2, 0, 1.4, 4); }
       else if (e.k === 'save') { hurtN = 0; S.smash(e.to); } else if (e.k === 'stray') pour(e);
       else if (['trade', 'lift', 'blast', 'trample', 'crash'].includes(e.k)) { if (e.from <= e.to) continue; if (e.k === 'trade' || e.k === 'lift') { hurtN += e.from - e.to; hurt = e; } else S.shrink(e.to, 0, Math.min(50, e.from - e.to), BY_POINT, e.x / K.FP, 1); }
       else if (e.k === 'down' && (e.kind === K.UFO || e.kind === K.BRUTE)) { if (e.n) later.push([time + FALL, () => S.grow(run.count, 0, 1.5, Math.min(60, e.n) >> 1)]); } else if ((e.k === 'down' || e.k === 'crush' || e.k === 'freed' || e.k === 'melted') && (e.n || e.rain) && e.to > e.from) pour(e, 1);

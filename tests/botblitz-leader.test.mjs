@@ -68,7 +68,7 @@ test('AFTER A CRACK: 3 s nothing touches him or his drones — but gates still c
 
 test('THE END: a direct hit, or the last drone, while cracked. The drones he still has stay counted; every end has its cause; the death on a gate stays', () => {
   const p = play({ count: 199, cr: 1, things: [steel(0)] }), o = of(p.ev, 'out')[0]; assert.ok(p.out); assert.ok(p.run.count > 100, 'the count never falls to 0 while drones stand there'); assert.deepEqual([o.by, o.kind, o.left], [BY + STEEL, STEEL, p.run.count - 1]);
-  const last = play({ count: 20, cr: 1, things: [{ k: BLOB, n: 900, y: 3000, w: 4200, d: 750 }] }); assert.deepEqual([last.out, last.run.by, last.run.count], [true, BY + BLOB, 1]);
+  const last = play({ count: 20, cr: 1, things: [{ k: BLOB, n: 900, y: 3000, w: 4200, d: 750, got: 1 }] }); assert.deepEqual([last.out, last.run.by, last.run.count], [true, BY + BLOB, 1]);
   const g = play({ count: 20, cr: 1, rows: [{ y: 1200, l: gate(SUB, 40), r: gate(ADD, 5) }] }, -300); assert.deepEqual([g.out, g.run.by, of(g.ev, 'gate')[0].to], [true, SUB, 1]);
   assert.equal(play({ count: 20, cr: 1, things: [{ k: LASER, y: 5000, x: 3000, w: 700 }] }).run.by, BY + LASER); assert.equal(resultOf(p.run).cracks, 0);
 });

@@ -87,7 +87,7 @@ test('RAMPAGE WAITS FOR HIS THUMB (P4F): full, it never starts by itself; the do
 
 test('RAMPAGE, THE FIRE: 5 s at the nearest enemy or numbered rock ANYWHERE across the road, else at the gate he faces; never at a pod, never at gray', () => {
   assert.equal(RG.ticks / TICK_HZ, 5); const start = (o, f = () => {}) => { const run = scene(o); run.rg = RG.need; f(run); assert.ok(press(run)); return run; };
-  const far = start({ count: 40, gun: RIFLE, things: [{ k: BLOB, n: 5000, x: 3300, y: 9000, w: 700, d: 700 }, steel(1, 3000), { k: POD, n: 50, x: -900, y: 4000, w: 800, v: SHIELD }] }); steer(far, -9e6); go(far, 40, r => { for (const T of r.things) if (T.k === STEEL) T.y = r.y + 3000; });
+  const far = start({ count: 40, gun: RIFLE, things: [{ k: BLOB, n: 5000, x: 3300, y: 9000, w: 700, d: 700, got: 1 }, steel(1, 3000), { k: POD, n: 50, x: -900, y: 4000, w: 800, v: SHIELD }] }); steer(far, -9e6); go(far, 40, r => { for (const T of r.things) if (T.k === STEEL) T.y = r.y + 3000; });
   assert.ok(far.things[0].hp < 5000 - 10, `${5000 - far.things[0].hp} hits across the road`); assert.equal(far.things.find(T => T.k === POD).hp, 50, 'never a pod'); assert.equal(aimOf(far).k, BLOB);
   const none = start({ count: 40, gun: RIFLE, rows: [{ y: 9000, l: gate(ADD, 5), r: gate(ADD, 5) }] }); steer(none, 1500); go(none, 60); assert.ok(none.rows[0].r.n > 5 + 20 && none.rows[0].l.n === 5, 'the gate he faces');
   const long = start({ count: 40 }), E = go(long, 400); assert.equal(of(E, 'calm')[0].t, RG.ticks, 'exactly five seconds from the press on');
@@ -116,9 +116,9 @@ test('A HIT ON GREEN OR PINK (P4F): 1 + a thirtieth of the army, 3 … 10, three
   const at = (count, k, f = () => {}) => { const run = scene({ count, things: [{ k, n: 500, y: 8000 }] }); f(run); return hitOn(run, run.things[0]); }, rage = r => { r.rg = RG.need; assert.ok(press(r)); };
   for (const [n, h] of [[1, 3], [59, 3], [60, 3], [89, 3], [90, 4], [269, 9], [270, 10], [5000, 10]]) for (const [k, m] of [[BLOB, 100], [K.ROGUES, K.RO.soft]]) { assert.equal(at(n, k, r => { r.pk = 1; }), Math.floor(h * m / 100), `${n} bots`); assert.equal(at(n, k, r => { r.pk = 1; rage(r); }), Math.floor(h * m / 100) * 3, `${n} bots, RAMPAGE`); assert.equal(at(n, k, r => { r.sp = MEGA; r.spT = 99; }), 1, 'MEGA BOT'); }
   for (const n of [1, 90, 5000]) for (const f of [undefined, rage]) { assert.deepEqual([K.UFO, BRUTE, POD].map(k => at(n, k, f)), [1, 1, 1]); assert.equal(at(n, K.ROCK, f), at(1, K.ROCK), 'a rock: by the course alone'); }
-  // … for real: the same army, the same time, a gate and a green crowd
+  // … for real: the same army, the same time, a gate and a green crowd (`got`: P4K's second of fire is not counted for one that has touched him)
   const fire = (count, o) => { const run = scene({ count, gun: RIFLE, ...o }); go(run, 40); assert.equal(run.count, count, 'nobody has touched him'); return run; };
-  const up = n => { const r = fire(n, { rows: [{ y: 9000, l: gate(ADD, 5), r: gate(ADD, 5) }] }).rows[0]; return r.l.n + r.r.n - 10; }, off = n => 5000 - fire(n, { things: [{ k: BLOB, n: 5000, y: 9000, w: 1500, d: 700 }] }).things[0].hp;
+  const up = n => { const r = fire(n, { rows: [{ y: 9000, l: gate(ADD, 5), r: gate(ADD, 5) }] }).rows[0]; return r.l.n + r.r.n - 10; }, off = n => 5000 - fire(n, { things: [{ k: BLOB, n: 5000, y: 9000, w: 1500, d: 700, got: 1 }] }).things[0].hp;
   assert.ok(up(200) > 0); assert.equal(up(200), up(1000), 'a gate: the fire of 150, one a hit'); assert.ok(off(200) > 0); assert.equal(off(200) / 7, off(1000) / 10, 'seven a hit, ten a hit');
 });
 

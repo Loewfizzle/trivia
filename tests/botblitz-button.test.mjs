@@ -8,10 +8,10 @@ import { createSound } from '../js/games/botblitz/sound.js';
 import { MIX, SAY_S, LATE_AWAY, CLASSES } from '../js/games/botblitz/mix.js';
 import { SOUNDS as GROUPS } from '../js/games/botblitz/needs.js';
 import { createTeach, LABELS, RUNS, DODGES, FROM, LATE } from '../js/games/botblitz/teach.js';
-import { ROGUES, BLOB, STEEL, ROCK, RG, MEGA, HD, FP, LANE_HALF } from '../js/games/botblitz/tuning.js';
-import { ONLY } from '../js/games/botblitz/course.js';
-import { rowY, rowLeft, TOLD } from '../js/games/botblitz/horde.js';
-import { placesOf, createHordeView, LINES, BODIES, MID, POCKET, HELD_AT } from '../js/games/botblitz/hordeview.js';
+import { ROGUES, BLOB, STEEL, ROCK, RG, MEGA, FL, FP, LANE_HALF } from '../js/games/botblitz/tuning.js';
+import { ONLY, lineOf } from '../js/games/botblitz/course.js';
+import { newFlood, robotY, floodOn, ON, PAST } from '../js/games/botblitz/flood.js';
+import { createFloodView, BODIES, SIZE } from '../js/games/botblitz/floodview.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 /** a page that only knows its listeners */
@@ -61,7 +61,7 @@ test('the other buttons stay the page’s own; no scroll, no zoom from the RAMPA
 
 test('what it shows: nothing · dim · ready · something in its reach', async () => {
   // (rage.js draws with the page's h(): only its reading of the run is asked here)
-  const src = read('js/games/botblitz/rage.js'); assert.match(src, /showsOf = run => \(!isFull\(run\) \|\| run\.am === 1 \? OFF : !canPress\(run\) \? DIM : coreOpen\(run\) \|\| walled\(run\) \|\| \(aimOf\(run\) && !run\.kp\) \? LIVE : READY\)/);
+  const src = read('js/games/botblitz/rage.js'); assert.match(src, /showsOf = run => \(!isFull\(run\) \|\| run\.am === 1 \? OFF : !canPress\(run\) \? DIM : coreOpen\(run\) \|\| walled\(run\) \|\| \(aimOf\(run\) && !run\.kp && !floodOn\(run\)\) \? LIVE : READY\)/);
   const run = createRun({ seed: 'b1' }); assert.equal(isFull(run), false); run.rg = RG.need; assert.equal(canPress(run), true); run.sp = MEGA; run.spT = 9; assert.equal(canPress(run), false);
   const st = read('js/games/botblitz/stage.js'), i = st.indexOf('steer(run, X[0] * FP);\n    if (combat'), j = st.indexOf('press(run, ev)', i), k = st.indexOf('step(run, ev);', j); assert.ok(i > 0 && j > i && k > j, 'steer, press, step');
   assert.match(st, /F\.room = rage\.on\(\) \? ROOM : 0; F\.side = rage\.at\(\)/); assert.match(src, /SIDE = 88, EDGE = 12, ROOM = EDGE \+ SIDE \+ 12/);
@@ -129,28 +129,28 @@ test('THE UFO\'S TARGET, the picture (P4G): white while it follows, red from the
   assert.match(u, /target\.white\(army\.x/); assert.match(u, /target\.red\(T\.ax \/ FP, tm\)/); assert.match(u, /FOE\.green/); const every = Number(t.match(/\(tm - 8\) % (\d+) </)[1]); assert.ok(60 / every <= 3, `${60 / every} flashes a second`); assert.match(t, /0\.25 \* \(1\.0 - smoothstep\(vS\.y/);
   assert.match(t, /R = UF\.blast \/ FP/, 'the ring is as big as the blast'); assert.match(s, /Math\.abs\(e\.ax - run\.cx\) > LEAD\.blast && !run\.sf\) teach\.dodged/); assert.match(s, /teach\.move\(\) && !run\.dk \? run\.things\.find\(q => q\.k === UFO && q\.st === 1 && q\.tm > 0\)/);
 });
-test('THE HORDE, the picture (P4H: A FLOOD): six loose lines a row fill the road up to the next one, no two alike; nobody before his row, nobody in the middle or on the rails; a clear pocket for the captured bots', () => {
-  const gap = 6, seen = new Set(); assert.equal(BODIES, 720); assert.equal(LINES.flat().reduce((a, b) => a + b), 90);
-  for (let j = 0; j < HD.rows; j++) for (const r of [0, 1]) for (const thick of [false, true]) {
-    const L = placesOf(j, r, gap, thick), S = r ? 1 : -1; assert.equal(L.length, 45); assert.deepEqual(L, placesOf(j, r, gap, thick), 'the same every time'); if (!thick) { const k = L.map(q => Math.abs(q[0]).toFixed(2) + q[1].toFixed(2)).join(); assert.ok(!seen.has(k)); seen.add(k); }
-    const bins = new Array(6).fill(0); for (const [x, f, ph, size, px, pf] of L) { for (const q of [x, px]) assert.ok(q * S >= HD.gap / FP + 0.3 && q * S <= LANE_HALF / FP - 0.3, `aside ${q}`); for (const q of [f, pf]) assert.ok(q >= 0 && q < gap + 0.2, `depth ${q}`); assert.ok(size >= 0.85 && size <= 1.2 && ph >= 0 && ph < 1); bins[Math.min(5, Math.floor(f))]++; if (thick) assert.ok(((Math.abs(px) - MID) / POCKET[0]) ** 2 + ((pf - HELD_AT) / POCKET[1]) ** 2 > 0.93, 'in the pocket'); }
-    assert.ok((thick || Math.min(...bins) >= 2) && Math.max(...bins) <= 14, `no empty strip, no drill row: ${bins}`); for (let i = 1; i < 45; i++) assert.ok(L[i][1] >= L[i - 1][1], 'they fall from the front');
-  } assert.equal(seen.size, 16);
-  const v = read('js/games/botblitz/hordeview.js'), w = read('js/games/botblitz/view.js'); assert.match(v, /H\.ph === TOLD\) \{ v\.k/, 'no number before the rules made them'); assert.doesNotMatch(v, /Math\.random\(\)(?!, z)/, 'only the moment a body falls is chance'); assert.match(w, /hordeQ = over === 0 && !him \? hordeAim\(run\) : null/); assert.match(read('js/games/botblitz/stage.js'), /call\('THE HORDE', 'horde', 44\)/); assert.match(w, /if \(avLow\) \{ if \(rand\(\) < 0\.75\) fx\.puffs\(1, /, 'the cloud: low + thin');
+/** THE FLOOD's picture without a phone: which bodies it draws for a run as the rules have it → [x, ahead, size, does it topple] each */
+function drawn(run, V = null, dt = 1 / 60) { const N = 1300, mesh = V ? V.mesh : { P: new Float32Array(N * 4), F: new Float32Array(N * 4) }, view = V ? V.view : createFloodView(mesh, N, { sparks() {} }, 1), out = []; const n = view.frame(run, run.y / FP, dt, 0, 0, run.cx / FP, 2.5); for (let i = 0; i < n; i++) out.push([mesh.P[i * 4], mesh.P[i * 4 + 2], mesh.F[i * 4 + 1], mesh.F[i * 4 + 3]]); return { mesh, view, out, n }; }
+/** the flood alone on the road: `each(run)` every tick, he stands at `x` */
+function flooded(count, x, each) { const run = createRun({ seed: `${ONLY}flood`, count, gun: 1 }); run.y = lineOf(30) - 1; run.rows = []; run.things = []; run.sg = []; run.next = 1e9; run.av = 0; run.fl = newFlood(30, lineOf(30) - 200); let g = 0; while (run.fl.ph !== PAST && g++ < 900) { steer(run, x); step(run); if (each(run) === false) break; } return run; }
+test('THE FLOOD, the picture (P4K, the owner: "just like a whole entire road is full of them"): one robot of the rules is one robot here; rail to rail, from the horizon down to him; NO STRIP OF BARE ROAD a pink robot would fit through; 1.25 × the size of the stream; no line shows', () => {
+  assert.ok(BODIES >= 960); assert.equal(SIZE, 0.98 * 1.25);
+  for (const count of [30, 200, 1000]) { let V = null, looked = 0, most = 0; flooded(count, 0, run => { V = drawn(run, V); most = Math.max(most, V.n); if (run.fl.t < FL.rush + 10 || robotY(run.fl, 0, FL.per - 1) - run.y < 47000 || run.fl.t % 20) return true; looked++;
+      const up = V.out.filter(q => q[3] === 0), W = LANE_HALF / FP; assert.ok(up.length >= 780, `${count}: ${up.length} stand`); for (const q of up) assert.ok(Math.abs(q[0]) <= W - 0.25, `on the rail: ${q[0]}`);
+      // (every place of the road behind the front, on a grid of 0.5: somebody stands within 0.75 of it)
+      const back = Math.max(...run.fl.a.map((a, l) => robotY(run.fl, l, a) - run.y)) / FP + 1; let bare = 0, all = 0; for (let f = back; f < 40; f += 0.5) for (let x = -W + 0.5; x <= W - 0.5; x += 0.5) { all++; if (!up.some(q => (q[0] - x) ** 2 + (q[1] - f) ** 2 < 0.75 * 0.75)) bare++; } assert.ok(bare <= 0.02 * all, `${count} at ${run.fl.t}: ${bare} of ${all} bare`);
+      const xs = new Set(up.map(q => q[0].toFixed(1))); assert.ok(xs.size > 60, 'no lanes to be seen'); return true; });
+    assert.ok(looked >= 4); assert.ok(most <= 1200, `${most} bodies`); }
+  const v = read('js/games/botblitz/floodview.js'), st = read('js/games/botblitz/stage.js'); assert.doesNotMatch(v, /Math\.random/, 'the same on every phone'); assert.doesNotMatch(v, /labels|num\(/, 'no number'); assert.match(st, /if \(e\.n === 1\) call\('FLOOD!', 'flood', \d+\)/, 'the word at the first one of a run'); assert.match(read('css/botblitz.css'), /\.bb-shout\.is-flood \{[^}]*color: #fff/); assert.doesNotMatch(st + read('js/games/botblitz/lab.js'), /'THE HORDE'/);
 });
-/** THE HORDE's picture without a phone: which bodies it draws, for a run as the rules have it */
-function drawn(run, V = null, dt = 1 / 60) { const N = 4000, mesh = V ? V.mesh : { P: new Float32Array(N * 4), F: new Float32Array(N * 4) }, view = V ? V.view : createHordeView(mesh, N, { sparks() {} }, { num: () => 10 }, { line() {} }), strays = [], out = []; const n = view.frame(run, run.y / FP, dt, 0, 0, (x, y, f, o) => { o[0] = 195 + x * 20; o[1] = 400 - f * 5; }, strays, 0, {}); for (let i = 0; i < n; i++) out.push([mesh.P[i * 4], mesh.P[i * 4 + 2], mesh.F[i * 4 + 3]]); return { mesh, view, out, strays, n }; }
-/** a run on the lab's own course up to the moment row `rows` has arrived, he on the side `s` (+1 the thick half) */
-function until(rows, s, each = null) { const run = createRun({ seed: `${ONLY}horde`, count: 200, gun: 1 }); let g = 0; while (g++ < 9000 && !(run.hd && run.hd.ph === TOLD && run.hd.r >= rows)) { if (!run.hd || run.hd.ph < TOLD) run.count = 200; const ev = []; steer(run, run.hd && run.hd.ph === TOLD ? run.hd.s * s * 1800 : 0); step(run, ev); if (each) each(run, ev); } return run; }
-test('WHAT ARRIVES bursts line by line as it reaches him, never far ahead of him; the other half runs past; the row\'s count is the rules\' own', () => {
-  let V = null, most = 0, ahead = 0; until(8, -1, (run, ev) => { if (!run.hd || run.hd.ph < 1) return; if (V) for (const e of ev) if (e.k === 'row') V.view.row(e); V = drawn(run, V); const mine = V.out.filter(q => q[0] * run.cx > 0 && !q[2]); for (const q of mine) if (run.hd.r) assert.ok(q[1] > 0.3 || q[1] < -1.4, `a body stands in him: ${q[1]}`); if (run.hd.r) { ahead = Math.max(ahead, mine.filter(q => q[1] < 5).length); } most = Math.max(most, V.n); });
-  assert.ok(ahead > 10, 'behind the front line the rest of the row still comes'); assert.ok(most > 500 && most <= 720 + 160, `${most} bodies`);
+test('WHO IS HIT FALLS THERE, in the same frame; who comes through bursts on his front or runs on beside him; none stands in him', () => {
+  let V = null, fell = 0, was = 0, tips = 0; flooded(200, -2200, run => { V = drawn(run, V); const down = V.out.filter(q => q[3] > 0).length; if (run.fl.d > was) { fell++; if (down) tips++; } was = run.fl.d; for (const q of V.out) if (!q[3] && Math.abs(q[0] - run.cx / FP) < 2.2) assert.ok(q[1] > 0.1 || q[1] < -1.4, `a body stands in him: ${q[1]}`); return true; }); assert.ok(fell > 40 && tips >= fell - 1, `${tips} of ${fell}`);
 });
-test('A REFRESH INSIDE THE HORDE draws the rows that are left, nothing falls for it', () => {
-  for (const s of [1, -1]) { const run = until(3, s), a = drawn(run); assert.equal(a.out.filter(q => q[2]).length, 0, 'nothing topples'); const H = run.hd; let want = 0; for (let j = 3; j < 8; j++) for (const r of [0, 1]) { const n = r ? H.b0 : H.a0, full = Math.floor(n * (j + 1) / 8) - Math.floor(n * j / 8), left = rowLeft(H, r, j); want += left ? Math.ceil(45 * left / full) : 0; } assert.ok(a.n <= want && a.n > want * 0.55, `${a.n} of ${want}`); const y = rowY(H, 3) / FP - run.y / FP; for (const q of a.out) assert.ok(q[1] >= y - 1e-3, 'no row that has been'); }
+test('A REFRESH INSIDE THE FLOOD draws who is left, nobody falls for it', () => {
+  for (const at of [90, 200, 330]) { let run = null; flooded(200, 1500, r => { run = r; return r.fl.t < at; }); assert.ok(floodOn(run) && run.fl.ph === ON); const a = drawn(run); assert.equal(a.out.filter(q => q[3]).length, 0, 'nobody topples'); let want = 0; for (let l = 0; l < FL.lanes; l++) for (let j = run.fl.a[l]; j < FL.per; j++) if (robotY(run.fl, l, j) - run.y < 47300) want++; assert.ok(Math.abs(a.n - want) < 30, `${a.n} of ${want}`); }
 });
-test('ONE NUMBER UNDER THE COUNT (P4H): a loss, what he smashed gave and a row of THE HORDE never stand there together; a row says what it was in the end, the next one takes its place, nothing for 0', () => {
-  const l = read('js/games/botblitz/labels.js'), w = read('js/games/botblitz/view.js'), row = w.slice(w.indexOf("e.k === 'row'"), w.indexOf("e.k === 'row'") + 900); assert.match(row, /labels\.net\(e\.to - e\.from\)/); assert.doesNotMatch(row.split('\n').slice(0, 4).join('\n'), /lostN1|rainN/);
+test('ONE NUMBER UNDER THE COUNT (P4H): a loss, what he smashed gave and what THE FLOOD paid never stand there together; the next one takes its place, nothing for 0', () => {
+  const l = read('js/games/botblitz/labels.js'), w = read('js/games/botblitz/view.js'), over = w.slice(w.indexOf("e.k === 'floodover'"), w.indexOf("e.k === 'floodover'") + 420).split('\n')[0]; assert.match(over, /netAt\(e\.n\)/); assert.doesNotMatch(over, /popAt|rainN|tally/);
   // (the four that write there, run as they stand in the file)
   const body = n => { const i = l.indexOf(`    ${n}(`), j = l.indexOf('{', l.indexOf(')', i)); let d = 0, k = j; do { d += l[k] === '{' ? 1 : l[k] === '}' ? -1 : 0; k++; } while (d); return l.slice(i + 4, k); }, make = new Function('gone', 'sumUp', 'net', `const POP_INK = 0, ADD_UP = 0.8, FLY = 0.3, fly = () => {}, api = { bots() {}, ${['loss', 'cost', 'net', 'tally'].map(body).join(', ')} }; return api;`);
   const gone = { v: 0, at: 9 }, sumUp = { v: 0, at: 9 }, net = { v: 0, at: 9 }, A = make(gone, sumUp, net), stand = () => (gone.v && gone.at < 1.15 ? 1 : 0) + (net.at < 1.15 ? 1 : 0) + (sumUp.v && sumUp.at < 1.2 ? 1 : 0), acts = [() => A.loss(5), () => A.net(-3), () => A.net(8), () => A.net(0), () => A.tally(4, 0, 0, 0.016), () => A.cost(9), () => A.cost(0)];
@@ -160,9 +160,6 @@ test('MOVE! (P4H) stands over the red target until he has got away from three of
   const K = { 'bb:first-runs': '{"n":40,"p":1}' }, store = { getItem: k => K[k] ?? null, setItem(k, v) { K[k] = v; } }; let T = createTeach({ store }); assert.equal(T.move(), false, 'no run'); T.begin(); assert.equal(T.move(), true, 'also in his 41st run'); T.dodged(); T.dodged(); T.off(); assert.equal(T.move(), false);
   T = createTeach({ store }); T.again({ t: 900, y: 0, things: [] }); assert.equal(T.move(), true); T.dodged(); assert.equal(T.move(), false); assert.equal(JSON.parse(K['bb:first-runs']).d, DODGES); assert.equal(JSON.parse(K['bb:first-runs']).p, 1); T.dodged(); T = createTeach({ store }); T.begin(); assert.equal(T.move(), false, 'for good');
   for (const bad of ['x', '{"d":-4}', '{"d":"a"}']) { const t = createTeach({ store: { getItem: () => bad, setItem() { throw new Error('private'); } } }); t.begin(); assert.equal(t.move(), true); for (let i = 0; i < 3; i++) t.dodged(); assert.equal(t.move(), false); } assert.equal(DODGES, 3);
-});
-test('THE CAPTURED ONES of a row that runs past him stay in their pocket (P4H: no hole in the flood); those of a row he took are gone with it', () => {
-  for (const s of [1, -1]) { let V = null; const run = until(2, s, (r, ev) => { if (!r.hd || r.hd.ph < 1) return; if (V) for (const e of ev) if (e.k === 'row') V.view.row(e); V = drawn(r, V); }); V = drawn(run, V); const past = V.strays.filter(g => g.id < 2); if (s > 0) assert.equal(past.length, 0, 'he freed them'); else { assert.ok(past.length >= 1); for (const g of past) assert.equal(Math.sign(g.x), run.hd.s); } }
 });
 test('THE PLATE ITSELF IS BIGGER the first times, as long as the big one can not come (a stranger saw it third): bigger, never moved; gone with the entrance, a press, the end', () => {
   const c = read('css/botblitz.css'), r = read('js/games/botblitz/rage.js'); assert.match(r, /waits\(E\.first\(\) && s >= READY\); return; \} waits\(false\)/); assert.match(r, /const away = \(\) => \{ E\.off\(\); show\(\); waits\(false\)/); assert.match(r, /go\(\) \{ E\.press\(\); show\(\); waits\(false\)/); assert.ok(c.indexOf('.bb-rage.is-wait .bb-rage-p') < c.indexOf('.bb-rage.is-down .bb-rage-p'), 'a finger on it still shows'); assert.match(c, /@keyframes bb-rage-wait \{ from \{ transform: scale\(1\.14\); \} to \{ transform: scale\(1\.36\); \} \}/);

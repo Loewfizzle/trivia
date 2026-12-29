@@ -18,7 +18,7 @@ test('THE MATH IS THE GAME: 95 % right goes further than 75 %, that further than
   assert.ok(R.every(L => L.every(q => q[0] > (GATE_FIRST + 3 * GATE_EVERY) / SPEED / TICK_HZ)));
   const [a, b, plus] = [0, 1, 2].map(w => life(w)), [A, B, Plus] = [0, 1, 2].map(w => score(w)), c = life(3), [a1, b1, , c1, lock1] = [0, 1, 2, 3, 4].map(w => life(w, FEW)), [A1, B1, , C1, Lock1] = [0, 1, 2, 3, 4].map(w => score(w, FEW)), all = JSON.stringify([[a, b, c, plus, A, B, Plus], [a1, b1, c1, lock1, A1, B1, C1, Lock1]].map(L => L.map(Math.round)));
   // (P4H: from beat 24 on the + and the − are set for his real army, so the sums pay by the time as well: tests/botblitz-sums.test.mjs tells by how much)
-  assert.ok(a > 1.1 * b && b > 1.05 * c && a > 1.15 * plus && a1 > 0.96 * lock1 && c1 > 55, all); assert.ok(A > 1.25 * B && B1 > C1 && A > 1.25 * Plus && A1 > 1.25 * Lock1, all);
+  assert.ok(a > 1.03 * b &&   /* (P4K, on purpose; 1.1 before: a pink squad shrinks with him, so a wrong pick no longer ends a run by itself; the points tell the sums, 1.25 × and more) */ b > 1.05 * c && a > 1.15 * plus && a1 > 0.96 * lock1 && c1 > 55, all); assert.ok(A > 1.25 * B && B1 > C1 && A > 1.25 * Plus && A1 > 1.25 * Lock1, all);
 });
 
 const lives = (opt, n) => Array.from({ length: n }, (_, i) => { const run = createRun({ seed: `hunt-${i}` }), H = createHuman(opt); while (!isOver(run)) { steer(run, H(run)); step(run); } return { t: run.t / TICK_HZ, by: run.by }; }).sort((p, q) => p.t - q.t), m = L => L[L.length >> 1].t, most = L => { const n = {}; for (const { by } of L) n[by] = (n[by] || 0) + 1; return Math.max(...Object.values(n)) / L.length; };
@@ -30,9 +30,9 @@ test('BEN (P3E, one of the two the game is tuned with): half to seven in eight o
   assert.ok(L[1].t >= 60, `${L[1].t}`); assert.ok(L.filter(q => q.by === BY + ROGUES || q.by === BY + STREAM).length / N > 0.8, say); assert.ok(L.filter(q => q.by === BY + STEEL).length / N < 0.05, say);   // (P4I, on purpose: a fair avalanche ends nobody any more.)
      // (P4G, on purpose: pink dies when you face it, so it ends 13 of 100 runs + no longer 19 — what is left is gray steel, though there is LESS of it beside the pairs: course.js#DEAL. P4C, on purpose: THE EVEN SHUFFLE puts more avalanches early — steel ends 67 % of his 500 runs, 59 % before; the same line as the human's)
 });
-test('THE HUMAN (P3B; the other one): his typical run is 2:20 to 3:10 (P4J), hardly any is dead before a minute; dodging everything goes further (by less than before P4I: what ends him now has to be shot), never dodging clearly less far', async () => {
+test('THE HUMAN (P3B; the other one): his typical run is 2:30 to 3:35 (P4K, on purpose: 2:20 to 3:10 before — a pink squad shrinks with him), hardly any is dead before a minute; dodging everything goes further (by less than before P4I: what ends him now has to be shot), never dodging clearly less far', async () => {
   // (P4I: a fair avalanche ends nobody any more, so perfect dodging is worth less: his middle run was 1.44 × as long, now 1.08 ×; on the average 1.67 ×, now 1.22 ×. The middle one jumps from clump to clump, the average does not: the old line, 1.15, on the average of 300)
   const h = lives({}, 81), none = lives({ blind: 10 }, 41), [mean, best] = (await autos([[{ human: {} }, 300], [{ human: { blind: 0 } }, 300]])).map(L => L.reduce((p, q) => p + q[0], 0) / 300), say = `${[m(h), mean, best, m(none)].map(Math.round)}`;
-  assert.ok(m(h) > 140 && m(h) < 190, say); assert.ok(h[6].t >= 60, `a twelfth is gone by ${h[6].t}`); assert.ok(most(h) < 0.7, `${most(h)}`); assert.ok(best > 1.15 * mean && m(none) < 0.85 * m(h), say);
+  assert.ok(m(h) > 150 && m(h) < 215, say); assert.ok(h[6].t >= 60, `a twelfth is gone by ${h[6].t}`); assert.ok(most(h) < 0.7, `${most(h)}`); assert.ok(best > 1.15 * mean && m(none) < 0.85 * m(h), say);
   const a = createRun({ seed: 'same' }), b = createRun({ seed: 'same' }), A = createHuman({ who: 'x' }), B = createHuman({ who: 'x' }); for (let i = 0; i < 3000; i++) { steer(a, A(a)); step(a); steer(b, B(b)); step(b); } assert.equal(hashOf(a), hashOf(b), 'the same hand, the same run');
 });

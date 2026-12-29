@@ -34,7 +34,7 @@ test('THE WATCHER: what it stores is what happened — the gates, the red second
     assert.equal(!!S.boss, !!O.boss); if (S.boss) { bosses++; assert.deepEqual([S.boss.n, S.boss.at, S.boss.cl], [O.boss.n, O.boss.at, O.claws]); assert.equal(S.boss.st === 'beaten', run.met === 2); if (run.met === 2) assert.equal(S.boss.end, O.won); else assert.ok(S.boss.core > 0); }
     if (run.t > 5400) assert.ok(S.order.length && S.order[0][0], 'the first big thing is named'); for (let i = 1; i < S.order.length; i++) assert.ok(S.order[i][1] >= S.order[i - 1][1]);
   }
-  assert.ok(RUNS.some(q => q.S.order.some(o => o[0] === 'barrier')), 'NO WAY BACK is named (P4J)');
+  assert.ok(RUNS.some(q => q.S.order.some(o => o[0] === 'barrier')), 'NO WAY BACK is named (P4J)');  assert.ok(RUNS.some(q => q.S.order.some(o => o[0] === 'flood')), 'THE FLOOD too (P4K)');
   assert.ok(ends.size >= 3, [...ends].join()); assert.ok(bosses >= 2, `${bosses} of ${RUNS.length} met him`);
 });
 

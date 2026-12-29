@@ -14,7 +14,7 @@ const SEEN_AT = 26000;
 const n = (v, top = 1e9) => Math.max(0, Math.min(top, Math.floor(Number(v) || 0))), when = v => n(v, 1e14), str = (v, k) => String(v == null ? '' : v).slice(0, k);
 
 /** the big things of the course, by their beat */
-export const bigOf = b => (b.danger === 'U' ? 'ufo' : b.plan === 'm' ? 'minigun' : b.plan === 'o' ? 'pod' : b.av ? 'avalanche' : b.plan === 'H' ? 'wall' : b.plan === 'O' ? 'megabot' : b.plan === 'W' ? 'storm' : b.plan === 'Q' ? 'boss' : b.plan === 'I' ? 'barrier' : b.plan === 'T' ? 'ship' : '');
+export const bigOf = b => (b.danger === 'U' ? 'ufo' : b.plan === 'm' ? 'minigun' : b.plan === 'o' ? 'pod' : b.av ? 'avalanche' : b.plan === 'H' ? 'wall' : b.plan === 'O' ? 'megabot' : b.plan === 'W' ? 'storm' : b.plan === 'Q' ? 'boss' : b.plan === 'I' ? 'barrier' : b.flood ? 'flood' : b.plan === 'T' ? 'ship' : '');
 const KIND = Object.freeze({ [BY + BLOB]: 'jelly', [BY + UFO]: 'ufo', [BY + BRUTE]: 'brute', [BY + ROGUES]: 'magenta', [BY + LASER]: 'laser gate', [BY + BOSS]: 'boss' });
 /** WHAT IT WAS (a cause of the engine's + the thing's number + the course) → one word. `run.mp.i` = the beat of MEGA BOT's pod: what stands in his stretch is numbered from there on */
 export function whatOf(seed, by, id, mp = -1) {
@@ -39,7 +39,7 @@ export function createWatch(seed) {
       for (const e of ev) {
         if (e.k === 'gate' && e.op !== GUN) { gates++; if (!(e.miss > 0)) right++; if (e.to < e.from) losses.push([t, e.op === DIV ? 'divide gate' : 'minus gate', e.from - e.to]); }
         else if (e.from > e.to && e.kind) losses.push([t, whatOf(seed, BY + e.kind, e.id, run.mp ? run.mp.i : -1), e.from - e.to]);
-        else if (e.k === 'clash') losses.push([t, 'barrier squad', e.from - e.to]);
+        else if (e.k === 'clash') losses.push([t, 'barrier squad', e.from - e.to]); else if (e.k === 'swept') losses.push([t, 'flood', e.from - e.to]);
         else if (e.k === 'boss') B = { at: Math.floor(t / 60), n: now, cr: run.cr ? 1 : 0, cl: 0, st: 'met' };
         else if (e.k === 'claw' && B) B.cl++; else if (e.k === 'bossdown' && B) { B.st = 'beaten'; B.end = Math.floor(t / 60); B.core = 0; } else if (e.k === 'away' && B) { B.st = 'away'; B.end = Math.floor(t / 60); B.core = n(run.boss && run.boss.C); }
         else if (e.k === 'out') end = { what: whatOf(seed, e.by, e.id, run.mp ? run.mp.i : -1), by: e.by, left: n(e.left), beat: e.id >= 0 ? e.id >> 4 : run.gate, x: Math.round(run.cx) };
