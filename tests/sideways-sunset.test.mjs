@@ -52,3 +52,11 @@ test('FOG, SNOW + STORM by day: peach, lilac, violet with a red underside — no
   // the storm's gap: its edge has a pale lip, by day alone
   assert.match(view, /lipU\.value = night \? 0 : DV\.W\[3\];/); assert.match(view, /if \(aCol\.r < 0\.0\) \{ if \(uLip <= 0\.0\) p = vec3\(0\.0\);/);
 });
+
+test('U7, the fresh eyes: no bright pieces on the plum rail · feet sink into the snow without foam · the rock at the tunnel stands in the water', () => {
+  const top = view.slice(view.indexOf('const topDayM'), view.indexOf('const TUBE_V'));
+  assert.ok(top.length > 100 && !/CHASE_GLSL|uViv/.test(top), 'the chase lights are the night\'s tubes alone');
+  assert.match(world, /vec4 swFoam\(vec2 p, vec2 h, float t, vec3 sea, vec4 dry\)/);
+  assert.match(world, /vec4\(dry\.rgb, [^;]+dry\.a\); \}`/, 'in the snowfield the ring is the field\'s own colour');
+  assert.match(view, /portalU\.uFoot = footU;/);
+});

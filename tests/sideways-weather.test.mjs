@@ -16,6 +16,7 @@ import { SKY, SKY_W, SKY_H } from '../js/games/sideways/sky-data.js';
 import * as DVIEW from '../js/games/sideways/district-view.js';
 import { STAGES, COL, JUMP, CHASE } from '../js/games/sideways/tuning.js';
 import { endWords, perfectsLine } from '../js/games/sideways/logic.js';
+import { DAY_ONLY } from '../js/games/sideways/world.js';
 
 const { portalTemplate, PORTAL_TINT, TUN, TUBE, RAIN, SNOWFALL, MIST, FLASH, fogNoise } = DVIEW;
 // (cars.js is a VIEW's file — it imports three.js: its numbers are read off its source)
@@ -164,7 +165,7 @@ test('THE ROADSIDE PROPS ARE GONE (the owner: "they don\'t read and look cheap")
     const lowest = y - (Math.abs(m[q + 5]) + Math.abs(m[q + 1])) / 2, inner = Math.abs(x) - (Math.abs(m[q]) + Math.abs(m[q + 4])) / 2;
     // (a block is either OUTSIDE the deck — or over it, above a semi's roof: the car + the traffic drive under it)
     assert.ok(inner >= o - 0.4 || lowest >= 6.2, `the portal's block ${b}: ${inner.toFixed(1)} m from the centre line, its foot at ${lowest.toFixed(1)} m (the deck's edge: ${o.toFixed(1)})`);
-    assert.ok(sx > 0 && sy > 0 && (flag === 0 || flag === 1));
+    assert.ok(sx > 0 && sy > 0 && (flag === 0 || flag === 1 || Math.abs(flag - DAY_ONLY) < 0.01));   // (U7: the rock's foot in the water, by day)
   }
 });
 

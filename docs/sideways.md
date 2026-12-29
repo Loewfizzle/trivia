@@ -704,7 +704,7 @@ draw calls; the events + the crash's pose still run) · `?chase=0` = the chase l
 - **THE CHASE LIGHTS** (the view's own — the tubes' shader): **the barrier tube on the side of the corner that comes NEXT pulses in
   sequence TOWARD it** — a pulse every 14 m of tube, running up the road 4.3 a second (60 m / s: they outrun the car). The side is
   the course's own `ps` (a vertex of the tube carries the metres along + it): a left corner next = the LEFT tube chases = the side
-  to hold. The other tube stays steady. By day the same pulse is a dash of the pair's vivid colour running along the pastel paint.
+  to hold. The other tube stays steady. By day there is none (U7): on the one plum rail it read as loose bright pieces.
 - **THE EMBERS** — a few (7 a second, alive ≈ 3.5 s), drifting up in the night air **beside the deck or below it**: each is born
   3.4 – 16 m outside the barrier of ITS OWN piece of road (the course's samples), 7 m under the deck … 3 m over it. Never over the
   road. Also on the title.

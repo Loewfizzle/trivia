@@ -1,6 +1,6 @@
 import { DISTRICT_SKY, DISTRICT_REV } from './district-data.js';
 import { districtOf, FOG, SNOW, STORM, TUNNEL, TUNNEL_FROM as TF, tunnelLight, TUNNEL_DAY, boltAt, boltLight, breathe, CALM, DST } from './districts.js';
-import { bakeShape } from './world.js';
+import { bakeShape, DAY_ONLY } from './world.js';
 
 const SKY_URL = 'assets/sideways/sky/', IDS = ['', 'fog', 'snow', 'storm'];
 /** a zone beside its sky: the clouds' share · the snowfield · rain · fog · snow — [the night, the day (U7 — THE SUNSET: clouds in the storm alone, fewer than by night)] */
@@ -36,6 +36,7 @@ export function portalTemplate(o) {
     const mw = o + 1.2, ROCK = 0, EDGE = 1;
     for (const sd of [-1, 1]) {
       S.box(sd * (mw + 33), 4, -7, 60, 44, 12, { col: ROCK, tz: 0.5 });
+      S.box(sd * (mw + 33), -31, -7, 60, 26, 12, { col: ROCK, flag: DAY_ONLY });   // (U7: by day there are no clouds to stand in — the rock runs on down into the water; the night's is as it was)
       S.top(sd * (mw + 2), 21, -1, 4, 26, 6, { col: 2 }).rim(sd * (mw + 2), 21, -1, 4, 6, { col: EDGE, glow: sd < 0 ? 1 : 2 });
       S.top(sd * (mw + 6.4), 15, -2, 4.8, 20, 6, { col: 2 }).rim(sd * (mw + 6.4), 15, -2, 4.8, 6, { col: EDGE, glow: sd < 0 ? 2 : 1 });
       S.top(sd * (mw + 11.6), 10, -3, 5.6, 15, 6, { col: 2 }).rim(sd * (mw + 11.6), 10, -3, 5.6, 6, { col: EDGE, glow: sd < 0 ? 1 : 2 });
@@ -188,7 +189,8 @@ export const WATER_PARS = 'uniform vec4 uDry; uniform vec3 uDryS; uniform vec3 u
 export const WATER_DRY = `
   if (uDry.a > 0.004) { vec2 dn = texture2D(tN, vW.xz * 0.0036).xy * 2.0 - 1.0, dm = texture2D(tN, vW.zx * 0.013).xy * 2.0 - 1.0;
     // (U7 — by day: wide drifts that lie still, lilac in their shade, the evening's pink on the slopes that face it)
-    if (uNight < 0.5) { float s = dn.x * 0.8 + dn.y * 0.6 + dm.x * 0.12; c = mix(c, mix(mix(uDry.rgb, uDryS, 0.8 * smoothstep(-0.06, -0.62, s)), uDryL, 0.8 * smoothstep(0.04, 0.6, s)), uDry.a); }
+    if (uNight < 0.5) { vec2 p1 = vec2(vW.x * 0.83 + vW.z * 0.56, vW.z * 0.83 - vW.x * 0.56), p2 = vec2(vW.x * 0.42 - vW.z * 0.91, vW.z * 0.42 + vW.x * 0.91);
+      vec2 d1 = texture2D(tN, p1 * 0.0036, 3.5).xy * 2.0 - 1.0, d2 = texture2D(tN, p2 * 0.0058 + 0.37, 3.0).xy * 2.0 - 1.0; float s = 1.5 * (d1.x * 0.62 + d1.y * 0.46 + d2.x * 0.5); c = mix(c, mix(mix(uDry.rgb, uDryS, 0.8 * smoothstep(-0.06, -0.62, s)), uDryL, 0.8 * smoothstep(0.04, 0.6, s)), uDry.a); }
     else c = mix(c, mix(uDry.rgb * (1.0 + dn.x * 0.2 + dn.y * 0.12 + dm.x * 0.08), refl, 0.14 * up) + uSun * (0.1 * smoothstep(0.55, 0.9, dm.x * dn.y * 4.0 + dm.y)), uDry.a); }`;
 
 /** THE NOISE the fog reads: a small picture made HERE (never loaded) that TILES — r · g · b = three layers of billows, each its whole range */

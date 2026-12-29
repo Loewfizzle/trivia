@@ -312,7 +312,7 @@ if (want('lights')) {
     //  pixel that is nearly full already counted for less: in a run's first ticks your car stands dead straight, its pale bumper = one row, and its edge was
     //  read as a line of the light: 24.9 at one tick, 3 a moment later, on the code before U6 too. `shade` = the shadows in the same draw: what gets darker)
     const M = mesh.material, R = v.renderer, off = [], alone = which2 !== 'car', back = R.getClearColor(M.__c = M.__c || v.scene.fog.color.clone()).getHex(), al = R.getClearAlpha();
-    if (alone) { v.scene.traverse(o => { if (o !== mesh) { off.push(o, o.layers.mask); o.layers.mask = 0; } }); R.setClearColor(/look=day/.test(location.search) ? 0x64564c : 0x2a2450, 1); }
+    if (alone) { v.scene.traverse(o => { if (o !== mesh) { off.push(o, o.layers.mask); o.layers.mask = 0; } }); R.setClearColor(which2 === 'shade' || /look=day/.test(location.search) ? 0x64564c : 0x2a2450, 1); }   // (U7: a shadow is read on the light ground in both looks — the night's own is as dark as the shadow's ink, half as strong in the fog)
     M.colorWrite = false; v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, which2 === 'shade' ? A : B);
     M.colorWrite = true; v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, which2 === 'shade' ? B : A);
     if (alone) { for (let k = 0; k < off.length; k += 2) off[k].layers.mask = off[k + 1]; R.setClearColor(back, al); }

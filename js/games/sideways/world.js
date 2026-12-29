@@ -295,11 +295,11 @@ export function createBlocks(THREE, max) {
 }
 
 const DECO_PARS = `varying vec3 vCol; varying vec3 vGlow; varying vec4 vInfo; varying vec3 vW; varying float vLight; varying vec2 vWin; varying float vAlong; varying float vFlash; varying vec2 vCu; varying vec2 vHalf; varying float vFar;`;
-/** U7 — where a pier stands in the water (by day): swFoot = its stone darker + bluer toward the foot (`y` m, `sea` the water's colour) · swFoam = the thin pale ring round
+/** U7 — where a pier stands in the water (by day; `dry` = the snowfield, view's uDry: there it sinks into a soft drift, no foam): swFoot = its stone darker + bluer toward the foot (`y` m, `sea` the water's colour) · swFoam = the thin pale ring round
  *  it (`p` m from its middle, `h` its half size) */
-export const FOOT_GLSL = `vec3 swFoot(vec3 c, float y, vec3 sea) { return mix(c, c * 0.25 + sea * 0.42, 0.9 * smoothstep(-6.0, -62.0, y)); }
-vec4 swFoam(vec2 p, vec2 h, float t, vec3 sea) { vec2 q = max(abs(p) - h, 0.0); float d = length(q) + 0.2 * sin(p.x * 2.6 + t * 1.1) * sin(p.y * 2.1 - t * 0.9);
-  return vec4(mix(sea, vec3(1.0, 0.86, 0.78), 0.6), 0.62 * smoothstep(0.05, 0.4, d) * (1.0 - smoothstep(0.45, 1.35, d))); }`;
+export const FOOT_GLSL = `vec3 swFoot(vec3 c, float y, vec3 sea, vec4 dry) { return mix(mix(c, c * 0.25 + sea * 0.42, 0.9 * smoothstep(-6.0, -62.0, y)), mix(c, dry.rgb, smoothstep(-14.0, -64.0, y)), dry.a); }
+vec4 swFoam(vec2 p, vec2 h, float t, vec3 sea, vec4 dry) { vec2 q = max(abs(p) - h, 0.0); float d = length(q) + 0.2 * sin(p.x * 2.6 + t * 1.1) * sin(p.y * 2.1 - t * 0.9);
+  return mix(vec4(mix(sea, vec3(1.0, 0.86, 0.78), 0.6), 0.62 * smoothstep(0.05, 0.4, d) * (1.0 - smoothstep(0.45, 1.35, d))), vec4(dry.rgb, 1.0 - smoothstep(0.1, 1.9, length(q))), dry.a); }`;
 export const DECO_V = `attribute vec3 aCol; attribute vec3 aGlow; attribute vec4 aInfo;
 uniform float uNight; uniform float uFoot; uniform float uBand; uniform vec3 uSunDir; uniform vec4 uSeq; uniform vec3 uNeonA0; uniform vec3 uNeonB0; uniform vec3 uNeonA1; uniform vec3 uNeonB1; uniform vec3 uAccA; uniform vec3 uAccB;
 ${DECO_PARS}
@@ -325,12 +325,12 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const DECO_WIN = `vec4 windowAt() { return vInfo.w > 1.5 && vWin.x >= 0.0 ? texture2D(tWin, vWin / vec2(10.4, 15.2)) : vec4(0.0); }`;
-export const DECO_F = `uniform float uFoot; uniform vec3 uDeep; uniform float uT; uniform float uNight; uniform vec3 uHaze; uniform vec3 uNightBody; uniform vec3 uTint; uniform vec4 uFog; uniform float uNeonK; uniform sampler2D tConc; uniform sampler2D tWin;
+export const DECO_F = `uniform float uFoot; uniform vec3 uDeep; uniform vec4 uDry; uniform float uT; uniform float uNight; uniform vec3 uHaze; uniform vec3 uNightBody; uniform vec3 uTint; uniform vec4 uFog; uniform float uNeonK; uniform sampler2D tConc; uniform sampler2D tWin;
 ${DECO_PARS}
 ${DECO_WIN}
 ${FOOT_GLSL}
 void main() {
-  if (vInfo.x > 3.5) { vec4 f = swFoam(vWin, vHalf, uT, uDeep); if (f.a < 0.02) discard; gl_FragColor = vec4(f.rgb, f.a * uFoot * vFar);
+  if (vInfo.x > 3.5) { vec4 f = swFoam(vWin, vHalf, uT, uDeep, uDry); if (f.a < 0.02) discard; gl_FragColor = vec4(f.rgb, f.a * uFoot * vFar);
   #include <colorspace_fragment>
   return; }
   float base = mix(smoothstep(uFog.x, uFog.y, vW.y), 1.0, uFoot) * vFar, a = base, kind = vInfo.x;
@@ -349,7 +349,7 @@ void main() {
     else c = dark * 0.6 + vGlow * 0.42 * flash;
   }
   c = mix(uHaze, c, ((uFoot > 0.0 ? 1.0 : base) * uFog.w + 1.0 - uFog.w) * (1.0 - uFog.z));
-  if (uFoot > 0.0) c = mix(c, swFoot(c, vW.y, uDeep), uFoot);
+  if (uFoot > 0.0) c = mix(c, swFoot(c, vW.y, uDeep, uDry), uFoot);
   gl_FragColor = vec4(c, a);
   #include <colorspace_fragment>
 }`;

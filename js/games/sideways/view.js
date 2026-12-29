@@ -51,7 +51,7 @@ const SHOULDER = 1.6, WALL_H = 0.95, WALL_T = 0.55, DECK_T = 2.2;
 /** FIX B — S2 THE DAY ROAD: THE KERB's width against the barrier + its blocks' length (m) · the deck's sky tint (share) · the kerb's paint
  *  (× the side's neon) + its warm white · the lane + edge lines' cream (U7) · the contact line at the foot (m) + how dark · THE SHEEN (× the stage's sun colour) */
 export const KERB_W = 0.95, KERB_BLOCK = 1.6;
-export const DAY_ROAD = Object.freeze({ tint: 0.2, kerb: 1.12, white: Object.freeze([0.98, 1.0, 1.16]), line: Object.freeze([1, 0.98, 1.16]), lip: 0.16, shade: 0.62, sheen: 0.1 });     // metres: the edge line → the barrier; the barrier; the deck
+export const DAY_ROAD = Object.freeze({ tint: 0.2, kerb: Object.freeze([1.08, 1.12, 1.42]), white: Object.freeze([0.98, 1.0, 1.16]), line: Object.freeze([1, 0.98, 1.16]), lip: 0.16, shade: 0.62, sheen: 0.1 });     // metres: the edge line → the barrier; the barrier; the deck
 const PIER_EVERY = 64, MAX_PIERS = 24, MAX_PARTS = MAX_PIERS * 3;
 /** U7 — how far the foam reaches round a pier's foot (m) */
 const FOAM = 2.2;
@@ -109,7 +109,7 @@ const LOOKS = {
     // (U7 — THE SUNSET: a warm dark road, one plum barrier for every pair, a rose stone bridge)
     hemiSky: 0xffe2d2, hemiGround: 0x7a6a9c, hemi: 1.5, sun: 2.7, sunColor: 0xffcf9a,
     road: 0xa692c8, wall: 0x5b4668, pier: 0x8a6a90, trim: 0x8a6a94, bridge: 0xe2b3b0, bridgeTrim: 0x8e4a62,
-    asK: 1.15, concK: 1.75, pole: 0x8d8c9a, glass: 0xf4efe2, dark: 0x1c1d26, body: 0xffffff, titleBack: 0.6,
+    asK: 1.15, concK: 1.75, pole: 0x9a6f86, glass: 0xf4efe2, dark: 0x1c1d26, body: 0xffffff, titleBack: 0.6,
   },
   night: {
     hemiSky: 0x7a76d6, hemiGround: 0x2a1a4a, hemi: 2.1, sun: 0.9, sunColor: 0x9aa6ff,
@@ -161,7 +161,7 @@ if (uNight < 0.5) {
   float old = smoothstep(uWave.z - 0.1, uWave.z, (uWave.x - vRW.z) * uWave.y);
   vec3 side = vLane.x < 0.0 ? mix(uNA1, uNA0, old) : mix(uNB1, uNB0, old);
   float blk = step(0.5, fract(vLane.z / ${(KERB_BLOCK * 2).toFixed(1)}));
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(side * ${DAY_ROAD.kerb.toFixed(2)}, vec3(${DAY_ROAD.white.join(', ')}), blk), kin);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(side * vec3(${DAY_ROAD.kerb.join(', ')}), vec3(${DAY_ROAD.white.join(', ')}), blk), kin);
   float lip = smoothstep(foot - ${DAY_ROAD.lip.toFixed(2)} - aa, foot - ${DAY_ROAD.lip.toFixed(2)} + aa, ad);
   diffuseColor.rgb *= 1.0 - ${DAY_ROAD.shade.toFixed(2)} * lip;
 }`;
@@ -342,10 +342,12 @@ void main() {
   bool day = uNight < 0.5;
   vec2 n1 = day ? vec2(0.0) : texture2D(tN, vW.xz * 0.0125 + vec2(uT * 0.011, uT * 0.006)).xy * 2.0 - 1.0;
   vec2 n2 = texture2D(tN, vW.xz * 0.031 + vec2(-uT * 0.009, uT * 0.014)).xy * 2.0 - 1.0;
-  vec2 n = n1 + n2 * 0.7;
+  vec2 q = vec2(vW.x * 0.94 + vW.z * 0.34, vW.z * 0.94 - vW.x * 0.34), r = vec2(vW.x * 0.94 - vW.z * 0.34, vW.z * 0.94 + vW.x * 0.34);
+  vec2 g1 = day ? texture2D(tN, q * vec2(0.05, 0.15) + vec2(uT * 0.015, uT * 0.026)).xy * 2.0 - 1.0 : vec2(0.0), g2 = day ? texture2D(tN, r * vec2(0.08, 0.23) - vec2(uT * 0.02, uT * 0.024)).xy * 2.0 - 1.0 : vec2(0.0);
+  vec2 n = day ? n2 * 0.7 + (g1 + g2) * vec2(2.4, 0.9) : n1 + n2 * 0.7;                    // (by day the mirror is broken by its own ripples: a cloud's edge is never one long stroke)
   float up = 1.0 - exp(-t * 0.62);                                 // how far up the picture the mirror has climbed
   vec2 uv = vec2(sc.x + n.x * 0.03, clamp((1.0 - up) * uHRow - n.y * (0.035 + 0.03 * up) - 0.004, 0.01, uHRow));
-  vec3 refl = skyAt(uv, 1.2 + t * 0.8);
+  vec3 refl = skyAt(uv, day ? 2.4 + t * 0.8 : 1.2 + t * 0.8);
   #ifdef SW_STARRY
   // (the painted strokes, softly: the picture's own marks — a sharp read over a soft one — lying flat on the water, at their real size)
   { vec2 q = vec2(0.2 + sc.x * 0.55 + n.x * 0.008, 0.04 + abs(fract(t * 0.42) * 2.0 - 1.0) * 0.56 + n.y * 0.006); vec3 w = vec3(0.3, 0.5, 0.2);
@@ -355,8 +357,6 @@ void main() {
   if (day) {
     // U7 — THE SUNSET's SEA: the sky only near the horizon, deep + teal toward you; fine ripples that cross, light and dark; under the sun a narrow
     // column of short bright flecks, all the way down (uPath: weaker as it sinks)
-    vec2 q = vec2(vW.x * 0.94 + vW.z * 0.34, vW.z * 0.94 - vW.x * 0.34), r = vec2(vW.x * 0.94 - vW.z * 0.34, vW.z * 0.94 + vW.x * 0.34);
-    vec2 g1 = texture2D(tN, q * vec2(0.05, 0.15) + vec2(uT * 0.015, uT * 0.026)).xy * 2.0 - 1.0, g2 = texture2D(tN, r * vec2(0.08, 0.23) - vec2(uT * 0.02, uT * 0.024)).xy * 2.0 - 1.0;
     float rip = g1.y + g2.y, crest = smoothstep(0.16, 0.55, rip), near = smoothstep(0.0, 1.5, t);
     c = mix(refl, uSea, 0.12 + 0.86 * near) * (1.0 + 0.34 * clamp(rip, -1.0, 1.0)) + refl * crest * 0.16;
     float lane = exp(-pow((sc.x - 0.5 + n2.x * 0.02) / (0.026 + 0.022 * t), 2.0));
@@ -410,19 +410,19 @@ void main() { vec3 p = aKind > 2.5 && uFoot <= 0.0 ? vec3(0.0) : position; vec4 
   vec4 dk = projectionMatrix * viewMatrix * modelMatrix * vec4(instanceMatrix[3].x, -2.0, instanceMatrix[3].z, 1.0); vFar = uNight > 0.5 ? 1.0 : smoothstep(uBand - 0.02, uBand + 0.1, 0.5 - 0.5 * dk.y / dk.w); vCu = vec2(w.x + w.z, w.y) / ${TILE_C.toFixed(1)};
   vec3 n = normalize(mat3(modelMatrix * instanceMatrix) * normal); vLight = 0.5 + 0.5 * max(dot(n, uSunDir), 0.0) + 0.12 * n.y;
   gl_Position = projectionMatrix * viewMatrix * w; }`;
-const PART_F = `uniform float uFoot; uniform vec3 uDeep; uniform float uT; varying vec2 vFo; varying float vFar; ${FOOT_GLSL}
+const PART_F = `uniform float uFoot; uniform vec3 uDeep; uniform vec4 uDry; uniform float uT; varying vec2 vFo; varying float vFar; ${FOOT_GLSL}
 uniform vec3 uPier; uniform vec3 uTower; uniform vec3 uCable; uniform vec3 uHaze; uniform float uNight; uniform sampler2D tConc;
 varying float vY; varying float vLight; varying float vKind; varying vec2 vCu;
 void main() {
   if (vFar < 0.004) discard;
-  if (vKind > 2.5) { vec4 f = swFoam(vFo, vec2(1.7), uT, uDeep); if (f.a < 0.02) discard; gl_FragColor = vec4(f.rgb, f.a * uFoot * vFar);
+  if (vKind > 2.5) { vec4 f = swFoam(vFo, vec2(1.7), uT, uDeep, uDry); if (f.a < 0.02) discard; gl_FragColor = vec4(f.rgb, f.a * uFoot * vFar);
   #include <colorspace_fragment>
   return; }
-  float a = mix(smoothstep(-34.0, -9.0, vY), 1.0, uFoot) * vFar;
+  float a = mix(smoothstep(uNight > 0.5 ? -34.0 : -52.0, -9.0, vY), 1.0, uFoot) * vFar;   // (U7: by day it is seen further down into the fog)
   float conc = 0.4 + 0.85 * texture2D(tConc, vCu).g;                         // (the concrete's own picture on the piers + the towers)
   // 0 a pier · 1 a tower (lit like the deck's walls) · 2 a cable (by night a neon line: unlit)
   vec3 c = vKind < 0.5 ? uPier * vLight * conc : vKind < 1.5 ? uTower * vLight * conc : uCable * mix(vLight, 1.0, uNight);
-  c = mix(mix(uHaze, c, (uFoot > 0.0 ? 1.0 : a) * 0.7 + 0.3), swFoot(c, vY, uDeep), uFoot);
+  c = mix(mix(uHaze, c, (uFoot > 0.0 ? 1.0 : a) * 0.7 + 0.3), swFoot(c, vY, uDeep, uDry), uFoot);
   gl_FragColor = vec4(c, a);
   #include <colorspace_fragment>
 }`;
@@ -527,7 +527,7 @@ const EDGE_F = `uniform vec3 uSunDir; uniform float uNight; varying vec3 vC; var
 void main() {
   float l = uNight > 0.5 ? 0.5 + 0.3 * max(vN.y, 0.0) : 0.42 + 0.62 * max(dot(vN, normalize(uSunDir)), 0.0);
   vec3 c = vC.r > 1.0 ? vC : vC * l;
-  if (uNight < 0.5 && vC.r <= 1.0) c *= vec3(1.08, 0.86, 0.84);   // (U7: warm in the evening, never grey)
+  if (uNight < 0.5 && vC.r <= 1.0) c *= vec3(1.12, 0.72, 0.7);   // (U7: warm in the evening, never grey)
   if (vC.r < 0.0) c = vec3(0.84, 0.68, 0.62);
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
@@ -755,10 +755,9 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   topG.setAttribute('aCh', new THREE.BufferAttribute(new Float32Array(NS * 4 * 2), 2).setUsage(THREE.DynamicDrawUsage));
   const topDayM = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
   topDayM.onBeforeCompile = sh => {
-    sh.uniforms.uTopA = { value: NEON.ta }; sh.uniforms.uTopB = { value: NEON.tb }; sh.uniforms.uVivA = { value: NEON.a }; sh.uniforms.uVivB = { value: NEON.b }; sh.uniforms.uT = timeU; sh.uniforms.uChase = chaseU;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aCh; varying vec2 vCh;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCh = aCh;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTopA; uniform vec3 uTopB; uniform vec3 uVivA; uniform vec3 uVivB; uniform float uT; uniform float uChase; varying vec2 vCh;')
-      .replace('#include <color_fragment>', `diffuseColor.rgb *= uTopA * vColor.r + uTopB * vColor.g;\n{ vec2 swSide = vColor.rg; ${CHASE_GLSL}\ndiffuseColor.rgb = mix(diffuseColor.rgb, uVivA * vColor.r + uVivB * vColor.g, 0.85 * pulse); }`);
+    sh.uniforms.uTopA = { value: NEON.ta }; sh.uniforms.uTopB = { value: NEON.tb };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTopA; uniform vec3 uTopB;')
+      .replace('#include <color_fragment>', `diffuseColor.rgb *= uTopA * vColor.r + uTopB * vColor.g;\n`);   // (U7: no chase lights on it by day — on the one plum rail they read as loose bright pieces)
   };
   const TUBE_V = 'attribute vec3 color; attribute vec2 aCh; varying vec2 vSide; varying float vZ; varying vec2 vCh; varying vec2 vXZ; void main() { vSide = color.rg; vCh = aCh; vec4 w = modelMatrix * vec4(position, 1.0); vZ = w.z; vXZ = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }';
   const TUBE_F = `uniform vec3 uA0; uniform vec3 uB0; uniform vec3 uA1; uniform vec3 uB1; uniform vec4 uWave; uniform float uT; uniform float uChase; uniform vec3 uBreak; varying vec2 vSide; varying float vZ; varying vec2 vCh; varying vec2 vXZ;
@@ -847,7 +846,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const partG = new THREE.BoxGeometry(1, 1, 1);
   const partKind = new Float32Array(MAX_PARTS);
   partG.setAttribute('aKind', new THREE.InstancedBufferAttribute(partKind, 1).setUsage(THREE.DynamicDrawUsage));
-  const partU = { uSunDir: { value: SUN_DIR }, uPier: { value: new THREE.Color() }, uTower: { value: new THREE.Color() }, uCable: { value: new THREE.Color() }, uHaze: hazeU, uNight: nightU, tConc: { value: conc1 }, uFoot: footU, uBand: skyU.uBand, uDeep: waterU.uSea, uT: timeU };
+  const partU = { uSunDir: { value: SUN_DIR }, uPier: { value: new THREE.Color() }, uTower: { value: new THREE.Color() }, uCable: { value: new THREE.Color() }, uHaze: hazeU, uNight: nightU, tConc: { value: conc1 }, uFoot: footU, uBand: skyU.uBand, uDeep: waterU.uSea, uDry: waterU.uDry, uT: timeU };
   const parts = new THREE.InstancedMesh(partG, new THREE.ShaderMaterial({ vertexShader: PART_V, fragmentShader: PART_F, uniforms: partU, transparent: true }), MAX_PARTS);
   parts.frustumCulled = false; parts.count = 0; scene.add(parts);
   // (P2C: the piers stand UNDER the deck — they hide no tube: their twin in the glow's depth went with the placeholder bridge's towers.
@@ -858,7 +857,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   // behind it). WHERE they stand is scenery.js's: f(the course) — the same for every player.
   const winTex = windowTexture(THREE), BT = bridgeTemplates(), TT = towerTemplates();
   const decoU = fog => ({ uSunDir: { value: SUN_DIR }, uSeq: waveU, uNeonA0: { value: NEON.a0 }, uNeonB0: { value: NEON.b0 }, uNeonA1: { value: NEON.a1 }, uNeonB1: { value: NEON.b1 }, uAccA: { value: NEON.da }, uAccB: { value: NEON.db }, uNight: nightU, uHaze: hazeU,
-    uNightBody: { value: new THREE.Color() }, uTint: { value: new THREE.Color(1, 1, 1) }, uFog: { value: fog }, tConc: { value: conc1 }, tWin: { value: winTex }, uFoot: { value: 0 }, uDeep: waterU.uSea, uT: timeU, uGlowK: { value: 1 }, uNeonK: { value: 1 }, uCut: { value: new THREE.Vector3(1, 0.2, 0) } });
+    uNightBody: { value: new THREE.Color() }, uTint: { value: new THREE.Color(1, 1, 1) }, uFog: { value: fog }, tConc: { value: conc1 }, tWin: { value: winTex }, uFoot: { value: 0 }, uDeep: waterU.uSea, uDry: waterU.uDry, uT: timeU, uGlowK: { value: 1 }, uNeonK: { value: 1 }, uCut: { value: new THREE.Vector3(1, 0.2, 0) } });
   // THE BRIDGE: in the main picture (full sharpness), sinking into the clouds as the piers do; by day it casts its shadow on the deck
   const bridgeU = decoU(new THREE.Vector4(-34, -9, 0, 0.7)), bridgeB = createBlocks(THREE, BRIDGE_MAX);
   bridgeU.uFoot = footU; bridgeU.uBand = skyU.uBand; bridgeU.uAccA = { value: NEON.xa }; bridgeU.uAccB = { value: NEON.xb };
@@ -887,7 +886,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   // THE PORTAL (the tunnel's GRAND ENTRANCE — district-view.js#portalTemplate): Deco blocks through the bridge's own shader, its neon the
   // tunnel's pair; laid ONCE here (the deck's width of the tunnel's first stage) — the road's build finds its place, a commit only moves it
   const portalU = decoU(new THREE.Vector4(-34, -9, 0, 0.7)), portalB = createBlocks(THREE, 96);
-  portalU.uSeq = { value: new THREE.Vector4(0, 1, 1e6, 0) }; portalU.uNeonA0 = portalU.uNeonA1 = { value: DV.TA }; portalU.uNeonB0 = portalU.uNeonB1 = { value: DV.TB };
+  portalU.uFoot = footU; portalU.uSeq = { value: new THREE.Vector4(0, 1, 1e6, 0) }; portalU.uNeonA0 = portalU.uNeonA1 = { value: DV.TA }; portalU.uNeonB0 = portalU.uNeonB1 = { value: DV.TB };
   { const T = portalTemplate(STAGES[Math.min(TUNNEL_FROM, STAGES.length - 1)][COL.w] / 10 + SHOULDER + WALL_T), c = new THREE.Color();
     if (T.n > portalB.max) throw new Error('the portal is over its blocks');
     portalB.m.set(T.m); portalB.info.set(T.info); portalB.n = T.n;
