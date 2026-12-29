@@ -25,3 +25,26 @@ LOOK + SOUND ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 - The build script for the pictures wrote the sky's CREDITS.md whole and lost the sections below its own: it keeps them now.
 - The game's share picture exists only once a run is over (`stage.shot` gives null before).
 - Three emulator suites started in the same second collide on the hub's port: start them one after the other.
+- A thumb scripted over the wire (`sideways-lab --only=out`, the RUN line) loses corners when other suites share the PC: run that section alone.
+
+## Fresh eyes (a stranger, three rounds, no hint what to look for)
+- Round 1: YES to one sunset, the sinking sun, road and cars first, the storm fair, the night the same. NO or faults, all fixed: bright dashes on the plum rail by day (the chase lights: the night's alone now) · snow that looked like clouds and showed square blocks (drifts with crests now) · foam rings in the snow · long orange strokes in the water · grey lamp posts and broken concrete · dull blue kerbs in fog and storm · the straight cut under the tunnel's rock.
+- Round 2, all fixed: a road end in the fog with nothing under it (a pier at each end of every jump by day) · square specks in the far water · a hard edge on the storm's thin clouds · a smudge at a pier's foot in the snow.
+ROUND3
+- Left on purpose: the tunnel's own grey entrance (its pass follows) · the sun is dim behind the dark OUT card.
+
+## THE LINES (none moved)
+LINES
+
+## TESTS (on the final game code)
+TESTS
+
+## OPEN FOR BEN
+1. The car shadows at night are quite faint now (your numbers, 0.42 and 0.65): right, or a little stronger?
+2. The road is lighter than in your target picture, so that a plain drift mark stays easy to see: right so?
+3. The first three seconds of NUCLEAR's dark beat now come with every NUCLEAR: still special the third time?
+4. The sounds to pick from: which engine, which UNSTOPPABLE, and did you mean IMPOSSIBLE?
+5. Still open from U6 and U5: the start's rev · the engine's level on your iPhone · the music · the gem's gold and amber sides · GEAR UP shooting the flames out · 13.75 m at a streak of 30 · NEW RECORD silent in the daily.
+
+## NOT TESTED
+A real iPhone, WebKit, a real phone call, the full matrix and season runs (the last two by the order).
