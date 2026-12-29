@@ -43,10 +43,13 @@ LOOK + SOUND ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 | three.js' garbage, night / day | 72 / 48 KB a second | 51.3 / 29.1 |
 | NO LEAK (20 s kept) | 1 MB | 0.58 to 0.71 |
 | sound files | 560 / 760 KB | 344 / 648 |
-| 4x CPU, 390 x 844 at 3x, NUCLEAR + a chase | 60 fps, none over 20 ms | 59.9 fps, 0 of 1170 (nine drives) |
+| 4x CPU, 390 x 844 at 3x, NUCLEAR + a chase | 60 fps, none over 20 ms | 59.9 fps, 0 of 1171 (night, day, both cars) |
 | 4x CPU, the ten weather cells | the same | 59.9 fps, 0 of 800 in each |
 
-**The one speed red and its cause:** the first night drive had 12 late frames of 1159. The Windows event log has Defender's health report at 20:44:33, in the middle of those 20 s; nine drives after it (five on U6, four on the code before the pass, with the lab's own heap steps too) had 0. The lab's speed line now names each late frame's tick + clock time, so that a bunch from outside can be told from the game.
+**The one speed red and its cause:** the first night drive had 12 late frames of 1159. The Windows event log has Defender's health report at 20:44:33, in the middle of those 20 s; nine drives after it (five on U6, four on the code before the pass, with the lab's own heap steps too) had 0, and so had the lab's own four after that. The lab's speed line now names each late frame's tick + clock time, so that a bunch from outside can be told from the game.
+
+## TESTS (on the final game code)
+Unit: all green, the ten new or changed files also on ONE core (104 of 104). e2e-sideways 34 of 34 · the daily all green · the match with rivals 138 of 138 (eight phones too) · smoke 48 of 48 · v13 · cards 193 of 193 + the gate · the lab: chase 36, traffic 27, jumps 35, the crash + the share picture 49, sound + the way back (mute, lock, a rebuilt context) 67, fx 63, speed 20 · weather: every section. The seven links opened with no error.
 
 ## OPEN FOR BEN
 1. The start's rev (`engine-rev`) is gone with the ElevenLabs engine: the run starts with the old loop fading in. Right so?
@@ -57,4 +60,4 @@ LOOK + SOUND ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 6. Still open from U5: GEAR UP shooting the flames out · 13.75 m at a streak of 30 · NEW RECORD silent in the daily.
 
 ## NOT TESTED
-A real iPhone, WebKit, a real phone call, the full matrix, season runs (the last two by the order). The car's shadow on a ramp's own slope was never seen in a picture.
+A real iPhone, WebKit, a real phone call, the full matrix, season runs (the last two by the order).
