@@ -10,7 +10,7 @@ export const DISTRICT_SKY = Object.freeze({
     day: Object.freeze({ file: 'fog-day.webp', horizon: 576, top: 0xfeb395, mid: 0xfcbf99, hor: 0xe8a890, sun: 0xffd9a0, sea: 0xf2b8a0 }),
   }),
   snow: Object.freeze({
-    night: Object.freeze({ file: 'snow-night.webp', horizon: 551, top: 0x0c2350, mid: 0x2f68a8, hor: 0x6fa0d4, sun: 0xe8f8ff, sea: 0x7fb0e6 }),
+    night: Object.freeze({ file: 'snow-night.webp', horizon: 551, top: 0x0c2350, mid: 0x2f68a8, hor: 0x6fa0d4, sun: 0xe8f8ff, sea: 0x4a82c8 }),
     day: Object.freeze({ file: 'snow-day.webp', horizon: 576, top: 0x8371c3, mid: 0xbe8fcc, hor: 0xd9a0cf, sun: 0xffd0e4, sea: 0xb9b0ea }),
   }),
   storm: Object.freeze({

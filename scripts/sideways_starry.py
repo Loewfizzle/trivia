@@ -12,7 +12,7 @@ from PIL import Image, ImageFilter
 SRC = os.path.join(os.path.expanduser('~'), 'Downloads', 'grok', 'sideways', 'sky', 'starry')
 HZ = {'night': 551 / 720, 'day': 576 / 720}
 # a night sky → (how much of a softened copy lies over the strokes, its blur in px, how bright the sky may be there on average (luminance): the number · the gold STREAK line, the hue it darkens toward)
-CALM = {'starry-1': (0.3, 8, 0.12, 0.11), 'starry-2': (0.75, 22, 0.07, 0.055), 'starry-fog': (0.25, 8, 0.085, 0.05, 0x6a2cc4), 'starry-snow': (0.25, 8, 0.075, 0.062, 0x2468c0), 'starry-storm': (0.3, 8, 0.075, 0.07)}
+CALM = {'starry-1': (0.3, 8, 0.12, 0.11), 'starry-2': (0.9, 26, 0.065, 0.045), 'starry-fog': (0.25, 8, 0.085, 0.05, 0x6a2cc4), 'starry-snow': (0.25, 8, 0.075, 0.062, 0x2468c0), 'starry-storm': (0.3, 8, 0.075, 0.07, 0x147aa6)}
 
 
 def _lin(v): return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
@@ -23,7 +23,7 @@ def _step(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 
 def mask(w, h, look):
     """1 behind the score's block, a wide soft way in (it reads as a darker part of the sky, never as a patch), open to the right"""
     y, x = np.mgrid[0:h, 0:w]; u = (x + 0.5) / w; v = (y + 0.5) / h / HZ[look]
-    return _step(0.5, 0.7, u) * _step(0.06, 0.32, v) * _step(1.0, 0.76, v), v
+    return _step(0.5, 0.7, u) * _step(0.0, 0.14, v) * _step(1.0, 0.76, v), v
 
 
 def bare(path):

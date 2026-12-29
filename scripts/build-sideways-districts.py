@@ -36,7 +36,7 @@ hx = lambda c: '0x' + ''.join(f'{int(round(max(0, min(255, v)))):02x}' for v in 
 #   sun = the light on the ground + the water's glitter, sea = what lies under the deck: the fog bank's own dark . the snowfield . the storm's water)
 NIGHT = [
     ('fog', 'starry-fog', 0x2a1668, 0x7a44b0, 0xb0609c, 0xffc0e0, 0x3e1f78),
-    ('snow', 'starry-snow', 0x0c2350, 0x2f68a8, 0x6fa0d4, 0xe8f8ff, 0x7fb0e6),
+    ('snow', 'starry-snow', 0x0c2350, 0x2f68a8, 0x6fa0d4, 0xe8f8ff, 0x4a82c8),
     ('storm', 'starry-storm', 0x060a1c, 0x163058, 0x3f8aac, 0x9fe8ff, 0x0a1c3a),
 ]
 # U7 - THE SUNSET goes on: by day the three zones are the owner's paintings (2560 x 1440, halved; the rows under the horizon are a marker colour, never

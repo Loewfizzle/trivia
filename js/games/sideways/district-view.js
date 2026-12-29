@@ -8,7 +8,7 @@ const LOOK = [[[1, 0, 0, 0, 0], [0.5, 0, 0, 1, 0], [0.4, 1, 0, 0, 1], [1, 0, 1, 
   [[0, 0, 0, 0, 0], [0, 0, 0, 1, 0], [0, 1, 0, 0, 1], [0.6, 0, 1, 0, 0], [0.7, 0, 0, 0, 0]]];
 /** U7 — by day: the fog bank's shade (its body = the fog sky's `sea`) + its lit crests · the storm's clouds: their bodies · their undersides, lit by the red strip ·
  *  the snowfield's shade + the pink light on it · HEADLIGHTS BY DAY: the beams' share of the night's in [clear, fog, snow, storm, the tunnel] */
-export const DAY_ZONES = Object.freeze({ bankShade: 0xd9988c, bankLit: 0xfbd2b4, storm: 0x4a3f6e, under: 0xc8483a, snowShade: 0x9c92da, snowLit: 0xffd3e6, bankNight: 0xb45ee6, nightShade: 0x3c76c6, nightLit: 0xa0d6ff, head: Object.freeze([0, 0.5, 0.5, 0.7, 0]) });
+export const DAY_ZONES = Object.freeze({ bankShade: 0xd9988c, bankLit: 0xfbd2b4, storm: 0x4a3f6e, under: 0xc8483a, snowShade: 0x9c92da, snowLit: 0xffd3e6, bankNight: 0xb45ee6, nightShade: 0x2a5cae, nightLit: 0x78b4f0, head: Object.freeze([0, 0.5, 0.5, 0.7, 0]) });
 /** THE TUNNEL's own haze (the fog's colour on its road + walls) */
 const TUN_HAZE = { night: 0x10142a, day: 0xcdb892 };
 export { DST };

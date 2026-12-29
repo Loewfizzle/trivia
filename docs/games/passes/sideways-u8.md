@@ -15,6 +15,8 @@ LOOK + SOUND ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 - The strokes in the water and on the fog are the sky picture's own marks, not a new picture.
 - A GEAR UP under the dark beat does not cut the sky: the new gear's sky is simply the one that wakes.
 - The day's melts load behind the opening, only while no car drives. A very quick first tap can meet NUCLEAR before its melt is there: then the still sky gets richer in colour.
+- The shadows by night fall 1.4 times as far (`SHADOW.far`): at the upper line they were still hidden under the car.
+- The living sky has its own numbers in every zone (`LIVE`): by night the strokes are there anyway, so the storm, the snow and the fog go further.
 - Every colour pair stayed over the neon line in its own zone, so no list changed.
 
 ## Traps found

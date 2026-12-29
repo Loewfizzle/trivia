@@ -98,8 +98,11 @@ const BEST_GOLD = 'vec3(1.0, 0.52, 0.06)';
 /** THE WAVE: how far its front travels while the sky crossfades, in bridge lengths */
 const WAVE = 3;
 
-/** U8 — the living sky's colours: strength · what is left of the dark · the light's gain · the brightest channel */
-const LIVE = { night: [1.5, 0.72, 1.12, 0.5], day: [1.35, 0.8, 1.06, 1] };
+/** U8 — the living sky's colours, a zone each (clear, fog, snow, storm, tunnel): strength · what is left of the dark · the light's gain · the brightest channel */
+const LIVE = {
+  night: [[1.75, 0.68, 1.35, 0.5], [1.8, 0.7, 1.25, 0.5], [1.9, 0.62, 1.4, 0.5], [2, 0.9, 2.3, 0.5], [1, 1, 1, 1]],
+  day: [[1.35, 0.8, 1.06, 1], [1.7, 0.72, 1, 1], [1.35, 0.8, 1.06, 1], [1.35, 0.8, 1.06, 1], [1, 1, 1, 1]],
+};
 const LOOKS = {
   day: {
     // (U7 — THE SUNSET: a warm dark road, one plum barrier for every pair, a rose stone bridge)
@@ -286,7 +289,7 @@ const LIVE_FN = `uniform sampler2D tFlow; uniform sampler2D tMelt; uniform vec2 
 vec3 swRich(vec3 c, float k) { float l = dot(c, vec3(0.3, 0.5, 0.2)); vec3 z = max(mix(vec3(l), c, uRich.x), 0.0) * mix(uRich.y, uRich.z, smoothstep(0.02, 0.4, l)); return mix(c, z * min(1.0, uRich.w / max(max(z.r, z.g), max(z.b, 0.001))), k); }
 vec3 swPic(vec2 u, float soft) { return uMelt > 0.0 ? texture2D(tMelt, vec2(clamp(u.x, 0.002, 0.998), 1.0 - u.y), soft).rgb : skyAt(u, soft); }
 vec4 swLive(vec2 at, float soft) {
-  vec3 f = texture2D(tFlow, vec2(at.x, 1.0 - at.y)).rgb; vec2 v = (f.rg - 0.502) * 2.0 * f.b * uStar.x * vec2(0.0385, 0.068);
+  vec3 f = texture2D(tFlow, vec2(at.x, 1.0 - at.y)).rgb; vec2 v = (f.rg - 0.502) * 2.0 * f.b * uStar.x * (uMelt > 0.0 ? 1.0 : 1.4) * vec2(0.0385, 0.068);
   float p = uStar.y, q = fract(p + 0.5);
   return vec4(mix(swPic(at - v * (q - 0.5), soft), swPic(at - v * (p - 0.5), soft), 1.0 - abs(2.0 * p - 1.0)), f.b);
 }`;
@@ -304,9 +307,10 @@ void main() {
   // (U7 — THE SUN, by day: drawn, never painted — it sinks with the road's corners. uDisc: its radius (of the width) · its middle (from the top) · the disc · its glow)
   float sunD = 9.0, sunY = 0.0;
   if (uDisc.w > 0.0) { vec2 q = vec2(vUv.x - 0.5, (uDisc.y - top) / uAsp) / uDisc.x; sunD = length(q); sunY = q.y; float o = max(sunD - 0.8, 0.0); sky += uDiscC * uDisc.w * (0.75 * exp(-o * 1.5) + 0.25 * exp(-o * 0.42)); }
-  vec3 soft = texture2D(tSoft, vUv).rgb;
+  vec3 soft = texture2D(tSoft, vUv).rgb, seam = uSeam.x > 0.0 ? skyAt(vec2(at.x, uHRow - 0.02), 5.6) : vec3(0.0);
+  if (uSeam.x > 0.0 && uStar.x > 0.0) seam = swRich(seam, uStar.x);
   // (U8 — by night no straight line: what lies under the horizon begins in the sky's own colour there — uSeam: how much, over what height · alive: the swirl's colours over the fog + the snow)
-  if (uSeam.x > 0.0 && top > uBand - 0.013) soft = mix(soft, skyAt(vec2(at.x, uHRow - 0.02), 5.6), uSeam.x * exp(-max(top - uBand, 0.0) / uSeam.y));
+  if (uSeam.x > 0.0 && top > uBand - 0.013) soft = mix(soft, seam, uSeam.x * exp(-max(top - uBand, 0.0) / uSeam.y));
   if (uStar.x * uSeam.z > 0.0 && top > uBand - 0.013) { float t = max(top - uBand, 0.0) / uBand; soft = mix(soft, swRich(swPic(vec2(at.x, uHRow * exp(-t * 0.62)), 3.0), 1.0), uStar.x * uSeam.z * exp(-t * 0.9)); }${BACK_SKY}
   // the horizon: the sky runs into the water over a short haze (the clouds dissolve into it — they never cover the sky)
   float k = smoothstep(uBand - 0.012, uBand + 0.02, top);
@@ -323,7 +327,7 @@ void main() {
 const WATER_V = 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
 const WATER_F = `${SKY_FN}
 uniform sampler2D tN; uniform float uBand; uniform float uHRow; uniform float uT; uniform float uNight;
-uniform vec2 uRes; uniform vec3 uSea; uniform vec3 uSun; uniform float uPath; uniform vec2 uWet; varying vec3 vW;
+uniform vec2 uRes; uniform vec3 uSea; uniform vec3 uSun; uniform float uPath; uniform vec3 uWet; varying vec3 vW;
 ${LIVE_FN}
 ${WATER_PARS}
 void main() {
@@ -340,7 +344,8 @@ void main() {
   float up = 1.0 - exp(-t * 0.62);                                 // how far up the picture the mirror has climbed
   vec2 uv = vec2(sc.x + n.x * 0.03, clamp((1.0 - up) * uHRow - n.y * (0.035 + 0.03 * up) - 0.004, 0.01, uHRow));
   // (U8 — by night the painted sun is read very softly: its mirror image is a glow, never a block — the path below is its light)
-  float sun = day ? 0.0 : exp(-pow((sc.x - 0.5) / 0.3, 4.0)) * exp(-t * 0.9); vec3 refl = skyAt(uv, day ? 2.4 + t * 0.8 : mix(1.2 + t * 0.8, 6.4, sun));
+  float sun = day ? 0.0 : exp(-pow((sc.x - 0.5) / 0.3, 4.0)) * exp(-t * 0.35); if (!day) uv.x -= n.x * 0.024 * sun;
+  vec3 refl = skyAt(uv, day ? 2.4 + t * 0.8 : mix(1.2 + t * 0.8 + uWet.z * exp(-t * 5.0), 6.4, sun));
   // (the painted strokes, softly: the picture's own marks — a sharp read over a soft one — lying flat on the water, at their real size)
   if (uWet.x > 0.0) { vec2 q = vec2(0.2 + sc.x * 0.55 + n.x * 0.008, 0.04 + abs(fract(t * 0.42) * 2.0 - 1.0) * 0.56 + n.y * 0.006); vec3 w = vec3(0.3, 0.5, 0.2);
     refl *= mix(1.0, clamp(dot(skyAt(q, -0.5), w) / max(dot(skyAt(q, 4.0), w), 0.004), 0.45, 2.2), 0.6 * uWet.x * smoothstep(0.02, 0.2, t)); }
@@ -631,7 +636,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   // U8 — THE LIVING SKY: AL its record (alive.js) · FLOWT + MELTT a look's flow maps + the sunset's painted versions, by SLOT (0 · 1 the two gears, 2 fog, 3 snow, 4 storm)
   const AL = aliveNew(), FLOWT = { night: [null, null, null, null, null], day: [null, null, null, null, null] }, MELTT = [null, null, null, null, null];
   const slotOf = stage => { const d = districtOf(stage); return d === TUNNEL ? -1 : d ? d + 1 : (stage % 2 + 2) % 2; };
-  const liveU = { tFlow: { value: flat }, tMelt: { value: blank }, uStar: { value: new THREE.Vector2(0, 0) }, uMelt: { value: 0 }, uRich: { value: new THREE.Vector4() } }, seamU = { value: new THREE.Vector3(0, 0.03, 0) }, wetU = { value: new THREE.Vector2(0, 1) };
+  const liveU = { tFlow: { value: flat }, tMelt: { value: blank }, uStar: { value: new THREE.Vector2(0, 0) }, uMelt: { value: 0 }, uRich: { value: new THREE.Vector4() } }, seamU = { value: new THREE.Vector3(0, 0.03, 0) }, wetU = { value: new THREE.Vector3(0, 1, 0) };
   /** the day's melts come BEHIND the opening, one after the other, never while a car drives: LATE their slots to fetch · LANDED decoded, waiting for a frame between runs · LT: [0] one is on its way · [1] a car drives */
   const LATE = [], LANDED = [], LT = new Int32Array(2);
   /** U7 — by day, where no clouds lie under the road, the piers + the bridge run down to the water (1) · else they sink into the clouds (0) */
@@ -1419,8 +1424,8 @@ void main() {
     cloudU.uNight.value = night ? 1 : DV.W[3]; cloudU.uSoft.value = night ? 0 : 1;
     if (!night && DV.W[3] > 0) { cloudU.uShade.value.lerp(cA.set(DAY_ZONES.storm), DV.W[3]); cloudU.uGlow.value.lerp(cA.set(DAY_ZONES.under), DV.W[3]); }
     // U8 — by night the horizon melts into what lies under it (in the fog + the snow all of it), the painted strokes lie in the water of every zone but the snow · how the living sky's colours go
-    { const Z = DV.W; seamU.value.set(night ? 0.55 * Z[0] + 0.95 * Z[1] + 0.95 * Z[2] + 0.7 * Z[3] : 0, 0.02 + 0.05 * Z[1] + 0.035 * Z[2], 0.55 * Z[1] + 0.35 * Z[2]);
-      wetU.value.set(night ? Z[0] + Z[1] + Z[3] : 0, night ? 1.5 : 1.25 + 1.6 * Z[3]); const R = LIVE[look]; liveU.uRich.value.set(R[0], R[1], R[2], R[3]); }
+    { const Z = DV.W; seamU.value.set(night ? 0.55 * Z[0] + 0.95 * Z[1] + 0.95 * Z[2] + 0.92 * Z[3] : 0, 0.02 + 0.05 * Z[1] + 0.035 * Z[2] + 0.015 * Z[3], 0.55 * Z[1] + 0.35 * Z[2]);
+      wetU.value.set(night ? Z[0] + Z[1] + Z[3] : 0, night ? 1.5 : 1.25 + 1.6 * Z[3], night ? 4 * (Z[1] + Z[2] + Z[3]) : 0); const L = LIVE[look], r = k => L[0][k] * Z[0] + L[1][k] * Z[1] + L[2][k] * Z[2] + L[3][k] * Z[3] + L[4][k] * Z[4]; liveU.uRich.value.set(r(0), r(1), r(2), r(3)); }
     lipU.value = night ? 0 : DV.W[3]; footU.value = night ? 0 : 1 - DV.W[1];   // (U7: in the fog they sink into its bank, as ever)
   }
 
