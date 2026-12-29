@@ -10,12 +10,12 @@ import { FP, A16, DS, JUMP, RING, KINDS, CHASE as COP_CHASE, STAGES, COL } from 
 import { SKY, SKY_W, SKY_H, CLOUD_ATLAS } from './sky-data.js';
 import { LAMP_HEAD, FACE, SIGN_SCALE } from './props.js';
 import { bridgeAt, towerAt, neonAt, BR, TW as TWR, TOWER_EVERY, NEON_PAIRS, REACH, BRIDGE_SAMPLES as BRIDGE_SPAN } from './scenery.js';
-import { createBlocks, bridgeTemplates, towerTemplates, windowTexture, DECO_V, DECO_F, DECO_GLOW_F, BRIDGE_MAX, SKY_MAX, SKY_FLOOR, NEONS, WATER_Y, FOOT_GLSL, FAN, glsl3, CITY_WATER, cityAt, CITY } from './world.js';
+import { createBlocks, bridgeTemplates, towerTemplates, windowTexture, DECO_V, DECO_F, DECO_GLOW_F, BRIDGE_MAX, SKY_MAX, SKY_FLOOR, NEONS, WATER_Y, FOOT_GLSL, FAN, glsl3, cityAt, CITY } from './world.js';
 import { createFx, FXN, FX_FILE, STREAK_HOW } from './fx.js';
 import { POD_DOWN, CAR_GLSL, BEAM } from './car.js';
 import { SUN, SUN_DAY, SHADOW, SHADOW_GLSL, carShadowAt, leanTo, leanStep, leanLift, SUNSET } from './light.js';
 import { ranged } from './ranges.js';
-import { createDistricts, FADE_GLSL, BACK_PARS, BACK_SKY, BACK_CITY, WATER_PARS, WATER_DRY, DST, TUN, FLASH, SNOWFALL, DAY_ZONES } from './district-view.js';
+import { createDistricts, FADE_GLSL, BACK_PARS, BACK_SKY, CITY_BACK_F, CITY_WATER_F, WATER_PARS, WATER_DRY, DST, TUN, FLASH, SNOWFALL, DAY_ZONES } from './district-view.js';
 import { TUNNEL_FROM, TUNNEL, districtOf, CALM as SLOW } from './districts.js';
 import { DISTRICT_SKY, DISTRICT_REV } from './district-data.js';
 import { aliveNew, aliveLight, aliveCut, aliveStep } from './alive.js';
@@ -310,7 +310,7 @@ uniform vec3 uSeam; ${LIVE_FN}
 ${BACK_PARS}
 float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
-  float top = 1.0 - vUv.y;${BACK_CITY}
+  float top = 1.0 - vUv.y;
   vec2 at = vec2(vUv.x, uTop + min(top / uBand, 1.0) * (uHRow - uTop)); vec3 sky = skyAt(at, 0.0);        // (the band: the picture's rows uTop … the horizon)
   if (uStar.x > 0.0) { vec4 a = swLive(at, 0.0); sky = swRich(uMelt > 0.0 ? mix(sky, a.rgb, uMelt) : a.rgb, uStar.x * a.a); }
   // (U7 — THE SUN, by day: drawn, never painted — it sinks with the road's corners. uDisc: its radius (of the width) · its middle (from the top) · the disc · its glow)
@@ -344,7 +344,7 @@ uniform vec2 uRes; uniform vec3 uSea; uniform vec3 uSun; uniform float uPath; un
 ${LIVE_FN}
 ${WATER_PARS}
 void main() {
-  vec2 sc = gl_FragCoord.xy / uRes; float top = 1.0 - sc.y;${CITY_WATER}
+  vec2 sc = gl_FragCoord.xy / uRes; float top = 1.0 - sc.y;
   float t = max(top - uBand, 0.0) / uBand;                         // band heights below the horizon
   // (FREEFALL's ripple map — its slopes are stored × 10; two layers that drift across each other)
   // (U7 — by day the coarse one gives its place to the two fine ones that cross: g1 · g2)
@@ -675,13 +675,17 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
     uniforms: { ...skyU, tSoft: { value: softRT.texture }, uHaze: hazeU, uDisc: { value: new THREE.Vector4(0.06, 0.1, 0, 0) }, uDiscC: { value: new THREE.Color() }, uDiscP: { value: new THREE.Color() }, uSeam: seamU, ...liveU } });
   const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), backM);
   back.frustumCulled = false; back.renderOrder = GPU_OLD ? -100 : 100; scene.add(back);
+  const cityBack = new THREE.Mesh(back.geometry, new THREE.ShaderMaterial({ vertexShader: BACK_V, fragmentShader: CITY_BACK_F, uniforms: backM.uniforms, depthTest: !GPU_OLD, depthFunc: THREE.LessEqualDepth, depthWrite: false, fog: false }));
+  cityBack.frustumCulled = false; cityBack.renderOrder = back.renderOrder - 0.5; cityBack.visible = false; scene.add(cityBack);
   // ---- THE WATER
   const waterU = { ...skyU, ...liveU, uWet: wetU, tN: { value: flat }, uT: timeU, uNight: nightU, uRes: { value: new THREE.Vector2(4, 4) }, uSea: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uPath: { value: 0 } };
   const water = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: WATER_V, fragmentShader: WATER_F, uniforms: waterU, depthTest: false, depthWrite: false, defines: SKY_DEF }));
+  const cityWater = new THREE.Mesh(water.geometry, new THREE.ShaderMaterial({ vertexShader: WATER_V, fragmentShader: CITY_WATER_F, uniforms: waterU, depthTest: false, depthWrite: false }));
   // THE SOFT PASS's own scene: the water + the clouds, nothing else (no light, no walk through the road's objects — a pass's own cost
   // in three.js is paid per object it has to look at)
   const soft = new THREE.Scene();
   water.position.y = WATER_Y; water.frustumCulled = false; water.renderOrder = -10; soft.add(water);
+  cityWater.position.y = WATER_Y; cityWater.frustumCulled = false; cityWater.renderOrder = -11; cityWater.visible = false; soft.add(cityWater);
   water.visible = waterOn !== false;   // (P4A — `?water=0`: THE HITCH HUNT's A/B)
   // ---- THE CLOUDS
   const cloudG = new THREE.InstancedBufferGeometry();
@@ -807,12 +811,12 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   function unride(m) { const i = TW.indexOf(m); if (i >= 0) { TW.splice(i, 1); TO.splice(i, 1); } glowScene.remove(m); }
   ride(topGlow, road, false);
   const HUDU = hudUniforms(THREE), DV = createDistricts(THREE, { hudR: HUDU.uHudR, scene, soft, ride, timeU, nightU, hazeU, camU, neon: NEON, SKY, skyU, skyTex, loadPicture, upload, reduced: REDUCED });
-  Object.assign(backM.uniforms, { uFlash: DV.U.uFlash, uCity: DV.U.uCity, uPtB: DV.U.uPtB, uSkyS: DV.U.uSkyS, uGap: DV.U.uGap, uLit: DV.U.uLit, uSurge: DV.U.uSurge, uAt: DV.U.uAt, uAsp: DV.U.uAsp, uDim: DV.U.uDim });
+  Object.assign(backM.uniforms, { uFlash: DV.U.uFlash, uPtB: DV.U.uPtB, uSkyS: DV.U.uSkyS, uGap: DV.U.uGap, uLit: DV.U.uLit, uSurge: DV.U.uSurge, uAt: DV.U.uAt, uAsp: DV.U.uAsp, uDim: DV.U.uDim });
   /** THE WEATHER's numbers a frame (district-view.js#frame's `X`): the camera's place · the target's velocity · the lane ahead + the beam's end on the picture */
   const WXA = new Float64Array(11), WXP = new Float64Array(3);
   /** … and what the cars ask (cars.js#frame's `WX`): [0] the rain where they drive (their tires spray) · [1] the fog (their lamps bloom) · [2 … 5] your own car's place + forward · [6] its own spray */
   const WET = new Float64Array(7);
-  waterU.uDry = DV.U.uDry; waterU.uDryS = DV.U.uDryS; waterU.uDryL = DV.U.uDryL; for (const k of ['uCity', 'uLit', 'uSurge', 'uAt', 'uStreet']) waterU[k] = DV.U[k]; cloudU.uK = DV.U.uK;
+  waterU.uDry = DV.U.uDry; waterU.uDryS = DV.U.uDryS; waterU.uDryL = DV.U.uDryL; for (const k of ['uLit', 'uSurge', 'uAt', 'uStreet']) waterU[k] = DV.U[k]; cloudU.uK = DV.U.uK;
   const occSurf = ride(new THREE.Mesh(surfG, occM), road, true), occWall = ride(new THREE.Mesh(wallG, occM), road, true);
   // the tubes' colours: pink on the left, cyan on the right (set once: the window only moves the positions)
   // (the tops' SIDES — set once: r = the left barrier, g = the right; the colours themselves are the pair's uniforms)
@@ -2040,7 +2044,7 @@ void main() {
       // U7 — THE SUN (by day): clear of the horizon at corner 0, a little lower with every one of the ROAD's corners, just gone at the 16th, where the fog begins
       if (!night) sunFrame(d[DRAWN.sun]);
       { const on = DV.primed() || DV.U.uK.value > 0.004; clouds.visible = cloudsOn !== false && on; cloudsNear.visible = clouds.visible; }   // (none under the clear road by day: not drawn)
-      water.position.x = Math.round(tgt.x / 40) * 40; water.position.z = Math.round(tgt.z / 40) * 40;
+      water.position.x = Math.round(tgt.x / 40) * 40; water.position.z = Math.round(tgt.z / 40) * 40; cityWater.position.copy(water.position);
       // the sun rides with the car (its shadow map covers the road around it)
       if (look === 'day') { sun.target.position.set(cx, 0, cz); sun.position.set(cx + SHADE_FROM.x * 80, SHADE_FROM.y * 80, cz + SHADE_FROM.z * 80); }
       else { sun.position.copy(SUN_DIR).multiplyScalar(80); }
@@ -2056,6 +2060,7 @@ void main() {
           V.set(cx + shh * SNOWFALL.beam, 0.6, cz - ch * SNOWFALL.beam).project(cam); WXA[9] = V.x * asp; WXA[10] = V.y;
         } }
       DV.frame(d, DRAWN, night, C ? C.sd : 1, cx, cz, shh, -ch, headK, CHR, softL, !SHOT[0], WXA);
+      { const c = DV.U.uCity.value > 0.5, p = DV.primed(); back.visible = !c || p; cityBack.visible = c || p; water.visible = (!c || p) && waterOn !== false; cityWater.visible = c || p; }   // (the warm frames draw both: the city's programs compile behind the opening)
       hemi.intensity = L.hemi * (1 + FLASH.hemi * DV.S[DST.flash]);
       if (night) bloom.gain(1 + 0.25 * DV.levels[0]);   // (NEON FOG: every light blooms wider through it)
       // U10 — FAIRNESS FIRST: in a jump's gap the city below is darker (its middle on the picture)

@@ -1,6 +1,6 @@
 import { DISTRICT_SKY, DISTRICT_REV } from './district-data.js';
 import { districtOf, FOG, SNOW, STORM, TUNNEL, TUNNEL_FROM as TF, TUNNEL_LIGHTS, CITY_STREET, MOUTH, mouthAt, surgeAt, SURGE, boltAt, boltLight, CALM, DST } from './districts.js';
-import { cityPairAt, CITY_INK, CITY_GLSL, CITY_SKY, CITY_V, CITY_F } from './world.js';
+import { cityPairAt, CITY_INK, CITY_GLSL, CITY_SKY, CITY_WATER, CITY_V, CITY_F } from './world.js';
 
 const SKY_URL = 'assets/sideways/sky/', IDS = ['', 'fog', 'snow', 'storm'];
 /** a zone beside its sky: the clouds' share · the snowfield · rain · fog · snow — [the night, the day (U7 — THE SUNSET: clouds in the storm alone, fewer than by night)] */
@@ -133,24 +133,28 @@ const FLASH_F = 'uniform vec3 uC; uniform vec2 uF; varying vec2 vUv; void main()
 
 /** the backdrop's extra lines (view.js#BACK_F): the lightning in the sky's band · U10 — TUNNEL CITY (uCity): its own sky + skyline in the band, darker under a jump's gap (uGap: its middle on the
  *  picture, 0 … 1 · its half size) */
-export const BACK_PARS = `uniform vec2 uFlash; uniform float uCity; uniform float uPtB; uniform float uSkyS; uniform vec4 uGap; uniform float uAsp; uniform float uDim;
-${CITY_GLSL}
-${CITY_SKY}`;
+export const BACK_PARS = 'uniform vec2 uFlash; uniform vec4 uGap; uniform float uAsp; uniform float uDim;';
 export const BACK_SKY = `
   { float fl = uFlash.x * exp(-pow((vUv.x - uFlash.y) / 0.5, 2.0)); sky = sky * (1.0 + 2.2 * fl) + vec3(0.42, 0.52, 0.7) * fl * 0.55; soft *= 1.0 + 0.8 * uFlash.x; }`;
-export const BACK_CITY = `
-  if (uCity > 0.5) { float aa = fwidth(top); vec3 c = mix(swCity(min(top, uBand)), texture2D(tSoft, vUv).rgb, smoothstep(uBand - aa, uBand + aa, top));
+/** … TUNNEL CITY's backdrop + its streets are programs of their OWN: a chip works out both sides of an `if` this size on every pixel, in every zone (measured: + 27 … 40 % of a frame) */
+export const CITY_BACK_F = `uniform sampler2D tSoft; uniform float uBand; uniform float uPtB; uniform float uSkyS; varying vec2 vUv; ${BACK_PARS}
+${CITY_GLSL}
+${CITY_SKY}
+float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() { float top = 1.0 - vUv.y; float aa = fwidth(top); vec3 c = mix(swCity(min(top, uBand)), texture2D(tSoft, vUv).rgb, smoothstep(uBand - aa, uBand + aa, top));
     if (uGap.z > 0.0) { vec2 q = (vUv - uGap.xy) / uGap.zw; c *= mix(0.3, 1.0, smoothstep(0.55, 1.5, length(q))); }
     gl_FragColor = vec4(c, 1.0);
     #include <colorspace_fragment>
-    gl_FragColor.rgb = gl_FragColor.rgb * uDim + (grain(gl_FragCoord.xy) - 0.5) * (2.0 / 255.0) * step(0.02, uDim);
-    return; }`;
+    gl_FragColor.rgb = gl_FragColor.rgb * uDim + (grain(gl_FragCoord.xy) - 0.5) * (2.0 / 255.0) * step(0.02, uDim); }`;
+export const CITY_WATER_F = `uniform vec2 uRes; uniform float uBand; uniform vec3 uStreet; varying vec3 vW;
+${CITY_GLSL}
+void main() { float top = 1.0 - gl_FragCoord.y / uRes.y;${CITY_WATER}
+}`;
 /** the water's extra lines (view.js#WATER_F): THE SNOWFIELD (U9 — "cloud or snow?": no noise, no billow): one flat solid colour, and on it a few LONG, LOW DRIFTS that lie still in the
  *  world, all in the wind's one direction, all lit from the same side: a smooth lit top that rises to ONE crisp crest, its shade behind it. SNOW_DRIFT (m): a drift's row · its cell along the
  *  row · the lit top's reach · the shade's */
 export const SNOW_DRIFT = Object.freeze({ row: 34, cell: 96, top: 12, lee: 5 });
-export const WATER_PARS = `uniform vec4 uDry; uniform vec3 uDryS; uniform vec3 uDryL; uniform float uCity; uniform vec3 uStreet;
-${CITY_GLSL}
+export const WATER_PARS = `uniform vec4 uDry; uniform vec3 uDryS; uniform vec3 uDryL;
 float swH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`;
 export const WATER_DRY = `
   if (uDry.a > 0.004) {
@@ -386,6 +390,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
         rings.visible = true; ringsGlow.visible = night && softL > 0;
       }
     },
+    primed: () => primed,
     /** the warm frames (the view's prime): on = every weather mesh drawn at nothing; off = as the zone says */
     prime(on) {
       primed = !!on;

@@ -45,7 +45,7 @@ export const TUNNEL_LIGHTS = Object.freeze([
   Object.freeze({ a: 0xff8a1f, b: 0xff2f8e }),   // orange · hot pink
   Object.freeze({ a: 0xb6ff2e, b: 0x19e6c2 }),   // lime · teal
   Object.freeze({ a: 0xff2a4f, b: 0xffc928 }),   // crimson · gold
-  Object.freeze({ a: 0x2f7bff, b: 0xa8e4ff }),   // electric blue · ice
+  Object.freeze({ a: 0x2f7bff, b: 0x7ad6ff }),   // electric blue · ice
 ]);
 /** … the streets' own of the two (0 | 1): the first — but very dark orange is brown and very dark lime is olive: there the second */
 export const CITY_STREET = Object.freeze([0, 0, 1, 1, 0, 0]);

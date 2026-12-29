@@ -45,7 +45,7 @@ test('FOG, SNOW + STORM by day: peach, lilac, violet with a red underside — no
   for (const [n, c] of Object.entries(DAY_ZONES)) if (typeof c === 'number') assert.ok(sat(c) > 0.15, `${n}: a colour, never a grey (${c.toString(16)})`);
   for (const z of ['fog', 'snow', 'storm']) for (const k of ['hor', 'sun', 'sea']) assert.ok(sat(DISTRICT_SKY[z].day[k]) > 0.15, `${z}.${k}`);
   assert.equal(DISTRICT_SKY.fog.day.sea, 0xf2b8a0); assert.equal(DISTRICT_SKY.snow.day.sea, 0xb9b0ea); assert.equal(DISTRICT_SKY.storm.day.sea, 0x26284a);
-  assert.deepEqual([...DAY_ZONES.head], [0, 0.75, 0.75, 0.95, 0], 'U9: 75 % in fog + snow, 95 % in the storm, none under a clear sky or in the tunnel');
+  assert.deepEqual([...DAY_ZONES.head], [0, 0.75, 0.75, 0.95, 1], 'U9: 75 % in fog + snow, 95 % in the storm, none under a clear sky; U10: whole in TUNNEL CITY (its night)');
   assert.match(dv, /\[\[0, 0, 0, 0, 0\], \[0, 0, 0, 1, 0\], \[0, 1, 0, 0, 1\], \[0\.6, 0, 1, 0, 0\], \[0\.7, 0, 0, 0, 0\]\]/, 'the clouds\' share by day');
   // the lamps rise with the zone + go down after it; by day a cover, by night light added exactly as before
   assert.match(fx, /const w = N\[FXN\.headDay\], up = w > 0\.02 \? 1 : 0;/); assert.match(car, /gl_FragColor = vec4\(vec3\(1\.0, 0\.965, 0\.878\) \* b, b \* uBeam\.z\);/); assert.match(view, /car\.beam\.z = night \? 0 : 1;/);
@@ -53,12 +53,12 @@ test('FOG, SNOW + STORM by day: peach, lilac, violet with a red underside — no
   assert.match(view, /lipU\.value = night \? 0 : DV\.W\[3\];/); assert.match(view, /if \(aCol\.r < 0\.0\) \{ if \(uLip <= 0\.0\) p = vec3\(0\.0\);/);
 });
 
-test('U7, the fresh eyes: no bright pieces on the plum rail · feet sink into the snow without foam · the rock at the tunnel stands in the water', () => {
+test('U7, the fresh eyes: no bright pieces on the plum rail · feet sink into the snow without foam · U10: no rock and no wall at TUNNEL CITY any more', () => {
   const top = view.slice(view.indexOf('const topDayM'), view.indexOf('const TUBE_V'));
   assert.ok(top.length > 100 && !/CHASE_GLSL|uViv/.test(top), 'the chase lights are the night\'s tubes alone');
   assert.match(world, /vec4 swFoam\(vec2 p, vec2 h, float t, vec3 sea, vec4 dry\)/);
   assert.match(world, /vec4\(sea, 0\.0\), dry\.a\); \}`/, 'in the snowfield there is no ring');
   assert.match(view, /C\.pj\[\(k - 6\) & MASK\] === 2[^;]+\? 4 : 0;/, 'a pier at each end of a gap …');
   assert.match(view, /aKind > 3\.5 \? \(uNight > 0\.5 \? vec3\(0\.0\) : position\)/, '… by day alone');
-  assert.match(view, /portalU\.uFoot = footU;/);
+  assert.ok(!/portalU|portalB|portalTemplate|\btunG\b|uVault/.test(view + world), 'the grey mouth, its walls and its vault are gone, not hidden');
 });

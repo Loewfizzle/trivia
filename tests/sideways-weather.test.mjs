@@ -82,6 +82,13 @@ test('BRAGGING: the end card\'s ONE line "REACHED THE SNOW" (the judge\'s own st
   assert.ok(endWords('out') !== undefined);
 });
 
+test('TUNNEL CITY\'s sky + streets are programs of their OWN (U10): inside the storm\'s they cost every other zone 27 – 40 % of a frame on the graphics chip', () => {
+  const view = read(`${SW}view.js`), dv = read(`${SW}district-view.js`), F = n => view.slice(view.indexOf(`const ${n} = `), view.indexOf('}`;', view.indexOf(`const ${n} = `)));
+  for (const n of ['BACK_F', 'WATER_F']) assert.ok(F(n).length > 900 && !/uCity|swCity|CITY_/.test(F(n)), `${n}: nothing of the city in it`);
+  assert.match(dv, /export const BACK_PARS = 'uniform vec2 uFlash; uniform vec4 uGap; uniform float uAsp; uniform float uDim;';/);
+  assert.match(view, /back\.visible = !c \|\| p; cityBack\.visible = c \|\| p; water\.visible = \(!c \|\| p\) && waterOn !== false; cityWater\.visible = c \|\| p;/, 'one of the two at a time; the warm frames draw both, so nothing compiles at the mouth');
+});
+
 test('TUNNEL CITY\'s COLOURS (U10): a new pair at every GEAR UP, never the same twice running, never one that looks like the stage\'s own barriers; the same road = the same colours', () => {
   const gap = (a, b) => { const d = Math.abs(hueOf(a) - hueOf(b)) % 360; return Math.min(d, 360 - d); };
   assert.equal(TUNNEL_LIGHTS.length, 6); assert.equal(CITY_STREET.length, 6); assert.ok(CITY_HUE >= 15);

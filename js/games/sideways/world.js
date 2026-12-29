@@ -426,10 +426,10 @@ void main() {
 }`;
 /** … the streets far down, in the water's own draw: very dark, a soft glow under the crossings — nothing in it that could be a road */
 export const CITY_WATER = `
-  if (uCity > 0.5) { vec2 q = vW.xz / ${CITY.cell.toFixed(1)}; float a = swH2(floor(q)), g = exp(-dot(fract(q) - 0.5, fract(q) - 0.5) * 11.0) * (0.25 + 0.75 * a);
+  { vec2 q = vW.xz / ${CITY.cell.toFixed(1)}; float a = swH2(floor(q)), g = exp(-dot(fract(q) - 0.5, fract(q) - 0.5) * 11.0) * (0.25 + 0.75 * a);
     vec3 k = ${glsl3(0x0d0724)} + uStreet * 0.075 * g * swLit(vW.xz); gl_FragColor = vec4(mix(${glsl3(CITY_INK.haze)}, k, smoothstep(-0.012, 0.13, top - uBand)), 1.0);
   #include <colorspace_fragment>
-    return; }`;
+  }`;
 /** … and ahead of it, in the sky's band: a dark violet sky with a very soft glow, two rows of towers with small lit windows, their feet in the haze. `uPtB`: the band's height, pt */
 export const CITY_SKY = `
 vec3 swCity(float top) {
