@@ -42,7 +42,7 @@ TESTS
 ## OPEN FOR BEN
 1. The car shadows at night are quite faint now (your numbers, 0.42 and 0.65): right, or a little stronger?
 2. The road is lighter than in your target picture, so that a plain drift mark stays easy to see: right so?
-3. The first three seconds of NUCLEAR's dark beat now come with every NUCLEAR: still special the third time?
+3. NUCLEAR's voice and dark beat now come every time: still special the third time in a run?
 4. The sounds to pick from: which engine, which UNSTOPPABLE, and did you mean IMPOSSIBLE?
 5. Still open from U6 and U5: the start's rev · the engine's level on your iPhone · the music · the gem's gold and amber sides · GEAR UP shooting the flames out · 13.75 m at a streak of 30 · NEW RECORD silent in the daily.
 

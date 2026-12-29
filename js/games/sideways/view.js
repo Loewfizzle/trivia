@@ -387,11 +387,14 @@ void main() {
   vQ = uv; vUv = aCell.xy + uv * aCell.zw;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
-const CLOUD_F = `uniform sampler2D tC; uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uGlow; uniform float uNight; uniform float uK;
+const CLOUD_F = `uniform sampler2D tC; uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uGlow; uniform float uNight; uniform float uSoft; uniform float uK;
 varying vec2 vUv; varying vec2 vQ; varying float vA;
 void main() {
   float a = texture2D(tC, vUv).r;
-  float alpha = smoothstep(0.02, uNight > 0.5 ? 0.42 : 1.0, a) * vA * uK;
+  // (U7: by day only the storm has clouds here — soft all round: over the open sea a sharp edge reads as a stain)
+  if (uSoft > 0.5) { vec2 k = vec2(dFdx(vUv.x) / max(abs(dFdx(vQ.x)), 1e-5), dFdy(vUv.y) / max(abs(dFdy(vQ.y)), 1e-5)) * 0.09;
+    a = (a + texture2D(tC, vUv + vec2(k.x, 0.0)).r + texture2D(tC, vUv - vec2(k.x, 0.0)).r + texture2D(tC, vUv + vec2(0.0, k.y)).r + texture2D(tC, vUv - vec2(0.0, k.y)).r) * 0.2 * smoothstep(1.2, 0.5, length(vQ * 2.0 - 1.0)); }
+  float alpha = smoothstep(0.02, uSoft > 0.5 ? 0.4 : 0.42, a) * vA * uK;
   float lit = smoothstep(0.3, 0.95, a);
   // DAY: pastel bodies, their tops lit gold · NIGHT: dark bodies lit pink / violet FROM BELOW by the city
   vec3 day = mix(uShade, uLit, clamp(0.18 + 0.82 * vQ.y, 0.0, 1.0) * (0.62 + 0.38 * lit));
@@ -707,7 +710,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   cloudG2.index = cloudG.index; cloudG2.setAttribute('position', cloudG.attributes.position); cloudG2.setAttribute('uv', cloudG.attributes.uv);
   cloudG2.setAttribute('aBase', new THREE.InstancedBufferAttribute(cBase.subarray(CLOUD_FAR * 3), 3)); cloudG2.setAttribute('aInfo', new THREE.InstancedBufferAttribute(cInfo.subarray(CLOUD_FAR * 4), 4)); cloudG2.setAttribute('aCell', new THREE.InstancedBufferAttribute(cCell.subarray(CLOUD_FAR * 4), 4));
   cloudG2.instanceCount = CLOUD_N - CLOUD_FAR;
-  const cloudU = { tC: { value: blank }, uCam: camU, uUp: { value: new THREE.Vector3(0, Math.cos(PITCH), -Math.sin(PITCH)) }, uTile: { value: new THREE.Vector2(TILE_X, TILE_Z) }, uT: timeU, uNight: { value: 1 },   // (U7: 1 = lit from BELOW — the night, and by day the storm's)
+  const cloudU = { tC: { value: blank }, uCam: camU, uUp: { value: new THREE.Vector3(0, Math.cos(PITCH), -Math.sin(PITCH)) }, uTile: { value: new THREE.Vector2(TILE_X, TILE_Z) }, uT: timeU, uSoft: { value: 0 }, uNight: { value: 1 },   // (U7: 1 = lit from BELOW — the night, and by day the storm's)
     uLit: { value: new THREE.Color() }, uShade: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() } };
   const cloudM = new THREE.ShaderMaterial({ vertexShader: CLOUD_V, fragmentShader: CLOUD_F, uniforms: cloudU, transparent: true, depthTest: false, depthWrite: false });
   const clouds = new THREE.Mesh(cloudG, cloudM), cloudsNear = new THREE.Mesh(cloudG2, cloudM);
@@ -1448,7 +1451,7 @@ void main() {
     // (… and the zone's own share: its weights, clouds, the snowfield, the weather's levels, the tunnel's lights)
     DV.paint(look, stage, fade, b);
     // U7 — by day THE STORM's clouds are its own: violet bodies, the red strip's light on their undersides
-    cloudU.uNight.value = night ? 1 : DV.W[3];
+    cloudU.uNight.value = night ? 1 : DV.W[3]; cloudU.uSoft.value = night ? 0 : 1;
     if (!night && DV.W[3] > 0) { cloudU.uShade.value.lerp(cA.set(DAY_ZONES.storm), DV.W[3]); cloudU.uGlow.value.lerp(cA.set(DAY_ZONES.under), DV.W[3]); }
     lipU.value = night ? 0 : DV.W[3]; footU.value = night ? 0 : 1 - DV.W[1];   // (U7: in the fog they sink into its bank, as ever)
   }
