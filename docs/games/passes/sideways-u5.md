@@ -55,6 +55,8 @@ Recorded: the longest stay on one note 0.7 s (easy), 1.7 s (hot) · small / big 
 3. GEAR UP also shoots the jets out: keep?
 4. The jets at a streak of 30 reach 13.75 m on a PERFECT: right, or too long?
 
+**ANSWERED (Dec 29, SIDEWAYS U8, docs/games/plan.md):** the engine stays as U6 left it · the music, GEAR UP's flames and the flames at a streak of 30 stay.
+
 ## TESTS (on the final code)
 A match with rivals (2, 3, 4 and 8 phones), e2e-sideways 34 of 34, the daily, smoke 48 of 48, v13 44 of 44, the lab's fx, traffic, chase, streak, sound, run, jumps, wreck and share picture, the weather's look, lights, moment and tunnel, ten zone cells at 4x CPU, two recorded drives.
 REDS FROM A FULL PC, not from the code, for the next pass: a timing section beside a match = hundreds of long frames; the EIGHT-phone match beside anything heavy (my own lab sections, then twelve simulations of another pass at 99 % CPU) = getting ready takes 8 s, not 3.5, pages freeze past their 5 s GO window: NO GO. Look at the whole PC's load before starting it.

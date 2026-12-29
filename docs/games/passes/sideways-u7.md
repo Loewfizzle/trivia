@@ -62,5 +62,7 @@ Unit: 5,021 of 5,021 on the newest main; the thirteen new or changed files also 
 4. The sounds to pick from: which engine, which UNSTOPPABLE, and did you mean IMPOSSIBLE?
 5. Still open from U6 and U5: the start's rev · the engine's level on your iPhone · the music · the gem's gold and amber sides · GEAR UP shooting the flames out · 13.75 m at a streak of 30 · NEW RECORD silent in the daily.
 
+**ANSWERED (Dec 29, SIDEWAYS U8, docs/games/plan.md):** the night's shadows get stronger (U8) · the lighter road stays · NUCLEAR's voice stays every time · the 80s engines are not used, UNSTOPPABLE take 1 is in the game, IMPOSSIBLE is not used · the rest stays as it is.
+
 ## NOT TESTED
 A real iPhone, WebKit, a real phone call, the full matrix and season runs (the last two by the order).

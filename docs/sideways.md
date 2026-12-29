@@ -23,6 +23,7 @@ service worker, nothing of this game).
 | pass | date | log | what |
 | --- | --- | --- | --- |
 | U1 — SNOW SOONER, FAIR GEMS, SO CLOSE | Dec 27 2026 | `docs/games/passes/sideways-u1.md` | **RULE SET v15** (a touch takes a gem; road, traffic + driving = v14's) on the SAME board · the weather sooner (3 · 5 · 8 · 16) · the lemon gem · SO CLOSE + STREAK n · YOUR LONGEST · WHAT'S NEW · draw calls 58 → 50 by night · two tabs mid-match — "U1" at the end |
+| U8 — STARRY NIGHT, STRONGER NIGHT SHADOWS, UNSTOPPABLE | Dec 29 2026 | `docs/games/passes/sideways-u8.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): five painted night skies (two gears, fog, snow, storm), still while you drive · the horizon melts · a cold blue snowfield · THE LIVING SKY at NUCLEAR (`alive.js`), by day the sunset melts into its painted version · the night's shadows 0.62 / 0.85 · the announcer says UNSTOPPABLE at a streak of 20 — "U8" near the end |
 | U7 — THE SUNSET, NUCLEAR EVERY TIME | Dec 29 2026 | `docs/games/passes/sideways-u7.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): by day a run is ONE sunset (a drawn sun that sinks with the road's corners, teal water, a warm dark road, a rose bridge; peach fog, lilac snow, a violet storm with a red strip; no towers, clouds in the storm alone; headlights in bad weather) · NUCLEAR's voice + dark beat every time, two takes · softer night shadows — "U7" at the end |
 | U6 — THE OLD ENGINE BACK, REAL FIRE, DEPTH | Dec 28 2026 | `docs/games/passes/sideways-u6.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): the engine from before U4, lower, softer, with the revs (`?engine=old`) · real fire (JET_F) · ONE sun (`light.js`): the cars, the cop, the traffic, the gem in light and shadow, a soft shadow away from it, the lean |
 | U5 — FLAMES, THE NEW ENGINE, NUCLEAR, THE CRASH | Dec 28 2026 | `docs/games/passes/sideways-u5.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): THE JETS (one mesh, one draw) · NUCLEAR's ignition · one engine loop by its own revs · the crash's one star · no smoke in a slide · flat lights on the road |
@@ -81,6 +82,7 @@ js/games/sideways/lab.js      THE LAB's page — the input, the loop, the HUD, T
 js/games/sideways/view.js     THE VIEW (three.js) — the camera, the road, THE SKY, THE WATER, THE CLOUDS, the placeholder bridge, the bloom
 js/games/sideways/sky-data.js THE SKY's NUMBERS — GENERATED (scripts/build-sideways-assets.py): each stage's horizon + palette, the clouds' cells
 js/games/sideways/car.js      THE CAR — the GLB's reader (51 meshes → 7 pieces), the box wedge
+js/games/sideways/alive.js    THE LIVING SKY's clock (U8) — how alive the sky is, frame by frame: NUCLEAR lights it, a crash / GEAR UP / restart cuts it. PURE
 js/games/sideways/light.js    THE LIGHT (U6) — the ONE sun of the cars, the gem and every shadow, its colours a look, THE SHADOW's patch, THE LEAN. PURE
 js/games/sideways/props.js    THE ROADSIDE (P2B) — the street lamp + the chevron sign's frame (Kenney's models through the car's reader), the sign's face
 js/games/sideways/traffic.js  TRAFFIC (P4C) — the cars = f(seed, stage), part of the course: the pattern, ENTRY / EXIT / THE PRUNE, THE SEE LINE (P6B — trafficSee), THE HIT, THE NEAR MISS. PURE
@@ -489,9 +491,9 @@ the steering choice is no longer kept). In THE PAGES LOAD list (`kit/page-loads.
   fifth of the screen (19.9 % night · 20.8 % day); where that would pass `BAND_MAX` (26 % — a wide window) the band keeps to it and
   shows the picture's LOWER rows (the sun + the skyline). Below the line: THE SOFT PASS. A ± 1 level grain: a gradient never bands.
   **THE CROSSFADE:** the band mixes TWO stages' pictures by ONE number (`uFade`); the stage = the GEAR UPs behind the car (+ the lab's
-  `from`), looping over 4 — N1 purple → N2 magenta → N3 teal → N4 midnight → N1 · D1 peach → D2 rose → D3 gold → D4 mint → D1; a GEAR
-  UP fades to the next over 2 s (`FADE_TICKS` — the rest of the bridge). All four pictures of the look are on the GPU from the opening:
-  a crossfade loads nothing, compiles nothing. THE GAME LOOK picks night or day, live. `?stage=1..4` pins one.
+  `from`), looping over the look's own TWO (U7 · U8: `SKY[look].length`, never four) — purple → indigo by night · gold → coral by day; fog, snow + storm bring their own; a GEAR
+  UP fades to the next over 2 s (`FADE_TICKS` — the rest of the bridge). All the look's pictures are on the GPU from the opening:
+  a crossfade loads nothing, compiles nothing. THE GAME LOOK picks night or day, live. `?stage=1..2` pins one (3, 4 = 1, 2 again).
 - **THE STAGE's PALETTE** (`sky-data.js`, measured off each picture by the build): `top` · `mid` · `hor` · `sun` · `sea` — mixed by the
   same number, they tint the horizon's haze, the water's own colour, the glitter and the clouds. The view never reads a picture back.
 - **THE WATER** (the soft pass): a plane 70 m below the deck. Its ripples live in the WORLD (FREEFALL's ripple map —
@@ -842,7 +844,7 @@ As it comes OUT of the game, over the engine at full pull (recorded, U6: the ENG
 
 ### THE ANNOUNCER (`sounds.js#SAY`, `sayNext`)
 NUCLEAR EVERY TIME it is reached (U7; a scrape puts the streak at 0, so each one is earned with ten new links), 0.45 s after `nuke-ignite` starts, TWO TAKES IN TURN (`NUKES`: `say-nuclear`, `say-nuclear-2`; the first of a run turns from run to run, a turn counts only when it was heard) · `say-tunnel` at the tunnel's mouth, once a run · `say-busted` when the cop catches you, over the crash's tail · `say-record` when you pass your best, after the
-record sound, only over an old best of 10 corners and more. Never two at once. BUSTED cuts everything; NUCLEAR and TUNNEL CITY go before NEW RECORD, which waits 3 s at most and then drops out. Never in the first 2 s of a run (a run that
+record sound, only over an old best of 10 corners and more. U8: `say-unstoppable` (`say-unstoppable.mp3`) when the streak reaches 20, 0.57 s after it, once a streak (a scrape puts it at 0 and arms it again). Never two at once. BUSTED cuts everything; NUCLEAR and TUNNEL CITY go first, then UNSTOPPABLE, then NEW RECORD, which waits 3 s at most and then drops out. Never in the first 2 s of a run (a run that
 starts in the tunnel says it at 2 s). The music goes to a third under it and back over 0.6 s. The daily and matches have it too.
 
 ### THE MUSIC, THE FILES, THE CREDITS
@@ -3276,9 +3278,8 @@ LOOK ONLY: no rule, no server, no board, no daily change; LOG_V stays 15.
 ### THE GEM (`gemview.js#gemGeometry`, `GEM_LOOK`, `GEM_LIGHT`)
 - Six big sides, a flat top, a crown, a deep point; every side one flat tone, neighbours never the same; U6: at every angle one big side in dark amber and one bright, three straight inner facets: "U6" at the end
   (`tests/sideways-gem.test.mjs` turns it all the way round). What counts as a touch did not change (GEM.touchCm). WHAT'S NEW's icon is the same cut.
-### ONE STARRY NIGHT (`/sideways-play?look=night&sky=starry`, + `&streak=nuclear` to hold it lit)
-- The link alone compiles it (`SW_STARRY`) and downloads it (`starry-1.webp` 101 KB + `starry-flow.webp` 8 KB). Dead still while you drive; at NUCLEAR the strokes flow
-  for two seconds; every zone before the tunnel keeps it; its strokes lie softly in the water. Reduced motion: still.
+### ONE STARRY NIGHT
+U2's test link; U8 made it the night: "U8" below. `?sky=starry` is gone (an old link opens the normal game).
 ### THREE SMALL FIXES
 - The day's jump arrows + the ramp's chevrons: #FFF8EC with a #2A1838 edge (`view.js#DAY_INK`). With a jump ahead, PERFECT + the callouts show under the car
   (`hudgl.js#LOW`) — U3: BESIDE its flames, 12 px clear, on the side with more road, whole on the screen (`stage.js#lowPlace`). STREAK fades less than the number (85 %). The solo end card: PERFECTS · STREAK on one line when it fits; "2 GEMS FROM GOLD RUSH".
@@ -3350,6 +3351,23 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
   a pale lip along a broken road's edge (`lipU`; the storm alone, by day).
 - **THE HEADLIGHTS BY DAY** (`DAY_ZONES.head`: half, half, 70 %; `FXN.headDay` → `fx.js` raises the pods): a pale cream COVER, not added light (`uBeam.z`), your car alone.
 - GEAR UP's shockwave by day is one cream: over open water the pairs' colours read as a stain.
+
+## U8 — STARRY NIGHT, STRONGER NIGHT SHADOWS, UNSTOPPABLE (Dec 29 2026 — `docs/games/passes/sideways-u8.md`)
+LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. Where a line above differs about the NIGHT's sky, water, snow or shadows, this holds. The DAY is U7's to the pixel, except while NUCLEAR's sky is alive.
+### THE FIVE NIGHT SKIES (`scripts/sideways_starry.py`, read by both picture builds)
+- The owner's painted ones: `night-1` (purple) · `night-2` (indigo) · `fog-night` · `snow-night` · `storm-night`, each with its `-flow.webp` (160 x 90: where the strokes run; blue = how far a spot may move). `CALM`: behind the score's corner the strokes are softened and held under a brightness, so white and gold read at least as well as before; nothing else is touched. The night downloads less than before U8.
+- They stand COMPLETELY STILL while you drive. The tunnel's windows show `night-2`.
+- THE HORIZON (`BACK_F` uSeam, per zone, 0 by day): what lies under it begins in the sky's own colour there and falls off softly: no straight line. THE SUN IN THE WATER: near its column the mirror is read very softly (a glow); the glitter path is its light. Never a block, alive or still.
+- THE WATER (uWet): the picture's own strokes, a sharp read over a soft one, lie faintly in it in every zone but the snow; in the fog they lie in THE BANK. The fog's pools are the pair's colours seen through violet: a green over violet turns grey.
+- THE SNOWFIELD by night is the day's still drifts in a cold blue (`DAY_ZONES.nightShade`, `nightLit`; the ground: `DISTRICT_SKY.snow.night.sea`).
+### THE LIVING SKY (`alive.js`, PURE; `view.js#LIVE_FN`, `LIVE`)
+- Lit by the streak's own EVENT (`fx.on('streak')`, level 3 up), never by the level: the test page's repeat keeps the level at 3. From 0.4 s (the dark lifts) to 0.7 s it wakes, holds to 2.4 s, is still at 3 s. A crash, a restart, another watched rival: `aliveCut`; a GEAR UP too, once it lives. It lets go within 0.3 s, never a jump. NUCLEAR again: it goes out under the dark beat, then wakes anew.
+- Two copies shifted along the strokes, faded into each other; `swRich` = deeper, never paler; by night no channel over 0.5 (the road's edge stays the brightest line). By day the sunset fades into `<sky>-melt.webp` (960 x 540) and back; the drawn sun stays on top. The water's upper part goes along, in the storm by day further down.
+- Never under reduced motion, in the tunnel, or in the share picture. `uDim` stays the last factor.
+- LOADING: the flows come with the night's skies. The day's melts come BEHIND the opening, one after the other, the zone you stand in first, fetched and uploaded only while no car drives (`lateStep`). A melt that is not there yet: the still sky only gets richer.
+- COST: about 1 ms a frame of the mini PC's graphics at 3x; no draw call more, nothing compiled, nothing uploaded in a run (`sideways-lab --only=sky` ALIVE; its speed: `SPEED_NUKE=1 --only=speed`).
+### THE SHADOWS BY NIGHT (`light.js#SHADOW`)
+Yours `k` 0.85, the others' `road` 0.62 (they were 0.65 and 0.42); in fog 0.65 of that (`fogNight`). By day as before: 0.62, 0.5, in fog 0.5.
 
 ## THE CODE's HISTORY (moved from the files in U8, Dec 29 2026: THE CODE BUDGET — the comments as they stood, verbatim)
 ### view.js
@@ -3467,3 +3485,174 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
 /** v13 — the gems' tests' eyes: drawn · the grabs seen · the "+1"'s start */
 // (U7 — THE SUN: road corners cleared, eased; stage.js writes it)   // (U5 — THE ENGINE's revs, 0 … 1: fx.js#revStep, written by stage.js before the view's frame; the sound's pitch + the jets' length)   // (v13 — GOLD GEMS: gm the grabs · gg the latest grabbed gem)   // (v12 — THE SHAKE: cwn wrecks · cwid the car he slammed into · cwt the wreck's tick)   // (7B — THE COP CHASE: ch on · cg THE GAP · cid the cop's car id · ct0 its start tick · cte its end tick · ces escapes · chn chases)   // (7A — THE JUMP: ju the flight 0 … 1 (−1 on the ground) · jr up the ramp 0 … 1 (−1 off it) · jn clean jumps · jt the launch's tick · jl the landing's · why the out's cause)   // (P4D — HOT STREAK: sk the count shown · skl its level · skw why it last changed: streak.js#W_*)
 ```
+
+### stage.js (comments moved out of the code, U8, verbatim)
+- THE CROSSFADE: a GEAR UP fades the sky into the next stage over this many ticks (2 s — the rest of the bridge)
+- 7B — THE CLOSING GLOW is whole when THE GAP is down to 0 and a fifth from this far (the gap's whole points: a fresh chase sits at 700 – 1450)
+- THE QUALITY TIERS: the canvas's pixel ratio (never more than the phone's own) — 2 = FULL SHARPNESS; it steps down only if the phone can't hold 60
+- P4C — `?traffic=0` (the lab + the test page — never a clocked run: a counted run is the table's): the same road with no cars (the owner's A/B)
+- 7A — `?from=` on the TEST PAGE too (never a clocked run — nothing counts there): straight to the jumps (`?from=3` = stage 4, its first stage a jump stage)
+- P4B — `?gearvol=` (the lab + the test page): GEAR UP's level by ear, a dB offset (−12 … +12) on the whole moment
+- P4B — THE HUD IN THE 3D VIEW (hudgl.js — the hitch hunt's one help): drawn in the picture by default; `?hud=dom` = P4A's HTML HUD (the A/B) · `?hud=0` = none
+- THE A/B SWITCHES (P4A — THE HITCH HUNT): each ONE moving system off; named at the head of the `?fps=` line (a screenshot says which were on)
+- `?gear=soft` (the lab) — the GEAR UP wave's front as soft as P2C had it (P3A: the bridge's flash is bright by default)
+- PERFECT (P3A): the word flashes under the score for under a second; a small tally stays under it
+- P4D — HOT STREAK: "STREAK n" under the tally (while ≥ 3) + the callout as a level is REACHED (HOT · ON FIRE smaller · NUCLEAR) in GEAR UP's place
+- 7B — THE LANE CALL's JUMP marker (the screen's top edge, over the ramp's lane) + THE COP CHASE's ESCAPED! (in the callouts' place) — GL HUD sources
+- (NO PILLS: the shell's end-screen BAR — css/components.css .final-bar: a rounded rectangle, the page's ONE main, in SIDEWAYS's ELECTRIC VIOLET)
+- P4B — THE MATCH's page pieces (all BEFORE the GO or AFTER my OUT — never written while I drive): 3 · 2 · 1 · GO + the names (the GO itself
+- shows by its own CSS timeline: nothing written at tick 0) · the OUT card (OUT / TIME'S UP · the words · N CORNERS) · the watch line ·
+- the host of Call the Winner's sheet
+- P4D — HOT STREAK as shown: the count (0 = none: under HOT) · its level (the pin's at least) · the callout's level · the DOM HUD's flash turn
+- the models (loaded once — a LOST CONTEXT's rebuild hands the same ones to the new view) · the rivals' tags as last asked (the new HUD bakes them)
+- THE SOUND (P3B — sfx.js on the site's shared audio engine; sound is POLISH: every one of these may stay null and the page drives)
+- P5B — THE MUSIC (drive-music.js): the game's OWN driving tracks by THE GAME LOOK — `?music=0` the old shared music (P6: the backups gone)
+- the site's music OFF / muted = nothing of the music runs (fetched, decoded or played)
+- the gold line for this run: by corners → found by bestFind() as the road is laid · by distance → at once
+- a frame: the first laid sample whose corner count beats the account's best (integers on the ring — nothing allocated)
+- ---- THE FEEL METER (buffers made once)
+- a long frame is the ROAD's when a window was built whole just before it — or the road's own slice / swap took this long (ms)
+- the `?fps=` line: the A/B head, the frame rate, the hitches (+ the last one broken down) + THE UPLOADS a frame
+- THE SOUND LINE (the lab's panel): on / off (the site's own setting), what is decoded (the first set · all), the two levels by ear, each event's last play
+- v12 — THE PLAYBACK's driver: the kept log's input at each tick, exactly as engine.js#replay reads it
+- the run goes: its first tick now (the lab) or at `t0` (the cartridge's clock)
+- P5B — THE BLANK SCORE's own cause (the owner's iPhone, found by e2e-sideways-rematch): the podium turns the GL HUD off (screen.js#showFinal
+- → hudOff(true)) and nothing turned it back on — the console's PLAY AGAIN keeps the WARM stage, so every run after the first drew no
+- score. A run ALWAYS shows its HUD.
+- (v12 — THE PLAYBACK: the kept run is driven to `at` unseen, then the picture takes it from there — the fire + the sound adopt what was)
+- THE OUT CARD (the lab) — or the host's END (the test page, the cartridge): after THE CRASH (1.5 s) or at once, when a tap skips it
+- YOUR BEST (per device / the server's): the furthest a run has come, metres — the next run's gold line
+- (P4B — THE CAP: no crash — the car stands where 4:00 found it; THE BELL · TIME'S UP)
+- P4C — HIT A CAR: which car (it jolts) + where the two met (THE CRASH's impact burst)
+- a tap on the OUT card's side of things: DRIVE AGAIN — but not in the card's first 450 ms (a thumb still on the glass)
+- ---- THE LOOK: the phone's GAME LOOK, live (`?look=` forces one; the cartridge: THE GAME LOOK the console sets). A look's pictures are
+- asked for + uploaded BEFORE it is shown.
+- ---- P4B — THE GL HUD's frame: the record from the run as it is drawn (no page read, no page written, nothing allocated)
+- 7B — THE LANE CALL's JUMP marker (the view's own record: alpha, x) · the page's clock (THE CLOSING GLOW's flashes)
+- U2 — A JUMP AHEAD: the flashes under the car (hudgl.js#LOW) until it has landed
+- (the guide: whole in a run until the fourth press, then a 0.6 s ease out — the page's own transition)
+- U3 — the low flash BESIDE the car's flames (hudgl.js#LOW): how far they reach across the screen — the drawn car, its tail's way, the way it came
+- (the side is picked once a flash: the road's middle, seen from the car — unless the word would not fit there)
+- 7B — THE COP CHASE's HUD (THE CLOSING GLOW + ESCAPED!) — filled from the run's own car (G2)
+- THE CLOSING GLOW: on from the light-up (a fifth), whole as he reaches your bumper; BUSTED — whole, then it fades with the crash
+- WATCH THE LEADER: the watched rival's EXACT playback WATCH_DELAY ticks behind — the drawn car IS theirs (their paint, their road)
+- the car's sounds on the view's EVENT BUS (a rebuilt view has a new bus: the sounds are hung on it again)
+- ---- THE LOOP
+- (P4B: with the HUD in the 3D view NOTHING here writes the page — the GL HUD reads the numbers; `?hud=dom` = P4A's writes, the A/B)
+- PERFECT: the word flashes under the score (its animation alone — the two names take turns, so a new one always starts), the tally counts
+- GEAR UP (P4B): its word flashes under the tally
+- (THE DISTRICTS — THE MOMENT: a GEAR UP that enters a district shows its NAME — the drawn record's stage, never a rule)
+- P4D — HOT STREAK (streak.js — stepped with every tick: R.sk): its level (the `?streak=` pin's at least) + the count shown while ≥ HOT
+- (a thumb with no frame: what the clock owes is stepped FIRST, so the press lands on its own tick — heard before the stage's own handlers)
+- THE CRASH has been on screen long enough → the card
+- THE DRAWN CAR = the latest tick + the part of the next tick already passed, with the thumb as it is NOW (held: the tick itself)
+- THE CRASH: the drawn car stays where it was out — the view's crash pose carries it on (D.ot: THE CRASH's own clock, slow motion and all)
+- THE TITLE's logo: whole on the start line, gone a quarter of a second into the run (and on the OUT card)
+- THE WAVE: at every GEAR UP the new neon pair runs up the bridge while the sky crossfades (the same two seconds) — view.bridgeFlash
+- P5B — THE MUSIC: decoded only at a quiet moment (never while the car drives) + the site's setting checked twice a second
+- the frame that DREW the turn has been handed to the GPU: stop the stopwatch
+- FIX B — Group 3: the host's best changed (the account's answer landed) — read again; off a run the line moves at once (in a run: the next run)
+- P4D — HOT STREAK, the tests' eyes: the run's count (streak.js) + what the look + the HUD show
+- the run's end is on screen → back to THE START LINE (a new road; the cartridge's next run asks its own GO)
+- a host's hooks for the NEXT run (the cartridge's PLAY AGAIN keeps the warm stage: a new match's hooks)
+- the small line on the PAUSED cover (the daily's: its pauses left · CHECK YOUR SIGNAL)
+- (gone: hidden — but NEVER written while I drive: the GO's own timeline has hidden it already)
+- the rivals ([{ uid, name, seat }] — every participant but me, in seat order): their ghosts (on MY road), paints + tags
+- rows for the host: [{ uid, name, hex, corners, over, lost, gone, me }] (made at its call — never in a frame)
+- (the rows are KEPT records, refilled in place — the pump asks ten times a second)
+- WATCH THE LEADER: follow `uid` (its exact playback 1.5 s behind; its paint on the car) · '' = none
+- the OUT card (after my out — never while I drive): { kicker: 'OUT' | 'TIME’S UP', words, corners, ms } · null = gone
+- THE QUICK-TAPS HOTFIX — THE PRESS QUEUE's counts this run (presses seen · cancels · ticks the cap held a press · lifts merged · the deepest queue · waiting now)
+- P4B — the GL HUD off (the end screen over the picture) / on
+- the GL HUD's record + its moments (the tests' eyes: HM [0] PERFECT's flash · [1] GEAR UP's · [2] the guide's fade, the picture's clock; −1 none)
+- P4B — THE MATCH's rivals ([{ name, hex }]: their tags baked — at the match's start, never in a run) + how many are drawn
+- FIX B — S13: a line ON the run's own screen (the run note — visible over the crashed car; the title's note lives in the hidden hint) · '' = gone
+- P5B — THE LOST CONTEXT, the tests' eyes: the losses seen, the rebuilds made, drawing now, the rebuild's tries
+- THE ROADSIDE's models (the lamp, the sign's frame): plain stand-ins if they will not load — never a dead page
+- P4C — TRAFFIC's models (JAYWALK's Kenney cars + its truck): boxes if they will not load — the cars are a RULE, they always show
+- P4B — THE GL HUD (the run's HUD drawn in the picture — hudgl.js): its sources are the page's own elements (hidden: css .sw-gl)
+- the look first (the sun's answer, a moment at most), then ITS pictures
+- THE WARM FRAMES: every pass drawn twice before the first drive (the programs compile + link in the first, the GPU has them by the second)
+- P3B — THE ROAD's OTHER SET of buffers + EVERY SOFT LEVEL's targets are drawn into here, behind the opening
+- P4B — THE GHOSTS' program + buffers drawn once behind the opening (a match's stage — `o.match`): nothing compiled in the count
+- P4B — THE GL HUD's BAKE: its fonts first (a moment at most), every piece from its source; then its program drawn once
+- (P4D: the warm frame shows the STREAK line + a callout too — every piece's quads + pictures drawn once behind the opening)
+- P5B — THE MUSIC: the game's own song (the look's), fetched in the background now the title is up — the game never waits for it
+
+### fx.js (comments moved out of the code, U8, verbatim)
+- the atlas's cells, in the build's order (scripts/build-sideways-assets.py FX — tests/sideways-fx.test.mjs holds the two together)
+- the pool: sprites · ribbon pieces a wheel
+- THE EVENTS (3B's sounds — docs/sideways.md "THE EVENTS")
+- THE JETS (U5; U6: real fire): two flames, one a pipe, ONE mesh. By level (0 = no streak, wears HOT's): `col` core · body · outer · `len` metres,
+-  `grow` [streak, metres] at NUCLEAR (length only) · `wid` half width · `full` how thick it burns in that width · `hot` never shorter · length ×
+-  (rev[0] + rev[1] × the engine) · A BURST: at once, held `hold` s, back over `back` s: `big` a PERFECT, a clean jump, GEAR UP, a near miss at NUCLEAR · `small` / `long` a release, `long` a near miss under NUCLEAR · `cap` all in all ·
+-  `stutter` s a lost streak's · `root` how far under the bumper it starts
+- a pop's size: a small pop · a pop · a big pop · THE BIG BANG (the biggest flame)
+- a burst's class: a small corner · a real drift · a long drift · THE BIG BURST (a PERFECT) · a GEAR UP (the bang first)
+- a release is a backfire when the slide was real: the nose at least SLIDE_MIN off the moving direction (radians) for a hold of at
+-  least HOLD_MIN ticks; a hold of LONG ticks and more is a long drift, under MID ticks a small corner
+- (U4 — a PERFECT: THE BIG BANG first, on the blast's own tick, its crackle after)
+- a release → its burst's class (BURST) — or −1: no backfire (a tap, a correction: the slide was never real)
+- is the GEAR UP into road stage `rs` (0-based — the shown stage is rs + 1) a BIG GEAR?
+- THE DRIFT RIBBONS (U3): one a rear wheel, only in a real slide. `end` the slip (radians) one ends under · `full` the slip it is widest at ·
+-  `half` that half width (m: 0.54 m in all = 7 pt on a 390 pt screen, 13 pt a metre: a hair under the road edge's tube, 0.55) · `ease` how fast its width follows the slide (1 / s, twice over: a tapped slide's saw never shows) ·
+-  `life` s · `flash` s (a PERFECT: both white) · `ink` the day's cover · `heat` the streak's colour by its level · `core` the pale middle's share of it (at NUCLEAR `nuke`, a quarter of its width: the violet body stands apart from the blue jets)
+- THE ENGINE's REVS (U5): one number, 0 (bottom) … 1 (top), for the sound's pitch and the jets' length — never the rules, never the replay. A slide
+-  (over `slip` rad under the thumb; the other side = a new one) drops to `drop` for `wait` s, then climbs to `top` over `climb` s; the release = a
+-  breath at `breath` for `wait` s, then the pull from `from` to 1 over `pull` s. `tau` = how fast each is followed (s): never a jump
+- how far the car's outermost corner reaches sideways from its centre (metres): `a` = the nose's angle off the road (radians)
+- the warmer of two colours ({ r, g, b }): 0 = the first
+- THE SHADERS
+- a sprite: aO its start · aV its throw (m / s) · aT [birth, life, size, seed] · aC [r, g, b, gain — the light it adds] ·
+-  aP [cell, cover, heat, mode] · aQ [grow, gravity, aspect (a streak's width ÷ its length), spin].
+-  mode 0 a camera-facing quad, turned by its seed · 1 a STREAK along its own flight, its base where it is · 2 FLAT on the ground ·
+-  3 a STREAK along a direction of its own (aQ.w: its angle on the screen) — the exhaust's tongue points BACK from the car while it
+-  rides with it
+- THE DRIFT RIBBONS: aT = [its birth, its width 0 … 1] · aK = the corner's side −1 | +1 (+ 4 on the right wheel). The strip is laid at ONE width;
+-  the shader cuts the ribbon out of it: as wide as the slide was deep, to a point with its age. uK = [the pale core's share, the cover, the flash]
+- U6 — REAL FIRE: one `heat` (hot in the middle of the pipe's stream, cold at its side and its tip, eaten by a noise that runs back, more the further out: the tips tear off)
+-  → outer, body, white core. `rnd4`: a cell's four corners, whole numbers all the way (under 2^24: the same on every phone), the grid repeating every 64 cells. uF = jetFlow's three
+- THE EFFECTS (the view makes one: createFx(THREE, …))
+- ---- THE SPRITES: one interleaved instance buffer (a frame that emits uploads it once)
+- ---- THE DRIFT RIBBONS: SKID pieces a wheel, the two wheels' side by side
+- ---- the state (typed: a frame makes nothing)
+- a ribbon that ends still wide: its last pieces narrow to a point — never a straight cut
+- ONE COMIC PUFF at (x, y, z), drifting (vx, vz) m/s, `s` × its size (0.85 → 1.4 m: 11 … 18 pt). It lies FLAT: a car, a gem are always over it. Never more
+-  than PUFF.most at once (PB = until when each lives)
+- ONE SPRITE is born from E (the scratch): written into the pool's next place
+- the scratch, plain: a sprite at rest (the emitters change what they need)
+- the flame's colour: by night the warm colour of the neon pair; by day a real fire's orange
+- a point of the car (its own metres: x right, z back) → E's start
+- a pipe's mouth (`x` −1 | +1) on the body as it leans (FXN.lean) → E's start
+- a pop's SPARKS, a few a pipe, in the flame's own colour (U5: its flame = THE JETS)
+- THE JETS SHOOT OUT by `m` metres (reduced motion: they burn steady)
+- a ring flat on a level (the deck, the clouds, the water): it widens
+- THE EVENT BUS: fx.on('pop', p => …) → its off(). The payload is ONE object a name, REUSED — copy what you keep
+- the atlas is in (uploaded by the view, behind the opening)
+- a new run: its road; nothing of the last run is left in the air
+- `?streak=nuclear` (the test page): the held level lights nothing by itself · NUCLEAR's whole ignition, now
+- YOUR BEST: the sample the gold line lies on (−1 = none)
+- ---- THE CRASH's pose (the engine has stopped: the car is the picture's)
+- ONE STAR, at THE POINT OF CONTACT (U5): the car you hit · the cop on your tail · the barrier (none off the broken edge: its dust)
+- it meets the clouds: a puff swallows it
+- the drawn car, for every emitter of this frame
+- ---- THE POP-UP HEADLIGHTS: at the start of every NIGHT run they flip up + snap on (U7 — by day they rise with bad weather, as bright as the zone asks, and go down with it)
+- ---- THE BACKFIRE: a release after a real slide — the exhausts spit flame, in patterns (the engine's ticks time the hold)
+- PERFECT: the big burst (its ring only with a level reached or an explosion: U5)
+- GEAR UP: THE BIG BANG at once, the shockwave rippling out through the clouds below (the wave + the sky's fade are the view's)
+- the pops that are due
+- ---- HOT STREAK: a level reached = its ring (NUCLEAR: THE IGNITION), lost = the stutter · an explosion's ring (15, 20, 30 …)
+- ---- THE SLIDE: tyre smoke off the rear wheels, the drift ribbons
+- (as wide as the slide is deep; a ribbon grows from nothing — one frame that lays nothing gives it its first place)
+- (HOT and on: both in the streak's colour, day + night)
+- ---- THE SPARKS: the car's outermost corner within a hair of a barrier — a spray off its side
+- (which corner: the nose's when it points at that wall, else the tail's)
+- ---- THE EMBERS: a few, drifting in the night air — beside the deck or below it, never over the road
+- the tests' eyes: the events so far by name · the sprites born · the sprites alive now · the pops queued · the last events [name, clock]
+- a sprite's cells in use (the tests': every cell of the atlas has a job)
+- ONE FLAT RING runs out over the road, with the car (U5): `rim` = NUCLEAR's violet one (GEAR UP's: in the new pair's colour)
+- MISSED THE JUMP: the dust off the broken edge, as comic puffs
+- the pieces' paint: your own car's
+- ONE JAGGED STAR (U5) at a point of contact, drifting (vx, vz): four puffs that outlive it, the star, six chunky pieces flying out of it
+- the car's corner that met the barrier → E's start
+- the barrier's tube is broken where the car goes over it

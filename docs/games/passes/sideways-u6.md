@@ -63,5 +63,7 @@ One red on the way that was not SIDEWAYS': `harbor-moments` (the city's schedule
 6. The gem's sides alternate gold and amber, so its dark side is not always the one away from the sun: a new cut in a later pass, or right as it is?
 7. Still open from U5: GEAR UP shooting the flames out · 13.75 m at a streak of 30 · NEW RECORD silent in the daily.
 
+**ANSWERED (Dec 29, SIDEWAYS U8, docs/games/plan.md):** no rev at the start · the engine, the music and the gem's sides stay · the screech: 3.5 dB louder since U7 · the shadows: softer in U7, stronger again in U8 · GEAR UP's flames and the streak of 30 stay, NEW RECORD stays silent in the daily.
+
 ## NOT TESTED
 A real iPhone, WebKit, a real phone call, the full matrix, season runs (the last two by the order).
