@@ -41,8 +41,8 @@ test('THE NEXT WEATHER: 1 to 3 ROAD corners short (THE TUNNEL 1 to 10), only whi
 test('U2 — BOTH TRUE: YOUR BEST before the next weather, near and far', () => {
   assert.equal(ZONE_CORNERS[2], 34); assert.equal(line({ corners: 31, road: 31 }), '3 CORNERS FROM THE SNOW');
   assert.equal(line({ corners: 31, best: 33, road: 31 }), '2 CORNERS FROM YOUR BEST');
-  assert.equal(ZONE_CORNERS[4], 153); assert.equal(line({ corners: 146, road: 146 }), '7 CORNERS FROM THE TUNNEL');
-  assert.equal(line({ corners: 146, best: 152, road: 146 }), '6 CORNERS FROM YOUR BEST');
+  assert.equal(ZONE_CORNERS[4], 119); assert.equal(line({ corners: 112, road: 112 }), '7 CORNERS FROM THE TUNNEL');
+  assert.equal(line({ corners: 112, best: 118, road: 112 }), '6 CORNERS FROM YOUR BEST');
 });
 test('WHAT THIS PHONE OWNS = what the server has named to it: nothing known until the whole list came (the starter card is in it)', () => {
   const kept = JSON.stringify(withShow({ stats: { it: { 'card-goldrush': { at: 1 } }, ac: {} } }).show), part = JSON.stringify({ items: displayOf(['card-goldrush']) });
