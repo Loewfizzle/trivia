@@ -285,9 +285,9 @@ test('THE LOOK: the phone\'s GAME LOOK read live (kit/look.js), ?look= forces; D
 test('ZERO GARBAGE IN PLAY (as source): the frame + the road\'s rebuild make no list, record, closure, spread or string', () => {
   const view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`));
   const body = (src, from, to) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
-  const frame = body(view, '    frame(d, plain = false) {', '    meter,\n').slice(29), rebuild = body(view, '  function build(k0, s0, s1) {', '  function commit() {').slice(29), swap = body(view, '  function commit() {', '  function roadTo(k0) {').slice(21), sky = body(view, '  function laySky(k0, ox, oz) {', '  function noBridge()').slice(31), loop = body(lab, 'function frame(now) {', 'const api = {').slice(20);
+  const frame = body(view, '    frame(d, plain = false) {', '    meter,\n').slice(29), rebuild = body(view, '  function build(k0, s0, s1) {', '  function commit() {').slice(29), swap = body(view, '  function commit() {', '  function roadTo(k0) {').slice(21), sky = body(view, '  function laySky(k0, ox, oz) {', '  const SK = new Int32Array(5)').slice(31), city = body(view, '  function layCity(k0, ox, oz) {', '  function skyUp() {').slice(32), swapT = body(view, '  function skyUp() {', '  function noBridge()').slice(21), loop = body(lab, 'function frame(now) {', 'const api = {').slice(20);
   // (P3B — THE ROAD IN SLICES: the build of a slice, the swap, the towers' lay — the road's whole work in a run)
-  for (const [name, src] of [['view.frame', frame], ['view.build (a slice of the road)', rebuild], ['view.commit (the swap)', swap], ['view.laySky', sky], ['lab.frame', loop]]) {
+  for (const [name, src] of [['view.frame', frame], ['view.build (a slice of the road)', rebuild], ['view.commit (the swap)', swap], ['view.laySky', sky], ['view.layCity (U10)', city + swapT], ['lab.frame', loop]]) {
     assert.ok(src.length > 800, `${name} found`);
     assert.doesNotMatch(src, /=>|\bfunction\b|\bnew \w|\[\s*\.\.\.|\{\s*\.\.\.|`|\.map\(|\.filter\(|\.slice\(|\.push\(|\.concat\(|Object\.\w+\(|JSON\./, `${name}: no closure, no new, no spread, no template, no list method`);
     assert.doesNotMatch(src.replace(/TINTS\[[^\]]*\]/g, ''), /=\s*\[[^\]]|=\s*\{[^}]/, `${name}: no list / record literal`);
@@ -343,7 +343,7 @@ test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PA
   // the chevrons' picture: four faces, two bold arrows each
   assert.match(view, /cell\(0, 0, '#ffd21f', '#0c0c10', '#0c0c10'\); cell\(CW, 0, '#e3242f', '#ffffff', '#ffffff'\);/, 'by day: black on yellow · a hairpin\'s white on red');
   assert.match(view, /cell\(0, CH, '#0b0a14', '#ffffff', '#3a3348'\); cell\(CW, CH, '#0b0a14', '#ff3355', '#2a2238'\);/, 'by night: a sharp corner\'s arrows drawn WHITE (the shader gives them the neon pair\'s first colour) · a hairpin\'s hot red, always');
-  assert.match(view, /gl_FragColor = vec4\(texture2D\(tSign, vUv\)\.rgb \* uK \* mix\(vec3\(1\.0\), uInk, vInk\), 1\.0\);/); assert.match(view, /vInk = uNight \* \(1\.0 - step\(1\.5, abs\(aDir\)\)\);/);
+  assert.match(view, /gl_FragColor = vec4\(texture2D\(tSign, vUv\)\.rgb \* uK \* mix\(vec3\(1\.0\), uInk, vInk\), swFade\(\)\);/); assert.match(view, /vInk = uNight \* \(1\.0 - step\(1\.5, abs\(aDir\)\)\);/);
 });
 
 test('THE CALM CAMERA (P2B — ?cam=calm): half the sideways lead, eased in, no shake, no body roll — the normal camera unchanged', () => {
@@ -491,9 +491,9 @@ test('THE RANGED UPLOADS (P4A, as source): the sprites, the ribbons, the blocks 
   assert.match(view, /const RANGED = \['position', 'normal', 'uv', 'aLane', 'aCh'\];/);
   assert.match(view, /g\.rr\[a\] = ranged\(g\.attributes\[a\]\);/);
   assert.match(view, /const uplM = new THREE\.MeshBasicMaterial\(\{ visible: false \}\);/);
-  assert.match(view, /if \(upl\) \{ const G = RG\[RS\[9\]\]; upl\[0\]\.geometry = G\.surf; upl\[1\]\.geometry = G\.wall; upl\[2\]\.geometry = G\.top; upl\[3\]\.geometry = G\.tun; \}/, 'the uploader follows the set being built');
+  assert.match(view, /if \(upl\) \{ const G = RG\[RS\[9\]\]; upl\[0\]\.geometry = G\.surf; upl\[1\]\.geometry = G\.wall; upl\[2\]\.geometry = G\.top; \}/, 'the uploader follows the set being built');
   // (each set's ranged attributes in ONE flat list made once — [ranged, floats a sample, …] — walked by index in a run's frame)
-  assert.match(view, /G\.ups = \[\]; G\.geos = \[G\.surf, G\.wall, G\.top, G\.tun\];/); assert.match(view, /G\.ups\.push\(g\.rr\[a\], g\.attributes\[a\]\.array\.length \/ NS\);/);
+  assert.match(view, /G\.ups = \[\]; G\.geos = \[G\.surf, G\.wall, G\.top\];/); assert.match(view, /G\.ups\.push\(g\.rr\[a\], g\.attributes\[a\]\.array\.length \/ NS\);/);
   assert.match(view, /for \(let i = 0; i < U\.length; i \+= 2\) \{ const per = U\[i \+ 1\]; U\[i\]\.add\(sa \* per, n1 \* per\); if \(n > n1\) U\[i\]\.add\(0, \(n - n1\) \* per\); \}/, 'a slice\'s samples (wrapped round the ring: two ranges)');
   const commit = view.slice(view.indexOf('  function commit() {'), view.indexOf('  function roadTo(k0) {')), build = view.slice(view.indexOf('  function build(k0, s0, s1) {'), view.indexOf('  function commit() {'));
   assert.doesNotMatch(commit + build, /attributes\.(position|normal|uv|aLane|aCh)\.needsUpdate|surfG\.attributes|wallG\.attributes|topG\.attributes/, 'the ribbon is never handed up whole in a run');
@@ -509,7 +509,7 @@ test('THE RANGED UPLOADS (P4A, as source): the sprites, the ribbons, the blocks 
   assert.match(view, /const a = \(j % NS\) \* verts \+ p, b = a \+ 1, c = \(\(j \+ 1\) % NS\) \* verts \+ p, d = c \+ 1;/);
   assert.match(build, /const slot = WHOLE \? s : \(\(k % NS\) \+ NS\) % NS;/); assert.match(build, /if \(k >= RS\[11\]\) \{/, 'a sample the set already holds is not written again');
   assert.match(view, /if \(!WHOLE\) \{ const sk = SETK\[RS\[9\]\]; RS\[11\] = sk !== RS_NONE && k0 >= sk && k0 - sk < NS \? sk \+ NS : k0; SETK\[RS\[9\]\] = RS_NONE; \} else RS\[11\] = k0;/);
-  assert.match(commit, /SETK\[RS\[9\]\] = k0; const s0 = \(\(k0 % NS\) \+ NS\) % NS; for \(let i = 0; i < 4; i\+\+\) \{ const g = G\.geos\[i\]; g\.setDrawRange\(s0 \* g\.rowIdx, \(NS - 1\) \* g\.rowIdx\); \}/);
+  assert.match(commit, /SETK\[RS\[9\]\] = k0; const s0 = \(\(k0 % NS\) \+ NS\) % NS; for \(let i = 0; i < 3; i\+\+\) \{ const g = G\.geos\[i\]; g\.setDrawRange\(s0 \* g\.rowIdx, \(NS - 1\) \* g\.rowIdx\); \}/);
   assert.match(view, /const RS = new Int32Array\(13\), RF = new Float64Array\(2\), SETK = new Int32Array\(\[RS_NONE, RS_NONE\]\), RFI = new Int32Array\(1\);/);
   // … the ring's own arithmetic (the view's formulas, on a small ring): every window's ONE range joins sample k to k + 1, k0 … k0 + NS − 1
   for (const NS of [8, 13]) {

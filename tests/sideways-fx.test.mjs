@@ -196,7 +196,7 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
   assert.match(car, /export const POD_DOWN = -0\.36;/); assert.match(view, /car\.pods\.rotation\.x = \(1 - FN\[FXN\.pods\]\) \* POD_DOWN;/);
   assert.match(fx, /if \(run === 0\) \{ F\[24\] = 0; N\[FXN\.head\] = 0; F\[6\] = -1; \}\s*else if \(!night\) \{\s*const w = N\[FXN\.headDay\], up = w > 0\.02 \? 1 : 0;[\s\S]{0,160}N\[FXN\.head\] = w \* F\[24\];/, 'down on the start line, and all day under a clear sky (U7: up in bad weather, as bright as the zone asks)');
   assert.match(fx, /const u = Math\.min\(1, t \/ 0\.26\)/, 'the flip: a quarter of a second'); assert.match(fx, /N\[FXN\.head\] = t < 0\.2 \? 0 : t < 0\.26 \? \(t - 0\.2\) \/ 0\.06 \* 1\.9 : 1 \+ 0\.9 \* Math\.exp\(-\(t - 0\.26\) \* 9\);/, 'the lights snap on — over-bright for a moment; all of it under a second');
-  assert.match(view, /car\.beam\.x = dout < 0\.5 \? Math\.min\(1, headK \+ dayK\) : 0; car\.beam\.z = night \? 0 : 1;/, 'the beams take the lights\' own factor (out: none)');
+  assert.match(view, /car\.beam\.x = dout < 0\.5 \? Math\.min\(1, headK \+ dayK\) : 0; car\.beam\.z = night \|\| inCity > 0\.5 \? 0 : 1;/, 'the beams take the lights\' own factor (out: none)');
   // YOUR BEST: a gold line at the best run's distance (per device), drawn by the road's own shader; passing it flashes the road ahead
   assert.match(view, /float line = \(1\.0 - smoothstep\(0\.3, 0\.44, bd\)\) \* onRoad, halo = exp\(-bd \/ 2\.4\) \* onRoad \* \(0\.3 \+ 0\.7 \* uNight\);/);
   assert.match(view, /smoothstep\(-2\.0, 6\.0, ahb\) \* exp\(-max\(ahb, 0\.0\) \/ 70\.0\)/, 'the flash lies AHEAD of the car');

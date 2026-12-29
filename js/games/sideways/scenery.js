@@ -30,7 +30,7 @@ export function bridgeAt(C, k, out) {
 }
 
 /** a whole-number hash of (the run's seed, a slot, a salt) → 0 … 2^32 − 1 */
-function mix(sd, slot, salt) {
+export function mix(sd, slot, salt) {
   let h = Math.imul(sd ^ 0x5bd1e995, 0x2545f491) ^ Math.imul(slot + 0x3c6ef372, 0x1b873593) ^ Math.imul(salt + 1, 0x27d4eb2f);
   h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15;
   return h >>> 0;
@@ -84,18 +84,6 @@ export function towerAt(C, slot, side, out) {
     }
   }
   return false;
-}
-
-// ---- U10 — TUNNEL CITY: the towers under the road, a fixed grid of the world (never the road's): the same cell is the same tower, whenever it is laid
-export const CITY = Object.freeze({ cell: 21, w: Object.freeze([12, 16]), d: Object.freeze([9, 11]), high: Object.freeze([-9, -21]), low: Object.freeze([-34, -50]), box: 45, off: Object.freeze([2, 2.4]) });
-const span = (n, a) => a[0] + (a[1] - a[0]) * n / 255;
-/** a cell's tower → out [x, z its middle · w, d its size · y its roof (all m) · 0 | 1 which of the pair its edge takes · 0 … 1 its own number · a box on its roof 0 | 1 · the box's place across, −1 … 1].
- *  Every second row stands half a cell aside (no street runs down the screen) and at least 13 m lower than the rows beside it (a lit wall shows between two roofs) */
-export function cityAt(sd, gx, gz, out) {
-  const h = mix(sd, gx * 911 + gz, 71), g = mix(sd, gx * 911 + gz, 72), low = gz & 1, y = low ? CITY.low : CITY.high;
-  const j = mix(sd, gx * 911 + gz, 73);   // (each a little off its place: no rows of soldiers — and every street stays open)
-  out[0] = (gx + 0.5 + low * 0.5) * CITY.cell + ((j & 255) / 127.5 - 1) * CITY.off[0]; out[1] = (gz + 0.5) * CITY.cell + ((j >>> 8 & 255) / 127.5 - 1) * CITY.off[1]; out[2] = span(h & 255, CITY.w); out[3] = span(h >>> 8 & 255, CITY.d); out[4] = span(h >>> 16 & 255, y);
-  out[5] = h >>> 24 & 1; out[6] = (g & 1023) / 1023; out[7] = (g >>> 10) % 100 < CITY.box ? 1 : 0; out[8] = ((g >>> 17) % 201 - 100) / 100;
 }
 
 /** the pairs: 0 MIAMI · 1 SUNSET · 2 ULTRAVIOLET · 3 TOXIC · 4 GOLD RUSH · 5 ICE · 6 LAGOON · 7 EMBER */

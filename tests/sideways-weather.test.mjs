@@ -16,8 +16,8 @@ import { SKY, SKY_W, SKY_H } from '../js/games/sideways/sky-data.js';
 import * as DVIEW from '../js/games/sideways/district-view.js';
 import { STAGES, COL, JUMP, CHASE } from '../js/games/sideways/tuning.js';
 import { endWords, perfectsLine } from '../js/games/sideways/logic.js';
-import { cityPairAt, hueOf, CITY_HUE, CITY_INK, CITY_WIN, NEONS, SKY_MAX } from '../js/games/sideways/world.js';
-import { cityAt, CITY, neonAt } from '../js/games/sideways/scenery.js';
+import { cityPairAt, hueOf, CITY_HUE, CITY_INK, CITY_WIN, NEONS, SKY_MAX, cityAt, CITY } from '../js/games/sideways/world.js';
+import { neonAt } from '../js/games/sideways/scenery.js';
 
 const { TUN, RAIN, SNOWFALL, MIST, FLASH, fogNoise } = DVIEW;
 // (cars.js is a VIEW's file — it imports three.js: its numbers are read off its source)

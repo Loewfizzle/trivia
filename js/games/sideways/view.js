@@ -9,8 +9,8 @@ import { chaseCop, TRAFFIC_MAX } from './traffic.js';
 import { FP, A16, DS, JUMP, RING, KINDS, CHASE as COP_CHASE, STAGES, COL } from './tuning.js';
 import { SKY, SKY_W, SKY_H, CLOUD_ATLAS } from './sky-data.js';
 import { LAMP_HEAD, FACE, SIGN_SCALE } from './props.js';
-import { bridgeAt, towerAt, cityAt, CITY, neonAt, BR, TW as TWR, TOWER_EVERY, NEON_PAIRS, REACH, BRIDGE_SAMPLES as BRIDGE_SPAN } from './scenery.js';
-import { createBlocks, bridgeTemplates, towerTemplates, windowTexture, DECO_V, DECO_F, DECO_GLOW_F, BRIDGE_MAX, SKY_MAX, SKY_FLOOR, NEONS, WATER_Y, FOOT_GLSL, FAN, glsl3, CITY_WATER } from './world.js';
+import { bridgeAt, towerAt, neonAt, BR, TW as TWR, TOWER_EVERY, NEON_PAIRS, REACH, BRIDGE_SAMPLES as BRIDGE_SPAN } from './scenery.js';
+import { createBlocks, bridgeTemplates, towerTemplates, windowTexture, DECO_V, DECO_F, DECO_GLOW_F, BRIDGE_MAX, SKY_MAX, SKY_FLOOR, NEONS, WATER_Y, FOOT_GLSL, FAN, glsl3, CITY_WATER, cityAt, CITY } from './world.js';
 import { createFx, FXN, FX_FILE, STREAK_HOW } from './fx.js';
 import { POD_DOWN, CAR_GLSL, BEAM } from './car.js';
 import { SUN, SUN_DAY, SHADOW, SHADOW_GLSL, carShadowAt, leanTo, leanStep, leanLift, SUNSET } from './light.js';
@@ -328,6 +328,7 @@ void main() {
   float k = smoothstep(uBand - 0.012, uBand + (uSeam.x > 0.0 ? mix(0.02, 0.004, smoothstep(0.02, 0.035, uSeam.y)) : 0.02), top);
   vec3 c = mix(sky, soft, k);
   c += uHaze * exp(-abs(top - uBand) * 46.0) * 0.16;
+  if (uGap.z > 0.0) { vec2 q = (vUv - uGap.xy) / uGap.zw; q.y *= q.y < 0.0 ? 1.3 : 1.0; c = mix(c, vec3(0.0035, 0.0018, 0.0125), 0.94 * (1.0 - smoothstep(0.99, 1.05, length(q)))); }   // (U10 — THE MOUTH: a dark opening inside its ring)
   if (uDisc.z > 0.0) { float px = fwidth(sunD); c = mix(c, mix(uDiscC, uDiscP, smoothstep(-0.55, 0.95, sunY)), uDisc.z * (1.0 - smoothstep(1.0 - px, 1.0 + px, sunD)) * (1.0 - smoothstep(uBand - 0.0008, uBand + 0.0008, top))); }
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
@@ -877,6 +878,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const skyGlow = ride(skyB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_GLOW_F, uniforms: skyDecoU })), skyline, false);
   skyGlow.visible = false;
   // U10 — TUNNEL CITY: its towers lie in the skyline's own blocks (never both at once), one draw in the soft pass, by day as by night
+  const MOUTH_O = STAGES[Math.min(TUNNEL_FROM, STAGES.length - 1)][COL.w] / 10 + SHOULDER + WALL_T;   // (the deck's half width at THE MOUTH)
   const cityMesh = skyB.mesh(DV.cityM); cityMesh.renderOrder = -4; cityMesh.visible = false; soft.add(cityMesh); DV.cityMeshes.push(cityMesh);
   /** the towers standing now (the tests' eyes): x, z (metres, three's axes), its kind, its tip's height — four numbers a tower */
   const MAX_TOWERS = 40, TOWN = new Float32Array(MAX_TOWERS * 4);
@@ -1387,6 +1389,7 @@ void main() {
     skyDecoU.uCut.value.x = bloom.height(); skyDecoU.uCut.value.y = band / pxH;
   }
   // ---- THE STAGE's PALETTE (sky-data.js — measured off each picture): the haze, the water's own colour, the sun's glitter, the clouds
+  const CASTERS = [], DC = new Float64Array(2), PLUM = new THREE.Color(0x1c1238), casters = () => scene.traverse(o => { if (o.castShadow && o.isMesh) CASTERS.push(o); });   // (U10 — dayCity's)
   const cA = new THREE.Color(), cB = new THREE.Color(), WHITE = new THREE.Color(0xffffff);
   function paintStage(stage, fade) {
     // (THE DISTRICTS: a stage's sky + palette = its district's — DOWNTOWN's four in turn, as ever; a district's first GEAR UP crossfades into it)
@@ -1435,12 +1438,11 @@ void main() {
   }
 
   /** U10 — BY DAY in the city: the road, the barriers, the signs dimmed into its night (numbers only: nothing is compiled) · nothing throws a sun shadow: the sun's map is drawn once more, empty */
-  const CASTERS = [], DC = new Float64Array(2), PLUM = new THREE.Color(0x1c1238);
   function dayCity(k) {
     if (look === 'day' && k > 0) { NEON.ta.lerp(cA.set(0x3c2c66), k); NEON.tb.copy(NEON.ta); }
     edgeM.uniforms.uPlum.value = DV.S[DST.inside]; if (k === DC[0] && k === 0) return;
     roadU.uTun.value = k; faceU.uK.value = 1 - 0.35 * k; propU.uPole.value.set(L.pole).multiplyScalar(1 - 0.5 * k); wallM.color.set(L.wall).multiplyScalar(L.concK).lerp(PLUM, 0.75 * k);
-    if (!CASTERS.length) scene.traverse(o => { if (o.castShadow && o.isMesh) CASTERS.push(o); });
+    if (!CASTERS.length) casters();
     if ((k > 0) !== (DC[0] > 0)) { for (const o of CASTERS) o.castShadow = !(k > 0); DC[1] = 0; }
     DC[0] = k;
   }
@@ -1540,15 +1542,7 @@ void main() {
     }
     RS[7] = n; RS[8] = 0;
   }
-  /** (the tests' eyes) cells the camera sees now that were not laid */
-  function cityMissing() {
-    if (!cityMesh.visible) return 0; const S = CITY.cell; let miss = SK[2];
-    for (let gz = Math.floor((tgt.z - 1.4 * camDist) / S); gz <= Math.floor((tgt.z + 0.42 * camDist) / S); gz++) { const r = gz - SK[3]; EY[0] = (gz + 0.5) * S - tgt.z; EY[1] = camDist; eyeWide();
-      const a = Math.ceil((tgt.x - EY[2] - 6) / S - 0.5), b = Math.floor((tgt.x + EY[2] + 6) / S - 1); if (r < 0 || r >= SK[4]) miss += b - a + 1; else miss += Math.max(0, CR[r * 2] - a) + Math.max(0, b - CR[r * 2 + 1]); }
-    return miss;
-  }
   /** the staged towers go on screen (the storm's or the city's: one set of blocks) */
-  const cityInfo = o => { o.city.n = cityMesh.visible ? cityMesh.count : 0; o.city.missing = cityMissing(); o.city.held = SK[1]; return o; };
   function skyUp() {
     const n = RS[7], city = SK[0] === 1; SK[1] = 0; NUMI[2] = RS[8];
     skyB.m.set(sSkyM); skyB.col.set(sSkyC); skyB.glow.set(sSkyG); skyB.info.set(sSkyI); TOWN.set(sTown);
@@ -1782,6 +1776,14 @@ void main() {
     return Promise.all(go.map(([i, a, b]) => { LT[0] |= 1 << i; return Promise.all([loadPicture(a), loadPicture(b)]).then(([im, fl]) => { LANDED.push([i, im, fl]); }, () => { LT[0] &= ~(1 << i); }); }));
   }
   const meter = { calls: 0, tris: 0 };
+  /** (the tests' eyes) cells the camera sees now that were not laid */
+  function cityMissing() {
+    if (!cityMesh.visible) return 0; const S = CITY.cell; let miss = SK[2];
+    for (let gz = Math.floor((tgt.z - 1.4 * camDist) / S); gz <= Math.floor((tgt.z + 0.42 * camDist) / S); gz++) { const r = gz - SK[3]; EY[0] = (gz + 0.5) * S - tgt.z; EY[1] = camDist; eyeWide();
+      const a = Math.ceil((tgt.x - EY[2] - 6) / S - 0.5), b = Math.floor((tgt.x + EY[2] + 6) / S - 1); if (r < 0 || r >= SK[4]) miss += b - a + 1; else miss += Math.max(0, CR[r * 2] - a) + Math.max(0, b - CR[r * 2 + 1]); }
+    return miss;
+  }
+  const cityInfo = o => { o.city.n = cityMesh.visible ? cityMesh.count : 0; o.city.missing = cityMissing(); o.city.held = SK[1]; return o; };
   let testBox = null, roadIn = false, roadPics = 0, worldIn = false, worldPics = 0, fxIn = false;
   const view = {
     canvas, renderer, scene,
@@ -2057,7 +2059,7 @@ void main() {
       hemi.intensity = L.hemi * (1 + FLASH.hemi * DV.S[DST.flash]);
       if (night) bloom.gain(1 + 0.25 * DV.levels[0]);   // (NEON FOG: every light blooms wider through it)
       // U10 — FAIRNESS FIRST: in a jump's gap the city below is darker (its middle on the picture)
-      if (JP[0] >= 0 && inCity > 0) { sample(JP[0] + (JUMP_GAP >> 1)); const g = DV.U.uGap.value, hw = SM[3] + 5; V.set(SM[0], 0, SM[1]).project(cam); g.x = (V.x + 1) / 2; g.y = (V.y + 1) / 2; V.set(SM[0] + hw, 0, SM[1] - JUMP_GAP * STEP_M * 0.5 - 2).project(cam); g.z = Math.abs((V.x + 1) / 2 - g.x); g.w = Math.abs((V.y + 1) / 2 - g.y); } else DV.U.uGap.value.z = 0;
+      if (JP[0] >= 0 && inCity > 0) { sample(JP[0] + (JUMP_GAP >> 1)); const g = DV.U.uGap.value, hw = SM[3] + 5; V.set(SM[0], 0, SM[1]).project(cam); g.x = (V.x + 1) / 2; g.y = (V.y + 1) / 2; V.set(SM[0] + hw, 0, SM[1] - JUMP_GAP * STEP_M * 0.5 - 2).project(cam); g.z = Math.abs((V.x + 1) / 2 - g.x); g.w = Math.abs((V.y + 1) / 2 - g.y); } else if (DV.gate.visible) { const g = DV.U.uGap.value, G = DV.gate.position, hw = (MOUTH_O + 0.6) * TUN.mouth[0]; V.set(G.x, 0.9, G.z).project(cam); g.x = (V.x + 1) / 2; g.y = (V.y + 1) / 2; V.set(G.x + hw, 0.9, G.z).project(cam); g.z = V.z < 1 ? Math.abs((V.x + 1) / 2 - g.x) : 0; V.set(G.x, 0.9 + TUN.ringH * TUN.mouth[1], G.z).project(cam); g.w = Math.max(0.01, Math.abs((V.y + 1) / 2 - g.y)); } else DV.U.uGap.value.z = 0;
       // THE WAVE: while a GEAR UP's change runs (bridgeFlash's `t`), its front climbs the bridge + the road beyond; else the new pair everywhere
       waveU.value.z = NUM[2] < 0 ? 1e6 : NUM[2] * WAVE; waveU.value.w = NUM[2] < 0 ? 0 : flashK;
       // THE SOFT PASS — the water + the clouds, at half size (before the main picture: a tiled GPU never breaks its canvas pass off)
