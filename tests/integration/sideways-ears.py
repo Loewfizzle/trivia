@@ -49,7 +49,7 @@ class Level:
     def mean(s, a, b): i, j = s._r(a, b); return s.off + 10 * np.log10((s.c[j] - s.c[i]) / max(1, j - i) + 1e-12)
     def series(s, a, b, hop): return np.array([s.mean(t, t + s.n / s.sr) for t in np.arange(a, b, hop)])
 
-F = dict(zip('now perf run held slip tick rev soft rate eng bus siren music sk ch cg red0 red1 scr rail spd voices'.split(), range(22)))
+F = dict(zip('now perf run held slip tick rev soft rate eng bus siren music sk ch cg red0 red1 scr rail spd voices clock'.split(), range(23)))
 class Rec:
     def __init__(s, name):
         s.name = name; s.j = json.load(open(os.path.join(RAW, f'{name}.json'), encoding='utf-8')); s.sr = s.j['sr']; s.t0 = s.j['t0']
@@ -156,7 +156,13 @@ for n in talks:
     R = rec[n]; a, z = runspan(R); L = sorted(R.ids('say-'), key=lambda p: p['when'])
     gap = [q['when'] - (p['when'] + secs(p['id'])) for p, q in zip(L, L[1:])]
     info(f'{n}: ' + (' · '.join(f"{p['id'][4:].upper()} at {p['when'] - a:.1f} s" for p in L) or 'no line'))
-    say(all(g > 0 for g in gap) and all(p['when'] - a >= 1.99 for p in L), f'{n}: {len(L)} line(s), never two together (the closest {min(gap) if gap else float("nan"):.2f} s after the one before), none in the first 2 s', 'sounds.js#sayNext')
+    # (the first 2 s are counted on THE GAME's OWN clock, as its rule does. TRAP: a frame's stamp on the audio clock is taken after that frame's work, and that
+    #  clock moves in steps of 10.7 ms: the run's heavy first frame can push its stamp one step late, and a line at 2.000 s read 1.989)
+    if R.f.shape[1] <= F['clock']: say(False, f'{n}: recorded without the game\'s own clock', 'an old recording: record it again'); continue
+    c0 = R.col('clock')[R.col('run') == 1][0]; first = [p['clock'] - c0 for p in L]
+    say(all(g > 0 for g in gap) and all(q >= 2 for q in first), f'{n}: {len(L)} line(s), never two together (the closest {min(gap) if gap else float("nan"):.2f} s after the one before), none in the first 2 s of the run (the first at {min(first) if first else float("nan"):.3f} s)', 'sounds.js#sayNext')
+    if L:   # (and that clock is no faster than the real one: heard from the last frame before the run on — a step of the audio clock allowed)
+        b0 = R.f[R.col('run') == 0, 0]; b0 = b0[b0 < a][-1]; say(all(p['when'] - b0 >= q - 0.011 for p, q in zip(L, first)), f'{n}: the game\'s clock against the audio clock: ' + ' · '.join(f"{q:.3f} s = {p['when'] - a:.3f} s" for p, q in zip(L, first)), 'stage.js: N[CLOCK]')
     if n.endswith('-off'): continue
     t, g = song(R); at = lambda u, v: g[(t >= u) & (t < v)]
     for p in L:
@@ -221,8 +227,8 @@ for n in drives:
     st = np.abs(np.diff(rate[idx]) / rate[idx][:-1]); say(st.max() <= 0.075, f'{n}: no jump in it: the biggest step between two frames {100 * st.max():.1f} %', 'fx.js#REV tau')
     # A SLIDE: where the revs are as it goes
     ins = [tt[i] for i in idx[1:] if held[i] > 0.5 and rev[i] < rev[i - 1] - 0.02 and rev[i - 1] >= rev[max(0, i - 2)] - 0.002 and slip[i] > 0.1]; info(f'  {len(ins)} slides pull the revs down ({60 * len(ins) / (z - a):.0f} a minute)')
-    # NO CLICK in the engine's own tap: a burst over 9 kHz a millisecond long
-    x = R.x['eng'][int((a + 0.6) * R.sr):int((z - 0.1) * R.sr)]; q = filt(x, R.sr, [('hp', 9000, 0.54), ('hp', 9000, 1.31)]); w = R.sr // 1000; e = np.sqrt(np.add.reduceat(q ** 2, np.arange(0, len(q) - w, w)) / w)
+    # NO CLICK in the engine's own tap: a burst over 9 kHz a millisecond long (TRAP: filter first, cut second — a cut wave's own edge reads as a click)
+    q = filt(R.x['eng'], R.sr, [('hp', 9000, 0.54), ('hp', 9000, 1.31)])[int((a + 0.6) * R.sr):int((z - 0.1) * R.sr)]; w = R.sr // 1000; e = np.sqrt(np.add.reduceat(q ** 2, np.arange(0, len(q) - w, w)) / w)
     bg = np.array([np.median(e[max(0, i - 30):i + 30]) for i in range(len(e))]); hit = np.nonzero((e > bg * 12) & (e > 0.004))[0]
     say(len(hit) == 0, f'{n}: no click in the engine by itself ({len(hit)}{": " + ", ".join(f"{h / 1000 + 0.6:.2f} s" for h in hit[:6]) if len(hit) else ""})', 'sfx.js#ease')
     E = R.lev('eng', PHONE); lo, hi = [], []

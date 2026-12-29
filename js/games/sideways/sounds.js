@@ -34,7 +34,7 @@ const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x), gain = dB => Math.pow(10, dB /
 // 7 the engine, the corner note · 8 the screech. (U6: the ENGINE went down 10 dB, nothing else moved but the screech with it. In bed with headphones a bang
 // must not hurt: what holds that is the bang's OWN level — none may go up — no longer its distance to the engine, 15.5 … 18 dB now.)
 // LEVEL goes IN; what comes OUT is what counts: the limiters bite each file differently, so the numbers inside a group are trimmed by the
-// game's RECORDED output (tests/integration/sideways-ears.mjs --only=single), over the engine at full pull: crash +18 · announcer +17.5 · bangs +15.7 … 16.7 · ≈ +15 · +11.4 … 14.5 · pops +10.6 … 11.3 · the corner note +0.8 · the screech −8
+// game's RECORDED output (tests/integration/sideways-ears.mjs --only=single), over the engine at full pull: crash +18 · announcer +17.5 · bangs +15.7 … 16.7 · ≈ +15 · +11.4 … 14.5 · pops +10.6 … 11.3 · the corner note +0.8 · the screech −9
 export const LEVEL = Object.freeze({
   'car-crash': -2.8, 'barrier-hit': -3, glass: -8.5,
   'say-busted': -8.2, 'say-nuclear': -8.5, 'say-tunnel': -7, 'say-record': -8.2,
@@ -43,7 +43,7 @@ export const LEVEL = Object.freeze({
   gem: -13.2, 'near-miss': -14.1, 'horn-car': -14.9, 'horn-truck': -14.9,
   'pop-small': -14.4, 'pop-big': -15, crackle: -15, 'pop-ups': -15.5, 'flame-out': -17,
   engine: -26.5,   // (at full pull, `quiet` dB softer at the bottom of its revs. TRAP: this loop is far bassier than U5's: in a drive a phone hears it 11 dB under that one, headphones only 2 — −26 was not 2)
-  scrape: -18.5, screech: -34.5, chirp: -21, blip: -25.5,   // (U6: the screech stays 8 dB under the engine, as in U5 — the engine sings through a slide)
+  scrape: -18.5, screech: -35.5, chirp: -21, blip: -25.5,   // (U6: the screech 9 dB under the engine, one more than U5's: in a phone's 1 – 2 kHz it stood closer to this bassier loop — the engine sings through a slide)
 });
 /** a sound's gain at its level — `db` over it */
 export const gainOf = (id, db = 0) => { const s = SOUNDS.find(x => x.id === id); return s && s.data && LEVEL[id] != null ? gain(LEVEL[id] + db - s.data.phone) : gain(db); };

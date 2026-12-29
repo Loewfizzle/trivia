@@ -40,7 +40,7 @@ test('THE ORDER OF LOUDNESS (the owner) in the phone band: the crash > the annou
   assert.ok(MIX.siren[1] > LEVEL.gem && MIX.siren[1] < LEVEL['gear-up'] && MIX.siren[0] < LEVEL.gem, 'the siren: up close with the whoop, far away under the gem');
   // (in bed with headphones a bang must not hurt: what it IS, not how far it stands over a quieter engine — U5's levels, to the tenth)
   assert.deepEqual([...BLASTS, 'nuke-ignite', 'gear-up', 'double-bang', 'explosion', 'car-crash', 'barrier-hit'].map(b => LEVEL[b]), [-7.5, -7.1, -8.9, -8, -8.6, -7.2, -8.6, -2.8, -3], 'no bang moved');
-  near(LEVEL.engine - LEVEL.screech, 8, 1e-9, 'the screech as far under the engine as in U5');
+  near(LEVEL.engine - LEVEL.screech, 9, 1e-9, 'the screech 9 dB under the engine: never nearer than in U5');
   // a level is what is HEARD: the gain makes up for the file
   for (const id of Object.keys(LEVEL)) { const s = SOUNDS.find(x => x.id === id); near(20 * Math.log10(gainOf(id)) + s.data.phone, LEVEL[id], 0.01, id); assert.ok(gainOf(id) < 4, `${id}: a gain of ${gainOf(id).toFixed(2)}`); }
   for (const id of [...BLASTS, 'nuke-ignite', 'car-crash', 'barrier-hit', ...SAY.ids]) assert.equal(SOUNDS.find(s => s.id === id).pri, 5, `${id}: the highest priority`);

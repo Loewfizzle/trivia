@@ -88,9 +88,9 @@ const RECORD = async taps => {
   const f = () => {
     if (!pre && E.pre) { pre = true; E.pre.connect(node, 0, 4); }
     const L = s.sfx.loopsNow(); if (!eng && L && L.bus) { eng = true; L.bus.connect(node, 0, 3); }
-    const c = s.sfx.counts().plays; if (c > seen) { for (const x of s.sfx.played().slice(-(c - seen))) R.played.push(x); seen = c; }
+    const c = s.sfx.counts().plays; if (c > seen) { for (const x of s.sfx.played().slice(-(c - seen))) R.played.push({ ...x, clock: s.D[7] }); seen = c; }   // (clock: THE GAME's OWN — the one its rules count on: view.js#DRAWN.t)
     const q = s.snd.state(), D = s.D, K = s.R.car;
-    R.frames.push([ctx.currentTime, performance.now(), D[17], D[11], D[2] - D[3], D[14], D[49], q.rev, q.engine[1], q.engine[0], q.bus, q.siren, s.drive ? s.drive.hands.level() : 1, s.R.sk.n, K.ch, K.cg, E.comps[0] ? E.comps[0].reduction : 0, E.comps[1] ? E.comps[1].reduction : 0, q.screech[0], q.scrape, D[5], q.sounding]);
+    R.frames.push([ctx.currentTime, performance.now(), D[17], D[11], D[2] - D[3], D[14], D[49], q.rev, q.engine[1], q.engine[0], q.bus, q.siren, s.drive ? s.drive.hands.level() : 1, s.R.sk.n, K.ch, K.cg, E.comps[0] ? E.comps[0].reduction : 0, E.comps[1] ? E.comps[1].reduction : 0, q.screech[0], q.scrape, D[5], q.sounding, D[7]]);
     if (!R.over) requestAnimationFrame(f);
   };
   requestAnimationFrame(f);
