@@ -334,7 +334,7 @@ test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PA
   assert.match(view, /const pt = C\.pt\[k & MASK\];\s*if \(pt !== 0 && ng < MAX_SIGNS\) \{/, 'THE CHEVRONS come from the course\'s own `pt` samples');
   assert.match(view, /const d = \(o - 0\.6 \+ SIGN_HALF\) \* \(pt > 0 \? -1 : 1\)/, '… on the OUTSIDE of the corner (a right bend: the left of the road)');
   assert.match(view, /sSignDir\[ng\] = pt;/); assert.match(view, /float u = aDir < 0\.0 \? 1\.0 - uv\.x : uv\.x;/, 'the arrows point the way the corner bends (a left bend mirrors the picture)');
-  assert.match(view, /const lm = k % LAMP_EVERY;\s*if \(!onBridge && !tw && \(lm === 0 \|\| lm === LAMP_EVERY \/ 2\) && nl < MAX_LAMPS\) \{/, 'a lamp a side every 48 m, the two sides staggered, none on a bridge');
+  assert.match(view, /const lm = k % LAMP_EVERY;\s*if \(!onBridge && !tw && !\(k < DV\.tunnelFrom\(\) && k > DV\.tunnelFrom\(\) - 100\) && \(lm === 0 \|\| lm === LAMP_EVERY \/ 2\) && nl < MAX_LAMPS\) \{/, 'a lamp a side every 48 m, the two sides staggered, none on a bridge, none in TUNNEL CITY or right before its mouth');
   assert.match(view, /lampsGlow\.instanceMatrix = lamps\.instanceMatrix;/); assert.match(view, /facesGlow\.instanceMatrix = signs\.instanceMatrix;/); assert.match(view, /signsOcc\.instanceMatrix = signs\.instanceMatrix;/);
   assert.doesNotMatch(view, /POOL_F|\bpools\b/, 'U3: the lamps\' pools are gone (a smudge at 390)'); assert.doesNotMatch(view, /PointLight|SpotLight|RectAreaLight/);
   assert.match(view, /lamps\.castShadow = true; signs\.castShadow = true;/, 'by day: real shadows');
