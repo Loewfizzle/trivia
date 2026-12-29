@@ -74,7 +74,7 @@ kb = lambda p: f'{os.path.getsize(p) / 1024:.0f} KB'
 
 W, H = 1280, 720
 STAGES = {
-    # (U8 - STARRY NIGHT: two painted skies, sideways_starry.py; the second one is the tunnel's windows' too)
+    # (U8 - STARRY NIGHT: two painted skies, sideways_starry.py)
     'night': [('starry-1', 'purple'), ('starry-2', 'indigo')],
     # (U7 - THE SUNSET: two paintings, 2560 x 1440 -> 1280 x 720)
     'day': [('sky/sunset/sunset-1-gold-v2.png', 'gold'), ('sky/sunset/sunset-2-coral.png', 'coral')],
