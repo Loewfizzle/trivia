@@ -3339,14 +3339,14 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
   count `SKY[look].length`, never four.
 ### THE WATER, THE FEET (`view.js` WATER_F's day branch; `world.js`)
 - Teal toward you (`waterU`), the sky's colours in the upper part, two crossing ripples, the sun's path = short flecks in a narrow lane (`SUNSET.path`, weaker as it sinks).
-- **No towers and no clouds under a clear day sky** (`laySky` builds none), so everything that held on to the clouds stands in the water now: `uFoot` lets the bridge's legs and the piers run down to `WATER_Y` with a ring of foam (`FOOT_GLSL`; kind 4 = the foam).
+- **No towers and no clouds under a clear day sky** (`laySky` builds none), so everything that held on to the clouds stands in the water now: `uFoot` lets the bridge's legs and the piers run down to `WATER_Y` with a ring of foam (`FOOT_GLSL`; kind 4 = the foam); in the snow (`uDry`) they melt into the field, no foam; in fog they still fade. Each end of a jump's gap has a pier of its own by day (kind 4). The tunnel entrance's rock runs down too (by day alone).
   `DAY_ONLY` = four pillars under the bridge's side decks. A pier is not drawn while its deck stands above the horizon (`vFar`): it would hang in the sky. The bridge's sunburst fan is the night's alone (`FAN`).
 ### THE ROAD, THE LIGHT (`view.js#DAY_ROAD`, `LOOKS.day`; `light.js#LIGHT.day`, `SHADOW`)
 - A warm brown (≈ #5D3F40 on the screen), cream lines and kerb blocks, one plum barrier for every pair (its bright kerb blocks keep the pair). It stops there: darker, the plain drift ribbon would be harder to see than before (`RIBBON.ink` is denser for the same reason).
 - The light's DIRECTION on the cars is U6's (a sun straight ahead would turn the car's rear dark); its colours are warm gold and rose. **The shadows by day have a direction of their own**: right and a little toward you, away from the sun you see.
 - The night's shadows are a third weaker, their colour an ink violet (`SHADE_INK`), half as strong in fog. The chaser's shadow ends at a gap's edge like yours.
 ### FOG, SNOW, STORM BY DAY (`district-view.js#DAY_ZONES`; the pictures: `build-sideways-districts.py#PAINTED`)
-- FOG: peach bank and mist, the sun a pale glow without a disc. SNOW: a lilac field that lies still, pink where the light falls. STORM: violet, the clouds under the road thin and red from below (the only weather with clouds by day), water #26284A,
+- FOG: peach bank and mist, the sun a pale glow without a disc. SNOW: a lilac field of wind-blown drifts that lie still (`WATER_DRY`: a long lit slope, a crest, its lee side in the shade), pink where the light falls. STORM: violet, the clouds under the road thin and red from below (the only weather with clouds by day), water #26284A,
   a pale lip along a broken road's edge (`lipU`; the storm alone, by day).
 - **THE HEADLIGHTS BY DAY** (`DAY_ZONES.head`: half, half, 70 %; `FXN.headDay` → `fx.js` raises the pods): a pale cream COVER, not added light (`uBeam.z`), your car alone.
 - GEAR UP's shockwave by day is one cream: over open water the pairs' colours read as a stain.

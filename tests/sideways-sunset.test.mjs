@@ -57,6 +57,8 @@ test('U7, the fresh eyes: no bright pieces on the plum rail · feet sink into th
   const top = view.slice(view.indexOf('const topDayM'), view.indexOf('const TUBE_V'));
   assert.ok(top.length > 100 && !/CHASE_GLSL|uViv/.test(top), 'the chase lights are the night\'s tubes alone');
   assert.match(world, /vec4 swFoam\(vec2 p, vec2 h, float t, vec3 sea, vec4 dry\)/);
-  assert.match(world, /vec4\(dry\.rgb, [^;]+dry\.a\); \}`/, 'in the snowfield the ring is the field\'s own colour');
+  assert.match(world, /vec4\(sea, 0\.0\), dry\.a\); \}`/, 'in the snowfield there is no ring');
+  assert.match(view, /C\.pj\[\(k - 6\) & MASK\] === 2[^;]+\? 4 : 0;/, 'a pier at each end of a gap …');
+  assert.match(view, /aKind > 3\.5 \? \(uNight > 0\.5 \? vec3\(0\.0\) : position\)/, '… by day alone');
   assert.match(view, /portalU\.uFoot = footU;/);
 });

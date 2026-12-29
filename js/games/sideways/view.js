@@ -344,7 +344,7 @@ void main() {
   vec2 n2 = texture2D(tN, vW.xz * 0.031 + vec2(-uT * 0.009, uT * 0.014)).xy * 2.0 - 1.0;
   vec2 q = vec2(vW.x * 0.94 + vW.z * 0.34, vW.z * 0.94 - vW.x * 0.34), r = vec2(vW.x * 0.94 - vW.z * 0.34, vW.z * 0.94 + vW.x * 0.34);
   vec2 g1 = day ? texture2D(tN, q * vec2(0.05, 0.15) + vec2(uT * 0.015, uT * 0.026)).xy * 2.0 - 1.0 : vec2(0.0), g2 = day ? texture2D(tN, r * vec2(0.08, 0.23) - vec2(uT * 0.02, uT * 0.024)).xy * 2.0 - 1.0 : vec2(0.0);
-  vec2 n = day ? n2 * 0.7 + (g1 + g2) * vec2(2.4, 0.9) : n1 + n2 * 0.7;                    // (by day the mirror is broken by its own ripples: a cloud's edge is never one long stroke)
+  vec2 n = day ? n2 * 0.7 + (g1 + g2) * vec2(1.6, 0.8) * (0.2 + 0.8 * smoothstep(0.0, 0.7, t)) : n1 + n2 * 0.7;                    // (by day the mirror is broken by its own ripples: a cloud's edge is never one long stroke)
   float up = 1.0 - exp(-t * 0.62);                                 // how far up the picture the mirror has climbed
   vec2 uv = vec2(sc.x + n.x * 0.03, clamp((1.0 - up) * uHRow - n.y * (0.035 + 0.03 * up) - 0.004, 0.01, uHRow));
   vec3 refl = skyAt(uv, day ? 2.4 + t * 0.8 : 1.2 + t * 0.8);
@@ -391,7 +391,7 @@ const CLOUD_F = `uniform sampler2D tC; uniform vec3 uLit; uniform vec3 uShade; u
 varying vec2 vUv; varying vec2 vQ; varying float vA;
 void main() {
   float a = texture2D(tC, vUv).r;
-  float alpha = smoothstep(0.02, 0.42, a) * vA * uK;
+  float alpha = smoothstep(0.02, uNight > 0.5 ? 0.42 : 1.0, a) * vA * uK;
   float lit = smoothstep(0.3, 0.95, a);
   // DAY: pastel bodies, their tops lit gold · NIGHT: dark bodies lit pink / violet FROM BELOW by the city
   vec3 day = mix(uShade, uLit, clamp(0.18 + 0.82 * vQ.y, 0.0, 1.0) * (0.62 + 0.38 * lit));
@@ -405,7 +405,7 @@ void main() {
 // water (uFoot 1; in the fog it still sinks), kind 3 = the foam round its foot.
 const PART_V = `attribute float aKind; uniform vec3 uSunDir; uniform float uFoot; uniform float uBand; uniform float uNight; varying vec2 vFo; varying float vFar;
 varying float vY; varying float vLight; varying float vKind; varying vec2 vCu;
-void main() { vec3 p = aKind > 2.5 && uFoot <= 0.0 ? vec3(0.0) : position; vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0); if (uFoot > 0.0 && w.y < -40.0) w.y = ${WATER_Y.toFixed(1)}; vY = w.y; vKind = aKind; vFo = position.xz * ${(FOAM * 2 + 3.2).toFixed(1)};
+void main() { vec3 p = aKind > 3.5 ? (uNight > 0.5 ? vec3(0.0) : position) : aKind > 2.5 && uFoot <= 0.0 ? vec3(0.0) : position; vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0); if (uFoot > 0.0 && w.y < -40.0) w.y = ${WATER_Y.toFixed(1)}; vY = w.y; vKind = aKind > 3.5 ? 0.0 : aKind; vFo = position.xz * ${(FOAM * 2 + 3.2).toFixed(1)};
   // (by day a pier whose deck still stands over the horizon line is not there yet: a pillar in front of the sun)
   vec4 dk = projectionMatrix * viewMatrix * modelMatrix * vec4(instanceMatrix[3].x, -2.0, instanceMatrix[3].z, 1.0); vFar = uNight > 0.5 ? 1.0 : smoothstep(uBand - 0.02, uBand + 0.1, 0.5 - 0.5 * dk.y / dk.w); vCu = vec2(w.x + w.z, w.y) / ${TILE_C.toFixed(1)};
   vec3 n = normalize(mat3(modelMatrix * instanceMatrix) * normal); vLight = 0.5 + 0.5 * max(dot(n, uSunDir), 0.0) + 0.12 * n.y;
@@ -418,7 +418,7 @@ void main() {
   if (vKind > 2.5) { vec4 f = swFoam(vFo, vec2(1.7), uT, uDeep, uDry); if (f.a < 0.02) discard; gl_FragColor = vec4(f.rgb, f.a * uFoot * vFar);
   #include <colorspace_fragment>
   return; }
-  float a = mix(smoothstep(uNight > 0.5 ? -34.0 : -52.0, -9.0, vY), 1.0, uFoot) * vFar;   // (U7: by day it is seen further down into the fog)
+  float a = mix(smoothstep(uNight > 0.5 ? -34.0 : -60.0, -9.0, vY), 1.0 - uDry.a * smoothstep(-44.0, -66.0, vY), uFoot) * vFar;   // (U7: by day it is seen further down into the fog)
   float conc = 0.4 + 0.85 * texture2D(tConc, vCu).g;                         // (the concrete's own picture on the piers + the towers)
   // 0 a pier · 1 a tower (lit like the deck's walls) · 2 a cable (by night a neon line: unlit)
   vec3 c = vKind < 0.5 ? uPier * vLight * conc : vKind < 1.5 ? uTower * vLight * conc : uCable * mix(vLight, 1.0, uNight);
@@ -1652,10 +1652,12 @@ void main() {
         }
       }
       // a pier under the deck every 32 m: a column + a cap beam across (a bridge hangs: none under it)
-      if (!onBridge && ((k % PIER_EVERY) + PIER_EVERY) % PIER_EVERY === 0 && np < MAX_PARTS) {
+      // (U7: … + one at each end of a jump's gap, by day alone — kind 4: with no clouds under it a broken end would hang in the air)
+      const gp = !onBridge && k > 6 && k + 6 < C.n && C.pj[k & MASK] !== 2 && ((C.pj[(k - 6) & MASK] === 2 && C.pj[(k - 5) & MASK] !== 2) || (C.pj[(k + 6) & MASK] === 2 && C.pj[(k + 5) & MASK] !== 2)) ? 4 : 0;
+      if (!onBridge && (gp || ((k % PIER_EVERY) + PIER_EVERY) % PIER_EVERY === 0) && np + 3 <= MAX_PARTS) {
         Q.setFromAxisAngle(YUP, -sa);
-        M4.compose(V.set(sx, (PIER_FOOT - DECK_T) / 2 - 1, sz), Q, S3.set(3.2, -PIER_FOOT - DECK_T + 2, 3.2)); M4.toArray(sPart, np * 16); sPartKind[np] = 0;
-        M4.compose(V.set(sx, -DECK_T - 0.9, sz), Q, S3.set(o * 2 - 1.5, 1.8, 2.6)); M4.toArray(sPart, (np + 1) * 16); sPartKind[np + 1] = 0;
+        M4.compose(V.set(sx, (PIER_FOOT - DECK_T) / 2 - 1, sz), Q, S3.set(3.2, -PIER_FOOT - DECK_T + 2, 3.2)); M4.toArray(sPart, np * 16); sPartKind[np] = gp;
+        M4.compose(V.set(sx, -DECK_T - 0.9, sz), Q, S3.set(o * 2 - 1.5, 1.8, 2.6)); M4.toArray(sPart, (np + 1) * 16); sPartKind[np + 1] = gp;
         M4.compose(V.set(sx, WATER_Y + 0.2, sz), Q, S3.set(FOAM * 2 + 3.2, 0.02, FOAM * 2 + 3.2)); M4.toArray(sPart, (np + 2) * 16); sPartKind[np + 2] = 3;
         np += 3;
       }

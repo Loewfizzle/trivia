@@ -222,7 +222,7 @@ test('THE WORLD in the view (as source): one or two draws a piece, twins that ri
   // P3A — ITS HEAD IS SOLID (the owner: "no fade under the arch / crown — it's a straight"): nothing in the picture, the glow's twin or
   // the shadow fades it; the car drives under it
   assert.doesNotMatch(world, /vFade|uHead/, 'the blocks\' shaders know no fade'); assert.doesNotMatch(view, /bridgeU\.uHead|BRIDGE\.fade/);
-  assert.match(world, /float base = mix\(smoothstep\(uFog\.x, uFog\.y, vW\.y\), 1\.0, uFoot\) \* vFar, a = base, kind = vInfo\.x;/, 'a block\'s alpha = its depth in the clouds alone (U7: by day, with no clouds, whole down to the water)');
+  assert.match(world, /float base = mix\(smoothstep\(uFog\.x, uFog\.y, vW\.y\), 1\.0 - uDry\.a \* uFoot \* smoothstep\(-44\.0, -66\.0, vW\.y\), uFoot\) \* vFar, a = base, kind = vInfo\.x;/, 'a block\'s alpha = its depth in the clouds alone (U7: by day, with no clouds, whole down to the water, melting into the snowfield)');
   assert.match(world, /vFar = 1\.0; if \(uNight < 0\.5 && uBand > 0\.0 && instanceMatrix\[3\]\.y < -10\.0\)/, '… vFar: what stands in the water alone, never the head');
   const depth = view.slice(view.indexOf('bridgeDepth.onBeforeCompile = sh => {'), view.indexOf('bridge.customDepthMaterial = bridgeDepth;'));
   assert.ok(depth.length > 100); assert.doesNotMatch(depth, /transformed \*= 0\.0/, 'its shadow is whole: the head casts across the deck');
