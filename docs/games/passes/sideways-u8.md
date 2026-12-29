@@ -1,0 +1,23 @@
+# SIDEWAYS U8 — STARRY NIGHT, STRONGER NIGHT SHADOWS, UNSTOPPABLE (Dec 29 2026)
+
+LOOK + SOUND ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or daily change. The standing text: docs/sideways.md "U8". The owner's decisions: docs/games/plan.md.
+
+## What was built
+1. **Stronger shadows by night:** yours 0.85, the others' 0.62 (the order's upper line: 0.78 and 0.55 were only a small step on the screen), in fog 0.65 of that. Median road light under the cars at 390 px, before → now: clear 71 → 59 %, fog 69 → 53 %, snow 70 → 56 %, storm 65 → 50 %.
+2. **Room:** old history moved from view.js, stage.js and fx.js to docs/sideways.md, no code changed (acorn's tokens identical).
+3. **Five painted night skies:** two gears of the clear road, fog, snow, storm. Still while you drive. The horizon melts, the sun in the water is a soft path, the strokes lie in the water and the fog, the snowfield is a cold blue. night-3, night-4 and the three CC0 photographs are gone.
+4. **The living sky at NUCLEAR**, by night and by day (the sunset melts into its painted version). In the tunnel and under reduced motion: as before.
+5. **UNSTOPPABLE** at a streak of 20, once a streak. `?sky=starry` is gone.
+
+## Calls made
+- Behind the score's corner the painted strokes are softened and darkened in the picture itself (`scripts/sideways_starry.py#CALM`).
+- The fog's pools of the edge colours are seen through violet: green over violet turned grey.
+- The strokes in the water and on the fog are the sky picture's own marks, not a new picture.
+- A GEAR UP under the dark beat does not cut the sky: the new gear's sky is simply the one that wakes.
+- The day's melts load behind the opening, only while no car drives. A very quick first tap can meet NUCLEAR before its melt is there: then the still sky gets richer in colour.
+- Every colour pair stayed over the neon line in its own zone, so no list changed.
+
+## Traps found
+- `texture2D`'s third number is a BIAS on the mip level, not the level: a soft read near the sun needs 5 to 6.
+- A soft read whose softness changes quickly across the sun shows the sun's edge again as a block.
+- The test page keeps the streak's level at 3: the living sky must follow the streak's EVENT.
