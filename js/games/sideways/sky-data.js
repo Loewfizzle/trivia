@@ -10,10 +10,8 @@ export const SKY = Object.freeze({
     Object.freeze({ name: 'midnight', file: 'night-4.webp', horizon: 551, sunRow: 548, top: 0x02031e, mid: 0x0e0e4b, hor: 0x04134b, sun: 0xed515b, sea: 0x05093d }),
   ]),
   day: Object.freeze([
-    Object.freeze({ name: 'peach', file: 'day-1.webp', horizon: 577, sunRow: 503, top: 0xcb9cb9, mid: 0xeca996, hor: 0xf4ab92, sun: 0xfceda9, sea: 0xb6829a }),
-    Object.freeze({ name: 'rose', file: 'day-2.webp', horizon: 578, sunRow: 508, top: 0xc090bd, mid: 0xed9b9f, hor: 0xf69d99, sun: 0xfce9b3, sea: 0xb77b9d }),
-    Object.freeze({ name: 'gold', file: 'day-3.webp', horizon: 577, sunRow: 499, top: 0xd89c4b, mid: 0xecad5c, hor: 0xf3b258, sun: 0xfde995, sea: 0xca8b41 }),
-    Object.freeze({ name: 'mint', file: 'day-4.webp', horizon: 577, sunRow: 497, top: 0xaddfd7, mid: 0xdadfe3, hor: 0xe3d5e9, sun: 0xfdede3, sea: 0xa0d7d2 }),
+    Object.freeze({ name: 'gold', file: 'day-1.webp', horizon: 576, sunRow: 536, top: 0x433276, mid: 0xc55865, hor: 0xffb45c, sun: 0xffd873, sea: 0x0b5a74 }),
+    Object.freeze({ name: 'coral', file: 'day-2.webp', horizon: 576, sunRow: 517, top: 0x532d70, mid: 0xaa466b, hor: 0xff7a6a, sun: 0xff9a5a, sea: 0x24507e }),
   ]),
 });
 /** the atlas: cols × rows cells; a cloud = [the share of its cell's width it fills, of its height, 1 = a wisp (0 = a puff)] */

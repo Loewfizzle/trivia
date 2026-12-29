@@ -7,9 +7,9 @@
      which -I would hide · Downloads\\NEON\\art-src\\sideways holds only the car's model: give the delivery's folder,
      Downloads\\grok\\sideways, for the other steps)
 
-  THE 8 SKY STAGES → assets/sideways/sky/night-1 … night-4.webp · day-1 … day-4.webp (made with Grok for this game: no credit needed)
+  THE 6 SKY STAGES → assets/sideways/sky/night-1 … night-4.webp · day-1 + day-2.webp (U7: THE SUNSET) (made with Grok for this game: no credit needed)
         night = look\\sky\\sky-N1-purple.png + look\\sky\\v2\\sky-N2-magenta.png · sky-N3-teal.png · sky-N4-midnight.png
-        day   = look\\sky\\sky-D1-peach.png  + look\\sky\\v2\\sky-D2-rose.png · sky-D3-gold-r2.png (NOT the old sky-D3-gold.png) · sky-D4-mint.png
+        day   = sky\\sunset\\sunset-1-gold-v2.png + sunset-2-coral.png (2560 × 1440, halved; under the horizon's row: mirrored)
         KEPT AT THEIR REAL SIZE (1280 × 720 — the image tool's own: never upscaled), WebP q 96, sharp chroma: THE GRADIENTS MUST NOT
         BAND — measured after the save on the sky's smooth strips: a strip's mean may not step more from row to row than the delivery's
         own + 1 level of 255, and may never stand still for more than 8 rows and then jump (a staircase's tread — the delivery's
@@ -74,8 +74,13 @@ kb = lambda p: f'{os.path.getsize(p) / 1024:.0f} KB'
 W, H = 1280, 720
 STAGES = {
     'night': [('look/sky/sky-N1-purple.png', 'purple'), ('look/sky/v2/sky-N2-magenta.png', 'magenta'), ('look/sky/v2/sky-N3-teal.png', 'teal'), ('look/sky/v2/sky-N4-midnight.png', 'midnight')],
-    'day': [('look/sky/sky-D1-peach.png', 'peach'), ('look/sky/v2/sky-D2-rose.png', 'rose'), ('look/sky/v2/sky-D3-gold-r2.png', 'gold'), ('look/sky/v2/sky-D4-mint.png', 'mint')],
+    # (U7 - THE SUNSET: two paintings, 2560 x 1440 -> 1280 x 720)
+    'day': [('sky/sunset/sunset-1-gold-v2.png', 'gold'), ('sky/sunset/sunset-2-coral.png', 'coral')],
 }
+# U7 - by day the horizon's row is the paintings' own; what lies under it is a marker colour, never seen: mirrored from above (a blurred read must not pull it in).
+# The sky at the horizon, the sun's light + the water are named here (the owner's), not measured
+DAY_HORIZON = 576
+DAY_NAMED = {'gold': {'hor': 0xffb45c, 'sun': 0xffd873, 'sea': 0x0b5a74}, 'coral': {'hor': 0xff7a6a, 'sun': 0xff9a5a, 'sea': 0x24507e}}
 SKY_Q = 96
 STEP_MORE, TREAD_MAX = 1.0, 8
 CLOUDS = [('look/clouds/clouds-C1-puffs-alpha.png', 6, 'puff'), ('look/clouds/clouds-C2-wisps-alpha.png', 5, 'wisp')]
@@ -125,13 +130,19 @@ def sky():
         rows = []
         for i, (rel, name) in enumerate(files):
             im = Image.open(art_src.need(os.path.join(SRC, *rel.split('/')))).convert('RGB')
+            day = look == 'day'
+            if day:
+                assert im.size == (W * 2, H * 2), f'{rel}: {im.size}'
+                a = np.asarray(im.resize((W, H), Image.LANCZOS)).copy()
+                a[DAY_HORIZON:] = a[DAY_HORIZON - 1:DAY_HORIZON - 1 - (H - DAY_HORIZON):-1]
+                im = Image.fromarray(a, 'RGB')
             assert im.size == (W, H), f'{rel}: {im.size} (the stages are 1280 × 720 — kept at their real size)'
             a = np.asarray(im)
             out = os.path.join(OUT, f'{look}-{i + 1}.webp')
             im.save(out, 'WEBP', quality=SKY_Q, method=6, use_sharp_yuv=True)
             b = np.asarray(Image.open(out).convert('RGB'))
             assert b.shape == a.shape
-            hz = horizon(a)
+            hz = DAY_HORIZON if day else horizon(a)
             err = np.abs(a.astype(np.int16) - b.astype(np.int16))
             (s0, t0), (s1, t1) = band(a, 20, hz - 150), band(b, 20, hz - 150)
             assert s1 <= s0 + STEP_MORE and t1 <= TREAD_MAX, f'{rel}: the saved sky would band — a step of {s1:.2f} levels a row (the delivery: {s0:.2f}, the line: + {STEP_MORE}), a tread of {t1} rows (the line: {TREAD_MAX})'
@@ -149,6 +160,8 @@ def sky():
             # (the sky at the horizon: both outer quarters, clear of the skyline's towers — the rows just above the tallest spire are the haze)
             ho = np.concatenate([a[hz - 150:hz - 110, :W // 8], a[hz - 150:hz - 110, -W // 8:]], axis=1).reshape(-1, 3).astype(np.float64).mean(axis=0)
             pal['hor'] = [int(round(v)) for v in ho]
+            if day:
+                pal.update({k: [v >> 16, v >> 8 & 255, v & 255] for k, v in DAY_NAMED[name].items()})
             rows.append({'name': name, 'file': f'{look}-{i + 1}.webp', 'horizon': hz, 'sunRow': sun_row, **pal})
             print(f'  {rel} → {os.path.relpath(out, ROOT)}  {W} × {H}  q {SKY_Q}  {kb(out)}  horizon row {hz} · sun row {sun_row} · worst pixel {int(err.max())} (mean {err.mean():.2f}) · banding: the worst row step {s0:.2f} → {s1:.2f} levels, the longest tread {t0} → {t1} rows')
         base = rows[0]['horizon']
@@ -221,7 +234,7 @@ def clouds():
 def credits():
     with open(os.path.join(OUT, 'CREDITS.md'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('# SIDEWAYS — the sky\n\n'
-                'The eight sky stages (`night-1 … night-4.webp`, `day-1 … day-4.webp`) and the clouds (`clouds.webp`): **made with Grok for this game**.\n'
+                'The six sky stages (`night-1 … night-4.webp`, `day-1.webp`, `day-2.webp`) and the clouds (`clouds.webp`): **made with Grok for this game**.\n'
                 'No licence needed, no credit required (the delivery: `Downloads\\grok\\sideways\\look\\` — its `README.md` + each folder\'s `notes.txt`).\n\n'
                 'Built by `scripts/build-sideways-assets.py` (the pictures are kept at their real size, 1280 × 720 — never upscaled).\n'
                 'The water\'s ripple map is FREEFALL\'s (`assets/freefall/fx/water-normal.webp`, made with Grok for FREEFALL — reused, no copy).\n')
@@ -468,6 +481,7 @@ SND_SHOTS = [
 ]
 SND_SAY = [
     ('say-nuclear', 'B_nuclear_2', 'THE ANNOUNCER — NUCLEAR', -11.0),
+    ('say-nuclear-2', 'B_nuclear_1', 'THE ANNOUNCER — NUCLEAR, the second take (U7: the two in turn)', -11.0),
     ('say-tunnel', 'B_tunnel_2', 'THE ANNOUNCER — the tunnel', -11.0),
     ('say-busted', 'B_busted_2', 'THE ANNOUNCER — BUSTED', -11.0),
     ('say-record', 'B_record_1', 'THE ANNOUNCER — NEW RECORD', -11.0),

@@ -10,6 +10,12 @@ const NM = 16;
 /** the most blocks: a bridge · the skyline (≈ 20 towers in the window) */
 export const BRIDGE_MAX = 448, SKY_MAX = 640;
 
+/** the water's height under the deck (m) */
+export const WATER_Y = -70;
+/** U7 — the sunburst fan's flag: by day it is not there (it sat on the road ahead) */
+export const FAN = 1.25;
+/** … a block that stands by day alone: with no clouds under it, the side decks' ends need pillars down to the water */
+export const DAY_ONLY = 1.42;
 const CREAM = 0xf3e6d0, DECK = 0xe2d5c0, CABLE = 0xb99f7c;
 const GLOW_A = 1, GLOW_B = 2, ACC_A = -1, ACC_B = -2;
 /** the pairs (scenery.js#NEON_OK says where each may be worn): `a` · `b` the night's tubes, `sa` · `sb` the day's stripes, `da` · `db` its pastels */
@@ -86,6 +92,10 @@ function bridgeShape(row) {
       S.box(sd * (o + B.walk - 0.12), 0.62, z, 0.24, 0.74, L, { kind: 1, col: CREAM, glow: sd < 0 ? GLOW_B : GLOW_A });
     }
   }
+  for (const [t, z] of [[0, -1.5], [1, 1.5 - len]]) for (const sd of [-1, 1]) {
+    const x = sd * (oAt(t) + B.walk / 2 - 0.05);
+    S.box(x, (FOOT - 1.2) / 2, z, 2.4, -FOOT - 1.2, 2.6, { col: DECK, flag: DAY_ONLY }).box(x, WATER_Y + 0.2, z, 6.6, 0.02, 6.8, { kind: 4, col: CREAM });
+  }
   // ---- the two towers
   for (const [t, zt] of [[tA, zA], [tB, zB]]) {
     const o = oAt(t), hs = o + B.legIn, lx = hs + B.legW / 2;
@@ -93,6 +103,7 @@ function bridgeShape(row) {
       const x = sd * lx;
       // a leg: its pier (down into the clouds), three setbacks, the saddle
       S.box(x, FOOT / 2, zt, B.legW + 0.6, -FOOT, B.legD + 0.5, { col: CREAM });
+      S.box(x, WATER_Y + 0.2, zt, B.legW + 4.8, 0.02, B.legD + 4.7, { kind: 4, col: CREAM });   // (U7 — by day the foam round its foot, on the water)
       S.top(x, 6.5, zt, B.legW, 6.5, B.legD, { col: CREAM }).rim(x, 6.5, zt, B.legW, B.legD, { col: ACC_B, glow: GLOW_B });
       S.top(x, 10.5, zt, 3.0, 4.0, 3.6, { col: CREAM }).rim(x, 10.5, zt, 3.0, 3.6, { col: ACC_B, glow: GLOW_A });
       S.top(x, 13.5, zt, 2.4, 3.0, 2.8, { col: CREAM }).rim(x, 13.5, zt, 2.4, 2.8, { col: ACC_B, glow: GLOW_B });
@@ -120,14 +131,14 @@ function bridgeShape(row) {
     S.top(0, 17.2, zt, bw * 0.62, 2.0, 2.4, { ...H, col: CREAM }).rim(0, 17.2, zt, bw * 0.62, 2.4, { ...H, col: ACC_B, glow: GLOW_B });
     S.top(0, 18.8, zt, bw * 0.34, 1.6, 2.0, { ...H, col: CREAM }).rim(0, 18.8, zt, bw * 0.34, 2.0, { ...H, col: ACC_B, glow: GLOW_A });
     for (let i = -3; i <= 3; i++) S.box(i * bw * 0.125, 14.0, zt + 1.4 + 0.14, 0.36, 2.0, 0.3, { ...H, kind: 1, col: ACC_A, glow: i % 2 ? GLOW_B : GLOW_A });
-    // THE SUNBURST CROWN: nine rays fanning from the top setback (each wider at its tip), the middle one the tallest
+    // THE SUNBURST CROWN (the night's: FAN): nine rays fanning from the top setback (each wider at its tip), the middle one the tallest
     for (let i = -4; i <= 4; i++) {
       const al = i * 16 * Math.PI / 180, L = 4.0 - 0.34 * Math.abs(i), r0 = 0.5, cx = Math.sin(al) * (r0 + L / 2), cy = 18.8 + Math.cos(al) * (r0 + L / 2);
       // (every other ray is a tube: by night the fan is five pink rays with dark ones between — a fan, never a blob)
-      if (i % 2) S.box(cx, cy, zt - 0.1, 0.4, L, 0.7, { ...H, rz: -al, tx: 1.9, col: CREAM });
-      else S.box(cx, cy, zt, 0.4, L, 0.8, { ...H, rz: -al, tx: 1.9, kind: 1, col: ACC_A, glow: GLOW_A });
+      if (i % 2) S.box(cx, cy, zt - 0.1, 0.4, L, 0.7, { flag: FAN, rz: -al, tx: 1.9, col: CREAM });
+      else S.box(cx, cy, zt, 0.4, L, 0.8, { flag: FAN, rz: -al, tx: 1.9, kind: 1, col: ACC_A, glow: GLOW_A });
     }
-    S.box(0, 19.15, zt, 2.2, 0.9, 1.1, { ...H, col: ACC_B, kind: 1, glow: GLOW_B, tx: 0.6 });
+    S.box(0, 19.15, zt, 2.2, 0.9, 1.1, { flag: FAN, col: ACC_B, kind: 1, glow: GLOW_B, tx: 0.6 });
   }
   // ---- the main cables + the hangers (either side, in the legs' plane)
   const xc = t => oAt(t) + B.legIn + B.legW / 2;
@@ -169,7 +180,7 @@ function bakeBridge(row) {
     if (r.glow) glow[i * 3 + r.glow - 1] = 1;
     info[i * 4] = r.kind; info[i * 4 + 1] = r.tx; info[i * 4 + 2] = r.tz; info[i * 4 + 3] = r.flag;
   });
-  return { n, m, col, glow, info, len: STAGES[row][COL.b], samples: STAGES[row][COL.b] * PER_M, head: rows.filter(r => r.flag === 1).length };
+  return { n, m, col, glow, info, len: STAGES[row][COL.b], samples: STAGES[row][COL.b] * PER_M, head: rows.filter(r => r.flag === 1 || r.flag === FAN).length };
 }
 /** every row's bridge (made once, behind the opening) */
 export function bridgeTemplates() { return STAGES.map((_, row) => bakeBridge(row)); }
@@ -283,18 +294,28 @@ export function createBlocks(THREE, max) {
   };
 }
 
-const DECO_PARS = `varying vec3 vCol; varying vec3 vGlow; varying vec4 vInfo; varying vec3 vW; varying float vLight; varying vec2 vWin; varying float vAlong; varying float vFlash; varying vec2 vCu;`;
+const DECO_PARS = `varying vec3 vCol; varying vec3 vGlow; varying vec4 vInfo; varying vec3 vW; varying float vLight; varying vec2 vWin; varying float vAlong; varying float vFlash; varying vec2 vCu; varying vec2 vHalf; varying float vFar;`;
+/** U7 — where a pier stands in the water (by day): swFoot = its stone darker + bluer toward the foot (`y` m, `sea` the water's colour) · swFoam = the thin pale ring round
+ *  it (`p` m from its middle, `h` its half size) */
+export const FOOT_GLSL = `vec3 swFoot(vec3 c, float y, vec3 sea) { return mix(c, c * 0.25 + sea * 0.42, 0.9 * smoothstep(-6.0, -62.0, y)); }
+vec4 swFoam(vec2 p, vec2 h, float t, vec3 sea) { vec2 q = max(abs(p) - h, 0.0); float d = length(q) + 0.2 * sin(p.x * 2.6 + t * 1.1) * sin(p.y * 2.1 - t * 0.9);
+  return vec4(mix(sea, vec3(1.0, 0.86, 0.78), 0.6), 0.62 * smoothstep(0.05, 0.4, d) * (1.0 - smoothstep(0.45, 1.35, d))); }`;
 export const DECO_V = `attribute vec3 aCol; attribute vec3 aGlow; attribute vec4 aInfo;
-uniform vec3 uSunDir; uniform vec4 uSeq; uniform vec3 uNeonA0; uniform vec3 uNeonB0; uniform vec3 uNeonA1; uniform vec3 uNeonB1; uniform vec3 uAccA; uniform vec3 uAccB;
+uniform float uNight; uniform float uFoot; uniform float uBand; uniform vec3 uSunDir; uniform vec4 uSeq; uniform vec3 uNeonA0; uniform vec3 uNeonB0; uniform vec3 uNeonA1; uniform vec3 uNeonB1; uniform vec3 uAccA; uniform vec3 uAccB;
 ${DECO_PARS}
 void main() {
   vec3 p = position; p.xz *= mix(vec2(1.0), aInfo.yz, position.y + 0.5);
+  if (uNight < 0.5 ? abs(aInfo.w - ${FAN.toFixed(2)}) < 0.05 || (aInfo.x > 3.5 && uFoot <= 0.0) : aInfo.x > 3.5 || abs(aInfo.w - ${DAY_ONLY.toFixed(2)}) < 0.05) p = vec3(0.0);   // (U7: by day no fan · by night no foam)
   mat4 m = modelMatrix * instanceMatrix;
-  vec4 w = m * vec4(p, 1.0);
+  vec4 w = m * vec4(p, 1.0); if (uFoot > 0.0 && w.y < -40.0) w.y = ${WATER_Y.toFixed(1)};
+  // (U7 — what stands in the water shows only once its own top is under the horizon line: never a pillar in front of the sun)
+  vFar = 1.0; if (uFoot > 0.0 && instanceMatrix[3].y < -10.0) { vec4 dk = projectionMatrix * viewMatrix * modelMatrix * vec4(instanceMatrix[3].x, -2.0, instanceMatrix[3].z, 1.0); vFar = mix(1.0, smoothstep(uBand - 0.02, uBand + 0.1, 0.5 - 0.5 * dk.y / dk.w), uFoot); }
   vec3 n = normalize(mat3(m) * normal);
   vLight = 0.52 + 0.5 * max(dot(n, uSunDir), 0.0) + 0.14 * n.y;
   vec3 s = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
   vWin = abs(normal.y) > 0.5 ? vec2(-1.0) : vec2(uv.x * (abs(normal.x) > 0.5 ? s.z : s.x), (position.y + 0.5) * s.y);
+  if (aInfo.x > 3.5) vWin = position.xz * s.xz;
+  vHalf = s.xz * 0.5 - 2.1;
   vAlong = position.z;
   // THE WAVE (a GEAR UP's colour change runs up the bridge): behind its front the NEW pair, ahead of it the old one still
   float seq = (uSeq.x - w.z) * uSeq.y, old = smoothstep(uSeq.z - 0.1, uSeq.z, seq);
@@ -304,11 +325,15 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const DECO_WIN = `vec4 windowAt() { return vInfo.w > 1.5 && vWin.x >= 0.0 ? texture2D(tWin, vWin / vec2(10.4, 15.2)) : vec4(0.0); }`;
-export const DECO_F = `uniform float uNight; uniform vec3 uHaze; uniform vec3 uNightBody; uniform vec3 uTint; uniform vec4 uFog; uniform float uNeonK; uniform sampler2D tConc; uniform sampler2D tWin;
+export const DECO_F = `uniform float uFoot; uniform vec3 uDeep; uniform float uT; uniform float uNight; uniform vec3 uHaze; uniform vec3 uNightBody; uniform vec3 uTint; uniform vec4 uFog; uniform float uNeonK; uniform sampler2D tConc; uniform sampler2D tWin;
 ${DECO_PARS}
 ${DECO_WIN}
+${FOOT_GLSL}
 void main() {
-  float base = smoothstep(uFog.x, uFog.y, vW.y), a = base, kind = vInfo.x;
+  if (vInfo.x > 3.5) { vec4 f = swFoam(vWin, vHalf, uT, uDeep); if (f.a < 0.02) discard; gl_FragColor = vec4(f.rgb, f.a * uFoot * vFar);
+  #include <colorspace_fragment>
+  return; }
+  float base = mix(smoothstep(uFog.x, uFog.y, vW.y), 1.0, uFoot) * vFar, a = base, kind = vInfo.x;
   if (a < 0.004) discard;
   vec4 wn = windowAt();
   vec3 c;
@@ -323,7 +348,8 @@ void main() {
     else if (kind < 2.5) c = dark * 0.7 + vGlow * smoothstep(0.36, 0.1, abs(vAlong)) * flash;
     else c = dark * 0.6 + vGlow * 0.42 * flash;
   }
-  c = mix(uHaze, c, (base * uFog.w + 1.0 - uFog.w) * (1.0 - uFog.z));
+  c = mix(uHaze, c, ((uFoot > 0.0 ? 1.0 : base) * uFog.w + 1.0 - uFog.w) * (1.0 - uFog.z));
+  if (uFoot > 0.0) c = mix(c, swFoot(c, vW.y, uDeep), uFoot);
   gl_FragColor = vec4(c, a);
   #include <colorspace_fragment>
 }`;

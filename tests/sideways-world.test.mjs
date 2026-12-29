@@ -12,7 +12,7 @@ import { tuneOf } from '../js/games/sideways/engine.js';
 import { STAGES, COL, FP, AHEAD, PER_M } from '../js/games/sideways/tuning.js';
 import * as SCENERY from '../js/games/sideways/scenery.js';
 import { bridgeAt, towerAt, BR, TW, REACH, TOWER_EVERY, TOWER_KINDS, TOWER_TINTS, TOWER_A, TOWER_B } from '../js/games/sideways/scenery.js';
-import { bridgeTemplates, bridgeBlocks, towerTemplates, BRIDGE, BRIDGE_MAX, SKY_MAX, SKY_FLOOR } from '../js/games/sideways/world.js';
+import { bridgeTemplates, bridgeBlocks, towerTemplates, BRIDGE, BRIDGE_MAX, SKY_MAX, SKY_FLOOR, FAN, DAY_ONLY } from '../js/games/sideways/world.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const SW = 'js/games/sideways/';
@@ -111,7 +111,9 @@ test('THE BRIDGE — its shape (world.js): the legs stand OUTSIDE the deck, only
     const R = STAGES[row], len = R[COL.b], rows = bridgeBlocks(row), o0 = R[COL.w] / 10 + SHOULDER + WALL_T, oN = STAGES[Math.min(row + 1, STAGES.length - 1)][COL.w] / 10 + SHOULDER + WALL_T;
     assert.equal(t.n, rows.length); assert.ok(t.n <= BRIDGE_MAX && t.n > 300, `row ${row}: ${t.n} blocks (the buffers hold ${BRIDGE_MAX})`);
     assert.equal(t.len, len); assert.equal(t.samples, len * PER_M);
-    const head = rows.filter(r => r.flag === 1), rest = rows.filter(r => r.flag !== 1);
+    // (U7: the sunburst fan = the head's, by night alone · THE FOAM lies on the water far under the deck, by day alone)
+    const isHead = r => r.flag === 1 || r.flag === FAN, head = rows.filter(isHead), foam = rows.filter(r => r.kind === 4), rest = rows.filter(r => !isHead(r) && r.kind !== 4);
+    assert.equal(foam.length, 8); assert.ok(foam.every(r => r.y < -60));
     assert.equal(t.head, head.length); assert.ok(head.length > 80);
     // READABILITY: nothing but the head reaches in past the barrier's inner face — nothing stands over the road or its shoulders
     for (const r of rest) {
@@ -125,8 +127,8 @@ test('THE BRIDGE — its shape (world.js): the legs stand OUTSIDE the deck, only
     assert.equal(head.filter(r => Math.abs(-r.z - len * TOWER_A / 100) < 2).length * 2, head.length, 'the two heads are the same');
     assert.ok(Math.max(...head.map(r => r.y + r.sy / 2)) <= BRIDGE.crown + 0.6 && Math.max(...head.map(r => r.y)) > BRIDGE.crown - 4, 'the sunburst crown tops the head');
     // the legs: four, either side of each tower, sinking into the clouds
-    const piers = rest.filter(r => r.kind === 0 && r.y < -10);
-    assert.equal(piers.length, 4); for (const p of piers) assert.ok(p.y - p.sy / 2 <= -45 && Math.abs(p.x) - p.sx / 2 >= o0 - WALL_T);
+    const under = rest.filter(r => r.kind === 0 && r.y < -10), piers = under.filter(r => r.flag !== DAY_ONLY);
+    assert.equal(under.length, 8, 'U7: + by day the four pillars under the side decks\' ends'); assert.equal(piers.length, 4); for (const p of piers) assert.ok(p.y - p.sy / 2 <= -45 && Math.abs(p.x) - p.sx / 2 >= o0 - WALL_T);
     // the cables: two (one a side), each ONE unbroken line from the deck's near end over both saddles to its far end
     for (const sd of [-1, 1]) {
       const cable = rest.filter(r => r.kind === 2 && Math.sign(r.x) === sd).sort((a, b) => b.z - a.z);
@@ -220,7 +222,8 @@ test('THE WORLD in the view (as source): one or two draws a piece, twins that ri
   // P3A — ITS HEAD IS SOLID (the owner: "no fade under the arch / crown — it's a straight"): nothing in the picture, the glow's twin or
   // the shadow fades it; the car drives under it
   assert.doesNotMatch(world, /vFade|uHead/, 'the blocks\' shaders know no fade'); assert.doesNotMatch(view, /bridgeU\.uHead|BRIDGE\.fade/);
-  assert.match(world, /float base = smoothstep\(uFog\.x, uFog\.y, vW\.y\), a = base, kind = vInfo\.x;/, 'a block\'s alpha = its depth in the clouds alone');
+  assert.match(world, /float base = mix\(smoothstep\(uFog\.x, uFog\.y, vW\.y\), 1\.0, uFoot\) \* vFar, a = base, kind = vInfo\.x;/, 'a block\'s alpha = its depth in the clouds alone (U7: by day, with no clouds, whole down to the water)');
+  assert.match(world, /vFar = 1\.0; if \(uFoot > 0\.0 && instanceMatrix\[3\]\.y < -10\.0\)/, '… vFar: what stands in the water alone, never the head');
   const depth = view.slice(view.indexOf('bridgeDepth.onBeforeCompile = sh => {'), view.indexOf('bridge.customDepthMaterial = bridgeDepth;'));
   assert.ok(depth.length > 100); assert.doesNotMatch(depth, /transformed \*= 0\.0/, 'its shadow is whole: the head casts across the deck');
   // THE FLASH: P3's hook, wired — at EVERY GEAR UP it carries the new pair up the bridge; P3A: its front is BRIGHT (?gear=soft = P2C's)

@@ -3,8 +3,9 @@ import { districtOf, FOG, SNOW, STORM, TUNNEL, TUNNEL_FROM as TF, tunnelLight, T
 import { bakeShape } from './world.js';
 
 const SKY_URL = 'assets/sideways/sky/', IDS = ['', 'fog', 'snow', 'storm'];
-/** a zone beside its sky: the clouds' share · the snowfield · rain · fog · snow */
-const LOOK = [[1, 0, 0, 0, 0], [0.5, 0, 0, 1, 0], [0.4, 1, 0, 0, 1], [1, 0, 1, 0, 0], [0.7, 0, 0, 0, 0]];
+/** a zone beside its sky: the clouds' share · the snowfield · rain · fog · snow — [the night, the day (U7: none under the clear road)] */
+const LOOK = [[[1, 0, 0, 0, 0], [0.5, 0, 0, 1, 0], [0.4, 1, 0, 0, 1], [1, 0, 1, 0, 0], [0.7, 0, 0, 0, 0]],
+  [[0, 0, 0, 0, 0], [0.5, 0, 0, 1, 0], [0.4, 1, 0, 0, 1], [1, 0, 1, 0, 0], [0.7, 0, 0, 0, 0]]];
 /** THE TUNNEL's own haze (the fog's colour on its road + walls) */
 const TUN_HAZE = { night: 0x10142a, day: 0xcdb892 };
 export { DST };
@@ -288,7 +289,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     /** the sky a stage wears → OUT.rec (its palette + horizon) · OUT.tex (null = not on the GPU yet) · OUT.haze (the fog's colour) */
     sky(look, stage) {
       const d = districtOf(stage);
-      if (d === 0 || d === TUNNEL) { const i = d ? (look === 'night' ? 3 : 0) : ((stage % 4) + 4) % 4; OUT.rec = SKY[look][i]; OUT.tex = skyTex[look][i]; }
+      if (d === 0 || d === TUNNEL) { const L = SKY[look].length, i = d ? L - 1 : ((stage % L) + L) % L; OUT.rec = SKY[look][i]; OUT.tex = skyTex[look][i]; }
       else { OUT.rec = DISTRICT_SKY[IDS[d]][look]; OUT.tex = tex[look][d]; }
       OUT.haze = d === TUNNEL ? TUN_HAZE[look] : OUT.rec.hor;
       return OUT;
@@ -299,7 +300,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     paint(look, stage, fade, rec) {
       const a = districtOf(stage - 1), b = districtOf(stage), night = look === 'night', n = night ? 0 : 1;
       W.fill(0); W[a] += 1 - fade; W[b] += fade; I[3] = stage; I[4] = night ? 1 : 0; S[DST.d] = b;
-      const La = LOOK[a], Lb = LOOK[b], mix = i => La[i] + (Lb[i] - La[i]) * fade;
+      const La = LOOK[n][a], Lb = LOOK[n][b], mix = i => La[i] + (Lb[i] - La[i]) * fade;
       U.uK.value = mix(0); U.uDry.value.w = mix(1); K[2] = mix(2); K[0] = mix(3); K[1] = mix(4);
       // THE SNOWFIELD's colour (its share fades, never the colour) · NEON FOG's bank + mist tint · the pair: the neon by night, its pastels by day
       cA.set(DISTRICT_SKY.snow[look].sea); U.uDry.value.set(cA.r, cA.g, cA.b, U.uDry.value.w);
@@ -411,6 +412,8 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     noise,
     /** the levels now: [0] fog · [1] snow · [2] the storm's weight */
     levels: K,
+    /** the warm frames are being drawn (every program compiles) */
+    primed: () => primed,
     /** the rain where the CARS are (their spray) */
     wet: () => (I[3] === TF && I[2] === 1 ? 1 : K[2]),
     /** a ring every … metres in this look */

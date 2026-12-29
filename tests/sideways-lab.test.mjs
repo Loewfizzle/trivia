@@ -163,11 +163,11 @@ test('THE STEERING on the page (P3A — the owner\'s decision): TWO THUMBS, the 
   assert.match(lab, /STEERING: TWO THUMBS — the left half turns left, the right half right/, 'the panel says what the steering is');
 });
 
-test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full sharpness with mipmaps, a crossfade of two pictures; the water mirrors the sky; the clouds are below the deck', async () => {
+test('THE SKY (P2A · U7): four stages by night, two by day at their REAL size, one backdrop band at full sharpness with mipmaps, a crossfade of two pictures; the water mirrors the sky; the clouds are below the deck', async () => {
   const { SKY, SKY_W, SKY_H, CLOUD_ATLAS } = await import('../js/games/sideways/sky-data.js');
   const view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), build = read('scripts/build-sideways-assets.py');
   assert.deepEqual([SKY_W, SKY_H], [1280, 720]);
-  assert.deepEqual(SKY.night.map(s => s.name), ['purple', 'magenta', 'teal', 'midnight']); assert.deepEqual(SKY.day.map(s => s.name), ['peach', 'rose', 'gold', 'mint']);
+  assert.deepEqual(SKY.night.map(s => s.name), ['purple', 'magenta', 'teal', 'midnight']); assert.deepEqual(SKY.day.map(s => s.name), ['gold', 'coral'], 'U7 — THE SUNSET: the clear zone is two stages; fog, snow + storm bring their own');
   for (const look of ['night', 'day']) for (const [i, s] of SKY[look].entries()) {
     assert.equal(s.file, `${look}-${i + 1}.webp`);
     const buf = readFileSync(new URL(`../assets/sideways/sky/${s.file}`, import.meta.url));
@@ -181,12 +181,14 @@ test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full shar
     assert.ok(s.sunRow <= s.horizon && s.sunRow > s.horizon - 120, 'the sun sits on the horizon');
   }
   assert.ok(SKY.night[0].horizon > 520 && SKY.night[0].horizon < 580 && SKY.day[0].horizon > 550 && SKY.day[0].horizon < 600);
-  // the build script: the owner's 8 files by name (the r2 gold, never the old one), read only, kept at their size, the banding check
-  for (const f of ['look/sky/sky-N1-purple.png', 'look/sky/v2/sky-N2-magenta.png', 'look/sky/v2/sky-N3-teal.png', 'look/sky/v2/sky-N4-midnight.png', 'look/sky/sky-D1-peach.png', 'look/sky/v2/sky-D2-rose.png', 'look/sky/v2/sky-D3-gold-r2.png', 'look/sky/v2/sky-D4-mint.png', 'look/clouds/clouds-C1-puffs-alpha.png', 'look/clouds/clouds-C2-wisps-alpha.png'])
+  // the build script: the owner's 6 files by name, read only, kept at their size, the banding check
+  for (const f of ['look/sky/sky-N1-purple.png', 'look/sky/v2/sky-N2-magenta.png', 'look/sky/v2/sky-N3-teal.png', 'look/sky/v2/sky-N4-midnight.png', 'sky/sunset/sunset-1-gold-v2.png', 'sky/sunset/sunset-2-coral.png', 'look/clouds/clouds-C1-puffs-alpha.png', 'look/clouds/clouds-C2-wisps-alpha.png'])
     assert.ok(build.includes(`'${f}'`), `the build reads ${f}`);
-  assert.ok(!/sky-D3-gold\.png'/.test(build.replace(/"""[\s\S]*?"""/, '')), 'never the old gold');
+  assert.ok(!/sky-D\d/.test(build.replace(/"""[\s\S]*?"""/, '')), 'never the old pastel days');
+  for (const f of ['day-3', 'day-4']) assert.ok(!existsSync(new URL(`../assets/sideways/sky/${f}.webp`, import.meta.url)), `${f}: gone with them`);
   assert.match(build, /assert im\.size == \(W, H\)/); assert.match(build, /assert s1 <= s0 \+ STEP_MORE and t1 <= TREAD_MAX/, 'a sky that would band fails the build');
-  assert.doesNotMatch(build, /\.resize\(\(W|upscal(?!ed)/, 'no resize of a sky');
+  assert.match(build, /if day:\s+assert im\.size == \(W \* 2, H \* 2\), f'\{rel\}: \{im\.size\}'\s+a = np\.asarray\(im\.resize\(\(W, H\), Image\.LANCZOS\)\)\.copy\(\)/, 'U7: the day\'s paintings come at exactly twice the size and are halved');
+  assert.equal((build.match(/\.resize\(\(W/g) || []).length, 1, '… the one resize of a sky'); assert.doesNotMatch(build, /upscal(?!ed)/);
   assert.match(read('assets/sideways/sky/CREDITS.md'), /made with Grok for this game/);
   assert.ok(lab.includes('THE SKIES + THE CLOUDS: made with Grok for this game.'), '… and on the page (a .md never ships)');
   // the clouds' atlas: 11 clouds (6 puffs + 5 wisps), each inside its cell
@@ -318,7 +320,7 @@ test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PA
   assert.match(view, /float edge = 1\.0 - smoothstep\(0\.21 - aa, 0\.21 \+ aa, abs\(ad - hw\)\);/, 'THE EDGE LINES sit ON the rule\'s edge (the sample\'s own half width), at any width');
   assert.match(view, /sl\[i\] = -e; sl\[i \+ 1\] = SM\[3\]; sl\[i \+ 2\] = k \* STEP_M;/, '… from the road\'s own numbers: metres from the centre line · the rule\'s half width · metres along');
   assert.match(view, /float dash = \(1\.0 - smoothstep\(0\.125 - aa, 0\.125 \+ aa, abs\(ad - hw \/ 3\.0\)\)\) \* step\(fract\(vLane\.z \/ 8\.0\), 0\.5\);/, 'the lane dashes: 4 m on, 4 m off');
-  assert.match(view, /diffuseColor\.rgb = mix\(diffuseColor\.rgb, diffuse, swPaint\);/, 'the paint goes on top of the asphalt');
+  assert.match(view, /diffuseColor\.rgb = mix\(diffuseColor\.rgb, uNight < 0\.5 \? vec3\(\$\{DAY_ROAD\.line\.join\(', '\)\}\) : diffuse, swPaint\);/, 'the paint goes on top of the asphalt (U7: a warm cream by day)');
   assert.match(view, /swRough = sampledDiffuseColor\.a;/, 'the roughness rides in the colour picture\'s alpha');
   assert.match(view, /if \(uNight > 0\.5\) \{/); assert.match(view, /vec3 g = mix\(uNA1, uNA0, old\) \* 0\.5 \* exp\(-\(vLane\.x \+ foot\) \/ 2\.3\) \+ mix\(uNB1, uNB0, old\) \* 0\.5 \* exp\(-\(foot - vLane\.x\) \/ 2\.3\);/, 'NIGHT GLOSS: the tubes\' colours along the road\'s edges (the neon pair\'s — the new one behind the wave)');
   assert.doesNotMatch(view, /float head = |roadU\.uHead/, '… no soft streak ahead of the car (U2: THE COMIC BEAMS are the light on the road)'); assert.match(view, /totalEmissiveRadiance \+= g \* wet \* uGloss \* \(1\.0 - 0\.6 \* swPaint\);/);

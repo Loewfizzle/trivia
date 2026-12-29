@@ -115,7 +115,8 @@ test('COSMETIC ONLY: the engine, the replay and the hash never read the neon —
     for (let i = 0; i < t.n; i++) {
       const g = [t.glow[i * 3], t.glow[i * 3 + 1], t.glow[i * 3 + 2]], kind = t.info[i * 4];
       assert.ok(g.join() === '0,0,0' || g.join() === '1,0,0' || g.join() === '0,1,0', `row ${row} block ${i}: its neon is a role (${g})`);
-      if (kind >= 1) assert.ok(g[0] + g[1] === 1, 'a trim, a cable piece, a hanger glows in ONE of the pair\'s colours');
+      if (kind === 4) assert.ok(g[0] + g[1] === 0, 'U7: the foam round a leg (by day) glows in none');
+      else if (kind >= 1) assert.ok(g[0] + g[1] === 1, 'a trim, a cable piece, a hanger glows in ONE of the pair\'s colours');
       if (t.col[i * 3] < 0) assert.ok((t.col[i * 3] === -1 || t.col[i * 3] === -2) && rows[i].kind === 1, 'an accent role is a trim\'s');
     }
     assert.ok(Array.from({ length: t.n }, (_, i) => t.col[i * 3]).filter(c => c < 0).length > 60, `row ${row}: the rims + the fins + the rays take the pair's pastels by day`);
@@ -151,9 +152,10 @@ test('EVERY NEON IS A UNIFORM (the view, as source): a GEAR UP writes colours �
   assert.match(view, /vec3 c = mix\(uA1, uA0, old\) \* vSide\.x \+ mix\(uB1, uB0, old\) \* vSide\.y;/);
   assert.match(world, /vGlow = mix\(uNeonA1, uNeonA0, old\) \* aGlow\.r \+ mix\(uNeonB1, uNeonB0, old\) \* aGlow\.g;/);
   assert.match(world, /vCol = aCol\.r < -1\.5 \? uAccB : aCol\.r < -0\.5 \? uAccA : aCol;/, 'DAY: a trim\'s accent = the pair\'s pastel');
-  // DAY: the barrier tops' paint in the softest pastels; the road's edge lines are the surface's own paint — untouched
-  assert.match(view, /NEON\.ta\.copy\(NEON\.da\)\.lerp\(cA\.set\(0xfff6e6\), 0\.25\); NEON\.tb\.copy\(NEON\.db\)\.lerp\(cA, 0\.25\);/);   // (FIX B — S2: the trims bolder by day)
-  assert.match(view, /diffuseColor\.rgb = mix\(diffuseColor\.rgb, diffuse, swPaint\);/, 'the edge lines: the road\'s own white');
+  // DAY (U7): one lighter plum on every pair's barrier top (the kerb's blocks carry the pair), the bridge's trims a colour of their own; the night's as it was
+  assert.match(view, /if \(night\) \{ NEON\.ta\.copy\(NEON\.da\)\.lerp\(cA\.set\(0xfff6e6\), 0\.25\); NEON\.tb\.copy\(NEON\.db\)\.lerp\(cA, 0\.25\); NEON\.xa\.copy\(NEON\.da\); NEON\.xb\.copy\(NEON\.db\); \}/);
+  assert.match(view, /else \{ NEON\.ta\.set\(L\.trim\); NEON\.tb\.set\(L\.trim\); NEON\.xa\.set\(L\.bridgeTrim\); NEON\.xb\.copy\(NEON\.xa\); \}/); assert.match(view, /trim: 0x8a6a94, bridge: 0xe2b3b0, bridgeTrim: 0x8e4a62,/);
+  assert.match(view, /uNight < 0\.5 \? vec3\(\$\{DAY_ROAD\.line\.join\(', '\)\}\) : diffuse, swPaint\);/, 'the edge lines: the road\'s own white by night, one cream by day — never the pair\'s');
   // a hairpin's chevrons stay hot red in every pair (the one warning colour)
   assert.match(view, /cell\(CW, CH, '#0b0a14', '#ff3355', '#2a2238'\);/);
   // ZERO GARBAGE: the stage's paint makes no object (colours copied + mixed in place)
