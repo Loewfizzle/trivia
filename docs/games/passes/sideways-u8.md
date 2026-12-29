@@ -52,3 +52,9 @@ The living sky costs the graphics chip about 1 ms a frame on the build PC; no dr
 - e2e-sideways-daily looked after a fixed 2.5 s; the very first warm-up takes 2 s on a free PC. It waits for `ready`, then gives it the 2.5 s.
 - The lab's `load` counted four skies a look; by day there have been two since U7 (it follows the clock: seen by day only). It counts `SKY[look].length`.
 - sideways-cards read the jets' sprites the moment the GEAR UP's event was seen; they are born a frame behind it, so a quick poll read 0 (the live version does the same, frame for frame). It takes the most of the first 12 ticks now.
+
+## TESTS (on the final code)
+e2e-sideways 34 of 34 · the daily 32 of 32, by night · the match with rivals (three phones, a late joiner) 68 of 68 · smoke 48 of 48 · v13 132 · the weather's look, fairness and zone changes 144 · cards 264 + its BIG GEAR part 28 · the ears 12, 28 of 28 lines right · the lab: look + load + title 162, sky 61, neon 50 (every night pair over the line, the weakest 47 of 32), streak 81, traffic 27, chase 36, fx 63, sound 71, speed by zone 36, speed + alloc 28. The day old against new, six zones, the same tick: not one pixel different. The share picture by day and by night, the daily's pages by night: looked at.
+
+## NOT TESTED
+A real iPhone, WebKit, a phone's speaker, the full matrix and season runs (the last two by the order) · the EIGHT-phone match (this pass touches no match code).
