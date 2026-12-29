@@ -146,13 +146,14 @@ if (want('load')) {
   ok(bad.length === 0 && t.reqs.length > 10, `LOAD: ZERO SERVER CALLS — ${t.reqs.length} requests, all this site's files / the fonts / three.js (${bad.slice(0, 2).join(' | ') || 'none else'})`);
   ok(t.reqs.some(r => /three@0\.160\.0\/build\/three\.module\.js$/.test(r)) && !t.reqs.some(r => /three\.module\.min/.test(r)), 'LOAD: three.js 0.160, the READABLE build');
   ok(t.reqs.some(r => /assets\/sideways\/models\/car-e\.glb/.test(r)), 'LOAD: the car is U2\'s car-e.glb');
-  // BEHIND THE OPENING: the look's four sky stages + the clouds + the ripple map were asked for, uploaded, and a frame of every pass drawn
+  // BEHIND THE OPENING: the look's own sky stages + the clouds + the ripple map were asked for, uploaded, and a frame of every pass drawn
   // (THE LOOK HERE IS THE SUN's — no ?look=: day or night by the hour the test runs at. The check follows whichever it is: never time-bound)
   const w = await t.p.evaluate(() => ({ warmed: window.__sw.warmed, i: window.__sw.view.info() }));
   const mine = w.i.look, its = mine === 'night' ? 'day' : 'night';
-  const pics = t.reqs.filter(r => new RegExp(`assets/sideways/sky/${mine}-[1-4]\\.webp`).test(r)).length, other = t.reqs.filter(r => new RegExp(`assets/sideways/sky/${its}-`).test(r)).length;
-  ok(pics === 4 && other === 0 && t.reqs.some(r => /sky\/clouds\.webp/.test(r)) && t.reqs.some(r => /freefall\/fx\/water-normal\.webp/.test(r)), `LOAD: the ${mine.toUpperCase()}'s four sky stages + the clouds + the ripple map are asked for before the first drive (${pics} stages; the ${its}'s: ${other} — a look loads its own)`);
-  ok(w.warmed === true && w.i.sky === 4 && w.i.cloudsIn && w.i.ripplesIn && w.i.programs >= 10, `LOAD: all of it on the GPU + ${w.i.programs} programs compiled BEFORE "TAP TO DRIVE"`);
+  const { SKY } = await import('../../js/games/sideways/sky-data.js'), OF = SKY[mine].length;   // (U7 · U8: two a look)
+  const pics = t.reqs.filter(r => new RegExp(`assets/sideways/sky/${mine}-[1-9]\\.webp`).test(r)).length, other = t.reqs.filter(r => new RegExp(`assets/sideways/sky/${its}-`).test(r)).length;
+  ok(OF >= 2 && pics === OF && other === 0 && t.reqs.some(r => /sky\/clouds\.webp/.test(r)) && t.reqs.some(r => /freefall\/fx\/water-normal\.webp/.test(r)), `LOAD: the ${mine.toUpperCase()}'s ${OF} sky stages + the clouds + the ripple map are asked for before the first drive (${pics} stages; the ${its}'s: ${other} — a look loads its own)`);
+  ok(w.warmed === true && w.i.sky === OF && w.i.cloudsIn && w.i.ripplesIn && w.i.programs >= 10, `LOAD: all of it on the GPU + ${w.i.programs} programs compiled BEFORE "TAP TO DRIVE"`);
   ok(w.i.dpr === 2 && w.i.softW === Math.round(390 * 2 / 2) && w.i.band > 0.15 && w.i.band < 0.26, `LOAD: the canvas at the screen's own ratio (@${w.i.dpr}), the soft pass at half (${w.i.softW} × ${w.i.softH}); the sky band = ${(w.i.band * 100).toFixed(0)} % of the screen`);
   await snap(t, 'ready-390-night');
   // the LAB tab opens the panel (its own press + lift: the stage never hears it — no run starts)
