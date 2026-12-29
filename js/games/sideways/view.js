@@ -1528,7 +1528,7 @@ void main() {
   function layCity(k0, ox, oz) {
     const S = CITY.cell; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, n = 0;
     for (let i = -3; i <= 10; i++) { sample(k0 + BACK + i * 10); if (SM[0] < x0) x0 = SM[0]; if (SM[0] > x1) x1 = SM[0]; if (SM[1] < z0) z0 = SM[1]; if (SM[1] > z1) z1 = SM[1]; }
-    x0 -= LEAD_MAX + 7; x1 += LEAD_MAX + 7; z0 -= camDist * 0.14; z1 -= camDist * 0.14;
+    x0 -= LEAD_MAX + 7; x1 += LEAD_MAX + 7; z0 -= camDist * 0.14; z1 += 44 - camDist * 0.14;   // (… and the rows a crash shows: the camera falls back as far as 53 m)
     const g0 = Math.floor((z0 - 1.66 * camDist) / S), g1 = Math.floor((z1 + 0.62 * camDist) / S); SK[2] = 0; SK[3] = g0; SK[4] = Math.min(32, g1 - g0 + 1);
     // (the piers first: they stand where the road crosses the middle of a street between two rows — never on a roof)
     let was = 1 << 30;

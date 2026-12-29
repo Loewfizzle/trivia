@@ -306,6 +306,10 @@ if (want('tunnel')) {
     for (let i = 0; i < 7; i++) { got.push((L(await pixels(u, 0, 240, 70, 300)) + L(await pixels(u, 320, 240, 70, 300))) / 2); await sleep(400); }
     sides[look] = got.reduce((x, y) => x + y, 0) / got.length;
     await snap(u, `city-inside-${look}-390`); noErrors(u, `CITY ${look} (from inside)`); await u.close();
+    // A CRASH IN THE CITY: the camera falls back + aside — no hole in the city behind the OUT card
+    const w = await open(`seed=${look === 'day' ? 9 : 4}&look=${look}&bot=first&district=tunnel`);
+    ok(await waitFor(w.p, "window.__sw && window.__sw.state && window.__sw.state() === 'out'", 60000), `CITY ${look}: a crash inside`); let holes = 0; for (let i = 0; i < 8; i++) { holes = Math.max(holes, (await info(w.p)).d.city.missing); await sleep(250); }
+    ok(holes === 0, `CITY ${look}: … and no tower is missing behind the OUT card (${holes})`); await snap(w, `city-out-${look}-390`); noErrors(w, `CITY ${look} (the crash)`); await w.close();
   }
   { const n = Math.min(pairs.night.length, pairs.day.length); ok(n >= 2 && pairs.night.slice(0, n).every((x, i) => x.join() === pairs.day[i].join()), `CITY: THE SAME CITY by night and by day — the same pairs, stage by stage (${pairs.day.map(x => x[1]).join(' · ')})`); }
   ok(Math.abs(sides.night - sides.day) < 12 && sides.day > 4, `CITY: … and the same light beside the road: ${sides.night.toFixed(0)} by night, ${sides.day.toFixed(0)} by day (levels of 255)`);
