@@ -2475,14 +2475,14 @@ if (want('speed')) {
     await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await t.cdp.send('HeapProfiler.enable'); await t.cdp.send('HeapProfiler.collectGarbage');
     const r = await t.p.evaluate(secs => new Promise(res => {
-      const s = window.__sw, gaps = [], t0 = performance.now(), m0 = performance.memory ? performance.memory.usedJSHeapSize : 0;
+      const s = window.__sw, gaps = [], when = [], t0 = performance.now(), m0 = performance.memory ? performance.memory.usedJSHeapSize : 0;
       let last = 0, calls = 0, tris = 0, skip = 30, restarts = 0;
       const f = now => {
         if (s.state() === 'out') { s.start(); restarts++; last = 0; skip = 10; }
-        if (skip > 0) skip--; else if (last) gaps.push(now - last);
+        if (skip > 0) skip--; else if (last) { gaps.push(now - last); if (now - last > 20) when.push(`t${s.R.car.t} ${new Date().toTimeString().slice(0, 8)} ${Math.round(now - last)} ms`); }
         last = now; calls = Math.max(calls, s.view.meter.calls); tris = Math.max(tris, s.view.meter.tris);
         if (now - t0 < secs * 1000) requestAnimationFrame(f);
-        else { gaps.sort((a, b) => a - b); const sum = gaps.reduce((a, b) => a + b, 0); res({ frames: gaps.length, fps: 1000 * gaps.length / sum, p95: gaps[Math.floor(gaps.length * 0.95)], p99: gaps[Math.floor(gaps.length * 0.99)], late: gaps.filter(g => g > 20).length, calls, tris, restarts, grew: performance.memory ? (performance.memory.usedJSHeapSize - m0) / 1048576 : -1, m0 }); }
+        else { gaps.sort((a, b) => a - b); const sum = gaps.reduce((a, b) => a + b, 0); res({ frames: gaps.length, fps: 1000 * gaps.length / sum, p95: gaps[Math.floor(gaps.length * 0.95)], p99: gaps[Math.floor(gaps.length * 0.99)], late: gaps.filter(g => g > 20).length, calls, tris, restarts, when, grew: performance.memory ? (performance.memory.usedJSHeapSize - m0) / 1048576 : -1, m0 }); }
       };
       requestAnimationFrame(f);
     }), SECS);
@@ -2490,6 +2490,8 @@ if (want('speed')) {
     await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     rows.push({ l, car, ...r });
     console.log(`     ${l.padEnd(5)}${car ? ' box ' : ' real'}: ${r.fps.toFixed(1)} fps · frame p95 ${r.p95.toFixed(1)} · p99 ${r.p99.toFixed(1)} ms · over 20 ms ${r.late} / ${r.frames} · ${r.calls} draw calls · ${(r.tris / 1000).toFixed(1)}k triangles · heap +${r.grew.toFixed(2)} MB in ${SECS} s (${r.restarts} restarts)`);
+    // (WHERE the late frames fall: the same ticks in every run = the game; one bunch at one minute of the day = something else on the PC — read the Windows event log there)
+    if (r.when.length) console.log(`     late frames (the car's tick, the clock, how long): ${r.when.slice(0, 20).join(' · ')}`);
     ok(r.fps >= 58 && r.late <= Math.max(3, r.frames * 0.01), `SPEED (${l}${car ? ' · box' : ''} · 4× CPU): a steady 60 — ${r.fps.toFixed(1)} fps, ${r.late} of ${r.frames} frames over 20 ms`);
     ok(r.calls <= (l === 'night' ? 52 : 45), `SPEED (${l}${car ? ' · box' : ''}): ${r.calls} draw calls in the busiest frame, THE FIRE + TRAFFIC in them (the line: ${l === 'night' ? 52 : 45} — 7B: + THE LANE CALL's arrows (+ their glow twin by night) · P2C's 40 / 34 + the effects + P4C's traffic: a call a kind in view + the lamps by night)`);
     // NO LEAK IN PLAY (the owner, Dec 28): what 20 s of driving KEEP — garbage is collected before BOTH heap readings, the line 1 MB. Before U2 the second reading came
