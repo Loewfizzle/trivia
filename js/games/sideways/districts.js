@@ -5,15 +5,15 @@
 //   THE FAIRNESS RULE: the road, the cars, the barrier + the lane markings keep their colours + readability in EVERY zone — and FOG +
 //   SNOW NEVER HIDE TRAFFIC.
 
-/** THE ZONES (U1, Dec 27 — SOONER), as the player counts stages: CLEAR 1–2 (DOWNTOWN as ever) · NEON FOG 3–4 · SNOW 5–7 · THE STORM 8–15 ·
- *  THE TUNNEL CITY 16+ (THE FINAL ZONE: no loop back). ONE table: every other file reads it (never a stage number of its own). `id` = the switch's word · `name` = THE MOMENT's (big, on the bridge) · `short` = the bragging
+/** THE ZONES (U1, Dec 27 — SOONER), as the player counts stages: CLEAR 1–2 (DOWNTOWN as ever) · NEON FOG 3–4 · SNOW 5–7 · THE STORM 8–12 ·
+ *  THE TUNNEL CITY 13+ (U10, Dec 29: corner 120) (THE FINAL ZONE: no loop back). ONE table: every other file reads it (never a stage number of its own). `id` = the switch's word · `name` = THE MOMENT's (big, on the bridge) · `short` = the bragging
  *  line's words ("REACHED THE SNOW") · `from` = its first stage, counted from 0 */
 export const DISTRICTS = Object.freeze([
   Object.freeze({ id: 'clear', name: 'DOWNTOWN', short: 'DOWNTOWN', from: 0 }),
   Object.freeze({ id: 'fog', name: 'NEON FOG', short: 'THE NEON FOG', from: 2 }),
   Object.freeze({ id: 'snow', name: 'SNOW', short: 'THE SNOW', from: 4 }),
   Object.freeze({ id: 'storm', name: 'THE STORM', short: 'THE STORM', from: 7 }),
-  Object.freeze({ id: 'tunnel', name: 'THE TUNNEL CITY', short: 'THE TUNNEL CITY', from: 15 }),
+  Object.freeze({ id: 'tunnel', name: 'THE TUNNEL CITY', short: 'THE TUNNEL CITY', from: 12 }),
 ]);
 export const CLEAR = 0, FOG = 1, SNOW = 2, STORM = 3, TUNNEL = 4, TUNNEL_FROM = DISTRICTS[4].from;
 /** THE DISTRICTS' words (Dec 16) still open their bands: every link the owner was given keeps working */
@@ -34,7 +34,7 @@ export const statLine = (stat, stage, isNew = false) => [stat, reachedShort(stag
 
 // ---- THE ROAD CORNER a zone begins at (look only): the rules lay a fixed number of corners a
 // stage (tuning.js#STAGES — the unit test sums them), so a run that finished every ROAD corner before a zone has reached it (a score = road corners + gems: never the measure of a zone).
-export const ZONE_CORNERS = Object.freeze([0, 16, 34, 64, 153]);
+export const ZONE_CORNERS = Object.freeze([0, 16, 34, 64, 119]);
 /** the zone a run of `road` ROAD corners reached → 0 … 4 */
 export const zoneOfCorners = road => { const n = whole(road); let z = 0; while (z < TUNNEL && n >= ZONE_CORNERS[z + 1]) z++; return z; };
 
@@ -54,8 +54,8 @@ export const tunnelLight = stage => TUNNEL_LIGHTS[(whole(stage) - DISTRICTS[TUNN
 
 /** THE STATE the view keeps a frame (district-view.js writes it; the stage + the sounds read it — ONE Float64Array): the zone now · the
  *  rain 0 … 1 (it STOPS DEAD at the portal: 0 the moment the car is under it) · thunders so far · the last one's strength · its place across
- *  (−1 … 1) · inside the tunnel 0 … 1 · the lightning's light now · the fog's level · the snow's */
-export const DST = Object.freeze({ d: 0, rain: 1, thunders: 2, thK: 3, thPan: 4, inside: 5, flash: 6, fog: 7, snow: 8, n: 9 });
+ *  (−1 … 1) · inside the tunnel 0 … 1 · the lightning's light now · the fog's level · the snow's · THE MOUTH (U10): how often the car has crossed it this run (0 → 1 at the very tick: the voice's cue) */
+export const DST = Object.freeze({ d: 0, rain: 1, thunders: 2, thK: 3, thPan: 4, inside: 5, flash: 6, fog: 7, snow: 8, mouth: 9, n: 10 });
 /** a beat of the game's own driving songs, seconds (measured off the files: night-drive 100 BPM · day-drive 81.7 BPM) — the tunnel's strips breathe on it */
 export const BEATS = Object.freeze({ night: 0.6, day: 0.7346 });
 
