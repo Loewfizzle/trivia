@@ -26,11 +26,11 @@ const SPRAY = numsOf('SPRAY'), FOG_LAMP = numsOf('FOG_LAMP'), LAMP = numsOf('LAM
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const SW = 'js/games/sideways/';
 
-test('THE ZONES (U1 — sooner): CLEAR 1–2 (DOWNTOWN as ever) · NEON FOG 3–4 · SNOW 5–7 · THE STORM 8–15 · THE TUNNEL CITY 16 + — THE FINAL ZONE, no loop back', () => {
-  assert.deepEqual(DISTRICTS.map(d => [d.id, d.name, d.short, d.from]), [['clear', 'DOWNTOWN', 'DOWNTOWN', 0], ['fog', 'NEON FOG', 'THE NEON FOG', 2], ['snow', 'SNOW', 'THE SNOW', 4], ['storm', 'THE STORM', 'THE STORM', 7], ['tunnel', 'THE TUNNEL CITY', 'THE TUNNEL CITY', 15]]);
+test('THE ZONES (U1 — sooner): CLEAR 1–2 (DOWNTOWN as ever) · NEON FOG 3–4 · SNOW 5–7 · THE STORM 8–12 · THE TUNNEL CITY 13 + (U10; it was 16 +) — THE FINAL ZONE, no loop back', () => {
+  assert.deepEqual(DISTRICTS.map(d => [d.id, d.name, d.short, d.from]), [['clear', 'DOWNTOWN', 'DOWNTOWN', 0], ['fog', 'NEON FOG', 'THE NEON FOG', 2], ['snow', 'SNOW', 'THE SNOW', 4], ['storm', 'THE STORM', 'THE STORM', 7], ['tunnel', 'THE TUNNEL CITY', 'THE TUNNEL CITY', 12]]);
   assert.deepEqual([CLEAR, FOG, SNOW, STORM, TUNNEL], [0, 1, 2, 3, 4]);
   assert.equal(TUNNEL_FROM, DISTRICTS[TUNNEL].from);
-  const want = s => (s < 2 ? 0 : s < 4 ? 1 : s < 7 ? 2 : s < 15 ? 3 : 4);
+  const want = s => (s < 2 ? 0 : s < 4 ? 1 : s < 7 ? 2 : s < 12 ? 3 : 4);
   for (let s = 0; s < 400; s++) assert.equal(districtOf(s), want(s), `stage ${s + 1}`);
   // (a run past the tunnel stays inside: stage 26 — the traffic's floor — 100, 1,000)
   for (const s of [25, 26, 99, 999, 1e6]) assert.equal(districtOf(s), TUNNEL);
@@ -45,12 +45,12 @@ test('THE ZONES (U1 — sooner): CLEAR 1–2 (DOWNTOWN as ever) · NEON FOG 3–
   assert.ok(STAGES.length >= 26, 'v12\'s table reaches the tunnel');
 });
 
-test('THE MOMENT: a zone is announced on the ONE GEAR UP that enters it (stages 3 · 5 · 8 · 16) — CLEAR never, a stage inside one never; the switch\'s words + the old ones', () => {
+test('THE MOMENT: a zone is announced on the ONE GEAR UP that enters it (stages 3 · 5 · 8 · 13) — CLEAR never, a stage inside one never; the switch\'s words + the old ones', () => {
   const at = []; for (let s = 0; s < 60; s++) if (enters(s)) at.push([s, enters(s)]);
-  assert.deepEqual(at, [[2, 1], [4, 2], [7, 3], [15, 4]]);
+  assert.deepEqual(at, [[2, 1], [4, 2], [7, 3], [12, 4]]);
   assert.equal(enters(0), 0); assert.equal(enters(-3), 0); assert.equal(enters(NaN), 0);
   // the switch: ?district=clear|fog|snow|storm|tunnel → the stage a run starts in — and THE DISTRICTS' words (Dec 16) still open their bands
-  assert.deepEqual(['clear', 'fog', 'snow', 'storm', 'tunnel'].map(districtFrom), [0, 2, 4, 7, 15]);
+  assert.deepEqual(['clear', 'fog', 'snow', 'storm', 'tunnel'].map(districtFrom), [0, 2, 4, 7, 12]);
   assert.deepEqual(['downtown', 'docks', 'desert'].map(districtFrom), [0, 2, 4], 'every link the owner was given keeps working');
   assert.deepEqual(ALIASES, { downtown: 'clear', docks: 'fog', desert: 'snow' });
   for (const w of ['', 'FOG', 'DOCKS', 'moon', '__proto__', 'constructor', 'toString', 'hasOwnProperty', undefined, null, 7]) assert.equal(districtFrom(w), -1, String(w));
@@ -63,8 +63,8 @@ test('THE MOMENT: a zone is announced on the ONE GEAR UP that enters it (stages 
 
 test('BRAGGING: the end card\'s ONE line "REACHED THE SNOW" (the judge\'s own stage, the zone\'s own name) — nothing in CLEAR; the share folds it into ITS ONE STAT LINE', () => {
   assert.equal(reachedLine(0), ''); assert.equal(reachedLine(1), '');
-  assert.equal(reachedLine(2), 'REACHED THE NEON FOG'); assert.equal(reachedLine(6), 'REACHED THE SNOW'); assert.equal(reachedLine(14), 'REACHED THE STORM');
-  assert.equal(reachedLine(15), 'REACHED THE TUNNEL CITY'); assert.equal(reachedLine(31), 'REACHED THE TUNNEL CITY');
+  assert.equal(reachedLine(2), 'REACHED THE NEON FOG'); assert.equal(reachedLine(6), 'REACHED THE SNOW'); assert.equal(reachedLine(11), 'REACHED THE STORM');
+  assert.equal(reachedLine(12), 'REACHED THE TUNNEL CITY'); assert.equal(reachedLine(31), 'REACHED THE TUNNEL CITY');
   for (const bad of [undefined, null, NaN, -1, 'x']) assert.equal(reachedLine(bad), '');
   assert.equal(reachedShort(5), 'THE SNOW'); assert.equal(reachedShort(3), 'THE NEON FOG');
   for (const d of DISTRICTS.slice(1)) assert.ok(reachedLine(d.from).length <= 24 && /^REACHED THE /.test(reachedLine(d.from)), reachedLine(d.from));
@@ -140,7 +140,7 @@ test('LOOK ONLY: the rules never read a zone — the engine, the course, the tra
   const d = read(`${SW}districts.js`);
   assert.ok(!/from 'three'|document\.|window\.|Date\.now|performance\.now|Math\.random/.test(d));
   assert.match(d, /^\/\/ SIDEWAYS — THE WEATHER ZONES/);
-  assert.deepEqual(Object.keys(DST), ['d', 'rain', 'thunders', 'thK', 'thPan', 'inside', 'flash', 'fog', 'snow', 'n']); assert.equal(DST.n, 9);
+  assert.deepEqual(Object.keys(DST), ['d', 'rain', 'thunders', 'thK', 'thPan', 'inside', 'flash', 'fog', 'snow', 'mouth', 'n']); assert.equal(DST.n, 10);
   // NOTHING IS LOADED IN A RUN: the look's three district skies are warmed with its own four (the view's warm awaits them)
   assert.match(read(`${SW}view.js`), /for \(const j of DV\.warm\(l\)\) jobs\.push\(j\);\s*await Promise\.all\(jobs\);/);
   assert.match(read(`${SW}district-view.js`), /warm\(look\) \{ return \[1, 2, 3\]\.map\(d => ask\(look, d\)\); \}/);
@@ -249,8 +249,8 @@ test('THE ROAD CORNER A ZONE BEGINS AT = the stage table summed; THE DAILY\'s RE
   const { ZONE_CORNERS, zoneOfCorners } = await import('../js/games/sideways/districts.js');
   // the table = the sum of v12's corners a stage up to each zone's first stage (a new rule set with other rows fails here — and gets its own table)
   const sums = DISTRICTS.map(d => { let n = 0; for (let i = 0; i < d.from; i++) n += STAGES[i][COL.n]; return n; });
-  assert.deepEqual(Array.from(ZONE_CORNERS), sums); assert.deepEqual(sums, [0, 16, 34, 64, 153]);
-  assert.deepEqual([0, 15, 16, 33, 34, 63, 64, 152, 153, 999].map(zoneOfCorners), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+  assert.deepEqual(Array.from(ZONE_CORNERS), sums); assert.deepEqual(sums, [0, 16, 34, 64, 119]);
+  assert.deepEqual([0, 15, 16, 33, 34, 63, 64, 118, 119, 999].map(zoneOfCorners), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
   for (const bad of [undefined, null, NaN, -4, 'x']) assert.equal(zoneOfCorners(bad), 0);
   const SWS = await import('../js/games/sideways/daily-share.js');
   assert.equal(SWS.statLine({ p: 14, e: 2, w: 'car', c: 48, g: 5 }), '14 PERFECT · THE SNOW · 2 COPS ESCAPED');

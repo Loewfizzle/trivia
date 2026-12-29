@@ -94,7 +94,7 @@ export const ITEM_ROWS = [
   // LIVE from the pass (the owner approved the art Dec 18); nothing retroactive
   C('card-goldrush', 'GOLD RUSH', 'rare', '#010114', '#ffe9b0', '#ffc83a', 'Eight gems in one run. The road paid out.'),
   C('card-shakedown', 'SHAKEDOWN', 'epic', '#04050f', '#ffe2c2', '#ff6a2a', 'Two cops in the wreckage. You never looked back.'),
-  C('card-endofline', 'END OF THE LINE', 'legendary', '#02020b', '#e8f4ff', '#ff4fd8', 'Fifteen stages of road. The tunnel was waiting.'),
+  C('card-endofline', 'END OF THE LINE', 'legendary', '#02020b', '#e8f4ff', '#ff4fd8', 'Twelve stages of road. The tunnel was waiting.'),
   // BREACH P4a — THE CARD "IT SEES YOU" (the owner, Dec 19 — the rarest card on the site): its art (Downloads\grok\breach\cards\card-artifact.png) + its listing are P4b's
   C('card-itseesyou', 'IT SEES YOU', 'legendary', '#050605', '#ffb347', '#45ff9a', 'Fifteen layers deep. It looked back.'),
   // PW2 — THE PASSWORD's card (Grok's vault door — the art assets/vault/pw/, the motion js/fx/pw-cards.js): both doors in six guesses or fewer
@@ -312,11 +312,11 @@ export const ACH_ROWS = [
   A('rock-bottom', 'ROCK BOTTOM', 'freefall', 'card-rockbottom', 'Reach floor 200 in one FREEFALL run.', (s, p) => !!(p.gf && p.gf['freefall-bottom']), { game: 'freefall' }),
   // SIDEWAYS — THE THREE CARDS (THE CARDS PASS, Dec 18): the feat flags come from the SERVER's own replay (api/_lib/sideways.js · the daily's
   // judgeTry → the row's `ft` → core/match-report.js#sidewaysExtra / #dailyRun — never a number a phone sends; v13 runs only): `goldrush` = 8+
-  // GOLD GEMS in one run · `shakedown` = 2+ cops WRECKED in one run (THE SHAKE) · `endofline` = reached THE TUNNEL CITY (stage 16) — solo, a
+  // GOLD GEMS in one run · `shakedown` = 2+ cops WRECKED in one run (THE SHAKE) · `endofline` = reached THE TUNNEL CITY (stage 13, the 120th corner) — solo, a
   // daily try or a match
   A('gold-rush', 'GOLD RUSH', 'sideways', 'card-goldrush', 'Grab 8 gold gems in one SIDEWAYS run.', (s, p) => !!(p.gf && p.gf['sideways-goldrush']), { game: 'sideways' }),
   A('shakedown', 'SHAKEDOWN', 'sideways', 'card-shakedown', 'Wreck 2 cops in one SIDEWAYS run.', (s, p) => !!(p.gf && p.gf['sideways-shakedown']), { game: 'sideways' }),
-  A('end-of-the-line', 'END OF THE LINE', 'sideways', 'card-endofline', 'Reach the Tunnel City (stage 16) in one SIDEWAYS run.', (s, p) => !!(p.gf && p.gf['sideways-endofline']), { game: 'sideways' }),
+  A('end-of-the-line', 'END OF THE LINE', 'sideways', 'card-endofline', 'Reach the Tunnel City (stage 13) in one SIDEWAYS run.', (s, p) => !!(p.gf && p.gf['sideways-endofline']), { game: 'sideways' }),
   // BREACH P4a — `crack` = the WHOLE code (15 layers) of a REAL BREACH daily run, judged by the SERVER's own replay (api/_lib/breach-daily.js#flags →
   // core/progress.js#dailyStep's pa.gf['breach-crack'] — never a phone's claim, never the lab or /breach-test: they make no server call); a HELD run waits for the RELEASE
   A('it-sees-you', 'IT SEES YOU', 'breach', 'card-itseesyou', 'Crack the whole BREACH code.', (s, p) => !!(p.gf && p.gf['breach-crack']), { game: 'breach', dormant: 'dailies' }),

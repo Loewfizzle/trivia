@@ -6,7 +6,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PAGE_KEYS, PAGE_OWN, LAB_ONLY } from '../js/games/sideways/play-keys.js';
+import { PAGE_KEYS, PAGE_OWN, LAB_ONLY, MOUTH_CORNERS, mouthTune } from '../js/games/sideways/play-keys.js';
+import { createRun, resetRun, tick, tuneOf } from '../js/games/sideways/engine.js';
+import { TUNE, STAGES, COL, RULE_SETS } from '../js/games/sideways/tuning.js';
+import { TUNNEL_FROM, districtFrom, districtOf, STORM } from '../js/games/sideways/districts.js';
+import { MASK } from '../js/games/sideways/course.js';
+import { createBot } from '../js/games/sideways/bot.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const SW = 'js/games/sideways/';
@@ -32,7 +37,7 @@ test('THE LIST: one of each, never a lab tuning switch, the zone + the two level
 
 test('THE PAGE copies exactly that list — its own copy is gone', () => {
   const play = read(`${SW}play.js`);
-  assert.match(play, /import \{ PAGE_KEYS \} from '\.\/play-keys\.js';/);
+  assert.match(play, /import \{ PAGE_KEYS, mouthTune \} from '\.\/play-keys\.js';/);
   assert.match(play, /for \(const k of PAGE_KEYS\) if \(Q\.has\(k\)\) q\.set\(k, Q\.get\(k\)\);/);
   assert.ok(!/const PAGE_KEYS = \[/.test(play), 'no second list in play.js');
   // (the stage gets `q` — never the page's own address)
@@ -80,4 +85,29 @@ test('THE DOCS: every documented test-page switch is on the list — the page\'s
     if (!/the lab \+ the test page/.test(line)) continue;
     for (const m of line.matchAll(/`\?([a-z]+)=/g)) assert.ok(all.has(m[1]) || LAB_ONLY.includes(m[1]), `"${line.slice(0, 80)}…": ?${m[1]}=`);
   }
+});
+
+test('U10 — ?district=mouth: TWO corners, no jump, then THE TUNNEL CITY\'s bridge; a COPY of the table, the test page\'s alone', () => {
+  const T0 = tuneOf({}), T = mouthTune(T0), row = TUNNEL_FROM - 1;
+  assert.equal(MOUTH_CORNERS, 2); assert.equal(T.from, row); assert.equal(districtOf(row), STORM); assert.equal(districtFrom('mouth'), -1, 'no zone of its own: the real switch does not know the word');
+  // the copy: that one number; the real table, its rows + every rule set stay (frozen)
+  assert.notEqual(T.stages, STAGES); assert.equal(T.stages.length, STAGES.length); assert.ok(Object.isFrozen(T) && Object.isFrozen(T.stages) && Object.isFrozen(T.stages[row]));
+  T.stages.forEach((r, i) => { if (i !== row) assert.equal(r, STAGES[i]); else assert.deepEqual([...r], STAGES[i].map((v, k) => (k === COL.n ? 2 : v)), 'the bridge, the speed, the deck: as they are'); });
+  assert.equal(STAGES[row][COL.n], 11); assert.equal(TUNE.stages, STAGES); assert.equal(TUNE.from, 0); assert.equal(RULE_SETS.v15, TUNE);
+  for (const k of Object.keys(TUNE)) if (k !== 'from' && k !== 'stages') assert.equal(T[k], T0[k], k);
+  // driven: the GEAR UP into the city comes right after the second corner, on every road; no jump before it
+  let far = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const R = createRun(), bot = createBot('great', seed, { lite: true }); resetRun(R, seed, T); const C = R.course;
+    assert.ok(![0, 1, 2, 3].some(s => C.jK[s] === 0), `seed ${seed}: no jump in the row before the city`);
+    let k = R.car.idx; while (k < C.n && C.pb[k & MASK] !== 1) k++;
+    assert.ok(k < C.n && k / 2 < 420, `seed ${seed}: the bridge ${k / 2} m up the road`);
+    while (R.car.st === 0 && R.car.stage === 0 && R.car.t < 3600) tick(R, bot.held(R));
+    if (R.car.stage === 1) { far++; assert.ok(R.car.rk === 2 && R.car.t < 1200, `seed ${seed}: ${R.car.rk} corners, ${(R.car.t / 60).toFixed(1)} s`); }
+  }
+  assert.ok(far >= 36, `${far} of 40 drives get there`);
+  // who may reach it: play.js alone, on its own stage; the stage takes a table off a clocked run + off the lab only; the game, a match, the daily + the judge never load the file
+  assert.match(read(`${SW}play.js`), /tune: q\.get\('district'\) === 'mouth' \? mouthTune : null,/);
+  assert.match(read(`${SW}stage.js`), /const T = o\.tune && !CLOCKED && !LAB \? o\.tune\(tuneOf\(over\)\) : tuneOf\(over\);/);
+  for (const f of ['stage.js', 'screen.js', 'lab.js', 'botmatch.js', 'index.js', 'daily-run.js', 'daily.js', 'proof.js', 'logic.js', 'match.js']) assert.doesNotMatch(read(`${SW}${f}`), /play-keys\.js';|mouthTune\(|\btune:/, f);
 });

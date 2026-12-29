@@ -3094,6 +3094,8 @@ SOLO stage — the cartridge asks (`screen.js`: `whatsNew: !isMatch`); a match, 
 icon (`css/sideways.css .sw-wn-*` — no pills): GOLD GEMS — grab them for +1 corner · CARS BLINK before they change lanes · SEMIS FLASH AMBER
 before they brake · 3 NEW CARDS to earn. One tap closes it (GOT IT · the scrim · a swipe · Esc). Night = the sheet's dark glass, day = a lighter
 slate. No hero, no animation. `/sideways-play?whatsnew=1` = a device that never saw it (`play-keys.js`).
+**U10 (now):** `city-dec29`, DEC 29, FIVE lines, everything new since U3: the car, the sun + a star, the flame, the megaphone, the tower (small SVGs in the
+sheet's own CSS). 17 px, whole at 375 × 667 without scrolling; `~` in a line = a space no line breaks at.
 
 ## THE OLD BOARD BACK + THE SCORE UP TOP (Dec 18 2026 — the owner's brief: `docs/games/plan.md` "SIDEWAYS — THE OLD BOARD BACK + THE SCORE OUT OF THE WAY (Dec 18)"; the pass log: `docs/games/passes/sideways-board-hud.md`)
 

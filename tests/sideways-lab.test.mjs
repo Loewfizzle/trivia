@@ -146,7 +146,7 @@ test('NO PILLS (P2A): the OUT card\'s button is the shell\'s end-screen BAR — 
 test('THE STEERING on the page (P3A — the owner\'s decision): TWO THUMBS, the only one — no setting, no ?steer=; the guide shows and goes', () => {
   const lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), css = read('css/sideways-lab.css');
   // the run's table is the switches' alone — no steering in it, none on the device, none in the link
-  assert.match(lab, /const T = tuneOf\(over\);/);
+  assert.match(lab, /const T = o\.tune && !CLOCKED && !LAB \? o\.tune\(tuneOf\(over\)\) : tuneOf\(over\);/);
   assert.doesNotMatch(lab, /STEERS|STEER_|steerName|setSteer|steerCtl|sw-steer|linkSteer|savedSteer|q\.get\('steer'\)/, 'the setting is gone from the page');
   assert.doesNotMatch(css, /sw-steer/, '… and from its sheet');
   // TWO THUMBS hears the HALF of the screen; its guide (the centre line + LEFT / RIGHT) goes after the first presses

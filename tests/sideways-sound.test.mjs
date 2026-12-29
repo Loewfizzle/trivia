@@ -9,6 +9,7 @@ import * as SN from '../js/games/sideways/sounds.js';
 import { SOUND_DATA } from '../js/games/sideways/sound-data.js';
 import { EVENTS, BACKFIRE, revNew, revReset, revStep } from '../js/games/sideways/fx.js';
 import { STAGES, COL } from '../js/games/sideways/tuning.js';
+import { DST } from '../js/games/sideways/districts.js';
 
 const { SOUNDS, LOOPS, VOICES, LEVEL, MIX, DUCK, ENGINE, SLIDE, SLIDE_IN, SLIDE_OUT, SAY, NUKES, SHIMMER, BLASTS, CORNER_STEPS, HEARD, LATE, gainOf, cornerRate, admit } = SN;
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -128,9 +129,10 @@ test('THE ANNOUNCER: never two at once, never in the first 2 s, THE ORDER (U9): 
   assert.deepEqual(said([[5, nuclear], [8, nuclear]]), [[5, nuclear], [8, nuclear]], 'NUCLEAR: every time');
   for (const k of [tunnel, record, busted]) assert.deepEqual(said([[5, k], [8, k]]), [[5, k]], `${SAY.ids[k]}: the first time only`);
   assert.deepEqual(said([[0.5, nuclear], [5, record], [5, nuclear]]).map(x => x[1]), [nuclear, nuclear, record], 'a second one too goes before NEW RECORD'); for (const k of [impossible, unstoppable]) assert.deepEqual(said([[5, k], [8, k]]), [[5, k], [8, k]], `${SAY.ids[k]}: every time`);
-  assert.deepEqual(said([[0.5, tunnel]]), [[2, tunnel]], 'a run that starts in the tunnel: at 2 s');
+  // U10 — TUNNEL CITY at THE MOUTH or not at all: while another line is being said it waits `mouth` s, never the others' 3
+  assert.equal(SAY.mouth, 0.8); assert.deepEqual(said([[5, record], [5.7, tunnel]]), [[5, record], [6.3, tunnel]], 'the other line ends in time'); assert.deepEqual(said([[5, record], [5.2, tunnel]]), [[5, record]], 'too late: not said'); assert.deepEqual(said([[5, nuclear], [5.2, tunnel], [5.2, unstoppable]]), [[5, nuclear], [6.3, unstoppable]], '… and the next one does not wait for it');
   assert.deepEqual(said([[5, record], [5, nuclear]]).map(x => x[1]), [nuclear, record], 'NUCLEAR first'); assert.deepEqual(said([[5, record], [5, tunnel], [5, nuclear]]).map(x => x[1]), [tunnel, nuclear, record]);
-  { const o = said([[5, nuclear], [5.2, tunnel], [5.3, record]]); for (let i = 1; i < o.length; i++) assert.ok(o[i][0] - o[i - 1][0] >= 1.2, 'one after the other'); }
+  { const o = said([[5, nuclear], [5.7, tunnel], [5.8, record]]); assert.equal(o.length, 3); for (let i = 1; i < o.length; i++) assert.ok(o[i][0] - o[i - 1][0] >= 1.2, 'one after the other'); }
   assert.deepEqual(said([[5, nuclear], [5, tunnel], [5, record]], 12, 2).map(x => x[1]), [tunnel, nuclear], 'NEW RECORD waited 3 s: it drops out');
   assert.deepEqual(said([[5, nuclear], [5.4, busted]]), [[5, nuclear], [5.4, busted]], 'BUSTED: at once');
   // U9 — UNSTOPPABLE: after TUNNEL CITY, before NUCLEAR; its slot is nobody else's
@@ -342,9 +344,11 @@ test('THE ANNOUNCER in a drive: TUNNEL CITY at the mouth, NEW RECORD over an old
   go(0.02); assert.deepEqual(calls.at(-1), [MIX.music, MIX.duckOut], 'up from the start line\'s 1'); go(1); assert.equal(calls.length, 1, 'asked once, not a frame');
   ev('best'); assert.ok(!go(5).includes('say-record'), 'an old best of 9: no announcer'); R.snd.end(); await sleep(130);
   const A = rig({ music, bestNow: () => 10 }); A.go(3); A.ev('best'); assert.ok(A.go(5).includes('say-record'));
-  A.X = new Float64Array(9); A.X[5] = 0.5; assert.deepEqual(A.go(0.1), ['say-tunnel']); assert.deepEqual(calls.at(-1), [DUCK.say, MIX.duckIn]); near(SFX.loopsNow().bus.gain.value, SN.DIP.shot, 1e-9, 'the engine dips');
+  // (U10: on THE MOUTH's own frame — districts.js#DST.mouth went up; inside alone, a run that began there, says nothing)
+  A.X = new Float64Array(DST.n); A.X[DST.inside] = 1; assert.deepEqual(A.go(0.1), []); A.X[DST.mouth] = 1; assert.deepEqual(A.go(0.1), ['say-tunnel']); assert.deepEqual(calls.at(-1), [DUCK.say, MIX.duckIn]); near(SFX.loopsNow().bus.gain.value, SN.DIP.shot, 1e-9, 'the engine dips');
   A.ev('gear', { big: false }); assert.equal(level, DUCK.say, 'GEAR UP\'s duck is no deeper'); A.ev('crash', { cop: true }); assert.equal(level, DUCK.crash[0], 'the crash\'s is');
   A.run = 2; assert.deepEqual(A.go(1), ['say-busted']); assert.equal(level, DUCK.crash[0]);
+  A.run = 0; A.X.fill(0); A.go(0.1); A.run = 1; A.go(3); A.X[DST.mouth] = 1; assert.deepEqual(A.go(2), ['say-tunnel'], 'the next run: again, once');
   A.snd.end(); await sleep(130);
   // THE BACKUP's hands (?music=0: the shared player) hold 1 at the most: asked for 1.33 it would be asked again every frame
   const n0 = calls.length; level = 0.5; const B = rig({ music: { duck(l, s) { calls.push([l, s]); level = Math.min(1, l); }, level: () => level, most: 1 } }); B.go(1, { skl: 3 }); assert.deepEqual(calls.slice(n0), [[1, MIX.duckOut]], 'once, not a frame'); B.snd.end();

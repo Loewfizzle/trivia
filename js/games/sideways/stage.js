@@ -58,7 +58,7 @@ const DIP_IN_MS = 130, DIP_OUT_MS = 220;
 const BEST_MIN = 90;
 
 /** WHAT'S NEW's memory on this device (the kit's key — storage that fails = SEEN: never a card at every visit) */
-const WN_KEY = 'ns:wn:sideways', WN_ID = 'fair-dec27';
+const WN_KEY = 'ns:wn:sideways', WN_ID = 'city-dec29';
 const wnStore = () => ({ seen: () => { try { return localStorage.getItem(WN_KEY) === WN_ID; } catch { return true; } }, mark: () => { try { localStorage.setItem(WN_KEY, WN_ID); } catch { /* fine */ } } });
 export function createStage(root, o = {}) {
   const q = o.q || new URLSearchParams(''), LAB = !!o.lab, CLOCKED = typeof o.go === 'function', HOLDS = CLOCKED ? Math.max(0, o.holds | 0) : 0;
@@ -70,7 +70,7 @@ export function createStage(root, o = {}) {
   if (!CLOCKED && q.get('traffic') === '0') over.traffic = 0;
   if (!CLOCKED && !LAB) { const f = int('from', -1); if (f >= 0 && f <= 40) over.from = f; }
   if (!CLOCKED) { const f = districtFrom(q.get('district') || ''); if (f > 0) over.from = f; }
-  const T = tuneOf(over);
+  const T = o.tune && !CLOCKED && !LAB ? o.tune(tuneOf(over)) : tuneOf(over);   // (U10 — THE TEST PAGE's `?district=mouth`: play-keys.js#mouthTune, a copy)
   const PLAY = LAB ? playOf(q, RULE_SETS) : null;
   const fixedSeed = !!PLAY || (!CLOCKED && q.get('seed') != null && /^\d{1,9}$/.test(q.get('seed')));
   let seed = PLAY ? PLAY.sd : fixedSeed ? Number(q.get('seed')) : 1 + Math.floor(Math.random() * 99999);   // (the page picks a road — never the engine; the cartridge's comes from its GO)

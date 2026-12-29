@@ -701,7 +701,7 @@ if (want('glow')) {
   }, name, !!OUT);
   const { writeFileSync } = await import('node:fs');
   const rows = [];
-  const scenes = [...[1, 2].map(st => ['day', `seed=7&look=day&stage=${st}&bot=ace&streak=hot`, `day-sky${st}`]), ['night', 'seed=187&from=11&look=night&bot=ace&streak=hot', 'night-road'], ['day', 'seed=187&from=11&look=day&bot=ace&streak=hot', 'day-road']];
+  const scenes = [...[1, 2].map(st => ['day', `seed=7&look=day&stage=${st}&bot=ace&streak=hot`, `day-sky${st}`]), ['night', 'seed=187&from=10&look=night&bot=ace&streak=hot', 'night-road'], ['day', 'seed=187&from=10&look=day&bot=ace&streak=hot', 'day-road']];   // (U10: from=10 — from 11 on TUNNEL CITY comes after some 25 s)
   for (const w of [390, 430]) for (const [l, q, tag] of scenes) {
     const t = await open(q, { w, h: w === 390 ? 844 : 932, dpr: 3 });
     await waitFor(t.p, READY);
@@ -1316,7 +1316,7 @@ if (want('neon')) {
   // (?neon= + ?from= pin both), a ghost mid-drift at 390: the finished picture WITHOUT the bloom is read — every pixel of a tube (its own
   // exact colour) against the pixels just OUTSIDE its barrier beside it (the sky, the clouds, the sea, a tower) → ΔE (CIE76, Lab). A
   // pair's contrast in a zone = the 10th percentile of its weaker tube. scenery.js#NEON_OK may only hold pairs that stay clear.
-  const S = await import('../../js/games/sideways/scenery.js'), W = await import('../../js/games/sideways/world.js');
+  const S = await import('../../js/games/sideways/scenery.js'), W = await import('../../js/games/sideways/world.js'), { TUNNEL_FROM } = await import('../../js/games/sideways/districts.js');
   const NAMES = W.NEONS.map(n => n.name), CLEAR = 32;          // (a reading moves by a few with the frame it is taken on)
   const measure = () => {
     const s = window.__sw, v = s.view, gl = v.renderer.getContext(), i = v.info(), Wd = i.pxW, H = i.pxH, dpr = i.dpr, D = s.D, keep = D[8];
@@ -1349,7 +1349,7 @@ if (want('neon')) {
   };
   const DRIFT = "(() => { const s = window.__sw, K = s.R.car; return s.state() === 'run' && K.corners >= 2 && Math.abs(K.h - K.v) > 2600 && K.held === 1; })()";
   // THE TABLE (U3): a row = a zone at the stage a run starts it in (`from`): every pair the table allows there, by night, in its own zone
-  const ZONES = [['clear, first gear', 0], ['clear, second gear', 1], ['fog', 2], ['snow', 4], ['storm', 7], ['tunnel', 15]];
+  const ZONES = [['clear, first gear', 0], ['clear, second gear', 1], ['fog', 2], ['snow', 4], ['storm', 7], ['tunnel', TUNNEL_FROM]];
   const slug = (z, k) => `${z.replace(/\W+/g, '-')}-${NAMES[k].toLowerCase().replace(/ /g, '-')}`;
   // (U8 — NEON_PART=night | wave | day runs one part alone, so that the three can run side by side; without it: all of them)
   const PART = process.env.NEON_PART || '', part = x => !PART || PART === x;
@@ -1853,12 +1853,12 @@ if (want('corner')) {
 
 if (want('cover')) {
   // THE SCORE OUT OF THE WAY (Dec 18 — docs/sideways.md "THE SCORE UP TOP"; the pass log docs/games/passes/sideways-board-hud.md): over a v14 run on
-  // the busy road (COVER_Q — the stage-12 traffic of the owner's review link), EVERY FRAME the score's box is tested — the NEW box (the page's
+  // the busy road (COVER_Q — the storm's last two stages; U10: from=10, the city begins after stage 12), EVERY FRAME the score's box is tested — the NEW box (the page's
   // block, the view's own COVER) and P6's OLD box (w − 106 · 58 · w − 13 · 150, measured before this pass) against the SAME frames: how often the
   // road (+ a car's height on it) is behind each, how often a traffic car's middle is — the before / after table. THE FADE: covered → the block's
   // alpha (the GL HUD record's `sa`) at FADE.lo within ~0.15 s; clear → whole. COVER_SHOTS=<tick,…> shoots those ticks (a worktree's OLD code via
   // E2E_BASE gives the before shots of the same frames); else the first right bend under the OLD box is shot (its tick printed)
-  const Q = process.env.COVER_Q || 'seed=187&from=11', SECS_C = Number(process.env.COVER_SECS || 30), TICKS = (process.env.COVER_SHOTS || '').split(',').filter(Boolean).map(Number);
+  const Q = process.env.COVER_Q || 'seed=187&from=10', SECS_C = Number(process.env.COVER_SECS || 30), TICKS = (process.env.COVER_SHOTS || '').split(',').filter(Boolean).map(Number);
   const rows = [];
   for (const [w, h, dpr] of [[390, 844, 3], [430, 932, 3], [1440, 900, 1]]) for (const l of ['night', 'day']) {
     const t = await open(`${Q}&bot=ace&look=${l}`, { w, h, dpr });

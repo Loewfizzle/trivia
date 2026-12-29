@@ -6,11 +6,11 @@
 //   look     every zone, day + night: its sky on the GPU before the first drive, its weights, ITS OWN weather and no other's, no page
 //            error; the asphalt beside the car reads alike in every zone
 //   fair     THE FAIRNESS RULE off the picture: the fog's mist over the road band never passes a third + is exactly 0 on every car;
-//            the snow over the lane ahead is thin (its flakes' share of the strip against the rest of the screen)
+//            the snow over the lane ahead is thin (its flakes' share of the strip against the rest of the screen); the city's blocks touch no lane + no car
 //   moment   a GEAR UP that enters a zone: the name shows, the whole atmosphere crossfades, no long frame
-//   tunnel   THE TUNNEL CITY: the portal — THE WEATHER STOPS DEAD at it —, the walls + rings (a ring twice as often by day), a window to
-//            the city, nothing strobes (the strips' breath is slow + smooth)
-//   sound    THE STORM's rain + thunder (the late sounds — never fetched in CLEAR), THE TUNNEL ECHO's send
+//   tunnel   TUNNEL CITY (U10): THE MOUTH (the weather stops dead, the sides black for half a second, the city switches on, the voice's cue), a minute
+//            through it: never a hole, no weather, no wall, a new pair every GEAR UP, the same city by night and by day, nothing compiled or loaded
+//   sound    THE STORM's rain + thunder (the late sounds — never fetched in CLEAR), THE TUNNEL ECHO's send, TUNNEL CITY said at the mouth
 //   lights   THE SOFT LIGHTS: every lamp quad fades to nothing at its edges (the picture's own pixels round a chasing cop + a traffic car)
 //   shots    every zone — its first frame, its bridge moment, mid-zone, a TIGHT TURN — night + day at 390 + 430 (LOOK at them)
 //   speed    (`--seed=` the road — v13: a seed whose smart traffic lands inside the measure) the fps matrix: every zone × both looks × every tier × 1× + 4× CPU, NUCLEAR + a chase pinned on
@@ -19,7 +19,11 @@ import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DISTRICTS as ZONE_TABLE } from '../../js/games/sideways/districts.js';
+import { DISTRICTS as ZONE_TABLE, DST } from '../../js/games/sideways/districts.js';
+import { ECHO } from '../../js/games/sideways/sounds.js';
+import { createRun, resetRun, tick } from '../../js/games/sideways/engine.js';
+import { TUNE } from '../../js/games/sideways/tuning.js';
+import { createBot } from '../../js/games/sideways/bot.js';
 
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
 const argv = process.argv.slice(2), OUT = argv.slice(1).find(a => !a.startsWith('--')) || null;
@@ -73,15 +77,16 @@ if (want('play')) {
   // GROUP 0 — THE TEST PAGE's SWITCHES (play-keys.js): /sideways-play hands `district` (+ `from`, `rain`, `thunder` …) on to the stage —
   // /sideways-play?district=tunnel STARTS IN THE TUNNEL CITY (until Dec 17 the page dropped the key: every such link was a plain run)
   const PREADY = "!!window.__swPlay && !!window.__swPlay.view && window.__swPlay.state() !== 'load' && window.__swPlay.view.meter.calls > 0";
-  const pinfo = p => p.evaluate(() => { const s = window.__swPlay, v = s.view; return { state: s.state(), stage: s.D[9], from: s.R.course.T.from, d: v.districtInfo() }; });
+  const pinfo = p => p.evaluate(() => { const s = window.__swPlay, v = s.view; return { state: s.state(), stage: s.D[9], from: s.R.course.T.from, n: s.R.course.T.stages[s.R.course.T.from][0], d: v.districtInfo() }; });
   for (const [q, from, zone, name] of [['district=tunnel&look=night&seed=7', FROM.tunnel, 4, 'THE TUNNEL CITY'], ['district=tunnel&look=day&seed=7', FROM.tunnel, 4, 'THE TUNNEL CITY (day)'], ['district=storm&seed=7&rain=b&thunder=b', FROM.storm, 3, 'THE STORM (the backup takes)'],
     ['district=fog&seed=7', FROM.fog, 1, 'NEON FOG'], ['district=snow&seed=7', FROM.snow, 2, 'SNOW'], ['district=docks&seed=7', FROM.fog, 1, 'the old word docks = NEON FOG'], ['district=desert&seed=7', FROM.snow, 2, 'the old word desert = SNOW'],
-    ['from=3&seed=7', 3, 1, 'from=3 (the jumps — in NEON FOG since U1)'], ['seed=7', 0, 0, 'a plain link']]) {
+    ['from=3&seed=7', 3, 1, 'from=3 (the jumps — in NEON FOG since U1)'], ['district=mouth&look=night&seed=7', FROM.tunnel - 1, 3, 'THE STORM, two corners before the city'], ['district=mouth&look=day&streak=nuclear&seed=7', FROM.tunnel - 1, 3, 'the same by day, NUCLEAR held'], ['seed=7', 0, 0, 'a plain link']]) {
     const t = await open(q, { page: 'sideways-play' });
     ok(await waitFor(t.p, PREADY), `PLAY ?${q}: the test page is up`);
     const s = await pinfo(t.p);
     ok(s.from === from && s.stage === from && s.d.district === zone, `PLAY ?${q}: the run starts in ${name} (from ${s.from}, stage ${s.stage + 1}, zone ${s.d.district})`);
-    if (zone === 4) ok(s.d.inside > 0.99 && s.d.walls, `PLAY ?${q}: inside the tunnel — its walls drawn (inside ${s.d.inside.toFixed(2)})`);
+    if (zone === 4) ok(s.d.inside > 0.99 && s.d.city.on === 1 && s.d.city.n > 0, `PLAY ?${q}: inside the city — ${s.d.city.n} blocks drawn (inside ${s.d.inside.toFixed(2)})`);
+    if (/mouth/.test(q)) ok(s.n === 2, `PLAY ?${q}: ${s.n} corners before the bridge (a copy of the table: play-keys.js#mouthTune)`);
     noErrors(t, `PLAY ?${q}`);
     await t.close();
   }
@@ -110,6 +115,7 @@ if (want('out')) {
 }
 
 if (want('look')) {
+  let nightRoad = 0;
   for (const look of ['night', 'day']) {
     const road = {};
     for (const dist of DISTRICTS) {
@@ -127,7 +133,7 @@ if (want('look')) {
       ok((dist === 'snow') === (s.d.snow > 0 && s.d.ground > 0.5), `LOOK ${dist} ${look}: the flakes + the snowfield only in SNOW (${s.d.snow} flakes, the ground ${s.d.ground.toFixed(2)})`);
       ok((dist === 'fog') === (s.d.fog > 0.5 && s.d.mist && s.d.bank), `LOOK ${dist} ${look}: the bank + the mist only in NEON FOG (fog ${s.d.fog.toFixed(2)}, mist ${s.d.mist}, bank ${s.d.bank})`);
       ok(dist === 'fog' ? s.d.mistRoad[1] <= 1 / 3 + 1e-6 : true, `LOOK ${dist} ${look}: the mist's ceiling over the road ${s.d.mistRoad.map(x => x.toFixed(2)).join(' … ')}`);
-      ok((dist === 'tunnel') === (s.d.inside > 0.99 && s.d.walls), `LOOK ${dist} ${look}: the tunnel's walls only in THE TUNNEL CITY (inside ${s.d.inside.toFixed(2)}, walls ${s.d.walls}, rings ${s.d.rings})`);
+      ok(dist === 'tunnel' ? s.d.inside > 0.99 && s.d.city.on === 1 && s.d.city.n > 0 && s.d.city.missing === 0 && s.d.city.night === 1 : s.d.inside === 0 && s.d.city.on === 0, `LOOK ${dist} ${look}: the city only in THE TUNNEL CITY, its own night by day too (inside ${s.d.inside.toFixed(2)}, on ${s.d.city.on}, ${s.d.city.n} blocks, night ${s.d.city.night})`);
       // THE FAIRNESS RULE off the picture: the asphalt just ahead of the car (the lane it drives in)
       // (the road's centre line 30 m up the road — clear of the lane dashes, the edges' gloss + the car's own lamps; the median of seven
       //  readings a moment apart: a ramp, a gap or a skid under one of them is left out)
@@ -148,8 +154,9 @@ if (want('look')) {
       await t.close();
     }
     // (the road's own colour beside the car: lit the same in every district — the day deck takes a tint of its sky, as DOWNTOWN's four always did)
-    const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], base = lum(road.clear);
-    const worst = Math.max(...DISTRICTS.map(k => Math.abs(lum(road[k]) - base)));
+    const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], base = lum(road.clear); if (look === 'night') nightRoad = base;
+    // (U10: the city's road is the NIGHT's in both looks: by day it is held to the night's clear road)
+    const worst = Math.max(...DISTRICTS.map(k => Math.abs(lum(road[k]) - (k === 'tunnel' ? nightRoad : base))));
     ok(worst < 20, `FAIRNESS ${look}: the road's own asphalt ahead of the car reads alike in every zone (the fog's mist over it: FAIR) — luminance ${DISTRICTS.map(k => `${k} ${lum(road[k]).toFixed(0)}`).join(' · ')} (the most it moves: ${worst.toFixed(0)} of 255)`);
   }
 }
@@ -160,16 +167,16 @@ if (want('fair')) {
   // the mist never changes a pixel by more than a third of the range, and on a CAR's own pixels by nothing at all. SNOW: the flakes'
   // share of the lane strip ahead of the car against their share of the rest of the screen (the strip keeps a third of them).
   const diffOf = (t, which, pts) => t.p.evaluate((which2, pts2) => {
-    const s = window.__sw, v = s.view, gl = v.renderer.getContext(), i = v.info(), W = i.pxW, H = i.pxH, D = s.D, keep = D[8], mesh = v.weather[which2];
+    const s = window.__sw, v = s.view, gl = v.renderer.getContext(), i = v.info(), W = i.pxW, H = i.pxH, D = s.D, keep = D[8], M = which2 === 'city' ? v.weather.cityMeshes : [v.weather[which2]];
     const A = new Uint8Array(W * H * 4), B = new Uint8Array(W * H * 4);
     D[8] = 0;
-    mesh.material.colorWrite = false; v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, B);
-    mesh.material.colorWrite = true; v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, A);
+    for (const m of M) m.material.colorWrite = false; v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, B);
+    for (const m of M) m.material.colorWrite = true; v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, A);
     D[8] = keep;
     const at = (x, y) => { const px = Math.round(x * i.dpr), py = H - 1 - Math.round(y * i.dpr); if (px < 2 || py < 2 || px >= W - 2 || py >= H - 2) return -1; const o = (py * W + px) * 4; return Math.abs(0.2126 * (A[o] - B[o]) + 0.7152 * (A[o + 1] - B[o + 1]) + 0.0722 * (A[o + 2] - B[o + 2])); };
     const C = s.R.course, k0 = s.R.car.idx, road = [], cars = [], odd = [];
     // the road band: the centre line + a lane either side, 10 … 60 m up the road (the course's samples are 0.5 m apart)
-    for (let m = 20; m <= 120; m += 4) for (const off of [-3.4, 0, 3.4]) { const k = (k0 + m) & 4095, k1 = (k0 + m + 2) & 4095, x = C.px[k] / 1024, y = C.py[k] / 1024, dx = C.px[k1] / 1024 - x, dy = C.py[k1] / 1024 - y, n = Math.hypot(dx, dy) || 1, q = v.project(x - dy / n * off, y + dx / n * off), dv = at(q.x, q.y); if (dv >= 0) road.push(dv); }
+    for (let m = 20; m <= 120; m += 4) for (const off of [-3.4, 0, 3.4]) { const k = (k0 + m) & 4095; if (which2 === 'city' && C.pj[k] === 2) continue; const k1 = (k0 + m + 2) & 4095, x = C.px[k] / 1024, y = C.py[k] / 1024, dx = C.px[k1] / 1024 - x, dy = C.py[k1] / 1024 - y, n = Math.hypot(dx, dy) || 1, q = v.project(x - dy / n * off, y + dx / n * off), dv = at(q.x, q.y); if (dv >= 0) road.push(dv); }
     // (a car's own pixels: the least the mist changes within 0.8 m of its middle — a semi's middle is its hitch, the road shows there)
     for (const c of v.trafficDrawn()) { if (c[3] < 0.99 || c[4] < 4 || c[4] > 60) continue; let best = 1e9, mid = -1; for (const [ox, oy] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8], [0.55, 0.55], [-0.55, 0.55], [0.55, -0.55], [-0.55, -0.55]]) { const q = v.project(c[1] + ox, c[2] + oy), dv = at(q.x, q.y); if (dv >= 0) { if (ox === 0 && oy === 0) mid = dv; if (dv < best) best = dv; } } if (best < 1e8) { cars.push(best); if (mid > 1) odd.push([c[0], Math.round(c[4]), Math.round(mid)]); } }
     // the flakes: every pixel the weather lit (a third of the range +), inside / outside the strip the caller names (CSS px: a → b, radius r)
@@ -212,6 +219,15 @@ if (want('fair')) {
     ok(outN > 400 && dout > 0.002, `FAIR snow ${look}: it SNOWS on the screen (${(100 * dout).toFixed(2)} % of the picture's pixels are a flake's, away from the lane)`);
     ok(din <= dout * 0.6, `FAIR snow ${look}: NEVER DENSE OVER THE LANE AHEAD — the flakes' share of the strip from the car up the road ${(100 * din).toFixed(2)} % against ${(100 * dout).toFixed(2)} % elsewhere (${(din / Math.max(1e-9, dout)).toFixed(2)} × — the rule keeps a third of them there)`);
     noErrors(t, `FAIR snow ${look}`); await t.close();
+    // ---- TUNNEL CITY (U10): its blocks stand BESIDE the road — they never cover a lane (10 … 60 m up the road, bends too; a jump's gap left out) nor a car
+    t = await open(`seed=7&look=${look}&bot=ace&from=${FROM.tunnel}`, { dpr: 2 });
+    ok(await waitFor(t.p, READY), `FAIR city ${look}: the lab is up`); await tap(t);
+    await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 240", 30000);
+    const lane = [], body = []; let hid = 0;
+    for (let n = 0; n < 40; n++) { const r = await diffOf(t, 'city'); lane.push(...r.road); body.push(...r.cars); hid += r.road.filter(x => x > 1).length; await sleep(300); if ((await t.p.evaluate("window.__sw.state()")) !== 'run') { await tap(t); await sleep(1500); } }
+    ok(lane.length >= 1000 && hid === 0, `FAIR city ${look}: THE ROAD FIRST — no block over a lane, bends too: ${hid} of ${lane.length} readings on the lanes changed by the city (the most ${Math.max(0, ...lane).toFixed(0)} of 255)`);
+    ok(body.length >= 4 && Math.max(0, ...body) <= 1, `FAIR city ${look}: … nor over a car (${Math.max(0, ...body).toFixed(1)} of 255 over ${body.length} cars)`);
+    noErrors(t, `FAIR city ${look}`); await t.close();
   }
 }
 
@@ -236,39 +252,62 @@ if (want('moment')) {
 }
 
 if (want('tunnel')) {
-  // THE TUNNEL CITY: the entrance (the storm's last bridge → THE PORTAL → inside), the walls + rings, a WINDOW, the strips' breath — live
+  // U10 — TUNNEL CITY: the storm's last bridge → THE MOUTH (the weather ends dead, the sides go black, the city switches on) → a minute through the city; live, both looks
+  const pairs = {}, sides = {};
   for (const look of ['night', 'day']) {
     const t = await open(`seed=7&look=${look}&bot=ace&from=${FROM.tunnel - 1}`);
-    ok(await waitFor(t.p, READY), `TUNNEL ${look}: the lab is up (the storm's last stage)`); await tap(t);
-    ok(await waitFor(t.p, 'window.__sw.R.car.stage >= 1', 90000), `TUNNEL ${look}: the ghost reaches the entrance bridge's shift line`);
-    let s = await info(t.p); const prog0 = await t.p.evaluate(() => window.__sw.view.programs());
-    ok(s.d.tunnelAt > s.idx && s.d.inside === 0 && s.d.weights[3] > 0.99 && s.d.rain > 0, `TUNNEL ${look}: on the bridge it is still THE STORM (rain ${s.d.rain}, inside ${s.d.inside}) — THE PORTAL stands ${((s.d.tunnelAt - s.idx) / 2).toFixed(0)} m on`);
-    ok(await waitFor(t.p, 'window.__sw.view.districtInfo().portal', 20000), `TUNNEL ${look}: THE PORTAL is in the window`);
-    await snap(t, `tunnel-portal-${look}-390`);
-    // THE WEATHER STOPS DEAD AT THE PORTAL: its plane is known from the moment it is in the window; the rain is WHOLE (never fading) until
-    // the car is under it — and 0 from that frame on (every frame from here to the inside: the level, the clip, where the car is)
-    const dead = await t.p.evaluate(() => new Promise(res => { const s = window.__sw, v = s.view, F = []; const t0 = performance.now(); const f = now => { const d = v.districtInfo(), W = v.weather; F.push([d.rainK, d.clip, W.outside(s.D[0], -s.D[1]) ? 1 : 0, d.rain, d.flashOn ? 1 : 0, d.inside]); if (d.inside < 1 && now - t0 < 20000) requestAnimationFrame(f); else res(F); }; requestAnimationFrame(f); }));
-    { const out = dead.filter(x => x[2] === 1), ins = dead.filter(x => x[2] === 0);
-      ok(dead.length > 30 && out.length > 5 && ins.length > 5 && dead.every(x => x[1] === 1), `TUNNEL ${look}: the portal's plane clips the weather all the way in (${dead.length} frames: ${out.length} outside, ${ins.length} under it)`);
-      ok(out.every(x => x[0] === 1 && x[3] > 0), `TUNNEL ${look}: OUTSIDE the portal the rain is whole on every frame — never a fade on the way in (levels ${[...new Set(out.map(x => x[0]))].join(' ')})`);
-      ok(ins.every(x => x[0] === 0 && x[4] === 0), `TUNNEL ${look}: UNDER the portal the rain's level is 0 on every frame (its sound stops there) and no lightning flashes (levels ${[...new Set(ins.map(x => x[0]))].join(' ')})`); }
-    ok(await waitFor(t.p, 'window.__sw.view.districtInfo().inside >= 1', 20000), `TUNNEL ${look}: the car is inside`);
-    s = await info(t.p);
-    ok(s.d.walls && s.d.rings >= (look === 'day' ? 6 : 3) && s.d.rainK === 0 && s.d.vault >= 1 && Math.abs(s.d.weights[4] - 1) < 1e-6, `TUNNEL ${look}: the walls, ${s.d.rings} rings (${look === 'day' ? 'one every 24 m by day' : 'one every 48 m — the night as approved'}), the vault — and no weather (weights ${s.d.weights.map(x => x.toFixed(2)).join(' ')})`);
-    await waitFor(t.p, 'window.__sw.view.districtInfo().rain === 0', 8000);
-    ok((await info(t.p)).d.rain === 0, `TUNNEL ${look}: well inside, the rain is not drawn at all`);
-    // the strips breathe: slow + smooth (the step of their light in 1/60 s, over 3 s — a strobe would be a step of 0.2 +; a frame the machine
-    // drew late has its own time to move in: 90 ms = 5 frames of the same slow breath, U3)
-    const br = await t.p.evaluate(() => new Promise(res => { const v = window.__sw.view, P = [], T = []; const t0 = performance.now(); const f = now => { P.push(v.districtInfo().pulse); T.push(now); if (now - t0 < 3000) requestAnimationFrame(f); else { let step = 0, gap = 0, lo = 9, hi = -9; for (let i = 1; i < P.length; i++) { const g = T[i] - T[i - 1]; gap = Math.max(gap, g); step = Math.max(step, Math.abs(P[i] - P[i - 1]) / Math.max(1, g / (1000 / 60))); lo = Math.min(lo, P[i]); hi = Math.max(hi, P[i]); } res({ step, gap, lo, hi, n: P.length }); } }; requestAnimationFrame(f); }));
-    ok(br.lo >= 0.77 && br.hi <= 1.0001 && br.step < 0.03, `TUNNEL ${look}: NO STROBING — the strips breathe ${br.lo.toFixed(2)} … ${br.hi.toFixed(2)}, the most they move in 1/60 s ${br.step.toFixed(4)} (${br.n} frames, the longest ${br.gap.toFixed(0)} ms)`);
-    // a WINDOW TO THE CITY within a window's spacing; deep inside, between two windows, the soft pass is not drawn
-    const seen = await t.p.evaluate(() => new Promise(res => { const v = window.__sw.view, t0 = performance.now(); let win = 0, hid = 0, n = 0; const f = now => { const d = v.districtInfo(); win = Math.max(win, d.win[0], d.win[1]); n++; if (d.win[0] < 0.004 && d.win[1] < 0.004) hid++; if (now - t0 < 16000 && !(win > 0.95 && hid > 60)) requestAnimationFrame(f); else res({ win, hid, n }); }; requestAnimationFrame(f); }));
-    ok(seen.win > 0.95 && seen.hid > 60, `TUNNEL ${look}: a WINDOW TO THE CITY opened (${seen.win.toFixed(2)}), and between windows the vault hides the soft pass (${seen.hid} of ${seen.n} frames: not drawn)`);
-    await snap(t, `tunnel-inside-${look}-390`);
-    { const prog1 = await t.p.evaluate(() => window.__sw.view.programs()); ok(prog1 === prog0, `TUNNEL ${look}: NOTHING COMPILED at its mouth or inside (${prog0} → ${prog1} programs; before U5 its walls + rings did, 50 to 80 ms in the middle of a run)`); }
-    noErrors(t, `TUNNEL ${look}`);
-    await t.close();
+    ok(await waitFor(t.p, READY), `CITY ${look}: the lab is up (the storm's last stage)`);
+    const gpu = () => t.p.evaluate(() => ({ prog: window.__sw.view.programs(), tex: window.__sw.view.info().textures })), g0 = await gpu();
+    await tap(t);
+    ok(await waitFor(t.p, 'window.__sw.R.car.stage >= 1', 90000), `CITY ${look}: the ghost reaches the entrance bridge's shift line`);
+    let s = await info(t.p);
+    ok(s.d.tunnelAt > s.idx && s.d.inside === 0 && s.d.weights[3] > 0.99 && s.d.rain > 0 && s.d.city.lit === 0 && s.d.city.black === 0, `CITY ${look}: on the bridge it is still THE STORM (rain ${s.d.rain}, the city dark: lit ${s.d.city.lit}) — THE MOUTH stands ${((s.d.tunnelAt - s.idx) / 2).toFixed(0)} m on`);
+    const name = await t.p.evaluate(() => ({ dI: window.__sw.hudRec[16], dT: window.__sw.hudRec[15], t: [...document.querySelectorAll('.sw-dist')].map(e => [...e.children].map(c => c.textContent).join(' ')) }));
+    ok(name.dI === 4 && name.dT >= 0 && name.dT < 2.6 && name.t[3] === 'THE TUNNEL CITY', `CITY ${look}: its name is up on the bridge ("${name.t[name.dI - 1]}", ${name.dT.toFixed(2)} s in)`);
+    // THE MOUTH, frame by frame (the picture's own clock): what the sky does, what the sides do, the voice's cue
+    const F = await t.p.evaluate(M => new Promise(res => { const s = window.__sw, v = s.view, F = []; const t0 = performance.now(); let at = -1;
+      const f = now => { const d = v.districtInfo(), W = v.weather, m = v.district[M], c = d.city; if (m === 1 && at < 0) at = s.D[7];
+        F.push([s.D[7], m, W.outside(s.D[0], -s.D[1]) ? 1 : 0, d.rainK, d.rain, d.flashOn ? 1 : 0, d.thunders, c.black, c.lit, d.clip]);
+        if ((at < 0 || s.D[7] - at < 3) && now - t0 < 25000) requestAnimationFrame(f); else res(F); }; requestAnimationFrame(f); }), DST.mouth);
+    const mi = F.findIndex(x => x[1] === 1), T0 = mi > 0 ? F[mi][0] : 0, before = F.slice(0, Math.max(0, mi)), after = F.slice(Math.max(0, mi)), by = x => x[0] - T0;
+    ok(mi > 5 && after.every(x => x[1] === 1) && Math.abs(F.findIndex(x => x[2] === 0) - mi) <= 1, `CITY ${look}: THE MOUTH's cue goes 0 → 1 once, on the frame the car is under it (frame ${mi}; the plane at frame ${F.findIndex(x => x[2] === 0)})`);
+    ok(before.length > 5 && before.every(x => x[9] === 1 && x[3] === 1 && x[4] > 0) && after.slice(1).every(x => x[3] === 0 && x[5] === 0), `CITY ${look}: THE WEATHER STOPS DEAD at the mouth — the rain whole on every frame before it, level 0 + no lightning on every one after it`);
+    ok(new Set(before.filter(x => by(x) > -1).map(x => x[6])).size <= 1 && after.every(x => x[6] === (before.at(-1) || [])[6]), `CITY ${look}: no thunder in the last second before the mouth nor after it (the voice speaks there)`);
+    const top = Math.max(...after.map(x => x[7])), dark = after.filter(x => x[7] >= 0.5), long = dark.length ? by(dark.at(-1)) : 0;
+    ok(before.every(x => x[7] === 0 && x[8] === 0) && top > 0.9 && long >= 0.2 && long <= 0.7 && after.filter(x => by(x) > 0.9).every(x => x[7] <= 0.02), `CITY ${look}: the sides go BLACK (${top.toFixed(2)}) for half a second (${long.toFixed(2)} s), then never again`);
+    const lit1 = after.find(x => x[8] >= 1), rise = after.every((x, i) => i === 0 || x[8] >= after[i - 1][8] - 1e-6);
+    ok(after.length > 60 && after[0][8] < 0.2 && rise && !!lit1 && by(lit1) <= 1.3, `CITY ${look}: … and the city SWITCHES ON: ${after[0][8].toFixed(2)} → 1 in ${lit1 ? by(lit1).toFixed(2) : '–'} s, never back`);
+    await snap(t, `city-mouth-${look}-390`);
+    // A MINUTE THROUGH IT: every frame full, no weather, the same night, a new pair at every GEAR UP
+    const R = await t.p.evaluate(() => new Promise(res => { const s = window.__sw, v = s.view, o = { frames: 0, miss: 0, lo: 1e9, hi: 0, bad: {}, pairs: [], calls: 0, t: 0, ended: false }; const t0 = performance.now(), T = s.D[7]; let st = -1, was = -1;
+      const no = (k, c) => { if (c) o.bad[k] = (o.bad[k] || 0) + 1; };
+      const f = now => { const d = v.districtInfo(), c = d.city, K = s.R.car;
+        if (s.state() !== 'run' || s.D[7] - T > 60 || now - t0 > 80000) { o.t = s.D[7] - T; o.ended = s.state() !== 'run'; return res(o); }
+        o.frames++; o.lo = Math.min(o.lo, c.n); o.hi = Math.max(o.hi, c.n); o.miss = Math.max(o.miss, c.missing); o.calls = Math.max(o.calls, v.meter.calls);
+        no('off', c.on !== 1); no('dark', c.lit !== 1 || c.black !== 0); no('day light', c.night !== 1); no('inside', d.inside < 1); no('rain', d.rain > 0 || d.rainK > 0); no('snow', d.snow > 0); no('fog', d.mist || d.bank); no('bolt', d.flashOn); no('clouds', d.cloud > 0.001); no('walls', !!d.walls);
+        if (K.stage !== st) { st = K.stage; was = K.t; } if (was >= 0 && K.t - (K.gearTick < 0 ? 0 : K.gearTick) > 200) { o.pairs.push([st, c.pair.join(' ')]); was = -1; }
+        requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+    ok(R.t > 50 && !R.ended, `CITY ${look}: a minute through it (${R.t.toFixed(0)} s, ${R.frames} frames${R.ended ? ', the ghost went out' : ''})`);
+    ok(R.lo > 0 && R.hi <= 640 && R.miss === 0, `CITY ${look}: never a hole — ${R.lo} … ${R.hi} blocks drawn (640 at the most), the most cells in view without a tower ${R.miss}`);
+    ok(!Object.keys(R.bad).length, `CITY ${look}: on every frame the city's own night: lit, no wall, no cloud, mist, rain, snow or bolt (${JSON.stringify(R.bad)})`);
+    ok(R.pairs.length >= 2 && R.pairs.every((x, i) => i === 0 || x[1] !== R.pairs[i - 1][1]), `CITY ${look}: a new pair at every GEAR UP, never the same twice running (${R.pairs.map(x => `stage ${FROM.tunnel + x[0]}: ${x[1]}`).join(' · ')})`);
+    ok(R.calls <= (look === 'day' ? 45 : 52), `CITY ${look}: ${R.calls} draw calls at the most (${look === 'day' ? 45 : 52})`);
+    pairs[look] = R.pairs;
+    { const g1 = await gpu(); ok(g1.prog === g0.prog && g1.tex === g0.tex, `CITY ${look}: NOTHING COMPILED, NOTHING LOADED at the mouth or inside (${g0.prog} → ${g1.prog} programs, ${g0.tex} → ${g1.tex} textures)`); }
+    noErrors(t, `CITY ${look}`); await t.close();
+    // A RUN THAT BEGINS INSIDE: lit from its first frame, no mouth, no cue
+    const u = await open(qOf('tunnel', look));
+    ok(await waitFor(u.p, READY), `CITY ${look}: a run that starts inside`); await tap(u); await waitFor(u.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 120", 30000);
+    s = await info(u.p); const cue = await u.p.evaluate(M => window.__sw.view.district[M], DST.mouth);
+    ok(cue === 0 && s.d.city.on === 1 && s.d.city.lit === 1 && s.d.city.black === 0 && s.d.city.missing === 0, `CITY ${look}: … is lit at once, without the mouth (cue ${cue}, lit ${s.d.city.lit}, black ${s.d.city.black})`);
+    // its picture left + right of the road (the same places, seven moments of the same drive): the two looks compared below
+    const L = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], got = [];
+    for (let i = 0; i < 7; i++) { got.push((L(await pixels(u, 0, 240, 70, 300)) + L(await pixels(u, 320, 240, 70, 300))) / 2); await sleep(400); }
+    sides[look] = got.reduce((x, y) => x + y, 0) / got.length;
+    await snap(u, `city-inside-${look}-390`); noErrors(u, `CITY ${look} (from inside)`); await u.close();
   }
+  { const n = Math.min(pairs.night.length, pairs.day.length); ok(n >= 2 && pairs.night.slice(0, n).every((x, i) => x.join() === pairs.day[i].join()), `CITY: THE SAME CITY by night and by day — the same pairs, stage by stage (${pairs.day.map(x => x[1]).join(' · ')})`); }
+  ok(Math.abs(sides.night - sides.day) < 12 && sides.day > 4, `CITY: … and the same light beside the road: ${sides.night.toFixed(0)} by night, ${sides.day.toFixed(0)} by day (levels of 255)`);
 }
 
 if (want('sound')) {
@@ -279,7 +318,7 @@ if (want('sound')) {
     t.p.on('request', r => reqs.push(r.url()));
     ok(await waitFor(t.p, READY), `SOUND ${dist}: the lab is up`); await tap(t);
     await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.snd && window.__sw.snd.state().loops", 15000);
-    const want2 = dist === 'storm' ? "window.__sw.snd.state().rain > 0.05 && window.__sw.snd.state().thunders >= 1" : dist === 'tunnel' ? 'window.__sw.snd.state().echo > 0.5' : 'window.__sw.R.car.t > 400';
+    const want2 = dist === 'storm' ? "window.__sw.snd.state().rain > 0.05 && window.__sw.snd.state().thunders >= 1" : dist === 'tunnel' ? `window.__sw.snd.state().echo > ${ECHO.wet - 0.02}` : 'window.__sw.R.car.t > 400';
     const got = await waitFor(t.p, want2, 40000), st = await t.p.evaluate(() => { const s = window.__sw.snd.state(); return { rain: s.rain, rains: s.rains, thunders: s.thunders, echo: s.echo, late: s.late, loops: s.loops, unlocked: s.unlocked, d: window.__sw.view.districtInfo() }; });
     const files = reqs.filter(u => /rain-loop|thunder/.test(u)).map(u => u.split('/').pop().split('?')[0]).sort().join(' ');
     if (dist === 'clear') ok(!st.late && files === '' && st.rain === 0 && st.echo === 0, `SOUND clear: nothing of the storm is fetched or played (${files || 'no file'}; late ${st.late})`);
@@ -288,10 +327,24 @@ if (want('sound')) {
       ok(got && st.unlocked && st.rain > 0.05 && st.rain < 0.2 && st.thunders >= 1, `SOUND storm: the rain loops at ${st.rain.toFixed(2)} (well under the engine), ${st.thunders} thunder(s) after ${st.d.thunders} bolt(s)`);
       ok(files === 'rain-loop.mp3 thunder.mp3', `SOUND storm: its two files, fetched behind the run — ${files}`);
     }
-    if (dist === 'tunnel') ok(got && st.echo > 0.5 && st.echo <= 0.56 && st.rain === 0, `SOUND tunnel: THE ECHO's send is up inside (${st.echo.toFixed(2)}) — the engine + the siren only`);
+    if (dist === 'tunnel') ok(got && st.echo > ECHO.wet - 0.02 && st.echo <= ECHO.wet + 0.001 && st.rain === 0, `SOUND tunnel: THE ECHO's send is up inside (${st.echo.toFixed(2)}; U10: 0.37, it was 0.55) — the engine + the siren only`);
     noErrors(t, `SOUND ${dist}`);
     await t.close();
   }
+  // U10 — TUNNEL CITY is said AT THE MOUTH, once: a road (picked, never pinned) on which no other line falls round it — no streak's 10, 20 or 30 near the entrance bridge
+  const quiet = seed => { const R = createRun(), g = createBot('ace', seed, { lite: true }); resetRun(R, seed, { ...TUNE, from: FROM.tunnel - 1 }); const X = []; let gear = -1, was = 0;
+    while (R.car.st === 0 && (gear < 0 || R.car.t < gear + 480)) { tick(R, g.held(R)); const n = R.sk.n; for (const m of [10, 20, 30]) if (was < m && n >= m) X.push(R.car.t); was = n; if (gear < 0 && R.car.stage >= 1) gear = R.car.t; }
+    return R.car.st === 0 && !X.some(x => x > gear - 180); };
+  let seed = 1; while (seed < 80 && !quiet(seed)) seed++;
+  const t = await open(`seed=${seed}&look=night&bot=ace&from=${FROM.tunnel - 1}`);
+  ok(seed < 80 && await waitFor(t.p, READY), `SOUND mouth: road ${seed}, no other line near the entrance`); await tap(t);
+  const v = await t.p.evaluate(M => new Promise(res => { const s = window.__sw, t0 = performance.now(), says = []; let at = -1, n = -1;
+    const f = now => { const c = s.sfx.counts().plays; if (n < 0) n = c; if (c > n) { for (const x of s.sfx.played().slice(-(c - n))) if (/^say-/.test(x.id)) says.push([x.id, s.D[7]]); n = c; }
+      if (at < 0 && s.view.district[M] === 1) at = s.D[7];
+      if ((at >= 0 && s.D[7] - at > 4) || now - t0 > 90000 || s.state() === 'out') res({ at, says }); else requestAnimationFrame(f); }; requestAnimationFrame(f); }), DST.mouth);
+  const mine = v.says.filter(x => x[0] === 'say-tunnel');
+  ok(v.at > 0 && mine.length === 1 && mine[0][1] - v.at >= 0 && mine[0][1] - v.at < 0.1, `SOUND mouth: "TUNNEL CITY" once, on the mouth's own frame (${mine.map(x => `${(x[1] - v.at).toFixed(2)} s after it`).join(', ') || 'never'}; heard: ${v.says.map(x => x[0]).join(' ') || 'nothing'})`);
+  noErrors(t, 'SOUND mouth'); await t.close();
 }
 
 if (want('lights')) {
@@ -429,12 +482,13 @@ if (want('speed') || ONLY.includes('change')) {   // (`--only=change`: the zone 
     if (rate > 1) await t.cdp.send('Emulation.setCPUThrottlingRate', { rate });
     const r = await measure(t, SECS);
     rows.push({ dist, look, tier, rate, ...r });
-    console.log(`     ${dist.padEnd(8)} ${look.padEnd(5)} tier ${tier} ${rate}× CPU: ${r.fps.toFixed(1)} fps · p95 ${r.p95.toFixed(1)} · p99 ${r.p99.toFixed(1)} · worst ${r.worst.toFixed(0)} ms · gems drawn ${r.gd} · smart ${r.sm} frames · over 20 ms ${r.late} / ${r.frames} (${(100 * r.late / r.frames).toFixed(2)} %) · ${r.calls} draw calls · rain ${r.d.rain} · snow ${r.d.snow} · mist ${r.d.mist ? 1 : 0} · rings ${r.d.rings} · inside ${r.d.inside.toFixed(0)}`);
+    console.log(`     ${dist.padEnd(8)} ${look.padEnd(5)} tier ${tier} ${rate}× CPU: ${r.fps.toFixed(1)} fps · p95 ${r.p95.toFixed(1)} · p99 ${r.p99.toFixed(1)} · worst ${r.worst.toFixed(0)} ms · gems drawn ${r.gd} · smart ${r.sm} frames · over 20 ms ${r.late} / ${r.frames} (${(100 * r.late / r.frames).toFixed(2)} %) · ${r.calls} draw calls · rain ${r.d.rain} · snow ${r.d.snow} · mist ${r.d.mist ? 1 : 0} · city ${r.d.city.n} · inside ${r.d.inside.toFixed(0)}`);
     noErrors(t, `SPEED ${dist} ${look} tier ${tier} ${rate}×`);
     await t.close();
   }
   for (const r of rows) {
     const base = rows.find(x => x.dist === 'clear' && x.look === r.look && x.tier === r.tier && x.rate === r.rate) || r, pct = 100 * r.late / r.frames, bp = 100 * base.late / base.frames;
+    if (r.dist === 'tunnel') ok(r.calls <= (r.look === 'day' ? 45 : 52), `SPEED ${r.dist} ${r.look} tier ${r.tier} ${r.rate}× CPU: ${r.calls} draw calls with NUCLEAR + a chase (${r.look === 'day' ? 45 : 52})`);
     ok(r.fps >= 58, `SPEED ${r.dist} ${r.look} tier ${r.tier} ${r.rate}× CPU: a steady 60 — ${r.fps.toFixed(1)} fps (DOWNTOWN: ${base.fps.toFixed(1)})`);
     ok(pct <= Math.max(1.9, bp + 1), `SPEED ${r.dist} ${r.look} tier ${r.tier} ${r.rate}× CPU: long frames ${pct.toFixed(2)} % (${r.late} of ${r.frames}) — DOWNTOWN's ${bp.toFixed(2)} %, the line its share + 1 point (never under 1.9 %)`);
   }
