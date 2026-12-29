@@ -114,10 +114,10 @@ js/games/sideways/music-data.js  THE MUSIC's NUMBERS — GENERATED (scripts/buil
 js/games/sideways/world.js    THE WORLD's SHAPES (P2C) — Deco BLOCKS (one instanced unit box): THE BRIDGE's template for every stage row, the
                               six tower variants, the blocks' shaders, the windows' picture. No three.js of its own (the unit tests read it)
 js/games/sideways/districts.js      THE WEATHER ZONES (Dec 17 — THE DISTRICTS, Dec 16) — PURE: the zone of a stage, THE MOMENT's stages, REACHED + the share's
-                                    one line (the daily's by its corners), the old words as aliases, the tunnel's colours, NO STROBING's functions (the
-                                    breath, the lightning), THE STATE's record (DST). No rule file reads it
+                                    one line (the daily's by its corners), the old words as aliases, the city's pairs, THE MOUTH's clock + NUCLEAR's surge, NO
+                                    STROBING's functions (the lightning), THE STATE's record (DST). No rule file reads it
 js/games/sideways/district-view.js  THE WEATHER ZONES ON SCREEN — the skies + palettes past CLEAR, THE BANK + THE MIST (the fog), THE SNOWFIELD + THE FLAKES,
-                                    the rain, the lightning's FLASH, THE PORTAL's clip, the tunnel's walls' shader + rings + portal + THE DAY TUBE's numbers,
+                                    the rain, the lightning's FLASH, THE MOUTH (its plane, its ring, the dark behind it), the city's clock + colours + rings (its towers' shader: world.js),
                                     the backdrop's + the water's extra lines (three.js as its argument)
 js/games/sideways/district-data.js  GENERATED (scripts/build-sideways-districts.py): the six skies' files + palettes, the four late sounds' numbers
 js/games/sideways/play-keys.js      THE TEST PAGE's SWITCHES — the ONE list of the query keys /sideways-play hands on to the stage (PURE)
@@ -1563,7 +1563,7 @@ readability in EVERY zone; **FOG + SNOW NEVER HIDE TRAFFIC.** What that means in
 | 1 | NEON FOG (`fog`) | 3 – 4 | `fog-night` (a misty overcast, tinted violet) · `fog-day` (U7: peach, the sun a pale glow) | **THE BANK**: a thick sheet of slow billows — the city glowing up through it in pools of the stage's own neon pair by night, milk + its pastels by day; the towers' neon ghosts through it | **THE MIST** rolling over the road in wisps · every car's lights BLOOM (on by day too) · the night's glow lifted |
 | 2 | SNOW (`snow`) | 5 – 7 | `snow-night` (a moonlit dusk, its moon on the LEFT: the score's corner stays clear) · `snow-day` (a heavy white overcast, cooled) | **THE SNOWFIELD** (the water's own shader, dry + white: soft drifts, a fine sparkle) under a thin mist | **THE FLAKES** streaking past the camera as the car drives (dots when it stands), glittering in the headlights by night |
 | 3 | THE STORM (`storm`) | 8 – 12 | `storm-night` · `storm-day` (heavy dark clouds) | dark water, storm clouds (dark by day too) | heavier **RAIN** · the cars' **TIRE SPRAY** · **LIGHTNING** that lights the WHOLE screen (at most one every 9 s) + its thunder |
-| 4 | THE TUNNEL CITY (`tunnel`) | 13 + (U10; U1: 16 +) | the city's own sky — seen through its WINDOWS only | the vault | **THE WEATHER STOPS DEAD AT THE PORTAL** · the walls + their light strips · THE RINGS · THE ECHO |
+| 4 | THE TUNNEL CITY (`tunnel`) | 13 + (U10; U1: 16 +) | its own night sky + skyline, by day too | THE TOWERS + the streets far below | **THE WEATHER STOPS DEAD AT THE MOUTH** · THE BLACK MOMENT · THE RINGS · a new pair at every GEAR UP · THE ECHO |
 THE FINAL ZONE: no loop back. The bands are U1's (Dec 27 — SOONER; Dec 16's were 6 · 11 · 16 · 21), the city's U10's: look only, the road's own steps did not move (the chase
 peaks at stage 14, in the city; the top speed at 18 and the traffic's floor at 26, in the city). **REMOVED (the owner): the built roadside props** — the docks' cranes, container stacks, shed +
 teal water glow, the desert's mesas, dunes, big moon + hot sun: the city's towers stand in every zone (`view.js#laySky` reads the
@@ -1577,8 +1577,7 @@ A GEAR UP that ENTERS a zone (`districts.js#enters`: stages 3 · 5 · 8 · 16 �
   fog's bank + mist, the snowfield + the flakes, the rain) crossfade on the stage's own `uFade` over the bridge's two seconds
   (`district-view.js#paint` → `levels`); nothing pops, nothing slows down, NOTHING IS LOADED (the look's three zone skies are on the GPU
   behind the opening with its own four; the fog's noise is made in code there);
-- **THE TUNNEL's is by PLACE, not by clock** (`district-view.js#enter` — eased over 35 m past THE PORTAL): the storm's sky turns as the
-  car goes in — and its WEATHER does not fade at all: it STOPS DEAD at the portal (below).
+- **TUNNEL CITY's change is THE MOUTH's own** (U10, below): it starts on the frame the car crosses it, behind the black — never a crossfade.
 
 ### NEON FOG · SNOW · THE STORM (`district-view.js` · `cars.js`)
 - **THE NOISE** (`fogNoise`): a 128 × 128 picture made in code behind the opening — three layers of soft billows that TILE (the unit
@@ -1603,25 +1602,22 @@ A GEAR UP that ENTERS a zone (`districts.js#enters`: stages 3 · 5 · 8 · 16 �
 - **THE SOUND:** the storm's stay (`rain-loop` well under the engine, `thunder`; LATE sounds, fetched from the snow on); fog + snow are
   QUIET (the optional muffle was not built: named). The rain's loop is gone in a quarter second at the portal (`STORM_SND.rainDead`).
 
-### THE TUNNEL CITY (`district-view.js` · `view.js`)
-The camera is overhead and never turns: the tunnel is drawn CUT AWAY — its roof is the rings. **THE NIGHT TUNNEL IS APPROVED AS IT IS
-(the owner, Dec 16):** every number a look changes is a uniform (`TUBE`), and the night's are Dec 16's own (the unit test pins them).
-- **THE WEATHER STOPS DEAD AT THE PORTAL:** the portal's plane (`portalAt` — its place + the road's way on there) clips the rain's
-  streaks (and a flake's, a car's spray) from the moment the portal is in the window: the storm is WHOLE on the outside all the way in —
-  never a fade — and the moment the car is under the portal the rain's level is 0 (its sound stops), no bolt flashes, no car sprays.
-- **THE PORTAL** (`portalTemplate`, 62 Deco blocks): a mountain's face, stepped pylons, THREE NEON ARCHES; its neon flares as the car
-  goes under it. **THE WALLS** = a ribbon of the road's own window: dark panels, TWO LIGHT STRIPS a side that breathe with the music's
-  beat (`districts.js#breathe`), a rib at every ring's foot, the player's headlights + the cop's red / blue. **THE RINGS:** a half
-  ellipse over the road (ONE instanced draw). **THE VAULT** behind the walls; deep inside, with no window near, the soft pass is not
-  drawn at all. **WINDOWS TO THE CITY** every 420 m. **THE ECHO** on the engine + the siren.
-- **THE DAY TUBE (the owner, Dec 17: "a tube, not grey racetrack walls"):** warm tile (0xcbb588 — it was the grey 0x9d968a), the strips
-  WIDE + bright + warm (half again as wide, twice the light, a warm wash on the wall: by day the road's edge is paint + a kerb, never a
-  light — the strips are the tube's own lamps), **a ring every 24 m** (twice as often: they sweep over the car), and the wall's top
-  MELTS into the vault.
-- **NO GREY VOID:** beyond the wall the day's vault is ONE clean warm dark (0x1c1611 — it was the grey 0x7d786f with slow bands: the
-  owner's Dec 16 screenshot, a tight turn where the inside wall ends); the night's vault keeps its approved dark + bands. Every zone's
-  off-road area — tight turns + the jumps included — is a defined surface or a clean fade: the water + the clouds (CLEAR · THE STORM),
-  THE BANK (NEON FOG), THE SNOWFIELD (SNOW), the vault (THE TUNNEL CITY) — looked at on the shots, both looks.
+### THE TUNNEL CITY (U10, Dec 29 — `world.js` · `district-view.js` · `view.js`)
+The road floats high through a neon city at night, the SAME by day and by night. No walls, no ceiling, no clouds, no mist (Dec 16's cut-away tunnel is gone).
+- **THE TOWERS** (`world.js#cityAt`, `CITY`): the world's fixed grid of 21 m, every second row half a cell aside; f(road, cell), so the same cell is always the same tower. Roofs 12 – 16 × 9 – 11 m, 9 – 21 m below
+  the deck in one row, 34 – 50 m in the next: a lit wall shows between two roofs. Each stands up to 2 m off its place, and a street stays open between every two rows. ONE block a tower (some with a small dark
+  roof box), in the skyline's own blocks (640 at most): the storm's towers and the city are never both drawn. `view.js#layCity` lays every cell the camera can see from the window's road; `districtInfo().city.missing` counts those it did not (0).
+- **THEIR SHADER** (`CITY_V`, `CITY_F`, `CITY_INK`, `CITY_WIN`): body #15103A; windows 0.92 × 1.55 m in cells of 1.6 × 2.7 m, about a third lit, warm #FFD08A and some cyan #6FE9FF, standing still, gone before they
+  are under 3 pt; a thin edge line inside the roof. Nothing in it asks the look or the clock. The far ones melt into #24104A, the colour the skyline's feet stand in (`CITY_SKY`, the backdrop's band). THE STREETS (`CITY_WATER`):
+  near black, a faint glow in the pair's first colour (orange and lime: the second).
+- **THE COLOURS** (`world.js#cityPairAt`): one of six pairs a stage, counted on from the city's first stage, never the same twice running; a pair within 18° of hue of the stage's own barriers is skipped (none free: the one furthest away). A half-second change.
+- **THE MOUTH** (`districts.js#MOUTH`, `mouthAt`): from afar one big neon ring round a dark opening. As the car crosses it, on its own clock: rain and cloud end within 5 m, the sides go black for half a second (the road, the cars, the gems and
+  the signals never do), then the city switches on from near to far in 0.4 s. The city is staged before it (`SK[1]`) and swapped in under the black. No bolt in the last 1.1 s before it. Reduced motion: one soft fade.
+- **BY DAY** (`view.js#dayCity`): the road alone is dimmed into the night: #2A2140, lines #B8A9D6, the kerb and the signs down, the beams full. Uniforms only, so nothing compiles. The casters' own `castShadow` goes off and the sun's map is drawn twice more, empty: never the sun's or the renderer's switch.
+- **THE RINGS**: one every 48 m, slim and dim over the road, thick at the sides; gone as the car reaches them. They and the signs fade out behind the score and behind the word on the screen (`FADE_GLSL`, `hudgl.js#words`), in the city only.
+- **NUCLEAR IN HERE** (`SURGE`): 0.4 s after the ignition the windows, roof edges and rings swell from the car outward and calm down again; at 20 and 30 too. Reduced motion: a weak, slow rise everywhere at once.
+- **FAIRNESS:** the towers are drawn in the soft pass, which can never cover the road or a car; the city below a jump's gap is darker (`uGap`).
+- **THE PIERS** in here are plain blocks in the streets between two rows: none on a roof.
 
 ### BRAGGING
 - **The end card: ONE line "REACHED THE SNOW"** (`endscreen.js` `.sw-ec-reach`) — the furthest zone of THE JUDGE's own stage (the row's
@@ -3304,18 +3300,18 @@ LOOK ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. Where 
 - One a rear wheel, in a real slide only (over 8° for 8 ticks, out under 5°), tapered in the shader by age, gone after about a second; a slide the other way = a new ribbon; none in the air. Night: each edge's own colour with a pale core · day #1E1430 · HOT #FF8A1F · ON FIRE + NUCLEAR #FFC928 · a PERFECT = white for 0.15 s.
 - THE SMOKE: at most six puffs, two flat tones a look, half a second; never tinted by the road.
 ### THE ROAD'S COLOURS (`scenery.js#neonAt(seed, stage, first, look)`)
-- The pair of a stage = f(road, stage, look, zone): the owner's table, at least two pairs a list, never the same twice running. A new zone or sky needs its own list there; the lab's `neon` check measures each by night in its own zone (the line 32), by day the eye judges. The tunnel's day strips never outshine the edge (`district-view.js#TUBE.gain` day ≤ 1).
+- The pair of a stage = f(road, stage, look, zone): the owner's table, at least two pairs a list, never the same twice running. A new zone or sky needs its own list there; the lab's `neon` check measures each by night in its own zone (the line 32), by day the eye judges.
 
 ## U5 — FLAMES, THE NEW ENGINE, NUCLEAR, THE CRASH (Dec 28 2026 — `docs/games/passes/sideways-u5.md`)
 LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. The jets, the ignition, the crash's star: "THE FIRE". The engine, the pops, the chirps, the music: "THE SOUND". Where a line above differs, this holds.
 - **THREE SHARED NUMBERS:** `DRAWN.rev` (the engine's revs: `stage.js` steps them, the sound + the jets read them) · `FXN.cop` (metres to the chaser on your tail, 0 = none, last frame's: the jets end there) · `FXN.dim` (0 … 1: the world behind the road).
 - **THE LIGHTS ON THE ROAD ARE FLAT:** your tail light (`view.js#TAIL_POOL`, 44 x 20 pt, out while the jets are lit and in the air), the cop's two (`cars.js#CHASER_BAR.spill`, 50 x 28), the braking semi's: ellipses of two hard steps, 35 + 15 % (`POOL_STEPS`), never a gradient. The road shader's red streak (`uTail`) is gone.
 - **THE CLOSING GLOW** (`hudgl.js#GLOW`): as the cop closes in, a flat wedge from each lower corner, red left, blue right, 45 + 20 %, 20 to 70 pt high, under the words, in the glow's old quad.
-- **THE DIM** (`view.js#DIM_K` 0.45): one uniform on the backdrop's last line (sky, water, clouds, towers), the tunnel's walls and the towers' glow twin.
+- **THE DIM** (`view.js#DIM_K` 0.45): one uniform on the backdrop's last line (sky, water, clouds, towers, the city) and the towers' glow twin.
 - **THE LAMPS OF THE OTHERS** (`cars.js#FLARE.tail` 2.75 → 1.5 m): a tail lamp's halo as tight as a head lamp's; the fog still widens it (`FOG_LAMP`). The storm's tyre spray stays soft: weather.
 - **A CHIRP WAITS 0.13 s** (`sounds.js#CHIRP.wait`): a PERFECT is judged about 0.1 s after its slide; its blast has the moment alone. Before, half of the chirps were cut off by one.
 - **THE DRAW CALLS' LINE:** the jets are one draw more; the sprites' bloom twin (`fx.js`, `spritesGlow`) rests while NUCLEAR's jets are lit (U6: only then, it blinked at night; the box car: under any flame). Night + a chase: 51 at HOT and ON FIRE, 50 at NUCLEAR, the box car 52. Measure it with `SPEED_Q='&streak=nuclear&chaseon=1'`: without it the speed section never sees that frame.
-- **THE TUNNEL COMPILES BEHIND THE OPENING** (`district-view.js#prime`): its walls + rings were the one piece the warm frames never drew; four programs compiled at its mouth, 50 to 80 ms on a slow phone. The guard: `sideways-weather.mjs --only=tunnel`.
+- **THE TUNNEL COMPILES BEHIND THE OPENING** (`district-view.js#prime`, `view.js#prime`; U10: the towers, the rings and THE MOUTH's dark): its walls + rings were the one piece the warm frames never drew; four programs compiled at its mouth, 50 to 80 ms on a slow phone. The guard: `sideways-weather.mjs --only=tunnel`.
 - **THE CHECK IS LAZY** (`stage.js#onOut`): `result.same` + `result.replay` play the run again only when read; never read them in THE CRASH's frame.
 
 ## U6 — THE OLD ENGINE BACK, REAL FIRE, DEPTH (Dec 28 2026 — `docs/games/passes/sideways-u6.md`)
@@ -3341,7 +3337,7 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
   and at corner 16 (in its own radius); its colour runs `from` → `to`.
 - **It hangs on the ROAD corners** (`rk`), never `corners` (the gems would set it before the fog): `DRAWN.sun`, the record's last field, eased (`fx.js#sunStep`), the same for your run, a watched rival, the daily, a rejoin and the share picture.
   `?sun=0..16` holds it (the lab + the test page).
-- The paintings: `day-1` gold (first gear), `day-2` coral (second gear; the tunnel's windows too). Their horizon stands at row 576; the rows under it are filled from above (the build script), the painted teal is a marker nobody sees. SKY.day has TWO entries:
+- The paintings: `day-1` gold (first gear), `day-2` coral (second gear). Their horizon stands at row 576; the rows under it are filled from above (the build script), the painted teal is a marker nobody sees. SKY.day has TWO entries:
   count `SKY[look].length`, never four.
 ### THE WATER, THE FEET (`view.js` WATER_F's day branch; `world.js`)
 - Teal toward you (`waterU`), the sky's colours in the upper part, two crossing ripples, the sun's path = short flecks in a narrow lane (`SUNSET.path`, weaker as it sinks).
@@ -3361,14 +3357,14 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
 LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. Where a line above differs about the NIGHT's sky, water, snow or shadows, this holds. The DAY is U7's to the pixel, except while NUCLEAR's sky is alive.
 ### THE FIVE NIGHT SKIES (`scripts/sideways_starry.py`, read by both picture builds)
 - The owner's painted ones: `night-1` (purple) · `night-2` (indigo) · `fog-night` · `snow-night` · `storm-night`, each with its `-flow.webp` (160 x 90: where the strokes run; blue = how far a spot may move). `CALM`: behind the score's corner the strokes are softened and held under a brightness, so white and gold read at least as well as before; nothing else is touched. The night downloads less than before U8.
-- They stand COMPLETELY STILL while you drive. The tunnel's windows show `night-2`.
+- They stand COMPLETELY STILL while you drive.
 - THE HORIZON (`BACK_F` uSeam, per zone, 0 by day): what lies under it begins in the sky's own colour there and falls off softly: no straight line. THE SUN IN THE WATER: near its column the mirror is read very softly (a glow); the glitter path is its light. Never a block, alive or still.
 - THE WATER (uWet): the picture's own strokes, a sharp read over a soft one, lie faintly in it in every zone but the snow; in the fog they lie in THE BANK. The fog's pools are the pair's colours seen through violet: a green over violet turns grey.
 - THE SNOWFIELD by night is the day's still drifts in a cold blue (`DAY_ZONES.nightShade`, `nightLit`; the ground: `DISTRICT_SKY.snow.night.sea`).
 ### THE LIVING SKY (`alive.js`, PURE; `view.js#LIVE_FN`, `LIVE`)
 - Lit by the streak's own EVENT (`fx.on('streak')`, level 3 up), never by the level: the test page's repeat keeps the level at 3. From 0.4 s (the dark lifts) to 0.7 s it wakes, holds to 2.4 s, is still at 3 s. A crash, a restart, another watched rival: `aliveCut`; a GEAR UP too, once it lives. It lets go within 0.3 s, never a jump. NUCLEAR again: it goes out under the dark beat, then wakes anew.
 - Two copies shifted along the strokes, faded into each other; `swRich` = deeper, never paler; its numbers are each zone's own (`LIVE`: the storm, the snow and the fog go further, their strokes are there anyway); by night no channel over 0.5, in the snow and the storm 0.62 (the road's edge stays the brightest line). By day the sunset fades into `<sky>-melt.webp` (960 x 540) and back; the drawn sun stays on top. The water's upper part goes along, in the storm by day further down.
-- Never under reduced motion, in the tunnel, or in the share picture. `uDim` stays the last factor.
+- Never under reduced motion, in TUNNEL CITY (its lights surge instead: U10), or in the share picture. `uDim` stays the last factor.
 - LOADING: the flows come with the night's skies. The day's melts come BEHIND the opening, all at once, the zone you stand in first, sent for and uploaded (a frame each) only while no car drives (`lateStep`). A melt that is not there yet: the still sky only gets richer.
 - COST: about 1 ms a frame of the mini PC's graphics at 3x; no draw call more, nothing compiled, nothing uploaded in a run (`sideways-lab --only=sky` ALIVE; its speed: `SPEED_NUKE=1 --only=speed`).
 ### THE SHADOWS BY NIGHT (`light.js#SHADOW`)
@@ -3393,6 +3389,11 @@ One flat colour, and on it a few long low drifts, all in the wind's one directio
 
 ## U10 — TUNNEL CITY (Dec 29 2026 — `docs/games/passes/sideways-u10.md`)
 LOOK, SOUND ORDER AND TEXTS ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. Where a line above differs about the tunnel, this holds.
+### THE CITY + THE MOUTH
+The standing text is "THE TUNNEL CITY" above (THE WEATHER ZONES).
+### TWO SMALL THINGS
+- **NUCLEAR BY DAY always flows**: the first gear's painted sky and its flow map belong to the opening (`view.js#landMelt`, `MELT_WAIT` 1.5 s; late or failed, the drive starts and only the colours get richer). The other gears' follow behind it, never uploaded while driving. The guard: `sideways-lab.mjs --only=first`.
+- **The night's snowfield is 15 % darker** on the screen (`district-view.js#SNOW_NIGHT` 0.7, a share of the light).
 ### CORNER 120 (`districts.js#TUNNEL_FROM` = 12, `ZONE_CORNERS`)
 - The city begins at stage 13 as shown: 119 corners driven, the 120th is the first one inside. The rules never read a zone: 125 bot runs (three skills, 1,008,412 ticks, 346,851 of them past stage 12) replayed on the code before and after gave the same hash, state by state.
 - END OF THE LINE (`feats.js#FEATS.endofline` = 12) moved with it, for NEW runs only: a run is judged once, a stored row or a held run's `ff` is read, never judged again. Who has the card keeps it. The achievement: "Reach the Tunnel City (stage 13) in one SIDEWAYS run."
