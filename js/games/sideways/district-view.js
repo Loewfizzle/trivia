@@ -4,11 +4,11 @@ import { bakeShape, DAY_ONLY, WATER_Y } from './world.js';
 
 const SKY_URL = 'assets/sideways/sky/', IDS = ['', 'fog', 'snow', 'storm'];
 /** a zone beside its sky: the clouds' share · the snowfield · rain · fog · snow — [the night, the day (U7 — THE SUNSET: clouds in the storm alone, fewer than by night)] */
-const LOOK = [[[1, 0, 0, 0, 0], [0.5, 0, 0, 1, 0], [0.4, 1, 0, 0, 1], [1, 0, 1, 0, 0], [0.7, 0, 0, 0, 0]],
+const LOOK = [[[1, 0, 0, 0, 0], [0.5, 0, 0, 1, 0], [0, 1, 0, 0, 1], [1, 0, 1, 0, 0], [0.7, 0, 0, 0, 0]],
   [[0, 0, 0, 0, 0], [0, 0, 0, 1, 0], [0, 1, 0, 0, 1], [0.6, 0, 1, 0, 0], [0.7, 0, 0, 0, 0]]];
 /** U7 — by day: the fog bank's shade (its body = the fog sky's `sea`) + its lit crests · the storm's clouds: their bodies · their undersides, lit by the red strip ·
  *  the snowfield's shade + the pink light on it · HEADLIGHTS BY DAY: the beams' share of the night's in [clear, fog, snow, storm, the tunnel] */
-export const DAY_ZONES = Object.freeze({ bankShade: 0xd9988c, bankLit: 0xfbd2b4, storm: 0x4a3f6e, under: 0xc8483a, snowShade: 0x9c92da, snowLit: 0xffd3e6, bankNight: 0xb45ee6, nightShade: 0x2a5cae, nightLit: 0x78b4f0, head: Object.freeze([0, 0.5, 0.5, 0.7, 0]) });
+export const DAY_ZONES = Object.freeze({ bankShade: 0xd9988c, bankLit: 0xfbd2b4, storm: 0x4a3f6e, under: 0xc8483a, snowShade: 0x9c92da, snowLit: 0xffd3e6, bankNight: 0xb45ee6, nightShade: 0x2a5cae, nightLit: 0x78b4f0, head: Object.freeze([0, 0.75, 0.75, 0.95, 0]) });
 /** THE TUNNEL's own haze (the fog's colour on its road + walls) */
 const TUN_HAZE = { night: 0x10142a, day: 0xcdb892 };
 export { DST };
@@ -189,16 +189,22 @@ export const BACK_SKY = `
   { float fl = uFlash.x * exp(-pow((vUv.x - uFlash.y) / 0.5, 2.0)); sky = sky * (1.0 + 2.2 * fl) + vec3(0.42, 0.52, 0.7) * fl * 0.55; soft *= 1.0 + 0.8 * uFlash.x; }`;
 export const BACK_END = `
   if (uVault.a > 0.004) { float open = mix(uWin.x, uWin.y, smoothstep(0.4, 0.6, vUv.x)); c = mix(c, uVault.rgb * (1.0 - uVaultK + uVaultK * cos(top * 30.0 + uT * 0.7)), uVault.a * (1.0 - open)); }`;
-/** the water's extra lines (view.js#WATER_F): THE SNOWFIELD — soft drifts off the ripple map, no mirror, a fine sparkle */
-export const WATER_PARS = 'uniform vec4 uDry; uniform vec3 uDryS; uniform vec3 uDryL;';
+/** the water's extra lines (view.js#WATER_F): THE SNOWFIELD (U9 — "cloud or snow?": no noise, no billow): one flat solid colour, and on it a few LONG, LOW DRIFTS that lie still in the
+ *  world, all in the wind's one direction, all lit from the same side: a smooth lit top that rises to ONE crisp crest, its shade behind it. SNOW_DRIFT (m): a drift's row · its cell along the
+ *  row · the lit top's reach · the shade's */
+export const SNOW_DRIFT = Object.freeze({ row: 34, cell: 96, top: 12, lee: 5 });
+export const WATER_PARS = `uniform vec4 uDry; uniform vec3 uDryS; uniform vec3 uDryL;
+float swH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`;
 export const WATER_DRY = `
-  if (uDry.a > 0.004) { vec2 dn = texture2D(tN, vW.xz * 0.0036).xy * 2.0 - 1.0;
-    // (wide drifts that lie still: by day lilac in their shade, the evening's pink on the slopes that face it · U8 — by night a clear cold blue)
-    vec2 p1 = vec2(vW.x * 0.83 + vW.z * 0.56, vW.z * 0.83 - vW.x * 0.56), p2 = vec2(vW.x * 0.42 - vW.z * 0.91, vW.z * 0.42 + vW.x * 0.91);
-      vec2 d1 = texture2D(tN, p1 * 0.0036, 3.5).xy * 2.0 - 1.0, d2 = texture2D(tN, p2 * 0.0058 + 0.37, 3.0).xy * 2.0 - 1.0; // (each drift = a long lit slope that ends in a crest, its lee side in the shade; the noise bends + breaks the crests: never a row of waves)
-      float ph = fract(dot(p1, vec2(0.36, 0.93)) / 38.0 + d1.x * 1.3 + d2.y * 0.7), am = smoothstep(-0.3, 0.3, d1.y + d2.x * 0.6) * (0.35 + 0.65 * smoothstep(0.0, 0.5, t));
-      float lit = ph * ph * (1.0 - smoothstep(0.94, 0.99, ph)) * am, lee = (1.0 - smoothstep(0.0, 0.42, ph)) * smoothstep(0.0, 0.03, ph) * am;
-      c = mix(c, mix(mix(uDry.rgb, uDryL, 0.9 * lit), uDryS, 0.75 * lee) * (1.0 + 0.12 * uNight * dn.x), uDry.a); }`;
+  if (uDry.a > 0.004) {
+    vec2 p = vec2(vW.x * 0.94 + vW.z * 0.34, vW.z * 0.94 - vW.x * 0.34) / vec2(${SNOW_DRIFT.cell}.0, ${SNOW_DRIFT.row}.0); float row = floor(p.y), h0 = swH(vec2(row, 7.0));
+    p.x += h0 * 7.0; float cell = floor(p.x), h1 = swH(vec2(cell, row)), h2 = swH(vec2(cell + 31.0, row + 5.0));
+    // (x: −1 … 1 along the drift, its ends run out to nothing · d: m behind its crest, a long shallow bow; never out of its own row)
+    float x = (p.x - cell - 0.5 - (h2 - 0.5) * 0.12) / (0.27 + 0.17 * h1), k = max(1.0 - x * x, 0.0), d = (p.y - row - 0.42 + (h1 - 0.5) * 0.08 - 0.26 * k * h2 + 0.05 * x) * ${SNOW_DRIFT.row}.0;
+    float aa = max(fwidth(d), 0.02), far = 1.0 - smoothstep(1.2, 5.0, aa), lee = smoothstep(-aa, aa, d) * (1.0 - smoothstep(0.0, ${SNOW_DRIFT.lee}.0 * k + 0.01, d)), top = (1.0 - smoothstep(-aa, aa, d)) * smoothstep(-${SNOW_DRIFT.top}.0 * k - 0.01, 0.0, d);
+    // (the wind's fine ripples run along the lit top: thin lines that fade out before they could shimmer)
+    top *= 1.0 - 0.3 * smoothstep(0.45, 0.95, sin(d * 3.4 + 1.6 * sin(x * 9.0 + h1 * 6.0))) * (1.0 - smoothstep(0.12, 0.34, aa));
+    c = mix(c, mix(mix(uDry.rgb, uDryL, 0.85 * top * k * far), uDryS, 0.85 * lee * sqrt(k) * far), uDry.a); }`;
 
 /** THE NOISE the fog reads: a small picture made HERE (never loaded) that TILES — r · g · b = three layers of billows, each its whole range */
 export function fogNoise(n = 128) {

@@ -311,7 +311,7 @@ void main() {
   vec3 soft = texture2D(tSoft, vUv).rgb, seam = uSeam.x > 0.0 ? skyAt(vec2(sx, uHRow - 0.02), 5.6) : vec3(0.0);
   float low = max(top - uBand, 0.0) / uBand, deep = smoothstep(0.0, 0.32, low);   // (the richer colour grows from the horizon DOWN: the sky's own last rows never get it — the flow map is 0 there)
   if (uSeam.x > 0.0 && uStar.x > 0.0) seam = swRich(seam, uStar.x * deep);
-  // (U8 — by night no straight line: what lies under the horizon begins in the sky's own colour there — uSeam: how much, over what height · alive: the swirl's colours over the fog + the snow)
+  // (U8 — by night no straight line: what lies under the horizon begins in the sky's own colour there — uSeam: how much, over what height · alive: the swirl's colours over the fog; U9 — the snowfield lies still)
   if (uSeam.x > 0.0 && top > uBand - 0.013) soft = mix(soft, seam, uSeam.x * exp(-max(top - uBand, 0.0) / uSeam.y));
   if (uStar.x * uSeam.z > 0.0 && top > uBand - 0.013) { float t = low; soft = mix(soft, swRich(swPic(vec2(sx, (uHRow - 0.02) * exp(-t * t / (t + 0.4) * 0.62)), mix(5.6, 3.0, min(t * 3.0, 1.0))), deep), uStar.x * uSeam.z * exp(-t * 0.9)); }${BACK_SKY}
   // the horizon: the sky runs into the water over a short haze (the clouds dissolve into it — they never cover the sky)
@@ -843,7 +843,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   // ---- THE WORLD: THE BRIDGE + THE TOWERS (world.js: ONE instanced unit box a draw, a TEMPLATE a shape) + their glow twins (a body is black: it hides what is behind it). WHERE = scenery.js, f(the course)
   const winTex = windowTexture(THREE), BT = bridgeTemplates(), TT = towerTemplates();
   const decoU = fog => ({ uSunDir: { value: SUN_DIR }, uSeq: waveU, uNeonA0: { value: NEON.a0 }, uNeonB0: { value: NEON.b0 }, uNeonA1: { value: NEON.a1 }, uNeonB1: { value: NEON.b1 }, uAccA: { value: NEON.da }, uAccB: { value: NEON.db }, uNight: nightU, uHaze: hazeU,
-    uNightBody: { value: new THREE.Color() }, uTint: { value: new THREE.Color(1, 1, 1) }, uFog: { value: fog }, tConc: { value: conc1 }, tWin: { value: winTex }, uFoot: { value: 0 }, uDeep: waterU.uSea, uDry: waterU.uDry, uT: timeU, uGlowK: { value: 1 }, uNeonK: { value: 1 }, uCut: { value: new THREE.Vector3(1, 0.2, 0) } });
+    uNightBody: { value: new THREE.Color() }, uTint: { value: new THREE.Color(1, 1, 1) }, uFog: { value: fog }, tConc: { value: conc1 }, tWin: { value: winTex }, uFoot: { value: 0 }, uDeep: waterU.uSea, uDry: waterU.uDry, uT: timeU, uGlowK: { value: 1 }, uNeonK: { value: 1 }, uRoof: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector3(1, 0.2, 0) } });
   // THE BRIDGE: in the main picture (full sharpness), sinking into the clouds as the piers do; by day it casts its shadow on the deck
   const bridgeU = decoU(new THREE.Vector4(-34, -9, 0, 0.7)), bridgeB = createBlocks(THREE, BRIDGE_MAX);
   bridgeU.uFoot = footU; bridgeU.uBand = skyU.uBand; bridgeU.uAccA = { value: NEON.xa }; bridgeU.uAccB = { value: NEON.xb };
@@ -861,7 +861,8 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   bridgeGlow.visible = false;
   // THE TOWERS THROUGH THE CLOUDS: in THE SOFT PASS (never across the deck or the barriers), between the lower clouds and the near ones
   const skyDecoU = decoU(new THREE.Vector4(-78, -42, 0.14, 0.85)), skyB = createBlocks(THREE, SKY_MAX);
-  const SKY_GLOW = 0.42; skyDecoU.uGlowK.value = SKY_GLOW; skyDecoU.uNeonK.value = 0.48; skyDecoU.uCut.value.z = 1;
+  const SKY_GLOW = 0.24; skyDecoU.uGlowK.value = SKY_GLOW; skyDecoU.uNeonK.value = 0.275; { const c = new THREE.Color(0x140f2e); skyDecoU.uRoof.value.set(c.r, c.g, c.b, 1); }   // (U9: 57 % of the light before · dark roofs)
+  skyDecoU.uCut.value.z = 1;
   // (the towers stand beside the road, not along the bridge: no wave for them — the pair crossfaded with the sky, before = behind)
   skyDecoU.uSeq = { value: new THREE.Vector4(0, 1, 1e6, 0) }; skyDecoU.uNeonA0 = skyDecoU.uNeonA1 = { value: NEON.a }; skyDecoU.uNeonB0 = skyDecoU.uNeonB1 = { value: NEON.b };
   const skyline = skyB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_F, uniforms: skyDecoU, transparent: true }));
@@ -965,6 +966,8 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const fx = createFx(THREE, { scene, ride, timeU, nightU, up: cloudU.uUp.value, neon: NEON, D: DRAWN, calm: CALM, reduced: REDUCED, enabled: FX_ON, parts: partsOn, skid, jump: JUMP_LOOK }), FN = fx.N;
   // U8 — THE LIVING SKY is lit by NUCLEAR itself (the streak's own event: the driven car's, the watched one's, the test page's repeat) — never under reduced motion
   if (!REDUCED) fx.on('streak', p => { if (p.level === 3 && p.how === STREAK_HOW.up) aliveLight(AL, timeU.value); });
+  // U9 — UNSTOPPABLE (20) and IMPOSSIBLE (30): the streak's level stays 3 from 10 on, so the crossing has its own event
+  if (!REDUCED) fx.on('mark', p => { if (p.n === 20 || p.n === 30) aliveLight(AL, timeU.value); });
   const HUDU = hudUniforms(THREE), SBOX = new Float64Array([-1, 0, 0, 0]);
   const HUD_EDGE = 28, HUD_PAD = 6, HUD_FLOOR = 1;   // (THE SCORE UP TOP: the score fades, never the cars — P5's 0.2; the box is THE COVER's)
   // THE COVER: is the deck ahead behind the score's box this frame? (separating axes; nothing allocated) COV[0] = 1 | 0
@@ -1427,7 +1430,7 @@ void main() {
     cloudU.uNight.value = night ? 1 : DV.W[3]; cloudU.uSoft.value = night ? 0 : 1;
     if (!night && DV.W[3] > 0) { cloudU.uShade.value.lerp(cA.set(DAY_ZONES.storm), DV.W[3]); cloudU.uGlow.value.lerp(cA.set(DAY_ZONES.under), DV.W[3]); }
     // U8 — by night the horizon melts into what lies under it (in the fog + the snow all of it), the painted strokes lie in the water of every zone but the snow · how the living sky's colours go
-    { const Z = DV.W; seamU.value.set(night ? 0.55 * Z[0] + 0.95 * Z[1] + 0.95 * Z[2] + 0.92 * Z[3] : 0, 0.02 + 0.05 * Z[1] + 0.035 * Z[2] + 0.015 * Z[3], 0.55 * Z[1] + 0.35 * Z[2]);
+    { const Z = DV.W; seamU.value.set(night ? 0.55 * Z[0] + 0.95 * Z[1] + 0.95 * Z[2] + 0.92 * Z[3] : 0, 0.02 + 0.05 * Z[1] + 0.035 * Z[2] + 0.015 * Z[3], 0.55 * Z[1]);
       wetU.value.set(night ? Z[0] + Z[1] + Z[3] : 0, night ? 1.5 : 1.25 + 1.6 * Z[3], night ? 4 * (Z[1] + Z[2] + Z[3]) : 0); const L = LIVEV[look]; liveU.uRich.value.setScalar(0).addScaledVector(L[0], Z[0]).addScaledVector(L[1], Z[1]).addScaledVector(L[2], Z[2]).addScaledVector(L[3], Z[3]).addScaledVector(L[4], Z[4]); }
     lipU.value = night ? 0 : DV.W[3]; footU.value = night ? 0 : 1 - DV.W[1];   // (U7: in the fog they sink into its bank, as ever)
   }
