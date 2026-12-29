@@ -28,3 +28,27 @@ LOOK + SOUND ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 - YES: no black holes under the cars, the road, cars and gems first, the score reads, NUCLEAR by day is the big moment, the day is the same outside of it, the living sky comes and goes without a jump, the skies stand still.
 - NO, all fixed after his round: the shadows were still not seen at first glance (they fall further now) · NUCLEAR's sky by night hardly differed in the storm (every zone has its own strength now) · crumbs in the sun's path (a softer read, moved by the ripples) · a line at the horizon in the storm, the snow and the fog (they melt further) · the snowfield too light for a night (a deeper blue) · slate grey behind the score in the storm (blue) · the gold swirl behind the gold STREAK (calmer, darker).
 - Left on purpose: the second gear's skyline is drawn in loose strokes, as in the owner's own picture.
+
+## THE LINES (none moved)
+| line | limit | U8 (U7) |
+| --- | --- | --- |
+| the game's code | 970 KB | 946 KB (962) |
+| draw calls night / day, NUCLEAR + a chase | 52 / 45 | 49 / 32, box car 51 / 33 (the same); in the fog by night 50 |
+| our own garbage, night / day | 4 KB a second | 2.5 / 3.2 (2.4 / 3.3) |
+| three.js' garbage, night / day | 72 / 48 KB a second | 52.0 / 29.3 (51.9 / 28.9) |
+| NO LEAK (20 s kept) | 1 MB | 0.60 to 0.73 (0.61 to 0.72) |
+| sound files | 560 / 760 KB | 344 / 681 (344 / 661) |
+| 4x CPU, 390 x 844 at 3x, NUCLEAR + a chase, the hardest road | 60 fps, none over 20 ms | 59.9 fps, 0 of 1171 (night, day, both cars) |
+| 4x CPU, THE LIVING SKY fully alive, a chase: both gears, fog, snow, storm by night, the clear road by day | the same | 59.9 fps, 0 of 692 in each |
+| sky pictures before the first drive, night / day | no more than today | 466 KB (601) / 454 KB (454), the day's melts 155 KB behind it |
+
+The living sky costs the graphics chip about 1 ms a frame on the build PC; no draw call and no program more.
+
+## Reds met, each with its cause
+- The lab's `speed` drives in the tunnel (`?from=25`), where the living sky never wakes: it would have passed whatever that sky costs. `SPEED_FROM` + a check that the sky WAS alive.
+- The day's melts began to load a quarter of a second before the stage was open: `view.opened()` now.
+- The zones' own numbers made a function a frame while the sky crossfades (caught by the source test): plain vectors, made once.
+- The cars' longer shadow had moved the gem's too: `carShadowAt` is the cars' alone.
+- e2e-sideways-daily looked after a fixed 2.5 s; the very first warm-up takes 2 s on a free PC. It waits for `ready`, then gives it the 2.5 s.
+- The lab's `load` counted four skies a look; by day there have been two since U7 (it follows the clock: seen by day only). It counts `SKY[look].length`.
+- sideways-cards counted the jets' sprites behind a screenshot; they had burnt out. Counted in the page's own frames at the shift.

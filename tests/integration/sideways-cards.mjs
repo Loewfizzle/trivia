@@ -50,9 +50,9 @@ const noErrors = (t, name) => ok(!t.errs.length && !t.logs.some(l => !/favicon/.
 const snap = async (t, name) => { if (OUT) await t.p.screenshot({ path: join(OUT, `${name}.png`) }); };
 // the lab's events → window.__bf: each gear's `big` + the road's stage + the picture's clock; the JETS' length (fx.stats().jet) a frame, with the run's tick
 const listen = t => t.p.evaluate(() => {
-  const s = window.__sw, B = (window.__bf = { jets: [], gears: [], big: 0 });
-  s.fx.on('gear', p => { if (p.big && !B.big) B.big = performance.now(); B.gears.push([p.big, s.R.car.stage + ((s.R.T && s.R.T.from) || 0), performance.now(), s.R.car.t]); });   // (the ROAD's stage: the lab's `from` + the run's GEAR UPs)
-  const f = () => { B.jets.push(s.fx.stats().jet, s.R.car.t); if (B.jets.length > 24000) B.jets.length = 0; requestAnimationFrame(f); };
+  const s = window.__sw, B = (window.__bf = { jets: [], gears: [], big: 0, bigT: 0, live: 0 });
+  s.fx.on('gear', p => { if (p.big && !B.big) { B.big = performance.now(); B.bigT = s.R.car.t; } B.gears.push([p.big, s.R.car.stage + ((s.R.T && s.R.T.from) || 0), performance.now(), s.R.car.t]); });   // (the ROAD's stage: the lab's `from` + the run's GEAR UPs)
+  const f = () => { const q = s.fx.stats(); B.jets.push(q.jet, s.R.car.t); if (B.big && s.R.car.t <= B.bigT + 12) B.live = Math.max(B.live, q.alive); if (B.jets.length > 24000) B.jets.length = 0; requestAnimationFrame(f); };
   requestAnimationFrame(f);
 });
 
@@ -78,7 +78,8 @@ if (want('bf')) {
     ok(big, `${tag}: BIG GEAR came`);
     if (big) {
       await snap(t, `bf-${w}-${look}-a-big`);
-      const live = await t.p.evaluate(() => window.__sw.fx.stats().alive);
+      // (U8: the sprites are counted in the page's own frames, the first 12 ticks of the shift — behind the screenshot they had burnt out on a busy PC: 0)
+      const live = await t.p.evaluate(() => window.__bf.live);
       await sleep(700);
       const B = await t.p.evaluate(() => window.__bf), g = B.gears.find(x => x[0]), F = (a, z) => { const o = []; for (let i = 0; i < B.jets.length; i += 2) if (g && B.jets[i + 1] >= g[3] + a && B.jets[i + 1] <= g[3] + z) o.push(B.jets[i]); return o; }, out = Math.max(0, ...F(0, 12));
       ok(!!g && g[1] === 11, `${tag}: the gear was BIG — the GEAR UP into stage 12 (road stage ${g && g[1]})`);
