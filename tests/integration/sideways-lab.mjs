@@ -1,5 +1,5 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,thumb,jumps,chase,glow,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,seen,fair,seeline,streak,marks,p5,gl,music,feel,shots,speed,stutters,gpu,sound,back,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,first,input,thumb,jumps,chase,glow,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,seen,fair,seeline,streak,marks,p5,gl,music,feel,shots,speed,stutters,gpu,sound,back,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   wreck   (v12 — THE SHAKE) THE PLAYBACK of a real v12 run 4 s before its wreck (night · day · ?wreck=b): the wreck at the run's own tick, the hit,
 //           the events, the siren cut + lights out, ESCAPED!, the tumble behind the car, nothing compiled, no big frame; the shots 390 / 402 / 430
@@ -168,6 +168,28 @@ if (want('load')) {
   await snap(t, 'panel-390');
   noErrors(t, 'LOAD');
   await t.close();
+}
+
+// U10 — NUCLEAR BY DAY ON THE VERY FIRST RUN: a fresh phone on a normal line (10 Mbit/s, 40 ms), the tap the very frame it can be given, NUCLEAR at once: the gear's painted sky is in and
+// it flows · the picture late (8 s): the drive starts all the same, only the colours get richer, and it never goes onto the GPU while a car drives
+if (want('first')) {
+  const TAP = () => { const f = () => { const s = window.__sw; if (s && s.state() === 'ready') { const g = document.querySelector('.sw-stage'), o = { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: 195, clientY: 600 }; g.dispatchEvent(new PointerEvent('pointerdown', o)); g.dispatchEvent(new PointerEvent('pointerup', o)); window.__tapAt = performance.now(); } if (!(s && s.state() === 'run')) requestAnimationFrame(f); else window.__runAt = performance.now(); }; requestAnimationFrame(f); };
+  const NUKE = () => new Promise(res => { const s = window.__sw, v = s.view, L = [], n0 = v.info().textures, t0 = s.R.car.t; v.fx.ignite(); const f = () => { const i = v.info(), u = (s.R.car.t - t0) / 60; L.push([i.alive, i.melt]); if (s.state() === 'run' && u < 1.6) return requestAnimationFrame(f); res({ alive: Math.max(...L.map(x => x[0])), melt: Math.max(...L.map(x => x[1])), melts: i.melts, up: i.textures - n0, state: s.state() }); }; requestAnimationFrame(f); });
+  for (const late of [false, true]) {
+    const ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [];
+    p.on('pageerror', e => errs.push(String(e.message || e)));
+    await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await p.evaluateOnNewDocument(TAP);
+    if (late) { await p.setRequestInterception(true); p.on('request', r => (/-melt(-flow)?\.webp/.test(r.url()) ? setTimeout(() => r.continue().catch(() => {}), 8000) : r.continue())); }
+    else { const c = await p.createCDPSession(); await c.send('Network.enable'); await c.send('Network.emulateNetworkConditions', { offline: false, latency: 40, downloadThroughput: 10e6 / 8, uploadThroughput: 5e6 / 8 }); }
+    await p.goto(guardUrl(`${BASE}/sideways-lab?look=day&seed=7&fresh=${late ? 'late' : 'line'}`, 'sideways-lab'), { waitUntil: 'domcontentloaded' });
+    const name = late ? 'FIRST (the picture late)' : 'FIRST (a normal line)';
+    ok(await waitFor(p, "!!window.__runAt && window.__sw.state() === 'run'", 60000), `${name}: the very first tap starts the drive`);
+    const r = await p.evaluate(NUKE);
+    if (!late) ok(r.alive > 0.95 && r.melt > 0.95 && r.melts >= 1, `${name}: NUCLEAR by day FLOWS on the first run (alive ${r.alive.toFixed(2)}, the painted sky ${r.melt.toFixed(2)}, ${r.melts} on the GPU)`);
+    else ok(r.alive > 0.95 && r.melt === 0 && r.melts === 0 && r.up === 0, `${name}: the drive started without it — the colours alone (alive ${r.alive.toFixed(2)}), nothing uploaded while he drives (${r.up})`);
+    ok(!errs.length, `${name}: no page error (${errs[0] || 'clean'})`); await ctx.close();
+  }
 }
 
 if (want('input')) {

@@ -9,6 +9,8 @@ const LOOK = [[[1, 0, 0, 0, 0], [0.5, 0, 0, 1, 0], [0, 1, 0, 0, 1], [1, 0, 1, 0,
 /** U7 — by day: the fog bank's shade (its body = the fog sky's `sea`) + its lit crests · the storm's clouds: their bodies · their undersides, lit by the red strip ·
  *  the snowfield's shade + the pink light on it · HEADLIGHTS BY DAY: the beams' share of the night's in [clear, fog, snow, storm, the tunnel] */
 export const DAY_ZONES = Object.freeze({ bankShade: 0xd9988c, bankLit: 0xfbd2b4, storm: 0x4a3f6e, under: 0xc8483a, snowShade: 0x9c92da, snowLit: 0xffd3e6, bankNight: 0xb45ee6, nightShade: 0x2a5cae, nightLit: 0x78b4f0, head: Object.freeze([0, 0.75, 0.75, 0.95, 0]) });
+/** U10 — the snowfield by night, all of it 15 % darker on the screen than in U9 (a share of the light: linear): the road is seen first */
+export const SNOW_NIGHT = 0.7;
 /** THE TUNNEL's own haze (the fog's colour on its road + walls) */
 const TUN_HAZE = { night: 0x10142a, day: 0xcdb892 };
 export { DST };
@@ -329,8 +331,8 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
       const La = LOOK[n][a], Lb = LOOK[n][b], mix = i => La[i] + (Lb[i] - La[i]) * fade;
       U.uK.value = mix(0); U.uDry.value.w = mix(1); K[2] = mix(2); K[0] = mix(3); K[1] = mix(4);
       // THE SNOWFIELD's colour (its share fades, never the colour) · NEON FOG's bank + mist tint · the pair: the neon by night, its pastels by day
-      cA.set(DISTRICT_SKY.snow[look].sea); U.uDry.value.set(cA.r, cA.g, cA.b, U.uDry.value.w);
-      U.uDryS.value.set(night ? DAY_ZONES.nightShade : DAY_ZONES.snowShade); U.uDryL.value.set(night ? DAY_ZONES.nightLit : DAY_ZONES.snowLit);
+      const nk = night ? SNOW_NIGHT : 1; cA.set(DISTRICT_SKY.snow[look].sea).multiplyScalar(nk); U.uDry.value.set(cA.r, cA.g, cA.b, U.uDry.value.w);
+      U.uDryS.value.set(night ? DAY_ZONES.nightShade : DAY_ZONES.snowShade).multiplyScalar(nk); U.uDryL.value.set(night ? DAY_ZONES.nightLit : DAY_ZONES.snowLit).multiplyScalar(nk);
       bankU.uBase.value.set(DISTRICT_SKY.fog[look].sea); bankU.uLit.value.set(night ? DAY_ZONES.bankNight : DAY_ZONES.bankLit);
       if (night) mistU.uTint.value.set(DISTRICT_SKY.fog.night.mid).lerp(cA.set(0xffffff), 0.3); else mistU.uTint.value.set(DISTRICT_SKY.fog.day.hor);
       // (by night the fog is DARKER than the tubes: the road's edge stands out of it)

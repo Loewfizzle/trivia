@@ -640,8 +640,8 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   const AL = aliveNew(), FLOWT = { night: [null, null, null, null, null], day: [null, null, null, null, null] }, MELTT = [null, null, null, null, null];
   const slotOf = stage => { const d = districtOf(stage); return d === TUNNEL ? -1 : d ? d + 1 : (stage % 2 + 2) % 2; };
   const liveU = { tFlow: { value: flat }, tMelt: { value: blank }, uStar: { value: new THREE.Vector2(0, 0) }, uMelt: { value: 0 }, uRich: { value: new THREE.Vector4() } }, seamU = { value: new THREE.Vector3(0, 0.03, 0) }, wetU = { value: new THREE.Vector3(0, 1, 0) };
-  /** the day's melts come BEHIND the opening, never while a car drives: LATE their slots to fetch · LANDED decoded, waiting for a frame between runs · LT: [0] a bit a slot that is on its way · [1] a car drives · [2] the stage is open (opened) */
-  const LATE = [], LANDED = [], LT = new Int32Array(3), V4 = r => new THREE.Vector4(...r), LIVEV = { night: LIVE.night.map(V4), day: LIVE.day.map(V4) };
+  /** the day's melts come BEHIND the opening, never while a car drives (U10: the first gear's own belongs to the opening — MELT_WAIT ms at most): LATE their slots to fetch · LANDED decoded, waiting for a frame between runs · LT: [0] a bit a slot that is on its way · [1] a car drives · [2] the stage is open (opened) */
+  const MELT_WAIT = 1500, LATE = [], LANDED = [], LT = new Int32Array(3), V4 = r => new THREE.Vector4(...r), LIVEV = { night: LIVE.night.map(V4), day: LIVE.day.map(V4) };
   /** U7 — by day, where no clouds lie under the road, the piers + the bridge run down to the water (1) · else they sink into the clouds (0) */
   const footU = { value: 0 }, lipU = { value: 0 };
   const nightU = { value: 1 }, hazeU = { value: new THREE.Color() }, timeU = { value: 0 }, camU = { value: new THREE.Vector3() };
@@ -1730,9 +1730,15 @@ void main() {
   }
   /** U8 — between runs: all that are missing are sent for at once (the zone you stand in first: a quick first tap meets NUCLEAR with its melt) · a frame each, one that has landed goes onto the GPU */
   function lateStep() {
-    if (LANDED.length) { const [i, im, fl] = LANDED.shift(); MELTT[i] = upload(im, true, false, true); FLOWT.day[i] = upload(fl, false, false, false); return; }
+    if (LANDED.length) { landMelt(); return; }
+    lateSend();
+  }
+  function landMelt() { const [i, im, fl] = LANDED.shift(); MELTT[i] = upload(im, true, false, true); FLOWT.day[i] = upload(fl, false, false, false); }
+  /** all that are missing (or only slot `one`) sent for → a promise that is kept when they have landed or failed */
+  function lateSend(one = -1) {
     const s0 = slotOf(PAL[0]); LATE.sort((x, y) => (y[0] === s0) - (x[0] === s0));
-    for (const [i, a, b] of LATE.splice(0)) { LT[0] |= 1 << i; Promise.all([loadPicture(a), loadPicture(b)]).then(([im, fl]) => { LANDED.push([i, im, fl]); }, () => { LT[0] &= ~(1 << i); }); }
+    const go = one < 0 ? LATE.splice(0) : LATE.filter(x => x[0] === one); if (one >= 0) for (const x of go) LATE.splice(LATE.indexOf(x), 1);
+    return Promise.all(go.map(([i, a, b]) => { LT[0] |= 1 << i; return Promise.all([loadPicture(a), loadPicture(b)]).then(([im, fl]) => { LANDED.push([i, im, fl]); }, () => { LT[0] &= ~(1 << i); }); }));
   }
   const meter = { calls: 0, tris: 0 };
   let testBox = null, roadIn = false, roadPics = 0, worldIn = false, worldPics = 0, fxIn = false;
@@ -1794,10 +1800,13 @@ void main() {
         jobs.push(loadPicture(`${FX_URL}${FX_FILE}?v=${FX_REV}`).then(im => { fxTex = upload(im, false, false, false); fx.atlas(fxTex); }, () => {}));
         fxIn = true;
       }
+      // (U10 — NUCLEAR by day on the very first run: the gear he starts in has its painted sky before TAP TO DRIVE; late or failed, the drive starts anyway)
+      const s1 = l === 'day' && !REDUCED ? slotOf(C ? C.T.from : 0) : -1, melt = s1 >= 0 && !MELTT[s1] ? lateSend(s1) : null;
       // THE DISTRICTS' skies (the look's three — 9 … 28 KB each): on the GPU here, with everything else — never in a run
       renderer.initTexture(DV.noise);   // (the fog's noise: made in code, on the GPU here)
       for (const j of DV.warm(l)) jobs.push(j);
       await Promise.all(jobs);
+      if (melt) { await Promise.race([melt, new Promise(r => { setTimeout(r, MELT_WAIT); })]); if (LT[1] === 0) while (LANDED.length) landMelt(); }
       PAL[0] = -1;
       return skyTex[l].every(Boolean) && !!cloudTex && !!rippleTex && roadPics === 4 && worldPics === 1 && (!FX_ON || !!fxTex);
     },
@@ -1810,7 +1819,7 @@ void main() {
     feel(on) { CF[6] = on && !CALM && !REDUCED ? 1 : 0; if (!CF[6]) { CF[3] = -1e9; CF[4] = -1e9; } },
     /** P6B — WATCH THE LEADER: the cars drawn are the WATCHED rival's (their own road's copy — THE SEE LINE their own car decided); null = mine */
     trafficFrom(course) { TC = course || null; aliveCut(AL); },
-    opened() { LT[2] = 1; },   // (U8: the stage stands open — from here on the day's melts may come)
+    opened() { LT[2] = 1; if (LATE.length) lateSend(); },   // (U8: the stage stands open — from here on the day's melts may come; U10: sent for at once, before the fastest tap)
     reset(course) { aliveCut(AL); CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); GM.reset(); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; hideJump(); JF[1] = 0; AIR[0] = 0; WXP[2] = 0; WXA[3] = 0; WXA[4] = 0; DV.reset(); portal.visible = false; portalGlow.visible = false; DV.wallM.visible = false; DV.wallGlowM.visible = false; PAL[0] = -1; },
     /** YOUR BEST (P3A): the gold line lies across the road at this sample of the run's road (0 or less = none) */
     best(k) { const on = k > 0; roadU.uBest.value.x = on ? k * STEP_M : -1; fx.best(on ? k : -1); },
@@ -2075,7 +2084,7 @@ void main() {
     laneCall: JC,
     screenOf(x, y, z, out) { V.set(x, y, z).project(cam); out[0] = (V.x + 1) / 2 * w; out[1] = (1 - V.y) / 2 * h; out[2] = V.z < 1 ? 1 : 0; return out; },
     info: () => ({ ab: { road: STATIC ? 'static' : WHOLE ? 'whole' : 'slices', water: water.visible, clouds: clouds.visible, parts: !!partsOn, skid: !!skid }, look, dpr, w, h, pxW, pxH, softW: softRT.width, softH: softRT.height, soft: softL, glowH: bloom.height(), gpu: GPU_OLD ? 'p3a' : '', road: WHOLE ? 'whole' : 'slices', roadSet: RS[10], roadMs: WORK[4], roadWhole: WORK[5], roadStaged: RS[0] === RS_NONE ? -1 : RS[1], camDist, calls: meter.calls, tris: meter.tris, carTris: car.tris, parts: parts.count,
-      band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, alive: AL[0], melts: MELTT.filter(Boolean).length, flows: FLOWT[look].filter(Boolean).length, lamps: lamps.count, signs: signs.count, roadPics, worldPics, bridge: bridge.count, bridgeAt: NUMI[0], bridgeAhead: PRE ? { staged: PB[0], sent: PB[2], of: PB[3], missed: PB[5] } : null, bridgeRow: NUMI[3], towers: NUMI[2], window: base, skyAt: NUMI[4], skyNight: skyDecoU.uNightBody.value.getHex(), skyDay: skyDecoU.uTint.value.getHex(), skyBlocks: skyline.count, title: titleU.uA.value,
+      band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, alive: AL[0], melt: liveU.uMelt.value, melts: MELTT.filter(Boolean).length, flows: FLOWT[look].filter(Boolean).length, lamps: lamps.count, signs: signs.count, roadPics, worldPics, bridge: bridge.count, bridgeAt: NUMI[0], bridgeAhead: PRE ? { staged: PB[0], sent: PB[2], of: PB[3], missed: PB[5] } : null, bridgeRow: NUMI[3], towers: NUMI[2], window: base, skyAt: NUMI[4], skyNight: skyDecoU.uNightBody.value.getHex(), skyDay: skyDecoU.uTint.value.getHex(), skyBlocks: skyline.count, title: titleU.uA.value,
       traffic: TR ? TR.info() : null,
       camFeel: CF[6] > 0, camZoom: CF[7], camShake: NUM[0], fx: FX_ON, chase: chaseU.value, fxIn: !!fxTex, pods: FN[FXN.pods], head: FN[FXN.head], carY: FN[FXN.y], carShown: FN[FXN.shown], drop: FN[FXN.drop], bestAt: roadU.uBest.value.x, bestFlash: FN[FXN.best], broken: FN[FXN.brkR], shake: NUM[0], titleBack: titleU.uBack.value, flash: NUM[2], neon: NUMI[5], neonWas: NUMI[6], neonName: NEONS[NUMI[5]] ? NEONS[NUMI[5]].name : '', neonPin: NEON_PIN, wave: waveU.value.z, flashK, props: !!props.real, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
     /** THE GHOST TEST's eyes: how far each twin's world matrix (as the glow pass DREW it) is from its original's — 0 = it rides it;
