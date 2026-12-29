@@ -305,6 +305,13 @@ test('THE CARDS MOVE — the DRAW: the same frame at the same time, a loop later
   } finally { for (const [k, v] of Object.entries(had)) { if (v === undefined) delete globalThis[k]; else globalThis[k] = v; } }
 });
 
+test('WHAT\'S NEW (U10): five lines, the owner\'s words, each its own icon in the sheet; a NEW id (whoever saw the last card sees this one, once)', async () => {
+  const { WN_LINES, WN_DATE } = await import('../js/games/sideways/whatsnew.js'), css = read('css/sideways.css');
+  assert.deepEqual(WN_LINES.map(([, b, t]) => (b + t).replace(/~/g, ' ')), ['NEW CAR, NEW FIRE, NEW SOUNDS', 'THE SKY: sunset by day, starry night after dark', 'GO NUCLEAR: a streak of 10 wakes the sky', 'THE ANNOUNCER: can you make him say IMPOSSIBLE?', 'TUNNEL CITY: it waits past corner 120']);
+  assert.equal(WN_DATE, 'DEC 29'); assert.match(read('js/games/sideways/stage.js'), /WN_KEY = 'ns:wn:sideways', WN_ID = 'city-dec29';/);
+  assert.deepEqual([...css.matchAll(/^\.sw-wn-(\w+) \{ background-image: url\("data:image\/svg/gm)].map(m => m[1]), WN_LINES.map(l => l[0]), 'an icon a line, none left over');
+});
+
 test('BIG GEAR (fx.js#BF): the GEAR UP into stage 12 · 15 · 18 as shown — the event says so (U5: its tail flash went, the jets shoot out)', async () => {
   const { BF, bigGear } = await import('../js/games/sideways/fx.js');
   assert.deepEqual([...BF.big], [12, 15, 18]);

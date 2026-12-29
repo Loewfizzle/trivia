@@ -6,7 +6,7 @@
 //   gate   60 fps: the frames from 1 s before BIG GEAR to 6 s after (the double pop, the drift exits after) + a whole stretch — night + day, the
 //          middle tier, 1× + 4× CPU (THE TIMING RUN: kit/run-lock.mjs — a quiet machine); GATE_Q='seed=187&bot=great&from=17' = the densest road
 //          (BIG GEAR into stage 18) with THE SCORE's fade counted (the board + HUD pass)
-//   wn     WHAT'S NEW on /sideways-play?whatsnew=1 — over the title (no run starts under it), "NEW ON THE ROAD", U1's two lines each with its icon,
+//   wn     WHAT'S NEW on /sideways-play?whatsnew=1 — over the title (no run starts under it), "NEW ON THE ROAD", U10's five lines each with its icon,
 //          17 px + inside the sheet at every size, ONE tap (GOT IT) closes it, the run then starts as ever · without the switch: none
 //   close  U1 — SO CLOSE + YOUR STREAK in the console's real end frame (swend-preview.html): every line at 390 × 844 + 375 × 667 — one line, whole,
 //          the card as tall as with REACHED · never beside NEW BEST, the hint, a run not counted, a match
@@ -133,14 +133,14 @@ if (want('wn')) {
     await sleep(500);
     const c = await t.p.evaluate(() => {
       const sh = document.querySelector('.gk-wn-sideways'), panel = sh.querySelector('.sh-panel') || sh, pr = panel.getBoundingClientRect();
-      const lines = [...sh.querySelectorAll('.gk-wn-line')].map(l => { const r = l.getBoundingClientRect(), ic = l.querySelector('.sw-wn-ic'); return { t: l.textContent, fs: parseFloat(getComputedStyle(l).fontSize), inside: r.left >= pr.left - 0.5 && r.right <= pr.right + 0.5 && l.scrollWidth <= l.clientWidth + 1, icon: !!ic && ic.getBoundingClientRect().width >= 20 }; });
-      return { title: (sh.querySelector('.sh-title, h2, [role=heading]') || {}).textContent || sh.textContent.slice(0, 40), lines, inView: pr.top >= 0 && pr.bottom <= innerHeight + 0.5 };
+      const lines = [...sh.querySelectorAll('.gk-wn-line')].map(l => { const r = l.getBoundingClientRect(), ic = l.querySelector('.sw-wn-ic'); return { t: l.textContent.replace(/\u00a0/g, ' '), fs: parseFloat(getComputedStyle(l).fontSize), inside: r.left >= pr.left - 0.5 && r.right <= pr.right + 0.5 && l.scrollWidth <= l.clientWidth + 1, icon: !!ic && ic.getBoundingClientRect().width >= 20 }; });
+      return { title: (sh.querySelector('.sh-title, h2, [role=heading]') || {}).textContent || sh.textContent.slice(0, 40), lines, inView: pr.top >= 0 && pr.bottom <= innerHeight + 0.5, scroll: Math.max(0, ...[panel, ...panel.querySelectorAll('*')].map(e => (/auto|scroll/.test(getComputedStyle(e).overflowY) ? e.scrollHeight - e.clientHeight : 0))) };
     });
     ok(/NEW ON THE ROAD/.test(c.title), `${tag}: "NEW ON THE ROAD" (${c.title})`);
-    ok(c.lines.length === 2 && c.lines.every(l => l.icon), `${tag}: two lines, each with its icon`);
+    ok(c.lines.length === 5 && c.lines.every(l => l.icon), `${tag}: five lines, each with its icon`);
     ok(c.lines.every(l => l.fs >= 17 && l.inside), `${tag}: 17 px+ and inside the sheet (${c.lines.map(l => `${l.fs}${l.inside ? '' : '✗'}`).join(' ')})`);
-    ok(c.inView, `${tag}: the whole sheet on the screen`);
-    ok(c.lines[0].t === 'FAIRER GEMS: touch one and it counts' && c.lines[1].t === 'SNOW AND STORM: they come much sooner', `${tag}: the owner's two lines, word for word`);
+    ok(c.inView && c.scroll <= 1, `${tag}: the whole sheet on the screen, nothing to scroll (${c.scroll})`);
+    ok(c.lines.map(l => l.t).join(' | ') === 'NEW CAR, NEW FIRE, NEW SOUNDS | THE SKY: sunset by day, starry night after dark | GO NUCLEAR: a streak of 10 wakes the sky | THE ANNOUNCER: can you make him say IMPOSSIBLE? | TUNNEL CITY: it waits past corner 120', `${tag}: the owner's five lines, word for word`);
     ok((await t.p.evaluate("window.__swPlay.state()")) === 'ready', `${tag}: no run started under it`);
     await snap(t, `wn-${w}-${look}`);
     await t.p.click('.gk-wn-sideways .gk-wn-ok');

@@ -58,7 +58,7 @@ const DIP_IN_MS = 130, DIP_OUT_MS = 220;
 const BEST_MIN = 90;
 
 /** WHAT'S NEW's memory on this device (the kit's key — storage that fails = SEEN: never a card at every visit) */
-const WN_KEY = 'ns:wn:sideways', WN_ID = 'fair-dec27';
+const WN_KEY = 'ns:wn:sideways', WN_ID = 'city-dec29';
 const wnStore = () => ({ seen: () => { try { return localStorage.getItem(WN_KEY) === WN_ID; } catch { return true; } }, mark: () => { try { localStorage.setItem(WN_KEY, WN_ID); } catch { /* fine */ } } });
 export function createStage(root, o = {}) {
   const q = o.q || new URLSearchParams(''), LAB = !!o.lab, CLOCKED = typeof o.go === 'function', HOLDS = CLOCKED ? Math.max(0, o.holds | 0) : 0;
