@@ -2659,10 +2659,10 @@ if (want('sound')) {
     const late = await t.p.evaluate(() => ({ ms: window.__late.open - window.__late.ask, max: window.__sw.sfx.LATE_MS })), popped = Math.abs(late.ms - late.max) < 40 ? n('pop-ups') <= 1 : n('pop-ups') === (late.ms < late.max ? 1 : 0);
     ok(r.state === 'out' && r.frames > 60, `SOUND (${l}): the run ended (${r.frames} frames driven, ${r.last.corners} corners)`);
     ok(r.loops >= r.frames - 30 && !r.loopsEnd, `SOUND (${l}): THE ENGINE is on the whole run (${r.loops} of ${r.frames} frames — its first frames wait for the tap's own unlock) and CUT at the crash`);
-    ok(r.eng.length >= 2 && r.eng.every(e => e[1] >= 0.7 && e[1] <= 1.4) && r.eng.at(-1)[1] > r.eng[0][1], `SOUND (${l}): THE ENGINE by its revs (U5): the pitch CLIMBS though the speed stands (${r.eng.slice(0, 4).map(e => `${e[1]} @ ${e[0]} m/s`).join(' · ')})`);
+    ok(r.eng.length >= 2 && r.eng.every(e => e[1] >= 0.66 && e[1] <= 1.2) && r.eng.at(-1)[1] > r.eng[0][1], `SOUND (${l}): THE ENGINE by its revs (U6: low — never over 1.2 × the loop): the pitch CLIMBS though the speed stands (${r.eng.slice(0, 4).map(e => `${e[1]} @ ${e[0]} m/s`).join(' · ')})`);
     const bus = Math.max(...r.eng.map(e => e[3]));
     ok(Math.abs(bus - (q ? 10 ** (4 / 20) : 1)) < 0.03, `SOUND (${l}${q}): the engine's shared gain ${bus.toFixed(2)}${q ? ' = +4 dB (?enginevol=4)' : ''}`);
-    ok(n('engine-rev') === 1 && n('barrier-hit') === 1 && n('glass') === 1 && n('fall') === 1 && n('splash') === 1, `SOUND (${l}): THE REV at the start; THE CRASH: the clang + the glass, THE FALL, THE SPLASH: once each`);
+    ok(!ids.some(x => /^engine/.test(x)) && n('barrier-hit') === 1 && n('glass') === 1 && n('fall') === 1 && n('splash') === 1, `SOUND (${l}): no rev of its own at the start (U6: the loop fades in); THE CRASH: the clang + the glass, THE FALL, THE SPLASH: once each`);
     ok(r.st.heard.crash === 1 && r.st.heard.fall === 1 && r.st.heard.splash === 1 && r.st.heard.corner === r.last.corners && (l === 'night' ? r.st.heard.popups === 1 && popped : r.st.heard.popups === 0 && n('pop-ups') === 0), `SOUND (${l}): every event of THE FIRE's bus is heard (a corner's note a corner: ${r.st.heard.corner}; the pop-ups ${l === 'night' ? 'once, by night' : 'never by day'} — heard ${r.st.heard.popups}, played ${n('pop-ups')}${l === 'night' ? `, the browser's sound came ${late.ms.toFixed(0)} ms after they asked (they wait ${late.max})` : ''}; crash ${r.st.heard.crash} · fall ${r.st.heard.fall} · splash ${r.st.heard.splash})`);
     ok(r.resNow === r.res0 && r.counts.decodes === r.d0, `SOUND (${l}): NOTHING is fetched or decoded in the run (${r.res0} → ${r.resNow} sound files, ${r.d0} → ${r.counts.decodes} decodes)`);
     ok(r.ducks.includes(MIX.music) && r.ducks.some(d => d <= 0.35), `SOUND (${l}): the music sits under the car while it drives and DUCKS under the crash (its levels seen: ${r.ducks.join(' · ')})`);
@@ -2724,8 +2724,19 @@ if (want('sound')) {
     ok(n('nuke-ignite') >= demo.length && n('say-nuclear') >= demo.length - 1, `NUCLEAR (test page): its bang (${n('nuke-ignite')}) + the announcer (${n('say-nuclear')}) each time`);
     const rate = r.rt.map(x => x[1]), lo = Math.min(...rate), hi = Math.max(...rate); let long = 0, at = 0, jump = 0;
     for (let i = 1; i < r.rt.length; i++) { jump = Math.max(jump, Math.abs(rate[i] / rate[i - 1] - 1)); if (Math.abs(rate[i] / rate[at] - 1) > 0.03) at = i; long = Math.max(long, r.rt[i][0] - r.rt[at][0]); }
-    ok(r.rt.length > 500 && lo < 0.95 && hi > 1.05 && jump < 0.13, `THE ENGINE (test page): its pitch ${lo.toFixed(2)} … ${hi.toFixed(2)} over ${r.rt.length} frames, the biggest step between two ${(jump * 100).toFixed(1)} %, the longest on one note ${(long / 1000).toFixed(1)} s`);
+    ok(r.rt.length > 500 && hi / lo > 1.12 && lo > 0.66 && hi < 1.2 && jump < 0.13, `THE ENGINE (test page): its pitch ${lo.toFixed(2)} … ${hi.toFixed(2)} over ${r.rt.length} frames, the biggest step between two ${(jump * 100).toFixed(1)} %, the longest on one note ${(long / 1000).toFixed(1)} s`);
     noErrors(t, 'NUCLEAR (test page)');
+    await t.close();
+  }
+  // U6 — `?engine=old` on the test page: the same loop untouched, as before U4 — the pitch by the speed alone (no thumb: a straight), its own gain
+  {
+    const t = await open('seed=7&look=day&engine=old', { dpr: 2, page: 'sideways-play' }), w = 'window.__swPlay';
+    ok(await waitFor(t.p, READY.replace(/__sw\b/g, '__swPlay')) && await waitFor(t.p, `${w}.state() === 'ready'`), '?engine=old (test page): ready');
+    await tap(t);
+    ok(await waitFor(t.p, `${w}.state() === 'run' && ${w}.snd.state().loops && ${w}.R.car.t > 60`, 8000), '?engine=old (test page): it drives, with sound');
+    const r = await t.p.evaluate(() => { const s = window.__swPlay; return { e: s.snd.state().engine, v: s.D[5], line: s.soundLine ? s.soundLine() : '' }; }), k = Math.min(1, (r.v - 24) / 8.6);
+    ok(r.v > 20 && Math.abs(r.e[1] - (0.8 + 0.44 * k)) < 0.06 && Math.abs(r.e[0] - (0.15 + 0.06 * k) * 0.8) < 0.006, `?engine=old (test page): at ${r.v.toFixed(1)} m/s its pitch ${r.e[1].toFixed(2)}, its gain ${r.e[0].toFixed(3)} — the speed's, as before U4`);
+    noErrors(t, '?engine=old (test page)');
     await t.close();
   }
   // (THE ROAD IS PICKED, never pinned: a new rule set steers the ghost another way, seed 14 lost its GEAR UP with v15. The first road where the lab's

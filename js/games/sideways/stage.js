@@ -33,7 +33,7 @@ function jumpD(D, K, C, a) { D[DRAWN.ju] = juOf(K, a); D[DRAWN.jr] = jrOf(K, C);
 /** 7B — THE COP CHASE in the drawn record (the view's chaser, the fire's events, the sound's siren, the HUD's glow) */
 function chaseD(D, K) { D[DRAWN.ch] = K.ch; D[DRAWN.cg] = K.cg; D[DRAWN.cid] = K.cid; D[DRAWN.ct0] = K.ct0; D[DRAWN.cte] = K.cte; D[DRAWN.ces] = K.ces; D[DRAWN.chn] = K.chn; D[DRAWN.cwn] = K.cwn; D[DRAWN.cwid] = K.cwid; D[DRAWN.cwt] = K.cwt; D[DRAWN.gm] = K.gm; D[DRAWN.gg] = K.gg; }
 import { CRASH, crashScale, REV, revNew, revReset, revStep } from './fx.js';
-import { musicFor, HEARD, gearVol, engineVol } from './sounds.js';
+import { musicFor, HEARD, gearVol, engineVol, engineKind, ENGINE_NOW } from './sounds.js';
 import { uploadMeter, uploadLine } from './ranges.js';
 import { endWords, causeOf } from './logic.js';
 import { playOf } from './runlink.js';
@@ -90,9 +90,9 @@ export function createStage(root, o = {}) {
   const pinTier = /^[0-2]$/.test(q.get('tier') || '') ? Number(q.get('tier')) : -1, pinDpr = int('dpr', 0), LIVE = LAB && q.get('live') === '1';
   const pinSoft = LAB && /^[0-2]$/.test(q.get('soft') || '') ? Number(q.get('soft')) : -1, GPU_OLD = LAB && q.get('gpu') === 'p3a', ROAD = q.get('road') === 'whole' || q.get('road') === 'static' ? q.get('road') : '';
   // P4B — `?gearvol=` (the lab + the test page): GEAR UP's level by ear, a dB offset (−12 … +12) on the whole moment
-  // U4 — `?enginevol=`: the engine's level by ear, the same way (−9 … +9 dB)
+  // U4 — `?enginevol=`: the engine's level by ear, the same way (−9 … +9 dB) · U6 — `?engine=old|new`: the loop untouched, as it was before U4 | THE ENGINE
   const dbOf = (k, max) => { const v = q.get(k); return v != null && v !== '' && Number.isFinite(Number(v)) ? Math.max(-max, Math.min(max, Number(v))) : 0; };
-  const GEAR_DB = dbOf('gearvol', 12), GEAR_GAIN = gearVol(q.get('gearvol')), ENGINE_DB = dbOf('enginevol', 9), ENGINE_VOL = engineVol(q.get('enginevol'));
+  const GEAR_DB = dbOf('gearvol', 12), GEAR_GAIN = gearVol(q.get('gearvol')), ENGINE_DB = dbOf('enginevol', 9), ENGINE_VOL = engineVol(q.get('enginevol')), ENGINE_IS = engineKind(q.get('engine'));
   const FPS = q.get('fps') === '2' ? 2 : q.get('fps') === '1' ? 1 : 0, BRK = FPS === 2, HUD0 = off('hud');
   // P4D — `?streak=hot|fire|nuclear` (the lab + the test page, never the cartridge's clocked run): HOT STREAK's LOOK held at a level (the count stays the run's)
   /** 7B — `?chaseon=1` (THE LAB only — the speed + the look's shots): a cop chase PINNED on (started off every bridge, THE GAP held over 300 —
@@ -105,7 +105,7 @@ export function createStage(root, o = {}) {
   const HUD_DOM = q.get('hud') === 'dom', HUD_GL = !HUD0 && !HUD_DOM;
   // THE A/B SWITCHES (P4A — THE HITCH HUNT): each ONE moving system off; named at the head of the `?fps=` line (a screenshot says which were on)
   const AB = Object.freeze({ road: ROAD, skid: !off('skid'), parts: !off('fx'), fire: !off('fire'), chase: !off('chase'), clouds: !off('clouds'), water: !off('water'), hud: !HUD0, hudMode: HUD0 ? 'off' : HUD_DOM ? 'dom' : 'gl' });
-  const AB_LINE = (() => { const s = [AB.road ? `road ${AB.road}` : '', AB.skid ? '' : 'skid 0', AB.parts ? '' : 'fx 0', AB.fire ? '' : 'fire 0', AB.chase ? '' : 'chase 0', AB.clouds ? '' : 'clouds 0', AB.water ? '' : 'water 0', AB.hud ? (HUD_DOM ? 'hud dom' : '') : 'hud 0', GEAR_DB ? `gearvol ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB}` : '', ENGINE_DB ? `enginevol ${ENGINE_DB > 0 ? '+' : ''}${ENGINE_DB}` : '', PIN_SK ? `streak ${['', 'hot', 'fire', 'nuclear'][PIN_SK]}` : '', q.get('bridge') === 'old' ? 'bridge old' : '', pinDpr ? `dpr ${pinDpr}` : '', pinTier >= 0 ? `tier ${pinTier}` : ''].filter(Boolean); return s.length ? `AB ${s.join(' · ')} — ` : 'AB all on — '; })();
+  const AB_LINE = (() => { const s = [AB.road ? `road ${AB.road}` : '', AB.skid ? '' : 'skid 0', AB.parts ? '' : 'fx 0', AB.fire ? '' : 'fire 0', AB.chase ? '' : 'chase 0', AB.clouds ? '' : 'clouds 0', AB.water ? '' : 'water 0', AB.hud ? (HUD_DOM ? 'hud dom' : '') : 'hud 0', GEAR_DB ? `gearvol ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB}` : '', ENGINE_DB ? `enginevol ${ENGINE_DB > 0 ? '+' : ''}${ENGINE_DB}` : '', ENGINE_IS !== ENGINE_NOW ? `engine ${ENGINE_IS}` : '', PIN_SK ? `streak ${['', 'hot', 'fire', 'nuclear'][PIN_SK]}` : '', q.get('bridge') === 'old' ? 'bridge old' : '', pinDpr ? `dpr ${pinDpr}` : '', pinTier >= 0 ? `tier ${pinTier}` : ''].filter(Boolean); return s.length ? `AB ${s.join(' · ')} — ` : 'AB all on — '; })();
   const CALM = LAB && q.get('cam') === 'calm';
   /** `?gear=soft` (the lab) — the GEAR UP wave's front as soft as P2C had it (P3A: the bridge's flash is bright by default) */
   const SOFT = LAB && q.get('gear') === 'soft';
@@ -310,7 +310,7 @@ export function createStage(root, o = {}) {
     const st = snd.state(), row = SS && ST ? SS.soundRow(ST.settings).name : '?', np = MU ? MU.nowPlaying() : null;
     let evs = '';
     for (let i = 0; i < HEARD.length; i++) { const n = HEARD[i]; evs += `${i ? ' · ' : ''}${n} ${st.last[n] < 0 ? '—' : `${st.last[n].toFixed(1)} s`} (${st.heard[n]})`; }
-    return `SOUND: ${st.unlocked ? 'ON' : AE && AE.audioHushed() ? 'OFF (the site’s sound is off)' : 'waiting for the first tap'} · the site’s setting: ${row} · ${st.decoded} of ${st.of} sounds decoded (the first set ${st.ready ? 'ready' : 'loading'} · the second ${st.ready2 ? 'ready' : 'loading'}) · GEAR UP ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB} dB (?gearvol=) · THE ENGINE ${ENGINE_DB > 0 ? '+' : ''}${ENGINE_DB} dB (?enginevol=) · music: ${DM ? (() => { const m = DM.state(); return `${m.name}${MSET === 'b' ? ' (?music=b)' : ''} — ${m.playing ? `playing (${m.mode})` : m.decoded ? 'decoded' : m.fetched ? 'fetched' : 'loading'}`; })() : `${np ? np.id : 'none sounding'} (${musicFor(lookNow || 'night')[0]})`} · each event’s last play (the picture’s clock · times): ${evs}`;
+    return `SOUND: ${st.unlocked ? 'ON' : AE && AE.audioHushed() ? 'OFF (the site’s sound is off)' : 'waiting for the first tap'} · the site’s setting: ${row} · ${st.decoded} of ${st.of} sounds decoded (the first set ${st.ready ? 'ready' : 'loading'} · the second ${st.ready2 ? 'ready' : 'loading'}) · GEAR UP ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB} dB (?gearvol=) · THE ENGINE ${ENGINE_DB > 0 ? '+' : ''}${ENGINE_DB} dB (?enginevol=)${ENGINE_IS === 'old' ? ', the untouched one (?engine=old)' : ''} · music: ${DM ? (() => { const m = DM.state(); return `${m.name}${MSET === 'b' ? ' (?music=b)' : ''} — ${m.playing ? `playing (${m.mode})` : m.decoded ? 'decoded' : m.fetched ? 'fetched' : 'loading'}`; })() : `${np ? np.id : 'none sounding'} (${musicFor(lookNow || 'night')[0]})`} · each event’s last play (the picture’s clock · times): ${evs}`;
   }
 
   /** v12 — THE PLAYBACK's driver: the kept log's input at each tick, exactly as engine.js#replay reads it */
@@ -800,7 +800,7 @@ export function createStage(root, o = {}) {
   /** THE GL HUD's sources: the page's own (hidden) elements — a rebuilt HUD bakes from them again, never from a canvas it emptied */
   const hudSrc = () => ({ root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls, jump: jumpEl, esc: escEl, dist: distEls });
   /** the car's sounds on the view's EVENT BUS (a rebuilt view has a new bus: the sounds are hung on it again) */
-  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gearGain: GEAR_GAIN, engineVol: ENGINE_VOL, bestNow: () => best, music: DM ? DM.hands : { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });   // (P5B: the game's own music has its own hands)
+  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gearGain: GEAR_GAIN, engineVol: ENGINE_VOL, engine: ENGINE_IS, bestNow: () => best, music: DM ? DM.hands : { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic, most: 1 } });   // (P5B: the game's own music has its own hands)
   const onLost = e => { e.preventDefault(); if (!lost) losses++; lost = true; if (!lostT && !rebuilding) lostT = setTimeout(rebuild, 1500); };
   const onBack = () => { clearTimeout(lostT); lostT = 0; rebuild(); };
   const watchGL = c => { c.addEventListener('webglcontextlost', onLost); c.addEventListener('webglcontextrestored', onBack); };

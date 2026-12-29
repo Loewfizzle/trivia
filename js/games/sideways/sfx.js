@@ -1,7 +1,7 @@
 // SIDEWAYS — THE SOUND (docs/sideways.md "THE SOUND"; the table, the mix + every small rule: sounds.js; the files: assets/sideways/audio/ +
 // CREDITS.md, JAYWALK's new-best, OVERCLOCK's bell). The site's sound-engine pattern (docs/audio.md — FREEFALL's player): every
 // sound a buffer source → its voice's gain → A SOFT LIMITER → the console's SFX bus (the Effects slider, THE ONE MUTE and THE CUT
-// apply there). Hung on THE EVENTS (fx.js's bus) + the drawn car's own frame (THE ENGINE by its revs, the crackle, the announcer).
+// apply there). Hung on THE EVENTS (fx.js's bus) + the drawn car's own frame (THE ENGINE by its speed + its revs, the crackle, the announcer).
 //   DECODED BEFORE THE FIRST DRIVE   THE FIRST SET: the bytes are fetched as the page opens and decoded AT ONCE through an OfflineAudioContext (a
 //                 decode needs no tap — only a sound does; a buffer belongs to no context): nothing of it is fetched or decoded in a run. THE
 //                 SECOND SET follows behind the title. (A browser without one decodes at the first tap, the shared way.)
@@ -13,7 +13,7 @@
 // AUDIO IS POLISH: locked, muted, no audio at all, a missing file — nothing plays, nothing throws; the game never asks it anything.
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadIn, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
-import { SOUNDS, LOOPS, VOICES, LEVEL, MIX, DUCK, LIMITER, TRIM, ENGINE, engNew, engReset, engStep, SLIDE_IN, SLIDE_OUT, slideNew, slideStep, DIP, gearDip, SCREECH, slideOf, CHIRP, chirps, POP_OF, CRACKLE, crackles, BLASTS, bigStreak,
+import { SOUNDS, LOOPS, VOICES, LEVEL, MIX, DUCK, LIMITER, TRIM, ENGINE, ENGINE_NOW, engNew, engReset, engStep, engOld, SLIDE_OUT, slideNew, slideStep, DIP, gearDip, SCREECH, slideOf, CHIRP, chirps, POP_OF, CRACKLE, crackles, BLASTS, bigStreak,
   CRASH_SND, SHIMMER, HEARD, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic, sirenDb, SAY, sayNew, sayReset, sayAsk, sayDrop, sayNext, gainOf, LATE, STORM_SND, lateGain, ECHO } from './sounds.js';
 import { DST } from './districts.js';
 import { SOUND_REV } from './sound-data.js';
@@ -149,33 +149,16 @@ function lateStart(id, rate, vol, delay, t0) {
 export const play = (id, rate = 1, vol = 1, delay = 0) => start(id, rate, vol, delay, false);
 
 // ---- THE LOOPS: ONE source each for a whole run (made at its start, let go at the crash); gains + pitches set from the frame. THE ENGINE's
-// stands behind a gain of its own (made once a context): it carries the dips, `?enginevol=` and THE TUNNEL ECHO's send — for the start's rev too
+// stands behind a gain of its own (made once a context): it carries the dips, `?enginevol=` and THE TUNNEL ECHO's send
 const loops = { on: false, ctx: null, src: LOOPS.map(() => null), g: LOOPS.map(() => null), bed: null, stopAt: 0 };
-const eng = { ctx: null, bus: null, src: null, g: null };
-const L_ON = 0, L_SCR = 1, L_RAIL = 2;
+const eng = { ctx: null, bus: null };
+const L_ENG = 0, L_SCR = 1, L_RAIL = 2;
 function engBus(ctx) {
   if (eng.ctx === ctx) return eng.bus;
   const g = ctx.createGain(), es = echoOf(ctx);
   g.connect(out(ctx)); if (es) g.connect(es);
-  eng.ctx = ctx; eng.bus = g; eng.src = null; eng.g = null;
+  eng.ctx = ctx; eng.bus = g;
   return g;
-}
-/** THE START's REV: the engine's own one-shot, never one of the ten voices */
-function engRev(vol) {
-  const buf = bufs.get('engine-rev'), ctx = loops.ctx;
-  if (!loops.on || !buf) return false;
-  try {
-    engCut(0.03);
-    const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
-    src.buffer = buf; g.gain.value = vol; src.connect(g); g.connect(engBus(ctx)); src.start(t, leadIn(buf));
-    eng.src = src; eng.g = g; noted('engine-rev', 1, vol, t, performance.now());
-    return true;
-  } catch { return false; }
-}
-function engCut(fade) {
-  if (!eng.src) return;
-  try { const t = eng.ctx.currentTime; eng.g.gain.setValueAtTime(eng.g.gain.value, t); eng.g.gain.linearRampToValueAtTime(0, t + fade); eng.src.stop(t + fade + 0.02); } catch { /* it ended */ }
-  eng.src = null; eng.g = null;
 }
 function startLoops() {
   const ctx = getContext();
@@ -187,7 +170,7 @@ function startLoops() {
     for (let i = 0; i < LOOPS.length; i++) {
       const src = ctx.createBufferSource(), g = ctx.createGain(), d = BY[LOOPS[i]].data;
       src.buffer = bufs.get(LOOPS[i]); src.loop = true; src.loopStart = d.at; src.loopEnd = d.at + d.loop;
-      g.gain.value = 0; src.connect(g); g.connect(i === L_ON ? eb : dst); src.start(0, d.at);
+      g.gain.value = 0; src.connect(g); g.connect(i === L_ENG ? eb : dst); src.start(0, d.at);
       loops.src[i] = src; loops.g[i] = g;
     }
     loops.ctx = ctx; loops.on = true;
@@ -200,7 +183,6 @@ function startLoops() {
 function stopLoops(fade = ENGINE.cut) {
   if (!loops.on) return;
   loops.on = false; loops.stopAt = performance.now() + 120;
-  engCut(fade);
   try {
     const t = loops.ctx.currentTime;
     for (let i = 0; i < LOOPS.length; i++) { const f = i === L_RAIL ? CRASH_SND.scrapeOut : fade, g = loops.g[i].gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, f / 3); loops.src[i].stop(t + f + 0.06); }
@@ -275,18 +257,19 @@ function echoOf(ctx) {
 }
 
 // (typed records: a frame + a handler make nothing) S — the numbers · I — the counts · M — the music's ducks: [level, until (ms)] each
-const T = 0, G_ON = 1, R_ON = 2, G_BUS = 3, G_SCR = 4, R_SCR = 5, G_RAIL = 6, LIFT = 7, SLID = 8, PEAK = 9, CHIRPED = 10, HORNED = 11, HIT = 12, LEASE = 13, SWEEP = 14, GEARED = 15, SHOT = 16, SAID = 17, BLASTED = 18, CRACKED = 19, OUT = 20, JUDGED = 21, MUSIC = 22, EASED = 23, NS = 24;
-const CORNERS = 0, STEP = 1, RUN = 2, SLIDING = 3, RAILING = 4, SKL = 5, SK = 6, PF = 7, PJ = 8, PFQ = 9, NUKE = 10, BLAST = 11, HISS = 12, CLEAN = 13, THUNDERS = 14, STRUCK = 15, REV = 16, CHQ = 17, NI = 18;
+const T = 0, G_ENG = 1, R_ENG = 2, G_BUS = 3, G_SCR = 4, R_SCR = 5, G_RAIL = 6, LIFT = 7, SLID = 8, PEAK = 9, CHIRPED = 10, HORNED = 11, HIT = 12, LEASE = 13, SWEEP = 14, GEARED = 15, SHOT = 16, SAID = 17, BLASTED = 18, CRACKED = 19, OUT = 20, JUDGED = 21, MUSIC = 22, EASED = 23, BEGAN = 24, NS = 25;
+const CORNERS = 0, STEP = 1, RUN = 2, SLIDING = 3, RAILING = 4, SKL = 5, SK = 6, PF = 7, PJ = 8, PFQ = 9, NUKE = 10, BLAST = 11, HISS = 12, CLEAN = 13, THUNDERS = 14, STRUCK = 15, CHQ = 16, NI = 17;
 const M_GEAR = 0, M_CRASH = 1, M_STORM = 2, M_SAY = 3;
-let drives = 0;   // (this page's: the first start's rev is whole, PLAY AGAIN's half as loud)
 
 /**
- * THE SOUND of one page: createSound({ fx, D, gearGain, engineVol, bestNow, music }) → { frame, bell, end, state }.
+ * THE SOUND of one page: createSound({ fx, D, gearGain, engineVol, engine, bestNow, music }) → { frame, bell, end, state }.
  *   fx      the view's EVENT BUS (fx.on)          D          the drawn car's record (the view's DRAWN: where each number sits)
- *   gearGain  `?gearvol=` · engineVol  `?enginevol=` (gains)   bestNow  → the best BEFORE this run, corners
- *   music   { duck(level, seconds), level(), tone?(hz, seconds) } — the shared music's hands (+ its low-pass: HOT STREAK's sweep); or null
+ *   gearGain  `?gearvol=` · engineVol  `?enginevol=` (gains) · engine  `?engine=` ('new' | 'old': sounds.js#ENGINE_NOW)   bestNow  → the best BEFORE this run, corners
+ *   music   { duck(level, seconds), level(), tone?(hz, seconds), most? } — the music's hands (+ its low-pass: HOT STREAK's sweep; `most` = the highest
+ *           level they can hold: asked for more they would be asked again every frame); or null
  */
-export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVol = 1, bestNow = null, rnd = Math.random } = {}) {
+export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVol = 1, engine = ENGINE_NOW, bestNow = null, rnd = Math.random } = {}) {
+  const OLD = engine === 'old', MOST = music && music.most > 0 ? music.most : 1.5;
   const S = new Float64Array(NS), I = new Int32Array(NI), M = new Float64Array(8), E = engNew(), L = slideNew(), Q = sayNew();
   const last = new Float64Array(HEARD.length).fill(-1), heard = new Uint32Array(HEARD.length), H = Object.fromEntries(HEARD.map((n, i) => [n, i]));
   const NEVER = -1e9;
@@ -411,7 +394,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
     frame(d, K, C, X = null) {
       const run = d[DRAWN.run], now = performance.now(), t = d[DRAWN.t];
       if (run === 1 && I[RUN] !== 1) {
-        fresh(); hush(); sayReset(Q, t); engReset(E, t); I[CORNERS] = K.corners; I[PF] = K.pf; I[PJ] = K.pj; I[REV] = 1;
+        fresh(); hush(); sayReset(Q, t); engReset(E, t); I[CORNERS] = K.corners; I[PF] = K.pf; I[PJ] = K.pj;
       }
       S[T] = t;
       if (X) weather(X, run);
@@ -423,16 +406,13 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
         if (S[LIFT] > 0) { S[LIFT] -= d[DRAWN.dt] / ENGINE.liftS; if (S[LIFT] < 0) S[LIFT] = 0; }
         I[SKL] = d[DRAWN.skl];
         const ev = slideStep(L, d[DRAWN.held] > 0.5 ? 1 : 0, slip, d[DRAWN.tick]);
-        if (ev === SLIDE_IN) engCut(ENGINE.revCut); else if (ev === SLIDE_OUT) { S[OUT] = t; I[HISS] = 1; }
-        engStep(E, d[DRAWN.rev], spd, S[LIFT], t, rnd);
-        if (!loops.on && startLoops()) {
-          S[G_ON] = S[G_SCR] = S[G_RAIL] = S[R_ON] = S[R_SCR] = S[G_BUS] = 0;
-          if (I[REV] && t - Q[5] < 1) { I[REV] = 0; engRev(LV['engine-rev'] * (drives++ ? db(MIX.revAgain) : 1)); }
-        }
+        if (ev === SLIDE_OUT) { S[OUT] = t; I[HISS] = 1; }
+        if (OLD) engOld(E, spd, k, S[LIFT]); else engStep(E, d[DRAWN.rev], spd, S[LIFT], t, rnd);
+        if (!loops.on && startLoops()) { S[BEGAN] = t; S[G_ENG] = S[G_SCR] = S[G_RAIL] = S[R_ENG] = S[R_SCR] = S[G_BUS] = 0; }
         if (loops.on) {
-          const ctx = loops.ctx, g = loops.g, first = S[G_ON] === 0, dip = Math.min(gearDip(t - S[GEARED]), t - S[SHOT] < DIP.shotS || t < S[SAID] ? DIP.shot : 1);
-          ease(g[L_ON].gain, G_ON, LV['engine-on'] * E[1], 0.003, first ? ENGINE.fadeIn / 3 : 0.015, ctx);
-          ease(loops.src[L_ON].playbackRate, R_ON, E[0], 0.0015, 0.015, ctx);
+          const ctx = loops.ctx, g = loops.g, fading = t - S[BEGAN] < ENGINE.fadeIn, dip = Math.min(gearDip(t - S[GEARED]), !OLD && (t - S[SHOT] < DIP.shotS || t < S[SAID]) ? DIP.shot : 1);
+          ease(g[L_ENG].gain, G_ENG, E[1], 0.003, fading ? ENGINE.fadeIn / 3 : OLD ? 0.08 : 0.015, ctx);
+          ease(loops.src[L_ENG].playbackRate, R_ENG, E[0], 0.0015, OLD ? 0.06 : 0.015, ctx);
           ease(eng.bus.gain, G_BUS, engineVol * dip, 0.004, dip * engineVol < S[G_BUS] ? 0.02 : 0.08, ctx);
           const sg = LV.screech * k * k, cg = I[RAILING] === 1 ? LV.scrape : 0;
           ease(g[L_SCR].gain, G_SCR, sg, 0.004, sg > S[G_SCR] ? SCREECH.up : SCREECH.down, ctx);
@@ -464,6 +444,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
         if (run === 1 && DRAWN.ch != null && d[DRAWN.ch] === 1 && want > MIX.musicChase) want = MIX.musicChase;
         for (let i = 0; i < 4; i++) if (now < M[i * 2 + 1] && M[i * 2] < want) want = M[i * 2];
         if (now - M[M_SAY * 2 + 1] < 100) back = DUCK.sayOut;
+        if (want > MOST) want = MOST;
         const is = music.level();   // (asked against the music's OWN level: a new song list — the look turned — starts whole)
         S[MUSIC] = want;
         if (want !== is) music.duck(want, want < is ? MIX.duckIn : back);
@@ -477,7 +458,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
     state() {
       return { ready: ready(), ready2: ready2(), decoded: bufs.size, of: SOUNDS.length, decodes, decodedAt, unlocked: (() => { try { return isUnlocked(); } catch { return false; } })(), loops: loops.on,
         rain: rain.on ? rain.lvl : 0, rains: rain.starts, thunders: I[STRUCK], echo: echo.lvl, late: lateAsked,
-        engine: [S[G_ON], S[R_ON]], creep: E[5], slide: L[3], bus: S[G_BUS], screech: [S[G_SCR], S[R_SCR]], scrape: S[G_RAIL], music: S[MUSIC], siren: siren.on ? siren.lvl : 0, sirens: siren.starts, lates: lateN, sounding: slots.filter(v => v.on).length,
+        engine: [S[G_ENG], S[R_ENG]], rev: E[5], slide: L[3], bus: S[G_BUS], screech: [S[G_SCR], S[R_SCR]], scrape: S[G_RAIL], music: S[MUSIC], siren: siren.on ? siren.lvl : 0, sirens: siren.starts, lates: lateN, sounding: slots.filter(v => v.on).length,
         last: Object.fromEntries(HEARD.map((n, i) => [n, last[i]])), heard: Object.fromEntries(HEARD.map((n, i) => [n, heard[i]])) };
     },
   };
@@ -497,7 +478,7 @@ try {
     for (let i = 0; i < POOL; i++) { const v = slots[i]; if (v.src) v.src.onended = null; v.on = false; v.src = null; v.busy = 0; v.g = null; v.gctx = null; }
     bus = null; busCtx = null; gate.reset();
     loops.on = false; loops.src.fill(null); loops.g.fill(null); loops.stopAt = 0;
-    eng.ctx = null; eng.bus = null; eng.src = null; eng.g = null;
+    eng.ctx = null; eng.bus = null;
     siren.owed ||= siren.on; siren.on = false; siren.src = null; siren.g = null; rain.on = false; rain.src = null; rain.g = null;
     if (bytes.size && !(ready() && ready2())) decode().catch(() => {});
   });

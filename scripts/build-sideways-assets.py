@@ -45,10 +45,10 @@
         shards), each 512 → 256 px, in ONE grey atlas 1024 x 768 (4 x 3 cells; a sprite's light IS its alpha — FREEFALL's rule).
         js/games/sideways/fx.js names the cells in this order (a unit test holds the two lists together).
   THE SOUND (P3B, U4) → assets/sideways/audio/*.mp3 — Downloads\\NEON\\sideways-sounds-v2\\ + sideways-announcer\\takes\\ (made with
-        ElevenLabs on the owner's paid plan) + three of P3B's sounds\\: decoded through the imageio-ffmpeg package's own ffmpeg (pip
+        ElevenLabs on the owner's paid plan) + four of P3B's sounds\\ (U6: the engine again): decoded through the imageio-ffmpeg package's own ffmpeg (pip
         install imageio-ffmpeg — the build machine has none on its PATH), cut, loudness-matched, saved as MP3 (the site's audio
         format). The loops are saved PADDED (any window of the loop's length is seamless: no click whatever a browser's MP3 decoder
-        does with the lead-in); the two engines matched through a phone's speaker. js/games/sideways/sound-data.js
+        does with the lead-in). js/games/sideways/sound-data.js
         is GENERATED (seconds, loops, levels) · assets/sideways/audio/CREDITS.md. (THE STORM's rain + thunder: build-sideways-districts.py.)
 """
 import sys, os, io, json, shutil, struct, zipfile
@@ -424,22 +424,20 @@ SND_V2 = 'neon:sideways-sounds-v2/'
 SAY = 'neon:sideways-announcer/takes/'
 MADE = "made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same)"
 VOICE = "made with ElevenLabs — the announcer's voice, December 26, 2026 (the owner's paid plan: no attribution required; credited all the same)"
-# the three of P3B that stay (out name, the delivery's file, what it is, its credit line)
+# the four of P3B that stay (out name, the delivery's file, what it is, its credit line) — U6: THE ENGINE is its loop again
 SND_KEPT = [
+    ('engine-loop', 'sounds/sfx-engine-loop.mp3', 'THE ENGINE (a loop)', f'"car rev.wav" by erik90 (https://freesound.org/people/erik90/sounds/181460/) — {CC0}'),
     ('screech-loop', 'sounds/sfx-drift-screech-loop.mp3', 'THE DRIFT SCREECH (a loop)', f'"Chrysler LHS tire squeal 04 (04-25-2009).wav" by audible-edge (https://freesound.org/people/audible-edge/sounds/71739/) — {CC0}'),
     ('grip-chirp', 'sounds/sfx-grip-chirp.mp3', 'THE GRIP CHIRP', f'"tire_skid_02" by loganzsound (https://freesound.org/people/loganzsound/sounds/774265/) — {CC0}'),
     ('corner-blip', 'sounds/sfx-corner-blip.mp3', 'A CORNER CLEARED', f'made for this game (synthesised) — {CC0}'),
 ]
 # U4's LOOPS: (out name, the pick in loops\, what it is, its level: ('loud' | 'phone', dB), its presence: a bell (Hz, q, dB) or None).
-# (U5: ONE engine loop, by the revs — the off loop + the surge went)
 SND_LOOPS = [
-    ('engine-on', 'engine-on_2', 'THE ENGINE (a loop)', ('phone', -14.0), None),
     ('scrape-loop', 'scrape-loop_1', 'THE SCRAPE (a loop)', ('loud', -14.5), None),
     ('siren-loop', 'siren-loop_1', 'THE COP CHASE — THE SIREN (a loop)', ('loud', -13.2), None),
 ]
 # U4's ONE-SHOTS: (out name, the pick, what it is, its `loud` in dB)
 SND_SHOTS = [
-    ('engine-rev', 'engine-rev_1', "THE START's rev", -11.5),
     ('perfect-blast-1', 'perfect-blast_1', 'PERFECT — THE BLAST, take 1', -9.0),
     ('perfect-blast-5', 'perfect-blast_5', 'PERFECT — THE BLAST, take 5', -9.0),
     ('perfect-blast-3', 'perfect-blast_3', 'PERFECT — THE BLAST, take 3', -9.0),
@@ -563,6 +561,12 @@ def audio():
         built[name] = out
         print(f'  → {os.path.relpath(out, ROOT)}  {os.path.getsize(out) / 1024:.1f} KB · {len(x) / SR:.3f} s · loud {data[name]["loud"]:.1f} dB · on a phone {data[name]["phone"]:.1f} dB · peak {data[name]["peak"]:.1f} dB (decoded: {db(pk):.1f}){"".join(f" · {k} {v}" for k, v in more.items())}', flush=True)
 
+    def tones(a):
+        """THE ENGINE's own notes, over its whole loop: `tone` the strongest (Hz) · `hi` the strongest above 1250 Hz, dB against it (at the highest pitch
+        it is ever played at, 1.19, that is what lies above 1.5 kHz: tests/sideways-sound.test.mjs)"""
+        P = np.abs(np.fft.rfft(a * np.hanning(len(a)))) ; f = np.fft.rfftfreq(len(a), 1 / SR)
+        return {'tone': round(float(f[np.argmax(P)]), 1), 'hi': round(db(P[f > 1250].max()) - db(P.max()), 1)}
+
     def loop(name, rel, shape=None, lap=0.0):
         a = dec(rel)
         if lap:                                                          # (its end laid over its start, equal power: the loop is that much shorter)
@@ -577,16 +581,18 @@ def audio():
         p = int(LOOP_PAD * SR)
         x = np.concatenate([a[-p:], a, a[:p]])
         if np.abs(x).max() > 0.89: x = x * (0.89 / np.abs(x).max())
-        keep(name, x, loop=round(n / SR, 6), at=LOOP_AT)
+        keep(name, x, loop=round(n / SR, 6), at=LOOP_AT, **(tones(a) if name == 'engine-loop' else {}))
         print(f'      its seam: a jump of {jump / max(step, 1e-9):.2f} typical steps · the level across it {lv(a[:int(0.04 * SR)]) - lv(a[-int(0.04 * SR):]):+.2f} dB · padded {LOOP_PAD} s either side')
 
     def wrap_filt(a, *f):
         """a filter over a LOOP: run over three laps, the middle one kept (the filter's memory is the loop's own)"""
         n = len(a); return filt(np.concatenate([a, a, a]), *f)[n:2 * n]
 
-    # THE THREE THAT STAY (P3B), exactly as they were built: the screech's loop · the chirp + the blip as delivered (a peak never over −1 dB)
-    loop('screech-loop', SND_KEPT[0][1])
-    for name, rel, _, _ in SND_KEPT[1:]:
+    # THE FOUR THAT STAY (P3B), exactly as they were built: the engine's loop (a little presence: its strongest tone, 169 Hz, is under a phone's speaker,
+    # its harmonics carry it there) · the screech's · the chirp + the blip as delivered (a peak never over −1 dB)
+    loop('engine-loop', SND_KEPT[0][1], lambda a: wrap_filt(wrap_filt(a, 'peak', 620, 0.8, 5.0), 'hp', 55, 0.7))
+    loop('screech-loop', SND_KEPT[1][1])
+    for name, rel, _, _ in SND_KEPT[2:]:
         a = dec(rel); keep(name, soft(a, 0.89) if np.abs(a).max() > 0.89 else a)
 
     # U4 — THE LOOPS: the picks are seamless already; the level (+ a bell) is a loop's own, so the seam stays seamless
@@ -635,7 +641,7 @@ def audio():
     with open(SOUND_DATA, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('// SIDEWAYS — THE SOUNDS\' NUMBERS (P3B, U4 — docs/sideways.md "THE SOUND"). GENERATED by scripts/build-sideways-assets.py --only=audio — never\n'
                  '// edited by hand. A file: `s` its seconds · `loop` a loop\'s own length (s) + `at` where the player\'s loop window starts (the file is the\n'
-                 '// loop PADDED either side: any window of that length is the seamless loop) ·\n'
+                 '// loop PADDED either side: any window of that length is the seamless loop) · the engine\'s: `tone` its strongest tone (Hz), `hi` the strongest above 1250 Hz (dB against it) ·\n'
                  '// `loud` the K-weighted level of its loudest 100 ms (dB) · `phone` the same through a phone\'s speaker (nothing under ≈ 350 Hz) · `peak` (dB).\n'
                  f'export const SOUND_REV = 2;\nexport const SOUND_KB = {total / 1024:.0f};\nexport const SOUND_DATA = Object.freeze({{\n')
         for nme in names:
@@ -651,7 +657,7 @@ def audio():
     with open(cpath, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('# SIDEWAYS — the sounds (P3B, U4)\n\n'
                  'Cut, levelled and saved as MP3 by `scripts/build-sideways-assets.py --only=audio` from the owner\'s deliveries\n'
-                 '(`Downloads\\NEON\\sideways-sounds-v2\\` + `Downloads\\NEON\\sideways-announcer\\` — made with ElevenLabs on his paid plan — and three\n'
+                 '(`Downloads\\NEON\\sideways-sounds-v2\\` + `Downloads\\NEON\\sideways-announcer\\` — made with ElevenLabs on his paid plan — and four\n'
                  'of `Downloads\\grok\\sideways\\sounds\\`; all only read). The same lines are on the lab\'s panel (a `.md` never ships).\n\n'
                  '| file | what | from |\n| --- | --- | --- |\n')
         for nme, what, cr in rows:

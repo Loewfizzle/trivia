@@ -49,7 +49,7 @@ class Level:
     def mean(s, a, b): i, j = s._r(a, b); return s.off + 10 * np.log10((s.c[j] - s.c[i]) / max(1, j - i) + 1e-12)
     def series(s, a, b, hop): return np.array([s.mean(t, t + s.n / s.sr) for t in np.arange(a, b, hop)])
 
-F = dict(zip('now perf run held slip tick rev creep rate eng bus siren music sk ch cg red0 red1 scr rail spd voices'.split(), range(22)))
+F = dict(zip('now perf run held slip tick rev soft rate eng bus siren music sk ch cg red0 red1 scr rail spd voices'.split(), range(22)))
 class Rec:
     def __init__(s, name):
         s.name = name; s.j = json.load(open(os.path.join(RAW, f'{name}.json'), encoding='utf-8')); s.sr = s.j['sr']; s.t0 = s.j['t0']
@@ -71,14 +71,14 @@ data = {}
 src = open(os.path.join(ROOT, 'js', 'games', 'sideways', 'sound-data.js'), encoding='utf-8').read()
 for ln in src.splitlines():
     if ln.startswith("  '") and 'Object.freeze(' in ln: data[ln.split("'")[1]] = json.loads(ln[ln.index('({') + 1:ln.rindex('})') + 1])
-FILE = {'screech': 'screech-loop', 'scrape': 'scrape-loop', 'chirp': 'grip-chirp', 'blip': 'corner-blip', 'siren': 'siren-loop'}
+FILE = {'engine': 'engine-loop', 'screech': 'screech-loop', 'scrape': 'scrape-loop', 'chirp': 'grip-chirp', 'blip': 'corner-blip', 'siren': 'siren-loop'}
 secs = lambda i: data.get(FILE.get(i, i), {'s': 0.9})['s']
 
 # ============ a. THE ORDER OF LOUDNESS
 print('\na. THE ORDER OF LOUDNESS (through a phone, the loudest 100 ms of what the speaker gets)')
 GROUPS = [('1 the crash', ['crash (a car)', 'crash (the barrier)']), ('2 the announcer', ['say-busted', 'say-nuclear', 'say-tunnel', 'say-record']),
           ('3 PERFECT, GEAR UP, NUCLEAR', ['PERFECT', 'PERFECT 5', 'PERFECT 3', 'GEAR UP', 'BIG GEAR', 'nuke-ignite']), ('4 whoop, air brake, siren', ['whoop', 'air-brake', 'siren up close']),
-          ('5 gem, near miss, horns', ['gem', 'near-miss', 'near miss + horn', 'horn-car', 'horn-truck']), ('6 the pops', ['pop-small', 'pop-big', 'crackle']), ('7 the engine at full pull', ['ENGINE']), ('8 screech, corner note', ['screech', 'blip'])]
+          ('5 gem, near miss, horns', ['gem', 'near-miss', 'near miss + horn', 'horn-car', 'horn-truck']), ('6 the pops', ['pop-small', 'pop-big', 'crackle']), ('7 the engine at full pull, the corner note', ['ENGINE', 'blip']), ('8 the screech', ['screech'])]
 ENG = None
 if 'single' in rec:
     R = rec['single']; P = R.lev('master'); Q = R.lev('pre'); M = R.j['marks']; alone, over, pre = {}, {}, {}
@@ -97,8 +97,9 @@ if 'single' in rec:
     for (g, a), (h, c) in zip(GROUPS, GROUPS[1:]):
         lo = min(a, key=lambda k: alone[k]); hi = max(c, key=lambda k: alone[k]); d = alone[lo] - alone[hi]
         say(d >= -0.3, f'"{g}" over "{h}": the softest of the one ({lo}) against the loudest of the other ({hi}) {d:+.1f} dB', f'sounds.js#LEVEL / MIX: {lo} up or {hi} down by {abs(d):.1f} dB')
+    # (U6: what a bang IS — in bed with headphones it must not hurt; it stands further over a quieter engine. U5's biggest, recorded the same way: −11.1)
     big = max(alone, key=lambda k: alone[k]); d = alone[big] - ENG
-    say(d <= 10.5, f'the biggest bang ({big}) is {d:.1f} dB over the engine at full pull (at most about 10); with the engine under it {over.get(big, alone[big]) - ENG:.1f}', 'sounds.js#LEVEL')
+    say(alone[big] <= -10.6, f'the biggest bang ({big}) is no louder than U5\'s: {alone[big]:.1f} dB (−11.1); {d:.1f} over the engine at full pull', 'sounds.js#LEVEL')
     info(f'the engine at full pull: {ENG:.1f} dB its loudest 100 ms, {ENGM:.1f} on average')
 heard = {}
 for n in ('easy-off', 'hot-off'):
@@ -149,7 +150,7 @@ def song(R):
     c = np.fft.irfft(np.fft.rfft(s, n) * np.conj(np.fft.rfft(w, n)), n)[:len(s)]; k = int(np.argmax(c)) - i
     q = np.zeros(len(m)); u, v = max(0, -k), min(len(m), len(s) - k); q[u:v] = s[u + k:v + k]
     W = int(0.05 * R.sr); C = lambda y: np.concatenate([[0.0], np.cumsum(y)]); sm, ss = C(q * m), C(q * q); t = np.arange(0, len(m) - W, int(0.01 * R.sr))
-    g = (sm[t + W] - sm[t]) / (ss[t + W] - ss[t] + 1e-9); SONG[R.name] = ((t + W / 2) / R.sr, g / np.median(g[(t / R.sr > a + 3) & (t / R.sr < a + 12)]) * 0.9)
+    g = (sm[t + W] - sm[t]) / (ss[t + W] - ss[t] + 1e-9); SONG[R.name] = ((t + W / 2) / R.sr, g / np.median(g[(t / R.sr > a + 3) & (t / R.sr < a + 12)]) * med(R.col('music')[(R.f[:, 0] > a + 3) & (R.f[:, 0] < a + 12)]))
     return SONG[R.name]
 for n in talks:
     R = rec[n]; a, z = runspan(R); L = sorted(R.ids('say-'), key=lambda p: p['when'])
@@ -178,15 +179,16 @@ for n in rec:
 # ============ e. THE ENGINE'S PITCH IN THE RECORDING
 print("\ne. THE ENGINE's PITCH (found in the recording: the loop's own wave, at every pitch, laid over it)")
 SRD = 6000
-BAND = [('lp', 2200, 0.54), ('lp', 2200, 1.31), ('hp', 120)]
+BAND = [('lp', 2200, 0.54), ('lp', 2200, 1.31), ('hp', 60)]
 def dec(file):
     raw = subprocess.run([FF, '-hide_banner', '-loglevel', 'error', '-i', os.path.join(ROOT, 'assets', 'sideways', 'audio', f'{file}.mp3'), '-f', 'f32le', '-ac', '1', '-ar', '48000', '-'], capture_output=True).stdout
     return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
+U5_ALL = {'by ear (K-weighted)': (K_W, -18.1), 'as it is': (None, -17.9)}      # U5's engine over a whole drive, no dip (this script's own recording of it, Dec 28 2026)
 class Ear:
     """at which pitch the engine's loop fits a stretch of the recording best (every place in the loop, every pitch by 0.01)"""
-    RATES = np.arange(0.6, 1.42, 0.01)
-    def __init__(s, W=0.05):
-        s.n = 1 << 16; s.W = int(W * SRD); s.m = s.n - s.W; Y, E = [], []; x = filt(dec('engine-on'), 48000, BAND)
+    RATES = np.arange(0.55, 1.36, 0.01)
+    def __init__(s, W=0.1):
+        s.n = 1 << 16; s.W = int(W * SRD); s.m = s.n - s.W; Y, E = [], []; x = filt(dec('engine-loop'), 48000, BAND)
         for r in s.RATES:
             y = np.interp(np.arange(0, len(x) - 2, 48000 / SRD * r), np.arange(len(x)), x)[:s.m]
             c = np.concatenate([[0.0], np.cumsum(y ** 2)]); e = np.full(s.m, 1e9); q = np.sqrt(np.maximum(c[s.W:] - c[:-s.W], 1e-9)); e[:len(q)] = q
@@ -196,7 +198,7 @@ class Ear:
         """→ (pitch, how sure 0 … 1)"""
         X = np.conj(np.fft.rfft(w, s.n)).astype(np.complex64); nw = np.sqrt((w ** 2).sum()) + 1e-9
         c = (np.fft.irfft(s.Y * X, s.n, axis=1)[:, :s.m] * s.E).max(axis=1); i = int(np.argmax(c)); return float(s.RATES[i]), float(c[i]) / nw
-gear = lambda spd: 0.96 + 0.12 * np.clip((spd - 24) / 8.6, 0, 1)
+asked = lambda spd, soft: (0.74 + 0.28 * np.clip((spd - 25.2) / 15.3, 0, 1)) * (0.9 + 0.2 * soft)      # sounds.js#ENGINE
 ear = Ear() if any(n.endswith('-off') for n in drives) else None
 for n in drives:
     if not n.endswith('-off'): continue
@@ -205,17 +207,18 @@ for n in drives:
     # the pitch, every 0.1 s, out of the recording — against what its revs ask for
     T = [t for t in np.arange(a + 1.6, z - 0.1, 0.1)]; H = [ear.hear(y[max(0, int(t * SRD) - ear.W // 2):][:ear.W]) for t in T]
     good = [(t, q) for t, (q, v) in zip(T, H) if v >= 0.6]; calm = [(t, q) for t, q in good if not any(-0.1 < t - g < 1.0 for g in gears)]
-    err = [q / ((0.72 + 0.44 * at('rev', t - 0.015)) * (1 + 0.04 * at('creep', t)) * gear(at('spd', t))) - 1 for t, q in calm]
-    say(len(good) > 0.6 * len(T) and abs(med(err)) <= 0.02 and np.percentile(np.abs(err), 80) <= 0.06, f'{n}: heard in the recording, its pitch is its revs\' ({len(good)} of {len(T)} moments sure; the middle one {100 * med(err):+.1f} %, four in five within {100 * np.percentile(np.abs(err), 80):.1f} %)', 'sounds.js#ENGINE')
+    err = [q / asked(at('spd', t), at('soft', t + ear.W / SRD / 2 - 0.015)) - 1 for t, q in calm]
+    say(len(good) > 0.6 * len(T) and abs(med(err)) <= 0.02 and np.percentile(np.abs(err), 80) <= 0.06, f'{n}: heard in the recording, its pitch is its speed\'s and its revs\' ({len(good)} of {len(T)} moments sure; the middle one {100 * med(err):+.1f} %, four in five within {100 * np.percentile(np.abs(err), 80):.1f} %)', 'sounds.js#ENGINE')
     qs = [q for _, q in good]; info(f'  from {np.percentile(qs, 2):.2f} to {np.percentile(qs, 98):.2f} (× the loop as it is)')
-    # ONE NOTE: how long the asked pitch stays within half a semitone (3 %) — over 2 s only on a straight
+    # NEVER A DEAD NOTE: how long the asked pitch stays within 1 % — over 2 s only on a straight. (U5's line was 3 %, half a semitone: that engine swung over 60 %.
+    # This one is ordered calm: its revs move it by 22 % in all, by 11 % in a drive — in a quick row of corners it may stay inside 3 % for 7 s)
     rate = R.col('rate'); idx = np.nonzero((run == 1) & (tt > a + 0.5) & (rate > 0))[0]; frm = idx[0]; runs = []
     for i in idx[1:]:
-        if abs(rate[i] / rate[frm] - 1) > 0.03: runs.append((tt[i] - tt[frm], tt[frm], tt[i])); frm = i
+        if abs(rate[i] / rate[frm] - 1) > 0.01: runs.append((tt[i] - tt[frm], tt[frm], tt[i])); frm = i
     runs.append((tt[idx[-1]] - tt[frm], tt[frm], tt[idx[-1]])); long = [r for r in runs if r[0] > 2]
     slid = [r for r in long if ((slip > 0.105) & (held > 0.5) & (tt > r[1] + 0.3) & (tt < r[2] - 0.1)).any()]
-    say(not slid, f'{n}: no stretch over 2 s on one note but a straight: the longest {max(r[0] for r in runs):.1f} s; {len(long)} over 2 s ({", ".join(f"{r[1] - a:.0f} s: {r[0]:.1f}" for r in long[:6]) or "none"}), with a slide in it {len(slid)}', 'fx.js#REV')
-    st = np.abs(np.diff(rate[idx]) / rate[idx][:-1]); say(st.max() <= 0.14, f'{n}: no jump in it: the biggest step between two frames {100 * st.max():.1f} %', 'fx.js#REV tau')
+    say(not slid, f'{n}: never a dead note: nothing over 2 s within 1 % but a straight: the longest {max(r[0] for r in runs):.1f} s; {len(long)} over 2 s ({", ".join(f"{r[1] - a:.0f} s: {r[0]:.1f}" for r in long[:6]) or "none"}), with a slide in it {len(slid)}', 'fx.js#REV')
+    st = np.abs(np.diff(rate[idx]) / rate[idx][:-1]); say(st.max() <= 0.075, f'{n}: no jump in it: the biggest step between two frames {100 * st.max():.1f} %', 'fx.js#REV tau')
     # A SLIDE: where the revs are as it goes
     ins = [tt[i] for i in idx[1:] if held[i] > 0.5 and rev[i] < rev[i - 1] - 0.02 and rev[i - 1] >= rev[max(0, i - 2)] - 0.002 and slip[i] > 0.1]; info(f'  {len(ins)} slides pull the revs down ({60 * len(ins) / (z - a):.0f} a minute)')
     # NO CLICK in the engine's own tap: a burst over 9 kHz a millisecond long
@@ -225,6 +228,18 @@ for n in drives:
     E = R.lev('eng', PHONE); lo, hi = [], []
     for t in np.arange(a + 1.6, z - 0.2, 0.1):
         if at('bus', t) > 0.98 and at('bus', t + 0.1) > 0.98: (hi if at('rev', t) > 0.95 else lo if at('rev', t) < 0.45 else []).append(E.mean(t, t + 0.1))
+    # NEVER HIGH, NEVER LOUD (U6): its own tap, a third of a second at a time — its strongest tone, and whatever is its own above 1.5 kHz against it
+    N = 1 << 14; w0 = np.hanning(N); fq = np.fft.rfftfreq(N, 1 / R.sr); by, hiss = {}, []
+    for t in np.arange(a + 1.6, z - N / R.sr, 0.17):
+        if at('bus', t) < 0.25: continue
+        p = db(np.abs(np.fft.rfft(R.x['eng'][int(t * R.sr):][:N] * w0))); by.setdefault(f"{at('spd', t + N / R.sr / 2):.0f}", []).append(float(fq[np.argmax(p)])); hiss.append(p[fq >= 1500].max() - p.max())
+    top = max(max(v) for v in by.values())
+    say(top < 210, f'{n}: its strongest tone never over 210 Hz: {top:.0f} at the most (' + ' · '.join(f'{k} m/s: {min(v):.0f} – {max(v):.0f}' for k, v in sorted(by.items())) + ')', 'sounds.js#ENGINE lo, hi, span')
+    say(max(hiss) <= -20, f'{n}: nothing of its own above 1.5 kHz within 20 dB of it: the nearest {max(hiss):.1f} dB, the middle one {med(hiss):.1f}', 'the loop: its bell at 620 Hz')
+    i, j = int((a + 1.6) * R.sr), int((z - 0.1) * R.sr); free = np.interp(np.arange(i, j) / R.sr, tt, R.col('bus')) > 0.98
+    for how, (chain, was) in U5_ALL.items():
+        v = -0.691 * bool(chain) + 10 * np.log10(np.mean((filt(R.x['eng'].astype(np.float64), R.sr, chain) if chain else R.x['eng'].astype(np.float64))[i:j][free] ** 2))
+        say(v <= was - 2, f'{n}: over ALL frequencies (headphones) it is 2 dB and more under U5\'s, {how}: {v:.1f} against {was} ({v - was:+.1f})', "sounds.js#LEVEL.engine down")
     if len(lo) > 3 and len(hi) > 3: info(f'  its level at full pull {med(hi):.1f} dB, low in its revs {med(lo):.1f} ({med(lo) - med(hi):+.1f})')
 
 # ============ f. THE ENGINE UNDER THE MUSIC
@@ -236,10 +251,10 @@ for n in ('easy', 'hot'):
         k = np.searchsorted(tt, t)
         if any(-0.12 < t - p['when'] < secs(p['id']) + 0.1 for p in R.played if p['id'] != 'blip') or R.f[k, F['siren']] > 0 or R.f[k, F['music']] < 0.5: continue
         (pull if R.f[k, F['rev']] > 0.8 else off).append((A.mean(t, t + 0.1), B.mean(t, t + 0.1), Af.mean(t, t + 0.1), Bf.mean(t, t + 0.1), R.f[k, F['music']]))
-    for what, v, lo in (('high in its revs', pull, -8), ('low (with the screech)', off, -14)):
+    for what, v, lo in (('high in its revs', pull, 0), ('low (with the screech)', off, -4)):
         if len(v) < 5: info(f'{n}, {what}: too few moments with nothing else'); continue
         v = np.array(v); d = v[:, 0] - v[:, 1]
-        say(np.median(d) >= lo, f'{n}: the engine {what} against the music: {np.median(d):+.1f} dB through a phone ({np.median(v[:, 0]):.1f} against {np.median(v[:, 1]):.1f}), one moment in ten under {np.percentile(d, 10):+.1f}; all frequencies {np.median(v[:, 2] - v[:, 3]):+.1f} ({len(v)} moments; the music at {np.median(v[:, 4]):.2f})', "sounds.js#LEVEL['engine-on'] up, or MIX.music down")
+        say(np.median(d) >= lo, f'{n}: the engine {what} against the music: {np.median(d):+.1f} dB through a phone ({np.median(v[:, 0]):.1f} against {np.median(v[:, 1]):.1f}), one moment in ten under {np.percentile(d, 10):+.1f}; all frequencies {np.median(v[:, 2] - v[:, 3]):+.1f} ({len(v)} moments; the music at {np.median(v[:, 4]):.2f})', "sounds.js#LEVEL.engine up, or MIX.music down")
 
 # ============ g. ANYTHING ELSE
 print('\ng. ANYTHING ELSE')

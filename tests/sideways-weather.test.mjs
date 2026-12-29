@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { DISTRICTS, TUNNEL_FROM, ALIASES, districtOf, districtFrom, enters, reachedLine, reachedShort, statLine, tunnelLight, TUNNEL_LIGHTS, TUNNEL_DAY, CALM, breathe, BOLT, boltAt, boltLight, DST, BEATS, CLEAR, FOG, SNOW, STORM, TUNNEL } from '../js/games/sideways/districts.js';
 import { DISTRICT_SKY, DISTRICT_SOUND, DISTRICT_REV } from '../js/games/sideways/district-data.js';
-import { LATE, STORM_SND, ECHO, SOUNDS, LEVEL } from '../js/games/sideways/sounds.js';
+import { LATE, STORM_SND, ECHO, SOUNDS, ENGINE, gainOf } from '../js/games/sideways/sounds.js';
+import { SOUND_DATA } from '../js/games/sideways/sound-data.js';
 import { SKY, SKY_W, SKY_H } from '../js/games/sideways/sky-data.js';
 import * as DVIEW from '../js/games/sideways/district-view.js';
 import { STAGES, COL, JUMP, CHASE } from '../js/games/sideways/tuning.js';
@@ -296,7 +297,9 @@ test('THE ASSETS: six skies (the chosen JPGs, cropped, .webp — never an .exr, 
   assert.deepEqual(Object.keys(DISTRICT_SOUND), ['rain-loop', 'thunder'], 'no backup takes (U4)');
   { const d = DISTRICT_SOUND['rain-loop']; assert.ok(d.loop === 8 && d.at === 0.15 && Math.abs(d.s - (d.loop + 2 * d.at)) < 0.01, 'the rain: saved PADDED — any window of 8 s is the loop'); }
   // THE MIX: the rain WELL UNDER THE ENGINE at full pull · the thunder with the other moments, as heard (STORM_SND's are levels: dB) · the echo short
-  assert.ok(STORM_SND.rain < LEVEL['engine-on'] - 3 && STORM_SND.rain > -36, `the rain at ${STORM_SND.rain} dB under the engine's ${LEVEL['engine-on']}`);
+  // (over ALL frequencies, both: the rain's level is that one — the engine's own there: its file's `loud` + its gain, at the bottom of its revs)
+  const engAll = SOUND_DATA['engine-loop'].loud + 20 * Math.log10(gainOf('engine')) + ENGINE.quiet;
+  assert.ok(STORM_SND.rain < engAll - 6 && STORM_SND.rain > -36, `the rain at ${STORM_SND.rain} dB well under the engine's ${engAll.toFixed(1)}`);
   assert.ok(STORM_SND.thunder > -14 && STORM_SND.thunder < -8, `the thunder at ${STORM_SND.thunder} dB`);
   assert.ok(ECHO.delay > 0.05 && ECHO.delay < 0.2 && ECHO.feedback < 0.5 && ECHO.wet <= 0.6, 'a short, cheap echo');
   // THE CREDITS — on the page that serves them (a .md never ships) + the repo's copies

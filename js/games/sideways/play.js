@@ -4,7 +4,7 @@
 // nowhere), OPEN (no gate). **TEST PAGE — NOTHING COUNTS YET:** ZERO server calls, ZERO database writes — no XP, no boards, no profile, no
 // report. YOUR BEST = THIS PHONE only (`sw:play:best`). Its own ☰ (SOUND ON / OFF + HOW TO PLAY). The lab (/sideways-lab) stays the tuning page.
 //   SWITCHES (the speed hunt on the owner's iPhone — THE HITCH HUNT): ?fps=1|2 · ?road=static · ?skid=0 · ?fx=0 · ?fire=0 ·
-//   ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0|dom · ?gearvol=<dB> · ?enginevol=<dB> (U4 — the engine, −9 … +9) · ?tier= · ?dpr= · ?look=day|night · ?seed=N
+//   ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0|dom · ?gearvol=<dB> · ?enginevol=<dB> (U4 — the engine, −9 … +9) · ?engine=old (U6 — the engine untouched, as before U4) · ?tier= · ?dpr= · ?look=day|night · ?seed=N
 //   P4C — ?traffic=0: the same road with no cars (the owner's A/B) · P4D — ?streak=hot|fire|nuclear: HOT STREAK's look held at a level
 //   P4B — THE BOT ROOM: ?mode=match&rivals=1..7 (+ &spectate=1) — a match against the sims' bots (botmatch.js), nothing counts
 //   7A — ?from=N: start N stages up the road (`?from=3` = straight to the JUMPS)

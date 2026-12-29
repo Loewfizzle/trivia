@@ -1,6 +1,6 @@
-// SIDEWAYS U4, U5 — THE SOUND FILES (docs/sideways.md "THE SOUND"): what the build (scripts/build-sideways-assets.py --only=audio + build-sideways-
+// SIDEWAYS U4 … U6 — THE SOUND FILES (docs/sideways.md "THE SOUND"): what the build (scripts/build-sideways-assets.py --only=audio + build-sideways-
 // districts.py) leaves in assets/sideways/audio: every file named, none left over · THE TWO SIZE LINES (the owner, Dec 28: at most 560 KB for what
-// the first drive waits for, 760 KB for all but the rain + the thunder) · the loops padded · nothing clips · one engine loop (U5) ·
+// the first drive waits for, 760 KB for all but the rain + the thunder) · the loops padded · nothing clips · one engine loop (U6: P3B's again) ·
 // the credits on the served pages. The list here is its own (never sounds.js's: that table's test holds the two together).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,11 +10,11 @@ import { DISTRICT_SOUND } from '../js/games/sideways/district-data.js';
 
 const at = p => new URL(`../${p}`, import.meta.url), read = p => readFileSync(at(p), 'utf8');
 const DIR = 'assets/sideways/audio/', kb = p => statSync(at(p)).size / 1024;
-const FIRST = ['engine-on', 'engine-rev', 'screech-loop', 'grip-chirp', 'corner-blip', 'scrape-loop', 'pop-small', 'pop-big', 'crackle',
+const FIRST = ['engine-loop', 'screech-loop', 'grip-chirp', 'corner-blip', 'scrape-loop', 'pop-small', 'pop-big', 'crackle',
   'perfect-blast-1', 'perfect-blast-5', 'perfect-blast-3', 'gear-up', 'car-crash', 'barrier-hit', 'glass', 'gem', 'near-miss', 'horn-car', 'horn-truck', 'jump', 'landing', 'pop-ups'];
 const SECOND = ['siren-loop', 'explosion', 'double-bang', 'nuke-ignite', 'streak-up', 'flame-out', 'fall', 'splash', 'air-brake', 'whoop', 'cop-wreck', 'say-nuclear', 'say-tunnel', 'say-busted', 'say-record'];
 const STORM = ['rain-loop', 'thunder'], REUSED = ['audio/jaywalk/new-best.mp3', 'audio/sfx/overclock/19-starting-bell.mp3'];
-const KEPT = ['screech-loop', 'grip-chirp', 'corner-blip'], LOOPS = ['engine-on', 'screech-loop', 'scrape-loop', 'siren-loop'];
+const KEPT = ['engine-loop', 'screech-loop', 'grip-chirp', 'corner-blip'], LOOPS = ['engine-loop', 'screech-loop', 'scrape-loop', 'siren-loop'];
 
 test('THE FILES: each named one is there, an MP3 with its numbers — and nothing else is in the folder (the replaced ones are gone)', () => {
   const files = readdirSync(at(DIR)).filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)).sort();
@@ -44,12 +44,12 @@ test('THE LEVELS: no peak over −1 dB; the three blasts + the announcer\'s four
   assert.match(read('scripts/build-sideways-assets.py'), /assert two - one >= 2\.0, "DOUBLE BANG's second is the bigger"/, 'the build checks the second bang');
 });
 
-test('THE CREDITS: ElevenLabs (the sounds + the announcer) on the lab\'s page, the credits page + in the repo; the three kept files\' too; the replaced sounds\' are gone', () => {
+test('THE CREDITS: ElevenLabs (the sounds + the announcer) on the lab\'s page, the credits page + in the repo; the four kept files\' too; the replaced sounds\' are gone', () => {
   const page = read('js/ui/credits.js').split('\n').filter(l => /game: 'sideways'/.test(l)).join('\n'), lab = read('js/games/sideways/lab.js'), md = read(`${DIR}CREDITS.md`);
   for (const t of [page, lab, md]) {
     assert.match(t, /made with ElevenLabs/i); assert.match(t, /ANNOUNCER/);
-    for (const who of ['audible-edge', 'loganzsound']) assert.ok(t.includes(who), who);
-    for (const who of ['klankbeeld', 'TurboTheSergal', 'JustInvoke', 'zenosounds', 'SoundLover16', 'InspectorJ', 'juskiddink', 'erik90', 'conleec', 'Sadiquecat']) assert.ok(!t.includes(who), `${who}: his file is gone`);
+    for (const who of ['erik90', 'audible-edge', 'loganzsound']) assert.ok(t.includes(who), who);
+    for (const who of ['klankbeeld', 'TurboTheSergal', 'JustInvoke', 'zenosounds', 'SoundLover16', 'InspectorJ', 'juskiddink', 'conleec', 'Sadiquecat']) assert.ok(!t.includes(who), `${who}: his file is gone`);
   }
   assert.ok(page.includes('TommasoMotteran') && page.includes('CC BY 4.0'), 'YOUR BEST (reused): its required credit');
   for (const f of [...FIRST, ...SECOND, ...STORM]) assert.ok(md.includes(`\`${f}.mp3\``), `${f} has its line`);

@@ -5,7 +5,7 @@
 // TUNING switches never are).
 export const PAGE_KEYS = Object.freeze([
   // the speed hunt's A/B switches + the look + a fixed road
-  'fps', 'road', 'skid', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gearvol', 'enginevol', 'tier', 'dpr', 'look', 'seed',
+  'fps', 'road', 'skid', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gearvol', 'enginevol', 'engine', 'tier', 'dpr', 'look', 'seed',
   'traffic', 'streak', 'cardburst', 'bridge', 'music',
   // where a run starts: N stages up the road · inside a weather zone (clear | fog | snow | storm | tunnel)
   'from', 'district',
