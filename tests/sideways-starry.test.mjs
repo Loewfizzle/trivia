@@ -44,6 +44,9 @@ test('NUCLEAR AGAIN while it lives: it lets go under the dark, then rises anew �
 });
 test('THE VIEW: lit by the streak\'s own event, never under reduced motion, never in the tunnel or the share picture; still = no second picture is read; uDim stays the last factor', () => {
   assert.match(view, /if \(!REDUCED\) fx\.on\('streak', p => \{ if \(p\.level === 3 && p\.how === STREAK_HOW\.up\) aliveLight\(AL, timeU\.value\); \}\);/);
+  // U9 — UNSTOPPABLE + IMPOSSIBLE wake it too: by the CROSSING's own event (the level stays 3 from 10 on), never at 15, 40, 50 …
+  assert.match(view, /if \(!REDUCED\) fx\.on\('mark', p => \{ if \(p\.n === 20 \|\| p\.n === 30\) aliveLight\(AL, timeU\.value\); \}\);/);
+  assert.equal((view.match(/aliveLight\(AL,/g) || []).length, 2, 'nothing else wakes it');
   assert.match(view, /liveU\.uStar\.value\.set\(SHOT\[0\] \? 0 : AL\[0\], AL\[2\]\);/); assert.match(view, /if \(s < 0\) aliveCut\(AL\);/, 'the tunnel');
   assert.match(view, /  if \(uStar\.x > 0\.0\) \{ vec4 a = swLive\(at, 0\.0\);/, 'the flow is read only while it moves');
   assert.match(view, /reset\(course\) \{ aliveCut\(AL\);/); assert.match(view, /trafficFrom\(course\) \{ TC = course \|\| null; aliveCut\(AL\); \}/);

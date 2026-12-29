@@ -843,7 +843,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   // ---- THE WORLD: THE BRIDGE + THE TOWERS (world.js: ONE instanced unit box a draw, a TEMPLATE a shape) + their glow twins (a body is black: it hides what is behind it). WHERE = scenery.js, f(the course)
   const winTex = windowTexture(THREE), BT = bridgeTemplates(), TT = towerTemplates();
   const decoU = fog => ({ uSunDir: { value: SUN_DIR }, uSeq: waveU, uNeonA0: { value: NEON.a0 }, uNeonB0: { value: NEON.b0 }, uNeonA1: { value: NEON.a1 }, uNeonB1: { value: NEON.b1 }, uAccA: { value: NEON.da }, uAccB: { value: NEON.db }, uNight: nightU, uHaze: hazeU,
-    uNightBody: { value: new THREE.Color() }, uTint: { value: new THREE.Color(1, 1, 1) }, uFog: { value: fog }, tConc: { value: conc1 }, tWin: { value: winTex }, uFoot: { value: 0 }, uDeep: waterU.uSea, uDry: waterU.uDry, uT: timeU, uGlowK: { value: 1 }, uNeonK: { value: 1 }, uCut: { value: new THREE.Vector3(1, 0.2, 0) } });
+    uNightBody: { value: new THREE.Color() }, uTint: { value: new THREE.Color(1, 1, 1) }, uFog: { value: fog }, tConc: { value: conc1 }, tWin: { value: winTex }, uFoot: { value: 0 }, uDeep: waterU.uSea, uDry: waterU.uDry, uT: timeU, uGlowK: { value: 1 }, uNeonK: { value: 1 }, uRoof: { value: new THREE.Vector4() }, uCut: { value: new THREE.Vector3(1, 0.2, 0) } });
   // THE BRIDGE: in the main picture (full sharpness), sinking into the clouds as the piers do; by day it casts its shadow on the deck
   const bridgeU = decoU(new THREE.Vector4(-34, -9, 0, 0.7)), bridgeB = createBlocks(THREE, BRIDGE_MAX);
   bridgeU.uFoot = footU; bridgeU.uBand = skyU.uBand; bridgeU.uAccA = { value: NEON.xa }; bridgeU.uAccB = { value: NEON.xb };
@@ -861,7 +861,8 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   bridgeGlow.visible = false;
   // THE TOWERS THROUGH THE CLOUDS: in THE SOFT PASS (never across the deck or the barriers), between the lower clouds and the near ones
   const skyDecoU = decoU(new THREE.Vector4(-78, -42, 0.14, 0.85)), skyB = createBlocks(THREE, SKY_MAX);
-  const SKY_GLOW = 0.42; skyDecoU.uGlowK.value = SKY_GLOW; skyDecoU.uNeonK.value = 0.48; skyDecoU.uCut.value.z = 1;
+  const SKY_GLOW = 0.24; skyDecoU.uGlowK.value = SKY_GLOW; skyDecoU.uNeonK.value = 0.275; { const c = new THREE.Color(0x140f2e); skyDecoU.uRoof.value.set(c.r, c.g, c.b, 1); }   // (U9: 57 % of the light before · dark roofs)
+  skyDecoU.uCut.value.z = 1;
   // (the towers stand beside the road, not along the bridge: no wave for them — the pair crossfaded with the sky, before = behind)
   skyDecoU.uSeq = { value: new THREE.Vector4(0, 1, 1e6, 0) }; skyDecoU.uNeonA0 = skyDecoU.uNeonA1 = { value: NEON.a }; skyDecoU.uNeonB0 = skyDecoU.uNeonB1 = { value: NEON.b };
   const skyline = skyB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_F, uniforms: skyDecoU, transparent: true }));

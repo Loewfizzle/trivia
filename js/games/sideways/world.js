@@ -189,48 +189,21 @@ export function bridgeBlocks(row) { return bridgeShape(row).rows; }
 export { STEP_M as BRIDGE_STEP_M };
 
 const WIN = { flag: 2 };
+// U9 — THE CALM TOWERS (the owner: calmer than the road's edges): plain slabs, one setback at most, a dark roof each with only a THIN lit edge — no fan, no stepped crown, no glowing roof, no fins
+const EDGE = g => ({ col: 1, glow: g, t: 0.24, h: 0.3 }), BASE = { ...WIN, floor: true }, TIP = -0.18;   // (TIP: the edge stands 0.18 m over its roof — the edge is the tower's top, y = 0)
 const TOWERS = [
-  // 0 — THE ZIGGURAT: three setbacks + a needle
-  S => S.top(0, 0, 0, 1.1, 7, 1.1, { kind: 1, col: 1, glow: 2, tx: 0.12, tz: 0.12 })
-    .top(0, -7, 0, 4.2, 4, 4.2, { ...WIN }).rim(0, -7, 0, 4.2, 4.2, { col: 1, glow: 1 })
-    .top(0, -11, 0, 7.2, 5, 7.2, { ...WIN }).rim(0, -11, 0, 7.2, 7.2, { col: 1, glow: 2 })
-    .top(0, -16, 0, 10, 6, 10, { ...WIN }).rim(0, -16, 0, 10, 10, { col: 1, glow: 1 })
-    .top(0, -22, 0, 13, 1, 13, { ...WIN, floor: true }).rim(0, -22, 0, 13, 13, { col: 1, glow: 2 }),
-  // 1 — THE SUNBURST: a slab whose camera-side top carries a fan of rays; fins down its face
-  S => {
-    for (let i = -3; i <= 3; i++) { const al = i * 19 * Math.PI / 180, L = 8.4 - 0.9 * Math.abs(i), cx = Math.sin(al) * (0.6 + L / 2), cy = -9.6 + Math.cos(al) * (0.6 + L / 2); S.box(cx, cy, 3.2, 0.7, L, 0.9, { rz: -al, tx: 2.0, kind: 1, col: i % 2 ? 2 : 1, glow: 1 }); }
-    S.top(0, -4.6, -0.6, 7, 4.4, 5, { ...WIN }).rim(0, -4.6, -0.6, 7, 5, { col: 1, glow: 2 });
-    S.top(0, -9, 0, 13, 1, 9, { ...WIN, floor: true }).rim(0, -9, 0, 13, 9, { col: 1, glow: 2 });
-    for (let i = -2; i <= 2; i++) S.box(i * 2.6, -15.5, 4.66, 0.55, 12.4, 0.36, { kind: 1, col: 1, glow: 1 });
-  },
-  // 2 — THE SHOULDERS: a tall middle shaft between two lower blocks, a capped needle
-  S => S.top(0, 0, 0, 0.6, 3, 0.6, { kind: 1, col: 1, glow: 1, tx: 0.2, tz: 0.2 })
-    .top(0, -3, 0, 3.4, 2.2, 3.4, { col: 2, tx: 0.55, tz: 0.55 }).rim(0, -5.2, 0, 3.6, 3.6, { col: 1, glow: 1 })
-    .top(0, -5.2, 0, 6, 8.8, 6.4, { ...WIN }).rim(0, -9.5, 0, 6.3, 6.7, { col: 1, glow: 2 })
-    .top(-5, -9.5, 0, 3.8, 4.5, 7, { ...WIN }).rim(-5, -9.5, 0, 3.8, 7, { col: 1, glow: 2 })
-    .top(5, -9.5, 0, 3.8, 4.5, 7, { ...WIN }).rim(5, -9.5, 0, 3.8, 7, { col: 1, glow: 2 })
-    .top(0, -14, 0, 14, 1, 8, { ...WIN, floor: true }).rim(0, -14, 0, 14, 8, { col: 1, glow: 1 }),
-  // 3 — THE CROSS: two crossed slabs (an eight-sided plan), a stepped dome, a needle
-  S => S.top(0, 0, 0, 0.5, 2.4, 0.5, { kind: 1, col: 1, glow: 2, tx: 0.2, tz: 0.2 })
-    .top(0, -2.4, 0, 3, 1.6, 3, { col: 2, tx: 0.5, tz: 0.5 }).top(0, -4, 0, 5, 2.6, 5, { col: 2, tx: 0.7, tz: 0.7 }).rim(0, -6.6, 0, 5.2, 5.2, { col: 1, glow: 1 })
-    .top(0, -6.6, 0, 9.6, 5.6, 5, { ...WIN }).top(0, -6.6, 0, 5, 5.6, 9.6, { ...WIN }).rim(0, -6.6, 0, 9.6, 5, { col: 1, glow: 2 }).rim(0, -6.6, 0, 5, 9.6, { col: 1, glow: 2 })
-    .top(0, -12.2, 0, 13, 1, 7, { ...WIN, floor: true }).top(0, -12.2, 0, 7, 1, 13, { ...WIN, floor: true }).rim(0, -12.2, 0, 13, 7, { col: 1, glow: 1 }).rim(0, -12.2, 0, 7, 13, { col: 1, glow: 1 }),
-  // 4 — THE STEPPED CROWN: a narrow slab, three steps to a mast, fins down its face
-  S => {
-    S.top(0, 0, 0, 0.6, 1.8, 0.6, { kind: 1, col: 1, glow: 1, tx: 0.3, tz: 0.3 })
-      .top(0, -1.8, 0, 3.2, 2.5, 4, { col: 2 }).rim(0, -1.8, 0, 3.2, 4, { col: 1, glow: 1 })
-      .top(0, -4.3, 0, 6.6, 3, 4.8, { ...WIN }).rim(0, -4.3, 0, 6.6, 4.8, { col: 1, glow: 2 })
-      .top(0, -7.3, 0, 10, 3, 5.6, { ...WIN }).rim(0, -7.3, 0, 10, 5.6, { col: 1, glow: 1 })
-      .top(0, -10.3, 0, 14, 1, 6.6, { ...WIN, floor: true }).rim(0, -10.3, 0, 14, 6.6, { col: 1, glow: 2 });
-    for (let i = -3; i <= 3; i++) S.box(i * 2, -17, 3.46, 0.5, 13, 0.34, { kind: 1, col: 1, glow: i % 2 ? 2 : 1 });
-  },
-  // 5 — THE OBELISK: a tapering shaft under a glowing pyramid, four corner pylons
-  S => {
-    S.top(0, 0, 0, 6.5, 3.6, 6.5, { kind: 1, col: 1, glow: 2, tx: 0.06, tz: 0.06 })
-      .top(0, -3.6, 0, 8.4, 9.6, 8.4, { ...WIN, tx: 0.78, tz: 0.78 }).rim(0, -13.2, 0, 8.6, 8.6, { col: 1, glow: 1 })
-      .top(0, -13.2, 0, 11, 1, 11, { ...WIN, floor: true }).rim(0, -13.2, 0, 11, 11, { col: 1, glow: 2 });
-    for (const [px, pz] of [[-4.6, -4.6], [4.6, -4.6], [-4.6, 4.6], [4.6, 4.6]]) S.top(px, -9.4, pz, 2, 3.8, 2, { col: 2 }).top(px, -8.2, pz, 1.2, 1.2, 1.2, { kind: 1, col: 1, glow: 1, tx: 0.2, tz: 0.2 });
-  },
+  // 0 — a square tower on a wider base
+  S => S.top(0, TIP, 0, 7.2, 8, 7.2, WIN).rim(0, TIP, 0, 7.2, 7.2, EDGE(1)).top(0, -8, 0, 13, 1, 13, BASE).rim(0, -8, 0, 13, 13, EDGE(2)),
+  // 1 — a plain slab
+  S => S.top(0, TIP, 0, 13, 1, 9, BASE).rim(0, TIP, 0, 13, 9, EDGE(1)),
+  // 2 — a shaft between two shoulders
+  S => S.top(0, TIP, 0, 6, 9.5, 6.4, WIN).rim(0, TIP, 0, 6, 6.4, EDGE(1)).top(0, -9.5, 0, 14, 1, 8, BASE).rim(0, -9.5, 0, 14, 8, EDGE(2)),
+  // 3 — two slabs side by side, one lower
+  S => S.top(-3.2, TIP, 0, 6.4, 1, 12, BASE).rim(-3.2, TIP, 0, 6.4, 12, EDGE(1)).top(3.4, -6, 0, 6.6, 1, 8.4, BASE).rim(3.4, -6, 0, 6.6, 8.4, EDGE(2)),
+  // 4 — a narrow slab
+  S => S.top(0, TIP, 0, 14, 1, 6.6, BASE).rim(0, TIP, 0, 14, 6.6, EDGE(2)),
+  // 5 — a tapering shaft on its base
+  S => S.top(0, TIP, 0, 8.4, 11, 8.4, { ...WIN, tx: 0.78, tz: 0.78 }).rim(0, TIP, 0, 6.55, 6.55, EDGE(2)).top(0, -11, 0, 11, 1, 11, BASE).rim(0, -11, 0, 11, 11, EDGE(1)),
 ];
 /** THE TINTS — DAY: pastel Deco (the body · its accent · its roof) */
 const TINTS = [
@@ -325,7 +298,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const DECO_WIN = `vec4 windowAt() { return vInfo.w > 1.5 && vWin.x >= 0.0 ? texture2D(tWin, vWin / vec2(10.4, 15.2)) : vec4(0.0); }`;
-export const DECO_F = `uniform float uFoot; uniform vec3 uDeep; uniform vec4 uDry; uniform float uT; uniform float uNight; uniform vec3 uHaze; uniform vec3 uNightBody; uniform vec3 uTint; uniform vec4 uFog; uniform float uNeonK; uniform sampler2D tConc; uniform sampler2D tWin;
+export const DECO_F = `uniform float uFoot; uniform vec3 uDeep; uniform vec4 uDry; uniform float uT; uniform float uNight; uniform vec3 uHaze; uniform vec3 uNightBody; uniform vec3 uTint; uniform vec4 uFog; uniform float uNeonK; uniform vec4 uRoof; uniform sampler2D tConc; uniform sampler2D tWin;
 ${DECO_PARS}
 ${DECO_WIN}
 ${FOOT_GLSL}
@@ -336,19 +309,19 @@ void main() {
   float base = mix(smoothstep(uFog.x, uFog.y, vW.y), 1.0 - uDry.a * uFoot * smoothstep(-44.0, -66.0, vW.y), uFoot) * vFar, a = base, kind = vInfo.x;
   if (a < 0.004) discard;
   vec4 wn = windowAt();
-  vec3 c;
+  vec3 c; float clear = 0.0;
   if (uNight < 0.5) {
     c = vCol * uTint * vLight * (kind < 0.5 ? 0.66 + 0.46 * texture2D(tConc, vCu).g : 1.0) * (1.0 - 0.2 * wn.a);
   } else {
     // (uNeonK: how bright this mesh's neon is in the picture — the bridge's whole, the towers' under the road's own tubes)
     float flash = (1.0 + 2.6 * vFlash) * uNeonK;
-    vec3 dark = vCol * uNightBody * vLight;
+    vec3 dark = vCol * uNightBody * vLight; if (uRoof.a > 0.5 && vWin.x < 0.0 && kind < 0.5) { dark = uRoof.rgb; clear = 0.7; }   // (U9: the towers' roofs — dark, less of the haze on them)
     if (kind < 0.5) c = dark * (1.0 - 0.4 * wn.a) + wn.rgb * wn.a * 0.5;
     else if (kind < 1.5) c = vGlow * flash;
     else if (kind < 2.5) c = dark * 0.7 + vGlow * smoothstep(0.36, 0.1, abs(vAlong)) * flash;
     else c = dark * 0.6 + vGlow * 0.42 * flash;
   }
-  c = mix(uHaze, c, ((uFoot > 0.0 ? 1.0 : base) * uFog.w + 1.0 - uFog.w) * (1.0 - uFog.z));
+  c = mix(uHaze, c, ((uFoot > 0.0 ? 1.0 : base) * uFog.w + 1.0 - uFog.w) * (1.0 - uFog.z * (1.0 - clear)));
   if (uFoot > 0.0) c = mix(c, swFoot(c, vW.y, uDeep, uDry), uFoot);
   gl_FragColor = vec4(c, a);
   #include <colorspace_fragment>

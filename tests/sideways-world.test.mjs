@@ -157,26 +157,41 @@ test('THE BRIDGE — its shape (world.js): the legs stand OUTSIDE the deck, only
   assert.ok(BRIDGE.legIn > 0 && BRIDGE.apex > BRIDGE.spring + 3 && BRIDGE.crown > BRIDGE.legTop + 6);
 });
 
-test('THE TOWERS THROUGH THE CLOUDS — six variants (world.js): a tip, setbacks, neon trims, windows, a shaft down into the clouds', () => {
+test('THE TOWERS THROUGH THE CLOUDS — six CALM variants (U9, world.js): plain slabs, dark roofs with a thin lit edge, windows, a shaft down into the clouds', () => {
   const { T, tint, neon, most } = towerTemplates();
   assert.equal(T.length, TOWER_KINDS); assert.equal(tint.length, TOWER_TINTS * 9); assert.equal(neon.length, 4 * 6);
   for (const [k, t] of T.entries()) {
-    let top = -1e9, trims = 0, wins = 0, floors = 0, tapered = 0;
+    let top = -1e9, trims = 0, wins = 0, floors = 0;
     for (let b = 0; b < t.n; b++) {
       const y = t.m[b * 16 + 13], sy = Math.hypot(t.m[b * 16 + 4], t.m[b * 16 + 5], t.m[b * 16 + 6]), kind = t.info[b * 4], flag = t.info[b * 4 + 3];
       top = Math.max(top, y + sy / 2);
-      if (kind === 1) { trims++; assert.ok(t.role[b * 2 + 1] >= 1, 'a trim is a neon tube by night'); }
+      if (kind === 1) { trims++; assert.ok(t.role[b * 2 + 1] >= 1, 'a trim is a neon tube by night'); assert.ok(sy <= 0.31 && Math.min(Math.abs(t.m[b * 16]), Math.abs(t.m[b * 16 + 10])) <= 0.25, 'a neon block is a thin edge: never a lit roof, a fan, a mast, a fin'); }
       if (flag === 2) wins++;
       if (t.floor[b]) floors++;
-      if (t.info[b * 4 + 1] !== 1) tapered++;
       assert.ok(flag !== 1, 'no tower part is a bridge\'s head'); assert.ok(t.role[b * 2] <= 2 && t.role[b * 2 + 1] <= 2);
     }
     assert.ok(top <= 0.01 && top > -3, `variant ${k}: its tip is its template's top (${top.toFixed(2)})`);
-    assert.ok(trims >= 8 && wins >= 2 && floors >= 1 && tapered >= 1 && t.n >= 15, `variant ${k}: ${t.n} blocks — ${trims} trims, ${wins} windowed bodies, ${floors} shaft(s), ${tapered} tapered`);
+    assert.ok(trims % 4 === 0 && trims >= 4 && trims <= 8 && wins >= 1 && wins <= 2 && floors >= 1 && t.n === trims + wins, `variant ${k}: ${t.n} blocks — ${trims} trims, ${wins} windowed bodies (one setback at most), ${floors} shaft(s)`);
     assert.ok(t.half <= 7.25, `variant ${k}: half its footprint is ${t.half.toFixed(2)} m (the scenery keeps 7.2 m × its size clear)`);
   }
   assert.ok(most * 20 <= SKY_MAX, `twenty of the biggest variant (${most} blocks) fit the buffers (${SKY_MAX})`);
   assert.ok(SKY_FLOOR < -70, 'a shaft runs far into the clouds');
+});
+
+test('U9 — THE CALM TOWERS + THE SNOWFIELD: the roofs dark, the neon 57 % of the former, the bridge + the portal untouched · the field flat, still, no noise in it', async () => {
+  const view = read(`${SW}view.js`), world = read(`${SW}world.js`), D = await import('../js/games/sideways/district-view.js');
+  assert.match(view, /const SKY_GLOW = 0\.24; skyDecoU\.uGlowK\.value = SKY_GLOW; skyDecoU\.uNeonK\.value = 0\.275; \{ const c = new THREE\.Color\(0x140f2e\); skyDecoU\.uRoof\.value\.set\(c\.r, c\.g, c\.b, 1\); \}/);
+  assert.match(view, /uRoof: \{ value: new THREE\.Vector4\(\) \}/, 'off (0) for every other mesh of this shader'); assert.equal((view.match(/uRoof\.value/g) || []).length, 1);
+  assert.match(world, /if \(uRoof\.a > 0\.5 && vWin\.x < 0\.0 && kind < 0\.5\) \{ dark = uRoof\.rgb; clear = 0\.7; \}/);
+  assert.doesNotMatch(D.WATER_DRY, /texture2D|uT\b/, 'the snowfield reads no noise picture and no clock: it lies still');
+  // a drift never leaves its own row or its cell (it would be cut off in a straight line): its crest, its lit top, its shade at every shape the dice give
+  const { row, cell, top, lee } = D.SNOW_DRIFT;
+  assert.ok(row > 0 && cell > row * 2, 'long + low');
+  for (let h1 = 0; h1 <= 1; h1 += 0.1) for (let h2 = 0; h2 <= 1; h2 += 0.1) {
+    assert.ok(0.27 + 0.17 * h1 + Math.abs(h2 - 0.5) * 0.12 <= 0.5 + 1e-9, 'inside its cell');
+    for (let x = -1; x <= 1; x += 0.1) { const k = 1 - x * x, crest = (0.42 - (h1 - 0.5) * 0.08 + 0.26 * k * h2 - 0.05 * x) * row; assert.ok(crest - top * k > -0.4 && crest + lee * k < row, `inside its row (${crest.toFixed(1)} m of ${row})`); }
+  }
+  assert.match(view, /0\.02 \+ 0\.05 \* Z\[1\] \+ 0\.035 \* Z\[2\] \+ 0\.015 \* Z\[3\], 0\.55 \* Z\[1\]\);/, 'the living sky colours the fog, never the snowfield');
 });
 
 /** a WebP's size (its VP8L / VP8 header) */
