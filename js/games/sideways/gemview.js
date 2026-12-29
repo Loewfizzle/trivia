@@ -95,9 +95,9 @@ void main() {
 const PLUS_F = `uniform sampler2D tP; uniform float uA; varying vec2 vUv; void main() { vec4 c = texture2D(tP, vUv); if (c.a * uA < 0.01) discard; gl_FragColor = vec4(c.rgb, c.a * uA); }`;
 const POOL_V = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`;
 // U6 — THE GEM's SHADOW: a soft dark patch on the road, off to where THE LIGHT puts it (GEM_LIGHT.shade m from under it), over the pool of its glow (by day there is no glow)
-const SHAT = shadowAt(0).map(v => v * GEM_LIGHT.shade);
+const SHAT = [shadowAt(0, true), shadowAt(0)].map(p => p.map(v => v * GEM_LIGHT.shade));
 const POOL_F = `uniform float uNight; varying vec2 vUv; void main() { vec2 p = (vUv * 2.0 - 1.0) * vec2(1.0, -1.0); float d = length(p), g = uNight > 0.5 ? exp(-d * d * 4.5) * (1.0 - smoothstep(0.7, 1.0, d)) * 0.4 : 0.0;
-  float s = (1.0 - smoothstep(0.3, 1.25, length((p * ${gl(GEM_LOOK.pool / 2)} - vec2(${gl(SHAT[0])}, ${gl(SHAT[1])})) * vec2(1.0, 1.15)))) * mix(${gl(GEM_LIGHT.k[0])}, ${gl(GEM_LIGHT.k[1])}, uNight), a = 1.0 - (1.0 - g) * (1.0 - s);
+  float s = (1.0 - smoothstep(0.3, 1.25, length((p * ${gl(GEM_LOOK.pool / 2)} - mix(vec2(${gl(SHAT[0][0])}, ${gl(SHAT[0][1])}), vec2(${gl(SHAT[1][0])}, ${gl(SHAT[1][1])}), uNight)) * vec2(1.0, 1.15)))) * mix(${gl(GEM_LIGHT.k[0])}, ${gl(GEM_LIGHT.k[1])}, uNight), a = 1.0 - (1.0 - g) * (1.0 - s);
   gl_FragColor = vec4(vec3(1.0, 0.88, 0.28) * g * (1.0 - s) / max(a, 0.001), a); }`;
 
 /** the "+1" picture (canvas — made behind the opening: the display font is in by then) */

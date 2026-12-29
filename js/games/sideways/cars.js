@@ -6,7 +6,8 @@
 //   loadTraffic() · boxTraffic() · createTraffic(scene) → { frame(C, D, night), prime(on), info(), dispose() }
 import * as THREE from 'three';
 import { parseGlb } from '../jaywalk/models.js';
-import { KINDS, DS, K_COP } from './tuning.js';
+import { KINDS, DS, FP, A16, RING, K_COP } from './tuning.js';
+import { MASK } from './course.js';
 import { pickCars, PER_KIND, ROW, ROWS_MAX, CH_N, CH_LIFT, CH_ROLL, CH_PITCH } from './carsee.js';
 import { ranged } from './ranges.js';
 import { LIGHT_GLSL, SHADOW, SHADOW_GLSL, shadowAt } from './light.js';
@@ -205,6 +206,7 @@ varying vec2 vUv; varying vec4 vL;
 void main() { vUv = uv; vL = aL; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
   if ((aL.a >= 0.0 && aL.a < 8.0) || (aL.a >= 16.0 && aL.a < 32.0)) gl_Position.z = -0.999 * gl_Position.w; }`;   // (a cop's spill, U3: every BEAM + U6: every SHADOW lie on the road, UNDER cars + gems; every other light is pulled to the front: never clipped)
 export const LAMP = Object.freeze({ beam: -1, pool: 8, spray: 16, shade: 32, flare: 1.4 });
+const SHADE_INK = `vec3(${[16, 8, 0].map(s => ((SHADOW.ink >> s & 255) / 255).toFixed(4)).join(', ')})`;   // (the shadow's own colour, the screen's numbers)
 const LAMP_F = /* glsl */`
 uniform float uHalo; uniform float uFs; uniform float uT;
 varying vec2 vUv; varying vec4 vL;
@@ -212,7 +214,7 @@ ${HUD_GLSL}
 ${SHADOW_GLSL}
 void main() {
   vec2 p = vUv * 2.0 - 1.0;
-  if (vL.a >= 32.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, (vL.a - 32.0) * swShade(p * (vL.rg + 1.0), vL.rg) * swHud()); return; }   // U6 — A CAR's SHADOW (rg: its half size, m)
+  if (vL.a >= 32.0) { float k = (vL.a - 32.0) * swShade(p * (vL.rg + 1.0), vL.rg) * swHud(); gl_FragColor = vec4(${SHADE_INK} * k, k); return; }   // U6 — A CAR's SHADOW (rg: its half size, m)
   float d = length(p), edge = 1.0 - smoothstep(0.55, 1.0, d), a = abs(vL.a), k;
   if (vL.a < 0.0) {
     // THE BEAMS: two cones, one shape (mirrored: never doubled), crisp sides, one flat step, only the far end melts
@@ -247,7 +249,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
     scene.add(m); meshes.push(m); aFs.push(aF);
     rM.push(ranged(m.instanceMatrix, 1)); rC.push(ranged(m.instanceColor, 1)); rF.push(ranged(aF, 1));   // (THE UPLOAD RANGES: only the cars drawn, zero garbage)
   }
-  // THE LAMPS (night) + U6 — THE SHADOWS (both looks): ONE instanced quad, blended ONE · 1 − a: a light adds (a 0), a shadow takes away (black, a its strength)
+  // THE LAMPS (night) + U6 — THE SHADOWS (both looks): ONE instanced quad, blended ONE · 1 − a: a light adds (a 0), a shadow takes away (its ink, a its strength)
   const lampG = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
   const aL = new THREE.InstancedBufferAttribute(new Float32Array(LAMP_MAX * 4), 4);
   aL.setUsage(THREE.DynamicDrawUsage); lampG.setAttribute('aL', aL);
@@ -276,10 +278,24 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
   }
 
   /** U6 — a car's SHADOW: the soft patch on the road under it, away from THE LIGHT (`up` m in the air: further, paler) */
-  const SH0 = shadowAt(0), SHU = shadowAt(1).map((v, i) => v - SH0[i]), SHC = { r: 0, g: 0, b: 0 };
+  const SHS = [true, false].map(day => { const a = shadowAt(0, day), b = shadowAt(1, day); return [a[0], a[1], b[0] - a[0], b[1] - a[1]]; }), SHC = { r: 0, g: 0, b: 0 };
+  let SH = SHS[1];   // (the look's: U7 — by day they fall another way)
   function shade(i, x, z, th, kind, up, k) {
-    const b = geos[kind].boundingBox, w = (b.max.x - b.min.x) / 2 - 0.12, l = (b.max.z - b.min.z) / 2, tall = kind === 4 ? 1.6 : 1; SHC.r = w; SHC.g = l;
-    lamp(i, x + SH0[0] * tall + SHU[0] * up, 0.055, z + SH0[1] * tall + SHU[1] * up, th, (w + 1) * 2, (l + 1) * 2, SHC, LAMP.shade + k * Math.max(0, 1 - up * SHADOW.fade));
+    const b = geos[kind].boundingBox, w = (b.max.x - b.min.x) / 2 - 0.12, l = (b.max.z - b.min.z) / 2, tall = kind === 4 ? 1.2 : 1;   // (U7: the semi's 1.6 → 1.2 — it lay on the lane line)
+    SHC.r = w; SHC.g = l;
+    lamp(i, x + SH[0] * tall + SH[2] * up, 0.055, z + SH[1] * tall + SH[3] * up, th, (w + 1) * 2, (l + 1) * 2, SHC, LAMP.shade + k * Math.max(0, 1 - up * SHADOW.fade));
+  }
+  /** U7 — how much of a car's shadow the deck carries at (x, y) m, near sample `idx`: 1 = road all round · 0 = over a jump's gap or past the barriers (nothing under him) */
+  function deck(C, idx, x, y) {
+    let j = idx, lat = 0;
+    for (let n = 0; n < 4; n++) {
+      if (j < 0 || j >= C.n || j <= C.n - RING) return 1;
+      const m = j & MASK, h = C.ph[m] * (Math.PI * 2 / A16), dx = x - C.px[m] / FP, dy = y - C.py[m] / FP; lat = Math.abs(dx * Math.cos(h) - dy * Math.sin(h));
+      const on = Math.round((dx * Math.sin(h) + dy * Math.cos(h)) * FP / DS); if (!on) break; j += on;
+    }
+    let near = 9;
+    for (let q = -8; q <= 8; q++) { const s = j + q; if (s >= 0 && s < C.n && s > C.n - RING && C.pj[s & MASK] === 2 && Math.abs(q) < near) near = Math.abs(q); }
+    return Math.max(0, Math.min(1, (near - 4) / 4)) * Math.max(0, Math.min(1, C.pw[Math.max(0, j) & MASK] / FP + 2.4 - lat));
   }
   /** U3 — a car's two beams, one quad: from the lamps (`lz` m ahead of his middle, `lp.hy` high) down to the road, sloping — the far edge lies on it */
   function beams(i, x, z, th, lp, c, k) {
@@ -298,11 +314,11 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
     frame(C, D, night, X, CH = null, soft = 2, WX = null, outside = null) {
       if (primeOn) return;                     // (the warm frames draw the primed cars)
       // (WX — the view's: [0] the rain where the cars drive · [1] the fog · [2 … 5] your own car's place + forward · [6] its spray)
-      const wet = WX ? WX[0] : 0, fog = WX ? WX[1] : 0, fs = 1 + FOG_LAMP.bloom * fog, shK = SHADOW.road[night ? 1 : 0], lk = night ? 1 : fog * FOG_LAMP.day, lit = lk > 0.04, sk = SPRAY.k[night ? 0 : 1] * wet;
+      const wet = WX ? WX[0] : 0, fog = WX ? WX[1] : 0, fs = 1 + FOG_LAMP.bloom * fog, shK = SHADOW.road[night ? 1 : 0] * (1 - (1 - SHADOW.fog) * fog), lk = night ? 1 : fog * FOG_LAMP.day, lit = lk > 0.04, sk = SPRAY.k[night ? 0 : 1] * wet;
       fsU.value = fs; lampT.value = reduced ? 0 : D[X.t];
       emitU.value = night ? 1 : 0; haloU.value = (night ? 1 : 0.34 + 0.66 * fog) * (soft <= 0 ? 0 : soft === 1 ? 0.6 : 1) * (1 + FOG_LAMP.halo * fog);   // (THE SOFT LIGHTS: night = a big soft bloom · day = subtle — the lowest soft level drops the halos first)
       for (let k = 0; k < 5; k++) counts[k] = 0;
-      let nl = 0, near = 0, kinds = 0;
+      let nl = 0, near = 0, kinds = 0; SH = SHS[night ? 1 : 0];
       drwN = 0;
       if (C && C.tsK) {
         const ft = D[X.ft];
@@ -382,7 +398,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
           P.set(x, CH[CH_LIFT], -y); E.set(CH[CH_PITCH], th, CH[CH_ROLL]); Q.setFromEuler(E); M4.compose(P, Q, S1); mesh.setMatrixAt(n, M4);
           aFs[3].array[n] = a; mesh.setColorAt(n, COL.setHex(0xffffff));
           const lp = LP[3], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, bk = CH[4] * a;
-          if (nl < LAMP_MAX) shade(nl++, x, -y, th, 3, Math.max(0, CH[CH_LIFT]), shK * a);
+          { const dk = C ? deck(C, D[X.idx], x, y) : 1; if (nl < LAMP_MAX && dk > 0.01) shade(nl++, x, -y, th, 3, Math.max(0, CH[CH_LIFT]), shK * a * dk); }   // (U7: none over a gap — it lay on the clouds)
           if (CH[4] > 0 && nl + LAMPS_PER + 2 <= LAMP_MAX) {   // (v12 — a wrecked cop's lights are out)
             if (night) { beams(nl++, x, -y, th, lp, COLD, CAR_BEAM.k * a); for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, FLARE.head * fs, FLARE.head * fs, HEAD, 0.95 * a); }   // (U3: his two beams, as every car's — the white blob on his nose is gone)
             const bx = rx * lp.w * 0.22 * barS, bz = rz * lp.w * 0.22 * barS, bf = lp.zf * barF;
