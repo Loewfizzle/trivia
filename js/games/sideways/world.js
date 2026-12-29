@@ -36,7 +36,7 @@ export const hueOf = hex => { const r = hex >> 16 & 255, g = hex >> 8 & 255, b =
 const hueGap = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 /** how near a city pair comes to a barrier pair: the least of its four hue distances (the night tubes' values, by day too) */
 const CITY_GAP = TUNNEL_LIGHTS.map(c => NEONS.map(n => Math.min(...[c.a, c.b].flatMap(x => [n.a, n.b].map(y => hueGap(hueOf(x), hueOf(y)))))));
-export const CITY_HUE = 15;
+export const CITY_HUE = 18;   // (the owner's 15 — and the 2 pairs just past it, 15° + 17° from the cyan barrier: on the screen they were the same cyan)
 /** THE CITY's pair at a stage → its place in TUNNEL_LIGHTS: counted on from the pair shown last, from the city's first stage; one that comes within CITY_HUE° of the stage's own barriers is
  *  skipped; none free: the one furthest from them. Never the same twice running; the same road, the same colours for everybody */
 export function cityPairAt(sd, stage, first = 0, look = 'night') {
@@ -374,23 +374,23 @@ export const glsl3 = hex => `vec3(${lin(hex).map(v => v.toFixed(5)).join(', ')})
 export const CITY_GLSL = `uniform vec2 uLit; uniform vec2 uSurge; uniform vec2 uAt;
 float swLit(vec2 p) { float d = distance(p, uAt); return uLit.y * (1.0 - smoothstep(uLit.x - 16.0, uLit.x, d)) * (1.0 + uSurge.y * (1.0 - smoothstep(uSurge.x - 26.0, uSurge.x, d))); }
 float swH2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`;
-export const CITY_V = `attribute vec3 aCol; attribute vec4 aInfo; varying vec3 vW; varying vec4 vF; varying vec3 vK;
+export const CITY_V = `attribute vec3 aCol; attribute vec4 aInfo; varying vec3 vW; varying vec4 vF; varying vec3 vK; varying float vH;
 void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vec3 s = vec3(instanceMatrix[0].x, instanceMatrix[1].y, instanceMatrix[2].z); vW = w.xyz;
   // (vF: the place on the face, m: across from its middle, down from the roof (a roof: along) · its half width · 0 a roof, 1 a front, 2 a side)
   vF = abs(normal.y) > 0.5 ? vec4(position.xz * s.xz, s.x * 0.5, 0.0) : abs(normal.x) > 0.5 ? vec4(position.z * s.z, (0.5 - position.y) * s.y, s.z * 0.5, 2.0) : vec4(position.x * s.x, (0.5 - position.y) * s.y, s.x * 0.5, 1.0);
-  vK = vec3(aCol.xy, aInfo.x); if (vF.w < 0.5) vK.y = s.z * 0.5;
+  vK = vec3(aCol.xy, aInfo.x); vH = s.z * 0.5;
   gl_Position = projectionMatrix * viewMatrix * w; }`;
-export const CITY_F = `uniform vec3 uA; uniform vec3 uB; uniform vec3 uStreet; uniform float uBand; uniform vec2 uRes; varying vec3 vW; varying vec4 vF; varying vec3 vK;
+export const CITY_F = `uniform vec3 uA; uniform vec3 uB; uniform vec3 uStreet; uniform float uBand; uniform vec2 uRes; varying vec3 vW; varying vec4 vF; varying vec3 vK; varying float vH;
 ${CITY_GLSL}
 void main() {
   const vec3 BODY = ${glsl3(CITY_INK.body)}, HAZE = ${glsl3(CITY_INK.haze)};
   float on = swLit(vW.xz), deep = smoothstep(-30.0, -72.0, vW.y); vec3 c, l = vec3(0.0);
   if (vF.w < 0.5) {
-    vec2 q = vec2(vF.z, vK.y) - abs(vF.xy); float e = min(q.x, q.y), px = max(fwidth(vF.x), fwidth(vF.y));
-    c = BODY * (1.12 - 0.22 * step(1.5, e));
+    vec2 q = vec2(vF.z, vH) - abs(vF.xy); float e = min(q.x, q.y), px = max(fwidth(vF.x), fwidth(vF.y));
+    c = BODY * (vK.z > 0.5 ? 1.9 : 1.12 - 0.22 * step(1.5, e));
     if (vK.z < 0.5) l = mix(uA, uB, vK.x) * (0.34 * smoothstep(0.5 * px, 1.3 * px, e) * (1.0 - smoothstep(2.0 * px, 2.9 * px, e)) + 0.075 * exp(-e * 0.9));
   } else {
-    c = BODY * (vF.w > 1.5 ? 0.66 : 0.94);
+    c = BODY * (vF.w > 1.5 ? 0.66 : 0.94) * (vK.z > 0.5 ? 1.25 : 1.0);
     if (vK.z < 0.5) {
       // (whole windows only: the columns stand in the middle of the wall)
       const vec2 CE = vec2(${CITY_WIN.cell.map(v => v.toFixed(2)).join(', ')}), SZ = vec2(${CITY_WIN.size.map(v => v.toFixed(2)).join(', ')}) * 0.5;
@@ -401,7 +401,7 @@ void main() {
       l = mix(${glsl3(CITY_INK.warm)}, ${glsl3(CITY_INK.cool)}, step(0.76 - 0.3 * step(0.7, vK.y), r2)) * (0.42 + 0.5 * swH2(key + 23.0)) * in1 * lit * see;
     }
   }
-  c = mix(c, BODY * 0.42, deep) + l * on + uStreet * (0.05 * deep * deep * min(on, 1.4));
+  c = mix(c, BODY * 0.42, deep) + l * on + uStreet * (0.038 * deep * deep * (0.25 + 0.75 * vK.y) * min(on, 1.4));
   // (the last of them melt into the skyline's own feet: one soft line)
   gl_FragColor = vec4(mix(HAZE * min(uLit.y, 1.0), c, smoothstep(0.0, 0.17, 1.0 - gl_FragCoord.y / uRes.y - uBand)), 1.0);
   #include <colorspace_fragment>

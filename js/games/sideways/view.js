@@ -531,13 +531,13 @@ function arrowGeometry(THREE) {
 }
 /** THE BROKEN EDGES: the deck's teeth + its slab + the REBAR (aCol: over 1 = a rod's hot tip, its own light · .r under 0 = THE LIP, a pale strip by day in the storm alone) */
 const EDGE_V = `attribute vec3 aCol; uniform float uLip; varying vec3 vC; varying vec3 vN; void main() { vC = aCol; vN = normalize(mat3(modelMatrix) * normal); vec3 p = position; if (aCol.r < 0.0) { if (uLip <= 0.0) p = vec3(0.0); else p.z *= uLip; } gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
-const EDGE_F = `uniform vec3 uSunDir; uniform float uNight; uniform float uTun; varying vec3 vC; varying vec3 vN;
+const EDGE_F = `uniform vec3 uSunDir; uniform float uNight; uniform float uTun; uniform float uPlum; varying vec3 vC; varying vec3 vN;
 void main() {
   float l = uNight > 0.5 ? 0.5 + 0.3 * max(vN.y, 0.0) : 0.42 + 0.62 * max(dot(vN, normalize(uSunDir)), 0.0);
   vec3 c = vC.r > 1.0 ? vC : vC * l;
   if (uNight < 0.5 && vC.r <= 1.0) c *= vec3(1.12, 0.72, 0.7);   // (U7: warm in the evening, never grey)
   if (vC.r < 0.0) c = vec3(0.84, 0.68, 0.62);
-  if (vC.r <= 1.0) c = mix(c, dot(c, vec3(0.4)) * vec3(0.3, 0.22, 0.5), uTun);
+  if (vC.r <= 1.0) c = mix(c * mix(vec3(1.0), vec3(0.78, 0.64, 1.12), uPlum), dot(c, vec3(0.4)) * vec3(0.3, 0.22, 0.5), uTun);
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -1073,7 +1073,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   /** JC (7B — THE LANE CALL): [0] the first arrow's sample (−1 none) · [1] the ramp's start sample · [2..3] the lane's point at the ramp's start (x, z) ·
    *  [4] the HUD marker's alpha now · [5] its x (CSS px) · [6] how many arrows */
   const JC = new Float64Array([-1, -1, 0, 0, 0, 0, 0]);
-  const JTIP = [], edgeG = edgeGeometry(THREE, JTIP), edgeM = new THREE.ShaderMaterial({ vertexShader: EDGE_V, fragmentShader: EDGE_F, uniforms: { uSunDir: { value: SUN_DIR }, uNight: nightU, uLip: lipU, uTun: roadU.uTun } });
+  const JTIP = [], edgeG = edgeGeometry(THREE, JTIP), edgeM = new THREE.ShaderMaterial({ vertexShader: EDGE_V, fragmentShader: EDGE_F, uniforms: { uSunDir: { value: SUN_DIR }, uNight: nightU, uLip: lipU, uTun: roadU.uTun, uPlum: { value: 0 } } });
   const edgeNear = new THREE.Mesh(edgeG, edgeM), edgeFar = new THREE.Mesh(edgeG, edgeM);
   const CARH = [1.3, 2.6], SHN = carShadowAt(0).map(v => v / SHADOW.off), SHD = carShadowAt(0, true).map(v => v / SHADOW.off), AIR = [0];   // (AIR: how strong the shadow of a car in the air is — jumpState)
   /** LN — THE LEAN: [0] the body's roll now (rad, eased) · [1] as this picture shows it */
@@ -1440,7 +1440,7 @@ void main() {
   const CASTERS = [], DC = new Float64Array(2), PLUM = new THREE.Color(0x1c1238);
   function dayCity(k) {
     if (look === 'day' && k > 0) { NEON.ta.lerp(cA.set(0x3c2c66), k); NEON.tb.copy(NEON.ta); }
-    if (k === DC[0] && k === 0) return;
+    edgeM.uniforms.uPlum.value = DV.S[DST.inside]; if (k === DC[0] && k === 0) return;
     roadU.uTun.value = k; faceU.uK.value = 1 - 0.35 * k; propU.uPole.value.set(L.pole).multiplyScalar(1 - 0.5 * k); wallM.color.set(L.wall).multiplyScalar(L.concK).lerp(PLUM, 0.75 * k);
     if (!CASTERS.length) scene.traverse(o => { if (o.castShadow && o.isMesh) CASTERS.push(o); });
     if ((k > 0) !== (DC[0] > 0)) { for (const o of CASTERS) o.castShadow = !(k > 0); DC[1] = 0; }

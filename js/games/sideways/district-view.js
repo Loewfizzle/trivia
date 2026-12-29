@@ -31,7 +31,7 @@ export const FADE_GLSL = `uniform vec4 uHudR; uniform vec4 uWordR; uniform vec3 
 float swFade() { return uHk.z < 0.5 ? 1.0 : mix(0.06, 1.0, min(swBox(uHudR), swBox(uWordR))); }`;
 // ---- THE RINGS over the road (U10): light added; slim + at most half as bright as the barriers over the road, thick at both sides. aSide: 0 | 1 the pair's colour, + 2 = THE MOUTH's big one (it
 // burns before the city does). One that reaches the car is gone, and they fade out behind the score + the words. SW_GLOW = the glow twin (its own size of picture: uHk).
-const RING_V = 'attribute float aSide; uniform vec4 uCarR; varying float vV; varying float vS; varying float vC; varying float vK; varying vec2 vP; void main() { vV = uv.y; vS = mod(aSide, 2.0); vC = abs(position.x); vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vP = w.xz; float ah = dot(instanceMatrix[3].xz - uCarR.xy, uCarR.zw); vK = aSide > 1.5 ? smoothstep(-2.0, 1.0, ah) : -smoothstep(2.0, 15.0, ah); gl_Position = projectionMatrix * viewMatrix * w; }';
+const RING_V = 'attribute float aSide; uniform vec4 uCarR; varying float vV; varying float vS; varying float vC; varying float vK; varying vec2 vP; void main() { vV = uv.y; vS = mod(aSide, 2.0); vC = abs(position.x); vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vP = w.xz; float ah = dot(instanceMatrix[3].xz - uCarR.xy, uCarR.zw); vK = aSide > 1.5 ? smoothstep(-2.0, 1.0, ah) : -smoothstep(2.0, 15.0, ah) * smoothstep(-0.2, 2.6, position.y); gl_Position = projectionMatrix * viewMatrix * w; }';
 const RING_F = `uniform vec3 uA; uniform vec3 uB; uniform float uSolid; varying float vV; varying float vS; varying float vC; varying float vK; varying vec2 vP;
 ${CITY_GLSL}
 ${FADE_GLSL}
@@ -216,7 +216,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
   const ringSide = new Float32Array(TUN.rings), ringSideA = new THREE.InstancedBufferAttribute(ringSide, 1).setUsage(THREE.DynamicDrawUsage);
   ringG.setAttribute('aSide', ringSideA);
   const wordR = { value: new THREE.Vector4(-1e5, -1e5, -1e5, -1e5) }, carR = { value: new THREE.Vector4(0, 0, 0, -1) };
-  const ringMat = hk => new THREE.ShaderMaterial({ vertexShader: RING_V, fragmentShader: RING_F, uniforms: { uA: { value: TA }, uB: { value: TB }, uSolid: { value: 0.3 }, uHudR: hudR, uWordR: wordR, uCarR: carR, uHk: hk, ...litU }, side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false,
+  const ringMat = hk => new THREE.ShaderMaterial({ vertexShader: RING_V, fragmentShader: RING_F, uniforms: { uA: { value: TA }, uB: { value: TB }, uSolid: { value: 0.75 }, uHudR: hudR, uWordR: wordR, uCarR: carR, uHk: hk, ...litU }, side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
   const hk0 = { value: new THREE.Vector3(1, 30, 0) }, hk1 = { value: new THREE.Vector3(2, 30, 0) };
   const rings = new THREE.InstancedMesh(ringG, ringMat(hk0), TUN.rings);
@@ -330,7 +330,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
       const t = d[DR.t], dt = d[DR.dt], idx = d[DR.idx], lv = softL < 0 ? 0 : softL > 2 ? 2 : softL, run = d[DR.run] === 1;
       // THE WEATHER STOPS DEAD AT THE PORTAL: whole outside its plane, gone the moment the car is under it — never a fade through the wall
       const known = I[2] === 1 && I[3] <= TF, entering = known && I[3] === TF, under = CT[1] === 1 || (entering && !D.outside(cx, cz));
-      const rainK = entering ? (idx < I[1] + 130 ? 1 : 0) : K[2];
+      const rainK = entering ? Math.max(0, Math.min(1, 1 - (idx - I[1]) / 10)) : K[2];   // (U10: past THE MOUTH it ends within a car's length)
       S[DST.rain] = under ? 0 : rainK; S[DST.fog] = K[0]; S[DST.snow] = K[1];
       clipU.value.w = known ? 1 : 0;
       rain.visible = rainK > 0.02 && softOn;
