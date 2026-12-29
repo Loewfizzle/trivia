@@ -23,6 +23,7 @@ service worker, nothing of this game).
 | pass | date | log | what |
 | --- | --- | --- | --- |
 | U1 — SNOW SOONER, FAIR GEMS, SO CLOSE | Dec 27 2026 | `docs/games/passes/sideways-u1.md` | **RULE SET v15** (a touch takes a gem; road, traffic + driving = v14's) on the SAME board · the weather sooner (3 · 5 · 8 · 16) · the lemon gem · SO CLOSE + STREAK n · YOUR LONGEST · WHAT'S NEW · draw calls 58 → 50 by night · two tabs mid-match — "U1" at the end |
+| U7 — THE SUNSET, NUCLEAR EVERY TIME | Dec 29 2026 | `docs/games/passes/sideways-u7.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): by day a run is ONE sunset (a drawn sun that sinks with the road's corners, teal water, a warm dark road, a rose bridge; peach fog, lilac snow, a violet storm with a red strip; no towers, clouds in the storm alone; headlights in bad weather) · NUCLEAR's voice + dark beat every time, two takes · softer night shadows — "U7" at the end |
 | U6 — THE OLD ENGINE BACK, REAL FIRE, DEPTH | Dec 28 2026 | `docs/games/passes/sideways-u6.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): the engine from before U4, lower, softer, with the revs (`?engine=old`) · real fire (JET_F) · ONE sun (`light.js`): the cars, the cop, the traffic, the gem in light and shadow, a soft shadow away from it, the lean |
 | U5 — FLAMES, THE NEW ENGINE, NUCLEAR, THE CRASH | Dec 28 2026 | `docs/games/passes/sideways-u5.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): THE JETS (one mesh, one draw) · NUCLEAR's ignition · one engine loop by its own revs · the crash's one star · no smoke in a slide · flat lights on the road |
 | U4 — THE SOUNDS | Dec 28 2026 | `docs/games/passes/sideways-u4.md` | **SOUND + LOOK ONLY** (rule set v15 as it was): 32 new sounds in two sets · the engine's own throttle, two loops · one sound a burst, the blast on every PERFECT, its big flame first · the announcer · `?enginevol=` · the old takes + their switches gone · the braking semi: two lamps + a bar · EMBER out of the day's storm + tunnel |
@@ -732,7 +733,7 @@ draw calls; the events + the crash's pose still run) · `?chase=0` = the chase l
   **At the start of every NIGHT run they flip up** (0.26 s, a little past the top and back), **the lights snap on** at 0.2 s
   (over-bright ×1.9 for a moment — the glass, its glow, the flares, the pools + the wet road's streaks all take the lights' own
   factor) and settle: all of it **under half a second, while the car is already driving** — the start is never delayed. On the
-  start line the pods are DOWN and dark. **By day they stay down.** `popups` at the start of a night run.
+  start line the pods are DOWN and dark. **By day they stay down** (U7: but in fog, snow and storm). `popups` at the start of a night run.
 - **YOUR BEST** — a glowing GOLD line across the road at the best run's distance (per device for now: `localStorage sw:lab:bestm`,
   metres; drawn from 90 m), by the road's own shader (no draw call: the line + its halo ride the asphalt's `aLane`). **FIX B (Dec 9) —
   FROM THE ACCOUNT:** in the cartridge the line is THE BOARD's own best for this account (asked for at the mount — the same line on any
@@ -1553,8 +1554,8 @@ readability in EVERY zone; **FOG + SNOW NEVER HIDE TRAFFIC.** What that means in
 ### THE ZONES (`districts.js#DISTRICTS` · `districtOf(stage)` — the stage = the DRAWN record's: GEAR UPs behind the car + the lab's `from`)
 | # | zone (`id`) | stages | sky | under the deck | on the screen |
 | ---: | --- | --- | --- | --- | --- |
-| 0 | CLEAR (`clear` — DOWNTOWN as ever) | 1 – 2 | today's four in turn (N1 … N4 · D1 … D4) | the water + the clouds, the towers through them | — (never announced) |
-| 1 | NEON FOG (`fog`) | 3 – 4 | `fog-night` (a misty overcast, tinted violet) · `fog-day` (a milk-pale overcast) | **THE BANK**: a thick sheet of slow billows — the city glowing up through it in pools of the stage's own neon pair by night, milk + its pastels by day; the towers' neon ghosts through it | **THE MIST** rolling over the road in wisps · every car's lights BLOOM (on by day too) · the night's glow lifted |
+| 0 | CLEAR (`clear` — DOWNTOWN as ever) | 1 – 2 | N1 … N4 in turn; by day gold, then coral (U7) | the water + (by night) the clouds, the towers through them | — (never announced) |
+| 1 | NEON FOG (`fog`) | 3 – 4 | `fog-night` (a misty overcast, tinted violet) · `fog-day` (U7: peach, the sun a pale glow) | **THE BANK**: a thick sheet of slow billows — the city glowing up through it in pools of the stage's own neon pair by night, milk + its pastels by day; the towers' neon ghosts through it | **THE MIST** rolling over the road in wisps · every car's lights BLOOM (on by day too) · the night's glow lifted |
 | 2 | SNOW (`snow`) | 5 – 7 | `snow-night` (a moonlit dusk, its moon on the LEFT: the score's corner stays clear) · `snow-day` (a heavy white overcast, cooled) | **THE SNOWFIELD** (the water's own shader, dry + white: soft drifts, a fine sparkle) under a thin mist | **THE FLAKES** streaking past the camera as the car drives (dots when it stands), glittering in the headlights by night |
 | 3 | THE STORM (`storm`) | 8 – 15 | `storm-night` · `storm-day` (heavy dark clouds) | dark water, storm clouds (dark by day too) | heavier **RAIN** · the cars' **TIRE SPRAY** · **LIGHTNING** that lights the WHOLE screen (at most one every 9 s) + its thunder |
 | 4 | THE TUNNEL CITY (`tunnel`) | 16 + | the city's own sky — seen through its WINDOWS only | the vault | **THE WEATHER STOPS DEAD AT THE PORTAL** · the walls + their light strips · THE RINGS · THE ECHO |
@@ -1674,7 +1675,7 @@ old words docks · desert · downtown still open their bands (`districts.js#ALIA
 `&look=day|night`. The panel's eyes: `view.districtInfo()` · `view.weather`.
 
 ### THE ASSETS (`scripts/build-sideways-districts.py` — the owner's delivery `Downloads\NEON\sideways-districts\` is only READ)
-- **Six skies** `assets/sideways/sky/{fog,snow,storm}-{night,day}.webp` — the best fit a zone + look among the delivery's picks +
+- (U7: the three DAY skies are the owner's paintings now: `PAINTED` in the script; what follows holds for the night's.) **Six skies** `assets/sideways/sky/{fog,snow,storm}-{night,day}.webp` — the best fit a zone + look among the delivery's picks +
   backups (Poly Haven + ambientCG pure-sky HDRIs, CC0), TINTED in the build: fog-night ← Kloppenheim 07 (violet) · fog-day ←
   Kloofendal Overcast · snow-night ← Kloppenheim 02 (cooled, its moon on the left) · snow-day ← Overcast Soil (cooled) · the storm's
   two as Dec 16. Each: a 104° window from just under the horizon up, **1280 × 720**, the horizon on the look's own row, `.webp` q 90:
@@ -3326,3 +3327,26 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
 - The body rolls OUT of its slide, up to 0.2 rad (it was 0.09), eased over about 0.15 s: a quick tap never rocks it; none with reduced motion or the calm camera. It is lifted by sin(lean) × its half width: no side sinks into the road. The jets follow (`FXN.lean`). The rules + the hit box never see it.
 ### THE GEM (`gemview.js#toneOf`, `INNER`)
 - The tones go by each side's BEARING to the sun, not its plain angle: only so one big side is dark amber and one bright at every turn, without half the gem going dark. At most three straight inner facets, half a tone each. A side is a light yellow at most; white is only a thin sliver while a side faces the sun. Size, cut, spin, halo, touch as before.
+
+## U7 — THE SUNSET, NUCLEAR EVERY TIME (Dec 29 2026 — `docs/games/passes/sideways-u7.md`)
+LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. NUCLEAR's voice: "THE ANNOUNCER". Where a line above differs about the DAY, this holds. The night is U6's but for its shadows.
+### THE SUN (`light.js#SUNSET`, `view.js` BACK_F + `sunFrame`, `stage.js#sunNow`)
+- **By day a run is ONE sunset.** The disc is DRAWN in the backdrop's shader (never in the painting): 48 pt, pale at the top, one soft glow, cut off by the horizon, between the two skylines. `SUNSET.up` = where its middle stands at corner 0
+  and at corner 16 (in its own radius); its colour runs `from` → `to`.
+- **It hangs on the ROAD corners** (`rk`), never `corners` (the gems would set it before the fog): `DRAWN.sun`, the record's last field, eased (`fx.js#sunStep`), the same for your run, a watched rival, the daily, a rejoin and the share picture.
+  `?sun=0..16` holds it (the lab + the test page).
+- The paintings: `day-1` gold (first gear), `day-2` coral (second gear; the tunnel's windows too). Their horizon stands at row 576; the rows under it are filled from above (the build script), the painted teal is a marker nobody sees. SKY.day has TWO entries:
+  count `SKY[look].length`, never four.
+### THE WATER, THE FEET (`view.js` WATER_F's day branch; `world.js`)
+- Teal toward you (`waterU`), the sky's colours in the upper part, two crossing ripples, the sun's path = short flecks in a narrow lane (`SUNSET.path`, weaker as it sinks).
+- **No towers and no clouds under a clear day sky** (`laySky` builds none), so everything that held on to the clouds stands in the water now: `uFoot` lets the bridge's legs and the piers run down to `WATER_Y` with a ring of foam (`FOOT_GLSL`; kind 4 = the foam).
+  `DAY_ONLY` = four pillars under the bridge's side decks. A pier is not drawn while its deck stands above the horizon (`vFar`): it would hang in the sky. The bridge's sunburst fan is the night's alone (`FAN`).
+### THE ROAD, THE LIGHT (`view.js#DAY_ROAD`, `LOOKS.day`; `light.js#LIGHT.day`, `SHADOW`)
+- A warm brown (≈ #5D3F40 on the screen), cream lines and kerb blocks, one plum barrier for every pair (its bright kerb blocks keep the pair). It stops there: darker, the plain drift ribbon would be harder to see than before (`RIBBON.ink` is denser for the same reason).
+- The light's DIRECTION on the cars is U6's (a sun straight ahead would turn the car's rear dark); its colours are warm gold and rose. **The shadows by day have a direction of their own**: right and a little toward you, away from the sun you see.
+- The night's shadows are a third weaker, their colour an ink violet (`SHADE_INK`), half as strong in fog. The chaser's shadow ends at a gap's edge like yours.
+### FOG, SNOW, STORM BY DAY (`district-view.js#DAY_ZONES`; the pictures: `build-sideways-districts.py#PAINTED`)
+- FOG: peach bank and mist, the sun a pale glow without a disc. SNOW: a lilac field that lies still, pink where the light falls. STORM: violet, the clouds under the road thin and red from below (the only weather with clouds by day), water #26284A,
+  a pale lip along a broken road's edge (`lipU`; the storm alone, by day).
+- **THE HEADLIGHTS BY DAY** (`DAY_ZONES.head`: half, half, 70 %; `FXN.headDay` → `fx.js` raises the pods): a pale cream COVER, not added light (`uBeam.z`), your car alone.
+- GEAR UP's shockwave by day is one cream: over open water the pairs' colours read as a stain.
