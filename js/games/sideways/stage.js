@@ -152,7 +152,7 @@ export function createStage(root, o = {}) {
   let ilog = null;   // (`?inputlog=1` — THE QUICK-TAPS HOTFIX: recorded through the run, shown on the OUT card / the end screen only)
   // (THE SCORE'S DARK BLOB: the corner score hides under an end card — the lab's OUT card, a host's END — never while a match is watched)
   const scoreOff = () => state === 'out' || (state === 'end' && watchI < 0 && !spectate);
-  const setState = s => { state = s; el.dataset.state = s; if (s !== 'run' && inputOn) letGo(); if (ilog) ilog.show(s === 'out' || s === 'end'); el.classList.toggle('sw-noscore', scoreOff()); };
+  const setState = s => { state = s; el.dataset.state = s; if (view && s !== 'load') view.opened(); if (s !== 'run' && inputOn) letGo(); if (ilog) ilog.show(s === 'out' || s === 'end'); el.classList.toggle('sw-noscore', scoreOff()); };
 
   // ---- the run
   const R = createRun(), K = R.car, S = createCar(), HP = { x: 0, y: 0, h: 0, k: 0, lat: 0 };
@@ -804,7 +804,7 @@ export function createStage(root, o = {}) {
     if (gone || view !== nv) { rebuilding = false; return; }
     if (soft >= 0) nv.soft(soft);
     nv.setLook(lookNow || wantLook());
-    nv.reset(R.course); nv.settle(K.idx, 2); bestLine(nv);
+    nv.reset(R.course); nv.settle(K.idx, 2); bestLine(nv); nv.opened();
     // (FIX B — N4: a rebuild mid-run / mid-watch is not a new run — the new fire adopts what the record shows, quietly; the watched rival's cars back)
     if (state === 'run' || state === 'held' || watchI >= 0) nv.fx.adopt();
     if (typeof nv.fx.pinned === 'function') nv.fx.pinned(NUKE_DEMO);

@@ -47,7 +47,8 @@ test('THE VIEW: lit by the streak\'s own event, never under reduced motion, neve
   assert.match(view, /liveU\.uStar\.value\.set\(SHOT\[0\] \? 0 : AL\[0\], AL\[2\]\);/); assert.match(view, /if \(s < 0\) aliveCut\(AL\);/, 'the tunnel');
   assert.match(view, /  if \(uStar\.x > 0\.0\) \{ vec4 a = swLive\(at, 0\.0\);/, 'the flow is read only while it moves');
   assert.match(view, /reset\(course\) \{ aliveCut\(AL\);/); assert.match(view, /trafficFrom\(course\) \{ TC = course \|\| null; aliveCut\(AL\); \}/);
-  assert.match(view, /if \(LT\[1\] === 0 && \(LATE\.length \|\| LANDED\.length\)\) lateStep\(\);/, 'the day\'s melts: fetched + uploaded between runs alone');
+  assert.match(view, /if \(LT\[2\] === 1 && LT\[1\] === 0 && \(LATE\.length \|\| LANDED\.length\)\) lateStep\(\);/, 'the day\'s melts: fetched + uploaded between runs alone, never before the stage stands open');
+  const stg = read('js/games/sideways/stage.js'); assert.match(stg, /if \(view && s !== 'load'\) view\.opened\(\);/); assert.match(stg, /bestLine\(nv\); nv\.opened\(\);/, 'a rebuilt picture too');
   const back = view.slice(view.indexOf('const BACK_F = '), view.indexOf('const WATER_F = ')); assert.match(back, /#include <colorspace_fragment>\n  gl_FragColor\.rgb \*= uDim;[^\n]*\n  gl_FragColor\.rgb \+= \(grain[^\n]*\n\}`;/, 'the dark beat is the last factor');
   const rows = /const LIVE = \{\s*night: (\[\[.*?\]\]),/.exec(view), night = rows ? JSON.parse(rows[1]) : []; assert.equal(night.length, 5, 'a row a zone');
   for (const r of night.slice(0, 4)) assert.ok(r.length === 4 && r[0] > 1 && r[1] < 1 && r[3] === 0.5, `by night no channel over half: the road's edge stays the brightest line (${r})`);

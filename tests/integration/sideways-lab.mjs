@@ -2488,24 +2488,26 @@ if (want('speed')) {
   // the hardest road (?from=25: v12's last stage — THE LATE GAME's floor; v9 – v11's was ?from=20, v8's ?from=8), a ghost driving, 390 × 844 @3 — FULL SHARPNESS, pinned (?tier=2: the canvas at 3×,
   // the soft pass at 1.5×) — a 4× CPU throttle
   const rows = [];
-  for (const [l, car] of [['night', ''], ['day', ''], ['night', '&car=box'], ['day', '&car=box']]) {
-    const t = await open(`seed=3&bot=ace&from=25&tier=2&look=${l}${car}${process.env.SPEED_Q || ""}`, { dpr: 3 });
+  // (U8 — SPEED_FROM=0 | 1 | 2 | 4 | 7: from that stage, the real car alone — stage 25 lies in the tunnel, where THE LIVING SKY never wakes · SPEED_LOOK=night | day)
+  const FROM = process.env.SPEED_FROM || '25', ZONED = FROM !== '25', NUKE = process.env.SPEED_NUKE === '1';
+  for (const [l, car] of [['night', ''], ['day', ''], ['night', '&car=box'], ['day', '&car=box']].filter(([l, c]) => !(ZONED && c) && (!process.env.SPEED_LOOK || process.env.SPEED_LOOK === l))) {
+    const t = await open(`seed=3&bot=ace&from=${FROM}&tier=2&look=${l}${car}${process.env.SPEED_Q || ""}`, { dpr: 3 });
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 120") && await t.p.evaluate(() => window.__sw.view.info().dpr === 3), `SPEED (${l}${car ? ' · box' : ''}): a ghost on the hardest road, the canvas at 3×`);
     await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await t.cdp.send('HeapProfiler.enable'); await t.cdp.send('HeapProfiler.collectGarbage');
     const r = await t.p.evaluate((secs, nuke) => new Promise(res => {
       const s = window.__sw, gaps = [], when = [], t0 = performance.now(), m0 = performance.memory ? performance.memory.usedJSHeapSize : 0;
-      let last = 0, calls = 0, tris = 0, skip = 30, restarts = 0, lit = 0;
+      let last = 0, calls = 0, tris = 0, skip = 30, restarts = 0, lit = 0, alive = 0;
       const f = now => {
-        if (nuke && now - lit > 3200) { lit = now; s.view.fx.ignite(); }
+        if (nuke) { if (now - lit > 3200) { lit = now; s.view.fx.ignite(); } else if (now - lit > 1000 && now - lit < 1060) alive = Math.max(alive, s.view.info().alive); }
         if (s.state() === 'out') { s.start(); restarts++; last = 0; skip = 10; }
         if (skip > 0) skip--; else if (last) { gaps.push(now - last); if (now - last > 20) when.push(`t${s.R.car.t} ${new Date().toTimeString().slice(0, 8)} ${Math.round(now - last)} ms`); }
         last = now; calls = Math.max(calls, s.view.meter.calls); tris = Math.max(tris, s.view.meter.tris);
         if (now - t0 < secs * 1000) requestAnimationFrame(f);
-        else { gaps.sort((a, b) => a - b); const sum = gaps.reduce((a, b) => a + b, 0); res({ frames: gaps.length, fps: 1000 * gaps.length / sum, p95: gaps[Math.floor(gaps.length * 0.95)], p99: gaps[Math.floor(gaps.length * 0.99)], late: gaps.filter(g => g > 20).length, calls, tris, restarts, when, grew: performance.memory ? (performance.memory.usedJSHeapSize - m0) / 1048576 : -1, m0 }); }
+        else { gaps.sort((a, b) => a - b); const sum = gaps.reduce((a, b) => a + b, 0); res({ frames: gaps.length, fps: 1000 * gaps.length / sum, p95: gaps[Math.floor(gaps.length * 0.95)], p99: gaps[Math.floor(gaps.length * 0.99)], late: gaps.filter(g => g > 20).length, calls, tris, restarts, when, alive, grew: performance.memory ? (performance.memory.usedJSHeapSize - m0) / 1048576 : -1, m0 }); }
       };
       requestAnimationFrame(f);
-    }), SECS, process.env.SPEED_NUKE === '1');
+    }), SECS, NUKE);
     await t.cdp.send('HeapProfiler.collectGarbage'); r.kept = await t.p.evaluate(m0 => performance.memory ? (performance.memory.usedJSHeapSize - m0) / 1048576 : NaN, r.m0);
     await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     rows.push({ l, car, ...r });
@@ -2517,11 +2519,12 @@ if (want('speed')) {
     // NO LEAK IN PLAY (the owner, Dec 28): what 20 s of driving KEEP — garbage is collected before BOTH heap readings, the line 1 MB. Before U2 the second reading came
     //  with no collection (under 3 MB): it read a random place on the collector's saw (the same page: 2.33 and 3.62 MB). GARBAGE is guarded by `alloc`: always run both.
     ok(r.kept < 1, `SPEED (${l}${car ? ' · box' : ''}): NO LEAK IN PLAY — ${SECS} s of driving keep ${r.kept.toFixed(2)} MB after a collection (the line: 1; before the collection the heap stood ${r.grew.toFixed(2)} MB higher)`);
+    if (NUKE && ZONED) ok(r.alive === 1, `SPEED (${l}, from stage ${FROM}): THE LIVING SKY was fully alive while it was measured (${r.alive})`);
     noErrors(t, `SPEED ${l}`);
     await t.close();
   }
   const real = rows.find(r => r.l === 'night' && !r.car), box = rows.find(r => r.l === 'night' && r.car);
-  if (real && box) console.log(`     draw calls — the real car ${real.calls} · the box car ${box.calls} (night); ${rows.find(r => r.l === 'day' && !r.car).calls} · ${rows.find(r => r.l === 'day' && r.car).calls} (day)`);
+  if (real && box && rows.length === 4) console.log(`     draw calls — the real car ${real.calls} · the box car ${box.calls} (night); ${rows.find(r => r.l === 'day' && !r.car).calls} · ${rows.find(r => r.l === 'day' && r.car).calls} (day)`);
 }
 
 if (want('stutters')) {

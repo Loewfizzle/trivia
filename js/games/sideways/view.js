@@ -637,8 +637,8 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   const AL = aliveNew(), FLOWT = { night: [null, null, null, null, null], day: [null, null, null, null, null] }, MELTT = [null, null, null, null, null];
   const slotOf = stage => { const d = districtOf(stage); return d === TUNNEL ? -1 : d ? d + 1 : (stage % 2 + 2) % 2; };
   const liveU = { tFlow: { value: flat }, tMelt: { value: blank }, uStar: { value: new THREE.Vector2(0, 0) }, uMelt: { value: 0 }, uRich: { value: new THREE.Vector4() } }, seamU = { value: new THREE.Vector3(0, 0.03, 0) }, wetU = { value: new THREE.Vector3(0, 1, 0) };
-  /** the day's melts come BEHIND the opening, one after the other, never while a car drives: LATE their slots to fetch · LANDED decoded, waiting for a frame between runs · LT: [0] one is on its way · [1] a car drives */
-  const LATE = [], LANDED = [], LT = new Int32Array(2);
+  /** the day's melts come BEHIND the opening, one after the other, never while a car drives: LATE their slots to fetch · LANDED decoded, waiting for a frame between runs · LT: [0] one is on its way · [1] a car drives · [2] the stage is open (opened) */
+  const LATE = [], LANDED = [], LT = new Int32Array(3);
   /** U7 — by day, where no clouds lie under the road, the piers + the bridge run down to the water (1) · else they sink into the clouds (0) */
   const footU = { value: 0 }, lipU = { value: 0 };
   const nightU = { value: 1 }, hazeU = { value: new THREE.Color() }, timeU = { value: 0 }, camU = { value: new THREE.Vector3() };
@@ -1806,6 +1806,7 @@ void main() {
     feel(on) { CF[6] = on && !CALM && !REDUCED ? 1 : 0; if (!CF[6]) { CF[3] = -1e9; CF[4] = -1e9; } },
     /** P6B — WATCH THE LEADER: the cars drawn are the WATCHED rival's (their own road's copy — THE SEE LINE their own car decided); null = mine */
     trafficFrom(course) { TC = course || null; aliveCut(AL); },
+    opened() { LT[2] = 1; },   // (U8: the stage stands open — from here on the day's melts may come)
     reset(course) { aliveCut(AL); CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); GM.reset(); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; hideJump(); JF[1] = 0; AIR[0] = 0; WXP[2] = 0; WXA[3] = 0; WXA[4] = 0; DV.reset(); portal.visible = false; portalGlow.visible = false; DV.wallM.visible = false; DV.wallGlowM.visible = false; PAL[0] = -1; },
     /** YOUR BEST (P3A): the gold line lies across the road at this sample of the run's road (0 or less = none) */
     best(k) { const on = k > 0; roadU.uBest.value.x = on ? k * STEP_M : -1; fx.best(on ? k : -1); },
@@ -1959,7 +1960,7 @@ void main() {
         if (d[DRAWN.run] !== 1 || dout > 0) { if (AL[1] >= 0) aliveCut(AL); }
         aliveStep(AL, dt0, dt, d[DRAWN.gears]);
         if (AL[0] === 0 && AL[1] >= 0) { const s = slotOf(dstage), m = s >= 0 ? MELTT[s] : null, on = s >= 0 && FLOWT[look][s] && (night || m); if (s < 0) aliveCut(AL); liveU.tFlow.value = on ? FLOWT[look][s] : flat; liveU.tMelt.value = !night && on ? m : blank; }
-        LT[1] = d[DRAWN.run] === 1 || (d[DRAWN.run] === 2 && d[DRAWN.ot] < 2) ? 1 : 0; if (LT[1] === 0 && (LATE.length || LANDED.length)) lateStep();
+        LT[1] = d[DRAWN.run] === 1 || (d[DRAWN.run] === 2 && d[DRAWN.ot] < 2) ? 1 : 0; if (LT[2] === 1 && LT[1] === 0 && (LATE.length || LANDED.length)) lateStep();
       }
       liveU.uStar.value.set(SHOT[0] ? 0 : AL[0], AL[2]); liveU.uMelt.value = SHOT[0] || liveU.tMelt.value === blank ? 0 : AL[0];
       // P5B — CAMERA FEEL: read off the drawn record (the gears, the near misses, the streak's level) — a kick the frame they rise

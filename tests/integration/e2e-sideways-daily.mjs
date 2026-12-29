@@ -63,7 +63,8 @@ try {
   ok(/HOLD THE SIDE YOU TURN TO/.test(await p.evaluate("document.querySelector('.dy-sw-how').textContent")), 'its line');
   // (DAILY B POLISH: the stage's own title words — HOLD TO DRIFT — never show through under the card)
   ok((await p.evaluate("(() => { const e = document.querySelector('.dy-run .sw-hint'); return !e || e.hidden || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none'; })()")), 'the stage\'s title words hidden under the how-to');
-  await sleep(2500);
+  // (U8: the very first warm-up takes about 2 s on a busy PC: first wait until the stage IS ready, then give it 2.5 s in which nothing may start)
+  await waitFor(`${ST}.state() === 'ready'`, 20000); await sleep(2500);
   ok((await p.evaluate(`${RUN}.state()`)) === 'idle' && (await p.evaluate(`${ST}.state()`)) === 'ready' && !(await val(`dly/sideways/${day}/p/${pid}`)), 'the try waits for OK (no START — not even the test hand\'s)');
   await p.screenshot({ path: join(SHOTS, `${LOOK}-390-howto.png`) });
   ok((await p.evaluate("localStorage.getItem('sw:dvisits')")) === '1', 'one visit counted on this phone');
