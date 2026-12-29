@@ -1,14 +1,14 @@
 // SIDEWAYS — THE WEATHER ZONES (Dec 17 — docs/sideways.md "THE WEATHER ZONES"; THE DISTRICTS' test, Dec 16, redone): the pure half — WHICH
 // zone a stage is, THE MOMENT's stages, the end card's REACHED line + the share's ONE stat line (the daily's too), the old words as
 // aliases, THE FAIRNESS RULE's numbers (the mist's ceiling over the road, the cars cut out of it, the flakes thin over the lane ahead,
-// the flash's ceiling), THE WEATHER STOPS DEAD AT THE PORTAL, the tunnel's colours + THE DAY TUBE (the night's numbers untouched), NO
+// the flash's ceiling), THE WEATHER STOPS DEAD AT THE MOUTH, TUNNEL CITY (U10: its towers, its colours, its mouth, its surge), NO
 // STROBING (the lightning + every pulse: slow + smooth), LOOK ONLY (the rule files never read a zone), the built roadside props GONE,
 // the assets (six skies, four sounds — never an .exr, never a backup sky) + the credits.
 // The browser's half (every zone on a real page, THE FAIRNESS RULE off the picture, the fps): tests/integration/sideways-weather.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { DISTRICTS, TUNNEL_FROM, ALIASES, districtOf, districtFrom, enters, reachedLine, reachedShort, statLine, tunnelLight, TUNNEL_LIGHTS, TUNNEL_DAY, CALM, breathe, BOLT, boltAt, boltLight, DST, BEATS, CLEAR, FOG, SNOW, STORM, TUNNEL } from '../js/games/sideways/districts.js';
+import { DISTRICTS, TUNNEL_FROM, ALIASES, districtOf, districtFrom, enters, reachedLine, reachedShort, statLine, TUNNEL_LIGHTS, CITY_STREET, MOUTH, mouthAt, SURGE, surgeAt, CALM, BOLT, boltAt, boltLight, DST, CLEAR, FOG, SNOW, STORM, TUNNEL } from '../js/games/sideways/districts.js';
 import { DISTRICT_SKY, DISTRICT_SOUND, DISTRICT_REV } from '../js/games/sideways/district-data.js';
 import { LATE, STORM_SND, ECHO, SOUNDS, ENGINE, gainOf } from '../js/games/sideways/sounds.js';
 import { SOUND_DATA } from '../js/games/sideways/sound-data.js';
@@ -16,9 +16,10 @@ import { SKY, SKY_W, SKY_H } from '../js/games/sideways/sky-data.js';
 import * as DVIEW from '../js/games/sideways/district-view.js';
 import { STAGES, COL, JUMP, CHASE } from '../js/games/sideways/tuning.js';
 import { endWords, perfectsLine } from '../js/games/sideways/logic.js';
-import { DAY_ONLY } from '../js/games/sideways/world.js';
+import { cityPairAt, hueOf, CITY_HUE, CITY_INK, CITY_WIN, NEONS, SKY_MAX } from '../js/games/sideways/world.js';
+import { cityAt, CITY, neonAt } from '../js/games/sideways/scenery.js';
 
-const { portalTemplate, PORTAL_TINT, TUN, TUBE, RAIN, SNOWFALL, MIST, FLASH, fogNoise } = DVIEW;
+const { TUN, RAIN, SNOWFALL, MIST, FLASH, fogNoise } = DVIEW;
 // (cars.js is a VIEW's file — it imports three.js: its numbers are read off its source)
 const carsSrc = readFileSync(new URL('../js/games/sideways/cars.js', import.meta.url), 'utf8');
 const numsOf = (name, src = carsSrc) => { const m = new RegExp(`export const ${name} = Object\\.freeze\\((\\{[^;]*\\})\\);`).exec(src); if (!m) throw new Error(`${name} not found`); return Function(`return ${m[1]};`)(); };
@@ -81,22 +82,63 @@ test('BRAGGING: the end card\'s ONE line "REACHED THE SNOW" (the judge\'s own st
   assert.ok(endWords('out') !== undefined);
 });
 
-test('THE TUNNEL CITY\'s LIGHT: a colour pair a stage from its first, never the same twice running; white-gold by day', () => {
-  assert.ok(TUNNEL_LIGHTS.length >= 5);
-  for (let s = TUNNEL_FROM; s < 200; s++) { const a = tunnelLight(s), b = tunnelLight(s + 1); assert.ok(a && b && (a.a !== b.a || a.b !== b.b), `stage ${s + 1} → ${s + 2}`); assert.notEqual(a.a, a.b); }
-  assert.equal(tunnelLight(TUNNEL_FROM), TUNNEL_LIGHTS[0]); assert.equal(tunnelLight(TUNNEL_FROM + TUNNEL_LIGHTS.length), TUNNEL_LIGHTS[0]);
-  assert.ok(tunnelLight(3) && tunnelLight(-5) && tunnelLight(NaN), 'never off the list');
-  for (const c of [TUNNEL_DAY.a, TUNNEL_DAY.b]) { const r = c >> 16, g = c >> 8 & 255, b = c & 255; assert.ok(r > 240 && g > 200 && b > 100 && r >= g && g >= b, 'white-gold'); }
-  assert.ok(BEATS.night > 0.4 && BEATS.night < 0.8 && BEATS.day > 0.4 && BEATS.day < 1);
+test('TUNNEL CITY\'s COLOURS (U10): a new pair at every GEAR UP, never the same twice running, never one that looks like the stage\'s own barriers; the same road = the same colours', () => {
+  const gap = (a, b) => { const d = Math.abs(hueOf(a) - hueOf(b)) % 360; return Math.min(d, 360 - d); };
+  assert.equal(TUNNEL_LIGHTS.length, 6); assert.equal(CITY_STREET.length, 6); assert.ok(CITY_HUE >= 15);
+  assert.deepEqual([0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0x808080].map(hueOf), [0, 120, 240, 60, 0]);
+  for (let sd = 1; sd <= 300; sd++) for (const look of ['night', 'day']) {
+    let was = -1; const seen = new Set();
+    for (let s = TUNNEL_FROM; s < TUNNEL_FROM + 14; s++) {
+      const c = cityPairAt(sd, s, 0, look), P = TUNNEL_LIGHTS[c], B = NEONS[neonAt(sd, s, 0, look)];
+      assert.notEqual(c, was, `seed ${sd}, stage ${s + 1}: a new pair`); was = c; seen.add(c);
+      const least = (X, N) => Math.min(...[X.a, X.b].flatMap(x => [N.a, N.b].map(n => gap(x, n))));
+      assert.ok(least(P, B) >= 15 || TUNNEL_LIGHTS.every((X, i) => i === c || least(X, B) < CITY_HUE || i === cityPairAt(sd, s - 1, 0, look)), `seed ${sd}, stage ${s + 1}: ${least(P, B).toFixed(0)} degrees from its barriers`);
+    }
+    assert.ok(seen.size >= 4, `seed ${sd}: ${seen.size} pairs in fourteen stages`);
+  }
+  assert.equal(cityPairAt(77, 15, 0, 'night'), cityPairAt(77, 15, 0, 'night'));
+  // (very dark orange is brown, very dark lime is olive: those streets take the pair's second colour)
+  TUNNEL_LIGHTS.forEach((P, i) => { const h = hueOf(CITY_STREET[i] ? P.b : P.a); assert.ok(h < 20 || h > 100, `pair ${i}: the streets' hue ${h.toFixed(0)}`); });
 });
 
-test('NO STROBING — every pulse slow + smooth: the strips\' breath is a raised cosine; LIGHTNING at most once every few seconds, a slow swell, never a step', () => {
-  // the breath: 1 … 1 − CALM.breathe, a beat's period, no step (its steepest change over a 120th of a beat is tiny)
-  let lo = 9, hi = -9, step = 0;
-  for (let i = 0; i <= 2400; i++) { const p = i / 1200, v = breathe(p); lo = Math.min(lo, v); hi = Math.max(hi, v); step = Math.max(step, Math.abs(breathe(p + 1 / 120) - v)); assert.ok(Math.abs(breathe(p + 1) - v) < 1e-9); }
-  assert.ok(Math.abs(hi - 1) < 1e-6 && Math.abs(lo - (1 - CALM.breathe)) < 1e-4 && CALM.breathe <= 0.3, `the strips breathe ${lo.toFixed(2)} … ${hi.toFixed(2)}`);
-  assert.ok(step < 0.012, `the breath's steepest 120th of a beat: ${step.toFixed(4)}`);
-  assert.equal(breathe(-0.25), breathe(0.75));
+test('TUNNEL CITY\'s TOWERS (U10): fixed to the world\'s grid; roofs small, all below the road; neighbouring rows at least 12 m apart in height; a street between every two rows + every two towers; no street straight down the screen', () => {
+  const o = new Float64Array(9), q = new Float64Array(9);
+  assert.equal(CITY.cell, 21); assert.ok(SKY_MAX <= 640);
+  for (const sd of [1, 7, 99991, 123456789]) for (let gz = -40; gz < 40; gz++) for (let gx = -12; gx < 12; gx++) {
+    cityAt(sd, gx, gz, o);
+    assert.ok(o[2] >= 12 && o[2] <= 16 && o[3] >= 9 && o[3] <= 11, `a roof ${o[2].toFixed(1)} x ${o[3].toFixed(1)} m`);
+    assert.ok(o[4] <= -9 && o[4] >= -50, `a roof at ${o[4].toFixed(1)} m`); assert.ok((o[5] === 0 || o[5] === 1) && o[6] >= 0 && o[6] <= 1 && (o[7] === 0 || o[7] === 1) && Math.abs(o[8]) <= 1);
+    // the row behind: another height, a street between, half a cell aside
+    cityAt(sd, gx, gz + 1, q);
+    assert.ok(Math.abs(o[4] - q[4]) >= 12, `rows ${Math.abs(o[4] - q[4]).toFixed(1)} m apart`);
+    assert.ok(q[1] - q[3] / 2 - (o[1] + o[3] / 2) > 3.2, 'a street between two rows (a pier fits)');
+    assert.ok(Math.abs(Math.abs(q[0] - o[0]) - CITY.cell / 2) <= 2 * CITY.off[0] + 1e-9, 'half a cell aside');
+    cityAt(sd, gx + 1, gz, q); assert.ok(q[0] - q[2] / 2 - (o[0] + o[2] / 2) > 0.9, 'towers never touch');
+    cityAt(sd, gx, gz, q); assert.deepEqual(Array.from(q), Array.from(o), 'the same cell, the same tower');
+  }
+  const lum = c => (0.2126 * (c >> 16) + 0.7152 * (c >> 8 & 255) + 0.0722 * (c & 255)) / 255;
+  assert.ok(lum(CITY_INK.body) < 0.1 && lum(CITY_INK.haze) < 0.15 && CITY_WIN.lit > 0.25 && CITY_WIN.lit < 0.45, 'dark towers, about a third lit');
+});
+
+test('THE MOUTH (U10): black within a car\'s length, the city on from near to far behind it, every light in one second · NUCLEAR\'s surge: a swell, never a step · reduced motion: soft, everywhere at once', () => {
+  const o = new Float64Array(3), at = (u, r) => { mouthAt(u, r, o); return Array.from(o); };
+  assert.deepEqual(at(-0.01, false), [0, 0, 0]); assert.ok(MOUTH.in * 45 < 4.5, 'black within a car\'s length');
+  for (const u of [MOUTH.in, 0.2, MOUTH.dark - 0.001]) assert.deepEqual(at(u, false), [1, 0, 0], `${u} s: black, no light`);
+  let far = 0; for (let u = MOUTH.dark; u < 3; u += 0.01) { const v = at(u, false); assert.ok(v[0] === 0 && v[1] >= far && v[2] === 1); far = v[1]; }
+  assert.ok(at(MOUTH.dark + MOUTH.on / 2, false)[1] < MOUTH.reach && at(MOUTH.dark + MOUTH.on, false)[1] >= MOUTH.reach && MOUTH.dark + MOUTH.on <= 1);
+  // reduced motion: no front, no step over a tenth a frame
+  let was = at(0, true); for (let u = 1 / 60; u < 3; u += 1 / 60) { const v = at(u, true); assert.ok(Math.abs(v[0] - was[0]) < 0.12 && Math.abs(v[2] - was[2]) < 0.12, `${u.toFixed(2)} s`); was = v; }
+  assert.deepEqual([was[0], was[2]], [0, 1]);
+  for (const r of [false, true]) { let top = 0, w = 0; for (let u = 0; u < 4; u += 1 / 60) { const v = surgeAt(u, r); assert.ok(v >= 0 && Math.abs(v - w) < (r ? 0.03 : 0.16)); top = Math.max(top, v); w = v; } assert.ok(top > 0.3 && w === 0 && surgeAt(SURGE.from, r) === 0); }
+  assert.ok(surgeAt(1.2, true) < surgeAt(1.2, false) / 2);
+  const dv = read(`${SW}district-view.js`), view = read(`${SW}view.js`);
+  assert.match(dv, /m = \(I\[1\] - idx\) \* 0\.5 \/ Math\.max\(8, d\[DR\.spd\]\); fl \*= Math\.max\(0, Math\.min\(1, \(m - MOUTH\.bolt\) \* 4\)\);/, 'no bolt in the last second before it'); assert.ok(MOUTH.bolt >= 1);
+  assert.match(dv, /if \(from < TF && CT\[10\] === 1\) \{ CT\[0\] = t; S\[DST\.mouth\]\+\+; \}/, 'its own clock: it never waits for the voice');
+  assert.match(view, /if \(SK\[0\] === 1 && !DV\.city\(\)\) SK\[1\] = 1; else skyUp\(\);/, 'the city staged waits for the black');
+  assert.match(view, /if \(SK\[1\] === 1 && DV\.city\(\)\) skyUp\(\);/);
+});
+
+test('NO STROBING — every pulse slow + smooth: LIGHTNING at most once every few seconds, a slow swell, never a step', () => {
   // a bolt's light: 0 before it, 0 … 1, back to 0 — and never faster than CALM.rise for a whole swell (a strobe is a step)
   assert.equal(boltLight(0), 0); assert.equal(boltLight(-1), 0);
   let top = 0, steep = 0, was = 0;
@@ -119,11 +161,11 @@ test('NO STROBING — every pulse slow + smooth: the strips\' breath is a raised
     assert.equal(n, 400);
   }
   assert.ok(BOLT.every >= 6, 'a few seconds, at the least');
-  // the rings + a window: a ring every 48 m, a window to the city a second or so at the tunnel's speeds
-  assert.equal(CALM.ring, 48); assert.ok(TUN.win / 40.5 > 1 && TUN.win / 40.5 < 1.6 && TUN.winEvery >= 300, `a window = ${(TUN.win / 40.5).toFixed(2)} s at the top speed`);
+  // the rings: one every 48 m
+  assert.equal(CALM.ring, 48); assert.ok(TUN.rings * CALM.ring >= 270 + 48);
   // the view's pulses are these functions (never a square wave of its own)
   const dv = read(`${SW}district-view.js`);
-  assert.match(dv, /wallU\.uPulse\.value = reduced \? 0\.9 : breathe\(ph\)/); assert.match(dv, /boltLight\(dtb\)/);
+  assert.match(dv, /boltLight\(dtb\)/);
   assert.ok(!/step\([^)]*fract\([^)]*uT/.test(dv), 'no on / off flash on the clock in the zones\' shaders');
   // THE FLASH on the whole screen is the same bolt's light (never a second clock): its level = the bolt's × its ceiling; a flake's twinkle is a slow sine of its own (≤ 9 rad/s: under 1.5 Hz)
   assert.match(dv, /flashU\.uF\.value\.set\(fl \* FLASH\.k\[night \? 0 : 1\], BO\[1\]\);/);
@@ -146,7 +188,7 @@ test('LOOK ONLY: the rules never read a zone — the engine, the course, the tra
   assert.match(read(`${SW}district-view.js`), /warm\(look\) \{ return \[1, 2, 3\]\.map\(d => ask\(look, d\)\); \}/);
 });
 
-test('THE ROADSIDE PROPS ARE GONE (the owner: "they don\'t read and look cheap") — the city\'s towers in every zone; THE PORTAL stays, never over the road', () => {
+test('THE ROADSIDE PROPS ARE GONE (the owner: "they don\'t read and look cheap") — the city\'s towers in every zone; THE MOUTH\'s ring never over the road', () => {
   const dv = read(`${SW}district-view.js`), view = read(`${SW}view.js`), world = read(`${SW}world.js`);
   for (const word of ['DOCK_SHAPES', 'MESA_SHAPES', 'DOCK_TINTS', 'MESA_TINTS', 'roadsideSets', 'uOrb', 'crane', 'gantry', 'mesa', 'dune', 'container']) {
     assert.ok(!new RegExp(word, 'i').test(dv), `district-view.js: no "${word}"`);
@@ -156,17 +198,9 @@ test('THE ROADSIDE PROPS ARE GONE (the owner: "they don\'t read and look cheap")
   // (the towers' own templates in every slot — a zone never swaps a shape in)
   assert.match(view, /const T = TT\.T\[SC\[TWR\.kind\]\];/);
   assert.match(view, /ti = SC\[TWR\.tint\] \* 9, ne = SC\[TWR\.neon\] \* 6;/);
-  assert.ok(/export const bakeShape/.test(world), 'world.js#bakeShape stays: the portal is baked with it');
-  // THE PORTAL: its mouth is wider than the deck (never a block over the road under the arch's clearance), within its blocks
-  const o = STAGES[TUNNEL_FROM][COL.w] / 10 + 1.6 + 0.55, P = portalTemplate(o);
-  assert.ok(P.n > 30 && P.n <= 96, `the portal: ${P.n} blocks`); assert.equal(PORTAL_TINT.length, 3);
-  for (let b = 0; b < P.n; b++) {
-    const m = P.m, q = b * 16, x = m[q + 12], y = m[q + 13], sx = Math.hypot(m[q], m[q + 1]), sy = Math.hypot(m[q + 4], m[q + 5]), flag = P.info[b * 4 + 3];
-    const lowest = y - (Math.abs(m[q + 5]) + Math.abs(m[q + 1])) / 2, inner = Math.abs(x) - (Math.abs(m[q]) + Math.abs(m[q + 4])) / 2;
-    // (a block is either OUTSIDE the deck — or over it, above a semi's roof: the car + the traffic drive under it)
-    assert.ok(inner >= o - 0.4 || lowest >= 6.2, `the portal's block ${b}: ${inner.toFixed(1)} m from the centre line, its foot at ${lowest.toFixed(1)} m (the deck's edge: ${o.toFixed(1)})`);
-    assert.ok(sx > 0 && sy > 0 && (flag === 0 || flag === 1 || Math.abs(flag - DAY_ONLY) < 0.01));   // (U7: the rock's foot in the water, by day)
-  }
+  // THE MOUTH's ring (+ every ring): wider than the deck, above a semi's roof over all of it, its lower half under the deck
+  const o = STAGES[TUNNEL_FROM][COL.w] / 10 + 1.6 + 0.55, rx = o + 0.6, h = x => TUN.ringH * Math.sqrt(1 - (x / rx) ** 2);
+  assert.ok(h(o - 2.2) > 5 && TUN.mouth[0] > 1.5 && TUN.mouth[2] < 0, `over the outer lane: ${h(o - 2.2).toFixed(1)} m`); assert.ok(TUN.th[0] * 3 < TUN.th[1], 'slim over the road, thick at the sides');
 });
 
 test('THE FAIRNESS RULE, in numbers: the mist never passes a third over the road + is cut out of every car; the flakes thin over the lane ahead; the flash adds a quarter of light at the most; lower tiers thin the weather first', () => {
@@ -215,7 +249,7 @@ test('THE WEATHER STOPS DEAD AT THE PORTAL — a streak / a flake / a car\'s spr
   assert.match(dv, /float swOut\(vec3 p\) \{ return uClip\.w > 0\.5 && uClip\.x \* p\.x \+ uClip\.y \* p\.z \+ uClip\.z > 0\.0 \? 0\.0 : 1\.0; \}/);
   assert.equal((dv.match(/swOut\(p\)/g) || []).length, 2, 'the rain\'s + the snow\'s vertex shaders both ask');
   // (the plane holds from the moment the portal is in the window — the storm's last bridge sees it — to the end of the entrance stage)
-  assert.match(dv, /const known = I\[2\] === 1 && I\[3\] <= TF, entering = known && I\[3\] === TF, under = entering && !D\.outside\(cx, cz\);/);
+  assert.match(dv, /const known = I\[2\] === 1 && I\[3\] <= TF, entering = known && I\[3\] === TF, under = CT\[1\] === 1 \|\| \(entering && !D\.outside\(cx, cz\)\);/);
   assert.match(dv, /clipU\.value\.w = known \? 1 : 0;/);
   assert.match(dv, /S\[DST\.rain\] = under \? 0 : rainK;/, 'the rain\'s level (its sound) is 0 the moment the car is under the portal — never a fade through the wall');
   assert.match(dv, /if \(rainK > 0\.5 && run && !under\) \{/, 'no lightning under the tunnel\'s roof');
@@ -226,23 +260,17 @@ test('THE WEATHER STOPS DEAD AT THE PORTAL — a streak / a flake / a car\'s spr
   assert.ok(side(12, -340) > 0 && side(12, -260) < 0 && side(-80, -301) > 0);
 });
 
-test('THE DAY TUBE (the owner: "a tube, not grey racetrack walls") — and THE NIGHT TUNNEL: Dec 16\'s numbers, its headlights VIOLET on the navy walls (U1 — a warm light there made GREY)', () => {
-  // the night's: the strips' edges 0.03 … 0.065 · 0.011 … 0.024, their light × 0.7, their wash × 1, the walls 0x1c2040, the vault 0x0b0d1c + its slow bands (0.7 + 0.3 cos), the rings ADDED (no body), one every 48 m
-  assert.deepEqual([TUBE.s1[0], TUBE.s2[0], TUBE.gain[0], TUBE.wash[0], TUBE.body[0], TUBE.vault[0], TUBE.bands[0], TUBE.solid[0], TUBE.top[0]], [[0.03, 0.065], [0.011, 0.024], 0.7, 1, 0x1c2040, 0x0b0d1c, 0.3, 0, 0]);
-  assert.equal(CALM.ring, 48);
-  assert.match(read(`${SW}district-view.js`), /c \+= vec3\(0\.22, 0\.16, 0\.75\) \* uHead \* 0\.35 \*/, 'the night\'s headlights on the walls: violet'); assert.match(read(`${SW}district-view.js`), /wallU\.uHead\.value = night \? headK : 0;/, 'the day\'s walls take none');
-  const dv = read(`${SW}district-view.js`);
-  assert.match(dv, /ringEvery: night => \(night \? CALM\.ring : TUN\.ringDay\)/);
-  assert.match(dv, /uVault\.rgb \* \(1\.0 - uVaultK \+ uVaultK \* cos\(top \* 30\.0 \+ uT \* 0\.7\)\)/, 'the night\'s vault: 0.7 + 0.3 cos, as approved');
-  // the day's: WARM tile (red over green over blue), strips at least half again as wide + twice the light, a ring twice as often, the
-  // wall's top melting into ONE clean warm dark — NO GREY VOID: never a band, never a grey
-  const rgb = c => [c >> 16, c >> 8 & 255, c & 255], [br, bg, bb] = rgb(TUBE.body[1]), [vr, vg, vb] = rgb(TUBE.vault[1]);
-  assert.ok(br > bg && bg > bb && br - bb > 40 && br > 180, `the day wall is warm tile: ${br} ${bg} ${bb} (it was the grey 157 150 138)`);
-  assert.ok(vr >= vg && vg >= vb && vr < 48 && vr - vb >= 6, `beyond the wall: a clean warm DARK — ${vr} ${vg} ${vb} (it was the grey 125 120 111, banded)`);
-  assert.equal(TUBE.bands[1], 0, 'no bands by day'); assert.equal(TUBE.top[1], 1, 'the wall\'s top fades into it');
-  assert.ok(TUBE.s1[1][1] >= TUBE.s1[0][1] * 1.5 && TUBE.s2[1][1] >= TUBE.s2[0][1] * 1.5 && TUBE.gain[1] > TUBE.gain[0] && TUBE.gain[1] <= 1, 'the day strips: wide, brighter than the night\'s — and never brighter than the road\'s own edge (U3: they outshone it)');
-  assert.ok(TUN.ringDay * 2 <= CALM.ring && TUN.rings >= Math.ceil(272 / TUN.ringDay) + 1, `a ring every ${TUN.ringDay} m by day — ${TUN.rings} instances hold the window's`);
-  assert.ok(TUBE.solid[1] > 0.8);
+test('TUNNEL CITY IS ONE NIGHT (U10): no walls, no vault, no clouds; its towers, sky + streets never ask the look; by day the road alone is dimmed, no glow pass, no sun shadow; nothing is compiled at its mouth', async () => {
+  const dv = read(`${SW}district-view.js`), view = read(`${SW}view.js`), W = await import('../js/games/sideways/world.js');
+  for (const gone of ['WALL_F', 'portalTemplate', 'uVault', 'softHidden', 'ringDay']) assert.ok(!dv.includes(gone) && !view.includes(gone), `${gone} is gone`);
+  for (const [k, sh] of Object.entries({ CITY_F: W.CITY_F, CITY_SKY: W.CITY_SKY, CITY_WATER: W.CITY_WATER })) assert.ok(!/uNight|uT\b/.test(sh), `${k}: the same by day + by night, and standing still`);
+  assert.match(dv, /\[0, 0, 0, 0, 0\]\],\n/); assert.match(dv, /\[0, 0, 0, 0, 0\]\]\];/);
+  assert.match(view, /export const CITY_ROAD = Object\.freeze\(\{ road: 0x2a2140, line: 0xb8a9d6 \}\);/);
+  // the shadows: the meshes' own switch, never the sun's or the renderer's (that compiles shaders in the run)
+  assert.match(view, /for \(const o of CASTERS\) o\.castShadow = !\(k > 0\);/); assert.ok(!/castShadow|shadowMap\.enabled/.test(view.slice(view.indexOf('function dayCity'), view.indexOf('CASTERS.length'))));
+  assert.match(view, /ringsGlow|softL/); assert.match(dv, /ringsGlow\.visible = rings\.visible && night/);
+  // compiled behind the opening (view.js#prime + DV.prime)
+  assert.match(view, /cityMesh\.count = 1; cityMesh\.visible = true;/); assert.match(dv, /gate\.visible = true;/);
 });
 
 test('THE ROAD CORNER A ZONE BEGINS AT = the stage table summed; THE DAILY\'s REACHED (look only) goes by the try\'s STAGE, never by its score (that holds the gems)', async () => {

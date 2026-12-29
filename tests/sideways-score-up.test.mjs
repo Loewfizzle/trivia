@@ -78,9 +78,9 @@ test('THE JUMP marker shares the strip: where it would meet the block it drops j
 });
 
 // THE REDS FOUND ON THE WAY (both there before this pass — the lab's `p5` + `alloc`; docs/sideways.md "THE SCORE UP TOP")
-test('THE BRIDGE AHEAD: the tunnel walls are drawn by their MATERIALS — the meshes stay in the render walk (a hidden mesh piled its uploads into one frame)', () => {
-  assert.doesNotMatch(view, /\btun\.visible = |\btunGlow\.visible = /, 'never hidden by the mesh');
-  assert.match(view, /DV\.wallM\.visible = C\.pg\[kf & MASK\] \+ C\.T\.from >= TUNNEL_FROM; DV\.wallGlowM\.visible = DV\.wallM\.visible && look === 'night';/);
+test('THE MOUTH AHEAD (U10; it was the tunnel walls\'): the storm\'s towers + the city share ONE set of blocks — exactly one of the two meshes is in the render walk, and the swap is one flush', () => {
+  assert.match(view, /skyline\.visible = n > 0 && !city; skyGlow\.visible = skyline\.visible; cityMesh\.visible = city; parts\.visible = !city; skyB\.flush\(n\);/);
+  assert.match(view, /const cityMesh = skyB\.mesh\(DV\.cityM\);/);
 });
 test('ZERO GARBAGE: the chaser bar\'s flash curve is made ONCE (a closure in the frame was 28 bytes a frame)', () => {
   const cars = src('js/games/sideways/cars.js');

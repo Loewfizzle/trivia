@@ -14,7 +14,7 @@ import { loadProps, boxProps } from './props.js';
 import { loadTraffic, boxTraffic } from './cars.js';
 import { carPose } from './traffic.js';
 import { FP, A16, DS, TICK_HZ, START_AT, PER_M, IN_NONE, IN_LEFT, IN_RIGHT, RULE_SETS, MATCH_CAP_TICKS, STREAK, JUMP, CHASE } from './tuning.js';
-import { DISTRICTS, districtFrom, enters, BEATS } from './districts.js';
+import { DISTRICTS, districtFrom, enters } from './districts.js';
 import { createGhost, resetGhost, feedGhost, stepGhost, stepWatch, stopWatch, paintOf, GHOST_A, GHOST_NEAR_A, NEAR_M, WATCH_DELAY } from './ghosts.js';
 import { MARK_TOP, MARK_FOOT } from './hudgl.js';
 import { MASK, JUMP_RAMP } from './course.js';
@@ -683,7 +683,7 @@ export function createStage(root, o = {}) {
       SA[0] = lo ? Math.max(FADE.lo, SA[0] - dt * k / FADE.down) : Math.min(1, SA[0] + dt * k / FADE.up);
       HR[HUD.sa] = scoreOff() ? -1 : SA[0]; }
     if (o.hudFill) o.hudFill(HR, RV);
-    ghud.frame(HR, RV, nRiv, stageW, stageH);
+    ghud.frame(HR, RV, nRiv, stageW, stageH); { const B = ghud.words; if (view.words) view.words(B[0], B[1], B[2], B[3]); }
   }
   function lowPlace() {
     const x = D[DRAWN.x], y = D[DRAWN.y]; let l = 1e9, r = -1e9;
@@ -939,7 +939,7 @@ export function createStage(root, o = {}) {
     revs();
     sunNow();
     if (NUKE_DEMO && state === 'run' && !lost) nukeDemo();
-    if (!lost) { if (DM) { const b = DM.beat(); view.beat(b >= 0 ? (b / BEATS[lookNow === 'day' ? 'day' : 'night']) % 1 : -1); } view.frame(D); if (ghud) hudFrame(); }   // (P5B — THE LOST CONTEXT: nothing drawn until the rebuilt view is up)
+    if (!lost) { view.frame(D); if (ghud) hudFrame(); }   // (P5B — THE LOST CONTEXT: nothing drawn until the rebuilt view is up)
     const w2 = performance.now();
     if (snd) snd.frame(D, K, R.course, lost ? null : view.district);
     if (DM) { if (state !== 'run' && state !== 'held' && state !== 'go') DM.warm(); if (now - N[MUS_AT] > 500) { N[MUS_AT] = now; DM.tick(); } }

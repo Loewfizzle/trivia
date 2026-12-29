@@ -249,7 +249,6 @@ function bakeTower(kind, fn = TOWERS[kind]) {
   return { n, m, info, role, floor, half, low };
 }
 /** THE DISTRICTS (Dec 16 — district-view.js): a roadside shape of another district, baked the towers' way (its y = 0 is its TIP) · a colour → linear rgb */
-export const bakeShape = fn => bakeTower(0, fn);
 export const linRGB = lin;
 /** the six variants' templates + the palettes as flat numbers (linear rgb): TINT[tint * 9 + role * 3 …] · NEON[neon * 6 + (which − 1) * 3 …] */
 export function towerTemplates() {

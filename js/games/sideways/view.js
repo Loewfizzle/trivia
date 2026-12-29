@@ -812,8 +812,6 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   /** … and what the cars ask (cars.js#frame's `WX`): [0] the rain where they drive (their tires spray) · [1] the fog (their lamps bloom) · [2 … 5] your own car's place + forward · [6] its own spray */
   const WET = new Float64Array(7);
   waterU.uDry = DV.U.uDry; waterU.uDryS = DV.U.uDryS; waterU.uDryL = DV.U.uDryL; for (const k of ['uCity', 'uLit', 'uSurge', 'uAt', 'uStreet']) waterU[k] = DV.U[k]; cloudU.uK = DV.U.uK;
-  /** the song's place in its beat (0 … 1; −1 = none: the strips keep a slow breath of their own) */
-  const BEAT = new Float64Array([-1]);
   const occSurf = ride(new THREE.Mesh(surfG, occM), road, true), occWall = ride(new THREE.Mesh(wallG, occM), road, true);
   // the tubes' colours: pink on the left, cyan on the right (set once: the window only moves the positions)
   // (the tops' SIDES — set once: r = the left barrier, g = the right; the colours themselves are the pair's uniforms)
@@ -879,7 +877,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const skyGlow = ride(skyB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_GLOW_F, uniforms: skyDecoU })), skyline, false);
   skyGlow.visible = false;
   // U10 — TUNNEL CITY: its towers lie in the skyline's own blocks (never both at once), one draw in the soft pass, by day as by night
-  const cityMesh = skyB.mesh(DV.cityM); cityMesh.renderOrder = -4; cityMesh.visible = false; soft.add(cityMesh);
+  const cityMesh = skyB.mesh(DV.cityM); cityMesh.renderOrder = -4; cityMesh.visible = false; soft.add(cityMesh); DV.cityMeshes.push(cityMesh);
   /** the towers standing now (the tests' eyes): x, z (metres, three's axes), its kind, its tip's height — four numbers a tower */
   const MAX_TOWERS = 40, TOWN = new Float32Array(MAX_TOWERS * 4);
   /** whole numbers a layout keeps: [0] the bridge that is laid (its first sample; −1 none) · [1] the slot the skyline was laid for ·
@@ -1890,9 +1888,8 @@ void main() {
       } else { noBridge(); bridgeAheadReset(); NUMI[1] = -1 << 30; RS[0] = RS_NONE; roadTo(k0); WORK[4] = 0; WORK[5] = 0; PB[5] = 0; }
     },
     bridgeFlash(t) { NUM[2] = t < 0 || t >= 1 ? -1 : t; },
-    /** THE DISTRICTS: the state the stage + the sounds read (district-view.js#DST — the record itself) · the tests' eyes · the song's place in its beat */
-    district: DV.S, weather: DV, districtInfo: () => ({ ...cityInfo(DV.info()), portal: DV.gate.visible, walls: cityMesh.visible, skyA: !!skyU.tA.value.image && skyU.tA.value !== blank, skyB: skyU.tB.value !== blank }),
-    beat(p) { BEAT[0] = p; },
+    /** THE DISTRICTS: the state the stage + the sounds read (district-view.js#DST — the record itself) · the tests' eyes */
+    district: DV.S, weather: DV, districtInfo: () => ({ ...cityInfo(DV.info()), portal: DV.gate.visible, skyA: !!skyU.tA.value.image && skyU.tA.value !== blank, skyB: skyU.tB.value !== blank }),
     /** P3B — the OTHER set of the road's buffers goes on screen with the same window (behind the opening: both sets are drawn —
      *  handed to the GPU — before the first drive; a run's first swap then hands it nothing new) */
     flip() { if (!WHOLE && base > -1e8) { RS[0] = RS_NONE; roadTo(base); WORK[4] = 0; WORK[5] = 0; } },
@@ -1937,8 +1934,8 @@ void main() {
     ghostScreen(i, out) { const o = i * 4; V.set(GP[o], 1.6, -GP[o + 1]).project(cam); out[0] = (V.x + 1) / 2 * w; out[1] = (1 - V.y) / 2 * h; out[2] = V.z < 1 ? 1 : 0; return out; },
     /** the score's block on the page (CSS px from the canvas's top-left: l, t, r, b — measured at the HUD's bake, never in a frame) · left < 0 = nothing fades */
     scoreBox(l, t, r, b) { SBOX[0] = l; SBOX[1] = t; SBOX[2] = r; SBOX[3] = b; placeHud(); },
-    /** U10 — the words that stand on the picture now (CSS px; nothing = none): in the city the rings + the signs fade out behind them */
-    words(l, t, r, b) { const k = pxW / Math.max(1, w); if (l == null) DV.wordR.value.set(-1e5, -1e5, -1e5, -1e5); else DV.wordR.value.set(l * k, pxH - b * k, r * k, pxH - t * k); },
+    /** U10 — the words that stand on the picture now (CSS px; r < l = none): in the city the rings + the signs fade out behind them */
+    words(l, t, r, b) { DV.word(r > l, pxW / Math.max(1, w), l, h - b, r, h - t); },
     /** … the box now, in the picture's pixels (the tests' eyes) */
     hudFade: () => ({ box: Array.from(SBOX), rect: HUDU.uHudR.value.toArray(), edge: HUDU.uHudF.value.x, floor: HUDU.uHudF.value.y }),
     /** THE SCORE OUT OF THE WAY: 1 = the road ahead (or a car on it) is behind the score's box this frame · 0 = clear (a number — no allocation) */
@@ -2056,7 +2053,7 @@ void main() {
           sample(didx + Math.round(SNOWFALL.laneM / STEP_M)); V.set(SM[0], 0.6, SM[1]).project(cam); WXA[7] = V.x * asp; WXA[8] = V.y;
           V.set(cx + shh * SNOWFALL.beam, 0.6, cz - ch * SNOWFALL.beam).project(cam); WXA[9] = V.x * asp; WXA[10] = V.y;
         } }
-      DV.frame(d, DRAWN, night, C ? C.sd : 1, cx, cz, shh, -ch, headK, CHR, BEAT[0], softL, !SHOT[0], WXA);
+      DV.frame(d, DRAWN, night, C ? C.sd : 1, cx, cz, shh, -ch, headK, CHR, softL, !SHOT[0], WXA);
       hemi.intensity = L.hemi * (1 + FLASH.hemi * DV.S[DST.flash]);
       if (night) bloom.gain(1 + 0.25 * DV.levels[0]);   // (NEON FOG: every light blooms wider through it)
       // U10 — FAIRNESS FIRST: in a jump's gap the city below is darker (its middle on the picture)

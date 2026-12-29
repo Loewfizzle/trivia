@@ -390,8 +390,8 @@ test('THE ROAD IN SLICES (P3B, as source): the NEXT window is built ahead, a sli
   // THE OTHER SET: the build never writes the set on screen; the swap hands the staged set to the meshes (the picture + the glow's occluders + the tubes)
   assert.match(view, /RS\[9\] = WHOLE \? 0 : 1 - RS\[10\];/, 'a window is built into the set that is NOT on screen');
   assert.match(view, /const ox = RF\[0\], oz = RF\[1\], G = RG\[RS\[9\]\];/);
-  assert.match(view, /if \(RS\[9\] !== RS\[10\]\) \{ RS\[10\] = RS\[9\]; surf\.geometry = G\.surf; occSurf\.geometry = G\.surf; wall\.geometry = G\.wall; occWall\.geometry = G\.wall; topDay\.geometry = G\.top; topNight\.geometry = G\.top; topGlow\.geometry = G\.top; tun\.geometry = G\.tun; tunGlow\.geometry = G\.tun; \}/);
-  assert.match(view, /const RG = \[\{ surf: surfG, wall: wallG, top: topG, tun: tunG \}, WHOLE \? null : \{ surf: twinG\(surfG, \['normal'\]\), wall: twinG\(wallG, \[\]\), top: twinG\(topG, \['normal', 'color'\]\), tun: twinG\(tunG, \['normal'\]\) \}\];/, 'two sets; what never changes is shared (the indices, the tops\' sides, the flat normals)');
+  assert.match(view, /if \(RS\[9\] !== RS\[10\]\) \{ RS\[10\] = RS\[9\]; surf\.geometry = G\.surf; occSurf\.geometry = G\.surf; wall\.geometry = G\.wall; occWall\.geometry = G\.wall; topDay\.geometry = G\.top; topNight\.geometry = G\.top; topGlow\.geometry = G\.top; \}/);
+  assert.match(view, /const RG = \[\{ surf: surfG, wall: wallG, top: topG \}, WHOLE \? null : \{ surf: twinG\(surfG, \['normal'\]\), wall: twinG\(wallG, \[\]\), top: twinG\(topG, \['normal', 'color'\]\) \}\];/, 'two sets; what never changes is shared (the indices, the tops\' sides, the flat normals)');
   assert.match(view, /t\.setIndex\(g\.index\); t\.boundingSphere = g\.boundingSphere;/);
   // the small lists are staged too: the build never touches what is being drawn
   const build = view.slice(view.indexOf('  function build(k0, s0, s1) {'), view.indexOf('  function commit() {'));

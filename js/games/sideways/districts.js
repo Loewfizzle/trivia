@@ -66,15 +66,10 @@ export const surgeAt = (u, reduced) => { const r = reduced ? 0.8 : SURGE.rise; r
  *  rain 0 … 1 (it STOPS DEAD at the portal: 0 the moment the car is under it) · thunders so far · the last one's strength · its place across
  *  (−1 … 1) · inside the tunnel 0 … 1 · the lightning's light now · the fog's level · the snow's · THE MOUTH (U10): how often the car has crossed it this run (0 → 1 at the very tick: the voice's cue) */
 export const DST = Object.freeze({ d: 0, rain: 1, thunders: 2, thK: 3, thPan: 4, inside: 5, flash: 6, fog: 7, snow: 8, mouth: 9, n: 10 });
-/** a beat of the game's own driving songs, seconds (measured off the files: night-drive 100 BPM · day-drive 81.7 BPM) — the tunnel's strips breathe on it */
-export const BEATS = Object.freeze({ night: 0.6, day: 0.7346 });
 
 // ---- EVERY PULSE SLOW + SMOOTH (NO STROBING — the owner): the numbers the view's pulses are held to (the unit test reads them)
-/** the slowest allowed rise of any district light, 0 → full (s) · the tunnel's strips: how deep they breathe (a share of their light) ·
- *  their beat when no song says one (a second) · the rings: one every … metres */
-export const CALM = Object.freeze({ rise: 0.15, breathe: 0.22, beat: 0.52, ring: 48 });
-/** the strips' breath at beat phase `p` (0 … 1 a beat): a raised cosine — never a step */
-export const breathe = p => 1 - CALM.breathe * (0.5 - 0.5 * Math.cos(2 * Math.PI * (p - Math.floor(p))));
+/** the slowest allowed rise of any district light, 0 → full (s) · the city's rings: one every … metres */
+export const CALM = Object.freeze({ rise: 0.15, ring: 48 });
 
 // ---- THE STORM's LIGHTNING: a SLOW flash, at most one every `every` seconds — f(the picture's clock, the run's seed): a bolt's light swells
 // over `rise`, sags, swells once more (softer), then dies over `fall` — never a strobe. Its thunder comes `thunder` s after the swell's top.

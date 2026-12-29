@@ -174,6 +174,9 @@ export function createHud({ renderer, src, reduced = false }) {
     const sd = H[HUD.lowS], room = sd > 0 ? w - edge - H[HUD.lowR] : H[HUD.lowL] - edge, k = Math.max(0.5, Math.min(1, room / S.w)), hw = S.w * k / 2;
     showS(S, true, f.o, k * (reduced ? 1 : f.s > 1 ? 2 - f.s : f.s), Math.max(edge + hw, Math.min(w - edge - hw, sd > 0 ? H[HUD.lowR] + hw : H[HUD.lowL] - hw)) - S.cx, H[HUD.low] - S.cy);
   }
+  /** U10 — the words on the picture now: [l, t, r, b] CSS px, r < l = none (in TUNNEL CITY the rings + the signs fade out behind them) */
+  const WB = new Float64Array(4);
+  const wordBox = S => { if (!S || !S.q.length || !S.q[0].m.visible) return; const v = S.q[0].U.uXf.value, hw = S.w * v.x / 2, hh = S.h * v.x / 2, x = S.cx + v.y, y = S.cy + v.z; if (x - hw < WB[0]) WB[0] = x - hw; if (y - hh < WB[1]) WB[1] = y - hh; if (x + hw > WB[2]) WB[2] = x + hw; if (y + hh > WB[3]) WB[3] = y + hh; };
   const NONE = [], DG = new Uint8Array(10), A1 = new Uint8Array(32), A2 = new Uint8Array(32), A3 = new Uint8Array(16), A4 = new Uint8Array(32);
   // the page → canvas px; a text's baseline (its text node's own top + the font's ascent)
   const textTop = el => { for (const n of el.childNodes) if (n.nodeType === 3 && n.data.trim()) { const rg = document.createRange(); rg.selectNodeContents(n); const q = rg.getClientRects(); if (q.length) return q[0].top - oy; } return null; };
@@ -322,6 +325,7 @@ export function createHud({ renderer, src, reduced = false }) {
         showS(S, on && a > 0.002, a, 1, RV[o + RIV.x] - S.w / 2 - S.l, RV[o + RIV.y] - S.h - S.t);
       }
     }
+    WB[0] = WB[1] = 1e5; WB[2] = WB[3] = -1e5; wordBox(P.pf); wordBox(P.gear); wordBox(P.esc); for (let i = 0; i < calls.length; i++) wordBox(calls[i]); for (let i = 0; i < dists.length; i++) wordBox(dists[i]);
     let any = false;
     for (let i = 0; i < all.length && !any; i++) if (all[i].m.visible) any = true;
     if (glowM.visible) any = true;
@@ -330,7 +334,7 @@ export function createHud({ renderer, src, reduced = false }) {
     renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = auto;
   }
   return {
-    bake, rivals, frame, scene,
+    bake, rivals, frame, scene, words: WB,
     get baked() { return baked; },
     /** the AHEAD markers' first row (px — under the score's block + the flashes' column: FIX B M3); a rival's tag lives under it */
     get markTop() { return parts ? parts.markTop : MARK_TOP; },

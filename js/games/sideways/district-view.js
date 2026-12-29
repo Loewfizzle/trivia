@@ -26,9 +26,9 @@ export const MIST = Object.freeze({ bankY: -7, bank: [0.8, 0.98], y: 1.6, hi: 11
 /** THE FLASH: the most light a bolt adds to a pixel [night, day] · its colour · the sky's own lift */
 export const FLASH = Object.freeze({ k: [0.26, 0.15], c: [0.72, 0.82, 1], hemi: 0.5 });
 
-/** U10 — in the city what stands over the road (the rings, the signs) fades out behind the score + the words: their two boxes on the picture (px) · uHk: this target's scale · the soft edge · on */
+/** U10 — in the city what stands over the road (the rings, the signs) fades out behind the score + the words: their two boxes on the picture (px) · uHk: this target's scale · the soft edge · 0 = off, 1 … 2 = on + how far the words' box counts */
 export const FADE_GLSL = `uniform vec4 uHudR; uniform vec4 uWordR; uniform vec3 uHk; float swBox(vec4 r) { vec2 g = gl_FragCoord.xy * uHk.x, d = max(r.xy - g, g - r.zw); return smoothstep(0.0, uHk.y, max(d.x, d.y)); }
-float swFade() { return uHk.z < 0.5 ? 1.0 : mix(0.06, 1.0, min(swBox(uHudR), swBox(uWordR))); }`;
+float swFade() { return uHk.z < 0.5 ? 1.0 : mix(0.06, 1.0, min(swBox(uHudR), mix(1.0, swBox(uWordR), uHk.z - 1.0))); }`;
 // ---- THE RINGS over the road (U10): light added; slim + at most half as bright as the barriers over the road, thick at both sides. aSide: 0 | 1 the pair's colour, + 2 = THE MOUTH's big one (it
 // burns before the city does). One that reaches the car is gone, and they fade out behind the score + the words. SW_GLOW = the glow twin (its own size of picture: uHk).
 const RING_V = 'attribute float aSide; uniform vec4 uCarR; varying float vV; varying float vS; varying float vC; varying float vK; varying vec2 vP; void main() { vV = uv.y; vS = mod(aSide, 2.0); vC = abs(position.x); vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vP = w.xz; float ah = dot(instanceMatrix[3].xz - uCarR.xy, uCarR.zw); vK = aSide > 1.5 ? smoothstep(-2.0, 1.0, ah) : -smoothstep(2.0, 15.0, ah) * smoothstep(-0.2, 2.6, position.y); gl_Position = projectionMatrix * viewMatrix * w; }';
@@ -193,8 +193,8 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
   // (K: the levels as painted — [0] fog · [1] snow · [2] rain · PL: THE PORTAL's place + the road's way on there)
   const K = new Float64Array(3), PL = new Float64Array(4);   // (PL: THE PORTAL's place x, z + the road's way on there x, z)
   const OUT = { rec: null, tex: null, haze: 0 };
-  // (U10 — TUNNEL CITY's clock: [0] the car crossed THE MOUTH at (s; −1 not) · [1] in the city (0 | 1) · [2 … 4] mouthAt: the black · the lights' reach · their light · [5] NUCLEAR's at · [6] the pair's fade 0 … 1 · [7] this frame's t)
-  const CT = new Float64Array(8), MO = new Float64Array(3); CT[0] = -1; CT[5] = -1e9; CT[6] = 1;
+  // (U10 — TUNNEL CITY's clock: [0] the car crossed THE MOUTH at (s; −1 not) · [1] in the city (0 | 1) · [2 … 4] mouthAt: the black · the lights' reach · their light · [5] NUCLEAR's at · [6] the pair's fade 0 … 1 · [7] this frame's t · [8] the words' fade · [9] words on the picture · [10] this run was seen outside the city: only then is THE MOUTH crossed, never again by a view built anew in it)
+  const CT = new Float64Array(11), MO = new Float64Array(3); CT[0] = -1; CT[5] = -1e9; CT[6] = 1;
   let primed = false, was = -1;
   const cA = new THREE.Color(), cB = new THREE.Color();
   // ---- the uniforms the view's own shaders read (the backdrop, the water, the clouds)
@@ -268,7 +268,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     return asked[look][d];
   }
   const D = {
-    S, U, W, TA, TB, rings, ringsGlow, rain, snow, bank, mist, flash, cityM, gate, ringSideA, ringSide, fade: { uHudR: hudR, uWordR: wordR, uHk: hk0 }, fadeGlow: hk1,
+    S, U, W, TA, TB, rings, ringsGlow, rain, snow, bank, mist, flash, cityM, gate, ringSideA, ringSide, cityMeshes: [], fade: { uHudR: hudR, uWordR: wordR, uHk: hk0 }, fadeGlow: hk1,
     /** the sky a stage wears → OUT.rec (its palette + horizon) · OUT.tex (null = not on the GPU yet) · OUT.haze (the fog's colour) */
     sky(look, stage) {
       const d = districtOf(stage);
@@ -299,7 +299,8 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     },
     /** how far INSIDE the city the look is, 0 … 1: at once behind THE MOUTH (its clock starts here, the frame the car crosses it: S[mouth]) */
     enter(stage, idx, from, t) {
-      if (CT[1] === 0 && (stage > TF || (stage === TF && (from >= TF || (I[1] >= 0 && idx >= I[1]))))) { CT[1] = 1; if (from < TF) { CT[0] = t; S[DST.mouth]++; } }
+      if (CT[1] === 0 && (stage > TF || (stage === TF && (from >= TF || (I[1] >= 0 && idx >= I[1]))))) { CT[1] = 1; if (from < TF && CT[10] === 1) { CT[0] = t; S[DST.mouth]++; } }
+      if (CT[1] === 0) CT[10] = 1;
       const u = CT[0] < 0 ? 9 : t - CT[0]; CT[7] = t;
       if (CT[1] === 1) mouthAt(u, reduced, MO); else { MO[0] = 0; MO[1] = 0; MO[2] = 0; }
       return (S[DST.inside] = CT[1] === 0 ? 0 : Math.min(1, u / 0.25));
@@ -316,7 +317,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     /** NUCLEAR in the city (10 · 20 · 30) */
     surge(t) { CT[5] = t; },
     /** the words' box on the picture (px, y up; the rings + the signs fade behind it) */
-    wordR,
+    word(on, k, l, b, r, t) { CT[9] = on ? 1 : 0; if (on) wordR.value.set(l * k, b * k, r * k, t * k); },
     /** the tunnel's first sample (the view's road found THE PORTAL) · −1: none known */
     tunnelAt(k) { I[1] = k; },
     tunnelFrom: () => I[1],
@@ -326,7 +327,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     outside: (x, z) => I[2] === 0 || I[3] > TF || PL[2] * (x - PL[0]) + PL[3] * (z - PL[1]) <= 0,
     /** is the road's sample k inside the city? */
     wallsAt: (k, stage, from) => stage > TF || (stage === TF && (from >= TF || (I[1] >= 0 && k >= I[1]))),
-    frame(d, DR, night, seed, cx, cz, fx, fz, headK, CH, beat, softL, softOn, X) {
+    frame(d, DR, night, seed, cx, cz, fx, fz, headK, CH, softL, softOn, X) {
       const t = d[DR.t], dt = d[DR.dt], idx = d[DR.idx], lv = softL < 0 ? 0 : softL > 2 ? 2 : softL, run = d[DR.run] === 1;
       // THE WEATHER STOPS DEAD AT THE PORTAL: whole outside its plane, gone the moment the car is under it — never a fade through the wall
       const known = I[2] === 1 && I[3] <= TF, entering = known && I[3] === TF, under = CT[1] === 1 || (entering && !D.outside(cx, cz));
@@ -367,7 +368,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
       flash.visible = fl > 0.004 && softOn;
       if (flash.visible) flashU.uF.value.set(fl * FLASH.k[night ? 0 : 1], BO[1]);
       // TUNNEL CITY: its lights' reach (THE MOUTH, NUCLEAR's surge: both from the car outward), the new pair's fade
-      U.uCity.value = D.city() ? 1 : 0; hk0.value.z = hk1.value.z = CT[1]; U.uLit.value.set(MO[1], MO[2]); U.uAt.value.set(cx, cz); carR.value.set(cx, cz, fx, fz);
+      U.uCity.value = D.city() ? 1 : 0; CT[8] += ((CT[9] > 0 ? 1 : 0) - CT[8]) * Math.min(1, dt * 14); hk0.value.z = hk1.value.z = CT[1] ? 1 + CT[8] : 0; U.uLit.value.set(MO[1], MO[2]); U.uAt.value.set(cx, cz); carR.value.set(cx, cz, fx, fz);
       { const u = t - CT[5], k = CT[1] === 1 ? surgeAt(u, reduced) : 0; U.uSurge.value.set(reduced ? 1e6 : (u - SURGE.from) * SURGE.v, k); }
       if (CT[6] < 1) { CT[6] = Math.min(1, CT[6] + dt * 2); const q = CT[6] * CT[6] * (3 - 2 * CT[6]); TA.copy(P0[0]).lerp(P1[0], q); TB.copy(P0[1]).lerp(P1[1], q); U.uStreet.value.copy(P0[2]).lerp(P1[2], q); }
       gate.visible = known && CT[1] === 0;
@@ -402,10 +403,10 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     /** (the band's height in points · the pictures' sizes: the glow's own · the soft pass's own) */
     size(w, h, pxH, glowH, softW, softH) { U.uAsp.value = w / h; U.uPtB.value = skyU.uBand.value * h; const e = 26 * pxH / h; hk0.value.set(1, e, hk0.value.z); hk1.value.set(pxH / Math.max(1, glowH), e, hk1.value.z); U.uRes.value.set(softW, softH); },
     fog(near, far) { fogU.value.set(near, far); },
-    reset() { I[0] = -1; I[1] = -1; I[2] = 0; clipU.value.w = 0; I[5] = -1; CT[0] = -1; CT[1] = 0; CT[5] = -1e9; MO.fill(0); U.uCity.value = 0; gate.visible = false; S[DST.mouth] = 0; S[DST.thunders] = 0; S[DST.inside] = 0; S[DST.flash] = 0; U.uFlash.value.x = 0; rings.count = 0; ringsGlow.count = 0; flash.visible = false; },
+    reset() { I[0] = -1; I[1] = -1; I[2] = 0; clipU.value.w = 0; I[5] = -1; CT[0] = -1; CT[1] = 0; CT[5] = -1e9; CT[10] = 0; MO.fill(0); U.uCity.value = 0; gate.visible = false; S[DST.mouth] = 0; S[DST.thunders] = 0; S[DST.inside] = 0; S[DST.flash] = 0; U.uFlash.value.x = 0; rings.count = 0; ringsGlow.count = 0; flash.visible = false; },
     info: () => ({ district: S[DST.d], weights: Array.from(W), rain: rain.visible ? rainG.instanceCount : 0, snow: snow.visible ? snowG.instanceCount : 0, fog: K[0], mist: mist.visible, bank: bank.visible, flakes: K[1], rainK: S[DST.rain],
       flash: S[DST.flash], flashOn: flash.visible, thunders: S[DST.thunders], inside: S[DST.inside], tunnelAt: I[1], clip: clipU.value.w, portalKnown: I[2], rings: rings.count, 
-      city: { on: D.city(), lit: MO[1] >= MOUTH.reach ? MO[2] : 0, reach: MO[1], black: MO[0], pair: I[5] < 0 ? null : [TUNNEL_LIGHTS[I[5]].a, TUNNEL_LIGHTS[I[5]].b], surge: U.uSurge.value.y, night: CT[1] },
+      city: { on: D.city() ? 1 : 0, lit: MO[1] >= MOUTH.reach ? MO[2] : 0, reach: MO[1], black: MO[0], pair: I[5] < 0 ? null : [TUNNEL_LIGHTS[I[5]].a, TUNNEL_LIGHTS[I[5]].b], surge: U.uSurge.value.y, night: CT[1] },
       ground: U.uDry.value.w, cloud: U.uK.value, mistRoad: [mistU.uRoad.value.x, mistU.uRoad.value.y], lane: [snowU.uLane.value.x, snowU.uLane.value.y, snowU.uLane.value.z, snowU.uLane.value.w],
       skies: { night: tex.night.filter(Boolean).length, day: tex.day.filter(Boolean).length } }),
     dispose() { ringG.dispose(); rainG.dispose(); snowG.dispose(); noise.dispose(); cityM.dispose(); gate.geometry.dispose(); gate.material.dispose(); rings.material.dispose(); ringsGlow.material.dispose(); rain.material.dispose(); snow.material.dispose();
