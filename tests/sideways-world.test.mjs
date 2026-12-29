@@ -265,7 +265,7 @@ test('THE WORLD in the view (as source): one or two draws a piece, twins that ri
   assert.match(lab, /view\.reset\(R\.course\); view\.settle\(K\.idx, settled \? 2 : 60\); settled = true;/, 'the layouts are run behind the opening');
   assert.match(lab, /view\.prime\(true, K\.idx\);\n\s*view\.frame\(D\);[\s\S]{0,160}view\.frame\(D\);[\s\S]{0,80}view\.prime\(false, K\.idx\);/, 'the warm frames draw a stand-in bridge');
   // ZERO GARBAGE: the skyline's layout is typed arrays + whole-number scenery — no list, record, closure or call that carries a float
-  const lay = view.slice(view.indexOf('  function laySky(k0, ox, oz) {') + 32, view.indexOf('  // ---- U10 — TUNNEL CITY: every cell of the world'));
+  const lay = view.slice(view.indexOf('  function laySky(k0, ox, oz) {') + 32, view.indexOf('  // ---- U10 — TUNNEL CITY: every cell'));
   assert.ok(lay.length > 1500);
   assert.doesNotMatch(lay.replace(/\/\/.*$/gm, ''), /=>|\bfunction\b|\bnew \w|`|\.map\(|\.push\(|=\s*\[[^\]]|=\s*\{[^}]/, 'laySky: no closure, no new, no list / record literal');
 });

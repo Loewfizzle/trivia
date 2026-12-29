@@ -48,7 +48,7 @@ test('FOG, SNOW + STORM by day: peach, lilac, violet with a red underside — no
   assert.deepEqual([...DAY_ZONES.head], [0, 0.75, 0.75, 0.95, 1], 'U9: 75 % in fog + snow, 95 % in the storm, none under a clear sky; U10: whole in TUNNEL CITY (its night)');
   assert.match(dv, /\[\[0, 0, 0, 0, 0\], \[0, 0, 0, 1, 0\], \[0, 1, 0, 0, 1\], \[0\.6, 0, 1, 0, 0\], \[0, 0, 0, 0, 0\]\]/, 'the clouds\' share by day');
   // the lamps rise with the zone + go down after it; by day a cover, by night light added exactly as before
-  assert.match(fx, /const w = N\[FXN\.headDay\], up = w > 0\.02 \? 1 : 0;/); assert.match(car, /gl_FragColor = vec4\(vec3\(1\.0, 0\.965, 0\.878\) \* b, b \* uBeam\.z\);/); assert.match(view, /car\.beam\.z = night \? 0 : 1;/);
+  assert.match(fx, /const w = N\[FXN\.headDay\], up = w > 0\.02 \? 1 : 0;/); assert.match(car, /gl_FragColor = vec4\(vec3\(1\.0, 0\.965, 0\.878\) \* b, b \* uBeam\.z\);/); assert.match(view, /car\.beam\.z = night \|\| inCity > 0\.5 \? 0 : 1;/);
   // the storm's gap: its edge has a pale lip, by day alone
   assert.match(view, /lipU\.value = night \? 0 : DV\.W\[3\];/); assert.match(view, /if \(aCol\.r < 0\.0\) \{ if \(uLip <= 0\.0\) p = vec3\(0\.0\);/);
 });
