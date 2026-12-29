@@ -28,10 +28,10 @@ test('THE SHIP BRINGS THE FIRST GUN: full, nothing can be pressed; as she lets h
   }
 });
 
-test('NOTHING STANDS IN FRONT OF IT, whichever ship brings it: forty runs of the two test players — no pink, no pod, no rock, no pair, no avalanche between him and the wall, from the horizon on', () => {
+test('NOTHING STANDS IN FRONT OF IT, whichever ship brings it (P4J: the 2nd or the 3rd, hardly ever a later one): forty runs of the two test players — no pink, no pod, no rock, no pair, no avalanche between him and the wall, from the horizon on', () => {
   let n = 0; const ships = new Set(); for (let q = 0; q < 40; q++) { const { run } = ride(`hunt-${q}`, { hand: createHuman(q & 1 ? BEN : {}), stop: done, each: r => { const W = r.wl; if (!W || W.k !== 1) return; const at = `hunt-${q} at ${r.t}`; ships.add(r.sh);
     assert.ok(r.things.every(T => T.y <= r.y || T.st >= 9 || T.y - T.d >= W.y), at); assert.ok(r.sg.every(g => g.y <= r.y || g.y >= W.y), `${at}: pink`); assert.ok(r.rows.every(R => !R.l || R.y <= r.y || R.y >= W.y), `${at}: a pair`); assert.ok(!(r.ac && r.y < r.ae), `${at}: an avalanche`); assert.ok(!(r.hd && (r.hd.ph === 1 || r.hd.ph === 2)), `${at}: THE HORDE`); } }); if (run.wl) n++; }
-  assert.ok(n >= 24 && ships.size >= 3, `${n} ambushes, ships ${[...ships]}`);
+  assert.ok(n >= 24 && ships.size >= 2, `${n} ambushes, ships ${[...ships]}`);
 });
 
 test('ITS NUMBER comes from the army he really has: 150 at 50 bots, 420 at 200, 1,055 at 800, never under 150', () => { assert.deepEqual([1, 50, 200, 800].map(ambushOf), [150, 150, 420, 1055]); for (let n = 1; n < 2000; n += 7) assert.ok(ambushOf(n + 7) >= ambushOf(n)); });
@@ -51,8 +51,9 @@ test('IT NEVER COMES TWICE, whatever he does; every later RAMPAGE is there the m
 
 test('AN AVALANCHE (or a hunt, a gun, THE HORDE) right behind that ship: the next one does it; the pairs that give way count as no pick', () => {
   // (the careful bot is full at 0:50 every time: here the gun is kept from him until the ship before that sector)
-  let blocked = 0, free = 0; for (let q = 0; q < 40; q++) for (const k of [2, 4, 5]) {
-    const s = `am-${q}`, at = [0, 1, 2].find(j => planAt(s, firstOf(k) + j).av); if (at === undefined || blocked > 9) continue; const run = createRun({ seed: s }); let mine = 0, went = 0;
+  // (P4J: behind the 2nd + the 3rd ship the course keeps the road free, so the later ones are looked at)
+  let blocked = 0, free = 0; for (let q = 0; q < 120; q++) for (const k of [4, 5, 6]) {
+    const s = `am-${q}`, at = [0, 1, 2, 3, 4].find(j => planAt(s, firstOf(k) + j).av); if (at === undefined || blocked > 9) continue; const run = createRun({ seed: s }); let mine = 0, went = 0;
     while (!isOver(run) && run.t < 16000 && run.am < 3) { steer(run, autopilot(run)); if (run.am < 2) { run.rg = run.sh >= k - 1 && !run.dk ? RG.need : Math.min(run.rg, 5); run.am = run.rg === RG.need ? 1 : 0; if (run.dk) { run.am = 1; run.rg = RG.need; if (run.sh < k) run.am = run.rg = 0; } } step(run); if (run.wl && !mine) mine = run.sh; if (run.wl && run.wl.k === 1) { assert.ok(!(run.ac && run.y < run.ae), `${s}: never while an avalanche is on the road`); assert.equal(canPress(run), true, `${s}: he can press until it is gone`); } if (run.sh > k) went = 1; if (went && !run.wl && run.sh > k + 2) break; }
     if (at < 2) assert.notEqual(mine, k, `${s}, sector ${k}: the avalanche is too near`); if (mine === k) free++; else if (mine) blocked++;
   } assert.ok(blocked >= 6, `${blocked} went on to a later ship, ${free} had room before the call`);
@@ -84,7 +85,7 @@ test('THE FINISH (P4I-2): pressed at once it burns row by row, the front first, 
 
 test('THE PAIR BEHIND IT (P4I-2), over 100 runs: two blue gates, each worth 40 to 60 % of the army he has as the wall is gone; unseen until then; it counts as no pick + nothing dangerous stands before it', () => {
   let n = 0, walked = 0; for (let q = 0; q < 100; q++) { let P = -1, rg = -1, saw = 0; const { run, ev } = ride(`btw-${q}`, { hand: createHuman(BEN), when: q & 1 ? r => r.am === 2 : () => false, max: 14000, stop: r => r.am === 3 && P >= 0 && !r.rows.some(R => R.i === P && R.l), each: (r, L) => {
-      const W = r.wl; if (W && W.k < 2 && W.p >= 0) assert.equal(veiled(r), W.p); if (saw || !W || W.k < 2 || !W.g) return; saw = 1; assert.equal(veiled(r), -1); const R = r.rows.find(o => o.i === W.p); assert.ok(R, `btw-${q}: a pair`); P = R.i;   // (99 of 100: at the moment the wall is gone; else as it comes over the horizon)
+      const W = r.wl; if (W && W.k < 2 && W.p >= 0) assert.equal(veiled(r), W.p); if (saw || !W || W.k < 2 || !W.g) return; saw = 1; assert.notEqual(veiled(r), W.p); const R = r.rows.find(o => o.i === W.p); assert.ok(R, `btw-${q}: a pair`); P = R.i;   // (99 of 100: at the moment the wall is gone; else as it comes over the horizon)
       rg = r.rg; n++;
       for (const g of [R.l, R.r]) { assert.equal(g.op, K.ADD); if (r.count > 12) assert.ok(g.n >= 0.4 * r.count && g.n <= 0.6 * r.count, `btw-${q}: +${g.n} for ${r.count}`); } assert.notEqual(R.l.n, R.r.n, 'never the same'); for (const T of r.things) if (T.st < 9 && T.y > r.y && T.y <= R.y) assert.ok([K.POD, K.STRAY].includes(T.k), `btw-${q}: ${T.k} before it`); } });
     if (P >= 0 && !isOver(run)) { const g = of(ev, 'gate').at(-1); if (g && run.rt === 0 && !(q & 1)) { walked++; assert.equal(run.rg, rg, 'no pick'); assert.ok(!g.miss); assert.ok(g.to > g.from); } } }

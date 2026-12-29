@@ -11,6 +11,7 @@ import { createPods, sizeOf as podSize, GLASS, SIDE } from './pods.js';
 import { createUfo, createBrutes, DUST } from './hunters.js';
 import { createHordeView, BODIES } from './hordeview.js';
 import { createStreamView } from './streamview.js';
+import { createBarrierView } from './barrierview.js';
 import { veiled } from './horde.js';
 import { FOE, BLUE } from './look.js';
 import { FP, BLOB, UFO, BRUTE, ROGUES, ROCK, ROCK_W, ROCK_V, STEEL, POD, STRAY, LASER, UF, BLOB_D, WALL, MEGA } from './tuning.js';
@@ -121,7 +122,7 @@ export function createFoes(S, fx, labels, target) {
     fragmentShader: 'precision highp float; uniform float uTime, uA, uNight; varying vec3 vN, vP; void main() { float e = 1.0 - abs(normalize(vN).z), h = step(0.86, max(fract(vP.x * 4.0 + vP.z * 2.3), fract(vP.z * 4.6))), s = smoothstep(0.1, 0.0, abs(fract(vP.y - uTime * 0.6) - 0.5)); float a = (0.07 + 0.85 * pow(e, 2.6) + 0.13 * h + 0.16 * s) * uA; gl_FragColor = vec4(mix(vec3(0.25, 0.85, 1.0), vec3(1.0), e * 0.6) * a, a * mix(0.9, 0.4, uNight)); }' })));
   dome.renderOrder = 9; dome.visible = false; group.add(dome);
   // ---- the pods (P4B: pods.js) · the models: they arrive when they arrive (a thing without its model still has its number + its ring)
-  const pods = createPods(S), ship = createUfo(S, fx, target), men = createBrutes(S, fx), stream = createStreamView(rogue, RIVALS + BODIES, fx, labels, S, BOT_K), horde = createHordeView(rogue, RIVALS + BODIES, fx, labels, target, BOT_K, stream.stain), hv = {}; group.add(stream.mesh); group.add(pods.group, ship.group, men.group); glow.add(pods.glow, ship.glow, men.glow);
+  const pods = createPods(S), ship = createUfo(S, fx, target), men = createBrutes(S, fx), stream = createStreamView(rogue, RIVALS + BODIES, fx, labels, S, BOT_K), horde = createHordeView(rogue, RIVALS + BODIES, fx, labels, target, BOT_K, stream.stain), bar = createBarrierView(rogue, RIVALS + BODIES, fx, labels, S, BOT_K, stream.stain), hv = {}; group.add(stream.mesh, bar.group); glow.add(bar.glow); group.add(pods.group, ship.group, men.group); glow.add(pods.glow, ship.glow, men.glow);
 
   // ---- a thing's own picture: its smoothed place, the light of a hit, how many of its bodies stood at the start
   const idle = [], seen = new Map(), dying = [], thrown = [], held = [];
@@ -242,7 +243,7 @@ export function createFoes(S, fx, labels, target) {
         labels.num(shown, at[0], at[1], (T.k === BRUTE ? 1.4 * Math.max(29, cap * 1.08) : T.k === UFO ? Math.max(29, cap * 1.08) : cap) * (T.k === ROCK ? 0.92 : 1) * (1 + 0.1 * v.hit), INK[T.k], al * see(v, at[1], cap, dt));
       }
     }
-    strays.length = sN; rn = horde.frame(run, y, dt, time, a, place, strays, rn, hv); rn = stream.frame(run, y, dt, a, place, rn, army.x, army.half);
+    strays.length = sN; rn = horde.frame(run, y, dt, time, a, place, strays, rn, hv); rn = stream.frame(run, y, dt, a, place, rn, army.x, army.half); rn = bar.frame(run, y, dt, a, place, rn, see);
     // (shot down: he falls first — the UFO spins on to the road, the brute goes down on his knees; the burst is view.js's)
     for (let i = dying.length - 1; i >= 0; i--) { const g = dying[i]; g.t += dt / g.d; g.f -= (y - g.y0) * 0.6; g.y0 = y; if (g.t >= 1) { dying.splice(i, 1); continue; } if (g.k === UFO) ship.fall(g, g.t, time); else if (g.fly) men.toss(g, g.t); else men.fall(g, g.t, time); }
     // (THE SLAM threw them, P3E: rocks, gray steel + jelly fly up and over the rail)
@@ -263,7 +264,7 @@ export function createFoes(S, fx, labels, target) {
     BE.geo.instanceCount = bn; beamM.visible = beamG.visible = bn > 0; if (bn) { upload(BE.a.aP, bn * 4); upload(BE.a.aS, bn * 4); }
   }
   return {
-    group, glow, frame, INK, ufo: ship, brute: men, row: e => horde.row(e), stream, clear() { seen.clear(); horde.clear(); stream.clear(); dying.length = thrown.length = held.length = 0; },
+    group, glow, frame, INK, ufo: ship, brute: men, row: e => horde.row(e), stream, clear() { seen.clear(); horde.clear(); stream.clear(); bar.clear(); dying.length = thrown.length = held.length = 0; },
     /** THE ARMY SAVES YOU: these stay where they are (`k` at [x …], f ahead) … · … pushed back to `f` · the blow has landed: they are gone → where they were */
     hold(k, xs, f, y, w = 0) { held.length = 0; for (const x of xs) held.push({ k, x, f, y0: y, r: 0.4, w }); }, push(f) { for (const g of held) if (g.f < f) g.f = f; }, letGo() { const out = held.slice(); held.length = 0; return out; },
     /** THE SLAM threw it: `k` at (x, f), `m` bodies of it */
@@ -279,10 +280,10 @@ export function createFoes(S, fx, labels, target) {
     /** THE WARM-UP: one of everything drawn once before a run (its picture, its numbers + its program are on the GPU then) → a function that puts it all away */
     warm() {
       const on = [jelly, jellyG, rocks, rocksG, plates, platesG, platesO, beamM, beamG, dome, rogue.body, rogue.shadow, rogue.glow], was = on.map(m => m.visible); for (const m of on) m.visible = true;
-      for (const g of [J.geo, Q.geo, Pq.geo, BE.geo]) g.instanceCount = 1; rogue.done(1); pods.warm(); ship.warm(); men.warm(); const cool = stream.warm();
-      return () => { cool(); on.forEach((m, i) => { m.visible = was[i]; }); for (const g of [J.geo, Q.geo, Pq.geo, BE.geo]) g.instanceCount = 0; rogue.done(0); pods.begin(); pods.end(); ship.cool(); men.cool(); };
+      for (const g of [J.geo, Q.geo, Pq.geo, BE.geo]) g.instanceCount = 1; rogue.done(1); pods.warm(); ship.warm(); men.warm(); const cool = stream.warm(), cold = bar.warm();
+      return () => { cool(); cold(); on.forEach((m, i) => { m.visible = was[i]; }); for (const g of [J.geo, Q.geo, Pq.geo, BE.geo]) g.instanceCount = 0; rogue.done(0); pods.begin(); pods.end(); ship.cool(); men.cool(); };
     },
     tris: () => ({ jelly: J.geo.index ? J.geo.index.count / 3 : 0, models: { [POD]: pods.tris, [UFO]: ship.tris(), [BRUTE]: men.tris() } }),
-    dispose() { pods.dispose(); ship.dispose(); men.dispose(); stream.dispose(); for (const g of [J.geo, Q.geo, Pq.geo, BE.geo, dome.geometry]) g.dispose(); },
+    dispose() { pods.dispose(); ship.dispose(); men.dispose(); stream.dispose(); bar.dispose(); for (const g of [J.geo, Q.geo, Pq.geo, BE.geo, dome.geometry]) g.dispose(); },
   };
 }

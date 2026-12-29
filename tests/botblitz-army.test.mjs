@@ -71,7 +71,7 @@ test('A GATE THAT TAKES EVERYBODY is his own choice: nobody saves him from it, w
 
 test('WHAT THE SCREEN PROMISED IS ALWAYS KEPT: whole runs of both players — whenever a hit comes while he is cracked, BLUE as the tick began = saved, RED = the end; never below one bot; never more than half', () => {
   let saved = 0, ended = 0, blue = 0, red = 0; const by = {};
-  for (const [opt, n] of [[BEN, 45], [{}, 50]]) for (let i = 0; i < n; i++) {
+  for (const [opt, n] of [[BEN, 66], [{}, 70]]) for (let i = 0; i < n; i++) {
     const run = createRun({ seed: `army-${i}` }), H = createHuman({ who: `a${i}`, ...opt });
     while (!isOver(run)) {
       steer(run, H(run)); const was = saveState(run), had = run.count, ev = []; step(run, ev); if (was === 2) blue++; else if (was === 1) red++;
@@ -104,7 +104,7 @@ const plan = (s, k) => Array.from({ length: lenOf(k) }, (_, j) => planAt(s, firs
 test('THE SAFE PAIR: behind every ship from about 1:04 on (THE BOSS\'s own sector but for that): + against +, the smaller 35 – 41 % of the expected army, the better one 25 – 40 % more, nothing beside it, no extra beat', () => {
   let n = 0; for (let s = 0; s < 80; s++) for (let k = SHUFFLED; k < 13; k++) {
     if (k === BOSS_K) continue; const b = planAt(`q${s}`, firstOf(k)); n++; assert.equal(b.plan, 'N'); assert.deepEqual([b.l[0], b.r[0]], [ADD, ADD]); assert.deepEqual([b.things.length, b.danger], [0, '.']);
-    const lo = Math.min(b.l[1], b.r[1]), hi = Math.max(b.l[1], b.r[1]); assert.ok(lo >= b.e * 0.33 && lo <= b.e * 0.43, `${lo} of ${b.e}`); assert.ok(hi >= lo * 1.22 && hi <= lo * 1.44 && hi > lo, `${lo} ${hi}`); assert.equal(lo % 5 + hi % 5, 0, 'round numbers'); assert.equal(lenOf(k), [12, 12, 12, 17, 12, 13, 13, 12][k] || 14);
+    const lo = Math.min(b.l[1], b.r[1]), hi = Math.max(b.l[1], b.r[1]); assert.ok(lo >= b.e * 0.33 && lo <= b.e * 0.43, `${lo} of ${b.e}`); assert.ok(hi >= lo * 1.22 && hi <= lo * 1.44 && hi > lo, `${lo} ${hi}`); assert.equal(lo % 5 + hi % 5, 0, 'round numbers'); assert.equal(lenOf(k), [12, 12, 14, 22, 14, 16, 15, 14][k] || 14);
     // (nothing that was sent before it, or is written for the beat behind it, meets the army at its gates)
     const next = planAt(`q${s}`, firstOf(k) + 1); for (const T of next.things) if (K.isEnemy(T.k) && T.k !== UFO && T.k !== BRUTE) assert.ok(GATE_EVERY - T.back > 0, `${k}: ${T.k}`);
   } assert.equal(n, 80 * 10);
@@ -158,16 +158,17 @@ test('EVERY HAND FITS, FOR 2,000 SEEDS; the runs differ from each other; the sam
   assert.ok(hands.size > 1990, `${hands.size} different runs of 2,000`); assert.ok(same / n < 0.2, `${same} begin like the one before`);
 });
 
-test('THE EVEN SHUFFLE (P4C): over 2,000 seeds each of the four opens 20 – 30 % of the runs, no order of the first three things comes in more than 15 %; THE BOSS stands at the same beat in every run (P4G: four further on, THE HORDE\'s)', () => {
+test('THE EVEN SHUFFLE (P4C): over 2,000 seeds each of the four opens 20 – 30 % of the runs, no order of the first three things comes in more than 15 %; THE BOSS stands at the same beat in every run (P4G: four further on, THE HORDE\'s; P4J: sixteen more, for the barriers + the free road)', () => {
   const one = {}, three = {}, N = 2000; for (let s = 0; s < N; s++) { const L = handAt(`even${s}`, 2, 'O').flat(); one[L[0]] = (one[L[0]] || 0) + 1; const t = L.slice(0, 3).join(''); three[t] = (three[t] || 0) + 1; }
   assert.deepEqual(Object.keys(one).sort(), ['A', 'H', 'U', 'g']); for (const [i, v] of Object.entries(one)) assert.ok(v >= 0.2 * N && v <= 0.3 * N, `${i} opens ${(100 * v / N).toFixed(1)} %`);
-  assert.ok(Object.keys(three).length >= 20, `${Object.keys(three).length} orders`); for (const [i, v] of Object.entries(three)) assert.ok(v <= 0.15 * N, `${i}: ${(100 * v / N).toFixed(1)} %`);
-  assert.equal(firstOf(BOSS_K), 103); assert.deepEqual([lenOf(3), lenOf(7)], [17, 12]);
+  // (P4J: 19 of them, 20 before: an order that leaves no room for a barrier in every sector is not dealt)
+  assert.ok(Object.keys(three).length >= 19, `${Object.keys(three).length} orders`); for (const [i, v] of Object.entries(three)) assert.ok(v <= 0.15 * N, `${i}: ${(100 * v / N).toFixed(1)} %`);
+  assert.equal(firstOf(BOSS_K), 119); assert.deepEqual([lenOf(3), lenOf(7)], [22, 14]);
 });
 
 test('EVERY FIRST MEETING IS GENTLE, wherever it stands: the first avalanche has five slow rows, the second a slower pace than the later ones; the first MEGA BOT meets no brute; a brute has a door from the second one on', () => {
   for (let s = 0; s < 60; s++) {
-    let av = 0, br = 0, mg = 0; for (let i = 0; i < 160 + HORDE_N; i++) { const b = planAt(`g${s}`, i); if (b.av) { assert.ok(b.av.n >= AV.rows[Math.min(2, av)][0]); assert.equal(b.av.nth, av); const T = tempoOf(i, av); if (av < 2) assert.equal(T, AV.step[av]); else assert.ok(T <= AV.step[2] && T >= AV.last[1]); if (i > firstOf(BOSS_K) + 30) assert.ok(T <= AV.last[0]); av++; }
+    let av = 0, br = 0, mg = 0; for (let i = 0; i < 175 + HORDE_N; i++) { const b = planAt(`g${s}`, i); if (b.av) { assert.ok(b.av.n >= AV.rows[Math.min(2, av)][0]); assert.equal(b.av.nth, av); const T = tempoOf(i, av); if (av < 2) assert.equal(T, AV.step[av]); else assert.ok(T <= AV.step[2] && T >= AV.last[1]); if (i > firstOf(BOSS_K) + 30) assert.ok(T <= AV.last[0]); av++; }
       for (const T of b.things) if (T.k === BRUTE) assert.equal(T.dr !== 0, br++ > 0, `the ${br}. brute`); if (b.his) assert.equal(b.his.him.some(T => T.k === BRUTE), mg++ > 0); }
     assert.ok(av >= 4 && br >= 4 && mg >= 4);
   }

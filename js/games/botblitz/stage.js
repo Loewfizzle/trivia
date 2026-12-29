@@ -3,11 +3,11 @@
 // see is what decides. Everything the lab page switches comes in as an option; the cartridge will run this same file.
 import { h, reducedMotion } from '../../ui/dom.js';
 import { createTiers, quantile } from '../kit/tiers.js';
-import { LEAD, SAVE, FIRST_RED, SHIELD, ROGUES, BLOB_D, BS, UF, RANGE, TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, SUB, DIV, STEEL, RG, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN, BY, BOSS, UFO, BRUTE, ROCK, BLOB, LASER, WALL, CX_MAX, POD, MEGA } from './tuning.js';
+import { LEAD, SAVE, FIRST_RED, SHIELD, ROGUES, BLOB_D, BS, UF, RANGE, TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, ADD, SUB, MUL, DIV, STEEL, RG, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN, BY, BOSS, UFO, BRUTE, ROCK, BLOB, BAR, LASER, WALL, CX_MAX, POD, MEGA } from './tuning.js';
 import { STRESS_SEED, COMBAT_SEED, STORM, ONLY, drawAhead, planAt } from './course.js';
 import { toCore, cwarnOf, isOpen, lastOpening, CORE, LEAVING, GONE } from './fight.js';
 import { COME } from './bossview.js';
-import { createRun, steer, press, canPress, raging, step, isOver, reachAt, resultOf, speedAt, scoreOf, hordeOn } from './engine.js';
+import { createRun, steer, press, canPress, raging, step, isOver, reachAt, resultOf, speedAt, scoreOf, hordeOn, roomAt, packAt } from './engine.js';
 import { autopilot, createPress } from './bot.js';
 import { halfWidth } from './army.js';
 import { CUES, cue, music, quietly } from './cues.js';
@@ -34,7 +34,7 @@ const DT = 1 / TICK_HZ, SMOOTH_S = 0.08, PUSH_MAX = 1.6, END_AFTER_S = 1.15, FEL
 /** the best SCORE on this phone (P3E, the owner: a harder game starts fresh — what stood under 'bb:score10' and before is not looked at) */
 const BEST_KEY = 'bb:score-p3e';
 /** the lab's ?show=: the zone it starts from when none is asked for */
-const SHOWN = Object.freeze({ stop: 5, mega: 2, avalanche: 4, slam: 4, door: 5, missiles: 5, boss: 6, core: 6, overtime: 6, wall: 4, saved: 4, column: 2, pods: 2, danger: 5, claw: 6, megalaser: 6, lastchance: 6, strike: 5, rampage: 3, first: 3, gate: 1, crowd: 2, spikes: 4, labels: 2, target: 2, horde: 4, stream: 2, ambush: 3, missing: 4 }), PARADE = Object.freeze(['missing', 'column', 'pods', 'danger', 'strike', 'rampage', 'first', 'crowd', 'spikes', 'labels', 'target']), BOSS_BOTS = 40, COLUMN = Object.freeze([150, 300, 500]);
+const SHOWN = Object.freeze({ stop: 5, mega: 2, avalanche: 4, slam: 4, door: 5, missiles: 5, boss: 6, core: 6, overtime: 6, wall: 4, saved: 4, column: 2, pods: 2, danger: 5, claw: 6, megalaser: 6, lastchance: 6, strike: 5, rampage: 3, first: 3, gate: 1, crowd: 2, spikes: 4, labels: 2, target: 2, horde: 4, stream: 2, ambush: 3, missing: 4, barrier: 3 }), PARADE = Object.freeze(['missing', 'column', 'pods', 'danger', 'strike', 'rampage', 'first', 'crowd', 'spikes', 'labels', 'target']), BOSS_BOTS = 40, COLUMN = Object.freeze([150, 300, 500]);
 /** THE LAB's ?show=ends: every end card there is, one after the other */
 const ENDS = Object.freeze([
   { zone: 1, by: SUB, score: 860, ticks: 2520, peak: 41, isNew: true, was: 0 }, { zone: 2, by: BY + UFO, score: 14310, ticks: 6840, peak: 138, isNew: true, was: 12120 }, { zone: 3, by: BY + ROCK, score: 21450, ticks: 9420, peak: 212, best: 22690 },
@@ -64,16 +64,16 @@ export function createStage(app, o = {}) {
   const born = combat ? { count: start, gun: MINIGUN, special: o.special || ROCKETS, also: ARC, weapon: o.weapon || 0 } : { count: start, gun: o.gun || 0, special: o.special || 0, zone: stress ? 1 : zone0, weapon: o.weapon || 0 };
   let G = o.game || null, labSide = 1;
   const sheetOf = () => h('canvas.bb-canvas', { 'aria-label': 'Bot Blitz' }); let canvas = sheetOf(); const num = h('div.bb-count', { 'aria-hidden': 'true' }, '0');
-  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG LEFT OR RIGHT', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), big = { rage: h('div.bb-shout.is-gold.is-rage', { 'aria-hidden': 'true' }, 'RAMPAGE!'), boss: h('div.bb-shout.is-boss', { 'aria-hidden': 'true' }, 'BOSS!'), thru: h('div.bb-shout.is-thru', { 'aria-hidden': 'true' }, 'SHOOT THROUGH!'), horde: h('div.bb-shout.is-horde', { 'aria-hidden': 'true' }, 'THE HORDE'), ambush: h('div.bb-shout.is-ambush', { 'aria-hidden': 'true' }, 'AMBUSH!'), saved: h('div.bb-shout.is-saved', { 'aria-hidden': 'true' }, 'BOTS SAVED YOU!'), chance: h('div.bb-shout.is-chance', { 'aria-hidden': 'true' }, 'HE’S GETTING', h('br'), 'AWAY!') }, place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), mendW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }, 'ARMOR REPAIRED'), lastW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }), sumA = h('b'), sumB = h('b.bb-sum-n'), sum = h('div.bb-sum', { 'aria-hidden': 'true' }, sumA, sumB), leftN = h('b'), leftIn = h('div.bb-left-in', leftN), leftBox = h('div.bb-left', { 'aria-hidden': 'true' }, leftIn), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE'), over10 = on => { score.textContent = on ? 'OVERTIME' : 'SCORE'; score.classList.toggle('is-over', on); };
+  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG LEFT OR RIGHT', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), big = { rage: h('div.bb-shout.is-gold.is-rage', { 'aria-hidden': 'true' }, 'RAMPAGE!'), boss: h('div.bb-shout.is-boss', { 'aria-hidden': 'true' }, 'BOSS!'), thru: h('div.bb-shout.is-thru', { 'aria-hidden': 'true' }, 'SHOOT THROUGH!'), horde: h('div.bb-shout.is-horde', { 'aria-hidden': 'true' }, 'THE HORDE'), ambush: h('div.bb-shout.is-ambush', { 'aria-hidden': 'true' }, 'AMBUSH!'), saved: h('div.bb-shout.is-saved', { 'aria-hidden': 'true' }, 'BOTS SAVED YOU!'), chance: h('div.bb-shout.is-chance', { 'aria-hidden': 'true' }, 'HE’S GETTING', h('br'), 'AWAY!'), noway: h('div.bb-shout.is-ambush.is-noway', { 'aria-hidden': 'true' }, 'NO WAY BACK!') }, place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), mendW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }, 'ARMOR REPAIRED'), lastW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }), sumA = h('b'), sumB = h('b.bb-sum-n'), sum = h('div.bb-sum', { 'aria-hidden': 'true' }, sumA, sumB), leftN = h('b'), leftIn = h('div.bb-left-in', leftN), leftBox = h('div.bb-left', { 'aria-hidden': 'true' }, leftIn), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE'), over10 = on => { score.textContent = on ? 'OVERTIME' : 'SCORE'; score.classList.toggle('is-over', on); };
   const holdN = h('b', 'PAUSED'), holdEl = h('div.bb-hold', { 'aria-hidden': 'true' }, holdN);
   const hand = o.show === 'rampage' || (o.show === 'first' && o.side) ? { begin() {}, from() {}, judge: () => (o.side ? o.side === 'right' ? 1 : -1 : (labSide = -labSide)) } : createSide(), rage = createRage(hand, { store: o.show === 'first' ? { getItem: () => null, setItem() {} } : o.show ? { getItem: () => '{"n":0,"p":1}', setItem() {} } : null, still: reducedMotion() }), moveW = h('div.bb-move', { 'aria-hidden': 'true' }, 'MOVE!'), teach = createTeach({ always: o.show === 'labels' || o.show === 'rampage' || o.show === 'target' || o.show === 'first' }), tips = LABELS.map(([, t, c]) => h(`div.bb-shout.is-thru.is-tip.${c}`, { 'aria-hidden': 'true' }, t));
-  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, shout, big.rage, big.boss, big.thru, big.horde, big.saved, big.chance, big.ambush, ...tips, moveW, place, mendW, lastW, sum, leftBox, rage.el, holdEl, say);
+  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, shout, big.rage, big.boss, big.thru, big.horde, big.saved, big.chance, big.ambush, big.noway, ...tips, moveW, place, mendW, lastW, sum, leftBox, rage.el, holdEl, say);
   /** AMBUSH! (P4I-2): so many ticks (1.6 s) · it keeps its place so long, also when he presses at once */
-  const AMBUSH_T = 96, AMBUSH_LEAST = 60, calm = reducedMotion();
+  const AMBUSH_T = 96, AMBUSH_LEAST = 60, NOWAY_T = 96, NOWAY_AT = 40000, calm = reducedMotion();
   app.append(el);
   let view, lost = 0; const picture = () => createView({ canvas, src: num, reduced: reducedMotion(), strikes: o.show === 'strike' ? 2 : 0, onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; }, onMended: () => mended() });
   try { view = picture(); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
-  let walked = null, kept = null, run = null, zone = 0, state = 'open', shown = false, filled = false, endI = 0, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false, fell = null, stopT = 0, saveT = 9, finT = 9, stopAt = -99, shoutT = 72, lastToo = false, bossAt = 0, hintAt = 0, wait0 = null, told = false, chase = null, chance = 0, word = '', paused = false, countT = 0, rung = false, posed = true, tapT = 0, thumb = null, hands = true, skyB = 110, W0 = 390, H0 = 844;
+  let walked = null, kept = null, run = null, zone = 0, state = 'open', shown = false, filled = false, endI = 0, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false, fell = null, stopT = 0, saveT = 9, finT = 9, stopAt = -99, shoutT = 72, lastToo = false, bossAt = 0, hintAt = 0, wait0 = null, told = false, chase = null, chance = 0, word = '', paused = false, countT = 0, rung = false, posed = true, tapT = 0, barred = false, thumb = null, hands = true, skyB = 110, W0 = 390, H0 = 844;
   /** the end card stands ready from the start, unseen */
   const card = endCard({ onAgain: () => { if (o.show === 'ends') ends(); else if (G) G.again(); else { if (A.failed().length) A.again(); reset(false); begin(); } }, onCity: G ? () => G.city() : null, onBoard: G ? () => G.board() : null });
   if (o.show === 'ends') card.el.addEventListener('pointerup', e => { if (!e.target.closest('button, a')) ends(); }); el.append(card.el);
@@ -112,7 +112,7 @@ export function createStage(app, o = {}) {
   const flash = (n, ms) => { clearTimeout(n.bbT); n.classList.add('is-on'); n.bbT = setTimeout(() => n.classList.remove('is-on'), ms); }, hush = n => { clearTimeout(n.bbT); n.classList.remove('is-on'); };
   /** a word at the top, under the score, for `ticks` of the run (one at a time): MEGA BOT! · AVALANCHE! (a white word, a red edge) · RAMPAGE! (gold, P4F: an element of its own like the other big ones, it cost two frames as it came) */
   /** the two BIG words (P3G) have an element each, painted ahead of time (css: they stand there unseen): a word that size cost the frame it came in */
-  const hushed = () => { for (const w of [shout, big.rage, big.boss, big.thru, big.horde, big.saved, big.chance, big.ambush, ...tips]) w.classList.remove('is-on'); };
+  const hushed = () => { for (const w of [shout, big.rage, big.boss, big.thru, big.horde, big.saved, big.chance, big.ambush, big.noway, ...tips]) w.classList.remove('is-on'); };
   function call(text, kind, ticks, low = false) { if (kind !== 'saved' && big.saved.classList.contains('is-on') && run.t - shoutAt < 40) return; hushed(); if (big[kind]) { shoutAt = run.t; shoutT = ticks; big[kind].classList.add('is-on'); return; } shout.textContent = text; shout.classList.toggle('is-low', low); shout.classList.toggle('is-red', kind === 'red'); shout.classList.toggle('is-gold', kind === 'gold'); shout.classList.toggle('is-dark', kind === 'dark'); shoutAt = run.t; shoutT = ticks; shout.classList.add('is-on'); }
   /** ARMOR REPAIRED (P3E, the owner): as the last plate snaps on — on a ride in the middle, under the bots she counts; else up in the sky, clear of the score + the road */
   function mended() { if (quiet || state !== 'run') return; hushed(); const ride = run.dk > 0 && run.dl === DOCK.ride; mendW.classList.toggle('is-sky', !ride); flash(mendW, 1200); if (lastToo) { lastToo = false; lastWord('LAST REPAIR', !ride, true); } }
@@ -136,7 +136,7 @@ export function createStage(app, o = {}) {
   /** a run stands at the line (`as` = one that is on already · `z` = the zone it is seen in) */
   function reset(pose = true, as = null, z = 0) {
     posed = pose;
-    if (shown) { shown = false; card.hide(); view.card(false); } filled = false; bossAt = hintAt = chance = tapT = 0; over10(false); rage.off(); thumb = hands && o.auto && o.auto !== 'still' ? createPress('crowd') : null;
+    if (shown) { shown = false; card.hide(); view.card(false); } filled = false; bossAt = hintAt = chance = tapT = 0; barred = false; over10(false); rage.off(); thumb = hands && o.auto && o.auto !== 'still' ? createPress('crowd') : null;
     run = as || createRun({ ...born, seed: seed || newSeed() }); wait0 = null; told = rung = false; teach.off(); A.fresh(); chase = G || o.people ? createChase(G ? () => G.people() : o.people) : null; word = ''; if (G && !as) { run.rows = []; run.things = []; } if (o.show) { near(); if (PARADE.includes(o.show)) parade(true); } setZone(z || (stress ? zone0 : run.zone)); ears.reset(); lastToo = false; for (const n of [place, mendW, lastW, score, sum, leftBox]) hush(n); fell = null; stopT = 0; saveT = finT = 9; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; hushed();
     view.reset(run, run.cx / FP, pose); title.classList.toggle('is-off', !pose);
   }
@@ -151,6 +151,8 @@ export function createStage(app, o = {}) {
       // (P4I: ?n=1, 2, 3 = the first, the second, a later one)
       avalanche: () => (run.av && !run.ac && run.av - run.y < 5000 && (!o.n || run.rows.some(r => { const q = r.i > 11 && planAt(run.seed, r.i).av; return q && q.call === run.av && Math.min(2, q.nth) === o.n - 1; })) ? run.rows[0] : null),
       stream: () => (run.sg.length && run.sg[0].y - run.y < 23000 && run.sg[0].n > 7 && run.rows.some(r => r.l && r.y > run.y + 9000) ? run.rows[0] : null), ambush: () => (dockSoon() && brings() ? run.rows[0] : null),
+      // (P4J: ?n=2 = a later one: close math)
+      barrier: () => (run.nb && !run.nb.n0 && run.nb.y - run.y < 41500 && run.nb.y - run.y > 30000 ? row(r => r.i === run.nb.i) : null),
       horde: () => (run.hd && !run.hd.t && run.hd.y - run.y < 9000 ? row(r => r.y >= run.hd.y) || run.rows[0] : null),
       stop: () => row(r => dock(r) && r.stop === 1 && r.y - run.y < DOCK.lead + 9000), ride: () => row(r => dock(r) && r.stop > 1 && r.y - run.y < DOCK.lead + 9000), saved: () => row(r => r.l && !r.stop && r.y - run.y > 25000), armor: () => row(r => dock(r) && r.y - run.y > DOCK.lead + 17500 && r.y - run.y < DOCK.lead + 21000),
       // (P3F: one beat before the SHIELD pod · both claws gone, the MEGA LASER next · he has one hit left)
@@ -164,7 +166,7 @@ export function createStage(app, o = {}) {
       for (let i = 0; i < 9000 && !isOver(run); i++) {
         const at = soon();
         if (at && at.i == null) return boss1();
-        if (at) { if (!['stop', 'ride', 'armor', 'saved', 'avalanche', 'stream', 'ambush'].includes(o.show)) { run.rows = run.rows.filter(r => r.i >= at.i); run.things = run.things.filter(T => T.id >= at.i * 16); } if (o.count) run.count = o.count; if (o.show === 'gate') { run.count = run.peak = o.count || 10; run.cr = run.sf = run.mini = run.sp = run.spT = run.sp2 = 0; } if (o.show === 'wall') { run.count = run.peak = o.count || planAt(run.seed, at.i).e; run.cr = run.sf = run.mini = run.sp = run.spT = run.sp2 = 0; } if (o.show === 'armor') wall(at); if (o.show === 'saved') { wall(at); run.cr = 1; run.saves = 0; run.count = run.peak = o.count || 320; run.sp = run.spT = run.sp2 = run.mini = 0; } if (o.show === 'ambush') { run.cr = run.sf = run.sp = run.spT = run.sp2 = 0; run.count = run.peak = o.count || 200; return; } run.rg = run.rt = run.x2 = run.am = 0; if (o.show === 'horde') { run.cr = run.sf = run.mini = run.sp = run.spT = run.sp2 = 0; if (o.at === 'gold') { run.rg = RG.need; run.x2 = 1; } } return; }
+        if (at) { if (!['stop', 'ride', 'armor', 'saved', 'avalanche', 'stream', 'ambush'].includes(o.show)) { run.rows = run.rows.filter(r => r.i >= at.i); run.things = run.things.filter(T => T.id >= at.i * 16); } if (o.count) run.count = o.count; if (o.show === 'gate') { run.count = run.peak = o.count || 10; run.cr = run.sf = run.mini = run.sp = run.spT = run.sp2 = 0; } if (o.show === 'wall') { run.count = run.peak = o.count || planAt(run.seed, at.i).e; run.cr = run.sf = run.mini = run.sp = run.spT = run.sp2 = 0; } if (o.show === 'armor') wall(at); if (o.show === 'saved') { wall(at); run.cr = 1; run.saves = 0; run.count = run.peak = o.count || 320; run.sp = run.spT = run.sp2 = run.mini = 0; } if (o.show === 'ambush') { run.cr = run.sf = run.sp = run.spT = run.sp2 = 0; run.count = run.peak = o.count || 200; return; } run.rg = run.rt = run.x2 = run.am = 0; if (o.show === 'barrier') { run.nw = o.n > 1 ? 1 : 0; run.sg = []; run.wl = null; if (o.at === 'gold') { run.rg = RG.need; run.x2 = 1; } run.count = run.peak = o.count || 200; run.cr = run.sf = run.mini = run.sp = run.spT = run.sp2 = 0; const R = at; if (run.count > BAR.red[run.nw ? 1 : 0]) for (const g of [R.l, R.r]) if (g.op === ADD || g.op === MUL) g.op = SUB; } if (o.show === 'horde') { run.cr = run.sf = run.mini = run.sp = run.spT = run.sp2 = 0; if (o.at === 'gold') { run.rg = RG.need; run.x2 = 1; } } return; }
         ev.length = 0; steer(run, autopilot(run, { from: run.cx, rate: 90 })); step(run, ev); drawAhead(run.seed, run.next);
       }
     }
@@ -318,28 +320,30 @@ export function createStage(app, o = {}) {
   /** the thumb went `d` units: the ask moves with it, inside the rails; what the rails keep back presses the army against them */
   function move(d) {
     if (state !== 'run') return;
-    const r = reachAt(run) / FP; let v = want + d;
+    const [lo, hi] = roomAt(run).map(q => q / FP); let v = want + d;
     if (push && Math.sign(d) !== Math.sign(push)) push = 0;
-    if (v > r) { push = Math.min(PUSH_MAX, push + v - r); v = r; } else if (v < -r) { push = Math.max(-PUSH_MAX, push + v + r); v = -r; }
+    if (v > hi) { push = Math.min(PUSH_MAX, push + v - hi); v = hi; } else if (v < lo) { push = Math.max(-PUSH_MAX, push + v - lo); v = lo; }
     want = v;
   }
   const drag = createDrag(app, { width: () => el.clientWidth, lane, onDown: x => { begin(); hand.from(x, el.clientWidth); }, onMove: move, onUp() {}, busy: () => shown || hold, button: rage, onTap() { if (state === 'run') tapT = KEEP_TICKS; } });
 
   // (THE STRESS RUN swings from rail to rail: the army never stands still while it is measured) · (?auto=1: the better gate, as a thumb would)
-  function auto() { if (stress) want += ((run.gate & 1 ? 2.2 : -2.2) - want) * 0.06; else if (o.auto === 'still') want = 0; else want = autopilot(run, { worst: o.auto === 'worst', from: want * FP, rate: 150 }) / FP; }
+  function auto() { const P = o.pick && run.nb && !run.nb.sd && run.rows.find(r => r.i === run.nb.i && r.set); if (P) { const v = [P.l, P.r].map(g => (g.op === MUL ? run.count * 2 : g.op === DIV ? run.count / 2 : run.count + (g.op === ADD ? g.n : -g.n))); want += (((v[1] > v[0]) === (o.pick === 'right') ? 2.2 : -2.2) - want) * 0.08; } else if (stress) want += ((run.gate & 1 ? 2.2 : -2.2) - want) * 0.06; else if (o.auto === 'still') want = 0; else want = autopilot(run, { worst: o.auto === 'worst', from: want * FP, rate: 150 }) / FP; }
   /** ONE TICK of the rules: the thumb's ask, smoothed → the log → the step → what happened */
   function tick() {
     if (wait0) { march(); return; }
     px = run.cx / FP; py = run.y / FP;
-    if (o.auto || stress) auto(); else if (drag.key()) move(drag.key() * 0.16);
+    if (o.auto || stress || (o.pick && run.nb && !run.nb.sd)) auto(); else if (drag.key()) move(drag.key() * 0.16);
     if (!drag.held() && !drag.key()) push *= 0.86;
     ease(X, 0, want, SMOOTH_S, DT); steer(run, X[0] * FP);
     if (combat && run.count < COUNT_MAX) run.count = COUNT_MAX;   // (the proof never dies out: the widest army is topped up)
     ev.length = 0; if (thumb && thumb(run)) tapT = 1;
     // (THE PRESS, P4F: steer, press, step — the rules say if it can be; what they don't accept is never written down. A tap a breath too early is kept for that breath)
     if (tapT > 0) { if (press(run, ev)) { tapT = 0; rage.go(); teach.pressed(); } else tapT--; }
-    const row = run.rows.find(r => r.l) || null; was.count = run.count; was.shots = run.shots; step(run, ev); if (PARADE.includes(o.show)) parade(); watchModels(); ears.hear(run, ev, was);
+    const row = run.rows.find(r => r.l) || null, bar0 = run.nb ? run.nb.y - run.y : 0; was.count = run.count; was.shots = run.shots; step(run, ev); if (PARADE.includes(o.show)) parade(); watchModels(); ears.hear(run, ev, was);
     // (a pair that ends the run is told before its end is: the picture must know)
+    // (NO WAY BACK!, P4J: the first barrier of a run comes into sight)
+    if (run.nb && !run.nw && run.nb.y - run.y <= NOWAY_AT && (bar0 > NOWAY_AT || (o.show === 'barrier' && !barred)) && !quiet) { barred = true; say.textContent = 'No way back. Pick your side'; call('NO WAY BACK!', 'noway', NOWAY_T); }
     const last = ev.find(e => e.k === 'out'); if (last && (last.by === SUB || last.by === DIV)) { const g = ev.find(q => q.k === 'gate'); if (g) { fell = g; g.end = true; } }
     for (const e of ev) {
       if (e.k === 'out') { state = 'over'; if (!quiet) stopT = CRACK_S; view.out(e); hush(score); continue; }
@@ -373,12 +377,12 @@ export function createStage(app, o = {}) {
       if (e.k === 'mega') { say.textContent = 'Mega bot'; call('MEGA BOT!', '', 72); }
       view.event(e, run);
     }
-    if (state === 'run') { rage.tick(run, middle); rage.tip(rage.shows() >= READY && (walled(run) || (teach.tap() && (!run.kp || coreOpen(run))))); if (!quiet) label(); } else rage.off();
+    if (state === 'run') { rage.tick(run, middle); rage.tip(rage.shows() >= READY && (walled(run) || (packAt(run) !== null && run.nb.n0 > run.count) || (teach.tap() && (!run.kp || coreOpen(run))))); if (!quiet) label(); } else rage.off();
     if (shoutAt && (run.t < shoutAt || run.t - shoutAt > shoutT)) { const next = shoutT === AMBUSH_LEAST - 1 && run.rt > 0 && big.ambush.classList.contains('is-on'); shoutAt = 0; hushed(); if (next) call('RAMPAGE!', 'rage', 84); }
     // (HE'S GETTING AWAY!, P4C + P4D: his core opens for the last time — once a fight; it waits behind BOTS SAVED YOU!)
     if (chance === 1 && !big.saved.classList.contains('is-on') && !(big.rage.classList.contains('is-on') && run.t - shoutAt < 45)) { chance = 2; if (run.boss && isOpen(run.boss)) { say.textContent = 'He’s getting away'; call('HE’S GETTING AWAY!', 'chance', 80); cue(CUES.CHANCE); view.pull(); } }
     // (the army's reach moves with its count: the thumb's ask stays inside it)
-    if (run.count > 0) { const r = reachAt(run) / FP; if (want > r) want = r; else if (want < -r) want = -r; }
+    if (run.count > 0) { const [lo, hi] = roomAt(run); if (want > hi / FP) want = hi / FP; else if (want < lo / FP) want = lo / FP; }
     // (a ride: the look changes behind the full warp, its name shows once)
     if (run.zone !== zone && run.dl === DOCK.ride && (run.dk > SWAP_S * TICK_HZ || !run.dk)) { setZone(run.zone); place.textContent = ZONES[zone].name; say.textContent = ZONES[zone].name.toLowerCase(); }
     // (a ride: the zone's name when the warp has cleared)
@@ -486,7 +490,7 @@ export function createStage(app, o = {}) {
     const dry = rehearse(); await files(F0.zone); if (dead) return; if (off) off(); A.go(F0);
     await Promise.all([setZone(F0.zone), leader(), lit, dry]); for (let i = 0; i < 60 && !view.ready(); i++) await wait(50);
     if (dead) return;
-    for (const w of [big.boss, big.chance, big.ambush]) { w.classList.add('is-dry'); setTimeout(() => w.classList.remove('is-dry'), 900); }   // (P4D: their entrance once, unseen: css)
+    for (const w of [big.boss, big.chance, big.ambush, big.noway]) { w.classList.add('is-dry'); setTimeout(() => w.classList.remove('is-dry'), 900); }   // (P4D: their entrance once, unseen: css)
     await view.warm(); if (dead) return; await card.warm(); if (dead) return; if (P0) P0.set('shaders', 1);
     if (o.bound) await o.bound; if (dead) return; if (P0) P0.set('match', 1);
     await inTime(F0.t); if (dead) return;

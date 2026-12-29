@@ -1,18 +1,18 @@
-// BOT BLITZ P4E — EVERY FILE LATE, MISSING, BROKEN (docs/botblitz.md "THE FIRST START"): node botblitz-late.mjs "<browser>" [outDir] [--base http://localhost:PORT] [--only name,name] [--ticks 17100]
+// BOT BLITZ P4E — EVERY FILE LATE, MISSING, BROKEN (docs/botblitz.md "THE FIRST START"): node botblitz-late.mjs "<browser>" [outDir] [--base http://localhost:PORT] [--only name,name] [--ticks 19120]
 // One course, the test player at the wheel, a whole run into THE BOSS's fight — again and again, each time with other files late (they land while their enemy is on the road), missing (every try fails) or
 // broken (words instead of a model). The rules may not notice: the same run to the last number, no error, no program compiled after the first frame, and what is missing is named in the run's note.
 import { mkdirSync } from 'node:fs';
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 
-const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : process.argv[i + 1]; }, BASE = arg('base', process.env.E2E_SITE || 'http://localhost:5173'), CH = process.argv[2], OUT = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : '', only = (arg('only', '') || '').split(',').filter(Boolean), TICKS = Number(arg('ticks', 17100));
+const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : process.argv[i + 1]; }, BASE = arg('base', process.env.E2E_SITE || 'http://localhost:5173'), CH = process.argv[2], OUT = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : '', only = (arg('only', '') || '').split(',').filter(Boolean), TICKS = Number(arg('ticks', 19120));
 guardUrl(BASE, 'botblitz-late'); if (OUT) mkdirSync(OUT, { recursive: true });
 const GLB = ['mothership', 'megabot', 'ufo', 'brute', 'boss'], all = v => Object.fromEntries(GLB.map(n => [n, v]));
 /** a file's fate: 'missing' · 'broken' · a number = it is held back until that tick of the run */
 const CASES = {
   whole: {}, 'mothership missing': { mothership: 'missing' }, 'mothership broken': { mothership: 'broken' }, 'mothership late': { mothership: 1790 }, 'megabot missing': { megabot: 'missing' }, 'megabot broken': { megabot: 'broken' }, 'megabot late': { megabot: 3260 },
-  'ufo missing': { ufo: 'missing' }, 'ufo broken': { ufo: 'broken' }, 'ufo late': { ufo: 4400 }, 'brute missing': { brute: 'missing' }, 'brute broken': { brute: 'broken' }, 'brute late': { brute: 5000 }, 'boss missing': { boss: 'missing' }, 'boss broken': { boss: 'broken' }, 'boss late': { boss: 15600 },
-  'all missing': all('missing'), 'all broken': all('broken'), 'all late': all(6000), 'all late + the boss': all(15600), 'every sound missing': { mp3: 'missing' }, 'every sound late': { mp3: 2000 }, 'the next sky late': { blackhole: 2400 }, 'every other sky missing': { blackhole: 'missing', city: 'missing', frozen: 'missing', storm: 'missing', day: 'missing', warp: 'missing' },
+  'ufo missing': { ufo: 'missing' }, 'ufo broken': { ufo: 'broken' }, 'ufo late': { ufo: 4400 }, 'brute missing': { brute: 'missing' }, 'brute broken': { brute: 'broken' }, 'brute late': { brute: 5000 }, 'boss missing': { boss: 'missing' }, 'boss broken': { boss: 'broken' }, 'boss late': { boss: 17620 },
+  'all missing': all('missing'), 'all broken': all('broken'), 'all late': all(6000), 'all late + the boss': all(17620), 'every sound missing': { mp3: 'missing' }, 'every sound late': { mp3: 2000 }, 'the next sky late': { blackhole: 2400 }, 'every other sky missing': { blackhole: 'missing', city: 'missing', frozen: 'missing', storm: 'missing', day: 'missing', warp: 'missing' },
 };
 const names = Object.keys(CASES).filter(n => !only.length || only.includes(n)); let bad = 0; const ok = (v, t) => { console.log(`${v ? '  ✓' : '  ✗ RED'} ${t}`); if (!v) bad++; };
 // (a browser a lane: a second tab counts as hidden now and then, and a hidden page draws nothing)
@@ -24,13 +24,13 @@ async function one(name, b) {
     const real = window.fetch.bind(window), held = window.__held = []; window.__tick = 0; window.__free = t => { window.__tick = t; for (let i = held.length - 1; i >= 0; i--) if (held[i].at <= t) held.splice(i, 1)[0].go(); };
     window.fetch = (u, o) => { const s = String((u && u.url) || u), n = /\/assets\/botblitz\/.*\/([\w-]+)\.(\w+)/.exec(s), k = n && (n[1] in f ? f[n[1]] : f[n[2]]); if (k == null || k === undefined) return real(u, o); if (k === 'missing') return Promise.reject(new TypeError('no such file')); if (k === 'broken') return Promise.resolve(new Response('these are words, not a file')); return (window.__tick >= k ? Promise.resolve() : new Promise(go => held.push({ at: k, go }))).then(() => real(u, o)); };
   }, fate);
-  // (the course: he meets THE BOSS at 15300, THE UFO comes before 4400 + THE BRUTE before 5000, or a file held till then is not late. RULES 17 + 18: late-117. A change of the rules asks for a new one)
-  await p.goto(`${BASE}/botblitz-lab.html?seed=late-117&auto=1&panel=0`, { waitUntil: 'domcontentloaded' });
+  // (the course: he meets THE BOSS at 17320, THE UFO comes before 4400 + THE BRUTE before 5000, or a file held till then is not late. RULES 19: late-119. A change of the rules asks for a new one)
+  await p.goto(`${BASE}/botblitz-lab.html?seed=late-119&auto=1&panel=0`, { waitUntil: 'domcontentloaded' });
   // (a held file never holds the picture for ever: this lab run is a test of what comes AFTER the first frame)
   await p.waitForFunction('window.__bb && window.__bb.arrivals && document.querySelector(".bb-load")', { timeout: 30000 }).catch(() => {});
   const held = Object.values(fate).some(v => typeof v === 'number'); if (held) await p.evaluate(() => { window.__bb.arrivals.short = () => 0; });
   await p.waitForFunction('document.body.dataset.ready === "1"', { timeout: 40000 }); await p.evaluate(() => { window.__bb.hold(true); });
-  const shots = OUT && !only.includes('noshots') ? [1900, 3400, 4500, 5200, 15800] : [];
+  const shots = OUT && !only.includes('noshots') ? [1900, 3400, 4500, 5200, 17820] : [];
   const r = await p.evaluate(async (N, at) => {
     const s = window.__bb, prog0 = s.view.programs(), marks = {}; let more = 0, seen = {};
     while (s.run().t < N && s.state() !== 'over') {

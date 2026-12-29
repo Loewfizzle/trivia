@@ -13,9 +13,9 @@ import { planAt } from '../js/games/botblitz/course.js';
 import { RULES, GUN, BY, STEEL, ROCK, SUB, DIV } from '../js/games/botblitz/tuning.js';
 
 const file = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-/** a whole run of the good test player, + everything counted beside it by hand (the slow, plain way) */
-function played(seed) {
-  const run = createRun({ seed }), h = createHuman({ who: '', ...BEN }), W = createWatch(seed), ev = [], count = [0], O = { gates: 0, right: 0, red: 0, tail: 0, army: [], out: null, claws: 0, boss: null };
+/** a whole run of the good test player (or of another one), + everything counted beside it by hand (the slow, plain way) */
+function played(seed, who = BEN) {
+  const run = createRun({ seed }), h = createHuman({ who: '', ...who }), W = createWatch(seed), ev = [], count = [0], O = { gates: 0, right: 0, red: 0, tail: 0, army: [], out: null, claws: 0, boss: null };
   while (!isOver(run)) {
     steer(run, h(run)); ev.length = 0; const want = hashOf(run); assert.ok(want >= 0); step(run, ev); const after = hashOf(run); W.step(run, ev); assert.equal(hashOf(run), after); count[run.t] = run.count; if (run.t % 3600 === 0) O.army.push(run.count);
     if (warnOf(run) === 1) { O.red++; O.tail++; } else if (!isOver(run)) O.tail = 0;
@@ -23,7 +23,7 @@ function played(seed) {
   }
   return { run, S: W.done(run), O, count };
 }
-const RUNS = Array.from({ length: 24 }, (_, i) => played(`kept-${i}`));
+const RUNS = Array.from({ length: 24 }, (_, i) => played(`kept-${i}`, i < 16 ? BEN : {}));
 
 test('THE WATCHER: what it stores is what happened — the gates, the red seconds, the army at every minute, what ended it, THE BOSS, the biggest loss within 15 seconds', () => {
   let bosses = 0; const ends = new Set();
@@ -34,6 +34,7 @@ test('THE WATCHER: what it stores is what happened — the gates, the red second
     assert.equal(!!S.boss, !!O.boss); if (S.boss) { bosses++; assert.deepEqual([S.boss.n, S.boss.at, S.boss.cl], [O.boss.n, O.boss.at, O.claws]); assert.equal(S.boss.st === 'beaten', run.met === 2); if (run.met === 2) assert.equal(S.boss.end, O.won); else assert.ok(S.boss.core > 0); }
     if (run.t > 5400) assert.ok(S.order.length && S.order[0][0], 'the first big thing is named'); for (let i = 1; i < S.order.length; i++) assert.ok(S.order[i][1] >= S.order[i - 1][1]);
   }
+  assert.ok(RUNS.some(q => q.S.order.some(o => o[0] === 'barrier')), 'NO WAY BACK is named (P4J)');
   assert.ok(ends.size >= 3, [...ends].join()); assert.ok(bosses >= 2, `${bosses} of ${RUNS.length} met him`);
 });
 

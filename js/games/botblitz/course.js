@@ -66,7 +66,7 @@ export const BOSS_K = 8, FIGHT = 29;
 /** … and THE HORDE's sector (P4G): the 4th, HORDE_N beats longer than it was: its 13 places are spread over the longer sector, whatever comes after it is as hard as before */
 export const HORDE_K = 3, HORDE_N = 4;
 /** … and ROOM FOR NO WAY BACK (P4J): from the 3rd sector to THE BOSS's so many beats more, for the barriers + the free road behind the 2nd and the 3rd ship: what stood there comes a little later, none of it is harder for it (placeOf) */
-export const MORE = Object.freeze([0, 0, 2, 4, 2, 3, 2, 2]);
+export const MORE = Object.freeze([0, 0, 2, 5, 2, 3, 2, 2]);
 const LAIR = firstOf(BOSS_K), LAIR_N = lenOf(BOSS_K), FIRST = Array.from({ length: BOSS_K + 1 }, (_, k) => firstOf(k)), OLD = k => lenOf(k) - MORE[k] - (k === HORDE_K ? HORDE_N : 0), WAS = FIRST.map((_, k) => { let i = 0; for (let j = 0; j < k; j++) i += OLD(j); return i; });
 export const placeOf = i => { if (i >= LAIR) return i < LAIR + LAIR_N ? WAS[BOSS_K] : i - LAIR - LAIR_N + WAS[BOSS_K] + 1; let k = BOSS_K - 1; while (FIRST[k] > i) k--; return WAS[k] + div((i - FIRST[k]) * OLD(k), lenOf(k)); };
 export const rankOf = k => (k > BOSS_K ? k - 1 : k);
@@ -109,7 +109,7 @@ function tricky(a, i, op, k, flip, e = a, strict = true) {
 }
 /** THE SUMS PAY (P4H, the owner: × was the right pick 88 % of the time): from beat REAL on, not at THE BOSS, the + or − beside a × or ÷ is set for his REAL army `a` as the pair lights up. By the seed the × is the wrong side REAL_MUL times in a hundred,
  *  the ÷ REAL_DIV times; the two results stay as close as everywhere (gapAt), counted with what his guns can shoot into it → the number, a round one */
-export const REAL = 24, REAL_MUL = 60, REAL_DIV = 70;
+export const REAL = 24, REAL_MUL = 65, REAL_DIV = 75;
 export function realFor(seed, i, op, k, a, gun) {
   const f = fireAt(a, i, gun), L = applyGate(a, op, k), live = hashString(`${seed}:real ${i}`) % 100 < (op === MUL ? REAL_MUL : REAL_DIV), g = 100 + gapAt(i), want = live ? div(L * g, 100) : div(L * 100, g), n = Math.max(1, op === MUL ? want - a - f : a + f - want);
   // (a round number, as round as the gap allows — a small army gets a plain one —, rounded to the side that keeps the answer)
@@ -180,14 +180,14 @@ const PACK = Object.freeze({ mini: 9, rockets: 11, arc: 11 }), ROWS_D = 15600;  
 export const MOST = 340, PACK_MOST = 185, ROCK_MOST = 160;
 /** … nor past a share (%) of the army the course expects: a magenta squad · a clump of jelly (P4B) */
 export const SQUAD_PCT = 120, CLUMP_PCT = 75;
-/** … and from about 2:50 on it is THE PINK SQUADS that end a run (P4I: a fair avalanche no longer does): their ceiling and their share of the expected army climb, by the beat */
-const LATE_MOST = [[53, 340], [64, 700], [95, 2100], [106, 4600]], LATE_PCT = [[53, 120], [64, 220], [95, 630], [106, 1300]];
+/** … and from about 2:50 on it is THE PINK SQUADS that end a run (P4I: a fair avalanche no longer does): their ceiling and their share of the expected army climb, by the beat (P4J: + fall again from about 6:40 on: who is that good can go on) */
+const LATE_MOST = [[53, 340], [64, 700], [95, 2100], [99, 4400], [119, 4400], [127, 1100]], LATE_PCT = [[53, 120], [64, 220], [95, 630], [99, 1300], [119, 1300], [127, 330]];
 /** (P4I-2, THE SQUADS ARE FAIR) … but the course does not know his army: as squad `size` of beat `i` comes alive it is cut to twice the army `n` he really has. From FAIR_TO[0] (about 3:30) on that limit climbs evenly to the size above, which it has reached as THE BOSS comes (about 45 s): this is what ends the long runs */
-export const FAIR_TO = [[73, 0], [94, 100]];
+export const FAIR_TO = [[71, 0], [90, 100]];
 export function squadLimit(i, n, size) { const two = Math.max(RO.few, n * RO.most); return size <= two ? size : two + div((size - two) * ramp(FAIR_TO, i), 100); }
 const squad = (a, pct, i, most = ramp(LATE_MOST, i)) => Math.max(6, Math.min(most, div(a * ramp(LATE_PCT, i), 100), div(a * pct * threat(i), 10000))), clump = (a, n) => Math.max(6, Math.min(n, div(a * CLUMP_PCT, 100)));
 /** THE MAGENTA AMBUSH: a squad of about a fifth of the expected army, more later, that runs at the side you are on and meets you just before the pair lights up */
-const ambush = (rand, a, i) => [rogues((at(rand, 0, 1) ? 1 : -1) * 1200, squad(a, 34, i), sooner(1500, i))];
+const ambush = (rand, a, i) => [rogues((at(rand, 0, 1) ? 1 : -1) * 1200, squad(a, i < FIRST[HORDE_K] ? 22 : 34, i), sooner(1500, i))];
 /** ROCKS AT THE GATES: one, from ROCKS2 on now and then two (of four lanes), that reach you NEAR before the pair: time to swing back to the gate you want */
 //  (mostly in the way of the better gate, `side`: who never dodges pays for it)
 const NEAR = 9500, ROCKS2 = 26;
@@ -211,7 +211,7 @@ export function streamOf(rand, S, i, e, gun, late = false) {
   return L;
 }
 /** beside what does it come? Never a ship, an avalanche, THE HORDE, THE WALL, THE BOSS, MEGA BOT's stretch — nor another danger of the pair: a missile, steel, a laser */
-export const streams = (role, d, was) => ('gGPBEKDfmN'.includes(role) ? '.ran'.includes(d) : 'boFRW'.includes(role)) && !'cCi'.includes(was || '-');
+export const streams = (role, d, was) => ('gGPBEKDfmN'.includes(role) ? '.ran'.includes(d) : 'boFRW'.includes(role)) && !'cC'.includes(was || '-');
 /** … never more of them than fit in that half: a wider squad could not be dodged at all */
 const SQUAD = 100;
 /** gray steel over one half of the road: two lanes that touch (r: 1 the inner one, 2 the outer one — the picture closes the gap between them) */
@@ -338,7 +338,7 @@ function beat(S, seed, i, role, d = '.', [ja, ma] = [0, 0], was = '') {
   else if (d === 'z') { T = both(rand, e, i, best); next = -8; }
   // the expected army takes the better side five times in six (from about 1:10 on two times in three: P3D, what a real player keeps beside the hunters), with five sixths of the fire it could bring
   if (two) { const w = next < 0 ? 100 + next : 100, v = two.map(g => (g[0] === GUN ? e : after(e, g, div(f * 5, 6)))), hi = Math.max(...v), lo = Math.min(...v); next = role === 'g' ? div(e * 3, 2) : div((i < 26 ? (lo < 1 ? hi : div(hi * 5 + lo, 6)) : lo < 1 ? div(hi * 94, 100) : div(hi * 5 + lo, 6)) * (late ? div(w * KEEP, 100) : w), 100); }
-  const stream = i >= SM.from && !S.quiet && streams(role, d, was) ? streamOf(rngFrom(hashString(`${seed}:stream ${i}`)), S, i, e, S.gun, was === 'A') : null;
+  const stream = i >= SM.from && !S.quiet && streams(role, d, was) ? streamOf(rngFrom(hashString(`${seed}:stream ${i}`)), S, i, e, S.gun, was === 'A' || was === 'i') : null;
   S.e = Math.max(4, Math.min(COUNT_MAX, next));
   return freeze({ ...(two ? (swap ? pair(two[1], two[0], ...T) : pair(two[0], two[1], ...T)) : only(...T)), his, av, horde, bar, stream, e, aim, role: kind, plan: role, danger: d, nth });
 }
@@ -433,11 +433,15 @@ function compose(rand, k, S) {
 /** THE DANGERS BESIDE THE PAIRS: one each, dealt so that their shares hold over a run (DEAL, of a hundred pairs — the first pair of a sector stays clean), never one that would meet what stands before it */
 /** a place where a laser gate may stand is rare since THE STREAM (nothing pink beside it): it goes before gray steel there */
 const LASER_FIRST = 100;
-export const DEAL = Object.freeze({ r: 26, y: 14, a: 52, l: 8, n: 0 });   // (P4I: half the gray, and `n`: nothing but THE STREAM)
+export const DEAL = Object.freeze({ r: 36, y: 14, a: 28, l: 8, n: 14 });   // (P4I: half the gray, and `n`: nothing but THE STREAM)
+/** … from the 3rd ship on (P4J: more pink; the first minute and a half stays as it was) */
+export const DEAL_MID = Object.freeze({ r: 26, y: 14, a: 52, l: 8, n: 0 });
 /** … and from place LATE_AT of the course on (about 2:50) */
 export const DEAL_LATE = Object.freeze({ r: 20, y: 12, a: 60, l: 8, n: 0 }), LATE_AT = 60;
 /** … and behind THE BOSS (P4J: the runs had grown half a minute longer: more pink there, nothing else) */
 export const DEAL_LAST = Object.freeze({ r: 5, y: 5, a: 86, l: 4, n: 0 });
+/** (… for so many beats behind his place: from about 6:45 on they stand as before him, a very good run can go on) */
+const FADE = 54;
 /** … and once a sector, from the 5th on, the two that one move dodges (z) */
 export const TWICE = 4;
 function dangers(rand, S, k, { R, D }) {
@@ -453,7 +457,7 @@ function dangers(rand, S, k, { R, D }) {
     for (const d of Object.keys(DEAL)) {
       if (i < 12 && d !== 'r' && d !== 'y' && d !== 'n') continue; if (d === 'l' && (i < 18 || was === 'L' || R.includes('L'))) continue;
       if ((d === 'r' || d === 'y') && was === 'w') continue; if ((d === 'y' || d === 'l') && ('Av'.includes(was || '-') || 'OACHWI'.includes(R[j + 1] || '-') || D[j + 1] || R[j - 2] === 'c' || 'ylz'.includes(out[j - 1] || '-') || j + 1 === z)) continue;   // (never one more row of it)
-      const owed = (placeOf(i) < LATE_AT ? DEAL : i < LAIR ? DEAL_LATE : DEAL_LAST)[d] * (S.dn + 1) - 100 * (S.dc[d] || 0) + at(rand, 0, 60) + (d === 'l' ? LASER_FIRST : 0); if (owed > top) { top = owed; best = d; }
+      const owed = (i < FIRST[HORDE_K] ? DEAL : placeOf(i) < LATE_AT ? DEAL_MID : i < LAIR || i >= LAIR + FADE ? DEAL_LATE : DEAL_LAST)[d] * (S.dn + 1) - 100 * (S.dc[d] || 0) + at(rand, 0, 60) + (d === 'l' ? LASER_FIRST : 0); if (owed > top) { top = owed; best = d; }
     }
     if (best !== '.') S.dc = { ...S.dc, [best]: (S.dc[best] || 0) + 1 }; S.dn++; return best;
   }
@@ -484,7 +488,7 @@ export function paper(L, i, a, p, q) {
 export const checkOf = (L, k) => { const i = firstOf(k), a = k ? curve(i) : 1; return [div(paper(L, i, a, 3, 4) * 100, a), div(paper(L, i, a * 3, 19, 20) * 100, a * 3)]; };
 /** THE BUDGET: what both should be left with, by the sector (from the last on: the same): this is the run's difficulty — a good player's army shrinks against the course from the 2nd minute on, a great one's from
  *  the 4th · how far off is fair (%) · how often one is drawn at most (then the nearest of them) */
-export const BUDGET = Object.freeze([[12400, 6030], [135, 165], [172, 160], [200, 130], [105, 110], [40, 76], [40, 64], [40, 62], [54, 40], [53, 37]].map(Object.freeze)), FAIR = 7, TRIES = 40;
+export const BUDGET = Object.freeze([[12400, 6030], [135, 165], [172, 160], [140, 155], [105, 115], [42, 80], [41, 65], [40, 62], [56, 23], [52, 22]].map(Object.freeze)), FAIR = 7, TRIES = 40;
 export const offOf = (L, k) => { const T = BUDGET[Math.min(rankOf(k), BUDGET.length - 1)]; return Math.max(...checkOf(L, k).map((v, j) => div(Math.abs(v - T[j]) * 100, T[j]))); };
 // (ONE try at a time — `J`: the sector being drawn: a phone draws the next one over many frames)
 const draw = (S, seed, k) => ({ S0: k >= SHUFFLED && k !== BOSS_K && !handOf(k).half ? (H => ({ ...S, hand: H, last: H[1][H[1].length - 1] }))(handAt(seed, k, S.last)) : S, seed, k, i0: firstOf(k), q: 0, off: 1e9, best: null });

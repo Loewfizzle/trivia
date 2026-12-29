@@ -115,13 +115,14 @@ export function createGates(S) {
   const quad4 = (o, x, y, w, h, u) => { const q = numsN * 4, T = nq.a.aT.array, A = nq.a.aN.array; nq.a.aG.array.set(o.G, q); nq.a.aH.array.set(o.H, q); A[q] = x; A[q + 1] = y; A[q + 2] = w; A[q + 3] = h; T[q] = u[0]; T[q + 1] = u[1]; T[q + 2] = u[2]; T[q + 3] = u[3]; numsN++; };
   const O = { G: new Float32Array(4), H: new Float32Array(4) };
   /** a gate as it is SHOWN now: { op, n, bump } */
-  function shown(id, g) {
+  function shown(id, g, mute) {
     let v = seen.get(id); if (!v) { v = { op: g.op, n: g.n, at: -9, bump: 0, on: 0 }; seen.set(id, v); }
+    if (mute) { v.mute = 1; v.n = g.n; v.op = g.op; } else if (v.mute) { v.mute = 0; v.n = g.n; v.op = g.op; v.at = clock; v.bump = 1.5; }   // (… and there it is: it pops)
     if ((v.n !== g.n || v.op !== g.op) && clock - v.at >= STEP - 0.004) { if (isLive(g.op) && isLive(v.op)) v.bump = 1; v.op = g.op; v.n = g.n; v.at = clock; }
     v.on = clock; return v;
   }
-  function put(g, x, f, s, w, up, light = 0, bump = 0, id = -1, high = 0, bare = 0) {
-    const op = g.op, k = K[op], o = k.n * 4, good = isGood(op), live = isLive(op), zero = live && g.n === 0, col = zero ? WHITE : good ? BLUE : RED;
+  function put(g, x, f, s, w, up, light = 0, bump = 0, id = -1, high = 0, bare = 0, mute = false) {
+    const op = g.op, k = K[op], o = k.n * 4, good = isGood(op), live = isLive(op), zero = live && g.n === 0 && !mute, col = zero ? WHITE : good ? BLUE : RED;
     if (k.n >= N) return;
     O.G[0] = x; O.G[1] = f; O.G[2] = s; O.G[3] = w; O.H[0] = 1; O.H[1] = up; O.H[2] = zero ? 1 : 0; O.H[3] = light;
     k.a.aG.array.set(O.G, o); k.a.aH.array.set(O.H, o); k.n++;
@@ -132,7 +133,7 @@ export function createGates(S) {
     if (op === GUN) { quad4(O, 0, H / 2 + 0.02, 3.3, 2.2, cardCell(g.n)); return; }
     // the number: its sign, its digits — as tall as the frame allows, lower + squeezed only when it is long (the panel's colour stays round it); a gate that counts keeps every digit as wide as the widest (it never jiggles)
     let m = 0, v = g.n;
-    do { chars[m++] = v % 10; v = Math.floor(v / 10); } while (v > 0 && m < 5);
+    if (!mute) do { chars[m++] = v % 10; v = Math.floor(v / 10); } while (v > 0 && m < 5);   // (P4J: its number is not set yet: the sign alone)
     if (!zero) chars[m++] = op === ADD ? 10 : op === SUB ? 11 : op === MUL ? 12 : 13;
     const adv = c => (live && c < 10 ? atlas.wide : atlas.adv[c]);
     let wide = 0; for (let j = 0; j < m; j++) wide += adv(chars[j]);
@@ -151,8 +152,8 @@ export function createGates(S) {
     passed(l, r, y, side, time, i = 0) { gone.push({ i, l: { op: l.op, n: l.n }, r: { op: r.op, n: r.n }, y, side, at: time }); if (gone.length > 2) gone.shift(); },
     flip(i, side, time) { flips.push({ i, side, at: time }); if (flips.length > 6) flips.shift(); const v = seen.get(i * 2 + side); if (v) v.at = -9; },
     /** ONE FRAME: the run's rows, y = the army's distance (units), time = the view's clock (s), `reach` = how far a pair is seen, `lit` = how near the nearest pair lights up,
-     *  `face` = the side the centre is on (−1 / 1) · `veil` = the beat of a pair that is not shown yet (P4I-2: the two behind THE AMBUSH's wall) */
-    frame(rows, y, time, reach = 46, lit = 14.4, face = 1, veil = -1) {
+     *  `face` = the side the centre is on (−1 / 1) · `veil` = the beat of a pair that is not shown yet (P4I-2: the two behind THE AMBUSH's wall) · `untold(r, g)` = this gate's number is not set yet (P4J: it shows its sign alone) */
+    frame(rows, y, time, reach = 46, lit = 14.4, face = 1, veil = -1, untold = null) {
       clock = time; let near = null; for (const r of rows) if (r.l) { near = r; break; }
       for (const op of OPS) K[op].n = 0;
       pane.userData.n = 0; numsN = 0;
@@ -162,11 +163,11 @@ export function createGates(S) {
         if (!r.l || come <= 0) continue;
         const on = r === near ? Math.max(0, Math.min(1, (lit - f) / 1.2)) : 0;
         for (let s = 0; s < 2; s++) {
-          const g = s ? r.r : r.l, v = shown(r.i * 2 + s, g); let pop = 0;
+          const g = s ? r.r : r.l, mute = !!untold && untold(r, g), v = shown(r.i * 2 + s, g, mute); let pop = 0;
           for (const u of flips) if (u.i === r.i && u.side === s) pop = Math.max(0, 1 - (time - u.at) / 0.32);
           v.bump = Math.max(0, v.bump - 0.12);
           const grow = 0.4 + 0.6 * come * (2 - come);
-          put(v, (s ? GATE.mid : -GATE.mid) * grow, f, grow * (1 + 0.16 * pop * pop), pop > 0.8 ? 0.85 : pop * 0.3, 0, on * ((s ? 1 : -1) === face ? 1 : -1), v.bump, r.i * 2 + s);
+          put(v, (s ? GATE.mid : -GATE.mid) * grow, f, grow * (1 + 0.16 * pop * pop), pop > 0.8 ? 0.85 : pop * 0.3, 0, on * ((s ? 1 : -1) === face ? 1 : -1), v.bump, r.i * 2 + s, 0, 0, mute);
         }
       }
       for (const r of gone) {

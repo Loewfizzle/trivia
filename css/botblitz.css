@@ -75,6 +75,8 @@ body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies o
 /* AMBUSH! (P4I-2): white with a magenta edge, it hits like BOSS! as the wall stands on the horizon */
 .bb-shout.is-ambush { transition: opacity 0.1s linear; font-size: min(55px, 14vw); letter-spacing: 0; color: #fff; text-shadow: 3px 0 0 #c4107e, -3px 0 0 #c4107e, 0 3px 0 #c4107e, 0 -3px 0 #c4107e, 2.2px 2.2px 0 #c4107e, -2.2px 2.2px 0 #c4107e, 2.2px -2.2px 0 #c4107e, -2.2px -2.2px 0 #c4107e, 0 6px 0 #44052f; }
 .bb-shout.is-ambush.is-on { animation: bb-hit 0.34s linear; }
+/* NO WAY BACK! (P4J): AVALANCHE!'s size, AMBUSH!'s white + pink */
+.bb-shout.is-ambush.is-noway { font-size: min(44px, 10.8vw); margin-top: 0; }
 @media (max-height: 720px) { .bb-shout.is-ambush { margin-top: -10px; } }   /* (a low screen: clear of the wall's number) */
 .bb-shout.is-thru, .bb-shout.is-saved { transition: opacity 0.1s linear; top: calc(env(safe-area-inset-top, 0px) + 62px); font-size: min(34px, 7.6vw); letter-spacing: 0.01em; }
 /* (THE LABELS, P4F: the colour of what they name; gray steel's is white with the spikes' red edge) */

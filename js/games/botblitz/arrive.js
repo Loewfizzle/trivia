@@ -8,7 +8,7 @@ import { SIZE, MODELS, DUE, SOUNDS, SOUND_B } from './needs.js';
 export const TRUST = 0.8, ASK_S = 0.35;
 /** a file that brings nothing for so long (ms) holds nobody up: the next one sets off beside it */
 export const QUIET_MS = 3000;
-/** (a run that goes on: THE BOSS comes at 4:01 whatever happens) */
+/** (a run that goes on: THE BOSS comes at 4:49 whatever happens) */
 const BOSS_AT = 200;
 
 /** createArrivals({ feed, land(name) → promise of true (it is on the chip), sky() → { id, go } the next zone's painting, sounds(names) → promise, has(n) → is that sound here }) */

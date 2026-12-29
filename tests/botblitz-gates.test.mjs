@@ -1,14 +1,14 @@
-// BOT BLITZ — P4H: THE FIRST RED GATES (docs/botblitz.md "THE FIRST RED GATES"): in the beats 8 to 14 a − takes at most three quarters of his real army, set as the pair before is passed; what stands on the gate is what it takes.
+// BOT BLITZ — P4H: THE FIRST RED GATES (docs/botblitz.md "THE FIRST RED GATES"): in the beats 8 to 14 a − takes at most three quarters of his real army, set as the pair is 19.7 units away; what stands on the gate is what it takes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRun, step, steer, press, replay, hashOf, nextRow, isLit, isOver } from '../js/games/botblitz/engine.js';
 import { createHuman, BEN } from '../js/games/botblitz/bot.js';
 import { FIRST_RED, SUB, DIV, ADD } from '../js/games/botblitz/tuning.js';
 
-/** a run that has just passed the pair before beat `i`'s: the two gates of that one are `l`, `r`, he has `count` bots as he passes */
+/** a run that has just come within GATE_EVERY of beat `i`'s pair (P4J: there its numbers are set): the two gates of that one are `l`, `r`, he has `count` bots */
 function met(count, l, r, i = 9) {
   const run = createRun({ seed: 'red', count, gun: 1 }), G = ([op, n]) => ({ op, n, gun: null }); run.next = i + 60; run.things = []; run.sf = 9999;
-  run.rows = [{ i: i - 1, y: run.y + 300, l: G([ADD, 0]), r: G([ADD, 0]), stop: 0, zone: 0 }, { i, y: run.y + 30000, l: G(l), r: G(r), stop: 0, zone: 0 }]; let g = 0; while (run.rows.length > 1 && g++ < 99) { steer(run, 0); step(run); } return run;
+  run.rows = [{ i: i - 1, y: run.y + 300, l: G([ADD, 0]), r: G([ADD, 0]), stop: 0, zone: 0 }, { i, y: run.y + 30000, l: G(l), r: G(r), stop: 0, zone: 0 }]; let g = 0; while ((run.rows.length > 1 || !run.rows[0].set) && g++ < 400) { steer(run, 0); step(run); } assert.ok(run.rows[0].set && !isLit(run, run.rows[0]), 'set before it lights up'); return run;
 }
 test('A − OVER THREE QUARTERS OF HIS ARMY becomes three quarters of it, at least 1: at 1, 2, 10, 60 and 150 bots; a smaller one stays; a ÷ beside it stays', () => {
   for (const [count, most] of [[1, 1], [2, 1], [10, 7], [60, 45], [150, 112]]) {

@@ -45,7 +45,7 @@ export const wallAt = run => { const W = run.wl; return W && W.k === 1 && W.n > 
 export const burning = (run, v) => { const W = run.wl; return W && W.k === 1 && W.hot ? Math.max(0, (W.y - run.y - W.e) / (v + AM.v)) : -1; };
 export const wallComes = run => !!run.wl && run.wl.k < 2;
 /** (the picture) the beat of the pair that waits unseen until the wall is down, or -1 */
-export const veiled = run => (run.wl && run.wl.k < 2 ? run.wl.p : -1);
+export const veiled = run => (run.wl && run.wl.k < 2 ? run.wl.p : run.nb && !run.nb.sd && run.nb.y - run.y > 5000 ? run.nb.i + 2 : -1);   // (P4J: nor the pair behind a barrier until he is nearly at the gates before it: its signs would lie on the squads' numbers)
 /** what `q` hits of his own guns take off it · THE FINISH (P4I-2): a RAMPAGE is on it. How many still stand goes by the way it has left: `lead` = how far his army's front is ahead of him */
 export function melt(W, q) { if (!W.hot) W.n = Math.min(W.n, Math.max(W.n0 - div(W.n0 * AM.guns, 100), W.n - q * Math.max(1, div(W.n0, AM.chip)))); }
 export function burn(W, y, lead) {

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createRun, step, steer, press, canPress, replay, isOver, hashOf, aimOf, hordeAim, hordeOn, reachAt, speedAt, isFull } from '../js/games/botblitz/engine.js';
 import { rowY, rowLeft, sumOf, freedBy, WAIT, COMING, TOLD, PAST } from '../js/games/botblitz/horde.js';
 import { HD, RG, RANGE, FP, HORDE, SHIELD, ROCKETS, ARC, BRUTE, UFO, ROCK, STEEL, ROGUES, BLOB, SPECIALS } from '../js/games/botblitz/tuning.js';
-import { planAt, rowAt, lineOf, firstOf, lenOf, placeOf, handAt, HORDE_K, HORDE_N, BOSS_K, ONLY } from '../js/games/botblitz/course.js';
+import { planAt, rowAt, lineOf, firstOf, lenOf, placeOf, handAt, HORDE_K, HORDE_N, BOSS_K, ONLY, MORE } from '../js/games/botblitz/course.js';
 import { fighting, GONE, CORE } from '../js/games/botblitz/fight.js';
 import { autopilot, createHuman, createPress, BEN } from '../js/games/botblitz/bot.js';
 
@@ -20,7 +20,7 @@ const through = (run, x, each = null) => { const all = []; let g = 0; while (run
 const rows = ev => ev.filter(e => e.k === 'row'), rage = run => { run.rg = RG.need; assert.ok(press(run)); };
 
 test('ONCE A RUN, always in the 4th sector: a pair right before it + right after it, nothing else on the road while it is there; whatever comes after it is as hard as before; THE BOSS a few beats later', () => {
-  assert.equal(lenOf(HORDE_K), 13 + HORDE_N); const orders = new Set(), opens = new Set();
+  assert.equal(lenOf(HORDE_K), 13 + HORDE_N + MORE[HORDE_K]); const orders = new Set(), opens = new Set();
   for (let s = 0; s < 400; s++) {
     const seed = `h${s}`, a = firstOf(HORDE_K), at = []; opens.add(handAt(seed, 2, 'O').flat()[0]); for (let i = 0; i < (s < 40 ? 200 : firstOf(HORDE_K + 1)); i++) if (rowAt(seed, i).horde) at.push(i);
     assert.equal(at.length, 1, seed); const i = at[0]; assert.ok(i > a && i + HD.beats < a + lenOf(HORDE_K)); orders.add(i - a);
@@ -28,13 +28,14 @@ test('ONCE A RUN, always in the 4th sector: a pair right before it + right after
     for (let j = i; j < i + HD.beats; j++) { const b = planAt(seed, j); assert.ok(!b.l && !b.r && !b.things.length && !b.av && !b.his && !b.stop, `${seed} beat ${j}`); assert.equal(b.plan, j === i ? 'C' : 'c'); }
   }
   assert.ok(orders.size >= 4, 'not always the same beat'); assert.deepEqual([...opens].sort(), ['A', 'H', 'U', 'g'], 'every opener of a run is still possible');
-  assert.equal(placeOf(firstOf(HORDE_K)), firstOf(HORDE_K)); assert.equal(placeOf(firstOf(HORDE_K + 1)), firstOf(HORDE_K + 1) - HORDE_N); for (let i = 1; i < 90; i++) assert.ok(placeOf(i) >= placeOf(i - 1) && placeOf(i) - placeOf(i - 1) <= 1);
+  const more = k => MORE.slice(0, k).reduce((a, b) => a + b, 0); assert.equal(placeOf(firstOf(HORDE_K)), firstOf(HORDE_K) - more(HORDE_K)); assert.equal(placeOf(firstOf(HORDE_K + 1)), firstOf(HORDE_K + 1) - HORDE_N - more(HORDE_K + 1));   // (P4J: nor for the beats a barrier needs)
+  for (let i = 1; i < 90; i++) assert.ok(placeOf(i) >= placeOf(i - 1) && placeOf(i) - placeOf(i - 1) <= 1);
 });
 test('ON THE CLOCK: the word about 3 s ahead, both numbers readable 2.5 s before the first row, eight rows 0.67 s apart, on an empty road (real runs)', () => {
   for (let s = 0; s < 12; s++) {
     const run = createRun({ seed: `clock${s}` }), t = {}, R = []; while (!isOver(run) && !(run.hd && run.hd.ph === PAST) && run.t < 9000) { const ev = []; steer(run, autopilot(run)); step(run, ev); for (const e of ev) if (e.k === 'row') R.push(run.t); else if (e.k === 'horde' || e.k === 'told') { t[e.k] = run.t; }
       if (run.hd && run.hd.ph === TOLD) for (const T of run.things) assert.ok(T.st >= 9 || T.y - run.y < 3000 || T.y > rowY(run.hd, HD.rows - 1), `clock${s}: ${T.k} on the road with it`); }
-    assert.equal(R.length, HD.rows, `clock${s}`); assert.ok(R[0] / 60 > 97 && R[0] / 60 < 130, `${R[0] / 60} s`); assert.ok((R[0] - t.horde) / 60 >= 3 && (R[0] - t.horde) / 60 < 4.2); assert.ok((R[0] - t.told) / 60 >= 2.5, `${(R[0] - t.told) / 60} s to read`); R.slice(1).forEach((v, j) => assert.ok(Math.abs(v - R[j] - HD.step) <= 1));
+    assert.equal(R.length, HD.rows, `clock${s}`); assert.ok(R[0] / 60 > 97 && R[0] / 60 < 145, `${R[0] / 60} s`); assert.ok((R[0] - t.horde) / 60 >= 3 && (R[0] - t.horde) / 60 < 4.2); assert.ok((R[0] - t.told) / 60 >= 2.5, `${(R[0] - t.told) / 60} s to read`); R.slice(1).forEach((v, j) => assert.ok(Math.abs(v - R[j] - HD.step) <= 1));
   }
 });
 test('THE SUM IS TRUE at 60, 200 and 500 (and far below + above): without RAMPAGE the half with the smaller number minus its captured bots leaves him with more; with RAMPAGE always the thick one', () => {

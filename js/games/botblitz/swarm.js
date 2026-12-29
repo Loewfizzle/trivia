@@ -4,7 +4,7 @@
 // IN from the gate; lost ones leave over the rail on the side that took the hit. Places are the army's own: x across the lane, f ahead of the centre (units).
 // THE LEADER (P3C) is the first place, always exactly at the centre: leader.js draws him, the drones stand round the HOLE he needs, none ever comes nearer.
 // Typed arrays made once: a step makes nothing.
-import { WIDE, LANE_HALF, LONG as LONG_P, FP, ROCK_V, TICK_HZ } from './tuning.js';
+import { BAR, WIDE, LANE_HALF, LONG as LONG_P, FP, ROCK_V, TICK_HZ } from './tuning.js';
 import { halfWidth, halfLength, leftOf, rightOf } from './army.js';
 
 export const CAP = 640, BOLTS = 96;
@@ -63,9 +63,12 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   // (THE TAIL FOLLOWS HIM: each of its rows behind the crowd's own end goes where he went — his places by how far the rocks have rolled past him since: so what he went round is never swung through)
   const PATH = 512, pD = new Float32Array(PATH), pX = new Float32Array(PATH), STEPS = 30, SPAN = 0.5, wayX = new Float32Array(STEPS + 1), wayL = new Float32Array(STEPS + 1), wayR = new Float32Array(STEPS + 1), HEAD = 2.9, SHEAR = 0.5;   // (SHEAR, P4C: so far at most a row stands aside of the one half a unit before it — however hard he swings, the army never tears)
   let pN = 0, gone = 0;
+  // (NO WAY BACK, P4J: the concrete is one more edge of the road from `r0` to `r1` ahead of the centre: `ea`, `eb` = the road he has now, `es` = his half, 0 before he has picked)
+  const RAIL = LANE_HALF / FP, NEXT = BAR.half / FP + 0.2; let ea = -RAIL, eb = RAIL, r0 = 1e9, r1 = 1e9, es = 0;
+  const inside = q => es !== 0 && q > r0 && q < r1, edges = q => { const on = inside(q); EG[0] = on ? ea : -RAIL; EG[1] = on ? eb : RAIL; return EG; }, EG = [0, 0];
   function lay(at) { pN = 0; gone = 0; pX.fill(at); pD.fill(-1e9); wayX.fill(at); }
   function way(ax, n0) {
-    let i = pN - 1, seen = 1; for (let j = 0; j <= STEPS; j++) { const D = gone - Math.max(0, j * SPAN - HEAD); while (seen < PATH - 1 && i > 0 && pD[i & (PATH - 1)] > D) { i--; seen++; } const X0 = i < 0 ? ax : pX[i & (PATH - 1)], P0 = j ? wayX[j - 1] : ax, X = Math.max(P0 - SHEAR, Math.min(P0 + SHEAR, X0)); wayX[j] = X; wayL[j] = leftOf(n0, X * FP) / FP; wayR[j] = rightOf(n0, X * FP) / FP; }
+    let i = pN - 1, seen = 1; for (let j = 0; j <= STEPS; j++) { const D = gone - Math.max(0, j * SPAN - HEAD); while (seen < PATH - 1 && i > 0 && pD[i & (PATH - 1)] > D) { i--; seen++; } const X0 = i < 0 ? ax : pX[i & (PATH - 1)], P0 = j ? wayX[j - 1] : ax, X = Math.max(P0 - SHEAR, Math.min(P0 + SHEAR, X0)); wayX[j] = X; const E = edges(-j * SPAN); wayL[j] = leftOf(n0, X * FP, E[0] * FP) / FP; wayR[j] = rightOf(n0, X * FP, E[1] * FP) / FP; }
   }
   const x = new Float32Array(CAP), f = new Float32Array(CAP), y = new Float32Array(CAP), vx = new Float32Array(CAP), vf = new Float32Array(CAP), vy = new Float32Array(CAP);
   const ph = new Float32Array(CAP), lag = new Float32Array(CAP), age = new Float32Array(CAP), wait = new Float32Array(CAP), fl = new Float32Array(CAP), spin = new Float32Array(CAP), big = new Float32Array(CAP);
@@ -181,7 +184,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
     press += (p - press) * Math.min(1, dt * 9);
     kin += (kinOf() - kin) * Math.min(1, dt * 3.5); size1 += (sizeOf() - size1) * Math.min(1, dt * 3.5);
     // (the rules' own shape at this place: how far it stands out on each side, how long it is — `press` only leans on it a little)
-    const n0 = Math.max(1, total), hw = halfWidth(n0), at = ax * FP, in1 = 1 - 0.86 * one, sl = in1 * kin * leftOf(n0, at) / hw * (1 - 0.05 * Math.max(0, -press)), sr = in1 * kin * rightOf(n0, at) / hw * (1 - 0.05 * Math.max(0, press)), sf = in1 * kin * halfLength(n0) / (hw * LONG), hole = 1 - one;
+    const n0 = Math.max(1, total), hw = halfWidth(n0), at = ax * FP, in1 = 1 - 0.86 * one, sl = in1 * kin * leftOf(n0, at, ea * FP) / hw * (1 - 0.05 * Math.max(0, -press)), sr = in1 * kin * rightOf(n0, at, eb * FP) / hw * (1 - 0.05 * Math.max(0, press)), sf = in1 * kin * halfLength(n0) / (hw * LONG), hole = 1 - one;
     gone += roll + ROCK_V / FP * TICK_HZ * dt; pX[pN & (PATH - 1)] = ax; pD[pN & (PATH - 1)] = gone; pN++; if (pack > PACK) way(ax, n0);
     squash = Math.min(sl, sr) / kin / in1;
     turn += (turnTo - turn) * Math.min(1, dt * 7);
@@ -234,6 +237,9 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
       x[i] += vx[i] * dt; f[i] += vf[i] * dt;
       // (… and nobody runs through him: who comes too near is pushed round)
       if (hole > 0.9 && y[i] < 1) { const a = (x[i] - cx) / HOLE_X, b = f[i] / HOLE_F, d = a * a + b * b; if (d < 0.92 && d > 1e-5) { const k = (Math.sqrt(0.92 / d) - 1) * Math.min(1, dt * 22); x[i] += (x[i] - cx) * k; f[i] += f[i] * k; } }
+      // (nobody stands in the concrete: before the pick the ones ahead of the gates part round it, then his half closes in on them; who is on the wrong side hops over)
+      if (f[i] > r0 && f[i] < r1) { const lo = es ? ea + 0.2 : x[i] >= 0 ? NEXT : -LANE, hi = es ? eb - 0.2 : x[i] >= 0 ? LANE : -NEXT; if (x[i] < lo) { x[i] = lo; if (vx[i] < 0) vx[i] = 0; } else if (x[i] > hi) { x[i] = hi; if (vx[i] > 0) vx[i] = 0; } }
+      if (st[i] === IN) y[i] = es && f[i] > r0 - 0.4 && f[i] < r1 && Math.abs(x[i]) < 0.42 ? 0.55 * (1 - x[i] * x[i] / 0.1764) : 0;
       if (x[i] > LANE) { x[i] = LANE; if (vx[i] > 0) vx[i] = 0; } else if (x[i] < -LANE) { x[i] = -LANE; if (vx[i] < 0) vx[i] = 0; }
     }
   }
@@ -292,6 +298,8 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   /** how far the bodies reach: [the front, the back, the left, the right] — THE SHAPE IN FRONT, never its tail (the count's tag, the shield, the checks) */
   const box = new Float32Array(4), ONE2 = [0, 0];
   function reach() { if (whole) { box[0] = 0.8; box[1] = -0.7; box[2] = cx - 1.1; box[3] = cx + 1.1; return box; } let a = -9, b = 9, l = 9, r = -9; for (let i = 0; i < n; i++) if (st[i] === IN && slot[i] < PACK) { if (f[i] > a) a = f[i]; if (f[i] < b) b = f[i]; if (x[i] < l) l = x[i]; if (x[i] > r) r = x[i]; } box[0] = a < -8 ? 0 : a; box[1] = b > 8 ? 0 : b; box[2] = l > 8 ? 0 : l; box[3] = r < -8 ? 0 : r; return box; }
-  return { stand, grow, shrink, wall, pile, smash, walled: () => piled, kick, gather, burst, mid, step, fire, write, reach, face(a, now = false) { turnTo = a; if (now) turn = a; }, count: () => n, pack: () => pack, squash: () => squash,
+  /** THE ROAD HE HAS (P4J): from `a` to `b` across; the concrete stands from `y0` to `y1` ahead of him, he is on its side `sd` (0: he has not picked) */
+  function road(a, b, y0 = 1e9, y1 = 1e9, sd = 0) { ea = a; eb = b; r0 = y0; r1 = y1; es = sd; }
+  return { road, stand, grow, shrink, wall, pile, smash, walled: () => piled, kick, gather, burst, mid, step, fire, write, reach, face(a, now = false) { turnTo = a; if (now) turn = a; }, count: () => n, pack: () => pack, squash: () => squash,
     kin: () => size1, /** where the last body of the tail is (units ahead: below 0), how far its bodies stand across there */ end() { let b = 0; for (let i = 0; i < n; i++) if (st[i] === IN && f[i] < b) b = f[i]; return b; }, /** the first place's bot: [x, f] */ first() { for (let i = 0; i < n; i++) if (slot[i] === 0 && st[i] < GONE) { ONE2[0] = x[i]; ONE2[1] = f[i]; return ONE2; } return null; }, states: () => { const o = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < n; i++) o[st[i]]++; return o; }, at: i => [x[i], f[i], y[i], st[i]] };
 }

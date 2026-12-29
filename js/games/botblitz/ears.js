@@ -1,7 +1,7 @@
 // BOT BLITZ — THE EARS (docs/botblitz.md "THE SOUND HOOKS"): one tick of the run → the hooks of cues.js. It only READS the run (and the tick's events): nothing here is
 // ever written back, the rules never know. The stage calls it after every step; the mix proof + the tests call this very same file.
 import { FP, MUL, SUB, UFO, BRUTE, ROGUES, ROCK, STEEL, LASER, ROCK_V, AIM_HELP, ROCK_AT, UF, RO, LIT, MG, MINIGUN } from './tuning.js';
-import { gunOf, isLive, isMega, raging, leftOf, rightOf, colAt, rateNow, resultOf, ST_RUN, atShutters } from './engine.js';
+import { gunOf, isLive, isMega, raging, leftOf, rightOf, colAt, rateNow, resultOf, ST_RUN, atShutters, untold } from './engine.js';
 import { still } from './fight.js';
 import { COMING, TOLD } from './horde.js';
 import { CUES, GATE_CUE, EVENT_CUE } from './cues.js';
@@ -31,9 +31,9 @@ export function metalOf(run, before) {
 
 /** createEars(cue) → { hear(run, ev, before), reset, danger: THE WARNING (danger.js), stepped here once a tick } · `before` = { count, shots } as they stood before the step */
 export function createEars(cue) {
-  let hp = new Map(), said = new Map(), charged = new Set();
+  let hp = new Map(), said = new Map(), charged = new Set(), clashed = -99;
   const fire = { gun: 0, hits: 0, mega: false }, roll = { near: 0 }, hum = { near: 0 }, beam = { on: 0 }, heart = { on: 0 }, rumble = { on: 0 }, danger = createDanger();
-  function reset() { danger.reset(); hp = new Map(); said = new Map(); charged = new Set(); }
+  function reset() { danger.reset(); hp = new Map(); said = new Map(); charged = new Set(); clashed = -99; }
   function hear(run, ev, before) {
     const face = run.cx > 0 ? 1 : 0, safe = danger.tick(run, ev); let flip = -1;
     for (const e of ev) {
@@ -41,12 +41,14 @@ export function createEars(cue) {
       if (e.k === 'gate') { cue(GATE_CUE[e.op], e); if (e.op === MUL) cue(CUES.BURST, e); if (e.miss) cue(CUES.MISS, { n: e.miss }); if (e.full && run.am !== 1) cue(CUES.READY, e); else if (e.rg > e.was) cue(CUES.PICK, { k: e.rg }); continue; }
       if (e.k === 'flip') { flip = e.i * 2 + e.side; cue(CUES.FLIP, { ...e, face: e.side === face }); } else if (EVENT_CUE[e.k]) cue(EVENT_CUE[e.k], e);
       // (P4I: THE STREAM + THE AMBUSH in the sounds that are there: the clash as they meet, the charge as the wall stands there, the gun's own as the ship brings it)
+      // (NO WAY BACK, P4J: steel as the army slams into its half, the pink ones start to run · the rows burst on it; a hard one is the clash)
+      if (e.k === 'inside') { cue(CUES.CLANG, { x: e.side ? 1 : -1, n: 1 }); cue(CUES.CHARGE, { x: e.side ? 1 : -1 }); } else if (e.k === 'clash') { if (e.n * 25 > e.from && run.t - clashed > 14) { clashed = run.t; cue(CUES.ROW, { n: e.n, free: 0, met: 1 }); } else cue(CUES.HIT, { kind: ROGUES, n: e.n }); } else if (e.k === 'broke') cue(CUES.DOWN, { kind: ROGUES, n: 0 });
       if (e.k === 'bump') cue(CUES.HIT, { kind: ROGUES, n: e.n }); else if (e.k === 'freed') { if (e.n) cue(CUES.DOWN, { kind: ROGUES, n: e.n }); else if (run.t % 3 === 0) cue(CUES.HIT, { kind: ROGUES, n: 0 }); } else if (e.k === 'ambush') cue(CUES.CHARGE, { x: 0 }); else if (e.k === 'smite') cue(CUES.ROW, { n: e.n, free: 0, met: 1 }); else if (e.k === 'melted') cue(CUES.ROW, { n: 0, free: e.n, met: 1 }); else if (e.k === 'undock' && run.am === 2) cue(CUES.READY, e);
     }
     if (run.st !== ST_RUN) return;
     // the lit pair counts: one hook a side a tick at most
     for (const r of run.rows) if (r.l) {
-      for (const [side, g] of [[0, r.l], [1, r.r]]) if (isLive(g.op)) {
+      for (const [side, g] of [[0, r.l], [1, r.r]]) if (isLive(g.op) && !untold(run, r, g)) {   // (P4J: a number that is set is no shot)
         const n = g.op === SUB ? -g.n : g.n, id = r.i * 2 + side, was = said.get(id);
         if (was != null && was !== n && !(id === flip && n > 0)) cue(CUES.COUNT, { i: r.i, side, n, face: side === face });
         said.set(id, n);

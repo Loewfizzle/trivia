@@ -76,7 +76,7 @@ function bring(run) {
     if (B.horde) run.hd = newHorde(B.i, lineOf(B.i - 1), B.horde);
     if (B.boss) run.bd = { i: B.i, y: B.y, pairs: B.boss.pairs };
     // (P4J: two blue gates would both be MAX for a very big army: it gets two red ones, before anybody sees the pair)
-    if (B.bar) { run.nb = newBar(B.i, B.y, lineOf(B.i + 2) - LIT, speedOf(B.i)); if (run.count > BAR.red[run.nw ? 1 : 0] && isGood(B.l[0])) B = { ...B, l: [SUB, B.l[1]], r: [SUB, B.r[1]] }; }
+    if (B.bar && !yields(run, B.y)) { run.nb = newBar(B.i, B.y, lineOf(B.i + 2) - LIT, speedOf(B.i)); if (run.count > BAR.red[run.nw ? 1 : 0] && isGood(B.l[0])) B = { ...B, l: [SUB, B.l[1]], r: [SUB, B.r[1]] }; }
     if (B.av) { run.av = B.av.call; run.ae = B.av.end; run.an = B.av.n; run.ac = 0; }
     run.rows.push({ i: B.i, y: B.y, l: B.l ? gateFor(run, gate(B.l)) : null, r: B.r ? gateFor(run, gate(B.r)) : null, stop: B.stop, zone: B.zone, plan: B.plan, danger: B.danger, set: 0 }); run.next++;
   }
@@ -328,7 +328,7 @@ function scorch(run, ev) {
   return him && direct(run, BY + BOSS, ev, { ...spot(run, at) }, at);
 }
 /** RAMPAGE's aim: the nearest enemy or numbered rock anywhere across the road — never a pod, never gray — or null */
-export function aimOf(run) { const u = packAt(run), a = wallAt(run); if (u !== null) return { id: THRONG, k: PACK, x: (run.nb.sd * (LANE_HALF + BAR.half)) / 2, y: run.y + u, w: div(LANE_HALF - BAR.half, 2), d: 0, hp: packLeft(run.nb), st: 0 }; if (a !== null) return { id: SOLID, k: AMBUSH, x: 0, y: run.y + a, w: LANE_HALF, d: 0, hp: run.wl.n, st: 0 }; const T = aimAt(run), q = streamAim(run); return q && !(T && T.y - run.y <= q.f) ? { id: PINK, k: STREAM, x: q.g.x, y: run.y + q.f, w: q.g.w, d: 0, hp: q.g.hp, st: 0 } : T; }
+export function aimOf(run) { const u = packAt(run), a = wallAt(run); if (u !== null) return { id: THRONG, k: PACK, x: run.nb.sd * div(LANE_HALF + BAR.half, 2), y: run.y + u, w: div(LANE_HALF - BAR.half, 2), d: 0, hp: packLeft(run.nb), st: 0 }; if (a !== null) return { id: SOLID, k: AMBUSH, x: 0, y: run.y + a, w: LANE_HALF, d: 0, hp: run.wl.n, st: 0 }; const T = aimAt(run), q = streamAim(run); return q && !(T && T.y - run.y <= q.f) ? { id: PINK, k: STREAM, x: q.g.x, y: run.y + q.f, w: q.g.w, d: 0, hp: q.g.hp, st: 0 } : T; }
 /** … without THE STREAM (what is hit goes on through it: what else a shot hits) */
 export function aimAt(run) { let best = null; for (const T of run.things) if ((T.k === ROCK || isEnemy(T.k)) && isTarget(T)) { const f = T.y - run.y; if (f > -300 && f <= RANGE && (!best || T.y < best.y || (T.r && T.y === best.y && T.k === ROCK && laneOf(T) === facing(run)))) best = T; } if (!best) { const q = hordeAim(run, true); if (q) return { id: MANY, k: HORDE, x: (q.right ? 1 : -1) * div(LANE_HALF + HD.gap, 2), y: run.y + q.f, w: div(LANE_HALF - HD.gap, 2), d: 0, hp: run.hd.a + run.hd.b, st: 0 }; } return best; }
 /** RAMPAGE: every gun of the army on ONE target, as fast as the MINIGUN; nothing to shoot → the gate it faces */
@@ -610,15 +610,17 @@ function stop(run, ev) {
 /** THE AMBUSH (P4I). The ship that brings the first gun, as it hovers: is the road behind it free (an avalanche, THE UFO's hunt, a gun or THE HORDE right behind it: the next ship does it)? Then the pairs before the wall's place give way, with all that stands beside them — they are no picks */
 function prepare(run) {
   if (run.am !== 1 || run.wl || run.sh > AM.ships || run.sp === MEGA || run.mk) return; const v = speedAt(run.y), to = run.y + (run.dl - run.dk + AM.land + AM.come) * v, past = to + AM.come * AM.v + 1000;
-  // (P4J: AVALANCHE! is never called, a barrier never begins less than BAR.calm ticks after the wall is down)
-  const calm = to + BAR.calm * v, busy = R => R.stop || (R.plan === 'I' && R.y < calm) || (R.l ? 'mg'.includes(R.plan) || 'Uu'.includes(R.danger || '-') : 'cC'.includes(R.plan)), near = R => (R.stop ? R.y - DOCK.lead : R.plan === 'I' ? 0 : R.l ? R.y - 9000 : R.y - GATE_EVERY - HD.call * v + past - to) < past, stay = k => k === BRUTE || k === UFO || k === POD;
+  // (P4J: AVALANCHE! is never called less than BAR.calm ticks after the wall is down)
+  const calm = to + BAR.calm * v, busy = R => R.stop || (R.l ? 'mg'.includes(R.plan) || 'Uu'.includes(R.danger || '-') : 'cC'.includes(R.plan)), near = R => (R.stop ? R.y - DOCK.lead : R.l ? R.y - 9000 : R.y - GATE_EVERY - HD.call * v + past - to) < past, stay = k => k === BRUTE || k === UFO || k === POD;
   if (run.rows.some(R => R.y > run.y && !R.done && busy(R) && near(R)) || run.things.some(T => T.y > run.y && T.y < past && (stay(T.k) || (T.k === ROCK && T.r))) || (run.av && !run.ac && run.av < calm)) return;
   // (… nor in the beats the course has not brought yet: an avalanche called before the wall is here would lock the gun)
   for (let i = run.next; i < run.next + 4; i++) { const B = rowAt(run.seed, i); if ((B.av && B.av.call < calm) || (busy(B) && near(B)) || B.things.some(T => (stay(T.k) || (T.k === ROCK && T.r)) && B.y - T.back < past)) return; }
   // (P4I-2: … and the pair behind it is his two blue gates: never where a weapon waits, never with THE BRUTE between the wall and them)
   let p = run.rows.length ? run.rows[0].i : run.next; for (; ; p++) { const B = rowAt(run.seed, p); if ((B.stop && B.y > run.y + DOCK.lead) || B.things.some(T => T.k === BRUTE)) return; if (!B.l || B.y - 9000 < to) continue; if (B.l[0] === GUN || B.r[0] === GUN) return; break; }
-  run.wl = newAmbush(); run.wl.y = to; run.wl.p = p; sweep(run);
+  run.wl = newAmbush(); run.wl.y = to; run.wl.p = p; if (run.nb && !run.nb.sd && yields(run, run.nb.y)) run.nb = null; sweep(run);
 }
+/** … and a barrier gives way too (P4J): behind the 4th ship and later it always stands right there, so his first ambush would never come. Its pair stays, a plain one */
+function yields(run, y) { return !!run.wl && run.wl.k < 2 && y < run.wl.y + BAR.calm * speedAt(run.y); }
 /** until the wall stands on the horizon everything that would be in front of it gives way, also what the course brings meanwhile (`W.y` = the place where it will meet him, so long) */
 function sweep(run) {
   const W = run.wl, to = W.y, v = speedAt(run.y), past = to + AM.come * AM.v + 1000; for (const R of run.rows) if (R.l && R.y > run.y && R.y - 9000 < to) R.l = R.r = null;
