@@ -677,17 +677,19 @@ draw calls; the events + the crash's pose still run) · `?chase=0` = the chase l
 
   **Each pop = a few sparks a pipe in the flame's colour (U5); its flame = THE JETS.** ONE RULE for the ear and the eye (`fx.js#releasePop`, the event's `snd`): a release after 36 ticks and
   more is heard (`pop-big`) and shoots the jets 2.75 m; a shorter one (`pop-small`, 2 m) only with 1.5 s of quiet behind it; unheard = nothing. Only a burst's first pop counts, the later ones are sparks.
-- **THE JETS (U5 — `fx.js#JETS`, `jetLength`, `burstOn` / `burstNow`, `jetsFrame`, `JET_V` / `JET_F`; `tests/sideways-jets.test.mjs`).** Two flames, one mesh, one draw, no twin, no texture: a wide root 0.42 m UNDER
-  the bumper (never road between car and flame, the tail lamps clear), soft lobes that run back, two flat colours round a white core, an edge (day: dark ink · night: thin and pale), by night a tight glow of
-  their own on the road in the same draw. The tip bends to where the car CAME from.
+- **THE JETS (U5; U6: REAL FIRE — `fx.js#JETS`, `jetLength`, `burstOn` / `burstNow`, `jetsFrame`, `jetFlow`, `JET_V` / `JET_F`; `tests/sideways-jets.test.mjs`).** Two flames, one mesh, one draw, no twin, no texture: a wide root 0.42 m UNDER
+  the bumper (never road between car and flame, the tail lamps clear). U6: ONE HEAT (hottest at the bumper, on the pipe's own line) eaten by a noise that runs back: a white core, the level's body and outer colour, torn tips that break off and go out, NO edge;
+  their own light on the road in the same draw, by night and, fainter, by day. The tip bends to where the car CAME from; the pipes follow the leaning body (`FXN.lean`).
+  - THE NOISE (`JET_FLOW`): a grid of 64 cells, the finer layer at exactly × 2, a whole-number hash (no `sin`: exact on every phone, `highp`). Each layer's way (7 · 10 · 15 cells a second) is wrapped at 64 in JS, so a wrap is one
+    whole grid: nothing jumps or freezes after minutes. A new layer or speed goes through `jetFlow`, never `uT` × a number in the shader.
   - LENGTH: HOT 2.2 m · ON FIRE 3.7 · NUCLEAR 5.5, from a streak of 20 6.9, from 30 8.25 (length only) × (0.6 + 0.4 × the engine's revs); HOT never under 2 m. Half width 0.42 · 0.5 · 0.6 m.
-  - A BURST: at once, held 0.24 s, back over 0.16 s. +5.5 m on a PERFECT, a clean jump, a near miss, NUCLEAR reached, GEAR UP. The bigger one wins, an equal one starts the clock again, never added; 13.75 m at the most.
+  - A BURST: at once, held 0.24 s, back over 0.16 s. +5.5 m on a PERFECT, a clean jump, NUCLEAR reached, GEAR UP; a near miss 5.5 at NUCLEAR, 2.75 below it (U6: no bang there). The bigger one wins, an equal one starts the clock again, never added; 13.75 m at the most.
     Without a streak HOT's flame shows only while a burst lasts.
   - A COP ON YOUR TAIL: the view hands over his distance (`FXN.cop`, last frame's), the flames end at his middle. Traffic, gems and he are always drawn over them (they lie low and test the depth).
   - LOST: the flame stutters orange for 0.3 s, then the comic puff. In the air it rides up with the car (`jump`). Reduced motion: it burns steady, no burst.
   - Never stuck: the record `J` is cleared in `reset()` and on ADOPT. Rivals and ghosts have none.
 - **NUCLEAR's IGNITION (U5 — `reach`, `IGNITE`, `dimAt`)**, the first time in a run: the bang, the jets shoot out, both ribbons laid for a second even with no slide (none in the air), ONE FLAT RING over the road (40 → 220 pt in
-  0.4 s: a 3 pt line + a 2 pt violet rim), and the world BEHIND THE ROAD goes to 0.55 (in 0.1 s, held 0.3, out 0.3): `FXN.dim`, one factor for sky, water, clouds, towers + their glow twin; never the road, the cars,
+  0.4 s: a 3 pt line + a 2 pt violet rim; U6: it thins from 0.88 of its life and stops at 1.5 pt), and the world BEHIND THE ROAD goes to 0.55 (in 0.1 s, held 0.3, out 0.3): `FXN.dim`, one factor for sky, water, clouds, towers + their glow twin; never the road, the cars,
   the gems, the words. The voice at 0.45 s. Again in the same run: ring, bang, jets only. Reduced motion: no dark. THE RING without its rim: HOT + ON FIRE reached; with it: whenever the big explosion plays (15, 20, 30 …); a plain PERFECT has none.
   `?streak=nuclear` on the test page plays it 3 s after GO and every 8 s (`stage.js#NUKE_FIRST`).
 - **NO SMOKE IN A SLIDE (U5):** the ribbons say it. Comic puffs only at a landing, a lost streak, the crash and a missed jump, six at once at the most.
@@ -695,7 +697,7 @@ draw calls; the events + the crash's pose still run) · `?chase=0` = the chase l
   a car 24° sideways reaches 2.4 m from its own centre — the brush is judged where the picture shows it; it ends once the corner
   is 42 cm clear): 46 sparks a second, streaks that arc inward + fall, in the barrier's own neon by night. `scrape` at its start
   + its stop.
-- **THE DRIFT RIBBONS** — "U3" at the end; U5: full width at 0.2 rad (5 pt and more at the tyre in a normal slide), NUCLEAR's violet `#8F3BFF` with a core `#6FC4FF` half as wide.
+- **THE DRIFT RIBBONS** — "U3" at the end; U5: full width at 0.2 rad (5 pt and more at the tyre in a normal slide), NUCLEAR's violet `#8F3BFF` with a core `#6FC4FF` a quarter as wide (U6: apart from the jets).
 - **THE CHASE LIGHTS** (the view's own — the tubes' shader): **the barrier tube on the side of the corner that comes NEXT pulses in
   sequence TOWARD it** — a pulse every 14 m of tube, running up the road 4.3 a second (60 m / s: they outrun the car). The side is
   the course's own `ps` (a vertex of the tube carries the metres along + it): a left corner next = the LEFT tube chases = the side
@@ -796,12 +798,12 @@ hash never hear any of it.
 - **ZERO GARBAGE:** a one-shot makes ONE thing (its buffer source); the frame's numbers live in typed arrays; a handler makes nothing.
 - **A LOOP's FILE IS PADDED** (`[its last 0.2 s][the loop][its first 0.2 s]`): any window of the loop's own length is seamless whatever a browser's MP3 decoder does with the lead-in.
 
-### THE ENGINE (U5 — `fx.js#REV`, `revStep`, called once a frame by `stage.js` → `DRAWN.rev`; the sound: `sounds.js#ENGINE`, `engStep`; `tests/sideways-rev.test.mjs`)
-**THE TRAP:** the car's speed is constant inside a gear, so a pitch that follows the speed never climbs. The engine has REVS OF ITS OWN (0 … 1), for the sound and the jets' length only; the rules and the replay never read them.
+### THE ENGINE (U5's revs, U6's sound: the engine from before U4 — `fx.js#REV`, `revStep`, called once a frame by `stage.js` → `DRAWN.rev`; the sound: `sounds.js#ENGINE`, `engStep`; `tests/sideways-rev.test.mjs`)
+**THE TRAP:** the car's speed is constant inside a gear, so a pitch that follows only the speed never moves there. The engine has REVS OF ITS OWN (0 … 1), for the sound and the jets' length only; the rules and the replay never read them.
 - **THE CURVE:** a slide starts → down to about 0.38 in 0.12 s, then it CLIMBS all through the slide (toward 0.85) · the release → a breath, then the pull to 1 (1.1 s) · a new slide in the breath: down again (S-bends dip and rise).
-- **ONE LOOP**, `engine-on`: the pitch (0.72 + 0.44 × rev) × the gear's part (0.96 … 1.08), 5 dB softer at rev 0, a flutter of 0.6 % so no note stands still, and THE CREEP: once the revs are at the top (about 1.5 s after a corner) 4 % more over 3 s, gone 0.12 s into the next slide. No fake gear shift.
-  Recorded, the longest stay on one note (within 3 %): 0.6 s in an easy drive, 1.7 s in a hot one.
-  `engine-off` and the surge are gone. **THE REV** (`engine-rev`): the start of a drive, whole on the first one, half as loud (10 dB) after PLAY AGAIN.
+- **ONE LOOP**, `engine-loop` (sound id `engine`; P3B's, back in U6: the owner found U5's "annoying, high pitch, loud"): the pitch = the speed's part (0.74 at 25.2 m/s … 1.02 at 40.5, so every speed step is heard) × (0.9 + 0.2 × rev),
+  the revs eased once more (0.12 s: it swells, never yelps) · 3 dB softer at rev 0 · GEAR UP lifts it for a moment · a flutter of 0.4 % · in over 0.25 s at the start. Its strongest tone stays under 210 Hz in every gear. No start rev, no creep, no off loop.
+- **`?engine=old`** (the test page): the loop untouched, exactly as before U4 (0.8 … 1.24 by speed only, no revs, its old gain). `sounds.js#ENGINE_NOW` is the ONE word that picks the default.
 - **THE DIPS never multiply, the deepest wins:** GEAR UP (× 0.32 for 0.6 s) · −4 dB for 0.3 s under the whoop, the air brake, the gem, the near miss · −4 dB while the announcer speaks. The music's ducks the same way (`DUCK`).
 
 ### WHAT PLAYS WHEN
@@ -814,7 +816,7 @@ hash never hear any of it.
 | HOT, ON FIRE reached · NUCLEAR (`streak`) | `streak-up` · `nuke-ignite` | NUCLEAR's bang IN PLACE of that PERFECT's blast, never both; the music's sweep from ON FIRE |
 | a level lost · snuffed | `flame-out` | snuffed: 5 dB softer |
 | a streak of 15, 20, 30, 40 … | `explosion` | a beat after the blast |
-| the screech · the chirp · the scrape | `screech-loop` · `grip-chirp` · `scrape-loop` | with the slide's strength (U5: 3 dB softer) · a real straighten, one every 2 s at the most, never within 0.4 s of a blast · on the barrier |
+| the screech · the chirp · the scrape | `screech-loop` · `grip-chirp` · `scrape-loop` | with the slide's strength (U6: 8 dB under the engine, as in U5) · a real straighten, one every 2 s at the most, never within 0.4 s of a blast · on the barrier |
 | a corner cleared | `corner-blip` | a step up its stage's scale |
 | the pop-ups · YOUR BEST · THE MATCH's cap | `pop-ups` · `new-best` (JAYWALK's) · `19-starting-bell` (OVERCLOCK's) | |
 | at NUCLEAR: a near miss · a clean landing | + `pop-big` | U5 |
@@ -828,11 +830,12 @@ hash never hear any of it.
 - **A BLAST** cuts the crackle, a release's pop and a chirp that still ring, never GEAR UP's own pop. TRAP: the pop-ups wait at most 400 ms (`LATE_MS`) for the browser's sound; on the build PC it takes about 300.
 
 ### THE ORDER OF LOUDNESS (`sounds.js#LEVEL`: dB THROUGH A PHONE's SPEAKER; the gain follows from the file's own `phone` number)
-As it comes OUT of the game, over the engine at full pull (recorded, U4): 1 the crash +7.5 · 2 the announcer +7 · 3 PERFECT, NUCLEAR, GEAR UP +5.2 … 6.1 · 4 the whoop, the air brake, the siren up close +4.4 … 4.7 ·
-5 the gem, the near miss, the horns +1 … 2 (the near miss + its horn +4) · 6 the release pops ≈ 0 … +0.7 · 7 the engine · 8 the screech −8.6 (U5: 3 dB softer; it was −5.7), the corner note −9.8. **A bang is at most 10 dB over the engine** (in bed with headphones it must not hurt).
+As it comes OUT of the game, over the engine at full pull (recorded, U6: the ENGINE went down about 11 dB, no bang moved): 1 the crash +18 · 2 the announcer +17.5 · 3 PERFECT, NUCLEAR, GEAR UP +15.7 … 16.7 · 4 the whoop, the air brake, the siren up close +15 ·
+5 the gem, the near miss, the horns +11.4 … 14.5 · 6 the release pops about +11 · 7 the engine, the corner note +0.8 · 8 the screech −8. A bang is held by its OWN level (the unit test pins each), no longer by its distance to the engine.
+- **TRAP — A BASSY LOOP** (U6): `engine-loop` lies mostly under what a phone's speaker gives. In a drive it is 11 to 12 dB under U5's engine on a phone, but only 2 to 3 dB in headphones: judge a level by BOTH numbers (`sideways-ears.py`: phone and all frequencies).
 - **TRAP — THE LIMITER** (`LIMITER`): the old one (−8 / 6 / 8) took 4 to 8 dB off exactly the bangs: the crash came out under the announcer, a PERFECT under the whoop. It only catches what is over full scale now. A level in the table is
   what goes IN; after any change of it RECORD the game: `tests/integration/sideways-ears.mjs --only=single` (2.5 min; whole: two drives, 9 min).
-- **`?enginevol=`** (dB, −9 … +9, the test page): the owner finds the engine's level by ear. The engine is about 5 dB over the one before U4; not more: the quiet dip is what makes a bang big.
+- **`?enginevol=`** (dB, −9 … +9, the test page): the owner finds the engine's level by ear.
 
 ### THE ANNOUNCER (`sounds.js#SAY`, `sayNext`)
 `say-nuclear` the first time in a run, 0.45 s after `nuke-ignite` starts · `say-tunnel` at the tunnel's mouth, once a run · `say-busted` when the cop catches you, over the crash's tail · `say-record` when you pass your best, after the
@@ -840,9 +843,9 @@ record sound, only over an old best of 10 corners and more. Never two at once. B
 starts in the tunnel says it at 2 s). The music goes to a third under it and back over 0.6 s. The daily and matches have it too.
 
 ### THE MUSIC, THE FILES, THE CREDITS
-- **THE MUSIC** — the shared mood decks by THE GAME LOOK (`sounds.js#MUSIC`): DAY = `mood:day` · NIGHT = `mood:late` (the game's own songs: "THE MUSIC"). Under the car while it drives (U5: 0.9; 0.95 ON FIRE, 1 NUCLEAR, 0.75 in a chase; TRAP: `js/audio/music.js` caps a level at 1).
-- **THE FILES:** `python -P -E scripts/build-sideways-assets.py --only=audio` (the sources in `Downloads\NEON\sideways-sounds-v2` + `sideways-announcer` are only READ): MP3, mono, 96 kbps.
-- **THE CREDITS** (`assets/sideways/audio/CREDITS.md`, the lab's panel, the site's Credits sheet): the new sounds + the announcer: made with ElevenLabs on the owner's plan. Kept from before: the screech ("Chrysler LHS tire squeal 04" by
+- **THE MUSIC** — the shared mood decks by THE GAME LOOK (`sounds.js#MUSIC`): DAY = `mood:day` · NIGHT = `mood:late` (the game's own songs: "THE MUSIC"). Under the car while it drives (U6: 1.02; 1.19 ON FIRE, 1.33 NUCLEAR, 0.78 in a chase: `drive-music.js` allows 1.5; only the backup player, `js/audio/music.js`, stops at 1).
+- **THE FILES:** `python -P -E scripts/build-sideways-assets.py "C:\Users\benja\Downloads\grok\sideways" --only=audio` (the sources in `Downloads\NEON\sideways-sounds-v2` + `sideways-announcer` are only READ): MP3, mono, 96 kbps.
+- **THE CREDITS** (`assets/sideways/audio/CREDITS.md`, the lab's panel, the site's Credits sheet): the new sounds + the announcer: made with ElevenLabs on the owner's plan. Kept from before: the engine ("car rev.wav" by erik90, CC0), the screech ("Chrysler LHS tire squeal 04" by
   audible-edge, CC0), the chirp ("tire_skid_02" by loganzsound, CC0), the corner note.
 
 ## THE STUTTERS (P3B — the owner's iPhone, a 56 s day run: 59.9 fps · p99 21 ms · **40 frames over 20 ms — "road" 9 · "frame" 31**)
@@ -1654,7 +1657,7 @@ reaches the stage. Until Dec 17 `district`, `rain`, `thunder`, `from`, `wreck`, 
 every `/sideways-play?district=…` link started a plain run. The whole list (nothing counts on this page; never the lab's tuning switches):
 - the speed hunt's A/B: `?fps=` · `?road=` · `?skid=` · `?fx=` · `?fire=` · `?chase=` · `?clouds=` · `?water=` · `?hud=` · `?tier=` · `?dpr=` · `?cardburst=` · `?bridge=`
 - the look + the road: `?look=` · `?seed=` · `?traffic=` · `?streak=` · `?from=` (N stages up the road) · `?district=` (clear | fog | snow | storm | tunnel — the run starts inside that zone)
-- by ear: `?gearvol=` (GEAR UP, dB: −12 … +12) · `?enginevol=` (U4 — the engine, dB: −9 … +9) · `?music=` (the backup takes' switches are gone with their files: U4)
+- by ear: `?gearvol=` (GEAR UP, dB: −12 … +12) · `?enginevol=` (U4 — the engine, dB: −9 … +9) · `?engine=old` (U6 — the engine untouched, as before U4) · `?music=` (the backup takes' switches are gone with their files: U4)
 - THE CARDS PASS: `?whatsnew=1` — WHAT'S NEW as for a device that never saw it (the stage reads it; never a counted run's)
 - U2: `?chaseon=1` (a cop chase pinned on) · `?sky=starry` (ONE STARRY NIGHT — with `?look=night`; `?streak=nuclear` beside it repeats its 2 seconds every 6). Never in a run that counts (`!CLOCKED`)
 - the page's own (never the stage's): `?mode=` · `?rivals=` · `?spectate=` (THE BOT ROOM).
@@ -3302,6 +3305,6 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
 - **THE DIM** (`view.js#DIM_K` 0.45): one uniform on the backdrop's last line (sky, water, clouds, towers), the tunnel's walls and the towers' glow twin.
 - **THE LAMPS OF THE OTHERS** (`cars.js#FLARE.tail` 2.75 → 1.5 m): a tail lamp's halo as tight as a head lamp's; the fog still widens it (`FOG_LAMP`). The storm's tyre spray stays soft: weather.
 - **A CHIRP WAITS 0.13 s** (`sounds.js#CHIRP.wait`): a PERFECT is judged about 0.1 s after its slide; its blast has the moment alone. Before, half of the chirps were cut off by one.
-- **THE DRAW CALLS' LINE:** the jets are one draw more; while they are lit the sprites' bloom twin rests (`fx.js`, `spritesGlow`), so the busiest frame (night, the box car, NUCLEAR + a chase) stays at 52, as in U4. Measure it with `SPEED_Q='&streak=nuclear&chaseon=1'`: without it the speed section never sees that frame.
+- **THE DRAW CALLS' LINE:** the jets are one draw more; the sprites' bloom twin (`fx.js`, `spritesGlow`) rests while NUCLEAR's jets are lit (U6: only then, it blinked at night; the box car: under any flame). Night + a chase: 51 at HOT and ON FIRE, 50 at NUCLEAR, the box car 52. Measure it with `SPEED_Q='&streak=nuclear&chaseon=1'`: without it the speed section never sees that frame.
 - **THE TUNNEL COMPILES BEHIND THE OPENING** (`district-view.js#prime`): its walls + rings were the one piece the warm frames never drew; four programs compiled at its mouth, 50 to 80 ms on a slow phone. The guard: `sideways-weather.mjs --only=tunnel`.
 - **THE CHECK IS LAZY** (`stage.js#onOut`): `result.same` + `result.replay` play the run again only when read; never read them in THE CRASH's frame.
