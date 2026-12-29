@@ -1,7 +1,7 @@
 # SIDEWAYS — the game's doc
 
 **RULE SET v13 SINCE v13 — GOLD GEMS + SMART TRAFFIC (Dec 18 2026): a gold gem every 5 – 9 corners (THE INSIDE of a corner or THE SQUEEZE beside a car — drive through = +1 CORNER, one score) · a car SIGNALS then CHANGES LANE · a SEMI's CAUTION then it BRAKES (from stage 4, every fairness rule checked on the pattern) · ONE FRESH BOARD `sideways-v13` — "v13 — GOLD GEMS + SMART TRAFFIC" below.**
-**THE WEATHER ZONES (Dec 17 2026 — THE DISTRICTS, Dec 16, redone as WEATHER; LOOK ONLY, rule set v12 untouched): five zones by stage — CLEAR 1 – 5 (DOWNTOWN as ever) · NEON FOG 6 – 10 · SNOW 11 – 15 · THE STORM 16 – 20 · THE TUNNEL CITY 21 + (the final one) — each entered on a GEAR UP bridge (its NAME big, the WHOLE screen's atmosphere crossfading); the built roadside props are GONE; THE FAIRNESS RULE (the road, the cars, the barrier + the lane markings never change — FOG + SNOW NEVER HIDE TRAFFIC); THE WEATHER STOPS DEAD AT THE PORTAL; THE DAY TUBE; NO GREY VOID; REACHED on the end card + in the share's one stat line (the daily's too); THE SOFT LIGHTS — "THE WEATHER ZONES" below.**
+**THE WEATHER ZONES (Dec 17 2026 — THE DISTRICTS, Dec 16, redone as WEATHER; LOOK ONLY, rule set v12 untouched): five zones by stage (as shown; since U10) — CLEAR 1 – 2 (DOWNTOWN as ever) · NEON FOG 3 – 4 · SNOW 5 – 7 · THE STORM 8 – 12 · THE TUNNEL CITY 13 + (the final one: from corner 120) — each entered on a GEAR UP bridge (its NAME big, the WHOLE screen's atmosphere crossfading); the built roadside props are GONE; THE FAIRNESS RULE (the road, the cars, the barrier + the lane markings never change — FOG + SNOW NEVER HIDE TRAFFIC); THE WEATHER STOPS DEAD AT THE PORTAL; THE DAY TUBE; NO GREY VOID; REACHED on the end card + in the share's one stat line (the daily's too); THE SOFT LIGHTS — "THE WEATHER ZONES" below.**
 **PLAYABLE FOR EVERYONE SINCE THE GO-LIVE (P5, Dec 6 2026) — THE SWITCH ON (judged by the server, then counted): "GO-LIVE (P5)" below.**
 **RULE SET v12 SINCE THE LATE GAME (Dec 11 2026 — "the difficulty stops increasing after 80"): THE RAMP from stage 10 + BIG GEAR (+1.0 m/s every 3rd stage) + NO CEILING (the traffic tightens to a floor at stage 26) · THE LATE CHASE (most stages, the cop a little faster each stage to 14) · THE SHAKE (a near miss in a chase may WRECK him — ESCAPED) · KEEP CRASHED RUNS (every judged run's replay record, 7 days, /admin → REPLAY) · ONE FRESH BOARD `sideways-v12` — "THE LATE GAME (v12)" below.**
 **THE INVISIBLE CAR HOTFIX (Dec 11 2026 — live: "HIT A CAR" with no car on screen): 7B's chase hide kept the lit cop's car ID hidden for the rest of the run — an id is a SLOT's, reused every 4 stages: a later stage's car with that id drove in your road, hittable, never drawn. THE RULE now: EVERY CAR THE ENGINE CAN HIT IS DRAWN, WHOLE, WHERE IT IS (`carsee.js`) — no rule change — "EVERY CAR YOU CAN HIT IS DRAWN" below.**
@@ -22,6 +22,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| U10 — TUNNEL CITY | Dec 29 2026 | `docs/games/passes/sideways-u10.md` | **LOOK, SOUND ORDER + TEXTS ONLY** (rule set v15 as it was): the tunnel becomes a dense neon city, the same by night and by day, from stage 13 (corner 120; it was 153) · END OF THE LINE with it, new runs only · TUNNEL CITY said at the mouth · the echo 3.4 dB softer · WHAT'S NEW · `?district=mouth` — "U10" near the end |
 | U1 — SNOW SOONER, FAIR GEMS, SO CLOSE | Dec 27 2026 | `docs/games/passes/sideways-u1.md` | **RULE SET v15** (a touch takes a gem; road, traffic + driving = v14's) on the SAME board · the weather sooner (3 · 5 · 8 · 16) · the lemon gem · SO CLOSE + STREAK n · YOUR LONGEST · WHAT'S NEW · draw calls 58 → 50 by night · two tabs mid-match — "U1" at the end |
 | U9 — IMPOSSIBLE, THE WORDS, REAL SNOW | Dec 29 2026 | `docs/games/passes/sideways-u9.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): one crossing (`mark`) starts everything at a streak of 20 and 30: explosion, dark beat, living sky, the word, the voice · IMPOSSIBLE at 30 · PERFECT never under a streak's word · a flat, still snowfield with long low drifts · headlights by day stronger in bad weather · calm towers by night |
 | U8 — STARRY NIGHT, STRONGER NIGHT SHADOWS, UNSTOPPABLE | Dec 29 2026 | `docs/games/passes/sideways-u8.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): five painted night skies (two gears, fog, snow, storm), still while you drive · the horizon melts · a cold blue snowfield · THE LIVING SKY at NUCLEAR (`alive.js`), by day the sunset melts into its painted version · the night's shadows 0.62 / 0.85 · the announcer says UNSTOPPABLE at a streak of 20 — "U8" near the end |
@@ -845,9 +846,9 @@ As it comes OUT of the game, over the engine at full pull (recorded, U6: the ENG
 - **`?enginevol=`** (dB, −9 … +9, the test page): the owner finds the engine's level by ear.
 
 ### THE ANNOUNCER (`sounds.js#SAY`, `sayNext`)
-NUCLEAR EVERY TIME it is reached (U7; a scrape puts the streak at 0, so each one is earned with ten new links), 0.45 s after `nuke-ignite` starts, TWO TAKES IN TURN (`NUKES`: `say-nuclear`, `say-nuclear-2`; the first of a run turns from run to run, a turn counts only when it was heard) · `say-tunnel` at the tunnel's mouth, once a run · `say-busted` when the cop catches you, over the crash's tail · `say-record` when you pass your best, after the
-record sound, only over an old best of 10 corners and more. U9: `say-unstoppable` (`say-unstoppable.mp3`) when the streak crosses 20 and `say-impossible` (`say-impossible.mp3`) when it crosses 30, 0.57 s after it, every time (over both at once: IMPOSSIBLE alone; lost before it was said: silent). Never two at once. BUSTED cuts everything; then the order is TUNNEL CITY, IMPOSSIBLE, UNSTOPPABLE, NUCLEAR, NEW RECORD: a line waits for the ones before it, 3 s at most, and then drops out. Never in the first 2 s of a run (a run that
-starts in the tunnel says it at 2 s). The music goes to a third under it and back over 0.6 s. The daily and matches have it too.
+NUCLEAR EVERY TIME it is reached (U7; a scrape puts the streak at 0, so each one is earned with ten new links), 0.45 s after `nuke-ignite` starts, TWO TAKES IN TURN (`NUKES`: `say-nuclear`, `say-nuclear-2`; the first of a run turns from run to run, a turn counts only when it was heard) · `say-tunnel` on the very frame the car goes under the city's mouth, once a run (U10) · `say-busted` when the cop catches you, over the crash's tail · `say-record` when you pass your best, after the
+record sound, only over an old best of 10 corners and more. U9: `say-unstoppable` (`say-unstoppable.mp3`) when the streak crosses 20 and `say-impossible` (`say-impossible.mp3`) when it crosses 30, 0.57 s after it, every time (over both at once: IMPOSSIBLE alone; lost before it was said: silent). Never two at once. BUSTED cuts everything; then the order is TUNNEL CITY, IMPOSSIBLE, UNSTOPPABLE, NUCLEAR, NEW RECORD: a line waits for the ones before it, 3 s at most (TUNNEL CITY 0.8 s: at the mouth or not at all), and then drops out. Never in the first 2 s of a run (a run that
+starts inside the city has no mouth: no line). The music goes to a third under it and back over 0.6 s. The daily and matches have it too.
 
 ### THE MUSIC, THE FILES, THE CREDITS
 - **THE MUSIC** — the shared mood decks by THE GAME LOOK (`sounds.js#MUSIC`): DAY = `mood:day` · NIGHT = `mood:late` (the game's own songs: "THE MUSIC"). Under the car while it drives (U6: 1.02; 1.19 ON FIRE, 1.33 NUCLEAR, 0.78 in a chase: `drive-music.js` allows 1.5; only the backup player, `js/audio/music.js`, stops at 1).
@@ -1561,10 +1562,10 @@ readability in EVERY zone; **FOG + SNOW NEVER HIDE TRAFFIC.** What that means in
 | 0 | CLEAR (`clear` — DOWNTOWN as ever) | 1 – 2 | N1 … N4 in turn; by day gold, then coral (U7) | the water + (by night) the clouds, the towers through them | — (never announced) |
 | 1 | NEON FOG (`fog`) | 3 – 4 | `fog-night` (a misty overcast, tinted violet) · `fog-day` (U7: peach, the sun a pale glow) | **THE BANK**: a thick sheet of slow billows — the city glowing up through it in pools of the stage's own neon pair by night, milk + its pastels by day; the towers' neon ghosts through it | **THE MIST** rolling over the road in wisps · every car's lights BLOOM (on by day too) · the night's glow lifted |
 | 2 | SNOW (`snow`) | 5 – 7 | `snow-night` (a moonlit dusk, its moon on the LEFT: the score's corner stays clear) · `snow-day` (a heavy white overcast, cooled) | **THE SNOWFIELD** (the water's own shader, dry + white: soft drifts, a fine sparkle) under a thin mist | **THE FLAKES** streaking past the camera as the car drives (dots when it stands), glittering in the headlights by night |
-| 3 | THE STORM (`storm`) | 8 – 15 | `storm-night` · `storm-day` (heavy dark clouds) | dark water, storm clouds (dark by day too) | heavier **RAIN** · the cars' **TIRE SPRAY** · **LIGHTNING** that lights the WHOLE screen (at most one every 9 s) + its thunder |
-| 4 | THE TUNNEL CITY (`tunnel`) | 16 + | the city's own sky — seen through its WINDOWS only | the vault | **THE WEATHER STOPS DEAD AT THE PORTAL** · the walls + their light strips · THE RINGS · THE ECHO |
-THE FINAL ZONE: no loop back. The bands are U1's (Dec 27 — SOONER; Dec 16's were 6 · 11 · 16 · 21): look only, the road's own steps did not move (the chase
-peaks at stage 14, in the storm; the top speed at 18 and the traffic's floor at 26, in the tunnel). **REMOVED (the owner): the built roadside props** — the docks' cranes, container stacks, shed +
+| 3 | THE STORM (`storm`) | 8 – 12 | `storm-night` · `storm-day` (heavy dark clouds) | dark water, storm clouds (dark by day too) | heavier **RAIN** · the cars' **TIRE SPRAY** · **LIGHTNING** that lights the WHOLE screen (at most one every 9 s) + its thunder |
+| 4 | THE TUNNEL CITY (`tunnel`) | 13 + (U10; U1: 16 +) | the city's own sky — seen through its WINDOWS only | the vault | **THE WEATHER STOPS DEAD AT THE PORTAL** · the walls + their light strips · THE RINGS · THE ECHO |
+THE FINAL ZONE: no loop back. The bands are U1's (Dec 27 — SOONER; Dec 16's were 6 · 11 · 16 · 21), the city's U10's: look only, the road's own steps did not move (the chase
+peaks at stage 14, in the city; the top speed at 18 and the traffic's floor at 26, in the city). **REMOVED (the owner): the built roadside props** — the docks' cranes, container stacks, shed +
 teal water glow, the desert's mesas, dunes, big moon + hot sun: the city's towers stand in every zone (`view.js#laySky` reads the
 towers' own templates again; `tests/sideways-weather.test.mjs` holds that none of it is left).
 
@@ -1627,7 +1628,7 @@ The camera is overhead and never turns: the tunnel is drawn CUT AWAY — its roo
   `g`), the zone's own name (THE NEON FOG · THE SNOW · THE STORM · THE TUNNEL CITY); none in CLEAR.
 - **The share card: folded into ITS ONE STAT LINE** — "12 PERFECTS · THE SNOW · NEW BEST" (`districts.js#statLine`; the type shrinks to fit).
 - **THE DAILY carries it too (look only — nothing new on the server):** rule set v12 lays a fixed number of corners a stage, so the zone
-  a try reached is read off the try's own CORNERS (`districts.js#ZONE_CORNERS` 16 · 34 · 64 · 153, ROAD corners — U1: a gem's corner never counts — the unit test sums the table's
+  a try reached is read off the try's own CORNERS (`districts.js#ZONE_CORNERS` 16 · 34 · 64 · 119, ROAD corners — U1: a gem's corner never counts — the unit test sums the table's
   rows): the daily's end card shows the line under its stat (`daily-run.js`), its share + THE BIG FIVE + the plain line fold it into
   the one stat line — "14 PERFECT · THE SNOW · 2 COPS ESCAPED" (`daily-share.js#statLine`; the shared painter fits it). A named call: a
   try that finished every corner before a zone has reached it (the solo card reads the judge's exact stage).
@@ -1663,7 +1664,7 @@ edge as "lines" — 246.6 before AND after; the median of five moments still did
 reaches the stage. Until Dec 17 `district`, `rain`, `thunder`, `from`, `wreck`, `landing`, `whoop`, `sirenfade` + `music` were missing:
 every `/sideways-play?district=…` link started a plain run. The whole list (nothing counts on this page; never the lab's tuning switches):
 - the speed hunt's A/B: `?fps=` · `?road=` · `?skid=` · `?fx=` · `?fire=` · `?chase=` · `?clouds=` · `?water=` · `?hud=` · `?tier=` · `?dpr=` · `?cardburst=` · `?bridge=`
-- the look + the road: `?look=` · `?seed=` · `?traffic=` · `?streak=` · `?from=` (N stages up the road) · `?district=` (clear | fog | snow | storm | tunnel — the run starts inside that zone)
+- the look + the road: `?look=` · `?seed=` · `?traffic=` · `?streak=` · `?from=` (N stages up the road) · `?district=` (clear | fog | snow | storm | tunnel — the run starts inside that zone; U10: `mouth` — two corners before the city's entrance bridge, `play-keys.js#mouthTune`)
 - by ear: `?gearvol=` (GEAR UP, dB: −12 … +12) · `?enginevol=` (U4 — the engine, dB: −9 … +9) · `?engine=old` (U6 — the engine untouched, as before U4) · `?music=` (the backup takes' switches are gone with their files: U4)
 - THE CARDS PASS: `?whatsnew=1` — WHAT'S NEW as for a device that never saw it (the stage reads it; never a counted run's)
 - U2: `?chaseon=1` (a cop chase pinned on). U8: `?streak=nuclear` shows NUCLEAR's living sky at every replay, by night and by day; U9: `?streak=unstoppable` and `?streak=impossible` show NUCLEAR's look at 19 | 29 from GO and cross 20 | 30 3 s after GO, then every 8 s: the whole real moment. Never in a run that counts.
@@ -1674,7 +1675,7 @@ has to pick; every switch this section + the page's header name is on the list. 
 (`/sideways-play?district=tunnel` starts in THE TUNNEL CITY).
 
 ### THE LAB's SWITCHES (never a clocked run: nothing counts there)
-`?district=` = the run STARTS inside that zone (its first stage: `from` 5 · 10 · 15 · 20) — clear | fog | snow | storm | tunnel; the
+`?district=` = the run STARTS inside that zone (its first stage: `from` 2 · 4 · 7 · 12) — clear | fog | snow | storm | tunnel; the
 old words docks · desert · downtown still open their bands (`districts.js#ALIASES`: every link the owner was given keeps working) ·
 `&look=day|night`. The panel's eyes: `view.districtInfo()` · `view.weather`.
 
@@ -3060,7 +3061,7 @@ ONE (the game's) · the end card ONE · after, the city's ONE; without the fix i
 | --- | --- | --- | --- | --- |
 | GOLD RUSH | rare | 8+ GOLD GEMS in one run | `goldrush` → `sideways-goldrush` | `gold-rush` |
 | SHAKEDOWN | epic | 2+ cops WRECKED in one run (THE SHAKE) | `shakedown` → `sideways-shakedown` | `shakedown` |
-| END OF THE LINE | legendary | THE TUNNEL CITY reached (road stage 15 — shown stage 16; U1 — it was 20 / 21) | `endofline` → `sideways-endofline` | `end-of-the-line` |
+| END OF THE LINE | legendary | THE TUNNEL CITY reached (road stage 12 — shown stage 13, corner 120; U10 — it was 15 / 16) | `endofline` → `sideways-endofline` | `end-of-the-line` |
 
 - **THE FEATS** (`js/games/sideways/feats.js` — PURE, no import): the judge's answer (`proof.js#judgeNode` — it carries the engine's own `gems` +
   `wrecks` now, outside the hash) → the words; a run judged on a rule set under v13 earns nothing (nothing retroactive; a stored try is never re-read).
@@ -3083,7 +3084,7 @@ ONE (the game's) · the end card ONE · after, the city's ONE; without the fix i
   + the achievement chime once — from the SERVER's answer (`items`, named for their owner by its `show`): the cartridge's (`final.js` →
   `endscreen.js#showCards`) and the daily's (its finish answer's `credit.items` — `withShow` now names a try's credit too).
 - **THE TESTS:** `tests/sideways-cards.test.mjs` — the feats' lines, the real runs (`tests/fixtures/sideways-feats.json` — `scripts/sideways-feats-fixture.mjs`:
-  the SHAKER bot's run cut at 7 / 8 gems, the ACE's at 1 / 2 wrecks + stage 19 / 20 — through `sidewaysSolo`; the ace's run is HELD by THE SIGNATURE
+  the SHAKER bot's run cut at 7 / 8 gems, the ACE's at 1 / 2 wrecks + stage 11 / 12 — through `sidewaysSolo`; the ace's run is HELD by THE SIGNATURE
   (a script) and keeps `endofline` for the RELEASE), solo / match / daily → the cards, the catalog, the art.
 
 ## THE BACKFIRES' FLASH — gone in U5 (THE JETS shoot out instead). `fx.js#BF.big` still names BIG GEAR's stages (12 · 15 · 18) for the sound.
@@ -3389,6 +3390,22 @@ One flat colour, and on it a few long low drifts, all in the wind's one directio
 ### HEADLIGHTS BY DAY, THE NIGHT TOWERS
 - `DAY_ZONES.head`: fog and snow 0.75, storm 0.95.
 - Six plain slabs, one setback at most, dark roofs (`uRoof` #140F2E; TRAP: every other mesh needs `Vector4(0, 0, 0, 0)`, a bare one has w = 1 and turned the bridge black) with a thin lit edge (`TIP`: the edge is the tower's top), their neon at 57 % (`SKY_GLOW` 0.24, `uNeonK` 0.275). The night bridge and its fan are as they were.
+
+## U10 — TUNNEL CITY (Dec 29 2026 — `docs/games/passes/sideways-u10.md`)
+LOOK, SOUND ORDER AND TEXTS ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. Where a line above differs about the tunnel, this holds.
+### CORNER 120 (`districts.js#TUNNEL_FROM` = 12, `ZONE_CORNERS`)
+- The city begins at stage 13 as shown: 119 corners driven, the 120th is the first one inside. The rules never read a zone: 125 bot runs (three skills, 1,008,412 ticks, 346,851 of them past stage 12) replayed on the code before and after gave the same hash, state by state.
+- END OF THE LINE (`feats.js#FEATS.endofline` = 12) moved with it, for NEW runs only: a run is judged once, a stored row or a held run's `ff` is read, never judged again. Who has the card keeps it. The achievement: "Reach the Tunnel City (stage 13) in one SIDEWAYS run."
+### AT THE MOUTH (`districts.js#DST.mouth`)
+- The view writes `mouth` 0 → 1 on the frame the car goes under the mouth; 0 at every new run, and 0 for good in a run that starts inside. `sfx.js` asks for TUNNEL CITY on that frame. It waits 0.8 s at the most (`SAY.mouth`), then it is not said.
+- The order: GEAR UP on the bridge (its sound, the zone's name for 2.6 s in GEAR UP's place), 1.8 s later the mouth and the voice, while the name still stands.
+- THE ECHO's send: 0.37 (`ECHO.wet`; it was 0.55: 3.4 dB softer). The engine sound itself did not change.
+- `/sideways-play?district=mouth` starts two corners before the entrance bridge, on a COPY of the stage table (`play-keys.js#mouthTune`; a run that counts never reads it). Two, because with three a jump may lie on the way.
+### WHAT'S NEW
+`city-dec29`: five lines with icons, whole at 375 × 667 without scrolling ("WHAT'S NEW" above).
+### THE CHECKS (`sideways-weather.mjs`)
+- `tunnel`: the mouth frame by frame (the weather stops dead, no thunder over the voice, the sides black for about half a second, the city switched on within 1.3 s, nothing compiled or loaded), a minute through the city (no cell without a tower, 640 blocks at the most, no weather, a new pair every GEAR UP), the same pairs and the same light by night and by day, draw calls 52 by night and 45 by day at the most.
+- `fair`: the picture drawn with and without the city's blocks: no lane and no car may differ. `sound`: the echo's level, and TUNNEL CITY once, at the mouth. `look`, `play`: the city only in its own zone.
 
 ## THE CODE's HISTORY (moved from the files in U8, Dec 29 2026: THE CODE BUDGET — the comments as they stood, verbatim)
 ### view.js

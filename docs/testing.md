@@ -655,11 +655,11 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   [--secs=9] [--tiers=2,1,0] [--cpu=1,4] [--zones=fog,snow] [--looks=night,day] [--tag=after]` on a plain `serve.mjs` (the lab + the test
   page — never the live site): `play` the TEST PAGE hands its switches on (`/sideways-play?district=tunnel` starts in the tunnel; the old
   words) · `look` every zone × both looks (its sky on the GPU before the first drive, ITS OWN weather and no other's, the road's own
-  asphalt alike in every zone) · `fair` THE FAIRNESS RULE off the picture (the same frame drawn twice, once with a weather mesh's
+  asphalt alike in every zone; the city's = the night's, by day too) · `fair` THE FAIRNESS RULE off the picture (the same frame drawn twice, once with a weather mesh's
   colour off: the mist ≤ a third over the road band + exactly 0 on every car; the flakes' share of the lane strip ahead against the
-  rest of the screen — the flakes drawn red for the reading) · `moment` the name + the whole atmosphere's crossfade · `tunnel` THE
-  WEATHER STOPS DEAD AT THE PORTAL (every frame on the way in), the walls + rings (24 m by day), a window, NO STROBING · `sound` the
-  storm's late sounds + the echo (none in CLEAR · NEON FOG) · `lights` THE SOFT LIGHTS' row-step measure · `shots` every zone's first
+  rest of the screen — the flakes drawn red for the reading) · `moment` the name + the whole atmosphere's crossfade · `tunnel`
+  TUNNEL CITY (U10): THE MOUTH frame by frame, a minute through the city, the same city by night and by day · `sound` the
+  storm's late sounds + the echo (none in CLEAR · NEON FOG) + the voice at the mouth · `lights` THE SOFT LIGHTS' row-step measure · `shots` every zone's first
   frame, bridge moment, mid-zone + a TIGHT TURN · `quick` a refine round's own (+ the storm's spray + flash frames) · `speed` THE GATE —
   the fps matrix + the zone changes: a TIMING run (the one-run lock), a FRESH browser every four cells (the beelink's headless Chromium
   stalls once ≈ 2 min into its life). Unit: `tests/sideways-weather.test.mjs` · `tests/sideways-play-switches.test.mjs`. The replay-hash
