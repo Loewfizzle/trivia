@@ -23,6 +23,7 @@ service worker, nothing of this game).
 | pass | date | log | what |
 | --- | --- | --- | --- |
 | U1 — SNOW SOONER, FAIR GEMS, SO CLOSE | Dec 27 2026 | `docs/games/passes/sideways-u1.md` | **RULE SET v15** (a touch takes a gem; road, traffic + driving = v14's) on the SAME board · the weather sooner (3 · 5 · 8 · 16) · the lemon gem · SO CLOSE + STREAK n · YOUR LONGEST · WHAT'S NEW · draw calls 58 → 50 by night · two tabs mid-match — "U1" at the end |
+| U6 — THE OLD ENGINE BACK, REAL FIRE, DEPTH | Dec 28 2026 | `docs/games/passes/sideways-u6.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): the engine from before U4, lower, softer, with the revs (`?engine=old`) · real fire (JET_F) · ONE sun (`light.js`): the cars, the cop, the traffic, the gem in light and shadow, a soft shadow away from it, the lean |
 | U5 — FLAMES, THE NEW ENGINE, NUCLEAR, THE CRASH | Dec 28 2026 | `docs/games/passes/sideways-u5.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): THE JETS (one mesh, one draw) · NUCLEAR's ignition · one engine loop by its own revs · the crash's one star · no smoke in a slide · flat lights on the road |
 | U4 — THE SOUNDS | Dec 28 2026 | `docs/games/passes/sideways-u4.md` | **SOUND + LOOK ONLY** (rule set v15 as it was): 32 new sounds in two sets · the engine's own throttle, two loops · one sound a burst, the blast on every PERFECT, its big flame first · the announcer · `?enginevol=` · the old takes + their switches gone · the braking semi: two lamps + a bar · EMBER out of the day's storm + tunnel |
 | U3 — LIGHTS, DRIFT RIBBONS, TRAFFIC, SMOKE, ROAD COLOURS | Dec 28 2026 | `docs/games/passes/sideways-u3.md` | **LOOK ONLY** (rule set v15 as it was): beams from the lamps, two for every car + the cop · drift ribbons · the traffic in your car's style · the edges' colours by zone + look · comic puffs · the old car, the light trails, the tyre marks + the lamps' pools gone |
@@ -79,6 +80,7 @@ js/games/sideways/lab.js      THE LAB's page — the input, the loop, the HUD, T
 js/games/sideways/view.js     THE VIEW (three.js) — the camera, the road, THE SKY, THE WATER, THE CLOUDS, the placeholder bridge, the bloom
 js/games/sideways/sky-data.js THE SKY's NUMBERS — GENERATED (scripts/build-sideways-assets.py): each stage's horizon + palette, the clouds' cells
 js/games/sideways/car.js      THE CAR — the GLB's reader (51 meshes → 7 pieces), the box wedge
+js/games/sideways/light.js    THE LIGHT (U6) — the ONE sun of the cars, the gem and every shadow, its colours a look, THE SHADOW's patch, THE LEAN. PURE
 js/games/sideways/props.js    THE ROADSIDE (P2B) — the street lamp + the chevron sign's frame (Kenney's models through the car's reader), the sign's face
 js/games/sideways/traffic.js  TRAFFIC (P4C) — the cars = f(seed, stage), part of the course: the pattern, ENTRY / EXIT / THE PRUNE, THE SEE LINE (P6B — trafficSee), THE HIT, THE NEAR MISS. PURE
 js/games/sideways/streak.js   HOT STREAK (P4D) — the count = f(the run's own events): +1 a PERFECT / a NEAR MISS, a level down, a scrape. PURE
@@ -2094,7 +2096,7 @@ back to the ghost), nothing cleared it between runs, and a 5th thumb overwrote s
   camera), REBAR out of it with hot tips that SPARK (`fx.rebar` — a few at a time while the jump is near).
 - **THE FLIGHT:** up the ramp, an arc 2.4 m over the ramp's line (`jumpLift`), the nose up at the launch, down for the landing; THE
   SUSPENSION on touchdown (a 9 cm sink + rock-back) + a spark burst + a dust ring + a camera thump; THE CAMERA LIFTS a touch in the air
-  (+9 %); the car's SHADOW falls away — by day the sun's own (nothing under it over the gap), by night a soft disc on the deck that shrinks +
+  (+9 %); the car's SHADOW falls away — U6: day and night a soft patch in the car's shape, away from the light, bigger and paler with the height, nothing over the gap; before: by night a soft disc that shrinks +
   fades as it climbs and is gone over the gap. Reduced motion: no bounce, no thump, no lift kick.
 - **THE JUMP CAMERA — GONE in 7B** (the owner: "I don't really like that camera pullback" — THE LANE CALL carries THE SEE LINE now: "PASS 7B"). As 7A had it (THE SEE LINE for a jump — the owner: both seen ≥ 1.5 s ahead): an upright phone shows ≈ 31 m of road ahead of the car
   (0.9 s at stage 4's speed); from 160 m before the lip the camera eases 12 m up the screen (+ half a diagonal road's lean) and 70 % further
@@ -3256,7 +3258,7 @@ LOOK ONLY: no rule, no server, no board, no daily change; LOG_V stays 15.
   sheet, the wing). THE PICTURE'S ALPHA: 255 = its own colour · 128 = PAINT (rgb 0) · never 0. `car.js#CAR_GLSL` reads it for the car AND the rivals (paint, the
   wing's pale edge = mix(paint, white, 0.514), the self-lit tail): change it once, both follow.
 - ONE mesh, ONE draw: the body + its OUTLINE (an inside-out hull, attribute `aO` 1, pushed out 1.5 pt in the vertex shader; the shadow never sees the push) + the
-  pop-up headlights (from car.glb). Dark by day, a pale tint of the paint by night. Two flat steps of light from the sun's own direction, no gradient.
+  pop-up headlights (from car.glb). Dark by day, a pale tint of the paint by night. U6: FOUR flat steps of light from the one sun, darker toward the wheels, a streak of gloss: "U6" at the end.
 - **THE BOX RULE:** body + outline = 5.5 m long, 3.0 m wide, exactly the old car's place over CAR_BOX. A wider or longer car makes "I touched it and it didn't
   count" come back (`tests/sideways-car-e.test.mjs`).
 - The rivals (`view.js#ghostGeometry`): the same picture; the see-through car writes its depth and is drawn after the fire (renderOrder 5.5), so its outline shows
@@ -3268,10 +3270,10 @@ LOOK ONLY: no rule, no server, no board, no daily change; LOG_V stays 15.
 - Two cones, one shape (never doubled), two flat steps (cream #FFF6E0, 30 % + 14 %), crisp sides, only the far end melts; they point where the NOSE points and lie on
   the road under cars and gems. In the player's glow mesh the depth test is ON and every quad but the beams is pulled to the front in the vertex shader.
 - The road's own soft streak and the white blob on the nose are gone; the lamps are two round 5 pt lights on the pods (by night).
-- THE GLOW UNDER THE CAR = its own PAINT (`underC`), × 0.25, a third smaller, soft to nothing — never the road's neon (the owner's add-on).
+- THE GLOW UNDER THE CAR = its own PAINT (`underC`), × 0.167 (U6: the shadow shows through), a third smaller, soft to nothing — never the road's neon (the owner's add-on).
 - The score over the road keeps 65 % everywhere (`hudgl.js#FADE.lo`; U3 — it was 45 %, 65 % only by day in fog + snow).
 ### THE GEM (`gemview.js#gemGeometry`, `GEM_LOOK`, `GEM_LIGHT`)
-- Six big sides, a flat top, a crown, a deep point; every side ONE flat tone of four, neighbours never the same, at least one amber side at every angle
+- Six big sides, a flat top, a crown, a deep point; every side one flat tone, neighbours never the same; U6: at every angle one big side in dark amber and one bright, three straight inner facets: "U6" at the end
   (`tests/sideways-gem.test.mjs` turns it all the way round). What counts as a touch did not change (GEM.touchCm). WHAT'S NEW's icon is the same cut.
 ### ONE STARRY NIGHT (`/sideways-play?look=night&sky=starry`, + `&streak=nuclear` to hold it lit)
 - The link alone compiles it (`SW_STARRY`) and downloads it (`starry-1.webp` 101 KB + `starry-flow.webp` 8 KB). Dead still while you drive; at NUCLEAR the strokes flow
@@ -3308,3 +3310,19 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
 - **THE DRAW CALLS' LINE:** the jets are one draw more; the sprites' bloom twin (`fx.js`, `spritesGlow`) rests while NUCLEAR's jets are lit (U6: only then, it blinked at night; the box car: under any flame). Night + a chase: 51 at HOT and ON FIRE, 50 at NUCLEAR, the box car 52. Measure it with `SPEED_Q='&streak=nuclear&chaseon=1'`: without it the speed section never sees that frame.
 - **THE TUNNEL COMPILES BEHIND THE OPENING** (`district-view.js#prime`): its walls + rings were the one piece the warm frames never drew; four programs compiled at its mouth, 50 to 80 ms on a slow phone. The guard: `sideways-weather.mjs --only=tunnel`.
 - **THE CHECK IS LAZY** (`stage.js#onOut`): `result.same` + `result.replay` play the run again only when read; never read them in THE CRASH's frame.
+
+## U6 — THE OLD ENGINE BACK, REAL FIRE, DEPTH (Dec 28 2026 — `docs/games/passes/sideways-u6.md`)
+LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. The engine + the music: "THE SOUND". The flames: "THE FIRE" (THE JETS). Where a line above differs, this holds.
+### THE LIGHT (`js/games/sideways/light.js`, PURE; `tests/sideways-light.test.mjs`)
+- **ONE SUN** for your car, the rivals, the traffic, the cop, the gem and every shadow: `LIGHT.dir`, from the lower left of the screen, fixed in the world. To move the sun change that ONE number; its colours a look: `LIGHT.day` / `LIGHT.night`.
+  The scenery's sun (`SUN`) follows it: the same side, higher up, so that a barrier's shadow stays short on the road.
+- **FOUR FLAT STEPS** by a surface's angle to it (`swLit`): dark side, half shade (85 to 87 % of the paint by day, 70 to 74 % by night: the car stays pink), full colour, bright; darker toward the wheels. **ONE STREAK OF GLOSS** (`swGloss`) lies across the
+  light, so it slides over a turning car. The tail light and the lamps stay lit by themselves; the semi's rear keeps U5's flat colours; the cop's white is 0.88, so his roof keeps its steps.
+- TRAP: `cars.js` works in linear colours, `car.js` in the screen's own. The light's numbers are the screen's: cars.js converts there and back (`swForm`).
+### THE SHADOW (`SHADOW`)
+- A soft dark patch away from the light, day and night. YOURS lies in the ROAD's shader (no draw), by day weakened where the sun's own shadow already falls: one shape, never two; in the air the blob takes over. The OTHERS' are quads in the lamps' own draw (by day that
+  draw now shows with traffic in view: + 1). The gem's lies in its pool's shader.
+### THE LEAN (`LEAN`, `leanTo`, `leanStep`, `leanLift`)
+- The body rolls OUT of its slide, up to 0.2 rad (it was 0.09), eased over about 0.15 s: a quick tap never rocks it; none with reduced motion or the calm camera. It is lifted by sin(lean) × its half width: no side sinks into the road. The jets follow (`FXN.lean`). The rules + the hit box never see it.
+### THE GEM (`gemview.js#toneOf`, `INNER`)
+- The tones go by each side's BEARING to the sun, not its plain angle: only so one big side is dark amber and one bright at every turn, without half the gem going dark. At most three straight inner facets, half a tone each; a white glint as a side catches the sun; a shadow on the road. Size, cut, spin, halo, touch as before.
