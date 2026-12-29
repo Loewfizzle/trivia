@@ -14,7 +14,7 @@ export const SNOW_NIGHT = 0.7;
 export { DST };
 /** U10 — TUNNEL CITY (m): THE RINGS' height · `th` how thick: over the road + at the sides (slim over the road, thick beside it) · the most of them · THE MOUTH's samples past the bridge · THE
  *  MOUTH's one big ring, as a share of the others: across, up, down */
-export const TUN = Object.freeze({ ringH: 12.5, th: Object.freeze([0.34, 1.5]), rings: 12, portal: 12, mouth: Object.freeze([1.72, 1.35, -1]) });
+export const TUN = Object.freeze({ ringH: 12.5, th: Object.freeze([0.34, 1.5]), rings: 12, portal: 40, mouth: Object.freeze([1.72, 1.35, -1]) });
 /** THE RAIN: streaks a soft level (the lowest drops them first) · box (m) · length + width · fall (m/s) · light [night, day] */
 export const RAIN = Object.freeze({ n: [140, 260, 440], box: [52, 30, 70], len: 3.4, w: 0.13, fall: [-6, -34, 5], a: [0.4, 0.3] });
 /** THE SNOW: flakes a soft level · box · radius · fall + drift · streak (s of its own path drawn) · light · lane: the share kept over
@@ -133,7 +133,7 @@ const FLASH_F = 'uniform vec3 uC; uniform vec2 uF; varying vec2 vUv; void main()
 
 /** the backdrop's extra lines (view.js#BACK_F): the lightning in the sky's band · U10 — TUNNEL CITY (uCity): its own sky + skyline in the band, darker under a jump's gap (uGap: its middle on the
  *  picture, 0 … 1 · its half size) */
-export const BACK_PARS = `uniform vec2 uFlash; uniform float uCity; uniform float uPtB; uniform vec4 uGap; uniform float uAsp; uniform float uDim;
+export const BACK_PARS = `uniform vec2 uFlash; uniform float uCity; uniform float uPtB; uniform float uSkyS; uniform vec4 uGap; uniform float uAsp; uniform float uDim;
 ${CITY_GLSL}
 ${CITY_SKY}`;
 export const BACK_SKY = `
@@ -198,7 +198,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
   let primed = false, was = -1;
   const cA = new THREE.Color(), cB = new THREE.Color();
   // ---- the uniforms the view's own shaders read (the backdrop, the water, the clouds)
-  const U = { uFlash: { value: new THREE.Vector2(0, 0.5) }, uCity: { value: 0 }, uPtB: { value: 170 }, uGap: { value: new THREE.Vector4(0, 0, 0, 0) }, uLit: { value: new THREE.Vector2(0, 0) }, uSurge: { value: new THREE.Vector2(0, 0) }, uAt: { value: new THREE.Vector2(0, 0) }, uStreet: { value: new THREE.Color() },
+  const U = { uFlash: { value: new THREE.Vector2(0, 0.5) }, uCity: { value: 0 }, uPtB: { value: 170 }, uSkyS: { value: 0 }, uGap: { value: new THREE.Vector4(0, 0, 0, 0) }, uLit: { value: new THREE.Vector2(0, 0) }, uSurge: { value: new THREE.Vector2(0, 0) }, uAt: { value: new THREE.Vector2(0, 0) }, uStreet: { value: new THREE.Color() },
     uAsp: { value: 0.46 }, uDry: { value: new THREE.Vector4(0.8, 0.6, 0.4, 0) }, uDryS: { value: new THREE.Color(DAY_ZONES.snowShade) }, uDryL: { value: new THREE.Color(DAY_ZONES.snowLit) }, uK: { value: 1 }, uDim: { value: 1 } };   // (uDim: U5 — THE DIM, the view's a frame)
   const clipU = { value: new THREE.Vector4(0, -1, 0, 0) }, velU = { value: new THREE.Vector3() }, eyeU = { value: new THREE.Vector3(0, 64, 40) }, windU = { value: new THREE.Vector2(...MIST.wind) };
   // ---- TUNNEL CITY: the pair now (TA · TB; its colours are never brighter than half the barriers'), THE RINGS, the towers' material (view.js lays them), THE MOUTH's dark
@@ -309,8 +309,9 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     city: () => CT[1] === 1 && (CT[0] < 0 || CT[7] - CT[0] > (reduced ? MOUTH.dark * 0.8 : MOUTH.in)),
     black: () => MO[0],
     /** the stage's pair (paint asks when the stage changes): the new one comes in half a second, softly */
-    pair(sd, stage, first, look) {
-      const n = cityPairAt(sd, stage, first, look), L = TUNNEL_LIGHTS[n]; if (n === I[5]) return;
+    pair(sd, stage, first) {
+      const n = cityPairAt(sd, stage, first), L = TUNNEL_LIGHTS[n]; U.uSkyS.value = (sd >>> 0) % 97 * 0.7;   // (each road its own skyline)
+      if (n === I[5]) return;
       for (let i = 0; i < 3; i++) P0[i].copy(i ? (i > 1 ? U.uStreet.value : TB) : TA);
       P1[0].set(L.a); P1[1].set(L.b); P1[2].set(CITY_STREET[n] ? L.b : L.a); CT[6] = I[5] < 0 ? 1 : 0; I[5] = n; if (CT[6] === 1) { TA.copy(P1[0]); TB.copy(P1[1]); U.uStreet.value.copy(P1[2]); }
     },
@@ -330,7 +331,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     frame(d, DR, night, seed, cx, cz, fx, fz, headK, CH, softL, softOn, X) {
       const t = d[DR.t], dt = d[DR.dt], idx = d[DR.idx], lv = softL < 0 ? 0 : softL > 2 ? 2 : softL, run = d[DR.run] === 1;
       // THE WEATHER STOPS DEAD AT THE PORTAL: whole outside its plane, gone the moment the car is under it — never a fade through the wall
-      const known = I[2] === 1 && I[3] <= TF, entering = known && I[3] === TF, under = CT[1] === 1 || (entering && !D.outside(cx, cz));
+      const known = I[2] === 1 && I[3] <= TF, entering = known && I[3] === TF, under = CT[1] === 1;
       const rainK = entering ? Math.max(0, Math.min(1, 1 - (idx - I[1]) / 10)) : K[2];   // (U10: past THE MOUTH it ends within a car's length)
       S[DST.rain] = under ? 0 : rainK; S[DST.fog] = K[0]; S[DST.snow] = K[1];
       clipU.value.w = known ? 1 : 0;

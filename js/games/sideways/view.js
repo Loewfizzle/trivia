@@ -328,7 +328,7 @@ void main() {
   float k = smoothstep(uBand - 0.012, uBand + (uSeam.x > 0.0 ? mix(0.02, 0.004, smoothstep(0.02, 0.035, uSeam.y)) : 0.02), top);
   vec3 c = mix(sky, soft, k);
   c += uHaze * exp(-abs(top - uBand) * 46.0) * 0.16;
-  if (uGap.z > 0.0) { vec2 q = (vUv - uGap.xy) / uGap.zw; q.y *= q.y < 0.0 ? 1.3 : 1.0; c = mix(c, vec3(0.0035, 0.0018, 0.0125), 0.94 * (1.0 - smoothstep(0.99, 1.05, length(q)))); }   // (U10 — THE MOUTH: a dark opening inside its ring)
+  if (uGap.z > 0.0) { vec2 q = (vUv - uGap.xy) / uGap.zw; q.y *= q.y < 0.0 ? 1.3 : 1.0; c = mix(c, vec3(0.0035, 0.0018, 0.0125), max(1.0 - smoothstep(0.99, 1.05, length(q)), smoothstep(-0.03, 0.12, vUv.y - uGap.y) * (1.0 - smoothstep(0.72, 1.12, uGap.y)))); }   // (U10 — THE MOUTH: a dark opening inside its ring; all that lies beyond closes to the same dark as it comes near)
   if (uDisc.z > 0.0) { float px = fwidth(sunD); c = mix(c, mix(uDiscC, uDiscP, smoothstep(-0.55, 0.95, sunY)), uDisc.z * (1.0 - smoothstep(1.0 - px, 1.0 + px, sunD)) * (1.0 - smoothstep(uBand - 0.0008, uBand + 0.0008, top))); }
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
@@ -807,7 +807,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   function unride(m) { const i = TW.indexOf(m); if (i >= 0) { TW.splice(i, 1); TO.splice(i, 1); } glowScene.remove(m); }
   ride(topGlow, road, false);
   const HUDU = hudUniforms(THREE), DV = createDistricts(THREE, { hudR: HUDU.uHudR, scene, soft, ride, timeU, nightU, hazeU, camU, neon: NEON, SKY, skyU, skyTex, loadPicture, upload, reduced: REDUCED });
-  Object.assign(backM.uniforms, { uFlash: DV.U.uFlash, uCity: DV.U.uCity, uPtB: DV.U.uPtB, uGap: DV.U.uGap, uLit: DV.U.uLit, uSurge: DV.U.uSurge, uAt: DV.U.uAt, uAsp: DV.U.uAsp, uDim: DV.U.uDim });
+  Object.assign(backM.uniforms, { uFlash: DV.U.uFlash, uCity: DV.U.uCity, uPtB: DV.U.uPtB, uSkyS: DV.U.uSkyS, uGap: DV.U.uGap, uLit: DV.U.uLit, uSurge: DV.U.uSurge, uAt: DV.U.uAt, uAsp: DV.U.uAsp, uDim: DV.U.uDim });
   /** THE WEATHER's numbers a frame (district-view.js#frame's `X`): the camera's place · the target's velocity · the lane ahead + the beam's end on the picture */
   const WXA = new Float64Array(11), WXP = new Float64Array(3);
   /** … and what the cars ask (cars.js#frame's `WX`): [0] the rain where they drive (their tires spray) · [1] the fog (their lamps bloom) · [2 … 5] your own car's place + forward · [6] its own spray */
@@ -1410,7 +1410,7 @@ void main() {
       // (P3A: the stage a run STARTS in — the one the title shows — wears one of THE TITLE's PAIRS: no cyan, aqua or violet beside the logo)
       const sd = C ? C.sd : 1, first = C ? C.T.from : 0, st = stage < first ? first : stage;
       const n1 = NEON_PIN >= 0 ? NEON_PIN : neonAt(sd, st, first, look), n0 = NEON_PIN >= 0 || st <= first ? n1 : neonAt(sd, st - 1, first, look), P0 = PAIRS[look][n0], P1 = PAIRS[look][n1];
-      NUMI[5] = n1; NUMI[6] = n0; DV.pair(sd, stage, first, look);
+      NUMI[5] = n1; NUMI[6] = n0; DV.pair(sd, stage, first);
       NEON.a0.copy(P0.a); NEON.b0.copy(P0.b); NEON.a1.copy(P1.a); NEON.b1.copy(P1.b);
       NEON.a.copy(P0.a).lerp(P1.a, fade); NEON.b.copy(P0.b).lerp(P1.b, fade);
       NEON.da.copy(P0.da).lerp(P1.da, fade); NEON.db.copy(P0.db).lerp(P1.db, fade);
@@ -1520,7 +1520,7 @@ void main() {
   function cityBlock(n, kind, x, y, z, sx, sy, sz, side, own) {
     const M = sSkyM, o = n * 16, c = n * 3, i = n * 4;
     M[o] = sx; M[o + 1] = 0; M[o + 2] = 0; M[o + 3] = 0; M[o + 4] = 0; M[o + 5] = sy; M[o + 6] = 0; M[o + 7] = 0; M[o + 8] = 0; M[o + 9] = 0; M[o + 10] = sz; M[o + 11] = 0; M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1;
-    sSkyC[c] = side; sSkyC[c + 1] = own; sSkyC[c + 2] = 0; sSkyG[c] = 0; sSkyG[c + 1] = 0; sSkyG[c + 2] = 0; sSkyI[i] = kind; sSkyI[i + 1] = 1; sSkyI[i + 2] = 1; sSkyI[i + 3] = 0;
+    sSkyC[c] = side; sSkyC[c + 1] = own; sSkyC[c + 2] = kind === 0 ? CO[7] : 0; sSkyG[c] = 0; sSkyG[c + 1] = 0; sSkyG[c + 2] = 0; sSkyI[i] = kind; sSkyI[i + 1] = 1; sSkyI[i + 2] = 1; sSkyI[i + 3] = 0;
   }
   function layCity(k0, ox, oz) {
     const S = CITY.cell; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, n = 0;
@@ -1537,7 +1537,7 @@ void main() {
         if (n >= SKY_MAX) { SK[2]++; continue; }
         cityAt(C.sd, gx, gz, CO); const x = CO[0] - ox, z = CO[1] - oz, y = CO[4];
         cityBlock(n, 0, x, (y + SKY_FLOOR) / 2, z, CO[2], y - SKY_FLOOR, CO[3], CO[5], CO[6]); n++;
-        if (CO[7] === 1 && n < SKY_MAX - 120) { const bw = 3.4 + 2.4 * CO[6]; cityBlock(n, 1, x + CO[8] * (CO[2] / 2 - bw / 2 - 1.6), y + 1.2, z - 0.6, bw, 2.4, 3.6, 0, 0); n++; }
+        if (CO[7] === 1 && n < SKY_MAX - 120) { const bw = 5 + 3 * CO[6], bh = 3.6 + 3.4 * CO[6]; cityBlock(n, 1, x + CO[8] * (CO[2] / 2 - bw / 2 - 1.8), y + bh / 2, z - 0.9, bw, bh, 5.2, CO[5], CO[6]); n++; }
       }
     }
     RS[7] = n; RS[8] = 0;
