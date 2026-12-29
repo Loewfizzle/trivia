@@ -3339,3 +3339,10 @@ The owner's five calls (docs/games/plan.md "THE SERVER-REVIEW PASS"), the review
 - **THE SERVER:** the list is frozen once at the crowning (`week/{wk}/fin`) and the crown is decided from it; weeks crowned before are frozen at the first look.
 - **GROUP 0 — THE KOI'S DRAWING COST** (THE PASSWORD by day): the fish strips straight onto their canvas (the detour only while one fades), the shadow at half
   density. Six quiet runs of the day speed route: 8 to 11 late frames of about 1,450 (before: 14 and 16; the line is 14). The look: a mean difference of 0.25 of 255 at most.
+
+## BOT BLITZ — P4J: NO WAY BACK (Dec 28, 2026 — docs/games/passes/botblitz-p4j.md; docs/botblitz.md "NO WAY BACK" · "THE NUMBERS ARE HONEST"; RE-PUBLISH: NO; HIDDEN)
+- **THE BARRIER** (the owner's idea): concrete down the middle of the road behind five pairs of a run, the same pink squad in both halves; its number stands between what the two gates leave him
+  with. From 100 bots on the right gate keeps 90 to 100 % of his army, the wrong one 60 to 75 %.
+- **HONEST NUMBERS:** the + beside a ×, the − beside a ÷ are set once, 19.7 units away (the sign alone until then), and change only by his own shots.
+- **THE FIRST AMBUSH ON TIME:** behind the first ship after the gun is full, in every one of 400 test runs (62 % before).
+- RULES 19, `botblitz-r19`; THE BOSS comes at 4:49 (4:15 before).

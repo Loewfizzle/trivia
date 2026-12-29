@@ -1,6 +1,7 @@
 // BOT BLITZ — THE SPEED INSIDE THE SITE (docs/botblitz.md "THE SPEED"): the owner's phone plays from the city, music + sounds on, the next rival counting down in the place of SCORE, on
 // the REAL compositor, 390 × 844 at 3 ×, the processor slowed. Every frame's length counted for `--secs`. The gate: p50 ≤ 17.5 ms, p95 ≤ 20 ms, ≤ 1 % over 20 ms.
 //   node tests/integration/botblitz-speed.mjs "<chromium>" [--bots 40,300,500] [--cpu 4] [--secs 14]      (E2E_BASE · E2E_DB = other ports; a timing run: it takes the machine for itself)
+//   --lab "show=barrier&count=800&pick=right" [--base <a plain serve.mjs>] [--runs 3] = one scene of the lab page, sound on, every frame from the first second on: 60 fps and nothing over 20 ms (P4J)
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { BOARD } from '../../js/games/botblitz/lines.js';
@@ -9,6 +10,16 @@ const BASE = process.env.E2E_BASE || 'http://localhost:5173', DB = process.env.E
 const put = (path, v) => fetch(`${DB}/${path}.json?${NS}`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify(v) }), get = path => fetch(`${DB}/${path}.json?${NS}`, { headers: { Authorization: 'Bearer owner' } }).then(r => r.json());
 const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * p))] : 0; };
 const b = await puppeteer.launch({ executablePath: A[0], headless: true, protocolTimeout: 300000, timing: true, realCompositor: true, args: ['--autoplay-policy=no-user-gesture-required'] }); let bad = 0;
+if (opt('lab', '')) {
+  for (const scene of opt('lab', '').split(' ')) for (let i = 1; i <= Number(opt('runs', 3)); i++) {
+    const ctx = await b.createBrowserContext(), p = await ctx.newPage(); await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+    await p.goto(guardUrl(`${opt('base', BASE)}/botblitz-lab?open=0&auto=1&${scene}`, 'botblitz-speed.mjs')); if (CPU > 1) await p.emulateCPUThrottling(CPU); await p.waitForFunction(() => globalThis.__bb && __bb.run() && __bb.run().t > 0 && !document.hidden, { timeout: 60000, polling: 100 });
+    const r = await p.evaluate(secs => new Promise(res => { const out = [], t0 = performance.now(), nb = []; let last = 0, most = 0; const tick = t => { const R = __bb.run(); if (last && t - t0 > 1000 && R.st === 0) out.push([t - last, R.t, R.nb ? Math.round((R.nb.y - R.y) / 1000) : null]); if (R.nb) { nb.push(R.t); most = Math.max(most, R.nb.n0 || 0); } last = t; if (t - t0 < secs * 1000) requestAnimationFrame(tick); else res({ out, seen: nb.length, most, bots: R.count }); }; requestAnimationFrame(tick); }), SECS);
+    const a = r.out.map(x => x[0]), late = r.out.filter(x => x[0] > 20), fps = 1000 * a.length / a.reduce((x, y) => x + y, 0), ok = a.length > 60 && fps > 59 && !late.length; if (!ok) bad++;
+    console.log(`${ok ? 'ok  ' : 'SLOW'} ${scene} · run ${i}, cpu ${CPU}x: ${a.length} frames, ${fps.toFixed(1)} fps, p95 ${q(a, 0.95).toFixed(1)}, worst ${Math.max(...a).toFixed(1)}, over 20 ms ${late.length}${late.length ? ` (ms @ tick, units to the gates: ${late.slice(0, 8).map(x => `${x[0].toFixed(0)} @ ${x[1]}, ${x[2]}`).join(' · ')})` : ''} · the barrier on ${r.seen} frames, its squads ${r.most} · bots at the end ${r.bots}`); await ctx.close();
+  }
+  await b.close(); process.exit(bad ? 1 : 0);
+}
 // a ladder of names, one every 1,500 points: somebody is always near
 await put(`lb/${BOARD}`, null); await Promise.all(Array.from({ length: 80 }, async (_, i) => { const pid = `pbbs${String.fromCharCode(97 + Math.floor(i / 20))}${'abcdefghjkmnpqrstuvw'[i % 20]}qqqqqq`; await put(`profiles/${pid}`, { n: `RIVAL${i + 1}`, a: 'bolt', c: 'cyan', m: 9 }); await put(`lb/${BOARD}/all/${pid}`, 1500 * (i + 1)); }));
 for (const n of opt('bots', '40,300,500').split(',').map(Number)) {
