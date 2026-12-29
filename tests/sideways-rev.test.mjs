@@ -58,5 +58,5 @@ test('THE STAGE (as source): one step a frame, right before the picture, for my 
   assert.match(st, /D\[DRAWN\.rev\] = revStep\(REVS, D\[DRAWN\.held\], D\[H\] - D\[V\], D\[DRAWN\.t\]\);/);
   assert.ok(st.indexOf('matchFrame(now);\n') < st.indexOf('\n    revs();\n') && st.indexOf('\n    revs();\n') < st.indexOf('view.frame(D); if (ghud) hudFrame();'), 'after the watched car is set, before the picture');
   assert.match(st, /watchI = -1; watchCar = null; revOf = 0;/);
-  assert.match(st, /const NUKE_DEMO = !LAB && PIN_SK === 3, NUKE_FIRST = 180, NUKE_EVERY = 480;/, 'never the lab, never a run that counts (PIN_SK)');
+  assert.match(st, /const NUKE_DEMO = !LAB && !MARK_DEMO && PIN_SK === 3, NUKE_FIRST = 180, NUKE_EVERY = 480;/, 'never the lab, never a run that counts (PIN_SK)');
 });
