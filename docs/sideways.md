@@ -818,7 +818,7 @@ hash never hear any of it.
 | HOT, ON FIRE reached · NUCLEAR (`streak`) | `streak-up` · `nuke-ignite` | NUCLEAR's bang IN PLACE of that PERFECT's blast, never both; the music's sweep from ON FIRE |
 | a level lost · snuffed | `flame-out` | snuffed: 5 dB softer |
 | a streak of 15, 20, 30, 40 … | `explosion` | a beat after the blast |
-| the screech · the chirp · the scrape | `screech-loop` · `grip-chirp` · `scrape-loop` | with the slide's strength (U6: 8 dB under the engine, as in U5) · a real straighten, one every 2 s at the most, never within 0.4 s of a blast · on the barrier |
+| the screech · the chirp · the scrape | `screech-loop` · `grip-chirp` · `scrape-loop` | with the slide's strength (U6: 9 dB under the engine) · a real straighten, one every 2 s at the most, never within 0.4 s of a blast · on the barrier |
 | a corner cleared | `corner-blip` | a step up its stage's scale |
 | the pop-ups · YOUR BEST · THE MATCH's cap | `pop-ups` · `new-best` (JAYWALK's) · `19-starting-bell` (OVERCLOCK's) | |
 | at NUCLEAR: a near miss · a clean landing | + `pop-big` | U5 |
@@ -833,7 +833,7 @@ hash never hear any of it.
 
 ### THE ORDER OF LOUDNESS (`sounds.js#LEVEL`: dB THROUGH A PHONE's SPEAKER; the gain follows from the file's own `phone` number)
 As it comes OUT of the game, over the engine at full pull (recorded, U6: the ENGINE went down about 11 dB, no bang moved): 1 the crash +18 · 2 the announcer +17.5 · 3 PERFECT, NUCLEAR, GEAR UP +15.7 … 16.7 · 4 the whoop, the air brake, the siren up close +15 ·
-5 the gem, the near miss, the horns +11.4 … 14.5 · 6 the release pops about +11 · 7 the engine, the corner note +0.8 · 8 the screech −8. A bang is held by its OWN level (the unit test pins each), no longer by its distance to the engine.
+5 the gem, the near miss, the horns +11.4 … 14.5 · 6 the release pops about +11 · 7 the engine, the corner note +0.8 · 8 the screech −9. A bang is held by its OWN level (the unit test pins each), no longer by its distance to the engine.
 - **TRAP — A BASSY LOOP** (U6): `engine-loop` lies mostly under what a phone's speaker gives. In a drive it is 11 to 12 dB under U5's engine on a phone, but only 2 to 3 dB in headphones: judge a level by BOTH numbers (`sideways-ears.py`: phone and all frequencies).
 - **TRAP — THE LIMITER** (`LIMITER`): the old one (−8 / 6 / 8) took 4 to 8 dB off exactly the bangs: the crash came out under the announcer, a PERFECT under the whoop. It only catches what is over full scale now. A level in the table is
   what goes IN; after any change of it RECORD the game: `tests/integration/sideways-ears.mjs --only=single` (2.5 min; whole: two drives, 9 min).
@@ -2096,8 +2096,7 @@ back to the ghost), nothing cleared it between runs, and a 5th thumb overwrote s
   camera), REBAR out of it with hot tips that SPARK (`fx.rebar` — a few at a time while the jump is near).
 - **THE FLIGHT:** up the ramp, an arc 2.4 m over the ramp's line (`jumpLift`), the nose up at the launch, down for the landing; THE
   SUSPENSION on touchdown (a 9 cm sink + rock-back) + a spark burst + a dust ring + a camera thump; THE CAMERA LIFTS a touch in the air
-  (+9 %); the car's SHADOW falls away — U6: day and night a soft patch in the car's shape, away from the light, bigger and paler with the height, nothing over the gap; before: by night a soft disc that shrinks +
-  fades as it climbs and is gone over the gap. Reduced motion: no bounce, no thump, no lift kick.
+  (+9 %); the car's SHADOW falls away — U6: always the road's own shader (`view.js#CAR_SHADE`, the ramp's too): one soft shape away from the light, further off, bigger and paler with the height, cut off where the deck ends. Reduced motion: no bounce, no thump, no lift kick.
 - **THE JUMP CAMERA — GONE in 7B** (the owner: "I don't really like that camera pullback" — THE LANE CALL carries THE SEE LINE now: "PASS 7B"). As 7A had it (THE SEE LINE for a jump — the owner: both seen ≥ 1.5 s ahead): an upright phone shows ≈ 31 m of road ahead of the car
   (0.9 s at stage 4's speed); from 160 m before the lip the camera eases 12 m up the screen (+ half a diagonal road's lean) and 70 % further
   back (both growing with the speed past 33 m/s), held through the flight, eased off after — framing, never a shake (kept under reduced
@@ -3320,9 +3319,9 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
   light, so it slides over a turning car. The tail light and the lamps stay lit by themselves; the semi's rear keeps U5's flat colours; the cop's white is 0.88, so his roof keeps its steps.
 - TRAP: `cars.js` works in linear colours, `car.js` in the screen's own. The light's numbers are the screen's: cars.js converts there and back (`swForm`).
 ### THE SHADOW (`SHADOW`)
-- A soft dark patch away from the light, day and night. YOURS lies in the ROAD's shader (no draw), by day weakened where the sun's own shadow already falls: one shape, never two; in the air the blob takes over. The OTHERS' are quads in the lamps' own draw (by day that
-  draw now shows with traffic in view: + 1). The gem's lies in its pool's shader.
+- A soft dark patch away from the light, day and night. YOURS lies in the ROAD's shader (`view.js#CAR_SHADE`), on the ground and in the air from one formula: no draw, no hand-over, no pop. Your car casts nothing into the sun's map (a hard wing poked out of
+  the soft patch, and a jump by day showed two shadows). The OTHERS' are quads in the lamps' own draw (by day that draw now shows with traffic in view). The gem's lies half under it, in its pool's shader; stronger it reads as a hole in the road.
 ### THE LEAN (`LEAN`, `leanTo`, `leanStep`, `leanLift`)
 - The body rolls OUT of its slide, up to 0.2 rad (it was 0.09), eased over about 0.15 s: a quick tap never rocks it; none with reduced motion or the calm camera. It is lifted by sin(lean) × its half width: no side sinks into the road. The jets follow (`FXN.lean`). The rules + the hit box never see it.
 ### THE GEM (`gemview.js#toneOf`, `INNER`)
-- The tones go by each side's BEARING to the sun, not its plain angle: only so one big side is dark amber and one bright at every turn, without half the gem going dark. At most three straight inner facets, half a tone each; a white glint as a side catches the sun; a shadow on the road. Size, cut, spin, halo, touch as before.
+- The tones go by each side's BEARING to the sun, not its plain angle: only so one big side is dark amber and one bright at every turn, without half the gem going dark. At most three straight inner facets, half a tone each. A side is a light yellow at most; white is only a thin sliver while a side faces the sun. Size, cut, spin, halo, touch as before.
