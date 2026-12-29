@@ -34,10 +34,10 @@ LOOK + SOUND ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 ## THE LINES (none moved)
 | line | limit | U8 (U7) |
 | --- | --- | --- |
-| the game's code | 970 KB | 946 KB (962) |
+| the game's code | 970 KB | 947 KB (962) |
 | draw calls night / day, NUCLEAR + a chase | 52 / 45 | 49 / 32, box car 51 / 33 (the same); in the fog by night 50 |
-| our own garbage, night / day | 4 KB a second | 2.5 / 3.2 (2.4 / 3.3) |
-| three.js' garbage, night / day | 72 / 48 KB a second | 52.0 / 29.3 (51.9 / 28.9) |
+| our own garbage, night / day | 4 KB a second | 2.5 / 3.0 (2.4 / 3.3) |
+| three.js' garbage, night / day | 72 / 48 KB a second | 51.6 / 29.2 (51.9 / 28.9) |
 | NO LEAK (20 s kept) | 1 MB | 0.60 to 0.73 (0.61 to 0.72) |
 | sound files | 560 / 760 KB | 344 / 681 (344 / 661) |
 | 4x CPU, 390 x 844 at 3x, NUCLEAR + a chase, the hardest road | 60 fps, none over 20 ms | 59.9 fps, 0 of 1171 (night, day, both cars) |
@@ -56,7 +56,9 @@ The living sky costs the graphics chip about 1 ms a frame on the build PC; no dr
 - sideways-cards read the jets' sprites the moment the GEAR UP's event was seen; they are born a frame behind it, so a quick poll read 0 (the live version does the same, frame for frame). It takes the most of the first 12 ticks now.
 
 ## TESTS (on the final code)
-e2e-sideways 34 of 34 · the daily 32 of 32, by night · the match with rivals (three phones, a late joiner) 65 of 65 · smoke 48 of 48 · v13 132 · the weather's look, fairness and zone changes 144 · cards 264 + its BIG GEAR part 28 · the ears 12, 28 of 28 lines right · the lab: look + load + title 162, sky 61, neon 50 (every night pair over the line, the weakest 47 of 32), streak 81, traffic 27, chase 36, fx 63, sound 71, speed by zone 36, speed + alloc 28. The day old against new, six zones, the same tick: not one pixel different. The share picture by day and by night, the daily's pages by night: looked at.
+e2e-sideways 34 of 34 · the daily 32 of 32, by night · the match with rivals (three phones, a late joiner) 65 of 65 · smoke 48 of 48 · v13 132 · the weather's look, fairness and zone changes 144 · cards 265 · the ears 12, 28 of 28 lines right · the lab: look + load + title 162, sky 61, neon 50 (every night pair over the line, the weakest 47 of 32), streak 81, traffic 27, chase 36, fx 63, sound 71, speed by zone 36, speed + alloc 28. The day old against new, six zones, the same tick: not one pixel different. The share picture by day and by night, the daily's pages by night: looked at.
+
+Only the sound section, the ears and the neon by day ran before the last fixes at the night's horizon (no sound changed in them, the day stayed the same to the pixel).
 
 ## NOT TESTED
 A real iPhone, WebKit, a phone's speaker, the full matrix and season runs (the last two by the order) · the EIGHT-phone match (this pass touches no match code).
@@ -67,4 +69,4 @@ A real iPhone, WebKit, a phone's speaker, the full matrix and season runs (the l
 3. The second gear's skyline is painted loosely, as in the picture he gave: leave it, or a cleaner one?
 
 ## FOR THE NEXT PASS (TUNNEL CITY)
-24 KB of code are free (946 of 970). The tunnel's entrance is still grey by day. The lab's `speed` drives in the tunnel unless SPEED_FROM names a stage. The clouds under the road are smooth beside the painted strokes.
+23 KB of code are free (947 of 970). The tunnel's entrance is still grey by day. The lab's `speed` drives in the tunnel unless SPEED_FROM names a stage. The clouds under the road are smooth beside the painted strokes.
