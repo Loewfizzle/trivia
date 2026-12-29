@@ -3350,3 +3350,120 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
   a pale lip along a broken road's edge (`lipU`; the storm alone, by day).
 - **THE HEADLIGHTS BY DAY** (`DAY_ZONES.head`: half, half, 70 %; `FXN.headDay` → `fx.js` raises the pods): a pale cream COVER, not added light (`uBeam.z`), your car alone.
 - GEAR UP's shockwave by day is one cream: over open water the pairs' colours read as a stain.
+
+## THE CODE's HISTORY (moved from the files in U8, Dec 29 2026: THE CODE BUDGET — the comments as they stood, verbatim)
+### view.js
+```
+/** P4A — `?road=static` (THE HITCH HUNT's A/B: no road upload in a run): ONE long window laid once at the run's start — 1.5 km, the
+*  first ≈ 50 s of a run (the dressing of its first stretch only); past it no road is drawn. A test switch, never the game */
+/** THE ROAD IN SLICES (P3B — THE STUTTERS): the NEXT window is built this many samples a frame (three frames of a window's seven), then
+*  its towers in a frame of their own — into the OTHER set of buffers; the frame that needs it only swaps the two */
+/** THE SOFT LEVELS (P3B — the GPU's cost a frame): the soft pass (the water, the clouds, the towers through them) + the night's glow
+*  are drawn at a share of the screen's own CSS size — [the soft pass, the glow]. Level 2 = the default (P3A drew the soft pass at HALF
+*  THE CANVAS: 1.5 × the CSS size on a 3× phone); the AUTO rule steps DOWN these first, before the canvas's own sharpness. Every level's
+*  targets are made + drawn into behind the opening: a step in a run swaps a texture, it allocates nothing. */
+/** FIX B — S2 THE DAY ROAD: THE KERB's width against the barrier + its blocks' length (m) · the deck's sky tint (share) · the kerb's paint
+*  (× the side's neon) + its warm white · the lane + edge lines' cream (U7) · the contact line at the foot (m) + how dark · THE SHEEN (× the stage's sun colour) */
+/** P4C — THE VIEW BUILDS AHEAD: the course is built this many samples past the drawn car (the engine's own AHEAD is 640) — every stage's
+*  exit is known (traffic.js's PRUNE done) before any of its cars can be on screen: a car drawn is never taken off the pattern in view */
+/** THE WAVE (the neon palettes — a GEAR UP's new pair runs up the bridge): how far its front travels while the sky crossfades, in
+*  bridge lengths (from the bridge's first sample: past the far end + everything the screen shows beyond it) */
+// ---- THE ROAD's SURFACE (P2B): three.js's own Lambert (the sun, its shadow map, the fog) with three pieces added — …
+/** U6 — THE SHADOW under your car, on the ground AND in a jump (light.js#SHADOW; uShade: its middle x, z from the car's · its strength · 1 = by day): the last
+*  word on the road's colour. Your car throws none into the sun's map: one shape, never two; by day it is weaker where another shadow lies already. The
+*  ramp's own shader asks the same (`y` m over the deck: nearer to the car, uShadeR a metre) */
+// FIX B — S2: THE DAY's SHEEN — a soft glare of the stage's own sun on the deck, growing toward it (up the screen), broken by the
+// asphalt's roughness: the deck reads as a lit surface under each sky (peach, rose, gold, mint), never a flat print
+// ---- THE CHEVRONS' picture (made once): four faces in one — the top row by day (black on yellow · white on red for a hairpin), the
+// bottom row by night (amber neon · hot red neon on near-black). TWO bold arrows pointing RIGHT (a left corner mirrors the picture).
+// (P2B — THE GHOSTING: the glow's own target HAS A DEPTH BUFFER — the occluders are drawn into it first, colour off, so a glow is hidden
+//  exactly where its tube is hidden in the main picture)
+// (P3B — THE SOFT LEVELS: a set of three targets A LEVEL, all made at the size's change — a step in a run only picks another set)
+// THE BACKDROP (the main picture's first draw, the whole screen): above the horizon line THE SKY BAND — the picture at full sharpness;
+// below it THE SOFT PASS (the water + the clouds, drawn at half size). A grain of ± 1 level: a gradient never bands.
+// ---- THE WATER (the soft pass): a plane far below; its ripples live in the WORLD (they slide under the road as the car drives), its
+// picture is the SKY's, mirrored about the horizon line of the screen and stretched as it nears the camera.
+// ---- THE CLOUDS (the soft pass, over the water): camera-facing quads (the camera never turns: they all face one way), ONE instanced
+// draw, far layer first. A cloud lives in a tile of the world that wraps around the camera (it fades at the wrap — never a pop).
+// ---- the piers: ONE instanced box (a column + a cap beam). A pier sinks into the clouds (it fades with its depth). (P2A's stand-in
+// bridge was drawn here too — kinds 1 + 2: P2C's real bridge has its own blocks, world.js.) U7: by day there are no clouds under the clear road — it runs down to the
+// water (uFoot 1; in the fog it still sinks), kind 3 = the foam round its foot.
+/** U5 — THE TAIL LIGHT on the road by night: ONE flat ellipse under the bumper, `w` × `l` m across · along (44 × 20 pt at 390), `back` m behind the lamps; two hard
+*  steps (`k`: the middle · the rim, `in` = the middle's share of the radius), no gradient — NONE while the jets are lit: it muddied their blue */
+// ---- THE ROADSIDE (P2B): the lamps + the signs' frames (ONE material: a piece's `aTone` — 0 the pole / posts, lit · 1 the lamp's glass,
+// unlit · 2 the sign's own panel, dark) · the glow's twin of the lamps (the glass alone: the pole is black — it hides what is behind it) ·
+// the chevrons' faces
+/** 7A — THE BROKEN EDGES: the deck's jagged teeth + its cut slab + the REBAR (vertex colours — aCol; a colour over 1 = a rod's hot tip, its own
+*  light), shaded by the sun by day, by the night's sky glow at night */
+// (U7 — THE LIP: a pale strip along the broken edge (aCol.r under 0), by day in the storm alone: the water in the gap is as dark as the road there)
+/** THE CLOUDS' three layers: [depth (m, below the deck's 0), how many, width least … most (m), drift (m / s), opacity, wisps (0 … 1: the share)] — far first */
+// (the tile is sized for a wide desktop window; an upright phone sees a twentieth of it — so the field is DENSE: about a third of the
+//  view is cloud, the water shows through the rest)
+// (P5B — CAMERA FEEL's state: [0] the gears seen · [1] the near misses seen · [2] the streak's level seen · [3] GEAR UP's moment · [4] NUCLEAR's ·
+//  [5] the last near miss's shake · [6] on (1) / off · [7] the zoom now — the picture's clock, s)
+/** THE WAVE: x the bridge's first z · y 1 / its length · z its front along the bridge (bridge lengths; far past = the new pair
+*  everywhere) · w how bright the front flashes — ONE vector the tubes, the road's gloss and the bridge all read */
+// (P2C: the soft pass has a DEPTH BUFFER — the towers through the clouds are solid shapes; the water + the clouds never test it)
+// (P3B — THE SOFT LEVELS: a target A LEVEL, all sized + drawn into behind the opening — a step in a run only picks another)
+// (P3B — THE BACKDROP IS DRAWN LAST of the solid things, behind them by its depth (it sits ON the far plane): the road, the walls
+//  and the car hide ≈ 40 % of an upright phone — P3A shaded the sky + the soft pass under all of it, then drew over it)
+// THE SOFT LIGHTS + THE FAIRNESS RULE: a light is never clipped by what it touches — but it never RECOLOURS THE ROAD's EDGE: the barrier's
+// tops (the night's tubes, the day's paint) write the stencil (as the player's own car does); every added light (the car's glows, the
+// traffic's lamps, a cop's bars + spill) is drawn everywhere else. (The first take let a headlight beam wash a tube toward white where
+// the car aimed at the barrier — the lab's glow test no longer knew the tube's colour there: the right red.)
+// (P2C: the piers stand UNDER the deck — they hide no tube: their twin in the glow's depth went with the placeholder bridge's towers.
+//  The real bridge's twin is its own occluder: its bodies are drawn black, with their depth)
+// ---- THE WORLD (P2C): THE BRIDGE + THE TOWERS THROUGH THE CLOUDS — Deco blocks (world.js: ONE instanced unit box a draw, every shape
+// a TEMPLATE laid behind the opening) + each one's twin in the glow's scene (the neon alone; a body is black — it hides what is
+// behind it). WHERE they stand is scenery.js's: f(the course) — the same for every player.
+// THE TOWERS THROUGH THE CLOUDS: in THE SOFT PASS (half size, under the road: a tower can never cross the deck or the barriers, and
+// it is softer than the road — it frames it, it never competes), between the lower clouds and the near ones
+// THE PORTAL (the tunnel's GRAND ENTRANCE — district-view.js#portalTemplate): Deco blocks through the bridge's own shader, its neon the
+// tunnel's pair; laid ONCE here (the deck's width of the tunnel's first stage) — the road's build finds its place, a commit only moves it
+/** THE GHOST TEST's eyes for the world: every block that glows (a trim, a cable piece, a hanger, a windowed body) → three points along
+*  it on screen + how far its own light reaches there (CSS px) — [x, y, 8, reach] (a test's reader: it makes lists, never in a run) */
+// ---- THE ROADSIDE (P2B): the lamps, the signs' frames, the chevrons' faces — THREE instanced meshes, placed by the road's
+// rebuild from the course's own samples; + their twins in the glow's scene (the same instance matrices, shared)
+// THE TITLE (P2C; P3A): THE LOGO over its dark BAND — one quad in the screen's own space, in a scene of its own: drawn AFTER the
+// bloom is added (the far road's tubes + their glow fade under the band), only while the title shows
+// THE COVER (docs/sideways.md "THE SCORE UP TOP"): the deck ahead behind the score's box this frame? Slices as quads vs the box (separating
+// axes), the box's foot lowered by a car's height. Nothing allocated. COV[0] = 1 | 0
+/** 7B — THE LANE CALL: the arrows of jump slot j (lip L) — from its first arrow (course.js#laneCallAt) every `arrowM` up to the ramp, in the
+*  ramp's lane, flat on the deck (the vertices in the world, round the first arrow: the mesh sits there). A placing only — never a frame */
+/** v12 — THE WRECK (WRECK above): [0] its start (−1 none) · [1] the wrecks seen · [2] the car he slams into · [3] the hit drawn (0 | 1) ·
+*  [4 … 6] his place at the start (x, y, h) ([3] 2 = over: his lights stay out until the next chase) · [7] the side he tumbles to · [8] his speed (m/s) · [9 … 11] the hit's place (x, y, h) */
+// ON THE SCREEN: in a sharp corner your line behind you can swing off the picture's side — he closes up along it (never nearer than
+// `near`) until he is in view, eased (CHS[12] — the distance drawn); the escape's peel + the ram go their own way
+// THE INVISIBLE CAR HOTFIX — THE HOLD: while the lit pattern car can still be hit (within HIT_BACK behind you), he is drawn ON IT, whole —
+// the light-up's blend onto your line starts from there once it is out of reach (carsee.js: a car the engine can hit is drawn where it is)
+// the barrier tops' day paint: the pastels again, half way to the cream they were — soft trims, the road's edge lines stay white
+// (FIX B — S2: a quarter of the way, no longer half — the trims bolder by day; the kerb on the deck carries the pair's full colour)
+// (U7: by day one lighter plum for every pair — the kerb carries the pair's colours — and the bridge's trims are its own)
+/** THE TOWERS THROUGH THE CLOUDS: every slot of the window, either side (scenery.js#towerAt — the same towers for every player) →
+*  its variant's template, scaled, moved and tinted into the STAGE (typed arrays only: no call carries a float) */
+// THE DISTRICTS — THE TUNNEL CITY: is this sample inside it (its walls: both · one side open — a WINDOW)? THE PORTAL stands just past
+// the entrance bridge's end (the bridge of the stage before the tunnel's first: found at its first sample in the window)
+// THE TUNNEL's walls: [the ledge: inner, outer] [the slope: foot, top] a side. A side that is OFF (outside the tunnel · a window) or has no
+// room (the INSIDE of a tight corner: the wall never reaches the bend's own centre — past it, it would lie over the road) is one point: no area
+// 7A — THE BROKEN GAP: each pair of the cross-section (the surface's two edges, each wall face's two, each top's two) onto its FIRST
+// vertex — every quad that touches this sample has no area (the deck, the barriers + their tubes stop at the broken edges)
+// a pier under the deck every 32 m: a column + a cap beam across (a bridge hangs: none under it)
+// (U7: … + one at each end of a jump's gap, by day alone — kind 4: with no clouds under it a broken end would hang in the air)
+/** THE SWAP: the staged window goes on screen — its set of ribbon buffers is the one drawn from now on (handed to the GPU by this
+*  frame's draw: nothing has drawn from it for a whole window), the small lists are copied, the bridge + the towers follow */
+// THE BRIDGE (P2C — the first bridge in the window; scenery.js#bridgeAt): it runs straight up the screen (the course's rule), and its
+// whole shape is its stage's row's — world.js laid a TEMPLATE for every row behind the opening. A new bridge in the window = ONE
+// copy of its template into the blocks' buffers; while it stays, nothing.
+// (P5 — THE BRIDGE AHEAD: staged + handed over already → nothing to copy; half handed over → the rest now (counted); none → whole)
+// (THE TUNNEL CITY: a bridge inside it is a plain straight — no towers, no cables; THE WAVE still runs along the barriers' tubes)
+// THE ROAD's pictures (P2B): the asphalt (its colour + its roughness in the alpha), its normal map, the concrete + its normal map
+// — and the chevrons' own picture, uploaded here too. A picture that will not load leaves its plain stand-in.
+/** THE LAYOUTS RUN BEHIND THE OPENING (P2C — a new road is laid a few dozen times before the first drive: the engine has the
+*  layouts' code compiled by then — code that runs once is run slowly, and makes garbage of every number it touches) */
+/** P5 — CARS UNDER THE SCORE: the score's block on the page (CSS px from the canvas's top-left: left, top, right, bottom — measured at
+*  the HUD's bake, a quiet moment; never in a frame) · none (left < 0) = nothing fades */
+/** 7A — THE JUMP's tests' eyes: the placed jump (its lip sample, −1 none), the ramp's + the near edge's place, the car's height, the camera's
+*  zoom kick now, the night shadow's strength · screenOf(x, y, z, out) → the CSS px of a world point [x, y, in front 1 | 0] */
+/** v13 — the gems' tests' eyes: drawn · the grabs seen · the "+1"'s start */
+// (U7 — THE SUN: road corners cleared, eased; stage.js writes it)   // (U5 — THE ENGINE's revs, 0 … 1: fx.js#revStep, written by stage.js before the view's frame; the sound's pitch + the jets' length)   // (v13 — GOLD GEMS: gm the grabs · gg the latest grabbed gem)   // (v12 — THE SHAKE: cwn wrecks · cwid the car he slammed into · cwt the wreck's tick)   // (7B — THE COP CHASE: ch on · cg THE GAP · cid the cop's car id · ct0 its start tick · cte its end tick · ces escapes · chn chases)   // (7A — THE JUMP: ju the flight 0 … 1 (−1 on the ground) · jr up the ramp 0 … 1 (−1 off it) · jn clean jumps · jt the launch's tick · jl the landing's · why the out's cause)   // (P4D — HOT STREAK: sk the count shown · skl its level · skw why it last changed: streak.js#W_*)
+```
