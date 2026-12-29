@@ -13,7 +13,7 @@ import { bridgeAt, towerAt, neonAt, BR, TW as TWR, TOWER_EVERY, NEON_PAIRS, REAC
 import { createBlocks, bridgeTemplates, towerTemplates, windowTexture, DECO_V, DECO_F, DECO_GLOW_F, BRIDGE_MAX, SKY_MAX, SKY_FLOOR, NEONS, WATER_Y, FOOT_GLSL, FAN } from './world.js';
 import { createFx, FXN, FX_FILE, STREAK_HOW } from './fx.js';
 import { POD_DOWN, CAR_GLSL, BEAM } from './car.js';
-import { SUN, SUN_DAY, SHADOW, SHADOW_GLSL, shadowAt, leanTo, leanStep, leanLift, SUNSET } from './light.js';
+import { SUN, SUN_DAY, SHADOW, SHADOW_GLSL, carShadowAt, leanTo, leanStep, leanLift, SUNSET } from './light.js';
 import { ranged } from './ranges.js';
 import { createDistricts, portalTemplate, PORTAL_TINT, BACK_PARS, BACK_SKY, BACK_END, WATER_PARS, WATER_DRY, DST, TUN, FLASH, SNOWFALL, DAY_ZONES } from './district-view.js';
 import { TUNNEL_FROM, TUNNEL, districtOf } from './districts.js';
@@ -638,7 +638,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   const slotOf = stage => { const d = districtOf(stage); return d === TUNNEL ? -1 : d ? d + 1 : (stage % 2 + 2) % 2; };
   const liveU = { tFlow: { value: flat }, tMelt: { value: blank }, uStar: { value: new THREE.Vector2(0, 0) }, uMelt: { value: 0 }, uRich: { value: new THREE.Vector4() } }, seamU = { value: new THREE.Vector3(0, 0.03, 0) }, wetU = { value: new THREE.Vector3(0, 1, 0) };
   /** the day's melts come BEHIND the opening, one after the other, never while a car drives: LATE their slots to fetch · LANDED decoded, waiting for a frame between runs · LT: [0] one is on its way · [1] a car drives · [2] the stage is open (opened) */
-  const LATE = [], LANDED = [], LT = new Int32Array(3);
+  const LATE = [], LANDED = [], LT = new Int32Array(3), V4 = r => new THREE.Vector4(...r), LIVEV = { night: LIVE.night.map(V4), day: LIVE.day.map(V4) };
   /** U7 — by day, where no clouds lie under the road, the piers + the bridge run down to the water (1) · else they sink into the clouds (0) */
   const footU = { value: 0 }, lipU = { value: 0 };
   const nightU = { value: 1 }, hazeU = { value: new THREE.Color() }, timeU = { value: 0 }, camU = { value: new THREE.Vector3() };
@@ -1068,7 +1068,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const JC = new Float64Array([-1, -1, 0, 0, 0, 0, 0]);
   const JTIP = [], edgeG = edgeGeometry(THREE, JTIP), edgeM = new THREE.ShaderMaterial({ vertexShader: EDGE_V, fragmentShader: EDGE_F, uniforms: { uSunDir: { value: SUN_DIR }, uNight: nightU, uLip: lipU } });
   const edgeNear = new THREE.Mesh(edgeG, edgeM), edgeFar = new THREE.Mesh(edgeG, edgeM);
-  const CARH = [1.3, 2.6], SHN = shadowAt(0).map(v => v / SHADOW.off), SHD = shadowAt(0, true).map(v => v / SHADOW.off), AIR = [0];   // (AIR: how strong the shadow of a car in the air is — jumpState)
+  const CARH = [1.3, 2.6], SHN = carShadowAt(0).map(v => v / SHADOW.off), SHD = carShadowAt(0, true).map(v => v / SHADOW.off), AIR = [0];   // (AIR: how strong the shadow of a car in the air is — jumpState)
   /** LN — THE LEAN: [0] the body's roll now (rad, eased) · [1] as this picture shows it */
   const LN = new Float64Array(2);
   for (const m of [ramp, edgeNear, edgeFar, arrows]) { m.frustumCulled = false; m.position.set(0, -5000, 0); scene.add(m); }
@@ -1425,7 +1425,7 @@ void main() {
     if (!night && DV.W[3] > 0) { cloudU.uShade.value.lerp(cA.set(DAY_ZONES.storm), DV.W[3]); cloudU.uGlow.value.lerp(cA.set(DAY_ZONES.under), DV.W[3]); }
     // U8 — by night the horizon melts into what lies under it (in the fog + the snow all of it), the painted strokes lie in the water of every zone but the snow · how the living sky's colours go
     { const Z = DV.W; seamU.value.set(night ? 0.55 * Z[0] + 0.95 * Z[1] + 0.95 * Z[2] + 0.92 * Z[3] : 0, 0.02 + 0.05 * Z[1] + 0.035 * Z[2] + 0.015 * Z[3], 0.55 * Z[1] + 0.35 * Z[2]);
-      wetU.value.set(night ? Z[0] + Z[1] + Z[3] : 0, night ? 1.5 : 1.25 + 1.6 * Z[3], night ? 4 * (Z[1] + Z[2] + Z[3]) : 0); const L = LIVE[look], r = k => L[0][k] * Z[0] + L[1][k] * Z[1] + L[2][k] * Z[2] + L[3][k] * Z[3] + L[4][k] * Z[4]; liveU.uRich.value.set(r(0), r(1), r(2), r(3)); }
+      wetU.value.set(night ? Z[0] + Z[1] + Z[3] : 0, night ? 1.5 : 1.25 + 1.6 * Z[3], night ? 4 * (Z[1] + Z[2] + Z[3]) : 0); const L = LIVEV[look]; liveU.uRich.value.setScalar(0).addScaledVector(L[0], Z[0]).addScaledVector(L[1], Z[1]).addScaledVector(L[2], Z[2]).addScaledVector(L[3], Z[3]).addScaledVector(L[4], Z[4]); }
     lipU.value = night ? 0 : DV.W[3]; footU.value = night ? 0 : 1 - DV.W[1];   // (U7: in the fog they sink into its bank, as ever)
   }
 

@@ -152,7 +152,7 @@ export function createStage(root, o = {}) {
   let ilog = null;   // (`?inputlog=1` — THE QUICK-TAPS HOTFIX: recorded through the run, shown on the OUT card / the end screen only)
   // (THE SCORE'S DARK BLOB: the corner score hides under an end card — the lab's OUT card, a host's END — never while a match is watched)
   const scoreOff = () => state === 'out' || (state === 'end' && watchI < 0 && !spectate);
-  const setState = s => { state = s; el.dataset.state = s; if (view && s !== 'load') view.opened(); if (s !== 'run' && inputOn) letGo(); if (ilog) ilog.show(s === 'out' || s === 'end'); el.classList.toggle('sw-noscore', scoreOff()); };
+  const setState = s => { state = s; el.dataset.state = s; if (s !== 'run' && inputOn) letGo(); if (ilog) ilog.show(s === 'out' || s === 'end'); el.classList.toggle('sw-noscore', scoreOff()); };
 
   // ---- the run
   const R = createRun(), K = R.car, S = createCar(), HP = { x: 0, y: 0, h: 0, k: 0, lat: 0 };
@@ -1134,7 +1134,7 @@ export function createStage(root, o = {}) {
     }
     if (gone) return false;
     if (best) bestEl.textContent = `best ${best}`;
-    warmDone = true;
+    warmDone = true; view.opened();
     if (pendingA) { const A = pendingA; pendingA = null; adoptMatch(A); }
     if (pendingW) { const w = pendingW; pendingW = ''; api.watch(w); }
     else if (!matchT0) { setState('ready'); hint.hidden = false; }

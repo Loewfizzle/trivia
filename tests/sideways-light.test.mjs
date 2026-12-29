@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { LIGHT, SUN, SHADOW, LEAN, LIGHT_GLSL, SHADOW_GLSL, shadeOf, shadowAt, leanTo, leanStep, leanLift, SHADE_DIR, SUN_DAY } from '../js/games/sideways/light.js';
+import { LIGHT, SUN, SHADOW, LEAN, LIGHT_GLSL, SHADOW_GLSL, shadeOf, shadowAt, carShadowAt, leanTo, leanStep, leanLift, SHADE_DIR, SUN_DAY } from '../js/games/sideways/light.js';
 import { GEM_LIGHT } from '../js/games/sideways/gemview.js';
 
 const DIR = new URL('../js/games/sideways/', import.meta.url), read = f => readFileSync(new URL(f, DIR), 'utf8').replace(/\r\n/g, '\n');
@@ -21,7 +21,7 @@ test('ONE SUN: from the lower left of the screen, above — and no other file of
   assert.match(view, /\$\{CAR_GLSL\}/); assert.match(view, /swCar\(vUv, p, vN, vW, vY, step\(1\.1, uK\)\)\.rgb/, 'the rivals');
   assert.match(cars, /\$\{LIGHT_GLSL\}\\n\$\{FORM_GLSL\}/); assert.match(cars, /c = swLit\(c, n, vP\.y \* \(semi \? 0\.45 : 1\.0\), nt\);/);
   assert.match(gem, /import \{ LIGHT, shadowAt \} from '\.\/light\.js';/); assert.match(gem, /sunR = round\(LIGHT\.dir\)/); assert.match(gem, /const SHAT = \[shadowAt\(0, true\), shadowAt\(0\)\]\.map\(p => p\.map\(v => v \* GEM_LIGHT\.shade\)\);/, 'its shadow falls where every other one falls, a look');
-  assert.match(view, /const SUN_DIR = new THREE\.Vector3\(\.\.\.SUN\), SHADE_FROM = new THREE\.Vector3\(\.\.\.SUN_DAY\);/); assert.match(view, /SHN = shadowAt\(0\)\.map\(v => v \/ SHADOW\.off\), SHD = shadowAt\(0, true\)\.map\(v => v \/ SHADOW\.off\)/); assert.match(cars, /shadowAt\(0, day\), b = shadowAt\(1, day\)/);
+  assert.match(view, /const SUN_DIR = new THREE\.Vector3\(\.\.\.SUN\), SHADE_FROM = new THREE\.Vector3\(\.\.\.SUN_DAY\);/); assert.match(view, /SHN = carShadowAt\(0\)\.map\(v => v \/ SHADOW\.off\), SHD = carShadowAt\(0, true\)\.map\(v => v \/ SHADOW\.off\)/); assert.match(cars, /carShadowAt\(0, day\), b = carShadowAt\(1, day\)/);
   for (const f of readdirSync(DIR).filter(f => f.endsWith('.js') && f !== 'light.js')) assert.doesNotMatch(read(f), /-0\.45, 0\.(78|8), 0\.4|-0\.627|vec3\(0\.35, 1\.0, 0\.45\)|uSun; ?\nfloat swIn/, `${f}: a sun of its own`);
 });
 
@@ -43,8 +43,9 @@ test('THE STEPS: four, flat, and the sides that face you change step as the car 
 });
 
 test('THE SHADOW: away from the light, one shape in the road\'s own shader, on the ground and in the air — your car throws none into the sun\'s map, no second mesh, no hand-over; further, bigger, paler with the height', () => {
-  const s = shadowAt(0), flat = Math.hypot(LIGHT.dir[0], LIGHT.dir[2]); assert.ok(near(Math.hypot(...s), SHADOW.off * SHADOW.far) && SHADOW.far === 1.4, 'U8: by night further out from under the car'); assert.ok(near(s[0] * LIGHT.dir[0] + s[1] * LIGHT.dir[2], -SHADOW.off * SHADOW.far * flat), 'straight away from it');
-  assert.ok(near(Math.hypot(...shadowAt(2)), (SHADOW.off + 2 * SHADOW.rise) * SHADOW.far) && SHADOW.rise > 0.5);
+  const s = shadowAt(0), flat = Math.hypot(LIGHT.dir[0], LIGHT.dir[2]); assert.ok(near(Math.hypot(...s), SHADOW.off)); assert.ok(near(s[0] * LIGHT.dir[0] + s[1] * LIGHT.dir[2], -SHADOW.off * flat), 'straight away from it');
+  assert.equal(SHADOW.far, 1.4); for (const up of [0, 2]) { assert.deepEqual(carShadowAt(up), shadowAt(up).map(v => v * SHADOW.far), 'U8: a car\'s by night further out from under it, the same way'); assert.deepEqual(carShadowAt(up, true), shadowAt(up, true), 'by day as before'); }
+  assert.ok(near(Math.hypot(...shadowAt(2)), SHADOW.off + 2 * SHADOW.rise) && SHADOW.rise > 0.5);
   // U7 — by day it falls to the right and a little toward you (about 1 : 0.3), never toward the sun ahead; the shadow map's light stands opposite; a tint, never a black hole
   const d = shadowAt(0, true); assert.ok(near(Math.hypot(...d), SHADOW.off) && d[0] > 0.9 && d[1] > 0 && near(d[1] / d[0], 0.3)); assert.ok(near(dot(SUN_DAY, SUN_DAY), 1) && SUN_DAY[1] > 0.6 && near(SUN_DAY[0] / SUN_DAY[2], SHADE_DIR.day[0] / SHADE_DIR.day[1]) && SUN_DAY[0] < 0);
   assert.equal(SHADOW.ink, 0x150e2a); assert.deepEqual([SHADOW.fog, SHADOW.fogNight], [0.5, 0.65]); assert.deepEqual([...SHADOW.k, ...SHADOW.road], [0.62, 0.85, 0.5, 0.62], 'the day\'s: U7 · the night\'s: U8'); assert.ok(SHADOW.k.every(k => k >= 0.5 && k < 1)); assert.ok(SHADOW.grow > 0 && SHADOW.fade > 0 && 1 - 2.9 * SHADOW.fade > 0.5, 'still seen at the top of a jump');

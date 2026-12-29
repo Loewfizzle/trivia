@@ -44,7 +44,9 @@ export const SHADOW = Object.freeze({ off: 1.0, far: 1.4, rise: 0.85, soft: 0.85
  *  so nothing's shadow may point at it (the light on the cars stays where it is: from straight ahead their backs would be dark) */
 export const SHADE_DIR = Object.freeze({ night: Object.freeze([-D[0] / flat, -D[2] / flat]), day: Object.freeze([1 / Math.hypot(1, 0.3), 0.3 / Math.hypot(1, 0.3)]) });
 /** … where it lies for something `up` m over the road: [x, z] from it (m) */
-export const shadowAt = (up, day = false) => SHADE_DIR[day ? 'day' : 'night'].map(v => v * (SHADOW.off + up * SHADOW.rise) * (day ? 1 : SHADOW.far));
+export const shadowAt = (up, day = false) => SHADE_DIR[day ? 'day' : 'night'].map(v => v * (SHADOW.off + up * SHADOW.rise));
+/** … a CAR's (U8): by night `far` times as far, so that it is seen beside the car — the gem's stays where it was tuned */
+export const carShadowAt = (up, day = false) => shadowAt(up, day).map(v => v * (day ? 1 : SHADOW.far));
 /** … the scenery's sun by day: where the shadow map's light stands (the barriers', the lamps', the bridge's shadows fall the same way; high: a barrier's own stays on half its kerb) */
 export const SUN_DAY = unit([-SHADE_DIR.day[0], 2.1, -SHADE_DIR.day[1]]);
 /** the patch: `p` a place in the car's own frame (across, along; m), `h` the car's half size → 0 … 1 */

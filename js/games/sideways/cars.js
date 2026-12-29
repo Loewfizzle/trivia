@@ -10,7 +10,7 @@ import { KINDS, DS, FP, A16, RING, K_COP } from './tuning.js';
 import { MASK } from './course.js';
 import { pickCars, PER_KIND, ROW, ROWS_MAX, CH_N, CH_LIFT, CH_ROLL, CH_PITCH } from './carsee.js';
 import { ranged } from './ranges.js';
-import { LIGHT_GLSL, SHADOW, SHADOW_GLSL, shadowAt } from './light.js';
+import { LIGHT_GLSL, SHADOW, SHADOW_GLSL, carShadowAt } from './light.js';
 
 const DIR = new URL('../../../assets/jaywalk/variety/', import.meta.url);
 /** a kind = its file (tuning.js#KINDS's order): 0 SUV · 1 sports · 2 delivery · 3 THE COP CAR · 4 THE SEMI */
@@ -278,7 +278,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
   }
 
   /** U6 — a car's SHADOW: the soft patch on the road under it, away from THE LIGHT (`up` m in the air: further, paler) */
-  const SHS = [true, false].map(day => { const a = shadowAt(0, day), b = shadowAt(1, day); return [a[0], a[1], b[0] - a[0], b[1] - a[1]]; }), SHC = { r: 0, g: 0, b: 0 };
+  const SHS = [true, false].map(day => { const a = carShadowAt(0, day), b = carShadowAt(1, day); return [a[0], a[1], b[0] - a[0], b[1] - a[1]]; }), SHC = { r: 0, g: 0, b: 0 };
   let SH = SHS[1];   // (the look's: U7 — by day they fall another way)
   function shade(i, x, z, th, kind, up, k) {
     const b = geos[kind].boundingBox, w = (b.max.x - b.min.x) / 2 - 0.12, l = (b.max.z - b.min.z) / 2, tall = kind === 4 ? 1.2 : 1;   // (U7: the semi's 1.6 → 1.2 — it lay on the lane line)
