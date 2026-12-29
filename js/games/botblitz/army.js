@@ -1,6 +1,6 @@
 // BOT BLITZ — THE ARMY's OWN MATHS (docs/botblitz.md "THE RULES"): its width + length by its count, how far it steers, its columns, what it shoots in one approach,
 // what a gate makes of it. PURE + integers: the engine, the course (what a pair is worth at the expected army), the autopilot + the picture all read this one file.
-import { MG, RANGE, ROCK_D, ROCK_LANES, WALL, LANE_HALF, COUNT_MAX, WIDE, BOT_HALF, WIDTH_K, LONG, REACH_MIN, SQUASH, ADD, SUB, MUL, DIV, COLS, COL_W, GUNS, LIT, SPEED, FAST } from './tuning.js';
+import { MG, BAR, RANGE, ROCK_D, ROCK_LANES, WALL, LANE_HALF, COUNT_MAX, WIDE, BOT_HALF, WIDTH_K, LONG, REACH_MIN, SQUASH, ADD, SUB, MUL, DIV, COLS, COL_W, GUNS, LIT, SPEED, FAST } from './tuning.js';
 
 /** whole division, down */
 export const div = (a, b) => Math.floor(a / b);
@@ -21,16 +21,24 @@ export const halfLength = n => (n < 1 ? 0 : div(halfWidth(n) * LONG, 100));
 /** how far from the middle the centre may stand: a small army until its edge is squashed a little by the rail, any army REACH_MIN at least */
 export const reachOf = n => Math.max(REACH_MIN, LANE_HALF - div(halfWidth(n) * (100 - SQUASH), 100));
 /** THE SHAPE (the one that is drawn): how far it stands out left + right of its centre at `cx` — the rail squashes the side it touches */
-export const leftOf = (n, cx) => Math.min(halfWidth(n), LANE_HALF + cx);
-export const rightOf = (n, cx) => Math.min(halfWidth(n), LANE_HALF - cx);
+export const leftOf = (n, cx, a = -LANE_HALF) => Math.max(0, Math.min(halfWidth(n), cx - a));
+export const rightOf = (n, cx, b = LANE_HALF) => Math.max(0, Math.min(halfWidth(n), b - cx));
 // ---- THE ARMY OF A RUN: the same shape, or — while the bots are one MEGA BOT (`run.mk` 0 … 1000 of the way to him) — his narrow one: every rule reads its width here
 const toHim = (v, his, mk) => (mk ? v + div((his - v) * mk, 1000) : v);
 export const halfOf = run => toHim(halfWidth(run.count), MG.half, run.mk);
 export const longOf = run => toHim(halfLength(run.count), MG.long, run.mk);
-export const leftAt = (run, cx) => Math.min(halfOf(run), LANE_HALF + cx);
-export const rightAt = (run, cx) => Math.min(halfOf(run), LANE_HALF - cx);
+/** THE ROAD HE HAS (P4J): from rail to rail; inside a barrier the concrete is one of its edges, it comes over in BAR.into ticks (`run.nb.q`) */
+export const edgeL = run => (run.nb && run.nb.sd > 0 ? div((LANE_HALF + BAR.half) * run.nb.q, BAR.into) - LANE_HALF : -LANE_HALF);
+export const edgeR = run => (run.nb && run.nb.sd < 0 ? LANE_HALF - div((LANE_HALF + BAR.half) * run.nb.q, BAR.into) : LANE_HALF);
+export const leftAt = (run, cx) => Math.max(0, Math.min(halfOf(run), cx - edgeL(run)));
+export const rightAt = (run, cx) => Math.max(0, Math.min(halfOf(run), edgeR(run) - cx));
 /** (no rail squashes him: his own shoulder stops at it) */
 export const reachAt = run => Math.max(REACH_MIN, LANE_HALF - div(halfOf(run) * (100 - SQUASH + div(SQUASH * run.mk, 1000)), 100));
+/** HOW FAR HE CAN GO (P4J: the one place that says it): the lowest + the highest place of his centre. Without a barrier − and + reachAt */
+export function roomAt(run) {
+  const R = reachAt(run), B = run.nb; if (!B || !B.sd || !B.q) return [-R, R]; const h = div(halfOf(run) * (100 - SQUASH), 100);
+  return B.sd > 0 ? [Math.min(R, Math.max(-R, edgeL(run) + h)), R] : [-R, Math.max(-R, Math.min(R, edgeR(run) - h))];
+}
 /** how many columns fire */
 export const colsOf = n => (n < 1 ? 0 : Math.min(COLS, 1 + div((halfWidth(n) - BOT_HALF) * 2, COL_W)));
 /** a column's place across: `c` of `m`, for an army at `cx` that stands out `l` left + `r` right */

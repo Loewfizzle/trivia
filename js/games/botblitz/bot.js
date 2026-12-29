@@ -2,7 +2,7 @@
 // still land), faces the gate it means to take, shoots what is ahead, goes round what it can't shoot, steps out of a locked ring + a locked lane, shoots the UFO down while it can, picks up strays.
 // PURE: a run → where the centre should be (FP).
 import { hashString } from '../../core/rng.js';
-import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive, doorUp, aimOf, saveState, hitOn, canPress, isTarget, aimAt } from './engine.js';
+import { applyGate, speedAt, reachAt, roomAt, untold, packAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive, doorUp, aimOf, saveState, hitOn, canPress, isTarget, aimAt } from './engine.js';
 import { frontOf } from './stream.js';
 import { wallSpot } from './army.js';
 import { TOLD, rowLeft, rowY, freedBy, hordeAim, wallAt } from './horde.js';
@@ -54,12 +54,12 @@ export function hordeWorth(run, right) {
 }
 /** where the careful bot wants to stand */
 export function wants(run, rule = 1, who = '', blind = null) {
-  const n = run.count, R = reachAt(run), row = nextRow(run), fire = firepower(run), side = betterSide(run, rule, who), N = 21, mega = run.sp === MEGA, shield = run.sp === SHIELD || mega, wide = Math.max(1, leftAt(run, 0) + rightAt(run, 0)), SPEED = speedAt(run.y), him = shield || run.sf > 60 ? 0 : run.cr ? (saveState(run) > 1 ? HELD : 9) : 4, room = run.cr ? 700 : 350;
+  const n = run.count, [LO, HI] = roomAt(run), next = nextRow(run), row = next && (untold(run, next, next.l) || untold(run, next, next.r)) ? null : next, fire = firepower(run), side = betterSide(run, rule, who), N = 21, mega = run.sp === MEGA, shield = run.sp === SHIELD || mega, wide = Math.max(1, leftAt(run, 0) + rightAt(run, 0)), SPEED = speedAt(run.y), him = shield || run.sf > 60 ? 0 : run.cr ? (saveState(run) > 1 ? HELD : 9) : 4, room = run.cr ? 700 : 350;
   const hd = run.hd && run.hd.ph === TOLD ? (() => { const L = hordeWorth(run, 0), r = hordeWorth(run, 1) * (typeof rule === 'object' ? ex(rule.noise / 3 * bell(`${run.seed}|${who}h${run.hd.i}`)) : 1); return { side: r > L ? 1 : -1, swing: Math.min(4, 1.5 + 4 * Math.abs(r - L) / Math.max(4, n)) }; })() : null;
   const tGate = row ? (row.y - run.y) / SPEED / 60 : 9, lit = row && isLit(run, row);
   let best = 0, top = -1e9; const hole = mega ? null : wallPlace(run, rule, who, blind);
   for (let j = 0; j < N; j++) {
-    const x = Math.round(-R + 2 * R * j / (N - 1)), a = x - leftAt(run, x), b = x + rightAt(run, x);
+    const x = Math.round(LO + (HI - LO) * j / (N - 1)), a = x - leftAt(run, x), b = x + rightAt(run, x);
     let s = -Math.abs(x - run.cx) / 5000;
     if (row && tGate < 3.2) {
       const sd = x > 0 ? 1 : -1, g = side > 0 ? row.r : row.l, o = side > 0 ? row.l : row.r, swing = Math.min(4, 1 + 2 * Math.abs(worth(run, row, g) - worth(run, row, o)) / Math.max(4, n));
@@ -133,13 +133,13 @@ export function createHuman({ who = '', noise = 0.7, late = 18, blind = 3, rate 
   const Q = [], rule = { noise, look: 30 + 2 * late }; let seed = null; const miss = T => isDanger(T) && hashString(`${seed}|${who}:${T.id}`) % 10 < blind;
   return run => { seed = run.seed; Q.push(Math.round(wants(run, rule, who, blind ? miss : null))); const to = Q.length > late ? Q.shift() : run.cx, d = to - run.x; return Math.round(run.x + (d > rate ? rate : d < -rate ? -rate : d)); };
 }
-/** WHEN HE PRESSES RAMPAGE (P4F; the game is tuned with all three): 'once' = the moment it may be · 'crowd' = a green or pink group of 60 or more is in reach · 'boss' = like 'crowd' until 3:00, from then on saved for THE BOSS's open core (behind him 'crowd' again) · P4G: 'never' · 'horde' = like 'crowd' until 1:15, then saved for THE HORDE, pressed as its first row comes into reach (behind it 'crowd' again). The last two `late` ticks behind
+/** WHEN HE PRESSES RAMPAGE (P4F; the game is tuned with all three): 'once' = the moment it may be · 'crowd' = a green or pink group of 60 or more is in reach · 'boss' = like 'crowd' until 3:00, from then on saved for THE BOSS's open core (behind him 'crowd' again) · P4G: 'never' · 'horde' = like 'crowd' until 1:15, then saved for THE HORDE, pressed as its first row comes into reach (behind it 'crowd' again) · P4J: all but the first two press it too behind a wrong pick at NO WAY BACK. The last two `late` ticks behind
  *  what he sees → a function: the run → does he press now? */
 export const WAYS = Object.freeze(['never', 'once', 'crowd', 'horde', 'boss']), PRESS_LATE = 30, PRESS_CROWD = 60, SAVE_FROM = 10800, HORDE_FROM = 4500;
 export function createPress(way = 'crowd', late = PRESS_LATE) {
   if (way === 'never') return () => false; let seen = 0;
   return run => {
-    const B = run.boss, save = way === 'boss' && run.t >= SAVE_FROM && !(B && B.ph > 2), many = way === 'horde' && run.t >= HORDE_FROM && !(run.hd && run.hd.ph > TOLD), sees = canPress(run) && (way === 'once' || (many ? !!hordeAim(run, true) : (save ? !!B && isOpen(B) : wallAt(run) !== null || run.things.some(T => (T.k === BLOB || T.k === ROGUES) && T.hp >= PRESS_CROWD && isTarget(T) && T.y > run.y && T.y - run.y <= RANGE))));
+    const B = run.boss, save = way === 'boss' && run.t >= SAVE_FROM && !(B && B.ph > 2), many = way === 'horde' && run.t >= HORDE_FROM && !(run.hd && run.hd.ph > TOLD), sees = canPress(run) && (way === 'once' || (packAt(run) !== null && run.nb.n0 > run.count) || (many ? !!hordeAim(run, true) : (save ? !!B && isOpen(B) : wallAt(run) !== null || run.things.some(T => (T.k === BLOB || T.k === ROGUES) && T.hp >= PRESS_CROWD && isTarget(T) && T.y > run.y && T.y - run.y <= RANGE))));
     if (!sees) { seen = 0; return false; } return way === 'once' || ++seen > late;
   };
 }

@@ -1,7 +1,7 @@
 // BOT BLITZ — EVERY NUMBER OF THE RULES (docs/botblitz.md "THE RULES" · "THE GUNS" · "THE ENEMIES"): integers only, FP = 1000 to the unit. Nothing here knows
 // a frame, a clock or a screen; the view's own numbers live with the view.
 /** the version of these rules: in every run + its hash (a run is only ever replayed by its own) */
-export const RULES = 18;
+export const RULES = 19;
 export const TICK_HZ = 60;
 export const TICK_MS = 1000 / TICK_HZ;
 /** positions: 1000 = one unit */
@@ -64,6 +64,8 @@ export const HORDE = 11;
 export const STREAM = 12;
 /** … nor THE AMBUSH's wall (P4I: `run.wl`) */
 export const AMBUSH = 13;
+/** … nor the pink squad behind a barrier (P4J: `run.nb`) */
+export const PACK = 14;
 /** what ended a run besides a gate's kind (1 – 4): BY + the thing's kind */
 export const BY = 10;
 /** THE ENEMIES: the internal working names; `name` stays EMPTY until the owner names them — nothing may print an id */
@@ -115,7 +117,11 @@ export const HD = Object.freeze({ beats: 3, call: 45, tell: 10, lead: 170, rows:
  *  WHILE A RAMPAGE RUNS one more every `every` ticks, no bots in it: it runs in for `rush` ticks before it can be hit, stands `near` ahead or a little further, holds `last` ticks of all his fire; a hit takes `rage` */
 export const SM = Object.freeze({ from: 4, v: 31, gap: 780, wide: Object.freeze([850, 1080, 1300]), side: 2850, meet: 4300, early: 12300, twice: Object.freeze([[8, 0], [22, 35], [40, 60], [60, 90]].map(Object.freeze)), secs: Object.freeze([[4, 60], [11, 100], [50, 130], [60, 200]].map(Object.freeze)),
   d: 300, toll: Object.freeze([[0, 5], [22, 10], [66, 15]].map(Object.freeze)), half: Object.freeze([11, 22]), army: Object.freeze([36, 63]), rows: 9, broad: 1950, mid: 2250, near2: 630, graze: 300, free: 2, least: 2, most: 5, every: 34, rush: 16, near: 11500, last: 30, rage: 3 });
-/** THE FIRST RED GATES (P4H, the owner: a beginner who guesses must not lose everything): in the beats `from` … `to` (0:25 to 0:42) a − takes at most so many per cent of his REAL army, set as the pair before is passed */
+/** NO WAY BACK (P4J, the owner; barrier.js): behind a pair concrete closes the middle of the road, from the gates to the moment the next pair lights up, and the same pink squad stands in both halves: the gate he picks decides. `half` = half as thick as it is · `into` = the ticks his army is pushed into its half · the squad: `rows` rows `gap` apart, its first one `front` ticks of the way in front of the gates (9 to 12 units);
+ *  it runs `v` a tick once he has picked, a row meets him `touch` % of his army's length before him · A HIT TAKES his army / `per` robots, `least` at the least, under RAMPAGE `rage` times that: so the sum is as true at 2,000 bots as at 100 · THE NUMBERS, for the army he has 19.7 units before the pair, with `thumb` % of the hits one approach can land on its gate:
+ *  the wrong gate leaves `close` % of the right one (the first barrier of a run `easy` %), beside a × or a ÷ the + or − is the right one `live` times in a hundred, the squad is `squad` % of what the wrong one leaves, + `slack` % of those hits at least: who lands them all on the wrong gate is still short · a − takes `most` % of his army at most · over `red` bots (the first one, the later ones) its gates are always red ones (two blue ones would both be MAX) · `calm` = the ticks between it and any other big thing */
+export const BAR = Object.freeze({ half: 250, into: 18, rows: 8, gap: 600, front: 64, v: 31, touch: 70, per: 25, least: 3, rage: 3, thumb: 98, close: 75, easy: 48, live: 70, squad: 113, slack: 12, most: 90, red: Object.freeze([400, 900]), calm: 360 });
+/** THE FIRST RED GATES (P4H, the owner: a beginner who guesses must not lose everything): in the beats `from` … `to` (0:25 to 0:42) a − takes at most so many per cent of his REAL army, set as the pair is GATE_EVERY away (P4J) */
 export const FIRST_RED = Object.freeze({ from: 8, to: 14, most: 75 });
 /** a blob clump's half depth · a contact trades at least one body a tick, a clump within ~TRADE ticks */
 export const BLOB_D = 750, TRADE = 16;
@@ -160,7 +166,7 @@ export const DOCK = Object.freeze({ lead: 13800, bank: 62, ticks: 120, ride: 180
 /** THE BOSS (P3F, the owner): he comes behind the 8th ship. All in ticks of HIS OWN clock (`run.boss.t`), which starts when he arrives. `enter` = nothing can be hit, nothing shoots · THE CLAW ROUNDS, `round` long, at most `rounds` of them: the pair is passed `pair` ticks in, then two lasers, `first` + `second` in, each
  *  warned `warn` ticks (the 1st, the 2nd, every later one), `beam` ticks on: a lane `lane` (half) wide, its middle `mid` out, on the half the leader is on · THE CORE's rounds, `cround` long: THE MEGA LASER over the whole road (`cwarn`: its 1st warning, `cless` shorter each time, down to the 3rd's, and the round with it (P4B: fight.js#cwarnOf + croundOf); `cbeam`) but for ONE gap `gap` (half) wide at one of `gaps`, never within `off` of the
  *  leader; then the core is open for `open`, then a pair (passed `cpair` ticks in) · `claw` + `core` = their health · a hit counts 1, 1 more for each full `per` bots, at most `most` · a beam takes `cost` % of the drones that stand in it, once · `away` = he flies off · `die` = his end, then the ride · `prize` = the points */
-export const BS = Object.freeze({ claw: 420, core: 1225, enter: 150, rounds: 5, round: 384, pair: 96, first: 108, second: 240, warn: Object.freeze([90, 72, 54]), beam: 18, lane: 1500, mid: 2250,
+export const BS = Object.freeze({ claw: 420, core: 1180, enter: 150, rounds: 5, round: 384, pair: 96, first: 108, second: 240, warn: Object.freeze([90, 72, 54]), beam: 18, lane: 1500, mid: 2250,
   cround: 510, cwarn: 120, cless: 18, cbeam: 60, open: 234, cpair: 506, gap: 1500, gaps: Object.freeze([-1200, 0, 1200]), off: 500, cost: 40, per: 100, most: 4, away: 3540, die: 162, prize: 10000 });
 /** his SHIELD pod's number + how far from the middle it may stand */
 export const BS_POD = Object.freeze({ n: 5, x: 1500, back: 2500 });
