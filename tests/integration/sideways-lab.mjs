@@ -1,5 +1,5 @@
 // SIDEWAYS P1 + P2A + P2B + P2C + P3A — THE FEEL LAB in a real browser (docs/sideways.md "THE PROOFS"; the page: /sideways-lab — js/games/sideways/lab.js).
-//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,thumb,jumps,chase,glow,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,seen,fair,seeline,streak,p5,gl,music,feel,shots,speed,stutters,gpu,sound,back,alloc,webkit] [--secs=20]
+//   node tests/integration/sideways-lab.mjs "<chromium>" [<shots folder>] [--only=load,input,thumb,jumps,chase,glow,run,out,two,sky,ghost,road,look,camera,world,neon,title,fx,traffic,corner,seen,fair,seeline,streak,marks,p5,gl,music,feel,shots,speed,stutters,gpu,sound,back,alloc,webkit] [--secs=20]
 // The page is the LOCAL server's (scripts/serve.mjs — NEVER THE LIVE SITE). A pass's screenshots go to Downloads\NEON\<pass>\, never the repo.
 //   wreck   (v12 — THE SHAKE) THE PLAYBACK of a real v12 run 4 s before its wreck (night · day · ?wreck=b): the wreck at the run's own tick, the hit,
 //           the events, the siren cut + lights out, ESCAPED!, the tumble behind the car, nothing compiled, no big frame; the shots 390 / 402 / 430
@@ -61,6 +61,7 @@
 //   streak  (P4D) HOT STREAK: every level held (`?streak=`) at 390 + 1440 × 900, NUCLEAR at 402 + 430, night + day (+ the callout's shot —
 //           LOOK at them) · the HUD's STREAK line · nothing compiled as a level burns · a real streak on the ace's run = its replay · the
 //           OUT card's BEST STREAK · the test page reads `?streak=`. Its speed: SPEED_Q='&streak=nuclear' --only=speed · U8 — SPEED_NUKE=1: THE LIVING SKY again and again (every 3.2 s)
+//   marks   (U9) A STREAK OF 20 + 30: the one crossing — the ring, the dark beat, the word, the voice, whatever else holds the word's place
 //   gl      (P5B) THE LOST CONTEXT: the score's own pixels off the picture before a loss, after a loss never given back (the rebuild a
 //           moment later), after a loss + a restore (at once) — the run ticks on; every old context given back; the GPU's counts FLAT over re-bakes
 //   music   (P5B) THE MUSIC: the look's song alone (?music=0 the old shared music; P6: ?music=b gone — the picks), fetched + decoded at the title, GO →
@@ -2395,6 +2396,42 @@ if (want('p5')) {
   }
 }
 
+if (want('marks')) {
+  // U9 — the ace drives, the run's own count is SET at a chosen moment (the picture + the sounds read nothing else): the word's place taken, PERFECT, a jump over marks, away, a rebuild
+  const W = ['', 'HOT', 'ON FIRE', 'NUCLEAR', 'UNSTOPPABLE', 'IMPOSSIBLE'];
+  const marks = async (name, q, setup, until, ms = 60000) => {
+    const t = await open(`bot=ace&${q}`, { w: 375, h: 667, dpr: 2 });
+    const up = await waitFor(t.p, READY); await t.p.touchscreen.tap(180, 420);
+    await t.p.evaluate(async setup => {
+      const s = window.__sw, set = n => { s.R.sk.n = n; s.R.sk.lvl = n >= 10 ? 3 : n >= 6 ? 2 : n >= 3 ? 1 : 0; }, L = window.__m = { rows: [], ev: [], done: 0 };
+      for (const e of ['mark', 'streak', 'gear', 'perfect', 'escape']) s.fx.on(e, p => L.ev.push([e, s.R.car.t, e === 'mark' ? p.n : e === 'streak' ? p.level : 0]));
+      const go = new Function('s', 'set', 'L', `return ${setup}`)(s, set, L);
+      const f = () => { if (s.state() === 'run') { go(s.R.car.t); } requestAnimationFrame(f); }; requestAnimationFrame(f);
+      const g = s.hud.frame; s.hud.frame = (...a) => { const r = g(...a), i = s.hud.info(); if (s.state() === 'run') L.rows.push([s.R.car.t, i.call, i.perfect ? 1 : 0, i.esc ? 1 : 0, i.gear ? 1 : 0, i.sk]); return r; };
+    }, setup);
+    const got = await waitFor(t.p, until, ms); if (OUT) await snap(t, `marks-${name}`);
+    const r = await t.p.evaluate(() => ({ ...window.__m, ids: window.__sw.sfx.played().map(p => p.id), state: window.__sw.state() }));
+    noErrors(t, `MARKS ${name}`); await t.close(); return { up, got, ...r, w: r.rows.filter(x => x[1] > 3), marks: r.ev.filter(e => e[0] === 'mark').map(e => e[2]) };
+  };
+  const len = w => (w.length ? w.at(-1)[0] - w[0][0] : 0), END = n => `window.__m.done > 0 && window.__sw.R.car.t > window.__m.done + ${n}`;
+  const [a, b2, c, d] = await Promise.all([
+    // GEAR UP and 17 → 22 in one frame: the word waits for its place, then stands its whole time
+    marks('gear', 'seed=7&look=night', "(L.off = s.fx.on('gear', () => { if (!L.done) { set(22); L.done = s.R.car.t; } }), t => { if (!L.done) set(17); })", END(170)),
+    // 0 → 30 in one frame, on a PERFECT's own: one mark, one word, no NUCLEAR; PERFECT is gone
+    marks('jump', 'seed=7&look=day', "(s.fx.on('perfect', () => { if (!L.done && s.R.car.t > 150) { set(30); L.done = s.R.car.t; } }), t => { if (!L.done) set(0); })", END(90)),
+    // ESCAPED! (+3 of the engine's own): 17 → 20, the word follows it
+    marks('escaped', 'seed=15&from=3&look=night', "(s.fx.on('escape', () => { if (!L.done) L.done = s.R.car.t; }), t => { if (!L.done) set(17); })", `${END(240)} || (window.__sw.state() !== 'run' && window.__sw.R.car.t > 60)`, 90000),
+    // the look's streak goes up while nobody looks (a locked phone): nothing starts
+    marks('away', 'seed=7&look=day', "t => { if (t < 200) set(12); else if (!L.done) { L.done = t; set(31); s.fx.away(); } }", END(90)),
+  ]);
+  const whole = 0.85 * 60;
+  ok(a.up && a.got && a.marks.includes(20) && a.w.length && a.w.every(x => x[1] === 4 && !x[4] && !x[2]) && a.w[0][0] >= a.done + 70 && len(a.w) >= whole - 14, `MARKS: GEAR UP holds the place: UNSTOPPABLE follows it (from ${a.w.length ? a.w[0][0] - a.done : '—'} ticks after it) and stands ${len(a.w)} ticks`);
+  ok(b2.got && b2.marks.length === 1 && b2.marks[0] === 30 && b2.w.every(x => x[1] === 5) && len(b2.w) >= whole - 14 && !b2.rows.some(x => x[0] >= b2.done + 2 && x[0] < b2.done + 50 && (x[2] || (x[1] && x[1] < 4))), `MARKS: 0 → 30 at once: the one mark (${b2.marks.join(' ')}), ${W[b2.w[0]?.[1] || 0]} alone, ${len(b2.w)} ticks; PERFECT gone in its frame`);
+  ok(b2.ids.filter(x => x === 'explosion').length === 1 && !b2.ids.some(x => x === 'nuke-ignite' || /^say-(nuclear|unst)/.test(x)) && b2.ids.filter(x => x === 'say-impossible').length === 1, `MARKS: … its explosion + IMPOSSIBLE; no NUCLEAR bang, no other voice (${b2.ids.filter(x => /say|explosion|nuke/.test(x)).join(' ')})`);
+  ok(c.got && c.done && c.marks.includes(20) && c.w.length && !c.w.some(x => x[3] || x[2]) && c.w[0][0] >= c.done + 60 && len(c.w) >= whole - 14, `MARKS: ESCAPED! holds the place: UNSTOPPABLE follows it (from ${c.w.length ? c.w[0][0] - c.done : '—'} ticks after it) and stands ${len(c.w)} ticks`);
+  ok(d.got && !d.marks.some(n => n > 15) && !d.w.length && !d.ids.some(x => /^say-(imp|uns)/.test(x)), `MARKS: a run driven unseen over 20 + 30: no event, no word, no voice (${d.marks.join(' ') || 'none'})`);
+}
+
 if (want('streak')) {
   // P4D — HOT STREAK: the look at every level (`?streak=hot|fire|nuclear` holds one the whole run — the lab + the test page, never counted)
   // at 390 / 402 / 430 + 1440 × 900, night + day — LOOK at them (a flame must read on the phone as it is; never over the road ahead) ·
@@ -2781,18 +2818,19 @@ if (want('sound')) {
     noErrors(t, 'NUCLEAR (test page)');
     await t.close();
   }
-  // U8 — `?streak=unstoppable` on the test page: a streak of 20 reached 3 s after GO + every 8 s: the explosion, then the announcer; the run's own count stays
-  {
-    const t = await open('seed=7&look=night&streak=unstoppable', { dpr: 2, page: 'sideways-play' }), w = 'window.__swPlay';
-    ok(await waitFor(t.p, READY.replace(/__sw\b/g, '__swPlay')) && await waitFor(t.p, `${w}.state() === 'ready' && ${w}.snd.state().ready2`), 'UNSTOPPABLE (test page): ready');
-    await t.p.evaluate(async () => { const s = window.__swPlay, M = await import('/js/games/sideways/bot.js'); window.__bot = M.createBot('ace', s.seed(), { lite: true }); });
+  // U9 — `?streak=unstoppable|impossible` on the test page: a streak of 20 | 30 crossed 3 s after GO + every 8 s: the explosion, the word, then the announcer; NUCLEAR's look before it, its bang never; the run's own count stays
+  for (const [sk, look, n, call, id] of [['unstoppable', 'night', 20, 4, 'say-unstoppable'], ['impossible', 'day', 30, 5, 'say-impossible']]) {
+    const t = await open(`seed=7&look=${look}&streak=${sk}`, { dpr: 2, page: 'sideways-play' }), w = 'window.__swPlay', NAME = sk.toUpperCase();
+    ok(await waitFor(t.p, READY.replace(/__sw\b/g, '__swPlay')) && await waitFor(t.p, `${w}.state() === 'ready' && ${w}.snd.state().ready2`), `${NAME} (test page): ready`);
+    await t.p.evaluate(async () => { const s = window.__swPlay, M = await import('/js/games/sideways/bot.js'); window.__bot = M.createBot('ace', s.seed(), { lite: true }); window.__mk = []; s.fx.on('mark', p => window.__mk.push([s.R.car.t, p.n])); });
     await tap(t);
-    ok(await waitFor(t.p, `${w}.state() === 'run' && ${w}.audio.isUnlocked()`, 8000), 'UNSTOPPABLE (test page): it drives, with sound');
-    await t.p.evaluate(() => { const s = window.__swPlay; window.__say = []; const f = () => { if (s.state() !== 'run') return; s.pad(window.__bot.held(s.R)); for (const p of s.sfx.played()) if (p.id === 'say-unstoppable' && !window.__say.some(x => x[1] === p.when)) window.__say.push([s.R.car.t, p.when]); requestAnimationFrame(f); }; f(); });
+    ok(await waitFor(t.p, `${w}.state() === 'run' && ${w}.audio.isUnlocked()`, 8000), `${NAME} (test page): it drives, with sound`);
+    await t.p.evaluate(id => { const s = window.__swPlay; window.__say = []; window.__call = []; const f = () => { if (s.state() !== 'run') return; s.pad(window.__bot.held(s.R)); for (const p of s.sfx.played()) if (p.id === id && !window.__say.some(x => x[1] === p.when)) window.__say.push([s.R.car.t, p.when]); const c = s.hud.info().call; if (c && window.__call.at(-1) !== c) window.__call.push(c); requestAnimationFrame(f); }; f(); }, id);
     await waitFor(t.p, `${w}.R.car.t > 760 || ${w}.state() !== 'run'`, 40000);
-    const r = await t.p.evaluate(() => { const s = window.__swPlay; return { t: s.R.car.t, say: window.__say.map(x => x[0]), ids: s.sfx.played().map(p => p.id), n: s.streak().n }; });
-    ok(r.say.length >= 2 && Math.abs(r.say[0] - 214) <= 8 && Math.abs(r.say[1] - 694) <= 12 && r.ids.includes('explosion'), `UNSTOPPABLE (test page): said at ${r.say.map(x => (x / 60).toFixed(1)).join(' · ')} s, over its explosion (the run's own streak ${r.n})`);
-    noErrors(t, 'UNSTOPPABLE (test page)');
+    const r = await t.p.evaluate(() => { const s = window.__swPlay; return { t: s.R.car.t, say: window.__say.map(x => x[0]), mk: window.__mk, call: window.__call, ids: s.sfx.played().map(p => p.id), n: s.streak().n }; });
+    ok(r.mk.length === 2 && r.mk.every(m => m[1] === n) && Math.abs(r.mk[0][0] - 180) <= 6 && Math.abs(r.mk[1][0] - 660) <= 12 && r.call.length && r.call.every(c => c === call), `${NAME} (test page): the crossing of ${n} at ${r.mk.map(x => (x[0] / 60).toFixed(1)).join(' · ')} s, its word alone (${r.call.join(' ')})`);
+    ok(r.say.length >= 2 && Math.abs(r.say[0] - 214) <= 8 && Math.abs(r.say[1] - 694) <= 12 && r.ids.filter(x => x === 'explosion').length === 2 && !r.ids.includes('nuke-ignite'), `${NAME} (test page): said at ${r.say.map(x => (x / 60).toFixed(1)).join(' · ')} s, over its explosion, no NUCLEAR bang (the run's own streak ${r.n})`);
+    noErrors(t, `${NAME} (test page)`);
     await t.close();
   }
   // U6 — `?engine=old` on the test page: the same loop untouched, as before U4 — the pitch by the speed alone (no thumb: a straight), its own gain

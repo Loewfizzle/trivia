@@ -61,6 +61,13 @@
 .sw-skc.is-2 { font-size: 21px; color: #ffd08a; }
 .sw-skc.is-3 { font-size: 27px; color: #fff7dc;
   text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, 0 0 16px rgba(255, 196, 60, 0.95), 0 0 34px rgba(255, 70, 20, 0.75); }
+/* U9 — UNSTOPPABLE (a streak of 20) + IMPOSSIBLE (30): NUCLEAR's place, time and dark outline, outside a thin edge of their own; whole on one line at 375 px */
+.sw-skc.is-4 { font-size: 27px; letter-spacing: 0.12em; padding-left: 0.12em; color: #9a5cff;
+  text-shadow: 1.25px 0 0 #6fc4ff, -1.25px 0 0 #6fc4ff, 0 1.25px 0 #6fc4ff, 0 -1.25px 0 #6fc4ff, 0.9px 0.9px 0 #6fc4ff, -0.9px 0.9px 0 #6fc4ff, 0.9px -0.9px 0 #6fc4ff, -0.9px -0.9px 0 #6fc4ff,
+    3.25px 0 0 #0b0618, -3.25px 0 0 #0b0618, 0 3.25px 0 #0b0618, 0 -3.25px 0 #0b0618, 2.4px 2.4px 0 #0b0618, -2.4px 2.4px 0 #0b0618, 2.4px -2.4px 0 #0b0618, -2.4px -2.4px 0 #0b0618, 0 0 16px rgba(154, 92, 255, 0.95), 0 0 34px rgba(74, 168, 255, 0.6); }
+.sw-skc.is-5 { font-size: 27px; letter-spacing: 0.12em; padding-left: 0.12em; color: #fff6d8;
+  text-shadow: 1.25px 0 0 #ffc928, -1.25px 0 0 #ffc928, 0 1.25px 0 #ffc928, 0 -1.25px 0 #ffc928, 0.9px 0.9px 0 #ffc928, -0.9px 0.9px 0 #ffc928, 0.9px -0.9px 0 #ffc928, -0.9px -0.9px 0 #ffc928,
+    3.25px 0 0 #0b0618, -3.25px 0 0 #0b0618, 0 3.25px 0 #0b0618, 0 -3.25px 0 #0b0618, 2.4px 2.4px 0 #0b0618, -2.4px 2.4px 0 #0b0618, 2.4px -2.4px 0 #0b0618, -2.4px -2.4px 0 #0b0618, 0 0 16px rgba(255, 201, 40, 0.95), 0 0 34px rgba(255, 120, 20, 0.7); }
 /* (the DOM HUD — `?hud=dom`: the flash is the element's own animation, two names taking turns as PERFECT's) */
 .sw-skc[data-k='a'] { animation: sw-skc-a 0.85s ease-out both; }
 .sw-skc[data-k='b'] { animation: sw-skc-b 0.85s ease-out both; }

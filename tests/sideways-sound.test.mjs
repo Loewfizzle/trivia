@@ -104,7 +104,9 @@ test('THE CHIRP + THE CRACKLE + THE EXPLOSIONS: how often each may sound; which 
   assert.ok(SN.chirps(0.3, 0.45, 2, 0.4)); assert.ok(!SN.chirps(0.29, 1, 9, 9) && !SN.chirps(1, 0.44, 9, 9), 'a tiny tap makes none'); assert.ok(!SN.chirps(1, 1, 1.99, 9), 'one every 2 s'); assert.ok(!SN.chirps(1, 1, 9, 0.39), 'never on a blast');
   assert.deepEqual(SN.POP_OF, ['', 'pop-small', 'pop-big']);
   assert.ok(SN.crackles(54, 0.3, 4) && SN.crackles(54, -0.2, 4)); assert.ok(!SN.crackles(53, 0.3, 9) && !SN.crackles(80, 0.41, 9) && !SN.crackles(80, 0.1, 3.9));
-  assert.deepEqual(Array.from({ length: 52 }, (_, n) => n).filter(SN.bigStreak), [15, 20, 30, 40, 50]);
+  assert.deepEqual(Array.from({ length: 52 }, (_, n) => n).filter(n => SN.markOf(n - 1, n)), [15, 20, 30, 40, 50]);
+  // U9 — THE CROSSING, not the number: over it too (an ESCAPED is +3), the highest alone; standing, falling or below = none
+  assert.deepEqual([[19, 22], [29, 32], [0, 30], [14, 15], [13, 16], [12, 21], [38, 41], [99, 102], [0, 14], [20, 22], [22, 22], [30, 0], [32, 19], [20, 29]].map(([a, b]) => SN.markOf(a, b)), [20, 30, 30, 15, 15, 20, 40, 100, 0, 0, 0, 0, 0, 0]);
 });
 test('THE MUSIC under the car (U6: 3 dB over U4\'s): 1.02 · ON FIRE 1.19 · NUCLEAR 1.33 · a chase 0.78 — inside what the game\'s own player holds (1.5); the ducks stay', () => {
   assert.deepEqual([0, 1, 2, 3].map(SN.streakMusic), [1.02, 1.02, 1.19, 1.33]); assert.equal(MIX.musicChase, 0.78);
@@ -119,22 +121,26 @@ test('THE DIPS: GEAR UP takes the engine down to 0.32 for 0.6 s, then back; `?en
 
 // ============================================================ THE ANNOUNCER
 const said = (asks, s = 12, len = 1.2) => { const Q = SN.sayNew(), o = []; SN.sayReset(Q, 0); for (let n = 0; n < s * 60; n++) { const t = n / 60; for (const [at, k] of asks) if (n === Math.round(at * 60)) SN.sayAsk(Q, k, t); const k = SN.sayNext(Q, t); if (k >= 0) { o.push([+t.toFixed(1), k]); Q[SN.SAY_END] = t + len; } } return o; };
-test('THE ANNOUNCER: never two at once, never in the first 2 s, NUCLEAR + TUNNEL CITY before NEW RECORD (which waits 3 s at most), BUSTED cuts everything; each once a run, but NUCLEAR every time (U7)', () => {
-  const { busted, nuclear, tunnel, unstoppable, record } = SAY;
+test('THE ANNOUNCER: never two at once, never in the first 2 s, THE ORDER (U9): BUSTED · TUNNEL CITY · IMPOSSIBLE · UNSTOPPABLE · NUCLEAR · NEW RECORD (3 s of waiting at most); each once a run, but the streak\'s three every time', () => {
+  const { busted, nuclear, tunnel, unstoppable, impossible, record } = SAY;
+  assert.deepEqual([...SAY.ids], ['say-busted', 'say-tunnel', 'say-impossible', 'say-unstoppable', 'say-nuclear', 'say-record']); assert.deepEqual([busted, tunnel, impossible, unstoppable, nuclear, record], [0, 1, 2, 3, 4, 5], 'the numbers follow the list');
+  { const six = [5, 5, 5, 5, 5, 5].map((at, k) => [at, 5 - k]); assert.deepEqual(said(six, 14, 0.3).map(x => x[1]), [busted, tunnel, impossible, unstoppable, nuclear, record], 'all at once: in this order'); }
   assert.deepEqual(said([[5, nuclear], [8, nuclear]]), [[5, nuclear], [8, nuclear]], 'NUCLEAR: every time');
   for (const k of [tunnel, record, busted]) assert.deepEqual(said([[5, k], [8, k]]), [[5, k]], `${SAY.ids[k]}: the first time only`);
-  assert.deepEqual(said([[0.5, nuclear], [5, record], [5, nuclear]]).map(x => x[1]), [nuclear, nuclear, record], 'a second one too goes before NEW RECORD'); assert.equal(SAY.ids.length, 5, 'five lines: NUCLEAR\'s second take is another file');
+  assert.deepEqual(said([[0.5, nuclear], [5, record], [5, nuclear]]).map(x => x[1]), [nuclear, nuclear, record], 'a second one too goes before NEW RECORD'); for (const k of [impossible, unstoppable]) assert.deepEqual(said([[5, k], [8, k]]), [[5, k], [8, k]], `${SAY.ids[k]}: every time`);
   assert.deepEqual(said([[0.5, tunnel]]), [[2, tunnel]], 'a run that starts in the tunnel: at 2 s');
-  assert.deepEqual(said([[5, record], [5, nuclear]]).map(x => x[1]), [nuclear, record], 'NUCLEAR first'); assert.deepEqual(said([[5, record], [5, tunnel], [5, nuclear]]).map(x => x[1]), [nuclear, tunnel, record]);
+  assert.deepEqual(said([[5, record], [5, nuclear]]).map(x => x[1]), [nuclear, record], 'NUCLEAR first'); assert.deepEqual(said([[5, record], [5, tunnel], [5, nuclear]]).map(x => x[1]), [tunnel, nuclear, record]);
   { const o = said([[5, nuclear], [5.2, tunnel], [5.3, record]]); for (let i = 1; i < o.length; i++) assert.ok(o[i][0] - o[i - 1][0] >= 1.2, 'one after the other'); }
-  assert.deepEqual(said([[5, nuclear], [5, tunnel], [5, record]], 12, 2).map(x => x[1]), [nuclear, tunnel], 'NEW RECORD waited 3 s: it drops out');
+  assert.deepEqual(said([[5, nuclear], [5, tunnel], [5, record]], 12, 2).map(x => x[1]), [tunnel, nuclear], 'NEW RECORD waited 3 s: it drops out');
   assert.deepEqual(said([[5, nuclear], [5.4, busted]]), [[5, nuclear], [5.4, busted]], 'BUSTED: at once');
-  // U8 — UNSTOPPABLE: after NUCLEAR + TUNNEL CITY, before NEW RECORD; its slot is nobody else's
-  assert.deepEqual(said([[5, record], [5, unstoppable], [5, tunnel], [5, nuclear]], 14, 0.6).map(x => x[1]), [nuclear, tunnel, unstoppable, record]); assert.deepEqual(said([[5, unstoppable], [5.4, busted]]), [[5, unstoppable], [5.4, busted]]);
+  // U9 — UNSTOPPABLE: after TUNNEL CITY, before NUCLEAR; its slot is nobody else's
+  assert.deepEqual(said([[5, record], [5, unstoppable], [5, tunnel], [5, nuclear]], 14, 0.6).map(x => x[1]), [tunnel, unstoppable, nuclear, record]); assert.deepEqual(said([[5, unstoppable], [5.4, busted]]), [[5, unstoppable], [5.4, busted]]);
   { const Q = SN.sayNew(), at = [...SAY.ids.keys(), SN.SAY_END, SN.SAY_RUN, ...SAY.ids.map((_, k) => SN.SAY_WAS + k)]; assert.deepEqual(at, [...Q.keys()], 'every number has a place of its own'); assert.deepEqual([...Q].slice(0, SN.SAY_END + 1), Array(SN.SAY_END + 1).fill(-1)); }
-  // … once a streak, whatever a scrape does to the count; an ESCAPED (+3) jumps over the 20; lost before it was said: silent
-  const streak = steps => { const Q = SN.sayNew(), o = []; let was = 0; SN.sayReset(Q, 0); for (let n = 0; n < 1800; n++) { const t = n / 60, s = steps.filter(x => t >= x[0]).at(-1); if (s && s[1] !== was) { SN.sayStreak(Q, was, s[1], t); was = s[1]; } const k = SN.sayNext(Q, t); if (k >= 0) { o.push(+t.toFixed(1)); assert.equal(k, unstoppable); Q[SN.SAY_END] = t + 1.6; } } return o; };
-  assert.deepEqual(streak([[3, 19], [4, 20], [6, 21], [8, 30], [9, 0], [10, 5], [12, 19], [14, 22], [16, 23]]), [4.6, 14.6]); assert.deepEqual(streak([[3, 19], [4, 20], [4.3, 0]]), []); assert.equal(SAY.streak, 20);
+  // … every time a streak gets there; an ESCAPED (+3) jumps over the mark; over both at once: the higher one alone; lost before it was said: silent
+  const streak = steps => { const Q = SN.sayNew(), o = []; let was = 0; SN.sayReset(Q, 0); for (let n = 0; n < 1800; n++) { const t = n / 60, s = steps.filter(x => t >= x[0]).at(-1); if (s && s[1] !== was) { SN.sayStreak(Q, was, s[1], t); was = s[1]; } const k = SN.sayNext(Q, t); if (k >= 0) { o.push(+t.toFixed(1), k); Q[SN.SAY_END] = t + 1.6; } } return o; }, U = unstoppable, I = impossible;
+  assert.deepEqual(streak([[3, 19], [4, 20], [6, 21], [8, 30], [9, 0], [10, 5], [12, 19], [14, 22], [16, 23]]), [4.6, U, 8.6, I, 14.6, U]);
+  assert.deepEqual(streak([[3, 19], [4, 20], [4.3, 0]]), []); assert.deepEqual(streak([[3, 29], [6, 32], [6.4, 0], [8, 29], [11, 30]]), [3.6, U, 8.6, U, 11.6, I], 'lost and reached again');
+  assert.deepEqual(streak([[4, 30]]), [4.6, I], '0 → 30: IMPOSSIBLE alone'); assert.deepEqual(streak([[4, 30], [4.3, 0]]), []); assert.deepEqual(streak([[4, 20], [4.3, 30]]), [4.9, I], '20 not said yet as 30 comes: 30 alone'); assert.deepEqual(streak([[4, 30], [6, 0], [8, 31]]), [4.6, I, 8.6, I]); assert.deepEqual([...SAY.marks], [20, 30]);
   const Q = SN.sayNew(); SN.sayAsk(Q, record, 5); SN.sayDrop(Q); assert.equal(SN.sayNext(Q, 6), -1, 'the run is over: nothing but BUSTED');
 });
 
@@ -277,7 +283,8 @@ test('EVERY EVENT PLAYS ITS SOUND (after the first tap) — and NOTHING is fetch
   assert.deepEqual(ev('streak', { level: 3, was: 2, how: 1 }), ['nuke-ignite']); assert.deepEqual(go(1), ['say-nuclear-2'], 'again, the other take'); assert.deepEqual(ev('streak', { level: 3, was: 2, how: 1, demo: true }), ['nuke-ignite']); assert.deepEqual(go(1), ['say-nuclear']);
   // … while it burns the jets shoot out at a near miss + a clean landing: the big pop with them (at HOT, ON FIRE: none)
   go(3, { skl: 3 }); assert.deepEqual(ev('near', { kind: 0 }, { skl: 3 }), ['near-miss', 'horn-car', 'pop-big']); assert.deepEqual(ev('land', {}, { skl: 3 }), ['landing', 'pop-big']); go(3, { skl: 2 }); assert.deepEqual(ev('land', {}, { skl: 2 }), ['landing']); go(0.1);
-  assert.deepEqual([14, 15, 16, 20, 21, 30].map(sk => go(0.02, { sk }).length), [0, 1, 0, 1, 0, 1], 'an explosion at 15, 20, 30'); go(0.1, { sk: 30 });
+  assert.deepEqual([14, 15, 16, 20, 21, 30].map(sk => go(0.02, { sk }).length), [0, 0, 0, 0, 0, 0], 'U9: the count alone makes no sound'); go(0.1, { sk: 40 }); assert.deepEqual(ev('mark', { n: 40 }), ['explosion'], 'THE FIRE\'s one event does: an explosion a mark'); assert.deepEqual(ev('mark', { n: 15 }), ['explosion']); assert.deepEqual(go(1), [], 'a voice at 20 and 30 alone');
+  assert.deepEqual(ev('streak', { level: 3, was: 0, how: 1, mark: 30 }), [], 'one jump over NUCLEAR and a mark: no bang of its own'); assert.deepEqual(go(1), []); ev('streak', { level: 0, was: 3, how: 3, mark: 0 }); go(0.1, { sk: 0 });
   // THE CRASH
   R.bus.fire('hit', { kind: 2 }); assert.deepEqual(ev('crash', { side: 1 }), ['barrier-hit', 'glass']); assert.deepEqual(SFX.played().slice(-3).map(p => p.id), ['car-crash', 'barrier-hit', 'glass']); assert.ok(SFX.played().at(-2).gain < gainOf('barrier-hit'), 'softer after the crunch');
   assert.ok(L.src.every(x => x.stopped), 'the loops are cut'); R.run = 2; go(0.1);
@@ -298,11 +305,12 @@ test('NUCLEAR\'s TWO TAKES (U7): in turn within a run, a run\'s first from run t
   R.snd.end();
 });
 
-test('UNSTOPPABLE (U8): at a streak of 20, 0.45 s into its explosion, once a streak; the crash cuts it; a run picked up again at 25 says nothing', async () => {
+test('UNSTOPPABLE + IMPOSSIBLE (U9): 0.45 s into the explosion of the mark, every time; a streak lost first: silent; the crash cuts it; no mark (a run picked up again) = no word', async () => {
   await sleep(130);
-  const R = rig(), { go } = R; go(2.5, { sk: 19 });
-  assert.deepEqual(go(0.5, { sk: 20 }), ['explosion']); assert.deepEqual(go(0.2, { sk: 20 }), ['say-unstoppable']); assert.equal(SFX.played().at(-1).gain, gainOf('say-unstoppable')); assert.deepEqual(go(4, { sk: 24 }), []);
-  go(1, { sk: 0 }); go(1, { sk: 19 }); assert.deepEqual(go(1, { sk: 22 }), ['say-unstoppable'], 'a new streak, over the 20 by an ESCAPED');
+  const R = rig(), { go, ev } = R, mark = (n, sk = n) => { const a = ev('mark', { n }, { sk }); return [...a, ...go(0.4, { sk })]; }; go(2.5, { sk: 19 });
+  assert.deepEqual(mark(20), ['explosion']); assert.deepEqual(go(0.3, { sk: 20 }), ['say-unstoppable']); assert.equal(SFX.played().at(-1).gain, gainOf('say-unstoppable')); assert.deepEqual(go(4, { sk: 29 }), []);
+  assert.deepEqual(mark(30, 32), ['explosion']); assert.deepEqual(go(0.3, { sk: 32 }), ['say-impossible']); assert.equal(SFX.played().at(-1).gain, gainOf('say-impossible')); assert.equal(gainOf('say-impossible'), gainOf('say-unstoppable'), 'the same loudness'); go(3, { sk: 32 });
+  go(1, { sk: 0 }); go(1, { sk: 29 }); mark(30); assert.deepEqual(go(3, { sk: 0 }), [], 'lost before it was said'); go(1, { sk: 19 }); mark(20, 22); assert.deepEqual(go(1, { sk: 22 }), ['say-unstoppable'], 'a new streak');
   const n = nodes.filter(x => x.kind === 'src').at(-1); assert.ok(!n.stopped); R.bus.fire('crash', { side: 1 }); assert.ok(n.stopped, 'cut by the crash');
   R.run = 0; go(0.1); R.run = 1; assert.deepEqual(go(4, { sk: 25 }), [], 'picked up again at 25'); R.run = 0; go(0.1); R.run = 1; assert.deepEqual(go(4, { sk: 30 }), [], '… at 30'); R.snd.end();
 });

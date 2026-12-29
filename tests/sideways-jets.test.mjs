@@ -78,6 +78,19 @@ test('A COP ON YOUR TAIL: the flames end at his middle; none after a crash, and 
   assert.ok(r.go(0.1).at(-1).jet > 8); const b0 = r.fx.stats().born; S = r.go(0.1, { run: 2, side: 1, why: 1 }); assert.ok(S.every(x => !x.jets)); assert.ok(S[0].born - b0 >= STAR.pieces + STAR.puffs + 1);
 });
 
+test('A MARK CROSSED (U9): one event, the highest alone, with its ring + at 20 and 30 the dark beat; lost and reached again: again; nothing on a run joined, rebuilt, begun or driven unseen', () => {
+  const marks = r => { const M = []; r.fx.on('mark', p => M.push(p.n)); return M; }, dark = S => Math.max(...S.map(x => x.dim));
+  let r = rig(), M = marks(r), S = r.go(0.2, { sk: 19, skl: 3 }); M.length = 0; S = r.go(1, { sk: 22 }); assert.deepEqual(M, [20], '19 → 22'); assert.equal(dark(S), 1); assert.equal(S.at(-1).dim, 0);
+  r.go(0.2, { sk: 29 }); S = r.go(1, { sk: 32 }); assert.deepEqual(M, [20, 30], '29 → 32'); assert.equal(dark(S), 1); S = r.go(1, { sk: 41 }); assert.deepEqual(M, [20, 30, 40]); assert.equal(dark(S), 0, '40: the ring alone');
+  r.go(0.5, { sk: 0, skl: 0 }); S = r.go(1, { sk: 16, skl: 3 }); assert.deepEqual(M.splice(0), [20, 30, 40, 15], 'lost, then again'); r.go(1, { sk: 20 }); r.go(1, { sk: 30 }); assert.deepEqual(M, [20, 30]);
+  // 0 → 30 in one frame: the level's own burst + ring stay out of it, and the level's event says so
+  r = rig(); M = marks(r); const how = []; r.fx.on('streak', p => how.push([p.level, p.mark])); r.go(0.2); S = r.go(1, { sk: 30, skl: 3 }); assert.deepEqual(M, [30]); assert.deepEqual(how, [[3, 30]]); assert.ok(near(S[0].jet, 8.25), 'no burst of NUCLEAR\'s'); assert.equal(dark(S), 1);
+  // nothing: a rejoin at 25, a view built again, the first frame of a run, a stretch driven unseen — and the next mark counts from there
+  for (const adopt of ['reset', 'adopt']) { const q = rig(); M = marks(q); q.go(0.1); if (adopt === 'reset') q.fx.reset(null, true); else q.fx.adopt(); S = q.go(1, { sk: 25, skl: 3 }); assert.deepEqual(M, [], adopt); assert.equal(dark(S), 0); q.go(0.5, { sk: 31 }); assert.deepEqual(M, [30]); }
+  r = rig(); M = marks(r); S = r.go(1, { sk: 25, skl: 3 }); assert.deepEqual(M, [], 'a run\'s first frame'); r.fx.away(); S = r.go(0.5, { sk: 31 }); assert.deepEqual(M, []); assert.equal(dark(S), 0); r.go(0.1, { sk: 40 }); assert.deepEqual(M, [40]);
+  const q = rig({ reduced: true }); M = marks(q); q.go(0.1); S = q.go(1, { sk: 20, skl: 3 }); assert.deepEqual(M, [20]); assert.equal(dark(S), 0, 'reduced motion: no dark');
+});
+
 test('RESET + ADOPT leave no flame behind: a burst, a stutter or the dark of the last road never shows on the next', () => {
   for (const how of ['reset', 'adopt']) {
     const r = rig(); r.go(0.5, { sk: 9, skl: 2 }); r.go(0.05, { sk: 10, skl: 3 }); assert.ok(r.fx.stats().dim > 0);
@@ -117,9 +130,9 @@ test('THE RING (as source): one flat ring at a level reached — its violet rim 
   const fx = src('js/games/sideways/fx.js');
   assert.match(fx, /spritesGlow\.visible = alive && night && \(WARM \|\| !jets\.visible \|\| \(!!car\.cel && I\[22\] < 3\)\);/, 'the bloom twin rests only while NUCLEAR\'s jets are lit (the placeholder box, two draws more: under any flame): 52 draw calls at the most');
   assert.match(fx, /z = 1\.0 - 0\.5 \* smoothstep\(0\.88, 1\.0, vK\.x\);/, 'U6: the ring keeps its 3 pt to 0.88 of its life and stops at 1.5');
-  assert.match(fx, /flatRing\(lvl >= 3\);/); assert.match(fx, /if \(sk > I\[18\] && bigStreak\(sk\) && ON && run === 1\) flatRing\(true\);/); assert.equal(fx.split('flatRing(').length - 1, 4, 'its three callers + itself: a plain PERFECT has none'); assert.match(fx, /flatRing\(false, neon\.a\);/, 'GEAR UP\'s on the road is the same flat ring, in the new pair\'s colour'); assert.match(fx, /K\.z = now < F\[17\] && !forced \? 1 : 0;/, 'the ignition\'s ribbons are never the PERFECT\'s white');
+  assert.match(fx, /flatRing\(lvl >= 3\);/); assert.match(fx, /if \(mark\) \{ if \(ON\) flatRing\(true\);/); assert.equal(fx.split('flatRing(').length - 1, 4, 'its three callers + itself: a plain PERFECT has none'); assert.match(fx, /flatRing\(false, neon\.a\);/, 'GEAR UP\'s on the road is the same flat ring, in the new pair\'s colour'); assert.match(fx, /K\.z = now < F\[17\] && !forced \? 1 : 0;/, 'the ignition\'s ribbons are never the PERFECT\'s white');
   assert.match(fx, /if \(vK\.z > 4\.5\) \{/); assert.match(fx, /id = mod\(floor\(an \+ 0\.5\), 11\.0\)/, 'or one spike is cut at the seam'); assert.ok(near(IGNITE.ring[1] * 13, 220, 15) && near(IGNITE.ring[0] * 13, 45, 8)); assert.equal(IGNITE.s, 0.4);
-  assert.match(fx, /jets\.renderOrder = 5\.2;/); assert.ok(EVENTS.length === 20);
+  assert.match(fx, /jets\.renderOrder = 5\.2;/); assert.ok(EVENTS.length === 21);
 });
 
 test('THE LEAN (U6): the pipes go with the leaning body; upright = the old place exactly', () => {

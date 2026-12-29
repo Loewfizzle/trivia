@@ -448,7 +448,7 @@ LOOP_PAD, LOOP_AT = 0.2, 0.15
 CC0 = 'CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)'
 SND_V2 = 'neon:sideways-sounds-v2/'
 SAY = 'neon:sideways-announcer/takes/'
-SAY_V3 = 'neon:sideways-sounds-v3/takes/'      # (U8: the owner's pick of three; nothing else of that folder is used)
+SAY_V3 = 'neon:sideways-sounds-v3/takes/'      # (U8 + U9: the owner's two picks; nothing else of that folder is used)
 MADE = "made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same)"
 VOICE = "made with ElevenLabs — the announcer's voice, December 26, 2026 (the owner's paid plan: no attribution required; credited all the same)"
 # the four of P3B that stay (out name, the delivery's file, what it is, its credit line) — U6: THE ENGINE is its loop again
@@ -500,6 +500,7 @@ SND_SAY = [
     ('say-busted', 'B_busted_2', 'THE ANNOUNCER — BUSTED', -11.0),
     ('say-record', 'B_record_1', 'THE ANNOUNCER — NEW RECORD', -11.0),
     ('say-unstoppable', 'say-unstoppable_1', 'THE ANNOUNCER — UNSTOPPABLE, a streak of 20 (U8)', -11.0),
+    ('say-impossible', 'say-impossible_1', 'THE ANNOUNCER — IMPOSSIBLE, a streak of 30 (U9)', -11.0),
 ]
 # THE STORM's two are scripts/build-sideways-districts.py's own: never this list's
 STORM_SOUNDS = ('rain-loop', 'thunder')
@@ -686,7 +687,7 @@ def audio():
     with open(cpath, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('# SIDEWAYS — the sounds (P3B, U4)\n\n'
                  'Cut, levelled and saved as MP3 by `scripts/build-sideways-assets.py --only=audio` from the owner\'s deliveries\n'
-                 '(`Downloads\\NEON\\sideways-sounds-v2\\` + `Downloads\\NEON\\sideways-announcer\\` + one of `sideways-sounds-v3\\` — made with ElevenLabs on his paid plan — and four\n'
+                 '(`Downloads\\NEON\\sideways-sounds-v2\\` + `Downloads\\NEON\\sideways-announcer\\` + two of `sideways-sounds-v3\\` — made with ElevenLabs on his paid plan — and four\n'
                  'of `Downloads\\grok\\sideways\\sounds\\`; all only read). The same lines are on the lab\'s panel (a `.md` never ships).\n\n'
                  '| file | what | from |\n| --- | --- | --- |\n')
         for nme, what, cr in rows:

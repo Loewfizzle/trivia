@@ -1,7 +1,7 @@
 # SIDEWAYS — the sounds (P3B, U4)
 
 Cut, levelled and saved as MP3 by `scripts/build-sideways-assets.py --only=audio` from the owner's deliveries
-(`Downloads\NEON\sideways-sounds-v2\` + `Downloads\NEON\sideways-announcer\` + one of `sideways-sounds-v3\` — made with ElevenLabs on his paid plan — and four
+(`Downloads\NEON\sideways-sounds-v2\` + `Downloads\NEON\sideways-announcer\` + two of `sideways-sounds-v3\` — made with ElevenLabs on his paid plan — and four
 of `Downloads\grok\sideways\sounds\`; all only read). The same lines are on the lab's panel (a `.md` never ships).
 
 | file | what | from |
@@ -45,6 +45,7 @@ of `Downloads\grok\sideways\sounds\`; all only read). The same lines are on the 
 | `say-busted.mp3` | THE ANNOUNCER — BUSTED | `B_busted_2` — made with ElevenLabs — the announcer's voice, December 26, 2026 (the owner's paid plan: no attribution required; credited all the same) |
 | `say-record.mp3` | THE ANNOUNCER — NEW RECORD | `B_record_1` — made with ElevenLabs — the announcer's voice, December 26, 2026 (the owner's paid plan: no attribution required; credited all the same) |
 | `say-unstoppable.mp3` | THE ANNOUNCER — UNSTOPPABLE, a streak of 20 (U8) | `say-unstoppable_1` — made with ElevenLabs — the announcer's voice, December 29, 2026 (the owner's paid plan: no attribution required; credited all the same) |
+| `say-impossible.mp3` | THE ANNOUNCER — IMPOSSIBLE, a streak of 30 (U9) | `say-impossible_1` — made with ElevenLabs — the announcer's voice, December 29, 2026 (the owner's paid plan: no attribution required; credited all the same) |
 
 Reused, not copied: JAYWALK's `audio/jaywalk/new-best.mp3` (YOUR BEST — `audio/jaywalk/CREDITS.md`) · OVERCLOCK's starting bell.
 

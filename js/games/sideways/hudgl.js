@@ -26,6 +26,10 @@ export function lowNow(H, D, jr, ju) {
 export const ESC_S = 1.25, JUMP_EDGE = 58;
 /** THE DISTRICTS — THE MOMENT: a district's NAME shows this long on its bridge (in GEAR UP's place, over every other flash) */
 export const DIST_S = 2.6, DIST_FRAMES = [{ at: 0, o: 0, s: 1.22 }, { at: 0.1, o: 1, s: 1 }, { at: 0.84, o: 1, s: 1 }, { at: 1, o: 0, s: 1.03 }];
+/** U9 — is the callouts' place taken: a zone's name, GEAR UP or ESCAPED! stands (they win over a streak's word) */
+export const heldBy = H => (H[HUD.dT] >= 0 && H[HUD.dT] < DIST_S) || (H[HUD.gearT] >= 0 && H[HUD.gearT] < GEAR_S) || (H[HUD.escT] >= 0 && H[HUD.escT] < ESC_S);
+/** UNSTOPPABLE + IMPOSSIBLE: whole, this far from the screen's sides (px), also as they pop in */
+export const WORD_EDGE = 16;
 /** 7B — THE CLOSING GLOW. U5: a flat wedge out of each lower corner, red left, blue right — `lo` … `hi` px high at the screen's side as he closes in, `wide` px along the
  *  bottom (never past `half` of the screen) · two hard steps (`k`: the inner, `in` of its size · the outer) · in turn, `hz`; `rest` = its strength while the other flashes */
 export const GLOW = Object.freeze({ lo: 20, hi: 70, wide: 186, half: 0.48, in: 0.6, k: Object.freeze([0.45, 0.2]), rest: 0.55, hz: 2.6 });
@@ -165,10 +169,10 @@ export function createHud({ renderer, src, reduced = false }) {
     return at;
   }
   /** a flash of the callouts' kind (`f` its keyframe): in its own place — or low, beside the flames, where it pops UP to its size (never wider than its side) */
-  function flash(S, f, H, w) {
-    if (!(H[HUD.low] > 0)) { showS(S, true, f.o, reduced ? 1 : f.s); return; }
-    const sd = H[HUD.lowS], room = sd > 0 ? w - LOW.edge - H[HUD.lowR] : H[HUD.lowL] - LOW.edge, k = Math.max(0.5, Math.min(1, room / S.w)), hw = S.w * k / 2;
-    showS(S, true, f.o, k * (reduced ? 1 : f.s > 1 ? 2 - f.s : f.s), Math.max(LOW.edge + hw, Math.min(w - LOW.edge - hw, sd > 0 ? H[HUD.lowR] + hw : H[HUD.lowL] - hw)) - S.cx, H[HUD.low] - S.cy);
+  function flash(S, f, H, w, edge = LOW.edge) {
+    if (!(H[HUD.low] > 0)) { const s = reduced ? 1 : f.s; showS(S, true, f.o, edge > LOW.edge ? Math.min(s, (w - 2 * edge) / S.w) : s); return; }
+    const sd = H[HUD.lowS], room = sd > 0 ? w - edge - H[HUD.lowR] : H[HUD.lowL] - edge, k = Math.max(0.5, Math.min(1, room / S.w)), hw = S.w * k / 2;
+    showS(S, true, f.o, k * (reduced ? 1 : f.s > 1 ? 2 - f.s : f.s), Math.max(edge + hw, Math.min(w - edge - hw, sd > 0 ? H[HUD.lowR] + hw : H[HUD.lowL] - hw)) - S.cx, H[HUD.low] - S.cy);
   }
   const NONE = [], DG = new Uint8Array(10), A1 = new Uint8Array(32), A2 = new Uint8Array(32), A3 = new Uint8Array(16), A4 = new Uint8Array(32);
   // the page → canvas px; a text's baseline (its text node's own top + the font's ascent)
@@ -281,7 +285,7 @@ export function createHud({ renderer, src, reduced = false }) {
     if (P.esc) { if (escOn) flash(P.esc, keyframe(PF_FRAMES, eT / ESC_S), H, w); else showS(P.esc, false); }
     const cT = H[HUD.skT], cL = H[HUD.skL] | 0, calls = P.calls || NONE;
     for (let i = 0; i < calls.length; i++) {
-      if (on && !gearOn && !escOn && cL === i + 1 && cT >= 0 && cT < CALL_S) flash(calls[i], keyframe(PF_FRAMES, cT / CALL_S), H, w); else showS(calls[i], false);
+      if (on && !gearOn && !escOn && cL === i + 1 && cT >= 0 && cT < CALL_S) flash(calls[i], keyframe(PF_FRAMES, cT / CALL_S), H, w, i > 2 ? WORD_EDGE : LOW.edge); else showS(calls[i], false);
     }
     if (P.jump) { const a = H[HUD.jA]; if (on && a > 0.004) { const hw = P.jump.w / 2, x = Math.max(JUMP_EDGE + hw, Math.min(w - JUMP_EDGE - hw, H[HUD.jX])), B = P.blk, meet = x + hw > B[0] - 6 && x - hw < B[2] + 6 && P.jump.t < B[3] + 6 && P.jump.t + P.jump.h > B[1] - 6; showS(P.jump, true, a, 1, x - P.jump.cx, meet ? B[3] + 6 - P.jump.t : 0); } else showS(P.jump, false); }
     // 7B — THE CLOSING GLOW (the cop chase)
@@ -331,7 +335,7 @@ export function createHud({ renderer, src, reduced = false }) {
     /** the AHEAD markers' first row (px — under the score's block + the flashes' column: FIX B M3); a rival's tag lives under it */
     get markTop() { return parts ? parts.markTop : MARK_TOP; },
     /** the tests' eyes: what each piece shows (no page) */
-    info: () => ({ baked, glow: glowM.visible ? glowU.uK.value : 0, glowH: glowU.uH.value, jump: !!(parts && parts.jump && parts.jump.q.some(Q => Q.m.visible)), esc: !!(parts && parts.esc && parts.esc.q.some(Q => Q.m.visible)), num: state.num, score: !!(parts && parts.numQ.m.visible), pf: state.pf, sk: state.sk, calls: parts && parts.calls ? parts.calls.filter(S => S.q.some(Q => Q.m.visible)).length : 0, clock: state.clock, quads: all.length, visible: all.filter(Q => Q.m.visible).length, tags: parts && parts.tags ? parts.tags.length : 0 }),
+    info: () => ({ baked, glow: glowM.visible ? glowU.uK.value : 0, glowH: glowU.uH.value, jump: !!(parts && parts.jump && parts.jump.q.some(Q => Q.m.visible)), esc: !!(parts && parts.esc && parts.esc.q.some(Q => Q.m.visible)), gear: !!(parts && parts.gear.q.some(Q => Q.m.visible)), num: state.num, score: !!(parts && parts.numQ.m.visible), pf: state.pf, sk: state.sk, calls: parts && parts.calls ? parts.calls.filter(S => S.q.some(Q => Q.m.visible)).length : 0, call: parts && parts.calls ? parts.calls.findIndex(S => S.q.some(Q => Q.m.visible)) + 1 : 0, perfect: !!(parts && parts.pf.q.some(Q => Q.m.visible)), clock: state.clock, quads: all.length, visible: all.filter(Q => Q.m.visible).length, tags: parts && parts.tags ? parts.tags.length : 0 }),
     dispose() { for (const Q of all) { scene.remove(Q.m); Q.dispose(); } all.length = 0; dropCodes(); parts = null; QG.dispose(); glowM.geometry.dispose(); glowM.material.dispose(); },
   };
 }

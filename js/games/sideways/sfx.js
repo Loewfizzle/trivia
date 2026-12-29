@@ -13,7 +13,7 @@
 // AUDIO IS POLISH: locked, muted, no audio at all, a missing file — nothing plays, nothing throws; the game never asks it anything.
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadIn, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
-import { SOUNDS, LOOPS, VOICES, LEVEL, MIX, DUCK, LIMITER, TRIM, ENGINE, ENGINE_NOW, engNew, engReset, engStep, engOld, SLIDE_OUT, slideNew, slideStep, DIP, gearDip, SCREECH, slideOf, CHIRP, chirps, POP_OF, CRACKLE, crackles, BLASTS, bigStreak,
+import { SOUNDS, LOOPS, VOICES, LEVEL, MIX, DUCK, LIMITER, TRIM, ENGINE, ENGINE_NOW, engNew, engReset, engStep, engOld, SLIDE_OUT, slideNew, slideStep, DIP, gearDip, SCREECH, slideOf, CHIRP, chirps, POP_OF, CRACKLE, crackles, BLASTS,
   CRASH_SND, SHIMMER, HEARD, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic, sirenDb, SAY, NUKES, sayNew, sayReset, sayAsk, sayStreak, sayDrop, sayNext, SAY_END, gainOf, LATE, STORM_SND, lateGain, ECHO } from './sounds.js';
 import { DST } from './districts.js';
 import { SOUND_REV } from './sound-data.js';
@@ -339,11 +339,14 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
     // announcer, every time · LOST = flame-out · SNUFFED = the same, softer
     on('streak', p => {
       I[SKL] = p.level;
+      if (p.mark >= SAY.marks[0]) return;           // (U9 — one jump over NUCLEAR and a mark: the mark's moment alone)
       if (p.how === 1) {
         if (p.level >= 3) I[NUKE] = 1; else at('streak-up');
         if (p.level >= 2) { sweep(STREAK_SND.hz, STREAK_SND.in); S[SWEEP] = S[T] > 0 ? S[T] : 1e-6; }
       } else if (p.how === 2) at('flame-out'); else if (p.was > 0) at('flame-out', db(MIX.snuff));
     });
+    // U9 — A MARK CROSSED (15, 20, 30, 40 …: fx.js' one event): the explosion, a hair after a PERFECT's own blast; at 20 and 30 the announcer
+    on('mark', p => { at('explosion', 1, 0.04, 0.12); sayStreak(Q, 0, p.n, S[T]); });
     on('jump', () => at('jump', 1, 0.04));
     on('land', () => { at('landing'); jets(); });
     // THE COP CHASE: the whoop, THE SIREN under its tail · ESCAPED = it fades behind you, by THE WRECK = it CUTS at his hit
@@ -428,7 +431,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
         if (K.corners !== I[CORNERS]) { I[CORNERS] = K.corners; note(H.corner); start('blip', cornerRate(I[STEP]), LV.blip, 0, false); I[STEP]++; }
         bangs(K, t);
         const sk = d[DRAWN.sk] | 0;
-        if (sk !== I[SK]) { if (sk > I[SK] && bigStreak(sk)) at('explosion', 1, 0.04, 0.12); sayStreak(Q, I[SK], sk, t); I[SK] = sk; }
+        if (sk !== I[SK]) { if (sk < I[SK]) sayStreak(Q, I[SK], sk, t); I[SK] = sk; }   // (lost: a line not said yet is not said)
       } else if (I[RUN] === 1) { if (loops.on) stopLoops(ENGINE.cut); if (run !== 2) { sirenOff(0.15); hush(); } awake(false); I[SKL] = 0; I[PFQ] = I[NUKE] = I[CHQ] = 0; sayDrop(Q); }
       I[RUN] = run;
       // THE ANNOUNCER: one line at a time; the music and the engine under it

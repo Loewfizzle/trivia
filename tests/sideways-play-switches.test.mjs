@@ -54,7 +54,7 @@ test('EVERY SWITCH THE STAGE READS is either on the page\'s list or the lab\'s o
   const read1 = new Set([...keys, 'inputlog']);
   assert.deepEqual(PAGE_KEYS.filter(k => !read1.has(k)), [], 'a key on the list the stage never reads');
   assert.match(files, /const CHASE_ON = !CLOCKED && q\.get\('chaseon'\) === '1', CAR = LAB \? q\.get\('car'\) \|\| '' : '';/, 'U2: neither in a run that counts');
-  assert.match(files, /const TWENTY_DEMO = !CLOCKED && !LAB && q\.get\('streak'\) === 'unstoppable',/, 'U8: the test page\'s alone');
+  assert.match(files, /const MARK_DEMO = \(!CLOCKED && !LAB && q\.get\('streak'\) === 'unstoppable' && SAY\.marks\[0\]\) \|\| \(!CLOCKED && !LAB && q\.get\('streak'\) === 'impossible' && SAY\.marks\[1\]\) \|\| 0;/, 'U9: the test page\'s alone');
   // every switch the stage gates on "not a clocked run" is the test page's too
   const open = uniq([...files.matchAll(/!CLOCKED && (?:!LAB && )?q\.get\('([a-z]+)'\)/g)].map(m => m[1]));
   assert.ok(open.includes('chaseon') && open.includes('streak') && open.includes('traffic'));

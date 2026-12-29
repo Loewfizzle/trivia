@@ -12,7 +12,7 @@ const at = p => new URL(`../${p}`, import.meta.url), read = p => readFileSync(at
 const DIR = 'assets/sideways/audio/', kb = p => statSync(at(p)).size / 1024;
 const FIRST = ['engine-loop', 'screech-loop', 'grip-chirp', 'corner-blip', 'scrape-loop', 'pop-small', 'pop-big', 'crackle',
   'perfect-blast-1', 'perfect-blast-5', 'perfect-blast-3', 'gear-up', 'car-crash', 'barrier-hit', 'glass', 'gem', 'near-miss', 'horn-car', 'horn-truck', 'jump', 'landing', 'pop-ups'];
-const SECOND = ['siren-loop', 'explosion', 'double-bang', 'nuke-ignite', 'streak-up', 'flame-out', 'fall', 'splash', 'air-brake', 'whoop', 'cop-wreck', 'say-nuclear', 'say-nuclear-2', 'say-tunnel', 'say-busted', 'say-record', 'say-unstoppable'];
+const SECOND = ['siren-loop', 'explosion', 'double-bang', 'nuke-ignite', 'streak-up', 'flame-out', 'fall', 'splash', 'air-brake', 'whoop', 'cop-wreck', 'say-nuclear', 'say-nuclear-2', 'say-tunnel', 'say-busted', 'say-record', 'say-unstoppable', 'say-impossible'];
 const STORM = ['rain-loop', 'thunder'], REUSED = ['audio/jaywalk/new-best.mp3', 'audio/sfx/overclock/19-starting-bell.mp3'];
 const KEPT = ['engine-loop', 'screech-loop', 'grip-chirp', 'corner-blip'], LOOPS = ['engine-loop', 'screech-loop', 'scrape-loop', 'siren-loop'];
 

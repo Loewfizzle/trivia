@@ -19,7 +19,7 @@ export const SOUNDS = Object.freeze([
   // the second set
   snd('whoop', 4, 2), snd('siren', 0, 2, 'sw', 'siren-loop'), snd('cop-wreck', 4, 2), snd('air-brake', 4, 2), snd('splash', 4, 2), snd('fall', 4, 2),
   snd('streak-up', 3, 2), snd('flame-out', 2, 2), snd('nuke-ignite', 5, 2), snd('explosion', 4, 2), snd('double-bang', 5, 2),
-  snd('say-busted', 5, 2), snd('say-nuclear', 5, 2), snd('say-nuclear-2', 5, 2), snd('say-tunnel', 5, 2), snd('say-record', 5, 2), snd('say-unstoppable', 5, 2),
+  snd('say-busted', 5, 2), snd('say-nuclear', 5, 2), snd('say-nuclear-2', 5, 2), snd('say-tunnel', 5, 2), snd('say-record', 5, 2), snd('say-unstoppable', 5, 2), snd('say-impossible', 5, 2),
   snd('bell', 4, 2, 'sfx/overclock', '19-starting-bell'),   // REUSED: THE BELL at THE MATCH's cap (OVERCLOCK's)
 ]);
 export const SOUND_IDS = Object.freeze(SOUNDS.map(s => s.id));
@@ -37,7 +37,7 @@ const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x), gain = dB => Math.pow(10, dB /
 // game's RECORDED output (tests/integration/sideways-ears.mjs --only=single), over the engine at full pull: crash +18 · announcer +17.5 · bangs +15.7 … 16.7 · ≈ +15 · +11.4 … 14.5 · pops +10.6 … 11.3 · the corner note +0.8 · the screech −5.6
 export const LEVEL = Object.freeze({
   'car-crash': -2.8, 'barrier-hit': -3, glass: -8.5,
-  'say-busted': -8.2, 'say-nuclear': -8.5, 'say-nuclear-2': -8.5, 'say-tunnel': -7, 'say-record': -8.2, 'say-unstoppable': -8.2,
+  'say-busted': -8.2, 'say-nuclear': -8.5, 'say-nuclear-2': -8.5, 'say-tunnel': -7, 'say-record': -8.2, 'say-unstoppable': -8.2, 'say-impossible': -8.2,
   'perfect-blast-1': -7.5, 'perfect-blast-5': -7.1, 'perfect-blast-3': -8.9, 'nuke-ignite': -8, 'gear-up': -8.6, 'double-bang': -7.2, explosion: -8.6,
   whoop: -11.1, 'air-brake': -10.1, landing: -9, 'cop-wreck': -9.5, jump: -12.5, fall: -13, splash: -12, 'streak-up': -12,
   gem: -13.2, 'near-miss': -14.1, 'horn-car': -14.9, 'horn-truck': -14.9,
@@ -67,8 +67,8 @@ export const DUCK = Object.freeze({ gear: Object.freeze([0.34, 0.6]), crash: Obj
 export const STREAK_SND = Object.freeze({ hz: 700, in: 0.04, hold: 0.09, out: 1.1 });
 /** the music's level under the car at a streak level (0 none · 1 HOT · 2 ON FIRE · 3 NUCLEAR) */
 export const streakMusic = lvl => (lvl >= 3 ? MIX.musicNuke : lvl >= 2 ? MIX.musicFire : MIX.music);
-/** an explosion at a streak of 15, 20, 30 and every 10 after */
-export const bigStreak = n => n === 15 || (n >= 20 && n % 10 === 0);
+/** U9 — THE MARKS: 15, 20, 30 and every 10 after. The streak went from `was` to `now` → the HIGHEST mark on the way (over it too: an ESCAPED is +3), 0 = none */
+export const markOf = (was, now) => { const m = now < 15 ? 0 : now < 20 ? 15 : now - now % 10; return m > was ? m : 0; };
 /** a soft limiter after the game's own sounds: a bang over a GEAR UP never clips. TRAP (measured off the recorded game, U4): the one before (−8 / 6 / 8) took
  *  4 – 8 dB off exactly the bangs — the crash came out UNDER the announcer, a PERFECT under the whoop. It only catches what is over full scale now */
 export const LIMITER = Object.freeze({ threshold: 0, knee: 6, ratio: 3, attack: 0.002, release: 0.12 });
@@ -172,22 +172,26 @@ export const SHIMMER = Object.freeze([Object.freeze([1.5, 1, 0]), Object.freeze(
 /** THE CRASH: the clang + the glass a hair later, under it */
 export const CRASH_SND = Object.freeze({ glassDelay: 0.035, cut: 0.02, scrapeOut: 0.09, after: 0.12 });
 
-// ---- THE ANNOUNCER (U4): BUSTED · NUCLEAR (every time it is reached, two takes in turn: U7) · TUNNEL CITY (at the mouth, once a run) · UNSTOPPABLE (a streak of `streak`
-// links, once a streak: U8) · NEW RECORD (an old best of `best` corners and more). Never two at once. BUSTED cuts everything; the others in this order: a line waits
+// ---- THE ANNOUNCER (U4; U9 — the order): BUSTED · TUNNEL CITY (at the mouth, once a run) · IMPOSSIBLE + UNSTOPPABLE (a streak of `marks`[1], [0] links, every time) · NUCLEAR
+// (every time, two takes in turn: U7) · NEW RECORD (an old best of `best` corners and more). Never two at once. BUSTED cuts everything; the others in this order: a line waits
 // while one before it is due, `wait` s at most, then it drops out; nothing in a run's first `quiet` s. (s after its moment: `nuke` after nuke-ignite
-// starts · `twenty` after the explosion of a streak of 20 is asked for, 0.12 s before it starts · `bust` over the crash's tail)
-export const SAY = Object.freeze({ ids: Object.freeze(['say-busted', 'say-nuclear', 'say-tunnel', 'say-unstoppable', 'say-record']), busted: 0, nuclear: 1, tunnel: 2, unstoppable: 3, record: 4, quiet: 2, wait: 3, nuke: 0.45, twenty: 0.57, bust: 0.55, gap: 0.1, best: 10, streak: 20 });
-/** U7 — NUCLEAR's two takes (another FILE for line 1, never a line of its own) */
+// starts · `mark` after the explosion of a streak of 20 or 30 is asked for, 0.12 s before it starts · `bust` over the crash's tail)
+export const SAY = Object.freeze({ ids: Object.freeze(['say-busted', 'say-tunnel', 'say-impossible', 'say-unstoppable', 'say-nuclear', 'say-record']), busted: 0, tunnel: 1, impossible: 2, unstoppable: 3, nuclear: 4, record: 5, quiet: 2, wait: 3, nuke: 0.45, mark: 0.57, bust: 0.55, gap: 0.1, best: 10, marks: Object.freeze([20, 30]) });
+/** U7 — NUCLEAR's two takes (another FILE for its line, never a line of its own) */
 export const NUKES = Object.freeze(['say-nuclear', 'say-nuclear-2']);
 /** its record: [0 … SAYS − 1] when each line is due (−1 not) · [SAY_END] the line being said ends at · [SAY_RUN] the run began at · [SAY_WAS + k] said / asked this run */
 export const SAYS = SAY.ids.length, SAY_END = SAYS, SAY_RUN = SAYS + 1, SAY_WAS = SAYS + 2;
 export const sayNew = () => sayReset(new Float64Array(SAY_WAS + SAYS), 0);
 export function sayReset(Q, t) { Q.fill(0); for (let k = 0; k <= SAY_END; k++) Q[k] = -1; Q[SAY_RUN] = t; return Q; }
-/** ask for a line at `at` — once a run each, but NUCLEAR (each is earned with ten new links) and UNSTOPPABLE (`sayStreak`: once a streak): every time */
-export function sayAsk(Q, k, at) { if (Q[SAY_WAS + k] === 1 && k !== SAY.nuclear && k !== SAY.unstoppable) return false; Q[SAY_WAS + k] = 1; Q[k] = at; return true; }
-/** U8 — the streak went from `was` to `now`: over 20 → UNSTOPPABLE (a streak only climbs or falls to 0: once a streak; an ESCAPED may jump over the 20) · lost before
- *  it was said: not said */
-export function sayStreak(Q, was, now, t) { if (now < SAY.streak) Q[SAY.unstoppable] = -1; else if (was < SAY.streak) sayAsk(Q, SAY.unstoppable, t + SAY.twenty); }
+/** ask for a line at `at` — once a run each, but the streak's three (each is earned with new links): every time */
+export function sayAsk(Q, k, at) { if (Q[SAY_WAS + k] === 1 && (k < SAY.impossible || k > SAY.nuclear)) return false; Q[SAY_WAS + k] = 1; Q[k] = at; return true; }
+/** U8 + U9 — the streak went from `was` to `now`: over 20 → UNSTOPPABLE, over 30 → IMPOSSIBLE, over both → the higher one alone · lost before it was said: not said */
+export function sayStreak(Q, was, now, t) {
+  const m = markOf(was, now), [lo, hi] = SAY.marks;
+  if (now < lo || m === hi) Q[SAY.unstoppable] = -1;
+  if (now < hi) Q[SAY.impossible] = -1;
+  if (m === lo || m === hi) sayAsk(Q, m === hi ? SAY.impossible : SAY.unstoppable, t + SAY.mark);
+}
 /** a run is over: only BUSTED may still speak */
 export function sayDrop(Q) { for (let k = 1; k < SAYS; k++) Q[k] = -1; }
 /** → the line to say now (−1 none) */
@@ -195,8 +199,7 @@ export function sayNext(Q, t) {
   if (Q[0] >= 0 && t >= Q[0]) { Q[0] = -1; return 0; }
   for (let k = 1; k < SAYS; k++) if (Q[k] >= 0 && t - Q[k] > SAY.wait) Q[k] = -1;
   if (t - Q[SAY_RUN] < SAY.quiet || t < Q[SAY_END] + SAY.gap) return -1;
-  const first = Q[SAY.nuclear] >= 0 || Q[SAY.tunnel] >= 0;   // (these two, due in a moment too, go before the last two)
-  for (let k = 1; k < SAYS; k++) if (Q[k] >= 0 && t >= Q[k] && !(k >= SAY.unstoppable && first) && !(k === SAY.record && Q[SAY.unstoppable] >= 0)) { Q[k] = -1; return k; }
+  for (let k = 1; k < SAYS; k++) if (Q[k] >= 0) { if (t < Q[k]) return -1; Q[k] = -1; return k; }   // (the FIRST of the order that is asked for: due in a moment only, the later ones wait for it)
   return -1;
 }
 
@@ -214,7 +217,7 @@ export function admit(slots, pri, max = VOICES) {
 }
 
 /** THE EVENTS the sounds hang on (fx.js's bus) + the ones the player's own frame finds — the panel's SOUND line names each */
-export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake', 'corner', 'crackle', 'say']);
+export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake', 'mark', 'corner', 'crackle', 'say']);
 /** THE SIREN's level by how close he is (0 far … 1 on you), dB */
 export const sirenDb = close => MIX.siren[0] + (MIX.siren[1] - MIX.siren[0]) * clamp01(close);
 /** THE NEAR MISS's horn: never twice within `gap` s; `delay` s after the whoosh (the car you passed, behind you now); a truck (kind 4) has its own */

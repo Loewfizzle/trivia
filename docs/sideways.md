@@ -786,6 +786,7 @@ keep.** Nothing here is a rule: the engine never hears it.
 | `wreck` | v12 — THE WRECK (THE SHAKE): the view's frame where the tumbling cop meets the car you threaded (`view.js#wreckFrame` → `fx.wreck`): the hit flash, the sparks, the fireball, the smoke + the crunch and the boom; the escape that came with it carries `wreck: true` (the siren cuts at the hit, never fades) | `{ side }` — the way he tumbles |
 | `gem` | v13 — GOLD GEMS: THE GRAB — the drawn record's `gm` stepped (the engine's grab); `gemview.js` calls `fx.gem(x, y, z)` at the gem's place: the gold burst, the ring, the sparks, the "+1" over your car | `{ n }` — grabs seen |
 | `brake` | v13 — SMART TRAFFIC: a SEMI STARTS TO BRAKE within ≈ 90 m (cars.js sees its signal turn to braking, once a brake — `onBrake` → `fx.brake()`): the air brake | `{}` |
+| `mark` | U9 — THE STREAK CROSSED A MARK: 15, 20, 30 and every 10 after (over it too: an ESCAPED is +3), in the frame of the crossing. The one thing the explosion + its ring, at 20 and 30 the dark beat, the word, the voice and the living sky hang on; never on a run joined, rebuilt, begun or driven unseen | `{ n }` — the highest mark crossed (one jump over several: that one alone) |
 
 A pop that is still queued when the run ends is dropped (never heard after the crash). With `?fx=0` every event still fires
 (the bus is not the view's). The lab E2E's `fx` section hears a whole run on it.
@@ -844,7 +845,7 @@ As it comes OUT of the game, over the engine at full pull (recorded, U6: the ENG
 
 ### THE ANNOUNCER (`sounds.js#SAY`, `sayNext`)
 NUCLEAR EVERY TIME it is reached (U7; a scrape puts the streak at 0, so each one is earned with ten new links), 0.45 s after `nuke-ignite` starts, TWO TAKES IN TURN (`NUKES`: `say-nuclear`, `say-nuclear-2`; the first of a run turns from run to run, a turn counts only when it was heard) · `say-tunnel` at the tunnel's mouth, once a run · `say-busted` when the cop catches you, over the crash's tail · `say-record` when you pass your best, after the
-record sound, only over an old best of 10 corners and more. U8: `say-unstoppable` (`say-unstoppable.mp3`) when the streak reaches 20, 0.57 s after it, once a streak (a scrape puts it at 0 and arms it again). Never two at once. BUSTED cuts everything; NUCLEAR and TUNNEL CITY go first, then UNSTOPPABLE, then NEW RECORD, which waits 3 s at most and then drops out. Never in the first 2 s of a run (a run that
+record sound, only over an old best of 10 corners and more. U9: `say-unstoppable` (`say-unstoppable.mp3`) when the streak crosses 20 and `say-impossible` (`say-impossible.mp3`) when it crosses 30, 0.57 s after it, every time (over both at once: IMPOSSIBLE alone; lost before it was said: silent). Never two at once. BUSTED cuts everything; then the order is TUNNEL CITY, IMPOSSIBLE, UNSTOPPABLE, NUCLEAR, NEW RECORD: a line waits for the ones before it, 3 s at most, and then drops out. Never in the first 2 s of a run (a run that
 starts in the tunnel says it at 2 s). The music goes to a third under it and back over 0.6 s. The daily and matches have it too.
 
 ### THE MUSIC, THE FILES, THE CREDITS

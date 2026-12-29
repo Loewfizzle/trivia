@@ -3,13 +3,13 @@
 import { ranged } from './ranges.js';
 import { MASK } from './course.js';
 import { FP, A16, START_AT, PER_M } from './tuning.js';
-import { bigStreak } from './sounds.js';
+import { markOf, SAY } from './sounds.js';
 
 export const CELLS = Object.freeze(['muzzle_02', 'muzzle_04', 'flame_01', 'fire_01', 'smoke_07', 'smoke_04', 'circle_05', 'star_07', 'trace_07', 'circle_02', 'scorch_01', 'dirt_01']);
 export const FX_FILE = 'fx.webp', FX_COLS = 4, FX_ROWS = 3;
 const C_SMOKE = 4, C_PUFF = 5, C_DOT = 6, C_GLINT = 7, C_STREAK = 8, C_RING = 9, C_BURST = 10;   // (U5: the flames, the crash and the shards are drawn, not pictures: 0 – 3 + 11 have no job)
 export const POOL = 512, SKID = 128;
-export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake']);
+export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake', 'mark']);
 export const STREAK_HOW = Object.freeze({ up: 1, down: 2, snuff: 3 });
 /** THE JETS: two flames, one mesh; by level: `col` core, body, outer · `len` m · `grow` at NUCLEAR · `hot` never shorter · length × (rev[0] + rev[1] × the engine) · a burst: held `hold` s, back over `back` s, `cap` all in all (docs: THE JETS) */
 export const JETS = Object.freeze({
@@ -388,7 +388,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
   const QT = new Float64Array(8), QS = new Int8Array(8), QI = new Int8Array(8), QN = new Int8Array(8), PLAN = new Int32Array(13), POSE = new Float64Array(8), CS = new Float64Array(5);
   let C = null, car = null;
   const handlers = EVENTS.map(() => []), counts = new Uint32Array(EVENTS.length), LOG = new Float64Array(64 * 2);
-  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0, cls: 0, hold: 0, peak: 0, snd: 0 }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0, big: false }, best: { m: 0 }, crash: { side: 0, gap: false, cop: false }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0, demo: false }, jump: {}, land: {}, chase: { id: -1 }, escape: { wreck: false }, wreck: { side: 0 }, gem: { n: 0 }, brake: {} };
+  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0, cls: 0, hold: 0, peak: 0, snd: 0 }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0, big: false }, best: { m: 0 }, crash: { side: 0, gap: false, cop: false }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0, demo: false, mark: 0 }, jump: {}, land: {}, chase: { id: -1 }, escape: { wreck: false }, wreck: { side: 0 }, gem: { n: 0 }, brake: {}, mark: { n: 0 } };
   const PAY = EVENTS.map(n => EV[n]);
   let logN = 0;
   function fire(code) {
@@ -397,11 +397,11 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
     for (let i = 0; i < hs.length; i++) hs[i](p);
   }
   const EVN = {}; EVENTS.forEach((n, i) => { EVN[n] = i; });
-  const E_POPUPS = EVN.popups, E_SLIDE = EVN.slide, E_POP = EVN.pop, E_SCRAPE = EVN.scrape, E_PERFECT = EVN.perfect, E_GEAR = EVN.gear, E_BEST = EVN.best, E_CRASH = EVN.crash, E_FALL = EVN.fall, E_SPLASH = EVN.splash, E_NEAR = EVN.near, E_HIT = EVN.hit, E_STREAK = EVN.streak, E_JUMP = EVN.jump, E_LAND = EVN.land, E_CHASE = EVN.chase, E_ESCAPE = EVN.escape, E_WRECK = EVN.wreck, E_GEM = EVN.gem, E_BRAKE = EVN.brake;
+  const E_POPUPS = EVN.popups, E_SLIDE = EVN.slide, E_POP = EVN.pop, E_SCRAPE = EVN.scrape, E_PERFECT = EVN.perfect, E_GEAR = EVN.gear, E_BEST = EVN.best, E_CRASH = EVN.crash, E_FALL = EVN.fall, E_SPLASH = EVN.splash, E_NEAR = EVN.near, E_HIT = EVN.hit, E_STREAK = EVN.streak, E_JUMP = EVN.jump, E_LAND = EVN.land, E_CHASE = EVN.chase, E_ESCAPE = EVN.escape, E_WRECK = EVN.wreck, E_GEM = EVN.gem, E_BRAKE = EVN.brake, E_MARK = EVN.mark;
 
   const FLAME = new Float32Array(3), HOTC = new Float32Array([1, 0.62, 0.2]);
   /** FIX B — S4 (+ N4): [0] 1 = the next frame ADOPTS the drawn record's counters (PERFECTs · GEAR UPs · near misses · the streak's level · the
-   *  run's state · the best line passed) WITHOUT firing — a reset that is not a new run (WATCH THE LEADER's switch, a lost context's rebuild) */
+   *  run's state · the best line passed) WITHOUT firing — a reset that is not a new run (WATCH THE LEADER's switch, a lost context's rebuild) · 2 = the streak's count alone (away) */
   const ADOPT = new Int32Array(1);
   // the drawn car this frame (typed: [0] x · [1] z · [2] cos h · [3] sin h · [4] its velocity x · [5] z · [6] its height)
   const P = new Float64Array(8);
@@ -506,8 +506,10 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
       sprites.visible = false; spritesGlow.visible = false;
     },
     adopt() { ADOPT[0] = 1; },
+    /** U9 — the run went on unseen (a locked phone, another app): a mark passed meanwhile starts nothing */
+    away() { if (!ADOPT[0]) ADOPT[0] = 2; },
     pinned(on) { PIN = !!on; },
-    ignite() { if (I[11] !== 1) return; EV.streak.level = 3; EV.streak.was = 2; EV.streak.how = STREAK_HOW.up; EV.streak.demo = true; if (ON && car) reach(3); fire(E_STREAK); EV.streak.demo = false; },
+    ignite() { if (I[11] !== 1) return; EV.streak.level = 3; EV.streak.was = 2; EV.streak.how = STREAK_HOW.up; EV.streak.mark = 0; EV.streak.demo = true; if (ON && car) reach(3); fire(E_STREAK); EV.streak.demo = false; },
     rebar(x, y, z) {
       if (!ON) return;
       for (let k = 0; k < 3; k++) {
@@ -532,6 +534,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
       const ch = Math.cos(d[DR.h]), sh = Math.sin(d[DR.h]), spd = d[DR.spd], slip = d[DR.h] - d[DR.v], tick = d[DR.tick];
       N[FXN.kick] = 0; F[23] = 0;
       //  PERFECT burst, no pop-ups, no stale near miss)
+      if (ADOPT[0] === 2) { ADOPT[0] = 0; I[18] = d[DR.sk] | 0; }
       if (ADOPT[0]) {
         ADOPT[0] = 0; I[16] = 0; RS.fill(0);
         I[9] = d[DR.pf]; I[10] = d[DR.gears]; I[20] = d[DR.nm]; I[11] = run; I[6] = d[DR.held] > 0.5 && run === 1 ? 1 : 0;
@@ -587,7 +590,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
       if (run === 1 && jump) { const u = d[DR.ju], r = d[DR.jr]; if (u >= 0) P[6] += jump.rampH * (1 - u) + 4 * jump.h * u * (1 - u); else if (r >= 0) P[6] += jump.rampH * r; }   // (over the ramp + in the air the flames ride up with the car)
       { const sv = Math.sin(d[DR.v]), cv = Math.cos(d[DR.v]); P[4] = run === 1 ? sv * spd : 0; P[5] = run === 1 ? -cv * spd : 0; }
 
-      if (run === 1 && I[11] !== 1) { F[6] = now; if (night) fire(E_POPUPS); }
+      if (run === 1 && I[11] !== 1) { F[6] = now; I[18] = d[DR.sk] | 0; if (night) fire(E_POPUPS); }
       if (run === 0) { F[24] = 0; N[FXN.head] = 0; F[6] = -1; }
       else if (!night) {
         const w = N[FXN.headDay], up = w > 0.02 ? 1 : 0;
@@ -646,17 +649,19 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
 
       {
         const lvl = run === 1 ? d[DR.skl] | 0 : 0, sk = run === 1 ? d[DR.sk] | 0 : 0;
+        // U9 — ONE CROSSING starts everything (`mark`: the sounds, the word, the living sky hang on it): its ring; at 20 and 30 NUCLEAR's dark beat too. In one jump with a level: the mark alone
+        const mark = run === 1 ? markOf(I[18], sk) : 0, big = mark >= SAY.marks[0];
         if (lvl !== I[22]) {
           const was = I[22];
           I[22] = lvl; if (lvl > I[23]) I[23] = lvl;
           if (run === 1 && !(PIN && was === 0)) {
-            EV.streak.level = lvl; EV.streak.was = was; EV.streak.how = lvl > was ? STREAK_HOW.up : d[DR.skw] === 3 ? STREAK_HOW.snuff : STREAK_HOW.down;
-            if (lvl > was) { if (ON && car) reach(lvl, false); } else if (ON && car) { if (lvl === 0 && !reduced) { J[5] = now + JETS.stutter; J[1] = 0; } else coolPuff(); }
+            EV.streak.level = lvl; EV.streak.was = was; EV.streak.how = lvl > was ? STREAK_HOW.up : d[DR.skw] === 3 ? STREAK_HOW.snuff : STREAK_HOW.down; EV.streak.mark = big ? mark : 0;
+            if (lvl > was) { if (ON && car && !big) reach(lvl, false); } else if (ON && car) { if (lvl === 0 && !reduced) { J[5] = now + JETS.stutter; J[1] = 0; } else coolPuff(); }
             fire(E_STREAK);
           }
         }
-        if (sk > I[18] && bigStreak(sk) && ON && run === 1) flatRing(true);
         I[18] = sk;
+        if (mark) { if (ON) flatRing(true); if (!reduced && (mark === SAY.marks[0] || mark === SAY.marks[1])) J[4] = now; EV.mark.n = mark; fire(E_MARK); }
       }
 
       const sliding = run === 1 && (slip > 0.1 || slip < -0.1);
