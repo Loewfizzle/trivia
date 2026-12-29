@@ -307,14 +307,16 @@ void main() {
   // (U7 — THE SUN, by day: drawn, never painted — it sinks with the road's corners. uDisc: its radius (of the width) · its middle (from the top) · the disc · its glow)
   float sunD = 9.0, sunY = 0.0;
   if (uDisc.w > 0.0) { vec2 q = vec2(vUv.x - 0.5, (uDisc.y - top) / uAsp) / uDisc.x; sunD = length(q); sunY = q.y; float o = max(sunD - 0.8, 0.0); sky += uDiscC * uDisc.w * (0.75 * exp(-o * 1.5) + 0.25 * exp(-o * 0.42)); }
-  vec3 soft = texture2D(tSoft, vUv).rgb, seam = uSeam.x > 0.0 ? skyAt(vec2(at.x, uHRow - 0.02), 5.6) : vec3(0.0);
-  if (uSeam.x > 0.0 && uStar.x > 0.0) seam = swRich(seam, uStar.x);
+  float sx = at.x * 0.99 + 0.005;   // (never into skyAt's clamp: there the step between two pixels is 0, the chip takes the SHARP picture — a light line down the screen's edge)
+  vec3 soft = texture2D(tSoft, vUv).rgb, seam = uSeam.x > 0.0 ? skyAt(vec2(sx, uHRow - 0.02), 5.6) : vec3(0.0);
+  float low = max(top - uBand, 0.0) / uBand, deep = smoothstep(0.0, 0.32, low);   // (the richer colour grows from the horizon DOWN: the sky's own last rows never get it — the flow map is 0 there)
+  if (uSeam.x > 0.0 && uStar.x > 0.0) seam = swRich(seam, uStar.x * deep);
   // (U8 — by night no straight line: what lies under the horizon begins in the sky's own colour there — uSeam: how much, over what height · alive: the swirl's colours over the fog + the snow)
   if (uSeam.x > 0.0 && top > uBand - 0.013) soft = mix(soft, seam, uSeam.x * exp(-max(top - uBand, 0.0) / uSeam.y));
-  if (uStar.x * uSeam.z > 0.0 && top > uBand - 0.013) { float t = max(top - uBand, 0.0) / uBand; soft = mix(soft, swRich(swPic(vec2(at.x, (uHRow - 0.02) * exp(-t * t / (t + 0.4) * 0.62)), mix(5.6, 3.0, min(t * 3.0, 1.0))), 1.0), uStar.x * uSeam.z * exp(-t * 0.9)); }${BACK_SKY}
+  if (uStar.x * uSeam.z > 0.0 && top > uBand - 0.013) { float t = low; soft = mix(soft, swRich(swPic(vec2(sx, (uHRow - 0.02) * exp(-t * t / (t + 0.4) * 0.62)), mix(5.6, 3.0, min(t * 3.0, 1.0))), deep), uStar.x * uSeam.z * exp(-t * 0.9)); }${BACK_SKY}
   // the horizon: the sky runs into the water over a short haze (the clouds dissolve into it — they never cover the sky)
-  // (U8 — by night it ends AT the horizon: the band stops there, its last row smeared down read as a strip of upright blocks)
-  float k = smoothstep(uBand - 0.012, uBand + (uSeam.x > 0.0 ? 0.004 : 0.02), top);
+  // (U8 — in the night's fog, snow and storm it ends AT the horizon: the band stops there, its last row smeared down read as a strip of upright blocks. In the clear that smear IS the skyline's reflection)
+  float k = smoothstep(uBand - 0.012, uBand + (uSeam.x > 0.0 ? mix(0.02, 0.004, smoothstep(0.02, 0.035, uSeam.y)) : 0.02), top);
   vec3 c = mix(sky, soft, k);
   c += uHaze * exp(-abs(top - uBand) * 46.0) * 0.16;
   if (uDisc.z > 0.0) { float px = fwidth(sunD); c = mix(c, mix(uDiscC, uDiscP, smoothstep(-0.55, 0.95, sunY)), uDisc.z * (1.0 - smoothstep(1.0 - px, 1.0 + px, sunD)) * (1.0 - smoothstep(uBand - 0.0008, uBand + 0.0008, top))); }${BACK_END}

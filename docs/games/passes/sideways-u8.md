@@ -27,7 +27,7 @@ LOOK + SOUND ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 ## Fresh eyes (a helper who did not build it: 24 pairs, two clips, `Downloads\NEON\sideways-shots\U8\`)
 - YES: no black holes under the cars, the road, cars and gems first, the score reads, NUCLEAR by day is the big moment, the day is the same outside of it, the living sky comes and goes without a jump, the skies stand still.
 - NO, all fixed after his round: the shadows were still not seen at first glance (they fall further now) · NUCLEAR's sky by night hardly differed in the storm (every zone has its own strength now) · crumbs in the sun's path (a softer read, moved by the ripples) · a line at the horizon in the storm, the snow and the fog (they melt further) · the snowfield too light for a night (a deeper blue) · slate grey behind the score in the storm (blue) · the gold swirl behind the gold STREAK (calmer, darker).
-- Second look, on the fixed code: no blocks, the shadows seen (yours in the fog still faint: the order's 0.65), the snow's road first, the score at least as good, nothing beside the number. Fixed after it: NUCLEAR's sky by night in the snow and the storm (brighter: up to 0.62 of full, the edge's tubes stand at 1) · a straight pink strip under the horizon in the living fog (the band's last row was smeared down over 34 rows: by night the handover now ends AT the horizon, and the mirrored colours start slowly) · the day's melts are sent for all at once, so that a quick first tap has them too.
+- Second look, on the fixed code: no blocks, the shadows seen (yours in the fog still faint: the order's 0.65), the snow's road first, the score at least as good, nothing beside the number. Fixed after it: NUCLEAR's sky by night in the snow and the storm (brighter: up to 0.62 of full, the edge's tubes stand at 1) · a straight pink strip under the horizon in the living fog (the band's last row was smeared down over 34 rows: by night the handover now ends AT the horizon outside the clear, where that smear is the skyline's reflection, and the richer colour grows from the horizon down) · a one-pixel light line down the right edge (a clamped picture coordinate makes the chip take the SHARP picture) · the day's melts are sent for all at once, so that a quick first tap has them too.
 - Left: the clouds below the road are smooth beside the painted strokes; a little slate in the calm storm sky.
 - Left on purpose: the second gear's skyline is drawn in loose strokes, as in the owner's own picture.
 
@@ -60,3 +60,11 @@ e2e-sideways 34 of 34 · the daily 32 of 32, by night · the match with rivals (
 
 ## NOT TESTED
 A real iPhone, WebKit, a phone's speaker, the full matrix and season runs (the last two by the order) · the EIGHT-phone match (this pass touches no match code).
+
+## OPEN FOR BEN
+1. The shadows by night stand at the order's upper limit (0.62 / 0.85) and fall 1.4 times as far as before; your own in the fog is still faint (the order's 0.65 of it). Right so, or stronger in the fog?
+2. NUCLEAR's sky by night is smallest in the storm (its sky is dark by itself). Enough, or more, although it would then come close to the road's white edge?
+3. The second gear's skyline is painted loosely, as in the picture he gave: leave it, or a cleaner one?
+
+## FOR THE NEXT PASS (TUNNEL CITY)
+24 KB of code are free (946 of 970). The tunnel's entrance is still grey by day. The lab's `speed` drives in the tunnel unless SPEED_FROM names a stage. The clouds under the road are smooth beside the painted strokes.
