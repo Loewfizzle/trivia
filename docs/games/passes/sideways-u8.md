@@ -51,4 +51,4 @@ The living sky costs the graphics chip about 1 ms a frame on the build PC; no dr
 - The cars' longer shadow had moved the gem's too: `carShadowAt` is the cars' alone.
 - e2e-sideways-daily looked after a fixed 2.5 s; the very first warm-up takes 2 s on a free PC. It waits for `ready`, then gives it the 2.5 s.
 - The lab's `load` counted four skies a look; by day there have been two since U7 (it follows the clock: seen by day only). It counts `SKY[look].length`.
-- sideways-cards counted the jets' sprites behind a screenshot; they had burnt out. Counted in the page's own frames at the shift.
+- sideways-cards read the jets' sprites the moment the GEAR UP's event was seen; they are born a frame behind it, so a quick poll read 0 (the live version does the same, frame for frame). It takes the most of the first 12 ticks now.

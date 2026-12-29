@@ -78,10 +78,8 @@ if (want('bf')) {
     ok(big, `${tag}: BIG GEAR came`);
     if (big) {
       await snap(t, `bf-${w}-${look}-a-big`);
-      // (U8: the sprites are counted in the page's own frames, the first 12 ticks of the shift — behind the screenshot they had burnt out on a busy PC: 0)
-      const live = await t.p.evaluate(() => window.__bf.live);
       await sleep(700);
-      const B = await t.p.evaluate(() => window.__bf), g = B.gears.find(x => x[0]), F = (a, z) => { const o = []; for (let i = 0; i < B.jets.length; i += 2) if (g && B.jets[i + 1] >= g[3] + a && B.jets[i + 1] <= g[3] + z) o.push(B.jets[i]); return o; }, out = Math.max(0, ...F(0, 12));
+      const B = await t.p.evaluate(() => window.__bf), g = B.gears.find(x => x[0]), F = (a, z) => { const o = []; for (let i = 0; i < B.jets.length; i += 2) if (g && B.jets[i + 1] >= g[3] + a && B.jets[i + 1] <= g[3] + z) o.push(B.jets[i]); return o; }, out = Math.max(0, ...F(0, 12)), live = B.live;   // (U8: the sprites are born a frame BEHIND the event: read at once, a quick poll saw 0 — the most of the first 12 ticks, read when they are over)
       ok(!!g && g[1] === 11, `${tag}: the gear was BIG — the GEAR UP into stage 12 (road stage ${g && g[1]})`);
       ok(B.gears.filter(x => !x[0]).every(x => ![11, 14, 17].includes(x[1])), `${tag}: every other GEAR UP is not (${B.gears.map(x => `${x[1] + 1}${x[0] ? '★' : ''}`).join(' ')})`);
       ok(out >= 5.5 && out <= 13.75, `${tag}: THE JETS shoot out with the shift (${out.toFixed(1)} m)`);
