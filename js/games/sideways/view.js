@@ -116,16 +116,20 @@ const LOOKS = {
 };
 
 // ---- THE ROAD's SURFACE (P2B): three.js's own Lambert (the sun, its shadow map, the fog) with three pieces added — …
+/** U6 — THE SHADOW under your car, on the ground AND in a jump (light.js#SHADOW; uShade: its middle x, z from the car's · its strength · 1 = by day): the last
+ *  word on the road's colour. Your car throws none into the sun's map: one shape, never two; by day it is weaker where another shadow lies already. The
+ *  ramp's own shader asks the same (`y` m over the deck: nearer to the car) */
+const RISE = shadowAt(1).map((v, i) => v - shadowAt(0)[i]), CAR_SHADE = `uniform vec2 uCar; uniform vec2 uCarF; uniform vec4 uShade; uniform vec2 uShadeH;
+${SHADOW_GLSL}
+float carShade(vec3 p) { vec2 d = p.xz - uCar - uShade.xy + vec2(${RISE[0].toFixed(3)}, ${RISE[1].toFixed(3)}) * p.y; return uShade.z * swShade(vec2(dot(d, vec2(-uCarF.y, uCarF.x)), dot(d, uCarF)), uShadeH); }`;
 const ROAD_PARS = `varying vec3 vLane; varying vec3 vRW;
 uniform vec3 uTint; uniform vec3 uSunC; uniform float uSheen;
-uniform float uNight; uniform float uGloss; uniform float uAsK; uniform vec2 uCar; uniform vec2 uCarF; uniform vec4 uShade; uniform vec2 uShadeH; uniform vec2 uBest; uniform vec3 uNA0; uniform vec3 uNB0; uniform vec3 uNA1; uniform vec3 uNB1; uniform vec4 uWave;
+uniform float uNight; uniform float uGloss; uniform float uAsK; uniform vec2 uBest; uniform vec3 uNA0; uniform vec3 uNB0; uniform vec3 uNA1; uniform vec3 uNB1; uniform vec4 uWave;
 float swPaint = 0.0; float swRough = 0.7;
-${SHADOW_GLSL}`;
-/** U6 — THE SHADOW under your car (light.js#SHADOW; uShade: its middle x, z from the car's · its strength · 1 = the sun has drawn its own): the last word on the
- *  road's colour. By day it only fills up what the sun's own shadow has not taken yet: one shape, never two */
+${CAR_SHADE}`;
 const ROAD_SHADE = `
 if (uShade.z > 0.0) {
-  vec2 sd = vRW.xz - uCar - uShade.xy; float sk = uShade.z * swShade(vec2(dot(sd, vec2(-uCarF.y, uCarF.x)), dot(sd, uCarF)), uShadeH);
+  float sk = carShade(vec3(vRW.x, 0.0, vRW.z));
   #if NUM_DIR_LIGHTS > 0
   if (uShade.w > 0.5) { float full = max(BRDF_Lambert(diffuseColor.rgb).g * directionalLights[0].color.g * saturate(dot(normal, directionalLights[0].direction)), 1e-4); sk *= 0.5 + 0.5 * clamp(reflectedLight.directDiffuse.g / full, 0.0, 1.0); }
   #endif
@@ -437,9 +441,9 @@ const FACE_F = `uniform sampler2D tSign; uniform float uK; uniform vec3 uInk; va
 void main() { gl_FragColor = vec4(texture2D(tSign, vUv).rgb * uK * mix(vec3(1.0), uInk, vInk), 1.0);
   #include <colorspace_fragment>
 }`;
-const RAMP_V = `attribute float aTop; varying vec2 vUv; varying float vTop; void main() { vUv = uv; vTop = aTop; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const RAMP_V = `attribute float aTop; varying vec2 vUv; varying float vTop; varying vec3 vRW; void main() { vUv = uv; vTop = aTop; vRW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const DAY_INK = 'const vec3 DAY_CREAM = vec3(1.0, 0.939, 0.838), DAY_EDGE = vec3(0.0232, 0.0091, 0.0395);';   // (U2: #FFF8EC · #2A1838, linear)
-const RAMP_F = `${DAY_INK} uniform vec3 uA; uniform vec3 uB; uniform vec3 uDa; uniform vec3 uDb; uniform float uNight; uniform float uGlow; uniform float uT; varying vec2 vUv; varying float vTop;
+const RAMP_F = `${DAY_INK} ${CAR_SHADE} varying vec3 vRW; uniform vec3 uA; uniform vec3 uB; uniform vec3 uDa; uniform vec3 uDb; uniform float uNight; uniform float uGlow; uniform float uT; varying vec2 vUv; varying float vTop;
 void main() {
   float x = abs(vUv.x - 0.5) * 2.0, c = fract(vUv.y * 3.0 + x * 0.75 - uT * 1.2), chev = step(0.5, c) * step(c, 0.84) * vTop;
   float rim = max(step(0.9, x), step(0.93, vUv.y)) * vTop;
@@ -456,7 +460,7 @@ void main() {
     col = mix(col, vec3(1.0), rim * 0.85);
     col *= 1.0 - uGlow;
   }
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col * (1.0 - (uGlow > 0.5 ? 0.0 : carShade(vRW))), 1.0);
   #include <colorspace_fragment>
 }`;
 const ARROW_V = `attribute float aI; varying vec2 vUv; varying float vI; void main() { vUv = uv; vI = aI; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -495,12 +499,6 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
-/** 7A · U6 — THE SHADOW under a car in the air (both looks): the road's own patch as a quad (BLOB_M m wide) on the deck */
-const BLOB_M = 12;
-const BLOB_V = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const BLOB_F = `uniform float uA; uniform vec2 uH; varying vec2 vUv;
-${SHADOW_GLSL}
-void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, uA * swShade((vUv - 0.5) * ${BLOB_M.toFixed(1)}, uH)); }`;
 /** 7A — the ramp's wedge: 1 m wide (scaled to its lane), RAMP_M long up the road (local −z), JUMP_LOOK.rampH high at the lip */
 function rampGeometry(THREE) {
   const L = RAMP_M, H = JUMP_LOOK.rampH;
@@ -1030,13 +1028,13 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     // (the car's body hides the tube it is in front of — at the wall, and when it leaves the deck over it)
     for (const m of car.meshes) carOcc.push(ride(new THREE.Mesh(m.geometry, occM), m, true));
     if (car.cel) car.cel.uNight = nightU;
-    roadU.uShadeH.value.set(car.half[0] - 0.1, car.half[1]);
+    CARH[0] = car.half[0] - 0.1; CARH[1] = car.half[1];
     scene.add(car.group);
     applyLook();
   }
 
   // ---- P4B — THE GHOSTS (docs/sideways.md "THE MATCH"): every rival = THE SAME CAR, see-through, its OWN paint (ghosts.js#PAINTS by seat) — …
-  const rampU = { uA: { value: NEON.a }, uB: { value: NEON.b }, uDa: { value: NEON.da }, uDb: { value: NEON.db }, uNight: nightU, uGlow: { value: 0 }, uT: { value: 0 } };
+  const rampU = { uCar: roadU.uCar, uCarF: roadU.uCarF, uShade: roadU.uShade, uShadeH: roadU.uShadeH, uA: { value: NEON.a }, uB: { value: NEON.b }, uDa: { value: NEON.da }, uDb: { value: NEON.db }, uNight: nightU, uGlow: { value: 0 }, uT: { value: 0 } };
   const rampGlowU = { ...rampU, uGlow: { value: 1 } };
   const rampG = rampGeometry(THREE);
   const ramp = new THREE.Mesh(rampG, new THREE.ShaderMaterial({ vertexShader: RAMP_V, fragmentShader: RAMP_F, uniforms: rampU, side: THREE.DoubleSide }));
@@ -1054,12 +1052,10 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const JC = new Float64Array([-1, -1, 0, 0, 0, 0, 0]);
   const JTIP = [], edgeG = edgeGeometry(THREE, JTIP), edgeM = new THREE.ShaderMaterial({ vertexShader: EDGE_V, fragmentShader: EDGE_F, uniforms: { uSunDir: { value: SUN_DIR }, uNight: nightU } });
   const edgeNear = new THREE.Mesh(edgeG, edgeM), edgeFar = new THREE.Mesh(edgeG, edgeM);
-  const blobU = { uA: { value: 0 }, uH: { value: new THREE.Vector2(1.3, 2.6) } }, [SHX, SHZ] = shadowAt(0).map(v => v / SHADOW.off);
+  const CARH = [1.3, 2.6], [SHX, SHZ] = shadowAt(0).map(v => v / SHADOW.off), AIR = [0];   // (AIR: how strong the shadow of a car in the air is — jumpState)
   /** LN — THE LEAN: [0] the body's roll now (rad, eased) · [1] as this picture shows it */
   const LN = new Float64Array(2);
-  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: BLOB_V, fragmentShader: BLOB_F, uniforms: blobU, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  blob.renderOrder = 3;
-  for (const m of [ramp, edgeNear, edgeFar, blob, arrows]) { m.frustumCulled = false; m.position.set(0, -5000, 0); scene.add(m); }
+  for (const m of [ramp, edgeNear, edgeFar, arrows]) { m.frustumCulled = false; m.position.set(0, -5000, 0); scene.add(m); }
   ramp.castShadow = true; edgeNear.receiveShadow = false;
   ride(rampGlow, ramp, false);
   ride(arrowsGlow, arrows, false);
@@ -1776,7 +1772,7 @@ void main() {
     feel(on) { CF[6] = on && !CALM && !REDUCED ? 1 : 0; if (!CF[6]) { CF[3] = -1e9; CF[4] = -1e9; } },
     /** P6B — WATCH THE LEADER: the cars drawn are the WATCHED rival's (their own road's copy — THE SEE LINE their own car decided); null = mine */
     trafficFrom(course) { TC = course || null; },
-    reset(course) { STN[0] = -1e9; STN[1] = 0; CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); GM.reset(); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; hideJump(); JF[1] = 0; blobU.uA.value = 0; WXP[2] = 0; WXA[3] = 0; WXA[4] = 0; DV.reset(); portal.visible = false; portalGlow.visible = false; DV.wallM.visible = false; DV.wallGlowM.visible = false; PAL[0] = -1; },
+    reset(course) { STN[0] = -1e9; STN[1] = 0; CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); GM.reset(); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; hideJump(); JF[1] = 0; AIR[0] = 0; WXP[2] = 0; WXA[3] = 0; WXA[4] = 0; DV.reset(); portal.visible = false; portalGlow.visible = false; DV.wallM.visible = false; DV.wallGlowM.visible = false; PAL[0] = -1; },
     /** YOUR BEST (P3A): the gold line lies across the road at this sample of the run's road (0 or less = none) */
     best(k) { const on = k > 0; roadU.uBest.value.x = on ? k * STEP_M : -1; fx.best(on ? k : -1); },
     /** THE LAYOUTS RUN BEHIND THE OPENING (P2C — a new road is laid a few dozen times before the first drive: the engine has the
@@ -1904,13 +1900,11 @@ void main() {
         else if (tl < 0.6 && !REDUCED) { const b = Math.exp(-tl * 7); jy = -JUMP_LOOK.bounce * b * Math.cos(tl * 24); jp = -0.04 * b * Math.sin(tl * 24); }
       }
       car.group.position.set(cx, FN[FXN.y] + jy + leanLift(LN[1], car.half[0]), cz); car.group.rotation.set(FN[FXN.pitch] + jp, -dh - FN[FXN.yaw], FN[FXN.roll] + LN[1]);
-      // U6 — THE SHADOW, away from the light: on the ground the road's own shader draws it; in the air the blob — bigger, paler, further off as it climbs, gone over the gap (it falls away)
-      { const up = jy > 0.05 && dout < 0.5, overGap = C && C.pj[didx & MASK] === 2, sk = SHADOW.k[night ? 1 : 0], fl = Math.max(0, jy), so = 0.55 * fl + SHADOW.off, bs = 1 + fl * SHADOW.grow;
-        roadU.uShade.value.set(SHX * so, SHZ * so, up || dout > 0.5 || !shown ? 0 : sk, night ? 0 : 1);
-        blobU.uA.value = up && !overGap ? sk * (night ? 1 : 0.6) * Math.max(0, 1 - fl * SHADOW.fade) : 0; blobU.uH.value.copy(roadU.uShadeH.value).multiplyScalar(bs);
-        blob.position.set(up ? cx + SHX * so : 0, up ? 0.05 : -5000, up ? cz + SHZ * so : 0); blob.rotation.set(0, -dh, 0); blob.scale.set(BLOB_M, 1, BLOB_M);
-        // (U1 — NO DRAW THAT SHOWS NOTHING: in a run the shadow is drawn only in the air, a jump's pieces only while one is placed; the opening draws them all: compiled)
-        const run = d[DRAWN.run] === 1, jp0 = !run || JP[0] >= 0; blob.material.visible = !run || up; ramp.material.visible = jp0; rampGlow.material.visible = jp0; arrows.material.visible = jp0; arrowsGlow.material.visible = jp0; edgeM.visible = jp0; }
+      // U6 — THE SHADOW, away from the light, always the road's own shader (the ramp's too): bigger, paler, further off as the car climbs; it ends where the deck ends; gone as the car goes over the edge
+      { const fl = Math.max(0, jy), so = SHADOW.rise * fl + SHADOW.off, bs = 1 + fl * SHADOW.grow, k = shown ? SHADOW.k[night ? 1 : 0] * Math.max(0, 1 - fl * SHADOW.fade) * Math.max(0, 1 - 2 * Math.max(0, dout)) : 0;
+        roadU.uShade.value.set(SHX * so, SHZ * so, k, night ? 0 : 1); roadU.uShadeH.value.set(CARH[0] * bs, CARH[1] * bs); AIR[0] = fl > 0.05 && !(C && C.pj[didx & MASK] === 2) ? k : 0;
+        // (U1 — NO DRAW THAT SHOWS NOTHING: in a run a jump's pieces are drawn only while one is placed; the opening draws them all: compiled)
+        const run = d[DRAWN.run] === 1, jp0 = !run || JP[0] >= 0; ramp.material.visible = jp0; rampGlow.material.visible = jp0; arrows.material.visible = jp0; arrowsGlow.material.visible = jp0; edgeM.visible = jp0; }
       // THE POP-UP HEADLIGHTS: the pods turn on their hinge (down … up); the glass, its glow + the beams take the lights' own factor · U2: the tail light burns brighter in a slide
       const headK = night ? FN[FXN.head] : 0;
       car.pods.rotation.x = (1 - FN[FXN.pods]) * POD_DOWN;
@@ -2034,7 +2028,7 @@ void main() {
      *  zoom kick now, the night shadow's strength · screenOf(x, y, z, out) → the CSS px of a world point [x, y, in front 1 | 0] */
     /** v13 — the gems' tests' eyes: drawn · the grabs seen · the "+1"'s start */
     gemState: () => GM.state(),
-    jumpState: () => ({ lip: JP[0], ramp: [ramp.position.x, ramp.position.y, ramp.position.z], edge: [edgeNear.position.x, edgeNear.position.y, edgeNear.position.z], carY: car.group.position.y, zoom: CF[7], blob: blobU.uA.value,
+    jumpState: () => ({ lip: JP[0], ramp: [ramp.position.x, ramp.position.y, ramp.position.z], edge: [edgeNear.position.x, edgeNear.position.y, edgeNear.position.z], carY: car.group.position.y, zoom: CF[7], blob: AIR[0],
       call: { first: JC[0], rampAt: JC[1], arrows: JC[6], mark: JC[4], markX: JC[5], lane: [JC[2], JC[3]], at: [arrows.position.x, arrows.position.y, arrows.position.z], pts: Array.from(AP.subarray(0, JC[6] * 12)) } }),
     /** 7B — THE LANE CALL's HUD marker, read by the stage a frame: [alpha, x CSS px] (the record itself — nothing allocated) */
     laneCall: JC,

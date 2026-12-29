@@ -4,7 +4,7 @@
 // inner facets, a shadow on the road. THE GRAB: gone
 // on that very tick — `onGrab` (fx.gem's burst + the chime) + a "+1" from the spot. Nothing allocated in a frame.
 import { FP, DS, RING, A16, GEMS, GEM } from './tuning.js';
-import { LIGHT } from './light.js';
+import { LIGHT, shadowAt } from './light.js';
 
 const MAX = 4, MASK = RING - 1, RAD_A = Math.PI * 2 / A16, TAU = Math.PI * 2;
 /** the look (m · s): the girdle's radius, the crown's + the pavilion's height, how high it hovers, its bob, its spin (rad / s), the halo's + the
@@ -46,11 +46,13 @@ export function gemGeometry(THREE) {
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], AXIS = [0, Math.cos(GEM_LOOK.tilt), Math.sin(GEM_LOOK.tilt)], EYE = [0, Math.sin(58 * Math.PI / 180), Math.cos(58 * Math.PI / 180)];
 const round = v => { const a = dot3(v, AXIS), w = v.map((x, i) => x - a * AXIS[i]), l = Math.hypot(...w); return w.map(x => x / l); };
 const eyeR = round(EYE), sunR = round(LIGHT.dir);
-export const GEM_LIGHT = Object.freeze({ lit: Object.freeze(round(eyeR.map((v, i) => v + 0.3 * sunR[i]))), off: Object.freeze(round(eyeR.map((v, i) => v - 0.6 * sunR[i]))), pale: 0.5, dark: 0.5, darkLow: 0.7, glint: Object.freeze([0.93, 0.985]) });
+export const GEM_LIGHT = Object.freeze({ lit: Object.freeze(round(eyeR.map((v, i) => v + 0.3 * sunR[i]))), off: Object.freeze(round(eyeR.map((v, i) => v - 0.6 * sunR[i]))), pale: 0.5, dark: 0.5, darkLow: 0.7, glint: Object.freeze([0.93, 0.985]), sliver: 0.045, shade: 1.4, k: Object.freeze([0.48, 0.5]) });
 /** a side's tone (TONES) — `f` every second one · 2 the flat top; `lit` `off` = its way round · the two bearings, `point` = it runs to the point (GEM_V says the same) */
 export const toneOf = (f, lit, off, point) => (f > 1.5 ? 4 : f > 0.5 ? (off > (point ? GEM_LIGHT.darkLow : GEM_LIGHT.dark) ? 0 : 1) : !point && lit > GEM_LIGHT.pale ? 3 : 2);
 /** dark amber · amber · gold · pale · the flat top (the screen's own colours); a facet seen through a side = half a step lighter or darker (`INNER`) */
-export const TONES = Object.freeze([[0.64, 0.26, 0], [0.92, 0.49, 0], [1, 0.79, 0.08], [1, 0.9, 0.44], [1, 0.95, 0.64]].map(Object.freeze)), INNER = 0.5;
+export const TONES = Object.freeze([[0.64, 0.26, 0], [0.92, 0.49, 0], [1, 0.79, 0.08], [1, 0.87, 0.3], [1, 0.93, 0.48]].map(Object.freeze)), INNER = 0.5;
+/** the way across THE GLINT's sliver: across the side that faces the sun, a little slanted */
+const SLIVER = (() => { const l = GEM_LIGHT.lit, c = [l[1] * AXIS[2] - l[2] * AXIS[1], l[2] * AXIS[0] - l[0] * AXIS[2], l[0] * AXIS[1] - l[1] * AXIS[0]].map((v, i) => v + 0.45 * AXIS[i]), n = Math.hypot(...c); return c.map(v => v / n); })();
 const gl = x => x.toFixed(3), v3 = a => `vec3(${a.map(gl).join(', ')})`;
 // (THE OUTLINE — `aF` −1: its hull keeps the circle's full size; the gem inside it is drawn 2 pt smaller, at any distance)
 // (vH: where the eye's line stands a little way INSIDE the gem — straight across a flat side, so the edges seen there are straight; vK: how THE LIGHT meets the three inner facets)
@@ -72,8 +74,8 @@ vec3 tone(float t) { vec3 c = mix(${v3(TONES[0])}, ${v3(TONES[1])}, clamp(t, 0.0
 void main() {
   if (vT < -0.5) { gl_FragColor = vec4(uGlow > 0.5 ? vec3(0.0) : vec3(0.165, 0.094, 0.22), 1.0); return; }
   float t = floor(vT + 0.5);
-  if (t < 3.5) { vec3 h = vec3(vH.x + vH.y * 0.5, dot(vH, vec3(-0.5, -0.4, 0.866)), dot(vH, vec3(-0.5, 0.0, -0.866))); float k = h.x > max(h.y, h.z) ? vK.x : h.y > h.z ? vK.y : vK.z; t += k > 0.25 ? ${gl(INNER)} : k < -0.25 ? ${gl(-INNER)} : 0.0; }
-  vec3 c = mix(tone(t), vec3(1.0, 0.99, 0.92), vG * 0.8);
+  if (t < 3.5) { vec3 h = vec3(vH.x + vH.y * 0.5, dot(vH, vec3(-0.5, -0.4, 0.866)), dot(vH, vec3(-0.5, 0.0, -0.866))); float k = h.x > max(h.y, h.z) ? vK.x : h.y > h.z ? vK.y : vK.z; t += k > 0.25 ? ${gl(INNER)} : k < -0.25 ? ${gl(-INNER)} : 0.0; t = min(t, 3.0); }
+  vec3 c = mix(tone(t), vec3(1.0, 0.99, 0.92), vG * 0.9 * step(abs(dot(vW, ${v3(SLIVER)})), ${gl(GEM_LIGHT.sliver)}));   // (THE GLINT: a sliver across the side, never the side)
   float m = min(vB.x, min(vB.y, vB.z)), w = fwidth(m), e = 1.0 - smoothstep(w * 0.7, w * 1.7, m), s = dot(vW, vec3(0.75, 0.15, 0.6)) - fract(uT * 0.5) * 26.0 + 2.6, sh = exp(-s * s * 7.0);
   if (uGlow > 0.5) { gl_FragColor = vec4(c * mix(0.03, 0.1, uNight) + vec3(1.0, 0.9, 0.6) * sh * mix(0.2, 0.35, uNight), 1.0); return; }
   c = mix(c, vec3(1.0, 0.94, 0.66), e * 0.62); gl_FragColor = vec4(mix(c, vec3(1.0, 1.0, 0.94), sh * 0.8), 1.0);
@@ -92,9 +94,10 @@ void main() {
 }`;
 const PLUS_F = `uniform sampler2D tP; uniform float uA; varying vec2 vUv; void main() { vec4 c = texture2D(tP, vUv); if (c.a * uA < 0.01) discard; gl_FragColor = vec4(c.rgb, c.a * uA); }`;
 const POOL_V = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`;
-// U6 — THE GEM's SHADOW: a small dark patch on the road where THE LIGHT puts it (`y` m under the gem), over the pool of its glow (by day there is no glow)
+// U6 — THE GEM's SHADOW: a soft dark patch on the road, off to where THE LIGHT puts it (GEM_LIGHT.shade m from under it), over the pool of its glow (by day there is no glow)
+const SHAT = shadowAt(0).map(v => v * GEM_LIGHT.shade);
 const POOL_F = `uniform float uNight; varying vec2 vUv; void main() { vec2 p = (vUv * 2.0 - 1.0) * vec2(1.0, -1.0); float d = length(p), g = uNight > 0.5 ? exp(-d * d * 4.5) * (1.0 - smoothstep(0.7, 1.0, d)) * 0.4 : 0.0;
-  float s = (1.0 - smoothstep(0.5, 1.1, length((p * ${gl(GEM_LOOK.pool / 2)} - vec2(${gl(-LIGHT.dir[0] / LIGHT.dir[1] * GEM_LOOK.y)}, ${gl(-LIGHT.dir[2] / LIGHT.dir[1] * GEM_LOOK.y)})) * vec2(1.0, 1.15)))) * mix(0.5, 0.62, uNight), a = 1.0 - (1.0 - g) * (1.0 - s);
+  float s = (1.0 - smoothstep(0.3, 1.25, length((p * ${gl(GEM_LOOK.pool / 2)} - vec2(${gl(SHAT[0])}, ${gl(SHAT[1])})) * vec2(1.0, 1.15)))) * mix(${gl(GEM_LIGHT.k[0])}, ${gl(GEM_LIGHT.k[1])}, uNight), a = 1.0 - (1.0 - g) * (1.0 - s);
   gl_FragColor = vec4(vec3(1.0, 0.88, 0.28) * g * (1.0 - s) / max(a, 0.001), a); }`;
 
 /** the "+1" picture (canvas — made behind the opening: the display font is in by then) */

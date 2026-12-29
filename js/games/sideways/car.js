@@ -54,7 +54,7 @@ function assemble({ paintG, restG, lampG, hubs, head, tail, half, tris, podG, gl
   const paint = new THREE.MeshLambertMaterial({ color: 0xff2fa0 });
   const body = new THREE.MeshLambertMaterial({ vertexColors: true });
   const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const add = (g, m) => { const mesh = new THREE.Mesh(g, m); mesh.castShadow = true; mesh.frustumCulled = false; group.add(mesh); return mesh; };
+  const add = (g, m) => { const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; group.add(mesh); return mesh; };
   const meshes = [add(paintG, paint), add(restG, body)];
   const lamps = new THREE.Mesh(lampG, lampMat); lamps.frustumCulled = false; group.add(lamps);
   // THE POP-UP HEADLIGHTS: the pods' group, hinged (its two meshes are drawn round the hinge)
@@ -146,7 +146,6 @@ export async function loadCar() {
   const group = new THREE.Group(), lampMat = new THREE.MeshBasicMaterial({ vertexColors: true }), pods = new THREE.Group();
   const add = (to, g, m) => { const x = new THREE.Mesh(g, m); x.frustumCulled = false; to.add(x); return x; };
   const body = add(group, geo(['body', 'hull'], [0, 1]), paint), lamps = add(group, tint(geo(['tail'], [2]), [1, 0.024, 0.024]), lampMat);
-  body.castShadow = true;
   pods.position.set(0, E.hinge[0], E.hinge[1]); add(pods, geo(['pods'], [2]), paint); const podGlass = add(pods, tint(lampDiscs(geo(['glass'], [2])), [1, 0.965, 0.807]), glassMat); podGlass.renderOrder = 3; group.add(pods);
   return { group, paint, lampMat, lamps, meshes: [body], beam: glassMat.uniforms.uBeam.value, tris: E.tris, pods, podGlass, glassMat, rear: E.rear, head: E.head, tail: E.tail, half: E.half, pipes: E.pipes, glassN: podGlass.geometry.index.count - 78, cel: paint.uniforms };
 }

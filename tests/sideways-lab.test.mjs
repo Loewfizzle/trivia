@@ -369,7 +369,7 @@ test('THE CAR: the pop-up headlights\' exact credit; the paint is the colour; ?c
   assert.match(lab, /car = CAR === 'box' \? boxCar\(\) : await loadCar\(\);/); assert.match(lab, /catch \{ car = boxCar\(\); el\.dataset\.car = 'box'; \}/, 'a car that will not load = the box, never a dead page');
   // night: the lamps + their glows + the underglow; day: none of it, a real shadow
   assert.match(view, /glow\.visible = night;/); assert.match(view, /car\.paint\.emissive\.copy\(paintC\)\.multiplyScalar\(night \? 0\.42 : 0\)/);
-  assert.match(car, /const mesh = new THREE\.Mesh\(g, m\); mesh\.castShadow = true;/, 'by day the car throws a real shadow');
+  assert.match(car, /const mesh = new THREE\.Mesh\(g, m\); mesh\.frustumCulled = false;/); assert.match(view, /float carShade\(vec3 p\)/, 'U6: day and night the car\'s shadow is the road\'s own shader (tests/sideways-light.test.mjs)');
   // the skid trails (P3A: THE FIRE's ribbons — fx.js): from the rear wheels' real places
   assert.match(read(`${SW}fx.js`), /const lx = car\.rear\[r\]\[0\], lz = car\.rear\[r\]\[1\], wx = P\[0\] \+ lx \* ch - lz \* sh, wz = P\[1\] \+ lx \* sh \+ lz \* ch;/);
   assert.match(car, /rear: \[\[hubs\[2\]\[0\] \* S, hubs\[2\]\[2\] \* S\], \[hubs\[3\]\[0\] \* S, hubs\[3\]\[2\] \* S\]\],/, 'Wheel_RL + Wheel_RR\'s hubs');

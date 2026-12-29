@@ -20,8 +20,8 @@ test('ONE SUN: from the lower left of the screen, above — and no other file of
   assert.match(car, /export const CAR_GLSL = `[^`]*\$\{LIGHT_GLSL\}[^`]*swLit\(col, n, y, nt\)[^`]*swGloss\(w0, n, nt\)/); assert.match(car, /swCar\(vUv, p, vN, vW, vY, uNight\)/);
   assert.match(view, /\$\{CAR_GLSL\}/); assert.match(view, /swCar\(vUv, p, vN, vW, vY, step\(1\.1, uK\)\)\.rgb/, 'the rivals');
   assert.match(cars, /\$\{LIGHT_GLSL\}\\n\$\{FORM_GLSL\}/); assert.match(cars, /c = swLit\(c, n, vP\.y \* \(semi \? 0\.45 : 1\.0\), nt\);/);
-  assert.match(gem, /import \{ LIGHT \} from '\.\/light\.js';/); assert.match(gem, /sunR = round\(LIGHT\.dir\)/); assert.match(gem, /-LIGHT\.dir\[0\] \/ LIGHT\.dir\[1\] \* GEM_LOOK\.y/, 'its shadow falls where the light puts it');
-  assert.match(view, /const SUN_DIR = new THREE\.Vector3\(\.\.\.SUN\);/); assert.match(view, /\[SHX, SHZ\] = shadowAt\(0\)\.map\(v => v \/ SHADOW\.off\)/); assert.match(cars, /SH0 = shadowAt\(0\)/);
+  assert.match(gem, /import \{ LIGHT, shadowAt \} from '\.\/light\.js';/); assert.match(gem, /sunR = round\(LIGHT\.dir\)/); assert.match(gem, /const SHAT = shadowAt\(0\)\.map\(v => v \* GEM_LIGHT\.shade\);/, 'its shadow falls where the light puts it');
+  assert.match(view, /const SUN_DIR = new THREE\.Vector3\(\.\.\.SUN\);/); assert.match(view, /\[SHX, SHZ\] = shadowAt\(0\)\.map\(v => v \/ SHADOW\.off\)/); assert.match(view, /const RISE = shadowAt\(1\)\.map\(\(v, i\) => v - shadowAt\(0\)\[i\]\)/); assert.match(cars, /SH0 = shadowAt\(0\)/);
   for (const f of readdirSync(DIR).filter(f => f.endsWith('.js') && f !== 'light.js')) assert.doesNotMatch(read(f), /-0\.45, 0\.(78|8), 0\.4|-0\.627|vec3\(0\.35, 1\.0, 0\.45\)|uSun; ?\nfloat swIn/, `${f}: a sun of its own`);
 });
 
@@ -42,13 +42,16 @@ test('THE STEPS: four, flat, and the sides that face you change step as the car 
   assert.ok(shadeOf([1, 0.1, 0], 0.15, false)[1] < shadeOf([1, 0.1, 0], 1, false)[1] * 0.75); assert.equal(shadeOf(hood, 0.6, false)[0], LIGHT.day.half[0]);
 });
 
-test('THE SHADOW: away from the light, in the road\'s own shader — no draw; by day only what the sun\'s own has not taken; in a jump the blob, further, bigger, paler', () => {
+test('THE SHADOW: away from the light, one shape in the road\'s own shader, on the ground and in the air — your car throws none into the sun\'s map, no second mesh, no hand-over; further, bigger, paler with the height', () => {
   const s = shadowAt(0), flat = Math.hypot(LIGHT.dir[0], LIGHT.dir[2]); assert.ok(near(Math.hypot(...s), SHADOW.off)); assert.ok(near(s[0] * LIGHT.dir[0] + s[1] * LIGHT.dir[2], -SHADOW.off * flat), 'straight away from it');
-  assert.ok(Math.hypot(...shadowAt(2)) > SHADOW.off * 1.8); assert.ok(SHADOW.k.every(k => k >= 0.5 && k < 1)); assert.ok(SHADOW.grow > 0 && SHADOW.fade > 0 && 1 - 2.6 * SHADOW.fade > 0.2, 'still there at the top of a jump');
-  const view = read('view.js'), cars = read('cars.js');
-  assert.match(view, /replace\('#include <opaque_fragment>', ROAD_SHADE\)/); assert.match(view, /swShade\(vec2\(dot\(sd, vec2\(-uCarF\.y, uCarF\.x\)\), dot\(sd, uCarF\)\), uShadeH\)/);
-  assert.match(view, /reflectedLight\.directDiffuse\.g \/ full/, 'by day: one shape, never two'); assert.match(view, /const up = jy > 0\.05 && dout < 0\.5,/); assert.match(view, /up \|\| dout > 0\.5 \|\| !shown \? 0 : sk/, 'the road\'s or the blob\'s, never both');
-  assert.match(view, /blob\.material\.visible = !run \|\| up;/); assert.ok(SHADOW_GLSL.includes('float swShade(vec2 p, vec2 h)')); assert.match(view, /\$\{SHADOW_GLSL\}\nvoid main\(\) \{ gl_FragColor = vec4\(0\.0, 0\.0, 0\.0, uA \* swShade/);
+  assert.ok(near(Math.hypot(...shadowAt(2)), SHADOW.off + 2 * SHADOW.rise) && SHADOW.rise > 0.5); assert.ok(SHADOW.k.every(k => k >= 0.5 && k < 1)); assert.ok(SHADOW.grow > 0 && SHADOW.fade > 0 && 1 - 2.9 * SHADOW.fade > 0.5, 'still seen at the top of a jump');
+  const view = read('view.js'), cars = read('cars.js'), car = read('car.js');
+  assert.match(view, /replace\('#include <opaque_fragment>', ROAD_SHADE\)/); assert.match(view, /return uShade\.z \* swShade\(vec2\(dot\(d, vec2\(-uCarF\.y, uCarF\.x\)\), dot\(d, uCarF\)\), uShadeH\); \}`;/, 'turned with the car');
+  assert.ok(SHADOW_GLSL.includes('float swShade(vec2 p, vec2 h)')); assert.match(view, /float sk = carShade\(vec3\(vRW\.x, 0\.0, vRW\.z\)\);/);
+  assert.doesNotMatch(car, /castShadow/, 'one shape, never two: the sun\'s map never sees your car'); assert.doesNotMatch(view, /\bblob\.|\bblob = |BLOB_/, 'no second shadow to hand over to');
+  assert.match(view, /reflectedLight\.directDiffuse\.g \/ full/, 'by day weaker where another shadow lies already');
+  assert.match(view, /const fl = Math\.max\(0, jy\), so = SHADOW\.rise \* fl \+ SHADOW\.off, bs = 1 \+ fl \* SHADOW\.grow, k = shown \? SHADOW\.k\[night \? 1 : 0\] \* Math\.max\(0, 1 - fl \* SHADOW\.fade\) \* Math\.max\(0, 1 - 2 \* Math\.max\(0, dout\)\) : 0;/, 'one line for the ground, the ramp and the air: nothing can pop');
+  assert.match(view, /const RAMP_F = `\$\{DAY_INK\} \$\{CAR_SHADE\}/); assert.match(view, /\* \(1\.0 - \(uGlow > 0\.5 \? 0\.0 : carShade\(vRW\)\)\)/, 'the ramp under it too'); assert.match(view, /const rampU = \{ uCar: roadU\.uCar, uCarF: roadU\.uCarF, uShade: roadU\.uShade, uShadeH: roadU\.uShadeH,/);
   // the other cars': one more quad in the lamps' own draw — a light adds (alpha 0), a shadow takes away
   assert.match(cars, /blendSrc: THREE\.OneFactor, blendDst: THREE\.OneMinusSrcAlphaFactor, fog: false/); const F = cars.slice(cars.indexOf('const LAMP_F'), cars.indexOf('export function createTraffic')); assert.equal((F.match(/swHud\(\), 0\.0\);/g) || []).length, 2, 'both ways a light is written: alpha 0');
   assert.match(F, /if \(vL\.a >= 32\.0\) \{ gl_FragColor = vec4\(0\.0, 0\.0, 0\.0,/); const body = cars.slice(cars.indexOf('  function shade('), cars.indexOf('/** U3 — a car\'s two beams, one quad:')); assert.ok(body.length > 100); assert.doesNotMatch(body, /new |=>|\[\]|\{ \w+:/, 'nothing allocated a frame');

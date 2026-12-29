@@ -38,10 +38,10 @@ float swGloss(vec3 w, vec3 n, float nt) {
 
 /** THE SHADOW: a soft dark patch under a car, `off` m away from the light, `soft` its edge (m), `pad` how far past the body; `k` its strength [day, night] · `road` = the
  *  other cars'.
- *  Your own lies in the ROAD's shader (no draw); in a jump the blob: `grow` bigger, `fade` paler a metre up */
-export const SHADOW = Object.freeze({ off: 1.0, soft: 1.0, pad: 0.2, k: Object.freeze([0.74, 0.9]), road: Object.freeze([0.5, 0.64]), grow: 0.14, fade: 0.24 });
+ *  Your own lies in the ROAD's shader (no draw), on the ground and in a jump: `rise` further off, `grow` bigger, `fade` paler a metre up */
+export const SHADOW = Object.freeze({ off: 1.0, rise: 0.85, soft: 0.85, pad: 0.2, k: Object.freeze([0.62, 0.9]), road: Object.freeze([0.5, 0.64]), grow: 0.09, fade: 0.14 });
 /** … where it lies for something `up` m over the road: [x, z] from it (m), away from the light */
-export const shadowAt = up => [-D[0] / flat * (SHADOW.off + up * 0.55), -D[2] / flat * (SHADOW.off + up * 0.55)];
+export const shadowAt = up => [-D[0] / flat * (SHADOW.off + up * SHADOW.rise), -D[2] / flat * (SHADOW.off + up * SHADOW.rise)];
 /** the patch: `p` a place in the car's own frame (across, along; m), `h` the car's half size → 0 … 1 */
 export const SHADOW_GLSL = `float swShade(vec2 p, vec2 h) { vec2 q = abs(p) - h + 0.5; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.5; return 1.0 - smoothstep(${f(SHADOW.pad - SHADOW.soft * 0.4)}, ${f(SHADOW.pad + SHADOW.soft * 0.6)}, d); }`;
 

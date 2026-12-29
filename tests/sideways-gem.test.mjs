@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GEM_LOOK, GEM_LIGHT, TONES, INNER, gemGeometry, toneOf } from '../js/games/sideways/gemview.js';
-import { LIGHT } from '../js/games/sideways/light.js';
+import { shadowAt } from '../js/games/sideways/light.js';
 import { GEM } from '../js/games/sideways/tuning.js';
 
 // (three.js never loads in Node here: the geometry's own few calls)
@@ -53,8 +53,12 @@ test('THE INNER FACETS (U6): at most three, their edges straight (three planes, 
   for (const c of TONES) assert.ok(c[0] > c[1] && c[1] >= c[2], 'every tone a gold');
   assert.match(F, /float k = h\.x > max\(h\.y, h\.z\) \? vK\.x : h\.y > h\.z \? vK\.y : vK\.z;/, 'one of three'); assert.doesNotMatch(F, /fract\(sin|atan\(|noise/, 'no small ones, no curves');
   assert.match(src, /vH = position \* 0\.62 \+ refract\(-\(\$\{v3\(EYE\)\} \* r\), normal, 0\.46\) \* 1\.1;/); assert.match(F, /if \(vT < -0\.5\) \{ gl_FragColor = vec4\(uGlow > 0\.5 \? vec3\(0\.0\) : vec3\(0\.165, 0\.094, 0\.22\), 1\.0\); return; \}/);
-  // the shadow: the light's own way down from where the gem hangs, whole inside the pool's quad
-  const at = [-LIGHT.dir[0] / LIGHT.dir[1] * GEM_LOOK.y, -LIGHT.dir[2] / LIGHT.dir[1] * GEM_LOOK.y]; assert.ok(at[0] > 1 && at[1] < -0.9 && Math.max(...at.map(Math.abs)) + 1.1 < GEM_LOOK.pool / 2 , `at ${at}`);
+  // never pale all over: a side is at most a light YELLOW, the flat top too; white = the glint alone, a sliver on the side that faces the sun
+  for (const c of TONES) assert.ok(c[2] <= 0.5, `${c}: a yellow, never cream`); assert.match(F, /t = min\(t, 3\.0\); \}/); assert.ok(GEM_LIGHT.sliver > 0.03 && GEM_LIGHT.sliver <= 0.06);
+  assert.match(F, /mix\(tone\(t\), vec3\(1\.0, 0\.99, 0\.92\), vG \* 0\.9 \* step\(abs\(dot\(vW, \$\{v3\(SLIVER\)\}\)\), \$\{gl\(GEM_LIGHT\.sliver\)\}\)\);/);
+  // the shadow: away from the light, half under the gem (it belongs to it), whole inside the pool's quad; soft: a patch, never a hole
+  const at = shadowAt(0).map(v => v * GEM_LIGHT.shade), far = Math.hypot(...at); assert.ok(at[0] > 0.6 && at[1] < -0.6 && far < 1.5 && far + 1.25 <= GEM_LOOK.pool / 2 + 1e-6, `at ${at}`);
+  assert.ok(GEM_LIGHT.k.every(k => k >= 0.4 && k <= 0.55), 'seen, never black'); assert.match(src, /1\.0 - smoothstep\(0\.3, 1\.25, length\(/);
   assert.equal((src.match(/new THREE\.InstancedMesh\(/g) || []).length, 5, 'no draw more: the gem, its glow twin, the halo, the pool, the "+1"');
 });
 
