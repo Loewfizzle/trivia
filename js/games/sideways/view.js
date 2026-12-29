@@ -1657,7 +1657,7 @@ void main() {
         }
         // THE STREET LAMPS: one a side every 48 m, the two sides staggered (none on a bridge: it has its towers); its arm over the edge line
         const lm = k % LAMP_EVERY;
-        if (!onBridge && !tw && (lm === 0 || lm === LAMP_EVERY / 2) && nl < MAX_LAMPS) {   // (… none in the tunnel: its strips light it)
+        if (!onBridge && !tw && (lm === 0 || lm === LAMP_EVERY / 2) && nl < MAX_LAMPS) {   // (… none in the city)
           const sd = lm === 0 ? -1 : 1, d = (e + WALL_T / 2) * sd, lx = sx + rx * d, lz = sz + rz * d, hx = lx - rx * sd * reach, hz = lz - rz * sd * reach;
           Q.setFromAxisAngle(YUP, Math.atan2(rx * sd, rz * sd));
           M4.compose(V.set(lx, WALL_H, lz), Q, ONE3); M4.toArray(sLamp, nl * 16); sLampSide[nl] = sd;
