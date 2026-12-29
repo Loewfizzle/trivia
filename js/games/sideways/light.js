@@ -37,9 +37,9 @@ float swGloss(vec3 w, vec3 n, float nt) {
 }`;
 
 /** THE SHADOW: a soft dark patch under a car, `off` m away from the light, `soft` its edge (m), `pad` how far past the body; `k` its strength [day, night] · `road` = the
- *  other cars' · `ink` its colour (never black: U7) · `fog` the share of it left in the thick of the fog.
+ *  other cars' · `ink` its colour (never black: U7) · `fog` the share of it left in the thick of the fog (`fogNight` by night: U8).
  *  Your own lies in the ROAD's shader (no draw), on the ground and in a jump: `rise` further off, `grow` bigger, `fade` paler a metre up */
-export const SHADOW = Object.freeze({ off: 1.0, rise: 0.85, soft: 0.85, pad: 0.2, k: Object.freeze([0.62, 0.65]), road: Object.freeze([0.5, 0.42]), ink: 0x150e2a, fog: 0.5, grow: 0.09, fade: 0.14 });
+export const SHADOW = Object.freeze({ off: 1.0, rise: 0.85, soft: 0.85, pad: 0.2, k: Object.freeze([0.62, 0.78]), road: Object.freeze([0.5, 0.55]), ink: 0x150e2a, fog: 0.5, fogNight: 0.65, grow: 0.09, fade: 0.14 });
 /** … the way it falls [x, z], by night: straight away from the light · U7 by day: to the right and a little toward you, about 1 : 0.3 — the sun you SEE stands ahead,
  *  so nothing's shadow may point at it (the light on the cars stays where it is: from straight ahead their backs would be dark) */
 export const SHADE_DIR = Object.freeze({ night: Object.freeze([-D[0] / flat, -D[2] / flat]), day: Object.freeze([1 / Math.hypot(1, 0.3), 0.3 / Math.hypot(1, 0.3)]) });

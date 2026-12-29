@@ -314,7 +314,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
     frame(C, D, night, X, CH = null, soft = 2, WX = null, outside = null) {
       if (primeOn) return;                     // (the warm frames draw the primed cars)
       // (WX — the view's: [0] the rain where the cars drive · [1] the fog · [2 … 5] your own car's place + forward · [6] its spray)
-      const wet = WX ? WX[0] : 0, fog = WX ? WX[1] : 0, fs = 1 + FOG_LAMP.bloom * fog, shK = SHADOW.road[night ? 1 : 0] * (1 - (1 - SHADOW.fog) * fog), lk = night ? 1 : fog * FOG_LAMP.day, lit = lk > 0.04, sk = SPRAY.k[night ? 0 : 1] * wet;
+      const wet = WX ? WX[0] : 0, fog = WX ? WX[1] : 0, fs = 1 + FOG_LAMP.bloom * fog, shK = SHADOW.road[night ? 1 : 0] * (1 - (1 - (night ? SHADOW.fogNight : SHADOW.fog)) * fog), lk = night ? 1 : fog * FOG_LAMP.day, lit = lk > 0.04, sk = SPRAY.k[night ? 0 : 1] * wet;
       fsU.value = fs; lampT.value = reduced ? 0 : D[X.t];
       emitU.value = night ? 1 : 0; haloU.value = (night ? 1 : 0.34 + 0.66 * fog) * (soft <= 0 ? 0 : soft === 1 ? 0.6 : 1) * (1 + FOG_LAMP.halo * fog);   // (THE SOFT LIGHTS: night = a big soft bloom · day = subtle — the lowest soft level drops the halos first)
       for (let k = 0; k < 5; k++) counts[k] = 0;
