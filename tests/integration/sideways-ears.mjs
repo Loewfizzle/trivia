@@ -5,7 +5,7 @@
 // THE DRIVES (each 60 s of real time, a ghost at the wheel, a phone's page): `easy` = a first-timer near the start · `hot` = a strong run with PERFECTs, a cop
 //   chase and NUCLEAR, thumbs off the glass at 56 s (THE CRASH) · `-off` = the very same drive with the site's music off (what is measured).
 //   The road is PICKED by the pure engine in node (the pinned one first, a search when a new rule set has moved it), never by trying pages.
-// `tunnel-off` = 14 s from THE TUNNEL CITY's mouth (the announcer waits for the run's 2nd second).
+// `tunnel-off` = 34 s from the stage before THE TUNNEL CITY: through its mouth, where the announcer names it (U10: a run that begins inside is not greeted).
 // `single` = every sound by itself through the game's own player (window.__sw.sfx.play), then over the engine at full pull; + each loop's three laps.
 // `measure` = sideways-ears.py over whatever the folder holds (it also runs at the end of every other call).
 // OUT: drive-easy.m4a, drive-hot.m4a + the -music-off ones (what the owner plays on a phone); raw/<name>.<tap>.f32 (32-bit float, mono) + raw/<name>.json: the sounds
@@ -19,6 +19,7 @@ import { TUNE, START_AT, PER_M } from '../../js/games/sideways/tuning.js';
 import { createBot } from '../../js/games/sideways/bot.js';
 import { SOUNDS, LEVEL, MIX, SHIMMER, CRASH_SND, NEAR_HORN, ENGINE, gainOf } from '../../js/games/sideways/sounds.js';
 import { SOUND_DATA } from '../../js/games/sideways/sound-data.js';
+import { TUNNEL_FROM } from '../../js/games/sideways/districts.js';
 import { mkdirSync, writeFileSync, openSync, writeSync, closeSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -41,15 +42,15 @@ const LIM = SECS * 60;
 /** the ghost's drive in the pure engine → what is in it */
 const ride = (skill, seed, from, metresAt = -1) => {
   const R = createRun(), g = createBot(skill, seed, { lite: true }); resetRun(R, seed, { ...TUNE, from });
-  const K = R.car, o = { nuke: -1, nukeAt: 0, chase: 0, metres: 0 };
-  while (K.st === 0 && K.t < LIM) { tick(R, g.held(R)); if (o.nuke < 0 && R.sk.n >= 10) { o.nuke = K.t; o.nukeAt = K.corners; } if (K.ch) o.chase++; if (K.t === metresAt) { o.metres = Math.floor((K.idx - START_AT) / PER_M); o.at = K.corners; } }
+  const K = R.car, o = { gear: -1, loud: 0, nuke: -1, nukeAt: 0, chase: 0, metres: 0 };
+  while (K.st === 0 && K.t < LIM) { const was = R.sk.n; tick(R, g.held(R)); if ([10, 20, 30].some(m => was < m && R.sk.n >= m) && (o.gear < 0 || K.t < o.gear + 480)) o.loud = K.t; if (o.gear < 0 && K.stage >= 1) o.gear = K.t; if (o.nuke < 0 && R.sk.n >= 10) { o.nuke = K.t; o.nukeAt = K.corners; } if (K.ch) o.chase++; if (K.t === metresAt) { o.metres = Math.floor((K.idx - START_AT) / PER_M); o.at = K.corners; } }
   return { skill, seed, from, t: K.t, out: K.st !== 0, why: K.why, pf: K.pf, nm: K.nm, gm: K.gm, gears: K.stage, corners: K.corners, ...o };
 };
 // (easy: a car hit at the end — crunch, clang, fall — with a near miss, a gem, a jump on the way · hot: NUCLEAR inside the chase, alive when the thumbs come off)
 const WANT = {
   easy: { pins: [['first', 98, 0]], tries: s => [['first', s, 0]], good: r => r.out && r.t > 2700 && r.t < 3450 && r.pf >= 2 && r.gears >= 2 && r.gm >= 1 },
   hot: { pins: [['ace', 21, 4]], tries: s => [['ace', s, 4], ['ace', s, 2]], good: r => r.t >= HANDS_OFF && r.pf >= 10 && r.nuke > 0 && r.chase > 300 && r.gears >= 1 && r.gm >= 1 && r.nm >= 1 },
-  tunnel: { pins: [['ace', 1, 15]], tries: s => [['ace', s, 15]], good: r => r.t >= 14 * 60 },
+  tunnel: { pins: [['ace', 2, TUNNEL_FROM - 1]], tries: s => [['ace', s, TUNNEL_FROM - 1]], good: r => r.t >= 34 * 60 && r.gears >= 1 && r.gear > 0 && r.gear < 25 * 60 && r.loud < r.gear - 180 },   // (no streak's line near the mouth: TUNNEL CITY waits 0.8 s at the most)
 };
 const road = kind => {
   const W = WANT[kind];
@@ -150,6 +151,7 @@ async function drive(kind, music, secs = SECS) {
   ok(gaps.length > Math.min(1000, secs * 30) && gaps[Math.floor(gaps.length / 2)] < 17.5 && late <= gaps.length * 0.02, `${name}: a steady 60 — the middle frame ${gaps[Math.floor(gaps.length / 2)].toFixed(1)} ms, ${late} of ${gaps.length} over 25 ms, the longest ${gaps.at(-1).toFixed(0)} ms`);
   const n = id => m.played.filter(p => p.id.startsWith(id)).length;
   if (kind === 'hot') ok(n('perfect-blast') >= 8 && n('nuke-ignite') >= 1 && n('whoop') >= 1, `${name}: PERFECTs (${n('perfect-blast')}), NUCLEAR (${n('nuke-ignite')}), the chase (${n('whoop')}) are in it`);
+  if (kind === 'tunnel') ok(n('say-tunnel') === 1, `${name}: TUNNEL CITY is said once, at the mouth (${n('say-tunnel')})`);
   await t.close();
 }
 
@@ -198,7 +200,7 @@ async function single() {
 try {
   if (want('single')) await single();
   for (const kind of ['easy', 'hot']) for (const music of [true, false]) if (want(`${kind}${music ? '' : '-off'}`)) await drive(kind, music);
-  if (want('tunnel-off')) await drive('tunnel', false, 14);
+  if (want('tunnel-off')) await drive('tunnel', false, 34);
 } finally { if (b) await b.close(); }
 if (existsSync(join(RAW, 'single.json'))) {
   const py = spawnSync('python', ['-P', '-E', join(fileURLToPath(new URL('.', import.meta.url)), 'sideways-ears.py'), OUT, FF], { stdio: 'inherit' });
