@@ -3340,6 +3340,13 @@ The owner's five calls (docs/games/plan.md "THE SERVER-REVIEW PASS"), the review
 - **GROUP 0 — THE KOI'S DRAWING COST** (THE PASSWORD by day): the fish strips straight onto their canvas (the detour only while one fades), the shadow at half
   density. Six quiet runs of the day speed route: 8 to 11 late frames of about 1,450 (before: 14 and 16; the line is 14). The look: a mean difference of 0.25 of 255 at most.
 
+## BOT BLITZ — P4K: THE FLOOD (Dec 29, 2026 — docs/games/passes/botblitz-p4k.md; docs/botblitz.md "THE FLOOD" · "NO WAY BACK" · "FAIR SQUADS"; RE-PUBLISH: NO; HIDDEN)
+- **THE FLOOD** (the owner: "a whole entire road is full of them"): at about 0:36, 2:40 and 3:50 the road is pink from rail to rail, 787 to 967 robots in sight, no number, no gap. Every hit blows a hole where it lands;
+  sweeping costs 0 to 0.5 % of his army, standing still 17 to 18.5 %; 5 % in captured bots at the end. It took THE HORDE's place.
+- **WHAT HE HITS DIES:** a robot falls with every hit on pink, a squad's number and its bodies fall together, the green jelly holds one second of his fire at most, a pink squad shrinks whenever he loses bots.
+- **A BARRIER NOBODY MISSES:** a big block 5 units in front of the gates, the wall 0.8 high, all red and white; two a run (five before), taking turns with the floods.
+- RULES 20, `botblitz-r20`; THE BOSS comes at 4:17 (4:49 before). Unfair ends before him 9 to 12 % of BEN's runs (14 to 25).
+
 ## BOT BLITZ — P4J: NO WAY BACK (Dec 28, 2026 — docs/games/passes/botblitz-p4j.md; docs/botblitz.md "NO WAY BACK" · "THE NUMBERS ARE HONEST"; RE-PUBLISH: NO; HIDDEN)
 - **THE BARRIER** (the owner's idea): concrete down the middle of the road behind five pairs of a run, the same pink squad in both halves; its number stands between what the two gates leave him
   with. From 100 bots on the right gate keeps 90 to 100 % of his army, the wrong one 60 to 75 %.
