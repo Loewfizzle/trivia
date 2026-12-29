@@ -100,6 +100,7 @@ Four new helpers, each alone, who knew nothing. Three saw six moments up to the 
 - **Overtime:** its pink squads peak at once and fall again from about 6:40 on. Without that nobody at all, not even a player that tries 600 ways every three seconds, lived to nine minutes.
 - **From the 4th ship on a barrier gives way to a late first ambush.** (Found by a test: such a run would never have had one.)
 - **One late group of pink** stands before the pair behind a barrier: without it there were 5.8 s with nothing to shoot.
+- **The game's size line** (`tests/integration/game-budget.json`) 950 → 990 KB: 974 with the barrier's two new files.
 - **The squad never takes the last bot;** a wrong pick with 15 bots leaves some.
 
 ## The proof
@@ -107,13 +108,14 @@ Four new helpers, each alone, who knew nothing. Three saw six moments up to the 
 - **Server:** `botblitz-server` 9, `botblitz-test` 8.
 - **Browser,** on this pass's own emulators: `e2e-botblitz` 82, `e2e-botblitz-friend` 42, `e2e-botblitz-admin` 15; on the lab page `botblitz-late` 24 runs, `botblitz-press` 45, `botblitz-lost` 31, `botblitz-loading` 24, `botblitz-mix` (no clipping); smoke 48.
 - **SPEED,** 390 × 844 at 3 ×, `--cpu 4`, alone: in a run from its 4th world on (`botblitz-speed.mjs --lab "zone=4&count=800&pick=right&seed=p4j"`, 34 s, two runs of each pick), 800 bots and two squads of 560: 59.8 to 59.9 fps, no frame over 20 ms while a barrier is on the road. The wrong pick's two runs lost 1 and 4 frames (33 ms) 1.2 to 1.4 s after the page opened, before any barrier. The scene alone (`show=barrier`, three runs of each pick) loses 0 to 2 frames in most runs, at the gate or in its first second: there it is the first gate that page ever draws. **Found on the way:** the orders of the big things were worked out in one step in the middle of a run (9 ms on this PC, about 37 on a slow phone; 4 before this pass): they are worked out while the game loads now, the worst step is 1.4 ms.
-- **The whole unit suite** once after the rebase, in four parts.
+- **The whole unit suite** once, in four parts: 4,997 tests, two red: `card-pass` (the list of retired boards) and the size line of `game-budget`. Both are lists this pass had to extend (below); green since.
 - **Pictures** at real phone size: Downloads\NEON\botblitz-shots\P4J.
 
 ## Tests changed on purpose
 - The beats and seconds that moved with THE BOSS (engine, army, horde, wall, hunt, late). `botblitz-hunt`: BEN's runs count up to 4:30 (4:00), the human-like middle run up to 3:10 (3:00): the brief's own lines.
 - `botblitz-engine`, THE TRICKY PAIRS: the wrong × is counted with the number he really gets, not with the course's own that nobody sees any more; up to 70 % (65). ONE DANGER: two pairs in five are clean (one in five): a barrier's pair and the one before it are.
 - `botblitz-stream`, THE GOAL: the stretch before a barrier does not count as "nothing to shoot": he does the sum there.
+- `card-pass`: `botblitz-r18` is one of the retired boards.
 - `botblitz-army`, THE SECOND THING: 19 orders of the first three big things (20).
 
 ## Not tested
