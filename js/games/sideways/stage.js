@@ -44,11 +44,8 @@ import { createHud, HUD, RIV, RIVALS_MAX, FADE, LOW, lowNow } from './hudgl.js';
 import { createDriveMusic, musicSet } from './drive-music.js';
 
 const TICK_MS = 1000 / TICK_HZ, RAD_A = Math.PI * 2 / A16;
-/** THE CROSSFADE: a GEAR UP fades the sky into the next stage over this many ticks (2 s — the rest of the bridge) */
 const FADE_TICKS = 2 * TICK_HZ;
-/** 7B — THE CLOSING GLOW is whole when THE GAP is down to 0 and a fifth from this far (the gap's whole points: a fresh chase sits at 700 – 1450) */
 const CHASE_GLOW = 1000;
-/** THE QUALITY TIERS: the canvas's pixel ratio (never more than the phone's own) — 2 = FULL SHARPNESS; it steps down only if the phone can't hold 60 */
 const TIER_DPR = [1.5, 2, 3];
 /** THE HOLD's way back: 3 · 2 · 1, this long each — the run goes on exactly 3 × COUNT_MS after its stamp (proof.js#RESUME_LEAD_MS) */
 export const COUNT_MS = 800;
@@ -70,9 +67,7 @@ export function createStage(root, o = {}) {
   // ---- the switches (the lab's tuning ones only on the lab: a counted run is the table's)
   const over = {};
   if (LAB) for (const [k, key] of [['turn', 'turn'], ['grip', 'grip'], ['assist', 'assist'], ['speed', 'speedPct'], ['from', 'from'], ['lead', 'paceLag'], ['line', 'line'], ['anchor', 'anchor']]) { const v = int(k, -1); if (v >= 0) over[key] = v; }
-  // P4C — `?traffic=0` (the lab + the test page — never a clocked run: a counted run is the table's): the same road with no cars (the owner's A/B)
   if (!CLOCKED && q.get('traffic') === '0') over.traffic = 0;
-  // 7A — `?from=` on the TEST PAGE too (never a clocked run — nothing counts there): straight to the jumps (`?from=3` = stage 4, its first stage a jump stage)
   if (!CLOCKED && !LAB) { const f = int('from', -1); if (f >= 0 && f <= 40) over.from = f; }
   if (!CLOCKED) { const f = districtFrom(q.get('district') || ''); if (f > 0) over.from = f; }
   const T = tuneOf(over);
@@ -92,7 +87,6 @@ export function createStage(root, o = {}) {
   // U7 — THE SUN (D[sun]): `?sun=0..16` holds it (the lab + the test page, never a clocked run) · SUN0 = the road corners of the stages a run skipped (`?from=`, `?district=`,
   // the lab's `?stage=`, which holds it at that stage's first corner)
   const SUN_Q = !CLOCKED ? int('sun', -1) : -1, SUN0 = cornersOf(T.stages, pinStage >= 0 ? pinStage : T.from), SUN_HOLD = SUN_Q >= 0 && SUN_Q <= 16 ? SUN_Q : pinStage >= 0 ? SUN0 : -1;
-  // P4B — `?gearvol=` (the lab + the test page): GEAR UP's level by ear, a dB offset (−12 … +12) on the whole moment
   // U4 — `?enginevol=`: the engine's level by ear, the same way (−9 … +9 dB) · U6 — `?engine=old|new`: the loop untouched, as it was before U4 | THE ENGINE
   const dbOf = (k, max) => { const v = q.get(k); return v != null && v !== '' && Number.isFinite(Number(v)) ? Math.max(-max, Math.min(max, Number(v))) : 0; };
   const GEAR_DB = dbOf('gearvol', 12), GEAR_GAIN = gearVol(q.get('gearvol')), ENGINE_DB = dbOf('enginevol', 9), ENGINE_VOL = engineVol(q.get('enginevol')), ENGINE_IS = engineKind(q.get('engine'));
@@ -106,13 +100,10 @@ export function createStage(root, o = {}) {
   const NUKE_DEMO = !LAB && PIN_SK === 3, NUKE_FIRST = 180, NUKE_EVERY = 480;
   // U8 — `?streak=unstoppable` on THE TEST PAGE: a streak of 20 reached at the same moments (the drawn record says 20 for a second: the ring, the explosion, the announcer; the run's own count stays)
   const TWENTY_DEMO = !CLOCKED && !LAB && q.get('streak') === 'unstoppable', twentyNow = () => TWENTY_DEMO && K.t >= NUKE_FIRST && (K.t - NUKE_FIRST) % NUKE_EVERY < 60;
-  // P4B — THE HUD IN THE 3D VIEW (hudgl.js — the hitch hunt's one help): drawn in the picture by default; `?hud=dom` = P4A's HTML HUD (the A/B) · `?hud=0` = none
   const HUD_DOM = q.get('hud') === 'dom', HUD_GL = !HUD0 && !HUD_DOM;
-  // THE A/B SWITCHES (P4A — THE HITCH HUNT): each ONE moving system off; named at the head of the `?fps=` line (a screenshot says which were on)
   const AB = Object.freeze({ road: ROAD, skid: !off('skid'), parts: !off('fx'), fire: !off('fire'), chase: !off('chase'), clouds: !off('clouds'), water: !off('water'), hud: !HUD0, hudMode: HUD0 ? 'off' : HUD_DOM ? 'dom' : 'gl' });
   const AB_LINE = (() => { const s = [AB.road ? `road ${AB.road}` : '', AB.skid ? '' : 'skid 0', AB.parts ? '' : 'fx 0', AB.fire ? '' : 'fire 0', AB.chase ? '' : 'chase 0', AB.clouds ? '' : 'clouds 0', AB.water ? '' : 'water 0', AB.hud ? (HUD_DOM ? 'hud dom' : '') : 'hud 0', GEAR_DB ? `gearvol ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB}` : '', ENGINE_DB ? `enginevol ${ENGINE_DB > 0 ? '+' : ''}${ENGINE_DB}` : '', ENGINE_IS !== ENGINE_NOW ? `engine ${ENGINE_IS}` : '', PIN_SK ? `streak ${['', 'hot', 'fire', 'nuclear'][PIN_SK]}` : '', q.get('bridge') === 'old' ? 'bridge old' : '', pinDpr ? `dpr ${pinDpr}` : '', pinTier >= 0 ? `tier ${pinTier}` : ''].filter(Boolean); return s.length ? `AB ${s.join(' · ')} — ` : 'AB all on — '; })();
   const CALM = LAB && q.get('cam') === 'calm';
-  /** `?gear=soft` (the lab) — the GEAR UP wave's front as soft as P2C had it (P3A: the bridge's flash is bright by default) */
   const SOFT = LAB && q.get('gear') === 'soft';
   /** everything respects the phone's "reduce motion": no slow motion, no shake, no camera drop; the pods are simply up */
   const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -123,13 +114,10 @@ export function createStage(root, o = {}) {
   // ---- the page
   let canvas = h('canvas.sw-canvas');   // (P5B — THE LOST CONTEXT: a rebuild puts a fresh canvas in its place)
   const numEl = h('b.sw-num', '0'), bestEl = h('span.sw-best', ''), capEl = h('span.sw-cap', 'CORNERS');
-  // PERFECT (P3A): the word flashes under the score for under a second; a small tally stays under it
   const pfEl = h('b.sw-pf', { 'aria-hidden': 'true' }, 'PERFECT'), tallyEl = h('span.sw-tally', { 'aria-live': 'off' }, HUD_GL ? '0 PERFECT' : '');
   const gearEl = h('b.sw-gearw', { 'aria-hidden': 'true' }, 'GEAR UP');
-  // P4D — HOT STREAK: "STREAK n" under the tally (while ≥ 3) + the callout as a level is REACHED (HOT · ON FIRE smaller · NUCLEAR) in GEAR UP's place
   const streakEl = h('span.sw-streak', { 'aria-hidden': 'true' }, HUD_GL ? 'STREAK 0' : '');
   const callEls = [h('b.sw-skc.is-1', { 'aria-hidden': 'true' }, 'HOT'), h('b.sw-skc.is-2', { 'aria-hidden': 'true' }, 'ON FIRE'), h('b.sw-skc.is-3', { 'aria-hidden': 'true' }, 'NUCLEAR')];
-  // 7B — THE LANE CALL's JUMP marker (the screen's top edge, over the ramp's lane) + THE COP CHASE's ESCAPED! (in the callouts' place) — GL HUD sources
   const jumpEl = h('b.sw-jumpm', { 'aria-hidden': 'true' }, h('i', '▲'), 'JUMP'), escEl = h('b.sw-esc', { 'aria-hidden': 'true' }, 'ESCAPED!');
   const clockEl = h('span.sw-clock', { 'aria-hidden': 'true' }, '0:00'), tagEl = h('span.sw-tag', { hidden: true, 'aria-hidden': 'true' }, 'NAME'), markEl = h('span.sw-mark', { 'aria-hidden': 'true' }, '+0');
   const distEls = DISTRICTS.slice(1).map(d => { const w = d.name.split(' '), cut = w.length > 2 ? 2 : w.length; return h('b.sw-dist', { 'aria-hidden': 'true' }, h('i', w.slice(0, cut).join(' ')), cut < w.length ? h('i', w.slice(cut).join(' ')) : null); });
@@ -141,7 +129,6 @@ export function createStage(root, o = {}) {
   // the guide: a faint centre line + the two arrows at the bottom — gone after the run's first few presses
   const splitEl = h('div.sw-split', { 'aria-hidden': 'true' }, h('i.sw-split-line'), h('span.sw-split-a.is-l', h('small', 'HOLD'), h('span', h('b', '◀'), 'LEFT')), h('span.sw-split-a.is-r', h('small', 'HOLD'), h('span', 'RIGHT', h('b', '▶'))));
   const outNum = h('b.sw-out-num', '0'), outSub = h('span.sw-out-sub', ''), outCap = h('span.sw-out-cap', h('span', '0 CORNERS · 0 PERFECTS'), h('span'));   // (two lines: the counts · BEST STREAK n — ONE line ran off both edges of the card at 390)
-  // (NO PILLS: the shell's end-screen BAR — css/components.css .final-bar: a rounded rectangle, the page's ONE main, in SIDEWAYS's ELECTRIC VIOLET)
   const again = h('button.final-bar.sw-again', { type: 'button' }, h('span.final-bar-t', 'DRIVE AGAIN'));
   const outCard = h('div.sw-out', { hidden: true }, h('h2.sw-out-h', 'OUT'), outNum, outCap, outSub, again);
   // THE HOLD (the cartridge): PAUSED · 3 · 2 · 1 · how many pauses are left
@@ -150,9 +137,6 @@ export function createStage(root, o = {}) {
   const runNote = h('p.sw-runnote', { hidden: true }, '');
   const dip = h('div.sw-dip', { 'aria-hidden': 'true' });
   const fpsA = document.createTextNode(''), fpsEl = FPS ? h('div.sw-fps', fpsA) : null;
-  // P4B — THE MATCH's page pieces (all BEFORE the GO or AFTER my OUT — never written while I drive): 3 · 2 · 1 · GO + the names (the GO itself
-  // shows by its own CSS timeline: nothing written at tick 0) · the OUT card (OUT / TIME'S UP · the words · N CORNERS) · the watch line ·
-  // the host of Call the Winner's sheet
   const countN = h('b.sw-count-n', ''), countGo = h('b.sw-count-go', 'GO'), countNames = h('div.sw-count-names');
   const countEl = h('div.sw-count', { hidden: true, 'aria-live': 'polite' }, countN, countGo, countNames);
   const moutK = h('span.sw-mout-k', 'OUT'), moutW = h('b.sw-mout-w', ''), moutC = h('span.sw-mout-c', '');
@@ -211,7 +195,6 @@ export function createStage(root, o = {}) {
   const SA = new Float64Array([1, 0, -1]);   // (THE SCORE OUT OF THE WAY: [0] the block's alpha · [1] the last frame's clock · [2] the last covered clock, −1 never)
   const HR = new Float64Array(HUD.n), RV = new Float64Array(RIV.n * RIVALS_MAX), HM = new Float64Array(5).fill(-1), PF_AT = 0, GEAR_AT = 1, SPLIT_AT = 2, SK_AT = 3, DIST_AT = 4;
   let ghud = null, hudOff = false, hudDirty = false, nRiv = 0, shownGear = 0, distI = 0;   // (distI: the district whose name shows — 1 … 4)
-  // P4D — HOT STREAK as shown: the count (0 = none: under HOT) · its level (the pin's at least) · the callout's level · the DOM HUD's flash turn
   let shownSk = 0, shownSkL = 0, callL = 0, callK = 0;
   let MATCH = false, matchT0 = 0, spectate = false, T_RUN = PLAY ? PLAY.T : null, capped = false, watchI = -1, watchCar = null;
   /** WHAT'S NEW — once, on the title (a run started, a match, a stage gone: never) */
@@ -224,25 +207,19 @@ export function createStage(root, o = {}) {
   const SH = new Int32Array(3);
   const HERO_BACK = 160, heroIn = k => k - HERO_BACK >= R.course.n - (MASK + 1);
   let bot = null, view = null, raf = 0, best = 0, bestM = 0, stageW = 1, stageH = 1, settled = false, result = null, wentOut = null;
-  // the models (loaded once — a LOST CONTEXT's rebuild hands the same ones to the new view) · the rivals' tags as last asked (the new HUD bakes them)
   let car = null, props = null, traffic = null, rivalList = [];
   let lost = false, lostT = 0, rebuilding = false, glTries = 0, glDown = null, rebuilds = 0, losses = 0;
-  // THE SOUND (P3B — sfx.js on the site's shared audio engine; sound is POLISH: every one of these may stay null and the page drives)
   let snd = null, AE = null, SF = null, MU = null, MO = null, SS = null, ST = null, moodsIn = false;
-  // P5B — THE MUSIC (drive-music.js): the game's OWN driving tracks by THE GAME LOOK — `?music=0` the old shared music (P6: the backups gone)
   const MSET = musicSet(q), DRIVE = MSET !== 'old';
   let DM = null;
-  /** the site's music OFF / muted = nothing of the music runs (fetched, decoded or played) */
   const musicRest = () => { try { const s = ST && ST.settings; return !!(s && (s.muted || s.musicOff || !(s.music > 0))); } catch { return false; } };
   let bestByC = 0, bestK = -1, bestScan = 0, bestOwed = false;
   const readBest = () => { try { const b = o.best ? o.best.read() : null; best = Math.max(0, Math.floor((b && b.corners) || 0)); bestM = Math.max(0, Math.floor((b && b.metres) || 0)); bestByC = b && b.by === 'corners' ? best : 0; } catch { best = 0; bestM = 0; bestByC = 0; } };
-  /** the gold line for this run: by corners → found by bestFind() as the road is laid · by distance → at once */
   function bestLine(v) {
     if (!v) return;
     bestK = -1; bestScan = 0;
     v.best(bestByC > 0 ? -1 : bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1);
   }
-  /** a frame: the first laid sample whose corner count beats the account's best (integers on the ring — nothing allocated) */
   function bestFind() {
     if (bestByC <= 0 || bestK >= 0 || !view) return;
     const C = R.course, n = C.n, lo = n - (MASK + 1);
@@ -252,7 +229,6 @@ export function createStage(root, o = {}) {
   }
   readBest();
 
-  // ---- THE FEEL METER (buffers made once)
   const FR = 600, ft = new Float32Array(FR), sorted = new Float32Array(FR), PR = 64, prMs = new Float32Array(PR), prEv = new Float32Array(PR), prFr = new Float32Array(PR), prSort = new Float32Array(PR);
   const meter = { n: 0, spikes: 0, runSpikes: 0, pn: 0, pressAt: 0, pressEv: 0, pressFrame: 0, pending: false, fps: 0, p95: 0, p99: 0, pressP50: 0, pressP95: 0, evP50: 0, evP95: 0, frP50: 0, frP95: 0 };
   function pctOf(src, n, into, p) { if (!n) return 0; for (let i = 0; i < n; i++) into[i] = src[i]; const a = into.subarray(0, n); a.sort(); return a[Math.min(n - 1, Math.floor(n * p))]; }
@@ -268,7 +244,6 @@ export function createStage(root, o = {}) {
   const WHY = ['frame', 'road', 'pic', 'shader', 'dom', 'gear', 'tier', 'look'], W_FRAME = 0, W_ROAD = 1, W_PIC = 2, W_SHADER = 3, W_DOM = 4, W_GEAR = 5, W_TIER = 6, W_LOOK = 7;
   const HLOG = 32, hMs = new Float32Array(HLOG), hJs = new Float32Array(HLOG), hTick = new Int32Array(HLOG), hWhy = new Uint8Array(HLOG), cN = new Uint16Array(WHY.length);
   const stut = { n: 0, worst: 0, worstWhy: 0, worstTick: 0, js: 0, frames: 0 };
-  /** a long frame is the ROAD's when a window was built whole just before it — or the road's own slice / swap took this long (ms) */
   const ROAD_MS = 1.5;
   const SOFT_N = 4, SOFT_SPAN = 5000, SOFT_HOLD = 5000, GPU_JS = 5, gAt = new Float64Array(SOFT_N), softI = new Int32Array(2);
   const softAuto = pinSoft < 0 && !GPU_OLD;
@@ -312,14 +287,12 @@ export function createStage(root, o = {}) {
   }
   let UP = null;   // (THE UPLOAD METER — `?fps=2`, or a test that asks: ranges.js#uploadMeter on the view's own context)
   const lastBrk = () => { if (!stut.n) return ''; const i = (stut.n - 1) % HLOG; return BRK ? ` (${KIND[bKind[i]]}: ours ${bOurs[i].toFixed(1)} · busy ${bBusy[i].toFixed(0)} · wait ${bWait[i].toFixed(0)})` : ''; };
-  /** the `?fps=` line: the A/B head, the frame rate, the hitches (+ the last one broken down) + THE UPLOADS a frame */
   function fpsLine() {
     const m = readMeter(), i = view ? view.info() : null;
     const head = `${AB_LINE}${m.fps.toFixed(0)} fps · HITCH ${stut.n} of ${stut.frames}${stut.n ? ` · worst ${stut.worst.toFixed(0)} ms · last ${hMs[(stut.n - 1) % HLOG].toFixed(0)} ms ${WHY[hWhy[(stut.n - 1) % HLOG]]}${lastBrk()}` : ''}${i ? ` · @${i.dpr} soft ${i.soft} · ${i.calls} calls` : ''}`;
     const t = `${head}${BRK ? `\n${breakdownLine()}${UP ? `\n${uploadLine(UP.read())}` : ''}` : ''}`;
     if (fpsA.data !== t) fpsA.data = t;
   }
-  /** THE SOUND LINE (the lab's panel): on / off (the site's own setting), what is decoded (the first set · all), the two levels by ear, each event's last play */
   function soundLine() {
     if (!snd) return 'SOUND: none (the sounds did not load — the game drives silent)';
     const st = snd.state(), row = SS && ST ? SS.soundRow(ST.settings).name : '?', np = MU ? MU.nowPlaying() : null;
@@ -328,7 +301,6 @@ export function createStage(root, o = {}) {
     return `SOUND: ${st.unlocked ? 'ON' : AE && AE.audioHushed() ? 'OFF (the site’s sound is off)' : 'waiting for the first tap'} · the site’s setting: ${row} · ${st.decoded} of ${st.of} sounds decoded (the first set ${st.ready ? 'ready' : 'loading'} · the second ${st.ready2 ? 'ready' : 'loading'}) · GEAR UP ${GEAR_DB > 0 ? '+' : ''}${GEAR_DB} dB (?gearvol=) · THE ENGINE ${ENGINE_DB > 0 ? '+' : ''}${ENGINE_DB} dB (?enginevol=)${ENGINE_IS === 'old' ? ', the untouched one (?engine=old)' : ''} · music: ${DM ? (() => { const m = DM.state(); return `${m.name}${MSET === 'b' ? ' (?music=b)' : ''} — ${m.playing ? `playing (${m.mode})` : m.decoded ? 'decoded' : m.fetched ? 'fetched' : 'loading'}`; })() : `${np ? np.id : 'none sounding'} (${musicFor(lookNow || 'night')[0]})`} · each event’s last play (the picture’s clock · times): ${evs}`;
   }
 
-  /** v12 — THE PLAYBACK's driver: the kept log's input at each tick, exactly as engine.js#replay reads it */
   function playDriver(ev) {
     let i = 0, cur = IN_NONE;
     return { held(Rr) { if (i < ev.length && (ev[i] >> 2) === Rr.car.t + 1) cur = ev[i++] & 3; return cur; } };
@@ -351,23 +323,19 @@ export function createStage(root, o = {}) {
     D[X] = K.x / FP; D[Y] = K.y / FP; D[H] = K.h * RAD_A; D[V] = K.v * RAD_A; D[DRAWN.idx] = K.idx;
     jumpD(D, K, R.course, 0); sunNow();   // (7A — on the ground, no jump yet: −1s)
   }
-  /** the run goes: its first tick now (the lab) or at `t0` (the cartridge's clock) */
   function go(t0) {
     letGo(); setState('run'); armed = false; N[LAST] = 0; meter.n = 0;      // (the meter's frames are THIS run's: never the page's first second)
     IQS.press = 0; IQS.cancel = 0; IQS.tcancel = 0; IQS.wait = 0; IQS.longest = 0; iqW = 0; IQS.merged = 0; IQS.deep = 0; if (ilog) ilog.run();   // (THE PRESS QUEUE's counts + the input log: THIS run's)
     if (DM) DM.go();   // (P5B — THE MUSIC starts at GO — or comes back up from the end screen's level)
     if (view && typeof view.fx.pinned === 'function') view.fx.pinned(NUKE_DEMO);   // (U5: a pinned NUCLEAR is lit with no ignition of its own)
     if (view) view.feel(!REDUCED && !CALM && !(ST && ST.settings && ST.settings.reducedFx));   // (P5B — CAMERA FEEL: off under reduced motion / the site's Reduced effects / the calm camera)
-    // P5B — THE BLANK SCORE's own cause (the owner's iPhone, found by e2e-sideways-rematch): the podium turns the GL HUD off (screen.js#showFinal
-    // → hudOff(true)) and nothing turned it back on — the console's PLAY AGAIN keeps the WARM stage, so every run after the first drew no
-    // score. A run ALWAYS shows its HUD.
+    // (TRAP: the podium turns the GL HUD off (hudOff) and PLAY AGAIN keeps the warm stage: every run turns it on again)
     hudOff = false;
     hint.hidden = true; outCard.hidden = true;
     shownSk = 0; shownSkL = 0; callL = 0;   // (P4D — HOT STREAK as shown)
     splitN = 0; shownPf = 0; shownGear = 0; HM.fill(-1);
     if (!HUD_GL) { splitEl.classList.remove('is-gone'); tallyEl.textContent = ''; delete pfEl.dataset.k; streakEl.textContent = ''; for (const c of callEls) delete c.dataset.k; }
     N[T0] = t0 > 0 ? t0 : performance.now(); CK[0] = 0;
-    // (v12 — THE PLAYBACK: the kept run is driven to `at` unseen, then the picture takes it from there — the fire + the sound adopt what was)
     if (PLAY && PLAY.at > 0 && bot) { while (K.t < PLAY.at && K.st === ST_RUN) tick(R, bot.held(R)); CK[0] = K.t; sunOf = 0; if (view && view.fx && view.fx.adopt) view.fx.adopt(); }
     if (view) progs = view.programs();
     if (o.onRun) { try { o.onRun(R); } catch { /* the host's own business */ } }
@@ -409,7 +377,6 @@ export function createStage(root, o = {}) {
       }, wait);
     }, () => { if (!gone && n === goN) { dip.classList.remove('is-on'); go(performance.now()); } });
   }
-  /** THE OUT CARD (the lab) — or the host's END (the test page, the cartridge): after THE CRASH (1.5 s) or at once, when a tap skips it */
   function showCard() {
     if (state !== 'crash') return;
     N[CARD_AT] = performance.now(); N[DOM_AT] = N[CARD_AT];
@@ -430,16 +397,13 @@ export function createStage(root, o = {}) {
     const cause = K.st === ST_OUT ? causeOf(K.why) : 'cap';
     result = { ...r, from: T.from, seed, log, get same() { return isSame(); }, get replay() { return check(); }, holds: Array.from(HT.subarray(0, CK[1])), cause, end: capped ? MATCH_CAP_TICKS : r.outTick, words: endWords(cause), best: Math.max(best, r.corners), was: best, isNew, look: lookNow, neon: view ? view.info().neon : 0 };
     if (r.corners > best) best = r.corners;
-    // YOUR BEST (per device / the server's): the furthest a run has come, metres — the next run's gold line
     if (r.distance > bestM) bestM = r.distance;
     if (o.best && o.best.write) { try { o.best.write(best, bestM); } catch { /* fine */ } }
     outNum.textContent = String(r.corners);
     outCap.firstChild.textContent = `${r.corners} CORNER${r.corners === 1 ? '' : 'S'} · ${r.perfects} PERFECT${r.perfects === 1 ? '' : 'S'}`; outCap.lastChild.textContent = r.streak >= STREAK.at[0] ? `BEST STREAK ${r.streak}` : '';
     outSub.textContent = `${(r.outTick / TICK_HZ).toFixed(1)} s · ${r.distance} m · best ${best}`;
-    // (P4B — THE CAP: no crash — the car stands where 4:00 found it; THE BELL · TIME'S UP)
     if (capped) { D[DRAWN.out] = 0; D[DRAWN.run] = 0; D[DRAWN.held] = 0; if (snd && snd.bell) snd.bell(); }
     else { D[DRAWN.side] = K.outSide; D[DRAWN.out] = 1; D[DRAWN.run] = 2; D[DRAWN.ot] = 0; D[DRAWN.held] = 0; }
-    // P4C — HIT A CAR: which car (it jolts) + where the two met (THE CRASH's impact burst)
     D[DRAWN.otick] = K.outTick; D[DRAWN.hid] = K.why === 1 ? K.hitId : -1; D[DRAWN.why] = K.why; D[DRAWN.ju] = -1; D[DRAWN.jr] = -1; chaseD(D, K);   // (7A — MISSED THE JUMP's own fall · 7B — BUSTED: the chaser rams)
     if (K.why === 1 && carPose(R.course, K.hitId, K.outTick, HP)) { D[DRAWN.hx] = (K.x + HP.x) / 2 / FP; D[DRAWN.hy] = (K.y + HP.y) / 2 / FP; D[DRAWN.nmk] = HP.k; }
     wentOut = { seed, ...r, log, get same() { return isSame(); }, stutters: stut.n, why: Object.fromEntries(WHY.map((n, i) => [n, cN[i]])) };
@@ -500,7 +464,6 @@ export function createStage(root, o = {}) {
   /** after the tick: the head goes once the engine took it (a change the cap held back stays for the next tick) */
   function tookIn(v) { if (!iqN) return; if (K.inp === v || K.st !== ST_RUN) { iqH = (iqH + 1) & 63; iqN--; iqW = 0; } else { IQS.wait++; if (++iqW > IQS.longest) IQS.longest = iqW; } }
   const held = () => inputOf(inputNow()) !== IN_NONE;
-  /** a tap on the OUT card's side of things: DRIVE AGAIN — but not in the card's first 450 ms (a thumb still on the glass) */
   const again0 = () => { if (state === 'out' && performance.now() - N[CARD_AT] > 450) start(); };
   function press(e) {
     // (P4B — THE MATCH: no tap starts it (3 · 2 · 1 does); while I WATCH a tap = the next car)
@@ -661,8 +624,7 @@ export function createStage(root, o = {}) {
   };
   const tiers = createTiers({ apply: () => { N[TIER_AT] = performance.now(); fit(); }, initial: pinTier >= 0 ? pinTier : 2, max: 2, stutter: true, quiet: () => state !== 'run' });
 
-  // ---- THE LOOK: the phone's GAME LOOK, live (`?look=` forces one; the cartridge: THE GAME LOOK the console sets). A look's pictures are
-  // asked for + uploaded BEFORE it is shown.
+  // ---- THE LOOK, live: a look's pictures are uploaded BEFORE it is shown
   let sunUp = true, lookNow = '';
   const OWN_LOOK = typeof o.look !== 'function';
   const wantLook = () => forcedLook || (OWN_LOOK ? resolveLook(currentLook(), sunUp) : (o.look() === 'day' ? 'day' : 'night'));
@@ -683,7 +645,6 @@ export function createStage(root, o = {}) {
   window.addEventListener('storage', paintLook, ev);
   const sunT = setInterval(readSun, 60000);
 
-  // ---- P4B — THE GL HUD's frame: the record from the run as it is drawn (no page read, no page written, nothing allocated)
   function hudFrame() {
     const st = state;
     HR[HUD.on] = !hudOff && st !== 'ready' && st !== 'load' ? 1 : 0;
@@ -693,12 +654,9 @@ export function createStage(root, o = {}) {
     HR[HUD.gearT] = HM[GEAR_AT] >= 0 ? N[CLOCK] - HM[GEAR_AT] : -1;
     HR[HUD.dT] = HM[DIST_AT] >= 0 ? N[CLOCK] - HM[DIST_AT] : -1; HR[HUD.dI] = distI;   // (THE DISTRICTS — THE MOMENT)
     HR[HUD.sk] = shownSk; HR[HUD.skL] = callL; HR[HUD.skT] = HM[SK_AT] >= 0 ? N[CLOCK] - HM[SK_AT] : -1;   // (P4D — HOT STREAK)
-    // 7B — THE LANE CALL's JUMP marker (the view's own record: alpha, x) · the page's clock (THE CLOSING GLOW's flashes)
     const lc = view.laneCall; HR[HUD.jA] = st === 'run' && lc ? lc[4] : 0; HR[HUD.jX] = lc ? lc[5] : 0; HR[HUD.clk] = N[CLOCK];
     chaseHud(st);
-    // U2 — A JUMP AHEAD: the flashes under the car (hudgl.js#LOW) until it has landed
     if (lowNow(HR, D, DRAWN.jr, DRAWN.ju)) lowPlace(); else HR[HUD.low] = 0;
-    // (the guide: whole in a run until the fourth press, then a 0.6 s ease out — the page's own transition)
     if (st !== 'run') HR[HUD.split] = 0;
     else if (HM[SPLIT_AT] < 0) HR[HUD.split] = 1;
     else { const u = Math.min(1, (N[CLOCK] - HM[SPLIT_AT]) / 0.6); HR[HUD.split] = 1 - u * u * (3 - 2 * u); }
@@ -714,7 +672,6 @@ export function createStage(root, o = {}) {
     if (o.hudFill) o.hudFill(HR, RV);
     ghud.frame(HR, RV, nRiv, stageW, stageH);
   }
-  /** U3 — the low flash BESIDE the car's flames (hudgl.js#LOW): how far they reach across the screen — the drawn car, its tail's way, the way it came */
   function lowPlace() {
     const x = D[DRAWN.x], y = D[DRAWN.y]; let l = 1e9, r = -1e9;
     for (let i = 0; i < 3; i++) {
@@ -723,17 +680,14 @@ export function createStage(root, o = {}) {
       if (SC[0] < l) l = SC[0]; if (SC[0] > r) r = SC[0];
     }
     HR[HUD.lowL] = l - LOW.half - LOW.gap; HR[HUD.lowR] = r + LOW.half + LOW.gap;
-    // (the side is picked once a flash: the road's middle, seen from the car — unless the word would not fit there)
     if (!(HR[HUD.low] > 0)) { const C = R.course, m = D[DRAWN.idx] & MASK; view.screenOf(C.px[m] / FP, 0, -C.py[m] / FP, SC); const c = SC[0]; view.screenOf(x, 0, -y, SC); const sd = c < SC[0] ? -1 : 1, le = HR[HUD.lowL] - LOW.edge, ri = stageW - LOW.edge - HR[HUD.lowR]; HR[HUD.lowS] = (sd < 0 ? le : ri) >= LOW.fit ? sd : le > ri ? -1 : 1; }
     HR[HUD.low] = stageH * LOW.car + LOW.under;
   }
-  /** 7B — THE COP CHASE's HUD (THE CLOSING GLOW + ESCAPED!) — filled from the run's own car (G2) */
   const CHH = new Float64Array([0, -1, 0]);   // [0] the escapes seen · [1] the latest ESCAPED's clock (−1) · [2] the glow eased
   function chaseHud(st) {
     const mine = watchI < 0 && !spectate;
     if (!mine || st === 'ready' || st === 'load') { CHH[0] = K.ces; CHH[1] = -1; CHH[2] = 0; HR[HUD.cg] = 0; HR[HUD.escT] = -1; return; }
     if (K.ces > CHH[0]) { CHH[0] = K.ces; CHH[1] = N[CLOCK]; } else if (K.ces < CHH[0]) CHH[0] = K.ces;
-    // THE CLOSING GLOW: on from the light-up (a fifth), whole as he reaches your bumper; BUSTED — whole, then it fades with the crash
     const busted = K.st === ST_OUT && K.why === 3, want = K.ch === 1 && K.st === ST_RUN ? 0.2 + 0.8 * (1 - Math.min(1, Math.max(0, K.cg) / CHASE_GLOW)) : busted && st === 'crash' ? 1 : 0;
     CHH[2] += (want - CHH[2]) * (want > CHH[2] ? 0.25 : 0.08);
     if (CHH[2] < 0.004) CHH[2] = 0;
@@ -761,7 +715,6 @@ export function createStage(root, o = {}) {
   function matchFrame(now) {
     const tau = worldTau(now);
     if (tau < 0) { for (let i = 0; i < RIVALS.length; i++) view.ghost(i, RIVALS[i].G.x, RIVALS[i].G.y, 0, GHOST_A); return; }
-    // WATCH THE LEADER: the watched rival's EXACT playback WATCH_DELAY ticks behind — the drawn car IS theirs (their paint, their road)
     if (watchI >= 0) {
       const W = stepWatch(RIVALS[watchI].G, Math.floor(tau) - WATCH_DELAY);
       D[X] = W.x / FP; D[Y] = W.y / FP; D[H] = W.h * RAD_A; D[V] = W.v * RAD_A; D[DRAWN.idx] = W.idx; D[DRAWN.spd] = W.spd / FP * TICK_HZ;
@@ -814,7 +767,6 @@ export function createStage(root, o = {}) {
   const viewOpts = () => ({ canvas, car, props, traffic, antialias: q.get('aa') == null || !LAB ? null : q.get('aa') === '1', glow: LAB && (q.get('glow') === 'p2a' || q.get('glow') === 'flat') ? q.get('glow') : '', calm: CALM, world: !(LAB && q.get('world') === '0'), neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: AB.fire, chase: AB.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft, parts: AB.parts, skid: AB.skid, clouds: AB.clouds, water: AB.water, cardBurst: q.get('cardburst') !== '0', bridgeAhead: q.get('bridge') !== 'old' });
   /** THE GL HUD's sources: the page's own (hidden) elements — a rebuilt HUD bakes from them again, never from a canvas it emptied */
   const hudSrc = () => ({ root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls, jump: jumpEl, esc: escEl, dist: distEls });
-  /** the car's sounds on the view's EVENT BUS (a rebuilt view has a new bus: the sounds are hung on it again) */
   const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gearGain: GEAR_GAIN, engineVol: ENGINE_VOL, engine: ENGINE_IS, bestNow: () => best, music: DM ? DM.hands : { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic, most: 1 } });   // (P5B: the game's own music has its own hands)
   const onLost = e => { e.preventDefault(); if (!lost) losses++; lost = true; if (!lostT && !rebuilding) lostT = setTimeout(rebuild, 1500); };
   const onBack = () => { clearTimeout(lostT); lostT = 0; rebuild(); };
@@ -871,17 +823,11 @@ export function createStage(root, o = {}) {
   }
 
 
-  // ---- THE LOOP
   /** what a turn's ticks left: the numbers shown, the chunks (o.onFrame), the cap, the OUT — the frame's and the wake timer's, one place */
   function ran() {
-    // (P4B: with the HUD in the 3D view NOTHING here writes the page — the GL HUD reads the numbers; `?hud=dom` = P4A's writes, the A/B)
     if (K.corners !== shown) { shown = K.corners; if (HUD_DOM) { numEl.textContent = String(shown); N[DOM_AT] = performance.now(); } }
-    // PERFECT: the word flashes under the score (its animation alone — the two names take turns, so a new one always starts), the tally counts
     if (K.pf !== shownPf) { shownPf = K.pf; HM[PF_AT] = N[CLOCK]; if (HUD_DOM) { tallyEl.textContent = String(shownPf) + ' PERFECT'; pfEl.dataset.k = shownPf & 1 ? 'a' : 'b'; N[DOM_AT] = performance.now(); } }
-    // GEAR UP (P4B): its word flashes under the tally
-    // (THE DISTRICTS — THE MOMENT: a GEAR UP that enters a district shows its NAME — the drawn record's stage, never a rule)
     if (K.stage !== shownGear) { shownGear = K.stage; if (K.stage > 0) { HM[GEAR_AT] = N[CLOCK]; const e = enters(K.stage + T.from); if (e) { distI = e; HM[DIST_AT] = N[CLOCK]; } } }
-    // P4D — HOT STREAK (streak.js — stepped with every tick: R.sk): its level (the `?streak=` pin's at least) + the count shown while ≥ HOT
     {
       const sk = R.sk, l = PIN_SK > sk.lvl ? PIN_SK : sk.lvl, show = l > 0 ? (PIN_SK && sk.n < STREAK.at[PIN_SK - 1] ? STREAK.at[PIN_SK - 1] : sk.n) : 0;
       if (l > shownSkL && !NUKE_DEMO) { HM[SK_AT] = N[CLOCK]; callL = l; if (HUD_DOM) { callK++; for (let i = 0; i < 3; i++) { if (i === l - 1) callEls[i].dataset.k = callK & 1 ? 'a' : 'b'; else delete callEls[i].dataset.k; } N[DOM_AT] = performance.now(); } }
@@ -908,10 +854,8 @@ export function createStage(root, o = {}) {
   const wakeNow = () => { if (performance.now() - frameAt >= NOFRAME_MS) wake(); };
   const wakeTick = () => { if (++blank >= 2) wakeNow(); };
   const wakeOn = on => { clearInterval(wakeT); blank = 0; wakeT = on && !gone ? setInterval(wakeTick, WAKE_EVERY_MS) : 0; };
-  // (a thumb with no frame: what the clock owes is stepped FIRST, so the press lands on its own tick — heard before the stage's own handlers)
   for (const n of ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'touchcancel', 'keydown', 'keyup']) window.addEventListener(n, () => { if (blank >= 2) wakeNow(); }, { capture: true, passive: true, signal: sig.signal });
   window.addEventListener('pageshow', wakeNow, ev); window.addEventListener('focus', wakeNow, ev);
-  /** THE CRASH has been on screen long enough → the card */
   const cardDue = now => { if (now - N[OUT_AT] >= (REDUCED || capped ? 600 : CRASH.card * 1000)) showCard(); };
   function frame(now) {
     if (gone) return;
@@ -954,7 +898,6 @@ export function createStage(root, o = {}) {
     }
     const w1 = performance.now();
     if (state === 'run' || state === 'held') {
-      // THE DRAWN CAR = the latest tick + the part of the next tick already passed, with the thumb as it is NOW (held: the tick itself)
       const hNow = state === 'held' ? IN_NONE : bot ? K.inp : iqN ? IQ[iqH] : inputOf(inputNow());
       if (state === 'held') a = 0;
       copyCar(S, K); step(S, R.course, hNow);
@@ -967,7 +910,6 @@ export function createStage(root, o = {}) {
       if (pinStage < 0) { D[DRAWN.stage] = K.stage + T.from; D[DRAWN.fade] = K.gearTick < 0 ? 1 : Math.min(1, (K.t - K.gearTick + a) / FADE_TICKS); }
       if (hNow && a > 0.02) turned = true;
     } else if (state === 'out' || state === 'crash' || state === 'end') {
-      // THE CRASH: the drawn car stays where it was out — the view's crash pose carries it on (D.ot: THE CRASH's own clock, slow motion and all)
       D[DRAWN.ot] = N[CLOCK] - N[CLOCK_OUT];
       D[DRAWN.ft] = K.outTick + D[DRAWN.ot] * TICK_HZ;   // (P4C: the traffic drives on — through THE CRASH's slow motion too)
       if (state === 'crash') cardDue(now);
@@ -976,10 +918,8 @@ export function createStage(root, o = {}) {
     }
     if (MATCH && matchT0 > 0) matchFrame(now);
     D[DRAWN.t] = N[CLOCK]; D[DRAWN.dt] = dt / 1000;
-    // THE TITLE's logo: whole on the start line, gone a quarter of a second into the run (and on the OUT card)
     if (state === 'ready' && !MATCH) { if (N[TITLE_A] !== 1) { N[TITLE_A] = 1; view.title(1); } if (wnDue) wnNow(); }
     else if (N[TITLE_A] > 0) { N[TITLE_A] = Math.max(0, N[TITLE_A] - dt / 250); view.title(N[TITLE_A]); }
-    // THE WAVE: at every GEAR UP the new neon pair runs up the bridge while the sky crossfades (the same two seconds) — view.bridgeFlash
     view.bridgeFlash(state === 'run' && K.gearTick >= 0 ? (K.t - K.gearTick) / FADE_TICKS : -1);
     revs();
     sunNow();
@@ -987,10 +927,8 @@ export function createStage(root, o = {}) {
     if (!lost) { if (DM) { const b = DM.beat(); view.beat(b >= 0 ? (b / BEATS[lookNow === 'day' ? 'day' : 'night']) % 1 : -1); } view.frame(D); if (ghud) hudFrame(); }   // (P5B — THE LOST CONTEXT: nothing drawn until the rebuilt view is up)
     const w2 = performance.now();
     if (snd) snd.frame(D, K, R.course, lost ? null : view.district);
-    // P5B — THE MUSIC: decoded only at a quiet moment (never while the car drives) + the site's setting checked twice a second
     if (DM) { if (state !== 'run' && state !== 'held' && state !== 'go') DM.warm(); if (now - N[MUS_AT] > 500) { N[MUS_AT] = now; DM.tick(); } }
     if (meter.pending && turned) {
-      // the frame that DREW the turn has been handed to the GPU: stop the stopwatch
       const i = meter.pn % PR, end = performance.now(); prMs[i] = end - meter.pressAt; prEv[i] = end - meter.pressEv; prFr[i] = frameNo - meter.pressFrame; meter.pn++; meter.pending = false;
     } else if (meter.pending && state !== 'run') meter.pending = false;
     if (o.onTick && now - N[PANEL_AT] > 500 && (LIVE || state !== 'run')) { N[PANEL_AT] = now; o.onTick(); }
@@ -1012,9 +950,7 @@ export function createStage(root, o = {}) {
     view: null, fx: null, snd: null, sfx: null, warmed: false, last: null,
     noGl: false,
     best: () => ({ corners: best, metres: bestM, by: bestByC > 0 ? 'corners' : 'metres', line: bestByC > 0 ? bestK : bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1 }),
-    /** FIX B — Group 3: the host's best changed (the account's answer landed) — read again; off a run the line moves at once (in a run: the next run) */
     refreshBest() { bestOwed = true; if (state !== 'run' && state !== 'held' && state !== 'go') { bestOwed = false; readBest(); bestLine(view); bestEl.textContent = best ? `best ${best}` : ''; } },
-    /** P4D — HOT STREAK, the tests' eyes: the run's count (streak.js) + what the look + the HUD show */
     streak: () => ({ n: R.sk.n, lvl: R.sk.lvl, best: R.sk.best, ups: R.sk.ups, downs: R.sk.downs, resets: R.sk.resets, shown: shownSk, level: shownSkL, call: callL, pin: PIN_SK }),
     soft: () => ({ level: view ? view.soft() : -1, auto: softAuto, late: softI[0], steps: softI[1], cadence: N[CAD] }), gpuLate,
     stutterLine, soundLine, fpsLine: () => fpsA.data,
@@ -1037,14 +973,11 @@ export function createStage(root, o = {}) {
         return cv;
       } catch { return null; }
     },
-    /** the run's end is on screen → back to THE START LINE (a new road; the cartridge's next run asks its own GO) */
     toTitle() { if (state === 'load') return; hudOff = false; begin(); setState('ready'); hint.hidden = false; outCard.hidden = true; holdEl.hidden = true; runNote.hidden = true; readBest(); bestEl.textContent = best ? `best ${best}` : ''; fit(); },
-    /** a host's hooks for the NEXT run (the cartridge's PLAY AGAIN keeps the warm stage: a new match's hooks) */
     hooks(o2) { Object.assign(o, o2); },
     /** THE SIDEWAYS DAILY A: the server's run adopted on this page (its log differs) — PAUSED · 3 · 2 · 1 to t0 · the run HELD now (THE ROOM WINS, a leave) */
     adopt(A, t0) { if (state !== 'load') adopt(A, t0); },
     hold() { hide(); },
-    /** the small line on the PAUSED cover (the daily's: its pauses left · CHECK YOUR SIGNAL) */
     pauseLine(t) { if (state === 'held') holdL.textContent = t || ''; },
     tapGo() { if (state === 'ready' && !MATCH) start(); },   // (SIDEWAYS DAILY B: THE HOW-TO's OK = the tap that starts the try)
 
@@ -1054,7 +987,6 @@ export function createStage(root, o = {}) {
       if (t === countEl.dataset.t && names === countEl._n) return;
       if (!t && MATCH && (state === 'run' || state === 'held')) return;
       countEl.dataset.t = t;
-      // (gone: hidden — but NEVER written while I drive: the GO's own timeline has hidden it already)
       if (!t) { if (MATCH && (state === 'run' || state === 'held')) return; countEl.hidden = true; countEl._n = names; return; }
       countEl.hidden = false;
       if (t === 'GO') { countN.textContent = ''; countEl.style.setProperty('--go-in', '0ms'); countEl.classList.add('is-go'); }
@@ -1062,7 +994,6 @@ export function createStage(root, o = {}) {
       if (names !== countEl._n) { countEl._n = names; countNames.replaceChildren(...(names || []).map(x => h('span', { class: x.me ? 'is-me' : null, style: { '--c': x.hex } }, x.name))); }
     },
     adopt: A => adoptMatch(A),
-    /** the rivals ([{ uid, name, seat }] — every participant but me, in seat order): their ghosts (on MY road), paints + tags */
     setGhosts(list) {
       RIVALS.length = 0;
       for (const r of (list || []).slice(0, 7)) RIVALS.push({ uid: r.uid, name: String(r.name || 'GHOST').toUpperCase(), hex: paintOf(r.seat | 0), G: createGhost(seed, T_RUN || T), near: false });
@@ -1070,9 +1001,7 @@ export function createStage(root, o = {}) {
       api.hudRivals(RIVALS.map(r => ({ name: r.name, hex: r.hex })));
     },
     feedGhost(uid, node) { for (let i = 0; i < RIVALS.length; i++) if (RIVALS[i].uid === uid) return feedGhost(RIVALS[i].G, node); return 0; },
-    /** rows for the host: [{ uid, name, hex, corners, over, lost, gone, me }] (made at its call — never in a frame) */
     ghostRows() {
-      // (the rows are KEPT records, refilled in place — the pump asks ten times a second)
       let n = 0;
       const row = () => rowsOut[n] || (rowsOut[n] = { uid: '', name: '', hex: '', corners: 0, over: false, lost: false, gone: false, me: false });
       for (let i = 0; i < RIVALS.length; i++) { const r = RIVALS[i], x = row(); x.uid = r.uid; x.name = r.name; x.hex = r.hex; x.corners = r.G.corners; x.over = r.G.over || (r.G.done && r.G.run.st !== ST_RUN); x.lost = r.G.lost; x.gone = r.G.lost && r.G.done; x.me = false; n++; }
@@ -1080,7 +1009,6 @@ export function createStage(root, o = {}) {
       rowsOut.length = n;
       return rowsOut;
     },
-    /** WATCH THE LEADER: follow `uid` (its exact playback 1.5 s behind; its paint on the car) · '' = none */
     watch(uid) {
       if (!warmDone) { pendingW = uid; return; }   // (THE MATCH E2E: a spectator's first watch comes at its mount — the view is not made yet)
       const i = RIVALS.findIndex(r => r.uid === uid);
@@ -1093,7 +1021,6 @@ export function createStage(root, o = {}) {
     },
     watching: () => (watchI >= 0 ? RIVALS[watchI].uid : ''),
     watchCorners: () => (watchI >= 0 && RIVALS[watchI].G.watchOn ? RIVALS[watchI].G.watch.corners : -1),
-    /** the OUT card (after my out — never while I drive): { kicker: 'OUT' | 'TIME’S UP', words, corners, ms } · null = gone */
     outCard(c) {
       clearTimeout(moutEl._t);
       if (!c) { moutEl.hidden = true; return; }
@@ -1105,7 +1032,6 @@ export function createStage(root, o = {}) {
     me(rec) { rec.corners = K.corners; rec.over = K.st !== ST_RUN || capped; rec.cause = capped ? 'cap' : K.st === ST_OUT ? causeOf(K.why) : ''; return rec; },
     matchState: () => ({ match: MATCH, t0: matchT0, spectate, tick: matchT0 ? Math.floor(worldTau(performance.now())) : -1, capped, watching: watchI >= 0 ? RIVALS[watchI].uid : '', rivals: RIVALS.map(r => ({ uid: r.uid, name: r.name, hex: r.hex, corners: r.G.corners, x: r.G.x, y: r.G.y, a: r.G.a, near: r.near, over: r.G.over, lost: r.G.lost, held: r.G.held, events: r.G.lt.length })), me: { corners: K.corners, t: K.t, x: K.x / FP, y: K.y / FP, st: K.st } }),
     thumbs: () => ({ ids: Array.from(PID), touch: Array.from(PTOUCH), newest, input: inputNow() }),
-    /** THE QUICK-TAPS HOTFIX — THE PRESS QUEUE's counts this run (presses seen · cancels · ticks the cap held a press · lifts merged · the deepest queue · waiting now) */
     inputStats: () => ({ ...IQS, q: iqN }),
     driver(name) {
       if (!LAB && !o.testBot) return;
@@ -1113,14 +1039,10 @@ export function createStage(root, o = {}) {
       botMod().then(() => { bot = isSkill(name) ? BOTS.createBot(name, typeof seed === 'number' ? seed : BOT_DICE, { lite: true }) : null; }).catch(() => {});
     },
     pad(inp) { const was = padInp; padInp = inp === IN_LEFT || inp === IN_RIGHT ? inp : IN_NONE; if (padInp !== IN_NONE && was === IN_NONE) { if (state === 'run') IQS.press++; press(null); } else if (padInp === IN_NONE && state === 'run') armed = true; noteIn(); },
-    /** P4B — the GL HUD off (the end screen over the picture) / on */
     hudOff(v) { hudOff = !!v; },
-    /** the GL HUD's record + its moments (the tests' eyes: HM [0] PERFECT's flash · [1] GEAR UP's · [2] the guide's fade, the picture's clock; −1 none) */
     hudRec: HR, hudMoments: HM,
-    /** P4B — THE MATCH's rivals ([{ name, hex }]: their tags baked — at the match's start, never in a run) + how many are drawn */
     hudRivals(list) { rivalList = list || []; nRiv = Math.min(RIVALS_MAX, rivalList.length); if (ghud) ghud.rivals(rivalList); },   // (before the HUD's bake: its names kept for it — + here, for a rebuilt HUD)
     setNote(t) { noteEl.textContent = t || ''; noteEl.hidden = !t; },
-    /** FIX B — S13: a line ON the run's own screen (the run note — visible over the crashed car; the title's note lives in the hidden hint) · '' = gone */
     runLine(t) { clearTimeout(padT); runNote.textContent = t || ''; runNote.hidden = !t; },
     block(text) { const t = String(text || ''); if (t === blockTxt) return; blockTxt = t; el.classList.toggle('is-blocked', !!t); drive.hidden = !!t; noteEl.textContent = t || o.note || ''; noteEl.hidden = !(t || o.note); },
     moveTo(host) { host.append(el); },
@@ -1140,7 +1062,6 @@ export function createStage(root, o = {}) {
       dropView(view, ghud); ghud = null; api.hud = null;
       el.replaceChildren();
     },
-    /** P5B — THE LOST CONTEXT, the tests' eyes: the losses seen, the rebuilds made, drawing now, the rebuild's tries */
     gl: () => ({ lost, losses, rebuilds, rebuilding, tries: glTries, down: !!glDown }),
   };
   const hook = o.hook ? (window[o.hook] = api) : null;
@@ -1155,9 +1076,7 @@ export function createStage(root, o = {}) {
     // (THE HOLD + THE CAP — B3: a ghost's page only — the lab's `?bot=` / a local test ghost — loads the bots before its first run; never a live page)
     if (botName) { try { await botMod(); } catch { /* no ghost: the page drives by thumb */ } }
     try { car = CAR === 'box' ? boxCar() : await loadCar(); } catch { car = boxCar(); el.dataset.car = 'box'; }
-    // THE ROADSIDE's models (the lamp, the sign's frame): plain stand-ins if they will not load — never a dead page
     try { props = await loadProps(); } catch { props = boxProps(); el.dataset.props = 'box'; }
-    // P4C — TRAFFIC's models (JAYWALK's Kenney cars + its truck): boxes if they will not load — the cars are a RULE, they always show
     try { traffic = CAR === 'box' ? boxTraffic() : await loadTraffic(); } catch { traffic = boxTraffic(); }
     if (!traffic.real) el.dataset.traffic = 'box';
     if (gone) return false;
@@ -1167,19 +1086,16 @@ export function createStage(root, o = {}) {
     api.view = view; api.fx = view.fx;
     watchGL(canvas);
     if (BRK || o.uploads) { try { UP = uploadMeter(view.gl()); } catch { UP = null; } }
-    // P4B — THE GL HUD (the run's HUD drawn in the picture — hudgl.js): its sources are the page's own elements (hidden: css .sw-gl)
     if (HUD_GL) { try { ghud = createHud({ renderer: view.renderer, src: hudSrc(), reduced: REDUCED }); api.hud = ghud; } catch { ghud = null; } }
     const ro = new ResizeObserver(() => { const w0 = stageW, h0 = stageH; stageW = stage.clientWidth; stageH = stage.clientHeight; fit(); if (ghud && ghud.baked && (w0 !== stageW || h0 !== stageH)) hudBake(); else if (!ghud) scoreBoxNow(); });
     ro.observe(stage); sig.signal.addEventListener('abort', () => ro.disconnect());
     stageW = stage.clientWidth; stageH = stage.clientHeight; fit();
-    // the look first (the sun's answer, a moment at most), then ITS pictures
     if (!forcedLook && OWN_LOOK) { try { sunUp = await Promise.race([sunUpNow(Date.now()), new Promise(r => setTimeout(() => r(sunUp), 1500))]); } catch { /* the phone's own clock */ } }
     lookNow = wantLook(); if (OWN_LOOK) document.body.dataset.look = lookNow; el.dataset.look = lookNow;
     api.warmed = await view.warm(lookNow);
     if (gone) return false;
     view.setLook(lookNow);
     begin();
-    // THE WARM FRAMES: every pass drawn twice before the first drive (the programs compile + link in the first, the GPU has them by the second)
     D[DRAWN.t] = 0; D[DRAWN.dt] = 1 / 60;
     fit(); view.title(1); N[TITLE_A] = 1; view.prime(true, K.idx);
     view.frame(D);
@@ -1187,20 +1103,16 @@ export function createStage(root, o = {}) {
     view.frame(D);
     if (await nextFrame()) return false;
     view.prime(false, K.idx);
-    // P3B — THE ROAD's OTHER SET of buffers + EVERY SOFT LEVEL's targets are drawn into here, behind the opening
     view.frame(D);
     if (await nextFrame()) return false;
     view.flip(); view.frame(D);
     if (await nextFrame()) return false;
     for (let l = 0; l < 3; l++) { view.warmSoft(D, l); if (await nextFrame()) return false; }
-    // P4B — THE GHOSTS' program + buffers drawn once behind the opening (a match's stage — `o.match`): nothing compiled in the count
     if (o.match) { view.ghosts(['#ffffff']); view.ghost(0, D[X], D[Y] + 8, 0, 0.01); view.frame(D); if (await nextFrame()) return false; view.ghosts(RIVALS.map(r => r.hex)); }   // (the rivals set before the warm-up kept)
-    // P4B — THE GL HUD's BAKE: its fonts first (a moment at most), every piece from its source; then its program drawn once
     if (ghud) {
       if (document.fonts && document.fonts.ready) { try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { /* the fallback font, then once more */ } }
       if (gone) return false;
       hudBake();
-      // (P4D: the warm frame shows the STREAK line + a callout too — every piece's quads + pictures drawn once behind the opening)
       if (ghud.baked) { HR[HUD.on] = 1; HR[HUD.sk] = STREAK.at[2]; HR[HUD.skL] = 3; HR[HUD.skT] = 0.3; HR[HUD.pf] = 1; HR[HUD.pfT] = 0.3; HR[HUD.cg] = 0.5; HR[HUD.jA] = 1; HR[HUD.jX] = stageW / 2; ghud.frame(HR, RV, 0, stageW, stageH); HR.fill(0); HR[HUD.skT] = -1; HR[HUD.pfT] = -1; HR[HUD.gearT] = -1; HR[HUD.escT] = -1; if (await nextFrame()) return false; view.frame(D); }
     }
     if (await nextFrame()) return false;
@@ -1209,7 +1121,6 @@ export function createStage(root, o = {}) {
     if (await sounds) {
       try {
         await SF.whenReady(1500);   // (U4: the FIRST set only — the second is fetched behind the drive, inside sfx.js)
-        // P5B — THE MUSIC: the game's own song (the look's), fetched in the background now the title is up — the game never waits for it
         if (DRIVE) { try { DM = createDriveMusic({ eng: AE, mu: MU, set: MSET, rest: musicRest }); api.drive = DM; DM.want(lookNow || wantLook()); } catch { DM = null; } }
         snd = makeSound();
         api.snd = snd; api.sfx = SF; api.audio = AE; api.music = MU;

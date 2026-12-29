@@ -5,19 +5,13 @@ import { MASK } from './course.js';
 import { FP, A16, START_AT, PER_M } from './tuning.js';
 import { bigStreak } from './sounds.js';
 
-/** the atlas's cells, in the build's order (scripts/build-sideways-assets.py FX — tests/sideways-fx.test.mjs holds the two together) */
 export const CELLS = Object.freeze(['muzzle_02', 'muzzle_04', 'flame_01', 'fire_01', 'smoke_07', 'smoke_04', 'circle_05', 'star_07', 'trace_07', 'circle_02', 'scorch_01', 'dirt_01']);
 export const FX_FILE = 'fx.webp', FX_COLS = 4, FX_ROWS = 3;
 const C_SMOKE = 4, C_PUFF = 5, C_DOT = 6, C_GLINT = 7, C_STREAK = 8, C_RING = 9, C_BURST = 10;   // (U5: the flames, the crash and the shards are drawn, not pictures: 0 – 3 + 11 have no job)
-/** the pool: sprites · ribbon pieces a wheel */
 export const POOL = 512, SKID = 128;
-/** THE EVENTS (3B's sounds — docs/sideways.md "THE EVENTS") */
 export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake']);
 export const STREAK_HOW = Object.freeze({ up: 1, down: 2, snuff: 3 });
-/** THE JETS (U5; U6: real fire): two flames, one a pipe, ONE mesh. By level (0 = no streak, wears HOT's): `col` core · body · outer · `len` metres,
- *  `grow` [streak, metres] at NUCLEAR (length only) · `wid` half width · `full` how thick it burns in that width · `hot` never shorter · length ×
- *  (rev[0] + rev[1] × the engine) · A BURST: at once, held `hold` s, back over `back` s: `big` a PERFECT, a clean jump, GEAR UP, a near miss at NUCLEAR · `small` / `long` a release, `long` a near miss under NUCLEAR · `cap` all in all ·
- *  `stutter` s a lost streak's · `root` how far under the bumper it starts */
+/** THE JETS: two flames, one mesh; by level: `col` core, body, outer · `len` m · `grow` at NUCLEAR · `hot` never shorter · length × (rev[0] + rev[1] × the engine) · a burst: held `hold` s, back over `back` s, `cap` all in all (docs: THE JETS) */
 export const JETS = Object.freeze({
   col: Object.freeze([null, Object.freeze([0xfff3d0, 0xffa62b, 0xf0522a]), Object.freeze([0xffffff, 0xffd63a, 0xff7a1f]), Object.freeze([0xf4f7ff, 0x4aa8ff, 0x9a35ff])]),
   len: Object.freeze([0, 2.2, 3.7, 5.5]), grow: Object.freeze([Object.freeze([20, 6.9]), Object.freeze([30, 8.25])]), wid: Object.freeze([0, 0.42, 0.5, 0.6]),
@@ -52,12 +46,9 @@ export const dimAt = u => (u < 0 || u >= IGNITE.dimIn + IGNITE.dimHold + IGNITE.
 export const STAR = Object.freeze({ size: 8.8, life: 0.34, pieces: 6, out: 2, puffs: 4, after: 0.3 });
 
 // THE PURE HALVES (whole numbers + plain maths — the unit tests read them)
-/** a pop's size: a small pop · a pop · a big pop · THE BIG BANG (the biggest flame) */
 export const POP = Object.freeze({ small: 0, pop: 1, big: 2, bang: 3 });
-/** a burst's class: a small corner · a real drift · a long drift · THE BIG BURST (a PERFECT) · a GEAR UP (the bang first) */
 export const BURST = Object.freeze({ small: 0, drift: 1, long: 2, perfect: 3, gear: 4 });
-/** a release is a backfire when the slide was real: the nose at least SLIDE_MIN off the moving direction (radians) for a hold of at
- *  least HOLD_MIN ticks; a hold of LONG ticks and more is a long drift, under MID ticks a small corner */
+/** a release is a backfire only after a REAL slide: at least SLIDE_MIN rad for HOLD_MIN ticks (LONG a long drift, under MID a small corner) */
 export const BACKFIRE = Object.freeze({ slide: 0.14, hold: 8, mid: 26, long: 54 });
 export function popPlan(sd, tick, cls, out) {
   let h = Math.imul((sd ^ 0x9e3779b9) + Math.imul(tick + 1, 0x85ebca6b), 0xc2b2ae35);
@@ -71,7 +62,6 @@ export function popPlan(sd, tick, cls, out) {
   } else if (cls === BURST.gear) {
     out[1] = 0; out[2] = POP.bang; out[3] = 150 + g; out[4] = POP.pop; out[5] = 230 + g + g; out[6] = POP.small; n = 3;
   } else {
-    // (U4 — a PERFECT: THE BIG BANG first, on the blast's own tick, its crackle after)
     const pf = cls >= BURST.perfect ? 1 : 0, k = 3 + pf + (h >>> 16) % 2;
     let t = 0;
     for (let i = 0; i < k; i++) { out[1 + i * 2] = t; out[2 + i * 2] = pf && i === 0 ? POP.bang : i % 2 ? POP.small : POP.pop; t += g + ((h >>> (i * 3 + 20)) & 15); }
@@ -81,17 +71,13 @@ export function popPlan(sd, tick, cls, out) {
   out[0] = n;
   return n;
 }
-/** a release → its burst's class (BURST) — or −1: no backfire (a tap, a correction: the slide was never real) */
 export function burstOf(holdTicks, peakSlip) {
   if (holdTicks < BACKFIRE.hold || peakSlip < BACKFIRE.slide) return -1;
   return holdTicks >= BACKFIRE.long ? BURST.long : holdTicks >= BACKFIRE.mid ? BURST.drift : BURST.small;
 }
 export const BF = Object.freeze({ big: Object.freeze([12, 15, 18]) });
-/** is the GEAR UP into road stage `rs` (0-based — the shown stage is rs + 1) a BIG GEAR? */
 export const bigGear = rs => BF.big.includes(rs + 1);
-/** THE DRIFT RIBBONS (U3): one a rear wheel, only in a real slide. `end` the slip (radians) one ends under · `full` the slip it is widest at ·
- *  `half` that half width (m: 0.54 m in all = 7 pt on a 390 pt screen, 13 pt a metre: a hair under the road edge's tube, 0.55) · `ease` how fast its width follows the slide (1 / s, twice over: a tapped slide's saw never shows) ·
- *  `life` s · `flash` s (a PERFECT: both white) · `ink` the day's cover · `heat` the streak's colour by its level · `core` the pale middle's share of it (at NUCLEAR `nuke`, a quarter of its width: the violet body stands apart from the blue jets) */
+/** THE DRIFT RIBBONS: `end` / `full` slip (rad) · `half` width (m; a hair under the edge's tube) · `ease` 1 / s · `life`, `flash` s · `ink` the day's cover · `heat` by level · `core` the pale middle (NUCLEAR `nuke`) */
 export const RIBBON = Object.freeze({ end: 0.087, full: 0.2, half: 0.27, ease: 10, life: 0.9, flash: 0.15, ink: 0.9, core: Object.freeze([0.29, 0.25]), heat: Object.freeze([0x1e1430, 0xff8a1f, 0xffc928, 0x8f3bff]), nuke: 0x6fc4ff });
 /** THE SMOKE: a few comic puffs — `most` alive, `life` s; two flat tones by [night, day]: its light, its shade. U5: never in a slide (the ribbons are the slide): a landing, a lost streak, the crash */
 export const PUFF = Object.freeze({ most: 6, life: 0.5, light: Object.freeze([0x8e7bb8, 0xfff1dc]), shade: Object.freeze([0x4a3d73, 0xb9a3d6]) });
@@ -105,9 +91,7 @@ export function ribbonStep(S, slip, tick, ok) {
   else if (tick - S[2] >= BACKFIRE.hold) S[0] = side;
   return S[0];
 }
-/** THE ENGINE's REVS (U5): one number, 0 (bottom) … 1 (top), for the sound's pitch and the jets' length — never the rules, never the replay. A slide
- *  (over `slip` rad under the thumb; the other side = a new one) drops to `drop` for `wait` s, then climbs to `top` over `climb` s; the release = a
- *  breath at `breath` for `wait` s, then the pull from `from` to 1 over `pull` s. `tau` = how fast each is followed (s): never a jump */
+/** THE ENGINE's REVS, 0 … 1: the sound's pitch + the jets' length, never the rules. A slide drops to `drop`, climbs to `top`; a release breathes at `breath`, then pulls to 1; `tau` s: never a jump */
 export const REV = Object.freeze({ slip: 6 * Math.PI / 180, end: 3 * Math.PI / 180, drop: 0.35, top: 0.85, climb: 0.55, breath: 0.3, wait: 0.12, from: 0.55, pull: 1.1, tauDrop: 0.05, tauClimb: 0.12, tauPull: 0.22, tauOut: 0.012 });
 /** its record: [0] the answer · [1] before the last smoothing · [2] in a slide · [3] since (s) · [4] the slide's side · [5] the clock · [6] the last frame's slip */
 export const revNew = () => revReset(new Float64Array(7), 0);
@@ -129,7 +113,6 @@ export function revStep(S, held, slip, t) {
  *  only if no pop and no blast was heard for `gap` s · else 0: nothing is heard, nothing shoots out */
 export const RELEASE = Object.freeze({ ticks: 36, gap: 1.5 });
 export const releasePop = (holdTicks, since) => (holdTicks >= RELEASE.ticks ? 2 : since >= RELEASE.gap ? 1 : 0);
-/** how far the car's outermost corner reaches sideways from its centre (metres): `a` = the nose's angle off the road (radians) */
 export function reachOf(a, halfW, halfL) { const c = Math.cos(a), s = Math.sin(a); return halfW * (c < 0 ? -c : c) + halfL * (s < 0 ? -s : s); }
 
 export const CRASH = Object.freeze({
@@ -175,7 +158,6 @@ export function crashPose(tau, S, out) {
   out[7] = y < 0 ? -y : 0;
   return out;
 }
-/** the warmer of two colours ({ r, g, b }): 0 = the first */
 export function warmer(a, b) { return (a.r - a.b) + 0.4 * (a.r - a.g) >= (b.r - b.b) + 0.4 * (b.r - b.g) ? 0 : 1; }
 
 /** THE SHARED NUMBERS the view reads back after fx.update (a typed record — never an object a frame) */
@@ -196,12 +178,7 @@ export const FXN = Object.freeze({
   n: 20,
 });
 
-// THE SHADERS
-/** a sprite: aO its start · aV its throw (m / s) · aT [birth, life, size, seed] · aC [r, g, b, gain — the light it adds] ·
- *  aP [cell, cover, heat, mode] · aQ [grow, gravity, aspect (a streak's width ÷ its length), spin].
- *  mode 0 a camera-facing quad, turned by its seed · 1 a STREAK along its own flight, its base where it is · 2 FLAT on the ground ·
- *  3 a STREAK along a direction of its own (aQ.w: its angle on the screen) — the exhaust's tongue points BACK from the car while it
- *  rides with it */
+/** a sprite: aO its start · aV its throw · aT [birth, life, size, seed] · aC [r, g, b, gain] · aP [cell, cover, heat, mode] · aQ [grow, gravity, aspect, spin]. Mode 0 faces the camera · 1 a streak along its flight · 2 FLAT · 3 a streak along aQ.w */
 export const SPRITE_V = `attribute vec3 aO; attribute vec3 aV; attribute vec4 aT; attribute vec4 aC; attribute vec4 aP; attribute vec4 aQ;
 uniform float uT; uniform vec3 uUp; uniform vec2 uGrid;
 varying vec2 vUv; varying vec4 vCol; varying vec3 vK; varying vec3 vQ;
@@ -288,8 +265,7 @@ void main() {
   gl_FragColor = vec4(col * al * vCol.a * 0.8, 1.0);
   #include <colorspace_fragment>
 }`;
-/** THE DRIFT RIBBONS: aT = [its birth, its width 0 … 1] · aK = the corner's side −1 | +1 (+ 4 on the right wheel). The strip is laid at ONE width;
- *  the shader cuts the ribbon out of it: as wide as the slide was deep, to a point with its age. uK = [the pale core's share, the cover, the flash] */
+/** THE DRIFT RIBBONS: aT = [birth, width 0 … 1] · aK = the side (+ 4 on the right wheel) · uK = [the core's share, the cover, the flash]; laid at one width, cut out in the shader */
 const STRIP = 1.2;
 export const RIBBON_V = 'attribute vec2 aT; attribute float aK; uniform float uT; varying vec4 vR; void main() { float r = step(2.0, aK); vR = vec4(aK - 4.0 * r, uT - aT.x, aT.y, r); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 export const RIBBON_F = `uniform vec3 uA; uniform vec3 uB; uniform vec3 uCore; uniform vec3 uK; varying vec4 vR;
@@ -312,8 +288,7 @@ void main() {
   vJ = vec4(aS.x * w, t * uJ.x, t, aS.z);
   gl_Position = projectionMatrix * viewMatrix * vec4(c.x, o.y, c.y, 1.0);
 }`;
-/** U6 — REAL FIRE: one `heat` (hot in the middle of the pipe's stream, cold at its side and its tip, eaten by a noise that runs back, more the further out: the tips tear off)
- *  → outer, body, white core. `rnd4`: a cell's four corners, whole numbers all the way (under 2^24: the same on every phone), the grid repeating every 64 cells. uF = jetFlow's three */
+/** REAL FIRE: one `heat` → outer, body, core. `rnd4`: whole numbers under 2^24 (the same on every phone), the grid repeats every 64 cells; uF = jetFlow's three */
 export const JET_F = `uniform vec4 uJ; uniform vec3 uF; uniform vec3 uC0; uniform vec3 uC1; uniform vec3 uC2; uniform float uNight; varying vec4 vJ;
 vec4 rnd4(vec2 i) { vec4 x = mod(vec4(i.x, i.x + 1.0, i.x, i.x + 1.0), 64.0), q = mod(vec4(i.yy, i.yy + 1.0), 64.0); q = mod((34.0 * q + 1.0) * q, 289.0) + x; return mod((34.0 * q + 1.0) * q, 289.0) / 289.0; }
 float ns(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); vec4 r = rnd4(i); return mix(mix(r.x, r.y, f.x), mix(r.z, r.w, f.x), f.y); }
@@ -337,13 +312,11 @@ void main() {
   gl_FragColor = vec4(gl_FragColor.rgb * a + mix(uC1, uC2, 0.6) * gl * (1.0 - a), a * mix(0.94, 0.75, uNight));
 }`;
 
-// THE EFFECTS (the view makes one: createFx(THREE, …))
 const RAD_A = Math.PI * 2 / A16, STRIDE = 22;
 /** the drawn car's record, as the view's DRAWN names it (the view hands the offsets in — one list, the view's) */
 export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, jump = null, calm = false, reduced = false, enabled = true, parts = true, skid = true }) {
   const ON = enabled !== false;
   const PARTS = parts !== false, SKIDS = skid !== false;
-  // ---- THE SPRITES: one interleaved instance buffer (a frame that emits uploads it once)
   const data = new Float32Array(POOL * STRIDE);
   for (let i = 0; i < POOL; i++) { data[i * STRIDE + 6] = -1e6; data[i * STRIDE + 7] = 1; }
   const ib = new THREE.InstancedInterleavedBuffer(data, STRIDE).setUsage(THREE.DynamicDrawUsage);
@@ -365,7 +338,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
   // (THE BLOOM PASS DRAWS TWINS — each has ITS OWN material)
   const spritesGlow = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: SPRITE_V, fragmentShader: SPRITE_GLOW_F, uniforms: spriteU, fog: false, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   spritesGlow.visible = false;
-  // ---- THE DRIFT RIBBONS: SKID pieces a wheel, the two wheels' side by side
   const RQ = SKID * 2, rP = new Float32Array(RQ * 12), rT = new Float32Array(RQ * 8).fill(-100), rK = new Float32Array(RQ * 4);
   for (let i = 0; i < RQ * 4; i++) rK[i] = (i & 1 ? 1 : -1) + (i & 4);
   const ribG = new THREE.BufferGeometry();
@@ -389,7 +361,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
   jets.frustumCulled = false; jets.renderOrder = 5.2; jets.visible = false;
   if (ON) { if (PARTS) { scene.add(sprites); ride(spritesGlow, sprites, false); scene.add(jets); } if (SKIDS) scene.add(ribbons); }
 
-  // ---- the state (typed: a frame makes nothing)
   /** an emitter's numbers: [0-2] start · [3-5] throw · [6] life · [7] size · [8-10] colour · [11] gain · [12] cell · [13] cover ·
    *  [14] heat · [15] mode · [16] grow · [17] gravity · [18] aspect · [19] spin · [20] delay (s) */
   const E = new Float32Array(21);
@@ -437,7 +408,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
 
   /** the dice (the look's own — never the engine's): 0 … 1 */
   function rnd() { RN[0] = Math.imul(RN[0], 1664525) + 1013904223; return (RN[0] >>> 8) / 16777216; }
-  /** a ribbon that ends still wide: its last pieces narrow to a point — never a straight cut */
   function point() {
     for (let k = 0; k < 14 && k < I[1]; k++) {
       const u = (k + 1) / 14, v = k / 14, a = u * (2 - u), b = v * (2 - v);
@@ -445,15 +415,12 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
     }
     RTR.whole();
   }
-  /** ONE COMIC PUFF at (x, y, z), drifting (vx, vz) m/s, `s` × its size (0.85 → 1.4 m: 11 … 18 pt). It lies FLAT: a car, a gem are always over it. Never more
-   *  than PUFF.most at once (PB = until when each lives) */
   function puff(x, z, vx, vz, s, y = 0.12, life = PUFF.life) {
     const now = timeU.value, i = I[2] % PUFF.most, c = PLIGHT[nightU.value > 0.5 ? 0 : 1];
     if (now < PB[i]) return;
     PB[i] = now + life; I[2]++;
     blankE(); E[0] = x; E[1] = y; E[2] = z; E[3] = vx; E[5] = vz; E[6] = life; E[7] = s * (1 + rnd() * 0.2); E[8] = c.r; E[9] = c.g; E[10] = c.b; E[12] = C_PUFF; E[13] = rnd(); E[14] = 2; E[15] = 2; E[16] = 0.7; emit();
   }
-  /** ONE SPRITE is born from E (the scratch): written into the pool's next place */
   function emit() {
     const o = (I[0] % POOL) * STRIDE, life = E[6];
     I[0]++; I[3]++;
@@ -466,21 +433,16 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
     if (end > F[0]) F[0] = end;
     IBR.add(o, STRIDE);
   }
-  /** the scratch, plain: a sprite at rest (the emitters change what they need) */
   function blankE() { E[3] = 0; E[4] = 0; E[5] = 0; E[11] = 0; E[13] = 0; E[14] = 0; E[15] = 0; E[16] = 0; E[17] = 0; E[18] = 0.2; E[19] = 0; E[20] = 0; }
-  /** the flame's colour: by night the warm colour of the neon pair; by day a real fire's orange */
   function flameColour() {
     if (nightU.value > 0.5) { const w = warmer(neon.a, neon.b) === 0 ? neon.a : neon.b; FLAME[0] = w.r * 0.9 + 0.1; FLAME[1] = w.g * 0.9 + 0.04; FLAME[2] = w.b * 0.9; }
     else { FLAME[0] = 1; FLAME[1] = 0.34; FLAME[2] = 0.05; }
   }
 
-  /** a point of the car (its own metres: x right, z back) → E's start */
   function at(lx, y, lz) { E[0] = P[0] + lx * P[2] - lz * P[3]; E[1] = P[6] + y; E[2] = P[1] + lx * P[3] + lz * P[2]; }
 
   let PX = 0.52, PY = 0.34;   // (the exhausts: how far out · how high — U2: at the two round pipes)
-  /** a pipe's mouth (`x` −1 | +1) on the body as it leans (FXN.lean) → E's start */
   function pipe(x, tz) { const r = N[FXN.lean], c = Math.cos(r), s = Math.sin(r), lx = x * PX; at(lx * c - PY * s, lx * s + PY * c + (s < 0 ? -s : s) * car.half[0], tz); }
-  /** a pop's SPARKS, a few a pipe, in the flame's own colour (U5: its flame = THE JETS) */
   function pop(size) {
     const tz = car.tail[0][2] + 0.1, bx = -P[3], bz = P[2], ns = size === POP.small ? 1 : size === POP.bang ? 4 : 2, c = JC[I[22] || 1][1];
     for (let x = -1; x <= 1; x += 2) for (let k = 0; k < ns; k++) {
@@ -491,7 +453,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
     }
     if (size === POP.bang) F[23] = Math.max(F[23], 0.2); else if (size === POP.big) F[23] = Math.max(F[23], 0.09);
   }
-  /** THE JETS SHOOT OUT by `m` metres (reduced motion: they burn steady) */
   function shoot(m) { if (!reduced) burstOn(J, m, timeU.value); }
   /** the flame's place, length + colours for this one picture (`lvl` 1 … 3) */
   function setJets(lvl, len) {
@@ -525,7 +486,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
     I[14] = n;
     return true;
   }
-  /** a ring flat on a level (the deck, the clouds, the water): it widens */
   function ring(x, y, z, r0, r1, life, col, gain, delay) {
     blankE(); E[0] = x; E[1] = y; E[2] = z; E[6] = life; E[7] = r0 * 2; E[8] = col.r; E[9] = col.g; E[10] = col.b; E[11] = gain; E[12] = C_RING; E[15] = 2; E[16] = r1 / r0 - 1; E[20] = delay;
     if (nightU.value < 0.5) E[13] = DAY_FX.ringCover;
@@ -535,12 +495,9 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
 
   const fx = {
     sprites, ribbons, jets, N, enabled: ON,
-    /** THE EVENT BUS: fx.on('pop', p => …) → its off(). The payload is ONE object a name, REUSED — copy what you keep */
     on(name, fn) { const c = EVN[name]; if (c == null || typeof fn !== 'function') return () => {}; handlers[c].push(fn); return () => { const i = handlers[c].indexOf(fn); if (i >= 0) handlers[c].splice(i, 1); }; },
-    /** the atlas is in (uploaded by the view, behind the opening) */
     atlas(tex) { spriteU.tFx.value = tex; },
     setCar(c) { car = c; PX = c.pipes ? c.pipes[1][0] : 0.52; PY = c.pipes ? c.pipes[1][1] : 0.34; },
-    /** a new run: its road; nothing of the last run is left in the air */
     reset(course, adopt = false) {
       C = course; ADOPT[0] = adopt ? 1 : 0;
       for (let i = 0; i < POOL; i++) data[i * STRIDE + 6] = -1e6;
@@ -549,7 +506,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
       sprites.visible = false; spritesGlow.visible = false;
     },
     adopt() { ADOPT[0] = 1; },
-    /** `?streak=nuclear` (the test page): the held level lights nothing by itself · NUCLEAR's whole ignition, now */
     pinned(on) { PIN = !!on; },
     ignite() { if (I[11] !== 1) return; EV.streak.level = 3; EV.streak.was = 2; EV.streak.how = STREAK_HOW.up; EV.streak.demo = true; if (ON && car) reach(3); fire(E_STREAK); EV.streak.demo = false; },
     rebar(x, y, z) {
@@ -569,7 +525,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
       EV.gem.n++; fire(E_GEM);
     },
     brake() { fire(E_BRAKE); },
-    /** YOUR BEST: the sample the gold line lies on (−1 = none) */
     best(k) { F[22] = k; },
     update(d, roadH, pair) {
       spriteU.uShade.value = PSHADE[nightU.value > 0.5 ? 0 : 1];
@@ -585,14 +540,12 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
         I[24] = d[DR.jn] | 0; I[25] = (d[DR.jt] | 0) + 1;
         I[26] = d[DR.chn] | 0; I[27] = d[DR.ces] | 0; I[28] = d[DR.cwn] | 0;   // (7B — its chases so far: never a false whoop)
       }
-      // ---- THE CRASH's pose (the engine has stopped: the car is the picture's)
       if (run === 2) {
         if (I[12] === 0) {
           const gap = d[DR.why] === 2, sv = Math.sin(d[DR.v]), cv = Math.cos(d[DR.v]), side = gap ? (d[DR.lat] < 0 ? -1 : 1) : d[DR.side] < 0 ? -1 : 1;
           CS[2] = gap ? slip * 1.5 + side * 0.25 : slip * 3 + side * 0.6; CS[3] = side; CS[4] = gap ? 1 : 0; I[12] = 1;
           P[0] = d[DR.x]; P[1] = -d[DR.y]; P[2] = ch; P[3] = sh; P[4] = sv * spd; P[5] = -cv * spd; P[6] = 0;
           throwClear(side, roadH, d[DR.idx]);
-          // ONE STAR, at THE POINT OF CONTACT (U5): the car you hit · the cop on your tail · the barrier (none off the broken edge: its dust)
           const cop = d[DR.why] === 3, hitCar = d[DR.hid] >= 0;
           if (hitCar) { EV.hit.kind = d[DR.nmk] | 0; fire(E_HIT); }
           if (ON) {
@@ -609,7 +562,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
         if (I[12] === 1 && tau >= CRASH.tip) { I[12] = 2; fire(E_FALL); }
         if (I[12] === 2 && POSE[2] <= CRASH.cloud) {
           I[12] = 3;
-          // it meets the clouds: a puff swallows it
           if (ON) for (let k = 0; k < 7; k++) {
             blankE(); E[0] = cxn + (rnd() - 0.5) * 7; E[1] = CRASH.cloud - 2 - rnd() * 5; E[2] = czn + (rnd() - 0.5) * 7 + 3;
             const g = night ? 0.3 : 0.92; TMP.r = g + neon.a.r * 0.12; TMP.g = g + neon.a.g * 0.08; TMP.b = g + 0.06;
@@ -631,12 +583,10 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
           fire(E_SPLASH);
         }
       } else { I[12] = 0; N[FXN.dx] = 0; N[FXN.dz] = 0; N[FXN.y] = 0; N[FXN.yaw] = 0; N[FXN.roll] = 0; N[FXN.pitch] = 0; N[FXN.shown] = 1; N[FXN.drop] = 0; N[FXN.brkR] = 0; }
-      // the drawn car, for every emitter of this frame
       P[0] = d[DR.x] + N[FXN.dx]; P[1] = -d[DR.y] + N[FXN.dz]; P[2] = ch; P[3] = sh; P[6] = N[FXN.y];
       if (run === 1 && jump) { const u = d[DR.ju], r = d[DR.jr]; if (u >= 0) P[6] += jump.rampH * (1 - u) + 4 * jump.h * u * (1 - u); else if (r >= 0) P[6] += jump.rampH * r; }   // (over the ramp + in the air the flames ride up with the car)
       { const sv = Math.sin(d[DR.v]), cv = Math.cos(d[DR.v]); P[4] = run === 1 ? sv * spd : 0; P[5] = run === 1 ? -cv * spd : 0; }
 
-      // ---- THE POP-UP HEADLIGHTS: at the start of every NIGHT run they flip up + snap on (U7 — by day they rise with bad weather, as bright as the zone asks, and go down with it)
       if (run === 1 && I[11] !== 1) { F[6] = now; if (night) fire(E_POPUPS); }
       if (run === 0) { F[24] = 0; N[FXN.head] = 0; F[6] = -1; }
       else if (!night) {
@@ -655,7 +605,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
       N[FXN.pods] = F[24];
       I[11] = run;
 
-      // ---- THE BACKFIRE: a release after a real slide — the exhausts spit flame, in patterns (the engine's ticks time the hold)
       const held = d[DR.held] > 0.5 && run === 1;
       if (run === 1) {
         if (held && !I[6]) { I[5] = tick; F[1] = 0; }
@@ -665,13 +614,11 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
           EV.pop.hold = tick - I[5]; EV.pop.peak = F[1];
           if (cls >= 0 && burst(cls, tick)) I[17] = releasePop(tick - I[5], now - J[2]);   // (ONE RULE: what is not heard shoots nothing)
         }
-        // PERFECT: the big burst (its ring only with a level reached or an explosion: U5)
         if (d[DR.pf] > I[9]) {
           F[17] = now + RIBBON.flash;
           EV.perfect.n = d[DR.pf]; EV.perfect.tick = tick; burst(BURST.perfect, tick); shoot(JETS.big); J[2] = now;
           fire(E_PERFECT);
         }
-        // GEAR UP: THE BIG BANG at once, the shockwave rippling out through the clouds below (the wave + the sky's fade are the view's)
         if (d[DR.gears] > I[10]) {
           EV.gear.stage = d[DR.gears]; EV.gear.tick = tick; EV.gear.pair = pair; EV.gear.big = bigGear(d[DR.stage]); burst(BURST.gear, tick); shoot(JETS.big); J[2] = now;
           if (ON) {
@@ -684,7 +631,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
         }
       }
       I[6] = held ? 1 : 0; I[9] = d[DR.pf]; I[10] = d[DR.gears];
-      // the pops that are due
       if (I[4] > 0) {
         let keep = 0;
         for (let i = 0; i < I[4]; i++) {
@@ -698,7 +644,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
         I[4] = keep;
       }
 
-      // ---- HOT STREAK: a level reached = its ring (NUCLEAR: THE IGNITION), lost = the stutter · an explosion's ring (15, 20, 30 …)
       {
         const lvl = run === 1 ? d[DR.skl] | 0 : 0, sk = run === 1 ? d[DR.sk] | 0 : 0;
         if (lvl !== I[22]) {
@@ -714,12 +659,10 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
         I[18] = sk;
       }
 
-      // ---- THE SLIDE: tyre smoke off the rear wheels, the drift ribbons
       const sliding = run === 1 && (slip > 0.1 || slip < -0.1);
       if (sliding !== (I[7] === 1)) { I[7] = sliding ? 1 : 0; EV.slide.on = sliding; fire(E_SLIDE); }
       if (ON && car) {
         const ground = !(d[DR.ju] >= 0), forced = run === 1 && ground && SKIDS && now < J[3];   // (THE IGNITION lays both for a second, slide or not; none in the air)
-        // (as wide as the slide is deep; a ribbon grows from nothing — one frame that lays nothing gives it its first place)
         let side = ribbonStep(RS, slip, tick, SKIDS && ground && run === 1);
         if (forced) side = I[16] || 2; else if (I[16] === 2 && side) I[16] = side;
         const going = side !== 0 && side === I[16], q0 = (I[1] % SKID) * 2;
@@ -741,14 +684,12 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
         if (going && dt > 0) { RPR.add(q0 * 12, 24); RTR.add(q0 * 8, 16); I[1]++; }
         if (side) F[15] = now;
         I[16] = side; F[14] = wide;
-        // (HOT and on: both in the streak's colour, day + night)
         const lvl = I[22], worn = night && lvl === 0, K = ribU.uK.value;
         ribU.uA.value = worn ? neon.a : HEAT[lvl]; ribU.uB.value = worn ? neon.b : HEAT[lvl];
         ribU.uCore.value = CORE[lvl >= 3 ? 1 : 0]; K.x = lvl >= 3 ? RIBBON.core[1] : night ? RIBBON.core[0] : 0; K.y = night || lvl > 0 ? 1 : RIBBON.ink; K.z = now < F[17] && !forced ? 1 : 0;   // (the ignition's are NUCLEAR's from their first piece, never the PERFECT's white)
         ribbons.visible = now < F[15] + RIBBON.life;
       }
 
-      // ---- THE SPARKS: the car's outermost corner within a hair of a barrier — a spray off its side
       {
         const lat = d[DR.lat], hw = d[DR.hw], a = d[DR.h] - roadH, reach = car ? reachOf(a, car.half[0], car.half[1]) : 2, wall = hw + 1.6;
         const al = lat < 0 ? -lat : lat, side = lat < 0 ? -1 : 1, gap = wall - (al + reach);
@@ -756,7 +697,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
         if (scr !== was) { I[8] = scr ? side : 0; EV.scrape.on = scr; EV.scrape.side = side; fire(E_SCRAPE); }
         if (scr && ON && car) {
           F[4] += dt * 46;
-          // (which corner: the nose's when it points at that wall, else the tail's)
           const front = Math.sin(a) * side > 0 ? -1 : 1;
           flameColour();
           while (F[4] >= 1) {
@@ -770,7 +710,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
         } else F[4] = 0;
       }
 
-      // ---- THE EMBERS: a few, drifting in the night air — beside the deck or below it, never over the road
       if (ON && night && C && run !== 2) {
         F[5] += dt * 7;
         while (F[5] >= 1) {
@@ -835,14 +774,12 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
       sprites.visible = true; spritesGlow.visible = nightU.value > 0.5;
       return () => { data.set(keep); I[0] = k0; I[3] = k3; F[0] = f0; F[23] = f23; RN[0] = rn; IBR.whole(); jets.visible = lit; const alive = timeU.value < F[0]; sprites.visible = alive; spritesGlow.visible = alive && nightU.value > 0.5; };
     },
-    /** the tests' eyes: the events so far by name · the sprites born · the sprites alive now · the pops queued · the last events [name, clock] */
     stats() {
       let alive = 0; const now = timeU.value;
       for (let i = 0; i < POOL; i++) { const t = data[i * STRIDE + 6]; if (now >= t && now < t + data[i * STRIDE + 7]) alive++; }
       return { on: ON, born: I[3], alive, queued: I[4], pops: I[15], scraping: I[8], sliding: I[7], crash: I[12], best: F[22], streak: I[22], jet: N[FXN.jet], jets: jets.visible, dim: N[FXN.dim], events: Object.fromEntries(EVENTS.map((n, i) => [n, counts[i]])),
         log: Array.from({ length: Math.min(logN, 64) }, (_, k) => { const i = (logN - 1 - k) % 64; return [EVENTS[LOG[i * 2]], LOG[i * 2 + 1]]; }), skids: I[1] };
     },
-    /** a sprite's cells in use (the tests': every cell of the atlas has a job) */
     cells: () => [C_SMOKE, C_PUFF, C_DOT, C_GLINT, C_STREAK, C_RING, C_BURST],
     dispose() { geo.dispose(); ribG.dispose(); jetG.dispose(); jets.material.dispose(); sprites.material.dispose(); spritesGlow.material.dispose(); ribbons.material.dispose(); blank.dispose(); },
   };
@@ -869,7 +806,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
     }
     CS[0] = ox * THROW[1]; CS[1] = oz * THROW[1];
   }
-  /** ONE FLAT RING runs out over the road, with the car (U5): `rim` = NUCLEAR's violet one (GEAR UP's: in the new pair's colour) */
   function flatRing(rim, c = RINGC) {
     blankE(); E[0] = P[0]; E[1] = 0.05; E[2] = P[1]; E[3] = P[4] * 1.12; E[5] = P[5] * 1.12; E[6] = IGNITE.s; E[7] = IGNITE.ring[0]; E[8] = c.r; E[9] = c.g; E[10] = c.b; E[12] = C_RING; E[13] = rim ? 1 : 0; E[14] = 5; E[15] = 2; E[16] = IGNITE.ring[1] / IGNITE.ring[0] - 1; emit();
   }
@@ -910,14 +846,11 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
     }
     for (let x = -1; x <= 1; x += 2) for (let z = -1; z <= 1; z += 2) { at(x * 1.5, 0, 1.2 + z * 1.4); puff(E[0], E[2], P[4] * 0.2 + x * P[2] * 3, P[5] * 0.2 + x * P[3] * 3, 1); }
   }
-  /** MISSED THE JUMP: the dust off the broken edge, as comic puffs */
   function gapDust() {
     PB.fill(-1e9);
     for (let k = 0; k < PUFF.most; k++) puff(P[0] + (rnd() - 0.5) * 3, P[1] + (rnd() - 0.5) * 2, P[4] * 0.2 + (rnd() - 0.5) * 3, P[5] * 0.2 + (rnd() - 0.5) * 3, 1.3, 0.3, 0.7);
   }
-  /** the pieces' paint: your own car's */
   function paintOf() { return car && car.paint && car.paint.uniforms && car.paint.uniforms.uPaint ? car.paint.uniforms.uPaint.value : RINGC; }
-  /** ONE JAGGED STAR (U5) at a point of contact, drifting (vx, vz): four puffs that outlive it, the star, six chunky pieces flying out of it */
   function star(x, z, vx, vz, c) {
     PB.fill(-1e9);
     for (let k = 0; k < STAR.puffs; k++) { const sx = k & 1 ? 1 : -1, sz = k & 2 ? 1 : -1; puff(x + sx * 2.3, z + sz * 1.9, vx + sx * 3.2, vz + sz * 2.6, 1.25, 1.1, STAR.life + STAR.after); }
@@ -940,11 +873,9 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
       E[12] = glint ? C_GLINT : C_STREAK; E[14] = 1; E[15] = glint ? 0 : 1; E[17] = 14; E[18] = 0.16; emit();
     }
   }
-  /** the car's corner that met the barrier → E's start */
   function corner(side, roadH) {
     const a = Math.atan2(P[3], P[2]) - roadH; at(side * car.half[0], 1, (Math.sin(a) * side > 0 ? -1 : 1) * car.half[1]);
   }
-  /** the barrier's tube is broken where the car goes over it */
   function breakBar(side, roadH) { N[FXN.brkX] = P[0] + Math.cos(roadH) * side * 2.2; N[FXN.brkZ] = P[1] + Math.sin(roadH) * side * 2.2; N[FXN.brkR] = 5.5; }
   return fx;
 }
