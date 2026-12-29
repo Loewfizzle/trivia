@@ -86,17 +86,17 @@ test('TUNNEL CITY\'s COLOURS (U10): a new pair at every GEAR UP, never the same 
   const gap = (a, b) => { const d = Math.abs(hueOf(a) - hueOf(b)) % 360; return Math.min(d, 360 - d); };
   assert.equal(TUNNEL_LIGHTS.length, 6); assert.equal(CITY_STREET.length, 6); assert.ok(CITY_HUE >= 15);
   assert.deepEqual([0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0x808080].map(hueOf), [0, 120, 240, 60, 0]);
-  for (let sd = 1; sd <= 300; sd++) for (const look of ['night', 'day']) {
+  for (let sd = 1; sd <= 300; sd++) {   // (one city for both looks: its pair keeps clear of the stage's barriers by night AND by day)
     let was = -1; const seen = new Set();
     for (let s = TUNNEL_FROM; s < TUNNEL_FROM + 14; s++) {
-      const c = cityPairAt(sd, s, 0, look), P = TUNNEL_LIGHTS[c], B = NEONS[neonAt(sd, s, 0, look)];
+      const c = cityPairAt(sd, s, 0), P = TUNNEL_LIGHTS[c], B = ['night', 'day'].map(look => NEONS[neonAt(sd, s, 0, look)]);
       assert.notEqual(c, was, `seed ${sd}, stage ${s + 1}: a new pair`); was = c; seen.add(c);
-      const least = (X, N) => Math.min(...[X.a, X.b].flatMap(x => [N.a, N.b].map(n => gap(x, n))));
-      assert.ok(least(P, B) >= 15 || TUNNEL_LIGHTS.every((X, i) => i === c || least(X, B) < CITY_HUE || i === cityPairAt(sd, s - 1, 0, look)), `seed ${sd}, stage ${s + 1}: ${least(P, B).toFixed(0)} degrees from its barriers`);
+      const least = (X, NN) => Math.min(...NN.flatMap(N => [X.a, X.b].flatMap(x => [N.a, N.b].map(n => gap(x, n)))));
+      assert.ok(least(P, B) >= 15 || TUNNEL_LIGHTS.every((X, i) => i === c || least(X, B) < CITY_HUE || (s > TUNNEL_FROM && i === cityPairAt(sd, s - 1, 0))), `seed ${sd}, stage ${s + 1}: ${least(P, B).toFixed(0)} degrees from its barriers`);
     }
     assert.ok(seen.size >= 4, `seed ${sd}: ${seen.size} pairs in fourteen stages`);
   }
-  assert.equal(cityPairAt(77, 15, 0, 'night'), cityPairAt(77, 15, 0, 'night'));
+  assert.equal(cityPairAt.length, 2, 'it never asks for the look: the same city by night and by day'); assert.equal(cityPairAt(77, 15), cityPairAt(77, 15, 0));
   // (very dark orange is brown, very dark lime is olive: those streets take the pair's second colour)
   TUNNEL_LIGHTS.forEach((P, i) => { const h = hueOf(CITY_STREET[i] ? P.b : P.a); assert.ok(h < 20 || h > 100, `pair ${i}: the streets' hue ${h.toFixed(0)}`); });
 });
@@ -249,7 +249,7 @@ test('THE WEATHER STOPS DEAD AT THE PORTAL — a streak / a flake / a car\'s spr
   assert.match(dv, /float swOut\(vec3 p\) \{ return uClip\.w > 0\.5 && uClip\.x \* p\.x \+ uClip\.y \* p\.z \+ uClip\.z > 0\.0 \? 0\.0 : 1\.0; \}/);
   assert.equal((dv.match(/swOut\(p\)/g) || []).length, 2, 'the rain\'s + the snow\'s vertex shaders both ask');
   // (the plane holds from the moment the portal is in the window — the storm's last bridge sees it — to the end of the entrance stage)
-  assert.match(dv, /const known = I\[2\] === 1 && I\[3\] <= TF, entering = known && I\[3\] === TF, under = CT\[1\] === 1 \|\| \(entering && !D\.outside\(cx, cz\)\);/);
+  assert.match(dv, /const known = I\[2\] === 1 && I\[3\] <= TF, entering = known && I\[3\] === TF, under = CT\[1\] === 1;/);
   assert.match(dv, /clipU\.value\.w = known \? 1 : 0;/);
   assert.match(dv, /S\[DST\.rain\] = under \? 0 : rainK;/, 'the rain\'s level (its sound) is 0 the moment the car is under the portal — never a fade through the wall');
   assert.match(dv, /if \(rainK > 0\.5 && run && !under\) \{/, 'no lightning under the tunnel\'s roof');
