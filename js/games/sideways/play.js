@@ -8,7 +8,7 @@
 //   P4C — ?traffic=0: the same road with no cars (the owner's A/B) · P4D — ?streak=hot|fire|nuclear: HOT STREAK's look held at a level · unstoppable|impossible: a streak of 20 | 30 reached 3 s after GO, then every 8 s, the whole moment (U9)
 //   P4B — THE BOT ROOM: ?mode=match&rivals=1..7 (+ &spectate=1) — a match against the sims' bots (botmatch.js), nothing counts
 //   7A — ?from=N: start N stages up the road (`?from=3` = straight to the JUMPS)
-//   THE WEATHER ZONES — ?district=clear|fog|snow|storm|tunnel: start inside that zone
+//   THE WEATHER ZONES — ?district=clear|fog|snow|storm|tunnel: start inside that zone · mouth (U10): two corners before THE TUNNEL CITY
 //   U7 — ?sun=0..16: the day's sun held where it stands after N road corners
 //   P5B — ?music=0: the old shared music (the whole list: play-keys.js)
 import { h } from '../../ui/dom.js';
@@ -16,7 +16,7 @@ import { createStage } from './stage.js';
 import { BEST_KEY, BEST_M_KEY, cleanBest, hintFor, learnRun, closeLine, ownsFrom, longestStreak, PLAY_STREAK_KEY } from './lines.js';
 import { endCard } from './endscreen.js';
 import { lazyImport } from '../../ui/lazy-import.js';
-import { PAGE_KEYS } from './play-keys.js';
+import { PAGE_KEYS, mouthTune } from './play-keys.js';
 
 const app = document.getElementById('app');
 const Q = new URLSearchParams(location.search);
@@ -51,7 +51,7 @@ if (BOTS) {
     S = room.stage(); window.__swBots = room;
   }).catch(() => { app.textContent = 'The bot room could not load.'; });
 } else S = createStage(app, {
-  q, hook: '__swPlay', best, music: 'own', note: 'TEST PAGE — NOTHING COUNTS YET',
+  q, hook: '__swPlay', best, music: 'own', note: 'TEST PAGE — NOTHING COUNTS YET', tune: q.get('district') === 'mouth' ? mouthTune : null,
   onEnd: r => {
     const k = longestStreak(ls.get(PLAY_STREAK_KEY), r.streak); ls.set(PLAY_STREAK_KEY, k.mark);
     EC.set({ words: r.words, corners: r.corners, perfects: r.perfects, streak: r.streak, longest: k.longest, reached: r.stage + (r.from || 0) });
