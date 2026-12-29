@@ -2865,3 +2865,9 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - The flames look like real fire: moving, glowing, no drawn outline. Same colours, sizes, bursts and rules as U5.
 - The player's car, the cop, the traffic and the gems get real light and shadow, so that they no longer look pasted on.
 - The day sky (Sunset 1) moves to pass 7. Eleven passes in all.
+
+## SIDEWAYS U7: THE SUNSET, NUCLEAR EVERY TIME (Ben, Dec 28)
+- By day a run is ONE sunset: a big gold sun that sinks as you clear corners, then coral, peach fog, a pink and violet dusk with snow, a dark storm with a red strip on the horizon. Teal water. The day towers and the clouds under the road go. Night stays as it is.
+- The announcer says NUCLEAR every time it is reached, and the sky goes dark for its beat every time. No shout at the start of a run.
+- The engine stays exactly as U6 left it. New takes (UNSTOPPABLE, an 80s supercar engine) are made for Ben to pick from and go into the pass after this one.
+- Sunset 1 and 2 are one pass now. Left: Starry Night, Tunnel City, final fixes.
