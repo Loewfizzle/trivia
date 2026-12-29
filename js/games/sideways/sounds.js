@@ -192,6 +192,18 @@ export function sayStreak(Q, was, now, t) {
   if (now < hi) Q[SAY.impossible] = -1;
   if (m === lo || m === hi) sayAsk(Q, m === hi ? SAY.impossible : SAY.unstoppable, t + SAY.mark);
 }
+/** U9 — THE WORD's TURN (UNSTOPPABLE, IMPOSSIBLE): W = [0] 0 none, 1 waits for its place, 2 stands · [1] since when · [2] the place last taken at. It stands at once on a free
+ *  place; on one that was taken only once it has been free for WORD_FREE s (ESCAPED! holds 75 ticks, GEAR UP may come 76 ticks after it); taken again early on, it waits anew.
+ *  → the seconds it stands, of `dur` (−1 not) */
+export const WORD_FREE = 0.17;
+export const wordAsk = W => { W[0] = 1; W[1] = -1; W[2] = -1e9; };
+export function wordStep(W, now, taken, dur) {
+  if (W[0] === 0) return -1;
+  if (taken) { W[2] = now; if (W[0] === 2) W[0] = now - W[1] < dur / 2 ? 1 : 0; return -1; }
+  if (W[0] === 1) { if (now - W[2] < WORD_FREE) return -1; W[0] = 2; W[1] = now; }
+  if (now - W[1] >= dur) { W[0] = 0; return -1; }
+  return now - W[1];
+}
 /** a run is over: only BUSTED may still speak */
 export function sayDrop(Q) { for (let k = 1; k < SAYS; k++) Q[k] = -1; }
 /** → the line to say now (−1 none) */

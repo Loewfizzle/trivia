@@ -430,3 +430,17 @@ test('THE DOC names every sound + its file; the pass log is there', () => {
   for (const w of ['?enginevol=', '?engine=old', '?gearvol=', 'ElevenLabs', 'mood:day', 'mood:late']) assert.ok(sec.includes(w), w);
   assert.ok(existsSync(new URL('../docs/games/passes/sideways-u4.md', import.meta.url)), 'the pass log');
 });
+
+test('U9 — THE WORD\'s TURN: at once on a free place · after ESCAPED! whole, also when GEAR UP comes 73 … 78 ticks after it (a gap of 0 … 3 free ticks) · retaken early: anew · retaken late: seen', async () => {
+  const { wordAsk, wordStep, WORD_FREE } = await import('../js/games/sideways/sounds.js'), S = 0.85, T = 1 / 60;
+  /** the ticks the word stands on, the place taken on `taken(tick)` */
+  const drive = (taken, n = 400) => { const W = new Float64Array(3), on = []; wordAsk(W); for (let i = 0; i < n; i++) if (wordStep(W, 5 + i * T, taken(i), S) >= 0) on.push(i); return on; };
+  const free = drive(() => false); assert.equal(free[0], 0); assert.ok(free.length >= 50 && free.length <= 52, `its whole time (${free.length})`);
+  for (let gear = 60; gear <= 90; gear++) {
+    const on = drive(i => i < 75 || (i >= gear && i < gear + 78)), run = on.filter((x, i) => i === 0 || x === on[i - 1] + 1).length;
+    assert.ok(on.length >= 50, `GEAR UP ${gear} ticks after ESCAPED!: the word comes (${on.length} ticks)`); assert.equal(on.at(-1) - on.at(-51 + 1), 49, `… and stands whole at the end (${run})`);
+    if (gear < 75 + Math.ceil(WORD_FREE / T)) assert.ok(on[0] >= gear + 78, `no flash of it in the gap (GEAR UP at ${gear})`);
+  }
+  assert.ok(drive(i => i >= 40 && i < 118).at(-1) < 40, 'seen for more than half its time: not said twice');
+  assert.ok(drive(i => i >= 5 && i < 83).at(-1) > 130, 'gone after five ticks: it comes again, whole');
+});

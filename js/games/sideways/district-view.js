@@ -204,7 +204,9 @@ export const WATER_DRY = `
     float aa = max(fwidth(d), 0.02), far = 1.0 - smoothstep(1.2, 5.0, aa), lee = smoothstep(-aa, aa, d) * (1.0 - smoothstep(0.0, ${SNOW_DRIFT.lee}.0 * k + 0.01, d)), top = (1.0 - smoothstep(-aa, aa, d)) * smoothstep(-${SNOW_DRIFT.top}.0 * k - 0.01, 0.0, d);
     // (the wind's fine ripples run along the lit top: thin lines that fade out before they could shimmer)
     top *= 1.0 - 0.3 * smoothstep(0.45, 0.95, sin(d * 3.4 + 1.6 * sin(x * 9.0 + h1 * 6.0))) * (1.0 - smoothstep(0.12, 0.34, aa));
-    c = mix(c, mix(mix(uDry.rgb, uDryL, 0.85 * top * k * far), uDryS, 0.85 * lee * sqrt(k) * far), uDry.a); }`;
+    // (by night the drifts carry the field alone: their lit tops wider, their light and shade whole)
+    float deep = 0.85 + 0.15 * uNight; top = mix(top, sqrt(top), uNight);
+    c = mix(c, mix(mix(uDry.rgb, uDryL, deep * top * k * far), uDryS, deep * lee * sqrt(k) * far), uDry.a); }`;
 
 /** THE NOISE the fog reads: a small picture made HERE (never loaded) that TILES — r · g · b = three layers of billows, each its whole range */
 export function fogNoise(n = 128) {

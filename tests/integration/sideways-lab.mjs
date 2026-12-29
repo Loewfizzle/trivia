@@ -2416,7 +2416,7 @@ if (want('marks')) {
     noErrors(t, `MARKS ${name}`); await t.close(); return { up, got, ...r, w: r.rows.filter(x => x[1] > 3), marks: r.ev.filter(e => e[0] === 'mark').map(e => e[2]) };
   };
   const len = w => (w.length ? w.at(-1)[0] - w[0][0] : 0), END = n => `window.__m.done > 0 && window.__sw.R.car.t > window.__m.done + ${n}`;
-  const [a, b2, c, d, e] = await Promise.all([
+  const [a, b2, c, d, e, g1, g2] = await Promise.all([
     // GEAR UP and 17 → 22 in one frame: the word waits for its place, then stands its whole time
     marks('gear', 'seed=7&look=night', "(L.off = s.fx.on('gear', () => { if (!L.done) { set(22); L.done = s.R.car.t; } }), t => { if (!L.done) set(17); })", END(170)),
     // 0 → 30 in one frame, on a PERFECT's own: one mark, one word, no NUCLEAR; PERFECT is gone
@@ -2427,6 +2427,8 @@ if (want('marks')) {
     marks('away', 'seed=7&look=day', "t => { if (t < 200) set(12); else if (!L.done) { L.done = t; set(31); s.fx.away(); } }", END(90)),
     // HOT, ON FIRE, NUCLEAR, each on a PERFECT
     marks('levels', 'seed=7&look=night', "(L.k = 0, s.fx.on('perfect', () => { if (L.k < 3) set([3, 6, 10][L.k++]); if (L.k === 3 && !L.done) L.done = s.R.car.t; }), t => { if (!L.k) set(0); })", END(90), 90000),
+    // THE FRESH EYES' find: ESCAPED!, then GEAR UP 76 … 78 ticks after it: the place is free for a tick or three between them, and the word was lost there
+    ...['seed=7', 'seed=3'].map((q, i) => marks(`gap-${i}`, `${q}&chaseon=1&look=${i ? 'day' : 'night'}`, "(s.fx.on('escape', () => { if (!L.done) L.done = s.R.car.t; }), t => { if (!L.done) set(18); })", END(260), 90000)),
   ]);
   const seen = [a, c].reduce((n, x) => n + x.rows.filter(y => y[2]).length, 0), both = [a, b2, c, d, e].flatMap(x => x.rows.filter(y => y[1] && y[2])), words = [1, 2, 3].filter(k => e.rows.some(x => x[1] === k));
   ok(e.got && words.length === 3 && !both.length && seen > 0, `MARKS: ${words.map(k => W[k]).join(' · ')} on a PERFECT each: PERFECT (alone on ${seen} frames of the other runs) is never on the screen with a streak's word (${both.length} frames of ${[a, b2, c, d, e].reduce((n, x) => n + x.rows.length, 0)})`);
@@ -2435,6 +2437,7 @@ if (want('marks')) {
   ok(b2.got && b2.marks.length === 1 && b2.marks[0] === 30 && b2.w.every(x => x[1] === 5) && len(b2.w) >= whole - 14 && !b2.rows.some(x => x[0] >= b2.done + 2 && x[0] < b2.done + 50 && (x[2] || (x[1] && x[1] < 4))), `MARKS: 0 → 30 at once: the one mark (${b2.marks.join(' ')}), ${W[b2.w[0]?.[1] || 0]} alone, ${len(b2.w)} ticks; PERFECT gone in its frame`);
   ok(b2.ids.filter(x => x === 'explosion').length === 1 && !b2.ids.some(x => x === 'nuke-ignite' || /^say-(nuclear|unst)/.test(x)) && b2.ids.filter(x => x === 'say-impossible').length === 1, `MARKS: … its explosion + IMPOSSIBLE; no NUCLEAR bang, no other voice (${b2.ids.filter(x => /say|explosion|nuke/.test(x)).join(' ')})`);
   ok(c.got && c.done && c.marks.includes(20) && c.w.length && !c.w.some(x => x[3] || x[2]) && c.w[0][0] >= c.done + 60 && len(c.w) >= whole - 14, `MARKS: ESCAPED! holds the place: UNSTOPPABLE follows it (from ${c.w.length ? c.w[0][0] - c.done : '—'} ticks after it) and stands ${len(c.w)} ticks`);
+  for (const [n, x] of [['seed 7', g1], ['seed 3', g2]]) { const gr = x.ev.find(v => v[0] === 'gear' && v[1] >= x.done); ok(x.got && x.marks.includes(20) && x.w.length && !x.w.some(v => v[2] || v[3] || v[4]) && len(x.w) >= whole - 14, `MARKS: ${n}: ESCAPED!, GEAR UP ${gr ? gr[1] - x.done : '—'} ticks after it, then UNSTOPPABLE (from ${x.w.length ? x.w[0][0] - x.done : '—'}) for ${len(x.w)} ticks`); }
   ok(d.got && !d.marks.some(n => n > 15) && !d.w.length && !d.ids.some(x => /^say-(imp|uns)/.test(x)), `MARKS: a run driven unseen over 20 + 30: no event, no word, no voice (${d.marks.join(' ') || 'none'})`);
 }
 

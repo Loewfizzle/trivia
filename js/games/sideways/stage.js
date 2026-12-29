@@ -33,7 +33,7 @@ function jumpD(D, K, C, a) { D[DRAWN.ju] = juOf(K, a); D[DRAWN.jr] = jrOf(K, C);
 /** 7B — THE COP CHASE in the drawn record (the view's chaser, the fire's events, the sound's siren, the HUD's glow) */
 function chaseD(D, K) { D[DRAWN.ch] = K.ch; D[DRAWN.cg] = K.cg; D[DRAWN.cid] = K.cid; D[DRAWN.ct0] = K.ct0; D[DRAWN.cte] = K.cte; D[DRAWN.ces] = K.ces; D[DRAWN.chn] = K.chn; D[DRAWN.cwn] = K.cwn; D[DRAWN.cwid] = K.cwid; D[DRAWN.cwt] = K.cwt; D[DRAWN.gm] = K.gm; D[DRAWN.gg] = K.gg; }
 import { CRASH, crashScale, REV, revNew, revReset, revStep, sunStep, cornersOf } from './fx.js';
-import { musicFor, HEARD, gearVol, engineVol, engineKind, ENGINE_NOW, SAY } from './sounds.js';
+import { musicFor, HEARD, gearVol, engineVol, engineKind, ENGINE_NOW, SAY, wordAsk, wordStep } from './sounds.js';
 import { uploadMeter, uploadLine } from './ranges.js';
 import { endWords, causeOf } from './logic.js';
 import { playOf } from './runlink.js';
@@ -198,10 +198,10 @@ export function createStage(root, o = {}) {
   const HR = new Float64Array(HUD.n), RV = new Float64Array(RIV.n * RIVALS_MAX), HM = new Float64Array(5).fill(-1), PF_AT = 0, GEAR_AT = 1, SPLIT_AT = 2, SK_AT = 3, DIST_AT = 4;
   let ghud = null, hudOff = false, hudDirty = false, nRiv = 0, shownGear = 0, distI = 0;   // (distI: the district whose name shows — 1 … 4)
   const AWAY = 30;   // (ticks)
-  let shownSk = 0, shownSkL = 0, callL = 0, callK = 0, callW = false;
+  let shownSk = 0, shownSkL = 0, callL = 0, callK = 0; const WORD = new Float64Array(3);
   const callDom = l => { callK++; for (let i = 0; i < callEls.length; i++) { if (i === l - 1) callEls[i].dataset.k = callK & 1 ? 'a' : 'b'; else delete callEls[i].dataset.k; } delete pfEl.dataset.k; N[DOM_AT] = performance.now(); };
-  /** U9 — a streak of 20 | 30 reached (fx.js' one `mark`): its word. `callW` = it waits for its place (hudFrame) */
-  const onMark = p => { const l = p.n === SAY.marks[0] ? 4 : p.n === SAY.marks[1] ? 5 : 0; if (!l) return; HM[SK_AT] = N[CLOCK]; callL = l; callW = true; if (HUD_DOM) callDom(l); };
+  /** U9 — a streak of 20 | 30 reached (fx.js' one `mark`): its word, in its turn (sounds.js#wordStep) */
+  const onMark = p => { const l = p.n === SAY.marks[0] ? 4 : p.n === SAY.marks[1] ? 5 : 0; if (!l) return; HM[SK_AT] = -1; callL = l; wordAsk(WORD); if (HUD_DOM) callDom(l); };
   let MATCH = false, matchT0 = 0, spectate = false, T_RUN = PLAY ? PLAY.T : null, capped = false, watchI = -1, watchCar = null;
   /** WHAT'S NEW — once, on the title (a run started, a match, a stage gone: never) */
   function wnNow() {
@@ -325,7 +325,7 @@ export function createStage(root, o = {}) {
     if (view) { view.reset(R.course); view.settle(K.idx, settled ? 2 : 60); settled = true; bestLine(view); }
     D[DRAWN.out] = 0; D[DRAWN.fade] = 1; D[DRAWN.stage] = pinStage >= 0 ? pinStage : T.from;
     D[DRAWN.run] = 0; D[DRAWN.held] = 0; D[DRAWN.pf] = 0; D[DRAWN.gears] = 0; D[DRAWN.ot] = 0; D[DRAWN.tick] = 0; D[DRAWN.ft] = 0; D[DRAWN.hid] = -1; D[DRAWN.otick] = 0; D[DRAWN.nm] = 0; D[DRAWN.lat] = 0; D[DRAWN.hw] = R.course.pw[K.idx & MASK] / FP;
-    D[DRAWN.sk] = 0; D[DRAWN.skl] = 0; D[DRAWN.skw] = 0; shownSk = 0; shownSkL = 0; callL = 0; callW = false;
+    D[DRAWN.sk] = 0; D[DRAWN.skl] = 0; D[DRAWN.skw] = 0; shownSk = 0; shownSkL = 0; callL = 0; WORD[0] = 0;
     D[X] = K.x / FP; D[Y] = K.y / FP; D[H] = K.h * RAD_A; D[V] = K.v * RAD_A; D[DRAWN.idx] = K.idx;
     jumpD(D, K, R.course, 0); sunNow();   // (7A — on the ground, no jump yet: −1s)
   }
@@ -338,7 +338,7 @@ export function createStage(root, o = {}) {
     // (TRAP: the podium turns the GL HUD off (hudOff) and PLAY AGAIN keeps the warm stage: every run turns it on again)
     hudOff = false;
     hint.hidden = true; outCard.hidden = true;
-    shownSk = MARK_DEMO ? MARK_DEMO - 1 : 0; shownSkL = 0; callL = 0; callW = false;   // (P4D — HOT STREAK as shown)
+    shownSk = MARK_DEMO ? MARK_DEMO - 1 : 0; shownSkL = 0; callL = 0; WORD[0] = 0;   // (P4D — HOT STREAK as shown)
     splitN = 0; shownPf = 0; shownGear = 0; HM.fill(-1);
     if (!HUD_GL) { splitEl.classList.remove('is-gone'); tallyEl.textContent = ''; delete pfEl.dataset.k; streakEl.textContent = ''; for (const c of callEls) delete c.dataset.k; }
     N[T0] = t0 > 0 ? t0 : performance.now(); CK[0] = 0;
@@ -664,7 +664,8 @@ export function createStage(root, o = {}) {
     chaseHud(st);
     // U9 — UNSTOPPABLE, IMPOSSIBLE: never lost under ESCAPED!, GEAR UP or a zone's name: the word waits, then stands its whole time (a streak lost meanwhile: none)
     const taken = heldBy(HR);
-    if (callW) { if (st !== 'run' || shownSk < SAY.marks[0]) { callW = false; HM[SK_AT] = -1; } else { HM[SK_AT] = N[CLOCK]; callW = taken; } HR[HUD.skT] = callW || HM[SK_AT] < 0 ? -1 : 0; }
+    if (WORD[0] === 1 && (st !== 'run' || shownSk < SAY.marks[0])) WORD[0] = 0;
+    if (WORD[0] > 0) HR[HUD.skT] = wordStep(WORD, N[CLOCK], taken, CALL_S);
     // … a streak's word stands: PERFECT is gone, for good (they printed over each other)
     if (!taken && HR[HUD.skT] >= 0 && HR[HUD.skT] < CALL_S) { HM[PF_AT] = -1; HR[HUD.pfT] = -1; }
     if (lowNow(HR, D, DRAWN.jr, DRAWN.ju)) lowPlace(); else HR[HUD.low] = 0;
@@ -843,7 +844,7 @@ export function createStage(root, o = {}) {
     if (K.stage !== shownGear) { shownGear = K.stage; if (K.stage > 0) { HM[GEAR_AT] = N[CLOCK]; const e = enters(K.stage + T.from); if (e) { distI = e; HM[DIST_AT] = N[CLOCK]; } } }
     {
       const sk = R.sk, l = PIN_SK > sk.lvl ? PIN_SK : sk.lvl, show = MARK_DEMO ? demoSk() : l > 0 ? (PIN_SK && sk.n < STREAK.at[PIN_SK - 1] ? STREAK.at[PIN_SK - 1] : sk.n) : 0;
-      if (l > shownSkL && !NUKE_DEMO && !MARK_DEMO) { HM[SK_AT] = N[CLOCK]; callL = l; callW = false; if (HUD_DOM) callDom(l); }
+      if (l > shownSkL && !NUKE_DEMO && !MARK_DEMO) { HM[SK_AT] = N[CLOCK]; callL = l; WORD[0] = 0; if (HUD_DOM) callDom(l); }
       shownSkL = l;
       if (show !== shownSk) { shownSk = show; if (HUD_DOM) { streakEl.textContent = show ? 'STREAK ' + String(show) : ''; N[DOM_AT] = performance.now(); } }
     }

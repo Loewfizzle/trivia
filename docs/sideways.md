@@ -23,6 +23,7 @@ service worker, nothing of this game).
 | pass | date | log | what |
 | --- | --- | --- | --- |
 | U1 — SNOW SOONER, FAIR GEMS, SO CLOSE | Dec 27 2026 | `docs/games/passes/sideways-u1.md` | **RULE SET v15** (a touch takes a gem; road, traffic + driving = v14's) on the SAME board · the weather sooner (3 · 5 · 8 · 16) · the lemon gem · SO CLOSE + STREAK n · YOUR LONGEST · WHAT'S NEW · draw calls 58 → 50 by night · two tabs mid-match — "U1" at the end |
+| U9 — IMPOSSIBLE, THE WORDS, REAL SNOW | Dec 29 2026 | `docs/games/passes/sideways-u9.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): one crossing (`mark`) starts everything at a streak of 20 and 30: explosion, dark beat, living sky, the word, the voice · IMPOSSIBLE at 30 · PERFECT never under a streak's word · a flat, still snowfield with long low drifts · headlights by day stronger in bad weather · calm towers by night |
 | U8 — STARRY NIGHT, STRONGER NIGHT SHADOWS, UNSTOPPABLE | Dec 29 2026 | `docs/games/passes/sideways-u8.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): five painted night skies (two gears, fog, snow, storm), still while you drive · the horizon melts · a cold blue snowfield · THE LIVING SKY at NUCLEAR (`alive.js`), by day the sunset melts into its painted version · the night's shadows 0.62 / 0.85 · the announcer says UNSTOPPABLE at a streak of 20 — "U8" near the end |
 | U7 — THE SUNSET, NUCLEAR EVERY TIME | Dec 29 2026 | `docs/games/passes/sideways-u7.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): by day a run is ONE sunset (a drawn sun that sinks with the road's corners, teal water, a warm dark road, a rose bridge; peach fog, lilac snow, a violet storm with a red strip; no towers, clouds in the storm alone; headlights in bad weather) · NUCLEAR's voice + dark beat every time, two takes · softer night shadows — "U7" at the end |
 | U6 — THE OLD ENGINE BACK, REAL FIRE, DEPTH | Dec 28 2026 | `docs/games/passes/sideways-u6.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): the engine from before U4, lower, softer, with the revs (`?engine=old`) · real fire (JET_F) · ONE sun (`light.js`): the cars, the cop, the traffic, the gem in light and shadow, a soft shadow away from it, the lean |
@@ -1665,7 +1666,7 @@ every `/sideways-play?district=…` link started a plain run. The whole list (no
 - the look + the road: `?look=` · `?seed=` · `?traffic=` · `?streak=` · `?from=` (N stages up the road) · `?district=` (clear | fog | snow | storm | tunnel — the run starts inside that zone)
 - by ear: `?gearvol=` (GEAR UP, dB: −12 … +12) · `?enginevol=` (U4 — the engine, dB: −9 … +9) · `?engine=old` (U6 — the engine untouched, as before U4) · `?music=` (the backup takes' switches are gone with their files: U4)
 - THE CARDS PASS: `?whatsnew=1` — WHAT'S NEW as for a device that never saw it (the stage reads it; never a counted run's)
-- U2: `?chaseon=1` (a cop chase pinned on). U8: `?streak=nuclear` shows NUCLEAR's living sky at every replay, by night and by day; `?streak=unstoppable` reaches a streak of 20 3 s after GO, then every 8 s (THE ANNOUNCER). Never in a run that counts.
+- U2: `?chaseon=1` (a cop chase pinned on). U8: `?streak=nuclear` shows NUCLEAR's living sky at every replay, by night and by day; U9: `?streak=unstoppable` and `?streak=impossible` show NUCLEAR's look at 19 | 29 from GO and cross 20 | 30 3 s after GO, then every 8 s: the whole real moment. Never in a run that counts.
 - U7: `?sun=0..16` — the day's sun held where it stands after N ROAD corners (0 = high at the start, 16 = the fog's first corner); without it `DRAWN.sun` follows the run. Never in a run that counts
 - the page's own (never the stage's): `?mode=` · `?rivals=` · `?spectate=` (THE BOT ROOM).
 `tests/sideways-play-switches.test.mjs`: every switch `stage.js` reads is on this list or on the lab's own (`LAB_ONLY`) — a new switch
@@ -3350,7 +3351,7 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
 ### FOG, SNOW, STORM BY DAY (`district-view.js#DAY_ZONES`; the pictures: `build-sideways-districts.py#PAINTED`)
 - FOG: peach bank and mist, the sun a pale glow without a disc. SNOW: a lilac field of wind-blown drifts that lie still (`WATER_DRY`: a long lit slope, a crest, its lee side in the shade), pink where the light falls. STORM: violet, the clouds under the road thin and red from below (the only weather with clouds by day), water #26284A,
   a pale lip along a broken road's edge (`lipU`; the storm alone, by day).
-- **THE HEADLIGHTS BY DAY** (`DAY_ZONES.head`: half, half, 70 %; `FXN.headDay` → `fx.js` raises the pods): a pale cream COVER, not added light (`uBeam.z`), your car alone.
+- **THE HEADLIGHTS BY DAY** (`DAY_ZONES.head`: since U9 75, 75, 95 %; `FXN.headDay` → `fx.js` raises the pods): a pale cream COVER, not added light (`uBeam.z`), your car alone.
 - GEAR UP's shockwave by day is one cream: over open water the pairs' colours read as a stain.
 
 ## U8 — STARRY NIGHT, STRONGER NIGHT SHADOWS, UNSTOPPABLE (Dec 29 2026 — `docs/games/passes/sideways-u8.md`)
@@ -3369,6 +3370,23 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
 - COST: about 1 ms a frame of the mini PC's graphics at 3x; no draw call more, nothing compiled, nothing uploaded in a run (`sideways-lab --only=sky` ALIVE; its speed: `SPEED_NUKE=1 --only=speed`).
 ### THE SHADOWS BY NIGHT (`light.js#SHADOW`)
 Yours `k` 0.85, the others' `road` 0.62 (they were 0.65 and 0.42); in fog 0.65 of that (`fogNight`). They fall 1.4 times as far as by day (`far`): seen beside the car, not only under it. By day as before: 0.62, 0.5, in fog 0.5.
+
+## U9 — IMPOSSIBLE, THE WORDS, REAL SNOW (Dec 29 2026 — `docs/games/passes/sideways-u9.md`)
+LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. Where a line above differs about the snowfield, the night's towers, the headlights by day or a streak of 20 and 30, this holds.
+### ONE CROSSING (`sounds.js#markOf`, `fx.js` `mark`)
+- A streak's 15, 20, 30, 40 … is a CROSSING (was below, is now at or above): fired ONCE by `fx.js`, in its frame. Sound, ring, word, dark beat and living sky hang on that event, never on the number: an ESCAPED (+3) may jump over the 20.
+- At 20 and 30: the explosion with its ring, the dark beat (never under reduced motion), the living sky (NUCLEAR's rules: not in the tunnel, a crash or a GEAR UP ends it), the word, the voice 0.57 s after it. The other marks: explosion and ring only. A PERFECT that makes the crossing keeps its own blast first, the explosion 0.12 s after it. One jump over several marks, or over NUCLEAR and a mark: the highest alone, without `nuke-ignite`.
+- Nothing starts on a run picked up again, a rebuilt view, the first frame of a run, or after more than 30 ticks driven unseen (`fx.away()`).
+### THE WORDS (`css/sideways-lab.css` `.sw-skc.is-4`, `.is-5`; `stage.js#onMark`; `hudgl.js#heldBy`)
+- UNSTOPPABLE #9A5CFF with a #6FC4FF edge, IMPOSSIBLE #FFF6D8 with a #FFC928 edge: NUCLEAR's place, 0.85 s, dark outline and entrance, at least 16 px from each side (`WORD_EDGE`), also while they pop in.
+- ESCAPED!, GEAR UP or a zone's name holds the place: the word waits and then stands its whole time. A streak lost meanwhile: no word.
+- PERFECT never shares the screen with a streak's word (all five): it is gone in the same frame, also in its low place before a jump.
+- The lab: `sideways-lab.mjs --only=marks` (about a minute).
+### THE SNOWFIELD (`district-view.js#WATER_DRY`, `SNOW_DRIFT`)
+One flat colour, and on it a few long low drifts, all in the wind's one direction, all lit from the same side: a smooth lit top with fine ripples, ONE crisp crest, its shade behind it. One drift a cell, never out of its own row. It reads no picture and no clock, so it can not slide or change. No clouds under the road in the snow by night, and the living sky never colours the field.
+### HEADLIGHTS BY DAY, THE NIGHT TOWERS
+- `DAY_ZONES.head`: fog and snow 0.75, storm 0.95.
+- Six plain slabs, one setback at most, dark roofs (`uRoof` #140F2E; TRAP: every other mesh needs `Vector4(0, 0, 0, 0)`, a bare one has w = 1 and turned the bridge black) with a thin lit edge (`TIP`: the edge is the tower's top), their neon at 57 % (`SKY_GLOW` 0.24, `uNeonK` 0.275). The night bridge and its fan are as they were.
 
 ## THE CODE's HISTORY (moved from the files in U8, Dec 29 2026: THE CODE BUDGET — the comments as they stood, verbatim)
 ### view.js
