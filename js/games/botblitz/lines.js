@@ -1,6 +1,6 @@
 // BOT BLITZ — THE BOARD's NAME, THE NEXT RIVAL, THE RECORD LINE (P4A — docs/botblitz.md "THE BOARD" · "THE NEXT RIVAL"). PURE, no imports: core/match-report.js, the
 // server + the phone read it. EVERY change of the game's rules (tuning.js RULES) starts a FRESH board: the id carries the number (tests/botblitz-lines.test.mjs).
-export const BOARD_RULES = 19, BOARD = `botblitz-r${BOARD_RULES}`;
+export const BOARD_RULES = 20, BOARD = `botblitz-r${BOARD_RULES}`;
 /** THE BOARD's block (ui/end-board.js): the end card's BOARD opens it in a sheet */
 export const END_BOARD = Object.freeze({ b: BOARD, word: 'POINTS' });
 /** this phone's own memory of the best the SERVER last told it (polish: the first second of the end card) */

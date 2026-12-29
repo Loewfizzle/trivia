@@ -1,6 +1,6 @@
 // BOT BLITZ — NO WAY BACK (P4J; docs/botblitz.md "NO WAY BACK"): behind some pairs concrete closes the middle of the road, the same pink squad stands in both halves. PURE + integers, part of the rules: engine.js runs it once a tick + does the shooting; course.js, bot.js + the picture only read it.
-// `run.nb` = null until its pair is on the road ahead, then { i: the pair's beat · y: its line · e: where the concrete ends · u: how far behind the gates the first row stands · sd: his half (0: not picked yet · −1 left · 1 right) · q: how far the concrete is over, 0 … BAR.into · t: ticks since the pick · n0: the squads' number (0: not set yet) · a, b: how many are left on the left + on the right ·
-// c: his army as he came out of the gate · r: the rows that met him · p: what they took · k: 0 it stands, 1 it runs at him, 2 it is gone }
+// `run.nb` = null until its pair is on the road ahead, then { i: the pair's beat · y: its line · e: where the concrete ends · u: how far behind the gates the first row stands · sd: his half (0: not fixed yet · −1 left · 1 right; P4K: from BAR.fix before the gates on) · q: how far the concrete is over, 0 … BAR.into · t: ticks since the gates · n0: the squads' number (0: not set yet) · a, b: how many are left on the left + on the right ·
+// c: his army as he came out of the gate · r: the rows that met him · p: what they took · k: 0 it stands, he has not passed the gates, 1 it runs at him, 2 it is gone }
 import { ADD, SUB, MUL, DIV, BAR, RANGE, COUNT_MAX } from './tuning.js';
 import { div, applyGate, longOf } from './army.js';
 import { hashString } from '../../core/rng.js';

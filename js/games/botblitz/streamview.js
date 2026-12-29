@@ -1,9 +1,9 @@
-// BOT BLITZ — THE STREAM + THE AMBUSH, THE PICTURE (P4I — docs/botblitz.md "THE STREAM", "THE AMBUSH"; stream.js + horde.js have their rules): the small pink groups that keep running at him and the solid wall from rail to rail, in the rogues' own
-// mesh (one draw with them and THE HORDE). They fall from the front as the rules count them down; what reaches him bursts there. No glow, no number (a group is never 30). What dies leaves A STAIN: flat, matt, darker than a living
+// BOT BLITZ — THE STREAM + THE AMBUSH, THE PICTURE (P4I — docs/botblitz.md "THE STREAM", "THE AMBUSH"; stream.js + ambush.js have their rules): the small pink groups that keep running at him and the solid wall from rail to rail, in the rogues' own
+// mesh (one draw with them and THE FLOOD). ONE ROBOT OF THE RULES IS ONE ROBOT HERE (P4K): the one that was hit falls, where it stood; what reaches him bursts there. No glow, no number (a group is never 30). What dies leaves A STAIN: flat, matt, darker than a living
 // robot, under everything; it rolls past him and is gone in 3 s. One mesh, 64 at most.
 import * as THREE from 'three';
 import { FP, SM, AM, LANE_HALF } from './tuning.js';
-import { leftOf, gapOf } from './stream.js';
+import { gapOf } from './stream.js';
 import { BEND, ADDITIVE, instanced, still, upload } from './glsl.js';
 import { FOE } from './look.js';
 
@@ -34,14 +34,15 @@ export function createStreamView(rogue, cap, fx, labels, S, tall = 1) {
   /** robot `i` of a group: aside · behind its front */
   const px = (g, i) => { const row = Math.floor(i / g.per), n = Math.min(g.per, g.n - row * g.per), c = i - row * g.per; return (g.x + ((c + 0.5) / n * 2 - 1) * g.w * (n < g.per ? n / g.per : 1)) / FP + (dice(g.id, i) - 0.5) * 0.36; };
   const pf = (g, i) => (Math.floor(i / g.per) * gapOf(g.n)) / FP + dice(i, g.id) * 0.5;
-  /** a row he let go by runs on past him until it is out of the picture */
-  const pass = (M, i) => { if (!(M.hit >> Math.floor(i / M.g.per) & 1) && by.length < 90) by.push({ x: px(M.g, i), y: M.y + pf(M.g, i), z: dice(i, 21) * 9, s: 0.92 + 0.22 * dice(i, 33) }); };
+  /** who stood here + does not any more: shot down on the spot (P4K: the very one that was hit) — or its row went by him: it runs on past him until it is out of the picture */
+  function drop(M, g) { const L = M.g; for (let r = 0; r < M.z.length; r++) { const was = M.z[r], now = g && r >= g.r ? g.z[r] : 0, off = was & ~now; if (!off) continue; const by1 = g && r < g.r; M.z[r] = now; for (let c = 0; c < L.per; c++) if (off >> c & 1) { const i = r * L.per + c; if (by1) pass(M, i); else fall(px(L, i), M.y + pf(L, i), 0, 0, i, 1); } } }
+  const pass = (M, i) => { if (by.length < 90) by.push({ x: px(M.g, i), y: M.y + pf(M.g, i), z: dice(i, 21) * 9, s: 0.92 + 0.22 * dice(i, 33) }); };
   return {
     mesh, stain, clear() { for (const s of st) s.t = 9; falls.length = by.length = plus.length = 0; met.clear(); wall = null; k = 0; was = 0; },
     /** a row of a group touched him: it bursts on his front */
-    bump(e) { const M = met.get(e.id); if (M) M.hit |= 1 << e.j; for (let i = 0; i < e.met; i++) { const g = M && M.g, n = e.j * (g ? g.per : 1) + i; fall(g ? px(g, n) : e.x / FP, dist + Math.max(0.2, e.f / FP) + 0.5 * dice(i, e.j), 0, FALL_S * 0.5, i, 1); } },
+bump(e) { const M = met.get(e.id), v = M ? M.z[e.j] || 0 : 0; if (!v) return; M.z[e.j] = 0; for (let c = 0; c < M.g.per; c++) if (v >> c & 1) { const n = e.j * M.g.per + c; fall(px(M.g, n), dist + Math.max(0.2, e.f / FP) + 0.5 * dice(c, e.j), 0, FALL_S * 0.5, n, 1); } },
     /** the last of a group fell */
-    freed(e) { if (e.n) { if (plus.length > 2) plus.shift(); plus.push({ n: e.n, x: e.x / FP, y: dist + Math.max(0.6, e.f / FP), t: 0 }); } const M = met.get(e.id); if (!M || !M.on) return; for (let i = M.g.n - M.left; i < M.g.n; i++) if (Math.floor(i / M.g.per) >= M.r) fall(px(M.g, i), M.y + pf(M.g, i), 0, -0.05 * dice(i, 8), i, 1); M.left = 0; },
+    freed(e) { if (e.n) { if (plus.length > 2) plus.shift(); plus.push({ n: e.n, x: e.x / FP, y: dist + Math.max(0.6, e.f / FP), t: 0 }); } const M = met.get(e.id); if (!M || !M.on) return; drop(M, null); M.on = 0; },
     /** THE WALL: it stands on the horizon · its `n` left run on through him · it is down, all of it at once */
     smite(e) { if (wall) { wall.on = 2; wall.half = Math.min(W, e.half); } },
     melted() { if (!wall) return; for (let i = wall.fell; i < WALL_N; i++) { const p = PLACES[i]; fall(p[0], wall.y + p[1], p[2], -0.18 * dice(i, 5), p[3], p[4]); } wall = null; },
@@ -49,12 +50,11 @@ export function createStreamView(rogue, cap, fx, labels, S, tall = 1) {
     frame(run, y, dt, a, place, rn, cx, half) {
       dist = y; tick++; const body = (x, f, ph, s, pitch, h = 0) => { if (rn >= cap || s <= 0) return; const o = rn * 4; rn++; rogue.P[o] = x; rogue.P[o + 1] = h; rogue.P[o + 2] = f; rogue.P[o + 3] = ph; rogue.F[o] = 0; rogue.F[o + 1] = tall * SIZE * s; rogue.F[o + 2] = 0; rogue.F[o + 3] = pitch ? 10 + pitch : 0; };
       for (const g of run.sg) {
-        if (g.y / FP - y > 48) continue; let M = met.get(g.id); const left = g.hp > 0 ? leftOf(g) : 0; if (!M) { M = { g, left, r: g.r, y: 0, on: 0, hit: 0 }; met.set(g.id, M); }
-        const q = g.k ? Math.max(0, 1 - (g.t + a) / SM.rush) : 0; M.y = g.y / FP - (g.y - run.y <= g.at ? SM.v * a / FP : 0) + RUSH * q * Math.sqrt(q); M.g = g; M.on = 1; M.t = tick;
-        for (let i = g.n - M.left, to = g.n - left; i < to; i++) if (i >= 0 && Math.floor(i / g.per) < g.r) pass(M, i); else if (i >= 0) fall(px(g, i), M.y + pf(g, i), 0, -0.04 * dice(i, 8), i, 1); M.left = left; M.r = g.r;
-        for (let i = Math.max(g.n - left, g.r * g.per); i < g.n; i++) { const f = M.y + pf(g, i) - y; if (f < 47 && f > -9) body(px(g, i), f, dice(i, 21) * 9, (0.92 + 0.22 * dice(i, 33)) * Math.min(1, (47 - f) / 6), 0); }
+        if (g.y / FP - y > 48) continue; let M = met.get(g.id); if (!M) { M = { g, z: g.z.map((v, r) => (r < g.r ? 0 : v)), y: 0, on: 0 }; met.set(g.id, M); }
+        const q = g.k ? Math.max(0, 1 - (g.t + a) / SM.rush) : 0; M.y = g.y / FP - (g.y - run.y <= g.at ? SM.v * a / FP : 0) + RUSH * q * Math.sqrt(q); M.g = g; M.on = 1; M.t = tick; drop(M, g);
+        for (let r = g.r; r < M.z.length; r++) for (let c = 0, v = M.z[r]; v; c++, v >>= 1) if (v & 1) { const i = r * g.per + c, f = M.y + pf(g, i) - y; if (f < 47 && f > -9) body(px(g, i), f, dice(i, 21) * 9, (0.92 + 0.22 * dice(i, 33)) * Math.min(1, (47 - f) / 6), 0); }
       }
-      for (const M of met.values()) if (M.on && M.t < tick && M.left) { for (let i = M.g.n - M.left; i < M.g.n; i++) if (M.y + pf(M.g, i) - y < 1) pass(M, i); M.left = 0; }   // (a ship or the wall's road took the ones ahead: they are just gone)
+      for (const M of met.values()) if (M.on && M.t < tick) { M.on = 0; for (let r = 0; r < M.z.length; r++) for (let c = 0; c < M.g.per; c++) { const i = r * M.g.per + c; if (M.z[r] >> c & 1 && M.y + pf(M.g, i) - y < 1) pass(M, i); } M.z.fill(0); }   // (a ship or the wall's road took the ones ahead: they are just gone)
       for (let i = by.length - 1; i >= 0; i--) { const g = by[i]; g.y -= SM.v * 60 / FP * dt; if (g.y - y < -9) { by[i] = by[by.length - 1]; by.pop(); continue; } body(g.x, g.y - y, g.z, g.s, 0); }
       if (tick % 90 === 0) for (const [id, M] of met) if (M.t < tick - 60) met.delete(id);
       // THE AMBUSH: rail to rail, its one big number over it; what he left of it runs on through him

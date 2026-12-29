@@ -1,7 +1,7 @@
 // BOT BLITZ — EVERY NUMBER OF THE RULES (docs/botblitz.md "THE RULES" · "THE GUNS" · "THE ENEMIES"): integers only, FP = 1000 to the unit. Nothing here knows
 // a frame, a clock or a screen; the view's own numbers live with the view.
 /** the version of these rules: in every run + its hash (a run is only ever replayed by its own) */
-export const RULES = 19;
+export const RULES = 20;
 export const TICK_HZ = 60;
 export const TICK_MS = 1000 / TICK_HZ;
 /** positions: 1000 = one unit */
@@ -10,7 +10,7 @@ export const FP = 1000;
 export const LANE_HALF = 4500;
 /** the army rolls this far a tick (7.2 units a second) — at first … */
 export const SPEED = 120;
-/** … then it rolls GENTLY FASTER (P3A): from FAST.from (1:00, P3E) on, FAST.more a tick more (+30 %) over the next FAST.over (by about 4:00, P4G; by 3:00 before: the slower pink let runs live too long, and THE HORDE needs its time). By the DISTANCE alone — army.js#speedAt */
+/** … then it rolls GENTLY FASTER (P3A): from FAST.from (1:00, P3E) on, FAST.more a tick more (+30 %) over the next FAST.over (by about 4:00, P4G; by 3:00 before: the slower pink let runs live too long, and the big ones need their time). By the DISTANCE alone — army.js#speedAt */
 export const FAST = Object.freeze({ from: 432000, over: 1450000, more: 36 });
 /** START AS ONE (the owner, P2): the army at the start · the most it can ever count (P4B: 1,999, a last net — nothing in the course is made to reach it; there the count says MAX) */
 export const START = 1, COUNT_MAX = 1999;
@@ -58,8 +58,8 @@ export const COLS = 12, COL_W = 340, RANGE = 14400, LIT = RANGE, AIM_HELP = 150;
 export const BLOB = 1, UFO = 2, BRUTE = 3, ROGUES = 4, ROCK = 5, POD = 6, STRAY = 7, LASER = 8, STEEL = 9, THINGS = 48, ROCKS = 10;
 /** THE BOSS (P3F) is no thing on the list: he is `run.boss`; this is only his name in what ended a run (BY + BOSS) + in a volley's targets */
 export const BOSS = 10;
-/** … nor is THE HORDE (P4G: `run.hd`): what RAMPAGE aims at while it is there */
-export const HORDE = 11;
+/** … nor is THE FLOOD (P4K: `run.fl`): what RAMPAGE aims at while it is there */
+export const FLOOD = 11;
 /** … nor THE STREAM (P4I: `run.sg`) */
 export const STREAM = 12;
 /** … nor THE AMBUSH's wall (P4I: `run.wl`) */
@@ -96,9 +96,9 @@ export const BD = Object.freeze({ hp: 70, swap: 75, lift: 18 });
 /** THE AVALANCHE (P3E; P4I: FAST): beats without a pair. Rows of gray steel, each fills HALF the road (two lanes that touch): left, right, left, right, never two on the same side. The shout comes `call` ticks before the pair in front of it is passed, the first row meets you `lead` ticks after that pair; the barrels roll `v` a tick (a speed of their own: ROCK_V moves the numbered rocks), from `at` ahead ·
  *  `rows` = how many: the first one of a run, the second, all later ones (from … to) · `step` = the ticks between two rows, the same way; from place `hard` … `hardest` of the course on (4:00) it shrinks from the first to the second of `last` · A ROW CHARGES ONCE, as it passes his line, `pct` % of what stands in its half; if it covers HIM it is a direct hit · `end` = how far behind the leader the last row has to be */
 export const AV = Object.freeze({ call: 60, lead: 130, v: 120, at: 42000, rows: Object.freeze([[5, 5], [6, 6], [6, 8]].map(Object.freeze)), step: Object.freeze([45, 33, 28]), hard: 88, hardest: 130, last: Object.freeze([24, 20]), pct: 6, end: 2500 });
-/** THE AMBUSH (P4I, the owner; horde.js): the first time a run's seven picks are full, no gun comes yet: the next ship brings it. As the gun has landed (`land` ticks after the ship has set him down) a solid pink wall stands on the horizon, rail to rail; it comes `v` a tick + meets him `come` ticks later · `size` = its number by his real army (between two of them in proportion) · P4I-2: under a RAMPAGE it burns row by row while it comes on, the front first: by its PLACE, not by his hits, so that its last row (`deep` behind its front) bursts `stop` in front of his army; pressed late it still falls, within `late` · its two blue gates behind it are worth `gift` % of the army he has then (no pick, nothing beside them) · his own guns take 1/`chip` a hit,
+/** THE AMBUSH (P4I, the owner; ambush.js): the first time a run's seven picks are full, no gun comes yet: the next ship brings it. As the gun has landed (`land` ticks after the ship has set him down) a solid pink wall stands on the horizon, rail to rail; it comes `v` a tick + meets him `come` ticks later · `size` = its number by his real army (between two of them in proportion) · P4I-2: under a RAMPAGE it burns row by row while it comes on, the front first: by its PLACE, not by his hits, so that its last row (`deep` behind its front) bursts `stop` in front of his army; pressed late it still falls, within `late` · its two blue gates behind it are worth `gift` % of the army he has then (no pick, nothing beside them) · his own guns take 1/`chip` a hit,
  *  never more than `guns` % · what is left of it costs him `pct` % of his army in proportion, never the leader, never the armour · melted it frees `free` % · after ship `ships` there is none: the gun comes at once */
-export const AM = Object.freeze({ land: 56, come: 210, v: 12, size: Object.freeze([[50, 150], [200, 420], [800, 1055], [2000, 2325]].map(Object.freeze)), deep: 4000, stop: 1500, late: 2000, chip: 200, guns: 15, pct: 60, free: 5, gift: Object.freeze([48, 52]), ships: 7 });
+export const AM = Object.freeze({ land: 56, come: 210, v: 12, size: Object.freeze([[50, 150], [200, 420], [800, 1055], [2000, 2325]].map(Object.freeze)), deep: 4000, stop: 1500, late: 2000, chip: 200, guns: 15, pct: 60, free: 5, gift: Object.freeze([48, 52]), ships: 6 });
 /** (P4I-2) `lit`: the first fill of a run begins with so many of its seven pieces, + a wrong pick takes nothing from it: five right ones fill it */
 /** RAMPAGE (P3E; P4F: IT IS PRESSED): `need` right picks in a row (the first `free` pairs + the weapon gates count neither way) → it is FULL: the next ship pays double, and it waits for the button (engine.js#canPress). Pressed: `ticks` of minigun fire at the nearest enemy or numbered rock ANYWHERE across the road,
  *  else at the gate you face, else at THE BOSS. While it waits the right picks go on counting for the next one, up to `on` of them (tuned: with five he fills a second one inside THE BOSS's fight and beats him nine times in ten) · a run holds at most `most` presses (the judge's own bound) · P4I: it can't be pressed in the last `quiet` ticks before an avalanche is called either: its five seconds would find nothing to shoot */
@@ -107,24 +107,27 @@ export const RG = Object.freeze({ need: 7, lit: 2, free: 4, ticks: 300, on: 4, m
  *  P4I-2, FAIR: as it comes into sight (`see` ahead) and again as it starts to run a squad is never more than `most` times the REAL army he has then, `few` robots at the least (course.js#squadLimit: from about 3:30 on it climbs back) ·
  *  `first` = THE FIRST GROUP of a run always dies when he faces it (SHOOT PINK! has to be true): its hits are worth so much that it is gone after this share (%) of what he can shoot before it reaches him */
 export const RO = Object.freeze({ at: 34000, v: 31, was: 62, home: 20, pct: 67, soft: 130, first: 45, see: 46500, most: 2, few: 8 });
-/** THE HORDE (P4G, the owner; horde.js): once a run, in the 4th sector (course.js#HORDE_K), `beats` beats without a pair. Everything in ticks at the army's own speed: the word comes `call` before the line of the pair in front of it, both numbers are set + shown `tell` after that line (made for the army he has THEN), the first of `rows` rows
- *  reaches him `lead` after it, one more every `step`; the rows come at him `v` a tick · THE SUM: the thin half holds what he can shoot in that time + `thin` % of his army, the thick one `more` % of his army more (at least `least`); behind it are captured bots, `held` % of that difference (few | many) ·
- *  a hit takes 1 robot, under RAMPAGE `rage` · `gap` = the empty strip between the halves (half) */
-export const HD = Object.freeze({ beats: 3, call: 45, tell: 10, lead: 170, rows: 8, step: 40, v: 31, thin: 25, more: 25, least: 4, held: Object.freeze([50, 150]), most: 40, rage: 6, gap: 250 });
+/** THE FLOOD (P4K, the owner; flood.js): `beats` beats without a pair, the road full of pink from rail to rail. `lanes` side by side, `per` robots in each, `gap` apart; they run `v` a tick · as he has passed the pair in front of it its front stands `from` ahead (it is seen running in from the horizon for `rush` ticks, then it can be hit) ·
+ *  A HIT fells so many that all his hits together fell `over` % of them; the hole is at most `wide` lanes to each side of the leader's own (under RAMPAGE the whole road, `rage` times a minigun's hits), a lane further off counts as `side` more of the way, no lane is mown further back than `deep` · every robot that runs past him counts: he loses `pct` % of that share of the army he has right then, never the last bot, never the armour ·
+ *  as its last robot is gone `gain` % of his army in captured bots run over to him, `least` at least · `calm` = the ticks between it and any other big thing */
+export const FL = Object.freeze({ beats: 3, lanes: 12, per: 100, gap: 530, v: 31, from: 20000, rush: 50, over: 120, wide: 3, side: 900, deep: 12000, rage: 2, pct: 50, gain: 5, least: 10, calm: 180 });
 /** THE STREAM (P4I, the owner: something to shoot; stream.js): small pink robots in loose groups. From beat `from` (0:12) on; they run `v` a tick, their rows stand `gap` apart, a group is half `wide` wide by how many stand in a row (3, 4, 5), its middle at `side` or in the middle of the road · it meets him `meet` before its pair's line; a second one, `twice` % of the time
  *  by the beat, before it (`early`) · `secs` = its health: so many hundredths of a second of the expected army's fire, as much of it as can land on it, by the beat · it costs `pct` % of his real army at most, at least one bot, never the leader; a row is `d` deep (half), an overlap under `graze` is free · shot down whole it frees `free` % of the expected army (`least` to `most` bots) ·
  *  P4I-2, THE ARMY: from place `half` … of the course on (0:30, 1:00) a group fills ONE HALF of the road: `army` robots in rows of `rows`, half `broad` wide, its middle at `mid`, the rows `near2` apart; it changes sides every time · `toll` = what a whole group costs that meets him (%), by the place it stands at (at first, from 1:00, from 3:00) ·
  *  WHILE A RAMPAGE RUNS one more every `every` ticks, no bots in it: it runs in for `rush` ticks before it can be hit, stands `near` ahead or a little further, holds `last` ticks of all his fire; a hit takes `rage` */
-export const SM = Object.freeze({ from: 4, v: 31, gap: 780, wide: Object.freeze([850, 1080, 1300]), side: 2850, meet: 4300, early: 12300, twice: Object.freeze([[8, 0], [22, 35], [40, 60], [60, 90]].map(Object.freeze)), secs: Object.freeze([[4, 60], [11, 100], [50, 130], [60, 200]].map(Object.freeze)),
+export const SM = Object.freeze({ into: 3, from: 4, v: 31, gap: 780, wide: Object.freeze([850, 1080, 1300]), side: 2850, meet: 4300, early: 12300, twice: Object.freeze([[8, 0], [22, 35], [40, 60], [60, 90]].map(Object.freeze)), secs: Object.freeze([[4, 60], [11, 100], [50, 130], [60, 200]].map(Object.freeze)),
   d: 300, toll: Object.freeze([[0, 5], [22, 10], [66, 15]].map(Object.freeze)), half: Object.freeze([11, 22]), army: Object.freeze([36, 63]), rows: 9, broad: 1950, mid: 2250, near2: 630, graze: 300, free: 2, least: 2, most: 5, every: 34, rush: 16, near: 11500, last: 30, rage: 3 });
 /** NO WAY BACK (P4J, the owner; barrier.js): behind a pair concrete closes the middle of the road, from the gates to the moment the next pair lights up, and the same pink squad stands in both halves: the gate he picks decides. `half` = half as thick as it is · `into` = the ticks his army is pushed into its half · the squad: `rows` rows `gap` apart, its first one `front` ticks of the way in front of the gates (9 to 12 units);
  *  it runs `v` a tick once he has picked, a row meets him `touch` % of his army's length before him · A HIT TAKES his army / `per` robots, `least` at the least, under RAMPAGE `rage` times that: so the sum is as true at 2,000 bots as at 100 · THE NUMBERS, for the army he has 19.7 units before the pair, with `thumb` % of the hits one approach can land on its gate:
  *  the wrong gate leaves `close` % of the right one (the first barrier of a run `easy` %), beside a × or a ÷ the + or − is the right one `live` times in a hundred, the squad is `squad` % of what the wrong one leaves, + `slack` % of those hits at least: who lands them all on the wrong gate is still short · a − takes `most` % of his army at most · over `red` bots (the first one, the later ones) its gates are always red ones (two blue ones would both be MAX) · `calm` = the ticks between it and any other big thing */
-export const BAR = Object.freeze({ half: 250, into: 18, rows: 8, gap: 600, front: 64, v: 31, touch: 70, per: 25, least: 3, rage: 3, thumb: 98, close: 75, easy: 48, live: 70, squad: 113, slack: 12, most: 90, red: Object.freeze([400, 900]), calm: 360 });
+/** (P4K, the owner: "I completely missed it") the concrete begins `front0` before the gates with a big block, half as wide as `block`, `long` deep: his side is FIXED as he is `fix` before the gates, so that he is round it in time; until the gates he keeps clear of the block, behind them of the wall alone */
+export const BAR = Object.freeze({ half: 250, block: 600, front0: 5000, long: 1200, fix: 7200, into: 18, rows: 8, gap: 600, front: 64, v: 31, touch: 70, per: 25, least: 3, rage: 3, thumb: 98, close: 75, easy: 48, live: 70, squad: 113, slack: 12, most: 90, red: Object.freeze([400, 900]), calm: 360 });
 /** THE FIRST RED GATES (P4H, the owner: a beginner who guesses must not lose everything): in the beats `from` … `to` (0:25 to 0:42) a − takes at most so many per cent of his REAL army, set as the pair is GATE_EVERY away (P4J) */
 export const FIRST_RED = Object.freeze({ from: 8, to: 14, most: 75 });
 /** a blob clump's half depth · a contact trades at least one body a tick, a clump within ~TRADE ticks */
 export const BLOB_D = 750, TRADE = 16;
+/** (P4K) … it pops: never more than so many ticks of his fire, as he sees it · but so many at least */
+export const BLOB_T = 55, BLOB_LEAST = 3;
 
 // ---- THE SPECIALS (from a supply pod; ONE at a time, a new one replaces the old): their length in ticks
 export const ROCKETS = 1, SHIELD = 2, ARC = 3, MEGA = 4;

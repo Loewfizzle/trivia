@@ -2,7 +2,7 @@
 // thumb, there only while a RAMPAGE is full + waits. It shows itself big over the leader's head once a fill, where the eyes are, and can be tapped right there (entrance.js: when, how long, the slow motion of the first times). This file is the thing you see + when it may be touched; the TAP
 // itself is judged in controls.js (by the finger, never by the button) as is the side, the rules say when it can be pressed (engine.js#canPress).
 import { h } from '../../ui/dom.js';
-import { canPress, isFull, aimOf } from './engine.js';
+import { canPress, isFull, aimOf, floodOn } from './engine.js';
 import { isOpen, CORE } from './fight.js';
 import { drawGun } from './goldgun.js';
 import { createEntrance, HEAR_MS } from './entrance.js';
@@ -16,8 +16,8 @@ export const BIG = 170, ABOVE = 70, FIRST_BIG = Object.freeze({ len: 220, up: 16
 export const OFF = 0, DIM = 1, READY = 2, LIVE = 3;
 /** (P4I, THE AMBUSH) the wall is on its way: TAP! until it is gone · he saved it from there: it only glows, until THE BOSS's open core */
 export const walled = run => !!run.wl && run.wl.t >= 0 && run.wl.k < 2, coreOpen = run => !!run.boss && run.boss.ph === CORE && isOpen(run.boss);
-/** what it shows: not there (P4I: also while the first fill waits for the ship) · there, but not now (dim) · ready · … and something is in its reach: an enemy, a numbered rock, THE HORDE, THE BOSS's open core */
-export const showsOf = run => (!isFull(run) || run.am === 1 ? OFF : !canPress(run) ? DIM : coreOpen(run) || walled(run) || (aimOf(run) && !run.kp) ? LIVE : READY);
+/** what it shows: not there (P4I: also while the first fill waits for the ship) · there, but not now (dim) · ready · … and something is in its reach: an enemy, a numbered rock, THE BOSS's open core (P4K: never for THE FLOOD: he may be saving it) */
+export const showsOf = run => (!isFull(run) || run.am === 1 ? OFF : !canPress(run) ? DIM : coreOpen(run) || walled(run) || (aimOf(run) && !run.kp && !floodOn(run)) ? LIVE : READY);
 /** the gun on the plate: how long, its middle from the plate's corner, how steep it points up to the road · its picture's half size, for a gun `len` long */
 const GUN = { len: 104, x: 51, y: 20, tilt: 0.8 }, half = len => Math.ceil(len * 0.56);
 /** the plate's shape: two corners cut (`o` = in from its edge) */

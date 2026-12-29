@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { cpus } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
-const WAYS = ['never', 'once', 'crowd', 'horde', 'boss'], WHO = ['BEN', 'human'].flatMap(n => WAYS.map(w => [n, w]));
+const WAYS = ['never', 'once', 'crowd', 'flood', 'boss'], WHO = ['BEN', 'human'].flatMap(n => WAYS.map(w => [n, w]));
 function play(E, K, B, n, way, r) {
   const run = E.createRun({ seed: `hunt-${r}` }), h = B.createHuman({ who: '', ...(n === 'BEN' ? B.BEN : {}) }), thumb = B.createPress(way), ev = [], M = new Map(), o = { am: 0, full: 0, hand: null, boss: 0, win: 0, prB: 0, sq: [], end: null, blue: null, picks: 0, right: 0 };
   while (!E.isOver(run) && run.t < 54000) {

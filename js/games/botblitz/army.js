@@ -27,9 +27,10 @@ export const rightOf = (n, cx, b = LANE_HALF) => Math.max(0, Math.min(halfWidth(
 const toHim = (v, his, mk) => (mk ? v + div((his - v) * mk, 1000) : v);
 export const halfOf = run => toHim(halfWidth(run.count), MG.half, run.mk);
 export const longOf = run => toHim(halfLength(run.count), MG.long, run.mk);
-/** THE ROAD HE HAS (P4J): from rail to rail; inside a barrier the concrete is one of its edges, it comes over in BAR.into ticks (`run.nb.q`) */
-export const edgeL = run => (run.nb && run.nb.sd > 0 ? div((LANE_HALF + BAR.half) * run.nb.q, BAR.into) - LANE_HALF : -LANE_HALF);
-export const edgeR = run => (run.nb && run.nb.sd < 0 ? LANE_HALF - div((LANE_HALF + BAR.half) * run.nb.q, BAR.into) : LANE_HALF);
+/** THE ROAD HE HAS (P4J): from rail to rail; inside a barrier the concrete is one of its edges, it comes over in BAR.into ticks (`run.nb.q`); P4K: until he has passed the gates it is the edge of the big block before them */
+const thick = B => (B.k ? BAR.half : BAR.block);
+export const edgeL = run => (run.nb && run.nb.sd > 0 ? div((LANE_HALF + thick(run.nb)) * run.nb.q, BAR.into) - LANE_HALF : -LANE_HALF);
+export const edgeR = run => (run.nb && run.nb.sd < 0 ? LANE_HALF - div((LANE_HALF + thick(run.nb)) * run.nb.q, BAR.into) : LANE_HALF);
 export const leftAt = (run, cx) => Math.max(0, Math.min(halfOf(run), cx - edgeL(run)));
 export const rightAt = (run, cx) => Math.max(0, Math.min(halfOf(run), edgeR(run) - cx));
 /** (no rail squashes him: his own shoulder stops at it) */

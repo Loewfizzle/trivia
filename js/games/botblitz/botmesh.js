@@ -83,7 +83,7 @@ void botAt(inout vec3 p, inout vec3 n) {
   p.xz *= 1.0 - 0.07 * uSmall; p.y *= 1.0 + 0.12 * uSmall;
   // (THE RUN's END: who is left powers down — it sinks on its feet, its head hangs, its light is out)
   if (uOff > 0.0) { p.y *= 1.0 - 0.16 * uOff; p.z += 0.22 * uOff * p.y; }
-  // (THE HORDE, P4G: 10 + an angle = it topples forwards, towards you, about its feet)
+  // (who is shot, P4G: 10 + an angle = it topples forwards, towards you, about its feet)
   if (aF.w > 9.0) { float a = aF.w - 10.0, c1 = cos(a), s1 = sin(a); p.yz = vec2(c1 * p.y - s1 * p.z, s1 * p.y + c1 * p.z); n.yz = vec2(c1 * n.y - s1 * n.z, s1 * n.y + c1 * n.z); }
   else if (abs(aF.w) > 0.01) { float ct = cos(aF.w), st = sin(aF.w); p.y -= 0.57; p.xy = vec2(ct * p.x - st * p.y, st * p.x + ct * p.y); n.xy = vec2(ct * n.x - st * n.y, st * n.x + ct * n.y); p.y += 0.57; }
   float cy = cos(aF.x), sy = sin(aF.x);

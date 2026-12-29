@@ -8,10 +8,10 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 
 const WHO = [['BEN', { noise: 0.5, late: 5, blind: 0, rate: 150 }], ['human', {}]], FROM = 1800;
 
-/** is there an enemy, a numbered rock, the stream, THE HORDE or the ambush in reach (what a shot can hit; never a gate, a pod, gray steel)? */
+/** is there an enemy, a numbered rock, the stream, THE FLOOD or the ambush in reach (what a shot can hit; never a gate, a pod, gray steel)? */
 export function something(E, K, run) {
   for (const T of run.things) if ((K.isEnemy(T.k) || T.k === K.ROCK) && E.isTarget(T) && T.y - run.y > -300 && T.y - run.y <= K.RANGE) return true;
-  if (E.hordeAim && E.hordeAim(run, true)) return true; if (E.streamAim && E.streamAim(run)) return true; return !!(E.wallAt && E.wallAt(run));
+  if (run.fl && run.fl.ph === 1 && run.fl.y - run.y <= K.RANGE) return true; if (E.streamAim && E.streamAim(run)) return true; return !!(E.wallAt && E.wallAt(run));
 }
 function play(E, K, B, w, r, way) {
   const run = E.createRun({ seed: `hunt-${r}` }), h = B.createHuman({ who: '', ...WHO[w][1] }), thumb = B.createPress(way), ev = [], o = { on: 0, all: 0, gap: 0, gaps: 0, press: [], pre: 0 }; let gap = 0, p = null;

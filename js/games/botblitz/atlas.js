@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { SAVE } from './tuning.js';
 
 export const SIGNS = '0123456789+−×÷';
-export const CW = 128, CH = 192, CAP = 128, SIZE = 1024, TALL = 1440;
+export const CW = 128, CH = 192, CAP = 128, SIZE = 1024, TALL = 1648;
 /** the cards: 480 × 320 · the icons: 240 × 240 — [u, v, w, h] of the picture */
 const CARD_Y = 448, ICON_Y = 776;
 export const cardCell = level => [(level - 1) * 512 / SIZE + 16 / SIZE, CARD_Y / TALL, 480 / SIZE, 320 / TALL];
@@ -13,6 +13,8 @@ export const MORE = [(6 * CW + 4) / SIZE, (CH + 32 + 16) / TALL, (2 * CW - 8) / 
 /** the last row: BOTS (P3C: what comes or goes always says so) · the comma ("4,650") */
 const WORD_Y = 1048;
 export const BOTS = [4 / SIZE, WORD_Y / TALL, (3 * CW - 8) / SIZE, CH / TALL], BOTS_W = 330, COMMA = 14;
+/** the ? beside the sign of a number that is not set yet (P4K: a sign alone looked unfinished): a row of its own */
+export const ASK = 15; const ASK_Y = 1440;
 /** THE SMALL LINE UNDER THE COUNT (P4B; P4C: THE WARNING's words, danger.js#LINE's order) — each its own words on a solid plate, on the word row's free half + under it: [u, v, w, h], w : h */
 const LINE_W = 496, LINE_H = 88, SAY = ['DON\u2019T GET HIT!', `SAFE AT ${SAVE.need} BOTS`, 'NO SAVES LEFT', ...Array.from({ length: SAVE.most }, (_, i) => `${i + 1} SAVE${i ? 'S' : ''} LEFT`)], sayAt = i => (i < 2 ? [4 * CW + 8, WORD_Y + 2 + i * 98] : [(i % 2) * 512 + 8, WORD_Y + 2 + (i >> 1) * 98 + 98]);
 export const LINES = SAY.map((_, i) => { const [x, y] = sayAt(i); return [x / SIZE, y / TALL, LINE_W / SIZE, LINE_H / TALL]; }), LINE_K = LINE_W / LINE_H;
@@ -65,6 +67,7 @@ async function paint() {
   { // (BOTS + the comma: as tall as the numerals)
     c.font = '700 176px "Chakra Petch", "Arial Narrow", sans-serif'; const w = c.measureText('BOTS').width, sx = Math.min(1, 330 / w), y = WORD_Y + 16 + CAP;
     for (const [ch, x, k] of [['BOTS', 1.5 * CW, sx], [',', 3.5 * CW, 1]]) for (const [style, line] of [['#0f0', 34], ['#f00', 5]]) { c.save(); c.translate(x, y); c.scale(k, sy); c.strokeStyle = c.fillStyle = style; c.lineWidth = line; c.strokeText(ch, 0, 0); c.fillText(ch, 0, 0); c.restore(); }
+    for (const [style, line] of [['#0f0', 34], ['#00f', 15], ['#f00', 5]]) { c.save(); c.translate(CW / 2, ASK_Y + 16 + CAP); c.scale(1, sy); c.strokeStyle = c.fillStyle = style; c.lineWidth = line; c.strokeText('?', 0, 0); c.fillText('?', 0, 0); c.restore(); } adv[ASK] = c.measureText('?').width;
     adv[COMMA] = c.measureText(',').width; BOTS_AT.w = w * sx;
   }
   { // (the small lines: G = the plate, R = the words)
@@ -81,5 +84,5 @@ async function paint() {
   });
   for (let s = 1; s <= 4; s++) shape((s - 1) * 256 + 8 + 16, ICON_Y + 16, 0.867, ICON[s]);
   const t = new THREE.CanvasTexture(cv); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace;
-  return { t, adv, wide: Math.max(...adv.slice(0, 10)), cell: i => (i === COMMA ? [3 * CW / SIZE, WORD_Y / TALL, CW / SIZE, CH / TALL] : [(i % 8) * CW / SIZE, (Math.floor(i / 8) * (CH + 32) + 16) / TALL, CW / SIZE, CH / TALL]) };
+  return { t, adv, wide: Math.max(...adv.slice(0, 10)), cell: i => (i === ASK ? [0, ASK_Y / TALL, CW / SIZE, CH / TALL] : i === COMMA ? [3 * CW / SIZE, WORD_Y / TALL, CW / SIZE, CH / TALL] : [(i % 8) * CW / SIZE, (Math.floor(i / 8) * (CH + 32) + 16) / TALL, CW / SIZE, CH / TALL]) };
 }

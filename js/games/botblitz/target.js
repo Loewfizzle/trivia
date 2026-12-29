@@ -1,10 +1,10 @@
-// BOT BLITZ — WHAT IS DRAWN ON THE ROAD FOR YOU TO READ (P4G — docs/botblitz.md "THE UFO", "THE HORDE"): THE UFO's TARGET — pure white + turning while it follows, a thick RED one that stands still from the lock
-// on (the one red thing on the road that means: get out) —, the scorch where his missile hit, THE HORDE's thin white line. One mesh, a handful of quads. Lines keep their width in PHONE pixels, however far away.
+// BOT BLITZ — WHAT IS DRAWN ON THE ROAD FOR YOU TO READ (P4G — docs/botblitz.md "THE UFO"): THE UFO's TARGET — pure white + turning while it follows, a thick RED one that stands still from the lock
+// on (the one red thing on the road that means: get out) —, the scorch where his missile hit. One mesh, a handful of quads. Lines keep their width in PHONE pixels, however far away.
 import * as THREE from 'three';
 import { BEND, ADDITIVE, instanced, still, upload } from './glsl.js';
 import { UF, FP } from './tuning.js';
 
-const N = 16, WHITE = 0, RED = 1, SCORCH = 2, LINE = 3, SCORCHES = 3, SCORCH_S = 1.5, LINES = 11, SEG = 3.2;
+const N = 16, WHITE = 0, RED = 1, SCORCH = 2, SCORCHES = 3, SCORCH_S = 1.5;
 /** the missile's own reach (units) · while it follows the ring is this much wider: the lock is a snap · a quad's half side, in reaches */
 const R = UF.blast / FP, WIDE = 1.32, REACH = 1.62;
 const V = `attribute vec4 aP, aS; ${BEND} varying vec2 vP; varying vec4 vS;
@@ -37,11 +37,9 @@ export function createTarget(S) {
     red(x, tm) { const s = Math.max(0, 1 - tm / 6), w = R * 2 * REACH; put(x, 0, w * (1 + 0.32 * s * s), w * (1 + 0.32 * s * s), RED, Math.min(1, tm / UF.fall), (tm > 8 && (tm - 8) % 24 < 11 ? 1 : 0) + 0.85 * Math.max(0, 1 - Math.max(0, tm - 2) / 7) * 0.99, 0.32 * s * s); },
     /** the road is burnt here (y = how far along the run) */
     scorch(x, y) { const b = burnt[bi]; bi = (bi + 1) % SCORCHES; b.t = 0; b.x = x; b.y = y; b.s = x * 7 + y; },
-    /** THE HORDE's line down its empty middle, from `f0` to `f1` ahead */
-    line(f0, f1, al) { const k = Math.min(LINES, Math.ceil((f1 - f0) / SEG)); for (let i = 0; i < k; i++) { const b = f0 + (i + 0.5) * (f1 - f0) / k; put(0, b, 0.4, (f1 - f0) / k, LINE, al * Math.min(1, Math.max(0, (42 - b) / 8)), 0, 0); } },
     end(dt, y) { for (const b of burnt) if (b.t < SCORCH_S) { b.t += dt; if (b.y - y > -8) put(b.x, b.y - y, R * 2.6, R * 2.6, SCORCH, Math.max(0, 1 - b.t / SCORCH_S), b.s, 0); } geo.instanceCount = n; mesh.visible = n > 0; if (n) { upload(a.aP, n * 4); upload(a.aS, n * 4); } },
     clear() { for (const b of burnt) b.t = 9; },
-    warm() { n = 0; for (const m of [WHITE, RED, SCORCH, LINE]) put(0, 8, 0.01, 0.01, m, 0.5, 0.5, 0); geo.instanceCount = n; mesh.visible = true; upload(a.aP, n * 4); upload(a.aS, n * 4); return () => { geo.instanceCount = 0; mesh.visible = false; }; },
+    warm() { n = 0; for (const m of [WHITE, RED, SCORCH]) put(0, 8, 0.01, 0.01, m, 0.5, 0.5, 0); geo.instanceCount = n; mesh.visible = true; upload(a.aP, n * 4); upload(a.aS, n * 4); return () => { geo.instanceCount = 0; mesh.visible = false; }; },
     dispose() { geo.dispose(); mesh.material.dispose(); },
   };
 }

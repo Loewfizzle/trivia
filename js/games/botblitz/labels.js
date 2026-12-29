@@ -46,12 +46,12 @@ export function createLabels(uView) {
     gain(v, x, y) { let g = gains.find(q => q.at < HOLD); if (g) { g.v += v; g.at = Math.min(g.at, 0.1); return; } g = gains[0].at > gains[1].at ? gains[0] : gains[1]; g.v = v; g.x = x; g.y = y; g.at = 0; },
     /** THE STREAM's "+4 BOTS" (P4I-2; streamview.js says where), all of it on the page + never lower than clear over the count · would a number at height `y` lie on the count? */
     plus(v, x, y, k, al) { api.bots(v, keep(v, x, 25, 10), Math.min(y, tag.y - tag.h - 40), 25 * k, POP_INK, al, 10); }, near: y => y > tag.y - tag.h - 44,
-    /** THE PLACE UNDER THE COUNT HOLDS ONE NUMBER (P4H): what comes last stands there alone — a loss, what he smashed gave, or a row of THE HORDE. Never two on top of each other
+    /** THE PLACE UNDER THE COUNT HOLDS ONE NUMBER (P4H): what comes last stands there alone — a loss, what he smashed gave, or what THE FLOOD gave. Never two on top of each other
      *  "-54 BOTS": ONE red number, it adds up while the hits come close together → true when it is a new one (the tag shakes) */
     loss(v) { if (net.many && net.at < ADD_UP) { api.moment(-v); return false; } net.at = 9; sumUp.v = 0; if (gone.at < ADD_UP) { gone.v += v; gone.at = Math.min(gone.at, 0.16); return false; } gone.v = v; gone.at = 0; return true; },
     /** (THE ARMY SAVES YOU) what it cost: this number and no other · 0 = nothing stands there until the blow lands */
     cost(v) { net.at = 9; sumUp.v = 0; gone.v = v; gone.at = v ? 0 : 9; },
-    /** A ROW OF THE HORDE (P4H): what it was in the end, freed less lost, "-3 BOTS" red, "+8 BOTS" blue; the next row's takes its place; nothing for 0 */
+    /** WHAT IT WAS IN THE END (P4H): freed less lost, "-3 BOTS" red, "+8 BOTS" blue; the next one takes its place; nothing for 0 */
     net(v) { gone.at = 9; sumUp.v = 0; net.many = 0; net.v = v; net.at = v ? 0 : 9; },
     /** THE STREAM (P4I): what it took + what it gave in the same moment stand there as ONE number, more less lost; a loss that is still adding up goes into it → true: it goes down */
     moment(v) { const on = net.many && net.at < ADD_UP, was = on ? net.v : gone.at < ADD_UP ? -gone.v : 0; api.net(was + v); net.many = 1; if (on || was) net.at = Math.min(net.at, 0.16); return was + v < 0; },

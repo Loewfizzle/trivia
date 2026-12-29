@@ -9,7 +9,7 @@ import { BEND, ADDITIVE, instanced, still, hull, upload } from './glsl.js';
 import { ADD, SUB, MUL, DIV, GUN, isGood } from './tuning.js';
 import { isLive } from './army.js';
 import { BLUE, RED, PRIZE } from './look.js';
-import { signAtlas, cardCell, CW, CH } from './atlas.js';
+import { signAtlas, cardCell, CW, CH, ASK } from './atlas.js';
 
 const WHITE = [0.93, 0.96, 1];
 export const ROWS = 6, MAXQ = ROWS * 2 * 5;
@@ -133,7 +133,7 @@ export function createGates(S) {
     if (op === GUN) { quad4(O, 0, H / 2 + 0.02, 3.3, 2.2, cardCell(g.n)); return; }
     // the number: its sign, its digits — as tall as the frame allows, lower + squeezed only when it is long (the panel's colour stays round it); a gate that counts keeps every digit as wide as the widest (it never jiggles)
     let m = 0, v = g.n;
-    if (!mute) do { chars[m++] = v % 10; v = Math.floor(v / 10); } while (v > 0 && m < 5);   // (P4J: its number is not set yet: the sign alone)
+    if (!mute) do { chars[m++] = v % 10; v = Math.floor(v / 10); } while (v > 0 && m < 5); else chars[m++] = ASK;   // (P4K: its number is not set yet: "+?", "−?")
     if (!zero) chars[m++] = op === ADD ? 10 : op === SUB ? 11 : op === MUL ? 12 : 13;
     const adv = c => (live && c < 10 ? atlas.wide : atlas.adv[c]);
     let wide = 0; for (let j = 0; j < m; j++) wide += adv(chars[j]);
@@ -152,7 +152,7 @@ export function createGates(S) {
     passed(l, r, y, side, time, i = 0) { gone.push({ i, l: { op: l.op, n: l.n }, r: { op: r.op, n: r.n }, y, side, at: time }); if (gone.length > 2) gone.shift(); },
     flip(i, side, time) { flips.push({ i, side, at: time }); if (flips.length > 6) flips.shift(); const v = seen.get(i * 2 + side); if (v) v.at = -9; },
     /** ONE FRAME: the run's rows, y = the army's distance (units), time = the view's clock (s), `reach` = how far a pair is seen, `lit` = how near the nearest pair lights up,
-     *  `face` = the side the centre is on (−1 / 1) · `veil` = the beat of a pair that is not shown yet (P4I-2: the two behind THE AMBUSH's wall) · `untold(r, g)` = this gate's number is not set yet (P4J: it shows its sign alone) */
+     *  `face` = the side the centre is on (−1 / 1) · `veil` = the beat of a pair that is not shown yet (P4I-2: the two behind THE AMBUSH's wall) · `untold(r, g)` = this gate's number is not set yet (it shows its sign + a ?, P4K) */
     frame(rows, y, time, reach = 46, lit = 14.4, face = 1, veil = -1, untold = null) {
       clock = time; let near = null; for (const r of rows) if (r.l) { near = r; break; }
       for (const op of OPS) K[op].n = 0;
