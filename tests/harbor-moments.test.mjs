@@ -62,7 +62,7 @@ test('7b — THE SCHEDULE: something starts every ~10–20 s at night, never two
   assert.notDeepEqual(dayPlan('2026-10-22', OCT).slice(400, 420), dayPlan('2026-10-29', OCT).slice(400, 420));
 });
 
-test('7b — THE SCHEDULE: hours, light, rarity — night moments only in the dark, the commons common, the rare rare; each hour builds on its own (< a few ms)', () => {
+test('7b — THE SCHEDULE: hours, light, rarity — night moments only in the dark, the commons common, the rare rare; each hour builds on its own (its work counted)', () => {
   const plan = dayPlan('2026-10-22', OCT);
   for (const e of plan) {
     const m = MOMENT[e.id], h = e.t0 / 3600;
@@ -76,10 +76,13 @@ test('7b — THE SCHEDULE: hours, light, rarity — night moments only in the da
   assert.ok(c('peek') >= 1 && c('peek') < c('cat'), 'the rare one: now and then');
   // by day: the cat (+ the rare peek) — never a night moment
   assert.ok(plan.some(e => e.id === 'cat' && e.t0 > 11 * 3600 && e.t0 < 15 * 3600), 'the cat by day');
-  // an hour on its own: fast + the same as the day's
-  const t0 = performance.now(); const h21 = hourPlan('2026-10-22', 21, OCT); const ms = performance.now() - t0;
-  assert.deepEqual(h21, plan.filter(e => e.t0 >= 21 * 3600 && e.t0 < 22 * 3600));
-  assert.ok(ms < 40, `an hour in ${ms.toFixed(1)} ms`);
+  // an hour on its own: the same as the day's, for a small share of its work. COUNTED, not timed (Dec 28: one wall-clock reading of 40 ms went red whenever the
+  // PC was busy): every candidate the planner weighs reads its ctx, so the reads ARE its work — an hour that built the whole day would read as much as the day
+  const work = f => { let n = 0; const out = f(new Proxy(OCT, { get: (o, k) => { n++; return o[k]; } })); return { out, n }; };
+  const h21 = work(c => hourPlan('2026-10-22', 21, c)), day = work(c => dayPlan('2026-10-22', c));
+  assert.deepEqual(h21.out, plan.filter(e => e.t0 >= 21 * 3600 && e.t0 < 22 * 3600));
+  assert.ok(h21.n > 100 && h21.n < day.n / 5, `an hour reads its ctx ${h21.n} times, the day ${day.n}`);
+  console.log(`# an hour ${h21.n} reads, the day ${day.n}`);
 });
 
 test('7b — THE ROUTINES: fixed in the day (a few seeded minutes), every day, the same for everyone; they move their rooms on', () => {

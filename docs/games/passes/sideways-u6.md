@@ -32,6 +32,7 @@ LOOK + SOUND ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 - YES to every question: the car looks solid, one fixed light, the fire is real and belongs to the car, three levels told apart, the cop's roof, the gem solid and found as fast as before.
 - They found three faults, all fixed: the gem's shadow by night read as a hole; a jump by day showed two shadows; one gem side was cream white.
 - Taste only, left to Ben: the traffic's night shadows are quite black; in fog the car's shadow is as strong as in clear air; the engine may be faint beside the bangs on a small phone speaker.
+- A second stranger on the final pictures: YES again to all the order's questions (one shadow in the jump too). One wider question got a NO: the gem's sides alternate gold and amber, as its cut always did, so at some turns its left side is darker than its right although the sun stands left. Left as it is (a new cut, not a number). Small, close up only: ragged edges of the shine at 90 degrees of slide and on the cop's roof.
 - By numbers (80 of 80 sound lines right): the engine at full pull -29.2 dB phone, the screech 9.1 dB under it, the highest sample -1.45 dBFS, the engine's strongest tone 179 Hz at most, its own sound above 1.5 kHz never nearer than -25 dB.
 
 ## THE LINES (none moved)
@@ -51,13 +52,16 @@ LOOK + SOUND ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 ## TESTS (on the final game code)
 Unit: all green, the ten new or changed files also on ONE core (104 of 104). e2e-sideways 34 of 34 · the daily all green · the match with rivals 138 of 138 (eight phones too) · smoke 48 of 48 · v13 · cards 193 of 193 + the gate · the lab: chase 36, traffic 27, jumps 35, the crash + the share picture 49, sound + the way back (mute, lock, a rebuilt context) 67, fx 63, speed 20 · weather: every section. The seven links opened with no error.
 
+One red on the way that was not SIDEWAYS': `harbor-moments` (the city's schedule) read one 40 ms on the wall clock and went red on a busy PC (42.1). It counts the planner's work now (an hour 3,372 reads, a day 34,877).
+
 ## OPEN FOR BEN
 1. The start's rev (`engine-rev`) is gone with the ElevenLabs engine: the run starts with the old loop fading in. Right so?
 2. The engine on your iPhone: right, louder, softer (`&enginevol=4` / `-4`), or `&engine=old`? Loud enough beside the bangs?
 3. The screech went down with the engine: do the slides feel empty?
 4. The louder music: right?
 5. The shadows: the traffic's by night, and your car's in fog: softer?
-6. Still open from U5: GEAR UP shooting the flames out · 13.75 m at a streak of 30 · NEW RECORD silent in the daily.
+6. The gem's sides alternate gold and amber, so its dark side is not always the one away from the sun: a new cut in a later pass, or right as it is?
+7. Still open from U5: GEAR UP shooting the flames out · 13.75 m at a streak of 30 · NEW RECORD silent in the daily.
 
 ## NOT TESTED
 A real iPhone, WebKit, a real phone call, the full matrix, season runs (the last two by the order).
