@@ -260,7 +260,7 @@ function echoOf(ctx) {
 
 // (typed records: a frame + a handler make nothing) S — the numbers · I — the counts · M — the music's ducks: [level, until (ms)] each
 const T = 0, G_ENG = 1, R_ENG = 2, G_BUS = 3, G_SCR = 4, R_SCR = 5, G_RAIL = 6, LIFT = 7, SLID = 8, PEAK = 9, CHIRPED = 10, HORNED = 11, HIT = 12, LEASE = 13, SWEEP = 14, GEARED = 15, SHOT = 16, SAID = 17, BLASTED = 18, CRACKED = 19, OUT = 20, JUDGED = 21, MUSIC = 22, EASED = 23, BEGAN = 24, NS = 25;
-const CORNERS = 0, STEP = 1, RUN = 2, SLIDING = 3, RAILING = 4, SKL = 5, SK = 6, PF = 7, PJ = 8, PFQ = 9, NUKE = 10, BLAST = 11, HISS = 12, CLEAN = 13, THUNDERS = 14, STRUCK = 15, CHQ = 16, TAKE = 17, NI = 18;
+const CORNERS = 0, STEP = 1, RUN = 2, SLIDING = 3, RAILING = 4, SKL = 5, SK = 6, PF = 7, PJ = 8, PFQ = 9, NUKE = 10, BLAST = 11, HISS = 12, CLEAN = 13, THUNDERS = 14, STRUCK = 15, CHQ = 16, TAKE = 17, MOUTH = 18, NI = 19;
 const M_GEAR = 0, M_CRASH = 1, M_STORM = 2, M_SAY = 3;
 
 /**
@@ -358,7 +358,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
   }
   /** a param moves only when its target has: `k` = the slot of S that remembers what was last asked */
   function ease(param, k, v, min, tau, ctx) { const d = v - S[k]; if (d > min || d < -min) { S[k] = v; param.setTargetAtTime(v, ctx.currentTime, tau); } }
-  /** THE DISTRICTS (X = the view's record — districts.js#DST): the late sounds asked for from THE FOG on · THE RAIN · THUNDER · THE TUNNEL ECHO + its call */
+  /** THE DISTRICTS (X = the view's record — districts.js#DST): the late sounds asked for from THE FOG on · THE RAIN · THUNDER · THE TUNNEL ECHO · TUNNEL CITY is said on THE MOUTH's own frame (U10: DST.mouth went up — a run that began inside: never) */
   function weather(X, run) {
     if (run === 1 && X[DST.d] >= 1) fetchLate();
     const rl = run === 1 ? X[DST.rain] : 0, inside = X[DST.inside];
@@ -373,7 +373,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
     }
     const wet = run === 1 ? ECHO.wet * inside : 0;
     if (echo.send && (wet - echo.lvl > 0.01 || echo.lvl - wet > 0.01)) { echo.lvl = wet; try { echo.send.gain.setTargetAtTime(wet, echo.ctx.currentTime, ECHO.fade / 3); } catch { /* gone */ } }
-    if (run === 1 && inside > 0) sayAsk(Q, SAY.tunnel, S[T]);
+    if (X[DST.mouth] !== I[MOUTH]) { if (X[DST.mouth] > I[MOUTH] && run === 1) sayAsk(Q, SAY.tunnel, S[T]); I[MOUTH] = X[DST.mouth]; }
   }
   /** PERFECT (or NUCLEAR's bang in its place) · THE CRACKLE, once its corner is judged without one */
   function bangs(K, t) {

@@ -174,9 +174,9 @@ export const CRASH_SND = Object.freeze({ glassDelay: 0.035, cut: 0.02, scrapeOut
 
 // ---- THE ANNOUNCER (U4; U9 — the order): BUSTED · TUNNEL CITY (at the mouth, once a run) · IMPOSSIBLE + UNSTOPPABLE (a streak of `marks`[1], [0] links, every time) · NUCLEAR
 // (every time, two takes in turn: U7) · NEW RECORD (an old best of `best` corners and more). Never two at once. BUSTED cuts everything; the others in this order: a line waits
-// while one before it is due, `wait` s at most, then it drops out; nothing in a run's first `quiet` s. (s after its moment: `nuke` after nuke-ignite
+// while one before it is due, `wait` s at most (TUNNEL CITY `mouth` s: said AT the mouth or not at all — U10), then it drops out; nothing in a run's first `quiet` s. (s after its moment: `nuke` after nuke-ignite
 // starts · `mark` after the explosion of a streak of 20 or 30 is asked for, 0.12 s before it starts · `bust` over the crash's tail)
-export const SAY = Object.freeze({ ids: Object.freeze(['say-busted', 'say-tunnel', 'say-impossible', 'say-unstoppable', 'say-nuclear', 'say-record']), busted: 0, tunnel: 1, impossible: 2, unstoppable: 3, nuclear: 4, record: 5, quiet: 2, wait: 3, nuke: 0.45, mark: 0.57, bust: 0.55, gap: 0.1, best: 10, marks: Object.freeze([20, 30]) });
+export const SAY = Object.freeze({ ids: Object.freeze(['say-busted', 'say-tunnel', 'say-impossible', 'say-unstoppable', 'say-nuclear', 'say-record']), busted: 0, tunnel: 1, impossible: 2, unstoppable: 3, nuclear: 4, record: 5, quiet: 2, wait: 3, mouth: 0.8, nuke: 0.45, mark: 0.57, bust: 0.55, gap: 0.1, best: 10, marks: Object.freeze([20, 30]) });
 /** U7 — NUCLEAR's two takes (another FILE for its line, never a line of its own) */
 export const NUKES = Object.freeze(['say-nuclear', 'say-nuclear-2']);
 /** its record: [0 … SAYS − 1] when each line is due (−1 not) · [SAY_END] the line being said ends at · [SAY_RUN] the run began at · [SAY_WAS + k] said / asked this run */
@@ -209,7 +209,7 @@ export function sayDrop(Q) { for (let k = 1; k < SAYS; k++) Q[k] = -1; }
 /** → the line to say now (−1 none) */
 export function sayNext(Q, t) {
   if (Q[0] >= 0 && t >= Q[0]) { Q[0] = -1; return 0; }
-  for (let k = 1; k < SAYS; k++) if (Q[k] >= 0 && t - Q[k] > SAY.wait) Q[k] = -1;
+  for (let k = 1; k < SAYS; k++) if (Q[k] >= 0 && t - Q[k] > (k === SAY.tunnel ? SAY.mouth : SAY.wait)) Q[k] = -1;
   if (t - Q[SAY_RUN] < SAY.quiet || t < Q[SAY_END] + SAY.gap) return -1;
   for (let k = 1; k < SAYS; k++) if (Q[k] >= 0) { if (t < Q[k]) return -1; Q[k] = -1; return k; }   // (the FIRST of the order that is asked for: due in a moment only, the later ones wait for it)
   return -1;
@@ -244,6 +244,6 @@ export const LATE = Object.freeze([late('rain', 'rain-loop', 0), late('thunder',
  *  the other moments, ± `thunderVar` of pitch a strike */
 export const STORM_SND = Object.freeze({ rain: -30, rainIn: 1.2, rainOut: 0.8, rainDead: 0.25, thunder: -11, thunderVar: 0.1 });
 export const lateGain = (id, db) => { const s = LATE.find(x => x.id === id); return s && s.data ? gain(db - s.data.loud) : 0; };
-/** THE TUNNEL ECHO (the engine + the siren only, while inside): ONE short feedback delay behind a send — `wet` the send's level, in / out
+/** THE TUNNEL ECHO (the engine + the siren only, while inside): ONE short feedback delay behind a send — `wet` the send's level (U10: 0.37, it was 0.55: 3.4 dB softer), in / out
  *  over `fade` s, its repeats darkened at `tone` Hz */
-export const ECHO = Object.freeze({ delay: 0.105, feedback: 0.36, wet: 0.55, tone: 2600, fade: 0.5 });
+export const ECHO = Object.freeze({ delay: 0.105, feedback: 0.36, wet: 0.37, tone: 2600, fade: 0.5 });
