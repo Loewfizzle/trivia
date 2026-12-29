@@ -1605,9 +1605,9 @@ if (want('fx')) {
           if (K.gearTick >= 0 && K.t - K.gearTick < 150) o.callsGear = Math.max(o.callsGear, i.calls);
           o.shakeMost = Math.max(o.shakeMost, i.shake); if (fxs.jets) { o.jet[1]++; o.jet[0] = Math.max(o.jet[0], fxs.jet); }
           // the HUD: the tally says the engine's own count; the flash is up when one was just scored
-          // (P4B — THE HUD IN THE 3D VIEW: its own record — hudRec [2] the tally's count, hudMoments [0] PERFECT's flash; the sources' boxes for the place)
+          // (P4B — THE HUD IN THE 3D VIEW: its own record — hudRec [2] the tally's count, [8] a streak's word's clock, hudMoments [0] PERFECT's flash; the sources' boxes for the place)
           if (s.hudRec[2] !== K.pf) o.tallyBad++;
-          if (K.pf !== lastPf) { lastPf = K.pf; o.pfFlash.push([K.pf, s.hudMoments[0], 'gl', 0.85, document.querySelector('.sw-pf').getBoundingClientRect().top, document.querySelector('.sw-cap').getBoundingClientRect().bottom, document.querySelector('.sw-tally').getBoundingClientRect().top, document.querySelector('.sw-streak').getBoundingClientRect().bottom]); }
+          if (K.pf !== lastPf) { lastPf = K.pf; o.pfFlash.push([K.pf, s.hudMoments[0], 'gl', 0.85, document.querySelector('.sw-pf').getBoundingClientRect().top, document.querySelector('.sw-cap').getBoundingClientRect().bottom, document.querySelector('.sw-tally').getBoundingClientRect().top, document.querySelector('.sw-streak').getBoundingClientRect().bottom, s.hudRec[8]]); }
           if (o.frames % 30 === 0) { const tw = v.twins(); o.twins = tw.length; for (const x of tw) if (x.off > 1e-6) o.twinsOff++; }
         } else if (state === 'crash') {
           o.callsCrash = Math.max(o.callsCrash, i.calls); o.dropMost = Math.max(o.dropMost, i.drop); o.broken = Math.max(o.broken, i.broken); o.shakeCrash = Math.max(o.shakeCrash, i.shake);
@@ -1638,8 +1638,10 @@ if (want('fx')) {
     ok(pf.filter(e => e[2] < r.crashAt - 1200).every(e => pops.some(q => q[3].size === 3 && q[2] >= e[2] && q[2] - e[2] < 1000)), `FX (${l}): every PERFECT gets THE BIG BURST — a crackle ending on THE BIG BANG within the second`);
     // (FIX B — the review's stale red: since P6 the score is a BLOCK in the corner — the tally under its caption, STREAK under the tally — and
     //  M3 puts PERFECT's flash UNDER the whole block (its 1.7× zoom too: 13 px above its box))
-    ok(r.pfFlash.length === last.perfects && r.pfFlash.every(x => x[3] < 1 && x[6] >= x[5] && x[4] - 13 >= x[7]) && r.pfFlash.every((x, k) => x[1] >= 0 && (k === 0 || x[1] > r.pfFlash[k - 1][1])),
-      `FX (${l}): PERFECT flashes UNDER the score's block for ${r.pfFlash[0] ? r.pfFlash[0][3] : '?'} s (under a second) — the tally under the caption, the flash's top ${r.pfFlash[0] ? Math.round(r.pfFlash[0][4]) : '?'} under the block's foot ${r.pfFlash[0] ? Math.round(r.pfFlash[0][7]) : '?'}; a new flash every time (P4B: the GL HUD's flash restarts at each perfect's moment)`);
+    // (U9: … but the one that brings a streak's word, or comes while one stands: that word has the place, no flash)
+    const flashed = r.pfFlash.filter(x => x[1] >= 0);
+    ok(r.pfFlash.length === last.perfects && r.pfFlash.every(x => x[3] < 1 && x[6] >= x[5] && x[4] - 13 >= x[7]) && flashed.length >= 1 && flashed.every((x, k) => k === 0 || x[1] > flashed[k - 1][1]) && r.pfFlash.every(x => x[1] >= 0 || (x[8] >= 0 && x[8] < x[3])),
+      `FX (${l}): PERFECT flashes UNDER the score's block for ${r.pfFlash[0] ? r.pfFlash[0][3] : '?'} s (under a second) — the tally under the caption, the flash's top ${r.pfFlash[0] ? Math.round(r.pfFlash[0][4]) : '?'} under the block's foot ${r.pfFlash[0] ? Math.round(r.pfFlash[0][7]) : '?'}; a new flash every time (P4B: the GL HUD's flash restarts at each perfect's moment), none under a streak's word (U9: ${r.pfFlash.length - flashed.length} of ${r.pfFlash.length})`);
     const ge = ev('gear');
     // (P4C: the run may cross more than one GEAR UP on v6 — one event a GEAR UP, the first names stage 1, the last the pair worn at the end)
     ok(ge.length >= 1 && ge.length === last.stage && ge[0][3].stage === 1 && ge[0][3].tick - ge[0][6] >= 0 && ge[0][3].tick - ge[0][6] <= 1 && ge[0][1] - ge[0][6] <= 2 && ge[ge.length - 1][3].pair === r.i1.neon, `FX (${l}): \`gear\` — once, in the frame that draws the car's own gearTick (tick ${ge[0] ? ge[0][3].tick : '?'}, heard ${ge[0] ? ge[0][1] - ge[0][6] : '?'} tick(s) on): the punch; its payload names the NEW pair — [${ge.length} events · ${last.stage} GEAR UPs · first stage ${ge[0] ? ge[0][3].stage : "?"} · pair ${ge.length ? ge[ge.length - 1][3].pair : "?"} / ${r.i1.neon}]`);
@@ -2414,7 +2416,7 @@ if (want('marks')) {
     noErrors(t, `MARKS ${name}`); await t.close(); return { up, got, ...r, w: r.rows.filter(x => x[1] > 3), marks: r.ev.filter(e => e[0] === 'mark').map(e => e[2]) };
   };
   const len = w => (w.length ? w.at(-1)[0] - w[0][0] : 0), END = n => `window.__m.done > 0 && window.__sw.R.car.t > window.__m.done + ${n}`;
-  const [a, b2, c, d] = await Promise.all([
+  const [a, b2, c, d, e] = await Promise.all([
     // GEAR UP and 17 → 22 in one frame: the word waits for its place, then stands its whole time
     marks('gear', 'seed=7&look=night', "(L.off = s.fx.on('gear', () => { if (!L.done) { set(22); L.done = s.R.car.t; } }), t => { if (!L.done) set(17); })", END(170)),
     // 0 → 30 in one frame, on a PERFECT's own: one mark, one word, no NUCLEAR; PERFECT is gone
@@ -2423,7 +2425,11 @@ if (want('marks')) {
     marks('escaped', 'seed=15&from=3&look=night', "(s.fx.on('escape', () => { if (!L.done) L.done = s.R.car.t; }), t => { if (!L.done) set(17); })", `${END(240)} || (window.__sw.state() !== 'run' && window.__sw.R.car.t > 60)`, 90000),
     // the look's streak goes up while nobody looks (a locked phone): nothing starts
     marks('away', 'seed=7&look=day', "t => { if (t < 200) set(12); else if (!L.done) { L.done = t; set(31); s.fx.away(); } }", END(90)),
+    // HOT, ON FIRE, NUCLEAR, each on a PERFECT
+    marks('levels', 'seed=7&look=night', "(L.k = 0, s.fx.on('perfect', () => { if (L.k < 3) set([3, 6, 10][L.k++]); if (L.k === 3 && !L.done) L.done = s.R.car.t; }), t => { if (!L.k) set(0); })", END(90), 90000),
   ]);
+  const seen = [a, c].reduce((n, x) => n + x.rows.filter(y => y[2]).length, 0), both = [a, b2, c, d, e].flatMap(x => x.rows.filter(y => y[1] && y[2])), words = [1, 2, 3].filter(k => e.rows.some(x => x[1] === k));
+  ok(e.got && words.length === 3 && !both.length && seen > 0, `MARKS: ${words.map(k => W[k]).join(' · ')} on a PERFECT each: PERFECT (alone on ${seen} frames of the other runs) is never on the screen with a streak's word (${both.length} frames of ${[a, b2, c, d, e].reduce((n, x) => n + x.rows.length, 0)})`);
   const whole = 0.85 * 60;
   ok(a.up && a.got && a.marks.includes(20) && a.w.length && a.w.every(x => x[1] === 4 && !x[4] && !x[2]) && a.w[0][0] >= a.done + 70 && len(a.w) >= whole - 14, `MARKS: GEAR UP holds the place: UNSTOPPABLE follows it (from ${a.w.length ? a.w[0][0] - a.done : '—'} ticks after it) and stands ${len(a.w)} ticks`);
   ok(b2.got && b2.marks.length === 1 && b2.marks[0] === 30 && b2.w.every(x => x[1] === 5) && len(b2.w) >= whole - 14 && !b2.rows.some(x => x[0] >= b2.done + 2 && x[0] < b2.done + 50 && (x[2] || (x[1] && x[1] < 4))), `MARKS: 0 → 30 at once: the one mark (${b2.marks.join(' ')}), ${W[b2.w[0]?.[1] || 0]} alone, ${len(b2.w)} ticks; PERFECT gone in its frame`);
