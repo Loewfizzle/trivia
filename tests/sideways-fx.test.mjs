@@ -132,8 +132,8 @@ test('THE DRIFT RIBBONS\' rule (U3): over 8 degrees for 8 ticks one starts, unde
   // its size on a 390 pt screen (30 m across): at most 8 pt, never wider than the road edge's tube (view.js#WALL_T 0.55 m); gone after about a second
   assert.ok(RIBBON.half * 2 * 13 <= 8 && RIBBON.half * 2 < 0.55 && RIBBON.life >= 0.8 && RIBBON.life <= 1.1); assert.ok(SKID / 120 >= RIBBON.life, 'the ring holds a whole life at 120 frames a second');
   assert.deepEqual([...RIBBON.heat], [0x1e1430, 0xff8a1f, 0xffc928, 0x8f3bff]); assert.equal(RIBBON.flash, 0.15);
-  // (U5: at the tyre 5 pt and more in a normal slide, full width at 0.2 rad; NUCLEAR's core half as wide)
-  assert.equal(RIBBON.full, 0.2); assert.ok(RIBBON.half * 2 * 13 * (0.17 - RIBBON.end) / (RIBBON.full - RIBBON.end) >= 5); assert.equal(RIBBON.nuke, 0x6fc4ff); assert.equal(RIBBON.core[1], 0.5);
+  // (U5: at the tyre 5 pt and more in a normal slide, full width at 0.2 rad; U6: NUCLEAR's core a quarter)
+  assert.equal(RIBBON.full, 0.2); assert.ok(RIBBON.half * 2 * 13 * (0.17 - RIBBON.end) / (RIBBON.full - RIBBON.end) >= 5); assert.equal(RIBBON.nuke, 0x6fc4ff); assert.deepEqual([...RIBBON.core], [0.29, 0.25], 'U6: NUCLEAR\'s pale core a quarter of the width, the violet body apart from the jets');
 });
 
 test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ribbons, their twins ride, warmed behind the opening, ZERO GARBAGE', () => {

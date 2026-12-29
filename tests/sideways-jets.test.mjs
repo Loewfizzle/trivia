@@ -68,6 +68,10 @@ test('THE JETS frame by frame: none without a streak, a burst shows HOT\'s flame
   r.go(0.2, { sk: 6, skl: 2 }); const k0 = r.fx.stats().skids; S = r.go(0.8, { sk: 10, skl: 3 }); assert.ok(near(S[0].jet, 11)); assert.ok(S.every(x => x.dim === 0)); assert.equal(S.at(-1).skids, k0, 'ring, bang, jets — nothing else');
 });
 
+test('A NEAR MISS (U6): under NUCLEAR it has no bang, so the flame shoots out 2.75 m; at NUCLEAR 5.5', () => {
+  for (const [sk, skl, L, m] of [[3, 1, 2.2, 2.75], [6, 2, 3.7, 2.75], [10, 3, 5.5, 5.5]]) { const r = rig(); r.go(1, { sk, skl }); assert.ok(near(r.go(0.1, { nm: 1 })[0].jet, L + m), `level ${skl}`); assert.ok(near(r.go(0.6).at(-1).jet, L)); }
+});
+
 test('A COP ON YOUR TAIL: the flames end at his middle; none after a crash, and a crash\'s star is born', () => {
   const r = rig(); r.go(1, { sk: 30, skl: 3 }); r.fx.N[FXN.cop] = 6.2; let S = r.go(0.1, { nm: 1 }); assert.ok(near(S.at(-1).jet, 3.5)); r.fx.N[FXN.cop] = 0;
   assert.ok(r.go(0.1).at(-1).jet > 8); const b0 = r.fx.stats().born; S = r.go(0.1, { run: 2, side: 1, why: 1 }); assert.ok(S.every(x => !x.jets)); assert.ok(S[0].born - b0 >= STAR.pieces + STAR.puffs + 1);
@@ -110,7 +114,8 @@ test('REAL FIRE (U6): the noise never jumps and never gets coarse: where a layer
 
 test('THE RING (as source): one flat ring at a level reached — its violet rim at NUCLEAR and with the big explosion; its own kind in the shader; the star\'s spikes MOD 11', () => {
   const fx = src('js/games/sideways/fx.js');
-  assert.match(fx, /spritesGlow\.visible = alive && night && \(WARM \|\| !jets\.visible\);/, 'the bloom twin rests while the jets are lit: 52 draw calls at NUCLEAR + a chase + the box car');
+  assert.match(fx, /spritesGlow\.visible = alive && night && \(WARM \|\| !jets\.visible \|\| \(!!car\.cel && I\[22\] < 3\)\);/, 'the bloom twin rests only while NUCLEAR\'s jets are lit (the placeholder box, two draws more: under any flame): 52 draw calls at the most');
+  assert.match(fx, /z = 1\.0 - 0\.5 \* smoothstep\(0\.88, 1\.0, vK\.x\);/, 'U6: the ring keeps its 3 pt to 0.88 of its life and stops at 1.5');
   assert.match(fx, /flatRing\(lvl >= 3\);/); assert.match(fx, /if \(sk > I\[18\] && bigStreak\(sk\) && ON && run === 1\) flatRing\(true\);/); assert.equal(fx.split('flatRing(').length - 1, 4, 'its three callers + itself: a plain PERFECT has none'); assert.match(fx, /flatRing\(false, neon\.a\);/, 'GEAR UP\'s on the road is the same flat ring, in the new pair\'s colour'); assert.match(fx, /K\.z = now < F\[17\] && !forced \? 1 : 0;/, 'the ignition\'s ribbons are never the PERFECT\'s white');
   assert.match(fx, /if \(vK\.z > 4\.5\) \{/); assert.match(fx, /id = mod\(floor\(an \+ 0\.5\), 11\.0\)/, 'or one spike is cut at the seam'); assert.ok(near(IGNITE.ring[1] * 13, 220, 15) && near(IGNITE.ring[0] * 13, 45, 8)); assert.equal(IGNITE.s, 0.4);
   assert.match(fx, /jets\.renderOrder = 5\.2;/); assert.ok(EVENTS.length === 20);

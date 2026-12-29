@@ -16,7 +16,7 @@ export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfec
 export const STREAK_HOW = Object.freeze({ up: 1, down: 2, snuff: 3 });
 /** THE JETS (U5; U6: real fire): two flames, one a pipe, ONE mesh. By level (0 = no streak, wears HOT's): `col` core · body · outer · `len` metres,
  *  `grow` [streak, metres] at NUCLEAR (length only) · `wid` half width · `full` how thick it burns in that width · `hot` never shorter · length ×
- *  (rev[0] + rev[1] × the engine) · A BURST: at once, held `hold` s, back over `back` s: `big` a PERFECT, a near miss, a clean jump, GEAR UP · `small` / `long` a release · `cap` all in all ·
+ *  (rev[0] + rev[1] × the engine) · A BURST: at once, held `hold` s, back over `back` s: `big` a PERFECT, a clean jump, GEAR UP, a near miss at NUCLEAR · `small` / `long` a release, `long` a near miss under NUCLEAR · `cap` all in all ·
  *  `stutter` s a lost streak's · `root` how far under the bumper it starts */
 export const JETS = Object.freeze({
   col: Object.freeze([null, Object.freeze([0xfff3d0, 0xffa62b, 0xf0522a]), Object.freeze([0xffffff, 0xffd63a, 0xff7a1f]), Object.freeze([0xf4f7ff, 0x4aa8ff, 0x9a35ff])]),
@@ -83,8 +83,8 @@ export const BF = Object.freeze({ big: Object.freeze([12, 15, 18]) });
 export const bigGear = rs => BF.big.includes(rs + 1);
 /** THE DRIFT RIBBONS (U3): one a rear wheel, only in a real slide. `end` the slip (radians) one ends under · `full` the slip it is widest at ·
  *  `half` that half width (m: 0.54 m in all = 7 pt on a 390 pt screen, 13 pt a metre: a hair under the road edge's tube, 0.55) · `ease` how fast its width follows the slide (1 / s, twice over: a tapped slide's saw never shows) ·
- *  `life` s · `flash` s (a PERFECT: both white) · `ink` the day's cover · `heat` the streak's colour by its level · `core` the pale middle's share of it (at NUCLEAR `nuke`, half its width) */
-export const RIBBON = Object.freeze({ end: 0.087, full: 0.2, half: 0.27, ease: 10, life: 0.9, flash: 0.15, ink: 0.65, core: Object.freeze([0.29, 0.5]), heat: Object.freeze([0x1e1430, 0xff8a1f, 0xffc928, 0x8f3bff]), nuke: 0x6fc4ff });
+ *  `life` s · `flash` s (a PERFECT: both white) · `ink` the day's cover · `heat` the streak's colour by its level · `core` the pale middle's share of it (at NUCLEAR `nuke`, a quarter of its width: the violet body stands apart from the blue jets) */
+export const RIBBON = Object.freeze({ end: 0.087, full: 0.2, half: 0.27, ease: 10, life: 0.9, flash: 0.15, ink: 0.65, core: Object.freeze([0.29, 0.25]), heat: Object.freeze([0x1e1430, 0xff8a1f, 0xffc928, 0x8f3bff]), nuke: 0x6fc4ff });
 /** THE SMOKE: a few comic puffs — `most` alive, `life` s; two flat tones by [night, day]: its light, its shade. U5: never in a slide (the ribbons are the slide): a landing, a lost streak, the crash */
 export const PUFF = Object.freeze({ most: 6, life: 0.5, light: Object.freeze([0x8e7bb8, 0xfff1dc]), shade: Object.freeze([0x4a3d73, 0xb9a3d6]) });
 /** … a ribbon's start + its end: over BACKFIRE.slide for BACKFIRE.hold ticks one starts, under `end` it ends; the other way is ANOTHER ribbon; none
@@ -233,8 +233,8 @@ export const SPRITE_F = `uniform sampler2D tFx; uniform float uNight; uniform ve
 varying vec2 vUv; varying vec4 vCol; varying vec3 vK; varying vec3 vQ;
 float puff(vec2 q, float r) { return min(min(length(q) - 0.3 * r, length(q - vec2(0.22, 0.07) * r) - 0.21 * r), min(length(q - vec2(-0.2, 0.1) * r) - 0.23 * r, length(q - vec2(-0.03, -0.2) * r) - 0.22 * r)); }
 void main() {
-  if (vK.z > 4.5) {   // (U5 — ONE FLAT RING on the road, in metres: a 3 pt line, a 2 pt rim outside it (vK.y); hard edges, it ends by getting thin)
-    float d = length(vQ.xy) * mix(${IGNITE.ring[0].toFixed(2)}, ${IGNITE.ring[1].toFixed(2)}, vK.x) - (mix(${IGNITE.ring[0].toFixed(2)}, ${IGNITE.ring[1].toFixed(2)}, vK.x) * 0.5 - 0.45), px = fwidth(d), z = 1.0 - smoothstep(0.72, 1.0, vK.x);
+  if (vK.z > 4.5) {   // (U5 — ONE FLAT RING on the road, in metres: a 3 pt line, a 2 pt rim outside it (vK.y); hard edges; U6: it thins only from 0.88 of its life and stops at 1.5 pt)
+    float d = length(vQ.xy) * mix(${IGNITE.ring[0].toFixed(2)}, ${IGNITE.ring[1].toFixed(2)}, vK.x) - (mix(${IGNITE.ring[0].toFixed(2)}, ${IGNITE.ring[1].toFixed(2)}, vK.x) * 0.5 - 0.45), px = fwidth(d), z = 1.0 - 0.5 * smoothstep(0.88, 1.0, vK.x);
     float a = clamp((0.115 * z - abs(d)) / px + 0.5, 0.0, 1.0), b = clamp((0.077 * z - abs(d - 0.192 * z)) / px + 0.5, 0.0, 1.0) * step(0.5, vK.y);
     if (max(a, b) <= 0.0) discard;
     gl_FragColor = vec4(mix(vec3(0.323, 0.036, 1.0), vCol.rgb, a), max(a, b));
@@ -784,7 +784,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
         I[20] = d[DR.nm];
         const sd = d[DR.nms] < 0 ? -1 : 1;
         if (ON) nearSparks(d[DR.x], -d[DR.y], ch, sh, sd, spd);
-        shoot(JETS.big); if (I[22] >= 3) J[2] = now;
+        shoot(I[22] >= 3 ? JETS.big : JETS.long); if (I[22] >= 3) J[2] = now;   // (U6: under NUCLEAR it has no bang, so half the flame)
         EV.near.side = sd; EV.near.kind = d[DR.nmk] | 0; fire(E_NEAR);
       } else if (run === 0) I[20] = 0;
       if (run === 1 && F[22] > 0 && !I[13] && d[DR.idx] >= F[22]) { I[13] = 1; F[8] = now; EV.best.m = Math.floor((F[22] - START_AT) / PER_M); fire(E_BEST); }
@@ -794,8 +794,8 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
       N[FXN.dim] = run === 1 ? dimAt(now - J[4]) : 0;
       N[FXN.kick] = calm || reduced ? 0 : F[23];
       const alive = now < F[0];
-      // (THE DRAW CALLS' LINE: lit jets bring their own light, so the sprites' bloom twin — the old flames' — rests while they are)
-      sprites.visible = alive; spritesGlow.visible = alive && night && (WARM || !jets.visible);
+      // (THE DRAW CALLS' LINE: at NUCLEAR the sprites' bloom twin rests while the jets are lit; U6: under it never, or the sparks blink with every burst; the placeholder box draws two more, there it rests under any flame)
+      sprites.visible = alive; spritesGlow.visible = alive && night && (WARM || !jets.visible || (!!car.cel && I[22] < 3));
     },
     /** EVERYTHING COMPILED + WARM BEHIND THE OPENING: one sprite of every kind is born (the frame that follows draws them — the
      *  picture's program + the glow twin's), every emitter has run a few dozen times; then the air is cleared */

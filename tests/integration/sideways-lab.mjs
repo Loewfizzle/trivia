@@ -2398,6 +2398,24 @@ if (want('streak')) {
     noErrors(t, `STREAK ${LV[k]} ${w} ${l}`);
     await t.close();
   }
+  // U6 — REAL FIRE's noise on the real GPU: 12 minutes into a run the flame is the same picture as at its start (it never gets coarse), and the step over a wrap (704 s: all
+  //  three layers at once) changes no more of it than any other step
+  {
+    const t = await open('seed=7&bot=ace&look=night&streak=nuclear&tier=2', { dpr: 2 });
+    const got = await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 200", 60000);
+    const r = await t.p.evaluate(async () => {
+      const { jetFlow } = await import('/js/games/sideways/fx.js'), s = window.__sw, v = s.view, D = s.D, keep = D[8], J = s.fx.jets, u = J.material.uniforms, c = v.screen(D[0], 0, -D[1]), dpr = v.info().dpr;
+      let now = 0; D[8] = 0; J.onBeforeRender = () => { u.uJ.value.x = 11.4; u.uF.value.set(jetFlow(now, 0), jetFlow(now, 1), jetFlow(now, 2)); };
+      const q = document.createElement('canvas'), W = q.width = 300, H = q.height = 420, g = q.getContext('2d', { willReadFrequently: true });
+      const one = at => { now = at; v.frame(D); g.drawImage(v.canvas, (c[0] - 75) * dpr, (c[1] - 5) * dpr, 150 * dpr, 210 * dpr, 0, 0, W, H); return g.getImageData(0, 0, W, H).data; };
+      const diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) n += Math.abs(a[i] - b[i]); return n / a.length; }, h = 1 / 120;
+      const steps = [3, 9.7, 21.3, 40.1].map(at => diff(one(at - h), one(at + h))), o = { same: diff(one(5.3), one(5.3 + 704)), wrap: diff(one(704 - h), one(704 + h)), steps };
+      D[8] = keep; J.onBeforeRender = () => {}; return o;
+    });
+    ok(got && r.same < 0.02 && Math.min(...r.steps) > 0.05 && r.wrap < Math.max(...r.steps) * 1.6, `STREAK (the fire's noise): it moves every frame (${r.steps.map(x => x.toFixed(2)).join(' · ')} a step), the step over its wrap ${r.wrap.toFixed(2)}, 12 minutes on the same picture (${r.same.toFixed(3)})`);
+    noErrors(t, 'STREAK noise');
+    await t.close();
+  }
   // a REAL streak: the ace's run (no pin) — the count goes up with its PERFECTs, the look follows the count, a lost level cools, live = replayed
   {
     const t = await open('seed=14&bot=ace&look=night', { dpr: 2 });
