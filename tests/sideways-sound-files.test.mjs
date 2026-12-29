@@ -12,7 +12,7 @@ const at = p => new URL(`../${p}`, import.meta.url), read = p => readFileSync(at
 const DIR = 'assets/sideways/audio/', kb = p => statSync(at(p)).size / 1024;
 const FIRST = ['engine-loop', 'screech-loop', 'grip-chirp', 'corner-blip', 'scrape-loop', 'pop-small', 'pop-big', 'crackle',
   'perfect-blast-1', 'perfect-blast-5', 'perfect-blast-3', 'gear-up', 'car-crash', 'barrier-hit', 'glass', 'gem', 'near-miss', 'horn-car', 'horn-truck', 'jump', 'landing', 'pop-ups'];
-const SECOND = ['siren-loop', 'explosion', 'double-bang', 'nuke-ignite', 'streak-up', 'flame-out', 'fall', 'splash', 'air-brake', 'whoop', 'cop-wreck', 'say-nuclear', 'say-nuclear-2', 'say-tunnel', 'say-busted', 'say-record'];
+const SECOND = ['siren-loop', 'explosion', 'double-bang', 'nuke-ignite', 'streak-up', 'flame-out', 'fall', 'splash', 'air-brake', 'whoop', 'cop-wreck', 'say-nuclear', 'say-nuclear-2', 'say-tunnel', 'say-busted', 'say-record', 'say-unstoppable'];
 const STORM = ['rain-loop', 'thunder'], REUSED = ['audio/jaywalk/new-best.mp3', 'audio/sfx/overclock/19-starting-bell.mp3'];
 const KEPT = ['engine-loop', 'screech-loop', 'grip-chirp', 'corner-blip'], LOOPS = ['engine-loop', 'screech-loop', 'scrape-loop', 'siren-loop'];
 
@@ -37,9 +37,9 @@ test('THE LOOPS are saved PADDED: any window of a loop\'s own length is seamless
   for (const f of [...FIRST, ...SECOND]) if (!LOOPS.includes(f)) assert.ok(!SOUND_DATA[f].loop, `${f}: a one-shot`);
 });
 
-test('THE LEVELS: no peak over −1 dB; the three blasts + the announcer\'s five files at one level', () => {
+test('THE LEVELS: no peak over −1 dB; the three blasts + the announcer\'s six files at one level', () => {
   for (const [f, d] of [...Object.entries(SOUND_DATA), ...Object.entries(DISTRICT_SOUND)]) assert.ok(d.peak <= -0.9 && d.loud > -20 && d.phone > -20, `${f}: peak ${d.peak} · loud ${d.loud} · phone ${d.phone}`);
-  for (const set of [['perfect-blast-1', 'perfect-blast-5', 'perfect-blast-3'], ['say-nuclear', 'say-nuclear-2', 'say-tunnel', 'say-busted', 'say-record']]) { const l = set.map(f => SOUND_DATA[f].loud); assert.ok(Math.max(...l) - Math.min(...l) <= 0.6, `${set}: ${l}`); }
+  for (const set of [['perfect-blast-1', 'perfect-blast-5', 'perfect-blast-3'], ['say-nuclear', 'say-nuclear-2', 'say-tunnel', 'say-busted', 'say-record', 'say-unstoppable']]) { const l = set.map(f => SOUND_DATA[f].loud); assert.ok(Math.max(...l) - Math.min(...l) <= 0.6, `${set}: ${l}`); }
   assert.ok(SOUND_DATA.crackle.s <= 0.7, 'the crackle: cut where it goes quiet');
   assert.match(read('scripts/build-sideways-assets.py'), /assert two - one >= 2\.0, "DOUBLE BANG's second is the bigger"/, 'the build checks the second bang');
 });

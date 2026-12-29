@@ -14,7 +14,7 @@
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadIn, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
 import { SOUNDS, LOOPS, VOICES, LEVEL, MIX, DUCK, LIMITER, TRIM, ENGINE, ENGINE_NOW, engNew, engReset, engStep, engOld, SLIDE_OUT, slideNew, slideStep, DIP, gearDip, SCREECH, slideOf, CHIRP, chirps, POP_OF, CRACKLE, crackles, BLASTS, bigStreak,
-  CRASH_SND, SHIMMER, HEARD, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic, sirenDb, SAY, NUKES, sayNew, sayReset, sayAsk, sayDrop, sayNext, gainOf, LATE, STORM_SND, lateGain, ECHO } from './sounds.js';
+  CRASH_SND, SHIMMER, HEARD, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic, sirenDb, SAY, NUKES, sayNew, sayReset, sayAsk, sayStreak, sayDrop, sayNext, SAY_END, gainOf, LATE, STORM_SND, lateGain, ECHO } from './sounds.js';
 import { DST } from './districts.js';
 import { SOUND_REV } from './sound-data.js';
 export { SOUNDS, MIX };
@@ -396,7 +396,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
     frame(d, K, C, X = null) {
       const run = d[DRAWN.run], now = performance.now(), t = d[DRAWN.t];
       if (run === 1 && I[RUN] !== 1) {
-        fresh(); hush(); sayReset(Q, t); engReset(E, t); I[CORNERS] = K.corners; I[PF] = K.pf; I[PJ] = K.pj;
+        fresh(); hush(); sayReset(Q, t); engReset(E, t); I[CORNERS] = K.corners; I[PF] = K.pf; I[PJ] = K.pj; I[SK] = d[DRAWN.sk] | 0;   // (a run picked up again: its streak is not reached anew)
       }
       S[T] = t;
       if (X) weather(X, run);
@@ -428,7 +428,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
         if (K.corners !== I[CORNERS]) { I[CORNERS] = K.corners; note(H.corner); start('blip', cornerRate(I[STEP]), LV.blip, 0, false); I[STEP]++; }
         bangs(K, t);
         const sk = d[DRAWN.sk] | 0;
-        if (sk !== I[SK]) { if (sk > I[SK] && bigStreak(sk)) at('explosion', 1, 0.04, 0.12); I[SK] = sk; }
+        if (sk !== I[SK]) { if (sk > I[SK] && bigStreak(sk)) at('explosion', 1, 0.04, 0.12); sayStreak(Q, I[SK], sk, t); I[SK] = sk; }
       } else if (I[RUN] === 1) { if (loops.on) stopLoops(ENGINE.cut); if (run !== 2) { sirenOff(0.15); hush(); } awake(false); I[SKL] = 0; I[PFQ] = I[NUKE] = I[CHQ] = 0; sayDrop(Q); }
       I[RUN] = run;
       // THE ANNOUNCER: one line at a time; the music and the engine under it
@@ -438,7 +438,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
         // (NUCLEAR's two takes in turn, a turn only when it was heard)
         if (nukeNext < 0) nukeNext = rnd() < 0.5 ? 1 : 0;
         const nuke = line === SAY.nuclear, take = I[TAKE] < 0 ? nukeNext : I[TAKE], id = nuke ? NUKES[take] : SAY.ids[line];
-        if (start(id, 1, LV[id], 0, true)) { if (nuke) { if (I[TAKE] < 0) nukeNext = 1 - take; I[TAKE] = 1 - take; } const s = bufs.get(id).duration; Q[4] = S[SAID] = t + s; note(H.say); M[M_SAY * 2] = DUCK.say; M[M_SAY * 2 + 1] = now + s * 1000; }
+        if (start(id, 1, LV[id], 0, true)) { if (nuke) { if (I[TAKE] < 0) nukeNext = 1 - take; I[TAKE] = 1 - take; } const s = bufs.get(id).duration; Q[SAY_END] = S[SAID] = t + s; note(H.say); M[M_SAY * 2] = DUCK.say; M[M_SAY * 2 + 1] = now + s * 1000; }
       }
       // THE MUSIC's SWEEP (a level reached ON FIRE / NUCLEAR): held a moment down, then it OPENS over STREAK_SND.out — never left shut
       if (S[SWEEP] > 0 && (t - S[SWEEP] >= STREAK_SND.hold || run !== 1)) { S[SWEEP] = 0; sweep(20000, run === 1 ? STREAK_SND.out : 0.05); }

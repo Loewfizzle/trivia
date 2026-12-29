@@ -11,8 +11,8 @@ export const PAGE_KEYS = Object.freeze([
   'from', 'district',
   // THE CARDS PASS — WHAT'S NEW as for a device that never saw it
   'whatsnew',
-  // U2 — a cop chase pinned on · ONE STARRY NIGHT
-  'chaseon', 'sky',
+  // U2 — a cop chase pinned on
+  'chaseon',
   // U7 — the day's sun held after N road corners (0 … 16)
   'sun',
 ]);

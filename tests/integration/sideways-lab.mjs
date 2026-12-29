@@ -2763,6 +2763,20 @@ if (want('sound')) {
     noErrors(t, 'NUCLEAR (test page)');
     await t.close();
   }
+  // U8 — `?streak=unstoppable` on the test page: a streak of 20 reached 3 s after GO + every 8 s: the explosion, then the announcer; the run's own count stays
+  {
+    const t = await open('seed=7&look=night&streak=unstoppable', { dpr: 2, page: 'sideways-play' }), w = 'window.__swPlay';
+    ok(await waitFor(t.p, READY.replace(/__sw\b/g, '__swPlay')) && await waitFor(t.p, `${w}.state() === 'ready' && ${w}.snd.state().ready2`), 'UNSTOPPABLE (test page): ready');
+    await t.p.evaluate(async () => { const s = window.__swPlay, M = await import('/js/games/sideways/bot.js'); window.__bot = M.createBot('ace', s.seed(), { lite: true }); });
+    await tap(t);
+    ok(await waitFor(t.p, `${w}.state() === 'run' && ${w}.audio.isUnlocked()`, 8000), 'UNSTOPPABLE (test page): it drives, with sound');
+    await t.p.evaluate(() => { const s = window.__swPlay; window.__say = []; const f = () => { if (s.state() !== 'run') return; s.pad(window.__bot.held(s.R)); for (const p of s.sfx.played()) if (p.id === 'say-unstoppable' && !window.__say.some(x => x[1] === p.when)) window.__say.push([s.R.car.t, p.when]); requestAnimationFrame(f); }; f(); });
+    await waitFor(t.p, `${w}.R.car.t > 760 || ${w}.state() !== 'run'`, 40000);
+    const r = await t.p.evaluate(() => { const s = window.__swPlay; return { t: s.R.car.t, say: window.__say.map(x => x[0]), ids: s.sfx.played().map(p => p.id), n: s.streak().n }; });
+    ok(r.say.length >= 2 && Math.abs(r.say[0] - 214) <= 8 && Math.abs(r.say[1] - 694) <= 12 && r.ids.includes('explosion'), `UNSTOPPABLE (test page): said at ${r.say.map(x => (x / 60).toFixed(1)).join(' · ')} s, over its explosion (the run's own streak ${r.n})`);
+    noErrors(t, 'UNSTOPPABLE (test page)');
+    await t.close();
+  }
   // U6 — `?engine=old` on the test page: the same loop untouched, as before U4 — the pitch by the speed alone (no thumb: a straight), its own gain
   {
     const t = await open('seed=7&look=day&engine=old', { dpr: 2, page: 'sideways-play' }), w = 'window.__swPlay';

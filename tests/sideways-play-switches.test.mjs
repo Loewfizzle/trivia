@@ -22,8 +22,8 @@ test('THE LIST: one of each, never a lab tuning switch, the zone + the two level
   assert.ok(LAB_ONLY.includes('gear'));
   // (… and what it always handed on)
   for (const k of ['fps', 'road', 'skid', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gearvol', 'enginevol', 'tier', 'dpr', 'look', 'seed', 'traffic', 'streak', 'cardburst', 'bridge']) assert.ok(PAGE_KEYS.includes(k), k);
-  // (U2: the pinned chase, the starry sky — the test page's, never a run that counts · U3: ?car=box is the lab's alone)
-  for (const k of ['chaseon', 'sky']) assert.ok(PAGE_KEYS.includes(k), k);
+  // (U2: the pinned chase — the test page's, never a run that counts · U3: ?car=box is the lab's alone · U8: `?sky=starry` is gone, an old link opens the normal game)
+  assert.ok(PAGE_KEYS.includes('chaseon')); assert.ok(!PAGE_KEYS.includes('sky') && !LAB_ONLY.includes('sky'));
   // (U7: the day's sun held — never in a run that counts)
   assert.ok(PAGE_KEYS.includes('sun')); assert.match(read(`${SW}stage.js`), /const SUN_Q = !CLOCKED \? int\('sun', -1\) : -1,/);
   // (the lab's TUNING never: a test-page run is the table's road)
@@ -53,10 +53,11 @@ test('EVERY SWITCH THE STAGE READS is either on the page\'s list or the lab\'s o
   // (… and nothing on the page's list the stage never reads: a dead key)
   const read1 = new Set([...keys, 'inputlog']);
   assert.deepEqual(PAGE_KEYS.filter(k => !read1.has(k)), [], 'a key on the list the stage never reads');
-  assert.match(files, /const CHASE_ON = !CLOCKED && q\.get\('chaseon'\) === '1', CAR = LAB \? q\.get\('car'\) \|\| '' : '', STARRY = !CLOCKED && q\.get\('sky'\) === 'starry';/, 'U2: none of the three in a run that counts');
+  assert.match(files, /const CHASE_ON = !CLOCKED && q\.get\('chaseon'\) === '1', CAR = LAB \? q\.get\('car'\) \|\| '' : '';/, 'U2: neither in a run that counts');
+  assert.match(files, /const TWENTY_DEMO = !CLOCKED && !LAB && q\.get\('streak'\) === 'unstoppable',/, 'U8: the test page\'s alone');
   // every switch the stage gates on "not a clocked run" is the test page's too
   const open = uniq([...files.matchAll(/!CLOCKED && (?:!LAB && )?q\.get\('([a-z]+)'\)/g)].map(m => m[1]));
-  assert.ok(open.includes('chaseon') && open.includes('sky') && open.includes('traffic'));
+  assert.ok(open.includes('chaseon') && open.includes('streak') && open.includes('traffic'));
   for (const k of open) assert.ok(PAGE_KEYS.includes(k), `?${k}= (the lab + the test page) reaches the stage`);
   assert.match(files, /if \(!CLOCKED\) \{ const f = districtFrom\(q\.get\('district'\) \|\| ''\); if \(f > 0\) over\.from = f; \}/);
   assert.match(files, /if \(!CLOCKED && !LAB\) \{ const f = int\('from', -1\);/);
