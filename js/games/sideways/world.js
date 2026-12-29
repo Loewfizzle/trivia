@@ -309,7 +309,7 @@ void main() {
   mat4 m = modelMatrix * instanceMatrix;
   vec4 w = m * vec4(p, 1.0); if (uFoot > 0.0 && w.y < -40.0) w.y = ${WATER_Y.toFixed(1)};
   // (U7 — what stands in the water shows only once its own top is under the horizon line: never a pillar in front of the sun)
-  vFar = 1.0; if (uFoot > 0.0 && instanceMatrix[3].y < -10.0) { vec4 dk = projectionMatrix * viewMatrix * modelMatrix * vec4(instanceMatrix[3].x, -2.0, instanceMatrix[3].z, 1.0); vFar = mix(1.0, smoothstep(uBand - 0.02, uBand + 0.1, 0.5 - 0.5 * dk.y / dk.w), uFoot); }
+  vFar = 1.0; if (uNight < 0.5 && uBand > 0.0 && instanceMatrix[3].y < -10.0) { vec4 dk = projectionMatrix * viewMatrix * modelMatrix * vec4(instanceMatrix[3].x, -2.0, instanceMatrix[3].z, 1.0); vFar = smoothstep(uBand - 0.02, uBand + 0.1, 0.5 - 0.5 * dk.y / dk.w); }
   vec3 n = normalize(mat3(m) * normal);
   vLight = 0.52 + 0.5 * max(dot(n, uSunDir), 0.0) + 0.14 * n.y;
   vec3 s = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));

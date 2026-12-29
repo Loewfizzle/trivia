@@ -37,3 +37,18 @@ test('NOTHING HANGS IN THE AIR: every leg + every end of a side deck has a foot 
   }
   assert.match(world, /if \(uFoot > 0\.0 && w\.y < -40\.0\) w\.y = /, 'a foot runs down to the water by day');
 });
+
+test('FOG, SNOW + STORM by day: peach, lilac, violet with a red underside — no grey anywhere; clouds in the storm alone; HEADLIGHTS there and nowhere else', async () => {
+  const { DAY_ZONES, SNOWFALL } = await import('../js/games/sideways/district-view.js'), { DISTRICT_SKY } = await import('../js/games/sideways/district-data.js'), dv = read('district-view.js'), fx = read('fx.js'), car = read('car.js');
+  assert.ok(SNOWFALL.a[1] >= 0.7, 'the flakes stay bright');
+  const sat = c => { const v = [c >> 16, (c >> 8) & 255, c & 255]; return (Math.max(...v) - Math.min(...v)) / Math.max(...v); };
+  for (const [n, c] of Object.entries(DAY_ZONES)) if (typeof c === 'number') assert.ok(sat(c) > 0.15, `${n}: a colour, never a grey (${c.toString(16)})`);
+  for (const z of ['fog', 'snow', 'storm']) for (const k of ['hor', 'sun', 'sea']) assert.ok(sat(DISTRICT_SKY[z].day[k]) > 0.15, `${z}.${k}`);
+  assert.equal(DISTRICT_SKY.fog.day.sea, 0xf2b8a0); assert.equal(DISTRICT_SKY.snow.day.sea, 0xb9b0ea); assert.equal(DISTRICT_SKY.storm.day.sea, 0x26284a);
+  assert.deepEqual([...DAY_ZONES.head], [0, 0.5, 0.5, 0.7, 0], 'half in fog + snow, 70 % in the storm, none under a clear sky or in the tunnel');
+  assert.match(dv, /\[\[0, 0, 0, 0, 0\], \[0, 0, 0, 1, 0\], \[0, 1, 0, 0, 1\], \[0\.6, 0, 1, 0, 0\], \[0\.7, 0, 0, 0, 0\]\]/, 'the clouds\' share by day');
+  // the lamps rise with the zone + go down after it; by day a cover, by night light added exactly as before
+  assert.match(fx, /const w = N\[FXN\.headDay\], up = w > 0\.02 \? 1 : 0;/); assert.match(car, /gl_FragColor = vec4\(vec3\(1\.0, 0\.965, 0\.878\) \* b, b \* uBeam\.z\);/); assert.match(view, /car\.beam\.z = night \? 0 : 1;/);
+  // the storm's gap: its edge has a pale lip, by day alone
+  assert.match(view, /lipU\.value = night \? 0 : DV\.W\[3\];/); assert.match(view, /if \(aCol\.r < 0\.0\) \{ if \(uLip <= 0\.0\) p = vec3\(0\.0\);/);
+});

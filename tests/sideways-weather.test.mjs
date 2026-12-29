@@ -274,7 +274,7 @@ test('THE ASSETS: six skies (the chosen JPGs, cropped, .webp — never an .exr, 
   for (const f of ['docks-night.webp', 'docks-day.webp', 'desert-night.webp', 'desert-day.webp']) assert.ok(!files.includes(f), `${f}: THE DISTRICTS' sky is gone`);
   for (const d of ['fog', 'snow', 'storm']) for (const look of ['night', 'day']) {
     const r = DISTRICT_SKY[d][look];
-    assert.equal(r.file, `${d}-${look}.webp`); assert.equal(r.horizon, SKY[look][0].horizon > 560 ? 577 : 551, 'the horizon on the look\'s own row');
+    assert.equal(r.file, `${d}-${look}.webp`); assert.equal(r.horizon, look === 'day' ? 576 : 551, 'the horizon on the look\'s own row');
     assert.ok(Math.abs(r.horizon - SKY[look][0].horizon) <= 2, `${r.file}: its horizon (${r.horizon}) = the look's (${SKY[look][0].horizon}) — the band never jumps`);
     const b = readFileSync(new URL(r.file, dir)); total += b.length;
     assert.equal(b.subarray(0, 4).toString('latin1'), 'RIFF'); assert.equal(b.subarray(8, 12).toString('latin1'), 'WEBP');
@@ -305,10 +305,10 @@ test('THE ASSETS: six skies (the chosen JPGs, cropped, .webp — never an .exr, 
   // THE CREDITS — on the page that serves them (a .md never ships) + the repo's copies
   const cr = read('js/ui/credits.js');
   assert.ok(!/InspectorJ|juskiddink|BlueDelta/.test(cr.split('\n').filter(l => /game: 'sideways'/.test(l)).join('\n')), 'U4: the storm\'s old sounds are gone, their credits too (the new ones: tests/sideways-sound-files.test.mjs)');
-  assert.ok(/Poly Haven/.test(cr) && /ambientCG/.test(cr) && /Greg Zaal/.test(cr) && /Kloppenheim 02/.test(cr) && /Overcast Soil/.test(cr) && /Sergej Majboroda/.test(cr) && !/Qwantani/.test(cr), 'the skies\' authors (CC0 — a thank-you): the six pictures that ship');
+  assert.ok(/Poly Haven/.test(cr) && /ambientCG/.test(cr) && /Greg Zaal/.test(cr) && /Kloppenheim 02/.test(cr) && !/Qwantani|Overcast Soil|Kloofendal Overcast|DaySkyHDRI061B/.test(cr), 'the night skies\' authors (CC0 — a thank-you): the pictures that ship (U7: the day\'s three are the owner\'s paintings)');
   const lab = read(`${SW}lab.js`);
   assert.ok(lab.includes('Greg Zaal') && lab.includes('THE STORM’s rain + thunder') && !/InspectorJ|juskiddink/.test(lab), 'the lab page credits what it plays + shows');
   const skyCr = read('assets/sideways/sky/CREDITS.md');
-  for (const w of ['kloofendal_overcast_puresky', 'kloppenheim_07_puresky', 'kloppenheim_02_puresky', 'overcast_soil_puresky', 'DaySkyHDRI061B', 'EveningSkyHDRI028B', 'fog-night.webp', 'snow-day.webp']) assert.ok(skyCr.includes(w), `the sky's credits: ${w}`);
+  for (const w of ['kloppenheim_07_puresky', 'kloppenheim_02_puresky', 'EveningSkyHDRI028B', 'fog-night.webp', 'snow-day.webp', 'made with Grok for this game']) assert.ok(skyCr.includes(w), `the sky's credits: ${w}`);
   assert.match(read('assets/sideways/audio/CREDITS.md'), /`rain-loop\.mp3` — `rain-loop_3`, made with ElevenLabs/);
 });

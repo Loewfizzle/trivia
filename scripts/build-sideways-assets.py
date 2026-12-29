@@ -232,12 +232,15 @@ def clouds():
 
 
 def credits():
-    with open(os.path.join(OUT, 'CREDITS.md'), 'w', encoding='utf-8', newline='\n') as f:
+    # (the sections after the first — the weather zones' skies, the starry night — are written by hand: kept)
+    path = os.path.join(OUT, 'CREDITS.md'); old = open(path, encoding='utf-8').read() if os.path.exists(path) else ''
+    rest = old[old.index('\n## '):] if '\n## ' in old else ''
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write('# SIDEWAYS — the sky\n\n'
-                'The six sky stages (`night-1 … night-4.webp`, `day-1.webp`, `day-2.webp`) and the clouds (`clouds.webp`): **made with Grok for this game**.\n'
-                'No licence needed, no credit required (the delivery: `Downloads\\grok\\sideways\\look\\` — its `README.md` + each folder\'s `notes.txt`).\n\n'
+                'The six sky stages (`night-1 … night-4.webp`; by day THE SUNSET, SIDEWAYS U7: `day-1.webp` gold, `day-2.webp` coral) and the clouds (`clouds.webp`): **made with Grok for this game**.\n'
+                'No licence needed, no credit required (the delivery: `Downloads\\grok\\sideways\\look\\` — its `README.md` + each folder\'s `notes.txt`; the day\'s: `Downloads\\grok\\sideways\\sky\\sunset\\`, halved from 2560 × 1440).\n\n'
                 'Built by `scripts/build-sideways-assets.py` (the pictures are kept at their real size, 1280 × 720 — never upscaled).\n'
-                'The water\'s ripple map is FREEFALL\'s (`assets/freefall/fx/water-normal.webp`, made with Grok for FREEFALL — reused, no copy).\n')
+                'The water\'s ripple map is FREEFALL\'s (`assets/freefall/fx/water-normal.webp`, made with Grok for FREEFALL — reused, no copy).\n' + rest)
 
 
 def write_data(sky_data, cloud_data):

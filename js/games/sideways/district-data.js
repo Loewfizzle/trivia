@@ -3,19 +3,19 @@
 // top · mid · hor measured off the picture; `sun` (its light on the ground) + `sea` (what lies under the deck) are the zone's own.
 // A sound (assets/sideways/audio/, MONO): `s` seconds · `loop` + `at` a loop's window (the file is the loop PADDED) · `loud` the K-weighted
 // level of its loudest 100 ms (dB) · `phone` the same through a phone's speaker · `peak` (dB).
-export const DISTRICT_REV = 2;
+export const DISTRICT_REV = 3;
 export const DISTRICT_SKY = Object.freeze({
   fog: Object.freeze({
     night: Object.freeze({ file: 'fog-night.webp', horizon: 551, top: 0x363659, mid: 0x3b3e68, hor: 0x423950, sun: 0xff9ae0, sea: 0x1d1647 }),
-    day: Object.freeze({ file: 'fog-day.webp', horizon: 577, top: 0xd4d1e5, mid: 0xd8d3e2, hor: 0x9b9caf, sun: 0xfff1e4, sea: 0xaab6c8 }),
+    day: Object.freeze({ file: 'fog-day.webp', horizon: 576, top: 0xfeb395, mid: 0xfcbf99, hor: 0xe8a890, sun: 0xffd9a0, sea: 0xf2b8a0 }),
   }),
   snow: Object.freeze({
     night: Object.freeze({ file: 'snow-night.webp', horizon: 551, top: 0x2d467e, mid: 0x526da4, hor: 0x6a83b6, sun: 0xdbe7ff, sea: 0xa9bbe6 }),
-    day: Object.freeze({ file: 'snow-day.webp', horizon: 577, top: 0xd5e2f3, mid: 0xa8b3c4, hor: 0xa6a7a7, sun: 0xffffff, sea: 0xe6edf7 }),
+    day: Object.freeze({ file: 'snow-day.webp', horizon: 576, top: 0x8371c3, mid: 0xbe8fcc, hor: 0xd9a0cf, sun: 0xffd0e4, sea: 0xb9b0ea }),
   }),
   storm: Object.freeze({
     night: Object.freeze({ file: 'storm-night.webp', horizon: 551, top: 0x0d1a2e, mid: 0x263a55, hor: 0x57789d, sun: 0x9fc4ff, sea: 0x0d1826 }),
-    day: Object.freeze({ file: 'storm-day.webp', horizon: 577, top: 0x506364, mid: 0x324041, hor: 0x202a2b, sun: 0xdfe9f0, sea: 0x3d4a52 }),
+    day: Object.freeze({ file: 'storm-day.webp', horizon: 576, top: 0x422a5b, mid: 0x4a2e5f, hor: 0x7a3a5c, sun: 0xff7a4a, sea: 0x26284a }),
   }),
 });
 export const DISTRICT_SOUND = Object.freeze({

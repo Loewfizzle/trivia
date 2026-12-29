@@ -15,7 +15,7 @@ import { createFx, FXN, FX_FILE } from './fx.js';
 import { POD_DOWN, CAR_GLSL, BEAM } from './car.js';
 import { SUN, SUN_DAY, SHADOW, SHADOW_GLSL, shadowAt, leanTo, leanStep, leanLift, SUNSET } from './light.js';
 import { ranged } from './ranges.js';
-import { createDistricts, portalTemplate, PORTAL_TINT, BACK_PARS, BACK_SKY, BACK_END, WATER_PARS, WATER_DRY, DST, TUN, FLASH, SNOWFALL } from './district-view.js';
+import { createDistricts, portalTemplate, PORTAL_TINT, BACK_PARS, BACK_SKY, BACK_END, WATER_PARS, WATER_DRY, DST, TUN, FLASH, SNOWFALL, DAY_ZONES } from './district-view.js';
 import { TUNNEL_FROM } from './districts.js';
 
 const TAU = Math.PI * 2, RAD_A = TAU / A16, STEP_M = DS / FP;
@@ -403,11 +403,11 @@ void main() {
 // ---- the piers: ONE instanced box (a column + a cap beam). A pier sinks into the clouds (it fades with its depth). (P2A's stand-in
 // bridge was drawn here too — kinds 1 + 2: P2C's real bridge has its own blocks, world.js.) U7: by day there are no clouds under the clear road — it runs down to the
 // water (uFoot 1; in the fog it still sinks), kind 3 = the foam round its foot.
-const PART_V = `attribute float aKind; uniform vec3 uSunDir; uniform float uFoot; uniform float uBand; varying vec2 vFo; varying float vFar;
+const PART_V = `attribute float aKind; uniform vec3 uSunDir; uniform float uFoot; uniform float uBand; uniform float uNight; varying vec2 vFo; varying float vFar;
 varying float vY; varying float vLight; varying float vKind; varying vec2 vCu;
 void main() { vec3 p = aKind > 2.5 && uFoot <= 0.0 ? vec3(0.0) : position; vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0); if (uFoot > 0.0 && w.y < -40.0) w.y = ${WATER_Y.toFixed(1)}; vY = w.y; vKind = aKind; vFo = position.xz * ${(FOAM * 2 + 3.2).toFixed(1)};
   // (by day a pier whose deck still stands over the horizon line is not there yet: a pillar in front of the sun)
-  vec4 dk = projectionMatrix * viewMatrix * modelMatrix * vec4(instanceMatrix[3].x, -2.0, instanceMatrix[3].z, 1.0); vFar = mix(1.0, smoothstep(uBand - 0.02, uBand + 0.1, 0.5 - 0.5 * dk.y / dk.w), uFoot); vCu = vec2(w.x + w.z, w.y) / ${TILE_C.toFixed(1)};
+  vec4 dk = projectionMatrix * viewMatrix * modelMatrix * vec4(instanceMatrix[3].x, -2.0, instanceMatrix[3].z, 1.0); vFar = uNight > 0.5 ? 1.0 : smoothstep(uBand - 0.02, uBand + 0.1, 0.5 - 0.5 * dk.y / dk.w); vCu = vec2(w.x + w.z, w.y) / ${TILE_C.toFixed(1)};
   vec3 n = normalize(mat3(modelMatrix * instanceMatrix) * normal); vLight = 0.5 + 0.5 * max(dot(n, uSunDir), 0.0) + 0.12 * n.y;
   gl_Position = projectionMatrix * viewMatrix * w; }`;
 const PART_F = `uniform float uFoot; uniform vec3 uDeep; uniform float uT; varying vec2 vFo; varying float vFar; ${FOOT_GLSL}
@@ -521,11 +521,14 @@ function arrowGeometry(THREE) {
 }
 /** 7A — THE BROKEN EDGES: the deck's jagged teeth + its cut slab + the REBAR (vertex colours — aCol; a colour over 1 = a rod's hot tip, its own
  *  light), shaded by the sun by day, by the night's sky glow at night */
-const EDGE_V = `attribute vec3 aCol; varying vec3 vC; varying vec3 vN; void main() { vC = aCol; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+// (U7 — THE LIP: a pale strip along the broken edge (aCol.r under 0), by day in the storm alone: the water in the gap is as dark as the road there)
+const EDGE_V = `attribute vec3 aCol; uniform float uLip; varying vec3 vC; varying vec3 vN; void main() { vC = aCol; vN = normalize(mat3(modelMatrix) * normal); vec3 p = position; if (aCol.r < 0.0) { if (uLip <= 0.0) p = vec3(0.0); else p.z *= uLip; } gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
 const EDGE_F = `uniform vec3 uSunDir; uniform float uNight; varying vec3 vC; varying vec3 vN;
 void main() {
   float l = uNight > 0.5 ? 0.5 + 0.3 * max(vN.y, 0.0) : 0.42 + 0.62 * max(dot(vN, normalize(uSunDir)), 0.0);
   vec3 c = vC.r > 1.0 ? vC : vC * l;
+  if (uNight < 0.5 && vC.r <= 1.0) c *= vec3(1.08, 0.86, 0.84);   // (U7: warm in the evening, never grey)
+  if (vC.r < 0.0) c = vec3(0.84, 0.68, 0.62);
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -557,6 +560,7 @@ function edgeGeometry(THREE, tips) {
     const f0 = -2.2 * (0.75 + rnd() * 0.25), f1 = -2.2 * (0.75 + rnd() * 0.25);
     quad(v(x0, 0.03, -0.02, 0, 0, -1, CON[0] * k, CON[1] * k, CON[2] * k), v(x1, 0.03, -0.02, 0, 0, -1, CON[0] * k, CON[1] * k, CON[2] * k), v(x1, f1, -0.02, 0, 0, -1, CON[0] * k * 0.7, CON[1] * k * 0.7, CON[2] * k * 0.7), v(x0, f0, -0.02, 0, 0, -1, CON[0] * k * 0.7, CON[1] * k * 0.7, CON[2] * k * 0.7));
   }
+  quad(v(-W / 2, 0.045, 0.42, 0, 1, 0, -1, 0, 0), v(W / 2, 0.045, 0.42, 0, 1, 0, -1, 0, 0), v(W / 2, 0.045, 0, 0, 1, 0, -1, 0, 0), v(-W / 2, 0.045, 0, 0, 1, 0, -1, 0, 0));
   // THE REBAR: rods out of the slab, a box each (7 cm), some bent down
   const RODS = 11, RW = 0.035;
   for (let i = 0; i < RODS; i++) {
@@ -643,7 +647,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   const starU = { tFlow: { value: flat }, uStar: { value: new THREE.Vector2(0, 0) } }, STN = new Float64Array([-1e9, 0]), STAR = { rec: SKY.night[0], tex: null, haze: SKY.night[0].hor };
   const skyOf = (look, stage) => (STAR.tex && look === 'night' && stage < TUNNEL_FROM ? STAR : DV.sky(look, stage));
   /** U7 — by day, where no clouds lie under the road, the piers + the bridge run down to the water (1) · else they sink into the clouds (0) */
-  const footU = { value: 0 };
+  const footU = { value: 0 }, lipU = { value: 0 };
   const nightU = { value: 1 }, hazeU = { value: new THREE.Color() }, timeU = { value: 0 }, camU = { value: new THREE.Vector3() };
   // ---- THE NEON PALETTES (the add-on, Dec 4 — the owner: "always the same pink + cyan"): the neon is a PAIR (world.js#NEONS — its first …
   const NEON = { a0: new THREE.Color(), b0: new THREE.Color(), a1: new THREE.Color(), b1: new THREE.Color(), a: new THREE.Color(), b: new THREE.Color(), da: new THREE.Color(), db: new THREE.Color(), ta: new THREE.Color(), tb: new THREE.Color(), xa: new THREE.Color(), xb: new THREE.Color(),
@@ -703,7 +707,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   cloudG2.index = cloudG.index; cloudG2.setAttribute('position', cloudG.attributes.position); cloudG2.setAttribute('uv', cloudG.attributes.uv);
   cloudG2.setAttribute('aBase', new THREE.InstancedBufferAttribute(cBase.subarray(CLOUD_FAR * 3), 3)); cloudG2.setAttribute('aInfo', new THREE.InstancedBufferAttribute(cInfo.subarray(CLOUD_FAR * 4), 4)); cloudG2.setAttribute('aCell', new THREE.InstancedBufferAttribute(cCell.subarray(CLOUD_FAR * 4), 4));
   cloudG2.instanceCount = CLOUD_N - CLOUD_FAR;
-  const cloudU = { tC: { value: blank }, uCam: camU, uUp: { value: new THREE.Vector3(0, Math.cos(PITCH), -Math.sin(PITCH)) }, uTile: { value: new THREE.Vector2(TILE_X, TILE_Z) }, uT: timeU, uNight: nightU,
+  const cloudU = { tC: { value: blank }, uCam: camU, uUp: { value: new THREE.Vector3(0, Math.cos(PITCH), -Math.sin(PITCH)) }, uTile: { value: new THREE.Vector2(TILE_X, TILE_Z) }, uT: timeU, uNight: { value: 1 },   // (U7: 1 = lit from BELOW — the night, and by day the storm's)
     uLit: { value: new THREE.Color() }, uShade: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() } };
   const cloudM = new THREE.ShaderMaterial({ vertexShader: CLOUD_V, fragmentShader: CLOUD_F, uniforms: cloudU, transparent: true, depthTest: false, depthWrite: false });
   const clouds = new THREE.Mesh(cloudG, cloudM), cloudsNear = new THREE.Mesh(cloudG2, cloudM);
@@ -806,7 +810,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const WXA = new Float64Array(11), WXP = new Float64Array(3);
   /** … and what the cars ask (cars.js#frame's `WX`): [0] the rain where they drive (their tires spray) · [1] the fog (their lamps bloom) · [2 … 5] your own car's place + forward · [6] its own spray */
   const WET = new Float64Array(7);
-  waterU.uDry = DV.U.uDry; cloudU.uK = DV.U.uK;
+  waterU.uDry = DV.U.uDry; waterU.uDryS = DV.U.uDryS; waterU.uDryL = DV.U.uDryL; cloudU.uK = DV.U.uK;
   const tunG = mk(8, true, false), tun = new THREE.Mesh(tunG, DV.wallM), tunGlow = new THREE.Mesh(tunG, DV.wallGlowM);
   // (the walls drawn or not by their MATERIALS — a hidden mesh piled its slices into one 361 KB frame: docs/sideways.md "THE SCORE UP TOP")
   tun.frustumCulled = false; road.add(tun); ride(tunGlow, road, false); DV.wallM.visible = false; DV.wallGlowM.visible = false;
@@ -1084,7 +1088,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   /** JC (7B — THE LANE CALL): [0] the first arrow's sample (−1 none) · [1] the ramp's start sample · [2..3] the lane's point at the ramp's start (x, z) ·
    *  [4] the HUD marker's alpha now · [5] its x (CSS px) · [6] how many arrows */
   const JC = new Float64Array([-1, -1, 0, 0, 0, 0, 0]);
-  const JTIP = [], edgeG = edgeGeometry(THREE, JTIP), edgeM = new THREE.ShaderMaterial({ vertexShader: EDGE_V, fragmentShader: EDGE_F, uniforms: { uSunDir: { value: SUN_DIR }, uNight: nightU } });
+  const JTIP = [], edgeG = edgeGeometry(THREE, JTIP), edgeM = new THREE.ShaderMaterial({ vertexShader: EDGE_V, fragmentShader: EDGE_F, uniforms: { uSunDir: { value: SUN_DIR }, uNight: nightU, uLip: lipU } });
   const edgeNear = new THREE.Mesh(edgeG, edgeM), edgeFar = new THREE.Mesh(edgeG, edgeM);
   const CARH = [1.3, 2.6], SHN = shadowAt(0).map(v => v / SHADOW.off), SHD = shadowAt(0, true).map(v => v / SHADOW.off), AIR = [0];   // (AIR: how strong the shadow of a car in the air is — jumpState)
   /** LN — THE LEAN: [0] the body's roll now (rad, eased) · [1] as this picture shows it */
@@ -1393,8 +1397,10 @@ void main() {
   const SUN_A = new THREE.Color(SUNSET.from), SUN_B = new THREE.Color(SUNSET.to), SUN_PA = new THREE.Color(SUNSET.pale[0]), SUN_PB = new THREE.Color(SUNSET.pale[1]);
   function sunFrame(n) {
     const s = n < 0 ? 0 : n > SUNSET.corners ? 1 : n / SUNSET.corners, k = DV.W[0], r = SUNSET.r * Math.min(w, h * 0.55) / w, D4 = backM.uniforms.uDisc.value;
-    D4.set(r, skyU.uBand.value - r * (SUNSET.up[0] + (SUNSET.up[1] - SUNSET.up[0]) * s) * w / h, k, k * SUNSET.glow);
-    backM.uniforms.uDiscC.value.copy(SUN_A).lerp(SUN_B, s); backM.uniforms.uDiscP.value.copy(SUN_PA).lerp(SUN_PB, s); waterU.uPath.value = k * (SUNSET.path[0] + (SUNSET.path[1] - SUNSET.path[0]) * s);
+    // (in the fog: no disc, a wide pale glow behind the mist)
+    const fog = DV.W[1];
+    D4.set(r, skyU.uBand.value - r * (SUNSET.up[0] + (SUNSET.up[1] - SUNSET.up[0]) * s) * w / h, k, k * SUNSET.glow + fog * SUNSET.mist);
+    backM.uniforms.uDiscC.value.copy(SUN_A).lerp(SUN_B, s); if (fog > 0) backM.uniforms.uDiscC.value.lerp(SUN_PA, fog); backM.uniforms.uDiscP.value.copy(SUN_PA).lerp(SUN_PB, s); waterU.uPath.value = (k + DV.W[3] * 0.5) * (SUNSET.path[0] + (SUNSET.path[1] - SUNSET.path[0]) * s);
   }
 
   function layoutSky() {
@@ -1440,9 +1446,12 @@ void main() {
     }
     // THE TOWERS THROUGH THE CLOUDS follow the stage (the same two colours, the same fade; the night's alone: U7) — silhouettes in the stage's own upper sky (their neon + their windows are theirs)
     if (night) skyDecoU.uNightBody.value.copy(cA.set(a.top)).lerp(cB.set(b.top), fade).lerp(cA.set(a.mid), 0.3).multiplyScalar(0.62).addScalar(0.01);
-    // (… and the zone's own share: its weights, clouds, the snowfield, the weather's levels, the tunnel's lights — + how lit its clouds are)
-    { const ck = DV.paint(look, stage, fade, b); if (ck !== 1) { cloudU.uLit.value.multiplyScalar(ck); cloudU.uShade.value.multiplyScalar(ck); } }
-    footU.value = night ? 0 : 1 - DV.W[1];   // (U7: in the fog they sink into its bank, as ever)
+    // (… and the zone's own share: its weights, clouds, the snowfield, the weather's levels, the tunnel's lights)
+    DV.paint(look, stage, fade, b);
+    // U7 — by day THE STORM's clouds are its own: violet bodies, the red strip's light on their undersides
+    cloudU.uNight.value = night ? 1 : DV.W[3];
+    if (!night && DV.W[3] > 0) { cloudU.uShade.value.lerp(cA.set(DAY_ZONES.storm), DV.W[3]); cloudU.uGlow.value.lerp(cA.set(DAY_ZONES.under), DV.W[3]); }
+    lipU.value = night ? 0 : DV.W[3]; footU.value = night ? 0 : 1 - DV.W[1];   // (U7: in the fog they sink into its bank, as ever)
   }
 
   // ---- the window: the road's samples → the ribbon, the piers, the bridge
@@ -1854,7 +1863,7 @@ void main() {
     flip() { if (!WHOLE && base > -1e8) { RS[0] = RS_NONE; roadTo(base); WORK[4] = 0; WORK[5] = 0; } },
     shot(d, into) {
       const keep = FN.slice(), sv = fx.sprites.visible, rv = fx.ribbons.visible, jv = !!fx.jets && fx.jets.visible, ts = tgtSet, tg = tgt.clone(), sh = NUM[0], ti = titleU.uA.value, tq = titleQ.visible;
-      FN.fill(0); FN[FXN.shown] = 1; FN[FXN.pods] = look === 'night' ? 1 : 0; FN[FXN.head] = look === 'night' ? 1 : 0; FN[FXN.lean] = leanTo(d[DRAWN.h] - d[DRAWN.v], CALM || REDUCED); NUM[0] = 0;
+      FN.fill(0); FN[FXN.shown] = 1; FN[FXN.head] = look === 'night' ? 1 : DV.headDay(); FN[FXN.pods] = FN[FXN.head] > 0 ? 1 : 0; FN[FXN.lean] = leanTo(d[DRAWN.h] - d[DRAWN.v], CALM || REDUCED); NUM[0] = 0;
       fx.sprites.visible = false; fx.ribbons.visible = false; if (fx.jets) fx.jets.visible = false; tgtSet = false; titleQ.visible = false;
       const bx = roadU.uBest.value.x; roadU.uBest.value.x = -1;   // (YOUR BEST's gold line is the screen's, not the card's)
       SHOT[0] = 1;
@@ -1924,7 +1933,7 @@ void main() {
       const night = look === 'night';
       // THE FIRE: this frame's effects are born + the moments are read off the drawn car (the shake asked, the pods, the crash's pose come back in FN)
       timeU.value = dt0;
-      sample(didx);
+      sample(didx); if (!SHOT[0]) FN[FXN.headDay] = night ? 0 : DV.headDay();
       // U6 — THE LEAN: the body rolls out of its slide (light.js#LEAN), before fx.update: the jets hang on it (the share picture: there at once)
       { const to = dout ? 0 : leanTo(dh - dv, CALM || REDUCED); LN[1] = SHOT[0] ? to : LN[0] = leanStep(LN[0], to, dt); FN[FXN.lean] = LN[1]; }
       if (!SHOT[0]) fx.update(d, SM[2], NUMI[5]);
@@ -1952,11 +1961,12 @@ void main() {
         // (U1 — NO DRAW THAT SHOWS NOTHING: in a run a jump's pieces are drawn only while one is placed; the opening draws them all: compiled)
         const run = d[DRAWN.run] === 1, jp0 = !run || JP[0] >= 0; ramp.material.visible = jp0; rampGlow.material.visible = jp0; arrows.material.visible = jp0; arrowsGlow.material.visible = jp0; edgeM.visible = jp0; }
       // THE POP-UP HEADLIGHTS: the pods turn on their hinge (down … up); the glass, its glow + the beams take the lights' own factor · U2: the tail light burns brighter in a slide
-      const headK = night ? FN[FXN.head] : 0;
+      // (U7 — by day only in bad weather: the zone's share of them, a pale cover instead of added light)
+      const headK = night ? FN[FXN.head] : 0, dayK = night ? 0 : FN[FXN.head];
       car.pods.rotation.x = (1 - FN[FXN.pods]) * POD_DOWN;
-      car.glassMat.color.setScalar(night ? 0.16 + 0.84 * Math.min(1, headK) : 0.62); glassGlowM.color.setScalar(Math.min(1.7, headK));
-      if (car.beam) { car.beam.x = dout < 0.5 ? Math.min(1, headK) : 0; if (car.beam.x > 0) beamEnd(didx, cx, cz, Math.sin(dh), -Math.cos(dh)); }
-      if (car.cel) { car.podGlass.geometry.setDrawRange(0, headK > 0.01 ? Infinity : car.glassN); const s = night ? Math.min(1, Math.abs(slip) * 1.6) : 0; car.cel.uSlide.value = s; car.lampMat.color.setRGB(1, 1 + 7 * s, 1 + 4 * s); }
+      car.glassMat.color.setScalar(night ? 0.16 + 0.84 * Math.min(1, headK) : 0.62 + 0.38 * Math.min(1, dayK * 2)); glassGlowM.color.setScalar(Math.min(1.7, headK));
+      if (car.beam) { car.beam.x = dout < 0.5 ? Math.min(1, headK + dayK) : 0; car.beam.z = night ? 0 : 1; if (car.beam.x > 0) beamEnd(didx, cx, cz, Math.sin(dh), -Math.cos(dh)); }
+      if (car.cel) { car.podGlass.geometry.setDrawRange(0, headK + dayK > 0.01 ? Infinity : car.glassN); const s = night ? Math.min(1, Math.abs(slip) * 1.6) : 0; car.cel.uSlide.value = s; car.lampMat.color.setRGB(1, 1 + 7 * s, 1 + 4 * s); }
       const fast = dspd > LEAN_FROM ? Math.min(dspd - LEAN_FROM, 6) : 0, leadMax = LEAD_MAX + fast * LEAN_REACH;
       sample(didx + 52 + Math.round(fast * LEAN_AHEAD));
       const leadNow = Math.max(-leadMax, Math.min(leadMax, (SM[0] - dx0) * LEAD_K));

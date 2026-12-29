@@ -5,9 +5,9 @@
 
   The source = the owner's delivery, Downloads\\NEON\\sideways-districts\\ (Grok's picks + credits.txt) — only READ. NEVER an .exr or a
   backup sky into the repo (646 MB): only the six chosen .jpg skies, CROPPED to what an upright phone shows (the horizon + up), sized like
-  the game's own skies (1280 x 720, the horizon on the look's own row: 551 night / 577 day) and saved as .webp like them.
+  the game's own skies (1280 x 720, the horizon on the look's own row: 551 night / 576 day) and saved as .webp like them.
 
-  THE SIX SKIES -> assets/sideways/sky/<zone>-<look>.webp (Poly Haven + ambientCG, CC0) — fog . snow . storm, each from the best fit
+  THE SIX SKIES (U7: the day's three are the owner's paintings, PAINTED below) -> assets/sideways/sky/<zone>-<look>.webp (Poly Haven + ambientCG, CC0) — fog . snow . storm, each from the best fit
         among the delivery's picks + backups (SKIES below names each source), TINTED here:
         an HDRI's tonemapped JPG is 4096 x 2048 (360 x 180 degrees, the horizon at its middle row). The game shows ONE BACKDROP up the
         screen (the camera never turns): a window CROP_DEG wide, centred on the part of the sky worth looking at, from just under the
@@ -33,7 +33,7 @@ SKY_OUT = os.path.join(ROOT, 'assets', 'sideways', 'sky')
 AUDIO = os.path.join(ROOT, 'assets', 'sideways', 'audio')
 DATA = os.path.join(ROOT, 'js', 'games', 'sideways', 'district-data.js')
 W, H = 1280, 720
-HORIZON = {'night': 551, 'day': 577}
+HORIZON = {'night': 551, 'day': 576}
 CROP_DEG = 104          # the window's width on the HDRI (a wide lens: the sky reads as a SKY, its clouds at a phone's own size)
 SKY_Q = 90
 kb = lambda p: f'{os.path.getsize(p) / 1024:.0f} KB'
@@ -43,11 +43,16 @@ hx = lambda c: '0x' + ''.join(f'{int(round(max(0, min(255, v)))):02x}' for v in 
 #   sun    = the colour of its light on the ground / the water's glitter       sea = what lies under the deck (the fog bank's own dark · the snowfield · the storm's water)
 SKIES = [
     ('fog', 'night', 'docks-night', 0.575, 0.74, 1.16, (1.02, 0.90, 1.30), 0xff9ae0, 0x1d1647),
-    ('fog', 'day', 'docks-day', 0.56, 0.99, 1.14, (1.03, 0.99, 1.04), 0xfff1e4, 0xaab6c8),
     ('snow', 'night', 'desert-night-b', 0.70, 0.74, 1.16, (0.84, 0.96, 1.22), 0xdbe7ff, 0xa9bbe6),
-    ('snow', 'day', 'docks-day-b', 0.50, 1.20, 1.06, (0.95, 1.0, 1.07), 0xffffff, 0xe6edf7),
     ('storm', 'night', 'storm-night', 0.40, 1.45, 1.15, (0.90, 1.0, 1.12), 0x9fc4ff, 0x0d1826),
-    ('storm', 'day', 'storm-day', 0.50, 1.38, 0.96, (0.95, 1.0, 1.03), 0xdfe9f0, 0x3d4a52),
+]
+# U7 - THE SUNSET goes on: by day the three zones are the owner's paintings (2560 x 1440, halved; the rows under the horizon are a marker colour, never
+# seen: mirrored from above). (zone, file, haze at the horizon, the light on the ground, what lies under the deck)
+SUNSET = os.path.join(os.path.expanduser('~'), 'Downloads', 'grok', 'sideways')
+PAINTED = [
+    ('fog', 'sky/sunset/sunset-3-fog.png', 0xe8a890, 0xffd9a0, 0xf2b8a0),
+    ('snow', 'sky/sunset/sunset-4-snow.png', 0xd9a0cf, 0xffd0e4, 0xb9b0ea),
+    ('storm', 'look-pass/storm-fixed.png', 0x7a3a5c, 0xff7a4a, 0x26284a),
 ]
 ZONES = ('fog', 'snow', 'storm')
 
@@ -82,6 +87,16 @@ def sky():
         hor = b[hz - 46:hz - 8].reshape(-1, 3).mean(axis=0)
         out_rows.setdefault(dist, {})[look] = dict(file=name, horizon=hz, top=hx(top), mid=hx(midc), hor=hx(hor), sun=f'0x{sun:06x}', sea=f'0x{sea:06x}')
         print(f'  {src}.jpg (the crop: {CROP_DEG} deg about {mid:.2f}, rows {y0} … {y1}) -> {os.path.relpath(out, ROOT)}  {W} x {H}  q {SKY_Q}  {kb(out)}  top {hx(top)} mid {hx(midc)} hor {hx(hor)}')
+    for dist, src, hor, sun, sea in PAINTED:
+        im = Image.open(os.path.join(SUNSET, *src.split('/'))).convert('RGB'); hz = HORIZON['day']
+        assert im.size == (W * 2, H * 2), f'{src}: {im.size}'
+        a = np.asarray(im.resize((W, H), Image.LANCZOS)).copy(); a[hz:] = a[hz - 1:hz - 1 - (H - hz):-1]
+        name = f'{dist}-day.webp'; out = os.path.join(SKY_OUT, name)
+        Image.fromarray(a).save(out, 'WEBP', quality=SKY_Q, method=6, use_sharp_yuv=True)
+        b = np.asarray(Image.open(out).convert('RGB')).astype(np.float64)
+        top = b[int(hz * 0.04):int(hz * 0.2)].reshape(-1, 3).mean(axis=0); midc = b[int(hz * 0.5):int(hz * 0.66)].reshape(-1, 3).mean(axis=0)
+        out_rows.setdefault(dist, {})['day'] = dict(file=name, horizon=hz, top=hx(top), mid=hx(midc), hor=f'0x{hor:06x}', sun=f'0x{sun:06x}', sea=f'0x{sea:06x}')
+        print(f'  {src} -> {os.path.relpath(out, ROOT)}  {kb(out)}  top {hx(top)} mid {hx(midc)}')
     return out_rows
 
 
@@ -183,7 +198,7 @@ def write_data(S, A):
          '// top · mid · hor measured off the picture; `sun` (its light on the ground) + `sea` (what lies under the deck) are the zone\'s own.',
          '// A sound (assets/sideways/audio/, MONO): `s` seconds · `loop` + `at` a loop\'s window (the file is the loop PADDED) · `loud` the K-weighted',
          '// level of its loudest 100 ms (dB) · `phone` the same through a phone\'s speaker · `peak` (dB).',
-         'export const DISTRICT_REV = 2;',
+         'export const DISTRICT_REV = 3;',
          'export const DISTRICT_SKY = Object.freeze({']
     for dist in ZONES:
         L.append(f'  {dist}: Object.freeze({{')

@@ -223,7 +223,7 @@ test('THE WORLD in the view (as source): one or two draws a piece, twins that ri
   // the shadow fades it; the car drives under it
   assert.doesNotMatch(world, /vFade|uHead/, 'the blocks\' shaders know no fade'); assert.doesNotMatch(view, /bridgeU\.uHead|BRIDGE\.fade/);
   assert.match(world, /float base = mix\(smoothstep\(uFog\.x, uFog\.y, vW\.y\), 1\.0, uFoot\) \* vFar, a = base, kind = vInfo\.x;/, 'a block\'s alpha = its depth in the clouds alone (U7: by day, with no clouds, whole down to the water)');
-  assert.match(world, /vFar = 1\.0; if \(uFoot > 0\.0 && instanceMatrix\[3\]\.y < -10\.0\)/, '… vFar: what stands in the water alone, never the head');
+  assert.match(world, /vFar = 1\.0; if \(uNight < 0\.5 && uBand > 0\.0 && instanceMatrix\[3\]\.y < -10\.0\)/, '… vFar: what stands in the water alone, never the head');
   const depth = view.slice(view.indexOf('bridgeDepth.onBeforeCompile = sh => {'), view.indexOf('bridge.customDepthMaterial = bridgeDepth;'));
   assert.ok(depth.length > 100); assert.doesNotMatch(depth, /transformed \*= 0\.0/, 'its shadow is whole: the head casts across the deck');
   // THE FLASH: P3's hook, wired — at EVERY GEAR UP it carries the new pair up the bridge; P3A: its front is BRIGHT (?gear=soft = P2C's)
@@ -238,7 +238,7 @@ test('THE WORLD in the view (as source): one or two draws a piece, twins that ri
   // `?world=0` — the A/B: P2B's bare roadside (the before of the draw calls + the ghost test's strict half)
   assert.match(view, /const WORLD = world !== false;/); assert.match(lab, /world: !\(LAB && q\.get\('world'\) === '0'\)/);
   // they follow the stage: the same two colours, the same fade
-  assert.match(view, /skyDecoU\.uNightBody\.value\.copy\(cA\.set\(a\.top\)\)\.lerp\(cB\.set\(b\.top\), fade\)/); assert.match(view, /skyDecoU\.uTint\.value\.copy\(cA\.set\(a\.hor\)\)\.lerp\(cB\.set\(b\.hor\), fade\)/);
+  assert.match(view, /skyDecoU\.uNightBody\.value\.copy\(cA\.set\(a\.top\)\)\.lerp\(cB\.set\(b\.top\), fade\)/); assert.match(view, /if \(look === 'day'\) \{ RS\[7\] = 0; RS\[8\] = 0; return; \}/, 'U7: by night alone — by day none is built');
   // windows = a baked picture, never geometry
   assert.match(world, /export function windowTexture\(THREE\) \{/); assert.match(world, /new THREE\.DataTexture\(d, W, W, THREE\.RGBAFormat\)/);
   assert.ok(props.length > 2000);

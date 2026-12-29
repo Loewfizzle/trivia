@@ -60,5 +60,5 @@ export const leanStep = (now, to, dt) => now + (to - now) * (1 - Math.exp(-Math.
 /** … how far the body is lifted for it (m; `half` = its half width): its low side stays on the road */
 export const leanLift = (lean, half) => Math.sin(Math.abs(lean)) * half;
 /** U7 — THE SUN by day: how many of the road's corners it sinks over (the fog's first: districts.js) · its radius (of an upright phone's width: 24 pt at 390) · its middle
- *  over the horizon (radii), first → last · its colour at the foot, first → last · its pale top's · its glow · its path on the water, first → last */
-export const SUNSET = Object.freeze({ corners: 16, r: 0.0615, up: Object.freeze([1.5, -1.06]), from: 0xffb52e, to: 0xff5a3c, pale: Object.freeze([0xfff0c0, 0xffb080]), glow: 0.5, path: Object.freeze([1.1, 0.4]) });
+ *  over the horizon (radii), first → last · its colour at the foot, first → last · its pale top's · its glow (`mist`: behind the fog) · its path on the water, first → last */
+export const SUNSET = Object.freeze({ corners: 16, r: 0.0615, up: Object.freeze([1.5, -1.06]), from: 0xffb52e, to: 0xff5a3c, pale: Object.freeze([0xfff0c0, 0xffb080]), glow: 0.5, mist: 0.34, path: Object.freeze([1.1, 0.4]) });

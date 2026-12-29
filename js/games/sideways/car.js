@@ -95,12 +95,13 @@ void main() { vUv = uv; vC = color; vO = aO; vec4 w = modelMatrix * vec4(positio
   if (aO > 3.5) { vec4 l = modelMatrix * vec4(0.0, -0.03, -0.5, 1.0); vec2 f = -normalize(modelMatrix[2].xz); w.xz = l.xz + f * uv.y * ${f2(BEAM.len)} + vec2(-f.y, f.x) * (uv.x * 2.0 - 1.0) * ${f2(BEAM.side)}; w.y = mix(l.y, 0.05, uv.y); }
   gl_Position = projectionMatrix * viewMatrix * w; }`;
 // (blended ONE · 1 − a: the glass + the discs cover (a 1), the beams only add light (a 0) — the screen's own colours)
-const GLASS_F = `uniform vec3 uCol; uniform vec2 uBeam; varying vec2 vUv; varying vec3 vC; varying float vO;
+const GLASS_F = `uniform vec3 uCol; uniform vec3 uBeam; varying vec2 vUv; varying vec3 vC; varying float vO;
 void main() {
   if (vO < 3.5) { gl_FragColor = sRGBTransferOETF(vec4(vC * uCol, 1.0)); return; }
   float x = abs(vUv.x * 2.0 - 1.0) * ${f2(BEAM.side)}, t = vUv.y, hw = mix(${f2(BEAM.w0)}, ${f2(BEAM.w1)}, t), e = abs(x - ${f2(BEAM.x)}), px = max(fwidth(x), 0.004);
   float b = mix(${f2(BEAM.a[0])}, ${f2(BEAM.a[1])}, 1.0 - smoothstep(-px, px, e - hw * ${f2(BEAM.inner)})) * (1.0 - smoothstep(-px, px, e - hw));
-  gl_FragColor = vec4(vec3(1.0, 0.965, 0.878) * b * (1.0 - smoothstep(${f2(BEAM.melt)}, 1.0, t)) * (1.0 - smoothstep(uBeam.y - ${f2(BEAM.gone)}, uBeam.y, t * ${f2(BEAM.len)})) * uBeam.x, 0.0);
+  b *= (1.0 - smoothstep(${f2(BEAM.melt)}, 1.0, t)) * (1.0 - smoothstep(uBeam.y - ${f2(BEAM.gone)}, uBeam.y, t * ${f2(BEAM.len)})) * uBeam.x;
+  gl_FragColor = vec4(vec3(1.0, 0.965, 0.878) * b, b * uBeam.z);   // (U7: uBeam.z 1 = by day, a pale cover — light added to a bright picture is not seen)
 }`;
 const CEL_V = `attribute float aO; varying vec2 vUv; varying vec3 vN; varying float vO; varying vec3 vW; varying float vY;
 void main() { vUv = uv; vO = aO; vN = mat3(modelMatrix) * normal; vW = mat3(modelMatrix) * position; vY = position.y + (aO > 1.5 ? 1.25 : 0.0); vec4 q = projectionMatrix * modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
@@ -140,7 +141,7 @@ export async function loadCar() {
   const map = new THREE.Texture(pic); map.flipY = false; map.anisotropy = 4; map.colorSpace = THREE.NoColorSpace; map.needsUpdate = true;
   const paint = new THREE.ShaderMaterial({ vertexShader: CEL_V, fragmentShader: CEL_F, uniforms: { uPaint: { value: new THREE.Color(0xff2fa0) }, uNight: { value: 0 }, uSlide: { value: 0 }, uMap: { value: map }, uWing: { value: new THREE.Vector4(...E.uv.wing) }, uTail: { value: new THREE.Vector4(...E.uv.tail) } } });
   paint.color = paint.uniforms.uPaint.value; paint.emissive = new THREE.Color();   // (the view's own way to paint a car)
-  const glassMat = new THREE.ShaderMaterial({ vertexShader: GLASS_V, fragmentShader: GLASS_F, uniforms: { uCol: { value: new THREE.Color(1, 1, 1) }, uBeam: { value: new THREE.Vector2(0, 99) } }, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  const glassMat = new THREE.ShaderMaterial({ vertexShader: GLASS_V, fragmentShader: GLASS_F, uniforms: { uCol: { value: new THREE.Color(1, 1, 1) }, uBeam: { value: new THREE.Vector3(0, 99, 0) } }, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   glassMat.color = glassMat.uniforms.uCol.value;
   const group = new THREE.Group(), lampMat = new THREE.MeshBasicMaterial({ vertexColors: true }), pods = new THREE.Group();
