@@ -2885,3 +2885,10 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - Snow looks like snow by day and by night; headlights by day a little stronger in bad weather; calmer towers at night.
 - The engine sound stays as it is for good.
 - NEXT and last big pass: TUNNEL CITY. The tunnel becomes a dense neon city, the same by day and by night, and starts at road corner 130. It gets a whole pass of its own so that it is not rushed. WHAT'S NEW for the whole upgrade ships with it. After that only real bugs.
+
+## SIDEWAYS U10: TUNNEL CITY, THE LAST BIG PASS (Ben, Dec 29)
+- The tunnel becomes TUNNEL CITY: dense dark towers with lit windows on both sides, neon rings overhead, the same city by day and by night, new colours at every GEAR UP.
+- It starts at corner 120 (stage 13 on screen, 119 corners driven) instead of 153. Look only, the rules do not change.
+- END OF THE LINE moves with it. Nobody is grandfathered in: old runs are never judged again. Who has the card keeps it.
+- U9's questions: headlights by day stay, the night snow gets 15 % darker, the pillars in the snow stay.
+- WHAT'S NEW tells of the whole upgrade. After this pass SIDEWAYS is finished: only real bugs.
