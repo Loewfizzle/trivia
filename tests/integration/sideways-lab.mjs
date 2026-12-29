@@ -2749,7 +2749,8 @@ if (want('sound')) {
     const r = await t.p.evaluate(() => { const s = window.__swPlay; return { t: s.R.car.t, st: window.__st, rt: window.__rt, ids: s.sfx.played().map(p => p.id) }; });
     const demo = r.st.filter(e => e[3]).map(e => e[0]), n = id => r.ids.filter(x => x === id).length;
     ok(r.t > 700 && demo.length >= 2 && Math.abs(demo[0] - 180) <= 6 && Math.abs(demo[1] - 660) <= 12 && r.st[0] && r.st[0][3], `NUCLEAR (test page): lit in silence at GO, its ignition at ${demo.map(x => (x / 60).toFixed(1)).join(' · ')} s (3 s after GO, then every 8 s)`);
-    ok(n('nuke-ignite') >= demo.length && n('say-nuclear') >= demo.length - 1, `NUCLEAR (test page): its bang (${n('nuke-ignite')}) + the announcer (${n('say-nuclear')}) each time`);
+    const says = r.ids.filter(x => /^say-nuclear/.test(x));
+    ok(n('nuke-ignite') >= demo.length && says.length >= n('nuke-ignite') - 1 && says.length >= 2 && says.every((x, i) => i === 0 || x !== says[i - 1]), `NUCLEAR (test page): its bang (${n('nuke-ignite')}) + the announcer (${says.length}) each time, his two takes in turn (${says.join(' · ')})`);
     const rate = r.rt.map(x => x[1]), lo = Math.min(...rate), hi = Math.max(...rate); let long = 0, at = 0, jump = 0;
     for (let i = 1; i < r.rt.length; i++) { jump = Math.max(jump, Math.abs(rate[i] / rate[i - 1] - 1)); if (Math.abs(rate[i] / rate[at] - 1) > 0.03) at = i; long = Math.max(long, r.rt[i][0] - r.rt[at][0]); }
     ok(r.rt.length > 500 && hi / lo > 1.12 && lo > 0.66 && hi < 1.2 && jump < 0.13, `THE ENGINE (test page): its pitch ${lo.toFixed(2)} … ${hi.toFixed(2)} over ${r.rt.length} frames, the biggest step between two ${(jump * 100).toFixed(1)} %, the longest on one note ${(long / 1000).toFixed(1)} s`);

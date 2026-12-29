@@ -3,7 +3,7 @@
 // loop PADDED either side: any window of that length is the seamless loop) · the engine's: `tone` its strongest tone (Hz), `hi` the strongest above 1250 Hz (dB against it) ·
 // `loud` the K-weighted level of its loudest 100 ms (dB) · `phone` the same through a phone's speaker (nothing under ≈ 350 Hz) · `peak` (dB).
 export const SOUND_REV = 2;
-export const SOUND_KB = 594;
+export const SOUND_KB = 608;
 export const SOUND_DATA = Object.freeze({
   'engine-loop': Object.freeze({"s": 3.768, "loud": -9.0, "phone": -18.1, "peak": -1.0, "loop": 3.367959, "at": 0.15, "tone": 168.9, "hi": -31.2}),
   'screech-loop': Object.freeze({"s": 2.8193, "loud": -8.4, "phone": -8.4, "peak": -1.9, "loop": 2.419252, "at": 0.15}),
@@ -39,6 +39,7 @@ export const SOUND_DATA = Object.freeze({
   'whoop': Object.freeze({"s": 0.9881, "loud": -12.0, "phone": -12.0, "peak": -6.2}),
   'cop-wreck': Object.freeze({"s": 2.3374, "loud": -10.5, "phone": -12.8, "peak": -2.2}),
   'say-nuclear': Object.freeze({"s": 1.2857, "loud": -11.0, "phone": -11.0, "peak": -4.8}),
+  'say-nuclear-2': Object.freeze({"s": 1.0471, "loud": -11.0, "phone": -11.2, "peak": -4.1}),
   'say-tunnel': Object.freeze({"s": 1.2873, "loud": -11.0, "phone": -12.9, "peak": -3.0}),
   'say-busted': Object.freeze({"s": 0.898, "loud": -11.0, "phone": -11.0, "peak": -4.1}),
   'say-record': Object.freeze({"s": 1.1605, "loud": -11.0, "phone": -11.0, "peak": -3.8}),

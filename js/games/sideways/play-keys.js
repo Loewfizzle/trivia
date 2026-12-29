@@ -13,6 +13,8 @@ export const PAGE_KEYS = Object.freeze([
   'whatsnew',
   // U2 — a cop chase pinned on · ONE STARRY NIGHT
   'chaseon', 'sky',
+  // U7 — the day's sun held after N road corners (0 … 16)
+  'sun',
 ]);
 /** … the keys the PAGE itself reads (never the stage's): THE BOT ROOM + its local test hooks · `debug` (dropped from the address) */
 export const PAGE_OWN = Object.freeze(['mode', 'rivals', 'spectate', 'bot', 'mseed', 'debug']);

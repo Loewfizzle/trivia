@@ -56,16 +56,17 @@ test('THE DIM: in 0.1 s, held 0.3, out 0.3', () => {
   assert.equal(STAR.pieces, 6); assert.equal(STAR.puffs, 4); assert.equal(STAR.life, 0.34); assert.equal(STAR.after, 0.3);
 });
 
-test('THE JETS frame by frame: none without a streak, a burst shows HOT\'s flame for a moment; every level its length; NUCLEAR shoots out, once lays the ribbons + the dark', () => {
+test('THE JETS frame by frame: none without a streak, a burst shows HOT\'s flame for a moment; every level its length; NUCLEAR shoots out, lays the ribbons + the dark, every time (U7)', () => {
   const r = rig(); let S = r.go(0.5); assert.ok(S.every(x => !x.jets), 'no streak: no flame');
   S = r.go(0.6, { pf: 1 }); assert.ok(near(S[0].jet, 5.5)); assert.ok(near(S[13].jet, 5.5)); assert.ok(S.slice(26).every(x => !x.jets), 'a PERFECT alone: 0.4 s of flame');
   S = r.go(0.3, { sk: 3, skl: 1 }); assert.ok(near(S.at(-1).jet, 2.2)); S = r.go(0.3, { sk: 6, skl: 2 }); assert.ok(near(S.at(-1).jet, 3.7)); assert.ok(S.every(x => x.dim === 0));
   S = r.go(1.2, { sk: 10, skl: 3 }); assert.ok(near(S[0].jet, 11)); assert.ok(near(S.at(-1).jet, 5.5)); assert.ok(near(S[12].dim, 1)); assert.equal(S.at(-1).dim, 0);
   assert.ok(S[30].skids > S[0].skids + 20, 'both ribbons laid with no slide'); assert.ok(near(r.go(0.1, { rev: 0 }).at(-1).jet, 3.3), 'they follow the engine');
   r.d[D.rev] = 1; assert.ok(near(r.go(0.1, { sk: 30 }).at(-1).jet, 8.25)); assert.ok(near(r.go(0.1, { sk: 31, nm: 1 })[0].jet, 13.75), 'a near miss at 30: the longest there is');
-  // lost: a stutter of orange, then out — and NUCLEAR again in the same run lights no dark
+  // lost: a stutter of orange, then out — and NUCLEAR again in the same run: the whole ignition again (U7)
   S = r.go(1, { sk: 0, skl: 0 }); assert.ok(S.slice(0, 17).some(x => x.jets) && S.slice(0, 17).some(x => !x.jets) && S.slice(19).every(x => !x.jets), 'it stutters, then it is out');
-  r.go(0.2, { sk: 6, skl: 2 }); const k0 = r.fx.stats().skids; S = r.go(0.8, { sk: 10, skl: 3 }); assert.ok(near(S[0].jet, 11)); assert.ok(S.every(x => x.dim === 0)); assert.equal(S.at(-1).skids, k0, 'ring, bang, jets — nothing else');
+  r.go(0.2, { sk: 6, skl: 2 }); const k0 = r.fx.stats().skids; S = r.go(0.8, { sk: 10, skl: 3 }); assert.ok(near(S[0].jet, 11)); assert.ok(near(S[12].dim, 1)); assert.equal(S.at(-1).dim, 0); assert.ok(S.at(-1).skids > k0 + 20, 'the dark + both ribbons again');
+  { const q = rig({ reduced: true }); q.go(0.5); assert.ok(q.go(1, { sk: 10, skl: 3 }).every(x => x.dim === 0), 'reduced motion: no dark, as ever'); }
 });
 
 test('A NEAR MISS (U6): under NUCLEAR it has no bang, so the flame shoots out 2.75 m; at NUCLEAR 5.5', () => {

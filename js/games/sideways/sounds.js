@@ -19,7 +19,7 @@ export const SOUNDS = Object.freeze([
   // the second set
   snd('whoop', 4, 2), snd('siren', 0, 2, 'sw', 'siren-loop'), snd('cop-wreck', 4, 2), snd('air-brake', 4, 2), snd('splash', 4, 2), snd('fall', 4, 2),
   snd('streak-up', 3, 2), snd('flame-out', 2, 2), snd('nuke-ignite', 5, 2), snd('explosion', 4, 2), snd('double-bang', 5, 2),
-  snd('say-busted', 5, 2), snd('say-nuclear', 5, 2), snd('say-tunnel', 5, 2), snd('say-record', 5, 2),
+  snd('say-busted', 5, 2), snd('say-nuclear', 5, 2), snd('say-nuclear-2', 5, 2), snd('say-tunnel', 5, 2), snd('say-record', 5, 2),
   snd('bell', 4, 2, 'sfx/overclock', '19-starting-bell'),   // REUSED: THE BELL at THE MATCH's cap (OVERCLOCK's)
 ]);
 export const SOUND_IDS = Object.freeze(SOUNDS.map(s => s.id));
@@ -34,16 +34,16 @@ const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x), gain = dB => Math.pow(10, dB /
 // 7 the engine, the corner note · 8 the screech. (U6: the ENGINE went down 10 dB, nothing else moved but the screech with it. In bed with headphones a bang
 // must not hurt: what holds that is the bang's OWN level — none may go up — no longer its distance to the engine, 15.5 … 18 dB now.)
 // LEVEL goes IN; what comes OUT is what counts: the limiters bite each file differently, so the numbers inside a group are trimmed by the
-// game's RECORDED output (tests/integration/sideways-ears.mjs --only=single), over the engine at full pull: crash +18 · announcer +17.5 · bangs +15.7 … 16.7 · ≈ +15 · +11.4 … 14.5 · pops +10.6 … 11.3 · the corner note +0.8 · the screech −9
+// game's RECORDED output (tests/integration/sideways-ears.mjs --only=single), over the engine at full pull: crash +18 · announcer +17.5 · bangs +15.7 … 16.7 · ≈ +15 · +11.4 … 14.5 · pops +10.6 … 11.3 · the corner note +0.8 · the screech −5.6
 export const LEVEL = Object.freeze({
   'car-crash': -2.8, 'barrier-hit': -3, glass: -8.5,
-  'say-busted': -8.2, 'say-nuclear': -8.5, 'say-tunnel': -7, 'say-record': -8.2,
+  'say-busted': -8.2, 'say-nuclear': -8.5, 'say-nuclear-2': -8.5, 'say-tunnel': -7, 'say-record': -8.2,
   'perfect-blast-1': -7.5, 'perfect-blast-5': -7.1, 'perfect-blast-3': -8.9, 'nuke-ignite': -8, 'gear-up': -8.6, 'double-bang': -7.2, explosion: -8.6,
   whoop: -11.1, 'air-brake': -10.1, landing: -9, 'cop-wreck': -9.5, jump: -12.5, fall: -13, splash: -12, 'streak-up': -12,
   gem: -13.2, 'near-miss': -14.1, 'horn-car': -14.9, 'horn-truck': -14.9,
   'pop-small': -14.4, 'pop-big': -15, crackle: -15, 'pop-ups': -15.5, 'flame-out': -17,
   engine: -26.5,   // (at full pull, `quiet` dB softer at the bottom of its revs. TRAP: this loop is far bassier than U5's: in a drive a phone hears it 11 dB under that one, headphones only 2 — −26 was not 2)
-  scrape: -18.5, screech: -35.5, chirp: -21, blip: -25.5,   // (U6: the screech 9 dB under the engine, one more than U5's: in a phone's 1 – 2 kHz it stood closer to this bassier loop — the engine sings through a slide)
+  scrape: -18.5, screech: -32, chirp: -21, blip: -25.5,   // (U7: the screech 5.5 dB under the engine — U6's 9 was too far down)
 });
 /** a sound's gain at its level — `db` over it */
 export const gainOf = (id, db = 0) => { const s = SOUNDS.find(x => x.id === id); return s && s.data && LEVEL[id] != null ? gain(LEVEL[id] + db - s.data.phone) : gain(db); };
@@ -172,15 +172,17 @@ export const SHIMMER = Object.freeze([Object.freeze([1.5, 1, 0]), Object.freeze(
 /** THE CRASH: the clang + the glass a hair later, under it */
 export const CRASH_SND = Object.freeze({ glassDelay: 0.035, cut: 0.02, scrapeOut: 0.09, after: 0.12 });
 
-// ---- THE ANNOUNCER (U4): BUSTED · NUCLEAR (the first time in a run) · TUNNEL CITY (at the mouth, once a run) · NEW RECORD (an old best of `best`
+// ---- THE ANNOUNCER (U4): BUSTED · NUCLEAR (every time it is reached, two takes in turn: U7) · TUNNEL CITY (at the mouth, once a run) · NEW RECORD (an old best of `best`
 // corners and more). Never two at once. BUSTED cuts everything; NUCLEAR and TUNNEL CITY go before NEW RECORD; a line waits `wait` s at most,
 // then it drops out; nothing in a run's first `quiet` s. (s after its moment: `nuke` after nuke-ignite starts · `bust` over the crash's tail)
 export const SAY = Object.freeze({ ids: Object.freeze(['say-busted', 'say-nuclear', 'say-tunnel', 'say-record']), busted: 0, nuclear: 1, tunnel: 2, record: 3, quiet: 2, wait: 3, nuke: 0.45, bust: 0.55, gap: 0.1, best: 10 });
+/** U7 — NUCLEAR's two takes (another FILE for line 1, never a fifth line) */
+export const NUKES = Object.freeze(['say-nuclear', 'say-nuclear-2']);
 /** its record: [0 … 3] when each line is due (−1 not) · [4] the line being said ends at · [5] the run began at · [6 … 9] said / asked this run */
 export const sayNew = () => sayReset(new Float64Array(10), 0);
 export function sayReset(Q, t) { Q.fill(0); Q[0] = Q[1] = Q[2] = Q[3] = -1; Q[4] = -1; Q[5] = t; return Q; }
-/** ask for a line at `at` — once a run each */
-export function sayAsk(Q, k, at) { if (Q[6 + k] === 1) return false; Q[6 + k] = 1; Q[k] = at; return true; }
+/** ask for a line at `at` — once a run each, but NUCLEAR: every time (each is earned with ten new links) */
+export function sayAsk(Q, k, at) { if (Q[6 + k] === 1 && k !== SAY.nuclear) return false; Q[6 + k] = 1; Q[k] = at; return true; }
 /** a run is over: only BUSTED may still speak */
 export function sayDrop(Q) { Q[1] = Q[2] = Q[3] = -1; }
 /** → the line to say now (−1 none) */

@@ -40,6 +40,7 @@ of `Downloads\grok\sideways\sounds\`; all only read). The same lines are on the 
 | `whoop.mp3` | THE COP CHASE — the WHOOP as the cop lights up | `whoop_1` — made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same) |
 | `cop-wreck.mp3` | THE WRECK — the cop slams into the car you threaded | `cop-wreck_2` — made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same) |
 | `say-nuclear.mp3` | THE ANNOUNCER — NUCLEAR | `B_nuclear_2` — made with ElevenLabs — the announcer's voice, December 26, 2026 (the owner's paid plan: no attribution required; credited all the same) |
+| `say-nuclear-2.mp3` | THE ANNOUNCER — NUCLEAR, the second take (U7: the two in turn) | `B_nuclear_1` — made with ElevenLabs — the announcer's voice, December 26, 2026 (the owner's paid plan: no attribution required; credited all the same) |
 | `say-tunnel.mp3` | THE ANNOUNCER — the tunnel | `B_tunnel_2` — made with ElevenLabs — the announcer's voice, December 26, 2026 (the owner's paid plan: no attribution required; credited all the same) |
 | `say-busted.mp3` | THE ANNOUNCER — BUSTED | `B_busted_2` — made with ElevenLabs — the announcer's voice, December 26, 2026 (the owner's paid plan: no attribution required; credited all the same) |
 | `say-record.mp3` | THE ANNOUNCER — NEW RECORD | `B_record_1` — made with ElevenLabs — the announcer's voice, December 26, 2026 (the owner's paid plan: no attribution required; credited all the same) |

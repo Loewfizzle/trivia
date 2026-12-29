@@ -76,7 +76,7 @@ secs = lambda i: data.get(FILE.get(i, i), {'s': 0.9})['s']
 
 # ============ a. THE ORDER OF LOUDNESS
 print('\na. THE ORDER OF LOUDNESS (through a phone, the loudest 100 ms of what the speaker gets)')
-GROUPS = [('1 the crash', ['crash (a car)', 'crash (the barrier)']), ('2 the announcer', ['say-busted', 'say-nuclear', 'say-tunnel', 'say-record']),
+GROUPS = [('1 the crash', ['crash (a car)', 'crash (the barrier)']), ('2 the announcer', ['say-busted', 'say-nuclear', 'say-nuclear-2', 'say-tunnel', 'say-record']),
           ('3 PERFECT, GEAR UP, NUCLEAR', ['PERFECT', 'PERFECT 5', 'PERFECT 3', 'GEAR UP', 'BIG GEAR', 'nuke-ignite']), ('4 whoop, air brake, siren', ['whoop', 'air-brake', 'siren up close']),
           ('5 gem, near miss, horns', ['gem', 'near-miss', 'near miss + horn', 'horn-car', 'horn-truck']), ('6 the pops', ['pop-small', 'pop-big', 'crackle']), ('7 the engine at full pull, the corner note', ['ENGINE', 'blip']), ('8 the screech', ['screech'])]
 ENG = None

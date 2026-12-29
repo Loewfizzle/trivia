@@ -24,6 +24,8 @@ test('THE LIST: one of each, never a lab tuning switch, the zone + the two level
   for (const k of ['fps', 'road', 'skid', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gearvol', 'enginevol', 'tier', 'dpr', 'look', 'seed', 'traffic', 'streak', 'cardburst', 'bridge']) assert.ok(PAGE_KEYS.includes(k), k);
   // (U2: the pinned chase, the starry sky — the test page's, never a run that counts · U3: ?car=box is the lab's alone)
   for (const k of ['chaseon', 'sky']) assert.ok(PAGE_KEYS.includes(k), k);
+  // (U7: the day's sun held — never in a run that counts)
+  assert.ok(PAGE_KEYS.includes('sun')); assert.match(read(`${SW}stage.js`), /const SUN_Q = !CLOCKED \? int\('sun', -1\) : -1,/);
   // (the lab's TUNING never: a test-page run is the table's road)
   for (const k of ['turn', 'grip', 'assist', 'speed', 'lead', 'line', 'anchor', 'soft', 'stage']) assert.ok(!PAGE_KEYS.includes(k), `${k} stays the lab's`);
 });

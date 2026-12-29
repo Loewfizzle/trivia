@@ -14,7 +14,7 @@
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadIn, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
 import { SOUNDS, LOOPS, VOICES, LEVEL, MIX, DUCK, LIMITER, TRIM, ENGINE, ENGINE_NOW, engNew, engReset, engStep, engOld, SLIDE_OUT, slideNew, slideStep, DIP, gearDip, SCREECH, slideOf, CHIRP, chirps, POP_OF, CRACKLE, crackles, BLASTS, bigStreak,
-  CRASH_SND, SHIMMER, HEARD, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic, sirenDb, SAY, sayNew, sayReset, sayAsk, sayDrop, sayNext, gainOf, LATE, STORM_SND, lateGain, ECHO } from './sounds.js';
+  CRASH_SND, SHIMMER, HEARD, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic, sirenDb, SAY, NUKES, sayNew, sayReset, sayAsk, sayDrop, sayNext, gainOf, LATE, STORM_SND, lateGain, ECHO } from './sounds.js';
 import { DST } from './districts.js';
 import { SOUND_REV } from './sound-data.js';
 export { SOUNDS, MIX };
@@ -28,6 +28,8 @@ const bufs = new Map();                // id → AudioBuffer (a buffer belongs t
 const decoding = new Map(), gate = lateGate();
 let fetched = false, hooked = false, offline = null, useOffline = true, decodes = 0, decodedAt = 0, workAt = 0;
 let bus = null, busCtx = null;
+/** NUCLEAR's two takes: which one is next — on this page, not in a run: a run's first turns from run to run (−1: the first of all, by lot) */
+let nukeNext = -1;
 /** each sound's gain at its level (sounds.js#LEVEL), once */
 const LV = Object.fromEntries(Object.keys(LEVEL).map(id => [id, gainOf(id)])), db = x => Math.pow(10, x / 20);
 
@@ -258,7 +260,7 @@ function echoOf(ctx) {
 
 // (typed records: a frame + a handler make nothing) S — the numbers · I — the counts · M — the music's ducks: [level, until (ms)] each
 const T = 0, G_ENG = 1, R_ENG = 2, G_BUS = 3, G_SCR = 4, R_SCR = 5, G_RAIL = 6, LIFT = 7, SLID = 8, PEAK = 9, CHIRPED = 10, HORNED = 11, HIT = 12, LEASE = 13, SWEEP = 14, GEARED = 15, SHOT = 16, SAID = 17, BLASTED = 18, CRACKED = 19, OUT = 20, JUDGED = 21, MUSIC = 22, EASED = 23, BEGAN = 24, NS = 25;
-const CORNERS = 0, STEP = 1, RUN = 2, SLIDING = 3, RAILING = 4, SKL = 5, SK = 6, PF = 7, PJ = 8, PFQ = 9, NUKE = 10, BLAST = 11, HISS = 12, CLEAN = 13, THUNDERS = 14, STRUCK = 15, CHQ = 16, NI = 17;
+const CORNERS = 0, STEP = 1, RUN = 2, SLIDING = 3, RAILING = 4, SKL = 5, SK = 6, PF = 7, PJ = 8, PFQ = 9, NUKE = 10, BLAST = 11, HISS = 12, CLEAN = 13, THUNDERS = 14, STRUCK = 15, CHQ = 16, TAKE = 17, NI = 18;
 const M_GEAR = 0, M_CRASH = 1, M_STORM = 2, M_SAY = 3;
 
 /**
@@ -275,7 +277,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
   const NEVER = -1e9;
   function fresh() {
     S.fill(0); S[CHIRPED] = S[BLASTED] = S[CRACKED] = S[HORNED] = S[HIT] = S[OUT] = S[JUDGED] = S[GEARED] = S[SHOT] = NEVER; S[MUSIC] = 1;
-    I[STEP] = I[SLIDING] = I[RAILING] = I[SKL] = I[SK] = I[PFQ] = I[NUKE] = I[HISS] = I[CHQ] = 0; L.fill(0); siren.owed = false;
+    I[STEP] = I[SLIDING] = I[RAILING] = I[SKL] = I[SK] = I[PFQ] = I[NUKE] = I[HISS] = I[CHQ] = 0; I[TAKE] = -1; L.fill(0); siren.owed = false;
   }
   fresh();
   const note = i => { last[i] = S[T]; heard[i]++; };
@@ -289,7 +291,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
   const blast = t => { S[BLASTED] = t; I[CHQ] = 0; cut('chirp'); };
   /** NUCLEAR's jets shoot out (a near miss, a clean landing): the big pop with them */
   const jets = () => { if (I[SKL] >= 3) at('pop-big', 1, MIX.popRate); };
-  const hush = () => { for (let i = 0; i < SAY.ids.length; i++) cut(SAY.ids[i]); S[SAID] = 0; M[M_SAY * 2 + 1] = 0; };
+  const hush = () => { for (let i = 0; i < SAY.ids.length; i++) cut(SAY.ids[i]); cut(NUKES[1]); S[SAID] = 0; M[M_SAY * 2 + 1] = 0; };
   const sweep = (hz, s) => { if (music && music.tone) { try { music.tone(hz, s); } catch { /* polish */ } } };
   const offs = [];
   const on = (name, fn) => offs.push(fx.on(name, p => { if (H[name] >= 0) note(H[name]); fn(p); }));
@@ -333,12 +335,12 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
     });
     on('fall', () => at('fall'));
     on('splash', () => at('splash'));
-    // HOT STREAK: a level REACHED = streak-up; NUCLEAR = its own bang in place of that PERFECT's (the frame; `demo`: the test page plays it again and
-    // again — the announcer too) · LOST = flame-out · SNUFFED = the same, softer
+    // HOT STREAK: a level REACHED = streak-up; NUCLEAR = its own bang in place of that PERFECT's (the frame) + the
+    // announcer, every time · LOST = flame-out · SNUFFED = the same, softer
     on('streak', p => {
       I[SKL] = p.level;
       if (p.how === 1) {
-        if (p.level >= 3) { I[NUKE] = 1; if (p.demo) Q[6 + SAY.nuclear] = 0; } else at('streak-up');
+        if (p.level >= 3) I[NUKE] = 1; else at('streak-up');
         if (p.level >= 2) { sweep(STREAK_SND.hz, STREAK_SND.in); S[SWEEP] = S[T] > 0 ? S[T] : 1e-6; }
       } else if (p.how === 2) at('flame-out'); else if (p.was > 0) at('flame-out', db(MIX.snuff));
     });
@@ -433,8 +435,10 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
       const line = sayNext(Q, t);
       if (line >= 0) {
         hush();
-        const id = SAY.ids[line];
-        if (start(id, 1, LV[id], 0, true)) { const s = bufs.get(id).duration; Q[4] = S[SAID] = t + s; note(H.say); M[M_SAY * 2] = DUCK.say; M[M_SAY * 2 + 1] = now + s * 1000; }
+        // (NUCLEAR's two takes in turn, a turn only when it was heard)
+        if (nukeNext < 0) nukeNext = rnd() < 0.5 ? 1 : 0;
+        const nuke = line === SAY.nuclear, take = I[TAKE] < 0 ? nukeNext : I[TAKE], id = nuke ? NUKES[take] : SAY.ids[line];
+        if (start(id, 1, LV[id], 0, true)) { if (nuke) { if (I[TAKE] < 0) nukeNext = 1 - take; I[TAKE] = 1 - take; } const s = bufs.get(id).duration; Q[4] = S[SAID] = t + s; note(H.say); M[M_SAY * 2] = DUCK.say; M[M_SAY * 2 + 1] = now + s * 1000; }
       }
       // THE MUSIC's SWEEP (a level reached ON FIRE / NUCLEAR): held a moment down, then it OPENS over STREAK_SND.out — never left shut
       if (S[SWEEP] > 0 && (t - S[SWEEP] >= STREAK_SND.hold || run !== 1)) { S[SWEEP] = 0; sweep(20000, run === 1 ? STREAK_SND.out : 0.05); }

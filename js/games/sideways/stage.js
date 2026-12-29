@@ -32,7 +32,7 @@ function jrOf(K, C) {
 function jumpD(D, K, C, a) { D[DRAWN.ju] = juOf(K, a); D[DRAWN.jr] = jrOf(K, C); D[DRAWN.jn] = K.jn; D[DRAWN.jt] = K.jt; D[DRAWN.jl] = K.jl; D[DRAWN.why] = K.why; chaseD(D, K); }
 /** 7B — THE COP CHASE in the drawn record (the view's chaser, the fire's events, the sound's siren, the HUD's glow) */
 function chaseD(D, K) { D[DRAWN.ch] = K.ch; D[DRAWN.cg] = K.cg; D[DRAWN.cid] = K.cid; D[DRAWN.ct0] = K.ct0; D[DRAWN.cte] = K.cte; D[DRAWN.ces] = K.ces; D[DRAWN.chn] = K.chn; D[DRAWN.cwn] = K.cwn; D[DRAWN.cwid] = K.cwid; D[DRAWN.cwt] = K.cwt; D[DRAWN.gm] = K.gm; D[DRAWN.gg] = K.gg; }
-import { CRASH, crashScale, REV, revNew, revReset, revStep } from './fx.js';
+import { CRASH, crashScale, REV, revNew, revReset, revStep, sunStep, cornersOf } from './fx.js';
 import { musicFor, HEARD, gearVol, engineVol, engineKind, ENGINE_NOW } from './sounds.js';
 import { uploadMeter, uploadLine } from './ranges.js';
 import { endWords, causeOf } from './logic.js';
@@ -89,6 +89,9 @@ export function createStage(root, o = {}) {
   const pinStage = LAB && /^[1-4]$/.test(q.get('stage') || '') ? Number(q.get('stage')) - 1 : -1;
   const pinTier = /^[0-2]$/.test(q.get('tier') || '') ? Number(q.get('tier')) : -1, pinDpr = int('dpr', 0), LIVE = LAB && q.get('live') === '1';
   const pinSoft = LAB && /^[0-2]$/.test(q.get('soft') || '') ? Number(q.get('soft')) : -1, GPU_OLD = LAB && q.get('gpu') === 'p3a', ROAD = q.get('road') === 'whole' || q.get('road') === 'static' ? q.get('road') : '';
+  // U7 — THE SUN (D[sun]): `?sun=0..16` holds it (the lab + the test page, never a clocked run) · SUN0 = the road corners of the stages a run skipped (`?from=`, `?district=`,
+  // the lab's `?stage=`, which holds it at that stage's first corner)
+  const SUN_Q = !CLOCKED ? int('sun', -1) : -1, SUN0 = cornersOf(T.stages, pinStage >= 0 ? pinStage : T.from), SUN_HOLD = SUN_Q >= 0 && SUN_Q <= 16 ? SUN_Q : pinStage >= 0 ? SUN0 : -1;
   // P4B — `?gearvol=` (the lab + the test page): GEAR UP's level by ear, a dB offset (−12 … +12) on the whole moment
   // U4 — `?enginevol=`: the engine's level by ear, the same way (−9 … +9 dB) · U6 — `?engine=old|new`: the loop untouched, as it was before U4 | THE ENGINE
   const dbOf = (k, max) => { const v = q.get(k); return v != null && v !== '' && Number.isFinite(Number(v)) ? Math.max(-max, Math.min(max, Number(v))) : 0; };
@@ -177,6 +180,16 @@ export function createStage(root, o = {}) {
     if (D[DRAWN.run] !== 1) { revOf = 0; D[DRAWN.rev] = REV.from; return; }
     if (revOf !== watchI + 2) { revOf = watchI + 2; revReset(REVS, D[DRAWN.t]); }
     D[DRAWN.rev] = revStep(REVS, D[DRAWN.held], D[H] - D[V], D[DRAWN.t]);
+  }
+  /** U7 — THE SUN of the car that is drawn (mine, or the watched rival's): its ROAD corners — `rk`, never `corners`: the gems would set the sun before the fog. A new car, a
+   *  new run, a run picked up again: it stands there at once (`sunOf` whose it is: 0 none · 1 mine · 2 + i a rival's) */
+  const SUN = new Float64Array(4); let sunOf = 0;
+  function sunNow() {
+    if (SUN_HOLD >= 0) { D[DRAWN.sun] = SUN_HOLD; return; }
+    const at = SUN0 + (watchI >= 0 ? RIVALS[watchI].G.watch.rk : K.rk);
+    SUN[2] = at; SUN[3] = D[DRAWN.dt];
+    if (sunOf !== watchI + 2) { sunOf = watchI + 2; SUN[0] = at; SUN[1] = 0; } else sunStep(SUN);
+    D[DRAWN.sun] = SUN[0];
   }
   /** U5 — THE TEST PAGE's ignition, on the run's own clock (its callout with it) */
   function nukeDemo() {
@@ -321,7 +334,7 @@ export function createStage(root, o = {}) {
   function begin() {
     letGo();   // (7A — a run starts with nothing held)
     resetRun(R, seed, T_RUN || T);
-    capped = false; watchI = -1; watchCar = null; revOf = 0; nukeAt = 0;
+    capped = false; watchI = -1; watchCar = null; revOf = 0; sunOf = 0; nukeAt = 0;
     for (let i = 0; i < RIVALS.length; i++) { resetGhost(RIVALS[i].G, seed, T_RUN || T); stopWatch(RIVALS[i].G); }   // (each ghost on its OWN ring, laid from the match's seed)
     bot = PLAY ? playDriver(PLAY.ev) : isSkill(botName) ? BOTS.createBot(botName, typeof seed === 'number' ? seed : BOT_DICE, { lite: true }) : null;   // (P4C: a page's ghost plans LITE — the full plan is the sim's)   // (P4B: a string seed — the cartridge's, a match's — takes this page's own dice: two phones' test ghosts never drive alike)
     N[ACC] = 0; shown = -1; meter.runSpikes = 0; meter.pending = false; result = null; wentOut = null;
@@ -334,7 +347,7 @@ export function createStage(root, o = {}) {
     D[DRAWN.run] = 0; D[DRAWN.held] = 0; D[DRAWN.pf] = 0; D[DRAWN.gears] = 0; D[DRAWN.ot] = 0; D[DRAWN.tick] = 0; D[DRAWN.ft] = 0; D[DRAWN.hid] = -1; D[DRAWN.otick] = 0; D[DRAWN.nm] = 0; D[DRAWN.lat] = 0; D[DRAWN.hw] = R.course.pw[K.idx & MASK] / FP;
     D[DRAWN.sk] = 0; D[DRAWN.skl] = 0; D[DRAWN.skw] = 0; shownSk = 0; shownSkL = 0; callL = 0;
     D[X] = K.x / FP; D[Y] = K.y / FP; D[H] = K.h * RAD_A; D[V] = K.v * RAD_A; D[DRAWN.idx] = K.idx;
-    jumpD(D, K, R.course, 0);   // (7A — on the ground, no jump yet: −1s)
+    jumpD(D, K, R.course, 0); sunNow();   // (7A — on the ground, no jump yet: −1s)
   }
   /** the run goes: its first tick now (the lab) or at `t0` (the cartridge's clock) */
   function go(t0) {
@@ -353,7 +366,7 @@ export function createStage(root, o = {}) {
     if (!HUD_GL) { splitEl.classList.remove('is-gone'); tallyEl.textContent = ''; delete pfEl.dataset.k; streakEl.textContent = ''; for (const c of callEls) delete c.dataset.k; }
     N[T0] = t0 > 0 ? t0 : performance.now(); CK[0] = 0;
     // (v12 — THE PLAYBACK: the kept run is driven to `at` unseen, then the picture takes it from there — the fire + the sound adopt what was)
-    if (PLAY && PLAY.at > 0 && bot) { while (K.t < PLAY.at && K.st === ST_RUN) tick(R, bot.held(R)); CK[0] = K.t; if (view && view.fx && view.fx.adopt) view.fx.adopt(); }
+    if (PLAY && PLAY.at > 0 && bot) { while (K.t < PLAY.at && K.st === ST_RUN) tick(R, bot.held(R)); CK[0] = K.t; sunOf = 0; if (view && view.fx && view.fx.adopt) view.fx.adopt(); }
     if (view) progs = view.programs();
     if (o.onRun) { try { o.onRun(R); } catch { /* the host's own business */ } }
     if (pinTier < 0 && !pinDpr) tiers.flush(performance.now());   // (a quality step that was waiting: made at the start line, never in the run)
@@ -364,7 +377,7 @@ export function createStage(root, o = {}) {
     while (K.t < A.at && K.st === ST_RUN) tick(R, d.held(R));
     const n = Math.min(HT.length, (A.holds || []).length);
     for (let i = 0; i < n; i++) HT[i] = A.holds[i];
-    CK[0] = K.t; CK[1] = n; CK[2] = K.t; CK[6]++;
+    CK[0] = K.t; CK[1] = n; CK[2] = K.t; CK[6]++; sunOf = 0;
     if (view && view.fx && view.fx.adopt) view.fx.adopt();
     setState('held'); holdEl.hidden = false; holdN.textContent = ''; holdL.textContent = o.leftLine ? o.leftLine() : '';
     N[COUNT_END] = t0; CK[3] = 0; CK[4] = 0; CK[5] = 1;
@@ -967,6 +980,7 @@ export function createStage(root, o = {}) {
     // THE WAVE: at every GEAR UP the new neon pair runs up the bridge while the sky crossfades (the same two seconds) — view.bridgeFlash
     view.bridgeFlash(state === 'run' && K.gearTick >= 0 ? (K.t - K.gearTick) / FADE_TICKS : -1);
     revs();
+    sunNow();
     if (NUKE_DEMO && state === 'run' && !lost) nukeDemo();
     if (!lost) { if (DM) { const b = DM.beat(); view.beat(b >= 0 ? (b / BEATS[lookNow === 'day' ? 'day' : 'night']) % 1 : -1); } view.frame(D); if (ghud) hudFrame(); }   // (P5B — THE LOST CONTEXT: nothing drawn until the rebuilt view is up)
     const w2 = performance.now();
@@ -1014,7 +1028,7 @@ export function createStage(root, o = {}) {
         Dz.set(D);
         Dz[X] = C2.x / FP; Dz[Y] = C2.y / FP; Dz[H] = C2.h * RAD_A; Dz[V] = C2.v * RAD_A; Dz[DRAWN.idx] = C2.idx; Dz[DRAWN.spd] = C2.spd / FP * TICK_HZ;
         Dz[DRAWN.out] = 0; Dz[DRAWN.run] = 1; Dz[DRAWN.held] = C2.inp ? 1 : 0; Dz[DRAWN.ot] = 0; Dz[DRAWN.dt] = 1;
-        Dz[DRAWN.stage] = C2.stage + T.from; Dz[DRAWN.fade] = 1; Dz[DRAWN.lat] = C2.lat / FP; Dz[DRAWN.tick] = C2.t; Dz[DRAWN.ft] = C2.t; Dz[DRAWN.hid] = -1;
+        Dz[DRAWN.stage] = C2.stage + T.from; Dz[DRAWN.fade] = 1; Dz[DRAWN.lat] = C2.lat / FP; Dz[DRAWN.tick] = C2.t; Dz[DRAWN.ft] = C2.t; Dz[DRAWN.hid] = -1; Dz[DRAWN.sun] = SUN_HOLD >= 0 ? SUN_HOLD : SUN0 + C2.rk;
         jumpD(Dz, C2, R2.course, 0);   // (7A — a hero frame in the air flies on the card too)
         const cv = document.createElement('canvas'); cv.width = w; cv.height = hgt;
         view.shot(Dz, cv);

@@ -194,9 +194,9 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
   // THE POP-UP HEADLIGHTS: the model's light pods ARE separate pieces — hinged, turned by the view; the lights snap on; day: they stay down
   assert.match(car, /pods\.position\.set\(0, E\.hinge\[0\], E\.hinge\[1\]\); add\(pods, geo\(\['pods'\], \[2\]\), paint\)/);
   assert.match(car, /export const POD_DOWN = -0\.36;/); assert.match(view, /car\.pods\.rotation\.x = \(1 - FN\[FXN\.pods\]\) \* POD_DOWN;/);
-  assert.match(fx, /if \(run === 0\) \{ F\[24\] = 0; N\[FXN\.head\] = 0; F\[6\] = -1; \}\s*else if \(!night\) \{ F\[24\] = 0; N\[FXN\.head\] = 0; \}/, 'down on the start line, and all day');
+  assert.match(fx, /if \(run === 0\) \{ F\[24\] = 0; N\[FXN\.head\] = 0; F\[6\] = -1; \}\s*else if \(!night\) \{\s*const w = N\[FXN\.headDay\], up = w > 0\.02 \? 1 : 0;[\s\S]{0,160}N\[FXN\.head\] = w \* F\[24\];/, 'down on the start line, and all day under a clear sky (U7: up in bad weather, as bright as the zone asks)');
   assert.match(fx, /const u = Math\.min\(1, t \/ 0\.26\)/, 'the flip: a quarter of a second'); assert.match(fx, /N\[FXN\.head\] = t < 0\.2 \? 0 : t < 0\.26 \? \(t - 0\.2\) \/ 0\.06 \* 1\.9 : 1 \+ 0\.9 \* Math\.exp\(-\(t - 0\.26\) \* 9\);/, 'the lights snap on — over-bright for a moment; all of it under a second');
-  assert.match(view, /car\.beam\.x = dout < 0\.5 \? Math\.min\(1, headK\) : 0;/, 'the beams take the lights\' own factor (out: none)');
+  assert.match(view, /car\.beam\.x = dout < 0\.5 \? Math\.min\(1, headK \+ dayK\) : 0; car\.beam\.z = night \? 0 : 1;/, 'the beams take the lights\' own factor (out: none)');
   // YOUR BEST: a gold line at the best run's distance (per device), drawn by the road's own shader; passing it flashes the road ahead
   assert.match(view, /float line = \(1\.0 - smoothstep\(0\.3, 0\.44, bd\)\) \* onRoad, halo = exp\(-bd \/ 2\.4\) \* onRoad \* \(0\.3 \+ 0\.7 \* uNight\);/);
   assert.match(view, /smoothstep\(-2\.0, 6\.0, ahb\) \* exp\(-max\(ahb, 0\.0\) \/ 70\.0\)/, 'the flash lies AHEAD of the car');
@@ -211,7 +211,7 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
   // (THE WEATHER ZONES — GROUP 4: TWO lines — "3 CORNERS · 2 PERFECTS · BEST STREAK 3" on one ran off both edges of the card at 390)
   assert.match(lab, /outCap\.firstChild\.textContent = `\$\{r\.corners\} CORNER\$\{r\.corners === 1 \? '' : 'S'\} · \$\{r\.perfects\} PERFECT\$\{r\.perfects === 1 \? '' : 'S'\}`; outCap\.lastChild\.textContent = r\.streak >= STREAK\.at\[0\] \? `BEST STREAK \$\{r\.streak\}` : '';/, 'the OUT card: N CORNERS · M PERFECTS, and under it (P4D) BEST STREAK n from HOT');
   // GEAR UP: THE BIG BANG at once, the shockwave rings through the clouds BELOW the deck, the wave + the sky's fade (the view's)
-  assert.match(fx, /ring\(P\[0\], -26, P\[1\] - 8, 5, 64, 1\.7, neon\.a, 1\.0, 0\); ring\(P\[0\], -26, P\[1\] - 8, 5, 58, 1\.7, neon\.b, 0\.95, 0\.24\);/, 'in the NEW pair\'s colours, 26 m under the road, a little ahead of the car');
+  assert.match(fx, /const nt = nightU\.value > 0\.5, k = nt \? 1 : 0\.4;\s+ring\(P\[0\], -26, P\[1\] - 8, 5, 64, 1\.7, nt \? neon\.a : SEA_CREAM, 1\.0 \* k, 0\); ring\(P\[0\], -26, P\[1\] - 8, 5, 58, 1\.7, nt \? neon\.b : SEA_CREAM, 0\.95 \* k, 0\.24\);/, 'in the NEW pair\'s colours, 26 m under the road, a little ahead of the car (U7: by day one cream, over open water)');
   // THE CRASH on the page: the engine has stopped, the picture carries on; the card after 1.5 s — or at a tap
   assert.match(lab, /setState\('crash'\); N\[OUT_AT\] = performance\.now\(\); N\[CLOCK_OUT\] = N\[CLOCK\];/); assert.match(lab, /const setState = s => \{ state = s; el\.dataset\.state = s; if \(s !== 'run' && inputOn\) letGo\(\); if \(ilog\) ilog\.show\(s === 'out' \|\| s === 'end'\); el\.classList\.toggle\('sw-noscore', scoreOff\(\)\); \};/);
   assert.match(lab, /N\[CLOCK\] \+= dt \/ 1000 \* \(state === 'crash' && !REDUCED \? crashScale\(\(now - N\[OUT_AT\]\) \/ 1000\) : 1\);/, 'the slow motion is the whole picture\'s clock');

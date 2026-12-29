@@ -88,7 +88,7 @@ const credit = h('p.sw-credit', 'THE CAR + THE POLICE CAR: made with Meshy from 
 const credit2 = h('p.sw-credit', 'THE SOUNDS — PERFECT’s blast, the backfires, GEAR UP, the streak, the gems, the jumps, the crashes, the horns, the air brake, THE COP CHASE, THE STORM’s rain + thunder — and THE ANNOUNCER’s voice: made with ElevenLabs for this game. CC0 (Freesound): the engine — “car rev.wav” by erik90 · the tyre squeal — “Chrysler LHS tire squeal 04” by audible-edge · the grip chirp — “tire_skid_02” by loganzsound. The corner’s note: made for this game. YOUR BEST: JAYWALK’s own sound (its credit rides with that game). THE CARS (P4C): the Kenney Car Kit (kenney.nl) + “18 Wheeler” by Teh_Bucket (opengameart.org) — CC0, JAYWALK’s.');
 // P5B — THE MUSIC's credits (the owner's exact lines — js/games/sideways/drive-music.js MUSIC_CREDITS, from the build's music-data.js)
 const credit3 = h('p.sw-credit', 'THE MUSIC: ', ...Object.values(MUSIC_CREDITS).flatMap((t, i) => (i ? [' · ', t] : [t])));
-const credit4 = h('p.sw-credit', 'THE WEATHER ZONES: the skies — pure-sky HDRIs by Greg Zaal + Jarod Guest (Poly Haven) and Lennart Demes (ambientCG), cropped + graded.');
+const credit4 = h('p.sw-credit', 'THE WEATHER ZONES: the skies by night — pure-sky HDRIs by Greg Zaal + Jarod Guest (Poly Haven) and Lennart Demes (ambientCG), cropped + graded.');
 panel.append(switches, credit, credit2, credit3, credit4);
 app.append(tab, panel);
 
@@ -100,8 +100,8 @@ function paintPanel() {
   mSound.textContent = S.soundLine();
   const sf = S.soft();
   if (i) mGpu.textContent = `${i.calls} draw calls · ${(i.tris / 1000).toFixed(1)}k triangles · ${i.w} × ${i.h} @${i.dpr} (the soft pass ${i.softW} × ${i.softH}) · sharpness ${pinDpr ? `?dpr=${pinDpr}` : `tier ${S.tiers.get()}${pinTier >= 0 ? ' (pinned)' : ' (auto)'}`} · soft level ${i.soft}${GPU_OLD ? ' (?gpu=p3a)' : pinSoft >= 0 ? ' (pinned)' : ` (auto${sf.steps ? `: ${sf.steps} step${sf.steps === 1 ? '' : 's'} down` : ''})`} · ${i.look}${q.get('car') === 'box' ? ' · box car' : ''}`;
-  const sky = SKY[i ? i.look : 'night'][(((D[DRAWN.stage] % 4) + 4) % 4)];
-  mMode.textContent = `STEERING: TWO THUMBS — the left half turns left, the right half right · stage ${K.stage + T.from + 1}${K.bridge ? ' · ON A BRIDGE' : ''} · GEAR UPs ${K.stage} · sky ${(((D[DRAWN.stage] % 4) + 4) % 4) + 1} (${sky.name})${pinStage >= 0 ? ' (?stage=)' : ''}${i ? ` · neon ${i.neonName}${pinNeon >= 0 ? ' (?neon=)' : ' (the seed’s)'}` : ''}`;
+  const skies = SKY[i ? i.look : 'night'], at = ((D[DRAWN.stage] % skies.length) + skies.length) % skies.length, sky = skies[at];
+  mMode.textContent = `STEERING: TWO THUMBS — the left half turns left, the right half right · stage ${K.stage + T.from + 1}${K.bridge ? ' · ON A BRIDGE' : ''} · GEAR UPs ${K.stage} · sky ${at + 1} (${sky.name})${pinStage >= 0 ? ' (?stage=)' : ''}${i ? ` · neon ${i.neonName}${pinNeon >= 0 ? ' (?neon=)' : ' (the seed’s)'}` : ''}`;
   mSeed.textContent = `seed ${S.seed()}${fixedSeed ? ' (?seed=)' : ''} · turn ${T.turn} · grip ${T.grip} · straighten ${T.assist} · speed ${T.speedPct} %${T.from ? ` · from stage ${T.from + 1}` : ''}${botName ? ` · bot: ${botName}` : ''}`;
 }
 /** THE REPLAY LINE (after every run): replay(seed, log) = the live run — the stage checked it; the panel says it (✓ / ✕ + the words) */

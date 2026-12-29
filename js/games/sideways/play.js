@@ -9,6 +9,7 @@
 //   P4B — THE BOT ROOM: ?mode=match&rivals=1..7 (+ &spectate=1) — a match against the sims' bots (botmatch.js), nothing counts
 //   7A — ?from=N: start N stages up the road (`?from=3` = straight to the JUMPS)
 //   THE WEATHER ZONES — ?district=clear|fog|snow|storm|tunnel: start inside that zone
+//   U7 — ?sun=0..16: the day's sun held where it stands after N road corners
 //   P5B — ?music=0: the old shared music (the whole list: play-keys.js)
 import { h } from '../../ui/dom.js';
 import { createStage } from './stage.js';
