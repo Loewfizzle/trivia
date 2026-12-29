@@ -38,8 +38,7 @@ export const ZONE_CORNERS = Object.freeze([0, 16, 34, 64, 119]);
 /** the zone a run of `road` ROAD corners reached → 0 … 4 */
 export const zoneOfCorners = road => { const n = whole(road); let z = 0; while (z < TUNNEL && n >= ZONE_CORNERS[z + 1]) z++; return z; };
 
-// ---- THE TUNNEL CITY's light: a colour pair a stage from its first (its strips + rings; the walls take the first) — never the same twice running.
-// NIGHT = neon · DAY = white-gold tunnel lights, their accent the stage's (soft).
+// ---- THE TUNNEL CITY's light (U10): the rings, the roof edges, the streets' glow wear one of these pairs, a new one at every GEAR UP, by day as by night (world.js#cityPairAt says which)
 export const TUNNEL_LIGHTS = Object.freeze([
   Object.freeze({ a: 0x2fe9ff, b: 0xff3fc0 }),   // cyan · pink
   Object.freeze({ a: 0xa64dff, b: 0x2fe9ff }),   // violet · cyan
@@ -48,9 +47,20 @@ export const TUNNEL_LIGHTS = Object.freeze([
   Object.freeze({ a: 0xff2a4f, b: 0xffc928 }),   // crimson · gold
   Object.freeze({ a: 0x2f7bff, b: 0xf4fbff }),   // electric blue · ice
 ]);
-export const TUNNEL_DAY = Object.freeze({ a: 0xfff1cf, b: 0xffd27a });
-/** the tunnel's pair at a stage (the stages past its first step through the list) */
-export const tunnelLight = stage => TUNNEL_LIGHTS[(whole(stage) - DISTRICTS[TUNNEL].from + TUNNEL_LIGHTS.length * 64) % TUNNEL_LIGHTS.length];
+/** … the streets' own of the two (0 | 1): the first — but very dark orange is brown and very dark lime is olive: there the second */
+export const CITY_STREET = Object.freeze([0, 0, 1, 1, 0, 0]);
+/** THE MOUTH's clock (s after the car crosses it): the sides black within `in` · dark until `dark` · then the city switches on from near to far within `on`, `reach` m of it.
+ *  Reduced motion: the dark comes + goes softly, all at once (`soft` s) */
+export const MOUTH = Object.freeze({ in: 0.06, dark: 0.5, on: 0.4, reach: 210, soft: 0.45, bolt: 1.1 });
+/** → [0] how black the sides are, 0 … 1 · [1] how far the lights are on, m · [2] how bright they are, 0 … 1 */
+export function mouthAt(u, reduced, out) {
+  if (u < 0) { out[0] = 0; out[1] = 0; out[2] = 0; return; }
+  const M = MOUTH, up = reduced ? M.dark * 0.8 : M.in, v = u - M.dark;
+  if (v < 0) { out[0] = ease(u / up); out[1] = 0; out[2] = 0; } else { out[0] = reduced ? 1 - ease(v / M.soft) : 0; out[1] = reduced || v >= M.on ? 1e6 : M.reach * v / M.on; out[2] = reduced ? ease(v / M.soft) : 1; }
+}
+/** NUCLEAR in the city: s after the ignition, behind its dark beat, the lights surge from the car outward (`v` m/s) and calm down again; the living sky's own 2 s. Reduced motion: one soft rise, everywhere */
+export const SURGE = Object.freeze({ from: 0.4, rise: 0.22, hold: 2, end: 2.7, v: 190, k: 1.15, soft: 0.45 });
+export const surgeAt = (u, reduced) => { const r = reduced ? 0.8 : SURGE.rise; return u <= SURGE.from || u >= SURGE.end ? 0 : (reduced ? SURGE.soft : SURGE.k) * ease((u - SURGE.from) / r) * (1 - ease((u - SURGE.hold) / (SURGE.end - SURGE.hold))); };
 
 /** THE STATE the view keeps a frame (district-view.js writes it; the stage + the sounds read it — ONE Float64Array): the zone now · the
  *  rain 0 … 1 (it STOPS DEAD at the portal: 0 the moment the car is under it) · thunders so far · the last one's strength · its place across

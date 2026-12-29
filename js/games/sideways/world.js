@@ -2,7 +2,8 @@
 // TOWERS THROUGH THE CLOUDS. A VIEW's file: WHERE they stand is scenery.js's (pure, f(the course)); this file is WHAT they are. …
 import { ranged } from './ranges.js';
 import { STAGES, COL, GEAR_AT, PER_M, DS, FP } from './tuning.js';
-import { TOWER_A, TOWER_B, TOWER_KINDS, TOWER_TINTS } from './scenery.js';
+import { TOWER_A, TOWER_B, TOWER_KINDS, TOWER_TINTS, neonAt, CITY } from './scenery.js';
+import { TUNNEL_FROM, TUNNEL_LIGHTS } from './districts.js';
 
 const STEP_M = DS / FP;
 /** the numbers of one block (floats): its matrix (16) · its day colour (3) · its neon (3) · [kind, the top's taper across, along, flag] (4) */
@@ -30,6 +31,24 @@ export const NEONS = Object.freeze([
   { name: 'LAGOON', a: 0xff6f61, b: 0x27f0d8 },
   { name: 'EMBER', a: 0xff5a2a, b: 0xfff08a },
 ].map(n => Object.freeze({ sa: n.a, sb: n.b, da: pastel(n.a), db: pastel(n.b), ...n })));
+/** U10 — a colour's hue, degrees */
+export const hueOf = hex => { const r = hex >> 16 & 255, g = hex >> 8 & 255, b = hex & 255, m = Math.max(r, g, b), d = m - Math.min(r, g, b) || 1; return ((m === r ? (g - b) / d : m === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360; };
+const hueGap = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+/** how near a city pair comes to a barrier pair: the least of its four hue distances (the night tubes' values, by day too) */
+const CITY_GAP = TUNNEL_LIGHTS.map(c => NEONS.map(n => Math.min(...[c.a, c.b].flatMap(x => [n.a, n.b].map(y => hueGap(hueOf(x), hueOf(y)))))));
+export const CITY_HUE = 15;
+/** THE CITY's pair at a stage → its place in TUNNEL_LIGHTS: counted on from the pair shown last, from the city's first stage; one that comes within CITY_HUE° of the stage's own barriers is
+ *  skipped; none free: the one furthest from them. Never the same twice running; the same road, the same colours for everybody */
+export function cityPairAt(sd, stage, first = 0, look = 'night') {
+  const N = TUNNEL_LIGHTS.length; let last = -1;
+  for (let s = TUNNEL_FROM; s <= Math.max(stage, TUNNEL_FROM); s++) {
+    const bar = neonAt(sd, s, first, look); let pick = -1, far = -1;
+    for (let i = 1; i <= N && pick < 0; i++) { const c = (last + i + N) % N; if (c !== last && CITY_GAP[c][bar] >= CITY_HUE) pick = c; }
+    if (pick < 0) for (let c = 0; c < N; c++) if (c !== last && CITY_GAP[c][bar] > far) { far = CITY_GAP[c][bar]; pick = c; }
+    last = pick;
+  }
+  return last;
+}
 /** a colour (sRGB hex) → linear rgb (three's working space: what an instanced colour attribute holds) */
 const lin1 = v => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
 const lin = hex => [lin1((hex >> 16 & 255) / 255), lin1((hex >> 8 & 255) / 255), lin1((hex & 255) / 255)];
@@ -341,6 +360,75 @@ void main() {
   if (uCut.z > 0.5) a *= smoothstep(uCut.y - 0.012, uCut.y + 0.03, 1.0 - gl_FragCoord.y / uCut.x);
   gl_FragColor = vec4(c * a * uGlowK, 1.0);
   #include <colorspace_fragment>
+}`;
+
+// =====================================================================================================================================
+// U10 — TUNNEL CITY's towers: ONE block a tower (aInfo.x 0), a small dark box on some roofs (1), the road's own piers between them (2) — the skyline's buffer, its own shader, the same by day and by
+// night. aCol: [which of the pair · the tower's own number · −]. A roof has a thin edge in the pair's colour (drawn a pixel in from the block's own edge: no steps), a wall big lit windows that stand still.
+// =====================================================================================================================================
+/** the city's colours: a tower's body · what the far ones fade into (the skyline's feet stand in it too) · a window's warm + its cool light · WIN: a window's cell + its own size (m) */
+export const CITY_INK = Object.freeze({ body: 0x15103a, haze: 0x24104a, warm: 0xffd08a, cool: 0x6fe9ff });
+export const CITY_WIN = Object.freeze({ cell: Object.freeze([1.6, 2.7]), size: Object.freeze([0.92, 1.55]), lit: 0.34 });
+export const glsl3 = hex => `vec3(${lin(hex).map(v => v.toFixed(5)).join(', ')})`;
+/** the lights' reach at the mouth (uLit: m · brightness) + NUCLEAR's surge (uSurge: its front, m · how strong), both from the car (uAt) */
+export const CITY_GLSL = `uniform vec2 uLit; uniform vec2 uSurge; uniform vec2 uAt;
+float swLit(vec2 p) { float d = distance(p, uAt); return uLit.y * (1.0 - smoothstep(uLit.x - 16.0, uLit.x, d)) * (1.0 + uSurge.y * (1.0 - smoothstep(uSurge.x - 26.0, uSurge.x, d))); }
+float swH2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`;
+export const CITY_V = `attribute vec3 aCol; attribute vec4 aInfo; varying vec3 vW; varying vec4 vF; varying vec3 vK;
+void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vec3 s = vec3(instanceMatrix[0].x, instanceMatrix[1].y, instanceMatrix[2].z); vW = w.xyz;
+  // (vF: the place on the face, m: across from its middle, down from the roof (a roof: along) · its half width · 0 a roof, 1 a front, 2 a side)
+  vF = abs(normal.y) > 0.5 ? vec4(position.xz * s.xz, s.x * 0.5, 0.0) : abs(normal.x) > 0.5 ? vec4(position.z * s.z, (0.5 - position.y) * s.y, s.z * 0.5, 2.0) : vec4(position.x * s.x, (0.5 - position.y) * s.y, s.x * 0.5, 1.0);
+  vK = vec3(aCol.xy, aInfo.x); if (vF.w < 0.5) vK.y = s.z * 0.5;
+  gl_Position = projectionMatrix * viewMatrix * w; }`;
+export const CITY_F = `uniform vec3 uA; uniform vec3 uB; uniform vec3 uStreet; uniform float uBand; uniform vec2 uRes; varying vec3 vW; varying vec4 vF; varying vec3 vK;
+${CITY_GLSL}
+void main() {
+  const vec3 BODY = ${glsl3(CITY_INK.body)}, HAZE = ${glsl3(CITY_INK.haze)};
+  float on = swLit(vW.xz), deep = smoothstep(-30.0, -72.0, vW.y); vec3 c, l = vec3(0.0);
+  if (vF.w < 0.5) {
+    vec2 q = vec2(vF.z, vK.y) - abs(vF.xy); float e = min(q.x, q.y), px = max(fwidth(vF.x), fwidth(vF.y));
+    c = BODY * (1.12 - 0.22 * step(1.5, e));
+    if (vK.z < 0.5) l = mix(uA, uB, vK.x) * (0.34 * smoothstep(0.5 * px, 1.3 * px, e) * (1.0 - smoothstep(2.0 * px, 2.9 * px, e)) + 0.075 * exp(-e * 0.9));
+  } else {
+    c = BODY * (vF.w > 1.5 ? 0.66 : 0.94);
+    if (vK.z < 0.5) {
+      // (whole windows only: the columns stand in the middle of the wall)
+      const vec2 CE = vec2(${CITY_WIN.cell.map(v => v.toFixed(2)).join(', ')}), SZ = vec2(${CITY_WIN.size.map(v => v.toFixed(2)).join(', ')}) * 0.5;
+      float n = floor((vF.z * 2.0 - 0.9) / CE.x); vec2 p = vec2(vF.x + n * CE.x * 0.5, vF.y - 1.1), id = floor(p / CE), f = abs(p - (id + 0.5) * CE) - SZ, px = vec2(fwidth(vF.x), fwidth(vF.y));
+      vec2 cv = clamp(0.5 - f / max(px, 0.001), 0.0, 1.0); float in1 = cv.x * cv.y * step(0.0, id.x) * step(id.x, n - 0.5) * step(0.0, p.y), see = smoothstep(2.4, 3.4, min(SZ.x / px.x, SZ.y / px.y) * 2.0) * (1.0 - smoothstep(-46.0, -68.0, vW.y));
+      vec2 key = id + vec2(vK.y * 917.0, vK.y * 331.0 + vF.w * 57.0); float r = swH2(key), fl = swH2(key.yy * 0.73 + 5.0), lit = step(r, ${CITY_WIN.lit.toFixed(2)} * (0.45 + 1.1 * fl)), r2 = swH2(key.yx + 11.0);
+      c += BODY * 0.42 * in1 * see * (1.0 - lit);
+      l = mix(${glsl3(CITY_INK.warm)}, ${glsl3(CITY_INK.cool)}, step(0.76 - 0.3 * step(0.7, vK.y), r2)) * (0.42 + 0.5 * swH2(key + 23.0)) * in1 * lit * see;
+    }
+  }
+  c = mix(c, BODY * 0.42, deep) + l * on + uStreet * (0.05 * deep * deep * min(on, 1.4));
+  // (the last of them melt into the skyline's own feet: one soft line)
+  gl_FragColor = vec4(mix(HAZE * min(uLit.y, 1.0), c, smoothstep(0.0, 0.17, 1.0 - gl_FragCoord.y / uRes.y - uBand)), 1.0);
+  #include <colorspace_fragment>
+}`;
+/** … the streets far down, in the water's own draw: very dark, a soft glow under the crossings — nothing in it that could be a road */
+export const CITY_WATER = `
+  if (uCity > 0.5) { vec2 q = vW.xz / ${CITY.cell.toFixed(1)}; float a = swH2(floor(q)), g = exp(-dot(fract(q) - 0.5, fract(q) - 0.5) * 11.0) * (0.25 + 0.75 * a);
+    vec3 k = ${glsl3(0x0d0724)} + uStreet * 0.075 * g * swLit(vW.xz); gl_FragColor = vec4(mix(${glsl3(CITY_INK.haze)}, k, smoothstep(0.0, 0.17, top - uBand)), 1.0);
+  #include <colorspace_fragment>
+    return; }`;
+/** … and ahead of it, in the sky's band: a dark violet sky with a very soft glow, two rows of towers with small lit windows, their feet in the haze. `uPtB`: the band's height, pt */
+export const CITY_SKY = `
+vec3 swCity(float top) {
+  float b = top / uBand, x = (vUv.x - 0.5) * uAsp / uBand, on = uLit.y * smoothstep(${(210 * 0.55).toFixed(1)}, ${(210).toFixed(1)}, uLit.x) * (1.0 + 0.6 * uSurge.y * smoothstep(150.0, 300.0, uSurge.x)); const vec3 HAZE = ${glsl3(CITY_INK.haze)};
+  vec3 c = mix(${glsl3(0x080418)}, HAZE * 1.25, pow(clamp(b, 0.0, 1.0), 2.6)) + ${glsl3(0x5a2a9a)} * 0.2 * exp(-pow((1.0 - b) / 0.34, 2.0)) * exp(-x * x * 0.7);
+  for (int i = 0; i < 2; i++) {
+    float near = float(i), w = i == 0 ? 0.105 : 0.165, k = floor(x / w + near * 0.37), h = swH2(vec2(k, 31.0 + near * 7.0)), foot = i == 0 ? 0.3 + 0.27 * h * h : 0.13 + 0.25 * h, step2 = swH2(vec2(k, 77.0)) > 0.55 && abs(fract(x / w + near * 0.37) - 0.5) > 0.27 ? 0.05 : 0.0;
+    float e = 1.0 - foot + step2 - b, aa = fwidth(b) * 0.75;
+    if (e < aa) {
+      vec3 t = mix(i == 0 ? ${glsl3(0x1b1046)} : ${glsl3(0x0f0a2c)}, HAZE, smoothstep(i == 0 ? 0.62 : 0.8, 1.0, b));
+      vec2 g = vec2((fract(x / w + near * 0.37) - 0.5) * w, 1.0 - b) * uPtB / (i == 0 ? vec2(4.4, 5.2) : vec2(5.6, 6.6)), id = floor(g), q = abs(fract(g) - 0.5), p1 = fwidth(g) * 0.75;
+      float r = swH2(id + vec2(k * 13.0, k * 5.0 + near * 91.0)), in1 = (1.0 - smoothstep(0.25 - p1.x, 0.25 + p1.x, q.x)) * (1.0 - smoothstep(0.27 - p1.y, 0.27 + p1.y, q.y));
+      if (abs(fract(x / w + near * 0.37) - 0.5) < 0.42 && e < -0.03) t += mix(${glsl3(CITY_INK.warm)}, ${glsl3(CITY_INK.cool)}, step(0.68, fract(r * 57.0))) * in1 * step(r, i == 0 ? 0.3 : 0.38) * (i == 0 ? 0.2 : 0.46) * on * (1.0 - smoothstep(0.86, 0.98, b));
+      c = mix(c, t, 1.0 - smoothstep(-aa, aa, e));
+    }
+  }
+  return c;
 }`;
 
 export function windowTexture(THREE) {
