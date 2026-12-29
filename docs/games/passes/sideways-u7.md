@@ -44,7 +44,7 @@ LOOK + SOUND ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 | our own garbage, night / day | 4 KB a second | 2.4 / 3.3 |
 | three.js' garbage, night / day | 72 / 48 KB a second | 51.9 / 28.9 |
 | NO LEAK (20 s kept) | 1 MB | 0.61 to 0.72 |
-| sound files | 560 / 760 KB | 344 / 662 |
+| sound files | 560 / 760 KB | 344 / 661 |
 | 4x CPU, 390 x 844 at 3x, NUCLEAR + a chase | 60 fps, none over 20 ms | 59.9 fps, 0 of 1171 (night, day, both cars) |
 | 4x CPU, the ten weather cells | the same | 59.9 fps, 0 of 800 in each; the eight zone changes 0 of 419 |
 
@@ -53,7 +53,7 @@ What the picture costs the graphics chip, a frame on the build PC (median, new a
 **The one speed red and its cause:** the effects' section read 4 late frames of 1955 in a night run while the smoke test ran beside it. Ten runs in turn on a quiet PC, new and today's code: 1 or 2 late frames each on BOTH, always in a run's first ten ticks (the start itself), none after; the section alone: 0 of 1964 and 0 of 1965.
 
 ## TESTS (on the final game code)
-Unit: 5,021 of 5,021 on the newest main; the thirteen new or changed files also on ONE core. e2e-sideways 34 of 34 · the daily 32 of 32, night and day · the match with rivals MATCHLINE · smoke 48 of 48 · v13 88 · cards 205 with the gate · the lab: sky, look, road, load 66, world + title, the pairs 56, fx 63, streak, traffic + chase + jumps 98, ghost + corner + glow + p5 186, sound + the way back (mute, lock, a rebuilt context) 67, the crash + the share picture 19, speed 20, garbage 8 · weather: play, out, look, moment 173 · fair, tunnel, sound, lights 70 · speed 54. LINKSLINE
+Unit: 5,021 of 5,021 on the newest main; the thirteen new or changed files also on ONE core. e2e-sideways 34 of 34 · the daily 32 of 32, night and day · the match with rivals 140 of 140 (eight phones too, after the last fix) · smoke 48 of 48 · v13 88 · cards 205 with the gate · the lab: sky, look, road, load 66, world + title, the pairs 56, fx 63, streak, traffic + chase + jumps 98, ghost + corner + glow + p5 186, sound + the way back (mute, lock, a rebuilt context) 67, the crash + the share picture 19, speed 20, garbage 8 · weather: play, out, look, moment 173 · fair, tunnel, sound, lights 70 · speed 54. The seven links opened with no error; the test page driven for 45 s with `streak=nuclear`: six ignitions, six times the voice, day and night. The ears: 80 of 80 lines right.
 
 ## OPEN FOR BEN
 1. The car shadows at night are quite faint now (your numbers, 0.42 and 0.65): right, or a little stronger?
