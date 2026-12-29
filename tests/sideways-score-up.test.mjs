@@ -53,7 +53,7 @@ test('U2 — A JUMP AHEAD: PERFECT + the callouts + ESCAPED! under the car, unti
   }
   H[HUD.low] = 0; flash(S, { o: 1, s: 1.7 }, H, 390); assert.deepEqual(got.slice(0, 2), [S.cx, S.cy], 'no jump ahead: its usual place');
   assert.ok(hud.includes('showS(P.gear, true, f.o, reduced ? 1 : f.s)'));
-  assert.doesNotMatch(stage.slice(stage.indexOf('  function lowPlace()'), stage.indexOf('/** 7B — THE COP CHASE\'s HUD')), /new |=>|\[\]|\{ \w+:/, 'nothing allocated');
+  assert.doesNotMatch(stage.slice(stage.indexOf('  function lowPlace()'), stage.indexOf('  const CHH = new')), /new |=>|\[\]|\{ \w+:/, 'nothing allocated');
   const w = hud.slice(hud.indexOf('function lowNow'), hud.indexOf('\n}', hud.indexOf('function lowNow'))); assert.doesNotMatch(w, /new |=>|\[\]/, 'nothing allocated');
 });
 test('U2 — THE JUMP ARROWS BY DAY: #FFF8EC with a #2A1838 edge, on the lane + the ramp (linear in the shader)', () => {
