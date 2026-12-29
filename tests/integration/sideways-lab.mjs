@@ -60,7 +60,7 @@
 //           + the seconds to your nose (≥ 1.5 s — THE REACTION RULE; seen = any of its nose · middle · tail on the picture), no pop-in inside 40 m
 //   streak  (P4D) HOT STREAK: every level held (`?streak=`) at 390 + 1440 × 900, NUCLEAR at 402 + 430, night + day (+ the callout's shot —
 //           LOOK at them) · the HUD's STREAK line · nothing compiled as a level burns · a real streak on the ace's run = its replay · the
-//           OUT card's BEST STREAK · the test page reads `?streak=`. Its speed: SPEED_Q='&streak=nuclear' --only=speed
+//           OUT card's BEST STREAK · the test page reads `?streak=`. Its speed: SPEED_Q='&streak=nuclear' --only=speed · U8 — SPEED_NUKE=1: THE LIVING SKY again and again (every 3.2 s)
 //   gl      (P5B) THE LOST CONTEXT: the score's own pixels off the picture before a loss, after a loss never given back (the rebuild a
 //           moment later), after a loss + a restore (at once) — the run ticks on; every old context given back; the GPU's counts FLAT over re-bakes
 //   music   (P5B) THE MUSIC: the look's song alone (?music=0 the old shared music; P6: ?music=b gone — the picks), fetched + decoded at the title, GO →
@@ -677,7 +677,7 @@ if (want('glow')) {
   }, name, !!OUT);
   const { writeFileSync } = await import('node:fs');
   const rows = [];
-  const scenes = [...[1, 2, 3, 4].map(st => ['day', `seed=7&look=day&stage=${st}&bot=ace&streak=hot`, `day-sky${st}`]), ['night', 'seed=187&from=11&look=night&bot=ace&streak=hot', 'night-road'], ['day', 'seed=187&from=11&look=day&bot=ace&streak=hot', 'day-road']];
+  const scenes = [...[1, 2].map(st => ['day', `seed=7&look=day&stage=${st}&bot=ace&streak=hot`, `day-sky${st}`]), ['night', 'seed=187&from=11&look=night&bot=ace&streak=hot', 'night-road'], ['day', 'seed=187&from=11&look=day&bot=ace&streak=hot', 'day-road']];
   for (const w of [390, 430]) for (const [l, q, tag] of scenes) {
     const t = await open(q, { w, h: w === 390 ? 844 : 932, dpr: 3 });
     await waitFor(t.p, READY);
@@ -783,7 +783,7 @@ if (want('sky')) {
     const t = await open(`seed=7&bot=ace&look=${l}`, { dpr: 3 });
     ok(await waitFor(t.p, READY), `SKY (${l}): a ghost drives`);
     const a = await t.p.evaluate(() => { const i = window.__sw.view.info(); return { i, d: Array.from(window.__sw.D) }; });
-    ok(a.i.dpr === 3 && a.i.pxW === 1170 && a.i.softW === 390 && a.i.sky === (l === 'day' ? 2 : 4) && a.i.cloudsIn && a.i.ripplesIn, `SKY (${l}): FULL SHARPNESS — the canvas ${a.i.pxW} × ${a.i.pxH} (@3), the soft pass ${a.i.softW} × ${a.i.softH}; the look's stages (${a.i.sky}), the clouds, the ripple map are in`);
+    ok(a.i.dpr === 3 && a.i.pxW === 1170 && a.i.softW === 390 && a.i.sky === 2 && a.i.cloudsIn && a.i.ripplesIn, `SKY (${l}): FULL SHARPNESS — the canvas ${a.i.pxW} × ${a.i.pxH} (@3), the soft pass ${a.i.softW} × ${a.i.softH}; the look's stages (${a.i.sky}), the clouds, the ripple map are in`);
     ok(a.i.band > 0.17 && a.i.band < 0.23 && a.i.skyTop === 0 && a.i.skyScale <= 1 && a.d[9] === 0 && a.d[10] === 1, `SKY (${l}): the band = the WHOLE sky across the screen at ${(a.i.skyScale * 100).toFixed(0)} % of the picture's own size — never upscaled (${(a.i.band * 100).toFixed(1)} % of the height); stage 1, no fade`);
     // the first bridge: GEAR UP → the fade runs 0 → 1 over ≈ 2 s, the stage goes 1 → 2, and NOTHING is loaded or compiled for it
     await t.p.evaluate(() => document.fonts.ready.then(() => true));          // (a web font still on its way is the page's opening, not the run's)
@@ -811,9 +811,20 @@ if (want('sky')) {
     noErrors(t, `SKY ${l}`);
     await t.close();
   }
-  // ?stage=1..4 pins a stage (no fade, whatever the GEAR UPs); the palette follows it
+  // U8 — THE LIVING SKY: NUCLEAR's own event wakes it in every zone (0 under the dark · 1 by 0.7 s · 0 again after 3 s); nothing is fetched, uploaded or compiled for it
+  for (const l of ['night', 'day']) for (const z of ['clear', 'fog', 'snow', 'storm', 'tunnel']) {
+    const t = await open(`seed=7&bot=ace&look=${l}&district=${z}`);
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 60"), `ALIVE (${l}, ${z}): a ghost drives`);
+    const r = await t.p.evaluate(() => new Promise(res => { const s = window.__sw, v = s.view, net = () => performance.getEntriesByType('resource').length, a = { p: v.info().programs, x: v.info().textures, n: net() }, t0 = s.R.car.t, L = []; v.fx.ignite();
+      const f = () => { const u = (s.R.car.t - t0) / 60; if (s.state() === 'run' && u < 3.3) { L.push([u, v.info().alive]); return requestAnimationFrame(f); } const i = v.info(); res({ L, melts: i.melts, flows: i.flows, same: i.programs === a.p && i.textures === a.x && net() === a.n }); }; requestAnimationFrame(f); }));
+    const at = (a, b) => r.L.filter(x => x[0] >= a && x[0] <= b).map(x => x[1]), top = Math.max(0, ...at(0.8, 2.2)), jump = Math.max(0, ...r.L.slice(1).map((x, i) => Math.abs(x[1] - r.L[i][1])));
+    ok(z === 'tunnel' ? Math.max(0, ...r.L.map(x => x[1])) === 0 : Math.max(0, ...at(0, 0.35)) === 0 && top > 0.99 && (!at(3.15, 9).length || Math.max(...at(3.15, 9)) === 0), `ALIVE (${l}, ${z}): ${z === 'tunnel' ? 'as ever, nothing' : `dark first, all of it at ${top.toFixed(2)}, still again after 3 s`} (the biggest step a frame ${jump.toFixed(2)})`);
+    ok(r.same && (l === 'day' || r.flows === 5), `ALIVE (${l}, ${z}): nothing fetched, uploaded or compiled for it (${r.flows} flows · ${r.melts} melts on the GPU)`);
+    noErrors(t, `ALIVE ${l} ${z}`); await t.close();
+  }
+  // ?stage=1..2 pins a stage (no fade, whatever the GEAR UPs); the palette follows it
   const pal = [];
-  for (const n of [1, 2, 3, 4]) {
+  for (const n of [1, 2]) {
     const t = await open(`seed=7&look=night&stage=${n}&panel=1`);
     ok(await waitFor(t.p, READY), `SKY: ?stage=${n}`);
     await sleep(250);
@@ -821,7 +832,7 @@ if (want('sky')) {
     pal.push(d.stage === n - 1 && d.fade === 1 && new RegExp(`sky ${n} \\(`).test(d.text));
     await t.close();
   }
-  ok(pal.every(Boolean), 'SKY: ?stage=1..4 pins one — the panel names it (purple · magenta · teal · midnight)');
+  ok(pal.every(Boolean), 'SKY: ?stage=1..2 pins one — the panel names it (purple · indigo)');
   // a wide window: the picture across it, the band at its line — the picture's lower rows (the sun + the skyline)
   const t = await open('seed=7&look=day', { w: 1440, h: 900, dpr: 1 });
   ok(await waitFor(t.p, READY), 'SKY: 1440 × 900');
@@ -1266,7 +1277,7 @@ if (want('world')) {
   }
   // … the bridge under EVERY SKY STAGE (?stage= pins one), day + night
   if (OUT) for (const l of ['day', 'night']) {
-    for (const n of [1, 2, 3, 4]) {
+    for (const n of [1, 2]) {
       const t = await open(`seed=7&bot=ace&look=${l}&stage=${n}`, { dpr: 3 });
       await waitFor(t.p, READY);
       if (await waitFor(t.p, "(() => { const s = window.__sw, i = s.view.info(); return i.bridge > 0 && s.R.car.idx >= i.bridgeAt + 96; })()", 70000)) await snap(t, `bridge-sky-${n}-390-${l}`);
@@ -1741,7 +1752,7 @@ if (want('shots')) {
   // a ghost mid-drift on the same road at every size, day AND night, the real car — LOOK at them
   const DRIFT = "(() => { const s = window.__sw, K = s.R.car; return s.state() === 'run' && K.corners >= 2 && Math.abs(K.h - K.v) > 2600 && K.held === 1; })()";
   // EVERY SKY STAGE at every phone size (the variety check: the road must read crisply against each) + the wide window
-  for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3], [1440, 900, 1]]) for (const l of ['day', 'night']) for (const n of (w > 1000 ? [1, 3] : [1, 2, 3, 4])) {
+  for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3], [1440, 900, 1]]) for (const l of ['day', 'night']) for (const n of [1, 2]) {
     const t = await open(`seed=7&bot=ace&from=3&look=${l}&stage=${n}`, { w, h, dpr });
     const got = await waitFor(t.p, READY) && await waitFor(t.p, DRIFT, 40000);
     await snap(t, `stage-${w}x${h}-${l}-${n}`);
@@ -2480,10 +2491,11 @@ if (want('speed')) {
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 120") && await t.p.evaluate(() => window.__sw.view.info().dpr === 3), `SPEED (${l}${car ? ' · box' : ''}): a ghost on the hardest road, the canvas at 3×`);
     await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await t.cdp.send('HeapProfiler.enable'); await t.cdp.send('HeapProfiler.collectGarbage');
-    const r = await t.p.evaluate(secs => new Promise(res => {
+    const r = await t.p.evaluate((secs, nuke) => new Promise(res => {
       const s = window.__sw, gaps = [], when = [], t0 = performance.now(), m0 = performance.memory ? performance.memory.usedJSHeapSize : 0;
-      let last = 0, calls = 0, tris = 0, skip = 30, restarts = 0;
+      let last = 0, calls = 0, tris = 0, skip = 30, restarts = 0, lit = 0;
       const f = now => {
+        if (nuke && now - lit > 3200) { lit = now; s.view.fx.ignite(); }
         if (s.state() === 'out') { s.start(); restarts++; last = 0; skip = 10; }
         if (skip > 0) skip--; else if (last) { gaps.push(now - last); if (now - last > 20) when.push(`t${s.R.car.t} ${new Date().toTimeString().slice(0, 8)} ${Math.round(now - last)} ms`); }
         last = now; calls = Math.max(calls, s.view.meter.calls); tris = Math.max(tris, s.view.meter.tris);
@@ -2491,7 +2503,7 @@ if (want('speed')) {
         else { gaps.sort((a, b) => a - b); const sum = gaps.reduce((a, b) => a + b, 0); res({ frames: gaps.length, fps: 1000 * gaps.length / sum, p95: gaps[Math.floor(gaps.length * 0.95)], p99: gaps[Math.floor(gaps.length * 0.99)], late: gaps.filter(g => g > 20).length, calls, tris, restarts, when, grew: performance.memory ? (performance.memory.usedJSHeapSize - m0) / 1048576 : -1, m0 }); }
       };
       requestAnimationFrame(f);
-    }), SECS);
+    }), SECS, process.env.SPEED_NUKE === '1');
     await t.cdp.send('HeapProfiler.collectGarbage'); r.kept = await t.p.evaluate(m0 => performance.memory ? (performance.memory.usedJSHeapSize - m0) / 1048576 : NaN, r.m0);
     await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     rows.push({ l, car, ...r });

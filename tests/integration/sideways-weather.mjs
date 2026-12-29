@@ -118,7 +118,7 @@ if (want('look')) {
       let s = await info(t.p);
       const d = DISTRICTS.indexOf(dist);
       ok(s.stage === FROM[dist] && s.d.district === d && Math.abs(s.d.weights[d] - 1) < 1e-6, `LOOK ${dist} ${look}: the run STARTS in its zone (stage ${s.stage + 1}, district ${s.d.district}, weights ${s.d.weights.map(x => x.toFixed(2)).join(' ')})`);
-      ok(s.d.skies[look] === 3 && s.d.skyB && s.i.sky === (look === 'day' ? 2 : 4), `LOOK ${dist} ${look}: EVERY sky of the look is on the GPU BEFORE the first drive — its own ${s.i.sky} + the three zones' (${s.d.skies[look]}): nothing loads in a run`);
+      ok(s.d.skies[look] === 3 && s.d.skyB && s.i.sky === 2, `LOOK ${dist} ${look}: EVERY sky of the look is on the GPU BEFORE the first drive — its own ${s.i.sky} + the three zones' (${s.d.skies[look]}): nothing loads in a run`);
       await tap(t); await sleep(Math.min(SECS, 6) * 1000);
       s = await info(t.p);
       ok(s.state === 'run' && s.t > 200, `LOOK ${dist} ${look}: the ghost drives (${s.corners} corners)`);
