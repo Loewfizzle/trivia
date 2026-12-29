@@ -2588,6 +2588,14 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - THE TEAM'S CALL: the toll of an ignored group stays 5 / 10 / 15 % (more hardly changed anything in a trial).
   - NEXT, not in this pass: P4K = ARMOR CRACKED! + how it is repaired, THE UFO, one SHIELD at about 3:00, and three small ones: the MINIGUN's white ring becomes a tag with a bar beside the count; the ambush's number stands above the wall, smaller; the gold gun stays bright when he did not press. Then his friends play.
 
+- **BOT BLITZ P4K, THE OWNER'S WORDS (Ben, Dec 28, after he played P4J: 68,451 points, 3:37):**
+  - "I'm still not seeing an entire army group flood of people. I don't see why that's so hard to do. Just like a whole entire road is full of them, the pink ones, or something that you can easily shoot and kill." THIS IS THE PASS. He met THE HORDE at 2:13 of that run and still says he has never seen a flood: it had two numbers and a gap, it was a sum. He asked for a crowd to mow down.
+  - "The wall was definitely hard to see the concrete barrier. The first one ... I completely missed it." (Replay: 1,146 bots, the wrong gate, 154 left.)
+  - "I don't get why some of the pink ones die right away and some don't die. When I shoot them." And he does not know why the little green ones are so hard to kill.
+  - "I like the avalanche. The left right left right feels good. Especially the faster ones that was fun." It stays exactly as it is.
+  - THE TEAM'S CALLS, not his: THE BOSS about 30 s earlier; two barriers a run instead of five, because floods and barriers take turns.
+  - NEXT, not in this pass: P4L = THE UFO (a hint to stay under him, half the army at most), ARMOR CRACKED! + how it is repaired, the minigun's ring, the ambush's number, the bright gun, SHOOT PINK! never right after he fought pink, floods in overtime. Then his friends play.
+
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
   later; nothing is built for them now.
