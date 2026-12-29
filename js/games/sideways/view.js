@@ -100,7 +100,7 @@ const WAVE = 3;
 
 /** U8 — the living sky's colours, a zone each (clear, fog, snow, storm, tunnel): strength · what is left of the dark · the light's gain · the brightest channel */
 const LIVE = {
-  night: [[1.75, 0.68, 1.35, 0.5], [1.8, 0.7, 1.25, 0.5], [1.9, 0.62, 1.4, 0.5], [2, 0.9, 2.3, 0.5], [1, 1, 1, 1]],
+  night: [[1.75, 0.68, 1.35, 0.5], [1.8, 0.7, 1.25, 0.5], [2.4, 0.62, 2.1, 0.62], [2.5, 0.95, 3.4, 0.62], [1, 1, 1, 1]],
   day: [[1.35, 0.8, 1.06, 1], [1.7, 0.72, 1, 1], [1.35, 0.8, 1.06, 1], [1.35, 0.8, 1.06, 1], [1, 1, 1, 1]],
 };
 const LOOKS = {
@@ -311,7 +311,7 @@ void main() {
   if (uSeam.x > 0.0 && uStar.x > 0.0) seam = swRich(seam, uStar.x);
   // (U8 — by night no straight line: what lies under the horizon begins in the sky's own colour there — uSeam: how much, over what height · alive: the swirl's colours over the fog + the snow)
   if (uSeam.x > 0.0 && top > uBand - 0.013) soft = mix(soft, seam, uSeam.x * exp(-max(top - uBand, 0.0) / uSeam.y));
-  if (uStar.x * uSeam.z > 0.0 && top > uBand - 0.013) { float t = max(top - uBand, 0.0) / uBand; soft = mix(soft, swRich(swPic(vec2(at.x, uHRow * exp(-t * 0.62)), 3.0), 1.0), uStar.x * uSeam.z * exp(-t * 0.9)); }${BACK_SKY}
+  if (uStar.x * uSeam.z > 0.0 && top > uBand - 0.013) { float t = max(top - uBand, 0.0) / uBand; soft = mix(soft, swRich(swPic(vec2(at.x, (uHRow - 0.02) * exp(-t * 0.62)), mix(5.6, 3.0, min(t * 3.0, 1.0))), 1.0), uStar.x * uSeam.z * exp(-t * 0.9)); }${BACK_SKY}
   // the horizon: the sky runs into the water over a short haze (the clouds dissolve into it — they never cover the sky)
   float k = smoothstep(uBand - 0.012, uBand + 0.02, top);
   vec3 c = mix(sky, soft, k);
@@ -637,7 +637,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   const AL = aliveNew(), FLOWT = { night: [null, null, null, null, null], day: [null, null, null, null, null] }, MELTT = [null, null, null, null, null];
   const slotOf = stage => { const d = districtOf(stage); return d === TUNNEL ? -1 : d ? d + 1 : (stage % 2 + 2) % 2; };
   const liveU = { tFlow: { value: flat }, tMelt: { value: blank }, uStar: { value: new THREE.Vector2(0, 0) }, uMelt: { value: 0 }, uRich: { value: new THREE.Vector4() } }, seamU = { value: new THREE.Vector3(0, 0.03, 0) }, wetU = { value: new THREE.Vector3(0, 1, 0) };
-  /** the day's melts come BEHIND the opening, one after the other, never while a car drives: LATE their slots to fetch · LANDED decoded, waiting for a frame between runs · LT: [0] one is on its way · [1] a car drives · [2] the stage is open (opened) */
+  /** the day's melts come BEHIND the opening, never while a car drives: LATE their slots to fetch · LANDED decoded, waiting for a frame between runs · LT: [0] a bit a slot that is on its way · [1] a car drives · [2] the stage is open (opened) */
   const LATE = [], LANDED = [], LT = new Int32Array(3), V4 = r => new THREE.Vector4(...r), LIVEV = { night: LIVE.night.map(V4), day: LIVE.day.map(V4) };
   /** U7 — by day, where no clouds lie under the road, the piers + the bridge run down to the water (1) · else they sink into the clouds (0) */
   const footU = { value: 0 }, lipU = { value: 0 };
@@ -1722,13 +1722,11 @@ void main() {
     WORK[1] = performance.now();
     return t;
   }
-  /** U8 — between runs, a frame each: a melt that has landed goes onto the GPU · else the next one is sent for (its picture + its flow) */
+  /** U8 — between runs: all that are missing are sent for at once (the zone you stand in first: a quick first tap meets NUCLEAR with its melt) · a frame each, one that has landed goes onto the GPU */
   function lateStep() {
     if (LANDED.length) { const [i, im, fl] = LANDED.shift(); MELTT[i] = upload(im, true, false, true); FLOWT.day[i] = upload(fl, false, false, false); return; }
-    if (LT[0] === 1 || !LATE.length) return;
-    // (the zone the car stands in comes first)
-    LT[0] = 1; const s0 = slotOf(PAL[0]), n0 = LATE.findIndex(x => x[0] === s0), [i, a, b] = LATE.splice(n0 < 0 ? 0 : n0, 1)[0], done = () => { LT[0] = 0; };
-    Promise.all([loadPicture(a), loadPicture(b)]).then(([im, fl]) => { LANDED.push([i, im, fl]); done(); }, done);
+    const s0 = slotOf(PAL[0]); LATE.sort((x, y) => (y[0] === s0) - (x[0] === s0));
+    for (const [i, a, b] of LATE.splice(0)) { LT[0] |= 1 << i; Promise.all([loadPicture(a), loadPicture(b)]).then(([im, fl]) => { LANDED.push([i, im, fl]); }, () => { LT[0] &= ~(1 << i); }); }
   }
   const meter = { calls: 0, tris: 0 };
   let testBox = null, roadIn = false, roadPics = 0, worldIn = false, worldPics = 0, fxIn = false;
@@ -1767,7 +1765,7 @@ void main() {
       if (!REDUCED) for (let i = 0; i < 5; i++) if (!FLOWT[l][i]) {
         const [f, r] = i < 2 ? [SKY[l][i].file, SKY_REV[l]] : [DISTRICT_SKY[['fog', 'snow', 'storm'][i - 2]][l].file, DISTRICT_REV], url = x => `${SKY_URL}${f.replace('.webp', `${x}-flow.webp`)}?v=${r}`;
         if (l === 'night') jobs.push(loadPicture(url('')).then(im => { FLOWT.night[i] = upload(im, false, false, false); }, () => {}));
-        else if (!LATE.some(x => x[0] === i)) LATE.push([i, url('-melt').replace('-flow', ''), url('-melt')]);
+        else if (!(LT[0] & 1 << i) && !LATE.some(x => x[0] === i)) LATE.push([i, url('-melt').replace('-flow', ''), url('-melt')]);
       }
       if (!cloudTex) jobs.push(loadPicture(`${SKY_URL}${CLOUD_ATLAS.file}?v=${ART_REV}`).then(im => { cloudTex = upload(im, false, false, true); cloudU.tC.value = cloudTex; }, () => {}));
       if (!rippleTex) jobs.push(loadPicture(`${WATER_URL}?v=${ART_REV}`).then(im => { rippleTex = upload(im, false, true, true); waterU.tN.value = rippleTex; }, () => {}));

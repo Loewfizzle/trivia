@@ -27,6 +27,8 @@ LOOK + SOUND ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server, board or dai
 ## Fresh eyes (a helper who did not build it: 24 pairs, two clips, `Downloads\NEON\sideways-shots\U8\`)
 - YES: no black holes under the cars, the road, cars and gems first, the score reads, NUCLEAR by day is the big moment, the day is the same outside of it, the living sky comes and goes without a jump, the skies stand still.
 - NO, all fixed after his round: the shadows were still not seen at first glance (they fall further now) · NUCLEAR's sky by night hardly differed in the storm (every zone has its own strength now) · crumbs in the sun's path (a softer read, moved by the ripples) · a line at the horizon in the storm, the snow and the fog (they melt further) · the snowfield too light for a night (a deeper blue) · slate grey behind the score in the storm (blue) · the gold swirl behind the gold STREAK (calmer, darker).
+- Second look, on the fixed code: no blocks, the shadows seen (yours in the fog still faint: the order's 0.65), the snow's road first, the score at least as good, nothing beside the number. Fixed after it: NUCLEAR's sky by night in the snow and the storm (brighter: up to 0.62 of full, the edge's tubes stand at 1) · a straight pink strip in the living fog · the day's melts are sent for all at once, so that a quick first tap has them too.
+- Left: the clouds below the road are smooth beside the painted strokes; a little slate in the calm storm sky.
 - Left on purpose: the second gear's skyline is drawn in loose strokes, as in the owner's own picture.
 
 ## THE LINES (none moved)
