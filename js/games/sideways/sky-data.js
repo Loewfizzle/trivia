@@ -5,9 +5,7 @@ export const SKY_W = 1280, SKY_H = 720;
 export const SKY = Object.freeze({
   night: Object.freeze([
     Object.freeze({ name: 'purple', file: 'night-1.webp', horizon: 551, sunRow: 550, top: 0x1a195c, mid: 0x5d3499, hor: 0xba3995, sun: 0xf9ce6b, sea: 0x4c2386 }),
-    Object.freeze({ name: 'magenta', file: 'night-2.webp', horizon: 551, sunRow: 550, top: 0x4a074b, mid: 0xb11067, hor: 0xe01564, sun: 0xfaba56, sea: 0x6b0b62 }),
-    Object.freeze({ name: 'teal', file: 'night-3.webp', horizon: 551, sunRow: 550, top: 0x012a54, mid: 0x02678d, hor: 0x0289a5, sun: 0xb1f5f0, sea: 0x01527b }),
-    Object.freeze({ name: 'midnight', file: 'night-4.webp', horizon: 551, sunRow: 548, top: 0x02031e, mid: 0x0e0e4b, hor: 0x04134b, sun: 0xed515b, sea: 0x05093d }),
+    Object.freeze({ name: 'indigo', file: 'night-2.webp', horizon: 551, sunRow: 550, top: 0x0a1038, mid: 0x2c4aa0, hor: 0xc07a78, sun: 0xffb45c, sea: 0x1a2a6e }),
   ]),
   day: Object.freeze([
     Object.freeze({ name: 'gold', file: 'day-1.webp', horizon: 576, sunRow: 536, top: 0x433276, mid: 0xc55865, hor: 0xffb45c, sun: 0xffd873, sea: 0x0b5a74 }),

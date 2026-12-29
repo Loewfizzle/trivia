@@ -88,7 +88,7 @@ const credit = h('p.sw-credit', 'THE CAR + THE POLICE CAR: made with Meshy from 
 const credit2 = h('p.sw-credit', 'THE SOUNDS — PERFECT’s blast, the backfires, GEAR UP, the streak, the gems, the jumps, the crashes, the horns, the air brake, THE COP CHASE, THE STORM’s rain + thunder — and THE ANNOUNCER’s voice: made with ElevenLabs for this game. CC0 (Freesound): the engine — “car rev.wav” by erik90 · the tyre squeal — “Chrysler LHS tire squeal 04” by audible-edge · the grip chirp — “tire_skid_02” by loganzsound. The corner’s note: made for this game. YOUR BEST: JAYWALK’s own sound (its credit rides with that game). THE CARS (P4C): the Kenney Car Kit (kenney.nl) + “18 Wheeler” by Teh_Bucket (opengameart.org) — CC0, JAYWALK’s.');
 // P5B — THE MUSIC's credits (the owner's exact lines — js/games/sideways/drive-music.js MUSIC_CREDITS, from the build's music-data.js)
 const credit3 = h('p.sw-credit', 'THE MUSIC: ', ...Object.values(MUSIC_CREDITS).flatMap((t, i) => (i ? [' · ', t] : [t])));
-const credit4 = h('p.sw-credit', 'THE WEATHER ZONES: the skies by night — pure-sky HDRIs by Greg Zaal + Jarod Guest (Poly Haven) and Lennart Demes (ambientCG), cropped + graded.');
+const credit4 = h('p.sw-credit', 'THE STARRY NIGHTS + NUCLEAR’s painted sunset: brush strokes made by code, for this game.');
 panel.append(switches, credit, credit2, credit3, credit4);
 app.append(tab, panel);
 

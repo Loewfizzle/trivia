@@ -7,8 +7,8 @@
      which -I would hide · Downloads\\NEON\\art-src\\sideways holds only the car's model: give the delivery's folder,
      Downloads\\grok\\sideways, for the other steps)
 
-  THE 6 SKY STAGES → assets/sideways/sky/night-1 … night-4.webp · day-1 + day-2.webp (U7: THE SUNSET) (made with Grok for this game: no credit needed)
-        night = look\\sky\\sky-N1-purple.png + look\\sky\\v2\\sky-N2-magenta.png · sky-N3-teal.png · sky-N4-midnight.png
+  THE SKY STAGES → assets/sideways/sky/night-1 + night-2.webp (U8: STARRY NIGHT, painted by code: sideways_starry.py, each with its -flow.webp) · day-1 + day-2.webp (U7: THE SUNSET, made with Grok) + their -melt
+        night = sky\\starry\\starry-1.webp + starry-2.webp
         day   = sky\\sunset\\sunset-1-gold-v2.png + sunset-2-coral.png (2560 × 1440, halved; under the horizon's row: mirrored)
         KEPT AT THEIR REAL SIZE (1280 × 720 — the image tool's own: never upscaled), WebP q 96, sharp chroma: THE GRADIENTS MUST NOT
         BAND — measured after the save on the sky's smooth strips: a strip's mean may not step more from row to row than the delivery's
@@ -61,6 +61,7 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 import importlib.util as _ilu
 _s = _ilu.spec_from_file_location('art_src', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art_src.py'))
 art_src = _ilu.module_from_spec(_s); _s.loader.exec_module(art_src)
+_s = _ilu.spec_from_file_location('starry', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sideways_starry.py')); starry = _ilu.module_from_spec(_s); _s.loader.exec_module(starry)
 SRC = art_src.need(ARGS[0]) if ARGS else art_src.source_dir('sideways', r'C:\Users\benja\Downloads\grok\sideways')
 ONLY = next((a[7:].split(',') for a in sys.argv[1:] if a.startswith('--only=')), None)
 OUT = os.path.join(ROOT, 'assets', 'sideways', 'sky')
@@ -73,7 +74,8 @@ kb = lambda p: f'{os.path.getsize(p) / 1024:.0f} KB'
 
 W, H = 1280, 720
 STAGES = {
-    'night': [('look/sky/sky-N1-purple.png', 'purple'), ('look/sky/v2/sky-N2-magenta.png', 'magenta'), ('look/sky/v2/sky-N3-teal.png', 'teal'), ('look/sky/v2/sky-N4-midnight.png', 'midnight')],
+    # (U8 - STARRY NIGHT: two painted skies, sideways_starry.py; the second one is the tunnel's windows' too)
+    'night': [('starry-1', 'purple'), ('starry-2', 'indigo')],
     # (U7 - THE SUNSET: two paintings, 2560 x 1440 -> 1280 x 720)
     'day': [('sky/sunset/sunset-1-gold-v2.png', 'gold'), ('sky/sunset/sunset-2-coral.png', 'coral')],
 }
@@ -81,6 +83,9 @@ STAGES = {
 # The sky at the horizon, the sun's light + the water are named here (the owner's), not measured
 DAY_HORIZON = 576
 DAY_NAMED = {'gold': {'hor': 0xffb45c, 'sun': 0xffd873, 'sea': 0x0b5a74}, 'coral': {'hor': 0xff7a6a, 'sun': 0xff9a5a, 'sea': 0x24507e}}
+# U8 - by night the palette is named too: how the haze, the water, the clouds' edges and the towers go with each painting, judged on a phone's screen
+NIGHT_NAMED = {'purple': (0x1a195c, 0x5d3499, 0xba3995, 0xf9ce6b, 0x4c2386), 'indigo': (0x0a1038, 0x2c4aa0, 0xc07a78, 0xffb45c, 0x1a2a6e)}
+MELTS = {'gold': 'melt-gold', 'coral': 'melt-coral'}
 SKY_Q = 96
 STEP_MORE, TREAD_MAX = 1.0, 8
 CLOUDS = [('look/clouds/clouds-C1-puffs-alpha.png', 6, 'puff'), ('look/clouds/clouds-C2-wisps-alpha.png', 5, 'wisp')]
@@ -129,6 +134,11 @@ def sky():
     for look, files in STAGES.items():
         rows = []
         for i, (rel, name) in enumerate(files):
+            if look == 'night':
+                out = os.path.join(OUT, f'night-{i + 1}.webp'); starry.night(rel, out); rgb = lambda c: [c >> 16, c >> 8 & 255, c & 255]
+                rows.append({'name': name, 'file': f'night-{i + 1}.webp', 'horizon': 551, 'sunRow': 550, **{k: rgb(c) for k, c in zip(('top', 'mid', 'hor', 'sun', 'sea'), NIGHT_NAMED[name])}})
+                print(f'  {rel} → {os.path.relpath(out, ROOT)}  {kb(out)}'); continue
+            starry.melt(MELTS[name], os.path.join(OUT, f'day-{i + 1}.webp'))
             im = Image.open(art_src.need(os.path.join(SRC, *rel.split('/')))).convert('RGB')
             day = look == 'day'
             if day:
@@ -237,7 +247,7 @@ def credits():
     rest = old[old.index('\n## '):] if '\n## ' in old else ''
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write('# SIDEWAYS — the sky\n\n'
-                'The six sky stages (`night-1 … night-4.webp`; by day THE SUNSET, SIDEWAYS U7: `day-1.webp` gold, `day-2.webp` coral) and the clouds (`clouds.webp`): **made with Grok for this game**.\n'
+                'The two sky stages by day (THE SUNSET, SIDEWAYS U7: `day-1.webp` gold, `day-2.webp` coral) and the clouds (`clouds.webp`): **made with Grok for this game**. The night: "Starry Night" below.\n'
                 'No licence needed, no credit required (the delivery: `Downloads\\grok\\sideways\\look\\` — its `README.md` + each folder\'s `notes.txt`; the day\'s: `Downloads\\grok\\sideways\\sky\\sunset\\`, halved from 2560 × 1440).\n\n'
                 'Built by `scripts/build-sideways-assets.py` (the pictures are kept at their real size, 1280 × 720 — never upscaled).\n'
                 'The water\'s ripple map is FREEFALL\'s (`assets/freefall/fx/water-normal.webp`, made with Grok for FREEFALL — reused, no copy).\n' + rest)
@@ -438,6 +448,7 @@ LOOP_PAD, LOOP_AT = 0.2, 0.15
 CC0 = 'CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)'
 SND_V2 = 'neon:sideways-sounds-v2/'
 SAY = 'neon:sideways-announcer/takes/'
+SAY_V3 = 'neon:sideways-sounds-v3/takes/'      # (U8: the owner's pick of three; nothing else of that folder is used)
 MADE = "made with ElevenLabs sound effects, December 27, 2026 (the owner's paid plan: no attribution required; credited all the same)"
 VOICE = "made with ElevenLabs — the announcer's voice, December 26, 2026 (the owner's paid plan: no attribution required; credited all the same)"
 # the four of P3B that stay (out name, the delivery's file, what it is, its credit line) — U6: THE ENGINE is its loop again
@@ -488,6 +499,7 @@ SND_SAY = [
     ('say-tunnel', 'B_tunnel_2', 'THE ANNOUNCER — the tunnel', -11.0),
     ('say-busted', 'B_busted_2', 'THE ANNOUNCER — BUSTED', -11.0),
     ('say-record', 'B_record_1', 'THE ANNOUNCER — NEW RECORD', -11.0),
+    ('say-unstoppable', 'say-unstoppable_1', 'THE ANNOUNCER — UNSTOPPABLE, a streak of 20 (U8)', -11.0),
 ]
 # THE STORM's two are scripts/build-sideways-districts.py's own: never this list's
 STORM_SOUNDS = ('rain-loop', 'thunder')
@@ -637,7 +649,7 @@ def audio():
     BANG_ONE = 10 ** (-6 / 20)
     TOP = {'perfect-blast-1': 0.76}                                    # (its crack comes 3 dB hotter out of the MP3: held lower, so the three blasts stay matched)
     for name, src, _, target in SND_SHOTS + SND_SAY:
-        a = dec(f'{SAY if name.startswith("say-") else f"{SND_V2}takes/"}{src}.mp3')
+        a = dec(f'{SAY_V3 if src.startswith("say-") else SAY if name.startswith("say-") else f"{SND_V2}takes/"}{src}.mp3')
         was, long = loud(a), len(a) / SR
         if name == 'double-bang': a, at = second_bang(a)
         if name == 'crackle': a = fade(a[:int(0.68 * SR)], 0.0, 0.06)        # (five pops, then nothing worth its bytes)
@@ -652,7 +664,7 @@ def audio():
 
     total = sum(os.path.getsize(p) for p in built.values())
     rows = ([(n, w, c) for n, _, w, c in SND_KEPT] + [(n, w, f'`{s}` — {MADE}') for n, s, w, _, _ in SND_LOOPS]
-            + [(n, w, f'`{s}` — {MADE}') for n, s, w, _ in SND_SHOTS] + [(n, w, f'`{s}` — {VOICE}') for n, s, w, _ in SND_SAY])
+            + [(n, w, f'`{s}` — {MADE}') for n, s, w, _ in SND_SHOTS] + [(n, w, f'`{s}` — {VOICE.replace("December 26", "December 29") if s.startswith("say-") else VOICE}') for n, s, w, _ in SND_SAY])
     names = [r[0] for r in rows]
     assert sorted(names) == sorted(built), f'every sound of the list is built: {sorted(set(names) ^ set(built))}'
     with open(SOUND_DATA, 'w', encoding='utf-8', newline='\n') as fh:
@@ -674,7 +686,7 @@ def audio():
     with open(cpath, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('# SIDEWAYS — the sounds (P3B, U4)\n\n'
                  'Cut, levelled and saved as MP3 by `scripts/build-sideways-assets.py --only=audio` from the owner\'s deliveries\n'
-                 '(`Downloads\\NEON\\sideways-sounds-v2\\` + `Downloads\\NEON\\sideways-announcer\\` — made with ElevenLabs on his paid plan — and four\n'
+                 '(`Downloads\\NEON\\sideways-sounds-v2\\` + `Downloads\\NEON\\sideways-announcer\\` + one of `sideways-sounds-v3\\` — made with ElevenLabs on his paid plan — and four\n'
                  'of `Downloads\\grok\\sideways\\sounds\\`; all only read). The same lines are on the lab\'s panel (a `.md` never ships).\n\n'
                  '| file | what | from |\n| --- | --- | --- |\n')
         for nme, what, cr in rows:
@@ -797,8 +809,8 @@ if want('music'):
     print('THE MUSIC (P5B): the driving songs, mono + levelled + padded for the loop'); music()
 if ONLY is not None and all(o in ALONE for o in ONLY):
     sys.exit(0)
-print('THE 8 SKY STAGES'); S = sky()
+print('THE SKY STAGES'); S = sky()
 print('THE CLOUDS'); C = clouds()
 credits(); write_data(S, C)
 total = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT) if f.endswith('.webp'))
-print(f'assets/sideways/sky: {total / 1024:.0f} KB in all (a look downloads its own four stages + the clouds)')
+print(f'assets/sideways/sky: {total / 1024:.0f} KB in all (a look downloads its own two stages + the clouds, by day the melts behind the opening)')

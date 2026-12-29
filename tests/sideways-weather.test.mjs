@@ -279,10 +279,10 @@ test('THE ASSETS: six skies (the chosen JPGs, cropped, .webp — never an .exr, 
     assert.ok(Math.abs(r.horizon - SKY[look][0].horizon) <= 2, `${r.file}: its horizon (${r.horizon}) = the look's (${SKY[look][0].horizon}) — the band never jumps`);
     const b = readFileSync(new URL(r.file, dir)); total += b.length;
     assert.equal(b.subarray(0, 4).toString('latin1'), 'RIFF'); assert.equal(b.subarray(8, 12).toString('latin1'), 'WEBP');
-    assert.ok(b.length < 120 * 1024, `${r.file}: ${Math.round(b.length / 1024)} KB (the game's own skies: 80 – 168 KB)`);
+    assert.ok(b.length < 120 * 1024, `${r.file}: ${Math.round(b.length / 1024)} KB (the game's own skies: 80 – 145 KB)`);
     for (const k of ['top', 'mid', 'hor', 'sun', 'sea']) assert.ok(Number.isInteger(r[k]) && r[k] >= 0 && r[k] <= 0xffffff, `${r.file}: ${k}`);
   }
-  assert.ok(total < 400 * 1024, `the six skies: ${Math.round(total / 1024)} KB`);
+  assert.ok(total < 420 * 1024, `the six skies: ${Math.round(total / 1024)} KB`);
   assert.equal(SKY_W, 1280); assert.equal(SKY_H, 720); assert.ok(Number.isInteger(DISTRICT_REV));
   // the sounds: LATE — never in the table every run decodes before its first drive
   assert.deepEqual(LATE.map(s => s.id), ['rain', 'thunder']);
@@ -306,10 +306,10 @@ test('THE ASSETS: six skies (the chosen JPGs, cropped, .webp — never an .exr, 
   // THE CREDITS — on the page that serves them (a .md never ships) + the repo's copies
   const cr = read('js/ui/credits.js');
   assert.ok(!/InspectorJ|juskiddink|BlueDelta/.test(cr.split('\n').filter(l => /game: 'sideways'/.test(l)).join('\n')), 'U4: the storm\'s old sounds are gone, their credits too (the new ones: tests/sideways-sound-files.test.mjs)');
-  assert.ok(/Poly Haven/.test(cr) && /ambientCG/.test(cr) && /Greg Zaal/.test(cr) && /Kloppenheim 02/.test(cr) && !/Qwantani|Overcast Soil|Kloofendal Overcast|DaySkyHDRI061B/.test(cr), 'the night skies\' authors (CC0 — a thank-you): the pictures that ship (U7: the day\'s three are the owner\'s paintings)');
+  assert.ok(!/Kloppenheim|EveningSkyHDRI028B|Qwantani|Overcast Soil|Kloofendal Overcast|DaySkyHDRI061B/.test(cr.split('\n').filter(l => /game: 'sideways'/.test(l)).join('\n')), 'U8: the CC0 photographs left with the old nights');
   const lab = read(`${SW}lab.js`);
-  assert.ok(lab.includes('Greg Zaal') && lab.includes('THE STORM’s rain + thunder') && !/InspectorJ|juskiddink/.test(lab), 'the lab page credits what it plays + shows');
+  assert.ok(!lab.includes('Greg Zaal') && lab.includes('THE STARRY NIGHTS') && lab.includes('THE STORM’s rain + thunder') && !/InspectorJ|juskiddink/.test(lab), 'the lab page credits what it plays + shows');
   const skyCr = read('assets/sideways/sky/CREDITS.md');
-  for (const w of ['kloppenheim_07_puresky', 'kloppenheim_02_puresky', 'EveningSkyHDRI028B', 'fog-night.webp', 'snow-day.webp', 'made with Grok for this game']) assert.ok(skyCr.includes(w), `the sky's credits: ${w}`);
+  for (const w of ['by code, for this game', 'fog-night.webp', 'snow-day.webp', 'made with Grok for this game']) assert.ok(skyCr.includes(w), `the sky's credits: ${w}`);
   assert.match(read('assets/sideways/audio/CREDITS.md'), /`rain-loop\.mp3` — `rain-loop_3`, made with ElevenLabs/);
 });

@@ -163,11 +163,11 @@ test('THE STEERING on the page (P3A — the owner\'s decision): TWO THUMBS, the 
   assert.match(lab, /STEERING: TWO THUMBS — the left half turns left, the right half right/, 'the panel says what the steering is');
 });
 
-test('THE SKY (P2A · U7): four stages by night, two by day at their REAL size, one backdrop band at full sharpness with mipmaps, a crossfade of two pictures; the water mirrors the sky; the clouds are below the deck', async () => {
+test('THE SKY (P2A · U7 · U8): two stages by night, two by day at their REAL size, one backdrop band at full sharpness with mipmaps, a crossfade of two pictures; the water mirrors the sky; the clouds are below the deck', async () => {
   const { SKY, SKY_W, SKY_H, CLOUD_ATLAS } = await import('../js/games/sideways/sky-data.js');
   const view = code(`${SW}view.js`), lab = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), build = read('scripts/build-sideways-assets.py');
   assert.deepEqual([SKY_W, SKY_H], [1280, 720]);
-  assert.deepEqual(SKY.night.map(s => s.name), ['purple', 'magenta', 'teal', 'midnight']); assert.deepEqual(SKY.day.map(s => s.name), ['gold', 'coral'], 'U7 — THE SUNSET: the clear zone is two stages; fog, snow + storm bring their own');
+  assert.deepEqual(SKY.night.map(s => s.name), ['purple', 'indigo']); assert.deepEqual(SKY.day.map(s => s.name), ['gold', 'coral'], 'U7 — THE SUNSET: the clear zone is two stages; fog, snow + storm bring their own');
   for (const look of ['night', 'day']) for (const [i, s] of SKY[look].entries()) {
     assert.equal(s.file, `${look}-${i + 1}.webp`);
     const buf = readFileSync(new URL(`../assets/sideways/sky/${s.file}`, import.meta.url));
@@ -181,11 +181,11 @@ test('THE SKY (P2A · U7): four stages by night, two by day at their REAL size, 
     assert.ok(s.sunRow <= s.horizon && s.sunRow > s.horizon - 120, 'the sun sits on the horizon');
   }
   assert.ok(SKY.night[0].horizon > 520 && SKY.night[0].horizon < 580 && SKY.day[0].horizon > 550 && SKY.day[0].horizon < 600);
-  // the build script: the owner's 6 files by name, read only, kept at their size, the banding check
-  for (const f of ['look/sky/sky-N1-purple.png', 'look/sky/v2/sky-N2-magenta.png', 'look/sky/v2/sky-N3-teal.png', 'look/sky/v2/sky-N4-midnight.png', 'sky/sunset/sunset-1-gold-v2.png', 'sky/sunset/sunset-2-coral.png', 'look/clouds/clouds-C1-puffs-alpha.png', 'look/clouds/clouds-C2-wisps-alpha.png'])
+  // the build script: the owner's files by name, read only, kept at their size, the banding check (U8: the night's = the starry ones, tests/sideways-starry.test.mjs)
+  for (const f of ['starry-1', 'starry-2', 'sky/sunset/sunset-1-gold-v2.png', 'sky/sunset/sunset-2-coral.png', 'look/clouds/clouds-C1-puffs-alpha.png', 'look/clouds/clouds-C2-wisps-alpha.png'])
     assert.ok(build.includes(`'${f}'`), `the build reads ${f}`);
   assert.ok(!/sky-D\d/.test(build.replace(/"""[\s\S]*?"""/, '')), 'never the old pastel days');
-  for (const f of ['day-3', 'day-4']) assert.ok(!existsSync(new URL(`../assets/sideways/sky/${f}.webp`, import.meta.url)), `${f}: gone with them`);
+  for (const f of ['day-3', 'day-4', 'night-3', 'night-4']) assert.ok(!existsSync(new URL(`../assets/sideways/sky/${f}.webp`, import.meta.url)), `${f}: gone with them`);
   assert.match(build, /assert im\.size == \(W, H\)/); assert.match(build, /assert s1 <= s0 \+ STEP_MORE and t1 <= TREAD_MAX/, 'a sky that would band fails the build');
   assert.match(build, /if day:\s+assert im\.size == \(W \* 2, H \* 2\), f'\{rel\}: \{im\.size\}'\s+a = np\.asarray\(im\.resize\(\(W, H\), Image\.LANCZOS\)\)\.copy\(\)/, 'U7: the day\'s paintings come at exactly twice the size and are halved');
   assert.equal((build.match(/\.resize\(\(W/g) || []).length, 1, '… the one resize of a sky'); assert.doesNotMatch(build, /upscal(?!ed)/);
@@ -205,15 +205,15 @@ test('THE SKY (P2A · U7): four stages by night, two by day at their REAL size, 
   assert.match(view, /t\.generateMipmaps = mips; t\.minFilter = mips \? THREE\.LinearMipmapLinearFilter : THREE\.LinearFilter;/);
   assert.match(view, /skyTex\[l\]\[i\] = upload\(im, true, false, true\);/, 'a sky: sRGB, clamped, mipmapped');
   assert.doesNotMatch(view, /SphereGeometry|EquirectangularReflectionMapping|CubeTexture|scene\.background =/, 'never a 360° wrap');
-  // THE CROSSFADE: the two stages' pictures mixed by ONE number; the stage = the GEAR UPs behind the car, looping over 4
+  // THE CROSSFADE: the two stages' pictures mixed by ONE number; the stage = the GEAR UPs behind the car, looping over the look's own
   assert.match(view, /return mix\(texture2D\(tA, c, soft\)\.rgb, texture2D\(tB, c, soft\)\.rgb, uFade\);/);
-  assert.match(view, /const A0 = skyOf\(look, stage - 1\), a = A0\.rec, ta = A0\.tex, ha = A0\.haze, B0 = skyOf\(look, stage\), b = B0\.rec, tb = B0\.tex, hb = B0\.haze/, 'N1 → N4 → N1 · D1 → D4 → D1');
+  assert.match(view, /const A0 = DV\.sky\(look, stage - 1\), a = A0\.rec, ta = A0\.tex, ha = A0\.haze, B0 = DV\.sky\(look, stage\), b = B0\.rec, tb = B0\.tex, hb = B0\.haze/, 'N1 → N2 → N1 · D1 → D2 → D1, the zones\' own between');
   assert.match(lab, /const FADE_TICKS = 2 \* TICK_HZ;/, '≈ 2 s');
   assert.match(lab, /if \(pinStage < 0\) \{ D\[DRAWN\.stage\] = K\.stage \+ T\.from; D\[DRAWN\.fade\] = K\.gearTick < 0 \? 1 : Math\.min\(1, \(K\.t - K\.gearTick \+ a\) \/ FADE_TICKS\); \}/);
   assert.match(lab, /const pinStage = LAB && \/\^\[1-4\]\$\/\.test\(q\.get\('stage'\) \|\| ''\) \? Number\(q\.get\('stage'\)\) - 1 : -1;/, '?stage=1..4 pins one (the lab\'s)');
   // THE WATER: the SAME sky pictures, mirrored about the horizon line + rippled by FREEFALL's map — no second render of the scene
   assert.match(view, /const WATER_F = `\$\{SKY_FN\}/); assert.match(view, /const BACK_F = `\$\{SKY_FN\}/);
-  assert.match(view, /const waterU = \{ \.\.\.skyU, tN:/, 'the water reads the sky\'s own uniforms: it follows the crossfade');
+  assert.match(view, /const waterU = \{ \.\.\.skyU, \.\.\.liveU, uWet: wetU, tN:/, 'the water reads the sky\'s own uniforms: it follows the crossfade');
   assert.match(view, /WATER_URL = 'assets\/freefall\/fx\/water-normal\.webp'/);
   assert.match(view, /float lane = exp\(-pow\(\(sc\.x - 0\.5\) \/ \(0\.035 \+ 0\.11 \* t\), 2\.0\)\);/, 'the sun\'s glitter path');
   const frame = view.slice(view.indexOf('    frame(d, plain = false) {'), view.indexOf('    meter,\n'));
@@ -531,7 +531,7 @@ test('THE A/B SWITCHES (P4A — THE HITCH HUNT): each turns ONE moving system of
   assert.match(lab, /const AB = Object\.freeze\(\{ road: ROAD, skid: !off\('skid'\), parts: !off\('fx'\), fire: !off\('fire'\), chase: !off\('chase'\), clouds: !off\('clouds'\), water: !off\('water'\), hud: !HUD0, hudMode: HUD0 \? 'off' : HUD_DOM \? 'dom' : 'gl' \}\);/);
   assert.match(lab, /const FPS = q\.get\('fps'\) === '2' \? 2 : q\.get\('fps'\) === '1' \? 1 : 0, BRK = FPS === 2, HUD0 = off\('hud'\);/);
   assert.match(lab, /if \(HUD0\) el\.classList\.add\('sw-nohud'\);/);
-  assert.match(lab, /fx: AB\.fire, chase: AB\.chase,/, 'THE FIRE whole = `?fire=0` (P3A\'s `?fx=0`)'); assert.match(lab, /parts: AB\.parts, skid: AB\.skid, clouds: AB\.clouds, water: AB\.water, cardBurst: q\.get\('cardburst'\) !== '0', bridgeAhead: q\.get\('bridge'\) !== 'old', starry: STARRY, starryHold: STARRY && PIN_SK === 3 \}\);/);
+  assert.match(lab, /fx: AB\.fire, chase: AB\.chase,/, 'THE FIRE whole = `?fire=0` (P3A\'s `?fx=0`)'); assert.match(lab, /parts: AB\.parts, skid: AB\.skid, clouds: AB\.clouds, water: AB\.water, cardBurst: q\.get\('cardburst'\) !== '0', bridgeAhead: q\.get\('bridge'\) !== 'old' \}\);/);
   assert.match(fx, /const PARTS = parts !== false, SKIDS = skid !== false;/);
   assert.match(view, /water\.visible = waterOn !== false;/); assert.match(view, /if \(cloudsOn === false\) \{ clouds\.visible = false; cloudsNear\.visible = false; \}/);
   assert.match(view, /const fx = createFx\(THREE, \{[^}]*parts: partsOn, skid, jump: JUMP_LOOK \}\)/);

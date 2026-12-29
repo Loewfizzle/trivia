@@ -20,8 +20,8 @@ test('THE SUN: gone exactly where the fog begins · clear of the horizon at the 
 
 test('THE NIGHT keeps its own: every day line sits behind the look', () => {
   assert.match(view, /if \(night\) \{ backM\.uniforms\.uDisc\.value\.z = 0; backM\.uniforms\.uDisc\.value\.w = 0; \}/, 'no drawn sun by night'); assert.match(view, /footU\.value = night \? 0 : 1 - DV\.W\[1\];/);
-  assert.match(view, /else c = mix\(refl, uSea, 0\.22 \+ 0\.38 \* up\) \* \(0\.95 - 0\.2 \* up\) \* \(1\.0 \+ n\.y \* 0\.1 \+ n1\.x \* 0\.05\);/, 'the night\'s water');
-  assert.match(view, /if \(look === 'day'\) \{ RS\[7\] = 0; RS\[8\] = 0; return; \}/, 'OUT BY DAY: no tower is built'); assert.equal(SKY.night.length, 4); assert.equal(SKY.day.length, 2);
+  assert.match(view, /else c = mix\(refl, uSea, \(0\.22 \+ 0\.38 \* up\) \* \(1\.0 - 0\.6 \* al\)\) \* \(0\.95 - 0\.2 \* up\) \* \(1\.0 \+ n\.y \* 0\.1 \+ n1\.x \* 0\.05\);/, 'the night\'s water');
+  assert.match(view, /if \(look === 'day'\) \{ RS\[7\] = 0; RS\[8\] = 0; return; \}/, 'OUT BY DAY: no tower is built'); assert.equal(SKY.night.length, 2); assert.equal(SKY.day.length, 2);
   assert.match(view, /uNight < 0\.5 \? vec3\(\$\{DAY_ROAD\.line\.join\(', '\)\}\) : diffuse, swPaint/);
 });
 

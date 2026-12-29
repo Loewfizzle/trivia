@@ -8,7 +8,7 @@ const LOOK = [[[1, 0, 0, 0, 0], [0.5, 0, 0, 1, 0], [0.4, 1, 0, 0, 1], [1, 0, 1, 
   [[0, 0, 0, 0, 0], [0, 0, 0, 1, 0], [0, 1, 0, 0, 1], [0.6, 0, 1, 0, 0], [0.7, 0, 0, 0, 0]]];
 /** U7 — by day: the fog bank's shade (its body = the fog sky's `sea`) + its lit crests · the storm's clouds: their bodies · their undersides, lit by the red strip ·
  *  the snowfield's shade + the pink light on it · HEADLIGHTS BY DAY: the beams' share of the night's in [clear, fog, snow, storm, the tunnel] */
-export const DAY_ZONES = Object.freeze({ bankShade: 0xd9988c, bankLit: 0xfbd2b4, storm: 0x4a3f6e, under: 0xc8483a, snowShade: 0x9c92da, snowLit: 0xffd3e6, head: Object.freeze([0, 0.5, 0.5, 0.7, 0]) });
+export const DAY_ZONES = Object.freeze({ bankShade: 0xd9988c, bankLit: 0xfbd2b4, storm: 0x4a3f6e, under: 0xc8483a, snowShade: 0x9c92da, snowLit: 0xffd3e6, bankNight: 0xb45ee6, nightShade: 0x3c76c6, nightLit: 0xa0d6ff, head: Object.freeze([0, 0.5, 0.5, 0.7, 0]) });
 /** THE TUNNEL's own haze (the fog's colour on its road + walls) */
 const TUN_HAZE = { night: 0x10142a, day: 0xcdb892 };
 export { DST };
@@ -142,7 +142,7 @@ void main() { float e = 1.0 - abs(vQ.x * 2.0 - 1.0), a = uA * vA * smoothstep(0.
 }`;
 // ---- NEON FOG. THE BANK (the soft pass, under the deck): slow billows — the city glowing up through it by night, milk by day.
 const FOG_V = 'varying vec3 vW; varying float vD; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }';
-const BANK_F = `uniform sampler2D tF; uniform float uT; uniform float uK; uniform vec3 uShade; uniform vec3 uLit; uniform vec3 uBase; uniform vec3 uA; uniform vec3 uB; uniform vec3 uHaze; uniform vec2 uFog; uniform float uNight; uniform vec2 uWind; uniform vec2 uBody;
+const BANK_F = `uniform sampler2D tB; uniform sampler2D tF; uniform float uT; uniform float uK; uniform vec3 uShade; uniform vec3 uLit; uniform vec3 uBase; uniform vec3 uA; uniform vec3 uB; uniform vec3 uHaze; uniform vec2 uFog; uniform float uNight; uniform vec2 uWind; uniform vec2 uBody;
 varying vec3 vW; varying float vD;
 void main() {
   vec2 p = vW.xz;
@@ -154,7 +154,12 @@ void main() {
   vec3 pair = mix(uA, uB, smoothstep(0.42, 0.58, n0.b));
   float pool = smoothstep(0.42, 0.8, n0.r * 0.62 + n1.g * 0.46);
   // NIGHT: a dark body + pools of the pair's colours · DAY (U7): warm peach, its shade + its lit crests — never a grey, never the pair's
+  // (U8: the pools are the pair's colours seen THROUGH the violet: a green over it would turn grey)
+  pair = mix(pair, uLit, 0.62);
   vec3 night = uBase * (0.45 + 1.25 * bank) + pair * pool * (0.1 + 0.52 * bank + 0.2 * n2.r);
+  // (U8 — the painted strokes lie in the fog too, faint: the sky's own marks, a sharp read over a soft one, still)
+  if (uNight > 0.5) { vec2 q = vec2(0.2, 0.4) + (abs(fract(p * vec2(0.0021, 0.0033)) * 2.0 - 1.0) + n1.gb * 0.05) * vec2(0.55, 0.5); vec3 w = vec3(0.3, 0.5, 0.2);
+    night *= mix(1.0, clamp(dot(texture2D(tB, q, -0.5).rgb, w) / max(dot(texture2D(tB, q, 4.0).rgb, w), 0.004), 0.5, 1.9), 0.55 * (1.0 - smoothstep(uFog.x, uFog.y, vD))); }
   float crest = n1.r * 0.66 + n2.g * 0.34;
   vec3 day = mix(mix(uShade, uBase, smoothstep(0.38, 0.58, crest)), uLit, 0.85 * smoothstep(0.58, 0.76, crest));
   vec3 c = mix(mix(day, night, uNight), uHaze, 0.8 * smoothstep(uFog.x, uFog.y, vD));
@@ -187,14 +192,13 @@ export const BACK_END = `
 /** the water's extra lines (view.js#WATER_F): THE SNOWFIELD — soft drifts off the ripple map, no mirror, a fine sparkle */
 export const WATER_PARS = 'uniform vec4 uDry; uniform vec3 uDryS; uniform vec3 uDryL;';
 export const WATER_DRY = `
-  if (uDry.a > 0.004) { vec2 dn = texture2D(tN, vW.xz * 0.0036).xy * 2.0 - 1.0, dm = texture2D(tN, vW.zx * 0.013).xy * 2.0 - 1.0;
-    // (U7 — by day: wide drifts that lie still, lilac in their shade, the evening's pink on the slopes that face it)
-    if (uNight < 0.5) { vec2 p1 = vec2(vW.x * 0.83 + vW.z * 0.56, vW.z * 0.83 - vW.x * 0.56), p2 = vec2(vW.x * 0.42 - vW.z * 0.91, vW.z * 0.42 + vW.x * 0.91);
+  if (uDry.a > 0.004) { vec2 dn = texture2D(tN, vW.xz * 0.0036).xy * 2.0 - 1.0;
+    // (wide drifts that lie still: by day lilac in their shade, the evening's pink on the slopes that face it · U8 — by night a clear cold blue)
+    vec2 p1 = vec2(vW.x * 0.83 + vW.z * 0.56, vW.z * 0.83 - vW.x * 0.56), p2 = vec2(vW.x * 0.42 - vW.z * 0.91, vW.z * 0.42 + vW.x * 0.91);
       vec2 d1 = texture2D(tN, p1 * 0.0036, 3.5).xy * 2.0 - 1.0, d2 = texture2D(tN, p2 * 0.0058 + 0.37, 3.0).xy * 2.0 - 1.0; // (each drift = a long lit slope that ends in a crest, its lee side in the shade; the noise bends + breaks the crests: never a row of waves)
       float ph = fract(dot(p1, vec2(0.36, 0.93)) / 38.0 + d1.x * 1.3 + d2.y * 0.7), am = smoothstep(-0.3, 0.3, d1.y + d2.x * 0.6) * (0.35 + 0.65 * smoothstep(0.0, 0.5, t));
       float lit = ph * ph * (1.0 - smoothstep(0.94, 0.99, ph)) * am, lee = (1.0 - smoothstep(0.0, 0.42, ph)) * smoothstep(0.0, 0.03, ph) * am;
-      c = mix(c, mix(mix(uDry.rgb, uDryL, 0.9 * lit), uDryS, 0.75 * lee), uDry.a); }
-    else c = mix(c, mix(uDry.rgb * (1.0 + dn.x * 0.2 + dn.y * 0.12 + dm.x * 0.08), refl, 0.14 * up) + uSun * (0.1 * smoothstep(0.55, 0.9, dm.x * dn.y * 4.0 + dm.y)), uDry.a); }`;
+      c = mix(c, mix(mix(uDry.rgb, uDryL, 0.9 * lit), uDryS, 0.75 * lee) * (1.0 + 0.12 * uNight * dn.x), uDry.a); }`;
 
 /** THE NOISE the fog reads: a small picture made HERE (never loaded) that TILES — r · g · b = three layers of billows, each its whole range */
 export function fogNoise(n = 128) {
@@ -217,7 +221,7 @@ export function fogNoise(n = 128) {
   return px;
 }
 
-export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU, camU, neon, SKY, skyTex, loadPicture, upload, reduced = false }) {
+export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU, camU, neon, SKY, skyU, skyTex, loadPicture, upload, reduced = false }) {
   const S = new Float64Array(DST.n), W = new Float64Array(5), BO = new Float64Array(4), tex = { night: [null, null, null, null], day: [null, null, null, null] };
   // (I: [0] the bolt whose thunder was called · [1] the tunnel's first sample (−1 unknown) · [2] the portal's plane known · [3] the stage painted · [4] night)
   const I = new Int32Array([-1, -1, 0, -1, 1]), asked = { night: [null, null, null, null], day: [null, null, null, null] };
@@ -278,7 +282,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
   const noise = new THREE.DataTexture(fogNoise(128), 128, 128, THREE.RGBAFormat);
   noise.wrapS = noise.wrapT = THREE.RepeatWrapping; noise.magFilter = THREE.LinearFilter; noise.minFilter = THREE.LinearMipmapLinearFilter; noise.generateMipmaps = true; noise.needsUpdate = true;
   const fogA = new THREE.Color(), fogB = new THREE.Color(), pairA = { value: fogA }, pairB = { value: fogB };
-  const bankU = { tF: { value: noise }, uT: timeU, uK: { value: 0 }, uBase: { value: new THREE.Color() }, uShade: { value: new THREE.Color(DAY_ZONES.bankShade) }, uLit: { value: new THREE.Color(DAY_ZONES.bankLit) }, uA: pairA, uB: pairB, uHaze: hazeU, uFog: wallU.uFog, uNight: nightU, uWind: windU, uBody: { value: new THREE.Vector2(...MIST.bank) } };
+  const bankU = { tB: skyU.tB, tF: { value: noise }, uT: timeU, uK: { value: 0 }, uBase: { value: new THREE.Color() }, uShade: { value: new THREE.Color(DAY_ZONES.bankShade) }, uLit: { value: new THREE.Color(DAY_ZONES.bankLit) }, uA: pairA, uB: pairB, uHaze: hazeU, uFog: wallU.uFog, uNight: nightU, uWind: windU, uBody: { value: new THREE.Vector2(...MIST.bank) } };
   const bank = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: FOG_V, fragmentShader: BANK_F, uniforms: bankU, transparent: true, depthWrite: false, depthTest: true, fog: false }));
   bank.position.y = MIST.bankY; bank.frustumCulled = false; bank.renderOrder = -2; bank.visible = false; soft.add(bank);
   const mistU = { tF: { value: noise }, uT: timeU, uK: { value: 0 }, uTint: { value: new THREE.Color() }, uA: pairA, uB: pairB, uNight: nightU, uWind: windU, uRoad: { value: new THREE.Vector2(...MIST.road.night) }, uEye: eyeU, uHi: { value: new THREE.Vector2(0, 1) } };
@@ -318,7 +322,8 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
       U.uK.value = mix(0); U.uDry.value.w = mix(1); K[2] = mix(2); K[0] = mix(3); K[1] = mix(4);
       // THE SNOWFIELD's colour (its share fades, never the colour) · NEON FOG's bank + mist tint · the pair: the neon by night, its pastels by day
       cA.set(DISTRICT_SKY.snow[look].sea); U.uDry.value.set(cA.r, cA.g, cA.b, U.uDry.value.w);
-      bankU.uBase.value.set(DISTRICT_SKY.fog[look].sea);
+      U.uDryS.value.set(night ? DAY_ZONES.nightShade : DAY_ZONES.snowShade); U.uDryL.value.set(night ? DAY_ZONES.nightLit : DAY_ZONES.snowLit);
+      bankU.uBase.value.set(DISTRICT_SKY.fog[look].sea); bankU.uLit.value.set(night ? DAY_ZONES.bankNight : DAY_ZONES.bankLit);
       if (night) mistU.uTint.value.set(DISTRICT_SKY.fog.night.mid).lerp(cA.set(0xffffff), 0.3); else mistU.uTint.value.set(DISTRICT_SKY.fog.day.hor);
       // (by night the fog is DARKER than the tubes: the road's edge stands out of it)
       fogA.copy(night ? neon.a : neon.da).multiplyScalar(night ? MIST.dim : 1); fogB.copy(night ? neon.b : neon.db).multiplyScalar(night ? MIST.dim : 1);

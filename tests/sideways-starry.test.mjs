@@ -1,26 +1,53 @@
-// SIDEWAYS U2 — ONE STARRY NIGHT (docs/sideways.md): a test link's sky — nobody else compiles it or downloads it; still while you drive, alive for
-// two seconds at NUCLEAR; never under reduced motion. Pure: the files' numbers + the promises as source.
+// SIDEWAYS U8 — STARRY NIGHT (docs/sideways.md "U8"): five painted skies by night, still while you drive; at NUCLEAR the sky comes alive, by day the sunset
+// melts into its painted version. Pure: alive.js' own steps, the files' numbers, the promises as source.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { ALIVE, aliveAt, aliveNew, aliveLight, aliveCut, aliveStep } from '../js/games/sideways/alive.js';
+import { SKY } from '../js/games/sideways/sky-data.js';
+import { DISTRICT_SKY } from '../js/games/sideways/district-data.js';
+import { IGNITE } from '../js/games/sideways/fx.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const view = read('js/games/sideways/view.js'), stage = read('js/games/sideways/stage.js');
+const view = read('js/games/sideways/view.js'), DT = 1 / 60;
+const sky = f => new URL(`../assets/sideways/sky/${f}`, import.meta.url), kb = f => statSync(sky(f)).size / 1024;
+const FILES = look => [...SKY[look].map(s => s.file), ...['fog', 'snow', 'storm'].map(d => DISTRICT_SKY[d][look].file)];
+/** drives the record: `at(frame, A)` may light / cut; → every frame's level */
+const drive = (n, at, gears = () => 0) => { const A = aliveNew(), out = []; for (let i = 0; i < n; i++) { at(i, A); aliveStep(A, i * DT, DT, gears(i)); out.push(A[0]); } return { A, out }; };
 
-test('THE LINK ONLY: never in a run that counts; the pictures are asked for + the flow compiled behind the one switch', () => {
-  assert.match(stage, /STARRY = !CLOCKED && q\.get\('sky'\) === 'starry';/); assert.match(stage, /starry: STARRY, starryHold: STARRY && PIN_SK === 3/);
-  assert.match(view, /if \(starry\) SKY_DEF\.SW_STARRY = 1;/); assert.match(view, /if \(starry && l === 'night' && !STAR\.tex\) jobs\.push\(loadPicture\(`\$\{SKY_URL\}starry-1\.webp/);
-  assert.equal(view.split('starry-1.webp').length, 2); assert.equal(view.split('starry-flow.webp').length, 2);
-  assert.ok(statSync(new URL('../assets/sideways/sky/starry-1.webp', import.meta.url)).size < 115000); assert.ok(statSync(new URL('../assets/sideways/sky/starry-flow.webp', import.meta.url)).size < 12000);
+test('THE PICTURES: five a look, each night with its flow, each day with its painted version + its flow; the old ones are gone; no look downloads more than it did', () => {
+  assert.equal(FILES('night').length, 5); assert.equal(FILES('day').length, 5);
+  for (const f of FILES('night')) { assert.ok(kb(f) > 60 && kb(f) < 115, `${f}: ${kb(f).toFixed(0)} KB`); assert.ok(kb(f.replace('.webp', '-flow.webp')) < 5); }
+  for (const f of FILES('day')) { assert.ok(kb(f.replace('.webp', '-melt.webp')) < 75, f); assert.ok(kb(f.replace('.webp', '-melt-flow.webp')) < 5); }
+  for (const f of ['night-3.webp', 'night-4.webp', 'starry-1.webp', 'starry-flow.webp']) assert.ok(!existsSync(sky(f)), `${f}: gone`);
+  assert.ok(FILES('night').reduce((s, f) => s + kb(f) + kb(f.replace('.webp', '-flow.webp')), 0) < 581, 'the night waits for no more than before U8 (581 KB)');
+  assert.ok(!/sky=starry|starryHold|SW_STARRY/.test(view + read('js/games/sideways/stage.js') + read('js/games/sideways/play-keys.js')), 'the test link is gone: it is the night');
 });
-test('STILL: no blend of shifted copies, no flow read; ALIVE: in over 0.25 s, back over 0.8 s, two seconds in all its strength; the hold comes round every 6 s; reduced motion: never', () => {
-  assert.match(view, /if \(uStar\.x > 0\.0\) \{\n    vec3 f = texture2D\(tFlow/, 'the flow is read only while it moves');
-  assert.match(view, /if \(starry && !REDUCED\) \{/);
-  const src = view.match(/e = (u <= 0 \|\| u >= 2\.6 \? 0 : Math\.min\(1, u \/ 0\.25\) \* Math\.min\(1, \(2\.6 - u\) \/ 0\.8\));/)[1], e = new Function('u', `return ${src};`);
-  assert.equal(e(0), 0); assert.equal(e(0.25), 1); assert.equal(e(1.8), 1); assert.ok(Math.abs(e(2.2) - 0.5) < 1e-9); assert.equal(e(2.6), 0); assert.equal(e(9), 0);
-  assert.match(view, /starryHold \? dt0 % 6 - 1/); assert.match(view, /0\.2 \* uStar\.x \* f\.b/, 'the violet: 20 % at most, none where nothing may move (the sun)');
+test('NUCLEAR: the sky wakes as the dark lifts, lives by 0.7 s, holds to 2.4 s, is still again at 3 s', () => {
+  assert.deepEqual([aliveAt(0), aliveAt(0.4), aliveAt(0.7), aliveAt(1.5), aliveAt(2.4), aliveAt(3), aliveAt(9)], [0, 0, 1, 1, 1, 0, 0]);
+  assert.ok(ALIVE.from >= IGNITE.dimIn + IGNITE.dimHold - 1e-9, 'never before the dark beat is over');
+  const { out, A } = drive(300, (i, a) => { if (i === 30) aliveLight(a, 30 * DT); });
+  assert.ok(out.slice(0, 54).every(v => v === 0)); assert.ok(out.slice(73, 173).every(v => v > 0.999)); assert.ok(out.slice(212).every(v => v === 0)); assert.equal(A[1], -1, 'over: nothing is left lit');
 });
-test('EVERY ZONE before the tunnel keeps it, in the first night sky\'s colours; the tunnel keeps its own', () => {
-  assert.match(view, /STAR = \{ rec: SKY\.night\[0\], tex: null, haze: SKY\.night\[0\]\.hor \}/);
-  assert.match(view, /const skyOf = \(look, stage\) => \(STAR\.tex && look === 'night' && stage < TUNNEL_FROM \? STAR : DV\.sky\(look, stage\)\);/);
+test('CUT (a crash, a restart, another rival) · A GEAR UP: back within 0.3 s, never a jump', () => {
+  for (const [name, cut, gears] of [['cut', 100, () => 0], ['a gear up', -1, i => (i >= 100 ? 1 : 0)]]) {
+    const { out } = drive(200, (i, a) => { if (i === 0) aliveLight(a, 0); if (i === cut) aliveCut(a); }, gears);
+    assert.equal(out[99], 1, name); assert.ok(out[100] < 1); assert.equal(out[119], 0, `${name}: gone in 0.3 s`);
+    for (let i = 100; i < 120; i++) assert.ok(out[i - 1] - out[i] <= DT / ALIVE.back + 1e-9, `${name}: no jump (${i})`);
+  }
+  const { out } = drive(80, (i, a) => { if (i === 0) aliveLight(a, 0); }, i => (i >= 10 ? 1 : 0)); assert.ok(out[60] > 0.99, 'a gear up under the dark beat: the new sky wakes all the same');
+});
+test('NUCLEAR AGAIN while it lives: it lets go under the dark, then rises anew — no jump either way; the strokes\' phase runs on', () => {
+  const { out } = drive(300, (i, a) => { if (i === 0 || i === 90) aliveLight(a, i * DT); });
+  assert.equal(out[89], 1); assert.equal(out[112], 0, 'gone under the dark beat'); assert.ok(out[134] > 0.99, 'alive again');
+  for (let i = 1; i < 300; i++) assert.ok(Math.abs(out[i] - out[i - 1]) < 0.1, `no jump (${i})`);
+});
+test('THE VIEW: lit by the streak\'s own event, never under reduced motion, never in the tunnel or the share picture; still = no second picture is read; uDim stays the last factor', () => {
+  assert.match(view, /if \(!REDUCED\) fx\.on\('streak', p => \{ if \(p\.level === 3 && p\.how === STREAK_HOW\.up\) aliveLight\(AL, timeU\.value\); \}\);/);
+  assert.match(view, /liveU\.uStar\.value\.set\(SHOT\[0\] \? 0 : AL\[0\], AL\[2\]\);/); assert.match(view, /if \(s < 0\) aliveCut\(AL\);/, 'the tunnel');
+  assert.match(view, /  if \(uStar\.x > 0\.0\) \{ vec4 a = swLive\(at, 0\.0\);/, 'the flow is read only while it moves');
+  assert.match(view, /reset\(course\) \{ aliveCut\(AL\);/); assert.match(view, /trafficFrom\(course\) \{ TC = course \|\| null; aliveCut\(AL\); \}/);
+  assert.match(view, /if \(LT\[1\] === 0 && \(LATE\.length \|\| LANDED\.length\)\) lateStep\(\);/, 'the day\'s melts: fetched + uploaded between runs alone');
+  const back = view.slice(view.indexOf('const BACK_F = '), view.indexOf('const WATER_F = ')); assert.match(back, /#include <colorspace_fragment>\n  gl_FragColor\.rgb \*= uDim;[^\n]*\n  gl_FragColor\.rgb \+= \(grain[^\n]*\n\}`;/, 'the dark beat is the last factor');
+  assert.match(view, /night: \[[\d.]+, 0\.\d+, [\d.]+, 0\.5\]/, 'by night no channel over half: the road\'s edge stays the brightest line');
 });

@@ -1662,7 +1662,7 @@ every `/sideways-play?district=…` link started a plain run. The whole list (no
 - the look + the road: `?look=` · `?seed=` · `?traffic=` · `?streak=` · `?from=` (N stages up the road) · `?district=` (clear | fog | snow | storm | tunnel — the run starts inside that zone)
 - by ear: `?gearvol=` (GEAR UP, dB: −12 … +12) · `?enginevol=` (U4 — the engine, dB: −9 … +9) · `?engine=old` (U6 — the engine untouched, as before U4) · `?music=` (the backup takes' switches are gone with their files: U4)
 - THE CARDS PASS: `?whatsnew=1` — WHAT'S NEW as for a device that never saw it (the stage reads it; never a counted run's)
-- U2: `?chaseon=1` (a cop chase pinned on) · `?sky=starry` (ONE STARRY NIGHT — with `?look=night`; `?streak=nuclear` beside it repeats its 2 seconds every 6). Never in a run that counts (`!CLOCKED`)
+- U2: `?chaseon=1` (a cop chase pinned on). U8: `?streak=nuclear` shows NUCLEAR's living sky at every replay, by night and by day; `?streak=unstoppable` reaches a streak of 20 3 s after GO, then every 8 s (THE ANNOUNCER). Never in a run that counts.
 - U7: `?sun=0..16` — the day's sun held where it stands after N ROAD corners (0 = high at the start, 16 = the fog's first corner); without it `DRAWN.sun` follows the run. Never in a run that counts
 - the page's own (never the stage's): `?mode=` · `?rivals=` · `?spectate=` (THE BOT ROOM).
 `tests/sideways-play-switches.test.mjs`: every switch `stage.js` reads is on this list or on the lab's own (`LAB_ONLY`) — a new switch
