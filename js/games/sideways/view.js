@@ -311,9 +311,10 @@ void main() {
   if (uSeam.x > 0.0 && uStar.x > 0.0) seam = swRich(seam, uStar.x);
   // (U8 — by night no straight line: what lies under the horizon begins in the sky's own colour there — uSeam: how much, over what height · alive: the swirl's colours over the fog + the snow)
   if (uSeam.x > 0.0 && top > uBand - 0.013) soft = mix(soft, seam, uSeam.x * exp(-max(top - uBand, 0.0) / uSeam.y));
-  if (uStar.x * uSeam.z > 0.0 && top > uBand - 0.013) { float t = max(top - uBand, 0.0) / uBand; soft = mix(soft, swRich(swPic(vec2(at.x, (uHRow - 0.02) * exp(-t * 0.62)), mix(5.6, 3.0, min(t * 3.0, 1.0))), 1.0), uStar.x * uSeam.z * exp(-t * 0.9)); }${BACK_SKY}
+  if (uStar.x * uSeam.z > 0.0 && top > uBand - 0.013) { float t = max(top - uBand, 0.0) / uBand; soft = mix(soft, swRich(swPic(vec2(at.x, (uHRow - 0.02) * exp(-t * t / (t + 0.4) * 0.62)), mix(5.6, 3.0, min(t * 3.0, 1.0))), 1.0), uStar.x * uSeam.z * exp(-t * 0.9)); }${BACK_SKY}
   // the horizon: the sky runs into the water over a short haze (the clouds dissolve into it — they never cover the sky)
-  float k = smoothstep(uBand - 0.012, uBand + 0.02, top);
+  // (U8 — by night it ends AT the horizon: the band stops there, its last row smeared down read as a strip of upright blocks)
+  float k = smoothstep(uBand - 0.012, uBand + (uSeam.x > 0.0 ? 0.004 : 0.02), top);
   vec3 c = mix(sky, soft, k);
   c += uHaze * exp(-abs(top - uBand) * 46.0) * 0.16;
   if (uDisc.z > 0.0) { float px = fwidth(sunD); c = mix(c, mix(uDiscC, uDiscP, smoothstep(-0.55, 0.95, sunY)), uDisc.z * (1.0 - smoothstep(1.0 - px, 1.0 + px, sunD)) * (1.0 - smoothstep(uBand - 0.0008, uBand + 0.0008, top))); }${BACK_END}
