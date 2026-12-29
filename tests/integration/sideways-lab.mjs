@@ -783,7 +783,7 @@ if (want('sky')) {
     const t = await open(`seed=7&bot=ace&look=${l}`, { dpr: 3 });
     ok(await waitFor(t.p, READY), `SKY (${l}): a ghost drives`);
     const a = await t.p.evaluate(() => { const i = window.__sw.view.info(); return { i, d: Array.from(window.__sw.D) }; });
-    ok(a.i.dpr === 3 && a.i.pxW === 1170 && a.i.softW === 390 && a.i.sky === 4 && a.i.cloudsIn && a.i.ripplesIn, `SKY (${l}): FULL SHARPNESS — the canvas ${a.i.pxW} × ${a.i.pxH} (@3), the soft pass ${a.i.softW} × ${a.i.softH}; the four stages, the clouds, the ripple map are in`);
+    ok(a.i.dpr === 3 && a.i.pxW === 1170 && a.i.softW === 390 && a.i.sky === (l === 'day' ? 2 : 4) && a.i.cloudsIn && a.i.ripplesIn, `SKY (${l}): FULL SHARPNESS — the canvas ${a.i.pxW} × ${a.i.pxH} (@3), the soft pass ${a.i.softW} × ${a.i.softH}; the look's stages (${a.i.sky}), the clouds, the ripple map are in`);
     ok(a.i.band > 0.17 && a.i.band < 0.23 && a.i.skyTop === 0 && a.i.skyScale <= 1 && a.d[9] === 0 && a.d[10] === 1, `SKY (${l}): the band = the WHOLE sky across the screen at ${(a.i.skyScale * 100).toFixed(0)} % of the picture's own size — never upscaled (${(a.i.band * 100).toFixed(1)} % of the height); stage 1, no fade`);
     // the first bridge: GEAR UP → the fade runs 0 → 1 over ≈ 2 s, the stage goes 1 → 2, and NOTHING is loaded or compiled for it
     await t.p.evaluate(() => document.fonts.ready.then(() => true));          // (a web font still on its way is the page's opening, not the run's)
@@ -803,8 +803,9 @@ if (want('sky')) {
     const mid = g.fades.find(x => x[0] >= 55 && x[0] <= 65), last = g.fades[g.fades.length - 1], rising = g.fades.every((x, i) => i === 0 || x[1] >= g.fades[i - 1][1]);
     ok(!g.ended && g.bridgeAtGear === 1 && g.fades.length > 60 && g.fades[0][1] < 0.1 && mid && Math.abs(mid[1] - 0.5) < 0.08 && last[1] === 1 && rising && last[2] === 1 && Math.abs(last[3] - 1) < 1e-6,
       `SKY (${l}): GEAR UP on the bridge → the sky crossfades to stage 2: the fade ${g.fades[0][1].toFixed(2)} → ${mid ? mid[1].toFixed(2) : '?'} (1 s) → ${last[1]} (2 s), never back`);
-    if (OUT) { const u = await open(`seed=7&bot=ace&look=${l}`, { dpr: 3 }); if (await waitFor(u.p, "window.__sw && window.__sw.state() === 'run' && window.__sw.R.car.gearTick >= 0 && window.__sw.R.car.t - window.__sw.R.car.gearTick >= 55", 70000)) await snap(u, `gearup-midfade-390-${l}`); await u.close(); }
+    // (read NOW, before the second page below drives its 30 s: this run goes on meanwhile, and from the fog on it asks for the storm's sounds — sfx.js#fetchLate)
     const after = await t.p.evaluate(() => ({ tex: window.__sw.view.info().textures, prog: window.__sw.view.info().programs, reqs: performance.getEntriesByType('resource').length, names: performance.getEntriesByType('resource').map(r => r.name), st: window.__sw.stutters() }));
+    if (OUT) { const u = await open(`seed=7&bot=ace&look=${l}`, { dpr: 3 }); if (await waitFor(u.p, "window.__sw && window.__sw.state() === 'run' && window.__sw.R.car.gearTick >= 0 && window.__sw.R.car.t - window.__sw.R.car.gearTick >= 55", 70000)) await snap(u, `gearup-midfade-390-${l}`); await u.close(); }
     ok(after.tex === before.tex && after.prog === before.prog && after.reqs === before.reqs, `SKY (${l}): the crossfade loads NOTHING and compiles NOTHING (${before.tex} → ${after.tex} textures, ${before.prog} → ${after.prog} programs, ${before.reqs} → ${after.reqs} requests${after.reqs !== before.reqs ? ` — new: ${after.names.filter(n => !before.names.includes(n)).map(n => n.split('/').pop()).join(', ')}` : ''})`);
     ok(after.st.why.pic === 0 && after.st.why.shader === 0, `SKY (${l}): the stutter meter names no picture and no shader in the run (${JSON.stringify(after.st.why)})`);
     noErrors(t, `SKY ${l}`);
@@ -1012,7 +1013,7 @@ if (want('road')) {
     ok(after.tex === before.tex && after.prog === before.prog && after.reqs === before.reqs && after.st.why.pic === 0 && after.st.why.shader === 0, `ROAD (${l}): the signs + the lamps coming up the road load NOTHING and compile NOTHING (${before.tex} → ${after.tex} textures, ${before.prog} → ${after.prog} programs, ${before.reqs} → ${after.reqs} requests; the stutter meter: ${JSON.stringify(after.st.why)})`);
     ok(l === 'day' ? after.shadow : !after.shadow, `ROAD (${l}): ${l === 'day' ? 'DRY + SUNLIT — the sun\'s shadow map is on (the lamps + the signs cast on the deck)' : 'NIGHT — no shadow map: the gloss, the pools and the glow'}`);
     console.log(`     ${l}: ${r.calls} draw calls in the busiest frame (P2A: ${l === 'night' ? 21 : 22}; the glow pass's depth pre-pass + the lamps, their pools, the signs, their faces + twins) · ${(after.i.tris / 1000).toFixed(1)}k triangles`);
-    ok(r.calls <= (l === 'night' ? 44 : 38), `ROAD (${l}): ${r.calls} draw calls with the road dressed + THE FIRE (the line: ${l === 'night' ? 44 : 38})`);
+    ok(r.calls <= (l === 'night' ? 52 : 45), `ROAD (${l}): ${r.calls} draw calls with the road dressed + THE FIRE + the traffic in view (the game's one line, SPEED's: ${l === 'night' ? 52 : 45})`);
     await snap(t, `road-390-${l}`);
     noErrors(t, `ROAD ${l}`);
     await t.close();
@@ -1141,6 +1142,8 @@ if (want('world')) {
       return lo.slice(0, -1).concat(up.slice(0, -1)); };
     const inside = (H, x, y) => { let sign = 0; for (let i = 0; i < H.length; i++) { const a = H[i], b = H[(i + 1) % H.length], c = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]); if (Math.abs(c) < 1e-9) continue; if (sign === 0) sign = c > 0 ? 1 : -1; else if ((c > 0 ? 1 : -1) !== sign) return false; } return H.length >= 3; };
     const rowsOf = {}, smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    // (U7: the crown's fan has a mark of its own, W.FAN: part of the head by night, not drawn by day)
+    const isHead = r2 => r2.flag === 1 || r2.flag === W.FAN;
     let lastWin = null, lastSky = null, gone = 0;
     const f = () => {
       if (s.state() !== 'run') return res({ ...o, ended: true });
@@ -1153,7 +1156,7 @@ if (want('world')) {
       if (i.skyAt !== lastSky) {
         lastSky = i.skyAt; o.towerReads++;
         const want = [];
-        for (let slot = Math.max(0, Math.ceil(i.skyAt / S.TOWER_EVERY)); slot <= Math.floor((i.skyAt + 543) / S.TOWER_EVERY); slot++) for (const side of [-1, 1]) if (S.towerAt(C, slot, side, sc)) { want.push([sc[S.TW.x] / FPm, -sc[S.TW.y] / FPm, sc[S.TW.kind], -sc[S.TW.tip] / 10]); o.kinds[sc[S.TW.kind]] = 1; }
+        if (i.look === 'night') for (let slot = Math.max(0, Math.ceil(i.skyAt / S.TOWER_EVERY)); slot <= Math.floor((i.skyAt + 543) / S.TOWER_EVERY); slot++) for (const side of [-1, 1]) if (S.towerAt(C, slot, side, sc)) { want.push([sc[S.TW.x] / FPm, -sc[S.TW.y] / FPm, sc[S.TW.kind], -sc[S.TW.tip] / 10]); o.kinds[sc[S.TW.kind]] = 1; }
         const got = v.towersNow();
         o.towersMost = Math.max(o.towersMost, got.length);
         if (got.length !== want.length || got.some((g, k) => !near(g[0], want[k][0]) || !near(g[1], want[k][1]) || g[2] !== want[k][2] || !near(g[3], want[k][3]))) { o.towersBad++; if (!o.why) o.why = `towers at window ${i.skyAt}: ${got.length} drawn, ${want.length} in the course`; }
@@ -1180,7 +1183,7 @@ if (want('world')) {
         for (let k = K.idx; k < K.idx + 140; k += 4) { const m = k & MASK, a = C.ph[m] * Math.PI * 2 / 65536, hw = C.pw[m] / FPm, x = C.px[m] / FPm, z = -C.py[m] / FPm; for (const e of [-hw, 0, hw]) { const p = v.screen(x + Math.cos(a) * e, 0, z + Math.sin(a) * e); if (p[2] && p[1] > 0 && p[1] < innerHeight && p[0] > 0 && p[0] < innerWidth) roadPts.push([p[0], p[1], (k - K.idx) / 2]); } }
         // the legs: every solid block that is not the head and stands above the deck
         for (const r of rows) {
-          if (r.flag === 1 || r.kind !== 0 || r.y + r.sy / 2 < 1) continue;
+          if (isHead(r) || r.kind !== 0 || r.y + r.sy / 2 < 1) continue;
           const H = hull(corners(r, bn.x, bn.z).filter(p => p[1] > 0.4).map(p => v.screen(p[0], p[1], p[2])).filter(p => p[2]).map(p => [p[0], p[1]]));
           if (H.length < 3) continue;
           if (car.some(p => inside(H, p[0], p[1]))) o.legCar++;
@@ -1192,7 +1195,7 @@ if (want('world')) {
         let ti = 0;
         for (const t of [S.TOWER_A, S.TOWER_B]) {
           const pts = [];
-          for (const r of rows) if (r.flag === 1 && Math.abs(-r.z - bn.len * t / 100) < 2) for (const p of corners(r, bn.x, bn.z)) { const q = v.screen(p[0], p[1], p[2]); if (q[2]) pts.push([q[0], q[1]]); }
+          for (const r of rows) if ((r.flag === 1 || (r.flag === W.FAN && i.look === 'night')) && Math.abs(-r.z - bn.len * t / 100) < 2) for (const p of corners(r, bn.x, bn.z)) { const q = v.screen(p[0], p[1], p[2]); if (q[2]) pts.push([q[0], q[1]]); }
           const k = ti++;
           if (pts.length < 3) { runs[k] = 0; continue; }
           const H = hull(pts), onScreen = pts.some(p => p[1] > 0 && p[1] < innerHeight);
@@ -1217,7 +1220,7 @@ if (want('world')) {
     const r = await t.p.evaluate(cross);
     const a0 = await t.p.evaluate(() => ({ i: window.__sw.view.info(), reqs: performance.getEntriesByType('resource').filter(r => r.name.startsWith(location.origin) && !r.name.includes('favicon')).length, names: performance.getEntriesByType('resource').map(r => r.name.replace(location.origin, '').split('?')[0]), st: window.__sw.stutters(), stage: window.__sw.R.car.stage }));
     ok(!r.ended && r.bridgeFrames > 300 && r.onBridge > 120 && a0.stage >= 1, `WORLD (${l} · ${w}): the bridge was crossed — ${r.frames} frames read, ${r.bridgeFrames} with the bridge laid, ${r.onBridge} on its deck`);
-    ok(r.towerReads >= 20 && r.towersBad === 0 && r.towersMost >= 8, `WORLD (${l} · ${w}): THE TOWERS stand where the course says — ${r.towerReads} windows, each the scenery's own towers (place, variant, tip), up to ${r.towersMost} at once, ${Object.keys(r.kinds).length} variants seen, every tip under the deck${r.why && r.towersBad ? ` — ${r.why}` : ''}`);
+    ok(r.towerReads >= 20 && r.towersBad === 0 && (l === 'day' ? r.towersMost === 0 : r.towersMost >= 8), `WORLD (${l} · ${w}): THE TOWERS stand where the course says (U7: by day none is built) — ${r.towerReads} windows, each the scenery's own towers (place, variant, tip), up to ${r.towersMost} at once, ${Object.keys(r.kinds).length} variants seen, every tip under the deck${r.why && r.towersBad ? ` — ${r.why}` : ''}`);
     ok(r.bridgeBad === 0, `WORLD (${l} · ${w}): THE BRIDGE is the course's — its first sample, its place, its row's length, in every window${r.why && r.bridgeBad ? ` — ${r.why}` : ''}`);
     ok(r.legCar === 0 && r.legRoad === 0, `WORLD (${l} · ${w}): READABILITY — the legs stand OUTSIDE the deck: never over the car (${r.legCar} frames), never over the road ahead (${r.legRoad}) in ${r.bridgeFrames} frames`);
     ok(r.coverFrames > 20 && r.headMid > 6 && true, `WORLD (${l} · ${w}): THE HEAD IS SOLID (P3A — no fade) — the car drives UNDER the arch + the crown: its shape is between the camera and some of the car for ${r.coverFrames} frames in the crossing, over the car's middle for ${r.headMid} (the longest stretch ${r.headRun} frames = ${(r.headRun / 60).toFixed(2)} s, at ${r.speed.toFixed(0)} m / s)`);
@@ -1234,7 +1237,7 @@ if (want('world')) {
     ok(r.base <= (l === 'night' ? 46 : 38) && r.calls <= (l === 'night' ? 58 : 46), `WORLD (${l} · ${w}): ${r.calls} draw calls in the busiest frame — at the most ${r.base} of a frame's are the picture's own (the line: ${l === 'night' ? 46 : 38}: measured 45 / 37), the rest the traffic in view, the bridge, a chevron sign (P2C: ${l === 'night' ? '36 – 40' : '31 – 34'} before THE FIRE + the traffic)`);
     // the towers follow the stage: their tint at stage 1, through the GEAR UP's fade, at stage 2
     const t1 = r.tints.filter(x => x[0] === 0).map(x => x[2]), t2 = r.tints.filter(x => x[0] === 1 && x[1] === 1).map(x => x[2]), mid = r.tints.filter(x => x[0] === 1 && x[1] > 0.1 && x[1] < 0.9).map(x => x[2]);
-    if (w === 390) ok(t1.length > 3 && new Set(t1).size === 1 && t2.length >= 1 && t2[0] !== t1[0] && mid.every(m => m !== t1[0] && m !== t2[0]),
+    if (w === 390 && l === 'night') ok(t1.length > 3 && new Set(t1).size === 1 && t2.length >= 1 && t2[0] !== t1[0] && mid.every(m => m !== t1[0] && m !== t2[0]),
       `WORLD (${l}): THE TOWERS follow the sky's stage — #${t1[0].toString(16)} at stage 1 → ${mid.length ? `#${mid[0].toString(16)} mid-fade → ` : ''}#${(t2[0] || 0).toString(16)} at stage 2 (the GEAR UP's own crossfade)`);
     noErrors(t, `WORLD ${l} ${w}`);
     await t.close();
