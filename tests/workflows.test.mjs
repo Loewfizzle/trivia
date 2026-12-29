@@ -151,6 +151,12 @@ test('THE PRIVATE-REPO WORKFLOW — private: the harbor workflow never runs on a
   assert.match(t, /PRIVATE_REPO: \$\{\{ github\.event\.repository\.private \}\}/);
   assert.match(t, /if \[ "\$PRIVATE_REPO" != "true" \]; then\n\s+node e2e-conn\.mjs[^\n]*\n\s+SHOTS=0 node e2e-presence\.mjs[^\n]*\n\s+fi/);
   for (const f of ['harbor.yml', 'tests.yml']) assert.match(read(f), /^env:\n {2}GIT_HTTP_LOW_SPEED_LIMIT: 1000\n {2}GIT_HTTP_LOW_SPEED_TIME: 60$/m, `${f}: a checkout on a dead line gives up + asks again`);
+  // (U8: … and a line too slow to be of use: 3 minutes, then a second checkout on a new line — in every job)
+  for (const [f, n] of [['harbor.yml', 1], ['tests.yml', 6]]) {
+    const two = "      - uses: actions/checkout@v5\n        id: code\n        timeout-minutes: 3\n        continue-on-error: true\n      - uses: actions/checkout@v5\n        if: steps.code.outcome != 'success'\n", y = read(f);
+    assert.equal(y.split(two).length - 1, n, `${f}: every job's checkout is bounded + tried twice`);
+    assert.equal(y.split('actions/checkout@').length - 1, n * 2, `${f}: no checkout beside them`);
+  }
   for (const f of ['harbor.yml', 'tests.yml']) assert.match(read(f), /^permissions:\n {2}contents: read$/m, `${f}: read-only token`);
 });
 // THE SPLIT (PAY THE WINNER WHO LEAVES, Dec 22): the one emulator job took 24 min 56 s of its 25 minutes. Two jobs side by side now. THE ONE LIST
@@ -191,9 +197,12 @@ test('THE SPLIT — the emulator jobs: every suite runs in exactly one of them, 
 });
 test('THE SPLIT — side by side: the same tags, neither waits for the other, a red suite ends its job, room to spare on the clock', () => {
   const J = jobsOf(read('tests.yml'));
+  // (U8: the bounded first checkout may fail — a second one follows, and ITS failure is the job's. Nothing else in any job may swallow a red)
+  const FIRST = "      - uses: actions/checkout@v5\n        id: code\n        timeout-minutes: 3\n        continue-on-error: true\n      - uses: actions/checkout@v5\n        if: steps.code.outcome != 'success'\n";
+  for (const [id, b] of Object.entries(J)) assert.doesNotMatch(b.split(FIRST).join(''), /continue-on-error/, `${id}: no red is swallowed`);
   for (const id of ['api', 'browser', 'solo', 'glow', 'phone']) {
     assert.deepEqual(ifs(J[id]), ifs(J.unit), `${id}: the unit job's own if:`);
-    assert.doesNotMatch(J[id], /^\s+(needs|continue-on-error):/m, id);
+    assert.doesNotMatch(J[id].split(FIRST).join(''), /^\s+(needs|continue-on-error):/m, id);
     assert.equal((J[id].match(/emulators:exec/g) || []).length, 1, `${id}: its own emulators`);
     assert.match(J[id], /emulators:exec [^\n]*'\n\s+set -e\n/, `${id}: set -e first`);
     assert.doesNotMatch(J[id], /\|\| true/, id);

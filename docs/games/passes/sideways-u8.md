@@ -55,6 +55,8 @@ The living sky costs the graphics chip about 1 ms a frame on the build PC; no dr
 - The lab's `load` counted four skies a look; by day there have been two since U7 (it follows the clock: seen by day only). It counts `SKY[look].length`.
 - sideways-cards read the jets' sprites the moment the GEAR UP's event was seen; they are born a frame behind it, so a quick poll read 0 (the live version does the same, frame for frame). It takes the most of the first 12 ticks now.
 
+- The cloud's first run: nine of ten jobs green, unit 4/5 cancelled with not one test run: its checkout hung for its whole 15 minutes, although git's own give-up limit (Dec 26) was set. That limit works on a silent line (tried on three kinds: 8 s each); the likely cause is a line that crawls just above it, the log does not say. Every job's checkout has 3 minutes now, then a second try on a new line (tests.yml, harbor.yml, pinned in tests/workflows.test.mjs). The second try itself has not been seen in the cloud.
+
 ## TESTS (on the final code)
 e2e-sideways 34 of 34 · the daily 32 of 32, by night · the match with rivals (three phones, a late joiner) 65 of 65 · smoke 48 of 48 · v13 132 · the weather's look, fairness and zone changes 144 · cards 265 · the ears 12, 28 of 28 lines right · the lab: look + load + title 162, sky 61, neon 50 (every night pair over the line, the weakest 47 of 32), streak 81, traffic 27, chase 36, fx 63, sound 71, speed by zone 36, speed + alloc 28. The day old against new, six zones, the same tick: not one pixel different. The share picture by day and by night, the daily's pages by night: looked at.
 

@@ -58,6 +58,11 @@ jobs:
         job: ${{ fromJSON(inputs.job && inputs.job != 'all' && format('["{0}"]', inputs.job) || '["audio","show","city","perf","street","wild","legend","holiday","windows","models","lobby","room2","lobbyfix","lobbyfix2","speed"]') }}
     steps:
       - uses: actions/checkout@v5
+        id: code
+        timeout-minutes: 3
+        continue-on-error: true
+      - uses: actions/checkout@v5
+        if: steps.code.outcome != 'success'
       - uses: actions/setup-node@v5
         with:
           node-version: 22
