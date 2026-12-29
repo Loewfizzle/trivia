@@ -25,7 +25,7 @@ P4H (THE POLISH: the gun's big entrance + the slow motion of its first times, TH
 P4I (THE FIGHT: THE STREAM, a fast avalanche, THE AMBUSH, the missing bots; RULES 17) = docs/games/passes/botblitz-p4i.md ·
 P4I-2 (THE ARMY COMES: pink fills half the road, fair squads, AMBUSH! + its finish; RULES 18) = docs/games/passes/botblitz-p4i2.md ·
 P4J (NO WAY BACK: concrete barriers, honest numbers on the gates, the first ambush on time; RULES 19) = docs/games/passes/botblitz-p4j.md ·
-P4K (THE FLOOD: the whole road pink three times a run, what he hits dies, the block in front of the concrete, THE BOSS 34 s earlier; RULES 20) = docs/games/passes/botblitz-p4k.md.
+P4K (THE FLOOD: the whole road pink three times a run, what he hits dies, the block in front of the concrete, THE BOSS 32 s earlier; RULES 20) = docs/games/passes/botblitz-p4k.md.
 **TWO WORDS (P3E):** RAMPAGE = the player's own prize for seven right picks ("RAMPAGE"); what the older passes called MEGA BOT's rampage is HIS STRETCH now (`stretchOf`).
 **THE HOOK (the owner, P3B): GRAY HUNTS YOU, THEN MEGA BOT SMASHES IT.** Gray steel can never be shot, gates or rocks; only MEGA BOT breaks a gray rock, with his laser or his body (P3C).
 

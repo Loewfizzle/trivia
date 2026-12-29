@@ -1,5 +1,5 @@
 // BOT BLITZ — HOW CLOSE THE BOSS WAS (P4E, the owner — docs/botblitz.md "THE END CARD"): a run that ended at most a minute before him says so on its end card. Out of the road alone (the same speed
-// every run rolls at), counted in whole ticks: he comes at 4:49 in every run (P4J). A picture's words, no rule: nothing of it is in the run, its score or its log.
+// every run rolls at), counted in whole ticks: he comes at 4:17 in every run (P4K). A picture's words, no rule: nothing of it is in the run, its score or its log.
 import { TICK_HZ } from './tuning.js';
 import { speedAt } from './army.js';
 import { lineOf, firstOf, BOSS_K } from './course.js';

@@ -13,7 +13,7 @@ export const SIZE = Object.freeze({
 });
 /** a file's name → its address */
 export const urlOf = id => (id.startsWith('sky/') ? SKY_URL(id.slice(4)) : modelUrl(id.slice(4)));
-/** THE MODELS in the order a run needs them, and by when each must be there (s of a run; measured over 200 courses: the ship 0:29, MEGA BOT 0:53, THE UFO 1:06, THE BRUTE 1:08, THE BOSS 4:49) */
+/** THE MODELS in the order a run needs them, and by when each must be there (s of a run; measured over 200 courses: the ship 0:29, MEGA BOT 0:53, THE UFO 1:06, THE BRUTE 1:08, THE BOSS 4:17) */
 export const MODELS = Object.freeze(['mothership', 'megabot', 'ufo', 'brute', 'boss']), DUE = Object.freeze({ mothership: 25, megabot: 45, ufo: 60, brute: 60, boss: 60 });
 /** THE SOUNDS in the order a run first plays them (300 runs): the first half minute · the rest · THE BOSS's + what only a long run hears */
 export const SOUNDS = Object.freeze([

@@ -55,7 +55,7 @@ The army it takes and pays (a minigun; the pistol and the rifle in brackets wher
 1. **THE FLOOD** (`flood.js`, `floodview.js`): drawn first beside THE HORDE, then built. 12 lanes of 100, each with its own front; a hole a hit, from the army he has in that tick; the toll; the reward; the word. THE HORDE is gone.
 2. **WHAT HE HITS DIES:** a robot a hit, where it landed; the number and the bodies fall together (squad, ambush, barrier); the jelly pops; a squad shrinks with him.
 3. **A BARRIER NOBODY MISSES:** the block, the painted wall, NO WAY BACK! at both, the wall that no longer vanishes, "+?" and "-?" until the number is set.
-4. **THE LENGTH:** one sector less, THE BOSS at 4:17 (4:49).
+4. **THE LENGTH:** one sector less, THE BOSS at 4:17 (4:49 before).
 5. **THE LAB:** `?show=flood`, `&count=30|200|1000`, `&at=gold`; every old link works, `show=horde` opens the flood.
 6. **THE KEPT RUNS** name the flood in the list of what came, and what it cost.
 Nothing of the brief was cut.
@@ -106,7 +106,17 @@ Three more saw a barrier at 200 bots, eight pictures.
 - **The game's size line** (`tests/integration/game-budget.json`) 75 → 77 files, its 990 KB unchanged (76 / 979).
 
 ## The proof
-@@PROOF@@
+- **The flood over whole runs** of both test players, at six sizes, with every gun, sweeping, slowly and standing still: never fewer than 780 in sight (787 to 978) until its end has passed the horizon; nothing else inside; at least 3 s from every other big thing; it ends no run; an army that goes from 7 to 180 bots (and back) in the middle of it; a refresh, a locked phone and a RAMPAGE inside each of the three: `tests/botblitz-flood.test.mjs` (11).
+- **What he hits dies:** every hit on pink fells a robot he can see; a lit pair ends on the same number with and without pink; the group is gone when it was before: `botblitz-stream`. The number and the bodies fall together: `botblitz-ambush`, `botblitz-barrier`. The jelly under fire: `botblitz-stream`. A squad is never above 2 × his army until 3:30, also after THE UFO, asked every tick of 48 runs.
+- **The block** is in sight at least 90 ticks before the numbers in every one of the runs asked; his side is fixed before he can touch it: `botblitz-barrier`.
+- **The new tests on ONE core:** 63 of 63 (flood, stream, barrier, button, ambush).
+- **THE SERVER replays them** to the phone's points: `botblitz-server` 9, `botblitz-test` 8, on the emulators.
+- **In a browser:** `e2e-botblitz` 82 of 82 (its last part in a second run: my own time limit had closed the first one), `e2e-botblitz-friend` 42, `e2e-botblitz-admin` 15, `botblitz-press` 45, `botblitz-loading` 24, `botblitz-lost` 31, `botblitz-late` 24, `botblitz-mix`: no clipping anywhere; the smoke test: no error.
+- **SPEED,** 390 × 844 at 3 ×, `--cpu 4`, alone (`botblitz-speed.mjs`): real runs with 800 bots from their fifth world on, through the flood at 3:50 (`--secs 30 --lab "zone=5&count=800&seed=p4k"`, two courses, three runs of each): 59.8 to 59.9 fps, **no frame over 20 ms in any of the six floods**. Five of the six lost one or two frames (33 ms, one of 50) 1.2 to 1.4 s after the page opened, long before the flood, as in P4J. From the fourth world on, a minute with a barrier in it: no late frame at all.
+  - **The scene alone** (`show=flood&count=800`), seven runs: six without a late frame, one with three (33 ms). With a RAMPAGE pressed two seconds into it (`&at=gold`, `--tap 1`), six runs: two without; one lost four as the first shots landed and one behind the flood, one lost one there (50 ms), one lost one (33 ms) right as the gold gun was pressed, one is clean after its first second. The reason was looked for: a scene opened straight at a flood is still fetching every other file of the game then (sounds, THE BOSS, the next sky); a probe that names what is on its way at every late frame saw them only while something was, none after. In a real run all of it is there long before 0:36.
+  - The far rows needed no simpler bodies; the pool stays at 960.
+- **The unit suite,** in four parts, after the last commit of code: 5,011 tests, none red.
+- **Pictures** at real phone size: Downloads\NEON\botblitz-shots\P4K (the flood every half second at 30, 200 and 1,000 bots in two worlds; the barrier in eight steps).
 
 ## Tests changed on purpose
 - `botblitz-sums`, the third test: the sums pay more than 1.3 × the points and he lives as long; it was "1.03 × as long" (above: why).
