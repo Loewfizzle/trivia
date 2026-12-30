@@ -1886,8 +1886,8 @@ if (want('cover')) {
         let a = 0, b = 0;
         for (const [, x, y] of v.trafficDrawn()) { const p = v.screen(x, 1.2, -y); if (!p[2]) continue; if (inBox(p[0], p[1], NEW, 8)) a = 1; if (inBox(p[0], p[1], OLD, 8)) b = 1; }
         o.carNew += a; o.carOld += b;
-        // (an OPAQUE score over it: the old one always was; the new one only while its alpha is still over half — the fade's first frames)
-        if (cn && HR[17] > 0.5) o.solidNew++; if (a && HR[17] > 0.5) o.solidCarNew++;
+        // (an OPAQUE score over it: the old one always was; the new one only in the fade's first half: over the middle between whole and FADE.lo, 65 % since U3)
+        if (cn && HR[17] > (1 + LO) / 2) o.solidNew++; if (a && HR[17] > (1 + LO) / 2) o.solidCarNew++;
         // THE FADE's timing (the page's clock): the first covered frame → the alpha at FADE.lo (+ 0.01); clear → whole again
         const sa = HR[17], now = performance.now();
         if (sa < o.minA) o.minA = sa;
