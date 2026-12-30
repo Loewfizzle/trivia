@@ -60,6 +60,7 @@ export function* namesOn(Q, usa, lines, wide, F, open = false) {
 }
 /** THE BOX OPEN at the finish: as table.js opens it, but it ends at `bottom` → a layout with that camera, `frame` */
 export function openTo(L, usa, bottom) {
+  bottom = Math.max(bottom, L.view.top + 150);      // (table.js#ROOM, as a number: this file may run beside an older table.js)
   const { w, top } = L.view, H = bottom - top - 4, W = Math.min(w - 16, H * 1.05), frame = { x: (w - W) / 2, y: top + 4, w: W, h: H }, q = heartOf(L, usa), mid = [w / 2, frame.y + H / 2], s = { pt: L.pt * 2, tilt: L.open.stand.tilt, at: [...mid] }; let o = over(L, q, s);
   for (let i = 0; i < 8; i++) { const P = usa.sheets.ne.frame.map(p => project(o, onTable(L.put.ne, p))), x = P.map(p => p[0]), y = P.map(p => p[1]), a = Math.min(...x), b = Math.max(...x), c = Math.min(...y), d = Math.max(...y); s.pt *= Math.min((W - 12) / (b - a), (H - 12) / (d - c)); s.at[0] += mid[0] - (a + b) / 2; s.at[1] += mid[1] - (c + d) / 2; o = over(L, q, s); }
   return Object.assign(o, { frame });
@@ -97,7 +98,7 @@ export function createStatesStudy(o) {
   const fill = () => { const R = rec(); study.page.fill(sizeOf(R), R.first.length, false, `${HINT}\n${HINT_BOX}`); };
   /** where everything stands at the finish, from the page itself: read once (and at a new size), never in a frame */
   function layFinish() {
-    const { A, usa } = B, L = A.L, V = X().view(), n = study.page.el.querySelector('.bl-done-n'), top = study.page.el.offsetTop + n.offsetTop, bottom = Math.round(top - AIR), Q = endView({ ...L, view: { ...L.view, bottom } }, usa, V.top - 2, bottom), O = openTo({ ...L, view: { ...L.view, bottom } }, usa, bottom), p = (x, y) => project(Q, unproject(L, x, y)), a = p(L.spot.x, L.spot.y), b = p(L.spot.x + L.spot.w, L.spot.y + L.spot.h);
+    const { A, usa } = B, L = A.L, V = X().view(), n = study.page.el.querySelector('.bl-done-n'), top = study.page.el.offsetTop + n.offsetTop, bottom = Math.max(V.top + 150, Math.round(top - AIR)), Q = endView({ ...L, view: { ...L.view, bottom } }, usa, V.top - 2, bottom), O = openTo({ ...L, view: { ...L.view, bottom } }, usa, bottom), p = (x, y) => project(Q, unproject(L, x, y)), a = p(L.spot.x, L.spot.y), b = p(L.spot.x + L.spot.w, L.spot.y + L.spot.h);
     fin = { Q, F: Q.F, O, spot: { x: a[0], y: a[1], w: b[0] - a[0], h: b[1] - a[1] } }; box = null; B.use({ ...KIND, wide: O.frame, end: finish }); X().hud.lay({ spot: fin.spot, frame: fin.F, open: { frame: O.frame } });
   }
   const shut = () => ({ pose: { ...fin.Q.pose }, box: 0, only: null }), openView = () => ({ pose: { ...fin.O.pose }, box: 1, only: null });

@@ -1,6 +1,6 @@
 // BORDERLINE — THE 50 STATES, WHERE THE CAMERA STANDS (docs/borderline.md "THE 50 STATES"): PURE numbers, no page, no three.js. For every state and every size of page: the view its name is asked in, how far the fingers may
 // go from there, the light's jumps, the end's America. All of them are cameras over ONE table (table.js#layout): nothing is ever laid out again.
-import { over, project, unproject, onTable, lens, HIGH, LOWER, LEAN } from './table.js';
+import { over, project, unproject, onTable, lens, HIGH, LOWER, LEAN, ROOM } from './table.js';
 import { clamp, lerp, eyeOf } from './camera.js';
 import { gaps } from './casino.js';
 import { rng } from './questions.js';
@@ -75,6 +75,7 @@ export function frameIn(Q, [x0, y0, x1, y1] = Q.pane) { const a = project(Q, [x0
 
 /** THE END: all of America where the globe stands, between the header (`top`) and the air over the number (`bottom`): the whole table with the Northeast's frame, smaller → a layout, with `F` = where the Northeast's frame stands in it */
 export function endView(L, usa, top, bottom) {
+  bottom = Math.max(bottom, top + ROOM);
   const all = ['main', 'ak', 'hi', 'ne'].flatMap(s => usa.sheets[s].frame.map(p => onTable(L.put[s], p))), page = o => { const F = frameIn(o); return boxOf([...all.map(q => project(o, q)), [F.x, F.y], [F.x + F.w, F.y + F.h]]); }, mid = [L.pose.px, L.pose.py], c = [L.w / 2, (top + bottom) / 2]; let k = 1, o = over(L, mid, { pt: L.pt, tilt: LEAN, at: c });
   for (let i = 0; i < 6; i++) { const B = page(o); k *= min((L.w - 16) / (B[1] - B[0]), (bottom - top) / (B[3] - B[2])); o = over(L, mid, { pt: L.pt * k, tilt: LEAN, at: c }); for (let j = 0; j < 4; j++) { const C = page(o); o = moved(o, L.w / 2 - (C[0] + C[1]) / 2, (top + bottom) / 2 - (C[2] + C[3]) / 2); } }
   return Object.assign(o, { F: frameIn(o) });

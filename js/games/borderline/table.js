@@ -24,6 +24,8 @@ const box = pts => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of p
 /** THE OPEN BOX: the camera's lean over it (flatter: each state is as tall as it can be) · the air between it and the header, the panel, the page's sides · how much lower a chosen state stands there */
 const FLAT = 13 * D, AIR = 8;
 export const LOWER = 0.55;
+/** the least room between the header and the panel the map is laid out in: with none at all the camera would stand inside it */
+export const ROOM = 150;
 /** the mark in the small box's corner · the open box's X (pt): both in the one corner that is only sea */
 export const MARK = 28, CLOSE = 44;
 /**
@@ -31,6 +33,7 @@ export const MARK = 28, CLOSE = 44;
  * { pose, eye, put: { sheet: put }, pt (points of the page a unit of the table), frame (the box), spot (the Northeast on the big map), open (THE BOX OPEN: a layout of its own, the camera on that sheet), … }
  */
 export function layout(usa, view) {
+  if (view.bottom - view.top < ROOM) view = { ...view, bottom: view.top + ROOM };
   const { w, h, top, bottom } = view, room = bottom - top, W = Math.min(w, room * 1.05), side = (w - W) / 2, L = { w, h, view, put: { main: [1, 0, 0, 0] }, pose: { ...AT, tilt: LEAN, fov: 30 * D, sy: 0.3, dist: 3, px: 0, py: 0 } }, P = L.pose, S = usa.sheets;
   const see = () => { L.eye = eyeOf(P); return box(S.main.frame.map(q => project(L, q))); }, f = h / 2 / Math.tan(P.fov / 2); let B = null;
   for (let i = 0; i < 9; i++) { B = see(); P.dist *= (B[1] - B[0]) / (W - 14); B = see(); P.px += ((B[0] + B[1]) / 2 - w / 2) * P.dist / f; }

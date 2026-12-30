@@ -9,7 +9,7 @@ import { deal, byKey } from './questions.js';
 import { createRun, step, start, answer, skip, hurry, partOf, askOf, longOf, kindOf, leftOf, stateNow, tapState, choose, lockIn, shownOf, placed, LONG, SKIP_AFTER } from './stop.js';
 import { FIND_AT, farRun, stepOf, hear, land, clockIs } from './steps.js';
 import { WIDE, WIDE_WAS, outlineOn, spacePose, openPose, stopPose, askPose, trip, mix, glide, easy, dirOf, eyeOf, lonLat, clamp, lerp, smooth, outCubic, between, spot, ground } from './camera.js';
-import { AT, LEAN, leanPose, outlines, pick, lens, over, heartOf, project, within, apart, toldNames, placeOf } from './table.js';
+import { AT, LEAN, leanPose, outlines, pick, lens, over, heartOf, project, within, apart, toldNames, placeOf, ROOM } from './table.js';
 import { createFingers, createBox, REST } from './finger.js';
 import { createHint } from './hint.js';
 import { createHand, limitsOf, ringed as ringNow, ringWide, smallness, EDGE as SIDE } from './hand.js';
@@ -72,7 +72,9 @@ export function createStage(app, o = {}) {
   /** asked for until it is here (a dead spot on the line never ends a run) */
   const sure = async (get, on = () => true) => { for (;;) { try { return await get(); } catch (e) { if (dead || !on()) return null; await new Promise(r => setTimeout(r, 1500)); } } };
   /** the stops of this run, the next ones asked for ahead (one after another: the first is what the player waits for), then America */
-  const fresh = () => { seed = o.seed || `${Date.now()}`; run = live ? J.deal(now()) : J ? farRun(now()) : createRun(o.round ? o.round(seed) : deal(seed, { part, n: nStops, country: o.country, state: o.state, had: o.had ? o.had() : null }), now()); if (o.round || live) { nStates = run.states.length; if (hud.shape(nStates > 0, !!ZZ()) && G) { edges = null; hud.last.fit(view.w, view.h); } } if (study && (o.study50 ? study.dealt() | o.study50.dealt() : study.dealt()) && G) { poses.clear(); asks.clear(); lims.clear(); rests.clear(); view = { ...view, bottom: hud.panel.offsetTop }; } whose(); };
+  /** where the map's part of the page ends: at the panel, but never without room for a map (a phone on its side) */
+  const footOf = top => Math.max(top + ROOM, hud.panel.offsetTop);
+  const fresh = () => { seed = o.seed || `${Date.now()}`; run = live ? J.deal(now()) : J ? farRun(now()) : createRun(o.round ? o.round(seed) : deal(seed, { part, n: nStops, country: o.country, state: o.state, had: o.had ? o.had() : null }), now()); if (o.round || live) { nStates = run.states.length; if (hud.shape(nStates > 0, !!ZZ()) && G) { edges = null; hud.last.fit(view.w, view.h); } } if (study && (o.study50 ? study.dealt() | o.study50.dealt() : study.dealt()) && G) { poses.clear(); asks.clear(); lims.clear(); rests.clear(); view = { ...view, bottom: footOf(view.top) }; } whose(); };
   /** whose fingers: the globe's (hand.js), or the flat map's */
   const whose = () => { const h_ = ZZ() ? (hand ? Z.hand : null) : ball; if (!ball || h_ === hand) return; hand.reset(); hand = h_; if (hand) hand.reset(); };
   /** STUDY: this run is one (study-show.js), or null */
@@ -446,7 +448,7 @@ export function createStage(app, o = {}) {
   // ---- the size: read once, by the observer (never in a frame)
   const tellTag = () => !run.ok && !run.late;
   function fit() {
-    const w = el.clientWidth, H = el.clientHeight; if (!w || !H) return; poses.clear(); asks.clear(); lims.clear(); rests.clear(); if (hand) hand.reset(); hud.resized(); view = { w, h: H, top: hud.head.offsetTop + hud.head.offsetHeight, bottom: hud.panel.offsetTop }; hud.last.fit(w, H); if (live || hand) hud.sayAt(H - view.bottom); unlens(); G.resize(w, H, devicePixelRatio || 1);
+    const w = el.clientWidth, H = el.clientHeight; if (!w || !H) return; poses.clear(); asks.clear(); lims.clear(); rests.clear(); if (hand) hand.reset(); hud.resized(); const top = hud.head.offsetTop + hud.head.offsetHeight; view = { w, h: H, top, bottom: footOf(top) }; hud.last.fit(w, H); if (live || hand) hud.sayAt(H - view.bottom); unlens(); G.resize(w, H, devicePixelRatio || 1);
     space = spacePose(w, H, pose ? pose.lon : 0.35, pose ? pose.lat : 0.24); opener = openPose(w, H, space.lon, space.lat, hud.room()); if (!pose) pose = { ...opener }; if (facing) opener = { ...opener, lon: facing.L.lon, lat: facing.L.lat }; if (A) A.fit(view);
     if (!run) return; const P = run.phase; if (ZZ() && P !== 'open' && A) { ZZ().fit(); return; }
     const Y = SY(), at_ = Y && Y.fit(); if (P === 'open') pose = { ...opener }; else if (at_) { walk = null; pose = at_; } else if (E && (P === 'end' || P === 'home')) { face = sailing = null; pose = endPose(); const q = P === 'end' && hud.last.box; if (q) { tellBox(q.row, q.i); if (told) { sailing = null; pose = { ...told.pose }; told.at = 0; } } }
