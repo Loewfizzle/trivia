@@ -153,6 +153,10 @@ named (its own terms page was not read, only NASA's line for this picture).
 
 - **BETWEEN TWO QUESTIONS THE BUTTONS ARE EMPTY**, after the five states too (Dec 27, `hud.js#between`: the last capital's four names stood there, faded).
 
+### A TINY PAGE
+A phone on its side, or a page squeezed to a strip, can leave nothing between the header and the panel. A map of America is laid out in at least 150 pt then (`table.js#ROOM`), under the panel where it must: `layout()`, the stage's own page (`stage.js#footOf`), `endView()`, and STUDY's finish (`states-study.js`, with its own number: that file comes late and may run beside an older table.js). An upright phone has far more room: nothing changes there.
+Without it the camera stood inside the map, a corner had no place on the page, and the picture stopped halfway until the next resize (a real iPhone, Dec 27).
+
 ## THE SOUND
 - **THE BAKE** (`python -P -E scripts/build-borderline-sounds.py`): the owner's seventeen picks, from the raw takes, each checked against the take he chose. Nothing of his folder is changed.
 - **THE PLAYER** (`sfx.js`) is a guest on the site's one engine: its context, its SFX slider, its mute, its leave cut. Fetched + decoded ahead. Locked, muted, off, away or a missing file = silence, nothing queued.
@@ -392,6 +396,7 @@ ZERO SERVER CALLS: no Firebase, every `/api/` request is refused on the page. BA
 - **THE VIEW** (Dec 26): `borderline-view-shots.mjs` (countries, the drop, the ring; each opened by its own link) · `borderline-pick-checks.mjs` (20 s) + `borderline-pick-shots.mjs` · `borderline-picked-checks.mjs --only move|look` (45 s each). All need only `serve.mjs`.
 - **AN OPEN PAGE OF THE VERSION BEFORE IN ONE MATCH WITH THE NEW ONE** (Dec 27): `STALE=1 OLD_BASE=<a serve.mjs of the code before> E2E_BASE=<serve.mjs --emu> node tests/integration/e2e-borderline-match.mjs "<chrome>" [out] --only=fast|states` (`STALE=0`: the host is the old one).
 - **THE POLISH** (Dec 27): `borderline-polish-checks.mjs "<chrome>" [--only capital,fifty,result,names] [--size 402x700,375x667] [--shots <folder>] [--film <folder>]` (needs only `serve.mjs`; `names` places all fifty states and looks at every name).
+- **A TINY PAGE** (Dec 30): `tests/borderline-tiny.test.mjs` (every room from -200 to 260 pt) · `borderline-tiny-checks.mjs "<chrome>" [--only country,capital,five,state,end,podium,study,study50] [--turns 874x402,402x240] [--shots <folder>]` (needs only `serve.mjs`, 3 min): turned on its side and back, squeezed and back, then the picture of a page never turned.
 - The tags on the map: `node tests/integration/borderline-tags-checks.mjs "<chrome>"` (needs only `serve.mjs`; 40 s).
 - The two ends: `node tests/integration/borderline-end-checks.mjs "<chrome>"` · their pictures: `borderline-picks-shots.mjs` · the scoreboard's speed: `borderline-match-speed.mjs "<chrome>" --cpu 4 --at final`.
 - **GOING LIVE, with the clock moved**: `node tests/integration/e2e-borderline-live.mjs "<chrome>" [--only days,whole,perfect,none,held,over4,left]` starts its own server (`kit/moved-clock.mjs`): the four days round the switch, 3:59 to 4:00 on an open screen, the notice once, a whole daily from the ticket to the finished ticket, 0 and 20 right, held, over 4 am.

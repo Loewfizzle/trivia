@@ -37,3 +37,9 @@ An open page of the version before and a new one played one match together, each
 ## Two old faults in the daily's own test, found on the way
 - **The second device came too late on a crowded PC**: at question 2 the first device's own 8 s ran out while the second was still loading. It is loaded before the first one begins. Proven with 9 s added to its way in: red before, green after.
 - **"Dragged left" depended on the day's country**: Canada, seen from close by, fills the page and has no room to the side. The direction is read with the finger still down.
+
+## After it: A TINY PAGE (Dec 30, 2026)
+RE-PUBLISH: NO. A real iPhone on the podium (/admin, Dec 27, 2:05 pm): "null is not an object (evaluating 'p[0]')" in `table.js#box`. With 20 pt or less between the header and the panel the camera stood inside the map; up to about 145 pt nothing threw, but Alaska, Hawaii and the Northeast came out flat or upside down. Now a map has 150 pt at least: docs/borderline.md "A TINY PAGE". Clocks, answers and an upright phone's picture are untouched.
+- **One place more than was reported**: STUDY ALL 50's finish gave the names a page of less than no height ("Invalid typed array length", then "work.names is not iterable" in every frame). `layFinish()` has the same 150.
+- **Proof**: `tests/borderline-tiny.test.mjs` and `borderline-tiny-checks.mjs`, both red on 373c99ed. In the lab the old code threw in five of eight places: the five states, a state's capital, the full game's end, a match's podium, STUDY ALL 50's finish. The new one in none, and turned back each shows the picture of a page never turned.
+- **Traps in comparing two pictures**: STUDY wears another look at every visit (`&look=hologram` pins it); the end's globe drifts and starts that anew at another size (reduced motion holds it); a name's layer keeps the letters as first drawn (`will-change: auto` before the shot); the podium shows this browser's own times.
