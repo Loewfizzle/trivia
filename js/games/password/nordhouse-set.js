@@ -12,11 +12,18 @@ export const NH_FILES = Object.freeze({
   'beach-2x.webp': 115308,
   'beach-blur.webp': 500,
   'beach.webp': 219208,
+  'cloud-1.webp': 4884,
+  'cloud-2.webp': 4690,
+  'fire-2x.webp': 25234,
+  'fire.webp': 105708,
   'frame-2x.webp': 8438,
   'frame.webp': 18278,
+  'gull.webp': 3494,
   'heads.webp': 43426,
   'log-2x.webp': 10906,
   'log.webp': 17226,
+  'owl-2x.webp': 28390,
+  'owl.webp': 71164,
   'sign-2x.webp': 11750,
   'sign.webp': 26952,
   'wave-2x.webp': 33948,
@@ -30,10 +37,17 @@ export const NH_FILES = Object.freeze({
 export const NH_BED = Object.freeze({
   waves: Object.freeze({"at": 0.25, "len": 46.0, "loop": true, "median": -38.8, "top": -29.2, "bytes": 465763}),
   campfire: Object.freeze({"at": 0.25, "len": 26.69998, "loop": true, "median": -50.5, "top": -26.9, "bytes": 272718}),
-  owl: Object.freeze({"at": 0, "len": 6.2, "loop": false, "median": -43.1, "top": -25.2, "bytes": 62694}),
+  owl: Object.freeze({"at": 0, "len": 2.64, "loop": false, "median": -60.9, "top": -24.3, "bytes": 27167}),
 });
 export const NH_TAKES = Object.freeze({
-  one: Object.freeze({"dur": 2.14, "phone": -23.0, "bytes": 26331}),
-  win: Object.freeze({"dur": 4.089, "phone": -21.0, "bytes": 49841}),
-  out: Object.freeze({"dur": 2.797, "phone": -32.0, "bytes": 34481}),
+  one: Object.freeze({"dur": 2.584, "phone": -21.9, "bytes": 31660}),
+  win: Object.freeze({"dur": 4.268, "phone": -20.3, "bytes": 52035}),
+  out: Object.freeze({"dur": 3.177, "phone": -26.9, "bytes": 38870}),
+});
+// WHAT MOVES (nh-life.js): box = its place on the painting · hi / lo = the 3x / the 2x tier: the size of a cell, how many, a second · owl at = [s, which cell], from `melt` on it fades into the painting, gone at `len`
+export const NH_LIFE = Object.freeze({
+  fire: Object.freeze({"box": [96, 1592, 150, 356], "hi": Object.freeze({"cell": [100, 237], "cols": 6, "n": 30, "fps": 10.0, "src": u('fire.webp')}), "lo": Object.freeze({"cell": [50, 118], "cols": 6, "n": 24, "fps": 8.0, "src": u('fire-2x.webp')})}),
+  owl: Object.freeze({"box": [1125, 655, 165, 235], "hi": Object.freeze({"cell": [110, 157], "cols": 7, "n": 31, "src": u('owl.webp')}), "lo": Object.freeze({"cell": [55, 78], "cols": 7, "n": 31, "src": u('owl-2x.webp')}), "at": Object.freeze([[0.5, 0], [0.583, 1], [0.667, 2], [0.708, 3], [0.75, 4], [0.792, 5], [0.833, 6], [0.875, 7], [0.917, 8], [1.0, 9], [2.333, 9], [2.417, 10], [2.5, 11], [2.542, 12], [2.583, 13], [2.625, 14], [2.667, 15], [2.708, 16], [2.75, 17], [2.833, 18], [2.958, 19], [4.667, 19], [4.75, 20], [4.833, 21], [4.917, 22], [4.958, 23], [5.0, 24], [5.042, 25], [5.083, 26], [5.167, 27], [5.292, 28], [5.458, 29], [5.667, 30]]), "melt": 5.292, "len": 5.875}),
+  clouds: Object.freeze([u('cloud-1.webp'), u('cloud-2.webp')]),
+  gull: u('gull.webp'),
 });

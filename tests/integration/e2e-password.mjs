@@ -22,6 +22,7 @@ import { ref, val } from '../../api/_lib/fb.js';
 import { pwDay, pwLists } from '../../api/_lib/pw.js';
 import { streakDay } from '../../js/core/streak.js';
 import { TAG_W, TAG_FONT } from '../../js/games/password/fit.js';
+import { THEMES, FROM, themeOf } from '../../js/games/password/themes.js';
 import { planned } from './kit/planned.mjs';
 import { noticeSeen } from './kit/notice-seen.mjs';
 
@@ -29,6 +30,8 @@ const H = await createHarness({ name: 'password', slot: 'pw', sizes: [[390, 844]
 planned('e2e-password', 74, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const { log, sleep, ok, shotAll, BASE, browser } = H;
 const day = streakDay(Date.now());
+// (THE TWO DAY LOOKS take turns, a day each: the names, the sounds + the background are the RUN's day's (themes.js#themeOf). PW_FROM=dYYYYMMDD = NORDHOUSE from that day on: both looks can be run on any day)
+const TH = THEMES[themeOf(day, process.env.PW_FROM || FROM)], NH = TH.id === 'nordhouse', [N1, N2] = TH.names, BED = NH ? 'nhBed' : 'pwBed';
 const [W1, W2] = (await pwDay(day)).words;   // (DM1: the day the server judges from — its stored pair / THE FROZEN SCHEDULE, never a formula)
 const MISS = missOf(pwLists().answers, [W1, W2]);
 log(`today ${day}: the miss word ${MISS} (the answers stay in this log's head only)`);
@@ -39,7 +42,7 @@ const openPhone = async (slot, name, look = '') => {
   page.on('pageerror', e => H.errors.push(`${name} pageerror: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource/i.test(m.text())) H.errors.push(`${name}: ${m.text()}`); });
   await page.setViewport(H.VIEW);
-  await page.goto(guardUrl(`${BASE}/tests/integration/password-daily.html?emu&slot=${slot}&name=${name}${look && `&look=${look}`}`, 'e2e-password'));
+  await page.goto(guardUrl(`${BASE}/tests/integration/password-daily.html?emu&slot=${slot}&name=${name}${look && `&look=${look}`}${process.env.PW_FROM ? `&from=${process.env.PW_FROM}` : ''}`, 'e2e-password'));
   await ready(page);
   return page;
 };
@@ -91,7 +94,7 @@ const tap = async (page, k) => { await page.click(`.gk-kb-key[data-k="${k}"]`); 
 const typeWord = async (page, w) => { for (const ch of w) await tap(page, ch); };
 const enter = page => page.click('.pw-kp .gk-go');   // (LOOK PASS 1: THE BRASS KEYPAD — ENTER is the wide key at the left end of the bottom row)
 /** DFIX1 — the sounds that actually STARTED on the audio context (js/games/password/sfx.js#pwSfxPlayed — after the console's unlock-on-tap) */
-const played = page => page.evaluate(() => import('/js/games/password/sfx.js').then(m => m.pwSfxPlayed().map(x => x.name)));
+const played = page => page.evaluate(() => import('/js/games/password/sfx.js').then(m => [...m.pwSfxPlayed(), ...m.nhSfxPlayed().map(x => ({ ...x, name: `nh-${x.name}` }))].map(x => x.name)));
 const settle = page => page.waitForFunction(() => window.__password && !window.__password.busy() && !window.__password.state().reveal, { timeout: 20000 });
 const marksOf = (page, row) => page.$$eval(`.pw-grid.is-cur .pw-row:nth-child(${row + 1}) .pw-tile`, ts => ts.map(t => (t.className.match(/is-(hit|near|miss)/) || [])[1] || '-'));
 const doorsOf = page => page.$eval('.pw-tag', t => [t.dataset.d0, t.dataset.d1]);   // (THE LOOK REDO: THE DOOR TAG — each door's state + line in data-d0 / data-d1; its text is PAINTED)
@@ -122,7 +125,7 @@ await H.run(async () => {
   // ---- THE JAPANESE MORNING: a whole run BY DAY, the look changed in every state. What must be true after a change, whatever was going on: the run is the same (the guesses, the
   // word in play, the letters typed, every mark), the painting + the tag are the new look's, and no moment is left half done.
   const byDay = async () => {
-    const NAMES = { day: ['THE GARDEN', 'THE SHRINE'], night: ['THE FRONT DOOR', 'THE BACK ROOM'] };
+    const NAMES = { day: TH.names, night: ['THE FRONT DOOR', 'THE BACK ROOM'] };
     const snap = pg => pg.evaluate(() => { const s = window.__password.state(); return { g: s.guesses.join(), d: s.door, t: s.typed, m: [...document.querySelectorAll('.pw-grid.is-cur .pw-tile')].map(x => (x.className.match(/is-(hit|near|miss)/) || [])[1] || '-').join(' '), k: [...document.querySelectorAll('.pw-key[data-k]')].map(k => k.dataset.st || '-').join(' '), end: !!document.querySelector('.pw-endscr.is-in') }; });
     const inLook = async (pg, look) => { const s = await S(pg), n = NAMES[look][s.pic.startsWith('back') ? 1 : 0]; return s.pic.endsWith(`-${look}`) && !s.moment && (s.tag.startsWith('NEXT PASSWORD') || s.tag.startsWith(`${n} · `)) && await pg.evaluate(l => !document.querySelector(l === 'day' ? '.pw-pic[data-pic$="-night"]' : '.pw-pic[data-pic$="-day"]') && !document.querySelector('.pw-screen.is-wash, .pw-screen.is-cut'), look); };
     /** the look changed + changed back in a state at rest: nothing of the run moves */
@@ -133,23 +136,23 @@ await H.run(async () => {
     const wrongDay = pwLists().answers.find(w => w !== W2 && w !== W1 && [...w].filter(c => W2.includes(c)).length >= 2) || MISS;
     const dan = async () => {
     const d = await openPhone('pw5', 'DAN', 'day');
-    ok((await S(d)).pic === 'front-day' && (await S(d)).tag === 'THE GARDEN · 6 OF 6 LEFT' && await d.evaluate(() => !performance.getEntriesByType('resource').some(r => /password\/[^/]*(-night|peep|wheel|knob)[^/]*\.webp/.test(r.name))), 'BY DAY: THE GARDEN · 6 OF 6 LEFT; not one picture of the night was fetched');
+    ok((await S(d)).pic === 'front-day' && (await S(d)).tag === `${N1} · 6 OF 6 LEFT` && await d.evaluate(() => !performance.getEntriesByType('resource').some(r => /password\/[^/]*(-night|peep|wheel|knob)[^/]*\.webp/.test(r.name))), `BY DAY (${TH.id}): ${N1} · 6 OF 6 LEFT; not one picture of the night was fetched`);
     await thereAndBack(d, 'an empty board');
     await typeWord(d, 'AB'); await thereAndBack(d, 'two letters typed'); for (let i = 0; i < 2; i++) await tap(d, '⌫');
     await typeWord(d, 'QZXWV'); await enter(d); await d.waitForFunction(() => document.querySelector('.pw-note.is-on'), { timeout: 3000 }); await thereAndBack(d, 'NOT IN THE LIST on screen'); for (let i = 0; i < 5; i++) await tap(d, '⌫');
     await typeWord(d, MISS); await enter(d); await midway(d, 'a guess the server has not answered yet', 'night', s => s.g === '1,0' && s.m.startsWith('miss miss miss miss miss')); await flipLook(d, 'day');
-    ok((await S(d)).tag === 'THE GARDEN · 5 OF 6 LEFT', 'the tag by day after a miss: THE GARDEN · 5 OF 6 LEFT');
+    ok((await S(d)).tag === `${N1} · 5 OF 6 LEFT`, `the tag by day after a miss: ${N1} · 5 OF 6 LEFT`);
     await typeWord(d, W1); await enter(d); await moment(d); await midway(d, 'word one solved, in the wash', 'night', s => s.g === '2,0' && s.d === 1 && /^(- ?)+$/.test(s.m)); await flipLook(d, 'day');
-    ok((await S(d)).pic === 'back-day' && (await S(d)).tag === 'THE SHRINE · 6 OF 6 LEFT' && await d.evaluate(() => /^\d{4}-\d\d-\d\d$|^d\d{8}$/.test((document.querySelector('.pw-signs') || { dataset: {} }).dataset.day || '')), `THE SHRINE · 6 OF 6 LEFT, the run's own day written on the posts (${await d.evaluate(() => (document.querySelector('.pw-signs') || { dataset: {} }).dataset.day)})`);
-    await thereAndBack(d, 'the shrine, an empty board');
-    await typeWord(d, wrongDay); await enter(d); await settle(d); await typeWord(d, 'LI'); await thereAndBack(d, 'the shrine, a guess judged + two letters typed'); for (let i = 0; i < 2; i++) await tap(d, '⌫');
+    ok((await S(d)).pic === 'back-day' && (await S(d)).tag === `${N2} · 6 OF 6 LEFT` && await d.evaluate(nh => nh || /^\d{4}-\d\d-\d\d$|^d\d{8}$/.test((document.querySelector('.pw-signs') || { dataset: {} }).dataset.day || ''), NH), `${N2} · 6 OF 6 LEFT${NH ? '' : ', the run\'s own day written on the posts'} (${await d.evaluate(() => (document.querySelector('.pw-signs') || { dataset: {} }).dataset.day)})`);
+    await thereAndBack(d, 'word two, an empty board');
+    await typeWord(d, wrongDay); await enter(d); await settle(d); await typeWord(d, 'LI'); await thereAndBack(d, 'word two, a guess judged + two letters typed'); for (let i = 0; i < 2; i++) await tap(d, '⌫');
     await shotAll(d, 'pw-08-shrine');
-    await d.reload(); await ready(d); await d.waitForFunction(() => window.__password.state().pic === 'back-day' && window.__inked === undefined && (window.__inked = !!document.querySelector('.pw-signs').dataset.day, true), { timeout: 8000, polling: 'raf' }); ok((await S(d)).pic === 'back-day' && (await S(d)).guesses.join() === '2,1' && (await S(d)).tag === 'THE SHRINE · 5 OF 6 LEFT' && await d.evaluate(() => window.__inked), 'a refresh at the shrine: the same board, the writing there at once');
+    await d.reload(); await ready(d); await d.waitForFunction(nh => window.__password.state().pic === 'back-day' && window.__inked === undefined && (window.__inked = nh || !!document.querySelector('.pw-signs').dataset.day, true), { timeout: 8000, polling: 'raf' }, NH); ok((await S(d)).pic === 'back-day' && (await S(d)).guesses.join() === '2,1' && (await S(d)).tag === `${N2} · 5 OF 6 LEFT` && await d.evaluate(() => window.__inked), `a refresh at word two: the same board${NH ? '' : ', the writing there at once'}`);
     const list = async () => [...new Set(await played(d))];
     await tap(d, 'A'); await tap(d, '⌫'); await typeWord(d, W2); await enter(d); await d.waitForFunction(() => document.querySelector('.pw-endscr.is-in') && window.__password.finished() === 'RECORDED' && !window.__password.state().moment, { timeout: 15000 });
     const eD = await endOf(d), sD = await list();
     ok(eD.t === 'WELCOME IN' && eD.playGone && eD.inPanel && eD.share && eD.words.join() === `${W1},${W2}` && /^NEXT PASSWORD IN /.test(eD.next) && (await val(`dly/password/${day}/r/${await d.evaluate(() => window.__daily.pid)}`)) === 4, 'word two solved, left alone: the end screen by day, the server\'s 4');
-    ok(sD.includes('bell') && sD.some(n => n === 'koto' || n === 'win-day') && !sD.some(n => /^(wheel|vault|open|win-night|fail)$/.test(n)), `… to the owner's bell + koto, nothing of the night's (${sD.join(' · ')})`);
+    ok((NH ? sD.includes('nh-win') && !sD.some(n => /^(gate|bell|koto|win-day)$/.test(n)) : sD.includes('bell') && sD.some(n => n === 'koto' || n === 'win-day') && !sD.some(n => /^nh-/.test(n))) && !sD.some(n => /^(wheel|vault|open|win-night|fail)$/.test(n)), `… to ${NH ? 'the station bell\'s chime' : 'the owner\'s bell + koto'}, nothing of the night's or the other look's (${sD.join(' · ')})`);
     await thereAndBack(d, 'the end screen'); await shotAll(d, 'pw-09-end-day'); await d.browserContext().close();
     };
     // EVE: BY NIGHT to word two, the vault's spin cut by DAY · FAY: locked out by day, the dusk cut by NIGHT
@@ -159,15 +162,15 @@ await H.run(async () => {
     await thereAndBack(f, 'LOCKED OUT\'s end screen', 'night'); await flipLook(f, 'day'); await sleep(1100); ok((await endOf(f)).t === 'LOCKED OUT' && (await S(f)).pic === 'front-day' && await f.evaluate(() => Number(getComputedStyle(document.querySelector('.pw-dusk')).opacity) > 0.2), 'locked out by day: the scene stays in the dusk under the end screen'); await shotAll(f, 'pw-10-locked-day'); await f.browserContext().close(); };
     // GUS + HAL: both flights, cut short in the middle by a tap / by leaving the app and coming back
     const cut = async (slot, name, how, go) => {
-      const g = await openPhone(slot, name, 'day'), fly = () => g.waitForFunction(() => document.querySelector('.pw-screen').classList.contains('is-fly'), { timeout: 12000, polling: 'raf' });
+      const g = await openPhone(slot, name, 'day'), fly = () => g.waitForFunction(nh => (nh ? window.__password.flight().length > 0 : document.querySelector('.pw-screen').classList.contains('is-fly')), { timeout: 12000, polling: 'raf' }, NH);   // (a flight · the dissolve)
       await typeWord(g, W1); await enter(g); await fly(); await sleep(350); await go(g); await settle(g);
       const a = await S(g); await typeWord(g, 'AB'); const typed = (await S(g)).typed; for (let i = 0; i < 2; i++) await tap(g, '⌫');
-      ok(a.pic === 'back-day' && a.door === 1 && !a.moment && typed === 'AB' && await g.evaluate(() => !/is-(fly|cut|wash|lit)/.test(document.querySelector('.pw-screen').className) && document.querySelector('.pw-life') !== null), `BY DAY, the first flight cut short by ${how}: THE SHRINE stands, the keys work`);
+      ok(a.pic === 'back-day' && a.door === 1 && !a.moment && typed === 'AB' && await g.evaluate(() => !/is-(fly|cut|wash|lit|melt)/.test(document.querySelector('.pw-screen').className) && !!window.__password.life()), `BY DAY, the first ${NH ? 'dissolve' : 'flight'} cut short by ${how}: ${N2} stands, the keys work`);
       await typeWord(g, W2); await enter(g); await fly(); await sleep(350); await go(g);
       await g.waitForFunction(() => document.querySelector('.pw-endscr.is-in') && window.__password.finished() === 'RECORDED' && !window.__password.state().moment, { timeout: 15000 });
       const e = await endOf(g); ok(e.t === 'WELCOME IN' && e.playGone && e.inPanel && (await val(`dly/password/${day}/r/${await g.evaluate(() => window.__daily.pid)}`)) === 2, `… the second flight cut short by ${how}: the end screen whole, the server's 2`);
       await g.evaluate(() => window.__suspend()); await sleep(100);
-      ok(await g.evaluate(() => import('/js/games/password/bed.js').then(m => { const l = m.pwBed.log(); return l.scene === null && !Object.keys(l.on).length && !l.hooked; })), '… and left: no background sound goes on');
+      ok(await g.evaluate(b => import('/js/games/password/bed.js').then(m => { const l = m[b].log(); return l.scene === null && !Object.keys(l.on).length && !l.hooked; }), BED), '… and left: no background sound goes on');
       await g.browserContext().close();
     };
     const away = async g => { const set = v => g.evaluate(x => { if (x) Object.defineProperty(document, 'visibilityState', { value: x, configurable: true }); else delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); }, v); await set('hidden'); await sleep(250); await set(null); };

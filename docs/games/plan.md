@@ -2905,3 +2905,7 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - Instead of the big name plate a slim carved trail sign right on top of the board, no arrow.
 - Quiet waves. The campfire as in the package, no noise added.
 - Tiles, keys, marks: same sizes, same places.
+- (Dec 31, run B) The two day looks take turns, a day each. The first day = the next 4 am New York at least 2 h after the first tagged push: JANUARY 1, 2027. Set once.
+- (Dec 31) The waves: the recording he liked, 15 % slower; on screen one about every 8 s. The owl: his first ElevenLabs owl. Word one: a soft two-note station chime; the win + LOCKED OUT: chimes of the same bell. No guitar any more.
+- (Dec 31) LOCKED OUT at the beach: the painted light on the water may stay, only the moving glitter fades out with the sun. The bonfire's tag up to 4 pt right of the middle: fine.
+- (Dec 31) Nothing else added: no sparks round the board, no extra birds, no lens flare, no music.

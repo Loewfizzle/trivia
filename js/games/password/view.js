@@ -34,6 +34,7 @@ import { createDay } from './day.js';
 import { FLIGHT, playFlight, canFly } from './flight.js';
 import { MELT, MELT_STILL, meltFrames } from './dissolve.js';
 import { createLife } from './life.js';
+import { createNhLife } from './nh-life.js';
 import { pwBed, nhBed } from './bed.js';
 import { createRun, applyGuess, canGuess, keyStates, doorOf, shareLine, DOOR_NAMES, DOORS, GUESSES, WORD_LEN, HIT, NEAR } from './logic.js';
 import { lazyImport } from '../../ui/lazy-import.js';
@@ -56,7 +57,7 @@ const DROP_MS = 700;                   // (a look change: the new picture's 0.45
 
 export function createView() {
   let root = null, st = null, judge = null, gone = false, foot = null, guard = null, endFit = null;
-  let run = null, typed = '', busy = false, startedAt = 0, doneScore = null, finished = null, revealing = false, ending = false;
+  let run = null, typed = '', busy = false, startedAt = 0, doneScore = null, finished = null, revealing = false, ending = false, shut = false;   // (shut = the server's answer was a finished run: it comes as its end screen)
   let TH = THEMES.japan, PICS = TH.pics, bed = pwBed, own = false;   // (the day's look: its row, its pictures, its background sound; own = it has moments + sounds of its own)
   let day = null, offset = 0;   // (DFIX1: the run's OWN day — from its start; the server clock's offset for the countdown)
   let kb = null, doors = null, scene = null, lookMo = null, letters = null, timers = [], clockT = 0, skipReveal = null, ro = null, fit = null, pic = 'front-night';
@@ -85,7 +86,8 @@ export function createView() {
     // (THE REVIEW, round 6: the first painting is on — instantly, under the cover — and the cover lifts on the NEXT frame: one picture fades up;
     //  a timer backs the frame up for a page whose frames don't run)
     const unbare = () => { if (!root || !root.classList.contains('pw-bare')) return; const my = gen; let t = 0; const go = () => { clearTimeout(t); if (root && my === gen) root.classList.remove('pw-bare'); }; t = setTimeout(go, 80); requestAnimationFrame(() => requestAnimationFrame(go)); };
-    scene = createScene({ T: TH, onShown: name => {
+    { const o = (st && st.life) || {}; life = TH.life === 'nordhouse' ? createNhLife(o) : createLife(TH.life ? o : { off: true }); }   // (the preview + the tests: none at all, or a fixed clock)
+    scene = createScene({ T: TH, live: life.dress ? life : null, onShown: name => {
       const lk = name.split('-')[1], was = root.dataset.lk;
       pic = name; shownAt = performance.now();
       if (was !== lk) { if (was && still) still(); if (was && flight) flight.stop(); root.dataset.lk = lk; placeKeys(); if (!was && lk === 'day') rise(); }
@@ -98,7 +100,6 @@ export function createView() {
       later(ahead, 1500);
     } });
     mo = createMoments(); dayUi = createDay(TH);
-    life = createLife(TH.life ? (st && st.life) || {} : { off: true });   // (the preview + the tests: none at all, or a fixed clock)
     // (each tile's letter is PAINTED on its own 3x canvas — typing + flipping never touch the layout; one painter a board: their tiles differ)
     lettersOf[0] = createLetters(); lettersOf[1] = createLetters(); letters = lettersOf[0];
     els.sign = h('h1.pw-sign', 'THE PASSWORD');   // (the painted name plate says it; this one is for a screen reader)
@@ -151,18 +152,22 @@ export function createView() {
   /** the end's headline in the plate's lettering: early in play, at once on an end screen */
   function headline() { const my = gen; dayUi.heads().then(src => { if (src && root && my === gen) { root.style.setProperty('--pw-heads', `url("${src}")`); root.classList.add('has-heads'); } }); }
   /** THE BACK ROOM's painting of this look, fetched early + kept painted under THE FRONT DOOR's (the reveal decodes nothing) */
-  function ahead() { if (!scene || root.dataset.lk !== wish()) return; scene.preload('back', wish()); if (stageOf(run) === 'front') scene.warm('back', wish()); if (!isDay()) return; headline(); hear(); }
+  function ahead() { if (!scene || root.dataset.lk !== wish()) return; scene.preload('back', wish()); if (stageOf(run) === 'front') scene.warm('back', wish()); if (!isDay()) return; headline(); hear(); if (life && life.ahead && !(run && run.done)) life.ahead(); }
   /** BY DAY the background sound's files, once the run is in (before it the player has no scene: nothing would be fetched): asked too early = asked again at the end of resync() */
   function hear() { unheard = !synced; if (unheard || !isDay() || (st && st.life && st.life.quiet)) return; bed.load(TH.bed[stageOf(run)]); }
   /** THE MEMORY: the look that left the screen gives its pictures back */
-  function dropLook(lk) { scene.drop(lk); if (mo) mo.drop(lk); if (lk === 'day') dayUi.drop(); }
+  function dropLook(lk) { scene.drop(lk); if (mo) mo.drop(lk); if (lk === 'day') { dayUi.drop(); if (life && life.free) life.free(); } }
   /** BY DAY what lives round the board: the background sound, the koi, the leaves (none of it by night, or before the server's run is in; no fish + no leaf on an end screen) */
   function mood(flying = '') { try { living(flying); } catch (e) { console.warn('[password] by day', e); } }   // (polish: whatever fails in it, the board + the keys go on)
   function living(flying) {   // (flying = the flight's kind: at its start the run already stands on the next word)
     if (!life) return;
     const at = isDay() && synced && run ? TH.bed[stageOf(run)] : null;
-    if (own && flight && flight.melt && !flying && !ending) return undefined;   // (melt() crosses them itself)
-    if (own) return bed.want(at, { low: ending, over: flying ? MELT.one.ms / 1000 : 0 });   // (the dissolve: the two scenes' sounds cross with it)
+    if (own) {
+      const melting = flight && flight.melt && !flying; if (melting && !ending) return;     // (melt() crosses them itself)
+      bed.want(at, { low: ending, over: flying ? MELT.one.ms / 1000 : 0 });                 // (the dissolve: the two scenes' sounds cross with it)
+      if (!melting) life.run(ending || shut ? null : at, { over: !!flying || !pic.startsWith(stageOf(run)) });                       // (both scenes move while it lasts, or until the other painting is really there: onShown asks again; word two: the camp lives on until the end screen comes in: melt()'s open)
+      return;
+    }
     pwBed.want(at && flying === 'one' ? 'flight' : at, { low: ending });
     if (flying) life.hold(); else life.run(ending ? null : at);
   }
@@ -265,7 +270,7 @@ export function createView() {
     setStage(stageOf(run)); mood();
     useGrid(di);
     peepNow();
-    root.classList.toggle('is-dusk', run.doors.some(x => x.state === 'failed'));   // (LOCKED OUT by day: the scene stays dimmed)
+    const dusk = run.doors.some(x => x.state === 'failed'); root.classList.toggle('is-dusk', dusk); if (life && life.dusk) life.dusk(dusk);   // (LOCKED OUT by day: the scene stays dimmed)
     rows().forEach((row, r) => {
       row.className = 'pw-row';
       const g = d.guesses[r], m = d.marks[r];
@@ -544,9 +549,10 @@ export function createView() {
       const sting = () => { if (stung || !els.end.classList.contains('is-crack')) return; stung = true; if (document.visibilityState !== 'hidden') snd('win'); };
       const cut = () => {   // (nobody sees them: the board, the tag + the keys change)
         at = 'cut';
-        if (next) { S = scene.melt('back', { ms: M.one.ms, frames: meltFrames(), wait: Math.max(0, M.one.melt - (performance.now() - t0)) }); S.over.then(() => { if (flight === me && at === 'free') me.end(); }); render(); } else { root.classList.add('is-melt', 'is-whole'); setDoors(run); go(); }
+        if (next) { S = scene.melt('back', { ms: M.one.ms, frames: meltFrames(), wait: Math.max(0, M.one.melt - (performance.now() - t0)) }); S.over.then(() => { if (flight === me && at === 'free') { me.end(); mood(); } });   // (the beach is covered: it stops)
+          render(); } else { root.classList.add('is-melt', 'is-whole'); setDoors(run); go(); }
       };
-      const free = () => { if (at === 'free') return; at = 'free'; const was = ui; ui = []; drop(was); go(); if (S && !scene.melting()) me.end(); };   // (a slow line: the keys are free all the same, the bonfire comes when it is there)
+      const free = () => { if (at === 'free') return; at = 'free'; const was = ui; ui = []; drop(was); go(); if (S && !scene.melting()) { me.end(); mood(); } };   // (a slow line: the keys are free all the same, the bonfire comes when it is there)
       const me = flight = {
         melt: true, lit: () => !next && at === 'cut', anims: () => [...ui, ...(S ? S.anims() : [])],
         end() { if (flight !== me) return; flight = null; noTimers(); if (still === me.stop) still = null; if (skipReveal === me.stop) skipReveal = null; },
@@ -555,7 +561,7 @@ export function createView() {
           t(() => {
             if (flight !== me) return;
             at = 'open'; const was = ui, q = [dayUi.board, dayUi.tray, els.tagbox, els.end];
-            ui = fade(q, 0, 1, M.two.in); root.classList.remove('is-melt'); drop(was); sting();
+            ui = fade(q, 0, 1, M.two.in); root.classList.remove('is-melt'); drop(was); sting(); life.run(null);   // (the flames fade into the painting as the end screen comes in)
             Promise.all(ui.map(a => a.finished.catch(() => {}))).then(() => { if (flight === me) me.stop(); });
           }, M.two.end);
         },
@@ -733,7 +739,7 @@ export function createView() {
     run = r.run ? { ...r.run, startedAt: r.run.startedAt || startedAt } : createRun({ day: r.day, uid: st && st.uid, startedAt });
     if (doneScore != null) finished = 'RECORDED';
     scene.sign(runDayKey());   // (THE WRITING on the shrine's post: the run's own day, once the server has said it)
-    typed = ''; kb.clear(); kb.el.classList.remove('is-ready');
+    typed = ''; kb.clear(); kb.el.classList.remove('is-ready'); shut = !!run.done;
     render();
     if (run.done) end();
     else { peepStart(); if (unheard) later(hear, 300); }   // (a slow start's answer: the keys first, then the brook + the birds)
@@ -789,7 +795,7 @@ export function createView() {
       if (life) { life.destroy(); life = null; }
       if (root) { root.removeEventListener('pointerdown', onTap); clear(root); root.classList.remove('pw-screen', 'pw-bare', 'is-reveal', 'is-flood', 'is-cut', 'is-wash', 'is-dusk', 'is-ended', 'is-rise', 'is-fly', 'is-melt', 'is-whole', 'has-heads'); delete root.dataset.th; delete root.dataset.stage; delete root.dataset.lk; root.style.removeProperty('--u'); }
       delete window.__password;
-      root = null; kb = null; doors = null; scene = null; lookMo = null; letters = null; lettersOf.length = 0; mo = null; ro = null; fit = null; revealing = false; ending = false; skipReveal = null; still = null; rising = false; unheard = false; dayUi = null; moment = ''; peepAsked = false; gi = 0;
+      root = null; kb = null; doors = null; scene = null; lookMo = null; letters = null; lettersOf.length = 0; mo = null; ro = null; fit = null; revealing = false; ending = shut = false; skipReveal = null; still = null; rising = false; unheard = false; dayUi = null; moment = ''; peepAsked = false; gi = 0;
     },
   };
   return api;

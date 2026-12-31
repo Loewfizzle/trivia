@@ -13,8 +13,8 @@
 // one canvas in the gate's layer (signs.js — drawn once: `sign(day)`). Each is a plain <img> layer of its own from the mount (will-change, an identity transform, its
 // aim point as the origin: flight.js), with no mask over it: on a wide screen the soft sides are two strips of the blurred picture laid OVER the column's edges. The scene has its own cover scale (fit.js#dayScene). THE MEMORY: only the look on
 // screen is held; the other one is fetched when the look changes, then the old one's layers go (`drop(look)`).
-// NORDHOUSE (Dec 30): `T` = the day's look (themes.js): its own pictures; THE BEACH = the painting + the sun behind the horizon's edge + one wave + the driftwood (each a piece of its own: run B moves
-// them), THE BONFIRE = one painting; both slide up on a short page (fit.js#slideOf). melt(stage) = the bonfire fading in OVER the beach, which stays whole under it (fading both would show the black behind).
+// NORDHOUSE (Dec 30): `T` = the day's look (themes.js): its own pictures; THE BEACH = the painting + the sun behind the horizon's edge + one wave + the driftwood (each a piece of its own: nh-life.js moves
+// them + lays its own between them: `live`), THE BONFIRE = one painting; both slide up on a short page (fit.js#slideOf). melt(stage) = the bonfire fading in OVER the beach, which stays whole under it (fading both would show the black behind).
 //   createScene({ onShown, T }) → { el, set({ stage, look }), layout(fit), preload(stage, look), warm(stage, look), name(), ready(), isReady(stage, look), sign(day),
 //     drop(look), flies() → { pic, gate }, destroy() }
 import { h } from '../../ui/dom.js';
@@ -35,7 +35,7 @@ export function tierOf(fit, nav = globalThis.navigator || {}, dpr = globalThis.d
 
 const pct = (v, of) => `${(v / of * 100).toFixed(4)}%`, boxed = (e, [x, y, w, hh], W = PIC_W, H = PIC_H) => (Object.assign(e.style, { left: pct(x, W), top: pct(y, H), width: pct(w, W), height: pct(hh, H) }), e);   // (a piece's place, in shares of its painting: a resize moves nothing by hand)
 
-export function createScene({ onShown = null, T = THEMES.japan } = {}) {
+export function createScene({ onShown = null, T = THEMES.japan, live = null } = {}) {   // (live = nh-life.js: it lays what moves into a day layer)
   const PICS = T.pics;
   const el = h('div.pw-scene', { 'aria-hidden': 'true' });
   const layers = new Map();
@@ -69,7 +69,7 @@ export function createScene({ onShown = null, T = THEMES.japan } = {}) {
     const pic = (cls, src) => h(`img.${cls}`, { alt: '', draggable: 'false', decoding: 'async', src });
     const blur = h('i.pw-pic-blur'), top = pic('pw-pic-top', p[t]);
     const cv = p.gate ? h('canvas.pw-signs') : null, front = p.gate ? pic('pw-gate-pic', p[t === 'src2' ? 'gate2' : 'gate']) : null, gate = p.gate ? h('div.pw-gate', front, cv) : null;
-    const S = p.sun, sun = S ? boxed(h('div.pw-sunbox', boxed(h('i.pw-sun'), S.box, S.clip[2], S.clip[3])), S.clip) : null, parts = (p.parts || []).map(q => boxed(pic(`pw-part.is-${q.k}`, q[t]), q.box));
+    const S = p.sun, sunk = S ? h('div.pw-sunk', boxed(h('i.pw-sun'), S.box, S.clip[2], S.clip[3])) : null, sun = S ? boxed(h('div.pw-sunbox', sunk), S.clip) : null, parts = (p.parts || []).map(q => boxed(pic(`pw-part.is-${q.k}`, q[t]), q.box));
     const comp = h('div.pw-pic-comp', top, sun, parts, gate), sides = [0, 1].map(() => h('canvas.pw-side', { hidden: true }));
     const L = h('div.pw-pic.is-day', { dataset: { k: name } }, blur, comp, sides);
     el.append(L);
@@ -85,6 +85,7 @@ export function createScene({ onShown = null, T = THEMES.japan } = {}) {
     });
     layers.set(name, rec);
     if (fit) place(rec);
+    if (live) try { live.dress(name, { top, sun, sunk, parts, low: t === 'src2' }); } catch (e) { console.warn('[password] what moves', e); }   // (polish: without it the still picture)
     return rec;
   }
   /** a wide screen: the column's two soft sides = the blurred picture behind, laid over its edges (nothing masks a layer that flies) */
