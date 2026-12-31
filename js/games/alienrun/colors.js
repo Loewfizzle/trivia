@@ -18,7 +18,7 @@ export const REAL = Object.freeze({
   rock: { c: 0x252c40, edge: 0x6d7b97, at: MOON }, lander: { c: 0xffd43b, at: MOON }, dish: { c: 0x5aa3f5, at: MOON }, astronaut: { c: 0x8faae0, at: MOON }, buggy: { c: 0x2f7bff, at: MOON },
   satellite: { c: 0x8fa3bd, at: FLIGHT }, fire: { c: 0x77819a, at: FLIGHT }, doorlow: { c: 0x76828f, at: FLIGHT }, doorhigh: { c: 0x76828f, at: FLIGHT }, doorside: { c: 0x76828f, at: FLIGHT },
   fence: { c: 0x9a7048, at: FARM }, cow: { c: 0xf0f0ee, at: FARM }, bale: { c: 0xc4962c, at: FARM }, combine: { c: 0xe23a30, at: FARM }, duster: { c: 0xf5dc3a, at: FARM },
-  taxi: { c: 0xf2c414, at: NY }, barricade: { c: 0xd62a2a, at: NY }, bus: { c: 0xa51c24, edge: 0xc98884, at: NY }, ball: { c: 0x4f7fae, at: NY }, drone: { c: 0x8d949c, at: NY }, mugger: { c: 0x565d6b, edge: 0x8b95a5, at: NY },
+  taxi: { c: 0xf2c414, at: NY }, barricade: { c: 0xd62a2a, at: NY }, bus: { c: 0xa51c24, edge: 0xc98884, at: NY }, ball: { c: 0x4f7fae, at: NY }, drone: { c: 0x8d949c, at: NY },
 });
 export const CYAN = 0x28e6ff, HOT = 0xff2a18, LAMP = 0xffe9a0, WHITE = 0xffffff;
 /** THE WHITE EDGE: on top of what he jumps (1), under what he ducks (2); meters: its height over the ground, its width, how far before the near face. Nothing else has one. */

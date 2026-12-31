@@ -36,8 +36,8 @@ if (has('touch')) {
   // a run nobody steers: three hits, the end card, PLAY AGAIN with a thumb
   await p.evaluate('__ar.start()'); await p.waitForFunction("__ar.mode() === 'end' && !document.querySelector('.ar-end').hidden", { timeout: 30000 }); const card = await p.evaluate("document.querySelector('.ar-end').innerText.replace(/\\n+/g, ' | ')"); ok(/^(A|AN|THE) /.test(card) && /THE MOON/.test(card), `the end card: ${card}`);
   await sleep(450); const B = await p.evaluate("(() => { const q = document.querySelector('.ar-again').getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2, q.width, q.height]; })()"); await T('touchStart', B[0], B[1]); await T('touchEnd'); await sleep(250); ok((await p.evaluate("__ar.mode()")) === 'run' && B[3] >= 60, 'PLAY AGAIN: a new run within half a second');
-  const text = await p.evaluate('__ar.runsText()'); ok(text.split('\n').length >= 2 && /touch/.test(text) && /@\d/.test(text) && /, moon, real, R2$/.test(text), `COPY MY RUNS: ${text.split('\n').pop()}`);
-  await p.evaluate(() => { const a = JSON.parse(localStorage.getItem('ar:runs')); a.unshift({ at: '2026-12-31T14:00', seed: 'old', trip: 1, from: 'moon', m: 100, c: 2, s: 120, t: 9, end: 'moon/rock', hits: [], mug: 0, got: 0, quit: 0, next: 3, pr: 0 }); localStorage.setItem('ar:runs', JSON.stringify(a)); }); ok(/^.*old.*, -, -, moon, test, R1$/m.test(await p.evaluate('__ar.runsText()')), 'an old run stays in the list, marked R1');
+  const text = await p.evaluate('__ar.runsText()'); ok(text.split('\n').length >= 2 && /touch/.test(text) && /@\d/.test(text) && /, moon, real, R4$/.test(text), `COPY MY RUNS: ${text.split('\n').pop()}`);
+  await p.evaluate(() => { const a = JSON.parse(localStorage.getItem('ar:runs')); a.unshift({ at: '2026-12-31T14:00', seed: 'old', trip: 1, from: 'moon', m: 100, c: 2, s: 120, t: 9, end: 'moon/rock', hits: [], quit: 0, next: 3, pr: 0 }); localStorage.setItem('ar:runs', JSON.stringify(a)); }); ok(/^.*old.*, -, -, moon, test, R1$/m.test(await p.evaluate('__ar.runsText()')), 'an old run stays in the list, marked R1');
   // the switch: REAL COLORS on by default; off = the old test colors + their key on the start card
   const shows = q => p.evaluate(q => getComputedStyle(document.querySelector(q)).display !== 'none', q); ok((await shows('.ar-moves')) && !(await shows('.ar-key')), 'REAL COLORS on: the four moves, no color key');
   await p.evaluate(() => [...document.querySelectorAll('.ar-panel button')].find(b => b.textContent === 'REAL COLORS').click()); ok(!(await shows('.ar-moves')) && (await shows('.ar-key')) && !(await p.evaluate("__ar.opt.real")), 'the switch: the old test colors come back'); await close();
@@ -54,17 +54,17 @@ if (has('props')) {
   const dir = opt('props', './shots'), extra = has('test') ? '&real=0' : ''; mkdirSync(dir, { recursive: true });
   // [name, the row, the lane of a big cell]
   const LIST = { moon: [['rock', '.r.'], ['rocks', 'rrr'], ['lander', '.L.'], ['dish', '.d.'], ['astronaut', '.A.'], ['buggy', '.B.'], ['rock-big', 'L.r', 2], ['dish-big', '.d.', 1]], flight: [['satellite', '.s.'], ['burning-rock', '.b.'], ['door-low', '.l.'], ['door-high', '.h.'], ['door-side', '.m.'], ['door-low-big', 'h.l', 2], ['door-high-big', '.hm', 1]],
-    farm: [['fence', '.f.'], ['bale', '.y.'], ['cow', '.c.'], ['combine', 'CC.'], ['duster', 'PPP'], ['cow-big', '.fc', 2], ['bale-big', 'y.y', 0]], ny: [['taxi', '.t.'], ['barricade', '.q.'], ['bus', '.u.'], ['ball', '.w.'], ['drone', '.o.'], ['mugger', '.M.'], ['mugger-with-cells', 'q.t'], ['barricade-big', '.tq', 2], ['drone-big', 'u.o', 2]], ts: [['three', 'wqt'], ['three-b', 'oqt']] };
+    farm: [['fence', '.f.'], ['bale', '.y.'], ['cow', '.c.'], ['combine', 'CC.'], ['duster', 'PPP'], ['cow-big', '.fc', 2], ['bale-big', 'y.y', 0]], ny: [['taxi', '.t.'], ['barricade', '.q.'], ['bus', '.u.'], ['ball', '.w.'], ['drone', '.o.'], ['barricade-big', '.tq', 2], ['drone-big', 'u.o', 2]], ts: [['three', 'wqt'], ['three-b', 'oqt']] };
   await Promise.all(Object.entries(LIST).map(async ([s, list]) => {
     const { p, close } = await page(`?stage=${s}&seed=props${extra}`); await p.waitForFunction('document.body.dataset.loaded', { timeout: 20000 }); if (has('gray')) await p.addStyleTag({ content: 'canvas { filter: grayscale(1); }' });
     await p.evaluate(async () => { window.__c = await import('/js/games/alienrun/course.js'); window.__tu = await import('/js/games/alienrun/tuning.js'); __ar.start(); __ar.hold(true); document.querySelector('.ar-word').style.display = 'none'; });
     for (const [name, row, big] of list) for (const [tag, sec] of [['far', 1.2], ['near', 0.45]]) {
-      await p.evaluate((row, big, sec, thief) => new Promise(res => {
+      await p.evaluate((row, big, sec) => new Promise(res => {
         const r = __ar.run(), C = window.__c, U = window.__tu, seg = C.SEG[r.stage0]; r.d = seg.from + Math.floor(seg.len * (row.includes('s') ? 0.12 : row.includes('b') ? 0.7 : 0.4) / 60000) * 60000; const v = C.speedAt(r.d), d = r.d + Math.floor(v * sec) * 60, obs = [], cells = []; r.v = v; r.x = 0; r.lane = 1;
         for (let i = 0; i < 3; i++) { const ch = row[i]; if (ch === '.') continue; const k = U.KIND[ch], K = U.KINDS[k]; let n = 1; while (K.w && row[i + n] === ch) n++; const x = C.laneX(i) + (n - 1) * U.LANE / 2; obs.push({ k, d, lane: i, n, x, hw: K.hw, len: K.len, v, x0: x, x1: x }); i += n - 1; }
-        if (big != null) cells.push(C.bigCell(row[big], big, d, r.stage0)); r.course = { obs, cells, rows: [], trip: 0 }; r.o0 = r.c0 = r.r0 = 0; r.done = new Uint8Array(3); r.taken = new Uint8Array(3); r.mug = thief ? { n: 20, t: 40, in: 20, lane: 1, x: 0 } : null;
+        if (big != null) cells.push(C.bigCell(row[big], big, d, r.stage0)); r.course = { obs, cells, rows: [], trip: 0 }; r.o0 = r.c0 = r.r0 = 0; r.done = new Uint8Array(3); r.taken = new Uint8Array(3);
         for (let i = 0; i < 40; i++) __ar.view.draw(r, { d: r.d, x: 0, y: r.y }, 1, 0.016); requestAnimationFrame(() => { __ar.view.draw(r, { d: r.d, x: 0, y: r.y }, 1, 0); requestAnimationFrame(res); });
-      }), row, big ?? null, sec, name === 'mugger-with-cells');
+      }), row, big ?? null, sec);
       await p.screenshot({ path: join(dir, `${s}-${name}-${tag}.png`) });
     }
     await close();

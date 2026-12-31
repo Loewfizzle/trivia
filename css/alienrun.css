@@ -23,12 +23,8 @@
 .ar-m { position: relative; }
 .ar-plus { position: absolute; left: 50%; top: 46px; margin-left: -50px; width: 100px; font: 700 27px/1 var(--font-num); color: #28e6ff; opacity: 0; text-shadow: 0 2px 5px #000, 0 0 8px #000; }
 .ar-c { justify-self: end; display: flex; align-items: center; gap: 7px; font: 700 26px/1 var(--font-num); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8); }
-.is-real .ar-c i, .is-real .ar-chase i { background: #28e6ff; }
+.is-real .ar-c i { background: #28e6ff; }
 .ar-c i { width: 13px; height: 13px; background: #fff; transform: rotate(45deg) scale(0.9, 0.9); }
-/* the chase: a second in his lane fills it */
-.ar-chase { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 94px); width: 200px; height: 14px; margin-left: -100px; border: 2px solid #fff; background: #10131b; pointer-events: none; }
-.ar-chase[hidden] { display: none; }
-.ar-chase i { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: 0 50%; }
 .ar-word { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 92px); text-align: center; font: 900 50px/1 var(--font-display); letter-spacing: 0.06em; opacity: 0; transform: scale(0.86); transition: opacity 0.14s, transform 0.14s; pointer-events: none; text-shadow: 0 3px 0 #000, 0 0 14px #000; }
 .ar-word.is-on { opacity: 1; transform: none; }
 .ar-say { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 66px); text-align: center; font: 700 19px/1.2 var(--font-ui); letter-spacing: 0.06em; opacity: 0; transition: opacity 0.18s; pointer-events: none; text-shadow: 0 2px 4px #000, 0 0 10px #000; }

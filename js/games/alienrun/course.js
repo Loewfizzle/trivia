@@ -1,7 +1,7 @@
 // THE ALIEN RUNNER — THE TRACK (docs/alienrun.md "THE TRACK"): hand-made pieces, chosen + ordered + mirrored by the seed. Pure, whole numbers.
 // A ROW is what meets him at one moment: three lanes, a letter each (tuning.js#KINDS, '.' = open). Rows stand a PACE apart, never closer than the fair gaps.
-import { M, HZ, sec, STAGES, MOON, FLIGHT, FARM, NY, TS, BEAM, tripPct, PACE, PACE_TRIP, MIN_GAP, AFTER_AIR, COW_CLEAR, SEEN, SETTLED, LANDED, FIRST_ROW, JOIN_IN, JOIN_OUT, CHASE_GAP,
-  LANE, JUMP, BOUNCE, SHIP, CELL_Y, CELL_STEP, BIG, MUG, CAM, J, D, X, KINDS, KIND, COW, MUGGER } from './tuning.js';
+import { M, HZ, sec, STAGES, MOON, FLIGHT, FARM, NY, TS, BEAM, tripPct, PACE, PACE_TRIP, MIN_GAP, AFTER_AIR, COW_CLEAR, SEEN, SETTLED, LANDED, FIRST_ROW, JOIN_IN, JOIN_OUT,
+  LANE, JUMP, BOUNCE, SHIP, CELL_Y, CELL_STEP, BIG, CAM, J, D, KINDS, KIND, COW } from './tuning.js';
 
 // ---------------------------------------------------------------- the seed
 export function hashOf(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
@@ -44,7 +44,6 @@ export function poseOf(o, dist, out) {
   } else if (K.mv === 'fall') { const p = mix(0, 1000, mm, T(2.4), end), u = 1000 - p; out.y = Math.floor(17000 * u / 1000); out.x = o.x + Math.floor((o.x0 - o.x) * u / 400); out.r += Math.floor(9000 * u / 1000); out.side = p; }
   else if (K.mv === 'swing') { const p = mix(0, 1000, mm, T(1.5), end), u = 1000 - p; out.x = o.x + Math.floor((o.x0 - o.x) * u / 1000); out.y = Math.floor(200 * u / 1000 * u / 1000); out.side = p; }   // (along the road: a ball in the air looks like a thing to duck)
   else if (K.mv === 'dive') { out.y = Math.max(0, Math.floor((mm - down) * 4 / 5)); out.side = mm > down ? 0 : 1000; }   // (the plane comes down over everything between him and it)
-  else if (K.mv === 'mug') { const p = mix(0, 1000, mm, T(SETTLED + MUG.jump), end); out.x = o.x0 + Math.floor((o.x - o.x0) * p / 1000); out.y = Math.floor(700 * 4 * p * (1000 - p) / 1e6); out.side = p; }
   return out;
 }
 
@@ -73,9 +72,9 @@ export const PIECES = Object.freeze({
   ],
   [NY]: [
     P(0, 1, 't.q +2', 'qqq a1', '.tt x10'), P(0, 1, '.tq +2', 'q.t x01', 'tq. a1'), P(0, 2, 'tqt a1', 'q.t +0', '.tt x10', 'qqq a0'), P(0, 2, 'tt. x12', 't.q +2', 'qtt a0', 'tq. a1'), P(0, 3, 'qtt a0', 'tqT a1', 'q.t +0', 'qqq a1'),
-    P(0, 2, 'T.q +2', '.qt +1', 'qqq a1'), P(0, 3, 't.t b1', 'qtq a0', '.qT +1', 'tt. x12'),
-    P(1, 1, 'u.o +2', 'ooo b1', '.tu x10'), P(1, 1, 'w.q +2', '.ow +1', 't.t x01'), P(1, 2, 'uq. +1', 'otw b0', 'q.t x01'), P(1, 2, 'tou b1', 'qqq a1', '.wt x10', 'ot. +0'), P(1, 3, 'wot b1', 'uqt a1', 'ooo b1', 'q.w a0'),
-    P(1, 2, '.oq +1', 'q.w +0', 'ooo b0'), P(1, 3, 'qqq a1', 'ooo b1', 't.q +2', 'otw b0'),
+    P(0, 2, 'T.q +2', '.qt', 'qqq a1'), P(0, 3, 't.t b1', 'qtq a0', '.qT +1', 'tt. x12'),
+    P(1, 1, 'u.o +2', 'ooo b1', '.tu x10'), P(1, 1, 'w.q +2', '.ow', 't.t x01'), P(1, 2, 'uq. +1', 'otw b0', 'q.t x01'), P(1, 2, 'tou b1', 'qqq a1', '.wt x10', 'ot. +0'), P(1, 3, 'wot b1', 'uqt a1', 'ooo b1', 'q.w a0'),
+    P(1, 2, '.oq +1', 'q.w', 'ooo b0'), P(1, 3, 'qqq a1', 'ooo b1', 't.q +2', 'otw b0'),
   ],
   [TS]: [
     P(0, 1, 't.w x01', 'oqt a1', 't.o +2', 'qqq a1'), P(0, 1, 'u.q +2', '.ot b1', 'qqq a0', 'tt. x12'), P(0, 2, 'qtt a0', 'w.o +2', '.tt x10', 'ooo b0'),
@@ -146,7 +145,6 @@ function build(row, rng) {
     else if (K.mv === 'hop') { o.x1 = laneX(i === 1 ? (rng.flip() ? 0 : 2) : 1); o.x0 = i === 1 ? x : laneX(2 - i); }
     else if (K.mv === 'fall') o.x0 = x + (rng.flip() ? 1 : -1) * 2600;
     else if (K.mv === 'swing') o.x0 = x + (i === 0 ? -1 : i === 2 ? 1 : isOpen(row.l[0]) ? -1 : 1) * 5200;   // (from beside the road, in the middle over the open lane: never through a prop)
-    else if (K.mv === 'mug') o.x0 = (i === 0 || (i === 1 && rng.flip()) ? -1 : 1) * 4300;
     out.push(o); i += n - 1;
   }
   return out;
@@ -174,16 +172,16 @@ export function buildTrip(seed, trip, { first = -1, opening = false } = {}) {
     // the two (three) halves end where the way says: a share of the TIME, so a bit less than that share of the way
     const half = parts.map(p => { const a = S.v0, b = S.v1; return from + Math.round(S.len / M * ((Math.pow(b / a, p) - 1) / (b / a - 1))) * M; });   // (whole meters: every phone the same)
     if (S.i === TS) edge = half[0]; else half[half.length - 1] = edge;
-    let d = ahead(from, T0), lastPiece = null, cowAt = null, mugged = S.i !== NY, fresh = true;
+    let d = ahead(from, T0), lastPiece = null, cowAt = null;
     const queue = S.i === first && opening ? [...OPENING] : [];
     last = null;
     /** one row down: its place (pushed on until everything is in sight + nobody has to stand still), its props, its cells */
-    const put = (l, c, wait, piece, m = -1, big = -1) => {
+    const put = (l, c, wait, piece, big) => {
       if (last) {
         let t = Math.max(wait, gapAfter(last, trip, S.i)); d = ahead(last.d, t);
       }
       if (d >= edge) return false;
-      const row = { d, l, v: speedAt(d), s: S.i, t: trip, piece, m, end: 0, big: -1 }; let made = build(row, rng);
+      const row = { d, l, v: speedAt(d), s: S.i, t: trip, piece, end: 0, big: -1 }; let made = build(row, rng);
       for (let k = 0; k < 14 && !made.every(o => inSight(o, [...obs.slice(-14), ...bigs, ...made], S.i)); k++) { d = ahead(d, 6); if (d >= edge) return false; row.d = d; row.v = speedAt(d); for (const o of made) { o.d = d; o.v = row.v; } }
       for (const o of made) { obs.push(o); const K = KINDS[o.k]; row.end = Math.max(row.end, d + Math.ceil(K.len * 100 / (100 + (K.k || 0))) * HZ); }
       // ---- the cells: a line of 4 on the way in (its middle between the two rows), or an arc over the jump
@@ -209,22 +207,6 @@ export function buildTrip(seed, trip, { first = -1, opening = false } = {}) {
       const part = half.findIndex(h => d < h), at = part < 0 ? parts.length - 1 : part; if (d >= edge) break;
       const lo = at ? half[at - 1] : from, p = Math.max(0, Math.min(1, (d - lo) / (half[at] - lo))), whole = Math.max(0, Math.min(1, (d - from) / S.len));
       const beat = sec(pace(S.i, whole));
-      // ---- THE MUGGER: once a trip, in the second half of New York, with room for his whole chase
-      if (!mugged && at === 1) {
-        const cyc = Math.max(beat, sec(CHASE_GAP)), n = Math.ceil((MUG.within + sec(1)) / cyc), need = ahead(d, beat + sec(1.2) + n * (cyc + 4));
-        if (need < edge || p > 0.02) {
-          mugged = true;
-          let m = rng.int(3), risky = rng.flip();
-          const open = l => { const a = ['.', '.', '.']; a[l] = 'M'; const q = [0, 1, 2].filter(i => i !== l); a[q[rng.int(2)]] = 'q'; return a.join(''); };
-          put(open(m), `b${m}`, beat, 'mug', m);
-          for (let i = 0; i < n; i++) {
-            const nx = m === 1 ? (rng.flip() ? 0 : 2) : rng.int(3) ? 1 : m; m = nx; risky = !risky;
-            const a = ['.', '.', '.'], q = [0, 1, 2].filter(j => j !== m), taxi = q[rng.int(2)]; a[m] = risky ? 'q' : 'o'; a[taxi] = 't';
-            if (!put(a.join(''), i % 3 === 1 ? `b${m}` : '', cyc, 'chase', m)) break;
-          }
-          lastPiece = null; continue;
-        }
-      }
       let piece = queue.shift();
       if (!piece) {
         // easy to hard inside a part (trip 2 on: the hard ones first), the least used first, never the same twice in a row
@@ -242,11 +224,10 @@ export function buildTrip(seed, trip, { first = -1, opening = false } = {}) {
       for (let i = 0; i < piece.rows.length && ok; i++) {
         const l = turn(piece.rows[i].l, mirror), c = i === line ? turnCells(piece.rows[i].c, mirror) : '';
         let wait = beat;
-        if (fresh) { fresh = false; }
         if (arc === 1) { wait = trip === 0 ? sec(0.93) : sec(0.85); arc = 2; }             // the fence under her arc: he is high there, the others jump it
         else if (arc === 2) { const t = BOUNCE.t + sec(COW_CLEAR) + 12; wait = 0; const at2 = ahead(cowAt, t); let k = 0; for (let x = last.d; x < at2; x += speedAt(x)) k++; wait = Math.max(beat, k); arc = 0; }
         if (l.includes('c')) { if (ahead(d, sec(3.4) + beat) >= half[at] && ahead(d, sec(2.6) + beat) >= edge) { ok = false; break; } arc = 1; }
-        ok = put(l, c, wait, `${S.i}${at}${pool.indexOf(piece)}`, -1, mirror && piece.rows[i].b >= 0 ? 2 - piece.rows[i].b : piece.rows[i].b);
+        ok = put(l, c, wait, `${S.i}${at}${pool.indexOf(piece)}`, mirror && piece.rows[i].b >= 0 ? 2 - piece.rows[i].b : piece.rows[i].b);
         if (ok && arc === 1 && l.includes('c')) cowAt = last.d;
         if (last && S.i !== TS && at < parts.length - 1 && last.d > half[at] && arc === 0) break;   // (a half ends where it ends)
       }
@@ -259,4 +240,4 @@ export function buildTrip(seed, trip, { first = -1, opening = false } = {}) {
   obs.sort((a, b) => a.d - b.d); cells.sort((a, b) => a.d - b.d || a.x - b.x);
   return { trip, obs, cells, rows, blind };
 }
-export { COW, MUGGER };
+export { COW };

@@ -3,7 +3,7 @@
 // output. Everything is made once, before the first run; a frame writes numbers only (no garbage).
 import * as THREE from 'three';
 import { createTiers } from '../kit/tiers.js';
-import { M, HZ, LANE, MOON, FLIGHT, CRASH, FARM, NY, TS, BEAM, KINDS, CAM, SHIP, DUCK_T, JUMP, BOUNCE, MUGGER, SEEN } from './tuning.js';
+import { M, HZ, LANE, MOON, FLIGHT, CRASH, FARM, NY, TS, BEAM, KINDS, CAM, SHIP, DUCK_T, JUMP, BOUNCE, SEEN } from './tuning.js';
 import { SEG, TRIP_LEN, poseOf } from './course.js';
 import { RUN, JUMPING, DUCKING, BOUNCING, SLAMMING, CLIMB, DIVE, flying } from './engine.js';
 import { build, SHAPES, SAUCER } from './shapes.js';
@@ -78,7 +78,7 @@ export function createView(host, { calm = false } = {}) {
   }
   const have = { alien: false, props: false, earth: false }, whenReady = make().catch(e => { console.warn('the picture', e); return false; });
 
-  const S = { t: 0, lean: 0, look: -1, x: 0, y: 0, mugX: 0, mugRun: 0, real: true, idle: false, w: 390, h: 844, ko: -1, koY: 0, koShip: false, leap: -1, flash: 0, lid: 0, hot: 0, puff: 0, dirt: 0, wide: 0, ground: 0, v: 15 }, A = { x: 0, y: 0, z: 0, st: 0, at: 0, T: 0, moon: true, v: 15, lean: 0, idle: false, seat: false, fall: 0, size: 1, dt: 0, t: 0 }, wasUp = new Float32Array(512), P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
+  const S = { t: 0, lean: 0, look: -1, x: 0, y: 0, real: true, idle: false, w: 390, h: 844, ko: -1, koY: 0, koShip: false, leap: -1, flash: 0, lid: 0, hot: 0, puff: 0, dirt: 0, wide: 0, ground: 0, v: 15 }, A = { x: 0, y: 0, z: 0, st: 0, at: 0, T: 0, moon: true, v: 15, lean: 0, idle: false, seat: false, fall: 0, size: 1, dt: 0, t: 0 }, wasUp = new Float32Array(512), P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
   function resize() { const w = host.clientWidth || 390, h = host.clientHeight || 844, dpr = Math.min(3, window.devicePixelRatio || 1); S.w = w; S.h = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); out.size(Math.floor(w * dpr), Math.floor(h * dpr)); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   resize(); aim(66);
 
@@ -140,10 +140,9 @@ export function createView(host, { calm = false } = {}) {
     for (let i = run.o0; sameTrip && i < O.length; i++) {
       const o = O[i], dist = o.d - d; if (dist > seenTo * M) break;
       const K = KINDS[o.k], id = K.id, m = kinds[id], mine = S.real && wild && MP.has(id);
-      if (o.k === MUGGER && run.done[i] && run.mugs) continue;   // (he is off with the cells: drawn below)
       poseOf(o, Math.round(dist), P); const z = -P.r / 1000, len = K.len / 1000; if (z > (len > 3 ? 9 + len : 2.4) || z < -FAR) continue;   // (a small thing behind him never stands before the camera)
       const px = P.x / 1000, py = P.y / 1000, w = id === 'combine' || id === 'duster' ? 1 : o.n;
-      if (o.hit && (K.rule === 1 || id === 'drone' || id === 'mugger' || id === 'astronaut') && z > -0.5) continue;   // (what he broke is gone)
+      if (o.hit && (K.rule === 1 || id === 'drone' || id === 'astronaut') && z > -0.5) continue;   // (what he broke is gone)
       for (let q = 0; q < w; q++) {
         const xx = px + (q - (w - 1) / 2) * LM; if (mine) { realProp(o, i, id, xx, py, z, dt, v); continue; } const j = count[id]; if (j >= m.instanceMatrix.count) break; count[id]++;
         if (id === 'bale') putR(m, j, xx, 0.55, z - 0.45, 1, -P.r / 550 * 1.6, 0);
@@ -167,13 +166,6 @@ export function createView(host, { calm = false } = {}) {
       else if (id === 'duster' && dist < 2.2 * v * HZ && wn < 11) put(warns, wn++, 0, 0.03, z - 1.4, 3.3, 1, 1.6);
       else if (st === FLIGHT || id === 'fire') { if (K.rule === 3 && mk < 38 && z > -90) put(marks, mk++, o.x / 1000, 0.03, -dist / M - len / 2, 0.85, 1, 1.5); }
       else if (sh < 38 && z > -90) put(shades, sh++, px, 0.02, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
-    }
-    // the mugger on the run: ahead of him with the cells, the backpack glowing (test colors: all white); how far he is caught = the page's bar
-    const mg = run.mug;
-    if (mg) {
-      S.mugX = mg.t < 2 ? mg.x / 1000 : ease(S.mugX, mg.x / 1000, 1 - Math.exp(-dt * 22)); S.mugRun = Math.min(1, mg.t / 26); const z = -7 * smooth(S.mugRun), j = count.thief++, hop = Math.abs(Math.sin(S.t * 11));
-      let up = 0; for (let i = run.o0; i < O.length; i++) { const q = O[i], r = (q.d - d) / M + z; if (r > 6) break; if (KINDS[q.k].rule === 1 && Math.abs(q.x / 1000 - S.mugX) < 1) up = Math.max(up, 1.45 * (1 - (r / 3.4) * (r / 3.4))); }
-      putR(kinds.thief, j, S.mugX, up + hop * 0.12, z, 1, S.real ? 0.16 : -0.22, S.real ? Math.PI : 0, 0); if (sh < 38) put(shades, sh++, S.mugX, 0.02, z - 0.3, 0.5, 1, 0.5);
     }
     edges.count = lines.count = en; edges.instanceMatrix.needsUpdate = lines.instanceMatrix.needsUpdate = true; MP.done();
     for (const k in kinds) { kinds[k].count = count[k]; if (count[k]) kinds[k].instanceMatrix.needsUpdate = true; }

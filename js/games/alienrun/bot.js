@@ -1,12 +1,12 @@
 // THE ALIEN RUNNER — THE BOTS (docs/alienrun.md "THE PROOF"): they play with swipes only, by the rows of the track.
 //   THE PERFECT ONE makes every move at the first moment it is safe · `late` = the same moves that many ticks later (18 = 0.3 s), every one of them
 //   `safe` = an open lane whenever there is one · `bold` = every big cell + every cow (R2: what the risk is worth)
-//   `mug` = touches the mugger + runs after him · `cow` = bounces on every cow
-import { HZ, STAGES, MOON, FLIGHT, JUMP, BOUNCE, SHIP, DUCK_T, DEEP, J, D, X, B, KINDS, KIND, MUGGER, MUG } from './tuning.js';
+//   `cow` = bounces on every cow
+import { HZ, MOON, FLIGHT, JUMP, SHIP, DUCK_T, DEEP, J, D, X, B, KINDS, KIND } from './tuning.js';
 import { rngOf } from './course.js';
 import { arcAt, shipAt, swipe, RUN, DUCKING, BOUNCING, airborne } from './engine.js';
 
-export function createBot({ seed = 'bot', late = 0, mug = false, cow = false, lazy = false, safe = false, bold = false } = {}) {
+export function createBot({ seed = 'bot', late = 0, cow = false, lazy = false, safe = false, bold = false } = {}) {
   const rng = rngOf(`bot/${seed}`), queue = []; let row = null, lane = 1, moved = false, trip = -1, i = 0, last = -999;
   /** what the bots tell: the forced moves (their ticks + their stage) */
   const moves = [];
@@ -17,11 +17,10 @@ export function createBot({ seed = 'bot', late = 0, mug = false, cow = false, la
     let best = lane, score = 1e9;
     for (let l = 0; l < 3; l++) {
       const ch = r.l[l], q = rule(ch); let s = Math.abs(l - lane) * 10 + rng.int(6);
-      if (q === X) { if (mug && ch === 'M' && run.cells >= MUG.min) s -= 100; else continue; }
+      if (q === X) continue;
       if (q === B) { if (!cow && !bold) continue; s -= 60; }
       if (q === J || q === D) s += safe ? 1000 : lazy ? 8 : 2;
       if (bold && r.big === l) s -= 500;
-      if (mug && run.mug && r.m === l) s -= 60;
       if (s < score) { score = s; best = l; }
     }
     return best;
@@ -56,4 +55,3 @@ export function createBot({ seed = 'bot', late = 0, mug = false, cow = false, la
     },
   };
 }
-void STAGES; void BOUNCE; void MUGGER;

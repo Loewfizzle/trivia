@@ -1,20 +1,20 @@
 // THE ALIEN RUNNER — THE RULES (docs/alienrun.md "THE RULES"): 60 ticks a second, whole numbers, the same seed + the same swipes = the same run.
 // Pure: no three.js, no DOM, no clock. createRun → swipe(run, 'l' | 'r' | 'u' | 'd') whenever a thumb says so → step(run) once a tick.
-import { M, HZ, STAGES, MOON, FLIGHT, CRASH, NY, TS, BEAM, SHIELDS, SLOW_T, SLOW_PCT, SAFE_T, LANE, LANE_V, TALL, LOW, WIDE, DEEP, JUMP, DUCK_T, SLAM_T, BOUNCE, EARLY, SHIP,
-  CELL_PTS, CELL_Y, CELL_REACH, BIG, MUG, J, D, X, KINDS, COW, MUGGER } from './tuning.js';
+import { M, HZ, MOON, FLIGHT, CRASH, TS, SHIELDS, SLOW_T, SLOW_PCT, SAFE_T, LANE, LANE_V, TALL, LOW, WIDE, DEEP, JUMP, DUCK_T, SLAM_T, BOUNCE, EARLY, SHIP,
+  CELL_PTS, CELL_Y, CELL_REACH, BIG, J, D, KINDS, COW } from './tuning.js';
 import { buildTrip, speedAt, stageAt, tripOf, poseOf, laneX, SEG, TRIP_LEN, ahead } from './course.js';
 
 // what he is doing
 export const RUN = 0, JUMPING = 1, DUCKING = 2, BOUNCING = 3, SLAMMING = 4, CLIMB = 5, DIVE = 6;
 // what a tick can tell the view (run.ev: [what, a, b] — wiped by the next step)
-export const EV = Object.freeze({ LANE: 1, JUMP: 2, DUCK: 3, LAND: 4, SLAM: 5, BOUNCE: 6, CELL: 7, HIT: 8, NEAR: 9, MUGGED: 10, CAUGHT: 11, LOST: 12, STAGE: 13, SHIELD: 14, OVER: 15, CLIMB: 16, DIVE: 17, WARN: 18 });
+export const EV = Object.freeze({ LANE: 1, JUMP: 2, DUCK: 3, LAND: 4, SLAM: 5, BOUNCE: 6, CELL: 7, HIT: 8, NEAR: 9, STAGE: 10, SHIELD: 11, OVER: 12, CLIMB: 13, DIVE: 14, WARN: 15 });
 
 const P = { x: 0, y: 0, r: 0, side: 0 };
 /** opts: stage (0 moon · 1 flight · 3 farm · 4 New York · 5 Times Square), trip (0 = the first) */
 export function createRun(seed, { stage = MOON, trip = 0 } = {}) {
   const from = trip * TRIP_LEN + SEG[stage].from;
   const run = { seed: String(seed), stage0: stage, trip0: trip, from, d: from, t: 0, x: 0, lane: 1, y: 0, st: RUN, at: 0, y0: 0, want: '', wantT: -99, shields: SHIELDS, slow: 0, safe: 0, cells: 0, got: 0, big: 0, missed: 0, over: false, cause: -1,
-    stage, trip, hits: [], mugs: 0, caught: 0, bounces: 0, mug: null, ev: [], log: [], course: null, o0: 0, c0: 0, r0: 0, taken: null, warned: 0 };
+    stage, trip, hits: [], bounces: 0, ev: [], log: [], course: null, o0: 0, c0: 0, r0: 0, taken: null, warned: 0 };
   run.course = buildTrip(run.seed, trip, { first: stage, opening: stage === MOON && trip === 0 }); fresh(run); run.y = rest(run);
   return run;
 }
@@ -59,9 +59,6 @@ export function shipAt(goal, y0, a) {
   return a > SHIP.t - E ? Math.floor(goal * s(SHIP.t - a)) : goal;
 }
 
-/** where the mugger is once he has the cells: his lane (the next row's; he switches when the row before is behind him) */
-export function mugLane(run) { const R = run.course.rows; let i = run.r0; while (i < R.length && R[i].m < 0 && R[i].d < run.d + 4000 * M) i++; return i < R.length && R[i].m >= 0 ? R[i].m : run.mug.lane; }
-
 /** one tick */
 export function step(run) {
   if (run.over) return run;
@@ -77,7 +74,6 @@ export function step(run) {
   if (st !== run.stage) {
     run.stage = st; run.st = RUN; run.at = 0; run.want = ''; run.y = rest(run); run.ev.push([EV.STAGE, st, 0]);
     if (st === CRASH || st === TS) { if (run.shields < SHIELDS) { run.shields++; run.ev.push([EV.SHIELD, run.shields, 0]); } }
-    if (run.mug) { run.mug = null; run.ev.push([EV.LOST, 0, 0]); }
     if (tripOf(run.d) !== run.trip) { run.trip = tripOf(run.d); run.course = buildTrip(run.seed, run.trip); fresh(run); }
   }
   // ---- sideways + up
@@ -112,7 +108,6 @@ export function step(run) {
       if (foot * 2 >= K.h1) { if (run.st !== BOUNCING || run.at > 20) { begin(run, BOUNCING); run.y = Math.max(run.y, BOUNCE.from); run.bounces++; run.done[k] = 1; run.ev.push([EV.BOUNCE, 0, 0]); } continue; }
     } else if (foot >= K.h1 + P.y || top <= K.h0 + P.y) { if ((K.rule === J && foot - K.h1 < 220) || (K.rule === D && run.st === DUCKING && run.at < 6)) o.near = K.rule === J ? 3 : 4; continue; }
     if (run.safe > 0) continue;
-    if (o.k === MUGGER) { run.done[k] = 1; mugged(run); continue; }
     // ---- A HIT
     o.hit = 1; run.done[k] = 1; run.shields--; run.slow = SLOW_T; run.safe = SAFE_T; run.hits.push([o.k, run.t, run.stage]); run.ev.push([EV.HIT, o.k, run.shields]);
     if (run.shields <= 0) { run.over = true; run.cause = o.k; run.ev.push([EV.OVER, o.k, 0]); return run; }
@@ -125,18 +120,7 @@ export function step(run) {
     const b = C[k].big || 0, n = b ? BIG.worth : 1; if (Math.abs(C[k].y - mid) >= (b === 2 ? BIG.low : b ? BIG.up : CELL_REACH.y)) continue;
     run.taken[k] = 1; run.cells += n; run.got += n; if (b) run.big++; run.ev.push([EV.CELL, k, b]);
   }
-  // ---- the chase
-  if (run.mug) {
-    const m = run.mug; m.t++; m.lane = mugLane(run); const mx = laneX(m.lane); m.x = m.x < mx ? Math.min(mx, m.x + LANE_V) : Math.max(mx, m.x - LANE_V);
-    if (Math.abs(run.x - m.x) < LANE / 2) m.in++;
-    if (m.in >= MUG.in) { const back = m.n + Math.floor(m.n / MUG.bonus); run.cells += back; run.caught++; run.mug = null; run.ev.push([EV.CAUGHT, back, m.n]); }
-    else if (m.t >= MUG.within) { run.mug = null; run.ev.push([EV.LOST, m.n, 0]); }
-  }
   return run;
-}
-function mugged(run) {
-  if (run.cells < MUG.min) return;
-  const n = Math.min(MUG.take, run.cells); run.cells -= n; run.mugs++; run.mug = { n, t: 0, in: 0, lane: run.lane, x: run.x }; run.mug.lane = mugLane(run); run.ev.push([EV.MUGGED, n, 0]);
 }
 
 /** a run again from its seed + its swipes: up to `ticks` (or its end) */
@@ -146,6 +130,5 @@ export function replay({ seed, stage = MOON, trip = 0, log, ticks = Infinity }) 
   return run;
 }
 /** one number for the whole state (the golden run) */
-export function stateHash(run) { let h = 2166136261; for (const n of [run.t, run.d % 1e9, Math.floor(run.d / 1e9), run.x, run.y, run.st, run.at, run.lane, run.shields, run.cells, run.got, run.big, run.bounces, run.mugs, run.caught, run.hits.length]) h = Math.imul(h ^ (n | 0), 16777619); return h >>> 0; }
+export function stateHash(run) { let h = 2166136261; for (const n of [run.t, run.d % 1e9, Math.floor(run.d / 1e9), run.x, run.y, run.st, run.at, run.lane, run.shields, run.cells, run.got, run.big, run.bounces, run.hits.length]) h = Math.imul(h ^ (n | 0), 16777619); return h >>> 0; }
 export { ahead };
-void X; void D; void NY; void BEAM; void STAGES;

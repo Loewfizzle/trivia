@@ -31,7 +31,6 @@ export const LANDED = 1.25;          // the plane + the hopping astronaut are do
                                      // would hide each other and slow the flight down; a bright mark shows their lane)
 export const FIRST_ROW = 2.0;        // the first obstacle after the start
 export const JOIN_IN = 1.7, JOIN_OUT = 1.5;   // clear road after + before a stage's join
-export const CHASE_GAP = 1.0;        // the chase's own beat, at least
 
 // ---- THE RUNNER
 export const LANE = 1900;            // a lane's width (mm)
@@ -56,9 +55,6 @@ export const CELL_STEP = 0.1;        // seconds between two cells of a row
 // ---- THE BIG CELLS (R2): one counts as five. It hangs over a prop he jumps (or climbs over), lies under one he ducks (or dives under), stands at the top of a cow's bounce:
 //      `over` / `under` = its middle over the ground; the reach is so small that nobody standing (or flying level) gets it, so big that the right move always does.
 export const BIG = Object.freeze({ worth: 5, over: 2250, under: 340, x: 900, d: 900, up: 950, low: 450, top: 22, cow: 3450 });   // top + cow: ticks from her near face to the top of the bounce, its height there
-
-// ---- THE MUGGER
-export const MUG = Object.freeze({ min: 6, take: 30, in: 60, within: 360, ahead: 7000, sight: 1.0, jump: 0.25, bonus: 2 });   // in his lane 1 s of 6 s; back + a half (1 / bonus)
 
 // ---- THE CAMERA (the fairness check looks through it too): behind + above him, mm; how much of a lane change + of a jump it follows
 export const CAM = Object.freeze({ h: 4850, z: 8300, lane: 0.6, jump: 0.25 });
@@ -92,7 +88,6 @@ export const KINDS = Object.freeze([
   { c: 'u', id: 'bus', name: 'THE BUS', rule: X, h0: 0, h1: 4200, hw: 680, len: 9400, k: -8 },
   { c: 'w', id: 'ball', name: 'THE WRECKING BALL', rule: X, h0: 0, h1: 1900, hw: 600, len: 1300, mv: 'swing' },
   { c: 'o', id: 'drone', name: 'A DRONE', rule: D, h0: 1150, h1: 2600, hw: 600, len: 700 },
-  { c: 'M', id: 'mugger', name: 'THE MUGGER', rule: X, h0: 0, h1: 1700, hw: 420, len: 500, mv: 'mug' },
 ]);
 export const KIND = Object.freeze(Object.fromEntries(KINDS.map((k, i) => [k.c, i])));
-export const COW = KIND.c, MUGGER = KIND.M;
+export const COW = KIND.c;

@@ -38,7 +38,7 @@ test('THE WHITE EDGE: on top of everything he jumps, under everything he ducks, 
 
 test('THE START CARD: the four moves with an arrow + the white-edge rule; the color key only with the test colors on; the run list carries the new columns; the best starts over', () => {
   const lab = read('js/games/alienrun/lab.js'), css = read('css/alienrun.css'); for (const w of ['white edge on top', 'white edge underneath', 'no white edge', 'land on a cow']) assert.ok(lab.includes(`'${w}'`), w);
-  assert.match(css, /\.is-real \.ar-key, \.ar-app:not\(\.is-real\) \.ar-moves \{ display: none; \}/); assert.match(lab, /big cells taken, big cells passed, stage reached, colors, rules/); assert.match(lab, /r\.v \|\| 'R1'/); assert.match(lab, /kept\.set\('best2'/);
+  assert.match(css, /\.is-real \.ar-key, \.ar-app:not\(\.is-real\) \.ar-moves \{ display: none; \}/); assert.match(lab, /big cells taken, big cells passed, stage reached, colors, rules/); assert.match(lab, /r\.v \|\| 'R1'/); assert.match(lab, /kept\.set\('best4'/);
 });
 
 test('THE PAGE: noindex, linked from nowhere, its own files only, no server, no pills, no name of the game on it', () => {
