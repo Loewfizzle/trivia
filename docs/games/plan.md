@@ -2596,6 +2596,12 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - THE TEAM'S CALLS, not his: THE BOSS about 30 s earlier; two barriers a run instead of five, because floods and barriers take turns.
   - NEXT, not in this pass: P4L = THE UFO (a hint to stay under him, half the army at most), ARMOR CRACKED! + how it is repaired, the minigun's ring, the ambush's number, the bright gun, SHOOT PINK! never right after he fought pink, floods in overtime. Then his friends play.
 
+- **BOT BLITZ P4L, THE OWNER'S WORDS (Ben, Dec 28):**
+  - On the drawing of the flood: "That's the flood I'm talking about." "I just think we should rely less on like math problems and more on skill. We should still have the math problems, but like that avalanche was fun because you had to go left, right."
+  - THE GIANT: "Black with like a big red eye. I want it to be giant though. Towering above everything." "You shoot the chunks of its feet out and it keeps getting lower, lower, lower." "If you hit the button, it freezes ... then that way you can have the time to shoot the segments of its legs down until you see the eye exposed, then you can shoot the eye. Otherwise, if you miss that button, you have to dodge his feet, and then it takes a chunk out of your army."
+  - THE TEAM'S CALLS, not his: he runs over the button (no jump, no shot at it); once a run; three pieces; the giant takes the place of pairs of gates; the plain flood stays easy.
+  - NEXT: Ben and three or four friends play this version, without help. The sign that it is fun: they start another run by themselves. No further pass is planned before that.
+
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
   later; nothing is built for them now.
