@@ -26,7 +26,7 @@ export const nhRestOf = r => NH.rest[0] + (NH.rest[1] - NH.rest[0]) * r;
 
 /** (the second table's own: `lone` = the piece that is played, rests, is played again · `first` = its rest before the first time · `order` = what is fetched, by the scene it starts on) */
 export function createBed({ random = Math.random, set: BED = JAPAN, dir = DIR, mix: mixOf_ = mixOf, rests = restOf, lone = 'birds', first = 0, order = f => (f === 'garden' ? ['brook', 'birds', 'drops'] : ['drops', 'birds']) } = {}) {
-  const bufs = new Map(), asked = new Map(), on = {};   // on: name → { src, g, ctx, to } (what sounds now)
+  const bufs = new Map(), asked = new Map(), on = {}, going = new Set();   // going: what fades out over a dissolve (a leave or a mute still reaches it) · on: name → { src, g, ctx, to } (what sounds now)
   let scene = null, low = false, away = false, hooks = null, birdT = 0, birdsAt = 0, freeT = 0, due = false, cross = 0;
   const audible = () => !away && document.visibilityState !== 'hidden' && !settings.muted && !settings.sfxOff && settings.sfx > 0 && isUnlocked();
   function fetchOne(name) {
@@ -44,8 +44,10 @@ export function createBed({ random = Math.random, set: BED = JAPAN, dir = DIR, m
   function end(name, s = 0.04) {
     const x = on[name]; if (!x) return;
     delete on[name]; ramp(x, 0, s);
+    if (cross) { going.add(x); setTimeout(() => going.delete(x), s * 1000 + 60); }
     try { x.src.onended = null; x.src.stop(x.ctx.currentTime + s + 0.03); } catch { /* gone */ }
   }
+  function hush(s) { for (const x of going) { ramp(x, 0, s); try { x.src.stop(x.ctx.currentTime + s + 0.03); } catch { /* gone */ } } going.clear(); }
   function start(name, to, s) {
     const ctx = getContext(), b = bufs.get(name), f = BED[name];
     if (!ctx || !b) return;
@@ -72,7 +74,7 @@ export function createBed({ random = Math.random, set: BED = JAPAN, dir = DIR, m
     }
   }
   /** nothing of it runs (hidden, muted, off): at once */
-  function quiet(s = 0.04) { clearTimeout(birdT); birdsAt = 0; for (const name of Object.keys(on)) end(name, s); }
+  function quiet(s = 0.04) { clearTimeout(birdT); birdsAt = 0; hush(s); for (const name of Object.keys(on)) end(name, s); }
   const see = () => sync();
   function hook() {
     if (hooks) return;
@@ -90,7 +92,7 @@ export function createBed({ random = Math.random, set: BED = JAPAN, dir = DIR, m
     },
     want(next, { low: l = false, over = 0 } = {}) {   // (over = the two scenes' sounds cross in so many s: the dissolve)
       scene = next; low = !!l; clearTimeout(freeT);
-      if (!scene) { clearTimeout(birdT); birdsAt = 0; for (const name of Object.keys(on)) end(name, TIMES.out); unhook(); freeT = setTimeout(() => { bufs.clear(); asked.clear(); }, 20000); return; }   // (gone for good: the decoded sound's memory back)
+      if (!scene) { clearTimeout(birdT); birdsAt = 0; hush(TIMES.out); for (const name of Object.keys(on)) end(name, TIMES.out); unhook(); freeT = setTimeout(() => { bufs.clear(); asked.clear(); }, 20000); return; }   // (gone for good: the decoded sound's memory back)
       hook(); cross = over; sync(); cross = 0;
     },
     log: () => ({ scene, low, on: Object.fromEntries(Object.entries(on).map(([k, x]) => [k, { to: x.to, now: Math.round(x.g.gain.value * 1000) / 1000 }])), rest: birdsAt ? Math.round(birdsAt - performance.now()) : 0, loaded: [...bufs.keys()], hooked: !!hooks }),

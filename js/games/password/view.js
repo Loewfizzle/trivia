@@ -69,6 +69,7 @@ export function createView() {
   const els = {};
   const later = (fn, ms) => { const t = setTimeout(() => { timers = timers.filter(x => x !== t); if (!gone) fn(); }, ms); timers.push(t); return t; };
   const wait = ms => new Promise(res => later(res, ms));
+  let gen = 0;       // (THE FRESH MOUNT: how many times this screen was built: what an older one still waits for never acts on the new one)
   let life = null;   // (BY DAY the koi + the leaves — life.js; the background sound = bed.js)
   const onKeyDown = e => { if (life) life.touch(); if (!kb || busy || ending || !synced || e.metaKey || e.ctrlKey || e.altKey) return; kb.key(e); };
   const onTap = () => { if (life) life.touch(); if (rising) risen(); if (skipReveal) skipReveal(); };
@@ -83,7 +84,7 @@ export function createView() {
   function build() {
     // (THE REVIEW, round 6: the first painting is on — instantly, under the cover — and the cover lifts on the NEXT frame: one picture fades up;
     //  a timer backs the frame up for a page whose frames don't run)
-    const unbare = () => { if (!root || !root.classList.contains('pw-bare')) return; let t = 0; const go = () => { clearTimeout(t); if (root) root.classList.remove('pw-bare'); }; t = setTimeout(go, 80); requestAnimationFrame(() => requestAnimationFrame(go)); };
+    const unbare = () => { if (!root || !root.classList.contains('pw-bare')) return; const my = gen; let t = 0; const go = () => { clearTimeout(t); if (root && my === gen) root.classList.remove('pw-bare'); }; t = setTimeout(go, 80); requestAnimationFrame(() => requestAnimationFrame(go)); };
     scene = createScene({ T: TH, onShown: name => {
       const lk = name.split('-')[1], was = root.dataset.lk;
       pic = name; shownAt = performance.now();
@@ -145,9 +146,10 @@ export function createView() {
   /** the sounds' bytes for the look on screen (a day look loads only its own) */
   function sounds() { const lk = wish(), mine = own && lk === 'day'; pwSfxBytes(lk, mine); if (mine) nhSfxBytes(); }
   /** a moment's sound: by day a look's own, where it has one (themes.js; a name it has not = silence) */
-  const snd = name => (own && isDay() ? TH.sounds[name] && nhSfx(TH.sounds[name]) : pwSfx(name));
+  // (the win by the look ASKED FOR, as pwSfx picks its own: a look change in the middle never plays the other look's)
+  const snd = name => (own && (name === 'win' ? wish() === 'day' : isDay()) ? TH.sounds[name] && nhSfx(TH.sounds[name]) : pwSfx(name));
   /** the end's headline in the plate's lettering: early in play, at once on an end screen */
-  function headline() { dayUi.heads().then(src => { if (src && root) { root.style.setProperty('--pw-heads', `url("${src}")`); root.classList.add('has-heads'); } }); }
+  function headline() { const my = gen; dayUi.heads().then(src => { if (src && root && my === gen) { root.style.setProperty('--pw-heads', `url("${src}")`); root.classList.add('has-heads'); } }); }
   /** THE BACK ROOM's painting of this look, fetched early + kept painted under THE FRONT DOOR's (the reveal decodes nothing) */
   function ahead() { if (!scene || root.dataset.lk !== wish()) return; scene.preload('back', wish()); if (stageOf(run) === 'front') scene.warm('back', wish()); if (!isDay()) return; headline(); hear(); }
   /** BY DAY the background sound's files, once the run is in (before it the player has no scene: nothing would be fetched): asked too early = asked again at the end of resync() */
@@ -167,8 +169,8 @@ export function createView() {
   /** THE MORNING's start: the scene fades up, then the board (the keys lie on the tray + are free as soon as the run is in) */
   function rise() {
     rising = true; root.classList.add('is-rise');
-    const at = performance.now();
-    Promise.race([dayUi.ready(), wait(3000)]).then(() => later(risen, Math.max(0, DAWN.rise - (performance.now() - at))));
+    const at = performance.now(), my = gen;
+    Promise.race([dayUi.ready(), wait(3000)]).then(() => { if (my === gen) later(risen, Math.max(0, DAWN.rise - (performance.now() - at))); });
   }
   function risen() { if (!rising) return; rising = false; if (root) root.classList.remove('is-rise'); }
   /** THE FIT (a resize only): the composition's scale + the two groups' places; the insets from a padded probe (the home-screen app's bars) */
@@ -233,7 +235,7 @@ export function createView() {
     // (ONE box — the front door's tag; THE BACK ROOM's, a hair narrower in its still, is that box scaled across: a transform, so the reveal
     //  never lays the page out — the text 2.5 % narrower, unseen)
     const B = tagBox(), tw = B.w, sx = doors.door() ? B.back : B.front || 1, T = tagOf(fit, pic, TH);
-    els.tagbox.style.transform = `translate3d(${fit.ox + ((430 * fit.s) - tw) / 2}px, ${T.y}px, 0) scale(${sx}, 1)`;
+    els.tagbox.style.transform = `translate3d(${fit.ox + ((430 * fit.s) - tw) / 2 + (doors.door() && B.dx || 0)}px, ${T.y}px, 0) scale(${sx}, 1)`;
     if (els.tagbox.style.width !== `${tw}px` || els.tagbox.style.height !== `${B.h}px`) { Object.assign(els.tagbox.style, { width: `${tw}px`, height: `${B.h}px` }); doors.layout({ w: tw, h: B.h, font: B.font }); }
   }
   const tagBox = () => (fit ? tagBoxOf(fit, pic, { end: ending, T: TH }) : { back: 1, front: 1 });
@@ -346,6 +348,7 @@ export function createView() {
     if (canGuess(run)) return;
     if (typed.length < WORD_LEN) { shake('NOT ENOUGH LETTERS'); return; }
     if (!judge.canType(typed)) { shake('NOT IN THE LIST'); return; }
+    const my = gen;
     busy = true; if (life) life.hush(80); kb.lock(true);
     const word = typed;
     pwSfx('submit');
@@ -380,8 +383,8 @@ export function createView() {
       else if (code === 'out_of_step' || code === 'finished' || code === 'closed' || code === 'not_started' || code === 'bad_day') await resync();   // (bad_day: a page left open over two 4 am turns — the start opens today's)
       else note('NO SIGNAL · TRY AGAIN', true);
     } finally {
-      busy = false;
-      if (!gone && !ending) { kb.lock(!!canGuess(run)); paintTyped(); }
+      if (my === gen) busy = false;
+      if (my === gen && !gone && !ending) { kb.lock(!!canGuess(run)); paintTyped(); }
     }
   }
 
@@ -529,6 +532,7 @@ export function createView() {
    * a hidden page, leaving, or 6 s whatever failed = the end state at once, the same as a fresh mount's.
    */
   function melt(next) {
+    if (flight) flight.stop();   // (a very slow line: word two solved before the bonfire of word one ever came)
     revealing = true; moment = 'dawn';
     return new Promise(res => {
       const M = reducedMotion() ? MELT_STILL : MELT, mine = [], t0 = performance.now(), away = [dayUi.board, dayUi.tray, els.tagbox, els.play];
@@ -558,6 +562,7 @@ export function createView() {
         stop() {
           if (flight !== me) return;
           const early = at === 'glow' || at === 'away', built = at === 'cut' || at === 'open';
+          if (next && at === 'glow' && !gone && wish() === 'day' && document.visibilityState !== 'hidden') snd('one');   // (a tap in the glow: word one is still heard)
           me.end();
           try {
             if (next) { if (!S) S = scene.melt('back', { ms: 1, frames: meltFrames(1) }); S.stop(); if (early) render(); } else if (early) setDoors(run);
@@ -660,7 +665,7 @@ export function createView() {
     //  backs the frame up for a page whose frames don't run)
     await new Promise(res => { let t = 0; const go = () => { clearTimeout(t); res(); }; t = setTimeout(go, 60); requestAnimationFrame(go); });
     if (gone) return;
-    root.classList.add('is-ended'); if (isDay()) placeTag();   // (by day the slots go + the tag widens for the countdown: also after play's last frame)
+    root.classList.add('is-ended'); if (isDay()) { if (own) doors.dress({ day: true, names: TH.names, back: tagBox().back, front: tagBox().front }); placeTag(); }   // (by day the slots go + the tag widens for the countdown: also after play's last frame)
     els.end.hidden = false;
     void els.end.offsetWidth;
     els.end.classList.add('is-on');
@@ -668,7 +673,7 @@ export function createView() {
     if (gone) return;
     els.play.hidden = true;
     els.end.classList.add('is-in');
-    if (under && flight && flight.melt) flight.open(); else if (under && own) { root.classList.remove('is-cut'); guard.arm(...els.endPlate.children); if (crack && !finished) snd('win'); } else if (under) washOut();
+    if (under && flight && flight.melt) flight.open(); else if (under && own) { root.classList.remove('is-cut'); guard.arm(...els.endPlate.children); } else if (under) washOut();
     if (mo) mo.panelOff();
     fitTitle(title);
     if (!under) guard.arm(...els.endPlate.children);   // (under the light: washOut)
@@ -737,7 +742,7 @@ export function createView() {
 
   const api = {
     mount(el, state, answer = null) {
-      root = el; st = state; gone = false; said = answer; synced = false;
+      root = el; st = state; gone = false; gen++; said = answer; synced = false;
       judge = (state && state.judge) || createApiJudge();
       const g = state && state.game;
       TH = THEMES[lookOf((answer && answer.day) || (judge.expects && judge.expects()) || (g && g.day))] || THEMES.japan;

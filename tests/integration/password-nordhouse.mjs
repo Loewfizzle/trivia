@@ -15,7 +15,7 @@ const argv = process.argv.slice(2), BROWSER = argv[0], arg = n => { const i = ar
 const BASE = arg('--base') || process.env.E2E_BASE || 'http://localhost:5173', ONLY = arg('--only') ? arg('--only').split(',') : null;
 let fails = 0, checks = 0;
 const ok = (c, name) => { checks++; if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', name); };
-planned('password-nordhouse', 80, () => checks, { part: !!ONLY });
+planned('password-nordhouse', 84, () => checks, { part: !!ONLY });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const b = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--force-color-profile=srgb'], protocolTimeout: 120000 });
 const NH = 'look=day&life=0&bed=0&theme=nordhouse', MOST = 30000;
@@ -110,12 +110,19 @@ await part('stop', async () => {
   { const t = await open(`${NH}&d1=SMOKE,NIGHT`, { prep: async p => { await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); await p.evaluateOnNewDocument(WATCH); } }); await sleep(700); await send(t.p, 'CRANE'); await until(t.p, 'window.__w.keys'); const w = await t.p.evaluate(() => window.__w); ok(w.keys < 700 && !t.errs.length, `Reduce Motion: short fades, the keys free after ${Math.round(w.keys)} ms ${t.errs[0] || ''}`); await t.close(); }
 });
 
+await part('stop', async () => {   // (the review, Dec 31: a tap in the glow swallowed word one's sound; one between the change + the end screen played the win twice)
+  const plays = async (q, w, when) => { const t = await open(`${NH}&${q}`); await sleep(700); await t.p.touchscreen.tap(6, 420); await send(t.p, w); await until(t.p, 'window.__password.state().moment === "dawn"'); if (when) await until(t.p, when); await t.p.touchscreen.tap(200, 100); await sleep(1200); const l = JSON.parse(await played(t.p)).map(x => (typeof x === 'string' ? x : x.name || x[0])); await t.close(); return l; };
+  const one = await plays('d1=SMOKE,NIGHT', 'CRANE', null), two = await plays('d1=CRANE&d2=SMOKE', 'LIGHT', "document.querySelector('.pw-screen').classList.contains('is-melt')");
+  ok(one.filter(n => n === 'one').length === 1, `a tap in the glow: word one is heard, once (${one})`); ok(two.filter(n => n === 'win').length === 1, `a tap as the end screen is put in place: the win is heard, once (${two})`);
+});
+
 await part('out', async () => {
   for (const [name, q, w, stage] of [['the beach', 'd1=TRAIN,CRATE,PLUMB,STORK,MOUND', 'FIGHT', 'front'], ['the bonfire', 'd1=CRANE&d2=STORM,PLUMB,STORK,MOUND,FIGHT', 'CHAIR', 'back']]) {
     const t = await open(`${NH}&${q}`); await sleep(600); await t.p.touchscreen.tap(6, 420); await send(t.p, w); await until(t.p, 'window.__password.state().ending', 12000); await sleep(1900);
     const r = await t.p.evaluate(() => { const g = s => document.querySelector(s), s = g('.pw-sun').getBoundingClientRect(), box = g('.pw-sunbox').getBoundingClientRect(); return { dusk: +getComputedStyle(g('.pw-dusk')).opacity, sun: s.top + s.height / 2 - s.width * 0.117 - box.bottom, stage: g('.pw-screen').dataset.stage, back: getComputedStyle(g('.pw-dusk')).backgroundImage }; });
     ok(r.stage === stage && Math.abs(r.dusk - (stage === 'front' ? 0.3 : 0.45)) < 0.01 && (stage === 'front' ? r.sun >= 0 : /radial-gradient/.test(r.back)), `LOCKED OUT at ${name}: ${stage === 'front' ? 'the sun is down behind the horizon' : 'dark all round, the fire stays'} (${r.dusk})`);
-    ok(/out/.test(await played(t.p)) && !t.errs.length, `   …its sound, no page error ${t.errs[0] || ''}`); await t.close();
+    ok(/out/.test(await played(t.p)) && !t.errs.length, `   …its sound, no page error ${t.errs[0] || ''}`);
+    const k = await t.p.evaluate(() => { const c = document.querySelector('.pw-tag canvas, .pw-tagbox canvas'), r = c.getBoundingClientRect(); return r.width / c.offsetWidth; }); ok(Math.abs(k - 1) < 0.004, `   …the countdown's letters are not stretched (${k.toFixed(3)})`); await t.close();
   }
 });
 

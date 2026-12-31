@@ -124,7 +124,7 @@ export function createScene({ onShown = null, T = THEMES.japan } = {}) {
       if (T.slide) Object.assign(rec.comp.style, { top: `${(-slideOf(fit) * d.c / PX_PT).toFixed(2)}px`, bottom: 'auto', height: `${d.h}px` });
       if (rec.sun) rec.sun.style.setProperty('--sd', `${(sunDownOf(fit) * d.c / PX_PT).toFixed(2)}px`);
       const [ax, ay] = originOf(rec.gate ? 'two' : 'one', d.c);
-      for (const e of [rec.top, rec.gate]) if (e) Object.assign(e.style, { width: `${d.w}px`, height: `${d.h}px`, transformOrigin: `${ax.toFixed(2)}px ${ay.toFixed(2)}px` });
+      for (const e of [rec.top, rec.gate]) if (e) Object.assign(e.style, { width: `${d.w + (T.slide && !d.wide ? 0.5 : 0)}px`, height: `${d.h}px`, transformOrigin: `${ax.toFixed(2)}px ${ay.toFixed(2)}px` });
       soften(rec);
       return write(rec);
     }

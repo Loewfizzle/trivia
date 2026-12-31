@@ -191,6 +191,8 @@ async function beachCard({ run, dayNo = null, T }) {
   c.save(); c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 34; c.shadowOffsetY = 12; c.fillStyle = '#2b1c12'; rr(c, px + 4, py + 4, pw - 8, ph - 8, 16); c.fill(); c.restore();
   c.drawImage(wood, 0, 0, wood.naturalWidth, wood.naturalWidth * (ph - 60) / (pw - 60), px + 30, py + 30, pw - 60, ph - 60);
   woodFrame(c, frame, T.frame, px, py, pw, ph);
+  // (a first share on a slow line: never in a stand-in font: the page's face is asked for until its sheet knows it, 1.2 s at most)
+  for (const t0 = performance.now(); performance.now() - t0 < 1200;) { const got = await Promise.race([document.fonts.load('700 32px "Chakra Petch"').catch(() => []), new Promise(r => setTimeout(r, 1200, []))]); if (got.length) break; await new Promise(r => setTimeout(r, 60)); }
   const sw = 720; c.drawImage(sign, W / 2 - sw / 2, py - 122, sw, sw * T.sign.box[3] / T.sign.box[2]);
   c.textAlign = 'center'; c.textBaseline = 'middle';
   // left: the big number, the time
@@ -199,13 +201,13 @@ async function beachCard({ run, dayNo = null, T }) {
   text(s.guesses === 1 ? 'GUESS' : 'GUESSES', lx, py + 314, 30, '#d9c7a0', 7);
   text(dayNo != null ? `${fmtTime(s.time)}  ·  Nº ${dayNo}` : fmtTime(s.time), lx, py + 366, 32, '#d9c7a0', 3);
   // right: the two words side by side, each under its own name
-  const gw = 5 * D.cell + 4 * D.gap, mid = px + 402 + (pw - 446) / 2, cols = [mid - 30 - gw / 2, mid + 30 + gw / 2], n = Math.max(...run.doors.map(d => d.marks.length)), top = py + 88 + (6 - n) * (D.cell + D.gap) * 0.42;
+  const n = Math.max(...run.doors.map(d => d.marks.length)), cell = n > 4 ? 39 : D.cell, gap = n > 4 ? 6 : D.gap, gw = 5 * cell + 4 * gap, mid = px + 388 + (pw - 446) / 2, cols = [mid - 30 - gw / 2, mid + 30 + gw / 2], top = py + 100 + (6 - n) * (cell + gap) * 0.36;   // (six rows: smaller squares, air on every side)
   T.names.forEach((name, i) => {
     const d = run.doors[i], st = doorState(run, i), x = cols[i];
     text(name, x, top - 26, 25, st === 'open' ? '#f6e3b4' : st === 'held' ? '#ff9a8c' : '#a99c86', 5);
-    if (d && d.marks.length) squares(c, d.marks, x - gw / 2, top, D.cell, D.gap, L);
+    if (d && d.marks.length) squares(c, d.marks, x - gw / 2, top, cell, gap, L);
   });
-  const fy = py + ph - 56; c.fillStyle = 'rgba(165,132,99,0.6)'; c.fillRect(px + 402, fy - 26, pw - 402 - 44, 2);
+  const fy = py + ph - 65; c.fillStyle = 'rgba(165,132,99,0.6)'; c.fillRect(mid - 30 - gw, fy - 26, 2 * gw + 60, 2);   // (as wide as the two grids)
   text(SITE.toUpperCase(), mid, fy + 1, 25, '#f6e3b4', 5);
   return cv;
 }

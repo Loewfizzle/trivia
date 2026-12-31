@@ -175,7 +175,8 @@ const CLOUD = {
   phone: ['suite node e2e-phone-dailies.mjs --par 2 --only answer-jaywalk,deaf-highrise,second-jaywalk,lost-highrise,back-highrise,gone-breach,thrown-breach,between-breach,awake-password,awake-coastclear,awake-glow,awake-breach,awake-jaywalk',
     'suite node e2e-phone-hands.mjs --par 2 --only nosig-highrise,nogo-jaywalk,again-highrise,taps-highrise', 'suite node e2e-phone-solo.mjs --par 2 --only end-highrise,lock-jaywalk,gone-prism',
     'suite node e2e-phone-sound.mjs --par 2 --only highrise,daily-password,daily-glow', 'suite node e2e-phone-update.mjs --par 2 --only highrise,solo-jaywalk',
-    'suite node e2e-ccsolo.mjs "$CHROME" ./shots-ccsolo', 'suite node e2e-coastclear.mjs "$CHROME" ./shots-coastclear', 'suite node password-late.mjs "$CHROME" --par 2'],
+    'suite node e2e-ccsolo.mjs "$CHROME" ./shots-ccsolo', 'suite node e2e-coastclear.mjs "$CHROME" ./shots-coastclear', 'suite node password-late.mjs "$CHROME" --par 2',
+    'suite node password-nordhouse.mjs "$CHROME" --only places,day,stop,out,files,page', 'suite node ticket-icons.mjs "$CHROME"'],
 };
 /** tests.yml's jobs → { name: its text } */
 const jobsOf = yml => { const body = yml.slice(yml.indexOf('\njobs:\n') + 7), at = [...body.matchAll(/^ {2}([\w-]+):$/gm)]; return Object.fromEntries(at.map((m, i) => [m[1], body.slice(m.index, at[i + 1] ? at[i + 1].index : undefined)])); };
@@ -190,8 +191,8 @@ test('THE SPLIT — the emulator jobs: every suite runs in exactly one of them, 
   assert.deepEqual(suitesOf(J.glow), CLOUD.glow, 'the glow job');
   assert.deepEqual(suitesOf(J.phone), CLOUD.phone, 'the phone job');
   const all = [...suitesOf(J.api), ...suitesOf(J.browser), ...suitesOf(J.solo), ...suitesOf(J.glow), ...suitesOf(J.phone)];
-  assert.equal(all.length, 55, '34 node suites + 7 browser suites + 4 solo suites + 2 glow suites + 8 phone suites');
-  assert.equal(new Set(all.map(l => /[\w-]+(\.test)?\.mjs/.exec(l)[0])).size, 55, 'none twice');
+  assert.equal(all.length, 57, '34 node suites + 7 browser suites + 4 solo suites + 2 glow suites + 10 phone suites');
+  assert.equal(new Set(all.map(l => /[\w-]+(\.test)?\.mjs/.exec(l)[0])).size, 57, 'none twice');
   assert.equal(suitesOf(J.unit).length, 0);
   for (const l of all) assert.ok(existsSync(new URL(`tests/integration/${/[\w-]+(\.test)?\.mjs/.exec(l)[0]}`, root)), l);
 });

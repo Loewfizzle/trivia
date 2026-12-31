@@ -64,7 +64,7 @@ test('NO PILLS in the share kit: no rounded-rect helper, no roundRect / arcTo fr
   const pw = code('js/games/password/share.js');
   const day = pw.slice(pw.indexOf('function squares'), pw.indexOf('export function renderShare'));   // (THE JAPANESE MORNING, run B: THE GARDEN'S CARD — its lacquer panel + its flat squares)
   assert.equal((pw.replace(day, '').match(/rr\(c, /g) || []).length, 3, 'the three tile shapes only');
-  assert.deepEqual([...day.matchAll(/rr\(c, ([^;]+)\);/g)].map(m => m[1].split(', ').at(-1)), ['cell * 0.12', 'cell * 0.12', '16', '16', '8'], 'by day: squares + one panel of 1008 x 492, never a capsule');
+  assert.deepEqual([...day.matchAll(/rr\(c, ([^;]+)\);/g)].map(m => m[1].split(', ').at(-1)), ['cell * 0.12', 'cell * 0.12', '16', '16', '8', '16'], 'by day: squares + one panel of 1008 x 492 a card (the garden\'s lacquer; NORDHOUSE\'s board, its shadow alone), never a capsule');
   assert.doesNotMatch(pw, /cell \* 0\.05\)/);
   // (the board's frame on SHARE YOUR RUN's card: a rounded RECT, r 22 on a 350 × 690 box — not a capsule)
   assert.match(code('js/games/prism/share.js'), /c\.roundRect\(x - 14, y - 14, cw \+ 28, ch \+ 28, 22\)/);

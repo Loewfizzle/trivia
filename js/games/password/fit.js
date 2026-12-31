@@ -111,10 +111,12 @@ export function sunDownOf(fit) {
   return Math.abs(x) >= need ? 0 : Math.max(0, Math.min(66, (Math.sqrt(need * need - x * x) - y) / q));
 }
 /** THE DOOR TAG's box on a picture: { w, h, font, front, back } — front / back = how much narrower word one's / two's is than the box (a scale across: the change lays nothing out); `T` = the day's look (themes.js) */
-export function tagBoxOf(fit, name, { end = false, T = null } = {}) {
+export function tagBoxOf(fit, name, { end = false, T = null } = {}) {   // (+ dx: how far right of the middle it stands on the back picture, in pt: a look whose picture has something the tag must not touch, `clear` = its right edge)
   if (!isDay(name)) return { w: TAG_W.front * fit.tagK, h: fit.tagH, font: fit.tagFont, back: TAG_W.back / TAG_W.front };
-  const D = (T && T.tag) || TAG_DAY, wide = Math.max(D.front, D.back), font = Math.max(D.font * fit.s, TAG_MIN_FONT), k = font / D.font;
-  return { w: (end ? D.end : wide) * k, h: Math.max(D.h * fit.s, font * 1.7), font, front: end ? 1 : D.front / wide, back: end ? 1 : D.back / wide };
+  const D = (T && T.tag) || TAG_DAY, wide = Math.max(D.front, D.back), F = (end && D.endFont) || D.font, font = Math.max(F * fit.s, (end && D.endMin) || TAG_MIN_FONT), k = font / F;
+  const w = (end ? D.end : wide) * k, back = end ? 1 : D.back / wide, d = D.clear ? dayScene(fit) : null;
+  const dx = d ? Math.max(0, d.x + D.clear * d.c / PX_PT + 3 - (fit.ox + (430 * fit.s - w * back) / 2)) : 0;
+  return { w, h: Math.max(D.h * fit.s, font * 1.7), font, front: end ? 1 : D.front / wide, back, dx };
 }
 
 /** the door tag on a picture: centred in the door between the panel's foot (F) + the plate's top (P) where the still has it (the same share of

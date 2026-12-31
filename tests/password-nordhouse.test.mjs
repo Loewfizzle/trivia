@@ -75,6 +75,12 @@ test('the end screen: the owner\'s sizes at 402 wide, everything inside the boar
   for (const [k, v] of [['title', 28], ['num', 56], ['label', 13], ['line', 17], ['word', 17]]) assert.ok(Math.abs(e[k] - v * r) < 0.01, k);
 });
 
+test('the tag at the bonfire never touches the fire\'s stones (they reach to 333 picture px), in play + with the countdown', () => {
+  for (const [W, H, safeT] of [...SIZES, [375, 548, 0]]) for (const end of [false, true]) {
+    const f = fitOf({ W, H, safeT, safeB: safeT ? 34 : 0 }), d = dayScene(f), B = tagBoxOf(f, 'back-day', { end, T: THEMES.nordhouse }), w = B.w * B.back, left = f.ox + (430 * f.s - w) / 2 + B.dx, stones = d.x + 333 * d.c / PX_PT;
+    assert.ok(left - stones >= 2, `${W}×${H}${end ? ' end' : ''}: ${(left - stones).toFixed(1)} pt`); assert.ok(left + w < W - 40, `${W}×${H}: inside the screen`);
+  }
+});
 test('the dissolve: the owner\'s times, opacity only, eased at both ends, never backwards', () => {
   assert.deepEqual([MELT.glow, MELT.away, MELT.one.melt, MELT.one.ms, MELT.one.board, MELT.in, MELT.one.keys, MELT.one.done, MELT.two.end, MELT.two.in], [320, 300, 700, 2600, 2150, 300, 2450, 3300, 2620, 350]);
   assert.equal(MELT.one.melt + MELT.one.ms, MELT.one.done); assert.ok(MELT.cut >= MELT.glow + MELT.away && MELT.cut < MELT.one.melt, 'the boards change unseen');

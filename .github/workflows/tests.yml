@@ -369,6 +369,9 @@ jobs:
             suite node e2e-coastclear.mjs "$CHROME" ./shots-coastclear
             # (THE PASSWORD, Dec 28: a start answered late + the stylesheet of the letters held back, on the preview)
             suite node password-late.mjs "$CHROME" --par 2
+            # (NORDHOUSE, Dec 31: the second day look, on the preview; its exact times + its speed need a quiet machine: the build machine's)
+            suite node password-nordhouse.mjs "$CHROME" --only places,day,stop,out,files,page
+            suite node ticket-icons.mjs "$CHROME"
             echo "===== THE PHONE SUITES: $all"
             exit $red
           '

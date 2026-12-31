@@ -26,8 +26,8 @@ export const THEMES = Object.freeze({
   nordhouse: Object.freeze({
     id: 'nordhouse', pics: Object.freeze({ 'front-night': PICS['front-night'], 'back-night': PICS['back-night'], ...NH_PICS }), sign: NH_SIGN, frame: NH_FRAME, heads: NH_HEADS,
     names: Object.freeze(['THE BEACH', 'THE BONFIRE']),
-    // (the words' own widths + 28 picture px each side: THE BONFIRE's never touches the fire's stones)
-    tag: Object.freeze({ h: 83 / PX_PT, font: 44 / PX_PT, front: 576 / PX_PT, back: 620 / PX_PT, end: 684 / PX_PT }), foot: '#0d0f11',
+    // (the words' own widths + 28 picture px each side. `clear` = the fire's stones reach to there: at the bonfire the tag stands just right of the middle, 3 pt off them; the long countdown a size smaller)
+    tag: Object.freeze({ h: 83 / PX_PT, font: 44 / PX_PT, front: 576 / PX_PT, back: 620 / PX_PT, end: 627 / PX_PT, endFont: 40 / PX_PT, endMin: 12, clear: 333 }), foot: '#0d0f11',
     melt: true, slide: true, life: false, bed: Object.freeze({ front: 'beach', back: 'woods' }), sounds: Object.freeze({ one: 'one', win: 'win', dusk: 'out' }),
     fire: Object.freeze([171, 1873, 900]),                                                                                                              // (LOCKED OUT at the bonfire: the dark stays clear of it, full from 900 px out)
     card: Object.freeze({ from: 40 }),                                                                                                                 // (the share card's crop of the beach, px of the 860-wide picture)

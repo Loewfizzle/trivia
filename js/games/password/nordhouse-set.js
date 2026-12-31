@@ -2,7 +2,7 @@
 // picture px (1290 x 2796 = 430 x 932 pt at 3x), as in art.js: the board, its slots + the keys lie exactly where the Japanese morning has them. FILES = every picture's bytes.
 const u = f => new URL(`../../../assets/password-nordhouse/${f}`, import.meta.url).href;
 export const NH_PICS = Object.freeze({
-  'front-day': Object.freeze({"cols": [215, 390, 565, 740, 915], "rows": [655, 829, 1003, 1177, 1351, 1525], "w": 156, "h": 156, "frame": [163, 599, 1127, 1739], "foot": 1739, "plaque": 480, "tag": [1826, 1909, 357, 933], "src": u('beach.webp'), "src2": u('beach-2x.webp'), "blur": u('beach-blur.webp'), "parts": Object.freeze([Object.freeze({"k": "wave", "box": [-34, 1530, 1144, 630], "src": u('wave.webp'), "src2": u('wave-2x.webp')}), Object.freeze({"k": "log", "box": [730, 1740, 560, 560], "src": u('log.webp'), "src2": u('log-2x.webp')})]), "sun": Object.freeze({"clip": [0, 0, 700, 619], "box": [-96, 232, 600, 600], "down": 250})}),
+  'front-day': Object.freeze({"cols": [215, 390, 565, 740, 915], "rows": [655, 829, 1003, 1177, 1351, 1525], "w": 156, "h": 156, "frame": [163, 599, 1127, 1739], "foot": 1739, "plaque": 480, "tag": [1826, 1909, 357, 933], "src": u('beach.webp'), "src2": u('beach-2x.webp'), "blur": u('beach-blur.webp'), "parts": Object.freeze([Object.freeze({"k": "wave", "box": [-34, 1530, 1144, 630], "src": u('wave.webp'), "src2": u('wave-2x.webp')}), Object.freeze({"k": "log", "box": [730, 1740, 560, 560], "src": u('log.webp'), "src2": u('log-2x.webp')})]), "sun": Object.freeze({"clip": [0, 0, 700, 623], "box": [-96, 232, 600, 600], "down": 250})}),
   'back-day': Object.freeze({"cols": [215, 390, 565, 740, 915], "rows": [655, 829, 1003, 1177, 1351, 1525], "w": 156, "h": 156, "frame": [163, 599, 1127, 1739], "foot": 1739, "plaque": 480, "tag": [1826, 1909, 335, 955], "src": u('woods.webp'), "src2": u('woods-2x.webp'), "blur": u('woods-blur.webp')}),
 });
 export const NH_SIGN = Object.freeze({"box": [255, 465, 780, 180], "plank": [285, 480, 720, 120], "src": u('sign.webp'), "src2": u('sign-2x.webp')});
@@ -14,7 +14,7 @@ export const NH_FILES = Object.freeze({
   'beach.webp': 219208,
   'frame-2x.webp': 8438,
   'frame.webp': 18278,
-  'heads.webp': 43294,
+  'heads.webp': 43426,
   'log-2x.webp': 10906,
   'log.webp': 17226,
   'sign-2x.webp': 11750,

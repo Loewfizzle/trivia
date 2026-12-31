@@ -2892,3 +2892,10 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - END OF THE LINE moves with it. Nobody is grandfathered in: old runs are never judged again. Who has the card keeps it.
 - U9's questions: headlights by day stay, the night snow gets 15 % darker, the pillars in the snow stay.
 - WHAT'S NEW tells of the whole upgrade. After this pass SIDEWAYS is finished: only real bugs.
+
+## THE PASSWORD — NORDHOUSE (Ben, Dec 30: "Perfect"; two runs: A = the scenes, still, and the plumbing, OFF; B = they move, and it goes live)
+- Nordhouse is a second DAY look: word one THE BEACH, word two THE BONFIRE. The night look and the Japanese morning do not change by a pixel or a byte.
+- Between the words a plain DISSOLVE: no zoom, no flash of light. The Japanese look keeps its flights.
+- Instead of the big name plate a slim carved trail sign right on top of the board, no arrow.
+- Quiet waves. The campfire as in the package, no noise added.
+- Tiles, keys, marks: same sizes, same places.

@@ -18,9 +18,12 @@ let level = 1; onUnlock(() => { const b = getSfxBus(); if (b && b.gain.value) le
 $('pl-sound').addEventListener('click', () => { on = !on; $('pl-sound').setAttribute('aria-pressed', String(on)); $('pl-sound').setAttribute('aria-label', on ? 'Sound on — tap to turn it off' : 'Sound off — tap to turn it on'); fader(); });
 $('pl-back').addEventListener('click', () => location.reload());
 
-const startedAt = Date.now() - 137000, judge = fakeJudge({ valid: await practiceList(), day: DAY, startedAt }), end = q.get('end');
-const [d1, d2] = end === 'win' ? ENDS.crack(PRACTICE) : end === 'out' ? (q.get('word') === '1' ? ENDS.fail1(PRACTICE) : ENDS.fail2(PRACTICE)) : q.get('word') === '2' ? [['TRAIN', PRACTICE[0]], []] : [[], []];
-playTo(judge, d1, d2);
-const game = create({ date: DAY, uid: 'me', now: startedAt, daySet: { v: 1, day: DAY } });
-createView().mount($('screen'), { onBack: () => location.reload(), uid: 'me', game, judge, themeOf: () => look, players: { me: { name: 'YOU', color: 'magenta', avatar: 'crown' } }, meta: { status: 'playing' } });
-document.body.dataset.ready = '1';
+// (.then, never a top-level await: iOS 14 must still read this file)
+practiceList().then(valid => {
+  const startedAt = Date.now() - 137000, judge = fakeJudge({ valid, day: DAY, startedAt }), end = q.get('end');
+  const [d1, d2] = end === 'win' ? ENDS.crack(PRACTICE) : end === 'out' ? (q.get('word') === '1' ? ENDS.fail1(PRACTICE) : ENDS.fail2(PRACTICE)) : q.get('word') === '2' ? [['TRAIN', PRACTICE[0]], []] : [[], []];
+  playTo(judge, d1, d2);
+  const game = create({ date: DAY, uid: 'me', now: startedAt, daySet: { v: 1, day: DAY } });
+  createView().mount($('screen'), { onBack: () => location.reload(), uid: 'me', game, judge, themeOf: () => look, players: { me: { name: 'YOU', color: 'magenta', avatar: 'crown' } }, meta: { status: 'playing' } });
+  document.body.dataset.ready = '1';
+}).catch(() => { $('pl-words').textContent = 'Can’t open this page. Check the connection, then reload.'; });
