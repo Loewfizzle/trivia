@@ -2931,3 +2931,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - No orange on the alien or the ship. Lime belongs to him and his ship only.
 - In the real New York the taxis come AT you. In R1 they face you and creep away.
 - Speeds, gaps, jumps and lane time stay as they are until Ben's run data says otherwise.
+
+## THE ALIEN RUNNER: THE REAL LOOK STARTS (Ben, Dec 31)
+- After R2 Ben's word on difficulty: a little too easy, but he tunes speed and obstacles later, when the stages look real.
+- 3D models ready: the alien (alien-animated-2.glb), his UFO, the cow, the astronaut, the crop duster, the bus.
+- The look: animated-film shapes in comic-book light. Three light steps, colored shadows, dark outlines, soft glow. One world, never models from five places.
+- The Earth is a real turning globe made from NASA's Blue Marble maps, graded to our look. Credit: NASA Earth Observatory.
+- The moon has two halves: wild craters, then the moon base. Its crystals are glowing PURPLE (Ben asked for it: too much purple was only a BOT BLITZ problem).
+- The wrecking ball will swing in low on its chain in the real New York, always touching the road, so it never reads as something to duck.
