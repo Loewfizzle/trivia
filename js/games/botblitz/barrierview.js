@@ -7,6 +7,7 @@ import { packRow, packY, packFront, packLeft } from './barrier.js';
 import { div } from './army.js';
 import { BEND, ADDITIVE, still, hull } from './glsl.js';
 import { FOE } from './look.js';
+import { POP, HIT_W } from './floodview.js';
 
 /** how high the wall is (P4K: 0.45 until then: he missed it) · THE BIG BLOCK before the gates: half as wide, how high, how deep · so far behind him the picture keeps it all: it never vanishes on the screen */
 export const HIGH = 0.8, BLOCK = Object.freeze({ half: BAR.block / FP, high: 1.1, long: BAR.long / FP }), KEEP = 14, IN = BAR.half / FP + 0.36, OUT = LANE_HALF / FP - 0.34, MID = (BAR.half + LANE_HALF) / 2 / FP;
@@ -77,7 +78,7 @@ export function createBarrierView(rogue, cap, fx, labels, S, tall = 1, stain = n
     group, glow, clear() { of = last = null; n0 = -1; falls.length = 0; k = 0; group.visible = glow.visible = false; }, bodies: () => drawn,
     /** ONE FRAME: `rn` bodies of the rogues' mesh are taken already → how many now · `y` = the army's distance, `a` the part of a tick, `see(v, y, cap, dt)` = how much of a number shows beside the gates' signs (foes.js) */
     frame(run, y, dt, a, place, rn, see) {
-      const B = run.nb, body = (x, f, ph, s, pitch, up = 0, runs = 1) => { if (rn >= cap || s <= 0) return; const o = rn * 4; rn++; rogue.P[o] = x; rogue.P[o + 1] = up; rogue.P[o + 2] = f; rogue.P[o + 3] = ph; rogue.F[o] = 0; rogue.F[o + 1] = tall * SIZE * s; rogue.F[o + 2] = 0; rogue.F[o + 3] = pitch ? 10 + pitch : runs ? 0 : 0.0101; }; drawn = rn;
+      const B = run.nb, body = (x, f, ph, s, pitch, up = 0, runs = 1, white = 0) => { if (rn >= cap || s <= 0) return; const o = rn * 4; rn++; rogue.P[o] = x; rogue.P[o + 1] = up; rogue.P[o + 2] = f; rogue.P[o + 3] = ph; rogue.F[o] = 0; rogue.F[o + 1] = tall * SIZE * s; rogue.F[o + 2] = white; rogue.F[o + 3] = pitch ? 10 + pitch : runs ? 0 : 0.0101; }; drawn = rn;
       if (B) {
         // (met for the first time, or in the middle of it after a refresh: the rows as they are, nothing falls for it · the number is set: so many stand there)
         if (of !== B.i) { of = B.i; n0 = B.n0; k = 0; eye[0].see = eye[1].see = 1; num[0].was = num[1].was = 0; alive = [0, 1].map(r => Array.from({ length: BAR.rows }, (_, j) => standing(B, r, j))); }
@@ -100,7 +101,7 @@ export function createBarrierView(rogue, cap, fx, labels, S, tall = 1, stain = n
       } else { of = null; if (last) { if (!span(last, y)) last = null; } else if (group.visible) group.visible = glow.visible = false; }   // (P4K, a bug: the rules are done with it just behind its end — it is still on the screen, and stays until it has gone by)
       for (let i = falls.length - 1, burst = 0; i >= 0; i--) {
         const g = falls[i]; g.t += dt; const u = Math.max(0, g.t / FALL_S), f = g.y - y; g.y -= V * 0.4 * dt; if (u >= 1) { if (burst++ < 7) fx.sparks(3, g.x, 0.4, f, 3.6, FOE.magenta, { up: 3.6, life: 0.38, chunk: i & 1 ? 0.2 : 0 }); if (stain) stain(g.x, g.y); falls[i] = falls[falls.length - 1]; falls.pop(); continue; }
-        body(g.x, f - 0.5 * u, g.z, g.s, 1.45 * u * u + 0.001, 0.12 * Math.sin(u * 3.14));
+        body(g.x, f - 0.5 * u, g.z, g.s * (1 + POP * Math.sin(Math.min(1, u * 1.6) * 3.14)), 1.45 * u * u + 0.001, (0.12 + POP) * Math.sin(u * 3.14), 1, g.t >= 0 && u < 0.4 ? HIT_W : 0);   // (P4L: white + up a little, like all the pink)
       }
       drawn = rn - drawn; return rn;
     },

@@ -39,7 +39,7 @@ export function createStreamView(rogue, cap, fx, labels, S, tall = 1) {
   function drop(M, g) { const L = M.g; for (let r = 0; r < M.z.length; r++) { const was = M.z[r], now = g && r >= g.r ? g.z[r] : 0, off = was & ~now; if (!off) continue; const by1 = g && r < g.r; M.z[r] = now; for (let c = 0; c < L.per; c++) if (off >> c & 1) { const i = r * L.per + c; if (by1) pass(M, i); else fall(px(L, i), M.y + pf(L, i), 0, 0, i, 1); } } }
   const pass = (M, i) => { if (by.length < 90) by.push({ x: px(M.g, i), y: M.y + pf(M.g, i), z: dice(i, 21) * 9, s: 0.92 + 0.22 * dice(i, 33) }); };
   return {
-    mesh, stain, clear() { for (const s of st) s.t = 9; falls.length = by.length = plus.length = 0; met.clear(); wall = null; k = 0; was = 0; },
+    mesh, stain, fall, clear() { for (const s of st) s.t = 9; falls.length = by.length = plus.length = 0; met.clear(); wall = null; k = 0; was = 0; },
     /** a row of a group touched him: it bursts on his front */
 bump(e) { const M = met.get(e.id), v = M ? M.z[e.j] || 0 : 0; if (!v) return; M.z[e.j] = 0; for (let c = 0; c < M.g.per; c++) if (v >> c & 1) { const n = e.j * M.g.per + c; fall(px(M.g, n), dist + Math.max(0.2, e.f / FP) + 0.5 * dice(c, e.j), 0, FALL_S * 0.5, n, 1); } },
     /** the last of a group fell */
