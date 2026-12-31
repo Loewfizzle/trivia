@@ -78,7 +78,7 @@ export function createView(host, { calm = false } = {}) {
   }
   const have = { alien: false, props: false, earth: false }, whenReady = make().catch(e => { console.warn('the picture', e); return false; });
 
-  const S = { t: 0, lean: 0, look: -1, x: 0, y: 0, mugX: 0, mugRun: 0, real: true, idle: false, w: 390, h: 844, ko: -1, koY: 0, koShip: false, leap: -1, flash: 0, lid: 0, hot: 0, puff: 0, dirt: 0, ground: 0, v: 15 }, A = { x: 0, y: 0, z: 0, st: 0, at: 0, T: 0, moon: true, v: 15, lean: 0, idle: false, seat: false, fall: 0, size: 1, dt: 0, t: 0 }, wasUp = new Float32Array(512), P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
+  const S = { t: 0, lean: 0, look: -1, x: 0, y: 0, mugX: 0, mugRun: 0, real: true, idle: false, w: 390, h: 844, ko: -1, koY: 0, koShip: false, leap: -1, flash: 0, lid: 0, hot: 0, puff: 0, dirt: 0, wide: 0, ground: 0, v: 15 }, A = { x: 0, y: 0, z: 0, st: 0, at: 0, T: 0, moon: true, v: 15, lean: 0, idle: false, seat: false, fall: 0, size: 1, dt: 0, t: 0 }, wasUp = new Float32Array(512), P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
   function resize() { const w = host.clientWidth || 390, h = host.clientHeight || 844, dpr = Math.min(3, window.devicePixelRatio || 1); S.w = w; S.h = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); out.size(Math.floor(w * dpr), Math.floor(h * dpr)); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   resize(); aim(66);
 
@@ -207,7 +207,7 @@ export function createView(host, { calm = false } = {}) {
       ship.draw(dt, x, sy, 0, rx, ry, rz, 5, S.lid, 0, 0, S.flash * 0.5); A.y = sy + seat; A.rx = rx; }
     else ship.show(false);
     him.pose(A); S.ground = st === FLIGHT ? null : 0;
-    if (sink < 1 && !(toShip < 0.3)) put(shades, sh++, x, 0.026, A.z - 0.05, clamp(0.56 - up * 0.05, 0.3, 0.6), 1, clamp(0.44 - up * 0.04, 0.26, 0.5));
+    if (sink < 1 && !(toShip < 0.3)) S.wide += ((run.st === DUCKING && !air ? 1 : 0) - S.wide) * (1 - Math.exp(-dt * 30)), put(shades, sh++, x, 0.026, A.z - 0.05, clamp(0.56 - up * 0.05, 0.3, 0.6) + 0.3 * S.wide, 1, clamp(0.44 - up * 0.04, 0.26, 0.5));
     shades.count = sh; shades.instanceMatrix.needsUpdate = true; warns.count = wn; warns.instanceMatrix.needsUpdate = true; marks.count = mk; marks.instanceMatrix.needsUpdate = true; under.visible = st === FLIGHT; under.position.set(x, 0.02, 0);
     fx.step(dt, S.ko >= 0 ? 0 : S.v, S.ground);
 

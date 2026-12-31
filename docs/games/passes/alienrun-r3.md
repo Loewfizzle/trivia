@@ -30,3 +30,23 @@ The flight's own scenery and props, the farm, New York, Times Square: R2's block
 | `assets/alienrun/earth/day.webp`, `clouds.webp` | 125 + 268 KB, 2048 × 1024 |
 
 If a file fails or takes over 8 s, a block stands in: tried with every file refused, a broken one, two that never came. A lost graphics context: the run holds, comes back, counts from 3.
+
+## THE FRESH EYES (one reviewer who had not built it, phone-size pictures next to three of BOT BLITZ) and the fixes
+| found | done |
+| --- | --- |
+| the slide lay across the road like a fall | his own clip turned 65 degrees: his feet lead, his head is up |
+| on the moon an arm pointed sideways twice a stride | the leap lends the stride its legs only, the arms stay the run's |
+| the dark strip behind the score cut the Earth with a hard line | it fades out |
+| the rock had a dome over its white edge | a flat top, the edge exactly as wide |
+| blue props in a blue base | the sun panels are slate now, the buggy is lighter; it stays blue, as ordered |
+| the Earth's rim looked like a second disc | a soft rim, on the lit side only |
+| props stood lightly on the road | darker shadows under them |
+| the ring of a taken cell looked like a helmet | thinner, behind him |
+| the lander's side was lilac; the horizon was a ruler line | no rim light on props; a thin haze |
+| chips looked like hollow wire | filled, lighter |
+| dark hairlines in the folds of his skin | his outline lies a hand's breadth behind him |
+| the crystals are louder than the rocks | no change: they are meant to be the eye-catcher, never on the road |
+| his back is plain | no change: his look is Ben's (OPEN FOR BEN) |
+Found by the builder: the clouds over North America made a face (they start elsewhere now); three struts in the dish read as an arrow that points up, on a thing he ducks under (gone).
+**Round two:** "Yes, it can stand next to it now." Better here: the road is easier to read, the hero moves better, the place is deeper. Better there: drama and contrast. One must was left, he floated in the slide: lower,
+nearer, a wider shadow, dust at his heels. Left as they are: no shadow to the side under the props, a faint line at the horizon in some places, the astronaut's arm sometimes points to one side.

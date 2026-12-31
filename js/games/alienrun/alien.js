@@ -14,7 +14,7 @@ const V = `${SKIN} varying vec3 vN; varying vec3 vW; varying vec3 vR; varying fl
 void main() { vec3 p = position, n = normal; vR = position; vF = normal.z; arSkin(p, n); vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * n; vec4 v = viewMatrix * w; vD = -v.z; gl_Position = projectionMatrix * v; }`;
 const F = `${CEL} varying vec3 vN; varying vec3 vW; varying vec3 vR; varying float vD; varying float vF; uniform vec3 uEye; uniform sampler2D uEyes; uniform vec4 uBox; uniform float uWhite; uniform vec3 uGlow; uniform vec3 uLo; uniform vec3 uMid; uniform vec3 uHi; uniform vec3 uRimC;
 void main() { vec3 n = normalize(vN), v = normalize(uEye - vW); float l = dot(n, uSun), w = fwidth(l) + 0.012; vec3 c = mix(mix(uLo, uMid, smoothstep(-w, w, l - 0.02)), uHi, smoothstep(-w, w, l - 0.5));
-  float r = 1.0 - max(dot(n, v), 0.0), rw = fwidth(r) + 0.012; c = mix(c, uRimC, smoothstep(-rw, rw, r - 0.6) * smoothstep(0.0, 0.35, n.x * 0.8 + n.y * 0.7));
+  float r = 1.0 - max(dot(n, v), 0.0), rw = fwidth(r) + 0.012; c = mix(c, uRimC, smoothstep(-rw, rw, r - 0.6) * smoothstep(0.0, 0.35, n.x * 0.8 + n.y * 0.7) * (1.0 - smoothstep(0.42, 0.46, abs(vR.x))));   // (not on his hands: pale slivers that flicker at his hip)
   vec2 e = (vR.xy - uBox.xy) / (uBox.zw - uBox.xy); if (vF > 0.0 && e.x > 0.0 && e.x < 1.0 && e.y > 0.0 && e.y < 1.0) { float k = texture2D(uEyes, e).r, kw = fwidth(k) + 0.02; vec3 h = normalize(uSun + v); float s = dot(n, h); c = mix(c, mix(vec3(0.02, 0.03, 0.06), vec3(0.95, 1.0, 1.0), smoothstep(0.93, 0.95, s)), smoothstep(0.5 - kw, 0.5 + kw, k)); }
   c = mix(c, vec3(1.0, 1.0, 0.94), uWhite) + uGlow * (0.35 + 0.65 * smoothstep(-0.2, 0.6, -n.y + 0.3)); gl_FragColor = vec4(mix(c, uFogC, smoothstep(uFog.x, uFog.y, vD)), 0.0); }`;
 
@@ -86,8 +86,8 @@ export function createAlien(scene, file) {
       if (Math.abs(late) > 0.01 && !S.fall) { T.set(O); turn(T, HEAD, 0, late * 0.5, -late * 0.3); body(T); } else body(O);
       st.sq = Math.max(0, st.sq - dt / 0.12); const sq = key === 'slide' || S.fall ? 0 : 0.15 * Math.min(1.3, st.sq) * smooth(st.sq * 3), s = K * S.size; v2.set(s * (1 + sq * 0.5), s * (1 - sq), s * (1 + sq * 0.5));
       // (he looks down the road, −z: turned round once, then the lean about his feet)
-      q3.setFromEuler(eu.set(S.seat ? S.rx || 0 : -pitch, 0, -S.lean * (S.seat ? 0.42 : 0.36), 'ZXY')); { const k = 1 - Math.exp(-dt * 34), on = key === 'slide' && S.T - S.at > 3 ? 1 : 0; st.side += (0.1 * on - st.side) * k; st.yaw += (1.15 * on - st.yaw) * k; }   // (the slide lies across the road in its clip: turned, his feet lead and his head is up, seen from behind)
-      M.compose(v4.set(S.x + st.side * S.size, S.y + lift * s, S.z || 0), q3, v2); M2.makeRotationY(Math.PI + st.yaw); M.multiply(M2); m.matrix.copy(M); e.matrix.copy(M); m.matrixWorldNeedsUpdate = e.matrixWorldNeedsUpdate = true;
+      q3.setFromEuler(eu.set(S.seat ? S.rx || 0 : -pitch, 0, -S.lean * (S.seat ? 0.42 : 0.36), 'ZXY')); { const k = 1 - Math.exp(-dt * 34), on = key === 'slide' && S.T - S.at > 3 ? 1 : 0; st.side += (0.1 * on - st.side) * k; st.yaw += (1.15 * on - st.yaw) * k; }   // (the slide lies across the road in its clip: turned, his feet lead and his head is up, seen from behind; + down and nearer, so that hip and heel touch the road over his shadow)
+      M.compose(v4.set(S.x + st.side * S.size, S.y + lift * s - 0.13 * st.yaw, (S.z || 0) + 0.38 * st.yaw), q3, v2); M2.makeRotationY(Math.PI + st.yaw); M.multiply(M2); m.matrix.copy(M); e.matrix.copy(M); m.matrixWorldNeedsUpdate = e.matrixWorldNeedsUpdate = true;
     },
   };
 }
