@@ -9,7 +9,7 @@ export const HERO_URL = modelUrl('hero-bot');
 /** every file's bytes: the loading picture counts them (a server that packs a file says another number) */
 export const SIZE = Object.freeze({
   'sky/night.webp': 254328, 'sky/blackhole.webp': 50860, 'sky/bolts.webp': 11250, 'sky/city.webp': 92298, 'sky/day.webp': 141368, 'sky/frozen.webp': 79690, 'sky/storm.webp': 130664, 'sky/warp.webp': 215360,
-  'glb/hero-bot': 139248, 'glb/mothership': 299680, 'glb/megabot': 288392, 'glb/ufo': 142120, 'glb/brute': 264108, 'glb/boss': 250596, 'glb/giant': 132108,
+  'glb/hero-bot': 139248, 'glb/mothership': 299680, 'glb/megabot': 288392, 'glb/ufo': 142120, 'glb/brute': 264108, 'glb/boss': 250596, 'glb/giant': 132104,
 });
 /** a file's name → its address */
 export const urlOf = id => (id.startsWith('sky/') ? SKY_URL(id.slice(4)) : modelUrl(id.slice(4)));

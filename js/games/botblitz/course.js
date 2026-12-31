@@ -182,8 +182,8 @@ const PACK = Object.freeze({ mini: 9, rockets: 11, arc: 11 }), ROWS_D = 15600;  
 export const MOST = 340, PACK_MOST = 185, ROCK_MOST = 160;
 /** … nor past a share (%) of the army the course expects: a magenta squad · a clump of jelly (P4B) */
 export const SQUAD_PCT = 120, CLUMP_PCT = 75;
-/** … and from about 2:50 on it is THE PINK SQUADS that end a run (P4I: a fair avalanche no longer does): their ceiling and their share of the expected army climb, by the beat (P4J: + fall again from about 6:40 on: who is that good can go on · P4K: seven places earlier, THE BOSS comes a sector sooner) */
-const LATE_MOST = [[53, 340], [64, 700], [88, 2100], [92, 4400], [112, 4400], [120, 1100]], LATE_PCT = [[53, 120], [64, 220], [88, 630], [92, 1300], [112, 1300], [120, 330]];
+/** … and from about 2:50 on it is THE PINK SQUADS that end a run (P4I: a fair avalanche no longer does): their ceiling and their share of the expected army climb, by the beat (P4J: + fall again from about 6:40 on: who is that good can go on · P4K: seven places earlier, THE BOSS comes a sector sooner · P4L: bigger from 3:30 on, because nobody loses a run in THE GIANT's half minute) */
+const LATE_MOST = [[53, 340], [64, 700], [71, 850], [85, 3200], [92, 5000], [119, 5000], [127, 1100]], LATE_PCT = [[53, 120], [64, 220], [71, 280], [85, 950], [92, 1450], [119, 1450], [127, 330]];
 /** (P4I-2, THE SQUADS ARE FAIR) … but the course does not know his army: as squad `size` of beat `i` comes alive it is cut to twice the army `n` he really has. From FAIR_TO[0] (about 3:30) on that limit climbs evenly to the size above, which it has reached as THE BOSS comes (about 45 s): this is what ends the long runs */
 export const FAIR_TO = [[71, 0], [87, 100]];
 export function squadLimit(i, n, size) { const two = Math.max(RO.few, n * RO.most); return size <= two ? size : two + div((size - two) * ramp(FAIR_TO, i), 100); }
@@ -286,7 +286,7 @@ function beat(S, seed, i, role, d = '.', [ja, ma] = [0, 0], was = '') {
   // (a × 2 is paid back: far over the curve a G is a P, far under it a P is a G — by the EXPECTED army, so the course is the same for everybody)
   if (i > 8 && 'GPB'.includes(role)) { const c = curve(i); kind = kind === 'B' ? (e * 5 > c * 6 ? 'P' : 'G') : role === 'G' && i > 21 && e * 2 > c * 3 ? 'P' : role === 'P' && e * 3 < c * 2 ? 'G' : role; }
   // (P4L: the first pair behind THE FLOOD is blue on one side at least · HIS ARMY COLLAPSED at 3:10 to 3:30: in there at most one pair is red on both)
-  if ('GPBD'.includes(role) && kind !== 'G' && (was === 'c' || (inHours(i) && S.reds > 0))) kind = 'G';
+  if ('GPBDf'.includes(role) && kind !== 'G' && (was === 'c' || (inHours(i) && S.reds > 0))) kind = 'G';
   // (P4B: no × 3 from the first shuffled sector on, and every second × 2 is two blues — so is each blue pair of THE BOSS, always for BOSS_ARMY bots)
   const late = i >= firstOf(SHUFFLED) && !S.tour;
   if (role === 'N') two = blues(rand, e, 35, 41, 40);
@@ -315,7 +315,7 @@ function beat(S, seed, i, role, d = '.', [ja, ma] = [0, 0], was = '') {
     S.bt = { g: i, kind: 'mini', e, door: S.brutes++ > 0 }; two = [[GUN, MINIGUN, ADD, 0], S.minis++ % 2 ? [SUB, small(e, i, S.gun)] : [ADD, round(5 + div(e * 18, 100))]];
   }
   // (NO WAY BACK, P4J: blue or red as the curve asks, × or ÷ beside a live gate or two live ones; its numbers are the engine's, made for the army that really comes — here for the expected one)
-  else if (role === 'I') { const red = e * 5 > curve(i) * 6, ops = at(rand, 0, 2) ? [red ? DIV : MUL, red ? SUB : ADD] : red ? [SUB, SUB] : [ADD, ADD], q = sumsOf(seed, i, ops, e, div(f * BAR.thumb, 100), !S.bars++); two = [q.l, q.r]; bar = { n: q.n }; }
+  else if (role === 'I') { const red = e * 5 > curve(i) * 6 && !(inHours(i) && S.reds > 0), ops = at(rand, 0, 2) ? [red ? DIV : MUL, red ? SUB : ADD] : red ? [SUB, SUB] : [ADD, ADD], q = sumsOf(seed, i, ops, e, div(f * BAR.thumb, 100), !S.bars++); two = [q.l, q.r]; bar = { n: q.n }; }
   if (role === 'R') T = rocks(rand, e, i);
   else if (role === 'Y') T = grays(rand, i);
   else if (role === 'H') { T = theWall(rand, e, i); nth = S.walls++; next = div(e * 97, 100); }
@@ -416,8 +416,8 @@ function lay(k, L, mini, fill = null) {
 const fits = (k, L, mini) => lay(k, L, mini).R.length <= roomOf(k);
 /** THE BIG ONE of a sector (P4K): from the 3rd ship to THE BOSS NO WAY BACK and THE FLOOD take turns, a barrier first; it stands in any place among the hand's things that has the calm it needs (never behind MEGA BOT, who ends his sector) */
 const among = (L, X) => L.map((_, j) => j).concat(L[L.length - 1] === GIANT ? [] : [L.length]).map(j => [...L.slice(0, j), X, ...L.slice(j)]);
-/** (P4L) THE GIANT needs his sector nearly for himself: ONE of the hand's things stays there, MEGA BOT if he is in it, else any */
-const cut = (k, L) => (k !== GI.sector ? [L] : L.includes(GIANT) ? [[GIANT]] : L.map(T => [T]));
+/** (P4L) THE GIANT needs his sector nearly for himself: ONE of the hand's things stays there: the avalanche if it is in it, else a hunt or the brute, MEGA BOT only if there is nothing else (nobody can lose while THE GIANT stands: what is left of the sector has to be a danger) */
+const cut = (k, L) => (k !== GI.sector ? [L] : L.includes(SLIDE) ? [[SLIDE]] : L.some(T => T !== GIANT) ? L.filter(T => T !== GIANT).map(T => [T]) : [[GIANT]]);
 export const fenced = k => k >= MID_K && k < BOSS_K && (k - MID_K) % 2 === 0, flooded = k => k === FIRST_FLOOD || (k > MID_K && k < BOSS_K && !fenced(k)), FIRST_FLOOD = 1;
 const bigOf = k => (fenced(k) ? FENCE : k >= SHUFFLED && flooded(k) ? MANY : ''), withBig = (k, L, mini) => (bigOf(k) ? cut(k, L).flatMap(Q => among(Q, bigOf(k))).filter(M => fits(k, M, mini)) : [L]), roomy = (k, L, mini) => withBig(k, L, mini).length > 0;
 function placed(k, L, mini) { const Q = withBig(k, L, mini), one = k === MID_K ? Q.filter(q => q[0] === FENCE) : []; return one.length ? one : Q.length ? Q : [L]; }   // (the first barrier of a run as early as it can be, about 1:45)

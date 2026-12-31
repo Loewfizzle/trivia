@@ -7,8 +7,9 @@ import { frontOf } from './stream.js';
 import { wallSpot } from './army.js';
 import { floodOn, floodAt, robotY, laneAt } from './flood.js';
 import { wallAt } from './ambush.js';
+import { giantOn, warnOf, needOf, inLine } from './giant.js';
 import { CLAWS, isOpen } from './fight.js';
-import { ADD, GUN, LIT, ROCK_LANES, WALL, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, RANGE, UF, BR, SHIELD, ROCKETS, ARC, MEGA, FL, BAR, SM, LEAD, LASER, LZ, BS, BOSS, RIFLE, worthAt, chipAt } from './tuning.js';
+import { ADD, GUN, LIT, ROCK_LANES, WALL, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, RANGE, UF, BR, SHIELD, ROCKETS, ARC, MEGA, FL, BAR, SM, LEAD, LASER, LZ, BS, BOSS, COLOSSUS, GI, RIFLE, worthAt, chipAt } from './tuning.js';
 
 /** the hits a second the army makes now, all columns */
 export const firepower = run => rateNow(run) / 60 + (run.sp === ROCKETS ? 30 : 0) + (run.sp === ARC ? 60 : 0);
@@ -50,10 +51,16 @@ export function wallPlace(run, rule = 1, who = '', blind = null) {
 }
 /** THE FLOOD (P4K) as he sees it: how much it is worth to stand at `x`: the lanes his fire reaches from there, the nearer their front the more. So he sweeps by himself: what he does not shoot comes on */
 export function floodWorth(run, x) { const F = run.fl, m = laneAt(x); let s = 0; for (let l = Math.max(0, m - FL.wide); l <= Math.min(FL.lanes - 1, m + FL.wide); l++) if (F.a[l] < FL.per) { const q = Math.max(0, 15000 - (robotY(F, l, F.a[l]) - run.y)) / 1000; s += q * q; } return s; }
+/** THE GIANT (P4L) as he sees it: out of the red half first, then on to the plate, then before what glows; between them near the middle: it is half a step to either side */
+export function giantWorth(run, x, blind) {
+  const G = run.gi, sees = (k, n) => !(blind && blind({ k: COLOSSUS, id: `${k}${G.i}:${n}` })); let s = -Math.abs(x) / 3000;
+  if (warnOf(G) && x * G.sd > -LEAD.half - 150 && sees('g', G.q)) s -= 6; if (G.pl && G.pl < 3 && sees('p', G.r)) s += (Math.abs(x - G.px) <= GI.pw ? 3 : 0) - Math.abs(x - G.px) / 2000;
+  return needOf(G) ? s + (inLine(G, x) ? 2.5 : 0) : s;
+}
 /** where the careful bot wants to stand */
 export function wants(run, rule = 1, who = '', blind = null) {
   const n = run.count, [LO, HI] = roomAt(run), next = nextRow(run), row = next && (untold(run, next, next.l) || untold(run, next, next.r)) ? null : next, fire = firepower(run), side = betterSide(run, rule, who), N = 21, mega = run.sp === MEGA, shield = run.sp === SHIELD || mega, wide = Math.max(1, leftAt(run, 0) + rightAt(run, 0)), SPEED = speedAt(run.y), him = shield || run.sf > 60 ? 0 : run.cr ? (saveState(run) > 1 ? HELD : 9) : 4, room = run.cr ? 700 : 350;
-  const fl = floodOn(run);
+  const gi = giantOn(run), fl = floodOn(run) && !gi;
   const tGate = row ? (row.y - run.y - (run.nb && run.nb.i === row.i ? BAR.fix : 0)) / SPEED / 60 : 9, lit = row && isLit(run, row);
   let best = 0, top = -1e9; const hole = mega ? null : wallPlace(run, rule, who, blind);
   for (let j = 0; j < N; j++) {
@@ -65,7 +72,7 @@ export function wants(run, rule = 1, who = '', blind = null) {
       // (the fire lands on the side it stands on: right over, while it counts)
       if (lit) s += (sd === side ? shared(a, b, Math.min(0, side * 4500), Math.max(0, side * 4500)) / wide : 0) * 1.5;
     }
-    if (fl) s += floodWorth(run, x) / 60;
+    if (fl) s += floodWorth(run, x) / 60; if (gi) s += giantWorth(run, x, blind);
     if (hole !== null) s -= Math.min(9, Math.abs(x - hole) / 300);
     // THE BOSS (P3F): out of a called lane, into the gap of the MEGA LASER; between two of them he stands under ONE claw, the weaker one, until it is off
     const Q = run.boss;
