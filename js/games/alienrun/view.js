@@ -1,26 +1,33 @@
-// THE ALIEN RUNNER — THE GRAY-BLOCK VIEW (R1 + R2 — docs/alienrun.md "THE VIEW"): three.js, plain shapes, no textures. It reads the run, it never changes it.
-// He stands at z = 0, the road comes along −z. Everything is made once; a frame writes matrices only (no garbage).
+// THE ALIEN RUNNER — THE VIEW (docs/alienrun.md "THE VIEW"): three.js. It reads the run, it never changes it. He stands at z = 0, the road comes along −z.
+// R3: the moon, him, his ship + the effects are real (moon.js · props.js · alien.js · ship.js · fx.js, all through look.js); the other stages are still plain blocks, through the same
+// output. Everything is made once, before the first run; a frame writes numbers only (no garbage).
 import * as THREE from 'three';
-import { loadModel } from '../lightsout/models.js';
-import { createKind } from '../lightsout/horde.js';
-import { M, HZ, LANE, MOON, FLIGHT, CRASH, FARM, NY, TS, BEAM, KINDS, CAM, SHIP, DUCK_T, JUMP, MUGGER, SEEN } from './tuning.js';
+import { createTiers } from '../kit/tiers.js';
+import { M, HZ, LANE, MOON, FLIGHT, CRASH, FARM, NY, TS, BEAM, KINDS, CAM, SHIP, DUCK_T, JUMP, BOUNCE, MUGGER, SEEN } from './tuning.js';
 import { SEG, TRIP_LEN, poseOf } from './course.js';
 import { RUN, JUMPING, DUCKING, BOUNCING, SLAMMING, CLIMB, DIVE, flying } from './engine.js';
 import { build, SHAPES, SAUCER } from './shapes.js';
-import { COLOR, LOOK, EDGES, EDGE_PT, CYAN } from './colors.js';
-import { REAL_SHAPES, CANISTER } from './real.js';
+import { COLOR, LOOK, REAL, EDGES, EDGE_PT, CYAN } from './colors.js';
+import { REAL_SHAPES } from './real.js';
+import { U, hx, shown, over, own, still, many, celMat, createOutput } from './look.js';
+import { hash } from './forge.js';
+import { loadFiles } from './files.js';
+import { createAlien, SEAT } from './alien.js';
+import { createMoon } from './moon.js';
+import { createProps, cellShape, bigShape } from './props.js';
+import { createShip } from './ship.js';
+import { createFx } from './fx.js';
 
 const LM = LANE / 1000, FAR = 150, DEG = Math.PI / 180;
-const hash = n => { let t = Math.imul(n ^ 0x5bd1e995, 0x27d4eb2d); t ^= t >>> 15; t = Math.imul(t, 0x165667b1); return ((t ^ (t >>> 13)) >>> 0) / 4294967296; };
 const ease = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = x => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); };
 
 export function createView(host, { calm = false } = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.info.autoReset = true; host.appendChild(renderer.domElement); renderer.domElement.className = 'ar-canvas';
+  const renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+  renderer.info.autoReset = false; host.appendChild(renderer.domElement); renderer.domElement.className = 'ar-canvas';
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(66, 390 / 844, 0.5, 320);
-  scene.fog = new THREE.Fog(0x000000, 85, FAR); scene.background = new THREE.Color(0);
+  scene.fog = new THREE.Fog(0x000000, 85, FAR); const out = createOutput(renderer);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8f9a, 2.1), sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(-3, 8, 6); scene.add(hemi, sun);
-  const lit = new THREE.MeshLambertMaterial({ vertexColors: true }), flat = c => new THREE.MeshBasicMaterial({ color: c });
+  const lit = shown(new THREE.MeshLambertMaterial({ vertexColors: true })), flat = c => shown(new THREE.MeshBasicMaterial({ color: c }));
 
   // ---- the camera: he is 14.5 % of the screen's height, his feet a quarter up from the bottom, the horizon a third down from the top; the wider the view the nearer it stands
   const rig = { h: CAM.h / 1000, z: CAM.z / 1000, x: 0, y: 0, fov: 66, kick: 0, lift: 0 };
@@ -34,7 +41,7 @@ export function createView(host, { calm = false } = {}) {
   const strip = [0, 1].map(() => { const road = new THREE.Mesh(plane, flat(0)), side = new THREE.Mesh(plane, flat(0)); road.frustumCulled = side.frustumCulled = false; scene.add(side, road); return { road, side }; });
   const inst = (geo, mat, max) => { const m = new THREE.InstancedMesh(geo, mat, max); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
   const cube = new THREE.BoxGeometry(1, 1, 1), tint = new THREE.Color();
-  const DASH = 5, dashes = inst(cube, new THREE.MeshBasicMaterial({ color: 0xffffff }), 150), blocks = inst(cube, new THREE.MeshLambertMaterial({ color: 0xffffff }), 260);
+  const DASH = 5, dashes = inst(cube, flat(0xffffff), 150), blocks = inst(cube, shown(new THREE.MeshLambertMaterial({ color: 0xffffff })), 260);
   const put = (m, i, x, y, z, sx, sy, sz) => { const a = m.instanceMatrix.array, o = i * 16; a[o] = sx; a[o + 1] = a[o + 2] = a[o + 3] = a[o + 4] = 0; a[o + 5] = sy; a[o + 6] = a[o + 7] = a[o + 8] = a[o + 9] = 0; a[o + 10] = sz; a[o + 11] = 0; a[o + 12] = x; a[o + 13] = y; a[o + 14] = z; a[o + 15] = 1; };
   /** the same with a turn about x (roll), then y */
   const putR = (m, i, x, y, z, s, rx, ry, rz = 0, sy = 1) => { E.set(rx, ry, rz); Q4.setFromEuler(E); V1.set(x, y, z); V2.set(s, s * sy, s); MX.compose(V1, Q4, V2); MX.toArray(m.instanceMatrix.array, i * 16); };
@@ -43,86 +50,73 @@ export function createView(host, { calm = false } = {}) {
 
   // ---- the props: one draw a kind
   const kinds = {}, test = {}, real = {}; for (const [id, [rule, parts]] of Object.entries(SHAPES)) { test[id] = build(rule, parts); real[id] = build(...REAL_SHAPES[id]); kinds[id] = inst(real[id], lit, id === 'fence' || id === 'barricade' || id === 'rock' ? 40 : 24); }
-  // THE WHITE EDGE (real colors only): one flat bar a lane, on top of what he jumps, under what he ducks (colors.js#EDGES)
-  const edges = inst(cube, new THREE.MeshBasicMaterial({ color: 0xffffff }), 110);
-  // THE BIG CELLS: a canister (high up it stands, low on the ground it lies)
-  const bigs = inst(build(0, CANISTER), new THREE.MeshLambertMaterial({ vertexColors: true, color: CYAN, emissive: 0x0b5c68 }), 24);
-  const cellGeo = (() => { const g = new THREE.OctahedronGeometry(0.3, 0); g.scale(0.85, 1.25, 0.85); return g; })(), cells = inst(cellGeo, new THREE.MeshLambertMaterial({ color: COLOR.cell, emissive: 0x9fa6b0 }), 160);
-  const disc = new THREE.CircleGeometry(1, 24); disc.rotateX(-Math.PI / 2);
-  const shades = inst(disc, new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.55, depthWrite: false }), 40), warns = inst(disc, new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.86, depthWrite: false }), 12);
-  const bits = inst(cube, new THREE.MeshBasicMaterial({ color: 0xffffff }), 90); bits.setColorAt(0, tint);
+  // THE WHITE EDGE (real colors only): one flat bar a lane, on top of what he jumps, under what he ducks (colors.js#EDGES), a thin dark line round it (it stands on pale ground too)
+  const edges = inst(cube, flat(0xffffff), 110), lines = inst(cube, flat(0x0b1028), 110);
+  // THE CELLS: small glowing canisters; the big one with its ring (with the test colors on: R2's white ones)
+  const cells = many(scene, cellShape(), celMat(), 160), bigs = many(scene, bigShape(), celMat(), 24), oldCell = (() => { const g = new THREE.OctahedronGeometry(0.3, 0); g.scale(0.85, 1.25, 0.85); return g; })(), cells0 = inst(oldCell, shown(new THREE.MeshLambertMaterial({ color: COLOR.cell, emissive: 0x9fa6b0 })), 160);
+  const disc = new THREE.PlaneGeometry(2, 2); disc.rotateX(-Math.PI / 2);
+  // (soft round shadows: under what moves, under what stands in the road, the dark ones that warn)
+  const soft = (hex, a, hard) => over(new THREE.ShaderMaterial({ uniforms: own({ uC: { value: new THREE.Vector4(...hx(hex), a) } }), vertexShader: 'varying vec2 vQ; void main() { vQ = uv * 2.0 - 1.0; vec4 p = vec4(position, 1.0);\n#ifdef USE_INSTANCING\np = instanceMatrix * p;\n#endif\ngl_Position = projectionMatrix * modelViewMatrix * p; }', fragmentShader: `varying vec2 vQ; uniform vec4 uC; void main() { float d = length(vQ); gl_FragColor = vec4(uC.rgb, uC.a * (1.0 - smoothstep(${hard}, 1.0, d))); }` }));
+  const shades = inst(disc, soft(0x0b1230, 0.62, '0.45'), 42), warns = inst(disc, soft(0x05060c, 0.88, '0.8'), 12); shades.renderOrder = -3; warns.renderOrder = -3;
   // (in space no shadow is seen: a dark red patch says which lane a thing is in, a pale one where he flies)
-  const patch = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.8, depthWrite: false }), marks = inst(disc, patch(0x5c1512), 40), under = new THREE.Mesh(disc, patch(0x2f3b4c)); under.scale.set(0.8, 1, 0.8); under.visible = false; scene.add(under);
+  const patch = c => soft(c, 0.8, '0.86'), marks = inst(disc, patch(0x5c1512), 40), under = new THREE.Mesh(disc, patch(0x2f3b4c)); under.scale.set(0.8, 1, 0.8); under.visible = false; scene.add(under);
   // the steps + the beam at the end of Times Square, the ship that waits on the moon
   const stepsOf = (a, b, c, e) => build(0, Array.from({ length: 12 }, (_, i) => ['box', [7, 0.24 * (i + 1), 0.7], [0, 0.12 * (i + 1), -0.35 - i * 0.7], a]).concat(Array.from({ length: 12 }, (_, i) => ['box', [7, 0.07, 0.08], [0, 0.24 * (i + 1) - 0.02, 0.02 - i * 0.7], b]), [-0.95, 0.95].map(q => ['box', [0.1, 0.04, 14], [q, 2.89, -15.4], c]), [['box', [7, 2.88, 14], [0, 1.44, -15.4], e]]));
   const stepsTest = stepsOf(0x55575f, 0x9da0aa, 0x8b8e98, 0x5a5c64), stepsReal = stepsOf(0x8f1f22, 0xb04a48, 0xa04a4a, 0x7d2023), steps = new THREE.Mesh(stepsReal, lit); steps.visible = false; scene.add(steps);
   const stepCow = new THREE.Mesh(kinds.cow.geometry, lit); stepCow.visible = false; scene.add(stepCow);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.35, 60, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0xc8ff9a, transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide, fog: false })); beam.visible = false; scene.add(beam);
-  const ship = new THREE.Group(), hull = new THREE.Mesh(build(0, SAUCER), lit); ship.add(hull); scene.add(ship);
-  const limeLit = new THREE.MeshLambertMaterial({ color: COLOR.lime, emissive: 0x1c4a05 }), glass = new THREE.MeshLambertMaterial({ color: 0xdfe8ee, transparent: true, opacity: 0.28, depthWrite: false });
-  const pilot = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 14), limeLit), dome = new THREE.Mesh(new THREE.SphereGeometry(0.46, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), glass); pilot.position.y = 0.38; dome.position.y = 0.2; dome.scale.y = 1.15; ship.add(pilot, dome); ship.scale.setScalar(0.86);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.35, 60, 28, 1, true), shown(new THREE.MeshBasicMaterial({ color: 0xc8ff9a, transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide, fog: false }))); beam.visible = false; scene.add(beam);
 
-  // ---- him: the LIGHTS OUT trooper in lime with a big ball for a head; until he is there (or never), a capsule with the same head
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 22, 16), limeLit), body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.72, 6, 14), limeLit); scene.add(ball, body);
-  let man = null, headAt = null;
-  loadModel('trooper').then(md => {
-    if (!md) return;
-    try {
-      const g = md.geo, pos = g.attributes.position, J = g.attributes.aJ, W = g.attributes.aW, R = md.boneNames.indexOf('Wrist.R'), L = md.boneNames.indexOf('Wrist.L'), hd = md.boneNames.indexOf('Head');
-      const own = v => { let b = 0; for (let k = 1; k < 4; k++) if (W.getComponent(v, k) > W.getComponent(v, b)) b = k; return J.getComponent(v, b); };
-      // (the gun hangs on the right hand: whatever has no twin on the left one is the gun)
-      const key = (x, y, z) => `${Math.round(x * 100)},${Math.round(y * 100)},${Math.round(z * 100)}`, left = new Set(); for (let v = 0; v < pos.count; v++) if (own(v) === L) for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) for (const c of [-1, 0, 1]) left.add(key(-pos.getX(v) + a / 100, pos.getY(v) + b / 100, pos.getZ(v) + c / 100));
-      const gone = new Uint8Array(pos.count); for (let v = 0; v < pos.count; v++) { const b = own(v); if (b === hd || (b === R && !left.has(key(pos.getX(v), pos.getY(v), pos.getZ(v))))) gone[v] = 1; }
-      const I = g.index.array, keep = []; for (let i = 0; i < I.length; i += 3) if (!(gone[I[i]] || gone[I[i + 1]] || gone[I[i + 2]])) keep.push(I[i], I[i + 1], I[i + 2]); g.setIndex(keep);
-      const col = g.attributes.color.array; for (let i = 0; i < col.length; i += 3) { const l = 0.32 + 0.35 * (0.3 * col[i] + 0.59 * col[i + 1] + 0.11 * col[i + 2]); col[i] = col[i + 1] = col[i + 2] = l; } g.attributes.paint.array.fill(1);
-      // his neck in every frame of the run (the ball sits on it)
-      const c = md.clips.run, D = md.pose.image.data, w = md.pose.image.width; headAt = [];
-      for (let f = 0; f <= c.frames; f++) { const at = ((c.row + (f % c.frames)) * w + hd * 2) * 4, h = k => THREE.DataUtils.fromHalfFloat(D[at + k]); V1.set(0, 1.62, 0.02).applyQuaternion(Q4.set(h(0), h(1), h(2), h(3))); headAt.push([V1.x + h(4), V1.y + h(5), V1.z + h(6)]); }
-      const k = createKind(md, { max: 1, rough: 0.6, metal: 0 }); k.count = 1; k.twin.visible = false; tint.setHex(COLOR.lime); k.tint(0, tint.r, tint.g, tint.b, 1); k.play(0, k.ids.run, 0); scene.add(k.mesh); man = k; man.clip = c;
-    } catch (e) { console.warn('the stand-in stays a capsule', e); }
-  });
+  // ---- what comes from the files (or its stand-in): made when they are there, before the first run can start
+  let him = null, moon = null, MP = null, ship = null, fx = null, ready = false; const FOG = hx(0x5d6893), PALE = hx(0xcfd8ea), sky0 = hx(0x050716), sky1 = hx(0x18204a), tmp = [0, 0, 0];
+  const tiers = createTiers({ stutter: true, apply: t => { tier = t; if (fx) fx.tier(t); } }); let tier = 2;
+  async function make() {
+    const f = await loadFiles(); moon = createMoon(scene, f); MP = createProps(scene, f.props); const saucer = () => { const g = build(0, SAUCER), c = g.attributes.color, a = new Float32Array(c.count * 4), t = new THREE.Color(); for (let i = 0; i < c.count; i++) { t.setRGB(c.getX(i), c.getY(i), c.getZ(i)).convertLinearToSRGB(); a[i * 4] = t.r; a[i * 4 + 1] = t.g; a[i * 4 + 2] = t.b; } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); return g; };
+    ship = createShip(scene, f.props && f.props.ufo, f.props ? null : saucer()); him = createAlien(scene, f.alien); fx = createFx(scene); fx.tier(tier); have.alien = !!f.alien; have.props = !!f.props; have.earth = !!(f.day && f.clouds);
+    // (everything is drawn once, unseen, so no program and no picture is left for a run)
+    const was = []; scene.traverse(o => { if (o.isMesh) { was.push([o, o.visible, o.count]); o.visible = true; if (o.isInstancedMesh && !o.count) o.count = 1; } }); moon.warm(); MP.warm(); fx.warm(true); renderer.setRenderTarget(out.main); try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch { /* the first draw compiles */ }
+    out.draw(scene, cam, true); for (const [o, v, n] of was) { o.visible = v; if (o.isInstancedMesh) o.count = n; } moon.hide(); fx.warm(false); ready = true; return true;
+  }
+  const have = { alien: false, props: false, earth: false }, whenReady = make().catch(e => { console.warn('the picture', e); return false; });
 
-  // ---- little pieces: dust, sparks, a shield's glass
-  const BN = 90, bp = new Float32Array(BN * 7); let bi = 0;
-  const bit = (x, y, z, vx, vy, vz, life, hex, size) => { const o = bi * 7; bp[o] = x; bp[o + 1] = y; bp[o + 2] = z; bp[o + 3] = vx; bp[o + 4] = vy; bp[o + 5] = vz; bp[o + 6] = life; bs[bi] = size; bits.setColorAt(bi, tint.setHex(hex)); bits.instanceColor.needsUpdate = true; bi = (bi + 1) % BN; };
-  const bs = new Float32Array(BN);
-  let dice = 7; const rnd = () => { dice = (dice * 48271) % 2147483647; return dice / 2147483647; }, sway = () => rnd() * 2 - 1;
-
-  const S = { t: 0, lean: 0, sq: 1, look: -1, d: 0, x: 0, y: 0, mugX: 0, mugRun: 0, spin: 0, low: 0, real: true }, P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
-  function resize() { const w = host.clientWidth || 390, h = host.clientHeight || 844; renderer.setPixelRatio(Math.min(3, window.devicePixelRatio || 1)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  const S = { t: 0, lean: 0, look: -1, x: 0, y: 0, mugX: 0, mugRun: 0, real: true, idle: false, w: 390, h: 844, ko: -1, koY: 0, koShip: false, leap: -1, flash: 0, lid: 0, hot: 0, puff: 0, ground: 0, v: 15 }, A = { x: 0, y: 0, z: 0, st: 0, at: 0, T: 0, moon: true, v: 15, lean: 0, idle: false, seat: false, fall: 0, size: 1, dt: 0, t: 0 }, wasUp = new Float32Array(512), P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
+  function resize() { const w = host.clientWidth || 390, h = host.clientHeight || 844, dpr = Math.min(3, window.devicePixelRatio || 1); S.w = w; S.h = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); out.size(Math.floor(w * dpr), Math.floor(h * dpr)); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   resize(); aim(66);
 
   /** REAL COLORS (true) or the old test colors: every shape is there already, only the pointers change */
   function look(on) {
-    S.real = !!on; for (const id in kinds) kinds[id].geometry = on ? real[id] : test[id]; stepCow.geometry = kinds.cow.geometry; steps.geometry = on ? stepsReal : stepsTest; edges.visible = !!on;
-    cells.material.color.setHex(on ? CYAN : COLOR.cell); cells.material.emissive.setHex(on ? 0x0f7f90 : 0x9fa6b0); bigs.material.color.setHex(on ? CYAN : COLOR.cell); bigs.material.emissive.setHex(on ? 0x0b5c68 : 0x6b7078); marks.material.color.setHex(on ? 0x8791a3 : 0x5c1512);
+    S.real = !!on; for (const id in kinds) kinds[id].geometry = on ? real[id] : test[id]; stepCow.geometry = kinds.cow.geometry; steps.geometry = on ? stepsReal : stepsTest; edges.visible = lines.visible = !!on; cells0.visible = !on;
+    marks.material.uniforms.uC.value.set(...hx(on ? 0x8791a3 : 0x5c1512), 0.8);
   }
   look(true);
 
   /** the road's looks at a stage */
-  const paint = st => { const L = LOOK[st]; scene.background.setHex(L.sky); scene.fog.color.setHex(L.sky); };
+  const paint = st => { const c = st === MOON ? FOG : hx(LOOK[st].sky); scene.fog.color.setRGB(c[0], c[1], c[2]); U.uFogC.value.set(c[0], c[1], c[2]); scene.fog.near = st === MOON ? 74 : 85; U.uFog.value.set(scene.fog.near, FAR); };
 
   /** one picture: `a` (0 … 1) between the tick before (px, py, pd) and now; dt = seconds since the last one */
   function draw(run, prev, a, dt) {
-    S.t += dt; const d = prev.d + (run.d - prev.d) * a, x = (prev.x + (run.x - prev.x) * a) / 1000, y = (prev.y + (run.y - prev.y) * a) / 1000;
+    if (!ready) return; const t0 = performance.now(); S.t += dt; U.uT.value = S.t % 1000; const d = prev.d + (run.d - prev.d) * a, x = (prev.x + (run.x - prev.x) * a) / 1000, y = (prev.y + (run.y - prev.y) * a) / 1000;
     const base = Math.floor(d / TRIP_LEN) * TRIP_LEN, at = d - base; let st = 0; while (st < 6 && at >= SEG[st].to) st++;
-    const seg = SEG[st], v = run.v || 15000, inTo = (at - seg.from) / M, left = (seg.to - at) / M, air = flying(run), p = (at - seg.from) / seg.len;
+    const seg = SEG[st], v = run.v || 15000, wild = st === MOON, inTo = (at - seg.from) / M, left = (seg.to - at) / M, air = flying(run), p = (at - seg.from) / seg.len;
     if (S.look !== st) { S.look = st; paint(st); }
     // ---- how far below the ground lies: the ship takes off, falls out of the sky; the beam lifts him
-    let sink = 0; if (st === FLIGHT) sink = inTo < 45 ? smooth(inTo / 45) * 70 : 999; else if (st === CRASH) sink = p < 0.4 ? 46 * (1 - p / 0.4) : 0; else if (st === BEAM) sink = smooth((p - 0.12) / 0.8) * 26;
+    let sink = 0; if (st === FLIGHT) sink = inTo < 60 ? 90 * (inTo / 60) * (inTo / 60) : 999; else if (st === CRASH) sink = p < 0.4 ? 46 * (1 - p / 0.4) : 0; else if (st === BEAM) sink = smooth((p - 0.12) / 0.8) * 26;
     const next = st === FARM || st === NY || st === CRASH ? st + 1 : st === TS ? TS : -1;
     strip.forEach((s, i) => {
-      const L = LOOK[i ? next : st], on = i ? next >= 0 && left < FAR : sink < 900; s.road.visible = s.side.visible = !!on && !!L; if (!on || !L) return;
+      const L = LOOK[i ? next : st], on = i ? next >= 0 && left < FAR : sink < 900; s.road.visible = s.side.visible = !!on && !!L && !wild && st !== FLIGHT; if (!s.road.visible) return;
       const z0 = i ? -left : 30, len = i ? 320 : left < FAR && next >= 0 ? left + 30 : 330; s.road.material.color.setHex(L.road); s.side.material.color.setHex(L.side);
       s.road.position.set(0, -sink, z0); s.road.scale.set(3 * LM + 0.3, 1, len); s.side.position.set(0, -sink - 0.05, z0); s.side.scale.set(260, 1, len);
     });
+    // ---- the sky of every stage; the moon: its ground + all that stands beside the road (it drops away under the ship as the flight begins)
+    { const mp = wild ? p : 1, space = wild || st === FLIGHT, er = space && inTo < 90 + (wild ? 1e6 : 0) ? S.w * (0.168 + 0.165 * mp) : 0, off = wild ? 0 : smooth(inTo / 90) * S.h * 0.6, k = st === FLIGHT ? smooth(inTo / 120) : 0, L = hx3(LOOK[st].sky); for (let i = 0; i < 3; i++) tmp[i] = space ? sky1[i] * (1 - k * 0.55) : L[i];
+      moon.sky2(space ? sky0 : L, tmp, space ? 1 : 0, S.w * (0.85 - 0.02 * mp), S.h * 0.333 * (0.5 - 0.07 * mp) - off, er, -0.262 - 0.05 + mp * 0.1 + S.t * 0.0004, S.t * 0.0011, S.w, S.h, S.h * 0.333); }
+    if (wild) moon.draw(inTo, seg.len / M / 2, seg.len / M, 0, 0); else if (st === FLIGHT && inTo < 58) moon.draw(SEG[MOON].len / M + inTo, SEG[MOON].len / M / 2, SEG[MOON].len / M, sink, smooth((inTo - 26) / 30)); else moon.hide();
     // ---- the lane lines
     let n = 0; const m0 = Math.floor(at / M / DASH) - 2; dashes.material.color.setHex(LOOK[st].line);
-    for (let k = m0; k < m0 + 34 && n < 146; k++) { const z = -(k * DASH - at / M); for (const lx of [-1.5, -0.5, 0.5, 1.5]) { if (Math.abs(lx) > 1 && (k & 1) && st !== FLIGHT) continue; put(dashes, n++, lx * LM, (st === FLIGHT ? 0 : -sink) + 0.012, z, Math.abs(lx) > 1 ? 0.06 : 0.1, 0.012, Math.abs(lx) > 1 ? 4.2 : 2.1); } }
+    for (let k = m0; !wild && k < m0 + 34 && n < 146; k++) { const z = -(k * DASH - at / M); for (const lx of [-1.5, -0.5, 0.5, 1.5]) { if (Math.abs(lx) > 1 && (k & 1) && st !== FLIGHT) continue; put(dashes, n++, lx * LM, (st === FLIGHT ? 0 : -sink) + 0.012, z, Math.abs(lx) > 1 ? 0.06 : 0.1, 0.012, Math.abs(lx) > 1 ? 4.2 : 2.1); } }
     dashes.count = n; dashes.instanceMatrix.needsUpdate = true;
     // ---- the blocks beside the road (plain gray, never a prop): what tells the speed
     n = 0; const step = st === FLIGHT ? 9 : 7, b0 = Math.floor(at / M / step) - 1;
-    for (let k = b0; k < b0 + 24 && n < 250; k++) {
+    for (let k = b0; !wild && k < b0 + 24 && n < 250; k++) {
       const pos = k * step, z = -(pos - at / M), u = pos * M; let s2 = st; while (s2 < 6 && u >= SEG[s2].to) s2++; while (s2 > 0 && u < SEG[s2].from) s2--; const q = (u - SEG[s2].from) / SEG[s2].len; if (u < 0) continue;
       if (s2 !== st && (next < 0 || s2 !== next)) continue;
       const L = LOOK[s2], c = L.block, one = (bx, by, bz, sx, sy, sz, hex) => { put(blocks, n, bx, by - (s2 === FLIGHT ? 0 : sink), bz, sx, sy, sz); blocks.setColorAt(n, tint.setHex(hex)); n++; };
@@ -130,8 +124,8 @@ export function createView(host, { calm = false } = {}) {
       if (barn) { one(-3.5, 2.6, z, 0.5, 5.2, step, 0x4a4038); one(3.5, 2.6, z, 0.5, 5.2, step, 0x4a4038); one(0, 5.4, z, 7.5, 0.4, step, 0x3b332d); one(0, 5.1, z, 7, 0.4, 0.5, 0x5f544a); continue; }
       for (const s of [-1, 1]) {
         const r = hash(k * 2 + (s > 0 ? 1 : 0) + s2 * 977);
-        if (s2 === MOON) { if (r < 0.6) one(s * (4.6 + r * 14), 0.2 + r * 0.5, z + r * 3, 1 + r * 3, 0.6 + r * 1.8, 1.2 + r * 3, c); }
-        else if (s2 === FLIGHT) {
+        if (s2 === MOON) continue;
+        if (s2 === FLIGHT) {
           if (q > 0.27 && q < 0.53) { one(s * 3.6, 3.2, z, 0.5, 7.6, 1.1, c); if (s > 0) { one(0, 6.9, z, 7.4, 0.5, 1.1, c); one(0, -0.5, z, 7.4, 0.3, 1.1, 0x23272e); } one(s * 4.1, 3.2, z - 3, 0.3, 7.6, step, 0x171a20); }
           else one(s * (7 + r * 38), -14 + hash(k * 7 + s) * 34, z, 0.16, 0.16, q > 0.53 ? 5 : 0.6, 0x9aa3b0);
         } else if (s2 === FARM || s2 === CRASH) { if (q > 0.47 && s2 === FARM) { one(s * (3.7 + r * 0.3), 1.2, z, 0.9, 2.3 + r * 0.5, step - 0.7, c); one(s * 5.4, 1.3, z + 2, 1.6, 2.7, step, 0x151b10); } else if (r < 0.35) one(s * (7 + r * 30), 0.5, z, 1.2 + r * 4, 1 + r * 3, 2 + r * 3, 0x2a2017); }
@@ -141,17 +135,17 @@ export function createView(host, { calm = false } = {}) {
     blocks.count = n; blocks.instanceMatrix.needsUpdate = true; if (blocks.instanceColor) blocks.instanceColor.needsUpdate = true;
 
     // ---- the props
-    for (const k in kinds) count[k] = 0; let en = 0; const ptAt = host.clientHeight * 0.5 / Math.tan(cam.fov * DEG / 2); let sh = 0, wn = 0, mk = 0; S.spin += dt;
+    for (const k in kinds) count[k] = 0; let en = 0; const ptAt = S.h * 0.5 / Math.tan(cam.fov * DEG / 2), seenTo = wild ? 148 : 118; U.uPt.value = 1 / ptAt; let sh = 0, wn = 0, mk = 0;
     const O = run.course.obs, sameTrip = run.trip === Math.floor(d / TRIP_LEN);
     for (let i = run.o0; sameTrip && i < O.length; i++) {
-      const o = O[i], dist = o.d - d; if (dist > 118 * M) break;
-      const K = KINDS[o.k], id = K.id, m = kinds[id];  
+      const o = O[i], dist = o.d - d; if (dist > seenTo * M) break;
+      const K = KINDS[o.k], id = K.id, m = kinds[id], mine = S.real && wild && MP.has(id);
       if (o.k === MUGGER && run.done[i] && run.mugs) continue;   // (he is off with the cells: drawn below)
       poseOf(o, Math.round(dist), P); const z = -P.r / 1000, len = K.len / 1000; if (z > (len > 3 ? 9 + len : 2.4) || z < -FAR) continue;   // (a small thing behind him never stands before the camera)
       const px = P.x / 1000, py = P.y / 1000, w = id === 'combine' || id === 'duster' ? 1 : o.n;
       if (o.hit && (K.rule === 1 || id === 'drone' || id === 'mugger' || id === 'astronaut') && z > -0.5) continue;   // (what he broke is gone)
       for (let q = 0; q < w; q++) {
-        const xx = px + (q - (w - 1) / 2) * LM, j = count[id]; if (j >= m.instanceMatrix.count) break; count[id]++;
+        const xx = px + (q - (w - 1) / 2) * LM; if (mine) { realProp(o, i, id, xx, py, z, dt, v); continue; } const j = count[id]; if (j >= m.instanceMatrix.count) break; count[id]++;
         if (id === 'bale') putR(m, j, xx, 0.55, z - 0.45, 1, -P.r / 550 * 1.6, 0);
         else if (id === 'fire') putR(m, j, xx, py, z, 1, 0, 0, clamp((o.x0 - o.x) / 9000, -0.3, 0.3) * (1 - P.side / 1000));
         else if (id === 'satellite') putR(m, j, xx, 0, z, 1, 0, Math.sin(i * 7 + S.t * 0.6) * 0.12, Math.sin(i * 3 + S.t * 0.8) * 0.09);
@@ -165,14 +159,14 @@ export function createView(host, { calm = false } = {}) {
       // the white edge: never thinner than EDGE_PT points from the moment he has to read it (SEEN); farther away it shrinks with the road
       const ed = S.real && EDGES[id];
       if (ed) {
-        const far = Math.min(-z, o.v * SEEN / 1000 * (100 + (K.k || 0)) / 100) + rig.z, T = Math.max(0.09, EDGE_PT * far / ptAt), y = ed[1] + (ed[0] === 1 ? -0.25 : 0.3) * T + (id === 'drone' ? Math.sin(S.t * 5 + i) * 0.05 : py), wide = id === 'duster' ? ed[2] : ed[2] + (o.n - 1) * LM;
-        if (en < 108) put(edges, en++, px, y, z + ed[3] + 0.05, wide, T, 0.12);
+        const far = Math.min(-z, o.v * SEEN / 1000 * (100 + (K.k || 0)) / 100) + rig.z, T = Math.max(0.09, EDGE_PT * far / ptAt), y = ed[1] + (ed[0] === 1 ? -0.25 : 0.3) * T + (id === 'drone' ? Math.sin(S.t * 5 + i) * 0.05 : py), wide = id === 'duster' ? ed[2] : ed[2] + (o.n - 1) * LM, L = 1.3 * far / ptAt;
+        if (en < 108) { put(lines, en, px, y, z + ed[3] + 0.03, wide + 2 * L, T + 2 * L, 0.12); put(edges, en++, px, y, z + ed[3] + 0.05, wide, T, 0.12); }
       }
       // the shadows that warn: the ball's on its lane 1.5 s ahead, the plane's coming up the road 2 s ahead
       if (K.mv === 'swing' && dist < 1.55 * v * HZ && wn < 11) put(warns, wn++, o.x / 1000, 0.03, -dist / M - 0.8, 0.95, 1, 1.5);
       else if (id === 'duster' && dist < 2.2 * v * HZ && wn < 11) put(warns, wn++, 0, 0.03, z - 1.4, 3.3, 1, 1.6);
       else if (st === FLIGHT || id === 'fire') { if (K.rule === 3 && mk < 38 && z > -90) put(marks, mk++, o.x / 1000, 0.03, -dist / M - len / 2, 0.85, 1, 1.5); }
-      else if (sh < 38 && z > -70) put(shades, sh++, px, 0.02, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
+      else if (sh < 38 && z > -90) put(shades, sh++, px, 0.02, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
     }
     // the mugger on the run: ahead of him with the cells, the backpack glowing (test colors: all white); how far he is caught = the page's bar
     const mg = run.mug;
@@ -181,66 +175,80 @@ export function createView(host, { calm = false } = {}) {
       let up = 0; for (let i = run.o0; i < O.length; i++) { const q = O[i], r = (q.d - d) / M + z; if (r > 6) break; if (KINDS[q.k].rule === 1 && Math.abs(q.x / 1000 - S.mugX) < 1) up = Math.max(up, 1.45 * (1 - (r / 3.4) * (r / 3.4))); }
       putR(kinds.thief, j, S.mugX, up + hop * 0.12, z, 1, S.real ? 0.16 : -0.22, S.real ? Math.PI : 0, 0); if (sh < 38) put(shades, sh++, S.mugX, 0.02, z - 0.3, 0.5, 1, 0.5);
     }
-    edges.count = en; edges.instanceMatrix.needsUpdate = true;
+    edges.count = lines.count = en; edges.instanceMatrix.needsUpdate = lines.instanceMatrix.needsUpdate = true; MP.done();
     for (const k in kinds) { kinds[k].count = count[k]; if (count[k]) kinds[k].instanceMatrix.needsUpdate = true; }
     // ---- the cells
-    n = 0; let bn = 0; const C = run.course.cells, turn = S.t * 3.2;
-    for (let i = run.c0; sameTrip && i < C.length && n < 158; i++) { const q = C[i], z = -(q.d - d) / M; if (z < -105) break; if (run.taken[i] || z > 4) continue;
-      if (q.big) { if (bn < 23) { const lies = q.y < 1000; putR(bigs, bn++, q.x / 1000, q.y / 1000 + (lies ? 0 : Math.sin(turn + i) * 0.06), z * q.far / 100, lies ? 0.7 : 1, 0, lies ? Math.sin(turn * 0.5) * 0.2 : turn * 0.6, lies ? Math.PI / 2 : 0.16, lies ? 1.3 : 1); } continue; }
-      putR(cells, n++, q.x / 1000, q.y / 1000 + Math.sin(turn + i) * 0.05, z, 1, 0, turn + i * 0.5); }
-    cells.count = n; cells.instanceMatrix.needsUpdate = true; bigs.count = bn; bigs.instanceMatrix.needsUpdate = true;
+    n = 0; const C = run.course.cells, turn = S.t * 3.2;
+    for (let i = run.c0; sameTrip && i < C.length && n < 158; i++) { const q = C[i], z = -(q.d - d) / M; if (z < (wild ? -146 : -105)) break; if (run.taken[i] || z > 4) continue; const y = q.y / 1000, x = q.x / 1000;
+      if (q.big) { const lies = q.y < 1000, k = bigs.n; if (k < 23) { putR(bigs.m, k, x, y + (lies ? 0.02 : Math.sin(turn + i) * 0.06), z * q.far / 100, lies ? 0.7 : 1, lies ? 0 : 0.2, lies ? Math.sin(turn * 0.5) * 0.2 : turn * 0.6, lies ? Math.PI / 2 : 0.2); bigs.n++; } continue; }
+      if (S.real) { putR(cells.m, n++, x, y + Math.sin(turn + i) * 0.05, z, 1, 0.16, turn + i * 0.5, 0.24); cells.n = n; } else putR(cells0, n++, x, y + Math.sin(turn + i) * 0.05, z, 1, 0, turn + i * 0.5); }
+    cells0.count = S.real ? 0 : n; cells0.instanceMatrix.needsUpdate = true; cells.done(); bigs.done();
 
     // ---- the ends of the stages
-    const toShip = st === MOON ? left : 99; steps.visible = stepCow.visible = (st === TS && left < FAR) || st === BEAM;
+    steps.visible = stepCow.visible = (st === TS && left < FAR) || st === BEAM;
     if (steps.visible) { const z = st === TS ? -(left - 8.4) : 8.4 + inTo; steps.position.set(0, -sink, z); stepCow.position.set(2.5, 2.88 - sink, z - 13); }
     beam.visible = (st === TS && left < 90) || st === BEAM; if (beam.visible) { beam.position.set(st === BEAM || left < 12 ? x : 0, 30, st === TS ? -left - 2 : Math.min(0, -2 + inTo)); beam.material.opacity = 0.34 + 0.06 * Math.sin(S.t * 9); }
+    const toShip = wild ? left / (v / 1000) : 99;
 
-    // ---- him
-    const vx = (run.x - prev.x) / 1000, lean = clamp(vx / 0.2375, -1, 1); S.lean = ease(S.lean, lean, 1 - Math.exp(-dt * 24));
-    let up = y, sq = 1, pitch = 0.12, rate = Math.min(1.8, v / 10000);
-    const last = Math.min(1, left / (v / 1000 * 0.42));
-    if (st === MOON && toShip < v / 1000 * 0.42 && run.st !== JUMPING) up = Math.max(up, SHIP.y / 1000 * smooth(1 - last));   // (the jump into the ship)
-    if (st === TS && left < 8.4) up += (1 - left / 8.4) * 2.88; else if (st === BEAM) { up += Math.max(0, 2.88 - sink); pitch = 0; rate = 0.5; }
-    if (run.st === JUMPING || run.st === BOUNCING) { const T = run.st === JUMPING ? (run.stage === MOON ? JUMP.moon.t : JUMP.earth.t) : 72, q = (run.at + a) / T; sq = 1 + 0.2 * Math.exp(-q * 7) - 0.04; pitch = 0.3 - 0.35 * q; rate = 0.35; }
-    else if (run.st === SLAMMING) { sq = 1.15; pitch = 0; rate = 0.2; }
-    S.low = ease(S.low, run.st === DUCKING && run.at < DUCK_T - 4 ? 1 : 0, 1 - Math.exp(-dt * 34)); pitch = ease(pitch, 1.18, S.low); rate *= 1 - 0.6 * S.low;
-    S.sq = ease(S.sq, sq, 1 - Math.exp(-dt * 26)); const blink = run.safe > 0 && !run.over && run.safe < 80 && (run.safe >> 2) & 1, me = !blink;
-    ship.visible = (air && me) || (st === MOON && left < FAR); ball.visible = !air && me; body.visible = !air && !man && me; if (man) man.mesh.visible = !air && me;
-    if (st === MOON) { ship.position.set(ease(0, x, smooth(1 - left / 30)), SHIP.y / 1000 - 0.35 + Math.sin(S.t * 2) * 0.08, -left - 0.2); ship.rotation.set(0, S.t * 0.6, 0); pilot.visible = false; }
-    else if (air) { pilot.visible = true; const dip = st === CRASH ? 0.35 : 0; ship.position.set(x, (st === CRASH ? SHIP.y / 1000 * (1 - smooth(p / 0.4)) + 0.4 : y) + Math.sin(S.t * 3.1) * 0.05, 0); ship.rotation.set((run.st === CLIMB ? 0.3 : run.st === DIVE ? -0.3 : 0) * (run.st === RUN ? 0 : Math.max(0, 1 - run.at / 14)) - dip, 0, -S.lean * 0.42); }
-    if (!air) {
-      const s = 0.86, q = S.sq, sp = Math.sin(pitch), cp = Math.cos(pitch);
-      let hx = 0, hy = 1.62, hz = 0;
-      if (man) { man.rate[0] = rate * 1.0; man.place(0, x, up, 0, Math.PI, s, pitch, q); man.update(dt); let f = man.curT[0] / man.clip.len; f = (f - Math.floor(f)) * man.clip.frames; const i = Math.floor(f), A = headAt[i], B = headAt[i + 1], w = f - i; hx = -(A[0] + (B[0] - A[0]) * w) * 0.5; hy = (A[1] + (B[1] - A[1]) * w) * 0.89; hz = (A[2] + (B[2] - A[2]) * w) * s; }
-      else { body.position.set(x, up + 0.72 * q * cp, -0.7 * sp); body.rotation.set(-pitch, 0, -S.lean * 0.25); body.scale.y = q; hy = 1.44 + Math.abs(Math.sin(S.t * 11)) * 0.05; }
-      ball.position.set(x + hx - S.lean * -0.12, up + hy * q * cp - hz * sp + 0.04, -(hy * q * sp + hz * cp)); ball.scale.set(1, 1.08, 1);
-    }
-    if (sink < 1 && !(st === MOON && toShip < 3)) put(shades, sh++, x, 0.025, air ? 0 : -0.1, clamp(0.5 - up * 0.05, 0.3, 0.6), 1, clamp(0.42 - up * 0.04, 0.26, 0.5));
+    // ---- him: what he does is the engine's; how it looks is alien.js
+    const lean = clamp((run.x - prev.x) / 237.5, -1, 1); S.lean = ease(S.lean, S.ko < 0 && dt > 0 ? lean : 0, 1 - Math.exp(-dt * 20)); S.v = v / 1000;
+    let up = y; if (st === TS && left < 8.4) up += (1 - left / 8.4) * 2.88; else if (st === BEAM) up += Math.max(0, 2.88 - sink);
+    const mid = SHIP.y / 1000, seat = -0.4; A.dt = dt; A.t = S.t; A.x = x; A.z = 0; A.lean = S.lean; A.v = S.v; A.moon = wild; A.idle = S.idle || st === BEAM; A.fall = 0; A.seat = air; A.size = air ? SEAT : 1; A.st = run.st; A.at = run.at + a; A.T = run.st === JUMPING ? (wild ? JUMP.moon.t : JUMP.earth.t) : run.st === BOUNCING ? BOUNCE.t : run.st === DUCKING ? DUCK_T : 0;
+    // THE LEAP INTO THE SHIP: 0.4 s before the line, from whatever height he has; at the line he sits in it
+    if (toShip < 0.4 && S.ko < 0) { if (S.leap < 0) { S.leap = up; fx.dust(8, x, 0.1, PALE, 1); } const k = smooth(1 - toShip / 0.4); up = S.leap + (mid + seat - S.leap) * k + Math.sin(Math.PI * k) * 0.55 * (1 - S.leap / 4); A.size = 1 + (SEAT - 1) * smooth((k - 0.4) / 0.6); A.st = JUMPING; A.T = 1; A.at = 0.1 + 0.62 * k; A.moon = true; } else if (!wild) S.leap = -1;
+    // THE KNOCKOUT: the fall at full speed; in the air he drops to the ground first (within the fall); the ship spins down with sparks
+    if (S.ko >= 0) { S.ko += dt; A.fall = Math.min(1, 0.02 + S.ko / 0.8); A.idle = false; if (!S.koShip) { up = Math.max(st === TS || st === BEAM ? up - y : 0, S.koY - 17 * S.ko * S.ko); A.seat = false; A.size = 1; A.z = 0.55 * smooth(S.ko / 0.5); } }
+    A.y = air ? up + seat : up; const blink = run.safe > 0 && !run.over && run.safe < 62 ? 0.36 * (0.5 + 0.5 * Math.sin(S.t * 19)) : 0; him.white(blink); S.hot = Math.max(0, S.hot - dt * 5); if (him.glow) him.glow(S.hot * 0.5, S.hot * 0.46, S.hot * 0.3);
+    S.flash = Math.max(0, S.flash - dt * 3.2);
+    if (wild && left < FAR + 10) { S.lid = 0; const quick = toShip < 1.5 ? 1 - toShip / 1.5 : 0; ship.draw(dt, ease(0, x, smooth((3 - toShip) / 2)), mid + Math.sin(S.t * 2) * 0.07 * smooth(toShip), -left, 0, 0, 0, 3 + quick * 24, 0, 0.75 + 0.25 * Math.sin(S.t * (3 + quick * 14)), 0, 0); }
+    else if (air) { S.lid = Math.min(1, S.lid + dt * 7); const crash = st === CRASH, k = run.st === RUN ? 0 : Math.max(0, 1 - run.at / 16), nose = run.st === CLIMB ? 0.34 * k : run.st === DIVE ? -0.34 * k : 0; let sy = (crash ? mid * (1 - smooth(p / 0.4)) + 0.4 : y) + Math.sin(S.t * 3.1) * 0.04, rz = -S.lean * 0.42, rx = nose - (crash ? 0.35 : 0), ry = 0;
+      if (S.ko >= 0) { ry = S.ko * 11; rz += Math.sin(S.ko * 9) * 0.5; rx -= S.ko * 0.7; sy -= 5.5 * S.ko * S.ko; if (S.ko < 0.75) fx.sparks(2, x, sy + 0.1, 0.2, Math.sin(S.ko * 40), 0.7, 0.8); }
+      ship.draw(dt, x, sy, 0, rx, ry, rz, 5, S.lid, 0, 0, S.flash * 0.5); A.y = sy + seat; A.rx = rx; }
+    else ship.show(false);
+    him.pose(A); S.ground = st === FLIGHT ? null : 0;
+    if (sink < 1 && !(toShip < 0.3)) put(shades, sh++, x, 0.026, A.z - 0.05, clamp(0.56 - up * 0.05, 0.3, 0.6), 1, clamp(0.44 - up * 0.04, 0.26, 0.5));
     shades.count = sh; shades.instanceMatrix.needsUpdate = true; warns.count = wn; warns.instanceMatrix.needsUpdate = true; marks.count = mk; marks.instanceMatrix.needsUpdate = true; under.visible = st === FLIGHT; under.position.set(x, 0.02, 0);
-    // ---- the little pieces
-    n = 0; const vz = v / 1000; for (let i = 0; i < BN; i++) { const o = i * 7; if (bp[o + 6] <= 0) { put(bits, i, 0, -50, 0, 0.001, 0.001, 0.001); continue; } bp[o + 6] -= dt; bp[o] += bp[o + 3] * dt; bp[o + 1] = Math.max(0.03, bp[o + 1] + bp[o + 4] * dt); bp[o + 2] += (bp[o + 5] + vz * 0.5) * dt; bp[o + 4] -= 12 * dt; const k = bs[i] * Math.min(1, bp[o + 6] * 5); put(bits, i, bp[o], bp[o + 1], bp[o + 2], k, k, k); n = i + 1; } bits.count = n; bits.instanceMatrix.needsUpdate = true;
+    fx.step(dt, S.ko >= 0 ? 0 : S.v, S.ground);
 
     // ---- the camera: 60 % of a lane change, 25 % of a jump, smoothly, never tilted; a little wider as it gets faster
     const wide = 65 + clamp((v / 1000 - 15) / 30, 0, 1) * 6; rig.fov = ease(rig.fov, wide, 1 - Math.exp(-dt * 2)); aim(rig.fov);
-    rig.x = ease(rig.x, x * CAM.lane, 1 - Math.exp(-dt * 11)); rig.y = ease(rig.y, (air ? y - SHIP.y / 1000 : up) * CAM.jump, 1 - Math.exp(-dt * 9)); rig.kick *= Math.exp(-dt * 11);
+    rig.x = ease(rig.x, x * CAM.lane, 1 - Math.exp(-dt * 11)); rig.y = ease(rig.y, (air ? y - SHIP.y / 1000 : toShip < 0.4 ? 0 : S.ko >= 0 ? S.koY * 0.4 : up) * CAM.jump, 1 - Math.exp(-dt * 9)); rig.kick *= Math.exp(-dt * 11);
     cam.position.set(rig.x + (calm ? 0 : rig.kick * 0.5), rig.h + rig.y, rig.z - (calm ? 0 : Math.abs(rig.kick) * 0.6)); cam.rotation.set(-rig.pitch, 0, 0);
-    renderer.render(scene, cam); S.x = x; S.y = up;
+    U.uEye.value.copy(cam.position); cam.updateMatrixWorld(); renderer.info.reset(); out.draw(scene, cam, tier > 0); S.x = x; S.y = up; S.stage = st;
+    if (dt > 0) { tiers.sample(t0, performance.now() - t0); tiers.tick(t0); }
   }
-  const spray = (n, x, y, z, hex, vx, vy, size, life) => { for (let i = 0; i < n; i++) bit(x + sway() * 0.3, y + rnd() * 0.2, z + sway() * 0.3, sway() * vx, rnd() * vy, sway() * 2, life * (0.6 + rnd() * 0.6), hex, size * (0.6 + rnd() * 0.8)); };
+  /** one of the moon's real props */
+  function realProp(o, i, id, x, y, z, dt, v) {
+    const side = P.side < 1000 ? 1 - P.side / 1000 : 0;
+    if (id === 'rock') MP.put('rock', x, 0, z); else if (id === 'lander') MP.put('lander', x, 0, z);
+    else if (id === 'dish') { const from = Math.sign(o.x0 - o.x) || (i & 1 ? 1 : -1); MP.put('dish', x, 0, z, 0, 0.35 * from * side, 0); MP.boom(x, 0, z, from); }
+    else if (id === 'buggy') { const yaw = side > 0 ? clamp((o.x0 - o.x) / 6000, -0.4, 0.4) : 0; MP.put('buggy', x, 0, z, 0, yaw, 0); MP.wheels(x, z, yaw, S.t * v / 1000 * 0.5); S.puff += dt; if (S.puff > 0.07 && z > -48 && z < -2 && dt > 0) { S.puff = 0; fx.dust(2, x, z - 2.5, PALE, 0.8); } }
+    else { const k = i & 511; if (dt > 0) { if (wasUp[k] > 0.12 && y <= 0.12 && z > -60) fx.dust(6, x, z - 0.2, PALE, 1.1); wasUp[k] = y; } MP.put('astronaut', x, y, z, 0, 0, clamp((o.x - P.x) / 9000, -0.2, 0.2) * side, 0.96, 1, 1); }
+  }
+  const HXS = new Map(), hx3 = h => { let c = HXS.get(h); if (!c) HXS.set(h, c = hx(h)); return c; };
+  const DUSTS = { [MOON]: PALE, [FARM]: hx(0xa58a6c), [CRASH]: hx(0xa58a6c) }, WARM = hx(0xffe2a0), CELLC = hx(CYAN), GREEN = hx(0x4dff8a);
   return {
     /** how far through its stage a place lies (0 … 1) */
     part: d => { const at = d % TRIP_LEN; let i = 0; while (at >= SEG[i].to) i++; return (at - SEG[i].from) / SEG[i].len; },
-    draw, resize, renderer, cam, scene, look,
-    dust: hard => spray(hard ? 12 : 7, S.x, 0.05, 0.1, 0x8d9098, 3.4, 1.8, 0.11, 0.35),
-    shards: () => { spray(18, S.x, 1.1, 0, 0xdff2ff, 6, 6, 0.15, 0.6); if (!calm) rig.kick = 1; },
-    /** a near miss: sparks where the prop is (1 left · 2 right · 3 under him · 4 over him); the camera stays still */
-    sparks(side) {
-      const sx = side === 1 ? -1 : side === 2 ? 1 : 0, px = S.x + sx * 0.55, py = side === 3 ? S.y + 0.05 : side === 4 ? S.y + 1.15 : S.y + 0.9;
-      for (let i = 0; i < 9; i++) bit(px + sway() * 0.12, py + sway() * (sx ? 0.45 : 0.08), -0.2 + sway() * 0.3, sx ? sx * (0.6 + rnd() * 2.4) : sway() * 4, side === 3 ? rnd() * 1.2 : 1 + rnd() * 3, rnd() * 3, 0.22 + rnd() * 0.16, 0xffe9a0, 0.05 + rnd() * 0.04);
+    draw, resize, renderer, cam, scene, look, ready: whenReady, have, tiers, state: S,
+    /** he lands: a squash, a ring of dust; a slam: harder */
+    dust(hard) { const c = DUSTS[S.stage] || hx3(0x9aa0ac); him.land && him.land(hard); fx.dust(hard ? 16 : 11, S.x, 0.05, c, hard ? 1.7 : 1.15); if (hard) fx.ring(S.x, 0.05, 0, c, 1.5, 0.26, 0.8); },
+    /** A HIT: he ran into `k`. Sparks away from the blow, pieces of it, his shield's glass, a short light; `over` = the last one */
+    hit(run, k, over2) {
+      const id = KINDS[k].id; let o = null; for (let i = run.o0; i < run.course.obs.length && run.course.obs[i].d - run.d < 9 * M; i++) if (run.course.obs[i].hit) o = run.course.obs[i];
+      const ox = o ? o.x / 1000 : S.x, dx = clamp((S.x - ox) * 1.4, -1, 1), cx = clamp(ox, S.x - 0.35, S.x + 0.35), air = flying(run), low = KINDS[k].h1 < 1000, cy = air ? S.y : low ? Math.min(S.y, 0.7) + 0.25 : S.y + 0.8, col = hx3(id === 'rock' ? 0x55648c : id === 'lander' ? 0xffd43b : REAL[id].c);
+      fx.sparks(over2 ? 30 : 20, cx, cy, -0.25, dx, 1, over2 ? 1.15 : 1); fx.chunks(over2 ? 16 : 11, cx, air ? 0.3 : 0.55, -0.3, dx, col); fx.glass(over2 ? 14 : 9, S.x, S.y + 0.8, 0, dx); fx.pop(cx, cy, 0.1, WARM, false); if (!air) fx.pool(S.x, 0.05, 0, WARM, 3.2, 0.28, 0.9); S.hot = 1; him.hit && him.hit(); if (!calm) rig.kick = 1;
     },
-    cell: big => { const c = S.real ? CYAN : 0xaeb8c6; if (big) spray(16, S.x, S.y + 1.2, -0.3, c, 5, 5, 0.09, 0.42); else spray(4, S.x, S.y + 1.1, -0.3, c, 2.5, 3, 0.035, 0.22); },
+    /** the last hit: he falls (or his ship does) */
+    knock(run) { S.ko = 0; S.koY = S.y; S.koShip = flying(run); },
+    /** a near miss: sparks where the prop is (1 left · 2 right · 3 under him · 4 over him); the camera stays still */
+    sparks(side) { const sx = side === 1 ? -1 : side === 2 ? 1 : 0; fx.sparks(9, S.x + sx * 0.5, side === 3 ? S.y + 0.08 : side === 4 ? S.y + 1.0 : S.y + 0.8, -0.1, sx * 0.45, 0.9, 0.62); },
+    /** a cell: a small cyan pop at him, gone in a quarter second */
+    cell(big) { fx.pop(S.x, S.y + 1.05, 0.35, CELLC, !!big); },
     cow(i) { S.cow = i; S.cowT = S.t; this.dust(true); },
-    hasMan: () => !!man, screen: (x, y, z) => { V1.set(x, y, z).project(cam); return [(V1.x + 1) / 2, (1 - V1.y) / 2]; },
-    reset() { rig.x = rig.y = rig.kick = 0; S.lean = 0; S.low = 0; S.look = -1; S.cow = -1; bp.fill(0); },
+    /** he is in: the lid shuts, a green flash, the engine kicks */
+    board() { S.flash = 1; S.lid = 0; fx.pop(S.x, S.y + 0.4, 0.4, GREEN, true); },
+    idle(on) { S.idle = on; }, hasMan: () => ready, screen: (x, y, z) => { V1.set(x, y, z).project(cam); return [(V1.x + 1) / 2, (1 - V1.y) / 2]; },
+    reset() { rig.x = rig.y = rig.kick = 0; S.lean = 0; S.look = -1; S.cow = -1; S.ko = -1; S.leap = -1; S.flash = 0; S.hot = 0; S.idle = false; wasUp.fill(0); if (fx) fx.clear(); if (him && him.reset) him.reset(); },
   };
 }

@@ -1,7 +1,7 @@
 // THE ALIEN RUNNER — the thumb (controls.js) + the lab page read as source (alien-lab.html — docs/alienrun.md). The rules: tests/alienrun-engine.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { touchStory, SWIPE_PX } from '../js/games/alienrun/controls.js';
 import { REAL, EDGES, EDGE_PT, LOOK, CYAN, COLOR, WHITE } from '../js/games/alienrun/colors.js';
 import { KINDS, J, D } from '../js/games/alienrun/tuning.js';
@@ -51,4 +51,25 @@ test('THE PAGE: noindex, linked from nowhere, its own files only, no server, no 
   for (const m of read('css/alienrun.css').matchAll(/border-radius:\s*([^;}]+)/g)) assert.ok(/^\d+px$/.test(m[1].trim()) && parseInt(m[1], 10) <= 12, m[1]);
   for (const f of ['alien-lab.html', 'css/alienrun.css', ...files.map(x => `js/games/alienrun/${x}`)]) assert.ok(!/\p{Extended_Pictographic}/u.test(read(f)), f);
   assert.ok(!/'[^'\n]*ALIEN RUNNER[^'\n]*'/.test(read('js/games/alienrun/lab.js')));
+});
+
+const JS = f => read(`js/games/alienrun/${f}`), hexes = s => [...s.replace(/\/\/.*$/gm, '').matchAll(/0x([0-9a-f]{6})\b/gi)].map(m => parseInt(m[1], 16));
+test('R3, THE COLORS OF THE MODELS: purple = the crystals only, no orange anywhere, nothing near white on what he goes around', () => {
+  const purple = c => { const { h, s, v } = hue(c); return h > 250 && h < 330 && s > 0.3 && v > 0.3; }, orange = c => { const { h, s, v } = hue(c); return h > 12 && h < 36 && s > 0.6 && v > 0.35; };
+  for (const f of ['look.js', 'forge.js', 'alien.js', 'fx.js', 'props.js', 'ship.js', 'view.js', 'moon.js']) for (const c of hexes(JS(f))) assert.ok(!orange(c), `${f}: 0x${c.toString(16)} is orange`);
+  for (const f of ['look.js', 'forge.js', 'alien.js', 'fx.js', 'props.js', 'ship.js', 'view.js']) for (const c of hexes(JS(f))) assert.ok(!purple(c), `${f}: 0x${c.toString(16)} is purple`);
+  const moon = JS('moon.js').split('\n').filter(l => hexes(l).some(purple)); assert.ok(moon.length >= 1); for (const l of moon) assert.match(l, /const crystals = /, 'purple is the crystals\'');
+  const props = JS('props.js'), solid = props.slice(props.indexOf('const ROCK'), props.indexOf('const CELL')); for (const c of hexes(solid)) { const { s, v } = hue(c); assert.ok(!(s < 0.18 && v > 0.8), `props.js: 0x${c.toString(16)} is near white`); }
+});
+
+test('R3, THE FILES: small, all there, none of them asked for by a path that does not exist; without them (or after 8 s) the blocks stand in', () => {
+  const size = p => statSync(new URL(`../assets/alienrun/${p}`, import.meta.url)).size / 1024; assert.ok(size('models/alien.glb') < 320); assert.ok(size('models/props.glb') < 620); assert.ok(size('earth/day.webp') + size('earth/clouds.webp') < 700);
+  const f = JS('files.js'); assert.match(f, /WAIT = 8000/); for (const w of ['alien', 'props']) assert.ok(f.includes(`model('${w}')`), w); for (const w of ['day', 'clouds']) assert.ok(f.includes(`map('${w}')`), w);
+  const glb = readFileSync(new URL('../assets/alienrun/models/alien.glb', import.meta.url)), X = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8')).extras;
+  assert.deepEqual(Object.keys(X.clips).sort(), ['fall', 'hit', 'leap', 'run', 'slide']); assert.equal(X.parents.length, X.bones.length); X.parents.forEach((p, i) => assert.ok(p < i, 'a bone comes after the one it hangs on')); assert.equal(X.clips.run.loop, true); assert.ok(X.bones.length <= 24);
+});
+
+test('R3, THE CREDITS stand on the page itself (*.md never deploys); the run is saved at the hit, the end card comes after the fall', () => {
+  const lab = JS('lab.js'); for (const w of ['Meshy', 'NASA Earth Observatory', 'Quaternius', 'CC0']) assert.ok(lab.includes(w), w); assert.match(lab, /webglcontextlost/); assert.match(lab, /webglcontextrestored/);
+  assert.ok(/\b1000\b/.test(lab), 'the end card, a second after the hit');
 });

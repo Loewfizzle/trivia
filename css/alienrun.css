@@ -38,13 +38,13 @@
 [hidden] { display: none !important; }
 
 /* the start + the end */
-.ar-moves { list-style: none; margin: 0 auto; padding: 0; max-width: 340px; display: grid; gap: 6px; text-align: left; font: 700 20px/1.15 var(--font-ui); }
-.ar-moves li { display: grid; grid-template-columns: 34px 1fr 74px; align-items: center; gap: 16px; }
+.ar-moves { list-style: none; margin: 0 auto; padding: 0; max-width: 372px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; text-align: left; font: 700 16px/1.1 var(--font-ui); }   /* (he stands over it, ready: the card lies under his feet) */
+.ar-moves li { display: grid; grid-template-columns: 22px 1fr 38px; align-items: center; gap: 7px; min-height: 52px; }
 .ar-moves svg { display: block; width: 100%; height: auto; }
-.ar-moves small { display: block; font: 600 16px/1.25 var(--font-ui); color: #c3ccd9; }
+.ar-moves small { display: block; margin-top: 2px; font: 600 14px/1.15 var(--font-ui); color: #d3dbe7; }
 .is-real .ar-key, .ar-app:not(.is-real) .ar-moves { display: none; }
-.ar-card { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 22px calc(env(safe-area-inset-bottom, 0px) + 26px); background: linear-gradient(180deg, rgba(6, 7, 13, 0) 0, rgba(6, 7, 13, 0.9) 46px); text-align: center; }
-.ar-tap { margin: 0 0 18px; font: 900 34px/1.1 var(--font-display); letter-spacing: 0.05em; }
+.ar-card { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 12px calc(env(safe-area-inset-bottom, 0px) + 12px); background: linear-gradient(180deg, rgba(6, 7, 13, 0) 0, rgba(6, 7, 13, 0.86) 26px); text-align: center; }
+.ar-tap { margin: 0 0 10px; font: 900 34px/1.1 var(--font-display); letter-spacing: 0.05em; }
 .ar-key { list-style: none; margin: 0 auto; padding: 0; max-width: 330px; display: grid; gap: 9px; text-align: left; font: 700 17px/1.2 var(--font-ui); }
 .ar-key li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 12px; }
 .ar-key i { width: 24px; height: 24px; }
@@ -69,3 +69,4 @@
 .ar-panel p { margin: 0; font: 500 14px/1.4 var(--font-ui); color: #c3ccd9; }
 .ar-panel textarea { width: 100%; height: 120px; font: 400 16px/1.3 var(--font-mono); background: #05060a; color: #fff; border: 1px solid #56606f; -webkit-user-select: text; user-select: text; }
 @media (prefers-reduced-motion: reduce) { .ar-shield, .ar-word { transition: none; } .ar-shield.is-break { animation: none; opacity: 0.16; } }
+.ar-panel .ar-credits { margin-top: 6px; font-size: 13px; color: #aeb9c8; }

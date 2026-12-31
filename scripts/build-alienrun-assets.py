@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""THE ALIEN RUNNER, R3 — THE PACKER (docs/alienrun.md "THE FILES"): the owner's models → two small files + the two Earth maps.
+
+    python -P -E scripts/build-alienrun-assets.py [--only=alien,ufo,astronaut,buggy,earth] [--dest=<folder>]
+
+  alien-animated-2.glb (Meshy, 20,000 triangles, 63 joints)  → models/alien.glb   ~6,000 triangles, 22 joints, five clips baked as poses (30 a second)
+  ufo.glb (Meshy, 1.2 million triangles)                     → models/props.glb   the hull, its colours flat (the lights + the glass are made in code)
+  astronaut.glb (Meshy, 19,000, no rig)                      →        "           recoloured (nothing near white) + a shoulder mask a corner
+  free/rover-quaternius-cc0.glb (Quaternius, CC0)            →        "           the moon buggy's body, drawn to its hit box; its wheels are made in code
+  earth-day-4096.jpg · earth-clouds-4096.jpg (NASA)          → earth/day.webp · earth/clouds.webp   2048 × 1024
+Sources: Downloads/NEON/art-src/alienrun (never in git). DETERMINISTIC: the same sources = the same bytes. The UFO alone takes a few minutes + 3 GB (kept in a cache beside the sources).
+
+The maths (reading, posing, the collapse under quadric error, quantizing) is LIGHTS OUT's packer's: imported, not copied.
+A corner in props.glb: position int16 × 3 + a spare, normal int8 × 3 + a byte `part` (what the shader moves), colour u8 × 4 (sRGB).
+"""
+import sys, os, json, math, struct
+import numpy as np
+from PIL import Image
+sys.stdout.reconfigure(encoding='utf-8')
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+OPT = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in sys.argv[1:] if a.startswith('--')); sys.argv = sys.argv[:1]
+import importlib.util as _ilu
+def _module(name, file):
+    s = _ilu.spec_from_file_location(name, os.path.join(HERE, file)); m = _ilu.module_from_spec(s); s.loader.exec_module(m); return m
+art_src = _module('art_src', 'art_src.py'); LO = _module('lo_pack', 'build-lightsout-assets.py')
+SRC = art_src.source_dir('alienrun', r'C:\Users\benja\Downloads\NEON\art-src\alienrun')
+OUT = os.path.abspath(OPT.get('dest', os.path.join(ROOT, 'assets', 'alienrun'))); CACHE = os.path.join(SRC, 'cache')
+ONLY = OPT['only'].split(',') if 'only' in OPT else None
+for d in ('models', 'earth'): os.makedirs(os.path.join(OUT, d), exist_ok=True)
+os.makedirs(CACHE, exist_ok=True)
+unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
+smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+hexc = lambda h: np.array([h >> 16 & 255, h >> 8 & 255, h & 255], float) / 255
+
+
+# ---------------------------------------------------------------- the mesh: normals by place, creases, the collapse
+def by_place(P, q=5):
+    _, inv = np.unique(np.round(P, q), axis=0, return_inverse=True); return inv.reshape(-1)
+
+
+def smooth_normals(P, F):
+    """a normal a PLACE: every face there, weighed by its area"""
+    inv = by_place(P); fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); A = np.zeros((inv.max() + 1, 3))
+    for k in range(3): np.add.at(A, inv[F[:, k]], fn)
+    return unit(A)[inv]
+
+
+def creased(M, deg):
+    """every face its own corners, a corner's normal = the faces round its place within `deg` of its own; then equal corners are one again"""
+    P, F = M['P'], M['F']; inv = by_place(P); fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); un = unit(fn); lim = math.cos(math.radians(deg)); at = [[] for _ in range(inv.max() + 1)]
+    for f in range(len(F)):
+        for k in range(3): at[inv[F[f, k]]].append(f)
+    idx = F.reshape(-1); N = np.zeros((len(idx), 3))
+    for c in range(len(idx)): f = c // 3; L = np.array(at[inv[idx[c]]]); N[c] = fn[L[(un[L] @ un[f]) > lim]].sum(0)
+    out = {k: (v[idx] if isinstance(v, np.ndarray) and k != 'F' and len(v) == len(P) else v) for k, v in M.items()}; out['N'] = np.round(unit(N), 3); out['F'] = np.arange(len(idx)).reshape(-1, 3)
+    return out
+
+
+def plain(P, F, COL=None):
+    n = len(P); return dict(P=P, N=np.zeros((n, 3)), UV=None, COL=COL, PAINT=np.zeros(n, np.int64), J=np.zeros((n, 4), np.int64), W=np.zeros((n, 4), np.int64), F=F, textured=False)
+
+
+def solid(M, area=1e-12):
+    """no face without an area, no corner without a face"""
+    P, F = M['P'], M['F']; ok = np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1) > area; M = dict(M, F=F[ok]); return LO.order_mesh(M)
+
+
+def pieces(P, F):
+    """which connected piece a face belongs to"""
+    inv = by_place(P); T = inv[F]; root = np.arange(inv.max() + 1)
+    while True:
+        r = root[T].min(1); new = root.copy()
+        for k in range(3): np.minimum.at(new, T[:, k], r)
+        new = new[new]
+        if (new == root).all(): break
+        root = new
+    _, p = np.unique(root[T[:, 0]], return_inverse=True); return p.reshape(-1)
+
+
+# ---------------------------------------------------------------- the file out
+def add_mesh(g, name, M, part=None, skin=False):
+    P = M['P']; n = len(P); s = float(np.abs(P).max()) / 32767; q = np.zeros((n, 4), np.int16); q[:, :3] = np.clip(np.round(P / s), -32767, 32767)
+    A = {'POSITION': g.acc(g.view(q.tobytes(), 34962, 8), 5122, n, 'VEC3', mn=[int(x) for x in q[:, :3].min(0)], mx=[int(x) for x in q[:, :3].max(0)])}
+    nq = np.zeros((n, 4), np.int8); nq[:, :3] = np.clip(np.round(unit(M['N']) * 127), -127, 127)
+    if part is not None: nq.view(np.uint8)[:, 3] = part
+    v = g.view(nq.tobytes(), 34962, 4); A['NORMAL'] = g.acc(v, 5120, n, 'VEC3', normalized=True)
+    if part is not None: A['_PART'] = g.acc(v, 5121, n, 'SCALAR', off=3)
+    if M['COL'] is not None: c = np.full((n, 4), 255, np.uint8); c[:, :3] = np.clip(np.round(M['COL'] * 255), 0, 255); A['COLOR_0'] = g.acc(g.view(c.tobytes(), 34962, 4), 5121, n, 'VEC4', normalized=True)
+    if skin:
+        A['JOINTS_0'] = g.acc(g.view(M['J'].astype(np.uint8).tobytes(), 34962, 4), 5121, n, 'VEC4'); A['WEIGHTS_0'] = g.acc(g.view(M['W'].astype(np.uint8).tobytes(), 34962, 4), 5121, n, 'VEC4', normalized=True)
+    I = M['F'].astype(np.uint16).reshape(-1); assert n < 65536
+    return {'name': name, 'attr': A, 'ind': g.acc(g.view(I.tobytes(), 34963), 5123, I.size, 'SCALAR'), 's': LO.f4(s)}
+
+
+def write(path, g, meshes, extras, images=()):
+    j = {'asset': {'version': '2.0', 'generator': 'NEON SPEAKEASY scripts/build-alienrun-assets.py'}, 'extensionsUsed': ['KHR_mesh_quantization'], 'extensionsRequired': ['KHR_mesh_quantization'], 'scene': 0, 'scenes': [{'nodes': list(range(len(meshes)))}],
+         'nodes': [{'name': m['name'], 'mesh': i, 'scale': [m['s']] * 3} for i, m in enumerate(meshes)], 'meshes': [{'name': m['name'], 'primitives': [{'attributes': m['attr'], 'indices': m['ind']}]} for m in meshes], 'extras': extras}
+    if images: j['images'] = [{'bufferView': g.view(d), 'mimeType': 'image/webp'} for d in images]
+    j.update(accessors=g.accs, bufferViews=g.views, buffers=[{'byteLength': len(g.bin)}]); js = json.dumps(j, separators=(',', ':'), sort_keys=True).encode(); js += b' ' * (-len(js) % 4); g.bin += b'\0' * (-len(g.bin) % 4)
+    with open(path, 'wb') as f: f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(g.bin)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(g.bin), b'BIN\0') + bytes(g.bin))
+    print(f'{os.path.relpath(path, ROOT)}: {os.path.getsize(path) / 1024:.0f} KB · ' + ' · '.join(f"{m['name']} {g.accs[m['ind']]['count'] // 3} triangles, {g.accs[m['attr']['POSITION']]['count']} corners" for m in meshes))
+
+
+# ---------------------------------------------------------------- THE ALIEN
+FPS, TRIS = 30, 6000
+# game name: (the file's clip, from, to (s), loop, is the hips' height pinned too?). The game moves him, never the clip: sideways + forward the hips are pinned in every one
+CLIPS = {'run': ('Running', 0, None, True, False), 'leap': ('Run_and_Leap', 1.65, 2.20, False, True), 'slide': ('slide_light', 0.35, 0.70, False, False), 'hit': ('Hit_in_Back_While_Running', 0.0, 2.5, False, False), 'fall': ('dying_backwards', 0.35, 1.40, False, False)}
+HIT = (0.10, 0.95)   # from the blow to his first firm step again
+HAND, FOOT, LIMB = 1.35, 1.10, 1.12
+
+
+def alien():
+    j, bn = LO.read_glb(art_src.need(os.path.join(SRC, 'alien-animated-2.glb'))); M = LO.load_mesh(j, bn, {}); skin = j['skins'][0]; names = [j['nodes'][k].get('name', '').split(':')[-1] for k in skin['joints']]
+    parent = {c: i for i, n in enumerate(j['nodes']) for c in n.get('children', [])}; jpos = {nd: k for k, nd in enumerate(skin['joints'])}
+    # the joints he keeps: the fingers → the hand, the loose foot joints → the foot, the head's end → the head
+    def home(k):
+        nm = names[k]
+        while nm.startswith('Bone_') or 'HandThumb' in nm or 'HandIndex' in nm or 'HandMiddle' in nm or 'HandRing' in nm or nm.endswith('_End'): k = jpos[parent[skin['joints'][k]]]; nm = names[k]
+        return k
+    to = np.array([home(k) for k in range(len(names))]); full = np.zeros((len(M['P']), len(names)))
+    for c in range(4): np.add.at(full, (np.arange(len(M['P'])), to[M['J'][:, c]]), M['W'][:, c])
+    full /= full.sum(1, keepdims=True); used = [k for k in range(len(names)) if full[:, k].max() > 0]; bones = [names[k] for k in used]; full = full[:, used]; B = {n: i for i, n in enumerate(bones)}
+    # ---- the resting mesh, redrawn: bigger hands + feet, thicker arms + legs (never a scaled bone: a baked pose holds no size)
+    IBM = LO.acc(j, bn, skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); at = {n: np.linalg.inv(IBM[k])[:3, 3] for k, n in enumerate(names)}
+    P = M['P'].copy(); w = lambda *n: full[:, [B[x] for x in n]].sum(1)
+    for s in ('Left', 'Right'):
+        for a, b, wt in ((s + 'Arm', s + 'ForeArm', w(s + 'Arm')), (s + 'ForeArm', s + 'Hand', w(s + 'ForeArm')), (s + 'UpLeg', s + 'Leg', w(s + 'UpLeg')), (s + 'Leg', s + 'Foot', w(s + 'Leg'))):
+            A, d = at[a], unit(at[b] - at[a]); r = P - A; r = r - (r @ d)[:, None] * d; P += r * ((LIMB - 1) * wt)[:, None]
+        hand, el = at[s + 'Hand'], at[s + 'ForeArm']; hw = smooth(0.0, 0.85, w(s + 'Hand'))[:, None]; P += (P - hand) * (HAND - 1) * hw
+        ft = np.array([at[s + 'Foot'][0], 0.0, at[s + 'Foot'][2]]); P += (P - ft) * (FOOT - 1) * smooth(0.1, 0.9, w(s + 'Foot', s + 'ToeBase'))[:, None]
+    P[:, 1] -= P[:, 1].min(); F = M['F']
+    # ---- his eyes, from the picture: a small mask seen from the front (the only thing the picture is used for)
+    tex = np.asarray(LO.image_of(j, bn, 1), float) / 255; N0 = smooth_normals(P, F); H, W = tex.shape[:2]; head = w('Head') > 0.5; EYE = [-0.34, 1.30, 0.34, 1.64]; S = (192, 96); mask = np.zeros((S[1] * 2, S[0] * 2), np.float32); zb = np.full(mask.shape, -9.0); uv = M['UV']
+    for f in F[(head[F].all(1)) & (N0[F][:, :, 2].mean(1) > 0.05)]:
+        x = (P[f, 0] - EYE[0]) / (EYE[2] - EYE[0]) * mask.shape[1] - 0.5; y = (P[f, 1] - EYE[1]) / (EYE[3] - EYE[1]) * mask.shape[0] - 0.5; det = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0])
+        if abs(det) < 1e-9: continue
+        xa, xb, ya, yb = max(0, math.ceil(x.min())), min(mask.shape[1] - 1, math.floor(x.max())), max(0, math.ceil(y.min())), min(mask.shape[0] - 1, math.floor(y.max()))
+        if xa > xb or ya > yb: continue
+        X, Y = np.meshgrid(np.arange(xa, xb + 1) - x[0], np.arange(ya, yb + 1) - y[0]); u = (X * (y[2] - y[0]) - (x[2] - x[0]) * Y) / det; v = ((x[1] - x[0]) * Y - X * (y[1] - y[0])) / det; ok = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6)
+        z = P[f[0], 2] * (1 - u - v) + P[f[1], 2] * u + P[f[2], 2] * v; q = uv[f[0]][None, None] * (1 - u - v)[..., None] + uv[f[1]] * u[..., None] + uv[f[2]] * v[..., None]; c = tex[np.clip((q[..., 1] * H).astype(int), 0, H - 1), np.clip((q[..., 0] * W).astype(int), 0, W - 1)]
+        sl = np.s_[ya:yb + 1, xa:xb + 1]; ok &= z > zb[sl]; zb[sl][ok] = z[ok]; mask[sl][ok] = (c[..., 1] < 0.36)[ok]
+    pic = Image.fromarray((mask * 255).astype(np.uint8)); from_ = __import__('PIL.ImageFilter', fromlist=['x']); pic = pic.filter(from_.MedianFilter(9)).filter(from_.GaussianBlur(2.2)).resize(S, Image.LANCZOS); eyes = LO.webp(pic.convert('RGB'), 90)
+    # ---- four joints a corner, bytes; one mesh without the picture's seams; the collapse
+    J = np.argsort(-full, axis=1, kind='stable')[:, :4]; wt = np.take_along_axis(full, J, 1); wt /= wt.sum(1, keepdims=True); Wq = np.round(wt * 255).astype(np.int64); Wq[:, 0] += 255 - Wq.sum(1); J = np.where(Wq > 0, J, 0)
+    inv = by_place(P); _, first = np.unique(inv, return_index=True); m = dict(P=P[first], N=np.zeros((len(first), 3)), UV=None, COL=None, PAINT=np.zeros(len(first), np.int64), J=J[first], W=Wq[first], F=inv[F], textured=False)
+    m = LO.decimate(m, TRIS, (m['J'], m['W'])); m['N'] = smooth_normals(m['P'], m['F'])
+    for _ in range(3):   # (a three-step light shows every dent of a small mesh: his normals are smoothed over their neighbours)
+        S2 = m['N'] * 1.0
+        for a, b in ((0, 1), (1, 2), (2, 0)): np.add.at(S2, m['F'][:, a], m['N'][m['F'][:, b]] * 0.5); np.add.at(S2, m['F'][:, b], m['N'][m['F'][:, a]] * 0.5)
+        m['N'] = unit(S2)
+    m = dict(m); m = LO.order_mesh(m)
+    # ---- the poses
+    rig = LO.Rig(j, bn); hips = names.index('Hips'); rows, table = [], {}
+    for g, (clip, t0, t1, loop, flat) in CLIPS.items():
+        a = rig.anim(clip); ch = rig.channels(a); L = rig.length(a); t0, t1 = (HIT if g == 'hit' else (t0, t1 or L)); n = max(2, round((t1 - t0) * FPS) + (0 if loop else 1)); start = len(rows); prev = None
+        for f in range(n + 1):
+            t = t0 + ((f % n) / n if loop else min(f, n - 1) / (n - 1)) * (t1 - t0); Wm = rig.world_at(ch, t); h = Wm[skin['joints'][hips]][:3, 3]; move = np.array([at['Hips'][0] - h[0], at['Hips'][1] - h[1] if flat else 0, at['Hips'][2] - h[2]]); row = []
+            for i, k in enumerate(used):
+                R = Wm[skin['joints'][k]] @ IBM[k]; dev = np.abs(R[:3, :3].T @ R[:3, :3] - np.eye(3)).max(); assert dev < 4e-3, f'{g}: the skin is not rigid ({dev:.4f})'
+                q = LO.mat_quat(R[:3, :3]); q = -q if prev is not None and np.dot(q, prev[i][0]) < 0 else q; row.append((q, R[:3, 3] + move))
+            rows.append(row); prev = row
+        table[g] = dict(row=start, frames=n, len=round(t1 - t0, 4), loop=loop)
+    D = np.zeros((len(rows), len(used), 8)); D[:, :, :4] = [[q for q, _ in r] for r in rows]; D[:, :, 4:7] = [[t for _, t in r] for r in rows]
+    # (the lowest place of his skin in every row: the view stands him on the ground by it)
+    def skinned(r):
+        q, t = D[r, :, :4], D[r, :, 4:7]; o = np.zeros_like(m['P'])
+        for c in range(4): Q = q[m['J'][:, c]]; v = m['P']; x = v + 2 * np.cross(Q[:, :3], np.cross(Q[:, :3], v) + Q[:, 3:4] * v); o += (x + t[m['J'][:, c]]) * (m['W'][:, c:c + 1] / 255)
+        return o
+    low = [round(float(skinned(r)[:, 1].min()), 4) for r in range(len(rows))]
+    g = LO.GlbOut(); mesh = add_mesh(g, 'alien', m, skin=True); pose = g.view(D.astype(np.float16).tobytes())
+    write(os.path.join(OUT, 'models', 'alien.glb'), g, [mesh], dict(bones=bones, clips=table, rows=len(rows), pose=pose, low=low, eye=EYE, fps=FPS, joints=[[round(float(x), 5) for x in at[n]] for n in bones], parents=[-1 if n == 'Hips' else B[names[jpos[parent[skin['joints'][names.index(n)]]]]] for n in bones]), [eyes])
+    print('  ' + ' · '.join(f"{k} {v['frames']} frames, {v['len']} s" for k, v in table.items()), '· eyes', len(eyes), 'bytes')
+
+
+# ---------------------------------------------------------------- THE UFO: a turned shape. Its 1.2 million triangles are cut by one half-plane between two of its lamps: that line IS the model's
+# profile (every rim + groove of it, to 1.5 mm); it is spun again in 60 steps. A plain collapse stops at 9,500 triangles (doubled skins inside) and leaves facets a three-step light shows.
+STEPS = 60
+def section(P, F, ang):
+    """the cut of the half-plane at `ang` → its longest line, (r, y) from one end to the other"""
+    n = np.array([-math.sin(ang), 0, math.cos(ang)]); o = np.array([math.cos(ang), 0, math.sin(ang)]); d = P @ n; T = d[F]; hit = (T.min(1) < 0) & (T.max(1) >= 0) & ((P[F] @ o).min(1) > -0.01); seg = []
+    for f in F[hit]:
+        q = []
+        for k in range(3):
+            a, b = f[k], f[(k + 1) % 3]
+            if (d[a] < 0) != (d[b] < 0): t = d[a] / (d[a] - d[b]); x = P[a] + (P[b] - P[a]) * t; q.append((min(a, b), max(a, b), float(x @ o), float(x[1])))
+        if len(q) == 2: seg.append(q)
+    at, pos = {}, {}
+    for i, q in enumerate(seg):
+        for a, b, r, y in q: at.setdefault((a, b), []).append(i); pos[(a, b)] = (r, y)
+    left = set(range(len(seg))); lines = []
+    while left:
+        i = min(left); left.discard(i); L = [seg[i][0][:2], seg[i][1][:2]]
+        for end in (0, 1):
+            while True:
+                k = L[-1] if end else L[0]; nx = [q for q in at[k] if q in left]
+                if not nx: break
+                left.discard(nx[0]); a, b = seg[nx[0]][0][:2], seg[nx[0]][1][:2]; o2 = b if a == k else a; L = L + [o2] if end else [o2] + L
+        lines.append(np.array([pos[k] for k in L]))
+    return lines
+
+
+def straight(L, tol):
+    """Douglas-Peucker"""
+    keep = np.zeros(len(L), bool); keep[[0, -1]] = True; todo = [(0, len(L) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2: continue
+        d = L[b] - L[a]; q = L[a + 1:b] - L[a]; ln = np.linalg.norm(d); h = np.abs(q[:, 0] * d[1] - q[:, 1] * d[0]) / ln if ln > 1e-9 else np.linalg.norm(q, axis=1); k = int(h.argmax())
+        if h[k] > tol: k += a + 1; keep[k] = True; todo += [(a, k), (k, b)]
+    return L[keep]
+
+
+def ufo():
+    keep = os.path.join(CACHE, 'ufo-profile.npz')
+    if not os.path.exists(keep):
+        j, bn = LO.read_glb(art_src.need(os.path.join(SRC, 'ufo.glb'))); pr = j['meshes'][0]['primitives'][0]; P = LO.acc(j, bn, pr['attributes']['POSITION']).astype(np.float64); F = LO.acc(j, bn, pr['indices'])[:, 0].astype(np.int64).reshape(-1, 3)
+        _, first, inv = np.unique(np.round(P, 6), axis=0, return_index=True, return_inverse=True); L = section(P[first], inv.reshape(-1)[F], math.radians(9 + 36)); np.savez(keep, *L)
+    z = np.load(keep); L = [z[k] for k in z.files]; ln = [float(np.linalg.norm(np.diff(l, axis=0), axis=1).sum()) for l in L]; print('  ufo cuts:', sorted([(round(x, 2), len(l), l.min(0).round(3).tolist(), l.max(0).round(3).tolist()) for x, l in zip(ln, L)], reverse=True)[:6])
+    q = straight(L[int(np.argmax(ln))], 0.0022); q = q if q[0, 1] > q[-1, 1] else q[::-1]; q[:, 0] = np.maximum(q[:, 0], 0); print('  the profile:', len(q), 'points', q.round(3).tolist())
+    TOP, RIM, LOW, WELL, LINE = hexc(0xDCE6F5), hexc(0xF3F8FF), hexc(0x55648C), hexc(0x18203A), hexc(0x7F8FB4); P, C = [], []
+    for i in range(len(q) - 1):
+        (r0, y0), (r1, y1) = q[i], q[i + 1]
+        if abs(r0) + abs(r1) < 1e-4: continue
+        mr, my = (r0 + r1) / 2, (y0 + y1) / 2; l = math.hypot(r1 - r0, y1 - y0); c = WELL if mr < 0.53 and my > -0.2 and my < 0.262 else RIM if mr > 0.925 or (mr < 0.565 and my > 0.2) else LOW if my < 0.03 else TOP
+        for k in range(STEPS):
+            a, b = 2 * math.pi * k / STEPS, 2 * math.pi * (k + 1) / STEPS; A, B, D, E = (np.array([r * math.cos(t), y, r * math.sin(t)]) for r, y, t in ((r0, y0, a), (r1, y1, a), (r1, y1, b), (r0, y0, b)))
+            for t in ((A, D, B), (A, E, D)):
+                if np.linalg.norm(np.cross(t[1] - t[0], t[2] - t[0])) > 1e-9: P += t; C += [c] * 3
+    m = plain(np.array(P), np.arange(len(P)).reshape(-1, 3), np.array(C)); out = np.cross(m['P'][1::3] - m['P'][::3], m['P'][2::3] - m['P'][::3]); mid = m['P'].reshape(-1, 3, 3).mean(1); rim = np.hypot(mid[:, 0], mid[:, 2]) > 0.92
+    if (out[rim, 0] * mid[rim, 0] + out[rim, 2] * mid[rim, 2]).sum() < 0: m['F'] = m['F'][:, ::-1]   # (the rim looks outwards)
+    m = LO.weld(creased(m, 34)); return solid(m), None
+
+
+# ---------------------------------------------------------------- THE ASTRONAUT: his picture → five flat colours, none near white; a mask for the shader's arms (he has no rig)
+SUIT, BAND, DARK, PACK, SHOE = hexc(0x8FAAE0), hexc(0x1F4FD0), hexc(0x10163A), hexc(0x5F7FC4), hexc(0x7D99D4)
+def astronaut():
+    j, bn = LO.read_glb(art_src.need(os.path.join(SRC, 'astronaut.glb'))); pr = j['meshes'][0]['primitives'][0]; P = LO.acc(j, bn, pr['attributes']['POSITION']).astype(np.float64); uv = LO.acc(j, bn, pr['attributes']['TEXCOORD_0']).astype(np.float64); F = LO.acc(j, bn, pr['indices'])[:, 0].astype(np.int64).reshape(-1, 3)
+    tex = np.asarray(LO.image_of(j, bn, 0), float) / 255; H, W = tex.shape[:2]; votes = np.zeros((len(F), 3))
+    for b in ((1 / 3, 1 / 3, 1 / 3), (0.6, 0.2, 0.2), (0.2, 0.6, 0.2), (0.2, 0.2, 0.6)):
+        q = sum(uv[F[:, k]] * b[k] for k in range(3)); c = tex[np.clip((q[:, 1] * H).astype(int), 0, H - 1), np.clip((q[:, 0] * W).astype(int), 0, W - 1)]; lum = c.mean(1); k = np.where((lum < 0.24) & (c[:, 2] < 0.5), 2, np.where((c[:, 2] - c[:, 0] > 0.36) & (c[:, 0] < 0.42), 1, 0)); votes[np.arange(len(F)), k] += 1
+    kind = votes.argmax(1); inv = by_place(P); T = inv[F]; E = {}
+    mid = P[F].mean(1); kind[(kind == 2) & ~((mid[:, 1] > 0.25) & (mid[:, 2] > 0.05))] = 1   # (dark = the visor alone); its two white glints are glass too
+    kind[(np.abs(mid[:, 0]) < 0.2) & (np.abs(mid[:, 1] - 0.62) < 0.15) & (mid[:, 2] > 0.24)] = 2
+    for f in range(len(T)):
+        for q in range(3): a, b = int(T[f, q]), int(T[f, (q + 1) % 3]); E.setdefault((min(a, b), max(a, b)), []).append(f)
+    nb = [[] for _ in range(len(T))]
+    for L in E.values():
+        for a in L: nb[a] += [b for b in L if b != a]
+    for _ in range(6):   # (a face votes with its neighbours: clean edges)
+        new = kind.copy()
+        for f in range(len(T)):
+            v = np.bincount(kind[nb[f]], minlength=3) if nb[f] else np.zeros(3); v[kind[f]] += 0.5; new[f] = v.argmax()
+        kind = new
+    pal = np.stack([SUIT, BAND, DARK]); c = pal[kind]; back = (mid[:, 2] < -0.17) & (np.abs(mid[:, 1] - 0.12) < 0.42) & (kind == 0); c[back] = PACK; c[(mid[:, 1] < -0.70) & (kind == 0)] = SHOE
+    idx = F.reshape(-1); m = plain(P[idx], np.arange(len(idx)).reshape(-1, 3), np.round(np.repeat(c, 3, 0) * 255) / 255); m = LO.decimate(m, 2900); m = LO.weld(creased(m, 62))
+    P = m['P']; P[:, 1] -= P[:, 1].min(); s = 2.3 / P[:, 1].max(); P *= s; P[:, 2] -= P[:, 2].max(); m['P'] = P
+    # the shoulder mask: 0 the body … 127 the left arm (x > 0) · 128 … 255 the right one, eased in over the shoulder
+    ax = np.abs(P[:, 0]); y = P[:, 1]; k = smooth(0.30, 0.44, ax + (1.45 - y) * 0.16) * (y > 0.62) * (y < 1.72) * (ax > 0.28); k *= 1 - (y < 1.0) * (ax < 0.42); part = np.where(P[:, 0] > 0, np.round(k * 127), 128 + np.round(k * 127)); part[k <= 0.004] = 0
+    m['PART'] = part.astype(np.int64); m = solid(m); return m, m['PART'].astype(np.uint8)
+
+
+# ---------------------------------------------------------------- THE BUGGY: the free rover's body, drawn to the hit box (its wheels: made in code, they turn)
+def buggy():
+    j, bn = LO.read_glb(art_src.need(os.path.join(SRC, 'free', 'rover-quaternius-cc0.glb'))); n = j['nodes'][5]; pr = j['meshes'][n['mesh']]['primitives'][0]; P = LO.acc(j, bn, pr['attributes']['POSITION']).astype(np.float64) * 100; uv = LO.acc(j, bn, pr['attributes']['TEXCOORD_0']).astype(np.float64); F = LO.acc(j, bn, pr['indices'])[:, 0].astype(np.int64).reshape(-1, 3)
+    P = np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)   # (its node lies it down: −90° about x)
+    tex = np.asarray(LO.image_of(j, bn, 0), float) / 255; H, W = tex.shape[:2]; q = uv[F].mean(1); c = tex[np.clip((q[:, 1] % 1 * H).astype(int), 0, H - 1), np.clip((q[:, 0] % 1 * W).astype(int), 0, W - 1)]; pc = pieces(P, F); mid = P[F].mean(1); keep = np.ones(len(F), bool); names = []
+    for p in range(pc.max() + 1):
+        f = pc == p; lo, hi = P[F[f]].min((0, 1)), P[F[f]].max((0, 1)); names.append((p, int(f.sum()), lo.round(2).tolist(), hi.round(2).tolist(), (c[f].mean(0) * 255).astype(int).tolist()))
+    if 'list' in OPT: [print(x) for x in names]
+    return P, F, c, pc, mid
+
+
+def finish_buggy():
+    P, F, c, pc, mid = buggy(); lum = c.mean(1); yel = (c[:, 0] - c[:, 2]) > 0.25; hi = P[F].max(1)[:, 1]
+    keep = hi <= 2.95   # (the antennas + the little dish off the roof: nothing thin above the box)
+    F, c, lum, yel, mid = F[keep], c[keep], lum[keep], yel[keep], mid[keep]
+    BLUE, BLUE2, GLASS, IRON, LAMP = hexc(0x2F7BFF), hexc(0x1B4FC4), hexc(0x10163A), hexc(0x2A3558), hexc(0xFFE9A0); col = np.tile(BLUE, (len(F), 1)); col[lum < 0.48] = BLUE2; col[lum < 0.3] = GLASS; col[(lum >= 0.3) & (mid[:, 1] < 1.0)] = IRON; col[yel] = LAMP
+    lo, hi = P[F].min((0, 1)), P[F].max((0, 1)); print('  the rover body', lo.round(2), hi.round(2)); w, h, l = hi - lo; Q = P.copy()
+    Q[:, 0] = (P[:, 0] - (lo[0] + hi[0]) / 2) * 1.24 / w; Q[:, 1] = 0.36 + (P[:, 1] - lo[1]) * 2.06 / h; Q[:, 2] = (P[:, 2] - hi[2]) * 2.34 / l
+    idx = F.reshape(-1); m = plain(Q[idx], np.arange(len(idx)).reshape(-1, 3), np.repeat(col, 3, 0)); n0 = len(F)
+    if n0 > 2300: m = LO.decimate(m, 2300)
+    m = LO.weld(creased(m, 34)); return solid(m), None
+
+
+def props():
+    g = LO.GlbOut(); L = []
+    for name, make in (('ufo', ufo), ('astronaut', astronaut), ('buggy', finish_buggy)): m, part = make(); L.append(add_mesh(g, name, m, part)); print(f"  {name}: {len(m['F'])} triangles, {m['P'].min(0).round(2)} … {m['P'].max(0).round(2)}")
+    write(os.path.join(OUT, 'models', 'props.glb'), g, L, {'v': 1})
+
+
+def earth():
+    for src, out, q, mode in (('earth-day-4096.jpg', 'day', 72, 'RGB'), ('earth-clouds-4096.jpg', 'clouds', 58, 'L')):
+        im = Image.open(art_src.need(os.path.join(SRC, src))).convert(mode).resize((2048, 1024), Image.LANCZOS).convert('RGB'); p = os.path.join(OUT, 'earth', out + '.webp'); im.save(p, 'WEBP', quality=q, method=6); print(f'earth/{out}.webp: {os.path.getsize(p) / 1024:.0f} KB')
+
+
+if __name__ == '__main__':
+    if 'list' in OPT: buggy(); sys.exit()
+    if not ONLY or 'earth' in ONLY: earth()
+    if not ONLY or 'alien' in ONLY: alien()
+    if not ONLY or 'props' in ONLY: props()

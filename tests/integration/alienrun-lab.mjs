@@ -19,7 +19,7 @@ async function page(query, dpr = 2) {
 }
 const st = (p, js) => p.evaluate(`(() => { const r = __ar.run(); return ${js}; })()`);
 if (has('touch')) {
-  const { p, close } = await page('?seed=touch'), c = await p.createCDPSession(), T = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const { p, close } = await page('?seed=touch'); await p.waitForFunction('__ar.view.hasMan()', { timeout: 20000 }); const c = await p.createCDPSession(), T = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const flick = async (...pts) => { await T('touchStart', ...pts[0]); let [x, y] = pts[0]; for (const [X, Y] of pts.slice(1)) { for (let i = 1; i <= 5; i++) await T('touchMove', x + (X - x) * i / 5, y + (Y - y) * i / 5); [x, y] = [X, Y]; } await T('touchEnd'); };
   await p.evaluate(() => { window.__t0 = 0; addEventListener('pointerup', () => { window.__t0 = window.__t0 || performance.now(); }, true); const look = () => { if (__ar.mode() === 'run' && __ar.run().t > 0) window.__t1 = performance.now(); else requestAnimationFrame(look); }; look(); });   // (stamped in the page: a busy PC's trip to the test and back is not the game's)
   await T('touchStart', 195, 400); await T('touchEnd'); await p.waitForFunction('!!window.__t1'); const first = Math.round(await p.evaluate('__t1 - __t0')); ok(first < 500, `one tap: he runs within half a second (${first} ms)`);

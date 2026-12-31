@@ -34,5 +34,3 @@ const P = {
 export const REAL_SHAPES = Object.fromEntries(Object.keys(REAL).map(id => [id, [C(id), P[id] || SHAPES[id][1]]]));
 /** the mugger once he has the cells: his backpack glows like them, and he runs with his back to you */
 REAL_SHAPES.thief = [C('mugger'), MUGGER([CYAN, 1.7])];
-/** A BIG CELL: a chunky canister, twice a cell (white × the material's color) */
-export const CANISTER = [['tube', [0.45, 0.45, 1.0, 14], [0, 0, 0]], ['tube', [0.27, 0.4, 0.2, 14], [0, 0.6, 0], 0.8], ['tube', [0.4, 0.27, 0.2, 14], [0, -0.6, 0], 0.8], ['tube', [0.48, 0.48, 0.12, 14], [0, 0.36, 0], 0.4], ['tube', [0.48, 0.48, 0.12, 14], [0, -0.36, 0], 0.4]];
