@@ -2941,3 +2941,10 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - The wrecking ball will swing in low on its chain in the real New York, always touching the road, so it never reads as something to duck.
 
 - JAYWALK DAY SMOOTH (the owner, Dec 31): on AUTO, night runs really smooth; every day look feels slightly off, worst on New Year's Eve. A code review found no single bug: day draws much more (the fog bank's ~126 big see-through billboards, fine ground grain that shimmers on far lanes, and a filtered sky band with fireworks + snow animating under its CSS filter / blend), plus one real bug in both looks: the movers and the camera run on different clocks. The fix keeps the day look the same at phone size; every part has an old/new switch for the owner's phone A/B.
+
+## THE ALIEN RUNNER: THE FLIGHT, NO MUGGER, NO PLACEHOLDER SOUNDS (Ben, Dec 31)
+- THE MUGGER IS OUT: no thief, no chase, nothing steals fuel cells. This replaces every earlier line about him. His model is not used.
+- The tones made in code are out. The game stays silent until its real sounds, made with ElevenLabs, come in their own pass.
+- The flight is the next real stage, then the farm, New York, Times Square, sound and tuning, the site.
+- The flight has three looks: open space with broken satellites, straight through the space station, re-entry with a force field round the ship.
+- Purple is welcome in this game. No orange anywhere, fire included: fire is pale gold, hot pink and crimson.
