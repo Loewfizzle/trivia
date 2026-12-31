@@ -2939,3 +2939,5 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - The Earth is a real turning globe made from NASA's Blue Marble maps, graded to our look. Credit: NASA Earth Observatory.
 - The moon has two halves: wild craters, then the moon base. Its crystals are glowing PURPLE (Ben asked for it: too much purple was only a BOT BLITZ problem).
 - The wrecking ball will swing in low on its chain in the real New York, always touching the road, so it never reads as something to duck.
+
+- JAYWALK DAY SMOOTH (the owner, Dec 31): on AUTO, night runs really smooth; every day look feels slightly off, worst on New Year's Eve. A code review found no single bug: day draws much more (the fog bank's ~126 big see-through billboards, fine ground grain that shimmers on far lanes, and a filtered sky band with fireworks + snow animating under its CSS filter / blend), plus one real bug in both looks: the movers and the camera run on different clocks. The fix keeps the day look the same at phone size; every part has an old/new switch for the owner's phone A/B.
