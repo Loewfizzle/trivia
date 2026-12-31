@@ -106,7 +106,20 @@ Three new helpers, each alone, who knew nothing. Each saw the twelve steps of a 
 - **The game's size line** (`tests/integration/game-budget.json`) 77 → 79 files, 990 → 1,070 KB (78 / 1,026).
 
 ## Tests changed on purpose
+- `botblitz-hunt`: THE MATH IS THE GAME moved out into `botblitz-math`, word for word. Together they took 8.6 of a cloud job's 15 minutes, and runs are 12 to 22 % longer now.
+- `repo-growth`: his model is a named row; the two skies left the list (`.webp` under 2 MB, never asked about), so its limit stays 25.
 - `botblitz-hunt`: BEN past 4:30 in up to 98 % of the runs (88 before), the human-like middle run up to 4:10 (3:35): the lengths above.
 - `botblitz-avalanche`: a pink squad on paper up to 5,000 behind 3:30 (3,100): the brief's bigger squads; the army he really has still sets each one until then.
 - `botblitz-engine`: one red pair in twenty-seven that can turn blue (seventeen); the sectors' seconds; the bare beat before a barrier; the score's two new parts; MEGA BOT may stay away for 270 s where THE GIANT took his place; the largest − 1,200 (1,100), a bigger army.
 - The beats and seconds that moved with THE BOSS (army, boss, start, late: the course `late-320`); `card-pass`: `botblitz-r20` is one of the retired boards.
+
+## The proof
+- **THE GIANT's own tests** (`tests/botblitz-giant.test.mjs`, 15): the whole fight at 1, 30, 200, 1,000 and 2,000 bots; every plate missed; every stomp hit and the run goes on; a refresh, a locked phone and a RAMPAGE in every phase; the hash; the bot dodges and takes the plate; nothing else inside over 200 runs; the server's replay = the phone's. With THE FLOOD's: 26 of 26 on ONE core. The changed files (barrier, stream, avalanche, army): 53 of 53 on one core.
+- **All BOT BLITZ unit files** green on the final rules. **Server** (emulators): `botblitz-server` 9 of 9, `botblitz-test` 8 of 8.
+- **Browser:** late, missing and broken files 27 runs · loading 24 · lost picture · press 45 · mix · the site's own path (honest, lock, line, rules, board, loading, press) · a friend's phone 42 · /admin 15 · the smoke test 48 of 48.
+- **SPEED:** 390 × 844 at 3 ×, the processor 4 × slower, alone, 800 bots and the pink behind him, 34 s, six runs in two worlds: 59.9 fps, p95 16.8 ms, nothing over 20 ms after the first second (two single frames in all, both in the first second).
+- **PICTURES:** 48 + 8 strips in `Downloads\NEON\botblitz-shots\P4L\`.
+- **A BUG FOUND BY THE PROOF:** when his model came late or was missing, the run's note did not name him (every other enemy is named). Fixed (`stage.js`).
+
+## Not tested
+A real phone (heat, the thumb on the glass, the sound out of its speaker); whether it is FUN: the owner and his friends.
