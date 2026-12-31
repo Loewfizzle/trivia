@@ -1,5 +1,5 @@
 // THE ALIEN RUNNER — THE VIEW (docs/alienrun.md "THE VIEW"): three.js. It reads the run, it never changes it. He stands at z = 0, the road comes along −z.
-// R3: the moon, him, his ship + the effects are real (moon.js · props.js · alien.js · ship.js · fx.js, all through look.js); the other stages are still plain blocks, through the same
+// The moon, the flight, him, his ship + the effects are real (moon.js · flight.js · props.js · alien.js · ship.js · fx.js, all through look.js); the farm, New York + Times Square are still plain blocks, through the same
 // output. Everything is made once, before the first run; a frame writes numbers only (no garbage).
 import * as THREE from 'three';
 import { createTiers } from '../kit/tiers.js';
@@ -16,10 +16,11 @@ import { createAlien, SEAT } from './alien.js';
 import { createMoon } from './moon.js';
 import { createProps, cellShape, bigShape } from './props.js';
 import { createShip } from './ship.js';
+import { createFlight } from './flight.js';
 import { createFx } from './fx.js';
 
-const LM = LANE / 1000, FAR = 150, DEG = Math.PI / 180;
-const ease = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = x => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); };
+const LM = LANE / 1000, FAR = 150, DEG = Math.PI / 180, DOWN = 0.15, OUT = 0.4;   // (the crash: he touches the ground, he leaps out: shares of the stage; OUT = engine.js#flying)
+const ease = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = x => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); }, mix2 = (a, b, k) => a + (b - a) * k;
 
 export function createView(host, { calm = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
@@ -58,8 +59,6 @@ export function createView(host, { calm = false } = {}) {
   // (soft round shadows: under what moves, under what stands in the road, the dark ones that warn)
   const soft = (hex, a, hard) => over(new THREE.ShaderMaterial({ uniforms: own({ uC: { value: new THREE.Vector4(...hx(hex), a) } }), vertexShader: 'varying vec2 vQ; void main() { vQ = uv * 2.0 - 1.0; vec4 p = vec4(position, 1.0);\n#ifdef USE_INSTANCING\np = instanceMatrix * p;\n#endif\ngl_Position = projectionMatrix * modelViewMatrix * p; }', fragmentShader: `varying vec2 vQ; uniform vec4 uC; void main() { float d = length(vQ); gl_FragColor = vec4(uC.rgb, uC.a * (1.0 - smoothstep(${hard}, 1.0, d))); }` }));
   const shades = inst(disc, soft(0x0b1230, 0.8, '0.5'), 42), warns = inst(disc, soft(0x05060c, 0.88, '0.8'), 12); shades.renderOrder = -3; warns.renderOrder = -3;
-  // (in space no shadow is seen: a dark red patch says which lane a thing is in, a pale one where he flies)
-  const patch = c => soft(c, 0.8, '0.86'), marks = inst(disc, patch(0x5c1512), 40), under = new THREE.Mesh(disc, patch(0x2f3b4c)); under.scale.set(0.8, 1, 0.8); under.visible = false; scene.add(under);
   // the steps + the beam at the end of Times Square, the ship that waits on the moon
   const stepsOf = (a, b, c, e) => build(0, Array.from({ length: 12 }, (_, i) => ['box', [7, 0.24 * (i + 1), 0.7], [0, 0.12 * (i + 1), -0.35 - i * 0.7], a]).concat(Array.from({ length: 12 }, (_, i) => ['box', [7, 0.07, 0.08], [0, 0.24 * (i + 1) - 0.02, 0.02 - i * 0.7], b]), [-0.95, 0.95].map(q => ['box', [0.1, 0.04, 14], [q, 2.89, -15.4], c]), [['box', [7, 2.88, 14], [0, 1.44, -15.4], e]]));
   const stepsTest = stepsOf(0x55575f, 0x9da0aa, 0x8b8e98, 0x5a5c64), stepsReal = stepsOf(0x8f1f22, 0xb04a48, 0xa04a4a, 0x7d2023), steps = new THREE.Mesh(stepsReal, lit); steps.visible = false; scene.add(steps);
@@ -67,25 +66,24 @@ export function createView(host, { calm = false } = {}) {
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.35, 60, 28, 1, true), shown(new THREE.MeshBasicMaterial({ color: 0xc8ff9a, transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide, fog: false }))); beam.visible = false; scene.add(beam);
 
   // ---- what comes from the files (or its stand-in): made when they are there, before the first run can start
-  const front = new THREE.Vector3(); let him = null, moon = null, MP = null, ship = null, fx = null, ready = false; const FOG = hx(0x2b3160), PALE = hx(0xcfd8ea), sky0 = hx(0x050716), sky1 = hx(0x18204a), tmp = [0, 0, 0];
-  const tiers = createTiers({ stutter: true, apply: t => { tier = t; if (fx) fx.tier(t); } }); let tier = 2;
+  const front = new THREE.Vector3(); let him = null, moon = null, MP = null, FL = null, ship = null, fx = null, ready = false; const FOG = hx(0x2b3160), PALE = hx(0xcfd8ea), sky0 = hx(0x050716), sky1 = hx(0x18204a), tmp = [0, 0, 0];
+  const tiers = createTiers({ stutter: true, apply: t => { tier = t; if (fx) fx.tier(t); if (FL) FL.tier(t); } }); let tier = 2;
   async function make() {
-    const f = await loadFiles(); moon = createMoon(scene, f); MP = createProps(scene, f.props); const saucer = () => { const g = build(0, SAUCER), c = g.attributes.color, a = new Float32Array(c.count * 4), t = new THREE.Color(); for (let i = 0; i < c.count; i++) { t.setRGB(c.getX(i), c.getY(i), c.getZ(i)).convertLinearToSRGB(); a[i * 4] = t.r; a[i * 4 + 1] = t.g; a[i * 4 + 2] = t.b; } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); return g; };
+    const f = await loadFiles(); moon = createMoon(scene, f); FL = createFlight(scene, f); FL.tier(tier); MP = createProps(scene, f.props); const saucer = () => { const g = build(0, SAUCER), c = g.attributes.color, a = new Float32Array(c.count * 4), t = new THREE.Color(); for (let i = 0; i < c.count; i++) { t.setRGB(c.getX(i), c.getY(i), c.getZ(i)).convertLinearToSRGB(); a[i * 4] = t.r; a[i * 4 + 1] = t.g; a[i * 4 + 2] = t.b; } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); return g; };
     ship = createShip(scene, f.props && f.props.ufo, f.props ? null : saucer()); him = createAlien(scene, f.alien); fx = createFx(scene); fx.tier(tier); have.alien = !!f.alien; have.props = !!f.props; have.earth = !!(f.day && f.clouds);
     // (everything is drawn once, unseen, so no program and no picture is left for a run)
-    const was = []; scene.traverse(o => { if (o.isMesh) { was.push([o, o.visible, o.count]); o.visible = true; if (o.isInstancedMesh && !o.count) o.count = 1; } }); moon.warm(); MP.warm(); cam.updateMatrixWorld(); cam.getWorldDirection(front).multiplyScalar(9).add(cam.position); fx.warm(true, front.x, front.y, front.z); renderer.setRenderTarget(out.main); try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch { /* the first draw compiles */ }
-    out.draw(scene, cam, true); for (const [o, v, n] of was) { o.visible = v; if (o.isInstancedMesh) o.count = n; } moon.hide(); fx.warm(false); ready = true; return true;
+    const was = []; scene.traverse(o => { if (o.isMesh) { was.push([o, o.visible, o.count]); o.visible = true; if (o.isInstancedMesh && !o.count) o.count = 1; } }); moon.warm(); MP.warm(); FL.warm(false); cam.updateMatrixWorld(); cam.getWorldDirection(front).multiplyScalar(9).add(cam.position); fx.warm(true, front.x, front.y, front.z); renderer.setRenderTarget(out.main); try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch { /* the first draw compiles */ }
+    out.draw(scene, cam, true); FL.warm(true); out.draw(scene, cam, true); for (const [o, v, n] of was) { o.visible = v; if (o.isInstancedMesh) o.count = n; } moon.hide(); FL.reset(); fx.warm(false); ready = true; return true;
   }
   const have = { alien: false, props: false, earth: false }, whenReady = make().catch(e => { console.warn('the picture', e); return false; });
 
-  const S = { t: 0, lean: 0, look: -1, x: 0, y: 0, real: true, idle: false, w: 390, h: 844, ko: -1, koY: 0, koShip: false, leap: -1, flash: 0, lid: 0, hot: 0, puff: 0, dirt: 0, wide: 0, ground: 0, v: 15 }, A = { x: 0, y: 0, z: 0, st: 0, at: 0, T: 0, moon: true, v: 15, lean: 0, idle: false, seat: false, fall: 0, size: 1, dt: 0, t: 0, tick: 0, board: false }, wasUp = new Float32Array(512), P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
+  const S = { t: 0, lean: 0, look: -1, x: 0, y: 0, real: true, idle: false, w: 390, h: 844, ko: -1, koY: 0, koShip: false, leap: -1, bank: 0, hitG: 0, sx: null, sy: 0, went: null, passed: null, flash: 0, lid: 0, hot: 0, puff: 0, dirt: 0, wide: 0, ground: 0, v: 15 }, A = { x: 0, y: 0, z: 0, st: 0, at: 0, T: 0, moon: true, v: 15, lean: 0, idle: false, seat: false, fall: 0, size: 1, dt: 0, t: 0, tick: 0, board: false }, wasUp = new Float32Array(512), P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
   function resize() { const w = host.clientWidth || 390, h = host.clientHeight || 844, dpr = Math.min(3, window.devicePixelRatio || 1); S.w = w; S.h = h; U.uPx.value = dpr; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); out.size(Math.floor(w * dpr), Math.floor(h * dpr)); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   resize(); aim(66);
 
   /** REAL COLORS (true) or the old test colors: every shape is there already, only the pointers change */
   function look(on) {
     S.real = !!on; for (const id in kinds) kinds[id].geometry = on ? real[id] : test[id]; stepCow.geometry = kinds.cow.geometry; steps.geometry = on ? stepsReal : stepsTest; edges.visible = lines.visible = !!on; cells0.visible = !on;
-    marks.material.uniforms.uC.value.set(...hx(on ? 0x8791a3 : 0x5c1512), 0.8);
   }
   look(true);
 
@@ -99,7 +97,7 @@ export function createView(host, { calm = false } = {}) {
     const seg = SEG[st], v = run.v || 15000, wild = st === MOON, inTo = (at - seg.from) / M, left = (seg.to - at) / M, air = flying(run), p = (at - seg.from) / seg.len;
     if (S.look !== st) { S.look = st; paint(st); }
     // ---- how far below the ground lies: the ship takes off, falls out of the sky; the beam lifts him
-    let sink = 0; if (st === FLIGHT) sink = inTo < 60 ? 90 * (inTo / 60) * (inTo / 60) : 999; else if (st === CRASH) sink = p < 0.4 ? 46 * (1 - p / 0.4) : 0; else if (st === BEAM) sink = smooth((p - 0.12) / 0.8) * 26;
+    let sink = 0; if (st === FLIGHT) sink = inTo < 60 ? 90 * (inTo / 60) * (inTo / 60) : 999; else if (st === CRASH) sink = p < DOWN ? 15 * (1 - p / DOWN) : 0; else if (st === BEAM) sink = smooth((p - 0.12) / 0.8) * 26;
     const next = st === FARM || st === NY || st === CRASH ? st + 1 : st === TS ? TS : -1;
     strip.forEach((s, i) => {
       const L = LOOK[i ? next : st], on = i ? next >= 0 && left < FAR : sink < 900; s.road.visible = s.side.visible = !!on && !!L && !wild && st !== FLIGHT; if (!s.road.visible) return;
@@ -107,47 +105,44 @@ export function createView(host, { calm = false } = {}) {
       s.road.position.set(0, -sink, z0); s.road.scale.set(3 * LM + 0.3, 1, len); s.side.position.set(0, -sink - 0.05, z0); s.side.scale.set(260, 1, len);
     });
     // ---- the sky of every stage; the moon: its ground + all that stands beside the road (it drops away under the ship as the flight begins)
-    { const mp = wild ? p : 1, space = wild || st === FLIGHT, er = space && inTo < 90 + (wild ? 1e6 : 0) ? S.w * (0.168 + 0.165 * mp) : 0, off = wild ? 0 : smooth(inTo / 90) * S.h * 0.6, k = st === FLIGHT ? smooth(inTo / 120) : 0, L = hx3(LOOK[st].sky); for (let i = 0; i < 3; i++) tmp[i] = space ? sky1[i] * (1 - k * 0.55) : L[i];
-      moon.sky2(space ? sky0 : L, tmp, space ? 1 : 0, S.w * (0.85 - 0.02 * mp), S.h * 0.333 * (0.5 - 0.07 * mp) - off, er, -0.262 - 0.05 + mp * 0.1 + S.t * 0.0004, 0.385 + S.t * 0.0011, S.w, S.h, S.h * 0.333); }
+    moon.sky.visible = st !== FLIGHT;
+    if (st === FLIGHT) { FL.draw(run.course, inTo, S.t, S.w, S.h, S.h * 0.333, v / 1000, rig.h + rig.y, rig.x, calm); const c = FL.haze; U.uFogC.value.set(c[6], c[7], c[8]); scene.fog.color.setRGB(c[6], c[7], c[8]); }   // (its haze follows its sky)
+    else { FL.hide(); const L = hx3(LOOK[st].sky); moon.sky2(wild ? sky0 : L, wild ? sky1 : L, wild ? 1 : 0, S.w * (0.85 - 0.02 * p), S.h * 0.333 * (0.5 - 0.07 * p), wild ? S.w * (0.168 + 0.165 * p) : 0, -0.262 - 0.05 + p * 0.1 + S.t * 0.0004, 0.385 + S.t * 0.0011, S.w, S.h, S.h * 0.333); }
     if (wild) moon.draw(inTo, seg.len / M / 2, seg.len / M, 0, 0); else if (st === FLIGHT && inTo < 58) moon.draw(SEG[MOON].len / M + inTo, SEG[MOON].len / M / 2, SEG[MOON].len / M, sink, smooth((inTo - 26) / 30)); else moon.hide();
     // ---- the lane lines
     let n = 0; const m0 = Math.floor(at / M / DASH) - 2; dashes.material.color.setHex(LOOK[st].line);
-    for (let k = m0; !wild && k < m0 + 34 && n < 146; k++) { const z = -(k * DASH - at / M); for (const lx of [-1.5, -0.5, 0.5, 1.5]) { if (Math.abs(lx) > 1 && (k & 1) && st !== FLIGHT) continue; put(dashes, n++, lx * LM, (st === FLIGHT ? 0 : -sink) + 0.012, z, Math.abs(lx) > 1 ? 0.06 : 0.1, 0.012, Math.abs(lx) > 1 ? 4.2 : 2.1); } }
+    for (let k = m0; !wild && st !== FLIGHT && k < m0 + 34 && n < 146; k++) { const z = -(k * DASH - at / M); for (const lx of [-1.5, -0.5, 0.5, 1.5]) { if (Math.abs(lx) > 1 && (k & 1)) continue; put(dashes, n++, lx * LM, -sink + 0.012, z, Math.abs(lx) > 1 ? 0.06 : 0.1, 0.012, Math.abs(lx) > 1 ? 4.2 : 2.1); } }
     dashes.count = n; dashes.instanceMatrix.needsUpdate = true;
     // ---- the blocks beside the road (plain gray, never a prop): what tells the speed
-    n = 0; const step = st === FLIGHT ? 9 : 7, b0 = Math.floor(at / M / step) - 1;
-    for (let k = b0; !wild && k < b0 + 24 && n < 250; k++) {
+    n = 0; const step = 7, b0 = Math.floor(at / M / step) - 1;
+    for (let k = b0; !wild && st !== FLIGHT && k < b0 + 24 && n < 250; k++) {
       const pos = k * step, z = -(pos - at / M), u = pos * M; let s2 = st; while (s2 < 6 && u >= SEG[s2].to) s2++; while (s2 > 0 && u < SEG[s2].from) s2--; const q = (u - SEG[s2].from) / SEG[s2].len; if (u < 0) continue;
       if (s2 !== st && (next < 0 || s2 !== next)) continue;
-      const L = LOOK[s2], c = L.block, one = (bx, by, bz, sx, sy, sz, hex) => { put(blocks, n, bx, by - (s2 === FLIGHT ? 0 : sink), bz, sx, sy, sz); blocks.setColorAt(n, tint.setHex(hex)); n++; };
+      const L = LOOK[s2], c = L.block, one = (bx, by, bz, sx, sy, sz, hex) => { put(blocks, n, bx, by - sink, bz, sx, sy, sz); blocks.setColorAt(n, tint.setHex(hex)); n++; };
       const barn = s2 === FARM ? SEG[FARM].to - u < 26 * M : s2 === NY && u - SEG[NY].from < 20 * M;
       if (barn) { one(-3.5, 2.6, z, 0.5, 5.2, step, 0x4a4038); one(3.5, 2.6, z, 0.5, 5.2, step, 0x4a4038); one(0, 5.4, z, 7.5, 0.4, step, 0x3b332d); one(0, 5.1, z, 7, 0.4, 0.5, 0x5f544a); continue; }
       for (const s of [-1, 1]) {
         const r = hash(k * 2 + (s > 0 ? 1 : 0) + s2 * 977);
-        if (s2 === MOON) continue;
-        if (s2 === FLIGHT) {
-          if (q > 0.27 && q < 0.53) { one(s * 3.6, 3.2, z, 0.5, 7.6, 1.1, c); if (s > 0) { one(0, 6.9, z, 7.4, 0.5, 1.1, c); one(0, -0.5, z, 7.4, 0.3, 1.1, 0x23272e); } one(s * 4.1, 3.2, z - 3, 0.3, 7.6, step, 0x171a20); }
-          else one(s * (7 + r * 38), -14 + hash(k * 7 + s) * 34, z, 0.16, 0.16, q > 0.53 ? 5 : 0.6, 0x9aa3b0);
-        } else if (s2 === FARM || s2 === CRASH) { if (q > 0.47 && s2 === FARM) { one(s * (3.7 + r * 0.3), 1.2, z, 0.9, 2.3 + r * 0.5, step - 0.7, c); one(s * 5.4, 1.3, z + 2, 1.6, 2.7, step, 0x151b10); } else if (r < 0.35) one(s * (7 + r * 30), 0.5, z, 1.2 + r * 4, 1 + r * 3, 2 + r * 3, 0x2a2017); }
+        if (s2 === MOON || s2 === FLIGHT) continue;
+        if (s2 === FARM || s2 === CRASH) { if (q > 0.47 && s2 === FARM) { one(s * (3.7 + r * 0.3), 1.2, z, 0.9, 2.3 + r * 0.5, step - 0.7, c); one(s * 5.4, 1.3, z + 2, 1.6, 2.7, step, 0x151b10); } else if (r < 0.35) one(s * (7 + r * 30), 0.5, z, 1.2 + r * 4, 1 + r * 3, 2 + r * 3, 0x2a2017); }
         else { const hi = s2 === NY ? 7 + r * 20 : 9 + r * 16; one(s * (5.4 + 3), hi / 2, z, 5.6, hi, step - 0.9, r > 0.5 ? c : L.side + 0x080808); one(s * 3.35, 0.09, z, 0.9, 0.18, step, L.side + 0x101010); if (s2 >= TS && r < 0.7) one(s * 5.5, 4.2 + r * 2, z, 0.2, 3.2, 4.4, 0x5d6170); }
       }
     }
     blocks.count = n; blocks.instanceMatrix.needsUpdate = true; if (blocks.instanceColor) blocks.instanceColor.needsUpdate = true;
 
     // ---- the props
-    for (const k in kinds) count[k] = 0; let en = 0; const ptAt = S.h * 0.5 / Math.tan(cam.fov * DEG / 2), seenTo = wild ? 148 : 118; U.uPt.value = 1 / ptAt; let sh = 0, wn = 0, mk = 0;
-    const O = run.course.obs, sameTrip = run.trip === Math.floor(d / TRIP_LEN);
+    for (const k in kinds) count[k] = 0; let en = 0; const ptAt = S.h * 0.5 / Math.tan(cam.fov * DEG / 2), seenTo = wild ? 148 : st === FLIGHT ? 140 : 118; U.uPt.value = 1 / ptAt; let sh = 0, wn = 0;
+    const O = run.course.obs, sameTrip = run.trip === Math.floor(d / TRIP_LEN); if (S.went !== run.course) { S.went = run.course; S.passed = new Uint8Array(O.length); } const was = st === FLIGHT ? S.passed : null;
     for (let i = run.o0; sameTrip && i < O.length; i++) {
       const o = O[i], dist = o.d - d; if (dist > seenTo * M) break;
-      const K = KINDS[o.k], id = K.id, m = kinds[id], mine = S.real && wild && MP.has(id);
+      const K = KINDS[o.k], id = K.id, m = kinds[id], fly = FL.has(id), mine = S.real && (fly || (wild && MP.has(id))); if (st === FLIGHT ? !fly : fly && wild) continue;   // (the flight's things wait until he flies, the farm's until he is through the clouds)
       poseOf(o, Math.round(dist), P); const z = -P.r / 1000, len = K.len / 1000; if (z > (len > 3 ? 9 + len : 2.4) || z < -FAR) continue;   // (a small thing behind him never stands before the camera)
-      const px = P.x / 1000, py = P.y / 1000, w = id === 'combine' || id === 'duster' ? 1 : o.n;
+      const px = P.x / 1000, py = P.y / 1000, w = id === 'combine' || id === 'duster' ? 1 : o.n, gone = K.rule !== 0 && id.startsWith('door') ? FL.shut(o, dist) : 0;
       if (o.hit && (K.rule === 1 || id === 'drone' || id === 'astronaut') && z > -0.5) continue;   // (what he broke is gone)
       for (let q = 0; q < w; q++) {
-        const xx = px + (q - (w - 1) / 2) * LM; if (mine) { realProp(o, i, id, xx, py, z, dt, v); continue; } const j = count[id]; if (j >= m.instanceMatrix.count) break; count[id]++;
+        const xx = px + (q - (w - 1) / 2) * LM; if (fly && z > -138 && z < 1) FL.glow(xx, z - len / 2 + 1.2, id === 'fire' ? 0.55 + 0.45 * P.side / 1000 : 1, id === 'fire'); if (fly && mine) { FL.prop(o, i, id, xx, py, z, S.t, P.side / 1000, gone); if (id === 'satellite' && dt > 0 && z > -46 && z < -3 && fx.rnd() < dt * 1.6) fx.sparks(3, xx + 0.2, i % 2 ? 1.5 : 3.14, z - 0.4, fx.sway() * 0.5, 0.4, 0.5); continue; } if (mine) { realProp(o, i, id, xx, py, z, dt, v); continue; } const j = count[id]; if (j >= m.instanceMatrix.count) break; count[id]++;
         if (id === 'bale') putR(m, j, xx, 0.55, z - 0.45, 1, -P.r / 550 * 1.6, 0);
         else if (id === 'fire') putR(m, j, xx, py, z, 1, 0, 0, clamp((o.x0 - o.x) / 9000, -0.3, 0.3) * (1 - P.side / 1000));
-        else if (id === 'satellite') putR(m, j, xx, 0, z, 1, 0, Math.sin(i * 7 + S.t * 0.6) * 0.12, Math.sin(i * 3 + S.t * 0.8) * 0.09);
         else if (id === 'astronaut') putR(m, j, xx, py + 0.1, z, 1, 0, 0, clamp((o.x - P.x) / 9000, -0.3, 0.3));
         else if (id === 'buggy') putR(m, j, xx, 0, z, 1, 0, P.side < 1000 ? clamp((o.x0 - o.x) / 6000, -0.4, 0.4) : 0);
         else if (id === 'dish') putR(m, j, xx, 0, z, 1, 0, P.side < 1000 ? 0.35 * Math.sign(o.x0 - o.x || 1) * (1 - P.side / 1000) : 0);
@@ -156,22 +151,22 @@ export function createView(host, { calm = false } = {}) {
         else put(m, j, xx, py, z, 1, 1, 1);
       }
       // the white edge: never thinner than EDGE_PT points from the moment he has to read it (SEEN); farther away it shrinks with the road
+      if (id === 'fire' && was && was[i] > 0 && dist <= 0 && !o.hit && Math.abs(o.x / 1000 - x) < 2.9 && S.ko < 0) FL.flare(); if (was) was[i] = dist > 0 ? 1 : 0;   // (a rock goes by one lane away: the field flares)
       const ed = S.real && EDGES[id];
-      if (ed) {
-        const far = Math.min(-z, o.v * SEEN / 1000 * (100 + (K.k || 0)) / 100) + rig.z, T = Math.max(0.09, EDGE_PT * far / ptAt), y = ed[1] + (ed[0] === 1 ? -0.25 : 0.3) * T + (id === 'drone' ? Math.sin(S.t * 5 + i) * 0.05 : py), wide = id === 'duster' ? ed[2] : ed[2] + (o.n - 1) * LM, L = 1.3 * far / ptAt;
+      if (ed && gone < 0.6) {
+        const far = Math.min(-z, o.v * SEEN / 1000 * (100 + (K.k || 0)) / 100) + rig.z, T = Math.max(0.09, EDGE_PT * far / ptAt), y = ed[1] + (ed[0] === 1 ? -0.25 : 0.3) * T + (id === 'drone' ? Math.sin(S.t * 5 + i) * 0.05 : py) + (id === 'doorlow' ? -3.3 : 6.2) * gone, wide = id === 'duster' ? ed[2] : ed[2] + (o.n - 1) * LM, L = (fly ? 3 : 1.3) * far / ptAt;
         if (en < 108) { put(lines, en, px, y, z + ed[3] + 0.03, wide + 2 * L, T + 2 * L, 0.12); put(edges, en++, px, y, z + ed[3] + 0.05, wide, T, 0.12); }
       }
       // the shadows that warn: the ball's on its lane 1.5 s ahead, the plane's coming up the road 2 s ahead
       if (K.mv === 'swing' && dist < 1.55 * v * HZ && wn < 11) put(warns, wn++, o.x / 1000, 0.03, -dist / M - 0.8, 0.95, 1, 1.5);
       else if (id === 'duster' && dist < 2.2 * v * HZ && wn < 11) put(warns, wn++, 0, 0.03, z - 1.4, 3.3, 1, 1.6);
-      else if (st === FLIGHT || id === 'fire') { if (K.rule === 3 && mk < 38 && z > -90) put(marks, mk++, o.x / 1000, 0.03, -dist / M - len / 2, 0.85, 1, 1.5); }
-      else if (sh < 38 && z > -90) put(shades, sh++, px, 0.02, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
+      else if (!fly && sh < 38 && z > -90) put(shades, sh++, px, 0.02, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
     }
-    edges.count = lines.count = en; edges.instanceMatrix.needsUpdate = lines.instanceMatrix.needsUpdate = true; MP.done();
+    edges.count = lines.count = en; edges.instanceMatrix.needsUpdate = lines.instanceMatrix.needsUpdate = true; MP.done(); if (st === FLIGHT) FL.done();
     for (const k in kinds) { kinds[k].count = count[k]; if (count[k]) kinds[k].instanceMatrix.needsUpdate = true; }
     // ---- the cells
     n = 0; const C = run.course.cells, turn = S.t * 3.2;
-    for (let i = run.c0; sameTrip && i < C.length && n < 158; i++) { const q = C[i], z = -(q.d - d) / M; if (z < (wild ? -146 : -105)) break; if (run.taken[i] || z > 4) continue; const y = q.y / 1000, x = q.x / 1000;
+    for (let i = run.c0; sameTrip && i < C.length && n < 158; i++) { const q = C[i], z = -(q.d - d) / M; if (z < (wild ? -146 : -105)) break; if (run.taken[i] || z > 4 || (st === FLIGHT && -z > left)) continue; const y = q.y / 1000, x = q.x / 1000;
       if (q.big) { const lies = q.y < 1000, k = bigs.n; if (k < 23) { putR(bigs.m, k, x, y + (lies ? 0.02 : Math.sin(turn + i) * 0.06), z * q.far / 100, lies ? 0.7 : 1, lies ? 0 : 0.2, lies ? Math.sin(turn * 0.5) * 0.2 : turn * 0.6, lies ? Math.PI / 2 : 0.2); bigs.n++; } continue; }
       if (S.real) { putR(cells.m, n++, x, y + Math.sin(turn + i) * 0.05, z, 1, 0.16, turn + i * 0.5, 0.24); cells.n = n; } else putR(cells0, n++, x, y + Math.sin(turn + i) * 0.05, z, 1, 0, turn + i * 0.5); }
     cells0.count = S.real ? 0 : n; cells0.instanceMatrix.needsUpdate = true; cells.done(); bigs.done();
@@ -194,19 +189,25 @@ export function createView(host, { calm = false } = {}) {
     A.y = air ? up + seat : up; const blink = run.safe > 0 && !run.over && run.safe < 62 ? 0.36 * (0.5 + 0.5 * Math.sin(S.t * 19)) : 0; him.white(blink); S.hot = Math.max(0, S.hot - dt * 5); if (him.glow) him.glow(S.hot * 0.5, S.hot * 0.46, S.hot * 0.3);
     S.flash = Math.max(0, S.flash - dt * 3.2);
     if (wild && left < FAR + 10) { S.lid = 0; const quick = toShip < 1.5 ? 1 - toShip / 1.5 : 0; ship.draw(dt, ease(0, x, smooth((3 - toShip) / 2)), mid + Math.sin(S.t * 2) * 0.07 * smooth(toShip), -left, 0, 0, 0, 3 + quick * 24, 0, 0.75 + 0.25 * Math.sin(S.t * (3 + quick * 14)), 0, 0); }
-    else if (air) { S.lid = Math.min(1, S.lid + dt * 7); const crash = st === CRASH, k = run.st === RUN ? 0 : Math.max(0, 1 - run.at / 16), nose = run.st === CLIMB ? 0.34 * k : run.st === DIVE ? -0.34 * k : 0; let sy = (crash ? mid * (1 - smooth(p / 0.4)) + 0.4 : y) + Math.sin(S.t * 3.1) * 0.04, rz = -S.lean * 0.42, rx = nose - (crash ? 0.35 : 0), ry = 0;
+    else if (air) { S.lid = Math.min(1, S.lid + dt * 7); const crash = st === CRASH, k = run.st === RUN ? 0 : Math.max(0, 1 - run.at / 16), nose = run.st === CLIMB ? 0.34 * k : run.st === DIVE ? -0.34 * k : 0; S.bank = ease(S.bank, -S.lean * 0.78, 1 - Math.exp(-dt * 16));
+      // (THE CRASH: down to the ground at 15 % of the stage, two small hops, a skid with sparks + dirt until he leaps out; a climb still lifts him a little)
+      const down = crash ? smooth(p / DOWN) : 0, skid = crash ? clamp((p - DOWN) / (OUT - DOWN), 0, 1) : 0; let sy = crash ? mix2(mid, 0.36, down) + Math.abs(Math.sin(skid * Math.PI * 2)) * 0.3 * (1 - skid) + (y - mid) * (0.4 + 0.6 * (1 - down)) * (y > mid ? 1 : 1 - down) : y + Math.sin(S.t * 3.1) * 0.04, rz = S.bank + (skid > 0 ? Math.sin(skid * 13) * 0.12 * (1 - skid) : 0), rx = nose - (crash ? 0.3 * (1 - down) - 0.1 * down : 0), ry = 0;
+      if (skid > 0 && S.ko < 0 && dt > 0) { S.dirt += dt; if (!S.hitG) { S.hitG = 1; S.dirt = 1; fx.dust(20, x, 0.2, DUSTS[CRASH], 2); fx.ring(x, 0.05, 0.2, DUSTS[CRASH], 2.4, 0.4, 0.8); fx.sparks(26, x, 0.2, 0.1, 0, 1, 1.1); fx.pool(x, 0.05, 0, WARM, 4, 0.35, 0.9); if (!calm) rig.kick = 0.6; } if (S.dirt > 0.03) { S.dirt = 0; fx.sparks(4, x + fx.sway() * 0.6, 0.12, 0.3, fx.sway() * 0.5, 1, 0.75); fx.dust(3, x + fx.sway() * 0.6, 0.5, DUSTS[CRASH], 1.25); } }
       if (S.ko >= 0) { ry = S.ko * 11; rz += Math.sin(S.ko * 9) * 0.5; rx -= S.ko * 0.7; sy -= 5.5 * S.ko * S.ko; if (S.ko < 0.75) fx.sparks(2, x, sy + 0.1, 0.2, Math.sin(S.ko * 40), 0.7, 0.8); }
-      ship.draw(dt, x, sy, 0, rx, ry, rz, 5, S.lid, 0, 0, S.flash * 0.5); A.y = sy + seat; A.rx = rx; }
-    else ship.show(false);
+      ship.draw(dt, x, sy, 0, rx, ry, rz, 5, S.lid, 0, 0, S.flash * 0.5); A.y = sy + seat; A.rx = rx; S.sx = x; S.sy = sy; FL.trails(dt, x, sy, rz, S.ko < 0 && !crash ? Math.min(1, Math.abs(S.lean) * 1.5) : 0); FL.field(dt, x, sy, 0, !crash && S.ko < 0 && inTo > FL.station(run.course).m1 + 4, calm); }
+    else if (st === CRASH && S.sx != null) { // HE LEAPS OUT: the ship slides on beside him, turns, stays behind; he comes down running
+      FL.field(dt, 0, 0, 0, false, calm); const q = (p - OUT) * seg.len / v / HZ; if (q < 1.4) { const s = S.sx > 0.5 ? 1 : S.sx < -0.5 ? -1 : 1, e = smooth(q / 0.55); ship.draw(dt, S.sx + (s * 3.7 - S.sx) * e, 0.36, q * q * 11, 0.1, s * q * 2.6, -s * 0.16, 5, Math.max(0, 1 - q * 8), 0, 0, 0); if (S.ko < 0 && dt > 0) { S.dirt += dt; if (S.dirt > 0.05 && q < 0.5) { S.dirt = 0; fx.dust(2, S.sx + (s * 3.7 - S.sx) * e, 0.4, DUSTS[CRASH], 1.1); fx.sparks(2, S.sx + (s * 3.7 - S.sx) * e, 0.12, 0.4, s * 0.4, 1, 0.6); } } } else ship.show(false);
+      if (q < 0.42 && S.ko < 0) { const e = q / 0.42; A.y = Math.max(up, (1 - e) * 0.25 + Math.sin(Math.PI * e) * 0.95); A.size = SEAT + (1 - SEAT) * smooth(e * 1.8); A.st = JUMPING; A.T = 1; A.at = 0.1 + 0.75 * e; A.board = true; up = A.y; } else if (S.sx != null && S.ko < 0) { S.sx = q < 1.4 ? S.sx : null; } }
+    else { ship.show(false); FL.field(dt, 0, 0, 0, false, calm); }
     him.pose(A); S.ground = st === FLIGHT ? null : 0;
     if (sink < 1 && !(toShip < 0.3)) S.wide += ((run.st === DUCKING && !air ? 1 : 0) - S.wide) * (1 - Math.exp(-dt * 30)), put(shades, sh++, x, 0.026, A.z - 0.05, clamp(0.56 - up * 0.05, 0.3, 0.6) + 0.3 * S.wide, 1, clamp(0.44 - up * 0.04, 0.26, 0.5));
-    shades.count = sh; shades.instanceMatrix.needsUpdate = true; warns.count = wn; warns.instanceMatrix.needsUpdate = true; marks.count = mk; marks.instanceMatrix.needsUpdate = true; under.visible = st === FLIGHT; under.position.set(x, 0.02, 0);
+    shades.count = sh; shades.instanceMatrix.needsUpdate = true; warns.count = wn; warns.instanceMatrix.needsUpdate = true;
     fx.step(dt, S.ko >= 0 ? 0 : S.v, S.ground);
 
     // ---- the camera: 60 % of a lane change, 25 % of a jump, smoothly, never tilted; a little wider as it gets faster
-    const wide = 65 + clamp((v / 1000 - 15) / 30, 0, 1) * 6; rig.fov = ease(rig.fov, wide, 1 - Math.exp(-dt * 2)); aim(rig.fov);
+    const shake = st === FLIGHT ? FL.F.heat * 0.012 : 0, wide = 65 + clamp((v / 1000 - 15) / 30, 0, 1) * 6; rig.fov = ease(rig.fov, wide, 1 - Math.exp(-dt * 2)); aim(rig.fov);
     rig.x = ease(rig.x, x * CAM.lane, 1 - Math.exp(-dt * 11)); rig.y = ease(rig.y, (air ? y - SHIP.y / 1000 : toShip < 0.4 ? 0 : S.ko >= 0 ? S.koY * 0.4 : up) * CAM.jump, 1 - Math.exp(-dt * 9)); rig.kick *= Math.exp(-dt * 11);
-    cam.position.set(rig.x + (calm ? 0 : rig.kick * 0.5), rig.h + rig.y, rig.z - (calm ? 0 : Math.abs(rig.kick) * 0.6)); cam.rotation.set(-rig.pitch, 0, 0);
+    cam.position.set(rig.x + (calm ? 0 : rig.kick * 0.5 + shake * Math.sin(S.t * 47)), rig.h + rig.y + (calm ? 0 : shake * Math.sin(S.t * 61 + 1)), rig.z - (calm ? 0 : Math.abs(rig.kick) * 0.6)); cam.rotation.set(-rig.pitch, 0, 0);
     U.uEye.value.copy(cam.position); cam.updateMatrixWorld(); renderer.info.reset(); out.draw(scene, cam, tier > 0); S.x = x; S.y = up; S.stage = st;
     if (dt > 0) { tiers.sample(t0, performance.now() - t0); tiers.tick(t0); }
   }
@@ -229,7 +230,7 @@ export function createView(host, { calm = false } = {}) {
     /** A HIT: he ran into `k`. Sparks away from the blow, pieces of it, his shield's glass, a short light; `over` = the last one */
     hit(run, k, over2) {
       const id = KINDS[k].id; let o = null; for (let i = run.o0; i < run.course.obs.length && run.course.obs[i].d - run.d < 9 * M; i++) if (run.course.obs[i].hit) o = run.course.obs[i];
-      const ox = o ? o.x / 1000 : S.x, dx = clamp((S.x - ox) * 1.4, -1, 1), cx = clamp(ox, S.x - 0.35, S.x + 0.35), air = flying(run), low = KINDS[k].h1 < 1000, cy = air ? S.y : low ? Math.min(S.y, 0.7) + 0.25 : S.y + 0.8, col = hx3(id === 'rock' ? 0x7f8fbb : id === 'lander' ? 0xffd43b : REAL[id].c);
+      const ox = o ? o.x / 1000 : S.x, dx = clamp((S.x - ox) * 1.4, -1, 1), cx = clamp(ox, S.x - 0.35, S.x + 0.35), air = flying(run), low = KINDS[k].h1 < 1000, cy = air ? S.y : low ? Math.min(S.y, 0.7) + 0.25 : S.y + 0.8, col = hx3(id === 'rock' ? 0x7f8fbb : id === 'lander' ? 0xffd43b : id === 'satellite' ? 0xffd43b : id === 'fire' ? 0xe0183c : REAL[id].c); if (air) FL.flare();
       fx.sparks(over2 ? 30 : 20, cx, cy, -0.25, dx, 1, over2 ? 1.15 : 1); fx.chunks(over2 ? 16 : 11, cx, air ? 0.3 : 0.55, -0.3, dx, col); fx.glass(over2 ? 14 : 9, S.x, S.y + 0.8, 0, dx); fx.pop(cx, cy, 0.1, WARM, false); if (!air) fx.pool(S.x, 0.05, 0, WARM, 3.2, 0.28, 0.9); S.hot = 1; him.hit && him.hit(); if (!calm) rig.kick = 1;
     },
     /** the last hit: he falls (or his ship does) */
@@ -242,6 +243,6 @@ export function createView(host, { calm = false } = {}) {
     /** he is in: the lid shuts, a green flash, the engine kicks */
     board() { S.flash = 1; S.lid = 0; fx.pop(S.x, S.y + 0.4, 0.4, GREEN, true); },
     idle(on) { S.idle = on; }, hasMan: () => ready, screen: (x, y, z) => { V1.set(x, y, z).project(cam); return [(V1.x + 1) / 2, (1 - V1.y) / 2]; },
-    reset() { rig.x = rig.y = rig.kick = 0; S.lean = 0; S.look = -1; S.cow = -1; S.ko = -1; S.leap = -1; S.flash = 0; S.hot = 0; S.idle = false; wasUp.fill(0); if (fx) fx.clear(); if (him && him.reset) him.reset(); },
+    reset() { rig.x = rig.y = rig.kick = 0; S.lean = 0; S.look = -1; S.cow = -1; S.ko = -1; S.leap = -1; S.bank = 0; S.hitG = 0; S.sx = null; if (FL) FL.reset(); S.flash = 0; S.hot = 0; S.idle = false; wasUp.fill(0); if (fx) fx.clear(); if (him && him.reset) him.reset(); },
   };
 }

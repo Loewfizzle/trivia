@@ -4,30 +4,40 @@ import * as THREE from 'three';
 import { v3, own, CEL, U, celMat, many, still, light, over } from './look.js';
 import { forge, box, tube, ball, ring, boulder, crystal, lathe, hash } from './forge.js';
 
-const SKY_F = `uniform vec4 uSky; uniform vec3 uTop; uniform vec3 uLow; uniform vec4 uE; uniform sampler2D uDay; uniform sampler2D uCl; uniform vec3 uMaps; uniform float uT; varying vec2 vP;
+/** THE STARS + THE EARTH, one copy for the moon's sky and the flight's (flight.js): the globe hands over at the end of the moon without a jump.
+ *  arEarth: P = points of the screen, E = its middle + radius, L = where its sun stands, M = (maps there, turn, drift), Z = (how fine the maps are read, 1 = the thin air line of the flight,
+ *  nothing is lit below this height of the screen, 1 = town lights). Three reads of the maps, + one for the towns. Returns how much of the pixel is globe. */
+export const SKY_LIB = `uniform sampler2D uDay; uniform sampler2D uCl; uniform sampler2D uN;
 float h21(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float stars(vec2 p, float s, float many) { vec2 c = floor(p / s), f = fract(p / s) - 0.5; float h = h21(c); if (h > many) return 0.0; vec2 o = (vec2(h21(c + 7.1), h21(c + 3.7)) - 0.5) * 0.6; float r = (0.45 + 1.15 * pow(h21(c + 1.3), 3.0)); return (1.0 - smoothstep(r - 0.4, r + 0.4, length(f - o) * s)) * (0.35 + 0.65 * h21(c + 9.9)); }
 vec3 rx(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
 vec3 rz(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }
+float arEarth(inout vec3 c, inout float g, vec2 P, vec3 E, vec3 L, vec3 M, vec4 Z) {
+  vec2 q = (P - E.xy) / E.z; q.y = -q.y; float d = length(q); if (d >= 1.5) return 0.0;
+  float side = dot(q / max(d, 1e-3), normalize(L.xy)), px = 1.0 / E.z, low = 1.0 - smoothstep(Z.z - 70.0, Z.z, P.y), off = (d - 1.0) * E.z;
+  float halo = exp(-max(0.0, d - 1.0) * mix(11.0, max(11.0, E.z / 13.0), Z.y)) * smoothstep(-0.75, 0.6, side); c = mix(c, vec3(0.345, 0.722, 1.0), halo * 0.62 * step(1.0 - px, d));
+  float in1 = 1.0 - smoothstep(1.0 - px * 0.8, 1.0 + px * 0.4, d);
+  if (in1 > 0.0) {
+    vec3 n = vec3(q, sqrt(max(0.0, 1.0 - d * d))); vec3 p = rx(rz(n, 0.32), -0.5); float lon = atan(p.x, p.z), lat = asin(clamp(p.y, -1.0, 1.0));
+    vec2 uv = vec2(lon / 6.2831853 + 0.5 + M.y, 0.5 + lat / 3.14159265); vec3 sea = vec3(0.10, 0.44, 0.93), e = sea; float land = -1.0, town = 0.0;
+    if (M.x > 0.5) { vec3 m = textureLod(uDay, uv, Z.x).rgb; float lum = dot(m, vec3(0.33)), w = 0.02; land = m.r * 1.15 - m.b;
+      e = mix(sea, vec3(0.16, 0.56, 0.97), smoothstep(0.24, 0.30, m.b) * step(land, 0.0)); vec3 k = mix(vec3(0.20, 0.72, 0.33), vec3(0.62, 0.83, 0.36), smoothstep(0.33, 0.37, lum)); k = mix(k, vec3(0.94, 0.98, 1.0), smoothstep(0.76, 0.8, lum)); e = mix(e, k, smoothstep(-w, w, land - 0.012)); }
+    float day = dot(n, L), w1 = 0.012; float s1 = smoothstep(-w1, w1, day - 0.02) * low, s2 = smoothstep(-w1, w1, day - 0.52); vec3 night = mix(mix(vec3(0.035, 0.07, 0.20), e * vec3(0.10, 0.16, 0.34) + vec3(0.02, 0.04, 0.12), 0.7), vec3(0.020, 0.043, 0.13) + e * vec3(0.012, 0.03, 0.07), Z.y);
+    if (Z.w > 0.0) { town = smoothstep(0.83, 0.88, textureLod(uN, uv * vec2(38.0, 19.0), 0.0).b) * smoothstep(0.0, 0.03, land) * Z.w; night += vec3(1.0, 0.80, 0.42) * town; }
+    if (M.x > 0.5) { float cl = textureLod(uCl, uv + vec2(M.z, 0.0), Z.x + 1.0).r * 0.6 + textureLod(uCl, uv + vec2(M.z, 0.0), Z.x + 2.3).r * 0.4, cw = 0.03; float a = smoothstep(-cw, cw, cl - 0.42), a2 = smoothstep(-cw, cw, cl - 0.34); e = mix(e, e * vec3(0.72, 0.8, 0.9), a2 * (1.0 - a) * 0.6); e = mix(e, vec3(0.97, 0.99, 1.0), a); night = mix(night, vec3(0.035, 0.07, 0.19), a * Z.y * 0.8); }
+    vec3 lit = mix(e * vec3(0.55, 0.62, 0.80), e, s2); vec3 b = mix(night, lit, s1); float rim = smoothstep(0.7, 1.0, d) * smoothstep(-0.05, 0.4, dot(n, L)) * (1.0 - Z.y); b = mix(b, vec3(0.345, 0.722, 1.0), 0.5 * rim); b = mix(b, vec3(0.62, 0.86, 1.0), smoothstep(0.945, 0.955, d) * smoothstep(-0.1, 0.35, dot(n, L)) * 0.8 * (1.0 - Z.y));
+    c = mix(c, b, in1); g = in1 * (s1 * 0.1 + town * 0.3); }
+  if (Z.y > 0.0) { float a = smoothstep(-4.6, -3.6, off) * (1.0 - smoothstep(-0.4, 0.6, off)) * smoothstep(-0.6, 0.35, side) * low * Z.y; c = mix(c, vec3(0.373, 0.769, 1.0), a); g = max(g, a * 0.35); }
+  return in1; }`;
+const SKY_F = `uniform vec4 uSky; uniform vec3 uTop; uniform vec3 uLow; uniform vec4 uE; uniform vec3 uMaps; uniform float uT; varying vec2 vP; ${SKY_LIB}
 void main() { // vP: points of the screen, from its upper left corner
   float up = clamp(1.0 - vP.y / uSky.y, 0.0, 1.0); vec3 c = mix(uLow, uTop, smoothstep(0.0, 0.85, up)); float g = 0.0;
   if (uSky.z > 0.0) c = mix(c, vec3(0.169, 0.192, 0.376), 0.85 * exp(-max(0.0, uSky.y - vP.y) / 9.0) * uSky.z);   // (a thin haze where the ground ends: no ruler line)
   if (uSky.z > 0.0 && vP.y < uSky.y + 4.0) { float s = max(stars(vP, 23.0, 0.42), stars(vP + 71.0, 41.0, 0.5)); c += vec3(0.86, 0.92, 1.0) * s * uSky.z * smoothstep(0.0, 0.25, up); }
-  vec2 q = (vP - uE.xy) / uE.z; q.y = -q.y; float d = length(q);
-  if (uE.w > 0.0 && d < 1.5) {
-    vec3 L = normalize(vec3(0.62, 0.52, 0.5)); float side = dot(q / max(d, 1e-3), normalize(L.xy)), px = 1.0 / uE.z;
-    float halo = exp(-max(0.0, d - 1.0) * 11.0) * smoothstep(-0.75, 0.6, side); c = mix(c, vec3(0.345, 0.722, 1.0), halo * 0.62 * step(1.0 - px, d));
-    float in1 = 1.0 - smoothstep(1.0 - px * 0.8, 1.0 + px * 0.4, d);
-    if (in1 > 0.0) {
-      vec3 n = vec3(q, sqrt(max(0.0, 1.0 - d * d))); vec3 p = rx(rz(n, 0.32), -0.5); float lon = atan(p.x, p.z), lat = asin(clamp(p.y, -1.0, 1.0));
-      vec2 uv = vec2(lon / 6.2831853 + 0.5 + uMaps.y, 0.5 + lat / 3.14159265); vec3 sea = vec3(0.10, 0.44, 0.93), e = sea;
-      if (uMaps.x > 0.5) { vec3 m = textureLod(uDay, uv, 2.0).rgb; float lum = dot(m, vec3(0.33)), land = m.r * 1.15 - m.b, w = 0.02;
-        e = mix(sea, vec3(0.16, 0.56, 0.97), smoothstep(0.24, 0.30, m.b) * step(land, 0.0)); vec3 k = mix(vec3(0.20, 0.72, 0.33), vec3(0.62, 0.83, 0.36), smoothstep(0.33, 0.37, lum)); k = mix(k, vec3(0.94, 0.98, 1.0), smoothstep(0.76, 0.8, lum)); e = mix(e, k, smoothstep(-w, w, land - 0.012)); }
-      float day = dot(n, L), w1 = 0.012; float s1 = smoothstep(-w1, w1, day - 0.02), s2 = smoothstep(-w1, w1, day - 0.52); vec3 night = mix(vec3(0.035, 0.07, 0.20), e * vec3(0.10, 0.16, 0.34) + vec3(0.02, 0.04, 0.12), 0.7);
-      if (uMaps.x > 0.5) { float cl = textureLod(uCl, uv + vec2(uMaps.z, 0.0), 3.0).r * 0.6 + textureLod(uCl, uv + vec2(uMaps.z, 0.0), 4.3).r * 0.4, cw = 0.03; float a = smoothstep(-cw, cw, cl - 0.42), a2 = smoothstep(-cw, cw, cl - 0.34); e = mix(e, e * vec3(0.72, 0.8, 0.9), a2 * (1.0 - a) * 0.6); e = mix(e, vec3(0.97, 0.99, 1.0), a); }
-      vec3 lit = mix(e * vec3(0.55, 0.62, 0.80), e, s2); vec3 b = mix(night, lit, s1); float rim = smoothstep(0.7, 1.0, d) * smoothstep(-0.05, 0.4, dot(n, L)); b = mix(b, vec3(0.345, 0.722, 1.0), 0.5 * rim); b = mix(b, vec3(0.62, 0.86, 1.0), smoothstep(0.945, 0.955, d) * smoothstep(-0.1, 0.35, dot(n, L)) * 0.8);
-      c = mix(c, b, in1); g = in1 * s1 * 0.1; } }
+  if (uE.w > 0.0) arEarth(c, g, vP, uE.xyz, normalize(vec3(0.62, 0.52, 0.5)), uMaps, vec4(2.0, 0.0, 1e5, 0.0));
   gl_FragColor = vec4(c, g); }`;
+/** a full picture behind everything, in points of the screen */
+export const SKY_V = 'uniform vec4 uSky; varying vec2 vP; uniform float uW; void main() { vP = vec2((position.x + 1.0) * 0.5 * uW, (1.0 - position.y) * 0.5 * uSky.x); gl_Position = vec4(position.xy, 0.99999, 1.0); }';
 
 /** where the light comes from, along the ground (x to the right, z to the camera): the same direction as look.js#uSun. The craters and every shadow on the ground take it from here */
 export const LIGHT = [0.918, 0.396];
@@ -51,15 +61,15 @@ void main() { float s = uG.x - vW.z, x = vW.x, ax = abs(x), far = 1.0 - smoothst
   { float e = ax - edge; r = mix(r, vec3(0.20, 0.23, 0.35), 1.0 - smoothstep(0.0, 0.16 + rw, abs(e + 0.08))); c = mix(c, vec3(0.76, 0.80, 0.885), 1.0 - smoothstep(0.1, 0.16 + rw, abs(e - 0.1))); }
   { // the base: pale plates with seams along the road
     float pl = base * smoothstep(3.3, 3.3 + rw, ax) * (1.0 - smoothstep(4.5, 4.5 + rw, ax)); float sw = fwidth(s) + 0.004, seam = 1.0 - smoothstep(0.03, 0.05 + sw, abs(fract(s / 3.0) - 0.5) * 3.0); vec3 t = mix(vec3(0.43, 0.48, 0.63), vec3(0.22, 0.26, 0.42), max(seam, 1.0 - smoothstep(0.04, 0.07 + rw, abs(ax - 4.42)))); c = mix(c, t, pl); }
-  c = mix(c, r, road); c = arFog(c, vD); gl_FragColor = vec4(mix(c, uDeep, uG.z), 0.0); }`;
+  c = mix(c, r, road); gl_FragColor = vec4(arFog(mix(c, uDeep, uG.z), vD), 0.0); }`;
 
 const PALE = 0xaebddd, SHELL = 0x95a6cf, TRIM = 0x6c7fb0, WARM = 0xffe9a8, NAVY = 0x25305a, PANEL = 0x3f4f82;
 
 export function createMoon(scene, files) {
   // ---- the sky: one picture behind everything (every stage's: the others show it plain)
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true; const maps = files.day && files.clouds ? 1 : 0;
-  const sky = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'uniform vec4 uSky; varying vec2 vP; uniform float uW; void main() { vP = vec2((position.x + 1.0) * 0.5 * uW, (1.0 - position.y) * 0.5 * uSky.x); gl_Position = vec4(position.xy, 0.99999, 1.0); }', fragmentShader: SKY_F, depthWrite: false, depthTest: false,
-    uniforms: { uSky: { value: new THREE.Vector4(844, 281, 1, 0) }, uW: { value: 390 }, uTop: { value: v3(0x050716) }, uLow: { value: v3(0x18204a) }, uE: { value: new THREE.Vector4(300, 150, 60, 1) }, uDay: { value: files.day || blank }, uCl: { value: files.clouds || blank }, uMaps: { value: new THREE.Vector3(maps, 0, 0) }, uT: U.uT } }))); sky.renderOrder = -10; scene.add(sky); const K = sky.material.uniforms;
+  const sky = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: SKY_V, fragmentShader: SKY_F, depthWrite: false, depthTest: false,
+    uniforms: { uSky: { value: new THREE.Vector4(844, 281, 1, 0) }, uW: { value: 390 }, uTop: { value: v3(0x050716) }, uLow: { value: v3(0x18204a) }, uE: { value: new THREE.Vector4(300, 150, 60, 1) }, uDay: { value: files.day || blank }, uCl: { value: files.clouds || blank }, uN: { value: blank }, uMaps: { value: new THREE.Vector3(maps, 0, 0) }, uT: U.uT } }))); sky.renderOrder = -10; scene.add(sky); const K = sky.material.uniforms;
   // ---- the ground: one big sheet, painted by its place along the way
   const sheet = new THREE.PlaneGeometry(1, 1); sheet.rotateX(-Math.PI / 2); sheet.translate(0, 0, -0.5); sheet.scale(300, 1, 330); sheet.translate(0, 0, 30);
   const ground = still(new THREE.Mesh(sheet, new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vW; varying float vD; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 v = viewMatrix * w; vD = -v.z; gl_Position = projectionMatrix * v; }', fragmentShader: GROUND_F.replace('LIGHT_X', LIGHT[0].toFixed(3)).replace('LIGHT_Z', LIGHT[1].toFixed(3)), uniforms: own({ uG: { value: new THREE.Vector4() }, uDeep: { value: v3(0x050716) } }) }))); scene.add(ground); const G = ground.material.uniforms.uG.value;

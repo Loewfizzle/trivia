@@ -84,7 +84,7 @@ function boot() {
       else if (w === EV.BOUNCE) { view.cow(run.course.obs.findIndex((o, i) => o.k === KIND.c && run.done[i] && Math.abs(o.d - run.d) < 60000 * 6)); }
       else if (w === EV.HIT) { view.hit(run, a, run.over); paintShields(run.shields); pop(0.75, 5); freeze = 0.05; }
       else if (w === EV.NEAR) view.sparks(b);
-      else if (w === EV.SHIELD) { paintShields(-1); say('SHIELD +1', 1400); } else if (w === EV.STAGE) { flash.style.background = a === FLIGHT ? '#7dffa8' : '#fff'; if (a === FLIGHT) { pop(0.4, 4); view.board(); } if (a === MOON) pop(1, 2.2); }
+      else if (w === EV.SHIELD) { paintShields(-1); say('SHIELD +1', 1400); } else if (w === EV.STAGE) { flash.style.background = a === FLIGHT ? '#7dffa8' : '#fff'; if (a === FLIGHT) { pop(0.4, 4); view.board(); } if (a === CRASH) pop(1, 3.4); if (a === MOON) pop(1, 2.2); }
     }
   }
   /** the one word, the first time only: the row ahead asks for a move he never made on this phone */
@@ -108,8 +108,8 @@ function boot() {
         acc = Math.min(acc + dt * HZ, 7);
         while (acc >= 1 && mode === 'run') { acc -= 1; keep(); if (bot) bot.act(run); step(run); if (run.ev.length) hear(run.ev); if (run.over) finish(); if (freeze > 0) { acc = 0; break; } }
       }
-      // the white flash of the crash landing + of the beam's end (by the way, never by a clock)
-      if (run.stage === CRASH) { const p = view.part(run.d); if (p > 0.34 && p < 0.42) pop(1, 2.6); } else if (run.stage === BEAM && view.part(run.d) > 0.9) pop(1, 2.2);
+      // the white flash of the beam's end (by the way, never by a clock)
+      if (run.stage === BEAM && view.part(run.d) > 0.9) pop(1, 2.2);
       if (mode === 'run') teach(); frames++;
       if (frames % 4 === 0 || run.over || run.cells !== shown.c) { const s = scoreOf(run); if (s !== shown.s) { shown.s = s; mText.data = String(s); } } if (run.cells !== shown.c) { shown.c = run.cells; cText.data = String(run.cells); }
     }

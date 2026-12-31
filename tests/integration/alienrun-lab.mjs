@@ -3,7 +3,7 @@
 //   --touch  a real thumb: the start, every swipe while it moves, two swipes in one touch, the hold + 3-2-1, a run to its end, PLAY AGAIN, COPY MY RUNS
 //   --shots  one picture a stage (+ its second half) at 390 × 844 × 2 with the bot at the wheel, the start card, the end card
 //   --props  every prop + the big cells, alone on the road, 1.2 s and 0.45 s before it arrives (--gray = in black and white, --test = the old test colors)
-//   --poses  his moves as strips, eight to ten pictures each, side by side (--gray too); --strips "flight:0.3,0.5 crash:0.1,0.3" = whole pictures at those parts of a stage, side by side in one file
+//   --poses  his moves as strips, eight to ten pictures each, side by side (--gray too); --strips "flight:0.3,0.5 crash:0.1,0.3" = whole pictures at those parts of a stage (0.97@20/40/60 = from there on, those ticks side by side; --moves '{"30":"l"}')
 //   --film   <file.mp4> --stage flight --from 0 --to 43: the bot's run, picture by picture (60 a second), through ffmpeg (FFMPEG = its path)
 //   --speed  390 × 844 × 3, the processor slowed, a stage a run: every frame counted (a timing run: it waits for a quiet machine)
 import puppeteer from './kit/puppeteer.mjs';
@@ -90,7 +90,7 @@ if (has('poses')) {
 }
 if (has('strips')) {
   const dir = opt('to-dir', './shots'); mkdirSync(dir, { recursive: true });
-  for (const [i, job] of opt('strips', '').split(' ').entries()) { const [stage, parts] = job.split(':'), { p, close } = await still(`?stage=${stage}&seed=${opt('seed', 'shot')}`), all = []; for (const q of parts.split(',').map(Number)) { await p.evaluate("document.querySelector('.ar-hud').classList.add('is-on')"); await begin(p, q); all.push(await p.evaluate(o => window.__strip(o), { at: [40], empty: has('empty'), scale: 2, gray: has('gray') })); } for (const [k, b64] of all.entries()) writeFileSync(join(dir, `${opt('name', 's')}${i}-${stage}-${parts.split(',')[k]}.png`), Buffer.from(b64, 'base64')); await close(); } console.log('strips →', dir);
+  for (const [i, job] of opt('strips', '').split(' ').entries()) { const [stage, parts] = job.split(':'), { p, close } = await still(`?stage=${stage}&seed=${opt('seed', 'shot')}`), all = []; for (const w of parts.split(',')) { const [q, ts] = w.split('@'); await p.evaluate("document.querySelector('.ar-hud').classList.add('is-on')"); await begin(p, Number(q)); all.push(await p.evaluate(o => window.__strip(o), { at: ts ? ts.split('/').map(Number) : [40], moves: ts ? JSON.parse(opt('moves', '{}')) : {}, empty: has('empty'), scale: 2, gray: has('gray') })); } for (const [k, b64] of all.entries()) writeFileSync(join(dir, `${opt('name', 's')}${i}-${stage}-${parts.split(',')[k].split('@')[0]}.png`), Buffer.from(b64, 'base64')); await close(); } console.log('strips →', dir);
 }
 if (has('film')) {
   // (each tick is drawn, taken, handed to ffmpeg: the film is smooth however busy the PC is)
