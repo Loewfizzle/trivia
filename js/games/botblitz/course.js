@@ -350,7 +350,8 @@ function beat(S, seed, i, role, d = '.', [ja, ma] = [0, 0], was = '') {
 }
 /** (P4L) is beat `i` passed between HOURS[0] and HOURS[1] (ticks: 3:10 + 3:30)? */
 export const HOURS = Object.freeze([11400, 12600]);
-let clock = null; export function tickOf(i) { if (!clock) { clock = []; let y = 0, t = 0; for (let j = 0; j < 150; j++) { while (y < lineOf(j)) { y += speedAt(y); t++; } clock.push(t); } } return i < clock.length ? clock[i] : 1e9; }
+let clock = null;
+export function tickOf(i) { if (!clock) { clock = []; let y = 0, t = 0; for (let j = 0; j < 150; j++) { while (y < lineOf(j)) { y += speedAt(y); t++; } clock.push(t); } } return i < clock.length ? clock[i] : 1e9; }
 const inHours = i => tickOf(i) >= HOURS[0] && tickOf(i) <= HOURS[1];
 /** what THE FLOOD leaves an ordinary army more than it had (%): what it pays less what ran past him */
 const FL_GAIN = 3;
