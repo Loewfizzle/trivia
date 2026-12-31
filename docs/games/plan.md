@@ -2909,3 +2909,16 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - (Dec 31) The waves: the recording he liked, 15 % slower; on screen one about every 8 s. The owl: his first ElevenLabs owl. Word one: a soft two-note station chime; the win + LOCKED OUT: chimes of the same bell. No guitar any more.
 - (Dec 31) LOCKED OUT at the beach: the painted light on the water may stay, only the moving glitter fades out with the sun. The bonfire's tag up to 4 pt right of the middle: fine.
 - (Dec 31) Nothing else added: no sparks round the board, no extra birds, no lens flare, no music.
+
+## THE ALIEN RUNNER (Ben, Dec 31; no name yet, the folder label is never shown on screen)
+- A 3-lane endless runner, one thumb, swipes only, no buttons during a run. One trip: the moon on foot > his UFO (space junk, through a space station, re-entry) > crash landing > farm country at night > New York > Times Square > beamed back to the moon, faster.
+- About 3:16 for the first trip: moon 40 s, flight 40, crash 3, farm 40, New York 40, Times Square 30, beam 3. Every stage changes halfway.
+- Four rules only: JUMP, DUCK, CHANGE LANE, BOUNCE (cows). Every prop has exactly one rule.
+- Three shields, a hit costs one. One back at the crash landing, one at Times Square, never more than three.
+- Score = meters + 10 per fuel cell. The best cells are in the risky lanes.
+- The mugger steals fuel cells, never a shield. Catch him and you get them back plus a bonus.
+- The daily: same track for everybody, three tries, the best counts. Solo: endless, a new track every run. Party ghosts later.
+- Look: animated-film shapes with comic-book light. The alien is all lime green, a classic alien, no clothes, no antennae, no gun. The UFO is silver with green lights. No orange on either.
+- Props Ben approved. Moon: rocks, gold lander, sweeping radar dish, astronaut who hops lanes, moon buggy, crystals. Flight: broken satellite, burning rocks, space station. Farm: cows, wood fence, rolling round hay bales, combine harvester, crop duster, barn you run through, corn. New York: taxis, barricades, double-decker bus, wrecking ball, mugger (black hoodie, face covered, backpack), delivery drone with a crate. Times Square: screens showing you live and your friends' scores, a crowd, red steps with a cow, the beam.
+- Never: puns, joke signs, made-up ads, wacky text, a hot dog cart, a parade balloon, riding the cow. Ben approves every prop himself: add none.
+- Benchmark: BOT BLITZ, at least that good. Fun is proven in gray blocks BEFORE any art. If it isn't fun after one round of fixes, it stops.
