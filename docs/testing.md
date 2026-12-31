@@ -1284,6 +1284,8 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
 - Emulators: `rules.test.mjs` (the jw node's `k`) · `server.test.mjs` "JAYWALK H4 — THE MATCH" (a guest reports first → all three
   credited from the server's replay; the silent player; a report after the rematch; the gates) · the smoke test's JAYWALK start (a
   page that asks: `window.__nsPreview`, for that row alone).
+- **DAY SMOOTH's E2E:** `node tests/integration/e2e-jaywalk-daysmooth.mjs "<chromium>" [outDir]` (`E2E_BASE`; ~2 min): two solo runs on New Year's Eve by day, the page as it is, then with
+  `&jwclock=old&daygpu=old&sky=old`; how even a mover's steps are under a busy page. (`createHarness({ query })` adds to every phone's address.)
 - **THE MATCH's own E2E:** `node tests/integration/e2e-jaywalk-match.mjs "<chromium>" [outDir] [--perf]` (~1.5 min, ~2 with `--perf`;
   three phones on the kit's harness, the GPU path): a PLAIN host (THE GO-LIVE PASS — the room's game list shot, no TEST mark) → GO → the same course + clock → ghosts → the live order → out →
   Call the Winner → watching → the end → the podium → the server's replay → the report for all three → the share image → a rematch;

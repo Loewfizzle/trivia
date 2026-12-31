@@ -12,14 +12,15 @@ export const KIND = Object.freeze({ grass: 0, road: 1, water: 2, rail: 3, flight
 
 const GROUND_V = `
 attribute float aLane; attribute vec4 aKind; attribute vec3 aState;
-uniform vec2 uFog;
-varying vec2 vP; varying vec4 vKind; varying vec3 vState; varying float vFog; varying float vLane; varying vec3 vW;
+uniform vec2 uFog; uniform float uLod;
+varying vec2 vP; varying vec4 vKind; varying vec3 vState; varying float vFog; varying float vLane; varying vec3 vW; varying float px;
 void main() {
   vec3 p = vec3(position.x * 46.0, 0.0, -(aLane + 0.5) + position.z);
   vP = vec2(p.x + 4.5, 0.5 - position.z); vW = p;
   vKind = aKind; vState = aState; vLane = aLane;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vFog = smoothstep(uFog.x, uFog.y, -mv.z);
+  px = mv.z * mv.z * uLod / (projectionMatrix[1][1] * cameraPosition.y);   // (DAY SMOOTH: how much ground one pixel covers here — uLod = 2 / the canvas' rows by day, 0 = the full grain)
   gl_Position = projectionMatrix * mv;
 }`;
 const GROUND_F = `
@@ -35,7 +36,7 @@ uniform sampler2D uShTex; uniform mat4 uShM; uniform float uShK; uniform vec2 uS
 varying vec2 vP; varying vec4 vKind; varying vec3 vState; varying float vFog; varying float vLane; varying vec3 vW;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // (DAY SMOOTH — THE FINE GRAIN fades to its OWN average where a cell nears a pixel: the far lanes neither shimmer nor pay for it. By day only)
-uniform float uLod; float px = 0.0;
+varying float px;
 float grain(vec2 q, float n) { float k = 1.0 - smoothstep(0.74, 1.0, px * n); return k > 0.0 ? mix(0.5, hash(floor(q * n)), k) : 0.5; }
 float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 // (VARIETY B1 — THE SNOW-START SEAM: the ground's noise coordinate wraps ON A GATEWAY lane (every 50 — its paving + trim edge is a …
@@ -99,7 +100,6 @@ vec3 areaGround(float ar, float x, float z, float seed, float lane) {
 }
 void main() {
   // (JAYWALK FINAL — Grok's review: THE FOG EARLY-OUT. A pixel that ends as pure fog, or under the day's fog bank (its colour is all it keeps), …
-  if (uDay * uLod > 0.5) px = max(fwidth(vP.x), fwidth(vP.y));
   if (vFog > 0.9999) { gl_FragColor = vec4(uFogCol, 1.0); return; }
   if (uDay > 0.5 && uWall - (vLane + vP.y) > 3.4) { gl_FragColor = vec4(mix(uFogBank * 0.98, uFogCol, vFog), 1.0); return; }
   float type = vKind.x, dn = vKind.y, up = vKind.z, seed = vKind.w, x = vP.x, z = vP.y, ar = vState.z;
@@ -260,7 +260,7 @@ export function createGround(n, fog) {
   const uniforms = { uTime: { value: 0 }, uFog: { value: fog }, uFogCol: { value: new THREE.Vector3(...rgb(FOG_HEX)) }, uQ: { value: 1 }, uDay: { value: 0 }, uWall: { value: -99 },
     uWet: { value: 0 },
     // VARIETY A — the day's grade + the sun's shadows (night.js#lookGL / #sunPass) + the fog bank's colour (THE FOG CHECK)
-    uVA: { value: 1 }, uWarm: { value: new THREE.Vector3(1, 1, 1) }, uCool: { value: new THREE.Vector3(1, 1, 1) }, uCloud: { value: 0 }, uDew: { value: 0 }, uLod: { value: 1 },
+    uVA: { value: 1 }, uWarm: { value: new THREE.Vector3(1, 1, 1) }, uCool: { value: new THREE.Vector3(1, 1, 1) }, uCloud: { value: 0 }, uDew: { value: 0 }, uLod: { value: 0 },
     uShTex: { value: WHITE1 }, uShM: { value: new THREE.Matrix4() }, uShK: { value: 0 }, uShTx: { value: new THREE.Vector2(1 / 1024, 1 / 2048) }, uFogBank: { value: new THREE.Vector3(0.875, 0.906, 0.933) } };
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: GROUND_V, fragmentShader: GROUND_F, uniforms }));
   mesh.frustumCulled = false; mesh.renderOrder = -1;
@@ -326,6 +326,12 @@ void main() {
   if (uBill > 0.5) {
     mv = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
     mv.xy += position.xy * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
+    if (aFx.x > 10.1 && aFx.x < 10.3) {   // (DAY SMOOTH — THE TRIM: a fog puff's quad without its unseen rim (< 0.3 %) + without the part under the ground (nothing there): the same picture, far fewer pixels)
+      vec2 sz = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
+      mv.xy -= position.xy * sz * 0.14; vUv = 0.5 + position.xy * 0.86;
+      float up = clamp((0.03 - dot(viewMatrix[1].xyz, mv.xyz) - cameraPosition.y) / viewMatrix[1].y, 0.0, (0.43 - position.y * 0.86) * sz.y);
+      mv.y += up; vUv.y += up / sz.y;
+    }
     vY = dot(viewMatrix[1].xyz, mv.xyz) + cameraPosition.y;   // (this corner's height over the ground — shape 10 fades into it)
   } else mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
   vFog = smoothstep(uFog.x, uFog.y, -mv.z + uFogUp * (modelMatrix * instanceMatrix * vec4(uBill > 0.5 ? vec3(0.0) : position, 1.0)).y);

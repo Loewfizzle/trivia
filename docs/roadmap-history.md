@@ -3358,3 +3358,9 @@ The owner's five calls (docs/games/plan.md "THE SERVER-REVIEW PASS"), the review
 - **HONEST NUMBERS:** the + beside a ×, the − beside a ÷ are set once, 19.7 units away (the sign alone until then), and change only by his own shots.
 - **THE FIRST AMBUSH ON TIME:** behind the first ship after the gun is full, in every one of 400 test runs (62 % before).
 - RULES 19, `botblitz-r19`; THE BOSS comes at 4:49 (4:15 before).
+
+## JAYWALK — DAY SMOOTH (Dec 31, 2026 — docs/games/passes/jaywalk-daysmooth.md; docs/jaywalk.md "DAY SMOOTH"; RE-PUBLISH: NO)
+- **ONE CLOCK PER FRAME** (day + night): a car's step is exactly the frame's own time; before, up to 9 ms off it when the phone was busy.
+- **A LIGHTER DAY:** the fog bank is 80 soft puffs for 126 each trimmed to what the eye sees (the fog costs a phone-like picture about 40 % less), never thinner on the lanes it takes; the finest asphalt grit stops shimmering far up the road.
+- **THE SKY BAND STANDS STILL:** by day the fireworks + the sky's snow fly over the tinted skyline in worked-out colours, not under its filter.
+- Three switches for the owner's comparison (`&jwclock=old`, `&daygpu=old`, `&sky=old`). Night is the same to the pixel.

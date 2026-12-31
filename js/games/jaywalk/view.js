@@ -144,7 +144,7 @@ export function createView() {
   let mergedSeen = '';
   const dup = () => !!(st && st.dupTab);
   let connEl = null, connT = 0, fresh = false, wasDup = false, soloHeld = false, whyNot = '', outSrv = 0, finalRes = '', plainT = 0, leftSent = false;
-  const frames = [], cost = [], stamps = [], adopts = [], watch = { n: 0, car: 0, water: 0, logs: 0, held: 0, air: 0, late: 0, undead: 0 };
+  const frames = [], cost = [], stamps = [], places = [], adopts = [], watch = { n: 0, car: 0, water: 0, logs: 0, held: 0, air: 0, late: 0, undead: 0 };
   if (VIEWS) VIEWS.push(new WeakRef(frames));
   /** how long a run's end is seen first (H6A) */
   const hold = () => Math.max(END_HOLD_MS, night ? night.holdMs(run) : 0);
@@ -198,7 +198,7 @@ export function createView() {
     try {
       if (!had) scenesMade++;
       if (TEST && !had && globalThis.__jwGlFail > 0) { globalThis.__jwGlFail--; throw new Error('test: the context did not start'); }   // (SMOOTH 4's E2E: a refused context)
-      night = had ? had.night : createNight(play, { kidColor: colorHex(me.color), zoom: ZOOM, angle: ANGLE, tier: tierMem(), look: lookNow(), ...OLD });
+      night = had ? had.night : createNight(play, { kidColor: colorHex(me.color), zoom: ZOOM, angle: ANGLE, tier: tierMem(), ...OLD, look: lookNow() });
       if (had) { night.setKidColor(colorHex(me.color)); night.resize(); }
       look = lookNow(); night.setLook(look); root.dataset.look = look;
     } catch {   // (A CONTEXT THAT DID NOT START: mount() asks again, GL_TRIES in all …)
@@ -225,7 +225,7 @@ export function createView() {
     const remake = () => {
       clearTimeout(t);
       if (gone || !night || night !== mine || !play || !cv.isConnected) return;
-      const me = (st.players && st.players[followUid || uid]) || {}, o = { kidColor: colorHex(me.color), zoom: night.zoom(), angle: night.angle(), tier: night.tier(), look: lookNow(), ...OLD }, rest = night.resting();
+      const me = (st.players && st.players[followUid || uid]) || {}, o = { kidColor: colorHex(me.color), zoom: night.zoom(), angle: night.angle(), tier: night.tier(), ...OLD, look: lookNow() }, rest = night.resting();
       if (offGL) offGL();
       try { night.destroy(); } catch { /* its context is gone */ }
       try { scenesMade++; night = createNight(play, o); night.setReveal(revealed ? 1 : 0, true); lineKey = ''; todKey = ''; todDirty = true; if (rest) night.rest(true); watchGL(); reSeason(); }
@@ -843,7 +843,7 @@ export function createView() {
     quietNow = mode !== 'run' || isOver(run) || !c || c.t < 0 || !!final || !!localEnd;
     if (!final && !localEnd) tiers.sample(now, performance.now() - t0);
     if (!pinned) tiers.tick(now);
-    if (TEST && frames.length < 20000) { frames.push(dt); cost.push(performance.now() - t0); stamps.push(now); }
+    if (TEST && frames.length < 20000) { frames.push(dt); cost.push(performance.now() - t0); stamps.push(now); places.push(c ? c.t + c.a : 0); }
     const shownBest = watching && drawRun !== run ? drawRun.best : run.best;
     if (shownBest !== lanesShown) {
       lanesShown = shownBest; count.set(shownBest);
@@ -990,7 +990,9 @@ export function createView() {
           adopts: adopts.slice(), seen: { ...watch }, g0: st.game ? st.game.g0 || 0 : 0,
           snd: { cues: SFX.cues(), wanted: SFX.wanted().map(q => q.id), by: SFX.totals().by, ducked: ducked != null },
           arrive: arriveEl ? arriveEl.text() : '', tier: night ? night.tier() : -1, info: night ? night.info() : null, season: night ? night.season() : null, kidPx: night ? night.kidHeightPx() : 0, lk: st.game ? st.game.lk || null : null, tod: night && night.tod ? night.tod() : null }),
-        hop, syncs: () => syncs.slice(), frames: () => frames.slice(), cost: () => cost.slice(), clearMerged() { mergedSeen = ''; }, clearFrames() { frames.length = 0; cost.length = 0; stamps.length = 0; },
+        hop, syncs: () => syncs.slice(), frames: () => frames.slice(), cost: () => cost.slice(), clearMerged() { mergedSeen = ''; }, clearFrames() { frames.length = 0; cost.length = 0; stamps.length = 0; places.length = 0; },
+        /** (DAY SMOOTH's check) every frame: [its timestamp, where the movers stood — the clock's tick + its part] · the switches this page asked for */
+        even: () => stamps.map((t, i) => [t, places[i]]), sw: () => ({ clock: JW_CLOCK_OLD ? 'old' : 'frame', ...OLD }),
         /** every frame so far: [ms after tick 0, the frame's length, its own work] — THE START's measure */
         timeline: () => { const z = t0perf + (go - t0srv); return frames.map((d, i) => [Math.round(stamps[i] - z), +d.toFixed(1), +cost[i].toFixed(1)]); },
         setTier(t) { pinned = t != null; if (t != null) tiers.set(t); },

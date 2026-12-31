@@ -190,7 +190,6 @@ export function createNight(host, o = {}) {
   const glossy = (rough, envI) => new THREE.MeshStandardMaterial({ roughness: rough, metalness: 0, envMapIntensity: envI });
 
   const ground = createGround(POOL, fogV), FOG_OLD = o.daygpu === 'old';   // (DAY SMOOTH — `&daygpu=old`: the full grain + every puff, the owner's A/B)
-  if (FOG_OLD) ground.uniforms.uLod.value = 0;
   scene.add(ground.mesh);
   const flatGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), billGeo = new THREE.PlaneGeometry(1, 1), unit = new THREE.BoxGeometry(1, 1, 1);
   const GEO = { tree: buildTree(), tuft: buildTuft(), log1: buildLog(1), log2: buildLog(2), log3: buildLog(3), log4: buildLog(4), truck: buildTruck(), barricade: buildBarricade() };
@@ -513,7 +512,8 @@ export function createNight(host, o = {}) {
   }
 
   /** THE LOOK: 'night' = neon · 'day' = a sunny harbor — ONE scene, switched at once. A VIEW: no rule sees it. */
-  let lookSet = false, resting = 0, otherWarm = false, coverHex = -1, skyK = '';
+  let lookSet = false, resting = 0, otherWarm = false;
+  let coverHex = -1, skyK = '';
   let spook = 0;
   /** the look's GPU half for `day` as set — setLook's + THE OTHER LOOK's PREWARM (warm()) */
   function lookGL() {
@@ -1319,8 +1319,8 @@ export function createNight(host, o = {}) {
         for (let c = -9.5, id = 0; c < 9.5; c += stp, id++) {
           const r1 = hsh(977 + li * 31, id), r2 = hsh(1543 + li * 17, id), sz = 0.74 + 0.52 * r1;
           const x = wrap(c + T * sp), up = reduce ? 0 : Math.sin(T * (0.5 + r2 * 0.5) + id * 1.9) * 0.1, y = y0 * (0.78 + 0.5 * r2) + up, z = Z(wallE + dz + (r1 - 0.5) * 0.7);
-          K.bill.put(x + 0.25 * sw * sz * 0.2, y - sh * sz * 0.2, z, sw * sz * 1.08, sh * sz, 1, 0, fogC.under[li], 1, 10, al);
-          K.bill.put(x, y, z - 0.02, sw * sz, sh * sz * 0.86, 1, 0, fogC.top[li], 1, 10, al * 0.92);
+          K.bill.put(x + 0.25 * sw * sz * 0.2, y - sh * sz * 0.2, z, sw * sz * 1.08, sh * sz, 1, 0, fogC.under[li], 1, FOG_OLD ? 10 : 10.2, al);
+          K.bill.put(x, y, z - 0.02, sw * sz, sh * sz * 0.86, 1, 0, fogC.top[li], 1, FOG_OLD ? 10 : 10.2, al * 0.92);
         }
       }
       for (let j = 0; j < 9; j++) { const r = hsh(2203, j), x = wrap(j * 2.1 + T * (0.42 + r * 0.4)); K.bill.put(x, 0.24 + r * 0.3, Z(wallE + 0.35 + r * 1.3), 3.0 + r * 1.6, 0.42 + r * 0.25, 1, 0, fogC.wisp, 1, 0, 0.3 + 0.16 * Math.sin(T * 0.7 + j)); }
@@ -1335,6 +1335,7 @@ export function createNight(host, o = {}) {
     if (day) { lip.position.set(0, 2.5 + 0.9, Z(wallE - 3.1)); lip.scale.set(60, 1.8, 1); }
     curtain.position.set(0, 2.5, Z(wallE - (day ? 3.1 : VEIL.front) - VEIL.depth / 2)); curtain.scale.set(60, 1, VEIL.depth);
     ground.uniforms.uWall.value = wallE;
+    ground.uniforms.uLod.value = day && !FOG_OLD ? 2 / renderer.domElement.height : 0;   // (DAY SMOOTH: the grain's fade — the canvas' own rows, no layout read)
     if (SE) { v3.copy(kidPos).project(cam); FR.kidX = v3.x; FR.kidY = v3.y; FR.camX = rig.x(); FR.camY = camY; FR.w = w; FR.h = h; SE.end(FR); }
     ground.uniforms.uWet.value = !day && wetOn && tier === 2 && SE ? SZ.wet : 0;
     for (const k in K) K[k].done();

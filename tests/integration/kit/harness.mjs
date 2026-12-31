@@ -27,7 +27,7 @@ export const BOOT_WAIT_MS = 45000;
 export const BAD_TEXT = /\bnull\b|\bundefined\b|\bNaN\b|\[object Object\]/;
 const CONSOLE_NOISE = /ERR_|Failed to load resource|favicon|permission_denied|PERMISSION_DENIED|Client is offline|net::|WebGL|GPU stall/i;
 
-export async function createHarness({ name, slot = 'e', hook = null, sizes = REVIEW_SIZES, out = process.argv[3] || `./shots-${name}`, browserPath = process.argv[2], warnPattern = /game view/, extraArgs = [], beforeLoad = null, timing = false } = {}) {
+export async function createHarness({ name, slot = 'e', hook = null, sizes = REVIEW_SIZES, out = process.argv[3] || `./shots-${name}`, browserPath = process.argv[2], warnPattern = /game view/, extraArgs = [], beforeLoad = null, timing = false, query = '' } = {}) {   // (query: added to every phone's address — '&jwclock=old')
   const OUT = out.replace(/\/?$/, '/');
   mkdirSync(OUT, { recursive: true });
   const BASE = process.env.E2E_BASE || 'http://localhost:5173';
@@ -63,7 +63,7 @@ export async function createHarness({ name, slot = 'e', hook = null, sizes = REV
     });
     await page.setViewport(VIEW);
     if (beforeLoad) await beforeLoad(page, i);   // (e.g. kit/lag.mjs#installLag — a slow line for one phone)
-    await page.goto(`${BASE}/?emu&slot=${slot}${i}${qs ? '&' + qs : ''}${process.env.JW_CV != null ? `&jwcv=${process.env.JW_CV}` : ''}${/^\d{4}-\d{2}-\d{2}$/.test(process.env.JW_DAY || '') ? `&jwday=${process.env.JW_DAY}` : ''}`);   // (J4: JW_DAY — JAYWALK on that season's day)   // (J2: JW_CV=0 — JAYWALK's course rules v2 from the start, with serve.mjs's JW_CV_SWITCH_MS=0)
+    await page.goto(`${BASE}/?emu&slot=${slot}${i}${qs ? '&' + qs : ''}${query}${process.env.JW_CV != null ? `&jwcv=${process.env.JW_CV}` : ''}${/^\d{4}-\d{2}-\d{2}$/.test(process.env.JW_DAY || '') ? `&jwday=${process.env.JW_DAY}` : ''}`);   // (J4: JW_DAY — JAYWALK on that season's day)   // (J2: JW_CV=0 — JAYWALK's course rules v2 from the start, with serve.mjs's JW_CV_SWITCH_MS=0)
     pages[i] = page;
     return page;
   }

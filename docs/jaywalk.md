@@ -52,6 +52,7 @@ import map); the RULES are a pure engine that never knows about it.
 | THE TALL SCREEN — NO BLACK BAND IN THE HOME-SCREEN APP | Dec 15 2026 | `docs/games/passes/jaywalk-tall.md` | a VIEW only: the stage runs to the screen's foot in a home-screen app laid out short (100lvh in the standalone mode + `tall.js#fillStage`) · the night blackout = a soft purple VEIL (one sheet, its front faded in) over a ground that keeps a trace of itself — never a flat-black slab under a hard line: "THE TALL SCREEN" below. No rules change |
 | THE LEFTOVERS — THE EMPTY PODIUM + THE WAKE WITHOUT FRAMES | Dec 21 2026 | `docs/games/passes/jaywalk-leftovers.md` | fixes only: a phone with an empty / partial copy keeps the host's podium; on screen with no frame the run steps by the clock (match · solo · daily) — "THE LEFTOVERS" below |
 | NEW SOUNDS | Dec 24 2026 | `docs/games/jaywalk-notes.md` "NEW SOUNDS" | seven sounds replaced by the owner's ElevenLabs picks (hit · horn · train-bell · train-horn · train-pass · h2h-siren · leaf-crunch) at the old loudness — its table is the current one for these seven (the levels + credits further down are the old files') |
+| DAY SMOOTH — ONE CLOCK · A LIGHTER DAY · THE SKY BAND STANDS STILL | Dec 31 2026 | `docs/games/passes/jaywalk-daysmooth.md` | a VIEW only, night untouched: the movers' place from the frame's own timestamp · the fog bank 80 puffs for 126, the finest grit fades far off · the fireworks + the snow out of the tinted band · `&jwclock=old` `&daygpu=old` `&sky=old` |
 
 Art style: **SMOOTH STYLIZED 3D** (the owner, Nov 16 — rounded, glossy, toy-like; the target `Downloads\grok\jaywalk\concept\jaywalk-night-smooth.png`;
 this page's layout wins over the render's). The engine never cares. JAYWALK's flying hazards (THE BLACKBIRD, THE UFO, THE MOTHERSHIP) are REAL since H6A — "THE BIG MOMENTS", below.
@@ -2536,6 +2537,30 @@ banner's REAL entrance warmed (`.is-warm-anim`, unseen; again once the fonts lan
   the GPU the same within noise on a desktop GPU. Never add per-instance work to `put` (the frame's most-called wrapper): measure first.
 - **THE CHECKS**: `jaywalk-lab.mjs --shadows[=shots[:name+name]|night]` (kit/jaywalk-shadows.mjs — before / after sheets, the night A/B against a
   worktree on :5174) · `jaywalk-tapframe.mjs` `TF_TIER=2 TF_GPU=1` (`TF_Q='&shadow=real'` = before) · `kit/jaywalk-va.mjs` reads `tod().sweep`.
+
+## DAY SMOOTH (Dec 31 — the owner: night is really smooth, every day look slightly off, worst on New Year's Eve; the decision `docs/games/plan.md`; the pass log `docs/games/passes/jaywalk-daysmooth.md`) — a VIEW only; REPLAY = LIVE untouched; night the same to the pixel
+### ONE CLOCK (`frame-clock.js`, PURE — `view.js#advance` + `#frame`)
+- A frame's tick AND its part between two ticks come from ONE reading: the frame's own timestamp, carried onto the server's clock (`FC.at(now, t0srv, t0perf)`). Before, each was read off
+  `performance.now()` when the script got there, 0 to 9 ms into the frame, so a car's step was uneven though the frames were even.
+- With no frame (the 125 ms timer) and for a tap, the clock is `performance.now()` as before; a frame never goes back behind a clock already stepped (`max`); a run already ahead of the
+  frame draws at part 0; `anchor()` starts it afresh. The log, the ticks a hop is written on, the proof: unchanged.
+- `&jwclock=old` = the clock before, in the REAL game. `__jwGame.even()` (tests) = every frame's timestamp + where the movers stood.
+### A LIGHTER DAY (`night-fx.js#GROUND_F` `grain` · `night.js#FOG_LAYERS`) — `&daygpu=old`, the lab + the game
+- **THE GRAIN:** the asphalt's two grits + the grass grain fade to their OWN average (0.5) as a cell nears a pixel (`smoothstep(0.74, 1.0, px × cells)`); `px` = the ground one pixel covers, worked out a
+  CORNER (`GROUND_V`, from the depth), never with `fwidth` a pixel (that cost the whole ground 3 %); by night `uLod` = 0: the full grain.
+- **THE TRIM** (glow shape 10.2): a puff's quad ends where the puff is under 0.3 % strong and never reaches under the ground, where it drew nothing at all. The same picture (≤ 2 of 255), the fog's own cost −40 %.
+- **THE FOG BANK:** the same six layers, speeds, two tones, lumpy top, bob, wisps + soft edge from 80 puff quads (126 before, `FOG_WAS`): fewer, wider, softer ones a layer; its strength on
+  the lanes it takes is never under the old one's (`tests/jaywalk-sky-tint.test.mjs` works both out over the drift).
+### THE SKY BAND STANDS STILL (`night.js#skyTopGet` · `sky-tint.js`) — `&sky=old`
+- By day the painted skyline carries a css filter + a blend per time of day. Anything moving INSIDE it made the phone run both again every frame. So by day the fireworks + the sky's snow hang
+  in `.jw-skytop`: a sibling, the same box, its foot on the sea wall's cap (never over a lane), sliding with the picture. By night both stay where they were.
+- **THEIR COLOURS** are the band's own sums done once (`sky-tint.js#TINTS` = the css's filters, opacities + stops; a table of 8 heights a colour). A change to the css's day tints changes
+  `TINTS` with it (the test reads the css). White stays white.
+### THE LOOK's SMALL HITCH (`night.js#lookGL`)
+- A look change mid-run asks for no new program (`needsUpdate` gone: nothing it sets needs one) and writes the cover's colour + the sky's `data-tod` / `data-wx` only when they changed.
+### THE CHECKS
+- `tests/jaywalk-frame-clock.test.mjs` · `tests/jaywalk-sky-tint.test.mjs` · `tests/integration/e2e-jaywalk-daysmooth.mjs` (the real game, both sides of the switches: the address reaches
+  the run, how even the steps are under a busy page, the sky's band, REPLAY = LIVE, counted).
 
 ## THE LOCKDOWN (Dec 15 — THE SERVER REVIEW's JAYWALK items: `Downloads\NEON\reviews\review-dec12.md` B4 · C2 · C3 · C4 · D6; the owner's calls `docs/games/plan.md` "JAYWALK — THE LOCKDOWN"; the pass log `docs/games/passes/jaywalk-lockdown.md`) — a RULES CHANGE; gameplay, courses (v1 · v2 · v3), the look unchanged
 
