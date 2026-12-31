@@ -16,7 +16,7 @@ export function readGlb(buf) {
   };
   const position = new Float32Array(n * 3), normal = new Float32Array(n * 3), uv = new Float32Array(n * 2), index = new (n > 65535 ? Uint32Array : Uint16Array)(ni), parts = nodes.some(q => q.at.some(v => v)) ? new Float32Array(n) : null;
   for (const { p, k, s, n: o, ni: oi } of L) { read(p.attributes.POSITION, position, o * 3, s); read(p.attributes.NORMAL, normal, o * 3); read(p.attributes.TEXCOORD_0, uv, o * 2); read(p.indices, index, oi, 1, o); if (parts) parts.fill(k, o, o + J.accessors[p.attributes.POSITION].count); }
-  return { position, normal, uv, aPart: parts, index, nodes, images: J.images.map(m => { const v = J.bufferViews[m.bufferView]; return { type: m.mimeType, bytes: new Uint8Array(buf.slice(at + (v.byteOffset || 0), at + (v.byteOffset || 0) + v.byteLength)) }; }) };
+  return { position, normal, uv, aPart: parts, index, nodes, images: (J.images || []).map(m => { const v = J.bufferViews[m.bufferView]; return { type: m.mimeType, bytes: new Uint8Array(buf.slice(at + (v.byteOffset || 0), at + (v.byteOffset || 0) + v.byteLength)) }; }) };
 }
 
 /** THE OUTLINE: every triangle again, turned inside out + `w` further out along the corners' common direction → its corners (three a triangle) */
@@ -38,7 +38,7 @@ export function hullOf({ position: P, normal: Q, index: I }, w) {
 const part = (g, k, on) => { const I = g.index, out = new I.constructor(I.length); let n = 0; for (let i = 0; i < I.length; i += 3) if ((g.aPart[I[i]] === k) === on) { out[n++] = I[i]; out[n++] = I[i + 1]; out[n++] = I[i + 2]; } return out.slice(0, n); };
 
 /** WHAT EACH MODEL IS MADE OF: its outline's width · `glass` = the part drawn see-through (its outline leaves it out) · `one` = a part that is also shown alone, with its own outline */
-export const COOK = Object.freeze({ mothership: { outline: 0.035 }, megabot: { outline: 0.03 }, ufo: { outline: 0.115, glass: 5 }, brute: { outline: 0.07 }, boss: { outline: 0.14, one: 1 } });
+export const COOK = Object.freeze({ mothership: { outline: 0.035 }, megabot: { outline: 0.03 }, ufo: { outline: 0.115, glass: 5 }, brute: { outline: 0.07 }, boss: { outline: 0.14, one: 1 }, giant: { outline: 0.019 } });
 /** a model's bytes → all its arrays: { position, normal, uv, aPart, index, nodes, images, solid + pane (indices, `glass`), edge, edgePart, one + edgeOne (indices, `one`) } */
 export function cook(name, buf) {
   const o = COOK[name], g = readGlb(buf), body = o.glass != null ? { ...g, index: part(g, o.glass, false) } : g, edge = hullOf(body, o.outline);

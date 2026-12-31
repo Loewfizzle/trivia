@@ -65,6 +65,9 @@ export function createSound(out, wall = () => performance.now()) {
     [CUES.CHIP](e) { if (e.half) p('rock-crack'); },
     [CUES.CRASH](e) { p('rock-hit'); if (e.kind === STEEL) clang(0.62, 1.7); },
     // THE UFO: the lock is a warning + stands clear over the rest (its beeps run up to the bang) · the missile leaves · it lands: the rockets' boom, bigger
+    // (THE GIANT, P4L: only what is there already: the tripod's warning + steps + stomp + death, the shield's ring for the freeze)
+    [CUES.GIANT]() { p('tripod-warn', { rate: 0.8, gain: 1.3 }); }, [CUES.GWARN](e) { p(e.q % 2 ? 'tripod-step-1' : 'tripod-step-2', { gain: 1.3 }); }, [CUES.STOMP](e) { p('tripod-stomp', { gain: 1.25 }); if (e.n) p('rock-hit', { gain: 1.2 }); }, [CUES.PLATE]() { p('pod-open', { rate: 1.2 }); },
+    [CUES.FREEZE]() { p('shield-up', { rate: 1.15, gain: 1.3 }); }, [CUES.PIECE](e) { if (e.n < 4) { p('rock-boom', { rate: 0.8, gain: 1.4 }); p('rock-crack', { rate: 0.8, gain: 1.6 }); } }, [CUES.GFALL]() { p('tripod-warn', { rate: 0.7 }); p('tripod-stomp', { at: 0.6, rate: 0.7, gain: 1.6 }); }, [CUES.GDOWN](e) { p('tripod-death', { gain: 1.4 }); p('rock-boom', { rate: 0.7, gain: 1.5 }); join(e.n, 0.5, 0.8); }, [CUES.GOFF](e) { p('tripod-step-1'); p('tripod-step-2', { at: 0.4 }); if (e.n) join(e.n, 0.1, 0.8); },
     [CUES.FLOOD]() { p('rogue-charge'); }, [CUES.MELT]() { p('rogue-clash', { gain: 0.35 }); }, [CUES.DRY](e) { p('rogue-clash'); join(e.n, 0.1, 0.8); },
     [CUES.LOCK]() { p('missile-lock', { rate: LOCK_RATE }); p('missile-fire', { at: 0.05 }); },
     [CUES.BLAST](e) { p('rocket-boom', { rate: 0.84, gain: e.n || e.him ? 2 : 1.5 }); },

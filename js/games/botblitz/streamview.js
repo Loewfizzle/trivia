@@ -6,6 +6,7 @@ import { FP, SM, AM, LANE_HALF } from './tuning.js';
 import { gapOf } from './stream.js';
 import { BEND, ADDITIVE, instanced, still, upload } from './glsl.js';
 import { FOE } from './look.js';
+import { POP, HIT_W } from './floodview.js';
 
 export const STAINS = 64, STAIN_S = 3, PLUS_S = 0.75;
 const SIZE = 0.98, FALLS = 150, FALL_S = 0.26, NEAR = 0.35, RUSH = 24, INK = [0.27, 0.02, 0.18], W = LANE_HALF / FP;
@@ -48,7 +49,7 @@ bump(e) { const M = met.get(e.id), v = M ? M.z[e.j] || 0 : 0; if (!v) return; M.
     melted() { if (!wall) return; for (let i = wall.fell; i < WALL_N; i++) { const p = PLACES[i]; fall(p[0], wall.y + p[1], p[2], -0.18 * dice(i, 5), p[3], p[4]); } wall = null; },
     /** ONE FRAME: `rn` bodies of the rogues' mesh are taken already → how many now · `y` = the army's distance, `a` the part of a tick, `half` = how wide the army stands (units), `cx` its middle */
     frame(run, y, dt, a, place, rn, cx, half) {
-      dist = y; tick++; const body = (x, f, ph, s, pitch, h = 0) => { if (rn >= cap || s <= 0) return; const o = rn * 4; rn++; rogue.P[o] = x; rogue.P[o + 1] = h; rogue.P[o + 2] = f; rogue.P[o + 3] = ph; rogue.F[o] = 0; rogue.F[o + 1] = tall * SIZE * s; rogue.F[o + 2] = 0; rogue.F[o + 3] = pitch ? 10 + pitch : 0; };
+      dist = y; tick++; const body = (x, f, ph, s, pitch, h = 0, white = 0) => { if (rn >= cap || s <= 0) return; const o = rn * 4; rn++; rogue.P[o] = x; rogue.P[o + 1] = h; rogue.P[o + 2] = f; rogue.P[o + 3] = ph; rogue.F[o] = 0; rogue.F[o + 1] = tall * SIZE * s; rogue.F[o + 2] = white; rogue.F[o + 3] = pitch ? 10 + pitch : 0; };
       for (const g of run.sg) {
         if (g.y / FP - y > 48) continue; let M = met.get(g.id); if (!M) { M = { g, z: g.z.map((v, r) => (r < g.r ? 0 : v)), y: 0, on: 0 }; met.set(g.id, M); }
         const q = g.k ? Math.max(0, 1 - (g.t + a) / SM.rush) : 0; M.y = g.y / FP - (g.y - run.y <= g.at ? SM.v * a / FP : 0) + RUSH * q * Math.sqrt(q); M.g = g; M.on = 1; M.t = tick; drop(M, g);
@@ -66,7 +67,7 @@ bump(e) { const M = met.get(e.id), v = M ? M.z[e.j] || 0 : 0; if (!v) return; M.
       if (wall) { if (wall.on === 2) wall.y -= AM.v * 60 / FP * dt; let some = 0; for (let i = wall.fell; i < WALL_N; i++) { const p = PLACES[i], f = wall.y + p[1] - y; if (f < -8) continue; if (wall.on === 2 && f <= NEAR && Math.abs(p[0] - cx) < half + 0.4 && f > -3) { if (!(p.gone === wall)) { p.gone = wall; fall(p[0], y + f, p[2], FALL_S * 0.5, p[3], p[4]); } continue; } if (p.gone === wall) continue; some++; body(p[0], f, p[3], p[4] * Math.max(0, Math.min(1, (47 - f) / 5)), 0, p[2]); } if (wall.on === 2 && !some) wall = null; }
       let burst = 0; for (let i = falls.length - 1; i >= 0; i--) {
         const g = falls[i]; g.t += dt; const u = Math.max(0, g.t / FALL_S), f = g.y - y; if (u >= 1) { if (burst++ < 6) fx.sparks(3, g.x, 0.4, f, 3.4, FOE.magenta, { up: 3.4, life: 0.36, chunk: i & 1 ? 0.2 : 0 }); stain(g.x, g.y); falls[i] = falls[falls.length - 1]; falls.pop(); continue; }
-        body(g.x, f - 0.5 * u, g.z * 3, g.s, 1.45 * u * u + 0.001, g.h * (1 - u) + 0.12 * Math.sin(u * 3.14));
+        body(g.x, f - 0.5 * u, g.z * 3, g.s * (1 + POP * Math.sin(Math.min(1, u * 1.6) * 3.14)), 1.45 * u * u + 0.001, g.h * (1 - u) + (0.12 + POP) * Math.sin(u * 3.14), g.t >= 0 && u < 0.4 ? HIT_W : 0);   // (P4L: white for a moment + up a little: a kill is seen)
       }
       // (WHAT IT GAVE, P4I-2: "+4 BOTS" lies on the road where the last of it fell + goes by with it: it never lies on the pair behind it; a pair's numbers win)
       for (let i = plus.length - 1; i >= 0; i--) { const g = plus[i], f = g.y - y; g.t += dt; if (g.t > PLUS_S) { plus.splice(i, 1); continue; } place(g.x, 0.1, f, at); const px0 = at[0], py0 = at[1]; let free = 1; for (const r of run.rows) { const q = r.y / FP - y; if (!r.l || q < -1 || q > 30) continue; place(0, 3.05, Math.max(0, q), at); const top = at[1]; place(0, 0, Math.max(0, q), at); if (py0 > top - 14 && py0 < at[1] + 10) free = 0; } labels.plus(g.n, px0, py0, 0.75 + 0.25 * Math.min(1, g.t / 0.12), free * Math.min(1, (PLUS_S - g.t) / 0.2)); }

@@ -73,6 +73,9 @@ body.bb-tap .nd-wxc { opacity: 0; }   /* (the city's weather on the glass lies o
 /* THE FLOOD (P4K): AVALANCHE!'s size, white with the pink edge */
 .bb-shout.is-flood { transition: opacity 0.1s linear; font-size: clamp(34px, 10.4vw, 52px); letter-spacing: 0.01em; color: #fff; text-shadow: 3px 0 0 #c4107e, -3px 0 0 #c4107e, 0 3px 0 #c4107e, 0 -3px 0 #c4107e, 2.2px 2.2px 0 #c4107e, -2.2px 2.2px 0 #c4107e, 2.2px -2.2px 0 #c4107e, -2.2px -2.2px 0 #c4107e, 0 6px 0 #44052f; }
 /* AMBUSH! (P4I-2): white with a magenta edge, it hits like BOSS! as the wall stands on the horizon */
+/* THE GIANT (P4L) */
+.bb-shout.is-giant { text-shadow: 3px 0 0 #d8081f, -3px 0 0 #d8081f, 0 3px 0 #d8081f, 0 -3px 0 #d8081f, 2.2px 2.2px 0 #d8081f, -2.2px 2.2px 0 #d8081f, 2.2px -2.2px 0 #d8081f, -2.2px -2.2px 0 #d8081f, 0 6px 0 #33020b; }
+.bb-shout.is-freeze { text-shadow: 3px 0 0 #0a5cff, -3px 0 0 #0a5cff, 0 3px 0 #0a5cff, 0 -3px 0 #0a5cff, 2.2px 2.2px 0 #0a5cff, -2.2px 2.2px 0 #0a5cff, 2.2px -2.2px 0 #0a5cff, -2.2px -2.2px 0 #0a5cff, 0 6px 0 #04184a; }
 .bb-shout.is-ambush { transition: opacity 0.1s linear; font-size: min(55px, 14vw); letter-spacing: 0; color: #fff; text-shadow: 3px 0 0 #c4107e, -3px 0 0 #c4107e, 0 3px 0 #c4107e, 0 -3px 0 #c4107e, 2.2px 2.2px 0 #c4107e, -2.2px 2.2px 0 #c4107e, 2.2px -2.2px 0 #c4107e, -2.2px -2.2px 0 #c4107e, 0 6px 0 #44052f; }
 .bb-shout.is-ambush.is-on { animation: bb-hit 0.34s linear; }
 /* NO WAY BACK! (P4J): AVALANCHE!'s size, AMBUSH!'s white + pink */

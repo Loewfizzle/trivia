@@ -1,11 +1,12 @@
 // BOT BLITZ — THE PURE ENGINE (docs/botblitz.md "THE RULES"; JAYWALK's contract): 60 ticks a second, INTEGERS ONLY, no Math.random, no Date, no frame clock.
 // A run = (the rules' version, the seed, the log: the steering + the presses): the same three give the same run on every phone and in a replay. What is drawn is decoration.
 import { RULES, FIRST_RED, SPEED, LANE_HALF, START, COUNT_MAX, ADD, SUB, MUL, DIV, GUN, CEILING, AHEAD, RIFLE, MINIGUN, MINI_TICKS, worthAt, chipAt, COLS, RANGE, LIT, AIM_HELP, CX_MAX, THINGS,
-  BLOB, UFO, BRUTE, ROGUES, ROCK, POD, STRAY, BY, UF, BR, BD, RG, foeHit, FOE, WAVES, RO, BLOB_D, BLOB_T, BLOB_LEAST, TRADE, ROCK_D, ROCK_V, ROCK_AT, ROCK_FREE, ROCK_W, ROCK_LANES, WALL, ROCKETS, ARC, SHIELD, SPECIALS, RK, AR, POD_D, STRAY_W, TOUCH, LASER, STEEL, STEEL_PCT, ROCK_PCT, RAIN, MEGA, MG, BEAM, LEAD, SAVE, LZ, BS, BOSS, FLOOD, FL, GATE_EVERY, STREAM, SM, AMBUSH, AM, PACK, BAR, AV, cutAt, DOCK, FP, isGood, isEnemy } from './tuning.js';
+  GI, COLOSSUS, BLOB, UFO, BRUTE, ROGUES, ROCK, POD, STRAY, BY, UF, BR, BD, RG, foeHit, FOE, WAVES, RO, BLOB_D, BLOB_T, BLOB_LEAST, TRADE, ROCK_D, ROCK_V, ROCK_AT, ROCK_FREE, ROCK_W, ROCK_LANES, WALL, ROCKETS, ARC, SHIELD, SPECIALS, RK, AR, POD_D, STRAY_W, TOUCH, LASER, STEEL, STEEL_PCT, ROCK_PCT, RAIN, MEGA, MG, BEAM, LEAD, SAVE, LZ, BS, BOSS, FLOOD, FL, GATE_EVERY, STREAM, SM, AMBUSH, AM, PACK, BAR, AV, cutAt, DOCK, FP, isGood, isEnemy } from './tuning.js';
 import { div, isqrt, clamp, halfWidth, halfOf, longOf, leftAt, rightAt, reachAt, roomAt, colsOf, colAt, rateOf, applyGate, isLive, speedAt, wallShots, wallRow, wallX } from './army.js';
 import { fireAt, REAL, realFor, squadLimit, rowAt, startOf, placeOf, lineOf, speedOf, firstOf, zoneOf, sectorOf, sectorAt, BOSS_K } from './course.js';
 import { CORE, newBoss, fightTick, still, isOpen, fighting, targetOf, hitWorth, clearPairs, toCore, HEART, DYING, GONE, LEFT, RIGHT, FIELDS } from './fight.js';
-import { newFlood, floodOn, floodAt, laneAt, laneX, holeOf, mow, flow, dry, LFIELDS, WAIT, ON, PAST } from './flood.js';
+import { newFlood, floodOn, floodAt, laneAt, laneX, holeOf, mow, flow, dry, burst, LFIELDS, WAIT, ON, PAST } from './flood.js';
+import { newGiant, giantTick, giantOn, needOf, aimed, pieceOf, holds, lost, GFIELDS, WAIT as BELOW, RISE, FIGHT, FALLEN, DEAD, OFF } from './giant.js';
 import { AFIELDS, newAmbush, ambushOf, wallAt, melt, burn } from './ambush.js';
 import { newGroup, streamAim, rowsOf, inRow, behind, leftOf, deepOf, gapOf, tollAt, strikeAt, settle, SFIELDS } from './stream.js';
 import { newBar, sumsOf, packAt, packHit, packRow, packY, strike, meetAt, packLeft, BFIELDS } from './barrier.js';
@@ -29,19 +30,19 @@ export const ST_RUN = 0, ST_OUT = 1, ST_CEILING = 2;
 /** a new run: `x` = where the thumb asks the centre to be · `cx` = where it stands · `gun` the permanent level + `mini` the MINIGUN's ticks left · `sp` the special +
  *  `spT` its ticks left · `mk` how far (0 … 1000) the army is ONE MEGA BOT: its width is his by as much · `rows` the pairs ahead (each gate its own live { op, n }: rowAt's row is never written) · `things` THE ONE LIST of what stands on the
  *  causeway · `mp` HIS STRETCH ahead (his waves, or the light one of who missed his pod: { i, y, e, wp, him, not }), `ms` where it is (0 none · 1 waiting · 2 his · 3 the other), `rain` the bots it rained · `wp` his weapon (tuning.js#WAVES), `wt` the ticks it has run, `wn` how many waves ·
- *  THE AVALANCHE: `av` + `ae` where its shout + its end stand (0 = none ahead), `an` its rows, `ac` = it was called · RAMPAGE: `rg` the right picks in a row (RG.lit of them are there from the start, P4I-2; RG.need = it is full + waits for the button), `rn` the ones for the next while it waits, `rt` its ticks left, `x2` = the next ship pays double, `rams` how many were pressed, `presses` their ticks (the log's second half) · THE BOSS (P3F): `bd` his sector ahead ({ i, y, pairs }), `boss` himself (fight.js), `met` = 0 never seen · 1 met · 2 beaten, `prize` the points for that, `ot` = OVERTIME (from `oy`, tick `ott`, on: everything pays double), `skip` = the road a win jumped over (it pays nothing) · THE WALL (P3G): `wi` the beat of the one that is told (−1: none yet), `walls` how many there were, `wo` its open lanes (a bit each), `wb` = the weakest's lane + 1 once that one is down (0: it stands), `wc` the count as it touched, `wd` what it took so far · `lost` = things that did not fit on the list (never) · `fa` what is owed of the next hit, `shots` how many there were. `also` = the speed proof's 2nd special · THE FLOOD (P4K): `fl` = its own state (flood.js), null until it is on the course ahead, `nf` = how many there were · NO WAY BACK (P4J): `nb` = the barrier ahead or round him (barrier.js), null without one, `nw` = how many there were · `pk` = the first magenta group of the run that came into reach (0: none yet), `pw` = what a hit takes off it: he faces it, it dies ·
+ *  THE AVALANCHE: `av` + `ae` where its shout + its end stand (0 = none ahead), `an` its rows, `ac` = it was called · RAMPAGE: `rg` the right picks in a row (RG.lit of them are there from the start, P4I-2; RG.need = it is full + waits for the button), `rn` the ones for the next while it waits, `rt` its ticks left, `x2` = the next ship pays double, `rams` how many were pressed, `presses` their ticks (the log's second half) · THE BOSS (P3F): `bd` his sector ahead ({ i, y, pairs }), `boss` himself (fight.js), `met` = 0 never seen · 1 met · 2 beaten, `prize` the points for that, `ot` = OVERTIME (from `oy`, tick `ott`, on: everything pays double), `skip` = the road a win jumped over (it pays nothing) · THE WALL (P3G): `wi` the beat of the one that is told (−1: none yet), `walls` how many there were, `wo` its open lanes (a bit each), `wb` = the weakest's lane + 1 once that one is down (0: it stands), `wc` the count as it touched, `wd` what it took so far · `lost` = things that did not fit on the list (never) · `fa` what is owed of the next hit, `shots` how many there were. `also` = the speed proof's 2nd special · THE FLOOD (P4K): `fl` = its own state (flood.js), null until it is on the course ahead, `nf` = how many there were · THE GIANT (P4L): `gi` = his own state (giant.js), null until his flood is on the course ahead · `sk` = the pink robots he SHOT, a point each (P4L) · NO WAY BACK (P4J): `nb` = the barrier ahead or round him (barrier.js), null without one, `nw` = how many there were · `pk` = the first magenta group of the run that came into reach (0: none yet), `pw` = what a hit takes off it: he faces it, it dies ·
  *  THE LEADER: `cr` = his armour is cracked · `sf` the ticks he + his drones are still safe after a crack · `cracks` + `mends` how often he was cracked + repaired · THE ARMY SAVES YOU (P4B): `saves` how often it did, `n0` = the count as this tick began (what the screen shows) ·
  *  `zone` = it starts at that zone's own minute (course.js#startOf: `y0` there; never a best) · `bank` = what the mothership took, `stops` = how often, `dk` = the ticks of the stop it is in (0 = none), `dl` its length */
 export function createRun({ seed, count = 0, gun = 0, special = 0, also = 0, zone = 1, weapon = 0 } = {}) {
   const at = zone > 1 ? startOf(String(seed), zone) : null; if (at) gun = Math.max(gun, RIFLE); count = count || (at ? at.count : START);
   const run = { v: RULES, seed: String(seed), t: 0, y: at ? at.y : 0, y0: at ? at.y : 0, bank: 0, stops: 0, zone, dk: 0, dl: 0, x: 0, cx: 0, count, peak: count, gate: 0, st: ST_RUN, by: 0, gun: Math.min(gun, RIFLE), mini: gun === MINIGUN ? MINI_TICKS : 0, sp: special, spT: special ? SPECIALS[special].ticks : 0, sp2: also, mk: 0,
-    rkT: 0, rk: [], arcT: 0, arc: [], fa: 0, shots: 0, hits: 0, kills: 0, next: at ? at.i : 0, rows: [], things: [], mp: null, ms: 0, rain: 0, wp: weapon, wt: 0, wn: 0, av: 0, ae: 0, an: 0, ac: 0, rg: RG.lit, rn: 0, rt: 0, x2: 0, rams: 0, bd: null, boss: null, fl: null, nf: 0, nb: null, nw: 0, sv: 0, sg: [], sn: 0, st0: 0, am: 0, wl: null, rw: 0, kp: 0, sh: sectorAt(zone), pk: 0, pw: 0, met: 0, prize: 0, ot: 0, oy: 0, ott: 0, skip: 0, wi: -1, walls: 0, wo: 0, wb: 0, wc: 0, wd: 0, lost: 0, cr: 0, sf: 0, cracks: 0, mends: 0, saves: 0, n0: count, log: [], presses: [], hit: new Int32Array(COLS), m: 0 };
+    rkT: 0, rk: [], arcT: 0, arc: [], fa: 0, shots: 0, hits: 0, kills: 0, next: at ? at.i : 0, rows: [], things: [], mp: null, ms: 0, rain: 0, wp: weapon, wt: 0, wn: 0, av: 0, ae: 0, an: 0, ac: 0, rg: RG.lit, rn: 0, rt: 0, x2: 0, rams: 0, bd: null, boss: null, fl: null, nf: 0, gi: null, sk: 0, nb: null, nw: 0, sv: 0, sg: [], sn: 0, st0: 0, am: 0, wl: null, rw: 0, kp: 0, sh: sectorAt(zone), pk: 0, pw: 0, met: 0, prize: 0, ot: 0, oy: 0, ott: 0, skip: 0, wi: -1, walls: 0, wo: 0, wb: 0, wc: 0, wd: 0, lost: 0, cr: 0, sf: 0, cracks: 0, mends: 0, saves: 0, n0: count, log: [], presses: [], hit: new Int32Array(COLS), m: 0 };
   bring(run);
   return run;
 }
 export const isOver = run => run.st !== ST_RUN;
-/** THE SCORE: 10 a unit rolled + 10 a bot the mothership banked + THE BOSS's prize · in OVERTIME a unit pays 10 more (the road a win skips pays nothing) */
-export const scoreOf = run => div((run.y - run.y0 - run.skip) * 10, FP) + run.bank * 10 + run.prize + (run.ot ? div((run.y - run.oy - run.skip) * 10, FP) : 0);
+/** THE SCORE: 10 a unit rolled + 10 a bot the mothership banked + THE BOSS's prize + THE GIANT's + 1 a pink robot he shot (P4L) · in OVERTIME a unit pays 10 more (the road a win skips pays nothing) */
+export const scoreOf = run => div((run.y - run.y0 - run.skip) * 10, FP) + run.bank * 10 + run.prize + run.sk + (run.ot ? div((run.y - run.oy - run.skip) * 10, FP) : 0);
 /** the next pair ahead (the first row with gates) */
 export const nextRow = run => { for (const r of run.rows) if (r.l) return r; return null; };
 /** is this pair lit (does it count hits)? only the nearest, from LIT ahead */
@@ -75,7 +76,7 @@ function bring(run) {
     let j = 0; for (const s of B.things) stand(run, B.i * 16 + j++, B.y - s.back, s);
     if (B.his) { run.mp = { i: B.i, y: B.y - B.things[0].back, e: B.his.e, wp: B.his.wp, him: B.his.him, not: B.his.not }; run.ms = 1; }
     if (B.stream) { let q = 0; for (const s of B.stream) run.sg.push(newGroup(B.i * 4 + q++, B.y - s.back, s)); }
-    if (B.flood) run.fl = newFlood(B.i, lineOf(B.i - 1));
+    if (B.flood) { run.fl = newFlood(B.i, lineOf(B.i - 1)); if (B.flood > 1) run.gi = newGiant(B.i, run.seed); }
     if (B.boss) run.bd = { i: B.i, y: B.y, pairs: B.boss.pairs };
     // (P4J: two blue gates would both be MAX for a very big army: it gets two red ones, before anybody sees the pair)
     if (B.bar && !yields(run, B.y)) { run.nb = newBar(B.i, B.y, lineOf(B.i + 2) - LIT, speedOf(B.i)); if (run.count > BAR.red[run.nw ? 1 : 0] && isGood(B.l[0])) B = { ...B, l: [SUB, B.l[1]], r: [SUB, B.r[1]] }; }
@@ -91,8 +92,10 @@ function spare(run, R) {
 }
 /** THE NUMBERS ARE HONEST (P4J, the owner: they changed threefold before his eyes): what is made for the army he really has is set ONCE, as the pair is GATE_EVERY away (no nearer pair stands before it: as he comes out of that one), and from then on only his own shots change it. Until then that gate shows its sign alone (untold): here is everything that is set —
  *  a − of the first red gates · THE SUMS PAY (P4H): the + beside a ×, the − beside a ÷ (course.js#realFor) · both gates + the squads of NO WAY BACK */
+/** (P4L) … of NO WAY BACK so early that BAR.read ticks are left before his side is fixed */
+const readAt = run => BAR.fix + Math.max(GATE_EVERY, BAR.read * speedAt(run.y));
 function real(run) {
-  const R = nextRow(run); if (!R || R.set || R.y - run.y > GATE_EVERY) return; R.set = 1; spare(run, R); const B = run.nb;
+  const R = nextRow(run), B = run.nb; if (!R || R.set || R.y - run.y > (B && B.i === R.i ? readAt(run) : GATE_EVERY)) return; R.set = 1; spare(run, R);
   if (B && B.i === R.i) { const S = sumsOf(run.seed, R.i, [R.l.op, R.r.op], run.count, div(fireAt(run.count, R.i, run.gun) * BAR.thumb, 100), !run.nw); R.l.n = S.l[1]; R.r.n = S.r[1]; B.n0 = B.a = B.b = S.n; return; }
   if (R.i < REAL || (run.boss && run.boss.ph !== GONE) || run.sp === MEGA) return;
   const [g, o] = R.l.op === MUL || R.l.op === DIV ? [R.l, R.r] : [R.r, R.l]; if ((g.op === MUL && o.op === ADD) || (g.op === DIV && o.op === SUB)) o.n = realFor(run.seed, R.i, g.op, g.n, run.count, run.gun);
@@ -191,7 +194,7 @@ function hurt(run, T, n, ev) {
   if (T.k === BRUTE && shut(run, T)) { say(ev, { k: 'clang', id: T.id, x: T.x, f: T.y - run.y, n }); return; }
   // THE BRUTE: a hit shoves him back while he marches, + counts double while he lies stunned; at 2/3 his plates go, at 1/3 an arm
   if (T.k === BRUTE) { if (T.st === 1) T.acc = Math.min(Math.max(T.acc, BR.back), T.acc + n * BR.push); else if (T.st === 4) n *= 2; }
-  T.hp -= n;
+  if (T.k === ROGUES) run.sk += Math.min(n, T.hp); T.hp -= n;
   if (T.k === BRUTE) while (T.hp > 0 && T.r < 2 && T.hp * 3 <= T.m * (2 - T.r)) { T.r++; say(ev, { k: 'part', id: T.id, n: T.r, x: T.x, f: T.y - run.y }); }
   if (T.hp > 0) return;
   T.hp = 0;
@@ -243,10 +246,12 @@ function fire(run, ev) {
   const one = isMega(run), l = leftAt(run, run.cx), r = rightAt(run, run.cx), m = one ? 1 : colsOf(run.count), row = nextRow(run), lit = row && row.y - run.y <= LIT && row.y > run.y ? row : null;
   // (THE BOSS: with no pair lit every gun of the army is on the one part of him the leader faces — a RAMPAGE too, at its own pace)
   if (!lit && !one && targetOf(run)) { run.m = m; run.fa += raging(run) ? rateOf(MINIGUN, m) : rateNow(run); for (let c = 0; c < m; c++) run.hit[c] = RANGE; while (run.fa >= 3600) { run.fa -= 3600; run.shots++; batter(run, 1, ev); } return; }
+  // (THE GIANT, P4L: before the glowing piece every shot is in it; else they fly past his legs)
+  if (giantOn(run)) { const hot = raging(run), on = aimed(run); run.m = m; for (let c = 0; c < m; c++) run.hit[c] = on ? GI.f : GI.front; run.fa += hot ? rateOf(MINIGUN, m) : rateNow(run); while (run.fa >= 3600) { run.fa -= 3600; run.shots++; if (on) run.hits++; } if (on) chop(run, run.gi.ph === FIGHT ? 1 : 3, ev); return; }
   // (THE AMBUSH's wall stands from rail to rail: every shot is in it)
   { const f = wallAt(run); if (f !== null) { const hot = raging(run); run.m = m; for (let c = 0; c < m; c++) run.hit[c] = Math.max(0, f); run.fa += hot ? rateOf(MINIGUN, m) : rateNow(run); while (run.fa >= 3600) { run.fa -= 3600; run.shots++; if (!hot) melt(run.wl, 1); } return; } }
   // (NO WAY BACK: the squad fills his half: every shot is in it)
-  { const f = packAt(run); if (f !== null) { const hot = raging(run); run.m = m; for (let c = 0; c < m; c++) run.hit[c] = f; run.fa += hot ? rateOf(MINIGUN, m) : rateNow(run); while (run.fa >= 3600) { run.fa -= 3600; run.shots++; run.hits++; strike(run.nb, packHit(run.count, hot)); } return; } }
+  { const f = packAt(run); if (f !== null) { const hot = raging(run); run.m = m; for (let c = 0; c < m; c++) run.hit[c] = f; run.fa += hot ? rateOf(MINIGUN, m) : rateNow(run); while (run.fa >= 3600) { run.fa -= 3600; run.shots++; run.hits++; shotPack(run, packHit(run.count, hot)); } return; } }
   // (THE FLOOD is all the road: every shot is in it)
   if (floodAt(run) !== null) { atFlood(run, m, ev); return; }
   run.m = m; if (one) { if (run.wp) waveOf(run, lit, ev); else laserOf(run, lit, ev); return; }
@@ -272,7 +277,7 @@ function fire(run, ev) {
 }
 /** THE STREAM (P4I): `n` hits on a group, at `x` (none = anywhere on it); the last of a whole one frees its bots */
 function thin(run, g, n, ev, x = null) {
-  if (g.hp < 1) return; strikeAt(g, n, x === null ? g.x - g.w + div((run.shots + run.t) * 618034 % 1000000 * 2 * g.w, 1000000) : x); if (g.hp) return; run.kills++; const free = g.got || run.sp === MEGA ? 0 : g.free, from = free ? join(run, free) : run.count;
+  if (g.hp < 1) return; const were = leftOf(g); strikeAt(g, n, x === null ? g.x - g.w + div((run.shots + run.t) * 618034 % 1000000 * 2 * g.w, 1000000) : x); run.sk += Math.max(0, were - (g.hp ? leftOf(g) : 0)); if (g.hp) return; run.kills++; const free = g.got || run.sp === MEGA ? 0 : g.free, from = free ? join(run, free) : run.count;
   say(ev, { k: 'freed', id: g.id, x: g.x, f: g.y + deepOf(g) - run.y, n: free, from, to: run.count, rage: g.k });
 }
 /** (P4I-2) how much of a group's width his whole army stands in front of. Until rules 17 only what the tip of his army touched in the first row was counted: a group that should cost 5 % cost 2 */
@@ -312,7 +317,7 @@ function atFlood(run, m, ev) {
 /** `k` hits land at once in lane `c` of it */
 function blow(run, c, k, lo, hi, ev) {
   const f = floodAt(run, c, c); let n = mow(run.fl, run.y, c, k * holeOf(rateNow(run), speedAt(run.y)), lo, hi); if (!n && floodAt(run) !== null) n = mow(run.fl, run.y, c, 1000, 0, FL.lanes - 1);
-  if (n) { run.hits++; say(ev, { k: 'mow', x: laneX(c), f: f === null ? FL.deep : f, n }); }
+  if (n) { run.hits++; run.sk += n; say(ev, { k: 'mow', x: laneX(c), f: f === null ? FL.deep : f, n }); }
 }
 /** `n` hits on what THE LEADER faces of him: each counts more, the more bots stand behind him (P3F) */
 function batter(run, n, ev) {
@@ -320,7 +325,7 @@ function batter(run, n, ev) {
   B[k] = Math.max(0, B[k] - n * hitWorth(run.count)); say(ev, { k: 'bhit', q, n, hp: B[k] }); if (B[k]) return;
   if (q !== HEART) { const last = B.L + B.R < 1; say(ev, { k: 'claw', q, last: last ? 1 : 0 }); if (last) toCore(run, ev); return; }
   // HE IS BEATEN: the prize at once, and from here on everything pays double
-  const from = scoreOf(run); B.ph = DYING; B.pt = 0; B.lz = 0; clearPairs(run); run.met = 2; run.kills++; run.prize = BS.prize; run.ot = 1; run.oy = run.y; run.ott = run.t; say(ev, { k: 'bossdown', from, to: scoreOf(run) });
+  const from = scoreOf(run); B.ph = DYING; B.pt = 0; B.lz = 0; clearPairs(run); run.met = 2; run.kills++; run.prize += BS.prize; run.ot = 1; run.oy = run.y; run.ott = run.t; say(ev, { k: 'bossdown', from, to: scoreOf(run) });
 }
 /** HE ARRIVES: the road is his. Whatever still stands on it goes, a MEGA BOT who waited too long is the army again */
 function arrive(run, ev) {
@@ -337,7 +342,7 @@ function scorch(run, ev) {
   return him && direct(run, BY + BOSS, ev, { ...spot(run, at) }, at);
 }
 /** RAMPAGE's aim: the nearest enemy or numbered rock anywhere across the road — never a pod, never gray — or null */
-export function aimOf(run) { const u = packAt(run), a = wallAt(run); if (u !== null) return { id: THRONG, k: PACK, x: run.nb.sd * div(LANE_HALF + BAR.half, 2), y: run.y + u, w: div(LANE_HALF - BAR.half, 2), d: 0, hp: packLeft(run.nb), st: 0 }; if (a !== null) return { id: SOLID, k: AMBUSH, x: 0, y: run.y + a, w: LANE_HALF, d: 0, hp: run.wl.n, st: 0 }; const T = aimAt(run), q = streamAim(run); return q && !(T && T.y - run.y <= q.f) ? { id: PINK, k: STREAM, x: q.g.x, y: run.y + q.f, w: q.g.w, d: 0, hp: q.g.hp, st: 0 } : T; }
+export function aimOf(run) { if (giantOn(run)) { if (!aimed(run)) return null; const { sd } = pieceOf(run.gi); return { id: STOMPER, k: COLOSSUS, x: sd * GI.foot, y: run.y + GI.f, w: 1200, d: 0, hp: 1, st: 0 }; } const u = packAt(run), a = wallAt(run); if (u !== null) return { id: THRONG, k: PACK, x: run.nb.sd * div(LANE_HALF + BAR.half, 2), y: run.y + u, w: div(LANE_HALF - BAR.half, 2), d: 0, hp: packLeft(run.nb), st: 0 }; if (a !== null) return { id: SOLID, k: AMBUSH, x: 0, y: run.y + a, w: LANE_HALF, d: 0, hp: run.wl.n, st: 0 }; const T = aimAt(run), q = streamAim(run); return q && !(T && T.y - run.y <= q.f) ? { id: PINK, k: STREAM, x: q.g.x, y: run.y + q.f, w: q.g.w, d: 0, hp: q.g.hp, st: 0 } : T; }
 /** … without THE STREAM (what is hit goes on through it: what else a shot hits) */
 export function aimAt(run) { let best = null; for (const T of run.things) if ((T.k === ROCK || isEnemy(T.k)) && isTarget(T)) { const f = T.y - run.y; if (f > -300 && f <= RANGE && (!best || T.y < best.y || (T.r && T.y === best.y && T.k === ROCK && laneOf(T) === facing(run)))) best = T; } if (!best) { const f = floodAt(run); if (f !== null) return { id: MANY, k: FLOOD, x: 0, y: run.y + f, w: LANE_HALF, d: 0, hp: 1, st: 0 }; } return best; }
 /** RAMPAGE: every gun of the army on ONE target, as fast as the MINIGUN; nothing to shoot → the gate it faces */
@@ -415,6 +420,8 @@ export const PINK = -9;
 export const SOLID = -10;
 /** … and the squad of NO WAY BACK */
 export const THRONG = -11;
+/** … and THE GIANT's glowing piece (P4L) */
+export const STOMPER = -12;
 const onHimNow = run => { const r = nextRow(run); return targetOf(run) > 0 && !(r && r.y - run.y <= LIT); };
 /** ROCKETS + the ARC count in the gun's own hits: on green + pink each is worth what a shot is; a rock keeps their own number */
 const foeX = (run, T) => (T.k === ROCK ? 1 : hitOn(run, T));
@@ -422,15 +429,17 @@ function specials(run, ev) {
   const has = k => run.sp === k || run.sp2 === k;
   if (has(ROCKETS)) {
     // (THE BRUTE first, P3D: what the gun came for — two of a volley's three on him, the third on the nearest other thing; the arc's first, strongest strike)
-    if (run.rkT === 0 && packAt(run) !== null) { run.rk = [THRONG, THRONG, THRONG]; say(ev, { k: 'volley', ids: run.rk }); }
+    if (run.rkT === 0 && giantOn(run)) { run.rk = aimed(run) ? [STOMPER, STOMPER, STOMPER] : []; if (run.rk.length) say(ev, { k: 'volley', ids: run.rk }); }
+    else if (run.rkT === 0 && packAt(run) !== null) { run.rk = [THRONG, THRONG, THRONG]; say(ev, { k: 'volley', ids: run.rk }); }
     else if (run.rkT === 0 && wallAt(run) !== null) { run.rk = [SOLID, SOLID, SOLID]; say(ev, { k: 'volley', ids: run.rk }); }
     else if (run.rkT === 0 && onHimNow(run)) { run.rk = [HIM, HIM, HIM]; say(ev, { k: 'volley', ids: run.rk }); }
     else if (run.rkT === 0 && floodAt(run) !== null) { run.rk = [MANY, MANY, MANY]; say(ev, { k: 'volley', ids: run.rk }); }
     else if (run.rkT === 0) { const L = bossFirst(run, nearest(run, RANGE, 3, RK.wide), RK.wide), p = streamAim(run) ? PINK : 0; run.rk = !L.length ? (p ? [p, p, p] : []) : L[0].k === BRUTE ? [L[0].id, L[1] ? L[1].id : p || L[0].id, L[0].id] : [0, 1, 2].map(i => (i < L.length ? L[i].id : p || L[i % L.length].id)); say(ev, { k: 'volley', ids: run.rk }); }
     if (run.rkT === RK.fly) for (const [i, id] of run.rk.entries()) {
       if (id === HIM) { if (fighting(run)) { say(ev, { k: 'boom', x: 0, f: 0, him: targetOf(run) }); batter(run, RK.hp, ev); } continue; }
+      if (id === STOMPER) { if (aimed(run)) { say(ev, { k: 'boom', x: pieceOf(run.gi).sd * GI.foot, f: GI.f, big: 1 }); chop(run, 9, ev); } continue; }
       if (id === MANY) { const f = floodAt(run); if (f !== null) { const c = Math.max(0, Math.min(FL.lanes - 1, laneAt(run.cx) + (i - 1) * 2)); say(ev, { k: 'boom', x: laneX(c), f }); blow(run, c, 2, Math.max(0, c - 1), Math.min(FL.lanes - 1, c + 1), ev); } continue; }
-      if (id === THRONG) { const f = packAt(run); if (f !== null) { say(ev, { k: 'boom', x: run.cx, f }); strike(run.nb, packHit(run.count, raging(run))); } continue; }
+      if (id === THRONG) { const f = packAt(run); if (f !== null) { say(ev, { k: 'boom', x: run.cx, f }); shotPack(run, packHit(run.count, raging(run))); } continue; }
       if (id === SOLID) { const f = wallAt(run); if (f !== null) { say(ev, { k: 'boom', x: 0, f }); melt(run.wl, 1); } continue; }
       if (id === PINK) { const q = streamAim(run); if (q) { say(ev, { k: 'boom', x: q.g.x, f: q.f }); thin(run, q.g, RK.near, ev); } continue; }
       const T = byId(run, id); if (!T || !isTarget(T)) continue;
@@ -443,7 +452,8 @@ function specials(run, ev) {
   }
   if (has(ARC)) {
     // (a strike: the chain runs from the front to the nearest ahead, from that one to the next; between two strikes there is nothing)
-    if (run.arcT === 0 && packAt(run) !== null) { run.arc = [THRONG]; say(ev, { k: 'zap', ids: run.arc }); strike(run.nb, packHit(run.count, raging(run))); }
+    if (run.arcT === 0 && giantOn(run)) { run.arc = aimed(run) ? [STOMPER] : []; if (run.arc.length) { say(ev, { k: 'zap', ids: run.arc }); chop(run, 9, ev); } }
+    else if (run.arcT === 0 && packAt(run) !== null) { run.arc = [THRONG]; say(ev, { k: 'zap', ids: run.arc }); shotPack(run, packHit(run.count, raging(run))); }
     else if (run.arcT === 0 && wallAt(run) !== null) { run.arc = [SOLID]; say(ev, { k: 'zap', ids: run.arc }); melt(run.wl, 1); }
     else if (run.arcT === 0 && onHimNow(run)) { run.arc = [HIM]; say(ev, { k: 'zap', ids: run.arc }); for (const n of AR.hits) batter(run, n, ev); }
     else if (run.arcT === 0 && floodAt(run) !== null) { run.arc = [MANY]; say(ev, { k: 'zap', ids: run.arc }); const c = laneAt(run.cx); for (let i = 0; i < AR.hits.length; i++) blow(run, c, 1, Math.max(0, c - FL.wide), Math.min(FL.lanes - 1, c + FL.wide), ev); }
@@ -538,13 +548,13 @@ function ufo(run, T, ev) {
     if (!T.tm) T.ax = run.cx; else if (++T.tm > UF.fall) { T.tm = 0; if (T.turn >= UF.shots) { T.st = 2; say(ev, { k: 'swoop', id: T.id, x: T.x, n: T.hp }); } return blast(run, T, ev); }
   } else if (T.st === 2) {
     T.tm++; T.y = run.y + UF.hi - div((UF.hi - UF.f) * T.tm, UF.down); T.x += clamp(to - T.x, UF.v * 2);
-    if (T.tm >= UF.down) { T.st = 3; T.tm = 0; T.acc = 0; }
+    if (T.tm >= UF.down) { T.st = 3; T.tm = 0; T.acc = 0; T.u0 = run.count; }
   } else {
     T.y = run.y + UF.f; T.tm++; T.x += clamp(to - T.x, UF.v); T.ax = T.x;
     const o = beside(run, T.x, UF.beam);
     if (o && run.count > 1 && !shielded(run)) {
       T.acc += part(run, o, 1600);   // (16ths of a body a tick: the share of the army that stands in the beam)
-      const n = Math.min(run.count - 1, div(T.acc, 16 * UF.lift));
+      const n = Math.min(run.count - 1, div(T.acc, 16 * UF.lift), Math.max(0, div((T.u0 || run.count) * UF.most, 100) - T.got));   // (P4L: never more than UF.most % of the army he had as the beam began)
       if (n > 0) { T.acc -= n * 16 * UF.lift; T.got += n; lose(run, n, T, ev, 'lift'); }
     }
     if (T.tm >= UF.on) { T.st = 9; say(ev, { k: 'gone', id: T.id, kind: T.k, n: T.got }); }
@@ -706,26 +716,48 @@ function things(run, ev) {
 }
 // ---- THE FLOOD (P4K; flood.js says what it is)
 /** its clock: he has passed the pair in front of it → it comes over the horizon. (A ship over the road: it is gone) */
-function rise(run, ev) {
+function rise(run, roll, ev) {
   const F = run.fl; if (!F || F.ph === PAST) return; if (run.dk) { if (F.ph === ON) { F.ph = PAST; run.nf++; } return; }
-  if (F.ph === ON) { F.t++; return; } if (run.y < F.y) return; F.ph = ON; F.n = run.count; F.y1 = run.y + FL.from; say(ev, { k: 'flood', n: run.nf + 1 });
+  if (F.ph === ON) { if (giantOn(run)) F.y1 += roll; else F.t++; return; } if (run.y < F.y) return;   // (P4L: behind THE GIANT it keeps its distance)
+  F.ph = ON; F.n = run.count; F.y1 = run.y + FL.from; say(ev, { k: 'flood', n: run.nf + 1 });
 }
 /** … after the tick's fire: who has run past him counts, wherever on the road: he loses FL.pct % of that share of the army he has RIGHT NOW (it may be 7 or 2,000 a second later), never the last bot, never the leader. As nobody is left the captured ones run over to him */
 function wash(run, ev) {
-  if (!floodOn(run)) return; const F = run.fl, k = flow(F, run.y), from = run.count;
+  if (!floodOn(run) || giantOn(run)) return; const F = run.fl, k = flow(F, run.y), from = run.count;
   if (k && !shielded(run)) { F.c += k * from * FL.pct; const all = FL.lanes * FL.per * 100, n = div(F.c, all); F.c -= n * all; const m = Math.min(n, from - 1); if (m > 0) { run.count = from - m; F.f += m; say(ev, { k: 'swept', n: m, by: k, from, to: run.count, x: run.cx }); } }
   if (!dry(F)) return; F.ph = PAST; run.nf++; run.kills++; const n = Math.max(FL.least, div(run.count * FL.gain, 100)), was = join(run, n); say(ev, { k: 'floodover', n, from: was, to: run.count, by: F.p, lost: F.f, x: run.cx });
 }
+// ---- THE GIANT (P4L; giant.js says what he is)
+/** THE SQUAD behind the concrete takes a shot: who falls is a point (P4L) */
+function shotPack(run, n) { const was = packLeft(run.nb); strike(run.nb, n); run.sk += Math.max(0, was - packLeft(run.nb)); }
+/** his clock, before the tick's fire: he rises · a foot lands · he gets up + leaves. A press of RAMPAGE takes one piece at once */
+function giant(run, ev) {
+  const G = run.gi; if (!G || G.ph === OFF) return; if (run.dk || (run.boss && run.boss.ph !== GONE)) { G.ph = OFF; return; }
+  if (G.ph === BELOW) { if (!floodOn(run) || run.fl.i !== G.i || run.fl.t < GI.wait) return; G.ph = RISE; G.t = 0; burst(run.fl, run.y, GI.front); say(ev, { k: 'giant' }); return; }
+  const what = giantTick(run, ev); if (what === 'slam') slam(run, ev); else if (what === 'up') { const n = Math.max(1, div(run.count * GI.some, 100)), from = join(run, n); say(ev, { k: 'stalk', n, from, to: run.count }); }
+  if (raging(run) && G.u !== run.rams && (G.ph === FIGHT || needOf(G))) { G.u = run.rams; chop(run, holds(G), ev); }
+}
+/** THE FOOT LANDS: only where THE LEADER stands counts (any of his own width in it). Never the last bot, never his armour */
+function slam(run, ev) {
+  const G = run.gi, on = run.cx * G.sd > -LEAD.half, from = run.count, n = on && !shielded(run) ? Math.min(from - 1, Math.max(1, div(from * GI.hit, 100))) : 0; if (on) G.w++; run.count = from - n; say(ev, { k: 'stomp', sd: G.sd, on: on ? 1 : 0, n, from, to: run.count, x: run.cx, q: G.q });
+}
+/** what glows takes `k` thirds of a tick of his fire; at nothing left it is gone — the eye: he is beaten, the rest of the flood bursts with him */
+function chop(run, k, ev) {
+  const G = run.gi; G.h += k; if (G.h < holds(G)) return; lost(G, ev); if (G.n < 4) return;
+  const F = run.fl; if (F && F.ph === ON) { burst(F, run.y); F.ph = PAST; run.nf++; } G.ph = DEAD; G.t = 0; G.z = 1; run.kills++; run.prize += GI.prize; const n = Math.max(GI.least, div(run.count * GI.gain, 100)), from = join(run, n); say(ev, { k: 'giantdown', n, from, to: run.count, x: run.cx });
+}
+/** the number on it: the hits he still has to land, at what one is worth on pink */
+export function giantNum(run) { const G = run.gi, q = needOf(G); return q ? Math.max(1, div(div(q + 2, 3) * rateNow(run) * foeHit(run.count) + 3599, 3600)) : 0; }
 /** ONE tick. `ev` (a list, or none) takes what happened (docs/botblitz.md "THE EVENTS"): gate · flip · down · trade · crash · burst · hunt · lock · blast ·
- *  swoop · lift · part · roar · charge · trample · slam · clang · avalanche · rampage · calm · wave · gone · stray · special · spent · volley · boom · zap · mega · fading · crush · unmega · slice · clean · crack · repair · dock · bank · undock · out · save · wall · aside · THE BOSS (P3F): boss · fight · warn · beam · scorch · ward · bhit · claw · core · open · shut · bossdown · away · skip · THE FLOOD (P4K): flood · mow (a hit blew a hole) · swept (who ran past him took some) · floodover · THE STREAM (P4I): bump (a row of it touched the army) · freed (a group is shot down) · THE AMBUSH (P4I): ambush (the wall stands on the horizon) · melted · smite · NO WAY BACK (P4J): inside (he has picked) · clash (a row met his army) · broke (the squad is gone: what it took) */
+ *  swoop · lift · part · roar · charge · trample · slam · clang · avalanche · rampage · calm · wave · gone · stray · special · spent · volley · boom · zap · mega · fading · crush · unmega · slice · clean · crack · repair · dock · bank · undock · out · save · wall · aside · THE BOSS (P3F): boss · fight · warn · beam · scorch · ward · bhit · claw · core · open · shut · bossdown · away · skip · THE FLOOD (P4K): flood · mow (a hit blew a hole) · swept (who ran past him took some) · floodover · THE GIANT (P4L): giant (he rises) · warnfoot · plate · stomp · freeze · missed · thaw · piece · fallen · giantdown · stalk (he leaves) · THE STREAM (P4I): bump (a row of it touched the army) · freed (a group is shot down) · THE AMBUSH (P4I): ambush (the wall stands on the horizon) · melted · smite · NO WAY BACK (P4J): inside (he has picked) · clash (a row met his army) · broke (the squad is gone: what it took) */
 export function step(run, ev = null) {
   if (run.st !== ST_RUN) return;
   run.t++; run.sv = run.cr ? savers(run) : 0; run.n0 = run.count; if (run.sf > 0) run.sf--;
   { const [lo, hi] = roomAt(run); run.cx += clamp(Math.max(lo, Math.min(hi, run.x)) - run.cx, CX_MAX); }
-  run.y += speedAt(run.y);
+  const roll = speedAt(run.y); run.y += roll;
   bring(run); if (run.wl && !run.wl.k) sweep(run); if (run.ms === 1) stretch(run); stop(run, ev);
   if (run.av && !run.ac && run.y >= run.av) { run.ac = 1; say(ev, { k: 'avalanche', n: run.an }); }
-  rise(run, ev); ambush(run, ev);
+  rise(run, roll, ev); giant(run, ev); ambush(run, ev);
   if (run.bd && !run.boss && !run.dk && run.y >= run.bd.y) arrive(run, ev); else if (run.boss && !run.dk && fightTick(run, ev) === 'ride') rideOn(run, ev);
   if (!run.dk && !still(run)) { fire(run, ev); specials(run, ev); } else { run.m = 0; if (run.sp !== MEGA && run.mk > 0) specials(run, ev); }
   rampage(run, ev);
@@ -754,7 +786,8 @@ export function step(run, ev = null) {
 export function hashOf(run) {
   let h = 0x811c9dc5;
   const eat = v => { for (let s = 0; s < 32; s += 8) { h ^= (v >>> s) & 255; h = Math.imul(h, 0x01000193); } };
-  for (const v of [run.v, run.t, run.y, run.y0, run.bank, run.stops, run.dk, run.dl, run.x, run.cx, run.count, run.peak, run.gate, run.st, run.by, run.gun, run.mini, run.sp, run.spT, run.mk, run.rkT, run.arcT, run.fa, run.shots, run.hits, run.kills, run.ms, run.rain, run.wp, run.wt, run.wn, run.av, run.ae, run.an, run.ac, run.rg, run.rn, run.rt, run.x2, run.rams, run.lost, run.cr, run.sf, run.cracks, run.mends, run.saves, run.mp ? run.mp.i : -1, run.bd ? run.bd.i : -1, run.met, run.prize, run.ot, run.oy, run.ott, run.skip, run.wi, run.walls, run.wo, run.wb, run.wc, run.wd, run.pk, run.pw, run.sn, run.st0, run.am, run.rw, run.kp, run.sh]) eat(v);
+  for (const v of [run.v, run.t, run.y, run.y0, run.bank, run.stops, run.dk, run.dl, run.x, run.cx, run.count, run.peak, run.gate, run.st, run.by, run.gun, run.mini, run.sp, run.spT, run.mk, run.rkT, run.arcT, run.fa, run.shots, run.hits, run.kills, run.ms, run.rain, run.wp, run.wt, run.wn, run.av, run.ae, run.an, run.ac, run.rg, run.rn, run.rt, run.x2, run.rams, run.lost, run.cr, run.sf, run.cracks, run.mends, run.saves, run.mp ? run.mp.i : -1, run.bd ? run.bd.i : -1, run.met, run.prize, run.ot, run.oy, run.ott, run.skip, run.wi, run.walls, run.wo, run.wb, run.wc, run.wd, run.pk, run.pw, run.sn, run.st0, run.am, run.rw, run.kp, run.sh, run.sk]) eat(v);
+  if (run.gi) for (const k of GFIELDS) eat(run.gi[k]);
   if (run.wl) for (const k of AFIELDS) eat(run.wl[k]);
   eat(run.nw); if (run.nb) for (const k of BFIELDS) eat(run.nb[k]);
   for (const g of run.sg) { for (const k of SFIELDS) eat(g[k]); for (const v of g.z) eat(v); }
@@ -763,7 +796,7 @@ export function hashOf(run) {
   for (const v of run.rk) eat(v);
   for (const v of run.arc) eat(v);
   for (const r of run.rows) for (const g of [r.l, r.r]) if (g) { eat(g.op); eat(g.n); eat(r.set); }
-  for (const T of run.things) for (const v of [T.id, T.k, T.y, T.x, T.w, T.d, T.v, T.dir, T.hp, T.m, T.n0, T.st, T.tm, T.ax, T.got, T.acc, T.turn, T.r, T.g, T.dr, T.sw, T.c1, T.c2]) eat(v);
+  for (const T of run.things) for (const v of [T.id, T.k, T.y, T.x, T.w, T.d, T.v, T.dir, T.hp, T.m, T.n0, T.st, T.tm, T.ax, T.got, T.acc, T.turn, T.r, T.g, T.dr, T.sw, T.c1, T.c2, T.u0 || 0]) eat(v);
   return h >>> 0;
 }
 /** what a finished (or stopped) run was */

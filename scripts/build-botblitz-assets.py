@@ -2,7 +2,7 @@
 """BOT BLITZ — THE PACKER: the owner's delivered model + skies → small game files. Modelled on scripts/build-lightsout-assets.py
 (quantized, uint16 indices, WebP inside the GLB). The originals are only READ.
 
-    python -P -E scripts/build-botblitz-assets.py [--out=<folder>] [--only=hero-bot,ufo,brute,mothership,megabot,boss,night,day]
+    python -P -E scripts/build-botblitz-assets.py [--out=<folder>] [--only=hero-bot,ufo,brute,mothership,megabot,boss,giant,night,day]
 
   models\\hero-bot.glb   → models/hero-bot.glb   Meshy: the four parts kept apart (body · emissive_eye · emissive_band · emissive_antenna),
                                                 every delivered triangle, ONE 512 albedo + ONE 256 glow; the normal + ORM maps dropped
@@ -11,6 +11,7 @@
   models\\mothership-v2.glb → models/mothership.glb   as delivered (P3's)
   models\\megabot.glb    → models/megabot.glb    P2B: his seven parts apart, each on its own pivot (the node's offset), the lamps' cuts joined to their part; the cannon's BACK end dark
   models\\boss.glb       → models/boss.glb       P3F: THE BOSS, four parts (the lamps joined to theirs), pivots at the claws' shoulders; REPAINTED: charcoal, crimson claws, a white-hot core
+  models\\stomper-v2.glb → models/giant.glb    P4L: THE GIANT, ten parts (body · thigh, shin, foot of three legs), every bone hanging straight down from its own pivot (giantview.js sets his feet down where it wants them); NO picture: a face keeps only which of five tones it is
   sky\\night-space.png   → sky/night.webp        4096 × 2048 → 2048 × 1024 (equirectangular, 2:1)
   sky\\day-mars.png      → sky/day.webp          the same
   sky\\zone3-city.png, zone4-blackhole.png, overtime-warp.png → sky/city, blackhole, warp.webp   the same; the warp's bright middle a little darker (DIM)
@@ -186,7 +187,7 @@ def write_glb(path, parts, tex, glow, name='hero-bot', material='bot', pivots=No
         ind = accessor(view(M['F'].astype(np.uint16).tobytes(), 34963), 5123, M['F'].size, 'SCALAR')
         meshes.append({'name': M['name'], 'primitives': [{'attributes': at, 'indices': ind, 'material': 0}]})
         nodes.append({'name': M['name'], 'mesh': i, 'scale': [s] * 3, **({'translation': [f4(x) for x in at0[i]]} if pivots else {})})
-    images = [{'name': 'albedo', 'bufferView': view(tex), 'mimeType': 'image/webp'}, {'name': 'glow', 'bufferView': view(glow), 'mimeType': 'image/webp'}]
+    bare = tex is None; images = [] if bare else [{'name': 'albedo', 'bufferView': view(tex), 'mimeType': 'image/webp'}, {'name': 'glow', 'bufferView': view(glow), 'mimeType': 'image/webp'}]
     j = {'asset': {'version': '2.0', 'generator': 'NEON SPEAKEASY scripts/build-botblitz-assets.py', 'copyright': '3D model generated with Meshy'},
          'extensionsUsed': ['EXT_texture_webp', 'KHR_mesh_quantization'], 'extensionsRequired': ['EXT_texture_webp', 'KHR_mesh_quantization'],
          'scene': 0, 'scenes': [{'name': name, 'nodes': list(range(len(nodes)))}], 'nodes': nodes, 'meshes': meshes,
@@ -195,6 +196,7 @@ def write_glb(path, parts, tex, glow, name='hero-bot', material='bot', pivots=No
          'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}],
          'textures': [{'sampler': 0, 'extensions': {'EXT_texture_webp': {'source': i}}} for i in range(2)], 'images': images,
          'accessors': accs, 'bufferViews': views}
+    if bare: j['materials'] = [{'name': material, 'doubleSided': True}]; [j.pop(k) for k in ('samplers', 'textures')]; j['extensionsUsed'] = j['extensionsRequired'] = ['KHR_mesh_quantization']
     while len(bn) % 4: bn.append(0)
     j['buffers'] = [{'byteLength': len(bn)}]
     js = json.dumps(j, separators=(',', ':'), sort_keys=True).encode(); js += b' ' * (-len(js) % 4)
@@ -485,6 +487,64 @@ def flat(name, manifest):
     print(f'{name}: {os.path.getsize(src) / 1024:.0f} KB → {os.path.getsize(out) / 1024:.1f} KB (albedo {len(tex) / 1024:.1f} · glow {len(glow) / 1024:.1f}) · {tris} tris, {len(P)} verts · box {np.round(lo, 3)} … {np.round(hi, 3)} · off by ≤ {err:.1e}')
 
 
+# ---------------------------------------------------------------- P4L: THE GIANT (the delivered purple tripod: only its SHAPE is used)
+LEGS = {'R': (57.0, 62.0), 'L': (-93.0, -62.0), 'B': (131.0, 180.0)}   # where a leg stands in the delivery → where it stands on him (degrees about his middle, 0 = towards you): two in front, one behind
+GIANT = ['body'] + [f'{p}_{l}' for l in 'LRB' for p in ('thigh', 'shin', 'foot')]
+TONE = dict(black=0, dark=1, gray=2, red=3, socket=4)                   # a corner's tone is its UV's x: (tone + 0.5) / 8 — giantview.js has the colours
+EYE_AT, HIP = 20.6, (0.74, 2.33)                                        # his eye looks that far aside in the delivery · a hip: how far from his middle, how high
+
+
+def turned(V, deg):
+    a = math.radians(deg); c, s = math.cos(a), math.sin(a); return np.column_stack([V[:, 0] * c + V[:, 2] * s, V[:, 1], -V[:, 0] * s + V[:, 2] * c])
+
+
+def giant(manifest):
+    """cut into body + legs by its own loose pieces; each leg turned into the plane x = 0 (outwards = +z), each bone turned until it hangs straight down from its pivot; the pictures thrown away (a face keeps its tone)"""
+    src = art_src.need(os.path.join(SRC, 'models', 'stomper-v2.glb')); j, bn = read_glb(src); parts = load_parts(j, bn); assert [M['name'] for M in parts] == ['body', 'emissive_eye', 'emissive_joints'], 'the parts changed'
+    im = j['images'][j['textures'][j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]; bv = j['bufferViews'][im['bufferView']]; o = bv.get('byteOffset', 0)
+    A = np.asarray(Image.open(io.BytesIO(bn[o:o + bv['byteLength']])).convert('RGB').resize((1024, 1024), Image.BOX)).astype(np.float64); S = 1024
+    P = np.vstack([M['P'] for M in parts]); N = np.vstack([M['N'] for M in parts]); UV = np.vstack([M['UV'] for M in parts]); F, of, o = [], [], 0
+    for k, M in enumerate(parts): F.append(M['F'] + o); of.append(np.full(len(M['F']), k)); o += len(M['P'])
+    F, of = np.vstack(F), np.concatenate(of)
+    # its loose pieces
+    _, w = np.unique(np.round(P, 4), axis=0, return_inverse=True); w = w.reshape(-1); up = list(range(int(w.max()) + 1))
+    def top(a):
+        while up[a] != a: up[a] = up[up[a]]; a = up[a]
+        return a
+    for t in F[of == 0]:
+        a = top(w[t[0]])
+        for v in t[1:]: up[top(w[v])] = a; a = top(w[v])
+    piece = np.array([top(w[t[0]]) for t in F]); mid = P[F].mean(1); az = np.degrees(np.arctan2(mid[:, 0], mid[:, 2]))
+    leg = lambda a: min(LEGS, key=lambda l: abs((a - LEGS[l][0] + 180) % 360 - 180))
+    who = np.empty(len(F), object)
+    for q in np.unique(piece[of == 0]):
+        m = (piece == q) & (of == 0); V = P[F[m]].reshape(-1, 3); lo, hi = V[:, 1].min(), V[:, 1].max(); r = math.hypot(*V[:, [0, 2]].mean(0))
+        name = 'body' if m.sum() > 1000 or (lo > 2.0 and r < 0.55) else 'thigh' if lo > 1.2 else 'foot' if hi < 0.7 else 'shin'
+        who[m] = name if name == 'body' else [f'{name}_{leg(math.degrees(math.atan2(*V[:, [0, 2]].mean(0))))}'] * int(m.sum())
+    who[of == 1] = 'body'; J = of == 2; who[J] = [f"{'foot' if mid[i, 1] < 0.8 else 'shin'}_{leg(az[i])}" for i in np.where(J)[0]]
+    # the tones: what was pale purple = a lighter plate, the purple = black, the dark metal between
+    uv = np.clip((UV[F].mean(1) * S).astype(int), 0, S - 1); c = np.mean([A[np.clip(uv[:, 1] + dy, 0, S - 1), np.clip(uv[:, 0] + dx, 0, S - 1)] for dx in (-2, 0, 2) for dy in (-2, 0, 2)], axis=0); l = c @ [0.3, 0.5, 0.2]
+    tone = np.where(l > 58, TONE['gray'], np.where(c[:, 2] - c[:, 1] < 14, TONE['dark'], TONE['black'])); tone[J] = TONE['red']; tone[of == 1] = TONE['socket']
+    made, pivots, bones = [], {}, {}
+    def put(name, V, Q, at0, m):
+        f = F[m].reshape(-1); key = np.column_stack([f, np.repeat(tone[m], 3)]); _, a, b = np.unique(key, axis=0, return_index=True, return_inverse=True); at = f[a]
+        made.append(order_mesh(dict(name=name, P=V[at] + at0, N=Q[at], UV=np.column_stack([(np.repeat(tone[m], 3)[a] + 0.5) / 8, np.full(len(a), 0.5)]), F=b.reshape(-1, 3)))); pivots[name] = [float(x) for x in at0]
+    B0 = np.array([0.0, 2.8, 0.0]); put('body', turned(P, -EYE_AT) - B0, turned(N, -EYE_AT), B0, who == 'body')
+    for l in 'LRB':
+        V, Q = turned(P, -LEGS[l][0]), turned(N, -LEGS[l][0]); lamp = lambda n: V[F[J & (who == f'{n}_{l}')]].reshape(-1, 3).mean(0)
+        hip = np.array([0.0, HIP[1], HIP[0]]); knee, ankle = lamp('shin'), lamp('foot'); knee[0] = ankle[0] = 0.0; bones[l] = [f4(np.linalg.norm(knee - hip)), f4(np.linalg.norm(ankle - knee)), f4(ankle[1])]
+        for n, a, b in (('thigh', hip, knee), ('shin', knee, ankle), ('foot', ankle, None)):
+            W, R = V - a, Q
+            if b is not None:
+                t = math.atan2((b - a)[2], -(b - a)[1]); c1, s1 = math.cos(t), math.sin(t); T = lambda X: np.column_stack([X[:, 0], X[:, 1] * c1 - X[:, 2] * s1, X[:, 1] * s1 + X[:, 2] * c1]); W, R = T(W), T(R)
+            put(f'{n}_{l}', W, R, np.array([0.0, float(a[1]), 0.0]), who == f'{n}_{l}')
+    made.sort(key=lambda M: GIANT.index(M['name'])); assert [M['name'] for M in made] == GIANT and sum(len(M['F']) for M in made) == len(F)
+    out = os.path.join(OUT, 'models', 'giant.glb'); write_glb(out, made, None, None, 'giant', 'giant', pivots); j2, b2 = read_glb(out); back = load_parts(j2, b2)
+    err = max(float(np.linalg.norm(M['P'] - B['P'], axis=1).max()) for M, B in zip(made, back)); kb = os.path.getsize(out) / 1024; assert err < 4e-4 and kb <= 300 and all((M['F'] == B['F']).all() for M, B in zip(made, back)), f'giant: off by {err}, {kb:.0f} KB'
+    manifest['models/giant.glb'] = entry(out, tris=len(F), verts=sum(len(B['P']) for B in back), facing='+z', up='+y', bones=bones, parts=[{'name': B['name'], 'tris': len(B['F']), 'verts': len(B['P']), 'min': [f4(x) for x in B['P'].min(0)], 'max': [f4(x) for x in B['P'].max(0)]} for B in back])
+    print(f"giant: {os.path.getsize(src) / 1024:.0f} KB → {kb:.1f} KB (no picture) · {len(F)} tris · thigh, shin, ankle's height {bones} · tones {np.bincount(tone.astype(int)).tolist()} · off by ≤ {err:.1e}\n  " + ' · '.join(f"{M['name']} {len(M['F'])}" for M in made))
+
+
 def dim_middle(im, name):
     if name not in DIM: return im
     x, y, k = DIM[name]; a = np.asarray(im).astype(np.float32); h, w = a.shape[:2]; X, Y = np.meshgrid((np.arange(w) / w - x) * 2, np.arange(h) / h - y)
@@ -551,6 +611,7 @@ CREDITS_MD = """# BOT BLITZ — the packed files' credits (written by scripts/bu
 - `models/mothership.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its pictures re-packed, its glow map ours.
 - `models/megabot.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
 - `models/boss.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Repainted, simplified, quantized, its pictures re-packed, its glow map ours.
+- `models/giant.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Cut into parts, its pictures left out, coloured by the game.
 - `sky/night.webp` · `sky/day.webp` · `sky/city.webp` · `sky/blackhole.webp` · `sky/warp.webp` · `sky/frozen.webp` · `sky/storm.webp` — the seven skies, `sky/bolts.webp` — STORM WORLD's lightning: original art made with Grok for this game (owned).
 - `sound/*.mp3` — **the sounds and the announcer: generated with ElevenLabs** (Ben's paid plan: a commercial licence), picked by Ben, built by scripts/build-botblitz-sounds.py. The announcer's voice was designed from a written description: nobody is cloned or imitated.
 """
@@ -564,6 +625,7 @@ def main():
         if not ONLY or name in ONLY: model(name, manifest)
     for name in FLAT:
         if not ONLY or name in ONLY: flat(name, manifest)
+    if not ONLY or 'giant' in ONLY: giant(manifest)
     for name in SKIES:
         if not ONLY or name in ONLY: sky(name, manifest)
     if not ONLY or 'bolts' in ONLY: bolts(manifest)
