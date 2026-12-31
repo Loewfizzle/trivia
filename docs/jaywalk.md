@@ -2544,7 +2544,7 @@ banner's REAL entrance warmed (`.is-warm-anim`, unseen; again once the fonts lan
   `performance.now()` when the script got there, 0 to 9 ms into the frame, so a car's step was uneven though the frames were even.
 - With no frame (the 125 ms timer) and for a tap, the clock is `performance.now()` as before; a frame never goes back behind a clock already stepped (`max`); a run already ahead of the
   frame draws at part 0; `anchor()` starts it afresh. The log, the ticks a hop is written on, the proof: unchanged.
-- `&jwclock=old` = the clock before, in the REAL game. `__jwGame.even()` (tests) = every frame's timestamp + where the movers stood.
+- `&jwclock=old` = the clock before, in the REAL game (a room rewrites the page's address: `identity.js#setUrlRoom` keeps the three switches in it). `__jwGame.even()` (tests) = every frame's timestamp + where the movers stood.
 ### A LIGHTER DAY (`night-fx.js#GROUND_F` `grain` · `night.js#FOG_LAYERS`) — `&daygpu=old`, the lab + the game
 - **THE GRAIN:** the asphalt's two grits + the grass grain fade to their OWN average (0.5) as a cell nears a pixel (`smoothstep(0.74, 1.0, px × cells)`); `px` = the ground one pixel covers, worked out a
   CORNER (`GROUND_V`, from the depth), never with `fwidth` a pixel (that cost the whole ground 3 %); by night `uLod` = 0: the full grain.

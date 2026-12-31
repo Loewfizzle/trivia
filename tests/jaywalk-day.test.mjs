@@ -99,7 +99,7 @@ test('THE SCENE BY DAY: one ground shader with DN(night, day) on every lane kind
   assert.match(fx, /if \(d > 3\.4\) c = uFogBank \* 0\.98;/, '… the same 0.98 on both sides of d = 3.4');
   assert.match(fx, /else if \(s > 9\.5\) \{ a = smoothstep\(1\.0, 0\.0, d\); a \*= a \* smoothstep\(0\.03, 1\.15, vY\);/, 'shape 10: a fog puff fades into the ground over its last metre');
   assert.match(fx, /vY = dot\(viewMatrix\[1\]\.xyz, mv\.xyz\) \+ cameraPosition\.y;/, '… by its own height over the ground');
-  assert.equal((n.match(/, 1, 10, al( \* 0\.92)?\);/g) || []).length, 2, 'both halves of every puff (the lit top, the cool underside) are shape 10');
+  assert.equal((n.match(/, 1, FOG_OLD \? 10 : 10\.2, al( \* 0\.92)?\);/g) || []).length, 2, 'both halves of every puff (the lit top, the cool underside) are shape 10');
   assert.match(n, /lip\.renderOrder = 6\.1; lip\.visible = false;/, 'the lip stands over the curtain\'s edge'); assert.match(n, /lip\.visible = day;/, '… by day only');
   assert.match(n, /if \(day\) \{ lip\.position\.set\(0, 2\.5 \+ 0\.9, Z\(wallE - 3\.1\)\); lip\.scale\.set\(60, 1\.8, 1\); \}/, '… on the body\'s own front edge (y 2.5, 3.1 lanes behind the wall)');
   assert.match(n, /lip\.geometry\.dispose\(\); lip\.material\.dispose\(\); lipTex\.dispose\(\);/, '… and freed with the scene');

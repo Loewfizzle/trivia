@@ -37,7 +37,7 @@ async function phone(who, qs, want) {
     ok(!!(await until(() => p.evaluate(`${G}.state().mode === 'run' && ${G}.state().proven`), 30000)), `${who}: the run is on, on its proof node`);
     await p.evaluate(`${G}.bot(true, { steady: true })`);
     // a busy page: 0 – 9 ms of work before the game's own code in every frame, a different one each time — what a phone does
-    await p.evaluate(() => { let i = 0; const R = requestAnimationFrame, busy = () => { const e = performance.now() + (i++ * 7919) % 9; while (performance.now() < e); if (i < 1200) R(busy); }; R(busy); });
+    await p.evaluate(() => { let i = 0, at = 0; const R = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => R(t => { if (t !== at) { at = t; const e = performance.now() + (i++ * 7919) % 9; while (performance.now() < e); } cb(t); }); });
     await sleep(1500); await p.evaluate(`${G}.clearFrames()`); await sleep(6000);
     const ev = await p.evaluate(`${G}.even()`), off = [];
     for (let i = 1; i < ev.length; i++) { const dt = ev[i][0] - ev[i - 1][0]; if (dt > 0 && dt < 40) off.push(Math.abs((ev[i][1] - ev[i - 1][1]) * 1000 / 60 - dt)); }

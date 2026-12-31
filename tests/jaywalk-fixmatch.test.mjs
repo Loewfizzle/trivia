@@ -142,7 +142,7 @@ test('S9 THE PODIUM\'s FALLBACK + S15 THE CLOCK AFTER A LOCK + A YIELDED DUPLICA
   assert.match(css, /\.jw-final \.jw-fin-plain \{/);
   // S15 (JAYWALK already had it — H4B): back on screen the run's clock is re-read from the server's time
   assert.match(v, /const onVis = \(\) => \{ last = 0; if \(document\.visibilityState !== 'hidden'\) \{ anchor\(\);/);
-  assert.match(v, /const anchor = \(\) => \{ t0srv = serverNow\(\); t0perf = performance\.now\(\); \};/);
+  assert.match(v, /const anchor = \(\) => \{ t0srv = serverNow\(\); t0perf = performance\.now\(\); FC\.reset\(\); \};/);
   // the duplicate tab
   assert.match(v, /const dup = \(\) => !!\(st && st\.dupTab\);/);
   assert.match(v, /if \(asked \|\| dup\(\)\) return;/, 'never a match GO');

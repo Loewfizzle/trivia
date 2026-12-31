@@ -97,5 +97,6 @@ test('THE SWITCHES: the old side is reachable from the page\'s address, lab + ga
   const v = read('js/games/jaywalk/view.js'), l = read('js/games/jaywalk/lab.js');
   assert.ok(v.includes("OLD = { daygpu: isOld('daygpu') ? 'old' : '', sky: isOld('sky') ? 'old' : '' }"));
   assert.equal(v.split('...OLD, look: lookNow() }').length - 1, 2, 'the first scene + the one rebuilt after a lost context');
+  assert.match(read('js/identity.js'), /'jwday', 'jwclock', 'daygpu', 'sky'\]\) if \(params\.has\(k\)\) p\.set/, 'a room rewrites the address: the three stay in it');
   assert.ok(l.includes("daygpu: Q.get('daygpu'), sky: Q.get('sky')"));
 });
