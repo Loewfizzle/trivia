@@ -999,7 +999,11 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   let swap = false;
   // (x = 1 here: a day held before HIGH RISE's anti-cheat pass named the reason — this profile's day counts, so it was never the throwaway gate)
   if ((cart.tries || release) && counts && (await val(`${base}/x/${pid}`)) != null) {
-    const tx = await ref(`${base}/x/${pid}`).transaction(c => { swap = c != null && !(Number(c) > 2 && Math.abs(now - Number(c)) < CLAIM_MS); return swap ? now : c; });   // (a cold cache's first pass sees null: written back — never an abort there; the database retries on the real value)
+    const tx = await ref(`${base}/x/${pid}`).transaction(c => { swap = c != null && !(Number(c) > 2 && Math.abs(now - Number(c)) < CLAIM_MS); return swap ? now : c; }, undefined, false)   // (a cold cache's first pass sees null: written back — never an abort there; the database retries on the real value)
+      // (THE CLOUD's RED, Dec 31 — applyLocally FALSE: that first pass's null was what a second FINISH in the same warm instance read — no held day
+      //  there, so no wait, and it answered with the HELD score. The database then CANCELS a claim still under way ('set') when the winner takes x/ away:
+      //  never committed, so this call lost — it reads the winner's score below)
+      .catch(e => { if (e && e.message === 'set') return { committed: false, snapshot: { val: () => 1 } }; throw e; });
     if (!tx.committed) swap = false;
     // (a RELEASE never goes on beside a call that is counting this day — or one that died less than a minute ago: the row stays, the next tap finishes it)
     if (release && !swap && tx.snapshot.val() != null) throw new ApiError(503, 'busy', 'That day is being counted right now — try again in a minute.');

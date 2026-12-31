@@ -309,6 +309,22 @@ test('TWO FINISHES OF THE HONEST TRY, the second one IN THE GAP (the first has c
   assert.equal(await val(`${day}/r/${pid}`), honest);
 });
 
+test('TWO FINISHES OF THE HONEST TRY AT ONCE, 40 players (the cloud\'s red, Dec 31: 1 in 8 of these answered with the HELD score — the first call\'s claim, still under way, read as "no held day" in the same instance)', async () => {
+  const wrong = [];
+  for (let q = 0; q < 40; q++) {
+    const uid = `fd-two${q}`; await ensure(uid, `FfTwo${q}`);
+    const s = await D(uid, { action: 'start', game: 'freefall' }, NOW + 7800e3), { endAt } = await uploadDive(s);
+    assert.equal((await D(uid, { action: 'finish', game: 'freefall' }, endAt + 100)).counted, false, 'the first try is HELD');
+    const s2 = await D(uid, { action: 'start', game: 'freefall' }, endAt + 10e3), p2 = await playLeg(s2, makeBot('human', 'oli')), honest = scoreOf(p2.run);
+    await writeEnd(s2.run.path, p2.end);
+    const fin = d => D(uid, { action: 'finish', game: 'freefall' }, p2.end + d);
+    const [a, b] = await Promise.all([fin(100), new Promise(r => setTimeout(r, q % 8)).then(() => fin(120))]);
+    const kept = await val(`dly/freefall/${s.day}/r/${await pidOf(uid)}`);
+    if (a.score !== honest || b.score !== honest || kept !== honest) wrong.push([a.score, b.score, kept, honest]);
+  }
+  assert.deepEqual(wrong, []);
+});
+
 test('THE ROOM WINS: a FREE hold (the room really started a game) — none of the 3 used; a fake / lonely room refused; one free hold a game start', async () => {
   const uid = 'fd-gus'; await ensure(uid, 'FfGus');
   const pid = await pidOf(uid);

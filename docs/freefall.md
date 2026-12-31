@@ -365,6 +365,9 @@ keeps its board row, THE AVERAGE and the cards off. Since the go-live each held 
   (non-counting) takes the next honest try's score, lower or higher — into the histogram ONCE, off the non-counting list, its FULL points. (THE
   GAUNTLET's counted finish for that day stays unwritten — the day's step ran at the held try: OPEN FOR BEN.)
   A second finish that lands while the first is still writing the honest score waits for it (Dec 26), so no answer names the held score.
+  The claim on `x/{pid}` runs with applyLocally FALSE (Dec 31, the cloud's red): its first pass on a cold cache was what a second finish in the same
+  warm instance read as "no held day" (5 of 40 pairs answered with the held score; the stored score was always right). The winner's write then cancels a
+  claim under way with the error 'set': that call lost and reads the winner's score.
 - **THE POINTS** (`core/daily-points.js#freefallPoints`): FLOOR + 90 × (floors / 180)^0.6, 180+ = 100 — the cap from the human-paced bot on 120
   sealed towers: p10 104 · median 145 · p90 179 floors (THE BOTTOM 4 %: the median well under 200 → the cap ≈ the p90). 50 → 51 · 100 → 73 ·
   145 → 89. DAILY BEST: the most floors (the earlier tick on a tie). The score line "N FLOORS" (`metas.js`). SHARE inputs (spoiler-free):
