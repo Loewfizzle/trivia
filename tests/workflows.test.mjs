@@ -196,6 +196,19 @@ test('THE SPLIT — the emulator jobs: every suite runs in exactly one of them, 
   assert.equal(suitesOf(J.unit).length, 0);
   for (const l of all) assert.ok(existsSync(new URL(`tests/integration/${/[\w-]+(\.test)?\.mjs/.exec(l)[0]}`, root)), l);
 });
+test('a script between single quotes holds no apostrophe of its own (NORDHOUSE, Dec 31: one in a comment ended the phone job before its first suite)', () => {
+  let n = 0;
+  for (const f of ['tests.yml', 'harbor.yml']) {
+    const L = read(f).split('\n');
+    for (let i = 0; i < L.length; i++) {
+      if (!/emulators:exec .* '$/.test(L[i])) continue;
+      const pad = /^ */.exec(L[i])[0], end = L.findIndex((l, k) => k > i && l === `${pad}'`); n++;
+      assert.ok(end > i, `${f}:${i + 1}: its closing quote stands alone on a line`);
+      for (let k = i + 1; k < end; k++) assert.ok(!L[k].includes("'"), `${f}:${k + 1}: ${L[k].trim().slice(0, 120)}`);
+    }
+  }
+  assert.ok(n >= 4, `${n} such scripts`);
+});
 test('THE SPLIT — side by side: the same tags, neither waits for the other, a red suite ends its job, room to spare on the clock', () => {
   const J = jobsOf(read('tests.yml'));
   // (U8: the bounded first checkout may fail — a second one follows, and ITS failure is the job's. Nothing else in any job may swallow a red)
