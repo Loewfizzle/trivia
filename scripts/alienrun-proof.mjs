@@ -29,6 +29,12 @@ const why = o => (Object.keys(o.why).length ? ` ${JSON.stringify(o.why)}` : '');
 { const o = play({ late: 18 }, 1); say(o.alive >= N * 0.95, `the bot that is 0.3 s late: ${o.alive} of ${N} finish trip 1, ${o.clean} without a hit${why(o)}`); }
 { const o = play({ mug: true }, 3); say(o.mugs === N * 3 && o.caught === o.mugs && o.clean === N, `the mugger: touched ${o.mugs} times, caught ${o.caught}, hits on ${N - o.clean} seeds${why(o)}`); }
 { const o = play({ cow: true }, 3); say(o.clean === N && o.bounces > N, `the cows: ${o.bounces} bounces, ${o.clean} of ${N} seeds without a hit${why(o)}`); }
+// the pace: seconds between two moves a player has to make (a bot that takes the open lane when there is one; Times Square = its 20 dense seconds)
+for (const trip of [0, 1, 2]) {
+  const mv = {}, tm = {}, S = SEG[5], dense = d => d % TRIP_LEN - S.from < S.len * 0.64;
+  for (let i = 0; i < Math.min(N, 100); i++) { const run = createRun(`s${i}`, { trip }), bot = createBot({ seed: i, lazy: true }); let n = 0; while (!run.over && run.trip === trip) { bot.act(run); const s = run.stage; if (s !== 5 || dense(run.d)) { tm[s] = (tm[s] || 0) + 1; mv[s] = (mv[s] || 0) + bot.moves.length - n; } n = bot.moves.length; step(run); } }
+  console.log(`     the pace, trip ${trip + 1}: ${Object.keys(mv).filter(s => mv[s]).map(s => `${names[s]} ${(tm[s] / 60 / mv[s]).toFixed(2)} s`).join(' · ')}`);
+}
 // the track itself
 const secs = (a, b) => { let k = 0; for (let x = a; x < b; x += speedAt(x)) k++; return k / 60; };
 for (const trip of [0, 1, 2, 5]) {

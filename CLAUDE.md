@@ -8,7 +8,7 @@ CONTRACT"), code + data + rules kept; the go-live days: each doc). Five DAILY-ON
 HOLD'EM's dealer, THE BOARD, admin, errors, the dailies, the weather, the clock). In code the city is still "the district" (`nd-` prefix,
 `window.__district`). The full intro: docs/roadmap-history.md (moved). `ROADMAP.md` = what shipped + what is next.
 
-**THIS FILE IS THE SHORT GUIDE (THE CLAUDE.md DIET, Nov 13):** ≤ 40 KB (`tests/claude-md-size.test.mjs`); THE HOUSEKEEPING PASS (Nov 25) took it under 36 KB, THE TRIM (Dec 16) back under it (40,925 → 35,571 bytes), CITY PASS 3 (Dec 20) again (40,852 → 38.2 KB) — keep it there (a game's / an area's long lines live in its doc). A pass adds AT MOST ONE line here per
+**THIS FILE IS THE SHORT GUIDE (THE CLAUDE.md DIET, Nov 13):** ≤ 40 KB (`tests/claude-md-size.test.mjs`); trimmed Nov 25, Dec 16 (THE TRIM), Dec 20 (CITY PASS 3) — keep it there (a game's / an area's long lines live in its doc). A pass adds AT MOST ONE line here per
 new standing rule; its detail goes in the doc that owns the area. "(moved)" after a doc = its section **THE RULES FROM CLAUDE.md (moved Nov 13)** —
 the full text this file used to hold, verbatim (`scripts/claude-md-coverage.mjs` proves nothing was lost). **Keep this file, ROADMAP.md (one line
 per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `docs/*.md` updated as you work.**
@@ -35,6 +35,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), THE HOLD + /admin's HELD LIST; every pass indexed there) |
 | `docs/lightsout.md` · `docs/bouncer.md` | **LIGHTS OUT** — worked on again (Dec 23), HIDDEN: the lab only · **THE BOUNCER** — PAUSED (Dec 15); neither is a game yet |
 | `docs/botblitz.md` | **BOT BLITZ** — HIDDEN on the site (Dec 25: the owner's phone + the friends of THE PRIVATE TEST (its link: /admin), solo, server-checked, every run kept 30 days) + /botblitz-lab; EVERY RULES CHANGE = A FRESH BOARD; every pass indexed there |
+| `docs/alienrun.md` | **THE ALIEN RUNNER** (no name yet) — R1: gray blocks, the lab only (/alien-lab) |
 | `docs/borderline.md` | **BORDERLINE** (LIVE in GAMES since Dec 26: matches pay, solo + STUDY = practice, NO board; its daily from Mon Dec 28; /borderline-lab) |
 | `docs/breach.md` | **BREACH** (THE DAILY ONLY — LIVE from Mon Dec 21, alternating with HIGH RISE; every pass indexed there) |
 | `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — the engine, THE MATCH, THE HOLD, THE DAY ROAD, JUMPS, THE COP CHASE, the HUD, /sideways-lab; every pass indexed there) |

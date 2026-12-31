@@ -54,7 +54,7 @@ const P = (part, hard, ...rows) => ({ part, hard, rows: rows.map(r => { const [l
 export const PIECES = Object.freeze({
   [MOON]: [
     P(0, 1, 'rrr a1', '.L. x10'), P(0, 1, 'L.r b1', '.rL b1'), P(0, 2, 'LrL a1', 'rL. x12'), P(0, 2, '.LL x10', 'rrr a0', 'LL. x12'), P(0, 3, 'rLL a0', 'LrL a1', 'LL. x12'),
-    P(1, 1, 'ddd b1', 'A.L x01'), P(1, 1, 'B.L x01', 'ddd b1'), P(1, 2, 'LdB b1', 'rrr a1'), P(1, 2, 'A.A x01', '.BL x10', 'ddd b0'), P(1, 3, 'dLr a2', 'BdA b1', 'rrr a1'),
+    P(1, 1, 'ddd b1', 'A.L x01'), P(1, 1, 'B.L x01', 'ddd b1'), P(1, 2, 'LdB b1', 'rrr a1'), P(1, 2, 'A.A x01', '.BL x10', 'ddd b0'), P(1, 3, 'dLr a2', 'B.A b1', 'rrr a1'),
   ],
   [FLIGHT]: [
     P(0, 1, 's.s x01', '.s. x10', 's.s'), P(0, 1, '.ss x10', 's.s x01', 'ss. x12'), P(0, 2, 'S.s x01', '.sS x10', 's.S x01'), P(0, 3, 'sS. x12', '.Ss x10', 'S.s x01'),
@@ -100,7 +100,7 @@ function gapAfter(row, trip, stage) {
   return Math.max(g, min);
 }
 const P1 = { x: 0, y: 0, r: 0, side: 0 };
-/** THE EYE: is the prop `o` in plain sight SEEN seconds before it arrives, from the camera behind him in any lane? (three points of it, against every nearer box + himself) */
+/** THE EYE: is the prop `o` in plain sight SEEN seconds before it arrives, from the camera behind him in any lane? (two of three points of it at least, against every nearer box + himself) */
 export function inSight(o, near, stage) {
   const dist = Math.ceil(speedAt(o.d) * SEEN) * HZ, K = KINDS[o.k], me = o.d - dist;
   poseOf(o, dist, P1); const tx = P1.x, ty = P1.y + (K.rule === J ? K.h1 : Math.floor((K.h0 + Math.min(K.h1, 4200)) * 0.62)), tz = P1.r + CAM.z, half = Math.max(300, o.hw - 250);
@@ -108,13 +108,13 @@ export function inSight(o, near, stage) {
   for (const q of near) { if (q === o || q.d + q.len * HZ < me || q.d > o.d) continue; const Q = KINDS[q.k]; poseOf(q, q.d - me, P1); if (P1.r + q.len > 0 && P1.r < tz - CAM.z) boxes.push([P1.x, q.hw + 60, P1.y + Q.h0, P1.y + Math.min(9000, Q.h1 + 120), P1.r + CAM.z, P1.r + q.len + CAM.z]); }
   for (let lane = 0; lane < 3; lane++) {
     const cx = Math.floor(laneX(lane) * CAM.lane), base = stage === FLIGHT ? SHIP.y - SHIP.half : 0, all = [...boxes, [laneX(lane), 330, base, base + (stage === FLIGHT ? 700 : 1850), CAM.z, CAM.z + 300]];
-    let seen = false;
+    let seen = 0;
     for (const px of [tx - half, tx, tx + half]) {
       let hit = false;
       for (const b of all) for (const z of [b[4], b[5]]) { if (z <= 0 || z >= tz) continue; const x = cx + (px - cx) * z / tz, y = CAM.h + (ty - CAM.h) * z / tz; if (Math.abs(x - b[0]) < b[1] && y > b[2] && y < b[3]) { hit = true; break; } }
-      if (!hit) { seen = true; break; }
+      if (!hit) seen++;
     }
-    if (!seen) return false;
+    if (seen < 2) return false;
   }
   return true;
 }
