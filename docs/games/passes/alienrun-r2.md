@@ -40,7 +40,7 @@ A big cell nobody could see in time is left out: never on trip 1, about one in t
 
 The white edge, measured in the pictures (before the last fixes): at least 3 points thick 1.2 s before he arrives on everything he jumps or ducks; no white on anything he goes around.
 
-SPEED_LINE
+The speed (390 × 844 × 3, the processor slowed 4×), the two busiest stages: 59.8 to 59.9 fps, 95 % of the frames within 16.8 ms, 12 to 15 draws, at most 13,500 triangles. One single late frame (33 ms) in seven runs of 10 s; the five runs after it had none. Not measured: an iPhone.
 
 ## THE FRESH EYES (one reviewer who had not built it, 58 phone-size pictures, 25 of them black and white) and the one round of fixes
 The brief leaked into the reviewer's context, so the look was not fully blind; and still pictures hide what motion tells. Every move was read right in the end; these were slow or a guess:
@@ -67,7 +67,7 @@ The brief leaked into the reviewer's context, so the look was not fully blind; a
 
 ## TESTS
 `tests/alienrun-engine.test.mjs` + `tests/alienrun-bots.test.mjs` (new) + `tests/alienrun-lab.test.mjs`: 20; `tests/integration/alienrun-lab.mjs` `--touch` (17 checks with real touches), `--props`, `--shots`, `--speed`;
-the page-loads check in Chromium + WebKit; UNIT_LINE. The golden run was renewed on purpose (new pieces). The touch run's "within half a second" is now stamped in the page: before, a busy PC's
+the page-loads check in Chromium + WebKit; the whole unit suite in four parts (5,069 + the two long SIDEWAYS files on their own, 28: my time limit had cut those two off). The golden run was renewed on purpose (new pieces). The touch run's "within half a second" is now stamped in the page: before, a busy PC's
 way to the test and back counted too (one red beside three other browser runs). The pictures: Downloads\NEON\alienrun-shots\r2\.
 
 ## OPEN FOR BEN
