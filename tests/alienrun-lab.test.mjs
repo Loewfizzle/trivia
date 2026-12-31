@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { touchStory, SWIPE_PX } from '../js/games/alienrun/controls.js';
+import { REAL, EDGES, EDGE_PT, LOOK, CYAN, COLOR, WHITE } from '../js/games/alienrun/colors.js';
+import { KINDS, J, D } from '../js/games/alienrun/tuning.js';
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 /** a thumb along these corners, 6 px and 8 ms a step → what fired; [x, y, rest ms] */
 function drag(...pts) { const [[x0, y0]] = pts, s = touchStory(x0, y0, 0); let x = x0, y = y0, t = 0, out = ''; for (const [X, Y, rest = 0] of pts.slice(1)) { t += rest; const n = Math.max(1, Math.ceil(Math.hypot(X - x, Y - y) / 6)), bx = x, by = y; for (let i = 1; i <= n; i++) { t += 8; x = bx + (X - bx) * i / n; y = by + (Y - by) * i / n; out += s.move(x, y, t); } } return out; }
@@ -12,6 +14,31 @@ test('THE THUMB: a swipe fires at 18 px, while it still moves; a long flick, a b
   assert.equal(drag([200, 500], [40, 500]), 'l'); assert.equal(drag([200, 500], [120, 470], [60, 420]), 'l'); assert.equal(drag([200, 500], [205, 300]), 'u'); assert.equal(drag([200, 500], [190, 505]), '');
   assert.equal(drag([200, 500], [140, 500], [140, 440]), 'lu'); assert.equal(drag([200, 500], [200, 430], [200, 500]), 'ud'); assert.equal(drag([200, 500], [140, 500], [200, 500], [140, 500]), 'lrl');
   assert.equal(drag([300, 500], [250, 500], [200, 500, 160]), 'll', 'a rest, then the same way again'); assert.equal(drag([200, 500], [200, 440], [260, 440], [260, 500]), 'urd');
+});
+
+// ---- a color as people see it: how light (WCAG), its hue, how strong
+const rgb = c => [c >> 16, (c >> 8) & 255, c & 255].map(v => v / 255), light = c => { const [r, g, b] = rgb(c).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const apart = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const hue = c => { const [r, g, b] = rgb(c), hi = Math.max(r, g, b), lo = Math.min(r, g, b), n = hi - lo; return { h: !n ? 0 : 60 * (hi === r ? ((g - b) / n + 6) % 6 : hi === g ? (b - r) / n + 2 : (r - g) / n + 4), s: hi ? n / hi : 0, v: hi }; };
+
+test('REAL COLORS: every prop has one, lighter or darker than its road (or with a mid-tone edge that is); no orange, no purple, no lime but his; cyan is the cells\'', () => {
+  const ids = [...new Set(KINDS.map(k => k.id))]; assert.deepEqual(Object.keys(REAL).sort(), ids.sort());
+  for (const [id, { c, edge, at }] of Object.entries(REAL)) {
+    const road = LOOK[at].road; assert.ok(apart(c, road) >= 1.8 || (edge && apart(edge, road) >= 2.4), `${id}: ${apart(c, road).toFixed(2)} from its road${edge ? `, its edge ${apart(edge, road).toFixed(2)}` : ''}`);
+    if (edge) assert.ok(light(edge) < 0.45, `${id}: a mid tone, never white`);
+    for (const x of [c, edge].filter(Boolean)) { const { h, s, v } = hue(x); if (s < 0.35 || v < 0.2) continue; assert.ok(!(h > 12 && h < 40 && s > 0.6), `${id} is orange (${h.toFixed(0)})`); assert.ok(!(h > 255 && h < 330), `${id} is purple`); assert.ok(!(h > 70 && h < 160), `${id} is green`); assert.ok(!(h > 170 && h < 200), `${id} is cyan`); }
+  }
+  assert.ok(hue(CYAN).h > 175 && hue(CYAN).h < 195); const l = hue(COLOR.lime).h; assert.ok(l > 80 && l < 110);
+});
+
+test('THE WHITE EDGE: on top of everything he jumps, under everything he ducks, on nothing else; a cow has none; 3 points thick at least', () => {
+  for (const k of KINDS) { const e = EDGES[k.id]; if (k.rule === J || k.rule === D) { assert.equal(e[0], k.rule === J ? 1 : 2, k.id); assert.ok(k.rule === J ? e[1] * 1000 >= k.h1 : e[1] * 1000 >= k.h0 - 120, `${k.id}: the edge lies at the edge`); if (REAL[k.id].c) assert.ok(apart(WHITE, REAL[k.id].c) >= 1.3, k.id); } else assert.equal(e, undefined, k.id); }
+  assert.ok(EDGE_PT >= 3); const real = read('js/games/alienrun/real.js'); assert.ok(!/0xffffff|WHITE/.test(real.replace(/\/\/.*$/gm, '')), 'no white on a prop but the edges (the cow is off-white)');
+});
+
+test('THE START CARD: the four moves with an arrow + the white-edge rule; the color key only with the test colors on; the run list carries the new columns; the best starts over', () => {
+  const lab = read('js/games/alienrun/lab.js'), css = read('css/alienrun.css'); for (const w of ['white edge on top', 'white edge underneath', 'no white edge', 'land on a cow']) assert.ok(lab.includes(`'${w}'`), w);
+  assert.match(css, /\.is-real \.ar-key, \.ar-app:not\(\.is-real\) \.ar-moves \{ display: none; \}/); assert.match(lab, /big cells taken, big cells passed, stage reached, colors, rules/); assert.match(lab, /r\.v \|\| 'R1'/); assert.match(lab, /kept\.set\('best2'/);
 });
 
 test('THE PAGE: noindex, linked from nowhere, its own files only, no server, no pills, no name of the game on it', () => {

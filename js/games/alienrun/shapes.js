@@ -1,19 +1,20 @@
 // THE ALIEN RUNNER — THE GRAY BLOCKS (R1): plain shapes at the full size of the real thing, no textures. Color = the rule (this test only).
 // Every shape stands with its NEAR face at z = 0 and reaches back to −z; x = 0 is its middle; y = 0 the ground. Meters.
+// (REAL COLORS, the default since R2: real.js + colors.js.)
 import * as THREE from 'three';
+import { COLOR } from './colors.js';
 
-export const COLOR = Object.freeze({ jump: 0xffc814, duck: 0x3db9ff, lane: 0xe92c26, bounce: 0xff4fae, cell: 0xffffff, lime: 0x7dff1e, silver: 0xb9c0c8 });
 const RULE = [0xffffff, COLOR.jump, COLOR.duck, COLOR.lane, COLOR.bounce];
 const c0 = new THREE.Color();
 
-/** parts → one geometry with its colours: [shape, sizes, place, shade (× the rule's colour) or 0x…, turn] */
+/** parts → one geometry with its colours: [shape, sizes, place, shade (× the rule's colour, or × the prop's own: `rule` as 0x…) or 0x… or [0x…, how bright], turn] */
 export function build(rule, parts) {
-  const P = [], N = [], C = [], base = new THREE.Color(RULE[rule]);
+  const P = [], N = [], C = [], base = new THREE.Color(rule <= 4 ? RULE[rule] : rule);
   for (const [shape, s, at, shade = 1, turn] of parts) {
     let g = shape === 'box' ? new THREE.BoxGeometry(...s) : shape === 'ball' ? new THREE.SphereGeometry(s[0], 14, 10) : shape === 'rock' ? new THREE.DodecahedronGeometry(s[0], 0) : shape === 'tube' ? new THREE.CylinderGeometry(s[0], s[1], s[2], s[3] || 14) : new THREE.TorusGeometry(s[0], s[1], 8, 22);
     if (g.index) g = g.toNonIndexed();
     const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...(turn || [0, 0, 0]))); if (shape === 'ball' || shape === 'rock') m.multiply(new THREE.Matrix4().makeScale(1, (s[1] || s[0]) / s[0], (s[2] || s[0]) / s[0])); m.setPosition(...at); g.applyMatrix4(m);
-    c0.copy(base); if (shade > 2) c0.setHex(shade); else c0.multiplyScalar(shade);
+    c0.copy(base); if (Array.isArray(shade)) c0.setHex(shade[0]).multiplyScalar(shade[1]); else if (shade > 2) c0.setHex(shade); else c0.multiplyScalar(shade);
     const p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { P.push(p[i], p[i + 1], p[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); C.push(c0.r, c0.g, c0.b); }
     g.dispose();
   }

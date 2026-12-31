@@ -1,24 +1,16 @@
-// THE ALIEN RUNNER — THE GRAY-BLOCK VIEW (R1 — docs/alienrun.md "THE VIEW"): three.js, plain shapes, no textures. It reads the run, it never changes it.
+// THE ALIEN RUNNER — THE GRAY-BLOCK VIEW (R1 + R2 — docs/alienrun.md "THE VIEW"): three.js, plain shapes, no textures. It reads the run, it never changes it.
 // He stands at z = 0, the road comes along −z. Everything is made once; a frame writes matrices only (no garbage).
 import * as THREE from 'three';
 import { loadModel } from '../lightsout/models.js';
 import { createKind } from '../lightsout/horde.js';
-import { M, HZ, LANE, MOON, FLIGHT, CRASH, FARM, NY, TS, BEAM, KINDS, CAM, SHIP, DUCK_T, JUMP, MUGGER } from './tuning.js';
+import { M, HZ, LANE, MOON, FLIGHT, CRASH, FARM, NY, TS, BEAM, KINDS, CAM, SHIP, DUCK_T, JUMP, MUGGER, SEEN } from './tuning.js';
 import { SEG, TRIP_LEN, poseOf } from './course.js';
 import { RUN, JUMPING, DUCKING, BOUNCING, SLAMMING, CLIMB, DIVE, flying } from './engine.js';
-import { build, SHAPES, SAUCER, COLOR } from './shapes.js';
+import { build, SHAPES, SAUCER } from './shapes.js';
+import { COLOR, LOOK, EDGES, EDGE_PT, CYAN } from './colors.js';
+import { REAL_SHAPES, CANISTER } from './real.js';
 
 const LM = LANE / 1000, FAR = 150, DEG = Math.PI / 180;
-/** what the ground, the kerb + the sky look like (always darker than any prop) */
-const LOOK = {
-  [MOON]: { road: 0x55585e, side: 0x43464c, sky: 0x0a0b10, line: 0x7d828b, block: 0x33363c },
-  [FLIGHT]: { road: 0x05060a, side: 0x020205, sky: 0x020308, line: 0x39424f, block: 0x3a3f47 },
-  [CRASH]: { road: 0x33241a, side: 0x261a12, sky: 0x0a0c18, line: 0x8a7058, block: 0x1c2416 },
-  [FARM]: { road: 0x33241a, side: 0x261a12, sky: 0x0a0c18, line: 0x8a7058, block: 0x1c2416 },
-  [NY]: { road: 0x20242f, side: 0x171b26, sky: 0x0b0f1c, line: 0x59616f, block: 0x2b3142 },
-  [TS]: { road: 0x292a2e, side: 0x1f2023, sky: 0x14121a, line: 0x6c6e76, block: 0x34343c },
-  [BEAM]: { road: 0x292a2e, side: 0x1f2023, sky: 0x14121a, line: 0x6c6e76, block: 0x34343c },
-};
 const hash = n => { let t = Math.imul(n ^ 0x5bd1e995, 0x27d4eb2d); t ^= t >>> 15; t = Math.imul(t, 0x165667b1); return ((t ^ (t >>> 13)) >>> 0) / 4294967296; };
 const ease = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = x => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); };
 
@@ -50,7 +42,11 @@ export function createView(host, { calm = false } = {}) {
   blocks.setColorAt(0, tint.setHex(0xffffff));
 
   // ---- the props: one draw a kind
-  const kinds = {}; for (const [id, [rule, parts]] of Object.entries(SHAPES)) kinds[id] = inst(build(rule, parts), lit, id === 'fence' || id === 'barricade' || id === 'rock' ? 40 : 24);
+  const kinds = {}, test = {}, real = {}; for (const [id, [rule, parts]] of Object.entries(SHAPES)) { test[id] = build(rule, parts); real[id] = build(...REAL_SHAPES[id]); kinds[id] = inst(real[id], lit, id === 'fence' || id === 'barricade' || id === 'rock' ? 40 : 24); }
+  // THE WHITE EDGE (real colors only): one flat bar a lane, on top of what he jumps, under what he ducks (colors.js#EDGES)
+  const edges = inst(cube, new THREE.MeshBasicMaterial({ color: 0xffffff }), 110);
+  // THE BIG CELLS: a canister (high up it stands, low on the ground it lies)
+  const bigs = inst(build(0, CANISTER), new THREE.MeshLambertMaterial({ vertexColors: true, color: CYAN, emissive: 0x0b5c68 }), 24);
   const cellGeo = (() => { const g = new THREE.OctahedronGeometry(0.3, 0); g.scale(0.85, 1.25, 0.85); return g; })(), cells = inst(cellGeo, new THREE.MeshLambertMaterial({ color: COLOR.cell, emissive: 0x9fa6b0 }), 160);
   const disc = new THREE.CircleGeometry(1, 24); disc.rotateX(-Math.PI / 2);
   const shades = inst(disc, new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.55, depthWrite: false }), 40), warns = inst(disc, new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.86, depthWrite: false }), 12);
@@ -58,7 +54,8 @@ export function createView(host, { calm = false } = {}) {
   // (in space no shadow is seen: a dark red patch says which lane a thing is in, a pale one where he flies)
   const patch = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.8, depthWrite: false }), marks = inst(disc, patch(0x5c1512), 40), under = new THREE.Mesh(disc, patch(0x2f3b4c)); under.scale.set(0.8, 1, 0.8); under.visible = false; scene.add(under);
   // the steps + the beam at the end of Times Square, the ship that waits on the moon
-  const steps = new THREE.Mesh(build(0, Array.from({ length: 12 }, (_, i) => ['box', [7, 0.24 * (i + 1), 0.7], [0, 0.12 * (i + 1), -0.35 - i * 0.7], 0x55575f]).concat(Array.from({ length: 12 }, (_, i) => ['box', [7, 0.07, 0.08], [0, 0.24 * (i + 1) - 0.02, 0.02 - i * 0.7], 0x9da0aa]), [-0.95, 0.95].map(q => ['box', [0.1, 0.04, 14], [q, 2.89, -15.4], 0x8b8e98]), [['box', [7, 2.88, 14], [0, 1.44, -15.4], 0x5a5c64]])), lit); steps.visible = false; scene.add(steps);
+  const stepsOf = (a, b, c, e) => build(0, Array.from({ length: 12 }, (_, i) => ['box', [7, 0.24 * (i + 1), 0.7], [0, 0.12 * (i + 1), -0.35 - i * 0.7], a]).concat(Array.from({ length: 12 }, (_, i) => ['box', [7, 0.07, 0.08], [0, 0.24 * (i + 1) - 0.02, 0.02 - i * 0.7], b]), [-0.95, 0.95].map(q => ['box', [0.1, 0.04, 14], [q, 2.89, -15.4], c]), [['box', [7, 2.88, 14], [0, 1.44, -15.4], e]]));
+  const stepsTest = stepsOf(0x55575f, 0x9da0aa, 0x8b8e98, 0x5a5c64), stepsReal = stepsOf(0x8f1f22, 0xb04a48, 0xa04a4a, 0x7d2023), steps = new THREE.Mesh(stepsReal, lit); steps.visible = false; scene.add(steps);
   const stepCow = new THREE.Mesh(kinds.cow.geometry, lit); stepCow.visible = false; scene.add(stepCow);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.35, 60, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0xc8ff9a, transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide, fog: false })); beam.visible = false; scene.add(beam);
   const ship = new THREE.Group(), hull = new THREE.Mesh(build(0, SAUCER), lit); ship.add(hull); scene.add(ship);
@@ -91,9 +88,16 @@ export function createView(host, { calm = false } = {}) {
   const bs = new Float32Array(BN);
   let dice = 7; const rnd = () => { dice = (dice * 48271) % 2147483647; return dice / 2147483647; }, sway = () => rnd() * 2 - 1;
 
-  const S = { t: 0, lean: 0, sq: 1, look: -1, d: 0, x: 0, y: 0, mugX: 0, mugRun: 0, spin: 0, low: 0 }, P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
+  const S = { t: 0, lean: 0, sq: 1, look: -1, d: 0, x: 0, y: 0, mugX: 0, mugRun: 0, spin: 0, low: 0, real: true }, P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
   function resize() { const w = host.clientWidth || 390, h = host.clientHeight || 844; renderer.setPixelRatio(Math.min(3, window.devicePixelRatio || 1)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   resize(); aim(66);
+
+  /** REAL COLORS (true) or the old test colors: every shape is there already, only the pointers change */
+  function look(on) {
+    S.real = !!on; for (const id in kinds) kinds[id].geometry = on ? real[id] : test[id]; stepCow.geometry = kinds.cow.geometry; steps.geometry = on ? stepsReal : stepsTest; edges.visible = !!on;
+    cells.material.color.setHex(on ? CYAN : COLOR.cell); cells.material.emissive.setHex(on ? 0x0f7f90 : 0x9fa6b0); bigs.material.color.setHex(on ? CYAN : COLOR.cell); bigs.material.emissive.setHex(on ? 0x0b5c68 : 0x6b7078); marks.material.color.setHex(on ? 0x8791a3 : 0x5c1512);
+  }
+  look(true);
 
   /** the road's looks at a stage */
   const paint = st => { const L = LOOK[st]; scene.background.setHex(L.sky); scene.fog.color.setHex(L.sky); };
@@ -137,7 +141,7 @@ export function createView(host, { calm = false } = {}) {
     blocks.count = n; blocks.instanceMatrix.needsUpdate = true; if (blocks.instanceColor) blocks.instanceColor.needsUpdate = true;
 
     // ---- the props
-    for (const k in kinds) count[k] = 0; let sh = 0, wn = 0, mk = 0; S.spin += dt;
+    for (const k in kinds) count[k] = 0; let en = 0; const ptAt = host.clientHeight * 0.5 / Math.tan(cam.fov * DEG / 2); let sh = 0, wn = 0, mk = 0; S.spin += dt;
     const O = run.course.obs, sameTrip = run.trip === Math.floor(d / TRIP_LEN);
     for (let i = run.o0; sameTrip && i < O.length; i++) {
       const o = O[i], dist = o.d - d; if (dist > 118 * M) break;
@@ -158,24 +162,33 @@ export function createView(host, { calm = false } = {}) {
         else if (id === 'cow') putR(m, j, xx - 0.35, 0, z, 1, 0, -0.42, 0, i === S.cow ? 1 - 0.35 * Math.max(0, 1 - (S.t - S.cowT) / 0.25) : 1);
         else put(m, j, xx, py, z, 1, 1, 1);
       }
+      // the white edge: never thinner than EDGE_PT points from the moment he has to read it (SEEN); farther away it shrinks with the road
+      const ed = S.real && EDGES[id];
+      if (ed) {
+        const far = Math.min(-z, o.v * SEEN / 1000 * (100 + (K.k || 0)) / 100) + rig.z, T = Math.max(0.09, EDGE_PT * far / ptAt), y = ed[1] + (ed[0] === 1 ? -0.25 : 0.3) * T + (id === 'drone' ? Math.sin(S.t * 5 + i) * 0.05 : py), wide = id === 'duster' ? ed[2] : ed[2] + (o.n - 1) * LM;
+        if (en < 108) put(edges, en++, px, y, z + ed[3] + 0.05, wide, T, 0.12);
+      }
       // the shadows that warn: the ball's on its lane 1.5 s ahead, the plane's coming up the road 2 s ahead
       if (K.mv === 'swing' && dist < 1.55 * v * HZ && wn < 11) put(warns, wn++, o.x / 1000, 0.03, -dist / M - 0.8, 0.95, 1, 1.5);
       else if (id === 'duster' && dist < 2.2 * v * HZ && wn < 11) put(warns, wn++, 0, 0.03, z - 1.4, 3.3, 1, 1.6);
       else if (st === FLIGHT || id === 'fire') { if (K.rule === 3 && mk < 38 && z > -90) put(marks, mk++, o.x / 1000, 0.03, -dist / M - len / 2, 0.85, 1, 1.5); }
       else if (sh < 38 && z > -70) put(shades, sh++, px, 0.02, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
     }
-    // the mugger on the run: ahead of him with the cells, white now (go and get him); how far he is caught = the page's bar
+    // the mugger on the run: ahead of him with the cells, the backpack glowing (test colors: all white); how far he is caught = the page's bar
     const mg = run.mug;
     if (mg) {
       S.mugX = mg.t < 2 ? mg.x / 1000 : ease(S.mugX, mg.x / 1000, 1 - Math.exp(-dt * 22)); S.mugRun = Math.min(1, mg.t / 26); const z = -7 * smooth(S.mugRun), j = count.thief++, hop = Math.abs(Math.sin(S.t * 11));
       let up = 0; for (let i = run.o0; i < O.length; i++) { const q = O[i], r = (q.d - d) / M + z; if (r > 6) break; if (KINDS[q.k].rule === 1 && Math.abs(q.x / 1000 - S.mugX) < 1) up = Math.max(up, 1.45 * (1 - (r / 3.4) * (r / 3.4))); }
-      putR(kinds.thief, j, S.mugX, up + hop * 0.12, z, 1, -0.22, 0, 0); if (sh < 38) put(shades, sh++, S.mugX, 0.02, z - 0.3, 0.5, 1, 0.5);
+      putR(kinds.thief, j, S.mugX, up + hop * 0.12, z, 1, S.real ? 0.16 : -0.22, S.real ? Math.PI : 0, 0); if (sh < 38) put(shades, sh++, S.mugX, 0.02, z - 0.3, 0.5, 1, 0.5);
     }
+    edges.count = en; edges.instanceMatrix.needsUpdate = true;
     for (const k in kinds) { kinds[k].count = count[k]; if (count[k]) kinds[k].instanceMatrix.needsUpdate = true; }
     // ---- the cells
-    n = 0; const C = run.course.cells, turn = S.t * 3.2;
-    for (let i = run.c0; sameTrip && i < C.length && n < 158; i++) { const q = C[i], z = -(q.d - d) / M; if (z < -105) break; if (run.taken[i] || z > 4) continue; putR(cells, n++, q.x / 1000, q.y / 1000 + Math.sin(turn + i) * 0.05, z, 1, 0, turn + i * 0.5); }
-    cells.count = n; cells.instanceMatrix.needsUpdate = true;
+    n = 0; let bn = 0; const C = run.course.cells, turn = S.t * 3.2;
+    for (let i = run.c0; sameTrip && i < C.length && n < 158; i++) { const q = C[i], z = -(q.d - d) / M; if (z < -105) break; if (run.taken[i] || z > 4) continue;
+      if (q.big) { if (bn < 23) { const lies = q.y < 1000; putR(bigs, bn++, q.x / 1000, q.y / 1000 + (lies ? 0 : Math.sin(turn + i) * 0.06), z * q.far / 100, lies ? 0.7 : 1, 0, lies ? Math.sin(turn * 0.5) * 0.2 : turn * 0.6, lies ? Math.PI / 2 : 0.16, lies ? 1.3 : 1); } continue; }
+      putR(cells, n++, q.x / 1000, q.y / 1000 + Math.sin(turn + i) * 0.05, z, 1, 0, turn + i * 0.5); }
+    cells.count = n; cells.instanceMatrix.needsUpdate = true; bigs.count = bn; bigs.instanceMatrix.needsUpdate = true;
 
     // ---- the ends of the stages
     const toShip = st === MOON ? left : 99; steps.visible = stepCow.visible = (st === TS && left < FAR) || st === BEAM;
@@ -217,11 +230,15 @@ export function createView(host, { calm = false } = {}) {
   return {
     /** how far through its stage a place lies (0 … 1) */
     part: d => { const at = d % TRIP_LEN; let i = 0; while (at >= SEG[i].to) i++; return (at - SEG[i].from) / SEG[i].len; },
-    draw, resize, renderer, cam, scene,
+    draw, resize, renderer, cam, scene, look,
     dust: hard => spray(hard ? 12 : 7, S.x, 0.05, 0.1, 0x8d9098, 3.4, 1.8, 0.11, 0.35),
     shards: () => { spray(18, S.x, 1.1, 0, 0xdff2ff, 6, 6, 0.15, 0.6); if (!calm) rig.kick = 1; },
-    sparks: () => { spray(6, S.x + sway() * 0.5, 0.9, -0.3, 0xaeb8c6, 5, 4, 0.04, 0.26); if (!calm) rig.kick = 0.4 * (rnd() < 0.5 ? -1 : 1); },
-    cell: () => spray(4, S.x, S.y + 1.1, -0.3, 0xaeb8c6, 2.5, 3, 0.035, 0.22),
+    /** a near miss: sparks where the prop is (1 left · 2 right · 3 under him · 4 over him); the camera stays still */
+    sparks(side) {
+      const sx = side === 1 ? -1 : side === 2 ? 1 : 0, px = S.x + sx * 0.55, py = side === 3 ? S.y + 0.05 : side === 4 ? S.y + 1.15 : S.y + 0.9;
+      for (let i = 0; i < 9; i++) bit(px + sway() * 0.12, py + sway() * (sx ? 0.45 : 0.08), -0.2 + sway() * 0.3, sx ? sx * (0.6 + rnd() * 2.4) : sway() * 4, side === 3 ? rnd() * 1.2 : 1 + rnd() * 3, rnd() * 3, 0.22 + rnd() * 0.16, 0xffe9a0, 0.05 + rnd() * 0.04);
+    },
+    cell: big => { const c = S.real ? CYAN : 0xaeb8c6; if (big) spray(16, S.x, S.y + 1.2, -0.3, c, 5, 5, 0.09, 0.42); else spray(4, S.x, S.y + 1.1, -0.3, c, 2.5, 3, 0.035, 0.22); },
     cow(i) { S.cow = i; S.cowT = S.t; this.dust(true); },
     hasMan: () => !!man, screen: (x, y, z) => { V1.set(x, y, z).project(cam); return [(V1.x + 1) / 2, (1 - V1.y) / 2]; },
     reset() { rig.x = rig.y = rig.kick = 0; S.lean = 0; S.low = 0; S.look = -1; S.cow = -1; bp.fill(0); },

@@ -2,6 +2,7 @@
 //   node tests/integration/alienrun-lab.mjs "<chromium>" --base http://localhost:5291 [--touch] [--shots <folder>] [--speed [--secs 14] [--cpu 4]]
 //   --touch  a real thumb: the start, every swipe while it moves, two swipes in one touch, the hold + 3-2-1, a run to its end, PLAY AGAIN, COPY MY RUNS
 //   --shots  one picture a stage (+ its second half) at 390 × 844 × 2 with the bot at the wheel, the start card, the end card
+//   --props  every prop + the big cells, alone on the road, 1.2 s and 0.45 s before it arrives (--gray = in black and white, --test = the old test colors)
 //   --speed  390 × 844 × 3, the processor slowed, a stage a run: every frame counted (a timing run: it waits for a quiet machine)
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
@@ -29,18 +30,46 @@ if (has('touch')) {
   ok(await p.evaluate('scrollY === 0 && (visualViewport ? visualViewport.scale === 1 : true)'), 'nothing scrolls, nothing zooms');
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__h }); window.__h = true; document.dispatchEvent(new Event('visibilitychange')); }); const t1 = await st(p, 'r.t'); await sleep(300); ok((await st(p, 'r.t')) === t1 && (await p.evaluate('__ar.mode()')) === 'held', 'away: the run stands still');
   await p.evaluate(() => { window.__h = false; document.dispatchEvent(new Event('visibilitychange')); }); await sleep(200); const n = await p.evaluate("document.querySelector('.ar-count').textContent"); ok(n === '3', `back: it counts from ${n}`); await p.waitForFunction("__ar.mode() === 'run'", { timeout: 5000 });
+  // a big cell over a barricade-high thing: the thumb jumps, + 50, the score is the number on top
+  await p.evaluate(async () => { const C = await import('/js/games/alienrun/course.js'), r = __ar.run(), d = r.d + Math.floor(r.v * 0.9) * 60; r.course.cells.push(C.bigCell('r', r.lane, d, 0)); r.taken = new Uint8Array(1); r.c0 = 0; }); await sleep(420); await flick([200, 640], [200, 560]); await p.waitForFunction('__ar.run().big === 1', { timeout: 3000 }); await sleep(90);
+  const [plus, top, want] = await p.evaluate("(() => { const r = __ar.run(); return [getComputedStyle(document.querySelector('.ar-plus')).opacity, Number(document.querySelector('.ar-m').firstChild.data), Math.floor((r.d - r.from) / 60000) + 10 * r.cells]; })()"); ok(Number(plus) > 0.3 && Math.abs(top - want) <= 3 && (await st(p, 'r.cells')) === 5, `a big cell with a real jump: 5 cells, +50 shows, the top number is the score (${top})`);
   // a run nobody steers: three hits, the end card, PLAY AGAIN with a thumb
   await p.evaluate('__ar.start()'); await p.waitForFunction("__ar.mode() === 'end' && !document.querySelector('.ar-end').hidden", { timeout: 30000 }); const card = await p.evaluate("document.querySelector('.ar-end').innerText.replace(/\\n+/g, ' | ')"); ok(/^(A|AN|THE) /.test(card) && /THE MOON/.test(card), `the end card: ${card}`);
   await sleep(450); const B = await p.evaluate("(() => { const q = document.querySelector('.ar-again').getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2, q.width, q.height]; })()"); await T('touchStart', B[0], B[1]); await T('touchEnd'); await sleep(250); ok((await p.evaluate("__ar.mode()")) === 'run' && B[3] >= 60, 'PLAY AGAIN: a new run within half a second');
-  const text = await p.evaluate('__ar.runsText()'); ok(text.split('\n').length >= 2 && /touch/.test(text) && /@\d/.test(text), `COPY MY RUNS: ${text.split('\n').pop()}`); await close();
+  const text = await p.evaluate('__ar.runsText()'); ok(text.split('\n').length >= 2 && /touch/.test(text) && /@\d/.test(text) && /, moon, real, R2$/.test(text), `COPY MY RUNS: ${text.split('\n').pop()}`);
+  await p.evaluate(() => { const a = JSON.parse(localStorage.getItem('ar:runs')); a.unshift({ at: '2026-12-31T14:00', seed: 'old', trip: 1, from: 'moon', m: 100, c: 2, s: 120, t: 9, end: 'moon/rock', hits: [], mug: 0, got: 0, quit: 0, next: 3, pr: 0 }); localStorage.setItem('ar:runs', JSON.stringify(a)); }); ok(/^.*old.*, -, -, moon, test, R1$/m.test(await p.evaluate('__ar.runsText()')), 'an old run stays in the list, marked R1');
+  // the switch: REAL COLORS on by default; off = the old test colors + their key on the start card
+  const shows = q => p.evaluate(q => getComputedStyle(document.querySelector(q)).display !== 'none', q); ok((await shows('.ar-moves')) && !(await shows('.ar-key')), 'REAL COLORS on: the four moves, no color key');
+  await p.evaluate(() => [...document.querySelectorAll('.ar-panel button')].find(b => b.textContent === 'REAL COLORS').click()); ok(!(await shows('.ar-moves')) && (await shows('.ar-key')) && !(await p.evaluate("__ar.opt.real")), 'the switch: the old test colors come back'); await close();
 }
 if (has('shots')) {
   const dir = opt('shots', './shots'); mkdirSync(dir, { recursive: true });
   { const { p, close } = await page(''); await sleep(1200); await p.screenshot({ path: join(dir, '00-start.png') }); await close(); }
   const jobs = opt('at', '') ? opt('at', '').split(' ').map(j => { const [s, ...t] = j.split(':'); return [s, t[0].split(',').map(Number)]; }) : [['moon', [6, 14, 26, 34, 39.2]], ['flight', [6, 17, 30]], ['farm', [7, 16, 28, 36]], ['ny', [8, 17, 22, 26, 34]], ['ts', [8, 16, 27, 31.5]]];
-  await Promise.all(jobs.map(async ([s, at], i) => { const { p, close } = await page(`?stage=${s}&seed=${opt('seed', 'shot')}&auto=1`); await p.waitForFunction('__ar.view.hasMan()', { timeout: 20000 }).catch(() => {}); for (const t of at) { await p.waitForFunction(`__ar.run().t >= ${Math.round(t * 60)}`, { timeout: 120000, polling: 16 }); await p.screenshot({ path: join(dir, `${i + 1}-${s}-${String(t).replace('.', '_')}.png`) }); } await close(); }));
+  await Promise.all(jobs.map(async ([s, at], i) => { const { p, close } = await page(`?stage=${s}&seed=${opt('seed', 'shot')}&auto=${opt('bot', 'bold')}`); await p.waitForFunction('__ar.view.hasMan()', { timeout: 20000 }).catch(() => {}); for (const t of at) { await p.waitForFunction(`__ar.run().t >= ${Math.round(t * 60)}`, { timeout: 120000, polling: 16 }); await p.screenshot({ path: join(dir, `${i + 1}-${s}-${String(t).replace('.', '_')}.png`) }); } await close(); }));
   { const { p, close } = await page('?seed=shot'); await p.evaluate('__ar.start()'); await p.waitForFunction("__ar.mode() === 'end' && !document.querySelector('.ar-end').hidden", { timeout: 40000 }); await sleep(300); await p.screenshot({ path: join(dir, '6-end.png') }); await close(); }
   console.log('shots →', dir);
+}
+if (has('props')) {
+  const dir = opt('props', './shots'), extra = has('test') ? '&real=0' : ''; mkdirSync(dir, { recursive: true });
+  // [name, the row, the lane of a big cell]
+  const LIST = { moon: [['rock', '.r.'], ['rocks', 'rrr'], ['lander', '.L.'], ['dish', '.d.'], ['astronaut', '.A.'], ['buggy', '.B.'], ['rock-big', 'L.r', 2], ['dish-big', '.d.', 1]], flight: [['satellite', '.s.'], ['burning-rock', '.b.'], ['door-low', '.l.'], ['door-high', '.h.'], ['door-side', '.m.'], ['door-low-big', 'h.l', 2], ['door-high-big', '.hm', 1]],
+    farm: [['fence', '.f.'], ['bale', '.y.'], ['cow', '.c.'], ['combine', 'CC.'], ['duster', 'PPP'], ['cow-big', '.fc', 2], ['bale-big', 'y.y', 0]], ny: [['taxi', '.t.'], ['barricade', '.q.'], ['bus', '.u.'], ['ball', '.w.'], ['drone', '.o.'], ['mugger', '.M.'], ['mugger-with-cells', 'q.t'], ['barricade-big', '.tq', 2], ['drone-big', 'u.o', 2]], ts: [['three', 'wqt'], ['three-b', 'oqt']] };
+  await Promise.all(Object.entries(LIST).map(async ([s, list]) => {
+    const { p, close } = await page(`?stage=${s}&seed=props${extra}`); await p.waitForFunction('__ar.view.hasMan()', { timeout: 20000 }); if (has('gray')) await p.addStyleTag({ content: 'canvas { filter: grayscale(1); }' });
+    await p.evaluate(async () => { window.__c = await import('/js/games/alienrun/course.js'); window.__tu = await import('/js/games/alienrun/tuning.js'); __ar.start(); __ar.hold(true); document.querySelector('.ar-word').style.display = 'none'; });
+    for (const [name, row, big] of list) for (const [tag, sec] of [['far', 1.2], ['near', 0.45]]) {
+      await p.evaluate((row, big, sec, thief) => new Promise(res => {
+        const r = __ar.run(), C = window.__c, U = window.__tu, seg = C.SEG[r.stage0]; r.d = seg.from + Math.floor(seg.len * (row.includes('s') ? 0.12 : row.includes('b') ? 0.7 : 0.4) / 60000) * 60000; const v = C.speedAt(r.d), d = r.d + Math.floor(v * sec) * 60, obs = [], cells = []; r.v = v; r.x = 0; r.lane = 1;
+        for (let i = 0; i < 3; i++) { const ch = row[i]; if (ch === '.') continue; const k = U.KIND[ch], K = U.KINDS[k]; let n = 1; while (K.w && row[i + n] === ch) n++; const x = C.laneX(i) + (n - 1) * U.LANE / 2; obs.push({ k, d, lane: i, n, x, hw: K.hw, len: K.len, v, x0: x, x1: x }); i += n - 1; }
+        if (big != null) cells.push(C.bigCell(row[big], big, d, r.stage0)); r.course = { obs, cells, rows: [], trip: 0 }; r.o0 = r.c0 = r.r0 = 0; r.done = new Uint8Array(3); r.taken = new Uint8Array(3); r.mug = thief ? { n: 20, t: 40, in: 20, lane: 1, x: 0 } : null;
+        for (let i = 0; i < 40; i++) __ar.view.draw(r, { d: r.d, x: 0, y: r.y }, 1, 0.016); requestAnimationFrame(() => { __ar.view.draw(r, { d: r.d, x: 0, y: r.y }, 1, 0); requestAnimationFrame(res); });
+      }), row, big ?? null, sec, name === 'mugger-with-cells');
+      await p.screenshot({ path: join(dir, `${s}-${name}-${tag}.png`) });
+    }
+    await close();
+  }));
+  console.log('props →', dir);
 }
 if (speed) {
   const secs = Number(opt('secs', 10)), cpu = Number(opt('cpu', 4)), q = (a, k) => a[Math.min(a.length - 1, Math.floor(a.length * k))];
