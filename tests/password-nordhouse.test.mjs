@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { FROM, themeOf, THEMES } from '../js/games/password/themes.js';
 import { NH_PICS, NH_SIGN, NH_FRAME, NH_HEADS, NH_FILES, NH_BED, NH_TAKES, NH_LIFE } from '../js/games/password/nordhouse-set.js';
 import { PICS, FILES, PX_PT } from '../js/games/password/art.js';
@@ -118,6 +119,18 @@ test('THE FINAL SOUNDS (Dec 31): the owner\'s levels by the phone meter; no guit
 });
 
 // ---- RUN B: WHAT MOVES (nh-life.js), its pure half
+test('A SOUND\'S ADDRESS CARRIES ITS CONTENT: `v` = the file\'s md5 in all six rows, and both players ask for it (a phone keeps a sound for good under its address)', () => {
+  for (const [n, r] of [...Object.entries(NH_BED), ...Object.entries(NH_TAKES)]) assert.equal(r.v, createHash('md5').update(readFileSync(at(`audio/sfx/password-nordhouse/${n}.mp3`))).digest('hex').slice(0, 8), `${n}.mp3: ?v= is its content (python -P -E scripts/password-nordhouse/build.py - --versions)`);
+  assert.match(read('js/games/password/bed.js'), /BED\[name\]\.v \? `\?v=/); assert.match(read('js/daily/sfx.js'), /ver\[file\] \? `\?v=/); assert.match(read('js/games/password/sfx.js'), /sounds: NH_SOUNDS, ver: /);
+});
+
+test('THE LIGHT BAR: nothing peach or cream is left lying over the whole screen (the look page wears the tray\'s colour, the cover goes, the wash is hidden)', () => {
+  const css = read('css/password.css'), tray = /\[data-th="nordhouse"\] \.pw-tray-body \{ background: linear-gradient\([^)]*(#[0-9a-f]{6})\)/.exec(css)[1];
+  assert.equal(tray, '#0d0f11'); assert.match(read('password-look.html'), new RegExp(`<meta name="theme-color" content="${tray}">`));
+  assert.match(css, /\[data-th="nordhouse"\]\[data-lk="day"\] > \.pw-wash \{ visibility: hidden; \}/);
+  assert.match(read('js/games/password/view.js'), /addEventListener\('transitionend', off, \{ once: true \}\); later\(off, 1500\)/);
+});
+
 test('the waves: 16 s, up the sand in 4.2 s; the still picture = copy one at its highest; the second is half a round behind; never a third; never a jump', () => {
   const near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m}: ${a} / ${b}`), top = waveAt(4.2, 0);
   for (const [k, v] of [['x', 0], ['y', 0], ['sx', 1], ['sy', 1], ['o', 1]]) near(top[k], v, 1e-9, `the still picture's ${k}`); assert.equal(waveAt(12.2, 1).o, 0, 'the second one unseen at the start');

@@ -33,16 +33,16 @@ export const NH_FILES = Object.freeze({
   'woods-blur.webp': 476,
   'woods.webp': 357038,
 });
-// at + len = the loop inside the file (s) · median / top = its 100-ms levels through a phone speaker (dB)
+// at + len = the loop inside the file (s) · median / top = its 100-ms levels through a phone speaker (dB) · v = its address's ?v=
 export const NH_BED = Object.freeze({
-  waves: Object.freeze({"at": 0.25, "len": 46.0, "loop": true, "median": -38.8, "top": -29.2, "bytes": 465763}),
-  campfire: Object.freeze({"at": 0.25, "len": 26.69998, "loop": true, "median": -50.5, "top": -26.9, "bytes": 272718}),
-  owl: Object.freeze({"at": 0, "len": 2.64, "loop": false, "median": -60.9, "top": -24.3, "bytes": 27167}),
+  waves: Object.freeze({"at": 0.25, "len": 46.0, "loop": true, "median": -38.8, "top": -29.2, "bytes": 465763, "v": "d8abde1d"}),
+  campfire: Object.freeze({"at": 0.25, "len": 26.69998, "loop": true, "median": -50.5, "top": -26.9, "bytes": 272718, "v": "c01749b7"}),
+  owl: Object.freeze({"at": 0, "len": 2.64, "loop": false, "median": -60.9, "top": -24.3, "bytes": 27167, "v": "1f19ae4a"}),
 });
 export const NH_TAKES = Object.freeze({
-  one: Object.freeze({"dur": 2.584, "phone": -21.9, "bytes": 31660}),
-  win: Object.freeze({"dur": 4.268, "phone": -20.3, "bytes": 52035}),
-  out: Object.freeze({"dur": 3.177, "phone": -26.9, "bytes": 38870}),
+  one: Object.freeze({"dur": 2.584, "phone": -21.9, "bytes": 31660, "v": "4939f6fa"}),
+  win: Object.freeze({"dur": 4.268, "phone": -20.3, "bytes": 52035, "v": "dca5db3c"}),
+  out: Object.freeze({"dur": 3.177, "phone": -26.9, "bytes": 38870, "v": "68d5c93c"}),
 });
 // WHAT MOVES (nh-life.js): box = its place on the painting · hi / lo = the 3x / the 2x tier: the size of a cell, how many, a second · owl at = [s, which cell], from `melt` on it fades into the painting, gone at `len`
 export const NH_LIFE = Object.freeze({

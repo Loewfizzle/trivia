@@ -247,7 +247,7 @@ Rules of thumb: a player writes only under their own uid; anything secret lives 
 - MUSIC OFF = HEAR THE HARBOR: ONE row of THE SOUND TABLE (`sound-state.js`) applied whole on every change (`engine.js#applySound`); ALL OFF = nothing runs → docs/audio.md (moved Nov 25).
 - AN EFFECT ASKS `isUnlocked()`, NEVER THE CONTEXT's STATE (CITY PART 1 — the sweep; `tests/podcast-sweep.test.mjs` allows `running` only in the music / clock files) → docs/audio.md.
 - THE AUDIO FIXES (Nov 25): `onUnlock` ONE-SHOT · `audio/sfx-kit.js` · THE LEAVE CUT ORDER · THE SONG CAP → docs/audio.md (moved Dec 9).
-- New songs: `scripts/add-city2-music.py` (City 2.0) — bump `music.js#REV` when replacing a file; never change a song element's playbackRate.
+- New songs: `scripts/add-city2-music.py`; replaced: bump `music.js#REV`; replaced sound: new `?v=` in its address; never set a song's playbackRate.
 
 ## Design system (the full text: docs/title.md (moved) + "THE SHELL")
 - Tokens in `css/base.css :root` (`--bg-0..3`, `--text/-dim/-faint`, the neons, per-game `--accent*`); fonts `--font-display` (Orbitron),

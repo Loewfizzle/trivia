@@ -7,7 +7,8 @@
 //   never lost, never late beyond that; no gesture at all = it simply expires (a sound never plays without a gesture behind it).
 //   DECODE AT UNLOCK: once the audio unlocks every game's buffers decode at once (ONE module-level unlock hook), so a first sound never waits.
 // (THE GARDEN PARTY PASS — HEAR THE HARBOR: the music off is 'playback' too now, so the effects sound with the ring / silent switch on; ALL OFF = none.)
-//   const s = createDailySfx({ dir: URL, sounds: { name: [file, gain, gap ms, offset s?, dur s?] } })   (THE PASSWORD LOOK PASS 2: `file` may be a
+//   (`ver` = { file: v }, optional: its address ends in ?v=… — a sound replaced under its old name needs a new one: docs/audio.md)
+//   const s = createDailySfx({ dir: URL, sounds: { name: [file, gain, gap ms, offset s?, dur s?] }, ver? })   (THE PASSWORD LOOK PASS 2: `file` may be a
 //   LIST — the takes of one sound, played in turn (a key's four taps); the log keeps the sound's name)
 //   (RADAR POLISH — `file` may be a SYNTH: { synth(ctx, out, { gain, rate }) } — a sound built in code on the context (COAST CLEAR's glass
 //   tick); no file, no decode; the same gate, gap, first-tap catch + log)
@@ -27,7 +28,7 @@ function hookUnlock() {
 }
 
 const RETRY_MS = 8000, retryLater = (map, k, was) => setTimeout(() => { if (map.get(k) === was) map.delete(k); }, RETRY_MS);
-export function createDailySfx({ dir, sounds }) {
+export function createDailySfx({ dir, sounds, ver = {} }) {
   const isSynth = f => !!f && typeof f === 'object' && !Array.isArray(f) && typeof f.synth === 'function';
   const files = [...new Set(Object.values(sounds).filter(s => !isSynth(s[0])).flatMap(s => (Array.isArray(s[0]) ? s[0] : [s[0]])))];
   const turn = {};   // (a sound with several takes: the next one each time)
@@ -40,7 +41,7 @@ export function createDailySfx({ dir, sounds }) {
 
   const fetchBytes = file => {
     // (THE AUDIO FIXES, Nov 25: a FAILED fetch / decode is not kept for the session — forgotten RETRY_MS later, the next ask loads again)
-    if (!bytesOf.has(file)) { const p = fetch(new URL(`${file}.mp3`, dir)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null).then(a => { if (!a) retryLater(bytesOf, file, p); return a; }); bytesOf.set(file, p); }
+    if (!bytesOf.has(file)) { const p = fetch(new URL(`${file}.mp3${ver[file] ? `?v=${ver[file]}` : ''}`, dir)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null).then(a => { if (!a) retryLater(bytesOf, file, p); return a; }); bytesOf.set(file, p); }
     return bytesOf.get(file);
   };
   function buffer(file) {

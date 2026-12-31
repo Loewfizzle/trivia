@@ -12,6 +12,7 @@
 // ROOM solved: the wheel spins, the light round the panel) · win (the sting — night's or day's by the look).
 import { createDailySfx } from '../../daily/sfx.js';
 import { SET } from './sfx-set.js';
+import { NH_TAKES } from './nordhouse-set.js';
 export { CATCH_MS } from '../../daily/sfx.js';
 export { SET as PW_SET };
 
@@ -53,7 +54,7 @@ export const pwSfx = (name, opts) => S.play(name === 'win' ? (globalThis.documen
 export const pwSfxBytes = (look, own = false) => S.bytes(pwFilesOf(look).filter(f => !(own && DAY_ONLY.includes(f))));
 /** NORDHOUSE's three (Dec 30 — nordhouse-set.js#NH_TAKES, the levels in the files): word one solved · the winning end screen comes in · LOCKED OUT. One engine more, its own folder */
 export const NH_SOUNDS = Object.freeze({ one: ['one', 1, 1500], win: ['win', 1, 2000], out: ['out', 1, 1500] });
-const N = createDailySfx({ dir: new URL('../../../audio/sfx/password-nordhouse/', import.meta.url), sounds: NH_SOUNDS });
+const N = createDailySfx({ dir: new URL('../../../audio/sfx/password-nordhouse/', import.meta.url), sounds: NH_SOUNDS, ver: Object.fromEntries(Object.entries(NH_TAKES).map(([f, t]) => [f, t.v])) });
 export const nhSfx = name => N.play(name), nhSfxBytes = () => N.bytes(), nhSfxPlayed = () => N.played();
 /** the screen is left: silence */
 export const pwSfxStop = () => { S.stop(); N.stop(); };

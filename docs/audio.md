@@ -22,6 +22,7 @@ Audio engine, music system, playlists; loading, PWA, previews, Lighthouse.
 - `window.__arcade.musicDebug()` exposes music state (the E2E asserts crossfades with it).
 - To replace music: drop an MP3 with the same name into `audio/music/` (≈128 kbps, < 4 MB). Browsers cache `/audio/` for a week
   (vercel.json), so **bump that file's number in `music.js#REV`** (it adds `?v=N`) or phones keep playing the old copy.
+- ⚠ **A REPLACED SOUND needs a new name or a new `?v=` too** (Dec 31): the worker keeps every /audio file for good under its address (`sw.js#audioFetch`). `tests/sfx-addresses.test.mjs` + its fixture hold every mp3 of audio/sfx/ by address and md5: other bytes under a known address = red; a new address = its row added, no old row ever changed.
 - **Menu music (CLASSIC setting)** is a playlist of four tracks (`menu1..4` = files menu, menu2, menu3, menu4), shuffled fresh on every page load
   (`PLAYLISTS.menu`); it keeps its place during a game and carries on in the lobby.
 - **Victory music** (every podium) is a playlist of four short fanfares (`victory1..4` = victory, victory2-4), shuffled per page

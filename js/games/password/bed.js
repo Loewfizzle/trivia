@@ -34,7 +34,8 @@ export function createBed({ random = Math.random, set: BED = JAPAN, dir = DIR, m
     const OAC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
     if (!OAC) return Promise.resolve(null);
     // (decoded away from the live context: no gesture needed, nothing of the game's own sound waits for it)
-    const p = fetch(new URL(`${name}.mp3`, dir)).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+    const p = fetch(new URL(`${name}.mp3${BED[name].v ? `?v=${BED[name].v}` : ''}`, dir))   // (a row's `v`: the phone keeps a sound for good under its address — docs/audio.md)
+      .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
       .then(a => new Promise((res, rej) => { const q = new OAC(1, 1, 44100).decodeAudioData(a, res, rej); if (q && q.then) q.then(res, rej); }))
       .then(b => { bufs.set(name, b); sync(); return b; }, () => { setTimeout(() => { if (asked.get(name) === p) asked.delete(name); }, 8000); return null; });
     asked.set(name, p);

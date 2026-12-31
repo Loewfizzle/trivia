@@ -4,16 +4,18 @@
 #   python -P -E scripts/password-nordhouse/build.py "<pack: the zips 1 to 4 in one folder, 5 over them>" "<work folder>"      (numpy + PIL from the user site; ffmpeg from the imageio-ffmpeg package)
 #   python -P -E scripts/password-nordhouse/build.py "<pack>" --sounds      only waves, owl, one, win, out + their rows (run B, Dec 31): no other file is touched
 #   python -P -E scripts/password-nordhouse/build.py "<pack>" --life        only what moves (fire, owl, clouds, gull) + its rows
+#   python -P -E scripts/password-nordhouse/build.py - --versions          only `v` in the six sound rows, from the files on disk (nothing is encoded)
+# `v` = the first 8 characters of a sound's md5, its address's ?v= (a phone keeps a sound for good under its address: docs/audio.md). Every mode writes it.
 # -> assets/password-nordhouse/*.webp · audio/sfx/password-nordhouse/*.mp3 (no ID3) · js/games/password/nordhouse-set.js (GENERATED)
 # RAW ART OFF GIT: the pack stays in Downloads. board-cover.png + preview/board.webp have practice letters baked in: only the WOOD is cut out of the first one here.
-import os, sys, json, re, subprocess, tempfile
+import os, sys, json, re, hashlib, subprocess, tempfile
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import imageio_ffmpeg
 
 sys.stdout.reconfigure(encoding='utf-8')
 PACK, WORK = sys.argv[1], sys.argv[2]
-ONLY = WORK[2:] if WORK in ('--sounds', '--life') else ''; assert ONLY or not WORK.startswith('-'), WORK
+ONLY = WORK[2:] if WORK in ('--sounds', '--life', '--versions') else ''; assert ONLY or not WORK.startswith('-'), WORK
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 ART, SND = os.path.join(ROOT, 'assets', 'password-nordhouse'), os.path.join(ROOT, 'audio', 'sfx', 'password-nordhouse')
 JS = os.path.join(ROOT, 'js', 'games', 'password', 'nordhouse-set.js')
@@ -141,14 +143,14 @@ def windows(x): n, h = int(.1 * SR), int(.005 * SR); c = np.concatenate([[0], np
 def encode(x, n, kbps): p = os.path.join(SND, f'{n}.mp3'); subprocess.run([FF, '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{kbps}k', '-id3v2_version', '0', '-map_metadata', '-1', p], input=x.astype('<f4').tobytes(), check=True); return os.path.getsize(p)
 bed, takes = {}, {}
 for n, target, how, loop in (('waves', -38.8, 'median', True), ('campfire', -26.9, 'loudest', True), ('owl', -24.3, 'loudest', False)):
-    if ONLY == 'life' or (ONLY and n == 'campfire'): continue                        # (--sounds: the campfire stays as run A built it)
+    if ONLY in ('life', 'versions') or (ONLY and n == 'campfire'): continue                        # (--sounds: the campfire stays as run A built it)
     x = read(n); one = x[SR:-SR] if loop else x                                 # (a master has 1 s of its own loop again before and after it: the closed loop lies between)
     if loop: L = len(one); d = x[:SR] - x[L:L + SR]; print(f'{n}: the spare second against the loop {20 * np.log10(np.abs(d).max() / np.abs(x).max() + 1e-9):.0f} dB')
     w = windows(phone(one)); g = 10 ** ((target - (np.median(w) if how == 'median' else w.max())) / 20); assert np.abs(x * g).max() < .95, n
     p = int(PAD * SR); y = x[SR - p:len(x) - SR + p] * g if loop else one * g; w = windows(phone(one * g))
     bed[n] = {'at': PAD if loop else 0, 'len': round(len(one) / SR, 5), 'loop': loop, 'median': round(float(np.median(w)), 1), 'top': round(float(w.max()), 1), 'bytes': encode(y, n, 80)}
 for n, target in (('one', -21.9), ('win', -20.3), ('out', -26.9)):
-    if ONLY == 'life': continue
+    if ONLY in ('life', 'versions'): continue
     x = read(f'nh-{n}'); pk = np.abs(x).max(); a = max(0, int(np.argmax(np.abs(x) > pk * 10 ** -1.5)) - int(.002 * SR)); b = min(len(x), len(x) - int(np.argmax(np.abs(x[::-1]) > pk * 10 ** -2.5)) + int(.04 * SR))
     x = x[a:b].copy(); m = int(.04 * SR); x[-m:] *= .5 * (1 + np.cos(np.pi * np.arange(m) / m)); m = int(.0015 * SR); x[:m] *= np.linspace(0, 1, m)
     x *= 10 ** ((target - windows(phone(x)).max()) / 20); assert np.abs(x).max() < .89, f'{n}: over its ceiling'
@@ -161,6 +163,11 @@ def lifeRows():
     row = lambda n, box, more='': f"  {n}: Object.freeze({{\"box\": {box}, \"hi\": {fz(life[n])[:-2]}, \"src\": u('{n}.webp')}}), \"lo\": {fz(life[n + '-2x'])[:-2]}, \"src\": u('{n}-2x.webp')}}){more}}}),"
     at = [[round(f / 24, 3), i] for i, f in enumerate(OWL_AT)]; at = [r for f, a in zip(OWL_AT, at) for r in ([a, [round(OWL_HOLD[f] / 24, 3), a[1]]] if f in OWL_HOLD else [a])]
     return [row('fire', FIRE), row('owl', OWL, f', "at": Object.freeze({json.dumps(at)}), "melt": {OWL_MELT / 24:.3f}, "len": {OWL_END / 24:.3f}'), f"  clouds: Object.freeze([u('cloud-1.webp'), u('cloud-2.webp')]),", "  gull: u('gull.webp'),"]
+def stamp(js):   # (all six rows, from the files as they lie on disk)
+    for n in ('waves', 'campfire', 'owl', 'one', 'win', 'out'):
+        v = hashlib.md5(open(os.path.join(SND, f'{n}.mp3'), 'rb').read()).hexdigest()[:8]
+        js, k = re.subn(rf'(?m)^(  {n}: Object\.freeze\(\{{"(?:at|dur)": .*?"bytes": \d+)(?:, "v": "[0-9a-f]{{8}}")?\}}\),$', rf'\g<1>, "v": "{v}"}}),', js); assert k == 1, n
+    return js
 files = lambda: [f"  '{f}': {os.path.getsize(os.path.join(ART, f))}," for f in sorted(os.listdir(ART))]
 if ONLY:
     js = open(JS, encoding='utf-8').read()
@@ -169,9 +176,9 @@ if ONLY:
         new = f'{note}export const {name} = Object.freeze({{\n' + '\n'.join(rows) + '\n});\n'; at = re.search(r'(?:(?<=\n)// [^\n]*\n)?export const ' + name + r' = Object\.freeze\(\{\n.*?\n\}\);\n' if note else r'export const ' + name + r' = Object\.freeze\(\{\n.*?\n\}\);\n', js, re.S)
         js = js[:at.start()] + new + js[at.end():] if at else js + new
     if ONLY == 'life': block('NH_LIFE', lifeRows(), LIFE_NOTE)
-    else:
+    elif ONLY == 'sounds':
         for n, v in {**bed, **takes}.items(): js, k = re.subn(rf'(?m)^  {n}: Object\.freeze\(\{{"(?:at|dur)": .*\}}\),$', f'  {n}: {fz(v)},', js); assert k == 1, n
-    block('NH_FILES', files()); open(JS, 'w', encoding='utf-8', newline='\n').write(js); sys.exit()
+    block('NH_FILES', files()); open(JS, 'w', encoding='utf-8', newline='\n').write(stamp(js)); sys.exit()
 board = {'cols': [215, 390, 565, 740, 915], 'rows': [655, 829, 1003, 1177, 1351, 1525], 'w': 156, 'h': 156, 'frame': [163, 599, 1127, 1739], 'foot': 1739, 'plaque': 480}
 u = lambda n: f"\"src\": u('{n}.webp'), \"src2\": u('{n}-2x.webp')"
 pic = lambda n, tag, extra='': '  %s: Object.freeze({%s, "tag": %s, %s, "blur": u(\'%s-blur.webp\')%s}),' % ("'front-day'" if n == 'beach' else "'back-day'", json.dumps(board)[1:-1], json.dumps(tag), u(n), n, extra)
@@ -185,6 +192,6 @@ out = ['// THE PASSWORD — NORDHOUSE, the second day look: its pictures + its s
        f'export const NH_FRAME = Object.freeze({{"box": {[FX, FY, FR - FX, FB - FY]}, "inside": {[IN[0], IN[1], IW, IH]}, {u("frame")}, "wood": u(\'wood.webp\')}});',
        f'export const NH_HEADS = Object.freeze({{"src": u(\'heads.webp\'), "w": {hs.width}, "h": {rows[0].height}, "cap": {CAP_PX:.1f}}});',
        'export const NH_FILES = Object.freeze({', *files(), '});',
-       '// at + len = the loop inside the file (s) · median / top = its 100-ms levels through a phone speaker (dB)', 'export const NH_BED = Object.freeze({', *[f'  {n}: {fz(v)},' for n, v in bed.items()], '});',
+       '// at + len = the loop inside the file (s) · median / top = its 100-ms levels through a phone speaker (dB) · v = its address\'s ?v=', 'export const NH_BED = Object.freeze({', *[f'  {n}: {fz(v)},' for n, v in bed.items()], '});',
        'export const NH_TAKES = Object.freeze({', *[f'  {n}: {fz(v)},' for n, v in takes.items()], '});', LIFE_NOTE + 'export const NH_LIFE = Object.freeze({', *lifeRows(), '});', '']
-open(JS, 'w', encoding='utf-8', newline='\n').write('\n'.join(out))
+open(JS, 'w', encoding='utf-8', newline='\n').write(stamp('\n'.join(out)))

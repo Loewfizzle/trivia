@@ -85,7 +85,9 @@ export function createView() {
   function build() {
     // (THE REVIEW, round 6: the first painting is on — instantly, under the cover — and the cover lifts on the NEXT frame: one picture fades up;
     //  a timer backs the frame up for a page whose frames don't run)
-    const unbare = () => { if (!root || !root.classList.contains('pw-bare')) return; const my = gen; let t = 0; const go = () => { clearTimeout(t); if (root && my === gen) root.classList.remove('pw-bare'); }; t = setTimeout(go, 80); requestAnimationFrame(() => requestAnimationFrame(go)); };
+    // (NORDHOUSE, Dec 31: the cover is used once a mount and goes once it has faded — at opacity 0 it still lay over the whole screen, a suspect for Safari's peach strip behind its toolbar)
+    const uncover = c => { const off = () => c.remove(); c.addEventListener('transitionend', off, { once: true }); later(off, 1500); };
+    const unbare = () => { if (!root || !root.classList.contains('pw-bare')) return; const my = gen; let t = 0; const go = () => { clearTimeout(t); if (root && my === gen && root.classList.contains('pw-bare')) { root.classList.remove('pw-bare'); uncover(els.cover); } }; t = setTimeout(go, 80); requestAnimationFrame(() => requestAnimationFrame(go)); };
     { const o = (st && st.life) || {}; life = TH.life === 'nordhouse' ? createNhLife(o) : createLife(TH.life ? o : { off: true }); }   // (the preview + the tests: none at all, or a fixed clock)
     scene = createScene({ T: TH, live: life.dress ? life : null, onShown: name => {
       const lk = name.split('-')[1], was = root.dataset.lk;

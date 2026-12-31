@@ -176,7 +176,7 @@ const CLOUD = {
     'suite node e2e-phone-hands.mjs --par 2 --only nosig-highrise,nogo-jaywalk,again-highrise,taps-highrise', 'suite node e2e-phone-solo.mjs --par 2 --only end-highrise,lock-jaywalk,gone-prism',
     'suite node e2e-phone-sound.mjs --par 2 --only highrise,daily-password,daily-glow', 'suite node e2e-phone-update.mjs --par 2 --only highrise,solo-jaywalk',
     'suite node e2e-ccsolo.mjs "$CHROME" ./shots-ccsolo', 'suite node e2e-coastclear.mjs "$CHROME" ./shots-coastclear', 'suite node password-late.mjs "$CHROME" --par 2',
-    'suite node password-nordhouse.mjs "$CHROME" --only places,day,switch,life,stop,out,files,page', 'suite node ticket-icons.mjs "$CHROME"'],
+    'suite node password-nordhouse.mjs "$CHROME" --only places,day,switch,life,stop,out,files,bar,page', 'suite node ticket-icons.mjs "$CHROME"'],
 };
 /** tests.yml's jobs → { name: its text } */
 const jobsOf = yml => { const body = yml.slice(yml.indexOf('\njobs:\n') + 7), at = [...body.matchAll(/^ {2}([\w-]+):$/gm)]; return Object.fromEntries(at.map((m, i) => [m[1], body.slice(m.index, at[i + 1] ? at[i + 1].index : undefined)])); };

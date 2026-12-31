@@ -1,39 +1,43 @@
 // THE PASSWORD — NORDHOUSE IN A BROWSER (the owner, Dec 30 — docs/password.md "NORDHOUSE"), on the preview (the practice judge: no Firebase, no /api) + THE LOOK PAGE. Run from tests/integration
-// against a plain serve.mjs:   E2E_BASE=http://localhost:<port> node password-nordhouse.mjs "<browser>" [--only places|day|switch|life|melt|stop|out|files|page|speed]
+// against a plain serve.mjs:   E2E_BASE=http://localhost:<port> node password-nordhouse.mjs "<browser>" [--only places|day|switch|life|melt|stop|out|files|bar|page|speed]
 //   PLACES  at the five phone sizes the tiles, the keys + the tag's row stand where the Japanese morning's do; the frame, the sign + the tag whole; the sun clear of BACK
 //   DAY     the run's OWN day dresses the screen: guessed right, guessed wrong (one fresh mount, one start, the first guess of the day counts), yesterday's run, a finished run, a resync
 //   SWITCH  the real first day (themes.js#FROM): the day before, the first day, the day after, a run left open past 4 am, yesterday's opened again, a phone whose clock is wrong; the share picture
 //   LIFE    what moves (nh-life.js): it starts as the still picture + never jumps; keys never stop it; a hidden page, an end screen, the night, a Japanese day, Reduce Motion, &life=0: nothing runs
 //   MELT    word one + word two: the owner's times, the sounds, the end state = a fresh mount's, pixel for pixel (every day here is a FIXED one)
 //   STOP    a tap, the look changed, the page hidden, left, a turn: in the middle of the dissolve = the end state at once; Reduce Motion
-//   OUT     LOCKED OUT at both words    FILES  a look loads only its own    PAGE  /password-look: no server, nothing saved
+//   OUT     LOCKED OUT at both words    FILES  a look loads only its own; a phone that kept a sound's old bytes under its old address plays the new one (the service worker on)
+//   BAR     the bottom strip: the tray's colour, the cover gone after its fade (Safari's toolbar shows what lies there)    PAGE  /password-look: no server, nothing saved
 //   SPEED   the dissolve on a phone four times slower: p95 at most 16.8 ms, Layout 0 (needs a quiet machine)
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { planned } from './kit/planned.mjs';
 import { KIT_SEEDED_KEYS } from './kit/puppeteer.mjs';
 import { fitOf } from '../../js/games/password/fit.js';
 import { sunWay } from '../../js/games/password/nh-life.js';
+import { NH_BED, NH_TAKES } from '../../js/games/password/nordhouse-set.js';
 
 const argv = process.argv.slice(2), BROWSER = argv[0], arg = n => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1]; };
 const BASE = arg('--base') || process.env.E2E_BASE || 'http://localhost:5173', ONLY = arg('--only') ? arg('--only').split(',') : null;
 let fails = 0, checks = 0;
 const ok = (c, name) => { checks++; if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', name); };
-planned('password-nordhouse', 129, () => checks, { part: !!ONLY });
+planned('password-nordhouse', 149, () => checks, { part: !!ONLY });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const b = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--force-color-profile=srgb'], protocolTimeout: 120000 });
 const NH = 'look=day&life=0&bed=0&theme=nordhouse', ON = 'look=day&bed=0&theme=nordhouse', MOST = 30000;
 
-async function open(query, { W = 402, H = 874, dpr = 2, prep = null, page = '/tests/integration/password-preview.html?toggle=0&' } = {}) {
-  const ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [], asked = [];
+async function open(query, { ctx = null, W = 402, H = 874, dpr = 2, prep = null, page = '/tests/integration/password-preview.html?toggle=0&' } = {}) {
+  const own = !ctx; ctx = ctx || await b.createBrowserContext(); const p = await ctx.newPage(), errs = [], asked = [];
   p.on('pageerror', e => errs.push(String(e.message || e))); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   p.on('request', r => asked.push(new URL(r.url())));
   await p.setViewport({ width: W, height: H, deviceScaleFactor: dpr, isMobile: true, hasTouch: true });
   if (prep) await prep(p);
   await p.goto(guardUrl(`${BASE}${page}${query}`, 'password-nordhouse'), { waitUntil: 'domcontentloaded' });
   await p.waitForFunction('document.body.dataset.ready === "1"', { timeout: MOST, polling: 30 });
-  await p.waitForFunction(`document.querySelector('.pw-pic.is-on.is-ready') && document.querySelector('.pw-plaque.is-ready')`, { timeout: MOST, polling: 30 });
-  return { p, errs, asked, close: () => ctx.close() };
+  await p.waitForFunction(`document.querySelector('.pw-pic.is-on.is-ready') && (document.body.dataset.look !== 'day' || document.querySelector('.pw-plaque.is-ready'))`, { timeout: MOST, polling: 30 });
+  return { p, errs, asked, close: () => (own ? ctx.close() : p.close()) };
 }
 const until = (p, js, ms = MOST) => p.waitForFunction(js, { timeout: ms, polling: 20 }).then(() => true, () => false);
 const st = p => p.evaluate(() => ({ ...window.__password.state(), th: document.querySelector('.pw-screen').dataset.th || 'japan', theme: window.__password.theme(), stage: document.querySelector('.pw-screen').dataset.stage, cls: document.querySelector('.pw-screen').className }));
@@ -194,6 +198,41 @@ await part('files', async () => {
   }
   const t = await open('look=day&life=0&theme=nordhouse&d1=CRANE&d2=SMOKE', { prep: p => p.evaluateOnNewDocument(() => { window.__pwBedRandom = () => 0; }) }); await t.p.touchscreen.tap(6, 420);
   const LOG = "import('/js/games/password/bed.js').then(m => m.nhBed.log())"; ok(await until(t.p, `${LOG}.then(l => l.on.campfire && l.on.campfire.now > 0.9 && !l.on.waves && !l.on.owl)`, 15000), 'the bonfire: the campfire plays, the owl waits'); const t0 = Date.now(); ok(await until(t.p, `${LOG}.then(l => !!l.on.owl)`, 14000), `   …then the owl, once (${((Date.now() - t0) / 1000).toFixed(1)} s later)`); await t.close();
+});
+
+// THE OLD SOUNDS ON THE OWNER'S iPHONE (Dec 31): the worker keeps an /audio file for good under its address, and run B's five came under run A's names. The phone here holds OTHER bytes under the five old
+// addresses (the brook, the gate …: the old takes themselves are only in git's history); what it really plays is told by the content of each buffer that starts.
+await part('files', async () => {
+  const DIR = 'audio/sfx/password-nordhouse/', sha = f => createHash('sha256').update(readFileSync(new URL(`../../${f}`, import.meta.url))).digest('hex'), OLD = { waves: 'password-bed/brook', owl: 'password-bed/drops', one: 'password/gate', win: 'password/koto', out: 'password/bell' };
+  const ROWS = { ...NH_BED, ...NH_TAKES }, NAME = Object.fromEntries([...Object.keys(ROWS).map(n => [sha(`${DIR}${n}.mp3`), n]), ...Object.entries(OLD).map(([n, f]) => [sha(`audio/sfx/${f}.mp3`), `the OLD ${n}`])]);
+  const ctx = await b.createBrowserContext(), s = await ctx.newPage(); await s.goto(guardUrl(`${BASE}/404.html`, 'password-nordhouse')); await s.evaluate(() => navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready)); await s.reload(); await until(s, '!!navigator.serviceWorker.controller', 10000);
+  const kept = () => s.evaluate(d => caches.open('na-audio-v1').then(c => c.keys()).then(k => k.map(r => new URL(r.url)).filter(u => u.pathname.includes(d)).map(u => u.pathname.split('/').pop() + u.search).sort()), DIR);
+  await s.evaluate(async (d, old) => { const c = await caches.open('na-audio-v1'); for (const [n, f] of Object.entries(old)) { const r = await fetch(`/audio/sfx/${f}.mp3`); await c.put(new URL(`/${d}${n}.mp3`, location.href).href, new Response(await r.arrayBuffer(), { headers: { 'content-type': 'audio/mpeg' } })); } }, DIR, OLD);
+  const before = await kept(); ok(await s.evaluate('!!navigator.serviceWorker.controller') && before.join() === 'one.mp3,out.mp3,owl.mp3,waves.mp3,win.mp3', `a phone with the worker on holds the five old sounds under their old addresses (${before.join(' ')})`);
+  const EAR = () => { const of = new WeakMap(), D = BaseAudioContext.prototype.decodeAudioData, S = AudioBufferSourceNode.prototype.start; window.__heard = []; window.__pwBedRandom = () => 0;
+    BaseAudioContext.prototype.decodeAudioData = function (a, yes, no) { const h = crypto.subtle.digest('SHA-256', a.slice(0)).then(x => [...new Uint8Array(x)].map(v => v.toString(16).padStart(2, '0')).join('')); return D.call(this, a, x => { of.set(x, h); if (yes) yes(x); }, no); };
+    AudioBufferSourceNode.prototype.start = function (...r) { const h = of.get(this.buffer); if (h) h.then(x => window.__heard.push(x)); return S.apply(this, r); }; };
+  const heard = async t => [...new Set((await t.p.evaluate(() => window.__heard)).map(h => NAME[h]).filter(Boolean))], prep = p => p.evaluateOnNewDocument(EAR), hears = (t, n) => until(t.p, `window.__heard.some(h => ['${sha(`${DIR}${n}.mp3`)}', '${sha(`audio/sfx/${OLD[n]}.mp3`)}'].includes(h))`, 16000), all = [], errs = [];
+  { const t = await open('?look=nordhouse', { ctx, prep, page: '/password-look' }); await until(t.p, '!window.__password.busy()'); await t.p.touchscreen.tap(6, 420); await hears(t, 'waves'); await send(t.p, 'CRANE'); await until(t.p, 'window.__password.state().door === 1 && !window.__password.busy()', 12000); await hears(t, 'owl'); await send(t.p, 'LIGHT'); await until(t.p, 'window.__password.state().ending', 12000); await hears(t, 'win'); all.push(...await heard(t)); errs.push(...t.errs); await t.close(); }
+  { const t = await open(`${NH.replace('&bed=0', '')}&d1=TRAIN,CRATE,PLUMB,STORK,MOUND`, { ctx, prep }); await sleep(600); await t.p.touchscreen.tap(6, 420); await send(t.p, 'FIGHT'); await until(t.p, 'window.__password.state().ending', 12000); await hears(t, 'out'); all.push(...await heard(t)); errs.push(...t.errs); await t.close(); }
+  const got = [...new Set(all)].filter(n => ROWS[n] || /OLD/.test(n)).sort(); ok(got.join() === 'campfire,one,out,owl,waves,win', `   …on its next visit it plays the new ones, all six, never an old one (${got.join(', ')})`);
+  const want = Object.entries(ROWS).map(([n, r]) => `${n}.mp3?v=${r.v}`).sort(), after = await kept(); ok(after.join() === want.join(), `   …and keeps only the new ones: the old copies are gone (${after.join(' ')})`); ok(!errs.length, `   no page error ${errs[0] || ''}`); await ctx.close();
+});
+
+await part('bar', async () => {
+  const SEE = () => { const W = window.__cov = {}; new MutationObserver(ms => { for (const m of ms) { if (m.type === 'attributes' && /pw-bare/.test(m.oldValue || '') && !m.target.classList.contains('pw-bare') && m.target.classList.contains('pw-screen')) W.lift = performance.now(); for (const n of m.removedNodes) if (n.classList && n.classList.contains('pw-cover')) { W.gone = performance.now(); W.n = (W.n || 0) + 1; } } }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true }); };
+  const deaf = p => p.evaluateOnNewDocument(() => window.addEventListener('transitionend', e => { if (e.target.classList && e.target.classList.contains('pw-cover')) e.stopImmediatePropagation(); }, true));
+  // (what lies over the page's last line, whatever its opacity: a colour of its own, nearly as wide as the page)
+  const foot = p => p.evaluate(() => { const W = innerWidth, H = innerHeight; return [...document.querySelectorAll('body, body *')].filter(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width >= W * 0.9 && r.top < H - 1 && r.bottom >= H - 1 && c.visibility === 'visible' && !/, 0\)$|transparent/.test(c.backgroundColor); }).map(e => ({ is: e.className || e.tagName, rgb: getComputedStyle(e).backgroundColor.match(/[\d.]+/g).slice(0, 3).map(Number) })); });
+  const px = async p => { const s = await p.screenshot({ encoding: 'base64' }); return lab.evaluate(async x => { const i = new Image(); await new Promise(r => { i.onload = r; i.src = `data:image/png;base64,${x}`; }); const v = new OffscreenCanvas(i.width, i.height), g = v.getContext('2d'); g.drawImage(i, 0, 0); return [...g.getImageData(6, i.height - 3, 1, 1).data].slice(0, 3); }, s); };
+  for (const [name, q, page, th] of [['the look page, word one', '?look=nordhouse', '/password-look', 'nh'], ['the look page, word two', '?look=nordhouse&word=2', '/password-look', 'nh'], ['the look page, the Japanese morning', '?look=japan', '/password-look', 'jp'], ['the game, NORDHOUSE', `${ON}&d1=SMOKE`, undefined, 'nh'], ['the game, a fresh mount (the day guessed wrong)', 'look=day&life=0&bed=0&from=d20261228&startms=300&day=d20261230&expects=d20261229&shell=d20261229', undefined, 'nh'], ['the game, the Japanese morning', 'look=day&life=0&bed=0&theme=japan&d1=SMOKE', undefined, 'jp'], ['the game by night', 'look=night&bed=0&d1=SMOKE', undefined, 'night']]) {
+    const t = await open(q, { H: 714, page, prep: p => p.evaluateOnNewDocument(SEE) }); await until(t.p, "!document.querySelector('.pw-cover') && !window.__password.busy()", 8000); await sleep(700);
+    const w = await t.p.evaluate(() => ({ ...window.__cov, left: document.querySelectorAll('.pw-cover').length })), f = await foot(t.p), c = await px(t.p), pale = f.filter(e => Math.max(...e.rgb) > 90 && !(th === 'jp' && /pw-wash/.test(e.is)));   // (the Japanese morning's own wash is part of its flight: it stays)
+    ok(!w.left && w.gone - w.lift >= 430 && !t.errs.length, `${name}: the cover fades as before (${Math.round(w.gone - w.lift)} ms), then it is out of the page ${t.errs[0] || ''}`);
+    ok(!pale.length && (th === 'nh' ? c.every((v, i) => Math.abs(v - [13, 15, 17][i]) <= 5) : Math.max(...c) < 90), `   …the last line is dark${th === 'nh' ? ', the tray\'s colour' : ''} (${c}); nothing pale lies over it ${pale.map(e => e.is).join(', ')}`); await t.close();
+  }
+  { const t = await open(`${NH}&d1=SMOKE`, { prep: async p => { await p.evaluateOnNewDocument(SEE); await deaf(p); } }); await until(t.p, "!document.querySelector('.pw-cover')", 6000); const w = await t.p.evaluate(() => window.__cov); ok(w.gone - w.lift >= 1400, `a fade whose end is never told: out of the page all the same (${Math.round(w.gone - w.lift)} ms)`); await t.close(); }
+  { const t = await open('', { page: '/password-look' }); ok(await t.p.evaluate(() => document.querySelector('meta[name="theme-color"]').content) === '#0d0f11', 'the look page tells the browser the tray\'s colour'); await t.close(); }
 });
 
 await part('page', async () => {
