@@ -2922,3 +2922,12 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - Props Ben approved. Moon: rocks, gold lander, sweeping radar dish, astronaut who hops lanes, moon buggy, crystals. Flight: broken satellite, burning rocks, space station. Farm: cows, wood fence, rolling round hay bales, combine harvester, crop duster, barn you run through, corn. New York: taxis, barricades, double-decker bus, wrecking ball, mugger (black hoodie, face covered, backpack), delivery drone with a crate. Times Square: screens showing you live and your friends' scores, a crowd, red steps with a cow, the beam.
 - Never: puns, joke signs, made-up ads, wacky text, a hot dog cart, a parade balloon, riding the cow. Ben approves every prop himself: add none.
 - Benchmark: BOT BLITZ, at least that good. Fun is proven in gray blocks BEFORE any art. If it isn't fun after one round of fixes, it stops.
+
+## THE ALIEN RUNNER: AFTER THE GRAY TEST (Ben, Dec 31)
+- Ben played it: it's fun, it goes on. Order: R2 the risk (gray), R3 the alien and the moon, then the flight, the farm, New York, Times Square, sound and tuning, the site.
+- The alien: Grok's round 4, one lime green from head to toe, no clothes. Its olive tint and small hands are corrected in code.
+- BIG CELLS: worth 5 fuel cells, only where you jump or duck for them. Playing bold has to beat playing safe.
+- With the real look, color no longer tells you the move. SHAPE does, plus one white edge: on TOP = jump over it, UNDERNEATH = duck under it, no white edge = go around it. Fuel cells are cyan.
+- No orange on the alien or the ship. Lime belongs to him and his ship only.
+- In the real New York the taxis come AT you. In R1 they face you and creep away.
+- Speeds, gaps, jumps and lane time stay as they are until Ben's run data says otherwise.
