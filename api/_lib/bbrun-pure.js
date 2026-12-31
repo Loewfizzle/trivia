@@ -40,6 +40,7 @@ export function createWatch(seed) {
         if (e.k === 'gate' && e.op !== GUN) { gates++; if (!(e.miss > 0)) right++; if (e.to < e.from) losses.push([t, e.op === DIV ? 'divide gate' : 'minus gate', e.from - e.to]); }
         else if (e.from > e.to && e.kind) losses.push([t, whatOf(seed, BY + e.kind, e.id, run.mp ? run.mp.i : -1), e.from - e.to]);
         else if (e.k === 'clash') losses.push([t, 'barrier squad', e.from - e.to]); else if (e.k === 'swept') losses.push([t, 'flood', e.from - e.to]);
+        else if (e.k === 'giant') order.push(['giant', Math.floor(t / 60)]); else if (e.k === 'stomp' && e.n > 0) losses.push([t, 'the giant', e.n]);
         else if (e.k === 'boss') B = { at: Math.floor(t / 60), n: now, cr: run.cr ? 1 : 0, cl: 0, st: 'met' };
         else if (e.k === 'claw' && B) B.cl++; else if (e.k === 'bossdown' && B) { B.st = 'beaten'; B.end = Math.floor(t / 60); B.core = 0; } else if (e.k === 'away' && B) { B.st = 'away'; B.end = Math.floor(t / 60); B.core = n(run.boss && run.boss.C); }
         else if (e.k === 'out') end = { what: whatOf(seed, e.by, e.id, run.mp ? run.mp.i : -1), by: e.by, left: n(e.left), beat: e.id >= 0 ? e.id >> 4 : run.gate, x: Math.round(run.cx) };

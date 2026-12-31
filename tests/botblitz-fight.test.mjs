@@ -23,7 +23,7 @@ export function follow(run, make = createSwarm) {
       else if (e.k === 'save') { hurtN = 0; S.smash(e.to); } else if (e.k === 'stray') pour(e);
       else if (['trade', 'lift', 'blast', 'trample', 'crash'].includes(e.k)) { if (e.from <= e.to) continue; if (e.k === 'trade' || e.k === 'lift') { hurtN += e.from - e.to; hurt = e; } else S.shrink(e.to, 0, Math.min(50, e.from - e.to), BY_POINT, e.x / K.FP, 1); }
       else if (e.k === 'down' && (e.kind === K.UFO || e.kind === K.BRUTE)) { if (e.n) later.push([time + FALL, () => S.grow(run.count, 0, 1.5, Math.min(60, e.n) >> 1)]); } else if ((e.k === 'down' || e.k === 'crush' || e.k === 'freed' || e.k === 'melted') && (e.n || e.rain) && e.to > e.from) pour(e, 1);
-      else if (e.k === 'unmega') S.burst();
+      else if (e.k === 'unmega') S.burst(); else if (e.k === 'stomp') { if (e.n) S.shrink(e.to, 0, Math.min(50, e.n), BY_POINT, e.sd * 2.25, 1.4); } else if (e.k === 'giantdown' || (e.k === 'stalk' && e.n)) S.grow(e.to, 0, 3, 0, 4, 5);
     }
     while (later.length && later[0][0] <= time) later.shift()[1]();
     if (hurtN && (hurtT += dt) >= LOSS) { S.shrink(run.count, 0, Math.min(8, hurtN), hurt.k === 'lift' ? BY_BEAM : BY_POINT, hurt.x / K.FP, 0.5); hurtN = hurtT = 0; }

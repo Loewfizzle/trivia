@@ -25,7 +25,7 @@ test('THE AVALANCHE: once in every hand of two sectors from the 3rd on (P4B); th
   for (let s = 0; s < 40; s++) for (let k = 0, met = 0; k < 14; k++) {
     const L = Array.from({ length: lenOf(k) }, (_, j) => planAt(`q${s}`, firstOf(k) + j)), at = L.findIndex(b => b.av), i0 = firstOf(k) + at;
     if (at < 0) continue; assert.ok(k >= SHUFFLED && k !== BOSS_K); const nth = met++, step = tempoOf(i0, nth), m = avalancheBeats(k), v = speedOf(i0), rows = []; all++;
-    assert.equal(L.filter(b => b.av).length, 1); assert.ok(L.slice(at, at + m).every(b => b.plan === 'A' && !b.l && !b.stream)); assert.ok(L[at + m].l || L[at + m].plan === 'T', 'then a pair or the ship');
+    assert.equal(L.filter(b => b.av).length, 1); assert.ok(L.slice(at, at + m).every(b => b.plan === 'A' && !b.l && !b.stream)); assert.ok(L[at + m].l || 'T-'.includes(L[at + m].plan), 'then a pair, the ship or (P4L) the bare beat before a barrier');
     for (let j = 0; j < m; j++) { const T = L[at + j].things; assert.ok(T.every(q => q.k === STEEL && q.v === AV.v) && T.length % 2 === 0); for (let q = 0; q < T.length; q += 2) { assert.equal(T[q].back, T[q + 1].back); assert.ok(Math.abs(T[q].x - T[q + 1].x) === 2250 && T[q].x * T[q + 1].x > 0 && T[q].r + T[q + 1].r === 3, 'one half'); rows.push([Math.sign(T[q].x), lineOf(i0 + j) - T[q].back - Math.floor(AV.at * AV.v / (v + AV.v))]); } }
     const [lo, hi] = AV.rows[Math.min(2, nth)]; assert.equal(rows.length, L[at].av.n); assert.ok(rows.length >= lo && rows.length <= hi, `sector ${k}: ${rows.length}`); if (nth > 1) sizes.add(rows.length); assert.equal(nth < 2 ? step : AV.step[2] >= step && step >= AV.last[1], nth < 2 ? AV.step[nth] : true);
     assert.ok(rows[0][1] - L[at].av.call >= 1.5 * TICK_HZ * v, 'the warning'); assert.ok(rows.at(-1)[1] <= lineOf(i0 + m) - LIT, 'home before the next pair lights up');
@@ -136,7 +136,7 @@ test('RAMPAGE PAYS: the next ship banks every bot twice, once — from the momen
 });
 
 test('THE DOOR BRUTE: he takes the plain one\'s place from the 2nd brute of a run on (P4B), 70 % of his health, down the middle, never after you; the door starts on YOUR side, he swaps it every 75 ticks and lifts it 18 before', () => {
-  let doors = 0; for (let s = 0; s < 30; s++) for (let i = 0, met = 0; i < 161; i++) for (const T of planAt(`q${s}`, i).things) if (T.k === BRUTE) { assert.equal(T.dr !== 0, met++ > 0, `beat ${i}`); if (T.dr) { doors++; assert.equal(T.x, 0); } } assert.ok(doors > 60);
+  let doors = 0; for (let s = 0; s < 30; s++) for (let i = 0, met = 0; i < 180; i++) for (const T of planAt(`q${s}`, i).things) if (T.k === BRUTE) { assert.equal(T.dr !== 0, met++ > 0, `beat ${i}`); if (T.dr) { doors++; assert.equal(T.x, 0); } } assert.ok(doors > 60);
   assert.deepEqual([BD.hp, BD.swap, BD.lift], [70, 75, 18]);
   for (const side of [-1, 1]) {
     const run = scene({ count: 60, cold: true, things: [door({ st: 0, y: BR.at + 200, acc: 0, dr: 1 })] }); steer(run, side * 1500); run.cx = side * 1500; const T = run.things[0], seen = [], up = []; let was = 0, t0 = 0;
@@ -155,7 +155,7 @@ test('… ONLY THE LEADER\'S PLACE DECIDES: on the open side every hit counts an
 
 /** MEGA BOT stands, with weapon `w`, nothing in his way but `things` */
 const giant = (w, things = [], rows = []) => { const run = scene({ count: 80, gun: RIFLE, special: MEGA, weapon: w, rows }); go(run, K.MG.join + 2); run.wt = 0; run.wn = 0; run.things = things.map((T, i) => thing({ ...T, y: run.y + T.y }, i)); return run; };
-test('HIS WEAPONS (P3E): laser, slam, missiles, then again — by how often he has come', () => { for (let s = 0; s < 20; s++) { const W = Array.from({ length: 170 }, (_, i) => planAt(`q${s}`, i)).filter(b => b.his).map(b => b.his.wp); assert.ok(W.length >= 4); assert.deepEqual(W, W.map((_, j) => j % 3)); } assert.deepEqual([K.LASERS, SLAM, STORMS], [0, 1, 2]); assert.ok(WAVES[SLAM].far === 10500 && WAVES[STORMS].far > WAVES[SLAM].far && WAVES[SLAM].every === 48); });
+test('HIS WEAPONS (P3E): laser, slam, missiles, then again — by how often he has come', () => { for (let s = 0; s < 20; s++) { const W = Array.from({ length: 205 }, (_, i) => planAt(`q${s}`, i)).filter(b => b.his).map(b => b.his.wp); assert.ok(W.length >= 4); assert.deepEqual(W, W.map((_, j) => j % 3)); } assert.deepEqual([K.LASERS, SLAM, STORMS], [0, 1, 2]); assert.ok(WAVES[SLAM].far === 10500 && WAVES[STORMS].far > WAVES[SLAM].far && WAVES[SLAM].every === 48); });
 test('THE GROUND SLAM + THE MISSILE STORM: a wave over the WHOLE road, up to its reach, each thing once a wave: rocks, jelly, magenta and gray steel go, a brute takes a heavy hit; never a pod, never past its reach; the gate he faces counts meanwhile', () => {
   for (const w of [SLAM, STORMS]) {
     const W = WAVES[w], all = [steel(0, 7000), steel(3, 7600), { k: ROCK, n: 900, x: 3375, y: 8000, w: ROCK_W, d: ROCK_D }, { k: BLOB, n: 400, x: -3000, y: 9000, w: 900, d: 700 }, { k: ROGUES, n: 80, x: 3000, y: 9000, w: 0, d: 700, v: 1 }];
@@ -168,7 +168,7 @@ test('THE GROUND SLAM + THE MISSILE STORM: a wave over the WHOLE road, up to its
 
 test('… and about the same comes back, whatever he holds: what he breaks in his stretch rains between a third and all of the cap, with each of the three', () => {
   const got = [[], [], []];
-  for (let s = 0; s < 24; s++) for (const [weap, k] of Array.from({ length: 80 }, (_, i) => [planAt(`r${s}`, i).his, i]).filter(q => q[0]).slice(0, 3).map(q => [q[0].wp, sectorOf(q[1])])) { const i0 = firstOf(k), run = createRun({ seed: `r${s}`, zone: 1, count: 80 }); run.y = i0 * GATE_EVERY; run.next = i0; run.gun = RIFLE; let e = 0, rain = 0; while (run.t < 2400 && !isOver(run) && !run.dk) { run.count = Math.max(run.count, 60); run.cr = 0; if (run.ms === 1 && run.mp && run.mp.y - run.y < 600) { const P = run.things.find(T => T.k === POD && T.v === MEGA); if (P) P.hp = 1; } steer(run, autopilot(run)); step(run); if (run.ms === 2) { e = run.mp.e; rain = Math.max(rain, run.rain); } } if (e) got[weap].push(rain / (e * RAIN / 100)); }
+  for (let s = 0; s < 24; s++) for (const [weap, k] of Array.from({ length: 111 }, (_, i) => [planAt(`r${s}`, i).his, i]).filter(q => q[0]).slice(0, 3).map(q => [q[0].wp, sectorOf(q[1])])) { const i0 = firstOf(k), run = createRun({ seed: `r${s}`, zone: 1, count: 80 }); run.y = i0 * GATE_EVERY; run.next = i0; run.gun = RIFLE; let e = 0, rain = 0; while (run.t < 2400 && !isOver(run) && !run.dk) { run.count = Math.max(run.count, 60); run.cr = 0; if (run.ms === 1 && run.mp && run.mp.y - run.y < 600) { const P = run.things.find(T => T.k === POD && T.v === MEGA); if (P) P.hp = 1; } steer(run, autopilot(run)); step(run); if (run.ms === 2) { e = run.mp.e; rain = Math.max(rain, run.rain); } } if (e) got[weap].push(rain / (e * RAIN / 100)); }
   got.forEach((L, w) => { assert.ok(L.length >= 4, `weapon ${w}: ${L.length}`); const m = L.sort((a, b) => a - b)[L.length >> 1]; assert.ok(m > 0.33 && m <= 1.001, `weapon ${w}: ${m}`); });
 });
 
@@ -182,7 +182,7 @@ test('NOTHING IS EVER DROPPED: the list of things on the road never overflows �
 
 test('NEVER ONE BIGGER HIT (the owner): the crowds, the magenta and the rocks of the later minutes stay under what P3D already had', () => {
   assert.deepEqual([MOST, PACK_MOST, ROCK_MOST], [340, 185, 160]);
-  for (let s = 0; s < 30; s++) for (let i = 22; i < 160; i++) { const b = planAt(`q${s}`, i); for (const T of b.things) { if (T.k === ROGUES) assert.ok(T.n <= (i < 53 ? MOST : 3100), `${i}: ${T.n} magenta`);   // (P4I, on purpose: a fair avalanche ends nobody, so from about 2:50 on it is the pink squads that do)
+  for (let s = 0; s < 30; s++) for (let i = 22; i < 160; i++) { const b = planAt(`q${s}`, i); for (const T of b.things) { if (T.k === ROGUES) assert.ok(T.n <= (i < 53 ? MOST : 5000), `${i}: ${T.n} magenta`);   // (P4I, on purpose: a fair avalanche ends nobody, so from about 2:50 on it is the pink squads that do; P4L, on purpose: up to 5,000 on paper, 3,100 before — the army he really has still sets each one: course.js#squadLimit)
     if (T.k === BLOB) assert.ok(T.n <= PACK_MOST); if (T.k === ROCK) assert.ok(T.n <= ROCK_MOST * 1.2, `${i}: a rock of ${T.n}`); if (T.k === BRUTE) assert.ok(T.n <= 240); } }
 });
 

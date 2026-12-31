@@ -284,7 +284,7 @@ function thin(run, g, n, ev, x = null) {
 const covers = (run, g) => Math.max(0, Math.min(run.cx + rightAt(run, run.cx), g.x + g.w) - Math.max(run.cx - leftAt(run, run.cx), g.x - g.w));
 /** … its clock: it runs at him from `at` on. A row that touches the army is gone + takes its part of what the group costs: its own share (`pc` %) of his real army, by how much of it is left and how much of its width he covers; at least one bot, never the leader */
 function pink(run, ev) {
-  if (raging(run)) thick(run); if (!run.sg.length) return; let k = 0;
+  if (raging(run)) thick(run); else if (behindHim(run)) thick(run, 1); if (!run.sg.length) return; let k = 0;
   for (const g of run.sg) {
     g.t++; if (g.y - run.y <= g.at) g.y -= SM.v; const rows = rowsOf(g);
     while (g.hp > 0 && g.r < rows) {
@@ -299,10 +299,12 @@ function pink(run, ev) {
   }
   run.sg.length = k;
 }
-/** WHILE A RAMPAGE RUNS (not while THE BOSS is there): one more group every SM.every ticks, where nothing else is on the road and no pair's line lies on its way */
-function thick(run) {
-  if (run.t - run.st0 < SM.every || run.rt < 40 || run.dk || run.mk || run.sg.length > 9 || run.nb || (run.wl && run.wl.k < 2) || (run.boss && run.boss.ph !== GONE) || floodOn(run) || (run.ac && run.y < run.ae) || run.things.some(T => T.k === ROCK && T.r && T.st < 9 && T.y > run.y && T.y - run.y < ROCK_AT)) return;
-  const v = speedAt(run.y), m = colsOf(run.count), n = SM.army[0], hp = Math.max(6, div(rateOf(MINIGUN, m) * SM.rage * SM.last, 3600)), side = run.sn & 1 ? 1 : -1, next = nextRow(run), g = newGroup(-1 - run.sn, 0, { x: side * SM.mid, at: AHEAD, n, m: hp, k: 1, pc: tollAt(placeOf(next ? next.i : run.next)) }), deep = deepOf(g);
+/** (P4L) THE GIANT is gone early, the ship or the next pair still far: up to seven seconds of bare road until then → what is left of the flood comes in small groups */
+const behindHim = run => !!run.gi && run.gi.ph === OFF && run.y < lineOf(run.gi.i + FL.beats + GI.beats - 1);
+/** WHILE A RAMPAGE RUNS (not while THE BOSS is there): one more group every SM.every ticks, where nothing else is on the road and no pair's line lies on its way (`late` = the ones behind THE GIANT: every GI.every ticks, GI.last ticks of his own fire each) */
+function thick(run, late = 0) {
+  if (run.t - run.st0 < (late ? GI.every : SM.every) || (!late && run.rt < 40) || run.dk || run.mk || run.sg.length > 9 || run.nb || (run.wl && run.wl.k < 2) || (run.boss && run.boss.ph !== GONE) || floodOn(run) || (run.ac && run.y < run.ae) || run.things.some(T => T.k === ROCK && T.r && T.st < 9 && T.y > run.y && T.y - run.y < ROCK_AT)) return;
+  const v = speedAt(run.y), m = colsOf(run.count), n = SM.army[0], hp = Math.max(6, late ? div(rateNow(run) * GI.last, 3600) : div(rateOf(MINIGUN, m) * SM.rage * SM.last, 3600)), side = run.sn & 1 ? 1 : -1, next = nextRow(run), g = newGroup(-1 - run.sn, 0, { x: side * SM.mid, at: AHEAD, n, m: hp, k: late ? 2 : 1, pc: late ? SM.toll[0][1] : tollAt(placeOf(next ? next.i : run.next)) }), deep = deepOf(g);
   for (let f = SM.near; f < SM.near + 9000; f += 1000) {
     const y0 = run.y + f, y1 = run.y + div(f * v, v + SM.v); if (run.rows.some(R => (R.l ? R.y > y1 - 700 && R.y < y0 + deep + 700 : R.stop && !R.done && R.y - DOCK.lead < y1 + 1500))) continue; if ((run.av && !run.ac && run.av < y1 + 1500) || (run.fl && run.fl.ph === WAIT && run.fl.y < y1)) return;
     g.y = y0; run.sg.push(g); run.sn++; run.st0 = run.t; return;

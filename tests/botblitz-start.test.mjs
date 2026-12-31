@@ -47,8 +47,8 @@ test('A MODEL: its maths once; a broken file is no model, never an error; asked 
 const lots = (over = {}) => { const log = [], v = { rate: 1e6, left: id => SIZE[id] || 0, ...over.feed }, feed = { left: id => (log.includes(id.replace('glb/', '')) ? 0 : v.left(id)), rate: () => v.rate }; const had = new Set();
   const A = createArrivals({ feed, land: over.land || (async n => { log.push(n); return true; }), sky: () => ({ id: 'sky/blackhole.webp', go: async () => { log.push('sky'); } }), sounds: async L => { log.push(`sounds of ${L[0]}`); L.forEach(n => had.add(n)); }, has: n => had.has(n) }); return { A, log, v }; };
 
-test('THE ORDER after the first frame: the sounds of the first half minute, the mothership, the next sky, MEGA BOT, THE UFO, THE BRUTE, the other sounds, THE BOSS', async () => {
-  const a = lots(); a.A.go(); await tick(); assert.deepEqual(a.log, ['sounds of run-start', 'mothership', 'sky', 'megabot', 'ufo', 'brute', 'sounds of gate-flip', 'boss', 'sounds of boss-enter']); assert.deepEqual(a.A.waiting(), []);
+test('THE ORDER after the first frame: the sounds of the first half minute, the mothership, the next sky, MEGA BOT, THE UFO, THE BRUTE, THE GIANT, the other sounds, THE BOSS', async () => {
+  const a = lots(); a.A.go(); await tick(); assert.deepEqual(a.log, ['sounds of run-start', 'mothership', 'sky', 'megabot', 'ufo', 'brute', 'giant', 'sounds of gate-flip', 'boss', 'sounds of boss-enter']); assert.deepEqual(a.A.waiting(), []);
   // (one after another: never two at once)
   let on = 0, most = 0; const b = lots({ land: async () => { on++; most = Math.max(most, on); await tick(3); on--; return true; } }); b.A.go(); await tick(200); assert.equal(most, 1); for (const n of MODELS) assert.ok(b.A.here(n));
   // a run that is on already (a refresh at 1:10), the lab's boss: what its first seconds show comes first
@@ -70,7 +70,8 @@ test('A FAILED FILE is asked for again at every ship; a model whose turn came wi
 
 test('THE MODELS’ MATHS: every model whole, its outline as wide as before, nothing but arrays (a worker hands them over)', () => {
   for (const name of MODELS) {
-    const g = cook(name, bytes(`models/${name}.glb`)); assert.equal(g.images.length, 2, name); assert.equal(g.edge.length, (g.solid || g.index).length * 3); for (const v of g.edge) if (!Number.isFinite(v)) assert.fail(name);
+    const g = cook(name, bytes(`models/${name}.glb`)); assert.equal(g.images.length, name === 'giant' ? 0 : 2, name);   // (P4L: THE GIANT is painted by the shader, no picture)
+    assert.equal(g.edge.length, (g.solid || g.index).length * 3); for (const v of g.edge) if (!Number.isFinite(v)) assert.fail(name);
     let far = 0; for (let i = 0; i < 3000; i++) { const v = (g.solid || g.index)[i], j = i - i % 3 + 2 - i % 3; far = Math.max(far, Math.hypot(...[0, 1, 2].map(k => g.edge[j * 3 + k] - g.position[v * 3 + k]))); } assert.ok(Math.abs(far - COOK[name].outline) < 1e-3, `${name}: ${far}`);
     assert.ok(partsOf(g).every(b => b instanceof ArrayBuffer)); if (g.aPart) for (let i = 0; i < g.index.length; i += 3) assert.equal(g.aPart[g.index[i]], g.aPart[g.index[i + 1]]);
   }

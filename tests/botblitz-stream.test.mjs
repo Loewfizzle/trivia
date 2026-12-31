@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createRun, step, steer, press, isOver, replay, hashOf, colsOf, raging, aimOf, nextRow } from '../js/games/botblitz/engine.js';
 import * as K from '../js/games/botblitz/tuning.js';
 import { newGroup, strikeAt, robotX, frontOf, inRow, rowsOf, leftOf, deepOf, perOf, wideOf, gapOf, tollAt } from '../js/games/botblitz/stream.js';
+import { giantOn } from '../js/games/botblitz/giant.js';
 import { planAt, placeOf, lineOf, speedOf, firstOf, sectorOf, BOSS_K, STRESS_SEED, tempoOf, squadLimit, FAIR_TO } from '../js/games/botblitz/course.js';
 import { createHuman, createPress, BEN } from '../js/games/botblitz/bot.js';
 
@@ -65,19 +66,19 @@ test('WHERE IT COMES, over sixty courses: from the fifth pair on (0:12); 3 to 5 
 test('in whole runs no robot of it is ever on a pair\'s line; none during a ship, an avalanche, THE BOSS; a RAMPAGE brings many more, not while THE BOSS is there; the replay is the run', () => {
   let rage = 0, ticks = 0, more = 0; for (let q = 0; q < 6; q++) {
     const run = createRun({ seed: `hunt-${q}` }), hand = createHuman(q & 1 ? {} : BEN), thumb = createPress('crowd'); let k1 = 0;
-    while (!isOver(run) && run.t < 20000) { steer(run, hand(run)); if (thumb(run)) press(run); const born = run.sn, b0 = run.boss, ac = run.ac && run.y < run.ae; step(run); if (run.sn !== born) { rage++; assert.ok(raging(run) && !run.dk && !ac && !(b0 && b0.ph < 5), 'only in a RAMPAGE'); }
-      if (run.rt > 0) { ticks++; if (run.sg.some(g => g.k)) more++; }
+    while (!isOver(run) && run.t < 20000) { steer(run, hand(run)); if (thumb(run)) press(run); const born = run.sn, b0 = run.boss, ac = run.ac && run.y < run.ae; step(run); if (run.sn !== born && run.sg.at(-1).k === 2) { assert.ok(run.gi && run.gi.ph === 7 && !run.dk, 'P4L: behind THE GIANT'); } else if (run.sn !== born) { rage++; assert.ok(raging(run) && !run.dk && !ac && !(b0 && b0.ph < 5), 'only in a RAMPAGE'); }
+      if (run.rt > 0) { ticks++; if (run.sg.some(g => g.k === 1)) more++; }
       for (const g of run.sg) { if (g.k) k1++; for (const R of run.rows) if (R.l) assert.ok(!(g.y <= R.y && g.y + deepOf(g) >= R.y) || g.hp < 1, `hunt-${q} at ${run.t}: on the line of beat ${R.i}`); if (run.boss && !g.k) assert.ok(g.y - run.y < 0 || run.boss.ph > 5, 'never beside THE BOSS'); } }
     assert.equal(hashOf(replay({ seed: run.seed, log: run.log, presses: run.presses, until: run.t })), hashOf(run));
   }
   assert.ok(rage > 20 && more > 0.5 * ticks, `${rage} groups, ${more} of ${ticks} ticks`);
 });
 
-test('THE GOAL (the owner): between 0:30 and THE BOSS there is something to shoot besides the gates 55 to 62 % of the time and never more than five seconds without (P4J, on purpose: but for the stretch before a barrier, where nothing may stand: he does the sum there); in 8 of 10 RAMPAGE presses for three of its five seconds (100 runs: scripts/botblitz-fight.mjs)', () => {
+test('THE GOAL (the owner): between 0:30 and THE BOSS there is something to shoot besides the gates 55 to 62 % of the time and never more than five seconds without (P4J, on purpose: but for the stretch before a barrier, where nothing may stand: he does the sum there; P4L: and while THE GIANT stands, where he dodges); in 8 of 10 RAMPAGE presses for three of its five seconds (100 runs: scripts/botblitz-fight.mjs)', () => {
   let on = 0, all = 0, worst = 0, good = 0, pressed = 0; for (const opt of [BEN, {}]) for (let q = 0; q < 24; q++) {
     const run = createRun({ seed: `hunt-${q}` }), hand = createHuman(opt), thumb = createPress('crowd'); let gap = 0, live = 0;
     while (!isOver(run) && !run.boss && run.t < 15000) { steer(run, hand(run)); if (thumb(run)) press(run); const was = run.rt; step(run); const s = !!aimOf(run); if (run.rt > 0) { if (s) live++; } if (was === 1) { pressed++; if (live >= 180) good++; live = 0; }
-      if (run.t < 1800 || run.dk || (run.nb && !run.nb.sd && nextRow(run) && nextRow(run).i === run.nb.i) || (run.ac && run.y < run.ae) || run.things.some(T => T.k === K.UFO && T.st > 0 && T.st < 9)) { gap = 0; continue; } all++; if (s) { on++; gap = 0; } else worst = Math.max(worst, ++gap); }
+      if (run.t < 1800 || run.dk || (run.nb && !run.nb.sd && nextRow(run) && nextRow(run).i === run.nb.i) || (run.ac && run.y < run.ae) || giantOn(run) || run.things.some(T => T.k === K.UFO && T.st > 0 && T.st < 9)) { gap = 0; continue; } all++; if (s) { on++; gap = 0; } else worst = Math.max(worst, ++gap); }
   }
   assert.ok(on / all > 0.55 && on / all < 0.66, `${on / all}`); assert.ok(worst <= 5 * K.TICK_HZ, `${worst / 60} s without`); assert.ok(pressed > 40 && good / pressed > 0.7, `${good} of ${pressed}`);
 });

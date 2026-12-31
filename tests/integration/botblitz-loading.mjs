@@ -21,7 +21,7 @@ async function page(qs, { hold = '', kill = '', calm = false, ready = true } = {
   const wait = (js, ms = 20000) => p.waitForFunction(js, { timeout: ms, polling: 50 }).then(() => true, () => false);
   return { p, errs, wait, ev: js => p.evaluate(js), tap: t => p.evaluate(s => { const e = [...document.querySelectorAll('button')].find(x => x.offsetParent && x.textContent.trim() === s); if (e) e.click(); return !!e; }, t), shot: async f => { if (OUT) { await p.evaluate("document.querySelectorAll('.bb-tab,.bb-panel').forEach(e => e.style.display = 'none')"); await p.screenshot({ path: join(OUT, `loading-${f}.png`) }); } }, close: () => b.close() };
 }
-const FIVE = "['mothership', 'megabot', 'ufo', 'brute', 'boss'].every(n => __bb.arrivals.here(n))", GLB = 'megabot|ufo|brute|boss\\.glb|mothership';
+const FIVE = "['mothership', 'megabot', 'ufo', 'brute', 'giant', 'boss'].every(n => __bb.arrivals.here(n))", GLB = 'megabot|ufo|brute|giant|boss\\.glb|mothership';
 const S = {
   async again() {
     const P = await page('?zone=3&count=3&open=0&auto=worst&sound=0', { hold: 'megabot|brute|boss\\.glb' }), prog = await P.ev('__bb.view.programs()'); await P.wait("(() => { __bb.skip(30); return __bb.state() === 'over'; })()", 60000); await P.wait('__bb.shown()');

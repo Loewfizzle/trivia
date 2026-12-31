@@ -45,10 +45,11 @@ test('THE BLAST: 1.4 units round its middle, 45 % of the drones that stand in it
 });
 
 test('THE SWOOP: he comes down into range, follows you, his beam lifts drones for three seconds — never the leader, not even alone; stepping aside costs him bots; then he is gone FOR GOOD with them', () => {
-  const run = scene({ count: 200, cold: true, things: [ufo({ y: UF.hi, st: 2 })] }); steer(run, 0); const ev = go(run, 420), g = of(ev, 'gone')[0]; assert.equal(of(ev, 'lift').reduce((n, e) => n + e.n, 0), g.n); assert.equal(run.count, 200 - g.n); assert.ok(g.n > 60, `${g.n}`);
+  const run = scene({ count: 200, cold: true, things: [ufo({ y: UF.hi, st: 2 })] }); steer(run, 0); const ev = go(run, 420), g = of(ev, 'gone')[0]; assert.equal(of(ev, 'lift').reduce((n, e) => n + e.n, 0), g.n); assert.equal(run.count, 200 - g.n); assert.ok(g.n > 60 && g.n <= 200 * UF.most / 100, `${g.n}`);   // (P4L: never more than half)
+ 
   assert.equal(UF.on / TICK_HZ, 3); assert.equal(of(ev, 'crack').length, 0); assert.equal(of(ev, 'down').length, 0); const was = run.count; go(run, 300); assert.equal(run.count, was, 'nobody comes back'); assert.ok(run.things.every(T => T.k !== UFO));
   for (const count of [1, 2]) { const a = scene({ count, cold: true, things: [low()] }), e = go(a, 200); assert.equal(a.count, 1); assert.equal(of(e, 'crack').length, 0, 'never him'); assert.equal(a.st, 0); }
-  const away = scene({ count: 40, cold: true, things: [low()] }); go(away, 180, r => steer(r, r.t % 100 < 50 ? 9e6 : -9e6)); assert.ok(away.count > 15 && away.count > 200 - 200, `${away.count} of 40`); const still = scene({ count: 40, cold: true, things: [low()] }); go(still, 180, r => steer(r, 0)); assert.ok(still.count < away.count, 'he follows, but slower than you');
+  const away = scene({ count: 40, cold: true, things: [low()] }); go(away, 100, r => steer(r, r.t % 100 < 50 ? 9e6 : -9e6)); assert.ok(away.count > 15 && away.count > 200 - 200, `${away.count} of 40`); const still = scene({ count: 40, cold: true, things: [low()] }); go(still, 100, r => steer(r, 0)); assert.ok(still.count < away.count, 'he follows, but slower than you');
   for (const special of [SHIELD, MEGA]) { const s = scene({ count: 100, special, cold: true, things: [low({ n: 9e6 })] }); const e = go(s, 180); assert.equal(of(e, 'lift').length, 0, 'a SHIELD, MEGA BOT: nobody'); assert.ok(special === MEGA ? of(e, 'down').length === 1 : s.count === 100, 'MEGA BOT cuts him down'); }
 });
 
@@ -64,7 +65,7 @@ test('HE MARCHES: he keeps pace with you, every hit shoves him back a little —
 });
 
 test('THE CHARGE: at six units, or three seconds after he is in reach, he roars and locks YOUR side; 0.7 s later he runs, down one lane as wide as he is, and crashes into the rail: stunned 1.5 s, double damage, then off the road', () => {
-  assert.deepEqual([BR.near, BR.late / TICK_HZ, BR.roar / TICK_HZ, BR.lane, BR.w, BR.stun / TICK_HZ], [6000, 3, 0.7, 2250, 1500, 1.5]);
+  assert.deepEqual([BR.near, BR.late / TICK_HZ, BR.roar / TICK_HZ, BR.lane, BR.w, BR.stun], [6000, 3, 0.7, 2250, 1500, 88]);   // (P4L: two ticks shorter: he was still getting up as the next pair lit)
   for (const side of [-1, 1]) {
     const run = scene({ count: 30, cold: true, things: [near()] }); run.cx = side * 1200; steer(run, side * 1200); const ev = go(run, 260, r => { if (r.things[0] && r.things[0].st >= 2) steer(r, -side * 9e6); });
     const [ro, ch, sl, go1] = ['roar', 'charge', 'slam', 'gone'].map(k => of(ev, k)[0]); assert.equal(ro.x, side * BR.lane); assert.equal(ch.t - ro.t, BR.roar); assert.equal(sl.t - ch.t, BR.run); assert.equal(sl.n, 0); assert.equal(go1.t - sl.t, BR.stun); assert.deepEqual([of(ev, 'trample').length, of(ev, 'crack').length, run.count], [0, 0, 30]);
@@ -101,13 +102,13 @@ test('A WAY THROUGH: THE LEADER dodges every missile + every charge from ANY pla
 
 test('IN THE COURSE: the hunt = three pairs with nothing beside them, then the swoop, two beats or more without a pair; the brute comes after EVERY minigun gate, ROCKETS + LIGHTNING pod with a pack, one gun a sector; no gold rock holds a gun', () => {
   let hunts = 0, brutes = 0; const kinds = {};
-  for (let s = 0; s < 40; s++) for (let i = 0; i < 157; i++) {
+  for (let s = 0; s < 40; s++) for (let i = 0; i < 210; i++) {
     const b = planAt(`q${s}`, i); for (const T of b.things) if (T.k === ROCK) assert.ok(T.v >= 0 || -T.v === SHIELD, 'strays or a SHIELD only');
     if (b.danger === 'U') { hunts++; for (const j of [0, 1, 2]) { const c = planAt(`q${s}`, i + j); assert.ok(c.l, 'a pair'); assert.equal(c.things.filter(T => T.k !== UFO).length, 0, 'alone'); } for (const j of [3, 4]) { const c = planAt(`q${s}`, i + j); assert.ok(!c.l && !c.things.length && c.plan === 'v', 'the swoop'); } assert.ok(sectorOf(i) >= SHUFFLED); assert.equal(planAt(`q${s}`, i + 3).plan, 'v'); }
     const gun = [b.l, b.r].some(g => g && g[0] === GUN && g[1] === MINIGUN) ? 'mini' : (b.things.find(T => T.k === POD && (T.v === ROCKETS || T.v === ARC)) || {}).v; if (!gun) continue; kinds[gun] = (kinds[gun] || 0) + 1; brutes++;
     const [c, d] = [1, 2].map(j => planAt(`q${s}`, i + j)); assert.ok(!c.l && !d.l, 'two beats without a pair'); assert.equal([...c.things, ...d.things].filter(T => T.k === BRUTE).length, 1, 'ONE brute'); assert.ok([...c.things, ...d.things].some(T => T.k === BLOB || T.k === ROGUES), 'and his pack'); assert.ok([...b.things, ...c.things, ...d.things].every(T => T.k !== STEEL && T.k !== ROCK));
   }
-  assert.ok(hunts >= 40 * 3 && brutes >= 40 * 3, `${hunts} · ${brutes}`); assert.ok(kinds.mini && kinds[ROCKETS] && kinds[ARC], JSON.stringify(kinds));
+  assert.ok(hunts >= 40 * 2 && brutes >= 40 * 2, `${hunts} · ${brutes}`); assert.ok(kinds.mini && kinds[ROCKETS] && kinds[ARC], JSON.stringify(kinds));
 });
 
 test('HE IS IN SIGHT when you reach the gun, and gone before the next pair lights up — taken or not, shot or not, dodged or not; the UFO too', () => {

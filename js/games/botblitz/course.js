@@ -68,7 +68,7 @@ export const BOSS_K = 7, FIGHT = 29;
 /** the sector behind the 3rd ship: from here on NO WAY BACK + THE FLOOD take turns, one a sector */
 export const MID_K = 3;
 /** … and ROOM FOR THE BIG ONES (P4J, P4K): so many beats more, by the sector, for the barriers, the floods + the free road behind the 2nd and the 3rd ship: what stood there comes a little later, none of it is harder for it (placeOf) */
-export const MORE = Object.freeze([0, 1, 2, 5, 3 + 7, 3, 3]);
+export const MORE = Object.freeze([0, 1, 2, 6, 3 + 7, 3, 3]);
 const LAIR = firstOf(BOSS_K), LAIR_N = lenOf(BOSS_K), FIRST = Array.from({ length: BOSS_K + 1 }, (_, k) => firstOf(k)), OLD = k => lenOf(k) - MORE[k], WAS = FIRST.map((_, k) => { let i = 0; for (let j = 0; j < k; j++) i += OLD(j); return i; });
 export const placeOf = i => { if (i >= LAIR) return i < LAIR + LAIR_N ? WAS[BOSS_K] : i - LAIR - LAIR_N + WAS[BOSS_K] + 1; let k = BOSS_K - 1; while (FIRST[k] > i) k--; return WAS[k] + div((i - FIRST[k]) * OLD(k), lenOf(k)); };
 export const rankOf = k => (k > BOSS_K ? k - 1 : k);
@@ -161,7 +161,7 @@ const LOOK = 17500;
 const hunt = (rand, a) => [ufo((at(rand, 0, 1) ? 1 : -1) * 1500, Math.max(3, div(tough(a) * UF.tough, 100)), round(3 + div(a * UF.prize, 100)), LOOK - UF.hi)];
 export const ufoBeats = i => { const need = (UF.fall + UF.down + UF.on + 6) * speedOf(i + 2); let m = 2; while ((m + 1) * GATE_EVERY - LIT < need) m++; return m; };
 /** THE BRUTE'S STRETCH: how many ticks he can last behind his gun · how many beats without a pair that takes behind a MINIGUN's pair (behind a pod always two: the pod stands where it fits, gunBack before its beat's line) */
-export const BRUTE_T = BR.late + BR.roar + BR.run + BR.stun;
+export const BRUTE_T = BR.late + BR.roar + BR.run + BR.stun + 2;
 export const bruteBeats = i => { let m = 2; while ((m + 1) * GATE_EVERY - LIT < BRUTE_T * speedOf(i + 2)) m++; return m; };
 export const gunBack = i => Math.max(7000, BRUTE_T * speedOf(i + 2) - (3 * GATE_EVERY - LIT));
 /** his health by the expected army (a small one shoots less) + what he comes with */
@@ -437,7 +437,7 @@ const deckOf = k => deck(k, k + 1 === BOSS_K ? k + 2 : k + 1, miniOf(k));
 export const DECKS = 6;
 export function deckAhead(n) { let k = SHUFFLED; for (;; k++) if (k !== BOSS_K && !handOf(k).half && n-- === 0) return deckOf(k).length; }
 export function handAt(seed, k, last) {
-  const rand = rngFrom(hashString(`${seed}:hand ${handOf(k).h}`)), H = deckOf(k).filter(([a]) => a[0] !== last), first = pick(rand, [...new Set(H.map(([a]) => a[0]))].sort());
+  const rand = rngFrom(hashString(`${seed}:hand ${handOf(k).h}`)), H = deckOf(k).filter(([a]) => a[0] !== last && !(k === GI.sector && cut(k, a).some(q => q[0] === last))), first = pick(rand, [...new Set(H.map(([a]) => a[0]))].sort());
   return pick(rand, H.filter(([a]) => a[0] === first));
 }
 function compose(rand, k, S) {
@@ -453,8 +453,8 @@ const LASER_FIRST = 100;
 export const DEAL = Object.freeze({ r: 36, y: 14, a: 28, l: 8, n: 14 });   // (P4I: half the gray, and `n`: nothing but THE STREAM)
 /** … from the 3rd ship on (P4J: more pink; the first minute and a half stays as it was) */
 export const DEAL_MID = Object.freeze({ r: 26, y: 14, a: 52, l: 8, n: 0 });
-/** … and from place LATE_AT of the course on (about 2:50) */
-export const DEAL_LATE = Object.freeze({ r: 20, y: 12, a: 60, l: 8, n: 0 }), LATE_AT = 60;
+/** … and from place LATE_AT of the course on (behind THE GIANT; P4L: more to dodge, a little less pink: 20 / 12 / 60 before, and one human-like run in five ended at a squad it could not beat, now one in eight) */
+export const DEAL_LATE = Object.freeze({ r: 28, y: 20, a: 44, l: 8, n: 0 }), LATE_AT = 60;
 /** … and behind THE BOSS (P4J: the runs had grown half a minute longer: more pink there, nothing else) */
 export const DEAL_LAST = Object.freeze({ r: 5, y: 5, a: 86, l: 4, n: 0 });
 /** (… for so many beats behind his place: from about 6:45 on they stand as before him, a very good run can go on) */
@@ -504,8 +504,8 @@ export function paper(L, i, a, p, q) {
 /** the two that check a sector: a good player's army (right three times in four) of the size the course is written for, a great one's (nineteen in twenty) three times that → what is left of them (%) */
 export const checkOf = (L, k) => { const i = firstOf(k), a = k ? curve(i) : 1; return [div(paper(L, i, a, 3, 4) * 100, a), div(paper(L, i, a * 3, 19, 20) * 100, a * 3)]; };
 /** THE BUDGET: what both should be left with, by the sector (from the last on: the same): this is the run's difficulty — a good player's army shrinks against the course from the 2nd minute on, a great one's from
- *  the 4th (P4K: the row of the sector that went is gone, the first one behind THE BOSS is harder with the bigger squads) · how far off is fair (%) · how often one is drawn at most (then the nearest of them) */
-export const BUDGET = Object.freeze([[12400, 6030], [135, 165], [172, 160], [140, 155], [105, 115], [42, 80], [41, 65], [45, 20], [52, 22]].map(Object.freeze)), FAIR = 7, TRIES = 40;
+ *  the 4th (P4K: the row of the sector that went is gone, the first one behind THE BOSS is harder with the bigger squads; P4L: bigger squads again) · how far off is fair (%) · how often one is drawn at most (then the nearest of them) */
+export const BUDGET = Object.freeze([[12400, 6030], [135, 165], [172, 160], [140, 190], [105, 115], [42, 80], [41, 60], [14, 14], [52, 21]].map(Object.freeze)), FAIR = 7, TRIES = 40;
 export const offOf = (L, k) => { const T = BUDGET[Math.min(rankOf(k), BUDGET.length - 1)]; return Math.max(...checkOf(L, k).map((v, j) => div(Math.abs(v - T[j]) * 100, T[j]))); };
 // (ONE try at a time — `J`: the sector being drawn: a phone draws the next one over many frames)
 const draw = (S, seed, k) => ({ S0: k >= SHUFFLED && k !== BOSS_K && !handOf(k).half ? (H => ({ ...S, hand: H, last: H[1][H[1].length - 1] }))(handAt(seed, k, S.last)) : S, seed, k, i0: firstOf(k), q: 0, off: 1e9, best: null });
