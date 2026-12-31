@@ -30,7 +30,7 @@ export function createAlien(scene, file) {
   const uB = Array.from({ length: NB * 2 }, () => new THREE.Vector4(0, 0, 0, 1)), twin = file.bones.map(n => ix(n.startsWith('Left') ? n.replace('Left', 'Right') : n.replace('Right', 'Left'))), upper = file.bones.map(n => (/Spine|Neck|Head|Shoulder|Arm|Hand/.test(n) ? 1 : 0));
   const uCut = { value: -9 };   // (in the ship his legs are not drawn)
   const mat = new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: F, defines: { NB: NB * 2 }, uniforms: own({ uCut, uB: { value: uB }, uEyes: { value: file.eyes }, uBox: { value: new THREE.Vector4(...file.eye) }, uWhite: { value: 0 }, uGlow: { value: new THREE.Vector3() }, uLo: { value: v3(0x3fa51e) }, uMid: { value: v3(0x7cd926) }, uHi: { value: v3(0xa6ff2e) }, uRimC: { value: v3(0xf0ffc8) } }) });
-  const em = edgeMat({ head: SKIN, main: 'arSkin(p, n);' }, { uCut, uB: { value: uB } }); em.defines = { NB: NB * 2 };
+  const em = edgeMat({ head: SKIN, main: 'arSkin(p, n);' }, { uCut, uB: { value: uB } }); em.defines = { NB: NB * 2 }; em.vertexShader = em.vertexShader.replace(/\}\s*$/, '{ vec4 b = projectionMatrix * vec4(v.xy, v.z - 0.07, 1.0); gl_Position.z = b.z / b.w * gl_Position.w; } }');   // (a hand's breadth behind him: round him it shows, in the folds of his skin it doesn't)
   const g = file.geo; g.setAttribute('aE', g.attributes.normal); const m = still(new THREE.Mesh(g, mat)), e = still(new THREE.Mesh(g, em)); scene.add(m, e); m.matrixAutoUpdate = e.matrixAutoUpdate = false;
 
   // ---- poses: each bone's turn against its parent (4 numbers) + the hips' place (3). Two poses mixed this way stay one body: from the hips outwards every joint hangs on the one before it
@@ -55,7 +55,7 @@ export function createAlien(scene, file) {
       G[n] = q2.x; G[n + 1] = q2.y; G[n + 2] = q2.z; G[n + 3] = q2.w; GP[i * 3] = v.x; GP[i * 3 + 1] = v.y; GP[i * 3 + 2] = v.z; uB[i * 2].set(q2.x, q2.y, q2.z, q2.w); const x = v.x, y = v.y, z = v.z; v.set(j[0], j[1], j[2]).applyQuaternion(q2); uB[i * 2 + 1].set(x - v.x, y - v.y, z - v.z, 0); }
   }
 
-  const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), q3 = new THREE.Quaternion(), v2 = new THREE.Vector3(), v4 = new THREE.Vector3(), st = { key: '', at: 0, ph: 0, head: 0, lift: 0, hit: 9, sq: 0, b: 0, side: 0 }; let first = true;
+  const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), q3 = new THREE.Quaternion(), v2 = new THREE.Vector3(), v4 = new THREE.Vector3(), st = { key: '', at: 0, ph: 0, head: 0, lift: 0, hit: 9, sq: 0, b: 0, side: 0, yaw: 0 }; let first = true;
   take(O, 'fall', 0);
   return {
     real: true, m, e, tris: g.index.count / 3,
@@ -72,7 +72,7 @@ export function createAlien(scene, file) {
         // THE MOON: long, floaty strides (a hang in every step, the legs far apart in it); ON EARTH quicker + lower. A step = half the clip.
         const hz = S.moon ? 1.42 + (S.v - 15) * 0.045 : 1.62 + clamp((S.v - 15) / 30, 0, 1) * 0.6; st.ph = (st.ph + dt * hz) % 1; const step = (st.ph * 2 + 0.72) % 1, hang = S.moon ? Math.sin(Math.PI * step) : 0, warp = S.moon ? 0.055 * Math.sin(2 * Math.PI * (st.ph * 2 + 0.72)) : 0;
         low = take(A, 'run', (st.ph + warp) * C.run.frames);
-        if (S.moon) { const right = (st.ph * 2 + 0.72) % 2 < 1; take(B, 'leap', 8); if (right) { mirror(T, B); blend(T, A, T, 0.5 * hang * hang); } else blend(T, A, B, 0.5 * hang * hang); bob = 0.2 * hang; low = -0.05; }
+        if (S.moon) { const right = (st.ph * 2 + 0.72) % 2 < 1; take(B, 'leap', 8); if (right) { mirror(T, B); blend(T, A, T, 0.5 * hang * hang); } else blend(T, A, B, 0.5 * hang * hang); lerp(T, T, 0, A, 0, 0.8, true); bob = 0.2 * hang; low = -0.05; }   // (the leap lends its legs, not its arms: they would point sideways twice a stride)
         else { T.set(A); low = 0.0; bob = -0.05; } pitch = S.moon ? 0.05 : 0.13;
       } else if (key === 'jump' && S.moon) { const f = q1 < 0.16 ? q1 / 0.16 * 5.5 : q1 < 0.72 ? 5.5 + (q1 - 0.16) / 0.56 * 5 : 10.5 + (q1 - 0.72) / 0.28 * 6.5; take(T, 'leap', f); low = 0.05; pitch = 0.12 - 0.2 * q1; }
       else if (key === 'jump' || key === 'bounce') { const k = Math.sin(Math.PI * q1), tuck = key === 'jump' ? smooth(k * 1.3) * 0.9 : smooth((q1 - 0.34) / 0.12) * (1 - smooth((q1 - 0.62) / 0.14)); take(A, 'leap', key === 'jump' ? 4 + q1 * 12 : q1 < 0.7 ? 7.5 : 7.5 + (q1 - 0.7) / 0.3 * 9); take(B, 'fall', 0); lerp(B, B, 0, A, 0, 1, true); turn(B, LEGS[0], -1.75, 0, 0.12); turn(B, LEGS[1], -1.75, 0, -0.12); turn(B, LEGS[2], 1.9, 0, 0); turn(B, LEGS[3], 1.9, 0, 0); turn(B, SPINE, 0.45, 0, 0); blend(T, A, B, tuck); low = 0.05; pitch = key === 'jump' ? 0.22 : 0.3 * tuck; }
@@ -86,8 +86,8 @@ export function createAlien(scene, file) {
       if (Math.abs(late) > 0.01 && !S.fall) { T.set(O); turn(T, HEAD, 0, late * 0.5, -late * 0.3); body(T); } else body(O);
       st.sq = Math.max(0, st.sq - dt / 0.12); const sq = key === 'slide' || S.fall ? 0 : 0.15 * Math.min(1.3, st.sq) * smooth(st.sq * 3), s = K * S.size; v2.set(s * (1 + sq * 0.5), s * (1 - sq), s * (1 + sq * 0.5));
       // (he looks down the road, −z: turned round once, then the lean about his feet)
-      q3.setFromEuler(eu.set(S.seat ? S.rx || 0 : -pitch, 0, -S.lean * (S.seat ? 0.42 : 0.36), 'ZXY')); st.side += ((key === 'slide' ? -0.2 : 0) - st.side) * (1 - Math.exp(-dt * 30));   // (the slide leans far to one side: his middle stays over his lane)
-      M.compose(v4.set(S.x + st.side * S.size, S.y + lift * s, S.z || 0), q3, v2); M2.makeRotationY(Math.PI); M.multiply(M2); m.matrix.copy(M); e.matrix.copy(M); m.matrixWorldNeedsUpdate = e.matrixWorldNeedsUpdate = true;
+      q3.setFromEuler(eu.set(S.seat ? S.rx || 0 : -pitch, 0, -S.lean * (S.seat ? 0.42 : 0.36), 'ZXY')); { const k = 1 - Math.exp(-dt * 34), on = key === 'slide' && S.T - S.at > 3 ? 1 : 0; st.side += (0.1 * on - st.side) * k; st.yaw += (1.15 * on - st.yaw) * k; }   // (the slide lies across the road in its clip: turned, his feet lead and his head is up, seen from behind)
+      M.compose(v4.set(S.x + st.side * S.size, S.y + lift * s, S.z || 0), q3, v2); M2.makeRotationY(Math.PI + st.yaw); M.multiply(M2); m.matrix.copy(M); e.matrix.copy(M); m.matrixWorldNeedsUpdate = e.matrixWorldNeedsUpdate = true;
     },
   };
 }

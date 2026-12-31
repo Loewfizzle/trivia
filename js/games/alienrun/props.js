@@ -5,7 +5,7 @@ import { celMat, edgeMat, many, own, CEL } from './look.js';
 import { forge, box, tube, ball, ring, lathe, stone, hash } from './forge.js';
 
 const H = Math.PI / 2, INK = 0x18203a, GOLD = 0xffd43b, GOLD2 = 0xf2b92c, SHADE = 0xa8791a, BLUE = 0x5aa3f5, BLUE2 = 0x2f6fd0, BLUE3 = 0x1d4796, IRON = 0x33406a, VISOR = 0x101a3c;
-const ROCK = [[stone([[0, 0.63, 0.5], [0.24, 0.65, 0.53], [0.5, 0.61, 0.49], [0.7, 0.52, 0.41], [0.73, 0.44, 0.34]], 9, 4, 0.09), 0x2e3854, { at: [0, 0, -0.53], tone: 0.34 }], [stone([[0, 0.27, 0.2], [0.17, 0.26, 0.2], [0.29, 0.17, 0.13]], 7, 8, 0.14), 0x3a4668, { at: [0.42, 0, -0.14], tone: 0.3 }], [stone([[0, 0.2, 0.16], [0.12, 0.2, 0.16], [0.2, 0.12, 0.1]], 6, 13, 0.14), 0x46537a, { at: [-0.45, 0, -0.12], tone: 0.3 }], [stone([[0, 0.4, 0.3], [0.03, 0.36, 0.27]], 9, 4, 0.05), 0x5a6890, { at: [0, 0.71, -0.53] }]];
+const ROCK = [[stone([[0, 0.63, 0.5], [0.24, 0.65, 0.53], [0.52, 0.63, 0.51], [0.7, 0.62, 0.49], [0.71, 0.6, 0.47]], 9, 4, 0.06), 0x2e3854, { at: [0, 0, -0.53], tone: 0.34 }], [stone([[0, 0.27, 0.2], [0.17, 0.26, 0.2], [0.29, 0.17, 0.13]], 7, 8, 0.14), 0x3a4668, { at: [0.42, 0, -0.14], tone: 0.3 }], [stone([[0, 0.2, 0.16], [0.12, 0.2, 0.16], [0.2, 0.12, 0.1]], 6, 13, 0.14), 0x46537a, { at: [-0.45, 0, -0.12], tone: 0.3 }], [stone([[0, 0.6, 0.47], [0.025, 0.57, 0.44]], 9, 4, 0.06), 0x64739c, { at: [0, 0.71, -0.53] }]];
 const LEG = (x, z) => [[tube(0.045, 0.06, 1.12, 8), INK, { at: [x * 0.52, 0.52, -0.75 + z * 0.5], turn: [z * 0.3, 0, x * 0.3] }], [tube(0.03, 0.03, 0.8, 6), IRON, { at: [x * 0.46, 0.36, -0.75 + z * 0.4], turn: [z * 0.95, 0, x * 0.9] }], [tube(0.12, 0.17, 0.09, 12), INK, { at: [x * 0.53, 0.05, -0.75 + z * 0.57] }]];
 const LANDER = [
   [lathe([[0.34, 0.34], [0.6, 0.5], [0.66, 0.62], [0.66, 1.18], [0.58, 1.32], [0, 1.32]], 8), GOLD, { at: [0, 0, -0.75], turn: [0, H / 4, 0], flat: 1, tone: 0.14 }], [lathe([[0.67, 0.84], [0.69, 0.87], [0.69, 0.97], [0.67, 1.0]], 8), SHADE, { at: [0, 0, -0.75], turn: [0, H / 4, 0], flat: 1 }], [tube(0.2, 0.34, 0.34, 14), INK, { at: [0, 0.22, -0.75] }],
@@ -25,7 +25,7 @@ const WHEEL = [[lathe([[0.2, -0.13], [0.33, -0.135], [0.4, -0.09], [0.4, 0.09], 
 const CELL = (r, h, big, n = big ? 14 : 8) => [[tube(r, r, h, n, true), 0x35e9ff, { glow: 0.34 }], [tube(r * 1.03, r * 1.03, h * 0.24, n, true), 0xc9faff, { glow: 0.5 }], ...[-1, 1].flatMap(s => [[tube(s > 0 ? r * 0.62 : r * 1.1, s > 0 ? r * 1.1 : r * 0.62, h * 0.2, n), 0x1389b8, { at: [0, s * h * 0.55, 0], glow: 0.05 }]]), ...(big ? [[ring(r * 1.75, r * 0.13, 30, 7), 0x35e9ff, { glow: 0.4, turn: [H, 0, 0] }]] : [])];
 
 export function createProps(scene, models) {
-  const mat = celMat({ rim: 0xffffff }), ed = edgeMat(), P = {}; mat.uniforms.uRim.value.set(0.62, 0.74, 1.0);
+  const mat = celMat(), ed = edgeMat(), P = {};
   const add = (id, geo, n, m = mat, e = ed) => { P[id] = many(scene, geo, m, n, e); };
   add('rock', forge(ROCK), 48); add('lander', forge(LANDER), 24); add('dish', forge(DISH), 18); add('boom', forge(BOOM), 12); add('post', forge(POST), 12); add('wheel', forge(WHEEL), 48);
   if (models) { add('buggy', models.buggy, 12); add('astronaut', models.astronaut, 14, celMat({ rim: 0xbcd0ff, arms: true }), edgeMat('arms')); }

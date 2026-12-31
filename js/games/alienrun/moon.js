@@ -11,6 +11,7 @@ vec3 rx(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.
 vec3 rz(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }
 void main() { // vP: points of the screen, from its upper left corner
   float up = clamp(1.0 - vP.y / uSky.y, 0.0, 1.0); vec3 c = mix(uLow, uTop, smoothstep(0.0, 0.85, up)); float g = 0.0;
+  if (uSky.z > 0.0) c = mix(c, vec3(0.365, 0.408, 0.576), 0.75 * exp(-max(0.0, uSky.y - vP.y) / 9.0) * uSky.z);   // (a thin haze where the ground ends: no ruler line)
   if (uSky.z > 0.0 && vP.y < uSky.y + 4.0) { float s = max(stars(vP, 23.0, 0.42), stars(vP + 71.0, 41.0, 0.5)); c += vec3(0.86, 0.92, 1.0) * s * uSky.z * smoothstep(0.0, 0.25, up); }
   vec2 q = (vP - uE.xy) / uE.z; q.y = -q.y; float d = length(q);
   if (uE.w > 0.0 && d < 1.5) {
@@ -24,7 +25,7 @@ void main() { // vP: points of the screen, from its upper left corner
         e = mix(sea, vec3(0.16, 0.56, 0.97), smoothstep(0.24, 0.30, m.b) * step(land, 0.0)); vec3 k = mix(vec3(0.20, 0.72, 0.33), vec3(0.62, 0.83, 0.36), smoothstep(0.33, 0.37, lum)); k = mix(k, vec3(0.94, 0.98, 1.0), smoothstep(0.76, 0.8, lum)); e = mix(e, k, smoothstep(-w, w, land - 0.012)); }
       float day = dot(n, L), w1 = 0.012; float s1 = smoothstep(-w1, w1, day - 0.02), s2 = smoothstep(-w1, w1, day - 0.52); vec3 night = mix(vec3(0.035, 0.07, 0.20), e * vec3(0.10, 0.16, 0.34) + vec3(0.02, 0.04, 0.12), 0.7);
       if (uMaps.x > 0.5) { float cl = textureLod(uCl, uv + vec2(uMaps.z, 0.0), 3.0).r * 0.6 + textureLod(uCl, uv + vec2(uMaps.z, 0.0), 4.3).r * 0.4, cw = 0.03; float a = smoothstep(-cw, cw, cl - 0.42), a2 = smoothstep(-cw, cw, cl - 0.34); e = mix(e, e * vec3(0.72, 0.8, 0.9), a2 * (1.0 - a) * 0.6); e = mix(e, vec3(0.97, 0.99, 1.0), a); }
-      vec3 lit = mix(e * vec3(0.55, 0.62, 0.80), e, s2); vec3 b = mix(night, lit, s1); float rim = smoothstep(0.80, 0.83, d) * smoothstep(-0.35, 0.25, dot(n, L)); b = mix(b, mix(b, vec3(0.345, 0.722, 1.0), 0.62), rim); b = mix(b, vec3(0.62, 0.86, 1.0), smoothstep(0.945, 0.955, d) * smoothstep(-0.1, 0.35, dot(n, L)) * 0.8);
+      vec3 lit = mix(e * vec3(0.55, 0.62, 0.80), e, s2); vec3 b = mix(night, lit, s1); float rim = smoothstep(0.7, 1.0, d) * smoothstep(-0.05, 0.4, dot(n, L)); b = mix(b, vec3(0.345, 0.722, 1.0), 0.5 * rim); b = mix(b, vec3(0.62, 0.86, 1.0), smoothstep(0.945, 0.955, d) * smoothstep(-0.1, 0.35, dot(n, L)) * 0.8);
       c = mix(c, b, in1); g = in1 * s1 * 0.1; } }
   gl_FragColor = vec4(c, g); }`;
 
@@ -50,7 +51,7 @@ void main() { float s = uG.x - vW.z, x = vW.x, ax = abs(x), far = 1.0 - smoothst
     float pl = base * smoothstep(3.3, 3.3 + rw, ax) * (1.0 - smoothstep(4.5, 4.5 + rw, ax)); float sw = fwidth(s) + 0.004, seam = 1.0 - smoothstep(0.03, 0.05 + sw, abs(fract(s / 3.0) - 0.5) * 3.0); vec3 t = mix(vec3(0.60, 0.66, 0.80), vec3(0.34, 0.39, 0.55), max(seam, 1.0 - smoothstep(0.04, 0.07 + rw, abs(ax - 4.42)))); c = mix(c, t, pl); }
   c = mix(c, r, road); c = arFog(c, vD); gl_FragColor = vec4(mix(c, uDeep, uG.z), 0.0); }`;
 
-const PALE = 0xaebddd, SHELL = 0x95a6cf, TRIM = 0x6c7fb0, WARM = 0xffe9a8, NAVY = 0x25305a, PANEL = 0x2c4fae;
+const PALE = 0xaebddd, SHELL = 0x95a6cf, TRIM = 0x6c7fb0, WARM = 0xffe9a8, NAVY = 0x25305a, PANEL = 0x3f4f82;
 
 export function createMoon(scene, files) {
   // ---- the sky: one picture behind everything (every stage's: the others show it plain)

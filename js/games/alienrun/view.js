@@ -57,7 +57,7 @@ export function createView(host, { calm = false } = {}) {
   const disc = new THREE.PlaneGeometry(2, 2); disc.rotateX(-Math.PI / 2);
   // (soft round shadows: under what moves, under what stands in the road, the dark ones that warn)
   const soft = (hex, a, hard) => over(new THREE.ShaderMaterial({ uniforms: own({ uC: { value: new THREE.Vector4(...hx(hex), a) } }), vertexShader: 'varying vec2 vQ; void main() { vQ = uv * 2.0 - 1.0; vec4 p = vec4(position, 1.0);\n#ifdef USE_INSTANCING\np = instanceMatrix * p;\n#endif\ngl_Position = projectionMatrix * modelViewMatrix * p; }', fragmentShader: `varying vec2 vQ; uniform vec4 uC; void main() { float d = length(vQ); gl_FragColor = vec4(uC.rgb, uC.a * (1.0 - smoothstep(${hard}, 1.0, d))); }` }));
-  const shades = inst(disc, soft(0x0b1230, 0.62, '0.45'), 42), warns = inst(disc, soft(0x05060c, 0.88, '0.8'), 12); shades.renderOrder = -3; warns.renderOrder = -3;
+  const shades = inst(disc, soft(0x0b1230, 0.8, '0.5'), 42), warns = inst(disc, soft(0x05060c, 0.88, '0.8'), 12); shades.renderOrder = -3; warns.renderOrder = -3;
   // (in space no shadow is seen: a dark red patch says which lane a thing is in, a pale one where he flies)
   const patch = c => soft(c, 0.8, '0.86'), marks = inst(disc, patch(0x5c1512), 40), under = new THREE.Mesh(disc, patch(0x2f3b4c)); under.scale.set(0.8, 1, 0.8); under.visible = false; scene.add(under);
   // the steps + the beam at the end of Times Square, the ship that waits on the moon
@@ -67,18 +67,18 @@ export function createView(host, { calm = false } = {}) {
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.35, 60, 28, 1, true), shown(new THREE.MeshBasicMaterial({ color: 0xc8ff9a, transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide, fog: false }))); beam.visible = false; scene.add(beam);
 
   // ---- what comes from the files (or its stand-in): made when they are there, before the first run can start
-  let him = null, moon = null, MP = null, ship = null, fx = null, ready = false; const FOG = hx(0x5d6893), PALE = hx(0xcfd8ea), sky0 = hx(0x050716), sky1 = hx(0x18204a), tmp = [0, 0, 0];
+  const front = new THREE.Vector3(); let him = null, moon = null, MP = null, ship = null, fx = null, ready = false; const FOG = hx(0x5d6893), PALE = hx(0xcfd8ea), sky0 = hx(0x050716), sky1 = hx(0x18204a), tmp = [0, 0, 0];
   const tiers = createTiers({ stutter: true, apply: t => { tier = t; if (fx) fx.tier(t); } }); let tier = 2;
   async function make() {
     const f = await loadFiles(); moon = createMoon(scene, f); MP = createProps(scene, f.props); const saucer = () => { const g = build(0, SAUCER), c = g.attributes.color, a = new Float32Array(c.count * 4), t = new THREE.Color(); for (let i = 0; i < c.count; i++) { t.setRGB(c.getX(i), c.getY(i), c.getZ(i)).convertLinearToSRGB(); a[i * 4] = t.r; a[i * 4 + 1] = t.g; a[i * 4 + 2] = t.b; } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); return g; };
     ship = createShip(scene, f.props && f.props.ufo, f.props ? null : saucer()); him = createAlien(scene, f.alien); fx = createFx(scene); fx.tier(tier); have.alien = !!f.alien; have.props = !!f.props; have.earth = !!(f.day && f.clouds);
     // (everything is drawn once, unseen, so no program and no picture is left for a run)
-    const was = []; scene.traverse(o => { if (o.isMesh) { was.push([o, o.visible, o.count]); o.visible = true; if (o.isInstancedMesh && !o.count) o.count = 1; } }); moon.warm(); MP.warm(); fx.warm(true); renderer.setRenderTarget(out.main); try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch { /* the first draw compiles */ }
+    const was = []; scene.traverse(o => { if (o.isMesh) { was.push([o, o.visible, o.count]); o.visible = true; if (o.isInstancedMesh && !o.count) o.count = 1; } }); moon.warm(); MP.warm(); cam.updateMatrixWorld(); cam.getWorldDirection(front).multiplyScalar(9).add(cam.position); fx.warm(true, front.x, front.y, front.z); renderer.setRenderTarget(out.main); try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch { /* the first draw compiles */ }
     out.draw(scene, cam, true); for (const [o, v, n] of was) { o.visible = v; if (o.isInstancedMesh) o.count = n; } moon.hide(); fx.warm(false); ready = true; return true;
   }
   const have = { alien: false, props: false, earth: false }, whenReady = make().catch(e => { console.warn('the picture', e); return false; });
 
-  const S = { t: 0, lean: 0, look: -1, x: 0, y: 0, mugX: 0, mugRun: 0, real: true, idle: false, w: 390, h: 844, ko: -1, koY: 0, koShip: false, leap: -1, flash: 0, lid: 0, hot: 0, puff: 0, ground: 0, v: 15 }, A = { x: 0, y: 0, z: 0, st: 0, at: 0, T: 0, moon: true, v: 15, lean: 0, idle: false, seat: false, fall: 0, size: 1, dt: 0, t: 0 }, wasUp = new Float32Array(512), P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
+  const S = { t: 0, lean: 0, look: -1, x: 0, y: 0, mugX: 0, mugRun: 0, real: true, idle: false, w: 390, h: 844, ko: -1, koY: 0, koShip: false, leap: -1, flash: 0, lid: 0, hot: 0, puff: 0, dirt: 0, ground: 0, v: 15 }, A = { x: 0, y: 0, z: 0, st: 0, at: 0, T: 0, moon: true, v: 15, lean: 0, idle: false, seat: false, fall: 0, size: 1, dt: 0, t: 0 }, wasUp = new Float32Array(512), P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
   function resize() { const w = host.clientWidth || 390, h = host.clientHeight || 844, dpr = Math.min(3, window.devicePixelRatio || 1); S.w = w; S.h = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); out.size(Math.floor(w * dpr), Math.floor(h * dpr)); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   resize(); aim(66);
 
@@ -108,7 +108,7 @@ export function createView(host, { calm = false } = {}) {
     });
     // ---- the sky of every stage; the moon: its ground + all that stands beside the road (it drops away under the ship as the flight begins)
     { const mp = wild ? p : 1, space = wild || st === FLIGHT, er = space && inTo < 90 + (wild ? 1e6 : 0) ? S.w * (0.168 + 0.165 * mp) : 0, off = wild ? 0 : smooth(inTo / 90) * S.h * 0.6, k = st === FLIGHT ? smooth(inTo / 120) : 0, L = hx3(LOOK[st].sky); for (let i = 0; i < 3; i++) tmp[i] = space ? sky1[i] * (1 - k * 0.55) : L[i];
-      moon.sky2(space ? sky0 : L, tmp, space ? 1 : 0, S.w * (0.85 - 0.02 * mp), S.h * 0.333 * (0.5 - 0.07 * mp) - off, er, -0.262 - 0.05 + mp * 0.1 + S.t * 0.0004, S.t * 0.0011, S.w, S.h, S.h * 0.333); }
+      moon.sky2(space ? sky0 : L, tmp, space ? 1 : 0, S.w * (0.85 - 0.02 * mp), S.h * 0.333 * (0.5 - 0.07 * mp) - off, er, -0.262 - 0.05 + mp * 0.1 + S.t * 0.0004, 0.385 + S.t * 0.0011, S.w, S.h, S.h * 0.333); }
     if (wild) moon.draw(inTo, seg.len / M / 2, seg.len / M, 0, 0); else if (st === FLIGHT && inTo < 58) moon.draw(SEG[MOON].len / M + inTo, SEG[MOON].len / M / 2, SEG[MOON].len / M, sink, smooth((inTo - 26) / 30)); else moon.hide();
     // ---- the lane lines
     let n = 0; const m0 = Math.floor(at / M / DASH) - 2; dashes.material.color.setHex(LOOK[st].line);
@@ -195,6 +195,7 @@ export function createView(host, { calm = false } = {}) {
     let up = y; if (st === TS && left < 8.4) up += (1 - left / 8.4) * 2.88; else if (st === BEAM) up += Math.max(0, 2.88 - sink);
     const mid = SHIP.y / 1000, seat = -0.4; A.dt = dt; A.t = S.t; A.x = x; A.z = 0; A.lean = S.lean; A.v = S.v; A.moon = wild; A.idle = S.idle || st === BEAM; A.fall = 0; A.seat = air; A.size = air ? SEAT : 1; A.st = run.st; A.at = run.at + a; A.T = run.st === JUMPING ? (wild ? JUMP.moon.t : JUMP.earth.t) : run.st === BOUNCING ? BOUNCE.t : run.st === DUCKING ? DUCK_T : 0;
     // THE LEAP INTO THE SHIP: 0.4 s before the line, from whatever height he has; at the line he sits in it
+    if (run.st === DUCKING && !air && S.ko < 0 && y < 0.05 && dt > 0) { S.dirt += dt; if (S.dirt > 0.045) { S.dirt = 0; fx.dust(2, x - 0.5, 0.2, DUSTS[st] || PALE, 0.55); } }
     if (toShip < 0.4 && S.ko < 0) { if (S.leap < 0) { S.leap = up; fx.dust(8, x, 0.1, PALE, 1); } const k = smooth(1 - toShip / 0.4); up = S.leap + (mid + seat - S.leap) * k + Math.sin(Math.PI * k) * 0.55 * (1 - S.leap / 4); A.size = 1 + (SEAT - 1) * smooth((k - 0.4) / 0.6); A.st = JUMPING; A.T = 1; A.at = 0.1 + 0.62 * k; A.moon = true; } else if (!wild) S.leap = -1;
     // THE KNOCKOUT: the fall at full speed; in the air he drops to the ground first (within the fall); the ship spins down with sparks
     if (S.ko >= 0) { S.ko += dt; A.fall = Math.min(1, 0.02 + S.ko / 0.8); A.idle = false; if (!S.koShip) { up = Math.max(st === TS || st === BEAM ? up - y : 0, S.koY - 17 * S.ko * S.ko); A.seat = false; A.size = 1; A.z = 0.55 * smooth(S.ko / 0.5); } }
@@ -236,7 +237,7 @@ export function createView(host, { calm = false } = {}) {
     /** A HIT: he ran into `k`. Sparks away from the blow, pieces of it, his shield's glass, a short light; `over` = the last one */
     hit(run, k, over2) {
       const id = KINDS[k].id; let o = null; for (let i = run.o0; i < run.course.obs.length && run.course.obs[i].d - run.d < 9 * M; i++) if (run.course.obs[i].hit) o = run.course.obs[i];
-      const ox = o ? o.x / 1000 : S.x, dx = clamp((S.x - ox) * 1.4, -1, 1), cx = clamp(ox, S.x - 0.35, S.x + 0.35), air = flying(run), low = KINDS[k].h1 < 1000, cy = air ? S.y : low ? Math.min(S.y, 0.7) + 0.25 : S.y + 0.8, col = hx3(id === 'rock' ? 0x55648c : id === 'lander' ? 0xffd43b : REAL[id].c);
+      const ox = o ? o.x / 1000 : S.x, dx = clamp((S.x - ox) * 1.4, -1, 1), cx = clamp(ox, S.x - 0.35, S.x + 0.35), air = flying(run), low = KINDS[k].h1 < 1000, cy = air ? S.y : low ? Math.min(S.y, 0.7) + 0.25 : S.y + 0.8, col = hx3(id === 'rock' ? 0x7f8fbb : id === 'lander' ? 0xffd43b : REAL[id].c);
       fx.sparks(over2 ? 30 : 20, cx, cy, -0.25, dx, 1, over2 ? 1.15 : 1); fx.chunks(over2 ? 16 : 11, cx, air ? 0.3 : 0.55, -0.3, dx, col); fx.glass(over2 ? 14 : 9, S.x, S.y + 0.8, 0, dx); fx.pop(cx, cy, 0.1, WARM, false); if (!air) fx.pool(S.x, 0.05, 0, WARM, 3.2, 0.28, 0.9); S.hot = 1; him.hit && him.hit(); if (!calm) rig.kick = 1;
     },
     /** the last hit: he falls (or his ship does) */
@@ -244,7 +245,7 @@ export function createView(host, { calm = false } = {}) {
     /** a near miss: sparks where the prop is (1 left · 2 right · 3 under him · 4 over him); the camera stays still */
     sparks(side) { const sx = side === 1 ? -1 : side === 2 ? 1 : 0; fx.sparks(9, S.x + sx * 0.5, side === 3 ? S.y + 0.08 : side === 4 ? S.y + 1.0 : S.y + 0.8, -0.1, sx * 0.45, 0.9, 0.62); },
     /** a cell: a small cyan pop at him, gone in a quarter second */
-    cell(big) { fx.pop(S.x, S.y + 1.05, 0.35, CELLC, !!big); },
+    cell(big) { fx.pop(S.x, S.y + 0.95, -0.7, CELLC, !!big); },
     cow(i) { S.cow = i; S.cowT = S.t; this.dust(true); },
     /** he is in: the lid shuts, a green flash, the engine kicks */
     board() { S.flash = 1; S.lid = 0; fx.pop(S.x, S.y + 0.4, 0.4, GREEN, true); },

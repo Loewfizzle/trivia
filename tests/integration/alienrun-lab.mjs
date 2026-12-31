@@ -19,7 +19,7 @@ async function page(query, dpr = 2) {
 }
 const st = (p, js) => p.evaluate(`(() => { const r = __ar.run(); return ${js}; })()`);
 if (has('touch')) {
-  const { p, close } = await page('?seed=touch'); await p.waitForFunction('__ar.view.hasMan()', { timeout: 20000 }); const c = await p.createCDPSession(), T = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const { p, close } = await page('?seed=touch'); await p.waitForFunction('document.body.dataset.loaded', { timeout: 20000 }); const c = await p.createCDPSession(), T = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const flick = async (...pts) => { await T('touchStart', ...pts[0]); let [x, y] = pts[0]; for (const [X, Y] of pts.slice(1)) { for (let i = 1; i <= 5; i++) await T('touchMove', x + (X - x) * i / 5, y + (Y - y) * i / 5); [x, y] = [X, Y]; } await T('touchEnd'); };
   await p.evaluate(() => { window.__t0 = 0; addEventListener('pointerup', () => { window.__t0 = window.__t0 || performance.now(); }, true); const look = () => { if (__ar.mode() === 'run' && __ar.run().t > 0) window.__t1 = performance.now(); else requestAnimationFrame(look); }; look(); });   // (stamped in the page: a busy PC's trip to the test and back is not the game's)
   await T('touchStart', 195, 400); await T('touchEnd'); await p.waitForFunction('!!window.__t1'); const first = Math.round(await p.evaluate('__t1 - __t0')); ok(first < 500, `one tap: he runs within half a second (${first} ms)`);
@@ -46,7 +46,7 @@ if (has('shots')) {
   const dir = opt('shots', './shots'); mkdirSync(dir, { recursive: true });
   { const { p, close } = await page(''); await sleep(1200); await p.screenshot({ path: join(dir, '00-start.png') }); await close(); }
   const jobs = opt('at', '') ? opt('at', '').split(' ').map(j => { const [s, ...t] = j.split(':'); return [s, t[0].split(',').map(Number)]; }) : [['moon', [6, 14, 26, 34, 39.2]], ['flight', [6, 17, 30]], ['farm', [7, 16, 28, 36]], ['ny', [8, 17, 22, 26, 34]], ['ts', [8, 16, 27, 31.5]]];
-  await Promise.all(jobs.map(async ([s, at], i) => { const { p, close } = await page(`?stage=${s}&seed=${opt('seed', 'shot')}&auto=${opt('bot', 'bold')}`); await p.waitForFunction('__ar.view.hasMan()', { timeout: 20000 }).catch(() => {}); for (const t of at) { await p.waitForFunction(`__ar.run().t >= ${Math.round(t * 60)}`, { timeout: 120000, polling: 16 }); await p.screenshot({ path: join(dir, `${i + 1}-${s}-${String(t).replace('.', '_')}.png`) }); } await close(); }));
+  await Promise.all(jobs.map(async ([s, at], i) => { const { p, close } = await page(`?stage=${s}&seed=${opt('seed', 'shot')}&auto=${opt('bot', 'bold')}`); await p.waitForFunction('document.body.dataset.loaded', { timeout: 20000 }).catch(() => {}); for (const t of at) { await p.waitForFunction(`__ar.run().t >= ${Math.round(t * 60)}`, { timeout: 120000, polling: 16 }); await p.screenshot({ path: join(dir, `${i + 1}-${s}-${String(t).replace('.', '_')}.png`) }); } await close(); }));
   { const { p, close } = await page('?seed=shot'); await p.evaluate('__ar.start()'); await p.waitForFunction("__ar.mode() === 'end' && !document.querySelector('.ar-end').hidden", { timeout: 40000 }); await sleep(300); await p.screenshot({ path: join(dir, '6-end.png') }); await close(); }
   console.log('shots →', dir);
 }
@@ -56,7 +56,7 @@ if (has('props')) {
   const LIST = { moon: [['rock', '.r.'], ['rocks', 'rrr'], ['lander', '.L.'], ['dish', '.d.'], ['astronaut', '.A.'], ['buggy', '.B.'], ['rock-big', 'L.r', 2], ['dish-big', '.d.', 1]], flight: [['satellite', '.s.'], ['burning-rock', '.b.'], ['door-low', '.l.'], ['door-high', '.h.'], ['door-side', '.m.'], ['door-low-big', 'h.l', 2], ['door-high-big', '.hm', 1]],
     farm: [['fence', '.f.'], ['bale', '.y.'], ['cow', '.c.'], ['combine', 'CC.'], ['duster', 'PPP'], ['cow-big', '.fc', 2], ['bale-big', 'y.y', 0]], ny: [['taxi', '.t.'], ['barricade', '.q.'], ['bus', '.u.'], ['ball', '.w.'], ['drone', '.o.'], ['mugger', '.M.'], ['mugger-with-cells', 'q.t'], ['barricade-big', '.tq', 2], ['drone-big', 'u.o', 2]], ts: [['three', 'wqt'], ['three-b', 'oqt']] };
   await Promise.all(Object.entries(LIST).map(async ([s, list]) => {
-    const { p, close } = await page(`?stage=${s}&seed=props${extra}`); await p.waitForFunction('__ar.view.hasMan()', { timeout: 20000 }); if (has('gray')) await p.addStyleTag({ content: 'canvas { filter: grayscale(1); }' });
+    const { p, close } = await page(`?stage=${s}&seed=props${extra}`); await p.waitForFunction('document.body.dataset.loaded', { timeout: 20000 }); if (has('gray')) await p.addStyleTag({ content: 'canvas { filter: grayscale(1); }' });
     await p.evaluate(async () => { window.__c = await import('/js/games/alienrun/course.js'); window.__tu = await import('/js/games/alienrun/tuning.js'); __ar.start(); __ar.hold(true); document.querySelector('.ar-word').style.display = 'none'; });
     for (const [name, row, big] of list) for (const [tag, sec] of [['far', 1.2], ['near', 0.45]]) {
       await p.evaluate((row, big, sec, thief) => new Promise(res => {
@@ -74,7 +74,7 @@ if (has('props')) {
 if (speed) {
   const secs = Number(opt('secs', 10)), cpu = Number(opt('cpu', 4)), q = (a, k) => a[Math.min(a.length - 1, Math.floor(a.length * k))];
   for (const s of opt('stages', 'moon flight farm ny ts').split(' ')) {
-    const { p, close } = await page(`?stage=${s}&seed=speed&auto=1`, 3); await p.waitForFunction('__ar.view.hasMan() && __ar.run().t > 30', { timeout: 30000 }); await p.emulateCPUThrottling(cpu); await sleep(700);
+    const { p, close } = await page(`?stage=${s}&seed=speed&auto=1`, 3); await p.waitForFunction('document.body.dataset.loaded && __ar.run().t > 30', { timeout: 30000 }); await p.emulateCPUThrottling(cpu); await sleep(700);
     const a = await p.evaluate(ms => new Promise(res => { const out = []; let last = 0; const t0 = performance.now(); const f = t => { if (last) out.push(t - last); last = t; if (performance.now() - t0 > ms) res(out); else requestAnimationFrame(f); }; requestAnimationFrame(f); }), secs * 1000); a.sort((x, y) => x - y);
     const fps = 1000 * a.length / a.reduce((x, y) => x + y, 0), late = a.filter(x => x > 20).length, info = await p.evaluate('[__ar.view.renderer.info.render.calls, __ar.view.renderer.info.render.triangles]');
     ok(fps > 59 && late <= a.length * 0.01, `${s}, cpu ${cpu}x: ${fps.toFixed(1)} fps, p95 ${q(a, 0.95).toFixed(1)} ms, worst ${q(a, 1).toFixed(1)}, over 20 ms ${late} of ${a.length}; ${info[0]} draws, ${info[1]} triangles`); await close();

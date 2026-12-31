@@ -274,7 +274,7 @@ def finish_buggy():
     P, F, c, pc, mid = buggy(); lum = c.mean(1); yel = (c[:, 0] - c[:, 2]) > 0.25; hi = P[F].max(1)[:, 1]
     keep = hi <= 2.95   # (the antennas + the little dish off the roof: nothing thin above the box)
     F, c, lum, yel, mid = F[keep], c[keep], lum[keep], yel[keep], mid[keep]
-    BLUE, BLUE2, GLASS, IRON, LAMP = hexc(0x2F7BFF), hexc(0x1B4FC4), hexc(0x10163A), hexc(0x2A3558), hexc(0xFFE9A0); col = np.tile(BLUE, (len(F), 1)); col[lum < 0.48] = BLUE2; col[lum < 0.3] = GLASS; col[(lum >= 0.3) & (mid[:, 1] < 1.0)] = IRON; col[yel] = LAMP
+    BLUE, BLUE2, GLASS, IRON, LAMP = hexc(0x5AA0FF), hexc(0x2F72E6), hexc(0x10163A), hexc(0x2A3558), hexc(0xFFE9A0); col = np.tile(BLUE, (len(F), 1)); col[lum < 0.48] = BLUE2; col[lum < 0.3] = GLASS; col[(lum >= 0.3) & (mid[:, 1] < 1.0)] = IRON; col[yel] = LAMP
     lo, hi = P[F].min((0, 1)), P[F].max((0, 1)); print('  the rover body', lo.round(2), hi.round(2)); w, h, l = hi - lo; Q = P.copy()
     Q[:, 0] = (P[:, 0] - (lo[0] + hi[0]) / 2) * 1.24 / w; Q[:, 1] = 0.36 + (P[:, 1] - lo[1]) * 2.06 / h; Q[:, 2] = (P[:, 2] - hi[2]) * 2.34 / l
     idx = F.reshape(-1); m = plain(Q[idx], np.arange(len(idx)).reshape(-1, 3), np.repeat(col, 3, 0)); n0 = len(F)

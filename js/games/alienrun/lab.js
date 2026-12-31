@@ -152,7 +152,12 @@ function boot() {
   // (tests: the run, the view, the page's mode)
   window.__ar = { run: () => run, mode: () => mode, view, start, opt, runsText, colors, hold: on => { mode = on ? 'held' : 'run'; }, frames: () => frames };
   document.body.dataset.ready = '1'; view.idle(true);
-  view.ready.then(() => { loaded = true; tap.textContent = 'TAP TO RUN'; if (opt.auto) start(); });
+  /** the page's own little moves once, unseen, before the first tap: the first one of a session costs the picture two frames, whichever it is */
+  const rehearse = async () => {
+    const dim = [{ opacity: 0.0019 }, { opacity: 0.0021 }], grow = [{ opacity: 0.0019, transform: 'scale(0.7)' }, { opacity: 0.0021, transform: 'scale(1.4) rotate(8deg)' }], o = { duration: 320 }; word.textContent = sayEl.textContent = 'GO';
+    try { await Promise.race([Promise.all([hud.animate(dim, o), flash.animate(dim, o), word.animate(grow, o), sayEl.animate(dim, o), plus.animate(grow, o), cEl.animate(grow.map(k => ({ transform: k.transform })), o), shields[0].animate(grow, o)].map(a => a.finished)), new Promise(r => setTimeout(r, 700))]); } catch { /* polish */ } word.textContent = sayEl.textContent = '';
+  };
+  view.ready.then(rehearse).then(() => { loaded = true; document.body.dataset.loaded = '1'; tap.textContent = 'TAP TO RUN'; if (opt.auto) start(); });
   // (the phone took the picture away: the run waits, then 3 2 1)
   view.renderer.domElement.addEventListener('webglcontextlost', away); view.renderer.domElement.addEventListener('webglcontextrestored', () => { if (!document.hidden) back(); });
 }

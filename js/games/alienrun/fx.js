@@ -16,7 +16,7 @@ const F = glow => `${CEL} varying vec2 vQ; varying vec4 vC; varying vec2 vK; var
 void main() { float k = vK.x, d = length(vQ), w = fwidth(d) + 0.01, a = 0.0, g = 0.0; vec3 c = vC.rgb;
   if (k < 0.5) { float e = 1.0 - smoothstep(0.55, 1.0, abs(vQ.x)); a = e * smoothstep(-1.0, 0.2, vQ.y); c = mix(c, vec3(1.0), 0.6 * e * smoothstep(0.0, 1.0, vQ.y)); g = a * 0.9; a *= vC.a; }
   else if (k < 1.5) { float n = sin(atan(vQ.y, vQ.x) * 5.0 + vK.y * 40.0) * 0.09, r = d + n; a = (1.0 - smoothstep(0.86 - w, 0.86 + w, r)) * vC.a; c = mix(c, c * 1.16, step(0.1, vQ.y + vQ.x * 0.5)); }
-  else if (k < 2.5) { float s = 3.0 + floor(vK.y * 3.0), t = atan(vQ.y, vQ.x), p = 6.2832 / s, r = cos(floor(0.5 + t / p) * p - t) * d * 1.9, e = fwidth(r) + 0.01; a = 1.0 - smoothstep(1.0 - e, 1.0 + e, r); c = mix(c * (vQ.x + vQ.y > 0.1 ? 1.1 : 0.72), vec3(0.043, 0.063, 0.157), smoothstep(0.7, 0.78, r) * step(vC.a, 0.99)); a *= step(0.02, vC.a); if (vC.a > 0.99) g = 0.3 * a; }
+  else if (k < 2.5) { float s = 3.0 + floor(vK.y * 3.0), t = atan(vQ.y, vQ.x), p = 6.2832 / s, r = cos(floor(0.5 + t / p) * p - t) * d * 1.9, e = fwidth(r) + 0.01; a = 1.0 - smoothstep(1.0 - e, 1.0 + e, r); c = mix(c * (vQ.x + vQ.y > 0.1 ? 1.45 : 1.0), vec3(0.043, 0.063, 0.157), smoothstep(0.82, 0.9, r) * step(vC.a, 0.99)); a *= step(0.02, vC.a); if (vC.a > 0.99) g = 0.3 * a; }
   else if (k < 3.5) { a = smoothstep(vK.y - w, vK.y + w, d) * (1.0 - smoothstep(1.0 - w * 2.0, 1.0, d)) * vC.a; }
   else if (k < 4.5) { float q = max(0.0, 1.0 - d); gl_FragColor = vec4(c * q * q * vC.a, 0.0); ${glow ? 'discard;' : 'return;'} }
   else { float r = smoothstep(vK.y - w, vK.y + w, d) * (1.0 - smoothstep(1.0 - w * 2.0, 1.0, d)); a = r * vC.a; g = a; }
@@ -41,7 +41,7 @@ export function createFx(scene) {
     chunks(k, x, y, z, dx, rgb) { for (let i = n(k); i > 0; i--) { const u = 0.7 + rnd() * 0.5; add(CHUNK, x + sway() * 0.35, y * rnd(), z, dx * 2 + sway() * 4.2, 0.8 + rnd() * 2.1, 1 + rnd() * 4, 0.5 + rnd() * 0.25, 0.07 + rnd() * 0.09, 0, [rgb[0] * u, rgb[1] * u, rgb[2] * u], 0.9, rnd(), sway() * 14); } },
     glass(k, x, y, z, dx) { for (let i = n(k); i > 0; i--) add(CHUNK, x + sway() * 0.4, y + sway() * 0.5, z + 0.1, dx * 2 + sway() * 5, rnd() * 2.4, 1.5 + rnd() * 4, 0.3 + rnd() * 0.24, 0.05 + rnd() * 0.07, 0, GLASS, 1, rnd(), sway() * 16); },
     pool(x, y, z, rgb, r, life, a = 1) { add(POOL, x, y, z, 0, 0, 0, life, r, 0, rgb, a); },
-    pop(x, y, z, rgb, big) { add(POP, x, y, z, 0, 0, 0, big ? 0.25 : 0.2, big ? 0.2 : 0.1, big ? 3.6 : 2.2, rgb, big ? 0.95 : 0.8, 0.62); for (let i = big ? n(9) : 3; i > 0; i--) { const a = rnd() * 6.283, s = (big ? 4 : 2.6) * (0.6 + rnd() * 0.6); add(SPARK, x, y, z, Math.cos(a) * s, Math.sin(a) * s, rnd() * 2, 0.14 + rnd() * 0.1, big ? 0.05 : 0.035, 0, rgb, 1); } },
+    pop(x, y, z, rgb, big) { add(POP, x, y, z, 0, 0, 0, big ? 0.22 : 0.18, big ? 0.3 : 0.12, big ? 4.2 : 2.6, rgb, big ? 0.7 : 0.7, 0.8); for (let i = big ? n(9) : 3; i > 0; i--) { const a = rnd() * 6.283, s = (big ? 4 : 2.6) * (0.6 + rnd() * 0.6); add(SPARK, x, y, z, Math.cos(a) * s, Math.sin(a) * s, rnd() * 2, 0.14 + rnd() * 0.1, big ? 0.05 : 0.035, 0, rgb, 1); } },
     clear() { on.fill(0); },
     /** one frame: `v` = how fast the road runs (m/s), `ground` = where it lies (null: there is none) */
     step(dt, v, ground) {
@@ -56,7 +56,8 @@ export function createFx(scene) {
       }
       g.instanceCount = c; m.visible = c > 0; glow.visible = c > 0 && few > 0.5; if (c) for (const a of [aP, aV, aC, aK]) a.needsUpdate = true;
     },
-    warm(on2) { g.instanceCount = on2 ? 1 : 0; m.visible = glow.visible = !!on2; },
+    /** one of everything, at its real size in front of the camera (an effect too small to see warms nothing: the first real one then cost two frames) */
+    warm(on2, x = 0, y = 0, z = 0) { this.clear(); if (on2) { this.sparks(12, x, y, z, 0, 0, 0.2); this.dust(6, x, z, GLASS, 0.3); this.ring(x, y, z, GLASS, 2); this.chunks(6, x, y, z, 0, GLASS); this.glass(6, x, y, z, 0); this.pool(x, y, z, GLASS, 2, 1); this.pop(x, y, z, GLASS, true); } this.step(0.03, 0, null); },
   };
 }
 const smooth = x => x * x * (3 - 2 * x);
