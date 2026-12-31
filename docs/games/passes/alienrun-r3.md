@@ -20,7 +20,7 @@ The flight's own scenery and props, the farm, New York, Times Square: R2's block
 - **The dish hangs on a slim boom** from a post beside the road (5 m out). Boom and post are outside the sight check's box, high above everything he has to read.
 - **The start card** is two columns now, lower, so he can be seen standing over it.
 - **The run list still says R2**, and the best stays: R3 changed no rule.
-- The slide leans far to one side; he is moved 20 cm so that his middle stays over his lane.
+- **The slide is turned 65 degrees** from Ben's clip and laid lower on the road: straight on, it read as a fall.
 
 ## THE FILES
 | | |
@@ -50,3 +50,21 @@ If a file fails or takes over 8 s, a block stands in: tried with every file refu
 Found by the builder: the clouds over North America made a face (they start elsewhere now); three struts in the dish read as an arrow that points up, on a thing he ducks under (gone).
 **Round two:** "Yes, it can stand next to it now." Better here: the road is easier to read, the hero moves better, the place is deeper. Better there: drama and contrast. One must was left, he floated in the slide: lower,
 nearer, a wider shadow, dust at his heels. Left as they are: no shadow to the side under the props, a faint line at the horizon in some places, the astronaut's arm sometimes points to one side.
+
+## THE SPEED (390 x 844 x 3, the processor slowed 4x, the build PC)
+| | frames | late | most in one frame |
+| --- | --- | --- | --- |
+| the whole moon stage, 44 s | 2,637 | 0 | 45 draws, 105,859 triangles |
+| the moon, another track, 25 s | 1,498 | 0 | 41 draws, 101,182 |
+| New York, 25 s | 1,498 | 0 | 24 draws, 20,150 |
+A browser's first page animation cost two late frames at the first +50: the lab plays each of them once, unseen, before TAP TO RUN (`lab.js#rehearse`). Not measured: a real iPhone.
+
+## TESTS
+The runner's three unit files (three new R3 tests), golden unchanged; the proof with 20 seeds; `tests/integration/alienrun-lab.mjs --touch` (17 checks; three of them red once beside five other runs, all green alone); the page-loads check in Chromium + WebKit;
+the whole unit suite in four parts: 5,103 passed, one red: the file list, because files were edited while it ran; green since. No emulators. The pictures and the recording: Downloads\NEON\alienrun-shots\r3\.
+
+## OPEN FOR BEN
+1. Does it look like a finished game on your iPhone, and does it stay smooth to the end of the moon?
+2. His back is plain lime. Does it stay, or does he get something you know him by (a pattern, a pack)?
+3. The crystals: loud enough, or too loud?
+4. What gets its real look next: the farm, New York or the flight?
