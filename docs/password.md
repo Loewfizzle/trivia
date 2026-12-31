@@ -217,17 +217,18 @@ boards, the share LINE: unchanged. See it on a phone: `/password-look` (below).
 - **THE SCENES** (still in run A): the beach = the clean painting + the sun (CSS, cut off at the horizon) + one wave at rest + the driftwood over it, each a piece of its own (`NH_PICS['front-day'].parts` + `.sun`); the
   bonfire = one painting. `fit.js#slideOf` slides the whole painting up on a short page (the fire, the owl whole over the tray); `sunDownOf` lets the sun rest lower where it would touch BACK (390 × 664: 31 px; at most
   66 = as low as the package lets it sink).
-- **THE BOARD**: the slots, the tiles, the keys, the tray exactly where they were (the suite compares every box with the Japanese morning's). The wooden frame + the carved sign = pictures; the slate, the tray + the tag = css.
+- **THE BOARD**: the slots, the tiles, the keys, the tray exactly where they were (the suite compares every box with the Japanese morning's). At the bonfire the tag stands 3 pt off the fire's stones (`themes.js` tag `clear`), 0 to 4 pt right of the middle. The wooden frame + the carved sign = pictures; the slate, the tray + the tag = css.
 - **THE END** (`nhEndFitOf`): dark wood inside, one picture for WELCOME IN / LOCKED OUT; the owner's sizes at 402 wide, the squares take what is left.
-- **THE DISSOLVE** (`dissolve.js` = the times; `view.js#melt`; `scene.js#melt`): the bonfire fades in ABOVE the whole beach (fading both shows black); never setStage's own crossfade. The flight object's rules: a tap (until
+- **THE DISSOLVE** (`dissolve.js` = the times; `view.js#melt`; `scene.js#melt`): the bonfire fades in ABOVE the whole beach (fading both shows black); never setStage's own crossfade. A tap in the glow still plays word one's sound; the win is played once whatever lands in between. The flight object's rules: a tap (until
   the keys are free), a look change, a turn, a hidden page, leaving, 6 s = the end state, 0 pixels from a fresh screen. Word two: the end screen is built unseen while the camp stands still.
 - **LOCKED OUT**: the beach = the sun goes down in 1.6 s under #2A2440 at 30 % (held 1.7 s so it is seen) · the bonfire = #141C30 at 45 %, clear round the fire (`day.js` puts the fire's place in `--fx --fy --fr`).
 - **THE SOUND**: `bed.js`'s second table (`nhBed`): the waves · the campfire + the owl (first after 11 s, then every 40–70 s; 11 s again after a mute or a return); `sfx.js#nhSfx` one / win / out. No gate, bell or koto.
 - **THE SHARE CARD** (`share.js#beachCard`): the beach, the sign on the wooden board, the same two columns; SHARE TODAY passes the run's day, so both cards are the same one.
 - **THE LOOK PAGE** — `/password-look` (`password-look.html` + `look-page.js`): the REAL view on the practice judge (`fake-judge.js`, shared with the preview), CRANE · LIGHT, no account, no `/api`, nothing saved, linked from
   nowhere. `?look=nordhouse | japan` · `&word=1 | 2` · `&end=win | out` (`&word=1&end=out` = LOCKED OUT at the beach). ‹ BACK = start again.
-- **TESTS**: `tests/password-nordhouse.test.mjs` · `tests/integration/password-nordhouse.mjs` (80 checks; the cloud's phone job runs all but `melt` + `speed`, which need a quiet machine). The preview: `&theme=` `&from=` `&expects=`
-  `&shell=`. Every day in them is a FIXED one. ⚠ `night out1` at 820 × 1180 differs from ITSELF in about a third of all pairs (Chrome, main too): repeat it before blaming a change.
+- **TESTS**: `tests/password-nordhouse.test.mjs` · `tests/integration/password-nordhouse.mjs` (84 checks; the cloud's phone job runs all but `melt` + `speed`, which need a quiet machine). The preview: `&theme=` `&from=` `&expects=`
+  `&shell=`. Every day in them is a FIXED one. ⚠ Comparing pictures with the code before: whole screens differ by ONE brightness step of 256 now and then (Chrome's rounding, main against itself too): count what differs by more than 1.
+- ⚠ A FRESH MOUNT inside `resync()`: whatever the first screen still waits for checks `gen` (a mount counter), never `gone` alone. ⚠ The carving's inner wall sums EVERY step of the offset (`build.py#carve`): the last step alone nicks the letters' inner corners.
 - **RUN B**: the waves, the clouds, the gull, the sinking sun, the flames, the owl's head; then `FROM` = the first day.
 
 ## THE LOOK REDO (the owner, Dec 19 2026 — docs/games/plan.md "THE PASSWORD — THE LOOK REDO"; the pass: docs/games/passes/password-look-redo.md)
