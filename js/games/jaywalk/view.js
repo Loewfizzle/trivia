@@ -33,7 +33,10 @@ import { seasonWindow, dayKeyIn } from './season-gate.js';
 import { turnDay } from '../../core/week.js';
 /** J4 — WET NEON STREETS ships OFF in the live game (the owner's call — a later one-line add-on flips it; THE SEASONAL PACK carries it) */
 const WET_LIVE = false;
-import { getPref, setPref } from './lab-prefs.js';
+import { getPref, setPref, isOld } from './lab-prefs.js';
+import { createFrameClock, tickAt, partAt } from './frame-clock.js';
+/** DAY SMOOTH — the owner's phone A/B, read off the page's address: &jwclock=old · &daygpu=old · &sky=old (a look + a clock, never a rule) */
+const JW_CLOCK_OLD = isOld('jwclock'), OLD = { daygpu: isOld('daygpu') ? 'old' : '', sky: isOld('sky') ? 'old' : '' };
 import { ZOOM, ANGLE } from './camera.js';
 import * as SFX from './sfx.js';
 import { createCues, cuesAt } from './cues.js';
@@ -165,7 +168,8 @@ export function createView() {
   const awake = on => { const f = globalThis.__nsHoldAwake; if (f) { try { f(on, 'jaywalk'); } catch { /* audio is polish */ } } };
   const syncs = TEST ? [] : null;
   const srvNow = () => t0srv + (performance.now() - t0perf);
-  const anchor = () => { t0srv = serverNow(); t0perf = performance.now(); };
+  const FC = createFrameClock();   // (DAY SMOOTH — ONE CLOCK PER FRAME)
+  const anchor = () => { t0srv = serverNow(); t0perf = performance.now(); FC.reset(); };
   const soloGame = g => !!g && g.mode === 'solo' && Object.keys(g.participants || {}).length === 1;
   const mine = g => !!(g && g.participants && g.participants[uid]);
   const treePath = () => `rooms/${code}/jw/${matchId}`, nodePath = () => (D ? D.path : `${treePath()}/${uid}`);
@@ -194,7 +198,7 @@ export function createView() {
     try {
       if (!had) scenesMade++;
       if (TEST && !had && globalThis.__jwGlFail > 0) { globalThis.__jwGlFail--; throw new Error('test: the context did not start'); }   // (SMOOTH 4's E2E: a refused context)
-      night = had ? had.night : createNight(play, { kidColor: colorHex(me.color), zoom: ZOOM, angle: ANGLE, tier: tierMem(), look: lookNow() });
+      night = had ? had.night : createNight(play, { kidColor: colorHex(me.color), zoom: ZOOM, angle: ANGLE, tier: tierMem(), look: lookNow(), ...OLD });
       if (had) { night.setKidColor(colorHex(me.color)); night.resize(); }
       look = lookNow(); night.setLook(look); root.dataset.look = look;
     } catch {   // (A CONTEXT THAT DID NOT START: mount() asks again, GL_TRIES in all …)
@@ -221,7 +225,7 @@ export function createView() {
     const remake = () => {
       clearTimeout(t);
       if (gone || !night || night !== mine || !play || !cv.isConnected) return;
-      const me = (st.players && st.players[followUid || uid]) || {}, o = { kidColor: colorHex(me.color), zoom: night.zoom(), angle: night.angle(), tier: night.tier(), look: lookNow() }, rest = night.resting();
+      const me = (st.players && st.players[followUid || uid]) || {}, o = { kidColor: colorHex(me.color), zoom: night.zoom(), angle: night.angle(), tier: night.tier(), look: lookNow(), ...OLD }, rest = night.resting();
       if (offGL) offGL();
       try { night.destroy(); } catch { /* its context is gone */ }
       try { scenesMade++; night = createNight(play, o); night.setReveal(revealed ? 1 : 0, true); lineKey = ''; todKey = ''; todDirty = true; if (rest) night.rest(true); watchGL(); reSeason(); }
@@ -753,7 +757,7 @@ export function createView() {
   function advance(now, framed) {
     if (isMatch && now - lastPump > 100) { lastPump = now; syncMatch(st.game); }
     if (mode === 'wait') return null;
-    const c = tickNow();
+    const c = JW_CLOCK_OLD ? tickNow() : tickAt(framed ? FC.at(now, t0srv, t0perf) : FC.saw(srvNow()), go, TICK_HZ);
     if (mode === 'run') {
       let n = 0;
       const most = framed ? CATCH_UP : WAKE_UP;
@@ -796,7 +800,7 @@ export function createView() {
     if (waitTap && D) { if (now - veilAt < 500 && performance.now() - veilFrom > VEIL_WARM && !(night.startBusy && night.startBusy())) return; veilAt = now; }   // (SMOOTH 4 · Grok's P0-4 …)
     const t0 = performance.now(), g = st.game;
     const c = advance(now, true);
-    let a = mode !== 'run' || run.t < c.t || c.t < 0 ? 0 : c.a;
+    let a = mode !== 'run' ? 0 : JW_CLOCK_OLD ? (run.t < c.t || c.t < 0 ? 0 : c.a) : partAt(run.t, c);
     let drawRun = run, extra = null;
     if (isMatch && c) {
       const runs = runsNow();

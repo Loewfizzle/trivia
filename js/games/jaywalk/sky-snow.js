@@ -1,5 +1,5 @@
 // JAYWALK — THE SKYLINE SNOW (VARIETY B1 — docs/jaywalk.md "VARIETY B1"): on a snow day the falling snow goes on OVER the painted skyline
-// band (the 3D snow stops at the sea wall). ONE small DOM layer inside `.jw-skyline` (under the sea wall): two tiled flake layers — the far
+// band (the 3D snow stops at the sea wall). ONE small DOM layer inside `.jw-skyline` (under the sea wall; by day in `.jw-skytop` over it — DAY SMOOTH: the band's tint is never re-blended under a moving flake; white stays white in it): two tiled flake layers — the far
 // one smaller + slower (depth) — each moved by a transform-only CSS animation (the compositor: no draw call, no frame work). Light = fewer +
 // fainter flakes, heavy = more + whiter; by night a cool dim blue-white. Reduce motion: still flakes. Lives in THE SEASONAL PACK (winter).
 const CSS = `
@@ -26,15 +26,17 @@ const CSS = `
 `;
 let styled = false;
 
-/** → { set(fall 'none' | 'light' | 'heavy', day), rest(on), destroy() } — `sky` = the `.jw-skyline` element (built on the first snow) */
-export function createSkySnow(sky) {
+/** → { set(fall 'none' | 'light' | 'heavy', day), rest(on), destroy() } — `sky` = the `.jw-skyline` element (built on the first snow) · `top()` = the day's own band over it (or null: the old way) */
+export function createSkySnow(sky, top = () => null) {
   let el = null, fall = '', look = '', off = false;
   function make() {
     if (!styled) { const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); styled = true; }
     el = document.createElement('div'); el.className = 'jw-sky-snow'; el.setAttribute('aria-hidden', 'true');
     el.append(document.createElement('i'), document.createElement('i'));
-    const wall = sky.querySelector('.jw-seawall');
-    if (wall) sky.insertBefore(el, wall); else sky.append(el);
+  }
+  function place(day) {
+    const t = day ? top() : null, wall = sky.querySelector('.jw-seawall');
+    if (t) t.append(el); else if (wall) sky.insertBefore(el, wall); else sky.append(el);
   }
   return {
     set(f, day) {
@@ -43,7 +45,7 @@ export function createSkySnow(sky) {
       if (!el) make();
       if (m !== fall) { fall = m; if (m) el.dataset.fall = m; }
       const lk = day ? 'day' : 'night';
-      if (lk !== look) { look = lk; el.dataset.look = lk; }
+      if (lk !== look) { look = lk; el.dataset.look = lk; place(day); }
       const hide = !m || off;
       if (el.hidden !== hide) el.hidden = hide;
     },

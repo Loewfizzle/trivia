@@ -34,6 +34,9 @@ uniform sampler2D uShTex; uniform mat4 uShM; uniform float uShK; uniform vec2 uS
 #define DN(n, d) mix(n, d, uDay)
 varying vec2 vP; varying vec4 vKind; varying vec3 vState; varying float vFog; varying float vLane; varying vec3 vW;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// (DAY SMOOTH — THE FINE GRAIN fades to its OWN average where a cell nears a pixel: the far lanes neither shimmer nor pay for it. By day only)
+uniform float uLod; float px = 0.0;
+float grain(vec2 q, float n) { float k = 1.0 - smoothstep(0.74, 1.0, px * n); return k > 0.0 ? mix(0.5, hash(floor(q * n)), k) : 0.5; }
 float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 // (VARIETY B1 — THE SNOW-START SEAM: the ground's noise coordinate wraps ON A GATEWAY lane (every 50 — its paving + trim edge is a …
 float lwOf(float l) { return l < 50.0 ? l + 50.0 : mod(l, 50.0); }
@@ -96,6 +99,7 @@ vec3 areaGround(float ar, float x, float z, float seed, float lane) {
 }
 void main() {
   // (JAYWALK FINAL — Grok's review: THE FOG EARLY-OUT. A pixel that ends as pure fog, or under the day's fog bank (its colour is all it keeps), …
+  if (uDay * uLod > 0.5) px = max(fwidth(vP.x), fwidth(vP.y));
   if (vFog > 0.9999) { gl_FragColor = vec4(uFogCol, 1.0); return; }
   if (uDay > 0.5 && uWall - (vLane + vP.y) > 3.4) { gl_FragColor = vec4(mix(uFogBank * 0.98, uFogCol, vFog), 1.0); return; }
   float type = vKind.x, dn = vKind.y, up = vKind.z, seed = vKind.w, x = vP.x, z = vP.y, ar = vState.z;
@@ -106,7 +110,7 @@ void main() {
     c = mix(DN(vec3(0.064, 0.192, 0.092), vec3(0.285, 0.59, 0.195)), DN(vec3(0.088, 0.242, 0.112), vec3(0.385, 0.705, 0.25)), smoothstep(0.15, 0.85, pat));
     float va = uVA * uDay;
     c *= 1.0 + (smoothstep(0.44, 0.56, abs(fract(x * 0.5) - 0.5) * 2.0) - 0.5) * mix(mix(0.06, 0.075, uDay), 0.15, va);   // (VARIETY A: the MOWING STRIPES a column wide read by day)
-    c *= 0.975 + 0.05 * hash(floor(vec2(x * 19.0, lw * 19.0)));
+    c *= 0.975 + 0.05 * grain(vec2(x, lw), 19.0);
     if (va > 0.5) { float vn = vnoise(vec2(x * 0.16, lw * 0.16) + 9.0); c *= 0.9 + 0.2 * vn; c = mix(c, c * vec3(1.08, 1.02, 0.78), 0.45 * smoothstep(0.6, 0.85, vnoise(vec2(x * 0.3, lw * 0.3) + 21.0))); }   // (gentle variation: larger light / dark patches + a few sun-dried ones)
     if (uDew > 0.001) { vec2 dq = vec2(x * 11.0, lw * 11.0); float dh = hash(floor(dq) + 5.3); float tw = 0.55 + 0.45 * sin(uTime * (1.7 + dh * 2.6) + dh * 60.0);
       c += vec3(1.0, 0.97, 1.0) * uDew * step(0.9, dh) * tw * smoothstep(0.2, 0.0, length(fract(dq) - 0.5 - (vec2(fract(dh * 37.0), fract(dh * 91.0)) - 0.5) * 0.5)) * 0.85; }   // (THE DEW: small twinkling points — the pink sunrise's)
@@ -124,11 +128,11 @@ void main() {
     c *= 1.0 - sk * (1.0 - smoothstep(0.0, 0.22, z)) * soft - sk * (1.0 - smoothstep(0.0, 0.22, 1.0 - z)) * softU;
   } else if (type < 1.5) {
     float ag = mix(16.0, 42.0, uDay);
-    c = DN(vec3(0.062, 0.062, 0.086), vec3(0.36, 0.37, 0.40)) * (mix(0.92, 0.966, uDay) + mix(0.16, 0.068, uDay) * hash(floor(vec2(x * ag, z * ag))));
+    c = DN(vec3(0.062, 0.062, 0.086), vec3(0.36, 0.37, 0.40)) * (mix(0.92, 0.966, uDay) + mix(0.16, 0.068, uDay) * grain(vec2(x, z), ag));
     c *= 1.0 + uDay * 0.06 * (vnoise(vec2(x * 0.8, (lwOf(vLane) + z) * 2.2)) - 0.5);
     if (uVA * uDay > 0.5) {   // (VARIETY A — the asphalt by day: a fine aggregate, the wheel tracks' wear, an oil spot, hairline cracks)
       float rl = lwOf(vLane) + z;
-      c *= 0.9 + 0.13 * hash(floor(vec2(x * 70.0, rl * 70.0))) + 0.05 * vnoise(vec2(x * 9.0, rl * 9.0));
+      c *= 0.9 + 0.13 * grain(vec2(x, rl), 70.0) + 0.05 * vnoise(vec2(x * 9.0, rl * 9.0));
       c *= 1.0 - 0.07 * (smoothstep(0.1, 0.0, abs(z - 0.3)) + smoothstep(0.1, 0.0, abs(z - 0.7))) * (0.6 + 0.4 * vnoise(vec2(x * 1.3, rl)));
       float oh = hash(floor(vec2(x * 0.7, rl * 1.3)) + 2.1); c *= 1.0 - 0.18 * step(0.86, oh) * smoothstep(0.32, 0.05, length((fract(vec2(x * 0.7, rl * 1.3)) - 0.5) * vec2(1.0, 1.8)));
       c *= 1.0 - 0.22 * smoothstep(0.022, 0.0, abs(vnoise(vec2(x * 1.7, rl * 1.7) + 4.0) - 0.5)) * smoothstep(0.55, 0.75, vnoise(vec2(x * 0.5, rl * 0.5) + 13.0));
@@ -256,7 +260,7 @@ export function createGround(n, fog) {
   const uniforms = { uTime: { value: 0 }, uFog: { value: fog }, uFogCol: { value: new THREE.Vector3(...rgb(FOG_HEX)) }, uQ: { value: 1 }, uDay: { value: 0 }, uWall: { value: -99 },
     uWet: { value: 0 },
     // VARIETY A — the day's grade + the sun's shadows (night.js#lookGL / #sunPass) + the fog bank's colour (THE FOG CHECK)
-    uVA: { value: 1 }, uWarm: { value: new THREE.Vector3(1, 1, 1) }, uCool: { value: new THREE.Vector3(1, 1, 1) }, uCloud: { value: 0 }, uDew: { value: 0 },
+    uVA: { value: 1 }, uWarm: { value: new THREE.Vector3(1, 1, 1) }, uCool: { value: new THREE.Vector3(1, 1, 1) }, uCloud: { value: 0 }, uDew: { value: 0 }, uLod: { value: 1 },
     uShTex: { value: WHITE1 }, uShM: { value: new THREE.Matrix4() }, uShK: { value: 0 }, uShTx: { value: new THREE.Vector2(1 / 1024, 1 / 2048) }, uFogBank: { value: new THREE.Vector3(0.875, 0.906, 0.933) } };
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: GROUND_V, fragmentShader: GROUND_F, uniforms }));
   mesh.frustumCulled = false; mesh.renderOrder = -1;

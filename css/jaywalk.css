@@ -61,6 +61,9 @@
    its foot fades into the lanes' fog. NIGHT LIFE: the aviation lights blink, a few neon blocks flicker (opacity only). */
 .jw-skyline { position: absolute; left: 0; right: 0; top: 0; height: 24%; overflow: hidden; pointer-events: none; background: #0b0716; }
 .jw-skyline-img { position: absolute; left: 50%; top: 0; height: 100%; aspect-ratio: 1280 / 432; transform: translate3d(-50%, 0, 0); will-change: transform; }
+/* DAY SMOOTH — the day sky's MOVING things (fireworks, snow): the skyline's own box, its foot at the sea wall's cap; over the band, outside its filter + blend */
+.jw-skytop { position: absolute; left: 0; right: 0; top: 0; height: calc(24% - clamp(13px, 1.9vh, 18px)); overflow: hidden; pointer-events: none; }
+.jw-skytop-pic { position: absolute; left: 50%; top: 0; bottom: calc(-1 * clamp(13px, 1.9vh, 18px)); aspect-ratio: 1280 / 432; transform: translate3d(-50%, 0, 0); will-change: transform; }
 /* THE PAINTED SKYLINES (H5C — skyline.js): two picture layers — the one on screen + the one a gate cross-fades to (opacity only) */
 .jw-sky-pic { position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat; will-change: opacity; }
 /* THE FAR EDGE (H5C — the owner: "a real far edge"): the band is SOLID down to its foot (no fade: nothing half-see-through ever floats

@@ -84,7 +84,7 @@ export function createSeasonal(A) {
     if (SKS) { SKS.set(f, d); return; }
     if (sksP || f === 'none' || !f) return;
     const el = A.sky() && A.sky().parentElement;
-    if (el) sksP = lazyImport(import('./sky-snow.js'), './sky-snow.js').then(M => { if (A.dead()) return; SKS = M.createSkySnow(el); SKS.set(SZ.snowfall, !!(F && F.day)); if (resting) SKS.rest(true); }, () => { sksP = null; });
+    if (el) sksP = lazyImport(import('./sky-snow.js'), './sky-snow.js').then(M => { if (A.dead()) return; SKS = M.createSkySnow(el, () => { const t = A.skyTop && A.skyTop(); return t ? t.parentElement : null; }); SKS.set(SZ.snowfall, !!(F && F.day)); if (resting) SKS.rest(true); }, () => { sksP = null; });
   };
   /** a light this frame — kept if it is among the 16 that matter most (the lanes ahead of the kid; far behind the camera never) */
   function glow(x, z, hex, k) {
@@ -149,6 +149,8 @@ export function createSeasonal(A) {
   }
 
   // ---- JT1 — THE FIREWORKS (fireworks.js — Dec 31 · Jan 1 · Jul 4 only)
+  /** DAY SMOOTH — by day over the band, in the sky's own colours; by night (and `&sky=old`) in the picture's layer, as ever */
+  const fwPlace = day => { const t = day && A.skyTop ? A.skyTop() : null; FW.place(t || A.sky(), t ? A.skyKey() : ''); };
   let FW = null, fwP = null, resting = false;   // (resting — JT2: behind a final screen; a canvas made then is freed at once)
   function loadFireworks() {
     if (FW || fwP) return fwP || Promise.resolve(true);
@@ -399,7 +401,7 @@ export function createSeasonal(A) {
         Uf.uKid.value.set(f.kidX, f.kidY, 0);
       } else fall.show(0);
       // JT1 — NEW YEAR'S: the fireworks over the skyline (their own small canvas in the skyline layer — no draw call of the scene's)
-      if (FW) FW.frame(clock, f.dt, day, localMinutes());
+      if (FW) { if (SZ.fireworks) fwPlace(day); FW.frame(clock, f.dt, day, localMinutes()); }
     },
     /** J4 — the fall's program warmed with the scene's (the start frame): → a function that puts it back */
     warmIn() {

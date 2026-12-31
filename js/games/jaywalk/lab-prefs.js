@@ -3,3 +3,5 @@
 const KEY = 'jw:lab:';
 export const getPref = (k, d) => { try { const v = localStorage.getItem(KEY + k); return v == null ? d : v; } catch { return d; } };
 export const setPref = (k, v) => { try { localStorage.setItem(KEY + k, String(v)); } catch { /* not remembered: fine */ } };
+/** DAY SMOOTH — is this page's address asking for the code before? (`&jwclock=old`, `&daygpu=old`, `&sky=old`) */
+export const isOld = k => { try { return new URLSearchParams(location.search).get(k) === 'old'; } catch { return false; } };

@@ -54,13 +54,15 @@ const SUN_D = Object.freeze([0.971, -0.24]), SW_FP = 0.8, SW_A = 1, SW_MAX = 0.5
 const SW_GREY = Object.freeze({ k: 0.3, a: 0.4, soft: [0.22, 0.1] }), NO_SWEEP = -1;
 /** THE FOG BANK's layers (back → front): [lanes behind the bank's edge, height, a puff's width + height, alpha, drift (cells / s), … */
 const FOG_LAYERS = Object.freeze([
-  [-7.9, 2.95, 8.0, 5.0, 0.85, 0.05, 0xf6f9fb, 0xbccad8, 2.5],
-  [-5.9, 2.9, 7.0, 4.5, 0.85, -0.08, 0xf0f5f8, 0xc0cddb, 2.25],
-  [-4.2, 2.75, 6.4, 4.0, 0.9, 0.07, 0xf8fbfc, 0xc6d2de, 2.05],
-  [-2.7, 1.3, 6.2, 4.0, 1.0, 0.11, 0xf2f6f9, 0xd0dbe5, 2.2],
-  [-1.3, 0.95, 4.6, 3.0, 0.9, -0.18, 0xfbfdfe, 0xdde6ee, 1.7],
-  [-0.1, 0.6, 3.3, 2.1, 0.55, 0.28, 0xffffff, 0xecf2f6, 1.35],
+  [-7.9, 2.95, 8.8, 5.0, 1.0, 0.05, 0xf6f9fb, 0xbccad8, 4.75],
+  [-5.9, 2.9, 8.05, 4.5, 1.0, -0.08, 0xf0f5f8, 0xc0cddb, 4.75],
+  [-4.2, 2.75, 7.7, 4.0, 1.1, 0.07, 0xf8fbfc, 0xc6d2de, 3.8],
+  [-2.7, 1.3, 8.05, 4.0, 1.05, 0.11, 0xf2f6f9, 0xd0dbe5, 2.715],
+  [-1.3, 0.95, 6.2, 3.0, 1.0, -0.18, 0xfbfdfe, 0xdde6ee, 2.112],
+  [-0.1, 0.6, 4.3, 2.1, 0.6, 0.28, 0xffffff, 0xecf2f6, 1.728],
 ]);
+/** … before DAY SMOOTH (`&daygpu=old`): each layer's puff width, alpha, step — 126 quads; now 80, a little wider: never thinner at the kid's lane */
+const FOG_WAS = [[8.0, 0.85, 2.5], [7.0, 0.85, 2.25], [6.4, 0.9, 2.05], [6.2, 1.0, 2.2], [4.6, 0.9, 1.7], [3.3, 0.55, 1.35]];
 const ease = t => t * t * (3 - 2 * t);
 /** J4 — WINTER · JT1 — SEASONS (docs/jaywalk.md "JT1 — SEASONS"): a VIEW — every seasonal layer is THE SEASONAL PACK's (seasonal.js, fetched … */
 const NO_SEASON = Object.freeze({ day: '', winter: 0, christmas: 0, snowfall: 'none', wet: 0, autumn: 0, hat: '', fireworks: '', spooky: 0, any: false });
@@ -187,7 +189,8 @@ export function createNight(host, o = {}) {
   const lambert = (leaf = false) => { const m = fogUp(new THREE.MeshLambertMaterial({ vertexColors: true })); seaMats.push([m, leaf]); if (SP) SP.patch(m, leaf); return m; };
   const glossy = (rough, envI) => new THREE.MeshStandardMaterial({ roughness: rough, metalness: 0, envMapIntensity: envI });
 
-  const ground = createGround(POOL, fogV);
+  const ground = createGround(POOL, fogV), FOG_OLD = o.daygpu === 'old';   // (DAY SMOOTH — `&daygpu=old`: the full grain + every puff, the owner's A/B)
+  if (FOG_OLD) ground.uniforms.uLod.value = 0;
   scene.add(ground.mesh);
   const flatGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), billGeo = new THREE.PlaneGeometry(1, 1), unit = new THREE.BoxGeometry(1, 1, 1);
   const GEO = { tree: buildTree(), tuft: buildTuft(), log1: buildLog(1), log2: buildLog(2), log3: buildLog(3), log4: buildLog(4), truck: buildTruck(), barricade: buildBarricade() };
@@ -272,7 +275,7 @@ export function createNight(host, o = {}) {
   const SPAPI = {
     scene, renderer, kind, unkind, K, KM, X, Z, COLS, hsh, reduce, fogV, build, parseGlb, mats: seaMats,
     lambert: () => lambert(), ground: null, part: (...a) => part(...a),
-    kid: () => (KM.kid ? { kid: KM.kid, ghosts: KM.ghosts } : null), sky: () => skyImg, course: () => courseRef, area, dead: () => dead, rewarm() { needWarm = true; },
+    kid: () => (KM.kid ? { kid: KM.kid, ghosts: KM.ghosts } : null), sky: () => skyImg, skyTop: skyTopGet, skyKey: () => skyK, course: () => courseRef, area, dead: () => dead, rewarm() { needWarm = true; },
     sound: id => { if (onSound) { try { onSound(id); } catch { /* audio is polish */ } } },
   };
   /** fetch THE SEASONAL PACK for a day ('d20261224') — a season day only (or `force`: the lab) → a promise (true = the day's pieces are in) */
@@ -422,6 +425,13 @@ export function createNight(host, o = {}) {
   seaWall.className = 'jw-seawall'; farHaze.className = 'jw-farhaze'; wallDay.className = 'is-day'; seaWall.append(wallStone, wallDay);
   for (const x of [8, 29, 50, 71, 92]) { const l = document.createElement('b'); l.style.left = `${x}%`; seaWall.append(l); }
   sky.append(skyImg, seaWall); host.append(sky, farHaze);
+  // (DAY SMOOTH — what MOVES in the sky by day (fireworks, snow) stands in a band of its OWN over .jw-skyline: under its filter + blend Safari re-blended the band every frame)
+  let skyTop = null, skyTopPic = null;
+  function skyTopGet() {
+    if (o.sky === 'old') return null;
+    if (!skyTop) { skyTop = document.createElement('div'); skyTopPic = document.createElement('div'); skyTop.className = 'jw-skytop'; skyTopPic.className = 'jw-skytop-pic'; skyTopPic.style.transform = skyImg.style.transform; skyTop.append(skyTopPic); sky.after(skyTop); }
+    return skyTopPic;
+  }
   const coverEl = document.createElement('div'); coverEl.className = 'jw-cover'; coverEl.setAttribute('aria-hidden', 'true');
   let covered = false, coverT = 0, fadeAsk = null;
   const FADE_LOOK_MS = 1000, UNCOVER_MS = 280;
@@ -503,14 +513,14 @@ export function createNight(host, o = {}) {
   }
 
   /** THE LOOK: 'night' = neon · 'day' = a sunny harbor — ONE scene, switched at once. A VIEW: no rule sees it. */
-  let lookSet = false, resting = 0, otherWarm = false;
+  let lookSet = false, resting = 0, otherWarm = false, coverHex = -1, skyK = '';
   let spook = 0;
   /** the look's GPU half for `day` as set — setLook's + THE OTHER LOOK's PREWARM (warm()) */
   function lookGL() {
     const g = day && VA ? GR || GRADE.noon : null, U = ground.uniforms;
     let fogHex = g ? g.fog : day ? DAY_FOG_HEX : FOG_HEX;
     if (spook) fogHex = C.setHex(fogHex, THREE.LinearSRGBColorSpace).lerp(C2.setHex(day ? SPOOK.day : SPOOK.night, THREE.LinearSRGBColorSpace), SPOOK.k[day ? 1 : 0]).getHex(THREE.LinearSRGBColorSpace);
-    scene.background.setHex(fogHex); scene.fog.color.setHex(fogHex); coverEl.style.backgroundColor = `#${fogHex.toString(16).padStart(6, '0')}`;
+    scene.background.setHex(fogHex); scene.fog.color.setHex(fogHex); if (fogHex !== coverHex) { coverHex = fogHex; coverEl.style.backgroundColor = `#${fogHex.toString(16).padStart(6, '0')}`; }
     U.uFogCol.value.set(...rgb(fogHex)); U.uDay.value = day ? 1 : 0;
     hemi.color.setHex(g ? g.hemi[0] : day ? 0xd6e9ff : 0x8fa0ff); hemi.groundColor.setHex(g ? g.hemi[1] : day ? 0xc2ab84 : 0x1a1030); hemi.intensity = g ? g.hemi[2] : day ? 2.1 : 1.5;
     key.color.setHex(g ? g.key[0] : day ? 0xffe6b4 : 0xdfe4ff); key.intensity = g ? g.key[1] : day ? 2.7 : 1.55;   // (… under a WARMER sun key)
@@ -522,13 +532,13 @@ export function createNight(host, o = {}) {
     for (const m of carMats) { m.roughness = g ? g.gloss : 0.28; m.envMapIntensity = g ? g.shine : 1.1; }
     if (K.trucks) { const m = K.trucks.mesh.material; m.roughness = g ? g.gloss + 0.04 : 0.3; m.envMapIntensity = g ? g.shine * 0.9 : 1; }
     fogPaint();
-    sky.dataset.tod = day ? (VA && TD ? TD.tod : 'noon') : 'night'; sky.dataset.wx = day && VA && TD && TD.overcast ? 'overcast' : ''; farHaze.dataset.tod = sky.dataset.tod; farHaze.dataset.wx = sky.dataset.wx;
+    { const td = day ? (VA && TD ? TD.tod : 'noon') : 'night', wx = day && VA && TD && TD.overcast ? 'overcast' : ''; skyK = wx || td; if (sky.dataset.tod !== td) sky.dataset.tod = farHaze.dataset.tod = td; if (sky.dataset.wx !== wx) sky.dataset.wx = farHaze.dataset.wx = wx; }   // (DAY SMOOTH: only what changed — this runs mid-run)
     if (day && !envDay) { try { envDay = dayEnv(renderer); } catch { envDay = null; } }
     scene.environment = day ? envDay || env : env;
-    for (const q of [K.flat, K.bill]) { const m = q.mesh.material; m.blending = day ? THREE.NormalBlending : THREE.AdditiveBlending; m.uniforms.uDay.value = day ? 1 : 0; m.needsUpdate = true; }
+    for (const q of [K.flat, K.bill]) { const m = q.mesh.material; m.blending = day ? THREE.NormalBlending : THREE.AdditiveBlending; m.uniforms.uDay.value = day ? 1 : 0; }   // (blending = the renderer's own state: no new program)
     K.shadow.mesh.material.uniforms.uDay.value = day ? 1 : 0;
     shadowLook(g);
-    fish.material.blending = day ? THREE.NormalBlending : THREE.AdditiveBlending; fish.material.needsUpdate = true;
+    fish.material.blending = day ? THREE.NormalBlending : THREE.AdditiveBlending;
     curtain.material.color.setHex(day ? 0xdfe7ee : VEIL.night); curtain.material.opacity = day ? 1 : VEIL.nightA; curtain.material.map = day ? veilSolid : veilTex; lip.visible = day;   // (swapped, never added: no new program)
     fogPaint();
   }
@@ -1008,7 +1018,7 @@ export function createNight(host, o = {}) {
     sunCut = SMOOTH && day ? viewTopZ() : -Infinity;
     skyBias += (skyBiasT - skyBias) * (reduce ? 1 : 1 - Math.exp(-dt / 650)); if (Math.abs(skyBiasT - skyBias) < 0.02) skyBias = skyBiasT;
     const sl = Math.round(skyShift(skyBias, rig.x() * 2.2 - rig.yaw() * 28, skyRoomPc, skyMax, skyMin) * 20) / 20;
-    if (sl !== skyAt) { skyAt = sl; skyImg.style.transform = `translate3d(${(-50 - sl).toFixed(2)}%,0,0)`; wallStone.style.transform = wallDay.style.transform = `translate3d(${(-sl * skyPicW * 0.0115).toFixed(1)}px,0,0)`; }
+    if (sl !== skyAt) { skyAt = sl; skyImg.style.transform = `translate3d(${(-50 - sl).toFixed(2)}%,0,0)`; if (skyTopPic) skyTopPic.style.transform = skyImg.style.transform; wallStone.style.transform = wallDay.style.transform = `translate3d(${(-sl * skyPicW * 0.0115).toFixed(1)}px,0,0)`; }
 
     { const c0 = Math.floor(camY), a0 = areaIndex(c0 - 12), a1 = areaIndex(c0 + 20), a2 = areaIndex(c0 + 52), vk = (a0 + 2) * 100 + (a1 + 2) * 10 + a2 + 2; if (vk !== vwKey || VL.due() || (PR && PR.due())) { vwKey = vk; const near = nearNow = [...new Set([...STILL.areas, a0, a1, a2])]; stillWinter = winterT; stillWanted = PR ? 2 : 1; VL.want(near); if (PR) PR.want(near); } if (!prAsk) prGet(); }   // (SMOOTH 4: the start's areas stay in for the page — PLAY AGAIN never loads them in play)
     for (const k in K) K[k].reset();   // (SMOOTH 2: no array a frame)
@@ -1304,7 +1314,7 @@ export function createNight(host, o = {}) {
       const T = reduce ? 0 : clock / 1000, wrap = v => ((v % 19) + 19) % 19 - 9.5;
       K.shadow.raw(0, 0.06, Z(wallE + 1.25), 34, 1, 3.2, 0, 0, 1, 4, 0.2);
       for (let li = 0; li < FOG_LAYERS.length; li++) {
-        const FLi = FOG_LAYERS[li], dz = FLi[0], y0 = FLi[1], sw = FLi[2], sh = FLi[3], al = FLi[4], sp = FLi[5], stp = FLi[8];
+        const FLi = FOG_LAYERS[li], WAS = FOG_OLD ? FOG_WAS[li] : null, dz = FLi[0], y0 = FLi[1], sw = WAS ? WAS[0] : FLi[2], sh = FLi[3], al = WAS ? WAS[1] : FLi[4], sp = FLi[5], stp = WAS ? WAS[2] : FLi[8];
         if (tier === 0 && li === 1) continue;
         for (let c = -9.5, id = 0; c < 9.5; c += stp, id++) {
           const r1 = hsh(977 + li * 31, id), r2 = hsh(1543 + li * 17, id), sz = 0.74 + 0.52 * r1;
@@ -1499,7 +1509,7 @@ export function createNight(host, o = {}) {
       renderer.dispose();
       try { renderer.forceContextLoss(); } catch { /* fine */ }
       el.width = 0; el.height = 0;
-      el.remove(); sky.remove(); farHaze.remove(); skyHold.clear(); clearTimeout(coverT); coverEl.remove(); fadeAsk = null;
+      el.remove(); sky.remove(); farHaze.remove(); if (skyTop) skyTop.remove(); skyHold.clear(); clearTimeout(coverT); coverEl.remove(); fadeAsk = null;
     },
   };
 }
