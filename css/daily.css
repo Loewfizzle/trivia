@@ -26,6 +26,9 @@ body[data-look="day"] .dy-overlay {
   --dy-row-me: rgba(47, 134, 255, 0.12); --info: #0a5aa6;
   background: linear-gradient(180deg, var(--dy-bg-1), var(--dy-bg-0) 55%);
 }
+/* THE STRIP UNDER THE PAGE BY DAY (the owner, Dec 30): his home-screen app's page ends about 61 pt short of the screen, and what showed below it was the site's night ground:
+   by day <html> + <body> wear this page's own foot. Only while THE DAILY SCREEN is up: a run's data-daily is "run", its strip js/daily/foot.js's. */
+html:has(> body[data-daily="screen"][data-look="day"]), body[data-daily="screen"][data-look="day"] { background: #e9f4ff; }
 /* the corner rule on these screens: BACK takes the top-left (like the profile), the music stays top-right over the overlay — at the SCREEN's
    corner (DFIX3: the menus' "beside the gear" offset put it half over the sign at 430; there is no gear here) */
 body[data-daily] .menu-btn { display: none !important; }
@@ -173,8 +176,8 @@ body[data-look="day"] .dy-art .bl-earth, body[data-look="day"] .dy-sec-art .bl-e
 body .dy-art .bl-earth, body .dy-sec-art .bl-earth, body .dy-wp-mark .bl-earth { filter: drop-shadow(0 0 2px rgba(47, 141, 255, 0.7)) drop-shadow(0 0 7px rgba(47, 141, 255, 0.35)); }
 body[data-look="day"] .dy-art .bl-earth, body[data-look="day"] .dy-sec-art .bl-earth { filter: none; }
 /* COAST CLEAR's LIGHTHOUSE (Dec 26): solid parts — a thin glow only, so the gaps between them stay open; by day the beam a touch fainter */
-body .dy-art .cc-lh, body .dy-sec-art .cc-lh, body .dy-wp-mark .cc-lh { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tk) 32%, transparent)); }
-body[data-look="day"] .dy-art .cc-lh, body[data-look="day"] .dy-sec-art .cc-lh { filter: none; --lh-beam: 0.3; }
+body .dy-art .tk-lh, body .dy-sec-art .tk-lh, body .dy-wp-mark .tk-lh { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tk) 32%, transparent)); }
+body[data-look="day"] .dy-art .tk-lh, body[data-look="day"] .dy-sec-art .tk-lh { filter: none; --lh-beam: 0.3; }
 body[data-look="day"] .dy-art .br-iris, body[data-look="day"] .dy-sec-art .br-iris { --br-iris: #b06a00; }   /* (never the week sheet's mark — .dy-wp-mark: that sheet is dark in both looks, its iris stays the night amber) */
 /* HIGH RISE DAILY B — A GAME's MARK (JAYWALK's sneaker · HIGH RISE's tower — ticket-art.js#markArt): every tube in ITS OWN colour (--mc), the
    mark's own tube width (--msw), a lighter core at night; by day the day colour (--md — a near-white tube = navy), no core, no glow */

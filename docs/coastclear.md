@@ -479,7 +479,7 @@ The daily's game, alone, any time, from the games list, in three levels. **LIVE 
 
 - **One icon, the daily's:** the green lighthouse, since Dec 27 Ben's "Big beam". Its six parts live once, in `core/marks.js#lighthouse` (in the ticket's 24 box): a see-through beam (34 %; 30 % on the day
   ticket), roof, lamp, balcony, the tower's three slanted bands, all SOLID with thin outlines, + the wave, a line. `daily/ticket-art.js` draws them in the ticket's ink, the mark takes them into the 100 box
-  (`absPath`). **THE GAPS STAY OPEN:** no white core line, no thick house stroke, a thin glow only (css/daily.css `.cc-lh`; `solid` in the mark). A sign that can only bend tubes (the start's) draws its
+  (`absPath`). **THE GAPS STAY OPEN:** no white core line, no thick house stroke, a thin glow only (css/daily.css `.tk-lh`; `solid` in the mark). A sign that can only bend tubes (the start's) draws its
   clean line version, `sign`. The PLAY list, the pop-up's tile, the HOW TO PLAY tab: `#9cff7a`, on a dark ground by
   day too, so the ticket's day green is not needed there. The sign at the start is pink, like every game's.
 - **Its place in PLAY:** `config.js` `topUntil` holds it right under the NEW games for 7 streak days, then popularity decides (docs/progression.md "THE GAMES LIST ORDER"). No NEW tag, no `live`
