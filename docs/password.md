@@ -227,7 +227,7 @@ boards, the share LINE: unchanged. See it on a phone: `/password-look` (below).
 - **THE LOOK PAGE** — `/password-look` (`password-look.html` + `look-page.js`): the REAL view on the practice judge (`fake-judge.js`, shared with the preview), CRANE · LIGHT, no account, no `/api`, nothing saved, linked from
   nowhere. `?look=nordhouse | japan` · `&word=1 | 2` · `&end=win | out` (`&word=1&end=out` = LOCKED OUT at the beach). ‹ BACK = start again.
 - **TESTS**: `tests/password-nordhouse.test.mjs` · `tests/integration/password-nordhouse.mjs` (84 checks; the cloud's phone job runs all but `melt` + `speed`, which need a quiet machine). The preview: `&theme=` `&from=` `&expects=`
-  `&shell=`. Every day in them is a FIXED one. ⚠ Comparing pictures with the code before: whole screens differ by ONE brightness step of 256 now and then (Chrome's rounding, main against itself too): count what differs by more than 1.
+  `&shell=`. Every day in them is a FIXED one. ⚠ tests.yml's emulator scripts stand between single quotes: no apostrophe in their comments (`tests/workflows.test.mjs` finds one). ⚠ Comparing pictures with the code before: whole screens differ by ONE brightness step of 256 now and then (Chrome's rounding, main against itself too): count what differs by more than 1.
 - ⚠ A FRESH MOUNT inside `resync()`: whatever the first screen still waits for checks `gen` (a mount counter), never `gone` alone. ⚠ The carving's inner wall sums EVERY step of the offset (`build.py#carve`): the last step alone nicks the letters' inner corners.
 - **RUN B**: the waves, the clouds, the gull, the sinking sun, the flames, the owl's head; then `FROM` = the first day.
 
