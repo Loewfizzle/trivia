@@ -13,11 +13,14 @@
 // one canvas in the gate's layer (signs.js — drawn once: `sign(day)`). Each is a plain <img> layer of its own from the mount (will-change, an identity transform, its
 // aim point as the origin: flight.js), with no mask over it: on a wide screen the soft sides are two strips of the blurred picture laid OVER the column's edges. The scene has its own cover scale (fit.js#dayScene). THE MEMORY: only the look on
 // screen is held; the other one is fetched when the look changes, then the old one's layers go (`drop(look)`).
-//   createScene({ onShown }) → { el, set({ stage, look }), layout(fit), preload(stage, look), warm(stage, look), name(), ready(), isReady(stage, look), sign(day),
+// NORDHOUSE (Dec 30): `T` = the day's look (themes.js): its own pictures; THE BEACH = the painting + the sun behind the horizon's edge + one wave + the driftwood (each a piece of its own: run B moves
+// them), THE BONFIRE = one painting; both slide up on a short page (fit.js#slideOf). melt(stage) = the bonfire fading in OVER the beach, which stays whole under it (fading both would show the black behind).
+//   createScene({ onShown, T }) → { el, set({ stage, look }), layout(fit), preload(stage, look), warm(stage, look), name(), ready(), isReady(stage, look), sign(day),
 //     drop(look), flies() → { pic, gate }, destroy() }
 import { h } from '../../ui/dom.js';
-import { PICS, SIGNS, PX_PT } from './art.js';
-import { COMP_W, COMP_H, seamOf, dayScene, trayOf } from './fit.js';
+import { SIGNS, PX_PT, PIC_W, PIC_H } from './art.js';
+import { COMP_W, COMP_H, seamOf, dayScene, trayOf, slideOf, sunDownOf } from './fit.js';
+import { THEMES } from './themes.js';
 import { columnFit, writePosts, MOST_SIGNS } from './signs.js';
 import { originOf, fresh } from './flight.js';
 
@@ -30,10 +33,13 @@ export function tierOf(fit, nav = globalThis.navigator || {}, dpr = globalThis.d
   return COMP_W * (fit ? fit.s : 1) * dpr > 900 ? 'src' : 'src2';
 }
 
-export function createScene({ onShown = null } = {}) {
+const pct = (v, of) => `${(v / of * 100).toFixed(4)}%`, boxed = (e, [x, y, w, hh], W = PIC_W, H = PIC_H) => (Object.assign(e.style, { left: pct(x, W), top: pct(y, H), width: pct(w, W), height: pct(hh, H) }), e);   // (a piece's place, in shares of its painting: a resize moves nothing by hand)
+
+export function createScene({ onShown = null, T = THEMES.japan } = {}) {
+  const PICS = T.pics;
   const el = h('div.pw-scene', { 'aria-hidden': 'true' });
   const layers = new Map();
-  let stage = 'front', look = 'night', gone = false, fit = null, tier = null, dayTier = null, shown = '', signDay = '';
+  let stage = 'front', look = 'night', gone = false, fit = null, tier = null, dayTier = null, shown = '', signDay = '', melting = null;
   const nameOf = (st, lk) => `${st}-${lk}`;
   const isDay = name => name.endsWith('-day');
   const dec = i => Promise.race([(i.decode ? i.decode() : new Promise((res, rej) => { i.onload = res; i.onerror = rej; })).catch(() => {}), new Promise(res => setTimeout(res, 6000))]);   // (a download that HANGS: shown as it is after 6 s — never a board hidden while its clock runs)
@@ -63,13 +69,14 @@ export function createScene({ onShown = null } = {}) {
     const pic = (cls, src) => h(`img.${cls}`, { alt: '', draggable: 'false', decoding: 'async', src });
     const blur = h('i.pw-pic-blur'), top = pic('pw-pic-top', p[t]);
     const cv = p.gate ? h('canvas.pw-signs') : null, front = p.gate ? pic('pw-gate-pic', p[t === 'src2' ? 'gate2' : 'gate']) : null, gate = p.gate ? h('div.pw-gate', front, cv) : null;
-    const comp = h('div.pw-pic-comp', top, gate), sides = [0, 1].map(() => h('canvas.pw-side', { hidden: true }));
+    const S = p.sun, sun = S ? boxed(h('div.pw-sunbox', boxed(h('i.pw-sun'), S.box, S.clip[2], S.clip[3])), S.clip) : null, parts = (p.parts || []).map(q => boxed(pic(`pw-part.is-${q.k}`, q[t]), q.box));
+    const comp = h('div.pw-pic-comp', top, sun, parts, gate), sides = [0, 1].map(() => h('canvas.pw-side', { hidden: true }));
     const L = h('div.pw-pic.is-day', { dataset: { k: name } }, blur, comp, sides);
     el.append(L);
     const small = load(p.blur), atlas = gate ? load(SIGNS.src) : null;
-    const rec = { el: L, comp, top, gate, cv, name, sides, small, atlas: null, drawn: '' };
+    const rec = { el: L, comp, sun, top, gate, cv, name, sides, small, atlas: null, drawn: '' };
     if (atlas) dec(atlas).then(() => { rec.atlas = atlas; write(rec); });
-    rec.ready = Promise.all([dec(top), dec(small), front ? dec(front) : null, atlas ? dec(atlas) : null]).then(() => {
+    rec.ready = Promise.all([dec(top), dec(small), front ? dec(front) : null, atlas ? dec(atlas) : null, ...parts.map(dec)]).then(() => {
       if (gone) return;
       blur.style.backgroundImage = `url("${p.blur}")`;
       write(rec); soften(rec); rec.ok = true;
@@ -114,6 +121,8 @@ export function createScene({ onShown = null } = {}) {
       const d = dayScene(fit);
       rec.el.classList.toggle('is-wide', d.wide);
       Object.assign(rec.comp.style, { left: `${d.x}px`, width: `${d.w}px` });
+      if (T.slide) Object.assign(rec.comp.style, { top: `${(-slideOf(fit) * d.c / PX_PT).toFixed(2)}px`, bottom: 'auto', height: `${d.h}px` });
+      if (rec.sun) rec.sun.style.setProperty('--sd', `${(sunDownOf(fit) * d.c / PX_PT).toFixed(2)}px`);
       const [ax, ay] = originOf(rec.gate ? 'two' : 'one', d.c);
       for (const e of [rec.top, rec.gate]) if (e) Object.assign(e.style, { width: `${d.w}px`, height: `${d.h}px`, transformOrigin: `${ax.toFixed(2)}px ${ay.toFixed(2)}px` });
       soften(rec);
@@ -134,6 +143,7 @@ export function createScene({ onShown = null } = {}) {
     rec.bot.hidden = Math.abs(f.give) < 0.5;   // (at the still's own shape the two layers are the same pixels — one is enough)
   }
   function show() {
+    if (melting) return;   // (the dissolve owns the two layers: its end shows the new one)
     const want = nameOf(stage, look);
     const L = layer(want);
     L.ready.then(() => {
@@ -164,6 +174,31 @@ export function createScene({ onShown = null } = {}) {
     preload(st, lk) { if (!gone && fit) layer(nameOf(st, lk)); },
     /** LOOK PASS 2: keep a preloaded picture PAINTED under the one on (0.4 % — never seen) so the reveal's crossfade decodes nothing */
     warm(st, lk) { if (gone || !fit) return; const want = nameOf(st, lk); layer(want); for (const x of layers.values()) x.el.classList.toggle('is-warm', x.name === want); },
+    /**
+     * NORDHOUSE: the other stage fades in OVER the one on screen (`frames`, `ms`; from `wait` ms on, never before its picture has decoded) → { begun(), over (a Promise), stop() = the end state at once }.
+     * Its layer has stood painted at 0.4 % since the start (warm): nothing decodes in the middle.
+     */
+    melt(st, { ms, frames, wait = 0 }) {
+      const want = nameOf(st, look), to = layer(want), t0 = performance.now(); let a = null, done = false, t = 0, tell;
+      stage = st; el.dataset.stage = st;
+      const me = melting = {
+        begun: () => !!a, anims: () => (a && !done ? [a] : []), over: new Promise(r => { tell = r; }),
+        stop() {
+          if (done) return;
+          done = true; clearTimeout(t); melting = null; tell();
+          if (gone) return;
+          if (!to.el.classList.contains('is-ready')) return show();
+          el.classList.add('is-cut');   // (no crossfade of its own on top: the two change places in one frame)
+          for (const x of layers.values()) x.el.classList.toggle('is-on', x === to);
+          if (a) a.cancel(); to.el.classList.remove('is-over');
+          if (shown !== want) { shown = want; if (onShown) onShown(want); }
+          let q = 0; const free = () => { clearTimeout(q); if (!melting) el.classList.remove('is-cut'); }; q = setTimeout(free, 120); requestAnimationFrame(() => requestAnimationFrame(free));
+        },
+      };
+      to.ready.then(() => { if (done || gone) return; t = setTimeout(() => { if (done || gone) return; to.el.classList.add('is-over'); a = to.el.animate(frames, { duration: ms, easing: 'linear', fill: 'both' }); a.finished.then(() => me.stop(), () => {}); }, Math.max(0, wait - (performance.now() - t0))); });
+      return me;
+    },
+    melting: () => !!melting,
     /** the picture on screen now (its name — the view places the tiles + the tag on it) */
     name: () => shown || nameOf(stage, look),
     tier: () => (look === 'day' ? dayTier : tier) || tier,

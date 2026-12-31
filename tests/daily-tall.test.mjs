@@ -2,6 +2,7 @@
 // out only in the height the phone really shows. The boxes, the taps, the shrinking window, the way back: tests/integration/daily-tall.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { THEMES } from '../js/games/password/themes.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { mayPress, TAIL_MS } from '../js/daily/end-keys.js';
 import { seenHeight, footColour, veiled, shortBy, reportText, keepFoot, FOOT } from '../js/daily/foot.js';
@@ -57,9 +58,10 @@ test('THE STRIP\'S COLOUR: every painted picture has its row of colours; the one
   const any = src('js/games/glowany/view.js'), final = /const FINAL_VEIL = \[([^\]]*)\];/.exec(any)[1];
   assert.ok(css.includes(`.ga-final { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; background: rgba(${final})`), 'the end of a match'); for (const f of ['daily-run.js', '../glowany/view.js']) { const t = src(`js/games/glow/${f}`); assert.match(t, /import \{[^}]*END_VEIL[^}]*\} from '\.\/fit\.js'|import \{ END_VEIL \} from '\.\.\/glow\/fit\.js'/, f); assert.doesNotMatch(t, /const END_VEIL/, f); }
   // THE PASSWORD by day (THE JAPANESE MORNING, Dec 27): its foot is the key tray, so the strip is ONE constant = the tray's last colour
-  const pv = src('js/games/password/view.js'), foot = /export const DAY_FOOT = '(#\w{6})';/.exec(pv)[1];
+  const pv = src('js/games/password/view.js'), foot = THEMES.japan.foot;   // (NORDHOUSE, Dec 30: a day look's own = its row in themes.js)
   assert.ok(src('css/password.css').includes(`background: linear-gradient(#2a0f0c, #150706 30%, ${foot})`), 'the tray ends in it');
-  assert.match(pv, /foot\.paint\(isDay\(\) \? DAY_FOOT : footColour\('password', pic,/); assert.equal(footColour('password', 'front-day'), '');
+  assert.ok(src('css/password.css').includes(`background: linear-gradient(#1c1f23, #15181b 38%, ${THEMES.nordhouse.foot})`), 'NORDHOUSE\'s too');
+  assert.match(pv, /foot\.paint\(isDay\(\) \? TH\.foot : footColour\('password', pic,/); assert.equal(footColour('password', 'front-day'), '');
   assert.equal(footColour('glow', 'dusk'), ''); assert.equal(footColour('nope', 'day'), '');
 });
 

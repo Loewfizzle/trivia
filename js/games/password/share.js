@@ -16,9 +16,10 @@
 // ADD-ON (Ben, Nov 14 11:25 am): on THIS card each room = ONE centred column — its small door + its label stacked and CENTRED over ITS OWN
 // grid, the two columns TOP-ALIGNED, the pair centred, an even gap (paintRooms); in SHARE TODAY the tiles never shrink under a FLOOR (≈ 22 px
 // on the 1080 card) — a tall grid makes its strip GROW (stripOf / sectionH: readability beats equal strip heights).
-//   renderShare({ run, look }) → <canvas> (by day a promise of it: THE GARDEN'S CARD)      shareRun({ run, line, look }) → 'shared' | 'saved' | 'copied' | 'none'
+//   renderShare({ run, look, theme }) → <canvas> (by day a promise of it: THE GARDEN'S CARD, or THE BEACH'S on a Nordhouse day: the run's own day says which)      shareRun({ run, line, look }) → 'shared' | 'saved' | 'copied' | 'none'
 //   paintSection(c, { run, look, W, H }) — SHARE TODAY's section (the rhythm's box, centred in W × H)
-import { PLAQUE, PICS } from './art.js';
+import { PLAQUE, PICS, PIC_W } from './art.js';
+import { THEMES, themeOf } from './themes.js';
 import { scoreOf, fmtTime, doorState, guessesLine, DOOR_NAMES, DOORS, HIT, NEAR } from './logic.js';
 import { SHARE_W, SHARE_H, SITE, shareFrame, shareFoot, sendShare, spacedText, RHYTHM, OWN, paintName, paintBig, paintStat, MADE, FAILED, measureOf } from '../../daily/share.js';   // (DM1 — THE DAILY KIT: the card's frame + its sender)
 import { nameInkOf } from '../../daily/ticket-art.js';   // (THE TICKET NAMES' LAST TWO, Dec 12: its OWN card's name in its ticket's ink — night bright, day darkened as far as its sky needs)
@@ -168,9 +169,51 @@ async function dayCard({ run, dayNo = null }) {
   return cv;
 }
 
+// ---------------------------------------------------------------------------------------------- BY DAY, NORDHOUSE: THE BEACH'S CARD (the owner, Dec 30 — docs/password.md "NORDHOUSE")
+/** a wooden frame round any box: the board's own picture in nine parts (a side is cut to length, never squeezed: its grain keeps its size) */
+function woodFrame(c, img, F, x, y, w, h) {
+  const k = img.naturalWidth / F.box[2], S = 60, [fw, fh] = [F.box[2], F.box[3]], cut = (sx, sy, sw, sh, dx, dy, dw, dh) => c.drawImage(img, sx * k, sy * k, sw * k, sh * k, dx, dy, dw, dh);
+  for (const [top, dy] of [[0, y], [fh - S, y + h - S]]) { cut(S, top, fw - 2 * S, S, x + S - 0.5, dy, w - 2 * S + 1, S); cut(0, top, S, S, x, dy, S, S); cut(fw - S, top, S, S, x + w - S, dy, S, S); }
+  for (const [left, dx] of [[0, x], [fw - S, x + w - S]]) cut(left, S, S, h - 2 * S, dx, y + S - 0.5, S, h - 2 * S + 1);
+}
+async function beachCard({ run, dayNo = null, T }) {
+  const files = t => [T.pics['front-day'][t], T.sign[t], T.frame[t], T.frame.wood], load = (t, ms) => Promise.race([Promise.all(files(t).map(picOf)), new Promise((_, no) => setTimeout(() => no(new Error('share: a slow line')), ms))]);
+  const [beach, sign, frame, wood] = await load('src2', 2500).catch(() => load('src', 1200));
+  const { cv, c, W, H } = shareFrame({ bg0: '#1b120c', bg1: '#1b120c' }, 'garden'), D = DAY_CARD, [px, py, pw, ph] = D.panel, cb = !!document.body.dataset.cb, C = tokens('day');
+  const L = { hit: cb ? C.good : '#2eb05c', near: cb ? C.close : '#de9c20' }, q = W / PIC_W, from = T.card.from * 1.5, k = W / beach.naturalWidth;   // (q = card px a picture px)
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(beach, 0, from * q / k, beach.naturalWidth, H / k, 0, 0, W, H);
+  // the sun where the game rests it (the same colours: css/password.css .pw-sun), cut off at the horizon
+  const S = T.pics['front-day'].sun, [bx, by, bw, bh] = S.box, sx = (bx + bw / 2) * q, sy = (by + bh / 2 - from) * q, g0 = c.createRadialGradient(sx, sy, 0, sx, sy, bw / 2 * q);
+  for (const [at, ink] of [[0, '#fff0c0'], [0.1133, '#fff0c0'], [0.2067, '#ffe29a'], [0.2333, '#ffcf74f0'], [0.26, '#ffc05e99'], [0.4, '#ffc06a55'], [0.6667, '#ffac5a26'], [1, '#ffac5a00']]) g0.addColorStop(at, ink);
+  c.fillStyle = g0; c.fillRect(0, 0, S.clip[2] * q, (S.clip[1] + S.clip[3] - from) * q);
+  // the board: dark wood in its own frame, a soft shadow on the sand, the carved sign on top of it
+  c.save(); c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 34; c.shadowOffsetY = 12; c.fillStyle = '#2b1c12'; rr(c, px + 4, py + 4, pw - 8, ph - 8, 16); c.fill(); c.restore();
+  c.drawImage(wood, 0, 0, wood.naturalWidth, wood.naturalWidth * (ph - 60) / (pw - 60), px + 30, py + 30, pw - 60, ph - 60);
+  woodFrame(c, frame, T.frame, px, py, pw, ph);
+  const sw = 720; c.drawImage(sign, W / 2 - sw / 2, py - 122, sw, sw * T.sign.box[3] / T.sign.box[2]);
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  // left: the big number, the time
+  const s = scoreOf(run), lx = px + 220, F = '"Chakra Petch", system-ui, sans-serif', text = (t, x, y, px2, ink, ls = 0) => { c.font = `700 ${px2}px ${F}`; c.fillStyle = ink; spacedText(c, t, x + ls / 2, y, ls); };
+  text(String(s.guesses), lx, py + 210, 150, '#f6e3b4');
+  text(s.guesses === 1 ? 'GUESS' : 'GUESSES', lx, py + 314, 30, '#d9c7a0', 7);
+  text(dayNo != null ? `${fmtTime(s.time)}  ·  Nº ${dayNo}` : fmtTime(s.time), lx, py + 366, 32, '#d9c7a0', 3);
+  // right: the two words side by side, each under its own name
+  const gw = 5 * D.cell + 4 * D.gap, mid = px + 402 + (pw - 446) / 2, cols = [mid - 30 - gw / 2, mid + 30 + gw / 2], n = Math.max(...run.doors.map(d => d.marks.length)), top = py + 88 + (6 - n) * (D.cell + D.gap) * 0.42;
+  T.names.forEach((name, i) => {
+    const d = run.doors[i], st = doorState(run, i), x = cols[i];
+    text(name, x, top - 26, 25, st === 'open' ? '#f6e3b4' : st === 'held' ? '#ff9a8c' : '#a99c86', 5);
+    if (d && d.marks.length) squares(c, d.marks, x - gw / 2, top, D.cell, D.gap, L);
+  });
+  const fy = py + ph - 56; c.fillStyle = 'rgba(165,132,99,0.6)'; c.fillRect(px + 402, fy - 26, pw - 402 - 44, 2);
+  text(SITE.toUpperCase(), mid, fy + 1, 25, '#f6e3b4', 5);
+  return cv;
+}
+
 /** the share image (a canvas, 1080 × 1350) — by day a promise of it (its painting loads; without it the drawn sky card) */
-export function renderShare({ run, look = 'night', dayNo = null, plain = false } = {}) {
-  if (look === 'day' && !plain) return dayCard({ run, dayNo }).catch(() => renderShare({ run, look, dayNo, plain: true }));
+export function renderShare({ run, look = 'night', dayNo = null, plain = false, theme = null } = {}) {
+  const T = THEMES[theme || themeOf(run && run.day)] || THEMES.japan;
+  if (look === 'day' && !plain) return (T.card ? beachCard({ run, dayNo, T }) : dayCard({ run, dayNo })).catch(() => renderShare({ run, look, dayNo, plain: true }));
   const L = tokens(look);
   const { cv, c, W, H } = shareFrame(L, look);   // (the ground + the day's sun — the kit)
   if (look === 'day') {

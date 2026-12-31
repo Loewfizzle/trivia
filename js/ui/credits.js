@@ -61,6 +61,9 @@ export const CREDITS = [
   // THE PASSWORD — THE LOOK REDO (Dec 19): the four painted scenes (THE FRONT DOOR / THE BACK ROOM × NIGHT / DAY — Downloads/grok/password/redo/
   //  notes.md: Grok's own art, no credit needed — named here as the site's other Grok art is). LOOK PASS 1's rendered vault + scans are gone.
   { group: 'ART', title: 'THE PASSWORD’s front door + back room (the painted scenes)', by: 'Art created with Grok', licence: 'Generated art — no CC licence claimed' },
+  // THE PASSWORD — NORDHOUSE (Dec 30): the beach + the bonfire (Grok's own art); the carved sign + the two headlines are set in National Park, rendered offline into pictures (no font file ships)
+  { group: 'ART', title: 'THE PASSWORD’s Nordhouse (the beach, the bonfire, the trail sign)', by: 'Art created with Grok', licence: 'Generated art — no CC licence claimed' },
+  { group: 'ART', title: 'National Park — THE PASSWORD’s carved letters', by: 'Copyright 2024 The National Park Project Authors (https://github.com/benhoepner/National-Park)', licence: 'SIL Open Font License 1.1 (https://openfontlicense.org)', link: 'https://github.com/benhoepner/National-Park' },
   // THE PASSWORD — THE JAPANESE MORNING (Dec 27): the garden, the shrine + its gate (Grok's own art); the name plate + the writing on the posts are set in two brush faces, rendered
   //  offline into pictures (no font file ships): Yuji Boku + Yuji Syuku, both SIL OFL 1.1
   { group: 'ART', title: 'THE PASSWORD’s Japanese morning (the garden, the shrine)', by: 'Art created with Grok', licence: 'Generated art — no CC licence claimed' },
@@ -126,6 +129,9 @@ export const CREDITS = [
   { group: 'ART', title: 'The gift cards — player art', by: 'Art generated with Grok Imagine (xAI), from a family photo', licence: 'AI-generated — xAI terms of service', link: 'https://grok.com/imagine' },
   // THE PASSWORD BY DAY — the background sound (Dec 27, run B): the brook is CC0 (no credit needed: credited anyway); the birds + the water drops = the ElevenLabs line below
   { group: 'SOUND EFFECTS', title: '"Stream" — the brook in THE PASSWORD’s garden', by: 'gluckose (https://freesound.org/people/gluckose/sounds/333987/)', licence: 'CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)', link: 'https://freesound.org/people/gluckose/sounds/333987/' },
+  // THE PASSWORD — NORDHOUSE's background (Dec 30): the waves; the campfire = ElevenLabs; the owl + the three short guitar sounds were made by code
+  { group: 'SOUND EFFECTS', title: '"Lac Butgenbach, Belgique" — THE PASSWORD’s waves at the beach', by: 'Flavien Gillié', licence: 'Public Domain Mark 1.0 — trimmed, levelled + re-encoded; credited as a courtesy', link: 'https://archive.org/details/aporee_55366_63266' },
+  { group: 'SOUND EFFECTS', title: 'THE PASSWORD’s campfire', by: 'Sound effect generated with ElevenLabs', licence: 'Generated on a paid ElevenLabs plan (commercial licence) — trimmed, levelled + re-encoded; credited as a courtesy', link: 'https://elevenlabs.io' },
   // THE PASSWORD's sounds (LOOK PASS 2, Dec 19 — the owner's ElevenLabs picks, scripts/build-pw-sounds.py; his paid plan: a commercial licence,
   // no credit needed — credited as a courtesy, as BREACH's + SIDEWAYS' are. The PW2 Grok / Sonniss set is gone with its files)
   { group: 'SOUND EFFECTS', title: 'THE PASSWORD’s sounds', by: 'Sound effects generated with ElevenLabs', licence: 'Generated on a paid ElevenLabs plan (commercial licence) — trimmed, levelled + re-encoded; credited as a courtesy', link: 'https://elevenlabs.io/sound-effects' },

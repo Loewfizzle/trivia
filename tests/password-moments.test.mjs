@@ -133,7 +133,7 @@ test('THE VIEW\'s wiring: each moment in its place + its sound, in the owner\'s 
   assert.match(v, /root\.classList\.add\('is-cut'\); els\.grid\.classList\.add\('is-out'\); setDoors\(run\); setStage\('back'\); if \(kb\) kb\.setKeyStates\(keyStates\(run\)\); \}, REVEAL\.glow \+ D \+ FLOOD\.swap\);/, 'THE REVIEW: the board, the tag, the painting + (BIGGER TILES\' review) the keys\' marks CUT at the flood\'s peak');
   assert.match(v, /if \(doorOf\(run\) === run\.doors\[1\] && mo && !isDay\(\)\) \{ pwSfx\('wheel'\); mo\.wheelTry\(\); \}/, 'THE BACK ROOM by night: every guess sent tries the wheel');
   assert.match(v, /pwSfx\('vault'\); if \(mo\) mo\.wheelSpin\(\);[\s\S]*?mo\.panelLight\(\)/, 'THE BACK ROOM solved: the spin, then the light round the panel');
-  assert.match(v, /if \(crack && !finished\) pwSfx\('win'\);/, 'then the sting');
+  assert.match(v, /if \(crack && !finished && !\(under && own\)\) snd\('win'\);/, 'then the sting'); assert.match(v, /const snd = name => \(own && isDay\(\) \? TH\.sounds\[name\] && nhSfx\(TH\.sounds\[name\]\) : pwSfx\(name\)\);/, '(snd = pwSfx on every day but NORDHOUSE\'s: tests/password-nordhouse.test.mjs)');
   assert.match(v, /later\(\(\) => \{ if \(!cut\) pwSfx\('fail'\); \}, reducedMotion\(\) \? 0 : MO\.slam\.sound\);\n\s+await Promise\.race\(\[mo\.peepSlam\(\), off\]\);/, 'LOCKED OUT at THE FRONT DOOR: the cover slams + the deadbolt');
   assert.match(v, /later\(\(\) => pwSfx\('flip'\), d\);/, 'each tile: its flip …');
   assert.match(v, /land\(t, c\); if \(marks\[c\] === HIT\) pwSfx\('hit'\); else if \(marks\[c\] === NEAR\) pwSfx\('near'\);/, '… then green / gold land (with its mark, edge-on)');
@@ -153,13 +153,13 @@ test('BIGGER TILES (Dec 20): the door\'s edge light is off over the panel\'s fra
 });
 
 test('THE JAPANESE MORNING — the calm moments (the owner, Dec 27): the owner\'s beats, the cut inside the wash, each sound in its place, no slam, no peephole, no wheel by day', () => {
-  const v = read('js/games/password/view.js'), css = read('css/password.css'), day = css.slice(css.indexOf('THE JAPANESE MORNING'));
+  const v = read('js/games/password/view.js'), css = read('css/password.css'), day = css.slice(css.indexOf('THE JAPANESE MORNING'), css.indexOf('NORDHOUSE (the second DAY look'));   // (its own block: NORDHOUSE's = tests/password-nordhouse.test.mjs)
   assert.match(v, /export const DAWN = Object\.freeze\(\{ up: 600, hold: 120, out: 600, dusk: 900,/);
   assert.match(v, /function reveal\(di, next\) \{\n\s+if \(isDay\(\)\) return canFly\(\) && scene\.flies\(\) \? fly\(next\) : dawn\(next\);/, 'run B: a flight; the plain wash only with Reduce Motion (tests/password-morning.test.mjs)'); assert.match(v, /if \(isDay\(\)\) \{ peepNow\(\); return; \}/, 'nothing opens: the keys are free as soon as the run is in');
   assert.match(v, /pwSfx\(next \? 'gate' : 'bell'\); root\.classList\.add\('is-wash'\);\n\s+await wait\(up\);/, 'word one: the gate · word two: the bell');
   assert.match(v, /root\.classList\.add\('is-cut'\); render\(\);[^\n]*THE CUT/, 'the cut under the full wash');
   assert.match(v, /while \(!done && !gone && pic !== 'back-day'/, 'NEVER REVEAL UNBAKED: the wash waits for THE SHRINE');
-  assert.match(v, /async function held\(di\) \{\n\s+if \(isDay\(\)\) \{ setDoors\(run\); render\(\); pwSfx\('dusk'\); return/, 'LOCKED OUT: no slam, the bell alone');
+  assert.match(v, /async function held\(di\) \{\n\s+if \(isDay\(\)\) \{ setDoors\(run\); render\(\); snd\('dusk'\); return/, 'LOCKED OUT: no slam, the bell alone');
   // the wash = a warm cream, never pure white; the dusk = one flat layer over the scene alone, 28 %, 0.9 s; both opacity only
   assert.match(day, /> \.pw-wash \{ inset: 0; z-index: 4; background: #fff3d6; will-change: opacity; \}/); assert.match(day, /> \.pw-wash \{ visibility: visible; transition: opacity 0\.6s ease-in-out; \}/);
   assert.match(day, /> \.pw-dusk \{ inset: 0; z-index: 0; background: #1c2a3a; will-change: opacity; \}/); assert.match(day, /transition: opacity 0\.9s ease-in-out; \}\n\.pw-screen\[data-lk="day"\]\.is-dusk > \.pw-dusk \{ opacity: 0\.28; \}/);

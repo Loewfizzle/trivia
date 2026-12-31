@@ -48,8 +48,13 @@ export const pwFilesOf = look => PW_FILES.filter(f => !(look === 'day' ? NIGHT_O
 const S = createDailySfx({ dir: DIR, sounds: PW_SOUNDS });
 /** play one (never throws); `win` = the sting of the look on screen */
 export const pwSfx = (name, opts) => S.play(name === 'win' ? (globalThis.document && document.body.dataset.look === 'day' ? 'win-day' : 'win-night') : name, opts);
-/** fetch the look's files now (the mount, a look change — no AudioContext needed); they decode the moment the audio unlocks */
-export const pwSfxBytes = look => S.bytes(pwFilesOf(look));
+/** fetch the look's files now (the mount, a look change — no AudioContext needed); they decode the moment the audio unlocks. `own` = a day look with moments of its own (NORDHOUSE): never the
+ *  gate, the bell, the koto */
+export const pwSfxBytes = (look, own = false) => S.bytes(pwFilesOf(look).filter(f => !(own && DAY_ONLY.includes(f))));
+/** NORDHOUSE's three (Dec 30 — nordhouse-set.js#NH_TAKES, the levels in the files): word one solved · the winning end screen comes in · LOCKED OUT. One engine more, its own folder */
+export const NH_SOUNDS = Object.freeze({ one: ['one', 1, 1500], win: ['win', 1, 2000], out: ['out', 1, 1500] });
+const N = createDailySfx({ dir: new URL('../../../audio/sfx/password-nordhouse/', import.meta.url), sounds: NH_SOUNDS });
+export const nhSfx = name => N.play(name), nhSfxBytes = () => N.bytes(), nhSfxPlayed = () => N.played();
 /** the screen is left: silence */
-export const pwSfxStop = () => S.stop();
+export const pwSfxStop = () => { S.stop(); N.stop(); };
 export const pwSfxPlayed = () => S.played();

@@ -25,7 +25,7 @@ const SEP = '·';
 export function createTag(names) {
   const cv = h('canvas', { 'aria-hidden': 'true' });
   const el = h('div.pw-tag', { role: 'status', dataset: { line: '' } }, cv);
-  let box = { w: 0, h: 0, font: 13.3 }, text = ['', ''], door = 0, st = [], said = false, day = false, back = 1;
+  let box = { w: 0, h: 0, font: 13.3 }, text = ['', ''], door = 0, st = [], said = false, day = false, back = 1, front = 1;
   const ink = () => (day ? TAG_DAY_INK : TAG_INK);
   function paint() {
     const dpr = Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
@@ -62,13 +62,13 @@ export function createTag(names) {
     /** the look on screen: its names (day = the approved day screens' setting) + how much narrower word two's box is (`back`: the view scales the
      *  box across; by day the letters are scaled back, so they keep their own width) */
     dress(o) {
-      day = !!o.day; names = o.names; back = o.back;
+      day = !!o.day; names = o.names; back = o.back; front = o.front || 1;
       this.square();
       if (said) return paint();
       if (text[0]) { text = [names[door], text[1]]; label(); }
       paint();
     },
-    square() { cv.style.transform = day ? `scale(${door ? (1 / back).toFixed(4) : 1}, 1)` : ''; },   // (by day always a transform: from none to one lays the page out)
+    square() { cv.style.transform = day ? `scale(${door ? (1 / back).toFixed(4) : front === 1 ? 1 : (1 / front).toFixed(4)}, 1)` : ''; },   // (by day always a transform: from none to one lays the page out)
     /** the door in play (or the last one played) + its line, from the run */
     set(run) {
       st = Array.from({ length: DOORS }, (_, i) => doorState(run, i));

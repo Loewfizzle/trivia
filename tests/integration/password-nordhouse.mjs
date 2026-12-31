@@ -1,0 +1,152 @@
+// THE PASSWORD — NORDHOUSE IN A BROWSER (the owner, Dec 30 — docs/password.md "NORDHOUSE"), on the preview (the practice judge: no Firebase, no /api) + THE LOOK PAGE. Run from tests/integration
+// against a plain serve.mjs:   E2E_BASE=http://localhost:<port> node password-nordhouse.mjs "<browser>" [--only places|day|melt|stop|out|files|page|speed]
+//   PLACES  at the five phone sizes the tiles, the keys + the tag's row stand where the Japanese morning's do; the frame, the sign + the tag whole; the sun clear of BACK
+//   DAY     the run's OWN day dresses the screen: guessed right, guessed wrong (one fresh mount, one start, the first guess of the day counts), yesterday's run, a finished run, a resync
+//   MELT    word one + word two: the owner's times, the sounds, the end state = a fresh mount's, pixel for pixel (every day here is a FIXED one)
+//   STOP    a tap, the look changed, the page hidden, left, a turn: in the middle of the dissolve = the end state at once; Reduce Motion
+//   OUT     LOCKED OUT at both words    FILES  a look loads only its own    PAGE  /password-look: no server, nothing saved
+//   SPEED   the dissolve on a phone four times slower: p95 at most 16.8 ms, Layout 0 (needs a quiet machine)
+import puppeteer from './kit/puppeteer.mjs';
+import { guardUrl } from './kit/live-guard.mjs';
+import { planned } from './kit/planned.mjs';
+import { KIT_SEEDED_KEYS } from './kit/puppeteer.mjs';
+
+const argv = process.argv.slice(2), BROWSER = argv[0], arg = n => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1]; };
+const BASE = arg('--base') || process.env.E2E_BASE || 'http://localhost:5173', ONLY = arg('--only') ? arg('--only').split(',') : null;
+let fails = 0, checks = 0;
+const ok = (c, name) => { checks++; if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', name); };
+planned('password-nordhouse', 80, () => checks, { part: !!ONLY });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const b = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--force-color-profile=srgb'], protocolTimeout: 120000 });
+const NH = 'look=day&life=0&bed=0&theme=nordhouse', MOST = 30000;
+
+async function open(query, { W = 402, H = 874, dpr = 2, prep = null, page = '/tests/integration/password-preview.html?toggle=0&' } = {}) {
+  const ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [], asked = [];
+  p.on('pageerror', e => errs.push(String(e.message || e))); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
+  p.on('request', r => asked.push(new URL(r.url())));
+  await p.setViewport({ width: W, height: H, deviceScaleFactor: dpr, isMobile: true, hasTouch: true });
+  if (prep) await prep(p);
+  await p.goto(guardUrl(`${BASE}${page}${query}`, 'password-nordhouse'), { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction('document.body.dataset.ready === "1"', { timeout: MOST, polling: 30 });
+  await p.waitForFunction(`document.querySelector('.pw-pic.is-on.is-ready') && document.querySelector('.pw-plaque.is-ready')`, { timeout: MOST, polling: 30 });
+  return { p, errs, asked, close: () => ctx.close() };
+}
+const until = (p, js, ms = MOST) => p.waitForFunction(js, { timeout: ms, polling: 20 }).then(() => true, () => false);
+const st = p => p.evaluate(() => ({ ...window.__password.state(), th: document.querySelector('.pw-screen').dataset.th || 'japan', theme: window.__password.theme(), stage: document.querySelector('.pw-screen').dataset.stage, cls: document.querySelector('.pw-screen').className }));
+const send = (p, w) => p.evaluate(async x => { window.__password.type(x); await new Promise(r => setTimeout(r, 40)); window.__password.enter(); }, w);
+const part = async (name, f) => { if (!ONLY || ONLY.includes(name)) await f(); };
+/** two shots of the page: how many pixels differ, by how much at most */
+const lab = await (await b.createBrowserContext()).newPage();
+const same = (a, c) => lab.evaluate(async (x, y) => {
+  const im = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = `data:image/png;base64,${s}`; }), [p, q] = [await im(x), await im(y)], D = i => { const v = new OffscreenCanvas(i.width, i.height), g = v.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height).data; };
+  const A = D(p), B = D(q); if (A.length !== B.length) return { n: -1, most: 255 }; let n = 0, most = 0; for (let i = 0; i < A.length; i++) { const d = Math.abs(A[i] - B[i]); if (d > most) most = d; if (d > 2) n++; } return { n, most };
+}, a, c);
+/** the screen as it stands: the run's time + the countdown hidden (they run); the end screen's parts without their finished entrance (Chrome draws an animated button in a layer of its own: its edge is smoothed another way) */
+const shot = async p => { await p.evaluate(() => { const r = document.querySelector('.pw-screen'), end = window.__password.state().ending; if (end) r.classList.add('is-whole'); for (const e of document.querySelectorAll('.pw-end-time, .pw-end-line')) e.style.visibility = 'hidden'; if (end) document.querySelector('.pw-tagbox').style.visibility = 'hidden'; }); await sleep(450); return p.screenshot({ encoding: 'base64' }); };
+
+await part('places', async () => {
+  const rects = p => p.evaluate(() => { const R = s => [...document.querySelectorAll(s)].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(v => +v.toFixed(2)); }); return { tiles: R('.pw-grid .pw-tile'), keys: R('.pw-play button, .pw-key'), frame: R('.pw-frame')[0], sign: R('.pw-plaque')[0], tag: R('.pw-tag')[0], tray: R('.pw-tray-body')[0], W: innerWidth, H: innerHeight, sun: R('.pw-sun')[0], back: R('.dy-back span')[0] || R('.dy-back')[0] }; });
+  for (const [W, H] of [[402, 874], [402, 714], [390, 844], [390, 664], [430, 932]]) {
+    const q = 'd1=SMOKE,NIGHT,LIGHT&typed=CR', [N, J] = await Promise.all([open(`${NH}&${q}`, { W, H }), open(`look=day&life=0&bed=0&theme=japan&${q}`, { W, H })]), [n, j] = await Promise.all([rects(N.p), rects(J.p)]), id = `${W}×${H}`;
+    ok(n.keys.length >= 28 && n.tiles.length >= 30 && JSON.stringify(n.keys) === JSON.stringify(j.keys) && JSON.stringify(n.tiles) === JSON.stringify(j.tiles) && JSON.stringify(n.tray) === JSON.stringify(j.tray), `${id}: the ${n.tiles.length} tiles, the ${n.keys.length} keys + the tray stand where the Japanese morning's do`);
+    ok(Math.abs(n.tag[0] + n.tag[2] / 2 - W / 2) < 0.6 && n.sign[1] > 0 && n.sign[1] + n.sign[3] > n.frame[1] && n.frame[0] >= 0 && n.tag[1] > n.frame[1] + n.frame[3] - 2 && n.tag[1] + n.tag[3] < n.tray[1], `${id}: the sign on the board, the board, the tag over the tray: all whole`);
+    const gap = Math.hypot(n.sun[0] + n.sun[2] / 2 - n.back[0] - n.back[2] / 2, n.sun[1] + n.sun[3] / 2 - n.back[1] - n.back[3] / 2) - n.sun[2] * 0.1167 - Math.min(20, n.back[2] / 2); ok(gap > 1.5, `${id}: the sun stands clear of BACK (${gap.toFixed(1)} pt)`);
+    ok(!N.errs.length && !J.errs.length, `${id}: no page error ${[...N.errs, ...J.errs][0] || ''}`); await N.close(); await J.close();
+  }
+});
+
+await part('day', async () => {
+  const F = 'look=day&life=0&bed=0&from=d20261228&startms=300';   // (the real rule, on from Dec 28: the 28th + the 30th = NORDHOUSE, the 29th = the Japanese morning)
+  const starts = p => p.evaluateOnNewDocument(() => { window.__starts = 0; let j; Object.defineProperty(window, '__judge', { configurable: true, get: () => j, set: v => { j = v; const s = v.start; v.start = function (...a) { window.__starts++; return s.apply(this, a); }; } }); });
+  for (const [name, q, th] of [
+    ['the day guessed right (NORDHOUSE)', 'day=d20261230&expects=d20261230&shell=d20261230', 'nordhouse'],
+    ['the day guessed wrong: 4 am passed, the server says NORDHOUSE', 'day=d20261230&expects=d20261229&shell=d20261229', 'nordhouse'],
+    ['the day guessed wrong: 4 am passed, the server says the Japanese morning', 'day=d20261229&expects=d20261228&shell=d20261228', 'japan'],
+    ['yesterday\'s open run, this morning', 'day=d20261228&expects=d20261228&shell=d20261229&d1=TRAIN,CRANE&d2=STORM', 'nordhouse'],
+    ['yesterday\'s finished run, this morning', 'day=d20261228&expects=d20261228&shell=d20261229&end=crack', 'nordhouse'],
+    ['a finished run of a Japanese day', 'day=d20261229&expects=d20261229&shell=d20261230&end=crack', 'japan'],
+  ]) {
+    const t = await open(`${F}&${q}`, { prep: starts }), s = await st(t.p), n = await t.p.evaluate(() => [window.__starts, document.querySelectorAll('.pw-scene').length, document.querySelectorAll('.pw-play').length]);
+    ok(s.th === th && s.theme === th && n[0] === 1 && n[1] === 1 && n[2] === 1, `${name}: ${s.th}, ${n[0]} start, one screen`);
+    if (/wrong/.test(name)) {
+      await send(t.p, 'TRAIN'); ok(await until(t.p, 'window.__password.state().guesses[0] === 1 && !window.__password.busy()'), '   …the first guess of the day lands once (one row, the keys free again)');
+      await t.p.evaluate(() => window.__password.resync()); await sleep(500); const r = await st(t.p); ok(r.th === th && r.guesses[0] === 1, '   …asked again later: the same look, the same row');
+    }
+    ok(!t.errs.length, `   no page error ${t.errs[0] || ''}`); await t.close();
+  }
+});
+
+/** every change of the screen in the moment, in ms after it began (= the last tile has landed) */
+const WATCH = () => { window.__w = {}; const f = () => { const s = window.__password && window.__password.state(), n = performance.now(), W = window.__w, r = document.querySelector('.pw-screen'), pic = [...document.querySelectorAll('.pw-pic')], op = e => (e ? Number(getComputedStyle(e).opacity) : 0); if (s) {
+  if (s.moment === 'dawn' && !W.t0) W.t0 = n; if (W.t0) { const t = n - W.t0, back = pic.find(e => /back/.test(e.dataset.pic || e.className || '')) || pic[1], front = pic[0], bd = op(document.querySelector('.pw-day-board'));
+    if (!W.gone && bd < 0.02) W.gone = t; if (!W.keys && !s.busy && !s.reveal) W.keys = t; if (W.gone && !W.in && bd > 0.02) W.in = t; if (W.in && !W.board && bd > 0.99) W.board = t; if (!W.whole && op(back) > 0.99) W.whole = t; W.low = Math.min(W.low ?? 1, Math.max(op(front), op(back))); if (r.classList.contains('is-melt')) W.unseen = true; if (!W.end && r.classList.contains('is-ended') && !r.classList.contains('is-melt') && op(document.querySelector('.pw-endscr')) > 0.99) W.end = t; } }
+  requestAnimationFrame(f); }; f(); };
+const near = (v, want, by = 90) => Number.isFinite(v) && v > want - 40 && v < want + by;
+const played = p => p.evaluate(() => import('/js/games/password/sfx.js').then(m => JSON.stringify(m.nhSfxPlayed())));
+await part('melt', async () => {
+  const one = async (q, W, H) => { const t = await open(`${NH}&${q}`, { W, H, prep: p => p.evaluateOnNewDocument(WATCH) }); await sleep(900); await t.p.touchscreen.tap(6, 420); return t; };   // (the touch unlocks the sound)
+  { const t = await one('d1=SMOKE,NIGHT', 402, 874); await send(t.p, 'CRANE'); await until(t.p, 'window.__w.keys && window.__w.whole && !window.__password.flight().length', 12000); await sleep(200);
+    const w = await t.p.evaluate(() => window.__w), s = await st(t.p);
+    ok(near(w.gone, 620), `word one: the board is gone at 620 (${Math.round(w.gone)})`); ok(near(w.in, 2150), `   …word two's empty board from 2,150 (${Math.round(w.in)})`); ok(near(w.keys, 2450), `   …the keys free at 2,450 (${Math.round(w.keys)})`); ok(near(w.whole, 3180, 220), `   …the bonfire whole by 3,300 (99 % at ${Math.round(w.whole)})`);
+    ok(w.low > 0.99, `   …never through black: a whole picture under it all the way (${w.low})`); ok(s.stage === 'back' && s.door === 1 && !s.busy, '   …the bonfire, word two'); ok(/one/.test(await played(t.p)), `   …its sound (${await played(t.p)})`);
+    const f = await one('d1=SMOKE,NIGHT,CRANE', 402, 874), d = await same(await shot(t.p), await shot(f.p)); ok(d.n === 0, `   …ends exactly as a fresh screen (${d.n} values apart, the most ${d.most})`); ok(!t.errs.length && !f.errs.length, `   no page error ${[...t.errs, ...f.errs][0] || ''}`); await t.close(); await f.close(); }
+  { const t = await one('d1=SMOKE,NIGHT', 390, 664); await send(t.p, 'CRANE'); await until(t.p, 'window.__w.keys', 9000); const g = await t.p.evaluate(async () => { window.__password.type('STO'); await new Promise(r => setTimeout(r, 60)); return window.__password.typed(); }); ok(g === 'STO', `letters typed while the bonfire still comes in count (${g})`); await until(t.p, '!window.__password.flight().length', 9000); ok((await st(t.p)).typed === 'STO', '   …and stay'); await t.close(); }
+  { const t = await one('d1=CRANE&d2=SMOKE', 402, 874); await send(t.p, 'LIGHT'); await until(t.p, 'window.__w.end', 12000); await sleep(900); const w = await t.p.evaluate(() => window.__w), s = await st(t.p);
+    ok(near(w.gone, 620) && near(w.in, 2620, 120), `word two: gone at 620 (${Math.round(w.gone)}), the camp alone until 2,620 (${Math.round(w.in)})`); ok(near(w.end, 2970, 200), `   …the end screen whole by 2,970 (${Math.round(w.end)})`); ok(s.ending && /win/.test(await played(t.p)), '   …WELCOME IN, its sound');
+    const f = await one('d1=CRANE&d2=SMOKE,LIGHT', 402, 874), d = await same(await shot(t.p), await shot(f.p)); ok(d.n === 0, `   …exactly a fresh end screen (${d.n} values apart, the most ${d.most})`); ok(!t.errs.length && !f.errs.length, `   no page error ${[...t.errs, ...f.errs][0] || ''}`); await t.close(); await f.close(); }
+});
+
+await part('stop', async () => {
+  const HIDE = p => p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); }), SHOW = p => p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
+  const TAP = p => p.touchscreen.tap(200, 100), NIGHT = p => p.evaluate(() => { document.body.dataset.look = 'night'; });
+  const fresh = {}; for (const [k, q] of [['one', 'd1=SMOKE,NIGHT,CRANE'], ['two', 'd1=CRANE&d2=SMOKE,LIGHT']]) { const f = await open(`${NH}&${q}`); await sleep(900); fresh[k] = await shot(f.p); await f.close(); }
+  for (const k of ['one', 'two']) for (const [name, f, when] of [['a tap', TAP, 500], ['a tap', TAP, 1500], ['the page hidden', HIDE, 1400], ['the look changed', NIGHT, 1400]]) {
+    const t = await open(`${NH}&${k === 'one' ? 'd1=SMOKE,NIGHT' : 'd1=CRANE&d2=SMOKE'}`); await sleep(700); await send(t.p, k === 'one' ? 'CRANE' : 'LIGHT'); await until(t.p, 'window.__password.state().moment === "dawn"'); await sleep(when); await f(t.p); await sleep(160);
+    const s = await st(t.p), an = await t.p.evaluate(() => window.__password.flight().length); if (name === 'the page hidden') await SHOW(t.p); if (name === 'the look changed') { await t.p.evaluate(() => { document.body.dataset.look = 'day'; }); await sleep(700); } await sleep(500);
+    const d = await same(await shot(t.p), fresh[k]); ok(!s.reveal && !an && !/is-melt/.test(s.cls) && d.n === 0 && !t.errs.length, `word ${k}: ${name} ${when} ms in = the end state at once (${d.n} values apart from a fresh screen) ${t.errs[0] || ''}`); await t.close();
+  }
+  { const t = await open(`${NH}&d1=SMOKE,NIGHT`); await sleep(700); await send(t.p, 'CRANE'); await until(t.p, 'window.__password.state().moment === "dawn"'); await sleep(1300); await t.p.evaluate(() => window.__leave()); await sleep(1500); const left = await t.p.evaluate(() => [document.querySelectorAll('.pw-pic').length, document.getAnimations().length, document.getElementById('screen').dataset.th || '']); ok(!left[0] && !left[1] && !left[2] && !t.errs.length, `left in the middle: nothing stays, nothing runs (${left}) ${t.errs[0] || ''}`); await t.close(); }
+  { const t = await open(`${NH}&d1=SMOKE,NIGHT`); await sleep(700); await send(t.p, 'CRANE'); await until(t.p, 'window.__password.state().moment === "dawn"'); await sleep(1300); await t.p.setViewport({ width: 402, height: 714, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await sleep(900); const f = await open(`${NH}&d1=SMOKE,NIGHT,CRANE`, { H: 714 }); await sleep(900); const d = await same(await shot(t.p), await shot(f.p)); ok(d.n === 0 && !t.errs.length, `the page's height changed in the middle: a fresh screen at the new size (${d.n} values apart) ${t.errs[0] || ''}`); await t.close(); await f.close(); }
+  { const t = await open(`${NH}&d1=SMOKE,NIGHT`, { prep: async p => { await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); await p.evaluateOnNewDocument(WATCH); } }); await sleep(700); await send(t.p, 'CRANE'); await until(t.p, 'window.__w.keys'); const w = await t.p.evaluate(() => window.__w); ok(w.keys < 700 && !t.errs.length, `Reduce Motion: short fades, the keys free after ${Math.round(w.keys)} ms ${t.errs[0] || ''}`); await t.close(); }
+});
+
+await part('out', async () => {
+  for (const [name, q, w, stage] of [['the beach', 'd1=TRAIN,CRATE,PLUMB,STORK,MOUND', 'FIGHT', 'front'], ['the bonfire', 'd1=CRANE&d2=STORM,PLUMB,STORK,MOUND,FIGHT', 'CHAIR', 'back']]) {
+    const t = await open(`${NH}&${q}`); await sleep(600); await t.p.touchscreen.tap(6, 420); await send(t.p, w); await until(t.p, 'window.__password.state().ending', 12000); await sleep(1900);
+    const r = await t.p.evaluate(() => { const g = s => document.querySelector(s), s = g('.pw-sun').getBoundingClientRect(), box = g('.pw-sunbox').getBoundingClientRect(); return { dusk: +getComputedStyle(g('.pw-dusk')).opacity, sun: s.top + s.height / 2 - s.width * 0.117 - box.bottom, stage: g('.pw-screen').dataset.stage, back: getComputedStyle(g('.pw-dusk')).backgroundImage }; });
+    ok(r.stage === stage && Math.abs(r.dusk - (stage === 'front' ? 0.3 : 0.45)) < 0.01 && (stage === 'front' ? r.sun >= 0 : /radial-gradient/.test(r.back)), `LOCKED OUT at ${name}: ${stage === 'front' ? 'the sun is down behind the horizon' : 'dark all round, the fire stays'} (${r.dusk})`);
+    ok(/out/.test(await played(t.p)) && !t.errs.length, `   …its sound, no page error ${t.errs[0] || ''}`); await t.close();
+  }
+});
+
+await part('files', async () => {
+  for (const [th, own, other] of [['nordhouse', /password-nordhouse\//, /assets\/password\/|sfx\/password\/(gate|bell|koto)/], ['japan', /assets\/password\//, /password-nordhouse\//]]) {
+    const t = await open(`look=day&life=0&bed=0&theme=${th}&d1=SMOKE`); await sleep(3000); await send(t.p, 'CRANE'); await until(t.p, 'window.__password.state().door === 1 && !window.__password.busy()', 12000); await sleep(600);
+    const files = t.asked.map(u => u.pathname), wrong = files.filter(f => other.test(f)); ok(files.some(f => own.test(f)) && !wrong.length, `${th}: only its own pictures + sounds (${wrong[0] || 'none of the other look\'s'})`); await t.close();
+  }
+  const t = await open('look=day&life=0&theme=nordhouse&d1=CRANE&d2=SMOKE', { prep: p => p.evaluateOnNewDocument(() => { window.__pwBedRandom = () => 0; }) }); await t.p.touchscreen.tap(6, 420);
+  const LOG = "import('/js/games/password/bed.js').then(m => m.nhBed.log())"; ok(await until(t.p, `${LOG}.then(l => l.on.campfire && l.on.campfire.now > 0.9 && !l.on.waves && !l.on.owl)`, 15000), 'the bonfire: the campfire plays, the owl waits'); const t0 = Date.now(); ok(await until(t.p, `${LOG}.then(l => !!l.on.owl)`, 14000), `   …then the owl, once (${((Date.now() - t0) / 1000).toFixed(1)} s later)`); await t.close();
+});
+
+await part('page', async () => {
+  for (const [q, th, stage, end] of [['', 'nordhouse', 'front', false], ['?word=2', 'nordhouse', 'back', false], ['?end=win', 'nordhouse', 'back', true], ['?word=1&end=out', 'nordhouse', 'front', true], ['?look=japan', 'japan', 'front', false]]) {
+    const t = await open(q, { H: 714, page: '/password-look' }); await until(t.p, `window.__password && !window.__password.busy()${end ? ' && window.__password.state().ending' : ''}`); await sleep(400);
+    const s = await st(t.p), saved = (await t.p.evaluate(() => Object.keys(localStorage))).filter(k => !KIT_SEEDED_KEYS.includes(k)), srv = t.asked.filter(u => u.pathname.startsWith('/api') || /firebaseio|identitytoolkit|firebasejs/.test(u.href)), words = await t.p.evaluate(() => document.getElementById('pl-words').textContent);
+    ok(s.th === th && s.stage === stage && !!s.ending === end && !saved.length && !srv.length && words === 'PRACTICE WORDS: CRANE · LIGHT' && !t.errs.length, `/password-look${q}: ${s.th}, ${s.stage}${s.ending ? ', the end' : ''}; no server, nothing saved ${saved[0] || srv[0] || t.errs[0] || ''}`); await t.close();
+  }
+});
+
+await part('speed', async () => {
+  for (const [name, q, w, done] of [['word one', 'd1=SMOKE,NIGHT', 'CRANE', 'window.__password.state().door === 1'], ['word two', 'd1=CRANE&d2=SMOKE', 'LIGHT', 'window.__password.state().ending']]) {
+    const t = await open(`${NH}&${q}`, { dpr: 3 }), c = await t.p.createCDPSession(), ev = []; await sleep(3500);
+    await c.send('Emulation.setCPUThrottlingRate', { rate: 4 }); c.on('Tracing.dataCollected', e => ev.push(...e.value)); await c.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'blink.user_timing'] } });
+    await t.p.evaluate(() => { window.__f = []; const f = n => { const s = window.__password.state(); if (s.moment === 'dawn' && !window.__on) { window.__on = 1; performance.mark('melt-on'); } if (window.__on === 1) { window.__f.push(n); if (window.__f.length > 30 && !window.__password.flight().length && !s.reveal && !document.querySelector('.is-melt')) { window.__on = 2; performance.mark('melt-off'); } } requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await send(t.p, w); await until(t.p, `window.__on === 2 && ${done}`, 20000); const F = await t.p.evaluate(() => window.__f); const end = new Promise(r => c.once('Tracing.tracingComplete', r)); await c.send('Tracing.end'); await end;
+    const mark = n => (ev.find(e => e.name === n) || {}).ts, a = mark('melt-on'), z = mark('melt-off'), D = F.slice(1).map((x, i) => x - F[i]).sort((x, y) => x - y), p95 = D[Math.floor(D.length * 0.95)], still = ms => name === 'word two' && ms > 640 && ms < 2600, L = ev.filter(e => e.name === 'Layout' && e.ts > a && e.ts < z && !still((e.ts - a) / 1000));   // (word two: the end screen is built unseen while the camp stands still)
+    const late = F.slice(1).map((x, i) => [Math.round(F[i] - F[0]), Math.round(x - F[i])]).filter(x => x[1] > 25);
+    ok(D.length > 60 && Math.round(p95 * 10) <= 168, `${name}, a phone four times slower: ${D.length} frames, p95 ${p95.toFixed(1)} ms, over 25 ms: ${late.map(x => `${x[1]} ms at ${x[0]}`).join(', ') || 'none'}`); ok(L.length === 0, `   …Layout ${L.length} while anything moves ${L[0] ? JSON.stringify(L.map(e => ((e.ts - a) / 1000).toFixed(0))) : ''}`); await t.close();
+  }
+});
+
+await b.close();
+console.log(fails ? `\nFAILED ${fails} of ${checks}` : `\nALL ${checks} PASSED`); process.exitCode = fails ? 1 : 0;

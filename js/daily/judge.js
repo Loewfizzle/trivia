@@ -13,10 +13,12 @@ export function createDailyJudge(game, { moves = {}, start = null } = {}) {
   const judge = {
     kind: 'api',
     game,
+    /** the day the start will ask for: the run in flight's, else the day today's list says this account started → a day key, or null = today's (THE PASSWORD dresses for it before the answer) */
+    expects() { const t = todayNow(); return rd.asked() || (t && t.startedDay && t.startedDay[game]) || null; },
     async start() {
       // (THE BUG HUNT, Dec 21: a run still going on YESTERDAY's day, opened on ANOTHER phone — the server's `today` names its day; without it RESUME
       //  started today's run, its clock running)
-      const t = todayNow(), asked = rd.asked() || (t && t.startedDay && t.startedDay[game]) || null;
+      const asked = judge.expects();
       const r = await api('daily', { action: 'start', game, ...(start || {}), ...(asked ? { day: asked } : {}) });   // (J2: `start` — a cartridge's own START fields: JAYWALK's `cvs`)
       rd.started(r);
       return { startedAt: r.startedAt, done: r.done, run: r.run, day: r.day, now: r.now, ...(r.took ? { took: r.took } : {}), ...(r.owner ? { owner: true } : {}), ...(r.ended ? { ended: r.ended, fin: r.fin || null } : {}) };   // (DFIX5 — the owner's readout: the server's word · HIGH RISE DAILY A: a held run the START ended — its finish)

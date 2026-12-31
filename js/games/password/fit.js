@@ -100,20 +100,30 @@ export function trayOf(fit) {
 // (the tag's text by day = the approved screens' 14 px of 402 wide; its box 28 px tall; the end's one long line needs a wider one)
 export const TAG_DAY = { h: 90 / PX_PT, font: 14 * COMP_W / 402, front: 634 / PX_PT, back: 616 / PX_PT, end: 720 / PX_PT };
 const isDay = name => String(name).endsWith('-day');
-/** THE DOOR TAG's box on a picture: { w, h, font, back } — back = how much narrower word two's is (a scale across: the change lays nothing out) */
-export function tagBoxOf(fit, name, { end = false } = {}) {
+/** NORDHOUSE (Dec 30): a short page slides the WHOLE painting up, so the fire + the owl stay whole over the tray → picture px (the second limit: the painting still covers a tablet's foot) */
+export function slideOf(fit) {
+  const c = dayScene(fit).c;
+  return Math.max(0, Math.min(Math.max(0, 2010 - trayOf(fit).y / c * PX_PT), COMP_H * PX_PT - fit.H / c * PX_PT));
+}
+/** NORDHOUSE: how much lower the sun rests so it stands clear of the BACK button (a short phone slides it up to there) → picture px, 66 at most (as low as the approved picture lets it sink) */
+export function sunDownOf(fit) {
+  const d = dayScene(fit), q = d.c / PX_PT, x = d.x + 204 * q - 32, y = (532 - slideOf(fit)) * q - (fit.safeT + 32), need = 72 * q + 20 + 4;   // (the button: 40 pt round 32, 32 under the safe edge)
+  return Math.abs(x) >= need ? 0 : Math.max(0, Math.min(66, (Math.sqrt(need * need - x * x) - y) / q));
+}
+/** THE DOOR TAG's box on a picture: { w, h, font, front, back } — front / back = how much narrower word one's / two's is than the box (a scale across: the change lays nothing out); `T` = the day's look (themes.js) */
+export function tagBoxOf(fit, name, { end = false, T = null } = {}) {
   if (!isDay(name)) return { w: TAG_W.front * fit.tagK, h: fit.tagH, font: fit.tagFont, back: TAG_W.back / TAG_W.front };
-  const font = Math.max(TAG_DAY.font * fit.s, TAG_MIN_FONT), k = font / TAG_DAY.font;
-  return { w: (end ? TAG_DAY.end : TAG_DAY.front) * k, h: Math.max(TAG_DAY.h * fit.s, font * 1.7), font, back: end ? 1 : TAG_DAY.back / TAG_DAY.front };
+  const D = (T && T.tag) || TAG_DAY, wide = Math.max(D.front, D.back), font = Math.max(D.font * fit.s, TAG_MIN_FONT), k = font / D.font;
+  return { w: (end ? D.end : wide) * k, h: Math.max(D.h * fit.s, font * 1.7), font, front: end ? 1 : D.front / wide, back: end ? 1 : D.back / wide };
 }
 
 /** the door tag on a picture: centred in the door between the panel's foot (F) + the plate's top (P) where the still has it (the same share of
  *  the door above it), kept ≥ TAG_GAP from both */
-export function tagOf(fit, name) {
-  const p = PICS[name], s = fit.s;
+export function tagOf(fit, name, T = null) {
+  const p = (T ? T.pics : PICS)[name], s = fit.s;
   const F = fit.topOff + (p.foot / PX_PT) * s, P = fit.botOff + PLATE_TOP * s;
   const stillDoor = PLATE.y - p.foot - (p.tag[1] - p.tag[0]), share = stillDoor > 0 ? (p.tag[0] - p.foot) / stillDoor : 0.5;
-  const th = isDay(name) ? tagBoxOf(fit, name).h : fit.tagH, room = P - F - th;
+  const th = isDay(name) ? tagBoxOf(fit, name, { T }).h : fit.tagH, room = P - F - th;
   const y = Math.min(P - TAG_GAP - th, Math.max(F + TAG_GAP, F + room * share));
   return { y, F, P };
 }
@@ -164,4 +174,13 @@ export function endFitOf({ w, h, s, rows, crack = true, rec = false }) {
   // what is left goes to the number first (up to 1.7 x), then between the blocks (css: space-evenly)
   if (crack) num += Math.min(30 * s, Math.max(0, H - text - grids) * 0.5);
   return { title, num, line, word, cell, gap, stack, door, under, pad, space, used: text + grids, room: H };
+}
+/** NORDHOUSE's result, the owner's own sizes (pt of a 402-wide phone): the carved capitals 28, the guesses 56, GUESSES 13, the time + the words 17; the squares take what is left (a game's tile at most) */
+export const NH_END = Object.freeze({ cap: 28, num: 56, label: 13, line: 17, word: 17 });
+export function nhEndFitOf({ w, h, s, rows, crack = true, rec = false }) {
+  const p = s * COMP_W / 402, pad = 6 * s, W = w - 2 * pad, H = h - 2 * pad, tile = 156 / PX_PT * s, gap = Math.max(2, 2.4 * s), under = 6 * s, door = 26 * s, space = (rows.length > 1 ? 11 : 15) * s;
+  const n = Math.max(1, rows.length), R = Math.max(1, ...rows), title = NH_END.cap * p, num = crack ? NH_END.num * p : 0, line = NH_END.line * p, word = NH_END.word * p;
+  const text = title + num * 0.8 + line + (rec ? 12 * p + space : 0) + (crack ? 5 : 4) * space;   // (a digit is 0.7 of its size tall: its line box is 0.8)
+  const cell = Math.floor(Math.max(8, Math.min(tile, (W - (n - 1) * door - n * 4 * gap) / (5 * n), (H - text - under - word - (R - 1) * gap) / R)) * 10) / 10;
+  return { title, num, line, word, label: NH_END.label * p, cell, gap, stack: false, door, under, pad, space, used: text + R * cell + (R - 1) * gap + under + word, room: H };
 }

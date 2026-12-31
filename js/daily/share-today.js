@@ -26,7 +26,7 @@ const FONT_U = '"Chakra Petch", system-ui, sans-serif';
 export const HEAD = Object.freeze({ bare: 160, streak: 248 });
 /** the dailies whose OWN share card can paint a section: the module + its inputs from the server's share data */
 const SECTIONS = {
-  password: { load: () => Promise.all([lazyImport(import('../games/password/share.js'), '../games/password/share.js', import.meta.url), lazyImport(import('../games/password/logic.js'), '../games/password/logic.js', import.meta.url)]).then(([S, G]) => ({ S, input: s => ({ run: G.runFromShare(s) }), ok: s => !!G.runFromShare(s) })) },
+  password: { load: () => Promise.all([lazyImport(import('../games/password/share.js'), '../games/password/share.js', import.meta.url), lazyImport(import('../games/password/logic.js'), '../games/password/logic.js', import.meta.url)]).then(([S, G]) => ({ S, input: (s, day) => { const run = G.runFromShare(s); return { run: run && day ? { ...run, day } : run }; }, ok: s => !!G.runFromShare(s) })) },
   coastclear: { load: () => lazyImport(import('../games/coastclear/share.js'), '../games/coastclear/share.js', import.meta.url).then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s })) },
   // THE DROP B: its card / section from the server's spoiler-free inputs (the time, the lines, the final board with every junk row SOLID —
   // api/_lib/drop.js#share) + PRISM DROP's board module (its mini — the tubes by night, the crayon by day)
