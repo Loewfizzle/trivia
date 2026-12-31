@@ -6,8 +6,9 @@ import * as THREE from 'three';
 export const hx = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 export const v3 = h => new THREE.Vector3(...hx(h));
 export const DARK = 0x0b1028, SKY_RIM = 0x6f8fd8;
-/** what every material here shares: the sun, the haze, the outline's width (meters per meter of distance), the clock */
-export const U = { uSun: { value: new THREE.Vector3(0.5, 0.72, 0.48).normalize() }, uFogC: { value: new THREE.Vector3() }, uFog: { value: new THREE.Vector2(85, 150) }, uPt: { value: 0.003 }, uT: { value: 0 }, uEye: { value: new THREE.Vector3() } };
+/** what every material here shares: the sun (from the upper right; moon.js#LIGHT is the same direction on the ground: change both), the haze, the outline's width (meters per meter
+ *  of distance), the pixels of a point, the clock */
+export const U = { uSun: { value: new THREE.Vector3(0.72, 0.62, 0.31).normalize() }, uFogC: { value: new THREE.Vector3() }, uFog: { value: new THREE.Vector2(85, 150) }, uPt: { value: 0.003 }, uPx: { value: 3 }, uT: { value: 0 }, uEye: { value: new THREE.Vector3() } };
 export const own = (o = {}) => ({ ...U, ...o });
 
 export const SHOW = `vec3 arShow(vec3 c) { c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(0.41666)) - 0.055, step(0.0031308, c)); }`;

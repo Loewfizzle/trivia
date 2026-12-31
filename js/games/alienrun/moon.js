@@ -11,7 +11,7 @@ vec3 rx(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.
 vec3 rz(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }
 void main() { // vP: points of the screen, from its upper left corner
   float up = clamp(1.0 - vP.y / uSky.y, 0.0, 1.0); vec3 c = mix(uLow, uTop, smoothstep(0.0, 0.85, up)); float g = 0.0;
-  if (uSky.z > 0.0) c = mix(c, vec3(0.365, 0.408, 0.576), 0.75 * exp(-max(0.0, uSky.y - vP.y) / 9.0) * uSky.z);   // (a thin haze where the ground ends: no ruler line)
+  if (uSky.z > 0.0) c = mix(c, vec3(0.169, 0.192, 0.376), 0.85 * exp(-max(0.0, uSky.y - vP.y) / 9.0) * uSky.z);   // (a thin haze where the ground ends: no ruler line)
   if (uSky.z > 0.0 && vP.y < uSky.y + 4.0) { float s = max(stars(vP, 23.0, 0.42), stars(vP + 71.0, 41.0, 0.5)); c += vec3(0.86, 0.92, 1.0) * s * uSky.z * smoothstep(0.0, 0.25, up); }
   vec2 q = (vP - uE.xy) / uE.z; q.y = -q.y; float d = length(q);
   if (uE.w > 0.0 && d < 1.5) {
@@ -29,10 +29,12 @@ void main() { // vP: points of the screen, from its upper left corner
       c = mix(c, b, in1); g = in1 * s1 * 0.1; } }
   gl_FragColor = vec4(c, g); }`;
 
+/** where the light comes from, along the ground (x to the right, z to the camera): the same direction as look.js#uSun. The craters and every shadow on the ground take it from here */
+export const LIGHT = [0.918, 0.396];
 const GROUND_F = `${CEL} varying vec3 vW; varying float vD; uniform vec4 uG; uniform vec3 uDeep;
 float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); } float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
-const vec3 HI = vec3(0.725, 0.761, 0.839), MID = vec3(0.502, 0.537, 0.651), LO = vec3(0.165, 0.192, 0.376); const vec2 SUN = vec2(0.72, -0.69);
+const vec3 HI = vec3(0.447, 0.486, 0.624), MID = vec3(0.361, 0.392, 0.518), LO = vec3(0.110, 0.129, 0.282); const vec2 SUN = vec2(LIGHT_X, -LIGHT_Z);
 // a crater: (how dark, how light)
 vec2 crater(vec2 at, vec2 off, float cell, float many, float r0, float r1, float clear) { vec2 p = at + off; vec2 i = floor(p / cell), f = p - (i + 0.5) * cell; float h = h2(i + 17.0); if (h > many) return vec2(0.0); float r = mix(r0, r1, h2(i + 5.0)); vec2 o = (vec2(h2(i + 1.0), h2(i + 2.0)) - 0.5) * (cell - 2.4 * r); float cx = (i.x + 0.5) * cell + o.x - off.x; if (abs(cx) - r * 1.2 < clear) return vec2(0.0);
   vec2 v = (f - o) / r; float d = length(v), w = min(fwidth(d) + 0.01, 0.5), in1 = 1.0 - smoothstep(1.0 - w, 1.0 + w, d); float sh = in1 * smoothstep(-w, w, length(v + SUN * 0.42) - 0.96), li = in1 * smoothstep(-w, w, length(v - SUN * 0.3) - 1.02);
@@ -40,7 +42,7 @@ vec2 crater(vec2 at, vec2 off, float cell, float many, float r0, float r1, float
 void main() { float s = uG.x - vW.z, x = vW.x, ax = abs(x), far = 1.0 - smoothstep(34.0, 95.0, vD), base = smoothstep(-6.0, 6.0, s - uG.y); vec2 p = vec2(x, s);
   // beside the road: silver, big soft patches with hard edges, craters
   float n = vn(p * 0.16) * 0.65 + vn(p * 0.45 + 9.0) * 0.35, w = fwidth(n) + 0.012; vec3 c = mix(MID, HI, smoothstep(-w, w, n - 0.47)); c = mix(c, MID * 0.86, (1.0 - smoothstep(0.30 - w, 0.30 + w, n)));
-  vec2 k = crater(p, vec2(0.0), 11.0, 0.62, 1.5, 3.6, 3.7); if (max(k.x, k.y) < 0.01) k = crater(p, vec2(40.0, 13.0), 4.3, 0.5, 0.28, 0.85, 3.5) * far; c = mix(c, LO * 1.25 + 0.03, k.x * 0.86); c = mix(c, vec3(0.86, 0.89, 0.95), k.y * 0.8);
+  vec2 k = crater(p, vec2(0.0), 11.0, 0.62, 1.5, 3.6, 3.7); if (max(k.x, k.y) < 0.01) k = crater(p, vec2(40.0, 13.0), 4.3, 0.5, 0.28, 0.85, 3.5) * far; c = mix(c, LO, k.x * 0.9); c = mix(c, vec3(0.66, 0.70, 0.82), k.y * 0.8);
   // the road: one dark band, three worn wheel tracks in it (wavy in the wild, straight at the base)
   float wob = (vn(vec2(s * 0.22, 3.0)) - 0.5) * 0.34 * (1.0 - base), edge = 3.02 + (vn(vec2(s * 0.7, sign(x) * 9.0)) - 0.5) * 0.3 * (1.0 - base), rw = fwidth(ax) + 0.004, road = 1.0 - smoothstep(edge - rw, edge + rw, ax);
   vec3 r = vec3(0.290, 0.325, 0.447); { float m = vn(p * vec2(0.9, 0.5)); r *= 0.965 + 0.05 * step(0.52, m); float lx = x - wob * 0.35, lane = clamp(floor(lx / 1.9 + 0.5), -1.0, 1.0), q = abs(lx - lane * 1.9), tw = fwidth(q) + 0.004; float rut = smoothstep(0.20 - tw, 0.20 + tw, q) * (1.0 - smoothstep(0.54 - tw, 0.54 + tw, q));
@@ -48,7 +50,7 @@ void main() { float s = uG.x - vW.z, x = vW.x, ax = abs(x), far = 1.0 - smoothst
   // its rim: a pale lip where the ground begins, a dark line under it
   { float e = ax - edge; r = mix(r, vec3(0.20, 0.23, 0.35), 1.0 - smoothstep(0.0, 0.16 + rw, abs(e + 0.08))); c = mix(c, vec3(0.76, 0.80, 0.885), 1.0 - smoothstep(0.1, 0.16 + rw, abs(e - 0.1))); }
   { // the base: pale plates with seams along the road
-    float pl = base * smoothstep(3.3, 3.3 + rw, ax) * (1.0 - smoothstep(4.5, 4.5 + rw, ax)); float sw = fwidth(s) + 0.004, seam = 1.0 - smoothstep(0.03, 0.05 + sw, abs(fract(s / 3.0) - 0.5) * 3.0); vec3 t = mix(vec3(0.60, 0.66, 0.80), vec3(0.34, 0.39, 0.55), max(seam, 1.0 - smoothstep(0.04, 0.07 + rw, abs(ax - 4.42)))); c = mix(c, t, pl); }
+    float pl = base * smoothstep(3.3, 3.3 + rw, ax) * (1.0 - smoothstep(4.5, 4.5 + rw, ax)); float sw = fwidth(s) + 0.004, seam = 1.0 - smoothstep(0.03, 0.05 + sw, abs(fract(s / 3.0) - 0.5) * 3.0); vec3 t = mix(vec3(0.43, 0.48, 0.63), vec3(0.22, 0.26, 0.42), max(seam, 1.0 - smoothstep(0.04, 0.07 + rw, abs(ax - 4.42)))); c = mix(c, t, pl); }
   c = mix(c, r, road); c = arFog(c, vD); gl_FragColor = vec4(mix(c, uDeep, uG.z), 0.0); }`;
 
 const PALE = 0xaebddd, SHELL = 0x95a6cf, TRIM = 0x6c7fb0, WARM = 0xffe9a8, NAVY = 0x25305a, PANEL = 0x3f4f82;
@@ -60,13 +62,13 @@ export function createMoon(scene, files) {
     uniforms: { uSky: { value: new THREE.Vector4(844, 281, 1, 0) }, uW: { value: 390 }, uTop: { value: v3(0x050716) }, uLow: { value: v3(0x18204a) }, uE: { value: new THREE.Vector4(300, 150, 60, 1) }, uDay: { value: files.day || blank }, uCl: { value: files.clouds || blank }, uMaps: { value: new THREE.Vector3(maps, 0, 0) }, uT: U.uT } }))); sky.renderOrder = -10; scene.add(sky); const K = sky.material.uniforms;
   // ---- the ground: one big sheet, painted by its place along the way
   const sheet = new THREE.PlaneGeometry(1, 1); sheet.rotateX(-Math.PI / 2); sheet.translate(0, 0, -0.5); sheet.scale(300, 1, 330); sheet.translate(0, 0, 30);
-  const ground = still(new THREE.Mesh(sheet, new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vW; varying float vD; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 v = viewMatrix * w; vD = -v.z; gl_Position = projectionMatrix * v; }', fragmentShader: GROUND_F, uniforms: own({ uG: { value: new THREE.Vector4() }, uDeep: { value: v3(0x050716) } }) }))); scene.add(ground); const G = ground.material.uniforms.uG.value;
+  const ground = still(new THREE.Mesh(sheet, new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vW; varying float vD; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 v = viewMatrix * w; vD = -v.z; gl_Position = projectionMatrix * v; }', fragmentShader: GROUND_F.replace('LIGHT_X', LIGHT[0].toFixed(3)).replace('LIGHT_Z', LIGHT[1].toFixed(3)), uniforms: own({ uG: { value: new THREE.Vector4() }, uDeep: { value: v3(0x050716) } }) }))); scene.add(ground); const G = ground.material.uniforms.uG.value;
 
   // ---- the scenery: one draw a kind
   const cel = celMat(), ROCKC = 0x9aa5c2;
   const rocks = [1, 2].map(s => many(scene, forge([[boulder(s, 0.34), ROCKC, { tone: 0.12 }]]), cel, 60)), hills = many(scene, forge([[boulder(5, 0.2, 2), 0x8691b2, { tone: 0.05 }]]), cel, 30);
   const cl = [[0, 0, 0, 1, 0, 0], [0.42, 0, 0.1, 0.66, 0.1, -0.42], [-0.4, 0, 0.08, 0.74, 0.12, 0.44], [0.12, 0, 0.42, 0.52, 0.55, -0.1], [-0.14, 0, -0.4, 0.6, -0.5, 0.12], [0.66, 0, -0.26, 0.38, -0.3, -0.7], [-0.68, 0, -0.2, 0.42, -0.2, 0.72]];
-  const crystals = many(scene, forge([...cl.map(([x, y, z, h, a, b], i) => [crystal(0.17 + h * 0.13, h * 2.1), [0x8b5cff, 0x7a48f5, 0x9a70ff][i % 3], { at: [x, y, z], turn: [a, i, b], tip: [0xd9c8ff, h * 3.4], glow: 0.3, tone: 0.42 }]), [boulder(9, 0.4), 0x55608c, { size: [1.0, 0.3, 0.8], tone: 0.15 }]]), cel, 26);
+  const crystals = many(scene, forge([...cl.map(([x, y, z, h, a, b], i) => [crystal(0.17 + h * 0.13, h * 2.1), [0x8b5cff, 0x7a48f5, 0x9a70ff][i % 3], { at: [x, y, z], turn: [a, i, b], tip: [0xd9c8ff, h * 3.4], glow: 0.42, tone: 0.42 }]), [boulder(9, 0.4), 0x55608c, { size: [1.0, 0.3, 0.8], tone: 0.15 }]]), cel, 40);
   // the base: a round house with a tunnel, a long house, a mast, a row of sun panels, pipes
   const round = [[lathe([[2.62, 0], [2.6, 0.5], [2.5, 0.62], [2.5, 1.0]], 22), TRIM], [lathe([[2.42, 0.95], [2.36, 1.5], [2.12, 2.15], [1.7, 2.7], [1.1, 3.1], [0.5, 3.28], [0, 3.32]], 22), PALE], [tube(0.5, 0.62, 0.34, 14), TRIM, { at: [0, 3.4, 0] }], [tube(0.06, 0.06, 1.3, 6), TRIM, { at: [0, 4.1, 0] }], [ball(0.13, 8, 6), 0xff4a5a, { at: [0, 4.8, 0], glow: 2 }], [ring(2.44, 0.09, 22, 4), SHELL, { at: [0, 1.02, 0], turn: [Math.PI / 2, 0, 0] }]];
   const face = (x, y, z, r, yaw, pitch = 0) => { const o = { at: [x, y, z], turn: [Math.PI / 2 - pitch, 0, 0] }, a = Math.sin(yaw), b = Math.cos(yaw), p = [x * b + z * a, y, -x * a + z * b]; const q = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...o.turn)))), t = [q.x, q.y, q.z], out = [a, b]; return [[tube(r * 1.32, r * 1.32, 0.16, 12), TRIM, { at: p, turn: t }], [tube(r, r, 0.22, 12), WARM, { at: [p[0] + out[0] * 0.02, p[1], p[2] + out[1] * 0.02], turn: t, glow: 0.5 }]]; };
@@ -80,13 +82,13 @@ export function createMoon(scene, files) {
   const pipe = [[tube(0.17, 0.17, 7, 10), SHELL, { at: [0, 0.46, 0], turn: [Math.PI / 2, 0, 0] }], [tube(0.12, 0.12, 7, 8), TRIM, { at: [0.34, 0.36, 0], turn: [Math.PI / 2, 0, 0] }], ...[-2.6, 0.9].flatMap(z => [[box(0.72, 0.5, 0.22, 0.03), NAVY, { at: [0.12, 0.25, z] }], [tube(0.23, 0.23, 0.26, 10), TRIM, { at: [0, 0.46, z + 0.5], turn: [Math.PI / 2, 0, 0] }]])], pipes = many(scene, forge(pipe), cel, 24);
   // the long blue shadows of all that, and the violet light round the crystals: flat things on the ground
   const flat = new THREE.PlaneGeometry(2, 2); flat.rotateX(-Math.PI / 2); const FV = 'varying vec2 vQ; varying float vX; varying float vD; void main() { vQ = uv * 2.0 - 1.0; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vX = w.x; vec4 v = viewMatrix * w; vD = -v.z; gl_Position = projectionMatrix * v; }';
-  const shade = many(scene, flat, over(new THREE.ShaderMaterial({ vertexShader: FV, uniforms: own(), fragmentShader: `${CEL} varying vec2 vQ; varying float vX; varying float vD; void main() { float d = length(vQ), w = fwidth(d) + 0.01; gl_FragColor = vec4(0.165, 0.192, 0.376, 0.66 * (1.0 - smoothstep(0.94 - w, 0.94 + w, d)) * smoothstep(3.1, 3.3, abs(vX)) * (1.0 - smoothstep(uFog.x * 0.6, uFog.y * 0.8, vD))); }` })), 150);
-  const pools = many(scene, flat, light(new THREE.ShaderMaterial({ vertexShader: FV, uniforms: own(), fragmentShader: `${CEL} varying vec2 vQ; varying float vX; varying float vD; void main() { float q = max(0.0, 1.0 - length(vQ)); gl_FragColor = vec4(vec3(0.36, 0.16, 0.92) * q * q * 0.95 * (1.0 - smoothstep(uFog.x, uFog.y, vD)), 0.0); }` })), 26); shade.m.renderOrder = -6; pools.m.renderOrder = -5; ground.renderOrder = -8;
+  const shade = many(scene, flat, over(new THREE.ShaderMaterial({ vertexShader: FV, uniforms: own(), fragmentShader: `${CEL} varying vec2 vQ; varying float vX; varying float vD; void main() { float d = length(vQ), w = fwidth(d) + 0.01; gl_FragColor = vec4(0.110, 0.129, 0.282, 0.82 * (1.0 - smoothstep(0.94 - w, 0.94 + w, d)) * smoothstep(3.1, 3.3, abs(vX)) * (1.0 - smoothstep(uFog.x * 0.6, uFog.y * 0.8, vD))); }` })), 150);
+  const pools = many(scene, flat, light(new THREE.ShaderMaterial({ vertexShader: FV, uniforms: own(), fragmentShader: `${CEL} varying vec2 vQ; varying float vX; varying float vD; void main() { float q = max(0.0, 1.0 - length(vQ)); gl_FragColor = vec4(vec3(0.36, 0.16, 0.92) * q * q * 0.95 * (1.0 - smoothstep(uFog.x, uFog.y, vD)), 0.0); }` })), 40); shade.m.renderOrder = -6; pools.m.renderOrder = -5; ground.renderOrder = -8;
   const all = [...rocks, hills, crystals, domes, houses, masts, suns, pipes, shade, pools];
   function put(k, x, y, z, sx, sy, sz, yaw) { if (k.n >= k.max) return; const o = k.n++ * 16, a = k.a, c = Math.cos(yaw), s = Math.sin(yaw); a[o] = c * sx; a[o + 1] = 0; a[o + 2] = -s * sx; a[o + 3] = 0; a[o + 4] = 0; a[o + 5] = sy; a[o + 6] = 0; a[o + 7] = 0; a[o + 8] = s * sz; a[o + 9] = 0; a[o + 10] = c * sz; a[o + 11] = 0; a[o + 12] = x; a[o + 13] = y; a[o + 14] = z; a[o + 15] = 1; }
-  const SH = Math.atan2(-0.72, -0.69);
+  const [LX, LZ] = LIGHT, SH = Math.atan2(-LX, -LZ);
   /** a shadow: away from the sun, `l` long */
-  const cast = (x, z, w, l, sink) => put(shade, x - 0.72 * l * 0.72, 0.012 - sink, z - 0.69 * l * 0.72, w, 1, l, SH);
+  const cast = (x, z, w, l, sink) => put(shade, x - LX * l * 0.72, 0.012 - sink, z - LZ * l * 0.72, w, 1, l, SH);
 
   return {
     sky, ground, all, tris: 0,
@@ -104,6 +106,8 @@ export function createMoon(scene, files) {
           if (wild && (k * 2 + (s > 0 ? 1 : 0)) % 5 === 0) { const x = s * (5.7 + h(30) * 1.9), q = 0.78 + h(31) * 0.5, zz = z + h(32) * 3; put(crystals, x, -sink, zz, q, q * 1.05, q, h(33) * 6.28); put(pools, x, 0.02 - sink, zz, q * 3.6, 1, q * 3.2, 0); }
           if (wild && h(34) < 0.16) { const x = s * (11 + h(35) * 9), q = 1.1 + h(36) * 0.9; put(crystals, x, -sink, z + 2, q, q, q, h(37) * 6.28); put(pools, x, 0.02 - sink, z + 2, q * 3.4, 1, q * 3.2, 0); }
           if (camp && pos < end + 60) {
+            // (the crystals grow at the base too, by the pipes: 2 m tall, one every 14 m on each side, so there is always one in view)
+            if ((((k + (s > 0 ? 2 : 0)) % 2) + 2) % 2 === 1) { const x = s * (5.95 + h(50) * 0.25), q = 0.94 + h(51) * 0.24, zz = z + 3.9; put(crystals, x, -sink, zz, q, q, q, h(52) * 6.28); put(pools, x, 0.02 - sink, zz, q * 3.4, 1, q * 3.2, 0); }
             put(pipes, s * 5.0, -sink, z - 3.5, 1, 1, 1, s > 0 ? 0 : Math.PI); const c = ((k + (s > 0 ? 2 : 0)) % 4 + 4) % 4;
             if (c === 0) { put(domes, s * (9.6 + h(40)), -sink, z, 1, 1, 1, h(41) * 6.28); cast(s * 9.8, z, 2.4, 5.2, sink); } else if (c === 1) { put(suns, s * 7.4, -sink, z + 1.4, 1, 1, 1, s * 0.25); put(suns, s * 7.4, -sink, z - 2, 1, 1, 1, s * 0.25); cast(s * 7.4, z + 1.4, 1.3, 1.9, sink); cast(s * 7.4, z - 2, 1.3, 1.9, sink); }
             else if (c === 2) { put(houses, s * (9.2 + h(42) * 1.4), -sink, z, 1, 1, 1, s * (0.5 + h(43) * 0.5)); cast(s * 9.4, z, 2.0, 5.0, sink); } else { put(masts, s * (6.6 + h(44)), -sink, z, 1, 1, 1, h(45)); cast(s * 6.8, z, 0.34, 6, sink); } }

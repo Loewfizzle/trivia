@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createTiers } from '../kit/tiers.js';
 import { M, HZ, LANE, MOON, FLIGHT, CRASH, FARM, NY, TS, BEAM, KINDS, CAM, SHIP, DUCK_T, JUMP, BOUNCE, SEEN } from './tuning.js';
 import { SEG, TRIP_LEN, poseOf } from './course.js';
-import { RUN, JUMPING, DUCKING, BOUNCING, SLAMMING, CLIMB, DIVE, flying } from './engine.js';
+import { RUN, JUMPING, DUCKING, BOUNCING, CLIMB, DIVE, flying } from './engine.js';
 import { build, SHAPES, SAUCER } from './shapes.js';
 import { COLOR, LOOK, REAL, EDGES, EDGE_PT, CYAN } from './colors.js';
 import { REAL_SHAPES } from './real.js';
@@ -67,7 +67,7 @@ export function createView(host, { calm = false } = {}) {
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.35, 60, 28, 1, true), shown(new THREE.MeshBasicMaterial({ color: 0xc8ff9a, transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide, fog: false }))); beam.visible = false; scene.add(beam);
 
   // ---- what comes from the files (or its stand-in): made when they are there, before the first run can start
-  const front = new THREE.Vector3(); let him = null, moon = null, MP = null, ship = null, fx = null, ready = false; const FOG = hx(0x5d6893), PALE = hx(0xcfd8ea), sky0 = hx(0x050716), sky1 = hx(0x18204a), tmp = [0, 0, 0];
+  const front = new THREE.Vector3(); let him = null, moon = null, MP = null, ship = null, fx = null, ready = false; const FOG = hx(0x2b3160), PALE = hx(0xcfd8ea), sky0 = hx(0x050716), sky1 = hx(0x18204a), tmp = [0, 0, 0];
   const tiers = createTiers({ stutter: true, apply: t => { tier = t; if (fx) fx.tier(t); } }); let tier = 2;
   async function make() {
     const f = await loadFiles(); moon = createMoon(scene, f); MP = createProps(scene, f.props); const saucer = () => { const g = build(0, SAUCER), c = g.attributes.color, a = new Float32Array(c.count * 4), t = new THREE.Color(); for (let i = 0; i < c.count; i++) { t.setRGB(c.getX(i), c.getY(i), c.getZ(i)).convertLinearToSRGB(); a[i * 4] = t.r; a[i * 4 + 1] = t.g; a[i * 4 + 2] = t.b; } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); return g; };
@@ -78,8 +78,8 @@ export function createView(host, { calm = false } = {}) {
   }
   const have = { alien: false, props: false, earth: false }, whenReady = make().catch(e => { console.warn('the picture', e); return false; });
 
-  const S = { t: 0, lean: 0, look: -1, x: 0, y: 0, real: true, idle: false, w: 390, h: 844, ko: -1, koY: 0, koShip: false, leap: -1, flash: 0, lid: 0, hot: 0, puff: 0, dirt: 0, wide: 0, ground: 0, v: 15 }, A = { x: 0, y: 0, z: 0, st: 0, at: 0, T: 0, moon: true, v: 15, lean: 0, idle: false, seat: false, fall: 0, size: 1, dt: 0, t: 0 }, wasUp = new Float32Array(512), P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
-  function resize() { const w = host.clientWidth || 390, h = host.clientHeight || 844, dpr = Math.min(3, window.devicePixelRatio || 1); S.w = w; S.h = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); out.size(Math.floor(w * dpr), Math.floor(h * dpr)); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  const S = { t: 0, lean: 0, look: -1, x: 0, y: 0, real: true, idle: false, w: 390, h: 844, ko: -1, koY: 0, koShip: false, leap: -1, flash: 0, lid: 0, hot: 0, puff: 0, dirt: 0, wide: 0, ground: 0, v: 15 }, A = { x: 0, y: 0, z: 0, st: 0, at: 0, T: 0, moon: true, v: 15, lean: 0, idle: false, seat: false, fall: 0, size: 1, dt: 0, t: 0, tick: 0, board: false }, wasUp = new Float32Array(512), P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
+  function resize() { const w = host.clientWidth || 390, h = host.clientHeight || 844, dpr = Math.min(3, window.devicePixelRatio || 1); S.w = w; S.h = h; U.uPx.value = dpr; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); out.size(Math.floor(w * dpr), Math.floor(h * dpr)); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   resize(); aim(66);
 
   /** REAL COLORS (true) or the old test colors: every shape is there already, only the pointers change */
@@ -185,10 +185,10 @@ export function createView(host, { calm = false } = {}) {
     // ---- him: what he does is the engine's; how it looks is alien.js
     const lean = clamp((run.x - prev.x) / 237.5, -1, 1); S.lean = ease(S.lean, S.ko < 0 && dt > 0 ? lean : 0, 1 - Math.exp(-dt * 20)); S.v = v / 1000;
     let up = y; if (st === TS && left < 8.4) up += (1 - left / 8.4) * 2.88; else if (st === BEAM) up += Math.max(0, 2.88 - sink);
-    const mid = SHIP.y / 1000, seat = -0.4; A.dt = dt; A.t = S.t; A.x = x; A.z = 0; A.lean = S.lean; A.v = S.v; A.moon = wild; A.idle = S.idle || st === BEAM; A.fall = 0; A.seat = air; A.size = air ? SEAT : 1; A.st = run.st; A.at = run.at + a; A.T = run.st === JUMPING ? (wild ? JUMP.moon.t : JUMP.earth.t) : run.st === BOUNCING ? BOUNCE.t : run.st === DUCKING ? DUCK_T : 0;
+    const mid = SHIP.y / 1000, seat = -0.4; A.dt = dt; A.t = S.t; A.x = x; A.z = 0; A.lean = S.lean; A.v = S.v; A.moon = wild; A.idle = S.idle || st === BEAM; A.fall = 0; A.seat = air; A.size = air ? SEAT : 1; A.st = run.st; A.at = run.at + a; A.tick = run.t - run.at; A.board = false; A.T = run.st === JUMPING ? (wild ? JUMP.moon.t : JUMP.earth.t) : run.st === BOUNCING ? BOUNCE.t : run.st === DUCKING ? DUCK_T : 0;
     // THE LEAP INTO THE SHIP: 0.4 s before the line, from whatever height he has; at the line he sits in it
-    if (run.st === DUCKING && !air && S.ko < 0 && y < 0.05 && dt > 0) { S.dirt += dt; if (S.dirt > 0.045) { S.dirt = 0; fx.dust(2, x - 0.5, 0.2, DUSTS[st] || PALE, 0.55); } }
-    if (toShip < 0.4 && S.ko < 0) { if (S.leap < 0) { S.leap = up; fx.dust(8, x, 0.1, PALE, 1); } const k = smooth(1 - toShip / 0.4); up = S.leap + (mid + seat - S.leap) * k + Math.sin(Math.PI * k) * 0.55 * (1 - S.leap / 4); A.size = 1 + (SEAT - 1) * smooth((k - 0.4) / 0.6); A.st = JUMPING; A.T = 1; A.at = 0.1 + 0.62 * k; A.moon = true; } else if (!wild) S.leap = -1;
+    if (run.st === DUCKING && !air && S.ko < 0 && y < 0.05 && dt > 0) { S.dirt += dt; if (S.dirt > 0.045) { S.dirt = 0; fx.dust(2, x - 0.42, -0.4, DUSTS[st] || PALE, 0.55); } }
+    if (toShip < 0.4 && S.ko < 0) { if (S.leap < 0) { S.leap = up; fx.dust(8, x, 0.1, PALE, 1); } const k = smooth(1 - toShip / 0.4); up = S.leap + (mid + seat - S.leap) * k + Math.sin(Math.PI * k) * 0.55 * (1 - S.leap / 4); A.size = 1 + (SEAT - 1) * smooth((k - 0.4) / 0.6); A.st = JUMPING; A.T = 1; A.at = 0.1 + 0.62 * k; A.moon = A.board = true; } else if (!wild) S.leap = -1;
     // THE KNOCKOUT: the fall at full speed; in the air he drops to the ground first (within the fall); the ship spins down with sparks
     if (S.ko >= 0) { S.ko += dt; A.fall = Math.min(1, 0.02 + S.ko / 0.8); A.idle = false; if (!S.koShip) { up = Math.max(st === TS || st === BEAM ? up - y : 0, S.koY - 17 * S.ko * S.ko); A.seat = false; A.size = 1; A.z = 0.55 * smooth(S.ko / 0.5); } }
     A.y = air ? up + seat : up; const blink = run.safe > 0 && !run.over && run.safe < 62 ? 0.36 * (0.5 + 0.5 * Math.sin(S.t * 19)) : 0; him.white(blink); S.hot = Math.max(0, S.hot - dt * 5); if (him.glow) him.glow(S.hot * 0.5, S.hot * 0.46, S.hot * 0.3);

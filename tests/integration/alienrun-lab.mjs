@@ -3,10 +3,13 @@
 //   --touch  a real thumb: the start, every swipe while it moves, two swipes in one touch, the hold + 3-2-1, a run to its end, PLAY AGAIN, COPY MY RUNS
 //   --shots  one picture a stage (+ its second half) at 390 × 844 × 2 with the bot at the wheel, the start card, the end card
 //   --props  every prop + the big cells, alone on the road, 1.2 s and 0.45 s before it arrives (--gray = in black and white, --test = the old test colors)
+//   --poses  his moves as strips, eight to ten pictures each, side by side (--gray too); --strips "flight:0.3,0.5 crash:0.1,0.3" = whole pictures at those parts of a stage, side by side in one file
+//   --film   <file.mp4> --stage flight --from 0 --to 43: the bot's run, picture by picture (60 a second), through ffmpeg (FFMPEG = its path)
 //   --speed  390 × 844 × 3, the processor slowed, a stage a run: every frame counted (a timing run: it waits for a quiet machine)
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 const A = process.argv.slice(2), has = k => A.includes(`--${k}`), opt = (k, d) => { const i = A.indexOf(`--${k}`); return i < 0 || !A[i + 1] || A[i + 1].startsWith('--') ? d : A[i + 1]; }, BASE = opt('base', 'http://localhost:5173'), sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0; const ok = (c, s) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', s); };
@@ -70,6 +73,32 @@ if (has('props')) {
     await close();
   }));
   console.log('props →', dir);
+}
+/** in the page: the run steps by hand, chosen ticks are painted side by side into one picture. crop = [x, y, w, h] of the 390 × 844 screen around him (null: the whole screen) */
+const STRIP = `window.__strip = async ({ moves = {}, at, crop = null, scale = 1, empty = true, gray = false }) => {
+  const r = __ar.run(), v = __ar.view, src = v.renderer.domElement, k = src.width / 390, [cx, cy, w, h] = crop || [0, 0, 390, 844], out = document.createElement('canvas'), c = out.getContext('2d'); out.width = Math.round(at.length * (w + 4) * scale); out.height = Math.round(h * scale); if (gray) c.filter = 'grayscale(1)';
+  if (empty) { r.course = { obs: [], cells: [], rows: [], trip: r.trip }; r.o0 = r.c0 = r.r0 = 0; r.done = new Uint8Array(1); r.taken = new Uint8Array(1); } const prev = { d: r.d, x: r.x, y: r.y }; let n = 0; const E = await import('/js/games/alienrun/engine.js');
+  for (let t = 0; t <= at[at.length - 1]; t++) { for (const q of moves[t] || '') E.swipe(r, q); prev.d = r.d; prev.x = r.x; prev.y = r.y; E.step(r); for (const e of r.ev) if (e[0] === E.EV.LAND) v.dust(e[1] === 1); v.draw(r, prev, 1, 1 / 60); if (t === at[n]) { c.drawImage(src, cx * k, cy * k, w * k, h * k, n * (w + 4) * scale, 0, w * scale, h * scale); n++; } }
+  return out.toDataURL('image/png').slice(22); };`;
+const still = async (query, dpr = 2) => { const o = await page(query, dpr); await o.p.waitForFunction('document.body.dataset.loaded', { timeout: 20000 }); await o.p.evaluate(STRIP); return o; };
+const begin = (p, part) => p.evaluate(async part => { const C = await import('/js/games/alienrun/course.js'); __ar.start(); __ar.hold(true); const r = __ar.run(), s = C.SEG[r.stage0]; r.d = s.from + Math.floor(s.len * part / 60000) * 60000; r.v = C.speedAt(r.d); __ar.view.reset(); }, part);
+if (has('poses')) {
+  const dir = opt('poses', './shots'), B = [95, 330, 200, 330]; mkdirSync(dir, { recursive: true }); const seq = (a, b, n) => Array.from({ length: n }, (_, i) => Math.round(a + (b - a) * i / (n - 1)));
+  // [name, stage, the ticks of the swipes, the ticks painted, how many tries: every try starts a tick later, so each kind of jump comes up]
+  const LIST = [['slide', 'moon', { 30: 'd' }, seq(28, 70, 10)], ['slide-ny', 'ny', { 30: 'd' }, seq(28, 70, 10)], ...[0, 1, 2, 3].map(i => [`jump-${i}`, 'moon', { [30 + i]: 'u' }, seq(30 + i, 92 + i, 10)]), ['slam', 'moon', { 30: 'u', 55: 'd' }, seq(50, 68, 10)], ['slam-b', 'moon', { 32: 'u', 60: 'd' }, seq(56, 74, 10)], ...[0, 1, 2].map(i => [`jump-ny-${i}`, 'ny', { [30 + i]: 'u' }, seq(30 + i, 68 + i, 10)]), ['run', 'moon', {}, seq(30, 72, 10)]];
+  const only = opt('only', ''); await Promise.all(LIST.filter(l => !only || l[0].startsWith(only)).map(async ([name, stage, moves, at]) => { const { p, close } = await still(`?stage=${stage}&seed=poses`); await begin(p, 0.2); writeFileSync(join(dir, `${name}.png`), Buffer.from(await p.evaluate(o => window.__strip(o), { moves, at, crop: B, scale: 1, gray: has('gray') }), 'base64')); await close(); })); console.log('poses →', dir);
+}
+if (has('strips')) {
+  const dir = opt('to-dir', './shots'); mkdirSync(dir, { recursive: true });
+  for (const [i, job] of opt('strips', '').split(' ').entries()) { const [stage, parts] = job.split(':'), { p, close } = await still(`?stage=${stage}&seed=${opt('seed', 'shot')}`), all = []; for (const q of parts.split(',').map(Number)) { await p.evaluate("document.querySelector('.ar-hud').classList.add('is-on')"); await begin(p, q); all.push(await p.evaluate(o => window.__strip(o), { at: [40], empty: has('empty'), scale: 2, gray: has('gray') })); } for (const [k, b64] of all.entries()) writeFileSync(join(dir, `${opt('name', 's')}${i}-${stage}-${parts.split(',')[k]}.png`), Buffer.from(b64, 'base64')); await close(); } console.log('strips →', dir);
+}
+if (has('film')) {
+  // (each tick is drawn, taken, handed to ffmpeg: the film is smooth however busy the PC is)
+  const file = opt('film', 'film.mp4'), stage = opt('stage', 'flight'), from = Number(opt('from', 0)), to = Number(opt('to', 43)), { p, close } = await still(`?stage=${stage}&seed=${opt('seed', 'shot')}`, 2);
+  await p.evaluate(async bold => { const { createBot } = await import('/js/games/alienrun/bot.js'); __ar.start(); __ar.hold(true); window.__bot = createBot({ seed: 'film', bold, cow: true }); window.__E = await import('/js/games/alienrun/engine.js'); window.__p = { d: 0, x: 0, y: 0 }; }, opt('bot', 'bold') === 'bold');
+  const ff = spawn(process.env.FFMPEG || 'ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', '60', '-i', '-', '-c:v', 'libx264', '-crf', '21', '-preset', 'medium', '-pix_fmt', 'yuv420p', file], { stdio: ['pipe', 'inherit', 'inherit'] });
+  for (let t = 0; t < to * 60; t += 6) { const list = await p.evaluate(async (t, from) => { const r = __ar.run(), q = window.__p, out = []; for (let i = 0; i < 6; i++) { q.d = r.d; q.x = r.x; q.y = r.y; window.__bot.act(r); window.__E.step(r); __ar.hear(r.ev); __ar.view.draw(r, q, 1, 1 / 60); if (t + i >= from * 60) out.push(__ar.view.renderer.domElement.toDataURL('image/jpeg', 0.93).slice(23)); } return out; }, t, from); for (const j of list) if (!ff.stdin.write(Buffer.from(j, 'base64'))) await new Promise(r => ff.stdin.once('drain', r)); }
+  ff.stdin.end(); await new Promise(r => ff.once('close', r)); await close(); console.log('film →', file);
 }
 if (speed) {
   const secs = Number(opt('secs', 10)), cpu = Number(opt('cpu', 4)), q = (a, k) => a[Math.min(a.length - 1, Math.floor(a.length * k))];

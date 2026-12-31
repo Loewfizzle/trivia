@@ -143,7 +143,7 @@ function boot() {
   new ResizeObserver(() => view.resize()).observe(stage); window.addEventListener('orientationchange', () => view.resize());
   run.v = 15000; requestAnimationFrame(frame);
   // (tests: the run, the view, the page's mode)
-  window.__ar = { run: () => run, mode: () => mode, view, start, opt, runsText, colors, hold: on => { mode = on ? 'held' : 'run'; }, frames: () => frames };
+  window.__ar = { run: () => run, mode: () => mode, view, start, opt, runsText, colors, hear, hold: on => { mode = on ? 'held' : 'run'; }, frames: () => frames };
   document.body.dataset.ready = '1'; view.idle(true);
   /** the page's own little moves once, unseen, before the first tap: the first one of a session costs the picture two frames, whichever it is */
   const rehearse = async () => {
