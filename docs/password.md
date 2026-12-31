@@ -240,6 +240,9 @@ boards, the share LINE: unchanged. See it on a phone: `/password-look` (below).
   - ⚠ NO FIRST TIME IN PLAY: the fire, the owl + the glow are drawn once unseen beforehand (`is-warm`: opacity 0.0019 for 0.5 s, then 0), else the first use costs 45 ms; the waves + the sun keep `will-change` always (a layer that comes or goes = a Layout).
   - ⚠ COMING TO REST (`rest`): what stops a scene asks the setting sun when its time is up, not before (LOCKED OUT starts after the stop is planned).
   - `build.py --life` rebuilds only what moves, `--sounds` only the five final sounds: run A's pictures + the campfire stay byte for byte.
+  - **SPEED** (Dec 31, the Beelink, 390 x 844 @3x, CPU slowed 4 x, both words + the dissolve, still = run A's code, six runs each in turn: `GPU=1 node tests/integration/password-nh-speed.mjs "<chromium>" --base <still>,<moving>`): on the
+    graphics chip p95 16.8 ms both, late frames 50 still / 67 moving of about 5,600 each, Layout 0, no decode in play. Without `GPU=1` Chromium composites on the processor: 94 / 135, only the DIFFERENCE between two builds says something there.
+    All that moves on the beach together costs 2.6 ms of a slowed frame (no part stands out). NOT measured on an iPhone.
 - **A THIRD DAY LOOK**: (1) its row in `themes.js#THEMES` (own folder of pictures + sounds, own skin under `data-th`), what moves = a module with createLife's interface + one line in `view.js` where the life is made.
   (2) `themeOf`: count the looks from a NEW first day (`(dayNum(day) - dayNum(FROM2)) % 3`); every day before it keeps today's rule, so no past run changes its look.
   (3) the tests' fixed days round that first day, the budget test's row, `/password-look`'s `?look=` list, a line in the credits.

@@ -85,7 +85,7 @@ if not ONLY:
     for im, bx in ((hi, bi), (ho, bo)):
         cx = (bx[0] + bx[2]) / 2; q = im.crop((round(cx - wide / 2) - PADH, top - PADH, round(cx + wide / 2) + PADH, bot + PADH)); rows.append(q.resize((round(q.width * k), round(q.height * k)), Image.LANCZOS))
     hs = Image.new('RGBA', (rows[0].width, rows[0].height * 2)); [hs.paste(r, (0, i * rows[0].height)) for i, r in enumerate(rows)]; put(hs, 'heads', 76, alpha_quality=85)
-    print('letters', bi, bo, f'capitals {CAP * k:.1f} px = {CAP * k / 1290 * 402:.1f} pt at 402')
+    CAP_PX = CAP * k; print('letters', bi, bo, f'capitals {CAP_PX:.1f} px = {CAP_PX / 1290 * 402:.1f} pt at 402')
 
 # ---- WHAT MOVES (run B, Dec 31). THE FIRE + THE OWL are cut out of their films and laid into the painting HERE: only where the film moves (the flames, the owl), the rest of a cell is transparent
 #      (so no square and no seam can show), its colours moved to the painting's own round it. A cell = 2/3 of its place on the painting; the 2x tier's = 1/3.
@@ -183,7 +183,7 @@ out = ['// THE PASSWORD — NORDHOUSE, the second day look: its pictures + its s
        'export const NH_PICS = Object.freeze({', pic('beach', [1826, 1909, 357, 933], parts), pic('woods', [1826, 1909, 335, 955]), '});',
        f'export const NH_SIGN = Object.freeze({{"box": {signBox}, "plank": {list(SIGN)}, {u("sign")}}});',
        f'export const NH_FRAME = Object.freeze({{"box": {[FX, FY, FR - FX, FB - FY]}, "inside": {[IN[0], IN[1], IW, IH]}, {u("frame")}, "wood": u(\'wood.webp\')}});',
-       f'export const NH_HEADS = Object.freeze({{"src": u(\'heads.webp\'), "w": {hs.width}, "h": {rows[0].height}, "cap": {CAP * k:.1f}}});',
+       f'export const NH_HEADS = Object.freeze({{"src": u(\'heads.webp\'), "w": {hs.width}, "h": {rows[0].height}, "cap": {CAP_PX:.1f}}});',
        'export const NH_FILES = Object.freeze({', *files(), '});',
        '// at + len = the loop inside the file (s) · median / top = its 100-ms levels through a phone speaker (dB)', 'export const NH_BED = Object.freeze({', *[f'  {n}: {fz(v)},' for n, v in bed.items()], '});',
        'export const NH_TAKES = Object.freeze({', *[f'  {n}: {fz(v)},' for n, v in takes.items()], '});', LIFE_NOTE + 'export const NH_LIFE = Object.freeze({', *lifeRows(), '});', '']

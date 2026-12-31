@@ -265,6 +265,6 @@ test('THE WRITING fits: every sign of every day until 2039 is in the atlas; the 
 test('THE MEMORY: the look that is not on screen loads nothing; it is fetched as the look changes, the old one\'s layers go', () => {
   const v = read('js/games/password/view.js'), sc = read('js/games/password/scene.js');
   assert.doesNotMatch(v, /preload\([^)]*'(night|day)'\)/); assert.match(v, /function ahead\(\) \{ if \(!scene \|\| root\.dataset\.lk !== wish\(\)\) return; scene\.preload\('back', wish\(\)\);/);
-  assert.match(v, /function dropLook\(lk\) \{ scene\.drop\(lk\); if \(mo\) mo\.drop\(lk\); if \(lk === 'day'\) dayUi\.drop\(\); \}/);
+  assert.match(v, /function dropLook\(lk\) \{ scene\.drop\(lk\); if \(mo\) mo\.drop\(lk\); if \(lk === 'day'\) \{ dayUi\.drop\(\); if \(life && life\.free\) life\.free\(\); \} \}/);   // (+ what moves by day: Nordhouse's frames)
   assert.match(sc, /drop\(lk\) \{ for \(const \[n, x\] of \[\.\.\.layers\]\) if \(n\.endsWith/);
 });
