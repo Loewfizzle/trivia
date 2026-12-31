@@ -27,6 +27,8 @@ export const AFTER_AIR = 0.3;        // he is down (or level) this long before t
 export const COW_CLEAR = 1.0;        // all lanes clear after a bounce's landing
 export const SEEN = 1.2;             // everything is in plain sight this long before it arrives
 export const SETTLED = 0.85;         // a moving thing stands in its lane this long before (the rule: 0.8 at least)
+export const LANDED = 1.25;          // the plane + the hopping astronaut are down before he has to read them: in the air they look like things to duck (the burning rocks fall on until SETTLED: on the ground they
+                                     // would hide each other and slow the flight down; a bright mark shows their lane)
 export const FIRST_ROW = 2.0;        // the first obstacle after the start
 export const JOIN_IN = 1.7, JOIN_OUT = 1.5;   // clear road after + before a stage's join
 export const CHASE_GAP = 1.0;        // the chase's own beat, at least
@@ -51,6 +53,9 @@ export const CELL_PTS = 10;
 export const CELL_Y = 900;           // a cell's middle over the ground
 export const CELL_REACH = Object.freeze({ d: 900, x: 900, y: 1150 });
 export const CELL_STEP = 0.1;        // seconds between two cells of a row
+// ---- THE BIG CELLS (R2): one counts as five. It hangs over a prop he jumps (or climbs over), lies under one he ducks (or dives under), stands at the top of a cow's bounce:
+//      `over` / `under` = its middle over the ground; the reach is so small that nobody standing (or flying level) gets it, so big that the right move always does.
+export const BIG = Object.freeze({ worth: 5, over: 2250, under: 340, x: 900, d: 900, up: 950, low: 450, top: 22, cow: 3450 });   // top + cow: ticks from her near face to the top of the bounce, its height there
 
 // ---- THE MUGGER
 export const MUG = Object.freeze({ min: 6, take: 30, in: 60, within: 360, ahead: 7000, sight: 1.0, jump: 0.25, bonus: 2 });   // in his lane 1 s of 6 s; back + a half (1 / bonus)

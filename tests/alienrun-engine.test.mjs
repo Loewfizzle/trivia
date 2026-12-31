@@ -1,11 +1,11 @@
-// THE ALIEN RUNNER — the rules + the track (js/games/alienrun/ — docs/alienrun.md). The full proof (200 seeds): node scripts/alienrun-proof.mjs
+// THE ALIEN RUNNER — the rules + the track (js/games/alienrun/ — docs/alienrun.md). The bots: tests/alienrun-bots.test.mjs. The full proof (200 seeds): node scripts/alienrun-proof.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRun, step, swipe, replay, stateHash, scoreOf, metersOf, arcAt, EV, RUN, JUMPING, DUCKING, BOUNCING, SLAMMING, CLIMB, DIVE } from '../js/games/alienrun/engine.js';
 import { createBot } from '../js/games/alienrun/bot.js';
-import { buildTrip, speedAt, SEG, TRIP_LEN, PIECES, inSight, poseOf, laneX } from '../js/games/alienrun/course.js';
-import { M, HZ, STAGES, MOON, FLIGHT, FARM, NY, TS, KINDS, KIND, COW, MUGGER, J, D, X, B, BOUNCE, LANE, SAFE_T, SHIP, JUMP, MUG, tripPct } from '../js/games/alienrun/tuning.js';
+import { buildTrip, speedAt, SEG, TRIP_LEN, PIECES, OPENING, inSight, poseOf, laneX, bigCell } from '../js/games/alienrun/course.js';
+import { M, HZ, STAGES, MOON, FLIGHT, FARM, NY, TS, KINDS, KIND, COW, MUGGER, J, D, X, B, BOUNCE, BIG, LANE, SAFE_T, SHIP, JUMP, MUG, tripPct } from '../js/games/alienrun/tuning.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const N = 20;
@@ -87,14 +87,37 @@ test('THE MUGGER: up to 30 cells, never a shield; a second in his lane = back + 
   assert.equal(meet(50, true).cells, 65); assert.equal(meet(50, false).cells, 20); assert.equal(meet(10, true).cells, 15); const r = meet(5, true); assert.equal(r.cells, 5); assert.equal(r.mugs, 0);
 });
 
-test('THE TRACK: ten pieces a stage (six in Times Square), no lane left open twice in a row inside a piece, the opening, the mugger once a trip', () => {
+test('THE TRACK: 72 pieces (moon 16, flight 17 with 7 in the station, farm 15, New York 14, Times Square 10), no lane left open twice in a row inside a piece, the opening, the mugger once a trip', () => {
   for (const s of [MOON, FLIGHT, FARM, NY, TS]) {
-    assert.ok(PIECES[s].length >= (s === TS ? 6 : 10)); for (const p of PIECES[s]) p.rows.forEach((r, i) => { assert.match(r.l, /^[a-zA-Z.]{3}$/); if (i) assert.ok(![0, 1, 2].every(l => p.rows[i - 1].l[l] === '.' && r.l[l] === '.')); if (r.l.includes('c')) { assert.match(p.rows[i + 1].l, /^f+$/, 'low under her arc'); assert.ok(p.rows[i + 2]); } });
+    assert.equal(PIECES[s].length, { [MOON]: 16, [FLIGHT]: 17, [FARM]: 15, [NY]: 14, [TS]: 10 }[s]); for (const p of PIECES[s]) p.rows.forEach((r, i) => { assert.match(r.l, /^[a-zA-Z.]{3}$/); if (i) assert.ok(![0, 1, 2].every(l => p.rows[i - 1].l[l] === '.' && r.l[l] === '.')); if (r.l.includes('c')) { assert.match(p.rows[i + 1].l, /^f+$/, 'low under her arc'); assert.ok(p.rows[i + 2]); } });
   }
   for (let i = 0; i < N; i++) {
     const c = buildTrip(`s${i}`, 0, { first: 0, opening: true }); assert.deepEqual(c.rows.slice(0, 2).map(r => r.l), ['rrr', 'rrr']); assert.ok(c.rows[0].d / 15000 / HZ > 1.8 && c.rows[0].d / 15000 / HZ < 2.2); assert.ok(c.cells[0].d < 15100 * HZ * 2);
     for (let t = 0; t < 3; t++) { const q = t ? buildTrip(`s${i}`, t) : c; assert.equal(q.obs.filter(o => o.k === MUGGER).length, 1); q.rows.forEach((r, j) => { if (j > 1 && r.piece !== 'chase' && r.s === q.rows[j - 1].s) { const a = q.rows.slice(0, j).filter(x => x.piece !== r.piece).length; void a; } }); }
   }
+});
+
+test('A BIG CELL counts as five (50 points): only the prop\'s own move takes it, never a runner who stands, flies level or is in another lane', () => {
+  for (const [c, stage] of [['r', MOON], ['d', MOON], ['l', FLIGHT], ['h', FLIGHT], ['f', FARM], ['y', FARM], ['c', FARM], ['q', NY], ['o', NY]]) {
+    const own = KINDS[KIND[c]].rule === D ? 'd' : 'u';
+    const get = (k, lead, prop = true) => { const r = road(stage, [c, 30, 1]), d = r.course.obs[0].d; r.course.cells.push(bigCell(c, 1, d, stage)); r.taken = new Uint8Array(1); if (!prop) r.done[0] = 1; let done = false; while (r.d < r.from + 70 * M) { if (!done && k && (d - r.d) / speedAt(r.d) <= lead) { swipe(r, k); done = true; } step(r); } return r; };
+    let clean = 0; for (let lead = 0; lead < 60; lead++) { const r = get(own, lead); if (r.hits.length) continue; clean++; assert.equal(r.cells, BIG.worth, `${c}: a clean move ${lead} ticks before takes it`); assert.equal(r.big, 1); assert.equal(r.missed, 0); assert.equal(scoreOf(r), metersOf(r) + 50); }
+    assert.ok(clean > 5, `${c}: ${clean}`);
+    for (const r of [get('', 0, false), get('l', 30), get(own === 'u' ? 'd' : 'u', 20, false)]) { assert.equal(r.cells, 0, c); assert.equal(r.missed, 1); }
+  }
+});
+
+test('A CHOICE: a big cell only over a jump, a duck or a cow, in a row with an open lane; never in the opening, never in the chase; always placed, always in sight; about 29 a trip', () => {
+  for (const p of OPENING) for (const r of p.rows) assert.equal(r.b, -1);
+  let all = 0, asked = 0, left = 0;
+  for (const s of [MOON, FLIGHT, FARM, NY, TS]) for (const p of PIECES[s]) for (const r of p.rows) if (r.b >= 0) { asked++; assert.ok(r.l.includes('.') && r.l[r.b] !== '.' && KINDS[KIND[r.l[r.b]]].rule !== X, r.l); }
+  assert.ok(asked > 40);
+  for (let i = 0; i < N; i++) for (const t of [0, 2]) {
+    const c = buildTrip(`s${i}`, t, { first: t ? -1 : 0, opening: !t }), bigs = c.cells.filter(q => q.big); if (!t) assert.equal(c.blind, 0); left += c.blind; assert.equal(bigs.length, c.rows.filter(r => r.big >= 0).length); if (!t) all += bigs.length;
+    for (const r of c.rows) { const P = /^\d+$/.test(r.piece) ? PIECES[r.s][Number(r.piece.slice(2))] : null; if (!P) { assert.equal(r.big, -1, r.piece); continue; } if (r.big < 0) continue; assert.ok(r.l.includes('.')); assert.ok(P.rows.some(q => q.b >= 0 && ((q.l === r.l && q.b === r.big) || ([...q.l].reverse().join('') === r.l && 2 - q.b === r.big)))); }
+    for (const q of bigs) assert.ok(inSight(q, c.obs.filter(o => o.d <= q.d).slice(-14), SEG.findIndex(s => q.d % TRIP_LEN < s.to)));
+  }
+  assert.ok(all / N > 26 && all / N < 32, `${all / N} a trip`); assert.ok(left <= N / 2, `${left} left out over ${N} third trips: nobody could have seen them in time`);
 });
 
 test('FAIR: the gaps, the clear road after a bounce, a moving thing settled 0.8 s before, everything in sight 1.2 s before', () => {
@@ -110,13 +133,4 @@ test('FAIR: the gaps, the clear road after a bounce, a moving thing settled 0.8 
   }
 });
 
-test(`THE BOTS (${N} seeds): the perfect one never hit in three trips; 0.3 s late still finishes trip 1; the mugger caught every time; every bounce lands on a clear road`, () => {
-  let late = 0;
-  for (let i = 0; i < N; i++) {
-    const a = play({}, 3, `s${i}`); assert.equal(a.hits.length, 0, `seed ${i}`); if (!play({ late: 18 }, 1, `s${i}`).over) late++;
-    const m = play({ mug: true }, 3, `s${i}`); assert.equal(m.mugs, 3); assert.equal(m.caught, 3); const c = play({ cow: true }, 2, `s${i}`); assert.equal(c.hits.length, 0); assert.ok(c.bounces > 0);
-    assert.equal(scoreOf(a), metersOf(a) + 10 * a.cells);
-  }
-  assert.ok(late >= N * 0.95);
-});
 void COW; void MUG; void X; void EV; void readdirSync;

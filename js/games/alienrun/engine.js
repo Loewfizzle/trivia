@@ -1,7 +1,7 @@
 // THE ALIEN RUNNER — THE RULES (docs/alienrun.md "THE RULES"): 60 ticks a second, whole numbers, the same seed + the same swipes = the same run.
 // Pure: no three.js, no DOM, no clock. createRun → swipe(run, 'l' | 'r' | 'u' | 'd') whenever a thumb says so → step(run) once a tick.
 import { M, HZ, STAGES, MOON, FLIGHT, CRASH, NY, TS, BEAM, SHIELDS, SLOW_T, SLOW_PCT, SAFE_T, LANE, LANE_V, TALL, LOW, WIDE, DEEP, JUMP, DUCK_T, SLAM_T, BOUNCE, EARLY, SHIP,
-  CELL_PTS, CELL_Y, CELL_REACH, MUG, J, D, X, KINDS, COW, MUGGER } from './tuning.js';
+  CELL_PTS, CELL_Y, CELL_REACH, BIG, MUG, J, D, X, KINDS, COW, MUGGER } from './tuning.js';
 import { buildTrip, speedAt, stageAt, tripOf, poseOf, laneX, SEG, TRIP_LEN, ahead } from './course.js';
 
 // what he is doing
@@ -13,7 +13,7 @@ const P = { x: 0, y: 0, r: 0, side: 0 };
 /** opts: stage (0 moon · 1 flight · 3 farm · 4 New York · 5 Times Square), trip (0 = the first) */
 export function createRun(seed, { stage = MOON, trip = 0 } = {}) {
   const from = trip * TRIP_LEN + SEG[stage].from;
-  const run = { seed: String(seed), stage0: stage, trip0: trip, from, d: from, t: 0, x: 0, lane: 1, y: 0, st: RUN, at: 0, y0: 0, want: '', wantT: -99, shields: SHIELDS, slow: 0, safe: 0, cells: 0, got: 0, over: false, cause: -1,
+  const run = { seed: String(seed), stage0: stage, trip0: trip, from, d: from, t: 0, x: 0, lane: 1, y: 0, st: RUN, at: 0, y0: 0, want: '', wantT: -99, shields: SHIELDS, slow: 0, safe: 0, cells: 0, got: 0, big: 0, missed: 0, over: false, cause: -1,
     stage, trip, hits: [], mugs: 0, caught: 0, bounces: 0, mug: null, ev: [], log: [], course: null, o0: 0, c0: 0, r0: 0, taken: null, warned: 0 };
   run.course = buildTrip(run.seed, trip, { first: stage, opening: stage === MOON && trip === 0 }); fresh(run); run.y = rest(run);
   return run;
@@ -104,13 +104,13 @@ export function step(run) {
     if (dist > 60 * M) continue;
     poseOf(o, dist, P);
     if (P.r >= DEEP) continue;
-    if (P.r + o.len <= -DEEP) { run.done[k] = 1; if (o.near && !o.hit) run.ev.push([EV.NEAR, o.k, 0]); continue; }
+    if (P.r + o.len <= -DEEP) { run.done[k] = 1; if (o.near && !o.hit) run.ev.push([EV.NEAR, o.k, o.near]); continue; }   // (1 it passed on his left · 2 right · 3 under him · 4 over him)
     const away = Math.abs(run.x - P.x) - (o.hw + WIDE);
-    if (away >= 0) { if (away < 420 && run.x !== tx) o.near = 1; continue; }
+    if (away >= 0) { if (away < 420 && run.x !== tx) o.near = P.x < run.x ? 1 : 2; continue; }
     if (o.k === COW) {
       // coming down on her with the feet above half her height is ALWAYS a bounce (on the way up too: the doubt goes to him)
       if (foot * 2 >= K.h1) { if (run.st !== BOUNCING || run.at > 20) { begin(run, BOUNCING); run.y = Math.max(run.y, BOUNCE.from); run.bounces++; run.done[k] = 1; run.ev.push([EV.BOUNCE, 0, 0]); } continue; }
-    } else if (foot >= K.h1 + P.y || top <= K.h0 + P.y) { if ((K.rule === J && foot - K.h1 < 220) || (K.rule === D && run.st === DUCKING && run.at < 6)) o.near = 1; continue; }
+    } else if (foot >= K.h1 + P.y || top <= K.h0 + P.y) { if ((K.rule === J && foot - K.h1 < 220) || (K.rule === D && run.st === DUCKING && run.at < 6)) o.near = K.rule === J ? 3 : 4; continue; }
     if (run.safe > 0) continue;
     if (o.k === MUGGER) { run.done[k] = 1; mugged(run); continue; }
     // ---- A HIT
@@ -119,8 +119,12 @@ export function step(run) {
   }
   // ---- the cells
   const C = run.course.cells, mid = ship ? run.y : run.y + (run.st === DUCKING ? LOW / 2 : CELL_Y);
-  while (run.c0 < C.length && C[run.c0].d < run.d - CELL_REACH.d * HZ) run.c0++;
-  for (let k = run.c0; k < C.length && C[k].d <= run.d + CELL_REACH.d * HZ; k++) if (!run.taken[k] && Math.abs(C[k].x - run.x) < CELL_REACH.x && Math.abs(C[k].y - mid) < CELL_REACH.y) { run.taken[k] = 1; run.cells++; run.got++; run.ev.push([EV.CELL, k, 0]); }
+  while (run.c0 < C.length && C[run.c0].d < run.d - CELL_REACH.d * HZ) { if (C[run.c0].big && !run.taken[run.c0]) run.missed++; run.c0++; }
+  for (let k = run.c0; k < C.length && C[k].d <= run.d + CELL_REACH.d * HZ; k++) {
+    if (run.taken[k] || Math.abs(C[k].x - run.x) >= CELL_REACH.x) continue;
+    const b = C[k].big || 0, n = b ? BIG.worth : 1; if (Math.abs(C[k].y - mid) >= (b === 2 ? BIG.low : b ? BIG.up : CELL_REACH.y)) continue;
+    run.taken[k] = 1; run.cells += n; run.got += n; if (b) run.big++; run.ev.push([EV.CELL, k, b]);
+  }
   // ---- the chase
   if (run.mug) {
     const m = run.mug; m.t++; m.lane = mugLane(run); const mx = laneX(m.lane); m.x = m.x < mx ? Math.min(mx, m.x + LANE_V) : Math.max(mx, m.x - LANE_V);
@@ -142,6 +146,6 @@ export function replay({ seed, stage = MOON, trip = 0, log, ticks = Infinity }) 
   return run;
 }
 /** one number for the whole state (the golden run) */
-export function stateHash(run) { let h = 2166136261; for (const n of [run.t, run.d % 1e9, Math.floor(run.d / 1e9), run.x, run.y, run.st, run.at, run.lane, run.shields, run.cells, run.got, run.bounces, run.mugs, run.caught, run.hits.length]) h = Math.imul(h ^ (n | 0), 16777619); return h >>> 0; }
+export function stateHash(run) { let h = 2166136261; for (const n of [run.t, run.d % 1e9, Math.floor(run.d / 1e9), run.x, run.y, run.st, run.at, run.lane, run.shields, run.cells, run.got, run.big, run.bounces, run.mugs, run.caught, run.hits.length]) h = Math.imul(h ^ (n | 0), 16777619); return h >>> 0; }
 export { ahead };
 void X; void D; void NY; void BEAM; void STAGES;
