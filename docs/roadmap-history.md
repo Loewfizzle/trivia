@@ -3340,6 +3340,11 @@ The owner's five calls (docs/games/plan.md "THE SERVER-REVIEW PASS"), the review
 - **GROUP 0 — THE KOI'S DRAWING COST** (THE PASSWORD by day): the fish strips straight onto their canvas (the detour only while one fades), the shadow at half
   density. Six quiet runs of the day speed route: 8 to 11 late frames of about 1,450 (before: 14 and 16; the line is 14). The look: a mean difference of 0.25 of 255 at most.
 
+## BOT BLITZ — P4L: THE GIANT (Dec 31, 2026 — docs/games/passes/botblitz-p4l.md; docs/botblitz.md "THE GIANT"; RE-PUBLISH: NO; HIDDEN)
+- **THE GIANT** (the owner: "Towering above everything"): seven stomps in three rounds, a blue plate that freezes him, two feet and a knee to shoot off, then the eye; 23 s when all goes well. BEN beats him always, the human-like player in 45 to 47 %. He never ends a run.
+- **KILLS COUNT,** one point each, and what is hit flashes white. **A BARRIER** gives 2.4 s to read (1.3 to 1.5). **THE UFO** takes half of the army at most, so the middle army at 3:30 is 905 instead of 44. The pair behind a flood is blue on one side.
+- RULES 21, `botblitz-r21`; THE BOSS comes at 4:32 (4:17). Runs are longer than asked: BEN 6:25 to 6:31 on average, 28 to 33 % past 6:30.
+
 ## BOT BLITZ — P4K: THE FLOOD (Dec 29, 2026 — docs/games/passes/botblitz-p4k.md; docs/botblitz.md "THE FLOOD" · "NO WAY BACK" · "FAIR SQUADS"; RE-PUBLISH: NO; HIDDEN)
 - **THE FLOOD** (the owner: "a whole entire road is full of them"): at about 0:36, 2:40 and 3:50 the road is pink from rail to rail, 787 to 967 robots in sight, no number, no gap. Every hit blows a hole where it lands;
   sweeping costs 0 to 0.5 % of his army, standing still 17 to 18.5 %; 5 % in captured bots at the end. It took THE HORDE's place.

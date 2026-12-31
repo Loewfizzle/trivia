@@ -107,7 +107,7 @@ export function createStage(app, o = {}) {
   }
   /** its turn came: was its model there? (the run's note says which were late) · every ship asks again for what failed */
   function watchModels() {
-    for (const e of ev) if (e.k === 'dock') { A.missed('mothership'); A.again(); } else if (e.k === 'mega') A.missed('megabot'); else if (e.k === 'boss') A.missed('boss');
+    for (const e of ev) if (e.k === 'dock') { A.missed('mothership'); A.again(); } else if (e.k === 'mega') A.missed('megabot'); else if (e.k === 'giant') A.missed('giant'); else if (e.k === 'boss') A.missed('boss');
     if (run.t % 20 === 0) for (const T of run.things) if (T.k === UFO && T.y - run.y < 24000) A.missed('ufo'); else if (T.k === BRUTE && T.y - run.y < 24000) A.missed('brute');
   }
   /** a word that shows for a moment, then goes (one write each way) */
