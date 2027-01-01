@@ -9,6 +9,7 @@
   free/rover-quaternius-cc0.glb (Quaternius, CC0)            →        "           the moon buggy's body, drawn to its hit box; its wheels are made in code
   combine.glb (Meshy, 20,000)                                →        "           its red body; lamps, teeth, tires, exhaust, glass made new in their places
   meteor.glb (Meshy, 20,000)                                 →        "           the rock; its five main cracks as lines in the file's extras
+  taxi.glb · bus.glb (Meshy, 20,000 each)                    →        "           their bodies; glass, lamps, grille, bumpers, wheels made new in their places (R8)
   earth-day-4096.jpg · earth-clouds-4096.jpg (NASA)          → earth/day.webp · earth/clouds.webp   2048 × 1024
   lroc_color_2k.jpg · ldem_4_uint.tif (NASA's CGI Moon Kit)  → moon.webp                           1280 × 640: its brightness | the light on its relief
 Sources: Downloads/NEON/art-src/alienrun (never in git). DETERMINISTIC: the same sources = the same bytes. The UFO alone takes a few minutes + 3 GB (kept in a cache beside the sources).
@@ -515,9 +516,90 @@ def meteor():
     return solid(LO.weld(creased(m, 24))), None
 
 
+# ---------------------------------------------------------------- THE TAXI + THE BUS (R8, the owner's models: 20,000 triangles each, a closed body + four wheels). Only the body is simplified; the glass, the
+# lamps, the grille, the bumpers + the wheels are made new in their places: collapsed with the body they tear, and the wheels eat the triangles. Their noses look along -x in the file
+TYEL, TGLASS, TBUMP, TLAMP, TSIGN, TTIRE, TRIM, BRED = (hexc(h) for h in (0xFFD21A, 0x141A3A, 0x5A5C78, 0xFFF3B0, 0xFFE27A, 0x1B1E36, 0x6F78A8, 0xD0202E))
+def car(name):
+    """-> the corners, the faces of the body, which of them are glass, the four wheels [(middle), radius, half as wide]"""
+    j, bn = LO.read_glb(art_src.need(os.path.join(SRC, name + '.glb'))); pr = j['meshes'][0]['primitives'][0]; P = LO.acc(j, bn, pr['attributes']['POSITION']).astype(np.float64); P = np.stack([P[:, 2], P[:, 1], -P[:, 0]], 1); uv = LO.acc(j, bn, pr['attributes']['TEXCOORD_0']).astype(np.float64); F = LO.acc(j, bn, pr['indices'])[:, 0].astype(np.int64).reshape(-1, 3)
+    tex = np.asarray(LO.image_of(j, bn, 0), float)[:, :, :3] / 255; H, W = tex.shape[:2]; q = uv[F].mean(1); c = tex[np.clip((q[:, 1] * H).astype(int), 0, H - 1), np.clip((q[:, 0] * W).astype(int), 0, W - 1)]; p = pieces(P, F); big = np.bincount(p).argmax(); wheels = []
+    for k in range(p.max() + 1):
+        if k != big: w = P[F[p == k]].reshape(-1, 3); lo, hi = w.min(0), w.max(0); wheels.append(((lo + hi) / 2, (hi[1] - lo[1]) / 2, (hi[0] - lo[0]) / 2))
+    on = p == big; return P, F[on], (c[on].max(1) < 0.42) & (c[on][:, 2] >= c[on][:, 0]), wheels
+def around(pts, most):
+    """the convex line round some points of a plane, at most `most` corners: the ones that matter least go first"""
+    q = sorted(set((round(float(a), 5), round(float(b), 5)) for a, b in pts)); turn = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); half = []
+    for run in (q, q[::-1]):
+        L = []
+        for x in run:
+            while len(L) > 1 and turn(L[-2], L[-1], x) <= 0: L.pop()
+            L.append(x)
+        half += L[:-1]
+    while len(half) > most: i = min(range(len(half)), key=lambda k: abs(turn(half[k - 1], half[k], half[(k + 1) % len(half)]))); half.pop(i)
+    return half
+def pane(Q, n, color, most=6, out=0.014, grow=1.0):
+    """one flat pane over the glass `Q` (points), looking along n"""
+    n = unit(np.array(n, float)); a = unit(np.cross([0, 1, 0], n)); b = np.cross(n, a); L = np.array(around(np.stack([Q @ a, Q @ b], 1), most)); L = L.mean(0) + (L - L.mean(0)) * grow; d = (Q @ n).max() + out; R = L[:, :1] * a + L[:, 1:] * b + n * d; V = []
+    for i in range(1, len(R) - 1): V += [R[0], R[i], R[i + 1]]
+    V = np.array(V); V = V if np.cross(V[1] - V[0], V[2] - V[0]) @ n > 0 else V.reshape(-1, 3, 3)[:, ::-1].reshape(-1, 3); return V, np.tile(color, (len(V), 1))
+def wheel(at, r, half, side, n=14):
+    """a tire with its rim, the round side outwards"""
+    x = lambda k: side * half * k; return turned([(x(-1), r), (x(0.8), r), (x(1), r * 0.88), (x(1), r * 0.55)], n, 'x', (at[0], at[1], at[2]), [TTIRE, TTIRE, TTIRE, TTIRE, TRIM])
+def rounded(c, a, b, ha, hb, color, out):
+    """a pane with its four corners cut: its middle, its two directions, half its size"""
+    n = unit(np.cross(a, b)); return pane(np.array([c + a * x * ha + b * y * hb for x, y in ((-1, -0.84), (-1, 0.84), (-0.86, 1), (0.86, 1), (1, 0.84), (1, -0.84), (0.86, -1), (-0.86, -1))]), n, color, 8, out)
+def finish(parts, deg=36):
+    V, C = np.concatenate([p[0] for p in parts]), np.round(np.concatenate([p[1] for p in parts]) * 255) / 255; return solid(LO.weld(creased(plain(V, np.arange(len(V)).reshape(-1, 3), C), deg)))
+def shell(P, F, color, tris):
+    """the body alone, one color, collapsed -> its corners + their color"""
+    idx = F.reshape(-1); m = LO.decimate(plain(P[idx], np.arange(len(idx)).reshape(-1, 3), np.tile(np.round(color * 255) / 255, (len(idx), 1))), tris); return m['P'][m['F'].reshape(-1)], m['COL'][m['F'].reshape(-1)]
+def taxi():
+    P, F, glass, wheels = car('taxi'); x, y = np.abs(P[:, 0]), P[:, 1]; sign = (y > 0.2435) & (x < 0.18); P[sign, 1] = 0.2435; ear = (x > 0.352) & (y > 0.0); P[ear, 0] = np.sign(P[ear, 0]) * 0.352   # (its sign + its mirrors are pressed flat, so the body stays closed; new ones below)
+    K = np.array([1.62 / 0.716, 1.50 / 0.585, 4.2 / 1.904]); at = lambda p: (np.asarray(p, float) + np.array([0, 0.340, -0.952])) * K; S = at(P); parts = [shell(S, F, TYEL, 980)]
+    # ---- every window: an island of glass with a size -> one flat pane, as it looks out (both sides from the left one: they are the same)
+    g = F[glass & (P[F].mean(1)[:, 1] > 0.045)]; isle = pieces(P, g); fn = np.cross(S[g[:, 1]] - S[g[:, 0]], S[g[:, 2]] - S[g[:, 0]])
+    for k in range(isle.max() + 1):
+        q = isle == k; n = fn[q].sum(0); size = np.linalg.norm(n) / 2
+        if size < 0.03: continue
+        n = unit(n); Q = S[g[q]].reshape(-1, 3); print('    a window', size.round(2), n.round(2), Q.mean(0).round(2))
+        if abs(n[0]) < 0.5: parts.append(pane(Q, (0, n[1], n[2]), TGLASS, 6, 0.004))
+        elif n[0] > 0:
+            for s in (-1, 1): parts.append(pane(Q * np.array([s, 1, 1]), n * np.array([s, 1, 1]), TGLASS, 6, 0.004))
+    for s in (-1, 1):
+        for w, r, h in wheels:
+            if w[0] * s > 0: c = at(w); parts.append(wheel((s * 0.70, c[1], c[2]), 0.335, 0.115, s))
+        parts.append(block(*sorted((s * 0.27, s * 0.775)), 0.60, 0.90, -0.16, -0.040, TBUMP)); parts.append(block(*sorted((s * 0.295, s * 0.75)), 0.622, 0.878, -0.10, -0.022, TLAMP)); parts.append(block(*sorted((s * 0.76, s * 0.845)), 0.97, 1.07, -1.58, -1.46, TYEL))
+    parts.append(block(-0.27, 0.27, 0.60, 0.90, -0.16, -0.034, TGLASS)); [parts.append(block(-0.25, 0.25, y, y + 0.032, -0.10, -0.020, TBUMP)) for y in (0.66, 0.735, 0.81)]
+    for a, b in ((-0.20, 0.0), (-4.2, -4.0)): parts.append(block(-0.83, 0.83, 0.34, 0.55, a, b, TBUMP, 0.03))
+    parts += [block(-0.62, 0.62, 0.22, 0.36, -4.0, -0.25, TTIRE), block(-0.17, 0.17, 1.47, 1.60, -2.22, -2.06, TSIGN, 0.03)]; return finish(parts), None
+def bus():
+    P, F, glass, wheels = car('bus'); ky = 3.9 / 1.196; K = np.array([1.9 / 0.784, ky, ky]); S = (P + np.array([0, 0.596, -0.952])) * K; mid0 = P[F].mean(1); N = unit(np.cross(S[F[:, 1]] - S[F[:, 0]], S[F[:, 2]] - S[F[:, 0]])); g = lambda q: S[F[q & glass]].reshape(-1, 3); more = 9.4 - 1.904 * ky; parts = []
+    # ---- where its windows are: the middle ones of a side (one a deck), its four in front
+    side = [g((N[:, 0] > 0.6) & (mid0[:, 1] > y0) & (mid0[:, 1] < y1) & (np.abs(mid0[:, 2] - 0.0) < 0.14)) for y0, y1 in ((-0.2, 0.13), (0.2, 0.55))]; allz = g((N[:, 0] > 0.6) & (mid0[:, 1] > 0.2))[:, 2]; first, last = allz.max() - 0.5 * (side[1][:, 2].max() - side[1][:, 2].min()), allz.min() + 0.5 * (side[1][:, 2].max() - side[1][:, 2].min())
+    front = [(s, y0, y1, g((N[:, 2] > 0.6) & (mid0[:, 0] * s > 0) & (mid0[:, 1] > y0) & (mid0[:, 1] < y1))) for s in (-1, 1) for y0, y1 in ((-0.2, 0.13), (0.2, 0.55))]
+    # ---- the window frames are filled: the sides + the front become flat there, so nothing is left to tear; then the plain middle is drawn out to its 9.4 m (the windows are set anew, one after the other)
+    def fill(ax, sgn, on):
+        for lo in np.arange(1.2, 3.7, 0.05):
+            b = on & (S[:, 1] >= lo) & (S[:, 1] < lo + 0.05) & (S[:, ax] * sgn > (0.66 if ax == 0 else -0.5))
+            if b.sum() > 4: S[b, ax] = np.percentile(S[b, ax] * sgn, 96) * sgn
+    zs = S[:, 2]; gz = np.concatenate([g((np.abs(N[:, 0]) > 0.6) & (mid0[:, 1] > y)) for y in (-0.2, 0.2)]); rows = [(q[:, 1].min() - 0.05, q[:, 1].max() + 0.05) for q in side]; band = np.any([(S[:, 1] > a) & (S[:, 1] < b) for a, b in rows], 0); long = (zs > gz[:, 2].min() - 0.03) & (zs < gz[:, 2].max() + 0.03)
+    for s in (-1, 1): fill(0, s, band & long)
+    fx = np.abs(np.concatenate([f[3] for f in front])[:, 0]); fill(2, 1, band & (np.abs(S[:, 0]) < fx.max() + 0.02)); cut = -3.1; S[:, 2] -= more * smooth(0, 1, np.clip((cut + 0.55 - S[:, 2]) / 1.1, 0, 1)); parts.append(shell(S, F, BRED, 720))
+    for s in (-1, 1):
+        for q in side:
+            c = q.mean(0); w = [np.ptp(q[:, k]) / 2 for k in range(3)]; c[1] = (q[:, 1].max() + q[:, 1].min()) / 2; b = (S[:, 0] * s > 0.6) & (np.abs(S[:, 1] - c[1]) < w[1]); x = np.percentile(S[b, 0] * s, 99)
+            for zz in np.linspace(first, last - more, 8): parts.append(rounded(np.array([x * s, c[1], zz]), np.array([0, 0, -1.0 * s]), np.array([0, 1.0, 0]), w[2], w[1], TGLASS, 0.03))
+    for y0, y1 in ((-0.2, 0.13), (0.2, 0.55)):
+        q = np.concatenate([f[3] * np.array([f[0], 1, 1]) for f in front if f[1] == y0]); a, b = np.percentile(q[:, 0], [1, 99]); c, d = np.percentile(q[:, 1], [1, 99]); f = (np.abs(S[:, 0]) < b) & (S[:, 2] > -0.5); edge = [np.percentile(S[f & (np.abs(S[:, 1] - y) < 0.12), 2], 99) for y in (c, d)]; up = unit(np.array([0, d - c, edge[1] - edge[0]]))
+        for s in (-1, 1): parts.append(rounded(np.array([s * (a + b) / 2, (c + d) / 2, sum(edge) / 2]), np.array([1.0, 0, 0]), up, (b - a) / 2, (d - c) / 2, TGLASS, 0.012))
+    for w, r, h in wheels: c = (w + np.array([0, 0.596, -0.952])) * K; s = 1 if w[0] > 0 else -1; parts.append(wheel((s * 0.80, c[1], c[2] - (more if c[2] < cut else 0)), r * ky, 0.15, s))
+    for s in (-1, 1): parts.append(turned([(-0.12, 0.265), (0.0, 0.265)], 14, 'z', (s * 0.62, 0.92, 0.0), TTIRE)); parts.append(turned([(-0.05, 0.225), (0.03, 0.215)], 14, 'z', (s * 0.62, 0.92, 0.0), TLAMP))
+    parts.append(block(-0.33, 0.33, 0.66, 1.16, -0.16, 0.02, TGLASS)); [parts.append(block(-0.27, 0.27, y, y + 0.045, -0.1, 0.035, TBUMP)) for y in (0.74, 0.85, 0.96, 1.07)]; parts.append(block(-0.72, 0.72, 0.28, 0.5, -9.1, -0.4, TTIRE)); return finish(parts), None
+
+
 def props():
     g = LO.GlbOut(); L = []
-    for name, make in (('ufo', ufo), ('astronaut', astronaut), ('buggy', finish_buggy), ('cow', cow), ('cropduster', cropduster), ('combine', combine), ('meteor', meteor)): m, part = make(); L.append(add_mesh(g, name, m, part)); print(f"  {name}: {len(m['F'])} triangles, {m['P'].min(0).round(2)} … {m['P'].max(0).round(2)}")
+    for name, make in (('ufo', ufo), ('astronaut', astronaut), ('buggy', finish_buggy), ('cow', cow), ('cropduster', cropduster), ('combine', combine), ('meteor', meteor), ('taxi', taxi), ('bus', bus)): m, part = make(); L.append(add_mesh(g, name, m, part)); print(f"  {name}: {len(m['F'])} triangles, {m['P'].min(0).round(2)} … {m['P'].max(0).round(2)}")
     write(os.path.join(OUT, 'models', 'props.glb'), g, L, {'v': 2, 'cracks': [[a[0], a[1], b[0], b[1], a[2], b[2]] for k in CRACKS for a, b in zip(k, k[1:])]})
 
 

@@ -56,7 +56,7 @@ test('THE PAGE: noindex, linked from nowhere, its own files only, no server, no 
 const JS = f => read(`js/games/alienrun/${f}`), hexes = s => [...s.replace(/\/\/.*$/gm, '').matchAll(/0x([0-9a-f]{6})\b/gi)].map(m => parseInt(m[1], 16));
 test('THE COLORS OF THE MODELS: purple = the crystals, the station\'s strips + mouth, the nebula, the re-entry sky, never a prop; no orange anywhere; what he goes around has no white of its own in the code (R6: the astronaut\'s white suit + the flag are in the packed model)', () => {
   const purple = c => { const { h, s, v } = hue(c); return h > 250 && h < 330 && s > 0.3 && v > 0.3; }, orange = c => { const { h, s, v } = hue(c); return h > 12 && h < 36 && s > 0.6 && v > 0.35; };
-  for (const f of ['look.js', 'forge.js', 'alien.js', 'fx.js', 'props.js', 'ship.js', 'view.js', 'moon.js', 'flight.js', 'farm.js']) for (const c of hexes(JS(f))) assert.ok(!orange(c), `${f}: 0x${c.toString(16)} is orange`);
+  for (const f of ['look.js', 'forge.js', 'alien.js', 'fx.js', 'props.js', 'ship.js', 'view.js', 'moon.js', 'flight.js', 'farm.js', 'city.js']) for (const c of hexes(JS(f))) assert.ok(!orange(c), `${f}: 0x${c.toString(16)} is orange`);
   for (const f of ['look.js', 'forge.js', 'alien.js', 'fx.js', 'props.js', 'ship.js', 'view.js', 'farm.js']) for (const c of hexes(JS(f))) assert.ok(!purple(c), `${f}: 0x${c.toString(16)} is purple`);
   const moon = JS('moon.js').split('\n').filter(l => hexes(l).some(purple)); assert.ok(moon.length >= 1); for (const l of moon) assert.match(l, /const crystals = /, 'purple is the crystals\'');
   const props = JS('props.js'), solid = props.slice(props.indexOf('const ROCK'), props.indexOf('const CELL')); for (const c of hexes(solid)) { const { s, v } = hue(c); assert.ok(!(s < 0.18 && v > 0.8), `props.js: 0x${c.toString(16)} is near white`); }
@@ -67,10 +67,10 @@ test('THE COLORS OF THE MODELS: purple = the crystals, the station\'s strips + m
 
 test('R6, THE LOOK: the force field cannot speckle; the white astronaut; the moon is NASA\'s, credited on the page; the bale\'s white is paint; no bar over it; the score carries its own dark line', () => {
   const fl = JS('flight.js'), fa = JS('farm.js'), bub = fl.slice(fl.indexOf('const BUBBLE_F'), fl.indexOf('const quad = ')); assert.doesNotMatch(bub, /exp\(|pow\(/); assert.match(bub, /a = clamp\(a \* uF\.x, 0\.0, 1\.0\)/); assert.match(bub, /max\(d, 1e-4\)/);
-  for (const f of ['flight.js', 'farm.js', 'moon.js', 'look.js', 'view.js', 'ship.js', 'fx.js', 'alien.js']) { const s = JS(f).replace(/\/\/ .*$|\(R6:[^)]*\)[^)]*\)[^;]*$/gm, ''); for (const m of s.matchAll(/\bexp\(([^-m])/g)) assert.fail(`${f}: exp( of something that may be over 0: ${s.slice(m.index, m.index + 50)}`); }
+  for (const f of ['flight.js', 'farm.js', 'city.js', 'moon.js', 'look.js', 'view.js', 'ship.js', 'fx.js', 'alien.js']) { const s = JS(f).replace(/\/\/ .*$|\(R6:[^)]*\)[^)]*\)[^;]*$/gm, ''); for (const m of s.matchAll(/\bexp\(([^-m])/g)) assert.fail(`${f}: exp( of something that may be over 0: ${s.slice(m.index, m.index + 50)}`); }
   const { h, s, v } = hue(REAL.astronaut.c); assert.ok(s < 0.1 && v > 0.9, `his suit ${h} ${s} ${v}`); assert.match(JS('props.js'), /add\('astronaut', models\.astronaut, 14, celMat\(\{ arms: true, shade: \[0xd3d7e2, 0x8e9ccb\] \}\), edgeMat\('arms', \{\}, 3,/);
   assert.match(fa, /uniform sampler2D uMoon/); assert.ok(!/float sea\(|float pit\(/.test(fa)); assert.match(JS('lab.js'), /NASA’s Scientific Visualization Studio/);
-  assert.equal(EDGES.bale[4], 1); assert.equal(EDGES.duster[4], 1); for (const k in EDGES) if (k !== 'bale' && k !== 'duster') assert.equal(EDGES[k][4], undefined, k); assert.match(fa, /\$\{EDGE_PT\.toFixed\(1\)\} \* uPt \* far/);
+  const paint = ['bale', 'duster', 'barricade', 'drone']; for (const k in EDGES) assert.equal(EDGES[k][4], paint.includes(k) ? 1 : undefined, k); assert.match(fa, /\$\{EDGE_PT\.toFixed\(1\)\} \* uPt \* far/);
   const css = read('css/alienrun.css'); assert.match(css, /\.ar-hud::before \{[^}]*top: calc\(-12px[^}]*height: 48px/); assert.match(css, /--ol: #0b1028/);
 });
 
@@ -80,11 +80,11 @@ test('R5, THE FARM: its colors stand in ONE table; the road (in the crash too) i
   for (const k of ['road', 'rut', 'lip', 'dirt', 'furrow']) { const { h } = hue(T[k]); assert.ok(h > 200 && h < 260, `${k} is not blue-gray (${h.toFixed(0)})`); } for (const k of ['grass', 'grassLit', 'grassS', 'bank', 'leaf', 'leafLit', 'tree']) { const { h } = hue(T[k]); assert.ok(h > 155 && h < 215, `${k} is not teal (${h.toFixed(0)})`); }
   for (const [k, c] of Object.entries(T)) { const { h, s, v } = hue(c); assert.ok(k === 'band' || !(h > 12 && h < 42 && s > 0.35 && v > 0.35), `${k} is orange or brown (${h.toFixed(0)})`); assert.ok(c !== 0xffffff && !(h > 70 && h < 150 && s > 0.4), k); assert.ok(!(h > 255 && h < 330 && s > 0.3 && v > 0.33), `${k} is purple`); }
   for (const k of ['duster', 'dusterS', 'bale', 'baleS', 'lamp']) { const { h } = hue(T[k]); assert.ok(h >= 43 && h <= 60, `${k}: ${h.toFixed(0)}`); } for (const k of ['fence', 'bale', 'combine', 'duster']) assert.equal(REAL[k].c, T[k], k); for (const k of ['fence', 'bale', 'combine', 'duster', 'trim', 'steel']) assert.ok(apart(WHITE, T[k]) >= 1.3, `${k} is too near the white edge`);
-  assert.match(src, /max\(abs\(w\.x\), 3\.95\)/, 'no leaf nearer than 3.9 m'); assert.match(src, /wall: 3\.9, roof: 6\.2/); const files = JS('files.js'); assert.match(files, /REV = 4\b/);
+  assert.match(src, /max\(abs\(w\.x\), 3\.95\)/, 'no leaf nearer than 3.9 m'); assert.match(src, /wall: 3\.9, roof: 6\.2/); const files = JS('files.js'); assert.match(files, /REV = 5\b/);
 });
 
 test('R3, THE FILES: small, all there, none of them asked for by a path that does not exist; without them (or after 8 s) the blocks stand in', () => {
-  const size = p => statSync(new URL(`../assets/alienrun/${p}`, import.meta.url)).size / 1024; assert.ok(size('models/alien.glb') < 320); assert.ok(size('models/props.glb') < 620); assert.ok(size('moon.webp') < 60); assert.ok(size('earth/day.webp') + size('earth/clouds.webp') < 700);
+  const size = p => statSync(new URL(`../assets/alienrun/${p}`, import.meta.url)).size / 1024; assert.ok(size('models/alien.glb') < 320); assert.ok(size('models/props.glb') < 680); assert.ok(size('moon.webp') < 60); assert.ok(size('earth/day.webp') + size('earth/clouds.webp') < 700);
   const f = JS('files.js'); assert.match(f, /WAIT = 8000/); for (const w of ['alien', 'props']) assert.ok(f.includes(`model('${w}')`), w); for (const w of ['earth/day', 'earth/clouds', 'moon']) assert.ok(f.includes(`map('${w}'`), w);
   const glb = readFileSync(new URL('../assets/alienrun/models/alien.glb', import.meta.url)), X = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8')).extras;
   assert.deepEqual(Object.keys(X.clips).sort(), ['fall', 'hit', 'leap', 'run', 'slide']); assert.equal(X.parents.length, X.bones.length); X.parents.forEach((p, i) => assert.ok(p < i, 'a bone comes after the one it hangs on')); assert.equal(X.clips.run.loop, true); assert.ok(X.bones.length <= 24);
