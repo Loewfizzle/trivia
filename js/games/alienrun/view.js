@@ -135,7 +135,8 @@ export function createView(host, { calm = false } = {}) {
         if (en < 108) { put(lines, en, px, y, z + ed[3] + 0.03, wide + 2 * L, T + 2 * L, 0.12); put(edges, en++, px, y, z + ed[3] + 0.05, wide, T, 0.12); }
       }
       // the shadows that warn: the ball's on its lane 1.5 s ahead, the plane's coming up the road 2 s ahead
-      if (K.mv === 'swing' && dist < 1.55 * v * HZ && wn < 11) put(warns, wn++, o.x / 1000, 0.03, -dist / M - 0.8, 0.95, 1, 1.5);
+      if (K.mv === 'swing' && dist < 1.9 * v * HZ && wn < 11) put(warns, wn++, o.x / 1000, 0.03, -dist / M - 0.8, 1.05, 1, 1.9);
+      else if (town && id === 'drone' && !o.hit && wn < 11 && z > -90) put(warns, wn++, px, 0.03, z - len / 2, 0.82, 1, 0.95);   // (dark + as wide as its crate: it shows the air under it)
       else if (id === 'duster') { if (dist < 2.9 * v * HZ && wn < 11) { const q = Math.min(z - 1.4 + Math.max(0, py) * 0.9, -2); put(warns, wn++, 0, 0.03, q, 3.4, 1, clamp(-q * 0.075, 1.8, 4.2)); } }   // (it races up the road before the plane)
       else if (!fly && sh < 38 && z > -90 && !o.hit && dusk > 0.9) put(shades, sh++, px, 0.02 - low, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
     }

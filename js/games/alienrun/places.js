@@ -26,7 +26,7 @@ export function streetPlan(course) {
   const at = d => (d % TRIP_LEN - SEG[NY].from) / M, lots = [], walls = [], things = []; let first = -1;
   for (const r of course.rows || []) if (r.s === NY && String(r.piece)[1] === '1') { first = at(r.d); break; }
   const c1 = (first < 0 ? LEN * 0.478 : first) - BEFORE, c0 = c1 - CROSS;
-  for (const o of course.obs || []) if (KINDS[o.k].id === 'ball') { const m = at(o.d); if (m > 0 && m < END) lots.push({ side: o.x0 === o.x ? 1 : Math.sign(o.x0 - o.x), from: m - LOT + 0.6, to: m + LOT + 0.6, m }); }
+  for (const o of course.obs || []) if (KINDS[o.k].id === 'ball') { const m = at(o.d); if (m > 0 && m < END) lots.push({ side: o.x0 === o.x ? 1 : Math.sign(o.x0 - o.x), from: m - LOT - 1, to: m + LOT + 0.4, m }); }
   const clear = (side, m, room = 0) => (m < c0 - room || m > c1 + room) && !lots.some(l => l.side === side && m > l.from - room && m < l.to + room);
   for (const side of [-1, 1]) {
     const no = [[c0, c1], ...lots.filter(l => l.side === side).map(l => [l.from, l.to])].sort((a, b) => a[0] - b[0]), h = (i, q) => hash(i * 61 + (side > 0 ? 7 : 0) + q * 17 + 9001); let m = OUT_M + 0.4, i = 0, corner = false, was = -1;
@@ -37,7 +37,7 @@ export function streetPlan(course) {
       walls.push({ m, len, side, x: near + (ts ? 0 : h(i, 6) * 0.35), h: tall, deep: 9 + h(i, 7) * 7, shape: ts ? 0 : shape, id: i * 2 + (side > 0 ? 1 : 0) + 3, col, lit: ts ? 0 : 0.95 * smooth((LEN - m) / 60) });
       if (!street && !ts && h(i, 8) < 0.7) walls.push({ m: m + 1, len: len * 0.8, side, x: 21 + h(i, 9) * 6, h: 24 + h(i, 10) * 20, deep: 12, shape: Math.floor(h(i, 11) * 3), id: i * 2 + 900, col: 0, lit: 0.8 });
       if (!street && !ts && (shape === 0 || shape === 4) && tall < 27 && h(i, 12) < 0.75) things.push({ k: 'tank', m: m + len * (0.35 + 0.3 * h(i, 13)), x: side * (near + 3.2), y: tall, r: h(i, 14) * 3 });
-      if (street && !ts && len > 6.5 && h(i, 15) < 0.42) things.push({ k: 'escape', m: m + len * (0.4 + 0.2 * h(i, 16)), x: side * (near + 0.35), side, n: 3 + Math.floor(h(i, 17) * 4) });
+      if (street && !ts && len > 6.5 && h(i, 15) < 0.42) things.push({ k: 'escape', m: m + len * (0.4 + 0.2 * h(i, 16)), x: side * (near + 0.35), side, n: 2 + Math.floor(h(i, 17) * 2) });
       m += len;
     }
     for (let j = 0; j < 90; j++) { const a = OUT_M + 7 + j * 23 + (side > 0 ? 11.5 : 0) + h(j, 21) * 2; if (a > LEN + 20) break; const street = a > c0; if (clear(side, a, 2.2)) things.push({ k: 'lamp', m: a, x: side * (street ? 4.25 : 4.45) }); const b = a + 11 + h(j, 22) * 3; if (b < c0 - 3) { things.push({ k: 'tree', m: b, x: side * 5.75, r: h(j, 23) * 6.28, q: 0.92 + 0.2 * h(j, 24) }); } if (h(j, 25) < 0.5 && clear(side, b + 3, 3) && b + 3 < LEN) things.push({ k: 'steam', m: b + 3, x: side * 4.9, r: h(j, 26) * 9 }); }
