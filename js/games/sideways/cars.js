@@ -326,7 +326,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
         // THE COP CAR's bar: red, then blue — a soft pulse each (u: 0 … 2 over a second)
         const u = (D[X.t] * BAR_HZ) % 2, kR = reduced ? 0.6 : u < 1 ? Math.sin(Math.PI * u) : 0, kB = reduced ? 0.6 : u >= 1 ? Math.sin(Math.PI * (u - 1)) : 0;
         const ub = (D[X.t] * SIG.hz) % 1, kb = reduced ? 0.75 : ub < 0.55 ? Math.sin(Math.PI * ub / 0.55) : 0, sdk = night ? 1 : SIG.day;   // (the blinkers' beat)
-        // THE INVISIBLE CAR HOTFIX: WHICH cars, where, how solid = carsee.js (every car the engine can hit: drawn, whole, where it is)
+        // WHICH cars, where, how solid = carsee.js (every car the engine can hit: drawn, whole, where it is)
         const np = pickCars(C, ft, D[X.idx] * DS, CH, HIT, PK);
         for (let r = 0; r < np; r++) {
           const o = r * ROW, id = PK[o], kind = PK[o + 1], x = PK[o + 2], y = PK[o + 3], th = PK[o + 4], fd = PK[o + 5], rel = PK[o + 6];

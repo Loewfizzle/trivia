@@ -35,12 +35,13 @@ export function nukeStep(S, now, dt, held, calm) {
 
 /** THE SHARED UNIFORMS. Rows are the picture's, 0 its top … 1 its foot: the wall is ONE straight line across everything. uNa: the wall's row · the one that runs back · how much · what stood already ·
  *  uNb: the wall's light · the second's row + its light · the dark · uNc: their cores' + tails' heights · uNg: gold · the swirl's phase · 1 / the picture's height, px · the painted sky
- *  swIn: is this row behind the wall · swWall: its light (its core's share last) · swVio: the nuclear violets, dark → light · swNuke: a plain thing of the world in all of it (`g` its light → the violets') */
+ *  swIn: is this row behind the wall · swRim: a line's or a barrier's share of it: quick, two colours half and half are a grey · swWall: its light (its core's share last) · swVio: the nuclear violets, dark → light · swNuke: a plain thing of the world in all of it (`g` its light → the violets') */
 export const nukeUniforms = THREE => ({ uNa: { value: new THREE.Vector4() }, uNb: { value: new THREE.Vector4() }, uNc: { value: new THREE.Vector4(1, 1, 1, 1) }, uNg: { value: new THREE.Vector4(0, 0, 1, 0) } });
 const pow22 = k => Math.pow(k, 2.2).toFixed(4);
 export const NUKE_GLSL = `uniform vec4 uNa; uniform vec4 uNb; uniform vec4 uNc; uniform vec4 uNg;
 float swRow() { return 1.0 - gl_FragCoord.y * uNg.z; }
 float swIn(float r) { return uNa.z * max(uNa.w, smoothstep(uNa.x, uNa.x + uNc.x * 0.5, r) * (1.0 - smoothstep(uNa.y - 0.02, uNa.y, r))); }
+float swRim(float k) { return smoothstep(0.35, 0.65, k); }
 vec4 swOne(float d, float h, float l) { float e = (d - h * 0.5) / (h * 0.5); return vec4(mix(vec3(0.069, 0.392, 1.0), vec3(1.0, 0.584, 0.0212), uNg.x) * (d > 0.0 ? exp(-d / (h * 2.6)) : exp(d / (h * 0.3))) * 0.9, exp(-e * e)) * l; }
 vec4 swWall(float r) { return swOne(r - uNa.x, uNc.x, uNb.x) + (uNb.z > 0.0 ? swOne(r - uNb.y, uNc.z, uNb.z) : vec4(0.0)); }
 vec3 swLight(vec3 c, float r) { vec4 w = swWall(r); return mix(c + w.rgb, mix(vec3(0.905, 0.93, 1.0), vec3(1.0, 0.922, 0.686), uNg.x), min(w.a, 1.0)); }

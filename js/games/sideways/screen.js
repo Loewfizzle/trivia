@@ -80,7 +80,7 @@ export function createView() {
   const report = (msg, kind) => lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => m.reportError(new Error(msg), kind)).catch(() => {});
   const refused = () => report('SIDEWAYS: the proof node was refused — the run plays UNPROVEN (re-publish database.rules.json: rooms/{CODE}/sw)', 'rules');
   const dup = () => !!(st && st.dupTab);
-  // SIDEWAYS — THE RED CLOUD (Dec 16): a page that can NOT draw the game (no WebGL — stage.js#noGl) can never drive a run: it asks no GO, a GO
+  // a page that can NOT draw the game (no WebGL — stage.js#noGl) can never drive a run: it asks no GO, a GO
   // it already had ends at once (a missed start's way: `e` at 0), and it NEVER holds the room's move (THE RUN HOLD) — its run never steps, so
   // before this a no-WebGL guest stayed on "can't draw the game" for good while its room went back to the lobby (the cloud's smoke red)
   const blind = () => !!(S && S.noGl);
@@ -409,7 +409,7 @@ export function createView() {
     onFrame: () => { if (proven) W.flush(false); },
     onHide: held => { if (S && started && S.state() !== 'end') { if (held) { holdSrv = serverNow(); pauseWhy = 'pause'; holdN = finalCount(S.run(), S.holdTicks()); } flush(held || isMatch ? 'now' : true); } },   // (a match's hidden phone sends NOW)
     onOut: over, onEnd: r => (isMatch ? endMatch(r) : end(r)),
-    // YOUR BEST: the SERVER's (THE BOARD's best for this account — FIX B Group 3: asked for at the mount, so any phone shows it) → the gold
+    // YOUR BEST: the SERVER's (THE BOARD's best for this account — asked for at the mount, so any phone shows it) → the gold
     // line at that CORNER COUNT (stage.js#bestFind); no account best known (no profile, never answered, offline on a new phone) → this
     // phone's own best distance as before (the fallback)
     best: { read: () => { const srv = cleanBest(ls.get(SRV_BEST_KEY)); return srv ? { corners: srv, metres: 0, by: 'corners' } : { corners: cleanBest(ls.get(BEST_KEY)), metres: cleanBest(ls.get(BEST_M_KEY)) }; }, write: (c, m) => { ls.set(BEST_M_KEY, m); } },

@@ -115,7 +115,7 @@ export function createHud({ renderer, src, reduced = false }) {
     return Q;
   }
   // (the canvas is EMPTIED once uploaded — iOS counts every canvas's pixels: the texture is the only copy. so a context that is lost
-  // can NEVER be given back by three.js's own restore: it would re-upload an empty canvas (the owner's BLANK SCORE). The stage rebuilds a
+  // can NEVER be given back by three.js's own restore: it would re-upload an empty canvas. The stage rebuilds a
   // lost context WHOLE instead — a new renderer, a new HUD, baked again from the page's sources (stage.js#rebuild).)
   function tex(cv) {
     const t = new THREE.Texture(cv);

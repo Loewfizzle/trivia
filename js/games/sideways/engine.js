@@ -1,5 +1,5 @@
 // SIDEWAYS — THE ENGINE (P1 + P2A + docs/sideways.md "THE ENGINE"): FIXED-STEP TICKS (60 a second), ONE INPUT (not held · held on
-// the LEFT half of the screen · held on the RIGHT half — TWO THUMBS, the only steering since P3A). …
+// the LEFT half of the screen · held on the RIGHT half — TWO THUMBS, the only steering). …
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { createCourse, resetCourse, ensure, MASK, JUMP_RAMP } from './course.js';
 import { trafficTick } from './traffic.js';

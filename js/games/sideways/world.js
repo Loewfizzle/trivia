@@ -1,4 +1,4 @@
-// SIDEWAYS — THE WORLD's SHAPES (docs/sideways.md "THE WORLD"): THE BRIDGE (the owner's two approved paintings, built in code) + THE
+// SIDEWAYS — THE WORLD's SHAPES (docs/sideways.md "THE WORLD"): THE BRIDGE + THE
 // TOWERS THROUGH THE CLOUDS. A VIEW's file: WHERE they stand is scenery.js's (pure, f(the course)); this file is WHAT they are. …
 import { ranged } from './ranges.js';
 import { NUKE_GLSL } from './nuke.js';

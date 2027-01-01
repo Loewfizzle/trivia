@@ -77,7 +77,7 @@ export const TRIM = 1;
 export const MUSIC = Object.freeze({ day: 'mood:day', night: 'mood:late', fallback: 'menu' });
 export const musicFor = look => [look === 'day' ? MUSIC.day : MUSIC.night, MUSIC.fallback];
 
-// ---- THE ENGINE (the owner: "go back to the original … just the engine revving for the constant"): the loop from before U4, on all the time.
+// ---- THE ENGINE: one loop, on all the time.
 // The pitch = the car's speed (`lo` at `v0` m/s … `hi` at `v1`: every stage's own step is heard, a GEAR UP lifts it a moment: `lift`, fading over `liftS`)
 // × its revs (`r0` + `span` × rev: fx.js#revStep, 0 the bottom … 1 the top, the jets' length too) · the revs through one more soft ease (`soft` s): it
 // swells, it never yelps · the level `quiet` dB softer at the bottom · a very small FLUTTER (a new place every `every` s, eased over `ease` s)

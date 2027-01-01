@@ -2,7 +2,7 @@
 // title, the crash — ONE copy for the three places a run is driven: the lab, the test page, the cartridge
 import { h } from '../../ui/dom.js';
 import { createRun, resetRun, tick, step, copyCar, createCar, replay, resultOf, logOf, tuneOf, inputOf, ST_RUN, ST_OUT } from './engine.js';
-// (THE HOLD + THE CAP — B3: the ghost bots (bot.js) are NEVER in a live page's module graph — loaded on demand only by the lab or a LOCAL test
+// (the ghost bots (bot.js) are NEVER in a live page's module graph — loaded on demand only by the lab or a LOCAL test
 //  ghost's page (`o.testBot`): `botMod()` below; tests/sideways-no-bot.test.mjs fails if the cartridge's preload graph ever holds bot.js again)
 let BOTS = null;
 const botMod = () => (BOTS ? Promise.resolve(BOTS) : lazyImport(import('./bot.js'), './bot.js').then(B => (BOTS = B)));
@@ -87,7 +87,7 @@ export function createStage(root, o = {}) {
   // THE SUN (D[sun]): `?sun=0..16` holds it (the lab + the test page, never a clocked run) · SUN0 = the road corners of the stages a run skipped (`?from=`, `?district=`,
   // the lab's `?stage=`, which holds it at that stage's first corner)
   const SUN_Q = !CLOCKED ? int('sun', -1) : -1, SUN0 = cornersOf(T.stages, pinStage >= 0 ? pinStage : T.from), SUN_HOLD = SUN_Q >= 0 && SUN_Q <= 16 ? SUN_Q : pinStage >= 0 ? SUN0 : -1;
-  // `?enginevol=`: the engine's level by ear, the same way (−9 … +9 dB) · `?engine=old|new`: the loop untouched, as it was before U4 | THE ENGINE
+  // `?enginevol=`: the engine's level by ear, the same way (−9 … +9 dB) · `?engine=old|new`: the loop untouched | THE ENGINE
   const dbOf = (k, max) => { const v = q.get(k); return v != null && v !== '' && Number.isFinite(Number(v)) ? Math.max(-max, Math.min(max, Number(v))) : 0; };
   const GEAR_DB = dbOf('gearvol', 12), GEAR_GAIN = gearVol(q.get('gearvol')), ENGINE_DB = dbOf('enginevol', 9), ENGINE_VOL = engineVol(q.get('enginevol')), ENGINE_IS = engineKind(q.get('engine'));
   const FPS = q.get('fps') === '2' ? 2 : q.get('fps') === '1' ? 1 : 0, BRK = FPS === 2, HUD0 = off('hud');
@@ -152,7 +152,7 @@ export function createStage(root, o = {}) {
   if (HUD_GL) el.classList.add('sw-gl');
   el.replaceChildren(stage, logoEl, hud, splitEl, hint, outCard, holdEl, runNote, dip, countEl, moutEl, watchEl, overEl, ...(fpsEl ? [fpsEl] : []));
   let inputOn = false;
-  let ilog = null;   // (`?inputlog=1` — THE QUICK-TAPS HOTFIX: recorded through the run, shown on the OUT card / the end screen only)
+  let ilog = null;   // (`?inputlog=1` — recorded through the run, shown on the OUT card / the end screen only)
   // (THE SCORE'S DARK BLOB: the corner score hides under an end card — the lab's OUT card, a host's END — never while a match is watched)
   const scoreOff = () => state === 'out' || (state === 'end' && watchI < 0 && !spectate);
   const setState = s => { state = s; el.dataset.state = s; if (s !== 'run' && inputOn) letGo(); if (ilog) ilog.show(s === 'out' || s === 'end'); el.classList.toggle('sw-noscore', scoreOff()); };
@@ -492,7 +492,7 @@ export function createStage(root, o = {}) {
   const lift = e => { e.preventDefault(); if (e.type === 'pointercancel' && state === 'run') IQS.cancel++; thumbUp(e); if (newest < 0 && state === 'run') armed = true; noteIn(); };
   stage.addEventListener('pointerup', lift, { passive: false, signal: sig.signal });
   stage.addEventListener('pointercancel', lift, { passive: false, signal: sig.signal });
-  // (THE STEERING HOTFIX: a lost capture lifts a MOUSE / PEN only — iOS's implicit touch capture makes it no lift signal for a finger; a
+  // (a lost capture lifts a MOUSE / PEN only — iOS's implicit touch capture makes it no lift signal for a finger; a
   //  touch thumb goes at its own pointerup / pointercancel or when the glass is empty)
   stage.addEventListener('lostpointercapture', e => { if (e.pointerType === 'touch') return; thumbUp(e); if (newest < 0 && state === 'run') armed = true; noteIn(); }, { signal: sig.signal });
   stage.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false, signal: sig.signal });
@@ -589,7 +589,7 @@ export function createStage(root, o = {}) {
   }
   function show() {
     N[LAST] = 0; tiers.reset && tiers.reset();
-    // (the review's S17 = S15 THE CLOCK AFTER A LOCK: a MATCH's tick 0 is the SERVER's — re-read on the way back; a page
+    // (a MATCH's tick 0 is the SERVER's — re-read on the way back; a page
     //  clock that stood still while locked (iOS) would otherwise keep the car alive where it was — a free pause in a match. A real jump only)
     if (MATCH && matchT0 !== 0 && o.matchT0) { const T0m = o.matchT0(); if (T0m != null && Number.isFinite(T0m) && Math.abs(T0m - matchT0) > 250) { const d = T0m - matchT0; matchT0 = T0m; if (!spectate && state === 'run') N[T0] += d; } }
     if (state === 'held' && !N[COUNT_END]) startCount();
@@ -678,7 +678,7 @@ export function createStage(root, o = {}) {
     else { const u = Math.min(1, (N[CLOCK] - HM[SPLIT_AT]) / 0.6); HR[HUD.split] = 1 - u * u * (3 - 2 * u); }
     HR[HUD.clock] = -1;
     if (MATCH && matchT0 !== 0) matchHud();
-    // THE SCORE OUT OF THE WAY (Dec 18 — the owner: "it sits over the road ahead"): the road / a car behind the score's box (the view's COVER,
+    // THE SCORE OUT OF THE WAY: the road / a car behind the score's box (the view's COVER,
     // this frame's camera) → the block eases to FADE.lo in FADE.down s, back to whole in FADE.up s once clear for FADE.hold s (linear, the clock's dt)
     { const ck = N[CLOCK], dt = Math.max(0, Math.min(0.1, ck - SA[1])); SA[1] = ck;
       if (view.scoreCover > 0.5 && st === 'run') SA[2] = ck;
@@ -850,7 +850,7 @@ export function createStage(root, o = {}) {
       shownSkL = l;
       if (show !== shownSk) { shownSk = show; if (HUD_DOM) { streakEl.textContent = show ? 'STREAK ' + String(show) : ''; N[DOM_AT] = performance.now(); } }
     }
-    { const sl = K.h - K.v < 0 ? K.v - K.h : K.h - K.v; if (SH[0] > 0 && !heroIn(SH[2])) { SH[0] = 0; SH[1] = 0; } if (K.st === ST_RUN && sl > SH[1] && K.t > 90) { SH[1] = sl; SH[0] = K.t; SH[2] = K.idx; } }   // (the hero frame's moment: numbers, no record — FIX B S11: one whose road has left the ring gives way to the latest deep drift)
+    { const sl = K.h - K.v < 0 ? K.v - K.h : K.h - K.v; if (SH[0] > 0 && !heroIn(SH[2])) { SH[0] = 0; SH[1] = 0; } if (K.st === ST_RUN && sl > SH[1] && K.t > 90) { SH[1] = sl; SH[0] = K.t; SH[2] = K.idx; } }   // (the hero frame's moment: numbers, no record · one whose road has left the ring gives way to the latest deep drift)
     if (o.onFrame) o.onFrame();
     if (MATCH && K.st === ST_RUN && K.t >= MATCH_CAP_TICKS) capped = true;
     if (K.st !== ST_RUN || capped) onOut();
@@ -1081,15 +1081,14 @@ export function createStage(root, o = {}) {
     gl: () => ({ lost, losses, rebuilds, rebuilding, tries: glTries, down: !!glDown }),
   };
   const hook = o.hook ? (window[o.hook] = api) : null;
-  // THE RED CLOUD JOB FIX (Dec 8): the warm-up's frame waits each ask whether the stage was destroyed meanwhile — a game ended in the
-  // count (the host's END, a slow phone still warming) drew a warm frame on the disposed view: three.js compiled a program on the LOST
-  // context (getProgramInfoLog = null → 'reading trim') and `ready` rejected unhandled. A destroyed stage draws nothing more.
+  // the warm-up's frame waits each ask whether the stage was destroyed meanwhile (a game ended in the count): a destroyed stage draws nothing
+  // more, else three.js compiles on the LOST context and `ready` rejects unhandled
   const nextFrame = () => new Promise(r => requestAnimationFrame(() => r(gone)));
   api.ready = (async () => {
     const OWN_MUSIC = o.music !== 'console';
     const mods = [lazyImport(import('../../audio/engine.js'), '../../audio/engine.js'), lazyImport(import('./sfx.js'), './sfx.js'), lazyImport(import('../../audio/music.js'), '../../audio/music.js'), OWN_MUSIC && !DRIVE ? lazyImport(import('../../audio/mood.js'), '../../audio/mood.js') : null, lazyImport(import('../../audio/sound-state.js'), '../../audio/sound-state.js'), lazyImport(import('../../audio/settings.js'), '../../audio/settings.js')];
     const sounds = Promise.all(mods).then(m => { [AE, SF, MU, MO, SS, ST] = m; if (OWN_MUSIC) AE.installAudio(); SF.fetchSounds(); return true; }, () => false);
-    // (THE HOLD + THE CAP — B3: a ghost's page only — the lab's `?bot=` / a local test ghost — loads the bots before its first run; never a live page)
+    // (a ghost's page only: never a live one)
     if (botName) { try { await botMod(); } catch { /* no ghost: the page drives by thumb */ } }
     try { car = CAR === 'box' ? boxCar() : await loadCar(); } catch { car = boxCar(); el.dataset.car = 'box'; }
     try { props = await loadProps(); } catch { props = boxProps(); el.dataset.props = 'box'; }

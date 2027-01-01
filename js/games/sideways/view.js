@@ -148,7 +148,7 @@ if (uNa.z + uNb.w > 0.0) {   // (THE NUCLEAR MOMENT: in the dark the lines + the
   vec3 nl = vec3(0.069, 0.392, 1.0), nv = vec3(0.527, 0.0742, 1.0);
   vec3 n = mix(vec3(0.062, 0.0105, 0.29), vec3(0.0887, 0.0144, 0.3916), uNight) * nt + nl * 0.42 * exp(-(vLane.x + nf) / 1.9) + nv * 0.42 * exp(-(nf - vLane.x) / 1.9);
   n = mix(mix(n, vec3(0.672, 0.838, 1.0), swPaint), mix(vLane.x < 0.0 ? nl : nv, vec3(0.75, 0.88, 1.0), step(0.5, fract(vLane.z / 4.0))), swKin) + swGold;
-  outgoingLight = swLight(mix(outgoingLight * mix(1.0, ${Math.pow(NUKE.k[0], 2.2).toFixed(4)}, uNb.w * (1.0 - keep)), n, nk), nr);
+  outgoingLight = swLight(mix(outgoingLight * mix(1.0, ${Math.pow(NUKE.k[0], 2.2).toFixed(4)}, uNb.w * (1.0 - keep)), n, mix(nk, swRim(nk), keep)), nr);
 }
 if (uShade.z > 0.0) {
   float sk = carShade(vec3(vRW.x, 0.0, vRW.z));
@@ -780,14 +780,14 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   topDayM.onBeforeCompile = sh => {
     sh.uniforms.uTopA = { value: NEON.ta }; sh.uniforms.uTopB = { value: NEON.tb }; Object.assign(sh.uniforms, NU);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uTopA; uniform vec3 uTopB;\n${NUKE_GLSL}`)
-      .replace('#include <opaque_fragment>', 'if (uNa.z > 0.0) { float nr = swRow(); outgoingLight = swLight(mix(outgoingLight, vec3(0.069, 0.392, 1.0) * vColor.r + vec3(0.527, 0.0742, 1.0) * vColor.g, swIn(nr)), nr); }\n#include <opaque_fragment>')
+      .replace('#include <opaque_fragment>', 'if (uNa.z > 0.0) { float nr = swRow(); outgoingLight = swLight(mix(outgoingLight, vec3(0.069, 0.392, 1.0) * vColor.r + vec3(0.527, 0.0742, 1.0) * vColor.g, swRim(swIn(nr))), nr); }\n#include <opaque_fragment>')
       .replace('#include <color_fragment>', `diffuseColor.rgb *= uTopA * vColor.r + uTopB * vColor.g;\n`);   // (no chase lights on it by day — on the one plum rail they read as loose bright pieces)
   };
   const TUBE_V = 'attribute vec3 color; attribute vec2 aCh; varying vec2 vSide; varying float vZ; varying vec2 vCh; varying vec2 vXZ; varying vec2 vCl; void main() { vSide = color.rg; vCh = aCh; vec4 w = modelMatrix * vec4(position, 1.0); vZ = w.z; vXZ = w.xz; gl_Position = projectionMatrix * viewMatrix * w; vCl = gl_Position.yw; }';
   const TUBE_F = `${NUKE_GLSL} varying vec2 vCl; uniform vec3 uA0; uniform vec3 uB0; uniform vec3 uA1; uniform vec3 uB1; uniform vec4 uWave; uniform float uT; uniform float uChase; uniform vec3 uBreak; varying vec2 vSide; varying float vZ; varying vec2 vCh; varying vec2 vXZ;
 void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0.1, uWave.z, seq);
   vec3 c = mix(uA1, uA0, old) * vSide.x + mix(uB1, uB0, old) * vSide.y;
-  float nr = 0.5 - 0.5 * vCl.x / vCl.y; if (uNa.z > 0.0) c = swLight(mix(c, vec3(0.06, 0.27, 1.1) * vSide.x + vec3(0.33, 0.05, 1.05) * vSide.y, swIn(nr)), nr);   // (from the place itself: the bloom's twin is drawn at another size)
+  float nr = 0.5 - 0.5 * vCl.x / vCl.y; if (uNa.z > 0.0) c = swLight(mix(c, vec3(0.06, 0.27, 1.1) * vSide.x + vec3(0.33, 0.05, 1.05) * vSide.y, swRim(swIn(nr))), nr);   // (from the place itself: the bloom's twin is drawn at another size)
   vec2 swSide = vSide; ${CHASE_GLSL}
   c = mix(c, vec3(1.0), 0.5 * pulse) * (1.0 + 0.7 * pulse);
   // THE CRASH: the tube is BROKEN where the car went through — dark, its ends flickering (uBreak: x, z · how wide; 0 = whole)
@@ -1174,7 +1174,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const WR = new Float64Array(12); WR[0] = -1;
   /** a pattern car's place at a fractional tick (floats — the picture's: cars.js's own sums) → CP [x, y, h] (m, rad — the engine's axes) */
   function copAt(Cc, id, ft) {
-    if (!poseOf(Cc, id, ft, LP4)) return false;   // (THE INVISIBLE CAR HOTFIX: carsee.js#poseOf — the SAME place the cars draw a pattern car at)
+    if (!poseOf(Cc, id, ft, LP4)) return false;   // (carsee.js#poseOf — the SAME place the cars draw a pattern car at)
     CP[0] = LP4[0]; CP[1] = LP4[1]; CP[2] = LP4[2];
     return true;
   }
@@ -1206,11 +1206,11 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     // a chase lights up: he comes off the lit car's own place
     if (run === 1 && d[DRAWN.chn] > CHS[2]) {
       CHS[2] = d[DRAWN.chn]; CHS[3] = now; CHS[7] = -1; CHS[9] = -1; CHS[10] = d[DRAWN.cid]; CHS[0] = d[DRAWN.ces]; WR[3] = 0;
-      { const ls = Math.floor(CHS[10] / TRAFFIC_MAX); CHR[CH_STAGE] = ls >= 0 && ls < 4 ? Cc.tsK[ls] : -1; }   // (THE INVISIBLE CAR HOTFIX: HIS stage — the id is a slot's, reused every 4 stages)
+      { const ls = Math.floor(CHS[10] / TRAFFIC_MAX); CHR[CH_STAGE] = ls >= 0 && ls < 4 ? Cc.tsK[ls] : -1; }   // (HIS stage — the id is a slot's, reused every 4 stages)
       if (copAt(Cc, CHS[10], d[DRAWN.ft])) { CHS[4] = CP[0]; CHS[5] = CP[1]; CHS[6] = CP[2]; } else { CHS[4] = d[DRAWN.x]; CHS[5] = d[DRAWN.y]; CHS[6] = d[DRAWN.v]; }
       CHS[1] = CHASER.near + CHASER.far * Math.min(1, d[DRAWN.cg] / COP_CHASE.gapMax); CHS[12] = 0;
     }
-    // THE INVISIBLE CAR HOTFIX: the lit car is hidden (he IS the chaser) only while his slot still holds HIS stage — carsee.js checks it again
+    // the lit car is hidden (he IS the chaser) only while his slot still holds HIS stage — carsee.js checks it again
     { const ls = Math.floor(CHS[10] / TRAFFIC_MAX); CHR[5] = CHS[2] > 0 && ls >= 0 && ls < 4 && Cc.tsK[ls] >= 0 && Cc.tsK[ls] === CHR[CH_STAGE] ? CHS[10] : -1; }
     if (CHS[2] <= 0) { CHR[0] = 0; ghostCops(); return; }
     // THE WRECK: the chase ended by THE SHAKE — he goes for the car you threaded, hits it, tumbles off behind you
@@ -1472,7 +1472,7 @@ void main() {
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S3 = new THREE.Vector3(), YUP = new THREE.Vector3(0, 1, 0), XAX = new THREE.Vector3(1, 0, 0);
   // a sample → its place (metres, three's axes: x right, z = −up-the-screen), its heading, its half width; before the road's first sample: straight back
   // (ZERO GARBAGE: every number that changes in a frame lives in a typed array or a local — a float written to a closure's variable or a
-  //  fresh object's field is a new box on the heap, 20 KB a frame before this)
+  //  fresh object's field is a new box on the heap, 20 KB a frame)
   const SM = new Float64Array(4), NUM = new Float64Array(3);          // SM: x, z, heading, half width · NUM: [0] the shake · [1] the calm camera's eased lead · [2] THE FLASH's place along the bridge (under 0 = none)
   NUM[2] = -1;
   const WORK = new Float64Array(7);
@@ -1712,7 +1712,7 @@ void main() {
   /** THE SWAP: the staged window goes on screen — its set of buffers is the one drawn, the small lists are copied, the bridge + the towers follow */
   function commit() {
     const k0 = RS[0], G = RG[RS[9]], firstB = RS[5], nl = RS[3], ng = RS[4], np = RS[2];
-    // (the slices went up as they were built — sliceUp; P3A's whole build — `?road=whole` / `static` — goes up here, whole)
+    // (the slices went up as they were built — sliceUp; the whole build — `?road=whole` / `static` — goes up here, whole)
     if (WHOLE) { for (let i = 0; i < G.ups.length; i += 2) G.ups[i].whole(); }
     else { SETK[RS[9]] = k0; const s0 = ((k0 % NS) + NS) % NS; for (let i = 0; i < 3; i++) { const g = G.geos[i]; g.setDrawRange(s0 * g.rowIdx, (NS - 1) * g.rowIdx); } }
     if (RS[9] !== RS[10]) { RS[10] = RS[9]; surf.geometry = G.surf; occSurf.geometry = G.surf; wall.geometry = G.wall; occWall.geometry = G.wall; topDay.geometry = G.top; topNight.geometry = G.top; topGlow.geometry = G.top; }
