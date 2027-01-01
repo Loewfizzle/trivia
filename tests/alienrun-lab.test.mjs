@@ -54,12 +54,15 @@ test('THE PAGE: noindex, linked from nowhere, its own files only, no server, no 
 });
 
 const JS = f => read(`js/games/alienrun/${f}`), hexes = s => [...s.replace(/\/\/.*$/gm, '').matchAll(/0x([0-9a-f]{6})\b/gi)].map(m => parseInt(m[1], 16));
-test('R3, THE COLORS OF THE MODELS: purple = the crystals only, no orange anywhere, nothing near white on what he goes around', () => {
+test('THE COLORS OF THE MODELS: purple = the crystals, the station\'s strips + mouth, the nebula, the re-entry sky, never a prop; no orange anywhere, nothing near white on what he goes around', () => {
   const purple = c => { const { h, s, v } = hue(c); return h > 250 && h < 330 && s > 0.3 && v > 0.3; }, orange = c => { const { h, s, v } = hue(c); return h > 12 && h < 36 && s > 0.6 && v > 0.35; };
-  for (const f of ['look.js', 'forge.js', 'alien.js', 'fx.js', 'props.js', 'ship.js', 'view.js', 'moon.js']) for (const c of hexes(JS(f))) assert.ok(!orange(c), `${f}: 0x${c.toString(16)} is orange`);
+  for (const f of ['look.js', 'forge.js', 'alien.js', 'fx.js', 'props.js', 'ship.js', 'view.js', 'moon.js', 'flight.js']) for (const c of hexes(JS(f))) assert.ok(!orange(c), `${f}: 0x${c.toString(16)} is orange`);
   for (const f of ['look.js', 'forge.js', 'alien.js', 'fx.js', 'props.js', 'ship.js', 'view.js']) for (const c of hexes(JS(f))) assert.ok(!purple(c), `${f}: 0x${c.toString(16)} is purple`);
   const moon = JS('moon.js').split('\n').filter(l => hexes(l).some(purple)); assert.ok(moon.length >= 1); for (const l of moon) assert.match(l, /const crystals = /, 'purple is the crystals\'');
   const props = JS('props.js'), solid = props.slice(props.indexOf('const ROCK'), props.indexOf('const CELL')); for (const c of hexes(solid)) { const { s, v } = hue(c); assert.ok(!(s < 0.18 && v > 0.8), `props.js: 0x${c.toString(16)} is near white`); }
+  // the flight: its purple hexes stand in ONE line; VIOLET is used by the sky and the station, never by a satellite, a door or a rock
+  const fl = JS('flight.js').split('\n'), own = fl.filter(l => hexes(l).some(purple)); for (const l of own) assert.match(l, /const VIOLET = |const SKY_F|LOOKS = |\$\{glsl\(/, 'purple is the sky\'s + the station\'s');
+  const src = fl.join('\n'), cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i > 0 && j > i, a); return src.slice(i, j); }, things = cut('// ---------------------------------------------------------------- THE SATELLITES', '// ---------------------------------------------------------------- THE STATION') + cut('// ---------------------------------------------------------------- THE BURNING ROCKS', 'const quad ='); assert.ok(!/VIOLET/.test(things)); for (const c of hexes(things)) { const { s, v } = hue(c); assert.ok(!purple(c), `a prop of the flight is purple: 0x${c.toString(16)}`); assert.ok(!(s < 0.18 && v > 0.8), `flight.js: 0x${c.toString(16)} is near white`); }
 });
 
 test('R3, THE FILES: small, all there, none of them asked for by a path that does not exist; without them (or after 8 s) the blocks stand in', () => {

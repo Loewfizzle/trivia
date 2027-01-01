@@ -35,7 +35,7 @@ void main() {
       if (uZ.z > 0.0 && below < 0.0) { vec2 p = (vP - vec2(uW * 0.5, hor)) * 0.0021; float a = texture2D(uN, p * 0.8 + vec2(0.13, 0.4)).r, b = texture2D(uN, p * vec2(1.5, 2.1) + a * 0.5).g; float band = 1.0 - abs(p.x * 0.75 + p.y + 0.36) * 2.4; float n = smoothstep(0.42, 0.95, a * 0.75 + b * 0.35 + band * 0.22) * smoothstep(0.0, 0.16, up);
         c = mix(c, ${glsl(0x18275f)}, smoothstep(0.30, 0.75, a) * 0.5 * uZ.z * smoothstep(0.0, 0.2, up)); c = mix(c, ${glsl(VIOLET.nebula)}, n * uZ.z); }
       float s = max(stars(vP, 23.0, 0.42), stars(vP + 71.0, 41.0, 0.5)); c += vec3(0.86, 0.92, 1.0) * s * uSky.z * (below > 0.0 ? 0.5 : smoothstep(0.0, 0.25, up + (1.0 - uZ.y) * 0.0)); }
-    if (uE.w > 0.0) arEarth(c, g, vP, uE.xyz, uL, uMaps, vec4(uZ.x, uZ.y, hor + 2.0 + (1.0 - uZ.y) * 900.0, uZ.w));
+    if (uE.w > 0.0) arEarth(c, g, vP, uE.xyz, uL, uMaps, vec4(uZ.x, uZ.y, hor + 2.0 + (1.0 - uZ.y) * 900.0, uZ.w * smoothstep(4.0, 30.0, abs(vP.x - uV.x) - max(below, 0.0) * uV.y)));
   }
   if (uR.x > 0.0) {
     if (below >= 0.0) { // THE CLOUD DECK: a flat sheet far below, it runs under him; small towns between the clouds, never behind the lanes
@@ -153,7 +153,7 @@ export function createFlight(scene, files) {
   const all = Object.values(P), loose = [sky, lines, dust, air, shell, trail], F = { lit: 0, field: 0, flare: 0, heat: 0, tier: 2, on: false, pulse: 0 }, ST = { course: null, m0: 0, m1: 0 }, rgb = new Float32Array(9), C = h => hx(h);
   // the sky's colors along the way: [top, low (at the horizon), the haze = what lies just under the horizon]
   const LOOKS = [[0x050716, 0x18204a, 0x2b3160], [0x03050f, 0x0d1740, 0x0a1636], [0x04061a, 0x101a4e, 0x0a1230], [0x0b1450, 0x1f2370, 0x141844], [VIOLET.reentry, 0x5a2384, 0x2a1c58]].map(l => l.map(C)), blend = (a, b, k) => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) rgb[i * 3 + j] = mix(LOOKS[a][i][j], LOOKS[b][i][j], k); };
-  const SUN0 = new THREE.Vector3(0.62, 0.52, 0.5).normalize(), SUN1 = new THREE.Vector3(0.16, 0.36, -0.93).normalize(), LANE_BLUE = C(0x8fb4ff), LANE_GOLD = C(HOT), len = SEG[FLIGHT].len / M;
+  const SUN0 = new THREE.Vector3(0.62, 0.52, 0.5).normalize(), SUN1 = new THREE.Vector3(0.16, 0.36, -0.93).normalize(), SUN2 = new THREE.Vector3(0.2, 0.52, -0.83).normalize(), LANE_BLUE = C(0x8fb4ff), LANE_GOLD = C(HOT), len = SEG[FLIGHT].len / M;
 
   /** the station's place, in meters into the stage: its mouth just behind the last satellite, its exit just behind the last door (without rows, an empty road: where they would be) */
   function station(course) {
@@ -173,7 +173,8 @@ export function createFlight(scene, files) {
       K.uTop.value.set(rgb[0], rgb[1], rgb[2]); K.uLow.value.set(rgb[3], rgb[4], rgb[5]); K.uHaze.value.set(rgb[6], rgb[7], rgb[8]); K.uW.value = w;
       // THE EARTH: from where the moon leaves it (view.js: the same numbers) to a wide edge at the station, then down to the horizon
       const u = clamp(at / S.m0), g = u * u * (1.7 - 0.7 * u), r0 = w * 0.333, r1 = Math.max(h * 1.12, w), r = r0 * Math.pow(r1 / r0, g), top0 = hor * 0.43 - r0, top = mix(mix(top0, h * 0.215, smooth(u * 1.05)), hor + 6, re); K.uE.value.set(mix(w * 0.83, w * 0.46, smooth(u)), top + r, r, re < 1 ? 1 : 0);
-      K.uL.value.copy(SUN0).lerp(SUN1, smooth(u * 1.1)).normalize(); K.uMaps.value.set(maps, -0.212 + t * 0.0004 - 0.05 * smooth(u) - at * 0.00006, 0.385 + t * 0.0011); K.uZ.value.set(Math.max(0, 2 - Math.log2(r / r0)), smooth(at / 110), smooth((at - 40) / 160) * (1 - re), smooth((u - 0.35) * 2) * (1 - re));
+      K.uL.value.copy(SUN0).lerp(SUN1, smooth(u * 1.1)).lerp(SUN2, smooth((at - S.m0 + 12) / 30)).normalize();   // (inside the station more of the day side shows: it is what the windows look at)
+      K.uMaps.value.set(maps, -0.212 + t * 0.0004 - 0.05 * smooth(u) - at * 0.00006, 0.385 + t * 0.0011); K.uZ.value.set(Math.max(0, 2 - Math.log2(r / r0)), smooth(at / 110), smooth((at - 40) / 160) * (1 - re), smooth((u - 0.35) * 2) * (1 - re));
       const veil = clamp(1.25 - left * 1.05), out1 = Math.abs(at - S.m1 - 2) / (0.125 * v), burst = out1 < 1 ? (1 - out1) * (calm ? 0.2 : 0.5) : 0;
       K.uSky.value.set(h, hor, 1 - 0.85 * re, veil); K.uR.value.set(re, hot, at * 0.045, burst); K.uV.value.set(w / 2, 4 / eye, 330, re); inside.uniforms.uFlash.value = burst; F.burst = burst;
       linesM.uniforms.uS.value = at % 1000; linesM.uniforms.uA.value = 0.45 * smooth(at / 30) * (1 - veil);

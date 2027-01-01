@@ -6,7 +6,7 @@ import { forge, box, tube, ball, ring, boulder, crystal, lathe, hash } from './f
 
 /** THE STARS + THE EARTH, one copy for the moon's sky and the flight's (flight.js): the globe hands over at the end of the moon without a jump.
  *  arEarth: P = points of the screen, E = its middle + radius, L = where its sun stands, M = (maps there, turn, drift), Z = (how fine the maps are read, 1 = the thin air line of the flight,
- *  nothing is lit below this height of the screen, 1 = town lights). Three reads of the maps, + one for the towns. Returns how much of the pixel is globe. */
+ *  nothing is lit below this height of the screen, 1 = town lights). Three reads of the maps. Returns how much of the pixel is globe. */
 export const SKY_LIB = `uniform sampler2D uDay; uniform sampler2D uCl; uniform sampler2D uN;
 float h21(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float stars(vec2 p, float s, float many) { vec2 c = floor(p / s), f = fract(p / s) - 0.5; float h = h21(c); if (h > many) return 0.0; vec2 o = (vec2(h21(c + 7.1), h21(c + 3.7)) - 0.5) * 0.6; float r = (0.45 + 1.15 * pow(h21(c + 1.3), 3.0)); return (1.0 - smoothstep(r - 0.4, r + 0.4, length(f - o) * s)) * (0.35 + 0.65 * h21(c + 9.9)); }
@@ -23,7 +23,7 @@ float arEarth(inout vec3 c, inout float g, vec2 P, vec3 E, vec3 L, vec3 M, vec4 
     if (M.x > 0.5) { vec3 m = textureLod(uDay, uv, Z.x).rgb; float lum = dot(m, vec3(0.33)), w = 0.02; land = m.r * 1.15 - m.b;
       e = mix(sea, vec3(0.16, 0.56, 0.97), smoothstep(0.24, 0.30, m.b) * step(land, 0.0)); vec3 k = mix(vec3(0.20, 0.72, 0.33), vec3(0.62, 0.83, 0.36), smoothstep(0.33, 0.37, lum)); k = mix(k, vec3(0.94, 0.98, 1.0), smoothstep(0.76, 0.8, lum)); e = mix(e, k, smoothstep(-w, w, land - 0.012)); }
     float day = dot(n, L), w1 = 0.012; float s1 = smoothstep(-w1, w1, day - 0.02) * low, s2 = smoothstep(-w1, w1, day - 0.52); vec3 night = mix(mix(vec3(0.035, 0.07, 0.20), e * vec3(0.10, 0.16, 0.34) + vec3(0.02, 0.04, 0.12), 0.7), vec3(0.020, 0.043, 0.13) + e * vec3(0.012, 0.03, 0.07), Z.y);
-    if (Z.w > 0.0) { town = smoothstep(0.83, 0.88, textureLod(uN, uv * vec2(38.0, 19.0), 0.0).b) * smoothstep(0.0, 0.03, land) * Z.w; night += vec3(1.0, 0.80, 0.42) * town; }
+    if (Z.w > 0.0) { vec2 k = uv * vec2(150.0, 75.0), i = floor(k); float h = h21(i); if (h < 0.42) { float l = length(k - i - 0.25 - 0.5 * vec2(h21(i + 1.7), h21(i + 5.1))) * E.z * 0.042 / (1.6 + 2.0 * h21(i + 8.0)); town = (exp(-l * l * 1.1) + 0.8 * (1.0 - smoothstep(0.28, 0.42, l))) * smoothstep(0.0, 0.03, land) * Z.w; night += vec3(1.0, 0.88, 0.54) * town * 0.7; } }
     if (M.x > 0.5) { float cl = textureLod(uCl, uv + vec2(M.z, 0.0), Z.x + 1.0).r * 0.6 + textureLod(uCl, uv + vec2(M.z, 0.0), Z.x + 2.3).r * 0.4, cw = 0.03; float a = smoothstep(-cw, cw, cl - 0.42), a2 = smoothstep(-cw, cw, cl - 0.34); e = mix(e, e * vec3(0.72, 0.8, 0.9), a2 * (1.0 - a) * 0.6); e = mix(e, vec3(0.97, 0.99, 1.0), a); night = mix(night, vec3(0.035, 0.07, 0.19), a * Z.y * 0.8); }
     vec3 lit = mix(e * vec3(0.55, 0.62, 0.80), e, s2); vec3 b = mix(night, lit, s1); float rim = smoothstep(0.7, 1.0, d) * smoothstep(-0.05, 0.4, dot(n, L)) * (1.0 - Z.y); b = mix(b, vec3(0.345, 0.722, 1.0), 0.5 * rim); b = mix(b, vec3(0.62, 0.86, 1.0), smoothstep(0.945, 0.955, d) * smoothstep(-0.1, 0.35, dot(n, L)) * 0.8 * (1.0 - Z.y));
     c = mix(c, b, in1); g = in1 * (s1 * 0.1 + town * 0.3); }
