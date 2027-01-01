@@ -47,7 +47,8 @@ The size line (245 KB) was nearly full: part of `lab.js`'s head comment moved wo
 ## The tests
 - `breach-load.mjs`: 15 stalls × 2 engines = 30 / 30 (the old code: 8 / 30); also on one slow core. `e2e-breach-daily.mjs`: 82 / 82 (8 new; the old code: 4 of the 8).
 - `breach-lab.mjs`: every group green. PERF (Chromium only: it reads a Chrome trace): 60 fps at the deepest stage, p95 16.7 ms, **image decodes during play 0**, layouts 0. `breach-test.mjs` 38 / 38 · `breach-sound.mjs` 29 / 29.
-- THE PAGES LOAD × 20 in both engines, the smoke test, the unit suite: see "The final run".
+- THE PAGES LOAD, every page × 20: Chromium and WebKit all clean. The smoke test 52 / 52. The phone suites' BREACH scenes (their wait changed too): 18 / 18 and the sound 7 / 7. The unit suite: whole, green.
+- This pass ran beside ALIEN RUNNER R8's session on the same PC (timing runs took turns through the run lock); its commits are under this one, nothing of theirs changed.
 
 ## NOT tested
 A real iPhone. WebKit's image decodes during play (no trace there). Whether the one red was suspect 3: if it ever comes back, it now says where it stood.
