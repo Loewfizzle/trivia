@@ -137,9 +137,10 @@ export function createView(host, { calm = false } = {}) {
       const K = KINDS[o.k], id = K.id, m = kinds[id], fly = FL.has(id), ours = S.real && K_FARM.has(id) && FR.has(id), mine = ours || (S.real && (fly || (wild && MP.has(id)))); if (st === FLIGHT ? !fly : fly && wild) continue;   // (the flight's things wait until he flies, the farm's until he is through the clouds)
       poseOf(o, Math.round(dist), P); const z = -P.r / 1000, len = K.len / 1000, plane = ours && id === 'duster'; if (plane && z < -FAR && !FR.level(o)) FR.cross(o, dist, FAR); if (z > (len > 3 ? 9 + len : ours && i === S.cow ? 5.2 : 2.4) || z < -FAR) continue;   // (a small thing behind him never stands before the camera)
       const px = P.x / 1000, py = (plane && FR.level(o) ? 0 : P.y / 1000) - low, w = id === 'combine' || id === 'duster' ? 1 : o.n, gone = K.rule !== 0 && id.startsWith('door') ? FL.shut(o, dist) : 0;
-      if (o.hit && (K.rule === 1 || id === 'drone' || id === 'astronaut') && z > -0.5) continue;   // (what he broke is gone)
+      if (o.hit && (K.rule === 1 || id === 'drone' || id === 'astronaut') && z > -0.5 && !(ours && id === 'fence')) continue;   // (what he broke is gone)
       for (let q = 0; q < w; q++) {
-        const xx = px + (q - (w - 1) / 2) * LM; if (fly && z > -138 && z < 1) FL.glow(xx, z - len / 2 + 1.2, id === 'fire' ? 0.55 + 0.45 * P.side / 1000 : 1, id === 'fire'); if (fly && mine) { FL.prop(o, i, id, xx, py, z, S.t, P.side / 1000, gone); if (id === 'satellite' && dt > 0 && z > -46 && z < -3 && fx.rnd() < dt * 1.6) fx.sparks(3, xx + 0.2, i % 2 ? 1.5 : 3.14, z - 0.4, fx.sway() * 0.5, 0.4, 0.5); continue; } if (ours) { FR.prop(o, i, id, xx, py, z, dist, S.t, x, i === S.cow ? S.t - S.cowT : -1); if (dt > 0) farmFx(id, i, xx, z, dt); continue; } if (mine) { realProp(o, i, id, xx, py, z, dt, v); continue; } const j = count[id]; if (j >= m.instanceMatrix.count) break; count[id]++;
+        const xx = px + (q - (w - 1) / 2) * LM; if (o.hit && ours && id === 'fence' && Math.abs(xx - S.broke) < 1) continue;   // (only his section breaks)
+        if (fly && z > -138 && z < 1) FL.glow(xx, z - len / 2 + 1.2, id === 'fire' ? 0.55 + 0.45 * P.side / 1000 : 1, id === 'fire'); if (fly && mine) { FL.prop(o, i, id, xx, py, z, S.t, P.side / 1000, gone); if (id === 'satellite' && dt > 0 && z > -46 && z < -3 && fx.rnd() < dt * 1.6) fx.sparks(3, xx + 0.2, i % 2 ? 1.5 : 3.14, z - 0.4, fx.sway() * 0.5, 0.4, 0.5); continue; } if (ours) { FR.prop(o, i, id, xx, py, z, dist, S.t, x, i === S.cow ? S.t - S.cowT : -1); if (dt > 0) farmFx(id, i, xx, z, dt); continue; } if (mine) { realProp(o, i, id, xx, py, z, dt, v); continue; } const j = count[id]; if (j >= m.instanceMatrix.count) break; count[id]++;
         if (id === 'bale') putR(m, j, xx, 0.55, z - 0.45, 1, -P.r / 550 * 1.6, 0);
         else if (id === 'fire') putR(m, j, xx, py, z, 1, 0, 0, clamp((o.x0 - o.x) / 9000, -0.3, 0.3) * (1 - P.side / 1000));
         else if (id === 'astronaut') putR(m, j, xx, py + 0.1, z, 1, 0, 0, clamp((o.x - P.x) / 9000, -0.3, 0.3));
@@ -151,7 +152,7 @@ export function createView(host, { calm = false } = {}) {
       }
       // the white edge: never thinner than EDGE_PT points from the moment he has to read it (SEEN); farther away it shrinks with the road
       if (id === 'fire' && was && was[i] > 0 && dist <= 0 && !o.hit && Math.abs(o.x / 1000 - x) < 2.9 && S.ko < 0) FL.flare(o.x / 1000 - x, 0.35); if (was) was[i] = dist > 0 ? 1 : 0;   // (a rock goes by one lane away: the field flares)
-      const ed = S.real && EDGES[id];
+      const ed = S.real && !(o.hit && z > -0.5) && EDGES[id];
       if (ed && gone < 0.6) {
         const far = Math.min(-z, o.v * SEEN / 1000 * (100 + (K.k || 0)) / 100) + rig.z, T = Math.max(0.09, EDGE_PT * far / ptAt), y = ed[1] + (ed[0] === 1 ? -0.25 : 0.3) * T + (id === 'drone' ? Math.sin(S.t * 5 + i) * 0.05 : py) + (id === 'doorlow' ? -3.3 : 6.2) * gone, wide = id === 'duster' ? ed[2] : ed[2] + (o.n - 1) * LM, L = (fly ? 3 : 1.3) * far / ptAt;
         if (en < 108) { put(lines, en, px, y, z + ed[3] + 0.03, wide + 2 * L, T + 2 * L, 0.12); put(edges, en++, px, y, z + ed[3] + 0.05, wide, T, 0.12); }
@@ -159,7 +160,7 @@ export function createView(host, { calm = false } = {}) {
       // the shadows that warn: the ball's on its lane 1.5 s ahead, the plane's coming up the road 2 s ahead
       if (K.mv === 'swing' && dist < 1.55 * v * HZ && wn < 11) put(warns, wn++, o.x / 1000, 0.03, -dist / M - 0.8, 0.95, 1, 1.5);
       else if (id === 'duster') { if (dist < 2.9 * v * HZ && wn < 11) put(warns, wn++, 0, 0.03, Math.min(z - 1.4 + Math.max(0, py) * 0.9, -2), 3.3, 1, 1.6); }   // (it races up the road before the plane)
-      else if (!fly && sh < 38 && z > -90) put(shades, sh++, px, 0.02 - low, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
+      else if (!fly && sh < 38 && z > -90 && !o.hit) put(shades, sh++, px, 0.02 - low, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
     }
     edges.count = lines.count = en; edges.instanceMatrix.needsUpdate = lines.instanceMatrix.needsUpdate = true; MP.done(); if (st === FLIGHT) FL.done(); if (farm) FR.done(dt, S.ko >= 0 ? 0 : v / 1000);
     for (const k in kinds) { kinds[k].count = count[k]; if (count[k]) kinds[k].instanceMatrix.needsUpdate = true; }
@@ -239,7 +240,7 @@ export function createView(host, { calm = false } = {}) {
     hit(run, k, over2) {
       const id = KINDS[k].id; let o = null; for (let i = run.o0; i < run.course.obs.length && run.course.obs[i].d - run.d < 9 * M; i++) if (run.course.obs[i].hit) o = run.course.obs[i];
       const ox = o ? o.x / 1000 : S.x, dx = clamp((S.x - ox) * 1.4, -1, 1), cx = clamp(ox, S.x - 0.35, S.x + 0.35), air = flying(run), low = KINDS[k].h1 < 1000, cy = air ? S.y : low ? Math.min(S.y, 0.7) + 0.25 : S.y + 0.8, col = hx3(id === 'rock' ? 0x7f8fbb : REAL[id].c); if (air) FL.flare(-dx, Math.abs(dx) < 0.3 ? 1 : 0.35);
-      fx.sparks(over2 ? 30 : 20, cx, cy, -0.25, dx, 1, over2 ? 1.15 : 1); if (id === 'fence' && FR.has('fence')) { for (let q = 0; q < (o ? o.n : 1); q++) { const fx1 = o ? ox + (q - (o.n - 1) / 2) * LM : ox; if (Math.abs(fx1 - S.x) < 1.3) { FR.smash(fx1, -0.3, dx, fx.rnd); break; } } } else fx.chunks(over2 ? 16 : 11, cx, air ? 0.3 : 0.55, -0.3, dx, col); fx.glass(over2 ? 14 : 9, S.x, S.y + 0.8, 0, dx); fx.pop(cx, cy, 0.1, WARM, false); if (!air) fx.pool(S.x, 0.05, 0, WARM, 3.2, 0.28, 0.9); S.hot = 1; him.hit && him.hit(); if (!calm) rig.kick = 1;
+      fx.sparks(over2 ? 30 : 20, cx, cy, -0.25, dx, 1, over2 ? 1.15 : 1); if (id === 'fence' && FR.has('fence')) { for (let q = 0; q < (o ? o.n : 1); q++) { const fx1 = o ? ox + (q - (o.n - 1) / 2) * LM : ox; if (Math.abs(fx1 - S.x) < 1.3) { S.broke = fx1; FR.smash(fx1, -0.3, dx, fx.rnd); break; } } } else fx.chunks(over2 ? 16 : 11, cx, air ? 0.3 : 0.55, -0.3, dx, col); fx.glass(over2 ? 14 : 9, S.x, S.y + 0.8, 0, dx); fx.pop(cx, cy, 0.1, WARM, false); if (!air) fx.pool(S.x, 0.05, 0, WARM, 3.2, 0.28, 0.9); S.hot = 1; him.hit && him.hit(); if (!calm) rig.kick = 1;
     },
     /** the last hit: he falls (or his ship does) */
     knock(run) { S.ko = 0; S.koY = S.y; S.koShip = flying(run); },
