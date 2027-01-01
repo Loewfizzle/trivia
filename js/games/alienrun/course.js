@@ -174,6 +174,13 @@ export function bigCell(ch, lane, d, stage) {
 
 /** a whole trip → { obs, cells, rows, joins }; `first` = the run starts in this stage (its first row comes at FIRST_ROW); `opening` = with the two easy pieces */
 export function buildTrip(seed, trip, { first = -1, opening = false } = {}) {
+  const ready = first < 0 && !opening && NEXT && NEXT.key === `${seed}/${trip}` ? NEXT : null; NEXT = null; if (ready && ready.trip) return ready.trip;
+  const it = ready ? ready.it : lay(seed, trip, first, opening); for (;;) { const r = it.next(); if (r.done) return r.value; }
+}
+/** THE NEXT TRIP, A PIECE A CALL (R9): laid in one go it cost the first picture on the moon; the page calls this while the road is clear. The same track, whoever lays it and however far he came */
+let NEXT = null;
+export function layAhead(seed, trip) { const key = `${seed}/${trip}`; if (!NEXT || NEXT.key !== key) NEXT = { key, it: lay(seed, trip, -1, false), trip: null }; if (NEXT.trip) return true; const r = NEXT.it.next(); if (r.done) NEXT.trip = r.value; return r.done; }
+function* lay(seed, trip, first, opening) {
   const base = trip * TRIP_LEN, obs = [], cells = [], rows = [];
   let blind = 0, last = null; const bigs = [];   // the row before
   const pace = (s, p) => (trip === 0 ? PACE[STAGES[s].id][0] + (PACE[STAGES[s].id][1] - PACE[STAGES[s].id][0]) * p : PACE_TRIP[STAGES[s].id][Math.min(PACE_TRIP[STAGES[s].id].length, trip) - 1]);
@@ -247,7 +254,7 @@ export function buildTrip(seed, trip, { first = -1, opening = false } = {}) {
         if (last && S.i !== TS && at < parts.length - 1 && last.d > half[at] && arc === 0) break;   // (a half ends where it ends)
       }
       lastPiece = piece; if (!ok) break;
-      d = last.d + 1;
+      d = last.d + 1; yield;
     }
     // ---- TIMES SQUARE's last ten seconds: clear, a path of cells to the steps
     if (S.i === TS) { let x = ahead(last ? last.end : half[0], sec(1.2)), lane = rng.int(3), n = 0; const to = stop - Math.floor(speedAt(stop - 1) * 1.2) * HZ; while (x < to) { const nx = lane === 1 ? (rng.flip() ? 0 : 2) : 1, step = Math.floor(speedAt(x) * CELL_STEP) * HZ; for (let i = 0; i < 5; i++) cell(x + i * step, laneX(lane) + (n % 2 ? 0 : (laneX(nx) - laneX(lane)) * (i / 4)), CELL_Y); if (!(n % 2)) lane = nx; n++; x = ahead(x, sec(1.7)); } }

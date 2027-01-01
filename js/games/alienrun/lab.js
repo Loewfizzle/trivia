@@ -5,13 +5,14 @@ import { createView } from './view.js';
 import { wireControls } from './controls.js';
 import { createBot } from './bot.js';
 import { createRun, step, swipe, metersOf, scoreOf, tripsOf, EV } from './engine.js';
-import { STAGES, KINDS, HZ, MOON, FLIGHT, CRASH, BEAM, SHIELDS, CELL_PTS, TRIP_PTS, BIG, J, D, X, KIND } from './tuning.js';
+import { STAGES, KINDS, HZ, MOON, FLIGHT, CRASH, BEAM, SHIELDS, CELL_PTS, TRIP_PTS, TS, BIG, J, D, X, KIND } from './tuning.js';
 import { COLOR } from './colors.js';
 import { installAudio, audioHushed } from '../../audio/engine.js';
 import { createSfx } from './sfx.js';
 import { nearLine } from './card.js';
 import { createEars } from './ears.js';
 import { beamTime, LIFT } from './places.js';
+import { layAhead } from './course.js';
 
 const q = new URLSearchParams(location.search), app = document.getElementById('app');
 // THE DOOR (the other labs'): a shared module may ask the server for something: on THIS page every request to /api/ stops here
@@ -121,6 +122,7 @@ function boot() {
       }
       // the beam (by the way, never by a clock): the numbers fade out as it begins, back on the moon; its flash hides the cut
       const tb = run.stage === BEAM ? beamTime(view.part(run.d)) : 0; if (tb > LIFT.in) pop(Math.min(1, (tb - LIFT.in) / (LIFT.flash - LIFT.in)), 2.2); fadeHud(tb > 0 ? Math.max(0, 1 - tb / LIFT.light) : 1);
+      if (run.stage === TS && view.part(run.d) > 0.72) layAhead(run.seed, run.trip + 1);   // (the next trip's track, a piece a picture)
       if (mode === 'run') teach(); frames++;
       if (frames % 4 === 0 || run.over || run.cells !== shown.c) { const s = scoreOf(run); if (s !== shown.s) { shown.s = s; mText.data = String(s); } } if (run.cells !== shown.c) { shown.c = run.cells; cText.data = String(run.cells); }
     }
@@ -147,7 +149,7 @@ function boot() {
   const runsText = () => ['date, seed, trip, from, meters, cells, score, seconds, ended by, hits (prop@second), quit early, seconds until the next run, practice, big cells taken, big cells passed, stage reached, colors, crash shield, rules', ...kept.get('runs', []).map(r => [r.at, r.seed, r.trip, r.from, r.m, r.c, r.s, r.t, r.end, r.hits.join(' ') || '-', r.quit ? 'quit' : '-', r.next == null ? '-' : r.next, r.pr ? 'practice' : '-', r.big ?? '-', r.miss ?? '-', r.stage || String(r.end).split('/')[0], r.col || 'test', r.cs === 0 ? 'off' : 'on', r.v || 'R1'].join(', '))].join('\n');
   const copy = h('button', { type: 'button', onclick: () => { const t = runsText(), n = t.split('\n').length - 1, no = () => { out.hidden = false; out.value = t; out.focus(); out.select(); note.textContent = 'Copy it from the box.'; }; try { navigator.clipboard.writeText(t).then(() => { note.textContent = `${n} runs copied.`; }, no); } catch { no(); } } }, 'COPY MY RUNS');
   const panel = h('div.ar-panel', { hidden: true }, h('h3', 'START AT (PRACTICE)'), h('div.ar-row', ...stageBtns), h('h3', 'SWITCHES'), h('div.ar-row', ...sws), hush, copy, note, out,
-    h('p.ar-credits', 'The alien, his ship, the astronaut, the combine, the burning rocks, the taxi and the bus: made with Meshy. The Earth: NASA Earth Observatory (Blue Marble). The moon over the farm: NASA’s Scientific Visualization Studio (CGI Moon Kit). The moon buggy: Quaternius (CC0). The sounds: generated with ElevenLabs. Everything else is made in code.'));
+    h('p.ar-credits', 'The alien, his ship, the astronaut, the combine, the burning rocks, the taxi, the bus and the drone: made with Meshy. The Earth: NASA Earth Observatory (Blue Marble). The moon over the farm: NASA’s Scientific Visualization Studio (CGI Moon Kit). The moon buggy: Quaternius (CC0). The sounds: generated with ElevenLabs. Everything else is made in code.'));
   const paintPanel = () => { sws.forEach(b => b.paint()); hush.hidden = !(soundOn && sfx && audioHushed()); if (!panel.hidden && !note.textContent) note.textContent = `${kept.get('runs', []).length} runs on this phone.`; };
   app.append(labBtn, panel); paintPanel();
 

@@ -27,7 +27,7 @@ Calls made here: he is drawn for the screens as his own group, not by a layer (t
 The wet road: narrow broken streaks, one tone. The cross street: the curb turns round all four corners (3 m), the sidewalk follows.
 
 ## SPEED
-390 x 844 x 3, the processor slowed 4 times, sound playing, on the Beelink (not on an iPhone). Times Square, the beam and the first seconds of the next moon, 62 s: trip 1 and trip 3 both 59.9 pictures a second, 0 of 3,716 over 20 ms, the worst 17.0 ms. New York into Times Square: trip 1 (60 s) 0 of 3,596, trip 3 (45 s) 0 of 2,697. One earlier run of New York had two late pictures (the worst 50 ms) of 4,912; they did not come back. Sharpness stays at 3x.
+390 x 844 x 3, the processor slowed 4 times, sound playing, on the Beelink (not on an iPhone). Times Square, the beam and the first seconds of the next moon, 62 s: trip 1 and trip 3 both 59.9 pictures a second, 0 of 3,716 over 20 ms, the worst 17.0 ms. New York into Times Square: trip 1 (60 s) 0 of 3,596, trip 3 (45 s) 0 of 2,697. One earlier run of New York had two late pictures (the worst 50 ms) of 4,912; they did not come back. **Found on the last check**: in two of four runs the first picture on the next moon came late (33 ms). Its cause: the whole next trip's track was laid out in that one picture (up to 21 ms, before the 4 times slower processor). It is laid a piece a picture now, in the clear last seconds of Times Square (`course.js#layAhead`), and stays the same track (tested). After that, four runs over the cut: 0 late. Sharpness stays at 3x.
 
 The most of any one picture, trip 1 (limits 60 draws, 120,000 triangles), the live picture included: Times Square 42 and 105,930 · New York 45 and 92,650.
 

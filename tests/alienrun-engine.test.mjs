@@ -221,3 +221,8 @@ test('R9, TIMES SQUARE: the road is clear from `calm` on; the crowd stands 5.5 m
   assert.equal(giantAt(S.from + 80), 95); assert.ok(Math.abs(giantAt(S.foot) - 82) < 1e-9); let last = 1e9; for (let s = S.from; s < S.top + 4; s += 0.5) { assert.ok(giantAt(s) <= last); last = giantAt(s); }
   assert.equal(beamTime(0), 0); assert.ok(Math.abs(beamTime(1) - 1) < 1e-9); assert.ok(beamTime(0.9) > LIFT.in && beamTime(0.9) < LIFT.flash, 'the sound of the beam lands in its flash'); assert.ok(standsStill(0.5) > 0.45 && standsStill(60) <= 4 && standsStill(30) > 3.99);
 });
+
+test('R9, THE NEXT TRIP laid ahead, a piece a call (all of it, half of it, another one): the same track as in one go', async () => {
+  const { layAhead } = await import('../js/games/alienrun/course.js');
+  for (const trip of [1, 2, 3]) { const seed = `ahead${trip}`, one = JSON.stringify(buildTrip(seed, trip)); let n = 0; while (!layAhead(seed, trip)) n++; assert.ok(n > 20 && n < 200, `${n} calls`); assert.equal(JSON.stringify(buildTrip(seed, trip)), one, 'all of it'); for (let i = 0; i < 9; i++) layAhead(seed, trip); assert.equal(JSON.stringify(buildTrip(seed, trip)), one, 'a part of it'); layAhead('other', trip); assert.equal(JSON.stringify(buildTrip(seed, trip)), one, 'another one'); }
+});
