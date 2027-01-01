@@ -209,7 +209,7 @@ export function bridgeBlocks(row) { return bridgeShape(row).rows; }
 export { STEP_M as BRIDGE_STEP_M };
 
 const WIN = { flag: 2 };
-// THE CALM TOWERS (the owner: calmer than the road's edges): plain slabs, one setback at most, a dark roof each with only a THIN lit edge — no fan, no stepped crown, no glowing roof, no fins
+// THE CALM TOWERS: plain slabs, one setback at most, a dark roof each with only a THIN lit edge — no fan, no stepped crown, no glowing roof, no fins
 const EDGE = g => ({ col: 1, glow: g, t: 0.24, h: 0.3 }), BASE = { ...WIN, floor: true }, TIP = -0.18;   // (TIP: the edge stands 0.18 m over its roof — the edge is the tower's top, y = 0)
 const TOWERS = [
   // 0 — a square tower on a wider base
@@ -263,16 +263,14 @@ export function towerTemplates() {
 /** how deep a tower's shaft runs (metres below the deck — far inside the clouds: it has faded out long before) */
 export const SKY_FLOOR = -84;
 
-// =====================================================================================================================================
 // THE BLOCKS' MESH: one instanced unit box + the blocks' own numbers (made once; a layout only writes them)
-// =====================================================================================================================================
 export function createBlocks(THREE, max) {
   const geo = new THREE.BoxGeometry(1, 1, 1);
   const m = new Float32Array(max * NM), col = new Float32Array(max * 3), glow = new Float32Array(max * 3), info = new Float32Array(max * 4);
   const aCol = new THREE.InstancedBufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage), aGlow = new THREE.InstancedBufferAttribute(glow, 3).setUsage(THREE.DynamicDrawUsage), aInfo = new THREE.InstancedBufferAttribute(info, 4).setUsage(THREE.DynamicDrawUsage);
   const aM = new THREE.InstancedBufferAttribute(m, NM).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('aCol', aCol); geo.setAttribute('aGlow', aGlow); geo.setAttribute('aInfo', aInfo);
-  // (THE HITCH HUNT: a layout hands the GPU only the blocks it uses — ranges.js, zero garbage)
+  // (a layout hands the GPU only the blocks it uses — ranges.js, zero garbage)
   const RM = ranged(aM), RC = ranged(aCol), RG = ranged(aGlow), RI = ranged(aInfo);
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
   return {
@@ -363,7 +361,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-// ---- U10 — TUNNEL CITY: the towers under the road, a fixed grid of the world (never the road's): the same cell is the same tower, whenever it is laid
+// ---- TUNNEL CITY: the towers under the road, a fixed grid of the world (never the road's): the same cell is the same tower, whenever it is laid
 export const CITY = Object.freeze({ cell: 21, w: Object.freeze([12, 16]), d: Object.freeze([9, 11]), high: Object.freeze([-9, -21]), low: Object.freeze([-34, -50]), box: 55, off: Object.freeze([2, 2.4]) });
 const span = (n, a) => a[0] + (a[1] - a[0]) * n / 255;
 /** a cell's tower → out [x, z its middle · w, d its size · y its roof (all m) · 0 | 1 which of the pair its edge takes · 0 … 1 its own number · a box on its roof 0 | 1 · the box's place across, −1 … 1].
@@ -375,10 +373,8 @@ export function cityAt(sd, gx, gz, out) {
   out[5] = h >>> 24 & 1; out[6] = (g & 1023) / 1023; out[7] = (g >>> 10) % 100 < CITY.box ? 1 : 0; out[8] = ((g >>> 17) % 201 - 100) / 100;
 }
 
-// =====================================================================================================================================
 // TUNNEL CITY's towers: ONE block a tower (aInfo.x 0), a small dark box on some roofs (1), the road's own piers between them (2) — the skyline's buffer, its own shader, the same by day and by
 // night. aCol: [which of the pair · the tower's own number · a box stands on it 0 | 1]. A roof has a thin edge in the pair's colour (drawn a pixel in from the block's own edge: no steps), a wall big lit windows that stand still.
-// =====================================================================================================================================
 /** the city's colours: a tower's body · what the far ones fade into (the skyline's feet stand in it too) · a window's warm + its cool light · WIN: a window's cell + its own size (m) */
 export const CITY_INK = Object.freeze({ body: 0x15103a, haze: 0x24104a, warm: 0xffd08a, cool: 0x6fe9ff });
 export const CITY_WIN = Object.freeze({ cell: Object.freeze([1.6, 2.7]), size: Object.freeze([0.92, 1.55]), lit: 0.34 });

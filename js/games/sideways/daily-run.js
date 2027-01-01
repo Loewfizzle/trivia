@@ -219,7 +219,7 @@ export function createView() {
     C.cap.textContent = c === 1 ? 'CORNER' : 'CORNERS';
     C.stat.textContent = mine ? statOf({ p: mine.p, ce: mine.ce }) : '';
     C.reach.textContent = mine && Number.isInteger(mine.g) ? reachedLine(mine.g) : '';   // (THE WEATHER ZONES: "REACHED THE SNOW" — by the try's STAGE, the server's; never by its score: that holds the gems)
-    showCards(C.cards, r && r.credit && r.credit.items);   // (THE CARDS PASS: a card this try unlocked — the server's credit of the try)
+    showCards(C.cards, r && r.credit && r.credit.items);   // (a card this try unlocked — the server's credit of the try)
     C.el.dataset.corners = String(c); C.el.dataset.left = String(left); if (why) C.el.dataset.ended = why;
     const dayC = r && r.score != null ? swCorners(r.score) : null;
     const B = bestLine({ c, i: mine && mine.i != null ? Number(mine.i) : 0, tries, dayC, newDaily: !!(r && r.newBest && r.best && r.best.day === r.day) });

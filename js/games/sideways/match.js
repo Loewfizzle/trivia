@@ -16,7 +16,7 @@ export const COUNT_MS = 3000;             // (3 · 2 · 1 before GO)
 export const GO_LEAD_MS = 2000;
 /** no GO at all this long after the count's end (no signal / the rules not published) → the match plays UNPROVEN on a stand-in seed */
 export const NO_GO_MS = 3000;
-/** THE CAP (the owner): 4:00 of driving — the match ends there for everyone still on the road */
+/** THE CAP: 4:00 of driving — the match ends there for everyone still on the road */
 export const CAP_TICKS = MATCH_CAP_TICKS;
 /** the small clock shows for the cap's last this many seconds */
 export const CLOCK_FROM_S = 30;
@@ -45,7 +45,7 @@ export function matchRules(runs, g0 = firstGo(runs)) {
   const rs = first === null ? null : runs[first].rs;
   return rs != null && MATCH_RULES_OK(rs) ? rs : RULES;   // (THE FRESH-EYES REVIEW: a match's set from the ALLOW-LIST only — never v4)
 }
-/** THE NODES ARE THE TRUTH (FREEFALL's): the seed + tick 0 a phone plays and the host scores = THE FIRST GO among the CONFIRMED nodes; the
+/** THE NODES ARE THE TRUTH: the seed + tick 0 a phone plays and the host scores = THE FIRST GO among the CONFIRMED nodes; the
  *  game's own only when there is no node to read. null = not known yet (the count holds) */
 export function startOf(game, runs, code) {
   const m = game && game.mode !== 'solo' && runs ? matchStart(code, game.matchId, runs) : null;

@@ -31,7 +31,7 @@ export function trafficState() {
     tsL: new Int32Array(SLOTS), tsN: new Int32Array(SLOTS), tsP: new Int32Array(SLOTS),
     tco: new Int32Array(SLOTS * MAXC), tcl: new Int8Array(SLOTS * MAXC), tck: new Int8Array(SLOTS * MAXC),
     tsU: new Int32Array(SLOTS), tlv: new Int8Array(SLOTS * MAXC),
-    tsR: new Int8Array(SLOTS), tsD: new Int32Array(SLOTS), tsQ: new Int32Array(SLOTS), tsX: new Int8Array(SLOTS),   // (P6B's add-on — THE PLAYER'S ANCHOR: anchored? · the pace's ticks P → A · P · pruned yet?)
+    tsR: new Int8Array(SLOTS), tsD: new Int32Array(SLOTS), tsQ: new Int32Array(SLOTS), tsX: new Int8Array(SLOTS),   // (THE PLAYER'S ANCHOR: anchored? · the pace's ticks P → A · P · pruned yet?)
     tko: new Int8Array(SLOTS * MAXC), tsC: new Int32Array(SLOTS), tsRn: new Int32Array(SLOTS),   // (THE COP CHASE: every car's kind AS LAID (a prune never touches it) · the corners done at the anchor · the row's corners)
     tbh: new Int8Array(SLOTS * MAXC), tbl: new Int8Array(SLOTS * MAXC), tbt: new Int32Array(SLOTS * MAXC), tsW: new Int32Array(SLOTS), tsB: new Int32Array(SLOTS),   // (SMART TRAFFIC: a car's move (0 none · 1 THE LANE CHANGE · 2 THE BRAKE) · its lane after it · the tick it signals (−1 not yet) · the slot's trigger distance (FP) · its brake's speed drop (FP a tick))
     pace: 0, tpend: 0, cars: 0,
@@ -113,7 +113,7 @@ export function trafficStage(C, stage, S, A, tT, lead) {
     first = false;
     // THE REACTION RULE's second half (v7): a car comes onto the road (its centre passes the anchor) at tick tT − o / V; a player
     // `ahead` ticks in front of the pace is then ≥ SEE + its half length behind the anchor (at ¾ of the speed: the bridge before is slower)
-    // (P6B's add-on — v8: every player is on the pace at the bridge now (THE PLAYER'S ANCHOR), so the entry keeps THE SEE LINE itself — the rear
+    // (v8: every player is on the pace at the bridge now (THE PLAYER'S ANCHOR), so the entry keeps THE SEE LINE itself — the rear
     //  ≥ 72 m from the nose of a player 1 s ahead — never only SEE: no car is ever laid that THE SEE LINE would keep off a player on the pace)
     if (fair && lead === 0) { const see = T.line ? LINE + PL + hl : SEE + hl, need = V * TRAFFIC.ahead + Math.floor(see * 4 * V / (3 * vp)) + 1; if (o < need) o = need; }
     if (o > far) break;
@@ -125,7 +125,7 @@ export function trafficStage(C, stage, S, A, tT, lead) {
     }
     prevFree = free; prevHL = hl;
   }
-  // P6B's add-on — THE PLAYER'S ANCHOR (v8): a stage after the first waits for the run's own car to pass P (`anchorCm` before A); the pace's
+  // THE PLAYER'S ANCHOR (v8): a stage after the first waits for the run's own car to pass P (`anchorCm` before A); the pace's
   // ticks from P to A (the pace clock's own sum, the ring's speeds) are kept to time it then. The run's start + an older set: as before
   const own = T.anchor > 0 && lead === 0;
   C.tsR[s] = own ? 0 : 1; C.tsX[s] = 0;
@@ -134,7 +134,7 @@ export function trafficStage(C, stage, S, A, tT, lead) {
     let sum = 0;
     for (let k = q < START_AT ? START_AT : q; k < A; k++) { const v = C.pv[k & (RING - 1)]; if (v > 0) sum += Math.floor(DS * 4096 / v); }
     C.tsD[s] = (C.pace >> 12) - ((C.pace - sum) >> 12); C.tsQ[s] = A * DS - ANCHOR; tT = 0;
-  } else if (lead === 0 && T.paceLag > 0) tT += T.paceLag;   // (P6B — the lab's `?lead=`: the pattern laid as if you were this far ahead of the pace)
+  } else if (lead === 0 && T.paceLag > 0) tT += T.paceLag;   // (the lab's `?lead=`: the pattern laid as if you were this far ahead of the pace)
   C.tsK[s] = stage; C.tsA[s] = A; C.tsT[s] = tT; C.tsV[s] = V; C.tsE[s] = NOPE; C.tsL[s] = lane; C.tsN[s] = n; C.tsP[s] = vp; C.tsC[s] = C.cd0; C.tsRn[s] = S[COL.n];   // (the corners done at the STAGE's start — a jump stage's anchor is after its landing: THE LATE CHASE counts its corners to come from there; every other stage's anchor = its start, the same number)
   C.tlv.fill(0, base, base + n); C.tsU[s] = n;   // (THE SEE LINE: every car waits for the run's own car's word)
   C.cars += n;
@@ -225,7 +225,7 @@ export function trafficExit(C, stage, b) {
   const s = stage & SMASK;
   if (C.tsK[s] !== stage) return;
   const E = b * DS - EXIT, A = C.tsA[s] * DS, vp = C.tsP[s], V = C.tsV[s], dv = vp - V, base = s * MAXC;
-  if (C.T.anchor) { C.tsE[s] = E; return; }   // (P6B's add-on — v8: THE OWN PRUNE, by the run's own car — trafficSee)
+  if (C.T.anchor) { C.tsE[s] = E; return; }   // (v8: THE OWN PRUNE, by the run's own car — trafficSee)
   const lag = TRAFFIC.lag0 + TRAFFIC.lagPer * stage, L = lag > TRAFFIC.lagMax ? TRAFFIC.lagMax : lag;
   const allow = Math.floor(vp * L * V / dv);
   C.tsE[s] = E;
@@ -287,7 +287,7 @@ export function trafficSee(C, al, t) {
   const near = al + PL;
   for (let s = 0; s < SLOTS; s++) {
     if (C.tsK[s] < 0) continue;
-    // P6B's add-on — THE PLAYER'S ANCHOR: the run's own car passes P → the stage's pattern is timed from it
+    // THE PLAYER'S ANCHOR: the run's own car passes P → the stage's pattern is timed from it
     if (!C.tsR[s]) { if (al < C.tsQ[s]) continue; C.tsT[s] = t + C.tsD[s] + (T.paceLag > 0 ? T.paceLag : 0); C.tsR[s] = 1; }
     // … THE OWN PRUNE: the run's own car passes `pruneCm` before the exit → what it would not reach before the exit comes off
     if (T.anchor && !C.tsX[s] && C.tsE[s] !== NOPE && al >= C.tsE[s] - PRUNE) ownPrune(C, s, al, t);

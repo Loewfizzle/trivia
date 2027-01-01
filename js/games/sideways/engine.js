@@ -1,4 +1,4 @@
-// SIDEWAYS — THE ENGINE (P1 + P2A + P3A — docs/sideways.md "THE ENGINE"): FIXED-STEP TICKS (60 a second), ONE INPUT (not held · held on
+// SIDEWAYS — THE ENGINE (P1 + P2A + docs/sideways.md "THE ENGINE"): FIXED-STEP TICKS (60 a second), ONE INPUT (not held · held on
 // the LEFT half of the screen · held on the RIGHT half — TWO THUMBS, the only steering since P3A). …
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { createCourse, resetCourse, ensure, MASK, JUMP_RAMP } from './course.js';
@@ -26,7 +26,7 @@ export function createCar() {
     jf: 0, jr: 0, jn: 0, jt: -1, jl: -1,   // (THE JUMP: ticks still in the air · on the ramp this approach · clean jumps · the launch's tick · the landing's tick)
     ch: 0, cg: 0, cst: -1, cid: -1, ct0: -1, cte: -1, cpf: 0, cnm: 0, csc: 0, chn: 0, ces: 0,
     nma: 0, cq: 0, cwn: 0, cwt: -1, cwid: -1,
-    rk: 0, gm: 0, gi: 0, gt: -1, gg: -1 };   // (v13 — the ROAD's corners cleared · GOLD GEMS grabbed · the next gem to cross · the latest grab's tick · its gem — `corners` = the SCORE: rk + gm) · (7B — THE COP CHASE: on (1) · THE GAP · the stage of the latest chase · its cop's car id · its start tick · its end tick (escaped / busted) · the perfects + near misses it has seen · scraping · chases · escapes)
+    rk: 0, gm: 0, gi: 0, gt: -1, gg: -1 };   // (v13 — the ROAD's corners cleared · GOLD GEMS grabbed · the next gem to cross · the latest grab's tick · its gem — `corners` = the SCORE: rk + gm) · (THE COP CHASE: on (1) · THE GAP · the stage of the latest chase · its cop's car id · its start tick · its end tick (escaped / busted) · the perfects + near misses it has seen · scraping · chases · escapes)
 }
 export function copyCar(to, from) {
   to.t = from.t; to.st = from.st; to.x = from.x; to.y = from.y; to.h = from.h; to.v = from.v; to.held = from.held; to.inp = from.inp; to.side = from.side;
@@ -51,7 +51,7 @@ function resetCar(K, C) {
   K.ch = 0; K.cg = 0; K.cst = -1; K.cid = -1; K.ct0 = -1; K.cte = -1; K.cpf = 0; K.cnm = 0; K.csc = 0; K.chn = 0; K.ces = 0;
   K.nma = 0; K.cq = 0; K.cwn = 0; K.cwt = -1; K.cwid = -1;
   K.rk = 0; K.gm = 0; K.gi = 0; K.gt = -1; K.gg = -1;
-  K.hash = mix(0x811c9dc5, C.T.v > 0 ? C.T.v : LOG_V);     // (the RULE SET's version is part of the run: in its hash from tick 0 — P4B: v5; a V4 table hashes as V4)
+  K.hash = mix(0x811c9dc5, C.T.v > 0 ? C.T.v : LOG_V);     // (the RULE SET's version is part of the run: in its hash from tick 0 — v5; a V4 table hashes as V4)
   return K;
 }
 
@@ -127,7 +127,7 @@ export function step(K, C, inp, own = 0) {
   K.spd = C.pv[m];
   K.bridge = C.pb[m];
   if (C.pg[m] > K.stage) { K.stage = C.pg[m]; K.gearTick = K.t; }       // GEAR UP: the tick the car passed the bridge's shift line
-  // ---- OUT: P4C — a TRAFFIC car hit (traffic.js: the two boxes touch — cause 'car') · the centre past the painted edge (+ THE GRACE) · THE CEILING
+  // ---- OUT: a TRAFFIC car hit (traffic.js: the two boxes touch — cause 'car') · the centre past the painted edge (+ THE GRACE) · THE CEILING
   // THE JUMP: the ramp launches it, the gap without it = OUT 'jump'; in the air the deck's edge is not met (it flies along the road)
   const edge = C.pw[m] + T.grace;
   if (T.jump && jumpStep(K, C, al, lat, m, air)) { K.st = ST_OUT; K.outTick = K.t; K.why = WHY_JUMP; K.outSide = 0; }
@@ -254,7 +254,7 @@ export function resetRun(R, seed, T = TUNE) {
   return R;
 }
 /** one tick of a live run: a CHANGE of the input is written to the log (the tick it counts at * 4 + the new input), then THE step.
- *  FIX A — THE THUMB ON THE PHONE (v9 — the review's S8): a change that would be the `T.thumb`+1-th inside one second (TICK_HZ ticks) is NOT
+ *  THE THUMB ON THE PHONE (v9 — the review's S8): a change that would be the `T.thumb`+1-th inside one second (TICK_HZ ticks) is NOT
  *  taken this tick (the thumb's next tick takes it — a 20 ms late press, never a lost one): phone == judge, so an honest phone can never be
  *  refused 'thumb' (the judge keeps its check for a forged log). `T.thumb` 0 = no cap (v8 and older — their judge CUTS at the burst) */
 export function tick(R, inp) {

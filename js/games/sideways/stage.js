@@ -1,5 +1,5 @@
 // SIDEWAYS — THE STAGE (docs/sideways.md "THE GAME"): THE RUN ON A PAGE — the input, the loop, the view, the sounds, the HUD, the
-// title, the crash — ONE copy for the three places a run is driven (FREEFALL's stage.js is the pattern): THE LAB (/sideways-lab — lab.js …
+// title, the crash — ONE copy for the three places a run is driven: the lab, the test page, the cartridge
 import { h } from '../../ui/dom.js';
 import { createRun, resetRun, tick, step, copyCar, createCar, replay, resultOf, logOf, tuneOf, inputOf, ST_RUN, ST_OUT } from './engine.js';
 // (THE HOLD + THE CAP — B3: the ghost bots (bot.js) are NEVER in a live page's module graph — loaded on demand only by the lab or a LOCAL test
@@ -70,7 +70,7 @@ export function createStage(root, o = {}) {
   if (!CLOCKED && q.get('traffic') === '0') over.traffic = 0;
   if (!CLOCKED && !LAB) { const f = int('from', -1); if (f >= 0 && f <= 40) over.from = f; }
   if (!CLOCKED) { const f = districtFrom(q.get('district') || ''); if (f > 0) over.from = f; }
-  const T = o.tune && !CLOCKED && !LAB ? o.tune(tuneOf(over)) : tuneOf(over);   // (U10 — THE TEST PAGE's `?district=mouth`: play-keys.js#mouthTune, a copy)
+  const T = o.tune && !CLOCKED && !LAB ? o.tune(tuneOf(over)) : tuneOf(over);   // (THE TEST PAGE's `?district=mouth`: play-keys.js#mouthTune, a copy)
   const PLAY = LAB ? playOf(q, RULE_SETS) : null;
   const fixedSeed = !!PLAY || (!CLOCKED && q.get('seed') != null && /^\d{1,9}$/.test(q.get('seed')));
   let seed = PLAY ? PLAY.sd : fixedSeed ? Number(q.get('seed')) : 1 + Math.floor(Math.random() * 99999);   // (the page picks a road — never the engine; the cartridge's comes from its GO)
@@ -94,7 +94,7 @@ export function createStage(root, o = {}) {
   // `?streak=hot|fire|nuclear` (the lab + the test page, never the cartridge's clocked run): HOT STREAK's LOOK held at a level (the count stays the run's)
   /** `?chaseon=1` (THE LAB only — the speed + the look's shots): a cop chase PINNED on (started off every bridge, THE GAP held over 300 —
    *  never BUSTED by it; ESCAPED at each bridge as ever). The run is no longer its log's (the replay line says so) */
-  const CHASE_ON = !CLOCKED && q.get('chaseon') === '1', CAR = LAB ? q.get('car') || '' : '';   // (U2 — the lab's `?car=box`: the placeholder)
+  const CHASE_ON = !CLOCKED && q.get('chaseon') === '1', CAR = LAB ? q.get('car') || '' : '';   // (the lab's `?car=box`: the placeholder)
   const DEMO = !LAB || q.get('demo') === '1';   // (the lab's own `&demo=1`: a bot drives through the moment — the clips)
   const MARK_DEMO = (!CLOCKED && DEMO && q.get('streak') === 'unstoppable' && SAY.marks[0]) || (!CLOCKED && DEMO && q.get('streak') === 'impossible' && SAY.marks[1]) || 0;
   const PIN_SK = MARK_DEMO ? 3 : !CLOCKED ? Math.max(0, ['', 'hot', 'fire', 'nuclear'].indexOf(q.get('streak') || '-')) : 0;
@@ -455,7 +455,7 @@ export function createStage(root, o = {}) {
   function letGo() { PID.fill(-1); PTOUCH.fill(0); newest = -1; keyInp = IN_NONE; padInp = IN_NONE; iqH = 0; iqN = 0; iqLast = IN_NONE; }
   /** THE INPUT now: 0 · a side (2 left · 3 right — a thumb's half; else THE CONTROLLER's hold; else an arrow key) */
   const inputNow = () => (!armed ? IN_NONE : newest >= 0 ? PSIDE[newest] : padInp !== IN_NONE ? padInp : keyInp);
-  // ---- THE PRESS QUEUE (THE QUICK-TAPS HOTFIX, Dec 11 — Bill: "it doesn't register, especially with a lot of immediate lefts and rights"). …
+  // ---- THE PRESS QUEUE (quick taps: none is lost)
   function noteIn() {
     if (state !== 'run') return;
     const v = inputOf(inputNow());
@@ -497,7 +497,7 @@ export function createStage(root, o = {}) {
   stage.addEventListener('lostpointercapture', e => { if (e.pointerType === 'touch') return; thumbUp(e); if (newest < 0 && state === 'run') armed = true; noteIn(); }, { signal: sig.signal });
   stage.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false, signal: sig.signal });
   for (const n of ['touchend', 'touchcancel']) stage.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); glass(e); }, { passive: false, signal: sig.signal });   // (a touchcancel is never cancelable)
-  // `?inputlog=1` (THE STEERING HOTFIX; THE QUICK-TAPS HOTFIX, Dec 11 — OFF THE ROAD): any page (the lab, /sideways-play, the cartridge, the …
+  // `?inputlog=1` : any page
   if (/[?&]inputlog=1\b/.test(typeof location === 'object' ? location.search : '')) {
     const box = h('pre.sw-inputlog', { 'aria-hidden': 'true', hidden: true, style: { position: 'fixed', left: '4px', right: '4px', top: 'calc(env(safe-area-inset-top, 0px) + 4px)', margin: '0', zIndex: '2147483000', pointerEvents: 'none', font: '10px/1.22 ui-monospace, Menlo, monospace', color: '#fff', background: 'rgba(6, 3, 18, 0.9)', padding: '4px 6px', whiteSpace: 'pre', overflow: 'hidden', maxHeight: 'calc(100dvh - 8px)' } });
     document.body.append(box);
@@ -589,7 +589,7 @@ export function createStage(root, o = {}) {
   }
   function show() {
     N[LAST] = 0; tiers.reset && tiers.reset();
-    // (the review's S17 = FREEFALL FIX B — S15 THE CLOCK AFTER A LOCK: a MATCH's tick 0 is the SERVER's — re-read on the way back; a page
+    // (the review's S17 = S15 THE CLOCK AFTER A LOCK: a MATCH's tick 0 is the SERVER's — re-read on the way back; a page
     //  clock that stood still while locked (iOS) would otherwise keep the car alive where it was — a free pause in a match. A real jump only)
     if (MATCH && matchT0 !== 0 && o.matchT0) { const T0m = o.matchT0(); if (T0m != null && Number.isFinite(T0m) && Math.abs(T0m - matchT0) > 250) { const d = T0m - matchT0; matchT0 = T0m; if (!spectate && state === 'run') N[T0] += d; } }
     if (state === 'held' && !N[COUNT_END]) startCount();
@@ -661,7 +661,7 @@ export function createStage(root, o = {}) {
     HR[HUD.pf] = shownPf;
     HR[HUD.pfT] = HM[PF_AT] >= 0 ? N[CLOCK] - HM[PF_AT] : -1;
     HR[HUD.gearT] = HM[GEAR_AT] >= 0 ? N[CLOCK] - HM[GEAR_AT] : -1;
-    HR[HUD.dT] = HM[DIST_AT] >= 0 ? N[CLOCK] - HM[DIST_AT] : -1; HR[HUD.dI] = distI;   // (THE DISTRICTS — THE MOMENT)
+    HR[HUD.dT] = HM[DIST_AT] >= 0 ? N[CLOCK] - HM[DIST_AT] : -1; HR[HUD.dI] = distI;   // (THE MOMENT)
     HR[HUD.sk] = shownSk; HR[HUD.skL] = callL; HR[HUD.skT] = HM[SK_AT] >= 0 ? N[CLOCK] - HM[SK_AT] : -1;   // (HOT STREAK)
     const lc = view.laneCall; HR[HUD.jA] = st === 'run' && lc ? lc[4] : 0; HR[HUD.jX] = lc ? lc[5] : 0; HR[HUD.clk] = N[CLOCK];
     chaseHud(st);
@@ -765,9 +765,8 @@ export function createStage(root, o = {}) {
     }
   }
   /** the match's start (THE FIRST GO): its seed + rule set + this page's clock at tick 0 — my run (a player) or none (a spectator) */
-  // (THE MATCH E2E's finds: a match adopted BEFORE the stage is warm — a late joiner's mount, a slow phone's car / sounds — waits for the
-  //  warm-up's end (the view did not exist: SOMETHING BROKE; the warm-up's own begin + 'ready' then wiped the adopted run). The count gives
-  //  the warm-up its time — tick 0 is THE FIRST GO + 2 s; a later adopt plays the ticks owed at once, as any phone back on screen)
+  // (a match adopted BEFORE the stage is warm — a late joiner, a slow phone — waits for the warm-up's end: there is no view yet, and the warm-up's own
+  //  'ready' would wipe the run; the ticks owed are played at once, as on any phone back on screen)
   let pendingA = null, pendingW = '', warmDone = false;
   function adoptMatch(A) {
     if (!warmDone) { pendingA = A; return; }
@@ -994,7 +993,7 @@ export function createStage(root, o = {}) {
     toTitle() { if (state === 'load') return; hudOff = false; begin(); setState('ready'); hint.hidden = false; outCard.hidden = true; holdEl.hidden = true; runNote.hidden = true; readBest(); bestEl.textContent = best ? `best ${best}` : ''; fit(); },
     hooks(o2) { Object.assign(o, o2); },
     /** THE SIDEWAYS DAILY A: the server's run adopted on this page (its log differs) — PAUSED · 3 · 2 · 1 to t0 · the run HELD now (THE ROOM WINS, a leave) */
-    adopt(A, t0) { if (!A.ev) adoptMatch(A); else if (state !== 'load') adopt(A, t0); },   // (no `ev` = a MATCH's start. U11: two keys of one name — the match's hid the daily's, and a try gone on elsewhere came back as a broken road)
+    adopt(A, t0) { if (!A.ev) adoptMatch(A); else if (state !== 'load') adopt(A, t0); },   // (no `ev` = a MATCH's start)
     hold() { hide(); },
     pauseLine(t) { if (state === 'held') holdL.textContent = t || ''; },
     tapGo() { if (state === 'ready' && !MATCH) start(); },   // (THE HOW-TO's OK = the tap that starts the try)

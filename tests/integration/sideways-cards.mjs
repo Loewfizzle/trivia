@@ -140,7 +140,7 @@ if (want('wn')) {
     ok(c.lines.length === 5 && c.lines.every(l => l.icon), `${tag}: five lines, each with its icon`);
     ok(c.lines.every(l => l.fs >= 17 && l.inside), `${tag}: 17 px+ and inside the sheet (${c.lines.map(l => `${l.fs}${l.inside ? '' : '✗'}`).join(' ')})`);
     ok(c.inView && c.scroll <= 1, `${tag}: the whole sheet on the screen, nothing to scroll (${c.scroll})`);
-    ok(c.lines.map(l => l.t).join(' | ') === 'NEW CAR, NEW FIRE, NEW SOUNDS | THE SKY: sunset by day, starry night after dark | GO NUCLEAR: a streak of 10 wakes the sky | THE ANNOUNCER: can you make him say IMPOSSIBLE? | TUNNEL CITY: it waits past corner 120', `${tag}: the owner's five lines, word for word`);
+    ok(c.lines.map(l => l.t).join(' | ') === 'NEW CAR, NEW FIRE, NEW SOUNDS | THE SKY: sunset by day, starry night after dark | GO NUCLEAR: a streak of 10 lights up the world | THE ANNOUNCER: can you make him say IMPOSSIBLE? | TUNNEL CITY: it waits past corner 120', `${tag}: the owner's five lines, word for word`);
     ok((await t.p.evaluate("window.__swPlay.state()")) === 'ready', `${tag}: no run started under it`);
     await snap(t, `wn-${w}-${look}`);
     await t.p.click('.gk-wn-sideways .gk-wn-ok');

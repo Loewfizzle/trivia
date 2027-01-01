@@ -5,12 +5,12 @@
 // report. YOUR BEST = THIS PHONE only (`sw:play:best`). Its own ☰ (SOUND ON / OFF + HOW TO PLAY). The lab (/sideways-lab) stays the tuning page.
 //   SWITCHES (the speed hunt on the owner's iPhone — THE HITCH HUNT): ?fps=1|2 · ?road=static · ?skid=0 · ?fx=0 · ?fire=0 ·
 //   ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0|dom · ?gearvol=<dB> · ?enginevol=<dB> (the engine, −9 … +9) · ?engine=old (the engine untouched, as before U4) · ?tier= · ?dpr= · ?look=day|night · ?seed=N
-//   P4C — ?traffic=0: the same road with no cars (the owner's A/B) · ?streak=hot|fire|nuclear: HOT STREAK's look held at a level · unstoppable|impossible: a streak of 20 | 30 reached 3 s after GO, then every 8 s, the whole moment
-//   P4B — THE BOT ROOM: ?mode=match&rivals=1..7 (+ &spectate=1) — a match against the sims' bots (botmatch.js), nothing counts
-//   7A — ?from=N: start N stages up the road (`?from=3` = straight to the JUMPS)
+//   ?traffic=0: the same road with no cars (the owner's A/B) · ?streak=hot|fire|nuclear: HOT STREAK's look held at a level · unstoppable|impossible: a streak of 20 | 30 reached 3 s after GO, then every 8 s, the whole moment
+//   THE BOT ROOM: ?mode=match&rivals=1..7 (+ &spectate=1) — a match against the sims' bots (botmatch.js), nothing counts
+//   ?from=N: start N stages up the road (`?from=3` = straight to the JUMPS)
 //   THE WEATHER ZONES — ?district=clear|fog|snow|storm|tunnel: start inside that zone · mouth: two corners before THE TUNNEL CITY
-//   U7 — ?sun=0..16: the day's sun held where it stands after N road corners
-//   P5B — ?music=0: the old shared music (the whole list: play-keys.js)
+//   ?sun=0..16: the day's sun held where it stands after N road corners
+//   ?music=0: the old shared music (the whole list: play-keys.js)
 import { h } from '../../ui/dom.js';
 import { createStage } from './stage.js';
 import { BEST_KEY, BEST_M_KEY, cleanBest, hintFor, learnRun, closeLine, ownsFrom, longestStreak, PLAY_STREAK_KEY } from './lines.js';

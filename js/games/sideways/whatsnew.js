@@ -11,7 +11,7 @@ export const WN_DATE = 'DEC 29';
 export const WN_LINES = Object.freeze([
   ['car', 'NEW~CAR, NEW~FIRE, NEW~SOUNDS', ''],
   ['sky', 'THE SKY:', ' sunset by day, starry~night after dark'],
-  ['flame', 'GO NUCLEAR:', ' a streak of 10 wakes the sky'],
+  ['flame', 'GO NUCLEAR:', ' a streak of 10 lights up the world'],
   ['horn', 'THE ANNOUNCER:', ' can you make him say IMPOSSIBLE?'],
   ['tower', 'TUNNEL CITY:', ' it waits past corner 120'],
 ]);

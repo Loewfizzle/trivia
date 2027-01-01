@@ -8,7 +8,7 @@ import { perfectsLine } from './logic.js';
 import { STREAK } from './tuning.js';
 import { reachedLine } from './districts.js';
 
-// the logo's cache key — P5B: THE END SCREEN = FREEFALL's: the owner's "DRIFT" lettering KEYED off its black (assets/sideways/title/
+// the logo's cache key — THE END SCREEN = FREEFALL's: the owner's "DRIFT" lettering KEYED off its black (assets/sideways/title/
 // logo-end-780 / -1170.webp — an alpha channel, made by scripts/build-sideways-assets.py --only=title from the title's own crop): it sits on
 // the dimmed scene as FREEFALL's lettering does — no plate, no blend — at FREEFALL's srcset (780 for a 2× phone, 1170 for a 3×)
 export const LOGO_REV = 2;
@@ -59,7 +59,7 @@ export const bestWords = (best, isNew) => { const v = whole(best); return !v ? '
  */
 export function endCard({ header = '' } = {}) {
   const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n'), cap = h('div.sw-ec-cap', 'CORNERS'), pf = h('div.sw-ec-pf'), skL = h('div.sw-ec-sk'), bestL = h('div.sw-ec-best'), avgL = h('div.sw-ec-avg'), wouldL = h('div.sw-ec-would'), noteL = h('div.sw-ec-note'), hintL = h('div.sw-ec-hint');
-  // THE DISTRICTS — BRAGGING: ONE line under the stats, "REACHED THE SNOW" (the furthest weather zone — the judge's own stage; none in CLEAR)
+  // BRAGGING: ONE line under the stats, "REACHED THE SNOW" (the furthest weather zone — the judge's own stage; none in CLEAR)
   const reachL = h('div.sw-ec-reach'), cardsL = h('div.sw-ec-cards'), stats = h('div.sw-ec-stats', pf, skL);
   const hd = header ? h('div.sw-ec-hd', endLogo(header)) : null;
   // (N PERFECTS + the streak in one box: SOLO = "12 PERFECTS · STREAK 14", ONE line (.is-one); with YOUR LONGEST, and a match: two — css .sw-ec-stats)
@@ -94,7 +94,7 @@ export function endCard({ header = '' } = {}) {
     would(text) { wouldL.textContent = text || ''; },
     /** a run NOT COUNTED / CUT / kept off THE BOARD says so — ONE plain line (endWords' cases: final.js#noteFor) */
     note(text) { noteL.textContent = text || ''; },
-    /** THE CARDS PASS: the server's answer's `items` → its NEW CARD lines (showCards) */
+    /** the server's answer's `items` → its NEW CARD lines (showCards) */
     cards(items) { showCards(cardsL, items); },
     /** THE FIRST-PLAY HINT — one calm line (lines.js#hintFor) · '' = none */
     hint(text) { hintL.textContent = text || ''; reach(); },

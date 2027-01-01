@@ -60,7 +60,7 @@
 //           + the seconds to your nose (≥ 1.5 s — THE REACTION RULE; seen = any of its nose · middle · tail on the picture), no pop-in inside 40 m
 //   streak  (P4D) HOT STREAK: every level held (`?streak=`) at 390 + 1440 × 900, NUCLEAR at 402 + 430, night + day (+ the callout's shot —
 //           LOOK at them) · the HUD's STREAK line · nothing compiled as a level burns · a real streak on the ace's run = its replay · the
-//           OUT card's BEST STREAK · the test page reads `?streak=`. Its speed: SPEED_Q='&streak=nuclear' --only=speed · U8 — SPEED_NUKE=1: THE LIVING SKY again and again (every 3.2 s) · U9 — SPEED_NUKE=30 | 20: that streak crossed as often, its word, bang and voice with it
+//           OUT card's BEST STREAK · the test page reads `?streak=`. Its speed: SPEED_Q='&streak=nuclear' --only=speed · U8 — SPEED_NUKE=1: THE NUCLEAR MOMENT again and again (every 3.2 s) · U9 — SPEED_NUKE=30 | 20: that streak crossed as often, its word, bang and voice with it
 //   marks   (U9) A STREAK OF 20 + 30: the one crossing — the ring, the dark beat, the word, the voice, whatever else holds the word's place
 //   gl      (P5B) THE LOST CONTEXT: the score's own pixels off the picture before a loss, after a loss never given back (the rebuild a
 //           moment later), after a loss + a restore (at once) — the run ticks on; every old context given back; the GPU's counts FLAT over re-bakes
@@ -152,9 +152,10 @@ if (want('load')) {
   const w = await t.p.evaluate(() => ({ warmed: window.__sw.warmed, i: window.__sw.view.info() }));
   const mine = w.i.look, its = mine === 'night' ? 'day' : 'night';
   const { SKY } = await import('../../js/games/sideways/sky-data.js'), OF = SKY[mine].length;   // (U7 · U8: two a look)
-  const pics = t.reqs.filter(r => new RegExp(`assets/sideways/sky/${mine}-[1-9]\\.webp`).test(r)).length, other = t.reqs.filter(r => new RegExp(`assets/sideways/sky/${its}-`).test(r)).length;
-  ok(OF >= 2 && pics === OF && other === 0 && t.reqs.some(r => /sky\/clouds\.webp/.test(r)) && t.reqs.some(r => /freefall\/fx\/water-normal\.webp/.test(r)), `LOAD: the ${mine.toUpperCase()}'s ${OF} sky stages + the clouds + the ripple map are asked for before the first drive (${pics} stages; the ${its}'s: ${other} — a look loads its own)`);
-  ok(w.warmed === true && w.i.sky === OF && w.i.cloudsIn && w.i.ripplesIn && w.i.programs >= 10, `LOAD: all of it on the GPU + ${w.i.programs} programs compiled BEFORE "TAP TO DRIVE"`);
+  const pics = t.reqs.filter(r => new RegExp(`assets/sideways/sky/${mine}-[1-9]\\.webp`).test(r)).length, other = t.reqs.filter(r => new RegExp(`assets/sideways/sky/${its}-`).test(r)).map(r => r.replace(/^.*\/|\?.*$/g, '')).sort().join(' '), nukes = t.reqs.filter(r => /assets\/sideways\/sky\/night-1(-flow)?\.webp/.test(r)).length;
+  const ASKED = mine === 'day' ? 'night-1-flow.webp night-1.webp' : '';   // (THE NUCLEAR SKY is the night's first, by day too: that one + its flow map, nothing else of the other look's)
+  ok(OF >= 2 && pics === OF && other === ASKED && nukes === 2 && t.reqs.some(r => /sky\/clouds\.webp/.test(r)) && t.reqs.some(r => /freefall\/fx\/water-normal\.webp/.test(r)), `LOAD: the ${mine.toUpperCase()}'s ${OF} sky stages + the clouds + the ripple map are asked for before the first drive (${pics} stages; the ${its}'s: ${other || 'none'} — a look loads its own + THE NUCLEAR SKY, ${nukes} pictures)`);
+  ok(w.warmed === true && w.i.sky === OF && w.i.nuke.pics === 2 && w.i.cloudsIn && w.i.ripplesIn && w.i.programs >= 10, `LOAD: all of it on the GPU (the nuclear sky's ${w.i.nuke.pics} too) + ${w.i.programs} programs compiled BEFORE "TAP TO DRIVE"`);
   ok(w.i.dpr === 2 && w.i.softW === Math.round(390 * 2 / 2) && w.i.band > 0.15 && w.i.band < 0.26, `LOAD: the canvas at the screen's own ratio (@${w.i.dpr}), the soft pass at half (${w.i.softW} × ${w.i.softH}); the sky band = ${(w.i.band * 100).toFixed(0)} % of the screen`);
   await snap(t, 'ready-390-night');
   // the LAB tab opens the panel (its own press + lift: the stage never hears it — no run starts)
@@ -170,24 +171,24 @@ if (want('load')) {
   await t.close();
 }
 
-// U10 — NUCLEAR BY DAY ON THE VERY FIRST RUN: a fresh phone on a normal line (10 Mbit/s, 40 ms), the tap the very frame it can be given, NUCLEAR at once: the gear's painted sky is in and
-// it flows · the picture late (8 s): the drive starts all the same, only the colours get richer, and it never goes onto the GPU while a car drives
+// U10 — NUCLEAR BY DAY ON THE VERY FIRST RUN: a fresh phone on a normal line (10 Mbit/s, 40 ms), the tap the very frame it can be given, NUCLEAR at once: its painted sky is in and
+// it stands whole · its pictures late (8 s): the drive starts all the same, the world comes without them, and they never go onto the GPU while a car drives
 if (want('first')) {
   const TAP = () => { const f = () => { const s = window.__sw; if (s && s.state() === 'ready') { const g = document.querySelector('.sw-stage'), o = { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: 195, clientY: 600 }; g.dispatchEvent(new PointerEvent('pointerdown', o)); g.dispatchEvent(new PointerEvent('pointerup', o)); window.__tapAt = performance.now(); } if (!(s && s.state() === 'run')) requestAnimationFrame(f); else window.__runAt = performance.now(); }; requestAnimationFrame(f); };
-  const NUKE = () => new Promise(res => { const s = window.__sw, v = s.view, L = [], n0 = v.info().textures, t0 = s.R.car.t; v.fx.ignite(); const f = () => { const i = v.info(), u = (s.R.car.t - t0) / 60; L.push([i.alive, i.melt]); if (s.state() === 'run' && u < 1.6) return requestAnimationFrame(f); res({ alive: Math.max(...L.map(x => x[0])), melt: Math.max(...L.map(x => x[1])), melts: i.melts, up: i.textures - n0, state: s.state() }); }; requestAnimationFrame(f); });
+  const NUKE = () => new Promise(res => { const s = window.__sw, v = s.view, L = [], n0 = v.info().textures, t0 = s.R.car.t; v.fx.ignite(); const f = () => { const i = v.info(), u = (s.R.car.t - t0) / 60; L.push([i.nuke.world, i.nuke.pics === 2 ? i.nuke.sky : 0]); if (s.state() === 'run' && u < 1.6) return requestAnimationFrame(f); res({ world: Math.max(...L.map(x => x[0])), sky: Math.max(...L.map(x => x[1])), pics: i.nuke.pics, up: i.textures - n0, state: s.state() }); }; requestAnimationFrame(f); });
   for (const late of [false, true]) {
     const ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [];
     p.on('pageerror', e => errs.push(String(e.message || e)));
     await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await p.evaluateOnNewDocument(TAP);
-    if (late) { await p.setRequestInterception(true); p.on('request', r => (/-melt(-flow)?\.webp/.test(r.url()) ? setTimeout(() => r.continue().catch(() => {}), 8000) : r.continue())); }
+    if (late) { await p.setRequestInterception(true); p.on('request', r => (/sky\/night-1(-flow)?\.webp/.test(r.url()) ? setTimeout(() => r.continue().catch(() => {}), 8000) : r.continue())); }
     else { const c = await p.createCDPSession(); await c.send('Network.enable'); await c.send('Network.emulateNetworkConditions', { offline: false, latency: 40, downloadThroughput: 10e6 / 8, uploadThroughput: 5e6 / 8 }); }
     await p.goto(guardUrl(`${BASE}/sideways-lab?look=day&seed=7&fresh=${late ? 'late' : 'line'}`, 'sideways-lab'), { waitUntil: 'domcontentloaded' });
     const name = late ? 'FIRST (the picture late)' : 'FIRST (a normal line)';
     ok(await waitFor(p, "!!window.__runAt && window.__sw.state() === 'run'", 60000), `${name}: the very first tap starts the drive`);
     const r = await p.evaluate(NUKE);
-    if (!late) ok(r.alive > 0.95 && r.melt > 0.95 && r.melts >= 1, `${name}: NUCLEAR by day FLOWS on the first run (alive ${r.alive.toFixed(2)}, the painted sky ${r.melt.toFixed(2)}, ${r.melts} on the GPU)`);
-    else ok(r.alive > 0.95 && r.melt === 0 && r.melts === 0 && r.up === 0, `${name}: the drive started without it — the colours alone (alive ${r.alive.toFixed(2)}), nothing uploaded while he drives (${r.up})`);
+    if (!late) ok(r.world === 1 && r.sky === 1 && r.pics === 2, `${name}: NUCLEAR by day on the first run, whole: the world ${r.world.toFixed(2)}, its painted sky ${r.sky.toFixed(2)} (${r.pics} pictures on the GPU)`);
+    else ok(r.world === 1 && r.sky === 0 && r.pics === 0 && r.up === 0, `${name}: the drive started without them — the world alone (${r.world.toFixed(2)}), nothing uploaded while he drives (${r.up})`);
     ok(!errs.length, `${name}: no page error (${errs[0] || 'clean'})`); await ctx.close();
   }
 }
@@ -835,16 +836,18 @@ if (want('sky')) {
     noErrors(t, `SKY ${l}`);
     await t.close();
   }
-  // U8 — THE LIVING SKY: NUCLEAR's own event wakes it in every zone (0 under the dark · 1 by 0.7 s · 0 again after 3 s); nothing is fetched, uploaded or compiled for it
+  // U11 — THE NUCLEAR MOMENT: NUCLEAR's own event lights it in every zone, TUNNEL CITY too (the dark first · the world whole by 0.45 s, its painted sky by 0.55 · both to 4.5 s · 0 by 5.6 s);
+  //  nothing is fetched, uploaded or compiled for it. (Every beat + what else can happen meanwhile: sideways-nuclear.mjs)
   for (const l of ['night', 'day']) for (const z of ['clear', 'fog', 'snow', 'storm', 'tunnel']) {
     const t = await open(`seed=7&bot=ace&look=${l}&district=${z}`);
-    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 60"), `ALIVE (${l}, ${z}): a ghost drives`);
-    const r = await t.p.evaluate(() => new Promise(res => { const s = window.__sw, v = s.view, net = () => performance.getEntriesByType('resource').length, a = { p: v.info().programs, x: v.info().textures, n: net() }, t0 = s.R.car.t, L = []; v.fx.ignite();
-      const f = () => { const u = (s.R.car.t - t0) / 60; if (s.state() === 'run' && u < 3.3) { L.push([u, v.info().alive]); return requestAnimationFrame(f); } const i = v.info(); res({ L, melts: i.melts, flows: i.flows, same: i.programs === a.p && i.textures === a.x && net() === a.n }); }; requestAnimationFrame(f); }));
-    const at = (a, b) => r.L.filter(x => x[0] >= a && x[0] <= b).map(x => x[1]), top = Math.max(0, ...at(0.8, 2.2)), jump = Math.max(0, ...r.L.slice(1).map((x, i) => Math.abs(x[1] - r.L[i][1])));
-    ok(z === 'tunnel' ? Math.max(0, ...r.L.map(x => x[1])) === 0 : Math.max(0, ...at(0, 0.35)) === 0 && top > 0.99 && (!at(3.15, 9).length || Math.max(...at(3.15, 9)) === 0), `ALIVE (${l}, ${z}): ${z === 'tunnel' ? 'as ever, nothing' : `dark first, all of it at ${top.toFixed(2)}, still again after 3 s`} (the biggest step a frame ${jump.toFixed(2)})`);
-    ok(r.same && (l === 'day' || r.flows === 5), `ALIVE (${l}, ${z}): nothing fetched, uploaded or compiled for it (${r.flows} flows · ${r.melts} melts on the GPU)`);
-    noErrors(t, `ALIVE ${l} ${z}`); await t.close();
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 60"), `NUCLEAR (${l}, ${z}): a ghost drives`);
+    const r = await t.p.evaluate(() => new Promise(res => { const s = window.__sw, v = s.view, net = () => performance.getEntriesByType('resource').map(r => r.name).filter(n => !/sounds?\/|\.(mp3|m4a|ogg|wav)/.test(n)).length, a = { p: v.info().programs, x: v.info().textures, n: net() }, L = []; let t0 = -1; v.fx.ignite();
+      const f = () => { const n = v.info().nuke, t = s.D[7]; if (t0 < 0 && n.lit >= 0) t0 = n.lit; const u = t0 < 0 ? 0 : t - t0; if (s.state() === 'run' && u < 5.9) { L.push([u, n.world, n.sky, n.dark, n.shown]); return requestAnimationFrame(f); } const i = v.info(); res({ L, pics: i.nuke.pics, u, same: i.programs === a.p && i.textures === a.x && net() === a.n }); }; requestAnimationFrame(f); }));
+    const at = (a, b, k) => r.L.filter(x => x[0] >= a && x[0] <= b).map(x => x[k]), jump = Math.max(0, ...r.L.slice(1).filter(x => x[0] > 0.55).map(x => Math.abs(x[1] - r.L[r.L.indexOf(x) - 1][1])));
+    ok(r.u >= 5.9 && Math.max(...at(0, 0.13, 1)) === 0 && Math.max(...at(0.05, 0.13, 3)) > 0.95 && Math.min(...at(0.45, 4.5, 1)) === 1 && Math.min(...at(0.55, 4.5, 2)) === 1 && at(5.6, 9, 1).length > 5 && Math.max(...at(5.6, 9, 1), ...at(5.6, 9, 4)) === 0,
+      `NUCLEAR (${l}, ${z}): dark first (${Math.max(...at(0.05, 0.13, 3)).toFixed(2)}), the world ${Math.min(...at(0.45, 4.5, 1)).toFixed(2)} + its sky ${Math.min(...at(0.55, 4.5, 2)).toFixed(2)} from 0.55 to 4.5 s, nothing left after 5.6 s (it melts: the biggest step a frame ${jump.toFixed(2)})`);
+    ok(r.same && r.pics === 2 && jump < 0.1, `NUCLEAR (${l}, ${z}): nothing fetched, uploaded or compiled for it (its ${r.pics} pictures on the GPU before)`);
+    noErrors(t, `NUCLEAR ${l} ${z}`); await t.close();
   }
   // ?stage=1..2 pins a stage (no fade, whatever the GEAR UPs); the palette follows it
   const pal = [];
@@ -2557,7 +2560,7 @@ if (want('speed')) {
   // the hardest road (?from=25: v12's last stage — THE LATE GAME's floor; v9 – v11's was ?from=20, v8's ?from=8), a ghost driving, 390 × 844 @3 — FULL SHARPNESS, pinned (?tier=2: the canvas at 3×,
   // the soft pass at 1.5×) — a 4× CPU throttle
   const rows = [];
-  // (U8 — SPEED_FROM=0 | 1 | 2 | 4 | 7: from that stage, the real car alone — stage 25 lies in the tunnel, where THE LIVING SKY never wakes · SPEED_LOOK=night | day)
+  // (U8 — SPEED_FROM=0 | 1 | 2 | 4 | 7: from that stage, the real car alone — stage 25 lies in TUNNEL CITY · SPEED_LOOK=night | day)
   const FROM = process.env.SPEED_FROM || '25', ZONED = FROM !== '25', NUKE = Number(process.env.SPEED_NUKE) || 0;   // (U9 — SPEED_NUKE=20 | 30: that streak crossed again and again, the whole moment)
   for (const [l, car] of [['night', ''], ['day', ''], ['night', '&car=box'], ['day', '&car=box']].filter(([l, c]) => !(ZONED && c) && (!process.env.SPEED_LOOK || process.env.SPEED_LOOK === l))) {
     const t = await open(`seed=3&bot=ace&from=${FROM}&tier=2&look=${l}${car}${process.env.SPEED_Q || ""}`, { dpr: 3 });
@@ -2566,14 +2569,14 @@ if (want('speed')) {
     await t.cdp.send('HeapProfiler.enable'); await t.cdp.send('HeapProfiler.collectGarbage');
     const r = await t.p.evaluate((secs, nuke) => new Promise(res => {
       const s = window.__sw, gaps = [], when = [], t0 = performance.now(), m0 = performance.memory ? performance.memory.usedJSHeapSize : 0;
-      let last = 0, calls = 0, tris = 0, skip = 30, restarts = 0, lit = 0, alive = 0;
+      let last = 0, calls = 0, tris = 0, skip = 30, restarts = 0, lit = 0, world = 1, seen = 0;
       const f = now => {
-        if (nuke) { if (nuke > 1 && now - lit > 3100) { s.R.sk.n = nuke - 1; s.R.sk.lvl = 3; } if (now - lit > 3200) { lit = now; if (nuke > 1) s.R.sk.n = nuke; else s.view.fx.ignite(); } else if (now - lit > 1000 && now - lit < 1060) alive = Math.max(alive, s.view.info().alive); }
+        if (nuke) { if (nuke > 1 && now - lit > 3100) { s.R.sk.n = nuke - 1; s.R.sk.lvl = 3; } if (now - lit > 3200) { lit = now; if (nuke > 1) s.R.sk.n = nuke; else s.view.fx.ignite(); } else if (lit && now - lit > 1000 && now - lit < 1060 && s.state() === 'run') { world = Math.min(world, s.view.info().nuke.world); seen++; } }
         if (s.state() === 'out') { s.start(); restarts++; last = 0; skip = 10; }
         if (skip > 0) skip--; else if (last) { gaps.push(now - last); if (now - last > 20) when.push(`t${s.R.car.t} ${new Date().toTimeString().slice(0, 8)} ${Math.round(now - last)} ms`); }
         last = now; calls = Math.max(calls, s.view.meter.calls); tris = Math.max(tris, s.view.meter.tris);
         if (now - t0 < secs * 1000) requestAnimationFrame(f);
-        else { gaps.sort((a, b) => a - b); const sum = gaps.reduce((a, b) => a + b, 0); res({ frames: gaps.length, fps: 1000 * gaps.length / sum, p95: gaps[Math.floor(gaps.length * 0.95)], p99: gaps[Math.floor(gaps.length * 0.99)], late: gaps.filter(g => g > 20).length, calls, tris, restarts, when, alive, grew: performance.memory ? (performance.memory.usedJSHeapSize - m0) / 1048576 : -1, m0 }); }
+        else { gaps.sort((a, b) => a - b); const sum = gaps.reduce((a, b) => a + b, 0); res({ frames: gaps.length, fps: 1000 * gaps.length / sum, p95: gaps[Math.floor(gaps.length * 0.95)], p99: gaps[Math.floor(gaps.length * 0.99)], late: gaps.filter(g => g > 20).length, calls, tris, restarts, when, world: seen ? world : 0, seen, grew: performance.memory ? (performance.memory.usedJSHeapSize - m0) / 1048576 : -1, m0 }); }
       };
       requestAnimationFrame(f);
     }), SECS, NUKE);
@@ -2588,7 +2591,7 @@ if (want('speed')) {
     // NO LEAK IN PLAY (the owner, Dec 28): what 20 s of driving KEEP — garbage is collected before BOTH heap readings, the line 1 MB. Before U2 the second reading came
     //  with no collection (under 3 MB): it read a random place on the collector's saw (the same page: 2.33 and 3.62 MB). GARBAGE is guarded by `alloc`: always run both.
     ok(r.kept < 1, `SPEED (${l}${car ? ' · box' : ''}): NO LEAK IN PLAY — ${SECS} s of driving keep ${r.kept.toFixed(2)} MB after a collection (the line: 1; before the collection the heap stood ${r.grew.toFixed(2)} MB higher)`);
-    if (NUKE && ZONED) ok(r.alive === 1, `SPEED (${l}, from stage ${FROM}): THE LIVING SKY was fully alive while it was measured (${r.alive})`);
+    if (NUKE) ok(r.world === 1 && r.seen >= 3, `SPEED (${l}, from stage ${FROM}): THE NUCLEAR WORLD stood whole each time it was looked at while it was measured (${r.world}, ${r.seen} looks)`);
     noErrors(t, `SPEED ${l}`);
     await t.close();
   }

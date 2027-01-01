@@ -2,7 +2,7 @@
 // mood music inside SIDEWAYS (the lab, the test page, the cartridge — app.js plays nothing while the cartridge says ownMusic): …
 import { MUSIC_DATA, MUSIC_REV } from './music-data.js';
 
-/** the set a page plays: 'a' the picks · 'old' the site's shared mood music (`?music=0`) — P6: the backups gone (the owner kept the picks) */
+/** the set a page plays: 'a' the picks · 'old' the site's shared mood music (`?music=0`) — the backups gone (the owner kept the picks) */
 export const musicSet = q => { const v = q && typeof q.get === 'function' ? q.get('music') : null; return v === '0' ? 'old' : 'a'; };
 /** the song of a look */
 export const songOf = look => `${look === 'day' ? 'day' : 'night'}-drive`;

@@ -1,4 +1,4 @@
-// SIDEWAYS — THE FEEL LAB (P1 + P2A + P3A + P3B — /sideways-lab; docs/sideways.md "THE LAB"): OPEN, unlisted (noindex, linked from nowhere),
+// SIDEWAYS — THE FEEL LAB (P1 + P2A + P3A + /sideways-lab; docs/sideways.md "THE LAB"): OPEN, unlisted (noindex, linked from nowhere),
 // ZERO SERVER CALLS — no Firebase, no /api: the run lives on this phone and is gone with the tab (the best score + distance: this browser's
 // localStorage). THE RUN IS THE SHARED STAGE (stage.js — the input, the loop, the HUD, the crash: the test page + the cartridge run the
 // very same); this page adds THE PANEL (the LAB tab — THE FEEL METER, THE STUTTER METER, THE SOUND line + switch, the switches, THE REPLAY

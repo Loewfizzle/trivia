@@ -1,17 +1,17 @@
-// SIDEWAYS — THE DIRECTOR (P4A + P4B — docs/sideways.md "THE GAME" · "THE MATCH"; FREEFALL's director.js is the pattern). PURE.
+// SIDEWAYS — THE DIRECTOR (docs/sideways.md "THE GAME" · "THE MATCH"; FREEFALL's director.js is the pattern). PURE.
 //   SOLO: `play` at once (the tap writes GO: its seed + tick 0 are THE NODE's), `final` once the run's node has its end (`e`) — or the host
 //         marked an UNPROVEN run ended (`game.x/{uid}`) — scored by THE JUDGE (proof.js — the host's podium; the server judges again).
 //   MATCH (P4B, 2 – 8): `count` (3 · 2 · 1) → THE FIRST GO picks the seed + tick 0 for everyone → `play` → `final` when every run has ended
 //         (its `e`, or a silence: match.js#endedFor) or at THE CAP + its grace; each row = the judge's replay of that player's OWN node on the
 //         match's seed + clock; THE NODES ARE THE TRUTH (a late first GO moves the seed with it); a podium re-scored once when a silent
-//         phone's end lands after it (FREEFALL FIX B — S1).
+//         phone's end lands after it (S1).
 import { cleanSettings } from './meta.js';
 import { modeOf, seedOf } from './logic.js';
 import { judgeSolo, judgeMatch, RULES } from './proof.js';
 import { onTime, firstGo } from '../../core/proof.js';
 import { COUNT_MS, NO_GO_MS, END_GRACE_MS, UNPROVEN_MS, matchStart, startOf, capAt, endedFor, scoreCalls, goBeforeGiveUp } from './match.js';
 
-// (FREEFALL FIX B — S1: the nodes whose END had landed when the podium was written — `_`: never an empty object, the database would drop it)
+// (the nodes whose END had landed when the podium was written — `_`: never an empty object, the database would drop it)
 const endsOf = (ids, runs) => { const o = { _: 1 }; for (const u of ids) if (runs[u] && runs[u].e) o[u] = 1; return o; };
 
 /** the match: `now` = the moment it begins; `look` = THE LOOK LOCK (a match: the host's AUTO / DAY / NIGHT, every phone's for the whole match) */
@@ -33,7 +33,7 @@ export function scoreNode(code, matchId, node, mirror = true) {
   if (!node || !(Number(node.go) > 0)) return { ...NONE };
   const v = judgeSolo({ code, matchId, node, mirror });
   if (!v.ok) return { ...NONE, go: Number(node.go), bad: String(v.why || 'refused').slice(0, 24) };
-  return { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, e: v.outTick, d: v.distance, g: v.stage, go: Number(node.go), ...(v.streak > 0 ? { s: v.streak } : {}), ...(v.gems > 0 ? { gm: v.gems } : {}), ...(v.wrecks > 0 ? { wk: v.wrecks } : {}), ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1, cw: String(v.cut.why || '').slice(0, 8) } : {}) };   // (FIX A — S7: `cw` = why it was cut: the end screen's line)
+  return { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, e: v.outTick, d: v.distance, g: v.stage, go: Number(node.go), ...(v.streak > 0 ? { s: v.streak } : {}), ...(v.gems > 0 ? { gm: v.gems } : {}), ...(v.wrecks > 0 ? { wk: v.wrecks } : {}), ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1, cw: String(v.cut.why || '').slice(0, 8) } : {}) };   // (`cw` = why it was cut: the end screen's line)
 }
 /** a MATCH's judged row (the host's podium + the server's count — the same shape): { c, p, t: THE TICK OF THE LAST CORNER (the
  *  tie-break), w: 'out' | 'cap', e: the end's tick, d, g, m: the input changes (PLAYED: logic.js#swPlayed), cut?, bad? } */
@@ -103,7 +103,7 @@ export function nextStep(game, { now, live, code = '', online = null } = {}) {
   const gone = u => !!game.x && !!game.x[u];   // (an UNPROVEN solo run's end: the host marked it — its node never had a GO)
   return ids.length > 0 && ids.every(u => (runs[u] && runs[u].e) || gone(u)) ? finalPatch(game, runs, now, code) : null;
 }
-/** FREEFALL FIX B — S1 A SILENT PHONE: an end that lands AFTER the podium (before the cap's grace is over) → scored again from the nodes */
+/** S1 A SILENT PHONE: an end that lands AFTER the podium (before the cap's grace is over) → scored again from the nodes */
 export function rescore(game, runs, now, code) {
   if (game.mode === 'solo' || game.unproven || !game.ends || !game.results || !(now < capAt(game) + END_GRACE_MS)) return null;
   const ids = Object.keys(game.participants || {}), fresh = ids.filter(u => runs[u] && runs[u].e && !game.ends[u]);

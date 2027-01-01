@@ -45,7 +45,7 @@ const LAMPS_PER = 17, LAMP_MAX = PER_KIND * 5 * LAMPS_PER + 1;   // (THE WEATHER
 /** THE PAINTS (a fill car's own from its id): nothing pink, yellow or orange (you, the gem, the blinkers), nothing grey (it sinks into the road) · the
  *  semi: its cab, its trailer · by night × 0.75, the trailer's stripe × 0.6 (only lamps + signals may be near white); the cop keeps his own colours */
 export const PAINTS = Object.freeze([0xdce6f2, 0x6fb7e8, 0x5cc9a0, 0xb9a3f0]);
-export const SEMI = Object.freeze({ cab: 0xc93a4b, trailer: 0xdce6f2, night: 0x9c98c0, slate: 0x5a6b8c });   // (`night`: U5 — the trailer's own by night)
+export const SEMI = Object.freeze({ cab: 0xc93a4b, trailer: 0xdce6f2, night: 0x9c98c0, slate: 0x5a6b8c });   // (`night`: the trailer's own by night)
 export const NIGHT_K = Object.freeze([0.75, 0.6]);
 const dim = k => Math.pow(k, 2.2);   // (a share of the screen's own colour, in the light's numbers)
 const HEAD = new THREE.Color(1, 0.92, 0.72), TAIL = new THREE.Color(1, 0.1, 0.06), CREAM = { r: 1, g: 0.965, b: 0.878 }, COLD = { r: 0.867, g: 0.922, b: 1 };   // (the beams: cream · the cop's #DDEBFF, the screen's own)
@@ -57,7 +57,7 @@ export const CAR_BEAM = Object.freeze({ len: 4.6, k: 0.18, sig: 0.5, lamp: 0.42 
 /** THE WEATHER ZONES (Dec 17 — docs/sideways.md): THE STORM's TIRE SPRAY (a pale plume on the deck behind a car: length m · width in car
  *  widths · light [night, day] · your own car's a touch longer) · NEON FOG: the lamps BLOOM (a wider quad + more halo, the core unchanged)
  *  and are ON by day too (`day` of their night strength, no beams) */
-export const SPRAY = Object.freeze({ len: 13, w: 2.0, k: [0.85, 0.7], own: 1.1, brake: 0.5 });   // (`brake`: U5 — the semi's while he brakes: his red shows through it)
+export const SPRAY = Object.freeze({ len: 13, w: 2.0, k: [0.85, 0.7], own: 1.1, brake: 0.5 });   // (`brake`: the semi's while he brakes: his red shows through it)
 export const FOG_LAMP = Object.freeze({ bloom: 0.85, halo: 0.8, day: 0.8 });
 const SPRAYC = new THREE.Color(0.66, 0.76, 0.94);
 /** SMART TRAFFIC's SIGNALS (BOTH looks — carsee.js's row [8]): THE BLINKER (amber, the turning side's front + rear corners, `hz` soft blinks a
@@ -143,8 +143,8 @@ const FADE_GLSL = 'float swHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 
 export const HUD_GLSL = 'uniform vec4 uHudR; uniform vec2 uHudF; float swHud() { vec2 d = max(uHudR.xy - gl_FragCoord.xy, gl_FragCoord.xy - uHudR.zw); return mix(uHudF.y, 1.0, smoothstep(-uHudF.x, 0.0, max(d.x, d.y))); }';
 /** the score's box uniforms (the view owns them; none = far off the picture) */
 export const hudUniforms = T => ({ uHudR: { value: new T.Vector4(-1e5, -1e5, -1e5, -1e5) }, uHudF: { value: new T.Vector2(1, 1) } });
-const COP_LIT = Object.freeze({ day: 1, night: 0.8, edge: 0.5, white: 0.88, form: 2.6 });   // (U6 — `white`: what his white paint keeps, so its bright step is still seen · `form`: his flat hood, roof + trunk lean this much more in THE LIGHT)
-/** ONE material for every kind (the cop's of U2, grown): your own car's drawing — U6: THE LIGHT's four flat steps (light.js — worked out in the screen's own
+const COP_LIT = Object.freeze({ day: 1, night: 0.8, edge: 0.5, white: 0.88, form: 2.6 });   // (`white`: what his white paint keeps, so its bright step is still seen · `form`: his flat hood, roof + trunk lean this much more in THE LIGHT)
+/** ONE material for every kind (the cop's of U2, grown): your own car's drawing — THE LIGHT's four flat steps (light.js — worked out in the screen's own
  *  colours, as your car's), darker toward the road, no gradient, an
  *  outline grown to 1.25 pt at any distance (the cop's 1.5) — dark by day, by night a pale tint of the car's own paint. `aF` = THE FADE (0 … 1) as a screen-door
  *  dither, + 2 = the semi is braking: his rear's lamps are lit. THE FAIRNESS RULE: a car's own pixels are marked (the stencil's second value) */
@@ -204,7 +204,7 @@ const LAMP_V = /* glsl */`
 attribute vec4 aL;
 varying vec2 vUv; varying vec4 vL;
 void main() { vUv = uv; vL = aL; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
-  if ((aL.a >= 0.0 && aL.a < 8.0) || (aL.a >= 16.0 && aL.a < 32.0)) gl_Position.z = -0.999 * gl_Position.w; }`;   // (a cop's spill, every BEAM + U6: every SHADOW lie on the road, UNDER cars + gems; every other light is pulled to the front: never clipped)
+  if ((aL.a >= 0.0 && aL.a < 8.0) || (aL.a >= 16.0 && aL.a < 32.0)) gl_Position.z = -0.999 * gl_Position.w; }`;   // (a cop's spill, every BEAM + every SHADOW lie on the road, UNDER cars + gems; every other light is pulled to the front: never clipped)
 export const LAMP = Object.freeze({ beam: -1, pool: 8, spray: 16, shade: 32, flare: 1.4 });
 const SHADE_INK = `vec3(${[16, 8, 0].map(s => ((SHADOW.ink >> s & 255) / 255).toFixed(4)).join(', ')})`;   // (the shadow's own colour, the screen's numbers)
 const LAMP_F = /* glsl */`
@@ -249,7 +249,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
     scene.add(m); meshes.push(m); aFs.push(aF);
     rM.push(ranged(m.instanceMatrix, 1)); rC.push(ranged(m.instanceColor, 1)); rF.push(ranged(aF, 1));   // (THE UPLOAD RANGES: only the cars drawn, zero garbage)
   }
-  // THE LAMPS (night) + U6 — THE SHADOWS (both looks): ONE instanced quad, blended ONE · 1 − a: a light adds (a 0), a shadow takes away (its ink, a its strength)
+  // THE LAMPS (night) + THE SHADOWS (both looks): ONE instanced quad, blended ONE · 1 − a: a light adds (a 0), a shadow takes away (its ink, a its strength)
   const lampG = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
   const aL = new THREE.InstancedBufferAttribute(new Float32Array(LAMP_MAX * 4), 4);
   aL.setUsage(THREE.DynamicDrawUsage); lampG.setAttribute('aL', aL);
@@ -279,7 +279,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
 
   /** a car's SHADOW: the soft patch on the road under it, away from THE LIGHT (`up` m in the air: further, paler) */
   const SHS = [true, false].map(day => { const a = carShadowAt(0, day), b = carShadowAt(1, day); return [a[0], a[1], b[0] - a[0], b[1] - a[1]]; }), SHC = { r: 0, g: 0, b: 0 };
-  let SH = SHS[1];   // (the look's: U7 — by day they fall another way)
+  let SH = SHS[1];   // (the look's: by day they fall another way)
   function shade(i, x, z, th, kind, up, k) {
     const b = geos[kind].boundingBox, w = (b.max.x - b.min.x) / 2 - 0.12, l = (b.max.z - b.min.z) / 2, tall = kind === 4 ? 1.2 : 1;   // (the semi's 1.6 → 1.2 — it lay on the lane line)
     SHC.r = w; SHC.g = l;

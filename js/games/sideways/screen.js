@@ -36,13 +36,13 @@ export { GO_WAIT_MS };
 /** an UNPROVEN run's words (the stage's quiet line while it is on + its podium's cause) */
 export const NOT_COUNTED = Object.freeze({ net: 'NOT COUNTED — NO CONNECTION', line: 'NOT COUNTED — NO LINE TO THE BOARD', pause: 'NOT COUNTED PAST THE PAUSE — NO CONNECTION', long: 'NOT COUNTED PAST THE PAUSE — OVER 10 MINUTES', dup: 'NOT COUNTED — OPEN IN ANOTHER TAB' });
 export const notCounted = why => (why === 'no answer' || why === 'late' ? NOT_COUNTED.net : why === 'dup' ? NOT_COUNTED.dup : NOT_COUNTED.line);
-/** a hold's stamp is waited this long (the count is 2.4 s) · the phone's own margin for "was the pause granted" (FREEFALL's) */
+/** a hold's stamp is waited this long (the count is 2.4 s) · the phone's own margin for "was the pause granted" */
 export const STAMP_WAIT_MS = 2300, GRANT_PHONE_MS = 1500;
 /** the podium is waited this long after a proven run's end before the stage says NO SIGNAL */
 export const FINAL_WAIT_MS = 6000;
 /** the line over the crashed car when the podium can not come (no signal) — gone when it does */
 export const NO_SIGNAL = 'NO SIGNAL — YOUR RUN COUNTS WHEN IT IS BACK';
-/** S15 (FREEFALL FIX B — S9's): the match podium's PLAIN LIST — the shared board block not in after this long (its chunk failed to
+/** S15 (S9's): the match podium's PLAIN LIST — the shared board block not in after this long (its chunk failed to
  *  load: a podium with only your own number) → the top 3 + the winner's line, plain; the block that comes late takes over */
 export const PLAIN_AFTER_MS = 3000;
 // THE MATCH's numbers (FREEFALL F4B's): the podium waits ≤ 3 s for this phone's own run · a phone writes its GO 1.8 s before the
@@ -190,14 +190,14 @@ export function createView() {
       if (g && g.matchId === matchId && g.phase === 'play' && isHost() && mine(g)) {
         expectRefusal(`rooms/${code}/game`, 'sideways: ending an unproven run\'s match — this phone is no longer the host', 8000, 'not-host');
         dbSet(dbRef(`rooms/${code}/game/x/${uid}`), 1).catch(() => {});
-      } else if (g && g.matchId === matchId && g.phase === 'play') { setState({ quit: g.matchId }); return; }   // (S16 = FREEFALL FIX B — S8: a phone that can not end the match — not the host, or not in it — never stays on the crashed car: the console's quit)
+      } else if (g && g.matchId === matchId && g.phase === 'play') { setState({ quit: g.matchId }); return; }   // (S16 = a phone that can not end the match — not the host, or not in it — never stays on the crashed car: the console's quit)
     }
     clearTimeout(finalTimer);
     finalTimer = setTimeout(() => { if (!gone && !final && S) S.runLine(proven ? NO_SIGNAL : notCounted(whyNot)); }, FINAL_WAIT_MS);   // (the run's own line — the title's note was hidden under the run · PHONE BEHAVIOUR: never "counts when it is back" of a run whose GO never got through)
     sync();
   }
 
-  // ---- P4B — THE MATCH (FREEFALL F4B's view.js, step by step): the count · every phone's own GO in its last 2 s (THE FIRST GO picks the seed
+  // ---- THE MATCH (FREEFALL F4B's view.js, step by step): the count · every phone's own GO in its last 2 s (THE FIRST GO picks the seed
   // + tick 0) · my run on the clock, my proof node · the rivals' ghosts (their nodes, mirrored) · OUT → the card → Call the Winner → WATCH
   // THE LEADER · the podium (the host's step; the nodes are the truth). A hidden phone is NOT paused — its run goes on (the stage: no holds).
   function askGoMatch() {
@@ -378,13 +378,12 @@ export function createView() {
   function sync() {
     const g = st && st.game;
     if (!g || !S) return;
-    // TWO TABS (FREEFALL FIX B — G2's way): a tab that yields WATCHES, a tab handed the match back takes it up AS A REFRESH does — from the node
-    // as it stands. Before: the tab that took over stayed a watcher and never wrote the run's end (the room waited for it), the one handed back
-    // wrote on behind an end the other tab had written
+    // TWO TABS (G2's way): a tab that yields WATCHES, a tab handed the match back takes it up AS A REFRESH does — from the node
+    // as it stands. (Else nobody writes the run's end, or writes on behind it)
     { const d = dup(); if (isMatch && d !== wasDup && adopted && !final) { mSeed = ''; mPlayAt = 0; adopted = false; } wasDup = d; }
     if (matchLeft()) lateProof('seen');
     if (isMatch) { pumpMatch(); if (final) final.refresh(); return; }
-    // S16 (FREEFALL FIX B — S8): a phone NOT in the room's solo run (back after the host started it alone) holds no run — its tap's GO
+    // S16 (S8): a phone NOT in the room's solo run (back after the host started it alone) holds no run — its tap's GO
     // would be refused and its end never written · S6: a run that ended when the page closed (below) — its line, and no throwaway run
     S.block(g.phase !== 'final' && g.matchId === matchId && !mine(g) ? NOT_HERE : g.phase !== 'final' && g.matchId === matchId ? soloStrand : '');
     if (g.phase === 'final' && g.matchId === matchId && !final && !againing && (!started || S.state() === 'end')) showFinal(g);
@@ -436,7 +435,7 @@ export function createView() {
       gone = true; clearTimeout(goTimer); clearTimeout(finalTimer); clearTimeout(plainT); clearInterval(pumpIv);
       if (callEl) { callEl.remove(); callEl = null; }
       if (S && started && S.state() !== 'end') flush(true);
-      // (a deliberate LEAVE mid-run in a match: what was played is in the proof, and its end is said — FREEFALL's FIX B — S6 (a))
+      // (a deliberate LEAVE mid-run in a match: what was played is in the proof, and its end is said — FREEFALL's S6 (a))
       const A = globalThis.__arcade && globalThis.__arcade.state;
       if (isMatch && runLive() && !wroteE && !dup() && (!A || A.code !== code || !(A.players && A.players[uid]))) { const r = S.me(meRec); wroteE = true; spent = true; W.end({ c: r.corners, t: S.run().car.t, w: 'left' }); }
       W.close();

@@ -19,7 +19,7 @@ export function scrapeGap(K, C) {
 }
 /** the level of a count: 0 none · 1 HOT · 2 ON FIRE · 3 NUCLEAR */
 export function levelOf(n) { let l = 0; for (let i = 0; i < AT.length; i++) if (n >= AT[i]) l = i + 1; return l; }
-/** WHY the last change: 0 none · 1 a gain · 2 (P4D's level-down — never since P5: a corner not perfect HOLDS the count) · 3 a scrape */
+/** WHY the last change: 0 none · 1 a gain · 2 (P4D's level-down — never since a corner not perfect HOLDS the count) · 3 a scrape */
 export const W_UP = 1, W_DOWN = 2, W_SCRAPE = 3;
 /**
  * THE STREAK's record: `n` the count · `lvl` its level · `best` BEST STREAK · `pf` `nm` `pj` the car's counters as last seen · `scr` scraping

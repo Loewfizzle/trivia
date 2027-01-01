@@ -1,4 +1,4 @@
-// SIDEWAYS — THE COURSE (P1 + P2A — docs/sideways.md "THE COURSE" · "THE STAGES"): the road = f(seed). PURE + INTEGERS ONLY + CROSS-ENGINE
+// SIDEWAYS — THE COURSE (docs/sideways.md "THE COURSE" · "THE STAGES"): the road = f(seed). PURE + INTEGERS ONLY + CROSS-ENGINE
 // SAFE (shifts, xors, Math.imul, + − ×, an integer division of small integers through Math.floor — never a sine, a root, a float in the …
 import { hashString } from '../../core/rng.js';
 import { seedRng, nextRng } from '../lightsout/rng.js';
@@ -43,7 +43,7 @@ export function createCourse() {
     jk: 0, jln: 0, cno: 0, ba: 0, jdone: 0, jumps: 0,
     jP: new Int32Array(4).fill(-1),   // (per SLOT: the stage whose jump was PLANNED at its start (−1 none) — a planned jump stage never has a cop chase)
     gA: new Int32Array(GEMS), gL: new Int32Array(GEMS), gT: new Int8Array(GEMS), gN: 0, gc: 0, grng: 1,   // (GOLD GEMS: the ring · laid so far · corners to the next · their dice)
-    ...trafficState(),          // P4C — TRAFFIC (traffic.js): its slots + cars, THE PACE CLOCK (`pace` — 1 / 4096 ticks), a pattern to lay (`tpend`)
+    ...trafficState(),          // TRAFFIC (traffic.js): its slots + cars, THE PACE CLOCK (`pace` — 1 / 4096 ticks), a pattern to lay (`tpend`)
   };
 }
 
@@ -56,7 +56,7 @@ const between = (C, lo, hi) => (hi <= lo ? lo : lo + draw(C) % (hi - lo + 1));
 
 /** plan the next corner (its side, angle, radius) + the straight in front of it; the straight starts now. `fresh` = a stage's first corner
  *  (either side); `open` = the run's opening straight.
- *  P2B — THE MEANER CORNERS (the stage's shares, all f(seed)): a HAIRPIN = as far round as the band lets the road turn, at the stage's
+ *  THE MEANER CORNERS (the stage's shares, all f(seed)): a HAIRPIN = as far round as the band lets the road turn, at the stage's
  *  tightest radius · a TIGHT LINK = the straight in front of the corner is a few metres (an S-BEND when it turns the other way than the
  *  last corner, BACK-TO-BACK when the same way) · the run's first corners are GENTLE (A FAST START). */
 function plan(C, fresh, open) {
@@ -217,11 +217,11 @@ export function resetCourse(C, seed, T = TUNE) {
   C.jK.fill(-1); C.jP.fill(-1); C.jk = 0; C.jln = 0; C.cno = 0; C.ba = START_AT; C.jdone = 0; C.jumps = 0;
   C.gN = 0; C.grng = seedRng((C.sd ^ 0x3c6ef372) >>> 0); C.grng = nextRng(C.grng); C.gc = GEM.start + C.grng % (GEM.every1 - GEM.every0 + 1);   // (the gems' own dice)
   trafficReset(C);
-  jumpStage(C);               // (7A — the lab's `?from=3` starts on a stage that may carry a jump)
+  jumpStage(C);               // (the lab's `?from=3` starts on a stage that may carry a jump)
   plan(C, true, true);
   C.left += START_AT;         // (the road behind the car's start is part of the opening straight)
   // (the lab's `?from=` starts on a stage that may have traffic: its pattern anchored on the start line, past the opening straight;
-  //  7A: a jump stage's waits for the end of its jump's straight, as any jump stage's)
+  //  a jump stage's waits for the end of its jump's straight, as any jump stage's)
   if (C.jk > 0) C.tpend = 2;
   else trafficStage(C, 0, stageRow(T.from, T), START_AT, 0, T.open * FP);
   ensure(C, START_AT + AHEAD);

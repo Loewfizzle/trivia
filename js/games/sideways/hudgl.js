@@ -1,10 +1,9 @@
-// SIDEWAYS — THE HUD IN THE 3D VIEW (docs/sideways.md "THE HUD"; FREEFALL FIX D's hudgl.js is the way): the owner's iPhone hitch hunt
-// after P4A — only `?hud=0` helped (1.7 % → 1.1 % of frames over 20 ms) — so the run's HUD is drawn INSIDE the WebGL picture, the frame's last …
+// SIDEWAYS — THE HUD IN THE 3D VIEW (docs/sideways.md "THE HUD"; FREEFALL's hudgl.js is the way): drawn INSIDE the WebGL picture, the frame's last (the DOM cost frames)
 import * as THREE from 'three';
 import { bakeEl, glyphSet, nm } from '../kit/hudpaint.js';
 
 /** the per-frame record the stage fills (ONE Float64Array, for ever) */
-export const HUD = Object.freeze({ on: 0, num: 1, pf: 2, pfT: 3, gearT: 4, split: 5, clock: 6, sk: 7, skT: 8, skL: 9, jA: 10, jX: 11, cg: 12, escT: 13, clk: 14, dT: 15, dI: 16, sa: 17, low: 18, lowL: 19, lowR: 20, lowS: 21, n: 22 });   // (THE SCORE OUT OF THE WAY: sa the score block's alpha — FADE.lo … 1; 0 = 1)   // (THE DISTRICTS: dT the name's clock · dI which district, 1 … 4)   // (sk the STREAK shown (0 = none) · skT its callout's clock · skL the callout's level · jA jX THE LANE CALL's JUMP marker (alpha, x px) · cg THE CLOSING GLOW (0 none … 1 he is on you) · escT ESCAPED!'s clock · clk the page's clock, s)
+export const HUD = Object.freeze({ on: 0, num: 1, pf: 2, pfT: 3, gearT: 4, split: 5, clock: 6, sk: 7, skT: 8, skL: 9, jA: 10, jX: 11, cg: 12, escT: 13, clk: 14, dT: 15, dI: 16, sa: 17, low: 18, lowL: 19, lowR: 20, lowS: 21, n: 22 });   // (THE SCORE OUT OF THE WAY: sa the score block's alpha — FADE.lo … 1; 0 = 1)   // (dT the name's clock · dI which district, 1 … 4)   // (sk the STREAK shown (0 = none) · skT its callout's clock · skL the callout's level · jA jX THE LANE CALL's JUMP marker (alpha, x px) · cg THE CLOSING GLOW (0 none … 1 he is on you) · escT ESCAPED!'s clock · clk the page's clock, s)
 /** a rival's slot in the rivals' record (8 numbers each): its tag's place + alpha, its edge marker (side −1 ahead · 1 behind · 0 none), the gap */
 export const RIV = Object.freeze({ x: 0, y: 1, a: 2, side: 3, mx: 4, gap: 5, n: 8 });
 export const RIVALS_MAX = 7;
@@ -14,7 +13,7 @@ export const PF_FRAMES = [{ at: 0, o: 0, s: 1.7 }, { at: 0.14, o: 1, s: 1 }, { a
 export const GEAR_FRAMES = [{ at: 0, o: 0, s: 1.9 }, { at: 0.12, o: 1, s: 1 }, { at: 0.78, o: 1, s: 1 }, { at: 1, o: 0, s: 1.04 }];
 export const CALL_S = PF_S;
 /** A JUMP AHEAD: PERFECT + the callouts + ESCAPED! show BEHIND the car — its lowest place on the screen (64 % down) + `under` px (H[low] = their middle, px; 0 = the usual place).
- *  U3 — BESIDE its flames, never on them: `tail` m of road behind it (a burst of the jets reaches 13.75), `half` px of flame either side, `gap` px clear (H[lowL] · H[lowR] = the free edges, px;
+ *  BESIDE its flames, never on them: `tail` m of road behind it (a burst of the jets reaches 13.75), `half` px of flame either side, `gap` px clear (H[lowL] · H[lowR] = the free edges, px;
  *  H[lowS] = the side with more road, −1 | 1 — where a word finds `fit` px of the screen, else the roomier side); `edge` px from the screen's side, always whole:
  *  a word too wide for its side is drawn smaller */
 export const LOW = Object.freeze({ car: 0.64, under: 100, tail: 14, half: 26, gap: 12, edge: 8, fit: 150 });
@@ -24,7 +23,7 @@ export function lowNow(H, D, jr, ju) {
 }
 /** ESCAPED! (the streak callout's style, a little longer) · THE JUMP marker's room from the corner buttons (px) */
 export const ESC_S = 1.25, JUMP_EDGE = 58;
-/** THE DISTRICTS — THE MOMENT: a district's NAME shows this long on its bridge (in GEAR UP's place, over every other flash) */
+/** THE MOMENT: a district's NAME shows this long on its bridge (in GEAR UP's place, over every other flash) */
 export const DIST_S = 2.6, DIST_FRAMES = [{ at: 0, o: 0, s: 1.22 }, { at: 0.1, o: 1, s: 1 }, { at: 0.84, o: 1, s: 1 }, { at: 1, o: 0, s: 1.03 }];
 /** is the callouts' place taken: a zone's name, GEAR UP or ESCAPED! stands (they win over a streak's word) */
 export const heldBy = H => (H[HUD.dT] >= 0 && H[HUD.dT] < DIST_S) || (H[HUD.gearT] >= 0 && H[HUD.gearT] < GEAR_S) || (H[HUD.escT] >= 0 && H[HUD.escT] < ESC_S);
@@ -224,7 +223,7 @@ export function createHud({ renderer, src, reduced = false }) {
     P.blk = [1e9, 1e9, -1e9, -1e9];
     for (const el of [src.num, src.cap, src.tally, src.streak]) { if (!el) continue; const q = el.getBoundingClientRect(); if (q.width < 1 || q.height < 1) continue; P.blk[0] = Math.min(P.blk[0], q.left - ox); P.blk[1] = Math.min(P.blk[1], q.top - oy); P.blk[2] = Math.max(P.blk[2], q.right - ox); P.blk[3] = Math.max(P.blk[3], q.bottom - oy); }
     P.esc = src.esc ? sprite(src.esc) : null;
-    P.dist = src.dist ? src.dist.map(el => sprite(el)) : [];   // (THE DISTRICTS: a name a district)
+    P.dist = src.dist ? src.dist.map(el => sprite(el)) : [];   // (a name a district)
     let flashFoot = P.gear.t + P.gear.h; for (const S of P.calls) flashFoot = Math.max(flashFoot, S.t + S.h);
     if (P.esc) flashFoot = Math.max(flashFoot, P.esc.t + P.esc.h);
     for (const S of P.dist) flashFoot = Math.max(flashFoot, S.t + S.h);
@@ -272,7 +271,7 @@ export function createHud({ renderer, src, reduced = false }) {
     if (pf !== state.pf) { state.pf = pf; if (pf > 0) { let n = digits(pf, A2, 0); for (let i = 0; i < 8; i++) A2[n++] = P.sfx[i]; const W = spanOf(P.tallyC, A2, n); layCodes(P.tallyQ, P.tallyC, A2, n, P.tallyA.r - P.tallyC.ls - W, P.tallyA.base); } else P.tallyQ.done(0); }
     P.tallyQ.show(blk && pf > 0, sa);
     // GEAR UP: its flash
-    // (THE DISTRICTS — THE MOMENT: the district's name takes GEAR UP's place on that bridge — and every other flash waits for it)
+    // (THE MOMENT: the district's name takes GEAR UP's place on that bridge — and every other flash waits for it)
     const dT = H[HUD.dT], dI = H[HUD.dI] | 0, distOn = on && dT >= 0 && dT < DIST_S, dists = P.dist || NONE;
     for (let i = 0; i < dists.length; i++) { if (distOn && dI === i + 1) { const f = keyframe(DIST_FRAMES, dT / DIST_S); showS(dists[i], true, f.o, reduced ? 1 : f.s); } else showS(dists[i], false); }
     const gT = H[HUD.gearT], gearOn = distOn || (on && gT >= 0 && gT < GEAR_S);

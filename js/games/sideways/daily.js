@@ -9,7 +9,7 @@
 //   time away + the 3 · 2 · 1 are not run time). A HOLD counts only when its chunk ('!' — sent the moment the page hides) landed inside THE PAUSE
 //   GAP (proof.js#CLOCK.grant — the shared clock kit); else the try is CUT there. The record's go + stamps are the TRUTH: never the node's own.
 //   THE JUDGE = proof.js#judgeNode (the SAME v12 replay a solo run gets — the THUMB, the speed check, the end-burst) on the sealed seed.
-// THE RANKING (the owner): the most CORNERS, then the most PERFECT — ONE number, `better: 'high'` (swScore); a tie after that = posted first.
+// THE RANKING: the most CORNERS, then the most PERFECT — ONE number, `better: 'high'` (swScore); a tie after that = posted first.
 import { judgeNode, logFromChunks, chunkTimes, isHold, RULES, START_LEAD_MS, RESUME_LEAD_MS, HOLDS_MAX, HOLD_MAX_MS, HOLDS_ANY } from './proof.js';
 import { TICK_HZ, CEILING_TICKS } from './tuning.js';
 import { featsOf } from './feats.js';
@@ -80,7 +80,7 @@ export const tryNode = (tr, node) => ({ go: Number(tr && tr.go) || 0, rs: (tr &&
 export function judgeTry({ seed, tr, node }) {
   const v = judgeNode({ seed: String(seed), node: tryNode(tr, node), holds: ALL_HOLDS });
   if (!v.ok) return { r: { c: 0, p: 0, s: 0, k: 0, w: '', d: 0, g: 0, m: 0, hn: 0, ce: 0, bad: String(v.why || 'refused').slice(0, 24) }, v };
-  return { r: { c: v.corners, p: v.perfects, s: swScore(v.corners, v.perfects), k: v.outTick, w: v.cause || '', d: v.distance, g: v.stage, m: v.moves, hn: v.holds, ce: v.escapes | 0, ...(featsOf(v) ? { ft: featsOf(v) } : {}), ...(v.cut ? { cut: 1 } : {}) }, v };   // (THE CARDS PASS: `ft` — the try's feats, feats.js)
+  return { r: { c: v.corners, p: v.perfects, s: swScore(v.corners, v.perfects), k: v.outTick, w: v.cause || '', d: v.distance, g: v.stage, m: v.moves, hn: v.holds, ce: v.escapes | 0, ...(featsOf(v) ? { ft: featsOf(v) } : {}), ...(v.cut ? { cut: 1 } : {}) }, v };   // (`ft` — the try's feats, feats.js)
 }
 
 /** a try whose opening may have been driven starts over at most this often (THE START KEY's own three: api/_lib/start-ask.js#MAX_AGAIN) */

@@ -6,7 +6,7 @@ import { hashString } from '../../core/rng.js';
 export const END_WORDS = Object.freeze({
   out: 'OFF THE ROAD',
   car: 'HIT A CAR',        // (TRAFFIC: your box touched a car's)
-  jump: 'MISSED THE JUMP', // (7A — over the broken edge without the ramp)
+  jump: 'MISSED THE JUMP', // (over the broken edge without the ramp)
   cop: 'BUSTED',           // (THE COP CHASE: he caught you)
   cap: 'OFF THE CHARTS',   // (THE CEILING — 30:00 of driving: no bot reaches it)
 });
@@ -22,7 +22,7 @@ export const causeOf = why => (why === 1 ? 'car' : why === 2 ? 'jump' : why === 
  */
 export const seedOf = (code, matchId, go) => `s${hashString(`${code}:${matchId}:${go}`).toString(36)}${hashString(`sw:${go}:${matchId}:${code}`).toString(36)}`;
 
-/** THE RANKING (the owner): CORNERS first; equal corners → the EARLIER TICK THAT REACHED THAT COUNT (a match row's `t`); still equal
+/** THE RANKING: CORNERS first; equal corners → the EARLIER TICK THAT REACHED THAT COUNT (a match row's `t`); still equal
  *  = a DRAW. The perfects are SHOWN, never ranked (P4A ranked them second — the owner's match rule replaced it). (a < 0 = a is ahead) */
 export const rankCompare = (a, b) => (b.corners - a.corners) || (a.tick - b.tick);
 /** rows { uid, corners, perfects, tick } → [{ uid, rank, corners, perfects, tick }] (a shared place on a full tie) */

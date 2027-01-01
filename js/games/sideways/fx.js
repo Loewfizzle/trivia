@@ -440,7 +440,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
 
   function at(lx, y, lz) { E[0] = P[0] + lx * P[2] - lz * P[3]; E[1] = P[6] + y; E[2] = P[1] + lx * P[3] + lz * P[2]; }
 
-  let PX = 0.52, PY = 0.34;   // (the exhausts: how far out · how high — U2: at the two round pipes)
+  let PX = 0.52, PY = 0.34;   // (the exhausts: how far out · how high — at the two round pipes)
   function pipe(x, tz) { const r = N[FXN.lean], c = Math.cos(r), s = Math.sin(r), lx = x * PX; at(lx * c - PY * s, lx * s + PY * c + (s < 0 ? -s : s) * car.half[0], tz); }
   function pop(size) {
     const tz = car.tail[0][2] + 0.1, bx = -P[3], bz = P[2], ns = size === POP.small ? 1 : size === POP.bang ? 4 : 2, c = JC[I[22] || 1][1];
@@ -648,7 +648,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
 
       {
         const lvl = run === 1 ? d[DR.skl] | 0 : 0, sk = run === 1 ? d[DR.sk] | 0 : 0;
-        // ONE CROSSING starts everything (`mark`: the sounds, the word, the living sky hang on it): its ring; at 20 and 30 NUCLEAR's dark beat too. In one jump with a level: the mark alone
+        // ONE CROSSING starts everything (`mark`: the sounds, the word, THE NUCLEAR MOMENT hang on it): its ring. In one jump with a level: the mark alone
         const mark = run === 1 ? markOf(I[18], sk) : 0, big = mark >= SAY.marks[0];
         if (lvl !== I[22]) {
           const was = I[22];

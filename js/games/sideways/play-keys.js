@@ -11,7 +11,7 @@ export const PAGE_KEYS = Object.freeze([
   'traffic', 'streak', 'cardburst', 'bridge', 'music',
   // where a run starts: N stages up the road · inside a weather zone (clear | fog | snow | storm | tunnel | mouth: mouthTune)
   'from', 'district',
-  // THE CARDS PASS — WHAT'S NEW as for a device that never saw it
+  // WHAT'S NEW as for a device that never saw it
   'whatsnew',
   // a cop chase pinned on
   'chaseon',

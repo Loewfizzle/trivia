@@ -192,7 +192,7 @@ export const TUNE = Object.freeze({
   /** THE SEE LINE (1 — v8; 0 = v7 and older): a car exists only once THE RUN'S OWN CAR has seen it come onto the road beyond THE SEE LINE —
    *  measured from the player, never the pace (traffic.js#trafficSee). v8 = v7's road + its cars, every one of them at least that far away */
   line: 1,
-  /** P6B's add-on — THE PLAYER'S ANCHOR + THE OWN PRUNE (1 — v8; 0 = v7 and older): a stage's cars are timed from THE RUN'S OWN CAR (it passes P,
+  /** THE PLAYER'S ANCHOR + THE OWN PRUNE (1 — v8; 0 = v7 and older): a stage's cars are timed from THE RUN'S OWN CAR (it passes P,
    *  `TRAFFIC.anchorCm` before the bridge's far end) and pruned by it (`pruneCm` before the exit) — never by the pace clock, never by how far
    *  the road was built (traffic.js) */
   anchor: 1,

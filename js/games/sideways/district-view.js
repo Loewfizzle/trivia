@@ -206,7 +206,7 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
   const cA = new THREE.Color(), cB = new THREE.Color();
   // ---- the uniforms the view's own shaders read (the backdrop, the water, the clouds)
   const U = { uFlash: { value: new THREE.Vector2(0, 0.5) }, uCity: { value: 0 }, uPtB: { value: 170 }, uSkyS: { value: 0 }, uGap: { value: new THREE.Vector4(0, 0, 0, 0) }, uLit: { value: new THREE.Vector2(0, 0) }, uSurge: { value: new THREE.Vector2(0, 0) }, uAt: { value: new THREE.Vector2(0, 0) }, uStreet: { value: new THREE.Color() },
-    uAsp: { value: 0.46 }, uDry: { value: new THREE.Vector4(0.8, 0.6, 0.4, 0) }, uDryS: { value: new THREE.Color(DAY_ZONES.snowShade) }, uDryL: { value: new THREE.Color(DAY_ZONES.snowLit) }, uK: { value: 1 }, uDim: { value: 1 } };   // (uDim: U5 — THE DIM, the view's a frame)
+    uAsp: { value: 0.46 }, uDry: { value: new THREE.Vector4(0.8, 0.6, 0.4, 0) }, uDryS: { value: new THREE.Color(DAY_ZONES.snowShade) }, uDryL: { value: new THREE.Color(DAY_ZONES.snowLit) }, uK: { value: 1 }, uDim: { value: 1 } };   // (uDim: THE DIM, the view's a frame)
   const clipU = { value: new THREE.Vector4(0, -1, 0, 0) }, velU = { value: new THREE.Vector3() }, eyeU = { value: new THREE.Vector3(0, 64, 40) }, windU = { value: new THREE.Vector2(...MIST.wind) };
   // ---- TUNNEL CITY: the pair now (TA · TB), THE RINGS, the towers' material (view.js lays them), THE MOUTH's dark
   const TA = new THREE.Color(), TB = new THREE.Color(), five = () => Array.from({ length: 5 }, () => new THREE.Color()), P0 = five(), P1 = five(), PN = five(); PN[0] = TA; PN[1] = TB; PN[2] = U.uStreet.value;   // (the pair: its two colours · the streets' · the roofs' two — before · after · now)

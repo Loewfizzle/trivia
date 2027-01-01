@@ -96,14 +96,16 @@ if (want('first')) await pool(LOOKS.flatMap(look => ['clear', 'fog', 'snow', 'st
     ok(stands.length > 60 && low(stands, 'world') === 1, `${name}: … and it all stands to 4.5 s (${stands.length} frames, the least ${f2(low(stands, 'world'))})`);
     ok(m.end <= 5.6 && L.slice(m.next).every(r => !r.on && !r.world && !r.sky && !r.dark && !r.shown), `${name}: gone at ${f2(m.end)} s (asked: 5.6), nothing left of it`);
   }
-  ok(now.join() === was.join(), `${name}: nothing uploaded, nothing compiled (textures · geometries · programs ${was.join(' · ')} → ${now.join(' · ')})`);
+  // (the word NUCLEAR is the HUD's: its two quads, four corners each, go up the first time it is said, as HOT's and ON FIRE's do on a run with no moment at all. Anything else would be the moment's own)
+  ok(now[0] === was[0] && now[2] === was[2] && now[1] === was[1] + 2, `${name}: nothing uploaded, nothing compiled but the HUD word's own two quads (textures · geometries · programs ${was.join(' · ')} → ${now.join(' · ')})`);
   await done(t, name);
 })));
 
 if (want('late')) {
-  // (the same page twice: once as it is, once with the two pictures held back 8 s; the day alone asks for the night's first sky)
+  // (the same page three times: once so the browser knows its shaders, once as it is, once with the two pictures held back 8 s; the day alone asks for the night's first sky)
   const name = 'LATE', LATE = /sky\/night-1(-flow)?\.webp/, q = 'seed=5&look=day';
   const net = ms => async p => { await p.setCacheEnabled(false); await p.setRequestInterception(true); p.on('request', r => (ms && LATE.test(r.url()) ? setTimeout(() => r.continue().catch(() => {}), ms) : r.continue().catch(() => {}))); };
+  const z = await open(q, { init: TAP, net: net(0) }); await waitFor(z.p, at(1), 60000); await z.close();
   const a = await open(q, { init: TAP, net: net(0) }); await waitFor(a.p, at(1), 60000); const plain = await a.p.evaluate(() => window.__readyAt); await done(a, `${name}, the page as it is`);
   const t = await open(q, { init: TAP, net: net(8000) }), { p } = t;
   ok(await waitFor(p, at(1), 60000), `${name}: the first tap starts the drive`);
@@ -140,9 +142,9 @@ const CASES = {
   // the streak lost to a scrape
   async lost(look, name) { const t = await ghost(`seed=5&look=${look}`), { p } = t; await waitFor(p, at(60)); await rec(p); await hold(p, 10); await until(p, 2); await p.evaluate(() => { const s = window.__sw, k = s.R.sk; window.__n.want = -1; k.n = 0; k.lvl = 0; k.why = 3; k.resets++; }); await gone(p);
     const { L, ev } = await rows(p), m = moments(L)[0], i = L.findIndex(r => r.lit >= 0 && r.n === 0), e = ev.find(x => x[0] === 'streak' && x[2] === 0); ok(!!e && m.end - (L[i].t - m.lit) <= 0.45, `${name}: the streak lost ${f2(L[i].t - m.lit)} s into it: gone ${f2(m.end - (L[i].t - m.lit))} s later (asked: 0.45)`); return t; },
-  // a crash: it stays as it is, then the OUT screen takes it, the next run has none
-  async crash(look, name) { const t = await ghost(`seed=5&look=${look}`), { p } = t; await waitFor(p, at(120)); await rec(p); await hold(p, 10); await until(p, 0.8); await p.evaluate(() => { window.__sw.driver(null); window.__n.want = -1; });
-    await waitFor(p, "window.__sw.state() === 'out'", 30000); await sleep(700); await p.evaluate(() => window.__sw.start()); await waitFor(p, at(40)); const { L } = await rows(p), c = L.filter(r => r.st === 'crash'), o = L.filter(r => r.st === 'out'), g = o.find(r => r.lit < 0), run = L.slice(L.indexOf(o[o.length - 1]) + 1);
+  // a crash with the streak still on him (a car, a gap: over the edge he scrapes the barrier first, and that is `lost`): it stays as it is, then the OUT screen takes it, the next run has none
+  async crash(look, name) { const t = await ghost(`seed=5&look=${look}`), { p } = t; await waitFor(p, at(120)); await rec(p); await hold(p, 10); await until(p, 0.8); await p.evaluate(() => { window.__sw.driver(null); });
+    await waitFor(p, "window.__sw.state() === 'out'", 30000); await p.evaluate(() => { window.__n.want = -1; }); await sleep(700); await p.evaluate(() => window.__sw.start()); await waitFor(p, at(40)); const { L } = await rows(p), c = L.filter(r => r.st === 'crash'), o = L.filter(r => r.st === 'out'), g = o.find(r => r.lit < 0), run = L.slice(L.indexOf(o[o.length - 1]) + 1);
     ok(c.length > 20 && c[0].world === 1 && high(c, 'world') === low(c, 'world') && low(c, 'sky') === 1, `${name}: ${f2(c[0] && c[0].t - c[0].lit)} s into it the car goes OUT — it stays as it is (world ${f2(low(c, 'world'))} … ${f2(high(c, 'world'))} over ${c.length} frames of the crash)`);
     ok(!!g && g.t - o[0].t <= 0.35, `${name}: gone ${f2(g && g.t - o[0].t)} s into the OUT screen (asked: 0.35)`); ok(run.length > 20 && run.every(r => r.lit < 0 && !r.shown && !r.dark), `${name}: none of it in the next run (${run.length} frames)`); return t; },
   // the page put away in the middle of it (a locked phone): back, its clock stood still — the lab's run goes straight on; the game's own solo run comes back through PAUSED · 3 · 2 · 1
@@ -155,7 +157,7 @@ const CASES = {
   // my crash, then the leader's car
   async watch(look, name) { const t = await ghost(`seed=5&look=${look}`), { p } = t; await waitFor(p, at(700), 60000);
     await p.evaluate(async () => { const s = window.__sw, P = await import('/js/games/sideways/proof.js'), n = s.R.n, node = { go: 1, c: {} }; for (let i = 0, k = 0; i < n; i += 20, k++) node.c[k] = { at: 1, s: P.packRange(s.R, [], i, Math.min(n, i + 20)) }; s.setMatch(true); s.setGhosts([{ uid: 'r1', name: 'MIA', seat: 1 }]); s.adopt({ seed: s.seed(), t0: performance.now() + 200 }); s.feedGhost('r1', node); });
-    await waitFor(p, at(120)); await rec(p); await hold(p, 10); await until(p, 1); await p.evaluate(() => { window.__sw.driver(null); window.__n.want = -1; }); await waitFor(p, "window.__sw.state() === 'crash'", 20000);
+    await waitFor(p, at(120)); await rec(p); await hold(p, 10); await until(p, 1); await p.evaluate(() => { window.__sw.driver(null); }); await waitFor(p, "window.__sw.state() === 'crash'", 20000);
     const was = await p.evaluate(() => { const i = window.__sw.view.info().nuke; window.__sw.watch('r1'); window.__n.at = window.__n.L.length; return i; }); await waitFor(p, 'window.__n.L.length > window.__n.at + 100', 20000); const r = await p.evaluate(() => ({ at: window.__n.at, who: window.__sw.watching() })), { L } = await rows(p);
     ok(was.world === 1 && r.who === 'r1', `${name}: it stood in my crash (${f2(was.world)}), then I watch ${r.who}`); ok(L.slice(r.at + 1).every(x => x.lit < 0 && !x.shown && !x.dark), `${name}: gone at the switch, nothing for him (${L.length - r.at - 1} frames)`); return t; },
   // the graphics context lost + given back in the middle of it, and under a streak of 12

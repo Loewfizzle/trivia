@@ -40,7 +40,7 @@ export function createGhost(seed = 1, T = undefined) {
     ci: 0, ri: 0, wi: 0,                                // each car's next event (a cursor into lt · li)
     done: false, bad: false, fresh: false, held: false, heldAt: 0, lost: false, over: false, outAt: 0,
     off: false, ox: 0, oy: 0, oh: 0, ot0: 0, seen: false, watchOn: false, watchDirty: false,
-    x: 0, y: 0, h: 0, a: 0, corners: 0, idx: 0, ju: -1, cop: 0,  // what is DRAWN (metres · radians · how much of it shows · 7A: its flight 0 … 1, −1 on the ground)
+    x: 0, y: 0, h: 0, a: 0, corners: 0, idx: 0, ju: -1, cop: 0,  // what is DRAWN (metres · radians · how much of it shows · its flight 0 … 1, −1 on the ground)
   };
   resetGhost(G, seed, T);
   return G;
@@ -197,7 +197,7 @@ export function stopWatch(G) { G.watchOn = false; }
 export const markText = (name, gap) => `${name} ${gap >= 0 ? '+' : '−'}${Math.abs(gap)}`;
 const aheadFirst = (a, b) => (b.corners - a.corners) || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0);
 /** whom to follow: `stay` while still on the road AND heard — else THE LEADER (the most corners) among those we hear, else anyone.
- *  FIX A — the review's S5: a phone gone silent mid-run (LOST — a closed tab, a dead phone) is never kept: its car would stand there */
+ *  the review's S5: a phone gone silent mid-run (LOST — a closed tab, a dead phone) is never kept: its car would stand there */
 export function follow(rows, stay = '') {
   let lead = null, any = null;
   for (let i = 0; i < rows.length; i++) {

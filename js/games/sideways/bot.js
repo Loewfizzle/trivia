@@ -1,6 +1,6 @@
 // SIDEWAYS — THE GHOST BOTS (docs/sideways.md "THE SIM"): whole runs before pixels. PURE + INTEGERS ONLY (a bot's run is the same
 // in Node, Chromium and WebKit: the cross-engine sweep plays them). A bot only ever answers THE INPUT for the next tick (0 · 2 left ·
-// 3 right — TWO THUMBS, the only steering since P3A: it picks the half of the screen itself) — it plays through THE engine's tick.
+// 3 right — TWO THUMBS, the only steering: it picks the half of the screen itself) — it plays through THE engine's tick.
 //   THE ACE     looks ahead: every tick it tries "hold" and "let go" now, then a few simple drivers, a second and a half up the road, and
 //               keeps the one that stays furthest from the edge. It proves the road: a corner the ace can't take is an impossible corner.
 //   THE SKILLS  the same eyes, a human's hands: a bot decides for `lag` ticks from now (it anticipates, as a player does) and its thumb
@@ -14,7 +14,7 @@ import { DS, FP, DEG, TUNE, IN_NONE, IN_LEFT, IN_RIGHT, TRAFFIC } from './tuning
 
 /** the timing a skill has: decide `lag` ticks ahead, land within ± `noise` ticks (a tick = 16.7 ms), never two flips of the thumb within
  *  `gap` ticks (no human dabs at 15 a second: even the ace holds or lets go for a tenth of a second).
- *  P2B — RE-RANKED TO REAL THUMBS (LIGHTS OUT P7's lesson; docs/sideways.md "THE RETUNE"): the owner's FIRST run lasted 187 s where P2A's
+ *  RE-RANKED TO REAL THUMBS (LIGHTS OUT P7's lesson; docs/sideways.md "THE RETUNE"): the owner's FIRST run lasted 187 s where P2A's
  *  `decent` bot lasted 165 — a real first-timer plays like at least that bot. So every profile moved up a rung, by NAME (the hands are P2A's):
  *    first   a REAL FIRST-TIMER      = P2A's `decent` hands (± 50 ms)
  *    decent  a REAL DECENT PLAYER    = P2A's `sharp` hands (± 17 ms)

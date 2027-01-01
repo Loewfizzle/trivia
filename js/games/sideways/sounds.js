@@ -1,4 +1,4 @@
-// SIDEWAYS — THE SOUNDS' TABLE + THE MIX + THE SMALL RULES (U4 … U6 — docs/sideways.md "THE SOUND"). PURE: no audio, no DOM, no clock — the list
+// SIDEWAYS — THE SOUNDS' TABLE + THE MIX + THE SMALL RULES (U4 … docs/sideways.md "THE SOUND"). PURE: no audio, no DOM, no clock — the list
 // of sounds, ONE table of levels, THE ENGINE's pitch + level by the speed + its revs (fx.js#revStep), the crackle's rule, THE ANNOUNCER's order. The player
 // is sfx.js. A VIEW's file: the engine, the replay and the hash never hear it — the game works silent.
 import { SOUND_DATA } from './sound-data.js';
@@ -29,10 +29,9 @@ export const VOICES = 10;
 const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x), gain = dB => Math.pow(10, dB / 20);
 
 // ---- THE MIX — ONE TABLE: how loud each sound IS (dB: the K-weighted level of its loudest 100 ms THROUGH A PHONE's SPEAKER, full scale = 0);
-// the gain on the file follows from the file's own number (sound-data.js `phone`). THE ORDER (the owner): 1 the crash · 2 the announcer ·
+// the gain on the file follows from the file's own number (sound-data.js `phone`). THE ORDER: 1 the crash · 2 the announcer ·
 // 3 PERFECT, GEAR UP, NUCLEAR · 4 the whoop, the air brake, the siren up close · 5 the gem, the near miss, the horns · 6 the release pops ·
-// 7 the engine, the corner note · 8 the screech. (the ENGINE went down 10 dB, nothing else moved but the screech with it. In bed with headphones a bang
-// must not hurt: what holds that is the bang's OWN level — none may go up — no longer its distance to the engine, 15.5 … 18 dB now.)
+// 7 the engine, the corner note · 8 the screech. TRAP: in bed with headphones a bang must not hurt: no bang's own level may go up
 // LEVEL goes IN; what comes OUT is what counts: the limiters bite each file differently, so the numbers inside a group are trimmed by the
 // game's RECORDED output (tests/integration/sideways-ears.mjs --only=single), over the engine at full pull: crash +18 · announcer +17.5 · bangs +15.7 … 16.7 · ≈ +15 · +11.4 … 14.5 · pops +10.6 … 11.3 · the corner note +0.8 · the screech −5.6
 export const LEVEL = Object.freeze({
@@ -84,7 +83,7 @@ export const musicFor = look => [look === 'day' ? MUSIC.day : MUSIC.night, MUSIC
 // swells, it never yelps · the level `quiet` dB softer at the bottom · a very small FLUTTER (a new place every `every` s, eased over `ease` s)
 export const ENGINE = Object.freeze({ lo: 0.74, hi: 1.02, v0: 25.2, v1: 40.5, r0: 0.9, span: 0.2, soft: 0.12, quiet: -3, flutter: 0.004, every: 0.05, ease: 0.08,
   lift: 0.05, liftS: 0.55, fadeIn: 0.25, cut: 0.02 });
-/** `?engine=old` — the same loop UNTOUCHED, as it was before U4: the pitch by the speed alone (+ a little in a slide), no revs, no dip under a
+/** `?engine=old` — the same loop UNTOUCHED, as it was before the pitch by the speed alone (+ a little in a slide), no revs, no dip under a
  *  one-shot; its own gains (× the limiter's trim of that time) */
 export const ENGINE_OLD = Object.freeze({ v0: 24, v1: 32.6, r0: 0.8, r1: 1.24, slide: 0.05, lift: 0.1, gain: Object.freeze([0.15, 0.21]), trim: 0.8 });
 /** WHICH ONE PLAYS: this one word — 'new' | 'old' (the test page + the lab: `?engine=` names the other) */
@@ -185,7 +184,7 @@ export const sayNew = () => sayReset(new Float64Array(SAY_WAS + SAYS), 0);
 export function sayReset(Q, t) { Q.fill(0); for (let k = 0; k <= SAY_END; k++) Q[k] = -1; Q[SAY_RUN] = t; return Q; }
 /** ask for a line at `at` — once a run each, but the streak's three (each is earned with new links): every time */
 export function sayAsk(Q, k, at) { if (Q[SAY_WAS + k] === 1 && (k < SAY.impossible || k > SAY.nuclear)) return false; Q[SAY_WAS + k] = 1; Q[k] = at; return true; }
-/** U8 + U9 — the streak went from `was` to `now`: over 20 → UNSTOPPABLE, over 30 → IMPOSSIBLE, over both → the higher one alone · lost before it was said: not said */
+/** U8 + the streak went from `was` to `now`: over 20 → UNSTOPPABLE, over 30 → IMPOSSIBLE, over both → the higher one alone · lost before it was said: not said */
 export function sayStreak(Q, was, now, t) {
   const m = markOf(was, now), [lo, hi] = SAY.marks;
   if (now < lo || m === hi) Q[SAY.unstoppable] = -1;

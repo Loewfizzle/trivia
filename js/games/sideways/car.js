@@ -71,7 +71,7 @@ function assemble({ paintG, restG, lampG, hubs, head, tail, half, tris, podG, gl
   };
 }
 
-// ---- U2 — THE NEW CAR (scripts/build-sideways-car.mjs → car-e.glb: metres, the nose −Z): the body + its outline = ONE mesh, one picture, flat light
+// ---- THE NEW CAR (scripts/build-sideways-car.mjs → car-e.glb: metres, the nose −Z): the body + its outline = ONE mesh, one picture, flat light
 export const CAR_E_URL = new URL('../../../assets/sideways/models/car-e.glb', import.meta.url);
 export const CAR_E_REV = 1;
 /** THE PICTURE's reading (the car + the rivals): alpha 128 = PAINT (rgb 0) · 255 = its own colour · uWing = the wing's pale edge (a pale tint of the
@@ -152,7 +152,7 @@ export async function loadCar() {
 }
 
 /** the lamps as the player sees them (from behind, above): a round light, 5 pt on the phone, on top of each pod's front (#FFFBE8). In: the glass's
- *  geometry (in the pods' own frame: they go down with them) → the same + the two discs (aO 3) + U3: THE BEAMS' quad (aO 4) — by night only: `glassN` = the indices without them, `userData.solid` = without the beams */
+ *  geometry (in the pods' own frame: they go down with them) → the same + the two discs (aO 3) + THE BEAMS' quad (aO 4) — by night only: `glassN` = the indices without them, `userData.solid` = without the beams */
 function lampDiscs(g) {
   const p = [...g.attributes.position.array], n = [...g.attributes.normal.array], u = [...g.attributes.uv.array], o = [...g.attributes.aO.array], ix = [...g.index.array], R = 0.2, S = 12;
   for (const x of [-0.881, 0.881]) {

@@ -192,7 +192,7 @@ function stopLoops(fade = ENGINE.cut) {
   loops.src.fill(null); loops.g.fill(null);
 }
 
-// ---- 7B — THE SIREN: a loop of its own while a cop chases (made at the whoop, let go at the bridge / the crash / the run's end) — the
+// ---- THE SIREN: a loop of its own while a cop chases (made at the whoop, let go at the bridge / the crash / the run's end) — the
 // game's padded-loop way (sound-data.js: the window [at, at + loop] of the padded file) — never the MP3's lead-in at the seam
 const siren = { on: false, owed: false, ctx: null, src: null, g: null, bed: null, lvl: 0, starts: 0 };
 const sirenGain = close => db(sirenDb(close) - BY.siren.data.phone);
@@ -223,7 +223,7 @@ function sirenOff(fade, hold = 0) {
   siren.src = null; siren.g = null;
 }
 
-// ---- THE DISTRICTS — THE RAIN: a loop of its own while it rains (the siren's way: the padded file's own window) · THE TUNNEL ECHO: ONE
+// ---- THE RAIN: a loop of its own while it rains (the siren's way: the padded file's own window) · THE TUNNEL ECHO: ONE
 // feedback delay behind a send the engine's + the siren's gains feed (made once a context; the send is at 0 outside the tunnel)
 const rain = { on: false, ctx: null, src: null, g: null, bed: null, lvl: 0, starts: 0 };
 const RAIN = lateGain('rain', STORM_SND.rain), THUNDER = lateGain('thunder', STORM_SND.thunder);
