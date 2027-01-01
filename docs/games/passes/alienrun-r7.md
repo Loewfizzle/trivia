@@ -50,7 +50,10 @@ Three hard farm pieces got a fifth row, the farm's second half starts with bales
 @@SPEED@@
 
 ## FRESH EYES
-@@EYES@@
+A reviewer who built none of it, at phone size, in color and in gray, next to three pictures of BOT BLITZ. Two rounds.
+
+First round, fixed: the plane's white edge was too thin up close, the two yellow wings turned white in gray (the lower wing is a step darker now) · some clouds had ruler-straight undersides · the far clouds looked like fish scales (now uneven, one lit cap each) · the bale's rim was thin.
+Second round: all four fixed, nothing to stop for. Said and left: the combine is dark in gray at 1.2 s, its lamps and teeth still read · one nearly empty navy moment at the end of the fall, about 0.15 s · the bale's rim is at the edge of a lid: thinner if Ben wants · the far clouds are very smooth.
 
 ## NOT HEARD, NOT MEASURED
 No one has heard this on a real iPhone. Levels and moments are measured on the PC; taste is Ben's. The frame rate on a real iPhone is not measured.
