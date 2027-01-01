@@ -42,3 +42,6 @@ Nothing in the picture. There is no music yet.
 
 ## NOT MEASURED
 The frame rate on a real iPhone. No one has played Times Square with a thumb.
+
+## The cloud's red (not this game)
+Run 53182114536: nine of ten jobs green, GLOW WORDS ANY TIME's browser test red (21 of 22): the pop-up said no BEST. That line is written by a small file that comes after the pop-up; the test looked once, 0.8 s later, too early for a slow cloud machine. Made red on purpose (that file held back 3 s: the same picture), then green with the test waiting for the line. The site is the same, only the test changed.
