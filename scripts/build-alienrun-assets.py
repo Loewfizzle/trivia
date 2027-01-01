@@ -282,9 +282,132 @@ def finish_buggy():
     m = LO.weld(creased(m, 34)); return solid(m), None
 
 
+# ---------------------------------------------------------------- THE FARM'S TWO (R5): the cow (550,000 triangles, a picture) + the crop duster (19,000, one piece)
+def vote(kind, F, P, rounds=6, n=8):
+    """a face votes with its neighbours: clean edges between two colours"""
+    T = by_place(P)[F]; a = np.concatenate([T[:, 0], T[:, 1], T[:, 2]]); b = np.concatenate([T[:, 1], T[:, 2], T[:, 0]]); f = np.tile(np.arange(len(F)), 3); key = np.minimum(a, b) * (T.max() + 1) + np.maximum(a, b); o = np.argsort(key, kind='stable'); k, g = key[o], f[o]; same = np.nonzero(k[1:] == k[:-1])[0]; x, y = g[same], g[same + 1]
+    for _ in range(rounds):
+        v = np.zeros((len(F), n)); np.add.at(v, (x, kind[y]), 1); np.add.at(v, (y, kind[x]), 1); v[np.arange(len(F)), kind] += 0.5; kind = v.argmax(1)
+    return kind
+
+
+def coarse(P, F, cell, *fields):
+    """corners in one small cube become one (their middle): a model too fine to collapse in one go"""
+    _, inv = np.unique(np.floor(P / cell).astype(np.int64), axis=0, return_inverse=True); inv = inv.reshape(-1); n = inv.max() + 1; c = np.bincount(inv, minlength=n)[:, None]; mean = lambda A: np.stack([np.bincount(inv, A[:, k], n) for k in range(A.shape[1])], 1) / c
+    T = inv[F]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; _, one = np.unique(np.sort(T, 1), axis=0, return_index=True); return (mean(P), T[np.sort(one)]) + tuple(mean(f) for f in fields)
+
+
+def relax(P, F, rounds, k=0.5):
+    """a corner moves toward the middle of its neighbours and half back (the steps of the cubes go, the size stays)"""
+    e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); e = np.unique(np.sort(e, 1), axis=0); d = np.bincount(e.reshape(-1), minlength=len(P))[:, None].clip(1)
+    for i in range(rounds * 2): S = np.zeros_like(P); np.add.at(S, e[:, 0], P[e[:, 1]]); np.add.at(S, e[:, 1], P[e[:, 0]]); P = P + (S / d - P) * (k if i % 2 == 0 else -k * 1.04)
+    return P
+
+
+def split_at(P, F, v, *fields):
+    """every triangle the line v = 0 runs through is cut along it → P, F, which side a face is on, the fields"""
+    v = np.where(np.abs(v) < 1e-5, 1e-5, v); P = list(P); X = [list(f) for f in fields]; made, out, side = {}, [], []
+    def cut(a, b):
+        k = (min(a, b), max(a, b))
+        if k not in made: t = np.clip(v[a] / (v[a] - v[b]), 0.06, 0.94); made[k] = len(P); P.append(P[a] + (P[b] - P[a]) * t); [x.append(x[a] + (x[b] - x[a]) * t) for x in X]
+        return made[k]
+    for f in F:
+        s = v[f] > 0
+        if s.all() or not s.any(): out.append(list(f)); side.append(bool(s[0])); continue
+        i = int(np.nonzero(s == (s.sum() == 1))[0][0]); a, b, c = int(f[i]), int(f[(i + 1) % 3]), int(f[(i + 2) % 3]); d, e = cut(a, b), cut(a, c); out += [[a, d, e], [d, b, c], [d, c, e]]; side += [bool(s[i]), not s[i], not s[i]]
+    return (np.array(P), np.array(out), np.array(side)) + tuple(np.array(x) for x in X)
+
+
+def islands(kind, F, P, least):
+    """a spot of one colour smaller than `least` faces takes the colour round it"""
+    T = by_place(P)[F]
+    for c in np.unique(kind):
+        f = np.nonzero(kind == c)[0]; root = np.arange(T.max() + 1)
+        while True:
+            m = root[T[f]].min(1); new = root.copy(); [np.minimum.at(new, T[f][:, k], m) for k in range(3)]; new = new[new]
+            if (new == root).all(): break
+            root = new
+        p = root[T[f, 0]]; u, n = np.unique(p, return_counts=True)
+        for q in u[n < least]: g = f[p == q]; at = np.isin(T, T[g]).any(1) & (kind != c); kind[g] = np.bincount(kind[at]).argmax() if at.any() else c
+    return kind
+
+
+def paint(P, F, kind, pal, tris, deg):
+    idx = F.reshape(-1); m = plain(P[idx], np.arange(len(idx)).reshape(-1, 3), np.round(np.repeat(pal[kind], 3, 0) * 255) / 255); m = LO.decimate(m, tris); return m if deg is None else LO.weld(creased(m, deg))
+
+
+# (white: the lightest of the three steps is C9CFE4, so what stands here is darker: pure white belongs to the edges)
+lit = lambda h: (hexc(h) - 0.045) / 1.08
+COW = np.stack([lit(0xC9CFE4), hexc(0x23263A), hexc(0xE58FA6), hexc(0x6D7396), hexc(0x141627), hexc(0xB8647E)])   # white · black · pink · the lids · pupils + hooves · inside her ears
+def cow():
+    keep = os.path.join(CACHE, 'cow-coarse.npz')
+    if not os.path.exists(keep):
+        j, bn = LO.read_glb(art_src.need(os.path.join(SRC, 'cow.glb'))); pr = j['meshes'][0]['primitives'][0]; P = LO.acc(j, bn, pr['attributes']['POSITION']).astype(np.float64); uv = LO.acc(j, bn, pr['attributes']['TEXCOORD_0']).astype(np.float64); F = LO.acc(j, bn, pr['indices'])[:, 0].astype(np.int64).reshape(-1, 3); tex = np.asarray(LO.image_of(j, bn, 0), float) / 255; H, W = tex.shape[:2]
+        c = tex[np.clip((uv[:, 1] * H).astype(int), 0, H - 1), np.clip((uv[:, 0] * W).astype(int), 0, W - 1)][:, :3]; head = (P[:, 2] > 0.55)
+        P, F, c = coarse(P, F, 0.0135, c); np.savez(keep, P=P, F=F, c=c)
+    z = np.load(keep); P, F, c = z['P'], z['F'], z['c']; print('  cow, coarse:', len(F), 'triangles', P.min(0).round(3), P.max(0).round(3))
+    lum = c @ np.array([0.3, 0.59, 0.11]); pink = c[:, 0] - c[:, 1:].mean(1)
+    # ---- her eyes: too small for the picture to survive: their places are read from the lids' brown, the patch round them is closed black, they are made new
+    lid = (c[:, 0] - c[:, 2] > 0.035) & (lum > 0.28) & (lum < 0.62) & (P[:, 2] > 0.55) & (P[:, 1] > 0.37) & (P[:, 1] < 0.47) & (pink < 0.09); N = smooth_normals(P, F); eyes = []
+    for s in (P[:, 0] < 0.145, P[:, 0] >= 0.145): q = lid & s; at = np.median(P[q], 0); q = q & (np.linalg.norm(P - at, axis=1) < 0.06); eyes.append((P[q].mean(0) - [0, 0.014, 0], unit(N[q].mean(0))))
+    print('  her eyes:', [(a.round(3).tolist(), n.round(2).tolist()) for a, n in eyes])
+    for a, _ in eyes: r = np.linalg.norm(P - a, axis=1) < 0.085; lum[r] = 0.05; pink[r] = 0
+    ease = lambda f, r: relax(np.stack([f, f, f], 1), F, r)[:, 0]; L, K = ease(lum, 2) - 0.42, ease(pink, 2) - 0.13; P = relax(P, F, 2)
+    # ---- her head looks straight ahead (the view turns it): the neck's share k, the turn about its foot
+    NECK = np.array([0.0, 0.1, 0.50]); share = lambda P: smooth(0.40, 0.66, P[:, 2] + 0.10 * (P[:, 1] - 0.2)) * smooth(-0.02, 0.16, P[:, 1]); nose = P[P[:, 2] > 0.90].mean(0); yaw = math.atan2(nose[0], nose[2] - NECK[2]); print('  her nose', nose.round(3), 'turned by', round(yaw, 3))
+    def straight_on(P, k=None):
+        a = -yaw * (share(P) if k is None else k); q = P - NECK; return np.stack([q[:, 0] * np.cos(a) + q[:, 2] * np.sin(a), q[:, 1], -q[:, 0] * np.sin(a) + q[:, 2] * np.cos(a)], 1) + NECK
+    made = []
+    for a, n in eyes:
+        t = unit(np.cross([0, 1, 0], n)); up = np.cross(n, t)
+        for kind, r, flat, off, half in ((0, 0.056, 0.45, (0, 0, 0), 0), (4, 0.027, 0.35, (0.006, -0.008, 0.017), 0), (3, 0.062, 0.5, (0, 0.002, 0.001), 1)):   # (the eye, what she looks with, the heavy lid: half a ball over it)
+            g, h = 12, 6; V = [];
+            for i in range(h + 1):
+                for k in range(g): b = math.pi * i / h; l = 2 * math.pi * k / g; V.append((math.sin(b) * math.cos(l), math.cos(b), math.sin(b) * math.sin(l)))
+            V = np.array(V); V[:, 1] = np.maximum(V[:, 1], 0.12) if half else V[:, 1]; T = [(i * g + k, i * g + (k + 1) % g, (i + 1) * g + k) for i in range(h) for k in range(g)] + [(i * g + (k + 1) % g, (i + 1) * g + (k + 1) % g, (i + 1) * g + k) for i in range(h) for k in range(g)]; V = V[:, [0]] * r * t + V[:, [1]] * r * 0.92 * up + V[:, [2]] * r * flat * n + a + off[0] * t + off[1] * up + off[2] * n; made.append((straight_on(V, np.ones(len(V))), np.array(T), kind))
+    P = straight_on(P)
+    P, F, _, L, K = split_at(P, F, L, L, K); P, F, _, L, K = split_at(P, F, np.where(L < -0.25, -0.1, K), L, K); mid = P[F].mean(1); kind = np.where(L[F].mean(1) < 0, 1, 0); kind[(K[F].mean(1) > 0) & (L[F].mean(1) > -0.25)] = 2; kind = islands(vote(kind, F, P, 4), F, P, 260); kind[(kind == 1) & (mid[:, 1] < -0.515)] = 4; kind[(kind == 2) & (mid[:, 1] > 0.36)] = 5
+    print('  cut along her patches:', len(F)); m = paint(P, F, kind, COW, 2620, None); parts = [m]
+    for V, T, k in made:
+        ok = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) > 1e-7; T = T[ok]; q = V[T]; c0 = V.mean(0); out = ((np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]) * (q.mean(1) - c0)).sum(1) < 0); T[out] = T[out][:, ::-1]; idx = T.reshape(-1); parts.append(plain(V[idx], np.arange(len(idx)).reshape(-1, 3), np.tile(np.round(COW[k] * 255) / 255, (len(idx), 1))))
+    P = np.concatenate([p['P'] for p in parts]); C = np.concatenate([p['COL'] for p in parts]); n = np.cumsum([0] + [len(p['P']) for p in parts]); F = np.concatenate([p['F'] + n[i] for i, p in enumerate(parts)]); k = np.concatenate([share(P[:n[1]]), np.ones(n[-1] - n[1])])
+    m = plain(P, F, C); m['K'] = k; m['N'] = smooth_normals(P, F); inv = by_place(P)
+    for _ in range(2):   # (a three-step light shows every dent of a small mesh: her normals are smoothed over their neighbours)
+        A = np.zeros((inv.max() + 1, 3)); T = inv[F]; Np = np.zeros_like(A); Np[inv] = m['N']; A += Np
+        for a, b in ((0, 1), (1, 2), (2, 0)): np.add.at(A, T[:, a], Np[T[:, b]] * 0.5); np.add.at(A, T[:, b], Np[T[:, a]] * 0.5)
+        m['N'] = unit(A)[inv]
+    # ---- her size: back at 1.4 m, 2.2 m long, her nose at z = 0
+    P = m['P']; P[:, 1] -= P[:, 1].min(); back = P[(np.abs(P[:, 2]) < 0.25) & (np.abs(P[:, 0]) < 0.1), 1].max(); s = np.array([1.17, 1.4 / back, 2.2 / (P[:, 2].max() - P[:, 2].min())]); P *= s; z1 = P[:, 2].max(); P[:, 2] -= z1; m['N'] = unit(m['N'] / s)
+    m['PART'] = np.round(m['K'] * 255).astype(np.int64); m = solid(LO.weld(m)); pivot = NECK * s - [0, 0, z1]; print('  the neck turns about z =', round(float(pivot[2]), 3), '· her back', round(1.4, 2), 'her head', P[:, 1].max().round(3)); return m, m['PART'].astype(np.uint8)
+
+
+def cropduster():
+    j, bn = LO.read_glb(art_src.need(os.path.join(SRC, 'cropduster.glb'))); pr = j['meshes'][0]['primitives'][0]; P = LO.acc(j, bn, pr['attributes']['POSITION']).astype(np.float64); P = np.stack([P[:, 2], P[:, 1], -P[:, 0]], 1); uv = LO.acc(j, bn, pr['attributes']['TEXCOORD_0']).astype(np.float64); F = LO.acc(j, bn, pr['indices'])[:, 0].astype(np.int64).reshape(-1, 3)   # (its nose looks along -x in the file)
+    tex = np.asarray(LO.image_of(j, bn, 0), float) / 255; H, W = tex.shape[:2]; votes = np.zeros((len(F), 8))
+    for b in ((1 / 3, 1 / 3, 1 / 3), (0.6, 0.2, 0.2), (0.2, 0.6, 0.2), (0.2, 0.2, 0.6)):
+        q = sum(uv[F[:, k]] * b[k] for k in range(3)); c = tex[np.clip((q[:, 1] * H).astype(int), 0, H - 1), np.clip((q[:, 0] * W).astype(int), 0, W - 1)][:, :3]; votes[np.arange(len(F)), np.where(c[:, 2] - c[:, 0] > 0.15, 1, np.where(c[:, 0] - c[:, 2] > 0.25, 0, 2))] += 1
+    kind = vote(votes.argmax(1), F, P, 4); mid = P[F].mean(1); kind[(kind == 2) & (mid[:, 2] > 0.66)] = 3
+    # ---- wheels + legs off: all that hangs below the lower wing, and the stubs before it that stand off the round body; the holes are closed
+    x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; off = ((y < -0.197) & (x > 0.12) & (z > -0.35)) | ((z > 0.15) & (y < -0.06) & (np.hypot(x, y - 0.10) > 0.262) & (x < 0.34) & (z > 0.395)) | (y < -0.235); keep = ~off[F].any(1); F, kind = F[keep], kind[keep]
+    inv = by_place(P); big = pieces(P, F); big = big == np.bincount(big).argmax(); F, kind = F[big], kind[big]; T = inv[F]; rep = np.zeros(inv.max() + 1, np.int64); rep[inv] = np.arange(len(P)); E = {}
+    for f in T:
+        for k in range(3): E[(int(f[k]), int(f[(k + 1) % 3]))] = 1
+    nx = {b: a for (a, b) in E if (b, a) not in E}; P = list(P); add = []; seen = set()
+    for a in sorted(nx):
+        if a in seen: continue
+        L = [a]; seen.add(a); b = nx[a]
+        while b != a and b in nx and b not in seen: L.append(b); seen.add(b); b = nx[b]
+        if len(L) > 2: P.append(np.mean([P[rep[q]] for q in L], 0)); add += [(rep[L[i]], rep[L[(i + 1) % len(L)]], len(P) - 1) for i in range(len(L))]
+    P = np.array(P); print('  the plane: holes closed with', len(add), 'triangles'); F = np.concatenate([F, np.array(add)]); kind = np.concatenate([kind, np.zeros(len(add), np.int64)])
+    YEL, BLU, GLA, NOS = hexc(0xFFE01A), hexc(0x1F55E0), hexc(0x10163A), hexc(0x55648C); m = paint(P, F, kind, np.stack([YEL, BLU, GLA, NOS]), 3000, 48)
+    # ---- its size: wing to wing 1.5 m in height, evenly; then the wings alone are drawn out to 7.4 m (their tips + struts keep their width)
+    P = m['P']; wing = np.abs(P[:, 0]) > 0.45; w = wing & (P[:, 2] > -0.25); lo, hi = P[w, 1].min(), P[w, 1].max(); s = 1.5 / (hi - lo); P = P * s; P[:, 1] += 1.53 - lo * s; P[:, 1] = np.maximum(P[:, 1], 1.53); P[:, 2] -= P[:, 2].max(); ax = np.abs(P[:, 0]); half = ax[w].max(); pull = 3.7 - half; q = np.array([0.50, 0.90, 1.24, 1.60, half]); to = np.array([0.50, 0.90 + pull * 0.55, 1.24 + pull * 0.55, 1.60 + pull, 3.7]); on = (P[:, 2] > (-0.25 - m['P'][:, 2].max()) * s) & (ax > 0.5); P[on, 0] = np.sign(P[on, 0]) * np.interp(ax[on], q, to); m['P'] = P
+    m = solid(m); print('  the plane:', P.min(0).round(3), P.max(0).round(3)); return m, None
+
+
 def props():
     g = LO.GlbOut(); L = []
-    for name, make in (('ufo', ufo), ('astronaut', astronaut), ('buggy', finish_buggy)): m, part = make(); L.append(add_mesh(g, name, m, part)); print(f"  {name}: {len(m['F'])} triangles, {m['P'].min(0).round(2)} … {m['P'].max(0).round(2)}")
+    for name, make in (('ufo', ufo), ('astronaut', astronaut), ('buggy', finish_buggy), ('cow', cow), ('cropduster', cropduster)): m, part = make(); L.append(add_mesh(g, name, m, part)); print(f"  {name}: {len(m['F'])} triangles, {m['P'].min(0).round(2)} … {m['P'].max(0).round(2)}")
     write(os.path.join(OUT, 'models', 'props.glb'), g, L, {'v': 1})
 
 
