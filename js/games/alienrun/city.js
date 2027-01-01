@@ -75,7 +75,7 @@ void main() { // vS = (the house's own number, its color: 0 blue, 1 plum, 2 bric
   float run = smoothstep(st - fw.x, st + fw.x, k) * (1.0 - smoothstep(st + n - fw.x, st + n + fw.x, k)), one = h2(vec2(i.x + vS.x * 7.0, i.y)), pane = (1.0 - smoothstep(0.32, 0.32 + fw.x, abs(f.x - 0.5))) * (1.0 - smoothstep(0.27, 0.27 + fw.y, abs(f.y - 0.52))) * step(0.13, one), soft = smoothstep(0.20, 0.55, max(fw.x, fw.y));
   float lit = on * mix(run * pane, run * 0.42 * (1.0 - smoothstep(0.22, 0.42 + fw.y, abs(f.y - 0.52))), soft); vec3 glow = mix(${glsl(L.win)}, ${glsl(L.win2)}, step(0.86, h2(vec2(b + 3.0, i.y + vS.x)))); glow *= 0.78 + 0.22 * fract(one * 7.0); c = mix(c, glow, lit * (0.92 - 0.25 * smoothstep(60.0, 120.0, vD)));
   float fog = smoothstep(uFog.x, uFog.y, vD), low = 0.5 * smoothstep(30.0, 95.0, vD) * (1.0 - smoothstep(0.0, 13.0, v)); fog = max(fog, low); gl_FragColor = vec4(mix(c, uFogC, fog), lit * 0.2 * (1.0 - fog)); }`;
-const B = (x0, x1, y0, y1, z0, z1, tone = 1) => [box(x1 - x0, y1 - y0, z1 - z0, 0), 0xffffff, { at: [(x0 + x1) / 2, (y0 + y1) / 2, -(z0 + z1) / 2], k: tone }];
+const B = (x0, x1, y0, y1, z0, z1, tone = 1) => [box(x1 - x0, y1 - y0, z1 - z0, 0), WHITE, { at: [(x0 + x1) / 2, (y0 + y1) / 2, -(z0 + z1) / 2], k: tone }];
 /** flat with a cornice · one setback · two · a corner tower · a low block */
 const SHAPES = [
   [B(0, 1, 0, 0.955, 0, 1), B(-0.03, 1, 0.955, 1, -0.02, 1, 1.35)],

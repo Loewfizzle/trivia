@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { touchStory, SWIPE_PX } from '../js/games/alienrun/controls.js';
-import { REAL, EDGES, EDGE_PT, LOOK, CYAN, COLOR, WHITE, FARMS } from '../js/games/alienrun/colors.js';
+import { REAL, EDGES, EDGE_PT, LOOK, CYAN, COLOR, WHITE, FARMS, CITIES } from '../js/games/alienrun/colors.js';
 import { KINDS, J, D } from '../js/games/alienrun/tuning.js';
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 /** a thumb along these corners, 6 px and 8 ms a step → what fired; [x, y, rest ms] */
@@ -54,8 +54,9 @@ test('THE PAGE: noindex, linked from nowhere, its own files only, no server, no 
 });
 
 const JS = f => read(`js/games/alienrun/${f}`), hexes = s => [...s.replace(/\/\/.*$/gm, '').matchAll(/0x([0-9a-f]{6})\b/gi)].map(m => parseInt(m[1], 16));
+const orange = c => { const { h, s, v } = hue(c); return h > 12 && h < 36 && s > 0.6 && v > 0.35; };
 test('THE COLORS OF THE MODELS: purple = the crystals, the station\'s strips + mouth, the nebula, the re-entry sky, never a prop; no orange anywhere; what he goes around has no white of its own in the code (R6: the astronaut\'s white suit + the flag are in the packed model)', () => {
-  const purple = c => { const { h, s, v } = hue(c); return h > 250 && h < 330 && s > 0.3 && v > 0.3; }, orange = c => { const { h, s, v } = hue(c); return h > 12 && h < 36 && s > 0.6 && v > 0.35; };
+  const purple = c => { const { h, s, v } = hue(c); return h > 250 && h < 330 && s > 0.3 && v > 0.3; };
   for (const f of ['look.js', 'forge.js', 'alien.js', 'fx.js', 'props.js', 'ship.js', 'view.js', 'moon.js', 'flight.js', 'farm.js', 'city.js']) for (const c of hexes(JS(f))) assert.ok(!orange(c), `${f}: 0x${c.toString(16)} is orange`);
   for (const f of ['look.js', 'forge.js', 'alien.js', 'fx.js', 'props.js', 'ship.js', 'view.js', 'farm.js']) for (const c of hexes(JS(f))) assert.ok(!purple(c), `${f}: 0x${c.toString(16)} is purple`);
   const moon = JS('moon.js').split('\n').filter(l => hexes(l).some(purple)); assert.ok(moon.length >= 1); for (const l of moon) assert.match(l, /const crystals = /, 'purple is the crystals\'');
@@ -106,4 +107,11 @@ test('R7, THE END CARD: one line, the first that fits: the next stage was 10 s a
   assert.equal(nextStage(back(4, 10.5)), null); assert.ok(nextStage(back(4, 9.9)));
   const far = back(4, 20); assert.equal(nearLine(far, 2790, 3100), '310 SHORT OF YOUR BEST'); assert.equal(nearLine(far, 2789, 3100), ''); assert.equal(nearLine(far, 3100, 3100), ''); assert.equal(nearLine(far, 3200, 3100), ''); assert.equal(nearLine(far, 0, 0), ''); assert.equal(nearLine(far, 19000, 20000), '1,000 SHORT OF YOUR BEST');
   assert.match(JS('lab.js'), /pr \? '' : nearLine\(run\.d, s, was\)/);
+});
+
+test('R8, NEW YORK: its colors stand in one table, no orange in it; cars are not painted white; the barricade and the drone carry their white; the ball has none', () => {
+  const src = JS('city.js'), T = CITIES.night; assert.equal(hexes(src).length, 0, 'city.js reads its colors from the table'); for (const k in T) assert.ok(!orange(T[k]), `${k} is orange`);
+  for (const [k, c] of [['taxi', 0xffd21a], ['bus', 0xd0202e], ['barricade', 0xd62a3a], ['ball', 0x7f8bc0], ['drone', 0x8e96b8]]) { assert.equal(REAL[k].c, c, k); assert.ok(apart(c, T.road) >= 1.25, `${k} against the asphalt: ${apart(c, T.road)}`); }
+  assert.equal(EDGES.ball, undefined); assert.equal(EDGES.taxi, undefined); assert.match(src, /clamp\(4 \* U\.uPt\.value/, 'the white is 4 points thick'); assert.ok(!/\bexp\(|\bpow\((?!min)/.test(src));
+  const files = JS('files.js'); assert.match(files, /REV = 5\b/); assert.match(JS('lab.js'), /the taxi and the bus: made with Meshy/);
 });

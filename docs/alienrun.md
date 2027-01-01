@@ -1,8 +1,8 @@
 # THE ALIEN RUNNER (no name yet; the folder label `alienrun` is never shown on a screen)
 
-A 3-lane endless runner for one thumb. Ben's decisions: `docs/games/plan.md` "THE ALIEN RUNNER" + "AFTER THE GRAY TEST" (he played it: it goes on). **State: R7 (sound + the new models), the alien, the moon, the flight, the farm, the ship are real and heard; New York, Times Square are blocks (their sounds are in); no music; in the lab only**
+A 3-lane endless runner for one thumb. Ben's decisions: `docs/games/plan.md` "THE ALIEN RUNNER" + "AFTER THE GRAY TEST" (he played it: it goes on). **State: R8 (the real New York), everything is real and heard but Times Square's buildings, steps and beam (navy blocks in the city's haze; its cars and props are the real ones); no music; in the lab only**
 (/alien-lab: noindex, linked from nowhere, no Firebase, no /api, nothing counts). Not in config.js, metas.js, the city, the dailies or the database.
-Passes: `docs/games/passes/alienrun-r1.md` (the fun test) · `docs/games/passes/alienrun-r2.md` (the risk, 72 pieces, real colors) · `docs/games/passes/alienrun-r3.md` (the look: the alien, the moon, the ship; the rules untouched) · `docs/games/passes/alienrun-r4.md` (the flight, the mugger out, the placeholder sounds out) · `docs/games/passes/alienrun-r5.md` (the farm; the rules untouched) · `docs/games/passes/alienrun-r6.md` (harder: a tighter track, 90 pieces; the white astronaut, NASA's moon, the look fixes) · `docs/games/passes/alienrun-r7.md` (the sounds, the real combine + meteor, the clouds, a track that builds).
+Passes: `docs/games/passes/alienrun-r1.md` (the fun test) · `docs/games/passes/alienrun-r2.md` (the risk, 72 pieces, real colors) · `docs/games/passes/alienrun-r3.md` (the look: the alien, the moon, the ship; the rules untouched) · `docs/games/passes/alienrun-r4.md` (the flight, the mugger out, the placeholder sounds out) · `docs/games/passes/alienrun-r5.md` (the farm; the rules untouched) · `docs/games/passes/alienrun-r6.md` (harder: a tighter track, 90 pieces; the white astronaut, NASA's moon, the look fixes) · `docs/games/passes/alienrun-r7.md` (the sounds, the real combine + meteor, the clouds, a track that builds). · `docs/games/passes/alienrun-r8.md` (the real New York, cars that come at him)
 
 ## THE RULES (`js/games/alienrun/`, pure, whole numbers, 60 ticks a second)
 - `tuning.js` = EVERY number to tune: speeds, stage times, the pace, the fair gaps, the moves, shields, cells, the props' hit boxes.
@@ -84,6 +84,17 @@ Three looks in one stage, all of it a view: the rules, the hit boxes and the tra
 - **The plane**: `cross()` = over the moon, before its path begins; the path itself is the rules'. `level()` = its row stands under 71 m before the farm's end: through the barn.
 - **Quality**: chaff and mist go first, then the far stalks; never a prop, an edge or the near corn.
 
+## NEW YORK (R8: `city.js`; what stands where: `places.js#streetPlan`)
+- **By the meter, like the farm**: `where()` = meters from New York's start, below 0 = still in the barn. It draws from 135 m before it: through the barn's back door first (its sky is a piece as big as the door, `uDoor`), over the whole picture from `INSIDE` on, when the camera stands under the roof. It has its OWN haze (`mine()`), so farm and city can stand in one picture, each in its own air.
+- **Every color** in `colors.js#CITIES`; `city.js` holds none of its own, a test checks it. Times Square stands in the same haze, warmer over the last 60 m.
+- **THE STREET'S PLAN** is pure and tested, once a trip from the run's own track: the cross street ends 4 m before the first row of the second half; every wrecking ball has an empty lot (10 m) on the side it comes from; no house, lamp, steam or fire escape in either.
+- **The walls**: five shapes, drawn to their size; the windows are painted by the shader in meters (runs of 2 to 7, whole dark floors, every house another floor height and window width; far away a run is one soft fleck). Far houses are pushed outward in the vertex shader (`GAP_PT`), so the sky over the street is never under 74 points wide and the tower always stands in it.
+- **The tower** is painted in the sky's shader, in points of the screen: it grows by the way, not by the distance. Gone from 35 to 60 m into Times Square.
+- **Light in a lane**: a car's two soft cones and their broken streaks only, in its own lane; shorter before a prop that stands there and before him.
+- **The cars come AT him** (`tuning.js`: `on`, `ON_FULL`, `ON_FROM`; `course.js#ownWay`): for the last 1.2 s they drive at 30 % on top of his speed, from 2 s on they start. `carRoom` keeps the lane before them free: no car drives through a prop or a cell (tested).
+- **The wrecking ball** stays exactly where `poseOf` puts it; the chain is drawn from the crane's arm (14 m up) to it, so it leans by itself. **Barricade and drone carry their white themselves** (4 points thick from 1.2 s on; `P.white`).
+- **Quality**: the steam goes first.
+
 ## THE SOUNDS (R7: `mix.js`, `ears.js`, `sfx.js`; the files: `assets/alienrun/sound/`)
 Ben picked 38 ElevenLabs sounds. `python -P -E scripts/build-alienrun-sounds.py` copies them (one-shots byte for byte; the four loops get their own wrap before + after) and writes `sfx-set.js`: how long each is, where it is LOUDEST, the loop's window, its `?v`. A new take = its number in that script, then run it.
 - **`mix.js`** = every number to tune: how loud, which class (TOP hits + big cell · WORLD · MOVE · SMALL steps, lanes, cells · LOOP), the ducking, the cells' notes.
@@ -94,16 +105,16 @@ Ben picked 38 ElevenLabs sounds. `python -P -E scripts/build-alienrun-sounds.py`
 - SOUND in the LAB panel (`ar:sound`), `?sound=0`. Hear a run without a speaker: `alienrun-lab.mjs --sound out.wav --stage moon --from 0 --to 80` = the real player on an offline clock; `--film x.mp4 --sound` puts it under the recording.
 
 ## THE END CARD (`card.js`)
-One line, the first that fits: the next stage was 10 s away at most at normal speed (NEW YORK WAS 7 SECONDS AWAY), else 10 % at most under his best (310 SHORT OF YOUR BEST), else nothing. Never in a practice run.
+One line, the first that fits: within 2 % of his best (R8: 100 SHORT OF YOUR BEST), else the next stage was 10 s away at most at normal speed (NEW YORK WAS 7 SECONDS AWAY; after Times Square it is THE MOON, never the beam), else 10 % at most under his best (310 SHORT OF YOUR BEST), else nothing. Never in a practice run.
 
 ## THE CLOUDS (R7: `clouds.js`)
 One small picture made at load: four clouds + their mirror images. Three tones + a lit upper edge; **the tones come from the two or three BIG balls melted into one shape**: taken from the outline they made rings of small bows, a seashell. The sheet under him and the fall use the same picture. Under the lanes one step darker, but not where they meet (a pale cone stood there).
-The fall: 48 whole clouds, each comes once, the small ones behind; all have left 0.42 s after he is out. Nothing fades: a half-seen cloud is a gray oval.
+The fall: 48 whole clouds, each comes once, the small ones behind; the last has left 0.64 s after he is out (R8): the farm is already there under it. What stands on the farm is drawn before them (`renderOrder` -1), what is see-through waits until they are gone. The force field fades by itself (`hide(true)`), the ship falls on from its height (`view.js`: `fy`; the rules put him on the ground at the line). Nothing fades: a half-seen cloud is a gray oval.
 
-## READING IT (R2: `colors.js`; R3: `props.js` for the moon; R4: `flight.js`; R5: `farm.js`; `real.js` for the other stages)
+## READING IT (R2: `colors.js`; R3: `props.js` for the moon; R4: `flight.js`; R5: `farm.js`; R8: `city.js`; `real.js` = the stand-ins of files that failed)
 - REAL COLORS, on by default: every prop in the plain color of the real thing (`colors.js#REAL`), so color says nothing about the move. SHAPE does: low + wide = jump, hanging with a clear gap = duck,
   tall + solid = go around; + THE WHITE EDGE (`colors.js#EDGES`): on TOP = jump, UNDERNEATH = duck, none = go around. A cow has none: she is known by her shape.
-- **Two props carry their white themselves, no bar** (a 1 at the end of their row in `EDGES`): the bale's rim runs along the upper bow of its round end, which looks at him (R7: turned away it was a box); the plane's is the front of its lower wing, read from the model (`farm.js#wingEdge`). Both as thick as `EDGE_PT` needs.
+- **Four props carry their white themselves, no bar** (R8: + the barricade's top plank, the lowest strip of the drone's crate) (a 1 at the end of their row in `EDGES`): the bale's rim runs along the upper bow of its round end, which looks at him (R7: turned away it was a box); the plane's is the front of its lower wing, read from the model (`farm.js#wingEdge`). Both as thick as `EDGE_PT` needs.
 - The edge is drawn by the view, one flat bar a prop: at least 3 points thick on a 390-point screen from the moment he has to read it (1.2 s before), thinner beyond that.
 - The flat, straight, pure white bar is only on what he jumps or ducks. The one thing he goes around that is white: the astronaut's suit (R6), with two red bands on every arm + leg, a gold visor, a flag on his chest + his pack. Headlights are pale yellow. Cells are cyan, both kinds are canisters, a big one has a ring. Lime is only him and his ship. No orange, fire included: fire is pale gold, hot pink, crimson. Purple: the moon's crystals, the station's light strips + its mouth, the nebula, the re-entry's sky; never on a prop, never on the road (the test measures all of it).
 - The old test colors (yellow jump, blue duck, red change lane, pink bounce, white cells) are the switch's other position: `shapes.js`.
