@@ -26,6 +26,10 @@ function noise(n = 128) {
 // THE SKY, one draw. uSky = (height, horizon, stars, veil) · uE = the Earth on the screen · uMaps = (maps, turn, drift) · uZ = (how fine, the thin air line, how much nebula, town lights on the globe)
 // uR = (how far into the re-entry sky, heat, meters flown, the burst at the station's exit) · uV = (the road's middle on the screen, how fast the road widens under the horizon, how far below the clouds lie, the towns)
 const SKY_F = `uniform vec4 uSky; uniform vec3 uTop; uniform vec3 uLow; uniform vec3 uHaze; uniform vec4 uE; uniform vec3 uL; uniform vec3 uMaps; uniform vec4 uZ; uniform vec4 uR; uniform vec4 uV; uniform float uT; uniform float uW; varying vec2 vP; ${SKY_LIB}
+/** the puffs of a cloud, one before another: -1 = none here, else how light (three steps, the light on their tops); their edge is scalloped, each column stands a little off the next */
+float puffs(vec2 p, float s) { float bx = floor(p.x - 0.5), top = -1.0, c = -1.0; for (int k = 0; k < 4; k++) { float x = bx + mod(float(k), 2.0), y = p.y + 0.9 * h21(vec2(x, s)); vec2 i = vec2(x, floor(y - 0.5) + floor(float(k) * 0.5)); float h = h21(i + s); if (h < 0.22 || h < top) continue;
+  float r = 0.40 + 0.38 * h21(i + s + 8.0); vec2 q = (vec2(p.x, y) - i - 0.5 - (0.96 - r - 0.18) * 0.6 * (vec2(h21(i + s + 1.7), h21(i + s + 5.1)) - 0.5)) / r; float n = 7.0 + floor(4.0 * h), d = length(q), b = 0.90 + 0.10 * sqrt(abs(sin(atan(q.y, q.x) * n * 0.5 + h * 6.0))); if (d > b) continue;
+  top = h; c = length(q - vec2(-0.10, 0.34)) > 0.95 * b ? 0.95 : length(q - vec2(-0.04, 0.72)) > 0.86 ? 0.48 : 0.12; } return c; }
 void main() {
   float hor = uSky.y, up = clamp(1.0 - vP.y / hor, 0.0, 1.0), below = vP.y - hor, g = 0.0; vec3 c = mix(uLow, uTop, smoothstep(0.0, 0.85, up));
   float q = uE.w > 0.0 ? length((vP - uE.xy) / uE.z) : 2.0;
@@ -39,15 +43,16 @@ void main() {
   }
   if (uR.x > 0.0) {
     if (below >= 0.0) { // THE CLOUD DECK: a flat sheet far below, it runs under him; small towns between the clouds, never behind the lanes
-      float t = uV.z / (below + 1.5); vec2 p = vec2((vP.x - uV.x) * t * 0.0026, t + uR.z); float a = texture2D(uN, p * vec2(0.30, 0.22)).r, b = texture2D(uN, p * 0.85 + 0.31).g, k = a * 0.7 + b * 0.3, li = texture2D(uN, p * vec2(0.30, 0.22) + vec2(0.022, -0.02)).r;
-      float w = 0.012 + 0.03 * smoothstep(200.0, 520.0, below), d = smoothstep(0.48 - w, 0.48 + w, k); vec3 deep = mix(${glsl(0x050920)}, ${glsl(0x0e0a2a)}, uR.y), cl = mix(${glsl(0x191a45)}, ${glsl(0x2a2550)}, smoothstep(-0.015, 0.02, a - li)); vec3 e = mix(deep, cl, d * 0.92);
+      float t = uV.z / (below + 1.5); vec2 p = vec2((vP.x - uV.x) * t * 0.0026, t + uR.z); float a = texture2D(uN, p * vec2(0.36, 0.27)).r, b = texture2D(uN, p * 0.95 + 0.31).g, f = texture2D(uN, p * 2.7 + 0.13).g, k = a * 0.60 + b * 0.27 + f * 0.13, li = texture2D(uN, p * vec2(0.36, 0.27) + vec2(0.022, -0.02)).r;
+      float w = 0.0045, d = smoothstep(0.48 - w, 0.48 + w, k), d2 = smoothstep(0.545 - w, 0.545 + w, k), rim = d * (1.0 - smoothstep(0.486, 0.494, k)); vec3 deep = mix(${glsl(0x050920)}, ${glsl(0x0e0a2a)}, uR.y), cl = mix(${glsl(0x191a45)}, ${glsl(0x2a2550)}, smoothstep(-0.002, 0.002, a - li)); vec3 e = mix(deep, mix(cl * 0.84, cl, d2), d * 0.95) + vec3(0.045, 0.05, 0.10) * rim;
       if (uV.w > 0.0 && below > 46.0) { float s = 1.7; vec2 i = floor(p * s); float h = h21(i + 3.0); if (h < 0.55) { vec2 o = (i + 0.3 + 0.4 * vec2(h21(i + 1.7), h21(i + 5.1))) / s; float ty = uV.z / max(0.05, o.y - uR.z) - 1.5, tx = uV.x + o.x / 0.0026 * (ty + 1.5) / uV.z, r = length(vec2(tx, hor + ty) - vP) / (3.2 + 1.8 * h21(i + 8.0)); float out1 = smoothstep(6.0, 26.0, abs(vP.x - uV.x) - below * uV.y);
         float l = (exp(-r * r * 1.1) + 0.8 * (1.0 - smoothstep(0.28, 0.42, r))) * (1.0 - d * 0.8) * out1 * uV.w; e += ${glsl(0xffe08a)} * l * 0.75; g += l * 0.3; } }
       c = mix(c, mix(uHaze, e, smoothstep(2.0, 70.0, below)), uR.x); }
     else { float n = exp(below / 46.0), m = exp(below / 9.0); { vec2 q2 = vec2((vP.x - uW * 0.5) * 0.0011, below * 0.0052 + uT * 0.004); float a = texture2D(uN, q2 + 0.2).r, b = texture2D(uN, q2 * vec2(2.3, 2.0) + 0.6).g, k = a * 0.7 + b * 0.3; c = mix(c, mix(${glsl(0x1c2a78)}, ${glsl(0x6a2a80)}, uR.y), smoothstep(0.50, 0.54, k) * 0.34 * uR.x * smoothstep(0.0, -30.0, below) * smoothstep(-281.0, -120.0, below)); } c = mix(c, mix(${glsl(0x5b2f9a)}, ${glsl(0xc22a72)}, uR.y * 0.8), n * uR.x * (0.30 + 0.32 * uR.y)); c = mix(c, mix(${glsl(0x5fc4ff)}, ${glsl(0xff7fb8)}, smoothstep(0.1, 0.7, uR.y)), m * uR.x * 0.5); }
   }
   if (uSky.w > 0.0) { // THROUGH THE CLOUDS: they fly up past him
-    vec2 p = vec2(vP.x - uW * 0.5, vP.y) / 844.0; float a = texture2D(uN, p * vec2(0.62, 0.40) + vec2(0.2, uR.z * 0.36)).r, b = texture2D(uN, p * vec2(1.5, 0.72) + vec2(0.0, uR.z * 0.95)).r, n = a * 0.5 + b * 0.5, li = texture2D(uN, p * vec2(1.5, 0.72) + vec2(0.03, uR.z * 0.95 - 0.03)).r; vec3 e = mix(${glsl(0x1d1a42)}, ${glsl(0x3a3470)}, smoothstep(0.42, 0.46, n)); e = mix(e, ${glsl(0x5a5298)}, smoothstep(0.51, 0.55, n) * (0.45 + 0.55 * smoothstep(-0.01, 0.05, b - li))); c = mix(c, e, smoothstep(0.0, 0.25, uSky.w - (1.0 - n) * 0.75)); g *= 1.0 - uSky.w; }
+    vec3 e = ${glsl(0x241f52)}; float n = 0.1, b0 = puffs(vec2(vP.x / 96.0 + 0.3, vP.y / 90.0 + uR.z * 7.0), 3.0), b1 = puffs(vec2(vP.x / 205.0 + 0.1, vP.y / 180.0 + uR.z * 7.6), 9.0);
+    if (b0 >= 0.0) { n = 0.55; e = mix(${glsl(0x322c68)}, ${glsl(0x463f88)}, b0); } if (b1 >= 0.0) { n = 1.0; e = mix(${glsl(0x4c4590)}, ${glsl(0x8a82d4)}, b1); } c = mix(c, e, smoothstep(0.0, 0.25, uSky.w - (1.0 - n) * 0.75)); g *= 1.0 - uSky.w; }
   c = mix(c, vec3(1.0), uR.w); gl_FragColor = vec4(c, g); }`;
 
 // ---------------------------------------------------------------- THE SATELLITES: two of them, broken; body in the middle, a panel above + below: no gap a ship fits through (all of it within 0.68 m, under 4.7 m)
@@ -87,7 +92,7 @@ const ROOF_P = [[box(2 * WX + 0.7, 0.3, BAY, 0), WALL, { at: [0, TOP + 0.15, -BA
 /** a window of the hull: a frame + a warm pane, on a face that looks at him */
 const pane = (x, y, z, w, h) => [[box(w + 0.22, h + 0.22, 0.12, 0.03), NAVY, { at: [x, y, z] }], [box(w, h, 0.16, 0.02), WIN, { at: [x, y, z + 0.02], glow: 0.5 }]];
 const HULL_P = (() => {
-  const P = [], y0 = 3.3, wing = s => { const out = [[tube(0.16, 0.16, 20, 8), PALE, { at: [s * 21, 4.4, -5], turn: [0, 0, H] }]]; for (let i = 0; i < 5; i++) { const x = s * (14 + i * 3.9); for (const v of [-1, 1]) { const y = 4.4 + v * 3.9; out.push([box(3.5, 6.6, 0.14, 0.03), 0x7f97d8, { at: [x, y, -5] }]); for (let k = 0; k < 3; k++) for (const u of [-1, 1]) out.push([box(1.5, 1.95, 0.1, 0.01), (k + i + (u > 0)) % 2 ? 0x274fae : 0x2f5cc4, { at: [x + u * 0.83, y + (k - 1) * 2.12, -4.93] }]); } } out.push([ball(0.32, 10, 8), 0xff4a5a, { at: [s * 32, 4.4, -4.8], glow: 2 }]); return out; };
+  const P = [], y0 = 3.3, wing = s => { const out = [[tube(0.16, 0.16, 20, 8), PALE, { at: [s * 21, 4.4, -5], turn: [0, 0, H] }]]; for (let i = 0; i < 5; i++) { const x = s * (14 + i * 3.9); for (const v of [-1, 1]) { const y = 4.4 + v * 3.9; out.push([box(3.5, 6.6, 0.14, 0.03), 0x5b6fae, { at: [x, y, -5] }]); for (let k = 0; k < 3; k++) for (const u of [-1, 1]) out.push([box(1.5, 1.95, 0.1, 0.01), (k + i + (u > 0)) % 2 ? 0x1b3478 : 0x22408c, { at: [x + u * 0.83, y + (k - 1) * 2.12, -4.93] }]); } } out.push([ball(0.32, 10, 8), 0xff4a5a, { at: [s * 32, 4.4, -4.8], glow: 2 }]); return out; };
   // the collar round the mouth: eight plates, the mouth lit violet inside it
   for (const s of [-1, 1]) { P.push([box(1.5, 9.4, 4, 0.3), SHELL, { at: [s * 5.1, y0, -2] }], [box(0.5, 7.4, 1.2, 0.05), VIOLET.mouth, { at: [s * 4.02, y0, -0.35], glow: 0.3 }], [box(0.34, 7.0, 2.6, 0.03), VIOLET.strip, { at: [s * 3.68, y0, -2.2], glow: 0.4 }], [box(0.7, 2.2, 0.3, 0.06), SHELL2, { at: [s * 5.1, y0 + 2.6, 0.05] }], [box(0.7, 2.2, 0.3, 0.06), SHELL2, { at: [s * 5.1, y0 - 2.6, 0.05] }]);
     P.push([tube(3.1, 3.1, 7.2, 20), SHELL, { at: [s * 9.2, y0 + 0.5, -5.2], turn: [0, 0, H] }], ...[6.1, 9.2, 12.4].map(x => [tube(3.28, 3.28, 0.5, 20), SHELL2, { at: [s * x, y0 + 0.5, -5.2], turn: [0, 0, H] }]), [tube(2.2, 2.9, 0.9, 20), NAVY, { at: [s * 13.1, y0 + 0.5, -5.2], turn: [0, 0, s * -H] }]);
@@ -125,7 +130,7 @@ export function createFlight(scene, files) {
   // ---- the props + the station: one draw a kind, + the dark line round the props
   const cel = celMat(), line = edgeMat(null, {}, 3, 0.16, false), thin = edgeMat(null, {}, 2.2, 0.09, false), P = {}, add = (id, geo, n, m, e) => { P[id] = many(scene, geo, m, n, e); };
   add('sat0', forge(SAT_A), 18, cel, thin); add('sat1', forge(SAT_B), 18, cel, thin); add('doorlow', forge(LOW), 16, cel, line); add('doorhigh', forge(HIGH), 16, cel, line); add('doorside', forge(SIDE), 12, cel, line);
-  const inside = celMat(), outside = celMat(); outside.uniforms.uFog = { value: new THREE.Vector2(138, 215) }; add('bay', forge(BAY_P), 16, inside); add('roof', forge(ROOF_P), 16, inside); add('hull', forge(HULL_P), 1, outside);
+  const inside = celMat(), outside = celMat(); outside.uniforms.uFog = { value: new THREE.Vector2(100, 190) }; add('bay', forge(BAY_P), 16, inside); add('roof', forge(ROOF_P), 16, inside); add('hull', forge(HULL_P), 1, outside);
   const rockG = new THREE.IcosahedronGeometry(1, 2); { const p = rockG.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = hash(Math.round(x * 97) * 7919 + Math.round(y * 97) * 104729 + Math.round(z * 97) * 1299709), r = 1 - 0.1 * k - 0.13 * Math.max(0, Math.sin(x * 4 + 1) * Math.sin(y * 3.4) * Math.cos(z * 3)); p.setXYZ(i, x * r * 0.69, y * r * (y < 0 ? 1.2 : 1.05), z * r * 0.66); } } rockG.computeVertexNormals(); add('rock', rockG, 26, new THREE.ShaderMaterial({ vertexShader: ROCK_V, fragmentShader: ROCK_F, uniforms: own() }), thin);
   const tailG = quad(1.34, 6.3); tailG.translate(0, 4.35, -0.75); { const p = tailG.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, -0.75 - (p.getY(i) - 1.2) * 0.3); } add('tail', tailG, 26, light(new THREE.ShaderMaterial({ vertexShader: TAIL_V, fragmentShader: TAIL_F, uniforms: own({ uN: N }), side: THREE.DoubleSide }))); P.tail.m.renderOrder = 3;
   { const E = 9, g = new THREE.BufferGeometry(), pos = [], q = [], ix = []; for (let i = 0; i < E; i++) { for (const [x, y] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) { pos.push(x, y, 0); q.push(hash(i * 31 + 1), hash(i * 31 + 2), hash(i * 31 + 3)); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); } g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(ix);
@@ -177,8 +182,8 @@ export function createFlight(scene, files) {
       K.uMaps.value.set(maps, -0.212 + t * 0.0004 - 0.05 * smooth(u) - at * 0.00006, 0.385 + t * 0.0011); K.uZ.value.set(Math.max(0, 2 - Math.log2(r / r0)), smooth(at / 110), smooth((at - 40) / 160) * (1 - re), smooth((u - 0.35) * 2) * (1 - re));
       const veil = clamp(1.25 - left * 1.05), out1 = Math.abs(at - S.m1 - 2) / (0.125 * v), burst = out1 < 1 ? (1 - out1) * (calm ? 0.2 : 0.5) : 0;
       K.uSky.value.set(h, hor, 1 - 0.85 * re, veil); K.uR.value.set(re, hot, at * 0.045, burst); K.uV.value.set(w / 2, 4 / eye, 330, re); inside.uniforms.uFlash.value = burst; F.burst = burst;
-      linesM.uniforms.uS.value = at % 1000; linesM.uniforms.uA.value = 0.45 * smooth(at / 30) * (1 - veil);
-      const dusty = F.tier > 0 && (at < S.m0 - 4 || at > S.m1); dust.visible = dusty; if (dusty) { dustM.uniforms.uS.value = at % 1300; dustM.uniforms.uLen.value = 0.35 + v * 0.055; const k = smooth(at / 40) * (1 - veil), p = re; dustM.uniforms.uC.value.set(mix(0.60, 1.0, p), mix(0.71, 0.52, p), mix(1, 0.74, p), 0.85 * k); }
+      linesM.uniforms.uS.value = at % 1000; linesM.uniforms.uA.value = 0.45 * smooth(at / 30) * clamp(1 - veil * 2.2);
+      const dusty = F.tier > 0 && (at < S.m0 - 4 || at > S.m1); dust.visible = dusty; if (dusty) { dustM.uniforms.uS.value = at % 1300; dustM.uniforms.uLen.value = 0.35 + v * 0.055; const k = smooth(at / 40) * clamp(1 - veil * 2.2), p = re; dustM.uniforms.uC.value.set(mix(0.60, 1.0, p), mix(0.71, 0.52, p), mix(1, 0.74, p), 0.85 * k); }
       air.visible = F.tier > 1 && hot > 0 && at > S.m1 && veil < 1; if (air.visible) airM.uniforms.uH.value.set(h, hor, smooth(hot / 0.12) * (0.4 + 0.6 * hot) * (1 - veil), at), airM.uniforms.uB.value.set(side / eye, 2.95 / eye);
       // THE STATION
       const zm = -(S.m0 - at); if (zm < 14) { const far = -zm; put('hull', 0, 0, far > 125 ? -125 - (far - 125) * 0.45 : zm); }
@@ -195,9 +200,9 @@ export function createFlight(scene, files) {
       if (gone < 0.995) put(id, x, id === 'doorlow' ? -3.3 * gone : 6.2 * gone, z);
     },
     /** THE FORCE FIELD round the ship: `on` = it is up; it flares by `flare()` */
-    field(dt, x, y, z, on, calm) {
+    field(dt, x, y, z, on, calm, heat = 0) {
       F.field += ((on ? 1 : 0) - F.field) * (1 - Math.exp(-dt * (on ? 9 : 14))); F.flare = Math.max(0, F.flare - dt / 0.15); shell.visible = F.field > 0.02; if (!shell.visible) return; const k = F.field, b = 1 + (1 - k) * 0.35 + (calm ? 0 : F.flare * 0.05);
-      shell.position.set(x, y + 0.1, z); shellM.uniforms.uSz.value.set(0.9 * b, 0.68 * b); shellM.uniforms.uF.value.set(k, F.flare, U.uPx.value);
+      shell.position.set(x, y + 0.1, z); shellM.uniforms.uSz.value.set(0.9 * b, 0.68 * b); shellM.uniforms.uF.value.set(k, Math.max(F.flare, 0.3 * heat * heat), U.uPx.value);
     },
     flare() { F.flare = 1; },
     /** the trails: where the ship is, how it is turned, how hard it is pushed (0 … 1) */

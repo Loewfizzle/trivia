@@ -55,13 +55,13 @@ export function createAlien(scene, file) {
       G[n] = q2.x; G[n + 1] = q2.y; G[n + 2] = q2.z; G[n + 3] = q2.w; GP[i * 3] = v.x; GP[i * 3 + 1] = v.y; GP[i * 3 + 2] = v.z; uB[i * 2].set(q2.x, q2.y, q2.z, q2.w); const x = v.x, y = v.y, z = v.z; v.set(j[0], j[1], j[2]).applyQuaternion(q2); uB[i * 2 + 1].set(x - v.x, y - v.y, z - v.z, 0); }
   }
 
-  const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), q3 = new THREE.Quaternion(), v2 = new THREE.Vector3(), v4 = new THREE.Vector3(), st = { key: '', at: 0, ph: 0, head: 0, lift: 0, hit: 9, sq: 0, b: 0, yaw: 0, jump: 0, spin: 0 }; let first = true;
+  const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), q3 = new THREE.Quaternion(), v2 = new THREE.Vector3(), v4 = new THREE.Vector3(), st = { key: '', at: 0, ph: 0, head: 0, lift: 0, hit: 9, sq: 0, b: 0, yaw: 0, jump: -1, spin: 0 }; let first = true;
   // ---- the poses made here (R4): joint turns from the way he was built (upright, arms a little out). `hip` = how high his hips are, set by hand
   const pose = (hip, ...turns) => { const o = P(); for (let i = 0; i < NB; i++) o[i * 4 + 3] = 1; o[NQ] = J[0][0]; o[NQ + 1] = hip; o[NQ + 2] = J[0][2]; for (const [b, x, y, z] of turns) turn(o, b, x, y, z); return o; };
   // THE SLIDE: feet first, leaning back, his left leg out ahead, the right one bent, the right hand on the ground behind him, the left one up, his head up
   const SLIDE = pose(0.13, [HIPS, -1.02, 0, 0], [NECK, 0.3, 0, 0], [HEAD, 0.26, 0, 0], [LEGS[0], -0.52, 0, 0.42], [LEGS[1], -1.3, 0, 0], [LEGS[3], 2.0, 0, 0], [ARMS[0], -0.7, -0.75, 0.1], [ARMS[2], 0, 0, 0.4], [ARMS[1], 0, -0.62, -0.86]);
   // THE SOMERSAULT's ball + THE STAR (his feet 1.2 m apart, his arms a V)
-  const BALL = pose(J[0][1], [LEGS[0], -2.15, 0, 0.1], [LEGS[1], -2.15, 0, -0.1], [LEGS[2], 2.3, 0, 0], [LEGS[3], 2.3, 0, 0], [SPINE, 0.62, 0, 0], [NECK, 0.3, 0, 0], [HEAD, 0.35, 0, 0], [ARMS[0], 0.1, -1.35, 0], [ARMS[1], 0.1, 1.35, 0], [ARMS[2], 0, -0.7, 0], [ARMS[3], 0, 0.7, 0]);
+  const BALL = pose(J[0][1], [LEGS[0], -2.15, 0, 0.1], [LEGS[1], -2.15, 0, -0.1], [LEGS[2], 2.3, 0, 0], [LEGS[3], 2.3, 0, 0], [SPINE, 0.5, 0, 0], [NECK, 0.1, 0, 0], [HEAD, 0.1, 0, 0], [ARMS[0], 0.1, -1.35, 0], [ARMS[1], 0.1, 1.35, 0], [ARMS[2], 0, -0.7, 0], [ARMS[3], 0, 0.7, 0]);
   const STAR = pose(J[0][1], [LEGS[0], 0, 0, 0.74], [LEGS[1], 0, 0, -0.74], [ARMS[0], 0, 0, 1.62], [ARMS[1], 0, 0, -1.62], [SPINE, -0.08, 0, 0], [HEAD, -0.12, 0, 0]);
   const LEAP = 0, TUCK = 1, FLIP = 2, STARRY = 3, ON_MOON = [LEAP, FLIP, STARRY], ON_EARTH = [LEAP, TUCK], TURN = Math.PI * 2, PIVOT = [0.3, 0.1];
   /** which jump: the run's tick says, never the same one twice in a row */
@@ -70,7 +70,7 @@ export function createAlien(scene, file) {
   return {
     real: true, m, e, tris: g.index.count / 3,
     white(k) { mat.uniforms.uWhite.value = k; }, glow(r, gg, b) { mat.uniforms.uGlow.value.set(r, gg, b); },
-    hit() { st.hit = 0; }, land(hard) { st.sq = hard ? 1.35 : 1; }, reset() { st.hit = 9; st.sq = 0; st.head = 0; st.spin = 0; st.jump = LEAP; },
+    hit() { st.hit = 0; }, land(hard) { st.sq = hard ? 1.35 : 1; }, reset() { st.hit = 9; st.sq = 0; st.head = 0; st.spin = 0; st.jump = -1; },
     /** S: { x, y, z, st, at, T (how long this move takes, ticks), moon, v, lean, idle, seat, fall (0 … 1), size, dt, t, tick (when this move began), board (the leap into the ship), px (pixels a point) } */
     pose(S) {
       uCut.value = S.seat ? 0.6 : -9; const dt = S.dt, key = S.fall ? 'fall' : S.idle ? 'idle' : S.seat ? 'seat' : S.st === 2 ? 'slide' : S.st === 1 ? 'jump' : S.st === 3 ? 'bounce' : S.st === 4 ? 'slam' : 'run', q1 = S.T ? clamp(S.at / S.T, 0, 1) : 0; let low = 0, bob = 0, pitch = 0;
@@ -90,7 +90,7 @@ export function createAlien(scene, file) {
         if (f) st.spin = TURN * smooth(Math.pow(clamp((q1 - 0.12) / 0.63, 0, 1), 1.37));
       } else if (key === 'jump' || key === 'bounce') { const k = Math.sin(Math.PI * q1), tuck = key === 'jump' ? smooth(k * 1.3) * 0.9 : smooth((q1 - 0.34) / 0.12) * (1 - smooth((q1 - 0.62) / 0.14)); take(A, 'leap', key === 'jump' ? 4 + q1 * 12 : q1 < 0.7 ? 7.5 : 7.5 + (q1 - 0.7) / 0.3 * 9); take(B, 'fall', 0); lerp(B, B, 0, A, 0, 1, true); turn(B, LEGS[0], -1.75, 0, 0.12); turn(B, LEGS[1], -1.75, 0, -0.12); turn(B, LEGS[2], 1.9, 0, 0); turn(B, LEGS[3], 1.9, 0, 0); turn(B, SPINE, 0.45, 0, 0); blend(T, A, B, tuck); low = 0.05; pitch = key === 'jump' ? 0.22 : 0.3 * tuck; }
       else if (key === 'slam') { take(T, 'leap', 15); low = -0.04; pitch = -0.08; }
-      else if (key === 'slide') { T.set(SLIDE); const b = Math.sin(S.t * 31); turn(T, ARMS[0], 0.05 * b, 0, 0.04 * b); turn(T, HEAD, 0.02 * b, 0, 0); if (S.T - S.at < 4.2) { take(A, 'run', st.ph * C.run.frames); blend(T, T, A, smooth(1 - (S.T - S.at) / 4.2)); } }
+      else if (key === 'slide') { T.set(SLIDE); const b = Math.sin(S.t * 31); turn(T, ARMS[0], 0.05 * b, 0, 0.04 * b); turn(T, HEAD, 0.02 * b, 0, 0); const b2 = Math.sin(S.t * 13); turn(T, ARMS[1], 0.05 * b2, 0, 0.16 * b2); turn(T, LEGS[0], 0.05 * b2, 0, 0.03 * b); turn(T, SPINE, 0.05 * b2, 0, 0); if (S.T - S.at < 4.2) { take(A, 'run', st.ph * C.run.frames); blend(T, T, A, smooth(1 - (S.T - S.at) / 4.2)); } }
       // A HIT: a stumble through the slow-down, all of him on the ground, his upper body only in a jump or a slide
       if (st.hit < 0.42 && !S.fall && !S.seat) { const l2 = take(A, 'hit', st.hit / 0.4 * (C.hit.frames - 1)), w = smooth(st.hit / 0.05) * (1 - smooth((st.hit - 0.32) / 0.1)), part = key !== 'run'; blend(T, T, A, w * (part ? 0.75 : 1), part); if (!part) { low = mix(low, l2, w); bob *= 1 - w; } }
       const w = first ? 1 : smooth(st.b / (key === 'slide' ? 0.07 : key === 'run' ? 0.1 : 0.075)); first = false; blend(O, from, T, w); const lift = mix(up.from, bob - low, w); st.lift = lift;
