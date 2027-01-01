@@ -20,7 +20,7 @@ import { createCity } from './city.js';
 import { createFall } from './clouds.js';
 import { createFx } from './fx.js';
 import { createSquare } from './square.js';
-import { DOWN, OUT, CLOSE, SQUARE, LIFT, beamTime, standsStill } from './places.js';
+import { DRONE, DOWN, OUT, CLOSE, SQUARE, LIFT, beamTime, standsStill } from './places.js';
 
 const LM = LANE / 1000, FAR = 150, DEG = Math.PI / 180;
 const ease = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = x => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); }, mix2 = (a, b, k) => a + (b - a) * k;
@@ -132,7 +132,7 @@ export function createView(host, { calm = false } = {}) {
       }
       // the shadows that warn: the ball's on its lane 1.5 s ahead, the plane's coming up the road 2 s ahead
       if (K.mv === 'swing' && dist < 1.9 * v * HZ && wn < 11) put(warns, wn++, o.x / 1000, 0.03, -dist / M - 0.8, 1.05, 1, 1.9);
-      else if (town && id === 'drone' && !o.hit && wn < 11 && z > -90 && z < 1) put(warns, wn++, px, 0.03, z - 0.72, 0.9 * (1 - P.y / 9000), 1, 0.8 * (1 - P.y / 9000));   // (dark + as wide as it is: it shows the air he ducks through)
+      else if (town && id === 'drone' && !o.hit && wn < 11 && z > -90 && z < DRONE.gone) { const k = Math.pow(Math.max(0, z) / DRONE.gone, 1.5), w = (1 - P.y / 9000) * (1 - smooth(k * 3)); if (w > 0.02) put(warns, wn++, px + (o.lane - 1) * DRONE.out * k, 0.03, Math.min(0, z) + DRONE.z, 0.9 * w, 1, 0.8 * w); }   // (dark + as wide as it is: it shows the air he ducks through)
       else if (id === 'duster') { if (dist < 2.9 * v * HZ && wn < 11) { const q = Math.min(z - 1.4 + Math.max(0, py) * 0.9, -2); put(warns, wn++, 0, 0.03, q, 3.4, 1, clamp(-q * 0.075, 1.8, 4.2)); } }   // (it races up the road before the plane)
       else if (!fly && sh < 38 && z > -90 && !o.hit && dusk > 0.9) put(shades, sh++, px, 0.02 - low, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
     }
@@ -148,9 +148,10 @@ export function createView(host, { calm = false } = {}) {
     // ---- the ends of the stages
     const square = SQ && !farm && !wild && city && cs >= SQUARE.from - 100, floor = inBeam ? SQUARE.rise : st === TS ? SQUARE.rise * clamp(1 - left / SQUARE.run, 0, 1) : 0, lift = inBeam ? LIFT.high * smooth((tb - LIFT.light) / (LIFT.up - LIFT.light)) + (LIFT.ship + 0.3 - LIFT.high) * smooth((tb - LIFT.up) / (LIFT.in - LIFT.up)) : 0, shrink = 1 - 0.86 * smooth((tb - LIFT.up) / (LIFT.in - LIFT.up)), beamZ = cs - SQUARE.top - LIFT.at; stepCow.visible = false;
     U.uLine.value = inBeam ? 0 : 1; if (square) {
-      SQ.say(scoreOf(run), S.best, inBeam ? smooth(tb / 0.05) : 0); SQ.draw(run.course, cs, S.t, dt, inBeam); const near = beamZ > -110 && tb < LIFT.in;
+      SQ.say(scoreOf(run), S.best, inBeam ? smooth(tb / 0.05) : 0, inBeam ? smooth((tb - 0.05) / 0.13) : 0); SQ.draw(run.course, cs, S.t, dt, inBeam); const near = beamZ > -110 && tb < LIFT.in;
       // (the cow on the landing, 2.5 m to the right, about her own middle; in the beam she turns slowly)
-      if (near) { const yaw = -0.62 - 1.5 * smooth((tb - LIFT.light) / (LIFT.in - LIFT.light)), q = COW_BIG * shrink, half = 1.05 * q, X = mix2(mix2(LIFT.cow, 1.75, smooth(tb / 0.4)), 0.5, smooth((tb - LIFT.up) / (LIFT.in - LIFT.up))), y = SQUARE.rise + lift * 0.94; if (!FR.lone(X + Math.sin(yaw) * half, y, beamZ + Math.cos(yaw) * half, yaw, q, inBeam ? -0.2 : -0.5)) { stepCow.visible = true; stepCow.position.set(X, y, beamZ + half); stepCow.scale.setScalar(shrink); } } else FR.alone();
+      if (near) { const yaw = -0.62 - 1.5 * smooth((tb - LIFT.light) / (LIFT.in - LIFT.light)), high = smooth((tb - LIFT.light) / (LIFT.up - LIFT.light)), q = COW_BIG * shrink * (1 - 0.3 * high), half = 1.05 * q, X = mix2(mix2(LIFT.cow, 1.95, smooth(tb / LIFT.light)), 0.3, smooth((tb - LIFT.up) / (LIFT.in - LIFT.up))), y = SQUARE.rise + lift, Z = beamZ - 1.3 * high; put(shades, sh++, X, SQUARE.rise + 0.026, beamZ, 0.8 * (1 - high), 1, 0.95 * (1 - high));   // (nearer to the eye she would grow: she gets smaller as she rises, a little behind him)
+        if (!FR.lone(X + Math.sin(yaw) * half, y, Z + Math.cos(yaw) * half, yaw, q, inBeam ? -0.2 : -0.5)) { stepCow.visible = true; stepCow.position.set(X, y, Z + half); stepCow.scale.setScalar(shrink * (1 - 0.3 * high)); } } else FR.alone();
       const g = inBeam ? smooth(tb / LIFT.light) : 0; SQ.beam(g * (1 - smooth((tb - LIFT.in) / 0.1)), smooth(tb / (LIFT.light * 1.15)), 1.15, beamZ, SQUARE.rise, SQUARE.rise + LIFT.ship + 0.25);
     }
     const toShip = wild ? left / (v / 1000) : 99;
@@ -179,12 +180,12 @@ export function createView(host, { calm = false } = {}) {
     else if (st === CRASH && S.sx != null) { // HE LEAPS OUT: the ship slides on beside him, turns, stays behind; he comes down running
       FL.field(dt, 0, 0, 0, false, calm); const q = (p - OUT) * seg.len / v / HZ; if (q < 1.4) { const s = S.sx > 0.5 ? 1 : S.sx < -0.5 ? -1 : 1, e = smooth(q / 0.55); if (q < 0.9) FR.plough(S.sx + (s * 3.7 - S.sx) * e, q * q * 11); S.gk = 1; S.gx = S.sx + (s * 3.7 - S.sx) * e; S.gz = q * q * 11; ship.draw(dt, S.sx + (s * 3.7 - S.sx) * e, 0.36, q * q * 11, 0.1, s * q * 2.6, -s * 0.16, 5, 0, 0, 0, 0); if (S.ko < 0 && dt > 0) { S.dirt += dt; if (S.dirt > 0.05 && q < 0.5) { S.dirt = 0; fx.dust(2, S.sx + (s * 3.7 - S.sx) * e, 0.4, DUSTS[CRASH], 1.1); fx.sparks(2, S.sx + (s * 3.7 - S.sx) * e, 0.12, 0.4, s * 0.4, 1, 0.6); } } } else ship.show(false);
       if (q < 0.42 && S.ko < 0) { const e = q / 0.42; A.y = Math.max(up, (1 - e) * 0.25 + Math.sin(Math.PI * e) * 0.95); A.size = SEAT + (1 - SEAT) * smooth(e * 1.8); A.st = JUMPING; A.T = 1; A.at = 0.1 + 0.75 * e; A.board = true; up = A.y; } else if (S.sx != null && S.ko < 0) { S.sx = q < 1.4 ? S.sx : null; } }
-    else if (inBeam) { FL.field(dt, 0, 0, 0, false, calm); const q = smooth(tb / LIFT.light); ship.draw(dt, 0, SQUARE.rise + LIFT.ship + 0.5 + 7 * (1 - q) * (1 - q) + 0.05 * Math.sin(S.t * 2.2), beamZ, 0.05, 0, 0.03 * Math.sin(S.t * 1.6), 6, 1, 0, 0, 0, BIG_SHIP); }
+    else if (inBeam) { FL.field(dt, 0, 0, 0, false, calm); const q = smooth(tb / LIFT.light), u = Math.max(0, tb - LIFT.in - 0.02) / (1 - LIFT.in); ship.draw(dt, 0, SQUARE.rise + LIFT.ship + 0.5 + 7 * (1 - q) * (1 - q) + 0.05 * Math.sin(S.t * 2.2) + 11 * u * u, beamZ - 16 * u * u, 0.05 - 0.4 * smooth(u * 2), 0, 0.03 * Math.sin(S.t * 1.6), 6, 1, 0, 0, 0, BIG_SHIP); }
     else if (wild && run.trip > run.trip0 && inTo < v / 1000 * 0.9 && S.ko < 0) { // ON THE MOON AGAIN: he leaps out, his ship darts off ahead of him
       FL.field(dt, 0, 0, 0, false, calm); const q = inTo / (v / 1000); ship.draw(dt, 0, 3.4 + 16 * q * q, -1 - 60 * q * q, -0.35 * smooth(q * 3), 0, 0, 14, 1, 0, 0, 0); if (q < 0.45) { const e = q / 0.45; A.y = Math.max(up, 2.5 * (1 - e * e)); A.size = SEAT + (1 - SEAT) * smooth(e * 2); A.st = JUMPING; A.T = 1; A.at = 0.1 + 0.75 * e; A.board = true; up = A.y; } }
     else { ship.show(false); FL.field(dt, 0, 0, 0, false, calm); }
-    him.pose(A); S.ground = st === FLIGHT ? null : 0;
-    if (sink < 1 && !(toShip < 0.3)) S.wide += ((run.st === DUCKING && !air ? 1 : 0) - S.wide) * (1 - Math.exp(-dt * 30)), put(shades, sh++, mx, floor + 0.026, A.z - 0.05, clamp(0.56 - (up - floor) * 0.05, 0.3, 0.6) + 0.3 * S.wide, 1, clamp(0.44 - (up - floor) * 0.04, 0.26, 0.5));
+    him.pose(A); him.man.visible = !inBeam || tb < LIFT.in; S.ground = st === FLIGHT ? null : 0;
+    if (sink < 1 && !(toShip < 0.3)) { S.wide += ((run.st === DUCKING && !air ? 1 : 0) - S.wide) * (1 - Math.exp(-dt * 30)); const k = inBeam ? 1 - smooth((tb - LIFT.light) / (LIFT.up - LIFT.light)) : 1; if (k > 0.02) put(shades, sh++, mx, floor + 0.026, A.z - 0.05, k * (clamp(0.56 - (up - floor) * 0.05, 0.3, 0.6) + 0.3 * S.wide), 1, k * clamp(0.44 - (up - floor) * 0.04, 0.26, 0.5)); }   // (in the beam it is gone before he is in his ship)
     if (S.gk * dusk > 0.05) put(shades, sh++, S.gx, 0.024, S.gz, (0.5 + 0.55 * S.gk) * dusk, 1, (0.35 + 0.4 * S.gk) * dusk);   // (the ship's own, as it comes down)
     shades.count = sh; shades.instanceMatrix.needsUpdate = true; warns.count = wn; warns.instanceMatrix.needsUpdate = true;
     fx.step(dt, S.ko >= 0 ? 0 : S.v, S.ground);

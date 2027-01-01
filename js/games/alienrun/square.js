@@ -28,7 +28,8 @@ void main() {
   float band = 0.5 + 0.5 * sin(q.y * (kind < 0.5 ? 9.0 : 6.5) - uT * 0.8 + q.x * 1.2 + vQ.y), bw = fwidth(band) + 0.03; vec3 back = mix(${glsl(L.bandLow)}, ${glsl(L.band)}, (smoothstep(0.30 - bw, 0.30 + bw, band) + smoothstep(0.66 - bw, 0.66 + bw, band)) * 0.5 * (0.45 + 0.55 * smoothstep(1.0, 0.1, q.y)));
   float g = 0.10, pic = max(uN.w, step(kind, 3.5));
   if (kind < 0.5) { // THE GIANT ONE: his score, his best, him
-    float y = vS.y - p.y, x = p.x - vS.x * 0.5; c = back; float a = uN.z; vec2 h = vec2(x / 11.6 + 0.5, (p.y - 0.1) / mix(14.5, 12.0, a)); vec4 m = him(h); c = m.rgb + c * m.a;
+    float y = vS.y - p.y - vQ.w * 7.0, x = p.x - vS.x * 0.5; c = back; float a = uN.z; vec2 h = vec2(x / 11.2 + 0.5, (p.y - 0.1) / mix(14.0, 12.0, a)); vec4 m = him(h); c = mix(m.rgb + c * m.a, c, smoothstep(0.0, 0.6, vQ.w));   // (vQ.w: his ship comes: the score + the 500 move down from under it, and he leaves this one screen, or he would rise in front of himself)
+   
     vec2 k = vec2(x / 2.95 + uN.x * 0.5, 1.0 - (y - 0.95) / 4.95); if (k.x > 0.0 && k.x < uN.x && k.y > 0.0 && k.y < 1.0) { int i = int(floor(k.x)); float t = sign1(uRow[i], vec2(fract(k.x), k.y)); c = mix(c, ${glsl(L.digit)}, t); g += t * 0.16; }
     k = vec2(x / 1.36 + uN.y * 0.5, 1.0 - (y - 6.35) / 2.3); if (a < 0.5 && k.x > 0.0 && k.x < uN.y && k.y > 0.0 && k.y < 1.0) { int i = int(floor(k.x)); float t = sign1(uBest[i], vec2(fract(k.x), k.y)); c = mix(c, ${glsl(L.best)}, t); }
     if (a > 0.0) { float z = mix(0.6, 1.0, a); k = vec2(x / (2.75 * z) + 2.0, 1.0 - (y - 6.2) / (4.5 * z)); if (k.x > 0.0 && k.x < 4.0 && k.y > 0.0 && k.y < 1.0) { float n = floor(k.x), t = sign1(n < 0.5 ? 14.0 : n < 1.5 ? 5.0 : 0.0, vec2(fract(k.x), k.y)); c = mix(c, ${glsl(L.plus)}, t * smoothstep(0.0, 0.3, a)); g += t * 0.3 * a; } }
@@ -37,7 +38,6 @@ void main() {
   else { float w = sin(q.y * 5.0 + sin(q.x * 3.2 + uT * 0.55 + vQ.y) * 1.3 - uT * 0.7), w2 = sin(q.x * 3.5 - q.y * 2.5 + uT * 0.5 + vQ.y * 2.0), e = fwidth(w) + 0.02, e2 = fwidth(w2) + 0.02; c = mix(${glsl(L.bandLow)}, ${glsl(L.wave3)}, smoothstep(-0.5 - e, -0.5 + e, w)); c = mix(c, ${glsl(L.wave)}, smoothstep(0.1 - e, 0.1 + e, w)); c = mix(c, ${glsl(L.wave2)}, smoothstep(0.35 - e2, 0.35 + e2, w2) * smoothstep(-0.5 - e, -0.5 + e, w) * 0.85); }
   // the frame; it comes out of the haze, then it lights up
   vec2 d = min(p, vS - p); float b = kind < 0.5 ? 0.42 : 0.26, f = 1.0 - smoothstep(b - px, b + px, min(d.x, d.y)); g *= (1.0 - f) * smoothstep(0.5, 1.0, vQ.z); c = mix(c * smoothstep(0.35, 1.0, vQ.z), ${glsl(L.frame)}, f);
-  if (kind < 0.5) { float fl = 0.0; c = mix(c, c * 1.0, fl); }
   float here = smoothstep(0.0, 0.55, vQ.z); gl_FragColor = vec4(mix(skyAt(uPx), c, here), g * here); }`;
 
 // ---------------------------------------------------------------- THE CROWD: one body, three builds (tall, broad, small); aP = (its own number, its build, how far its arms are up, blue or violet)
@@ -55,7 +55,9 @@ void main() { vec3 n = normalize(vN), v = normalize(uEye - vW); float r = 1.0 - 
 
 /** the red steps, their foot at z = 0, the landing behind them */
 const stepsShape = L => { const S = SQUARE, d = S.run / S.n, h = S.rise / S.n, W = S.half * 2, P = (w, hh, dd, c, at, glow = 0) => [box(w, hh, dd, 0), c, { at, glow }], out = [];
-  for (let i = 0; i < S.n; i++) { const y = h * (i + 1), z = -i * d; out.push(P(W, y - 0.03, d, L.riser, [0, (y - 0.03) / 2, z - d / 2], 0.02), P(W, 0.03, d, L.step, [0, y - 0.015, z - d / 2], 0.1), P(W, 0.055, 0.075, L.lip, [0, y - 0.02, z - 0.03], 0.12)); }
+  // (lit in the middle, a step darker toward each side: close up they would be flat stripes)
+  const dark = (c, k) => [16, 8, 0].reduce((v, b) => v | Math.round((c >> b & 255) * k) << b, 0), BANDS = [[0, 4.2, 1], [-3.05, 1.9, 0.8], [3.05, 1.9, 0.8], [-5, 2, 0.62], [5, 2, 0.62]];
+  for (let i = 0; i < S.n; i++) for (const [x, w, k] of BANDS) { const y = h * (i + 1), z = -i * d; out.push(P(w, y - 0.03, d, dark(L.riser, k), [x, (y - 0.03) / 2, z - d / 2], 0.02), P(w, 0.03, d, dark(L.step, k), [x, y - 0.015, z - d / 2], 0.1 * k), P(w, 0.055, 0.075, dark(L.lip, k), [x, y - 0.02, z - 0.03], 0.12 * k)); }
   out.push(P(W, S.rise - 0.02, S.deep, L.riser, [0, S.rise / 2 - 0.01, -S.run - S.deep / 2], 0.02), P(W, 0.02, S.deep, L.landing, [0, S.rise - 0.01, -S.run - S.deep / 2], 0.02));
   for (let i = 1; i < 5; i++) out.push(P(W, 0.022, 0.05, L.landingS, [0, S.rise - 0.009, -S.run - i * 3.2], 0.02)); for (const x of [-4, -2, 0, 2, 4]) out.push(P(0.05, 0.022, S.deep, L.landingS, [x, S.rise - 0.009, -S.run - S.deep / 2], 0.02)); return out; };
 
@@ -69,12 +71,12 @@ async function signs() {
 }
 
 export async function createSquare(scene, { look = 'night' } = {}) {
-  const L = SQUARES[look], F = { on: false, n: 0, all: 0, plus: 0, score: -1, best: -1 };
+  const L = SQUARES[look], F = { on: false, n: 0, all: 0, plus: 0, slide: 0, score: -1, best: -1 };
   const pic = new THREE.WebGLRenderTarget(PIC[0], PIC[1], { samples: 4, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); pic.texture.generateMipmaps = false; const eye = new THREE.PerspectiveCamera(20.5, PIC[0] / PIC[1], 0.4, 12), sunny = new THREE.Vector3(-0.42, 0.62, -0.66).normalize();
   const num = await signs(), uRow = { value: new Float32Array(ROW).fill(BLANK) }, uBest = { value: new Float32Array(LINE).fill(BLANK) }, uN = { value: new THREE.Vector4() };
   const attr = (geo, name, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); geo.setAttribute(name, a); return a; };
   const sg = new THREE.PlaneGeometry(1, 1), aQ = attr(sg, 'aQ', 14), screens = many(scene, sg, new THREE.ShaderMaterial({ vertexShader: SCREEN_V, fragmentShader: screenF(L), uniforms: own({ ...SKY, tHim: { value: pic.texture }, tNum: { value: num }, uRow, uBest, uN }) }), 14);
-  const cg = person(), aP = attr(cg, 'aP', 150), crowd = many(scene, cg, new THREE.ShaderMaterial({ vertexShader: CROWD_V, fragmentShader: crowdF(L), uniforms: own() }), 150);
+  const cg = person(), aP = attr(cg, 'aP', 180), crowd = many(scene, cg, new THREE.ShaderMaterial({ vertexShader: CROWD_V, fragmentShader: crowdF(L), uniforms: own() }), 180);
   const steps = still(new THREE.Mesh(forge(stepsShape(L)), celMat({ shade: [L.landing, L.landingS] }))); scene.add(steps);
   // THE BEAM: the back half of a cone, behind him + the cow (so both keep their own color + their dark line) + the light on the landing; brighter toward its soft edges, thin slow streaks going up
   const beamM = (f, cone) => over(new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: own({ uK: { value: new THREE.Vector4() } }), vertexShader: `uniform vec4 uK; varying vec2 vQ; void main() { vec3 p = position; vQ = uv * 2.0 - 1.0; ${cone ? 'vQ.x = p.x; p.xz *= mix(1.0, uK.y, uv.y);' : ''} gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`, fragmentShader: `uniform vec4 uK; uniform float uT; varying vec2 vQ; float h1(float n) { return fract(sin(n * 127.1) * 43758.5); } void main() { ${f} }` }));
@@ -88,12 +90,12 @@ export async function createSquare(scene, { look = 'night' } = {}) {
   const wasSun = new THREE.Vector3(), wasEye = new THREE.Vector3(), cam = { y: 1.16, x: 0 };
   return {
     F, pic, screens, crowd, steps, plan,
-    /** the score + the best on the giant screen; plus = the + 500 (0 … 1) */
-    say(score, best, plus) { uN.value.z = plus; if (score !== F.score) { F.score = score; uN.value.x = digits(uRow.value, 0, score); } if (best !== F.best) { F.best = best; const l = uBest.value; if (best > 0) { l[0] = 10; l[1] = 11; l[2] = 12; l[3] = 13; l[4] = BLANK; uN.value.y = 5 + digits(l, 5, best); } else uN.value.y = 0; } },
+    /** the score + the best on the giant screen; plus = the + 500 (0 … 1) · slide = his ship is coming (0 … 1) */
+    say(score, best, plus, slide = 0) { uN.value.z = plus; F.slide = slide; if (score !== F.score) { F.score = score; uN.value.x = digits(uRow.value, 0, score); } if (best !== F.best) { F.best = best; const l = uBest.value; if (best > 0) { l[0] = 10; l[1] = 11; l[2] = 12; l[3] = 13; l[4] = BLANK; uN.value.y = 5 + digits(l, 5, best); } else uN.value.y = 0; } },
     /** s = the meter he stands at (New York's) · low = he slides · lift = he rises in the beam */
     draw(course, s, t, dt, beam) {
       F.on = true; const p = plan(course), S = SQUARE, on = giantOn(s), D = giantAt(s); F.all = s >= S.calm ? 1 : 0; uN.value.w = F.all;
-      if (on > 0.004) { const k = put(screens, 0, GIANT.top - GIANT.h / 2, -D, 0, GIANT.w, GIANT.h, 1) * 4; aQ.array[k] = 0; aQ.array[k + 1] = 0; aQ.array[k + 2] = on; aQ.array[k + 3] = 0; }
+      if (on > 0.004) { const k = put(screens, 0, GIANT.top - GIANT.h / 2, -D, 0, GIANT.w, GIANT.h, 1) * 4; aQ.array[k] = 0; aQ.array[k + 1] = 0; aQ.array[k + 2] = on; aQ.array[k + 3] = F.slide; }
       for (const q of p.screens) { const z = s - q.m; if (z < -SIDE.see) break; if (z > 2 || screens.n >= screens.max) continue; const k = put(screens, q.side * SIDE.x, SIDE.y + SIDE.h / 2, z, -q.side * (H - SIDE.turn), SIDE.w, SIDE.h, 1) * 4; aQ.array[k] = q.kind; aQ.array[k + 1] = q.m * 0.37; aQ.array[k + 2] = smooth((z + SIDE.see) / 12); aQ.array[k + 3] = 0; }
       for (const q of p.crowd) { const z = s - q.m; if (z < -72) break; if (z > -1 || crowd.n >= crowd.max) continue; const up = beam ? 1 : smooth((q.when + F.all * 12 + z) / 3.2), k = put(crowd, q.x, 0, z, -q.side * (1.05 + q.r * 0.35), q.tall * (q.body === 2 ? 0.78 : 1), q.tall * (q.body === 2 ? 0.78 : q.body === 1 ? 0.97 : 1.04), q.tall * (q.body === 2 ? 0.78 : 1)) * 4; aP.array[k] = q.r; aP.array[k + 1] = q.body; aP.array[k + 2] = up; aP.array[k + 3] = q.blue; }
       if (screens.n) aQ.needsUpdate = true; if (crowd.n) aP.needsUpdate = true; screens.done(); crowd.done(); steps.visible = s > S.foot - 110; steps.position.set(0, 0, s - S.foot);
