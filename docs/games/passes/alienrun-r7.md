@@ -47,7 +47,13 @@ Three hard farm pieces got a fifth row, the farm's second half starts with bales
 **The end card**: one line: NEW YORK WAS 7 SECONDS AWAY, or 310 SHORT OF YOUR BEST, or nothing. Not in practice.
 
 ## SPEED
-@@SPEED@@
+390 x 844 x 3, the processor slowed 4 times, sound playing, on the Beelink (not on an iPhone). Trip 1 (36 s a stage) and trip 3 (24 s), moon, flight and farm: 59.9 pictures a second in all six, the worst picture 17.0 ms, 0 of 10,788 over 20 ms. Sharpness stays at 3x.
+
+The most of any one picture over a whole stage, trips 1 and 3 (limits 60 draws, 120,000 triangles): moon 46 and 117,892 · flight 35 and 87,364 · farm 38 and 78,916.
+
+One tap to the first step: 158 ms. All 38 sounds are there by then. 764 KB of sound (limit 900), 518 KB of models (limit 620).
+
+The recording: `alienrun-shots\r7\moon-to-barn.mp4`, 126 s, the bold bot, with the sound of the real player.
 
 ## FRESH EYES
 A reviewer who built none of it, at phone size, in color and in gray, next to three pictures of BOT BLITZ. Two rounds.
