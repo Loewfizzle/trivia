@@ -2948,3 +2948,9 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - The flight is the next real stage, then the farm, New York, Times Square, sound and tuning, the site.
 - The flight has three looks: open space with broken satellites, straight through the space station, re-entry with a force field round the ship.
 - Purple is welcome in this game. No orange anywhere, fire included: fire is pale gold, hot pink and crimson.
+
+## THE ALIEN RUNNER: THE FARM (Ben, Dec 31)
+- Ben played R4 on his iPhone: it was good. The new slide stays as it is.
+- The farm is next: a moonlit night, open pasture first, then a road through tall corn, out through the barn into New York.
+- Props: wood fence, cows, rolling hay bales, combine, crop duster, barn, corn. Background scenery: farmhouse, silo, trees, power poles.
+- After this: New York, Times Square, sound and tuning, the site.
