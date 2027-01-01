@@ -62,5 +62,9 @@ The chip's own time a frame, OUTSIDE the moment, against 373c99ed: clear night +
 - `sideways-lab` FX SPEED (4 of 1961 frames late) with four browsers at once: its timed sections were no timing run. They take the machine for themselves now; alone 0 of 1964.
 - `sideways-lab` NUCLEAR day storm: a late frame made the melt's step 0.12 a frame. The step is measured on the moment's own clock now, with the same bound.
 
+## The tests on the final code (after the rebase on d72d1760)
+Unit 5131 / 0 (the changed files also on one core: 115 / 0) · `sideways-nuclear` 211 · `sideways-u11` 94 · `sideways-sitting` 26 · `sideways-lab` sky, load, gl, streak 196; fx 63; speed + alloc 28; traffic + chase 63 · `sideways-weather`, one cell a zone and look, 220 + moment, tunnel, change 86 · `sideways-cards` 265 · `e2e-sideways` 34 · `e2e-sideways-daily` 32 · the match with rivals 68 · the smoke test 52 · `server.test` 122. NOT TESTED: the eight-phone match; the sizes other than 390 x 844 in `sideways-weather`; a real iPhone.
+(The cards, the daily, the rematch, the match, `cross`, touches, traffic + chase ran just before the night towers' and the foam's colour fix: no line of theirs changed after.)
+
 ## OPEN FOR BEN
 Nothing.
