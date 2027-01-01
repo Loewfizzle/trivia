@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { touchStory, SWIPE_PX } from '../js/games/alienrun/controls.js';
-import { REAL, EDGES, EDGE_PT, LOOK, CYAN, COLOR, WHITE } from '../js/games/alienrun/colors.js';
+import { REAL, EDGES, EDGE_PT, LOOK, CYAN, COLOR, WHITE, FARMS } from '../js/games/alienrun/colors.js';
 import { KINDS, J, D } from '../js/games/alienrun/tuning.js';
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 /** a thumb along these corners, 6 px and 8 ms a step → what fired; [x, y, rest ms] */
@@ -56,13 +56,22 @@ test('THE PAGE: noindex, linked from nowhere, its own files only, no server, no 
 const JS = f => read(`js/games/alienrun/${f}`), hexes = s => [...s.replace(/\/\/.*$/gm, '').matchAll(/0x([0-9a-f]{6})\b/gi)].map(m => parseInt(m[1], 16));
 test('THE COLORS OF THE MODELS: purple = the crystals, the station\'s strips + mouth, the nebula, the re-entry sky, never a prop; no orange anywhere, nothing near white on what he goes around', () => {
   const purple = c => { const { h, s, v } = hue(c); return h > 250 && h < 330 && s > 0.3 && v > 0.3; }, orange = c => { const { h, s, v } = hue(c); return h > 12 && h < 36 && s > 0.6 && v > 0.35; };
-  for (const f of ['look.js', 'forge.js', 'alien.js', 'fx.js', 'props.js', 'ship.js', 'view.js', 'moon.js', 'flight.js']) for (const c of hexes(JS(f))) assert.ok(!orange(c), `${f}: 0x${c.toString(16)} is orange`);
-  for (const f of ['look.js', 'forge.js', 'alien.js', 'fx.js', 'props.js', 'ship.js', 'view.js']) for (const c of hexes(JS(f))) assert.ok(!purple(c), `${f}: 0x${c.toString(16)} is purple`);
+  for (const f of ['look.js', 'forge.js', 'alien.js', 'fx.js', 'props.js', 'ship.js', 'view.js', 'moon.js', 'flight.js', 'farm.js']) for (const c of hexes(JS(f))) assert.ok(!orange(c), `${f}: 0x${c.toString(16)} is orange`);
+  for (const f of ['look.js', 'forge.js', 'alien.js', 'fx.js', 'props.js', 'ship.js', 'view.js', 'farm.js']) for (const c of hexes(JS(f))) assert.ok(!purple(c), `${f}: 0x${c.toString(16)} is purple`);
   const moon = JS('moon.js').split('\n').filter(l => hexes(l).some(purple)); assert.ok(moon.length >= 1); for (const l of moon) assert.match(l, /const crystals = /, 'purple is the crystals\'');
   const props = JS('props.js'), solid = props.slice(props.indexOf('const ROCK'), props.indexOf('const CELL')); for (const c of hexes(solid)) { const { s, v } = hue(c); assert.ok(!(s < 0.18 && v > 0.8), `props.js: 0x${c.toString(16)} is near white`); }
   // the flight: its purple hexes stand in ONE line; VIOLET is used by the sky and the station, never by a satellite, a door or a rock
   const fl = JS('flight.js').split('\n'), own = fl.filter(l => hexes(l).some(purple)); for (const l of own) assert.match(l, /const VIOLET = |const SKY_F|LOOKS = |\$\{glsl\(/, 'purple is the sky\'s + the station\'s');
   const src = fl.join('\n'), cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i > 0 && j > i, a); return src.slice(i, j); }, things = cut('// ---------------------------------------------------------------- THE SATELLITES', '// ---------------------------------------------------------------- THE STATION') + cut('// ---------------------------------------------------------------- THE BURNING ROCKS', 'const quad ='); assert.ok(!/VIOLET/.test(things)); for (const c of hexes(things)) { const { s, v } = hue(c); assert.ok(!purple(c), `a prop of the flight is purple: 0x${c.toString(16)}`); assert.ok(!(s < 0.18 && v > 0.8), `flight.js: 0x${c.toString(16)} is near white`); }
+});
+
+test('R5, THE FARM: its colors stand in ONE table; the road (in the crash too) is no lighter than 0x4d4d4d and never brown; the grass teal; no orange, no white, no lime; yellow stays yellow in the shade', () => {
+  const src = JS('farm.js'), T = FARMS.night, grey = light(0x4d4d4d); assert.ok(hexes(src).length === 0, 'farm.js reads its colors from the table'); assert.ok(!/brown/i.test(src));
+  for (const st of [2, 3]) { assert.equal(LOOK[st].road, T.road); assert.equal(LOOK[st].sky, T.haze); } for (const k of ['road', 'rut', 'inside', 'tile', 'furrow']) assert.ok(light(T[k]) <= grey, `${k}: ${light(T[k]).toFixed(3)}`);
+  for (const k of ['road', 'rut', 'lip', 'dirt', 'furrow']) { const { h } = hue(T[k]); assert.ok(h > 200 && h < 260, `${k} is not blue-gray (${h.toFixed(0)})`); } for (const k of ['grass', 'grassLit', 'grassS', 'bank', 'leaf', 'leafLit', 'tree']) { const { h } = hue(T[k]); assert.ok(h > 155 && h < 215, `${k} is not teal (${h.toFixed(0)})`); }
+  for (const [k, c] of Object.entries(T)) { const { h, s, v } = hue(c); assert.ok(!(h > 12 && h < 42 && s > 0.35 && v > 0.35), `${k} is orange or brown (${h.toFixed(0)})`); assert.ok(c !== 0xffffff && !(h > 70 && h < 150 && s > 0.4), k); assert.ok(!(h > 255 && h < 330 && s > 0.3 && v > 0.33), `${k} is purple`); }
+  for (const k of ['duster', 'dusterS', 'bale', 'baleS', 'lamp']) { const { h } = hue(T[k]); assert.ok(h >= 44 && h <= 60, `${k}: ${h.toFixed(0)}`); } for (const k of ['fence', 'bale', 'combine', 'duster']) assert.equal(REAL[k].c, T[k], k); for (const k of ['fence', 'bale', 'combine', 'duster', 'trim', 'steel']) assert.ok(apart(WHITE, T[k]) >= 1.3, `${k} is too near the white edge`);
+  assert.match(src, /max\(abs\(w\.x\), 3\.95\)/, 'no leaf nearer than 3.9 m'); assert.match(src, /wall: 3\.9, roof: 6\.2/); const files = JS('files.js'); assert.match(files, /REV = 2\b/);
 });
 
 test('R3, THE FILES: small, all there, none of them asked for by a path that does not exist; without them (or after 8 s) the blocks stand in', () => {
