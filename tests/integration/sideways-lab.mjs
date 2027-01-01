@@ -841,7 +841,7 @@ if (want('sky')) {
   for (const l of ['night', 'day']) for (const z of ['clear', 'fog', 'snow', 'storm', 'tunnel']) {
     const t = await open(`seed=7&bot=ace&look=${l}&district=${z}`);
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 60"), `NUCLEAR (${l}, ${z}): a ghost drives`);
-    const r = await t.p.evaluate(() => new Promise(res => { const s = window.__sw, v = s.view, net = () => performance.getEntriesByType('resource').map(r => r.name).filter(n => !/sounds?\/|\.(mp3|m4a|ogg|wav)/.test(n)).length, a = { p: v.info().programs, x: v.info().textures, n: net() }, L = []; let t0 = -1; v.fx.ignite();
+    const r = await t.p.evaluate(() => new Promise(res => { const s = window.__sw, v = s.view, net = () => performance.getEntriesByType('resource').length, a = { p: v.info().programs, x: v.info().textures, n: net() }, L = []; let t0 = -1; v.fx.ignite();
       const f = () => { const n = v.info().nuke, t = s.D[7]; if (t0 < 0 && n.lit >= 0) t0 = n.lit; const u = t0 < 0 ? 0 : t - t0; if (s.state() === 'run' && u < 5.9) { L.push([u, n.world, n.sky, n.dark, n.shown]); return requestAnimationFrame(f); } const i = v.info(); res({ L, pics: i.nuke.pics, u, same: i.programs === a.p && i.textures === a.x && net() === a.n }); }; requestAnimationFrame(f); }));
     const at = (a, b, k) => r.L.filter(x => x[0] >= a && x[0] <= b).map(x => x[k]), jump = Math.max(0, ...r.L.slice(1).filter(x => x[0] > 0.55).map(x => Math.abs(x[1] - r.L[r.L.indexOf(x) - 1][1])));
     ok(r.u >= 5.9 && Math.max(...at(0, 0.13, 1)) === 0 && Math.max(...at(0.05, 0.13, 3)) > 0.95 && Math.min(...at(0.45, 4.5, 1)) === 1 && Math.min(...at(0.55, 4.5, 2)) === 1 && at(5.6, 9, 1).length > 5 && Math.max(...at(5.6, 9, 1), ...at(5.6, 9, 4)) === 0,
@@ -2480,13 +2480,26 @@ if (want('streak')) {
     // (the callout's flash: shot while it shows — the reach is the run's first frames)
     await waitFor(t.p, '(() => { const i = window.__sw.hud && window.__sw.hud.info(); return !!i && i.calls >= 1; })()', 3000);
     if (k === 3 || w === 390) await snap(t, `streak-${LV[k]}-call-${w}x${h}-${l}`);
-    await waitFor(t.p, "window.__sw.R.car.t > 200", 30000); await sleep(400);
+    await waitFor(t.p, "window.__sw.R.car.t > 200", 30000);
+    // (U11: a pinned NUCLEAR is its look alone — THE NUCLEAR MOMENT is a crossing's. Read before 4.5 s of the run: one lit at GO would still stand)
+    if (k === 3) { const n = await t.p.evaluate(() => { const s = window.__sw, n = s.view.info().nuke; return { lit: n.lit, world: n.world, shown: n.shown, t: s.R.car.t }; }); ok(n.t > 200 && n.t < 270 && n.lit < 0 && n.world === 0 && n.shown === 0, `STREAK NUCLEAR · ${w} · ${l}: held at its level it lights no NUCLEAR MOMENT by itself (tick ${n.t}: world ${n.world}, lit ${n.lit})`); }
+    await sleep(400);
     await snap(t, `streak-${LV[k]}-${w}x${h}-${l}`);
     const i = await t.p.evaluate(() => { const s = window.__sw, f = s.fx.stats(), hd = s.hud ? s.hud.info() : null; return { sk: s.streak(), fxl: f.streak, ev: f.events.streak, alive: f.alive, hud: hd, progs: s.view.programs(), log: f.log.filter(e => e[0] === 'streak').length }; });
     ok(got && i.sk.pin === k && i.sk.level === k && i.fxl === k && i.ev >= 1, `STREAK ${LV[k].toUpperCase()} · ${w} × ${h} · ${l}: held at its level — the look's ${i.fxl}, ${i.ev} streak event(s), ${i.alive} sprites alive`);
     ok(!i.hud || i.hud.sk >= [0, 3, 6, 10][k], `STREAK ${LV[k].toUpperCase()} · ${w} · ${l}: the HUD's line says STREAK ${i.hud ? i.hud.sk : '—'}`);
     ok(i.progs === p0, `STREAK ${LV[k].toUpperCase()} · ${w} · ${l}: nothing compiled as the level burns (${p0} → ${i.progs} programs)`);
     noErrors(t, `STREAK ${LV[k]} ${w} ${l}`);
+    await t.close();
+  }
+  // U11 — `&demo=1`: the lab shows the whole moment as the test page does: 3 s after GO, then every 12 s — its word, its walls, gold at 30; between them nothing of it is left
+  for (const [word, call, gold, two] of [['nuclear', 3, 0, false], ['unstoppable', 4, 0, true], ['impossible', 5, 1, false]]) {
+    const t = await open(`seed=7&bot=ace&look=${word === 'unstoppable' ? 'day' : 'night'}&streak=${word}&demo=1`, { dpr: 2 });
+    const got = await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run'", 60000);
+    const r = await t.p.evaluate(() => new Promise(res => { const s = window.__sw, lits = [], words = new Set(); let gold = 0, two = 0, between = 0, last = -1; const f = () => { const n = s.view.info().nuke, t = s.R.car.t, c = s.hud ? s.hud.info().call : 0; if (n.lit >= 0 && n.lit !== last) { last = n.lit; lits.push(t); } if (c) words.add(c); gold = Math.max(gold, n.gold * n.on); two = Math.max(two, n.light2); if (t > 660 && t < 890) between = Math.max(between, n.on, n.shown, n.world); if (s.state() !== 'run' || t > 1000) return res({ lits, words: [...words], gold, two, between, state: s.state() }); requestAnimationFrame(f); }; f(); }));
+    ok(got && r.state === 'run' && r.lits.length === 2 && Math.abs(r.lits[0] - 180) <= 4 && Math.abs(r.lits[1] - r.lits[0] - 720) <= 4, `STREAK demo ${word}: lit at ticks ${r.lits.join(' · ')} (3 s after GO, then every 12 s)`);
+    ok(r.words.join() === String(call) && (r.gold > 0) === (gold === 1) && (r.two > 0.9) === two && r.between === 0, `STREAK demo ${word}: its own word (${r.words.join(' ')}), ${r.gold ? 'gold' : 'blue'}, ${r.two > 0.9 ? 'two walls' : 'one wall'}, nothing of it between two (${r.between})`);
+    noErrors(t, `STREAK demo ${word}`);
     await t.close();
   }
   // U6 — REAL FIRE's noise on the real GPU: 12 minutes into a run the flame is the same picture as at its start (it never gets coarse), and the step over a wrap (704 s: all
