@@ -32,7 +32,7 @@ export const FARMS = Object.freeze({ night: Object.freeze({
 export const CYAN = 0x28e6ff, LAMP = 0xffe9a0, WHITE = 0xffffff;
 /** THE WHITE EDGE: on top of what he jumps (1), under what he ducks (2); meters: its height over the ground, its width, how far before the near face. Nothing else has one. */
 export const EDGES = Object.freeze({
-  rock: [1, 0.76, 1.2, -0.1], fence: [1, 1.01, 1.9, 0], bale: [1, 1.1, 1.42, -0.1], barricade: [1, 1.02, 1.76, 0], doorlow: [1, 3.04, 1.86, 0.02],
+  rock: [1, 0.76, 1.2, -0.1], fence: [1, 1.01, 1.9, 0], bale: [1, 1.24, 1.42, -0.1], barricade: [1, 1.02, 1.76, 0], doorlow: [1, 3.04, 1.86, 0.02],
   dish: [2, 1.25, 1.5, -0.2], doorhigh: [2, 1.35, 1.86, 0.02], duster: [2, 1.5, 7.4, 0], drone: [2, 1.27, 1.2, 0.02],
 });
 export const EDGE_PT = 3.4;          // how thick at least, in points of a 390-point screen, from the moment he has to read it (tuning.js#SEEN) on
