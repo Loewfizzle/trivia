@@ -18,7 +18,7 @@ import { ranged } from './ranges.js';
 import { createDistricts, FADE_GLSL, BACK_PARS, BACK_SKY, CITY_BACK_F, CITY_WATER_F, WATER_PARS, WATER_DRY, DST, TUN, FLASH, SNOWFALL, DAY_ZONES } from './district-view.js';
 import { TUNNEL_FROM, TUNNEL, districtOf, CALM as SLOW } from './districts.js';
 import { DISTRICT_SKY, DISTRICT_REV } from './district-data.js';
-import { aliveNew, aliveLight, aliveCut, aliveStep } from './alive.js';
+import { NUKE, NK, nukeNew, nukeOff, nukeLight, nukeCut, nukeStep, nukeUniforms, NUKE_GLSL } from './nuke.js';
 
 const TAU = Math.PI * 2, RAD_A = TAU / A16, STEP_M = DS / FP;
 const BACK = 96, FRONT = 448, NS_WIN = BACK + FRONT, CHUNK = 8;      // the ribbon's window: 48 m behind … 224 m ahead; a new one every 4 m
@@ -98,11 +98,13 @@ const BEST_GOLD = 'vec3(1.0, 0.52, 0.06)';
 /** THE WAVE: how far its front travels while the sky crossfades, in bridge lengths */
 const WAVE = 3;
 
-/** the living sky's colours, a zone each (clear, fog, snow, storm, tunnel): strength · what is left of the dark · the light's gain · the brightest channel */
-const LIVE = {
-  night: [[1.75, 0.68, 1.35, 0.5], [1.8, 0.7, 1.25, 0.5], [2.4, 0.62, 2.1, 0.62], [2.5, 0.95, 3.4, 0.62], [1, 1, 1, 1]],
-  day: [[1.35, 0.8, 1.06, 1], [1.7, 0.72, 1, 1], [1.35, 0.8, 1.06, 1], [1.35, 0.8, 1.06, 1], [1, 1, 1, 1]],
+/** THE NUCLEAR WORLD: what lies beside + behind the road by its own light and dark, a zone each (clear, fog, snow, storm, tunnel): the light (its root) that is the darkest violet · the one that is the lightest */
+const NUKE_RANGE = {
+  night: [[0.03, 0.52], [0.17, 0.55], [0.08, 0.56], [0.03, 0.36], [0, 1]],
+  day: [[0.18, 0.6], [0.62, 0.87], [0.58, 0.86], [0.1, 0.38], [0, 1]],
 };
+/** the wall of light's core at the car, pt · the walls' own violets (linear, before their light) */
+const NUKE_TALL = 26, NUKE_WALL = { night: [0.09, 0.03, 0.42], day: [0.06, 0.03, 0.9] };
 const LOOKS = {
   day: {
     // (THE SUNSET: a warm dark road, one plum barrier for every pair, a rose stone bridge)
@@ -129,7 +131,8 @@ const ROAD_PARS = `varying vec3 vLane; varying vec3 vRW;
 uniform vec3 uTint; uniform vec3 uSunC; uniform float uSheen;
 uniform float uNight; uniform float uGloss; uniform float uAsK; uniform vec2 uBest; uniform vec3 uNA0; uniform vec3 uNB0; uniform vec3 uNA1; uniform vec3 uNB1; uniform vec4 uWave;
 uniform float uTun; float swPaint = 0.0; float swRough = 0.7; float swKin = 0.0; vec3 swGold = vec3(0.0);
-${CAR_SHADE}`;
+${CAR_SHADE}
+${NUKE_GLSL}`;
 const ROAD_SHADE = `
 if (uTun > 0.0) { float tx = 1.0;
   #ifdef USE_MAP
@@ -137,6 +140,16 @@ if (uTun > 0.0) { float tx = 1.0;
   #endif
   vec3 cr = mix(${glsl3(CITY_ROAD.road)} * tx * (1.0 - 0.28 * smoothstep(0.2, 0.4, abs(vLane.x) - vLane.y)), ${glsl3(CITY_ROAD.line)}, swPaint) + swGold;
   outgoingLight = mix(outgoingLight, mix(cr, outgoingLight * vec3(0.6, 0.6, 0.7), swKin), uTun); }
+if (uNa.z + uNb.w > 0.0) {   // (THE NUCLEAR MOMENT: in the dark the lines + the kerb stay lit; behind the wall the asphalt glows violet, toward each barrier in its own colour)
+  float nr = swRow(), nk = swIn(nr), nf = vLane.y + 1.0, nt = 1.0, keep = max(swPaint, swKin);
+  #ifdef USE_MAP
+  nt = clamp(0.4 + 0.6 * sampledDiffuseColor.g / 0.2, 0.6, 1.5);
+  #endif
+  vec3 nl = vec3(0.069, 0.392, 1.0), nv = vec3(0.527, 0.0742, 1.0);
+  vec3 n = mix(vec3(0.062, 0.0105, 0.29), vec3(0.0887, 0.0144, 0.3916), uNight) * nt + nl * 0.42 * exp(-(vLane.x + nf) / 1.9) + nv * 0.42 * exp(-(nf - vLane.x) / 1.9);
+  n = mix(mix(n, vec3(0.672, 0.838, 1.0), swPaint), mix(vLane.x < 0.0 ? nl : nv, vec3(0.75, 0.88, 1.0), step(0.5, fract(vLane.z / 4.0))), swKin) + swGold;
+  outgoingLight = swLight(mix(outgoingLight * mix(1.0, ${Math.pow(NUKE.k[0], 2.2).toFixed(4)}, uNb.w * (1.0 - keep)), n, nk), nr);
+}
 if (uShade.z > 0.0) {
   float sk = carShade(vec3(vRW.x, 0.0, vRW.z));
   #if NUM_DIR_LIGHTS > 0
@@ -290,48 +303,53 @@ vec3 skyAt(vec2 uv, float soft) {
   #endif
   return mix(texture2D(tA, c, soft).rgb, texture2D(tB, c, soft).rgb, uFade);
 }`;
-/** THE LIVING SKY (alive.js; uStar: how alive · the strokes' phase · uMelt: how much of the sunset's painted version): two copies shifted along the strokes, faded into each
- *  other (the flow map: red right, green down, blue how far a spot may move: none on the sun, the skyline, the horizon) · swRich: deeper, never paler — uRich: the colour's
- *  strength · what is left of the dark · the light's gain · the brightest channel there may be (by night the road's edge stays the brightest line) */
-const LIVE_FN = `uniform sampler2D tFlow; uniform sampler2D tMelt; uniform vec2 uStar; uniform float uMelt; uniform vec4 uRich;
-vec3 swRich(vec3 c, float k) { float l = dot(c, vec3(0.3, 0.5, 0.2)); vec3 z = max(mix(vec3(l), c, uRich.x), 0.0) * mix(uRich.y, uRich.z, smoothstep(0.02, 0.4, l)); return mix(c, z * min(1.0, uRich.w / max(max(z.r, z.g), max(z.b, 0.001))), k); }
-vec3 swPic(vec2 u, float soft) { return uMelt > 0.0 ? texture2D(tMelt, vec2(clamp(u.x, 0.002, 0.998), 1.0 - u.y), soft).rgb : skyAt(u, soft); }
-vec4 swLive(vec2 at, float soft) {
-  vec3 f = texture2D(tFlow, vec2(at.x, 1.0 - at.y)).rgb; vec2 v = (f.rg - 0.502) * 2.0 * f.b * uStar.x * (uMelt > 0.0 ? 1.0 : 1.4) * vec2(0.0385, 0.068);
-  float p = uStar.y, q = fract(p + 0.5);
-  return vec4(mix(swPic(at - v * (q - 0.5), soft), swPic(at - v * (p - 0.5), soft), 1.0 - abs(2.0 * p - 1.0)), f.b);
+/** THE NUCLEAR SKY: night-1 in every zone, by day too — two copies shifted along the strokes, faded into each other (tFlow: red right, green down, blue how far a spot may move: none on the
+ *  horizon), cooler than the picture. Its horizon is laid on this look's own row */
+const NUKE_SKY = `uniform sampler2D tFlow; uniform sampler2D tNuke; uniform vec2 uVio;
+vec3 swPic(vec2 u) { return texture2D(tNuke, vec2(clamp(u.x, 0.002, 0.998), 1.0 - u.y)).rgb; }
+vec3 swSky(vec2 at) {
+  at.y *= ${(SKY.night[0].horizon / SKY_H).toFixed(5)} / uHRow;
+  vec3 f = texture2D(tFlow, vec2(at.x, 1.0 - at.y)).rgb; vec2 v = (f.rg - 0.502) * 2.8 * f.b * vec2(0.0385, 0.068);
+  float p = uNg.y, q = fract(p + 0.5);
+  vec3 c = mix(swPic(at - v * (q - 0.5)), swPic(at - v * (p - 0.5)), 1.0 - abs(2.0 * p - 1.0)); float l = dot(c, vec3(0.3, 0.5, 0.2));
+  return mix(c, c * vec3(0.75, 0.9, 1.7) + vec3(0.12, 0.3, 1.32) * l + vec3(0.3, 0.45, 0.9) * smoothstep(0.12, 0.6, l), 0.7);
 }`;
 // THE BACKDROP: above the horizon line the picture at full sharpness, below it THE SOFT PASS. A grain of ± 1 level: a gradient never bands.
 const BACK_V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }';
 const BACK_F = `${SKY_FN}
 uniform sampler2D tSoft; uniform float uBand; uniform float uHRow; uniform float uTop; uniform vec3 uHaze; uniform vec4 uDisc; uniform vec3 uDiscC; uniform vec3 uDiscP; varying vec2 vUv;
-uniform vec3 uSeam; ${LIVE_FN}
+uniform vec3 uSeam;
+${NUKE_GLSL}
+${NUKE_SKY}
 ${BACK_PARS}
 float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   float top = 1.0 - vUv.y;
   vec2 at = vec2(vUv.x, uTop + min(top / uBand, 1.0) * (uHRow - uTop)); vec3 sky = skyAt(at, 0.0);        // (the band: the picture's rows uTop … the horizon)
-  if (uStar.x > 0.0) { vec4 a = swLive(at, 0.0); sky = swRich(uMelt > 0.0 ? mix(sky, a.rgb, uMelt) : a.rgb, uStar.x * a.a); }
   // (THE SUN, by day: drawn, never painted — it sinks with the road's corners. uDisc: its radius (of the width) · its middle (from the top) · the disc · its glow)
   float sunD = 9.0, sunY = 0.0;
   if (uDisc.w > 0.0) { vec2 q = vec2(vUv.x - 0.5, (uDisc.y - top) / uAsp) / uDisc.x; sunD = length(q); sunY = q.y; float o = max(sunD - 0.8, 0.0); sky += uDiscC * uDisc.w * (0.75 * exp(-o * 1.5) + 0.25 * exp(-o * 0.42)); }
   float sx = at.x * 0.99 + 0.005;   // (never into skyAt's clamp: there the step between two pixels is 0, the chip takes the SHARP picture — a light line down the screen's edge)
   vec3 soft = texture2D(tSoft, vUv).rgb, seam = uSeam.x > 0.0 ? skyAt(vec2(sx, uHRow - 0.02), 5.6) : vec3(0.0);
-  float low = max(top - uBand, 0.0) / uBand, deep = smoothstep(0.0, 0.32, low);   // (the richer colour grows from the horizon DOWN: the sky's own last rows never get it — the flow map is 0 there)
-  if (uSeam.x > 0.0 && uStar.x > 0.0) seam = swRich(seam, uStar.x * deep);
-  // (by night no straight line: what lies under the horizon begins in the sky's own colour there — uSeam: how much, over what height · alive: the swirl's colours over the fog; the snowfield lies still)
-  if (uSeam.x > 0.0 && top > uBand - 0.013) soft = mix(soft, seam, uSeam.x * exp(-max(top - uBand, 0.0) / uSeam.y));
-  if (uStar.x * uSeam.z > 0.0 && top > uBand - 0.013) { float t = low; soft = mix(soft, swRich(swPic(vec2(sx, (uHRow - 0.02) * exp(-t * t / (t + 0.4) * 0.62)), mix(5.6, 3.0, min(t * 3.0, 1.0))), deep), uStar.x * uSeam.z * exp(-t * 0.9)); }${BACK_SKY}
+  // (by night no straight line: what lies under the horizon begins in the sky's own colour there — uSeam: how much, over what height)
+  if (uSeam.x > 0.0 && top > uBand - 0.013) soft = mix(soft, seam, uSeam.x * exp(-max(top - uBand, 0.0) / uSeam.y));${BACK_SKY}
   // the horizon: the sky runs into the water over a short haze (the clouds dissolve into it — they never cover the sky)
   // (in the night's fog, snow and storm it ends AT the horizon: the band stops there, its last row smeared down read as a strip of upright blocks. In the clear that smear IS the skyline's reflection)
   float k = smoothstep(uBand - 0.012, uBand + (uSeam.x > 0.0 ? mix(0.02, 0.004, smoothstep(0.02, 0.035, uSeam.y)) : 0.02), top);
   vec3 c = mix(sky, soft, k);
   c += uHaze * exp(-abs(top - uBand) * 46.0) * 0.16;
-  if (uGap.z > 0.0) { vec2 q = (vUv - uGap.xy) / uGap.zw; q.y *= q.y < 0.0 ? 1.3 : 1.0; c = mix(c, vec3(0.0035, 0.0018, 0.0125), max(1.0 - smoothstep(0.99, 1.05, length(q)), smoothstep(-0.03, 0.12, vUv.y - uGap.y) * (1.0 - smoothstep(0.72, 1.12, uGap.y)))); }   // (THE MOUTH: dark inside its ring, and beyond it as it comes near)
+  if (uGap.z > 0.0 && uGap.w > 0.0) { vec2 q = (vUv - uGap.xy) / uGap.zw; q.y *= q.y < 0.0 ? 1.3 : 1.0; c = mix(c, vec3(0.0035, 0.0018, 0.0125), max(1.0 - smoothstep(0.99, 1.05, length(q)), smoothstep(-0.03, 0.12, vUv.y - uGap.y) * (1.0 - smoothstep(0.72, 1.12, uGap.y)))); }   // (THE MOUTH: dark inside its ring, and beyond it as it comes near)
   if (uDisc.z > 0.0) { float px = fwidth(sunD); c = mix(c, mix(uDiscC, uDiscP, smoothstep(-0.55, 0.95, sunY)), uDisc.z * (1.0 - smoothstep(1.0 - px, 1.0 + px, sunD)) * (1.0 - smoothstep(uBand - 0.0008, uBand + 0.0008, top))); }
+  if (uNa.z + uNb.w > 0.0) {   // (THE NUCLEAR MOMENT: violet by its own light and dark · dark under a jump's gap (uGap.w < 0) · the old sky stays dark until the painted one stands there)
+    float kn = swIn(top), up = 1.0 - smoothstep(uBand - 0.003, uBand + 0.003, top);
+    vec3 n = swVio(clamp((sqrt(dot(c, vec3(0.3, 0.5, 0.2))) - uVio.x) * uVio.y, 0.0, 1.0)) * mix(1.1, 0.5, smoothstep(uBand, 1.0, top)) + vec3(0.2, 0.035, 0.42) * exp(-max(top - uBand, 0.0) * 11.0);
+    if (uGap.z > 0.0 && uGap.w < 0.0) { vec2 q = (vUv - uGap.xy) / uGap.zw; n = mix(vec3(0.005, 0.0017, 0.035), n, smoothstep(0.7, 1.9, length(q))); }
+    if (uNg.y >= 0.0) { n = mix(n, swSky(at), up); kn = mix(kn, uNg.w, up); }
+    c = swLight(mix(c * mix(1.0, ${Math.pow(NUKE.k[1], 2.2).toFixed(4)}, uNb.w), n, kn), top);
+  }
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
-  gl_FragColor.rgb *= uDim;   // (NUCLEAR's ignition: DIM_K)
+  gl_FragColor.rgb *= uDim;   // (THE MOUTH's black)
   gl_FragColor.rgb += (grain(gl_FragCoord.xy) - 0.5) * (2.0 / 255.0);
 }`;
 
@@ -340,7 +358,6 @@ const WATER_V = 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(posi
 const WATER_F = `${SKY_FN}
 uniform sampler2D tN; uniform float uBand; uniform float uHRow; uniform float uT; uniform float uNight;
 uniform vec2 uRes; uniform vec3 uSea; uniform vec3 uSun; uniform float uPath; uniform vec3 uWet; varying vec3 vW;
-${LIVE_FN}
 ${WATER_PARS}
 void main() {
   vec2 sc = gl_FragCoord.xy / uRes; float top = 1.0 - sc.y;
@@ -361,18 +378,15 @@ void main() {
   // (the painted strokes, softly: the picture's own marks — a sharp read over a soft one — lying flat on the water, at their real size)
   if (uWet.x > 0.0) { vec2 q = vec2(0.2 + sc.x * 0.55 + n.x * 0.008, 0.04 + abs(fract(t * 0.42) * 2.0 - 1.0) * 0.56 + n.y * 0.006); vec3 w = vec3(0.3, 0.5, 0.2);
     refl *= mix(1.0, clamp(dot(skyAt(q, -0.5), w) / max(dot(skyAt(q, 4.0), w), 0.004), 0.45, 2.2), 0.6 * uWet.x * smoothstep(0.02, 0.2, t)); }
-  // (… and it goes along with THE LIVING SKY: the swirl's colours, mirrored, over its upper part — uWet.y: how far down)
-  float al = 0.0;
-  if (uStar.x > 0.0) { al = uStar.x * (1.0 - smoothstep(0.15, uWet.y, t)); refl = mix(refl, swRich(swLive(uv, mix(1.0 + t * 0.6, 6.0, sun)).rgb, 1.0), al); }
   vec3 c;
   if (day) {
     // THE SUNSET's SEA: the sky only near the horizon, deep + teal toward you; fine ripples that cross, light and dark; under the sun a narrow
     // column of short bright flecks, all the way down (uPath: weaker as it sinks)
     float rip = g1.y + g2.y, crest = smoothstep(0.16, 0.55, rip), near = smoothstep(0.0, 1.5, t);
-    c = mix(refl, uSea, (0.12 + 0.86 * near) * (1.0 - 0.6 * al)) * (1.0 + 0.34 * clamp(rip, -1.0, 1.0)) + refl * crest * 0.16;
+    c = mix(refl, uSea, 0.12 + 0.86 * near) * (1.0 + 0.34 * clamp(rip, -1.0, 1.0)) + refl * crest * 0.16;
     float lane = exp(-pow((sc.x - 0.5 + n2.x * 0.02) / (0.026 + 0.022 * t), 2.0));
     c += uSun * uPath * lane * smoothstep(0.36, 0.6, rip + 0.2 * n2.y) * (1.0 - uDry.a);
-  } else c = mix(refl, uSea, (0.22 + 0.38 * up) * (1.0 - 0.6 * al)) * (0.95 - 0.2 * up) * (1.0 + n.y * 0.1 + n1.x * 0.05);          // (the ripples catch the light)${WATER_DRY}
+  } else c = mix(refl, uSea, 0.22 + 0.38 * up) * (0.95 - 0.2 * up) * (1.0 + n.y * 0.1 + n1.x * 0.05);          // (the ripples catch the light)${WATER_DRY}
   // by night the sun's glitter path: a lane under the sun, widening toward the camera — sparks where two ripples cross
   if (!day) {
     float lane = exp(-pow((sc.x - 0.5) / (0.035 + 0.11 * t), 2.0));
@@ -422,6 +436,7 @@ void main() { vec3 p = aKind > 3.5 ? (uNight > 0.5 ? vec3(0.0) : position) : aKi
   vec3 n = normalize(mat3(modelMatrix * instanceMatrix) * normal); vLight = 0.5 + 0.5 * max(dot(n, uSunDir), 0.0) + 0.12 * n.y;
   gl_Position = projectionMatrix * viewMatrix * w; }`;
 const PART_F = `uniform float uFoot; uniform vec3 uDeep; uniform vec4 uDry; uniform float uT; varying vec2 vFo; varying float vFar; ${FOOT_GLSL}
+${NUKE_GLSL}
 uniform vec3 uPier; uniform vec3 uTower; uniform vec3 uCable; uniform vec3 uHaze; uniform float uNight; uniform sampler2D tConc;
 varying float vY; varying float vLight; varying float vKind; varying vec2 vCu;
 void main() {
@@ -434,12 +449,10 @@ void main() {
   // 0 a pier · 1 a tower (lit like the deck's walls) · 2 a cable (by night a neon line: unlit)
   vec3 c = vKind < 0.5 ? uPier * vLight * conc : vKind < 1.5 ? uTower * vLight * conc : uCable * mix(vLight, 1.0, uNight);
   c = mix(mix(uHaze, c, (uFoot > 0.0 ? 1.0 : a) * 0.7 + 0.3), swFoot(c, vY, uDeep, uDry), uFoot);
-  gl_FragColor = vec4(c, a);
+  gl_FragColor = vec4(swNuke(c, 1.1), a);
   #include <colorspace_fragment>
 }`;
 
-/** NUCLEAR's ignition darkens the world BEHIND the road: sky, water, clouds, towers, the tunnel's walls × (1 − this × fx's `dim`), on the screen's own colour */
-export const DIM_K = 0.45;
 /** THE TAIL LIGHT on the road by night: ONE flat ellipse, `w` × `l` m, `back` m behind the lamps; two hard steps (`k`: middle · rim, `in` the middle's share) — NONE while the jets are lit */
 export const TAIL_POOL = Object.freeze({ w: 2.9, l: 1.56, back: 0.25, in: 0.62, k: Object.freeze([0.35, 0.15]) });
 // ---- the glows (night): additive quads — kind 2 the underglow (pulled to the front) · 3 THE TAIL LIGHT: it lies on the road, under every car (the headlights: car.js#BEAM)
@@ -463,8 +476,9 @@ void main() { mat4 m = modelMatrix * instanceMatrix; vec3 n = normalize(mat3(m) 
 // (a lamp's glass takes ITS SIDE's colour of the pair — `aSide` − 1 the left, + 1 the right; a mesh with no side: uGlass)
 const PROP_GLASS = 'vS < -0.5 ? uGlassA : vS > 0.5 ? uGlassB : uGlass';
 const PROP_F = `${FADE_GLSL}
+${NUKE_GLSL}
 uniform vec3 uPole; uniform vec3 uGlass; uniform vec3 uGlassA; uniform vec3 uGlassB; uniform vec3 uDark; varying float vL; varying float vT; varying float vS;
-void main() { vec3 c = vT < 0.5 ? uPole * vL : vT < 1.5 ? (${PROP_GLASS}) : uDark * vL; gl_FragColor = vec4(c, swFade());
+void main() { vec3 c = vT < 0.5 ? uPole * vL : vT < 1.5 ? (${PROP_GLASS}) : uDark * vL; if (vT < 0.5) c = swNuke(c, 1.5); gl_FragColor = vec4(c, swFade());
   #include <colorspace_fragment>
 }`;
 const PROP_GLOW_F = `uniform vec3 uGlass; uniform vec3 uGlassA; uniform vec3 uGlassB; varying float vL; varying float vT; varying float vS;
@@ -531,13 +545,14 @@ function arrowGeometry(THREE) {
 }
 /** THE BROKEN EDGES: the deck's teeth + its slab + the REBAR (aCol: over 1 = a rod's hot tip, its own light · .r under 0 = THE LIP, a pale strip by day in the storm alone) */
 const EDGE_V = `attribute vec3 aCol; uniform float uLip; varying vec3 vC; varying vec3 vN; void main() { vC = aCol; vN = normalize(mat3(modelMatrix) * normal); vec3 p = position; if (aCol.r < 0.0) { if (uLip <= 0.0) p = vec3(0.0); else p.z *= uLip; } gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
-const EDGE_F = `uniform vec3 uSunDir; uniform float uNight; uniform float uTun; uniform float uPlum; varying vec3 vC; varying vec3 vN;
+const EDGE_F = `${NUKE_GLSL}
+uniform vec3 uSunDir; uniform float uNight; uniform float uTun; uniform float uPlum; varying vec3 vC; varying vec3 vN;
 void main() {
   float l = uNight > 0.5 ? 0.5 + 0.3 * max(vN.y, 0.0) : 0.42 + 0.62 * max(dot(vN, normalize(uSunDir)), 0.0);
   vec3 c = vC.r > 1.0 ? vC : vC * l;
   if (uNight < 0.5 && vC.r <= 1.0) c *= vec3(1.12, 0.72, 0.7);   // (warm in the evening, never grey)
   if (vC.r < 0.0) c = vec3(0.84, 0.68, 0.62);
-  if (vC.r <= 1.0) c = mix(c * mix(vec3(1.0), vec3(0.78, 0.64, 1.12), uPlum), dot(c, vec3(0.4)) * vec3(0.3, 0.22, 0.5), uTun);
+  if (vC.r <= 1.0) c = mix(c * mix(vec3(1.0), vec3(0.78, 0.64, 1.12), uPlum), dot(c, vec3(0.4)) * vec3(0.3, 0.22, 0.5), uTun), c = swNuke(c, 1.3);
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -648,12 +663,11 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   const blank = new THREE.DataTexture(new Uint8Array([20, 12, 40, 255]), 1, 1); blank.colorSpace = THREE.SRGBColorSpace; blank.needsUpdate = true;
   const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); flat.needsUpdate = true;
   const skyU = { tA: { value: blank }, tB: { value: blank }, uFade: { value: 1 }, uBand: { value: 0.2 }, uHRow: { value: 0.76 }, uTop: { value: 0 } };
-  // THE LIVING SKY: AL its record (alive.js) · FLOWT + MELTT a look's flow maps + the sunset's painted versions, by SLOT (0 · 1 the two gears, 2 fog, 3 snow, 4 storm)
-  const AL = aliveNew(), FLOWT = { night: [null, null, null, null, null], day: [null, null, null, null, null] }, MELTT = [null, null, null, null, null];
-  const slotOf = stage => { const d = districtOf(stage); return d === TUNNEL ? -1 : d ? d + 1 : (stage % 2 + 2) % 2; };
-  const liveU = { tFlow: { value: flat }, tMelt: { value: blank }, uStar: { value: new THREE.Vector2(0, 0) }, uMelt: { value: 0 }, uRich: { value: new THREE.Vector4() } }, seamU = { value: new THREE.Vector3(0, 0.03, 0) }, wetU = { value: new THREE.Vector3(0, 1, 0) };
-  /** the day's melts come BEHIND the opening, never while a car drives (but the first gear's): LATE their slots to fetch · LANDED decoded, waiting for a frame between runs · LT: [0] a bit a slot that is on its way · [1] a car drives · [2] the stage is open (opened) */
-  const MELT_WAIT = 1500, LATE = [], LANDED = [], LT = new Int32Array(3), V4 = r => new THREE.Vector4(...r), LIVEV = { night: LIVE.night.map(V4), day: LIVE.day.map(V4) };
+  // THE NUCLEAR MOMENT: NS its record (nuke.js) · NU the uniforms every shader of it shares, NU0 the same at rest (what the soft pass draws: the backdrop colours it) · NPIC its painted sky's flow map ·
+  // LATE what landed while a car drove: onto the GPU between two runs · LT: [0] a car drives · [1] the streak was seen this run (a view built anew, a try picked up: nothing starts)
+  const NKS = nukeNew(), NU = nukeUniforms(THREE), NU0 = nukeUniforms(THREE), NPIC = [null, null], LATE = [], LT = new Int32Array(3), NV = { value: 0 }, V2 = r => new THREE.Vector2(...r), RANGE = { night: NUKE_RANGE.night.map(V2), day: NUKE_RANGE.day.map(V2) };
+  const nukeU = { tFlow: { value: flat }, tNuke: { value: blank }, uVio: { value: new THREE.Vector2(0, 1) } }, seamU = { value: new THREE.Vector3(0, 0.03, 0) }, wetU = { value: new THREE.Vector3(0, 1, 0) };
+  const PIC_WAIT = 1500;
   /** by day, where no clouds lie under the road, the piers + the bridge run down to the water (1) · else they sink into the clouds (0) */
   const footU = { value: 0 }, lipU = { value: 0 };
   const nightU = { value: 1 }, hazeU = { value: new THREE.Color() }, timeU = { value: 0 }, camU = { value: new THREE.Vector3() };
@@ -671,13 +685,13 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   let softRT = SOFT_RT[softL];
   // (THE BACKDROP IS DRAWN LAST of the solid things, ON the far plane: the road + the car hide ≈ 40 % of an upright phone)
   const backM = new THREE.ShaderMaterial({ vertexShader: BACK_V, fragmentShader: BACK_F, depthTest: !GPU_OLD, depthFunc: THREE.LessEqualDepth, depthWrite: false, fog: false, defines: SKY_DEF,
-    uniforms: { ...skyU, tSoft: { value: softRT.texture }, uHaze: hazeU, uDisc: { value: new THREE.Vector4(0.06, 0.1, 0, 0) }, uDiscC: { value: new THREE.Color() }, uDiscP: { value: new THREE.Color() }, uSeam: seamU, ...liveU } });
+    uniforms: { ...skyU, tSoft: { value: softRT.texture }, uHaze: hazeU, uDisc: { value: new THREE.Vector4(0.06, 0.1, 0, 0) }, uDiscC: { value: new THREE.Color() }, uDiscP: { value: new THREE.Color() }, uSeam: seamU, ...nukeU, ...NU } });
   const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), backM);
   back.frustumCulled = false; back.renderOrder = GPU_OLD ? -100 : 100; scene.add(back);
   const cityBack = new THREE.Mesh(back.geometry, new THREE.ShaderMaterial({ vertexShader: BACK_V, fragmentShader: CITY_BACK_F, uniforms: backM.uniforms, depthTest: !GPU_OLD, depthFunc: THREE.LessEqualDepth, depthWrite: false, fog: false }));
   cityBack.frustumCulled = false; cityBack.renderOrder = back.renderOrder - 0.5; cityBack.visible = false; scene.add(cityBack);
   // ---- THE WATER
-  const waterU = { ...skyU, ...liveU, uWet: wetU, tN: { value: flat }, uT: timeU, uNight: nightU, uRes: { value: new THREE.Vector2(4, 4) }, uSea: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uPath: { value: 0 } };
+  const waterU = { ...skyU, uWet: wetU, tN: { value: flat }, uT: timeU, uNight: nightU, uRes: { value: new THREE.Vector2(4, 4) }, uSea: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uPath: { value: 0 } };
   const water = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: WATER_V, fragmentShader: WATER_F, uniforms: waterU, depthTest: false, depthWrite: false, defines: SKY_DEF }));
   const cityWater = new THREE.Mesh(water.geometry, new THREE.ShaderMaterial({ vertexShader: WATER_V, fragmentShader: CITY_WATER_F, uniforms: waterU, depthTest: false, depthWrite: false }));
   // THE SOFT PASS's own scene: the water + the clouds, nothing else (no light, no walk through the road's objects — a pass's own cost
@@ -748,7 +762,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   // (plain stand-ins until the pictures are in — the SAME programs: a picture swapped in compiles nothing)
   const px1 = (r, g, b, a, srgb) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
   const grey1 = px1(122, 121, 113, 178, true), conc1 = px1(184, 184, 184, 255, true), flat1 = px1(128, 128, 255, 255, false), flat2 = px1(128, 128, 255, 255, false);
-  const roadU = { uTint: hazeU, uSunC: { value: new THREE.Color() }, uTun: { value: 0 }, uSheen: { value: DAY_ROAD.sheen }, uNight: { value: 1 }, uGloss: { value: 1 }, uAsK: { value: 1 }, uCar: { value: new THREE.Vector2() }, uCarF: { value: new THREE.Vector2(0, -1) }, uShade: { value: new THREE.Vector4(0, 0, 0, 0) }, uShadeH: { value: new THREE.Vector2(1.39, 2.64) }, uShadeR: { value: new THREE.Vector2() }, uBest: { value: new THREE.Vector2(-1, 0) },
+  const roadU = { ...NU, uTint: hazeU, uSunC: { value: new THREE.Color() }, uTun: { value: 0 }, uSheen: { value: DAY_ROAD.sheen }, uNight: { value: 1 }, uGloss: { value: 1 }, uAsK: { value: 1 }, uCar: { value: new THREE.Vector2() }, uCarF: { value: new THREE.Vector2(0, -1) }, uShade: { value: new THREE.Vector4(0, 0, 0, 0) }, uShadeH: { value: new THREE.Vector2(1.39, 2.64) }, uShadeR: { value: new THREE.Vector2() }, uBest: { value: new THREE.Vector2(-1, 0) },
     uNA0: { value: NEON.a0 }, uNB0: { value: NEON.b0 }, uNA1: { value: NEON.a1 }, uNB1: { value: NEON.b1 }, uWave: waveU };
   const surfM = new THREE.MeshLambertMaterial({ map: grey1, normalMap: flat1 });
   surfM.normalScale.set(0.7, 0.7);
@@ -764,14 +778,16 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   topG.setAttribute('aCh', new THREE.BufferAttribute(new Float32Array(NS * 4 * 2), 2).setUsage(THREE.DynamicDrawUsage));
   const topDayM = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
   topDayM.onBeforeCompile = sh => {
-    sh.uniforms.uTopA = { value: NEON.ta }; sh.uniforms.uTopB = { value: NEON.tb };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTopA; uniform vec3 uTopB;')
+    sh.uniforms.uTopA = { value: NEON.ta }; sh.uniforms.uTopB = { value: NEON.tb }; Object.assign(sh.uniforms, NU);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uTopA; uniform vec3 uTopB;\n${NUKE_GLSL}`)
+      .replace('#include <opaque_fragment>', 'if (uNa.z > 0.0) { float nr = swRow(); outgoingLight = swLight(mix(outgoingLight, vec3(0.069, 0.392, 1.0) * vColor.r + vec3(0.527, 0.0742, 1.0) * vColor.g, swIn(nr)), nr); }\n#include <opaque_fragment>')
       .replace('#include <color_fragment>', `diffuseColor.rgb *= uTopA * vColor.r + uTopB * vColor.g;\n`);   // (no chase lights on it by day — on the one plum rail they read as loose bright pieces)
   };
-  const TUBE_V = 'attribute vec3 color; attribute vec2 aCh; varying vec2 vSide; varying float vZ; varying vec2 vCh; varying vec2 vXZ; void main() { vSide = color.rg; vCh = aCh; vec4 w = modelMatrix * vec4(position, 1.0); vZ = w.z; vXZ = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }';
-  const TUBE_F = `uniform vec3 uA0; uniform vec3 uB0; uniform vec3 uA1; uniform vec3 uB1; uniform vec4 uWave; uniform float uT; uniform float uChase; uniform vec3 uBreak; varying vec2 vSide; varying float vZ; varying vec2 vCh; varying vec2 vXZ;
+  const TUBE_V = 'attribute vec3 color; attribute vec2 aCh; varying vec2 vSide; varying float vZ; varying vec2 vCh; varying vec2 vXZ; varying vec2 vCl; void main() { vSide = color.rg; vCh = aCh; vec4 w = modelMatrix * vec4(position, 1.0); vZ = w.z; vXZ = w.xz; gl_Position = projectionMatrix * viewMatrix * w; vCl = gl_Position.yw; }';
+  const TUBE_F = `${NUKE_GLSL} varying vec2 vCl; uniform vec3 uA0; uniform vec3 uB0; uniform vec3 uA1; uniform vec3 uB1; uniform vec4 uWave; uniform float uT; uniform float uChase; uniform vec3 uBreak; varying vec2 vSide; varying float vZ; varying vec2 vCh; varying vec2 vXZ;
 void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0.1, uWave.z, seq);
   vec3 c = mix(uA1, uA0, old) * vSide.x + mix(uB1, uB0, old) * vSide.y;
+  float nr = 0.5 - 0.5 * vCl.x / vCl.y; if (uNa.z > 0.0) c = swLight(mix(c, vec3(0.06, 0.27, 1.1) * vSide.x + vec3(0.33, 0.05, 1.05) * vSide.y, swIn(nr)), nr);   // (from the place itself: the bloom's twin is drawn at another size)
   vec2 swSide = vSide; ${CHASE_GLSL}
   c = mix(c, vec3(1.0), 0.5 * pulse) * (1.0 + 0.7 * pulse);
   // THE CRASH: the tube is BROKEN where the car went through — dark, its ends flickering (uBreak: x, z · how wide; 0 = whole)
@@ -779,7 +795,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   gl_FragColor = vec4(c * (1.0 + 1.6 * uWave.w * exp(-pow((seq - uWave.z) / 0.075, 2.0))), 1.0);
   #include <colorspace_fragment>
 }`;
-  const tubeU = { uA0: { value: NEON.a0 }, uB0: { value: NEON.b0 }, uA1: { value: NEON.a1 }, uB1: { value: NEON.b1 }, uWave: waveU, uT: timeU, uChase: chaseU, uBreak: { value: new THREE.Vector3(0, 0, 0) } };
+  const tubeU = { ...NU, uA0: { value: NEON.a0 }, uB0: { value: NEON.b0 }, uA1: { value: NEON.a1 }, uB1: { value: NEON.b1 }, uWave: waveU, uT: timeU, uChase: chaseU, uBreak: { value: new THREE.Vector3(0, 0, 0) } };
   const topNightM = new THREE.ShaderMaterial({ vertexShader: TUBE_V, fragmentShader: TUBE_F, uniforms: tubeU, fog: false });
   const topGlowM = new THREE.ShaderMaterial({ vertexShader: TUBE_V, fragmentShader: TUBE_F, uniforms: tubeU, fog: false });      // (THE BLOOM PASS DRAWS TWINS: its own material)
   // THE FAIRNESS RULE: a light never RECOLOURS THE ROAD's EDGE: the barrier's tops write the stencil (as the player's own car does); every added light is drawn everywhere else
@@ -812,7 +828,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const HUDU = hudUniforms(THREE), DV = createDistricts(THREE, { hudR: HUDU.uHudR, scene, soft, ride, timeU, nightU, hazeU, camU, neon: NEON, SKY, skyU, skyTex, loadPicture, upload, reduced: REDUCED });
   Object.assign(backM.uniforms, { uFlash: DV.U.uFlash, uPtB: DV.U.uPtB, uSkyS: DV.U.uSkyS, uGap: DV.U.uGap, uLit: DV.U.uLit, uSurge: DV.U.uSurge, uAt: DV.U.uAt, uAsp: DV.U.uAsp, uDim: DV.U.uDim });
   /** THE WEATHER's numbers a frame (district-view.js#frame's `X`): the camera's place · the target's velocity · the lane ahead + the beam's end on the picture */
-  const WXA = new Float64Array(11), WXP = new Float64Array(3);
+  const WXA = new Float64Array(12), WXP = new Float64Array(3);
   /** … and what the cars ask (cars.js#frame's `WX`): [0] the rain where they drive (their tires spray) · [1] the fog (their lamps bloom) · [2 … 5] your own car's place + forward · [6] its own spray */
   const WET = new Float64Array(7);
   waterU.uDry = DV.U.uDry; waterU.uDryS = DV.U.uDryS; waterU.uDryL = DV.U.uDryL; for (const k of ['uLit', 'uSurge', 'uAt', 'uStreet']) waterU[k] = DV.U[k]; cloudU.uK = DV.U.uK;
@@ -847,7 +863,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const partG = new THREE.BoxGeometry(1, 1, 1);
   const partKind = new Float32Array(MAX_PARTS);
   partG.setAttribute('aKind', new THREE.InstancedBufferAttribute(partKind, 1).setUsage(THREE.DynamicDrawUsage));
-  const partU = { uSunDir: { value: SUN_DIR }, uPier: { value: new THREE.Color() }, uTower: { value: new THREE.Color() }, uCable: { value: new THREE.Color() }, uHaze: hazeU, uNight: nightU, tConc: { value: conc1 }, uFoot: footU, uBand: skyU.uBand, uDeep: waterU.uSea, uDry: waterU.uDry, uT: timeU };
+  const partU = { ...NU, uSunDir: { value: SUN_DIR }, uPier: { value: new THREE.Color() }, uTower: { value: new THREE.Color() }, uCable: { value: new THREE.Color() }, uHaze: hazeU, uNight: nightU, tConc: { value: conc1 }, uFoot: footU, uBand: skyU.uBand, uDeep: waterU.uSea, uDry: waterU.uDry, uT: timeU };
   const parts = new THREE.InstancedMesh(partG, new THREE.ShaderMaterial({ vertexShader: PART_V, fragmentShader: PART_F, uniforms: partU, transparent: true }), MAX_PARTS);
   parts.frustumCulled = false; parts.count = 0; scene.add(parts);
 
@@ -857,7 +873,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     uNightBody: { value: new THREE.Color() }, uTint: { value: new THREE.Color(1, 1, 1) }, uFog: { value: fog }, tConc: { value: conc1 }, tWin: { value: winTex }, uFoot: { value: 0 }, uDeep: waterU.uSea, uDry: waterU.uDry, uT: timeU, uGlowK: { value: 1 }, uNeonK: { value: 1 }, uRoof: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector3(1, 0.2, 0) } });
   // THE BRIDGE: in the main picture (full sharpness), sinking into the clouds as the piers do; by day it casts its shadow on the deck
   const bridgeU = decoU(new THREE.Vector4(-34, -9, 0, 0.7)), bridgeB = createBlocks(THREE, BRIDGE_MAX);
-  bridgeU.uFoot = footU; bridgeU.uBand = skyU.uBand; bridgeU.uAccA = { value: NEON.xa }; bridgeU.uAccB = { value: NEON.xb };
+  Object.assign(bridgeU, NU); bridgeU.uNv = NV; bridgeU.uFoot = footU; bridgeU.uBand = skyU.uBand; bridgeU.uAccA = { value: NEON.xa }; bridgeU.uAccB = { value: NEON.xb };
   const bridge = bridgeB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_F, uniforms: bridgeU, transparent: true }));
   bridge.renderOrder = 1; bridge.visible = false; bridge.castShadow = true; scene.add(bridge);
   // (its shadow's own depth material: the blocks' taper. THE HEAD is solid — its shadow lies across the deck, the car drives through it)
@@ -873,7 +889,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   // THE TOWERS THROUGH THE CLOUDS: in THE SOFT PASS (never across the deck or the barriers), between the lower clouds and the near ones
   const skyDecoU = decoU(new THREE.Vector4(-78, -42, 0.14, 0.85)), skyB = createBlocks(THREE, SKY_MAX);
   const SKY_GLOW = 0.24; skyDecoU.uGlowK.value = SKY_GLOW; skyDecoU.uNeonK.value = 0.275; { const c = new THREE.Color(0x140f2e); skyDecoU.uRoof.value.set(c.r, c.g, c.b, 1); }   // (57 % of the light before · dark roofs)
-  skyDecoU.uCut.value.z = 1;
+  skyDecoU.uCut.value.z = 1; Object.assign(skyDecoU, NU0); skyDecoU.uNv = { value: 0 };
   // (the towers stand beside the road, not along the bridge: no wave for them — the pair crossfaded with the sky, before = behind)
   skyDecoU.uSeq = { value: new THREE.Vector4(0, 1, 1e6, 0) }; skyDecoU.uNeonA0 = skyDecoU.uNeonA1 = { value: NEON.a }; skyDecoU.uNeonB0 = skyDecoU.uNeonB1 = { value: NEON.b };
   const skyline = skyB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_F, uniforms: skyDecoU, transparent: true }));
@@ -910,7 +926,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   }
 
   // ---- THE ROADSIDE: the lamps, the signs' frames, the chevrons' faces — THREE instanced meshes, placed by the road's rebuild; + their glow twins
-  const propU = { uSunDir: { value: SUN_DIR }, uPole: { value: new THREE.Color() }, uGlass: { value: new THREE.Color() }, uGlassA: { value: NEON.glassA }, uGlassB: { value: NEON.glassB }, uDark: { value: new THREE.Color() }, ...DV.fade };
+  const propU = { ...NU, uSunDir: { value: SUN_DIR }, uPole: { value: new THREE.Color() }, uGlass: { value: new THREE.Color() }, uGlassA: { value: NEON.glassA }, uGlassB: { value: NEON.glassB }, uDark: { value: new THREE.Color() }, ...DV.fade };
   /** a lamp's SIDE (− 1 the left barrier's, + 1 the right's): its glass takes that tube's colour */
   const lampSide = new Float32Array(MAX_LAMPS), lampSideA = new THREE.InstancedBufferAttribute(lampSide, 1).setUsage(THREE.DynamicDrawUsage);
   props.lamp.setAttribute('aSide', lampSideA);
@@ -966,12 +982,10 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
 
   // ---- THE FIRE (fx.js): the sprites + the ribbons (+ their twins in the glow's scene), the moments, THE EVENT BUS
   const fx = createFx(THREE, { scene, ride, timeU, nightU, up: cloudU.uUp.value, neon: NEON, D: DRAWN, calm: CALM, reduced: REDUCED, enabled: FX_ON, parts: partsOn, skid, jump: JUMP_LOOK }), FN = fx.N;
-  // THE LIVING SKY is lit by NUCLEAR itself (the streak's own event: the driven car's, the watched one's, the test page's repeat) — never under reduced motion
-  // (in the city its lights surge instead — softly under reduced motion)
-  const nuke = () => { if (!REDUCED) aliveLight(AL, timeU.value); DV.surge(timeU.value); };
-  fx.on('streak', p => { if (p.level === 3 && p.how === STREAK_HOW.up) nuke(); });
-  // UNSTOPPABLE (20) and IMPOSSIBLE (30): the streak's level stays 3 from 10 on, so the crossing has its own event
-  fx.on('mark', p => { if (p.n === 20 || p.n === 30) nuke(); });
+  // THE NUCLEAR MOMENT hangs on the streak's own events (10 · 20 · 30: from 10 on its level stays 3, so the crossings have their own) — never on the first frame of a view or of a try picked up
+  const nuke = n => { if (LT[1] === 0) return; nukeLight(NKS, timeU.value, n); DV.surge(timeU.value); };
+  fx.on('streak', p => { if (p.level === 3 && p.how === STREAK_HOW.up) nuke(10); else if (p.was === 3) nukeCut(NKS, timeU.value, NUKE.lost); });
+  fx.on('mark', p => { if (p.n === 20 || p.n === 30) nuke(p.n); });
   const SBOX = new Float64Array([-1, 0, 0, 0]);
   const HUD_EDGE = 28, HUD_PAD = 6, HUD_FLOOR = 1;   // (THE SCORE UP TOP: the score fades, never the cars — P5's 0.2; the box is THE COVER's)
   // THE COVER: is the deck ahead behind the score's box this frame? (separating axes; nothing allocated) COV[0] = 1 | 0
@@ -1076,7 +1090,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   /** JC (THE LANE CALL): [0] the first arrow's sample (−1 none) · [1] the ramp's start sample · [2..3] the lane's point at the ramp's start (x, z) ·
    *  [4] the HUD marker's alpha now · [5] its x (CSS px) · [6] how many arrows */
   const JC = new Float64Array([-1, -1, 0, 0, 0, 0, 0]);
-  const JTIP = [], edgeG = edgeGeometry(THREE, JTIP), edgeM = new THREE.ShaderMaterial({ vertexShader: EDGE_V, fragmentShader: EDGE_F, uniforms: { uSunDir: { value: SUN_DIR }, uNight: nightU, uLip: lipU, uTun: roadU.uTun, uPlum: { value: 0 } } });
+  const JTIP = [], edgeG = edgeGeometry(THREE, JTIP), edgeM = new THREE.ShaderMaterial({ vertexShader: EDGE_V, fragmentShader: EDGE_F, uniforms: { ...NU, uSunDir: { value: SUN_DIR }, uNight: nightU, uLip: lipU, uTun: roadU.uTun, uPlum: { value: 0 } } });
   const edgeNear = new THREE.Mesh(edgeG, edgeM), edgeFar = new THREE.Mesh(edgeG, edgeM);
   const CARH = [1.3, 2.6], SHN = carShadowAt(0).map(v => v / SHADOW.off), SHD = carShadowAt(0, true).map(v => v / SHADOW.off), AIR = [0];   // (AIR: how strong the shadow of a car in the air is — jumpState)
   /** LN — THE LEAN: [0] the body's roll now (rad, eased) · [1] as this picture shows it */
@@ -1383,7 +1397,7 @@ void main() {
     // (in the fog: no disc, a wide pale glow behind the mist)
     const fog = DV.W[1];
     D4.set(r, skyU.uBand.value - r * (SUNSET.up[0] + (SUNSET.up[1] - SUNSET.up[0]) * s) * w / h, k, k * SUNSET.glow + fog * SUNSET.mist);
-    backM.uniforms.uDiscC.value.copy(SUN_A).lerp(SUN_B, s); if (fog > 0) backM.uniforms.uDiscC.value.lerp(SUN_PA, fog); backM.uniforms.uDiscP.value.copy(SUN_PA).lerp(SUN_PB, s); waterU.uPath.value = (k + DV.W[3] * 0.5) * (SUNSET.path[0] + (SUNSET.path[1] - SUNSET.path[0]) * s);
+    backM.uniforms.uDiscC.value.copy(SUN_A).lerp(SUN_B, s); if (fog > 0) backM.uniforms.uDiscC.value.lerp(SUN_PA, fog); backM.uniforms.uDiscP.value.copy(SUN_PA).lerp(SUN_PB, s); waterU.uPath.value = (k + DV.W[3] * 0.5) * (SUNSET.path[0] + (SUNSET.path[1] - SUNSET.path[0]) * s) * (1 - NKS[NK.world]);
   }
 
   function layoutSky() {
@@ -1433,21 +1447,24 @@ void main() {
     // by day THE STORM's clouds are its own: violet bodies, the red strip's light on their undersides
     cloudU.uNight.value = night ? 1 : DV.W[3]; cloudU.uSoft.value = night ? 0 : 1;
     if (!night && DV.W[3] > 0) { cloudU.uShade.value.lerp(cA.set(DAY_ZONES.storm), DV.W[3]); cloudU.uGlow.value.lerp(cA.set(DAY_ZONES.under), DV.W[3]); }
-    // by night the horizon melts into what lies under it (in the fog + the snow all of it), the painted strokes lie in the water of every zone but the snow · how the living sky's colours go
+    // by night the horizon melts into what lies under it (in the fog + the snow all of it), the painted strokes lie in the water of every zone but the snow · the nuclear violets' range
     { const Z = DV.W; seamU.value.set(night ? 0.55 * Z[0] + 0.95 * Z[1] + 0.95 * Z[2] + 0.92 * Z[3] : 0, 0.02 + 0.05 * Z[1] + 0.035 * Z[2] + 0.015 * Z[3], 0.55 * Z[1]);
-      wetU.value.set(night ? Z[0] + Z[1] + Z[3] : 0, night ? 1.5 : 1.25 + 1.6 * Z[3], night ? 4 * (Z[1] + Z[2] + Z[3]) : 0); const L = LIVEV[look]; liveU.uRich.value.setScalar(0).addScaledVector(L[0], Z[0]).addScaledVector(L[1], Z[1]).addScaledVector(L[2], Z[2]).addScaledVector(L[3], Z[3]).addScaledVector(L[4], Z[4]); }
+      wetU.value.set(night ? Z[0] + Z[1] + Z[3] : 0, night ? 1.5 : 1.25 + 1.6 * Z[3], night ? 4 * (Z[1] + Z[2] + Z[3]) : 0); const R = RANGE[look], u = nukeU.uVio.value; u.set(0, 0).addScaledVector(R[0], Z[0]).addScaledVector(R[1], Z[1]).addScaledVector(R[2], Z[2]).addScaledVector(R[3], Z[3]).addScaledVector(R[4], Z[4]); u.y = 1 / Math.max(0.05, u.y - u.x); }
     lipU.value = night ? 0 : DV.W[3]; footU.value = night ? 0 : 1 - DV.W[1];   // (in the fog they sink into its bank, as ever)
     dayCity(night ? 0 : DV.S[DST.inside]);
   }
+  /** THE NUCLEAR WORLD on what the sun + the lamps light (the deck's sides, the barriers' outer walls), over what the city set: `v` how violet · `k` what the dark leaves */
+  const WALL_N = { night: new THREE.Color().setRGB(...NUKE_WALL.night), day: new THREE.Color().setRGB(...NUKE_WALL.day) };
+  function tone(v, k) { wallM.color.set(L.wall).multiplyScalar(L.concK).lerp(PLUM, 0.75 * DC[0]).multiplyScalar(k).lerp(WALL_N[look], v); }
 
   /** BY DAY in the city: the road, the barriers, the signs dimmed into its night (numbers only) · no sun shadow: its map drawn once more, empty */
   function dayCity(k) {
     if (look === 'day' && k > 0) { NEON.ta.lerp(cA.set(0x3c2c66), k); NEON.tb.copy(NEON.ta); }
     edgeM.uniforms.uPlum.value = DV.S[DST.inside]; if (k === DC[0] && k === 0) return;
-    roadU.uTun.value = k; faceU.uK.value = 1 - 0.35 * k; propU.uPole.value.set(L.pole).multiplyScalar(1 - 0.5 * k); wallM.color.set(L.wall).multiplyScalar(L.concK).lerp(PLUM, 0.75 * k);
+    roadU.uTun.value = k; faceU.uK.value = 1 - 0.35 * k; propU.uPole.value.set(L.pole).multiplyScalar(1 - 0.5 * k);
     if (!CASTERS.length) casters();
     if ((k > 0) !== (DC[0] > 0)) { for (const o of CASTERS) o.castShadow = !(k > 0); DC[1] = 0; }
-    DC[0] = k;
+    DC[0] = k; tone(NKS[NK.world], 1);
   }
 
   // ---- the window: the road's samples → the ribbon, the piers, the bridge
@@ -1774,17 +1791,31 @@ void main() {
     WORK[1] = performance.now();
     return t;
   }
-  /** between runs: all that are missing are sent for at once (the zone you stand in first: a quick first tap meets NUCLEAR with its melt) · a frame each, one that has landed goes onto the GPU */
-  function lateStep() {
-    if (LANDED.length) { landMelt(); return; }
-    lateSend();
+  /** the nuclear sky (0: night-1, the night's own first) + its flow map (1) → a promise kept when both stand or failed. They go onto the GPU between runs alone */
+  function nukePics() {
+    if (skyTex.night[0]) NPIC[0] = skyTex.night[0];
+    const one = (i, x) => (NPIC[i] || LT[2] & 1 << i ? null : (LT[2] |= 1 << i, loadPicture(`${SKY_URL}${SKY.night[0].file.replace('.webp', x)}?v=${SKY_REV.night}`).then(im => { LATE.push([i, im]); if (LT[0] === 0) lateStep(); }, () => { LT[2] &= ~(1 << i); })));
+    return Promise.all([one(0, '.webp'), one(1, '-flow.webp')]);
   }
-  function landMelt() { const [i, im, fl] = LANDED.shift(); MELTT[i] = upload(im, true, false, true); FLOWT.day[i] = upload(fl, false, false, false); }
-  /** all that are missing (or only slot `one`) sent for → a promise that is kept when they have landed or failed */
-  function lateSend(one = -1) {
-    const s0 = slotOf(PAL[0]); LATE.sort((x, y) => (y[0] === s0) - (x[0] === s0));
-    const go = one < 0 ? LATE.splice(0) : LATE.filter(x => x[0] === one); if (one >= 0) for (const x of go) LATE.splice(LATE.indexOf(x), 1);
-    return Promise.all(go.map(([i, a, b]) => { LT[0] |= 1 << i; return Promise.all([loadPicture(a), loadPicture(b)]).then(([im, fl]) => { LANDED.push([i, im, fl]); }, () => { LT[0] &= ~(1 << i); }); }));
+  function lateStep() { const [i, im] = LATE.shift(); NPIC[i] = upload(im, i === 0, false, i === 0); }
+  /** THE NUCLEAR MOMENT's frame: its clock, then where its walls stand on the picture (from the car's own row to the horizon's). The share picture is never in it */
+  function nukeFrame(d, now, dt, didx, dout) {
+    const a = NU.uNa.value, b = NU.uNb.value, c = NU.uNc.value, g = NU.uNg.value, was = a.z + b.w > 0, black = DV.black();
+    if (!SHOT[0]) {
+      if (d[DRAWN.run] === 0) nukeOff(NKS); else if (black > 0) nukeCut(NKS, now, NUKE.mouth);
+      nukeStep(NKS, now, dt, dout > 0, REDUCED);
+    }
+    const on = NKS[NK.at] >= 0 && !SHOT[0], dark = on ? NKS[NK.dark] : 0, world = on ? NKS[NK.world] : 0;
+    FN[FXN.nuke] = world; NV.value = world; WXA[11] = on ? 1 - Math.max(dark, NKS[NK.sky]) : 1;
+    DV.U.uDim.value = 1 - black; skyDecoU.uGlowK.value = SKY_GLOW * (1 - black) * (1 - world) * (1 - 0.9 * dark);
+    if (!on) { a.set(0, 0, 0, 0); b.set(0, 0, 0, 0); g.w = 0; if (was) tone(0, 1); return; }
+    sample(didx); V.set(SM[0], 0, SM[1]); cam.updateMatrixWorld(); V.project(cam);
+    const foot = Math.min(0.95, Math.max(0.35, (1 - V.y) / 2)), top = skyU.uBand.value, way = foot - top, r1 = foot - way * NKS[NK.p1], r2 = foot - way * NKS[NK.p2], tall = NUKE_TALL / h, pic = NPIC[0] && NPIC[1];
+    a.set(REDUCED ? -1 : r1, REDUCED ? 3 : foot + (1.1 - foot) * NKS[NK.back], REDUCED ? world : NKS[NK.on], REDUCED ? 1 : NKS[NK.base]); b.set(NKS[NK.l1], r2, NKS[NK.l2], dark);
+    c.x = tall * (0.45 + 0.55 * Math.max(0, r1 - top) / way); c.z = tall * (0.45 + 0.55 * Math.max(0, r2 - top) / way);
+    g.set(NKS[NK.gold], pic ? NKS[NK.phase] : -1, 1 / pxH, pic ? NKS[NK.sky] : 0);
+    if (pic) { nukeU.tNuke.value = NPIC[0]; nukeU.tFlow.value = NPIC[1]; }
+    tone(world, 1 - 0.9 * dark);
   }
   const meter = { calls: 0, tris: 0 };
   /** (the tests' eyes) cells the camera sees now that were not laid */
@@ -1828,11 +1859,6 @@ void main() {
     async warm(l = look) {
       const jobs = [];
       for (let i = 0; i < SKY[l].length; i++) if (!skyTex[l][i]) jobs.push(loadPicture(`${SKY_URL}${SKY[l][i].file}?v=${SKY_REV[l]}`).then(im => { skyTex[l][i] = upload(im, true, false, true); }, () => {}));
-      if (!REDUCED) for (let i = 0; i < 5; i++) if (!FLOWT[l][i]) {
-        const [f, r] = i < 2 ? [SKY[l][i].file, SKY_REV[l]] : [DISTRICT_SKY[['fog', 'snow', 'storm'][i - 2]][l].file, DISTRICT_REV], url = x => `${SKY_URL}${f.replace('.webp', `${x}-flow.webp`)}?v=${r}`;
-        if (l === 'night') jobs.push(loadPicture(url('')).then(im => { FLOWT.night[i] = upload(im, false, false, false); }, () => {}));
-        else if (!(LT[0] & 1 << i) && !LATE.some(x => x[0] === i)) LATE.push([i, url('-melt').replace('-flow', ''), url('-melt')]);
-      }
       if (!cloudTex) jobs.push(loadPicture(`${SKY_URL}${CLOUD_ATLAS.file}?v=${ART_REV}`).then(im => { cloudTex = upload(im, false, false, true); cloudU.tC.value = cloudTex; }, () => {}));
       if (!rippleTex) jobs.push(loadPicture(`${WATER_URL}?v=${ART_REV}`).then(im => { rippleTex = upload(im, false, true, true); waterU.tN.value = rippleTex; }, () => {}));
       // THE ROAD's pictures + the chevrons' own; one that will not load leaves its plain stand-in
@@ -1854,13 +1880,13 @@ void main() {
         jobs.push(loadPicture(`${FX_URL}${FX_FILE}?v=${FX_REV}`).then(im => { fxTex = upload(im, false, false, false); fx.atlas(fxTex); }, () => {}));
         fxIn = true;
       }
-      // (NUCLEAR by day on the very first run: the gear he starts in has its painted sky before TAP TO DRIVE; late or failed, the drive starts anyway)
-      const s1 = l === 'day' && !REDUCED ? slotOf(C ? C.T.from : 0) : -1, melt = s1 >= 0 && !MELTT[s1] ? lateSend(s1) : null;
+      // (THE NUCLEAR SKY is there before TAP TO DRIVE, by day too; late or failed, the drive starts anyway: then the sky only takes the violet)
+      const pics = l === 'night' ? null : nukePics();
       // THE DISTRICTS' skies (the look's three — 9 … 28 KB each): on the GPU here, with everything else — never in a run
       renderer.initTexture(DV.noise);   // (the fog's noise: made in code, on the GPU here)
       for (const j of DV.warm(l)) jobs.push(j);
       await Promise.all(jobs);
-      if (melt) { await Promise.race([melt, new Promise(r => { setTimeout(r, MELT_WAIT); })]); if (LT[1] === 0) while (LANDED.length) landMelt(); }
+      await Promise.race([pics || nukePics(), new Promise(r => { setTimeout(r, PIC_WAIT); })]);
       PAL[0] = -1;
       return skyTex[l].every(Boolean) && !!cloudTex && !!rippleTex && roadPics === 4 && worldPics === 1 && (!FX_ON || !!fxTex);
     },
@@ -1872,9 +1898,10 @@ void main() {
     /** CAMERA FEEL on / off (the stage: reduced motion · the site's Reduced effects · the calm camera = off) */
     feel(on) { CF[6] = on && !CALM && !REDUCED ? 1 : 0; if (!CF[6]) { CF[3] = -1e9; CF[4] = -1e9; } },
     /** WATCH THE LEADER: the cars drawn are the WATCHED rival's (their own road's copy — THE SEE LINE their own car decided); null = mine */
-    trafficFrom(course) { TC = course || null; aliveCut(AL); DV.anew(); NUMI[1] = -1 << 30; RS[0] = RS_NONE; base = -1e9; },   // (… and where HE stands says whether it is the city, its road + towers laid anew: nobody crosses THE MOUTH by a switch)
-    opened() { LT[2] = 1; if (LATE.length) lateSend(); },   // (from here on the day's melts may come)
-    reset(course) { aliveCut(AL); CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); GM.reset(); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; SK.fill(0); cityMesh.visible = false; parts.visible = true; hideJump(); JF[1] = 0; AIR[0] = 0; WXP[2] = 0; WXA[3] = 0; WXA[4] = 0; DV.reset(); PAL[0] = -1; },
+    trafficFrom(course) { TC = course || null; nukeOff(NKS); LT[1] = 0; DV.anew(); NUMI[1] = -1 << 30; RS[0] = RS_NONE; base = -1e9; },   // (… and where HE stands says whether it is the city, its road + towers laid anew: nobody crosses THE MOUTH by a switch)
+    /** the run's end is on the screen: nothing of THE NUCLEAR MOMENT stays behind it */
+    nukeOut() { nukeCut(NKS, timeU.value, NUKE.out); },
+    reset(course) { nukeOff(NKS); LT[1] = 0; CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); GM.reset(); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; SK.fill(0); cityMesh.visible = false; parts.visible = true; hideJump(); JF[1] = 0; AIR[0] = 0; WXP[2] = 0; WXA[3] = 0; WXA[4] = 0; DV.reset(); PAL[0] = -1; },
     /** YOUR BEST: the gold line lies across the road at this sample of the run's road (0 or less = none) */
     best(k) { const on = k > 0; roadU.uBest.value.x = on ? k * STEP_M : -1; fx.best(on ? k : -1); },
     /** THE LAYOUTS RUN BEHIND THE OPENING: a new road is laid a few dozen times before the first drive (code that runs once is slow and makes garbage) */
@@ -1985,7 +2012,6 @@ void main() {
       { const to = dout ? 0 : leanTo(dh - dv, CALM || REDUCED); LN[1] = SHOT[0] ? to : LN[0] = leanStep(LN[0], to, dt); FN[FXN.lean] = LN[1]; }
       if (!SHOT[0]) fx.update(d, SM[2], NUMI[5]);
       if (FN[FXN.kick] > NUM[0]) NUM[0] = FN[FXN.kick];
-      { const dk = 1 - DIM_K * FN[FXN.dim]; DV.U.uDim.value = dk * (1 - DV.black()); skyDecoU.uGlowK.value = SKY_GLOW * DV.U.uDim.value; }   // (THE DIM: one factor; the towers' glow twin with it)
       tubeU.uBreak.value.set(FN[FXN.brkX], FN[FXN.brkZ], FN[FXN.brkR]); roadU.uBest.value.y = FN[FXN.best];
       // the car — where the latest tick put it, never smoothed (out: THE CRASH's pose — over the barrier, down through the clouds)
       const cx = dx0 + FN[FXN.dx], cz = -dy0 + FN[FXN.dz], slip = dh - dv;
@@ -2024,14 +2050,8 @@ void main() {
       if (SHOT[0]) want.set(dx0 - Math.sin(dh) * SHOT_TAIL, 0, -dy0 + Math.cos(dh) * SHOT_TAIL);
       if (!tgtSet) { tgt.copy(want); tgtSet = true; }
       else { const k = 1 - Math.exp(-dt * (5.5 + 6 * crk)); tgt.x += (want.x - tgt.x) * k; tgt.z += (want.z - tgt.z) * (1 - Math.exp(-dt * 14)); }
-      // THE LIVING SKY: lit by NUCLEAR (the bus, below) · a crash cuts it · its pictures are picked while it still sleeps, so nothing changes under a moving one
-      if (!SHOT[0]) {
-        if (d[DRAWN.run] !== 1 || dout > 0) { if (AL[1] >= 0) aliveCut(AL); }
-        aliveStep(AL, dt0, dt, d[DRAWN.gears]);
-        if (AL[0] === 0 && AL[1] >= 0) { const s = slotOf(dstage), m = s >= 0 ? MELTT[s] : null, on = s >= 0 && FLOWT[look][s] && (night || m); if (s < 0) aliveCut(AL); liveU.tFlow.value = on ? FLOWT[look][s] : flat; liveU.tMelt.value = !night && on ? m : blank; }
-        LT[1] = d[DRAWN.run] === 1 || (d[DRAWN.run] === 2 && d[DRAWN.ot] < 2) ? 1 : 0; if (LT[2] === 1 && LT[1] === 0 && (LATE.length || LANDED.length)) lateStep();
-      }
-      liveU.uStar.value.set(SHOT[0] ? 0 : AL[0], AL[2]); liveU.uMelt.value = SHOT[0] || liveU.tMelt.value === blank ? 0 : AL[0];
+      LT[0] = d[DRAWN.run] === 1 || (d[DRAWN.run] === 2 && d[DRAWN.ot] < 2) ? 1 : 0; if (LT[0] === 0 && LATE.length) lateStep();
+      if (!SHOT[0]) LT[1] = d[DRAWN.run] === 1 ? 1 : 0;
       // CAMERA FEEL: read off the drawn record (the gears, the near misses, the streak's level) — a kick the frame they rise
       if (d[DRAWN.run] === 1 && CF[6] > 0 && !SHOT[0]) {
         if (d[DRAWN.gears] > CF[0]) CF[3] = dt0;
@@ -2048,6 +2068,7 @@ void main() {
       const sh = NUM[0] * 0.7;
       cam.position.set(tgt.x + Math.sin(dt0 * 71) * sh, Math.sin(PITCH) * dist, tgt.z + Math.cos(PITCH) * dist + Math.cos(dt0 * 53) * sh);
       camU.value.copy(tgt);
+      nukeFrame(d, dt0, dt, didx, dout);
       // THE SUN (by day): clear of the horizon at corner 0, a little lower with every one of the ROAD's corners, just gone at the 16th, where the fog begins
       if (!night) sunFrame(d[DRAWN.sun]);
       { const on = DV.primed() || DV.U.uK.value > 0.004; clouds.visible = cloudsOn !== false && on; cloudsNear.visible = clouds.visible; }   // (none under the clear road by day: not drawn)
@@ -2071,7 +2092,7 @@ void main() {
       hemi.intensity = L.hemi * (1 + FLASH.hemi * DV.S[DST.flash]);
       if (night) bloom.gain(1 + 0.25 * DV.levels[0]);   // (NEON FOG: every light blooms wider through it)
       // FAIRNESS FIRST: in a jump's gap the city below is darker (its middle on the picture)
-      if (DV.gate.visible) { const g = DV.U.uGap.value, G = DV.gate.position, hw = (MOUTH_O + 0.6) * TUN.mouth[0]; V.set(G.x, 0.9, G.z).project(cam); g.x = (V.x + 1) / 2; g.y = (V.y + 1) / 2; V.set(G.x + hw, 0.9, G.z).project(cam); g.z = V.z < 1 ? Math.abs((V.x + 1) / 2 - g.x) : 0; V.set(G.x, 0.9 + TUN.ringH * TUN.mouth[1], G.z).project(cam); g.w = Math.max(0.01, Math.abs((V.y + 1) / 2 - g.y)); } else if (JP[0] >= 0 && inCity > 0) { sample(JP[0] + (JUMP_GAP >> 1)); const g = DV.U.uGap.value, hw = SM[3] + 5; V.set(SM[0], 0, SM[1]).project(cam); g.x = (V.x + 1) / 2; g.y = (V.y + 1) / 2; V.set(SM[0] + hw, 0, SM[1] - JUMP_GAP * STEP_M * 0.5 - 2).project(cam); g.z = Math.abs((V.x + 1) / 2 - g.x); g.w = Math.abs((V.y + 1) / 2 - g.y); } else DV.U.uGap.value.z = 0;
+      if (DV.gate.visible) { const g = DV.U.uGap.value, G = DV.gate.position, hw = (MOUTH_O + 0.6) * TUN.mouth[0]; V.set(G.x, 0.9, G.z).project(cam); g.x = (V.x + 1) / 2; g.y = (V.y + 1) / 2; V.set(G.x + hw, 0.9, G.z).project(cam); g.z = V.z < 1 ? Math.abs((V.x + 1) / 2 - g.x) : 0; V.set(G.x, 0.9 + TUN.ringH * TUN.mouth[1], G.z).project(cam); g.w = Math.max(0.01, Math.abs((V.y + 1) / 2 - g.y)); } else if (JP[0] >= 0 && (inCity > 0 || NKS[NK.on] > 0)) { sample(JP[0] + (JUMP_GAP >> 1)); const g = DV.U.uGap.value, hw = SM[3] + 5; V.set(SM[0], 0, SM[1]).project(cam); g.x = (V.x + 1) / 2; g.y = (V.y + 1) / 2; V.set(SM[0] + hw, 0, SM[1] - JUMP_GAP * STEP_M * 0.5 - 2).project(cam); g.z = Math.abs((V.x + 1) / 2 - g.x); g.w = Math.abs((V.y + 1) / 2 - g.y) * (inCity > 0 ? 1 : -1); } else DV.U.uGap.value.z = 0;
       // THE WAVE: while a GEAR UP's change runs (bridgeFlash's `t`), its front climbs the bridge + the road beyond; else the new pair everywhere
       waveU.value.z = NUM[2] < 0 ? 1e6 : NUM[2] * WAVE; waveU.value.w = NUM[2] < 0 ? 0 : flashK;
       // THE SOFT PASS — the water + the clouds, at half size (before the main picture: a tiled GPU never breaks its canvas pass off)
@@ -2142,7 +2163,7 @@ void main() {
     laneCall: JC,
     screenOf(x, y, z, out) { V.set(x, y, z).project(cam); out[0] = (V.x + 1) / 2 * w; out[1] = (1 - V.y) / 2 * h; out[2] = V.z < 1 ? 1 : 0; return out; },
     info: () => ({ ab: { road: STATIC ? 'static' : WHOLE ? 'whole' : 'slices', water: water.visible, clouds: clouds.visible, parts: !!partsOn, skid: !!skid }, look, dpr, w, h, pxW, pxH, softW: softRT.width, softH: softRT.height, soft: softL, glowH: bloom.height(), gpu: GPU_OLD ? 'p3a' : '', road: WHOLE ? 'whole' : 'slices', roadSet: RS[10], roadMs: WORK[4], roadWhole: WORK[5], roadStaged: RS[0] === RS_NONE ? -1 : RS[1], camDist, calls: meter.calls, tris: meter.tris, carTris: car.tris, parts: parts.count,
-      band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, alive: AL[0], melt: liveU.uMelt.value, melts: MELTT.filter(Boolean).length, flows: FLOWT[look].filter(Boolean).length, lamps: lamps.count, signs: signs.count, roadPics, worldPics, bridge: bridge.count, bridgeAt: NUMI[0], bridgeAhead: PRE ? { staged: PB[0], sent: PB[2], of: PB[3], missed: PB[5] } : null, bridgeRow: NUMI[3], towers: NUMI[2], window: base, skyAt: NUMI[4], skyNight: skyDecoU.uNightBody.value.getHex(), skyDay: skyDecoU.uTint.value.getHex(), skyBlocks: skyline.count, title: titleU.uA.value,
+      band: skyU.uBand.value, skyTop: skyU.uTop.value, skyScale: pxW / SKY_W, fade: skyU.uFade.value, stage: PAL[0], clouds: CLOUD_N, nuke: { on: NKS[NK.on], world: NKS[NK.world], sky: NKS[NK.sky], dark: NKS[NK.dark], p: NKS[NK.p1], light: NKS[NK.l1], light2: NKS[NK.l2], gold: NKS[NK.gold], base: NKS[NK.base], row: NU.uNa.value.x, shown: NU.uNa.value.z, lit: NKS[NK.at], pics: NPIC.filter(Boolean).length }, lamps: lamps.count, signs: signs.count, roadPics, worldPics, bridge: bridge.count, bridgeAt: NUMI[0], bridgeAhead: PRE ? { staged: PB[0], sent: PB[2], of: PB[3], missed: PB[5] } : null, bridgeRow: NUMI[3], towers: NUMI[2], window: base, skyAt: NUMI[4], skyNight: skyDecoU.uNightBody.value.getHex(), skyDay: skyDecoU.uTint.value.getHex(), skyBlocks: skyline.count, title: titleU.uA.value,
       traffic: TR ? TR.info() : null,
       camFeel: CF[6] > 0, camZoom: CF[7], camShake: NUM[0], fx: FX_ON, chase: chaseU.value, fxIn: !!fxTex, pods: FN[FXN.pods], head: FN[FXN.head], carY: FN[FXN.y], carShown: FN[FXN.shown], drop: FN[FXN.drop], bestAt: roadU.uBest.value.x, bestFlash: FN[FXN.best], broken: FN[FXN.brkR], shake: NUM[0], titleBack: titleU.uBack.value, flash: NUM[2], neon: NUMI[5], neonWas: NUMI[6], neonName: NEONS[NUMI[5]] ? NEONS[NUMI[5]].name : '', neonPin: NEON_PIN, wave: waveU.value.z, flashK, props: !!props.real, sky: skyTex[look].filter(Boolean).length, cloudsIn: !!cloudTex, ripplesIn: !!rippleTex, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures }),
     /** THE GHOST TEST's eyes: how far each twin's world matrix (as the glow pass DREW it) is from its original's — 0 = it rides it;

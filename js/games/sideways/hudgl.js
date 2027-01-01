@@ -28,7 +28,7 @@ export const ESC_S = 1.25, JUMP_EDGE = 58;
 export const DIST_S = 2.6, DIST_FRAMES = [{ at: 0, o: 0, s: 1.22 }, { at: 0.1, o: 1, s: 1 }, { at: 0.84, o: 1, s: 1 }, { at: 1, o: 0, s: 1.03 }];
 /** is the callouts' place taken: a zone's name, GEAR UP or ESCAPED! stands (they win over a streak's word) */
 export const heldBy = H => (H[HUD.dT] >= 0 && H[HUD.dT] < DIST_S) || (H[HUD.gearT] >= 0 && H[HUD.gearT] < GEAR_S) || (H[HUD.escT] >= 0 && H[HUD.escT] < ESC_S);
-/** UNSTOPPABLE + IMPOSSIBLE: whole, this far from the screen's sides (px), also as they pop in */
+/** NUCLEAR, UNSTOPPABLE, IMPOSSIBLE: whole, this far from the screen's sides (px), also as they pop in */
 export const WORD_EDGE = 16;
 /** THE CLOSING GLOW. a flat wedge out of each lower corner, red left, blue right — `lo` … `hi` px high at the screen's side as he closes in, `wide` px along the
  *  bottom (never past `half` of the screen) · two hard steps (`k`: the inner, `in` of its size · the outer) · in turn, `hz`; `rest` = its strength while the other flashes */
@@ -288,7 +288,7 @@ export function createHud({ renderer, src, reduced = false }) {
     if (P.esc) { if (escOn) flash(P.esc, keyframe(PF_FRAMES, eT / ESC_S), H, w); else showS(P.esc, false); }
     const cT = H[HUD.skT], cL = H[HUD.skL] | 0, calls = P.calls || NONE;
     for (let i = 0; i < calls.length; i++) {
-      if (on && !gearOn && !escOn && cL === i + 1 && cT >= 0 && cT < CALL_S) flash(calls[i], keyframe(PF_FRAMES, cT / CALL_S), H, w, i > 2 ? WORD_EDGE : LOW.edge); else showS(calls[i], false);
+      if (on && !gearOn && !escOn && cL === i + 1 && cT >= 0 && cT < CALL_S) flash(calls[i], keyframe(PF_FRAMES, cT / CALL_S), H, w, i > 1 ? WORD_EDGE : LOW.edge); else showS(calls[i], false);
     }
     if (P.jump) { const a = H[HUD.jA]; if (on && a > 0.004) { const hw = P.jump.w / 2, x = Math.max(JUMP_EDGE + hw, Math.min(w - JUMP_EDGE - hw, H[HUD.jX])), B = P.blk, meet = x + hw > B[0] - 6 && x - hw < B[2] + 6 && P.jump.t < B[3] + 6 && P.jump.t + P.jump.h > B[1] - 6; showS(P.jump, true, a, 1, x - P.jump.cx, meet ? B[3] + 6 - P.jump.t : 0); } else showS(P.jump, false); }
     // THE CLOSING GLOW (the cop chase)

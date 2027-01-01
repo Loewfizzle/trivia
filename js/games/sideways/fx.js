@@ -31,8 +31,8 @@ export function jetLength(lvl, streak, rev) {
 /** THE BURST's record B = [since (s), its metres] → the metres it adds now; … one more: the bigger one wins, an equal one starts the clock again, never added up */
 export function burstNow(B, now) { const u = now - B[0]; return u < 0 || u >= JETS.hold + JETS.back ? 0 : u <= JETS.hold ? B[1] : B[1] * (1 - (u - JETS.hold) / JETS.back); }
 export function burstOn(B, m, now) { if (m < burstNow(B, now)) return false; B[0] = now; B[1] = m; return true; }
-/** THE IGNITION: the dim's envelope (s in · held · out) · both ribbons laid for `lay` s · THE RING: its quad (m) from … to in `s` s = 40 → 220 pt at 390 */
-export const IGNITE = Object.freeze({ dimIn: 0.1, dimHold: 0.3, dimOut: 0.3, lay: 1, ring: Object.freeze([3.98, 17.82]), s: 0.4 });
+/** THE IGNITION: both ribbons laid for `lay` s · THE RING: its quad (m) from … to in `s` s = 40 → 220 pt at 390 */
+export const IGNITE = Object.freeze({ lay: 1, ring: Object.freeze([3.98, 17.82]), s: 0.4 });
 /** THE SUN's glide: S = [the road corners as the sky has them · how fast they move · where to · the frame's seconds] — critically damped: smooth off the mark, there in
  *  about 1.3 s, the same at any frame rate. The numbers stay in S (no decimal in or out: no garbage) */
 export function sunStep(S) {
@@ -41,7 +41,6 @@ export function sunStep(S) {
 }
 /** … the road corners of the first `n` stages of a table (tuning.js#STAGES; past its end = its last row): what a run that starts further up would have behind it */
 export const cornersOf = (stages, n) => { let c = 0; for (let i = 0; i < n; i++) c += stages[Math.min(i, stages.length - 1)][0]; return c; };
-export const dimAt = u => (u < 0 || u >= IGNITE.dimIn + IGNITE.dimHold + IGNITE.dimOut ? 0 : u < IGNITE.dimIn ? u / IGNITE.dimIn : u <= IGNITE.dimIn + IGNITE.dimHold ? 1 : 1 - (u - IGNITE.dimIn - IGNITE.dimHold) / IGNITE.dimOut);
 /** THE CRASH's STAR: its quad (m: ≈ 100 pt), its life (s) · the pieces, how far out they start (outside the white core) · the puffs outlive it */
 export const STAR = Object.freeze({ size: 8.8, life: 0.34, pieces: 6, out: 2, puffs: 4, after: 0.3 });
 
@@ -78,7 +77,7 @@ export function burstOf(holdTicks, peakSlip) {
 export const BF = Object.freeze({ big: Object.freeze([12, 15, 18]) });
 export const bigGear = rs => BF.big.includes(rs + 1);
 /** THE DRIFT RIBBONS: `end` / `full` slip (rad) · `half` width (m; a hair under the edge's tube) · `ease` 1 / s · `life`, `flash` s · `ink` the day's cover · `heat` by level · `core` the pale middle (NUCLEAR `nuke`) */
-export const RIBBON = Object.freeze({ end: 0.087, full: 0.2, half: 0.27, ease: 10, life: 0.9, flash: 0.15, ink: 0.9, core: Object.freeze([0.29, 0.25]), heat: Object.freeze([0x1e1430, 0xff8a1f, 0xffc928, 0x8f3bff]), nuke: 0x6fc4ff });
+export const RIBBON = Object.freeze({ end: 0.087, full: 0.2, half: 0.27, ease: 10, life: 0.9, flash: 0.15, ink: 0.9, core: Object.freeze([0.29, 0.25]), heat: Object.freeze([0x1e1430, 0xff8a1f, 0xffc928, 0x8f3bff]), nuke: 0x6fc4ff, world: 0xddf1ff });
 /** THE SMOKE: a few comic puffs — `most` alive, `life` s; two flat tones by [night, day]: its light, its shade. never in a slide (the ribbons are the slide): a landing, a lost streak, the crash */
 export const PUFF = Object.freeze({ most: 6, life: 0.5, light: Object.freeze([0x8e7bb8, 0xfff1dc]), shade: Object.freeze([0x4a3d73, 0xb9a3d6]) });
 /** … a ribbon's start + its end: over BACKFIRE.slide for BACKFIRE.hold ticks one starts, under `end` it ends; the other way is ANOTHER ribbon; none
@@ -170,7 +169,7 @@ export const FXN = Object.freeze({
   drop: 10,       // … how deep the fall is (the camera watches it)
   best: 11,       // YOUR BEST: the gold flash, 1 → 0
   brkX: 12, brkZ: 13, brkR: 14,   // the barrier tube broken by the crash: where · how wide (0 = whole)
-  dim: 15,        // NUCLEAR's ignition: the world behind the road goes dark, 0 … 1 (1 = × 0.55; the view's)
+  nuke: 15,       // how much of THE NUCLEAR WORLD stands, 0 … 1 (the view writes it: nuke.js)
   cop: 16,        // … written by THE VIEW: the chaser's middle behind the car's, metres (0 = none) — the jets end there
   jet: 17,        // … how long the jets are drawn this frame, metres (0 = not lit)
   lean: 18,       // written by THE VIEW before fx.update: the body's roll, rad (+ = its right side up): the pipes go with it
@@ -345,7 +344,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
   ribG.setAttribute('aT', new THREE.BufferAttribute(rT, 2).setUsage(THREE.DynamicDrawUsage)); ribG.setAttribute('aK', new THREE.BufferAttribute(rK, 1));
   const RPR = ranged(ribG.attributes.position, 6), RTR = ranged(ribG.attributes.aT, 6);
   { const idx = new Uint16Array(RQ * 6); for (let q = 0; q < RQ; q++) { const a = q * 4, o = q * 6; idx[o] = a; idx[o + 1] = a + 2; idx[o + 2] = a + 1; idx[o + 3] = a + 1; idx[o + 4] = a + 2; idx[o + 5] = a + 3; } ribG.setIndex(new THREE.BufferAttribute(idx, 1)); }
-  const N = new Float64Array(FXN.n), HEAT = RIBBON.heat.map(c => new THREE.Color(c)), CORE = [new THREE.Color(0xfff6e8), new THREE.Color(RIBBON.nuke)];
+  const N = new Float64Array(FXN.n), HEAT = RIBBON.heat.map(c => new THREE.Color(c)), CORE = [new THREE.Color(0xfff6e8), new THREE.Color(RIBBON.nuke)], PALE = new THREE.Color(RIBBON.world), EDGE3 = new THREE.Color();
   const ribU = { uT: timeU, uA: { value: neon.a }, uB: { value: neon.b }, uCore: { value: CORE[0] }, uK: { value: new THREE.Vector3() } };
   const ribbons = new THREE.Mesh(ribG, new THREE.ShaderMaterial({ vertexShader: RIBBON_V, fragmentShader: RIBBON_F, uniforms: ribU, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...blend }));
   ribbons.frustumCulled = false; ribbons.renderOrder = 2;
@@ -379,7 +378,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
    *  [13-14] the ribbons' width (eased once · twice) · [15] their last piece's clock · [17] PERFECT's flash until · [22] the best line's sample ·
    *  [23] the shake asked · [24] where the pods are */
   const F = new Float64Array(30);
-  /** THE JETS: [0] the burst's start · [1] its metres (burstOn) · [2] the last pop or blast that was heard · [3] both ribbons laid until · [4] the dim's start · [5] a lost streak stutters until (0 no) */
+  /** THE JETS: [0] the burst's start · [1] its metres (burstOn) · [2] the last pop or blast that was heard · [3] both ribbons laid until · [5] a lost streak stutters until (0 no) */
   const J = new Float64Array(6);
   function calmJets() { J.fill(-1e9); J[1] = 0; J[5] = 0; jets.visible = false; }
   calmJets();
@@ -661,7 +660,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
           }
         }
         I[18] = sk;
-        if (mark) { if (ON) flatRing(true); if (!reduced && (mark === SAY.marks[0] || mark === SAY.marks[1])) J[4] = now; EV.mark.n = mark; fire(E_MARK); }
+        if (mark) { if (ON) flatRing(true); EV.mark.n = mark; fire(E_MARK); }
       }
 
       const sliding = run === 1 && (slip > 0.1 || slip < -0.1);
@@ -690,7 +689,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
         if (side) F[15] = now;
         I[16] = side; F[14] = wide;
         const lvl = I[22], worn = night && lvl === 0, K = ribU.uK.value;
-        ribU.uA.value = worn ? neon.a : HEAT[lvl]; ribU.uB.value = worn ? neon.b : HEAT[lvl];
+        if (lvl >= 3) EDGE3.copy(HEAT[3]).lerp(PALE, N[FXN.nuke]); ribU.uA.value = worn ? neon.a : lvl >= 3 ? EDGE3 : HEAT[lvl]; ribU.uB.value = worn ? neon.b : ribU.uA.value;   // (violet on the violet road is not seen: pale while THE NUCLEAR WORLD stands)
         ribU.uCore.value = CORE[lvl >= 3 ? 1 : 0]; K.x = lvl >= 3 ? RIBBON.core[1] : night ? RIBBON.core[0] : 0; K.y = night || lvl > 0 ? 1 : RIBBON.ink; K.z = now < F[17] && !forced ? 1 : 0;   // (the ignition's are NUCLEAR's from their first piece, never the PERFECT's white)
         ribbons.visible = F[25] > 0 || now < F[15] + RIBBON.life; F[25] = 0;   // ([25] = a reset's first frame — the emptied trail goes up then, never whole with the first slide of the run)
       }
@@ -749,7 +748,6 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
       N[FXN.best] = I[13] && !reduced ? Math.max(0, 1 - (now - F[8]) / 0.9) : 0;
 
       if (ON && car && PARTS) jetsFrame(d, now, run);
-      N[FXN.dim] = run === 1 ? dimAt(now - J[4]) : 0;
       N[FXN.kick] = calm || reduced ? 0 : F[23];
       const alive = now < F[0];
       // (THE DRAW CALLS' LINE: at NUCLEAR the sprites' bloom twin rests while the jets are lit; under it never, or the sparks blink with every burst; the placeholder box draws two more, there it rests under any flame)
@@ -782,7 +780,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
     stats() {
       let alive = 0; const now = timeU.value;
       for (let i = 0; i < POOL; i++) { const t = data[i * STRIDE + 6]; if (now >= t && now < t + data[i * STRIDE + 7]) alive++; }
-      return { on: ON, born: I[3], alive, queued: I[4], pops: I[15], scraping: I[8], sliding: I[7], crash: I[12], best: F[22], streak: I[22], jet: N[FXN.jet], jets: jets.visible, dim: N[FXN.dim], events: Object.fromEntries(EVENTS.map((n, i) => [n, counts[i]])),
+      return { on: ON, born: I[3], alive, queued: I[4], pops: I[15], scraping: I[8], sliding: I[7], crash: I[12], best: F[22], streak: I[22], jet: N[FXN.jet], jets: jets.visible, nuke: N[FXN.nuke], events: Object.fromEntries(EVENTS.map((n, i) => [n, counts[i]])),
         log: Array.from({ length: Math.min(logN, 64) }, (_, k) => { const i = (logN - 1 - k) % 64; return [EVENTS[LOG[i * 2]], LOG[i * 2 + 1]]; }), skids: I[1] };
     },
     cells: () => [C_SMOKE, C_PUFF, C_DOT, C_GLINT, C_STREAK, C_RING, C_BURST],
@@ -818,7 +816,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, j
   function reach(lvl) {
     pop(lvl >= 3 ? POP.bang : lvl >= 2 ? POP.big : POP.pop); flatRing(lvl >= 3);
     if (lvl < 3) return;
-    const now = timeU.value; shoot(JETS.big); J[2] = now; J[3] = now + IGNITE.lay; if (!reduced) J[4] = now;
+    const now = timeU.value; shoot(JETS.big); J[2] = now; J[3] = now + IGNITE.lay;
   }
   function coolPuff() {
     for (let x = -1; x <= 1; x += 2) { at(x * PX, 0, car.tail[0][2] + 0.9); puff(E[0], E[2], P[4] * 0.3, P[5] * 0.3, 1); }

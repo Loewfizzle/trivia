@@ -1,6 +1,7 @@
 // SIDEWAYS — THE WORLD's SHAPES (docs/sideways.md "THE WORLD"): THE BRIDGE (the owner's two approved paintings, built in code) + THE
 // TOWERS THROUGH THE CLOUDS. A VIEW's file: WHERE they stand is scenery.js's (pure, f(the course)); this file is WHAT they are. …
 import { ranged } from './ranges.js';
+import { NUKE_GLSL } from './nuke.js';
 import { STAGES, COL, GEAR_AT, PER_M, DS, FP } from './tuning.js';
 import { TOWER_A, TOWER_B, TOWER_KINDS, TOWER_TINTS, neonAt, mix } from './scenery.js';
 import { TUNNEL_FROM, TUNNEL_LIGHTS } from './districts.js';
@@ -320,6 +321,7 @@ export const DECO_F = `uniform float uFoot; uniform vec3 uDeep; uniform vec4 uDr
 ${DECO_PARS}
 ${DECO_WIN}
 ${FOOT_GLSL}
+${NUKE_GLSL}
 void main() {
   if (vInfo.x > 3.5) { vec4 f = swFoam(vWin, vHalf, uT, uDeep, uDry); if (f.a < 0.02) discard; gl_FragColor = vec4(f.rgb, f.a * uFoot * vFar);
   #include <colorspace_fragment>
@@ -341,10 +343,10 @@ void main() {
   }
   c = mix(uHaze, c, ((uFoot > 0.0 ? 1.0 : base) * uFog.w + 1.0 - uFog.w) * (1.0 - uFog.z * (1.0 - clear)));
   if (uFoot > 0.0) c = mix(c, swFoot(c, vW.y, uDeep, uDry), uFoot);
-  gl_FragColor = vec4(c, a);
+  gl_FragColor = vec4(swNuke(c, 1.2), a);
   #include <colorspace_fragment>
 }`;
-export const DECO_GLOW_F = `uniform vec4 uFog; uniform float uGlowK; uniform vec3 uCut; uniform sampler2D tWin;
+export const DECO_GLOW_F = `uniform float uNv; uniform vec4 uFog; uniform float uGlowK; uniform vec3 uCut; uniform sampler2D tWin;
 ${DECO_PARS}
 ${DECO_WIN}
 void main() {
@@ -357,7 +359,7 @@ void main() {
   if (a < 0.5 && c.r + c.g + c.b < 0.002) discard;
   // (the towers through the clouds live BELOW the screen's horizon line — the soft pass is laid in there only: so is their glow)
   if (uCut.z > 0.5) a *= smoothstep(uCut.y - 0.012, uCut.y + 0.03, 1.0 - gl_FragCoord.y / uCut.x);
-  gl_FragColor = vec4(c * a * uGlowK, 1.0);
+  gl_FragColor = vec4(mix(c, dot(c, vec3(0.4)) * vec3(0.3, 0.1, 1.0), uNv) * a * uGlowK, 1.0);
   #include <colorspace_fragment>
 }`;
 

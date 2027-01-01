@@ -1,5 +1,6 @@
 import { DISTRICT_SKY, DISTRICT_REV } from './district-data.js';
 import { districtOf, FOG, SNOW, STORM, TUNNEL, TUNNEL_FROM as TF, TUNNEL_LIGHTS, CITY_STREET, CITY_ROOF, MOUTH, mouthAt, surgeAt, SURGE, boltAt, boltLight, CALM, DST } from './districts.js';
+import { NUKE, NUKE_GLSL } from './nuke.js';
 import { cityPairAt, CITY_INK, CITY_GLSL, CITY_SKY, CITY_WATER, CITY_V, CITY_F } from './world.js';
 
 const SKY_URL = 'assets/sideways/sky/', IDS = ['', 'fog', 'snow', 'storm'];
@@ -140,9 +141,11 @@ export const BACK_SKY = `
 export const CITY_BACK_F = `uniform sampler2D tSoft; uniform float uBand; uniform float uPtB; uniform float uSkyS; varying vec2 vUv; ${BACK_PARS}
 ${CITY_GLSL}
 ${CITY_SKY}
+${NUKE_GLSL}
 float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() { float top = 1.0 - vUv.y; float aa = fwidth(top); vec3 c = mix(swCity(min(top, uBand)), texture2D(tSoft, vUv).rgb, smoothstep(uBand - aa, uBand + aa, top));
     if (uGap.z > 0.0) { vec2 q = (vUv - uGap.xy) / uGap.zw; c *= mix(0.3, 1.0, smoothstep(0.55, 1.5, length(q))); }
+    if (uNa.z + uNb.w > 0.0) c = swLight(c * mix(1.0, ${Math.pow(NUKE.k[1], 2.2).toFixed(4)}, uNb.w * (1.0 - swIn(top))), top);   // (NUCLEAR: the dark beat + the wall; its own lights surge)
     gl_FragColor = vec4(c, 1.0);
     #include <colorspace_fragment>
     gl_FragColor.rgb = gl_FragColor.rgb * uDim + (grain(gl_FragCoord.xy) - 0.5) * (2.0 / 255.0) * step(0.02, uDim); }`;
@@ -348,9 +351,9 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
         snowU.uLane.value.set(X[5], X[6], X[7], X[8]); snowU.uBeam.value.set(X[5], X[6], X[9], X[10]); snowU.uGlit.value = night ? Math.min(1, headK) : 0;
       }
       // NEON FOG (the mist's second layer dropped at the lowest soft level — the fairness rule never)
-      bank.visible = K[0] > 0.02; mist.visible = K[0] > 0.02 && softOn;
+      bank.visible = K[0] > 0.02; mist.visible = K[0] * X[11] > 0.02 && softOn;
       if (bank.visible) {
-        bankU.uK.value = K[0]; mistU.uK.value = K[0];
+        bankU.uK.value = K[0]; mistU.uK.value = K[0] * X[11];   // (X[11]: NUCLEAR clears the road)
         bank.position.x = Math.round(camU.value.x / 40) * 40; bank.position.z = Math.round(camU.value.z / 40) * 40;
         mist.position.x = camU.value.x; mist.position.z = camU.value.z - MIST.ahead;
         eyeU.value.set(X[0], X[1], X[2]); mistU.uHi.value.set((MIST.hi - MIST.y) / Math.max(1, X[1] - MIST.y), lv > 0 ? 1 : 0);

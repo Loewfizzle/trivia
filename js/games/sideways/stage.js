@@ -95,10 +95,11 @@ export function createStage(root, o = {}) {
   /** `?chaseon=1` (THE LAB only — the speed + the look's shots): a cop chase PINNED on (started off every bridge, THE GAP held over 300 —
    *  never BUSTED by it; ESCAPED at each bridge as ever). The run is no longer its log's (the replay line says so) */
   const CHASE_ON = !CLOCKED && q.get('chaseon') === '1', CAR = LAB ? q.get('car') || '' : '';   // (U2 — the lab's `?car=box`: the placeholder)
-  const MARK_DEMO = (!CLOCKED && !LAB && q.get('streak') === 'unstoppable' && SAY.marks[0]) || (!CLOCKED && !LAB && q.get('streak') === 'impossible' && SAY.marks[1]) || 0;
+  const DEMO = !LAB || q.get('demo') === '1';   // (the lab's own `&demo=1`: a bot drives through the moment — the clips)
+  const MARK_DEMO = (!CLOCKED && DEMO && q.get('streak') === 'unstoppable' && SAY.marks[0]) || (!CLOCKED && DEMO && q.get('streak') === 'impossible' && SAY.marks[1]) || 0;
   const PIN_SK = MARK_DEMO ? 3 : !CLOCKED ? Math.max(0, ['', 'hot', 'fire', 'nuclear'].indexOf(q.get('streak') || '-')) : 0;
   // `?streak=nuclear` on THE TEST PAGE: the pin lights nothing by itself; NUCLEAR's whole ignition 3 s after GO, then every 8 s of the run (ticks)
-  const NUKE_DEMO = !LAB && !MARK_DEMO && PIN_SK === 3, NUKE_FIRST = 180, NUKE_EVERY = 480;
+  const NUKE_DEMO = DEMO && !MARK_DEMO && PIN_SK === 3, NUKE_FIRST = 180, NUKE_EVERY = 720;
   // `?streak=unstoppable|impossible` on THE TEST PAGE: NUCLEAR's look from GO, STREAK 19 | 29; at the same moments it turns 20 | 30 for 5 s = the real crossing, whole (the run's own count stays)
   const demoSk = () => (K.t >= NUKE_FIRST && (K.t - NUKE_FIRST) % NUKE_EVERY < 300 ? MARK_DEMO : MARK_DEMO - 1);
   const HUD_DOM = q.get('hud') === 'dom', HUD_GL = !HUD0 && !HUD_DOM;
@@ -387,7 +388,8 @@ export function createStage(root, o = {}) {
   function showCard() {
     if (state !== 'crash') return;
     N[CARD_AT] = performance.now(); N[DOM_AT] = N[CARD_AT];
-    if (o.onEnd) { setState('end'); try { o.onEnd(result); } catch { /* the host's own business */ } if (FPS) fpsLine(); return; }
+    if (o.onEnd) { if (view) view.nukeOut(); setState('end'); try { o.onEnd(result); } catch { /* the host's own business */ } if (FPS) fpsLine(); return; }
+    if (view) view.nukeOut();
     setState('out'); outCard.hidden = false;
     if (o.onPaint) o.onPaint();
   }
@@ -818,7 +820,7 @@ export function createStage(root, o = {}) {
     if (gone || view !== nv) { rebuilding = false; return; }
     if (soft >= 0) nv.soft(soft);
     nv.setLook(lookNow || wantLook());
-    nv.reset(R.course); nv.settle(K.idx, 2); bestLine(nv); nv.opened();
+    nv.reset(R.course); nv.settle(K.idx, 2); bestLine(nv);
     // (a rebuild mid-run / mid-watch is not a new run — the new fire adopts what the record shows, quietly; the watched rival's cars back)
     if (state === 'run' || state === 'held' || watchI >= 0) nv.fx.adopt();
     if (typeof nv.fx.pinned === 'function') nv.fx.pinned(NUKE_DEMO || MARK_DEMO > 0);
@@ -1149,7 +1151,7 @@ export function createStage(root, o = {}) {
     }
     if (gone) return false;
     if (best) bestEl.textContent = `best ${best}`;
-    warmDone = true; view.opened();
+    warmDone = true;
     if (pendingA) { const A = pendingA; pendingA = null; adoptMatch(A); }
     if (pendingW) { const w = pendingW; pendingW = ''; api.watch(w); }
     else if (!matchT0) { setState('ready'); hint.hidden = false; }
