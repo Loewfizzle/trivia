@@ -9,37 +9,10 @@
 //   THE RUN     the PURE engine (engine.js) told the time: a frame loop advances it (the boot, the line, the playback, the clock, the
 //               breath); a touch is a tap at the touch's OWN time (never waits on a frame) — THE GRACE holds a tap in the last 150 ms of
 //               the last key; the key lights + sinks + sounds at once.
-//   BETWEEN ROUNDS (the owner's order) the last good tap -> layer-clear (the bar slams full) -> the next status line TYPES with K1 ->
-//               K1's "verified" -> the beat -> the playback. Nothing types or sounds of the line during the playback or the taps.
-//   THE ENDINGS a LOSS in TWO STAGES (P3b — the owner: one idea a screen): the wrong key flashes RED + the machine shakes (a clock / a
-//               second leave: the shake alone) -> (1) ACCESS DENIED fills the glass and FLASHES three times (+ access-denied, power-down)
-//               -> (2) THE LOCKED SCREEN: LOCKED OUT · LAYER NN · NN POINTS · the countdown BIG. A WIN: ACCESS GRANTED + access-granted ->
-//               the view moves in, black -> THE FILE (win.js) -> CLOSE FILE / a tap anywhere -> THE LOCKED WIN.
-//   THE LOCKED SCREEN one state, rendered ONLY from a SAVED result (this phone's `breach-lab-done` — P4's ticket opens it from the
-//               server's): the keys dark + dead (a tap flickers LOCKED on the glass), the result + the countdown on the glass (a win: the
-//               file kept on the glass — a tap opens it full screen again, the coordinates copy). NO BUTTON BAND (P3c — the owner): the
-//               machine stays where it was; P4 lays the daily buttons over the dark area below the keys (fit.js#underKeys).
+//   BETWEEN ROUNDS · THE ENDINGS · THE LOCKED SCREEN · THE ROOM · THE PLASMA · THE PLAYTEST · THE DAILY: docs/breach.md "THE HEAD lab.js HELD"
 //   ONE RETURN  the run lives in sessionStorage (its seed + its timed events): a reload or a hidden page is a LEAVE; back = the round
 //               replays from its line (a second leave = LOCKED OUT) — the engine's own rule, replayed.
-//   THE ROOM    (P3b — room.js) wakes up by LAYER: told when a round's LINE begins (the big moves: between rounds only), when the code
-//               plays (only the gentle loops stay), when a round is cleared (the eye's early start), at an ending. TUNE's LAYER jump
-//               opens any layer's stage without playing there.
-//   THE PLASMA  (P3c — plasma.js) the engravings' flowing colours: the room tells it each look; this loop steps it a frame (dimmed while
-//               the code plays); its masks are built + its program compiled at load, before the stage answers. THE RED LAMP breathes (css).
-//   THE PLAYTEST (P3c — /breach-test: breach-test.html marks its <html data-page="test">, playtest.js loads this module only while its
-//               ONE flag is open): the SAME game + rules for the owner's friends to tune the difficulty — unlimited runs, no TUNE / NEW CODE
-//               / WIN NOW / file picker / lockout / daily / countdown, NOTHING kept (no localStorage at all: `LOCAL` is null) but THE RETURN's
-//               own run in sessionStorage (a refresh mid-run resumes once, as the game's). A loss: ACCESS DENIED, then the RESULT on the
-//               glass for a screenshot + PLAY AGAIN; a full crack: ACCESS GRANTED · 100 POINTS · A FILE WOULD UNLOCK HERE — never a file.
 //   ?seed=N     a fixed code (the checks) · ?keys = the picture only (P1's: a key lights while held — no game)
-//   THE DAILY   (P4b — `createBreach(host, { mode: 'daily', daily })`, mounted by js/games/breach/daily-run.js inside the site): the SAME game +
-//               rules on the day's code from the SERVER (its seed, the log so far — a resume replays it), the clock = the SERVER's (`offset`),
-//               nothing kept on the phone (no localStorage, no sessionStorage — the server holds the run: `daily.checkpoint` gets the events at
-//               the start, each cleared layer, a leave + the end), no TUNE / NEW CODE / WIN NOW / file picker; the ending's numbers + THE FILE
-//               come from the server (`daily.result()` — FINISH + `ended`); THE LOCKED SCREEN from that saved answer only; the dark band under
-//               the keys is the daily's (its buttons: `onLocked(dock)`). This module makes NO server call itself (the daily-run's hooks do).
-//               The page boots itself only on its own pages (/breach-lab, /breach-test — <html class="br-lab-html">); the factory's body is
-//               left at the file's own indent (the checks read its lines as they always were).
 import { FRAMES as F } from './frames.js';
 import { fitOf, keyAt, underKeys } from './fit.js';
 import { CONFIG, configWith, newRun, start, tap, judgedAt, leave, back, advance, replay, scoreOf, pointsOf, litAt, lengthOf, roundsOf, playMs, labSeed, isDailySeed } from './engine.js';
@@ -679,8 +652,33 @@ if (DAILY) setMuted(!!(D.muted && D.muted()));      // (THE DAILY: the site's so
 function setMuted(m) { tones.setMuted(m); sfx.muteBeds(m); }
 
 // ---------------------------------------------------------------------------------------------- THE LOAD: every frame fetched + decoded BEFORE the stage answers
-const loaded = img => (img.decode ? img.decode() : new Promise((ok, no) => { img.onload = ok; img.onerror = no; }))
-  .catch(() => new Promise((ok, no) => { if (img.complete) (img.naturalWidth ? ok : no)(); else { img.onload = ok; img.onerror = no; } }));
+// (THE LOAD FIX — IT NEVER WAITS FOREVER, every step named: docs/breach.md "THE LOAD")
+const DECODE_MS = 3000, STALL_MS = 20000, t0 = performance.now(), stamps = [], yet = new Set(), taken = [];
+let loadStep = '', stallT = 0;
+const stamp = what => stamps.push([what, Math.round(performance.now() - t0)]);
+const stepTo = what => { if (!/^failed/.test(loadStep)) stage.dataset.loadStep = loadStep = what; };
+const fileOf = img => (/([^/]+)\.webp/.exec(img.getAttribute('src')) || [, 'a picture'])[1];
+/** a picture ARRIVED + decoded; its decode silent for DECODE_MS after that = taken as it is (the warm-up draws it); an error = the fail line */
+const loaded = img => new Promise((ok, no) => {
+  let t = 0, refused = !img.decode, done = false;
+  const end = good => { done = true; clearTimeout(t); if (good) ok(); else no(new Error(fileOf(img))); }, judge = () => end(img.naturalWidth);
+  const here = () => { if (done) return; if (refused) judge(); else t ||= setTimeout(() => { taken.push(fileOf(img)); judge(); }, DECODE_MS); };
+  img.addEventListener('load', here); img.addEventListener('error', () => end(false));
+  if (img.decode) img.decode().then(() => end(true), () => { refused = true; if (img.complete) judge(); });
+  if (img.complete) here();
+});
+const all = (group, imgs) => Promise.all(imgs.map(img => {
+  const f = fileOf(img), say = () => { const w = [...yet]; if (w.length) stepTo(`${group}: ${w.slice(0, 3).join(', ')}${w.length > 3 ? ` + ${w.length - 3} more` : ''}`); };
+  yet.add(f); say();
+  return loaded(img).then(() => { yet.delete(f); stamp(`${group} ${f}`); say(); });
+}));
+/** not ready after STALL_MS on screen: said once (the DAILY tells /admin; the lab tells the server nothing) */
+const stall = () => {
+  if (document.hidden) { stallT = setTimeout(stall, STALL_MS); return; }
+  console.warn('[breach] the load is stuck —', loadStep);
+  if (O.onStall) O.onStall(loadStep);
+};
+stallT = setTimeout(stall, STALL_MS); offs.push(() => clearTimeout(stallT));
 app.append(stage);
 layout();                                             // (again, in the document: the safe-area probe can only be read once it is attached)
 if (!restore()) fresh();
@@ -688,54 +686,63 @@ if (!KEYS_ONLY) sfx.preload();                        // the sound set: fetched 
 /** THE WARM-UP: a decoded <img> is still decoded AGAIN by the compositor the first time its layer is drawn (Chrome's raster) — so,
  *  before the stage answers, every light layer + every sink is drawn ONCE at a whisper of opacity (unseen: the picture is still hidden
  *  under the wait line) for a few frames: no image decode during play */
-const frames = n => new Promise(ok => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : ok()); requestAnimationFrame(f); });
+// (THE LOAD FIX: always the whole of it, in REAL frames. Hidden = it waits, then starts over. Shown, its clock ticking, and no frame for FRAME_MS = READY
+//  with the picture unseen + the game not answering; the next real frames run what is left of it, then it opens)
+const WARM_END = 5, OPEN_AT = 8, FRAME_MS = 500;
+const warmUp = () => new Promise(ok => {
+  let n = 0, quiet = 0, id = 0, t = 0, cold = false;
+  const ask = () => { cancelAnimationFrame(id); id = requestAnimationFrame(tick); };
+  const begin = () => {
+    n = quiet = 0; cold = false; stage.classList.remove('is-ready');
+    if (document.hidden) { stepTo('hidden: waits until the page is shown'); return; }
+    stage.classList.add('is-warm'); stepTo('warm frames');
+    try { plasma.warm(); } catch (e) { plasmaOff('warm', e); }
+    ask();
+  };
+  function tick() {
+    if (document.hidden) return;
+    quiet = 0;
+    if (cold) { cold = false; stage.classList.remove('is-ready'); stepTo('frames again'); }      // (never from its start again: a page that crawls would take twice as long — its real frames add up)
+    if (++n === WARM_END) { stage.classList.remove('is-warm'); stamp('warm frames'); stepTo('dark frames'); }      // (dark again before the stage shows: nothing warmed is seen fading out)
+    if (n < OPEN_AT) ask(); else { stop(); ok(); }
+  }
+  function watch() {
+    t = setTimeout(watch, FRAME_MS / 5);
+    if (document.hidden || ++quiet % 6) return;
+    if (!cold) { cold = true; stamp(`no frame at ${n}`); stepTo(`no frame for ${FRAME_MS} ms: ready, waits for a real one`); stage.classList.add('is-ready'); }
+    ask();
+  }
+  const stop = () => { clearTimeout(t); cancelAnimationFrame(id); document.removeEventListener('visibilitychange', begin); };
+  document.addEventListener('visibilitychange', begin); offs.push(stop);
+  begin(); watch();
+});
+/** whatever throws in the engravings' colours = the rendered green signs (as with no WebGL) */
+const plasmaOff = (at, e) => { console.warn('[breach] the plasma is off:', at, e); try { plasma.destroy(); } catch { /* nothing to give back */ } room.el.classList.remove('is-plasma'); };
 // THE PLASMA's masks: the lit signs' brightness — never over the tube's glass or a key's
 const KEEP_OUT = [SCREEN, ...F.keys.map(k => ({ x: k.x + k.w * GLASS.x, y: k.y + k.h * GLASS.y, w: k.w * (1 - 2 * GLASS.x), h: k.h * (1 - 2 * GLASS.y) }))];
-// A STUCK LOAD NAMES ITS STEP (THE LOAD FIX, Jan 1 2027): every step stamped (ms from the load's start); the one it stands at is on the stage
-// (`data-load-step` — the page-loads test reads it), in the hook and in one console line at its end. STALL_MS on screen and still not ready =
-// `O.onStall(step)`, once (the DAILY alone tells the server — the lab tells it nothing)
-const STALL_MS = 20000, loadAt = performance.now(), stamps = [], waiting = new Set();
-let loadStep = '', stallT = 0;
-const stamp = what => { stamps.push([what, Math.round(performance.now() - loadAt)]); };
-const lastOf = g => stamps.filter(s => s[0].startsWith(g)).reduce((m, s) => Math.max(m, s[1]), 0);
-const stepTo = what => { if (loadStep.startsWith('failed')) return; loadStep = what; stage.dataset.loadStep = what; };
-const fileOf = img => (/([^/]+)\.webp/.exec(img.getAttribute('src') || '') || [, 'a picture'])[1];
-/** one picture of `group` — while any is still out, the step names them (the first three) */
-const named = (group, img) => {
-  const f = fileOf(img), say = () => { const w = [...waiting]; if (w.length) stepTo(`${group}: ${w.slice(0, 3).join(', ')}${w.length > 3 ? ` + ${w.length - 3} more` : ''}`); };
-  waiting.add(f); say();
-  return loaded(img).then(() => { waiting.delete(f); stamp(`${group} ${f}`); say(); });
-};
-const stallCheck = () => {
-  if (dead || ready || loadStep.startsWith('failed')) return;
-  if (document.hidden) { stallT = setTimeout(stallCheck, STALL_MS); return; }      // (nobody is looking: no stall)
-  console.warn(`[breach] the load is not ready after ${STALL_MS / 1000} s — ${loadStep}`);
-  if (O.onStall) O.onStall(loadStep);
-};
-stallT = setTimeout(stallCheck, STALL_MS);
-offs.push(() => clearTimeout(stallT));
-Promise.all([off, empty, ...lit, ...room.images].map(i => named('pictures', i))).then(() => Promise.all(sink.map(b => named('sinks', b.firstChild)))).then(() => {
+all('pictures', [off, empty, ...lit, ...room.images]).then(() => all('sinks', sink.map(b => b.firstChild))).then(() => {
   stepTo('plasma');
-  room.el.classList.toggle('is-plasma', plasma.build(room.signImages, SIGN_GROUPS, KEEP_OUT));
-  stage.classList.add('is-warm'); plasma.warm(); stamp('plasma'); stepTo('warm frames'); return frames(4).then(() => { stage.classList.remove('is-warm'); stamp('warm frames'); stepTo('dark frames'); return frames(2); });      // (two frames dark again before the stage shows: nothing warmed is seen fading out)
+  try { room.el.classList.toggle('is-plasma', plasma.build(room.signImages, SIGN_GROUPS, KEEP_OUT)); } catch (e) { plasmaOff('build', e); }
+  stamp('plasma');
+  return warmUp();
 }).then(() => {
+  clearTimeout(stallT);
   if (dead) return;
   app.querySelector('.br-wait')?.remove();
   if (dead) return;
   ready = true; stage.classList.add('is-ready'); tune.hidden = TEST; DS.ready = '1';
-  stamp('ready'); stepTo('ready'); clearTimeout(stallT);
-  console.info(`[breach] the load: ${stamps.at(-1)[1]} ms — pictures ${lastOf('pictures')} · sinks ${lastOf('sinks')} · plasma ${lastOf('plasma')} · warm frames ${lastOf('warm frames')}`);
+  stamp('ready'); stepTo('ready'); console.info('[breach] the load (ms):', stamps.map(x => x.join(' ')).join(' · '));
   if (O.onReady) O.onReady();
   if (mode === 'locked') enterLocked();
   if (mode === 'run' && s.phase === 'away') returned();
   paint(clock()); raf = requestAnimationFrame(frame);
-}, () => {
-  stepTo(`failed at ${loadStep}`); clearTimeout(stallT); console.warn(`[breach] the load ${loadStep}`);
+}, e => {
+  clearTimeout(stallT); stepTo(`failed: ${e && e.message}`); console.warn('[breach] the load', loadStep);
   const p = app.querySelector('.br-wait'); if (p) p.textContent = 'Can’t load the picture — check the connection, then reload.';
   if (O.onFail) O.onFail();
 });
 // the checks (tests/integration/breach-lab.mjs) read the run through this — the lab only
-const hook = Object.freeze({ state: () => s, run: () => run, cfg: () => cfg, shown: () => shown, mode: () => mode, view: () => view, saved: () => saved, model: () => lastModel, win: () => ({ on: win.isOn(), at: win.at(clock()), T: win.timeline() }), room: () => room.state(), plasma: () => plasma.state(), probe: (x, y) => plasma.probe(x, y), dock: () => underKeys(fit, F, vh, inset), fit: () => ({ ...fit, inset }), roomLog: () => roomLog.slice(), quality: () => quality, load: () => ({ step: loadStep, stamps: stamps.map(s => s.slice()) }), gate: () => ({ acked, lostAt, going, goFail }), jump: TEST || DAILY ? null : n => jumpTo(n) });      // (THE PLAYTEST + THE DAILY: no shortcut to a layer — its own rules only)
+const hook = Object.freeze({ state: () => s, run: () => run, cfg: () => cfg, shown: () => shown, mode: () => mode, view: () => view, saved: () => saved, model: () => lastModel, win: () => ({ on: win.isOn(), at: win.at(clock()), T: win.timeline() }), room: () => room.state(), plasma: () => plasma.state(), probe: (x, y) => plasma.probe(x, y), dock: () => underKeys(fit, F, vh, inset), fit: () => ({ ...fit, inset }), roomLog: () => roomLog.slice(), quality: () => quality, load: () => ({ step: loadStep, stamps, taken }), gate: () => ({ acked, lostAt, going, goFail }), jump: TEST || DAILY ? null : n => jumpTo(n) });      // (THE PLAYTEST + THE DAILY: no shortcut to a layer — its own rules only)
 if (!DAILY) Object.defineProperty(window, '__breachLab', { value: hook });
 /** THE DAILY leaves (BACK TO THE DAILIES, the ticket's sheet closed): a live run's LEAVE told first (THE FREE RETURN), then everything stops */
 function unmount() {

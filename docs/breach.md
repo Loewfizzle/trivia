@@ -516,6 +516,23 @@ fails otherwise) — after the first week the weekday shifts (Mon, Wed, Fri, Sun
   page stops the beds; the next touch starts them where the run is. Every loop is a bed of the site's hub too (`globalThis.__nsAudioBeds` —
   inside the site P4's cartridge gets the city's leave cut). The lab keeps its own (no `/api/log`).
 
+## THE LOAD (`lab.js` "THE LOAD" — the lab, the playtest AND the daily; THE LOAD FIX, Jan 1 2027: docs/games/passes/breach-loadfix.md)
+**IT NEVER WAITS FOREVER (the owner):** it always ends in READY or in "Can't load the picture…" (`O.onFail`: the daily's intro steps aside).
+- **A PICTURE** has to ARRIVE (however slow the line: a timer never makes a failure of a download) and be DECODED. A `decode()` that says nothing for
+  3 s after the picture arrived (`DECODE_MS`) is not waited for: the picture is taken as it is (`hook.load().taken` names it), the warm-up draws it. A
+  picture that is gone = the fail line, whatever its decode says. First every picture, then the sinks' (the same files in a second `<img>`).
+- **THE WARM-UP IS NEVER SKIPPED OR SHORTENED** (it keeps image decodes out of play): REAL frames only. **Hidden** page: it waits, then starts over
+  once the page is shown. **Shown, and no frame for 500 ms** (its clock still ticking: a busy page is not one): `.is-ready` is set, but the picture
+  stays unseen (`.is-warm`) and the game answers NOTHING (`data-ready` not set: a touch nobody sees the answer of must not start the one try of the
+  day); the next real frames run the warm-up (or what is
+  left of it: a page that crawls is never sent back to its start, that only doubled a slow load), then it opens. Seen in ordinary loads: WebKit on a
+  PC at its limit, 7 of ~250, gaps up to ~4 s. A test waits for the OPENED game: `.br-stage.is-ready[data-load-step=ready]`.
+- **THE PLASMA** is polish: whatever `build` or `warm` throws = the rendered green signs, as with no WebGL. Never the fail line.
+- **A STUCK LOAD NAMES ITS STEP:** the stage's `data-load-step` (`pictures: lit-2, off + 3 more` · `sinks: …` · `plasma` · `warm frames` · `dark frames`
+  · `hidden: …` · `no frame for 500 ms: …` · `failed: lit-2` · `ready`), `hook.load()` (every step's ms) and one console line. THE PAGES LOAD prints it.
+  20 s on screen and not ready: a console line, and `O.onStall(step)`: the DAILY alone answers it, with ONE row in /admin's errors ("breach load: …").
+- **The checks:** `breach-load.mjs` (every stall forced, Chromium + WebKit: `kit/breach-load-rig.mjs`) · `e2e-breach-daily.mjs --only load`.
+
 ## THE LAB (`/breach-lab` — `breach-lab.html` + `js/games/breach/lab.js` + `panel.js`)
 OPEN, unlisted (noindex nofollow, linked from nowhere), ZERO SERVER CALLS (its own sixteen modules + `js/core/week.js`: no Firebase, no
 `/api`; the only fetch = its own sound files); in THE PAGES LOAD list (`kit/page-loads.mjs`). Full screen on an upright phone, edge to
@@ -695,3 +712,35 @@ endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's ow
   stands in the checkpoints' queue. A checkpoint lost = the next one carries the whole log anyway.
 - **ONE LOCK = ONE RETURN**, also between two layers with the last checkpoint unheard, also when the page was thrown away with its LEAVE unsent: the round plays again.
 - Proof: `e2e-phone-dailies.mjs --only end-breach,left-breach,gone-breach,thrown-breach,between-breach,away-breach`.
+
+## THE HEAD lab.js HELD (moved Jan 1 2027 — THE LOAD FIX, verbatim: the file's own line in the size budget)
+```
+//   BETWEEN ROUNDS (the owner's order) the last good tap -> layer-clear (the bar slams full) -> the next status line TYPES with K1 ->
+//               K1's "verified" -> the beat -> the playback. Nothing types or sounds of the line during the playback or the taps.
+//   THE ENDINGS a LOSS in TWO STAGES (P3b — the owner: one idea a screen): the wrong key flashes RED + the machine shakes (a clock / a
+//               second leave: the shake alone) -> (1) ACCESS DENIED fills the glass and FLASHES three times (+ access-denied, power-down)
+//               -> (2) THE LOCKED SCREEN: LOCKED OUT · LAYER NN · NN POINTS · the countdown BIG. A WIN: ACCESS GRANTED + access-granted ->
+//               the view moves in, black -> THE FILE (win.js) -> CLOSE FILE / a tap anywhere -> THE LOCKED WIN.
+//   THE LOCKED SCREEN one state, rendered ONLY from a SAVED result (this phone's `breach-lab-done` — P4's ticket opens it from the
+//               server's): the keys dark + dead (a tap flickers LOCKED on the glass), the result + the countdown on the glass (a win: the
+//               file kept on the glass — a tap opens it full screen again, the coordinates copy). NO BUTTON BAND (P3c — the owner): the
+//               machine stays where it was; P4 lays the daily buttons over the dark area below the keys (fit.js#underKeys).
+//   THE ROOM    (P3b — room.js) wakes up by LAYER: told when a round's LINE begins (the big moves: between rounds only), when the code
+//               plays (only the gentle loops stay), when a round is cleared (the eye's early start), at an ending. TUNE's LAYER jump
+//               opens any layer's stage without playing there.
+//   THE PLASMA  (P3c — plasma.js) the engravings' flowing colours: the room tells it each look; this loop steps it a frame (dimmed while
+//               the code plays); its masks are built + its program compiled at load, before the stage answers. THE RED LAMP breathes (css).
+//   THE PLAYTEST (P3c — /breach-test: breach-test.html marks its <html data-page="test">, playtest.js loads this module only while its
+//               ONE flag is open): the SAME game + rules for the owner's friends to tune the difficulty — unlimited runs, no TUNE / NEW CODE
+//               / WIN NOW / file picker / lockout / daily / countdown, NOTHING kept (no localStorage at all: `LOCAL` is null) but THE RETURN's
+//               own run in sessionStorage (a refresh mid-run resumes once, as the game's). A loss: ACCESS DENIED, then the RESULT on the
+//               glass for a screenshot + PLAY AGAIN; a full crack: ACCESS GRANTED · 100 POINTS · A FILE WOULD UNLOCK HERE — never a file.
+//   THE DAILY   (P4b — `createBreach(host, { mode: 'daily', daily })`, mounted by js/games/breach/daily-run.js inside the site): the SAME game +
+//               rules on the day's code from the SERVER (its seed, the log so far — a resume replays it), the clock = the SERVER's (`offset`),
+//               nothing kept on the phone (no localStorage, no sessionStorage — the server holds the run: `daily.checkpoint` gets the events at
+//               the start, each cleared layer, a leave + the end), no TUNE / NEW CODE / WIN NOW / file picker; the ending's numbers + THE FILE
+//               come from the server (`daily.result()` — FINISH + `ended`); THE LOCKED SCREEN from that saved answer only; the dark band under
+//               the keys is the daily's (its buttons: `onLocked(dock)`). This module makes NO server call itself (the daily-run's hooks do).
+//               The page boots itself only on its own pages (/breach-lab, /breach-test — <html class="br-lab-html">); the factory's body is
+//               left at the file's own indent (the checks read its lines as they always were).
+```

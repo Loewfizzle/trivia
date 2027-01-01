@@ -78,7 +78,7 @@ test('ONE KEY LIT AT A TIME (the owner\'s half-lit keys, fixed at the cause): a 
   assert.match(lab, /if \(next\.end === 'wrong'\) \{ wrongKey\(k\);/, 'a wrong key SHOWS which key was taken');
   // (THE FABLE REVIEW: THE JUDGE's FLOOR on the phone sits between the tap and its log line — tests/breach-review.test.mjs proves it)
   assert.match(lab, /let next = tap\(s, k, t\);\n[\s\S]{0,900}?\n\s*push\(\{ t: 'tap', k, at: t \}\);[\s\S]*?light\(k, true\); tones\.play\(k\);/,'the key lights + sinks + sounds in the touch\'s own handler');
-  assert.match(lab, /Promise\.all\(\[off, empty, \.\.\.lit, \.\.\.room\.images\]\.map\(loaded\)\)/, 'PRELOADED: the master, the empty plate, all six light layers + (P3b) every picture of the room decoded before the stage answers');
+  assert.match(lab, /all\('pictures', \[off, empty, \.\.\.lit, \.\.\.room\.images\]\)\.then\(\(\) => all\('sinks', sink\.map\(b => b\.firstChild\)\)\)/, 'PRELOADED: the master, the empty plate, all six light layers + (P3b) every picture of the room decoded before the stage answers');
   assert.match(lab, /document\.addEventListener\('visibilitychange'/); assert.match(lab, /addEventListener\('pagehide', gone\)/, 'a hidden page + a reload = a leave');
   assert.match(lab, /store\(SESSION, RUN_KEY, run\)/, 'ONE RETURN: the run (seed + events) kept in sessionStorage');
 });

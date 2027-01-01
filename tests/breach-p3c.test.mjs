@@ -76,7 +76,8 @@ test('THE PLASMA — FAIR + 60 fps as source: a flow on its own clock (integrate
   assert.match(p, /#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;/, 'the flow\'s clock in highp where the phone has it (mediump = 16 bits on an iPhone: a long session would judder)');
   assert.match(p, /gl\.uniform1f\(U\.uT, still \? 7\.3 : now_\.t\)/, 'reduced motion: one still colour gradient (no flow)');
   assert.match(p, /const sg = still \? 0 : surgeAt/, 'reduced motion: no surge');
-  assert.match(lab, /room\.el\.classList\.toggle\('is-plasma', plasma\.build\(room\.signImages, SIGN_GROUPS, KEEP_OUT\)\);\n\s*stage\.classList\.add\('is-warm'\); plasma\.warm\(\);/, 'the masks + the GPU program before the warm-up — and one unseen draw in it');
+  assert.match(lab, /room\.el\.classList\.toggle\('is-plasma', plasma\.build\(room\.signImages, SIGN_GROUPS, KEEP_OUT\)\); \} catch[^\n]*\n[^\n]*\n\s*return warmUp\(\);/, 'the masks + the GPU program before the warm-up');
+  assert.match(lab, /stage\.classList\.add\('is-warm'\); stepTo\('warm frames'\);\n\s*try \{ plasma\.warm\(\); \}/, '… and one unseen draw in it');
   assert.match(lab, /const KEEP_OUT = \[SCREEN, \.\.\.F\.keys\.map\(k => \(\{ x: k\.x \+ k\.w \* GLASS\.x, y: k\.y \+ k\.h \* GLASS\.y, w: k\.w \* \(1 - 2 \* GLASS\.x\), h: k\.h \* \(1 - 2 \* GLASS\.y\) \}\)\)\];/, 'nothing over the tube\'s glass or a key\'s');
   assert.match(lab, /onLost: lost => room\.el\.classList\.toggle\('is-plasma', !lost\)/, 'a lost context: the rendered green signs come back');
   assert.match(sheet, /\.br-rm\.is-plasma \.br-rm-sign\.is-on \{ opacity: 0; \}/); assert.match(sheet, /\.br-rm:not\(\.is-plasma\) \.br-rm-plasma \{ display: none; \}/);

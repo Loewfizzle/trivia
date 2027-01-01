@@ -59,7 +59,7 @@ async function story(k) {
   } else if (g === 'sideways') { await open(P, g); if (!await P.waitFor(`!!(${D[g].ready})`, 90_000)) throw new Error('its first screen never came'); await wheel(P, '__swDailyStage'); } else if (D[g]) await play(P, g); else {
     await open(P, g); await P.waitFor("!!document.querySelector('.dy-run')", 60_000); await sleep(2500);
     if (g === 'glow') { await P.waitFor("!!document.querySelector('.gl-ok, .gl-play')", 60_000); await tapOn(P, '.gl-ok, .gl-play'); }
-    if (g === 'breach') { await P.waitFor("!!document.querySelector('.br-daily .br-stage.is-ready')", 90_000); await sleep(500); await P.p.touchscreen.tap(195, 420); await P.waitFor("!document.querySelector('.br-intro')", 15_000); await sleep(300); await P.p.touchscreen.tap(195, 785); await sleep(1500); }   // (its intro skipped, START: its bed starts with the run)
+    if (g === 'breach') { await P.waitFor("!!document.querySelector('.br-daily .br-stage.is-ready[data-load-step=ready]')", 90_000); await sleep(500); await P.p.touchscreen.tap(195, 420); await P.waitFor("!document.querySelector('.br-intro')", 15_000); await sleep(300); await P.p.touchscreen.tap(195, 785); await sleep(1500); }   // (its intro skipped, START: its bed starts with the run)
   }
   const thumb = () => P.p.touchscreen.tap(195, 470).catch(() => {});
   await thumb(); let h = await until(P, loud, 15_000);

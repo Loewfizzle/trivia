@@ -218,7 +218,7 @@ for (const g of ['jaywalk', 'highrise', 'freefall', 'sideways']) {
   const upTo = async (P, n) => {
     P.pid = await pidOf(P); await put(`ppriv/${P.pid}/at`, Date.now() - 30 * 86_400_000);
     await open(P, g);
-    if (!await P.waitFor(`!!(window.__breachDaily && window.__breachDaily.hook && document.querySelector('.br-daily .br-stage.is-ready'))`, 90_000)) throw new Error('its terminal never came');
+    if (!await P.waitFor(`!!(window.__breachDaily && window.__breachDaily.hook && document.querySelector('.br-daily .br-stage.is-ready[data-load-step=ready]'))`, 90_000)) throw new Error('its terminal never came');
     await sleep(500); await P.p.touchscreen.tap(195, 420); await P.waitFor("!document.querySelector('.br-intro')", 15_000); await sleep(300);   // (THE INTRO: a tap skips it)
     await P.p.touchscreen.tap(195, 785);
     for (let r = 0; r < n; r++) await layer(P, r);

@@ -18,6 +18,10 @@
 //           itself + supersedes it — the next layer's checkpoint is never stuck behind it) · slow (a slow line: the wait line on the glass,
 //           the intro steps aside) · sizes (THE LOCKED TERMINAL + its two buttons at 375 / 390 / 402 / 430 pt, Safari's bars + full screen) ·
 //           looks: + the ticket's AMBER iris by night + by day (the computed paint; --shots: beside the day's other tickets at 390 / 402 / 430)
+//   load    THE LOAD FIX (Jan 1 2027): the daily's load never waits forever (kit/breach-load-rig.mjs forces each stall after the city is up): no decode
+//           ever settles -> ready, and it plays · no frame from the stage's arrival -> ready, a touch does nothing, the first real frames run the
+//           whole warm-up, then it opens · a picture that is gone -> "Can't load the picture…", the intro steps aside · a picture 22 s late -> ONE
+//           row in /admin's errors with the step it waited at, then the game opens all the same
 // The server:  node tests/integration/kit/breach-standin-files.mjs  (two env lines) then
 //   DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=breach BREACH_FILES_DIR=… BREACH_FILES_KEY=… node scripts/serve.mjs <port> --emu
 //   node tests/integration/e2e-breach-daily.mjs "<chromium>" --base http://localhost:<port> [--shots <dir>] [--only loss,win,…]
@@ -46,6 +50,7 @@ import { parseLog } from '../../js/games/breach/daily.js';
 import { readFileSync } from 'node:fs';
 import { noticeSeen } from './kit/notice-seen.mjs';
 import { planned } from './kit/planned.mjs';
+import { RIG, READY, OPEN, whole } from './kit/breach-load-rig.mjs';
 const INTRO_WAIT = Number((/waitMs: (\d+)/.exec(readFileSync(new URL('../../js/games/breach/daily-run.js', import.meta.url), 'utf8')) || [])[1]) || 2500;   // (daily-run.js#INTRO.waitMs — the module itself needs a DOM)
 
 const argv = process.argv.slice(2);
@@ -59,7 +64,7 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
-planned('e2e-breach-daily', 74, () => n, { part: ONLY.length > 0 });   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
+planned('e2e-breach-daily', 82, () => n, { part: ONLY.length > 0 });   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const WEEK_AGO = Date.now() - 30 * 86_400_000;
 
 // ================================================================ sched — THE GO-LIVE (the server's own set, by the clock — in-process)
@@ -123,7 +128,7 @@ async function openRun(t, { skip = true } = {}) {
   await until(t, '!!window.__breachDaily && !!window.__breachDaily.hook()', 30000);
   const intro = await t.p.evaluate(() => !!document.querySelector('.br-intro'));
   if (intro && skip) { await sleep(600); await finger(t, t.w / 2, t.h / 2); }
-  await until(t, "!!document.querySelector('.br-daily .br-stage.is-ready') && !document.querySelector('.br-intro')", 30000);
+  await until(t, "!!document.querySelector('.br-daily .br-stage.is-ready[data-load-step=ready]') && !document.querySelector('.br-intro')", 30000);
   return intro;
 }
 /** the dock (SHARE · BACK TO THE DAILIES) as laid */
@@ -178,7 +183,7 @@ try {
     ok(tk1 && tk1.st === 'done' && tk1.stamp, `BACK TO THE DAILIES → the ticket ADMITTED (${tk1 && tk1.text})`);
     // TAP THE TICKET → the full-screen locked terminal in a sheet
     await t.p.evaluate(() => document.querySelector('.dy-ticket[data-id="breach"]').click());
-    await until(t, "!!document.querySelector('.sh.br-end-sheet .br-daily .br-stage.is-ready')", 30000);
+    await until(t, "!!document.querySelector('.sh.br-end-sheet .br-daily .br-stage.is-ready[data-load-step=ready]')", 30000);
     await sleep(500);
     const sh = await t.p.evaluate(() => { const s = document.querySelector('.sh.br-end-sheet'), p = s.querySelector('.sh-panel').getBoundingClientRect(); return { full: p.width >= innerWidth - 1 && p.height >= innerHeight - 1, x: !!s.querySelector('.sh-x'), btns: [...s.querySelectorAll('.br-dock button')].map(b => b.innerText.trim()) }; });
     ok(sh.full && sh.x && sh.btns.join('|') === 'SHARE|BACK TO THE DAILIES', `TAP THE TICKET: THE LOCKED TERMINAL full screen in THE SHEET (its × to close) + ${sh.btns.join(' · ')}`);
@@ -211,7 +216,7 @@ try {
     const rec = await val(`dly/breach/${streakDay(Date.now())}/p/${t.pid}`), ev = parseLog(rec.ev) || [];
     ok(rec.e && ev.filter(x => x.t === 'leave').length === 2 && ev.filter(x => x.t === 'back').length === 1, `the server's log: ONE return told (b), then a second leave = LOCKED OUT — no second free return (${rec.ev.replace(/k\d\.\d+,?/g, '').replace(/,+/g, ',')})`);
     await t.p.evaluate(() => document.querySelector('.dy-ticket[data-id="breach"]').click());
-    await until(t, "!!document.querySelector('.sh.br-end-sheet .br-daily .br-stage.is-ready')", 30000);
+    await until(t, "!!document.querySelector('.sh.br-end-sheet .br-daily .br-stage.is-ready[data-load-step=ready]')", 30000);
     const s2 = await st(t);
     ok(s2.saved && s2.saved.end === 'left' && s2.model.kind === 'end', `its ticket: LOCKED OUT (${s2.saved && s2.saved.end}, LAYER ${s2.saved && s2.saved.layer}) on the terminal`);
     await t.close();
@@ -329,16 +334,65 @@ try {
     await t.cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 300, downloadThroughput: 60_000, uploadThroughput: 30_000 });      // (≈ 480 kbit/s: the pictures take a while)
     await t.p.evaluate(() => { const e = document.querySelector('.dy-ticket[data-id="breach"] .dy-play') || document.querySelector('.dy-ticket[data-id="breach"]'); e.click(); });
     await until(t, "!!document.querySelector('.br-daily .br-stage')", 60000);
-    const w0 = await t.p.evaluate(() => { const p = document.querySelector('.br-daily .br-wait'), r = p && p.getBoundingClientRect(); return { ready: !!document.querySelector('.br-daily .br-stage.is-ready'), wait: p ? p.textContent : null, seen: !!p && r.width > 0 && r.height > 0 }; });
+    const w0 = await t.p.evaluate(() => { const p = document.querySelector('.br-daily .br-wait'), r = p && p.getBoundingClientRect(); return { ready: !!document.querySelector('.br-daily .br-stage.is-ready[data-load-step=ready]'), wait: p ? p.textContent : null, seen: !!p && r.width > 0 && r.height > 0 }; });
     ok(w0.ready || (w0.seen && /Powering up/.test(w0.wait)), `a slow line, the pictures still loading: the glass says "${w0.wait}" (never a black, wordless screen)`);
     await sleep(INTRO_WAIT + 900);
     const i1 = await t.p.evaluate(() => { const v = document.querySelector('.br-intro'); return { there: !!v, out: !v || v.classList.contains('is-out'), playing: !!v && !v.paused && v.readyState >= 3 }; });
     ok(i1.out || i1.playing, `THE INTRO never blocks: ${i1.there ? (i1.playing ? 'it plays' : 'stepping aside') : 'it stepped aside'} within ${INTRO_WAIT} ms`);
     await t.cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-    await until(t, "!!document.querySelector('.br-daily .br-stage.is-ready') && !document.querySelector('.br-intro')", 90000);
+    await until(t, "!!document.querySelector('.br-daily .br-stage.is-ready[data-load-step=ready]') && !document.querySelector('.br-intro')", 90000);
     const w1 = await t.p.evaluate(() => !!document.querySelector('.br-daily .br-wait'));
     ok(!w1 && (await st(t)).phase === 'idle', 'the machine ready: the wait line gone, SYSTEM LOCKED · TOUCH TO BEGIN');
     await t.close();
+  }
+
+  // ================================================================ load — THE LOAD FIX: never "Powering up…" for ever
+  if (want('load')) {
+    const rows = async () => Object.values((await val('errlog')) || {}).filter(e => /BREACH not ready/.test(e.m || ''));
+    const before = (await rows()).reduce((s, e) => s + (e.n || 1), 0);
+    const forced = async (name, force, check) => {
+      const t = await phone(name);
+      await screen(t); await until(t, "!!document.querySelector('.dy-ticket[data-id=\"breach\"]')", 20000);
+      await t.p.evaluate(`(${RIG})(${JSON.stringify(force)})`);
+      await t.p.evaluate(() => { const e = document.querySelector('.dy-ticket[data-id="breach"] .dy-play') || document.querySelector('.dy-ticket[data-id="breach"]'); e.click(); });
+      // (never a wait on the page's own frames: one of these has none)
+      const poll = async (js, ms) => { const end = Date.now() + ms; for (;;) { if (await t.p.evaluate(js).catch(() => false)) return true; if (Date.now() > end) return false; await sleep(50); } };
+      await poll("!!document.querySelector('.br-daily .br-stage')", 30000);
+      await check({ page: t.p, read: () => t.p.evaluate('window.__rig.read()'), until: poll, sleep }, t);
+      await t.close();
+    };
+    await Promise.all([
+      forced('la', { hang: 'all' }, async (x, t) => {
+        const w = await whole(x), r = await x.read();
+        ok(!w && r.hung >= 27, `no decode ever settles: the daily opens all the same (${w || `${r.late.length} pictures taken as they are`})`);
+        await finger(t, t.w / 2, t.h / 2); await x.until("!document.querySelector('.br-intro')", 5000);
+        await finger(t, t.w / 2, t.h * 0.93);
+        ok(await x.until(`(L => L && L.state().phase !== 'idle')(${H})`, 15000), '… and it plays: the first touch starts the run');
+      }),
+      forced('lb', { noFrames: 'stage' }, async (x, t) => {
+        const up = await x.until(READY, 14000), r = await x.read();
+        ok(up && !r.open && !r.seen, `no frame ever fires: READY, the picture unseen, the game not open yet (${r.step})`);
+        await finger(t, t.w / 2, t.h / 2); await finger(t, t.w / 2, t.h * 0.93); await sleep(300);
+        ok((await st(t)).phase === 'idle', '… a touch on a game nobody can see starts nothing (one try a day)');
+        await t.p.evaluate('window.__rig.thaw()');
+        const w = await whole(x);
+        ok(!w, `… the first real frames run the whole warm-up, then it opens (${w || `${(await x.read()).warm} warm frames before the picture`})`);
+      }),
+      forced('lc', { gone: 'lit-2' }, async x => {
+        const said = await x.until("/load the picture/.test(window.__rig.read().wait)", 14000);
+        await sleep(600);
+        ok(said && await x.until("!document.querySelector('.br-intro')", 3000), 'a picture that is gone: "Can\'t load the picture…", the intro out of the way (onFail)');
+      }),
+      forced('ld', { slow: 'lit-2', slowMs: 24000 }, async x => {
+        await x.until("/^pictures: lit-2$/.test(window.__rig.read().step)", 14000);
+        let l = []; for (let i = 0; i < 120 && !l.length; i++) { l = (await rows()).filter(() => true); if (l.reduce((s, e) => s + (e.n || 1), 0) <= before) l = []; if (!l.length) await sleep(250); }
+        ok(l.length && l.some(e => /^breach load: BREACH not ready after 20 s, waiting at pictures: lit-2$/.test(e.m)), `a picture over 20 s late: /admin's errors name the step (${l.map(e => e.m).join(' | ') || 'no row'})`);
+        const w = await whole(x);
+        await sleep(2500);
+        const all = (await rows()).reduce((s, e) => s + (e.n || 1), 0);
+        ok(!w && all === before + 1, `… it was still waited for: the daily opens (${w || 'whole'}), ONE row for the load (${all - before})`);
+      }),
+    ]);
   }
 
   // ================================================================ sizes — THE FABLE REVIEW: THE LOCKED TERMINAL + its two buttons at EVERY phone size
@@ -406,7 +460,7 @@ try {
     await until(t, "!document.querySelector('.br-daily') && !!document.querySelector('.dy-ticket[data-id=\"breach\"]')", 15000);
     await sleep(900);
     await t.p.evaluate(() => document.querySelector('.dy-ticket[data-id="breach"]').click());
-    await until(t, "!!document.querySelector('.sh.br-end-sheet .br-daily .br-stage.is-ready')", 30000);
+    await until(t, "!!document.querySelector('.sh.br-end-sheet .br-daily .br-stage.is-ready[data-load-step=ready]')", 30000);
     await sleep(800);
     const sw = await st(t);
     ok(sw.mode === 'locked' && sw.model.kind === 'file' && sw.model.n === w.saved.file.n, `TAP THE TICKET after a win: THE LOCKED WIN in its sheet — the SAME file (FILE ${sw.model.n})`);
@@ -420,7 +474,7 @@ try {
         window.fetch = async (u, o) => { const r = await window.__brFetch0(u, o); if (!String(u).includes('/api/daily') || !o || !/"ended"/.test(String(o.body))) return r; const j = await r.clone().json(); if (j && j.run) { delete j.run.file; if (k === 'held') j.run.held = true; } return new Response(JSON.stringify(j), { status: r.status, headers: { 'content-type': 'application/json' } }); };
       }, kind);
       await t.p.evaluate(() => document.querySelector('.dy-ticket[data-id="breach"]').click());
-      await until(t, "!!document.querySelector('.sh.br-end-sheet .br-daily .br-stage.is-ready')", 30000);
+      await until(t, "!!document.querySelector('.sh.br-end-sheet .br-daily .br-stage.is-ready[data-load-step=ready]')", 30000);
       await until(t, `(L => L && L.model() && L.model().kind === 'won')(${H})`, 8000);
       const mk = (await st(t)).model;
       ok(mk.kind === 'won' && mk.points === 100 && mk.note === note && /^\d\d:\d\d:\d\d$/.test(mk.count), `${kind === 'nokey' ? 'NO KEY on the server' : 'a HELD crack'}: ACCESS GRANTED · 100 POINTS · ${mk.note} · the countdown — never an error screen`);
@@ -468,7 +522,7 @@ try {
       await screen(t); await until(t, "!!document.querySelector('.dy-ticket[data-id=\"breach\"]')", 20000);
       await t.p.evaluate(() => { const e = document.querySelector('.dy-ticket[data-id="breach"] .dy-play') || document.querySelector('.dy-ticket[data-id="breach"]'); e.click(); });
       await until(t, "(v => !!v && v.readyState >= 2)(document.querySelector('.br-intro'))", 20000);
-      await until(t, "!!document.querySelector('.br-daily .br-stage.is-ready')", 30000);
+      await until(t, "!!document.querySelector('.br-daily .br-stage.is-ready[data-load-step=ready]')", 30000);
       const box = await t.p.evaluate(async () => { const v = document.querySelector('.br-intro'); v.pause(); v.currentTime = Math.max(0, v.duration - 0.34); await new Promise(r => v.addEventListener('seeked', r, { once: true })); const r = v.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
       const fit = await t.p.evaluate(() => window.__breachDaily.hook().fit());
       ok(Math.abs(box.x - fit.left) < 1 && Math.abs(box.y - fit.top) < 1 && Math.abs(box.w - fit.w) < 1.5 && Math.abs(box.h - fit.h) < 1.5, `${name}: the clip lies EXACTLY on the master's framing (${box.w.toFixed(0)}×${box.h.toFixed(0)} at ${box.x.toFixed(0)},${box.y.toFixed(0)})`);

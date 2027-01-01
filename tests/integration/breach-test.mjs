@@ -47,7 +47,7 @@ async function open(w, h, query = '', { closed = false, dpr = 2 } = {}) {
   p.on('request', r => { if (new URL(r.url()).pathname === '/js/games/breach/playtest.js') r.respond({ status: 200, contentType: 'text/javascript', body: FLAG_SRC.replace(FLAG_LINE, `export const PLAYTEST_OPEN = ${closed ? 'false' : 'true'};`) }); else r.continue(); });
   await p.setViewport({ width: w, height: h, deviceScaleFactor: dpr, isMobile: w < 700, hasTouch: w < 700 });
   await p.goto(guardUrl(`${BASE}/breach-test${query}`, 'breach-test'), { waitUntil: 'load' });
-  if (!closed) await p.waitForFunction("!!document.querySelector('#app .br-stage.is-ready')", { timeout: 30000 });
+  if (!closed) await p.waitForFunction("!!document.querySelector('#app .br-stage.is-ready[data-load-step=ready]')", { timeout: 30000 });
   const cdp = await p.createCDPSession();
   return { p, ctx, cdp, errs, reqs, bad, w, h, fingers: new Map(), close: () => ctx.close() };
 }
@@ -126,17 +126,17 @@ try {
     // ---- THE ONE FREE RETURN: a reload mid-run resumes the round ONCE; a second = LOCKED OUT → the result
     const t = await open(390, 844, `?seed=${SEED}`), code = codeOf(SEED);
     await tapAt(t, 195, 780); await waitInput(t, 0); await playRound(t, code, 0); await waitInput(t, 1);
-    await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready')", 30000);
+    await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready[data-load-step=ready]')", 30000);
     let s = await st(t);
     ok(s.returns === 1 && s.round === 1 && ['line', 'play', 'input'].includes(s.phase) && s.mode === 'run', `a refresh mid-run: back in, LAYER 02 replays from its line (returns ${s.returns}, ${s.phase})`);
-    await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready')", 30000);
+    await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready[data-load-step=ready]')", 30000);
     await until(t, "window.__breachLab.mode() === 'locked'", 9000); s = await st(t);
     ok(s.model.kind === 'test' && s.model.end === 'left' && s.model.layer === 2, `a second refresh = LOCKED OUT → the result (LAYER 02 · ${s.model.points} POINTS)`);
-    await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready')", 30000);
+    await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready[data-load-step=ready]')", 30000);
     await until(t, "window.__breachLab.mode() === 'locked'", 9000); s = await st(t);
     ok(s.model.kind === 'test' && s.model.end === 'left' && s.model.layer === 2, 'a refresh on the result: the same result again (the run\'s own events — this tab only)');
     await playAgain(t); await until(t, "window.__breachLab.state().phase === 'idle' && window.__breachLab.mode() === 'run'", 3000);
-    await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready')", 30000); s = await st(t);
+    await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready[data-load-step=ready]')", 30000); s = await st(t);
     ok(s.mode === 'run' && s.phase === 'idle', 'PLAY AGAIN, then a refresh: a fresh terminal (nothing kept — unlimited)');
     await clean(t, 'RETURN');
     await t.close();

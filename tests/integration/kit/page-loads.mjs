@@ -114,6 +114,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const only = arg('--only'), repeat = Math.max(1, Number(arg('--repeat') || 1)), burn = Number(arg('--burn') || 0), engine = arg('--engine');
   // (a path may carry its own query — `/board?g=xp&p=all` = THE BOARD opened on XP: its slim cards; the page's own ready check)
   const pages = only ? only.split(',').map(o => { const hit = PAGES.find(([p]) => p === o.split('?')[0]); return hit ? [o, hit[1]] : null; }).filter(Boolean) : PAGES;
+  // (THE LOAD FIX: a path no page matches ran NOTHING and read as a pass — Git Bash turns `/breach-lab` into C:/Program Files/…: MSYS_NO_PATHCONV=1)
+  if (!pages.length) { console.log(`FAIL no page matches --only ${only}`); process.exit(2); }
   if (arg('--settle')) SETTLE.ms = Number(arg('--settle'));
   const { spawn } = await import('node:child_process');
   const burners = Array.from({ length: burn }, () => spawn(process.execPath, ['-e', 'for(;;){}'], { stdio: 'ignore' }));

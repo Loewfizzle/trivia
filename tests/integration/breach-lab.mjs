@@ -51,7 +51,7 @@ async function open(w, h, query = '', dpr = 2) {
   p.on('response', r => { if (r.status() >= 400) bad.push(`${r.status()} ${r.url()}`); });
   await p.setViewport({ width: w, height: h, deviceScaleFactor: dpr, isMobile: w < 700, hasTouch: w < 700 });
   await p.goto(guardUrl(`${BASE}/breach-lab${query}`, 'breach-lab'), { waitUntil: 'load' });
-  await p.waitForFunction("!!document.querySelector('#app .br-stage.is-ready')", { timeout: 30000 });
+  await p.waitForFunction("!!document.querySelector('#app .br-stage.is-ready[data-load-step=ready]')", { timeout: 30000 });
   const cdp = await p.createCDPSession();
   return { p, ctx, cdp, errs, reqs, bad, w, h, fingers: new Map(), close: () => ctx.close() };
 }
@@ -137,7 +137,7 @@ try {
     const own = await t.p.evaluate(() => window.__breachLab.run().seed);
     await t.p.evaluate(d => sessionStorage.setItem('breach-lab-run', JSON.stringify({ seed: d, over: {}, ev: [{ t: 'start', at: Math.round(performance.timeOrigin + performance.now()) }] })), day);
     await t.p.reload({ waitUntil: 'load' });
-    await t.p.waitForFunction("!!document.querySelector('#app .br-stage.is-ready')", { timeout: 30000 });
+    await t.p.waitForFunction("!!document.querySelector('#app .br-stage.is-ready[data-load-step=ready]')", { timeout: 30000 });
     const k = await t.p.evaluate(() => ({ seed: window.__breachLab.run().seed, phase: window.__breachLab.state().phase }));
     ok(!isDailySeed(own) && !isDailySeed(k.seed) && k.seed !== day && k.phase === 'idle', `a kept run PLANTED on a day's seed is dropped: a fresh code of the lab's own (seed ${k.seed}, ${k.phase})`);
     await t.close();
@@ -238,9 +238,9 @@ try {
     // ---- ONE RETURN: a reload replays the round; a second = LOCKED OUT
     await tapAt(t, 195, 780); await until(t, "window.__breachLab.state().phase === 'input'", 8000);
     await tapKey(t, code[0]); await sleep(120);
-    await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready')", 20000);
+    await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready[data-load-step=ready]')", 20000);
     s = await st(t); ok(s.phase === 'line' && s.round === 0 && s.returns === 1 && s.idx === 0, `a RELOAD mid-round = the one free return: the round replays from its line (${s.phase}, returns ${s.returns})`);
-    await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready')", 20000);
+    await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready[data-load-step=ready]')", 20000);
     s = await st(t); const left = await t.p.evaluate(() => window.__breachLab.saved());
     ok(s.mode === 'locked' && left && left.end === 'left' && s.model.kind === 'end', `a SECOND leave in the same run = LOCKED OUT — the reload lands on THE LOCKED SCREEN, from the saved result (${s.mode} ${left && left.end})`);
     // a hidden page counts too
@@ -269,7 +269,7 @@ try {
     await t.p.evaluate(() => localStorage.removeItem('breach-lab-cfg'));
     if (WIN) {   // the owner's whole code: 15 layers, 150 taps
       await until(t, "window.__breachLab.win().at >= window.__breachLab.win().T.done", 20000); await tapAt(t, 195, 60);
-      await newCode(t); await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready')", 20000);
+      await newCode(t); await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready[data-load-step=ready]')", 20000);
       await tapAt(t, 195, 780); const t0 = Date.now();
       for (let round = 0; round < 15; round++) { await until(t, `window.__breachLab.state().round === ${round} && window.__breachLab.state().phase === 'input'`, playMs(lengthOf(round)) + LINE_MS + 5000); if (round === 9 || round === 13) await shot(t, `game-12-layer${round + 1}-390`); await play(round, 160); }
       s = await st(t); ok(s.phase === 'granted' && s.score === 150, `THE WHOLE CODE (the owner's numbers): ACCESS GRANTED, 150 taps in ${((Date.now() - t0) / 60000).toFixed(1)} min`);
