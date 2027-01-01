@@ -1,13 +1,13 @@
 // THE ALIEN RUNNER — THE RULES (docs/alienrun.md "THE RULES"): 60 ticks a second, whole numbers, the same seed + the same swipes = the same run.
 // Pure: no three.js, no DOM, no clock. createRun → swipe(run, 'l' | 'r' | 'u' | 'd') whenever a thumb says so → step(run) once a tick.
-import { M, HZ, MOON, FLIGHT, CRASH, TS, SHIELDS, SLOW_T, SLOW_PCT, SAFE_T, LANE, LANE_V, TALL, LOW, WIDE, DEEP, JUMP, DUCK_T, SLAM_T, BOUNCE, EARLY, SHIP,
+import { M, HZ, MOON, FLIGHT, CRASH, TS, BEAM, TRIP_PTS, SHIELDS, SLOW_T, SLOW_PCT, SAFE_T, LANE, LANE_V, TALL, LOW, WIDE, DEEP, JUMP, DUCK_T, SLAM_T, BOUNCE, EARLY, SHIP,
   CELL_PTS, CELL_Y, CELL_REACH, BIG, J, D, KINDS, COW } from './tuning.js';
 import { buildTrip, speedAt, stageAt, tripOf, poseOf, laneX, SEG, TRIP_LEN, ahead } from './course.js';
 
 // what he is doing
 export const RUN = 0, JUMPING = 1, DUCKING = 2, BOUNCING = 3, SLAMMING = 4, CLIMB = 5, DIVE = 6;
 // what a tick can tell the view (run.ev: [what, a, b] — wiped by the next step)
-export const EV = Object.freeze({ LANE: 1, JUMP: 2, DUCK: 3, LAND: 4, SLAM: 5, BOUNCE: 6, CELL: 7, HIT: 8, NEAR: 9, STAGE: 10, SHIELD: 11, OVER: 12, CLIMB: 13, DIVE: 14, WARN: 15 });
+export const EV = Object.freeze({ LANE: 1, JUMP: 2, DUCK: 3, LAND: 4, SLAM: 5, BOUNCE: 6, CELL: 7, HIT: 8, NEAR: 9, STAGE: 10, SHIELD: 11, OVER: 12, CLIMB: 13, DIVE: 14, WARN: 15, TRIP: 16 });
 
 const P = { x: 0, y: 0, r: 0, side: 0 };
 /** opts: stage (0 moon · 1 flight · 3 farm · 4 New York · 5 Times Square), trip (0 = the first) */
@@ -25,7 +25,9 @@ export const flying = run => run.stage === FLIGHT || (run.stage === CRASH && (ru
 const rest = run => (run.stage === FLIGHT ? SHIP.y : 0);
 export const airborne = run => run.st === JUMPING || run.st === BOUNCING || run.st === SLAMMING;
 export const metersOf = run => Math.floor((run.d - run.from) / M);
-export const scoreOf = run => metersOf(run) + CELL_PTS * run.cells;
+/** the trips he finished (R9): one counts from the moment the beam takes him, so its points and the + 500 come together */
+export const tripsOf = run => run.trip - run.trip0 + (run.stage === BEAM ? 1 : 0);
+export const scoreOf = run => metersOf(run) + CELL_PTS * run.cells + TRIP_PTS * tripsOf(run);
 const jumpOf = run => (run.stage === MOON ? JUMP.moon : JUMP.earth);
 
 /** a thumb's swipe: written down, it counts from the next tick on */
@@ -75,6 +77,7 @@ export function step(run) {
   if (st !== run.stage) {
     run.stage = st; run.st = RUN; run.at = 0; run.want = ''; run.y = rest(run); run.ev.push([EV.STAGE, st, 0]);
     if ((st === CRASH && run.crashShield) || st === TS) { if (run.shields < SHIELDS) { run.shields++; run.ev.push([EV.SHIELD, run.shields, 0]); } }
+    if (st === BEAM) run.ev.push([EV.TRIP, tripsOf(run), 0]);
     if (tripOf(run.d) !== run.trip) { run.trip = tripOf(run.d); run.course = buildTrip(run.seed, run.trip); fresh(run); }
   }
   // ---- sideways + up

@@ -32,6 +32,7 @@ export function createEars(out) {
       if (w === EV.LANE) now(flying(run) ? 'ship-turn' : 'lane'); else if (w === EV.JUMP) now('jump'); else if (w === EV.DUCK) now('slide'); else if (w === EV.LAND) now(a === 1 ? 'slam' : 'land'); else if (w === EV.BOUNCE) now('cow-bounce');
       else if (w === EV.CLIMB) now('ship-climb'); else if (w === EV.DIVE) now('ship-dive');
       else if (w === EV.CELL) { if (b) { now('cell-big'); continue; } const gap = run.t - cellT; if (gap < GAP && gap >= 0) continue; cellK = gap > QUIET || gap < 0 ? 0 : cellK + 1; cellT = run.t; now('cell', { rate: rateOf(noteOf(cellK)) }); }
+      else if (w === EV.TRIP) now('cell-big');   // (R9: the + 500 as the beam begins)
       else if (w === EV.NEAR) { if (KINDS[a].id !== 'fire') now('near-miss'); }   // (a rock that goes by close: the force field's flare says it)
       else if (w === EV.HIT && b > 0) {
         now('hit'); const id = KINDS[a].id; if (id === 'fence' || id === 'barricade') now(`${id}-break`); if (fielded(run)) now('field-flare'); out.duck(DUCK.hit);

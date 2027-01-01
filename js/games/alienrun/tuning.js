@@ -33,6 +33,7 @@ export const SEEN = 1.2;             // everything is in plain sight this long b
 export const SETTLED = 0.85;         // a moving thing stands in its lane this long before (the rule: 0.8 at least)
 export const LANDED = 1.25;          // the plane + the hopping astronaut are down before he has to read them: in the air they look like things to duck (the burning rocks fall on until SETTLED: on the ground they
                                      // would hide each other and slow the flight down; a bright mark shows their lane)
+export const SWOOP = Object.freeze({ from: 2.3, h: 4500 });   // (R9: a drone comes down from this high, from this many seconds before him to LANDED)
 export const FIRST_ROW = 2.0;        // the first obstacle after the start
 export const JOIN_IN = 1.7, JOIN_OUT = 1.5;   // clear road after + before a stage's join
 
@@ -53,6 +54,8 @@ export const SHIELDS = 3, SLOW_T = 24, SLOW_PCT = 60, SAFE_T = 84;
 
 // ---- FUEL CELLS
 export const CELL_PTS = 10;
+/** R9: every finished trip, as the beam begins */
+export const TRIP_PTS = 500;
 export const CELL_Y = 900;           // a cell's middle over the ground
 export const CELL_REACH = Object.freeze({ d: 900, x: 900, y: 1150 });
 export const CELL_STEP = 0.1;        // seconds between two cells of a row
@@ -93,7 +96,7 @@ export const KINDS = Object.freeze([
   { c: 'q', id: 'barricade', name: 'A BARRICADE', rule: J, h0: 0, h1: 750, hw: 700, len: 350 },
   { c: 'u', id: 'bus', name: 'THE BUS', rule: X, h0: 0, h1: 4200, hw: 680, len: 9400, k: 30, on: 1 },
   { c: 'w', id: 'ball', name: 'THE WRECKING BALL', rule: X, h0: 0, h1: 1900, hw: 600, len: 1300, mv: 'swing' },
-  { c: 'o', id: 'drone', name: 'A DRONE', rule: D, h0: 1150, h1: 2600, hw: 600, len: 700 },
+  { c: 'o', id: 'drone', name: 'A DRONE', rule: D, h0: 1150, h1: 2600, hw: 600, len: 700, mv: 'swoop' },
 ]);
 export const KIND = Object.freeze(Object.fromEntries(KINDS.map((k, i) => [k.c, i])));
 export const COW = KIND.c;

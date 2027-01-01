@@ -38,7 +38,7 @@ test('THE WHITE EDGE: on top of everything he jumps, under everything he ducks, 
 
 test('THE START CARD: the four moves with an arrow + the white-edge rule; the color key only with the test colors on; the run list carries the new columns; the best starts over', () => {
   const lab = read('js/games/alienrun/lab.js'), css = read('css/alienrun.css'); for (const w of ['white edge on top', 'white edge underneath', 'no white edge', 'land on a cow']) assert.ok(lab.includes(`'${w}'`), w);
-  assert.match(css, /\.is-real \.ar-key, \.ar-app:not\(\.is-real\) \.ar-moves \{ display: none; \}/); assert.match(lab, /big cells taken, big cells passed, stage reached, colors, crash shield, rules/); assert.match(lab, /r\.v \|\| 'R1'/); assert.match(lab, /kept\.set\('best8'/); assert.match(lab, /v: 'R8'/); assert.match(lab, /q\.get\('crashshield'\) === '0'/); assert.match(lab, /!run\.crashShield \|\| !!bot/);
+  assert.match(css, /\.is-real \.ar-key, \.ar-app:not\(\.is-real\) \.ar-moves \{ display: none; \}/); assert.match(lab, /big cells taken, big cells passed, stage reached, colors, crash shield, rules/); assert.match(lab, /r\.v \|\| 'R1'/); assert.match(lab, /kept\.set\('best9'/); assert.match(lab, /v: 'R9'/); assert.match(lab, /q\.get\('crashshield'\) === '0'/); assert.match(lab, /!run\.crashShield \|\| !!bot/);
 });
 
 test('THE PAGE: noindex, linked from nowhere, its own files only, no server, no pills, no name of the game on it', () => {

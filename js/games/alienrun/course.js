@@ -1,6 +1,6 @@
 // THE ALIEN RUNNER — THE TRACK (docs/alienrun.md "THE TRACK"): hand-made pieces, chosen + ordered + mirrored by the seed. Pure, whole numbers.
 // A ROW is what meets him at one moment: three lanes, a letter each (tuning.js#KINDS, '.' = open). Rows stand a PACE apart, never closer than the fair gaps.
-import { M, HZ, sec, STAGES, MOON, FLIGHT, FARM, NY, TS, BEAM, tripPct, PACE, PACE_TRIP, HARD, HARD_TRIP, MIN_GAP, AFTER_AIR, COW_CLEAR, SEEN, SETTLED, LANDED, FIRST_ROW, JOIN_IN, JOIN_OUT,
+import { M, HZ, sec, STAGES, MOON, FLIGHT, FARM, NY, TS, BEAM, tripPct, PACE, PACE_TRIP, HARD, HARD_TRIP, MIN_GAP, AFTER_AIR, COW_CLEAR, SEEN, SETTLED, LANDED, SWOOP, FIRST_ROW, JOIN_IN, JOIN_OUT,
   LANE, JUMP, BOUNCE, SHIP, CELL_Y, CELL_STEP, BIG, CAM, J, D, KINDS, KIND, COW, ON_FULL, ON_FROM } from './tuning.js';
 
 // ---------------------------------------------------------------- the seed
@@ -47,6 +47,7 @@ export function poseOf(o, dist, out) {
     out.x = a ? o.x0 + Math.floor((o.x1 - o.x0) * p / 1000) : o.x1 + Math.floor((o.x - o.x1) * p / 1000); out.y = Math.floor(1100 * 4 * p * (1000 - p) / 1e6); out.side = p;
   } else if (K.mv === 'fall') { const p = mix(0, 1000, mm, T(2.4), end), u = 1000 - p; out.y = Math.floor(17000 * u / 1000); out.x = o.x + Math.floor((o.x0 - o.x) * u / 400); out.r += Math.floor(9000 * u / 1000); out.side = p; }
   else if (K.mv === 'swing') { const p = mix(0, 1000, mm, T(1.5), end), u = 1000 - p; out.x = o.x + Math.floor((o.x0 - o.x) * u / 1000); out.y = Math.floor(200 * u / 1000 * u / 1000); out.side = p; }   // (along the road: a ball in the air looks like a thing to duck)
+  else if (K.mv === 'swoop') { const u = mix(1000, 0, mm, T(SWOOP.from), down); out.y = Math.floor(SWOOP.h * u * u / 1e6); out.side = 1000 - u; }   // (R9: a drone falls out of the sky, slower and slower, and hangs at its height before he has to read it)
   else if (K.mv === 'dive') { out.y = Math.max(0, Math.floor((mm - down) * 4 / 5)); out.side = mm > down ? 0 : 1000; }   // (the plane comes down over everything between him and it)
   return out;
 }
@@ -81,19 +82,22 @@ export const PIECES = Object.freeze({
   [NY]: [
     P(0, 1, 't.q', 'qqq a1', '.tt x10'), P(0, 1, '.tq', 'q.t x01', 'tq. a1'), P(0, 2, 'tqt a1', 'q.t +0', '.tt x10', 'qqq a0'), P(0, 2, 'tt. x12', 't.q', 'qtt a0', 'tq. a1'), P(0, 3, 'qtt a0', 'tqT a1', 'q.t +0', 'qqq a1'),
     P(0, 2, 'T.q', '.qt', 'qqq a1'), P(0, 3, 't.t b1', 'qtq a0', '.qT +1', 'tt. x12'),
-    P(1, 1, 'u.o b2', '.oo b1', 't.t x01'), P(1, 1, 'w.q +2', '.ow', 't.t x01'), P(1, 2, 'uq. +1', '.qw b0', 'q.t x01'), P(1, 2, 'tou b1', 'qq. a1', '.wt x10', 'ot. +0'), P(1, 3, 'wot b1', 'uqt a1', '.oo b1', 'q.w a0'),
-    P(1, 2, '.oq +1', 'q.w', 'ooo b0'), P(1, 3, 'qqq a1', 'ooo b1', 't.q +2', 'otw b0'),
+    P(1, 2.6, 'u.o b2', '.oo b1', 't.t x01'), P(1, 2.6, 'w.q +2', '.ow', 't.t x01'), P(1, 2, 'uq. +1', '.qw b0', 'q.t x01'), P(1, 2, 'tou b1', 'qq. a1', '.wt x10', 'ot. +0'), P(1, 3, 'wot b1', 'uqt a1', '.oo b1', 'q.w a0'),
+    P(1, 2, 'ooo b0', '.oq +1', 'q.w'), P(1, 3, 'qqq a1', 'ooo b1', 't.q +2', 'otw b0'),
     P(0, 3, 'tq. +1', '.tt b0', 'tqt a1', 'q.t +0'), P(0, 3, 'qtt a0', 'ttq a2', 'q.t +0', '.tq +2'), P(1, 3, 'tto b2', 'qtt a0', 'ooo b0', 'w.q +2'), P(1, 3, 'ot. b2', '.tw b0', 'qqq a0', 'o.t +0'),
   ],
   [TS]: [
-    P(0, 1, 't.w x01', 'oqt a1', 't.o +2', 'qqq a1'), P(0, 1, 'u.q +2', '.ot b1', 'qqq a0', 'tt. x12'), P(0, 2, 'qtt a0', 'w.o +2', '.tt x10', 'ooo b0'),
+    P(0, 2.5, 't.w x01', 'oqt a1', 't.o +2', 'qqq a1'), P(0, 2.5, 'u.q +2', '.ot b1', 'qqq a0', 'tt. x12'), P(0, 2, 'qtt a0', 'w.o +2', '.tt x10', 'ooo b0'),
     P(0, 1.8, 'tqt a1', 'ooo b1', 'q.u +0', 'tq. x12'), P(0, 3, 'otw b0', 'q.t +0', 'qqq a1', 'tto b2'), P(0, 1.5, 'wqt a1', 't.o +2', 'ut. x12', '.qq a1'),
-    P(0, 1, '.q. +1', 't.o b1', 'qqq a1'), P(0, 2, 'qqq a1', 'ooo b1', 'T.q +2', '.tt x10'), P(0, 2, 't.t b1', 'qto a0', '.ow +1', 'q.t b0'), P(0, 3, 'o.w b1', 'tqt a1', '.oq +2', 'tt. x12'),
+    P(0, 2.5, '.q. +1', 't.o b1', 'qqq a1'), P(0, 2, 'qqq a1', 'ooo b1', 'T.q +2', '.tt x10'), P(0, 2, 't.t b1', 'qto a0', '.ow +1', 'q.t b0'), P(0, 3, 'o.w b1', 'tqt a1', '.oq +2', 'tt. x12'),
     P(0, 3, 'tto b2', 'qtt a0', 'o.t +0', 'tq. +1'), P(0, 3, '.tt b0', 'tq. +1', 'qqq a2', 'o.t +0'), P(0, 3, 'tqt a1', 'o.w +0', 'wtq a2', '.to b0'),
   ],
 });
 /** the run opens with these two: one move at a time */
 export const OPENING = Object.freeze([P(0, 1, 'rrr a1', 'rrr'), P(0, 1, '.L. x10', 'L.L x01')]);
+
+/** R9: the first drones of trip 1 are a full row, where only the duck works: this piece opens the second half of New York */
+export const LEARN = PIECES[NY].find(p => p.rows[0].l === 'ooo');
 
 const turn = (l, mirror) => (mirror ? l[2] + l[1] + l[0] : l);
 const turnCells = (c, mirror) => (c && mirror ? c[0] + [...c.slice(1)].map(n => 2 - Number(n)).join('') : c);
@@ -218,7 +222,7 @@ export function buildTrip(seed, trip, { first = -1, opening = false } = {}) {
       const part = half.findIndex(h => d < h), at = part < 0 ? parts.length - 1 : part; if (d >= edge) break;
       const lo = at ? half[at - 1] : from, p = Math.max(0, Math.min(1, (d - lo) / (half[at] - lo))), whole = Math.max(0, Math.min(1, (d - from) / S.len));
       const beat = sec(pace(S.i, whole));
-      let piece = queue.shift();
+      let piece = queue.shift(); if (!piece && !trip && S.i === NY && at === 1 && !used.has(LEARN)) piece = LEARN;
       if (!piece) {
         // trip 1: harder from the start of a stage to its end (HARD; R6: no reset at its half); trip 2 on: by HARD_TRIP, in every part; the least used first, never the same twice in a row
         const H = (trip ? HARD_TRIP : HARD)[STAGES[S.i].id], want = H[0] + (H[1] - H[0]) * (trip ? p : whole);

@@ -1,7 +1,7 @@
 // THE ALIEN RUNNER — the bots on whole runs (docs/alienrun.md "THE PROOF"; the rules: tests/alienrun-engine.test.mjs). The full proof: node scripts/alienrun-proof.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRun, step, scoreOf, metersOf } from '../js/games/alienrun/engine.js';
+import { createRun, step, scoreOf, metersOf, tripsOf } from '../js/games/alienrun/engine.js';
 import { createBot } from '../js/games/alienrun/bot.js';
 
 const N = 20;
@@ -21,7 +21,7 @@ test(`THE BOTS (${N} seeds): the perfect one never hit in three trips; 0.25 s la
   for (let i = 0; i < N; i++) {
     const a = play({}, 3, `s${i}`); assert.equal(a.hits.length, 0, `seed ${i}`); if (!play({ late: 15 }, 1, `s${i}`).over) late++;
     const c = play({ cow: true }, 2, `s${i}`); assert.equal(c.hits.length, 0); assert.ok(c.bounces > 0);
-    assert.equal(scoreOf(a), metersOf(a) + 10 * a.cells);
+    assert.equal(tripsOf(a), 3); assert.equal(scoreOf(a), metersOf(a) + 10 * a.cells + 500 * 3);
   }
   assert.ok(late >= N * 0.95);
 });

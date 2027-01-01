@@ -4,8 +4,8 @@ import { h } from '../../ui/dom.js';
 import { createView } from './view.js';
 import { wireControls } from './controls.js';
 import { createBot } from './bot.js';
-import { createRun, step, swipe, metersOf, scoreOf, EV } from './engine.js';
-import { STAGES, KINDS, HZ, MOON, FLIGHT, CRASH, BEAM, SHIELDS, CELL_PTS, BIG, J, D, X, KIND } from './tuning.js';
+import { createRun, step, swipe, metersOf, scoreOf, tripsOf, EV } from './engine.js';
+import { STAGES, KINDS, HZ, MOON, FLIGHT, CRASH, BEAM, SHIELDS, CELL_PTS, TRIP_PTS, BIG, J, D, X, KIND } from './tuning.js';
 import { COLOR } from './colors.js';
 import { installAudio, audioHushed } from '../../audio/engine.js';
 import { createSfx } from './sfx.js';
@@ -60,7 +60,7 @@ function boot() {
   // (a run that never got its end: the page was closed in it)
   { const l = kept.get('live', null); if (l) { l.quit = 1; pushRun(l); kept.del('live'); } }
   function pushRun(r) { const a = kept.get('runs', []); a.push(r); kept.set('runs', a.slice(-50)); }
-  const rowOf = quit => ({ at: new Date().toISOString().slice(0, 16), seed, trip: run.trip + 1, from: `${STAGES[run.stage0].id}${run.trip0 ? run.trip0 + 1 : ''}`, m: metersOf(run), c: run.cells, s: scoreOf(run), t: Math.round(run.t / HZ), end: run.over ? `${STAGES[run.stage].id}/${KINDS[run.cause].id}` : STAGES[run.stage].id, hits: run.hits.map(x => `${KINDS[x[0]].id}@${Math.round(x[1] / HZ)}`), big: run.big, miss: run.missed, stage: `${STAGES[run.stage].id}${run.trip ? run.trip + 1 : ''}`, col: opt.real ? 'real' : 'test', cs: run.crashShield ? 1 : 0, v: 'R8', quit: quit ? 1 : 0, next: null, pr: practice() ? 1 : 0, ms: Date.now() });
+  const rowOf = quit => ({ at: new Date().toISOString().slice(0, 16), seed, trip: run.trip + 1, from: `${STAGES[run.stage0].id}${run.trip0 ? run.trip0 + 1 : ''}`, m: metersOf(run), c: run.cells, s: scoreOf(run), t: Math.round(run.t / HZ), end: run.over ? `${STAGES[run.stage].id}/${KINDS[run.cause].id}` : STAGES[run.stage].id, hits: run.hits.map(x => `${KINDS[x[0]].id}@${Math.round(x[1] / HZ)}`), big: run.big, miss: run.missed, stage: `${STAGES[run.stage].id}${run.trip ? run.trip + 1 : ''}`, col: opt.real ? 'real' : 'test', cs: run.crashShield ? 1 : 0, v: 'R9', quit: quit ? 1 : 0, next: null, pr: practice() ? 1 : 0, ms: Date.now() });
   const practice = () => run.stage0 !== MOON || run.trip0 > 0 || !run.crashShield || !!bot;
 
   function start() {
@@ -72,9 +72,9 @@ function boot() {
   }
   function finish() {
     mode = 'end'; endAt = performance.now(); if (sayT > 0) sayT = 1; wordT = 0; word.classList.remove('is-on'); kept.del('live'); pushRun(rowOf(false));
-    const s = scoreOf(run), m = metersOf(run), pr = practice(), was = kept.get('best8', 0); if (!pr && s > was) kept.set('best8', s);   // (best8: R8's track; a next change of the rules or the track = a new one)
+    const s = scoreOf(run), m = metersOf(run), trips = tripsOf(run), pr = practice(), was = kept.get('best9', 0); if (!pr && s > was) kept.set('best9', s);   // (best9: R9's track + the 500 a trip; a next change of the rules or the track = a new one)
     by.textContent = KINDS[run.cause].name; where.textContent = `${STAGES[run.stage].name}${run.trip ? ` · TRIP ${run.trip + 1}` : ''}`; score.textContent = s.toLocaleString('en-US');
-    sum.textContent = `${m.toLocaleString('en-US')} m + ${run.cells} × ${CELL_PTS} · ${Math.floor(run.t / 3600)}:${String(Math.floor(run.t / HZ) % 60).padStart(2, '0')}`;
+    sum.textContent = `${m.toLocaleString('en-US')} m + ${run.cells} × ${CELL_PTS}${trips ? ` + ${trips > 1 ? `${trips} × ` : ''}${TRIP_PTS}` : ''} · ${Math.floor(run.t / 3600)}:${String(Math.floor(run.t / HZ) % 60).padStart(2, '0')}`;
     best.textContent = pr ? 'PRACTICE' : s > was ? 'NEW BEST' : `YOUR BEST ${was.toLocaleString('en-US')}`; best.classList.toggle('is-new', !pr && s > was); const n = pr ? '' : nearLine(run.d, s, was); close.textContent = n; close.hidden = !n; end.classList.toggle('is-near', !!n);
     view.knock(run); const it = run; setTimeout(() => { if (mode === 'end' && run === it) { end.hidden = false; labBtn.hidden = false; hud.classList.remove('is-on'); if (ears) ears.card(!pr && s > was); } }, 1000);   // (he falls first: 0.8 s; the run was saved at the hit)
   }

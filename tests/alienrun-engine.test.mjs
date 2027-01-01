@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createRun, step, swipe, replay, stateHash, scoreOf, metersOf, arcAt, RUN, JUMPING, DUCKING, BOUNCING, SLAMMING, CLIMB, DIVE } from '../js/games/alienrun/engine.js';
+import { createRun, step, swipe, replay, stateHash, scoreOf, metersOf, tripsOf, EV, arcAt, RUN, JUMPING, DUCKING, BOUNCING, SLAMMING, CLIMB, DIVE } from '../js/games/alienrun/engine.js';
 import { createBot } from '../js/games/alienrun/bot.js';
 import { buildTrip, speedAt, SEG, TRIP_LEN, PIECES, OPENING, inSight, poseOf, laneX, bigCell } from '../js/games/alienrun/course.js';
-import { ON_FULL, ON_FROM, M, HZ, STAGES, MOON, FLIGHT, FARM, NY, TS, KINDS, KIND, J, D, X, B, BOUNCE, BIG, LANE, SAFE_T, SHIP, JUMP, tripPct } from '../js/games/alienrun/tuning.js';
+import { ON_FULL, ON_FROM, M, HZ, STAGES, MOON, FLIGHT, FARM, NY, TS, KINDS, KIND, J, D, X, B, BOUNCE, BIG, LANE, SAFE_T, SHIP, JUMP, TRIP_PTS, SWOOP, LANDED, tripPct } from '../js/games/alienrun/tuning.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const N = 20;
@@ -174,4 +174,29 @@ test('R8, THE STREET: the cross street is empty and ends 4 m before the second h
     for (const s of [-1, 1]) { const w = p.walls.filter(q => q.side === s && q.x < 20).sort((a, b) => a.m - b.m); for (let k = 1; k < w.length; k++) assert.ok(!(w[k].shape === w[k - 1].shape && w[k].id === w[k - 1].id)); }
   }
   assert.ok(balls > 60 && sides.size === 2, `${balls} balls`);
+});
+
+test('R9, THE 500: a finished trip gives exactly 500, once, in the tick the beam begins; the next trip\'s first meter changes nothing; a run that starts on a later trip counts only its own', () => {
+  assert.equal(TRIP_PTS, 500);
+  for (const [stage, trip] of [[TS, 0], [TS, 2], [NY, 1]]) {
+    const run = road(stage), bare = r => metersOf(r) + 10 * r.cells; let told = 0; if (trip) { Object.assign(run, createRun('road', { stage, trip })); run.course.rows.length = run.course.cells.length = run.course.obs.length = 0; run.taken = run.done = new Uint8Array(0); }
+    for (let n = 0; n < 2; n++) {
+      while (run.stage !== 6) { assert.equal(scoreOf(run) - bare(run), 500 * n); step(run); told += run.ev.filter(e => e[0] === EV.TRIP).length; run.safe = 9; if (n) { run.course.obs.length = 0; } }
+      assert.equal(told, n + 1, 'said once'); assert.equal(scoreOf(run) - bare(run), 500 * (n + 1)); assert.equal(tripsOf(run), n + 1);
+      while (run.stage === 6) { assert.equal(scoreOf(run) - bare(run), 500 * (n + 1)); step(run); run.safe = 9; } assert.equal(scoreOf(run) - bare(run), 500 * (n + 1)); assert.equal(told, n + 1);
+    }
+  }
+});
+
+test('R9, HE LEARNS IT: the first drones of trip 1 are a full row, where only the duck works', () => {
+  for (let i = 0; i < 60; i++) { const r = buildTrip(`s${i}`, 0, { first: 0, opening: true }).rows.find(q => q.l.includes('o')); assert.equal(r.l, 'ooo', `seed ${i}`); assert.equal(r.s, NY); }
+});
+
+test('R9, THE DRONES come down from the sky: still and at their height 1.25 s before, never up again, and no two of them ever touch on the way in, bob and roll included', () => {
+  const p = { x: 0, y: 0, r: 0, side: 0 }, q = { ...p }, k = KIND.o; assert.equal(SWOOP.from, 2.3); assert.equal(SWOOP.h, 4500);
+  for (const v of [20000, 26000, 41000]) { const o = { k, v, x: 0, x0: 0, x1: 0 }; let last = 0; for (let mm = 0; mm < v * 3; mm += 40) { poseOf(o, mm * 60, p); assert.equal(p.r, mm, 'its speed is the road\'s'); assert.ok(p.y >= last); last = p.y; if (mm <= v * LANDED - 1) assert.equal(p.y, 0); if (mm >= v * 2.3) assert.equal(p.y, 4500); } }
+  // (drawn 1.82 m wide, 2.2 m deep with its nose down, 1.25 m high; 5 cm of bob and 3 degrees of roll on both)
+  let pairs = 0; for (let i = 0; i < N; i++) for (const t of [0, 1, 2, 5]) { const c = buildTrip(`s${i}`, t), D1 = c.obs.filter(o => o.k === k);
+    for (let a = 0; a < D1.length; a++) for (let b = a + 1; b < D1.length && D1[b].d - D1[a].d < 60 * M; b++) { pairs++; for (let me = D1[a].d - 118 * M; me < D1[a].d; me += M) { poseOf(D1[a], D1[a].d - me, p); poseOf(D1[b], D1[b].d - me, q); assert.ok(Math.abs(p.x - q.x) >= 1850 || Math.abs(p.r - q.r) > 2300 || Math.abs(p.y - q.y) > 1450, `seed ${i} trip ${t + 1}`); } } }
+  assert.ok(pairs > 300, `${pairs}`);
 });
