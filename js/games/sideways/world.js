@@ -1,4 +1,4 @@
-// SIDEWAYS — THE WORLD's SHAPES (P2C — docs/sideways.md "THE WORLD"): THE BRIDGE (the owner's two approved paintings, built in code) + THE
+// SIDEWAYS — THE WORLD's SHAPES (docs/sideways.md "THE WORLD"): THE BRIDGE (the owner's two approved paintings, built in code) + THE
 // TOWERS THROUGH THE CLOUDS. A VIEW's file: WHERE they stand is scenery.js's (pure, f(the course)); this file is WHAT they are. …
 import { ranged } from './ranges.js';
 import { STAGES, COL, GEAR_AT, PER_M, DS, FP } from './tuning.js';
@@ -13,7 +13,7 @@ export const BRIDGE_MAX = 448, SKY_MAX = 640;
 
 /** the water's height under the deck (m) */
 export const WATER_Y = -70;
-/** U7 — the sunburst fan's flag: by day it is not there (it sat on the road ahead) */
+/** the sunburst fan's flag: by day it is not there (it sat on the road ahead) */
 export const FAN = 1.25;
 /** … a block that stands by day alone: with no clouds under it, the side decks' ends need pillars down to the water */
 export const DAY_ONLY = 1.42;
@@ -31,7 +31,7 @@ export const NEONS = Object.freeze([
   { name: 'LAGOON', a: 0xff6f61, b: 0x27f0d8 },
   { name: 'EMBER', a: 0xff5a2a, b: 0xfff08a },
 ].map(n => Object.freeze({ sa: n.a, sb: n.b, da: pastel(n.a), db: pastel(n.b), ...n })));
-/** U10 — a colour's hue, degrees */
+/** a colour's hue, degrees */
 export const hueOf = hex => { const r = hex >> 16 & 255, g = hex >> 8 & 255, b = hex & 255, m = Math.max(r, g, b), d = m - Math.min(r, g, b) || 1; return ((m === r ? (g - b) / d : m === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360; };
 const hueGap = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 /** how near a city pair comes to a barrier pair: the least of its four hue distances (the night tubes' values, by day too) */
@@ -122,7 +122,7 @@ function bridgeShape(row) {
       const x = sd * lx;
       // a leg: its pier (down into the clouds), three setbacks, the saddle
       S.box(x, FOOT / 2, zt, B.legW + 0.6, -FOOT, B.legD + 0.5, { col: CREAM });
-      S.box(x, WATER_Y + 0.2, zt, B.legW + 4.8, 0.02, B.legD + 4.7, { kind: 4, col: CREAM });   // (U7 — by day the foam round its foot, on the water)
+      S.box(x, WATER_Y + 0.2, zt, B.legW + 4.8, 0.02, B.legD + 4.7, { kind: 4, col: CREAM });   // (by day the foam round its foot, on the water)
       S.top(x, 6.5, zt, B.legW, 6.5, B.legD, { col: CREAM }).rim(x, 6.5, zt, B.legW, B.legD, { col: ACC_B, glow: GLOW_B });
       S.top(x, 10.5, zt, 3.0, 4.0, 3.6, { col: CREAM }).rim(x, 10.5, zt, 3.0, 3.6, { col: ACC_B, glow: GLOW_A });
       S.top(x, 13.5, zt, 2.4, 3.0, 2.8, { col: CREAM }).rim(x, 13.5, zt, 2.4, 2.8, { col: ACC_B, glow: GLOW_B });
@@ -208,7 +208,7 @@ export function bridgeBlocks(row) { return bridgeShape(row).rows; }
 export { STEP_M as BRIDGE_STEP_M };
 
 const WIN = { flag: 2 };
-// U9 — THE CALM TOWERS (the owner: calmer than the road's edges): plain slabs, one setback at most, a dark roof each with only a THIN lit edge — no fan, no stepped crown, no glowing roof, no fins
+// THE CALM TOWERS (the owner: calmer than the road's edges): plain slabs, one setback at most, a dark roof each with only a THIN lit edge — no fan, no stepped crown, no glowing roof, no fins
 const EDGE = g => ({ col: 1, glow: g, t: 0.24, h: 0.3 }), BASE = { ...WIN, floor: true }, TIP = -0.18;   // (TIP: the edge stands 0.18 m over its roof — the edge is the tower's top, y = 0)
 const TOWERS = [
   // 0 — a square tower on a wider base
@@ -271,7 +271,7 @@ export function createBlocks(THREE, max) {
   const aCol = new THREE.InstancedBufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage), aGlow = new THREE.InstancedBufferAttribute(glow, 3).setUsage(THREE.DynamicDrawUsage), aInfo = new THREE.InstancedBufferAttribute(info, 4).setUsage(THREE.DynamicDrawUsage);
   const aM = new THREE.InstancedBufferAttribute(m, NM).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('aCol', aCol); geo.setAttribute('aGlow', aGlow); geo.setAttribute('aInfo', aInfo);
-  // (P4A — THE HITCH HUNT: a layout hands the GPU only the blocks it uses — ranges.js, zero garbage)
+  // (THE HITCH HUNT: a layout hands the GPU only the blocks it uses — ranges.js, zero garbage)
   const RM = ranged(aM), RC = ranged(aCol), RG = ranged(aGlow), RI = ranged(aInfo);
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
   return {
@@ -280,13 +280,13 @@ export function createBlocks(THREE, max) {
     mesh(material) { const im = new THREE.InstancedMesh(geo, material, 1); im.instanceMatrix = aM; im.frustumCulled = false; im.count = 0; return im; },
     /** the blocks changed: hand them to the GPU */
     flush(n = max) { const k = n < 1 ? 1 : n > max ? max : n; RM.add(0, k * NM); RC.add(0, k * 3); RG.add(0, k * 3); RI.add(0, k * 4); },
-    /** P5 — blocks a … b − 1 changed (THE BRIDGE AHEAD hands a new bridge to the GPU a slice a frame, never whole in one) */
+    /** blocks a … b − 1 changed (THE BRIDGE AHEAD hands a new bridge to the GPU a slice a frame, never whole in one) */
     flushRange(a, b) { const lo = a < 0 ? 0 : a, hi = b > max ? max : b; if (hi <= lo) return; RM.add(lo * NM, (hi - lo) * NM); RC.add(lo * 3, (hi - lo) * 3); RG.add(lo * 3, (hi - lo) * 3); RI.add(lo * 4, (hi - lo) * 4); },
   };
 }
 
 const DECO_PARS = `varying vec3 vCol; varying vec3 vGlow; varying vec4 vInfo; varying vec3 vW; varying float vLight; varying vec2 vWin; varying float vAlong; varying float vFlash; varying vec2 vCu; varying vec2 vHalf; varying float vFar;`;
-/** U7 — where a pier stands in the water (by day; `dry` = the snowfield, view's uDry: there it melts into the field, no foam): swFoot = its stone darker + bluer toward the foot (`y` m, `sea` the water's colour) · swFoam = the thin pale ring round
+/** where a pier stands in the water (by day; `dry` = the snowfield, view's uDry: there it melts into the field, no foam): swFoot = its stone darker + bluer toward the foot (`y` m, `sea` the water's colour) · swFoam = the thin pale ring round
  *  it (`p` m from its middle, `h` its half size) */
 export const FOOT_GLSL = `vec3 swFoot(vec3 c, float y, vec3 sea, vec4 dry) { return mix(mix(c, c * 0.25 + sea * 0.42, 0.9 * smoothstep(-6.0, -62.0, y)), mix(c, dry.rgb, smoothstep(-14.0, -64.0, y)), dry.a); }
 vec4 swFoam(vec2 p, vec2 h, float t, vec3 sea, vec4 dry) { vec2 q = max(abs(p) - h, 0.0); float d = length(q) + 0.2 * sin(p.x * 2.6 + t * 1.1) * sin(p.y * 2.1 - t * 0.9);
@@ -296,10 +296,10 @@ uniform float uNight; uniform float uFoot; uniform float uBand; uniform vec3 uSu
 ${DECO_PARS}
 void main() {
   vec3 p = position; p.xz *= mix(vec2(1.0), aInfo.yz, position.y + 0.5);
-  if (uNight < 0.5 ? abs(aInfo.w - ${FAN.toFixed(2)}) < 0.05 || (aInfo.x > 3.5 && uFoot <= 0.0) : aInfo.x > 3.5 || abs(aInfo.w - ${DAY_ONLY.toFixed(2)}) < 0.05) p = vec3(0.0);   // (U7: by day no fan · by night no foam)
+  if (uNight < 0.5 ? abs(aInfo.w - ${FAN.toFixed(2)}) < 0.05 || (aInfo.x > 3.5 && uFoot <= 0.0) : aInfo.x > 3.5 || abs(aInfo.w - ${DAY_ONLY.toFixed(2)}) < 0.05) p = vec3(0.0);   // (by day no fan · by night no foam)
   mat4 m = modelMatrix * instanceMatrix;
   vec4 w = m * vec4(p, 1.0); if (uFoot > 0.0 && w.y < -40.0) w.y = ${WATER_Y.toFixed(1)};
-  // (U7 — what stands in the water shows only once its own top is under the horizon line: never a pillar in front of the sun)
+  // (what stands in the water shows only once its own top is under the horizon line: never a pillar in front of the sun)
   vFar = 1.0; if (uNight < 0.5 && uBand > 0.0 && instanceMatrix[3].y < -10.0) { vec4 dk = projectionMatrix * viewMatrix * modelMatrix * vec4(instanceMatrix[3].x, -2.0, instanceMatrix[3].z, 1.0); vFar = smoothstep(uBand - 0.02, uBand + 0.1, 0.5 - 0.5 * dk.y / dk.w); }
   vec3 n = normalize(mat3(m) * normal);
   vLight = 0.52 + 0.5 * max(dot(n, uSunDir), 0.0) + 0.14 * n.y;
@@ -333,7 +333,7 @@ void main() {
   } else {
     // (uNeonK: how bright this mesh's neon is in the picture — the bridge's whole, the towers' under the road's own tubes)
     float flash = (1.0 + 2.6 * vFlash) * uNeonK;
-    vec3 dark = vCol * uNightBody * vLight; if (uRoof.a > 0.5 && vWin.x < 0.0 && kind < 0.5) { dark = uRoof.rgb; clear = 0.7; }   // (U9: the towers' roofs — dark, less of the haze on them)
+    vec3 dark = vCol * uNightBody * vLight; if (uRoof.a > 0.5 && vWin.x < 0.0 && kind < 0.5) { dark = uRoof.rgb; clear = 0.7; }   // (the towers' roofs — dark, less of the haze on them)
     if (kind < 0.5) c = dark * (1.0 - 0.4 * wn.a) + wn.rgb * wn.a * 0.5;
     else if (kind < 1.5) c = vGlow * flash;
     else if (kind < 2.5) c = dark * 0.7 + vGlow * smoothstep(0.36, 0.1, abs(vAlong)) * flash;
@@ -374,7 +374,7 @@ export function cityAt(sd, gx, gz, out) {
 }
 
 // =====================================================================================================================================
-// U10 — TUNNEL CITY's towers: ONE block a tower (aInfo.x 0), a small dark box on some roofs (1), the road's own piers between them (2) — the skyline's buffer, its own shader, the same by day and by
+// TUNNEL CITY's towers: ONE block a tower (aInfo.x 0), a small dark box on some roofs (1), the road's own piers between them (2) — the skyline's buffer, its own shader, the same by day and by
 // night. aCol: [which of the pair · the tower's own number · a box stands on it 0 | 1]. A roof has a thin edge in the pair's colour (drawn a pixel in from the block's own edge: no steps), a wall big lit windows that stand still.
 // =====================================================================================================================================
 /** the city's colours: a tower's body · what the far ones fade into (the skyline's feet stand in it too) · a window's warm + its cool light · WIN: a window's cell + its own size (m) */

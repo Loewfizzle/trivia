@@ -1,4 +1,4 @@
-// SIDEWAYS — HOT STREAK (P4D — docs/sideways.md "HOT STREAK"; the owner's notes: docs/games/plan.md "SIDEWAYS — HOT STREAK + THE ICON (Dec 6)").
+// SIDEWAYS — HOT STREAK (docs/sideways.md "HOT STREAK"; the owner's notes: docs/games/plan.md "SIDEWAYS — HOT STREAK + THE ICON (Dec 6)").
 // FUN, NOT DIFFICULTY: a count the run's OWN events drive — LOOK + SOUND ONLY. Never the speed, never the score (CORNERS), never the hash, …
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { MASK } from './course.js';
@@ -8,7 +8,7 @@ const cm = v => Math.floor(v * FP / 100);
 const HL = cm(STREAK.box[0]), HW = cm(STREAK.box[1]), WALL = cm(STREAK.wallCm), GAP = cm(STREAK.gapCm), OFF = cm(STREAK.offCm);
 const AT = STREAK.at;
 /** THE SCRAPE's test (the view's sparks' own, in whole numbers): how far the car's outermost corner is from the barrier (FP — the model's half
- *  box turned by the nose's angle off the road) — under `SCRAPE_GAP` = a scrape, over `SCRAPE_OFF` = clear again. 7B: THE COP CHASE reads
+ *  box turned by the nose's angle off the road) — under `SCRAPE_GAP` = a scrape, over `SCRAPE_OFF` = clear again. THE COP CHASE reads
  *  the same test (engine.js#chaseStep) — ONE place */
 export const SCRAPE_GAP = GAP, SCRAPE_OFF = OFF;
 export function scrapeGap(K, C) {
@@ -39,15 +39,15 @@ function setN(S, n, why, t) {
 /** ONE TICK of the streak, after the engine's step of car K on course C */
 export function streakStep(S, K, C) {
   const t = K.t;
-  // ---- the gains: a PERFECT (judged by the step) · a NEAR MISS (traffic.js) · 7A: a CLEAN JUMP (the landing — engine.js#jumpStep)
-  // (7B — ESCAPED: the cop gave up at the bridge → + CHASE.streak)
+  // ---- the gains: a PERFECT (judged by the step) · a NEAR MISS (traffic.js) · a CLEAN JUMP (the landing — engine.js#jumpStep)
+  // (ESCAPED: the cop gave up at the bridge → + CHASE.streak)
   const g = (K.pf - S.pf) + (K.nm - S.nm) + ((K.jn | 0) - S.jn) + ((K.ces | 0) - S.es) * CHASE.streak;
   S.pf = K.pf; S.nm = K.nm; S.pj = K.pj; S.jn = K.jn | 0; S.es = K.ces | 0;
   if (g > 0) setN(S, S.n + g, W_UP, t);
-  // ---- a corner NOT perfect: the count HOLDS (P5 — THE HOT STREAK FIX; `pj` still followed, nothing reads it here)
+  // ---- a corner NOT perfect: the count HOLDS (THE HOT STREAK FIX; `pj` still followed, nothing reads it here)
   // ---- THE SCRAPE: the outermost corner of the car against the barrier (the edge line + SHOULDER) — not on the tick the run ended
   // (the car going OUT crosses the barrier: THE CRASH, never a scrape; K.st 0 = still driving — engine.js#ST_RUN)
-  if (K.st !== 0 || K.jf > 0) return;   // (7A: in the air nothing scrapes)
+  if (K.st !== 0 || K.jf > 0) return;   // (in the air nothing scrapes)
   const gap = scrapeGap(K, C);
   if (S.scr) { if (gap > OFF) S.scr = 0; }
   else if (gap < GAP) {

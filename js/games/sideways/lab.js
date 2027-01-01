@@ -1,6 +1,6 @@
 // SIDEWAYS — THE FEEL LAB (P1 + P2A + P3A + P3B — /sideways-lab; docs/sideways.md "THE LAB"): OPEN, unlisted (noindex, linked from nowhere),
 // ZERO SERVER CALLS — no Firebase, no /api: the run lives on this phone and is gone with the tab (the best score + distance: this browser's
-// localStorage). P4A: THE RUN IS THE SHARED STAGE (stage.js — the input, the loop, the HUD, the crash: the test page + the cartridge run the
+// localStorage). THE RUN IS THE SHARED STAGE (stage.js — the input, the loop, the HUD, the crash: the test page + the cartridge run the
 // very same); this page adds THE PANEL (the LAB tab — THE FEEL METER, THE STUTTER METER, THE SOUND line + switch, the switches, THE REPLAY
 // LINE, the credits) and its own OUT card (DRIVE AGAIN).
 //   SWITCHES    ?seed=N · ?look=day|night · ?cam=calm (THE CALM CAMERA) · ?stage=1..4 (pins a sky stage) · ?from=N (start N stages up) ·
@@ -8,10 +8,10 @@
 //               ?glow=p2a (THE GHOSTING as P2A shipped it) · ?glow=flat (the glow with no occluders) — P2B's A/B ·
 //               ?world=0 (P2C's A/B: no bridge, no towers) · ?gear=soft (the GEAR UP wave's front as soft as P2C had it) ·
 //               ?fire=0 (THE FIRE off — P3A's A/B: P2C's picture; P3A called it ?fx=0) · ?chase=0 (the chase lights alone off) ·
-//               ?neon=1..8 (THE NEON PALETTES: pins one pair) · ?bot=ace|great|decent|first|novice · ?panel=1 · ?live=1 · ?lead=300 (P6B: the cars laid as if you were 300 ticks AHEAD of the pace — Bill's moment) · ?line=0&anchor=0 (v7's way: no SEE LINE, the pace clock's timing) ·
-//               (P3B) ?soft=0|1|2 · ?gpu=p3a · ?road=whole ·
-//               (P4A — THE HITCH HUNT) ?fps=1|2 (THE BREAKDOWN + THE UPLOADS) · ?road=static · ?skid=0 · ?fx=0 (the sprites) ·
-//               ?clouds=0 · ?water=0 · ?hud=0 · ?gearvol=<dB> (GEAR UP's sound) · ?enginevol=<dB> (U4 — the engine's, −9 … +9) · ?engine=old (U6 — the engine untouched)
+//               ?neon=1..8 (THE NEON PALETTES: pins one pair) · ?bot=ace|great|decent|first|novice · ?panel=1 · ?live=1 · ?lead=300 (the cars laid as if you were 300 ticks AHEAD of the pace — Bill's moment) · ?line=0&anchor=0 (v7's way: no SEE LINE, the pace clock's timing) ·
+//               ?soft=0|1|2 · ?gpu=p3a · ?road=whole ·
+//               (THE HITCH HUNT) ?fps=1|2 (THE BREAKDOWN + THE UPLOADS) · ?road=static · ?skid=0 · ?fx=0 (the sprites) ·
+//               ?clouds=0 · ?water=0 · ?hud=0 · ?gearvol=<dB> (GEAR UP's sound) · ?enginevol=<dB> (the engine's, −9 … +9) · ?engine=old (the engine untouched)
 import { h } from '../../ui/dom.js';
 import { createStage } from './stage.js';
 import { TICK_HZ } from './tuning.js';
@@ -21,7 +21,7 @@ import { DRAWN } from './view.js';
 import { MUSIC_CREDITS } from './drive-music.js';
 
 const q = new URLSearchParams(location.search);
-// THE DOOR (P3B — HIGH RISE's + FREEFALL's test pages'): ZERO SERVER CALLS. The page runs the site's shared audio engine (the unlock at
+// THE DOOR (HIGH RISE's + FREEFALL's test pages'): ZERO SERVER CALLS. The page runs the site's shared audio engine (the unlock at
 // the first tap, the sound setting, the music), and a shared module may call the server from wherever it runs (the engine COUNTS a leave
 // once, site-wide — one anonymous beacon to /api/log; it reports a cut on a link that says &debug=1): on THIS page every request to /api/
 // stops here, before it leaves the phone — and the debug flag is dropped from the address before the engine is ever asked for.
@@ -42,7 +42,7 @@ const best = {
 
 // ---- THE PANEL (the LAB tab, the top-left corner, 44 pt of touch — CLOSED by default; `?panel=1` opens it)
 const tab = h('button.sw-tab', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'sw-panel' }, h('span', 'LAB'));
-// (P4A — THE SOUND SWITCH, the panel's first control: the game's sound ON / OFF without leaving the lab — the site's setting stays the default)
+// (THE SOUND SWITCH, the panel's first control: the game's sound ON / OFF without leaving the lab — the site's setting stays the default)
 const mSound = h('p.sw-line.sw-snd', 'SOUND: opening'), soundBtn = h('button.sw-sw.sw-snd-btn', { type: 'button', 'aria-pressed': 'false' }, 'SOUND — opening');
 const mFps = h('p.sw-line'), mPress = h('p.sw-line'), mStut = h('p.sw-line.sw-stut'), mGpu = h('p.sw-line'), mMode = h('p.sw-line'), mSeed = h('p.sw-line'), mReplay = h('p.sw-line.sw-replay', 'THE REPLAY LINE: after a run');
 // a switch = a link to this page with one thing changed; the one that is ON now says so (a mark + its frame — never the colour alone)
@@ -84,9 +84,9 @@ const switches = h('div.sw-sws',
 // and a .md never ships: .vercelignore)
 const ext = (href, label) => h('a.sw-ext', { href, target: '_blank', rel: 'noopener noreferrer' }, label);
 const credit = h('p.sw-credit', 'THE CAR + THE POLICE CAR: made with Meshy from Grok pictures, for this game. THE POP-UP HEADLIGHTS: ', ext('https://poly.pizza/m/7tPSW5UYD20', '“80s Car” by Nick Ladd'), ', licensed under ', ext('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'), ', via Poly Pizza — recoloured, scaled, its lamps lit. THE SKIES + THE CLOUDS: made with Grok for this game. THE ROAD: Asphalt 023 S + Concrete 034 by ambientCG.com (CC0). THE LAMPS + THE SIGNS’ FRAMES: Kenney (www.kenney.nl), CC0 — the chevrons are the game’s own. THE FIRE’s SPRITES: Particle Pack by Kenney (www.kenney.nl), CC0. THE TITLE: made with Grok for this game. THE BRIDGE + THE TOWERS: built in code to the owner’s paintings (bridge concept art made with Grok for this game).');
-// THE SOUNDS' CREDITS (U4 — the owner's ElevenLabs picks, his paid plan; three of P3B's stay; assets/sideways/audio/CREDITS.md is the repo's copy)
+// THE SOUNDS' CREDITS (the owner's ElevenLabs picks, his paid plan; three of P3B's stay; assets/sideways/audio/CREDITS.md is the repo's copy)
 const credit2 = h('p.sw-credit', 'THE SOUNDS — PERFECT’s blast, the backfires, GEAR UP, the streak, the gems, the jumps, the crashes, the horns, the air brake, THE COP CHASE, THE STORM’s rain + thunder — and THE ANNOUNCER’s voice: made with ElevenLabs for this game. CC0 (Freesound): the engine — “car rev.wav” by erik90 · the tyre squeal — “Chrysler LHS tire squeal 04” by audible-edge · the grip chirp — “tire_skid_02” by loganzsound. The corner’s note: made for this game. YOUR BEST: JAYWALK’s own sound (its credit rides with that game). THE CARS (P4C): the Kenney Car Kit (kenney.nl) + “18 Wheeler” by Teh_Bucket (opengameart.org) — CC0, JAYWALK’s.');
-// P5B — THE MUSIC's credits (the owner's exact lines — js/games/sideways/drive-music.js MUSIC_CREDITS, from the build's music-data.js)
+// THE MUSIC's credits (the owner's exact lines — js/games/sideways/drive-music.js MUSIC_CREDITS, from the build's music-data.js)
 const credit3 = h('p.sw-credit', 'THE MUSIC: ', ...Object.values(MUSIC_CREDITS).flatMap((t, i) => (i ? [' · ', t] : [t])));
 const credit4 = h('p.sw-credit', 'THE STARRY NIGHTS + NUCLEAR’s painted sunset: brush strokes made by code, for this game.');
 panel.append(switches, credit, credit2, credit3, credit4);
@@ -105,7 +105,7 @@ function paintPanel() {
   mSeed.textContent = `seed ${S.seed()}${fixedSeed ? ' (?seed=)' : ''} · turn ${T.turn} · grip ${T.grip} · straighten ${T.assist} · speed ${T.speedPct} %${T.from ? ` · from stage ${T.from + 1}` : ''}${botName ? ` · bot: ${botName}` : ''}`;
 }
 /** THE REPLAY LINE (after every run): replay(seed, log) = the live run — the stage checked it; the panel says it (✓ / ✕ + the words) */
-let owed = null;   // (U5: the run whose check is still to be read — with the OUT card, never in THE CRASH's own frame)
+let owed = null;   // (the run whose check is still to be read — with the OUT card, never in THE CRASH's own frame)
 function paint(res) {
   if (res) owed = res;
   const r = S.state() === 'out' ? owed : null;

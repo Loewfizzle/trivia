@@ -1,4 +1,4 @@
-// SIDEWAYS — THE END SCREEN's BODY (P4A — docs/sideways.md "THE END SCREEN"; FREEFALL's endscreen.js is the shape — JAYWALK's STANDARD):
+// SIDEWAYS — THE END SCREEN's BODY (docs/sideways.md "THE END SCREEN"; FREEFALL's endscreen.js is the shape — JAYWALK's STANDARD):
 // the DRIFT logo · SOLO · the cause (OFF THE ROAD) · the big number · CORNERS · ONE small line "N PERFECTS" · YOUR BEST n · AVG n (a NEW
 // BEST: its own line, the AVG under it) — then the shared END-SCREEN BOARD + the foot (the console's: ui/end-board.js + ui/final.js; the
 // test page: its own foot). The same body on the test page (its own header) and in the cartridge (the console's frame wears the logo).
@@ -37,7 +37,7 @@ export function endLogo(mode = 'solo') {
 /** THE AVERAGE's words beside YOUR BEST (JAYWALK's JT2 — core/board-avg.js): "AVG 62" · fewer than 5 counted runs / not known: "AVG —" */
 export const avgWords = avg => (avg == null || avg === '' || !Number.isFinite(Number(avg)) ? 'AVG —' : `AVG ${say(avg)}`);
 /** YOUR BEST's line: "YOUR BEST 88 · AVG 62" · a NEW BEST = its own line "NEW BEST · 88" (the AVG under it) · no best yet = '' */
-/** P4D — HOT STREAK's line with the run's stats: a match "BEST STREAK 12" · U1, SOLO: "STREAK 12", "STREAK 12 · YOUR LONGEST" when it beats
+/** HOT STREAK's line with the run's stats: a match "BEST STREAK 12" · U1, SOLO: "STREAK 12", "STREAK 12 · YOUR LONGEST" when it beats
  *  this phone's own (lines.js#longestStreak) · under HOT (3) = '' (hidden) */
 export const streakWords = (n, longest = null) => { const v = whole(n); return v < STREAK.at[0] ? '' : longest === null ? `BEST STREAK ${say(v)}` : `STREAK ${say(v)}${longest ? ' · YOUR LONGEST' : ''}`; };
 /** THE CARDS PASS (docs/sideways.md "THE CARDS"): a card the run unlocked — the SERVER's answer (its `items`, named for their owner by its
@@ -62,9 +62,9 @@ export function endCard({ header = '' } = {}) {
   // THE DISTRICTS — BRAGGING: ONE line under the stats, "REACHED THE SNOW" (the furthest weather zone — the judge's own stage; none in CLEAR)
   const reachL = h('div.sw-ec-reach'), cardsL = h('div.sw-ec-cards'), stats = h('div.sw-ec-stats', pf, skL);
   const hd = header ? h('div.sw-ec-hd', endLogo(header)) : null;
-  // (N PERFECTS + the streak in one box: SOLO = "12 PERFECTS · STREAK 14", ONE line (U2 — .is-one); with YOUR LONGEST, and a match: two — css .sw-ec-stats)
+  // (N PERFECTS + the streak in one box: SOLO = "12 PERFECTS · STREAK 14", ONE line (.is-one); with YOUR LONGEST, and a match: two — css .sw-ec-stats)
   const el = h('div.sw-ec', hd, cause, n, cap, stats, reachL, cardsL, hintL, bestL, avgL, noteL, wouldL);
-  // U1 — SO CLOSE takes the REACHED line's place (lines.js#closeLine) — never beside NEW BEST, never beside THE FIRST-PLAY HINT
+  // SO CLOSE takes the REACHED line's place (lines.js#closeLine) — never beside NEW BEST, never beside THE FIRST-PLAY HINT
   let far = '', near = '', isBest = false;
   const reach = () => { const c = isBest || hintL.textContent ? '' : near; reachL.textContent = c || far; reachL.classList.toggle('is-close', !!c); };
   return {
@@ -76,10 +76,10 @@ export function endCard({ header = '' } = {}) {
       n.textContent = String(c); n.setAttribute('aria-label', String(c)); n.dataset.dg = String(String(c).length);
       cap.textContent = c === 1 ? 'CORNER' : 'CORNERS';
       pf.textContent = perfectsLine(perfects);
-      skL.textContent = streakWords(streak, longest); skL.classList.toggle('is-long', !!longest); stats.classList.toggle('is-one', longest === false);   // (P4D — hidden under 3)
+      skL.textContent = streakWords(streak, longest); skL.classList.toggle('is-long', !!longest); stats.classList.toggle('is-one', longest === false);   // (hidden under 3)
       far = reachedLine(reached); near = ''; reach();
     },
-    /** U1 — SO CLOSE: its line · '' = the REACHED line */
+    /** SO CLOSE: its line · '' = the REACHED line */
     close(text) { near = text || ''; reach(); },
     best(value, isNew, avg = null) {
       const v = whole(value), nb = !!isNew && v > 0, av = v ? avgWords(avg) : '', text = bestWords(v, nb);
@@ -92,11 +92,11 @@ export function endCard({ header = '' } = {}) {
     checked() { if (!el.querySelector('.sw-ec-chk')) avgL.after(h('div.sw-ec-chk', 'YOUR SCORE IS BEING CHECKED')); },
     /** THE SWITCH OFF (the owner's phone): the would-be line — WOULD COUNT · 41 CORNERS · +120 XP */
     would(text) { wouldL.textContent = text || ''; },
-    /** FIX A — S7: a run NOT COUNTED / CUT / kept off THE BOARD says so — ONE plain line (endWords' cases: final.js#noteFor) */
+    /** a run NOT COUNTED / CUT / kept off THE BOARD says so — ONE plain line (endWords' cases: final.js#noteFor) */
     note(text) { noteL.textContent = text || ''; },
     /** THE CARDS PASS: the server's answer's `items` → its NEW CARD lines (showCards) */
     cards(items) { showCards(cardsL, items); },
-    /** FIX B — S20: THE FIRST-PLAY HINT — one calm line (lines.js#hintFor) · '' = none */
+    /** THE FIRST-PLAY HINT — one calm line (lines.js#hintFor) · '' = none */
     hint(text) { hintL.textContent = text || ''; reach(); },
   };
 }

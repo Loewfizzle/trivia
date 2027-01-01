@@ -1,4 +1,4 @@
-// SIDEWAYS' DAILY — SHARE TODAY's SECTION + its OWN card (SIDEWAYS DAILY B — docs/sideways.md "THE DAILY" (DAILY B); THE ONE RULE:
+// SIDEWAYS' DAILY — SHARE TODAY's SECTION + its OWN card (docs/sideways.md "THE DAILY"; THE ONE RULE:
 // js/daily/share.js#RHYTHM). LAZY: registered in js/daily/share-today.js#SECTIONS (loaded only when a card is drawn — never in SIDEWAYS' preload
 // graph, never its budget). The inputs are the SERVER's judged tries, SPOILER-FREE (api/_lib/sideways-tries.js#shareOf: each try's corners,
 // PERFECT, cops escaped, its cause, the best's index, NEW DAILY BEST) — NEVER the course, the seed or a move.
@@ -12,7 +12,7 @@ import { reachedShort } from './districts.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { inkOf } from '../../daily/ticket-art.js';
 import { MARKS } from '../../core/marks.js';
-import { nameInkOf } from '../../daily/ticket-art.js';   // (THE TICKET NAMES' LAST TWO, Dec 12: its OWN card's name in its ticket's ink — night bright, day darkened as far as its sky needs)
+import { nameInkOf } from '../../daily/ticket-art.js';   // (THE TICKET NAMES' LAST TWO: its OWN card's name in its ticket's ink — night bright, day darkened as far as its sky needs)
 
 export const NAME = 'SIDEWAYS';
 export const TRIES = 3;
@@ -27,7 +27,7 @@ const arr = (a, f) => Array.from({ length: TRIES }, (_, i) => f(Array.isArray(a)
 export function swInputs(o = {}) {
   const c = arr(o && o.c, v => (v == null ? null : int(v, TOP)));
   const p = arr(o && o.p, v => (v == null ? null : int(v, TOP))), e = arr(o && o.e, v => (v == null ? null : int(v, 999)));
-  const w = arr(o && o.w, v => (CAUSES.includes(v) ? v : '')), g = arr(o && o.g, v => (v == null ? null : int(v, 999)));   // (v13: the try's STAGE — its zone; a try kept before v13 has none)
+  const w = arr(o && o.w, v => (CAUSES.includes(v) ? v : '')), g = arr(o && o.g, v => (v == null ? null : int(v, 999)));   // (the try's STAGE — its zone; a try kept before v13 has none)
   let b = Number.isInteger(o && o.b) && o.b >= 0 && o.b < TRIES && c[o.b] != null ? o.b : -1;
   if (b < 0) c.forEach((v, i) => { if (v != null && (b < 0 || v > c[b] || (v === c[b] && (p[i] || 0) > (p[b] || 0)))) b = i; });
   return { c, p, e, w, g, b, nb: !!(o && o.nb), day: /^d\d{8}$/.test(String((o && o.day) || '')) ? String(o.day) : null };

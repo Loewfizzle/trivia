@@ -1,4 +1,4 @@
-// SIDEWAYS — THE SCENERY (P2C — docs/sideways.md "THE WORLD"): WHERE the world's pieces stand = f(the course). PURE + INTEGERS ONLY +
+// SIDEWAYS — THE SCENERY (docs/sideways.md "THE WORLD"): WHERE the world's pieces stand = f(the course). PURE + INTEGERS ONLY +
 // CROSS-ENGINE SAFE (shifts, xors, Math.imul, + − ×, Math.floor — never a sine, a root, a float, a clock, a dice that is not the seed's): …
 import { MASK, stageRow } from './course.js';
 import { FP, PER_M, COL } from './tuning.js';
@@ -11,7 +11,7 @@ export const REACH = 200;
 export const TOWER_A = 22, TOWER_B = 78;
 /** the most samples a bridge is long (its stage's `b` metres × 2 — the table's longest is 108 m) */
 const BRIDGE_MAX = 320;
-/** P5 — the most samples a bridge spans (THE BRIDGE AHEAD's scan never goes back over one passed) */
+/** the most samples a bridge spans (THE BRIDGE AHEAD's scan never goes back over one passed) */
 export const BRIDGE_SAMPLES = BRIDGE_MAX;
 export const BR = Object.freeze({ k0: 0, len: 1, a: 2, b: 3, n: 4 });
 /**
@@ -89,11 +89,11 @@ export function towerAt(C, slot, side, out) {
 /** the pairs: 0 MIAMI · 1 SUNSET · 2 ULTRAVIOLET · 3 TOXIC · 4 GOLD RUSH · 5 ICE · 6 LAGOON · 7 EMBER */
 export const NEON_PAIRS = 8;
 const list = (...k) => Object.freeze(k), COLD = list(1, 4, 6), ALL = list(0, 1, 2, 3, 4, 5, 6, 7);
-/** THE TABLE (U3 — the owner's): the pairs a stage may wear in a look: CLEAR's first gear · its second · FOG · SNOW · THE STORM + THE TUNNEL.
+/** THE TABLE (the owner's): the pairs a stage may wear in a look: CLEAR's first gear · its second · FOG · SNOW · THE STORM + THE TUNNEL.
  *  By night the lab's `neon` check measures every one of them against its own zone. TRAP: a list needs two pairs (never the same twice running) */
 export const NEON_OK = Object.freeze({
   night: Object.freeze([list(4, 7), list(3, 7), list(0, 3, 4), COLD, ALL]),
-  day: Object.freeze([list(1, 4), list(1, 3, 4, 6), list(0, 2, 3), COLD, list(0, 1, 2, 3, 4, 5, 6)]),   // (U4: no EMBER by day — its pale edge was the softest)
+  day: Object.freeze([list(1, 4), list(1, 3, 4, 6), list(0, 2, 3), COLD, list(0, 1, 2, 3, 4, 5, 6)]),   // (no EMBER by day — its pale edge was the softest)
 });
 /** THE TITLE's PAIRS: a run that starts in CLEAR opens on a warm one (no cyan, aqua or violet beside THE LOGO); elsewhere the whole list counts */
 export const NEON_TITLE = list(1, 4, 7);

@@ -17,22 +17,22 @@ const DIR = new URL('../../../assets/jaywalk/variety/', import.meta.url);
 export const TRAFFIC_FILES = Object.freeze(['suv', 'sports', 'delivery', 'police', 'semi']);
 /** = JAYWALK's variety.js#VARIETY_REV (the files' own version — tests/sideways-traffic.test.mjs holds the two equal) */
 export const TRAFFIC_REV = 3;
-/** U2 — THE NEW COP: his own file (scripts/build-sideways-cop.mjs: in metres, THE EDGE's hull in the same piece); police.glb = the fallback */
+/** THE NEW COP: his own file (scripts/build-sideways-cop.mjs: in metres, THE EDGE's hull in the same piece); police.glb = the fallback */
 const COP_URL = new URL('../../../assets/sideways/models/cop.glb', import.meta.url);
 export const COP_REV = 1;
 /** THE COP CAR's light bar (night): red then blue, each a soft pulse — TWO flashes a second in all (never a strobe); steady with reduced motion */
 const BAR_HZ = 2, BAR = Object.freeze({ size: 4.6, k: 2.3, base: 0.32, fwd: 0.16, copFwd: -0.065 });   // (`copFwd`: the new cop's bar stands a touch behind his middle)
 const RED = new THREE.Color(1, 0.12, 0.12), BLUE = new THREE.Color(0.15, 0.35, 1);
-/** 7B — THE CHASER's light bar (BOTH looks): red · blue in turn, HARD (on / off, a short ease) `hz` times a second, bigger quads + a spill of
- *  each colour on the deck beside him (U5: a flat ellipse, `spill` m across · along = 50 × 28 pt at 390, `spillX` m out, POOL_STEPS; `spillLow` its strength
+/** THE CHASER's light bar (BOTH looks): red · blue in turn, HARD (on / off, a short ease) `hz` times a second, bigger quads + a spill of
+ *  each colour on the deck beside him (a flat ellipse, `spill` m across · along = 50 × 28 pt at 390, `spillX` m out, POOL_STEPS; `spillLow` its strength
  *  while the other colour flashes); reduced motion = both steady. A ghost's chaser (THE MATCH): its bar only, faint */
 export const CHASER_BAR = Object.freeze({ hz: 2.6, size: 5.6, k: 5, day: 2.4, spill: Object.freeze([3.3, 2.2]), spillLow: 0.3, spillX: 2.2, spillDay: 1, ghost: 0.45, back: 9 });
-/** U5 — A LIGHT ON THE ROAD (the chaser's two, the braking semi's): a flat ellipse of two hard steps — the middle · the rim (`in` = the middle's share of the
+/** A LIGHT ON THE ROAD (the chaser's two, the braking semi's): a flat ellipse of two hard steps — the middle · the rim (`in` = the middle's share of the
  *  radius) —, crisp edges, no gradient: a soft one looked like fog. = the player's own (view.js#TAIL_POOL) */
 export const POOL_STEPS = Object.freeze({ k: Object.freeze([0.35, 0.15]), in: 0.62 });
 /** the bar's hard flash over half a beat (made ONCE: a closure made in the frame was 28 bytes of garbage a frame — the lab's `alloc` red) */
 const hard = w => (w < 0.08 ? w / 0.08 : w < 0.42 ? 1 : w < 0.5 ? (0.5 - w) / 0.08 : 0);
-/** 7B — the chase record the view writes a frame (CH — ONE Float64Array): [0] the chaser's alpha (0 none) · [1] x · [2] y (m, the engine's
+/** the chase record the view writes a frame (CH — ONE Float64Array): [0] the chaser's alpha (0 none) · [1] x · [2] y (m, the engine's
  *  axes) · [3] his heading (rad, the engine's) · [4] the bar's strength · [5] the lit pattern car (he IS the chaser now — −1 none) ·
  *  [6 … 9] each slot's CHASE COP j (drawn as the cop car whatever it was laid as — −1 none) · [10] the ghosts' chasers · [11 …] x, y, h, a each
  *  · [CH_STAGE] the lit car's STAGE (THE INVISIBLE CAR HOTFIX: its id is a slot's — reused every 4 stages; carsee.js hides only HIS stage's car,
@@ -41,17 +41,17 @@ export { CH_N };
 /** the DRAWN car = its box + this much a side (m) / an end (m) — tuning.js#KINDS is the box, a touch inside the model */
 const PAD_W = 0.1, PAD_L = 0.15;
 /** the lamps a car (PER_KIND — how many of a kind at once — + WHICH cars, where, how solid: carsee.js, THE INVISIBLE CAR HOTFIX) */
-const LAMPS_PER = 17, LAMP_MAX = PER_KIND * 5 * LAMPS_PER + 1;   // (THE WEATHER ZONES: + a car's tire spray in THE STORM · + your own car's · U6: + its shadow)
-/** U3 — THE PAINTS (a fill car's own from its id): nothing pink, yellow or orange (you, the gem, the blinkers), nothing grey (it sinks into the road) · the
+const LAMPS_PER = 17, LAMP_MAX = PER_KIND * 5 * LAMPS_PER + 1;   // (THE WEATHER ZONES: + a car's tire spray in THE STORM · + your own car's · + its shadow)
+/** THE PAINTS (a fill car's own from its id): nothing pink, yellow or orange (you, the gem, the blinkers), nothing grey (it sinks into the road) · the
  *  semi: its cab, its trailer · by night × 0.75, the trailer's stripe × 0.6 (only lamps + signals may be near white); the cop keeps his own colours */
 export const PAINTS = Object.freeze([0xdce6f2, 0x6fb7e8, 0x5cc9a0, 0xb9a3f0]);
 export const SEMI = Object.freeze({ cab: 0xc93a4b, trailer: 0xdce6f2, night: 0x9c98c0, slate: 0x5a6b8c });   // (`night`: U5 — the trailer's own by night)
 export const NIGHT_K = Object.freeze([0.75, 0.6]);
 const dim = k => Math.pow(k, 2.2);   // (a share of the screen's own colour, in the light's numbers)
-const HEAD = new THREE.Color(1, 0.92, 0.72), TAIL = new THREE.Color(1, 0.1, 0.06), CREAM = { r: 1, g: 0.965, b: 0.878 }, COLD = { r: 0.867, g: 0.922, b: 1 };   // (U3 — the beams: cream · the cop's #DDEBFF, the screen's own)
+const HEAD = new THREE.Color(1, 0.92, 0.72), TAIL = new THREE.Color(1, 0.1, 0.06), CREAM = { r: 1, g: 0.965, b: 0.878 }, COLD = { r: 0.867, g: 0.922, b: 1 };   // (the beams: cream · the cop's #DDEBFF, the screen's own)
 /** the quads' sizes (m): a head / a tail lamp's flare (its core is a seventh of it — the rest is halo) */
 export const FLARE = Object.freeze({ head: 1.5, tail: 1.5 });
-/** U3 — THE COMIC BEAMS of the traffic + the cop (by night): both cones in ONE quad, from the lamps' own height down to the road `len` m on (50 pt); `k` = its
+/** THE COMIC BEAMS of the traffic + the cop (by night): both cones in ONE quad, from the lamps' own height down to the road `len` m on (50 pt); `k` = its
  *  one flat step (60 % of your own beams' bright one), `sig` × it while the car signals (the amber is the brightest thing on it) · `lamp` = where the lamps lie across the quad (0 … 1) */
 export const CAR_BEAM = Object.freeze({ len: 4.6, k: 0.18, sig: 0.5, lamp: 0.42 });
 /** THE WEATHER ZONES (Dec 17 — docs/sideways.md): THE STORM's TIRE SPRAY (a pale plume on the deck behind a car: length m · width in car
@@ -60,20 +60,20 @@ export const CAR_BEAM = Object.freeze({ len: 4.6, k: 0.18, sig: 0.5, lamp: 0.42 
 export const SPRAY = Object.freeze({ len: 13, w: 2.0, k: [0.85, 0.7], own: 1.1, brake: 0.5 });   // (`brake`: U5 — the semi's while he brakes: his red shows through it)
 export const FOG_LAMP = Object.freeze({ bloom: 0.85, halo: 0.8, day: 0.8 });
 const SPRAYC = new THREE.Color(0.66, 0.76, 0.94);
-/** v13 — SMART TRAFFIC's SIGNALS (BOTH looks — carsee.js's row [8]): THE BLINKER (amber, the turning side's front + rear corners, `hz` soft blinks a
+/** SMART TRAFFIC's SIGNALS (BOTH looks — carsee.js's row [8]): THE BLINKER (amber, the turning side's front + rear corners, `hz` soft blinks a
  *  second) · THE SEMI's CAUTION (its four corners blinking together + two amber beacons on the cab's roof, in turn) · its BRAKE LIGHTS (big red
- *  flares at the tail; U4: a tight pair on his two lamps, and no amber any more: amber = about to, red = now — + the glow on the road behind him:
+ *  flares at the tail; a tight pair on his two lamps, and no amber any more: amber = about to, red = now — + the glow on the road behind him:
  *  `pool` its strength [night, day] (POOL_STEPS) · `poolW` · `poolL` its size, m: 50 × 24 pt). Soft quads (THE SOFT LIGHTS); by day `day` × brighter; reduced motion: steady */
 export const SIG = Object.freeze({ hz: 1.6, size: 5.4, base: 0.12, k: 1.6, day: 2.6, beacon: 4.6, brake: 2.6, brakeK: 0.8, pool: Object.freeze([1, 0.72]), poolW: 3.3, poolL: 1.9 });
 const AMBER = new THREE.Color(1, 0.58, 0.06), BRAKE = { r: 1, g: 0.165, b: 0.165 };   // (#FF2A2A, the screen's own)
-/** U4 — THE SEMI's REAR (m, by place on his doors; 1 pt = 0.066 m across, 0.192 m up when he stands level with you): grey doors split by a dark line · two
- *  square lamps in the lower corners — DRIVING `off` (6 × 4.5 pt, dull) · BRAKING `on` (10 × 7, red, a pale `core` of 4 × 3) + a red `bar` (3) along the top, 3 pt of grey between them (U5: they melted into one arch).
+/** THE SEMI's REAR (m, by place on his doors; 1 pt = 0.066 m across, 0.192 m up when he stands level with you): grey doors split by a dark line · two
+ *  square lamps in the lower corners — DRIVING `off` (6 × 4.5 pt, dull) · BRAKING `on` (10 × 7, red, a pale `core` of 4 × 3) + a red `bar` (3) along the top, 3 pt of grey between them (they melted into one arch).
  *  Nothing lights the doors: no wall of red */
 export const REAR = Object.freeze({ x: 1.21, y0: 1.13, y1: 3.62, line: 0.05, off: Object.freeze([0.4, 0.87]), on: Object.freeze([0.665, 1.35]), core: Object.freeze([0.267, 0.55]), bar: 0.58, day: 0x9a97b5, night: 0x5a5670, ink: 0x241d33, dull: 0xa81e2c, red: 0xff2a2a, pale: 0xffd0c8 });
 
 /** THE OUTLINE's width in the picture (pt × 0.002375 — 1.25 pt) + how much smaller the body is for it, a side (m): body + outline = the size it always had */
 const EDGE = 0.00297, EDGE_M = 0.09;
-/** U3 — a vertex's kind (`aT`): 0 its own colour (or the car's paint: `paint`) · 1 THE OUTLINE (the hull, inside out) · 2 a tail light · 3 the semi's body (its
+/** a vertex's kind (`aT`): 0 its own colour (or the car's paint: `paint`) · 1 THE OUTLINE (the hull, inside out) · 2 a tail light · 3 the semi's body (its
  *  roof lines, stripe, windscreen + tail lights are drawn by place, in the shader) */
 const GLASS = new THREE.Color(0x241d33), INK = new THREE.Color(0x1c1428), TRIM = new THREE.Color(0x3b3150), LENS = new THREE.Color(0xfff1dc), REDL = new THREE.Color(0xff2a2a), CAB = new THREE.Color(SEMI.cab);
 /**
@@ -137,19 +137,19 @@ function boxGeo() {
 export function boxTraffic() { return { geos: [0, 1, 2, 3, 4].map(k => fit(boxGeo(), k)), real: false }; }
 
 const FADE_GLSL = 'float swHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }';
-/** P5 — CARS UNDER THE SCORE (the owner: "cars far up the road fade under the score's block"): the score's box on the picture (uHudR — the
+/** CARS UNDER THE SCORE (the owner: "cars far up the road fade under the score's block"): the score's box on the picture (uHudR — the
  *  picture's pixels, gl_FragCoord's frame: x0 y0 x1 y1; far off = none) + uHudF (x the soft edge in px, y how much is left deep under it).
  *  swHud() = 1 outside, easing down to uHudF.y inside — per pixel: a car half under it is half faded, never a hard pop. The score reads first */
 export const HUD_GLSL = 'uniform vec4 uHudR; uniform vec2 uHudF; float swHud() { vec2 d = max(uHudR.xy - gl_FragCoord.xy, gl_FragCoord.xy - uHudR.zw); return mix(uHudF.y, 1.0, smoothstep(-uHudF.x, 0.0, max(d.x, d.y))); }';
 /** the score's box uniforms (the view owns them; none = far off the picture) */
 export const hudUniforms = T => ({ uHudR: { value: new T.Vector4(-1e5, -1e5, -1e5, -1e5) }, uHudF: { value: new T.Vector2(1, 1) } });
 const COP_LIT = Object.freeze({ day: 1, night: 0.8, edge: 0.5, white: 0.88, form: 2.6 });   // (U6 — `white`: what his white paint keeps, so its bright step is still seen · `form`: his flat hood, roof + trunk lean this much more in THE LIGHT)
-/** U3 — ONE material for every kind (the cop's of U2, grown): your own car's drawing — U6: THE LIGHT's four flat steps (light.js — worked out in the screen's own
+/** ONE material for every kind (the cop's of U2, grown): your own car's drawing — U6: THE LIGHT's four flat steps (light.js — worked out in the screen's own
  *  colours, as your car's), darker toward the road, no gradient, an
  *  outline grown to 1.25 pt at any distance (the cop's 1.5) — dark by day, by night a pale tint of the car's own paint. `aF` = THE FADE (0 … 1) as a screen-door
  *  dither, + 2 = the semi is braking: his rear's lamps are lit. THE FAIRNESS RULE: a car's own pixels are marked (the stencil's second value) */
 const v3 = h => `vec3(${new THREE.Color(h).toArray().map(v => v.toFixed(4)).join(', ')})`, f3 = v => v.toFixed(3);
-/** U4 — his rear in the shader: q = how far in from the nearer lower corner (m); the pale core sits in the middle of the lit square */
+/** his rear in the shader: q = how far in from the nearer lower corner (m); the pale core sits in the middle of the lit square */
 const REAR_GLSL = `vec3 semiRear(vec3 p, float nt, float on) {
   vec2 q = vec2(${f3(REAR.x)} - abs(p.x), p.y - ${f3(REAR.y0)}), s = mix(vec2(${REAR.off.map(f3)}), vec2(${REAR.on.map(f3)}), on), d = abs(q - s * 0.5);
   if (q.x < s.x && q.y < s.y) return on < 0.5 ? ${v3(REAR.dull)} : d.x < ${f3(REAR.core[0] / 2)} && d.y < ${f3(REAR.core[1] / 2)} ? ${v3(REAR.pale)} : ${v3(REAR.red)};
@@ -157,7 +157,7 @@ const REAR_GLSL = `vec3 semiRear(vec3 p, float nt, float on) {
   return abs(p.x) < ${f3(REAR.line)} ? ${v3(REAR.ink)} : mix(${v3(REAR.day)}, ${v3(REAR.night)}, nt);
 }`;
 const DIM_P = dim(NIGHT_K[0]);
-/** U6 — THE LIGHT on a car of the road: a light-space colour → the screen's own → lit → back. The semi (kind 3) is twice as high: his height counts half */
+/** THE LIGHT on a car of the road: a light-space colour → the screen's own → lit → back. The semi (kind 3) is twice as high: his height counts half */
 const FORM_GLSL = `vec3 swForm(vec3 c, float nt) {
   c = sRGBTransferOETF(vec4(max(c, vec3(0.0)), 1.0)).rgb; vec3 n = normalize(vCn); bool cop = uCop > 0.5, semi = vE > 2.5;
   if (cop) { c *= mix(1.0, ${f3(COP_LIT.white)}, smoothstep(0.5, 0.9, c.g)); if (n.y > 0.85) n.xz *= ${f3(COP_LIT.form)}; }
@@ -183,7 +183,7 @@ function carMaterial(emit, hud, cop) {
   else if (abs(vE - 2.0) > 0.5) {
     bool rear = false;
     if (vE > 2.5) {
-      // THE SEMI, by place (m): the trailer's roof — two dark lines across, one slate stripe along · the cab's windscreen + its roof's edge · U4: his rear's
+      // THE SEMI, by place (m): the trailer's roof — two dark lines across, one slate stripe along · the cab's windscreen + its roof's edge · his rear's
       // doors + lamps (REAR)
       bool top = vCn.y > 0.7; float x = abs(vP.x);
       if (vPa > 0.5) {
@@ -204,7 +204,7 @@ const LAMP_V = /* glsl */`
 attribute vec4 aL;
 varying vec2 vUv; varying vec4 vL;
 void main() { vUv = uv; vL = aL; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
-  if ((aL.a >= 0.0 && aL.a < 8.0) || (aL.a >= 16.0 && aL.a < 32.0)) gl_Position.z = -0.999 * gl_Position.w; }`;   // (a cop's spill, U3: every BEAM + U6: every SHADOW lie on the road, UNDER cars + gems; every other light is pulled to the front: never clipped)
+  if ((aL.a >= 0.0 && aL.a < 8.0) || (aL.a >= 16.0 && aL.a < 32.0)) gl_Position.z = -0.999 * gl_Position.w; }`;   // (a cop's spill, every BEAM + U6: every SHADOW lie on the road, UNDER cars + gems; every other light is pulled to the front: never clipped)
 export const LAMP = Object.freeze({ beam: -1, pool: 8, spray: 16, shade: 32, flare: 1.4 });
 const SHADE_INK = `vec3(${[16, 8, 0].map(s => ((SHADOW.ink >> s & 255) / 255).toFixed(4)).join(', ')})`;   // (the shadow's own colour, the screen's numbers)
 const LAMP_F = /* glsl */`
@@ -214,7 +214,7 @@ ${HUD_GLSL}
 ${SHADOW_GLSL}
 void main() {
   vec2 p = vUv * 2.0 - 1.0;
-  if (vL.a >= 32.0) { float k = (vL.a - 32.0) * swShade(p * (vL.rg + 1.0), vL.rg) * swHud(); gl_FragColor = vec4(${SHADE_INK} * k, k); return; }   // U6 — A CAR's SHADOW (rg: its half size, m)
+  if (vL.a >= 32.0) { float k = (vL.a - 32.0) * swShade(p * (vL.rg + 1.0), vL.rg) * swHud(); gl_FragColor = vec4(${SHADE_INK} * k, k); return; }   // A CAR's SHADOW (rg: its half size, m)
   float d = length(p), edge = 1.0 - smoothstep(0.55, 1.0, d), a = abs(vL.a), k;
   if (vL.a < 0.0) {
     // THE BEAMS: two cones, one shape (mirrored: never doubled), crisp sides, one flat step, only the far end melts
@@ -261,14 +261,14 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
   scene.add(lamps);
   const rLM = ranged(lamps.instanceMatrix, 1), rLA = ranged(aL, 1);
   // the lamps' places a kind (the fitted box: x half spread, y height, z the nose / the tail)
-  const LP = geos.map(g => { const b = g.boundingBox, { head: H, tail: T } = g.userData, o = { hx: (b.max.x - b.min.x) * 0.32, hy: Math.min(1.1, (b.max.y - b.min.y) * 0.42), zf: b.max.z, zr: b.min.z, tx: 0, ty: 0, tz: 0, w: b.max.x - b.min.x, top: b.max.y + 0.06 }; o.tx = T ? T[0] : o.hx; o.ty = T ? T[1] : o.hy; o.tz = T ? T[2] - 0.08 : o.zr; if (H) { o.hx = H[0]; o.hy = H[1]; } return o; });   // (U3: a model's own lamps, where it has them)
+  const LP = geos.map(g => { const b = g.boundingBox, { head: H, tail: T } = g.userData, o = { hx: (b.max.x - b.min.x) * 0.32, hy: Math.min(1.1, (b.max.y - b.min.y) * 0.42), zf: b.max.z, zr: b.min.z, tx: 0, ty: 0, tz: 0, w: b.max.x - b.min.x, top: b.max.y + 0.06 }; o.tx = T ? T[0] : o.hx; o.ty = T ? T[1] : o.hy; o.tz = T ? T[2] - 0.08 : o.zr; if (H) { o.hx = H[0]; o.hy = H[1]; } return o; });   // (a model's own lamps, where it has them)
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), SL = new THREE.Vector3(), COL = new THREE.Color();
-  /** P6 — THE FAIR TEST's eyes (sideways-lab.mjs --only=fair): every car drawn the last frame — its id, x, y (m), fade, metres ahead of you */
+  /** THE FAIR TEST's eyes (sideways-lab.mjs --only=fair): every car drawn the last frame — its id, x, y (m), fade, metres ahead of you */
   const DRW = new Float64Array(PER_KIND * 5 * 5), PK = new Float64Array(ROWS_MAX * ROW), HIT = new Float64Array(3);
   let drwN = 0;
   const N = new Float64Array(5);   // [0] cars drawn · [1] lamps drawn · [2] frames · [3] cars NEAR your car (−12 … +40 m: on a phone's screen)
   let primeOn = false;
-  const BRK = new Int32Array(ROWS_MAX + 4 * 32);   // (v13 — the brakes heard: a car id's latest signal tick + 1)
+  const BRK = new Int32Array(ROWS_MAX + 4 * 32);   // (the brakes heard: a car id's latest signal tick + 1)
 
   const barF = kit.cop ? BAR.copFwd : BAR.fwd, barS = kit.cop ? -1 : 1;   // (the bar's place along him · red on his left, as his glass is)
   /** a lamp quad: centre (x, y, z three's), its heading θ (three's rotation.y), its size along (len) × across (wid), colour + kind */
@@ -277,15 +277,15 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
     const o = i * 4; aL.array[o] = c.r; aL.array[o + 1] = c.g; aL.array[o + 2] = c.b; aL.array[o + 3] = a;
   }
 
-  /** U6 — a car's SHADOW: the soft patch on the road under it, away from THE LIGHT (`up` m in the air: further, paler) */
+  /** a car's SHADOW: the soft patch on the road under it, away from THE LIGHT (`up` m in the air: further, paler) */
   const SHS = [true, false].map(day => { const a = carShadowAt(0, day), b = carShadowAt(1, day); return [a[0], a[1], b[0] - a[0], b[1] - a[1]]; }), SHC = { r: 0, g: 0, b: 0 };
   let SH = SHS[1];   // (the look's: U7 — by day they fall another way)
   function shade(i, x, z, th, kind, up, k) {
-    const b = geos[kind].boundingBox, w = (b.max.x - b.min.x) / 2 - 0.12, l = (b.max.z - b.min.z) / 2, tall = kind === 4 ? 1.2 : 1;   // (U7: the semi's 1.6 → 1.2 — it lay on the lane line)
+    const b = geos[kind].boundingBox, w = (b.max.x - b.min.x) / 2 - 0.12, l = (b.max.z - b.min.z) / 2, tall = kind === 4 ? 1.2 : 1;   // (the semi's 1.6 → 1.2 — it lay on the lane line)
     SHC.r = w; SHC.g = l;
     lamp(i, x + SH[0] * tall + SH[2] * up, 0.055, z + SH[1] * tall + SH[3] * up, th, (w + 1) * 2, (l + 1) * 2, SHC, LAMP.shade + k * Math.max(0, 1 - up * SHADOW.fade));
   }
-  /** U7 — how much of a car's shadow the deck carries at (x, y) m, near sample `idx`: 1 = road all round · 0 = over a jump's gap or past the barriers (nothing under him) */
+  /** how much of a car's shadow the deck carries at (x, y) m, near sample `idx`: 1 = road all round · 0 = over a jump's gap or past the barriers (nothing under him) */
   function deck(C, idx, x, y) {
     let j = idx, lat = 0;
     for (let n = 0; n < 4; n++) {
@@ -297,7 +297,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
     for (let q = -8; q <= 8; q++) { const s = j + q; if (s >= 0 && s < C.n && s > C.n - RING && C.pj[s & MASK] === 2 && Math.abs(q) < near) near = Math.abs(q); }
     return Math.max(0, Math.min(1, (near - 4) / 4)) * Math.max(0, Math.min(1, C.pw[Math.max(0, j) & MASK] / FP + 2.4 - lat));
   }
-  /** U3 — a car's two beams, one quad: from the lamps (`lz` m ahead of his middle, `lp.hy` high) down to the road, sloping — the far edge lies on it */
+  /** a car's two beams, one quad: from the lamps (`lz` m ahead of his middle, `lp.hy` high) down to the road, sloping — the far edge lies on it */
   function beams(i, x, z, th, lp, c, k) {
     const L = CAR_BEAM.len, up = lp.hy - 0.06, at = lp.zf - 0.15 + L / 2;
     P.set(x + Math.sin(th) * at, 0.06 + up / 2, z + Math.cos(th) * at); E.set(Math.atan2(up, L), th, 0); Q.setFromEuler(E); SL.set(lp.hx * 2 / CAR_BEAM.lamp, 1, Math.hypot(up, L)); M4.compose(P, Q, SL); lamps.setMatrixAt(i, M4);
@@ -305,7 +305,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
   }
 
   const api = {
-    /** v13 — the view's hand for SMART TRAFFIC's AIR BRAKE (fx.brake) */
+    /** the view's hand for SMART TRAFFIC's AIR BRAKE (fx.brake) */
     onBrake: null,
     /**
      * ONE FRAME: the course `C`, the drawn record `D` (its fractional tick `ft` — the world's clock for the cars —, your car's sample, the
@@ -325,7 +325,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
         HIT[0] = D[X.hid]; HIT[1] = (ft - D[X.otick]) / 60; HIT[2] = D[X.side];
         // THE COP CAR's bar: red, then blue — a soft pulse each (u: 0 … 2 over a second)
         const u = (D[X.t] * BAR_HZ) % 2, kR = reduced ? 0.6 : u < 1 ? Math.sin(Math.PI * u) : 0, kB = reduced ? 0.6 : u >= 1 ? Math.sin(Math.PI * (u - 1)) : 0;
-        const ub = (D[X.t] * SIG.hz) % 1, kb = reduced ? 0.75 : ub < 0.55 ? Math.sin(Math.PI * ub / 0.55) : 0, sdk = night ? 1 : SIG.day;   // (v13 — the blinkers' beat)
+        const ub = (D[X.t] * SIG.hz) % 1, kb = reduced ? 0.75 : ub < 0.55 ? Math.sin(Math.PI * ub / 0.55) : 0, sdk = night ? 1 : SIG.day;   // (the blinkers' beat)
         // THE INVISIBLE CAR HOTFIX: WHICH cars, where, how solid = carsee.js (every car the engine can hit: drawn, whole, where it is)
         const np = pickCars(C, ft, D[X.idx] * DS, CH, HIT, PK);
         for (let r = 0; r < np; r++) {
@@ -348,7 +348,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
             const lp = LP[kind], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, k1 = fd * lk;
             for (let sd = -1; sd <= 1; sd += 2) {
               lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, FLARE.head * fs, FLARE.head * fs, HEAD, 0.95 * k1);
-              if (kind !== 4) lamp(nl++, x * 1 + rx * sd * lp.tx + fx * lp.tz, lp.ty, -y + rz * sd * lp.tx + fz * lp.tz, th, FLARE.tail * fs, FLARE.tail * fs, TAIL, 1.3 * k1);   // (U4: the semi's are painted on his doors — a halo would wash them)
+              if (kind !== 4) lamp(nl++, x * 1 + rx * sd * lp.tx + fx * lp.tz, lp.ty, -y + rz * sd * lp.tx + fz * lp.tz, th, FLARE.tail * fs, FLARE.tail * fs, TAIL, 1.3 * k1);   // (the semi's are painted on his doors — a halo would wash them)
             }
             if (night) beams(nl++, x, -y, th, lp, kind === 3 ? COLD : CREAM, CAR_BEAM.k * k1 * (PK[o + 8] !== 0 ? CAR_BEAM.sig : 1));
             if (kind === 3 && night) {
@@ -360,15 +360,15 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
             }
           }
           const sg = PK[o + 8];
-          // (v13 — a semi STARTS to brake, near enough to hear: the event — once a brake: its signal tick, kept by the car's id)
+          // (a semi STARTS to brake, near enough to hear: the event — once a brake: its signal tick, kept by the car's id)
           if (sg === 3 && BRK[id] !== C.tbt[id] + 1) { BRK[id] = C.tbt[id] + 1; if (rel > -6 && rel < 90 && api.onBrake) api.onBrake(); }
           if (sg === 3 && fd > 0.05 && nl + 3 <= LAMP_MAX) {
-            // U4 — HE BRAKES: red alone. A tight flare on each lit lamp + the glow on the road behind him (both looks); on at once, steady
+            // HE BRAKES: red alone. A tight flare on each lit lamp + the glow on the road behind him (both looks); on at once, steady
             const lp = LP[4], fx = Math.sin(th), fz = Math.cos(th), hx = REAR.x - REAR.on[0] / 2, z1 = lp.zr - 0.05, zp = lp.zr - 0.4;
             for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + fz * sd * hx + fx * z1, REAR.y0 + REAR.on[1] / 2, -y - fx * sd * hx + fz * z1, th, SIG.brake, SIG.brake, BRAKE, SIG.brakeK * fd);
             lamp(nl++, x + fx * zp, 0.06, -y + fz * zp, th, SIG.poolW, SIG.poolL, BRAKE, LAMP.pool + SIG.pool[night ? 0 : 1] * fd);
           } else if (sg !== 0 && fd > 0.05 && nl + 8 <= LAMP_MAX) {
-            // v13 — THE SIGNAL (both looks): sd +1 = the car's LEFT here (cars.js's own axes) — the blinker's side is the row's −sg
+            // THE SIGNAL (both looks): sd +1 = the car's LEFT here (cars.js's own axes) — the blinker's side is the row's −sg
             const lp = LP[kind], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, ks = fd * sdk, z0 = lp.zf * 0.94, z1 = lp.zr * 0.96, sz = SIG.size;
             const kk = Math.min(LAMP.flare, (SIG.base + SIG.k * kb) * ks);
             for (let sd = -1; sd <= 1; sd += 2) {
@@ -387,20 +387,20 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
           }
         }
       }
-      // 7B — THE CHASER: the cop car on your line behind you, lit (both looks) · the ghosts' chasers: their bars only, faint
+      // THE CHASER: the cop car on your line behind you, lit (both looks) · the ghosts' chasers: their bars only, faint
       if (CH && !primeOn) {
         const u = (D[X.t] * CHASER_BAR.hz) % 2;
         const kR = reduced ? 0.6 : hard(u < 1 ? u : u - 1) * (u < 1 ? 1 : 0), kB = reduced ? 0.6 : hard(u >= 1 ? u - 1 : u) * (u >= 1 ? 1 : 0), dayK = night ? 1 : CHASER_BAR.day, lo = CHASER_BAR.spillLow, spK = night ? 1 : CHASER_BAR.spillDay, spW = CHASER_BAR.spill[0], spL = CHASER_BAR.spill[1];
         const a = CH[0];
         if (a > 0.01 && counts[3] < PER_KIND) {
           const h = CH[3], x = CH[1], y = CH[2], th = Math.PI - h, n = counts[3]++, mesh = meshes[3];
-          // (v12 — THE WRECK: he leaves the deck, rolls + pitches off behind you — the view's pose; 0 · 0 · 0 while he drives)
+          // (THE WRECK: he leaves the deck, rolls + pitches off behind you — the view's pose; 0 · 0 · 0 while he drives)
           P.set(x, CH[CH_LIFT], -y); E.set(CH[CH_PITCH], th, CH[CH_ROLL]); Q.setFromEuler(E); M4.compose(P, Q, S1); mesh.setMatrixAt(n, M4);
           aFs[3].array[n] = a; mesh.setColorAt(n, COL.setHex(0xffffff));
           const lp = LP[3], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, bk = CH[4] * a;
-          { const dk = C ? deck(C, D[X.idx], x, y) : 1; if (nl < LAMP_MAX && dk > 0.01) shade(nl++, x, -y, th, 3, Math.max(0, CH[CH_LIFT]), shK * a * dk); }   // (U7: none over a gap — it lay on the clouds)
-          if (CH[4] > 0 && nl + LAMPS_PER + 2 <= LAMP_MAX) {   // (v12 — a wrecked cop's lights are out)
-            if (night) { beams(nl++, x, -y, th, lp, COLD, CAR_BEAM.k * a); for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, FLARE.head * fs, FLARE.head * fs, HEAD, 0.95 * a); }   // (U3: his two beams, as every car's — the white blob on his nose is gone)
+          { const dk = C ? deck(C, D[X.idx], x, y) : 1; if (nl < LAMP_MAX && dk > 0.01) shade(nl++, x, -y, th, 3, Math.max(0, CH[CH_LIFT]), shK * a * dk); }   // (none over a gap — it lay on the clouds)
+          if (CH[4] > 0 && nl + LAMPS_PER + 2 <= LAMP_MAX) {   // (a wrecked cop's lights are out)
+            if (night) { beams(nl++, x, -y, th, lp, COLD, CAR_BEAM.k * a); for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, FLARE.head * fs, FLARE.head * fs, HEAD, 0.95 * a); }   // (his two beams, as every car's — the white blob on his nose is gone)
             const bx = rx * lp.w * 0.22 * barS, bz = rz * lp.w * 0.22 * barS, bf = lp.zf * barF;
             lamp(nl++, x - bx + fx * bf, lp.top, -y - bz + fz * bf, th, CHASER_BAR.size * fs, CHASER_BAR.size * fs, RED, Math.min(LAMP.flare, (BAR.base + CHASER_BAR.k * kR * dayK) * bk));
             lamp(nl++, x + bx + fx * bf, lp.top, -y + bz + fz * bf, th, CHASER_BAR.size * fs, CHASER_BAR.size * fs, BLUE, Math.min(LAMP.flare, (BAR.base + CHASER_BAR.k * kB * dayK) * bk));

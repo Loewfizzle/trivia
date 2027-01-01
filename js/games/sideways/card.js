@@ -1,4 +1,4 @@
-// SIDEWAYS — THE SHARE CARD (P4A — docs/sideways.md "THE SHARE CARD"; the owner's approved mockup: Downloads\NEON\sideways-p4a\
+// SIDEWAYS — THE SHARE CARD (docs/sideways.md "THE SHARE CARD"; the owner's approved mockup: Downloads\NEON\sideways-p4a\
 // share-card-mockup.png). THE PICTURE ONLY (FREEFALL F4B / F5B): 1080 × 1350 — the DRIFT logo up top · SOLO · THE HERO FRAME (the car
 // mid-drift, the run's own look + neon pair + stage: stage.js#shot, staged) in a rounded ELECTRIC VIOLET neon frame · the big corner
 // number · CORNERS · ONE gold line "N PERFECTS" (+ " · NEW BEST") · NEONSPEAKEASY.COM at the foot · the site's own fonts. Day / night by

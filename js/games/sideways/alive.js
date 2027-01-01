@@ -1,4 +1,4 @@
-// SIDEWAYS U8 — THE LIVING SKY (docs/sideways.md "U8"): each time NUCLEAR is reached the painted strokes flow and the colours deepen, by day the sunset melts into
+// THE LIVING SKY (docs/sideways.md "U8"): each time NUCLEAR is reached the painted strokes flow and the colours deepen, by day the sunset melts into
 // its painted version. PURE: no three.js, no clock of its own (tests/sideways-starry.test.mjs reads it); the look is view.js'.
 /** s after the ignition: it starts as the dark lifts · fully alive · till here · still again — `back` = how fast it lets go when something cuts it · `flow` = laps of the strokes a second */
 export const ALIVE = Object.freeze({ from: 0.4, full: 0.7, hold: 2.4, end: 3, back: 0.3, flow: 0.75 });

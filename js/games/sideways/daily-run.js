@@ -104,7 +104,7 @@ export function createView() {
   async function go() {
     state = 'starting';
     let r;
-    try { r = await again(() => ctx.judge.start(), { alive: () => !gone, tries: 3 }); } catch (e) { startHeard(e); state = 'idle'; showFail(e); return new Promise(() => {}); }   // (PHONE BEHAVIOUR: a lost signal, asked again)
+    try { r = await again(() => ctx.judge.start(), { alive: () => !gone, tries: 3 }); } catch (e) { startHeard(e); state = 'idle'; showFail(e); return new Promise(() => {}); }   // (a lost signal, asked again)
     if (gone || !r) return new Promise(() => {});
     startHeard();
     if (!r.run || !r.run.path) { state = 'done'; endCard(r.fin || { score: r.done, day: r.day }, r.ended || ''); return new Promise(() => {}); }
@@ -117,7 +117,7 @@ export function createView() {
   }
   /** a way back on THIS page (the stage's PAUSED · 3 · 2 · 1 asks it): the last chunk lands, START stamps it → this page's clock at the stamp;
    *  the server's run differs from this page's → adopted (the stage counts to its leg itself: 0 back) · the try over → −1 + its end card */
-  // (PHONE BEHAVIOUR: asked again for as long as THIS return stands — the car stays on the PAUSED cover, never driven on unseen; every ask of one pause
+  // (asked again for as long as THIS return stands — the car stays on the PAUSED cover, never driven on unseen; every ask of one pause
   //  carries ONE key (`askKey`): a stamp that came too late for the count is made anew, never a second pause)
   let way = 0, askKey = null;
   function resume() {
@@ -211,7 +211,7 @@ export function createView() {
     const c = mine ? Math.floor(Number(mine.c) || 0) : r && r.score != null ? swCorners(r.score) : 0;
     const left = Math.max(0, Number(r && r.left != null ? r.left : leg ? leg.left : 0) || 0), isDone = left === 0;
     if (mine && mine.i != null) kickTo(Number(mine.i) + 1);
-    if (!why && mine && !mine.bad && S && leg && leg.tri === Number(mine.i) && S.run() && S.run().car.corners > c) why = 'cut';   // (PHONE BEHAVIOUR: played on with no signal for longer than THE DROPPED SIGNAL's window — the server has less than this phone showed: the card says why)
+    if (!why && mine && !mine.bad && S && leg && leg.tri === Number(mine.i) && S.run() && S.run().car.corners > c) why = 'cut';   // (played on with no signal for longer than THE DROPPED SIGNAL's window — the server has less than this phone showed: the card says why)
     // THE CAUSE: the server's own end of the try (it ended it — a hold that never landed …) — else the game's words (OFF THE ROAD · HIT A CAR · BUSTED …)
     const cause = why && ENDED[why] ? ENDED[why] : endWords(mine && mine.w);
     C.cause.textContent = cause; C.cause.hidden = !cause;

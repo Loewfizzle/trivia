@@ -1,4 +1,4 @@
-// SIDEWAYS — THE SCRIPT'S SIGNATURE (FIX A — the review's M1 (b); the owner, Dec 9: LOGGED for a week, NEVER a hold yet — docs/sideways.md
+// SIDEWAYS — THE SCRIPT'S SIGNATURE (the review's M1 (b); the owner: LOGGED for a week, NEVER a hold yet — docs/sideways.md
 // "THE HOLD"). PURE + INTEGERS ONLY: the judge's own replay of a run's input events, with A FRESH ACE (bot.js — the look-ahead script) asked at
 // every input change where no traffic car is near (≤ SIG.cap of them a run):
 //   ACE-WANT   the share of those changes whose NEW input is the one the ace wants at that very tick

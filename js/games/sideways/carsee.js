@@ -10,7 +10,7 @@ export const PER_KIND = 24;
 export const VIEW_BACK = 45, VIEW_AHEAD = 170;
 /** THE FADE out over the last metres before a car's exit (only out of reach behind you — the rule) · in, before THE SEE LINE (v7 and older) */
 export const FADE_IN = 22, FADE_OUT = 16;
-/** P6 — THE FAR FADE (tuning.js#CAR_FAR): invisible FAR_IN metres ahead, whole by FAR_IN − FAR_D */
+/** THE FAR FADE (tuning.js#CAR_FAR): invisible FAR_IN metres ahead, whole by FAR_IN − FAR_D */
 export const FAR_IN = CAR_FAR[0], FAR_D = CAR_FAR[1];
 /** a car this far (m) along from your car can still be hit (the engine's reach + a sample + the interpolation's slack) — behind you, out of it
  *  = a fade may thin it; inside it, never */
@@ -21,19 +21,19 @@ export const HIT_AHEAD = FAR_IN - FAR_D;
 const COVER = 0.6;
 /** a picked car's row: id · kind (the DRAWN kind: a chase cop before he lights = the cop car) · x · y (m, the engine's axes) · th (three's
  *  rotation.y) · fd (0 … 1 — 1 = solid) · rel (m along, ahead of you +) · h (rad, the road's heading there) */
-export const ROW = 9;   // (v13: + [8] the SIGNAL — 0 none · −1 / +1 the blinker, left / right · 2 the semi's caution · 3 braking)
+export const ROW = 9;   // (+ [8] the SIGNAL — 0 none · −1 / +1 the blinker, left / right · 2 the semi's caution · 3 braking)
 export const ROWS_MAX = PER_KIND * 5;
 /** the chase record's slots (cars.js#CH_N — the view writes it a frame): [5] the lit car's id · [CH_STAGE] its stage · [0] the chaser's
  *  alpha · [1] x · [2] y · [6 … 9] each slot's chase cop */
 export const CH_STAGE = 11 + 7 * 4, CH_N = CH_STAGE + 4;
-/** v12 — THE WRECK's pose (the view writes it): [CH_STAGE + 1] his lift (m) · [+ 2] his roll (rad) · [+ 3] his pitch (rad) — the bar + lamps go dark
+/** THE WRECK's pose (the view writes it): [CH_STAGE + 1] his lift (m) · [+ 2] his roll (rad) · [+ 3] his pitch (rad) — the bar + lamps go dark
  *  once he is wrecked (CH[4] = 0). The tumbling cop is no pattern car: the picker never hides one for him */
 export const CH_LIFT = CH_STAGE + 1, CH_ROLL = CH_STAGE + 2, CH_PITCH = CH_STAGE + 3;
-/** v12 — THE WRECK (THE SHAKE — docs/sideways.md "THE LATE GAME (v12)"): the near miss put him on your line — he lunges at the car you threaded … */
+/** THE WRECK (THE SHAKE — docs/sideways.md "THE LATE GAME"): the near miss put him on your line — he lunges at the car you threaded … */
 export const WRECK = Object.freeze({ hit: 0.24, life: 1.7, fade: 0.55, brake: 1.4, side: 3.4, lift: 2.2, roll: 6.3, pitch: 0.45, back: 4, flank: 0.7 });
 
 const Q = new Float64Array(4), SW = SMART.warn, SM = SMART.move, SDROP = SMART.brakeCm * FP / 100;
-/** v13 — THE BRAKE as the picture sees it at the fractional tick ft (FP behind the pattern — engine: traffic.js#slipOf) */
+/** THE BRAKE as the picture sees it at the fractional tick ft (FP behind the pattern — engine: traffic.js#slipOf) */
 export function slipAt(C, s, id, ft) {
   const t0 = C.tbt ? C.tbt[id] : -1;
   if (t0 < 0 || C.tbh[id] !== 2) return 0;
@@ -42,7 +42,7 @@ export function slipAt(C, s, id, ft) {
   const d = u <= B ? db * u * u / (2 * B) : db * B / 2 + db * (u - B);
   return d > SDROP ? SDROP : d;
 }
-/** v13 — THE LANE CHANGE as the picture sees it (FP from the centre line — engine: traffic.js#latOf) */
+/** THE LANE CHANGE as the picture sees it (FP from the centre line — engine: traffic.js#latOf) */
 export function latAt(C, s, id, ft) {
   const L = C.tsL[s], c = C.tcl[id] * L, t0 = C.tbt ? C.tbt[id] : -1;
   if (t0 < 0 || C.tbh[id] !== 1) return c;
@@ -84,25 +84,25 @@ export function pickCars(C, ft, youA, CH, hit, out) {
       for (let j = 0; j < C.tsN[s]; j++) {
         let kind = C.tck[base + j];
         if (kind < 0) continue;
-        if (line && C.tlv[base + j] !== 1) continue;   // (P6B — THE SEE LINE: only the cars your own car saw come on far up the road — the engine's own word)
+        if (line && C.tlv[base + j] !== 1) continue;   // (THE SEE LINE: only the cars your own car saw come on far up the road — the engine's own word)
         const id = base + j, a0 = A + C.tco[id] + V * (ft - T0), sl = slipAt(C, s, id, ft), a = a0 - sl;
-        if (a0 < A || a > E0) continue;   // (v13: a braking semi came onto the road by the pattern's own place — the engine's carAlong)
+        if (a0 < A || a > E0) continue;   // (a braking semi came onto the road by the pattern's own place — the engine's carAlong)
         const rel = (a - youA) / FP;
         if (rel < -VIEW_BACK || rel > VIEW_AHEAD) continue;
         const zone = rel >= -HIT_BACK && rel <= HIT_AHEAD;
         if ((pass === 0) !== zone) continue;
         const i = Math.floor(a / DS);
         if (i + 1 >= C.n || i <= C.n - RING) continue;
-        if (j === cj && kind !== 4) kind = 3;           // (7B — the stage's CHASE COP looks like the cop car before he lights up)
+        if (j === cj && kind !== 4) kind = 3;           // (the stage's CHASE COP looks like the cop car before he lights up)
         const m = i & MASK, m1 = (i + 1) & MASK, f = (a - i * DS) / DS;
         const h = (C.ph[m] + C.pc[m] * f) * RAD_A, sn = Math.sin(h), cs = Math.cos(h);
         let lat = latAt(C, s, id, ft) / FP, yaw = 0, sg = 0;
         const t0 = C.tbt ? C.tbt[id] : -1;
         if (t0 >= 0) {
           const u = ft - t0;
-          // v13 — THE SIGNAL: the blinker from the start to a moment after the move (+ the nose turned a touch into it) · the semi's caution, braking
+          // THE SIGNAL: the blinker from the start to a moment after the move (+ the nose turned a touch into it) · the semi's caution, braking
           if (C.tbh[id] === 1) { if (u < SW + SM + 12) sg = C.tbl[id] > C.tcl[id] ? 1 : -1; const w = (u - SW) / SM; if (w > 0 && w < 1) yaw = -(C.tbl[id] - C.tcl[id]) * 0.55 * w * (1 - w); }
-          else sg = sl <= 0 ? 2 : sl < SDROP ? 3 : 0;   // (U4: braked, he rolls on with no light at all — amber = about to, red = now)
+          else sg = sl <= 0 ? 2 : sl < SDROP ? 3 : 0;   // (braked, he rolls on with no light at all — amber = about to, red = now)
         }
         if (id === hitId && hitAge >= 0) {
           // THE HIT: shoved away from you, a twist — easing out over a second
@@ -111,7 +111,7 @@ export function pickCars(C, ft, youA, CH, hit, out) {
         }
         const x = (C.px[m] + (C.px[m1] - C.px[m]) * f) / FP + lat * cs, y = (C.py[m] + (C.py[m1] - C.py[m]) * f) / FP - lat * sn;
         if (id === lit) {
-          // 7B — the lit cop IS the chaser: drawn by himself while he covers this place whole, or once it is out of reach behind you
+          // the lit cop IS the chaser: drawn by himself while he covers this place whole, or once it is out of reach behind you
           const dx = x - CH[1], dy = y - CH[2];
           if (rel < -HIT_BACK || (CH[0] >= 0.999 && dx * dx + dy * dy <= COVER * COVER)) continue;
         }

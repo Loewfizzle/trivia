@@ -1,4 +1,4 @@
-// SIDEWAYS — THE MATCH's RULES (P4B — docs/sideways.md "THE MATCH"; FREEFALL F4B's match.js is the model, number for number where it can be).
+// SIDEWAYS — THE MATCH's RULES (docs/sideways.md "THE MATCH"; FREEFALL F4B's match.js is the model, number for number where it can be).
 // PURE: the phones, the host's director and the server (api/_lib/sideways.js · api/report.js) derive the same start, the same clock, the same
 // "who is still driving" and the same calls from the proof nodes alone. 2 – 8 players, ONE seeded road, each player's own run (ghosts —
 // never a collision), THE CAP at 4:00 (THE BELL · TIME'S UP), ranked by CORNERS — a tie → the EARLIER tick that reached that count; the
@@ -24,7 +24,7 @@ export const CLOCK_FROM_S = 30;
 export const END_GRACE_MS = 9000;
 /** THE DROPPED SIGNAL (proof.js#CLOCK.drop — pinned equal): an OFFLINE player's end is waited for this long */
 export const DROP_WAIT_MS = 75000;
-/** a car nobody steers leaves the road at the next corner (P4B: no straighten — within seconds): a player whose proof has not moved for this
+/** a car nobody steers leaves the road at the next corner (no straighten — within seconds): a player whose proof has not moved for this
  *  long, with no end, has a dead phone. 18 s — JAYWALK's, HIGH RISE's + FREEFALL's own (pinned equal) */
 export const IDLE_OUT_MS = 18000;
 /** an UNPROVEN match (no proof can be written) simply ends after this (JAYWALK's) */
@@ -69,7 +69,7 @@ export function lastSeen(game, node) {
   return at;
 }
 /**
- * FIX A — the review's S3: A SILENT CAR IS OUT AT ITS OWN REPLAYED OUT. Unlike FREEFALL's ball, a SIDEWAYS car nobody steers is surely off
+ * the review's S3: A SILENT CAR IS OUT AT ITS OWN REPLAYED OUT. Unlike FREEFALL's ball, a SIDEWAYS car nobody steers is surely off
  * the road within seconds — and the judge plays a silent node to exactly that out (its last input held). A node silent ≥ SILENT_MS (a closed
  * tab, a dead or locked phone) is ended once `now` is past that out's wall time + the judge's own allowances (CLOCK.behind 8 s + the
  * end-burst 20 s — a phone that comes back later is CUT there by the judge, and the podium re-scored: director.js#rescore) — about 30 s after
@@ -89,7 +89,7 @@ export function silentOutAt(S, node) {
 }
 const silentOut = (S, node, now, seen) => now >= seen + SILENT_MS && (a => a != null && now >= a)(silentOutAt(S, node));
 /** has this player's run ended, as far as the room can tell? their own `e` — or a silence long enough (online: 18 s · offline: + 75 s) —
- *  or (FIX A — S3) a silence past the car's own replayed out */
+ *  or (S3) a silence past the car's own replayed out */
 export const endedFor = (game, node, now, online) => !!(node && node.e) || noRunFor(game, node, now) || now >= lastSeen(game, node) + IDLE_OUT_MS + (online ? 0 : DROP_WAIT_MS)
   || (!!game && !game.unproven && !!(node && Number(node.go) > 0) && silentOut({ seed: game.seed, playAt: game.playAt, rs: game.rs || null }, node, now, lastSeen(game, node)));
 /** a phone with NO ON-TIME GO can never have a run: the room stops waiting for it this long after THE FIRST GO's window */
@@ -101,7 +101,7 @@ export function liveOf({ code, matchId, tree, now, online = null }) {
   const S = tree ? matchStart(code, matchId, tree) : null;
   if (!S) return { uids: [], until: 0 };
   const L = liveGoers(tree, { now, online, playAt: S.playAt, capAt: capAt({ playAt: S.playAt }), idleMs: IDLE_OUT_MS, dropMs: DROP_WAIT_MS, graceMs: END_GRACE_MS });
-  // (FIX A — S3: the server + the podium's wait end a silent car at its own replayed out too — the count follows the podium, never 70 s later)
+  // (the server + the podium's wait end a silent car at its own replayed out too — the count follows the podium, never 70 s later)
   const game = { playAt: S.playAt };
   const uids = L.uids.filter(u => !silentOut(S, tree[u], now, lastSeen(game, tree[u])));
   if (uids.length === L.uids.length) return L;

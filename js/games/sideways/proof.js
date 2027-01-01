@@ -1,4 +1,4 @@
-// SIDEWAYS — THE PROOF (P4A — docs/sideways.md "THE PROOF"; FREEFALL's proof.js is the pattern, THE PROOF TREE's node). PURE: the phone's
+// SIDEWAYS — THE PROOF (docs/sideways.md "THE PROOF"; FREEFALL's proof.js is the pattern, THE PROOF TREE's node). PURE: the phone's
 // writer half (the run's events → the node's chunks) + the judge's half (a node → the server's own replay), the same file on both.
 // THE NODE: rooms/{CODE}/sw/{matchId}/{uid} = go (the SERVER's time of the tap) · rs (the rule set — LOG V4) · c/{i} { s: the packed
 // events, at: the SERVER's time } · h/{0..2} (a HOLD's way back, stamped) · e { c: corners, t: the out tick, w } (the phone's claim —
@@ -11,34 +11,34 @@ import { seedOf, causeOf } from './logic.js';
 import { overChunkCeiling } from '../../core/proof.js';
 import { makeClock } from '../kit/proof-clock.js';
 
-/** the rule set a run is played on (the node's `rs`; none = this one): LOG V9 (FIX A — THE CURVE KEEPS CLIMBING). A node naming 'v8' (P6B's)
+/** the rule set a run is played on (the node's `rs`; none = this one): LOG V9 (THE CURVE KEEPS CLIMBING). A node naming 'v8' (P6B's)
  *  · 'v7' (P6's) · 'v6' (P4C's) · 'v5' (P4B's) · 'v4' (P4A's) is judged by ITS OWN table (tuning.js#RULE_SETS); any other name is refused
- *  ('rules'). Only a run on a RANKED set ranks (P6 — THE FRESH BOARD `lines.js#BOARD`; P6B: v8 + v7 ranked together; FIX A: v9 ALONE — the
+ *  ('rules'). Only a run on a RANKED set ranks (THE FRESH BOARD `lines.js#BOARD`; v8 + v7 ranked together; v9 ALONE — the
  *  board is NOT reset, its rows stay) */
 export const RULES = `v${LOG_V}`;
-/** the rule sets whose runs RANK on `sideways-v7` (P6B: v8 + v7 · FIX A: v9 only — a phone can't name an older, easier road to rank); any
+/** the rule sets whose runs RANK on `sideways-v7` (v8 + v7 · v9 only — a phone can't name an older, easier road to rank); any
  *  other set is paid, never ranked (api/_lib/sideways.js#serverRow's `old`) */
 export const RANKED = Object.freeze(['v14', 'v15']);   // (U1 — FAIR GEMS: v15 drives v14's road, only a gem's reach differs: ONE board, every row kept)   // (THE OLD BOARD BACK — Dec 18: v14 ALONE ranks NEW runs, on `sideways-v13` again (v13's rows stay ranked as they were; a NEW v13 node is judged by its own, paid, never ranked — as v13 treated v12))   // (v14's line: v14 ALONE ranks, on ONE FRESH BOARD `sideways-v14`)   // (v13 — GOLD GEMS + SMART TRAFFIC: v13 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v13`) — a v12 / v11 … node is judged by its own table, paid, never ranked)
 // (THE LATE GAME's line:)   // (THE LATE GAME: v12 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v12`) — a v11 / v10 … node is judged by its own table, paid, never ranked)
-// (7B's line:)   // (7B — THE COP CHASE: v11 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v11`) — a v10 / v9 … node is judged by its own table, paid, never ranked)
-// (7A's line:)   // (7A — JUMPS: v10 ALONE ranks — a v9 node is judged by its own table, paid, never ranked; the board is NOT reset: 7B ends with ONE fresh board)
-// (FIX A's line:)   // (FIX A — the review's S10, the owner Dec 9: ONLY v9 ranks — a node naming v8 / v7 is judged by its own table, paid, never ranked; the board's rows stay)
+// (7B's line:)   // (THE COP CHASE: v11 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v11`) — a v10 / v9 … node is judged by its own table, paid, never ranked)
+// (7A's line:)   // (JUMPS: v10 ALONE ranks — a v9 node is judged by its own table, paid, never ranked; the board is NOT reset: 7B ends with ONE fresh board)
+// (FIX A's line:)   // (the review's S10, the owner Dec 9: ONLY v9 ranks — a node naming v8 / v7 is judged by its own table, paid, never ranked; the board's rows stay)
 export const RULES_OK = rs => typeof rs === 'string' && Object.prototype.hasOwnProperty.call(RULE_SETS, rs);
-/** P4B — THE FRESH-EYES REVIEW (HIGH): the rule sets a MATCH may be played on — an allow-list. A first GO naming another set can never make
- *  the match's (else one player picks an easier set and every honest phone's node is refused 'rules'). P4C: v6 ONLY — v5 has no traffic
+/** THE FRESH-EYES REVIEW (HIGH): the rule sets a MATCH may be played on — an allow-list. A first GO naming another set can never make
+ *  the match's (else one player picks an easier set and every honest phone's node is refused 'rules'). v6 ONLY — v5 has no traffic
  *  (an easier road: never a match's); a phone still on P4B's deploy in a v6 match is refused 'rules' (it drives, it is not ranked).
  *  P6: v7 ONLY (the fresh board's rule set — v6 is P4C's road: a phone still on the old deploy is refused 'rules' in a v7 match).
  *  P6B: v8 ONLY (every phone of a match on THE SEE LINE — a phone still on P6's deploy is refused 'rules' in a v8 match) */
-export const MATCH_RULES = Object.freeze(['v14', 'v15']);   // (U1: they DRIVE identically — a match judges both names by its OWN set, the first GO's: judgeNode)   // (v14 ONLY — a phone still on v13's deploy is refused 'rules' in a v14 match)   // (v13 ONLY — a phone still on THE LATE GAME's deploy is refused 'rules' in a v13 match)
+export const MATCH_RULES = Object.freeze(['v14', 'v15']);   // (they DRIVE identically — a match judges both names by its OWN set, the first GO's: judgeNode)   // (v14 ONLY — a phone still on v13's deploy is refused 'rules' in a v14 match)   // (v13 ONLY — a phone still on THE LATE GAME's deploy is refused 'rules' in a v13 match)
 // (THE LATE GAME's line:)   // (THE LATE GAME: v12 ONLY — a phone still on 7B's deploy is refused 'rules' in a v12 match)
-// (7B's line:)   // (7B: v11 ONLY — a phone still on 7A's deploy is refused 'rules' in a v11 match)
-// (7A's line:)   // (7A: v10 ONLY — a phone still on FIX B's deploy is refused 'rules' in a v10 match)
-// (FIX A's line:)   // (FIX A: v9 ONLY — a phone still on P6B's deploy is refused 'rules' in a v9 match)
+// (7B's line:)   // (v11 ONLY — a phone still on 7A's deploy is refused 'rules' in a v11 match)
+// (7A's line:)   // (v10 ONLY — a phone still on FIX B's deploy is refused 'rules' in a v10 match)
+// (FIX A's line:)   // (v9 ONLY — a phone still on P6B's deploy is refused 'rules' in a v9 match)
 export const MATCH_RULES_OK = rs => MATCH_RULES.includes(rs);
 /** FREEFALL FIX C — S4 A MATCH's END-BURST: a run that ENDS inside a dropped-signal burst counts that burst only when its silence was this
  *  short at most (else it is CUT where the silence began — slow motion at the end of a match is never taken whole) */
 export const END_BURST_MS = 20 * 1000;
-/** FIX A — S9: a SOLO run's end-burst bound (it had none: the last 10 s landing 73 s after the end were taken whole) — a solo run that ENDS
+/** a SOLO run's end-burst bound (it had none: the last 10 s landing 73 s after the end were taken whole) — a solo run that ENDS
  *  inside a silence longer than this is CUT where the silence began (+ the usual 8 s behind); a hold (the page hidden) is not a silence */
 export const SOLO_END_BURST_MS = 30 * 1000;
 /** the most chunks a second the writer sends (250 ms flushes + an end) */
@@ -183,7 +183,7 @@ export function chunkTimes(c, L = logFromChunks(c)) {
     if (typeof at !== 'number' || !Number.isFinite(at)) return null;
     const a = at0, b = at0 + L.n[i] - 1;
     const ev = new Array(b - a + 1);
-    for (let j = a; j <= b; j++) ev[j - a] = L.log[j].t;   // (FIX A — S9: the end-burst's cut by EVENT — kit/proof-clock.js#cutIn)
+    for (let j = a; j <= b; j++) ev[j - a] = L.log[j].t;   // (the end-burst's cut by EVENT — kit/proof-clock.js#cutIn)
     out.push({ at, n: L.n[i], t0: L.log[a].t, t1: L.log[b].t, s0: seg[a], s1: seg[b], hn: seg[b] - seg[a] + (isHold(L.log[b]) ? 1 : 0), ev });
     at0 = b + 1;
   }
@@ -195,7 +195,7 @@ export function stampsOf(node, max = HOLDS_MAX) {
   if (h && typeof h === 'object') for (let i = 0; i < max; i++) { const v = h[i]; if (typeof v !== 'number' || !(v > 0)) break; out.push(v); }
   return out;
 }
-/** FIX A — S8: the index (in the events, holds included) of the FIRST input change that breaks THE THUMB (the THUMB.max+1-th inside THUMB.ticks) · −1 = none */
+/** the index (in the events, holds included) of the FIRST input change that breaks THE THUMB (the THUMB.max+1-th inside THUMB.ticks) · −1 = none */
 export function thumbAt(events) {
   const T = [], I = [];
   for (let i = 0; i < events.length; i++) if (!isHold(events[i])) { T.push(events[i].t); I.push(i); }
@@ -215,7 +215,7 @@ export function thumbPeak(events) {
  * THE JUDGE OF ONE NODE (PURE — the host's podium AND the server's count): { seed, node, mirror } → … */
 export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = null, holds = HOLDS_MAX } = {}) {   // (THE SIDEWAYS DAILY A: `holds` — a daily try's 3 + THE ROOM WINS' 3)
   if (!node || typeof node !== 'object' || !(Number(node.go) > 0)) return { ok: false, why: 'no go' };
-  // (P4B — THE RULE SETS: the node's own `rs` (none = this deploy's), judged by ITS table; a MATCH's nodes must all name the match's)
+  // (THE RULE SETS: the node's own `rs` (none = this deploy's), judged by ITS table; a MATCH's nodes must all name the match's)
   const own = node.rs == null ? RULES : node.rs, match = mode === 'match', rs = match && MATCH_RULES_OK(rules) && MATCH_RULES_OK(own) ? rules : own;
   if (!RULES_OK(rs) || (rules != null && rs !== rules)) return { ok: false, why: 'rules' };
   if (overChunkCeiling(node, CHUNKS_PER_SEC)) return { ok: false, why: 'too many chunks' };
@@ -227,8 +227,8 @@ export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = n
   let log = L.log;
   const holdTicks = [];
   for (const e of log) if (isHold(e)) holdTicks.push(e.t);
-  if (holdTicks.length > (match ? 0 : Math.min(HOLDS_ANY, holds))) return { ok: false, why: 'too many holds' };   // (P4B: a MATCH never holds — a hidden phone's run goes on)
-  // (FIX A — S8: a v9 phone's ENGINE caps the thumb (tuning.js#TUNE.thumb) — a log past it is FORGED: refused. An older set's phone had no cap:
+  if (holdTicks.length > (match ? 0 : Math.min(HOLDS_ANY, holds))) return { ok: false, why: 'too many holds' };   // (a MATCH never holds — a hidden phone's run goes on)
+  // (a v9 phone's ENGINE caps the thumb (tuning.js#TUNE.thumb) — a log past it is FORGED: refused. An older set's phone had no cap:
   //  its log is CUT at the change that broke THE THUMB (judged up to it, the last input held) — never the whole run voided for one busy second)
   let thumbCut = -1;
   if (thumbPeak(log) > THUMB.max) { if (RULE_SETS[rs].thumb > 0) return { ok: false, why: 'thumb' }; thumbCut = thumbAt(log); }
@@ -244,14 +244,14 @@ export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = n
   if (thumbCut >= 0 && thumbCut < log.length) { cut = cut && cut.tick <= log[thumbCut].t ? cut : { why: 'thumb', tick: log[thumbCut].t }; log = log.slice(0, thumbCut); }
   const ev = [];
   for (const e of log) if (!isHold(e)) ev.push(e.t * 4 + e.i);
-  // (P4B — THE MATCH: played to THE CAP at the most (4:00) — a car still on the road there is 'cap'; an event past it = 'after')
+  // (THE MATCH: played to THE CAP at the most (4:00) — a car still on the road there is 'cap'; an event past it = 'after')
   const v = replay(seed, ev, RULE_SETS[rs], undefined, match ? MATCH_CAP_TICKS : 0);
   if (!v.ok) return { ok: false, why: v.why };
   const capped = v.st === ST_RUN, end = capped ? MATCH_CAP_TICKS : v.outTick;
   const r = { ok: true, rules: rs, corners: v.corners, cornerTick: v.cornerTick, perfects: v.perfects, distance: v.distance, stage: v.stage, outTick: v.outTick, end, tick: v.cornerTick, hash: v.hash, cause: v.st === ST_OUT ? causeOf(v.why) : 'cap', streak: v.streak | 0, escapes: v.escapes | 0, gems: v.gems | 0, wrecks: v.wrecks | 0, holds: holdTicks.length, moves: ev.length, thumb: thumbPeak(log), ev };   // (FIX A: `ev` on every run — THE COPYCAT's in a match, THE SIGNATURE's (signature.js) in both)
   return cut ? { ...r, cut } : r;
 }
-/** P4B — a MATCH's node: judged on THE FIRST GO's seed + clock — tick 0 = `playAt` (match.js#matchStart) for everyone, whatever the node's
+/** a MATCH's node: judged on THE FIRST GO's seed + clock — tick 0 = `playAt` (match.js#matchStart) for everyone, whatever the node's
  *  own GO says (it only proves the player was there on time: core/proof.js#onTime — the caller's check). NO HOLDS, THE CAP at 4:00, the
  *  match's rule set. The answer carries `ev` (the input events the judge kept — THE COPYCAT compares them) */
 export const judgeMatch = ({ seed, node, playAt, mirror = false, rules = null } = {}) => (node && Number(node.go) > 0 && Number(playAt) > 0

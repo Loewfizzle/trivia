@@ -1,4 +1,4 @@
-// SIDEWAYS U6 — THE LIGHT (docs/sideways.md "U6 — DEPTH"): ONE sun for everything that stands on the road — your car, the rivals, the traffic, the cop,
+// THE LIGHT (docs/sideways.md "U6 — DEPTH"): ONE sun for everything that stands on the road — your car, the rivals, the traffic, the cop,
 // the gem and every shadow. Fixed in the WORLD (the camera never turns: it always comes from the lower left of the screen); a car turns under it.
 // To move the sun, change LIGHT.dir; to change its colours, LIGHT.day / LIGHT.night. PURE: no three.js (tests/sideways-light.test.mjs reads it).
 
@@ -37,7 +37,7 @@ float swGloss(vec3 w, vec3 n, float nt) {
 }`;
 
 /** THE SHADOW: a soft dark patch under a car, `off` m away from the light, `soft` its edge (m), `pad` how far past the body; `k` its strength [day, night] · `road` = the
- *  other cars' · `far`: by night it falls so many times as far (U8: seen beside the car, not only under it) · `ink` its colour (never black: U7) · `fog` the share of it left in the thick of the fog (`fogNight` by night: U8).
+ *  other cars' · `far`: by night it falls so many times as far (seen beside the car, not only under it) · `ink` its colour (never black: U7) · `fog` the share of it left in the thick of the fog (`fogNight` by night: U8).
  *  Your own lies in the ROAD's shader (no draw), on the ground and in a jump: `rise` further off, `grow` bigger, `fade` paler a metre up */
 export const SHADOW = Object.freeze({ off: 1.0, far: 1.4, rise: 0.85, soft: 0.85, pad: 0.2, k: Object.freeze([0.62, 0.85]), road: Object.freeze([0.5, 0.62]), ink: 0x150e2a, fog: 0.5, fogNight: 0.65, grow: 0.09, fade: 0.14 });
 /** … the way it falls [x, z], by night: straight away from the light · U7 by day: to the right and a little toward you, about 1 : 0.3 — the sun you SEE stands ahead,
@@ -45,7 +45,7 @@ export const SHADOW = Object.freeze({ off: 1.0, far: 1.4, rise: 0.85, soft: 0.85
 export const SHADE_DIR = Object.freeze({ night: Object.freeze([-D[0] / flat, -D[2] / flat]), day: Object.freeze([1 / Math.hypot(1, 0.3), 0.3 / Math.hypot(1, 0.3)]) });
 /** … where it lies for something `up` m over the road: [x, z] from it (m) */
 export const shadowAt = (up, day = false) => SHADE_DIR[day ? 'day' : 'night'].map(v => v * (SHADOW.off + up * SHADOW.rise));
-/** … a CAR's (U8): by night `far` times as far, so that it is seen beside the car — the gem's stays where it was tuned */
+/** … a CAR's: by night `far` times as far, so that it is seen beside the car — the gem's stays where it was tuned */
 export const carShadowAt = (up, day = false) => shadowAt(up, day).map(v => v * (day ? 1 : SHADOW.far));
 /** … the scenery's sun by day: where the shadow map's light stands (the barriers', the lamps', the bridge's shadows fall the same way; high: a barrier's own stays on half its kerb) */
 export const SUN_DAY = unit([-SHADE_DIR.day[0], 2.1, -SHADE_DIR.day[1]]);
@@ -61,6 +61,6 @@ export const leanTo = (slip, still) => (still ? 0 : Math.max(-LEAN.max, Math.min
 export const leanStep = (now, to, dt) => now + (to - now) * (1 - Math.exp(-Math.max(0, dt) / LEAN.tau));
 /** … how far the body is lifted for it (m; `half` = its half width): its low side stays on the road */
 export const leanLift = (lean, half) => Math.sin(Math.abs(lean)) * half;
-/** U7 — THE SUN by day: how many of the road's corners it sinks over (the fog's first: districts.js) · its radius (of an upright phone's width: 24 pt at 390) · its middle
+/** THE SUN by day: how many of the road's corners it sinks over (the fog's first: districts.js) · its radius (of an upright phone's width: 24 pt at 390) · its middle
  *  over the horizon (radii), first → last · its colour at the foot, first → last · its pale top's · its glow (`mist`: behind the fog) · its path on the water, first → last */
 export const SUNSET = Object.freeze({ corners: 16, r: 0.0615, up: Object.freeze([1.5, -1.06]), from: 0xffb52e, to: 0xff5a3c, pale: Object.freeze([0xfff0c0, 0xffb080]), glow: 0.5, mist: 0.34, path: Object.freeze([1.1, 0.4]) });

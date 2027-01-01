@@ -1,4 +1,4 @@
-// SIDEWAYS — THE BOT ROOM (P4B — FREEFALL F4B's matchsim.js: the test page's `?mode=match&rivals=N`, the speed test with 7 ghosts, the unit
+// SIDEWAYS — THE BOT ROOM (FREEFALL F4B's matchsim.js: the test page's `?mode=match&rivals=N`, the speed test with 7 ghosts, the unit
 // tests' 8-player sims + the match E2E's referee; NEVER in the cartridge: nothing here writes or counts). Each bot's whole run on the match's
 // ONE seed (bot.js — the sims' players, each with its own dice) is turned into what its PHONE would have sent: its input events in chunks
 // (proof.js#finalCount · packRange — the cartridge's own writer's rule), each with the tick it ARRIVES at (the flush + the line), then its

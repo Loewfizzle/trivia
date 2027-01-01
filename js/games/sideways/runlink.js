@@ -1,4 +1,4 @@
-// SIDEWAYS v12 — KEEP CRASHED RUNS (the owner, Dec 11 — docs/sideways.md "THE LATE GAME (v12)" → KEEP CRASHED RUNS): a judged run's INPUT LOG
+// KEEP CRASHED RUNS (the owner, Dec 11 — docs/sideways.md "THE LATE GAME" → KEEP CRASHED RUNS): a judged run's INPUT LOG
 // as ONE short string (the server's 7-day record — api/_lib/swrun.js · /admin's REPLAY link · the lab's PLAYBACK — stage.js `?rlog=`). PURE.
 // The log = the engine's own events (tick × 4 + the input, rising — engine.js#replay); the string = each event's step from the last in
 // base 36, joined by '.' (≈ 3 characters an event: a 2-minute run ≈ 1 KB).

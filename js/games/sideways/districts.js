@@ -5,8 +5,8 @@
 //   THE FAIRNESS RULE: the road, the cars, the barrier + the lane markings keep their colours + readability in EVERY zone — and FOG +
 //   SNOW NEVER HIDE TRAFFIC.
 
-/** THE ZONES (U1, Dec 27 — SOONER), as the player counts stages: CLEAR 1–2 (DOWNTOWN as ever) · NEON FOG 3–4 · SNOW 5–7 · THE STORM 8–12 ·
- *  THE TUNNEL CITY 13+ (U10, Dec 29: corner 120) (THE FINAL ZONE: no loop back). ONE table: every other file reads it (never a stage number of its own). `id` = the switch's word · `name` = THE MOMENT's (big, on the bridge) · `short` = the bragging
+/** THE ZONES (SOONER), as the player counts stages: CLEAR 1–2 (DOWNTOWN as ever) · NEON FOG 3–4 · SNOW 5–7 · THE STORM 8–12 ·
+ *  THE TUNNEL CITY 13+ (corner 120) (THE FINAL ZONE: no loop back). ONE table: every other file reads it (never a stage number of its own). `id` = the switch's word · `name` = THE MOMENT's (big, on the bridge) · `short` = the bragging
  *  line's words ("REACHED THE SNOW") · `from` = its first stage, counted from 0 */
 export const DISTRICTS = Object.freeze([
   Object.freeze({ id: 'clear', name: 'DOWNTOWN', short: 'DOWNTOWN', from: 0 }),
@@ -38,7 +38,7 @@ export const ZONE_CORNERS = Object.freeze([0, 16, 34, 64, 119]);
 /** the zone a run of `road` ROAD corners reached → 0 … 4 */
 export const zoneOfCorners = road => { const n = whole(road); let z = 0; while (z < TUNNEL && n >= ZONE_CORNERS[z + 1]) z++; return z; };
 
-// ---- THE TUNNEL CITY's light (U10): the rings, the roof edges, the streets' glow wear one of these pairs, a new one at every GEAR UP, by day as by night (world.js#cityPairAt says which)
+// ---- THE TUNNEL CITY's light: the rings, the roof edges, the streets' glow wear one of these pairs, a new one at every GEAR UP, by day as by night (world.js#cityPairAt says which)
 export const TUNNEL_LIGHTS = Object.freeze([
   Object.freeze({ a: 0x2fe9ff, b: 0xff3fc0 }),   // cyan · pink
   Object.freeze({ a: 0xa64dff, b: 0x2fe9ff }),   // violet · cyan
@@ -66,7 +66,7 @@ export const surgeAt = (u, reduced) => { const r = reduced ? 0.8 : SURGE.rise; r
 
 /** THE STATE the view keeps a frame (district-view.js writes it; the stage + the sounds read it — ONE Float64Array): the zone now · the
  *  rain 0 … 1 (it STOPS DEAD at the portal: 0 the moment the car is under it) · thunders so far · the last one's strength · its place across
- *  (−1 … 1) · inside the tunnel 0 … 1 · the lightning's light now · the fog's level · the snow's · THE MOUTH (U10): how often the car has crossed it this run (0 → 1 at the very tick: the voice's cue) */
+ *  (−1 … 1) · inside the tunnel 0 … 1 · the lightning's light now · the fog's level · the snow's · THE MOUTH: how often the car has crossed it this run (0 → 1 at the very tick: the voice's cue) */
 export const DST = Object.freeze({ d: 0, rain: 1, thunders: 2, thK: 3, thPan: 4, inside: 5, flash: 6, fog: 7, snow: 8, mouth: 9, n: 10 });
 
 // ---- EVERY PULSE SLOW + SMOOTH (NO STROBING — the owner): the numbers the view's pulses are held to (the unit test reads them)

@@ -1,4 +1,4 @@
-// SIDEWAYS — THE CAR (docs/sideways.md "THE NEW CAR", U2: car-e.glb) + the placeholder box. Its pop-up headlights are cut from "80s Car" by
+// SIDEWAYS — THE CAR (docs/sideways.md "THE NEW CAR", car-e.glb) + the placeholder box. Its pop-up headlights are cut from "80s Car" by
 // Nick Ladd (CC BY 3.0 — assets/sideways/models/CREDITS.md; the lab's panel carries the credit).
 import * as THREE from 'three';
 import { LIGHT_GLSL } from './light.js';
@@ -75,7 +75,7 @@ function assemble({ paintG, restG, lampG, hubs, head, tail, half, tris, podG, gl
 export const CAR_E_URL = new URL('../../../assets/sideways/models/car-e.glb', import.meta.url);
 export const CAR_E_REV = 1;
 /** THE PICTURE's reading (the car + the rivals): alpha 128 = PAINT (rgb 0) · 255 = its own colour · uWing = the wing's pale edge (a pale tint of the
- *  paint: pink gives #FF9AD0) · uTail = the tail light. `p` = the paint, sRGB; → rgb, a = 1 where it is lit by itself · U6: `n` `w` `y` `nt` = THE LIGHT's
+ *  paint: pink gives #FF9AD0) · uTail = the tail light. `p` = the paint, sRGB; → rgb, a = 1 where it is lit by itself · `n` `w` `y` `nt` = THE LIGHT's
  *  (light.js: four flat steps, darker toward the wheels, one streak of gloss) */
 export const CAR_GLSL = `uniform sampler2D uMap; uniform vec4 uWing; uniform vec4 uTail;
 ${LIGHT_GLSL}
@@ -85,7 +85,7 @@ vec4 swCar(vec2 u, vec3 p, vec3 n, vec3 w0, float y, float nt) {
   vec4 c = texture2D(uMap, u); float w = clamp((1.0 - c.a) * 2.008, 0.0, 1.0), red = swIn(u, uTail) * step(0.8, c.r) * step(c.g, 0.3);
   vec3 col = mix(c.rgb + p * w, swPale(p), swIn(u, uWing));
   return vec4(mix(mix(swLit(col, n, y, nt), vec3(1.0, 0.98, 0.99), swGloss(w0, n, nt) * mix(0.45, 1.0, smoothstep(0.2, 0.7, col.r))), col, red), max(red, w * 0.5)); }`;
-/** U3 — THE COMIC BEAMS, from the LAMPS (they are the glass's own mesh, so no draw of their own): two cones, ONE shape — it starts at the pods' discs, at
+/** THE COMIC BEAMS, from the LAMPS (they are the glass's own mesh, so no draw of their own): two cones, ONE shape — it starts at the pods' discs, at
  *  their height, and slopes down to the road `len` m on (the shader, in the world: at any slide, in a jump too). m: `x` a lamp off the middle · `w0` → `w1`
  *  half wide · the bright step inside = `inner` of that · `a` the two flat steps · `melt` where the far end starts to go · `gone` it ends before the barrier */
 export const BEAM = Object.freeze({ x: 0.88, w0: 0.2, w1: 1.1, len: 10.2, inner: 0.56, a: [0.14, 0.3], melt: 0.56, side: 2.4, gone: 0.8, z: 2.643 });
@@ -101,7 +101,7 @@ void main() {
   float x = abs(vUv.x * 2.0 - 1.0) * ${f2(BEAM.side)}, t = vUv.y, hw = mix(${f2(BEAM.w0)}, ${f2(BEAM.w1)}, t), e = abs(x - ${f2(BEAM.x)}), px = max(fwidth(x), 0.004);
   float b = mix(${f2(BEAM.a[0])}, ${f2(BEAM.a[1])}, 1.0 - smoothstep(-px, px, e - hw * ${f2(BEAM.inner)})) * (1.0 - smoothstep(-px, px, e - hw));
   b *= (1.0 - smoothstep(${f2(BEAM.melt)}, 1.0, t)) * (1.0 - smoothstep(uBeam.y - ${f2(BEAM.gone)}, uBeam.y, t * ${f2(BEAM.len)})) * uBeam.x;
-  gl_FragColor = vec4(vec3(1.0, 0.965, 0.878) * b, b * uBeam.z);   // (U7: uBeam.z 1 = by day, a pale cover — light added to a bright picture is not seen)
+  gl_FragColor = vec4(vec3(1.0, 0.965, 0.878) * b, b * uBeam.z);   // (uBeam.z 1 = by day, a pale cover — light added to a bright picture is not seen)
 }`;
 const CEL_V = `attribute float aO; varying vec2 vUv; varying vec3 vN; varying float vO; varying vec3 vW; varying float vY;
 void main() { vUv = uv; vO = aO; vN = mat3(modelMatrix) * normal; vW = mat3(modelMatrix) * position; vY = position.y + (aO > 1.5 ? 1.25 : 0.0); vec4 q = projectionMatrix * modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
@@ -151,7 +151,7 @@ export async function loadCar() {
   return { group, paint, lampMat, lamps, meshes: [body], beam: glassMat.uniforms.uBeam.value, tris: E.tris, pods, podGlass, glassMat, rear: E.rear, head: E.head, tail: E.tail, half: E.half, pipes: E.pipes, glassN: podGlass.geometry.index.count - 78, cel: paint.uniforms };
 }
 
-/** U2 — the lamps as the player sees them (from behind, above): a round light, 5 pt on the phone, on top of each pod's front (#FFFBE8). In: the glass's
+/** the lamps as the player sees them (from behind, above): a round light, 5 pt on the phone, on top of each pod's front (#FFFBE8). In: the glass's
  *  geometry (in the pods' own frame: they go down with them) → the same + the two discs (aO 3) + U3: THE BEAMS' quad (aO 4) — by night only: `glassN` = the indices without them, `userData.solid` = without the beams */
 function lampDiscs(g) {
   const p = [...g.attributes.position.array], n = [...g.attributes.normal.array], u = [...g.attributes.uv.array], o = [...g.attributes.aO.array], ix = [...g.index.array], R = 0.2, S = 12;

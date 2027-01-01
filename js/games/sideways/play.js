@@ -1,14 +1,14 @@
-// /sideways-play — SIDEWAYS, THE TEST PAGE (P4A — docs/sideways.md "THE TEST PAGE"; FREEFALL's /freefall-play is the model): the REAL game
+// /sideways-play — SIDEWAYS, THE TEST PAGE (docs/sideways.md "THE TEST PAGE"; FREEFALL's /freefall-play is the model): the REAL game
 // screen — the title (the DRIFT logo, TAP TO DRIVE), the run (THE STAGE — stage.js, the cartridge's very own), the end screen (the
 // cartridge's body: endscreen.js, with its own header + foot) — on the live site, on a phone. UNLISTED (noindex nofollow, linked from
 // nowhere), OPEN (no gate). **TEST PAGE — NOTHING COUNTS YET:** ZERO server calls, ZERO database writes — no XP, no boards, no profile, no
 // report. YOUR BEST = THIS PHONE only (`sw:play:best`). Its own ☰ (SOUND ON / OFF + HOW TO PLAY). The lab (/sideways-lab) stays the tuning page.
 //   SWITCHES (the speed hunt on the owner's iPhone — THE HITCH HUNT): ?fps=1|2 · ?road=static · ?skid=0 · ?fx=0 · ?fire=0 ·
-//   ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0|dom · ?gearvol=<dB> · ?enginevol=<dB> (U4 — the engine, −9 … +9) · ?engine=old (U6 — the engine untouched, as before U4) · ?tier= · ?dpr= · ?look=day|night · ?seed=N
-//   P4C — ?traffic=0: the same road with no cars (the owner's A/B) · P4D — ?streak=hot|fire|nuclear: HOT STREAK's look held at a level · unstoppable|impossible: a streak of 20 | 30 reached 3 s after GO, then every 8 s, the whole moment (U9)
+//   ?chase=0 · ?clouds=0 · ?water=0 · ?hud=0|dom · ?gearvol=<dB> · ?enginevol=<dB> (the engine, −9 … +9) · ?engine=old (the engine untouched, as before U4) · ?tier= · ?dpr= · ?look=day|night · ?seed=N
+//   P4C — ?traffic=0: the same road with no cars (the owner's A/B) · ?streak=hot|fire|nuclear: HOT STREAK's look held at a level · unstoppable|impossible: a streak of 20 | 30 reached 3 s after GO, then every 8 s, the whole moment
 //   P4B — THE BOT ROOM: ?mode=match&rivals=1..7 (+ &spectate=1) — a match against the sims' bots (botmatch.js), nothing counts
 //   7A — ?from=N: start N stages up the road (`?from=3` = straight to the JUMPS)
-//   THE WEATHER ZONES — ?district=clear|fog|snow|storm|tunnel: start inside that zone · mouth (U10): two corners before THE TUNNEL CITY
+//   THE WEATHER ZONES — ?district=clear|fog|snow|storm|tunnel: start inside that zone · mouth: two corners before THE TUNNEL CITY
 //   U7 — ?sun=0..16: the day's sun held where it stands after N road corners
 //   P5B — ?music=0: the old shared music (the whole list: play-keys.js)
 import { h } from '../../ui/dom.js';
@@ -41,7 +41,7 @@ const shareBtn = h('button.sw-ec-link', { type: 'button' }, 'SHARE');
 const note = h('p.sw-ec-note', 'TEST PAGE — NOTHING COUNTS YET');
 const endEl = h('div.sw-end', { hidden: true, role: 'dialog', 'aria-label': 'The run is over' }, EC.el, h('div.sw-ec-foot', againBtn, h('div.sw-ec-links', shareBtn)), note);
 let pic = null, endAt = 0;
-// P4B — THE BOT ROOM (`?mode=match&rivals=N`): the match's screen against bots — its own module, loaded alone (never the solo page's graph)
+// THE BOT ROOM (`?mode=match&rivals=N`): the match's screen against bots — its own module, loaded alone (never the solo page's graph)
 const BOTS = Q.get('mode') === 'match', LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 let S = null;
 if (BOTS) {
@@ -56,8 +56,8 @@ if (BOTS) {
     const k = longestStreak(ls.get(PLAY_STREAK_KEY), r.streak); ls.set(PLAY_STREAK_KEY, k.mark);
     EC.set({ words: r.words, corners: r.corners, perfects: r.perfects, streak: r.streak, longest: k.longest, reached: r.stage + (r.from || 0) });
     EC.best(r.best, r.isNew, null);
-    EC.close(closeLine({ corners: r.corners, best: r.best, gems: r.gems, wrecks: r.wrecks, road: r.from ? -1 : r.road, owns: ownsFrom(ls.get('ns:show')) }));   // (U1 — SO CLOSE; a run that began further on: no weather line)
-    EC.hint(hintFor({ ticks: r.outTick, store: ls }));   // (FIX B — S20: THE FIRST-PLAY HINT — the test page's own phone memory)
+    EC.close(closeLine({ corners: r.corners, best: r.best, gems: r.gems, wrecks: r.wrecks, road: r.from ? -1 : r.road, owns: ownsFrom(ls.get('ns:show')) }));   // (SO CLOSE; a run that began further on: no weather line)
+    EC.hint(hintFor({ ticks: r.outTick, store: ls }));   // (THE FIRST-PLAY HINT — the test page's own phone memory)
     learnRun(ls, r.corners);
     endEl.hidden = false; endAt = performance.now();
     // THE SHARE CARD: the staged hero frame + the run's numbers — drawn + encoded while the end screen is read (never at the tap)

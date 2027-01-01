@@ -1,6 +1,6 @@
-// SIDEWAYS — GOLD GEMS ON SCREEN (v13; U1 — THE LEMON GEM: docs/sideways.md "v15 — FAIR GEMS"). LOOK ONLY: the course lays the gems (course.js),
-// the engine grabs them (engine.js#gemStep); this draws each where the rules have it, THE SIZE IT COUNTS: never wider than GEM.touchCm. U2 — THE 3D GEM:
-// six big sides in flat golds, a dark outline (its own mesh — no draw call more), a soft lemon halo, a shine that sweeps over it; U6: the cars' light, three
+// SIDEWAYS — GOLD GEMS ON SCREEN (v13; THE LEMON GEM: docs/sideways.md "v15 — FAIR GEMS"). LOOK ONLY: the course lays the gems (course.js),
+// the engine grabs them (engine.js#gemStep); this draws each where the rules have it, THE SIZE IT COUNTS: never wider than GEM.touchCm. THE 3D GEM:
+// six big sides in flat golds, a dark outline (its own mesh — no draw call more), a soft lemon halo, a shine that sweeps over it; the cars' light, three
 // inner facets, a shadow on the road. THE GRAB: gone
 // on that very tick — `onGrab` (fx.gem's burst + the chime) + a "+1" from the spot. Nothing allocated in a frame.
 import { FP, DS, RING, A16, GEMS, GEM } from './tuning.js';
@@ -13,7 +13,7 @@ const MAX = 4, MASK = RING - 1, RAD_A = Math.PI * 2 / A16, TAU = Math.PI * 2;
  *  (THE GRAB's "+1" rides with YOUR car — `plusUp` m over it, `plusAhead` m up the road — so it stays on the picture as you drive on) */
 export const GEM_LOOK = Object.freeze({ r: GEM.touchCm / 100, z: 0.68, rt: 0.6, top: 0.78, bottom: 1.75, y: 1.4, bob: 0.1, spin: TAU / 2.4, halo: 7, pool: 5.4, back: 30, ahead: 210, plus: 1.05, rise: 3, plusW: 6.5, plusUp: 3.4, plusAhead: 4, tilt: -0.8 });
 
-/** U2 — THE CUT: six big sides, a flat top, a crown, a deep point; longer one way than the other, so it is SEEN to turn. Its longest corner = GEM.touchCm.
+/** THE CUT: six big sides, a flat top, a crown, a deep point; longer one way than the other, so it is SEEN to turn. Its longest corner = GEM.touchCm.
  *  `aB` the distance to a side's own edges (never a triangle's diagonal) · `aF` 0 | 1 the side's step (every second one darker) · 2 the flat top · −1 the hull */
 export function gemGeometry(THREE) {
   const n = 6, L = GEM_LOOK, R = L.r / Math.hypot(Math.cos(TAU / 12), Math.sin(TAU / 12) * L.z), P = [], F = [], B = [], H = [];
@@ -40,7 +40,7 @@ export function gemGeometry(THREE) {
   return g;
 }
 
-/** U6 — THE LIGHT is the cars' own (light.js): it never turns with the gem. Its big sides carry the shape: every second one gold, the ones between amber; of the
+/** THE LIGHT is the cars' own (light.js): it never turns with the gem. Its big sides carry the shape: every second one gold, the ones between amber; of the
  *  gold crown sides the ONE turned to the light is pale, of the amber ones the one turned away is DARK, always; the flat top is the palest. PURE: a side's own
  *  way round the gem (its six ways 60 degrees apart, the cut's squash taken out) against two bearings: THE LIGHT's side of your eye · the other side of it */
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], AXIS = [0, Math.cos(GEM_LOOK.tilt), Math.sin(GEM_LOOK.tilt)], EYE = [0, Math.sin(58 * Math.PI / 180), Math.cos(58 * Math.PI / 180)];
@@ -94,7 +94,7 @@ void main() {
 }`;
 const PLUS_F = `uniform sampler2D tP; uniform float uA; varying vec2 vUv; void main() { vec4 c = texture2D(tP, vUv); if (c.a * uA < 0.01) discard; gl_FragColor = vec4(c.rgb, c.a * uA); }`;
 const POOL_V = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`;
-// U6 — THE GEM's SHADOW: a soft dark patch on the road, off to where THE LIGHT puts it (GEM_LIGHT.shade m from under it), over the pool of its glow (by day there is no glow)
+// THE GEM's SHADOW: a soft dark patch on the road, off to where THE LIGHT puts it (GEM_LIGHT.shade m from under it), over the pool of its glow (by day there is no glow)
 const SHAT = [shadowAt(0, true), shadowAt(0)].map(p => p.map(v => v * GEM_LIGHT.shade));
 const POOL_F = `uniform float uNight; varying vec2 vUv; void main() { vec2 p = (vUv * 2.0 - 1.0) * vec2(1.0, -1.0); float d = length(p), g = uNight > 0.5 ? exp(-d * d * 4.5) * (1.0 - smoothstep(0.7, 1.0, d)) * 0.4 : 0.0;
   float s = (1.0 - smoothstep(0.3, 1.25, length((p * ${gl(GEM_LOOK.pool / 2)} - mix(vec2(${gl(SHAT[0][0])}, ${gl(SHAT[0][1])}), vec2(${gl(SHAT[1][0])}, ${gl(SHAT[1][1])}), uNight)) * vec2(1.0, 1.15)))) * mix(${gl(GEM_LIGHT.k[0])}, ${gl(GEM_LIGHT.k[1])}, uNight), a = 1.0 - (1.0 - g) * (1.0 - s);

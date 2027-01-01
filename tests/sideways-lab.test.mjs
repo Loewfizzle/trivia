@@ -455,7 +455,12 @@ test('THE UPLOAD RANGES (P4A — ranges.js, pure): neighbours merge, past `max` 
   assert.equal(r.list.length, 1, 'past max: ONE range'); assert.deepEqual([r.list[0].start, r.list[0].count], [0, 208], '… over them all (the lowest start to the highest end)');
   r.add(300, 4); assert.equal(r.list.length, 2);
   attr.clearUpdateRanges(); assert.equal(r.list.length, 0, 'the renderer\'s clear only sets the length');
-  r.add(8, 8); r.whole(); assert.equal(r.list.length, 0, 'whole(): no range = the whole buffer'); assert.equal(attr.needsUpdate, true);
+  // (U11 — THE FLASH ON THE START SCREEN: whole() was an EMPTY list, the first spark's add() before the upload made it "only me", and the warm-up's sprites stayed on the chip)
+  attr.array = new Float32Array(1000); const all = () => assert.deepEqual([r.list.length, r.list[0].start, r.list[0].count], [1, 0, 1000]);
+  r.add(8, 8); r.whole(); all(); assert.equal(attr.needsUpdate, true);
+  attr.needsUpdate = false; r.add(40, 12); all(); assert.equal(attr.needsUpdate, true, 'an add() behind whole(): still ONE range over the whole buffer'); r.add(0, 4); r.add(990, 10); r.add(500, 1); all();
+  attr.onUploadCallback(); assert.equal(r.list.length, 0, 'the buffer made on the chip (three.js clears nothing there): nothing owed any more');
+  r.whole(); attr.clearUpdateRanges(); r.add(40, 12); assert.deepEqual([r.list.length, r.list[0].start, r.list[0].count], [1, 40, 12], 'sent: the next add() is small again');
   for (let i = 0; i < 500; i++) r.add((i * 37) % 900, 3);
   assert.ok([0, 1, 2].every(i => r.list[i] === recs[i]), 'the same three records for ever: nothing made after the first call');
   const src = code(`${SW}ranges.js`), add = src.slice(src.indexOf('    add(start, count) {'), src.indexOf('    whole() {'));
@@ -482,6 +487,7 @@ test('THE RANGED UPLOADS (P4A, as source): the sprites, the ribbons, the blocks 
   assert.equal((fx.match(/RPR\.add\(/g) || []).length, 1); assert.match(fx, /if \(going && dt > 0\) \{ RPR\.add\(q0 \* 12, 24\); RTR\.add\(q0 \* 8, 16\); I\[1\]\+\+; \}/, 'a piece a wheel');
   assert.doesNotMatch(fx, /ribG\.attributes\.\w+\.needsUpdate = true/, 'never the whole ribbon mesh a frame');
   assert.match(fx, /IBR\.whole\(\); rT\.fill\(-100\); RTR\.whole\(\);/, 'a new run: the whole buffers, once');
+  assert.match(fx, /F\.fill\(0\); F\[25\] = 1;/); assert.match(fx, /ribbons\.visible = F\[25\] > 0 \|\| now < F\[15\] \+ RIBBON\.life; F\[25\] = 0;/, '… the trail in the reset\'s own first frame (U11: never with the first slide)');
   // the blocks (the bridge, the towers): only the blocks a layout uses
   assert.match(world, /const RM = ranged\(aM\), RC = ranged\(aCol\), RG = ranged\(aGlow\), RI = ranged\(aInfo\);/);
   assert.match(world, /flush\(n = max\) \{ const k = n < 1 \? 1 : n > max \? max : n; RM\.add\(0, k \* NM\); RC\.add\(0, k \* 3\); RG\.add\(0, k \* 3\); RI\.add\(0, k \* 4\); \}/);

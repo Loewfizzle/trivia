@@ -24,15 +24,15 @@ const TAU = Math.PI * 2, RAD_A = TAU / A16, STEP_M = DS / FP;
 const BACK = 96, FRONT = 448, NS_WIN = BACK + FRONT, CHUNK = 8;      // the ribbon's window: 48 m behind … 224 m ahead; a new one every 4 m
 /** `?road=static`: ONE long window laid once at the start (1.5 km) — a test switch, never the game */
 const NS_STATIC = 3072;
-/** P4A — THE SHARE CARD's HERO FRAME: how much of the picture's width (at the card box's shape) it shows round the car */
+/** THE SHARE CARD's HERO FRAME: how much of the picture's width (at the card box's shape) it shows round the car */
 const SHOT_ZOOM = 0.58;
-/** P5 — the hero frame centres this far (m) behind the car's middle: car + THE BURST at its tail, in the middle of the card */
+/** the hero frame centres this far (m) behind the car's middle: car + THE BURST at its tail, in the middle of the card */
 const SHOT_TAIL = 1.6;
 /** THE ROAD IN SLICES: the NEXT window is built a slice a frame into the OTHER set of buffers; the frame that needs it only swaps the two */
 const RS_NONE = -(1 << 30);
 /** THE SOFT LEVELS: [the soft pass, the night's glow] as shares of the CSS size; 2 = the default; the AUTO rule steps DOWN these first. All made behind the opening */
 export const SOFT = Object.freeze([Object.freeze([0.62, 0.5]), Object.freeze([0.8, 0.75]), Object.freeze([1, 1])]);
-/** the day's shadow filter (P3B): three.js's soft one reads the shadow map SIXTEEN times a pixel of road; this is the same 2 × 2 box
+/** the day's shadow filter: three.js's soft one reads the shadow map SIXTEEN times a pixel of road; this is the same 2 × 2 box
  *  with the texel's own weights — FOUR reads, an edge one texel soft (≈ 2 px of a 3× phone) */
 const SHADOW_4 = `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
 			vec2 texelSize = vec2( 1.0 ) / shadowMapSize;
@@ -49,11 +49,11 @@ const SHOULDER = 1.6, WALL_H = 0.95, WALL_T = 0.55, DECK_T = 2.2;
 export const KERB_W = 0.95, KERB_BLOCK = 1.6;
 export const DAY_ROAD = Object.freeze({ tint: 0.2, kerb: Object.freeze([1.08, 1.12, 1.42]), white: Object.freeze([0.98, 1.0, 1.16]), line: Object.freeze([1, 0.98, 1.16]), lip: 0.16, shade: 0.62, sheen: 0.1 });     // metres: the edge line → the barrier; the barrier; the deck
 const PIER_EVERY = 64, MAX_PIERS = 24, MAX_PARTS = MAX_PIERS * 3;
-/** U7 — how far the foam reaches round a pier's foot (m) */
+/** how far the foam reaches round a pier's foot (m) */
 const FOAM = 2.2;
 const PIER_FOOT = -44;                                                // (a pier's foot: deep in the clouds — it fades out long before)
 const SKY_URL = 'assets/sideways/sky/', WATER_URL = 'assets/freefall/fx/water-normal.webp', ART_REV = 1, SKY_REV = { night: 2, day: 2 };
-/** THE TITLE's picture (P2C): THE LOGO · THE FIRE's sprites (P3A: the atlas) */
+/** THE TITLE's picture: THE LOGO · THE FIRE's sprites (the atlas) */
 const TITLE_URL = 'assets/sideways/title/', WORLD_REV = 1, FX_URL = 'assets/sideways/fx/', FX_REV = 1;
 /** THE LOGO: the build's crop of the owner's picture, px (its own size — it is never drawn larger) · the most it is wide on a wide window (CSS px) */
 export const LOGO = Object.freeze({ w: 1266, h: 274, file: 'logo.webp', most: 640 });
@@ -67,19 +67,19 @@ const SIGN_YAW = 0.4;
 const V_TOP = (DECK_T + WALL_H) / TILE_C, V_T = WALL_T / TILE_C, V_IN = WALL_H / TILE_C;      // (the walls' own v, in tiles)
 /** the most of the screen's height the sky band may take (an upright phone's is ≈ a fifth — the picture at its real size across the screen) */
 const BAND_MAX = 0.26;
-/** the drawn car's record (a Float64Array of DRAWN.n): where each number sits. P3A — what THE FIRE reads: `held` (0 | 1 — the thumb as … */
+/** the drawn car's record (a Float64Array of DRAWN.n): where each number sits. what THE FIRE reads: `held` (0 | 1 — the thumb as … */
 export const DRAWN = Object.freeze({ x: 0, y: 1, h: 2, v: 3, idx: 4, spd: 5, out: 6, t: 7, dt: 8, stage: 9, fade: 10, held: 11, lat: 12, hw: 13, tick: 14, pf: 15, gears: 16, run: 17, ot: 18, side: 19, ft: 20, hid: 21, otick: 22, nm: 23, nms: 24, nmk: 25, hx: 26, hy: 27, sk: 28, skl: 29, skw: 30, ju: 31, jr: 32, jn: 33, jt: 34, jl: 35, why: 36, ch: 37, cg: 38, cid: 39, ct0: 40, cte: 41, ces: 42, chn: 43, cwn: 44, cwid: 45, cwt: 46, gm: 47, gg: 48, rev: 49, sun: 50, n: 51 });   // sun the road corners cleared, eased · rev the engine's revs 0 … 1 · gm + gg the gems grabbed, the latest · cwn cwid cwt THE SHAKE's wrecks, his car, its tick · ch cg cid ct0 cte ces chn THE CHASE (on, THE GAP, his car, start, end, …) · ju jr jn jt jl THE JUMP (flight, ramp, landings, ticks)
 /** the course is built this many samples past the drawn car: every stage's exit is known (traffic.js's PRUNE) before its cars can be on screen */
 const VIEW_BUILD = 1200;
 const LAMPLIGHT = 0xffdc9c;
-/** 7A — THE JUMP's LOOK (docs/sideways.md "JUMPS (7A)" — the picture only: the engine flies the car flat along the road; the view lifts it). … */
+/** THE JUMP's LOOK (docs/sideways.md "JUMPS" — the picture only: the engine flies the car flat along the road; the view lifts it). … */
 export const JUMP_LOOK = Object.freeze({ h: 2.4, rampH: 0.95, lean: 0.11, bounce: 0.09, camLift: 0.09, thump: 0.3, edgeW: 16, arrowM: 6.5, arrowL: 3.4, arrowW: 0.62, markFrom: 30 });
 const ARROWS_MAX = 18;
 export const CHASER = Object.freeze({ near: 4.9, far: 12.5, ease: 3, blend: 0.9, peel: 1.6, peelM: 34, peelSide: 3.2, ram: 4.4, ramS: 0.22, path: 512, hold: 3 });
-/** 7A — a car's height off the deck `u` of the way through its flight (0 … 1): off the lip's height, an arc, down on the far deck */
+/** a car's height off the deck `u` of the way through its flight (0 … 1): off the lip's height, an arc, down on the far deck */
 export const jumpLift = u => JUMP_LOOK.rampH * (1 - u) + 4 * JUMP_LOOK.h * u * (1 - u);
 const RAMP_M = JUMP_RAMP * DS / FP;
-/** THE CHASE LIGHTS (P3A): a pulse every CHASE_M metres of tube, running up the road CHASE_HZ of them a second past a point */
+/** THE CHASE LIGHTS: a pulse every CHASE_M metres of tube, running up the road CHASE_HZ of them a second past a point */
 const CHASE_M = 14, CHASE_HZ = 4.3;
 /** THE CRASH's camera: a thing `d` metres below the deck is seen d / tan(58°) further down the screen — the target slides that far, so
  *  the falling car stays where it was on the screen (it only gets smaller) */
@@ -93,19 +93,19 @@ export function camKick(t, A, dur, rise = CAM_FEEL.rise) {
   const u = (t - rise) / (dur - rise);
   return A * (1 - u * u * (3 - 2 * u));
 }
-/** YOUR BEST's line (P3A): gold */
+/** YOUR BEST's line: gold */
 const BEST_GOLD = 'vec3(1.0, 0.52, 0.06)';
 /** THE WAVE: how far its front travels while the sky crossfades, in bridge lengths */
 const WAVE = 3;
 
-/** U8 — the living sky's colours, a zone each (clear, fog, snow, storm, tunnel): strength · what is left of the dark · the light's gain · the brightest channel */
+/** the living sky's colours, a zone each (clear, fog, snow, storm, tunnel): strength · what is left of the dark · the light's gain · the brightest channel */
 const LIVE = {
   night: [[1.75, 0.68, 1.35, 0.5], [1.8, 0.7, 1.25, 0.5], [2.4, 0.62, 2.1, 0.62], [2.5, 0.95, 3.4, 0.62], [1, 1, 1, 1]],
   day: [[1.35, 0.8, 1.06, 1], [1.7, 0.72, 1, 1], [1.35, 0.8, 1.06, 1], [1.35, 0.8, 1.06, 1], [1, 1, 1, 1]],
 };
 const LOOKS = {
   day: {
-    // (U7 — THE SUNSET: a warm dark road, one plum barrier for every pair, a rose stone bridge)
+    // (THE SUNSET: a warm dark road, one plum barrier for every pair, a rose stone bridge)
     hemiSky: 0xffe2d2, hemiGround: 0x7a6a9c, hemi: 1.5, sun: 2.7, sunColor: 0xffcf9a,
     road: 0xa692c8, wall: 0x5b4668, pier: 0x8a6a90, trim: 0x8a6a94, bridge: 0xe2b3b0, bridgeTrim: 0x8e4a62,
     asK: 1.15, concK: 1.75, pole: 0x9a6f86, glass: 0xf4efe2, dark: 0x1c1d26, body: 0xffffff, titleBack: 0.6,
@@ -123,7 +123,7 @@ const lin1 = v => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
 const CAR_SHADE = `uniform vec2 uCar; uniform vec2 uCarF; uniform vec4 uShade; uniform vec2 uShadeH; uniform vec2 uShadeR;
 ${SHADOW_GLSL}
 float carShade(vec3 p) { vec2 d = p.xz - uCar - uShade.xy + uShadeR * p.y; return uShade.z * swShade(vec2(dot(d, vec2(-uCarF.y, uCarF.x)), dot(d, uCarF)), uShadeH); }`;
-/** U10 — the road by day in TUNNEL CITY, on the screen: its asphalt · its lines */
+/** the road by day in TUNNEL CITY, on the screen: its asphalt · its lines */
 export const CITY_ROAD = Object.freeze({ road: 0x2a2140, line: 0xb8a9d6 });
 const ROAD_PARS = `varying vec3 vLane; varying vec3 vRW;
 uniform vec3 uTint; uniform vec3 uSunC; uniform float uSheen;
@@ -185,7 +185,7 @@ if (uNight > 0.5) {
   float rough = 0.55 + 1.6 * (0.7 - swRough);
   totalEmissiveRadiance += uSunC * uSheen * smoothstep(-8.0, 70.0, up) * rough * (1.0 - 0.7 * swPaint);
 }
-// YOUR BEST (P3A): a glowing gold line across the road at the best run's distance (uBest.x: metres along; under 0 = none) — and, as the
+// YOUR BEST: a glowing gold line across the road at the best run's distance (uBest.x: metres along; under 0 = none) — and, as the
 // car passes it, the road AHEAD flashes gold (uBest.y: 1 → 0)
 if (uBest.x > 0.0) {
   float bd = abs(vLane.z - uBest.x), onRoad = 1.0 - step(vLane.y + 0.2, abs(vLane.x));
@@ -284,13 +284,13 @@ function createBloom(renderer) {
 const SKY_FN = `uniform sampler2D tA; uniform sampler2D tB; uniform float uFade;
 vec3 skyAt(vec2 uv, float soft) {
   vec2 c = vec2(clamp(uv.x, 0.002, 0.998), 1.0 - uv.y);
-  // (P3B: between two GEAR UPs — nearly always — the stage's ONE picture is read, never both)
+  // (between two GEAR UPs — nearly always — the stage's ONE picture is read, never both)
   #ifdef SW_ONE_SKY
   if (uFade >= 0.999) return texture2D(tB, c, soft).rgb;
   #endif
   return mix(texture2D(tA, c, soft).rgb, texture2D(tB, c, soft).rgb, uFade);
 }`;
-/** U8 — THE LIVING SKY (alive.js; uStar: how alive · the strokes' phase · uMelt: how much of the sunset's painted version): two copies shifted along the strokes, faded into each
+/** THE LIVING SKY (alive.js; uStar: how alive · the strokes' phase · uMelt: how much of the sunset's painted version): two copies shifted along the strokes, faded into each
  *  other (the flow map: red right, green down, blue how far a spot may move: none on the sun, the skyline, the horizon) · swRich: deeper, never paler — uRich: the colour's
  *  strength · what is left of the dark · the light's gain · the brightest channel there may be (by night the road's edge stays the brightest line) */
 const LIVE_FN = `uniform sampler2D tFlow; uniform sampler2D tMelt; uniform vec2 uStar; uniform float uMelt; uniform vec4 uRich;
@@ -312,18 +312,18 @@ void main() {
   float top = 1.0 - vUv.y;
   vec2 at = vec2(vUv.x, uTop + min(top / uBand, 1.0) * (uHRow - uTop)); vec3 sky = skyAt(at, 0.0);        // (the band: the picture's rows uTop … the horizon)
   if (uStar.x > 0.0) { vec4 a = swLive(at, 0.0); sky = swRich(uMelt > 0.0 ? mix(sky, a.rgb, uMelt) : a.rgb, uStar.x * a.a); }
-  // (U7 — THE SUN, by day: drawn, never painted — it sinks with the road's corners. uDisc: its radius (of the width) · its middle (from the top) · the disc · its glow)
+  // (THE SUN, by day: drawn, never painted — it sinks with the road's corners. uDisc: its radius (of the width) · its middle (from the top) · the disc · its glow)
   float sunD = 9.0, sunY = 0.0;
   if (uDisc.w > 0.0) { vec2 q = vec2(vUv.x - 0.5, (uDisc.y - top) / uAsp) / uDisc.x; sunD = length(q); sunY = q.y; float o = max(sunD - 0.8, 0.0); sky += uDiscC * uDisc.w * (0.75 * exp(-o * 1.5) + 0.25 * exp(-o * 0.42)); }
   float sx = at.x * 0.99 + 0.005;   // (never into skyAt's clamp: there the step between two pixels is 0, the chip takes the SHARP picture — a light line down the screen's edge)
   vec3 soft = texture2D(tSoft, vUv).rgb, seam = uSeam.x > 0.0 ? skyAt(vec2(sx, uHRow - 0.02), 5.6) : vec3(0.0);
   float low = max(top - uBand, 0.0) / uBand, deep = smoothstep(0.0, 0.32, low);   // (the richer colour grows from the horizon DOWN: the sky's own last rows never get it — the flow map is 0 there)
   if (uSeam.x > 0.0 && uStar.x > 0.0) seam = swRich(seam, uStar.x * deep);
-  // (U8 — by night no straight line: what lies under the horizon begins in the sky's own colour there — uSeam: how much, over what height · alive: the swirl's colours over the fog; U9 — the snowfield lies still)
+  // (by night no straight line: what lies under the horizon begins in the sky's own colour there — uSeam: how much, over what height · alive: the swirl's colours over the fog; the snowfield lies still)
   if (uSeam.x > 0.0 && top > uBand - 0.013) soft = mix(soft, seam, uSeam.x * exp(-max(top - uBand, 0.0) / uSeam.y));
   if (uStar.x * uSeam.z > 0.0 && top > uBand - 0.013) { float t = low; soft = mix(soft, swRich(swPic(vec2(sx, (uHRow - 0.02) * exp(-t * t / (t + 0.4) * 0.62)), mix(5.6, 3.0, min(t * 3.0, 1.0))), deep), uStar.x * uSeam.z * exp(-t * 0.9)); }${BACK_SKY}
   // the horizon: the sky runs into the water over a short haze (the clouds dissolve into it — they never cover the sky)
-  // (U8 — in the night's fog, snow and storm it ends AT the horizon: the band stops there, its last row smeared down read as a strip of upright blocks. In the clear that smear IS the skyline's reflection)
+  // (in the night's fog, snow and storm it ends AT the horizon: the band stops there, its last row smeared down read as a strip of upright blocks. In the clear that smear IS the skyline's reflection)
   float k = smoothstep(uBand - 0.012, uBand + (uSeam.x > 0.0 ? mix(0.02, 0.004, smoothstep(0.02, 0.035, uSeam.y)) : 0.02), top);
   vec3 c = mix(sky, soft, k);
   c += uHaze * exp(-abs(top - uBand) * 46.0) * 0.16;
@@ -331,7 +331,7 @@ void main() {
   if (uDisc.z > 0.0) { float px = fwidth(sunD); c = mix(c, mix(uDiscC, uDiscP, smoothstep(-0.55, 0.95, sunY)), uDisc.z * (1.0 - smoothstep(1.0 - px, 1.0 + px, sunD)) * (1.0 - smoothstep(uBand - 0.0008, uBand + 0.0008, top))); }
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
-  gl_FragColor.rgb *= uDim;   // (U5 — NUCLEAR's ignition: DIM_K)
+  gl_FragColor.rgb *= uDim;   // (NUCLEAR's ignition: DIM_K)
   gl_FragColor.rgb += (grain(gl_FragCoord.xy) - 0.5) * (2.0 / 255.0);
 }`;
 
@@ -346,7 +346,7 @@ void main() {
   vec2 sc = gl_FragCoord.xy / uRes; float top = 1.0 - sc.y;
   float t = max(top - uBand, 0.0) / uBand;                         // band heights below the horizon
   // (FREEFALL's ripple map — its slopes are stored × 10; two layers that drift across each other)
-  // (U7 — by day the coarse one gives its place to the two fine ones that cross: g1 · g2)
+  // (by day the coarse one gives its place to the two fine ones that cross: g1 · g2)
   bool day = uNight < 0.5;
   vec2 n1 = day ? vec2(0.0) : texture2D(tN, vW.xz * 0.0125 + vec2(uT * 0.011, uT * 0.006)).xy * 2.0 - 1.0;
   vec2 n2 = texture2D(tN, vW.xz * 0.031 + vec2(-uT * 0.009, uT * 0.014)).xy * 2.0 - 1.0;
@@ -355,7 +355,7 @@ void main() {
   vec2 n = day ? n2 * 0.7 + (g1 + g2) * vec2(1.6, 0.8) * (0.2 + 0.8 * smoothstep(0.0, 0.7, t)) : n1 + n2 * 0.7;                    // (by day the mirror is broken by its own ripples: a cloud's edge is never one long stroke)
   float up = 1.0 - exp(-t * 0.62);                                 // how far up the picture the mirror has climbed
   vec2 uv = vec2(sc.x + n.x * 0.03, clamp((1.0 - up) * uHRow - n.y * (0.035 + 0.03 * up) - 0.004, 0.01, uHRow));
-  // (U8 — by night the painted sun is read very softly: its mirror image is a glow, never a block — the path below is its light)
+  // (by night the painted sun is read very softly: its mirror image is a glow, never a block — the path below is its light)
   float sun = day ? 0.0 : exp(-pow((sc.x - 0.5) / 0.3, 4.0)) * exp(-t * 0.35); if (!day) uv.x -= n.x * 0.024 * sun;
   vec3 refl = skyAt(uv, day ? 2.4 + t * 0.8 : mix(1.2 + t * 0.8 + uWet.z * exp(-t * 5.0), 6.4, sun));
   // (the painted strokes, softly: the picture's own marks — a sharp read over a soft one — lying flat on the water, at their real size)
@@ -366,7 +366,7 @@ void main() {
   if (uStar.x > 0.0) { al = uStar.x * (1.0 - smoothstep(0.15, uWet.y, t)); refl = mix(refl, swRich(swLive(uv, mix(1.0 + t * 0.6, 6.0, sun)).rgb, 1.0), al); }
   vec3 c;
   if (day) {
-    // U7 — THE SUNSET's SEA: the sky only near the horizon, deep + teal toward you; fine ripples that cross, light and dark; under the sun a narrow
+    // THE SUNSET's SEA: the sky only near the horizon, deep + teal toward you; fine ripples that cross, light and dark; under the sun a narrow
     // column of short bright flecks, all the way down (uPath: weaker as it sinks)
     float rip = g1.y + g2.y, crest = smoothstep(0.16, 0.55, rip), near = smoothstep(0.0, 1.5, t);
     c = mix(refl, uSea, (0.12 + 0.86 * near) * (1.0 - 0.6 * al)) * (1.0 + 0.34 * clamp(rip, -1.0, 1.0)) + refl * crest * 0.16;
@@ -401,7 +401,7 @@ const CLOUD_F = `uniform sampler2D tC; uniform vec3 uLit; uniform vec3 uShade; u
 varying vec2 vUv; varying vec2 vQ; varying float vA;
 void main() {
   float a = texture2D(tC, vUv).r;
-  // (U7: by day only the storm has clouds here — soft all round: over the open sea a sharp edge reads as a stain)
+  // (by day only the storm has clouds here — soft all round: over the open sea a sharp edge reads as a stain)
   if (uSoft > 0.5) { vec2 k = vec2(dFdx(vUv.x) / max(abs(dFdx(vQ.x)), 1e-5), dFdy(vUv.y) / max(abs(dFdy(vQ.y)), 1e-5)) * 0.09;
     a = (a + texture2D(tC, vUv + vec2(k.x, 0.0)).r + texture2D(tC, vUv - vec2(k.x, 0.0)).r + texture2D(tC, vUv + vec2(0.0, k.y)).r + texture2D(tC, vUv - vec2(0.0, k.y)).r) * 0.2 * smoothstep(1.2, 0.5, length(vQ * 2.0 - 1.0)); }
   float alpha = smoothstep(0.02, uSoft > 0.5 ? 0.4 : 0.42, a) * vA * uK;
@@ -429,7 +429,7 @@ void main() {
   if (vKind > 2.5) { vec4 f = swFoam(vFo, vec2(1.7), uT, uDeep, uDry); if (f.a < 0.02) discard; gl_FragColor = vec4(f.rgb, f.a * uFoot * vFar);
   #include <colorspace_fragment>
   return; }
-  float a = mix(smoothstep(uNight > 0.5 ? -34.0 : -60.0, -9.0, vY), 1.0 - uDry.a * smoothstep(-44.0, -66.0, vY), uFoot) * vFar;   // (U7: by day it is seen further down into the fog)
+  float a = mix(smoothstep(uNight > 0.5 ? -34.0 : -60.0, -9.0, vY), 1.0 - uDry.a * smoothstep(-44.0, -66.0, vY), uFoot) * vFar;   // (by day it is seen further down into the fog)
   float conc = 0.4 + 0.85 * texture2D(tConc, vCu).g;                         // (the concrete's own picture on the piers + the towers)
   // 0 a pier · 1 a tower (lit like the deck's walls) · 2 a cable (by night a neon line: unlit)
   vec3 c = vKind < 0.5 ? uPier * vLight * conc : vKind < 1.5 ? uTower * vLight * conc : uCable * mix(vLight, 1.0, uNight);
@@ -438,7 +438,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-/** U5 — NUCLEAR's ignition darkens the world BEHIND the road: sky, water, clouds, towers, the tunnel's walls × (1 − this × fx's `dim`), on the screen's own colour */
+/** NUCLEAR's ignition darkens the world BEHIND the road: sky, water, clouds, towers, the tunnel's walls × (1 − this × fx's `dim`), on the screen's own colour */
 export const DIM_K = 0.45;
 /** THE TAIL LIGHT on the road by night: ONE flat ellipse, `w` × `l` m, `back` m behind the lamps; two hard steps (`k`: middle · rim, `in` the middle's share) — NONE while the jets are lit */
 export const TAIL_POOL = Object.freeze({ w: 2.9, l: 1.56, back: 0.25, in: 0.62, k: Object.freeze([0.35, 0.15]) });
@@ -482,7 +482,7 @@ void main() { gl_FragColor = vec4(texture2D(tSign, vUv).rgb * uK * mix(vec3(1.0)
   #include <colorspace_fragment>
 }`;
 const RAMP_V = `attribute float aTop; varying vec2 vUv; varying float vTop; varying vec3 vRW; void main() { vUv = uv; vTop = aTop; vRW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const DAY_INK = 'const vec3 DAY_CREAM = vec3(1.0, 0.939, 0.838), DAY_EDGE = vec3(0.0232, 0.0091, 0.0395);';   // (U2: #FFF8EC · #2A1838, linear)
+const DAY_INK = 'const vec3 DAY_CREAM = vec3(1.0, 0.939, 0.838), DAY_EDGE = vec3(0.0232, 0.0091, 0.0395);';   // (#FFF8EC · #2A1838, linear)
 const RAMP_F = `${DAY_INK} ${CAR_SHADE} varying vec3 vRW; uniform vec3 uA; uniform vec3 uB; uniform vec3 uDa; uniform vec3 uDb; uniform float uNight; uniform float uGlow; uniform float uT; varying vec2 vUv; varying float vTop;
 void main() {
   float x = abs(vUv.x - 0.5) * 2.0, c = fract(vUv.y * 3.0 + x * 0.75 - uT * 1.2), chev = step(0.5, c) * step(c, 0.84) * vTop;
@@ -493,7 +493,7 @@ void main() {
     float on = max(chev, rim);
     col = uGlow > 0.5 ? neon * on * 1.5 : mix(vec3(0.04, 0.035, 0.07) * (0.5 + 0.5 * vTop), neon * 1.2, on);
   } else {
-    // (U2: the arrows' own cream + its 2 pt dark edge, on the pair's plain pastel)
+    // (the arrows' own cream + its 2 pt dark edge, on the pair's plain pastel)
     col = mix(vec3(0.56, 0.54, 0.57), mix(uDa, uDb, 0.4) * 0.8, vTop);
     col = mix(col, DAY_EDGE, step(0.42, c) * step(c, 0.92) * vTop);
     col = mix(col, DAY_CREAM, chev);
@@ -521,7 +521,7 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
-/** 7B — THE LANE CALL's arrows: ARROWS_MAX flat quads (their places written when a jump is placed — never in a frame) */
+/** THE LANE CALL's arrows: ARROWS_MAX flat quads (their places written when a jump is placed — never in a frame) */
 function arrowGeometry(THREE) {
   const g = new THREE.BufferGeometry(), n = ARROWS_MAX, I = [], U = [], A = [];
   for (let i = 0; i < n; i++) { U.push(0, 0, 1, 0, 0, 1, 1, 1); A.push(i, i, i, i); const o = i * 4; I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
@@ -535,13 +535,13 @@ const EDGE_F = `uniform vec3 uSunDir; uniform float uNight; uniform float uTun; 
 void main() {
   float l = uNight > 0.5 ? 0.5 + 0.3 * max(vN.y, 0.0) : 0.42 + 0.62 * max(dot(vN, normalize(uSunDir)), 0.0);
   vec3 c = vC.r > 1.0 ? vC : vC * l;
-  if (uNight < 0.5 && vC.r <= 1.0) c *= vec3(1.12, 0.72, 0.7);   // (U7: warm in the evening, never grey)
+  if (uNight < 0.5 && vC.r <= 1.0) c *= vec3(1.12, 0.72, 0.7);   // (warm in the evening, never grey)
   if (vC.r < 0.0) c = vec3(0.84, 0.68, 0.62);
   if (vC.r <= 1.0) c = mix(c * mix(vec3(1.0), vec3(0.78, 0.64, 1.12), uPlum), dot(c, vec3(0.4)) * vec3(0.3, 0.22, 0.5), uTun);
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
-/** 7A — the ramp's wedge: 1 m wide (scaled to its lane), RAMP_M long up the road (local −z), JUMP_LOOK.rampH high at the lip */
+/** the ramp's wedge: 1 m wide (scaled to its lane), RAMP_M long up the road (local −z), JUMP_LOOK.rampH high at the lip */
 function rampGeometry(THREE) {
   const L = RAMP_M, H = JUMP_LOOK.rampH;
   const P = [-0.5, 0, 0, 0.5, 0, 0, -0.5, H, -L, 0.5, H, -L,   -0.5, 0, 0, -0.5, H, -L, -0.5, 0, -L,   0.5, 0, 0, 0.5, 0, -L, 0.5, H, -L,   -0.5, 0, -L, 0.5, 0, -L, 0.5, H, -L, -0.5, H, -L];
@@ -637,7 +637,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
 
   // ---- the lights (on every layer: a pass that saw no lights would re-key every material — the other games' rule)
   const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight();
-  const SUN_DIR = new THREE.Vector3(...SUN), SHADE_FROM = new THREE.Vector3(...SUN_DAY);   // (U6: light.js — the ONE sun · U7: … by day the shadows' own, never toward the sun you see)
+  const SUN_DIR = new THREE.Vector3(...SUN), SHADE_FROM = new THREE.Vector3(...SUN_DAY);   // (light.js — the ONE sun · … by day the shadows' own, never toward the sun you see)
   sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.near = 10; sun.shadow.camera.far = 160; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
   const sc = sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.updateProjectionMatrix();
   hemi.layers.enableAll(); sun.layers.enableAll();
@@ -648,13 +648,13 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   const blank = new THREE.DataTexture(new Uint8Array([20, 12, 40, 255]), 1, 1); blank.colorSpace = THREE.SRGBColorSpace; blank.needsUpdate = true;
   const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); flat.needsUpdate = true;
   const skyU = { tA: { value: blank }, tB: { value: blank }, uFade: { value: 1 }, uBand: { value: 0.2 }, uHRow: { value: 0.76 }, uTop: { value: 0 } };
-  // U8 — THE LIVING SKY: AL its record (alive.js) · FLOWT + MELTT a look's flow maps + the sunset's painted versions, by SLOT (0 · 1 the two gears, 2 fog, 3 snow, 4 storm)
+  // THE LIVING SKY: AL its record (alive.js) · FLOWT + MELTT a look's flow maps + the sunset's painted versions, by SLOT (0 · 1 the two gears, 2 fog, 3 snow, 4 storm)
   const AL = aliveNew(), FLOWT = { night: [null, null, null, null, null], day: [null, null, null, null, null] }, MELTT = [null, null, null, null, null];
   const slotOf = stage => { const d = districtOf(stage); return d === TUNNEL ? -1 : d ? d + 1 : (stage % 2 + 2) % 2; };
   const liveU = { tFlow: { value: flat }, tMelt: { value: blank }, uStar: { value: new THREE.Vector2(0, 0) }, uMelt: { value: 0 }, uRich: { value: new THREE.Vector4() } }, seamU = { value: new THREE.Vector3(0, 0.03, 0) }, wetU = { value: new THREE.Vector3(0, 1, 0) };
-  /** the day's melts come BEHIND the opening, never while a car drives (U10: but the first gear's): LATE their slots to fetch · LANDED decoded, waiting for a frame between runs · LT: [0] a bit a slot that is on its way · [1] a car drives · [2] the stage is open (opened) */
+  /** the day's melts come BEHIND the opening, never while a car drives (but the first gear's): LATE their slots to fetch · LANDED decoded, waiting for a frame between runs · LT: [0] a bit a slot that is on its way · [1] a car drives · [2] the stage is open (opened) */
   const MELT_WAIT = 1500, LATE = [], LANDED = [], LT = new Int32Array(3), V4 = r => new THREE.Vector4(...r), LIVEV = { night: LIVE.night.map(V4), day: LIVE.day.map(V4) };
-  /** U7 — by day, where no clouds lie under the road, the piers + the bridge run down to the water (1) · else they sink into the clouds (0) */
+  /** by day, where no clouds lie under the road, the piers + the bridge run down to the water (1) · else they sink into the clouds (0) */
   const footU = { value: 0 }, lipU = { value: 0 };
   const nightU = { value: 1 }, hazeU = { value: new THREE.Color() }, timeU = { value: 0 }, camU = { value: new THREE.Vector3() };
   // ---- THE NEON PALETTES (the add-on, Dec 4 — the owner: "always the same pink + cyan"): the neon is a PAIR (world.js#NEONS — its first …
@@ -708,7 +708,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
     }
   }
   cloudG.setAttribute('aBase', new THREE.InstancedBufferAttribute(cBase, 3)); cloudG.setAttribute('aInfo', new THREE.InstancedBufferAttribute(cInfo, 4)); cloudG.setAttribute('aCell', new THREE.InstancedBufferAttribute(cCell, 4));
-  // (P2C: TWO draws of the one field — the far + the middle layer UNDER the towers through the clouds, the near layer OVER them: a
+  // (TWO draws of the one field — the far + the middle layer UNDER the towers through the clouds, the near layer OVER them: a
   //  tower rises out of the lower clouds, the near ones drift across it)
   const CLOUD_FAR = CLOUD_LAYERS[0][1] + CLOUD_LAYERS[1][1];
   cloudG.instanceCount = CLOUD_FAR;
@@ -716,7 +716,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   cloudG2.index = cloudG.index; cloudG2.setAttribute('position', cloudG.attributes.position); cloudG2.setAttribute('uv', cloudG.attributes.uv);
   cloudG2.setAttribute('aBase', new THREE.InstancedBufferAttribute(cBase.subarray(CLOUD_FAR * 3), 3)); cloudG2.setAttribute('aInfo', new THREE.InstancedBufferAttribute(cInfo.subarray(CLOUD_FAR * 4), 4)); cloudG2.setAttribute('aCell', new THREE.InstancedBufferAttribute(cCell.subarray(CLOUD_FAR * 4), 4));
   cloudG2.instanceCount = CLOUD_N - CLOUD_FAR;
-  const cloudU = { tC: { value: blank }, uCam: camU, uUp: { value: new THREE.Vector3(0, Math.cos(PITCH), -Math.sin(PITCH)) }, uTile: { value: new THREE.Vector2(TILE_X, TILE_Z) }, uT: timeU, uSoft: { value: 0 }, uNight: { value: 1 },   // (U7: 1 = lit from BELOW — the night, and by day the storm's)
+  const cloudU = { tC: { value: blank }, uCam: camU, uUp: { value: new THREE.Vector3(0, Math.cos(PITCH), -Math.sin(PITCH)) }, uTile: { value: new THREE.Vector2(TILE_X, TILE_Z) }, uT: timeU, uSoft: { value: 0 }, uNight: { value: 1 },   // (1 = lit from BELOW — the night, and by day the storm's)
     uLit: { value: new THREE.Color() }, uShade: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() } };
   const cloudM = new THREE.ShaderMaterial({ vertexShader: CLOUD_V, fragmentShader: CLOUD_F, uniforms: cloudU, transparent: true, depthTest: false, depthWrite: false });
   const clouds = new THREE.Mesh(cloudG, cloudM), cloudsNear = new THREE.Mesh(cloudG2, cloudM);
@@ -766,7 +766,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   topDayM.onBeforeCompile = sh => {
     sh.uniforms.uTopA = { value: NEON.ta }; sh.uniforms.uTopB = { value: NEON.tb };
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTopA; uniform vec3 uTopB;')
-      .replace('#include <color_fragment>', `diffuseColor.rgb *= uTopA * vColor.r + uTopB * vColor.g;\n`);   // (U7: no chase lights on it by day — on the one plum rail they read as loose bright pieces)
+      .replace('#include <color_fragment>', `diffuseColor.rgb *= uTopA * vColor.r + uTopB * vColor.g;\n`);   // (no chase lights on it by day — on the one plum rail they read as loose bright pieces)
   };
   const TUBE_V = 'attribute vec3 color; attribute vec2 aCh; varying vec2 vSide; varying float vZ; varying vec2 vCh; varying vec2 vXZ; void main() { vSide = color.rg; vCh = aCh; vec4 w = modelMatrix * vec4(position, 1.0); vZ = w.z; vXZ = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }';
   const TUBE_F = `uniform vec3 uA0; uniform vec3 uB0; uniform vec3 uA1; uniform vec3 uB1; uniform vec4 uWave; uniform float uT; uniform float uChase; uniform vec3 uBreak; varying vec2 vSide; varying float vZ; varying vec2 vCh; varying vec2 vXZ;
@@ -860,11 +860,11 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   bridgeU.uFoot = footU; bridgeU.uBand = skyU.uBand; bridgeU.uAccA = { value: NEON.xa }; bridgeU.uAccB = { value: NEON.xb };
   const bridge = bridgeB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_F, uniforms: bridgeU, transparent: true }));
   bridge.renderOrder = 1; bridge.visible = false; bridge.castShadow = true; scene.add(bridge);
-  // (its shadow's own depth material: the blocks' taper. P3A: THE HEAD is solid — its shadow lies across the deck, the car drives through it)
+  // (its shadow's own depth material: the blocks' taper. THE HEAD is solid — its shadow lies across the deck, the car drives through it)
   const bridgeDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   bridgeDepth.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aInfo;')
-      // (U7 — by day the fan is not there, and foam throws no shadow)
+      // (by day the fan is not there, and foam throws no shadow)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed.xz *= mix(vec2(1.0), aInfo.yz, position.y + 0.5); if (aInfo.x > 3.5 || abs(aInfo.w - ${FAN.toFixed(2)}) < 0.05) transformed = vec3(0.0);`);
   };
   bridge.customDepthMaterial = bridgeDepth;
@@ -872,7 +872,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   bridgeGlow.visible = false;
   // THE TOWERS THROUGH THE CLOUDS: in THE SOFT PASS (never across the deck or the barriers), between the lower clouds and the near ones
   const skyDecoU = decoU(new THREE.Vector4(-78, -42, 0.14, 0.85)), skyB = createBlocks(THREE, SKY_MAX);
-  const SKY_GLOW = 0.24; skyDecoU.uGlowK.value = SKY_GLOW; skyDecoU.uNeonK.value = 0.275; { const c = new THREE.Color(0x140f2e); skyDecoU.uRoof.value.set(c.r, c.g, c.b, 1); }   // (U9: 57 % of the light before · dark roofs)
+  const SKY_GLOW = 0.24; skyDecoU.uGlowK.value = SKY_GLOW; skyDecoU.uNeonK.value = 0.275; { const c = new THREE.Color(0x140f2e); skyDecoU.uRoof.value.set(c.r, c.g, c.b, 1); }   // (57 % of the light before · dark roofs)
   skyDecoU.uCut.value.z = 1;
   // (the towers stand beside the road, not along the bridge: no wave for them — the pair crossfaded with the sky, before = behind)
   skyDecoU.uSeq = { value: new THREE.Vector4(0, 1, 1e6, 0) }; skyDecoU.uNeonA0 = skyDecoU.uNeonA1 = { value: NEON.a }; skyDecoU.uNeonB0 = skyDecoU.uNeonB1 = { value: NEON.b };
@@ -880,7 +880,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   skyline.renderOrder = -4; skyline.visible = false; soft.add(skyline);
   const skyGlow = ride(skyB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_GLOW_F, uniforms: skyDecoU })), skyline, false);
   skyGlow.visible = false;
-  // (U10: the city's towers lie in the skyline's own blocks — never both at once)
+  // (the city's towers lie in the skyline's own blocks — never both at once)
   const MOUTH_O = STAGES[Math.min(TUNNEL_FROM, STAGES.length - 1)][COL.w] / 10 + SHOULDER + WALL_T;   // (the deck's half width at THE MOUTH)
   const cityMesh = skyB.mesh(DV.cityM); cityMesh.renderOrder = -4; cityMesh.visible = false; soft.add(cityMesh); DV.cityMeshes.push(cityMesh);
   /** the towers standing now (the tests' eyes): x, z (metres, three's axes), its kind, its tip's height — four numbers a tower */
@@ -964,13 +964,13 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const setGlowCol = (q, c, k) => { for (let v = 0; v < 4; v++) { const o = (q * 4 + v) * 3; glC[o] = c.r * k; glC[o + 1] = c.g * k; glC[o + 2] = c.b * k; } glowG.attributes.aCol.needsUpdate = true; };
   const TAILC = { r: 1, g: 0.165, b: 0.165 }, paintC = new THREE.Color(0xff2fa0);
 
-  // ---- THE FIRE (P3A — fx.js): the sprites + the ribbons (+ their twins in the glow's scene), the moments, THE EVENT BUS
+  // ---- THE FIRE (fx.js): the sprites + the ribbons (+ their twins in the glow's scene), the moments, THE EVENT BUS
   const fx = createFx(THREE, { scene, ride, timeU, nightU, up: cloudU.uUp.value, neon: NEON, D: DRAWN, calm: CALM, reduced: REDUCED, enabled: FX_ON, parts: partsOn, skid, jump: JUMP_LOOK }), FN = fx.N;
-  // U8 — THE LIVING SKY is lit by NUCLEAR itself (the streak's own event: the driven car's, the watched one's, the test page's repeat) — never under reduced motion
-  // (U10: in the city its lights surge instead — softly under reduced motion)
+  // THE LIVING SKY is lit by NUCLEAR itself (the streak's own event: the driven car's, the watched one's, the test page's repeat) — never under reduced motion
+  // (in the city its lights surge instead — softly under reduced motion)
   const nuke = () => { if (!REDUCED) aliveLight(AL, timeU.value); DV.surge(timeU.value); };
   fx.on('streak', p => { if (p.level === 3 && p.how === STREAK_HOW.up) nuke(); });
-  // U9 — UNSTOPPABLE (20) and IMPOSSIBLE (30): the streak's level stays 3 from 10 on, so the crossing has its own event
+  // UNSTOPPABLE (20) and IMPOSSIBLE (30): the streak's level stays 3 from 10 on, so the crossing has its own event
   fx.on('mark', p => { if (p.n === 20 || p.n === 30) nuke(); });
   const SBOX = new Float64Array([-1, 0, 0, 0]);
   const HUD_EDGE = 28, HUD_PAD = 6, HUD_FLOOR = 1;   // (THE SCORE UP TOP: the score fades, never the cars — P5's 0.2; the box is THE COVER's)
@@ -978,7 +978,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const LASTD = new Float64Array(1), COV = new Float64Array(1), COV_AHEAD = 230, COV_STEP = 4, COV_PAD = 4, COV_CAR_H = 3.4;
   const QX = new Float64Array(5), QY = new Float64Array(5), RX = new Float64Array(4), RY = new Float64Array(4);
   function coverFrame(didx) { COV[0] = SBOX[0] < 0 ? 0 : coverOf(didx, SBOX[0], SBOX[1], SBOX[2], SBOX[3]); }
-  // (U1 — the camera's whole matrix once a frame, the point through PT: a decimal handed to a call is boxed — 700 a frame, 6 KB of garbage, the heap's biggest filler)
+  // (the camera's whole matrix once a frame, the point through PT: a decimal handed to a call is boxed — 700 a frame, 6 KB of garbage, the heap's biggest filler)
   const VP = new Float64Array(16), PT = new Float64Array(3), LS = new Float64Array(5), AX = new Float64Array(2);   // (LS: the slice before — its two corners + its lift · AX: the axis)
   function camNow() { const p = cam.projectionMatrix.elements, m = cam.matrixWorldInverse.elements; for (let c = 0; c < 16; c += 4) for (let i = 0; i < 4; i++) VP[c + i] = p[i] * m[c] + p[i + 4] * m[c + 1] + p[i + 8] * m[c + 2] + p[i + 12] * m[c + 3]; }
   function onPic(q) {
@@ -1029,17 +1029,17 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     HUDU.uHudF.value.set(HUD_EDGE * k, HUD_FLOOR);
   }
   const TR = trafficKit ? createTraffic(scene, trafficKit, REDUCED, HUDU) : null;
-  // (U2: the cop hides the glow layer behind him, as your own car does — in a chase your tyres' neon was drawn right across his black + white)
+  // (the cop hides the glow layer behind him, as your own car does — in a chase your tyres' neon was drawn right across his black + white)
   const copOcc = TR ? new THREE.InstancedMesh(TR.meshes[3].geometry, occMI, TR.meshes[3].instanceMatrix.count) : null;
   if (copOcc) { copOcc.instanceMatrix = TR.meshes[3].instanceMatrix; copOcc.count = 0; ride(copOcc, TR.meshes[3], true); }
-  // v13 — GOLD GEMS (gemview.js — LOOK ONLY: the engine grabs them) + SMART TRAFFIC's air brake (cars.js sees a semi start to brake → the event)
+  // GOLD GEMS (gemview.js — LOOK ONLY: the engine grabs them) + SMART TRAFFIC's air brake (cars.js sees a semi start to brake → the event)
   const GM = createGems(THREE, { scene, ride, nightU, reduced: REDUCED, onGrab: (x, y, z) => fx.gem(x, y, z) });
   if (TR) TR.onBrake = () => fx.brake();
   let fxTex = null;
 
   // ---- THE CAR
   let car = null, lampGlow = null, glassGlow = null;
-  // (P3A — THE POP-UP HEADLIGHTS: the headlights' glass is the pods' — its glow twin has its own material: dark until they snap on)
+  // (THE POP-UP HEADLIGHTS: the headlights' glass is the pods' — its glow twin has its own material: dark until they snap on)
   const lampGlowM = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), glassGlowM = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), carOcc = [];
   function setCar(c) {
     if (car) { scene.remove(car.group); if (lampGlow) unride(lampGlow); if (glassGlow) unride(glassGlow); for (const m of carOcc) unride(m); carOcc.length = 0; }
@@ -1047,7 +1047,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     car.group.traverse(o => { for (const m of o.material && !(car.beam && o === car.podGlass) ? [].concat(o.material) : []) { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; } });   // (THE SOFT LIGHTS: its own glows stay off its body)
     car.paint.color.copy(paintC);
     lampGlow = ride(new THREE.Mesh(car.lamps.geometry, lampGlowM), car.lamps, false);
-    // (U3: the beams are in the glass's mesh — its glow twin has the same points, without them)
+    // (the beams are in the glass's mesh — its glow twin has the same points, without them)
     const gg = new THREE.BufferGeometry(), g0 = car.podGlass.geometry; for (const k in g0.attributes) gg.setAttribute(k, g0.attributes[k]); gg.setIndex(g0.index); if (car.beam) gg.setDrawRange(0, g0.userData.solid);
     glassGlow = ride(new THREE.Mesh(gg, glassGlowM), car.podGlass, false);
     if (fx) fx.setCar(car);
@@ -1065,7 +1065,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const rampG = rampGeometry(THREE);
   const ramp = new THREE.Mesh(rampG, new THREE.ShaderMaterial({ vertexShader: RAMP_V, fragmentShader: RAMP_F, uniforms: rampU, side: THREE.DoubleSide }));
   const rampGlow = new THREE.Mesh(rampG, new THREE.ShaderMaterial({ vertexShader: RAMP_V, fragmentShader: RAMP_F, uniforms: rampGlowU, side: THREE.DoubleSide }));
-  // 7B — THE LANE CALL's arrows (made once, ALWAYS drawn — parked far under the world when no jump is near: compiled by the warm-up)
+  // THE LANE CALL's arrows (made once, ALWAYS drawn — parked far under the world when no jump is near: compiled by the warm-up)
   const arrowU = { ...rampU, uGlow: { value: 0 } }, arrowGlowU = { ...rampU, uGlow: { value: 1 } }, arrowG = arrowGeometry(THREE), AP = arrowG.getAttribute('position').array;
   const arrows = new THREE.Mesh(arrowG, new THREE.ShaderMaterial({ vertexShader: ARROW_V, fragmentShader: ARROW_F, uniforms: arrowU, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
   // (THE SOFT LIGHTS + THE FAIRNESS RULE: … nor the road's SIGNALS — the ramp's chevrons + THE LANE CALL's arrows keep their own colour under a
@@ -1073,7 +1073,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   for (const m of [ramp.material, arrows.material]) { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; }
   const arrowsGlow = new THREE.Mesh(arrowG, new THREE.ShaderMaterial({ vertexShader: ARROW_V, fragmentShader: ARROW_F, uniforms: arrowGlowU, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
   arrows.renderOrder = 1;
-  /** JC (7B — THE LANE CALL): [0] the first arrow's sample (−1 none) · [1] the ramp's start sample · [2..3] the lane's point at the ramp's start (x, z) ·
+  /** JC (THE LANE CALL): [0] the first arrow's sample (−1 none) · [1] the ramp's start sample · [2..3] the lane's point at the ramp's start (x, z) ·
    *  [4] the HUD marker's alpha now · [5] its x (CSS px) · [6] how many arrows */
   const JC = new Float64Array([-1, -1, 0, 0, 0, 0, 0]);
   const JTIP = [], edgeG = edgeGeometry(THREE, JTIP), edgeM = new THREE.ShaderMaterial({ vertexShader: EDGE_V, fragmentShader: EDGE_F, uniforms: { uSunDir: { value: SUN_DIR }, uNight: nightU, uLip: lipU, uTun: roadU.uTun, uPlum: { value: 0 } } });
@@ -1142,7 +1142,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     sample(r0);
     JC[0] = a0; JC[1] = r0; JC[2] = SM[0] + Math.cos(SM[2]) * off; JC[3] = SM[1] + Math.sin(SM[2]) * off; JC[6] = n;
   }
-  /** 7A — THE BROKEN GAP in the deck's ribbon: a sample strictly inside a gap → the sample its geometry collapses onto (its first half the
+  /** THE BROKEN GAP in the deck's ribbon: a sample strictly inside a gap → the sample its geometry collapses onto (its first half the
    *  lip's, its second the far edge's: every quad touching it has no area — a clean hole, the world below seen through it), −1 = road */
   function gapTo(k) {
     if (!C || k < 0 || k >= C.n) return -1;
@@ -1199,7 +1199,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     // THE INVISIBLE CAR HOTFIX: the lit car is hidden (he IS the chaser) only while his slot still holds HIS stage — carsee.js checks it again
     { const ls = Math.floor(CHS[10] / TRAFFIC_MAX); CHR[5] = CHS[2] > 0 && ls >= 0 && ls < 4 && Cc.tsK[ls] >= 0 && Cc.tsK[ls] === CHR[CH_STAGE] ? CHS[10] : -1; }
     if (CHS[2] <= 0) { CHR[0] = 0; ghostCops(); return; }
-    // v12 — THE WRECK: the chase ended by THE SHAKE — he goes for the car you threaded, hits it, tumbles off behind you
+    // THE WRECK: the chase ended by THE SHAKE — he goes for the car you threaded, hits it, tumbles off behind you
     if (d[DRAWN.cwn] > WR[1]) {
       WR[1] = d[DRAWN.cwn]; WR[0] = now; WR[2] = d[DRAWN.cwid]; WR[3] = 0; WR[4] = CHR[1]; WR[5] = CHR[2]; WR[6] = CHR[3]; WR[8] = d[DRAWN.spd];
       WR[7] = copAt(Cc, WR[2], d[DRAWN.ft]) && (CP[0] - CHR[1]) * Math.cos(CHR[3]) - (CP[1] - CHR[2]) * Math.sin(CHR[3]) > 0 ? -1 : 1;   // (away from the car: it is on his right → he tumbles left)
@@ -1236,16 +1236,16 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     // (the light-up: from the lit car's place onto your line)
     const b = Math.min(1, (now - CHS[3]) / CHASER.blend);
     if (b < 1) { const k = b * b * (3 - 2 * b); x = CHS[4] + (x - CHS[4]) * k; y = CHS[5] + (y - CHS[5]) * k; h = CHS[6] + (h - CHS[6]) * k; }
-    CHR[0] = a; CHR[1] = x; CHR[2] = y; CHR[3] = h; CHR[4] = WR[3] === 2 ? 0 : 1;   // (v12: a wrecked cop's lights stay out until the next chase lights)
+    CHR[0] = a; CHR[1] = x; CHR[2] = y; CHR[3] = h; CHR[4] = WR[3] === 2 ? 0 : 1;   // (a wrecked cop's lights stay out until the next chase lights)
     ghostCops();
   }
-  /** U5 — how far THE CHASER's middle is from your car's, metres, while he drives on your tail (drawn whole, behind you); else 0 (fx's jets end before him) */
+  /** how far THE CHASER's middle is from your car's, metres, while he drives on your tail (drawn whole, behind you); else 0 (fx's jets end before him) */
   function copBehind(cx, cz, v) {
     if (CHR[0] < 0.5 || WR[0] >= 0 || CHS[2] <= 0 || CHS[7] >= 0) return 0;
     const dx = CHR[1] - cx, dz = -CHR[2] - cz;
     return dx * Math.sin(v) - dz * Math.cos(v) < 0 ? Math.sqrt(dx * dx + dz * dz) : 0;
   }
-  /** v12 — ONE FRAME of THE WRECK (WR): the lunge to the threaded car's tail · THE HIT (fx.wreck, once) · the tumble off behind you (CHR) */
+  /** ONE FRAME of THE WRECK (WR): the lunge to the threaded car's tail · THE HIT (fx.wreck, once) · the tumble off behind you (CHR) */
   function wreckFrame(Cc, d, now) {
     const t = now - WR[0];
     if (t < 0 || t > WRECK.hit + WRECK.life) { CHR[0] = 0; CHR[4] = 0; CHR[CH_LIFT] = 0; CHR[CH_ROLL] = 0; CHR[CH_PITCH] = 0; if (t > WRECK.hit + WRECK.life) { WR[0] = -1; WR[3] = 2; } return; }
@@ -1286,7 +1286,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     for (let i = 0; i < ghostN && i < 7; i++) { if (GCOP[i] <= 0 || GP[i * 4 + 3] <= 0.004) continue; const o = 11 + n * 4; CHR[o] = GP[i * 4]; CHR[o + 1] = GP[i * 4 + 1]; CHR[o + 2] = GP[i * 4 + 2]; CHR[o + 3] = Math.min(1, GP[i * 4 + 3] * 2.5); n++; }
     CHR[10] = n;
   }
-  const GHOST_MAX = 7, GP = new Float64Array(GHOST_MAX * 4), GL = new Float64Array(GHOST_MAX);   // (7A — GL: a ghost's height in its flight)   // [x, y (metres, the engine's axes), h (radians), a (0 … 1)] a ghost
+  const GHOST_MAX = 7, GP = new Float64Array(GHOST_MAX * 4), GL = new Float64Array(GHOST_MAX);   // (GL: a ghost's height in its flight)   // [x, y (metres, the engine's axes), h (radians), a (0 … 1)] a ghost
   let ghostMesh = null, ghostN = 0;
   const gM4 = new THREE.Matrix4(), gQ = new THREE.Quaternion(), gE = new THREE.Euler(0, 0, 0, 'YXZ'), gP = new THREE.Vector3(), gS = new THREE.Vector3(1, 1, 1);
   const GHOST_V = /* glsl */`
@@ -1308,7 +1308,7 @@ ${HUD_GLSL}
 ${CAR_GLSL}
 void main() {
   if (vA < 0.004) discard;
-  // (U2 — the new car: its picture in the rival's own paint · the outline: by night a pale tint of it)
+  // (the new car: its picture in the rival's own paint · the outline: by night a pale tint of it)
   if (vT > 2.5 && vT < 4.5) { vec3 p = sRGBTransferOETF(vec4(vC, 1.0)).rgb; gl_FragColor = vec4(vT > 3.5 ? (uK > 1.1 ? swPale(p) : vec3(0.102, 0.059, 0.141)) : swCar(vUv, p, vN, vW, vY, step(1.1, uK)).rgb, vA * swHud()); return; }
   gl_FragColor = vec4(min(swLit(vC * uK, vN, vY, step(1.1, uK)), vec3(1.0)), vA * swHud());
 }`;
@@ -1343,12 +1343,12 @@ void main() {
     aG.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aG', aG);
     const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ vertexShader: GHOST_V, fragmentShader: GHOST_F, uniforms: { uK: { value: 1 }, uHudR: HUDU.uHudR, uHudF: HUDU.uHudF, uMap: car.cel ? car.cel.uMap : { value: null }, uWing: car.cel ? car.cel.uWing : { value: new THREE.Vector4() }, uTail: car.cel ? car.cel.uTail : { value: new THREE.Vector4() } }, transparent: true, depthWrite: !!car.cel, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8, fog: false }), GHOST_MAX);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.renderOrder = car.cel ? 5.5 : 4; m.count = 0; m.visible = false;
-    // (U2: ONE layer of a see-through car — the body first, its outline only outside it: it writes its depth, so it is drawn after the fire + the smoke)
+    // (ONE layer of a see-through car — the body first, its outline only outside it: it writes its depth, so it is drawn after the fire + the smoke)
     scene.add(m);
     ghostMesh = m;
     return m;
   }
-  // (the car's PAINT is the car's — `?paint=`; U2: and so is its underglow; its skid's ember is the pair's)
+  // (the car's PAINT is the car's — `?paint=`; and so is its underglow; its skid's ember is the pair's)
   function setPaint(hex) { paintC.set(hex); underC.copy(paintC).multiplyScalar(0.167); if (car) { car.paint.color.copy(paintC); car.paint.emissive.copy(paintC).multiplyScalar(look === 'night' ? 0.42 : 0); } }
 
   const bloom = createBloom(renderer);
@@ -1363,7 +1363,7 @@ void main() {
     surfM.color.set(L.road); wallM.color.set(L.wall).multiplyScalar(L.concK); partU.uPier.value.set(L.pier); partU.uTower.value.set(L.tower); partU.uCable.value.set(L.cable);
     roadU.uNight.value = night ? 1 : 0; roadU.uAsK.value = L.asK;
     propU.uPole.value.set(L.pole); propU.uGlass.value.set(L.glass); propU.uDark.value.set(L.dark);
-    // THE WORLD (P2C): the bridge's night body (the painting's: a violet tower washed by its own neon) · the logo's dark band (both looks — P3A)
+    // THE WORLD: the bridge's night body (the painting's: a violet tower washed by its own neon) · the logo's dark band (both looks)
     bridgeU.uNightBody.value.set(L.body); titleU.uBack.value = L.titleBack;
     topDay.visible = !night; topNight.visible = night; topGlow.visible = night; glow.visible = night;
     nightU.value = night ? 1 : 0;
@@ -1376,7 +1376,7 @@ void main() {
   }
   setCar(car0);
 
-  /** U7 — the sun after `n` of the road's corners: gold → deep orange; its path on the water weaker as it sinks; the clear zone's alone */
+  /** the sun after `n` of the road's corners: gold → deep orange; its path on the water weaker as it sinks; the clear zone's alone */
   const SUN_A = new THREE.Color(SUNSET.from), SUN_B = new THREE.Color(SUNSET.to), SUN_PA = new THREE.Color(SUNSET.pale[0]), SUN_PB = new THREE.Color(SUNSET.pale[1]);
   function sunFrame(n) {
     const s = n < 0 ? 0 : n > SUNSET.corners ? 1 : n / SUNSET.corners, k = DV.W[0], r = SUNSET.r * Math.min(w, h * 0.55) / w, D4 = backM.uniforms.uDisc.value;
@@ -1392,7 +1392,7 @@ void main() {
     skyDecoU.uCut.value.x = bloom.height(); skyDecoU.uCut.value.y = band / pxH;
   }
   // ---- THE STAGE's PALETTE (sky-data.js — measured off each picture): the haze, the water's own colour, the sun's glitter, the clouds
-  const CASTERS = [], DC = new Float64Array(2), PLUM = new THREE.Color(0x1c1238), casters = () => scene.traverse(o => { if (o.castShadow && o.isMesh) CASTERS.push(o); });   // (U10 — dayCity's)
+  const CASTERS = [], DC = new Float64Array(2), PLUM = new THREE.Color(0x1c1238), casters = () => scene.traverse(o => { if (o.castShadow && o.isMesh) CASTERS.push(o); });   // (dayCity's)
   const cA = new THREE.Color(), cB = new THREE.Color(), WHITE = new THREE.Color(0xffffff);
   function paintStage(stage, fade) {
     // (THE DISTRICTS: a stage's sky + palette = its district's — DOWNTOWN's four in turn, as ever; a district's first GEAR UP crossfades into it)
@@ -1401,7 +1401,7 @@ void main() {
     hazeU.value.copy(cA.set(ha)).lerp(cB.set(hb), fade); scene.fog.color.copy(hazeU.value);
     waterU.uSea.value.copy(cA.set(a.sea)).lerp(cB.set(b.sea), fade);
     waterU.uSun.value.copy(cA.set(a.sun)).lerp(cB.set(b.sun), fade);
-    roadU.uSunC.value.copy(waterU.uSun.value);   // (FIX B — S2: the day deck's sheen = this stage's sun)
+    roadU.uSunC.value.copy(waterU.uSun.value);   // (the day deck's sheen = this stage's sun)
     // the clouds: DAY — pastel bodies (the upper sky, lightened), tops lit by the sun's own colour · NIGHT — dark bodies (the upper sky),
     // lit from below by the colour of the sky at the horizon (the city's glow)
     cloudU.uShade.value.copy(cA.set(a.top)).lerp(cB.set(b.top), fade);
@@ -1410,7 +1410,7 @@ void main() {
     if (night) { cloudU.uShade.value.lerp(cA.set(a.mid), 0.3).multiplyScalar(0.8); cloudU.uGlow.value.lerp(WHITE, 0.1); }
     else { cloudU.uShade.value.lerp(cA.set(a.mid), 0.5).lerp(WHITE, 0.3); cloudU.uLit.value.lerp(WHITE, 0.55); }
     {
-      // (P3A: the stage a run STARTS in — the one the title shows — wears one of THE TITLE's PAIRS: no cyan, aqua or violet beside the logo)
+      // (the stage a run STARTS in — the one the title shows — wears one of THE TITLE's PAIRS: no cyan, aqua or violet beside the logo)
       const sd = C ? C.sd : 1, first = C ? C.T.from : 0, st = stage < first ? first : stage;
       const n1 = NEON_PIN >= 0 ? NEON_PIN : neonAt(sd, st, first, look), n0 = NEON_PIN >= 0 || st <= first ? n1 : neonAt(sd, st - 1, first, look), P0 = PAIRS[look][n0], P1 = PAIRS[look][n1];
       NUMI[5] = n1; NUMI[6] = n0; DV.pair(sd, stage, first);
@@ -1430,17 +1430,17 @@ void main() {
     if (night) skyDecoU.uNightBody.value.copy(cA.set(a.top)).lerp(cB.set(b.top), fade).lerp(cA.set(a.mid), 0.3).multiplyScalar(0.62).addScalar(0.01);
     // (… and the zone's own share: its weights, clouds, the snowfield, the weather's levels, the tunnel's lights)
     DV.paint(look, stage, fade, b);
-    // U7 — by day THE STORM's clouds are its own: violet bodies, the red strip's light on their undersides
+    // by day THE STORM's clouds are its own: violet bodies, the red strip's light on their undersides
     cloudU.uNight.value = night ? 1 : DV.W[3]; cloudU.uSoft.value = night ? 0 : 1;
     if (!night && DV.W[3] > 0) { cloudU.uShade.value.lerp(cA.set(DAY_ZONES.storm), DV.W[3]); cloudU.uGlow.value.lerp(cA.set(DAY_ZONES.under), DV.W[3]); }
-    // U8 — by night the horizon melts into what lies under it (in the fog + the snow all of it), the painted strokes lie in the water of every zone but the snow · how the living sky's colours go
+    // by night the horizon melts into what lies under it (in the fog + the snow all of it), the painted strokes lie in the water of every zone but the snow · how the living sky's colours go
     { const Z = DV.W; seamU.value.set(night ? 0.55 * Z[0] + 0.95 * Z[1] + 0.95 * Z[2] + 0.92 * Z[3] : 0, 0.02 + 0.05 * Z[1] + 0.035 * Z[2] + 0.015 * Z[3], 0.55 * Z[1]);
       wetU.value.set(night ? Z[0] + Z[1] + Z[3] : 0, night ? 1.5 : 1.25 + 1.6 * Z[3], night ? 4 * (Z[1] + Z[2] + Z[3]) : 0); const L = LIVEV[look]; liveU.uRich.value.setScalar(0).addScaledVector(L[0], Z[0]).addScaledVector(L[1], Z[1]).addScaledVector(L[2], Z[2]).addScaledVector(L[3], Z[3]).addScaledVector(L[4], Z[4]); }
-    lipU.value = night ? 0 : DV.W[3]; footU.value = night ? 0 : 1 - DV.W[1];   // (U7: in the fog they sink into its bank, as ever)
+    lipU.value = night ? 0 : DV.W[3]; footU.value = night ? 0 : 1 - DV.W[1];   // (in the fog they sink into its bank, as ever)
     dayCity(night ? 0 : DV.S[DST.inside]);
   }
 
-  /** U10 — BY DAY in the city: the road, the barriers, the signs dimmed into its night (numbers only) · no sun shadow: its map drawn once more, empty */
+  /** BY DAY in the city: the road, the barriers, the signs dimmed into its night (numbers only) · no sun shadow: its map drawn once more, empty */
   function dayCity(k) {
     if (look === 'day' && k > 0) { NEON.ta.lerp(cA.set(0x3c2c66), k); NEON.tb.copy(NEON.ta); }
     edgeM.uniforms.uPlum.value = DV.S[DST.inside]; if (k === DC[0] && k === 0) return;
@@ -1451,7 +1451,7 @@ void main() {
   }
 
   // ---- the window: the road's samples → the ribbon, the piers, the bridge
-  let C = null, TC = null, base = -1e9;   // (P6B — TC: the course whose CARS are drawn while I watch a rival; null = C)
+  let C = null, TC = null, base = -1e9;   // (TC: the course whose CARS are drawn while I watch a rival; null = C)
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S3 = new THREE.Vector3(), YUP = new THREE.Vector3(0, 1, 0), XAX = new THREE.Vector3(1, 0, 0);
   // a sample → its place (metres, three's axes: x right, z = −up-the-screen), its heading, its half width; before the road's first sample: straight back
   // (ZERO GARBAGE: every number that changes in a frame lives in a typed array or a local — a float written to a closure's variable or a
@@ -1459,13 +1459,13 @@ void main() {
   const SM = new Float64Array(4), NUM = new Float64Array(3);          // SM: x, z, heading, half width · NUM: [0] the shake · [1] the calm camera's eased lead · [2] THE FLASH's place along the bridge (under 0 = none)
   NUM[2] = -1;
   const WORK = new Float64Array(7);
-  /** P4A — [0] 1 while THE SHARE CARD's hero frame is drawn (view.shot) */
+  /** [0] 1 while THE SHARE CARD's hero frame is drawn (view.shot) */
   const SHOT = new Int32Array(1);
   function sample(k) {
     if (k < 0) { SM[0] = C.px[0] / FP; SM[1] = -(C.py[0] / FP + k * STEP_M); SM[2] = 0; SM[3] = C.pw[0] / FP; return; }
     const m = k & MASK; SM[0] = C.px[m] / FP; SM[1] = -C.py[m] / FP; SM[2] = C.ph[m] * RAD_A; SM[3] = C.pw[m] / FP;
   }
-  /** U3 — THE BEAMS END BEFORE THE BARRIER (light on empty air looks like a mistake): how far from the lamps, straight on where the nose points, the nearer
+  /** THE BEAMS END BEFORE THE BARRIER (light on empty air looks like a mistake): how far from the lamps, straight on where the nose points, the nearer
    *  cone's outer side meets the road's edge → car.beam.y (m; 99 = nowhere near). One distance a frame */
   function beamEnd(k0, cx, cz, fx, fz) {
     let was = 9, end = 99;
@@ -1480,7 +1480,7 @@ void main() {
   }
   // (the ribbon's writers — made once: a rebuild allocates nothing)
   function put(P, N, q, x, y, z, nx, ny, nz) { P[q] = x; P[q + 1] = y; P[q + 2] = z; N[q] = nx; N[q + 1] = ny; N[q + 2] = nz; }
-  // ---- THE ROAD IN SLICES (P3B — THE STUTTERS; docs/sideways.md): the NEXT window is built AHEAD, a SLICE a frame, into THE OTHER SET of …
+  // ---- THE ROAD IN SLICES (THE STUTTERS; docs/sideways.md): the NEXT window is built AHEAD, a SLICE a frame, into THE OTHER SET of …
   const RS = new Int32Array(13), RF = new Float64Array(2), SETK = new Int32Array([RS_NONE, RS_NONE]), RFI = new Int32Array(1);          // RF: the staged window's own place (x, z — its first sample)
   RS[0] = RS_NONE;
   const sLamp = new Float32Array(MAX_LAMPS * 16), sSign = new Float32Array(MAX_SIGNS * 16), sPart = new Float32Array(MAX_PARTS * 16);
@@ -1493,7 +1493,7 @@ void main() {
     const M = sSkyM, CC = sSkyC, GG = sSkyG, II = sSkyI, tint = TT.tint, neon = TT.neon;
     const s0 = Math.ceil(k0 / TOWER_EVERY), s1 = Math.floor((k0 + NS - 1) / TOWER_EVERY);
     let n = 0, nt = 0;
-    if (look === 'day') { RS[7] = 0; RS[8] = 0; return; }   // (U7 — by day the sunset + the water alone: none is built)
+    if (look === 'day') { RS[7] = 0; RS[8] = 0; return; }   // (by day the sunset + the water alone: none is built)
     for (let slot = s0 < 0 ? 0 : s0; slot <= s1; slot++) for (let side = -1; side <= 1; side += 2) {
       if (!towerAt(C, slot, side, SC)) continue;
       // (THE WEATHER ZONES: the city's towers in every zone — the built roadside props are gone: weather tells the zones apart)
@@ -1574,15 +1574,23 @@ void main() {
       bridge.count = 0; bridge.visible = true;   // (drawn with no instance: its buffers go up, nothing is drawn — bridgeGlow stays off)
     } else if (bridge.visible && bridge.count === 0) bridge.visible = false;
   }
+  /** THE CITY'S START when its entrance bridge lies BEHIND the window already (a rebuilt picture, a daily picked up, a phone that slept, a watcher who joins): found back along the road, before
+   *  the first DV.enter() asks. A bridge that has left the road's ring: the ring's own first sample (he is deep inside) */
+  function mouthBehind(k0) {
+    if (DV.tunnelFrom() >= 0 || C.T.from >= TUNNEL_FROM || k0 < 0 || C.pg[k0 & MASK] + C.T.from !== TUNNEL_FROM) return;
+    const lo = Math.max(0, C.n - MASK); let k = k0;
+    while (k > lo) { if (C.pb[k & MASK] !== 1) k--; else if (bridgeAt(C, k, SC) && C.pg[SC[BR.k0] & MASK] + C.T.from === TUNNEL_FROM - 1) break; else k = SC[BR.k0] - 1; }
+    DV.tunnelAt(k > lo ? SC[BR.k0] + SC[BR.len] + TUN.portal : lo);
+  }
   /** a window's build BEGINS: its first sample `k0` — its road is built first (every slot of it reads its own road: the same towers
    *  whenever they are laid — scenery.js's promise), its place taken, its counts cleared */
   function stageBegin(k0) {
-    ensure(C, k0 + NS - 1 + REACH + 1);
+    ensure(C, k0 + NS - 1 + REACH + 1); mouthBehind(k0);
     RS[0] = k0; RS[1] = 0; RS[2] = 0; RS[3] = 0; RS[4] = 0; RS[5] = -1; RS[12] = 0;
     RS[6] = WORLD && Math.floor(k0 / TOWER_EVERY) !== NUMI[1] ? 0 : 1;
     RS[9] = WHOLE ? 0 : 1 - RS[10];
     if (upl) { const G = RG[RS[9]]; upl[0].geometry = G.surf; upl[1].geometry = G.wall; upl[2].geometry = G.top; }
-    // THE RING (P4A): the set holds window SETK — only the samples past its end are written (a window's move = CHUNK new samples, the
+    // THE RING: the set holds window SETK — only the samples past its end are written (a window's move = CHUNK new samples, the
     // ribbon a set missed the move before = CHUNK more); a set that holds nothing, or too far back, is written whole
     // (a set being written holds NO window until its swap: a build left half-way — a restart, a skipped window — is written whole next time)
     if (!WHOLE) { const sk = SETK[RS[9]]; RS[11] = sk !== RS_NONE && k0 >= sk && k0 - sk < NS ? sk + NS : k0; SETK[RS[9]] = RS_NONE; } else RS[11] = k0;
@@ -1602,9 +1610,9 @@ void main() {
     const sl = G.surf.attributes.aLane.array, wu = G.wall.attributes.uv.array, reach = LAMP_HEAD.reach, headY = LAMP_HEAD.y, tc = G.top.attributes.aCh.array;
     let np = RS[2], firstB = RS[5], nl = RS[3], ng = RS[4];
     for (let s = s0; s < s1; s++) {
-      const k = k0 + s, gt = gapTo(k); sample(gt >= 0 ? gt : k);   // (7A — a sample inside THE BROKEN GAP is written as its edge's, then collapsed)
+      const k = k0 + s, gt = gapTo(k); sample(gt >= 0 ? gt : k);   // (a sample inside THE BROKEN GAP is written as its edge's, then collapsed)
       const sx = SM[0], sz = SM[1], sa = SM[2], rx = Math.cos(sa), rz = Math.sin(sa), x = sx - ox, z = sz - oz, e = SM[3] + SHOULDER, o = e + WALL_T;
-      // (P4A — THE RING: a sample's slot; its ribbon only when the staged set does not hold it yet)
+      // (THE RING: a sample's slot; its ribbon only when the staged set does not hold it yet)
       const slot = WHOLE ? s : ((k % NS) + NS) % NS;
       // THE TUNNEL CITY: is this sample inside ? THE MOUTH stands just past the entrance bridge's end
       const kk = k < 0 ? 0 : k >= C.n ? C.n - 1 : k, stg = C.pg[kk & MASK] + C.T.from;
@@ -1687,12 +1695,12 @@ void main() {
   /** THE SWAP: the staged window goes on screen — its set of buffers is the one drawn, the small lists are copied, the bridge + the towers follow */
   function commit() {
     const k0 = RS[0], G = RG[RS[9]], firstB = RS[5], nl = RS[3], ng = RS[4], np = RS[2];
-    // (P4A: the slices went up as they were built — sliceUp; P3A's whole build — `?road=whole` / `static` — goes up here, whole)
+    // (the slices went up as they were built — sliceUp; P3A's whole build — `?road=whole` / `static` — goes up here, whole)
     if (WHOLE) { for (let i = 0; i < G.ups.length; i += 2) G.ups[i].whole(); }
     else { SETK[RS[9]] = k0; const s0 = ((k0 % NS) + NS) % NS; for (let i = 0; i < 3; i++) { const g = G.geos[i]; g.setDrawRange(s0 * g.rowIdx, (NS - 1) * g.rowIdx); } }
     if (RS[9] !== RS[10]) { RS[10] = RS[9]; surf.geometry = G.surf; occSurf.geometry = G.surf; wall.geometry = G.wall; occWall.geometry = G.wall; topDay.geometry = G.top; topNight.geometry = G.top; topGlow.geometry = G.top; }
     road.position.set(RF[0], 0, RF[1]);
-    placeJump(k0);   // (7A — the ramp + the broken edges: moved only when the window's jump changes)
+    placeJump(k0);   // (the ramp + the broken edges: moved only when the window's jump changes)
     lamps.instanceMatrix.array.set(sLamp); signs.instanceMatrix.array.set(sSign); parts.instanceMatrix.array.set(sPart);
     lampSide.set(sLampSide); signDir.set(sSignDir); partKind.set(sPartKind); LP.set(sLP);
     // THE TUNNEL: its rings · THE MOUTH at its first sample
@@ -1713,10 +1721,10 @@ void main() {
         waveU.value.x = -C.py[m] / FP; waveU.value.y = 1 / T.len;
       }
     } else if (NUMI[0] >= 0) noBridge();
-    // THE TOWERS THROUGH THE CLOUDS (P2C): laid again only when the window has moved on a whole slot (20 m) — the stage's, copied
+    // THE TOWERS THROUGH THE CLOUDS: laid again only when the window has moved on a whole slot (20 m) — the stage's, copied
     if (RS[6] === 2) {
       NUMI[1] = Math.floor(k0 / TOWER_EVERY); NUMI[4] = k0;
-      if (SK[0] === 1 && !DV.city()) SK[1] = 1; else skyUp();   // (U10: the city waits for THE MOUTH's black)
+      if (SK[0] === 1 && !DV.city()) SK[1] = 1; else skyUp();   // (the city waits for THE MOUTH's black)
     }
     lamps.count = nl; lampsGlow.count = nl; signs.count = ng; faces.count = ng; facesGlow.count = ng; signsOcc.count = ng;
     lamps.instanceMatrix.needsUpdate = true; lampSideA.needsUpdate = true; signs.instanceMatrix.needsUpdate = true; props.face.attributes.aDir.needsUpdate = true;
@@ -1766,7 +1774,7 @@ void main() {
     WORK[1] = performance.now();
     return t;
   }
-  /** U8 — between runs: all that are missing are sent for at once (the zone you stand in first: a quick first tap meets NUCLEAR with its melt) · a frame each, one that has landed goes onto the GPU */
+  /** between runs: all that are missing are sent for at once (the zone you stand in first: a quick first tap meets NUCLEAR with its melt) · a frame each, one that has landed goes onto the GPU */
   function lateStep() {
     if (LANDED.length) { landMelt(); return; }
     lateSend();
@@ -1790,7 +1798,7 @@ void main() {
   let testBox = null, roadIn = false, roadPics = 0, worldIn = false, worldPics = 0, fxIn = false;
   const view = {
     canvas, renderer, scene,
-    /** THE FIRE (P3A): the effects + THE EVENT BUS — view.fx.on('pop', p => …) (docs/sideways.md "THE EVENTS") */
+    /** THE FIRE: the effects + THE EVENT BUS — view.fx.on('pop', p => …) (docs/sideways.md "THE EVENTS") */
     fx,
     size(W, H, capDpr = 3) {
       w = Math.max(1, W); h = Math.max(1, H); dpr = Math.min(devDpr, capDpr);
@@ -1805,7 +1813,7 @@ void main() {
       view.soft(softL);
       fit(); layoutSky(); placeTitle();
     },
-    /** THE SOFT LEVEL (P3B): 0 … 2 — which of the soft pass's + the glow's targets a frame draws into (all made + drawn into behind
+    /** THE SOFT LEVEL: 0 … 2 — which of the soft pass's + the glow's targets a frame draws into (all made + drawn into behind
      *  the opening: a step in a run swaps a texture and two numbers). → the level now */
     soft(l) {
       if (l == null) return softL;
@@ -1834,19 +1842,19 @@ void main() {
         renderer.initTexture(signTex); WORK[1] = performance.now();
         roadIn = true;
       }
-      // THE WORLD's picture (P2C): THE LOGO (its own bytes: never colour-managed — the title's blend hands them to the screen as they
+      // THE WORLD's picture: THE LOGO (its own bytes: never colour-managed — the title's blend hands them to the screen as they
       // are); the windows' picture is made in code — uploaded here too
       if (!worldIn) {
         jobs.push(loadPicture(`${TITLE_URL}${LOGO.file}?v=${WORLD_REV}`).then(im => { titleU.tLogo.value = upload(im, false, false, true); worldPics++; }, () => {}));
         renderer.initTexture(winTex); WORK[1] = performance.now();
         worldIn = true;
       }
-      // THE FIRE's sprites (P3A): ONE grey atlas — a sprite's light is its alpha; uploaded here, with everything else
+      // THE FIRE's sprites: ONE grey atlas — a sprite's light is its alpha; uploaded here, with everything else
       if (!fxIn && FX_ON) {
         jobs.push(loadPicture(`${FX_URL}${FX_FILE}?v=${FX_REV}`).then(im => { fxTex = upload(im, false, false, false); fx.atlas(fxTex); }, () => {}));
         fxIn = true;
       }
-      // (U10 — NUCLEAR by day on the very first run: the gear he starts in has its painted sky before TAP TO DRIVE; late or failed, the drive starts anyway)
+      // (NUCLEAR by day on the very first run: the gear he starts in has its painted sky before TAP TO DRIVE; late or failed, the drive starts anyway)
       const s1 = l === 'day' && !REDUCED ? slotOf(C ? C.T.from : 0) : -1, melt = s1 >= 0 && !MELTT[s1] ? lateSend(s1) : null;
       // THE DISTRICTS' skies (the look's three — 9 … 28 KB each): on the GPU here, with everything else — never in a run
       renderer.initTexture(DV.noise);   // (the fog's noise: made in code, on the GPU here)
@@ -1861,18 +1869,18 @@ void main() {
     look: () => look,
     setPaint, setCar,
     /** a new run: its road */
-    /** P5B — CAMERA FEEL on / off (the stage: reduced motion · the site's Reduced effects · the calm camera = off) */
+    /** CAMERA FEEL on / off (the stage: reduced motion · the site's Reduced effects · the calm camera = off) */
     feel(on) { CF[6] = on && !CALM && !REDUCED ? 1 : 0; if (!CF[6]) { CF[3] = -1e9; CF[4] = -1e9; } },
-    /** P6B — WATCH THE LEADER: the cars drawn are the WATCHED rival's (their own road's copy — THE SEE LINE their own car decided); null = mine */
-    trafficFrom(course) { TC = course || null; aliveCut(AL); },
+    /** WATCH THE LEADER: the cars drawn are the WATCHED rival's (their own road's copy — THE SEE LINE their own car decided); null = mine */
+    trafficFrom(course) { TC = course || null; aliveCut(AL); DV.anew(); NUMI[1] = -1 << 30; RS[0] = RS_NONE; base = -1e9; },   // (… and where HE stands says whether it is the city, its road + towers laid anew: nobody crosses THE MOUTH by a switch)
     opened() { LT[2] = 1; if (LATE.length) lateSend(); },   // (from here on the day's melts may come)
     reset(course) { aliveCut(AL); CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); GM.reset(); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; SK.fill(0); cityMesh.visible = false; parts.visible = true; hideJump(); JF[1] = 0; AIR[0] = 0; WXP[2] = 0; WXA[3] = 0; WXA[4] = 0; DV.reset(); PAL[0] = -1; },
-    /** YOUR BEST (P3A): the gold line lies across the road at this sample of the run's road (0 or less = none) */
+    /** YOUR BEST: the gold line lies across the road at this sample of the run's road (0 or less = none) */
     best(k) { const on = k > 0; roadU.uBest.value.x = on ? k * STEP_M : -1; fx.best(on ? k : -1); },
     /** THE LAYOUTS RUN BEHIND THE OPENING: a new road is laid a few dozen times before the first drive (code that runs once is slow and makes garbage) */
     settle(idx, times = 60) {
       const k0 = Math.floor(idx / CHUNK) * CHUNK - BACK;
-      // (P4A — THE RING: each lay is WHOLE here — the sets forget what they hold — so the ribbon's own code is run sixty times too)
+      // (THE RING: each lay is WHOLE here — the sets forget what they hold — so the ribbon's own code is run sixty times too)
       for (let i = 0; i < times; i++) { noBridge(); NUMI[1] = -1 << 30; RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; roadTo(k0); }
       // (… and the slices themselves, the way a run builds them: a window ahead, a slice at a time)
       for (let i = 0; i < times && !WHOLE; i++) { SETK[1 - RS[10]] = RS_NONE; stageBegin(k0 + CHUNK); while (!staged()) stageStep(); }
@@ -1895,7 +1903,7 @@ void main() {
     bridgeFlash(t) { NUM[2] = t < 0 || t >= 1 ? -1 : t; },
     /** THE DISTRICTS: the state the stage + the sounds read (district-view.js#DST — the record itself) · the tests' eyes */
     district: DV.S, weather: DV, districtInfo: () => ({ ...cityInfo(DV.info()), portal: DV.gate.visible, skyA: !!skyU.tA.value.image && skyU.tA.value !== blank, skyB: skyU.tB.value !== blank }),
-    /** P3B — the OTHER set of the road's buffers goes on screen with the same window (behind the opening: both sets are drawn —
+    /** the OTHER set of the road's buffers goes on screen with the same window (behind the opening: both sets are drawn —
      *  handed to the GPU — before the first drive; a run's first swap then hands it nothing new) */
     flip() { if (!WHOLE && base > -1e8) { RS[0] = RS_NONE; roadTo(base); WORK[4] = 0; WORK[5] = 0; } },
     shot(d, into) {
@@ -1904,7 +1912,7 @@ void main() {
       fx.sprites.visible = false; fx.ribbons.visible = false; if (fx.jets) fx.jets.visible = false; tgtSet = false; titleQ.visible = false;
       const bx = roadU.uBest.value.x; roadU.uBest.value.x = -1;   // (YOUR BEST's gold line is the screen's, not the card's)
       SHOT[0] = 1;
-      // (P5 — THE BURST on the card: the car's own exhaust flames, posed at this moment for this one render — fx.heroBurst puts the pool back)
+      // (THE BURST on the card: the car's own exhaust flames, posed at this moment for this one render — fx.heroBurst puts the pool back)
       let unBurst = null;
       try {
         unBurst = BURST_ON ? fx.heroBurst(d) : null;
@@ -1924,7 +1932,7 @@ void main() {
       }
       return into;
     },
-    /** P4B — THE GHOSTS: the match's rivals' paints by seat (hex strings, ≤ 7) — the instanced car made (once a view) + coloured; [] = none */
+    /** THE GHOSTS: the match's rivals' paints by seat (hex strings, ≤ 7) — the instanced car made (once a view) + coloured; [] = none */
     ghosts(paints) {
       const m = ghostsMake(), aG = m.geometry.attributes.aG, c = new THREE.Color();
       ghostN = Math.min(GHOST_MAX, (paints || []).length);
@@ -1933,13 +1941,13 @@ void main() {
     },
     /** … ghost `i` this frame: where (metres, the engine's axes), its heading (radians), how much of it shows (0 … 1) — no allocation */
     ghost(i, x, y, h, a, u = -1, cop = 0) { const o = i * 4; GP[o] = x; GP[o + 1] = y; GP[o + 2] = h; GP[o + 3] = a; GL[i] = u >= 0 ? jumpLift(u) : 0; GCOP[i] = cop; },   // (7B — `cop` 1: a cop chases this rival (his bar shows faint behind it))
-    /** 7B — THE CHASER's tests' eyes: the record the cars draw from (cars.js#CH_N) + the path's length + the chase seen */
+    /** THE CHASER's tests' eyes: the record the cars draw from (cars.js#CH_N) + the path's length + the chase seen */
     chaseState: () => ({ a: CHR[0], x: CHR[1], y: CHR[2], h: CHR[3], bar: CHR[4], hide: CHR[5], cops: [CHR[6], CHR[7], CHR[8], CHR[9]], ghosts: CHR[10], dist: CHS[9] >= 0 ? CHS[1] : CHS[12] > 0 ? CHS[12] : CHS[1], gapDist: CHS[1], seen: CHS[2], escAt: CHS[7], path: PRN[0], wreck: WR[0], wrecks: WR[1], hit: WR[3], lift: CHR[CH_LIFT], roll: CHR[CH_ROLL] }),   // (7A — `u` its flight, 0 … 1; −1 on the ground)
     /** … where ghost `i`'s name tag sits on the screen (CSS px, over its roof) → into `out` [x, y, in front 1 | 0] — no allocation */
     ghostScreen(i, out) { const o = i * 4; V.set(GP[o], 1.6, -GP[o + 1]).project(cam); out[0] = (V.x + 1) / 2 * w; out[1] = (1 - V.y) / 2 * h; out[2] = V.z < 1 ? 1 : 0; return out; },
     /** the score's block on the page (CSS px from the canvas's top-left: l, t, r, b — measured at the HUD's bake, never in a frame) · left < 0 = nothing fades */
     scoreBox(l, t, r, b) { SBOX[0] = l; SBOX[1] = t; SBOX[2] = r; SBOX[3] = b; placeHud(); },
-    /** U10 — the words that stand on the picture now (CSS px; r < l = none): in the city the rings + the signs fade out behind them */
+    /** the words that stand on the picture now (CSS px; r < l = none): in the city the rings + the signs fade out behind them */
     words(l, t, r, b) { DV.word(r > l, pxW / Math.max(1, w), l, h - b, r, h - t); },
     /** … the box now, in the picture's pixels (the tests' eyes) */
     hudFade: () => ({ box: Array.from(SBOX), rect: HUDU.uHudR.value.toArray(), edge: HUDU.uHudF.value.x, floor: HUDU.uHudF.value.y }),
@@ -1947,7 +1955,7 @@ void main() {
     get scoreCover() { return COV[0]; },
     /** … the tests' eyes: the same test for ANY box, on the last frame's camera (the BEFORE box measured against the same frames) */
     coverOf: (l, t, r, b) => coverOf(LASTD[0], l, t, r, b),
-    /** P4B — the car's paint for a moment (WATCH THE LEADER: the watched car wears its own colour) */
+    /** the car's paint for a moment (WATCH THE LEADER: the watched car wears its own colour) */
     paint(hex) { setPaint(hex); },
     /** THE TITLE: how much of the logo + its band shows (0 = none: the quad is not drawn) */
     title(a) { titleU.uA.value = a; titleQ.visible = a > 0.004; },
@@ -1963,7 +1971,7 @@ void main() {
       const r0 = performance.now();
       if (k0 !== base && !(STATIC && base > -1e8)) roadTo(k0);
       else if (!WHOLE && !staged()) { stageStep(); if (dt > 0.025 && !staged()) stageStep(); }
-      if (PRE && WORLD && NUMI[0] < 0 && !SHOT[0] && C) bridgeAhead();   // (P5 — THE BRIDGE AHEAD: a slice a frame while no bridge stands)
+      if (PRE && WORLD && NUMI[0] < 0 && !SHOT[0] && C) bridgeAhead();   // (THE BRIDGE AHEAD: a slice a frame while no bridge stands)
       WORK[3] = performance.now() - r0; if (WORK[3] > WORK[4]) WORK[4] = WORK[3];
       // TUNNEL CITY begins at THE MOUTH, not on the bridge before it
       const tin = DV.enter(dstage, didx, C ? C.T.from : 0, dt0), pfade = C && dstage === TUNNEL_FROM && C.T.from < TUNNEL_FROM ? tin : dfade;
@@ -1973,11 +1981,11 @@ void main() {
       // THE FIRE: this frame's effects are born + the moments are read off the drawn car (the shake asked, the pods, the crash's pose come back in FN)
       timeU.value = dt0;
       sample(didx); if (!SHOT[0]) FN[FXN.headDay] = night ? 0 : DV.headDay();
-      // U6 — THE LEAN: the body rolls out of its slide (light.js#LEAN), before fx.update: the jets hang on it (the share picture: there at once)
+      // THE LEAN: the body rolls out of its slide (light.js#LEAN), before fx.update: the jets hang on it (the share picture: there at once)
       { const to = dout ? 0 : leanTo(dh - dv, CALM || REDUCED); LN[1] = SHOT[0] ? to : LN[0] = leanStep(LN[0], to, dt); FN[FXN.lean] = LN[1]; }
       if (!SHOT[0]) fx.update(d, SM[2], NUMI[5]);
       if (FN[FXN.kick] > NUM[0]) NUM[0] = FN[FXN.kick];
-      { const dk = 1 - DIM_K * FN[FXN.dim]; DV.U.uDim.value = dk * (1 - DV.black()); skyDecoU.uGlowK.value = SKY_GLOW * DV.U.uDim.value; }   // (U5 — THE DIM: one factor; the towers' glow twin with it)
+      { const dk = 1 - DIM_K * FN[FXN.dim]; DV.U.uDim.value = dk * (1 - DV.black()); skyDecoU.uGlowK.value = SKY_GLOW * DV.U.uDim.value; }   // (THE DIM: one factor; the towers' glow twin with it)
       tubeU.uBreak.value.set(FN[FXN.brkX], FN[FXN.brkZ], FN[FXN.brkR]); roadU.uBest.value.y = FN[FXN.best];
       // the car — where the latest tick put it, never smoothed (out: THE CRASH's pose — over the barrier, down through the clouds)
       const cx = dx0 + FN[FXN.dx], cz = -dy0 + FN[FXN.dz], slip = dh - dv;
@@ -1985,7 +1993,7 @@ void main() {
       car.group.visible = shown;
       // (out: its lamps die with it — and a car that has gone into the clouds hides nothing, glows nowhere)
       glow.visible = night && dout < 0.5; lampGlow.visible = night && shown; glassGlow.visible = night && shown; for (let i = 0; i < carOcc.length; i++) carOcc[i].visible = shown;
-      // 7A — THE JUMP (the picture's): up the ramp, the flight's arc, THE SUSPENSION on touchdown (off under reduced motion)
+      // THE JUMP (the picture's): up the ramp, the flight's arc, THE SUSPENSION on touchdown (off under reduced motion)
       const ju = d[DRAWN.ju], jr = d[DRAWN.jr], tl = d[DRAWN.jl] >= 0 ? (d[DRAWN.ft] - d[DRAWN.jl]) / 60 : 9;
       let jy = 0, jp = 0;
       if (dout < 0.5) {
@@ -1994,13 +2002,13 @@ void main() {
         else if (tl < 0.6 && !REDUCED) { const b = Math.exp(-tl * 7); jy = -JUMP_LOOK.bounce * b * Math.cos(tl * 24); jp = -0.04 * b * Math.sin(tl * 24); }
       }
       car.group.position.set(cx, FN[FXN.y] + jy + leanLift(LN[1], car.half[0]), cz); car.group.rotation.set(FN[FXN.pitch] + jp, -dh - FN[FXN.yaw], FN[FXN.roll] + LN[1]);
-      // U6 — THE SHADOW, away from the light, always the road's own shader (the ramp's too): bigger, paler, further off as the car climbs; it ends where the deck ends; gone as the car goes over the edge
+      // THE SHADOW, away from the light, always the road's own shader (the ramp's too): bigger, paler, further off as the car climbs; it ends where the deck ends; gone as the car goes over the edge
       { const fl = Math.max(0, jy), so = SHADOW.rise * fl + SHADOW.off, bs = 1 + fl * SHADOW.grow, sd = night ? SHN : SHD, k = shown ? SHADOW.k[night ? 1 : 0] * (1 - (1 - (night ? SHADOW.fogNight : SHADOW.fog)) * DV.levels[0]) * Math.max(0, 1 - fl * SHADOW.fade) * Math.max(0, 1 - 2 * Math.max(0, dout)) : 0;
         roadU.uShade.value.set(sd[0] * so, sd[1] * so, k, night ? 0 : 1); roadU.uShadeR.value.set(sd[0] * SHADOW.rise, sd[1] * SHADOW.rise); roadU.uShadeH.value.set(CARH[0] * bs, CARH[1] * bs); AIR[0] = fl > 0.05 && !(C && C.pj[didx & MASK] === 2) ? k : 0;
-        // (U1 — NO DRAW THAT SHOWS NOTHING: in a run a jump's pieces are drawn only while one is placed; the opening draws them all: compiled)
+        // (NO DRAW THAT SHOWS NOTHING: in a run a jump's pieces are drawn only while one is placed; the opening draws them all: compiled)
         const run = d[DRAWN.run] === 1, jp0 = !run || JP[0] >= 0; ramp.material.visible = jp0; rampGlow.material.visible = jp0; arrows.material.visible = jp0; arrowsGlow.material.visible = jp0; edgeM.visible = jp0; }
-      // THE POP-UP HEADLIGHTS: the pods turn on their hinge (down … up); the glass, its glow + the beams take the lights' own factor · U2: the tail light burns brighter in a slide
-      // (U7 — by day only in bad weather: the zone's share of them, a pale cover instead of added light)
+      // THE POP-UP HEADLIGHTS: the pods turn on their hinge (down … up); the glass, its glow + the beams take the lights' own factor · the tail light burns brighter in a slide
+      // (by day only in bad weather: the zone's share of them, a pale cover instead of added light)
       const headK = night ? FN[FXN.head] : 0, dayK = night ? 0 : FN[FXN.head];
       car.pods.rotation.x = (1 - FN[FXN.pods]) * POD_DOWN;
       car.glassMat.color.setScalar(night ? 0.16 + 0.84 * Math.min(1, headK) : 0.62 + 0.38 * Math.min(1, dayK * 2)); glassGlowM.color.setScalar(Math.min(1.7, headK));
@@ -2016,7 +2024,7 @@ void main() {
       if (SHOT[0]) want.set(dx0 - Math.sin(dh) * SHOT_TAIL, 0, -dy0 + Math.cos(dh) * SHOT_TAIL);
       if (!tgtSet) { tgt.copy(want); tgtSet = true; }
       else { const k = 1 - Math.exp(-dt * (5.5 + 6 * crk)); tgt.x += (want.x - tgt.x) * k; tgt.z += (want.z - tgt.z) * (1 - Math.exp(-dt * 14)); }
-      // U8 — THE LIVING SKY: lit by NUCLEAR (the bus, below) · a crash cuts it · its pictures are picked while it still sleeps, so nothing changes under a moving one
+      // THE LIVING SKY: lit by NUCLEAR (the bus, below) · a crash cuts it · its pictures are picked while it still sleeps, so nothing changes under a moving one
       if (!SHOT[0]) {
         if (d[DRAWN.run] !== 1 || dout > 0) { if (AL[1] >= 0) aliveCut(AL); }
         aliveStep(AL, dt0, dt, d[DRAWN.gears]);
@@ -2024,14 +2032,14 @@ void main() {
         LT[1] = d[DRAWN.run] === 1 || (d[DRAWN.run] === 2 && d[DRAWN.ot] < 2) ? 1 : 0; if (LT[2] === 1 && LT[1] === 0 && (LATE.length || LANDED.length)) lateStep();
       }
       liveU.uStar.value.set(SHOT[0] ? 0 : AL[0], AL[2]); liveU.uMelt.value = SHOT[0] || liveU.tMelt.value === blank ? 0 : AL[0];
-      // P5B — CAMERA FEEL: read off the drawn record (the gears, the near misses, the streak's level) — a kick the frame they rise
+      // CAMERA FEEL: read off the drawn record (the gears, the near misses, the streak's level) — a kick the frame they rise
       if (d[DRAWN.run] === 1 && CF[6] > 0 && !SHOT[0]) {
         if (d[DRAWN.gears] > CF[0]) CF[3] = dt0;
         if (d[DRAWN.nm] > CF[1] && dt0 - CF[5] > CAM_FEEL.nearGap) { CF[5] = dt0; if (NUM[0] < CAM_FEEL.near) NUM[0] = CAM_FEEL.near; }
         if (d[DRAWN.skl] >= 3 && CF[2] < 3) CF[4] = dt0;
       }
       CF[0] = d[DRAWN.gears]; CF[1] = d[DRAWN.nm]; CF[2] = d[DRAWN.skl];
-      // 7A — THE CAMERA LIFTS a touch in the air · a thump on touchdown (CAMERA FEEL's own switch: off under reduced motion)
+      // THE CAMERA LIFTS a touch in the air · a thump on touchdown (CAMERA FEEL's own switch: off under reduced motion)
       const zk = CF[6] > 0 && !SHOT[0] ? camKick(dt0 - CF[3], CAM_FEEL.gear, CAM_FEEL.gearS) + camKick(dt0 - CF[4], CAM_FEEL.nuke, CAM_FEEL.nukeS) + (ju >= 0 ? JUMP_LOOK.camLift * Math.sin(Math.PI * ju) : 0) : 0, dist = camDist * (1 + zk);
       if (d[DRAWN.jn] === JF[1] + 1 && d[DRAWN.run] === 1 && CF[6] > 0 && !SHOT[0] && NUM[0] < JUMP_LOOK.thump) NUM[0] = JUMP_LOOK.thump;
       JF[1] = d[DRAWN.jn];
@@ -2040,7 +2048,7 @@ void main() {
       const sh = NUM[0] * 0.7;
       cam.position.set(tgt.x + Math.sin(dt0 * 71) * sh, Math.sin(PITCH) * dist, tgt.z + Math.cos(PITCH) * dist + Math.cos(dt0 * 53) * sh);
       camU.value.copy(tgt);
-      // U7 — THE SUN (by day): clear of the horizon at corner 0, a little lower with every one of the ROAD's corners, just gone at the 16th, where the fog begins
+      // THE SUN (by day): clear of the horizon at corner 0, a little lower with every one of the ROAD's corners, just gone at the 16th, where the fog begins
       if (!night) sunFrame(d[DRAWN.sun]);
       { const on = DV.primed() || DV.U.uK.value > 0.004; clouds.visible = cloudsOn !== false && on; cloudsNear.visible = clouds.visible; }   // (none under the clear road by day: not drawn)
       water.position.x = Math.round(tgt.x / 40) * 40; water.position.z = Math.round(tgt.z / 40) * 40; cityWater.position.copy(water.position);
@@ -2062,7 +2070,7 @@ void main() {
       { const c = DV.U.uCity.value > 0.5, p = DV.primed(); back.visible = !c || p; cityBack.visible = c || p; water.visible = (!c || p) && waterOn !== false; cityWater.visible = c || p; }   // (the warm frames draw both: the city's programs compile behind the opening)
       hemi.intensity = L.hemi * (1 + FLASH.hemi * DV.S[DST.flash]);
       if (night) bloom.gain(1 + 0.25 * DV.levels[0]);   // (NEON FOG: every light blooms wider through it)
-      // U10 — FAIRNESS FIRST: in a jump's gap the city below is darker (its middle on the picture)
+      // FAIRNESS FIRST: in a jump's gap the city below is darker (its middle on the picture)
       if (DV.gate.visible) { const g = DV.U.uGap.value, G = DV.gate.position, hw = (MOUTH_O + 0.6) * TUN.mouth[0]; V.set(G.x, 0.9, G.z).project(cam); g.x = (V.x + 1) / 2; g.y = (V.y + 1) / 2; V.set(G.x + hw, 0.9, G.z).project(cam); g.z = V.z < 1 ? Math.abs((V.x + 1) / 2 - g.x) : 0; V.set(G.x, 0.9 + TUN.ringH * TUN.mouth[1], G.z).project(cam); g.w = Math.max(0.01, Math.abs((V.y + 1) / 2 - g.y)); } else if (JP[0] >= 0 && inCity > 0) { sample(JP[0] + (JUMP_GAP >> 1)); const g = DV.U.uGap.value, hw = SM[3] + 5; V.set(SM[0], 0, SM[1]).project(cam); g.x = (V.x + 1) / 2; g.y = (V.y + 1) / 2; V.set(SM[0] + hw, 0, SM[1] - JUMP_GAP * STEP_M * 0.5 - 2).project(cam); g.z = Math.abs((V.x + 1) / 2 - g.x); g.w = Math.abs((V.y + 1) / 2 - g.y); } else DV.U.uGap.value.z = 0;
       // THE WAVE: while a GEAR UP's change runs (bridgeFlash's `t`), its front climbs the bridge + the road beyond; else the new pair everywhere
       waveU.value.z = NUM[2] < 0 ? 1e6 : NUM[2] * WAVE; waveU.value.w = NUM[2] < 0 ? 0 : flashK;
@@ -2073,7 +2081,7 @@ void main() {
       // the glows (night)
       if (look === 'night') {
         const fwx = shh, fz = -ch;                                               // the car's forward on the ground: where its NOSE points
-        // U5 — THE TAIL LIGHT: flat on the road (up the ramp with him); none in the air, none while the jets are lit
+        // THE TAIL LIGHT: flat on the road (up the ramp with him); none in the air, none while the jets are lit
         { const on = ju < 0 && FN[FXN.jet] <= 0 && !(SHOT[0] && fx.jets && fx.jets.visible) ? 0.5 : 0, z = car.tail[0][2] + TAIL_POOL.back, hw = TAIL_POOL.w * on, hl = TAIL_POOL.l * on;
           GV[0] = cx - fwx * z; GV[1] = 0.06 + (jr >= 0 ? jy : 0); GV[2] = cz - fz * z; GV[3] = ch * hw; GV[4] = 0; GV[5] = shh * hw; GV[6] = fwx * hl; GV[7] = 0; GV[8] = fz * hl; quad(0); }
         GV[0] = cx; GV[1] = 0.045; GV[2] = cz; GV[3] = ch * 2.27; GV[4] = 0; GV[5] = shh * 2.27; GV[6] = fwx * 3.47; GV[7] = 0; GV[8] = fz * 3.47; quad(1);
@@ -2084,10 +2092,10 @@ void main() {
         if (copOcc) { copOcc.count = TR.meshes[3].count; copOcc.visible = copOcc.count > 0; }
         bloom.prepare(glowScene, cam);
       } else if (inCity === 0 || DC[1] < 2) { DC[1]++; renderer.shadowMap.needsUpdate = true; }                                // (the sun's map: once, in the main picture's render)
-      // 7A — THE JUMP in view: the ramp's chevrons chase (still under reduced motion) · the rods spark (a few at a time, while it is near)
+      // THE JUMP in view: the ramp's chevrons chase (still under reduced motion) · the rods spark (a few at a time, while it is near)
       if (JP[0] >= 0) {
         rampU.uT.value = REDUCED ? 0 : dt0; rampGlowU.uT.value = rampU.uT.value; arrowU.uT.value = rampU.uT.value; arrowGlowU.uT.value = rampU.uT.value;
-        // 7B — THE LANE CALL's HUD marker: from `markFrom` before the first arrow until the car reaches the ramp (eased) — over the ramp's lane
+        // THE LANE CALL's HUD marker: from `markFrom` before the first arrow until the car reaches the ramp (eased) — over the ramp's lane
         { const on = JC[0] >= 0 && dout < 0.5 && !SHOT[0] && d[DRAWN.run] === 1 && didx >= JC[0] - JUMP_LOOK.markFrom / STEP_M && didx < JC[1] ? 1 : 0;
           JC[4] += (on - JC[4]) * (1 - Math.exp(-dt * 10)); if (JC[4] < 0.004) JC[4] = 0;
           if (JC[4] > 0) { V.set(JC[2], 0, JC[3]).project(cam); JC[5] = (V.x + 1) / 2 * w; } }
@@ -2098,10 +2106,10 @@ void main() {
           fx.rebar(JTW[i], JTW[i + 1], JTW[i + 2]);
         }
       }
-      // P4C — TRAFFIC: the cars in view (the course built far enough ahead that every exit in view is known — VIEW_BUILD)
+      // TRAFFIC: the cars in view (the course built far enough ahead that every exit in view is known — VIEW_BUILD)
       if (TR) { if (C && C.n < didx + VIEW_BUILD && !SHOT[0]) ensure(C, didx + VIEW_BUILD); chaserFrame(TC || C, d, dt0, dt); if (!SHOT[0]) FN[FXN.cop] = copBehind(cx, cz, d[DRAWN.v]); WET[0] = SHOT[0] ? 0 : DV.wet(); WET[1] = DV.levels[0]; WET[2] = cx; WET[3] = cz; WET[4] = shh; WET[5] = -ch; WET[6] = dout < 0.5 && shown && ju < 0 ? Math.min(1, dspd / 26) : 0; TR.frame(TC || C, d, night, DRAWN, CHR, softL, WET, DV.outside); }
       if (!SHOT[0]) GM.frame(TC || C, d, DRAWN, dt0);
-      // P4B — THE GHOSTS: this frame's places + alphas (seven at the most; a hidden one draws nothing)
+      // THE GHOSTS: this frame's places + alphas (seven at the most; a hidden one draws nothing)
       if (ghostMesh) {
         let shown = 0;
         for (let i = 0; i < ghostN; i++) {
@@ -2124,13 +2132,13 @@ void main() {
     /** THE STUTTER METER's eyes: when the road was last rebuilt · when a picture was last uploaded (ms) · the programs compiled so far */
     work: WORK,
     programs: () => (renderer.info.programs ? renderer.info.programs.length : 0),
-    /** P4A — THE UPLOAD METER's eyes (ranges.js#uploadMeter wraps its calls) */
+    /** THE UPLOAD METER's eyes (ranges.js#uploadMeter wraps its calls) */
     gl: () => renderer.getContext(),
     /** the tests' eyes: the placed jump · screenOf(x, y, z, out) → the CSS px of a world point · the gems */
     gemState: () => GM.state(),
     jumpState: () => ({ lip: JP[0], ramp: [ramp.position.x, ramp.position.y, ramp.position.z], edge: [edgeNear.position.x, edgeNear.position.y, edgeNear.position.z], carY: car.group.position.y, zoom: CF[7], blob: AIR[0],
       call: { first: JC[0], rampAt: JC[1], arrows: JC[6], mark: JC[4], markX: JC[5], lane: [JC[2], JC[3]], at: [arrows.position.x, arrows.position.y, arrows.position.z], pts: Array.from(AP.subarray(0, JC[6] * 12)) } }),
-    /** 7B — THE LANE CALL's HUD marker, read by the stage a frame: [alpha, x CSS px] (the record itself — nothing allocated) */
+    /** THE LANE CALL's HUD marker, read by the stage a frame: [alpha, x CSS px] (the record itself — nothing allocated) */
     laneCall: JC,
     screenOf(x, y, z, out) { V.set(x, y, z).project(cam); out[0] = (V.x + 1) / 2 * w; out[1] = (1 - V.y) / 2 * h; out[2] = V.z < 1 ? 1 : 0; return out; },
     info: () => ({ ab: { road: STATIC ? 'static' : WHOLE ? 'whole' : 'slices', water: water.visible, clouds: clouds.visible, parts: !!partsOn, skid: !!skid }, look, dpr, w, h, pxW, pxH, softW: softRT.width, softH: softRT.height, soft: softL, glowH: bloom.height(), gpu: GPU_OLD ? 'p3a' : '', road: WHOLE ? 'whole' : 'slices', roadSet: RS[10], roadMs: WORK[4], roadWhole: WORK[5], roadStaged: RS[0] === RS_NONE ? -1 : RS[1], camDist, calls: meter.calls, tris: meter.tris, carTris: car.tris, parts: parts.count,
@@ -2143,9 +2151,9 @@ void main() {
     glowColors: () => [NEON.a1, NEON.b1, NEON.a0, NEON.b0].map(c => { const x = c.getHex(); return [x >> 16, (x >> 8) & 255, x & 255]; }),
     /** … and where the roadside's small lights stand on screen (px): the lamps' glass, the chevrons' faces — [x, y, 0 a lamp | the sign's `pt`] */
     lights: () => { const out = []; for (let i = 0; i < MAX_LAMPS + MAX_SIGNS; i++) { if (i < MAX_LAMPS ? i >= lamps.count : i - MAX_LAMPS >= signs.count) continue; V.set(LP[i * 3], LP[i * 3 + 1], LP[i * 3 + 2]).project(cam); if (V.z < 1) out.push([(V.x + 1) / 2 * w, (1 - V.y) / 2 * h, i < MAX_LAMPS ? 0 : signDir[i - MAX_LAMPS]]); } return out; },
-    /** … and THE WORLD's lights (P2C): every glowing block of the bridge + the towers [x, y, 8, reach] (CSS px) */
+    /** … and THE WORLD's lights: every glowing block of the bridge + the towers [x, y, 8, reach] (CSS px) */
     worldLights: () => { const out = []; blockLights(out, bridgeB, bridge, V); blockLights(out, skyB, skyline, V); return out; },
-    /** THE WORLD's eyes (P2C — the tests'): the towers standing now [x, z, kind, tip] (metres, three's axes) ·
+    /** THE WORLD's eyes (the tests'): the towers standing now [x, z, kind, tip] (metres, three's axes) ·
      *  the bridge laid now { k0 (its first sample), row, x, z (its first sample's place), len (m), blocks } — null when none is in the window */
     towersNow: () => Array.from({ length: NUMI[2] }, (_, i) => [TOWN[i * 4], TOWN[i * 4 + 1], TOWN[i * 4 + 2], TOWN[i * 4 + 3]]),
     bridgeNow: () => (NUMI[0] < 0 ? null : { k0: NUMI[0], row: NUMI[3], x: bridge.position.x, z: bridge.position.z, len: BT[NUMI[3]].len, blocks: bridge.count, head: BT[NUMI[3]].head }),
@@ -2158,7 +2166,7 @@ void main() {
     carRect: () => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const g = car.group, c = Math.cos(g.rotation.y), sn = Math.sin(g.rotation.y); for (let i = 0; i < 8; i++) { const lx = (i & 1 ? 1 : -1) * car.half[0], lz = (i & 2 ? 1 : -1) * car.half[1], y = i & 4 ? 1.25 : 0; V.set(g.position.x + lx * c + lz * sn, g.position.y + y, g.position.z - lx * sn + lz * c).project(cam); const sx = (V.x + 1) / 2 * w, sy = (1 - V.y) / 2 * h; if (sx < x0) x0 = sx; if (sx > x1) x1 = sx; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy; } return [x0, y0, x1, y1]; },
     signTex,
     glowMode: GLOW_OLD ? 'p2a' : GLOW_FLAT ? 'flat' : 'occluded', calm: CALM, world: WORLD, reduced: REDUCED,
-    /** P6 — FAIR TRAFFIC's eyes (sideways-lab.mjs --only=fair): the traffic cars drawn the last frame [id, x, y (m), fade, metres ahead] */
+    /** FAIR TRAFFIC's eyes (sideways-lab.mjs --only=fair): the traffic cars drawn the last frame [id, x, y (m), fade, metres ahead] */
     trafficDrawn: () => (TR ? TR.drawn() : []),
     /** the camera's target on the ground (metres: x right, z = −up the screen) — the camera test's eyes */
     camAt: () => [tgt.x, tgt.z],

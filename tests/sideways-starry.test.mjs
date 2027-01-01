@@ -51,7 +51,7 @@ test('THE VIEW: lit by the streak\'s own event, never under reduced motion, neve
   assert.equal((view.match(/aliveLight\(AL,/g) || []).length, 1, 'nothing else wakes it'); assert.equal((view.match(/\bnuke\(\)/g) || []).length, 2);
   assert.match(view, /liveU\.uStar\.value\.set\(SHOT\[0\] \? 0 : AL\[0\], AL\[2\]\);/); assert.match(view, /if \(s < 0\) aliveCut\(AL\);/, 'the tunnel');
   assert.match(view, /  if \(uStar\.x > 0\.0\) \{ vec4 a = swLive\(at, 0\.0\);/, 'the flow is read only while it moves');
-  assert.match(view, /reset\(course\) \{ aliveCut\(AL\);/); assert.match(view, /trafficFrom\(course\) \{ TC = course \|\| null; aliveCut\(AL\); \}/);
+  assert.match(view, /reset\(course\) \{ aliveCut\(AL\);/); assert.match(view, /trafficFrom\(course\) \{ TC = course \|\| null; aliveCut\(AL\); DV\.anew\(\); NUMI\[1\] = -1 << 30; RS\[0\] = RS_NONE; base = -1e9; \}/);
   assert.match(view, /if \(LT\[2\] === 1 && LT\[1\] === 0 && \(LATE\.length \|\| LANDED\.length\)\) lateStep\(\);/, 'the day\'s melts: fetched + uploaded between runs alone, never before the stage stands open');
   // U10 — the gear a run starts in belongs to the opening (MELT_WAIT at most, late or failed the drive starts), the others are sent for the moment the stage stands open; on the GPU never while a car drives
   assert.match(view, /MELT_WAIT = 1500/); assert.match(view, /if \(melt\) \{ await Promise\.race\(\[melt, new Promise\(r => \{ setTimeout\(r, MELT_WAIT\); \}\)\]\); if \(LT\[1\] === 0\) while \(LANDED\.length\) landMelt\(\); \}/);

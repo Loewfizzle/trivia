@@ -69,7 +69,7 @@ test('U5 — THE DIM (NUCLEAR\'s ignition): one factor for the whole backdrop, t
   const view = read('js/games/sideways/view.js'), dv = read('js/games/sideways/district-view.js'), hud = read('js/games/sideways/hudgl.js');
   assert.match(view, /export const DIM_K = 0\.45;/); assert.match(view, /const dk = 1 - DIM_K \* FN\[FXN\.dim\]; DV\.U\.uDim\.value = dk \* \(1 - DV\.black\(\)\); skyDecoU\.uGlowK\.value = SKY_GLOW \* DV\.U\.uDim\.value;/); assert.match(view, /uDim: DV\.U\.uDim \}\);/);
   assert.equal((view.match(/\*= uDim/g) || []).length, 1, 'the backdrop\'s one line'); assert.equal((dv.match(/\* uDim/g) || []).length, 1, 'the city\'s own (U10: the same factor)');
-  assert.match(view, /if \(!SHOT\[0\]\) FN\[FXN\.cop\] = copBehind\(cx, cz, d\[DRAWN\.v\]\);/); const cop = view.slice(view.indexOf('function copBehind'), view.indexOf('/** v12 — ONE FRAME of THE WRECK')); assert.doesNotMatch(cop, /new |=>|\[\]/, 'nothing allocated');
+  assert.match(view, /if \(!SHOT\[0\]\) FN\[FXN\.cop\] = copBehind\(cx, cz, d\[DRAWN\.v\]\);/); const cop = view.slice(view.indexOf('function copBehind'), view.indexOf('/** ONE FRAME of THE WRECK')); assert.doesNotMatch(cop, /new |=>|\[\]/, 'nothing allocated');
   assert.match(view, /if \(fx\.jets\) fx\.jets\.visible = false;/); assert.match(view, /if \(fx\.jets\) fx\.jets\.visible = jv;/);
   const G = lit(hud, 'GLOW'); assert.deepEqual([G.lo, G.hi, G.k], [20, 70, [0.45, 0.2]]); assert.ok(G.half < 0.5, 'the two never cross'); assert.doesNotMatch(hud, /fall \*/);
 });

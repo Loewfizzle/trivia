@@ -136,7 +136,7 @@ function start(id, rate, vol, delay, late) {
   } catch { return false; }
 }
 // THE LATE PATH (the run's very first sounds — the pop-ups — are asked in the tap's own frame, a moment before iOS lets the context
-// run): MUTED = nothing waits; else ONE wait, the LATEST sound only, played if the context came within LATE_MS (P4B: 220 → 400 ms — the pods
+// run): MUTED = nothing waits; else ONE wait, the LATEST sound only, played if the context came within LATE_MS (220 → 400 ms — the pods
 // take that long to rise; at 220 the lab E2E's night run missed the pop-ups 2 runs in 2 on this machine — P4A named it once in three)
 export const LATE_MS = 400;
 let lateId = '', lateRate = 1, lateVol = 1, lateDelay = 0, lateT0 = 0;
@@ -339,13 +339,13 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
     // announcer, every time · LOST = flame-out · SNUFFED = the same, softer
     on('streak', p => {
       I[SKL] = p.level;
-      if (p.mark >= SAY.marks[0]) return;           // (U9 — one jump over NUCLEAR and a mark: the mark's moment alone)
+      if (p.mark >= SAY.marks[0]) return;           // (one jump over NUCLEAR and a mark: the mark's moment alone)
       if (p.how === 1) {
         if (p.level >= 3) I[NUKE] = 1; else at('streak-up');
         if (p.level >= 2) { sweep(STREAK_SND.hz, STREAK_SND.in); S[SWEEP] = S[T] > 0 ? S[T] : 1e-6; }
       } else if (p.how === 2) at('flame-out'); else if (p.was > 0) at('flame-out', db(MIX.snuff));
     });
-    // U9 — A MARK CROSSED (15, 20, 30, 40 …: fx.js' one event): the explosion, a hair after a PERFECT's own blast; at 20 and 30 the announcer
+    // A MARK CROSSED (15, 20, 30, 40 …: fx.js' one event): the explosion, a hair after a PERFECT's own blast; at 20 and 30 the announcer
     on('mark', p => { at('explosion', 1, 0.04, 0.12); sayStreak(Q, 0, p.n, S[T]); });
     on('jump', () => at('jump', 1, 0.04));
     on('land', () => { at('landing'); jets(); });
@@ -358,7 +358,7 @@ export function createSound({ fx, D: DRAWN, music = null, gearGain = 1, engineVo
   }
   /** a param moves only when its target has: `k` = the slot of S that remembers what was last asked */
   function ease(param, k, v, min, tau, ctx) { const d = v - S[k]; if (d > min || d < -min) { S[k] = v; param.setTargetAtTime(v, ctx.currentTime, tau); } }
-  /** THE DISTRICTS (X = the view's record — districts.js#DST): the late sounds asked for from THE FOG on · THE RAIN · THUNDER · THE TUNNEL ECHO · TUNNEL CITY is said on THE MOUTH's own frame (U10: DST.mouth went up — a run that began inside: never) */
+  /** THE DISTRICTS (X = the view's record — districts.js#DST): the late sounds asked for from THE FOG on · THE RAIN · THUNDER · THE TUNNEL ECHO · TUNNEL CITY is said on THE MOUTH's own frame (DST.mouth went up — a run that began inside: never) */
   function weather(X, run) {
     if (run === 1 && X[DST.d] >= 1) fetchLate();
     const rl = run === 1 ? X[DST.rain] : 0, inside = X[DST.inside];

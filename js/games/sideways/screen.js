@@ -1,4 +1,4 @@
-// SIDEWAYS — THE GAME's SCREEN in the cartridge (P4A — docs/sideways.md "THE GAME"; FREEFALL's view.js SOLO path is the pattern). THE
+// SIDEWAYS — THE GAME's SCREEN in the cartridge (docs/sideways.md "THE GAME"; FREEFALL's view.js SOLO path is the pattern). THE
 // STAGE (stage.js — the same run as the lab + the test page) with the cartridge's hooks: THE GO (the tap — the run's seed is picked by the
 // server's time AFTER it, laid behind THE DIP), THE PROOF (kit/proof-writer.js → rooms/{CODE}/sw/{matchId}/{uid}), THE HOLD (the page
 // hidden: PAUSED · 3 · 2 · 1, its way back STAMPED), the end (`e`), then the console's podium frame with this game's body (final.js).
@@ -19,7 +19,7 @@ import { endLogo, warmLogo } from './endscreen.js';
 import { setShareExtra, setRunNote } from './final.js';
 import { createStage } from './stage.js';
 import { soloGo, GO_WAIT_MS } from '../highrise/go.js';
-// P4B — THE MATCH (FREEFALL F4B's view.js match path, step by step)
+// THE MATCH (FREEFALL F4B's view.js match path, step by step)
 import { colorHex } from '../../config.js';
 import { showCall } from '../kit/call.js';
 import { firstGo, onTime, goOf } from '../../core/proof.js';
@@ -40,12 +40,12 @@ export const notCounted = why => (why === 'no answer' || why === 'late' ? NOT_CO
 export const STAMP_WAIT_MS = 2300, GRANT_PHONE_MS = 1500;
 /** the podium is waited this long after a proven run's end before the stage says NO SIGNAL */
 export const FINAL_WAIT_MS = 6000;
-/** FIX B — S13: the line over the crashed car when the podium can not come (no signal) — gone when it does */
+/** the line over the crashed car when the podium can not come (no signal) — gone when it does */
 export const NO_SIGNAL = 'NO SIGNAL — YOUR RUN COUNTS WHEN IT IS BACK';
-/** FIX B — S15 (FREEFALL FIX B — S9's): the match podium's PLAIN LIST — the shared board block not in after this long (its chunk failed to
+/** S15 (FREEFALL FIX B — S9's): the match podium's PLAIN LIST — the shared board block not in after this long (its chunk failed to
  *  load: a podium with only your own number) → the top 3 + the winner's line, plain; the block that comes late takes over */
 export const PLAIN_AFTER_MS = 3000;
-// P4B — THE MATCH's numbers (FREEFALL F4B's): the podium waits ≤ 3 s for this phone's own run · a phone writes its GO 1.8 s before the
+// THE MATCH's numbers (FREEFALL F4B's): the podium waits ≤ 3 s for this phone's own run · a phone writes its GO 1.8 s before the
 // count's end · the OUT card 2.3 s → Call the Winner → WATCH · the call's sheet only while 4 s of its window are left
 export const FINAL_HOLD_MS = 3000, GO_EARLY_MS = 1800, OUT_SHOW_MS = 2300, CALL_AFTER_MS = OUT_SHOW_MS + 400, WATCH_AFTER_MS = OUT_SHOW_MS + 500, CALL_MARGIN_MS = 4000;
 /** the line on a late joiner's phone (a spectator: dealt in at REMATCH) */
@@ -63,11 +63,11 @@ const newSeed = () => { const a = new Uint32Array(2); crypto.getRandomValues(a);
 
 export function createView() {
   let S = null, st = null, gone = false, code = '', uid = '', matchId = '', host = null;
-  let soloStrand = '';   // (FIX A — S6: a solo run that ended when the page closed — its line on the blocked title)
+  let soloStrand = '';   // (a solo run that ended when the page closed — its line on the blocked title)
   let go = 0, proven = false, spent = false, started = false, wroteE = false, whyNot = '', goTimer = 0, finalTimer = 0, plainT = 0, capN = -1, final = null, finalWrap = null, holdSrv = 0, holdN = 0, pauseWhy = 'pause', againing = false, lastR = null;
-  // P4B — the match
+  // the match
   let isMatch = false, haveGo = false, goAsked = false, goTries = 0, mSeed = '', mPlayAt = 0, adopted = false, pumpIv = 0, lateGo = false, missed = false, everProven = false, finalSeen = 0, stranded = false;
-  let wasDup = false;   // (U1 — TWO TABS)
+  let wasDup = false;   // (TWO TABS)
   let outAt = 0, outRes = null, outShown = false, callEl = null, callLine = '', callDone = false, liveRuns = null, followUid = '', followPick = '', watchKey = '', countNames = null, playersSeen = null, partsSeen = null, outSrv = 0, finalRes = '';
   const meRec = { corners: 0, over: false, cause: '' };
   const hexOf = u => colorHex(((st.players && st.players[u]) || {}).color) || '#00f0ff';
@@ -172,12 +172,12 @@ export function createView() {
   /** OUT: the last chunk, then `e` (the phone's claim — the judge never reads it; the host's step needs it to close the match) */
   function over(r) {
     lastR = r;
-    setShareExtra({ isNew: false, look: r.look || lookNow() });   // (FIX B — S11: NEW BEST only from the server's answer — final.js)
-    learnRun(ls, r.corners);   // (FIX B — S20: a real run counts toward THE FIRST-PLAY HINT's end)
+    setShareExtra({ isNew: false, look: r.look || lookNow() });   // (NEW BEST only from the server's answer — final.js)
+    learnRun(ls, r.corners);   // (a real run counts toward THE FIRST-PLAY HINT's end)
     // THE HERO FRAME is staged + kept here (the crash is on screen: never a frame of the run)
     lazyImport(import('./share.js'), './share.js').then(m => { if (S && !gone) m.keepShot(matchId, S.shot(960, 620)); }).catch(() => {});
     if (isMatch && !outSrv) outSrv = serverNow();
-    if (!isMatch) setRunNote(proven && !dup() ? null : { matchId, corners: r.corners, why: (dup() ? NOT_COUNTED.dup : whyNot ? notCounted(whyNot) : NOT_COUNTED.line).replace(/^NOT COUNTED — /, '') });   // (FIX A — S7 (a))
+    if (!isMatch) setRunNote(proven && !dup() ? null : { matchId, corners: r.corners, why: (dup() ? NOT_COUNTED.dup : whyNot ? notCounted(whyNot) : NOT_COUNTED.line).replace(/^NOT COUNTED — /, '') });   // (S7 (a))
     flush(true);
     if (!proven || wroteE || dup()) return;
     wroteE = true; spent = true;
@@ -190,10 +190,10 @@ export function createView() {
       if (g && g.matchId === matchId && g.phase === 'play' && isHost() && mine(g)) {
         expectRefusal(`rooms/${code}/game`, 'sideways: ending an unproven run\'s match — this phone is no longer the host', 8000, 'not-host');
         dbSet(dbRef(`rooms/${code}/game/x/${uid}`), 1).catch(() => {});
-      } else if (g && g.matchId === matchId && g.phase === 'play') { setState({ quit: g.matchId }); return; }   // (FIX A — S16 = FREEFALL FIX B — S8: a phone that can not end the match — not the host, or not in it — never stays on the crashed car: the console's quit)
+      } else if (g && g.matchId === matchId && g.phase === 'play') { setState({ quit: g.matchId }); return; }   // (S16 = FREEFALL FIX B — S8: a phone that can not end the match — not the host, or not in it — never stays on the crashed car: the console's quit)
     }
     clearTimeout(finalTimer);
-    finalTimer = setTimeout(() => { if (!gone && !final && S) S.runLine(proven ? NO_SIGNAL : notCounted(whyNot)); }, FINAL_WAIT_MS);   // (FIX B — S13: the run's own line — the title's note was hidden under the run · PHONE BEHAVIOUR: never "counts when it is back" of a run whose GO never got through)
+    finalTimer = setTimeout(() => { if (!gone && !final && S) S.runLine(proven ? NO_SIGNAL : notCounted(whyNot)); }, FINAL_WAIT_MS);   // (the run's own line — the title's note was hidden under the run · PHONE BEHAVIOUR: never "counts when it is back" of a run whose GO never got through)
     sync();
   }
 
@@ -325,7 +325,7 @@ export function createView() {
     } else if (final && g.phase === 'final' && String(g.rescored || 0) !== finalRes) { final.destroy(); final = null; if (finalWrap) { finalWrap.remove(); finalWrap = null; } showFinal(podiumGame(g)); }
     if (RH && (RH.on || RH.wait) && !holdsRun()) pingRouter();
   }
-  // (U1: `!wroteE` — a run whose end is written is no live one: a page back after its own end only watches, its parked car never "over" — it held the podium back)
+  // (`!wroteE` — a run whose end is written is no live one: a page back after its own end only watches, its parked car never "over" — it held the podium back)
   const runLive = () => isMatch && proven && started && adopted && !missed && !stranded && !wroteE && !!S && !blind() && !S.me(meRec).over;
   function holdsRun() {
     if (!isMatch) return !!S && started && (S.state() === 'run' || S.state() === 'held' || S.state() === 'go');
@@ -339,7 +339,7 @@ export function createView() {
   const lateMine = g => !!outSrv && mine(g) && g.endAt > 0 && outSrv > g.endAt;
   const podiumGame = g => (liveWait.waited() || lateMine(g) ? scoredNow(g) : g);
   function endMatch(r) { if (!outRes) { outRes = r; outAt = performance.now(); if (!outSrv) outSrv = serverNow(); } sync(); }
-  /** FIX B — Group 3: THE ACCOUNT's best (THE BOARD's own row for this player — /api profile `table`, JAYWALK's) → the server's word on this
+  /** THE ACCOUNT's best (THE BOARD's own row for this player — /api profile `table`, JAYWALK's) → the server's word on this
    *  phone (SRV_BEST_KEY) → the stage reads it again. Polish: no profile / offline = the phone's own (nothing breaks) */
   function askBest() {
     lazyImport(import('../../profile/api.js'), '../../profile/api.js').then(A => A.api('profile', { action: 'table', b: BOARD })).then(d => {
@@ -364,7 +364,7 @@ export function createView() {
     clearTimeout(plainT);
     if (!solo) { const rows = gameStandings(g).slice(0, 3), F = final; plainT = setTimeout(() => plainList(F, rows), PLAIN_AFTER_MS); }
   }
-  /** FIX B — S15: the plain standings (the board block's chunk never came) — FREEFALL's, in SIDEWAYS's words */
+  /** the plain standings (the board block's chunk never came) — FREEFALL's, in SIDEWAYS's words */
   function plainList(F, rows) {
     if (gone || F !== final || !F.el.isConnected || F.el.querySelector('.eb.has-rows') || F.el.querySelector('.sw-fin-plain')) return;
     const body = F.el.querySelector('.final-body') || F.el, n = r => Math.max(0, Math.floor(Number(r.corners) || 0));
@@ -378,17 +378,17 @@ export function createView() {
   function sync() {
     const g = st && st.game;
     if (!g || !S) return;
-    // U1 — TWO TABS (FREEFALL FIX B — G2's way): a tab that yields WATCHES, a tab handed the match back takes it up AS A REFRESH does — from the node
+    // TWO TABS (FREEFALL FIX B — G2's way): a tab that yields WATCHES, a tab handed the match back takes it up AS A REFRESH does — from the node
     // as it stands. Before: the tab that took over stayed a watcher and never wrote the run's end (the room waited for it), the one handed back
     // wrote on behind an end the other tab had written
     { const d = dup(); if (isMatch && d !== wasDup && adopted && !final) { mSeed = ''; mPlayAt = 0; adopted = false; } wasDup = d; }
     if (matchLeft()) lateProof('seen');
     if (isMatch) { pumpMatch(); if (final) final.refresh(); return; }
-    // FIX A — S16 (FREEFALL FIX B — S8): a phone NOT in the room's solo run (back after the host started it alone) holds no run — its tap's GO
+    // S16 (FREEFALL FIX B — S8): a phone NOT in the room's solo run (back after the host started it alone) holds no run — its tap's GO
     // would be refused and its end never written · S6: a run that ended when the page closed (below) — its line, and no throwaway run
     S.block(g.phase !== 'final' && g.matchId === matchId && !mine(g) ? NOT_HERE : g.phase !== 'final' && g.matchId === matchId ? soloStrand : '');
     if (g.phase === 'final' && g.matchId === matchId && !final && !againing && (!started || S.state() === 'end')) showFinal(g);
-    // FIX A — S6 (FREEFALL's line): a refresh / an iOS page kill mid-run — the node holds its GO + its chunks and no end: the run can not be taken
+    // S6 (FREEFALL's line): a refresh / an iOS page kill mid-run — the node holds its GO + its chunks and no end: the run can not be taken
     // back up (its clock ran on); its end is written from the node AS IT STANDS (the judge's own replay) and the podium comes with the host's step
     if (g.phase === 'play' && g.matchId === matchId && mine(g) && !started && !dup() && S.state() !== 'go') { const runs = runsNow(), n = runs ? runs[uid] : null; if (n && n.go > 0 && !n.e) strandSolo(n); }
     if (final) final.refresh();
@@ -404,11 +404,11 @@ export function createView() {
   }
   const hooks = () => ({
     go: askGo, resume, holds: isMatch ? 0 : HOLDS_MAX, onUnstamped: unstamped,
-    matchT0: () => (isMatch && adopted && mPlayAt > 0 ? perfOf(mPlayAt) : null),   // (FIX A — S17: THE CLOCK AFTER A LOCK)
+    matchT0: () => (isMatch && adopted && mPlayAt > 0 ? perfOf(mPlayAt) : null),   // (THE CLOCK AFTER A LOCK)
     onWatchTap: () => { followPick = nextFollow(S.ghostRows(), followUid); },
     onRun: () => { warmLogo(); },
     onFrame: () => { if (proven) W.flush(false); },
-    onHide: held => { if (S && started && S.state() !== 'end') { if (held) { holdSrv = serverNow(); pauseWhy = 'pause'; holdN = finalCount(S.run(), S.holdTicks()); } flush(held || isMatch ? 'now' : true); } },   // (FIX A — S3: a match's hidden phone sends NOW)
+    onHide: held => { if (S && started && S.state() !== 'end') { if (held) { holdSrv = serverNow(); pauseWhy = 'pause'; holdN = finalCount(S.run(), S.holdTicks()); } flush(held || isMatch ? 'now' : true); } },   // (a match's hidden phone sends NOW)
     onOut: over, onEnd: r => (isMatch ? endMatch(r) : end(r)),
     // YOUR BEST: the SERVER's (THE BOARD's best for this account — FIX B Group 3: asked for at the mount, so any phone shows it) → the gold
     // line at that CORNER COUNT (stage.js#bestFind); no account best known (no profile, never answered, offline on a new phone) → this

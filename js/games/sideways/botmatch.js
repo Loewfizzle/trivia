@@ -1,4 +1,4 @@
-// SIDEWAYS's TEST PAGE — THE BOT ROOM (P4B — FREEFALL F4B's botmatch.js; docs/sideways.md "THE MATCH"): `/sideways-play?mode=match&rivals=N`
+// SIDEWAYS's TEST PAGE — THE BOT ROOM (FREEFALL F4B's botmatch.js; docs/sideways.md "THE MATCH"): `/sideways-play?mode=match&rivals=N`
 // (+ `&spectate=1`) — a match against the sims' bots (matchsim.js — each bot's run as its phone would send it), run by the SAME hands the
 // cartridge's match screen drives the stage with (screen.js: count · setGhosts · adopt · feedGhost · the OUT card · watch · the watch line):
 // the real 3 · 2 · 1 + the names, the bots from GO, after your out → THE LEADER (a tap = the next), when everyone is down → THE RESULTS +

@@ -1,5 +1,5 @@
 // SIDEWAYS — WHAT'S NEW (docs/sideways.md "WHAT'S NEW"): SIDEWAYS's use of THE KIT's sheet (js/games/kit/whats-new.js — FREEFALL's way): ONE
-// card, "NEW ON THE ROAD", U10's five short lines (the owner's words, Dec 29: everything new since U3), each with a small icon (no
+// card, "NEW ON THE ROAD", U10's five short lines (the owner's words: everything new since U3), each with a small icon (no
 // pills — css/sideways.css .sw-wn-*), read at 375 pt unzoomed; ONE tap closes it (GOT IT · the scrim · a swipe · Esc). Seen ONCE a device an
 // update (`ns:wn:sideways` — stage.js#wnStore; storage that fails = seen). A LAZY chunk: stage.js opens it on a SOLO stage's title (the
 // cartridge's — never a match, never the daily: they never ask) — `?whatsnew=1` on /sideways-play = a device that never saw it.

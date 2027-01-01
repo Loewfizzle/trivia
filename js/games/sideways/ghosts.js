@@ -1,4 +1,4 @@
-// SIDEWAYS — THE GHOSTS (P4B — docs/sideways.md "THE MATCH"; FREEFALL F4B's ghosts.js is the model). PURE (no DOM, no three.js): every rival
+// SIDEWAYS — THE GHOSTS (docs/sideways.md "THE MATCH"; FREEFALL F4B's ghosts.js is the model). PURE (no DOM, no three.js): every rival
 // of a match is driven HERE from their own proof node — the chunks they send (250 ms flushes) — on the match's ONE road (the course every …
 import { createCar, copyCar, step, startCar, ST_RUN } from './engine.js';
 import { createCourse, resetCourse } from './course.js';
@@ -61,7 +61,7 @@ function stepOne(G, K, cur) {
   let inp = K.inp, i = G[cur];
   while (i < G.lt.length && G.lt[i] <= nt) { inp = G.li[i]; i++; }
   G[cur] = i;
-  step(K, G.C, inp, K === G.conf ? 1 : 0);   // (P6B — THE SEE LINE: only the CONFIRMED car decides it on the ghost's road — the judge's own run)
+  step(K, G.C, inp, K === G.conf ? 1 : 0);   // (THE SEE LINE: only the CONFIRMED car decides it on the ghost's road — the judge's own run)
 }
 /** a car on to tick `t` (or its end) through the events — the CONFIRMED car leaves a snapshot every SNAP_EVERY ticks (WATCH starts there) */
 function advance(G, K, cur, t) {
@@ -162,7 +162,7 @@ export function stepGhost(G, tau, now) {
   }
   G.x = x + kx; G.y = y + ky; G.h = h + kh;
   G.ju = r.jf > 0 ? (JUMP.air - r.jf) / JUMP.air : -1;
-  G.cop = r.ch === 1 ? 1 : 0;   // (7B — a cop chases this rival: his bar shows faint behind it)   // (7A — a rival's car flies the jumps: the view lifts it)
+  G.cop = r.ch === 1 ? 1 : 0;   // (a cop chases this rival: his bar shows faint behind it)   // (a rival's car flies the jumps: the view lifts it)
   G.seen = true;
   // how much shows: whole while alive; HELD — stood, then faded (never a crash before their `e`); OUT — its crash at the spot, then gone;
   // LOST — no news for SILENT_TICKS past their last event (a dead phone)
@@ -209,7 +209,7 @@ export function follow(rows, stay = '') {
   }
   return lead ? lead.uid : stay && rows.some(r => r.uid === stay && !r.gone) ? stay : any ? any.uid : '';
 }
-/** a TAP = the next player: the ones still on the road AND heard, the most corners first (FIX A — S5: a LOST phone only when nobody live is left) */
+/** a TAP = the next player: the ones still on the road AND heard, the most corners first (a LOST phone only when nobody live is left) */
 export function nextFollow(rows, cur) {
   let list = rows.filter(r => !r.me && !r.over && !r.lost && !r.gone);
   if (!list.length) list = rows.filter(r => !r.me && !r.over && !r.gone);

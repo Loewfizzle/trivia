@@ -31,7 +31,7 @@ const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x), gain = dB => Math.pow(10, dB /
 // ---- THE MIX — ONE TABLE: how loud each sound IS (dB: the K-weighted level of its loudest 100 ms THROUGH A PHONE's SPEAKER, full scale = 0);
 // the gain on the file follows from the file's own number (sound-data.js `phone`). THE ORDER (the owner): 1 the crash · 2 the announcer ·
 // 3 PERFECT, GEAR UP, NUCLEAR · 4 the whoop, the air brake, the siren up close · 5 the gem, the near miss, the horns · 6 the release pops ·
-// 7 the engine, the corner note · 8 the screech. (U6: the ENGINE went down 10 dB, nothing else moved but the screech with it. In bed with headphones a bang
+// 7 the engine, the corner note · 8 the screech. (the ENGINE went down 10 dB, nothing else moved but the screech with it. In bed with headphones a bang
 // must not hurt: what holds that is the bang's OWN level — none may go up — no longer its distance to the engine, 15.5 … 18 dB now.)
 // LEVEL goes IN; what comes OUT is what counts: the limiters bite each file differently, so the numbers inside a group are trimmed by the
 // game's RECORDED output (tests/integration/sideways-ears.mjs --only=single), over the engine at full pull: crash +18 · announcer +17.5 · bangs +15.7 … 16.7 · ≈ +15 · +11.4 … 14.5 · pops +10.6 … 11.3 · the corner note +0.8 · the screech −5.6
@@ -43,7 +43,7 @@ export const LEVEL = Object.freeze({
   gem: -13.2, 'near-miss': -14.1, 'horn-car': -14.9, 'horn-truck': -14.9,
   'pop-small': -14.4, 'pop-big': -15, crackle: -15, 'pop-ups': -15.5, 'flame-out': -17,
   engine: -26.5,   // (at full pull, `quiet` dB softer at the bottom of its revs. TRAP: this loop is far bassier than U5's: in a drive a phone hears it 11 dB under that one, headphones only 2 — −26 was not 2)
-  scrape: -18.5, screech: -32, chirp: -21, blip: -25.5,   // (U7: the screech 5.5 dB under the engine — U6's 9 was too far down)
+  scrape: -18.5, screech: -32, chirp: -21, blip: -25.5,   // (the screech 5.5 dB under the engine — U6's 9 was too far down)
 });
 /** a sound's gain at its level — `db` over it */
 export const gainOf = (id, db = 0) => { const s = SOUNDS.find(x => x.id === id); return s && s.data && LEVEL[id] != null ? gain(LEVEL[id] + db - s.data.phone) : gain(db); };
@@ -58,7 +58,7 @@ export const MIX = Object.freeze({
   // THE SIREN: far … on your bumper (dB) · in / out / over the crash / under the whoop's tail (s) · the cut at the cop's own hit (s)
   siren: Object.freeze([-21, -11.2]), sirenIn: 0.35, sirenOut: 0.8, sirenBust: 0.6, sirenDelay: 0.45, wreckCut: 0.24,
   // THE MUSIC: under the car while it drives (a share of the listener's own level); lifted ON FIRE + NUCLEAR; lower while a cop chases
-  // (U6: 3 dB over U4's. The game's own song goes through drive-music.js, which allows 1.5; the backup — ?music=0, the site's shared music: music.js — ends at 1: sfx.js asks its hands' `most`)
+  // (3 dB over U4's. The game's own song goes through drive-music.js, which allows 1.5; the backup — ?music=0, the site's shared music: music.js — ends at 1: sfx.js asks its hands' `most`)
   music: 1.02, musicFire: 1.19, musicNuke: 1.33, musicChase: 0.78, duckIn: 0.12, duckOut: 0.9,
 });
 /** THE MUSIC's DUCKS — [the level, seconds]; the DEEPEST one wins, they never multiply. `say`: as long as the line (its seconds: sfx.js), back over `sayOut` */
@@ -67,7 +67,7 @@ export const DUCK = Object.freeze({ gear: Object.freeze([0.34, 0.6]), crash: Obj
 export const STREAK_SND = Object.freeze({ hz: 700, in: 0.04, hold: 0.09, out: 1.1 });
 /** the music's level under the car at a streak level (0 none · 1 HOT · 2 ON FIRE · 3 NUCLEAR) */
 export const streakMusic = lvl => (lvl >= 3 ? MIX.musicNuke : lvl >= 2 ? MIX.musicFire : MIX.music);
-/** U9 — THE MARKS: 15, 20, 30 and every 10 after. The streak went from `was` to `now` → the HIGHEST mark on the way (over it too: an ESCAPED is +3), 0 = none */
+/** THE MARKS: 15, 20, 30 and every 10 after. The streak went from `was` to `now` → the HIGHEST mark on the way (over it too: an ESCAPED is +3), 0 = none */
 export const markOf = (was, now) => { const m = now < 15 ? 0 : now < 20 ? 15 : now - now % 10; return m > was ? m : 0; };
 /** a soft limiter after the game's own sounds: a bang over a GEAR UP never clips. TRAP (measured off the recorded game, U4): the one before (−8 / 6 / 8) took
  *  4 – 8 dB off exactly the bangs — the crash came out UNDER the announcer, a PERFECT under the whoop. It only catches what is over full scale now */
@@ -78,7 +78,7 @@ export const TRIM = 1;
 export const MUSIC = Object.freeze({ day: 'mood:day', night: 'mood:late', fallback: 'menu' });
 export const musicFor = look => [look === 'day' ? MUSIC.day : MUSIC.night, MUSIC.fallback];
 
-// ---- THE ENGINE (U6 — the owner: "go back to the original … just the engine revving for the constant"): the loop from before U4, on all the time.
+// ---- THE ENGINE (the owner: "go back to the original … just the engine revving for the constant"): the loop from before U4, on all the time.
 // The pitch = the car's speed (`lo` at `v0` m/s … `hi` at `v1`: every stage's own step is heard, a GEAR UP lifts it a moment: `lift`, fading over `liftS`)
 // × its revs (`r0` + `span` × rev: fx.js#revStep, 0 the bottom … 1 the top, the jets' length too) · the revs through one more soft ease (`soft` s): it
 // swells, it never yelps · the level `quiet` dB softer at the bottom · a very small FLUTTER (a new place every `every` s, eased over `ease` s)
@@ -172,12 +172,12 @@ export const SHIMMER = Object.freeze([Object.freeze([1.5, 1, 0]), Object.freeze(
 /** THE CRASH: the clang + the glass a hair later, under it */
 export const CRASH_SND = Object.freeze({ glassDelay: 0.035, cut: 0.02, scrapeOut: 0.09, after: 0.12 });
 
-// ---- THE ANNOUNCER (U4; U9 — the order): BUSTED · TUNNEL CITY (at the mouth, once a run) · IMPOSSIBLE + UNSTOPPABLE (a streak of `marks`[1], [0] links, every time) · NUCLEAR
+// ---- THE ANNOUNCER (U4; the order): BUSTED · TUNNEL CITY (at the mouth, once a run) · IMPOSSIBLE + UNSTOPPABLE (a streak of `marks`[1], [0] links, every time) · NUCLEAR
 // (every time, two takes in turn: U7) · NEW RECORD (an old best of `best` corners and more). Never two at once. BUSTED cuts everything; the others in this order: a line waits
-// while one before it is due, `wait` s at most (TUNNEL CITY `mouth` s: said AT the mouth or not at all — U10), then it drops out; nothing in a run's first `quiet` s. (s after its moment: `nuke` after nuke-ignite
+// while one before it is due, `wait` s at most (TUNNEL CITY `mouth` s: said AT the mouth or not at all), then it drops out; nothing in a run's first `quiet` s. (s after its moment: `nuke` after nuke-ignite
 // starts · `mark` after the explosion of a streak of 20 or 30 is asked for, 0.12 s before it starts · `bust` over the crash's tail)
 export const SAY = Object.freeze({ ids: Object.freeze(['say-busted', 'say-tunnel', 'say-impossible', 'say-unstoppable', 'say-nuclear', 'say-record']), busted: 0, tunnel: 1, impossible: 2, unstoppable: 3, nuclear: 4, record: 5, quiet: 2, wait: 3, mouth: 0.8, nuke: 0.45, mark: 0.57, bust: 0.55, gap: 0.1, best: 10, marks: Object.freeze([20, 30]) });
-/** U7 — NUCLEAR's two takes (another FILE for its line, never a line of its own) */
+/** NUCLEAR's two takes (another FILE for its line, never a line of its own) */
 export const NUKES = Object.freeze(['say-nuclear', 'say-nuclear-2']);
 /** its record: [0 … SAYS − 1] when each line is due (−1 not) · [SAY_END] the line being said ends at · [SAY_RUN] the run began at · [SAY_WAS + k] said / asked this run */
 export const SAYS = SAY.ids.length, SAY_END = SAYS, SAY_RUN = SAYS + 1, SAY_WAS = SAYS + 2;
@@ -192,7 +192,7 @@ export function sayStreak(Q, was, now, t) {
   if (now < hi) Q[SAY.impossible] = -1;
   if (m === lo || m === hi) sayAsk(Q, m === hi ? SAY.impossible : SAY.unstoppable, t + SAY.mark);
 }
-/** U9 — THE WORD's TURN (UNSTOPPABLE, IMPOSSIBLE): W = [0] 0 none, 1 waits for its place, 2 stands · [1] since when · [2] the place last taken at. It stands at once on a free
+/** THE WORD's TURN (UNSTOPPABLE, IMPOSSIBLE): W = [0] 0 none, 1 waits for its place, 2 stands · [1] since when · [2] the place last taken at. It stands at once on a free
  *  place; on one that was taken only once it has been free for WORD_FREE s (ESCAPED! holds 75 ticks, GEAR UP may come 76 ticks after it); taken again early on, it waits anew.
  *  → the seconds it stands, of `dur` (−1 not) */
 export const WORD_FREE = 0.17;
@@ -244,6 +244,6 @@ export const LATE = Object.freeze([late('rain', 'rain-loop', 0), late('thunder',
  *  the other moments, ± `thunderVar` of pitch a strike */
 export const STORM_SND = Object.freeze({ rain: -30, rainIn: 1.2, rainOut: 0.8, rainDead: 0.25, thunder: -11, thunderVar: 0.1 });
 export const lateGain = (id, db) => { const s = LATE.find(x => x.id === id); return s && s.data ? gain(db - s.data.loud) : 0; };
-/** THE TUNNEL ECHO (the engine + the siren only, while inside): ONE short feedback delay behind a send — `wet` the send's level (U10: 0.37, it was 0.55: 3.4 dB softer), in / out
+/** THE TUNNEL ECHO (the engine + the siren only, while inside): ONE short feedback delay behind a send — `wet` the send's level (0.37, it was 0.55: 3.4 dB softer), in / out
  *  over `fade` s, its repeats darkened at `tone` Hz */
 export const ECHO = Object.freeze({ delay: 0.105, feedback: 0.36, wet: 0.37, tone: 2600, fade: 0.5 });

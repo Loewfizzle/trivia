@@ -1,6 +1,6 @@
 // SIDEWAYS — THE DAILY's PURE HALF (THE SIDEWAYS DAILY A — docs/sideways.md "THE DAILY"; the owner: docs/games/plan.md "THE SIDEWAYS DAILY").
 // The phone (daily-run.js), the server (api/_lib/sideways-daily.js + sideways-tries.js) and the unit tests run THIS file. THREE TRIES a day on
-// the day's SEALED seed (the server's — never computable from the date), the CURRENT rule set (v12 — no daily-only mechanics). Each try is
+// the day's SEALED seed (the server's — never computable from the date), the CURRENT rule set (no daily-only mechanics). Each try is
 // ONE PROOF NODE (SIDEWAYS' own: a solo run's node, its holds + their way back) — THE HELD TRY in LEGS, FREEFALL's method on SIDEWAYS' clock:
 //   THE NODE (dly/sideways/{day}/w/{uid}/{try} — the phone appends its chunks, database.rules.json): { go (the SERVER's — tick 0 = go +
 //     START_LEAD_MS), rs, p (the pid), z (the last moment a chunk may land), h/{k} (each leg's way back — the SERVER's stamp, written by START),
@@ -74,7 +74,7 @@ export const tryNode = (tr, node) => ({ go: Number(tr && tr.go) || 0, rs: (tr &&
 /**
  * THE JUDGE OF A TRY (the server's score — never the phone's word): proof.js#judgeNode on the day's seed, the try's own rule set, its holds
  * (3 + THE ROOM WINS' 3). A refused log = no run (`bad`) — 0 corners. → { r: { c, p, s, k, w, d, g, m, hn, ce, cut?, bad? }, v (the judge's answer) }
- * (SIDEWAYS DAILY B: the holds the judge counted = `hn` — DAILY A wrote them as `h`, the try's OWN STAMPS' key: closeTry's merge overwrote the stamps,
+ * (the holds the judge counted = `hn` — DAILY A wrote them as `h`, the try's OWN STAMPS' key: closeTry's merge overwrote the stamps,
  * so a closed try re-judged (THE RECOUNT · rejudge) lost its ways back · `ce` = the cops escaped — the end card's + the share's stat line)
  */
 export function judgeTry({ seed, tr, node }) {
@@ -83,7 +83,7 @@ export function judgeTry({ seed, tr, node }) {
   return { r: { c: v.corners, p: v.perfects, s: swScore(v.corners, v.perfects), k: v.outTick, w: v.cause || '', d: v.distance, g: v.stage, m: v.moves, hn: v.holds, ce: v.escapes | 0, ...(featsOf(v) ? { ft: featsOf(v) } : {}), ...(v.cut ? { cut: 1 } : {}) }, v };   // (THE CARDS PASS: `ft` — the try's feats, feats.js)
 }
 
-/** U1 — a try whose opening may have been driven starts over at most this often (THE START KEY's own three: api/_lib/start-ask.js#MAX_AGAIN) */
+/** a try whose opening may have been driven starts over at most this often (THE START KEY's own three: api/_lib/start-ask.js#MAX_AGAIN) */
 export const FRESH_MAX = 3;
 /**
  * MAY THE OPEN TRY GO ON? (START on a try in flight — PURE; the server's db half writes what it says). The log as the server HAS it (every leg
@@ -91,7 +91,7 @@ export const FRESH_MAX = 3;
  *   · the phone ENDED it (`e`, never the server's `x`) → { end: 'fin' }
  *   · a log that does not read → { end: 'bad' }
  *   · NOTHING of it reached the server (hidden in its first 3 · 2 · 1) → { ok, kind: 'fresh' } — the try starts over at tick 0 (a new GO, nothing
- *     spent). U1: once its tick 0 has passed the server can not tell a lost line from a phone that kept the opening to itself — FRESH_MAX times a
+ *     spent). once its tick 0 has passed the server can not tell a lost line from a phone that kept the opening to itself — FRESH_MAX times a
  *     try (`kr`, one count with THE START KEY's), then → { end: 'hold' }
  *   · the log ENDS in a hold the server has no way back for yet → { ok, kind: 'stamp', T } — when it COUNTED (THE PAUSE GAP), the car still on the
  *     road at T, the pause not too long, a hold left
@@ -142,7 +142,7 @@ export const legT0 = (tr, k = stampsOf(tr).length) => (k > 0 ? stampsOf(tr)[k - 
 
 // ---- SIDEWAYS DAILY B — THE END CARD's + THE HOW-TO's words (PURE — js/games/sideways/daily-run.js draws them; tests/sideways-daily-b.test.mjs)
 const cornersOf = c => `${c} ${c === 1 ? 'CORNER' : 'CORNERS'}`;
-/** THE HOW-TO's words (the owner's, Dec 11) */
+/** THE HOW-TO's words (the owner's) */
 export const HOWTO = Object.freeze({ head: 'HOLD THE SIDE YOU TURN TO', small: 'LET GO TO STRAIGHTEN UP', ok: 'OK · DRIVE', clock: 'THE TRY STARTS WHEN YOU TAP OK' });
 /** ONE STAT LINE (the end card's — the share's own: daily-share.js#statLine; tests/sideways-daily-b.test.mjs keeps them in step): "14 PERFECT · 2 COPS ESCAPED" (a
  *  try the cop caught: its cause line says BUSTED — the stat keeps the PERFECT alone) */

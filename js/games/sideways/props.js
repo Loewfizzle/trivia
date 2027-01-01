@@ -1,4 +1,4 @@
-// SIDEWAYS — THE ROADSIDE (P2B — docs/sideways.md "THE ROAD"): the STREET LAMP + the CHEVRON SIGN's frame — Kenney's "City Kit (Roads)"
+// SIDEWAYS — THE ROADSIDE (docs/sideways.md "THE ROAD"): the STREET LAMP + the CHEVRON SIGN's frame — Kenney's "City Kit (Roads)"
 // models (CC0 — assets/sideways/models/CREDITS.md), the owner's files as they came (lamp.glb · sign.glb), read by the car's own small …
 import * as THREE from 'three';
 import { reader } from './car.js';

@@ -1,4 +1,4 @@
-// SIDEWAYS — SHARE (P4A — docs/sideways.md "THE SHARE CARD"; FREEFALL F4B / F5B's way: THE PICTURE ONLY). The run's card (card.js — the
+// SIDEWAYS — SHARE (docs/sideways.md "THE SHARE CARD"; FREEFALL F4B / F5B's way: THE PICTURE ONLY). The run's card (card.js — the
 // drawing, shared with the test page) from THE JUDGE's own numbers + this phone's STAGED hero frame of the run (kept by the cartridge's
 // screen under the match's id), DRAWN + ENCODED while the end screen is read (warmShare — final.js); the tap hands the share sheet EXACTLY
 // ONE PNG (FREEFALL's send.js — the payload, the sheet's fallback): no text, no link, nothing uploaded. Lazy: never in the start bundle.
@@ -14,7 +14,7 @@ const whole = n => Math.max(0, Math.floor(Number(n) || 0));
 /** PURE: this player's run in the game's results — THE JUDGE's row (director.js#scoreNode: c corners · p perfects) */
 export function runOf(game, uid, extra = {}) {
   const r = ((game && game.results) || {})[uid] || {};
-  // (FIX B — S11: a MATCH's card says MATCH — the game's own mode, never a hard-coded SOLO)
+  // (a MATCH's card says MATCH — the game's own mode, never a hard-coded SOLO)
   return { corners: whole(r.c), perfects: whole(r.p), stage: whole(r.g), mode: game && game.mode && game.mode !== 'solo' ? 'match' : 'solo', isNew: !!extra.isNew, look: extra.look || 'night' };
 }
 let held = null;   // { m, prep } — ONE match's picture at a time
@@ -25,7 +25,7 @@ function prepRun(game, state, extra) {
   held = { m, prep };
   return held;
 }
-/** FIX B — S11: the server's answer landed (NEW BEST is the SERVER's word, never the phone's guess at the out): the match's picture is drawn again */
+/** the server's answer landed (NEW BEST is the SERVER's word, never the phone's guess at the out): the match's picture is drawn again */
 export function redraw(game) { if (held && (!game || held.m === game.matchId)) held = null; }
 /** the end screen is up: the card is drawn + encoded (its PNG kept) — the tap has nothing left to wait for */
 export function warmShare(game, state, extra = () => ({})) { try { prepRun(game, state, extra).prep.warm(); } catch { /* the tap builds it */ } }

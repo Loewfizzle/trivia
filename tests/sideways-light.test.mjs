@@ -58,7 +58,7 @@ test('THE SHADOW: away from the light, one shape in the road\'s own shader, on t
   assert.match(view, /const RAMP_F = `\$\{DAY_INK\} \$\{CAR_SHADE\}/); assert.match(view, /mix\(col, \$\{INK\}, uGlow > 0\.5 \? 0\.0 : carShade\(vRW\)\)/, 'the ramp under it too'); assert.match(view, /const rampU = \{ uCar: roadU\.uCar, uCarF: roadU\.uCarF, uShade: roadU\.uShade, uShadeH: roadU\.uShadeH,/);
   // the other cars': one more quad in the lamps' own draw — a light adds (alpha 0), a shadow takes away
   assert.match(cars, /blendSrc: THREE\.OneFactor, blendDst: THREE\.OneMinusSrcAlphaFactor, fog: false/); const F = cars.slice(cars.indexOf('const LAMP_F'), cars.indexOf('export function createTraffic')); assert.equal((F.match(/swHud\(\), 0\.0\);/g) || []).length, 2, 'both ways a light is written: alpha 0');
-  assert.match(F, /if \(vL\.a >= 32\.0\) \{ float k = [^;]*; gl_FragColor = vec4\(\$\{SHADE_INK\} \* k, k\); return; \}/); const body = cars.slice(cars.indexOf('  function shade('), cars.indexOf('/** U7 — how much of a car\'s shadow')); assert.ok(body.length > 100); assert.doesNotMatch(body, /new |=>|\[\]|\{ \w+:/, 'nothing allocated a frame');
+  assert.match(F, /if \(vL\.a >= 32\.0\) \{ float k = [^;]*; gl_FragColor = vec4\(\$\{SHADE_INK\} \* k, k\); return; \}/); const body = cars.slice(cars.indexOf('  function shade('), cars.indexOf('/** how much of a car\'s shadow')); assert.ok(body.length > 100); assert.doesNotMatch(body, /new |=>|\[\]|\{ \w+:/, 'nothing allocated a frame');
 });
 
 test('THE LEAN: to the outside of the slide, 0.2 rad at most, there in about 0.15 s (a quick tap never rocks it), none with reduced motion; its low side stays on the road', () => {
@@ -81,7 +81,7 @@ test('THE GEM reads the same sun: its bright bearing on the light\'s side of you
 });
 
 test('U7 — THE CHASER over a gap: his shadow needs a deck under him, as yours does; the semi\'s stays clear of the lane line', () => {
-  const cars = read('cars.js'), body = cars.slice(cars.indexOf('  function deck('), cars.indexOf('/** U3 — a car\'s two beams, one quad:'));
+  const cars = read('cars.js'), body = cars.slice(cars.indexOf('  function deck('), cars.indexOf('/** a car\'s two beams, one quad:'));
   assert.match(body, /C\.pj\[s & MASK\] === 2/); assert.doesNotMatch(body, /new |=>|\[\]|\{ \w+:/, 'nothing allocated a frame');
   assert.match(cars, /const dk = C \? deck\(C, D\[X\.idx\], x, y\) : 1; if \(nl < LAMP_MAX && dk > 0\.01\) shade\(nl\+\+, x, -y, th, 3, [^;]*shK \* a \* dk\);/);
   assert.match(cars, /tall = kind === 4 \? 1\.2 : 1;/); assert.match(cars, /shK = SHADOW\.road\[night \? 1 : 0\] \* \(1 - \(1 - \(night \? SHADOW\.fogNight : SHADOW\.fog\)\) \* fog\)/);

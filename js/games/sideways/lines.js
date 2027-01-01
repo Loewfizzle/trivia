@@ -1,10 +1,10 @@
-// SIDEWAYS — THE BOARD's LINES + YOUR BEST (P4A — docs/sideways.md "THE BOARD + AVG"; FREEFALL's lines.js + best.js are the pattern). PURE.
+// SIDEWAYS — THE BOARD's LINES + YOUR BEST (docs/sideways.md "THE BOARD + AVG"; FREEFALL's lines.js + best.js are the pattern). PURE.
 import { FEATS } from './feats.js';
 import { ZONE_CORNERS, zoneOfCorners } from './districts.js';
-/** P6 — A FRESH BOARD: rule set v7's (the v6 board `sideways-solo` RETIRED — core/boards.js) */
+/** A FRESH BOARD: rule set v7's (the v6 board `sideways-solo` RETIRED — core/boards.js) */
 export const BOARD = 'sideways-v13';   // (THE OLD BOARD BACK — Dec 18, the owner: v13 + v14 rank on ONE board, `sideways-v13`; v14's few rows carried in — api/_lib/sw-carry.js · `sideways-v14` RETIRED)   // (v14's line: ONE FRESH BOARD — `sideways-v13` RETIRED)   // (v13 — GOLD GEMS + SMART TRAFFIC: ONE FRESH BOARD — `sideways-v12` RETIRED · THE LATE GAME — ONE FRESH BOARD: rule set v12's — `sideways-v11` RETIRED · 7B — ONE FRESH BOARD with THE COP CHASE: rule set v11's — `sideways-v7` RETIRED)
 /** the best the SERVER last told this phone (corners) — written only from the server's own answer (counting ON) */
-export const SRV_BEST_KEY = 'sw:best13';   // (THE OLD BOARD BACK: the v13 board's key again — the server's table answer corrects it at the mount)   // (v14: a fresh key with the fresh board)   // (v13 + THE LATE GAME + 7B: a fresh key with the fresh board)   // (P6: a fresh key with the fresh board — a v6 best is never shown as the v7 road's)
+export const SRV_BEST_KEY = 'sw:best13';   // (THE OLD BOARD BACK: the v13 board's key again — the server's table answer corrects it at the mount)   // (a fresh key with the fresh board)   // (v13 + THE LATE GAME + 7B: a fresh key with the fresh board)   // (a fresh key with the fresh board — a v6 best is never shown as the v7 road's)
 /** the TEST PAGE's own memory (never a profile key): this phone's best corners + the furthest metres (YOUR BEST's gold line) */
 export const BEST_KEY = 'sw:play:best13', BEST_M_KEY = 'sw:play:bestm13';
 /** a stored value → a whole best ≥ 0 (anything else = no best yet) */
@@ -20,7 +20,7 @@ export function wouldLine(w) {
   return `WOULD COUNT · ${parts.join(' · ')}`;
 }
 
-/** FIX B — S20 THE FIRST-PLAY HINT (the owner's pick): a run that ends in under `fastS` seconds shows ONE calm line on the end screen — until
+/** S20 THE FIRST-PLAY HINT (the owner's pick): a run that ends in under `fastS` seconds shows ONE calm line on the end screen — until
  *  this phone has had `runs` runs of `corners`+ corners (`key` counts them, then never again), or the ACCOUNT's own best (THE BOARD's — the
  *  server's last word on this phone) is already `knows`+ corners (someone who drove that far has learnt it, on any phone) */
 export const HINT = Object.freeze({ key: 'sw:learnt', fastS: 5, corners: 10, runs: 3, knows: 30, line: 'HOLD THE SIDE YOU TURN TO' });
@@ -35,7 +35,7 @@ export function hintFor({ ticks, store, accountBest = 0 }) {
   return HINT.line;
 }
 
-/** U1 — SO CLOSE: ONE line on the SOLO end card, in the REACHED line's place, from the judge's own numbers — the FIRST of these that is true
+/** SO CLOSE: ONE line on the SOLO end card, in the REACHED line's place, from the judge's own numbers — the FIRST of these that is true
  *  ('' = none: the REACHED line stays). `best` = YOUR BEST as the card says it · `road` = the ROAD corners (the score without its gems; −1 =
  *  not known: a run that began further on) · `owns(id)` = true | false | null (this phone does not know: no card line) */
 export const CLOSE = Object.freeze({ from: 10, near: 3, far: 10, weather: Object.freeze([3, 3, 3, 10]), names: Object.freeze(['THE FOG', 'THE SNOW', 'THE STORM', 'THE TUNNEL']) });
@@ -60,7 +60,7 @@ export function ownsFrom(show) {
   try { it = (JSON.parse(show || 'null') || {}).items || null; } catch { it = null; }
   return id => (!it || !it['card-gilded'] ? null : !!it[id]);
 }
-/** U1 — YOUR LONGEST STREAK, this phone's own: "14|<the run>|1" = the mark, the run that last asked, was it a new longest (a card drawn
+/** YOUR LONGEST STREAK, this phone's own: "14|<the run>|1" = the mark, the run that last asked, was it a new longest (a card drawn
  *  twice says the same) → { mark: what to keep, longest }. No mark yet (the first run after the update) = it is only set */
 export const STREAK_KEY = 'sw:streak', PLAY_STREAK_KEY = 'sw:play:streak';
 export function longestStreak(stored, n, run = '') {

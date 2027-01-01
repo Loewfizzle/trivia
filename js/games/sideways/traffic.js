@@ -1,4 +1,4 @@
-// SIDEWAYS — TRAFFIC (P4C — docs/sideways.md "TRAFFIC"): slower cars driving THE SAME WAY, in the highway's three painted lanes. PURE +
+// SIDEWAYS — TRAFFIC (docs/sideways.md "TRAFFIC"): slower cars driving THE SAME WAY, in the highway's three painted lanes. PURE +
 // INTEGERS ONLY + CROSS-ENGINE SAFE (the engine's own rules: shifts, Math.floor, Math.imul, the seeded integer dice — never a float, a sine …
 import { seedRng, nextRng } from '../lightsout/rng.js';
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
@@ -11,7 +11,7 @@ const ANCHOR = cm(TRAFFIC.anchorCm), PRUNE = cm(TRAFFIC.pruneCm);
 const KWMAX = cm(KINDS.reduce((a, k) => (k[1] > a ? k[1] : a), 0)), KLMAX = cm(KINDS.reduce((a, k) => (k[0] > a ? k[0] : a), 0)), SEE = cm(TRAFFIC.seeCm), NEAR = cm(TRAFFIC.nearCm), TRAIL = cm(TRAFFIC.trailCm), CORR = cm(TRAFFIC.corrCm), EXIT = cm(TRAFFIC.exitCm), LINE = cm(TRAFFIC.lineCm);
 /** the furthest along a car can be from you and still touch you (both half lengths + the air of a near miss, rounded up) */
 const REACH = PL + cm(400) + NEAR + FP;
-/** v13 — SMART TRAFFIC's numbers (FP · ticks): the trigger's margin, where a car is WHOLE on the picture (CAR_FAR: 56 m — your centre to its
+/** SMART TRAFFIC's numbers (FP · ticks): the trigger's margin, where a car is WHOLE on the picture (CAR_FAR: 56 m — your centre to its
  *  centre), the brake's drop behind the pattern; a pattern's rows while it is laid (scratch: its mask · its die · its first car) */
 const SM_MARGIN = cm(SMART.marginCm), SM_WHOLE = (CAR_FAR[0] - CAR_FAR[1]) * FP, SM_DROP = cm(SMART.brakeCm), SM_WM = SMART.warn + SMART.move;
 const RM = new Int8Array(MAXC), RD = new Int32Array(MAXC), RJ = new Int8Array(MAXC);
@@ -32,8 +32,8 @@ export function trafficState() {
     tco: new Int32Array(SLOTS * MAXC), tcl: new Int8Array(SLOTS * MAXC), tck: new Int8Array(SLOTS * MAXC),
     tsU: new Int32Array(SLOTS), tlv: new Int8Array(SLOTS * MAXC),
     tsR: new Int8Array(SLOTS), tsD: new Int32Array(SLOTS), tsQ: new Int32Array(SLOTS), tsX: new Int8Array(SLOTS),   // (P6B's add-on — THE PLAYER'S ANCHOR: anchored? · the pace's ticks P → A · P · pruned yet?)
-    tko: new Int8Array(SLOTS * MAXC), tsC: new Int32Array(SLOTS), tsRn: new Int32Array(SLOTS),   // (7B — THE COP CHASE: every car's kind AS LAID (a prune never touches it) · the corners done at the anchor · the row's corners)
-    tbh: new Int8Array(SLOTS * MAXC), tbl: new Int8Array(SLOTS * MAXC), tbt: new Int32Array(SLOTS * MAXC), tsW: new Int32Array(SLOTS), tsB: new Int32Array(SLOTS),   // (v13 — SMART TRAFFIC: a car's move (0 none · 1 THE LANE CHANGE · 2 THE BRAKE) · its lane after it · the tick it signals (−1 not yet) · the slot's trigger distance (FP) · its brake's speed drop (FP a tick))
+    tko: new Int8Array(SLOTS * MAXC), tsC: new Int32Array(SLOTS), tsRn: new Int32Array(SLOTS),   // (THE COP CHASE: every car's kind AS LAID (a prune never touches it) · the corners done at the anchor · the row's corners)
+    tbh: new Int8Array(SLOTS * MAXC), tbl: new Int8Array(SLOTS * MAXC), tbt: new Int32Array(SLOTS * MAXC), tsW: new Int32Array(SLOTS), tsB: new Int32Array(SLOTS),   // (SMART TRAFFIC: a car's move (0 none · 1 THE LANE CHANGE · 2 THE BRAKE) · its lane after it · the tick it signals (−1 not yet) · the slot's trigger distance (FP) · its brake's speed drop (FP a tick))
     pace: 0, tpend: 0, cars: 0,
   };
 }
@@ -72,7 +72,7 @@ export function trafficStage(C, stage, S, A, tT, lead) {
   if (!T.traffic || tg <= 0) return;
   const vp = speedOf(S, T), fair = T.fair > 0;
   let V = Math.floor(vp * S[COL.tf] / 100);
-  // P6 — THE REACTION RULE (v7): a car whose centre is SEE up the road is at least `react` ticks of CLOSING from your nose — the longest car's
+  // THE REACTION RULE (v7): a car whose centre is SEE up the road is at least `react` ticks of CLOSING from your nose — the longest car's
   // half length + yours counted: the stage's cars drive no slower than that lets them (the pattern stays rigid: ONE speed a stage)
   if (fair) { const vmin = vp - Math.floor((SEE - KLMAX - PL) / TRAFFIC.react); if (V < vmin) V = vmin; }
   const dv = vp - V;
@@ -93,7 +93,7 @@ export function trafficStage(C, stage, S, A, tT, lead) {
   // (v7: the lanes go by the ROAD's stage — the lab's `?from=` included — and the middle lane a stage sooner)
   const lanesAt = fair ? stage + T.from : stage, midFrom = fair ? TRAFFIC.midFrom7 : TRAFFIC.midFrom;
   const swBase = fair ? TRAFFIC.swBase7 : TRAFFIC.swBase, swLane = fair ? TRAFFIC.swLane7 : TRAFFIC.swLane;
-  // P6 — THE CLEAR STRETCH (v7): the first car's REAR ≥ `clear` ticks of TRAVEL at the stage's speed past the bridge at the pace (+ `lead`)
+  // THE CLEAR STRETCH (v7): the first car's REAR ≥ `clear` ticks of TRAVEL at the stage's speed past the bridge at the pace (+ `lead`)
   const clear = vp * TRAFFIC.clear + lead;
   while (n < MAXC) {
     // (stages 2 – 3: the OUTER lanes only — you keep the middle and overtake; the middle lane from stage `midFrom` + 1)
@@ -111,7 +111,7 @@ export function trafficStage(C, stage, S, A, tT, lead) {
     if (!first) { die = dice(tg * 12 + 1); o += prevHL + hl + PL + PL + dv * (swBase + swLane * moveOf(prevFree, free)) + dv * die; }
     else if (fair && o < clear + hl) o = clear + hl;
     first = false;
-    // P6 — THE REACTION RULE's second half (v7): a car comes onto the road (its centre passes the anchor) at tick tT − o / V; a player
+    // THE REACTION RULE's second half (v7): a car comes onto the road (its centre passes the anchor) at tick tT − o / V; a player
     // `ahead` ticks in front of the pace is then ≥ SEE + its half length behind the anchor (at ¾ of the speed: the bridge before is slower)
     // (P6B's add-on — v8: every player is on the pace at the bridge now (THE PLAYER'S ANCHOR), so the entry keeps THE SEE LINE itself — the rear
     //  ≥ 72 m from the nose of a player 1 s ahead — never only SEE: no car is ever laid that THE SEE LINE would keep off a player on the pace)
@@ -135,14 +135,14 @@ export function trafficStage(C, stage, S, A, tT, lead) {
     for (let k = q < START_AT ? START_AT : q; k < A; k++) { const v = C.pv[k & (RING - 1)]; if (v > 0) sum += Math.floor(DS * 4096 / v); }
     C.tsD[s] = (C.pace >> 12) - ((C.pace - sum) >> 12); C.tsQ[s] = A * DS - ANCHOR; tT = 0;
   } else if (lead === 0 && T.paceLag > 0) tT += T.paceLag;   // (P6B — the lab's `?lead=`: the pattern laid as if you were this far ahead of the pace)
-  C.tsK[s] = stage; C.tsA[s] = A; C.tsT[s] = tT; C.tsV[s] = V; C.tsE[s] = NOPE; C.tsL[s] = lane; C.tsN[s] = n; C.tsP[s] = vp; C.tsC[s] = C.cd0; C.tsRn[s] = S[COL.n];   // (v12: the corners done at the STAGE's start — a jump stage's anchor is after its landing: THE LATE CHASE counts its corners to come from there; every other stage's anchor = its start, the same number)
-  C.tlv.fill(0, base, base + n); C.tsU[s] = n;   // (P6B — THE SEE LINE: every car waits for the run's own car's word)
+  C.tsK[s] = stage; C.tsA[s] = A; C.tsT[s] = tT; C.tsV[s] = V; C.tsE[s] = NOPE; C.tsL[s] = lane; C.tsN[s] = n; C.tsP[s] = vp; C.tsC[s] = C.cd0; C.tsRn[s] = S[COL.n];   // (the corners done at the STAGE's start — a jump stage's anchor is after its landing: THE LATE CHASE counts its corners to come from there; every other stage's anchor = its start, the same number)
+  C.tlv.fill(0, base, base + n); C.tsU[s] = n;   // (THE SEE LINE: every car waits for the run's own car's word)
   C.cars += n;
   C.tbh.fill(0, base, base + MAXC); C.tbt.fill(-1, base, base + MAXC);
-  if (T.smart && stage + T.from >= SMART.from) smartLay(C, s, stage + T.from, rows, lane, dv, swLane, V, T.smart >= 2 ? SMART14 : SMART);   // (v14: SMART14's chances)
+  if (T.smart && stage + T.from >= SMART.from) smartLay(C, s, stage + T.from, rows, lane, dv, swLane, V, T.smart >= 2 ? SMART14 : SMART);   // (SMART14's chances)
 }
 
-/** v13 — SMART TRAFFIC laid on slot s's pattern (`rows` rows: RM their masks · RD the die each drew on top of THE GAP RULE's least (−1 the … */
+/** SMART TRAFFIC laid on slot s's pattern (`rows` rows: RM their masks · RD the die each drew on top of THE GAP RULE's least (−1 the … */
 function smartLay(C, s, rs, rows, lane, dv, swLane, V, P) {
   const k = rs - P.from, lc = P.lc0 + P.lcK * k, br = P.br0 + P.brK * k, base = s * MAXC;
   const lcP = lc > P.lcMax ? P.lcMax : lc, brP = br > P.brMax ? P.brMax : br;
@@ -174,7 +174,7 @@ function smartLay(C, s, rs, rows, lane, dv, swLane, V, P) {
   }
 }
 
-/** v13 — THE BRAKE: how far car `id` (slot s) has dropped behind the pattern at tick t (FP — 0 before it brakes): its speed falls the slot's
+/** THE BRAKE: how far car `id` (slot s) has dropped behind the pattern at tick t (FP — 0 before it brakes): its speed falls the slot's
  *  drop over SMART.brakeT ticks (a ramp: ½ × drop × u² / brakeT), holds there — at most SM_DROP behind, then it rolls on at the pattern's speed */
 export function slipOf(C, s, id, t) {
   const t0 = C.tbt[id];
@@ -184,7 +184,7 @@ export function slipOf(C, s, id, t) {
   const d = u <= B ? Math.floor(db * u * u / (2 * B)) : Math.floor(db * B / 2) + db * (u - B);
   return d > SM_DROP ? SM_DROP : d;
 }
-/** v13 — THE LANE CHANGE: car `id`'s place across the road at tick t (FP from the centre line): its lane until SMART.warn ticks after it signals,
+/** THE LANE CHANGE: car `id`'s place across the road at tick t (FP from the centre line): its lane until SMART.warn ticks after it signals,
  *  then eased (a smoothstep, integers) to its new lane over SMART.move ticks */
 export function latOf(C, s, id, t) {
   const L = C.tsL[s], c = C.tcl[id] * L, t0 = C.tbt[id];
@@ -197,7 +197,7 @@ export function latOf(C, s, id, t) {
   return c + Math.floor((to - c) * e / 1024);
 }
 
-/** v13 — THE SQUEEZE (GEM): a gem beside a traffic car of `stage`'s pattern whose PASS POINT (where a car on the stage's pace passes it — as
+/** THE SQUEEZE (GEM): a gem beside a traffic car of `stage`'s pattern whose PASS POINT (where a car on the stage's pace passes it — as
  *  chaseCop's, a pattern number: the same whenever the road is built) lies in lo … hi (FP along) — a single car (never a pair's), never a moving
  *  one; the gem in the lane next to it, GEM.nearCm toward it (grab it = a near miss) → out [along, lat] · false none */
 const GEM_NEAR = cm(GEM.nearCm);
@@ -245,7 +245,7 @@ export function carAlong(C, s, j, t, loose = 0) {
   if (C.T.line) { const w = C.tlv[s * MAXC + j]; if (w < 0 || (w === 0 && !loose)) return -1; }
   const A = C.tsA[s] * DS, id = s * MAXC + j, a = A + C.tco[id] + C.tsV[s] * (t - C.tsT[s]);
   if (a < A) return -1;
-  const b = C.tbh[id] === 2 ? a - slipOf(C, s, id, t) : a;   // (v13 — THE BRAKE: dropped behind the pattern — it came onto the road by the pattern's own place)
+  const b = C.tbh[id] === 2 ? a - slipOf(C, s, id, t) : a;   // (THE BRAKE: dropped behind the pattern — it came onto the road by the pattern's own place)
   return b > C.tsE[s] ? -1 : b;
 }
 
@@ -275,7 +275,7 @@ export function trafficNear(C, al, t, stage, back, ahead) {
 }
 
 /**
- * P6B — THE SEE LINE (v8 — `T.line`; nothing on an older rule set): THE RUN'S OWN CAR (at `al`, FP along, on tick t) decides every car not
+ * THE SEE LINE (v8 — `T.line`; nothing on an older rule set): THE RUN'S OWN CAR (at `al`, FP along, on tick t) decides every car not
  * decided yet that stands past its anchor A now — ON THE ROAD when its REAR is ≥ THE SEE LINE ahead of your NOSE (`TRAFFIC.lineCm`, or
  * `lineT` ticks of travel at its stage's speed, whichever is more) and it is not past its exit; else NEVER (for this run). A car decides on
  * the first tick it stands past A — the same tick whenever its stage was laid (a car already past A when its stage is laid was ≥ AHEAD
@@ -306,7 +306,7 @@ export function trafficSee(C, al, t) {
   if (T.smart) smartSee(C, near, t);
 }
 
-/** v13 — SMART TRAFFIC's start, by THE RUN'S OWN CAR (your nose at `near`, FP along, on tick t): a moving car still waiting, ON the road (THE SEE
+/** SMART TRAFFIC's start, by THE RUN'S OWN CAR (your nose at `near`, FP along, on tick t): a moving car still waiting, ON the road (THE SEE
  *  LINE's word), signals the tick its REAR comes within its slot's trigger distance of your nose — never further than where it is WHOLE on the
  *  picture (its centre ≤ 56 m from yours). Then its move runs on the clock (slipOf · latOf), the same on every engine */
 function smartSee(C, near, t) {
@@ -339,16 +339,16 @@ function ownPrune(C, s, al, t) {
   }
 }
 
-/** 7B — THE COP CHASE: the slot's CHASE COP (its car index j) — or −1: none (yet). The FIRST cop car of the stage's pattern, in the order it was … */
+/** THE COP CHASE: the slot's CHASE COP (its car index j) — or −1: none (yet). The FIRST cop car of the stage's pattern, in the order it was … */
 const HAIR_S = Math.floor(cm(CHASE.hairCm) / DS);
 export function chaseCop(C, s, idx) {
   const T = C.T, st = C.tsK[s];
-  if (!T.chase || st < 0 || st + T.from < CHASE.from || (C.jP[s] === st && !(T.late && st + T.from >= CHASE.lateFrom))) return -1;   // (v12 — THE LATE CHASE: a late jump stage may chase too — its cars come on after the landing)
+  if (!T.chase || st < 0 || st + T.from < CHASE.from || (C.jP[s] === st && !(T.late && st + T.from >= CHASE.lateFrom))) return -1;   // (THE LATE CHASE: a late jump stage may chase too — its cars come on after the landing)
   const A = C.tsA[s] * DS, vp = C.tsP[s], dv = vp - C.tsV[s], base = s * MAXC, n = C.tsN[s];
   if (dv <= 0) return -1;
   for (let j = 0; j < n; j++) {
     const kd = C.tko[base + j];
-    if (kd < 0 || !((CHASE.kinds >> kd) & 1) || C.tbh[base + j]) continue;   // (v13: a car that changes lane is never the chase cop)
+    if (kd < 0 || !((CHASE.kinds >> kd) & 1) || C.tbh[base + j]) continue;   // (a car that changes lane is never the chase cop)
     const E = A + Math.floor(C.tco[base + j] * vp / dv);
     if (E - A < vp * CHASE.clearT) continue;
     const k = Math.floor(E / DS);
@@ -403,8 +403,8 @@ export function trafficTick(K, C, al, stage, own = 0) {
       if (abs(along) < TL + PL + AIR_ALONG) { const air = abs(lat) - TW - pLat; if (air < K.air) K.air = air < 0 ? 0 : air; }
       // THE NEAR MISS: your centre passed the car's centre this tick (the car moved V since the tick before)
       if (u >= 0 && K.al - (a - C.tsV[s] + (C.tbh[base + j] === 2 ? slipOf(C, s, base + j, K.t) - slipOf(C, s, base + j, K.t - 1) : 0)) < 0) {
-        { const air = abs(lat) - TW - pLat; if (air <= NEAR) { K.nm++; K.nmTick = K.t; K.nmSide = lat >= 0 ? -1 : 1; K.nmKind = k; K.nmId = base + j; K.nma = air < 0 ? 0 : air; } }   // (v12 — THE SHAKE reads the pass's air: K.nma)
-        // 7B — THE COP CHASE: you passed the stage's CHASE COP → he LIGHTS UP (at most one chase a stage)
+        { const air = abs(lat) - TW - pLat; if (air <= NEAR) { K.nm++; K.nmTick = K.t; K.nmSide = lat >= 0 ? -1 : 1; K.nmKind = k; K.nmId = base + j; K.nma = air < 0 ? 0 : air; } }   // (THE SHAKE reads the pass's air: K.nma)
+        // THE COP CHASE: you passed the stage's CHASE COP → he LIGHTS UP (at most one chase a stage)
         if (K.ch === 0 && K.cst !== st && C.T.chase && ((CHASE.kinds >> k) & 1) && chaseCop(C, s, K.idx) === j) { K.ch = 1; K.cg = CHASE.gap0 + CHASE.gapK * CHASE_REM[0] - (C.T.late && st + C.T.from >= CHASE.lateFrom ? CHASE.lateG * (st + C.T.from - CHASE.lateFrom + 1 > CHASE.lateK ? CHASE.lateK : st + C.T.from - CHASE.lateFrom + 1) : 0); K.cq = 0; K.cst = st; K.cid = base + j; K.ct0 = K.t; K.cpf = K.pf; K.cnm = K.nm; K.chn++; }
       }
     }

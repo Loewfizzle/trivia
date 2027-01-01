@@ -8,8 +8,8 @@ import { FP, DS, PER_M, AHEAD, START_AT, CEILING_TICKS, MAX_LOG, LOG_V, TUNE, IN
 import { seedRng, nextRng } from '../lightsout/rng.js';
 
 export const ST_RUN = 0, ST_OUT = 1, ST_CEILING = 2;
-/** THE OUT's cause (K.why): 0 off the road · 1 a TRAFFIC car hit (P4C — 'car') · 2 MISSED THE JUMP (7A — off the broken edge: 'jump') ·
- *  3 BUSTED (7B — the cop chase caught you: 'cop') */
+/** THE OUT's cause (K.why): 0 off the road · 1 a TRAFFIC car hit ('car') · 2 MISSED THE JUMP (off the broken edge: 'jump') ·
+ *  3 BUSTED (the cop chase caught you: 'cop') */
 export const WHY_EDGE = 0, WHY_CAR = 1, WHY_JUMP = 2, WHY_COP = 3;
 const HALF = 1 << (SIN_SHIFT - 1);
 const JPL = Math.floor(CAR_BOX[0] * FP / 100), JPW = Math.floor(CAR_BOX[1] * FP / 100);
@@ -23,7 +23,7 @@ const NO_LINE = -(1 << 30);
 export function createCar() {
   return { t: 0, st: ST_RUN, x: 0, y: 0, h: 0, v: 0, held: 0, inp: 0, side: 1, idx: 0, lat: 0, spd: 0, corners: 0, ct: 0, stage: 0, bridge: 0, gearTick: -1, outTick: -1, outSide: 0, hash: 0, pf: 0, pfTick: -1, pfo: NO_LINE, pfq: 0, pfw: 0,
     al: 0, why: 0, hitId: -1, nm: 0, nmTick: -1, nmSide: 0, nmKind: 0, nmId: -1, air: 0, pj: 0,
-    jf: 0, jr: 0, jn: 0, jt: -1, jl: -1,   // (7A — THE JUMP: ticks still in the air · on the ramp this approach · clean jumps · the launch's tick · the landing's tick)
+    jf: 0, jr: 0, jn: 0, jt: -1, jl: -1,   // (THE JUMP: ticks still in the air · on the ramp this approach · clean jumps · the launch's tick · the landing's tick)
     ch: 0, cg: 0, cst: -1, cid: -1, ct0: -1, cte: -1, cpf: 0, cnm: 0, csc: 0, chn: 0, ces: 0,
     nma: 0, cq: 0, cwn: 0, cwt: -1, cwid: -1,
     rk: 0, gm: 0, gi: 0, gt: -1, gg: -1 };   // (v13 — the ROAD's corners cleared · GOLD GEMS grabbed · the next gem to cross · the latest grab's tick · its gem — `corners` = the SCORE: rk + gm) · (7B — THE COP CHASE: on (1) · THE GAP · the stage of the latest chase · its cop's car id · its start tick · its end tick (escaped / busted) · the perfects + near misses it has seen · scraping · chases · escapes)
@@ -39,7 +39,7 @@ export function copyCar(to, from) {
   to.rk = from.rk; to.gm = from.gm; to.gi = from.gi; to.gt = from.gt; to.gg = from.gg;
   return to;
 }
-/** P4B — a car put on the start line of a course (THE GHOSTS: each rival's cars step on the match's ONE shared road) */
+/** a car put on the start line of a course (THE GHOSTS: each rival's cars step on the match's ONE shared road) */
 export const startCar = (K, C) => resetCar(K, C);
 function resetCar(K, C) {
   const i = START_AT & MASK;
@@ -60,7 +60,7 @@ function mix(h, n) { return Math.imul(h ^ (n | 0), 0x01000193) >>> 0; }
 /** an input as the engine reads it: a SIDE (2 the left half · 3 the right half) — anything else is no hold */
 export function inputOf(inp) { return inp === IN_LEFT || inp === IN_RIGHT ? inp : IN_NONE; }
 
-/** ONE TICK of one car on its course. `inp` = THE INPUT (inputOf): 0 · 2 left · 3 right. `own` (P6B) = K is THE RUN'S OWN CAR (tick() —
+/** ONE TICK of one car on its course. `inp` = THE INPUT (inputOf): 0 · 2 left · 3 right. `own` = K is THE RUN'S OWN CAR (tick() —
  *  the live run, the replay, the judge; a ghost's CONFIRMED car): it decides THE SEE LINE (traffic.js#trafficSee — v8). A look-ahead's copy
  *  (the bots' plans, the stage's drawn-car guess, a ghost's prediction + its WATCH playback) never decides: it reads an undecided car as there */
 export function step(K, C, inp, own = 0) {
@@ -72,7 +72,7 @@ export function step(K, C, inp, own = 0) {
   K.held = inp !== IN_NONE ? 1 : 0; K.inp = inp;
   const air = K.jf > 0;
   if (air) {
-    // 7A — IN THE AIR: no steering, no grip (the input is still read + logged); the car flies straight along the road (its moving direction
+    // IN THE AIR: no steering, no grip (the input is still read + logged); the car flies straight along the road (its moving direction
     // was set at the lip) and the nose eases onto it, so it lands pointing up the road
     const d = K.v - K.h;
     let s = d >= 0 ? (d * JUMP.ease) >> 8 : -((-d * JUMP.ease) >> 8);
@@ -112,11 +112,11 @@ export function step(K, C, inp, own = 0) {
   ensure(C, i + AHEAD);
   const m = i & MASK, was = K.rk, pc = C.pc[m];
   K.rk = C.pk[m];
-  if (K.rk > was) K.ct = K.t;   // (P4B — THE MATCH's tie-break: the tick the car reached its latest corner count — not in the hash)
+  if (K.rk > was) K.ct = K.t;   // (THE MATCH's tie-break: the tick the car reached its latest corner count — not in the hash)
   // ---- PERFECT (judged from the car's own numbers — the RESULT, never the taps): THE EXIT of the corner just left is judged `pfWait`
   // ticks after its last sample fell behind, or the moment the next corner begins: moving along the road, the slide over, centred
   if (K.pfw > 0 && (pc !== 0 || --K.pfw === 0)) {
-    K.pfw = 0; K.pj++;   // (P4D — HOT STREAK: an exit judged, perfect or not — never in the hash)
+    K.pfw = 0; K.pj++;   // (HOT STREAK: an exit judged, perfect or not — never in the hash)
     const dv = K.v - C.ph[m], sl = K.h - K.v, a = lat < 0 ? 0 - lat : lat;
     if (K.pfq === 1 && dv <= T.pfHead && dv >= 0 - T.pfHead && sl <= T.pfSlide && sl >= 0 - T.pfSlide && a * 100 <= C.pw[m] * T.pfLat) { K.pf++; K.pfTick = K.t; }
   }
@@ -128,20 +128,20 @@ export function step(K, C, inp, own = 0) {
   K.bridge = C.pb[m];
   if (C.pg[m] > K.stage) { K.stage = C.pg[m]; K.gearTick = K.t; }       // GEAR UP: the tick the car passed the bridge's shift line
   // ---- OUT: P4C — a TRAFFIC car hit (traffic.js: the two boxes touch — cause 'car') · the centre past the painted edge (+ THE GRACE) · THE CEILING
-  // 7A — THE JUMP (v10): the ramp launches it, the gap without it = OUT 'jump'; in the air the deck's edge is not met (it flies along the road)
+  // THE JUMP: the ramp launches it, the gap without it = OUT 'jump'; in the air the deck's edge is not met (it flies along the road)
   const edge = C.pw[m] + T.grace;
   if (T.jump && jumpStep(K, C, al, lat, m, air)) { K.st = ST_OUT; K.outTick = K.t; K.why = WHY_JUMP; K.outSide = 0; }
   else if (T.traffic && trafficTick(K, C, al, C.pg[m], own)) { K.st = ST_OUT; K.outTick = K.t; K.why = WHY_CAR; }
   else if (!air && (lat > edge || lat < -edge)) { K.st = ST_OUT; K.outTick = K.t; K.outSide = lat > 0 ? 1 : -1; }
-  else if (K.ch && chaseStep(K, C, m)) { K.st = ST_OUT; K.outTick = K.t; K.why = WHY_COP; K.outSide = 0; K.ch = 0; K.cte = K.t; }   // (7B — BUSTED)
+  else if (K.ch && chaseStep(K, C, m)) { K.st = ST_OUT; K.outTick = K.t; K.why = WHY_COP; K.outSide = 0; K.ch = 0; K.cte = K.t; }   // (BUSTED)
   else if (K.t >= CEILING_TICKS) { K.st = ST_CEILING; K.outTick = K.t; }
   if (T.gem && K.st === ST_RUN) gemStep(K, C, al, lat);
-  K.corners = K.rk + K.gm;   // (v13 — THE SCORE: the road's corners + the gems — one number)
+  K.corners = K.rk + K.gm;   // (THE SCORE: the road's corners + the gems — one number)
   K.al = al;
   K.hash = mix(mix(mix(mix(mix(K.hash, K.x), K.y), K.h), K.v), K.inp);
 }
 
-/** v13 — GOLD GEMS, one tick of car K at `al` (FP up the road), `lat`: every gem its centre CROSSED this tick (K.al → al) — within its box's
+/** GOLD GEMS, one tick of car K at `al` (FP up the road), `lat`: every gem its centre CROSSED this tick (K.al → al) — within its box's
  *  half width + GEM.rCm of the gem's line = GRABBED (+1 to the score: K.gm · the tick K.gt · the gem K.gg). PURE + integers */
 const GEM_R = Math.floor((CAR_BOX[1] + GEM.rCm) * FP / 100);
 /** v15 — FAIR GEMS: the circle's radius · how far up / down the road a gem can be touched from (the box's corner + the circle + a bend's slack) */
@@ -175,7 +175,7 @@ function gemStep(K, C, al, lat) {
   }
 }
 
-/** 7A — THE JUMP, one tick of car K at `al` (FP up the road), `lat`, on sample m (`air` = it was in the air at the tick's start) → 1 = it went
+/** THE JUMP, one tick of car K at `al` (FP up the road), `lat`, on sample m (`air` = it was in the air at the tick's start) → 1 = it went
  *  over the lip WITHOUT the ramp (off the broken edge: OUT 'jump'), else 0. FORGIVING: any part of the car over the ramp's lane (its rules box
  *  turned by its angle to the road — traffic's own reach) on any tick of the approach launches it as its centre crosses the lip: `air` ticks
  *  in the air, moving straight along the road. PURE + integers (the jump's numbers: course.js) */
@@ -196,13 +196,13 @@ function jumpStep(K, C, al, lat, m, air) {
   K.jr = 0; K.jf = JUMP.air; K.jt = K.t; K.v = C.ph[m];
   return 0;
 }
-/** 7B — THE COP CHASE, one tick of car K (the chase is on — traffic.js lit the cop as K passed him) on sample m → 1 = he CAUGHT you (BUSTED).
+/** THE COP CHASE, one tick of car K (the chase is on — traffic.js lit the cop as K passed him) on sample m → 1 = he CAUGHT you (BUSTED).
  *  The next BRIDGE = he gives up (ESCAPED: K.ces++ · K.cte — HOT STREAK's +3 is streak.js's). THE GAP closes CHASE.close a tick; each PERFECT
  *  pushes it back CHASE.pf, each NEAR MISS CHASE.nm (the step's own counters — judged this tick); a SCRAPE (the streak's own test, once until
  *  the car is clear again) closes it CHASE.scrape; never past CHASE.gapMax. PURE + integers */
 function chaseStep(K, C, m) {
   if (C.pb[m]) { K.ch = 0; K.ces++; K.cte = K.t; return 0; }
-  // THE LATE CHASE (v12 — `T.late`): from CHASE.lateFrom the cop closes a little faster every stage (16ths of a point a tick, carried)
+  // THE LATE CHASE (`T.late`): from CHASE.lateFrom the cop closes a little faster every stage (16ths of a point a tick, carried)
   const rs = K.stage + C.T.from, late = C.T.late && rs >= CHASE.lateFrom;
   let g = K.cg;
   if (late) { const k = rs - CHASE.lateFrom + 1; K.cq += 16 + CHASE.lateQ * (k > CHASE.lateK ? CHASE.lateK : k); g -= K.cq >> 4; K.cq &= 15; }
@@ -210,7 +210,7 @@ function chaseStep(K, C, m) {
   if (K.pf > K.cpf) { g += (K.pf - K.cpf) * CHASE.pf; K.cpf = K.pf; }
   if (K.nm > K.cnm) {
     g += (K.nm - K.cnm) * CHASE.nm; K.cnm = K.nm;
-    // THE SHAKE (v12): the near miss puts him on your line — the car you just threaded may take him out: THE WRECK = ESCAPED
+    // THE SHAKE: the near miss puts him on your line — the car you just threaded may take him out: THE WRECK = ESCAPED
     if (C.T.late && K.nmId !== K.cid && shakeDie(K, C)) { K.ch = 0; K.ces++; K.cte = K.t; K.cwn++; K.cwt = K.t; K.cwid = K.nmId; K.cg = g; return 0; }
   }
   const sg = scrapeGap(K, C);
@@ -220,7 +220,7 @@ function chaseStep(K, C, m) {
   K.cg = g;
   return g <= 0 ? 1 : 0;
 }
-/** THE SHAKE's die (v12): the near miss this tick (K.nmId at K.nma of air — FP) wrecks the cop under shk0 % (the widest near miss) … shk1 %
+/** THE SHAKE's die: the near miss this tick (K.nmId at K.nma of air — FP) wrecks the cop under shk0 % (the widest near miss) … shk1 %
  *  (no air at all), its own dice = f(the seed, the car threaded, the tick) — the same on every phone + the judge. PURE + integers */
 const NEAR_FP = Math.floor(TRAFFIC.nearCm * FP / 100);
 export function shakeChance(air) {
@@ -232,14 +232,14 @@ function shakeDie(K, C) {
   r = nextRng(r);
   return r % 100 < shakeChance(K.nma);
 }
-/** 7A — the jump whose lip is within `ahead` (FP) up the road of `al` (or just behind it: its gap not yet flown) → its slot (C.jN[slot] = its
+/** the jump whose lip is within `ahead` (FP) up the road of `al` (or just behind it: its gap not yet flown) → its slot (C.jN[slot] = its
  *  ramp's lane, −1 · 0 · 1) · −1 none (the bots' + the test drivers' eyes: they put their line on the ramp) */
 export function jumpAhead(C, al, ahead) {
   for (let j = 0; j < 4; j++) { if (C.jK[j] < 0) continue; const lip = C.jL[j] * DS; if (lip + 4 * FP > al && lip - ahead < al) return j; }
   return -1;
 }
 export const jumpNear = (C, al, ahead) => jumpAhead(C, al, ahead) >= 0;
-/** v13 — a gem car K has not crossed yet within `ahead` (FP) up the road (the bots' eyes: a human's hands go for it) */
+/** a gem car K has not crossed yet within `ahead` (FP) up the road (the bots' eyes: a human's hands go for it) */
 export function gemNear(C, K, ahead) { const back = C.T.touch ? K.al - GEM_W : K.al; for (let g = K.gi; g < C.gN; g++) { const a = C.gA[g & (GEMS - 1)]; if (a > K.al + ahead) return false; if (a > back) return true; } return false; }
 
 // ---- A RUN: the car + its road + its log
@@ -266,15 +266,15 @@ export function tick(R, inp) {
     if (R.n < MAX_LOG && !(cap > 0 && R.n >= cap && (K.t + 1) - (R.log[R.n - cap] >> 2) < TICK_HZ)) R.log[R.n++] = (K.t + 1) * 4 + n; else n = K.inp;
   }
   step(K, R.course, n, 1);
-  streakStep(R.sk, K, R.course);   // (P4D — HOT STREAK: the run's own events, after the step — look + sound only, never the hash)
+  streakStep(R.sk, K, R.course);   // (HOT STREAK: the run's own events, after the step — look + sound only, never the hash)
 }
 /** the log as a plain array (what a result carries) */
 export const logOf = R => Array.from(R.log.subarray(0, R.n));
 export const isOver = R => R.car.st !== ST_RUN;
-/** { corners, perfects, distance (metres up the road), stage (GEAR UPs), outTick, hash, st, why (P4C: 1 = a TRAFFIC car hit — 'car'),
- *  streak (P4D — BEST STREAK: look only, never in the hash) } */
+/** { corners, perfects, distance (metres up the road), stage (GEAR UPs), outTick, hash, st, why (1 = a TRAFFIC car hit — 'car'),
+ *  streak (BEST STREAK: look only, never in the hash) } */
 export function resultOf(R) {
-  const K = R.car, h0 = mix(mix(mix(mix(K.hash, K.corners), K.stage), K.outTick), K.pf), h = R.T.v >= 13 ? mix(h0, K.gm) : h0;   // (v13: the gems in the hash)
+  const K = R.car, h0 = mix(mix(mix(mix(K.hash, K.corners), K.stage), K.outTick), K.pf), h = R.T.v >= 13 ? mix(h0, K.gm) : h0;   // (the gems in the hash)
   return { corners: K.corners, cornerTick: K.ct, perfects: K.pf, distance: Math.floor((K.idx - START_AT) / PER_M), stage: K.stage, outTick: K.outTick, hash: (R.T.v >= 6 ? mix(h, K.why) : h) >>> 0, st: K.st, why: K.why, streak: R.sk.best, jumps: K.jn, chases: K.chn, escapes: K.ces, wrecks: K.cwn, gems: K.gm, road: K.rk };
 }
 

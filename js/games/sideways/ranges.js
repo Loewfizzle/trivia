@@ -1,4 +1,4 @@
-// SIDEWAYS — THE UPLOAD RANGES (P4A — THE HITCH HUNT, docs/sideways.md "THE HITCH HUNT"). A buffer that changes a little a frame (a
+// SIDEWAYS — THE UPLOAD RANGES (THE HITCH HUNT, docs/sideways.md "THE HITCH HUNT"). A buffer that changes a little a frame (a
 // sprite born, a skid piece, a slice of the next road window, the towers laid again) hands the GPU ONLY the part that changed — three.js
 // (r160) uploads an attribute WHOLE unless it carries update ranges. Its own `addUpdateRange` makes an object a call and its clear empties
 // an array (garbage every frame: THE ZERO GARBAGE rule) — so a ranged buffer gets ITS OWN list, made once: an ARRAY-LIKE of range
@@ -8,13 +8,15 @@
 /**
  * ranged(attr, max) → { add(start, count), whole() } — `attr` = a BufferAttribute or an InterleavedBuffer. `add` = these ELEMENTS
  * (floats, not items) changed: the next upload sends them (neighbours merge; past `max` ranges, ONE range over them all). `whole` = the
- * next upload sends the whole buffer (a new run, a reset).
+ * next upload sends the whole buffer (a new run, a reset) — noted as ONE range over all of it: an add() before that upload can never shrink it
+ * (an EMPTY list meant "all", the first spark's add() made it "only me", and the warm-up's sprites stayed on the chip). Once it is up,
+ * or the buffer is made, the list is empty again (three.js clears it after an update, never after the making).
  */
 export function ranged(attr, max = 8) {
   const list = { length: 0 };
   for (let i = 0; i < max; i++) list[i] = { start: 0, count: 0 };
   attr.updateRanges = list;
-  attr.clearUpdateRanges = function clearRanges() { list.length = 0; };
+  attr.clearUpdateRanges = attr.onUploadCallback = function clearRanges() { list.length = 0; };
   return {
     list,
     add(start, count) {
@@ -22,6 +24,7 @@ export function ranged(attr, max = 8) {
       const n = list.length;
       if (n) {
         const L = list[n - 1];
+        if (L.start <= start && L.start + L.count >= start + count) { attr.needsUpdate = true; return; }
         if (L.start + L.count === start) { L.count += count; attr.needsUpdate = true; return; }
       }
       if (n >= max) {
@@ -31,7 +34,7 @@ export function ranged(attr, max = 8) {
       } else { list[n].start = start; list[n].count = count; list.length = n + 1; }
       attr.needsUpdate = true;
     },
-    whole() { list.length = 0; attr.needsUpdate = true; },
+    whole() { list[0].start = 0; list[0].count = attr.array.length; list.length = 1; attr.needsUpdate = true; },
   };
 }
 
