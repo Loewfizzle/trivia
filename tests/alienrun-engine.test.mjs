@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createRun, step, swipe, replay, stateHash, scoreOf, metersOf, tripsOf, EV, arcAt, RUN, JUMPING, DUCKING, BOUNCING, SLAMMING, CLIMB, DIVE } from '../js/games/alienrun/engine.js';
 import { createBot } from '../js/games/alienrun/bot.js';
 import { buildTrip, speedAt, SEG, TRIP_LEN, PIECES, OPENING, inSight, poseOf, laneX, bigCell } from '../js/games/alienrun/course.js';
+import { droneAt } from '../js/games/alienrun/places.js';
 import { ON_FULL, ON_FROM, M, HZ, STAGES, MOON, FLIGHT, FARM, NY, TS, KINDS, KIND, J, D, X, B, BOUNCE, BIG, LANE, SAFE_T, SHIP, JUMP, TRIP_PTS, SWOOP, LANDED, tripPct } from '../js/games/alienrun/tuning.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -199,4 +200,10 @@ test('R9, THE DRONES come down from the sky: still and at their height 1.25 s be
   let pairs = 0; for (let i = 0; i < N; i++) for (const t of [0, 1, 2, 5]) { const c = buildTrip(`s${i}`, t), D1 = c.obs.filter(o => o.k === k);
     for (let a = 0; a < D1.length; a++) for (let b = a + 1; b < D1.length && D1[b].d - D1[a].d < 60 * M; b++) { pairs++; for (let me = D1[a].d - 118 * M; me < D1[a].d; me += M) { poseOf(D1[a], D1[a].d - me, p); poseOf(D1[b], D1[b].d - me, q); assert.ok(Math.abs(p.x - q.x) >= 1850 || Math.abs(p.r - q.r) > 2300 || Math.abs(p.y - q.y) > 1450, `seed ${i} trip ${t + 1}`); } } }
   assert.ok(pairs > 300, `${pairs}`);
+});
+
+test('R9, THE DRONES leave upward and outward: the middle one straight up, none ever crosses him or another one; 5 cm of bob, 3 degrees of roll', () => {
+  const o = [{}, {}, {}], X = [-LANE / 1000, 0, LANE / 1000]; let low = 9, high = 0, roll = 0;
+  for (let t = 0; t < 7; t += 0.05) { droneAt(-20, 0, t, 3, 1, o[0]); low = Math.min(low, o[0].y); high = Math.max(high, o[0].y); roll = Math.max(roll, Math.abs(o[0].roll)); } assert.ok(high - low <= 0.0501 && roll <= Math.PI / 60 + 1e-9, `${high - low}, ${roll}`);
+  for (let t = 0; t < 4; t += 0.31) { const was = [0, 0, 0]; for (let z = -30; z <= 9.3; z += 0.1) { o.forEach((q, lane) => { droneAt(z, 0, t, lane, lane, q); assert.ok(q.y - 0.57 >= 1.1, 'never lower than 1.1 m'); assert.ok(q.z <= 0, 'never nearer the camera than he is'); if (z > 1) assert.ok(q.y > was[lane] - 0.001, 'up, never down'); was[lane] = q.y; }); assert.equal(o[1].x, 0); assert.ok(X[1] + o[1].x - X[0] - o[0].x >= 1.85 && X[2] + o[2].x - X[1] - o[1].x >= 1.85); } assert.ok(o[1].y > 10); }
 });

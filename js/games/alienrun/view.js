@@ -111,7 +111,7 @@ export function createView(host, { calm = false } = {}) {
     for (let i = run.o0; sameTrip && i < O.length; i++) {
       const o = O[i], dist = o.d - d; if (dist > seenTo * M) break;
       const K = KINDS[o.k], id = K.id, m = kinds[id], fly = FL.has(id), ours = S.real && K_FARM.has(id) && FR.has(id), town = S.real && city && CT.has(id), mine = ours || town || (S.real && (fly || (wild && MP.has(id)))); if (st === FLIGHT ? !fly : fly && wild) continue;   // (the flight's things wait until he flies, the farm's until he is through the clouds)
-      poseOf(o, Math.round(dist), P); const z = -P.r / 1000, len = K.len / 1000, plane = ours && id === 'duster'; if (plane && z < -FAR && !FR.level(o)) FR.cross(o, dist, FAR); if (z > (len > 3 ? 9 + len : ours && i === S.cow ? 5.2 : 2.4) || z < -FAR) continue;   // (a small thing behind him never stands before the camera)
+      poseOf(o, Math.round(dist), P); const z = -P.r / 1000, len = K.len / 1000, plane = ours && id === 'duster'; if (plane && z < -FAR && !FR.level(o)) FR.cross(o, dist, FAR); if (z > (len > 3 || id === 'drone' ? 9 + (len > 3 ? len : 0.3) : ours && i === S.cow ? 5.2 : 2.4) || z < -FAR) continue;   // (a small thing behind him never stands before the camera)
       const px = P.x / 1000, py = (plane && FR.level(o) ? 0 : P.y / 1000) - low, w = id === 'combine' || id === 'duster' ? 1 : o.n, gone = K.rule !== 0 && id.startsWith('door') ? FL.shut(o, dist) : 0;
       if (o.hit && (K.rule === 1 || id === 'drone' || id === 'astronaut') && z > -0.5 && !(ours && id === 'fence')) continue;   // (what he broke is gone)
       for (let q = 0; q < w; q++) {
@@ -136,7 +136,7 @@ export function createView(host, { calm = false } = {}) {
       }
       // the shadows that warn: the ball's on its lane 1.5 s ahead, the plane's coming up the road 2 s ahead
       if (K.mv === 'swing' && dist < 1.9 * v * HZ && wn < 11) put(warns, wn++, o.x / 1000, 0.03, -dist / M - 0.8, 1.05, 1, 1.9);
-      else if (town && id === 'drone' && !o.hit && wn < 11 && z > -90) put(warns, wn++, px, 0.03, z - len / 2, 0.82, 1, 0.95);   // (dark + as wide as its crate: it shows the air under it)
+      else if (town && id === 'drone' && !o.hit && wn < 11 && z > -90 && z < 1) put(warns, wn++, px, 0.03, z - 0.72, 0.9 * (1 - P.y / 9000), 1, 0.8 * (1 - P.y / 9000));   // (dark + as wide as it is: it shows the air he ducks through)
       else if (id === 'duster') { if (dist < 2.9 * v * HZ && wn < 11) { const q = Math.min(z - 1.4 + Math.max(0, py) * 0.9, -2); put(warns, wn++, 0, 0.03, q, 3.4, 1, clamp(-q * 0.075, 1.8, 4.2)); } }   // (it races up the road before the plane)
       else if (!fly && sh < 38 && z > -90 && !o.hit && dusk > 0.9) put(shades, sh++, px, 0.02 - low, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
     }

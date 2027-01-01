@@ -111,7 +111,7 @@ test('R7, THE END CARD: one line, the first that fits: the next stage was 10 s a
 
 test('R8, NEW YORK: its colors stand in one table, no orange in it; cars are not painted white; the barricade and the drone carry their white; the ball has none', () => {
   const src = JS('city.js'), T = CITIES.night; assert.equal(hexes(src).length, 0, 'city.js reads its colors from the table'); for (const k in T) assert.ok(!orange(T[k]), `${k} is orange`);
-  for (const [k, c] of [['taxi', 0xffd21a], ['bus', 0xd0202e], ['barricade', 0xd62a3a], ['ball', 0x7f8bc0], ['drone', 0x8e96b8]]) { assert.equal(REAL[k].c, c, k); assert.ok(apart(c, T.road) >= 1.25, `${k} against the asphalt: ${apart(c, T.road)}`); }
+  for (const [k, c] of [['taxi', 0xffd21a], ['bus', 0xd0202e], ['barricade', 0xd62a3a], ['ball', 0x7f8bc0], ['drone', 0xff5cab]]) { assert.equal(REAL[k].c, c, k); assert.ok(apart(c, T.road) >= 1.25, `${k} against the asphalt: ${apart(c, T.road)}`); }
   assert.equal(EDGES.ball, undefined); assert.equal(EDGES.taxi, undefined); assert.match(src, /clamp\(4 \* U\.uPt\.value/, 'the white is 4 points thick'); assert.ok(!/\bexp\(|\bpow\((?!min)/.test(src));
   const files = JS('files.js'); assert.match(files, /REV = 5\b/); assert.match(JS('lab.js'), /the taxi and the bus: made with Meshy/);
 });

@@ -45,3 +45,12 @@ export function streetPlan(course) {
   walls.sort((a, b) => a.m - b.m); things.sort((a, b) => a.m - b.m);
   return { c0, c1, lots, walls, things };
 }
+
+// ---------------------------------------------------------------- THE DRONE (R9; drawn by drone.js + city.js)
+/** its nose tipped down toward him, half its width, its middle over the road (its lowest point then hangs at 1.15 m), its middle behind its near face; gone this far behind him, how high + how far outward it is by then */
+export const DRONE = Object.freeze({ tip: Math.PI / 6, half: 0.91, mid: 1.72, z: -0.72, gone: 9.3, up: 9, out: 5 });
+/** z = how far its near face stands before him (less than 0) or behind · y = what is left of its way down · lane 0 … 2 → how far beside its lane, its middle's height, where it is drawn, its roll. It bobs 5 cm in all + rolls 3 degrees at most;
+ *  once he is under it, it stays over him and shoots up: out of the left lane to the left, out of the middle one straight up. So none ever crosses him or another one */
+export function droneAt(z, y, t, i, lane, out) {
+  const a = Math.min(1, Math.max(0, z) / DRONE.gone), k = Math.pow(a, 1.5); out.x = (lane - 1) * DRONE.out * k; out.y = DRONE.mid + y + 0.025 * Math.sin(t * 4.1 + i * 1.7) + DRONE.up * k; out.z = Math.min(0, z) + DRONE.z; out.roll = 0.052 * Math.sin(t * 2.3 + i * 2.1); return out;
+}
