@@ -50,7 +50,7 @@ export function createView(host, { calm = false } = {}) {
   // ---- the props: one draw a kind
   const kinds = {}, test = {}, real = {}; for (const [id, [rule, parts]] of Object.entries(SHAPES)) { test[id] = build(rule, parts); real[id] = build(...REAL_SHAPES[id]); kinds[id] = inst(real[id], lit, id === 'fence' || id === 'barricade' || id === 'rock' ? 40 : 24); }
   // THE WHITE EDGE (real colors only): one flat bar a lane, on top of what he jumps, under what he ducks (colors.js#EDGES), a thin dark line round it (it stands on pale ground too)
-  const edges = inst(cube, flat(0xffffff), 110), lines = inst(cube, flat(0x0b1028), 110);
+  const edges = inst(cube, flat(0xffffff), 110), lines = inst(cube, flat(0x0b1028), 110); edges.renderOrder = lines.renderOrder = -1;
   // THE CELLS: small glowing canisters; the big one with its ring (with the test colors on: R2's white ones)
   const cells = many(scene, cellShape(), celMat(), 160), bigs = many(scene, bigShape(), celMat(), 24), oldCell = (() => { const g = new THREE.OctahedronGeometry(0.3, 0); g.scale(0.85, 1.25, 0.85); return g; })(), cells0 = inst(oldCell, shown(new THREE.MeshLambertMaterial({ color: COLOR.cell, emissive: 0x9fa6b0 })), 160);
   const disc = new THREE.PlaneGeometry(2, 2); disc.rotateX(-Math.PI / 2);
@@ -75,7 +75,7 @@ export function createView(host, { calm = false } = {}) {
   }
   const have = { alien: false, props: false, earth: false, moon: false }, whenReady = make().catch(e => { console.warn('the picture', e); return false; });
 
-  const S = { t: 0, lean: 0, look: -1, x: 0, y: 0, real: true, idle: false, w: 390, h: 844, ko: -1, koY: 0, koShip: false, leap: -1, bank: 0, hitG: 0, sx: null, sy: 0, went: null, passed: null, flash: 0, lid: 0, hot: 0, puff: 0, dirt: 0, wide: 0, ground: 0, v: 15 }, A = { x: 0, y: 0, z: 0, st: 0, at: 0, T: 0, moon: true, v: 15, lean: 0, idle: false, seat: false, fall: 0, size: 1, dt: 0, t: 0, tick: 0, board: false }, wasUp = new Float32Array(512), P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
+  const S = { t: 0, lean: 0, look: -1, x: 0, y: 0, real: true, idle: false, w: 390, h: 844, ko: -1, koY: 0, koShip: false, leap: -1, bank: 0, hitG: 0, sx: null, sy: 0, fly: SHIP.y / 1000, went: null, passed: null, flash: 0, lid: 0, hot: 0, puff: 0, dirt: 0, wide: 0, ground: 0, v: 15 }, A = { x: 0, y: 0, z: 0, st: 0, at: 0, T: 0, moon: true, v: 15, lean: 0, idle: false, seat: false, fall: 0, size: 1, dt: 0, t: 0, tick: 0, board: false }, wasUp = new Float32Array(512), P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
   function resize() { const w = host.clientWidth || 390, h = host.clientHeight || 844, dpr = Math.min(3, window.devicePixelRatio || 1); S.w = w; S.h = h; U.uPx.value = dpr; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); out.size(Math.floor(w * dpr), Math.floor(h * dpr)); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   resize(); aim(66);
 
@@ -93,18 +93,20 @@ export function createView(host, { calm = false } = {}) {
     if (!ready) return; const t0 = performance.now(); S.t += dt; U.uT.value = S.t % 1000; const d = prev.d + (run.d - prev.d) * a, x = (prev.x + (run.x - prev.x) * a) / 1000, y = (prev.y + (run.y - prev.y) * a) / 1000;
     const base = Math.floor(d / TRIP_LEN) * TRIP_LEN, at = d - base; let st = 0; while (st < 6 && at >= SEG[st].to) st++;
     const seg = SEG[st], v = run.v || 15000, wild = st === MOON, inTo = (at - seg.from) / M, left = (seg.to - at) / M, air = flying(run), p = (at - seg.from) / seg.len;
+    if (st === FLIGHT) S.fly = y; const fy = st === CRASH && air ? Math.max(run.st === CLIMB ? y : 0, SHIP.y / 1000 + (S.fly - SHIP.y / 1000) * (1 - smooth(p / 0.1))) : y;   // (how high the ship flies: the rules put him on the ground at the stage's line, the picture lets him fall on from where he is)
     const fm = FR.where(at), farm = fm >= 0, key = farm ? -2 : st; if (S.look !== key) { S.look = key; paint(st); }   // (the farm goes by meters: from the start of the crash to 35 m into New York)
     // ---- how far below the ground lies: the ship takes off, falls out of the sky; the beam lifts him
     let sink = 0; if (st === FLIGHT) sink = inTo < 60 ? 90 * (inTo / 60) * (inTo / 60) : 999; else if (st === CRASH) sink = p < DOWN ? 15 * (1 - p / DOWN) : 0; else if (st === BEAM) sink = smooth((p - 0.12) / 0.8) * 26;
     // ---- the sky of every stage; the moon: its ground + all that stands beside the road (it drops away under the ship as the flight begins)
     const cs = CT.where(at), city = st >= FARM && cs > -135; moon.sky.visible = wild; if (!city) CT.hide();   // (New York by its own meters: below 0 he is still in the barn)
     if (st === FLIGHT) { FL.draw(run.course, inTo, S.t, S.w, S.h, S.h * 0.333, v / 1000, rig.h + rig.y, rig.x, calm, cam.fov); const c = FL.haze; U.uFogC.value.set(c[6], c[7], c[8]); scene.fog.color.setRGB(c[6], c[7], c[8]); }   // (its haze follows its sky)
-    else if (farm) { FL.hide(); FR.draw(run.course, fm, sink, S.t, S.w, S.h, S.h * 0.333, v / 1000, rig.x, x, S.ko < 0); const c = FR.FOGC; U.uFogC.value.set(c[0], c[1], c[2]); scene.fog.color.setRGB(c[0], c[1], c[2]); scene.fog.near = FR.FOGR[0]; scene.fog.far = FR.FOGR[1]; U.uFog.value.set(FR.FOGR[0], FR.FOGR[1]); if (city) { CT.draw(run.course, cs, sink, S.t, S.w, S.h, S.h * 0.333, rig.x); if (CT.F.full) FR.sky.visible = false; } }
+    else if (farm) { FL.hide(st === CRASH); FR.draw(run.course, fm, sink, S.t, S.w, S.h, S.h * 0.333, v / 1000, rig.x, x, S.ko < 0); const c = FR.FOGC; U.uFogC.value.set(c[0], c[1], c[2]); scene.fog.color.setRGB(c[0], c[1], c[2]); scene.fog.near = FR.FOGR[0]; scene.fog.far = FR.FOGR[1]; U.uFog.value.set(FR.FOGR[0], FR.FOGR[1]); if (city) { CT.draw(run.course, cs, sink, S.t, S.w, S.h, S.h * 0.333, rig.x); if (CT.F.full) FR.sky.visible = false; } }
     else if (wild) { FL.hide(); moon.sky2(sky0, sky1, 1, S.w * (0.85 - 0.02 * p), S.h * 0.333 * (0.5 - 0.07 * p), S.w * (0.168 + 0.165 * p), -0.262 - 0.05 + p * 0.1 + S.t * 0.0004, 0.385 + S.t * 0.0011, S.w, S.h, S.h * 0.333); }
     else { FL.hide(); CT.draw(run.course, cs, sink, S.t, S.w, S.h, S.h * 0.333, rig.x); const c = CT.FOGC; U.uFogC.value.set(c[0], c[1], c[2]); scene.fog.color.setRGB(c[0], c[1], c[2]); scene.fog.near = CT.FOGR[0]; scene.fog.far = CT.FOGR[1]; U.uFog.value.set(CT.FOGR[0], CT.FOGR[1]); }
     if (wild) moon.draw(inTo, seg.len / M / 2, seg.len / M, 0, 0); else if (st === FLIGHT && inTo < 58) moon.draw(SEG[MOON].len / M + inTo, SEG[MOON].len / M / 2, SEG[MOON].len / M, sink, smooth((inTo - 26) / 30)); else moon.hide(); if (!farm) FR.hide(); if (fall) fall.draw(S.w, S.h, st === FLIGHT ? -(seg.len / M - inTo) / (v / 1000) : farm ? fm / (v / 1000) : 9);
     // ---- the props
     for (const k in kinds) count[k] = 0; let en = 0; const ptAt = S.h * 0.5 / Math.tan(cam.fov * DEG / 2), seenTo = wild ? 148 : st === FLIGHT ? 140 : farm ? 130 : 118, low = st === CRASH ? sink : 0; U.uPt.value = 1 / ptAt; let sh = 0, wn = 0;
+    const dusk = farm ? smooth((fm / (v / 1000) - 0.16) / 0.16) : 1;   // (no shadow on the clouds he falls out of)
     const O = run.course.obs, sameTrip = run.trip === Math.floor(d / TRIP_LEN); if (S.went !== run.course) { S.went = run.course; S.passed = new Uint8Array(O.length); } const was = st === FLIGHT ? S.passed : null;
     for (let i = run.o0; sameTrip && i < O.length; i++) {
       const o = O[i], dist = o.d - d; if (dist > seenTo * M) break;
@@ -135,7 +137,7 @@ export function createView(host, { calm = false } = {}) {
       // the shadows that warn: the ball's on its lane 1.5 s ahead, the plane's coming up the road 2 s ahead
       if (K.mv === 'swing' && dist < 1.55 * v * HZ && wn < 11) put(warns, wn++, o.x / 1000, 0.03, -dist / M - 0.8, 0.95, 1, 1.5);
       else if (id === 'duster') { if (dist < 2.9 * v * HZ && wn < 11) { const q = Math.min(z - 1.4 + Math.max(0, py) * 0.9, -2); put(warns, wn++, 0, 0.03, q, 3.4, 1, clamp(-q * 0.075, 1.8, 4.2)); } }   // (it races up the road before the plane)
-      else if (!fly && sh < 38 && z > -90 && !o.hit) put(shades, sh++, px, 0.02 - low, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
+      else if (!fly && sh < 38 && z > -90 && !o.hit && dusk > 0.9) put(shades, sh++, px, 0.02 - low, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
     }
     edges.count = lines.count = en; edges.instanceMatrix.needsUpdate = lines.instanceMatrix.needsUpdate = true; MP.done(); if (st === FLIGHT) FL.done(); if (farm) FR.done(dt, S.ko >= 0 ? 0 : v / 1000); if (city) CT.done(dt, S.ko >= 0 ? 0 : v / 1000);
     for (const k in kinds) { kinds[k].count = count[k]; if (count[k]) kinds[k].instanceMatrix.needsUpdate = true; }
@@ -168,7 +170,7 @@ export function createView(host, { calm = false } = {}) {
     if (wild && left < FAR + 10) { S.lid = 0; const quick = toShip < 1.5 ? 1 - toShip / 1.5 : 0; ship.draw(dt, ease(0, x, smooth((3 - toShip) / 2)), mid + Math.sin(S.t * 2) * 0.07 * smooth(toShip), -left, 0, 0, 0, 3 + quick * 24, 0, 0.75 + 0.25 * Math.sin(S.t * (3 + quick * 14)), 0, 0); }
     else if (air) { S.lid = Math.min(1, S.lid + dt * 7); const crash = st === CRASH, k = run.st === RUN ? 0 : Math.max(0, 1 - run.at / 16), nose = run.st === CLIMB ? 0.34 * k : run.st === DIVE ? -0.34 * k : 0; S.bank = ease(S.bank, -S.lean * 0.78, 1 - Math.exp(-dt * 16));
       // (THE CRASH: down to the ground at 15 % of the stage, two small hops, a skid with sparks + dirt until he leaps out; a climb still lifts him a little)
-      const down = crash ? smooth(p / DOWN) : 0, skid = crash ? clamp((p - DOWN) / (OUT - DOWN), 0, 1) : 0; let sy = crash ? mix2(mid, 0.36, down) + Math.abs(Math.sin(skid * Math.PI * 2)) * 0.3 * (1 - skid) + (y - mid) * (0.4 + 0.6 * (1 - down)) * (y > mid ? 1 : 1 - down) : y + Math.sin(S.t * 3.1) * 0.04, rz = S.bank + (skid > 0 ? Math.sin(skid * 13) * 0.12 * (1 - skid) : 0), rx = nose - (crash ? 0.3 * (1 - down) - 0.1 * down : 0), ry = 0;
+      const down = crash ? smooth(p / DOWN) : 0, skid = crash ? clamp((p - DOWN) / (OUT - DOWN), 0, 1) : 0; let sy = crash ? mix2(mid, 0.36, down) + Math.abs(Math.sin(skid * Math.PI * 2)) * 0.3 * (1 - skid) + (fy - mid) * (0.4 + 0.6 * (1 - down)) * (fy > mid ? 1 : 1 - down) : y + Math.sin(S.t * 3.1) * 0.04, rz = S.bank + (skid > 0 ? Math.sin(skid * 13) * 0.12 * (1 - skid) : 0), rx = nose - (crash ? 0.3 * (1 - down) - 0.1 * down : 0), ry = 0;
       if (crash && p > DOWN * 0.9) FR.plough(x, 0.5); if (skid > 0 && S.ko < 0 && dt > 0) { S.dirt += dt; if (!S.hitG) { S.hitG = 1; S.dirt = 1; fx.dust(20, x, 0.2, DUSTS[CRASH], 2); fx.ring(x, 0.05, 0.2, DUSTS[CRASH], 2.4, 0.4, 0.8); fx.sparks(26, x, 0.2, 0.1, 0, 1, 1.1); fx.pool(x, 0.05, 0, WARM, 4, 0.35, 0.9); if (!calm) rig.kick = 0.6; } if (S.dirt > 0.03) { S.dirt = 0; fx.sparks(4, x + fx.sway() * 0.6, 0.12, 0.3, fx.sway() * 0.5, 1, 0.75); fx.dust(3, x + fx.sway() * 0.6, 0.5, DUSTS[CRASH], 1.25); } }
       if (S.ko >= 0) { ry = S.ko * 11; rz += Math.sin(S.ko * 9) * 0.5; rx -= S.ko * 0.7; sy -= 5.5 * S.ko * S.ko; if (S.ko < 0.75) fx.sparks(2, x, sy + 0.1, 0.2, Math.sin(S.ko * 40), 0.7, 0.8); }
       if (crash) { S.gk = down; S.gx = x; S.gz = 0.1; S.lid = Math.min(S.lid, clamp((OUT - p) * seg.len / v / HZ / 0.16 - 0.3, 0, 1)); }   // (the dome is off before he leaps)
@@ -179,13 +181,13 @@ export function createView(host, { calm = false } = {}) {
     else { ship.show(false); FL.field(dt, 0, 0, 0, false, calm); }
     him.pose(A); S.ground = st === FLIGHT ? null : 0;
     if (sink < 1 && !(toShip < 0.3)) S.wide += ((run.st === DUCKING && !air ? 1 : 0) - S.wide) * (1 - Math.exp(-dt * 30)), put(shades, sh++, x, 0.026, A.z - 0.05, clamp(0.56 - up * 0.05, 0.3, 0.6) + 0.3 * S.wide, 1, clamp(0.44 - up * 0.04, 0.26, 0.5));
-    if (S.gk > 0.05) put(shades, sh++, S.gx, 0.024, S.gz, 0.5 + 0.55 * S.gk, 1, 0.35 + 0.4 * S.gk);   // (the ship's own, as it comes down)
+    if (S.gk * dusk > 0.05) put(shades, sh++, S.gx, 0.024, S.gz, (0.5 + 0.55 * S.gk) * dusk, 1, (0.35 + 0.4 * S.gk) * dusk);   // (the ship's own, as it comes down)
     shades.count = sh; shades.instanceMatrix.needsUpdate = true; warns.count = wn; warns.instanceMatrix.needsUpdate = true;
     fx.step(dt, S.ko >= 0 ? 0 : S.v, S.ground);
 
     // ---- the camera: 60 % of a lane change, 25 % of a jump, smoothly, never tilted; a little wider as it gets faster
     const shake = st === FLIGHT ? FL.F.heat * 0.012 : 0, wide = 65 + clamp((v / 1000 - 15) / 30, 0, 1) * 6; rig.fov = ease(rig.fov, wide, 1 - Math.exp(-dt * 2)); aim(rig.fov);
-    rig.x = ease(rig.x, x * CAM.lane, 1 - Math.exp(-dt * 11)); rig.y = ease(rig.y, (air ? y - SHIP.y / 1000 : toShip < 0.4 ? 0 : S.ko >= 0 ? S.koY * 0.4 : up) * CAM.jump, 1 - Math.exp(-dt * 9)); rig.kick *= Math.exp(-dt * 11);
+    rig.x = ease(rig.x, x * CAM.lane, 1 - Math.exp(-dt * 11)); rig.y = ease(rig.y, (air ? fy - SHIP.y / 1000 : toShip < 0.4 ? 0 : S.ko >= 0 ? S.koY * 0.4 : up) * CAM.jump, 1 - Math.exp(-dt * 9)); rig.kick *= Math.exp(-dt * 11);
     cam.position.set(rig.x + (calm ? 0 : rig.kick * 0.5 + shake * Math.sin(S.t * 47)), rig.h + rig.y + (calm ? 0 : shake * Math.sin(S.t * 61 + 1)), rig.z - (calm ? 0 : Math.abs(rig.kick) * 0.6)); cam.rotation.set(-rig.pitch, 0, 0);
     U.uEye.value.copy(cam.position); cam.updateMatrixWorld(); renderer.info.reset(); out.draw(scene, cam, tier > 0); S.x = x; S.y = up; S.stage = st;
     if (dt > 0) { tiers.sample(t0, performance.now() - t0); tiers.tick(t0); }

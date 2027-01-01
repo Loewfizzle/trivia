@@ -228,7 +228,7 @@ export function createFlight(scene, files) {
     },
     /** THE FORCE FIELD round the ship: `on` = it is up; it flares by `flare()` */
     field(dt, x, y, z, on) {
-      F.field += ((on ? 1 : 0) - F.field) * (1 - Math.exp(-dt * (on ? 9 : 14))); F.age = Math.min(1, F.age + dt / 0.18); shell.visible = F.field > 0.02; if (!shell.visible) return; const k = F.field, b = 1 + (1 - k) * 0.35;
+      F.field += ((on ? 1 : 0) - F.field) * (1 - Math.exp(-dt * (on ? 9 : 7))); F.age = Math.min(1, F.age + dt / 0.18); shell.visible = F.field > 0.02; if (!shell.visible) return; const k = F.field, b = 1 + (1 - k) * 0.35;
       shell.position.set(x, y + 0.11, z); shellM.uniforms.uSz.value.set(0.9 * b, 0.747 * b); shellM.uniforms.uF.value.set(k, F.age, 0, 0);
     },
     /** (sx, sy) = the side the blow or the rock comes from: it flashes there */
@@ -242,7 +242,8 @@ export function createFlight(scene, files) {
     },
     done() { for (const k of all) k.done(); if (lane.n) tint.needsUpdate = true; lane.done(); },
     /** not in the flight: nothing of it is drawn */
-    hide() { if (!F.on && !shell.visible && !trail.visible) return; F.on = false; for (const m of loose) m.visible = false; hn = 0; F.field = 0; for (const k of all) { k.n = k.near = 0; k.m.visible = false; if (k.e) k.e.visible = false; } lane.n = 0; lane.m.visible = false; F.burst = 0; },
+    /** `keep` = the force field fades by itself (the first moment of the crash) */
+    hide(keep = false) { if (!F.on && (keep || (!shell.visible && !trail.visible))) return; F.on = false; for (const m of loose) if (!keep || m !== shell) m.visible = false; hn = 0; if (!keep) F.field = 0; for (const k of all) { k.n = k.near = 0; k.m.visible = false; if (k.e) k.e.visible = false; } lane.n = 0; lane.m.visible = false; F.burst = 0; },
     reset() { hn = 0; F.field = 0; F.age = 1; F.on = true; this.hide(); },
     /** one of everything, so that it is drawn once before the first tap: every branch of the sky too (view.js#make draws it twice) */
     warm(re) { for (const id in P) { put(id, 0, -40, -20); P[id].done(); } this.glow(0, -20, 1, false); tint.needsUpdate = true; lane.done(); for (const m of loose) m.visible = true; K.uR.value.set(re ? 1 : 0, 0.5, 1, 0.1); K.uSky.value.w = re ? 0.5 : 0; K.uE.value.set(195, 400, 300, 1); K.uZ.value.set(1, 1, 1, 1); shellM.uniforms.uF.value.set(0.01, 0.5, 0, 3); deckM.uniforms.uA.value.set(0.02, 281, 844, 0.8); airM.uniforms.uH.value.z = 0.02; },

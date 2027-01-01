@@ -57,13 +57,13 @@ export const deckMat = () => solidFirst(blend(new THREE.ShaderMaterial({ uniform
   vertexShader: `attribute vec4 aD; attribute vec2 aL; varying vec2 vQ; varying vec2 vU; varying vec2 vF; uniform float uAt; uniform float uPt; ${UVS} void main() { float z = 8.5 - aL.x * fract(aD.y - uAt / aL.x), grow = smoothstep(-aL.y, -aL.y * 0.78, z); vec4 v = viewMatrix * vec4(aD.x, 0.0, z, 1.0); float w = max(aD.z * (1.0 + 0.7 * smoothstep(18.0, 60.0, -z)), (60.0 + 16.0 * fract(aD.w * 7.3 + aD.y * 5.0)) * uPt * -v.z) * step(0.001, grow); vF = vec2(grow, 1.0 - smoothstep(16.0, 26.0, -z)); v.xy += position.xy * vec2(w, w * 0.5); vQ = position.xy * vec2(2.0, 1.0); vU = tile(position.xy, aD.w); gl_Position = projectionMatrix * v; gl_Position.z = (0.9980 + 0.00001 * -v.z) * gl_Position.w; }`,
   fragmentShader: `uniform vec4 uA; uniform vec3 uHz; uniform float uPx; uniform float uMid; varying vec2 vQ; varying vec2 vU; varying vec2 vF; ${PAINT}
 void main() { float px = fwidth(vQ.x) + 1e-5, a; vec2 P = vec2(gl_FragCoord.x / uPx, uA.z - gl_FragCoord.y / uPx); float below = P.y - uA.y, lane = (1.0 - smoothstep(-4.0, 8.0, abs(P.x - uMid) - below * uA.w)) * smoothstep(26.0, 96.0, below);   // (under the lanes one step darker; not where they meet: a pale cone stood there)
-  vec3 c = cloud(vU, px, px * uPx, lane, (1.0 - lane) * vF.y, a); if (a < 0.02) discard;   // (no thin rim on the far ones)
+  vec3 c = cloud(vU, px, px * uPx, lane, max(1.0 - lane, smoothstep(110.0, 190.0, below)) * vF.y, a); if (a < 0.02) discard;   // (no thin rim on the far ones)
   gl_FragColor = vec4(mix(uHz, c, 0.66 + 0.34 * smoothstep(20.0, 120.0, below)), a * uA.x * vF.x); }` })));
 
 // ---------------------------------------------------------------- THE FALL: whole clouds rush up past him, the small ones behind, the big ones before them. Each comes once; the last one has left when he sees the ground
 const SPEED = 1900, FAR_N = 24, NEAR_N = 24, ALL = FAR_N + NEAR_N;
 /** seconds before he falls out of the cloud (T = 0) until the first comes + after it until the last has gone */
-export const FALL = Object.freeze({ from: -1.2, to: 0.42 });
+export const FALL = Object.freeze({ from: -1.2, to: 0.64 });
 export function createFall(scene) {
   const g = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(1, 1), a = new Float32Array(ALL * 4), c = new Float32Array(ALL * 2); g.index = b.index; g.setAttribute('position', b.attributes.position);
   for (let i = 0; i < ALL; i++) {
@@ -75,6 +75,6 @@ export function createFall(scene) {
 void main() { float w = aD.z * 300.0 * max(1.0, uS.x / 390.0), t = uS.z - aD.y, y = uS.y + w * 0.25 - t * ${SPEED.toFixed(1)} * aL.x * uS.y / 844.0; vec2 p = vec2(aD.x * uS.x, y) + position.xy * vec2(w, -w * 0.5); vQ = position.xy * vec2(2.0, 1.0); vU = tile(position.xy, aD.w); vK = aL.y; gl_Position = vec4(p.x / uS.x * 2.0 - 1.0, 1.0 - p.y / uS.y * 2.0, 0.0, 1.0); }`,
     fragmentShader: `uniform float uPx; varying vec2 vQ; varying vec2 vU; varying float vK; ${PAINT} void main() { float px = fwidth(vQ.x) + 1e-5, a; vec3 c = cloud(vU, px, px * uPx, vK, 1.0 - vK, a); if (a < 0.02) discard; gl_FragColor = vec4(c, a); }` }));
   solidFirst(m);
-  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = -6.5; mesh.visible = false; scene.add(mesh);
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = -0.5; mesh.visible = false; scene.add(mesh);
   return { mesh, /** T = seconds until he is out of the cloud (below 0), then since */ draw(w, h, T) { mesh.visible = T > FALL.from && T < FALL.to; if (mesh.visible) m.uniforms.uS.value.set(w, h, T); }, hide() { mesh.visible = false; } };
 }
