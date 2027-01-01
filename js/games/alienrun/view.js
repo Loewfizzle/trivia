@@ -1,5 +1,5 @@
 // THE ALIEN RUNNER — THE VIEW (docs/alienrun.md "THE VIEW"): three.js. It reads the run, it never changes it. He stands at z = 0, the road comes along −z.
-// The moon, the flight, him, his ship + the effects are real (moon.js · flight.js · props.js · alien.js · ship.js · fx.js, all through look.js); the farm too (farm.js); New York + Times Square are still plain blocks, through the same
+// The moon, the flight, him, his ship + the effects are real (moon.js · flight.js · props.js · alien.js · ship.js · fx.js, all through look.js); the farm too (farm.js), New York (city.js); Times Square is still plain blocks, through the same
 // output. Everything is made once, before the first run; a frame writes numbers only (no garbage).
 import * as THREE from 'three';
 import { createTiers } from '../kit/tiers.js';
@@ -7,17 +7,17 @@ import { M, HZ, LANE, MOON, FLIGHT, CRASH, FARM, NY, TS, BEAM, KINDS, CAM, SHIP,
 import { SEG, TRIP_LEN, poseOf } from './course.js';
 import { RUN, JUMPING, DUCKING, BOUNCING, CLIMB, DIVE, flying } from './engine.js';
 import { build, SHAPES, SAUCER } from './shapes.js';
-import { COLOR, LOOK, REAL, EDGES, EDGE_PT, CYAN, FARMS } from './colors.js';
+import { COLOR, LOOK, REAL, EDGES, EDGE_PT, CYAN, FARMS, CITIES } from './colors.js';
 import { REAL_SHAPES } from './real.js';
 import { U, hx, shown, over, own, still, many, celMat, createOutput } from './look.js';
-import { hash } from './forge.js';
 import { loadFiles } from './files.js';
 import { createAlien, SEAT } from './alien.js';
 import { createMoon } from './moon.js';
 import { createProps, cellShape, bigShape } from './props.js';
 import { createShip } from './ship.js';
 import { createFlight } from './flight.js';
-import { createFarm, BARN, COW_BIG } from './farm.js';
+import { createFarm, COW_BIG } from './farm.js';
+import { createCity } from './city.js';
 import { createFall } from './clouds.js';
 import { createFx } from './fx.js';
 import { DOWN, OUT, CLOSE } from './places.js';
@@ -40,17 +40,12 @@ export function createView(host, { calm = false } = {}) {
     rig.z = 1.8 / (A - B); rig.h = A * rig.z; rig.pitch = p; if (Math.abs(cam.fov - fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix(); }
   }
 
-  // ---- the ground: two lengths of road (this stage's + the next one's), the lane dashes, the blocks beside it
-  const plane = new THREE.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2); plane.translate(0, 0, -0.5);
-  const strip = [0, 1].map(() => { const road = new THREE.Mesh(plane, flat(0)), side = new THREE.Mesh(plane, flat(0)); road.frustumCulled = side.frustumCulled = false; scene.add(side, road); return { road, side }; });
   const inst = (geo, mat, max) => { const m = new THREE.InstancedMesh(geo, mat, max); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
-  const cube = new THREE.BoxGeometry(1, 1, 1), tint = new THREE.Color();
-  const DASH = 5, dashes = inst(cube, flat(0xffffff), 150), blocks = inst(cube, shown(new THREE.MeshLambertMaterial({ color: 0xffffff })), 260);
+  const cube = new THREE.BoxGeometry(1, 1, 1);
   const put = (m, i, x, y, z, sx, sy, sz) => { const a = m.instanceMatrix.array, o = i * 16; a[o] = sx; a[o + 1] = a[o + 2] = a[o + 3] = a[o + 4] = 0; a[o + 5] = sy; a[o + 6] = a[o + 7] = a[o + 8] = a[o + 9] = 0; a[o + 10] = sz; a[o + 11] = 0; a[o + 12] = x; a[o + 13] = y; a[o + 14] = z; a[o + 15] = 1; };
   /** the same with a turn about x (roll), then y */
   const putR = (m, i, x, y, z, s, rx, ry, rz = 0, sy = 1) => { E.set(rx, ry, rz); Q4.setFromEuler(E); V1.set(x, y, z); V2.set(s, s * sy, s); MX.compose(V1, Q4, V2); MX.toArray(m.instanceMatrix.array, i * 16); };
   const E = new THREE.Euler(), Q4 = new THREE.Quaternion(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), MX = new THREE.Matrix4();
-  blocks.setColorAt(0, tint.setHex(0xffffff));
 
   // ---- the props: one draw a kind
   const kinds = {}, test = {}, real = {}; for (const [id, [rule, parts]] of Object.entries(SHAPES)) { test[id] = build(rule, parts); real[id] = build(...REAL_SHAPES[id]); kinds[id] = inst(real[id], lit, id === 'fence' || id === 'barricade' || id === 'rock' ? 40 : 24); }
@@ -69,14 +64,14 @@ export function createView(host, { calm = false } = {}) {
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.35, 60, 28, 1, true), shown(new THREE.MeshBasicMaterial({ color: 0xc8ff9a, transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide, fog: false }))); beam.visible = false; scene.add(beam);
 
   // ---- what comes from the files (or its stand-in): made when they are there, before the first run can start
-  const front = new THREE.Vector3(); let him = null, moon = null, MP = null, FL = null, FR = null, fall = null, ship = null, fx = null, ready = false; const FOG = hx(0x2b3160), PALE = hx(0xcfd8ea), sky0 = hx(0x050716), sky1 = hx(0x18204a), tmp = [0, 0, 0];
-  const tiers = createTiers({ stutter: true, apply: t => { tier = t; if (fx) fx.tier(t); if (FL) FL.tier(t); if (FR) FR.tier(t); } }); let tier = 2;
+  const front = new THREE.Vector3(); let him = null, moon = null, MP = null, FL = null, FR = null, CT = null, fall = null, ship = null, fx = null, ready = false; const FOG = hx(0x2b3160), PALE = hx(0xcfd8ea), sky0 = hx(0x050716), sky1 = hx(0x18204a), tmp = [0, 0, 0];
+  const tiers = createTiers({ stutter: true, apply: t => { tier = t; if (fx) fx.tier(t); if (FL) FL.tier(t); if (FR) FR.tier(t); if (CT) CT.tier(t); } }); let tier = 2;
   async function make() {
-    const f = await loadFiles(); moon = createMoon(scene, f); FL = createFlight(scene, f); FL.tier(tier); MP = createProps(scene, f.props); FR = createFarm(scene, f.props, { moon: f.moon }); FR.tier(tier); fall = createFall(scene); const saucer = () => { const g = build(0, SAUCER), c = g.attributes.color, a = new Float32Array(c.count * 4), t = new THREE.Color(); for (let i = 0; i < c.count; i++) { t.setRGB(c.getX(i), c.getY(i), c.getZ(i)).convertLinearToSRGB(); a[i * 4] = t.r; a[i * 4 + 1] = t.g; a[i * 4 + 2] = t.b; } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); return g; };
+    const f = await loadFiles(); moon = createMoon(scene, f); FL = createFlight(scene, f); FL.tier(tier); MP = createProps(scene, f.props); FR = createFarm(scene, f.props, { moon: f.moon }); FR.tier(tier); CT = createCity(scene, f.props); CT.tier(tier); fall = createFall(scene); const saucer = () => { const g = build(0, SAUCER), c = g.attributes.color, a = new Float32Array(c.count * 4), t = new THREE.Color(); for (let i = 0; i < c.count; i++) { t.setRGB(c.getX(i), c.getY(i), c.getZ(i)).convertLinearToSRGB(); a[i * 4] = t.r; a[i * 4 + 1] = t.g; a[i * 4 + 2] = t.b; } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); return g; };
     ship = createShip(scene, f.props && f.props.ufo, f.props ? null : saucer()); him = createAlien(scene, f.alien); him.onStep = moon => { if (S.onStep && S.ko < 0) S.onStep(moon); }; fx = createFx(scene); fx.tier(tier); have.alien = !!f.alien; have.props = !!f.props; have.earth = !!(f.day && f.clouds); have.moon = !!f.moon;
     // (everything is drawn once, unseen, so no program and no picture is left for a run)
-    const was = []; scene.traverse(o => { if (o.isMesh) { was.push([o, o.visible, o.count]); o.visible = true; if (o.isInstancedMesh && !o.count) o.count = 1; } }); moon.warm(); MP.warm(); FR.warm(); FL.warm(false); cam.updateMatrixWorld(); cam.getWorldDirection(front).multiplyScalar(9).add(cam.position); fx.warm(true, front.x, front.y, front.z); renderer.setRenderTarget(out.main); try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch { /* the first draw compiles */ }
-    out.draw(scene, cam, true); FL.warm(true); out.draw(scene, cam, true); for (const [o, v, n] of was) { o.visible = v; if (o.isInstancedMesh) o.count = n; } moon.hide(); FL.reset(); FR.reset(); fx.warm(false); ready = true; return true;
+    const was = []; scene.traverse(o => { if (o.isMesh) { was.push([o, o.visible, o.count]); o.visible = true; if (o.isInstancedMesh && !o.count) o.count = 1; } }); moon.warm(); MP.warm(); FR.warm(); CT.warm(); FL.warm(false); cam.updateMatrixWorld(); cam.getWorldDirection(front).multiplyScalar(9).add(cam.position); fx.warm(true, front.x, front.y, front.z); renderer.setRenderTarget(out.main); try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch { /* the first draw compiles */ }
+    out.draw(scene, cam, true); FL.warm(true); out.draw(scene, cam, true); for (const [o, v, n] of was) { o.visible = v; if (o.isInstancedMesh) o.count = n; } moon.hide(); FL.reset(); FR.reset(); CT.reset(); fx.warm(false); ready = true; return true;
   }
   const have = { alien: false, props: false, earth: false, moon: false }, whenReady = make().catch(e => { console.warn('the picture', e); return false; });
 
@@ -101,48 +96,25 @@ export function createView(host, { calm = false } = {}) {
     const fm = FR.where(at), farm = fm >= 0, key = farm ? -2 : st; if (S.look !== key) { S.look = key; paint(st); }   // (the farm goes by meters: from the start of the crash to 35 m into New York)
     // ---- how far below the ground lies: the ship takes off, falls out of the sky; the beam lifts him
     let sink = 0; if (st === FLIGHT) sink = inTo < 60 ? 90 * (inTo / 60) * (inTo / 60) : 999; else if (st === CRASH) sink = p < DOWN ? 15 * (1 - p / DOWN) : 0; else if (st === BEAM) sink = smooth((p - 0.12) / 0.8) * 26;
-    const next = st === FARM || st === NY || st === CRASH ? st + 1 : st === TS ? TS : -1;
-    strip.forEach((s, i) => {
-      const L = LOOK[i ? next : st], on = i ? next >= 0 && left < FAR : sink < 900; s.road.visible = s.side.visible = !!on && !!L && !wild && st !== FLIGHT && !(farm && (i ? next : st) < NY); if (!s.road.visible) return;
-      const z0 = farm ? Math.min(30, fm - BARN.to) : i ? -left : 30, len = i ? 320 : left < FAR && next >= 0 ? left + 30 : 330; s.road.material.color.setHex(L.road); s.side.material.color.setHex(L.side);
-      s.road.position.set(0, -sink, z0); s.road.scale.set(3 * LM + 0.3, 1, len); s.side.position.set(0, -sink - 0.05, z0); s.side.scale.set(260, 1, len);
-    });
     // ---- the sky of every stage; the moon: its ground + all that stands beside the road (it drops away under the ship as the flight begins)
-    moon.sky.visible = st !== FLIGHT && !farm;
+    const cs = CT.where(at), city = st >= FARM && cs > -135; moon.sky.visible = wild; if (!city) CT.hide();   // (New York by its own meters: below 0 he is still in the barn)
     if (st === FLIGHT) { FL.draw(run.course, inTo, S.t, S.w, S.h, S.h * 0.333, v / 1000, rig.h + rig.y, rig.x, calm, cam.fov); const c = FL.haze; U.uFogC.value.set(c[6], c[7], c[8]); scene.fog.color.setRGB(c[6], c[7], c[8]); }   // (its haze follows its sky)
-    else if (farm) { FL.hide(); FR.draw(run.course, fm, sink, S.t, S.w, S.h, S.h * 0.333, v / 1000, rig.x, x, S.ko < 0); const c = FR.FOGC; U.uFogC.value.set(c[0], c[1], c[2]); scene.fog.color.setRGB(c[0], c[1], c[2]); scene.fog.near = FR.FOGR[0]; scene.fog.far = FR.FOGR[1]; U.uFog.value.set(FR.FOGR[0], FR.FOGR[1]); }
-    else { FL.hide(); const L = hx3(LOOK[st].sky); moon.sky2(wild ? sky0 : L, wild ? sky1 : L, wild ? 1 : 0, S.w * (0.85 - 0.02 * p), S.h * 0.333 * (0.5 - 0.07 * p), wild ? S.w * (0.168 + 0.165 * p) : 0, -0.262 - 0.05 + p * 0.1 + S.t * 0.0004, 0.385 + S.t * 0.0011, S.w, S.h, S.h * 0.333); }
+    else if (farm) { FL.hide(); FR.draw(run.course, fm, sink, S.t, S.w, S.h, S.h * 0.333, v / 1000, rig.x, x, S.ko < 0); const c = FR.FOGC; U.uFogC.value.set(c[0], c[1], c[2]); scene.fog.color.setRGB(c[0], c[1], c[2]); scene.fog.near = FR.FOGR[0]; scene.fog.far = FR.FOGR[1]; U.uFog.value.set(FR.FOGR[0], FR.FOGR[1]); if (city) { CT.draw(run.course, cs, sink, S.t, S.w, S.h, S.h * 0.333, rig.x); if (CT.F.full) FR.sky.visible = false; } }
+    else if (wild) { FL.hide(); moon.sky2(sky0, sky1, 1, S.w * (0.85 - 0.02 * p), S.h * 0.333 * (0.5 - 0.07 * p), S.w * (0.168 + 0.165 * p), -0.262 - 0.05 + p * 0.1 + S.t * 0.0004, 0.385 + S.t * 0.0011, S.w, S.h, S.h * 0.333); }
+    else { FL.hide(); CT.draw(run.course, cs, sink, S.t, S.w, S.h, S.h * 0.333, rig.x); const c = CT.FOGC; U.uFogC.value.set(c[0], c[1], c[2]); scene.fog.color.setRGB(c[0], c[1], c[2]); scene.fog.near = CT.FOGR[0]; scene.fog.far = CT.FOGR[1]; U.uFog.value.set(CT.FOGR[0], CT.FOGR[1]); }
     if (wild) moon.draw(inTo, seg.len / M / 2, seg.len / M, 0, 0); else if (st === FLIGHT && inTo < 58) moon.draw(SEG[MOON].len / M + inTo, SEG[MOON].len / M / 2, SEG[MOON].len / M, sink, smooth((inTo - 26) / 30)); else moon.hide(); if (!farm) FR.hide(); if (fall) fall.draw(S.w, S.h, st === FLIGHT ? -(seg.len / M - inTo) / (v / 1000) : farm ? fm / (v / 1000) : 9);
-    // ---- the lane lines
-    let n = 0; const m0 = Math.floor(at / M / DASH) - 2; dashes.material.color.setHex(LOOK[farm ? NY : st].line); const from = farm ? SEG[NY].from + 20 * M : 0;
-    for (let k = m0; !wild && st !== FLIGHT && k < m0 + 34 && n < 146; k++) { const z = -(k * DASH - at / M); if (k * DASH * M < from) continue; for (const lx of [-1.5, -0.5, 0.5, 1.5]) { if (Math.abs(lx) > 1 && (k & 1)) continue; put(dashes, n++, lx * LM, -sink + 0.012, z, Math.abs(lx) > 1 ? 0.06 : 0.1, 0.012, Math.abs(lx) > 1 ? 4.2 : 2.1); } }
-    dashes.count = n; dashes.instanceMatrix.needsUpdate = true;
-    // ---- the blocks beside the road (plain gray, never a prop): what tells the speed
-    n = 0; const step = 7, b0 = Math.floor(at / M / step) - 1;
-    for (let k = b0; !wild && st !== FLIGHT && k < b0 + 24 && n < 250; k++) {
-      const pos = k * step, z = -(pos - at / M), u = pos * M; let s2 = st; while (s2 < 6 && u >= SEG[s2].to) s2++; while (s2 > 0 && u < SEG[s2].from) s2--; if (u < 0 || u < from || s2 === CRASH || s2 === FARM) continue;
-      if (s2 !== st && (next < 0 || s2 !== next)) continue;
-      const L = LOOK[s2], c = L.block, one = (bx, by, bz, sx, sy, sz, hex) => { put(blocks, n, bx, by - sink, bz, sx, sy, sz); blocks.setColorAt(n, tint.setHex(hex)); n++; };
-      for (const s of [-1, 1]) {
-        const r = hash(k * 2 + (s > 0 ? 1 : 0) + s2 * 977);
-        if (s2 === MOON || s2 === FLIGHT) continue;
-        { const hi = farm && fm < BARN.from + 9 ? 7.5 : s2 === NY ? 7 + r * 20 : 9 + r * 16; one(s * (5.4 + 3), hi / 2, z, 5.6, hi, step - 0.9, r > 0.5 ? c : L.side + 0x080808); one(s * 3.35, 0.09, z, 0.9, 0.18, step, L.side + 0x101010); if (s2 >= TS && r < 0.7) one(s * 5.5, 4.2 + r * 2, z, 0.2, 3.2, 4.4, 0x5d6170); }
-      }
-    }
-    blocks.count = n; blocks.instanceMatrix.needsUpdate = true; if (blocks.instanceColor) blocks.instanceColor.needsUpdate = true;
-
     // ---- the props
     for (const k in kinds) count[k] = 0; let en = 0; const ptAt = S.h * 0.5 / Math.tan(cam.fov * DEG / 2), seenTo = wild ? 148 : st === FLIGHT ? 140 : farm ? 130 : 118, low = st === CRASH ? sink : 0; U.uPt.value = 1 / ptAt; let sh = 0, wn = 0;
     const O = run.course.obs, sameTrip = run.trip === Math.floor(d / TRIP_LEN); if (S.went !== run.course) { S.went = run.course; S.passed = new Uint8Array(O.length); } const was = st === FLIGHT ? S.passed : null;
     for (let i = run.o0; sameTrip && i < O.length; i++) {
       const o = O[i], dist = o.d - d; if (dist > seenTo * M) break;
-      const K = KINDS[o.k], id = K.id, m = kinds[id], fly = FL.has(id), ours = S.real && K_FARM.has(id) && FR.has(id), mine = ours || (S.real && (fly || (wild && MP.has(id)))); if (st === FLIGHT ? !fly : fly && wild) continue;   // (the flight's things wait until he flies, the farm's until he is through the clouds)
+      const K = KINDS[o.k], id = K.id, m = kinds[id], fly = FL.has(id), ours = S.real && K_FARM.has(id) && FR.has(id), town = S.real && city && CT.has(id), mine = ours || town || (S.real && (fly || (wild && MP.has(id)))); if (st === FLIGHT ? !fly : fly && wild) continue;   // (the flight's things wait until he flies, the farm's until he is through the clouds)
       poseOf(o, Math.round(dist), P); const z = -P.r / 1000, len = K.len / 1000, plane = ours && id === 'duster'; if (plane && z < -FAR && !FR.level(o)) FR.cross(o, dist, FAR); if (z > (len > 3 ? 9 + len : ours && i === S.cow ? 5.2 : 2.4) || z < -FAR) continue;   // (a small thing behind him never stands before the camera)
       const px = P.x / 1000, py = (plane && FR.level(o) ? 0 : P.y / 1000) - low, w = id === 'combine' || id === 'duster' ? 1 : o.n, gone = K.rule !== 0 && id.startsWith('door') ? FL.shut(o, dist) : 0;
       if (o.hit && (K.rule === 1 || id === 'drone' || id === 'astronaut') && z > -0.5 && !(ours && id === 'fence')) continue;   // (what he broke is gone)
       for (let q = 0; q < w; q++) {
         const xx = px + (q - (w - 1) / 2) * LM; if (o.hit && ours && id === 'fence' && Math.abs(xx - S.broke) < 1) continue;   // (only his section breaks)
-        if (fly && z > -138 && z < 1) FL.glow(xx, z - len / 2 + 1.2, id === 'fire' ? 0.55 + 0.45 * P.side / 1000 : 1, id === 'fire'); if (fly && mine) { FL.prop(o, i, id, xx, py, z, S.t, P.side / 1000, gone); if (id === 'satellite' && dt > 0 && z > -46 && z < -3 && fx.rnd() < dt * 1.6) fx.sparks(3, xx + 0.2, i % 2 ? 1.5 : 3.14, z - 0.4, fx.sway() * 0.5, 0.4, 0.5); continue; } if (ours) { FR.prop(o, i, id, xx, py, z, dist, S.t, x, i === S.cow ? S.t - S.cowT : -1); if (dt > 0) farmFx(id, i, xx, z, dt); continue; } if (mine) { realProp(o, i, id, xx, py, z, dt, v); continue; } const j = count[id]; if (j >= m.instanceMatrix.count) break; count[id]++;
+        if (fly && z > -138 && z < 1) FL.glow(xx, z - len / 2 + 1.2, id === 'fire' ? 0.55 + 0.45 * P.side / 1000 : 1, id === 'fire'); if (fly && mine) { FL.prop(o, i, id, xx, py, z, S.t, P.side / 1000, gone); if (id === 'satellite' && dt > 0 && z > -46 && z < -3 && fx.rnd() < dt * 1.6) fx.sparks(3, xx + 0.2, i % 2 ? 1.5 : 3.14, z - 0.4, fx.sway() * 0.5, 0.4, 0.5); continue; } if (ours) { FR.prop(o, i, id, xx, py, z, dist, S.t, x, i === S.cow ? S.t - S.cowT : -1); if (dt > 0) farmFx(id, i, xx, z, dt); continue; } if (town) { CT.prop(o, i, id, xx, py, z, dist, S.t, x, O, P.side, fx, S.ko < 0 ? dt : 0); continue; } if (mine) { realProp(o, i, id, xx, py, z, dt, v); continue; } const j = count[id]; if (j >= m.instanceMatrix.count) break; count[id]++;
         if (id === 'bale') putR(m, j, xx, 0.55, z - 0.45, 1, -P.r / 550 * 1.6, 0);
         else if (id === 'fire') putR(m, j, xx, py, z, 1, 0, 0, clamp((o.x0 - o.x) / 9000, -0.3, 0.3) * (1 - P.side / 1000));
         else if (id === 'astronaut') putR(m, j, xx, py + 0.1, z, 1, 0, 0, clamp((o.x - P.x) / 9000, -0.3, 0.3));
@@ -156,7 +128,7 @@ export function createView(host, { calm = false } = {}) {
       if (id === 'fire' && was && was[i] > 0 && dist <= 0 && !o.hit && Math.abs(o.x / 1000 - x) < CLOSE && S.ko < 0) FL.flare(o.x / 1000 - x, 0.35); if (was) was[i] = dist > 0 ? 1 : 0;   // (a rock goes by one lane away: the field flares)
       // (a 1 behind an edge = the thing carries its white itself; the stand-in of a file that failed does not: it gets the bar)
       const ed = S.real && !(o.hit && z > -0.5) && EDGES[id];
-      if (ed && !(ed[4] && FR.has(id === 'duster' ? 'wing' : id)) && gone < 0.6 && z > -FR.F.cut) {
+      if (ed && !(ed[4] && (FR.has(id === 'duster' ? 'wing' : id) || CT.has(id))) && gone < 0.6 && z > -FR.F.cut) {
         const far = Math.min(-z, o.v * SEEN / 1000 * (100 + (K.k || 0)) / 100) + rig.z, T = Math.max(0.09, EDGE_PT * far / ptAt), y = ed[1] + (ed[0] === 1 ? -0.25 : 0.3) * T + (id === 'drone' ? Math.sin(S.t * 5 + i) * 0.05 : py) + (id === 'doorlow' ? -3.3 : 6.2) * gone, wide = ed[2] + (o.n - 1) * LM, L = (fly ? 3 : 1.3) * far / ptAt;
         if (en < 108) { put(lines, en, px, y, z + ed[3] + 0.03, wide + 2 * L, T + 2 * L, 0.12); put(edges, en++, px, y, z + ed[3] + 0.05, wide, T, 0.12); }
       }
@@ -165,10 +137,10 @@ export function createView(host, { calm = false } = {}) {
       else if (id === 'duster') { if (dist < 2.9 * v * HZ && wn < 11) { const q = Math.min(z - 1.4 + Math.max(0, py) * 0.9, -2); put(warns, wn++, 0, 0.03, q, 3.4, 1, clamp(-q * 0.075, 1.8, 4.2)); } }   // (it races up the road before the plane)
       else if (!fly && sh < 38 && z > -90 && !o.hit) put(shades, sh++, px, 0.02 - low, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
     }
-    edges.count = lines.count = en; edges.instanceMatrix.needsUpdate = lines.instanceMatrix.needsUpdate = true; MP.done(); if (st === FLIGHT) FL.done(); if (farm) FR.done(dt, S.ko >= 0 ? 0 : v / 1000);
+    edges.count = lines.count = en; edges.instanceMatrix.needsUpdate = lines.instanceMatrix.needsUpdate = true; MP.done(); if (st === FLIGHT) FL.done(); if (farm) FR.done(dt, S.ko >= 0 ? 0 : v / 1000); if (city) CT.done(dt, S.ko >= 0 ? 0 : v / 1000);
     for (const k in kinds) { kinds[k].count = count[k]; if (count[k]) kinds[k].instanceMatrix.needsUpdate = true; }
     // ---- the cells
-    n = 0; const C = run.course.cells, turn = S.t * 3.2;
+    let n = 0; const C = run.course.cells, turn = S.t * 3.2;
     for (let i = run.c0; sameTrip && i < C.length && n < 158; i++) { const q = C[i], z = -(q.d - d) / M; if (z < (wild ? -146 : -105)) break; if (run.taken[i] || z > 4 || (st === FLIGHT && -z > left)) continue; const y = q.y / 1000 - low, x = q.x / 1000;
       if (q.big) { const lies = q.y < 1000, k = bigs.n; if (k < 23) { putR(bigs.m, k, x, y + (lies ? 0.02 : Math.sin(turn + i) * 0.06), z * q.far / 100, lies ? 0.7 : 1, lies ? 0 : 0.2, lies ? Math.sin(turn * 0.5) * 0.2 : turn * 0.6, lies ? Math.PI / 2 : 0.2); bigs.n++; } continue; }
       if (S.real) { putR(cells.m, n++, x, y + Math.sin(turn + i) * 0.05, z, 1, 0.16, turn + i * 0.5, 0.24); cells.n = n; } else putR(cells0, n++, x, y + Math.sin(turn + i) * 0.05, z, 1, 0, turn + i * 0.5); }
@@ -233,18 +205,18 @@ export function createView(host, { calm = false } = {}) {
     else if (id === 'duster' && S.gust !== i && z > 0 && z < 9) { S.gust = i; if (!calm) rig.kick = 0.45; for (const s of [-1, 1]) fx.dust(7, S.x + s * 1.1, -0.6, DUSTS[FARM], 1.9); }
   }
   const HXS = new Map(), hx3 = h => { let c = HXS.get(h); if (!c) HXS.set(h, c = hx(h)); return c; };
-  const DUSTS = { [MOON]: PALE, [FARM]: hx(FARMS.night.dirt), [CRASH]: hx(FARMS.night.dirt) }, CHAFF = hx(FARMS.night.chaff), K_FARM = new Set(Object.keys(REAL).filter(k => REAL[k].at === FARM)), WARM = hx(0xffe2a0), CELLC = hx(CYAN), GREEN = hx(0x4dff8a);
+  const DUSTS = { [MOON]: PALE, [FARM]: hx(FARMS.night.dirt), [CRASH]: hx(FARMS.night.dirt), [NY]: hx(CITIES.night.dust), [TS]: hx(CITIES.night.dust), [BEAM]: hx(CITIES.night.dust) }, CHAFF = hx(FARMS.night.chaff), K_FARM = new Set(Object.keys(REAL).filter(k => REAL[k].at === FARM)), WARM = hx(0xffe2a0), CELLC = hx(CYAN), GREEN = hx(0x4dff8a);
   return {
     /** how far through its stage a place lies (0 … 1) */
     part: d => { const at = d % TRIP_LEN; let i = 0; while (at >= SEG[i].to) i++; return (at - SEG[i].from) / SEG[i].len; },
-    draw, resize, renderer, cam, scene, look, ready: whenReady, have, tiers, state: S, get fl() { return FL; }, get fr() { return FR; },
+    draw, resize, renderer, cam, scene, look, ready: whenReady, have, tiers, state: S, get fl() { return FL; }, get fr() { return FR; }, get ct() { return CT; },
     /** he lands: a squash, a ring of dust; a slam: harder */
     dust(hard) { const c = DUSTS[S.stage] || hx3(0x9aa0ac); him.land && him.land(hard); fx.dust(hard ? 16 : 11, S.x, 0.05, c, hard ? 1.7 : 1.15); if (hard) fx.ring(S.x, 0.05, 0, c, 1.5, 0.26, 0.8); },
     /** A HIT: he ran into `k`. Sparks away from the blow, pieces of it, his shield's glass, a short light; `over` = the last one */
     hit(run, k, over2) {
       const id = KINDS[k].id; let o = null; for (let i = run.o0; i < run.course.obs.length && run.course.obs[i].d - run.d < 9 * M; i++) if (run.course.obs[i].hit) o = run.course.obs[i];
       const ox = o ? o.x / 1000 : S.x, dx = clamp((S.x - ox) * 1.4, -1, 1), cx = clamp(ox, S.x - 0.35, S.x + 0.35), air = flying(run), low = KINDS[k].h1 < 1000, cy = air ? S.y : low ? Math.min(S.y, 0.7) + 0.25 : S.y + 0.8, col = hx3(id === 'rock' ? 0x7f8fbb : REAL[id].c); if (air) FL.flare(-dx, Math.abs(dx) < 0.3 ? 1 : 0.35);
-      fx.sparks(over2 ? 30 : 20, cx, cy, -0.25, dx, 1, over2 ? 1.15 : 1); if (id === 'fence' && FR.has('fence')) { for (let q = 0; q < (o ? o.n : 1); q++) { const fx1 = o ? ox + (q - (o.n - 1) / 2) * LM : ox; if (Math.abs(fx1 - S.x) < 1.3) { S.broke = fx1; FR.smash(fx1, -0.3, dx, fx.rnd); break; } } } else fx.chunks(over2 ? 16 : 11, cx, air ? 0.3 : 0.55, -0.3, dx, col); fx.glass(over2 ? 14 : 9, S.x, S.y + 0.8, 0, dx); fx.pop(cx, cy, 0.1, WARM, false); if (!air) fx.pool(S.x, 0.05, 0, WARM, 3.2, 0.28, 0.9); S.hot = 1; him.hit && him.hit(); if (!calm) rig.kick = 1;
+      fx.sparks(over2 ? 30 : 20, cx, cy, -0.25, dx, 1, over2 ? 1.15 : 1); if (id === 'fence' && FR.has('fence')) { for (let q = 0; q < (o ? o.n : 1); q++) { const fx1 = o ? ox + (q - (o.n - 1) / 2) * LM : ox; if (Math.abs(fx1 - S.x) < 1.3) { S.broke = fx1; FR.smash(fx1, -0.3, dx, fx.rnd); break; } } } else if (id === 'barricade' && CT.has(id)) CT.smash(ox, -0.3, dx, fx.rnd); else fx.chunks(over2 ? 16 : 11, cx, air ? 0.3 : 0.55, -0.3, dx, col); fx.glass(over2 ? 14 : 9, S.x, S.y + 0.8, 0, dx); fx.pop(cx, cy, 0.1, WARM, false); if (!air) fx.pool(S.x, 0.05, 0, WARM, 3.2, 0.28, 0.9); S.hot = 1; him.hit && him.hit(); if (!calm) rig.kick = 1;
     },
     /** the last hit: he falls (or his ship does) */
     knock(run) { S.ko = 0; S.koY = S.y; S.koShip = flying(run); },
@@ -256,6 +228,6 @@ export function createView(host, { calm = false } = {}) {
     /** he is in: the lid shuts, a green flash, the engine kicks */
     board() { S.flash = 1; S.lid = 0; fx.pop(S.x, S.y + 0.4, 0.4, GREEN, true); },
     idle(on) { S.idle = on; }, hasMan: () => ready, screen: (x, y, z) => { V1.set(x, y, z).project(cam); return [(V1.x + 1) / 2, (1 - V1.y) / 2]; },
-    reset() { rig.x = rig.y = rig.kick = 0; S.lean = 0; S.look = -1; S.cow = -1; S.ko = -1; S.leap = -1; S.bank = 0; S.hitG = 0; S.sx = null; if (FL) FL.reset(); if (FR) FR.reset(); S.gust = -1; S.flash = 0; S.hot = 0; S.idle = false; wasUp.fill(0); if (fx) fx.clear(); if (him && him.reset) him.reset(); },
+    reset() { rig.x = rig.y = rig.kick = 0; S.lean = 0; S.look = -1; S.cow = -1; S.ko = -1; S.leap = -1; S.bank = 0; S.hitG = 0; S.sx = null; if (FL) FL.reset(); if (FR) FR.reset(); if (CT) CT.reset(); S.gust = -1; S.flash = 0; S.hot = 0; S.idle = false; wasUp.fill(0); if (fx) fx.clear(); if (him && him.reset) him.reset(); },
   };
 }

@@ -9,16 +9,16 @@ export const LOOK = {
   [FLIGHT]: { road: 0x0a1636, sky: 0x03050f },
   [CRASH]: { road: 0x464a62, side: 0x1f4a50, sky: 0x2a2f66, line: 0x6c7396, block: 0x1f4a50 },
   [FARM]: { road: 0x464a62, side: 0x1f4a50, sky: 0x2a2f66, line: 0x6c7396, block: 0x1f4a50 },
-  [NY]: { road: 0x20242f, side: 0x171b26, sky: 0x0b0f1c, line: 0x59616f, block: 0x2b3142 },
-  [TS]: { road: 0x292a2e, side: 0x1f2023, sky: 0x14121a, line: 0x6c6e76, block: 0x34343c },
-  [BEAM]: { road: 0x292a2e, side: 0x1f2023, sky: 0x14121a, line: 0x6c6e76, block: 0x34343c },
+  [NY]: { road: 0x30344f, side: 0x3a3f63, sky: 0x4a3f86, line: 0x7c84ac, block: 0x1b2150 },
+  [TS]: { road: 0x30344f, side: 0x3a3f63, sky: 0x7a3f9a, line: 0x7c84ac, block: 0x232850 },
+  [BEAM]: { road: 0x30344f, side: 0x3a3f63, sky: 0x7a3f9a, line: 0x7c84ac, block: 0x232850 },
 };
 /** REAL COLORS (R2): the plain color of the real thing. Color says nothing about the move: the shape + the white edge do. [its color, a mid-tone edge for the dark ones] + where it stands */
 export const REAL = Object.freeze({
   rock: { c: 0x252c40, edge: 0x6d7b97, at: MOON }, lander: { c: 0xffd43b, at: MOON }, dish: { c: 0x5aa3f5, at: MOON }, astronaut: { c: 0xe6eaf6, at: MOON }, buggy: { c: 0x2f7bff, at: MOON },
   satellite: { c: 0xffd43b, at: FLIGHT }, fire: { c: 0xe0183c, at: FLIGHT }, doorlow: { c: 0x8794aa, at: FLIGHT }, doorhigh: { c: 0x8794aa, at: FLIGHT }, doorside: { c: 0x8794aa, at: FLIGHT },
   fence: { c: 0xa7a3a6, at: FARM }, cow: { c: 0xe6eaf6, at: FARM }, bale: { c: 0xd9b65c, at: FARM }, combine: { c: 0xe0262f, at: FARM }, duster: { c: 0xffe01a, at: FARM },
-  taxi: { c: 0xf2c414, at: NY }, barricade: { c: 0xd62a2a, at: NY }, bus: { c: 0xa51c24, edge: 0xc98884, at: NY }, ball: { c: 0x4f7fae, at: NY }, drone: { c: 0x8d949c, at: NY },
+  taxi: { c: 0xffd21a, at: NY }, barricade: { c: 0xd62a3a, at: NY }, bus: { c: 0xd0202e, edge: 0xc98884, at: NY }, ball: { c: 0x7f8bc0, at: NY }, drone: { c: 0x8e96b8, at: NY },   // (the drone's = its crate: the body is too near the asphalt)
 });
 /** THE FARM's whole light + color in ONE table (farm.js reads nothing else): a day version is a second table. NO BROWN: the road is blue-gray, the grass teal. `…S` = the same thing in the shade */
 export const FARMS = Object.freeze({ night: Object.freeze({
@@ -29,10 +29,18 @@ export const FARMS = Object.freeze({ night: Object.freeze({
   leaf: 0x28584f, leafLit: 0x437c6c, leafS: 0x1a3c44, tassel: 0xb9b184, straw: 0x6f7c64, gap: 0x0d1b30, bank: 0x1f4a50, chaff: 0xb9b184,
   barn: 0x6e1a30, barnS: 0x3a1028, trim: 0x8e96b8, inside: 0x3b2a48, beam: 0x2c2040, stripe: 0x6f83c8, tile: 0x2a1430,
 }) });
+/** NEW YORK's whole light + color in ONE table (R8; city.js reads nothing else). Times Square stands in the same haze, warmer */
+export const CITIES = Object.freeze({ night: Object.freeze({
+  top: 0x10143c, haze: 0x4a3f86, warm: 0x7a3f9a, star: 0xdbe6ff, tower: 0x2a2f66, towerLit: 0x4a4f92, crown: 0xffe9a0, halo: 0x5d74d8,
+  near: 0x1b2150, mid: 0x2a2f66, far: 0x3a3478, plum: 0x3a2450, brick: 0x552f63, block: 0x232850, win: 0xffe9a0, win2: 0xc9b8ff,
+  road: 0x30344f, wet: 0x3d4270, dash: 0x7c84ac, curb: 0x6c7396, walk: 0x3a3f63, joint: 0x2c3054, lot: 0x232748, dust: 0x6a6c86, lamp: 0xffe9a0, post: 0x232848, steam: 0x8d8ccc, tree: 0x1f2348, tank: 0x2c2a5c, tankLit: 0x45427e, escape: 0x1a1738, escapeLit: 0x5c4a80,
+  taxi: 0xffd21a, taxiS: 0xc9a80e, bus: 0xd0202e, busS: 0x7e1230, headlight: 0xfff3b0, barricade: 0xd62a3a, barricadeS: 0x8e1a34, stripe: 0x7e1230, leg: 0x5a5c78,
+  ball: 0x7f8bc0, ballS: 0x343b6b, ballRim: 0xc3cbea, link: 0x59639a, linkS: 0x2c3260, crane: 0x1c2046, craneLit: 0x3c4380, drone: 0x2b3050, crate: 0x8e96b8, crateS: 0x5a628c, strap: 0x2b3050, rotor: 0x1b1f3e, blade: 0xa9b2dc,
+}) });
 export const CYAN = 0x28e6ff, LAMP = 0xffe9a0, WHITE = 0xffffff;
-/** THE WHITE EDGE: on top of what he jumps (1), under what he ducks (2); meters: its height over the ground, its width, how far before the near face; a 1 behind them = no bar: the thing itself is painted white there (the bale's crown, the front of the plane's lower wing: farm.js). Nothing else has one. */
+/** THE WHITE EDGE: on top of what he jumps (1), under what he ducks (2); meters: its height over the ground, its width, how far before the near face; a 1 behind them = no bar: the thing itself is painted white there (the bale's crown, the front of the plane's lower wing: farm.js; the barricade's top plank, the lowest strip of the drone's crate: city.js). Nothing else has one. */
 export const EDGES = Object.freeze({
-  rock: [1, 0.76, 1.2, -0.1], fence: [1, 1.01, 1.9, 0], bale: [1, 1.08, 1.36, 0, 1], barricade: [1, 1.02, 1.76, 0], doorlow: [1, 3.04, 1.86, 0.02],
-  dish: [2, 1.25, 1.5, -0.2], doorhigh: [2, 1.35, 1.86, 0.02], duster: [2, 1.5, 7.4, 0, 1], drone: [2, 1.27, 1.2, 0.02],
+  rock: [1, 0.76, 1.2, -0.1], fence: [1, 1.01, 1.9, 0], bale: [1, 1.08, 1.36, 0, 1], barricade: [1, 1.02, 1.76, 0, 1], doorlow: [1, 3.04, 1.86, 0.02],
+  dish: [2, 1.25, 1.5, -0.2], doorhigh: [2, 1.35, 1.86, 0.02], duster: [2, 1.5, 7.4, 0, 1], drone: [2, 1.27, 1.2, 0.02, 1],
 });
 export const EDGE_PT = 3.4;          // how thick at least, in points of a 390-point screen, from the moment he has to read it (tuning.js#SEEN) on
