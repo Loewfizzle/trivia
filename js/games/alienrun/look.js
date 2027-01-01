@@ -8,7 +8,7 @@ export const v3 = h => new THREE.Vector3(...hx(h));
 export const DARK = 0x0b1028, SKY_RIM = 0x6f8fd8;
 /** what every material here shares: the sun (from the upper right; moon.js#LIGHT is the same direction on the ground: change both), the haze, the outline's width (meters per meter
  *  of distance), the pixels of a point, the clock */
-export const U = { uSun: { value: new THREE.Vector3(0.72, 0.62, 0.31).normalize() }, uFogC: { value: new THREE.Vector3() }, uFog: { value: new THREE.Vector2(85, 150) }, uPt: { value: 0.003 }, uPx: { value: 3 }, uT: { value: 0 }, uEye: { value: new THREE.Vector3() } };
+export const U = { uSun: { value: new THREE.Vector3(0.72, 0.62, 0.31).normalize() }, uFogC: { value: new THREE.Vector3() }, uFog: { value: new THREE.Vector2(85, 150) }, uPt: { value: 0.003 }, uPx: { value: 3 }, uT: { value: 0 }, uEye: { value: new THREE.Vector3() }, uLine: { value: 1 } };   // (uLine: 0 = the outline stays dark before the sky too: in the beam, on the screens)
 export const own = (o = {}) => ({ ...U, ...o });
 
 export const SHOW = `vec3 arShow(vec3 c) { c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(0.41666)) - 0.055, step(0.0031308, c)); }`;
@@ -71,8 +71,8 @@ void main() { vec3 p = position, n = aE; ${body.main || ''}
   mat4 M = modelMatrix;
   #endif
   vec4 w = M * vec4(p, 1.0); vec3 q = mat3(M) * n; float l = length(q), d = distance(w.xyz, uEye); w.xyz += q / max(l, 1e-5) * min(uPt * d * ${pt.toFixed(1)}, ${most.toFixed(3)}); vS = (w.y - uEye.y) / d; vec4 v = viewMatrix * w; vD = -v.z; gl_Position = projectionMatrix * v; ${body.back ? `vec4 b = projectionMatrix * vec4(v.xy, v.z - ${body.back.toFixed(2)}, 1.0); gl_Position.z = b.z / b.w * gl_Position.w;` : ''} }`;   // (`back`: the line lies this much deeper than it stands: a wide one pokes through a suit's folds, black scratches)
-const EDGE_F = sky => `uniform vec3 uFogC; uniform vec2 uFog; varying float vS; varying float vD;
-void main() { vec3 c = ${sky ? 'mix(vec3(0.043, 0.063, 0.157), vec3(0.435, 0.561, 0.847), smoothstep(-0.002, 0.008, vS))' : 'vec3(0.039, 0.063, 0.125)'}; gl_FragColor = vec4(mix(c, uFogC, smoothstep(uFog.x * 0.5, uFog.y * 0.8, vD)), 0.0); }`;
+const EDGE_F = sky => `uniform vec3 uFogC; uniform vec2 uFog; uniform float uLine; varying float vS; varying float vD;
+void main() { vec3 c = ${sky ? 'mix(vec3(0.043, 0.063, 0.157), vec3(0.435, 0.561, 0.847), smoothstep(-0.002, 0.008, vS) * uLine)' : 'vec3(0.039, 0.063, 0.125)'}; gl_FragColor = vec4(mix(c, uFogC, smoothstep(uFog.x * 0.5, uFog.y * 0.8, vD)), 0.0); }`;
 const ARMS_E = { back: 0.3, head: 'attribute float aK;', main: `{ float r = step(127.5, aK), k = (aK - r * 128.0) / 127.0, s = r > 0.5 ? -1.0 : 1.0, ph = uT * 11.0 + r * 2.1 + instanceMatrix[3].x; float a = k * s * (0.55 + 0.75 * sin(ph)), c = cos(a), q = sin(a); vec3 o = vec3(0.27 * s, 1.36, -0.42); p -= o; p.xy = mat2(c, q, -q, c) * p.xy; n.xy = mat2(c, q, -q, c) * n.xy; p.z += k * 0.12 * cos(ph); p += o; }` };
 export const headEdge = z => ({ head: 'attribute float aK; attribute float aH;', main: `{ float a = aK / 255.0 * aH, c = cos(a), q = sin(a); p.z -= ${z.toFixed(3)}; p.xz = mat2(c, -q, q, c) * p.xz; n.xz = mat2(c, -q, q, c) * n.xz; p.z += ${z.toFixed(3)}; }` });
 /** `pt` = how wide in points, `most` = never wider than this in meters (what must keep its line far away gets more), `sky` false = dark against the sky too */

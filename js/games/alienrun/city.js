@@ -1,14 +1,15 @@
-// THE ALIEN RUNNER — NEW YORK (R8 — docs/alienrun.md "NEW YORK"): out of the barn into a wide avenue at night, over an empty cross street into a narrow, tall one, into the warm haze of Times Square (still
-// blocks). All of it a VIEW, placed by the METER from New York's start (below 0 = still in the barn), whatever the stage says: nothing switches in front of him. Every color: colors.js#CITIES.
+// THE ALIEN RUNNER — NEW YORK (R8 — docs/alienrun.md "NEW YORK"): out of the barn into a wide avenue at night, over an empty cross street into a narrow, tall one, into the warm haze of Times Square
+// (its sky, its ground + its walls are here too; its screens, its crowd, its steps: square.js). All of it a VIEW, placed by the METER from New York's start (below 0 = still in the barn), whatever the stage says: nothing switches in front of him. Every color: colors.js#CITIES.
 // What stands where (the lots of the wrecking balls, the cross street) is read from the run's own track. Nothing beside the road stands nearer than 3.9 m to its middle. The hit boxes are tuning.js#KINDS.
 import * as THREE from 'three';
 import { M, LANE, NY, KINDS, SEEN, J, D } from './tuning.js';
 import { SEG, TRIP_LEN } from './course.js';
-import { CITIES, WHITE } from './colors.js';
+import { CITIES, SQUARES, WHITE } from './colors.js';
 import { hx, v3, own, CEL, U, celMat, edgeMat, many, still, over, light } from './look.js';
 import { forge, box, tube, ball, ring, lathe, hash } from './forge.js';
 import { BARN } from './farm.js';
-import { streetPlan, droneAt, DRONE, WALL, BARN_OUT as OUT } from './places.js';
+import { streetPlan, droneAt, DRONE, WALL, SQUARE, towerGone, BARN_OUT as OUT } from './places.js';
+import { SKY, SKY_AT } from './square.js';
 import { droneShape, lipShape, droneMat, rotorMat, ROTORS, ROTOR_R } from './drone.js';
 
 const H = Math.PI / 2, LM = LANE / 1000, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = x => { const u = clamp(x); return u * u * (3 - 2 * u); }, mix = (a, b, k) => a + (b - a) * k;
@@ -18,11 +19,11 @@ const LEN = SEG[NY].len / M, INSIDE = OUT - BARN.len + 9;   // (meters into New 
 const SIGHT = 156, GAP_PT = 37, PIVOT = 14;
 
 // ---------------------------------------------------------------- THE SKY: haze, a few stars, the tower at the end of the street: the only big light in it. In points of the screen, over the whole picture or through the barn's door
-const skyF = L => `uniform vec4 uSky; uniform vec4 uTw; uniform vec3 uHaze; uniform float uPx;
+const skyF = L => `uniform vec4 uSky; uniform vec4 uTw; uniform vec3 uHaze; uniform vec3 uTop; uniform float uPx;
 float h21(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float bar(float v, float w) { return 1.0 - smoothstep(w - 0.45, w + 0.45, abs(v)); } float under(float y, float top) { return 1.0 - smoothstep(top - 0.45, top + 0.45, y); }
 void main() { // uSky = (the screen's height, the horizon, its middle, how much the far roofs moved) · uTw = (how tall, how wide, how much of it is there, how much of the picture is haze)
-  vec2 P = vec2(gl_FragCoord.x / uPx, uSky.x - gl_FragCoord.y / uPx); float y = uSky.y - P.y, up = clamp(y / uSky.y, 0.0, 1.0), x = P.x - uSky.z, g = 0.0; vec3 c = mix(uHaze, ${glsl(L.top)}, smoothstep(0.02, 0.95, up));
+  vec2 P = vec2(gl_FragCoord.x / uPx, uSky.x - gl_FragCoord.y / uPx); float y = uSky.y - P.y, up = clamp(y / uSky.y, 0.0, 1.0), x = P.x - uSky.z, g = 0.0; vec3 c = mix(uHaze, uTop, smoothstep(0.02, 0.95, up));
   { vec2 k = P / 31.0, i = floor(k), f = k - i - 0.5; float h = h21(i); vec2 o = (vec2(h21(i + 7.1), h21(i + 3.7)) - 0.5) * 0.6; float r = 0.5 + 0.7 * h21(i + 1.3); c += ${glsl(L.star)} * step(h, 0.16) * (1.0 - smoothstep(r - 0.4, r + 0.4, length(f - o) * 31.0)) * smoothstep(0.35, 0.7, up) * 0.55; }
   // (far roofs: one flat row in the haze)
   { float q = (x + uSky.w) / 17.0, i = floor(q), h = h21(vec2(i, 5.0)), top = 9.0 + 26.0 * h * h + 9.0 * step(0.5, h21(vec2(i, 9.0))) * step(abs(q - i - 0.5), 0.26); c = mix(c, mix(uHaze, ${glsl(L.far)}, 0.25 + 0.5 * smoothstep(0.0, 26.0, y)), under(y, top) * mix(1.0, smoothstep(0.0, 1.0, abs(x) - 33.0 * uTw.y), step(0.001, uTw.z))); }
@@ -37,7 +38,7 @@ void main() { // uSky = (the screen's height, the horizon, its middle, how much 
   vec3 k2 = ${glsl(L.crown)} * (0.80 + 0.20 * step(0.5, fract(t.x / 4.2 + 0.25))); float out1 = smoothstep(0.35, 0.95, uTw.z); c = mix(c, k2, cr * out1); c = mix(c, ${glsl(L.crown)}, nd * out1); g = (g + cr * 0.62 + nd * 0.5) * out1; gl_FragColor = vec4(mix(c, uHaze, uTw.w), g * (1.0 - uTw.w)); }`;
 
 // ---------------------------------------------------------------- THE GROUND: one sheet, painted by its place along the way: wet asphalt, the lanes, the curb, the sidewalk; where the barn's planks end, its dust
-const groundF = L => `${CEL} varying vec3 vW; varying float vD; uniform vec4 uG;
+const groundF = (L, Q) => `${CEL} varying vec3 vW; varying float vD; uniform vec4 uG;
 float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
 void main() { // uG = (the meter he stands at, the cross street from + to, how wide the sidewalk is)
@@ -47,36 +48,39 @@ void main() { // uG = (the meter he stands at, the cross street from + to, how w
   // (the lanes: short dashes between them, long ones outside)
   { float q = abs(ax - ${(LM * 0.5).toFixed(3)}), on = (1.0 - smoothstep(0.05 - rw, 0.05 + rw, q)) * (1.0 - smoothstep(1.05 - sw, 1.05 + sw, abs(fract(s / 5.0) * 5.0 - 2.5))); q = abs(ax - ${(LM * 1.5).toFixed(3)}); on = max(on, (1.0 - smoothstep(0.035 - rw, 0.035 + rw, q)) * (1.0 - smoothstep(4.3 - sw, 4.3 + sw, abs(fract(s / 10.0) * 10.0 - 5.0)))); r = mix(r, ${glsl(L.dash)}, on * (0.72 + 0.28 * smoothstep(0.35, 0.6, vn(p * vec2(5.0, 2.0)))) * smoothstep(${(OUT + 3).toFixed(1)}, ${(OUT + 6).toFixed(1)}, s)); }
   // the sidewalk: slabs, a pale curb; none where the other street crosses
-  float walk = smoothstep(3.34 - rw, 3.34 + rw, ax), gap = step(uG.y, s) * step(s, uG.z); vec3 c = ${glsl(L.walk)} * (0.95 + 0.1 * h2(floor(vec2(ax * 0.62, s * 0.5))));
-  { vec2 k = vec2(ax * 0.62, s * 0.5), f = abs(fract(k) - 0.5), fw = fwidth(k) + 0.004; c = mix(c, ${glsl(L.joint)}, max(smoothstep(0.485 - fw.x, 0.49, f.x), smoothstep(0.485 - fw.y, 0.49, f.y)) * 0.7 * near); } c = mix(c, ${glsl(L.lot)}, smoothstep(uG.w, uG.w + 0.5, ax));
+  float ts = step(${LEN.toFixed(1)}, s), wide = mix(uG.w, ${WALL.ts.toFixed(1)}, ts), walk = smoothstep(3.34 - rw, 3.34 + rw, ax), gap = step(uG.y, s) * step(s, uG.z); vec3 c = ${glsl(L.walk)} * (0.95 + 0.1 * h2(floor(vec2(ax * 0.62, s * 0.5))));
+  { vec2 k = vec2(ax * 0.62, s * 0.5), f = abs(fract(k) - 0.5), fw = fwidth(k) + 0.004; c = mix(c, ${glsl(L.joint)}, max(smoothstep(0.485 - fw.x, 0.49, f.x), smoothstep(0.485 - fw.y, 0.49, f.y)) * 0.7 * near); } c = mix(c, ${glsl(L.lot)}, smoothstep(wide, wide + 0.5, ax));
   float cb = smoothstep(3.10 - rw, 3.10 + rw, ax) * (1.0 - walk); c = mix(r, c, walk); c = mix(c, ${glsl(L.curb)}, cb); c = mix(c, ${glsl(L.joint)}, (1.0 - smoothstep(0.0, 0.07 + rw, abs(ax - 3.06))) * 0.8); c = mix(c, r, gap);
   { float e = s - ${OUT.toFixed(1)}, q = vn(p * vec2(2.6, 1.5)) * 0.7 + vn(p * vec2(7.0, 5.0)) * 0.3, dw = fwidth(q) + 0.01; c = mix(c, ${glsl(L.dust)}, smoothstep(-dw, dw, q - 0.12 - e * 0.21) * (1.0 - smoothstep(2.5, 4.6, e)) * 0.72); }
+  // (Times Square: the screens light the sidewalk, a little the road's edge, never a lane; behind the steps the road ends)
+  { float m = s - ${(LEN+0).toFixed(1)} - ${SQUARE.first.toFixed(1)} - step(0.0, x) * ${(SQUARE.every / 2).toFixed(1)}, d = (fract(m / ${SQUARE.every.toFixed(1)} + 0.5) - 0.5) * ${SQUARE.every.toFixed(1)}, l = 1.0 / (1.0 + (d * d * 0.5 + (ax - 7.6) * (ax - 7.6)) / 9.0); c = mix(c, ${glsl(L.lot)}, ts * smoothstep(${SQUARE.foot.toFixed(1)}, ${(SQUARE.foot + 2).toFixed(1)}, s)); c += ${glsl(Q.spill)} * l * smoothstep(${(LEN + 4).toFixed(1)}, ${(LEN + 20).toFixed(1)}, s) * mix(0.15 * smoothstep(${(LM * 1.5).toFixed(2)}, 3.1, ax), 0.5, walk); }
   gl_FragColor = vec4(arFog(c, vD), 0.0); }`;
 
 // ---------------------------------------------------------------- THE WALLS: five shapes of one meter each (x away from the road, z back), drawn to their size. The shader knows the meters: windows in clusters, whole dark floors between,
 // another width + height in every house; far away a cluster is one soft fleck. Far houses keep away from the middle, so the sky over the street is never narrower than GAP_PT to each side
-const WALL_V = `attribute vec4 aC; attribute vec4 aS; uniform float uPt; uniform vec3 uEye; varying vec3 vL; varying vec3 vN; varying vec3 vZ; varying vec4 vS; varying float vT; varying float vD;
-void main() { mat4 M = modelMatrix * instanceMatrix; vec4 w = M * vec4(position, 1.0); vZ = vec3(length(M[0].xyz), length(M[1].xyz), length(M[2].xyz)); vL = position * vZ; vN = normalize(mat3(M) * (normal / (vZ * vZ))); vS = aS; vT = aC.r; float d = uEye.z - w.z, side = sign(M[3].x); w.x += side * max(0.0, ${GAP_PT.toFixed(1)} * uPt * d - abs(M[3].x)); vec4 v = viewMatrix * w; vD = -v.z; gl_Position = projectionMatrix * v; }`;
-const wallF = L => `${CEL} varying vec3 vL; varying vec3 vN; varying vec3 vZ; varying vec4 vS; varying float vT; varying float vD;
+const WALL_V = `attribute vec4 aC; attribute vec4 aS; uniform float uPt; uniform vec3 uEye; varying vec3 vL; varying vec3 vN; varying vec3 vZ; varying vec4 vS; varying float vT; varying float vD; varying float vM; uniform float uS;
+void main() { mat4 M = modelMatrix * instanceMatrix; vec4 w = M * vec4(position, 1.0); vZ = vec3(length(M[0].xyz), length(M[1].xyz), length(M[2].xyz)); vL = position * vZ; vN = normalize(mat3(M) * (normal / (vZ * vZ))); vS = aS; vT = aC.r; float d = uEye.z - w.z, side = sign(M[3].x); w.x += side * max(0.0, ${GAP_PT.toFixed(1)} * uPt * d - abs(M[3].x)); vM = (uS - w.z) * side; vec4 v = viewMatrix * w; vD = -v.z; gl_Position = projectionMatrix * v; }`;
+const wallF = (L, Q) => `${CEL} ${SKY_AT} uniform float uPx; uniform float uS; varying float vM; varying vec3 vL; varying vec3 vN; varying vec3 vZ; varying vec4 vS; varying float vT; varying float vD;
 float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-void main() { // vS = (the house's own number, its color: 0 blue, 1 plum, 2 brick, 3 a block of Times Square, how many of its windows are lit, 0)
-  float side = step(0.5, abs(vN.x)), u = mix(abs(vL.x), abs(vL.z), side), len = mix(vZ.x, vZ.z, side), v = vL.y, up = step(0.5, vN.y); vec3 c0 = vS.y < 0.5 ? ${glsl(L.near)} : vS.y < 1.5 ? ${glsl(L.plum)} : vS.y < 2.5 ? ${glsl(L.brick)} : ${glsl(L.block)};
-  vec3 c = mix(c0, mix(${glsl(L.mid)}, c0, 0.22), smoothstep(20.0, 55.0, vD)); c = mix(c, ${glsl(L.far)}, smoothstep(52.0, 105.0, vD) * (1.0 - 0.6 * step(2.5, vS.y)));
+void main() { // vS = (the house's own number, its color: 0 blue, 1 plum, 2 brick, 3 and 4 Times Square's two, how many of its windows are lit, 0)
+  float side = step(0.5, abs(vN.x)), u = mix(abs(vL.x), abs(vL.z), side), len = mix(vZ.x, vZ.z, side), v = vL.y, up = step(0.5, vN.y); vec3 c0 = vS.y < 0.5 ? ${glsl(L.near)} : vS.y < 1.5 ? ${glsl(L.plum)} : vS.y < 2.5 ? ${glsl(L.brick)} : vS.y < 3.5 ? ${glsl(Q.wall)} : ${glsl(Q.wall2)}; float ts = step(2.5, vS.y);
+  vec3 c = mix(c0, mix(${glsl(L.mid)}, c0, 0.22), smoothstep(20.0, 55.0, vD) * (1.0 - 0.7 * ts)); c = mix(c, ${glsl(L.far)}, smoothstep(52.0, 105.0, vD) * (1.0 - 0.5 * ts));
   c *= mix(1.10, vN.x > 0.0 ? 1.16 : 0.86, side); c *= 1.0 + 0.5 * up; c *= vT; c *= 0.94 + 0.12 * h2(vec2(vS.x, 2.0));
   float fh = 3.0 + 0.9 * h2(vec2(vS.x, 11.0)), cw = 1.25 + 0.75 * h2(vec2(vS.x, 12.0)); float lg = 3.7 + 1.9 * h2(vec2(vS.x, 31.0)); vec2 g = vec2(u / cw, (v - lg - 0.3) / fh), i = floor(g), f = g - i, fw = vec2(fwidth(g.x), fwidth(g.y)) + 0.003;
   // (stone: a ledge over the ground floor, a fine one every few floors, upright piers: only where he can see them)
   { float fine = 1.0 - smoothstep(26.0, 60.0, vD), l = abs(v - lg), lw = fwidth(v) + 0.01; c *= 1.0 + 0.2 * (1.0 - smoothstep(0.16, 0.16 + lw, l)) * (1.0 - up); c *= 1.0 - 0.16 * fine * (1.0 - smoothstep(0.06, 0.07 + fw.y, f.y)) * step(0.0, g.y); c *= 1.0 - 0.10 * fine * (1.0 - smoothstep(0.05, 0.06 + fw.x, abs(fract(u / (cw * 3.0)) - 0.5))); c *= mix(0.74, 1.0, smoothstep(0.0, 3.2, v)); }
   // (near him: the dark windows too, hardly lighter than the wall; on the ground floor wide dark doors)
   float wall = smoothstep(0.35, 0.6, u) * smoothstep(0.35, 0.6, len - u) * (1.0 - up), close1 = 1.0 - smoothstep(mix(50.0, 24.0, side), mix(90.0, 52.0, side), vD);
-  { float pn = (1.0 - smoothstep(0.30, 0.30 + fw.x, abs(f.x - 0.5))) * (1.0 - smoothstep(0.25, 0.25 + fw.y, abs(f.y - 0.52))), rim = (1.0 - smoothstep(0.36, 0.36 + fw.x, abs(f.x - 0.5))) * (1.0 - smoothstep(0.045, 0.045 + fw.y, abs(f.y - 0.22))), ok = step(0.0, i.y) * step(v, vZ.y * 0.985 - 0.9) * wall * close1 * step(vT, 1.01) * step(vS.y, 2.5); c = mix(c, c * 0.62 + vec3(0.0, 0.004, 0.022), pn * ok * 0.85); c = mix(c, c * 1.34, rim * ok * 0.7);
+  { float pn = (1.0 - smoothstep(0.30, 0.30 + fw.x, abs(f.x - 0.5))) * (1.0 - smoothstep(0.25, 0.25 + fw.y, abs(f.y - 0.52))), rim = (1.0 - smoothstep(0.36, 0.36 + fw.x, abs(f.x - 0.5))) * (1.0 - smoothstep(0.045, 0.045 + fw.y, abs(f.y - 0.22))), ok = step(0.0, i.y) * step(v, vZ.y * 0.985 - 0.9) * wall * close1 * step(vT, 1.01); c = mix(c, c * 0.62 + vec3(0.0, 0.004, 0.022), pn * ok * 0.85); c = mix(c, c * 1.34, rim * ok * 0.7);
     float dg = u / (2.6 + 1.4 * h2(vec2(vS.x, 21.0))), di = floor(dg), df = abs(dg - di - 0.5), dw = fwidth(dg) + 0.004, door = (1.0 - smoothstep(0.34, 0.34 + dw, df)) * (1.0 - smoothstep(2.9, 2.94, v)) * step(0.3, h2(vec2(di, vS.x))) * wall * (1.0 - smoothstep(30.0, 64.0, vD)); c = mix(c, c * 0.58 + vec3(0.0, 0.003, 0.018), door); float bar1 = 1.0 - smoothstep(0.05, 0.07 + fwidth(v), abs(v - 2.35)), open1 = door * step(0.74, h2(vec2(di + 50.0, vS.x))) * step(0.3, vS.z) * (1.0 - bar1) * smoothstep(0.55, 0.6, v) * (1.0 - smoothstep(0.02, 0.05 + dw, 0.05 - df)); c = mix(c, ${glsl(L.win)} * (0.50 + 0.22 * smoothstep(0.6, 2.6, v)), open1); c = mix(c, c * 1.5, door * bar1); }   // (a few stand lit: no sign, no lettering)
   // the windows: runs of 2 to 7 on a floor, many floors dark
   float off = floor(h2(vec2(vS.x, i.y + 30.0)) * 9.0), q = g.x + off, b = floor(q / 9.0), k = q - b * 9.0, h = h2(vec2(b + vS.x * 3.0, i.y + 7.0)), st = floor(h * 3.0), n = 2.0 + floor(fract(h * 23.7) * 5.99), on = step(mix(0.24, 0.36, side), h2(vec2(i.y, vS.x))) * step(h2(vec2(vS.x + b, i.y * 3.0 + 1.0)), vS.z);
   on *= step(0.0, i.y) * step(v, vZ.y * 0.985 - 0.9) * smoothstep(0.35, 0.6, u) * smoothstep(0.35, 0.6, len - u) * (1.0 - up) * step(vT, 1.01);
   float run = smoothstep(st - fw.x, st + fw.x, k) * (1.0 - smoothstep(st + n - fw.x, st + n + fw.x, k)), one = h2(vec2(i.x + vS.x * 7.0, i.y)), pane = (1.0 - smoothstep(0.32, 0.32 + fw.x, abs(f.x - 0.5))) * (1.0 - smoothstep(0.27, 0.27 + fw.y, abs(f.y - 0.52))) * step(0.13, one), soft = smoothstep(0.20, 0.55, max(fw.x, fw.y));
   float lit = on * mix(run * pane, run * 0.42 * (1.0 - smoothstep(0.22, 0.42 + fw.y, abs(f.y - 0.52))), soft); vec3 glow = mix(${glsl(L.win)}, ${glsl(L.win2)}, step(0.86, h2(vec2(b + 3.0, i.y + vS.x)))); glow *= 0.78 + 0.22 * fract(one * 7.0); c = mix(c, glow, lit * (0.92 - 0.25 * smoothstep(60.0, 120.0, vD)));
-  c = mix(c, uFogC, step(2.5, vS.y) * (0.05 + 0.30 * smoothstep(8.0, 64.0, vD)));   // (Times Square's blocks stand in its warm haze)
-  float fog = smoothstep(uFog.x, uFog.y, vD), low = 0.5 * smoothstep(30.0, 95.0, vD) * (1.0 - smoothstep(0.0, 13.0, v)); fog = max(fog, low); gl_FragColor = vec4(mix(c, uFogC, fog), lit * 0.2 * (1.0 - fog)); }`;
+  // (Times Square: every screen lights the wall round it)
+  { float m = abs(vM) - ${LEN.toFixed(1)} - ${SQUARE.first.toFixed(1)} - step(0.0, vM) * ${(SQUARE.every / 2).toFixed(1)}, d = (fract(m / ${SQUARE.every.toFixed(1)} + 0.5) - 0.5) * ${SQUARE.every.toFixed(1)}, l = 1.0 / (1.0 + (d * d * 0.6 + (v - 9.5) * (v - 9.5) * 0.5) / 12.0); c += ${glsl(Q.spill)} * l * ts * 0.55; }
+  float fog = smoothstep(uFog.x, uFog.y, vD), low = 0.5 * smoothstep(30.0, 95.0, vD) * (1.0 - smoothstep(0.0, 13.0, v)); fog = max(fog, low); c = mix(c, uFogC, fog); float away = ts * smoothstep(64.0, ${(SQUARE.seen + 7).toFixed(1)}, vD); gl_FragColor = vec4(mix(c, skyAt(uPx), away), lit * 0.2 * (1.0 - fog) * (1.0 - away)); }`;   // (the square's last houses come out of the sky's own color)
 const B = (x0, x1, y0, y1, z0, z1, tone = 1) => [box(x1 - x0, y1 - y0, z1 - z0, 0), WHITE, { at: [(x0 + x1) / 2, (y0 + y1) / 2, -(z0 + z1) / 2], k: tone }];
 /** flat with a cornice · one setback · two · a corner tower · a low block */
 const SHAPES = [
@@ -111,14 +115,14 @@ const plank = L => [[box(0.84, 0.17, 0.07, 0.015), L.barricade], ...[-0.2, 0.2].
 const BR = 0.95, wrecker = L => { const arc = new THREE.TorusGeometry(BR * 0.955, 0.034, 5, 16, 1.35); arc.rotateZ(-0.98); return [[ball(BR, 26, 18), L.ball], [lathe([[BR - 0.02, -0.11], [BR + 0.022, -0.1], [BR + 0.022, 0.1], [BR - 0.02, 0.11]], 26), L.ballS], [arc, L.ballRim, { at: [0, 0, 0.3] }], [tube(0.2, 0.3, 0.24, 10), L.ballS, { at: [0, BR + 0.04, 0] }]]; };
 
 export function createCity(scene, models, { look = 'night' } = {}) {
-  const L = CITIES[look], HAZE = hx(L.haze), WARM = hx(L.warm), P = {}, K = {}, loose = [], FC = { value: v3(L.haze) }, FR = { value: new THREE.Vector2(72, 150) }, mine = m => { if (m && m.uniforms) { m.uniforms.uFogC = FC; m.uniforms.uFog = FR; } return m; }, F = { on: false, tier: 2, s: 0, sink: 0, full: false };
+  const L = CITIES[look], Q9 = SQUARES[look], TOP0 = hx(L.top), TOP1 = hx(Q9.top), WS = { value: 0 }, HAZE = hx(L.haze), WARM = hx(L.warm), P = {}, K = {}, loose = [], FC = { value: v3(L.haze) }, FR = { value: new THREE.Vector2(72, 150) }, mine = m => { if (m && m.uniforms) { m.uniforms.uFogC = FC; m.uniforms.uFog = FR; } return m; }, F = { on: false, tier: 2, s: 0, sink: 0, full: false };
   const mesh = (geo, mat, order) => { const m = still(new THREE.Mesh(geo, mine(mat))); m.visible = false; m.renderOrder = order; scene.add(m); loose.push(m); return m; };
   // ---- the sky: over everything, or a piece as big as the barn's back door, seen through it from outside
-  const door = new THREE.PlaneGeometry(2, 2), sky = mesh(door, new THREE.ShaderMaterial({ depthWrite: false, depthTest: false, vertexShader: 'uniform vec3 uDoor; void main() { if (uDoor.x > 0.5) gl_Position = vec4(position.xy, 0.99999, 1.0); else gl_Position = projectionMatrix * viewMatrix * vec4(position.x * 4.0, uDoor.y + (position.y * 0.5 + 0.5) * 6.45, uDoor.z, 1.0); }', fragmentShader: skyF(L), uniforms: { uSky: { value: new THREE.Vector4() }, uTw: { value: new THREE.Vector4(1, 1, 1, 0) }, uHaze: { value: v3(L.haze) }, uPx: U.uPx, uDoor: { value: new THREE.Vector3() } } }), -7.6), SK = sky.material.uniforms;
+  const door = new THREE.PlaneGeometry(2, 2), sky = mesh(door, new THREE.ShaderMaterial({ depthWrite: false, depthTest: false, vertexShader: 'uniform vec3 uDoor; void main() { if (uDoor.x > 0.5) gl_Position = vec4(position.xy, 0.99999, 1.0); else gl_Position = projectionMatrix * viewMatrix * vec4(position.x * 4.0, uDoor.y + (position.y * 0.5 + 0.5) * 6.45, uDoor.z, 1.0); }', fragmentShader: skyF(L), uniforms: { uSky: { value: new THREE.Vector4() }, uTw: { value: new THREE.Vector4(1, 1, 1, 0) }, uHaze: SKY.uHaze, uTop: SKY.uTop, uPx: U.uPx, uDoor: { value: new THREE.Vector3() } } }), -7.6), SK = sky.material.uniforms;
   const sheet = new THREE.PlaneGeometry(1, 1); sheet.rotateX(-H); sheet.translate(0, 0, -0.5); sheet.scale(300, 1, 200); sheet.translate(0, 0, 30);
-  const ground = mesh(sheet, new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vW; varying float vD; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 v = viewMatrix * w; vD = -v.z; gl_Position = projectionMatrix * v; }', fragmentShader: groundF(L), uniforms: own({ uG: { value: new THREE.Vector4() } }) }), -7.4), G = ground.material.uniforms.uG.value;
+  const ground = mesh(sheet, new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vW; varying float vD; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 v = viewMatrix * w; vD = -v.z; gl_Position = projectionMatrix * v; }', fragmentShader: groundF(L, Q9), uniforms: own({ uG: { value: new THREE.Vector4() } }) }), -7.4), G = ground.material.uniforms.uG.value;
   // ---- the walls
-  const wallM = new THREE.ShaderMaterial({ vertexShader: WALL_V, fragmentShader: wallF(L), uniforms: own() }); mine(wallM); const W = SHAPES.map(s => { const g = wallGeo(s), a = new THREE.InstancedBufferAttribute(new Float32Array(44 * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aS', a); const k = many(scene, g, wallM, 44); k.own = a; return k; });
+  const wallM = new THREE.ShaderMaterial({ vertexShader: WALL_V, fragmentShader: wallF(L, Q9), uniforms: own({ ...SKY, uS: WS }) }); mine(wallM); const W = SHAPES.map(s => { const g = wallGeo(s), a = new THREE.InstancedBufferAttribute(new Float32Array(44 * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aS', a); const k = many(scene, g, wallM, 44); k.own = a; return k; });
   // ---- beside the road
   const cel = celMat(), add = (id, geo, n, m = cel, e = null) => { K[id] = many(scene, geo, mine(m), n, e); return K[id]; };
   add('lamp', forge(lamp(L)), 16); add('tree', forge(tree(L, 3)), 16); add('tree2', forge(tree(L, 11)), 16); add('tank', forge(tank(L)), 14); add('escape', forge(escape(L)), 90); add('mast', forge(mast(L)), 6); add('arm', forge(arm(L)), 6); add('link', forge(link(L)), 150, celMat({ shade: [L.link, L.linkS] }));
@@ -151,11 +155,11 @@ export function createCity(scene, models, { look = 'night' } = {}) {
     /** THE PICTURE round the road. s = the meter he stands at · sink = how far below him it all lies · side = where the camera stands beside the middle */
     draw(course, s, sink, t, w, h, hor, side) {
       F.on = true; F.s = s; F.sink = sink; const p = plan(course), full = s > INSIDE, warm = smooth((s - LEN + 100) / 125), grow = smooth(s / LEN); F.full = full;
-      for (let i = 0; i < 3; i++) this.FOGC[i] = mix(HAZE[i], WARM[i], warm); SK.uHaze.value.set(this.FOGC[0], this.FOGC[1], this.FOGC[2]); FC.value.copy(SK.uHaze.value); SK.uSky.value.set(h, hor, w / 2 - side * 2.2, side * 4); const fit = Math.min(1.12, hor / 281); SK.uTw.value.set(mix(1, 1.3, grow) * fit, mix(1, 1.05, grow) * fit, 1 - smooth((s - LEN - 35) / 25), 0); SK.uDoor.value.set(full ? 1 : 0, -sink, s - OUT);
+      for (let i = 0; i < 3; i++) this.FOGC[i] = mix(HAZE[i], WARM[i], warm); SK.uHaze.value.set(this.FOGC[0], this.FOGC[1], this.FOGC[2]); SKY.uTop.value.set(mix(TOP0[0], TOP1[0], warm), mix(TOP0[1], TOP1[1], warm), mix(TOP0[2], TOP1[2], warm)); SKY.uSkyH.value.set(h, hor); WS.value = s; FC.value.copy(SK.uHaze.value); SK.uSky.value.set(h, hor, w / 2 - side * 2.2, side * 4); const fit = Math.min(1.12, hor / 281); SK.uTw.value.set(mix(1, 1.3, grow) * fit, mix(1, 1.05, grow) * fit, 1 - towerGone(s), 0); SK.uDoor.value.set(full ? 1 : 0, -sink, s - OUT);
       sky.visible = true; sky.renderOrder = full ? -9 : -7.6; ground.visible = true;   // (over everything: behind the barn's floor too; through the door: over the farm's sky)
       ground.position.y = 0.005 - sink; G.set(s, p.c0, p.c1, s > p.c1 - 30 ? WALL.street : WALL.avenue);
       K.pool.m.material.uniforms.uS.value = K.cone.m.material.uniforms.uS.value = s % 997;
-      for (const q of p.walls) { const z = s - q.m; if (z < -SIGHT) break; if (z - q.len > 14) continue; if (!full && q.x > 12) continue; const k = W[q.shape]; if (k.n >= k.max) continue; const tall = full ? q.h : Math.min(q.h, 5.3 + (8.3 - z) * 0.042), a = k.own.array, o = k.n * 4; a[o] = q.id; a[o + 1] = q.col; a[o + 2] = q.lit; a[o + 3] = 0; if (q.side > 0) put(k, q.x, -sink, z, 0, 0, 0, q.deep, tall, q.len); else put(k, -q.x, -sink, z - q.len, 0, Math.PI, 0, q.deep, tall, q.len); }   // (from outside the barn the houses behind it stay under its roof)
+      for (const q of p.walls) { const z = s - q.m; if (z < -SIGHT) break; if (z - q.len > 14) continue; if (!full && q.x > 12) continue; if (q.col > 2.5 && z < -SQUARE.seen) continue; const k = W[q.shape]; if (k.n >= k.max) continue; const tall = full ? q.h : Math.min(q.h, 5.3 + (8.3 - z) * 0.042), a = k.own.array, o = k.n * 4; a[o] = q.id; a[o + 1] = q.col; a[o + 2] = q.lit; a[o + 3] = 0; if (q.side > 0) put(k, q.x, -sink, z, 0, 0, 0, q.deep, tall, q.len); else put(k, -q.x, -sink, z - q.len, 0, Math.PI, 0, q.deep, tall, q.len); }   // (from outside the barn the houses behind it stay under its roof)
       for (const q of p.things) { const z = s - q.m; if (z < -150) break; if (z > 12) continue;
         if (q.k === 'lamp') { put(K.lamp, q.x, -sink, z); if (z > -75) put(K.pool, q.x * 0.945, 0.02 - sink, z - 2, 0, 0, 0, 2.3, 1, 8.5); }
         else if (q.k === 'tree') put(q.r > 3.1 ? K.tree2 : K.tree, q.x, -sink, z, 0, q.r, 0, q.q);
@@ -175,7 +179,7 @@ export function createCity(scene, models, { look = 'night' } = {}) {
         const q = droneAt(z, y, t, i, o.lane, DR); if (put(P.drone, x + q.x, q.y - sink, q.z, DRONE.tip, 0, q.roll) < 0) return; MD.copy(MX); put(P.lip, x + q.x, q.y - sink, q.z, DRONE.tip, 0, q.roll); const k = K.rotor;
         for (const [a, b, c] of ROTORS) { if (k.n >= k.max) break; MX.makeScale(ROTOR_R, ROTOR_R, ROTOR_R).setPosition(a, b, c).premultiply(MD); MX.toArray(k.a, k.n * 16); k.n++; }
       } else if (id === 'ball') {
-        const from = o.x0 === o.x ? 1 : Math.sign(o.x0 - o.x), u = 1 - side / 1000, cz = z - 0.7, px = o.x / 1000 + from * (o.x0 === o.x ? 0 : Math.abs(o.x0 - o.x) / 2000), top = y + BR * 2 + 0.04 - sink, mx = from * ((o.d % TRIP_LEN - SEG[NY].from) / M > LEN ? 6.6 : 6.25);
+        const from = o.x0 === o.x ? 1 : Math.sign(o.x0 - o.x), u = 1 - side / 1000, cz = z - 0.7, px = o.x / 1000 + from * (o.x0 === o.x ? 0 : Math.abs(o.x0 - o.x) / 2000), top = y + BR * 2 + 0.04 - sink, mx = from * ((o.d % TRIP_LEN - SEG[NY].from) / M > LEN ? 8.6 : 6.25);
         put(P.ball, x, y + BR - sink, cz, 0.12 * Math.sin(t * 1.3 + i), 0, -from * u * 0.30);
         if (side > 0 && side < 1000 && y < 0.05 && z > -60 && dt > 0 && fx.rnd() < dt * 34) fx.sparks(2, x + from * 0.3, 0.06 - sink, cz + 0.5, from * 0.7, 0.3, 0.42);
         // (the chain: from the arm down to it, leaning as it swings; the arm reaches out of the lot)

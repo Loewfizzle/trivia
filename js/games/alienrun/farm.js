@@ -264,6 +264,9 @@ export function createFarm(scene, models, { look = 'night', moon = null } = {}) 
       for (let i = 0; i < BN; i++) { const o = i * 12; if (bits[o + 10] <= 0) continue; bits[o + 10] -= dt; bits[o] += bits[o + 3] * dt; bits[o + 1] += bits[o + 4] * dt; bits[o + 2] += (bits[o + 5] + v) * dt; bits[o + 4] -= 15 * dt; bits[o + 6] += bits[o + 8] * dt; bits[o + 7] += bits[o + 9] * dt; if (bits[o + 1] < 0.08 && bits[o + 4] < 0) { bits[o + 1] = 0.08; bits[o + 4] *= -0.35; bits[o + 3] *= 0.6; bits[o + 5] *= 0.4; bits[o + 8] *= 0.5; bits[o + 9] *= 0.5; } if (bits[o + 2] < 6) put(P.plank, bits[o], bits[o + 1], bits[o + 2], bits[o + 9] * 0.1, bits[o + 7] * 0.35, bits[o + 6], bits[o + 11] * Math.min(1, bits[o + 10] * 5)); }
       for (const k in P) P[k].done(); for (const k in K) K[k].done(); if (turn) turn.needsUpdate = true;
     },
+    /** R9: she alone, on the landing of the red steps (after hide(): nothing of the farm is there). `head` = how far she turns it → false: her file never came */
+    lone(x, y, z, yaw, size, head) { if (!turn) return false; const k = put(P.cow, x, y, z, 0, yaw, 0, size); if (k >= 0) { turn.array[k] = head; turn.needsUpdate = true; } P.cow.done(); return true; },
+    alone() { if (turn && !F.on && P.cow.m.visible) P.cow.done(); },
     hide() { if (!F.on) return; F.on = false; F.cut = 1e9; for (const m of loose) m.visible = false; for (const q of [P, K]) for (const k in q) { q[k].n = q[k].near = 0; q[k].m.visible = false; if (q[k].e) q[k].e.visible = false; } },
     warm() { for (const q of [P, K]) for (const k in q) { put(q[k], k === 'stalk' || k === 'wall' ? 0.1 : 0, -40, -20); q[k].done(); } for (const m of loose) m.visible = true; },
     reset() { fur.n = 0; F.cut = 1e9; for (let i = 0; i < BN; i++) bits[i * 12 + 10] = 0; F.on = true; this.hide(); },

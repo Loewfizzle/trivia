@@ -5,8 +5,8 @@ import { M, HZ, MOON, FLIGHT, CRASH, NY, TS, BEAM, KINDS, COW, SLOW_PCT } from '
 import { SEG, TRIP_LEN, speedAt } from './course.js';
 import { EV, flying } from './engine.js';
 import { SET } from './sfx-set.js';
-import { stationOf, SHUT, DOWN, OUT, CLOSE } from './places.js';
-import { DUCK, WARNS, AHEAD, BEHIND, CROWD_M, HORN_EVERY, EARLY, QUIET, GAP, noteOf, rateOf } from './mix.js';
+import { stationOf, SHUT, DOWN, OUT, CLOSE, SQUARE } from './places.js';
+import { DUCK, WARNS, AHEAD, BEHIND, CROWD_M, CROWD_LOW, HORN_EVERY, EARLY, QUIET, GAP, noteOf, rateOf } from './mix.js';
 
 /** out = sfx.js (or a test's book): play(name, { lands, rate }) → a voice · loop(name, 0 … 1) · duck([dB, s], in s) · quiet() */
 export function createEars(out) {
@@ -76,7 +76,7 @@ export function createEars(out) {
       }
       out.loop('combine', cut); out.loop('drone', fly);
       const inTo = run.d - at(FLIGHT); out.loop('ship-engine', st === FLIGHT ? Math.min(1, 0.15 + inTo / v / HZ) : st === CRASH && run.d - at(CRASH) < SEG[CRASH].len * DOWN ? 1 : 0);
-      const left = (at(TS) - run.d) / M; out.loop('crowd', st === NY && left < CROWD_M ? 1 - left / CROWD_M : st === TS ? 1 : st === BEAM ? 1 - (run.d - at(BEAM)) / v / HZ / 0.5 : 0);
+      const left = (at(TS) - run.d) / M; out.loop('crowd', st === NY && left < CROWD_M ? CROWD_LOW * (1 - left / CROWD_M) : st === TS ? CROWD_LOW + (1 - CROWD_LOW) * Math.max(0, Math.min(1, (run.d - at(NY) - SQUARE.calm * M) / v / HZ)) : st === BEAM ? 1 - (run.d - at(BEAM)) / v / HZ / 0.5 : 0);
     },
     /** a foot lands (alien.js says so, in the pose that runs) */
     step(moon) { now(moon ? 'step-moon' : 'step-ground'); },

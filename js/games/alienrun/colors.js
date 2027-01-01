@@ -37,6 +37,11 @@ export const CITIES = Object.freeze({ night: Object.freeze({
   taxi: 0xffd21a, taxiS: 0xc9a80e, bus: 0xd0202e, busS: 0x7e1230, headlight: 0xfff3b0, barricade: 0xd62a3a, barricadeS: 0x8e1a34, stripe: 0x7e1230, leg: 0x5a5c78,
   ball: 0x7f8bc0, ballS: 0x343b6b, ballRim: 0xc3cbea, link: 0x59639a, linkS: 0x2c3260, crane: 0x1c2046, craneLit: 0x3c4380, drone: 0xff5cab, droneS: 0xa82c78, hub: 0x2b3050, lens: 0x141a3a, blur: 0xc9d2ff,
 }) });
+/** TIMES SQUARE's whole light + color in ONE table (R9; square.js + the walls in city.js). No cyan, no white; lime only on him, his ship + the beam */
+export const SQUARES = Object.freeze({ night: Object.freeze({
+  top: 0x2a1b6b, wall: 0x1b2150, wall2: 0x2a2f66, frame: 0x141a3a, bandLow: 0x2a1b6b, band: 0x6a3fd0, digit: 0xd9ccff, best: 0xa996f0, plus: 0xffe27a, wave: 0x8a4dff, wave2: 0x3d6bff, wave3: 0x8e2a8f, spill: 0x6a4fd8,
+  crowd: 0x0f1434, rim: 0x8a4dff, rim2: 0x3d6bff, step: 0xc81e3a, riser: 0x7e1230, lip: 0xff9db0, landing: 0x33265f, landingS: 0x46367c, beam: 0x9dff2e,
+}) });
 export const CYAN = 0x28e6ff, LAMP = 0xffe9a0, WHITE = 0xffffff;
 /** THE WHITE EDGE: on top of what he jumps (1), under what he ducks (2); meters: its height over the ground, its width, how far before the near face; a 1 behind them = no bar: the thing itself is painted white there (the bale's crown, the front of the plane's lower wing: farm.js; the barricade's top plank, the front lip of the drone: drone.js). Nothing else has one. */
 export const EDGES = Object.freeze({

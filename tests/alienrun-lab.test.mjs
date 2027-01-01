@@ -97,12 +97,12 @@ test('R3, THE CREDITS stand on the page itself (*.md never deploys); the run is 
 });
 
 test('R7, THE END CARD: one line, the first that fits: the next stage was 10 s away at most, else 10 % at most under the best, else nothing; never in a practice run', async () => {
-  const { nearLine, nextStage } = await import('../js/games/alienrun/card.js'), { SEG, TRIP_LEN, speedAt } = await import('../js/games/alienrun/course.js');
+  const { nearLine, nextStage } = await import('../js/games/alienrun/card.js'), { SEG, TRIP_LEN, speedAt } = await import('../js/games/alienrun/course.js'), { SQUARE } = await import('../js/games/alienrun/places.js');
   const back = (i, secs, trip = 0) => { let d = trip * TRIP_LEN + SEG[i].from; for (let t = 0; t < secs * 60; t++) d -= speedAt(d - 1); return d; };
   assert.equal(nearLine(back(4, 7), 500, 5000), 'NEW YORK WAS 7 SECONDS AWAY'); assert.equal(nearLine(back(3, 9, 1), 500, 5000), 'THE FARM WAS 9 SECONDS AWAY'); assert.equal(nearLine(back(5, 1), 500, 5000), 'TIMES SQUARE WAS 1 SECOND AWAY'); assert.equal(nearLine(back(1, 0.2), 9, 9), 'THE FLIGHT WAS 1 SECOND AWAY');
-  // (R8: after Times Square comes THE MOON, never the beam; 2 % under his best goes first)
-  const end = (secs, trip = 0) => { let d = (trip + 1) * TRIP_LEN; for (let t = 0; t < secs * 60; t++) d -= speedAt(d - 1); return d; };
-  assert.equal(nearLine(end(6), 500, 5000), 'THE MOON WAS 6 SECONDS AWAY'); assert.equal(nextStage(end(1, 1)).name, 'THE MOON'); for (let t = 0; t <= 40; t++) { const n = nextStage(end(t || 0.1)); assert.ok(!n || n.name === 'THE MOON' || n.name === 'TIMES SQUARE', `${t}: ${n && n.name}`); }
+  // (R9: in Times Square it counts to the foot of the red steps, up to 20 s, never to the moon; 2 % under his best goes first)
+  const foot = SEG[4].from + Math.round(SQUARE.foot * 60000), end = (secs, trip = 0) => { let d = trip * TRIP_LEN + foot; for (let t = 0; t < secs * 60; t++) d -= speedAt(d - 1); return d; };
+  assert.equal(nearLine(end(14), 500, 5000), 'THE STEPS WERE 14 SECONDS AWAY'); assert.equal(nearLine(end(19.9), 500, 5000), 'THE STEPS WERE 20 SECONDS AWAY'); assert.equal(nearLine(end(20.5), 500, 5000), ''); assert.equal(nearLine(end(1, 2), 500, 5000), 'THE STEPS WERE 1 SECOND AWAY'); assert.equal(nearLine(end(14), 4900, 5000), '100 SHORT OF YOUR BEST'); assert.equal(nextStage(foot), null); for (let t = 0; t <= 40; t++) { const n = nextStage(end(t || 0.1)); assert.ok(!n || n.name === 'THE STEPS' || n.name === 'TIMES SQUARE', `${t}: ${n && n.name}`); }
   assert.equal(nearLine(back(4, 7), 4900, 5000), '100 SHORT OF YOUR BEST'); assert.equal(nearLine(back(4, 7), 4899, 5000), 'NEW YORK WAS 7 SECONDS AWAY');
   assert.equal(nextStage(back(4, 10.5)), null); assert.ok(nextStage(back(4, 9.9)));
   const far = back(4, 20); assert.equal(nearLine(far, 2790, 3100), '310 SHORT OF YOUR BEST'); assert.equal(nearLine(far, 2789, 3100), ''); assert.equal(nearLine(far, 3100, 3100), ''); assert.equal(nearLine(far, 3200, 3100), ''); assert.equal(nearLine(far, 0, 0), ''); assert.equal(nearLine(far, 19000, 20000), '1,000 SHORT OF YOUR BEST');

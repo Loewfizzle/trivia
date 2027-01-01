@@ -22,8 +22,8 @@ void main() { vec3 n = normalize(vN), v = normalize(uEye - vW); float l = dot(n,
 
 /** the stand-in (his file never came): a capsule with a ball for a head */
 function plain(scene) {
-  const g = forge([[new THREE.CapsuleGeometry(0.24, 0.72, 6, 14), 0x8fe830, { at: [0, 0.72, 0] }], [ball(0.32, 20, 14), 0xa6ff2e, { at: [0, 1.5, 0] }]]), m = still(new THREE.Mesh(edged(g), celMat({ rim: 0xf0ffc8 }))), e = still(new THREE.Mesh(g, edgeMat())); scene.add(m, e);
-  return { real: false, m, e, white(k) { m.material.uniforms.uFlash.value = k * 0.6; }, pose(S) { const l = S.st === 2 ? 0.5 : 1; m.scale.set(1, l, 1).multiplyScalar(S.size); m.position.set(S.x, S.y + (S.st === 0 && !S.idle ? Math.abs(Math.sin(S.t * 11)) * 0.06 : 0), S.z || 0); m.rotation.set(S.fall ? 1.4 * smooth(S.fall * 1.6) : S.st === 2 ? -0.5 : 0, 0, -S.lean * 0.26); e.position.copy(m.position); e.rotation.copy(m.rotation); e.scale.copy(m.scale); } };
+  const g = forge([[new THREE.CapsuleGeometry(0.24, 0.72, 6, 14), 0x8fe830, { at: [0, 0.72, 0] }], [ball(0.32, 20, 14), 0xa6ff2e, { at: [0, 1.5, 0] }]]), m = still(new THREE.Mesh(edged(g), celMat({ rim: 0xf0ffc8 }))), e = still(new THREE.Mesh(g, edgeMat())), man = new THREE.Group(); man.add(m, e); scene.add(man);
+  return { real: false, m, e, man, white(k) { m.material.uniforms.uFlash.value = k * 0.6; }, pose(S) { const l = S.st === 2 ? 0.5 : 1; m.scale.set(1, l, 1).multiplyScalar(S.size); m.position.set(S.x, S.y + (S.st === 0 && !S.idle ? Math.abs(Math.sin(S.t * 11)) * 0.06 : 0), S.z || 0); m.rotation.set(S.fall ? 1.4 * smooth(S.fall * 1.6) : S.st === 2 ? -0.5 : 0, 0, -S.lean * 0.26); e.position.copy(m.position); e.rotation.copy(m.rotation); e.scale.copy(m.scale); } };
 }
 
 export function createAlien(scene, file) {
@@ -33,7 +33,7 @@ export function createAlien(scene, file) {
   const uCut = { value: -9 };   // (in the ship his legs are not drawn)
   const mat = new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: F, defines: { NB: NB * 2 }, uniforms: own({ uCut, uB: { value: uB }, uEyes: { value: file.eyes }, uBox: { value: new THREE.Vector4(...file.eye) }, uWhite: { value: 0 }, uGlow: { value: new THREE.Vector3() }, uLo: { value: v3(0x3fa51e) }, uMid: { value: v3(0x7cd926) }, uHi: { value: v3(0xa6ff2e) }, uRimC: { value: v3(0xf4ffd8) } }) });
   const em = edgeMat({ head: SKIN, main: 'arSkin(p, n);' }, { uCut, uB: { value: uB } }); em.defines = { NB: NB * 2 }; em.vertexShader = em.vertexShader.replace(/\}\s*$/, '{ vec4 b = projectionMatrix * vec4(v.xy, v.z - 0.07, 1.0); gl_Position.z = b.z / b.w * gl_Position.w; } }');   // (a hand's breadth behind him: round him it shows, in the folds of his skin it doesn't)
-  const g = file.geo; g.setAttribute('aE', g.attributes.normal); const m = still(new THREE.Mesh(g, mat)), e = still(new THREE.Mesh(g, em)); scene.add(m, e); m.matrixAutoUpdate = e.matrixAutoUpdate = false;
+  const g = file.geo; g.setAttribute('aE', g.attributes.normal); const m = still(new THREE.Mesh(g, mat)), e = still(new THREE.Mesh(g, em)), man = new THREE.Group(); man.add(m, e); scene.add(man); m.matrixAutoUpdate = e.matrixAutoUpdate = false;
 
   // ---- poses: each bone's turn against its parent (4 numbers) + the hips' place (3). Two poses mixed this way stay one body: from the hips outwards every joint hangs on the one before it
   const NQ = NB * 4, NW = NQ + 3, P = () => new Float32Array(NW), A = P(), B = P(), T = P(), O = P(), from = P(), up = { from: 0 }, PA = file.parents, RP = new Float32Array(file.rows.length / (NB * 8) * NW), G = new Float32Array(NQ), GP = new Float32Array(NB * 3);
@@ -70,15 +70,16 @@ export function createAlien(scene, file) {
   function pick(S) { if (S.board) return LEAP; const L = S.moon ? ON_MOON : ON_EARTH, n = Math.floor(hash((S.tick | 0) + 77) * L.length) % L.length; return L[n] === st.jump ? L[(n + 1) % L.length] : L[n]; }
   take(O, 'fall', 0);
   return {
-    real: true, m, e, tris: g.index.count / 3, onStep: null, get phase() { return st.ph; },
+    real: true, m, e, man, tris: g.index.count / 3, onStep: null, get phase() { return st.ph; },
     white(k) { mat.uniforms.uWhite.value = k; }, glow(r, gg, b) { mat.uniforms.uGlow.value.set(r, gg, b); },
     hit() { st.hit = 0; }, land(hard) { st.sq = hard ? 1.35 : 1; }, reset() { st.hit = 9; st.sq = 0; st.head = 0; st.spin = 0; st.jump = -1; },
     /** S: { x, y, z, st, at, T (how long this move takes, ticks), moon, v, lean, idle, seat, fall (0 … 1), size, dt, t, tick (when this move began), board (the leap into the ship), px (pixels a point) } */
     pose(S) {
-      uCut.value = S.seat ? 0.6 : -9; const dt = S.dt, key = S.fall ? 'fall' : S.idle ? 'idle' : S.seat ? 'seat' : S.st === 2 ? 'slide' : S.st === 1 ? 'jump' : S.st === 3 ? 'bounce' : S.st === 4 ? 'slam' : 'run', q1 = S.T ? clamp(S.at / S.T, 0, 1) : 0; let low = 0, bob = 0, pitch = 0;
+      uCut.value = S.seat ? 0.6 : -9; const dt = S.dt, key = S.fall ? 'fall' : S.rise ? 'rise' : S.idle ? 'idle' : S.seat ? 'seat' : S.st === 2 ? 'slide' : S.st === 1 ? 'jump' : S.st === 3 ? 'bounce' : S.st === 4 ? 'slam' : 'run', q1 = S.T ? clamp(S.at / S.T, 0, 1) : 0; let low = 0, bob = 0, pitch = 0;
       // (a jump out of a jump is a new pose too: its tick starts again)
       if (key !== st.key || (S.at < st.at - 2 && key !== 'run')) { from.set(O); up.from = st.lift; st.b = 0; st.key = key; if (key === 'jump') st.jump = pick(S); } st.at = S.at; st.b += dt; st.hit += dt;
       if (key === 'fall') low = take(T, 'fall', S.fall * (C.fall.frames - 1));
+      else if (key === 'rise') { take(A, 'fall', 0); blend(T, A, STAR, 0.5 + 0.06 * Math.sin(S.t * 3.1)); turn(T, HEAD, -0.3, 0, 0); turn(T, SPINE, -0.06, 0.1 * Math.sin(S.t * 1.7), 0); }   // (in the beam: his arms + legs a little open, he looks up at his ship)
       else if (key === 'idle' || key === 'seat') { low = take(T, 'fall', 0); const b = Math.sin(S.t * 2.1); turn(T, SPINE, 0.035 * b + (S.seat ? 0.1 : 0.05), 0.05 * Math.sin(S.t * 0.7), 0); turn(T, HEAD, -0.03 * b - (S.seat ? 0.04 : 0), 0.16 * Math.sin(S.t * 0.55), 0); bob = S.seat ? 0 : 0.012 * b; }
       else if (key === 'run') {
         // THE MOON: long, floaty strides (a hang in every step, the legs far apart in it); ON EARTH quicker + lower. A step = half the clip.

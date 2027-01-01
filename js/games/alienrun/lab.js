@@ -11,6 +11,7 @@ import { installAudio, audioHushed } from '../../audio/engine.js';
 import { createSfx } from './sfx.js';
 import { nearLine } from './card.js';
 import { createEars } from './ears.js';
+import { beamTime, LIFT } from './places.js';
 
 const q = new URLSearchParams(location.search), app = document.getElementById('app');
 // THE DOOR (the other labs'): a shared module may ask the server for something: on THIS page every request to /api/ stops here
@@ -68,7 +69,7 @@ function boot() {
     if (mode === 'run' && run.t > HZ && !run.over) pushRun(rowOf(true));
     const a = kept.get('runs', []), l = a[a.length - 1]; if (l && l.next == null && l.ms) { l.next = Math.round((Date.now() - l.ms) / 1000); kept.set('runs', a); }
     seed = opt.same && seed !== 'first' ? seed : opt.seed || word36(); run = createRun(seed, { stage: opt.stage, trip: opt.trip, crashShield: !opt.noShield }); bot = opt.auto ? createBot({ seed, cow: true, bold: opt.auto === 'bold' }) : null;
-    mode = 'run'; acc = 0; freeze = 0; keep(); view.reset(); open.hidden = end.hidden = true; panel.hidden = true; count.hidden = true; labBtn.hidden = true; hud.classList.add('is-on'); shown = { s: -1, c: -1 }; flV = 5; fl = 0; flash.style.opacity = '0'; sayEl.classList.remove('is-on'); word.classList.remove('is-on'); paintShields(-1); kept.del('live'); if (ears) { sfx.rest(false); sfx.quiet(); ears.reset(); }
+    mode = 'run'; acc = 0; freeze = 0; keep(); view.reset(); view.best(kept.get('best9', 0)); fadeHud(1); open.hidden = end.hidden = true; panel.hidden = true; count.hidden = true; labBtn.hidden = true; hud.classList.add('is-on'); shown = { s: -1, c: -1 }; flV = 5; fl = 0; flash.style.opacity = '0'; sayEl.classList.remove('is-on'); word.classList.remove('is-on'); paintShields(-1); kept.del('live'); if (ears) { sfx.rest(false); sfx.quiet(); ears.reset(); }
   }
   function finish() {
     mode = 'end'; endAt = performance.now(); if (sayT > 0) sayT = 1; wordT = 0; word.classList.remove('is-on'); kept.del('live'); pushRun(rowOf(false));
@@ -104,6 +105,8 @@ function boot() {
     else if (wordT) { wordT = 0; word.classList.remove('is-on'); kept.set('taught', taught); }
   }
 
+  let hudA = 1; const fadeHud = v => { if (v === hudA) return; hudA = v; hud.style.opacity = v === 1 ? '' : v.toFixed(3); };
+
   // ---- one frame
   const times = []; let fpsT = 0, frames = 0;
   function frame(now) {
@@ -116,8 +119,8 @@ function boot() {
         acc = Math.min(acc + dt * HZ, 7);
         while (acc >= 1 && mode === 'run') { acc -= 1; keep(); if (bot) bot.act(run); step(run); if (ears) ears.tick(run); if (run.ev.length) hear(run.ev); if (run.over) finish(); if (freeze > 0) { acc = 0; break; } }
       }
-      // the white flash of the beam's end (by the way, never by a clock)
-      if (run.stage === BEAM && view.part(run.d) > 0.9) pop(1, 2.2);
+      // the beam (by the way, never by a clock): the numbers fade out as it begins, back on the moon; its flash hides the cut
+      const tb = run.stage === BEAM ? beamTime(view.part(run.d)) : 0; if (tb > LIFT.in) pop(Math.min(1, (tb - LIFT.in) / (LIFT.flash - LIFT.in)), 2.2); fadeHud(tb > 0 ? Math.max(0, 1 - tb / LIFT.light) : 1);
       if (mode === 'run') teach(); frames++;
       if (frames % 4 === 0 || run.over || run.cells !== shown.c) { const s = scoreOf(run); if (s !== shown.s) { shown.s = s; mText.data = String(s); } } if (run.cells !== shown.c) { shown.c = run.cells; cText.data = String(run.cells); }
     }

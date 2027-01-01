@@ -16,7 +16,7 @@ export const MIX = Object.freeze({
   meteor: [WORLD, -8, 'it reaches him', 0, 0.05], plane: [WORLD, -5, 'it reaches him'], 'bus-pass': [WORLD, -7, 'it reaches him', 0, 0.03], 'wrecking-ball': [WORLD, -6, 'WARN'], 'taxi-horn': [WORLD, -9, 'its slide begins', 0, 0.03], 'cow-moo': [WORLD, -9, '1 s before her', 0, 0.04], beam: [WORLD, -4, '90 % of the beam'],
   jump: [MOVE, -5.5, 'now', 0, 0.03], land: [MOVE, -6, 'now', 0, 0.03], slam: [MOVE, -4.5, 'now'], slide: [MOVE, -8.5, 'now', 0, 0.03], 'ship-turn': [MOVE, -10.5, 'now', 0, 0.03], 'ship-climb': [MOVE, -8.5, 'now'], 'ship-dive': [MOVE, -8.5, 'now'], 'cow-bounce': [MOVE, -4, 'now', 0.04], 'near-miss': [MOVE, -9, 'now', 0, 0.05],
   lane: [SMALL, -12.5, 'now', 0, 0.05], cell: [SMALL, -12, 'now'], 'step-moon': [SMALL, -15.5, 'a foot lands', 0, 0.05], 'step-ground': [SMALL, -14.5, 'a foot lands', 0, 0.05],
-  'ship-engine': [LOOP, -15, 'take-off to touchdown'], combine: [LOOP, -9.5, 'the nearest one'], drone: [LOOP, -12, 'the nearest one'], crowd: [LOOP, -16, 'the last 60 m of New York to the beam'],
+  'ship-engine': [LOOP, -15, 'take-off to touchdown'], combine: [LOOP, -9.5, 'the nearest one'], drone: [LOOP, -12, 'the nearest one'], crowd: [LOOP, -11, 'the last 60 m of New York to the beam, its loudest in the last 10 s'],
 });
 /** what warns: the loops, the steps + the cells give way to it as it is loudest */
 export const WARNS = Object.freeze(new Set(['plane', 'meteor', 'bus-pass', 'wrecking-ball', 'taxi-horn', 'station-door']));
@@ -27,6 +27,8 @@ export const NOTES = Object.freeze([-9, -7, -5, -2, 0]), QUIET = 21, GAP = 4;
 export const noteOf = k => NOTES[k < NOTES.length ? k : NOTES.length - 1 - (k - NOTES.length + 1) % 2];
 export const rateOf = semis => 2 ** (semis / 12);
 
+/** the crowd until the road is clear (a share of its loudest: 5 dB less) */
+export const CROWD_LOW = 0.56;
 /** A LOOP is heard this many seconds ahead, goes in this many behind · the crowd's meters · a taxi's horn at most every … (ticks) · how long before its start a sound is handed over (s) */
 export const AHEAD = 1.6, BEHIND = 0.4, CROWD_M = 60, HORN_EVERY = 240, EARLY = 0.05;
 

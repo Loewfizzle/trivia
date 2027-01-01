@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createRun, step, swipe, replay, stateHash, scoreOf, metersOf, tripsOf, EV, arcAt, RUN, JUMPING, DUCKING, BOUNCING, SLAMMING, CLIMB, DIVE } from '../js/games/alienrun/engine.js';
 import { createBot } from '../js/games/alienrun/bot.js';
 import { buildTrip, speedAt, SEG, TRIP_LEN, PIECES, OPENING, inSight, poseOf, laneX, bigCell } from '../js/games/alienrun/course.js';
-import { droneAt } from '../js/games/alienrun/places.js';
+import { droneAt, streetPlan as streetPlan9 } from '../js/games/alienrun/places.js';
 import { ON_FULL, ON_FROM, M, HZ, STAGES, MOON, FLIGHT, FARM, NY, TS, KINDS, KIND, J, D, X, B, BOUNCE, BIG, LANE, SAFE_T, SHIP, JUMP, TRIP_PTS, SWOOP, LANDED, tripPct } from '../js/games/alienrun/tuning.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -170,7 +170,7 @@ test('R8, THE STREET: the cross street is empty and ends 4 m before the second h
     assert.ok(Math.abs(p.c1 + 4 - at(two.d)) < 1e-6 && Math.abs(p.c1 - p.c0 - 24) < 1e-6, 'the cross street');
     for (const l of p.lots) { balls++; sides.add(l.side); assert.ok(l.to < p.c0 || l.from > p.c0 && l.m > p.c1, 'no ball swings into the cross street'); assert.ok(l.from < l.m - 2 && l.to > l.m + 2); }
     const lots = c.obs.filter(o => KINDS[o.k].id === 'ball' && at(o.d) > 0 && at(o.d) < END); assert.equal(p.lots.length, lots.length); for (const o of lots) { const l = p.lots.find(q => Math.abs(q.m - at(o.d)) < 1e-6 && (o.x0 === o.x || q.side === Math.sign(o.x0 - o.x))); assert.ok(l, 'its lot is where it comes from'); }
-    for (const w of p.walls) { assert.ok(w.x >= WALL.street && w.m >= BARN_OUT); const b = w.m + w.len; assert.ok(b <= p.c0 + 1e-6 || w.m >= p.c1 - 1e-6 || w.x > 20, 'no house in the cross street'); if (w.x < 20) for (const l of p.lots) if (l.side === w.side) assert.ok(b <= l.from + 1e-6 || w.m >= l.to - 1e-6, 'no house in a lot'); }
+    for (const w of p.walls) { assert.ok(w.x >= WALL.street && w.m >= BARN_OUT); const b = w.m + w.len; assert.ok(b <= p.c0 + 1e-6 || w.m >= p.c1 - 1e-6 || w.x > 20, 'no house in the cross street'); if (w.x < 20) for (const l of p.lots) if (l.side === w.side && (w.x < WALL.ts || l.m < SEG[NY].len / M)) assert.ok(b <= l.from + 1e-6 || w.m >= l.to - 1e-6, 'no house in a lot'); }
     for (const t of p.things) { assert.ok(Math.abs(t.x) - HALF[t.k] >= 3.9, `${t.k} at ${t.x}`); if (t.k === 'tank') continue; const s = Math.sign(t.x); if (t.k !== 'tree') assert.ok(!p.lots.some(l => l.side === s && t.m > l.from && t.m < l.to), `a ${t.k} in a lot`); if (t.k === 'tree') assert.ok(t.m < p.c0); if (t.k === 'escape') assert.ok(t.m > p.c1); }
     for (const s of [-1, 1]) { const w = p.walls.filter(q => q.side === s && q.x < 20).sort((a, b) => a.m - b.m); for (let k = 1; k < w.length; k++) assert.ok(!(w[k].shape === w[k - 1].shape && w[k].id === w[k - 1].id)); }
   }
@@ -206,4 +206,18 @@ test('R9, THE DRONES leave upward and outward: the middle one straight up, none 
   const o = [{}, {}, {}], X = [-LANE / 1000, 0, LANE / 1000]; let low = 9, high = 0, roll = 0;
   for (let t = 0; t < 7; t += 0.05) { droneAt(-20, 0, t, 3, 1, o[0]); low = Math.min(low, o[0].y); high = Math.max(high, o[0].y); roll = Math.max(roll, Math.abs(o[0].roll)); } assert.ok(high - low <= 0.0501 && roll <= Math.PI / 60 + 1e-9, `${high - low}, ${roll}`);
   for (let t = 0; t < 4; t += 0.31) { const was = [0, 0, 0]; for (let z = -30; z <= 9.3; z += 0.1) { o.forEach((q, lane) => { droneAt(z, 0, t, lane, lane, q); assert.ok(q.y - 0.57 >= 1.1, 'never lower than 1.1 m'); assert.ok(q.z <= 0, 'never nearer the camera than he is'); if (z > 1) assert.ok(q.y > was[lane] - 0.001, 'up, never down'); was[lane] = q.y; }); assert.equal(o[1].x, 0); assert.ok(X[1] + o[1].x - X[0] - o[0].x >= 1.85 && X[2] + o[2].x - X[1] - o[1].x >= 1.85); } assert.ok(o[1].y > 10); }
+});
+
+test('R9, TIMES SQUARE: the road is clear from `calm` on; the crowd stands 5.5 m from the middle or farther, never where a ball rolls through or its crane stands; about 60 people + six screens in view; the giant screen 95 m ahead, then 82 m behind the steps\' foot', async () => {
+  const { squarePlan, SQUARE: S, giantAt, WALL, beamTime, standsStill, LIFT } = await import('../js/games/alienrun/places.js'); let gaps = 0, him = 0, wave = 0;
+  for (let i = 0; i < 40; i++) for (const trip of [0, 2]) {
+    const c = buildTrip(`square${i}`, trip), p = squarePlan(c), at = d => (d % TRIP_LEN - SEG[NY].from) / M; for (const o of c.obs) if (o.d % TRIP_LEN >= SEG[TS].from) assert.ok(at(o.d) < S.calm + 1, 'no traffic in the last 10 s');
+    for (const q of p.crowd) if (!q.back) { assert.ok(Math.abs(q.x) >= 5.5 && Math.abs(q.x) <= 8.5); for (const b of p.balls) if (b.side === q.side) assert.ok(q.m <= b.m - 3 || q.m >= b.m + 7.5, 'nobody in a ball\'s way'); } gaps += p.balls.length;
+    for (let s = S.from + 30; s < S.calm - 80; s += 37) { const n = p.crowd.filter(q => q.m > s + 10 && q.m < s + 72).length, k = p.screens.filter(q => q.m > s + 12 && q.m < s + 74).length; assert.ok(n >= 45 && n <= 140, `${n} people`); assert.ok(k >= 3 && k <= 7, `${k} screens`); } for (const q of p.screens) if (q.kind < 4) him++; else wave++;
+    for (const w of c && streetWalls(c)) if (w.m >= S.from) assert.ok(w.x === WALL.ts && w.h >= 20 && w.h <= 45);
+  }
+  function streetWalls(c) { return streetPlan9(c).walls; }
+  assert.ok(gaps > 20); assert.ok(him / (him + wave) > 0.42 && him / (him + wave) < 0.58, `${him} + ${wave}`);
+  assert.equal(giantAt(S.from + 80), 95); assert.ok(Math.abs(giantAt(S.foot) - 82) < 1e-9); let last = 1e9; for (let s = S.from; s < S.top + 4; s += 0.5) { assert.ok(giantAt(s) <= last); last = giantAt(s); }
+  assert.equal(beamTime(0), 0); assert.ok(Math.abs(beamTime(1) - 1) < 1e-9); assert.ok(beamTime(0.9) > LIFT.in && beamTime(0.9) < LIFT.flash, 'the sound of the beam lands in its flash'); assert.ok(standsStill(0.5) > 0.45 && standsStill(60) <= 4 && standsStill(30) > 3.99);
 });

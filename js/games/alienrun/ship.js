@@ -22,7 +22,7 @@ export function createShip(scene, hullGeo, plain) {
   return {
     g, dome, lamps, pool, cone, mat, show(on) { g.visible = on; if (!on) pool.visible = cone.visible = false; },
     /** S: x y z, turn (rx ry rz), run = how fast the lights go round, lid 0 … 1 (1 = shut), under = the light below (0: none), floor = where the ground lies, flash */
-    draw(dt, x, y, z, rx, ry, rz, run, lid, under, floor, flash) { g.visible = true; g.position.set(x, y, z); g.rotation.set(rx, ry, rz); g.scale.setScalar(SHIP_S); ph += dt * run; lamps.material.uniforms.uPh.value = ph; dome.visible = lid > 0.02; dome.scale.set(1, 0.2 + 0.8 * lid, 1); dome.position.y = 0.235 + (1 - lid) * 0.5; mat.uniforms.uFlash.value = flash;
+    draw(dt, x, y, z, rx, ry, rz, run, lid, under, floor, flash, size = 1) { g.visible = true; g.position.set(x, y, z); g.rotation.set(rx, ry, rz); g.scale.setScalar(SHIP_S * size); ph += dt * run; lamps.material.uniforms.uPh.value = ph; dome.visible = lid > 0.02; dome.scale.set(1, 0.2 + 0.8 * lid, 1); dome.position.y = 0.235 + (1 - lid) * 0.5; mat.uniforms.uFlash.value = flash;
       pool.visible = cone.visible = under > 0.01; if (under > 0.01) { pool.position.set(x, floor + 0.03, z); cone.position.set(x, floor + (y - 0.2 - floor) / 2, z); cone.scale.y = y - 0.2 - floor; poolM.uniforms.uK.value = under; coneM.uniforms.uK.value = under; } },
   };
 }
