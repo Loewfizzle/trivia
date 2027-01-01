@@ -118,9 +118,9 @@ if (has('pieces')) {
     }, n, i); ok(!!url, `${s}, new piece ${i}: seen`); if (url) writeFileSync(join(dir, `${s}-${i}.png`), Buffer.from(url, 'base64')); } await close(); }));
 }
 if (has('draws')) {
-  await Promise.all(opt('stages', 'moon flight farm').split(' ').map(async s => { const { p, close } = await still(`?stage=${s}&seed=${opt('seed', 'draws')}`); const [d, t, at] = await p.evaluate(async () => {
+  await Promise.all(opt('stages', 'moon flight farm').split(' ').map(async s => { const { p, close } = await still(`?stage=${s}&seed=${opt('seed', 'draws')}&trip=${opt('trip', 1)}`); const [d, t, at] = await p.evaluate(async () => {
     const E = await import('/js/games/alienrun/engine.js'), { createBot } = await import('/js/games/alienrun/bot.js'), I = __ar.view.renderer.info; I.autoReset = false; __ar.start(); __ar.hold(true); const r = __ar.run(), bot = createBot({ seed: 'd', bold: true, cow: true }), q = {}; let most = [0, 0, 0], from = r.stage; while ((r.stage === from || r.stage === from + 1) && r.t < 2700) { q.d = r.d; q.x = r.x; q.y = r.y; bot.act(r); E.step(r); if (r.t % 4) continue; I.reset(); __ar.view.draw(r, q, 1, 1 / 15); if (I.render.calls > most[0]) most[0] = I.render.calls; if (I.render.triangles > most[1]) { most[1] = I.render.triangles; most[2] = r.t / 60; } } I.autoReset = true; return most; });
-    ok(d <= 60 && t <= 120000, `${s}: at most ${d} draws and ${t} triangles a picture (the most triangles at ${at.toFixed(0)} s)`); await close(); }));
+    ok(d <= 60 && t <= 120000, `${s}, trip ${opt('trip', 1)}: at most ${d} draws and ${t} triangles a picture (the most triangles at ${at.toFixed(0)} s)`); await close(); }));
 }
 if (has('bounce')) {
   // the cow, touched: eight pictures from just before to the top of the bounce
