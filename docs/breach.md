@@ -526,7 +526,7 @@ fails otherwise) — after the first week the weekday shifts (Mon, Wed, Fri, Sun
   stays unseen (`.is-warm`) and the game answers NOTHING (`data-ready` not set: a touch nobody sees the answer of must not start the one try of the
   day); the next real frames run the warm-up (or what is
   left of it: a page that crawls is never sent back to its start, that only doubled a slow load), then it opens. Seen in ordinary loads: WebKit on a
-  PC at its limit, 7 of ~250, gaps up to ~4 s. A test waits for the OPENED game: `.br-stage.is-ready[data-load-step=ready]`.
+  PC at its limit, 9 of ~400, gaps up to ~4 s. A test waits for the OPENED game: `.br-stage.is-ready[data-load-step=ready]`.
 - **THE PLASMA** is polish: whatever `build` or `warm` throws = the rendered green signs, as with no WebGL. Never the fail line.
 - **A STUCK LOAD NAMES ITS STEP:** the stage's `data-load-step` (`pictures: lit-2, off + 3 more` · `sinks: …` · `plasma` · `warm frames` · `dark frames`
   · `hidden: …` · `no frame for 500 ms: …` · `failed: lit-2` · `ready`), `hook.load()` (every step's ms) and one console line. THE PAGES LOAD prints it.

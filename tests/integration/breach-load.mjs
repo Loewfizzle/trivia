@@ -21,6 +21,7 @@ import { pathToFileURL } from 'node:url';
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { planned } from './kit/planned.mjs';
+import { takeRunLock } from './kit/run-lock.mjs';
 import { RIG, CASES } from './kit/breach-load-rig.mjs';
 
 const argv = process.argv.slice(2), arg = k => { const i = argv.indexOf(k); return i < 0 ? null : argv[i + 1]; };
@@ -30,6 +31,7 @@ let n = 0, bad = 0;
 const ok = (c, what) => { n++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+await takeRunLock({ kind: 'suite', label: 'breach-load.mjs' });      // (Playwright's WebKit does not take it by itself)
 const engines = [];
 if (ENGINE !== 'webkit') {
   const b = await puppeteer.launch({ executablePath: argv[0], headless: true, args: ['--mute-audio', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
