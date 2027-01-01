@@ -33,7 +33,27 @@ Nothing from the list. Every piece of it is in.
 - **The flight's props wait until he flies**: R3 showed the first ones standing on the moon behind the ship.
 
 ## THE FRESH EYES
-REVIEW_HERE
+One reviewer who built none of it, pictures at phone size, two rounds.
+
+| found | done |
+|---|---|
+| the clouds of the crash were a blur, then boulders | cartoon puffs: scalloped edges, light on their tops, big and small ones; no lane lines over them |
+| the ground in the re-entry was blurred under a crisp ship | crisp edges, two tones, a pale rim |
+| the last satellites got lost in front of the station | the station is darker until he is near, its wings are darker than their panels |
+| he never saw the leap | a run's first jump could not be one: it can now |
+| dark holes in his neck, upside down | his eyes: in a forward turn he faces us for a moment. They stay |
+| the dome was still on as he stood outside the ship | it is off just before he leaps |
+| the ship had no shadow on the ground | it has one |
+
+His last word, before the final clouds, the dome and the shadow: moon, station, corridor and alien stand next to BOT BLITZ; the re-entry is close; **open space is still emptier than BOT BLITZ**, its lower half is nearly black. That is the brief (night side, so the props stand out): Ben's to judge.
 
 ## THE SPEED
-SPEED_HERE
+Chromium on the Beelink, 390 x 844 x 3, the processor slowed 4x, the bot at the wheel, 40 s each.
+
+| stage | fps | 95 % of the frames | the worst | over 20 ms |
+|---|---|---|---|---|
+| the flight, all of it | 59.9 | 16.8 ms | 17.0 ms | 0 of 2397 |
+| the moon | 59.9 | 16.8 ms | 17.0 ms | 0 of 2397 |
+
+At most 35 draws and about 92,000 triangles a frame, no new shader program during play. Not measured: a real iPhone (its graphics chip is what the sky costs).
+A lost graphics context comes back. The real-touch run: 17 of 17. The page loads in Chromium + WebKit.
