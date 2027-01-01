@@ -33,7 +33,7 @@ void main() { // uSky = (the screen's height, the horizon, its middle, how much 
   { vec2 k = vec2(t.x / 3.333 + 0.5, t.y / 5.2), i = floor(k), f = k - i - 0.5; float on = step(0.80, h21(i + 40.0)) * step(0.34, h21(vec2(i.y, 3.0))) * (1.0 - smoothstep(0.16, 0.34, abs(f.x))) * (1.0 - smoothstep(0.16, 0.32, abs(f.y))) * (1.0 - fin) * step(a + 2.5, w); b = mix(b, ${glsl(L.win)}, on * 0.72); g += on * 0.08 * in1; }
   float sh = smoothstep(2.6, 0.6, min(min(abs(t.y - 74.5), abs(t.y - 99.5)), abs(t.y - 118.5))); b = mix(b, ${glsl(L.towerLit)}, sh * 0.75);
   b = mix(uHaze, b, smoothstep(2.0, 62.0, t.y) * 0.92 + 0.03); c = mix(c, b, in1 * uTw.z);
-  vec3 k2 = ${glsl(L.crown)} * (0.80 + 0.20 * step(0.5, fract(t.x / 4.2 + 0.25))); c = mix(c, k2, cr * uTw.z); c = mix(c, ${glsl(L.crown)}, nd * uTw.z); g = (g + cr * 0.62 + nd * 0.5) * uTw.z; gl_FragColor = vec4(mix(c, uHaze, uTw.w), g * (1.0 - uTw.w)); }`;
+  vec3 k2 = ${glsl(L.crown)} * (0.80 + 0.20 * step(0.5, fract(t.x / 4.2 + 0.25))); float out1 = smoothstep(0.35, 0.95, uTw.z); c = mix(c, k2, cr * out1); c = mix(c, ${glsl(L.crown)}, nd * out1); g = (g + cr * 0.62 + nd * 0.5) * out1; gl_FragColor = vec4(mix(c, uHaze, uTw.w), g * (1.0 - uTw.w)); }`;
 
 // ---------------------------------------------------------------- THE GROUND: one sheet, painted by its place along the way: wet asphalt, the lanes, the curb, the sidewalk; where the barn's planks end, its dust
 const groundF = L => `${CEL} varying vec3 vW; varying float vD; uniform vec4 uG;
