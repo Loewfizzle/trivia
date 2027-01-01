@@ -2976,3 +2976,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - White means jump or duck only where it is painted on the thing itself. No floating bars.
 - The crop duster's propeller is red and white, turning, no see-through disc (an add-on, the same night). The wing's white edge still says duck first.
 - Next: the real New York, then Times Square, then the site (daily, leaderboard).
+
+## THE ALIEN RUNNER: THE REAL NEW YORK (Ben, Jan 1)
+- Ben played R7 on his iPhone: everything sounds and looks good.
+- Taxis and the bus come AT him, about 30 % faster than the road.
+- New York builds from start to end. Times Square is the hardest stage, not New York.
+- Halfway the wide avenue (taxis, barricades) becomes a narrow, tall street (bus, wrecking ball, delivery drone).
+- Scenery only, never obstacles: street lamps, fire escapes, rooftop water towers, sidewalk steam, bare trees, the crane that holds the ball.
+- No mugger, no signs, no lettering. Next: Times Square, then the site (daily, leaderboard).
