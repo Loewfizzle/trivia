@@ -2974,4 +2974,5 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - The combine and the meteors are Grok/Meshy models now.
 - The force field is electric blue with a white edge, no longer green. Lime is only him, his ship and its light.
 - White means jump or duck only where it is painted on the thing itself. No floating bars.
+- The crop duster's propeller is red and white, turning, no see-through disc (an add-on, the same night). The wing's white edge still says duck first.
 - Next: the real New York, then Times Square, then the site (daily, leaderboard).
