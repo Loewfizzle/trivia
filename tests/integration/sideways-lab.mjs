@@ -843,10 +843,11 @@ if (want('sky')) {
     ok(await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 60"), `NUCLEAR (${l}, ${z}): a ghost drives`);
     const r = await t.p.evaluate(() => new Promise(res => { const s = window.__sw, v = s.view, net = () => performance.getEntriesByType('resource').length, a = { p: v.info().programs, x: v.info().textures, n: net() }, L = []; let t0 = -1; v.fx.ignite();
       const f = () => { const n = v.info().nuke, t = s.D[7]; if (t0 < 0 && n.lit >= 0) t0 = n.lit; const u = t0 < 0 ? 0 : t - t0; if (s.state() === 'run' && u < 5.9) { L.push([u, n.world, n.sky, n.dark, n.shown]); return requestAnimationFrame(f); } const i = v.info(); res({ L, pics: i.nuke.pics, u, same: i.programs === a.p && i.textures === a.x && net() === a.n }); }; requestAnimationFrame(f); }));
-    const at = (a, b, k) => r.L.filter(x => x[0] >= a && x[0] <= b).map(x => x[k]), jump = Math.max(0, ...r.L.slice(1).filter(x => x[0] > 0.55).map(x => Math.abs(x[1] - r.L[r.L.indexOf(x) - 1][1])));
+    const at = (a, b, k) => r.L.filter(x => x[0] >= a && x[0] <= b).map(x => x[k]), step = (x, o) => Math.abs(x[1] - o[1]) / Math.max(1, (x[0] - o[0]) * 60), jump = Math.max(0, ...r.L.map((x, i) => i && x[0] > 0.55 ? step(x, r.L[i - 1]) : 0));   // (a step a 60th of a second of the moment's OWN clock: a late frame on a busy PC is no jump, a cut is one on any)
     ok(r.u >= 5.9 && Math.max(...at(0, 0.13, 1)) === 0 && Math.max(...at(0.05, 0.13, 3)) > 0.95 && Math.min(...at(0.45, 4.5, 1)) === 1 && Math.min(...at(0.55, 4.5, 2)) === 1 && at(5.6, 9, 1).length > 5 && Math.max(...at(5.6, 9, 1), ...at(5.6, 9, 4)) === 0,
-      `NUCLEAR (${l}, ${z}): dark first (${Math.max(...at(0.05, 0.13, 3)).toFixed(2)}), the world ${Math.min(...at(0.45, 4.5, 1)).toFixed(2)} + its sky ${Math.min(...at(0.55, 4.5, 2)).toFixed(2)} from 0.55 to 4.5 s, nothing left after 5.6 s (it melts: the biggest step a frame ${jump.toFixed(2)})`);
-    ok(r.same && r.pics === 2 && jump < 0.1, `NUCLEAR (${l}, ${z}): nothing fetched, uploaded or compiled for it (its ${r.pics} pictures on the GPU before)`);
+      `NUCLEAR (${l}, ${z}): dark first (${Math.max(...at(0.05, 0.13, 3)).toFixed(2)}), the world ${Math.min(...at(0.45, 4.5, 1)).toFixed(2)} + its sky ${Math.min(...at(0.55, 4.5, 2)).toFixed(2)} from 0.55 to 4.5 s, nothing left after 5.6 s (it melts: the biggest step a 60th of a second ${jump.toFixed(3)})`);
+    ok(r.same && r.pics === 2, `NUCLEAR (${l}, ${z}): nothing fetched, uploaded or compiled for it (its ${r.pics} pictures on the GPU before)`);
+    ok(jump > 0 && jump < 0.1, `NUCLEAR (${l}, ${z}): it melts, never cut (${jump.toFixed(3)} a 60th of a second)`);
     noErrors(t, `NUCLEAR ${l} ${z}`); await t.close();
   }
   // ?stage=1..2 pins a stage (no fade, whatever the GEAR UPs); the palette follows it

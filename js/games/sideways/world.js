@@ -321,7 +321,7 @@ ${DECO_WIN}
 ${FOOT_GLSL}
 ${NUKE_GLSL}
 void main() {
-  if (vInfo.x > 3.5) { vec4 f = swFoam(vWin, vHalf, uT, uDeep, uDry); if (f.a < 0.02) discard; gl_FragColor = vec4(f.rgb, f.a * uFoot * vFar);
+  if (vInfo.x > 3.5) { vec4 f = swFoam(vWin, vHalf, uT, uDeep, uDry); if (f.a < 0.02) discard; gl_FragColor = vec4(swNuke(f.rgb, 0.9), f.a * uFoot * vFar);
   #include <colorspace_fragment>
   return; }
   float base = mix(smoothstep(uFog.x, uFog.y, vW.y), 1.0 - uDry.a * uFoot * smoothstep(-44.0, -66.0, vW.y), uFoot) * vFar, a = base, kind = vInfo.x;

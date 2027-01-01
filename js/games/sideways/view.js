@@ -441,7 +441,7 @@ uniform vec3 uPier; uniform vec3 uTower; uniform vec3 uCable; uniform vec3 uHaze
 varying float vY; varying float vLight; varying float vKind; varying vec2 vCu;
 void main() {
   if (vFar < 0.004) discard;
-  if (vKind > 2.5) { vec4 f = swFoam(vFo, vec2(1.7), uT, uDeep, uDry); if (f.a < 0.02) discard; gl_FragColor = vec4(f.rgb, f.a * uFoot * vFar);
+  if (vKind > 2.5) { vec4 f = swFoam(vFo, vec2(1.7), uT, uDeep, uDry); if (f.a < 0.02) discard; gl_FragColor = vec4(swNuke(f.rgb, 0.9), f.a * uFoot * vFar);
   #include <colorspace_fragment>
   return; }
   float a = mix(smoothstep(uNight > 0.5 ? -34.0 : -60.0, -9.0, vY), 1.0 - uDry.a * smoothstep(-44.0, -66.0, vY), uFoot) * vFar;   // (by day it is seen further down into the fog)
