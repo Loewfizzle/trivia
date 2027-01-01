@@ -2960,3 +2960,18 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - NEW: the event is on the car and the road. Dark beat, a wall of light up the road, the whole world NUCLEAR for 4.5 s, the same by day and by night, in every zone. Approved from a clip.
 - U10's open questions: the surge, the still skyline, the zone's name over the ring and "FROM THE TUNNEL" all stay as they are.
 - After this pass SIDEWAYS is finished: only real bugs.
+
+## THE ALIEN RUNNER: HARDER + THE FIXES (Ben, Dec 31)
+- Ben after R5: "pretty easy overall", it needs to be harder or have more obstacles. Measured: the gaps in time are the cause, not the speed.
+- Astronauts wear WHITE suits with an American flag, red stripes and a gold visor. No NASA name or logo. White is no longer reserved for the edges; only the flat, straight, pure white bar means jump or duck.
+- Nothing that looks like a mistake: no floating bar over round things, no flat rectangles as light.
+- The combine and the meteors get real models in a later pass. The sounds too.
+- The grass between the lanes stays.
+
+## THE ALIEN RUNNER: SOUND + THE NEW MODELS (Ben, Jan 1)
+- R6 is good enough, the game goes on. Three shields at the start and the shield at the crash stay.
+- Ben picked all 38 sounds himself (ElevenLabs). No music of its own for now.
+- The combine and the meteors are Grok/Meshy models now.
+- The force field is electric blue with a white edge, no longer green. Lime is only him, his ship and its light.
+- White means jump or duck only where it is painted on the thing itself. No floating bars.
+- Next: the real New York, then Times Square, then the site (daily, leaderboard).
