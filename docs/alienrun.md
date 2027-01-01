@@ -1,8 +1,8 @@
 # THE ALIEN RUNNER (no name yet; the folder label `alienrun` is never shown on a screen)
 
-A 3-lane endless runner for one thumb. Ben's decisions: `docs/games/plan.md` "THE ALIEN RUNNER" + "AFTER THE GRAY TEST" (he played it: it goes on). **State: R4, the alien, the moon, the flight, the ship are real; the farm, New York, Times Square are blocks; there is no sound; in the lab only**
+A 3-lane endless runner for one thumb. Ben's decisions: `docs/games/plan.md` "THE ALIEN RUNNER" + "AFTER THE GRAY TEST" (he played it: it goes on). **State: R5, the alien, the moon, the flight, the farm, the ship are real; New York, Times Square are blocks; there is no sound; in the lab only**
 (/alien-lab: noindex, linked from nowhere, no Firebase, no /api, nothing counts). Not in config.js, metas.js, the city, the dailies or the database.
-Passes: `docs/games/passes/alienrun-r1.md` (the fun test) · `docs/games/passes/alienrun-r2.md` (the risk, 72 pieces, real colors) · `docs/games/passes/alienrun-r3.md` (the look: the alien, the moon, the ship; the rules untouched) · `docs/games/passes/alienrun-r4.md` (the flight, the mugger out, the placeholder sounds out).
+Passes: `docs/games/passes/alienrun-r1.md` (the fun test) · `docs/games/passes/alienrun-r2.md` (the risk, 72 pieces, real colors) · `docs/games/passes/alienrun-r3.md` (the look: the alien, the moon, the ship; the rules untouched) · `docs/games/passes/alienrun-r4.md` (the flight, the mugger out, the placeholder sounds out) · `docs/games/passes/alienrun-r5.md` (the farm; the rules untouched).
 
 ## THE RULES (`js/games/alienrun/`, pure, whole numbers, 60 ticks a second)
 - `tuning.js` = EVERY number to tune: speeds, stage times, the pace, the fair gaps, the moves, shields, cells, the props' hit boxes.
@@ -45,7 +45,7 @@ The fairness eye uses the same camera (`tuning.js#CAM`): change one, change the 
 - **Comic light** `celMat`: three steps, a colored shadow, the corner color `aC` (its 4th number = glow; 2 = it blinks). **The outline** `edgeMat`: the shape once more, inside out, along normals averaged by
   place (`edged()`); only the first `near` pieces of a kind have one (within about 60 m). `many()` = one draw a kind. **Never mirror a piece with a negative scale**: its outline comes out in front of it; turn it round.
 - **Shapes in code** `forge.js`: a part = [geometry, color, { at, turn, size, tone, glow, tip }]; `forge([...])` makes one mesh of them.
-- **Files** `files.js`: asked for at once; one that fails or takes over 8 s = its block. Packer: `python -P -E scripts/build-alienrun-assets.py` (`--only=alien,props,earth`), sources in Downloads/NEON/art-src/alienrun. New bytes = `files.js#REV` + 1.
+- **Files** `files.js`: asked for at once; one that fails or takes over 8 s = its block. Packer: `python -P -E scripts/build-alienrun-assets.py` (`--only=alien,props,earth`; a model of over 100,000 triangles first gets a closed new skin, `coarse()`), sources in Downloads/NEON/art-src/alienrun. New bytes = `files.js#REV` + 1.
 - **Him** `alien.js`: poses baked at 30 a second, mixed on the processor (22 bones, each against its parent, so two mixed poses stay one body), always from the pose last SEEN: no pop, a new swipe interrupts
   anything. The game moves him, never the clip. `SEAT` = his size in the ship.
 - **The moon** `moon.js`: `sky2()` = the sky + the Earth in one picture; `draw()` = the ground (painted by its place along the way) + the scenery, all by hash, nothing kept. Scenery starts 4.6 m from the middle.
@@ -68,12 +68,20 @@ Three looks in one stage, all of it a view: the rules, the hit boxes and the tra
 - **The crash**: clouds in the flight's last second, the flash at the line, the ground at 15 % of the stage (`view.js#DOWN`), a skid, at 40 % he leaps out (`OUT`, the same number as `engine.js#flying`).
 - **Quality**: the pink air goes first, then the dust.
 
+## THE FARM (R5: `farm.js`)
+- **By the meter, not by the stage**: `where()` = meters from the start of the crash, to 35 m into New York. In the crash everything of it lies `sink` below him and rises together. What the cloud hides is not drawn (`F.cut`).
+- **Every color** in `colors.js#FARMS` (a day version = a second table); `farm.js` holds no color of its own, a test checks it. The road stays dark, blue-gray, never brown; the grass teal.
+- **The corn** starts behind the run's last fence or cow (`corn()`). Solid leaves, no cut-out pictures; 200 stalks at most, the jagged wall behind them; it grows by the meter in the vertex shader. No leaf nearer than 3.9 m.
+- **The props**: `celMat({ shade: [color, its shadow] })` keeps yellow yellow in the shade. The cow's head turns by a mask in the file (`_PART`, `celMat({ head })` + `edgeMat(headEdge())`: both, or her outline stays behind).
+- **The plane**: `cross()` = over the moon, before its path begins; the path itself is the rules'. `level()` = its row stands under 71 m before the farm's end: through the barn.
+- **Quality**: chaff and mist go first, then the far stalks; never a prop, an edge or the near corn.
+
 ## THE SOUNDS
 There are none. The real ones are made with ElevenLabs in their own pass. `engine.js#EV` already names most of the moments:
 his steps (moon, ground) · jump, landing, slam, slide · a lane change · a cell, a big cell · a near miss · a hit, a shield back · the last hit · the cow's bounce · the plane, the wrecking ball coming (`WARN`) · into the ship, the dome shuts, take-off ·
 the ship's engine, a climb, a dive, a bank · the station's doors, the burst at its exit · the force field goes up, flares · a rock falls, goes by · the clouds, the crash, the skid, the leap out · the beam. And the music of each stage.
 
-## READING IT (R2: `colors.js`; R3: `props.js` for the moon; R4: `flight.js`; `real.js` for the other stages)
+## READING IT (R2: `colors.js`; R3: `props.js` for the moon; R4: `flight.js`; R5: `farm.js`; `real.js` for the other stages)
 - REAL COLORS, on by default: every prop in the plain color of the real thing (`colors.js#REAL`), so color says nothing about the move. SHAPE does: low + wide = jump, hanging with a clear gap = duck,
   tall + solid = go around; + THE WHITE EDGE (`colors.js#EDGES`): on TOP = jump, UNDERNEATH = duck, none = go around. A cow has none: she is known by her shape.
 - The edge is drawn by the view, one flat bar a prop: at least 3 points thick on a 390-point screen from the moment he has to read it (1.2 s before), thinner beyond that.

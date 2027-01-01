@@ -1,5 +1,5 @@
 // THE ALIEN RUNNER — THE VIEW (docs/alienrun.md "THE VIEW"): three.js. It reads the run, it never changes it. He stands at z = 0, the road comes along −z.
-// The moon, the flight, him, his ship + the effects are real (moon.js · flight.js · props.js · alien.js · ship.js · fx.js, all through look.js); the farm, New York + Times Square are still plain blocks, through the same
+// The moon, the flight, him, his ship + the effects are real (moon.js · flight.js · props.js · alien.js · ship.js · fx.js, all through look.js); the farm too (farm.js); New York + Times Square are still plain blocks, through the same
 // output. Everything is made once, before the first run; a frame writes numbers only (no garbage).
 import * as THREE from 'three';
 import { createTiers } from '../kit/tiers.js';
