@@ -2954,3 +2954,10 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - The farm is next: a moonlit night, open pasture first, then a road through tall corn, out through the barn into New York.
 - Props: wood fence, cows, rolling hay bales, combine, crop duster, barn, corn. Background scenery: farmhouse, silo, trees, power poles.
 - After this: New York, Times Square, sound and tuning, the site.
+
+## THE ALIEN RUNNER: HARDER + THE FIXES (Ben, Dec 31)
+- Ben after R5: "pretty easy overall", it needs to be harder or have more obstacles. Measured: the gaps in time are the cause, not the speed.
+- Astronauts wear WHITE suits with an American flag, red stripes and a gold visor. No NASA name or logo. White is no longer reserved for the edges; only the flat, straight, pure white bar means jump or duck.
+- Nothing that looks like a mistake: no floating bar over round things, no flat rectangles as light.
+- The combine and the meteors get real models in a later pass. The sounds too.
+- The grass between the lanes stays.
