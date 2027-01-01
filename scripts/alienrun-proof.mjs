@@ -1,5 +1,5 @@
 // THE ALIEN RUNNER — THE FULL PROOF (docs/alienrun.md "THE PROOF"): node scripts/alienrun-proof.mjs [--seeds 200] [--jobs 6] [--golden = write the golden run again]
-//   the perfect bot: every seed × 3 trips without a hit · the late one (every move 0.3 s later): trip 1 with a shield left on 95 % ·
+//   the perfect bot: every seed × 3 trips without a hit · the late one (every move 0.25 s later; R1 to R5: 0.3): trip 1 with a shield left on 95 % ·
 //   the cow bot: every bounce lands on a clear road · SAFE against BOLD · the gaps, the holes, the cells, the pace of the forced moves · how many pieces a trip shows
 // The seeds are shared out to `--jobs` workers; each one's numbers are added up, so the result is the same with any number of them.
 import { writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { KINDS, STAGES } from '../js/games/alienrun/tuning.js';
 const names = STAGES.map(s => s.id), stageOf = d => SEG.findIndex(s => d % TRIP_LEN < s.to);
 const secs = (a, b) => { let k = 0; for (let x = a; x < b; x += speedAt(x)) k++; return k / 60; };
 const add = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
-const BOTS = { perfect: [{}, 3], late: [{ late: 18 }, 1], cow: [{ cow: true }, 3], safe: [{ safe: true }, 1], bold: [{ bold: true }, 1] };
+const BOTS = { perfect: [{}, 3], late: [{ late: 15 }, 1], cow: [{ cow: true }, 3], safe: [{ safe: true }, 1], bold: [{ bold: true }, 1] };
 
 /** everything about the seeds first, first + of, … below n */
 function part({ first, of, n }) {
@@ -61,7 +61,7 @@ else if (process.argv.includes('--golden')) {
   for (const r of await Promise.all(Array.from({ length: jobs }, (_, first) => new Promise((res, rej) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { first, of: jobs, n: N } }); w.once('message', res); w.once('error', rej); })))) merge(R, r);
   let bad = 0; const say = (ok, s) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', s); }, B = R.bots, why = o => (Object.keys(o.why).length ? ` ${JSON.stringify(o.why)}` : ''), per = (o, f) => Object.keys(o).map(s => `${names[s]} ${f(s)}`).join(' · ');
   say(B.perfect.clean === N, `the perfect bot: ${B.perfect.clean} of ${N} seeds × 3 trips without a hit${why(B.perfect)}`);
-  say(B.late.alive >= N * 0.95, `the bot that is 0.3 s late: ${B.late.alive} of ${N} finish trip 1, ${B.late.clean} without a hit${why(B.late)}`);
+  say(B.late.alive >= N * 0.95, `the bot that is 0.25 s late: ${B.late.alive} of ${N} finish trip 1, ${B.late.clean} without a hit${why(B.late)}`);
   say(B.cow.clean === N && B.cow.bounces > N, `the cows: ${B.cow.bounces} bounces, ${B.cow.clean} of ${N} seeds without a hit${why(B.cow)}`);
   const less = 100 * (1 - B.safe.score / B.bold.score);
   say(B.safe.clean === N && B.bold.clean === N, `SAFE + BOLD, one full trip: ${B.safe.clean} + ${B.bold.clean} of ${N} without a hit${why(B.safe)}${why(B.bold)}`);

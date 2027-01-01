@@ -69,6 +69,8 @@ test('A HIT: one shield, slower for 0.4 s, safe for 1.4 s, never moved to anothe
 
 test('SHIELDS: one back at the crash, one at Times Square, never more than three', () => {
   for (const [s, start] of [[FLIGHT, 1], [FLIGHT, 3], [NY, 1], [NY, 3]]) { const r = road(s); r.shields = start; while (r.stage === s) step(r); assert.equal(r.shields, Math.min(3, start + 1)); }
+  // (the lab's switch, R6: the crash gives nothing, Times Square still does)
+  for (const [s, more] of [[FLIGHT, 0], [NY, 1]]) { const r = road(s); r.crashShield = false; r.shields = 1; while (r.stage === s) step(r); assert.equal(r.shields, 1 + more); } assert.equal(createRun('x').crashShield, true);
 });
 
 test('THE COW: running in is a hit; the feet above half her height = always the same bounce; a slam does nothing in it', () => {
@@ -82,14 +84,19 @@ test('THE COW: running in is a hit; the feet above half her height = always the 
   assert.ok(n >= 24, `${n} of 39 starts bounce`);
 });
 
-test('THE TRACK: 72 pieces (moon 16, flight 17 with 7 in the station, farm 15, New York 14, Times Square 10), no lane left open twice in a row inside a piece, the opening; New York is nothing but its pieces', () => {
+test('THE TRACK: 90 pieces (moon 19, flight 22 with 9 in the station, farm 18, New York 18, Times Square 13), no lane left open twice in a row inside a piece, the opening; New York is nothing but its pieces', () => {
   for (const s of [MOON, FLIGHT, FARM, NY, TS]) {
-    assert.equal(PIECES[s].length, { [MOON]: 16, [FLIGHT]: 17, [FARM]: 15, [NY]: 14, [TS]: 10 }[s]); for (const p of PIECES[s]) p.rows.forEach((r, i) => { assert.match(r.l, /^[a-zA-Z.]{3}$/); if (i) assert.ok(![0, 1, 2].every(l => p.rows[i - 1].l[l] === '.' && r.l[l] === '.')); if (r.l.includes('c')) { assert.match(p.rows[i + 1].l, /^f+$/, 'low under her arc'); assert.ok(p.rows[i + 2]); } });
+    assert.equal(PIECES[s].length, { [MOON]: 19, [FLIGHT]: 22, [FARM]: 18, [NY]: 18, [TS]: 13 }[s]); for (const p of PIECES[s]) p.rows.forEach((r, i) => { assert.match(r.l, /^[a-zA-Z.]{3}$/); if (i) assert.ok(![0, 1, 2].every(l => p.rows[i - 1].l[l] === '.' && r.l[l] === '.')); if (r.l.includes('c')) { assert.match(p.rows[i + 1].l, /^f+$/, 'low under her arc'); assert.ok(p.rows[i + 2]); } });
   }
   for (let i = 0; i < N; i++) {
     const c = buildTrip(`s${i}`, 0, { first: 0, opening: true }); assert.deepEqual(c.rows.slice(0, 2).map(r => r.l), ['rrr', 'rrr']); assert.ok(c.rows[0].d / 15000 / HZ > 1.8 && c.rows[0].d / 15000 / HZ < 2.2); assert.ok(c.cells[0].d < 15100 * HZ * 2);
     for (let t = 0; t < 3; t++) for (const r of buildTrip(`s${i}`, t).rows) assert.match(r.piece, /^\d+$/);
   }
+});
+
+test('HARDER (R6): the rows stand closer from the moon to Times Square, every stage of trip 1 tighter than the one before; the pieces get harder inside a stage', () => {
+  const T = {}, H = {}; for (let i = 0; i < N; i++) { const c = buildTrip(`s${i}`, 0, { first: 0, opening: true }); c.rows.forEach((r, j) => { const p = c.rows[j - 1]; if (p && p.s === r.s) (T[r.s] ||= []).push((r.d - p.d) / p.v / HZ); if (/^\d+$/.test(r.piece)) { const u = (r.d - SEG[r.s].from) / SEG[r.s].len; (H[r.s] ||= [[], []])[u < (r.s === TS ? 0.32 : 0.5) ? 0 : 1].push(PIECES[r.s][Number(r.piece.slice(2))].hard); } }); }
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length, t = [MOON, FLIGHT, FARM, NY, TS].map(s => avg(T[s])); t.forEach((x, i) => assert.ok(x < [1.5, 1.15, 1.07, 0.93, 0.9][i], `${i}: ${x.toFixed(2)} s`)); for (let i = 1; i < 5; i++) assert.ok(t[i] < t[i - 1], t.map(x => x.toFixed(2)).join(' ')); for (const s of [MOON, FLIGHT, FARM]) assert.ok(avg(H[s][1]) > avg(H[s][0]), `${s}: ${avg(H[s][0]).toFixed(2)} → ${avg(H[s][1]).toFixed(2)}`);
 });
 
 test('A BIG CELL counts as five (50 points): only the prop\'s own move takes it, never a runner who stands, flies level or is in another lane', () => {
@@ -102,7 +109,7 @@ test('A BIG CELL counts as five (50 points): only the prop\'s own move takes it,
   }
 });
 
-test('A CHOICE: a big cell only over a jump, a duck or a cow, in a row with an open lane; never in the opening; always placed, always in sight; about 29 a trip', () => {
+test('A CHOICE: a big cell only over a jump, a duck or a cow, in a row with an open lane; never in the opening; always placed, always in sight; about 35 a trip (R6; 29 before)', () => {
   for (const p of OPENING) for (const r of p.rows) assert.equal(r.b, -1);
   let all = 0, asked = 0, left = 0;
   for (const s of [MOON, FLIGHT, FARM, NY, TS]) for (const p of PIECES[s]) for (const r of p.rows) if (r.b >= 0) { asked++; assert.ok(r.l.includes('.') && r.l[r.b] !== '.' && KINDS[KIND[r.l[r.b]]].rule !== X, r.l); }
@@ -112,7 +119,7 @@ test('A CHOICE: a big cell only over a jump, a duck or a cow, in a row with an o
     for (const r of c.rows) { const P = /^\d+$/.test(r.piece) ? PIECES[r.s][Number(r.piece.slice(2))] : null; if (!P) { assert.equal(r.big, -1, r.piece); continue; } if (r.big < 0) continue; assert.ok(r.l.includes('.')); assert.ok(P.rows.some(q => q.b >= 0 && ((q.l === r.l && q.b === r.big) || ([...q.l].reverse().join('') === r.l && 2 - q.b === r.big)))); }
     for (const q of bigs) assert.ok(inSight(q, c.obs.filter(o => o.d <= q.d).slice(-14), SEG.findIndex(s => q.d % TRIP_LEN < s.to)));
   }
-  assert.ok(all / N > 26 && all / N < 32, `${all / N} a trip`); assert.ok(left <= N / 2, `${left} left out over ${N} third trips: nobody could have seen them in time`);
+  assert.ok(all / N > 32 && all / N < 39, `${all / N} a trip`); assert.ok(left <= N / 2, `${left} left out over ${N} third trips: nobody could have seen them in time`);
 });
 
 test('FAIR: the gaps, the clear road after a bounce, a moving thing settled 0.8 s before, everything in sight 1.2 s before', () => {
@@ -120,7 +127,7 @@ test('FAIR: the gaps, the clear road after a bounce, a moving thing settled 0.8 
   for (let i = 0; i < N; i++) for (const t of [0, 1, 2, 4]) {
     const c = buildTrip(`s${i}`, t);
     c.rows.forEach((r, j) => {
-      const p = c.rows[j - 1]; if (!p || p.s !== r.s) return; const g = (r.d - p.d) / p.v / HZ, least = t === 0 ? (r.s >= NY ? 0.75 : 0.9) : t === 1 ? 0.7 : 0.55;
+      const p = c.rows[j - 1]; if (!p || p.s !== r.s) return; const g = (r.d - p.d) / p.v / HZ, least = t === 0 ? (r.s >= NY ? 0.62 : 0.75) : t === 1 ? 0.65 : 0.55;
       assert.ok(g > least - 0.02, `seed ${i} trip ${t + 1} ${p.l} ${r.l}: ${g.toFixed(2)} s`);
       const cow = c.rows[j - 2]; if (cow && cow.l.includes('c')) assert.ok((r.d - cow.d) / r.v / HZ > 1.2 + 1.0 - 0.02, 'a clear second after the landing');
     });

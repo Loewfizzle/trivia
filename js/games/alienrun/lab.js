@@ -1,5 +1,5 @@
 // THE ALIEN RUNNER — THE LAB (/alien-lab; docs/alienrun.md "THE LAB"): one question, is the running fun? OPEN, unlisted, NEVER COUNTS, ZERO SERVER CALLS:
-// the runs live in this browser's localStorage only. SWITCHES: ?seed=word · ?stage=moon|flight|farm|ny|ts · ?trip=2 … · ?auto=1 (the bot plays; auto=bold: every big cell) · ?fps=1 · ?real=0 (the old test colors)
+// the runs live in this browser's localStorage only. SWITCHES: ?seed=word · ?stage=moon|flight|farm|ny|ts · ?trip=2 … · ?auto=1 (the bot plays; auto=bold: every big cell) · ?fps=1 · ?real=0 (the old test colors) · ?crashshield=0 (R6: the crash gives no shield back; such a run = practice)
 import { h } from '../../ui/dom.js';
 import { createView } from './view.js';
 import { wireControls } from './controls.js';
@@ -18,7 +18,7 @@ if (pageBeacon) navigator.sendBeacon = (u, d) => (toApi(u) ? true : pageBeacon(u
 const kept = { get(k, d) { try { const v = localStorage.getItem(`ar:${k}`); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(`ar:${k}`, JSON.stringify(v)); } catch { /* private mode: this visit */ } }, del(k) { try { localStorage.removeItem(`ar:${k}`); } catch { /* fine */ } } };
 const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stageOf = id => STAGES.findIndex(s => s.id === id && !s.join);
-const opt = { seed: /^[a-z0-9-]{1,24}$/i.test(q.get('seed') || '') ? q.get('seed') : null, stage: Math.max(0, stageOf(q.get('stage'))), trip: Math.max(0, Math.min(30, (Number(q.get('trip')) || 1) - 1)), auto: q.get('auto') || '', real: q.get('real') !== '0', fps: q.get('fps') === '1', same: false };
+const opt = { seed: /^[a-z0-9-]{1,24}$/i.test(q.get('seed') || '') ? q.get('seed') : null, stage: Math.max(0, stageOf(q.get('stage'))), trip: Math.max(0, Math.min(30, (Number(q.get('trip')) || 1) - 1)), auto: q.get('auto') || '', real: q.get('real') !== '0', noShield: q.get('crashshield') === '0', fps: q.get('fps') === '1', same: false };
 const word36 = () => { const a = new Uint32Array(1); try { crypto.getRandomValues(a); } catch { a[0] = Date.now() * 7919; } return a[0].toString(36); };
 
 function boot() {
@@ -52,19 +52,19 @@ function boot() {
   // (a run that never got its end: the page was closed in it)
   { const l = kept.get('live', null); if (l) { l.quit = 1; pushRun(l); kept.del('live'); } }
   function pushRun(r) { const a = kept.get('runs', []); a.push(r); kept.set('runs', a.slice(-50)); }
-  const rowOf = quit => ({ at: new Date().toISOString().slice(0, 16), seed, trip: run.trip + 1, from: `${STAGES[run.stage0].id}${run.trip0 ? run.trip0 + 1 : ''}`, m: metersOf(run), c: run.cells, s: scoreOf(run), t: Math.round(run.t / HZ), end: run.over ? `${STAGES[run.stage].id}/${KINDS[run.cause].id}` : STAGES[run.stage].id, hits: run.hits.map(x => `${KINDS[x[0]].id}@${Math.round(x[1] / HZ)}`), big: run.big, miss: run.missed, stage: `${STAGES[run.stage].id}${run.trip ? run.trip + 1 : ''}`, col: opt.real ? 'real' : 'test', v: 'R4', quit: quit ? 1 : 0, next: null, pr: practice() ? 1 : 0, ms: Date.now() });
-  const practice = () => run.stage0 !== MOON || run.trip0 > 0 || !!bot;
+  const rowOf = quit => ({ at: new Date().toISOString().slice(0, 16), seed, trip: run.trip + 1, from: `${STAGES[run.stage0].id}${run.trip0 ? run.trip0 + 1 : ''}`, m: metersOf(run), c: run.cells, s: scoreOf(run), t: Math.round(run.t / HZ), end: run.over ? `${STAGES[run.stage].id}/${KINDS[run.cause].id}` : STAGES[run.stage].id, hits: run.hits.map(x => `${KINDS[x[0]].id}@${Math.round(x[1] / HZ)}`), big: run.big, miss: run.missed, stage: `${STAGES[run.stage].id}${run.trip ? run.trip + 1 : ''}`, col: opt.real ? 'real' : 'test', cs: run.crashShield ? 1 : 0, v: 'R6', quit: quit ? 1 : 0, next: null, pr: practice() ? 1 : 0, ms: Date.now() });
+  const practice = () => run.stage0 !== MOON || run.trip0 > 0 || !run.crashShield || !!bot;
 
   function start() {
     if (!loaded) return;
     if (mode === 'run' && run.t > HZ && !run.over) pushRun(rowOf(true));
     const a = kept.get('runs', []), l = a[a.length - 1]; if (l && l.next == null && l.ms) { l.next = Math.round((Date.now() - l.ms) / 1000); kept.set('runs', a); }
-    seed = opt.same && seed !== 'first' ? seed : opt.seed || word36(); run = createRun(seed, { stage: opt.stage, trip: opt.trip }); bot = opt.auto ? createBot({ seed, cow: true, bold: opt.auto === 'bold' }) : null;
+    seed = opt.same && seed !== 'first' ? seed : opt.seed || word36(); run = createRun(seed, { stage: opt.stage, trip: opt.trip, crashShield: !opt.noShield }); bot = opt.auto ? createBot({ seed, cow: true, bold: opt.auto === 'bold' }) : null;
     mode = 'run'; acc = 0; freeze = 0; keep(); view.reset(); open.hidden = end.hidden = true; panel.hidden = true; count.hidden = true; labBtn.hidden = true; hud.classList.add('is-on'); shown = { s: -1, c: -1 }; flV = 5; fl = 0; flash.style.opacity = '0'; sayEl.classList.remove('is-on'); word.classList.remove('is-on'); paintShields(-1); kept.del('live');
   }
   function finish() {
     mode = 'end'; endAt = performance.now(); if (sayT > 0) sayT = 1; wordT = 0; word.classList.remove('is-on'); kept.del('live'); pushRun(rowOf(false));
-    const s = scoreOf(run), m = metersOf(run), pr = practice(), was = kept.get('best4', 0); if (!pr && s > was) kept.set('best4', s);   // (best4: R4's track; a next change of the rules or the track = a new one)
+    const s = scoreOf(run), m = metersOf(run), pr = practice(), was = kept.get('best5', 0); if (!pr && s > was) kept.set('best5', s);   // (best5: R6's tighter track; a next change of the rules or the track = a new one)
     by.textContent = KINDS[run.cause].name; where.textContent = `${STAGES[run.stage].name}${run.trip ? ` · TRIP ${run.trip + 1}` : ''}`; score.textContent = s.toLocaleString('en-US');
     sum.textContent = `${m.toLocaleString('en-US')} m + ${run.cells} × ${CELL_PTS} · ${Math.floor(run.t / 3600)}:${String(Math.floor(run.t / HZ) % 60).padStart(2, '0')}`;
     best.textContent = pr ? 'PRACTICE' : s > was ? 'NEW BEST' : `YOUR BEST ${was.toLocaleString('en-US')}`; best.classList.toggle('is-new', !pr && s > was);
@@ -132,8 +132,8 @@ function boot() {
   // ---- the LAB panel
   const labBtn = h('button.ar-lab', { type: 'button', onclick: () => { panel.hidden = !panel.hidden; paintPanel(); } }, 'LAB'), out = h('textarea', { hidden: true, readonly: true }), note = h('p');
   const toggle = (label, get, set) => { const b = h('button', { type: 'button', onclick: () => { set(!get()); paintPanel(); } }, label); b.paint = () => b.setAttribute('aria-pressed', String(!!get())); return b; };
-  const stageBtns = STAGES.map((s, i) => (s.join ? null : h('button', { type: 'button', onclick: () => { opt.stage = i; start(); } }, s.name))).filter(Boolean), sws = [toggle('REAL COLORS', () => opt.real, v => { opt.real = v; colors(); }), toggle('TRIP 2 SPEED', () => opt.trip > 0, v => { opt.trip = v ? 1 : 0; }), toggle('SAME TRACK', () => opt.same, v => { opt.same = v; }), toggle('SHOW FPS', () => opt.fps, v => { opt.fps = v; fpsEl.hidden = !v; })];
-  const runsText = () => ['date, seed, trip, from, meters, cells, score, seconds, ended by, hits (prop@second), quit early, seconds until the next run, practice, big cells taken, big cells passed, stage reached, colors, rules', ...kept.get('runs', []).map(r => [r.at, r.seed, r.trip, r.from, r.m, r.c, r.s, r.t, r.end, r.hits.join(' ') || '-', r.quit ? 'quit' : '-', r.next == null ? '-' : r.next, r.pr ? 'practice' : '-', r.big ?? '-', r.miss ?? '-', r.stage || String(r.end).split('/')[0], r.col || 'test', r.v || 'R1'].join(', '))].join('\n');
+  const stageBtns = STAGES.map((s, i) => (s.join ? null : h('button', { type: 'button', onclick: () => { opt.stage = i; start(); } }, s.name))).filter(Boolean), sws = [toggle('REAL COLORS', () => opt.real, v => { opt.real = v; colors(); }), toggle('TRIP 2 SPEED', () => opt.trip > 0, v => { opt.trip = v ? 1 : 0; }), toggle('SAME TRACK', () => opt.same, v => { opt.same = v; }), toggle('NO CRASH SHIELD', () => opt.noShield, v => { opt.noShield = v; }), toggle('SHOW FPS', () => opt.fps, v => { opt.fps = v; fpsEl.hidden = !v; })];
+  const runsText = () => ['date, seed, trip, from, meters, cells, score, seconds, ended by, hits (prop@second), quit early, seconds until the next run, practice, big cells taken, big cells passed, stage reached, colors, crash shield, rules', ...kept.get('runs', []).map(r => [r.at, r.seed, r.trip, r.from, r.m, r.c, r.s, r.t, r.end, r.hits.join(' ') || '-', r.quit ? 'quit' : '-', r.next == null ? '-' : r.next, r.pr ? 'practice' : '-', r.big ?? '-', r.miss ?? '-', r.stage || String(r.end).split('/')[0], r.col || 'test', r.cs === 0 ? 'off' : 'on', r.v || 'R1'].join(', '))].join('\n');
   const copy = h('button', { type: 'button', onclick: () => { const t = runsText(), n = t.split('\n').length - 1, no = () => { out.hidden = false; out.value = t; out.focus(); out.select(); note.textContent = 'Copy it from the box.'; }; try { navigator.clipboard.writeText(t).then(() => { note.textContent = `${n} runs copied.`; }, no); } catch { no(); } } }, 'COPY MY RUNS');
   const panel = h('div.ar-panel', { hidden: true }, h('h3', 'START AT (PRACTICE)'), h('div.ar-row', ...stageBtns), h('h3', 'SWITCHES'), h('div.ar-row', ...sws), copy, note, out,
     h('p.ar-credits', 'The alien, his ship and the astronaut: made with Meshy. The Earth: NASA Earth Observatory (Blue Marble). The moon over the farm: NASA’s Scientific Visualization Studio (CGI Moon Kit). The moon buggy: Quaternius (CC0). Everything else is made in code.'));

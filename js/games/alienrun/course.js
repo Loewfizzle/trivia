@@ -1,6 +1,6 @@
 // THE ALIEN RUNNER — THE TRACK (docs/alienrun.md "THE TRACK"): hand-made pieces, chosen + ordered + mirrored by the seed. Pure, whole numbers.
 // A ROW is what meets him at one moment: three lanes, a letter each (tuning.js#KINDS, '.' = open). Rows stand a PACE apart, never closer than the fair gaps.
-import { M, HZ, sec, STAGES, MOON, FLIGHT, FARM, NY, TS, BEAM, tripPct, PACE, PACE_TRIP, MIN_GAP, AFTER_AIR, COW_CLEAR, SEEN, SETTLED, LANDED, FIRST_ROW, JOIN_IN, JOIN_OUT,
+import { M, HZ, sec, STAGES, MOON, FLIGHT, FARM, NY, TS, BEAM, tripPct, PACE, PACE_TRIP, HARD, MIN_GAP, AFTER_AIR, COW_CLEAR, SEEN, SETTLED, LANDED, FIRST_ROW, JOIN_IN, JOIN_OUT,
   LANE, JUMP, BOUNCE, SHIP, CELL_Y, CELL_STEP, BIG, CAM, J, D, KINDS, KIND, COW } from './tuning.js';
 
 // ---------------------------------------------------------------- the seed
@@ -49,37 +49,43 @@ export function poseOf(o, dist, out) {
 
 // ---------------------------------------------------------------- THE PIECES: [stage part, hard 1 … 3, rows…]; a row = 'lanes' or 'lanes cells'
 // cells: a<lane> = an arc over the jump (or the climb) of this row · b<lane> = a line in a lane on the way to this row · x<from><to> = across a lane change on the way (one such line a piece)
+// (R6: the last line of every stage = its 18 new, tight pieces)
 // +<lane> = a BIG CELL over / under the prop of that lane, ALWAYS placed: only where a jump, a duck or a bounce takes it, only in a row that has an open lane too
 const P = (part, hard, ...rows) => ({ part, hard, rows: rows.map(r => { const [l, ...k] = r.split(' '), b = k.find(x => x[0] === '+'); return { l, c: k.find(x => x[0] !== '+') || '', b: b ? Number(b[1]) : -1 }; }) });
 export const PIECES = Object.freeze({
   [MOON]: [
     P(0, 1, 'rrr a1', '.Lr +2'), P(0, 1, 'L.r +2', '.rL b1'), P(0, 2, 'LrL a1', 'rL. +0'), P(0, 2, '.LL x10', 'rr. a1', 'L.L x21'), P(0, 3, 'rLL a0', 'L.r a2', '.rL +1'),
     P(0, 1, '.r. +1', 'r.L b1'), P(0, 2, 'r.r +2', 'LrL a1', '.Lr b0'), P(0, 3, 'LL. x12', 'r.L +0', 'rrr a1', '.rL b1'),
-    P(1, 1, 'ddd b1', 'A.d +2'), P(1, 1, 'B.r +2', 'ddd b1'), P(1, 2, 'LdB b1', 'r.r +0', '.dL b1'), P(1, 2, 'A.A x01', '.Ld b2', 'rrr a0'), P(1, 3, 'dLr a2', 'd.B +0', 'rrr a1'),
+    P(1, 1, 'ddd b1', 'A.d b2'), P(1, 1, 'B.r +2', 'ddd b1'), P(1, 2, 'LdB b1', 'r.r +0', '.dL b1'), P(1, 2, 'A.A x01', '.Ld b2', 'rrr a0'), P(1, 3, 'dLr a2', 'd.B +0', 'rrr a1'),
     P(1, 1, '.d. +1', 'r.B b0'), P(1, 2, 'rrr a1', 'ddd b1', '.Lr +2'), P(1, 3, 'B.d b2', '.rL +1', 'ddd b1'),
+    P(0, 3, 'LL. x12', '.Lr +2', 'rLr a0', 'L.L x01'), P(1, 3, 'AA. b2', '.BL', 'LdL b1', 'rrr'), P(1, 3, '.LB b0', 'BL.', 'ddd b1', 'LrL a1'),
   ],
   [FLIGHT]: [
     P(0, 1, 's.s x01', '.s. x10', 's.s'), P(0, 1, '.ss x10', 's.s x01', 'ss. x12'), P(0, 2, 'S.s x01', '.sS x10', 's.S x01'), P(0, 3, 'sS. x12', '.Ss x10', 'S.s x01'), P(0, 2, '.s. x10', 'S.S x01', '.ss x10'),
     P(1, 1, 'lll a1', 'h.m +0', 'hhh b1'), P(1, 1, 'hhh b1', '.ml +2', 'lll a0'), P(1, 2, 'm.l +2', 'lll a1', '.mh b2'), P(1, 3, 'lmh a0', 'm.h +2', 'lll b1'),
     P(1, 1, '.l. +1', 'h.m b0'), P(1, 2, 'h.l +0', '.hm b1', 'lll a1'), P(1, 3, 'lll a1', 'hhh b1', '.mh +2'),
     P(2, 1, 'b.b x01', '.bb x10', 'b.b x01'), P(2, 1, '.b. x10', 'b.b x01', 'bb. x12'), P(2, 2, 'bb. x12', 'b.b x21', '.bb x10', 'b.b'), P(2, 3, '.bb x10', 'bb. x01', 'b.b x21'), P(2, 2, 'b.b x01', '.b. x12', 'b.b x21', '.bb x10'),
+    P(0, 3, 'ss. x12', '.sS', 's.s x01', 'Ss.'), P(1, 3, 'mlm a1', 'mmh b2', '.ml +2'), P(1, 3, 'hmm b0', 'mml a2', 'h.m +0'), P(2, 3, 'bb. b2', '.bb', 'b.b x01', 'bb. x12'), P(2, 3, '.bb b0', 'bb.', '.bb', 'b.b x01'),
   ],
   [FARM]: [
     P(0, 1, 'fff a1', '.f. +1'), P(0, 1, 'cf. +0', 'fff', 'f.f b0'), P(0, 2, 'f.f b1', '.ff x10', 'fff a0'), P(0, 2, '.fc +2', 'fff', 'ff. x12'), P(0, 3, 'ff. x12', 'fcf b1', 'fff', 'f.f b0'),
     P(0, 1, 'f.f +0', '.f. x10'), P(0, 2, '.f. x10', 'f.f b1', 'fff a1', 'ff. +1'), P(0, 3, 'cf. +0', 'fff', '.fc +2', 'fff', 'f.f b1'),
     P(1, 1, 'y.y +0', 'CC. x12'), P(1, 1, 'PPP b1', '.yy +1'), P(1, 2, '.CC x10', 'y.y a2', 'PPP b1'), P(1, 2, 'CCy a2', 'y.y +0', 'yyy a1'), P(1, 3, 'PPP b1', 'CC. x12', 'yCC a0', '.yy b2'),
     P(1, 2, '.y. +1', 'yyy a1', 'PPP b1', 'CC. x12'), P(1, 3, 'yy. +0', '.CC x10', 'PPP b1', 'y.y a2'),
+    P(0, 3, 'ff. b2', '.ff', 'fff a0', 'f.f +2'), P(1, 3, 'CC. b2', '.yy +2', 'yyy a0', 'PPP b0'), P(1, 3, 'CCy a2', 'yCC a0', 'PPP b0', 'yy. +0'),
   ],
   [NY]: [
     P(0, 1, 't.q +2', 'qqq a1', '.tt x10'), P(0, 1, '.tq +2', 'q.t x01', 'tq. a1'), P(0, 2, 'tqt a1', 'q.t +0', '.tt x10', 'qqq a0'), P(0, 2, 'tt. x12', 't.q +2', 'qtt a0', 'tq. a1'), P(0, 3, 'qtt a0', 'tqT a1', 'q.t +0', 'qqq a1'),
     P(0, 2, 'T.q +2', '.qt', 'qqq a1'), P(0, 3, 't.t b1', 'qtq a0', '.qT +1', 'tt. x12'),
-    P(1, 1, 'u.o +2', 'ooo b1', '.tu x10'), P(1, 1, 'w.q +2', '.ow', 't.t x01'), P(1, 2, 'uq. +1', 'otw b0', 'q.t x01'), P(1, 2, 'tou b1', 'qqq a1', '.wt x10', 'ot. +0'), P(1, 3, 'wot b1', 'uqt a1', 'ooo b1', 'q.w a0'),
+    P(1, 1, 'u.o b2', 'ooo b1', '.tu x10'), P(1, 1, 'w.q +2', '.ow', 't.t x01'), P(1, 2, 'uq. +1', 'otw b0', 'q.t x01'), P(1, 2, 'tou b1', 'qqq a1', '.wt x10', 'ot. +0'), P(1, 3, 'wot b1', 'uqt a1', 'ooo b1', 'q.w a0'),
     P(1, 2, '.oq +1', 'q.w', 'ooo b0'), P(1, 3, 'qqq a1', 'ooo b1', 't.q +2', 'otw b0'),
+    P(0, 3, 'tq. +1', '.tt b0', 'tqt a1', 'q.t +0'), P(0, 3, 'qtt a0', 'ttq a2', 'q.t +0', '.tq +2'), P(1, 3, 'tto b2', 'qtt a0', 'ooo b0', 'w.q +2'), P(1, 3, 'ot. b2', '.tw b0', 'qqq a0', 'o.t +0'),
   ],
   [TS]: [
     P(0, 1, 't.w x01', 'oqt a1', 't.o +2', 'qqq a1'), P(0, 1, 'u.q +2', '.ot b1', 'qqq a0', 'tt. x12'), P(0, 2, 'qtt a0', 'w.o +2', '.tt x10', 'ooo b0'),
     P(0, 2, 'tqt a1', 'ooo b1', 'q.u +0', '.wt x10'), P(0, 3, 'otw b0', 'q.t +0', 'qqq a1', 'tto b2'), P(0, 3, 'wqt a1', 't.o +2', '.ut x10', 'qqq a0'),
-    P(0, 1, '.q. +1', 't.o b1', 'qqq a1'), P(0, 2, 'qqq a1', 'ooo b1', 'T.q +2', '.tt x10'), P(0, 2, 't.t b1', 'qto a0', '.ow +1', 'q.t b0'), P(0, 3, 'o.w +0', 'tqt a1', '.oq +2', 'tt. x12'),
+    P(0, 1, '.q. +1', 't.o b1', 'qqq a1'), P(0, 2, 'qqq a1', 'ooo b1', 'T.q +2', '.tt x10'), P(0, 2, 't.t b1', 'qto a0', '.ow +1', 'q.t b0'), P(0, 3, 'o.w b1', 'tqt a1', '.oq +2', 'tt. x12'),
+    P(0, 3, 'tto b2', 'qtt a0', 'o.t +0', 'tq. +1'), P(0, 3, '.tt b0', 'tq. +1', 'qqq a2', 'o.t +0'), P(0, 3, 'tqt a1', 'o.w +0', 'wtq a2', '.to b0'),
   ],
 });
 /** the run opens with these two: one move at a time */
@@ -209,10 +215,10 @@ export function buildTrip(seed, trip, { first = -1, opening = false } = {}) {
       const beat = sec(pace(S.i, whole));
       let piece = queue.shift();
       if (!piece) {
-        // easy to hard inside a part (trip 2 on: the hard ones first), the least used first, never the same twice in a row
-        const want = trip === 0 ? 1 + 2 * p : 3 - 2 * p;
+        // trip 1: harder from the start of a stage to its end (HARD; R6: no reset at its half); trip 2 on: the hard ones first in every part; the least used first, never the same twice in a row
+        const H = HARD[STAGES[S.i].id], want = trip === 0 ? H[0] + (H[1] - H[0]) * whole : 3 - 2 * p;
         let best = null, score = 1e9;
-        for (const q of pool) { if (q.part !== at || q === lastPiece) continue; const s = (used.get(q) || 0) * 4 + Math.abs(q.hard - want) + rng.int(100) / 45 + (last && idle(last.l, q.rows[0].l) && idle(last.l, turn(q.rows[0].l, true)) ? 1.5 : 0); if (s < score) { score = s; best = q; } }
+        for (const q of pool) { if (q.part !== at || q === lastPiece) continue; const s = (used.get(q) || 0) * 3 + Math.abs(q.hard - want) * 1.2 + rng.int(100) / 45 + (last && idle(last.l, q.rows[0].l) && idle(last.l, turn(q.rows[0].l, true)) ? 1.5 : 0); if (s < score) { score = s; best = q; } }
         piece = best;
       }
       used.set(piece, (used.get(piece) || 0) + 1);

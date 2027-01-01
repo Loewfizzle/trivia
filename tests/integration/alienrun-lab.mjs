@@ -4,6 +4,7 @@
 //   --shots  one picture a stage (+ its second half) at 390 × 844 × 2 with the bot at the wheel, the start card, the end card
 //   --props  every prop + the big cells, alone on the road, 1.2 s and 0.45 s before it arrives (--gray = in black and white, --test = the old test colors)
 //   --poses  his moves as strips, eight to ten pictures each, side by side (--gray too); --strips "flight:0.3,0.5 crash:0.1,0.3" = whole pictures at those parts of a stage (0.97@20/40/60 = from there on, those ticks side by side; --moves '{"30":"l"}')
+//   --pieces <folder>  the 18 new pieces of R6, each as he sees it: a picture a row, 1.2 s before it arrives, the bold bot at the wheel (--gray)
 //   --speckle the force field as an iPhone rounds it (R6): the shader of R5 must show the green speckles, today's must not
 //   --film   <file.mp4> --stage flight --from 0 --to 43: the bot's run, picture by picture (60 a second), through ffmpeg (FFMPEG = its path)
 //   --speed  390 × 844 × 3, the processor slowed, a stage a run: every frame counted (a timing run: it waits for a quiet machine)
@@ -40,8 +41,8 @@ if (has('touch')) {
   // a run nobody steers: three hits, the end card, PLAY AGAIN with a thumb
   await p.evaluate('__ar.start()'); await p.waitForFunction("__ar.mode() === 'end' && !document.querySelector('.ar-end').hidden", { timeout: 30000 }); const card = await p.evaluate("document.querySelector('.ar-end').innerText.replace(/\\n+/g, ' | ')"); ok(/^(A|AN|THE) /.test(card) && /THE MOON/.test(card), `the end card: ${card}`);
   await sleep(450); const B = await p.evaluate("(() => { const q = document.querySelector('.ar-again').getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2, q.width, q.height]; })()"); await T('touchStart', B[0], B[1]); await T('touchEnd'); await sleep(250); ok((await p.evaluate("__ar.mode()")) === 'run' && B[3] >= 60, 'PLAY AGAIN: a new run within half a second');
-  const text = await p.evaluate('__ar.runsText()'); ok(text.split('\n').length >= 2 && /touch/.test(text) && /@\d/.test(text) && /, moon, real, R4$/.test(text), `COPY MY RUNS: ${text.split('\n').pop()}`);
-  await p.evaluate(() => { const a = JSON.parse(localStorage.getItem('ar:runs')); a.unshift({ at: '2026-12-31T14:00', seed: 'old', trip: 1, from: 'moon', m: 100, c: 2, s: 120, t: 9, end: 'moon/rock', hits: [], quit: 0, next: 3, pr: 0 }); localStorage.setItem('ar:runs', JSON.stringify(a)); }); ok(/^.*old.*, -, -, moon, test, R1$/m.test(await p.evaluate('__ar.runsText()')), 'an old run stays in the list, marked R1');
+  const text = await p.evaluate('__ar.runsText()'); ok(text.split('\n').length >= 2 && /touch/.test(text) && /@\d/.test(text) && /, moon, real, on, R6$/.test(text), `COPY MY RUNS: ${text.split('\n').pop()}`);
+  await p.evaluate(() => { const a = JSON.parse(localStorage.getItem('ar:runs')); a.unshift({ at: '2026-12-31T14:00', seed: 'old', trip: 1, from: 'moon', m: 100, c: 2, s: 120, t: 9, end: 'moon/rock', hits: [], quit: 0, next: 3, pr: 0 }); localStorage.setItem('ar:runs', JSON.stringify(a)); }); ok(/^.*old.*, -, -, moon, test, on, R1$/m.test(await p.evaluate('__ar.runsText()')), 'an old run stays in the list, marked R1');
   // the switch: REAL COLORS on by default; off = the old test colors + their key on the start card
   const shows = q => p.evaluate(q => getComputedStyle(document.querySelector(q)).display !== 'none', q); ok((await shows('.ar-moves')) && !(await shows('.ar-key')), 'REAL COLORS on: the four moves, no color key');
   await p.evaluate(() => [...document.querySelectorAll('.ar-panel button')].find(b => b.textContent === 'REAL COLORS').click()); ok(!(await shows('.ar-moves')) && (await shows('.ar-key')) && !(await p.evaluate("__ar.opt.real")), 'the switch: the old test colors come back'); await close();
@@ -102,6 +103,15 @@ if (has('speckle')) {
     const good = shot(BUBBLE_F), diff = a => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - good[i]) + Math.abs(a[i + 1] - good[i + 1]) + Math.abs(a[i + 2] - good[i + 2]) > 24) n++; return n; }, out = [diff(shot(phone(r5(BUBBLE_F)))), diff(shot(phone(BUBBLE_F)))]; r.dispose(); return out;
   });
   ok(old > 500, `the force field of R5, rounded as an iPhone does: ${old} wrong pixels (the green speckles)`); ok(now === 0, `today's: ${now} wrong pixels`); await close();
+}
+if (has('pieces')) {
+  const dir = opt('pieces', './shots'); mkdirSync(dir, { recursive: true }); const NEW = { moon: [0, 16, 19], flight: [1, 17, 22], farm: [3, 15, 18], ny: [4, 14, 18], ts: [5, 10, 13] };
+  await Promise.all(Object.entries(NEW).map(async ([s, [n, a, z]]) => { const { p, close } = await still(`?stage=${s}&seed=poses`); if (has('gray')) await p.evaluate('window.__gray = true');
+    for (let i = a; i < z; i++) { const url = await p.evaluate(async (n, i) => {
+      const C = await import('/js/games/alienrun/course.js'), E = await import('/js/games/alienrun/engine.js'), { createBot } = await import('/js/games/alienrun/bot.js'); let seed, rows; for (let k = 0; k < 400 && !rows; k++) { const c = C.buildTrip(`p${k}`, 0, { first: n }), id = r => r.s === n && /^\d+$/.test(r.piece) && Number(r.piece.slice(2)) === i, f = c.rows.findIndex(id); if (f > 0 || (f === 0 && k > 200)) { const q = []; for (let j = f; c.rows[j] && id(c.rows[j]) && q.length < C.PIECES[n][i].rows.length; j++) q.push(c.rows[j]); if (q.length === C.PIECES[n][i].rows.length) { seed = `p${k}`; rows = q; } } } if (!rows) return null;
+      const src = __ar.view.renderer.domElement, out = document.createElement('canvas'), c = out.getContext('2d'); out.width = rows.length * 394; out.height = 844; if (window.__gray) c.filter = 'grayscale(1)';
+      const run = E.createRun(seed, { stage: n }), bot = createBot({ seed, bold: true, cow: true }), prev = {}; __ar.start(); __ar.hold(true); __ar.view.reset(); let j = 0; while (j < rows.length) { prev.d = run.d; prev.x = run.x; prev.y = run.y; bot.act(run); E.step(run); const near = rows[j].d - run.d <= run.v * 72; if (near || rows[j].d - run.d < run.v * 110) __ar.view.draw(run, prev, 1, 1 / 60); if (near) { c.drawImage(src, j * 394, 0, 390, 844); j++; } } return out.toDataURL('image/png').slice(22);
+    }, n, i); ok(!!url, `${s}, new piece ${i}: seen`); if (url) writeFileSync(join(dir, `${s}-${i}.png`), Buffer.from(url, 'base64')); } await close(); }));
 }
 if (has('bounce')) {
   // the cow, touched: eight pictures from just before to the top of the bounce

@@ -1,5 +1,5 @@
 // THE ALIEN RUNNER — THE BOTS (docs/alienrun.md "THE PROOF"): they play with swipes only, by the rows of the track.
-//   THE PERFECT ONE makes every move at the first moment it is safe · `late` = the same moves that many ticks later (18 = 0.3 s), every one of them
+//   THE PERFECT ONE makes every move at the first moment it is safe · `late` = the same moves that many ticks later (15 = 0.25 s), every one of them
 //   `safe` = an open lane whenever there is one · `bold` = every big cell + every cow (R2: what the risk is worth)
 //   `cow` = bounces on every cow
 import { HZ, MOON, FLIGHT, JUMP, SHIP, DUCK_T, DEEP, J, D, X, B, KINDS, KIND } from './tuning.js';

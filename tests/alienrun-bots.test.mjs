@@ -16,10 +16,10 @@ test('BOLD BEATS SAFE: the open lane whenever there is one = 20 to 25 % fewer po
   const less = 100 * (1 - safe / bold); assert.ok(less >= 20 && less <= 25, `${less.toFixed(1)} %`);
 });
 
-test(`THE BOTS (${N} seeds): the perfect one never hit in three trips; 0.3 s late still finishes trip 1; every bounce lands on a clear road`, () => {
+test(`THE BOTS (${N} seeds): the perfect one never hit in three trips; 0.25 s late (R6; 0.3 before) still finishes trip 1; every bounce lands on a clear road`, () => {
   let late = 0;
   for (let i = 0; i < N; i++) {
-    const a = play({}, 3, `s${i}`); assert.equal(a.hits.length, 0, `seed ${i}`); if (!play({ late: 18 }, 1, `s${i}`).over) late++;
+    const a = play({}, 3, `s${i}`); assert.equal(a.hits.length, 0, `seed ${i}`); if (!play({ late: 15 }, 1, `s${i}`).over) late++;
     const c = play({ cow: true }, 2, `s${i}`); assert.equal(c.hits.length, 0); assert.ok(c.bounces > 0);
     assert.equal(scoreOf(a), metersOf(a) + 10 * a.cells);
   }

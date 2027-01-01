@@ -11,9 +11,10 @@ export const EV = Object.freeze({ LANE: 1, JUMP: 2, DUCK: 3, LAND: 4, SLAM: 5, B
 
 const P = { x: 0, y: 0, r: 0, side: 0 };
 /** opts: stage (0 moon · 1 flight · 3 farm · 4 New York · 5 Times Square), trip (0 = the first) */
-export function createRun(seed, { stage = MOON, trip = 0 } = {}) {
+/** crashShield: false = the crash gives no shield back (R6: a switch of the lab, off by default) */
+export function createRun(seed, { stage = MOON, trip = 0, crashShield = true } = {}) {
   const from = trip * TRIP_LEN + SEG[stage].from;
-  const run = { seed: String(seed), stage0: stage, trip0: trip, from, d: from, t: 0, x: 0, lane: 1, y: 0, st: RUN, at: 0, y0: 0, want: '', wantT: -99, shields: SHIELDS, slow: 0, safe: 0, cells: 0, got: 0, big: 0, missed: 0, over: false, cause: -1,
+  const run = { seed: String(seed), stage0: stage, trip0: trip, crashShield, from, d: from, t: 0, x: 0, lane: 1, y: 0, st: RUN, at: 0, y0: 0, want: '', wantT: -99, shields: SHIELDS, slow: 0, safe: 0, cells: 0, got: 0, big: 0, missed: 0, over: false, cause: -1,
     stage, trip, hits: [], bounces: 0, ev: [], log: [], course: null, o0: 0, c0: 0, r0: 0, taken: null, warned: 0 };
   run.course = buildTrip(run.seed, trip, { first: stage, opening: stage === MOON && trip === 0 }); fresh(run); run.y = rest(run);
   return run;
@@ -73,7 +74,7 @@ export function step(run) {
   const st = stageAt(run.d);
   if (st !== run.stage) {
     run.stage = st; run.st = RUN; run.at = 0; run.want = ''; run.y = rest(run); run.ev.push([EV.STAGE, st, 0]);
-    if (st === CRASH || st === TS) { if (run.shields < SHIELDS) { run.shields++; run.ev.push([EV.SHIELD, run.shields, 0]); } }
+    if ((st === CRASH && run.crashShield) || st === TS) { if (run.shields < SHIELDS) { run.shields++; run.ev.push([EV.SHIELD, run.shields, 0]); } }
     if (tripOf(run.d) !== run.trip) { run.trip = tripOf(run.d); run.course = buildTrip(run.seed, run.trip); fresh(run); }
   }
   // ---- sideways + up
@@ -124,8 +125,8 @@ export function step(run) {
 }
 
 /** a run again from its seed + its swipes: up to `ticks` (or its end) */
-export function replay({ seed, stage = MOON, trip = 0, log, ticks = Infinity }) {
-  const run = createRun(seed, { stage, trip }); let i = 0;
+export function replay({ seed, stage = MOON, trip = 0, crashShield = true, log, ticks = Infinity }) {
+  const run = createRun(seed, { stage, trip, crashShield }); let i = 0;
   while (!run.over && run.t < ticks) { while (i < log.length && log[i][0] === run.t) swipe(run, log[i++][1]); step(run); if (i >= log.length && ticks === Infinity && run.t > (log.length ? log[log.length - 1][0] : 0) + 60 * HZ) break; }
   return run;
 }

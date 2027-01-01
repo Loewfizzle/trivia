@@ -19,11 +19,13 @@ export const MOON = 0, FLIGHT = 1, CRASH = 2, FARM = 3, NY = 4, TS = 5, BEAM = 6
 export const tripPct = trip => (trip <= 0 ? 100 : trip === 1 ? 125 : Math.min(200, 130 + trip * 10));
 
 // ---- THE PACE: seconds between two forced moves, trip 1 from the start of a stage to its end; later trips one number
-export const PACE = Object.freeze({ moon: [1.8, 1.5], flight: [1.5, 1.3], farm: [1.3, 1.15], ny: [1.05, 1.0], ts: [1.0, 1.0] });
-export const PACE_TRIP = Object.freeze([null, 0.9, 0.75, 0.65]);     // trip 2, 3, 4 and on
+export const PACE = Object.freeze({ moon: [1.8, 1.0], flight: [1.0, 0.92], farm: [0.92, 0.84], ny: [0.82, 0.76], ts: [0.75, 0.72] });
+export const PACE_TRIP = Object.freeze([null, 0.74, 0.68, 0.62]);     // trip 2, 3, 4 and on
+/** HOW HARD the pieces of trip 1 are (1 … 3), from the start of a stage to its end, no reset at its half (R6) */
+export const HARD = Object.freeze({ moon: [1, 2.6], flight: [1.8, 3], farm: [2.2, 3], ny: [2.6, 3.2], ts: [2.8, 3.4] });
 /** never closer than this (s): trip 1 · trip 1 from New York on · trip 2 · after that */
-export const MIN_GAP = Object.freeze({ one: 0.9, city: 0.75, two: 0.7, on: 0.55 });
-export const AFTER_AIR = 0.3;        // he is down (or level) this long before the next forced move
+export const MIN_GAP = Object.freeze({ one: 0.75, city: 0.62, two: 0.65, on: 0.55 });
+export const AFTER_AIR = 0.25;       // he is down (or level) this long before the next forced move
 export const COW_CLEAR = 1.0;        // all lanes clear after a bounce's landing
 export const SEEN = 1.2;             // everything is in plain sight this long before it arrives
 export const SETTLED = 0.85;         // a moving thing stands in its lane this long before (the rule: 0.8 at least)
