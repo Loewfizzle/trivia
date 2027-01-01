@@ -30,6 +30,9 @@ const CEL_V = `attribute vec4 aC; varying vec4 vC; varying vec3 vN; varying vec3
 #ifdef ARMS
 attribute float aK;
 #endif
+#ifdef HEAD
+attribute float aK; attribute float aH;
+#endif
 void main() {
   vec3 p = position, n = normal;
   #ifdef ARMS
@@ -37,20 +40,26 @@ void main() {
     float r = step(127.5, aK), k = (aK - r * 128.0) / 127.0, s = r > 0.5 ? -1.0 : 1.0, ph = uT * 11.0 + r * 2.1 + instanceMatrix[3].x;
     float a = k * s * (0.55 + 0.75 * sin(ph)), c = cos(a), q = sin(a); vec3 o = vec3(0.27 * s, 1.36, -0.42); p -= o; p.xy = mat2(c, q, -q, c) * p.xy; n.xy = mat2(c, q, -q, c) * n.xy; p.z += k * 0.12 * cos(ph); p += o; }
   #endif
+  #ifdef HEAD
+  { float a = aK / 255.0 * aH, c = cos(a), q = sin(a); p.z -= HEAD; p.xz = mat2(c, -q, q, c) * p.xz; n.xz = mat2(c, -q, q, c) * n.xz; p.z += HEAD; }   // (her head + neck turn about the foot of the neck)
+  #endif
   #ifdef USE_INSTANCING
   mat4 M = modelMatrix * instanceMatrix;
   #else
   mat4 M = modelMatrix;
   #endif
   vec4 w = M * vec4(p, 1.0); vW = w.xyz; vec3 sx = vec3(dot(M[0].xyz, M[0].xyz), dot(M[1].xyz, M[1].xyz), dot(M[2].xyz, M[2].xyz)); vN = mat3(M) * (n / sx); vC = aC; vec4 v = viewMatrix * w; vD = -v.z; gl_Position = projectionMatrix * v; }`;
-const CEL_F = `${CEL} varying vec4 vC; varying vec3 vN; varying vec3 vW; varying float vD; uniform vec3 uRim; uniform float uFlash; uniform vec3 uEye;
+const CEL_F = `${CEL} varying vec4 vC; varying vec3 vN; varying vec3 vW; varying float vD; uniform vec3 uRim; uniform float uFlash; uniform vec3 uEye; uniform vec3 uShade;
 void main() { vec3 n = normalize(vN), v = normalize(uEye - vW); float g = vC.a > 1.5 ? smoothstep(0.2, 0.9, sin(uT * 2.4 + floor(vW.x * 0.2) * 2.0)) * 0.9 + 0.05 : vC.a; vec3 c = mix(arCel(vC.rgb, dot(n, uSun)), vC.rgb * (vC.a > 1.5 ? 0.4 + 0.6 * g : 1.0), step(0.02, vC.a));
+  #ifdef SHADED
+  { float l = dot(n, uSun), w = fwidth(l) + 0.012; c = mix(vC.rgb * uShade + vec3(0.0, 0.004, 0.02), c, max(smoothstep(-w, w, l - 0.04), step(0.02, vC.a))); }
+  #endif
   #ifdef RIM
   { float r = 1.0 - max(dot(n, v), 0.0), w = fwidth(r) + 0.01; c = mix(c, uRim, smoothstep(-w, w, r - 0.66) * step(vC.a, 0.02) * smoothstep(-0.1, 0.2, n.y + n.x * 0.6)); }
   #endif
   c = mix(c, vec3(1.0), uFlash); float f = smoothstep(uFog.x, uFog.y, vD); gl_FragColor = vec4(mix(c, uFogC, f), g * (1.0 - f)); }`;
-/** comic light: a corner's color + how much it glows (`aC`; 2 = it blinks slowly) */
-export const celMat = ({ rim = 0, arms = false, both = false } = {}) => new THREE.ShaderMaterial({ vertexShader: CEL_V, fragmentShader: CEL_F, uniforms: own({ uRim: { value: v3(rim || 0xffffff) }, uFlash: { value: 0 } }), defines: { ...(rim ? { RIM: 1 } : {}), ...(arms ? { ARMS: 1 } : {}) }, side: both ? THREE.DoubleSide : THREE.FrontSide });
+/** comic light: a corner's color + how much it glows (`aC`; 2 = it blinks slowly); `shade` = [its color, the same in the shade]: a thing whose shade has a color of its own; `head` = where a neck turns (`aH` = how far) */
+export const celMat = ({ rim = 0, arms = false, both = false, shade = null, head = 0 } = {}) => new THREE.ShaderMaterial({ vertexShader: CEL_V, fragmentShader: CEL_F, uniforms: own({ uRim: { value: v3(rim || 0xffffff) }, uFlash: { value: 0 }, ...(shade ? { uShade: { value: new THREE.Vector3(...hx(shade[1]).map((v, i) => v / Math.max(0.04, hx(shade[0])[i]))) } } : {}) }), defines: { ...(rim ? { RIM: 1 } : {}), ...(arms ? { ARMS: 1 } : {}), ...(shade ? { SHADED: 1 } : {}), ...(head ? { HEAD: head.toFixed(3) } : {}) }, side: both ? THREE.DoubleSide : THREE.FrontSide });
 
 /** THE OUTLINE: the shape once more, inside out, pushed along its normals (averaged by place): ~2 points near, thinner far away; against the sky it turns mid-blue */
 export const EDGE_V = (body, pt = 2, most = 0.05) => `attribute vec3 aE; uniform float uPt; uniform vec3 uEye; uniform float uT; varying float vS; varying float vD;
@@ -65,6 +74,7 @@ void main() { vec3 p = position, n = aE; ${body.main || ''}
 const EDGE_F = sky => `uniform vec3 uFogC; uniform vec2 uFog; varying float vS; varying float vD;
 void main() { vec3 c = ${sky ? 'mix(vec3(0.043, 0.063, 0.157), vec3(0.435, 0.561, 0.847), smoothstep(-0.002, 0.008, vS))' : 'vec3(0.039, 0.063, 0.125)'}; gl_FragColor = vec4(mix(c, uFogC, smoothstep(uFog.x * 0.5, uFog.y * 0.8, vD)), 0.0); }`;
 const ARMS_E = { head: 'attribute float aK;', main: `{ float r = step(127.5, aK), k = (aK - r * 128.0) / 127.0, s = r > 0.5 ? -1.0 : 1.0, ph = uT * 11.0 + r * 2.1 + instanceMatrix[3].x; float a = k * s * (0.55 + 0.75 * sin(ph)), c = cos(a), q = sin(a); vec3 o = vec3(0.27 * s, 1.36, -0.42); p -= o; p.xy = mat2(c, q, -q, c) * p.xy; n.xy = mat2(c, q, -q, c) * n.xy; p.z += k * 0.12 * cos(ph); p += o; }` };
+export const headEdge = z => ({ head: 'attribute float aK; attribute float aH;', main: `{ float a = aK / 255.0 * aH, c = cos(a), q = sin(a); p.z -= ${z.toFixed(3)}; p.xz = mat2(c, -q, q, c) * p.xz; n.xz = mat2(c, -q, q, c) * n.xz; p.z += ${z.toFixed(3)}; }` });
 /** `pt` = how wide in points, `most` = never wider than this in meters (what must keep its line far away gets more), `sky` false = dark against the sky too */
 export const edgeMat = (body, uniforms = {}, pt = 2, most = 0.05, sky = true) => new THREE.ShaderMaterial({ vertexShader: EDGE_V(body === 'arms' ? ARMS_E : body || {}, pt, most), fragmentShader: EDGE_F(sky), uniforms: own(uniforms), side: THREE.BackSide });
 /** gives a geometry its outline's normals (`aE`): one a place, every face there counts */

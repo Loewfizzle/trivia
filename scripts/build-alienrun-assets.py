@@ -291,10 +291,24 @@ def vote(kind, F, P, rounds=6, n=8):
     return kind
 
 
-def coarse(P, F, cell, *fields):
-    """corners in one small cube become one (their middle): a model too fine to collapse in one go"""
-    _, inv = np.unique(np.floor(P / cell).astype(np.int64), axis=0, return_inverse=True); inv = inv.reshape(-1); n = inv.max() + 1; c = np.bincount(inv, minlength=n)[:, None]; mean = lambda A: np.stack([np.bincount(inv, A[:, k], n) for k in range(A.shape[1])], 1) / c
-    T = inv[F]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; _, one = np.unique(np.sort(T, 1), axis=0, return_index=True); return (mean(P), T[np.sort(one)]) + tuple(mean(f) for f in fields)
+def coarse(P, N, h, col):
+    """a closed new skin over a model too fine to collapse: how far each point of a grid lies outside (by the nearest corner + its normal), then the surface where that is 0, cut out of
+    six tetrahedra a cube: never a hole, never an edge with three faces. → P, F, the color there"""
+    lo = P.min(0) - 4 * h; n = np.ceil((P.max(0) - lo) / h).astype(int) + 5; size = int(n.prod()); at = lambda I: (I[:, 0] * n[1] + I[:, 1]) * n[2] + I[:, 2]; base = np.round((P - lo) / h).astype(np.int64); best = np.full(size, 9.0); who = np.full(size, -1, np.int64); w = np.zeros(size); C = np.zeros((size, 3)); off = [(a, b, c) for a in range(-2, 3) for b in range(-2, 3) for c in range(-2, 3) if a * a + b * b + c * c < 9]
+    for o in off:
+        I = base + o; d = ((I * h + lo - P) ** 2).sum(1); g = at(I); np.minimum.at(best, g, d); hit = d <= best[g]; who[g[hit]] = np.nonzero(hit)[0]; k = np.exp(-d / (h * h * 0.5)); w += np.bincount(g, k, size); C += np.stack([np.bincount(g, k * col[:, c], size) for c in range(3)], 1)
+    G = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing='ij'), -1).reshape(-1, 3); X = G * h + lo; f = np.zeros(size); q = who >= 0; f[q] = ((X[q] - P[who[q]]) * N[who[q]]).sum(1); C[q] /= w[q][:, None].clip(1e-9); f[q & (np.abs(f) < 1e-7)] = 1e-7
+    A = f.reshape(n); known = q.reshape(n); last = np.ones(n[1:])   # (what no corner is near: the same side as the last point before it)
+    for x in range(n[0]): A[x] = np.where(known[x], A[x], np.sign(last) * h); last = A[x]
+    f = A.reshape(-1); cube = G[(G < n - 1).all(1)]; T = []
+    for a, b in ((0, 1), (1, 0), (0, 2), (2, 0), (1, 2), (2, 1)):
+        e = np.eye(3, dtype=np.int64); t = np.stack([at(cube), at(cube + e[a]), at(cube + e[a] + e[b]), at(cube + 1)], 1); T.append(t if (b - a) % 3 == 1 else t[:, [0, 2, 1, 3]])
+    T = np.concatenate(T); ins = f[T] < 0; c = ins.sum(1); out = []; edge = lambda t, a, b: np.sort(np.stack([t[:, a], t[:, b]], 1), 1)
+    for k in range(4):
+        r = [x for x in range(4) if x != k]; r = r if k % 2 == 0 else [r[0], r[2], r[1]]; t = T[(c == 1) & ins[:, k]]; out.append(np.stack([edge(t, k, x) for x in r], 1)); t = T[(c == 3) & ~ins[:, k]]; out.append(np.stack([edge(t, k, x) for x in r[::-1]], 1))
+    for a, b, x, y in ((0, 1, 2, 3), (0, 2, 3, 1), (0, 3, 1, 2), (1, 2, 0, 3), (1, 3, 2, 0), (2, 3, 0, 1)): t = T[(c == 2) & ins[:, a] & ins[:, b]]; u = [edge(t, a, x), edge(t, a, y), edge(t, b, y), edge(t, b, x)]; out += [np.stack([u[0], u[1], u[2]], 1), np.stack([u[0], u[2], u[3]], 1)]
+    E = np.concatenate(out); u, F = np.unique(E.reshape(-1, 2), axis=0, return_inverse=True); F = F.reshape(-1, 3); k = np.clip(f[u[:, 0]] / (f[u[:, 0]] - f[u[:, 1]]), 0.04, 0.96)[:, None]; V = X[u[:, 0]] * (1 - k) + X[u[:, 1]] * k; cc = C[u[:, 0]] * (1 - k) + C[u[:, 1]] * k
+    big = pieces(V, F); big = big == np.bincount(big).argmax(); F = F[big]; use, F = np.unique(F, return_inverse=True); V, cc = V[use], cc[use]; F = F.reshape(-1, 3); q = V[F]; vol = (np.cross(q[:, 0], q[:, 1]) * q[:, 2]).sum(); return V, (F if vol > 0 else F[:, ::-1]), cc
 
 
 def relax(P, F, rounds, k=0.5):
@@ -340,11 +354,10 @@ def paint(P, F, kind, pal, tris, deg):
 lit = lambda h: (hexc(h) - 0.045) / 1.08
 COW = np.stack([lit(0xC9CFE4), hexc(0x23263A), hexc(0xE58FA6), hexc(0x6D7396), hexc(0x141627), hexc(0xB8647E)])   # white · black · pink · the lids · pupils + hooves · inside her ears
 def cow():
-    keep = os.path.join(CACHE, 'cow-coarse.npz')
+    keep = os.path.join(CACHE, 'cow-skin.npz')
     if not os.path.exists(keep):
         j, bn = LO.read_glb(art_src.need(os.path.join(SRC, 'cow.glb'))); pr = j['meshes'][0]['primitives'][0]; P = LO.acc(j, bn, pr['attributes']['POSITION']).astype(np.float64); uv = LO.acc(j, bn, pr['attributes']['TEXCOORD_0']).astype(np.float64); F = LO.acc(j, bn, pr['indices'])[:, 0].astype(np.int64).reshape(-1, 3); tex = np.asarray(LO.image_of(j, bn, 0), float) / 255; H, W = tex.shape[:2]
-        c = tex[np.clip((uv[:, 1] * H).astype(int), 0, H - 1), np.clip((uv[:, 0] * W).astype(int), 0, W - 1)][:, :3]; head = (P[:, 2] > 0.55)
-        P, F, c = coarse(P, F, 0.0135, c); np.savez(keep, P=P, F=F, c=c)
+        c = tex[np.clip((uv[:, 1] * H).astype(int), 0, H - 1), np.clip((uv[:, 0] * W).astype(int), 0, W - 1)][:, :3]; P, F, c = coarse(P, smooth_normals(P, F), 0.02, c); np.savez(keep, P=P, F=F, c=c)
     z = np.load(keep); P, F, c = z['P'], z['F'], z['c']; print('  cow, coarse:', len(F), 'triangles', P.min(0).round(3), P.max(0).round(3))
     lum = c @ np.array([0.3, 0.59, 0.11]); pink = c[:, 0] - c[:, 1:].mean(1)
     # ---- her eyes: too small for the picture to survive: their places are read from the lids' brown, the patch round them is closed black, they are made new
@@ -372,7 +385,7 @@ def cow():
         ok = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) > 1e-7; T = T[ok]; q = V[T]; c0 = V.mean(0); out = ((np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]) * (q.mean(1) - c0)).sum(1) < 0); T[out] = T[out][:, ::-1]; idx = T.reshape(-1); parts.append(plain(V[idx], np.arange(len(idx)).reshape(-1, 3), np.tile(np.round(COW[k] * 255) / 255, (len(idx), 1))))
     P = np.concatenate([p['P'] for p in parts]); C = np.concatenate([p['COL'] for p in parts]); n = np.cumsum([0] + [len(p['P']) for p in parts]); F = np.concatenate([p['F'] + n[i] for i, p in enumerate(parts)]); k = np.concatenate([share(P[:n[1]]), np.ones(n[-1] - n[1])])
     m = plain(P, F, C); m['K'] = k; m['N'] = smooth_normals(P, F); inv = by_place(P)
-    for _ in range(2):   # (a three-step light shows every dent of a small mesh: her normals are smoothed over their neighbours)
+    for _ in range(7):   # (a three-step light shows every dent of a small mesh: her normals are smoothed over their neighbours)
         A = np.zeros((inv.max() + 1, 3)); T = inv[F]; Np = np.zeros_like(A); Np[inv] = m['N']; A += Np
         for a, b in ((0, 1), (1, 2), (2, 0)): np.add.at(A, T[:, a], Np[T[:, b]] * 0.5); np.add.at(A, T[:, b], Np[T[:, a]] * 0.5)
         m['N'] = unit(A)[inv]
