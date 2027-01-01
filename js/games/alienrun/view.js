@@ -18,6 +18,7 @@ import { createProps, cellShape, bigShape } from './props.js';
 import { createShip } from './ship.js';
 import { createFlight } from './flight.js';
 import { createFarm, BARN, COW_BIG } from './farm.js';
+import { createFall } from './clouds.js';
 import { createFx } from './fx.js';
 import { DOWN, OUT, CLOSE } from './places.js';
 
@@ -68,10 +69,10 @@ export function createView(host, { calm = false } = {}) {
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.35, 60, 28, 1, true), shown(new THREE.MeshBasicMaterial({ color: 0xc8ff9a, transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide, fog: false }))); beam.visible = false; scene.add(beam);
 
   // ---- what comes from the files (or its stand-in): made when they are there, before the first run can start
-  const front = new THREE.Vector3(); let him = null, moon = null, MP = null, FL = null, FR = null, ship = null, fx = null, ready = false; const FOG = hx(0x2b3160), PALE = hx(0xcfd8ea), sky0 = hx(0x050716), sky1 = hx(0x18204a), tmp = [0, 0, 0];
+  const front = new THREE.Vector3(); let him = null, moon = null, MP = null, FL = null, FR = null, fall = null, ship = null, fx = null, ready = false; const FOG = hx(0x2b3160), PALE = hx(0xcfd8ea), sky0 = hx(0x050716), sky1 = hx(0x18204a), tmp = [0, 0, 0];
   const tiers = createTiers({ stutter: true, apply: t => { tier = t; if (fx) fx.tier(t); if (FL) FL.tier(t); if (FR) FR.tier(t); } }); let tier = 2;
   async function make() {
-    const f = await loadFiles(); moon = createMoon(scene, f); FL = createFlight(scene, f); FL.tier(tier); MP = createProps(scene, f.props); FR = createFarm(scene, f.props, { moon: f.moon }); FR.tier(tier); const saucer = () => { const g = build(0, SAUCER), c = g.attributes.color, a = new Float32Array(c.count * 4), t = new THREE.Color(); for (let i = 0; i < c.count; i++) { t.setRGB(c.getX(i), c.getY(i), c.getZ(i)).convertLinearToSRGB(); a[i * 4] = t.r; a[i * 4 + 1] = t.g; a[i * 4 + 2] = t.b; } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); return g; };
+    const f = await loadFiles(); moon = createMoon(scene, f); FL = createFlight(scene, f); FL.tier(tier); MP = createProps(scene, f.props); FR = createFarm(scene, f.props, { moon: f.moon }); FR.tier(tier); fall = createFall(scene); const saucer = () => { const g = build(0, SAUCER), c = g.attributes.color, a = new Float32Array(c.count * 4), t = new THREE.Color(); for (let i = 0; i < c.count; i++) { t.setRGB(c.getX(i), c.getY(i), c.getZ(i)).convertLinearToSRGB(); a[i * 4] = t.r; a[i * 4 + 1] = t.g; a[i * 4 + 2] = t.b; } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); return g; };
     ship = createShip(scene, f.props && f.props.ufo, f.props ? null : saucer()); him = createAlien(scene, f.alien); him.onStep = moon => { if (S.onStep && S.ko < 0) S.onStep(moon); }; fx = createFx(scene); fx.tier(tier); have.alien = !!f.alien; have.props = !!f.props; have.earth = !!(f.day && f.clouds); have.moon = !!f.moon;
     // (everything is drawn once, unseen, so no program and no picture is left for a run)
     const was = []; scene.traverse(o => { if (o.isMesh) { was.push([o, o.visible, o.count]); o.visible = true; if (o.isInstancedMesh && !o.count) o.count = 1; } }); moon.warm(); MP.warm(); FR.warm(); FL.warm(false); cam.updateMatrixWorld(); cam.getWorldDirection(front).multiplyScalar(9).add(cam.position); fx.warm(true, front.x, front.y, front.z); renderer.setRenderTarget(out.main); try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch { /* the first draw compiles */ }
@@ -111,7 +112,7 @@ export function createView(host, { calm = false } = {}) {
     if (st === FLIGHT) { FL.draw(run.course, inTo, S.t, S.w, S.h, S.h * 0.333, v / 1000, rig.h + rig.y, rig.x, calm, cam.fov); const c = FL.haze; U.uFogC.value.set(c[6], c[7], c[8]); scene.fog.color.setRGB(c[6], c[7], c[8]); }   // (its haze follows its sky)
     else if (farm) { FL.hide(); FR.draw(run.course, fm, sink, S.t, S.w, S.h, S.h * 0.333, v / 1000, rig.x, x, S.ko < 0); const c = FR.FOGC; U.uFogC.value.set(c[0], c[1], c[2]); scene.fog.color.setRGB(c[0], c[1], c[2]); scene.fog.near = FR.FOGR[0]; scene.fog.far = FR.FOGR[1]; U.uFog.value.set(FR.FOGR[0], FR.FOGR[1]); }
     else { FL.hide(); const L = hx3(LOOK[st].sky); moon.sky2(wild ? sky0 : L, wild ? sky1 : L, wild ? 1 : 0, S.w * (0.85 - 0.02 * p), S.h * 0.333 * (0.5 - 0.07 * p), wild ? S.w * (0.168 + 0.165 * p) : 0, -0.262 - 0.05 + p * 0.1 + S.t * 0.0004, 0.385 + S.t * 0.0011, S.w, S.h, S.h * 0.333); }
-    if (wild) moon.draw(inTo, seg.len / M / 2, seg.len / M, 0, 0); else if (st === FLIGHT && inTo < 58) moon.draw(SEG[MOON].len / M + inTo, SEG[MOON].len / M / 2, SEG[MOON].len / M, sink, smooth((inTo - 26) / 30)); else moon.hide(); if (!farm) FR.hide();
+    if (wild) moon.draw(inTo, seg.len / M / 2, seg.len / M, 0, 0); else if (st === FLIGHT && inTo < 58) moon.draw(SEG[MOON].len / M + inTo, SEG[MOON].len / M / 2, SEG[MOON].len / M, sink, smooth((inTo - 26) / 30)); else moon.hide(); if (!farm) FR.hide(); if (fall) fall.draw(S.w, S.h, st === FLIGHT ? -(seg.len / M - inTo) / (v / 1000) : farm ? fm / (v / 1000) : 9);
     // ---- the lane lines
     let n = 0; const m0 = Math.floor(at / M / DASH) - 2; dashes.material.color.setHex(LOOK[farm ? NY : st].line); const from = farm ? SEG[NY].from + 20 * M : 0;
     for (let k = m0; !wild && st !== FLIGHT && k < m0 + 34 && n < 146; k++) { const z = -(k * DASH - at / M); if (k * DASH * M < from) continue; for (const lx of [-1.5, -0.5, 0.5, 1.5]) { if (Math.abs(lx) > 1 && (k & 1)) continue; put(dashes, n++, lx * LM, -sink + 0.012, z, Math.abs(lx) > 1 ? 0.06 : 0.1, 0.012, Math.abs(lx) > 1 ? 4.2 : 2.1); } }
@@ -155,7 +156,7 @@ export function createView(host, { calm = false } = {}) {
       if (id === 'fire' && was && was[i] > 0 && dist <= 0 && !o.hit && Math.abs(o.x / 1000 - x) < CLOSE && S.ko < 0) FL.flare(o.x / 1000 - x, 0.35); if (was) was[i] = dist > 0 ? 1 : 0;   // (a rock goes by one lane away: the field flares)
       const ed = S.real && !(o.hit && z > -0.5) && EDGES[id];
       if (ed && !ed[4] && gone < 0.6 && z > -FR.F.cut) {
-        const far = Math.min(-z, o.v * SEEN / 1000 * (100 + (K.k || 0)) / 100) + rig.z, T = Math.max(0.09, EDGE_PT * far / ptAt), y = ed[1] + (ed[0] === 1 ? -0.25 : 0.3) * T + (id === 'drone' ? Math.sin(S.t * 5 + i) * 0.05 : py) + (id === 'doorlow' ? -3.3 : 6.2) * gone, wide = id === 'duster' ? ed[2] : ed[2] + (o.n - 1) * LM, L = (fly ? 3 : 1.3) * far / ptAt;
+        const far = Math.min(-z, o.v * SEEN / 1000 * (100 + (K.k || 0)) / 100) + rig.z, T = Math.max(0.09, EDGE_PT * far / ptAt), y = ed[1] + (ed[0] === 1 ? -0.25 : 0.3) * T + (id === 'drone' ? Math.sin(S.t * 5 + i) * 0.05 : py) + (id === 'doorlow' ? -3.3 : 6.2) * gone, wide = ed[2] + (o.n - 1) * LM, L = (fly ? 3 : 1.3) * far / ptAt;
         if (en < 108) { put(lines, en, px, y, z + ed[3] + 0.03, wide + 2 * L, T + 2 * L, 0.12); put(edges, en++, px, y, z + ed[3] + 0.05, wide, T, 0.12); }
       }
       // the shadows that warn: the ball's on its lane 1.5 s ahead, the plane's coming up the road 2 s ahead

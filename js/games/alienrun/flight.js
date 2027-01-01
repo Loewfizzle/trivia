@@ -8,11 +8,12 @@ import { stationOf, SHUT } from './places.js';
 import { hx, v3, own, CEL, U, celMat, edgeMat, many, still, light, over } from './look.js';
 import { forge, box, tube, ball, lathe, hash } from './forge.js';
 import { SKY_LIB, SKY_V } from './moon.js';
+import { CLOUD, deckGeo, deckMat } from './clouds.js';
 
 /** where purple is allowed in the flight: the station's strips + its mouth, the nebula, the sky of the re-entry. Never on a prop (tests/alienrun-lab.test.mjs) */
 const VIOLET = { strip: 0x9a5cff, mouth: 0xb79cff, nebula: 0x3a1f6b, reentry: 0x3b1d6e };
 /** the clouds under him in the re-entry, seen from above: three flat steps, a pale edge on the near ones, the dark between them */
-const DECK = { lit: 0xa9a6e0, mid: 0x6f6cb4, low: 0x413f78, edge: 0xc4c1f2, gap: 0x0c0f2c };
+const DECK = CLOUD;
 const H = Math.PI / 2, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = x => { const u = clamp(x); return u * u * (3 - 2 * u); }, mix = (a, b, k) => a + (b - a) * k;
 const glsl = c => `vec3(${hx(c).map(v => v.toFixed(3)).join(', ')})`;
 
@@ -31,10 +32,6 @@ function noise(n = 128) {
 // uR = (how far into the re-entry sky, heat, meters flown, the burst at the station's exit) · uV = (the road's middle on the screen, how fast the road widens under the horizon, how far below the clouds lie, the towns)
 const SKY_F = `uniform vec4 uSky; uniform vec3 uTop; uniform vec3 uLow; uniform vec3 uHaze; uniform vec4 uE; uniform vec3 uL; uniform vec3 uMaps; uniform vec4 uZ; uniform vec4 uR; uniform vec4 uV; uniform vec4 uD; uniform float uT; uniform float uW; varying vec2 vP; ${SKY_LIB}
 /** the puffs of a cloud, one before another: -1 = none here, else how light (three steps, the light on their tops); their edge is scalloped, each column stands a little off the next */
-float puffs(vec2 p, float s) { float bx = floor(p.x - 0.5), top = -1.0, c = -1.0; for (int k = 0; k < 4; k++) { float x = bx + mod(float(k), 2.0), y = p.y + 0.9 * h21(vec2(x, s)); vec2 i = vec2(x, floor(y - 0.5) + floor(float(k) * 0.5)); float h = h21(i + s); if (h < 0.22 || h < top) continue;
-  float r = 0.40 + 0.38 * h21(i + s + 8.0); vec2 q = (vec2(p.x, y) - i - 0.5 - (0.96 - r - 0.18) * 0.6 * (vec2(h21(i + s + 1.7), h21(i + s + 5.1)) - 0.5)) / r; float n = 7.0 + floor(4.0 * h), d = length(q), b = 0.84 + 0.16 * sqrt(abs(sin(atan(q.y, q.x) * n * 0.5 + h * 6.0))); if (d > b) continue;
-  top = h; c = length(q - vec2(-0.10, 0.34)) > 0.95 * b ? 0.95 : length(q - vec2(-0.04, 0.66)) > mix(0.86, 0.92 * b, smoothstep(0.45, 0.8, d)) ? 0.48 : 0.12; } return c; }
-/** the far bank: one row of scallops, 30 to 60 points wide; how far under its top edge a point lies (y up) */
 float bank(vec2 p, float s, float w) { p.y += 5.0 * sin(p.x * 0.021 + s * 2.1) + 3.0 * sin(p.x * 0.047 + s); float i = floor(p.x / w), t = -5.0; for (int k = -1; k < 2; k++) { float j = i + float(k), h = h21(vec2(j, s)), h2 = h21(vec2(j, s + 4.0)), r = w * (0.60 + 0.28 * h), x = p.x - (j + 0.5 + 0.4 * (h2 - 0.5)) * w; if (abs(x) < r) t = max(t, sqrt(r * r - x * x) * (0.8 + 0.2 * h2) - r * 0.68 + 7.0 * (h2 - 0.3)); } return t - p.y; }
 void main() {
   float hor = uSky.y, up = clamp(1.0 - vP.y / hor, 0.0, 1.0), below = vP.y - hor, g = 0.0; vec3 c = mix(uLow, uTop, smoothstep(0.0, 0.85, up));
@@ -50,18 +47,18 @@ void main() {
   if (uR.x > 0.0) {
     if (below >= 0.0) { // THE CLOUD DECK: a flat sheet far below, it runs under him; small towns between the clouds, never behind the lanes
       vec3 e = ${glsl(DECK.gap)}; float z = uD.x / (below + 1.0) + uD.y, x = uD.w + (vP.x - uV.x) * uD.z / (below + 1.0);   // (meters on the sheet below him: it runs as fast as the road)
+      { float n = texture2D(uN, vec2(x, z) * vec2(0.034, 0.021)).r * 0.65 + texture2D(uN, vec2(x, z) * vec2(0.085, 0.06) + 0.3).g * 0.35; e = mix(e, ${glsl(DECK.soft)}, smoothstep(0.36, 0.52, n)); }   // (a dim layer farther down fills most of what lies between the clouds)
       if (below > 30.0) { float s = 0.62; vec2 i = floor(vec2(x, z) * s); float h = h21(i + 3.0); if (h < 0.5 * smoothstep(30.0, 95.0, below)) { vec2 o = (i + 0.3 + 0.4 * vec2(h21(i + 1.7), h21(i + 5.1))) / s; float ty = uD.x / max(0.5, o.y - uD.y) - 1.0, tx = uV.x + (o.x - uD.w) * (ty + 1.0) / uD.z, r = length(vec2(tx, hor + ty) - vP) / (1.0 + 0.5 * h21(i + 8.0)); float out1 = smoothstep(6.0, 26.0, abs(vP.x - uV.x) - below * uV.y);
         float l = ((1.0 - smoothstep(0.8, 1.2, r)) + 0.3 * exp(-r * r * 0.3)) * out1 * uV.w; e = mix(e, ${glsl(0xffe9a0)}, min(1.0, l)); g += l * 0.3; } }
       c = mix(c, mix(uHaze, e, smoothstep(2.0, 70.0, below)), uR.x); }
     else { float n = exp(min(below, 0.0) / 46.0), m = exp(min(below, 0.0) / 9.0); { vec2 q2 = vec2((vP.x - uW * 0.5) * 0.0011, below * 0.0052 + uT * 0.004); float a = texture2D(uN, q2 + 0.2).r, b = texture2D(uN, q2 * vec2(2.3, 2.0) + 0.6).g, k = a * 0.7 + b * 0.3; c = mix(c, mix(${glsl(0x1c2a78)}, ${glsl(0x6a2a80)}, uR.y), smoothstep(0.50, 0.54, k) * 0.34 * uR.x * smoothstep(0.0, -30.0, below) * smoothstep(-281.0, -120.0, below)); } c = mix(c, mix(${glsl(0x5b2f9a)}, ${glsl(0xc22a72)}, uR.y * 0.8), n * uR.x * (0.30 + 0.32 * uR.y)); c = mix(c, mix(${glsl(0x5fc4ff)}, ${glsl(0xff7fb8)}, smoothstep(0.1, 0.7, uR.y)), m * uR.x * 0.5); }
   }
-  if (uR.x > 0.0 && below > -44.0 && below < 118.0) { // THE FAR BANK (R6): all the far clouds are one, in four rows, the first stands before the horizon's line; under the lanes only the two darker steps
-    float lane = 1.0 - smoothstep(-4.0, 10.0, abs(vP.x - uV.x) - max(below, 0.0) * uV.y), k = smoothstep(0.35, 0.9, uR.x); vec3 lo = ${glsl(DECK.low)}, mi = ${glsl(DECK.mid)}, li = mix(${glsl(DECK.lit)}, mi, lane);
+  if (uR.x > 0.0 && below > -44.0 && below < 118.0) { // THE FAR BANK (R6): all the far clouds are one, in four rows, the first stands before the horizon's line
+    float k = smoothstep(0.35, 0.9, uR.x); vec3 lo = ${glsl(DECK.low)}, mi = ${glsl(DECK.mid)}, li = ${glsl(DECK.lit)};
     for (int i = 0; i < 4; i++) { float q = float(i), w = 38.0 + 5.0 * q; vec2 p = vec2(vP.x + uD.w * (3.0 + 5.0 * q) + q * 17.0 + uT * (1.2 + q), -below - (i == 0 ? 11.0 : 5.0) + q * (12.0 + 2.5 * q)); float t = bank(p, q + 3.0, w), t2 = bank(p + vec2(-5.0, 8.0 + q), q + 3.0, w), t3 = bank(p * vec2(0.8, 1.0) + vec2(-9.0, 22.0), q + 8.0, w);
       if (t > -1.0) { vec3 b = mix(li, mi, smoothstep(-0.7, 0.7, t2)); b = mix(b, lo, smoothstep(-0.7, 0.7, t3)); b = mix(b, uHaze, 0.34 - 0.10 * q); float a = smoothstep(-0.7, 0.7, t) * k * (1.0 - smoothstep(58.0, 116.0, below)); c = mix(c, b, a); g *= 1.0 - a; } } }
-  if (uSky.w > 0.0) { // THROUGH THE CLOUDS: they fly up past him
-    vec3 e = ${glsl(0x241f52)}; float n = 0.1, b0 = puffs(vec2(vP.x / 96.0 + 0.3, vP.y / 90.0 + uR.z * 7.0), 3.0), b1 = puffs(vec2(vP.x / 205.0 + 0.1, vP.y / 180.0 + uR.z * 7.6), 9.0);
-    if (b0 >= 0.0) { n = 0.55; e = mix(${glsl(0x322c68)}, ${glsl(0x463f88)}, b0); } if (b1 >= 0.0) { n = 1.0; e = mix(${glsl(0x4c4590)}, ${glsl(0x8a82d4)}, b1); } c = mix(c, e, smoothstep(0.0, 0.25, uSky.w - (1.0 - n) * 0.5)); g *= 1.0 - uSky.w; }
+  if (uSky.w > 0.0) { // THROUGH THE CLOUDS: what lies behind them (clouds.js#createFall paints them)
+    c = mix(c, ${glsl(DECK.soft)}, uSky.w); g *= 1.0 - uSky.w; }
   c = mix(c, vec3(1.0), uR.w); gl_FragColor = vec4(c, g); }`;
 
 // ---------------------------------------------------------------- THE SATELLITES: two of them, broken; body in the middle, a panel above + below: no gap a ship fits through (all of it within 0.68 m, under 4.7 m)
@@ -128,48 +125,15 @@ void main() { float x = vQ.x * 2.0 - 1.0, h = vQ.y; float a = texture2D(uN, vec2
 const EMBER_V = `attribute vec3 aQ; varying vec2 vQ; varying float vA; uniform float uT; void main() { float t = fract(uT * (0.7 + aQ.y * 0.7) + aQ.x), s = (0.055 + 0.05 * aQ.z) * (1.0 - t * 0.7); vec4 o = modelMatrix * instanceMatrix * vec4((aQ.z - 0.5) * 1.1 + 0.16 * sin(t * 9.0 + aQ.x * 6.0), 1.6 + t * (3.2 + aQ.y * 2.4), -0.5 - t * 1.6, 1.0); vec4 v = viewMatrix * o; v.xy += position.xy * s * 2.0; vQ = position.xy * 2.0; vA = 1.0 - t; gl_Position = projectionMatrix * v; }`;
 const EMBER_F = `varying vec2 vQ; varying float vA; void main() { float d = abs(vQ.x) + abs(vQ.y); float a = (1.0 - smoothstep(0.7, 1.0, d)) * min(1.0, vA * 2.0); gl_FragColor = vec4(mix(${glsl(PINK)}, ${glsl(HOT)}, step(0.45, vA)) * a, a); }`;
 
-// THE BUBBLE: uF = (how far it is up, the wave's age 0 … 1, the heat, pixels a point) · uHit = the side the wave starts from · vS = half its size in points
+// THE FORCE FIELD (R7, the owner's numbers): a line of 2 points, outside it a band of 4 + a glow of 8, nearly nothing inside. uF = (how far it is up, the flash's age 0 … 1) · uHit = the side it flashes on · vS = half its size in points
 export const BUBBLE_F = `varying vec2 vQ; varying vec2 vS; uniform vec4 uF; uniform vec2 uHit;
-float arc(vec2 p, float a, float r, float half1, float thick) { float an = atan(p.y, p.x) - a; an = abs(mod(an + 3.14159, 6.28318) - 3.14159); float l = length(p), u = clamp(an / half1, 0.0, 1.0); return 1.0 - smoothstep(thick * sqrt(1.0 - u * u) - 0.5, thick * sqrt(1.0 - u * u) + 0.5, abs(l - r)) - step(1.0, u); }
-void main() { float d = length(vQ); vec2 P = vQ * vS; float off = (1.0 - d) * length(P) / max(d, 1e-4); if (off < -7.0) discard;   // (points inside the rim)
-  float cut = smoothstep(-0.6, 0.6, off), rim = 1.0 - smoothstep(0.0, 9.0, off), a = (0.06 + 0.10 * smoothstep(0.55, 1.0, d) + 0.54 * rim * rim) * cut + (1.0 - cut) * 0.22 * exp(min(off, 0.0) / 2.2); vec3 c = vec3(0.490, 1.0, 0.118);
-  a = mix(a, a * 1.15 + 0.03, uF.z);
-  if (uF.y < 1.0 && d < 1.0) { // the hexagons, drawn round the ball: 14 points each
-    vec2 p = P * (1.0 + 0.45 * d * d) / 14.0, r = vec2(1.0, 1.7320508), h = r * 0.5, A = mod(p, r) - h, B = mod(p - h, r) - h, q = dot(A, A) < dot(B, B) ? A : B, id = (p - q) * 14.0 / vS; q = abs(q); float e = 0.5 - max(dot(q, vec2(0.5, 0.8660254)), q.x);
-    float far = length(id / (1.0 + 0.45 * dot(id, id) * 0.5) - uHit), t = uF.y * 2.9, k = smoothstep(t - 1.25, t - 0.1, far) * (1.0 - smoothstep(t - 0.1, t + 0.15, far)) * (1.0 - 0.55 * uF.y), ln = 1.0 - smoothstep(0.055, 0.12, e), hx = k * (0.30 + 0.62 * ln);
-    c = mix(c, vec3(0.894, 1.0, 0.816), clamp(hx * 1.2, 0.0, 1.0) * (0.35 + 0.65 * ln)); a = max(a, min(0.95, hx * cut + a * 0.9)); }
-  float hi; { vec2 n = vec2(P.x / vS.x * vS.y, P.y); hi = max(arc(n, 0.86, vS.y * 0.80, 0.34, 2.3), 0.65 * arc(n, 3.92, vS.y * 0.82, 0.13, 1.7)); hi = clamp(hi, 0.0, 1.0); }
-  c = mix(c, vec3(0.894, 1.0, 0.816), hi); a = max(a, hi * 0.9); a = clamp(a * uF.x, 0.0, 1.0); gl_FragColor = vec4(c * a, a); }`;   // (R6: inside the bubble exp(off / 2.2) grows to 1e11; an iPhone's `cut` is a hair under 1 there: green speckles)
-// THE CLOUDS SEEN FROM ABOVE: four shapes in one small picture made at load. r = how far to the edge · g = the same, moved to the light · b = moved away from it · a = how much the edge looks at the light
-const CW = 128, CH = 64, CR = 0.62;
-function puffs() {
-  const D = new Uint8Array(CW * 2 * CH * 2 * 4), LXY = [0.72, 0.69];
-  for (let v = 0; v < 4; v++) {
-    const C = [[0, -0.02, 0.33], [-0.33, 0.0, 0.27], [0.34, -0.03, 0.26]], n = 9; for (let i = 0; i < n; i++) { const a = (i + 0.5 * hash(v * 97 + i)) / n * Math.PI * 2, r = 0.15 + 0.10 * hash(v * 31 + i * 7 + 2); C.push([Math.cos(a) * (0.70 - 0.4 * (r - 0.15)), Math.sin(a) * (0.245 - 0.3 * (r - 0.15)), r]); }
-    const sd = (x, y) => { let m = 9; for (const [a, b, r] of C) m = Math.min(m, Math.hypot(x - a, y - b) - r); return m; }, q = d => Math.round(255 * clamp(0.5 - d / CR));
-    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) { const X = ((x + 0.5) / CW - 0.5) * 2, Y = (y + 0.5) / CH - 0.5, o = ((y + (v >> 1) * CH) * CW * 2 + x + (v & 1) * CW) * 4, e = 0.02, gx = sd(X + e, Y) - sd(X - e, Y), gy = sd(X, Y + e) - sd(X, Y - e), l = Math.hypot(gx, gy) || 1; D[o] = q(sd(X, Y)); D[o + 1] = q(sd(X - 0.07, Y - 0.10)); D[o + 2] = q(sd(X + 0.10, Y + 0.13)); D[o + 3] = Math.round(255 * (0.5 + 0.5 * (gx * LXY[0] + gy * LXY[1]) / l)); }
-  }
-  const t = new THREE.DataTexture(D, CW * 2, CH * 2); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
-}
-/** the places of the clouds: [across, along (a share of its own stretch), how wide, which shape] + [the stretch, how far away it has grown]; one grid a level, every cloud a little off its cell */
-function deckGeo() {
-  const g = new THREE.InstancedBufferGeometry(), b = quad(1, 1), a = [], k = []; g.index = b.index; g.setAttribute('position', b.attributes.position); let s = 11; const r = () => hash(s++);
-  for (const [cx, cz, half, per, far] of [[6.4, 5.5, 26, 77, 66], [5.6, 6.3, 15, 44.1, 34], [3.0, 2.6, 8, 26, 17], [2.5, 1.9, 5.5, 15.2, 7]]) for (let z = 0; z < Math.round(per / cz); z++) for (let x = -Math.ceil(half / cx); x <= half / cx; x++) { a.push((x + (z & 1) * 0.5 + (r() - 0.5) * 0.45) * cx, (z + (r() - 0.5) * 0.5) * cz / per, 1.3 + 0.85 * r(), Math.floor(r() * 4)); k.push(per, far); }
-  const n = k.length / 2, A0 = new Float32Array(a), K0 = new Float32Array(k), aD = new THREE.InstancedBufferAttribute(new Float32Array(a), 4), aL = new THREE.InstancedBufferAttribute(new Float32Array(k), 2), order = new Uint16Array(n).map((_, i) => i), z = new Float32Array(n); aD.setUsage(THREE.DynamicDrawUsage); aL.setUsage(THREE.DynamicDrawUsage);
-  g.setAttribute('aD', aD); g.setAttribute('aL', aL); g.instanceCount = n;
-  /** far to near, every picture (almost in order already: an insertion sort): else a near cloud's soft edge shuts out the one behind it, a dark hairline */
-  g.sort = at => { for (let i = 0; i < n; i++) { const t = A0[i * 4 + 1] - at / K0[i * 2]; z[i] = K0[i * 2] * (t - Math.floor(t)); } for (let i = 1; i < n; i++) { const q = order[i], zq = z[q]; let j = i - 1; while (j >= 0 && z[order[j]] < zq) { order[j + 1] = order[j]; j--; } order[j + 1] = q; } for (let i = 0; i < n; i++) { const q = order[i]; for (let c = 0; c < 4; c++) aD.array[i * 4 + c] = A0[q * 4 + c]; aL.array[i * 2] = K0[q * 2]; aL.array[i * 2 + 1] = K0[q * 2 + 1]; } aD.needsUpdate = aL.needsUpdate = true; };
-  return g;
-}
-/** uA = (how much of it is there, the horizon, the screen's height, the lanes' width a point under the horizon) */
-const deckMat = () => Object.assign(new THREE.ShaderMaterial({ uniforms: own({ uC: { value: puffs() }, uAt: { value: 0 }, uA: { value: new THREE.Vector4(0, 281, 844, 0.64) }, uMid: { value: 195 }, uHz: { value: new THREE.Vector3() } }),
-  vertexShader: 'attribute vec4 aD; attribute vec2 aL; varying vec2 vQ; varying vec2 vU; varying vec2 vF; uniform float uAt; uniform float uPt; void main() { float z = 8.5 - aL.x * fract(aD.y - uAt / aL.x), grow = smoothstep(-aL.y, -aL.y * 0.78, z); vec4 v = viewMatrix * vec4(aD.x, 0.0, z, 1.0); float w = max(aD.z * (1.0 + 0.7 * smoothstep(18.0, 60.0, -z)), (60.0 + 16.0 * fract(aD.w * 7.3 + aD.y * 5.0)) * uPt * -v.z) * step(0.001, grow); vF = vec2(grow, 1.0 - smoothstep(16.0, 26.0, -z)); v.xy += position.xy * vec2(w, w * 0.5); vQ = position.xy * vec2(2.0, 1.0); vU = (position.xy + 0.5) * 0.984 + 0.008; vU = (vU + vec2(mod(aD.w, 2.0), floor(aD.w * 0.5))) * 0.5; gl_Position = projectionMatrix * v; gl_Position.z = (0.9980 + 0.00001 * -v.z) * gl_Position.w; }',
-  fragmentShader: `uniform sampler2D uC; uniform vec4 uA; uniform vec3 uHz; uniform float uPx; uniform float uMid; varying vec2 vQ; varying vec2 vU; varying vec2 vF;
-void main() { vec4 m = texture2D(uC, vU); vec3 d = (0.5 - m.rgb) * ${CR.toFixed(2)}; float px = fwidth(vQ.x) + 1e-5, pt = px * uPx, a = 1.0 - smoothstep(-px * 0.7, px * 0.7, d.x); if (a < 0.02) discard;
-  vec2 P = vec2(gl_FragCoord.x / uPx, uA.z - gl_FragCoord.y / uPx); float below = P.y - uA.y, lane = 1.0 - smoothstep(-4.0, 8.0, abs(P.x - uMid) - below * uA.w);   // (under the lanes: only the two darker steps)
-  vec3 mid = ${glsl(DECK.mid)}, c = mix(mid, ${glsl(DECK.low)}, smoothstep(-px, px, d.y)); c = mix(c, mix(${glsl(DECK.lit)}, mid, lane), smoothstep(-px, px, d.z) * (1.0 - smoothstep(-px, px, d.y)));
-  float e = smoothstep(-3.0 * pt - px, -3.0 * pt + px, d.x) * smoothstep(0.62, 0.70, m.a); c = mix(c, ${glsl(DECK.edge)}, e * (1.0 - lane) * vF.y);   // (no thin rim on the far ones)
-  gl_FragColor = vec4(mix(uHz, c, 0.66 + 0.34 * smoothstep(20.0, 120.0, below)), a * uA.x * vF.x); }` }), { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+void main() { float d = length(vQ); vec2 P = vQ * vS; float off = (1.0 - d) * length(P) / max(d, 1e-4); if (off < -14.5) discard;   // (points inside the rim)
+  float side = smoothstep(-0.15, 0.75, dot(P / max(length(P), 1e-3), uHit)) * (1.0 - smoothstep(0.55, 1.0, uF.y)), g = 1.5 * side;   // (the side a rock goes by or hits: 0.18 s)
+  float cut = smoothstep(-0.6, 0.6, off + g), line = cut * (1.0 - smoothstep(-0.6, 0.6, off - 2.0 - g)), band = (1.0 - cut) * smoothstep(-0.6, 0.6, off + 4.0 + g), glow = (1.0 - cut) * (1.0 - band) * 0.35 * clamp(1.0 + (off + 4.0 + g) / 8.0, 0.0, 1.0);
+  vec3 blue = vec3(0.247, 0.549, 1.0), pale = vec3(0.918, 0.953, 1.0), c = blue; float a = max(0.08 * cut, glow);
+  if (side > 0.0 && d < 1.0) { // the hexagons, drawn round the ball: 14 points each
+    vec2 p = P * (1.0 + 0.45 * d * d) / 14.0, r = vec2(1.0, 1.7320508), h = r * 0.5, A = mod(p, r) - h, B = mod(p - h, r) - h, q = abs(dot(A, A) < dot(B, B) ? A : B); float e = 0.5 - max(dot(q, vec2(0.5, 0.8660254)), q.x), ln = 1.0 - smoothstep(0.06, 0.13, e), hx = side * (0.20 + 0.40 * ln) * cut; c = mix(c, vec3(1.0), clamp(hx * 2.4, 0.0, 1.0)); a = max(a, hx); }
+  c = mix(c, blue, band); a = max(a, band); c = mix(c, mix(pale, vec3(1.0), side), line); a = max(a, line); a = clamp(a * uF.x, 0.0, 1.0); gl_FragColor = vec4(c * a, a); }`;   // (R7: a line, a band, a glow: nothing left that grows inside; R5's made green speckles on an iPhone)
 
 const quad = (w, h) => new THREE.PlaneGeometry(w, h), FLATV = 'varying vec2 vQ; void main() { vQ = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 
@@ -202,8 +166,8 @@ export function createFlight(scene, files) {
   k *= 0.55 * uH.z * smoothstep(0.667, 0.80, vE) * smoothstep(2.0, 26.0, abs(p.x + max(p.y, 0.0) * uB.x) - max(p.y, 0.0) * uB.y); vec3 c = ${glsl(PINK)}; gl_FragColor = vec4(c * k, k); }` })), airG = new THREE.BufferGeometry(); { const p = [], ix = []; [-1, 1].forEach((s, i) => { p.push(s, -1, 0, 2 * s, -1, 0, 2 * s, 1, 0, s, 1, 0); const o = i * 4; ix.push(...(s > 0 ? [o, o + 1, o + 2, o, o + 2, o + 3] : [o, o + 2, o + 1, o, o + 3, o + 2])); }); airG.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); airG.setIndex(ix); } const air = still(new THREE.Mesh(airG, airM)); air.renderOrder = 10; scene.add(air);
   // ---- THE CLOUDS UNDER HIM (the re-entry): cartoon puffs on a sheet below, twice as wide as high at every distance, fixed to the way; the far ones are few, more grow as they come near
   const deckM = deckMat(), deck = still(new THREE.Mesh(deckGeo(), deckM)), uvy = eye => 2.9 / eye; deck.renderOrder = -9; scene.add(deck);
-  // ---- THE FORCE FIELD: a bubble of clear green: nearly nothing in its middle, a soft rim of 6 points, two highlights; hexagons run over it from the side where a rock goes by or hits
-  const shellM = light(new THREE.ShaderMaterial({ uniforms: own({ uF: V4(0, 1, 0, 3), uHit: { value: new THREE.Vector2(1, 0) }, uSz: { value: new THREE.Vector2(1, 1) } }), depthTest: false, vertexShader: 'varying vec2 vQ; varying vec2 vS; uniform vec2 uSz; uniform float uPt; void main() { vec4 v = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); vS = uSz / (uPt * -v.z); v.xy += position.xy * uSz * 1.14; vQ = position.xy * 1.14; gl_Position = projectionMatrix * v; }', fragmentShader: BUBBLE_F })), shell = still(new THREE.Mesh(quad(2, 2), shellM)); shell.renderOrder = 7; scene.add(shell);
+  // ---- THE FORCE FIELD: a clear blue bubble; the side where a rock goes by or hits flashes in white hexagons
+  const shellM = light(new THREE.ShaderMaterial({ uniforms: own({ uF: V4(0, 1, 0, 3), uHit: { value: new THREE.Vector2(1, 0) }, uSz: { value: new THREE.Vector2(1, 1) } }), depthTest: false, vertexShader: 'varying vec2 vQ; varying vec2 vS; uniform vec2 uSz; uniform float uPt; void main() { vec4 v = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); vS = uSz / (uPt * -v.z); v.xy += position.xy * uSz * 1.4; vQ = position.xy * 1.4; gl_Position = projectionMatrix * v; }', fragmentShader: BUBBLE_F })), shell = still(new THREE.Mesh(quad(2, 2), shellM)); shell.renderOrder = 7; scene.add(shell);
   // ---- the two short green trails of a lane change
   const TN = 12, trailG = new THREE.BufferGeometry(), tp = new THREE.BufferAttribute(new Float32Array(TN * 4 * 3), 3), ta = new THREE.BufferAttribute(new Float32Array(TN * 4 * 2), 2); tp.setUsage(THREE.DynamicDrawUsage); ta.setUsage(THREE.DynamicDrawUsage); trailG.setAttribute('position', tp); trailG.setAttribute('aS', ta); const tb = new THREE.BufferAttribute(new Float32Array(TN * 4 * 3), 3); tb.setUsage(THREE.DynamicDrawUsage); trailG.setAttribute('aB', tb); { const ix = []; for (let s = 0; s < 2; s++) for (let i = 0; i + 1 < TN; i++) { const o = (s * TN + i) * 2; ix.push(o, o + 1, o + 3, o, o + 3, o + 2); } trailG.setIndex(ix); }
   const trailM = light(new THREE.ShaderMaterial({ uniforms: own(), side: THREE.DoubleSide, vertexShader: 'attribute vec2 aS; attribute vec3 aB; varying vec2 vQ; uniform float uPt; void main() { vQ = aS; vec4 v = viewMatrix * vec4(position, 1.0), b = viewMatrix * vec4(aB, 1.0); vec2 d = b.xy / min(b.z, -0.3) - v.xy / v.z; float l = length(d); d = l > 1e-6 ? d / l : vec2(0.0, 1.0); v.xy += vec2(-d.y, d.x) * aS.x * uPt * -v.z * 1.9; gl_Position = projectionMatrix * v; }', fragmentShader: 'varying vec2 vQ; void main() { float a = (1.0 - smoothstep(0.55, 1.0, abs(vQ.x))) * vQ.y; gl_FragColor = vec4(mix(vec3(0.28, 0.95, 0.30), vec3(0.80, 1.0, 0.55), a) * a, a * 0.6); }' })), trail = still(new THREE.Mesh(trailG, trailM)); trail.renderOrder = 2; scene.add(trail);
@@ -253,11 +217,11 @@ export function createFlight(scene, files) {
       if (gone < 0.995) put(id, x, id === 'doorlow' ? -3.3 * gone : 6.2 * gone, z);
     },
     /** THE FORCE FIELD round the ship: `on` = it is up; it flares by `flare()` */
-    field(dt, x, y, z, on, calm, heat = 0) {
-      F.field += ((on ? 1 : 0) - F.field) * (1 - Math.exp(-dt * (on ? 9 : 14))); F.age = Math.min(1, F.age + dt / 0.35); shell.visible = F.field > 0.02; if (!shell.visible) return; const k = F.field, b = 1 + (1 - k) * 0.35 + (calm ? 0 : Math.sin(Math.PI * F.age) * 0.035);
-      shell.position.set(x, y + 0.11, z); shellM.uniforms.uSz.value.set(0.9 * b, 0.747 * b); shellM.uniforms.uF.value.set(k, F.age, heat * heat, U.uPx.value);
+    field(dt, x, y, z, on) {
+      F.field += ((on ? 1 : 0) - F.field) * (1 - Math.exp(-dt * (on ? 9 : 14))); F.age = Math.min(1, F.age + dt / 0.18); shell.visible = F.field > 0.02; if (!shell.visible) return; const k = F.field, b = 1 + (1 - k) * 0.35;
+      shell.position.set(x, y + 0.11, z); shellM.uniforms.uSz.value.set(0.9 * b, 0.747 * b); shellM.uniforms.uF.value.set(k, F.age, 0, 0);
     },
-    /** (sx, sy) = the side the blow or the rock comes from: the wave starts there */
+    /** (sx, sy) = the side the blow or the rock comes from: it flashes there */
     flare(sx = 0, sy = 1) { F.age = 0; const l = Math.hypot(sx, sy) || 1; shellM.uniforms.uHit.value.set(sx / l, sy / l); },
     /** the trails: where the ship is, how it is turned, how hard it is pushed (0 … 1) */
     trails(dt, x, y, rz, push) {

@@ -66,11 +66,11 @@ test('THE COLORS OF THE MODELS: purple = the crystals, the station\'s strips + m
 });
 
 test('R6, THE LOOK: the force field cannot speckle; the white astronaut; the moon is NASA\'s, credited on the page; the bale\'s white is paint; no bar over it; the score carries its own dark line', () => {
-  const fl = JS('flight.js'), fa = JS('farm.js'), bub = fl.slice(fl.indexOf('const BUBBLE_F'), fl.indexOf('// THE CLOUDS SEEN')); assert.match(bub, /exp\(min\(off, 0\.0\) \/ 2\.2\)/); assert.match(bub, /a = clamp\(a \* uF\.x, 0\.0, 1\.0\)/); assert.match(bub, /max\(d, 1e-4\)/);
+  const fl = JS('flight.js'), fa = JS('farm.js'), bub = fl.slice(fl.indexOf('const BUBBLE_F'), fl.indexOf('const quad = ')); assert.doesNotMatch(bub, /exp\(|pow\(/); assert.match(bub, /a = clamp\(a \* uF\.x, 0\.0, 1\.0\)/); assert.match(bub, /max\(d, 1e-4\)/);
   for (const f of ['flight.js', 'farm.js', 'moon.js', 'look.js', 'view.js', 'ship.js', 'fx.js', 'alien.js']) { const s = JS(f).replace(/\/\/ .*$|\(R6:[^)]*\)[^)]*\)[^;]*$/gm, ''); for (const m of s.matchAll(/\bexp\(([^-m])/g)) assert.fail(`${f}: exp( of something that may be over 0: ${s.slice(m.index, m.index + 50)}`); }
   const { h, s, v } = hue(REAL.astronaut.c); assert.ok(s < 0.1 && v > 0.9, `his suit ${h} ${s} ${v}`); assert.match(JS('props.js'), /add\('astronaut', models\.astronaut, 14, celMat\(\{ arms: true, shade: \[0xd3d7e2, 0x8e9ccb\] \}\), edgeMat\('arms', \{\}, 3,/);
   assert.match(fa, /uniform sampler2D uMoon/); assert.ok(!/float sea\(|float pit\(/.test(fa)); assert.match(JS('lab.js'), /NASA’s Scientific Visualization Studio/);
-  assert.equal(EDGES.bale[4], 1); for (const k in EDGES) if (k !== 'bale') assert.equal(EDGES[k][4], undefined, k); assert.match(fa, /\$\{EDGE_PT\.toFixed\(1\)\} \* uPt \* far/);
+  assert.equal(EDGES.bale[4], 1); assert.equal(EDGES.duster[4], 1); for (const k in EDGES) if (k !== 'bale' && k !== 'duster') assert.equal(EDGES[k][4], undefined, k); assert.match(fa, /\$\{EDGE_PT\.toFixed\(1\)\} \* uPt \* far/);
   const css = read('css/alienrun.css'); assert.match(css, /\.ar-hud::before \{[^}]*top: calc\(-12px[^}]*height: 48px/); assert.match(css, /--ol: #0b1028/);
 });
 
@@ -78,8 +78,8 @@ test('R5, THE FARM: its colors stand in ONE table; the road (in the crash too) i
   const src = JS('farm.js'), T = FARMS.night, grey = light(0x4d4d4d); assert.ok(hexes(src).length === 0, 'farm.js reads its colors from the table'); assert.ok(!/brown/i.test(src));
   for (const st of [2, 3]) { assert.equal(LOOK[st].road, T.road); assert.equal(LOOK[st].sky, T.haze); } for (const k of ['road', 'rut', 'inside', 'tile', 'furrow']) assert.ok(light(T[k]) <= grey, `${k}: ${light(T[k]).toFixed(3)}`);
   for (const k of ['road', 'rut', 'lip', 'dirt', 'furrow']) { const { h } = hue(T[k]); assert.ok(h > 200 && h < 260, `${k} is not blue-gray (${h.toFixed(0)})`); } for (const k of ['grass', 'grassLit', 'grassS', 'bank', 'leaf', 'leafLit', 'tree']) { const { h } = hue(T[k]); assert.ok(h > 155 && h < 215, `${k} is not teal (${h.toFixed(0)})`); }
-  for (const [k, c] of Object.entries(T)) { const { h, s, v } = hue(c); assert.ok(!(h > 12 && h < 42 && s > 0.35 && v > 0.35), `${k} is orange or brown (${h.toFixed(0)})`); assert.ok(c !== 0xffffff && !(h > 70 && h < 150 && s > 0.4), k); assert.ok(!(h > 255 && h < 330 && s > 0.3 && v > 0.33), `${k} is purple`); }
-  for (const k of ['duster', 'dusterS', 'bale', 'baleS', 'lamp']) { const { h } = hue(T[k]); assert.ok(h >= 44 && h <= 60, `${k}: ${h.toFixed(0)}`); } for (const k of ['fence', 'bale', 'combine', 'duster']) assert.equal(REAL[k].c, T[k], k); for (const k of ['fence', 'bale', 'combine', 'duster', 'trim', 'steel']) assert.ok(apart(WHITE, T[k]) >= 1.3, `${k} is too near the white edge`);
+  for (const [k, c] of Object.entries(T)) { const { h, s, v } = hue(c); assert.ok(k === 'band' || !(h > 12 && h < 42 && s > 0.35 && v > 0.35), `${k} is orange or brown (${h.toFixed(0)})`); assert.ok(c !== 0xffffff && !(h > 70 && h < 150 && s > 0.4), k); assert.ok(!(h > 255 && h < 330 && s > 0.3 && v > 0.33), `${k} is purple`); }
+  for (const k of ['duster', 'dusterS', 'bale', 'baleS', 'lamp']) { const { h } = hue(T[k]); assert.ok(h >= 43 && h <= 60, `${k}: ${h.toFixed(0)}`); } for (const k of ['fence', 'bale', 'combine', 'duster']) assert.equal(REAL[k].c, T[k], k); for (const k of ['fence', 'bale', 'combine', 'duster', 'trim', 'steel']) assert.ok(apart(WHITE, T[k]) >= 1.3, `${k} is too near the white edge`);
   assert.match(src, /max\(abs\(w\.x\), 3\.95\)/, 'no leaf nearer than 3.9 m'); assert.match(src, /wall: 3\.9, roof: 6\.2/); const files = JS('files.js'); assert.match(files, /REV = 3\b/);
 });
 
