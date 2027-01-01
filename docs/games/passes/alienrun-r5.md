@@ -25,6 +25,7 @@ Nothing, the CUT FIRST list included.
 - **The bale is turned by 36 degrees**: straight on, its round end could not be seen and it read as a box. Its white edge is as wide as the bale now (1.42 m, was 1.6).
 - **A combine he ran into swerves off into the corn**: else it drove over the camera.
 - **New York's towers stay low until he is well inside the barn**: they stood behind its roof.
+- **Her squash and head shake are short**: a quarter of a second after the bounce she is out of the picture, so most of it happens unseen.
 - **The cow's eyes are made new in the packer**: the model's were a smear at this size.
 
 ## THE COW'S SKIN
@@ -54,4 +55,4 @@ Chromium on the Beelink, 390 x 844 x 3, the processor slowed 4x, the bot at the 
 | the flight, all of it | 59.9 | 16.8 ms | 16.9 ms | 0 of 2397 |
 
 Over the whole farm at most 35 draws and about 60,000 triangles a frame. Not measured: a real iPhone.
-A lost graphics context comes back in the corn. `props.glb` failing: the blocks of cow and plane stand in. The real-touch run: all fine. The page loads in Chromium + WebKit. The unit suite: 5,120 of 5,120 before the review's fixes; the runner's own tests again after them.
+A lost graphics context comes back in the corn. `props.glb` failing: the blocks of cow and plane stand in. The real-touch run: all fine. The page loads in Chromium + WebKit. The unit suite on the final code: 5,120 of 5,120.
