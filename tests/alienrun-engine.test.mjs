@@ -99,6 +99,12 @@ test('HARDER (R6): the rows stand closer from the moon to Times Square, every st
   const avg = a => a.reduce((x, y) => x + y, 0) / a.length, t = [MOON, FLIGHT, FARM, NY, TS].map(s => avg(T[s])); t.forEach((x, i) => assert.ok(x < [1.5, 1.15, 1.07, 0.93, 0.9][i], `${i}: ${x.toFixed(2)} s`)); for (let i = 1; i < 5; i++) assert.ok(t[i] < t[i - 1], t.map(x => x.toFixed(2)).join(' ')); for (const s of [MOON, FLIGHT, FARM]) assert.ok(avg(H[s][1]) > avg(H[s][0]), `${s}: ${avg(H[s][0]).toFixed(2)} → ${avg(H[s][1]).toFixed(2)}`);
 });
 
+test('THE CURVE (R7): the farm + Times Square build from start to end on trip 1; no stage of a later trip is looser than one trip before', () => {
+  const q = {}, T = {}; for (let i = 0; i < 40; i++) for (let t = 0; t < 4; t++) buildTrip(`s${i}`, t, { first: t ? -1 : 0, opening: !t }).rows.forEach((r, j, R) => { const p = R[j - 1]; if (!p || p.s !== r.s) return; const g = (r.d - p.d) / p.v / HZ; (T[`${r.s}/${t}`] ||= []).push(g); if (!t) (q[`${r.s}/${Math.min(1, Math.floor((r.d - SEG[r.s].from) / SEG[r.s].len / (r.s === TS ? 0.645 : 1) * 2))}`] ||= []).push(g); });
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length; for (const s of [FARM, TS]) assert.ok(avg(q[`${s}/0`]) - avg(q[`${s}/1`]) > 0.05, `${s}: ${avg(q[`${s}/0`]).toFixed(3)} → ${avg(q[`${s}/1`]).toFixed(3)}`);
+  for (const s of [MOON, FLIGHT, FARM, NY, TS]) for (let t = 1; t < 4; t++) assert.ok(avg(T[`${s}/${t}`]) < avg(T[`${s}/${t - 1}`]) + 0.02, `${s}, trip ${t + 1}: ${avg(T[`${s}/${t}`]).toFixed(3)} after ${avg(T[`${s}/${t - 1}`]).toFixed(3)}`);
+});
+
 test('A BIG CELL counts as five (50 points): only the prop\'s own move takes it, never a runner who stands, flies level or is in another lane', () => {
   for (const [c, stage] of [['r', MOON], ['d', MOON], ['l', FLIGHT], ['h', FLIGHT], ['f', FARM], ['y', FARM], ['c', FARM], ['q', NY], ['o', NY]]) {
     const own = KINDS[KIND[c]].rule === D ? 'd' : 'u';

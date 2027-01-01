@@ -38,7 +38,7 @@ test('THE WHITE EDGE: on top of everything he jumps, under everything he ducks, 
 
 test('THE START CARD: the four moves with an arrow + the white-edge rule; the color key only with the test colors on; the run list carries the new columns; the best starts over', () => {
   const lab = read('js/games/alienrun/lab.js'), css = read('css/alienrun.css'); for (const w of ['white edge on top', 'white edge underneath', 'no white edge', 'land on a cow']) assert.ok(lab.includes(`'${w}'`), w);
-  assert.match(css, /\.is-real \.ar-key, \.ar-app:not\(\.is-real\) \.ar-moves \{ display: none; \}/); assert.match(lab, /big cells taken, big cells passed, stage reached, colors, crash shield, rules/); assert.match(lab, /r\.v \|\| 'R1'/); assert.match(lab, /kept\.set\('best5'/); assert.match(lab, /v: 'R6'/); assert.match(lab, /q\.get\('crashshield'\) === '0'/); assert.match(lab, /!run\.crashShield \|\| !!bot/);
+  assert.match(css, /\.is-real \.ar-key, \.ar-app:not\(\.is-real\) \.ar-moves \{ display: none; \}/); assert.match(lab, /big cells taken, big cells passed, stage reached, colors, crash shield, rules/); assert.match(lab, /r\.v \|\| 'R1'/); assert.match(lab, /kept\.set\('best6'/); assert.match(lab, /v: 'R7'/); assert.match(lab, /q\.get\('crashshield'\) === '0'/); assert.match(lab, /!run\.crashShield \|\| !!bot/);
 });
 
 test('THE PAGE: noindex, linked from nowhere, its own files only, no server, no pills, no name of the game on it', () => {
@@ -93,4 +93,13 @@ test('R3, THE FILES: small, all there, none of them asked for by a path that doe
 test('R3, THE CREDITS stand on the page itself (*.md never deploys); the run is saved at the hit, the end card comes after the fall', () => {
   const lab = JS('lab.js'); for (const w of ['Meshy', 'NASA Earth Observatory', 'Quaternius', 'CC0']) assert.ok(lab.includes(w), w); assert.match(lab, /webglcontextlost/); assert.match(lab, /webglcontextrestored/);
   assert.ok(/\b1000\b/.test(lab), 'the end card, a second after the hit');
+});
+
+test('R7, THE END CARD: one line, the first that fits: the next stage was 10 s away at most, else 10 % at most under the best, else nothing; never in a practice run', async () => {
+  const { nearLine, nextStage } = await import('../js/games/alienrun/card.js'), { SEG, TRIP_LEN, speedAt } = await import('../js/games/alienrun/course.js');
+  const back = (i, secs, trip = 0) => { let d = trip * TRIP_LEN + SEG[i].from; for (let t = 0; t < secs * 60; t++) d -= speedAt(d - 1); return d; };
+  assert.equal(nearLine(back(4, 7), 500, 5000), 'NEW YORK WAS 7 SECONDS AWAY'); assert.equal(nearLine(back(3, 9, 1), 500, 5000), 'THE FARM WAS 9 SECONDS AWAY'); assert.equal(nearLine(back(5, 1), 500, 5000), 'TIMES SQUARE WAS 1 SECOND AWAY'); assert.equal(nearLine(back(1, 0.2), 9, 9), 'THE FLIGHT WAS 1 SECOND AWAY');
+  assert.equal(nextStage(back(4, 10.5)), null); assert.ok(nextStage(back(4, 9.9)));
+  const far = back(4, 20); assert.equal(nearLine(far, 2790, 3100), '310 SHORT OF YOUR BEST'); assert.equal(nearLine(far, 2789, 3100), ''); assert.equal(nearLine(far, 3100, 3100), ''); assert.equal(nearLine(far, 3200, 3100), ''); assert.equal(nearLine(far, 0, 0), ''); assert.equal(nearLine(far, 19000, 20000), '1,000 SHORT OF YOUR BEST');
+  assert.match(JS('lab.js'), /pr \? '' : nearLine\(run\.d, s, was\)/);
 });

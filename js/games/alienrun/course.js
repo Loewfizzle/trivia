@@ -1,6 +1,6 @@
 // THE ALIEN RUNNER — THE TRACK (docs/alienrun.md "THE TRACK"): hand-made pieces, chosen + ordered + mirrored by the seed. Pure, whole numbers.
 // A ROW is what meets him at one moment: three lanes, a letter each (tuning.js#KINDS, '.' = open). Rows stand a PACE apart, never closer than the fair gaps.
-import { M, HZ, sec, STAGES, MOON, FLIGHT, FARM, NY, TS, BEAM, tripPct, PACE, PACE_TRIP, HARD, MIN_GAP, AFTER_AIR, COW_CLEAR, SEEN, SETTLED, LANDED, FIRST_ROW, JOIN_IN, JOIN_OUT,
+import { M, HZ, sec, STAGES, MOON, FLIGHT, FARM, NY, TS, BEAM, tripPct, PACE, PACE_TRIP, HARD, HARD_TRIP, MIN_GAP, AFTER_AIR, COW_CLEAR, SEEN, SETTLED, LANDED, FIRST_ROW, JOIN_IN, JOIN_OUT,
   LANE, JUMP, BOUNCE, SHIP, CELL_Y, CELL_STEP, BIG, CAM, J, D, KINDS, KIND, COW } from './tuning.js';
 
 // ---------------------------------------------------------------- the seed
@@ -70,9 +70,9 @@ export const PIECES = Object.freeze({
   [FARM]: [
     P(0, 1, 'fff a1', '.f. +1'), P(0, 1, 'cf. +0', 'fff', 'f.f b0'), P(0, 2, 'f.f b1', '.ff x10', 'fff a0'), P(0, 2, '.fc +2', 'fff', 'ff. x12'), P(0, 3, 'ff. x12', 'fcf b1', 'fff', 'f.f b0'),
     P(0, 1, 'f.f +0', '.f. x10'), P(0, 2, '.f. x10', 'f.f b1', 'fff a1', 'ff. +1'), P(0, 3, 'cf. +0', 'fff', '.fc +2', 'fff', 'f.f b1'),
-    P(1, 1, 'y.y +0', 'CC. x12'), P(1, 1, 'PPP b1', '.yy +1'), P(1, 2, '.CC x10', 'y.y a2', 'PPP b1'), P(1, 2, 'CCy a2', 'y.y +0', 'yyy a1'), P(1, 3, 'PPP b1', 'CC. x12', 'yCC a0', '.yy b2'),
-    P(1, 2, '.y. +1', 'yyy a1', 'PPP b1', 'CC. x12'), P(1, 3, 'yy. +0', '.CC x10', 'PPP b1', 'y.y a2'),
-    P(0, 3, 'ff. b2', '.ff', 'fff a0', 'f.f +2'), P(1, 3, 'CC. b2', '.yy +2', 'yyy a0', 'PPP b0'), P(1, 3, 'CCy a2', 'yCC a0', 'PPP b0', 'yy. +0'),
+    P(1, 1, 'y.y +0', 'CC. x12'), P(1, 1, 'PPP b1', '.yy +1'), P(1, 2, 'y.y a2', '.CC x10', 'PPP b1'), P(1, 2, 'CCy a2', 'y.y +0', 'yyy a1'), P(1, 2, '.yy b2', 'yCC a0', 'CC. x12', 'PPP b1'),
+    P(1, 3, '.y. +1', 'yyy a1', 'y.y', 'PPP b1', 'CC. x12'), P(1, 3, 'yy. +0', 'y.y', 'yyy a2', '.CC x10', 'PPP b1'),
+    P(0, 3, 'ff. b2', '.ff', 'fff a0', 'f.f +2'), P(1, 3, '.yy +2', 'yyy a0', 'y.y', 'CC. b2', 'PPP b0'), P(1, 2, 'yy. +0', 'CCy a2', 'yCC a0', 'PPP b0'),
   ],
   [NY]: [
     P(0, 1, 't.q +2', 'qqq a1', '.tt x10'), P(0, 1, '.tq +2', 'q.t x01', 'tq. a1'), P(0, 2, 'tqt a1', 'q.t +0', '.tt x10', 'qqq a0'), P(0, 2, 'tt. x12', 't.q +2', 'qtt a0', 'tq. a1'), P(0, 3, 'qtt a0', 'tqT a1', 'q.t +0', 'qqq a1'),
@@ -83,7 +83,7 @@ export const PIECES = Object.freeze({
   ],
   [TS]: [
     P(0, 1, 't.w x01', 'oqt a1', 't.o +2', 'qqq a1'), P(0, 1, 'u.q +2', '.ot b1', 'qqq a0', 'tt. x12'), P(0, 2, 'qtt a0', 'w.o +2', '.tt x10', 'ooo b0'),
-    P(0, 2, 'tqt a1', 'ooo b1', 'q.u +0', '.wt x10'), P(0, 3, 'otw b0', 'q.t +0', 'qqq a1', 'tto b2'), P(0, 3, 'wqt a1', 't.o +2', '.ut x10', 'qqq a0'),
+    P(0, 1.8, 'tqt a1', 'ooo b1', 'q.u +0', '.wt x10'), P(0, 3, 'otw b0', 'q.t +0', 'qqq a1', 'tto b2'), P(0, 1.5, 'wqt a1', 't.o +2', '.ut x10', 'qqq a0'),
     P(0, 1, '.q. +1', 't.o b1', 'qqq a1'), P(0, 2, 'qqq a1', 'ooo b1', 'T.q +2', '.tt x10'), P(0, 2, 't.t b1', 'qto a0', '.ow +1', 'q.t b0'), P(0, 3, 'o.w b1', 'tqt a1', '.oq +2', 'tt. x12'),
     P(0, 3, 'tto b2', 'qtt a0', 'o.t +0', 'tq. +1'), P(0, 3, '.tt b0', 'tq. +1', 'qqq a2', 'o.t +0'), P(0, 3, 'tqt a1', 'o.w +0', 'wtq a2', '.to b0'),
   ],
@@ -167,7 +167,7 @@ export function bigCell(ch, lane, d, stage) {
 export function buildTrip(seed, trip, { first = -1, opening = false } = {}) {
   const base = trip * TRIP_LEN, obs = [], cells = [], rows = [];
   let blind = 0, last = null; const bigs = [];   // the row before
-  const pace = (s, p) => (trip === 0 ? PACE[STAGES[s].id][0] + (PACE[STAGES[s].id][1] - PACE[STAGES[s].id][0]) * p : PACE_TRIP[Math.min(3, trip)]);
+  const pace = (s, p) => (trip === 0 ? PACE[STAGES[s].id][0] + (PACE[STAGES[s].id][1] - PACE[STAGES[s].id][0]) * p : PACE_TRIP[STAGES[s].id][Math.min(PACE_TRIP[STAGES[s].id].length, trip) - 1]);
   const cell = (d, x, y) => cells.push({ d, x: Math.round(x), y: Math.round(y) });
   for (const S of SEG) {
     if (S.join || S.i < first) continue;
@@ -215,8 +215,8 @@ export function buildTrip(seed, trip, { first = -1, opening = false } = {}) {
       const beat = sec(pace(S.i, whole));
       let piece = queue.shift();
       if (!piece) {
-        // trip 1: harder from the start of a stage to its end (HARD; R6: no reset at its half); trip 2 on: the hard ones first in every part; the least used first, never the same twice in a row
-        const H = HARD[STAGES[S.i].id], want = trip === 0 ? H[0] + (H[1] - H[0]) * whole : 3 - 2 * p;
+        // trip 1: harder from the start of a stage to its end (HARD; R6: no reset at its half); trip 2 on: by HARD_TRIP, in every part; the least used first, never the same twice in a row
+        const H = (trip ? HARD_TRIP : HARD)[STAGES[S.i].id], want = H[0] + (H[1] - H[0]) * (trip ? p : whole);
         let best = null, score = 1e9;
         for (const q of pool) { if (q.part !== at || q === lastPiece) continue; const s = (used.get(q) || 0) * 3 + Math.abs(q.hard - want) * 1.2 + rng.int(100) / 45 + (last && idle(last.l, q.rows[0].l) && idle(last.l, turn(q.rows[0].l, true)) ? 1.5 : 0); if (s < score) { score = s; best = q; } }
         piece = best;

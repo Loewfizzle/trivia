@@ -9,6 +9,7 @@ import { STAGES, KINDS, HZ, MOON, FLIGHT, CRASH, BEAM, SHIELDS, CELL_PTS, BIG, J
 import { COLOR } from './colors.js';
 import { installAudio, audioHushed } from '../../audio/engine.js';
 import { createSfx } from './sfx.js';
+import { nearLine } from './card.js';
 import { createEars } from './ears.js';
 
 const q = new URLSearchParams(location.search), app = document.getElementById('app');
@@ -46,7 +47,7 @@ function boot() {
   const moves = h('ul.ar-moves', move(UP, 'JUMP', 'white edge on top', ['M10 24 H54 V43 H10 Z', G1], ['M10 20 H54 V26 H10 Z', '#fff']), move(DOWN, 'DUCK', 'white edge underneath', ['M10 1 H54 V24 H10 Z', G1], ['M10 22 H54 V28 H10 Z', '#fff']), move(SIDE, 'GO AROUND', 'no white edge', ['M18 2 H46 V43 H18 Z', G1]),
     move(UP, 'BOUNCE', 'land on a cow', ['M14 14 H46 V31 H42 V43 H37 V31 H23 V43 H18 V31 H14 Z M46 9 H57 V20 H46 Z', '#eef0ee'], ['M20 14 H29 V24 H20 Z M35 20 H42 V31 H35 Z M50 9 H57 V15 H50 Z', '#17171b']));
   const tap = h('p.ar-tap', 'LOADING'), open = h('div.ar-card', tap, moves, h('ul.ar-key', line(COLOR.jump, 'JUMP', 'swipe up'), line(COLOR.duck, 'DUCK', 'swipe down'), line(COLOR.lane, 'CHANGE LANE', 'swipe sideways'), line(COLOR.bounce, 'BOUNCE', 'jump on her'), line(COLOR.cell, 'FUEL CELL', `+${CELL_PTS}`)));
-  const by = h('p.ar-by'), where = h('p.ar-where'), score = h('p.ar-score'), sum = h('p.ar-sum'), best = h('p.ar-best'), again = h('button.ar-again', { type: 'button' }, 'PLAY AGAIN'), end = h('div.ar-end', { hidden: true }, by, where, score, sum, best, again);
+  const by = h('p.ar-by'), where = h('p.ar-where'), score = h('p.ar-score'), sum = h('p.ar-sum'), best = h('p.ar-best'), close = h('p.ar-near', { hidden: true }), again = h('button.ar-again', { type: 'button' }, 'PLAY AGAIN'), end = h('div.ar-end', { hidden: true }, by, where, score, sum, best, close, again);
   app.append(open, end);
 
   // ---- the state of the page: open → run (→ held → count) → end
@@ -59,7 +60,7 @@ function boot() {
   // (a run that never got its end: the page was closed in it)
   { const l = kept.get('live', null); if (l) { l.quit = 1; pushRun(l); kept.del('live'); } }
   function pushRun(r) { const a = kept.get('runs', []); a.push(r); kept.set('runs', a.slice(-50)); }
-  const rowOf = quit => ({ at: new Date().toISOString().slice(0, 16), seed, trip: run.trip + 1, from: `${STAGES[run.stage0].id}${run.trip0 ? run.trip0 + 1 : ''}`, m: metersOf(run), c: run.cells, s: scoreOf(run), t: Math.round(run.t / HZ), end: run.over ? `${STAGES[run.stage].id}/${KINDS[run.cause].id}` : STAGES[run.stage].id, hits: run.hits.map(x => `${KINDS[x[0]].id}@${Math.round(x[1] / HZ)}`), big: run.big, miss: run.missed, stage: `${STAGES[run.stage].id}${run.trip ? run.trip + 1 : ''}`, col: opt.real ? 'real' : 'test', cs: run.crashShield ? 1 : 0, v: 'R6', quit: quit ? 1 : 0, next: null, pr: practice() ? 1 : 0, ms: Date.now() });
+  const rowOf = quit => ({ at: new Date().toISOString().slice(0, 16), seed, trip: run.trip + 1, from: `${STAGES[run.stage0].id}${run.trip0 ? run.trip0 + 1 : ''}`, m: metersOf(run), c: run.cells, s: scoreOf(run), t: Math.round(run.t / HZ), end: run.over ? `${STAGES[run.stage].id}/${KINDS[run.cause].id}` : STAGES[run.stage].id, hits: run.hits.map(x => `${KINDS[x[0]].id}@${Math.round(x[1] / HZ)}`), big: run.big, miss: run.missed, stage: `${STAGES[run.stage].id}${run.trip ? run.trip + 1 : ''}`, col: opt.real ? 'real' : 'test', cs: run.crashShield ? 1 : 0, v: 'R7', quit: quit ? 1 : 0, next: null, pr: practice() ? 1 : 0, ms: Date.now() });
   const practice = () => run.stage0 !== MOON || run.trip0 > 0 || !run.crashShield || !!bot;
 
   function start() {
@@ -71,10 +72,10 @@ function boot() {
   }
   function finish() {
     mode = 'end'; endAt = performance.now(); if (sayT > 0) sayT = 1; wordT = 0; word.classList.remove('is-on'); kept.del('live'); pushRun(rowOf(false));
-    const s = scoreOf(run), m = metersOf(run), pr = practice(), was = kept.get('best5', 0); if (!pr && s > was) kept.set('best5', s);   // (best5: R6's tighter track; a next change of the rules or the track = a new one)
+    const s = scoreOf(run), m = metersOf(run), pr = practice(), was = kept.get('best6', 0); if (!pr && s > was) kept.set('best6', s);   // (best6: R7's track; a next change of the rules or the track = a new one)
     by.textContent = KINDS[run.cause].name; where.textContent = `${STAGES[run.stage].name}${run.trip ? ` · TRIP ${run.trip + 1}` : ''}`; score.textContent = s.toLocaleString('en-US');
     sum.textContent = `${m.toLocaleString('en-US')} m + ${run.cells} × ${CELL_PTS} · ${Math.floor(run.t / 3600)}:${String(Math.floor(run.t / HZ) % 60).padStart(2, '0')}`;
-    best.textContent = pr ? 'PRACTICE' : s > was ? 'NEW BEST' : `YOUR BEST ${was.toLocaleString('en-US')}`; best.classList.toggle('is-new', !pr && s > was);
+    best.textContent = pr ? 'PRACTICE' : s > was ? 'NEW BEST' : `YOUR BEST ${was.toLocaleString('en-US')}`; best.classList.toggle('is-new', !pr && s > was); const n = pr ? '' : nearLine(run.d, s, was); close.textContent = n; close.hidden = !n; end.classList.toggle('is-near', !!n);
     view.knock(run); const it = run; setTimeout(() => { if (mode === 'end' && run === it) { end.hidden = false; labBtn.hidden = false; hud.classList.remove('is-on'); if (ears) ears.card(!pr && s > was); } }, 1000);   // (he falls first: 0.8 s; the run was saved at the hit)
   }
   function paintShields(broke) { shields.forEach((el, i) => { const gone = i >= run.shields; el.classList.toggle('is-gone', gone); el.classList.toggle('is-break', i === broke); }); }

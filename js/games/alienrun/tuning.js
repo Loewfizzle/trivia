@@ -18,11 +18,13 @@ export const MOON = 0, FLIGHT = 1, CRASH = 2, FARM = 3, NY = 4, TS = 5, BEAM = 6
 /** a trip's speed in percent: 100, 125, 150, then + 10 a trip, never above 200 */
 export const tripPct = trip => (trip <= 0 ? 100 : trip === 1 ? 125 : Math.min(200, 130 + trip * 10));
 
-// ---- THE PACE: seconds between two forced moves, trip 1 from the start of a stage to its end; later trips one number
-export const PACE = Object.freeze({ moon: [1.8, 1.0], flight: [1.0, 0.92], farm: [0.92, 0.84], ny: [0.82, 0.76], ts: [0.75, 0.72] });
-export const PACE_TRIP = Object.freeze([null, 0.74, 0.68, 0.62]);     // trip 2, 3, 4 and on
-/** HOW HARD the pieces of trip 1 are (1 … 3), from the start of a stage to its end, no reset at its half (R6) */
-export const HARD = Object.freeze({ moon: [1, 2.6], flight: [1.8, 3], farm: [2.2, 3], ny: [2.6, 3.2], ts: [2.8, 3.4] });
+// ---- THE PACE: seconds between two forced moves, trip 1 from the start of a stage to its end; later trips one number a stage (trip 2, 3, 4 …; the last one stays). The fair gaps below win over it
+//      (R7: the farm + Times Square build from start to end; no stage of a later trip is looser than the same stage one trip before)
+export const PACE = Object.freeze({ moon: [1.8, 1.0], flight: [1.0, 0.92], farm: [1.03, 0.80], ny: [0.82, 0.76], ts: [0.93, 0.55] });
+export const PACE_TRIP = Object.freeze({ moon: [0.90, 0.80, 0.70, 0.62], flight: [0.78, 0.70, 0.66, 0.62, 0.58], farm: [0.82, 0.78, 0.66, 0.60, 0.56], ny: [0.66, 0.60, 0.56], ts: [0.72, 0.68, 0.62, 0.56] });
+/** HOW HARD the pieces are (1 … 3): on trip 1 from the start of a stage to its end, no reset at its half (R6); on a later trip from the start of every part to its end */
+export const HARD = Object.freeze({ moon: [1, 2.6], flight: [1.8, 3], farm: [2.5, 3.8], ny: [2.6, 3.2], ts: [2.3, 4.2] });
+export const HARD_TRIP = Object.freeze({ moon: [3, 2.5], flight: [3, 1], farm: [2.6, 3.2], ny: [3, 3], ts: [3, 3] });
 /** never closer than this (s): trip 1 · trip 1 from New York on · trip 2 · after that */
 export const MIN_GAP = Object.freeze({ one: 0.75, city: 0.62, two: 0.65, on: 0.55 });
 export const AFTER_AIR = 0.25;       // he is down (or level) this long before the next forced move

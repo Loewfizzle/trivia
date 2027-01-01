@@ -17,7 +17,7 @@ const BOTS = { perfect: [{}, 3], late: [{ late: 15 }, 1], cow: [{ cow: true }, 3
 
 /** everything about the seeds first, first + of, … below n */
 function part({ first, of, n }) {
-  const out = { bots: {}, pace: {}, track: {}, big: {}, show: {}, blind: 0 };
+  const out = { bots: {}, pace: {}, track: {}, big: {}, build: {}, show: {}, blind: 0 };
   for (const [id, [opts, trips]] of Object.entries(BOTS)) {
     const o = out.bots[id] = { clean: 0, alive: 0, bounces: 0, score: 0, big: 0, missed: 0, cells: 0, why: {} };
     for (let i = first; i < n; i += of) {
@@ -29,7 +29,7 @@ function part({ first, of, n }) {
   }
   // the pace: seconds between two moves a player has to make (a bot that takes the open lane when there is one; Times Square = its 20 dense seconds)
   const S5 = SEG[5], dense = d => d % TRIP_LEN - S5.from < S5.len * 0.64;
-  for (const trip of [0, 1, 2]) { const p = out.pace[trip] = { mv: {}, tm: {} }; for (let i = first; i < Math.min(n, 100); i += of) { const run = createRun(`s${i}`, { trip }), bot = createBot({ seed: i, lazy: true }); let k = 0; while (!run.over && run.trip === trip) { bot.act(run); const s = run.stage; if (s !== 5 || dense(run.d)) { add(p.tm, s); add(p.mv, s, bot.moves.length - k); } k = bot.moves.length; step(run); } } }
+  for (const trip of [0, 1, 2, 3, 4, 5]) { const p = out.pace[trip] = { mv: {}, tm: {} }; for (let i = first; i < n; i += of) { const run = createRun(`s${i}`, { trip }), bot = createBot({ seed: i, lazy: true }); let k = 0; while (!run.over && run.trip === trip) { bot.act(run); const s = run.stage; if (s !== 5 || dense(run.d)) { add(p.tm, s); add(p.mv, s, bot.moves.length - k); } k = bot.moves.length; step(run); } } }
   // the track itself
   for (const trip of [0, 1, 2, 5]) {
     const t = out.track[trip] = { n: 0, cells: 0, big: 0, blind: 0, holes: 0, unseen: 0, sum: {}, cnt: {}, least: {} };
@@ -44,7 +44,7 @@ function part({ first, of, n }) {
     }
   }
   // the big cells of a first trip, stage by stage + which pieces each seed shows
-  for (let i = first; i < n; i += of) { const c = buildTrip(`s${i}`, 0, { first: 0, opening: true }); for (const q of c.cells) if (q.big) add(out.big, stageOf(q.d)); out.blind += c.blind; out.show[i] = [...new Set(c.rows.map(r => r.piece).filter(p => /^\d+$/.test(p)))]; }
+  for (let i = first; i < n; i += of) { const c = buildTrip(`s${i}`, 0, { first: 0, opening: true }); for (const q of c.cells) if (q.big) add(out.big, stageOf(q.d)); c.rows.forEach((r, j) => { const p = c.rows[j - 1]; if (!p || p.s !== r.s) return; const q = Math.min(3, Math.floor((r.d - SEG[r.s].from) / SEG[r.s].len / (r.s === 5 ? 0.645 : 1) * 4)); add(out.build, `${r.s}/${q}`, secs(p.d, r.d)); add(out.build, `${r.s}/${q}/n`); }); out.blind += c.blind; out.show[i] = [...new Set(c.rows.map(r => r.piece).filter(p => /^\d+$/.test(p)))]; }
   return out;
 }
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -68,7 +68,9 @@ else if (process.argv.includes('--golden')) {
   say(less >= 20 && less <= 25, `SAFE scores ${Math.round(B.safe.score / N)}, BOLD ${Math.round(B.bold.score / N)}: ${less.toFixed(1)} % less (cells ${Math.round(B.safe.cells / N)} against ${Math.round(B.bold.cells / N)})`);
   say(B.bold.missed === 0, `BOLD took ${(B.bold.big / N).toFixed(1)} big cells a trip and left ${(B.bold.missed / N).toFixed(1)}; SAFE took ${(B.safe.big / N).toFixed(1)}`);
   console.log(`     big cells on trip 1: ${(Object.values(R.big).reduce((a, b) => a + b, 0) / N).toFixed(1)} (${per(R.big, s => (R.big[s] / N).toFixed(1))}); left out, not in sight: ${(R.blind / N).toFixed(2)}`);
-  for (const trip of [0, 1, 2]) { const p = R.pace[trip]; console.log(`     the pace, trip ${trip + 1}: ${per(Object.fromEntries(Object.keys(p.mv).filter(s => p.mv[s]).map(s => [s, 1])), s => `${(p.tm[s] / 60 / p.mv[s]).toFixed(2)} s`)}`); }
+  const P = R.pace, sec1 = (t, s) => P[t].tm[s] / 60 / P[t].mv[s]; for (const trip of [0, 1, 2, 3, 4, 5]) console.log(`     the pace, trip ${trip + 1}: ${per(Object.fromEntries(Object.keys(P[trip].mv).filter(s => P[trip].mv[s]).map(s => [s, 1])), s => `${sec1(trip, s).toFixed(2)} s`)}`);
+  const quarters = s => [0, 1, 2, 3].map(q => R.build[`${s}/${q}`] / R.build[`${s}/${q}/n`]); for (const s of [3, 5]) { const q = quarters(s); say(q.every((x, i) => !i || x < q[i - 1]) && q[0] - q[3] > 0.07, `${names[s]} builds on trip 1, seconds between rows by quarter: ${q.map(x => x.toFixed(2)).join(', ')}`); }
+  { const loose = []; for (const s of [0, 1, 3, 4, 5]) for (let t = 1; t < 6; t++) if (sec1(t, s) > sec1(t - 1, s) + 0.02) loose.push(`${names[s]} trip ${t + 1}: ${sec1(t, s).toFixed(3)} after ${sec1(t - 1, s).toFixed(3)}`); say(!loose.length, `no stage of a later trip is looser than one trip before (0.02 s is the noise of ${N} seeds)${loose.length ? `: ${loose.join(' · ')}` : ''}`); }
   for (const [trip, t] of Object.entries(R.track)) say(!t.holes && !t.unseen, `trip ${Number(trip) + 1}: ${Math.round(t.cells / t.n)} cells + ${(t.big / t.n).toFixed(1)} big, ${t.holes} empty stretches, ${t.unseen} things not in sight 1.2 s before; seconds between rows (average / least): ${per(t.sum, s => `${(t.sum[s] / t.cnt[s]).toFixed(2)} / ${t.least[s].toFixed(2)}`)}`);
   // one first trip, then another run (the next seed): how much of it he has not seen
   const all = Object.values(PIECES).reduce((a, p) => a + p.length, 0), sets = Array.from({ length: N }, (_, i) => R.show[i]); let fresh = 0; const seen = new Set(sets.flat()); for (let i = 1; i < N; i++) fresh += sets[i].filter(p => !sets[i - 1].includes(p)).length / sets[i].length;
