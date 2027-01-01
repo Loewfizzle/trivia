@@ -26,3 +26,16 @@ LOOK + TEXTS ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server rule, board o
 - **A bare `new THREE.Vector4()` has w = 1.** The neutral set of the moment's uniforms (the towers under the road) had the dark beat in its w: every night tower stood nearly black, all the time. Found by the fresh eyes, old beside new; now every zone is the old picture to the pixel outside the moment.
 - Full colours in the edge lines and the tubes burn to white over the barrier's own light: they are kept low there.
 - A speed run beside another pass's tests went red (12 late frames); alone, twice, none. The lab's `speed` is no timing run by itself: look at the PC first.
+
+## The fresh eyes
+One helper who built nothing saw two silent clips of 10 s, day fog and clear night, and was told only to watch the car. He named it by himself in both: "everything went dark … a bar of light wiped the whole world into neon purple". Then he took the shots (`Downloads\NEON\sideways-shots\U11\`) and answered yes or no:
+- every car, light, gem, arrow, gap seen: yes, but for a car that stands behind the word for a moment (today's places for the words: left)
+- the road's edge always clear: yes (after `swRim`)
+- brown, grey, flat: the gap went brown as it melted and the foam at the piers' feet was grey: **both fixed**. A jump's ramp and arrows keep the zone's own colour: they are a signal, left so
+- flicker, pop, violet left over: no
+- as good as the target: by day yes; by night the towers were flat and dark: **fixed** (the bare Vector4 above), now violet with their windows
+- outside it the same: the night's towers were not: **fixed**, then every zone by day and night laid over the old code's frame: the same
+
+## The overdue tests
+- `sideways-cross` (Node, Chromium, WebKit; gems; to the city): 22 / 22, nothing skipped
+- `e2e-sideways-rematch`: 26 / 26 · `e2e-steer-touch` (real touches in WebKit): 41 / 41

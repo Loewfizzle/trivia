@@ -97,7 +97,8 @@ const SECS = Number((argv.find(a => a.startsWith('--secs=')) || '').slice(7)) ||
 const want = name => !ONLY.length || ONLY.includes(name);
 if (OUT) mkdirSync(OUT, { recursive: true });
 // (the real GPU, as the other 3D labs' checks launch it — without these flags headless Chromium draws WebGL in SOFTWARE)
-const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
+// (its speed + fx sections count late frames: they take the machine for themselves — THE ONE-RUN LOCK; four browsers beside them = 4 late frames of 1961, U11)
+const b = await puppeteer.launch({ timing: ['speed', 'fx'].some(want), executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
 const fails = [];
 let checks = 0;
 const ok = (c, what) => { checks++; console.log(c ? 'OK  ' : 'FAIL', what); if (!c) fails.push(what); };
