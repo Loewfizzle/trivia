@@ -1,7 +1,7 @@
 // THE ALIEN RUNNER — THE TRACK (docs/alienrun.md "THE TRACK"): hand-made pieces, chosen + ordered + mirrored by the seed. Pure, whole numbers.
 // A ROW is what meets him at one moment: three lanes, a letter each (tuning.js#KINDS, '.' = open). Rows stand a PACE apart, never closer than the fair gaps.
 import { M, HZ, sec, STAGES, MOON, FLIGHT, FARM, NY, TS, BEAM, tripPct, PACE, PACE_TRIP, HARD, HARD_TRIP, MIN_GAP, AFTER_AIR, COW_CLEAR, SEEN, SETTLED, LANDED, FIRST_ROW, JOIN_IN, JOIN_OUT,
-  LANE, JUMP, BOUNCE, SHIP, CELL_Y, CELL_STEP, BIG, CAM, J, D, KINDS, KIND, COW } from './tuning.js';
+  LANE, JUMP, BOUNCE, SHIP, CELL_Y, CELL_STEP, BIG, CAM, J, D, KINDS, KIND, COW, ON_FULL, ON_FROM } from './tuning.js';
 
 // ---------------------------------------------------------------- the seed
 export function hashOf(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
@@ -30,10 +30,14 @@ export function ahead(d, ticks) { let x = d; for (let i = 0; i < ticks; i++) x +
 // ---------------------------------------------------------------- how a prop moves: by its DISTANCE to him, never by a clock
 const mix = (a, b, x, from, to) => (x >= from ? a : x <= to ? b : a + Math.floor((b - a) * (from - x) / (from - to)));
 export const laneX = l => (l - 1) * LANE;
+/** R8, ONCOMING: how much of the way `mm` to him a car drives itself (mm): all of it for the last ON_FULL seconds, less and less back to ON_FROM, nothing more beyond (there it stands with the road) */
+export function ownWay(v, mm) { const a = Math.floor(v * ON_FULL), b = Math.floor(v * ON_FROM); if (mm <= a) return mm; const m = Math.min(mm, b) - a; return a + m - Math.floor(m * m / (2 * (b - a))); }
+/** how far past its row (mm) the rear of an oncoming car of this speed stands at most: no small cell may lie there */
+export const carRoom = (K, v) => Math.floor(K.k * ownWay(v, Math.floor(v * ON_FROM)) / 100) + K.len;
 /** a prop as it stands when he is `dist` (1/60 mm) short of it → out { x, y (lifted by), r (mm from him to its near face), side (0 … 1000: how far through its move) } */
 export function poseOf(o, dist, out) {
   const K = KINDS[o.k], v = o.v, mm = Math.floor(dist / 60);
-  out.r = Math.floor(mm * (100 + (K.k || 0)) / 100); out.x = o.x; out.y = 0; out.side = 1000;
+  out.r = K.on ? mm + Math.floor(K.k * ownWay(v, mm) / 100) : Math.floor(mm * (100 + (K.k || 0)) / 100); out.x = o.x; out.y = 0; out.side = 1000;
   if (!K.mv) return out;
   const T = s => Math.floor(v * s), end = T(SETTLED), down = T(LANDED);
   if (K.mv === 'slide') { out.x = mix(o.x0, o.x, mm, T(1.6), end); out.side = mix(0, 1000, mm, T(1.6), end); }
@@ -75,15 +79,15 @@ export const PIECES = Object.freeze({
     P(0, 3, 'ff. b2', '.ff', 'fff a0', 'f.f +2'), P(1, 3, '.yy +2', 'yyy a0', 'y.y', 'CC. b2', 'PPP b0'), P(1, 2, 'yy. +0', 'CCy a2', 'yCC a0', 'PPP b0'),
   ],
   [NY]: [
-    P(0, 1, 't.q +2', 'qqq a1', '.tt x10'), P(0, 1, '.tq +2', 'q.t x01', 'tq. a1'), P(0, 2, 'tqt a1', 'q.t +0', '.tt x10', 'qqq a0'), P(0, 2, 'tt. x12', 't.q +2', 'qtt a0', 'tq. a1'), P(0, 3, 'qtt a0', 'tqT a1', 'q.t +0', 'qqq a1'),
-    P(0, 2, 'T.q +2', '.qt', 'qqq a1'), P(0, 3, 't.t b1', 'qtq a0', '.qT +1', 'tt. x12'),
-    P(1, 1, 'u.o b2', 'ooo b1', '.tu x10'), P(1, 1, 'w.q +2', '.ow', 't.t x01'), P(1, 2, 'uq. +1', 'otw b0', 'q.t x01'), P(1, 2, 'tou b1', 'qqq a1', '.wt x10', 'ot. +0'), P(1, 3, 'wot b1', 'uqt a1', 'ooo b1', 'q.w a0'),
+    P(0, 1, 't.q', 'qqq a1', '.tt x10'), P(0, 1, '.tq', 'q.t x01', 'tq. a1'), P(0, 2, 'tqt a1', 'q.t +0', '.tt x10', 'qqq a0'), P(0, 2, 'tt. x12', 't.q', 'qtt a0', 'tq. a1'), P(0, 3, 'qtt a0', 'tqT a1', 'q.t +0', 'qqq a1'),
+    P(0, 2, 'T.q', '.qt', 'qqq a1'), P(0, 3, 't.t b1', 'qtq a0', '.qT +1', 'tt. x12'),
+    P(1, 1, 'u.o b2', '.oo b1', 't.t x01'), P(1, 1, 'w.q +2', '.ow', 't.t x01'), P(1, 2, 'uq. +1', '.qw b0', 'q.t x01'), P(1, 2, 'tou b1', 'qq. a1', '.wt x10', 'ot. +0'), P(1, 3, 'wot b1', 'uqt a1', '.oo b1', 'q.w a0'),
     P(1, 2, '.oq +1', 'q.w', 'ooo b0'), P(1, 3, 'qqq a1', 'ooo b1', 't.q +2', 'otw b0'),
     P(0, 3, 'tq. +1', '.tt b0', 'tqt a1', 'q.t +0'), P(0, 3, 'qtt a0', 'ttq a2', 'q.t +0', '.tq +2'), P(1, 3, 'tto b2', 'qtt a0', 'ooo b0', 'w.q +2'), P(1, 3, 'ot. b2', '.tw b0', 'qqq a0', 'o.t +0'),
   ],
   [TS]: [
     P(0, 1, 't.w x01', 'oqt a1', 't.o +2', 'qqq a1'), P(0, 1, 'u.q +2', '.ot b1', 'qqq a0', 'tt. x12'), P(0, 2, 'qtt a0', 'w.o +2', '.tt x10', 'ooo b0'),
-    P(0, 1.8, 'tqt a1', 'ooo b1', 'q.u +0', '.wt x10'), P(0, 3, 'otw b0', 'q.t +0', 'qqq a1', 'tto b2'), P(0, 1.5, 'wqt a1', 't.o +2', '.ut x10', 'qqq a0'),
+    P(0, 1.8, 'tqt a1', 'ooo b1', 'q.u +0', 'tq. x12'), P(0, 3, 'otw b0', 'q.t +0', 'qqq a1', 'tto b2'), P(0, 1.5, 'wqt a1', 't.o +2', 'ut. x12', '.qq a1'),
     P(0, 1, '.q. +1', 't.o b1', 'qqq a1'), P(0, 2, 'qqq a1', 'ooo b1', 'T.q +2', '.tt x10'), P(0, 2, 't.t b1', 'qto a0', '.ow +1', 'q.t b0'), P(0, 3, 'o.w b1', 'tqt a1', '.oq +2', 'tt. x12'),
     P(0, 3, 'tto b2', 'qtt a0', 'o.t +0', 'tq. +1'), P(0, 3, '.tt b0', 'tq. +1', 'qqq a2', 'o.t +0'), P(0, 3, 'tqt a1', 'o.w +0', 'wtq a2', '.to b0'),
   ],
@@ -120,11 +124,12 @@ export function inSight(o, near, stage) {
   const dist = Math.ceil(speedAt(o.d) * SEEN) * HZ, me = o.d - dist; let tx, ty, tz, half, low = 0;
   if (o.big) { tx = o.x; ty = o.y; tz = Math.floor(dist / 60 * o.far / 100) + CAM.z; half = 330; }
   else { const K = KINDS[o.k]; poseOf(o, dist, P1); tx = P1.x; ty = P1.y + (K.rule === J ? K.h1 : Math.floor((K.h0 + Math.min(K.h1, 4200)) * 0.62)); tz = P1.r + CAM.z; half = Math.max(300, o.hw - 250); if (K.rule === D) low = K.h0 + 100; }   // (what he ducks: its underside too, the white edge is there)
-  const boxes = [];
+  const boxes = []; let shut = -1;   // (R8: the lane of a bus that is beside him or there in 0.4 s: nobody looks from there)
   for (const q of near) {
     if (q.big) { if (q !== o && q.d >= me && q.d < o.d) { const z = Math.floor((q.d - me) / 60) + CAM.z, w = q.big === 2 ? 560 : 420, h = q.big === 2 ? 360 : 700; boxes.push([q.x, w, q.y - h, q.y + h, z, z]); } continue; }   // (a big cell he left hanging hides nothing either)
-    if (q === o || q.d + q.len * HZ < me || q.d > o.d) continue; const Q = KINDS[q.k]; poseOf(q, q.d - me, P1); if (P1.r + q.len > 0 && P1.r < tz - CAM.z) boxes.push([P1.x, q.hw + 60, P1.y + Q.h0, P1.y + Math.min(9000, Q.h1 + 120), P1.r + CAM.z, P1.r + q.len + CAM.z]); }
+    if (q === o || q.d + q.len * HZ < me || q.d > o.d) continue; const Q = KINDS[q.k]; poseOf(q, q.d - me, P1); if (Q.id === 'bus' && P1.r + q.len > 0 && q.d - me < Math.floor(q.v * 0.4) * HZ) shut = q.lane; if (P1.r + q.len > 0 && P1.r < tz - CAM.z) boxes.push([P1.x, q.hw + 60, P1.y + Q.h0, P1.y + Math.min(9000, Q.h1 + 120), P1.r + CAM.z, P1.r + q.len + CAM.z]); }
   for (let lane = 0; lane < 3; lane++) {
+    if (lane === shut) continue;
     const cx = Math.floor(laneX(lane) * CAM.lane), base = stage === FLIGHT ? SHIP.y - SHIP.half : 0, all = [...boxes, [laneX(lane), 330, base, base + (stage === FLIGHT ? 700 : 1850), CAM.z, CAM.z + 300]];
     for (const h of low ? [ty, low] : [ty]) {
       let seen = 0;
@@ -243,6 +248,8 @@ export function buildTrip(seed, trip, { first = -1, opening = false } = {}) {
     // ---- TIMES SQUARE's last ten seconds: clear, a path of cells to the steps
     if (S.i === TS) { let x = ahead(last ? last.end : half[0], sec(1.2)), lane = rng.int(3), n = 0; const to = stop - Math.floor(speedAt(stop - 1) * 1.2) * HZ; while (x < to) { const nx = lane === 1 ? (rng.flip() ? 0 : 2) : 1, step = Math.floor(speedAt(x) * CELL_STEP) * HZ; for (let i = 0; i < 5; i++) cell(x + i * step, laneX(lane) + (n % 2 ? 0 : (laneX(nx) - laneX(lane)) * (i / 4)), CELL_Y); if (!(n % 2)) lane = nx; n++; x = ahead(x, sec(1.7)); } }
   }
+  // (R8: no car drives through a cell: the small ones in its lane, from its row to where its rear stands far away, are left out)
+  for (const o of obs) { const K = KINDS[o.k]; if (!K.on) continue; const to = o.d + carRoom(K, o.v) * HZ; for (let i = cells.length - 1; i >= 0; i--) { const c = cells[i]; if (!c.big && c.d >= o.d && c.d <= to && Math.abs(c.x - o.x) < o.hw + 200) cells.splice(i, 1); } }
   obs.sort((a, b) => a.d - b.d); cells.sort((a, b) => a.d - b.d || a.x - b.x);
   return { trip, obs, cells, rows, blind };
 }

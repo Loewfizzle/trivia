@@ -19,14 +19,14 @@ export const MOON = 0, FLIGHT = 1, CRASH = 2, FARM = 3, NY = 4, TS = 5, BEAM = 6
 export const tripPct = trip => (trip <= 0 ? 100 : trip === 1 ? 125 : Math.min(200, 130 + trip * 10));
 
 // ---- THE PACE: seconds between two forced moves, trip 1 from the start of a stage to its end; later trips one number a stage (trip 2, 3, 4 …; the last one stays). The fair gaps below win over it
-//      (R7: the farm + Times Square build from start to end; no stage of a later trip is looser than the same stage one trip before)
-export const PACE = Object.freeze({ moon: [1.8, 1.0], flight: [1.0, 0.92], farm: [1.03, 0.80], ny: [0.82, 0.76], ts: [0.93, 0.55] });
+//      (R7: the farm + Times Square build from start to end; R8: New York too; no stage of a later trip is looser than the same stage one trip before)
+export const PACE = Object.freeze({ moon: [1.8, 1.0], flight: [1.0, 0.92], farm: [1.03, 0.80], ny: [0.97, 0.82], ts: [0.92, 0.55] });
 export const PACE_TRIP = Object.freeze({ moon: [0.90, 0.80, 0.70, 0.62], flight: [0.78, 0.70, 0.66, 0.62, 0.58], farm: [0.82, 0.78, 0.66, 0.60, 0.56], ny: [0.66, 0.60, 0.56], ts: [0.72, 0.68, 0.62, 0.56] });
 /** HOW HARD the pieces are (1 … 3): on trip 1 from the start of a stage to its end, no reset at its half (R6); on a later trip from the start of every part to its end */
-export const HARD = Object.freeze({ moon: [1, 2.6], flight: [1.8, 3], farm: [2.5, 3.8], ny: [2.6, 3.2], ts: [2.3, 4.2] });
+export const HARD = Object.freeze({ moon: [1, 2.6], flight: [1.8, 3], farm: [2.5, 3.8], ny: [1.6, 3.2], ts: [2.3, 4.2] });
 export const HARD_TRIP = Object.freeze({ moon: [3, 2.5], flight: [3, 1], farm: [2.6, 3.2], ny: [3, 3], ts: [3, 3] });
 /** never closer than this (s): trip 1 · trip 1 from New York on · trip 2 · after that */
-export const MIN_GAP = Object.freeze({ one: 0.75, city: 0.62, two: 0.65, on: 0.55 });
+export const MIN_GAP = Object.freeze({ one: 0.75, city: 0.66, two: 0.65, on: 0.55 });
 export const AFTER_AIR = 0.25;       // he is down (or level) this long before the next forced move
 export const COW_CLEAR = 1.0;        // all lanes clear after a bounce's landing
 export const SEEN = 1.2;             // everything is in plain sight this long before it arrives
@@ -66,7 +66,9 @@ export const CAM = Object.freeze({ h: 4850, z: 8300, lane: 0.6, jump: 0.25 });
 // ---- THE PROPS. One prop, one rule: J jump · D duck · X change lane · B bounce. The HIT box (a little smaller than what is drawn): h0 … h1 over the ground,
 //      hw = half its width, len along the road. `w` = neighbours in a row melt into ONE. `k` = how much faster (+) or slower (−) it comes than the road, in percent.
 //      (kept small: a prop with a speed of its own must never drive through the one before it where he can see it)
+//      `on` = it comes AT him (R8): far away it stands with the road, from ON_FROM seconds on it gathers speed, the last ON_FULL seconds it comes `k` percent faster than the road
 //      `mv` = how it moves on the way in (course.js#poseOf), always by the DISTANCE to him.
+export const ON_FULL = 1.2, ON_FROM = 2.0;
 export const J = 1, D = 2, X = 3, B = 4;
 export const RULE_WORD = Object.freeze(['', 'JUMP', 'DUCK', 'SWIPE', 'BOUNCE']);
 export const KINDS = Object.freeze([
@@ -86,10 +88,10 @@ export const KINDS = Object.freeze([
   { c: 'y', id: 'bale', name: 'A HAY BALE', rule: J, h0: 0, h1: 850, hw: 650, len: 800, k: 25 },
   { c: 'C', id: 'combine', name: 'THE COMBINE', rule: X, h0: 0, h1: 3100, hw: 750, len: 5400, k: 15, w: 1 },
   { c: 'P', id: 'duster', name: 'THE CROP DUSTER', rule: D, h0: 1150, h1: 2900, hw: 900, len: 1500, k: 150, w: 1, mv: 'dive' },
-  { c: 't', id: 'taxi', name: 'A TAXI', rule: X, h0: 0, h1: 1650, hw: 660, len: 4200, k: -8 },
-  { c: 'T', id: 'taxi', name: 'A TAXI', rule: X, h0: 0, h1: 1650, hw: 660, len: 4200, k: -8, mv: 'slide' },
+  { c: 't', id: 'taxi', name: 'A TAXI', rule: X, h0: 0, h1: 1650, hw: 660, len: 4200, k: 30, on: 1 },
+  { c: 'T', id: 'taxi', name: 'A TAXI', rule: X, h0: 0, h1: 1650, hw: 660, len: 4200, k: 30, on: 1, mv: 'slide' },
   { c: 'q', id: 'barricade', name: 'A BARRICADE', rule: J, h0: 0, h1: 750, hw: 700, len: 350 },
-  { c: 'u', id: 'bus', name: 'THE BUS', rule: X, h0: 0, h1: 4200, hw: 680, len: 9400, k: -8 },
+  { c: 'u', id: 'bus', name: 'THE BUS', rule: X, h0: 0, h1: 4200, hw: 680, len: 9400, k: 30, on: 1 },
   { c: 'w', id: 'ball', name: 'THE WRECKING BALL', rule: X, h0: 0, h1: 1900, hw: 600, len: 1300, mv: 'swing' },
   { c: 'o', id: 'drone', name: 'A DRONE', rule: D, h0: 1150, h1: 2600, hw: 600, len: 700 },
 ]);
