@@ -1,8 +1,8 @@
-// THE ALIEN RUNNER — THE FILES (R3 — scripts/build-alienrun-assets.py): the alien, the props' real models, the two maps of the Earth. Everything is asked for at once, before
+// THE ALIEN RUNNER — THE FILES (R3 — scripts/build-alienrun-assets.py): the alien, the props' real models, the two maps of the Earth, the moon over the farm. Everything is asked for at once, before
 // the first run can start; a file that fails (or takes over 8 s) = null: a plain block stands in for it, the game goes on.
 import * as THREE from 'three';
 
-const DIR = new URL('../../../assets/alienrun/', import.meta.url), REV = 2, WAIT = 8000;
+const DIR = new URL('../../../assets/alienrun/', import.meta.url), REV = 3, WAIT = 8000;
 /** our own small reader of a packed file → { json, meshes: { name: geometry } } */
 export function parse(buf) {
   const dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('not a GLB');
@@ -27,9 +27,9 @@ async function alien() {
   const m = await model('alien'), X = m.json.extras, v = m.view(X.pose), H = new Uint16Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)), rows = new Float32Array(H.length); for (let i = 0; i < H.length; i++) rows[i] = THREE.DataUtils.fromHalfFloat(H[i]);
   const url = URL.createObjectURL(new Blob([m.view(m.json.images[0].bufferView)], { type: 'image/webp' })), eyes = texture(await picture(url), false); URL.revokeObjectURL(url); return { ...X, geo: m.meshes.alien, rows, eyes };
 }
-const map = async name => texture(await picture(new URL(`earth/${name}.webp?v=${REV}`, DIR).href), true);
-/** → { alien, props, day, clouds } (each its thing or null) */
+const map = async (name, mip = true) => texture(await picture(new URL(`${name}.webp?v=${REV}`, DIR).href), mip);
+/** → { alien, props, day, clouds, moon } (each its thing or null) */
 export function loadFiles() {
   const late = p => Promise.race([p.catch(e => { console.warn('a stand-in is used:', e && e.message); return null; }), new Promise(r => setTimeout(r, WAIT, null))]);
-  return Promise.all([late(alien()), late(model('props').then(m => m.meshes)), late(map('day')), late(map('clouds'))]).then(([a, props, day, clouds]) => ({ alien: a, props, day, clouds }));
+  return Promise.all([late(alien()), late(model('props').then(m => m.meshes)), late(map('earth/day')), late(map('earth/clouds')), late(map('moon', false))]).then(([a, props, day, clouds, moon]) => ({ alien: a, props, day, clouds, moon }));
 }

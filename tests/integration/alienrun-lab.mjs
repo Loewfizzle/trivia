@@ -4,6 +4,7 @@
 //   --shots  one picture a stage (+ its second half) at 390 × 844 × 2 with the bot at the wheel, the start card, the end card
 //   --props  every prop + the big cells, alone on the road, 1.2 s and 0.45 s before it arrives (--gray = in black and white, --test = the old test colors)
 //   --poses  his moves as strips, eight to ten pictures each, side by side (--gray too); --strips "flight:0.3,0.5 crash:0.1,0.3" = whole pictures at those parts of a stage (0.97@20/40/60 = from there on, those ticks side by side; --moves '{"30":"l"}')
+//   --speckle the force field as an iPhone rounds it (R6): the shader of R5 must show the green speckles, today's must not
 //   --film   <file.mp4> --stage flight --from 0 --to 43: the bot's run, picture by picture (60 a second), through ffmpeg (FFMPEG = its path)
 //   --speed  390 × 844 × 3, the processor slowed, a stage a run: every frame counted (a timing run: it waits for a quiet machine)
 import puppeteer from './kit/puppeteer.mjs';
@@ -50,7 +51,7 @@ if (has('shots')) {
   { const { p, close } = await page(''); await sleep(1200); await p.screenshot({ path: join(dir, '00-start.png') }); await close(); }
   const jobs = opt('at', '') ? opt('at', '').split(' ').map(j => { const [s, ...t] = j.split(':'); return [s, t[0].split(',').map(Number)]; }) : [['moon', [6, 14, 26, 34, 39.2]], ['flight', [6, 17, 30]], ['farm', [7, 16, 28, 36]], ['ny', [8, 17, 22, 26, 34]], ['ts', [8, 16, 27, 31.5]]];
   await Promise.all(jobs.map(async ([s, at], i) => { const { p, close } = await page(`?stage=${s}&seed=${opt('seed', 'shot')}&auto=${opt('bot', 'bold')}`); await p.waitForFunction('document.body.dataset.loaded', { timeout: 20000 }).catch(() => {}); for (const t of at) { await p.waitForFunction(`__ar.run().t >= ${Math.round(t * 60)}`, { timeout: 120000, polling: 16 }); await p.screenshot({ path: join(dir, `${i + 1}-${s}-${String(t).replace('.', '_')}.png`) }); } await close(); }));
-  { const { p, close } = await page('?seed=shot'); await p.evaluate('__ar.start()'); await p.waitForFunction("__ar.mode() === 'end' && !document.querySelector('.ar-end').hidden", { timeout: 40000 }); await sleep(300); await p.screenshot({ path: join(dir, '6-end.png') }); await close(); }
+  { const { p, close } = await page('?seed=shot'); await p.waitForFunction('document.body.dataset.loaded', { timeout: 20000 }); await p.evaluate('__ar.start()'); await p.waitForFunction("__ar.mode() === 'end' && !document.querySelector('.ar-end').hidden", { timeout: 40000 }); await sleep(300); await p.screenshot({ path: join(dir, '6-end.png') }); await close(); }
   console.log('shots →', dir);
 }
 if (has('props')) {
@@ -91,6 +92,22 @@ if (has('poses')) {
 if (has('strips')) {
   const dir = opt('to-dir', './shots'); mkdirSync(dir, { recursive: true });
   for (const [i, job] of opt('strips', '').split(' ').entries()) { const [stage, parts] = job.split(':'), { p, close } = await still(`?stage=${stage}&seed=${opt('seed', 'shot')}`), all = []; for (const w of parts.split(',')) { const [q, ts] = w.split('@'); await p.evaluate("document.querySelector('.ar-hud').classList.add('is-on')"); await begin(p, Number(q)); all.push(await p.evaluate(o => window.__strip(o), { at: ts ? ts.split('/').map(Number) : [40], moves: ts ? JSON.parse(opt('moves', '{}')) : {}, empty: has('empty'), scale: 2, gray: has('gray') })); } for (const [k, b64] of all.entries()) writeFileSync(join(dir, `${opt('name', 's')}${i}-${stage}-${parts.split(',')[k].split('@')[0]}.png`), Buffer.from(b64, 'base64')); await close(); } console.log('strips →', dir);
+}
+if (has('speckle')) {
+  const { p, close } = await page(''), [old, now] = await p.evaluate(async () => {
+    const T = await import('three'), { BUBBLE_F } = await import('/js/games/alienrun/flight.js'), W = 420, H = 300, r = new T.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true }), cam = new T.Camera(), scene = new T.Scene(); r.setSize(W, H, false); r.setClearColor(0x101030, 1);
+    const mat = f => new T.ShaderMaterial({ uniforms: { uF: { value: new T.Vector4(1, 1, 0.5, 3) }, uHit: { value: new T.Vector2(1, 0) } }, transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, depthTest: false, vertexShader: 'varying vec2 vQ; varying vec2 vS; void main() { vQ = position.xy * 1.14; vS = vec2(62.0, 44.0); gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: f }), m = new T.Mesh(new T.PlaneGeometry(2, 2)); m.frustumCulled = false; scene.add(m);
+    const shot = f => { m.material = mat(f); r.render(scene, cam); const g = r.getContext(), a = new Uint8Array(W * H * 4); g.readPixels(0, 0, W, H, g.RGBA, g.UNSIGNED_BYTE, a); return a; }, must = (s, a, b) => { if (!s.includes(a)) throw new Error(`not in the shader: ${a}`); return s.replace(a, () => b); };
+    const phone = s => must(s, 'cut = smoothstep(-0.6, 0.6, off)', 'cut = min(smoothstep(-0.6, 0.6, off), 0.99999994)'), r5 = s => must(must(must(s, 'max(d, 1e-4)', 'max(d, 0.02)'), 'exp(min(off, 0.0) / 2.2)', 'exp(off / 2.2)'), 'clamp(a * uF.x, 0.0, 1.0)', 'a * uF.x');
+    const good = shot(BUBBLE_F), diff = a => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - good[i]) + Math.abs(a[i + 1] - good[i + 1]) + Math.abs(a[i + 2] - good[i + 2]) > 24) n++; return n; }, out = [diff(shot(phone(r5(BUBBLE_F)))), diff(shot(phone(BUBBLE_F)))]; r.dispose(); return out;
+  });
+  ok(old > 500, `the force field of R5, rounded as an iPhone does: ${old} wrong pixels (the green speckles)`); ok(now === 0, `today's: ${now} wrong pixels`); await close();
+}
+if (has('bounce')) {
+  // the cow, touched: eight pictures from just before to the top of the bounce
+  const dir = opt('bounce', './shots'); mkdirSync(dir, { recursive: true }); const { p, close } = await still('?stage=farm&seed=poses'); await begin(p, 0.2);
+  await p.evaluate(async () => { const C = await import('/js/games/alienrun/course.js'), U = await import('/js/games/alienrun/tuning.js'), r = __ar.run(), K = U.KINDS[U.COW], d = r.d + Math.floor(r.v * 0.75) * 60; r.course = { obs: [{ k: U.COW, d, lane: 1, n: 1, x: 0, hw: K.hw, len: K.len, v: r.v, x0: 0, x1: 0 }], cells: [], rows: [], trip: 0 }; r.o0 = r.c0 = r.r0 = 0; r.done = new Uint8Array(1); r.taken = new Uint8Array(1); });
+  const o = { moves: { 24: 'u' }, at: opt('at', '44,47,50,52,54,57,61,66,74').split(',').map(Number), crop: [75, 250, 240, 420], empty: false, gray: has('gray') }; writeFileSync(join(dir, 'cow-bounce.png'), Buffer.from(await p.evaluate(o => window.__strip(o), o), 'base64')); ok((await st(p, 'r.bounces')) === 1, 'the cow: one bounce'); await close();
 }
 if (has('film')) {
   // (each tick is drawn, taken, handed to ffmpeg: the film is smooth however busy the PC is)

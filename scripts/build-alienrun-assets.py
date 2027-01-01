@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """THE ALIEN RUNNER, R3 — THE PACKER (docs/alienrun.md "THE FILES"): the owner's models → two small files + the two Earth maps.
 
-    python -P -E scripts/build-alienrun-assets.py [--only=alien,ufo,astronaut,buggy,earth] [--dest=<folder>]
+    python -P -E scripts/build-alienrun-assets.py [--only=alien,props,earth,moon] [--dest=<folder>]
 
   alien-animated-2.glb (Meshy, 20,000 triangles, 63 joints)  → models/alien.glb   ~6,000 triangles, 22 joints, five clips baked as poses (30 a second)
   ufo.glb (Meshy, 1.2 million triangles)                     → models/props.glb   the hull, its colours flat (the lights + the glass are made in code)
-  astronaut.glb (Meshy, 19,000, no rig)                      →        "           recoloured (nothing near white) + a shoulder mask a corner
+  astronaut.glb (Meshy, 19,000, no rig)                      →        "           a white suit with two flags + a shoulder mask a corner
   free/rover-quaternius-cc0.glb (Quaternius, CC0)            →        "           the moon buggy's body, drawn to its hit box; its wheels are made in code
   earth-day-4096.jpg · earth-clouds-4096.jpg (NASA)          → earth/day.webp · earth/clouds.webp   2048 × 1024
+  lroc_color_2k.jpg · ldem_4_uint.tif (NASA's CGI Moon Kit)  → moon.webp                           1280 × 640: its brightness | the light on its relief
 Sources: Downloads/NEON/art-src/alienrun (never in git). DETERMINISTIC: the same sources = the same bytes. The UFO alone takes a few minutes + 3 GB (kept in a cache beside the sources).
 
 The maths (reading, posing, the collapse under quadric error, quantizing) is LIGHTS OUT's packer's: imported, not copied.
@@ -232,7 +233,22 @@ def ufo():
 
 
 # ---------------------------------------------------------------- THE ASTRONAUT: his picture → five flat colours, none near white; a mask for the shader's arms (he has no rig)
-SUIT, BAND, DARK, PACK, SHOE = hexc(0x8FAAE0), hexc(0x1F4FD0), hexc(0x10163A), hexc(0x5F7FC4), hexc(0x7D99D4)
+# (R6, the owner: a WHITE suit, red bands, a gold visor whose lower half is dark, a light gray pack, the flag on the chest + on the pack: a blue corner, a few thick stripes. No name, no logo)
+SUIT, BAND, GOLD, DARK, PACK, STRAP, COLLAR, BLUE = (hexc(h) for h in (0xD3D7E2, 0xD22436, 0xF2C84B, 0x1A2040, 0xAEB6CC, 0x8089A6, 0x8E9CCB, 0x2348B0))
+def flag(x, y, z, w, h, back=False):
+    """a small flag that stands off the cloth by 2 cm: five stripes + the blue corner (to the left of whoever looks at it), a thin dark frame"""
+    e = -1 if back else 1; V, T, C = [], [], []
+    def slab(x0, x1, y0, y1, d, c):
+        n = len(V); q = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        for a, b in [((0, 1, 2), None), ((0, 2, 3), None)]:
+            for k in (a if e > 0 else a[::-1]): V.append((x + q[k][0], y + q[k][1], z + e * d)); C.append(c)
+        for i in range(4):
+            a, b = q[i], q[(i + 1) % 4]; r = [(a, d), (a, d - 0.05), (b, d - 0.05), (a, d), (b, d - 0.05), (b, d)]
+            for (px, py), pz in (r if e > 0 else r[::-1]): V.append((x + px, y + py, z + e * pz)); C.append(c)
+    f = 0.022; slab(-w / 2 - f, w / 2 + f, -h / 2 - f, h / 2 + f, 0.012, DARK)
+    for i in range(5): slab(-w / 2, w / 2, h / 2 - (i + 1) * h / 5, h / 2 - i * h / 5, 0.024, SUIT if i % 2 else BAND)
+    a, b = (-w / 2, -w / 2 + w * 0.46) if e > 0 else (w / 2 - w * 0.46, w / 2); slab(a, b, h / 2 - h * 0.6, h / 2, 0.034, BLUE)
+    return np.array(V, float), np.array(C, float)
 def astronaut():
     j, bn = LO.read_glb(art_src.need(os.path.join(SRC, 'astronaut.glb'))); pr = j['meshes'][0]['primitives'][0]; P = LO.acc(j, bn, pr['attributes']['POSITION']).astype(np.float64); uv = LO.acc(j, bn, pr['attributes']['TEXCOORD_0']).astype(np.float64); F = LO.acc(j, bn, pr['indices'])[:, 0].astype(np.int64).reshape(-1, 3)
     tex = np.asarray(LO.image_of(j, bn, 0), float) / 255; H, W = tex.shape[:2]; votes = np.zeros((len(F), 3))
@@ -251,12 +267,20 @@ def astronaut():
         for f in range(len(T)):
             v = np.bincount(kind[nb[f]], minlength=3) if nb[f] else np.zeros(3); v[kind[f]] += 0.5; new[f] = v.argmax()
         kind = new
-    pal = np.stack([SUIT, BAND, DARK]); c = pal[kind]; back = (mid[:, 2] < -0.17) & (np.abs(mid[:, 1] - 0.12) < 0.42) & (kind == 0); c[back] = PACK; c[(mid[:, 1] < -0.70) & (kind == 0)] = SHOE
+    # (the visor's lower half is dark: cut along a shallow curve, as the ground would lie in it)
+    vis = P[F[kind == 2]].reshape(-1, 3); vy = (vis[:, 1].min() + vis[:, 1].max()) / 2; tag = np.arange(len(F)); P, F2, _ = split_at(P, F, P[:, 1] - vy + 0.02 - 0.5 * P[:, 0] ** 2); src = []; i = 0
+    for f in F:   # (which face a cut one came from: split_at keeps their order)
+        v = P[f, 1] - vy + 0.02 - 0.5 * P[f, 0] ** 2; v = np.where(np.abs(v) < 1e-5, 1e-5, v) > 0; src += [i] * (1 if v.all() or not v.any() else 3); i += 1
+    F, kind = F2, kind[np.array(src)]; mid = P[F].mean(1)
+    pal = np.stack([SUIT, BAND, GOLD]); c = pal[kind]; c[(kind == 2) & (mid[:, 1] - vy + 0.02 - 0.5 * mid[:, 0] ** 2 < 0)] = DARK; pack = (mid[:, 2] < -0.17) & (np.abs(mid[:, 1] - 0.12) < 0.42); c[pack & (kind == 0)] = PACK; c[(kind == 1) & (mid[:, 2] < -0.085) & (mid[:, 1] > -0.4) & (np.abs(mid[:, 0]) < 0.40)] = STRAP; c[(kind == 1) & (mid[:, 1] > 0.33) & (np.abs(mid[:, 0]) < 0.25)] = COLLAR; c[(kind == 1) & (mid[:, 1] > 0.5)] = SUIT
     idx = F.reshape(-1); m = plain(P[idx], np.arange(len(idx)).reshape(-1, 3), np.round(np.repeat(c, 3, 0) * 255) / 255); m = LO.decimate(m, 2900); m = LO.weld(creased(m, 62))
     P = m['P']; P[:, 1] -= P[:, 1].min(); s = 2.3 / P[:, 1].max(); P *= s; P[:, 2] -= P[:, 2].max(); m['P'] = P
     # the shoulder mask: 0 the body … 127 the left arm (x > 0) · 128 … 255 the right one, eased in over the shoulder
     ax = np.abs(P[:, 0]); y = P[:, 1]; k = smooth(0.30, 0.44, ax + (1.45 - y) * 0.16) * (y > 0.62) * (y < 1.72) * (ax > 0.28); k *= 1 - (y < 1.0) * (ax < 0.42); part = np.where(P[:, 0] > 0, np.round(k * 127), 128 + np.round(k * 127)); part[k <= 0.004] = 0
-    m['PART'] = part.astype(np.int64); m = solid(m); return m, m['PART'].astype(np.uint8)
+    m['PART'] = part.astype(np.int64); m = solid(m); P = m['P']
+    chest = P[(np.abs(P[:, 0]) < 0.2) & (np.abs(P[:, 1] - 1.33) < 0.17), 2].max(); pk = P[(np.abs(P[:, 0]) < 0.3) & (np.abs(P[:, 1] - 1.35) < 0.3), 2].min(); parts = [flag(0.0, 1.335, chest, 0.42, 0.29), flag(0.0, 1.40, pk, 0.5, 0.34, True)]; print('  the flags at z', round(float(chest), 3), round(float(pk), 3))
+    V = np.concatenate([v for v, _ in parts]); q = plain(V, np.arange(len(V)).reshape(-1, 3), np.round(np.concatenate([c for _, c in parts]) * 255) / 255); q['N'] = np.repeat(unit(np.cross(V[1::3] - V[::3], V[2::3] - V[::3])), 3, 0); n = len(P)
+    out = plain(np.concatenate([P, V]), np.concatenate([m['F'], q['F'] + n]), np.concatenate([m['COL'], q['COL']])); out['N'] = np.concatenate([m['N'], q['N']]); return out, np.concatenate([m['PART'].astype(np.uint8), np.zeros(len(V), np.uint8)])
 
 
 # ---------------------------------------------------------------- THE BUGGY: the free rover's body, drawn to the hit box (its wheels: made in code, they turn)
@@ -350,9 +374,9 @@ def paint(P, F, kind, pal, tris, deg):
     idx = F.reshape(-1); m = plain(P[idx], np.arange(len(idx)).reshape(-1, 3), np.round(np.repeat(pal[kind], 3, 0) * 255) / 255); m = LO.decimate(m, tris); return m if deg is None else LO.weld(creased(m, deg))
 
 
-# (white: the lightest of the three steps is C9CFE4, so what stands here is darker: pure white belongs to the edges)
+# (her white: the lightest of the three steps is E6EAF6 (R6); pure white belongs to the edges)
 lit = lambda h: (hexc(h) - 0.045) / 1.08
-COW = np.stack([lit(0xC9CFE4), hexc(0x23263A), hexc(0xE58FA6), hexc(0x6D7396), hexc(0x141627), hexc(0xB8647E)])   # white · black · pink · the lids · pupils + hooves · inside her ears
+COW = np.stack([lit(0xE6EAF6), hexc(0x141627), hexc(0xFF8FB0), hexc(0x6D7396), hexc(0x141627), hexc(0xB8647E)])   # white · black · pink · the lids · pupils + hooves · inside her ears
 def cow():
     keep = os.path.join(CACHE, 'cow-skin.npz')
     if not os.path.exists(keep):
@@ -414,7 +438,9 @@ def cropduster():
     P = np.array(P); print('  the plane: holes closed with', len(add), 'triangles'); F = np.concatenate([F, np.array(add)]); kind = np.concatenate([kind, np.zeros(len(add), np.int64)])
     YEL, BLU, GLA, NOS = hexc(0xFFE01A), hexc(0x1F55E0), hexc(0x10163A), hexc(0x55648C); m = paint(P, F, kind, np.stack([YEL, BLU, GLA, NOS]), 3000, 48)
     # ---- its size: wing to wing 1.5 m in height, evenly; then the wings alone are drawn out to 7.4 m (their tips + struts keep their width)
-    P = m['P']; wing = np.abs(P[:, 0]) > 0.45; w = wing & (P[:, 2] > -0.25); lo, hi = P[w, 1].min(), P[w, 1].max(); s = 1.5 / (hi - lo); P = P * s; P[:, 1] += 1.53 - lo * s; P[:, 1] = np.maximum(P[:, 1], 1.53); P[:, 2] -= P[:, 2].max(); ax = np.abs(P[:, 0]); half = ax[w].max(); pull = 3.7 - half; q = np.array([0.50, 0.90, 1.24, 1.60, half]); to = np.array([0.50, 0.90 + pull * 0.55, 1.24 + pull * 0.55, 1.60 + pull, 3.7]); on = (P[:, 2] > (-0.25 - m['P'][:, 2].max()) * s) & (ax > 0.5); P[on, 0] = np.sign(P[on, 0]) * np.interp(ax[on], q, to); m['P'] = P
+    P = m['P']; wing = np.abs(P[:, 0]) > 0.45; w = wing & (P[:, 2] > -0.25); lo, hi = P[w, 1].min(), P[w, 1].max(); s = 1.5 / (hi - lo); P = P * s; P[:, 1] += 1.53 - lo * s; P[:, 1] = np.maximum(P[:, 1], 1.53); P[:, 2] -= P[:, 2].max(); ax = np.abs(P[:, 0]); half = ax[w].max(); pull = 3.7 - half; q = np.array([0.50, 0.90, 1.24, 1.60, half]); to = np.array([0.50, 0.90 + pull * 0.55, 1.24 + pull * 0.55, 1.60 + pull, 3.7]); on = (P[:, 2] > (-0.25 - m['P'][:, 2].max()) * s) & (ax > 0.5); P[on, 0] = np.sign(P[on, 0]) * np.interp(ax[on], q, to)
+    # (R6: thicker wings, to be seen from the front: the lower one grows upward, the upper one downward; the height of the whole stays)
+    top = P[:, 1].max(); y = np.interp(P[:, 1], [1.53, 1.83, top - 0.30, top], [1.53, 2.00, top - 0.47, top]); k = np.where(P[:, 1] > top - 0.34, 1.0, smooth(0.30, 0.50, np.abs(P[:, 0]))) * (P[:, 2] > (-0.25 - m['P'][:, 2].max()) * s); P[:, 1] += (y - P[:, 1]) * k; m['P'] = P
     m = solid(m); print('  the plane:', P.min(0).round(3), P.max(0).round(3)); return m, None
 
 
@@ -422,6 +448,23 @@ def props():
     g = LO.GlbOut(); L = []
     for name, make in (('ufo', ufo), ('astronaut', astronaut), ('buggy', finish_buggy), ('cow', cow), ('cropduster', cropduster)): m, part = make(); L.append(add_mesh(g, name, m, part)); print(f"  {name}: {len(m['F'])} triangles, {m['P'].min(0).round(2)} … {m['P'].max(0).round(2)}")
     write(os.path.join(OUT, 'models', 'props.glb'), g, L, {'v': 1})
+
+
+def moon():
+    """THE MOON OVER THE FARM (R6): NASA's CGI Moon Kit, its near side as it is seen from far away. moon.webp, 1280 x 640: left = how bright its ground is, right = how the light from the upper right falls on its
+    relief. Spread so that the view's steps lie at the same places always (farm.js#skyF); what is smaller than 5 points of the screen is smoothed away."""
+    def blur(a, sd):
+        n = int(4 * sd + 0.5); k = np.exp(-0.5 * (np.arange(-n, n + 1) / sd) ** 2); k /= k.sum()
+        for ax in (0, 1): q = np.pad(a, [(n, n) if i == ax else (0, 0) for i in (0, 1)], mode='edge'); a = sum(w * np.take(q, np.arange(i, i + a.shape[ax]), ax) for i, w in enumerate(k))
+        return a
+    def look(a):   # (a map read between its points, round the back without a seam)
+        v, u = (0.5 - lat / math.pi) * a.shape[0] - 0.5, (0.5 + lon / (2 * math.pi)) * a.shape[1] - 0.5; i, j = np.floor(v).astype(int), np.floor(u).astype(int); f, g = v - i, u - j; at = lambda q, w: a[np.clip(q, 0, a.shape[0] - 1), w % a.shape[1]]
+        return (at(i, j) * (1 - g) + at(i, j + 1) * g) * (1 - f) + (at(i + 1, j) * (1 - g) + at(i + 1, j + 1) * g) * f
+    N = 640; c = np.asarray(Image.open(art_src.need(os.path.join(SRC, 'lroc_color_2k.jpg'))).convert('L'), float) / 255; z = np.asarray(Image.open(art_src.need(os.path.join(SRC, 'ldem_4_uint.tif'))), float) * 0.5 / 1737400   # (half meters → shares of the moon's radius)
+    y, x = np.mgrid[0:N, 0:N]; X, Y = (x + 0.5) / N * 2 - 1, 1 - (y + 0.5) / N * 2; r = np.hypot(X, Y); q = np.minimum(1, 0.995 / np.maximum(r, 1e-6)); X, Y = X * q, Y * q; Z = np.sqrt(np.maximum(0, 1 - X * X - Y * Y)); lon, lat = np.arctan2(X, Z), np.arcsin(Y)   # (beyond the edge: the edge again)
+    inside = r < 0.97; a = blur(look(c), 9.0); lo, hi = np.percentile(a[inside], [2, 98]); a = np.clip((a - lo) / (hi - lo), 0, 1)
+    h = blur(look(z), 8.5); gy, gx = np.gradient(h); s = blur(gx * 0.72 - gy * 0.69, 8.0); s = np.clip(0.5 - s / (np.percentile(np.abs(s[r < 0.9]), 97) * 2), 0, 1); s = 0.5 + (s - 0.5) * smooth(1.0, 0.93, r)
+    p = os.path.join(OUT, 'moon.webp'); Image.fromarray(np.round(np.concatenate([a, s], 1) * 255).astype(np.uint8)).convert('RGB').save(p, 'WEBP', quality=82, method=6); print(f'moon.webp: {os.path.getsize(p) / 1024:.0f} KB')
 
 
 def earth():
@@ -432,5 +475,6 @@ def earth():
 if __name__ == '__main__':
     if 'list' in OPT: buggy(); sys.exit()
     if not ONLY or 'earth' in ONLY: earth()
+    if not ONLY or 'moon' in ONLY: moon()
     if not ONLY or 'alien' in ONLY: alien()
     if not ONLY or 'props' in ONLY: props()

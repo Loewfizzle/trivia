@@ -1,5 +1,5 @@
 // THE ALIEN RUNNER — THE MOON'S PROPS (R3 — docs/alienrun.md "THE PROPS"): the real things in the same hit boxes (never more than 6 cm wider or 12 cm higher than the sight check's box;
-// only the astronaut's arms, and the slim boom high over the road that holds the dish, reach past it). No white on them: the white edge is the view's. + the fuel cells.
+// only the astronaut's arms, and the slim boom high over the road that holds the dish, reach past it). The flat, straight, pure white bar is the view's alone (R6: the astronaut's suit is white, with red bands + a flag). + the fuel cells.
 import * as THREE from 'three';
 import { celMat, edgeMat, many, own, CEL } from './look.js';
 import { forge, box, tube, ball, ring, lathe, stone, hash } from './forge.js';
@@ -28,7 +28,7 @@ export function createProps(scene, models) {
   const mat = celMat(), ed = edgeMat(), P = {};
   const add = (id, geo, n, m = mat, e = ed) => { P[id] = many(scene, geo, m, n, e); };
   add('rock', forge(ROCK), 48); add('lander', forge(LANDER), 24); add('dish', forge(DISH), 18); add('boom', forge(BOOM), 12); add('post', forge(POST), 12); add('wheel', forge(WHEEL), 48);
-  if (models) { add('buggy', models.buggy, 12); add('astronaut', models.astronaut, 14, celMat({ rim: 0xbcd0ff, arms: true }), edgeMat('arms')); }
+  if (models) { add('buggy', models.buggy, 12); add('astronaut', models.astronaut, 14, celMat({ arms: true, shade: [0xd3d7e2, 0x8e9ccb] }), edgeMat('arms', {}, 3, 0.14, false)); }
   const E = new THREE.Euler(), Q = new THREE.Quaternion(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), M = new THREE.Matrix4();
   function put(id, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) { const k = P[id]; if (!k || k.n >= k.max) return false; M.compose(V1.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), V2.set(sx, sy, sz)); M.toArray(k.a, k.n * 16); if (z > -52 && k.near === k.n) k.near++; k.n++; return true; }
   return {

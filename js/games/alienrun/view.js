@@ -3,7 +3,7 @@
 // output. Everything is made once, before the first run; a frame writes numbers only (no garbage).
 import * as THREE from 'three';
 import { createTiers } from '../kit/tiers.js';
-import { M, HZ, LANE, MOON, FLIGHT, CRASH, FARM, NY, TS, BEAM, KINDS, CAM, SHIP, DUCK_T, JUMP, BOUNCE, SEEN } from './tuning.js';
+import { M, HZ, LANE, MOON, FLIGHT, CRASH, FARM, NY, TS, BEAM, KINDS, CAM, SHIP, DUCK_T, JUMP, BOUNCE, SEEN, COW } from './tuning.js';
 import { SEG, TRIP_LEN, poseOf } from './course.js';
 import { RUN, JUMPING, DUCKING, BOUNCING, CLIMB, DIVE, flying } from './engine.js';
 import { build, SHAPES, SAUCER } from './shapes.js';
@@ -17,7 +17,7 @@ import { createMoon } from './moon.js';
 import { createProps, cellShape, bigShape } from './props.js';
 import { createShip } from './ship.js';
 import { createFlight } from './flight.js';
-import { createFarm, BARN } from './farm.js';
+import { createFarm, BARN, COW_BIG } from './farm.js';
 import { createFx } from './fx.js';
 
 const LM = LANE / 1000, FAR = 150, DEG = Math.PI / 180, DOWN = 0.15, OUT = 0.4;   // (the crash: he touches the ground, he leaps out: shares of the stage; OUT = engine.js#flying)
@@ -59,7 +59,7 @@ export function createView(host, { calm = false } = {}) {
   const disc = new THREE.PlaneGeometry(2, 2); disc.rotateX(-Math.PI / 2);
   // (soft round shadows: under what moves, under what stands in the road, the dark ones that warn)
   const soft = (hex, a, hard) => over(new THREE.ShaderMaterial({ uniforms: own({ uC: { value: new THREE.Vector4(...hx(hex), a) } }), vertexShader: 'varying vec2 vQ; void main() { vQ = uv * 2.0 - 1.0; vec4 p = vec4(position, 1.0);\n#ifdef USE_INSTANCING\np = instanceMatrix * p;\n#endif\ngl_Position = projectionMatrix * modelViewMatrix * p; }', fragmentShader: `varying vec2 vQ; uniform vec4 uC; void main() { float d = length(vQ); gl_FragColor = vec4(uC.rgb, uC.a * (1.0 - smoothstep(${hard}, 1.0, d))); }` }));
-  const shades = inst(disc, soft(0x0b1230, 0.8, '0.5'), 42), warns = inst(disc, soft(0x05060c, 0.88, '0.8'), 12); shades.renderOrder = -3; warns.renderOrder = -3;
+  const shades = inst(disc, soft(0x0b1230, 0.8, '0.5'), 42), warns = inst(disc, soft(0x060815, 0.84, '0.5'), 12); shades.renderOrder = -3; warns.renderOrder = -3;
   // the steps + the beam at the end of Times Square, the ship that waits on the moon
   const stepsOf = (a, b, c, e) => build(0, Array.from({ length: 12 }, (_, i) => ['box', [7, 0.24 * (i + 1), 0.7], [0, 0.12 * (i + 1), -0.35 - i * 0.7], a]).concat(Array.from({ length: 12 }, (_, i) => ['box', [7, 0.07, 0.08], [0, 0.24 * (i + 1) - 0.02, 0.02 - i * 0.7], b]), [-0.95, 0.95].map(q => ['box', [0.1, 0.04, 14], [q, 2.89, -15.4], c]), [['box', [7, 2.88, 14], [0, 1.44, -15.4], e]]));
   const stepsTest = stepsOf(0x55575f, 0x9da0aa, 0x8b8e98, 0x5a5c64), stepsReal = stepsOf(0x8f1f22, 0xb04a48, 0xa04a4a, 0x7d2023), steps = new THREE.Mesh(stepsReal, lit); steps.visible = false; scene.add(steps);
@@ -70,13 +70,13 @@ export function createView(host, { calm = false } = {}) {
   const front = new THREE.Vector3(); let him = null, moon = null, MP = null, FL = null, FR = null, ship = null, fx = null, ready = false; const FOG = hx(0x2b3160), PALE = hx(0xcfd8ea), sky0 = hx(0x050716), sky1 = hx(0x18204a), tmp = [0, 0, 0];
   const tiers = createTiers({ stutter: true, apply: t => { tier = t; if (fx) fx.tier(t); if (FL) FL.tier(t); if (FR) FR.tier(t); } }); let tier = 2;
   async function make() {
-    const f = await loadFiles(); moon = createMoon(scene, f); FL = createFlight(scene, f); FL.tier(tier); MP = createProps(scene, f.props); FR = createFarm(scene, f.props); FR.tier(tier); const saucer = () => { const g = build(0, SAUCER), c = g.attributes.color, a = new Float32Array(c.count * 4), t = new THREE.Color(); for (let i = 0; i < c.count; i++) { t.setRGB(c.getX(i), c.getY(i), c.getZ(i)).convertLinearToSRGB(); a[i * 4] = t.r; a[i * 4 + 1] = t.g; a[i * 4 + 2] = t.b; } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); return g; };
-    ship = createShip(scene, f.props && f.props.ufo, f.props ? null : saucer()); him = createAlien(scene, f.alien); fx = createFx(scene); fx.tier(tier); have.alien = !!f.alien; have.props = !!f.props; have.earth = !!(f.day && f.clouds);
+    const f = await loadFiles(); moon = createMoon(scene, f); FL = createFlight(scene, f); FL.tier(tier); MP = createProps(scene, f.props); FR = createFarm(scene, f.props, { moon: f.moon }); FR.tier(tier); const saucer = () => { const g = build(0, SAUCER), c = g.attributes.color, a = new Float32Array(c.count * 4), t = new THREE.Color(); for (let i = 0; i < c.count; i++) { t.setRGB(c.getX(i), c.getY(i), c.getZ(i)).convertLinearToSRGB(); a[i * 4] = t.r; a[i * 4 + 1] = t.g; a[i * 4 + 2] = t.b; } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); return g; };
+    ship = createShip(scene, f.props && f.props.ufo, f.props ? null : saucer()); him = createAlien(scene, f.alien); fx = createFx(scene); fx.tier(tier); have.alien = !!f.alien; have.props = !!f.props; have.earth = !!(f.day && f.clouds); have.moon = !!f.moon;
     // (everything is drawn once, unseen, so no program and no picture is left for a run)
     const was = []; scene.traverse(o => { if (o.isMesh) { was.push([o, o.visible, o.count]); o.visible = true; if (o.isInstancedMesh && !o.count) o.count = 1; } }); moon.warm(); MP.warm(); FR.warm(); FL.warm(false); cam.updateMatrixWorld(); cam.getWorldDirection(front).multiplyScalar(9).add(cam.position); fx.warm(true, front.x, front.y, front.z); renderer.setRenderTarget(out.main); try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch { /* the first draw compiles */ }
     out.draw(scene, cam, true); FL.warm(true); out.draw(scene, cam, true); for (const [o, v, n] of was) { o.visible = v; if (o.isInstancedMesh) o.count = n; } moon.hide(); FL.reset(); FR.reset(); fx.warm(false); ready = true; return true;
   }
-  const have = { alien: false, props: false, earth: false }, whenReady = make().catch(e => { console.warn('the picture', e); return false; });
+  const have = { alien: false, props: false, earth: false, moon: false }, whenReady = make().catch(e => { console.warn('the picture', e); return false; });
 
   const S = { t: 0, lean: 0, look: -1, x: 0, y: 0, real: true, idle: false, w: 390, h: 844, ko: -1, koY: 0, koShip: false, leap: -1, bank: 0, hitG: 0, sx: null, sy: 0, went: null, passed: null, flash: 0, lid: 0, hot: 0, puff: 0, dirt: 0, wide: 0, ground: 0, v: 15 }, A = { x: 0, y: 0, z: 0, st: 0, at: 0, T: 0, moon: true, v: 15, lean: 0, idle: false, seat: false, fall: 0, size: 1, dt: 0, t: 0, tick: 0, board: false }, wasUp = new Float32Array(512), P = { x: 0, y: 0, r: 0, side: 0 }, count = {};
   function resize() { const w = host.clientWidth || 390, h = host.clientHeight || 844, dpr = Math.min(3, window.devicePixelRatio || 1); S.w = w; S.h = h; U.uPx.value = dpr; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); out.size(Math.floor(w * dpr), Math.floor(h * dpr)); cam.aspect = w / h; cam.updateProjectionMatrix(); }
@@ -153,13 +153,13 @@ export function createView(host, { calm = false } = {}) {
       // the white edge: never thinner than EDGE_PT points from the moment he has to read it (SEEN); farther away it shrinks with the road
       if (id === 'fire' && was && was[i] > 0 && dist <= 0 && !o.hit && Math.abs(o.x / 1000 - x) < 2.9 && S.ko < 0) FL.flare(o.x / 1000 - x, 0.35); if (was) was[i] = dist > 0 ? 1 : 0;   // (a rock goes by one lane away: the field flares)
       const ed = S.real && !(o.hit && z > -0.5) && EDGES[id];
-      if (ed && gone < 0.6 && z > -FR.F.cut) {
+      if (ed && !ed[4] && gone < 0.6 && z > -FR.F.cut) {
         const far = Math.min(-z, o.v * SEEN / 1000 * (100 + (K.k || 0)) / 100) + rig.z, T = Math.max(0.09, EDGE_PT * far / ptAt), y = ed[1] + (ed[0] === 1 ? -0.25 : 0.3) * T + (id === 'drone' ? Math.sin(S.t * 5 + i) * 0.05 : py) + (id === 'doorlow' ? -3.3 : 6.2) * gone, wide = id === 'duster' ? ed[2] : ed[2] + (o.n - 1) * LM, L = (fly ? 3 : 1.3) * far / ptAt;
         if (en < 108) { put(lines, en, px, y, z + ed[3] + 0.03, wide + 2 * L, T + 2 * L, 0.12); put(edges, en++, px, y, z + ed[3] + 0.05, wide, T, 0.12); }
       }
       // the shadows that warn: the ball's on its lane 1.5 s ahead, the plane's coming up the road 2 s ahead
       if (K.mv === 'swing' && dist < 1.55 * v * HZ && wn < 11) put(warns, wn++, o.x / 1000, 0.03, -dist / M - 0.8, 0.95, 1, 1.5);
-      else if (id === 'duster') { if (dist < 2.9 * v * HZ && wn < 11) put(warns, wn++, 0, 0.03, Math.min(z - 1.4 + Math.max(0, py) * 0.9, -2), 3.3, 1, 1.6); }   // (it races up the road before the plane)
+      else if (id === 'duster') { if (dist < 2.9 * v * HZ && wn < 11) { const q = Math.min(z - 1.4 + Math.max(0, py) * 0.9, -2); put(warns, wn++, 0, 0.03, q, 3.4, 1, clamp(-q * 0.075, 1.8, 4.2)); } }   // (it races up the road before the plane)
       else if (!fly && sh < 38 && z > -90 && !o.hit) put(shades, sh++, px, 0.02 - low, z - len / 2, (o.hw + 180) / 1000, 1, len * 0.5 + 0.35);
     }
     edges.count = lines.count = en; edges.instanceMatrix.needsUpdate = lines.instanceMatrix.needsUpdate = true; MP.done(); if (st === FLIGHT) FL.done(); if (farm) FR.done(dt, S.ko >= 0 ? 0 : v / 1000);
@@ -179,7 +179,8 @@ export function createView(host, { calm = false } = {}) {
 
     // ---- him: what he does is the engine's; how it looks is alien.js
     const lean = clamp((run.x - prev.x) / 237.5, -1, 1); S.lean = ease(S.lean, S.ko < 0 && dt > 0 ? lean : 0, 1 - Math.exp(-dt * 20)); S.v = v / 1000;
-    let up = y; if (st === TS && left < 8.4) up += (1 - left / 8.4) * 2.88; else if (st === BEAM) up += Math.max(0, 2.88 - sink);
+    let up = y; if (run.st === BOUNCING) up += KINDS[COW].h1 / 1000 * (COW_BIG - 1) * smooth(1 - (run.at + a) / (0.15 * HZ));   // (she is drawn bigger than she is: he starts from her back, a moment later he is where the rules say)
+    if (st === TS && left < 8.4) up += (1 - left / 8.4) * 2.88; else if (st === BEAM) up += Math.max(0, 2.88 - sink);
     const mid = SHIP.y / 1000, seat = -0.4; A.dt = dt; A.t = S.t; A.x = x; A.z = 0; A.lean = S.lean; A.v = S.v; A.moon = wild; A.idle = S.idle || st === BEAM; A.fall = 0; A.seat = air; A.size = air ? SEAT : 1; A.st = run.st; A.at = run.at + a; A.tick = run.t - run.at; A.board = false; A.T = run.st === JUMPING ? (wild ? JUMP.moon.t : JUMP.earth.t) : run.st === BOUNCING ? BOUNCE.t : run.st === DUCKING ? DUCK_T : 0;
     // THE LEAP INTO THE SHIP: 0.4 s before the line, from whatever height he has; at the line he sits in it
     if (run.st === DUCKING && !air && S.ko < 0 && y < 0.05 && dt > 0) { S.dirt += dt; if (S.dirt > 0.045) { S.dirt = 0; fx.dust(2, x - 0.42, -0.4, DUSTS[st] || PALE, 0.55); } }
