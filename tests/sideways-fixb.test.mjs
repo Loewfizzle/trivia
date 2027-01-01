@@ -60,9 +60,9 @@ test('S13 · S15 · S14 · THE SOLO STING', () => {
   assert.match(sc, /PLAIN_AFTER_MS = 3000/); assert.match(sc, /F\.el\.querySelector\('\.eb\.has-rows'\)/);
   const help = read('js/ui/help.js'), blk = help.slice(help.indexOf('RULES.sideways = {'), help.indexOf('RULES.sideways.pics = ['));
   assert.doesNotMatch(blk, /straightens/, 'S14: THE STRAIGHTEN went in P4B');
-  for (const w of [/LET GO to stop turning/, /TRAFFIC/, /PERFECTS \+ near misses = HOT STREAK/, /A MATCH: the most corners wins/, /never pauses/, /KEYBOARD/]) assert.match(blk, w);
+  for (const w of [/LET GO to stop turning/, /TRAFFIC/, /PERFECTS, near misses, clean jumps \+ escapes = HOT STREAK \(just for show\)/, /A MATCH: the most corners wins/, /never pauses/, /KEYBOARD/]) assert.match(blk, w);
   const lines = [...blk.matchAll(/^      '([^']+)',$/gm)].map(m => m[1]);
-  assert.equal(lines.length, 20); assert.ok(lines.every(l => l.length <= 52), 'short lines (≤ 52)');   // (v13: + the blinker · the braking semi · the gems · 7A: + JUMPS · 7B: + THE COP CHASE's two · v12: + THE SHAKE)
+  assert.equal(lines.length, 20); assert.deepEqual(lines.filter(l => l.length > 52), ['PERFECTS, near misses, clean jumps + escapes = HOT STREAK (just for show).'], 'short lines (≤ 52) — U11: but this ONE, the owner\'s words (three rows at 375)');   // (v13: + the blinker · the braking semi · the gems · 7A: + JUMPS · 7B: + THE COP CHASE's two · v12: + THE SHAKE)
   assert.match(blk, /Thread a car close: he may WRECK into it!/, 'v12: THE SHAKE');
   assert.match(blk, /COPS: one may chase you\. Reach the bridge = ESCAPED\./, '7B — v11: the chase');
   assert.match(blk, /JUMPS: hit the RAMP to fly the gap\. Miss = OUT\./, '7A — v10: the line of the jump');

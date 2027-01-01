@@ -527,7 +527,7 @@ RULES.sideways = {
       'EVERY CORNER you clear COUNTS.',
       'GOLD GEMS: touch one = +1 CORNER.',
       'A clean, tight corner = PERFECT.',
-      'PERFECTS + near misses = HOT STREAK (just for show).',
+      'PERFECTS, near misses, clean jumps + escapes = HOT STREAK (just for show).',
       'EACH BRIDGE: GEAR UP — faster.',
       'A MATCH: the most corners wins. 4:00 at the most.',
       'SOLO: leave the app and it PAUSES (3 a run).',

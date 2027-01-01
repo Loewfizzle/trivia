@@ -316,7 +316,7 @@ export const ACH_ROWS = [
   // daily try or a match
   A('gold-rush', 'GOLD RUSH', 'sideways', 'card-goldrush', 'Grab 8 gold gems in one SIDEWAYS run.', (s, p) => !!(p.gf && p.gf['sideways-goldrush']), { game: 'sideways' }),
   A('shakedown', 'SHAKEDOWN', 'sideways', 'card-shakedown', 'Wreck 2 cops in one SIDEWAYS run.', (s, p) => !!(p.gf && p.gf['sideways-shakedown']), { game: 'sideways' }),
-  A('end-of-the-line', 'END OF THE LINE', 'sideways', 'card-endofline', 'Reach the Tunnel City (stage 13) in one SIDEWAYS run.', (s, p) => !!(p.gf && p.gf['sideways-endofline']), { game: 'sideways' }),
+  A('end-of-the-line', 'END OF THE LINE', 'sideways', 'card-endofline', 'Reach the Tunnel City, past corner 120, in one SIDEWAYS run.', (s, p) => !!(p.gf && p.gf['sideways-endofline']), { game: 'sideways' }),
   // BREACH P4a — `crack` = the WHOLE code (15 layers) of a REAL BREACH daily run, judged by the SERVER's own replay (api/_lib/breach-daily.js#flags →
   // core/progress.js#dailyStep's pa.gf['breach-crack'] — never a phone's claim, never the lab or /breach-test: they make no server call); a HELD run waits for the RELEASE
   A('it-sees-you', 'IT SEES YOU', 'breach', 'card-itseesyou', 'Crack the whole BREACH code.', (s, p) => !!(p.gf && p.gf['breach-crack']), { game: 'breach', dormant: 'dailies' }),
