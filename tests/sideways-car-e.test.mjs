@@ -2,6 +2,7 @@
 // numbers (its size over the rules' box, its weight, one picture with only paint or fixed colour) + the promises as source. Pure: no browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { NUKE } from '../js/games/sideways/nuke.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { CAR_BOX } from '../js/games/sideways/tuning.js';
 
@@ -65,9 +66,9 @@ test('U5 — THE LIGHTS ON THE ROAD: your tail light, the cop\'s two pools, the 
   assert.match(view, /const on = ju < 0 && FN\[FXN\.jet\] <= 0 && !\(SHOT\[0\] && fx\.jets && fx\.jets\.visible\) \? 0\.5 : 0,/, 'none in the air, none while the jets are lit (the share picture\'s posed ones too)'); assert.match(view, /if \(aKind < 2\.5\) gl_Position\.z = /, 'it lies on the road, under every car');
   for (const src of [view.slice(view.indexOf('if (vKind > 2.5)'), view.indexOf('gl_FragColor = vec4(uUnder')), cars.slice(cars.indexOf('// A LIGHT ON THE ROAD: two'), cars.indexOf('else k = pow('))]) { assert.ok(src.length > 100); assert.match(src, /fwidth/); assert.doesNotMatch(src, /exp\(|pow\(/, 'no gradient'); }
 });
-test('U5 — THE DIM (NUCLEAR\'s ignition): one factor for the whole backdrop, the towers\' glow, the city; × 0.55 at its deepest, nothing at 0; never the road · THE COP\'s distance for the jets · THE CLOSING GLOW = two flat wedges', () => {
+test('U5 — THE DIM is THE NUCLEAR MOMENT\'s dark beat (U11): the road to 35 %, the world to 28 %, never black; uDim is THE MOUTH\'s black alone · THE COP\'s distance for the jets · THE CLOSING GLOW = two flat wedges', () => {
   const view = read('js/games/sideways/view.js'), dv = read('js/games/sideways/district-view.js'), hud = read('js/games/sideways/hudgl.js');
-  assert.match(view, /export const DIM_K = 0\.45;/); assert.match(view, /const dk = 1 - DIM_K \* FN\[FXN\.dim\]; DV\.U\.uDim\.value = dk \* \(1 - DV\.black\(\)\); skyDecoU\.uGlowK\.value = SKY_GLOW \* DV\.U\.uDim\.value;/); assert.match(view, /uDim: DV\.U\.uDim \}\);/);
+  assert.deepEqual([...NUKE.k], [0.35, 0.28]); assert.match(view, /DV\.U\.uDim\.value = 1 - black;/); assert.match(view, /uDim: DV\.U\.uDim \}\);/);
   assert.equal((view.match(/\*= uDim/g) || []).length, 1, 'the backdrop\'s one line'); assert.equal((dv.match(/\* uDim/g) || []).length, 1, 'the city\'s own (U10: the same factor)');
   assert.match(view, /if \(!SHOT\[0\]\) FN\[FXN\.cop\] = copBehind\(cx, cz, d\[DRAWN\.v\]\);/); const cop = view.slice(view.indexOf('function copBehind'), view.indexOf('/** ONE FRAME of THE WRECK')); assert.doesNotMatch(cop, /new |=>|\[\]/, 'nothing allocated');
   assert.match(view, /if \(fx\.jets\) fx\.jets\.visible = false;/); assert.match(view, /if \(fx\.jets\) fx\.jets\.visible = jv;/);

@@ -11,10 +11,10 @@ The water's ripple map is FREEFALL's (`assets/freefall/fx/water-normal.webp`, ma
 `fog-day.webp`, `snow-day.webp` and `storm-day.webp` are **made with Grok for this game** like the stages above (no credit required; the delivery:
 `Downloads\grok\sideways\sky\sunset\` + `look-pass\storm-fixed.png`, halved from 2560 × 1440).
 
-## Starry Night (SIDEWAYS U8 — the five night skies + the sunset's painted versions)
+## Starry Night (SIDEWAYS U8 — the five night skies)
 
-`night-1.webp`, `night-2.webp`, `fog-night.webp`, `snow-night.webp`, `storm-night.webp` and the five `*-day*-melt.webp` / `day-*-melt.webp`: painted in
+`night-1.webp`, `night-2.webp`, `fog-night.webp`, `snow-night.webp`, `storm-night.webp`: painted in
 brush strokes **by code, for this game** (no licence needed, no credit required; the delivery: `Downloads\grok\sideways\sky\starry\`, with the scripts
-that painted them). Each `*-flow.webp` says where its strokes run (red = right, green = down, 128 = zero, blue = how much a spot may move).
+that painted them). `night-1-flow.webp` says where the strokes of `night-1.webp` run (red = right, green = down, 128 = zero, blue = how much a spot may move): THE NUCLEAR MOMENT's sky, by day too.
 Built by `scripts/sideways_starry.py`: the strokes behind the score's corner softened, nothing else. The three CC0 photographs the nights were before
 (Poly Haven, ambientCG) are no longer shipped.

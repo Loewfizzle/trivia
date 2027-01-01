@@ -4,7 +4,7 @@
     python -P -E scripts/build-sideways-districts.py [source folder] [--only=sky,audio]
 
   THE SIX SKIES -> assets/sideways/sky/<zone>-<look>.webp, 1280 x 720, the horizon on the look's own row (551 night / 576 day): by night the owner's
-        painted ones (U8: sideways_starry.py, each with its -flow.webp), by day his paintings (U7: PAINTED below) + their -melt. The sources are only READ.
+        painted ones (U8: sideways_starry.py), by day his paintings (U7: PAINTED below). The sources are only READ.
   THE STORM's SOUNDS (U4: Downloads\\NEON\\sideways-sounds-v2\\, made with ElevenLabs on the owner's paid plan) ->
         assets/sideways/audio/rain-loop.mp3 . thunder.mp3 (MONO 96 kbps, as the game's): the rain loop saved PADDED (the game's way: any
         window of the loop's own length is seamless), the thunder a little BRIGHTENED in its mids (a phone's speaker plays nothing under
@@ -64,7 +64,7 @@ def sky():
         im = Image.open(os.path.join(SUNSET, *src.split('/'))).convert('RGB'); hz = HORIZON['day']
         assert im.size == (W * 2, H * 2), f'{src}: {im.size}'
         a = np.asarray(im.resize((W, H), Image.LANCZOS)).copy(); a[hz:] = a[hz - 1:hz - 1 - (H - hz):-1]
-        name = f'{dist}-day.webp'; out = os.path.join(SKY_OUT, name); starry.melt(f'melt-{dist}', out)
+        name = f'{dist}-day.webp'; out = os.path.join(SKY_OUT, name)
         Image.fromarray(a).save(out, 'WEBP', quality=SKY_Q, method=6, use_sharp_yuv=True)
         b = np.asarray(Image.open(out).convert('RGB')).astype(np.float64)
         top = b[int(hz * 0.04):int(hz * 0.2)].reshape(-1, 3).mean(axis=0); midc = b[int(hz * 0.5):int(hz * 0.66)].reshape(-1, 3).mean(axis=0)

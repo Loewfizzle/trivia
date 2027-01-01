@@ -150,7 +150,7 @@ test('THE FIRE in the view (as source): ONE pool of GPU sprites + ONE mesh of ri
   assert.equal(fx.split('new THREE.ShaderMaterial(').length - 1, 4, 'four materials: the sprites + their twin (ITS OWN), the ribbons + (U5) THE JETS (no twins — drawn, not glowing)');
   // THE DRIFT RIBBONS (U3): a piece starts with the last one's own end corners; the taper is the shader's, by age; HOT and on wear the streak's colour
   assert.match(fx, /rP\[o\] = RC\[c\]; rP\[o \+ 1\] = 0\.03; rP\[o \+ 2\] = RC\[c \+ 1\]; rP\[o \+ 3\] = RC\[c \+ 2\]; rP\[o \+ 4\] = 0\.03; rP\[o \+ 5\] = RC\[c \+ 3\];/);
-  assert.match(fx, /w = vR\.z \* \(1\.0 - k \* k\)/); assert.match(fx, /worn = night && lvl === 0,/); assert.match(fx, /ribU\.uA\.value = worn \? neon\.a : HEAT\[lvl\]; ribU\.uB\.value = worn \? neon\.b : HEAT\[lvl\];/);
+  assert.match(fx, /w = vR\.z \* \(1\.0 - k \* k\)/); assert.match(fx, /worn = night && lvl === 0,/); assert.match(fx, /if \(lvl >= 3\) EDGE3\.copy\(HEAT\[3\]\)\.lerp\(PALE, N\[FXN\.nuke\]\); ribU\.uA\.value = worn \? neon\.a : lvl >= 3 \? EDGE3 : HEAT\[lvl\]; ribU\.uB\.value = worn \? neon\.b : ribU\.uA\.value;/, 'U11: pale in THE NUCLEAR WORLD');
   assert.match(fx, /F\[17\] = now \+ RIBBON\.flash;/, 'a PERFECT: both white, from the frame it is counted'); assert.doesNotMatch(fx, /trails|TRAIL\b|uTail/, 'the light trails are gone');
   // THE PUFFS (U3, U5: none in a slide — a landing, a lost streak, the crash, a missed jump): few, comic, two flat tones, never the road's neon; flat on the deck
   assert.deepEqual({ ...PUFF, light: [...PUFF.light], shade: [...PUFF.shade] }, { most: 6, life: 0.5, light: [0x8e7bb8, 0xfff1dc], shade: [0x4a3d73, 0xb9a3d6] });

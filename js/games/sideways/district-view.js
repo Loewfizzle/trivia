@@ -413,6 +413,12 @@ export function createDistricts(THREE, { scene, soft, ride, timeU, nightU, hazeU
     fog(near, far) { fogU.value.set(near, far); },
     /** another car is watched: the city's clock as at a run's start (reset's own) */
     anew() { CT[0] = -1; CT[1] = 0; CT[10] = 0; },
+    /** THE SHARE PICTURE is drawn from its own place on the road: the city not known yet, no mouth, no surge, its lights at once → what puts everything back as it was */
+    apart() {
+      const c = CT.slice(), m = MO.slice(), s = S.slice(), i = I[5], q = [...P0, ...P1, ...PN], k = q.map(x => x.clone());
+      D.anew(); CT[5] = -1e9; I[5] = -1;
+      return () => { CT.set(c); MO.set(m); S.set(s); I[5] = i; q.forEach((x, n) => x.copy(k[n])); };
+    },
     reset() { D.anew(); I[0] = -1; I[1] = -1; I[2] = 0; clipU.value.w = 0; I[5] = -1; CT[5] = -1e9; MO.fill(0); U.uCity.value = 0; gate.visible = false; S[DST.mouth] = 0; S[DST.thunders] = 0; S[DST.inside] = 0; S[DST.flash] = 0; U.uFlash.value.x = 0; rings.count = 0; ringsGlow.count = 0; flash.visible = false; },
     info: () => ({ district: S[DST.d], weights: Array.from(W), rain: rain.visible ? rainG.instanceCount : 0, snow: snow.visible ? snowG.instanceCount : 0, fog: K[0], mist: mist.visible, bank: bank.visible, flakes: K[1], rainK: S[DST.rain],
       flash: S[DST.flash], flashOn: flash.visible, thunders: S[DST.thunders], inside: S[DST.inside], tunnelAt: I[1], clip: clipU.value.w, portalKnown: I[2], rings: rings.count, 

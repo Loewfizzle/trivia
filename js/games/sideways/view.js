@@ -1397,7 +1397,7 @@ void main() {
     // (in the fog: no disc, a wide pale glow behind the mist)
     const fog = DV.W[1];
     D4.set(r, skyU.uBand.value - r * (SUNSET.up[0] + (SUNSET.up[1] - SUNSET.up[0]) * s) * w / h, k, k * SUNSET.glow + fog * SUNSET.mist);
-    backM.uniforms.uDiscC.value.copy(SUN_A).lerp(SUN_B, s); if (fog > 0) backM.uniforms.uDiscC.value.lerp(SUN_PA, fog); backM.uniforms.uDiscP.value.copy(SUN_PA).lerp(SUN_PB, s); waterU.uPath.value = (k + DV.W[3] * 0.5) * (SUNSET.path[0] + (SUNSET.path[1] - SUNSET.path[0]) * s) * (1 - NKS[NK.world]);
+    backM.uniforms.uDiscC.value.copy(SUN_A).lerp(SUN_B, s); if (fog > 0) backM.uniforms.uDiscC.value.lerp(SUN_PA, fog); backM.uniforms.uDiscP.value.copy(SUN_PA).lerp(SUN_PB, s); waterU.uPath.value = (k + DV.W[3] * 0.5) * (SUNSET.path[0] + (SUNSET.path[1] - SUNSET.path[0]) * s) * (SHOT[0] ? 1 : 1 - NKS[NK.world]);
   }
 
   function layoutSky() {
@@ -1408,6 +1408,7 @@ void main() {
   // ---- THE STAGE's PALETTE (sky-data.js — measured off each picture): the haze, the water's own colour, the sun's glitter, the clouds
   const CASTERS = [], DC = new Float64Array(2), PLUM = new THREE.Color(0x1c1238), casters = () => scene.traverse(o => { if (o.castShadow && o.isMesh) CASTERS.push(o); });   // (dayCity's)
   const cA = new THREE.Color(), cB = new THREE.Color(), WHITE = new THREE.Color(0xffffff);
+  const WALL_N = { night: new THREE.Color().setRGB(...NUKE_WALL.night), day: new THREE.Color().setRGB(...NUKE_WALL.day) };
   function paintStage(stage, fade) {
     // (THE DISTRICTS: a stage's sky + palette = its district's — DOWNTOWN's four in turn, as ever; a district's first GEAR UP crossfades into it)
     const A0 = DV.sky(look, stage - 1), a = A0.rec, ta = A0.tex, ha = A0.haze, B0 = DV.sky(look, stage), b = B0.rec, tb = B0.tex, hb = B0.haze, night = look === 'night';
@@ -1453,8 +1454,7 @@ void main() {
     lipU.value = night ? 0 : DV.W[3]; footU.value = night ? 0 : 1 - DV.W[1];   // (in the fog they sink into its bank, as ever)
     dayCity(night ? 0 : DV.S[DST.inside]);
   }
-  /** THE NUCLEAR WORLD on what the sun + the lamps light (the deck's sides, the barriers' outer walls), over what the city set: `v` how violet · `k` what the dark leaves */
-  const WALL_N = { night: new THREE.Color().setRGB(...NUKE_WALL.night), day: new THREE.Color().setRGB(...NUKE_WALL.day) };
+  /** THE NUCLEAR WORLD on what the sun + the lamps light (the deck's sides, the barriers' outer walls), over what the city set: v: how violet · k: what the dark leaves */
   function tone(v, k) { wallM.color.set(L.wall).multiplyScalar(L.concK).lerp(PLUM, 0.75 * DC[0]).multiplyScalar(k).lerp(WALL_N[look], v); }
 
   /** BY DAY in the city: the road, the barriers, the signs dimmed into its night (numbers only) · no sun shadow: its map drawn once more, empty */
@@ -1464,7 +1464,7 @@ void main() {
     roadU.uTun.value = k; faceU.uK.value = 1 - 0.35 * k; propU.uPole.value.set(L.pole).multiplyScalar(1 - 0.5 * k);
     if (!CASTERS.length) casters();
     if ((k > 0) !== (DC[0] > 0)) { for (const o of CASTERS) o.castShadow = !(k > 0); DC[1] = 0; }
-    DC[0] = k; tone(NKS[NK.world], 1);
+    DC[0] = k; tone(SHOT[0] ? 0 : NKS[NK.world], 1);
   }
 
   // ---- the window: the road's samples → the ribbon, the piers, the bridge
@@ -1940,7 +1940,7 @@ void main() {
       const bx = roadU.uBest.value.x; roadU.uBest.value.x = -1;   // (YOUR BEST's gold line is the screen's, not the card's)
       SHOT[0] = 1;
       // (THE BURST on the card: the car's own exhaust flames, posed at this moment for this one render — fx.heroBurst puts the pool back)
-      let unBurst = null;
+      let unBurst = null; const back = DV.apart();
       try {
         unBurst = BURST_ON ? fx.heroBurst(d) : null;
         this.frame(d);
@@ -1955,7 +1955,7 @@ void main() {
         c.drawImage(canvas, Math.max(0, Math.min(cw - w, px - w / 2)), Math.max(0, Math.min(chh - hh, py - hh * 0.5)), w, hh, 0, 0, bw, bh);
       } finally {
         if (unBurst) unBurst();
-        SHOT[0] = 0; roadU.uBest.value.x = bx; FN.set(keep); fx.sprites.visible = sv; fx.ribbons.visible = rv; if (fx.jets) fx.jets.visible = jv; tgtSet = ts; tgt.copy(tg); NUM[0] = sh; titleU.uA.value = ti; titleQ.visible = tq;
+        back(); PAL[0] = NaN; SHOT[0] = 0; roadU.uBest.value.x = bx; FN.set(keep); fx.sprites.visible = sv; fx.ribbons.visible = rv; if (fx.jets) fx.jets.visible = jv; tgtSet = ts; tgt.copy(tg); NUM[0] = sh; titleU.uA.value = ti; titleQ.visible = tq;
       }
       return into;
     },

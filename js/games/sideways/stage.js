@@ -98,7 +98,7 @@ export function createStage(root, o = {}) {
   const DEMO = !LAB || q.get('demo') === '1';   // (the lab's own `&demo=1`: a bot drives through the moment — the clips)
   const MARK_DEMO = (!CLOCKED && DEMO && q.get('streak') === 'unstoppable' && SAY.marks[0]) || (!CLOCKED && DEMO && q.get('streak') === 'impossible' && SAY.marks[1]) || 0;
   const PIN_SK = MARK_DEMO ? 3 : !CLOCKED ? Math.max(0, ['', 'hot', 'fire', 'nuclear'].indexOf(q.get('streak') || '-')) : 0;
-  // `?streak=nuclear` on THE TEST PAGE: the pin lights nothing by itself; NUCLEAR's whole ignition 3 s after GO, then every 8 s of the run (ticks)
+  // `?streak=nuclear` on THE TEST PAGE: the pin lights nothing by itself; NUCLEAR's whole ignition 3 s after GO, then every 12 s of the run (ticks)
   const NUKE_DEMO = DEMO && !MARK_DEMO && PIN_SK === 3, NUKE_FIRST = 180, NUKE_EVERY = 720;
   // `?streak=unstoppable|impossible` on THE TEST PAGE: NUCLEAR's look from GO, STREAK 19 | 29; at the same moments it turns 20 | 30 for 5 s = the real crossing, whole (the run's own count stays)
   const demoSk = () => (K.t >= NUKE_FIRST && (K.t - NUKE_FIRST) % NUKE_EVERY < 300 ? MARK_DEMO : MARK_DEMO - 1);

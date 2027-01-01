@@ -1,8 +1,8 @@
 """SIDEWAYS U8 — THE STARRY NIGHT's pictures (docs/sideways.md "U8"): read by build-sideways-assets.py (the two gears) + build-sideways-districts.py
 (fog, snow, storm). The delivery, Downloads\\grok\\sideways\\sky\\starry\\, is only READ:
   starry-1 · starry-2 · starry-fog · starry-snow · starry-storm (.webp, 1280 x 720, horizon at row 551) → the night's five skies
-  melt-gold · melt-coral · melt-fog · melt-snow · melt-storm (.webp, 960 x 540, horizon at 80 %) → the sunset's painted versions, seen only at NUCLEAR
-  each with its -flow.webp (160 x 90: red = right, green = down, 128 = zero, blue = how much a spot may move) → <sky>-flow.webp
+  starry-1-flow.webp (160 x 90: red = right, green = down, 128 = zero, blue = how much a spot may move) → night-1-flow.webp: THE NUCLEAR MOMENT's sky, by day too (U11; the
+  delivery's other flow maps and its painted day skies are not shipped any more)
 CALM: behind the score's corner (an upright phone shows the whole picture across: the block sits at 68 … 88 % of it) the strokes are softened and held
 under a brightness, so that white and gold read at least as well as over the skies before; the flow is held back there too."""
 import os
@@ -26,17 +26,6 @@ def mask(w, h, look):
     return _step(0.5, 0.7, u) * _step(0.0, 0.14, v) * _step(1.0, 0.76, v), v
 
 
-def bare(path):
-    """a .webp's picture alone (the delivery's notes on how it was made are half its extra weight): the VP8 chunk as it is, not a pixel touched"""
-    b = open(path, 'rb').read(); i = 12
-    while i + 8 <= len(b):
-        n = int.from_bytes(b[i + 4:i + 8], 'little')
-        if b[i:i + 4] in (b'VP8 ', b'VP8L'):
-            c = b[i:i + 8 + n + (n & 1)]; return b'RIFF' + (4 + len(c)).to_bytes(4, 'little') + b'WEBP' + c
-        i += 8 + n + (n & 1)
-    raise AssertionError(path)
-
-
 def night(name, out):
     im = Image.open(os.path.join(SRC, f'{name}.webp')).convert('RGB'); assert im.size == (1280, 720), f'{name}: {im.size}'
     (k, blur, cap, gold), hue = CALM[name][:4], CALM[name][4:]; m, v = mask(1280, 720, 'night'); m = m[..., None]
@@ -50,7 +39,7 @@ def night(name, out):
         t = _lin(np.array([h >> 16, h >> 8 & 255, h & 255]) / 255); c = c + (t * L / lum(t) - c) * 0.6 * m * np.clip(1.4 - top / np.maximum(wide, 1e-6), 0, 1)
     c = c * (1 + m * (1.6 * top * np.tanh(L / (1.6 * top)) / np.maximum(L, 1e-6) - 1))      # (no single stroke stands out of it)
     o = Image.fromarray((np.clip(_srgb(c), 0, 1) * 255 + 0.5).astype(np.uint8)); o.save(out, 'WEBP', quality=88, method=6, use_sharp_yuv=True)
-    flow(name, out, 'night')
+    if name == 'starry-1': flow(name, out, 'night')
     return np.asarray(Image.open(out).convert('RGB'))
 
 
@@ -58,9 +47,3 @@ def flow(name, out, look):
     im = Image.open(os.path.join(SRC, f'{name}-flow.webp')).convert('RGB'); assert im.size == (160, 90), f'{name}-flow: {im.size}'
     a = np.asarray(im).astype(np.float64).copy(); m, _ = mask(160, 90, look); a[..., 2] *= 1 - 0.6 * m
     o = Image.fromarray((a + 0.5).astype(np.uint8)); p = out.replace('.webp', '-flow.webp'); o.save(p, 'WEBP', quality=92, method=6)
-
-
-def melt(name, sky):
-    """the day sky's painted version → <sky>-melt.webp + <sky>-melt-flow.webp"""
-    im = Image.open(os.path.join(SRC, f'{name}.webp')); assert im.size == (960, 540), f'{name}: {im.size}'
-    out = sky.replace('.webp', '-melt.webp'); open(out, 'wb').write(bare(os.path.join(SRC, f'{name}.webp'))); flow(name, out, 'day')

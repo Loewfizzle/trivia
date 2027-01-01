@@ -213,7 +213,7 @@ test('THE SKY (P2A · U7 · U8): two stages by night, two by day at their REAL s
   assert.match(lab, /const pinStage = LAB && \/\^\[1-4\]\$\/\.test\(q\.get\('stage'\) \|\| ''\) \? Number\(q\.get\('stage'\)\) - 1 : -1;/, '?stage=1..4 pins one (the lab\'s)');
   // THE WATER: the SAME sky pictures, mirrored about the horizon line + rippled by FREEFALL's map — no second render of the scene
   assert.match(view, /const WATER_F = `\$\{SKY_FN\}/); assert.match(view, /const BACK_F = `\$\{SKY_FN\}/);
-  assert.match(view, /const waterU = \{ \.\.\.skyU, \.\.\.liveU, uWet: wetU, tN:/, 'the water reads the sky\'s own uniforms: it follows the crossfade');
+  assert.match(view, /const waterU = \{ \.\.\.skyU, [^}]*uWet: wetU, tN:/, 'the water reads the sky\'s own uniforms: it follows the crossfade');
   assert.match(view, /WATER_URL = 'assets\/freefall\/fx\/water-normal\.webp'/);
   assert.match(view, /float lane = exp\(-pow\(\(sc\.x - 0\.5\) \/ \(0\.035 \+ 0\.11 \* t\), 2\.0\)\);/, 'the sun\'s glitter path');
   const frame = view.slice(view.indexOf('    frame(d, plain = false) {'), view.indexOf('    meter,\n'));

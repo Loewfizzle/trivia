@@ -4,14 +4,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { JETS, JET_F, JET_FLOW, jetFlow, IGNITE, STAR, RELEASE, FXN, EVENTS, jetLength, burstNow, burstOn, dimAt, releasePop, createFx } from '../js/games/sideways/fx.js';
+import { NK, nukeNew, nukeOff, nukeLight, nukeCut, nukeStep, NUKE } from '../js/games/sideways/nuke.js';
+import { JETS, JET_F, JET_FLOW, STREAK_HOW, jetFlow, IGNITE, STAR, RELEASE, FXN, EVENTS, jetLength, burstNow, burstOn, releasePop, createFx } from '../js/games/sideways/fx.js';
 
 const src = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 /** the drawn record's own names (view.js imports three.js: read as text) */
 const D = Object.fromEntries([.../export const DRAWN = Object\.freeze\(\{([^}]*)\}\)/.exec(src('js/games/sideways/view.js'))[1].matchAll(/(\w+): (\d+)/g)].map(m => [m[1], Number(m[2])]));
 /** just enough three.js for createFx: no picture is drawn */
 class Vec { constructor(x = 0, y = 0, z = 0) { this.set(x, y, z); } set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } copy(o) { return this.set(o.x, o.y, o.z); } }
-class Col { constructor(h) { this.r = (h >> 16 & 255) / 255; this.g = (h >> 8 & 255) / 255; this.b = (h & 255) / 255; } }
+class Col { constructor(h) { this.r = (h >> 16 & 255) / 255; this.g = (h >> 8 & 255) / 255; this.b = (h & 255) / 255; } copy(o) { this.r = o.r; this.g = o.g; this.b = o.b; return this; } lerp(o, k) { this.r += (o.r - this.r) * k; this.g += (o.g - this.g) * k; this.b += (o.b - this.b) * k; return this; } }
 class Attr { constructor(a) { this.array = a; } setUsage() { return this; } addUpdateRange() {} clearUpdateRanges() {} }
 class Geo { constructor() { this.attributes = {}; } setAttribute(k, v) { this.attributes[k] = v; } setIndex() {} dispose() {} }
 const T3 = { InstancedInterleavedBuffer: Attr, InterleavedBufferAttribute: Attr, BufferAttribute: Attr, InstancedBufferGeometry: Geo, BufferGeometry: Geo, PlaneGeometry: class { constructor() { this.attributes = {}; } }, Sphere: class {},
@@ -24,9 +25,11 @@ function rig(o = {}) {
   fx.setCar({ tail: [[0, 0, 2.7]], rear: [[-1, 1.6], [1, 1.6]], half: [1.05, 2.7] });
   const start = () => { d.fill(0); d[D.run] = 1; d[D.spd] = 30; d[D.hw] = 7; d[D.rev] = 1; d[D.ju] = d[D.jr] = -1; d[D.jt] = -1; d[D.cid] = -1; d[D.hid] = -1; fx.reset(null); };
   start();
-  const seen = [];
-  fx.on('streak', p => seen.push([p.level, p.demo]));
-  const step = () => { timeU.value += 1 / 60; d[D.t] = timeU.value; d[D.dt] = 1 / 60; d[D.tick]++; d[D.y] += 0.5; fx.update(d, 0, 0); return fx.stats(); };
+  const seen = [], NS = nukeNew(); let drove = false; const own = fx.stats; fx.stats = () => Object.assign(own.call(fx), { dim: NS[NK.dark], world: NS[NK.world] });   // (… and THE NUCLEAR MOMENT's clock on the events, wired as the view wires it: `dim` = its dark beat)
+  fx.on('streak', p => { seen.push([p.level, p.demo]); if (!drove) return; if (p.level === 3 && p.how === STREAK_HOW.up) nukeLight(NS, timeU.value, 10); else if (p.was === 3) nukeCut(NS, timeU.value, NUKE.lost); });
+  fx.on('mark', p => { if (drove && (p.n === 20 || p.n === 30)) nukeLight(NS, timeU.value, p.n); });
+  for (const k of ['reset', 'adopt']) { const f = fx[k]; if (f) fx[k] = (...a) => { nukeOff(NS); drove = false; return f.apply(fx, a); }; }
+  const step = () => { timeU.value += 1 / 60; d[D.t] = timeU.value; d[D.dt] = 1 / 60; d[D.tick]++; d[D.y] += 0.5; fx.update(d, 0, 0); nukeStep(NS, timeU.value, 1 / 60, false, !!o.reduced); drove = true; return fx.stats(); };
   const go = (s, set = {}) => { for (const [k, v] of Object.entries(set)) d[D[k]] = v; const out = []; for (let i = 0; i < Math.round(s * 60); i++) out.push(step()); return out; };
   return { fx, d, go, start, seen, timeU };
 }
@@ -51,21 +54,20 @@ test('A RELEASE: 36 ticks and more = the big pop, always; shorter = the small on
   assert.equal(releasePop(35, 1.49), 0); assert.equal(releasePop(35, 1.5), 1); assert.equal(JETS.small, 2); assert.equal(JETS.long, 2.75);
 });
 
-test('THE DIM: in 0.1 s, held 0.3, out 0.3', () => {
-  assert.deepEqual([-1, 0, 0.1, 0.4, 0.7, 5].map(u => dimAt(u)), [0, 0, 1, 1, 0, 0]); assert.ok(near(dimAt(0.05), 0.5) && near(dimAt(0.55), 0.5));
+test('THE STAR\'s numbers (THE DIM is THE NUCLEAR MOMENT\'s dark beat now: nuke.js, tests/sideways-nuke.test.mjs)', () => {
   assert.equal(STAR.pieces, 6); assert.equal(STAR.puffs, 4); assert.equal(STAR.life, 0.34); assert.equal(STAR.after, 0.3);
 });
 
 test('THE JETS frame by frame: none without a streak, a burst shows HOT\'s flame for a moment; every level its length; NUCLEAR shoots out, lays the ribbons + the dark, every time (U7)', () => {
   const r = rig(); let S = r.go(0.5); assert.ok(S.every(x => !x.jets), 'no streak: no flame');
   S = r.go(0.6, { pf: 1 }); assert.ok(near(S[0].jet, 5.5)); assert.ok(near(S[13].jet, 5.5)); assert.ok(S.slice(26).every(x => !x.jets), 'a PERFECT alone: 0.4 s of flame');
-  S = r.go(0.3, { sk: 3, skl: 1 }); assert.ok(near(S.at(-1).jet, 2.2)); S = r.go(0.3, { sk: 6, skl: 2 }); assert.ok(near(S.at(-1).jet, 3.7)); assert.ok(S.every(x => x.dim === 0));
-  S = r.go(1.2, { sk: 10, skl: 3 }); assert.ok(near(S[0].jet, 11)); assert.ok(near(S.at(-1).jet, 5.5)); assert.ok(near(S[12].dim, 1)); assert.equal(S.at(-1).dim, 0);
+  S = r.go(0.3, { sk: 3, skl: 1 }); assert.ok(near(S.at(-1).jet, 2.2)); S = r.go(0.3, { sk: 6, skl: 2 }); assert.ok(near(S.at(-1).jet, 3.7));
+  S = r.go(1.2, { sk: 10, skl: 3 }); assert.ok(near(S[0].jet, 11)); assert.ok(near(S.at(-1).jet, 5.5));
   assert.ok(S[30].skids > S[0].skids + 20, 'both ribbons laid with no slide'); assert.ok(near(r.go(0.1, { rev: 0 }).at(-1).jet, 3.3), 'they follow the engine');
   r.d[D.rev] = 1; assert.ok(near(r.go(0.1, { sk: 30 }).at(-1).jet, 8.25)); assert.ok(near(r.go(0.1, { sk: 31, nm: 1 })[0].jet, 13.75), 'a near miss at 30: the longest there is');
   // lost: a stutter of orange, then out — and NUCLEAR again in the same run: the whole ignition again (U7)
   S = r.go(1, { sk: 0, skl: 0 }); assert.ok(S.slice(0, 17).some(x => x.jets) && S.slice(0, 17).some(x => !x.jets) && S.slice(19).every(x => !x.jets), 'it stutters, then it is out');
-  r.go(0.2, { sk: 6, skl: 2 }); const k0 = r.fx.stats().skids; S = r.go(0.8, { sk: 10, skl: 3 }); assert.ok(near(S[0].jet, 11)); assert.ok(near(S[12].dim, 1)); assert.equal(S.at(-1).dim, 0); assert.ok(S.at(-1).skids > k0 + 20, 'the dark + both ribbons again');
+  r.go(0.2, { sk: 6, skl: 2 }); const k0 = r.fx.stats().skids; S = r.go(0.8, { sk: 10, skl: 3 }); assert.ok(near(S[0].jet, 11)); assert.ok(S.at(-1).skids > k0 + 20, 'both ribbons again');
   { const q = rig({ reduced: true }); q.go(0.5); assert.ok(q.go(1, { sk: 10, skl: 3 }).every(x => x.dim === 0), 'reduced motion: no dark, as ever'); }
 });
 
@@ -81,7 +83,7 @@ test('A COP ON YOUR TAIL: the flames end at his middle; none after a crash, and 
 test('A MARK CROSSED (U9): one event, the highest alone, with its ring + at 20 and 30 the dark beat; lost and reached again: again; nothing on a run joined, rebuilt, begun or driven unseen', () => {
   const marks = r => { const M = []; r.fx.on('mark', p => M.push(p.n)); return M; }, dark = S => Math.max(...S.map(x => x.dim));
   let r = rig(), M = marks(r), S = r.go(0.2, { sk: 19, skl: 3 }); M.length = 0; S = r.go(1, { sk: 22 }); assert.deepEqual(M, [20], '19 → 22'); assert.equal(dark(S), 1); assert.equal(S.at(-1).dim, 0);
-  r.go(0.2, { sk: 29 }); S = r.go(1, { sk: 32 }); assert.deepEqual(M, [20, 30], '29 → 32'); assert.equal(dark(S), 1); S = r.go(1, { sk: 41 }); assert.deepEqual(M, [20, 30, 40]); assert.equal(dark(S), 0, '40: the ring alone');
+  r.go(0.2, { sk: 29 }); S = r.go(1, { sk: 32 }); assert.deepEqual(M, [20, 30], '29 → 32'); assert.equal(dark(S), 0, 'U11: the world is nuclear still: the wall again, no second dark'); assert.equal(S.at(-1).world, 1); S = r.go(1, { sk: 41 }); assert.deepEqual(M, [20, 30, 40]); assert.equal(dark(S), 0, '40: the ring alone');
   r.go(0.5, { sk: 0, skl: 0 }); S = r.go(1, { sk: 16, skl: 3 }); assert.deepEqual(M.splice(0), [20, 30, 40, 15], 'lost, then again'); r.go(1, { sk: 20 }); r.go(1, { sk: 30 }); assert.deepEqual(M, [20, 30]);
   // 0 → 30 in one frame: the level's own burst + ring stay out of it, and the level's event says so
   r = rig(); M = marks(r); const how = []; r.fx.on('streak', p => how.push([p.level, p.mark])); r.go(0.2); S = r.go(1, { sk: 30, skl: 3 }); assert.deepEqual(M, [30]); assert.deepEqual(how, [[3, 30]]); assert.ok(near(S[0].jet, 8.25), 'no burst of NUCLEAR\'s'); assert.equal(dark(S), 1);
@@ -102,7 +104,7 @@ test('RESET + ADOPT leave no flame behind: a burst, a stutter or the dark of the
 
 test('A PINNED NUCLEAR (the test page): lit quietly; ignite() plays the whole of it again and again · REDUCED MOTION: steady jets, no burst, no dark', () => {
   const r = rig(); r.fx.pinned(true); let S = r.go(0.5, { sk: 10, skl: 3 }); assert.ok(S.every(x => near(x.jet, 5.5) && x.dim === 0)); assert.deepEqual(r.seen, []);
-  for (let k = 0; k < 2; k++) { r.fx.ignite(); S = r.go(1); assert.ok(near(S[0].jet, 11) && S[12].dim === 1 && near(S.at(-1).jet, 5.5)); } assert.deepEqual(r.seen, [[3, true], [3, true]]);
+  for (let k = 0; k < 2; k++) { r.fx.ignite(); S = r.go(6); assert.ok(near(S[0].jet, 11) && S[12].dim === 1 && near(S.at(-1).jet, 5.5)); } assert.deepEqual(r.seen, [[3, true], [3, true]]);
   const q = rig({ reduced: true }); S = q.go(0.5, { sk: 10, skl: 3, pf: 1, rev: 0 }); assert.ok(S.every(x => near(x.jet, 5.5) && x.dim === 0));
 });
 

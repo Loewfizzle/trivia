@@ -7,7 +7,7 @@
      which -I would hide · Downloads\\NEON\\art-src\\sideways holds only the car's model: give the delivery's folder,
      Downloads\\grok\\sideways, for the other steps)
 
-  THE SKY STAGES → assets/sideways/sky/night-1 + night-2.webp (U8: STARRY NIGHT, painted by code: sideways_starry.py, each with its -flow.webp) · day-1 + day-2.webp (U7: THE SUNSET, made with Grok) + their -melt
+  THE SKY STAGES → assets/sideways/sky/night-1 + night-2.webp (U8: STARRY NIGHT, painted by code: sideways_starry.py, night-1 with its -flow.webp) · day-1 + day-2.webp (U7: THE SUNSET, made with Grok)
         night = sky\\starry\\starry-1.webp + starry-2.webp
         day   = sky\\sunset\\sunset-1-gold-v2.png + sunset-2-coral.png (2560 × 1440, halved; under the horizon's row: mirrored)
         KEPT AT THEIR REAL SIZE (1280 × 720 — the image tool's own: never upscaled), WebP q 96, sharp chroma: THE GRADIENTS MUST NOT
@@ -85,7 +85,6 @@ DAY_HORIZON = 576
 DAY_NAMED = {'gold': {'hor': 0xffb45c, 'sun': 0xffd873, 'sea': 0x0b5a74}, 'coral': {'hor': 0xff7a6a, 'sun': 0xff9a5a, 'sea': 0x24507e}}
 # U8 - by night the palette is named too: how the haze, the water, the clouds' edges and the towers go with each painting, judged on a phone's screen
 NIGHT_NAMED = {'purple': (0x1a195c, 0x5d3499, 0xba3995, 0xf9ce6b, 0x4c2386), 'indigo': (0x0a1038, 0x2c4aa0, 0xc07a78, 0xffb45c, 0x1a2a6e)}
-MELTS = {'gold': 'melt-gold', 'coral': 'melt-coral'}
 SKY_Q = 96
 STEP_MORE, TREAD_MAX = 1.0, 8
 CLOUDS = [('look/clouds/clouds-C1-puffs-alpha.png', 6, 'puff'), ('look/clouds/clouds-C2-wisps-alpha.png', 5, 'wisp')]
@@ -138,7 +137,6 @@ def sky():
                 out = os.path.join(OUT, f'night-{i + 1}.webp'); starry.night(rel, out); rgb = lambda c: [c >> 16, c >> 8 & 255, c & 255]
                 rows.append({'name': name, 'file': f'night-{i + 1}.webp', 'horizon': 551, 'sunRow': 550, **{k: rgb(c) for k, c in zip(('top', 'mid', 'hor', 'sun', 'sea'), NIGHT_NAMED[name])}})
                 print(f'  {rel} → {os.path.relpath(out, ROOT)}  {kb(out)}'); continue
-            starry.melt(MELTS[name], os.path.join(OUT, f'day-{i + 1}.webp'))
             im = Image.open(art_src.need(os.path.join(SRC, *rel.split('/')))).convert('RGB')
             day = look == 'day'
             if day:
@@ -814,4 +812,4 @@ print('THE SKY STAGES'); S = sky()
 print('THE CLOUDS'); C = clouds()
 credits(); write_data(S, C)
 total = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT) if f.endswith('.webp'))
-print(f'assets/sideways/sky: {total / 1024:.0f} KB in all (a look downloads its own two stages + the clouds, by day the melts behind the opening)')
+print(f'assets/sideways/sky: {total / 1024:.0f} KB in all (a look downloads its own two stages + the clouds)')

@@ -51,12 +51,12 @@ test('ONE RULE for a release\'s pop + its flame: a real slide of 36 ticks and mo
   assert.deepEqual([RELEASE.ticks, RELEASE.gap], [36, 1.5]); assert.equal(releasePop(36, 0), 2); assert.equal(releasePop(35, 1.5), 1); assert.equal(releasePop(35, 1.49), 0);
 });
 
-test('THE STAGE (as source): one step a frame, right before the picture, for my car and a watched rival\'s; reset at a run\'s start + when the watched car changes; a calm value with no run on; THE TEST PAGE\'s ignition 3 s after GO, then every 8 s', () => {
+test('THE STAGE (as source): one step a frame, right before the picture, for my car and a watched rival\'s; reset at a run\'s start + when the watched car changes; a calm value with no run on; THE TEST PAGE\'s ignition 3 s after GO, then every 12 s', () => {
   const st = readFileSync(new URL('../js/games/sideways/stage.js', import.meta.url), 'utf8');
   assert.match(st, /if \(D\[DRAWN\.run\] !== 1\) \{ revOf = 0; D\[DRAWN\.rev\] = REV\.from; return; \}/);
   assert.match(st, /if \(revOf !== watchI \+ 2\) \{ revOf = watchI \+ 2; revReset\(REVS, D\[DRAWN\.t\]\); \}/);
   assert.match(st, /D\[DRAWN\.rev\] = revStep\(REVS, D\[DRAWN\.held\], D\[H\] - D\[V\], D\[DRAWN\.t\]\);/);
   assert.ok(st.indexOf('matchFrame(now);\n') < st.indexOf('\n    revs();\n') && st.indexOf('\n    revs();\n') < st.indexOf('view.frame(D); if (ghud) hudFrame();'), 'after the watched car is set, before the picture');
   assert.match(st, /watchI = -1; watchCar = null; revOf = 0;/);
-  assert.match(st, /const NUKE_DEMO = !LAB && !MARK_DEMO && PIN_SK === 3, NUKE_FIRST = 180, NUKE_EVERY = 480;/, 'never the lab, never a run that counts (PIN_SK)');
+  assert.match(st, /const NUKE_DEMO = DEMO && !MARK_DEMO && PIN_SK === 3, NUKE_FIRST = 180, NUKE_EVERY = 720;/, 'never a run that counts (PIN_SK); U11: every 12 s');
 });
