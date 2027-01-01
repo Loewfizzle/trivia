@@ -3676,3 +3676,33 @@ Copied as they are from Downloads\NEON\jaywalk-audio\takes (never re-encoded); t
 - SIDEWAYS's near-miss horn was cut from JAYWALK's OLD horn: its own file + credit stay (a note in `scripts/build-sideways-assets.py`).
 - **The lab's browser test** (`tests/integration/jaywalk-lab.mjs`, local only): + every audition file loads + decodes, the seven at their new lengths. Two reds found in it, older than this
   pass: it still expected the 6:00 / 5:00 clock that COURSE RULES v3 took out on Dec 2. It now checks ENDLESS on v3 + the clock on `?cv=2`. 111 / 111.
+
+## DAY SMOOTH — THE MEASURE (Dec 31 2026)
+
+The Beelink (Radeon 780M, headless Chromium, d3d11), 390 × 844 at 3×, the level pinned at 2, seed `look3`. **A PC IS NOT AN iPHONE**: the script is the limit here, a phone's limit is its GPU.
+
+**1. The whole frame, no frame limit, the bot playing 60 s** (each row about 12,000 frames; ms; GPU = `EXT_disjoint_timer_query_webgl2`). Two runs of the SAME code differ by up to 0.2 ms:
+no row here proves a gain or a loss.
+
+| scene | before: frame avg / p95 · GPU avg / p95 | all of it | only the ground + fog | only the sky band |
+| --- | --- | --- | --- | --- |
+| noon | 4.82 / 7.3 · 3.94 / 6.09 | 4.71, 4.82 / 7.1, 7.5 · 3.93 / 5.97, 6.06 | 4.97 / 7.4 · 4.00 / 6.04 | 4.82 / 7.4 · 3.88 / 5.99 |
+| Dec 31, golden (fireworks + snow) | 5.88 / 8.6 · 4.48 / 6.61 | 5.72 / 8.5 · 4.42 / 6.55 | 5.94 / 8.8 · 4.74 / 6.88 | 5.87 / 8.8 · 4.47 / 6.46 |
+| Jan 14, noon, heavy snow | 5.63 / 8.7 · 4.59 / 6.92 | 5.60 / 8.6 · 4.56 / 6.76 | 5.53 / 8.4 · 4.65 / 6.89 | 5.48 / 8.3 · 4.56 / 6.81 |
+| night (none of it applies: the same code twice) | 4.90 / 7.1 · 3.80 / 5.72 | 5.13, 5.08 / 7.6, 7.4 · 3.90 / 6.0 | | |
+
+**2. The picture alone** (one frozen frame, the wall 2.3 lanes behind, drawn 60 times in a row at 6× so the pixels are the limit, as on a phone; the median of 7 to 9 rounds taken in turn, ± 0.1):
+
+| ms a picture | noon | heavy snow |
+| --- | --- | --- |
+| before | 6.10 | 7.25 |
+| the first version (fewer puffs + `fwidth`) | 5.77 | 6.87 |
+| **now (+ THE TRIM, the grain's size a corner)** | **5.35 (−12 %)** | **6.39 (−12 %)** |
+| no fog bank at all (the floor) | 4.13 | 5.18 |
+
+**3. How even a car's step is** (`e2e-jaywalk-daysmooth.mjs`, the real game, a page with 0 to 8 ms of other work in every frame): how far a frame's movement is off its own time: before 1.0 ms
+(median), 8.1 ms (p95); now 0.000. With nothing else running the old clock was off by 0.1 / 0.4 ms.
+
+**What no PC shows:** what the sky band's filter + blend cost Safari each time something moved under them (it is the browser's own work, outside the canvas' timer), and an iPhone's frame rate.
+- The scripts: the burst + the bot runs were scratch tools; `&hud=1` in the lab is the phone's own meter.
+- The preload line went 540 → 545 KB (it stood at 539.9): it comes back down when the switches go.

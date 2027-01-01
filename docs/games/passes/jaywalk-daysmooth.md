@@ -37,7 +37,25 @@ reads as "gave nothing = the phone's own cap", and with a light CPU neither rule
 late frames too): a pass of its own, OPEN FOR BEN.
 
 ## The switches
-Lab: `https://www.neonspeakeasy.com/jaywalk-lab.html?look=day&tod=noon&hud=1` + `&daygpu=old` · `&sky=old` (New Year's Eve: `&tod=golden&date=2026-12-31`).
+Lab: `https://www.neonspeakeasy.com/jaywalk-lab.html?tod=noon&hud=1` + `&daygpu=old` · `&sky=old` (New Year's Eve: `&tod=golden&date=2026-12-31`).
 The real game: no address opens a run by itself (only the daily has one). The city's address carries the switch, then JAYWALK → PLAY NOW: `https://www.neonspeakeasy.com/?jwclock=old` ·
-`?daygpu=old` · `?sky=old`, or together `?jwclock=old&daygpu=old&sky=old`. They last until the page is opened without them. They go once the owner has picked.
+`?daygpu=old` · `?sky=old`, or together `?jwclock=old&daygpu=old&sky=old`. They stay in the address through a room (the browser test found that a room dropped them; `identity.js` keeps them now) and last until the page is opened without them. They go once the owner has picked.
 
+## THE TESTS (the build PC, own emulators; the full city suite was not run: no city code changed)
+- Unit: the whole suite. The two new files first on one core (16 / 16).
+- `e2e-jaywalk-daysmooth.mjs` 16 / 16 · `jaywalk-lab.mjs` 111 / 111 · THE PAGES LOAD (Chromium + WebKit) · `e2e-jaywalk.mjs` 124 / 124 · `e2e-jaywalk-match.mjs` · `-frames` (solo, match, daily) ·
+  `-clock` (solo, match, daily) · `-daily` · `-daily-run` 90 / 90 · `-daily-clock`: green.
+- **Found by a test, fixed:** the three switches were dropped from the address when a room opened (they would have done nothing in the real game): `js/identity.js#setUrlRoom` keeps them.
+- **A red older than this pass, fixed:** `e2e-jaywalk.mjs`'s controller part (4 checks). The fake pad arrived first and was pressed a moment later; on a page fast enough to have the kit by then the
+  press was a real A. A real phone shows a pad only because a button is down: the fake one now arrives with A held. No game code changed.
+- **Seen once, cause NOT found:** THE PAGES LOAD in the smoke test, WebKit, `/breach-lab` not ready in 25 s. Clean in the eight tries before and after (five alone at about 6 s, three whole rounds); BREACH was not
+  touched. The smoke test's second run: 44 / 44.
+- Pins that quoted the old lines, moved to the new ones: `jaywalk-day` (the puffs' shape), `jaywalk-fixmatch` (`anchor`), `jaywalk-jt2` (the preload line 540 → 545 KB).
+
+## NOT TESTED
+How it feels on an iPhone, by day and on New Year's Eve; what the sky band saves in real Safari.
+
+## OPEN FOR BEN
+1. The three switches: which side do you keep? Then the old sides go (and the preload line comes back to 540).
+2. `kit/tiers.js`: the "capped" misreading above. Eleven games share the file: a small pass of its own, if you want it.
+3. Left open in the inbox: DAILIES' Dec 24 entry (NOTHING CUT OFF: `tall.js` stretches to the screen's own height). This job was one named job.
