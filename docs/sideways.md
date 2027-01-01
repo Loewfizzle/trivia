@@ -3418,7 +3418,7 @@ Seconds after the streak reaches 10. The same in every zone, by day and by night
 - **REDUCED MOTION:** no dark, no wall, no swirl: a fade of 0.5 s, and back.
 - **THE SKY'S FILES:** `night-1.webp` + `night-1-flow.webp` belong to the opening, by day too, 1.5 s at the most; late or failed: the sky only takes the violet (`uNg.y` = -1).
 - **COST:** no draw call more, no program more. Every shader asks `uNa.z + uNb.w > 0` first: outside the moment the chip's time is the old one (the pass log).
-- **TRAPS:** the edge lines and the tubes add light over the barrier's own: full colours there burn to white (kept low in `EDGE_F` / `TUBE_F`) · a comment before `tone()` may hold no backtick (the paintStage test slices the file by them) · `/sideways-lab?streak=nuclear&demo=1` = as for a player, for a recording.
+- **TRAPS:** a bare `Vector4` has w = 1 = the dark beat for good (`nukeUniforms` writes its zeros) · the edge lines and the tubes add light over the barrier's own: full colours there burn to white (kept low in `EDGE_F` / `TUBE_F`) · a comment before `tone()` may hold no backtick (the paintStage test slices the file by them) · `/sideways-lab?streak=nuclear&demo=1` = as for a player, for a recording.
 - The checks: `tests/sideways-nuke.test.mjs` (the clock) · `tests/integration/sideways-nuclear.mjs` (every zone on a first run, late or missing pictures, everything that can come during it, the words).
 ### TWO BUGS
 - **THE FLASH ON THE START SCREEN:** `ranges.js#whole()` only emptied the list of ranges; the first spark's `add()` then sent that spark alone, and the warm-up's pieces stayed on the chip. `whole()` is ONE range over the whole array now: a later `add()` can never shrink it.

@@ -343,7 +343,7 @@ void main() {
   if (uNa.z + uNb.w > 0.0) {   // (THE NUCLEAR MOMENT: violet by its own light and dark · dark under a jump's gap (uGap.w < 0) · the old sky stays dark until the painted one stands there)
     float kn = swIn(top), up = 1.0 - smoothstep(uBand - 0.003, uBand + 0.003, top);
     vec3 n = swVio(clamp((sqrt(dot(c, vec3(0.3, 0.5, 0.2))) - uVio.x) * uVio.y, 0.0, 1.0)) * mix(1.1, 0.5, smoothstep(uBand, 1.0, top)) + vec3(0.2, 0.035, 0.42) * exp(-max(top - uBand, 0.0) * 11.0);
-    if (uGap.z > 0.0 && uGap.w < 0.0) { vec2 q = (vUv - uGap.xy) / uGap.zw; n = mix(vec3(0.005, 0.0017, 0.035), n, smoothstep(0.7, 1.9, length(q))); }
+    if (uGap.z > 0.0 && uGap.w < 0.0) { vec2 q = (vUv - uGap.xy) / uGap.zw; q.x = smoothstep(0.7, 1.9, length(q)); n = mix(vec3(0.005, 0.0017, 0.035), n, q.x); kn = mix(swRim(kn), kn, q.x); }
     if (uNg.y >= 0.0) { n = mix(n, swSky(at), up); kn = mix(kn, uNg.w, up); }
     c = swLight(mix(c * mix(1.0, ${Math.pow(NUKE.k[1], 2.2).toFixed(4)}, uNb.w), n, kn), top);
   }

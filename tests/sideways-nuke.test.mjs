@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { NUKE, NK, nukeNew, nukeOff, nukeLight, nukeCut, nukeStep, wallAt, NUKE_GLSL } from '../js/games/sideways/nuke.js';
+import { NUKE, NK, nukeNew, nukeOff, nukeLight, nukeCut, nukeStep, wallAt, NUKE_GLSL, nukeUniforms } from '../js/games/sideways/nuke.js';
 import { SKY } from '../js/games/sideways/sky-data.js';
 import { DISTRICT_SKY } from '../js/games/sideways/district-data.js';
 
@@ -77,4 +77,9 @@ test('A PAUSE (PAUSED, 3, 2, 1): its clock stands, and a fade already on its way
   const C = nukeNew(); nukeLight(C, 0, 10); drive(1, () => 0, false, C); nukeCut(C, 1, NUKE.lost); let w = -1;
   for (let i = 60; i < 72; i++) nukeStep(C, i * DT, DT, 0, false); w = C[NK.world]; for (let i = 72; i < 200; i++) nukeStep(C, i * DT, DT, 2, false);
   assert.ok(w > 0.05 && w < 0.95 && Math.abs(C[NK.world] - w) < 0.1, `${w} → ${C[NK.world]}`);
+});
+
+test('THE UNIFORMS AT REST are nothing at all: what never takes part (the towers under the road) stands in no dark (a bare Vector4 has w = 1: every night tower stood in the dark beat for good)', () => {
+  class Vector4 { constructor(x = 0, y = 0, z = 0, w = 1) { Object.assign(this, { x, y, z, w }); } }
+  const U = nukeUniforms({ Vector4 }); for (const k of ['uNa', 'uNb']) assert.deepEqual({ ...U[k].value }, { x: 0, y: 0, z: 0, w: 0 }, k); assert.equal(U.uNg.value.w, 0);
 });

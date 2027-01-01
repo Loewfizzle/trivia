@@ -23,6 +23,6 @@ LOOK + TEXTS ONLY. RE-PUBLISH: NO. LOG_V stays 15; no rule, server rule, board o
 
 ## Traps found
 - `addUpdateRange` after a `needsUpdate` with no range: the range wins, the rest of the buffer never goes up.
+- **A bare `new THREE.Vector4()` has w = 1.** The neutral set of the moment's uniforms (the towers under the road) had the dark beat in its w: every night tower stood nearly black, all the time. Found by the fresh eyes, old beside new; now every zone is the old picture to the pixel outside the moment.
 - Full colours in the edge lines and the tubes burn to white over the barrier's own light: they are kept low there.
 - A speed run beside another pass's tests went red (12 late frames); alone, twice, none. The lab's `speed` is no timing run by itself: look at the PC first.
-

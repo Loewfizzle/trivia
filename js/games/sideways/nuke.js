@@ -36,7 +36,8 @@ export function nukeStep(S, now, dt, held, calm) {
 /** THE SHARED UNIFORMS. Rows are the picture's, 0 its top … 1 its foot: the wall is ONE straight line across everything. uNa: the wall's row · the one that runs back · how much · what stood already ·
  *  uNb: the wall's light · the second's row + its light · the dark · uNc: their cores' + tails' heights · uNg: gold · the swirl's phase · 1 / the picture's height, px · the painted sky
  *  swIn: is this row behind the wall · swRim: a line's or a barrier's share of it: quick, two colours half and half are a grey · swWall: its light (its core's share last) · swVio: the nuclear violets, dark → light · swNuke: a plain thing of the world in all of it (`g` its light → the violets') */
-export const nukeUniforms = THREE => ({ uNa: { value: new THREE.Vector4() }, uNb: { value: new THREE.Vector4() }, uNc: { value: new THREE.Vector4(1, 1, 1, 1) }, uNg: { value: new THREE.Vector4(0, 0, 1, 0) } });
+/* (TRAP: a bare Vector4 has w = 1 — the dark beat for good) */
+export const nukeUniforms = THREE => ({ uNa: { value: new THREE.Vector4(0, 0, 0, 0) }, uNb: { value: new THREE.Vector4(0, 0, 0, 0) }, uNc: { value: new THREE.Vector4(1, 1, 1, 1) }, uNg: { value: new THREE.Vector4(0, 0, 1, 0) } });
 const pow22 = k => Math.pow(k, 2.2).toFixed(4);
 export const NUKE_GLSL = `uniform vec4 uNa; uniform vec4 uNb; uniform vec4 uNc; uniform vec4 uNg;
 float swRow() { return 1.0 - gl_FragCoord.y * uNg.z; }
