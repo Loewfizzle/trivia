@@ -11,12 +11,12 @@ const RX = 0.425, RZ = 0.5, R = 0.42, TUBE = 0.065, LIP = 0.1;
 const four = f => [-1, 1].flatMap(x => [-1, 1].map(z => f(x, z)));
 /** a piece of a ring lying flat: `a` = the middle of it (0 = toward him), `wide` = how far round */
 const bow = (r, wide, n, m, a = 0) => { const g = new THREE.TorusGeometry(R, r, m, n, wide); g.rotateX(H); g.rotateY(-H + wide / 2 + a); return g; };
-/** flat on the ground plane first, its nose at +z: tipped by the view */
-export const droneShape = L => forge([
+/** flat on the ground plane first, its nose at +z: tipped by the view. `body` = the owner's model (its body + its arms, scripts/build-alienrun-assets.py#drone); without it the same in plain shapes */
+export const droneShape = (L, body) => forge([
+  ...(body ? [[body, L.drone]] : [[ball(1, 14, 9), L.drone, { at: [0, 0.03, -0.02], size: [0.30, 0.17, 0.72] }], ...four((x, z) => [box(0.09, 0.06, 0.72, 0.01), L.droneS, { at: [x * RX * 0.72, -0.01, z * RZ * 0.78], turn: [0, x * z * 0.70, 0] }])]),
   ...four((x, z) => [bow(TUBE, Math.PI * 2, 22, 6), L.drone, { at: [x * RX, 0, z * RZ] }]),
-  [ball(1, 14, 9), L.drone, { at: [0, 0.03, -0.02], size: [0.30, 0.17, 0.72] }], [ball(1, 10, 6), L.droneS, { at: [0, 0.13, -0.3], size: [0.15, 0.13, 0.34] }],
+  [ball(1, 10, 6), L.droneS, { at: [0, 0.13, -0.3], size: [0.15, 0.13, 0.34] }],
   [ball(0.17, 12, 8), L.lens, { at: [0, 0.10, 0.40] }], [ball(0.045, 6, 5), L.blur, { at: [-0.06, 0.245, 0.475] }],
-  ...four((x, z) => [box(0.09, 0.06, 0.72, 0.01), L.droneS, { at: [x * RX * 0.72, -0.01, z * RZ * 0.78], turn: [0, x * z * 0.70, 0] }]),
   ...four((x, z) => [tube(0.085, 0.10, 0.15, 8), L.hub, { at: [x * RX, 0.03, z * RZ] }]),
   [box(0.16, 0.08, 0.3, 0.01), L.droneS, { at: [0, -0.01, 0.76] }]]);
 export const lipShape = () => forge([...[-1, 1].map(x => [bow(LIP, 1.75, 12, 7, x * 0.72), WHITE, { at: [x * RX, 0, RZ] }]), [tube(LIP, LIP, RX * 2 + 0.06, 8), WHITE, { at: [0, 0, RZ + R], turn: [0, 0, H] }]]);

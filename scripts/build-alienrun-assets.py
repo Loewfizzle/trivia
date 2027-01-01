@@ -597,9 +597,20 @@ def bus():
     parts.append(block(-0.33, 0.33, 0.66, 1.16, -0.16, 0.02, TGLASS)); [parts.append(block(-0.27, 0.27, y, y + 0.045, -0.1, 0.035, TBUMP)) for y in (0.74, 0.85, 0.96, 1.07)]; parts.append(block(-0.72, 0.72, 0.28, 0.5, -9.1, -0.4, TTIRE)); return finish(parts), None
 
 
+
+# ---------------------------------------------------------------- THE DRONE (R9, the owner's model): its body + its arms only. Its rings, blades + hubs are thin: simplified they tear, so they are made in code
+# (js/games/alienrun/drone.js), and the white lip with them. One color: the light does the rest. Its nose looks along +z, as the code's
+def drone():
+    j, bn = LO.read_glb(art_src.need(os.path.join(SRC, 'drone.glb'))); pr = j['meshes'][0]['primitives'][0]; P = LO.acc(j, bn, pr['attributes']['POSITION']).astype(np.float64); uv = LO.acc(j, bn, pr['attributes']['TEXCOORD_0']).astype(np.float64); F = LO.acc(j, bn, pr['indices'])[:, 0].astype(np.int64).reshape(-1, 3)
+    tex = np.asarray(LO.image_of(j, bn, 0), float)[:, :, :3] / 255; H, W = tex.shape[:2]; q = uv[F].mean(1); c = tex[np.clip((q[:, 1] * H).astype(int), 0, H - 1), np.clip((q[:, 0] * W).astype(int), 0, W - 1)]; mid = P[F].mean(1)
+    pink = ((c[:, 0] - c[:, 1] > 0.2) | (np.hypot(mid[:, 0] / 0.2, mid[:, 2] / 0.62) < 1)).astype(np.int64); pink = vote(pink, F, P, 4, 2); G = F[pink == 1]; k = pieces(P, G); G = G[k == np.bincount(k).argmax()]   # (the lens + what the nose hides stay: the body is closed there)
+    wide = 1 + 0.55 * (1 - smooth(0.10, 0.34, np.abs(P[:, 0]))); S = np.stack([P[:, 0] * 0.84 * wide, P[:, 1] * 1.05 + 0.03, P[:, 2] * 1.16 - 0.03], 1)   # (the body wider, the arms out to the hubs)
+    V, C = shell(S, G, hexc(0xFF5CAB), 900); return solid(LO.weld(creased(plain(V, np.arange(len(V)).reshape(-1, 3), C), 50))), None
+
+
 def props():
     g = LO.GlbOut(); L = []
-    for name, make in (('ufo', ufo), ('astronaut', astronaut), ('buggy', finish_buggy), ('cow', cow), ('cropduster', cropduster), ('combine', combine), ('meteor', meteor), ('taxi', taxi), ('bus', bus)): m, part = make(); L.append(add_mesh(g, name, m, part)); print(f"  {name}: {len(m['F'])} triangles, {m['P'].min(0).round(2)} … {m['P'].max(0).round(2)}")
+    for name, make in (('ufo', ufo), ('astronaut', astronaut), ('buggy', finish_buggy), ('cow', cow), ('cropduster', cropduster), ('combine', combine), ('meteor', meteor), ('taxi', taxi), ('bus', bus), ('drone', drone)): m, part = make(); L.append(add_mesh(g, name, m, part)); print(f"  {name}: {len(m['F'])} triangles, {m['P'].min(0).round(2)} … {m['P'].max(0).round(2)}")
     write(os.path.join(OUT, 'models', 'props.glb'), g, L, {'v': 2, 'cracks': [[a[0], a[1], b[0], b[1], a[2], b[2]] for k in CRACKS for a, b in zip(k, k[1:])]})
 
 

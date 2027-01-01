@@ -2,7 +2,7 @@
 // the first run can start; a file that fails (or takes over 8 s) = null: a plain block stands in for it, the game goes on.
 import * as THREE from 'three';
 
-const DIR = new URL('../../../assets/alienrun/', import.meta.url), REV = 5, WAIT = 8000;
+const DIR = new URL('../../../assets/alienrun/', import.meta.url), REV = 6, WAIT = 8000;
 /** our own small reader of a packed file → { json, meshes: { name: geometry } } */
 export function parse(buf) {
   const dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('not a GLB');

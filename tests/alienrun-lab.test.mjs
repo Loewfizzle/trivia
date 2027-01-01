@@ -81,7 +81,7 @@ test('R5, THE FARM: its colors stand in ONE table; the road (in the crash too) i
   for (const k of ['road', 'rut', 'lip', 'dirt', 'furrow']) { const { h } = hue(T[k]); assert.ok(h > 200 && h < 260, `${k} is not blue-gray (${h.toFixed(0)})`); } for (const k of ['grass', 'grassLit', 'grassS', 'bank', 'leaf', 'leafLit', 'tree']) { const { h } = hue(T[k]); assert.ok(h > 155 && h < 215, `${k} is not teal (${h.toFixed(0)})`); }
   for (const [k, c] of Object.entries(T)) { const { h, s, v } = hue(c); assert.ok(k === 'band' || !(h > 12 && h < 42 && s > 0.35 && v > 0.35), `${k} is orange or brown (${h.toFixed(0)})`); assert.ok(c !== 0xffffff && !(h > 70 && h < 150 && s > 0.4), k); assert.ok(!(h > 255 && h < 330 && s > 0.3 && v > 0.33), `${k} is purple`); }
   for (const k of ['duster', 'dusterS', 'bale', 'baleS', 'lamp']) { const { h } = hue(T[k]); assert.ok(h >= 43 && h <= 60, `${k}: ${h.toFixed(0)}`); } for (const k of ['fence', 'bale', 'combine', 'duster']) assert.equal(REAL[k].c, T[k], k); for (const k of ['fence', 'bale', 'combine', 'duster', 'trim', 'steel']) assert.ok(apart(WHITE, T[k]) >= 1.3, `${k} is too near the white edge`);
-  assert.match(src, /max\(abs\(w\.x\), 3\.95\)/, 'no leaf nearer than 3.9 m'); assert.match(src, /wall: 3\.9, roof: 6\.2/); const files = JS('files.js'); assert.match(files, /REV = 5\b/);
+  assert.match(src, /max\(abs\(w\.x\), 3\.95\)/, 'no leaf nearer than 3.9 m'); assert.match(src, /wall: 3\.9, roof: 6\.2/); const files = JS('files.js'); assert.match(files, /REV = 6\b/);
 });
 
 test('R3, THE FILES: small, all there, none of them asked for by a path that does not exist; without them (or after 8 s) the blocks stand in', () => {
@@ -113,5 +113,5 @@ test('R8, NEW YORK: its colors stand in one table, no orange in it; cars are not
   const src = JS('city.js'), T = CITIES.night; assert.equal(hexes(src).length, 0, 'city.js reads its colors from the table'); for (const k in T) assert.ok(!orange(T[k]), `${k} is orange`);
   for (const [k, c] of [['taxi', 0xffd21a], ['bus', 0xd0202e], ['barricade', 0xd62a3a], ['ball', 0x7f8bc0], ['drone', 0xff5cab]]) { assert.equal(REAL[k].c, c, k); assert.ok(apart(c, T.road) >= 1.25, `${k} against the asphalt: ${apart(c, T.road)}`); }
   assert.equal(EDGES.ball, undefined); assert.equal(EDGES.taxi, undefined); assert.match(src, /clamp\(4 \* U\.uPt\.value/, 'the white is 4 points thick'); assert.ok(!/\bexp\(|\bpow\((?!min)/.test(src));
-  const files = JS('files.js'); assert.match(files, /REV = 5\b/); assert.match(JS('lab.js'), /the taxi and the bus: made with Meshy/);
+  const files = JS('files.js'); assert.match(files, /REV = 6\b/); assert.match(JS('lab.js'), /the taxi and the bus: made with Meshy/);
 });
