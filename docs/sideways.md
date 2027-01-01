@@ -22,6 +22,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| U11 — NUCLEAR, THE REAL MOMENT + THE LAST FIXES | Dec 31 2026 | `docs/games/passes/sideways-u11.md` | **LOOK + TEXTS ONLY** (rule set v15 as it was): at NUCLEAR the road and the whole world go dark, a wall of light runs up the screen, then all of it is violet for 4.5 s, in every zone, by day and by night · the pink flash on the start screen gone · the city stands again after a rebuilt picture · the share picture from its own place — **SIDEWAYS IS FINISHED: only real bugs** — "U11" near the end |
 | U10 — TUNNEL CITY | Dec 29 2026 | `docs/games/passes/sideways-u10.md` | **LOOK, SOUND ORDER + TEXTS ONLY** (rule set v15 as it was): the tunnel becomes a dense neon city, the same by night and by day, from stage 13 (corner 120; it was 153) · END OF THE LINE with it, new runs only · TUNNEL CITY said at the mouth · the echo 3.4 dB softer · WHAT'S NEW · `?district=mouth` — "U10" near the end |
 | U1 — SNOW SOONER, FAIR GEMS, SO CLOSE | Dec 27 2026 | `docs/games/passes/sideways-u1.md` | **RULE SET v15** (a touch takes a gem; road, traffic + driving = v14's) on the SAME board · the weather sooner (3 · 5 · 8 · 16) · the lemon gem · SO CLOSE + STREAK n · YOUR LONGEST · WHAT'S NEW · draw calls 58 → 50 by night · two tabs mid-match — "U1" at the end |
 | U9 — IMPOSSIBLE, THE WORDS, REAL SNOW | Dec 29 2026 | `docs/games/passes/sideways-u9.md` | **LOOK + SOUND ONLY** (rule set v15 as it was): one crossing (`mark`) starts everything at a streak of 20 and 30: explosion, dark beat, living sky, the word, the voice · IMPOSSIBLE at 30 · PERFECT never under a streak's word · a flat, still snowfield with long low drifts · headlights by day stronger in bad weather · calm towers by night |
@@ -84,7 +85,7 @@ js/games/sideways/lab.js      THE LAB's page — the input, the loop, the HUD, T
 js/games/sideways/view.js     THE VIEW (three.js) — the camera, the road, THE SKY, THE WATER, THE CLOUDS, the placeholder bridge, the bloom
 js/games/sideways/sky-data.js THE SKY's NUMBERS — GENERATED (scripts/build-sideways-assets.py): each stage's horizon + palette, the clouds' cells
 js/games/sideways/car.js      THE CAR — the GLB's reader (51 meshes → 7 pieces), the box wedge
-js/games/sideways/alive.js    THE LIVING SKY's clock (U8) — how alive the sky is, frame by frame: NUCLEAR lights it, a crash / GEAR UP / restart cuts it. PURE
+js/games/sideways/nuke.js     THE NUCLEAR MOMENT's clock (U11) — the dark, the wall, the world, the sky, frame by frame + the words of GLSL every shader shares. PURE
 js/games/sideways/light.js    THE LIGHT (U6) — the ONE sun of the cars, the gem and every shadow, its colours a look, THE SHADOW's patch, THE LEAN. PURE
 js/games/sideways/props.js    THE ROADSIDE (P2B) — the street lamp + the chevron sign's frame (Kenney's models through the car's reader), the sign's face
 js/games/sideways/traffic.js  TRAFFIC (P4C) — the cars = f(seed, stage), part of the course: the pattern, ENTRY / EXIT / THE PRUNE, THE SEE LINE (P6B — trafficSee), THE HIT, THE NEAR MISS. PURE
@@ -788,7 +789,7 @@ keep.** Nothing here is a rule: the engine never hears it.
 | `wreck` | v12 — THE WRECK (THE SHAKE): the view's frame where the tumbling cop meets the car you threaded (`view.js#wreckFrame` → `fx.wreck`): the hit flash, the sparks, the fireball, the smoke + the crunch and the boom; the escape that came with it carries `wreck: true` (the siren cuts at the hit, never fades) | `{ side }` — the way he tumbles |
 | `gem` | v13 — GOLD GEMS: THE GRAB — the drawn record's `gm` stepped (the engine's grab); `gemview.js` calls `fx.gem(x, y, z)` at the gem's place: the gold burst, the ring, the sparks, the "+1" over your car | `{ n }` — grabs seen |
 | `brake` | v13 — SMART TRAFFIC: a SEMI STARTS TO BRAKE within ≈ 90 m (cars.js sees its signal turn to braking, once a brake — `onBrake` → `fx.brake()`): the air brake | `{}` |
-| `mark` | U9 — THE STREAK CROSSED A MARK: 15, 20, 30 and every 10 after (over it too: an ESCAPED is +3), in the frame of the crossing. The one thing the explosion + its ring, at 20 and 30 the dark beat, the word, the voice and the living sky hang on; never on a run joined, rebuilt, begun or driven unseen | `{ n }` — the highest mark crossed (one jump over several: that one alone) |
+| `mark` | U9 — THE STREAK CROSSED A MARK: 15, 20, 30 and every 10 after (over it too: an ESCAPED is +3), in the frame of the crossing. The one thing the explosion + its ring, at 20 and 30 the dark beat, the word, the voice and THE NUCLEAR MOMENT hang on; never on a run joined, rebuilt, begun or driven unseen | `{ n }` — the highest mark crossed (one jump over several: that one alone) |
 
 A pop that is still queued when the run ends is dropped (never heard after the crash). With `?fx=0` every event still fires
 (the bus is not the view's). The lab E2E's `fx` section hears a whole run on it.
@@ -1663,7 +1664,7 @@ every `/sideways-play?district=…` link started a plain run. The whole list (no
 - the look + the road: `?look=` · `?seed=` · `?traffic=` · `?streak=` · `?from=` (N stages up the road) · `?district=` (clear | fog | snow | storm | tunnel — the run starts inside that zone; U10: `mouth` — two corners before the city's entrance bridge, `play-keys.js#mouthTune`)
 - by ear: `?gearvol=` (GEAR UP, dB: −12 … +12) · `?enginevol=` (U4 — the engine, dB: −9 … +9) · `?engine=old` (U6 — the engine untouched, as before U4) · `?music=` (the backup takes' switches are gone with their files: U4)
 - THE CARDS PASS: `?whatsnew=1` — WHAT'S NEW as for a device that never saw it (the stage reads it; never a counted run's)
-- U2: `?chaseon=1` (a cop chase pinned on). U8: `?streak=nuclear` shows NUCLEAR's living sky at every replay, by night and by day; U9: `?streak=unstoppable` and `?streak=impossible` show NUCLEAR's look at 19 | 29 from GO and cross 20 | 30 3 s after GO, then every 8 s: the whole real moment. Never in a run that counts.
+- U2: `?chaseon=1` (a cop chase pinned on). U11: `?streak=nuclear | unstoppable | impossible` show THE NUCLEAR MOMENT at 10 | 20 | 30, 3 s after GO and then every 12 s (`stage.js#NUKE_EVERY` 720 ticks). Never in a run that counts.
 - U7: `?sun=0..16` — the day's sun held where it stands after N ROAD corners (0 = high at the start, 16 = the fog's first corner); without it `DRAWN.sun` follows the run. Never in a run that counts
 - the page's own (never the stage's): `?mode=` · `?rivals=` · `?spectate=` (THE BOT ROOM).
 `tests/sideways-play-switches.test.mjs`: every switch `stage.js` reads is on this list or on the lab's own (`LAB_ONLY`) — a new switch
@@ -3307,7 +3308,7 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
 - **THREE SHARED NUMBERS:** `DRAWN.rev` (the engine's revs: `stage.js` steps them, the sound + the jets read them) · `FXN.cop` (metres to the chaser on your tail, 0 = none, last frame's: the jets end there) · `FXN.dim` (0 … 1: the world behind the road).
 - **THE LIGHTS ON THE ROAD ARE FLAT:** your tail light (`view.js#TAIL_POOL`, 44 x 20 pt, out while the jets are lit and in the air), the cop's two (`cars.js#CHASER_BAR.spill`, 50 x 28), the braking semi's: ellipses of two hard steps, 35 + 15 % (`POOL_STEPS`), never a gradient. The road shader's red streak (`uTail`) is gone.
 - **THE CLOSING GLOW** (`hudgl.js#GLOW`): as the cop closes in, a flat wedge from each lower corner, red left, blue right, 45 + 20 %, 20 to 70 pt high, under the words, in the glow's old quad.
-- **THE DIM** (`view.js#DIM_K` 0.45): one uniform on the backdrop's last line (sky, water, clouds, towers, the city) and the towers' glow twin.
+- **THE DIM**: U11's dark beat now (`nuke.js#NUKE.k`), the road too.
 - **THE LAMPS OF THE OTHERS** (`cars.js#FLARE.tail` 2.75 → 1.5 m): a tail lamp's halo as tight as a head lamp's; the fog still widens it (`FOG_LAMP`). The storm's tyre spray stays soft: weather.
 - **A CHIRP WAITS 0.13 s** (`sounds.js#CHIRP.wait`): a PERFECT is judged about 0.1 s after its slide; its blast has the moment alone. Before, half of the chirps were cut off by one.
 - **THE DRAW CALLS' LINE:** the jets are one draw more; the sprites' bloom twin (`fx.js`, `spritesGlow`) rests while NUCLEAR's jets are lit (U6: only then, it blinked at night; the box car: under any flame). Night + a chase: 51 at HOT and ON FIRE, 50 at NUCLEAR, the box car 52. Measure it with `SPEED_Q='&streak=nuclear&chaseon=1'`: without it the speed section never sees that frame.
@@ -3356,28 +3357,23 @@ LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15
 ## U8 — STARRY NIGHT, STRONGER NIGHT SHADOWS, UNSTOPPABLE (Dec 29 2026 — `docs/games/passes/sideways-u8.md`)
 LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. Where a line above differs about the NIGHT's sky, water, snow or shadows, this holds. The DAY is U7's to the pixel, except while NUCLEAR's sky is alive.
 ### THE FIVE NIGHT SKIES (`scripts/sideways_starry.py`, read by both picture builds)
-- The owner's painted ones: `night-1` (purple) · `night-2` (indigo) · `fog-night` · `snow-night` · `storm-night`, each with its `-flow.webp` (160 x 90: where the strokes run; blue = how far a spot may move). `CALM`: behind the score's corner the strokes are softened and held under a brightness, so white and gold read at least as well as before; nothing else is touched. The night downloads less than before U8.
+- The owner's painted ones: `night-1` (purple) · `night-2` (indigo) · `fog-night` · `snow-night` · `storm-night`, `night-1` with its `-flow.webp` (160 x 90: where the strokes run; blue = how far a spot may move; the four others' left in U11). `CALM`: behind the score's corner the strokes are softened and held under a brightness, so white and gold read at least as well as before; nothing else is touched. The night downloads less than before U8.
 - They stand COMPLETELY STILL while you drive.
 - THE HORIZON (`BACK_F` uSeam, per zone, 0 by day): what lies under it begins in the sky's own colour there and falls off softly: no straight line. THE SUN IN THE WATER: near its column the mirror is read very softly (a glow); the glitter path is its light. Never a block, alive or still.
 - THE WATER (uWet): the picture's own strokes, a sharp read over a soft one, lie faintly in it in every zone but the snow; in the fog they lie in THE BANK. The fog's pools are the pair's colours seen through violet: a green over violet turns grey.
 - THE SNOWFIELD by night is the day's still drifts in a cold blue (`DAY_ZONES.nightShade`, `nightLit`; the ground: `DISTRICT_SKY.snow.night.sea`).
-### THE LIVING SKY (`alive.js`, PURE; `view.js#LIVE_FN`, `LIVE`)
-- Lit by the streak's own EVENT (`fx.on('streak')`, level 3 up), never by the level: the test page's repeat keeps the level at 3. From 0.4 s (the dark lifts) to 0.7 s it wakes, holds to 2.4 s, is still at 3 s. A crash, a restart, another watched rival: `aliveCut`; a GEAR UP too, once it lives. It lets go within 0.3 s, never a jump. NUCLEAR again: it goes out under the dark beat, then wakes anew.
-- Two copies shifted along the strokes, faded into each other; `swRich` = deeper, never paler; its numbers are each zone's own (`LIVE`: the storm, the snow and the fog go further, their strokes are there anyway); by night no channel over 0.5, in the snow and the storm 0.62 (the road's edge stays the brightest line). By day the sunset fades into `<sky>-melt.webp` (960 x 540) and back; the drawn sun stays on top. The water's upper part goes along, in the storm by day further down.
-- Never under reduced motion, in TUNNEL CITY (its lights surge instead: U10), or in the share picture. `uDim` stays the last factor.
-- LOADING: the flows come with the night's skies. The day's melts come BEHIND the opening, all at once, the zone you stand in first, sent for and uploaded (a frame each) only while no car drives (`lateStep`). A melt that is not there yet: the still sky only gets richer.
-- COST: about 1 ms a frame of the mini PC's graphics at 3x; no draw call more, nothing compiled, nothing uploaded in a run (`sideways-lab --only=sky` ALIVE; its speed: `SPEED_NUKE=1 --only=speed`).
+### THE LIVING SKY — gone in U11: THE NUCLEAR MOMENT stands in its place ("U11" below)
 ### THE SHADOWS BY NIGHT (`light.js#SHADOW`)
 Yours `k` 0.85, the others' `road` 0.62 (they were 0.65 and 0.42); in fog 0.65 of that (`fogNight`). They fall 1.4 times as far as by day (`far`): seen beside the car, not only under it. By day as before: 0.62, 0.5, in fog 0.5.
 
 ## U9 — IMPOSSIBLE, THE WORDS, REAL SNOW (Dec 29 2026 — `docs/games/passes/sideways-u9.md`)
 LOOK + SOUND ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. Where a line above differs about the snowfield, the night's towers, the headlights by day or a streak of 20 and 30, this holds.
 ### ONE CROSSING (`sounds.js#markOf`, `fx.js` `mark`)
-- A streak's 15, 20, 30, 40 … is a CROSSING (was below, is now at or above): fired ONCE by `fx.js`, in its frame. Sound, ring, word, dark beat and living sky hang on that event, never on the number: an ESCAPED (+3) may jump over the 20.
-- At 20 and 30: the explosion with its ring, the dark beat (never under reduced motion), the living sky (NUCLEAR's rules: not in the tunnel, a crash or a GEAR UP ends it), the word, the voice 0.57 s after it. The other marks: explosion and ring only. A PERFECT that makes the crossing keeps its own blast first, the explosion 0.12 s after it. One jump over several marks, or over NUCLEAR and a mark: the highest alone, without `nuke-ignite`.
+- A streak's 15, 20, 30, 40 … is a CROSSING (was below, is now at or above): fired ONCE by `fx.js`, in its frame. Sound, ring, word, dark beat and living sky (U11: THE NUCLEAR MOMENT) hang on that event, never on the number: an ESCAPED (+3) may jump over the 20.
+- At 20 and 30: the explosion with its ring, THE NUCLEAR MOMENT (U11: two walls at 20, a gold one + 6 s at 30), the word, the voice 0.57 s after it. The other marks: explosion and ring only. A PERFECT that makes the crossing keeps its own blast first, the explosion 0.12 s after it. One jump over several marks, or over NUCLEAR and a mark: the highest alone, without `nuke-ignite`.
 - Nothing starts on a run picked up again, a rebuilt view, the first frame of a run, or after more than 30 ticks driven unseen (`fx.away()`).
 ### THE WORDS (`css/sideways-lab.css` `.sw-skc.is-4`, `.is-5`; `stage.js#onMark`; `hudgl.js#heldBy`)
-- UNSTOPPABLE #9A5CFF with a #6FC4FF edge, IMPOSSIBLE #FFF6D8 with a #FFC928 edge: NUCLEAR's place, 0.85 s, dark outline and entrance, at least 16 px from each side (`WORD_EDGE`), also while they pop in.
+- NUCLEAR 34 px, white, a blue + violet glow · UNSTOPPABLE white with a #6FC4FF edge + a violet glow (U11: violet letters can't be read on the violet road), 34 px where it fits, IMPOSSIBLE #FFF6D8 with a #FFC928 edge: NUCLEAR's place, 0.85 s, dark outline and entrance, at least 16 px from each side (`WORD_EDGE`), also while they pop in.
 - ESCAPED!, GEAR UP or a zone's name holds the place: the word waits and then stands its whole time. A streak lost meanwhile: no word.
 - PERFECT never shares the screen with a streak's word (all five): it is gone in the same frame, also in its low place before a jump.
 - The lab: `sideways-lab.mjs --only=marks` (about a minute).
@@ -3392,11 +3388,11 @@ LOOK, SOUND ORDER AND TEXTS ONLY: no rule, no server, no board, no daily change;
 ### THE CITY + THE MOUTH
 The standing text is "THE TUNNEL CITY" above (THE WEATHER ZONES).
 ### TWO SMALL THINGS
-- **NUCLEAR BY DAY always flows**: the first gear's painted sky and its flow map belong to the opening (`view.js#landMelt`, `MELT_WAIT` 1.5 s; late or failed, the drive starts and only the colours get richer). The other gears' follow behind it, never uploaded while driving. The guard: `sideways-lab.mjs --only=first`.
+- NUCLEAR by day: `night-1` + its flow map belong to the opening, by day too ("U11").
 - **The night's snowfield is 15 % darker** on the screen (`district-view.js#SNOW_NIGHT` 0.7, a share of the light).
 ### CORNER 120 (`districts.js#TUNNEL_FROM` = 12, `ZONE_CORNERS`)
 - The city begins at stage 13 as shown: 119 corners driven, the 120th is the first one inside. The rules never read a zone: 125 bot runs (three skills, 1,008,412 ticks, 346,851 of them past stage 12) replayed on the code before and after gave the same hash, state by state.
-- END OF THE LINE (`feats.js#FEATS.endofline` = 12) moved with it, for NEW runs only: a run is judged once, a stored row or a held run's `ff` is read, never judged again. Who has the card keeps it. The achievement: "Reach the Tunnel City (stage 13) in one SIDEWAYS run."
+- END OF THE LINE (`feats.js#FEATS.endofline` = 12) moved with it, for NEW runs only: a run is judged once, a stored row or a held run's `ff` is read, never judged again. Who has the card keeps it. The achievement: "Reach the Tunnel City, past corner 120, in one SIDEWAYS run." (U11: the game shows no stage number)
 ### AT THE MOUTH (`districts.js#DST.mouth`)
 - The view writes `mouth` 0 → 1 on the frame the car goes under the mouth; 0 at every new run, and 0 for good in a run that starts inside. `sfx.js` asks for TUNNEL CITY on that frame. It waits 0.8 s at the most (`SAY.mouth`), then it is not said.
 - The order: GEAR UP on the bridge (its sound, the zone's name for 2.6 s in GEAR UP's place), 1.8 s later the mouth and the voice, while the name still stands.
@@ -3407,6 +3403,31 @@ The standing text is "THE TUNNEL CITY" above (THE WEATHER ZONES).
 ### THE CHECKS (`sideways-weather.mjs`)
 - `tunnel`: the mouth frame by frame (the weather stops dead, no thunder over the voice, the sides black for about half a second, the city switched on within 1.3 s, nothing compiled or loaded), a minute through the city (no cell without a tower, 640 blocks at the most, no weather, a new pair every GEAR UP), the same pairs and the same light by night and by day, draw calls 52 by night and 45 by day at the most.
 - `fair`: the picture drawn with and without the city's blocks: no lane and no car may differ. `sound`: the echo's level, and TUNNEL CITY once, at the mouth. `look`, `play`: the city only in its own zone.
+
+## U11 — NUCLEAR, THE REAL MOMENT + THE LAST FIXES (Dec 31 2026 — `docs/games/passes/sideways-u11.md`)
+LOOK + TEXTS ONLY: no rule, no server, no board, no daily change; LOG_V stays 15. Where a line above differs about NUCLEAR's look, this holds. **SIDEWAYS IS FINISHED: only real bugs.**
+### THE NUCLEAR MOMENT (`nuke.js`, PURE; `view.js#nukeFrame`, `nukePics`)
+Seconds after the streak reaches 10. The same in every zone, by day and by night, on the first run too.
+- **0 to 0.15 THE DARK BEAT:** in 0.06 s the road's surface falls to 35 %, everything beside and behind it to 28 %. Lines, kerbs, barriers, arrows, ramps, gap edges, cars, lamps, gems and signals stay at full light.
+- **0.14 to 0.4 THE WALL:** ONE straight line across the whole picture, in SCREEN ROWS (`uNa`, `uNb`): it starts at the car and stands on the horizon 0.4 s after the ignition, on every phone. It runs UNDER cars, gems and signals. A second one runs back past the lower edge. Ahead of it dark, behind it THE NUCLEAR WORLD.
+- **THE NUCLEAR WORLD:** violet road, brighter toward both barriers; left #4AA8FF, right #C04DFF (by day in white blocks); lines #D6ECFF; deck, outer walls, piers, lamp posts, bridges, water, fog, snow, clouds, towers violet by their own light and dark (`swVio`). Under a jump's gap #14083F at most. Cars, lamps, gems, arrows, ramps, signals, the police keep their own colours.
+- **THE SKY:** `night-1`, cooler, swirling, in every zone and by day; the old sky stays dark until it stands there. By day the drawn sun, its glow and its path go out for it. In TUNNEL CITY: its own sky + its surge.
+- **4.5 s**, then it melts within 1 s into the zone and the gear that are there by then.
+- **20:** two walls, 0.25 s apart. **30:** a gold wall (#FFF6D8, tail #FFC928), 6 s. Still nuclear then: the wall again and the time anew, no second dark beat.
+- **DURING IT:** a GEAR UP changes nothing (its new colours show as it melts) · THE MOUTH wins: gone within 0.3 s · a lost streak: 0.4 s · a crash: it stands still, gone on the OUT screen · another car watched, a rejoin, a rebuilt view: nothing · the share picture never shows it.
+- **REDUCED MOTION:** no dark, no wall, no swirl: a fade of 0.5 s, and back.
+- **THE SKY'S FILES:** `night-1.webp` + `night-1-flow.webp` belong to the opening, by day too, 1.5 s at the most; late or failed: the sky only takes the violet (`uNg.y` = -1).
+- **COST:** no draw call more, no program more. Every shader asks `uNa.z + uNb.w > 0` first: outside the moment the chip's time is the old one (the pass log).
+- **TRAPS:** the edge lines and the tubes add light over the barrier's own: full colours there burn to white (kept low in `EDGE_F` / `TUBE_F`) · a comment before `tone()` may hold no backtick (the paintStage test slices the file by them) · `/sideways-lab?streak=nuclear&demo=1` = as for a player, for a recording.
+- The checks: `tests/sideways-nuke.test.mjs` (the clock) · `tests/integration/sideways-nuclear.mjs` (every zone on a first run, late or missing pictures, everything that can come during it, the words).
+### TWO BUGS
+- **THE FLASH ON THE START SCREEN:** `ranges.js#whole()` only emptied the list of ranges; the first spark's `add()` then sent that spark alone, and the warm-up's pieces stayed on the chip. `whole()` is ONE range over the whole array now: a later `add()` can never shrink it.
+- **THE CITY LOST AFTER A REBUILT PICTURE:** its start was only found while the entrance bridge lay in the road window. Unknown and the bridge already behind: it is found back along the road, BEFORE the first `enter()`; the city stands at once, no mouth, no voice. A watcher's clock is cleared at every change of the watched car. Two more, found by the tests: the daily's `adopt` was hidden by the match's (one name twice); a page younger than its match showed no rival.
+- The checks: `tests/integration/sideways-u11.mjs`.
+### THE SHARE PICTURE (`district-view.js#apart`)
+It takes road, sky and water from its OWN moment: `apart()` puts the city's live state aside for that one render and back exactly. Before, a run that ended in the city painted the city into a moment before the mouth.
+### FIFTEEN PLAY AGAINS (`tests/integration/sideways-sitting.mjs`)
+One page, night and day, three of them through the mouth: memory, shapes, pictures, shaders and frames stay flat, every first tap works.
 
 ## THE CODE's HISTORY (moved from the files in U8, Dec 29 2026: THE CODE BUDGET — the comments as they stood, verbatim)
 ### view.js

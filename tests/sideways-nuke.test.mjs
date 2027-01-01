@@ -10,7 +10,7 @@ import { DISTRICT_SKY } from '../js/games/sideways/district-data.js';
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const view = read('js/games/sideways/view.js'), DT = 1 / 60, near = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
 /** drives the record for `s` seconds: `at(frame, S, now)` may light / cut / hold (→ true); a frame's row = a copy of the record */
-const drive = (s, at = () => false, calm = false, S = nukeNew()) => { const out = []; for (let i = 0; i < Math.round(s * 60); i++) { const held = at(i, S, i * DT) === true; nukeStep(S, i * DT, DT, held, calm); out.push(Float64Array.from(S)); } return out; };
+const drive = (s, at = () => false, calm = false, S = nukeNew()) => { const out = []; for (let i = 0; i < Math.round(s * 60); i++) { const held = Number(at(i, S, i * DT)) || 0; nukeStep(S, i * DT, DT, held, calm); out.push(Float64Array.from(S)); } return out; };
 const col = (rows, k) => rows.map(r => r[NK[k]]), at = (rows, s) => rows[Math.round(s * 60)], lit = n => (i, S, now) => { if (i === 0) nukeLight(S, now, n); };
 const smooth = (v, most, what) => { for (let i = 1; i < v.length; i++) assert.ok(Math.abs(v[i] - v[i - 1]) <= most, `${what}: a jump at ${(i * DT).toFixed(3)} s (${v[i - 1].toFixed(3)} → ${v[i].toFixed(3)})`); };
 
@@ -69,4 +69,12 @@ test('THE VIEW: lit by the crossing\'s own events alone (10 · 20 · 30), never 
   assert.match(view, /const on = NKS\[NK\.at\] >= 0 && !SHOT\[0\],/); assert.match(view, /if \(LT\[0\] === 0 && LATE\.length\) lateStep\(\);/); assert.match(view, /PIC_WAIT = 1500/);
   const f = view.slice(view.indexOf('  function nukeFrame('), view.indexOf('  const meter = {')); assert.ok(f.length > 800); assert.doesNotMatch(f.replace(/\/\/.*$/gm, ''), /=>|\bnew \w|\.clone\(|=\s*\[[^\]]/, 'nothing allocated in a frame');
   assert.match(read('js/games/sideways/stage.js'), /view\.nukeOut\(\)/, 'gone on the OUT screen');
+});
+
+test('A PAUSE (PAUSED, 3, 2, 1): its clock stands, and a fade already on its way stands too', () => {
+  const S = nukeNew(); nukeLight(S, 0, 10); const out = drive(12, i => (i >= 60 && i < 300 ? 2 : 0), false, S);
+  assert.equal(out[299][NK.world], 1); assert.ok(out[240 + 264][NK.world] > 0.99, 'its 4.5 s are 4.5 s of driving'); assert.equal(out[240 + 335][NK.on], 0);
+  const C = nukeNew(); nukeLight(C, 0, 10); drive(1, () => 0, false, C); nukeCut(C, 1, NUKE.lost); let w = -1;
+  for (let i = 60; i < 72; i++) nukeStep(C, i * DT, DT, 0, false); w = C[NK.world]; for (let i = 72; i < 200; i++) nukeStep(C, i * DT, DT, 2, false);
+  assert.ok(w > 0.05 && w < 0.95 && Math.abs(C[NK.world] - w) < 0.1, `${w} → ${C[NK.world]}`);
 });

@@ -665,7 +665,7 @@ export function createView({ canvas, car: car0, props, traffic: trafficKit = nul
   const skyU = { tA: { value: blank }, tB: { value: blank }, uFade: { value: 1 }, uBand: { value: 0.2 }, uHRow: { value: 0.76 }, uTop: { value: 0 } };
   // THE NUCLEAR MOMENT: NKS its record (nuke.js) · NU the uniforms every shader of it shares, NU0 the same at rest (what the soft pass draws: the backdrop colours it) · NPIC its painted sky's flow map ·
   // LATE what landed while a car drove: onto the GPU between two runs · LT: [0] a car drives · [1] the streak was seen this run (a view built anew, a try picked up: nothing starts)
-  const NKS = nukeNew(), NU = nukeUniforms(THREE), NU0 = nukeUniforms(THREE), NPIC = [null, null], LATE = [], LT = new Int32Array(3), NV = { value: 0 }, V2 = r => new THREE.Vector2(...r), RANGE = { night: NUKE_RANGE.night.map(V2), day: NUKE_RANGE.day.map(V2) };
+  const NKS = nukeNew(), NU = nukeUniforms(THREE), NU0 = nukeUniforms(THREE), NPIC = [null, null], LATE = [], LT = new Int32Array(3), NFT = new Float64Array(1), NV = { value: 0 }, V2 = r => new THREE.Vector2(...r), RANGE = { night: NUKE_RANGE.night.map(V2), day: NUKE_RANGE.day.map(V2) };
   const nukeU = { tFlow: { value: flat }, tNuke: { value: blank }, uVio: { value: new THREE.Vector2(0, 1) } }, seamU = { value: new THREE.Vector3(0, 0.03, 0) }, wetU = { value: new THREE.Vector3(0, 1, 0) };
   const PIC_WAIT = 1500;
   /** by day, where no clouds lie under the road, the piers + the bridge run down to the water (1) · else they sink into the clouds (0) */
@@ -1803,7 +1803,7 @@ void main() {
     const a = NU.uNa.value, b = NU.uNb.value, c = NU.uNc.value, g = NU.uNg.value, was = a.z + b.w > 0, black = DV.black();
     if (!SHOT[0]) {
       if (d[DRAWN.run] === 0) nukeOff(NKS); else if (black > 0) nukeCut(NKS, now, NUKE.mouth);
-      nukeStep(NKS, now, dt, dout > 0, REDUCED);
+      nukeStep(NKS, now, dt, dout > 0 ? 1 : d[DRAWN.ft] === NFT[0] ? 2 : 0, REDUCED); NFT[0] = d[DRAWN.ft];   // (the run's own time stands: a pause)
     }
     const on = NKS[NK.at] >= 0 && !SHOT[0], dark = on ? NKS[NK.dark] : 0, world = on ? NKS[NK.world] : 0;
     FN[FXN.nuke] = world; NV.value = world; WXA[11] = on ? 1 - Math.max(dark, NKS[NK.sky]) : 1;

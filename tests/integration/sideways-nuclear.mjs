@@ -71,10 +71,10 @@ const rows = p => p.evaluate(() => ({ L: window.__n.L, ev: window.__n.ev }));
 /** wait until it has been lit for `u` s on the picture's own clock (after = lit later than that) */
 const until = (p, u, after = -1, ms = 40000) => waitFor(p, `(() => { const s = window.__n.H(), n = s.view.info().nuke; return n.lit > ${after} && s.D[7] - n.lit >= ${u}; })()`, ms);
 const gone = (p, ms = 20000) => waitFor(p, '(() => { const L = window.__n.L; return L.some(r => r.lit >= 0) && L[L.length - 1].lit < 0; })()', ms);
-/** the moments of a recording: [{ lit, L: its rows + u }], each up to its end; `end` = s from its lighting to the first frame without it */
+/** the moments of a recording: [{ lit, L: its rows + u }], each up to its end; `end` = s from its lighting to the first frame without it. `u` is the moment's OWN clock: it stands in a pause and in a crash (its `lit` moves along) */
 function moments(L) {
   const out = [];
-  L.forEach((r, i) => { const m = out[out.length - 1]; if (r.lit >= 0 && (!m || m.lit !== r.lit)) out.push({ lit: r.lit, L: [], end: null, next: L.length }); const c = out[out.length - 1]; if (r.lit >= 0) c.L.push({ ...r, u: r.t - r.lit }); else if (c && c.end == null) { c.end = r.t - c.lit; c.next = i; } });
+  L.forEach((r, i) => { const m = out[out.length - 1]; if (r.lit >= 0 && (!m || m.end != null || r.t - r.lit < m.L[m.L.length - 1].u - 0.05)) out.push({ lit: r.lit, L: [], end: null, next: L.length }); const c = out[out.length - 1]; if (r.lit >= 0) c.L.push({ ...r, u: r.t - r.lit }); else if (c && c.end == null) { { const z = c.L[c.L.length - 1]; c.end = z.u + r.t - z.t; } c.next = i; } });
   return out;
 }
 const first = (m, f) => { const r = m.L.find(f); return r ? r.u : NaN; }, span = (m, a, z) => m.L.filter(r => r.u >= a && r.u <= z), low = (l, k) => Math.min(...l.map(r => r[k])), high = (l, k) => Math.max(...l.map(r => r[k]));

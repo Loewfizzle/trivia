@@ -18,10 +18,10 @@ export function nukeCut(S, now, s) { if (S[NK.at] < 0 || (S[NK.cutAt] >= 0 && S[
 /** how far up the screen a wall is `u` s after it was lit: 0 the car … 1 the horizon … past it */
 export const wallAt = u => (u <= NUKE.go ? 0 : Math.min(1.7, Math.pow((u - NUKE.go) / (NUKE.reach - NUKE.go), 1.2)));
 const wallLight = u => ease(NUKE.go - 0.01, NUKE.go + 0.03, u) * (1 - ease(NUKE.reach, NUKE.reach + 0.09, u));
-/** ONE FRAME (`held`: the car is crashing — it stays as it is) */
+/** ONE FRAME (`held`: 1 the car is crashing — it stays as it is · 2 PAUSED · 3 · 2 · 1 — its clock stands) */
 export function nukeStep(S, now, dt, held, calm) {
   if (S[NK.at] < 0) return;
-  if (held && S[NK.cutAt] < 0 && now - S[NK.at] > NUKE.reach + NUKE.sky) S[NK.at] += dt;
+  if (held > 1) { S[NK.at] += dt; if (S[NK.cutAt] >= 0) S[NK.cutAt] += dt; } else if (held && S[NK.cutAt] < 0 && now - S[NK.at] > NUKE.reach + NUKE.sky) S[NK.at] += dt;
   const u = now - S[NK.at], b = S[NK.base], life = S[NK.life], cut = S[NK.cutAt] < 0 ? 1 : 1 - ease(0, S[NK.cut], now - S[NK.cutAt]);
   if (u >= life + NUKE.melt || cut <= 0) { nukeOff(S); return; }
   const k = cut * (1 - ease(life, life + (calm ? NUKE.calm : NUKE.melt), u));
