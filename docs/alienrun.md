@@ -100,7 +100,7 @@ Three looks in one stage, all of it a view: the rules, the hit boxes and the tra
 - A flat racing quadcopter, its nose tipped 30 degrees down toward him, so the four rotors show as open rings. Hot pink, and nothing else in the city is. **No crate, no legs: the crate made it a box on the road.**
 - Body + arms = Ben's model (900 triangles in `props.glb`, `drone()` in the packer); rings, hubs, blades + the white lip are code: thin rings tear when simplified. Without the file the body is plain shapes.
 - **Its white edge is its own front lip** (both front rings + the bumper between them), no bar. Its shadow lies right below it, as wide as it is: it shows the air he ducks through.
-- It swoops down from 2.3 s before him and hangs at its height from `LANDED` on (`tuning.js` mv 'swoop'); the hit box + the speed are R8's. Once he is under it, it shoots up + outward, the middle one straight up; none crosses him or another (tested).
+- It swoops down from 2.3 s before him and hangs at its height from `LANDED` on (`tuning.js` mv 'swoop'); the hit box + the speed are R8's. Once he is under it, it shoots up + outward, the middle one straight up; none crosses him or another (tested); its shadow goes with it.
 - The first drones of a run's trip 1 are a full row: there is nothing to do but duck.
 
 ## TIMES SQUARE (R9: `square.js`; the plan + the finish's clock: `places.js#SQUARE`, `squarePlan`, `LIFT`)
@@ -109,7 +109,7 @@ Three looks in one stage, all of it a view: the rules, the hit boxes and the tra
 - **THE GIANT SCREEN** is held 95 m ahead, as the tower was, until it stands 82 m behind the steps' foot (`giantAt`). The score's digits are one small texture, picked in the same shader: nothing is redrawn while he runs. Digits + the word BEST stand on this screen only.
 - **The side screens**: about six in view; half show him in other crops, half slow waves of color, from `calm` on all show him (one cut, all at once). Their light lies on walls, sidewalks + crowd, hardly on the road.
 - **THE CROWD**: one draw, three bodies, two rows behind the curb, none where a ball rolls through or its crane stands. Each puts its arms up at its own moment as he comes.
-- **THE FINISH** runs on `beamTime` (the share of the beam's 3 s, not its meters): light, up, in, flash (`LIFT`). The WORLD STANDS STILL after 4 m (`standsStill`), in the view only: the rules run on. The cow is the farm's (`farm.js#lone`), the ship `ship.js` at 4 m. The cut to the moon lies under the flash; there he leaps out of the ship and it darts off.
+- **THE FINISH** runs on `beamTime` (the share of the beam's 3 s, not its meters): light, up, in, flash (`LIFT`). The WORLD STANDS STILL after 4 m (`standsStill`), in the view only: the rules run on. The cow is the farm's (`farm.js#lone`), the ship `ship.js` at 4 m. As his ship comes the score + the 500 slide down from under it (`F.slide`) and he leaves the giant screen (the side screens follow him up): he would rise in front of himself. The cow gets smaller as she rises, or she would grow toward the eye. The cut to the moon lies under the flash; there he leaps out of the ship and it darts off.
 - **`U.uLine` = 0 in the beam + on the screens**: his outline turns pale before the sky; before the light it has to stay dark.
 
 ## THE SOUNDS (R7: `mix.js`, `ears.js`, `sfx.js`; the files: `assets/alienrun/sound/`)
