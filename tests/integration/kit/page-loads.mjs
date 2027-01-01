@@ -64,10 +64,12 @@ async function run(engine, open, base, pages = PAGES) {
       await page.goto(guardUrl(`${base}${path}${path.includes('?') ? '&' : '?'}emu`, 'page-loads'), { waitUntil: 'load', timeout: 30000 });
       const ran = await poll(js => page.evaluate(js), ready, READY_MS);
       await sleep(SETTLE.ms);   // (a late module error after the first paint)
+      // (BREACH — THE LOAD FIX: a page that says where its load stands — `data-load-step` — names it in the failure)
+      const step = ran ? '' : await page.evaluate("(document.querySelector('[data-load-step]') || { dataset: {} }).dataset.loadStep || ''").catch(() => '');
       const loops = await page.evaluate('window.__roLoops || 0').catch(() => 0);
       if (loops) errs.push(`ResizeObserver loop completed with undelivered notifications × ${loops}`);
       const ok = ran && !errs.length;
-      out.push({ engine, path, ok, why: ok ? '' : [!ran ? 'its script never ran (still the placeholder)' : '', ...errs].filter(Boolean).join(' · ') });
+      out.push({ engine, path, ok, why: ok ? '' : [!ran ? (step ? `not ready after ${READY_MS / 1000} s, its load stands at: ${step}` : 'its script never ran (still the placeholder)') : '', ...errs].filter(Boolean).join(' · ') });
     } catch (e) {
       out.push({ engine, path, ok: false, why: `load failed: ${e.message}` });
     } finally { await close(); }

@@ -89,6 +89,8 @@ function mountGame(host, { saved = null, seed = 0, events = [], day = null, onBa
   // and a picture that failed had nowhere to say so. The game takes the line away the moment it is ready, and writes its "can't load" there
   if (!host.querySelector('.br-wait')) host.prepend(h('p.br-wait', 'Powering up…'));
   host.append(bar);
+  // A STUCK LOAD NAMES ITS STEP (THE LOAD FIX): 20 s on screen and not ready = ONE row in /admin's errors, with the step it stands at
+  const onStall = step => lazyImport(import('../../errlog.js'), '../../errlog.js', import.meta.url).then(m => m.reportError(new Error(`BREACH not ready after 20 s, waiting at ${step}`), 'breach load')).catch(() => {});
   const share0 = () => (share ? share.send() : null);
   /** the buttons over the dark band (the dailies' endActions: SHARE secondary, BACK TO THE DAILIES main — no pills, gold never a button) */
   function onLocked(d, r) {
@@ -113,7 +115,7 @@ function mountGame(host, { saved = null, seed = 0, events = [], day = null, onBa
     bar.style.bottom = `${Math.max(0, window.innerHeight - d.bottom)}px`;
     bar.hidden = false;
   }
-  const game = createBreach(host, { mode: 'daily', daily: { seed, events, saved, offset, checkpoint, go, ping, result, muted, minGap: LOG.minGapMs }, onLocked, onReady, onFail });
+  const game = createBreach(host, { mode: 'daily', daily: { seed, events, saved, offset, checkpoint, go, ping, result, muted, minGap: LOG.minGapMs }, onLocked, onReady, onFail, onStall });
   const off = onSettings(() => { if (!gone) game.setMuted(muted()); });
   if (TEST) window.__breachDaily = { ...(window.__breachDaily || {}), game: () => game, hook: () => game.hook, bar: () => bar };
   return {

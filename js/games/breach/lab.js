@@ -691,24 +691,51 @@ if (!KEYS_ONLY) sfx.preload();                        // the sound set: fetched 
 const frames = n => new Promise(ok => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : ok()); requestAnimationFrame(f); });
 // THE PLASMA's masks: the lit signs' brightness — never over the tube's glass or a key's
 const KEEP_OUT = [SCREEN, ...F.keys.map(k => ({ x: k.x + k.w * GLASS.x, y: k.y + k.h * GLASS.y, w: k.w * (1 - 2 * GLASS.x), h: k.h * (1 - 2 * GLASS.y) }))];
-Promise.all([off, empty, ...lit, ...room.images].map(loaded)).then(() => Promise.all(sink.map(b => loaded(b.firstChild)))).then(() => {
+// A STUCK LOAD NAMES ITS STEP (THE LOAD FIX, Jan 1 2027): every step stamped (ms from the load's start); the one it stands at is on the stage
+// (`data-load-step` — the page-loads test reads it), in the hook and in one console line at its end. STALL_MS on screen and still not ready =
+// `O.onStall(step)`, once (the DAILY alone tells the server — the lab tells it nothing)
+const STALL_MS = 20000, loadAt = performance.now(), stamps = [], waiting = new Set();
+let loadStep = '', stallT = 0;
+const stamp = what => { stamps.push([what, Math.round(performance.now() - loadAt)]); };
+const lastOf = g => stamps.filter(s => s[0].startsWith(g)).reduce((m, s) => Math.max(m, s[1]), 0);
+const stepTo = what => { if (loadStep.startsWith('failed')) return; loadStep = what; stage.dataset.loadStep = what; };
+const fileOf = img => (/([^/]+)\.webp/.exec(img.getAttribute('src') || '') || [, 'a picture'])[1];
+/** one picture of `group` — while any is still out, the step names them (the first three) */
+const named = (group, img) => {
+  const f = fileOf(img), say = () => { const w = [...waiting]; if (w.length) stepTo(`${group}: ${w.slice(0, 3).join(', ')}${w.length > 3 ? ` + ${w.length - 3} more` : ''}`); };
+  waiting.add(f); say();
+  return loaded(img).then(() => { waiting.delete(f); stamp(`${group} ${f}`); say(); });
+};
+const stallCheck = () => {
+  if (dead || ready || loadStep.startsWith('failed')) return;
+  if (document.hidden) { stallT = setTimeout(stallCheck, STALL_MS); return; }      // (nobody is looking: no stall)
+  console.warn(`[breach] the load is not ready after ${STALL_MS / 1000} s — ${loadStep}`);
+  if (O.onStall) O.onStall(loadStep);
+};
+stallT = setTimeout(stallCheck, STALL_MS);
+offs.push(() => clearTimeout(stallT));
+Promise.all([off, empty, ...lit, ...room.images].map(i => named('pictures', i))).then(() => Promise.all(sink.map(b => named('sinks', b.firstChild)))).then(() => {
+  stepTo('plasma');
   room.el.classList.toggle('is-plasma', plasma.build(room.signImages, SIGN_GROUPS, KEEP_OUT));
-  stage.classList.add('is-warm'); plasma.warm(); return frames(4).then(() => { stage.classList.remove('is-warm'); return frames(2); });      // (two frames dark again before the stage shows: nothing warmed is seen fading out)
+  stage.classList.add('is-warm'); plasma.warm(); stamp('plasma'); stepTo('warm frames'); return frames(4).then(() => { stage.classList.remove('is-warm'); stamp('warm frames'); stepTo('dark frames'); return frames(2); });      // (two frames dark again before the stage shows: nothing warmed is seen fading out)
 }).then(() => {
   if (dead) return;
   app.querySelector('.br-wait')?.remove();
   if (dead) return;
   ready = true; stage.classList.add('is-ready'); tune.hidden = TEST; DS.ready = '1';
+  stamp('ready'); stepTo('ready'); clearTimeout(stallT);
+  console.info(`[breach] the load: ${stamps.at(-1)[1]} ms — pictures ${lastOf('pictures')} · sinks ${lastOf('sinks')} · plasma ${lastOf('plasma')} · warm frames ${lastOf('warm frames')}`);
   if (O.onReady) O.onReady();
   if (mode === 'locked') enterLocked();
   if (mode === 'run' && s.phase === 'away') returned();
   paint(clock()); raf = requestAnimationFrame(frame);
 }, () => {
+  stepTo(`failed at ${loadStep}`); clearTimeout(stallT); console.warn(`[breach] the load ${loadStep}`);
   const p = app.querySelector('.br-wait'); if (p) p.textContent = 'Can’t load the picture — check the connection, then reload.';
   if (O.onFail) O.onFail();
 });
 // the checks (tests/integration/breach-lab.mjs) read the run through this — the lab only
-const hook = Object.freeze({ state: () => s, run: () => run, cfg: () => cfg, shown: () => shown, mode: () => mode, view: () => view, saved: () => saved, model: () => lastModel, win: () => ({ on: win.isOn(), at: win.at(clock()), T: win.timeline() }), room: () => room.state(), plasma: () => plasma.state(), probe: (x, y) => plasma.probe(x, y), dock: () => underKeys(fit, F, vh, inset), fit: () => ({ ...fit, inset }), roomLog: () => roomLog.slice(), quality: () => quality, gate: () => ({ acked, lostAt, going, goFail }), jump: TEST || DAILY ? null : n => jumpTo(n) });      // (THE PLAYTEST + THE DAILY: no shortcut to a layer — its own rules only)
+const hook = Object.freeze({ state: () => s, run: () => run, cfg: () => cfg, shown: () => shown, mode: () => mode, view: () => view, saved: () => saved, model: () => lastModel, win: () => ({ on: win.isOn(), at: win.at(clock()), T: win.timeline() }), room: () => room.state(), plasma: () => plasma.state(), probe: (x, y) => plasma.probe(x, y), dock: () => underKeys(fit, F, vh, inset), fit: () => ({ ...fit, inset }), roomLog: () => roomLog.slice(), quality: () => quality, load: () => ({ step: loadStep, stamps: stamps.map(s => s.slice()) }), gate: () => ({ acked, lostAt, going, goFail }), jump: TEST || DAILY ? null : n => jumpTo(n) });      // (THE PLAYTEST + THE DAILY: no shortcut to a layer — its own rules only)
 if (!DAILY) Object.defineProperty(window, '__breachLab', { value: hook });
 /** THE DAILY leaves (BACK TO THE DAILIES, the ticket's sheet closed): a live run's LEAVE told first (THE FREE RETURN), then everything stops */
 function unmount() {
