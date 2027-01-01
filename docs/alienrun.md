@@ -1,8 +1,8 @@
 # THE ALIEN RUNNER (no name yet; the folder label `alienrun` is never shown on a screen)
 
-A 3-lane endless runner for one thumb. Ben's decisions: `docs/games/plan.md` "THE ALIEN RUNNER" + "AFTER THE GRAY TEST" (he played it: it goes on). **State: R5, the alien, the moon, the flight, the farm, the ship are real; New York, Times Square are blocks; there is no sound; in the lab only**
+A 3-lane endless runner for one thumb. Ben's decisions: `docs/games/plan.md` "THE ALIEN RUNNER" + "AFTER THE GRAY TEST" (he played it: it goes on). **State: R6 (harder + the fixes), the alien, the moon, the flight, the farm, the ship are real; New York, Times Square are blocks; there is no sound; in the lab only**
 (/alien-lab: noindex, linked from nowhere, no Firebase, no /api, nothing counts). Not in config.js, metas.js, the city, the dailies or the database.
-Passes: `docs/games/passes/alienrun-r1.md` (the fun test) · `docs/games/passes/alienrun-r2.md` (the risk, 72 pieces, real colors) · `docs/games/passes/alienrun-r3.md` (the look: the alien, the moon, the ship; the rules untouched) · `docs/games/passes/alienrun-r4.md` (the flight, the mugger out, the placeholder sounds out) · `docs/games/passes/alienrun-r5.md` (the farm; the rules untouched).
+Passes: `docs/games/passes/alienrun-r1.md` (the fun test) · `docs/games/passes/alienrun-r2.md` (the risk, 72 pieces, real colors) · `docs/games/passes/alienrun-r3.md` (the look: the alien, the moon, the ship; the rules untouched) · `docs/games/passes/alienrun-r4.md` (the flight, the mugger out, the placeholder sounds out) · `docs/games/passes/alienrun-r5.md` (the farm; the rules untouched) · `docs/games/passes/alienrun-r6.md` (harder: a tighter track, 90 pieces; the white astronaut, NASA's moon, the look fixes).
 
 ## THE RULES (`js/games/alienrun/`, pure, whole numbers, 60 ticks a second)
 - `tuning.js` = EVERY number to tune: speeds, stage times, the pace, the fair gaps, the moves, shields, cells, the props' hit boxes.
@@ -15,7 +15,8 @@ Passes: `docs/games/passes/alienrun-r1.md` (the fun test) · `docs/games/passes/
 - A swipe against a climb or a dive turns the ship round at once.
 
 ## THE TRACK (`course.js`)
-- `PIECES` = the hand-made pieces; a row = three lanes, a letter each (tuning.js `KINDS`), + one line of cells. The seed picks, orders and mirrors them. 72 pieces: moon 16, flight 17 (7 in the station), farm 15, New York 14, Times Square 10.
+- `PIECES` = the hand-made pieces; a row = three lanes, a letter each (tuning.js `KINDS`), + one line of cells. The seed picks, orders and mirrors them. 90 pieces: moon 19, flight 22 (9 in the station), farm 18, New York 18, Times Square 13.
+- **HOW HARD** (R6): `tuning.js#PACE` = seconds between two forced moves, start to end of a stage; `HARD` = how hard the pieces are, start to end of a stage on trip 1, no reset at its half. A later trip begins with the hard ones in every part.
 - `+<lane>` in a row = a big cell, always placed, mirrored with its piece. Only over a jump, a duck or a cow, only in a row that has an open lane too: the easy lane with nothing, or the
   harder move for 50. Never in the two opening pieces. One that nobody could see 1.2 s before is left out (never on trip 1; about one in three third trips has one).
 - A combine is always two lanes (CC), the plane always three (PPP): their shapes are that wide.
@@ -24,11 +25,11 @@ Passes: `docs/games/passes/alienrun-r1.md` (the fun test) · `docs/games/passes/
   must show its underside too: the white edge is there.
 
 ## THE PROOF
-`node scripts/alienrun-proof.mjs` (200 seeds, about 10 s): the perfect bot, the one 0.3 s late, the cow bot, the gaps, the pace, how many pieces a trip shows. Six workers share the seeds (`--jobs`).
+`node scripts/alienrun-proof.mjs` (200 seeds, about 10 s): the perfect bot, the one 0.25 s late (0.3 before R6), the cow bot, the gaps, the pace, how many pieces a trip shows. Six workers share the seeds (`--jobs`).
 SAFE takes an open lane whenever there is one, BOLD every big cell and cow; over one full trip SAFE has to score 20 to 25 % less. Not so = change HOW MANY big cells there are, never their value.
 The unit tests run 20 to 40 seeds (`tests/alienrun-engine.test.mjs`, `tests/alienrun-bots.test.mjs`).
 A change of the rules or the track = `node scripts/alienrun-proof.mjs --golden` writes `tests/fixtures/alienrun-golden.json` again, on purpose.
-**The bots are not people.** The late bot is late by the same 0.3 s every time and never misreads anything: it proves the track is fair, not that it is easy.
+**The bots are not people.** The late bot is late by the same 0.25 s every time and never misreads anything: it proves the track is fair, not that it is easy.
 
 ## THE THUMB (`controls.js`)
 A swipe fires at 18 px while the thumb still moves. A turn, or the way back, fires again after another 18 px. The SAME way again only after the thumb rested 0.14 s:
@@ -45,7 +46,7 @@ The fairness eye uses the same camera (`tuning.js#CAM`): change one, change the 
 - **Comic light** `celMat`: three steps, a colored shadow, the corner color `aC` (its 4th number = glow; 2 = it blinks). **The outline** `edgeMat`: the shape once more, inside out, along normals averaged by
   place (`edged()`); only the first `near` pieces of a kind have one (within about 60 m). `many()` = one draw a kind. **Never mirror a piece with a negative scale**: its outline comes out in front of it; turn it round.
 - **Shapes in code** `forge.js`: a part = [geometry, color, { at, turn, size, tone, glow, tip }]; `forge([...])` makes one mesh of them.
-- **Files** `files.js`: asked for at once; one that fails or takes over 8 s = its block. Packer: `python -P -E scripts/build-alienrun-assets.py` (`--only=alien,props,earth`; a model of over 100,000 triangles first gets a closed new skin, `coarse()`), sources in Downloads/NEON/art-src/alienrun. New bytes = `files.js#REV` + 1.
+- **Files** `files.js`: asked for at once; one that fails or takes over 8 s = its block. Packer: `python -P -E scripts/build-alienrun-assets.py` (`--only=alien,props,earth,moon`; a model of over 100,000 triangles first gets a closed new skin, `coarse()`), sources in Downloads/NEON/art-src/alienrun. New bytes = `files.js#REV` + 1.
 - **Him** `alien.js`: poses baked at 30 a second, mixed on the processor (22 bones, each against its parent, so two mixed poses stay one body), always from the pose last SEEN: no pop, a new swipe interrupts
   anything. The game moves him, never the clip. `SEAT` = his size in the ship.
 - **The moon** `moon.js`: `sky2()` = the sky + the Earth in one picture; `draw()` = the ground (painted by its place along the way) + the scenery, all by hash, nothing kept. Scenery starts 4.6 m from the middle.
@@ -62,8 +63,10 @@ Three looks in one stage, all of it a view: the rules, the hit boxes and the tra
 - **Everything he has to read stands under the horizon** (the camera is higher than the props), so what lies under the horizon stays dark: the Earth's lit side ends above it.
 - **Satellites**: two, broken; body in the middle, a panel above and below, no gap. **Doors**: low = up from the floor, high + side = down from above; by the distance (`shut`), at rest 1.65 s before he is there; the white edge goes with them.
   **Rocks**: dark, on fire at the front, three cracks that run up in a fan (two dots + a line read as a face). Tail and embers are shaders of their own.
-- **The light in a prop's lane** (`glow`): blue in space and station, pale gold in the re-entry. A rock's is lit from the moment the rock can be seen and grows as it comes down.
-- **The force field** flares when a rock goes by one lane away (view.js sees that itself) and when one hits. **The pink air** stays in the outer 60 points and never lies over the lanes.
+- **The light in a prop's lane** (`glow`): a soft round glow without an edge, one lane wide; blue in space and station, crimson to pink in the re-entry (R6). A rock's is lit from the moment the rock can be seen and grows as it comes down.
+- **The force field** flares when a rock goes by one lane away (view.js sees that itself) and when one hits. **The pink air**: a few smooth streaks in the outer 40 points, never over the lanes.
+- **The force field's shader**: every `exp()` gets a number of 0 or less, its alpha is held to 0 … 1. Inside the bubble the old one grew to 1e11 and an iPhone's rounding let it through: green speckles (`--speckle` proves both).
+- **The clouds from above** (R6): the far ones are ONE bank in the sky's shader, four rows of scallops, the first in front of the horizon's line. The near ones are drawn far to near (`deckGeo().sort`): out of order, a soft edge shuts out the cloud behind it and leaves a dark hairline.
 - **The burst at the station's exit** brightens the sky and the walls only, never a prop: it can't hide anything.
 - **The crash**: clouds in the flight's last second, the flash at the line, the ground at 15 % of the stage (`view.js#DOWN`), a skid, at 40 % he leaps out (`OUT`, the same number as `engine.js#flying`).
 - **Quality**: the pink air goes first, then the dust.
@@ -73,6 +76,9 @@ Three looks in one stage, all of it a view: the rules, the hit boxes and the tra
 - **Every color** in `colors.js#FARMS` (a day version = a second table); `farm.js` holds no color of its own, a test checks it. The road stays dark, blue-gray, never brown; the grass teal.
 - **The corn** starts behind the run's last fence or cow (`corn()`). Solid leaves, no cut-out pictures; 200 stalks at most, the jagged wall behind them; it grows by the meter in the vertex shader. No leaf nearer than 3.9 m.
 - **The props**: `celMat({ shade: [color, its shadow] })` keeps yellow yellow in the shade. The cow's head turns by a mask in the file (`_PART`, `celMat({ head })` + `edgeMat(headEdge())`: both, or her outline stays behind).
+- **The moon** (R6): NASA's CGI Moon Kit, packed by `moon()` into `moon.webp` (left half = how bright its ground is, right half = the light on its relief), painted in hard steps by `skyF`. Credit on the page: NASA's Scientific Visualization Studio.
+- **The bale's crown** (`crown`): white paint on the bale itself, everything above one level line, turned with it, never rolling, as thick as it has to be (`EDGE_PT`). `colors.js#EDGES.bale` has a 1 at its end: no bar over it.
+- **The cow is drawn 1.25 times her hit box** (`COW_BIG`); at the touch the view lifts him 0.35 m and lets that go in 0.15 s. The rules know nothing of it.
 - **The plane**: `cross()` = over the moon, before its path begins; the path itself is the rules'. `level()` = its row stands under 71 m before the farm's end: through the barn.
 - **Quality**: chaff and mist go first, then the far stalks; never a prop, an edge or the near corn.
 
@@ -85,12 +91,12 @@ the ship's engine, a climb, a dive, a bank · the station's doors, the burst at 
 - REAL COLORS, on by default: every prop in the plain color of the real thing (`colors.js#REAL`), so color says nothing about the move. SHAPE does: low + wide = jump, hanging with a clear gap = duck,
   tall + solid = go around; + THE WHITE EDGE (`colors.js#EDGES`): on TOP = jump, UNDERNEATH = duck, none = go around. A cow has none: she is known by her shape.
 - The edge is drawn by the view, one flat bar a prop: at least 3 points thick on a 390-point screen from the moment he has to read it (1.2 s before), thinner beyond that.
-- Nothing he goes around carries white; headlights are pale yellow. Cells are cyan, both kinds are canisters, a big one has a ring. Lime is only him and his ship. No orange, fire included: fire is pale gold, hot pink, crimson. Purple: the moon's crystals, the station's light strips + its mouth, the nebula, the re-entry's sky; never on a prop, never on the road (the test measures all of it).
+- The flat, straight, pure white bar is only on what he jumps or ducks. The one thing he goes around that is white: the astronaut's suit (R6), with two red bands on every arm + leg, a gold visor, a flag on his chest + his pack. Headlights are pale yellow. Cells are cyan, both kinds are canisters, a big one has a ring. Lime is only him and his ship. No orange, fire included: fire is pale gold, hot pink, crimson. Purple: the moon's crystals, the station's light strips + its mouth, the nebula, the re-entry's sky; never on a prop, never on the road (the test measures all of it).
 - The old test colors (yellow jump, blue duck, red change lane, pink bounce, white cells) are the switch's other position: `shapes.js`.
 - A new prop = its row in `tuning.js#KINDS`, `shapes.js`, `colors.js#REAL`, its shape in `real.js` (or its stage's own file) and, if he jumps or ducks it, `colors.js#EDGES`.
 
 ## THE LAB
-Switches: `?seed= &stage=moon|flight|farm|ny|ts &trip=2 &auto=1 (or auto=bold) &fps=1 &real=0`. The LAB button (start + end screen): start at a stage (practice), REAL COLORS, trip 2 speed, same track, fps, COPY MY RUNS
-(the last 50 runs of this phone, in its localStorage `ar:*`; each row says its rules, R1 to R4). A change of the rules = a new best (`ar:best4` now).
+Switches: `?seed= &stage=moon|flight|farm|ny|ts &trip=2 &auto=1 (or auto=bold) &fps=1 &real=0 &crashshield=0`. The LAB button (start + end screen): start at a stage (practice), REAL COLORS, trip 2 speed, same track, NO CRASH SHIELD (R6: the crash gives no shield back; such a run is practice), fps, COPY MY RUNS
+(the last 50 runs of this phone, in its localStorage `ar:*`; each row says its rules, R1 to R6, and whether the crash gave its shield). A change of the rules = a new best (`ar:best5` now).
 The top number is the live score; meters are on the end card.
-Tests: `tests/alienrun-engine.test.mjs`, `tests/alienrun-lab.test.mjs`; in a browser `tests/integration/alienrun-lab.mjs` (`--stages "moon ny"`, `--touch`, `--shots <folder>`, `--props <folder>` = every prop alone, 1.2 s + 0.45 s before it arrives, `--gray` in black and white; `--poses`, `--strips`, `--film`: his moves, a stage, the whole flight as pictures; `--speed`) on a plain `node scripts/serve.mjs <port>`.
+Tests: `tests/alienrun-engine.test.mjs`, `tests/alienrun-lab.test.mjs`; in a browser `tests/integration/alienrun-lab.mjs` (`--stages "moon ny"`, `--touch`, `--shots <folder>`, `--props <folder>` = every prop alone, 1.2 s + 0.45 s before it arrives, `--gray` in black and white; `--pieces` = R6's 18 new pieces as he sees them, `--bounce`, `--speckle`; `--poses`, `--strips`, `--film`: his moves, a stage, the whole flight as pictures; `--speed`) on a plain `node scripts/serve.mjs <port>`.

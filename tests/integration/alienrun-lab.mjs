@@ -5,6 +5,7 @@
 //   --props  every prop + the big cells, alone on the road, 1.2 s and 0.45 s before it arrives (--gray = in black and white, --test = the old test colors)
 //   --poses  his moves as strips, eight to ten pictures each, side by side (--gray too); --strips "flight:0.3,0.5 crash:0.1,0.3" = whole pictures at those parts of a stage (0.97@20/40/60 = from there on, those ticks side by side; --moves '{"30":"l"}')
 //   --pieces <folder>  the 18 new pieces of R6, each as he sees it: a picture a row, 1.2 s before it arrives, the bold bot at the wheel (--gray)
+//   --draws  the most draws + triangles of one picture over whole stages (the bold bot steps by hand, no clock)
 //   --speckle the force field as an iPhone rounds it (R6): the shader of R5 must show the green speckles, today's must not
 //   --film   <file.mp4> --stage flight --from 0 --to 43: the bot's run, picture by picture (60 a second), through ffmpeg (FFMPEG = its path)
 //   --speed  390 × 844 × 3, the processor slowed, a stage a run: every frame counted (a timing run: it waits for a quiet machine)
@@ -58,8 +59,9 @@ if (has('shots')) {
 if (has('props')) {
   const dir = opt('props', './shots'), extra = has('test') ? '&real=0' : ''; mkdirSync(dir, { recursive: true });
   // [name, the row, the lane of a big cell]
-  const LIST = { moon: [['rock', '.r.'], ['rocks', 'rrr'], ['lander', '.L.'], ['dish', '.d.'], ['astronaut', '.A.'], ['buggy', '.B.'], ['rock-big', 'L.r', 2], ['dish-big', '.d.', 1]], flight: [['satellite', '.s.'], ['burning-rock', '.b.'], ['door-low', '.l.'], ['door-high', '.h.'], ['door-side', '.m.'], ['door-low-big', 'h.l', 2], ['door-high-big', '.hm', 1]],
-    farm: [['fence', '.f.'], ['bale', '.y.'], ['cow', '.c.'], ['combine', 'CC.'], ['duster', 'PPP'], ['cow-big', '.fc', 2], ['bale-big', 'y.y', 0]], ny: [['taxi', '.t.'], ['barricade', '.q.'], ['bus', '.u.'], ['ball', '.w.'], ['drone', '.o.'], ['barricade-big', '.tq', 2], ['drone-big', 'u.o', 2]], ts: [['three', 'wqt'], ['three-b', 'oqt']] };
+  const LIST = { moon: [['rock', '.r.'], ['rocks', 'rrr'], ['lander', '.L.'], ['dish', '.d.'], ['astronaut', '.A.'], ['astronaut-edge', 'rA.'], ['buggy', '.B.'], ['rock-big', 'L.r', 2], ['dish-big', '.d.', 1]], flight: [['satellite', '.s.'], ['burning-rock', '.b.'], ['door-low', '.l.'], ['door-high', '.h.'], ['door-side', '.m.'], ['door-low-big', 'h.l', 2], ['door-high-big', '.hm', 1]],
+    farm: [['fence', '.f.'], ['bale', '.y.'], ['bale-fence', 'f.y'], ['cow', '.c.'], ['combine', 'CC.'], ['duster', 'PPP'], ['cow-big', '.fc', 2], ['bale-big', 'y.y', 0]], ny: [['taxi', '.t.'], ['barricade', '.q.'], ['bus', '.u.'], ['ball', '.w.'], ['drone', '.o.'], ['barricade-big', '.tq', 2], ['drone-big', 'u.o', 2]], ts: [['three', 'wqt'], ['three-b', 'oqt']] };
+  const only = opt('only', ''); if (only) for (const s in LIST) { LIST[s] = LIST[s].filter(l => l[0].startsWith(only)); if (!LIST[s].length) delete LIST[s]; }
   await Promise.all(Object.entries(LIST).map(async ([s, list]) => {
     const { p, close } = await page(`?stage=${s}&seed=props${extra}`); await p.waitForFunction('document.body.dataset.loaded', { timeout: 20000 }); if (has('gray')) await p.addStyleTag({ content: 'canvas { filter: grayscale(1); }' });
     await p.evaluate(async () => { window.__c = await import('/js/games/alienrun/course.js'); window.__tu = await import('/js/games/alienrun/tuning.js'); __ar.start(); __ar.hold(true); document.querySelector('.ar-word').style.display = 'none'; });
@@ -80,7 +82,7 @@ if (has('props')) {
 const STRIP = `window.__strip = async ({ moves = {}, at, crop = null, scale = 1, empty = true, gray = false }) => {
   const r = __ar.run(), v = __ar.view, src = v.renderer.domElement, k = src.width / 390, [cx, cy, w, h] = crop || [0, 0, 390, 844], out = document.createElement('canvas'), c = out.getContext('2d'); out.width = Math.round(at.length * (w + 4) * scale); out.height = Math.round(h * scale); if (gray) c.filter = 'grayscale(1)';
   if (empty) { r.course = { obs: [], cells: [], rows: [], trip: r.trip }; r.o0 = r.c0 = r.r0 = 0; r.done = new Uint8Array(1); r.taken = new Uint8Array(1); } const prev = { d: r.d, x: r.x, y: r.y }; let n = 0; const E = await import('/js/games/alienrun/engine.js');
-  for (let t = 0; t <= at[at.length - 1]; t++) { for (const q of moves[t] || '') E.swipe(r, q); prev.d = r.d; prev.x = r.x; prev.y = r.y; E.step(r); for (const e of r.ev) if (e[0] === E.EV.LAND) v.dust(e[1] === 1); v.draw(r, prev, 1, 1 / 60); if (t === at[n]) { c.drawImage(src, cx * k, cy * k, w * k, h * k, n * (w + 4) * scale, 0, w * scale, h * scale); n++; } }
+  for (let t = 0; t <= at[at.length - 1]; t++) { for (const q of moves[t] || '') E.swipe(r, q); prev.d = r.d; prev.x = r.x; prev.y = r.y; E.step(r); for (const e of r.ev) if (e[0] === E.EV.LAND) v.dust(e[1] === 1); else if (e[0] === E.EV.BOUNCE) v.cow(r.course.obs.findIndex((o, i) => r.done[i] && Math.abs(o.d - r.d) < 360000)); v.draw(r, prev, 1, 1 / 60); if (t === at[n]) { c.drawImage(src, cx * k, cy * k, w * k, h * k, n * (w + 4) * scale, 0, w * scale, h * scale); n++; } }
   return out.toDataURL('image/png').slice(22); };`;
 const still = async (query, dpr = 2) => { const o = await page(query, dpr); await o.p.waitForFunction('document.body.dataset.loaded', { timeout: 20000 }); await o.p.evaluate(STRIP); return o; };
 const begin = (p, part) => p.evaluate(async part => { const C = await import('/js/games/alienrun/course.js'); __ar.start(); __ar.hold(true); const r = __ar.run(), s = C.SEG[r.stage0]; r.d = s.from + Math.floor(s.len * part / 60000) * 60000; r.v = C.speedAt(r.d); __ar.view.reset(); }, part);
@@ -112,6 +114,11 @@ if (has('pieces')) {
       const src = __ar.view.renderer.domElement, out = document.createElement('canvas'), c = out.getContext('2d'); out.width = rows.length * 394; out.height = 844; if (window.__gray) c.filter = 'grayscale(1)';
       const run = E.createRun(seed, { stage: n }), bot = createBot({ seed, bold: true, cow: true }), prev = {}; __ar.start(); __ar.hold(true); __ar.view.reset(); let j = 0; while (j < rows.length) { prev.d = run.d; prev.x = run.x; prev.y = run.y; bot.act(run); E.step(run); const near = rows[j].d - run.d <= run.v * 72; if (near || rows[j].d - run.d < run.v * 110) __ar.view.draw(run, prev, 1, 1 / 60); if (near) { c.drawImage(src, j * 394, 0, 390, 844); j++; } } return out.toDataURL('image/png').slice(22);
     }, n, i); ok(!!url, `${s}, new piece ${i}: seen`); if (url) writeFileSync(join(dir, `${s}-${i}.png`), Buffer.from(url, 'base64')); } await close(); }));
+}
+if (has('draws')) {
+  await Promise.all(opt('stages', 'moon flight farm').split(' ').map(async s => { const { p, close } = await still(`?stage=${s}&seed=${opt('seed', 'draws')}`); const [d, t, at] = await p.evaluate(async () => {
+    const E = await import('/js/games/alienrun/engine.js'), { createBot } = await import('/js/games/alienrun/bot.js'), I = __ar.view.renderer.info; I.autoReset = false; __ar.start(); __ar.hold(true); const r = __ar.run(), bot = createBot({ seed: 'd', bold: true, cow: true }), q = {}; let most = [0, 0, 0], from = r.stage; while ((r.stage === from || r.stage === from + 1) && r.t < 2700) { q.d = r.d; q.x = r.x; q.y = r.y; bot.act(r); E.step(r); if (r.t % 4) continue; I.reset(); __ar.view.draw(r, q, 1, 1 / 15); if (I.render.calls > most[0]) most[0] = I.render.calls; if (I.render.triangles > most[1]) { most[1] = I.render.triangles; most[2] = r.t / 60; } } I.autoReset = true; return most; });
+    ok(d <= 60 && t <= 120000, `${s}: at most ${d} draws and ${t} triangles a picture (the most triangles at ${at.toFixed(0)} s)`); await close(); }));
 }
 if (has('bounce')) {
   // the cow, touched: eight pictures from just before to the top of the bounce
