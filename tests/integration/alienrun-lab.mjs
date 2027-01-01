@@ -68,7 +68,7 @@ if (has('props')) {
   await Promise.all(Object.entries(LIST).map(async ([s, list]) => {
     const { p, close } = await page(`?stage=${s}&seed=props${extra}`); await p.waitForFunction('document.body.dataset.loaded', { timeout: 20000 }); if (has('gray')) await p.addStyleTag({ content: 'canvas { filter: grayscale(1); }' });
     await p.evaluate(async () => { window.__c = await import('/js/games/alienrun/course.js'); window.__tu = await import('/js/games/alienrun/tuning.js'); __ar.start(); __ar.hold(true); document.querySelector('.ar-word').style.display = 'none'; });
-    for (const [name, row, big] of list) for (const [tag, sec] of [['far', 1.2], ['near', 0.45]]) {
+    for (const [name, row, big] of list) for (const [tag, sec] of [['far', 1.2], ['near', 0.45], ...(row === 'PPP' ? [['close', 0.2], ['moon1', 5.6], ['moon2', 4.6], ['turns', 3.4]] : [])]) {   // (the plane too as it crosses the moon)
       await p.evaluate((row, big, sec) => new Promise(res => {
         const r = __ar.run(), C = window.__c, U = window.__tu, seg = C.SEG[r.stage0]; r.d = seg.from + Math.floor(seg.len * (row.includes('s') ? 0.12 : row.includes('b') ? 0.7 : 0.4) / 60000) * 60000; const v = C.speedAt(r.d), d = r.d + Math.floor(v * sec) * 60, obs = [], cells = []; r.v = v; r.x = 0; r.lane = 1;
         for (let i = 0; i < 3; i++) { const ch = row[i]; if (ch === '.') continue; const k = U.KIND[ch], K = U.KINDS[k]; let n = 1; while (K.w && row[i + n] === ch) n++; const x = C.laneX(i) + (n - 1) * U.LANE / 2; obs.push({ k, d, lane: i, n, x, hw: K.hw, len: K.len, v, x0: x, x1: x }); i += n - 1; }

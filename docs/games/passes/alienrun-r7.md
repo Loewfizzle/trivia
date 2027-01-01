@@ -1,0 +1,51 @@
+# THE ALIEN RUNNER, R7: SOUND + THE NEW MODELS (Jan 1, 2027)
+
+Ben played R6: good enough, keep going. This pass gives the game its sounds, puts his combine and his meteor in, redoes six things that looked cheap, and makes the farm and Times Square build. https://neonspeakeasy.com/alien-lab · the flight: https://neonspeakeasy.com/alien-lab?stage=flight · the farm: https://neonspeakeasy.com/alien-lab?stage=farm. RE-PUBLISH: NO. No other game's file changed.
+
+## THE SOUNDS
+38 ElevenLabs sounds, every one Ben's pick. The files go in untouched; the four loops got a little of their own start and end around them so they close without a click. How it works: docs/alienrun.md "THE SOUNDS".
+- What comes toward him starts early, so its loudest moment is the moment in the game. At trips 1, 2 and 6: within 50 ms (`tests/alienrun-sound.test.mjs`).
+- His steps come from the two moments his foot touches the ground in the picture.
+- Cells climb a scale. Big hits push everything else down for a moment.
+- 16 voices at most, 4 loops. Muted, held or away: nothing plays, nothing is kept for later.
+- SOUND in the LAB panel, `?sound=0`.
+- One minute and 24 seconds of a bot's run, rendered by the real player: all 38 sounds come, 8 voices at most, the loudest peak 7.7 dB under the limit.
+
+Calls made here: new-best and run-over start when the card shows, not at the hit · a burning rock that passes has its own sound, so the near-miss sound stays out there · the delay of Bluetooth headphones is taken off where the phone tells it · after a hit he is slow, so sounds on their way are slowed too.
+
+## THE TWO MODELS
+@@MODELS@@
+
+## THE LOOK
+- **The force field**: a white line, a blue band outside it, a glow. A rock that goes by or hits: the hexagons on that side flash white, the rim there grows, 0.18 s.
+- **The clouds under him**: three tones and a lit upper edge, one step darker under the lanes, a soft layer in the gaps, no pale cone.
+- **The fall**: 48 whole clouds, four shapes and their mirror images, 0.6 to 1.6 in size. The rings came from painting tones along each cloud's outline; now they come from its two or three big balls. Nothing see-through is left in the last second.
+- **The bale**: its round end looks at him, a spiral, a white rim along the top. It no longer rolls on the spot.
+- **The plane**: the front of its lower wing is white, no bar.
+- **The plane's propeller** (Ben's add-on): red and white, turning. Far away a red disc with a pale ring, close up two blades with a soft blur, over the moon a dark turning propeller. The nose light is 8 points wide close up and about 5 at 1.2 s: at 8 it covered the red.
+- **The farm's moon**: the crescent fades out.
+
+## THE CURVE
+Seconds between rows on trip 1, by quarter of the stage:
+
+| stage | R6 | asked | R7 |
+|---|---|---|---|
+| the farm | about 1.0 all the way | 1.08, 1.02, 0.97, 0.92 | 1.07, 1.05, 0.97, 0.96 |
+| Times Square | about 0.85 all the way | 0.90 to 0.80 | 0.92, 0.89, 0.84, 0.83 |
+
+The last quarters stop at 0.96 and 0.83: closer than that, a low fence hides behind a combine or the late bot gets hit. The fair gaps were not touched.
+Seconds between two moves he HAS to make, trip 1 to trip 2: New York 0.84 to 0.81 (R6: 0.90), Times Square 0.78 to 0.74 (R6: 0.88). No stage of trips 2 to 6 is looser than one trip before.
+Three hard farm pieces got a fifth row, the farm's second half starts with bales and ends with the plane. Still 90 pieces.
+
+**The proof, 200 seeds**: perfect, cow, safe and bold without a hit; everything in sight 1.2 s before; SAFE 24.9 % under BOLD; the bot that is 0.25 s late finishes trip 1 every time. A new golden run, runs say R7, the best starts over (`ar:best6`).
+
+**The end card**: one line: NEW YORK WAS 7 SECONDS AWAY, or 310 SHORT OF YOUR BEST, or nothing. Not in practice.
+
+## SPEED
+@@SPEED@@
+
+## FRESH EYES
+@@EYES@@
+
+## NOT HEARD, NOT MEASURED
+No one has heard this on a real iPhone. Levels and moments are measured on the PC; taste is Ben's. The frame rate on a real iPhone is not measured.

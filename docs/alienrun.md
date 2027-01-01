@@ -79,6 +79,7 @@ Three looks in one stage, all of it a view: the rules, the hit boxes and the tra
 - **The moon** (R6): NASA's CGI Moon Kit, packed by `moon()` into `moon.webp` (left half = how bright its ground is, right half = the light on its relief), painted in hard steps by `skyF`. Credit on the page: NASA's Scientific Visualization Studio.
 - **The bale** (R7): its round end looks at him, turned a little to the middle of the road; sunny straw on top, the spiral, a pure white rim along the upper bow (`crown`).
 - **The cow is drawn 1.25 times her hit box** (`COW_BIG`); at the touch the view lifts him 0.35 m and lets that go in 0.15 s. The rules know nothing of it.
+- **The plane's propeller** (R7, Ben's add-on): red blades, pale tips, a dark hub, the small nose light in it. Under 7.5 points it is a red disc with a pale ring, else two blades, each with a blur as long as one picture's turn: 25 degrees a picture, far from the quarter turn where a wheel seems to run backwards. Far away it stands 20 cm high, so it stays over the white edge. Over the moon: dark blades, turned a little to him (from the side it would be a line).
 - **The plane**: `cross()` = over the moon, before its path begins; the path itself is the rules'. `level()` = its row stands under 71 m before the farm's end: through the barn.
 - **Quality**: chaff and mist go first, then the far stalks; never a prop, an edge or the near corn.
 
