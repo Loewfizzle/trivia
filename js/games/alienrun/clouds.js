@@ -6,7 +6,7 @@ import { hash } from './forge.js';
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), glsl = h => `vec3(${hx(h).map(v => v.toFixed(4)).join(', ')})`;
 /** top, body, underside, the lit line along the upper edge; under the lanes everything is one step darker (deep = the step below the underside); gap = what lies between, soft = the dim layer that fills most of it */
-export const CLOUD = Object.freeze({ lit: 0xb9b4f0, mid: 0x7c77c4, low: 0x3e3a7a, edge: 0xdcd9ff, deep: 0x2a2860, gap: 0x171a42, soft: 0x2a2860 });
+export const CLOUD = Object.freeze({ lit: 0xb9b4f0, mid: 0x7c77c4, low: 0x3e3a7a, edge: 0xdcd9ff, deep: 0x322e6c, gap: 0x171a42, soft: 0x2a2860 });
 
 // ---------------------------------------------------------------- THE PICTURE: r = how far to the edge · g = the line between top + body · b = the line between body + underside · a = how much the edge looks up
 const TW = 128, TH = 64, R = 0.62;
@@ -20,7 +20,8 @@ let made = null;
 export function cloudMap() {
   if (made) return made; const W = TW * 4, D = new Uint8Array(W * TH * 2 * 4), q = d => Math.round(255 * clamp(0.5 - d / R));
   SHAPES.forEach(({ big, balls, foot }, v) => {
-    const sd = (x, y) => { let m = 9; for (const [a, b, r] of balls) { const d = Math.sqrt((x - a) * (x - a) + (y - b) * (y - b)) - r; if (d < m) m = d; } const fx = Math.max(foot[0] - x, 0, x - foot[1]), d = Math.sqrt(fx * fx + (y - foot[2]) * (y - foot[2])) - foot[3]; return Math.min(m, d); };
+    const sd = (x, y) => { let m = 9; for (const [a, b, r] of balls) { const d = Math.sqrt((x - a) * (x - a) + (y - b) * (y - b)) - r; if (d < m) m = d; } const fx = Math.max(foot[0] - x, 0, x - foot[1]), fy = y - foot[2] + (y < foot[2] ? 0.022 * Math.sin(x * 8.5 + v * 2) + 0.012 * Math.sin(x * 17 + v) : 0), d = Math.sqrt(fx * fx + fy * fy) - foot[3];   // (its lower side is a little wavy: a ruler's line looks cut)
+      return Math.min(m, d); };
     // (the tones: the big balls melted into one soft shape)
     const melt = (x, y) => { let s = 0; for (let i = 0; i < big; i++) { const [a, b, r] = balls[i]; s += Math.exp(-(Math.sqrt((x - a) * (x - a) + (y - b) * (y - b) * 1.25) - r) * 9); } return -Math.log(s) / 9; };
     for (let flip = 0; flip < 2; flip++) for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {

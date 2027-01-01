@@ -32,7 +32,9 @@ function noise(n = 128) {
 // uR = (how far into the re-entry sky, heat, meters flown, the burst at the station's exit) · uV = (the road's middle on the screen, how fast the road widens under the horizon, how far below the clouds lie, the towns)
 const SKY_F = `uniform vec4 uSky; uniform vec3 uTop; uniform vec3 uLow; uniform vec3 uHaze; uniform vec4 uE; uniform vec3 uL; uniform vec3 uMaps; uniform vec4 uZ; uniform vec4 uR; uniform vec4 uV; uniform vec4 uD; uniform float uT; uniform float uW; varying vec2 vP; ${SKY_LIB}
 /** the puffs of a cloud, one before another: -1 = none here, else how light (three steps, the light on their tops); their edge is scalloped, each column stands a little off the next */
-float bank(vec2 p, float s, float w) { p.y += 5.0 * sin(p.x * 0.021 + s * 2.1) + 3.0 * sin(p.x * 0.047 + s); float i = floor(p.x / w), t = -5.0; for (int k = -1; k < 2; k++) { float j = i + float(k), h = h21(vec2(j, s)), h2 = h21(vec2(j, s + 4.0)), r = w * (0.60 + 0.28 * h), x = p.x - (j + 0.5 + 0.4 * (h2 - 0.5)) * w; if (abs(x) < r) t = max(t, sqrt(r * r - x * x) * (0.8 + 0.2 * h2) - r * 0.68 + 7.0 * (h2 - 0.3)); } return t - p.y; }
+// (one row of the far bank, its height at p.x over p.y: small lumps of very different sizes + a few big ones over them; even ones made fish scales)
+float bank(vec2 p, float s, float w) { p.y += 7.0 * sin(p.x * 0.017 + s * 2.1) + 3.0 * sin(p.x * 0.047 + s); float i = floor(p.x / w), t = -6.0, W = w * 3.3; for (int k = -1; k < 2; k++) { float j = i + float(k), h = h21(vec2(j, s)), h2 = h21(vec2(j, s + 4.0)), r = w * (0.34 + 0.56 * h * h), x = p.x - (j + 0.5 + 0.6 * (h2 - 0.5)) * w; if (abs(x) < r) t = max(t, sqrt(r * r - x * x) * 0.86 - r * 0.42 - 3.0 * h2); }
+  i = floor(p.x / W - 0.5); for (int k = 0; k < 2; k++) { float j = i + float(k), h = h21(vec2(j, s + 9.0)), r = w * (0.55 + 0.75 * h), x = p.x - (j + 0.5 + 0.7 * (h21(vec2(j, s + 2.0)) - 0.5)) * W; if (abs(x) < r) t = max(t, sqrt(r * r - x * x) * 0.80 - r * 0.30); } return t - p.y; }
 void main() {
   float hor = uSky.y, up = clamp(1.0 - vP.y / hor, 0.0, 1.0), below = vP.y - hor, g = 0.0; vec3 c = mix(uLow, uTop, smoothstep(0.0, 0.85, up));
   float q = uE.w > 0.0 ? length((vP - uE.xy) / uE.z) : 2.0;
@@ -55,8 +57,8 @@ void main() {
   }
   if (uR.x > 0.0 && below > -44.0 && below < 118.0) { // THE FAR BANK (R6): all the far clouds are one, in four rows, the first stands before the horizon's line
     float k = smoothstep(0.35, 0.9, uR.x); vec3 lo = ${glsl(DECK.low)}, mi = ${glsl(DECK.mid)}, li = ${glsl(DECK.lit)};
-    for (int i = 0; i < 4; i++) { float q = float(i), w = 38.0 + 5.0 * q; vec2 p = vec2(vP.x + uD.w * (3.0 + 5.0 * q) + q * 17.0 + uT * (1.2 + q), -below - (i == 0 ? 11.0 : 5.0) + q * (12.0 + 2.5 * q)); float t = bank(p, q + 3.0, w), t2 = bank(p + vec2(-5.0, 8.0 + q), q + 3.0, w), t3 = bank(p * vec2(0.8, 1.0) + vec2(-9.0, 22.0), q + 8.0, w);
-      if (t > -1.0) { vec3 b = mix(li, mi, smoothstep(-0.7, 0.7, t2)); b = mix(b, lo, smoothstep(-0.7, 0.7, t3)); b = mix(b, uHaze, 0.34 - 0.10 * q); float a = smoothstep(-0.7, 0.7, t) * k * (1.0 - smoothstep(58.0, 116.0, below)); c = mix(c, b, a); g *= 1.0 - a; } } }
+    for (int i = 0; i < 4; i++) { float q = float(i), w = 30.0 + 6.0 * q; vec2 p = vec2(vP.x + uD.w * (3.0 + 5.0 * q) + q * 17.0 + uT * (1.2 + q), -below - (i == 0 ? 11.0 : 5.0) + q * (12.0 + 2.5 * q)); float t = bank(p, q + 3.0, w), t2 = bank(p + vec2(-6.0, 10.0 + q), q + 3.0, w);
+      if (t > -1.0) { vec3 b = mix(li, mi, smoothstep(-0.7, 0.7, t2)); b = mix(b, lo, 0.85 * smoothstep(7.0, 34.0, t)); b = mix(b, uHaze, 0.34 - 0.10 * q); float a = smoothstep(-0.7, 0.7, t) * k * (1.0 - smoothstep(58.0, 116.0, below)); c = mix(c, b, a); g *= 1.0 - a; } } }
   if (uSky.w > 0.0) { // THROUGH THE CLOUDS: what lies behind them (clouds.js#createFall paints them)
     c = mix(c, ${glsl(DECK.soft)}, uSky.w); g *= 1.0 - uSky.w; }
   c = mix(c, vec3(1.0), uR.w); gl_FragColor = vec4(c, g); }`;

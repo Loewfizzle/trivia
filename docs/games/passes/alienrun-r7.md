@@ -14,7 +14,12 @@ Ben played R6: good enough, keep going. This pass gives the game its sounds, put
 Calls made here: new-best and run-over start when the card shows, not at the hit · a burning rock that passes has its own sound, so the near-miss sound stays out there · the delay of Bluetooth headphones is taken off where the phone tells it · after a hit he is slow, so sounds on their way are slowed too.
 
 ## THE TWO MODELS
-@@MODELS@@
+Both packed into `props.glb`: 530,260 bytes (518 KB, limit 620; R6's was smaller by the two models). No new file. The originals stayed as they are; copies in art-src\alienrun.
+- **The combine**: 4,484 triangles (limit 4,500). Cut off: both augers, the ladder, the handrails, the mirrors. The holes are closed. Seven teeth, two big round lamps about 10 points wide close up. It keeps its light, its chaff and its swerve. **The reel is in**: at two thirds of its old size it looks like a part of the machine.
+- **The meteor**: 1,500 triangles (limit 1,600). Five cracks: with seven it looked like a turtle. A crimson foot with a pale gold tip, a tail with a gold core and a crimson body that starts behind the rock.
+- Both shader traps are out: the tail's `pow()` of a number that could fall under 0, the farm moon's texture reads inside an `if`.
+
+Not perfect: lit red shows a little brighter than asked (the game's light lifts every color) · a few red pixels stand in the dark bar behind the teeth · a hair of orange where gold meets crimson, about 0.4 % of the rock's pixels close up.
 
 ## THE LOOK
 - **The force field**: a white line, a blue band outside it, a glow. A rock that goes by or hits: the hexagons on that side flash white, the rim there grows, 0.18 s.

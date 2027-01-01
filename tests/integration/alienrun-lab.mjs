@@ -151,10 +151,11 @@ if (has('film')) {
 if (speed) {
   const secs = Number(opt('secs', 10)), cpu = Number(opt('cpu', 4)), q = (a, k) => a[Math.min(a.length - 1, Math.floor(a.length * k))];
   for (const s of opt('stages', 'moon flight farm ny ts').split(' ')) {
-    const { p, close } = await page(`?stage=${s}&seed=speed&auto=1`, 3); await p.waitForFunction('document.body.dataset.loaded && __ar.run().t > 30', { timeout: 30000 }); await p.emulateCPUThrottling(cpu); await sleep(700);
+    const { p, close } = await page(`?stage=${s}&seed=${opt('seed', 'speed')}&auto=${opt('bot', '1')}&trip=${opt('trip', 1)}`, 3); await p.waitForFunction('document.body.dataset.loaded && __ar.run().t > 30', { timeout: 30000 }); await p.touchscreen.tap(195, 500); await p.emulateCPUThrottling(cpu); await sleep(700);   // (the tap wakes the sound: it plays while he is measured)
+   
     const a = await p.evaluate(ms => new Promise(res => { const out = []; let last = 0; const t0 = performance.now(); const f = t => { if (last) out.push(t - last); last = t; if (performance.now() - t0 > ms) res(out); else requestAnimationFrame(f); }; requestAnimationFrame(f); }), secs * 1000); a.sort((x, y) => x - y);
-    const fps = 1000 * a.length / a.reduce((x, y) => x + y, 0), late = a.filter(x => x > 20).length, info = await p.evaluate('[__ar.view.renderer.info.render.calls, __ar.view.renderer.info.render.triangles]');
-    ok(fps > 59 && late <= a.length * 0.01, `${s}, cpu ${cpu}x: ${fps.toFixed(1)} fps, p95 ${q(a, 0.95).toFixed(1)} ms, worst ${q(a, 1).toFixed(1)}, over 20 ms ${late} of ${a.length}; ${info[0]} draws, ${info[1]} triangles`); await close();
+    const fps = 1000 * a.length / a.reduce((x, y) => x + y, 0), late = a.filter(x => x > 20).length, info = await p.evaluate('[__ar.view.renderer.info.render.calls, __ar.view.renderer.info.render.triangles, Object.values(__ar.sfx.stats().played).reduce((x, y) => x + y, 0), __ar.view.renderer.getPixelRatio()]');
+    ok(fps > 59 && late <= a.length * 0.01, `${s}, trip ${opt('trip', 1)}, cpu ${cpu}x: ${fps.toFixed(1)} fps, p95 ${q(a, 0.95).toFixed(1)} ms, worst ${q(a, 1).toFixed(1)}, over 20 ms ${late} of ${a.length}; ${info[0]} draws, ${info[1]} triangles; ${info[2]} sounds; ${info[3]}x sharp`); await close();
   }
 }
 ok(!errs.length, `no page error${errs.length ? `: ${errs.slice(0, 4).join(' · ')}` : ''}`); ok(!calls.length, `no server call${calls.length ? `: ${calls[0]}` : ''}`);
