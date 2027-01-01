@@ -7,6 +7,8 @@
   ufo.glb (Meshy, 1.2 million triangles)                     → models/props.glb   the hull, its colours flat (the lights + the glass are made in code)
   astronaut.glb (Meshy, 19,000, no rig)                      →        "           a white suit with two flags + a shoulder mask a corner
   free/rover-quaternius-cc0.glb (Quaternius, CC0)            →        "           the moon buggy's body, drawn to its hit box; its wheels are made in code
+  combine.glb (Meshy, 20,000)                                →        "           its red body; lamps, teeth, tires, exhaust, glass made new in their places
+  meteor.glb (Meshy, 20,000)                                 →        "           the rock; its five main cracks as lines in the file's extras
   earth-day-4096.jpg · earth-clouds-4096.jpg (NASA)          → earth/day.webp · earth/clouds.webp   2048 × 1024
   lroc_color_2k.jpg · ldem_4_uint.tif (NASA's CGI Moon Kit)  → moon.webp                           1280 × 640: its brightness | the light on its relief
 Sources: Downloads/NEON/art-src/alienrun (never in git). DETERMINISTIC: the same sources = the same bytes. The UFO alone takes a few minutes + 3 GB (kept in a cache beside the sources).
@@ -444,10 +446,79 @@ def cropduster():
     m = solid(m); print('  the plane:', P.min(0).round(3), P.max(0).round(3)); return m, None
 
 
+# ---------------------------------------------------------------- THE COMBINE (R7, the owner's model: 20,000 triangles, one closed piece). Its red body stays; the thin + the ragged things go (both augers, the
+# ladder, the rails, the mirrors, the treads, the 13 teeth, the lamps) and what has to read at 40 points is made new in the same places: seven teeth, two big lamps, four tires, the exhaust, the glass
+CRED, CSHADE, CGLASS, CIRON, CRIM, CTEETH, CLAMP, CGLINT = (hexc(h) for h in (0xE0262F, 0x8E1230, 0x141A38, 0x1B1E3A, 0x6F78B8, 0xABB2CA, 0xFFF3B0, 0x3A4A86))
+def hull(rings, color, caps=True):
+    """rings of the same number of corners, one behind the other → a closed skin that looks outwards"""
+    V, C = [], []; n = len(rings[0]); R = [np.array(r, float) for r in rings]; col = color if isinstance(color, list) else [color] * (len(R) + 1)
+    def tri(a, b, c, k): V.extend((a, b, c)); C.extend([k] * 3)
+    for i in range(len(R) - 1):
+        for k in range(n): a, b, c, d = R[i][k], R[i][(k + 1) % n], R[i + 1][(k + 1) % n], R[i + 1][k]; tri(a, b, c, col[i]); tri(a, c, d, col[i])
+    if caps:
+        for r, k, turn in ((R[0], col[-2], 1), (R[-1], col[-1], 0)):
+            m = r.mean(0)
+            for i in range(n): a, b = r[i], r[(i + 1) % n]; tri(m, b, a, k) if turn else tri(m, a, b, k)
+    V = np.array(V); C = np.array(C); q = V.reshape(-1, 3, 3); ok = np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1) > 1e-9; q = q[ok]; C = C.reshape(-1, 3, 3)[ok]
+    if (np.cross(q[:, 0], q[:, 1]) * q[:, 2]).sum() < 0: q = q[:, ::-1]
+    return q.reshape(-1, 3), C.reshape(-1, 3)
+def block(x0, x1, y0, y1, z0, z1, color, cut=0.0):
+    """a box; `cut` = its upper edges cut off"""
+    r = lambda y, c: [(x0 + c, y, z0 + c), (x1 - c, y, z0 + c), (x1 - c, y, z1 - c), (x0 + c, y, z1 - c)]
+    return hull([r(y0, 0), r(y1 - cut, 0), r(y1, cut)] if cut else [r(y0, 0), r(y1, 0)], color)
+def turned(pts, n, axis, at, colors, teeth=0.0):
+    """a turned shape: [along, r] … about the axis x, y or z; `teeth` = every second pair of corners stands this much lower (a tire's tread)"""
+    R = []
+    for s, r in pts:
+        L = []
+        for k in range(n): a = 2 * math.pi * (k + 0.5) / n; q = r * (1 - teeth) if teeth and k % 4 > 1 and r > 0.45 else r; c, d = q * math.cos(a), q * math.sin(a); L.append({'x': (s, c, d), 'y': (d, s, c), 'z': (c, d, s)}[axis])
+        R.append(np.array(L) + np.array(at))
+    return hull(R, colors)
+def combine():
+    j, bn = LO.read_glb(art_src.need(os.path.join(SRC, 'combine.glb'))); pr = j['meshes'][0]['primitives'][0]; P = LO.acc(j, bn, pr['attributes']['POSITION']).astype(np.float64); P = np.stack([P[:, 2], P[:, 1], -P[:, 0]], 1); uv = LO.acc(j, bn, pr['attributes']['TEXCOORD_0']).astype(np.float64); F = LO.acc(j, bn, pr['indices'])[:, 0].astype(np.int64).reshape(-1, 3)   # (its nose looks along -x in the file)
+    tex = np.asarray(LO.image_of(j, bn, 0), float)[:, :, :3] / 255; H, W = tex.shape[:2]; votes = np.zeros((len(F), 8))
+    for b in ((1 / 3, 1 / 3, 1 / 3), (0.6, 0.2, 0.2), (0.2, 0.6, 0.2), (0.2, 0.2, 0.6)):
+        q = sum(uv[F[:, k]] * b[k] for k in range(3)); c = tex[np.clip((q[:, 1] * H).astype(int), 0, H - 1), np.clip((q[:, 0] * W).astype(int), 0, W - 1)]; votes[np.arange(len(F)), np.where(c.max(1) - c.min(1) > 0.22, 0, 1)] += 1
+    red = vote(votes.argmax(1), F, P, 2) == 0; F = F[red]; big = pieces(P, F); F = F[big == np.bincount(big).argmax()]
+    # (the ladder + the rails: whatever is thinner than 2 cm behind the header)
+    mid = P[F].mean(1); A, e1, e2 = P[F[:, 0]], P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]; n = unit(np.cross(e1, e2)); thin = np.zeros(len(F), bool)
+    for f in np.nonzero(mid[:, 2] < 0.62)[0]:
+        d = -n[f]; o = mid[f] + d * 1e-4; h = np.cross(d, e2); a = (e1 * h).sum(1); ok = np.abs(a) > 1e-14; i = 1 / np.where(ok, a, 1); s = o - A; u = i * (s * h).sum(1); q = np.cross(s, e1); v = i * (q @ d); t = i * (e2 * q).sum(1); g = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-6); thin[f] = g.any() and t[g].min() < 0.019
+    thin |= (np.abs(mid[:, 0]) > 0.285) & (mid[:, 1] < -0.02) & (mid[:, 2] > 0.03) & (mid[:, 2] < 0.34) & (np.abs(n[:, 2]) + np.abs(n[:, 1]) > 0.5)
+    F = F[~thin]; big = pieces(P, F); cnt = np.bincount(big); F = F[cnt[big] > 120]
+    # ---- its size: 3.4 wide, 3.1 high, 5.4 long, its nose at z = 0
+    at = lambda p: np.array([p[0] * 3.4 / 1.156, (p[1] + 0.526) * 3.1 / 1.051, (p[2] - 0.951) * 5.4 / 1.611]); P = np.stack([at(p) for p in P]); idx = F.reshape(-1); m = plain(P[idx], np.arange(len(idx)).reshape(-1, 3), np.tile(np.round(CRED * 255) / 255, (len(idx), 1))); print('  the combine: its red body', len(F), 'triangles'); m = LO.decimate(m, 2190); V, C = [m['P'][m['F'].reshape(-1)]], [m['COL'][m['F'].reshape(-1)]]
+    def add(q): V.append(q[0]); C.append(q[1])
+    for s in (-1, 1):
+        add(block(*sorted((s * 0.36, s * 0.87)), 1.60, 2.16, -5.22, -3.1, CRED, 0.06))                       # (where the augers lay: the deck goes on)
+        add(turned([(0.69 * s, 0.66), (1.00 * s, 0.68), (1.06 * s, 0.60), (1.06 * s, 0.37), (1.07 * s, 0.33), (1.03 * s, 0.31)], 32, 'x', (0, 0.68, -2.12), [CIRON, CRIM, CIRON, CRIM, CIRON, CIRON, CIRON], 0.1)); add(turned([(0.69 * s, 0.50), (0.97 * s, 0.52), (1.02 * s, 0.46), (1.02 * s, 0.29), (1.03 * s, 0.25), (0.99 * s, 0.23)], 24, 'x', (0, 0.52, -4.71), [CIRON, CRIM, CIRON, CRIM, CIRON, CIRON, CIRON], 0.1))
+        add(turned([(-1.52, 0.10), (-1.36, 0.19), (-1.285, 0.19)], 16, 'z', (s * 0.655, 1.20, 0), [CIRON, CIRON, CIRON, CIRON])); add(turned([(-1.30, 0.155), (-1.262, 0.15)], 16, 'z', (s * 0.655, 1.20, 0), CLAMP))   # (the lamps)
+        add(block(*sorted((s * 0.47, s * 0.89)), 1.10, 1.30, -2.0, -1.40, CRED)); add(block(*sorted((s * 0.20, s * 0.46)), 2.27, 2.35, -1.06, -0.96, CLAMP)); add(block(*sorted((s * 0.56, s * 0.78)), 1.14, 1.38, -5.40, -5.2, CSHADE))   # (its foot · the small ones on the roof · the rear lights' place)
+    add(block(-0.72, 0.72, 0.42, 1.22, -5.1, -1.75, CIRON)); add(block(-0.9, 0.9, 1.08, 1.22, -2.1, -1.35, CIRON))   # (under it + the cab's floor)
+    add(hull([[(x, y, z) for x, z in ((-0.47, -2.0), (0.47, -2.0), (0.47, zf), (-0.47, zf))] for y, zf in ((1.24, -1.42), (2.26, -1.20))], CGLASS))
+    for s in (-1, 1): add(hull([[(x, y, z) for x, z in ((s * 0.44, zf - 0.1), (s * 0.505, zf - 0.1), (s * 0.505, zf + 0.02), (s * 0.44, zf + 0.02))] for y, zf in ((1.22, -1.42), (2.28, -1.20))], CRED))
+    q = lambda x, y: (x, y, -1.42 + (y - 1.24) * 0.2157 + 0.012); add((np.array([q(-0.33, 1.72), q(-0.22, 1.72), q(-0.02, 2.16), q(-0.33, 1.72), q(-0.02, 2.16), q(-0.13, 2.16)]), np.tile(CGLINT, (6, 1))))   # (one light across the glass)
+    add(turned([(1.25, 0.15), (1.72, 0.15), (1.80, 0.105), (2.74, 0.105), (2.80, 0.145), (3.04, 0.145), (3.10, 0.12)], 14, 'y', (0.73, 0, -1.78), [CIRON, CIRON, CIRON, CIRON, CIRON, CRIM, CIRON, CIRON]))   # (the exhaust)
+    add(block(-1.61, 1.61, 0.04, 0.20, -0.90, -0.47, CIRON)); add(block(-1.61, 1.61, 0.20, 0.34, -1.0, -0.56, CRED, 0.05)); add(block(-0.4, 0.4, 0.40, 0.50, -0.98, -0.90, CIRON)); add(block(-0.59, 0.59, 2.20, 2.42, -1.5, -1.04, CRED, 0.04))
+    add(hull([[(x, y, z) for x, y in ((-0.40, a), (0.40, a), (0.40, c), (-0.40, c))] for z, a, c in ((-1.8, 0.45, 0.92), (-0.95, 0.25, 0.48))], CIRON))
+    for i in range(-3, 4): x = i * 0.45; add(hull([[(x + a * 0.095, y, z) for a, y, z in ((-1, 0.05, -0.56), (1, 0.05, -0.56), (1, 0.25, -0.56), (-1, 0.25, -0.56))], [(x + a * 0.012, y, z) for a, y, z in ((-1, 0.03, -0.02), (1, 0.03, -0.02), (1, 0.055, -0.02), (-1, 0.055, -0.02))]], CTEETH))   # (seven teeth)
+    V, C = np.concatenate(V), np.round(np.concatenate(C) * 255) / 255; m = LO.weld(creased(plain(V, np.arange(len(V)).reshape(-1, 3), C), 36)); return solid(m), None
+
+
+# ---------------------------------------------------------------- THE METEOR (R7, the owner's model): on its end, shortened to 2.2 m, the side with the most cracks to the front (its cut-flat foot looks away). Its
+# picture's orange is not used: the five main cracks, traced along the model's own grooves ([x, y, how wide] from point to point), go with the file, the view paints them (flight.js#ROCK_F)
+CRACKS = [[(-0.05, -0.47, 0.060), (-0.11, -0.22, 0.064), (-0.18, -0.02, 0.080), (-0.17, 0.22, 0.078), (-0.25, 0.42, 0.060), (-0.25, 0.66, 0.056), (-0.32, 0.86, 0.014)], [(-0.17, 0.20, 0.06), (0.13, 0.20, 0.056), (0.28, 0.30, 0.072), (0.50, 0.28, 0.052), (0.60, 0.40, 0.014)],
+          [(0.28, 0.30, 0.07), (0.19, 0.52, 0.054), (0.18, 0.64, 0.052), (0.0, 0.78, 0.056), (0.09, 0.93, 0.05), (0.22, 1.02, 0.014)], [(-0.18, -0.05, 0.07), (-0.38, -0.10, 0.058), (-0.50, -0.06, 0.052), (-0.64, -0.17, 0.014)], [(-0.05, -0.47, 0.058), (0.27, -0.65, 0.06), (0.58, -0.48, 0.014)]]
+def meteor():
+    j, bn = LO.read_glb(art_src.need(os.path.join(SRC, 'meteor.glb'))); pr = j['meshes'][0]['primitives'][0]; P = LO.acc(j, bn, pr['attributes']['POSITION']).astype(np.float64); F = LO.acc(j, bn, pr['indices'])[:, 0].astype(np.int64).reshape(-1, 3); P = np.stack([P[:, 2], P[:, 0], P[:, 1]], 1)
+    lo, hi = P.min(0), P.max(0); P = (P - (lo + hi) / 2) / (hi - lo) * np.array([1.38, 2.2, 1.0]); inv = by_place(P); _, first = np.unique(inv, return_index=True); m = LO.decimate(plain(P[first], inv[F], np.tile(hexc(0x1E1A33), (len(first), 1))), 1500); m['COL'] = None
+    return solid(LO.weld(creased(m, 24))), None
+
+
 def props():
     g = LO.GlbOut(); L = []
-    for name, make in (('ufo', ufo), ('astronaut', astronaut), ('buggy', finish_buggy), ('cow', cow), ('cropduster', cropduster)): m, part = make(); L.append(add_mesh(g, name, m, part)); print(f"  {name}: {len(m['F'])} triangles, {m['P'].min(0).round(2)} … {m['P'].max(0).round(2)}")
-    write(os.path.join(OUT, 'models', 'props.glb'), g, L, {'v': 1})
+    for name, make in (('ufo', ufo), ('astronaut', astronaut), ('buggy', finish_buggy), ('cow', cow), ('cropduster', cropduster), ('combine', combine), ('meteor', meteor)): m, part = make(); L.append(add_mesh(g, name, m, part)); print(f"  {name}: {len(m['F'])} triangles, {m['P'].min(0).round(2)} … {m['P'].max(0).round(2)}")
+    write(os.path.join(OUT, 'models', 'props.glb'), g, L, {'v': 2, 'cracks': [[a[0], a[1], b[0], b[1], a[2], b[2]] for k in CRACKS for a, b in zip(k, k[1:])]})
 
 
 def moon():

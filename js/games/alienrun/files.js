@@ -2,7 +2,7 @@
 // the first run can start; a file that fails (or takes over 8 s) = null: a plain block stands in for it, the game goes on.
 import * as THREE from 'three';
 
-const DIR = new URL('../../../assets/alienrun/', import.meta.url), REV = 3, WAIT = 8000;
+const DIR = new URL('../../../assets/alienrun/', import.meta.url), REV = 4, WAIT = 8000;
 /** our own small reader of a packed file → { json, meshes: { name: geometry } } */
 export function parse(buf) {
   const dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('not a GLB');
@@ -31,5 +31,5 @@ const map = async (name, mip = true) => texture(await picture(new URL(`${name}.w
 /** → { alien, props, day, clouds, moon } (each its thing or null) */
 export function loadFiles() {
   const late = p => Promise.race([p.catch(e => { console.warn('a stand-in is used:', e && e.message); return null; }), new Promise(r => setTimeout(r, WAIT, null))]);
-  return Promise.all([late(alien()), late(model('props').then(m => m.meshes)), late(map('earth/day')), late(map('earth/clouds')), late(map('moon', false))]).then(([a, props, day, clouds, moon]) => ({ alien: a, props, day, clouds, moon }));
+  return Promise.all([late(alien()), late(model('props').then(m => { if (m.meshes.meteor) m.meshes.meteor.userData.cracks = m.json.extras.cracks; return m.meshes; })), late(map('earth/day')), late(map('earth/clouds')), late(map('moon', false))]).then(([a, props, day, clouds, moon]) => ({ alien: a, props, day, clouds, moon }));
 }
