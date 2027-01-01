@@ -2991,3 +2991,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   can no longer hold "Powering up…" for ever. A slow DOWNLOAD is still waited for (a slow line is not a failure). The warm-up is never skipped.
 - **A STUCK LOAD NAMES ITS STEP:** the stage's `data-load-step`, the test's failure text, and (the daily only) one /admin row. The lab still tells
   the server nothing.
+
+## THE ALIEN RUNNER: TIMES SQUARE + THE NEW DRONE (Ben, Jan 1)
+- Ben played R8 on his iPhone: everything feels right except the drone. "Way boxy", you can't tell what it is or that you have to duck. New: wide, flat, hot pink, no crate.
+- One giant screen above the steps shows him live from the front, his score and his best. Angled side screens show him too, or moving color. No ads, no words but BEST. Friends' scores come with the site.
+- A crowd of dark shapes behind the curb, arms up as he passes, no faces.
+- The traffic stops, all screens cut to him, red steps, the beam takes him AND the cow to his ship, then the moon, faster.
+- 500 points for every finished trip.
+- Next: a name, then the site (daily, leaderboard, friends' scores).
