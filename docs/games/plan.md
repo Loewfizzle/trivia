@@ -2984,3 +2984,10 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - Halfway the wide avenue (taxis, barricades) becomes a narrow, tall street (bus, wrecking ball, delivery drone).
 - Scenery only, never obstacles: street lamps, fire escapes, rooftop water towers, sidewalk steam, bare trees, the crane that holds the ball.
 - No mugger, no signs, no lettering. Next: Times Square, then the site (daily, leaderboard).
+
+## BREACH: THE LOAD FIX (Ben, Jan 1 2027) (one small job; rules, look, sound, difficulty and the daily's server untouched; the pass log: docs/games/passes/breach-loadfix.md)
+- **THE LOAD NEVER WAITS FOREVER:** BREACH's picture load (js/games/breach/lab.js "THE LOAD": the lab AND the daily, which mounts createBreach from
+  lab.js) always ends in READY or in the "Can't load the picture…" line. A decode that never settles, or a frame wait on a page that isn't painting,
+  can no longer hold "Powering up…" for ever. A slow DOWNLOAD is still waited for (a slow line is not a failure). The warm-up is never skipped.
+- **A STUCK LOAD NAMES ITS STEP:** the stage's `data-load-step`, the test's failure text, and (the daily only) one /admin row. The lab still tells
+  the server nothing.
