@@ -106,7 +106,7 @@ export function createView(host, { calm = false } = {}) {
     });
     // ---- the sky of every stage; the moon: its ground + all that stands beside the road (it drops away under the ship as the flight begins)
     moon.sky.visible = st !== FLIGHT;
-    if (st === FLIGHT) { FL.draw(run.course, inTo, S.t, S.w, S.h, S.h * 0.333, v / 1000, rig.h + rig.y, rig.x, calm); const c = FL.haze; U.uFogC.value.set(c[6], c[7], c[8]); scene.fog.color.setRGB(c[6], c[7], c[8]); }   // (its haze follows its sky)
+    if (st === FLIGHT) { FL.draw(run.course, inTo, S.t, S.w, S.h, S.h * 0.333, v / 1000, rig.h + rig.y, rig.x, calm, cam.fov); const c = FL.haze; U.uFogC.value.set(c[6], c[7], c[8]); scene.fog.color.setRGB(c[6], c[7], c[8]); }   // (its haze follows its sky)
     else { FL.hide(); const L = hx3(LOOK[st].sky); moon.sky2(wild ? sky0 : L, wild ? sky1 : L, wild ? 1 : 0, S.w * (0.85 - 0.02 * p), S.h * 0.333 * (0.5 - 0.07 * p), wild ? S.w * (0.168 + 0.165 * p) : 0, -0.262 - 0.05 + p * 0.1 + S.t * 0.0004, 0.385 + S.t * 0.0011, S.w, S.h, S.h * 0.333); }
     if (wild) moon.draw(inTo, seg.len / M / 2, seg.len / M, 0, 0); else if (st === FLIGHT && inTo < 58) moon.draw(SEG[MOON].len / M + inTo, SEG[MOON].len / M / 2, SEG[MOON].len / M, sink, smooth((inTo - 26) / 30)); else moon.hide();
     // ---- the lane lines
@@ -151,7 +151,7 @@ export function createView(host, { calm = false } = {}) {
         else put(m, j, xx, py, z, 1, 1, 1);
       }
       // the white edge: never thinner than EDGE_PT points from the moment he has to read it (SEEN); farther away it shrinks with the road
-      if (id === 'fire' && was && was[i] > 0 && dist <= 0 && !o.hit && Math.abs(o.x / 1000 - x) < 2.9 && S.ko < 0) FL.flare(); if (was) was[i] = dist > 0 ? 1 : 0;   // (a rock goes by one lane away: the field flares)
+      if (id === 'fire' && was && was[i] > 0 && dist <= 0 && !o.hit && Math.abs(o.x / 1000 - x) < 2.9 && S.ko < 0) FL.flare(o.x / 1000 - x, 0.35); if (was) was[i] = dist > 0 ? 1 : 0;   // (a rock goes by one lane away: the field flares)
       const ed = S.real && EDGES[id];
       if (ed && gone < 0.6) {
         const far = Math.min(-z, o.v * SEEN / 1000 * (100 + (K.k || 0)) / 100) + rig.z, T = Math.max(0.09, EDGE_PT * far / ptAt), y = ed[1] + (ed[0] === 1 ? -0.25 : 0.3) * T + (id === 'drone' ? Math.sin(S.t * 5 + i) * 0.05 : py) + (id === 'doorlow' ? -3.3 : 6.2) * gone, wide = id === 'duster' ? ed[2] : ed[2] + (o.n - 1) * LM, L = (fly ? 3 : 1.3) * far / ptAt;
@@ -227,13 +227,13 @@ export function createView(host, { calm = false } = {}) {
   return {
     /** how far through its stage a place lies (0 … 1) */
     part: d => { const at = d % TRIP_LEN; let i = 0; while (at >= SEG[i].to) i++; return (at - SEG[i].from) / SEG[i].len; },
-    draw, resize, renderer, cam, scene, look, ready: whenReady, have, tiers, state: S,
+    draw, resize, renderer, cam, scene, look, ready: whenReady, have, tiers, state: S, get fl() { return FL; },
     /** he lands: a squash, a ring of dust; a slam: harder */
     dust(hard) { const c = DUSTS[S.stage] || hx3(0x9aa0ac); him.land && him.land(hard); fx.dust(hard ? 16 : 11, S.x, 0.05, c, hard ? 1.7 : 1.15); if (hard) fx.ring(S.x, 0.05, 0, c, 1.5, 0.26, 0.8); },
     /** A HIT: he ran into `k`. Sparks away from the blow, pieces of it, his shield's glass, a short light; `over` = the last one */
     hit(run, k, over2) {
       const id = KINDS[k].id; let o = null; for (let i = run.o0; i < run.course.obs.length && run.course.obs[i].d - run.d < 9 * M; i++) if (run.course.obs[i].hit) o = run.course.obs[i];
-      const ox = o ? o.x / 1000 : S.x, dx = clamp((S.x - ox) * 1.4, -1, 1), cx = clamp(ox, S.x - 0.35, S.x + 0.35), air = flying(run), low = KINDS[k].h1 < 1000, cy = air ? S.y : low ? Math.min(S.y, 0.7) + 0.25 : S.y + 0.8, col = hx3(id === 'rock' ? 0x7f8fbb : REAL[id].c); if (air) FL.flare();
+      const ox = o ? o.x / 1000 : S.x, dx = clamp((S.x - ox) * 1.4, -1, 1), cx = clamp(ox, S.x - 0.35, S.x + 0.35), air = flying(run), low = KINDS[k].h1 < 1000, cy = air ? S.y : low ? Math.min(S.y, 0.7) + 0.25 : S.y + 0.8, col = hx3(id === 'rock' ? 0x7f8fbb : REAL[id].c); if (air) FL.flare(-dx, Math.abs(dx) < 0.3 ? 1 : 0.35);
       fx.sparks(over2 ? 30 : 20, cx, cy, -0.25, dx, 1, over2 ? 1.15 : 1); fx.chunks(over2 ? 16 : 11, cx, air ? 0.3 : 0.55, -0.3, dx, col); fx.glass(over2 ? 14 : 9, S.x, S.y + 0.8, 0, dx); fx.pop(cx, cy, 0.1, WARM, false); if (!air) fx.pool(S.x, 0.05, 0, WARM, 3.2, 0.28, 0.9); S.hot = 1; him.hit && him.hit(); if (!calm) rig.kick = 1;
     },
     /** the last hit: he falls (or his ship does) */
