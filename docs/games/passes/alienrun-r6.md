@@ -62,4 +62,7 @@ Left as it is, on purpose:
 - **The big cell over a rock with an astronaut behind it** (moon-16), **the arc of cells over a bale** (farm-17): that is the reward for the jump.
 - **The plane's upper wing is bright in gray**: a deeper color would be orange.
 
-@@SPEED@@
+## SPEED
+390 x 844 x 3, the processor slowed 4 times, 38 s a stage with the bold bot, on the Beelink (not on an iPhone): moon, flight and farm 59.9 pictures a second, the worst one 17.0 ms, 0 of about 2,277 late. Sharpness never drops.
+
+The most of any one picture over a whole stage (`--draws`, limits 60 and 120,000): moon 47 draws and 118,513 triangles over five tracks · flight 35 and 84,318 · farm 38 and 65,766. The moon was over the limit with the tighter track (128,553): the far base's portholes and rings have fewer corners now, no difference to the eye.
