@@ -2,19 +2,19 @@
 // blocks). All of it a VIEW, placed by the METER from New York's start (below 0 = still in the barn), whatever the stage says: nothing switches in front of him. Every color: colors.js#CITIES.
 // What stands where (the lots of the wrecking balls, the cross street) is read from the run's own track. Nothing beside the road stands nearer than 3.9 m to its middle. The hit boxes are tuning.js#KINDS.
 import * as THREE from 'three';
-import { M, LANE, NY, TS, BEAM, KINDS, SEEN, J, D } from './tuning.js';
+import { M, LANE, NY, KINDS, SEEN, J, D } from './tuning.js';
 import { SEG, TRIP_LEN } from './course.js';
 import { CITIES, WHITE } from './colors.js';
 import { hx, v3, own, CEL, U, celMat, edgeMat, many, still, over, light } from './look.js';
 import { forge, box, tube, ball, ring, lathe, hash } from './forge.js';
 import { BARN } from './farm.js';
+import { streetPlan, WALL, BARN_OUT as OUT } from './places.js';
 
 const H = Math.PI / 2, LM = LANE / 1000, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = x => { const u = clamp(x); return u * u * (3 - 2 * u); }, mix = (a, b, k) => a + (b - a) * k;
 const glsl = h => `vec3(${hx(h).map(v => v.toFixed(4)).join(', ')})`;
-const LEN = SEG[NY].len / M, END = (SEG[BEAM].to - SEG[NY].from) / M, OUT = 20, INSIDE = OUT - BARN.len + 9;   // (meters into New York: its length, all of it with Times Square + the beam, the barn's back door; from INSIDE on the camera stands under the barn's roof)
-/** the walls: how far from the middle, in the avenue, the street, Times Square; the end of the haze */
-export const WALL = Object.freeze({ avenue: 7.5, street: 5.2, ts: 5.6 }), SIGHT = 156, GAP_PT = 37, PIVOT = 14;
-const LOT = 5, CROSS = 24, BEFORE = 4;   // (an empty lot reaches this far to both sides of its ball; the cross street, its end before the second half's first row)
+const LEN = SEG[NY].len / M, INSIDE = OUT - BARN.len + 9;   // (meters into New York: its length; OUT = the barn's back door; from INSIDE on the camera stands under the barn's roof)
+/** how far he sees, half the sky's width over the street in points at least, how high a crane's arm is */
+const SIGHT = 156, GAP_PT = 37, PIVOT = 14;
 
 // ---------------------------------------------------------------- THE SKY: haze, a few stars, the tower at the end of the street: the only big light in it. In points of the screen, over the whole picture or through the barn's door
 const skyF = L => `uniform vec4 uSky; uniform vec4 uTw; uniform vec3 uHaze; uniform float uPx;
@@ -138,30 +138,7 @@ export function createCity(scene, models, { look = 'night' } = {}) {
   const E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), MX = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), Q2 = new THREE.Quaternion(), Q3 = new THREE.Quaternion().setFromAxisAngle(UP, H);
   function put(k, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) { if (!k || k.n >= k.max) return -1; MX.compose(V1.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), V2.set(sx, sy, sz)); MX.toArray(k.a, k.n * 16); if (k.e && z > -58 && k.near === k.n) k.near++; return k.n++; }
 
-  // ---------------------------------------------------------------- THE PLAN: what stands where in this run, read from its track once
-  const PL = { course: null, c0: 0, c1: 0, walls: [], things: [], lots: [] };
-  function plan(course) {
-    if (PL.course === course) return PL; PL.course = course; const at = d => (d % TRIP_LEN - SEG[NY].from) / M, lots = PL.lots = [], walls = PL.walls = [], things = PL.things = []; let first = -1;
-    for (const r of course.rows || []) if (r.s === NY && String(r.piece)[1] === '1') { first = at(r.d); break; }
-    PL.c1 = (first < 0 ? LEN * 0.478 : first) - BEFORE; PL.c0 = PL.c1 - CROSS;
-    for (const o of course.obs || []) if (KINDS[o.k].id === 'ball') { const m = at(o.d); if (m > 0 && m < END) lots.push({ side: o.x0 === o.x ? 1 : Math.sign(o.x0 - o.x), from: m - LOT + 0.6, to: m + LOT + 0.6, m }); }
-    const clear = (side, m, room = 0) => (m < PL.c0 - room || m > PL.c1 + room) && !lots.some(l => l.side === side && m > l.from - room && m < l.to + room);
-    for (const side of [-1, 1]) {
-      const no = [[PL.c0, PL.c1], ...lots.filter(l => l.side === side).map(l => [l.from, l.to])].sort((a, b) => a[0] - b[0]), h = (i, q) => hash(i * 61 + (side > 0 ? 7 : 0) + q * 17 + 9001); let m = OUT + 0.4, i = 0, corner = false, was = -1;
-      while (m < END + 150 && i < 400) {
-        const hole = no.find(n => m >= n[0] - 0.01 && m < n[1]); if (hole) { m = hole[1]; continue; } const ts = m >= LEN, street = m >= PL.c1, lim = Math.min(...no.filter(n => n[0] > m).map(n => n[0]), ts ? 1e9 : LEN); let len = (street ? 8 : 9) + h(i, 1) * (street ? 6.5 : 7.5); if (lim - m - len < 5) len = Math.min(lim - m, 17); i++;
-        if (len < 0.8) { m += len; continue; } let shape = Math.floor(h(i, 2) * 5); if (shape === was) shape = (shape + 1 + Math.floor(h(i, 3) * 3)) % 5; if (street && shape === 4) shape = 1; if (street && !corner) { shape = 3; corner = true; } was = shape;
-        const near = ts ? WALL.ts : street ? WALL.street : WALL.avenue, tall = ts ? 9 + h(i, 4) * 18 : street ? 30 + h(i, 4) * 25 : shape === 4 ? 14 + h(i, 4) * 5 : 16 + h(i, 4) * 14, col = ts ? 3 : street ? (h(i, 5) < 0.42 ? 1 : h(i, 5) < 0.78 ? 2 : 0) : h(i, 5) < 0.12 ? 1 : 0;
-        walls.push({ m, len, side, x: near + (ts ? 0 : h(i, 6) * 0.35), h: tall, deep: 9 + h(i, 7) * 7, shape: ts ? 0 : shape, id: i * 2 + (side > 0 ? 1 : 0) + 3, col, lit: ts ? 0 : 0.95 * smooth((LEN - m) / 60) });
-        if (!street && !ts && h(i, 8) < 0.7) walls.push({ m: m + 1, len: len * 0.8, side, x: 21 + h(i, 9) * 6, h: 24 + h(i, 10) * 20, deep: 12, shape: Math.floor(h(i, 11) * 3), id: i * 2 + 900, col: 0, lit: 0.8 });
-        if (!street && !ts && (shape === 0 || shape === 4) && tall < 27 && h(i, 12) < 0.75) things.push({ k: 'tank', m: m + len * (0.35 + 0.3 * h(i, 13)), x: side * (near + 3.2), y: tall, r: h(i, 14) * 3 });
-        if (street && !ts && len > 6.5 && h(i, 15) < 0.42) things.push({ k: 'escape', m: m + len * (0.4 + 0.2 * h(i, 16)), x: side * (near + 0.35), side, n: 3 + Math.floor(h(i, 17) * 4) });
-        m += len;
-      }
-      for (let j = 0; j < 90; j++) { const a = OUT + 7 + j * 23 + (side > 0 ? 11.5 : 0) + h(j, 21) * 2; if (a > LEN + 20) break; const street = a > PL.c0; if (clear(side, a, 2.2)) things.push({ k: 'lamp', m: a, x: side * (street ? 4.25 : 4.45) }); const b = a + 11 + h(j, 22) * 3; if (b < PL.c0 - 3) { things.push({ k: 'tree', m: b, x: side * 5.75, r: h(j, 23) * 6.28, q: 0.92 + 0.2 * h(j, 24) }); } if (h(j, 25) < 0.5 && clear(side, b + 3, 3) && b + 3 < LEN) things.push({ k: 'steam', m: b + 3, x: side * 4.9, r: h(j, 26) * 9 }); }
-    }
-    walls.sort((a, b) => a.m - b.m); things.sort((a, b) => a.m - b.m); return PL;
-  }
+  const PL = { course: null }, plan = course => { if (PL.course !== course) Object.assign(PL, streetPlan(course), { course }); return PL; };   // (what stands where in this run: places.js, once a trip)
 
   // ---- the pieces of a broken barricade: six planks, one of them white
   const BN = 12, bits = new Float32Array(BN * 11); let bn = 0;

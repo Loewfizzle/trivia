@@ -160,3 +160,18 @@ test('NO CAR DRIVES THROUGH ANYTHING (R8): no other prop, no cell, as far as 118
   }
   assert.ok(cars > 1000 && busses > 60, `${cars} cars, ${busses} buses`);
 });
+
+test('R8, THE STREET: the cross street is empty and ends 4 m before the second half; every wrecking ball has its empty lot on the side it comes from; nothing beside the road within 3.9 m of its middle', async () => {
+  const { streetPlan, WALL, BARN_OUT } = await import('../js/games/alienrun/places.js'), { TS, BEAM } = await import('../js/games/alienrun/tuning.js'); let balls = 0, sides = new Set();
+  const HALF = { lamp: 0.25, tree: 1.55, steam: 0.8, escape: 0.9, tank: 1.3 }, END = (SEG[BEAM].to - SEG[NY].from) / M;
+  for (let i = 0; i < 60; i++) for (const trip of [0, 2]) {
+    const c = buildTrip(`street${i}`, trip), p = streetPlan(c), at = d => (d % TRIP_LEN - SEG[NY].from) / M, two = c.rows.find(r => r.s === NY && String(r.piece)[1] === '1');
+    assert.ok(Math.abs(p.c1 + 4 - at(two.d)) < 1e-6 && Math.abs(p.c1 - p.c0 - 24) < 1e-6, 'the cross street');
+    for (const l of p.lots) { balls++; sides.add(l.side); assert.ok(l.to < p.c0 || l.from > p.c0 && l.m > p.c1, 'no ball swings into the cross street'); assert.ok(l.from < l.m - 2 && l.to > l.m + 2); }
+    const lots = c.obs.filter(o => KINDS[o.k].id === 'ball' && at(o.d) > 0 && at(o.d) < END); assert.equal(p.lots.length, lots.length); for (const o of lots) { const l = p.lots.find(q => Math.abs(q.m - at(o.d)) < 1e-6 && (o.x0 === o.x || q.side === Math.sign(o.x0 - o.x))); assert.ok(l, 'its lot is where it comes from'); }
+    for (const w of p.walls) { assert.ok(w.x >= WALL.street && w.m >= BARN_OUT); const b = w.m + w.len; assert.ok(b <= p.c0 + 1e-6 || w.m >= p.c1 - 1e-6 || w.x > 20, 'no house in the cross street'); if (w.x < 20) for (const l of p.lots) if (l.side === w.side) assert.ok(b <= l.from + 1e-6 || w.m >= l.to - 1e-6, 'no house in a lot'); }
+    for (const t of p.things) { assert.ok(Math.abs(t.x) - HALF[t.k] >= 3.9, `${t.k} at ${t.x}`); if (t.k === 'tank') continue; const s = Math.sign(t.x); if (t.k !== 'tree') assert.ok(!p.lots.some(l => l.side === s && t.m > l.from && t.m < l.to), `a ${t.k} in a lot`); if (t.k === 'tree') assert.ok(t.m < p.c0); if (t.k === 'escape') assert.ok(t.m > p.c1); }
+    for (const s of [-1, 1]) { const w = p.walls.filter(q => q.side === s && q.x < 20).sort((a, b) => a.m - b.m); for (let k = 1; k < w.length; k++) assert.ok(!(w[k].shape === w[k - 1].shape && w[k].id === w[k - 1].id)); }
+  }
+  assert.ok(balls > 60 && sides.size === 2, `${balls} balls`);
+});
