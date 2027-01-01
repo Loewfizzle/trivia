@@ -3,7 +3,8 @@
 // but the station's walls. The hit boxes are tuning.js#KINDS; every prop here stays inside them.
 import * as THREE from 'three';
 import { M, FLIGHT } from './tuning.js';
-import { SEG, TRIP_LEN } from './course.js';
+import { SEG } from './course.js';
+import { stationOf, SHUT } from './places.js';
 import { hx, v3, own, CEL, U, celMat, edgeMat, many, still, light, over } from './look.js';
 import { forge, box, tube, ball, lathe, hash } from './forge.js';
 import { SKY_LIB, SKY_V } from './moon.js';
@@ -215,11 +216,8 @@ export function createFlight(scene, files) {
   const LOOKS = [[0x050716, 0x18204a, 0x2b3160], [0x03050f, 0x0d1740, 0x0a1636], [0x04061a, 0x101a4e, 0x0a1230], [0x0b1450, 0x1f2370, 0x141844], [VIOLET.reentry, 0x5a2384, 0x2a1c58]].map(l => l.map(C)), blend = (a, b, k) => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) rgb[i * 3 + j] = mix(LOOKS[a][i][j], LOOKS[b][i][j], k); };
   const SUN0 = new THREE.Vector3(0.62, 0.52, 0.5).normalize(), SUN1 = new THREE.Vector3(0.16, 0.36, -0.93).normalize(), SUN2 = new THREE.Vector3(0.2, 0.52, -0.83).normalize(), LANE_BLUE = C(0x8fb4ff), LANE_RED = C(CRIMSON), len = SEG[FLIGHT].len / M;
 
-  /** the station's place, in meters into the stage: its mouth just behind the last satellite, its exit just behind the last door (without rows, an empty road: where they would be) */
-  function station(course) {
-    if (ST.course === course) return ST; ST.course = course; let s = -1, d = -1; for (const r of course.rows || []) if (r.s === FLIGHT) { const m = ((r.d % TRIP_LEN) - SEG[FLIGHT].from) / M; if (/[sS]/.test(r.l)) s = m; else if (/[lhm]/.test(r.l)) d = m; }
-    ST.m0 = (s < 0 ? len * 0.285 : s) + 9; ST.m1 = Math.max(ST.m0 + 60, (d < 0 ? len * 0.53 : d) + 3); return ST;
-  }
+  /** the station's place (places.js: the ears ask the same) */
+  const station = course => (ST.course === course ? ST : stationOf(course, ST));
   return {
     P, sky, F, station, has: id => id === 'satellite' || id === 'fire' || id.startsWith('door'),
     /** the quality steps: the pink air goes first, then the dust */
@@ -247,7 +245,7 @@ export function createFlight(scene, files) {
     /** THE LIGHT IN A LANE under a prop; `k` = how strong */
     glow(x, z, k, hot) { if (lane.n >= lane.max) return; const o = lane.n * 4, c = hot ? LANE_RED : LANE_BLUE, a = tint.array; a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = (hot ? 0.66 : 0.62) * k; const m = lane.a, q = lane.n * 16; m.fill(0, q, q + 16); m[q] = m[q + 5] = m[q + 10] = m[q + 15] = 1; m[q + 12] = x; m[q + 13] = 0.03; m[q + 14] = z; lane.n++; },
     /** how far a door has to go yet: 0 = it stands (1.65 s before he is there), 1 = still away. By the distance, never by a clock */
-    shut: (o, dist) => 1 - smooth((o.v * 2.7 - dist / 60) / (o.v * 1.05)),
+    shut: (o, dist) => 1 - smooth((o.v * (SHUT + 1.05) - dist / 60) / (o.v * 1.05)),
     /** one prop of the flight; `gone` = how far a door is away (shut) */
     prop(o, i, id, x, y, z, t, side, gone) {
       if (id === 'satellite') { const v = i % 2, a = i * 2.4; put(v ? 'sat1' : 'sat0', x, 0, z, Math.sin(a + t * 0.5) * 0.025, Math.sin(a * 1.7 + t * 0.62) * 0.12, Math.sin(a + t * 0.4) * 0.012); return; }

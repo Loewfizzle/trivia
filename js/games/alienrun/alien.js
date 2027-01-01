@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { v3, own, CEL, edgeMat, edged, still, celMat } from './look.js';
 import { forge, ball, hash } from './forge.js';
 
+/** where in the run clip (shares of it) a foot comes down: the left one, the right one; the moon's floaty strides put them down a little sooner */
+export const FEET = Object.freeze({ moon: [0.155, 0.665], earth: [0.215, 0.73] }), FOOT_AHEAD = 0.025;   // (handed over this much before (s): a step's sound needs that long to its loudest moment)
 export const TALL = 1.8, SEAT = 0.66;      // how tall he is drawn (m) · how much smaller he sits in his ship
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = x => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); }, mix = (a, b, k) => a + (b - a) * k;
 const SKIN = `uniform float uCut; uniform vec4 uB[NB]; attribute vec4 aJ; attribute vec4 aW; vec3 arRot(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
@@ -68,7 +70,7 @@ export function createAlien(scene, file) {
   function pick(S) { if (S.board) return LEAP; const L = S.moon ? ON_MOON : ON_EARTH, n = Math.floor(hash((S.tick | 0) + 77) * L.length) % L.length; return L[n] === st.jump ? L[(n + 1) % L.length] : L[n]; }
   take(O, 'fall', 0);
   return {
-    real: true, m, e, tris: g.index.count / 3,
+    real: true, m, e, tris: g.index.count / 3, onStep: null, get phase() { return st.ph; },
     white(k) { mat.uniforms.uWhite.value = k; }, glow(r, gg, b) { mat.uniforms.uGlow.value.set(r, gg, b); },
     hit() { st.hit = 0; }, land(hard) { st.sq = hard ? 1.35 : 1; }, reset() { st.hit = 9; st.sq = 0; st.head = 0; st.spin = 0; st.jump = -1; },
     /** S: { x, y, z, st, at, T (how long this move takes, ticks), moon, v, lean, idle, seat, fall (0 … 1), size, dt, t, tick (when this move began), board (the leap into the ship), px (pixels a point) } */
@@ -80,7 +82,7 @@ export function createAlien(scene, file) {
       else if (key === 'idle' || key === 'seat') { low = take(T, 'fall', 0); const b = Math.sin(S.t * 2.1); turn(T, SPINE, 0.035 * b + (S.seat ? 0.1 : 0.05), 0.05 * Math.sin(S.t * 0.7), 0); turn(T, HEAD, -0.03 * b - (S.seat ? 0.04 : 0), 0.16 * Math.sin(S.t * 0.55), 0); bob = S.seat ? 0 : 0.012 * b; }
       else if (key === 'run') {
         // THE MOON: long, floaty strides (a hang in every step, the legs far apart in it); ON EARTH quicker + lower. A step = half the clip.
-        const hz = S.moon ? 1.42 + (S.v - 15) * 0.045 : 1.62 + clamp((S.v - 15) / 30, 0, 1) * 0.6; st.ph = (st.ph + dt * hz) % 1; const step = (st.ph * 2 + 0.72) % 1, hang = S.moon ? Math.sin(Math.PI * step) : 0, warp = S.moon ? 0.055 * Math.sin(2 * Math.PI * (st.ph * 2 + 0.72)) : 0;
+        const hz = S.moon ? 1.42 + (S.v - 15) * 0.045 : 1.62 + clamp((S.v - 15) / 30, 0, 1) * 0.6; const p0 = st.ph + hz * FOOT_AHEAD; st.ph = (st.ph + dt * hz) % 1; if (dt > 0 && st.b > 0.1 && st.hit > 0.35 && this.onStep) for (const f of S.moon ? FEET.moon : FEET.earth) { const a = (p0 - f + 2) % 1; if (a + dt * hz >= 1) this.onStep(!!S.moon); } const step = (st.ph * 2 + 0.72) % 1, hang = S.moon ? Math.sin(Math.PI * step) : 0, warp = S.moon ? 0.055 * Math.sin(2 * Math.PI * (st.ph * 2 + 0.72)) : 0;
         low = take(A, 'run', (st.ph + warp) * C.run.frames);
         if (S.moon) { const right = (st.ph * 2 + 0.72) % 2 < 1; take(B, 'leap', 8); if (right) { mirror(T, B); blend(T, A, T, 0.5 * hang * hang); } else blend(T, A, B, 0.5 * hang * hang); lerp(T, T, 0, A, 0, 0.8, true); bob = 0.2 * hang; low = -0.05; }   // (the leap lends its legs, not its arms: they would point sideways twice a stride)
         else { T.set(A); low = 0.0; bob = -0.05; } pitch = S.moon ? 0.05 : 0.13;

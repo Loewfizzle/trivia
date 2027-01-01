@@ -1,5 +1,5 @@
 // THE ALIEN RUNNER — THE LAB (/alien-lab; docs/alienrun.md "THE LAB"): one question, is the running fun? OPEN, unlisted, NEVER COUNTS, ZERO SERVER CALLS:
-// the runs live in this browser's localStorage only. SWITCHES: ?seed=word · ?stage=moon|flight|farm|ny|ts · ?trip=2 … · ?auto=1 (the bot plays; auto=bold: every big cell) · ?fps=1 · ?real=0 (the old test colors) · ?crashshield=0 (R6: the crash gives no shield back; such a run = practice)
+// the runs live in this browser's localStorage only. SWITCHES: ?seed=word · ?stage=moon|flight|farm|ny|ts · ?trip=2 … · ?auto=1 (the bot plays; auto=bold: every big cell) · ?fps=1 · ?real=0 (the old test colors) · ?sound=0 · ?crashshield=0 (R6: the crash gives no shield back; such a run = practice)
 import { h } from '../../ui/dom.js';
 import { createView } from './view.js';
 import { wireControls } from './controls.js';
@@ -7,6 +7,9 @@ import { createBot } from './bot.js';
 import { createRun, step, swipe, metersOf, scoreOf, EV } from './engine.js';
 import { STAGES, KINDS, HZ, MOON, FLIGHT, CRASH, BEAM, SHIELDS, CELL_PTS, BIG, J, D, X, KIND } from './tuning.js';
 import { COLOR } from './colors.js';
+import { installAudio, audioHushed } from '../../audio/engine.js';
+import { createSfx } from './sfx.js';
+import { createEars } from './ears.js';
 
 const q = new URLSearchParams(location.search), app = document.getElementById('app');
 // THE DOOR (the other labs'): a shared module may ask the server for something: on THIS page every request to /api/ stops here
@@ -25,6 +28,10 @@ function boot() {
   app.textContent = '';
   const stage = h('div.ar-stage'), flash = h('div.ar-flash'); app.append(stage, flash);
   let view; try { view = createView(stage, { calm }); } catch { app.textContent = ''; app.append(h('p.ar-nogl', 'This browser has no WebGL: the lab needs it.')); document.body.dataset.ready = '1'; return; }
+
+  // ---- THE SOUND: the site's own engine (the first tap wakes it), this game's player on it, the ears on the run. Polish: whatever fails here, the game plays the same, silent
+  let sfx = null, ears = null, soundOn = q.has('sound') ? q.get('sound') !== '0' : kept.get('sound', 1) !== 0; try { installAudio(); sfx = createSfx(); sfx.on = soundOn; ears = createEars(sfx); view.state.onStep = m => { if (mode === 'run' && freeze <= 0) ears.step(m); }; } catch { sfx = ears = null; }
+  const heard = sfx ? sfx.load().catch(() => 0) : Promise.resolve(0);
 
   // ---- the numbers
   const NS = 'http://www.w3.org/2000/svg', shieldArt = () => { const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 26 30'); p.setAttribute('d', 'M13 1 L25 5 V15 C25 22 20 27 13 29 C6 27 1 22 1 15 V5 Z'); p.setAttribute('fill', 'currentColor'); s.append(p); return s; };
@@ -60,7 +67,7 @@ function boot() {
     if (mode === 'run' && run.t > HZ && !run.over) pushRun(rowOf(true));
     const a = kept.get('runs', []), l = a[a.length - 1]; if (l && l.next == null && l.ms) { l.next = Math.round((Date.now() - l.ms) / 1000); kept.set('runs', a); }
     seed = opt.same && seed !== 'first' ? seed : opt.seed || word36(); run = createRun(seed, { stage: opt.stage, trip: opt.trip, crashShield: !opt.noShield }); bot = opt.auto ? createBot({ seed, cow: true, bold: opt.auto === 'bold' }) : null;
-    mode = 'run'; acc = 0; freeze = 0; keep(); view.reset(); open.hidden = end.hidden = true; panel.hidden = true; count.hidden = true; labBtn.hidden = true; hud.classList.add('is-on'); shown = { s: -1, c: -1 }; flV = 5; fl = 0; flash.style.opacity = '0'; sayEl.classList.remove('is-on'); word.classList.remove('is-on'); paintShields(-1); kept.del('live');
+    mode = 'run'; acc = 0; freeze = 0; keep(); view.reset(); open.hidden = end.hidden = true; panel.hidden = true; count.hidden = true; labBtn.hidden = true; hud.classList.add('is-on'); shown = { s: -1, c: -1 }; flV = 5; fl = 0; flash.style.opacity = '0'; sayEl.classList.remove('is-on'); word.classList.remove('is-on'); paintShields(-1); kept.del('live'); if (ears) { sfx.rest(false); sfx.quiet(); ears.reset(); }
   }
   function finish() {
     mode = 'end'; endAt = performance.now(); if (sayT > 0) sayT = 1; wordT = 0; word.classList.remove('is-on'); kept.del('live'); pushRun(rowOf(false));
@@ -68,7 +75,7 @@ function boot() {
     by.textContent = KINDS[run.cause].name; where.textContent = `${STAGES[run.stage].name}${run.trip ? ` · TRIP ${run.trip + 1}` : ''}`; score.textContent = s.toLocaleString('en-US');
     sum.textContent = `${m.toLocaleString('en-US')} m + ${run.cells} × ${CELL_PTS} · ${Math.floor(run.t / 3600)}:${String(Math.floor(run.t / HZ) % 60).padStart(2, '0')}`;
     best.textContent = pr ? 'PRACTICE' : s > was ? 'NEW BEST' : `YOUR BEST ${was.toLocaleString('en-US')}`; best.classList.toggle('is-new', !pr && s > was);
-    view.knock(run); const it = run; setTimeout(() => { if (mode === 'end' && run === it) { end.hidden = false; labBtn.hidden = false; hud.classList.remove('is-on'); } }, 1000);   // (he falls first: 0.8 s; the run was saved at the hit)
+    view.knock(run); const it = run; setTimeout(() => { if (mode === 'end' && run === it) { end.hidden = false; labBtn.hidden = false; hud.classList.remove('is-on'); if (ears) ears.card(!pr && s > was); } }, 1000);   // (he falls first: 0.8 s; the run was saved at the hit)
   }
   function paintShields(broke) { shields.forEach((el, i) => { const gone = i >= run.shields; el.classList.toggle('is-gone', gone); el.classList.toggle('is-break', i === broke); }); }
   const say = (t, ms = 1600) => { sayEl.textContent = t; sayEl.classList.add('is-on'); sayT = ms; }, pop = (v, decay) => { fl = Math.max(fl, calm ? v * 0.4 : v); flV = decay; };
@@ -106,7 +113,7 @@ function boot() {
     if (mode === 'run') {
       if (freeze > 0) freeze -= dt; else {
         acc = Math.min(acc + dt * HZ, 7);
-        while (acc >= 1 && mode === 'run') { acc -= 1; keep(); if (bot) bot.act(run); step(run); if (run.ev.length) hear(run.ev); if (run.over) finish(); if (freeze > 0) { acc = 0; break; } }
+        while (acc >= 1 && mode === 'run') { acc -= 1; keep(); if (bot) bot.act(run); step(run); if (ears) ears.tick(run); if (run.ev.length) hear(run.ev); if (run.over) finish(); if (freeze > 0) { acc = 0; break; } }
       }
       // the white flash of the beam's end (by the way, never by a clock)
       if (run.stage === BEAM && view.part(run.d) > 0.9) pop(1, 2.2);
@@ -119,8 +126,8 @@ function boot() {
   }
 
   // ---- away = held; back = 3 2 1
-  function away() { if (mode === 'run' || mode === 'count') { mode = 'held'; if (run.t > HZ) kept.set('live', rowOf(true)); } }
-  function back() { if (mode !== 'held') return; kept.del('live'); mode = 'count'; countT = 2.1; count.textContent = ''; count.hidden = false; lastAt = 0; }
+  function away() { if (sfx) sfx.rest(true); if (mode === 'run' || mode === 'count') { mode = 'held'; if (run.t > HZ) kept.set('live', rowOf(true)); } }
+  function back() { if (sfx) { sfx.rest(false); ears.again(); } if (mode !== 'held') return; kept.del('live'); mode = 'count'; countT = 2.1; count.textContent = ''; count.hidden = false; lastAt = 0; }
   document.addEventListener('visibilitychange', () => (document.hidden ? away() : back())); window.addEventListener('pagehide', away); window.addEventListener('pageshow', () => { if (!document.hidden) back(); });
   window.addEventListener('blur', () => { if (!document.hasFocus || !document.hasFocus()) away(); }); window.addEventListener('focus', () => { if (!document.hidden) back(); });
 
@@ -130,27 +137,27 @@ function boot() {
   open.addEventListener('pointerup', () => { if (mode === 'open' && panel.hidden) start(); }); again.addEventListener('pointerdown', e => { e.preventDefault(); if (mode === 'end' && performance.now() - endAt > 500) start(); }); again.addEventListener('click', () => { if (mode === 'end') start(); });
 
   // ---- the LAB panel
-  const labBtn = h('button.ar-lab', { type: 'button', onclick: () => { panel.hidden = !panel.hidden; paintPanel(); } }, 'LAB'), out = h('textarea', { hidden: true, readonly: true }), note = h('p');
+  const labBtn = h('button.ar-lab', { type: 'button', onclick: () => { panel.hidden = !panel.hidden; paintPanel(); } }, 'LAB'), out = h('textarea', { hidden: true, readonly: true }), note = h('p'), hush = h('p', { hidden: true }, 'The site’s own sound is off on this phone: turn it on with the button at the top right of the city.');
   const toggle = (label, get, set) => { const b = h('button', { type: 'button', onclick: () => { set(!get()); paintPanel(); } }, label); b.paint = () => b.setAttribute('aria-pressed', String(!!get())); return b; };
-  const stageBtns = STAGES.map((s, i) => (s.join ? null : h('button', { type: 'button', onclick: () => { opt.stage = i; start(); } }, s.name))).filter(Boolean), sws = [toggle('REAL COLORS', () => opt.real, v => { opt.real = v; colors(); }), toggle('TRIP 2 SPEED', () => opt.trip > 0, v => { opt.trip = v ? 1 : 0; }), toggle('SAME TRACK', () => opt.same, v => { opt.same = v; }), toggle('NO CRASH SHIELD', () => opt.noShield, v => { opt.noShield = v; }), toggle('SHOW FPS', () => opt.fps, v => { opt.fps = v; fpsEl.hidden = !v; })];
+  const stageBtns = STAGES.map((s, i) => (s.join ? null : h('button', { type: 'button', onclick: () => { opt.stage = i; start(); } }, s.name))).filter(Boolean), sws = [toggle('REAL COLORS', () => opt.real, v => { opt.real = v; colors(); }), toggle('TRIP 2 SPEED', () => opt.trip > 0, v => { opt.trip = v ? 1 : 0; }), toggle('SAME TRACK', () => opt.same, v => { opt.same = v; }), toggle('NO CRASH SHIELD', () => opt.noShield, v => { opt.noShield = v; }), toggle('SOUND', () => soundOn, v => { soundOn = v; kept.set('sound', v ? 1 : 0); if (sfx) sfx.on = v; }), toggle('SHOW FPS', () => opt.fps, v => { opt.fps = v; fpsEl.hidden = !v; })];
   const runsText = () => ['date, seed, trip, from, meters, cells, score, seconds, ended by, hits (prop@second), quit early, seconds until the next run, practice, big cells taken, big cells passed, stage reached, colors, crash shield, rules', ...kept.get('runs', []).map(r => [r.at, r.seed, r.trip, r.from, r.m, r.c, r.s, r.t, r.end, r.hits.join(' ') || '-', r.quit ? 'quit' : '-', r.next == null ? '-' : r.next, r.pr ? 'practice' : '-', r.big ?? '-', r.miss ?? '-', r.stage || String(r.end).split('/')[0], r.col || 'test', r.cs === 0 ? 'off' : 'on', r.v || 'R1'].join(', '))].join('\n');
   const copy = h('button', { type: 'button', onclick: () => { const t = runsText(), n = t.split('\n').length - 1, no = () => { out.hidden = false; out.value = t; out.focus(); out.select(); note.textContent = 'Copy it from the box.'; }; try { navigator.clipboard.writeText(t).then(() => { note.textContent = `${n} runs copied.`; }, no); } catch { no(); } } }, 'COPY MY RUNS');
-  const panel = h('div.ar-panel', { hidden: true }, h('h3', 'START AT (PRACTICE)'), h('div.ar-row', ...stageBtns), h('h3', 'SWITCHES'), h('div.ar-row', ...sws), copy, note, out,
-    h('p.ar-credits', 'The alien, his ship and the astronaut: made with Meshy. The Earth: NASA Earth Observatory (Blue Marble). The moon over the farm: NASA’s Scientific Visualization Studio (CGI Moon Kit). The moon buggy: Quaternius (CC0). Everything else is made in code.'));
-  const paintPanel = () => { sws.forEach(b => b.paint()); if (!panel.hidden && !note.textContent) note.textContent = `${kept.get('runs', []).length} runs on this phone.`; };
+  const panel = h('div.ar-panel', { hidden: true }, h('h3', 'START AT (PRACTICE)'), h('div.ar-row', ...stageBtns), h('h3', 'SWITCHES'), h('div.ar-row', ...sws), hush, copy, note, out,
+    h('p.ar-credits', 'The alien, his ship, the astronaut, the combine and the burning rocks: made with Meshy. The Earth: NASA Earth Observatory (Blue Marble). The moon over the farm: NASA’s Scientific Visualization Studio (CGI Moon Kit). The moon buggy: Quaternius (CC0). The sounds: generated with ElevenLabs. Everything else is made in code.'));
+  const paintPanel = () => { sws.forEach(b => b.paint()); hush.hidden = !(soundOn && sfx && audioHushed()); if (!panel.hidden && !note.textContent) note.textContent = `${kept.get('runs', []).length} runs on this phone.`; };
   app.append(labBtn, panel); paintPanel();
 
   new ResizeObserver(() => view.resize()).observe(stage); window.addEventListener('orientationchange', () => view.resize());
   run.v = 15000; requestAnimationFrame(frame);
   // (tests: the run, the view, the page's mode)
-  window.__ar = { run: () => run, mode: () => mode, view, start, opt, runsText, colors, hear, hold: on => { mode = on ? 'held' : 'run'; }, frames: () => frames };
+  window.__ar = { sfx, ears, run: () => run, mode: () => mode, view, start, opt, runsText, colors, hear, hold: on => { mode = on ? 'held' : 'run'; }, frames: () => frames };
   document.body.dataset.ready = '1'; view.idle(true);
   /** the page's own little moves once, unseen, before the first tap: the first one of a session costs the picture two frames, whichever it is */
   const rehearse = async () => {
     const dim = [{ opacity: 0.0019 }, { opacity: 0.0021 }], grow = [{ opacity: 0.0019, transform: 'scale(0.7)' }, { opacity: 0.0021, transform: 'scale(1.4) rotate(8deg)' }], o = { duration: 320 }; word.textContent = sayEl.textContent = 'GO';
     try { await Promise.race([Promise.all([hud.animate(dim, o), flash.animate(dim, o), word.animate(grow, o), sayEl.animate(dim, o), plus.animate(grow, o), cEl.animate(grow.map(k => ({ transform: k.transform })), o), shields[0].animate(grow, o)].map(a => a.finished)), new Promise(r => setTimeout(r, 700))]); } catch { /* polish */ } word.textContent = sayEl.textContent = '';
   };
-  view.ready.then(rehearse).then(() => { loaded = true; document.body.dataset.loaded = '1'; tap.textContent = 'TAP TO RUN'; if (opt.auto) start(); });
+  view.ready.then(rehearse).then(() => Promise.race([heard, new Promise(r => setTimeout(r, 2500))])).then(() => { loaded = true; document.body.dataset.loaded = '1'; tap.textContent = 'TAP TO RUN'; if (opt.auto) start(); });
   // (the phone took the picture away: the run waits, then 3 2 1)
   view.renderer.domElement.addEventListener('webglcontextlost', away); view.renderer.domElement.addEventListener('webglcontextrestored', () => { if (!document.hidden) back(); });
 }

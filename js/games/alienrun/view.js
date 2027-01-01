@@ -19,8 +19,9 @@ import { createShip } from './ship.js';
 import { createFlight } from './flight.js';
 import { createFarm, BARN, COW_BIG } from './farm.js';
 import { createFx } from './fx.js';
+import { DOWN, OUT, CLOSE } from './places.js';
 
-const LM = LANE / 1000, FAR = 150, DEG = Math.PI / 180, DOWN = 0.15, OUT = 0.4;   // (the crash: he touches the ground, he leaps out: shares of the stage; OUT = engine.js#flying)
+const LM = LANE / 1000, FAR = 150, DEG = Math.PI / 180;
 const ease = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = x => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); }, mix2 = (a, b, k) => a + (b - a) * k;
 
 export function createView(host, { calm = false } = {}) {
@@ -71,7 +72,7 @@ export function createView(host, { calm = false } = {}) {
   const tiers = createTiers({ stutter: true, apply: t => { tier = t; if (fx) fx.tier(t); if (FL) FL.tier(t); if (FR) FR.tier(t); } }); let tier = 2;
   async function make() {
     const f = await loadFiles(); moon = createMoon(scene, f); FL = createFlight(scene, f); FL.tier(tier); MP = createProps(scene, f.props); FR = createFarm(scene, f.props, { moon: f.moon }); FR.tier(tier); const saucer = () => { const g = build(0, SAUCER), c = g.attributes.color, a = new Float32Array(c.count * 4), t = new THREE.Color(); for (let i = 0; i < c.count; i++) { t.setRGB(c.getX(i), c.getY(i), c.getZ(i)).convertLinearToSRGB(); a[i * 4] = t.r; a[i * 4 + 1] = t.g; a[i * 4 + 2] = t.b; } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); return g; };
-    ship = createShip(scene, f.props && f.props.ufo, f.props ? null : saucer()); him = createAlien(scene, f.alien); fx = createFx(scene); fx.tier(tier); have.alien = !!f.alien; have.props = !!f.props; have.earth = !!(f.day && f.clouds); have.moon = !!f.moon;
+    ship = createShip(scene, f.props && f.props.ufo, f.props ? null : saucer()); him = createAlien(scene, f.alien); him.onStep = moon => { if (S.onStep && S.ko < 0) S.onStep(moon); }; fx = createFx(scene); fx.tier(tier); have.alien = !!f.alien; have.props = !!f.props; have.earth = !!(f.day && f.clouds); have.moon = !!f.moon;
     // (everything is drawn once, unseen, so no program and no picture is left for a run)
     const was = []; scene.traverse(o => { if (o.isMesh) { was.push([o, o.visible, o.count]); o.visible = true; if (o.isInstancedMesh && !o.count) o.count = 1; } }); moon.warm(); MP.warm(); FR.warm(); FL.warm(false); cam.updateMatrixWorld(); cam.getWorldDirection(front).multiplyScalar(9).add(cam.position); fx.warm(true, front.x, front.y, front.z); renderer.setRenderTarget(out.main); try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch { /* the first draw compiles */ }
     out.draw(scene, cam, true); FL.warm(true); out.draw(scene, cam, true); for (const [o, v, n] of was) { o.visible = v; if (o.isInstancedMesh) o.count = n; } moon.hide(); FL.reset(); FR.reset(); fx.warm(false); ready = true; return true;
@@ -151,7 +152,7 @@ export function createView(host, { calm = false } = {}) {
         else put(m, j, xx, py, z, 1, 1, 1);
       }
       // the white edge: never thinner than EDGE_PT points from the moment he has to read it (SEEN); farther away it shrinks with the road
-      if (id === 'fire' && was && was[i] > 0 && dist <= 0 && !o.hit && Math.abs(o.x / 1000 - x) < 2.9 && S.ko < 0) FL.flare(o.x / 1000 - x, 0.35); if (was) was[i] = dist > 0 ? 1 : 0;   // (a rock goes by one lane away: the field flares)
+      if (id === 'fire' && was && was[i] > 0 && dist <= 0 && !o.hit && Math.abs(o.x / 1000 - x) < CLOSE && S.ko < 0) FL.flare(o.x / 1000 - x, 0.35); if (was) was[i] = dist > 0 ? 1 : 0;   // (a rock goes by one lane away: the field flares)
       const ed = S.real && !(o.hit && z > -0.5) && EDGES[id];
       if (ed && !ed[4] && gone < 0.6 && z > -FR.F.cut) {
         const far = Math.min(-z, o.v * SEEN / 1000 * (100 + (K.k || 0)) / 100) + rig.z, T = Math.max(0.09, EDGE_PT * far / ptAt), y = ed[1] + (ed[0] === 1 ? -0.25 : 0.3) * T + (id === 'drone' ? Math.sin(S.t * 5 + i) * 0.05 : py) + (id === 'doorlow' ? -3.3 : 6.2) * gone, wide = id === 'duster' ? ed[2] : ed[2] + (o.n - 1) * LM, L = (fly ? 3 : 1.3) * far / ptAt;
