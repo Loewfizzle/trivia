@@ -39,3 +39,28 @@ One helper who built nothing saw two silent clips of 10 s, day fog and clear nig
 ## The overdue tests
 - `sideways-cross` (Node, Chromium, WebKit; gems; to the city): 22 / 22, nothing skipped
 - `e2e-sideways-rematch`: 26 / 26 · `e2e-steer-touch` (real touches in WebKit): 41 / 41
+- `sideways-sitting` (15 PLAY AGAINs on one page, night + day, three of them through the mouth): 26 / 26
+- `sideways-uploads`: 3.3 KB a frame by night, 2.5 by day; the most 51 KB in one frame, nothing whole in a run
+- the eight-phone match: NOT TESTED (last run in U7)
+
+## THE LINES (4x CPU, 390 x 844 at 3x)
+| | the line | U10, in the city | now, in the city | inside the moment, with a chase |
+| --- | --- | --- | --- | --- |
+| code | 970 KB | 969.7 | 969.6 | |
+| draw calls, night / day | 52 / 45 | 40 (box 42) / 23 (24) | 40 (box 42) / 23 (24) | 42 / 31, in the city 43 / 26 |
+| our own garbage | 4 KB a second | 2.4 / 3.3 | 2.1 / 3.1 | |
+| three.js' own | 72 / 48 | 51.7 / 28.9 | 51.5 / 29.5 | |
+| NO LEAK | 1 MB in 20 s | 0.68 to 0.74 | 0.67 to 0.72 | 0.76 to 0.87 in 30 s |
+| frames | 60 fps | 59.9 | 59.9, 0 of 1171 over 20 ms | 59.9, 0 of 1770 over 20 ms: fog by day, clear by night, the city by both |
+| sound files | 560 / 760 KB | 344 / 697 | untouched | |
+
+The chip's own time a frame, OUTSIDE the moment, against 373c99ed: clear night +0.6 %, fog day −1.0 %, clear day −1.6 %, snow night −0.5 %, storm day −0.4 %, city night 0.0 %. Inside it: night 3.6 ms (2.8 outside), fog day 3.8 (3.1), city night 3.6 (3.0), far under a frame's 16.7.
+
+## The reds + their causes
+- THE PER-GAME BUDGET (970.1 KB): old history out of the comments.
+- The moment ran on through a pause: its clock stands now.
+- `sideways-lab` FX SPEED (4 of 1961 frames late) with four browsers at once: its timed sections were no timing run. They take the machine for themselves now; alone 0 of 1964.
+- `sideways-lab` NUCLEAR day storm: a late frame made the melt's step 0.12 a frame. The step is measured on the moment's own clock now, with the same bound.
+
+## OPEN FOR BEN
+Nothing.
