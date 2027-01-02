@@ -123,7 +123,7 @@ export function createPilot(file) {
     // (the player looks down at him: he holds his face up to them, the more the steeper they look)
     cam.copy(U.uEye.value).applyMatrix4(inv.copy(group.matrixWorld).invert()); const steep = clamp(Math.atan2(cam.y, Math.hypot(cam.x, cam.z)), 0, 1.45), up = -Math.min(0.78, 0.19 + 0.5 * steep * steep);
     // (behind him he turns as far as he can and looks up; straight behind him he lets go: no flip from one side to the other)
-    const lx = L[0], ly = L[1] - 48, lz = L[2], far = Math.hypot(lx, lz) + 30, turn = clamp(Math.atan2(lx, Math.abs(lz) * 0.9 + 30), -1.15, 1.15), down = clamp(Math.atan2(-ly, far) * 0.5 + (lz < 0 ? -0.14 * clamp(-lz / 60, 0, 1) : 0), -0.3, 0.35) + up;
+    const lx = L[0], ly = L[1] - 48, lz = L[2], far = Math.hypot(lx, lz) + 30, turn = clamp(Math.atan2(lx, Math.abs(lz) * 0.9 + 30), -1.15, 1.15), down = clamp(Math.atan2(-ly, far) * 0.5 + (lz < 0 ? -0.14 * clamp(-lz / 60, 0, 1) : 0), -0.3, 0.16) + up;
         const yaw = spring(st.yaw, turn, 15, 0.85, dt), pitch = spring(st.pitch, down, 15, 0.9, dt), duck = go('duck', S.duck, 52, 0.85, 9, dt), cheer = go('cheer', S.cheer, 34, 0.62, 11, dt), slump = go('slump', S.slump, 9, 0.9, 8, dt), glass = go('glass', S.glass, 16, 0.75, 9, dt), wave = go('wave', S.wave, 14, 0.65, 8, dt);
     const br = sin(t * 2.2) * live, sway = sin(t * 0.73) * live;
     // SITTING: his hands on the glass beside him. Every few seconds the one on the ball's side moves toward the ball
@@ -137,9 +137,9 @@ export function createPilot(file) {
     if (cheer > 0.001) { const h = t * 13, u = Math.abs(sin(h)) * live, w = sin(h) * live; put(T, 0, w * 1.5, u * 5, 1); put(T, 3, 0, yaw * 0.25, w * 0.07); put(T, 6, pitch - 0.16 + u * 0.06, yaw * 0.6, w * 0.1); T[9] = 0.4; hands(T, [29, 45, 6], [0.1, 0.99, -0.05], [-0.1, 0.05, 1]); T[HAND + 1] += w * 4; T[HAND + 10] -= w * 4; mixin(O, T, cheer); }
     if (duck > 0.001) { const w = sin(t * 47) * 0.25 * live; put(T, 0, yaw * 1.5 + w, -15, -2); put(T, 3, 0.16, yaw * 0.2, 0); put(T, 6, 0.1 + up * 0.85, yaw * 0.35, w * 0.05); T[9] = 0.5; hands(T, [33, 46, 8], [-0.5, 0.86, -0.1], [-0.86, -0.5, 0.1]); mixin(O, T, duck); }
     build(O);
-    // HIS FACE: a blink every few seconds (sometimes two)
-    const bs = t / 2.7, bn = Math.floor(bs), at = (bs - bn) * 2.7 - 0.4 - hash(bn + 91) * 1.6, two = hash(bn + 7) > 0.72, blink = Math.max(1 - Math.abs(at - 0.07) / 0.085, two ? 1 - Math.abs(at - 0.3) / 0.085 : 0), happy = Math.max(cheer, wave);
-    face.set(clamp(Math.max(smooth(blink * 1.5), 0.42 * slump, 0.3 * duck), 0, 1), clamp(0.5 * happy + 0.1 * glass - slump, 0, 1), clamp(0.75 + 0.25 * happy - 1.6 * slump - 1.1 * duck, -1, 1), clamp(Math.max(happy * (0.9 + 0.1 * sin(t * 13) * live), glass * 0.18, duck * 0.2), 0, 1)); gaze.set(yaw * 0.012, -pitch * 0.02);
+    // HIS FACE: a short blink every five seconds
+    const bs = t / 5.4, bn = Math.floor(bs), at = (bs - bn) * 5.4 - 0.6 - hash(bn + 91) * 4, blink = 1 - Math.abs(at - 0.06) / 0.06, happy = Math.max(cheer, wave);
+    face.set(clamp(Math.max(0.85 * smooth(blink * 1.5), 0.42 * slump, 0.3 * duck), 0, 1), clamp(0.5 * happy + 0.1 * glass - slump, 0, 1), clamp(0.75 + 0.25 * happy - 1.6 * slump - 1.1 * duck, -1, 1), clamp(Math.max(happy * (0.9 + 0.1 * sin(t * 13) * live), glass * 0.18, duck * 0.2), 0, 1)); gaze.set(yaw * 0.012, -pitch * 0.02);
   }
   update(0, { look: [0, 0, 400], t: 0 });
   return { group, update, flash, mesh, tris: g.index.count / 3 };

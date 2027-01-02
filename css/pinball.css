@@ -73,6 +73,7 @@
 .pn-real .pn-score, .pn-real .pn-goal, .pn-real .pn-tap span, .pn-real .pn-over span, .pn-real .pn-sum span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pn-real .pn-hud { width: 100%; height: 38px; margin-left: -50%; box-sizing: border-box; padding: 0 12px; }
 .pn-real .pn-hud::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -60px; bottom: -2px; background: linear-gradient(#020406 40%, #071016); border-bottom: 1px solid var(--pn-steel); box-shadow: inset 0 -2px 0 #0d3a47; }
+.pn-real .pn-hud.is-open::before { visibility: hidden; }
 .pn-real .pn-line { height: 21px; margin-bottom: 3px; }
 .pn-real .pn-balls i { width: 16px; height: 16px; }
 .pn-real .pn-stop, .pn-real .pn-lab { min-height: 44px; border: 1px solid var(--pn-steel); border-radius: 3px; background: linear-gradient(#22303a, #10181e); color: var(--pn-lit); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); }

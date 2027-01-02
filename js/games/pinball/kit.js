@@ -54,7 +54,7 @@ vec3 pnLit(vec3 p, vec3 n, vec3 col, float metal, float rough, float mirror) {
   vec3 f0 = mix(vec3(0.045), col, metal), F = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0);
   vec3 c = col * (1.0 - metal) * (uCheap > 0.5 ? vec3(0.5, 0.56, 0.6) * (0.62 + 0.38 * n.y) : pnEnv(n, 6.0)) * (0.25 + 0.75 * L) * 1.15;
   c += pnEnv(r, uCheap > 0.5 ? 3.0 + rough * 3.0 : rough * 6.0) * F * (0.3 + 0.7 * L) * mirror;
-  vec3 body = col * (1.0 - metal) + col * metal * 0.3; c += body * uWash * (0.2 + 0.4 * max(n.y, 0.0)) + F * uWash * 0.1; c += (body + F * 0.35) * B * vec3(0.1, 0.9, 1.1) * (0.4 + 0.6 * max(n.y, 0.0)) * 1.6;
+  vec3 body = col * (1.0 - metal) + col * metal * 0.3; c += body * uWash * (0.25 + 0.55 * max(n.y, 0.0)) + F * uWash * 0.1; c += (body + F * 0.35) * B * vec3(0.1, 0.9, 1.1) * (0.4 + 0.6 * max(n.y, 0.0)) * 1.6;
   for (int i = 0; i < ${NF}; i++) { vec3 d = uFP[i].xyz - p; float q = dot(d, d) / (uFP[i].w * uFP[i].w); if (q > 9.0) continue; vec3 l = normalize(d), h = normalize(l + v); float a = 1.0 / (1.0 + 4.0 * q * q) * smoothstep(9.0, 4.0, q), nl = max(dot(n, l) * 0.85 + 0.15, 0.0); c += uFC[i] * a * (body * nl + F * pow(max(dot(n, h), 0.0), mix(90.0, 10.0, rough)) * 2.5); }
   return c; }
 `;
@@ -76,7 +76,7 @@ void main() { vec3 n = normalize(vN); float k = 1.0, g = vM.z * uGlowK; if (vM.w
 
 /** GLASS + clear plastic: nearly nothing where you look through it, bright where it bends: vertex color, aM.x = how much of it is always there, aM.y = how strong its edge is */
 export const glass = (o = {}) => over(new THREE.ShaderMaterial({ vertexColors: true, vertexShader: SOLID_V, uniforms: own(), side: THREE.DoubleSide, fragmentShader: `${LIT} varying vec3 vC; varying vec4 vM; varying vec3 vN; varying vec3 vP; varying vec2 vB;
-void main() { vec3 n = normalize(vN), v = normalize(uEye - vP); if (dot(n, v) < 0.0) n = -n; float f = pow(1.0 - dot(n, v), 3.0); vec3 r = pnEnv(reflect(-v, n), 1.0); float s = max(r.r, r.b); float a = clamp(vM.x + vM.y * f + 0.06 * s * vM.x * 5.0, 0.0, 0.9); vec3 c = vC * (0.35 + 0.65 * uRoom) + r * 0.25 + uWash * 0.4; for (int i = 0; i < ${NF}; i++) { vec3 d = uFP[i].xyz - vP; float q = dot(d, d) / (uFP[i].w * uFP[i].w); c += uFC[i] / (1.0 + 6.0 * q * q) * 0.5; } gl_FragColor = vec4(pnScreen(c), a); }`, ...o }));
+void main() { vec3 n = normalize(vN), v = normalize(uEye - vP); if (dot(n, v) < 0.0) n = -n; float f = pow(1.0 - dot(n, v), 3.0); vec3 r = pnEnv(reflect(-v, n), 1.0); r = min(r, vec3(0.5, 0.62, 0.68)); float s = max(r.r, r.b); float a = clamp(vM.x + vM.y * f + 0.06 * s * vM.x * 5.0, 0.0, 0.9); vec3 c = vC * (0.35 + 0.65 * uRoom) + r * 0.25 + uWash * 0.4; for (int i = 0; i < ${NF}; i++) { vec3 d = uFP[i].xyz - vP; float q = dot(d, d) / (uFP[i].w * uFP[i].w); c += uFC[i] / (1.0 + 6.0 * q * q) * 0.5; } gl_FragColor = vec4(pnScreen(c), a); }`, ...o }));
 
 /** LINES OF LIGHT (walls, ramps' edges, rings, slingshots), all in one draw: color · aL = which group (its strength: uG), how far along (0 … 1), across (-1 … 1). A light that runs along a group: uRun (0 … 1, over 1 = none) */
 export const GROUPS = 16;

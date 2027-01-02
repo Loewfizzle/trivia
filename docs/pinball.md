@@ -1,8 +1,8 @@
 # PINBALL (no name yet; the folder label is never shown on a screen)
 
-A pinball table, iPhone upright, two flippers, three balls. Ben's decisions: `docs/games/plan.md` "PINBALL". **State: P2, CALM THE BALL + FREE THE ALIEN: still gray, no art; the whole game's rules are in: clamps, beam, two balls, jackpots, he flies off.** The lab only
+A pinball table, iPhone upright, two flippers, three balls. Ben's decisions: `docs/games/plan.md` "PINBALL". **State: P3, THE LOOK: the finished picture over P2's rules, which did not move by a byte (`?look=gray` = the gray table).** The lab only
 (/pinball-lab: noindex, linked from nowhere, no Firebase, no /api, nothing counts). Not in config.js, metas.js, the city, the dailies or the database.
-Passes: `docs/games/passes/pinball-p1.md` (the feel test) · `docs/games/passes/pinball-p2.md` (the calmer bounce, the alien's story, the announcer). Ben's rule: fun is proven in gray BEFORE any art; no fun after one round of fixes = it stops.
+Passes: `docs/games/passes/pinball-p1.md` (the feel test) · `docs/games/passes/pinball-p2.md` (the calmer bounce, the alien's story, the announcer) · `docs/games/passes/pinball-p3.md` (the look). Ben's rule: fun is proven in gray BEFORE any art; no fun after one round of fixes = it stops.
 
 ## THE ENGINE (`js/games/pinball/engine.js`, pure, whole numbers, 480 steps a second)
 - `createGame(seed, { practice, bounce, show })` → `press(g, 'l' | 'r', 1 | 0)` · `plunge(g, 1 | 0 | null)` (null = put back without a throw) → `step(g)`; `replay({ seed, log, bounce })`, `stateHash(g)`; `g.ev` = what a step tells the view and the ears (`EV`).
@@ -50,19 +50,47 @@ Left half, right half, a finger keeps its side, a side falls with its last finge
 - TRAP: after one long picture a browser draws BEFORE it hands over the touches that waited. Caught up in one go they all came at once; `soft` spreads it over six pictures, and each finds its own time.
 - TRAP: after play WebKit sometimes sends no `click` for a tap. Every button here acts on its own press + lift (`onPress`).
 
-## THE VIEW (`view.js`, `look.js`)
-three.js 0.160, one fixed camera (`CAMERA`: Ben's numbers). `layout` + `spotOf` are pure: how the 390 x 844 picture lies on any screen; with Safari's bars it is the same camera, smaller. Never resized while a ball moves. 78 draws with two balls, 13,700 triangles, no textures but the words on the floor (one canvas each, drawn before the start), no lights that move.
-- **A BALL IS NEVER COVERED**: both are drawn after everything but the rails (`renderOrder` 4.5, no depth question asked). The words lie on the floor under them (1.6).
-- **ONLY THE CLAMPS ARE YELLOW.** White arrow = shoot here. Cyan = the beam. Green = the alien and his laser.
-- `hear(ev)` = what the view learns from a step (laser, clamp, words, ship); `draw(g, dt)` eases toward the game's state, so a picture is right even when it missed the event.
-- TRAP: a fade in the numbers' line cost 184 ms when it ended (the strip over the 3D picture was painted again). The steel balls switch at once and keep a layer of their own.
+## THE VIEW (`view.js`; the gray one: `gray.js` + `look.js`)
+three.js 0.160, one fixed camera (`frame.js#CAMERA`: Ben's numbers). `frame.js` is pure and shared by both pictures: `layout` + `spotOf` (how the 390 x 844 picture lies on any screen; with Safari's bars it is the same camera, smaller), where a held ball is seen, the words. Never resized while a ball moves. `view.js` only reads the game.
+
+| file | what it is |
+| --- | --- |
+| `kit.js` | THE LIGHT: one picture of a dark hangar with six strips (drawn in code) that all metal mirrors, the one shader for steel, paint and plastic, lines of light, the output with its glow |
+| `shapes.js` | the builder (blocks, lathes, tubes) + `MAT`, every material |
+| `build.js` | what stands still, out of `table.js`'s own shapes: one draw each for solids, painted tops, wires, clear plastic, light |
+| `moving.js` | flippers, bumpers, slingshots, targets, the beam's door, spinner, plunger |
+| `places.js`, `lamps.js`, `pad-lamps.js` | where runways, lamps and arrows lie; the floor's shader; every lamp in one draw |
+| `balls.js` | the two balls, their shadows and streaks |
+| `saucer.js`, `pilot.js`, `clamps.js` | the ship, the alien (THE ALIEN RUNNER's own model, never changed), the three clamps |
+| `fx.js`, `show.js` | the show's parts · what each event sets off, and how every lamp stands at every moment |
+| `dots.js` | THE DOT DISPLAY: letters of an old machine, five by seven, made in code (`big` = twice the dots, three thick) |
+
+- **A BALL IS NEVER COVERED**: both are drawn after everything but the wires (`renderOrder` 4.5, no depth question asked), the wires once more over them at a third. Words lie on the floor under them (1.6).
+- **THE LAW OF PLACES**: decoration stands only inside `table.js`'s solid shapes, outside the walls or flat in the floor. `pinball-look.mjs --seen` lays a ball at every spot it can reach, 10 mm apart.
+- **THE BALL mirrors what stands still on its own face** (`balls.js`): a pale ceiling, a thin dark line, the real floor under it, one hot spot. With the hangar's true reflection it looked like a painted bottle cap: the bright patch wandered as it rolled.
+- **THE COLORS**: white = shoot here · cyan = the beam, jackpots · green = ship, alien, his laser · yellow = the clamps, dim hazard paint · red = bumpers, targets · the rest teal night, dark asphalt, cool steel. Steel stays darker than the ball: bright rails hid it.
+- **GLOW rides in the picture's alpha**: only what is lit writes it. A see-through thing leaves it alone (`over`), pure light adds to it (`glowing`).
+- **ONLY A JACKPOT OR MORE LIGHTS THE WHOLE TABLE** (`uWash`), and then the floor and the lamps, hardly the steel, never the ball.
+- `hear(ev)` = what the view learns from a step; `draw(g, dt)` eases toward the game's state, so a picture is right even when it missed the event. `warm()` draws everything once, unseen, before the start.
+- TRAP: a tube scaled long is scaled thick too: the plunger's spring is eleven rings that move apart.
+- TRAP: a fade in the numbers' line cost 184 ms when it ended (the strip over the 3D picture was painted again).
+
+## THE FLOOR (`scripts/build-pinball-floor.mjs "<chrome>"`; `--only=paint,light` · `--preview=<folder>`)
+Everything painted comes out of `table.js` + `places.js`, in code: floor.webp 1280 x 2560 (445 KB), light.webp 640 x 1280 (the baked light and shadows, times two), beam.webp (what the open beam throws). The script counts its own law: no area over 35 % bright, nothing pure black. After a change: a new `?v=` in `view.js`.
+The ship: `python -P -E scripts/build-pinball-models.py` (Ben's 114 MB file, read only → ship.glb, 12,576 triangles, 557 KB).
+
+## SPEED (`view.js#STEPS`, `kit/tiers.js`)
+0 everything · 1 a smaller glow · 2 fewer sparks · 3 simpler mirrors. They switch by themselves when pictures run late, never less sharpness; `?step=0..3` holds one. The limits: 90 draws, 120,000 triangles, 400 sparks, 60 MB of pictures, no live shadow maps. COPY MY RUNS says pictures a second, the slowest one and the step of every game.
+
+## THE SCREEN (`dots.js`, css/pinball.css "THE SCREEN (P3)")
+Score and goal line are the dot display over the table; the start card lets the table be seen, a lamp show sweeps it every 4 s, the switches lie on the apron. Credits: in the LAB panel (*.md never ships).
 
 ## THE SOUNDS (`sfx.js`, `ears.js`, `mix.js`)
 50 files, all 51 of Ben's picks (two share a file), packed by `scripts/build-pinball-sounds.py` from Downloads\NEON\pinball-sounds (781 KB, none over 64 KB). `ears.js` hears the game step by step; `mix.js` has every level. The flippers' sound is asked for in the touch's own event (`lab.js`), never in `ears.js`. Louder with the hit's speed, a small stray of the pitch, two very quiet rolls that stop with the ball.
 **THE ANNOUNCER** (ON / OFF on the start screen and in the LAB, kept on the phone): one word at a time, a bigger word waits for a smaller one to end, everything else dips under him (`mix.js#BIG`, `AFTER`). The alien makes a sound at most every 6 s (`ALIEN_EVERY`).
 
 ## THE LAB (`lab.js`)
-`?seed=word` · `?fps=1` · `?sound=0` · `?auto=masher|aimer` (a bot plays) · `?practice=1` · `?bounce=calm|calmest` · `?talk=0` · `?show=clamps|beam|two|jackpot|super|escape` (practice, right at that moment; the same six buttons in the panel). The panel (start + end only): the six moments, the last 20 games, COPY MY RUNS (score, bounce, clamps, beams, jackpots, ships freed). localStorage `pn:`. `window.__pn` = the tests' door.
+`?seed=word` · `?fps=1` · `?sound=0` · `?auto=masher|aimer` (a bot plays) · `?practice=1` · `?bounce=calm|calmest` · `?talk=0` · `?look=gray` · `?step=0..3` · `?show=clamps|beam|two|jackpot|super|escape` (practice, right at that moment; the same six buttons in the panel). The panel (start + end only): the six moments, the last 20 games, COPY MY RUNS (score, bounce, clamps, beams, jackpots, ships freed). localStorage `pn:`. `window.__pn` = the tests' door.
 
 ## THE PROOF (`node scripts/pinball-proof.mjs`)
 `--only map` the shot map · `still` a ball laid down every 10 mm, with the beam shut and open · `games --who masher|aimer --games 300 --bounce calm|calmest` (the aimer's 300 take 5 minutes; also: two balls never inside each other) · `hash` the 10 golden games, each with two balls in it.
@@ -71,3 +99,4 @@ three.js 0.160, one fixed camera (`CAMERA`: Ben's numbers). `layout` + `spotOf` 
 ## THE TESTS
 `tests/pinball-engine.test.mjs` · `tests/pinball-lab.test.mjs` · `tests/pinball-sounds.test.mjs` · in a browser `node tests/integration/pinball-lab.mjs "<chrome>" --base http://localhost:<port> --touch --hash --wk` (real fingers in Chromium + WebKit) · `--shots <folder>` · `--speed`.
 WebKit's test protocol can't lift one finger while another stays down: that one case runs in Chromium and in the unit test only. The speed test plays a recorded game with two balls: a bot thinking in the page costs more than the game.
+`node tests/integration/pinball-look.mjs "<chrome>" --base http://localhost:<port>` `--seen` (nothing new hides a ball) · `--story` (the whole story on every step: draws, triangles, sparks, memory) · `--biggest --cpu 4` (speed in the biggest show) · `--load` · `--shots <folder>`.

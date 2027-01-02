@@ -50,7 +50,7 @@ function cabinet(S, L) {
 
 /** both ramps (clear), their posts, the chrome wires behind them */
 function rampsAndRails(S, L, C, R) {
-  const clear = [0x2fa9c8, 0.05, 0.4, 0, 0], edge = [0xd8f6fb, 0.34, 0.5, 0, 0], faint = [0xd8f6fb, 0.2, 0.3, 0, 0], h = RAMP.high, up = 15;
+  const clear = [0x2fa9c8, 0.05, 0.4, 0, 0], edge = [0x6fc6da, 0.24, 0.3, 0, 0], faint = [0xd8f6fb, 0.11, 0.3, 0, 0], h = RAMP.high, up = 15;
   for (const side of [0, 1]) {
     const f = side ? v => 93 - v : v => v, x0 = PX(side ? f(23.9) : 14.1), x1 = PX(side ? f(14.1) : 23.9), z0 = Z(FOOT), z1 = Z(CREST), z2 = PZ(31.6), g = side ? G.rampR : G.rampL, hi = z => (z > z1 ? (z0 - z) / (z0 - z1) * h : h);
     C.flat([x0, 1, z0], [x1, 1, z0], [x1, h, z1], [x0, h, z1], clear); C.flat([x0, h, z1], [x1, h, z1], [x1, h, z2], [x0, h, z2], clear);
@@ -58,7 +58,9 @@ function rampsAndRails(S, L, C, R) {
     C.flat([x0, h, z2], [x1, h, z2], [x1, h + up, z2], [x0, h + up, z2], clear);
     // (thin bright cross lines cut into the bed: it reads as a slope)
     for (const k of [0.36, 0.72]) { const z = z0 + (z1 - z0) * k, y = hi(z) + 0.5; C.flat([x0 + 3, y, z + 0.7], [x1 - 3, y, z + 0.7], [x1 - 3, y + 0.6, z - 0.7], [x0 + 3, y + 0.6, z - 0.7], faint); }
-    { const at = (x, k) => [x, hi(z0 + (z1 - z0) * k) + 0.8, z0 + (z1 - z0) * k], gleam = [0xd8f6fb, 0.13, 0.2, 0, 0]; C.flat(at(x0 + 3, 0.1), at(x0 + 3, 0.24), at(x1 - 3, 0.66), at(x1 - 3, 0.44), gleam); C.flat(at(x0 + 3, 0.29), at(x0 + 3, 0.33), at(x1 - 3, 0.77), at(x1 - 3, 0.71), gleam); }
+    // (one soft gleam across the bed: five thin sheets, each a little narrower; the plastic's own thickness shows at its foot)
+    { const at = (x, k) => [x, hi(z0 + (z1 - z0) * k) + 0.8, z0 + (z1 - z0) * k], gleam = [0xbfeaf5, 0.032, 0, 0, 0]; for (let q = 0; q < 5; q++) { const a = 0.05 + q * 0.035, b = 0.45 - q * 0.035; C.flat(at(x0 + 3, a), at(x0 + 3, b), at(x1 - 3, b + 0.34), at(x1 - 3, a + 0.34), gleam); } }
+    for (const [x, d] of [[x0, 2.6], [x1, -2.6]]) C.flat([Math.min(x, x + d), 1.4, z0], [Math.max(x, x + d), 1.4, z0], [Math.max(x, x + d), h + 0.4, z1], [Math.min(x, x + d), h + 0.4, z1], [0x4fb7cc, 0.3, 0.3, 0, 0]);
     for (const x of [x0, x1]) { const w = 2; C.flat([x - w, up, z0], [x + w, up, z0], [x + w, h + up, z1], [x - w, h + up, z1], edge); C.flat([x - w, h + up, z1], [x + w, h + up, z1], [x + w, h + up, z2], [x - w, h + up, z2], edge); }
     // its edges carry light: both upper ones in one line from the left mouth over the crest to the right mouth
     L.line([[x0, up + 0.6, z0], [x0, h + up + 0.6, z1], [x0, h + up + 0.6, z2], [x1, h + up + 0.6, z2], [x1, h + up + 0.6, z1], [x1, up + 0.6, z0]], 4.6, CYAN, g);

@@ -63,7 +63,7 @@ async function boot() {
   app.append(hud, stop, say, pull, count, fpsEl, open, end);
 
   // ---- the state of the page: open → run (→ held → count) → end
-  let loaded = false, mode = 'open', g = createGame('first'), bot = null, simT = 0, lastAt = 0, countT = 0, sayT = 0, endAt = 0, paceN = 0, paceT = 0, paceMost = 0, wantSize = false, seed = 'first', shown = -1, shownBall = '', shownGoal = '', hint = 0, fps = q.get('fps') === '1';
+  let loaded = false, mode = 'open', g = createGame('first'), bot = null, simT = 0, lastAt = 0, countT = 0, sayT = 0, endAt = 0, away1 = false, paceN = 0, paceT = 0, paceMost = 0, wantSize = false, seed = 'first', shown = -1, shownBall = '', shownGoal = '', hint = 0, fps = q.get('fps') === '1';
   const Q = [], since = [0, 0];   // (the presses still to come into the game, in order: [code, its own time])
 
   // ---- THE FINGERS: every press goes into the queue with its own touch time; the flipper's sound is asked for right here, in the touch's own event
@@ -100,6 +100,7 @@ async function boot() {
   /** the numbers + the plunger's bar: written only when they changed */
   function paint() {
     if (g.score !== shown) { shown = g.score; scoreText.data = g.practice ? 'PRACTICE' : num(g.score); if (scoreDots) scoreDots.set(scoreText.data); } const left = g.over ? 0 : BALLS - g.ball + 1, key = `${left}`; if (key !== shownBall) { shownBall = key; dots.forEach((d, i) => d.classList.toggle('is-gone', i >= left)); }
+    if (!GRAY && (g.mode === ESCAPE) !== away1) { away1 = g.mode === ESCAPE; hud.classList.toggle('is-open', away1); }   // (he flies off in front of the display's dark strip, under its letters)
     const goal = mode === 'open' || g.over ? '' : goalOf(g); if (goal !== shownGoal) { shownGoal = goal; goalText.data = goal; if (goalDots) goalDots.set(goal, /BEAM|JACKPOT|BALLS/.test(goal) ? '#5fe8ff' : '#eafcff'); }
     const wait = mode !== 'open' && mode !== 'end' && (g.phase === READY || g.phase === PULLING) && !bot; if (pull.hidden === wait) { pull.hidden = !wait; if (wait) { const z = ZONES[g.skill]; zone.style.left = `${z[0] * 100}%`; zone.style.width = `${(z[1] - z[0]) * 100}%`; zone.hidden = !g.skillOn; pullLine.textContent = g.ball === 1 && !g.practice ? 'HOLD, THEN LET GO' : ''; } } if (wait) fill.style.transform = `scaleX(${powerOf(g) / 1000})`;
   }
