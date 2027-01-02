@@ -2999,3 +2999,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - The traffic stops, all screens cut to him, red steps, the beam takes him AND the cow to his ship, then the moon, faster.
 - 500 points for every finished trip.
 - Next: a name, then the site (daily, leaderboard, friends' scores).
+
+## PINBALL (Ben, Jan 1 2027; no name yet, the folder label is never shown on screen)
+- A UFO pinball table, iPhone upright, single player. A standard game: 3 balls one after the other, highest score, play again as often as you like. The daily later = one game, one try.
+- FREE THE ALIEN: a captured ship held by three clamps. Left ramp, right ramp and all targets down each fire a laser that cuts one clamp. Then the beam takes the ball, two balls come back, jackpots, he escapes. None of that is in P1.
+- World: a secret 1980s desert air base. Look: lit 3D, spectacular, packed like a real top machine. Downloads\grok\pinball\table-v3.png is the look, never the layout.
+- Fixed camera, the whole table on screen. Two flippers. No tilt or nudge.
+- Fun is proven in gray blocks BEFORE any art. If it isn't fun after one round of fixes, it stops.
+- Ben picked all 51 sounds (ElevenLabs, his paid plan).
