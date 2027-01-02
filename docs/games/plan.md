@@ -3007,3 +3007,10 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - Fixed camera, the whole table on screen. Two flippers. No tilt or nudge.
 - Fun is proven in gray blocks BEFORE any art. If it isn't fun after one round of fixes, it stops.
 - Ben picked all 51 sounds (ElevenLabs, his paid plan).
+
+## PINBALL: AFTER THE GRAY TABLE (Ben, Jan 1 2027)
+- Ben played P1 on his iPhone: decent, but the bouncing is crazy, way too sensitive, it keeps bouncing forever off things. The game goes on.
+- Two bounce settings on the start screen so he can choose on his phone: CALM (the normal one) and CALMEST.
+- FREE THE ALIEN: needed shots are lit by white arrows. Left ramp, right ramp, all three targets: each fires a laser that cuts one clamp. Then the beam, two balls, three jackpots, the super jackpot, he escapes, the next ship comes.
+- Clamps, targets and the open beam carry over to the next ball.
+- The announcer is in the lab with an ON / OFF switch; whether he stays is Ben's call.
