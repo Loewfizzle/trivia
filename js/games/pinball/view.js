@@ -9,6 +9,8 @@ import { COLOR, PAINT } from './look.js';
 
 /** THE CAMERA (the owner's numbers): `down` degrees below level, `fov` up and down on a screen FULL points high, `back` mm in front of the near edge, `up` mm over the floor */
 export const CAMERA = Object.freeze({ down: 53, fov: 18.2, back: 1512, up: 2719, wide: 390, full: 844, top: 95, bottom: 789 });
+/** a ball's streak: from this speed (m/s), full at that one, never stronger than `most` */
+export const STREAK = Object.freeze({ from: 1, full: 2.4, most: 0.42 });
 const W = TABLE.w, H = TABLE.h, R = TABLE.ball, DEG = Math.PI / 180, mm = v => v / 1000, px = v => v * W / 100, py = v => v * H / 100;
 
 /** PURE: how the picture lies on a screen w × h (points), `notch` of them taken at the top → { s: its size (1 = 390 wide), x, y: where the 390 × 844 picture's corner is, top: the numbers' line } */
@@ -109,7 +111,16 @@ export function createView(host, { calm = false } = {}) {
   const ballMat = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(COLOR.ball) }, uR: { value: new THREE.Color(COLOR.ballRim) } }, vertexShader: 'varying vec3 vN; varying vec3 vE; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vE = -p.xyz; gl_Position = projectionMatrix * p; }',
     fragmentShader: 'uniform vec3 uC; uniform vec3 uR; varying vec3 vN; varying vec3 vE; void main() { vec3 n = normalize(vN); float d = dot(n, normalize(vE)); float k = smoothstep(0.42, 0.56, d); vec3 c = uC * (0.8 + 0.2 * clamp(n.y * 0.6 - n.x * 0.3 + 0.4, 0.0, 1.0)); gl_FragColor = vec4(mix(uR, c, k), 1.0);\n#include <colorspace_fragment>\n}' });
   const shadeMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uC: { value: new THREE.Color(COLOR.shadow) }, uA: { value: 0.62 } }, vertexShader: 'varying vec2 vQ; void main() { vQ = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uC; uniform float uA; varying vec2 vQ; void main() { float d = length(vQ); gl_FragColor = vec4(uC, uA * (1.0 - smoothstep(0.35, 1.0, d))); }' });
-  const ballGeo = new THREE.SphereGeometry(R, 28, 20), shadeGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), balls = [0, 1, 2].map(() => { const b = add(ballGeo, ballMat), s = add(shadeGeo, shadeMat); s.renderOrder = 2; b.visible = s.visible = false; return { b, s, up: 0 }; });
+  const ballGeo = new THREE.SphereGeometry(R, 28, 20), shadeGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), balls = [0, 1, 2].map(() => { const b = add(ballGeo, ballMat), s = add(shadeGeo, shadeMat); s.renderOrder = 2; b.visible = s.visible = false; return { b, s, up: 0, was: [] }; });
+  // ---- THE STREAK: a fast ball's own last two pictures, soft and pale; nothing else ever trails it
+  const streakMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uC: { value: new THREE.Color(COLOR.streak) } }, vertexShader: 'attribute vec2 k; varying vec2 vK; void main() { vK = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uC; varying vec2 vK; void main() { gl_FragColor = vec4(uC, vK.y * (1.0 - vK.x * vK.x));\n#include <colorspace_fragment>\n}' });
+  for (const o of balls) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('k', new THREE.BufferAttribute(new Float32Array(12), 2).setUsage(THREE.DynamicDrawUsage)); g.setIndex([0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4]); o.k = add(g, streakMat); o.k.frustumCulled = false; o.k.renderOrder = 3; o.k.visible = false; }
+  function streak(o, x, y, z, v, on) {
+    const W2 = o.was, far = W2.length && Math.abs(W2[0][0] - x) + Math.abs(W2[0][2] - z) > 190; if (!on || far) { W2.length = 0; o.k.visible = false; if (!on) return; }
+    const a = Math.max(0, Math.min(1, (v - STREAK.from) / (STREAK.full - STREAK.from))) * STREAK.most; o.k.visible = a > 0 && W2.length === 2;
+    if (o.k.visible) { const A = o.k.geometry.attributes, q = A.position.array, k = A.k.array, L = [[x, y, z], W2[0], W2[1]]; for (let i = 0; i < 3; i++) { const s = L[Math.max(0, i - 1)], e = L[Math.min(2, i + 1)], dx = e[0] - s[0], dz = e[2] - s[2], l = Math.sqrt(dx * dx + dz * dz) || 1, w = R * (0.96 - 0.2 * i), c = L[i]; for (let j = 0; j < 2; j++) { const u = j ? -1 : 1, n = i * 2 + j; q[n * 3] = c[0] + u * w * dz / l; q[n * 3 + 1] = c[1]; q[n * 3 + 2] = c[2] - u * w * dx / l; k[n * 2] = u; k[n * 2 + 1] = a * (1 - i / 2); } } A.position.needsUpdate = A.k.needsUpdate = true; }
+    const p = W2.length === 2 ? W2.pop() : [0, 0, 0]; p[0] = x; p[1] = y; p[2] = z; W2.unshift(p);
+  }
 
   // ---- the screen
   const S = { L: layout(390, 844), w: 390, h: 844, t: 0 };
@@ -136,10 +147,10 @@ export function createView(host, { calm = false } = {}) {
     const beat = calm ? 1 : 0.5 + 0.5 * Math.cos(S.t * 7.5); for (let k = 0; k < 4; k++) { const on = k === g.lit && !g.over, h = shapesHot.shot[k], m = arrows[k]; if (h > 0) m.material.color.setHex(Math.floor(h * 9) % 2 ? COLOR.lit : COLOR.arrow); else if (on) m.material.color.copy(c1.setHex(COLOR.litLow)).lerp(c2.setHex(COLOR.lit), 0.25 + 0.75 * beat); else m.material.color.setHex(COLOR.arrow); }
     kick.material.color.setHex(g.kickback ? COLOR.kick : COLOR.kickOff); kick.position.y = g.kickback ? 5 : 1; const left = g.phase === READY || g.phase === PULLING ? 1 : g.saveTo < 0 ? (g.phase === PLAY ? 1 : 0) : g.saved ? 0 : (g.saveTo - g.t) / 480; save.material.color.setHex(left > 3 || (left > 0 && Math.floor(S.t * 6) % 2 === 0) ? COLOR.save : COLOR.kickOff);
     const pw = powerOf(g) / 1000, over = g.phase === READY || g.phase === PULLING; rod.position.z = py(90) - H + R + 15 + (over ? pw * 26 : 0);
-    for (let i = 0; i < 3; i++) { const b = g.balls[i], o = balls[i]; o.b.visible = o.s.visible = !!b && !g.over; if (!b) continue; if (b.lay === RAILS) o.s.visible = false; const t = highOf(b); o.up = t >= o.up || b.lay !== FLOOR ? t : Math.max(t, o.up - dt * 260); const x = mm(b.x / FINE) - W / 2, z = mm(b.y / FINE) - H, r = R * (1.25 + o.up / 90); o.b.position.set(x, o.up + R, z + (over && i === 0 ? pw * 26 : 0)); o.s.position.set(x + 3 + o.up * 0.25, 1.1, z + 3 + (over ? pw * 26 : 0)); o.s.scale.set(r, 1, r); }
+    for (let i = 0; i < 3; i++) { const b = g.balls[i], o = balls[i]; o.b.visible = o.s.visible = !!b && !g.over; if (!b) { o.k.visible = false; o.was.length = 0; continue; } if (b.lay === RAILS) o.s.visible = false; const t = highOf(b); o.up = t >= o.up || b.lay !== FLOOR ? t : Math.max(t, o.up - dt * 260); const x = mm(b.x / FINE) - W / 2, z = mm(b.y / FINE) - H, r = R * (1.25 + o.up / 90); o.b.position.set(x, o.up + R, z + (over && i === 0 ? pw * 26 : 0)); o.s.position.set(x + 3 + o.up * 0.25, 1.1, z + 3 + (over ? pw * 26 : 0)); o.s.scale.set(r, 1, r); if (dt > 0) streak(o, x, o.up + R, z, (b.lay === RAILS ? b.sv : Math.sqrt(b.vx * b.vx + b.vy * b.vy)) / 1e6, g.phase === PLAY); }
     renderer.render(scene, cam);
   }
   /** everything drawn once, unseen, so no program is left for a game */
-  function warm(g) { for (const o of balls) o.b.visible = o.s.visible = true; renderer.compile(scene, cam); renderer.render(scene, cam); draw(g, 0); }
+  function warm(g) { for (const o of balls) o.b.visible = o.s.visible = o.k.visible = true; renderer.compile(scene, cam); renderer.render(scene, cam); draw(g, 0); }
   return { renderer, resize, draw, hear, warm, S, arrows: ARROWS, camera: cam };
 }

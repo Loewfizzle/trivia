@@ -2,7 +2,7 @@
 // The flippers are NOT here: their sound is asked for in the touch's own event (lab.js), never a picture later.
 import { EV } from './engine.js';
 import { FLOOR, RAILS } from './table.js';
-import { TAP_EVERY, ROLL, forceOf, rollOf } from './mix.js';
+import { TAP_EVERY, TAP_FROM, ROLL, forceOf, rollOf } from './mix.js';
 
 export function createEars(out) {
   let tap = -999, pull = null;
@@ -12,7 +12,7 @@ export function createEars(out) {
     step(g) {
       for (const [w, a, b] of g.ev) {
         const f = forceOf(b / 1e6);
-        if (w === EV.WALL || w === EV.MET) { if (g.t - tap >= TAP_EVERY && f > 0) { tap = g.t; out.play('wall-tap', w === EV.MET ? f * 0.7 : f); } }
+        if (w === EV.WALL || w === EV.MET) { if (g.t - tap >= TAP_EVERY && f > 0 && (w === EV.MET || b >= TAP_FROM * 1e6)) { tap = g.t; out.play('wall-tap', w === EV.MET ? f * 0.7 : f); } }
         else if (w === EV.SLING) out.play('sling', f); else if (w === EV.BUMPER) out.play(`bumper-${a + 1}`, f); else if (w === EV.TARGET) out.play('drop-hit', f);
         else if (w === EV.LANE) out.play('lane-ding'); else if (w === EV.SKILL) out.play('skill-shot'); else if (w === EV.SHOT) out.play('ramp-made'); else if (w === EV.OFF) out.play('rail-drop', f);
         else if (w === EV.PULL) pull = out.play('plunger-pull'); else if (w === EV.LAUNCH || w === EV.REST) { if (pull) pull.stop(0.02); pull = null; if (w === EV.LAUNCH) out.play('launch'); }

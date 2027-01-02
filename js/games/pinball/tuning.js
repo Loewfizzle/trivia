@@ -7,13 +7,20 @@ export const DRAG = 0.00012;                 // the part of its speed a rolling 
 export const CAP = 4;                        // no ball is ever faster
 
 /** THE FLIPPERS: real turning bodies. Angles in degrees from level, up = +. They speed up evenly from rest, never at a constant speed */
-export const FLIP = Object.freeze({ len: 62, base: 9.5, tip: 6, rest: -30, up: 22, tUp: 0.035, tDown: 0.06, keep: 0.5, grip: 0 });
+export const FLIP = Object.freeze({ len: 62, base: 9.5, tip: 6, rest: -30, up: 22, tUp: 0.035, tDown: 0.06, keep: 0.5, grip: 0 });   // (keep: while it turns; one that stands still: BOUNCES)
 
 /** WHAT A THING GIVES BACK: keep = the part of the speed straight into it · less = how much of that a hit loses for every m/s · grip = what it takes of the speed along it */
 export const MAT = Object.freeze({
-  rubber: { keep: 0.75, less: 0.07, grip: 0.06 }, metal: { keep: 0.5, less: 0.02, grip: 0.04 }, flare: { keep: 0.35, less: 0, grip: 0, turn: 0.9 }, ramp: { keep: 0.3, less: 0, grip: 0.02 },
-  target: { keep: 0.55, less: 0.04, grip: 0.06 }, sling: { keep: 0.6, less: 0.05, grip: 0.04, kick: 1.3, from: 0.16 }, bumper: { keep: 0.6, less: 0, grip: 0, kick: 1.5, from: 0.03 }, gate: { keep: 0.3, less: 0, grip: 0 },
+  rubber: { keep: 0.5, less: 0.1, grip: 0.06 }, metal: { keep: 0.35, less: 0.02, grip: 0.04 }, flare: { keep: 0.35, less: 0, grip: 0, turn: 0.9 }, ramp: { keep: 0.3, less: 0, grip: 0.02 },
+  target: { keep: 0.35, less: 0.04, grip: 0.06 }, sling: { keep: 0.4, less: 0.05, grip: 0.04, kick: 0.9, from: 0.35 }, bumper: { keep: 0.4, less: 0, grip: 0, kick: 1.3, from: 0.1 }, gate: { keep: 0.3, less: 0, grip: 0 }, lanegate: { keep: 0.35, less: 0, grip: 0 },
 });
+/** THE TWO BOUNCES he can choose (docs/pinball.md "THE BOUNCE"): a part of the game's seed data, its replay + its hash. still = what a flipper that stands still gives back · mat = what is different from MAT.
+ *  Never rubber under 0.5: with 0.4 the ball circled in the bumpers for ever */
+export const BOUNCES = Object.freeze({ calm: { still: 0.25, mat: {} }, calmest: { still: 0.2, mat: { metal: { keep: 0.3 }, target: { keep: 0.3 }, sling: { keep: 0.35, kick: 0.7, from: 0.5 } } } });
+/** THE BUMPERS TIRE: each hit of one visit kicks this much weaker than the last, never under the least; fresh again once the ball is below y (percent) */
+export const TIRE = Object.freeze({ by: 0.85, least: 0.3, fresh: 42 });
+/** THE ONE-WAY GATES under the top lanes: a ball from below gets this part of its speed back (the dice), + a stray to the side, a part of its speed too */
+export const LANEGATE = Object.freeze({ from: 0.3, to: 0.4, stray: 0.12 });
 /** under this speed a thing gives nothing back: the ball rolls on it · slower than this between two things = it lies still */
 export const SOFT = 0.08, STILL = 0.003;
 /** how far a bumper's + a slingshot's kick strays to the side (a part of it, the seed's dice) */
@@ -33,5 +40,5 @@ export const KICKBACK = 2.5;
 export const STUCK = Object.freeze({ push: 3, back: 3, speed: 0.35, room: 4 });
 
 /** THE GAME */
-export const BALLS = 3, SAVE = Object.freeze({ time: 12, grace: 2, wait: 0.5 });
+export const BALLS = 3, SAVE = Object.freeze({ time: 20, grace: 2, wait: 0.5 });
 export const PTS = Object.freeze({ lit: 5000, shot: 1000, target: 500, lane: 500, bumper: 100, sling: 10, skill: 2000 });

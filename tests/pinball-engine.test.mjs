@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createGame, press, plunge, step, replay, stateHash, powerOf, throwOf, EV, READY, PULLING, PLAY, WAIT, OVER, LIMITS } from '../js/games/pinball/engine.js';
+import { createGame, press, plunge, step, replay, stateHash, powerOf, throwOf, EV, READY, PULLING, PLAY, WAIT, OVER, LIMITS, BOUNCE } from '../js/games/pinball/engine.js';
 import { FINE, UNIT, TURN, sin, cos } from '../js/games/pinball/num.js';
-import { HZ, FLIP, PTS, CAP, SAVE, RAIL, RAMP, PLUNGE } from '../js/games/pinball/tuning.js';
+import { HZ, FLIP, PTS, CAP, SAVE, RAIL, RAMP, PLUNGE, BOUNCES, MAT } from '../js/games/pinball/tuning.js';
 import { X, Y, MM, FLOOR, LEFT, RIGHT, RAILS, SHAPES, WALLS, RAIL_LINES, SHOTS, PIVOT, CREST, FOOT, MOUTH, TOPLANES, LANE, rampHigh, onRail } from '../js/games/pinball/table.js';
 import { cradle, shotMap, createMasher, createAimer, playOut } from '../js/games/pinball/bot.js';
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'), code = f => read(`js/games/pinball/${f}`).replace(/\/\*[\s\S]*?\*\/|(^|[^:'"`])\/\/.*$/gm, '$1');
@@ -21,8 +21,8 @@ test('PURE + WHOLE NUMBERS: no Math.sin, cos, hypot, random, no clock in the rul
 
 test('ONE RESULT: the 10 golden games end in their state; the same seed + presses twice = the same; a press one step later = another game', () => {
   const G = JSON.parse(read('tests/fixtures/pinball-golden.json')).runs, logOf = r => r.log.split(' ').map(s => [parseInt(s, 10), s.slice(-1)]); assert.equal(G.length, 10);
-  for (const r of G) assert.equal(stateHash(replay({ seed: r.seed, log: logOf(r) })), r.hash, r.seed);
-  const r = G[0], L = logOf(r), L2 = L.map(e => [...e]), i = L2.findIndex((e, k) => e[1] === 'p' && L2[k + 1] && L2[k + 1][0] > e[0] + 2); L2[i][0] += 1; assert.notEqual(stateHash(replay({ seed: r.seed, log: L2 })), r.hash);
+  for (const r of G) assert.equal(stateHash(replay({ seed: r.seed, bounce: r.bounce, log: logOf(r) })), r.hash, r.seed);
+  const r = G[0], L = logOf(r), L2 = L.map(e => [...e]), i = L2.findIndex((e, k) => e[1] === 'p' && L2[k + 1] && L2[k + 1][0] > e[0] + 2); L2[i][0] += 1; assert.notEqual(stateHash(replay({ seed: r.seed, bounce: r.bounce, log: L2 })), r.hash); assert.notEqual(stateHash(replay({ seed: r.seed, bounce: r.bounce === 'calm' ? 'calmest' : 'calm', log: L })), r.hash, 'the bounce belongs to the game');
   const a = playOut('again', createAimer('again')), b = replay({ seed: 'again', log: a.log }); assert.ok(a.over); assert.equal(stateHash(b), stateHash(a), 'a bot\'s game again from its presses alone');
 });
 
@@ -44,8 +44,8 @@ test('NEVER THROUGH A WALL OR A FLIPPER: 4 m/s at every wall from every side of 
   for (let w = 0; w < 30; w++) { const g = lay(35, 78, { vy: 4, practice: true }), b = g.balls[0]; for (let i = 0; i < 60; i++) { if (i === w) press(g, 'l', 1); step(g); } assert.ok(b.y / FINE < Y(91), `pressed at ${w}: the ball is above the flipper (${(b.y / FINE / 11200).toFixed(1)})`); }
 });
 
-test('THE SHOT MAP: each flipper makes the other side\'s ramp (20 ms or more) and loop (12 ms or more); one step later turns a shot under 3 degrees', () => {
-  for (const [k, ramp, loop] of [[0, 'rr', 'rl'], [1, 'lr', 'll']]) { const m = shotMap(k), ms = s => Math.max(0, ...m.runs.filter(r => r.shot === s).map(r => r.ms)); assert.ok(ms(ramp) >= 20, `${ramp}: ${ms(ramp)} ms`); assert.ok(ms(loop) >= 12, `${loop}: ${ms(loop)} ms`); const R = m.raw.filter(r => r.v > 1.5); for (let i = 1; i < R.length; i++) if (R[i].w === R[i - 1].w + 1 && R[i].at > 30 && R[i].at < 55) assert.ok(Math.abs(R[i].turn - R[i - 1].turn) < 3, `step ${R[i].w}`); }
+test('THE SHOT MAP: each flipper makes the other side\'s ramp and loop (20 ms or more each); one step later turns a shot under 3 degrees', () => {
+  for (const [k, ramp, loop] of [[0, 'rr', 'rl'], [1, 'lr', 'll']]) { const m = shotMap(k), ms = s => Math.max(0, ...m.runs.filter(r => r.shot === s).map(r => r.ms)); assert.ok(ms(ramp) >= 20, `${ramp}: ${ms(ramp)} ms`); assert.ok(ms(loop) >= 20, `${loop}: ${ms(loop)} ms`); const R = m.raw.filter(r => r.v > 1.5); for (let i = 1; i < R.length; i++) if (R[i].w === R[i - 1].w + 1 && R[i].at > 30 && R[i].at < 55) assert.ok(Math.abs(R[i].turn - R[i - 1].turn) < 3, `step ${R[i].w}`); }
 });
 
 test('THE LAYERS: a ramp\'s mouth changes the layer, a weak ball rolls back onto the floor, a strong one rides the rail and comes off at 0.8 m/s at most, above its inlane', () => {
@@ -79,14 +79,20 @@ test('THE POINTS + THE LIT SHOT: lit 5,000 and the next lights, another 1,000; l
   const t = lay(28, 10, { skill: 1, skillOn: 1 }); assert.equal(gain(t, EV.SKILL, 3), 2000); const u = lay(28, 10, { skill: 0, skillOn: 1 }); assert.equal(gain(u, EV.LANE, 3), 500);
 });
 
-test('3 BALLS, BALL SAVED once a ball for 12 + 2 s, the left kickback once a game, GAME OVER; practice never ends; no push while a ball lies on a flipper', () => {
+test('3 BALLS, BALL SAVED once a ball for 20 + 2 s, the left kickback once a game, GAME OVER; practice never ends; no push while a ball lies on a flipper', () => {
   const g = lay(46.5, 92, { vy: 1, saveTo: 100 }); assert.ok(until(g, met(EV.SAVED), 3) >= 0); assert.equal(g.phase, WAIT); assert.equal(g.ball, 1); assert.ok(until(g, met(EV.LAUNCH), 2) > 0, 'it launches itself'); assert.ok(until(g, q => !q.balls[0].lane, 6) > 0, 'and comes in'); const b = g.balls[0]; b.x = X(46.5) * FINE; b.y = Y(95) * FINE; b.vx = 0; b.vy = 1e6; assert.ok(until(g, met(EV.DRAIN), 3) >= 0, 'once a ball'); assert.equal(g.ball, 2); assert.equal(g.phase, READY);
-  const s = createGame('save'); plunge(s, 1); for (let i = 0; i < 0.5 * HZ; i++) step(s); plunge(s, 0); assert.ok(until(s, q => q.saveTo > 0, 5) > 0); assert.equal(s.saveTo - s.t, (SAVE.time + SAVE.grace) * HZ - 1); assert.equal(SAVE.time + SAVE.grace, 14);
+  const s = createGame('save'); plunge(s, 1); for (let i = 0; i < 0.5 * HZ; i++) step(s); plunge(s, 0); assert.ok(until(s, q => q.saveTo > 0, 5) > 0); assert.equal(s.saveTo - s.t, (SAVE.time + SAVE.grace) * HZ - 1); assert.equal(SAVE.time + SAVE.grace, 22);
   const k = lay(5, 80, { vy: 0.5 }); assert.ok(until(k, met(EV.KICKBACK), 3) >= 0); assert.equal(k.kickback, 0); const kb = k.balls[0]; assert.ok(kb.vy < 0); kb.x = X(5) * FINE; kb.y = Y(80) * FINE; kb.vx = 0; kb.vy = 5e5; assert.ok(until(k, met(EV.DRAIN), 4) >= 0); assert.equal(k.lost[0][0], 'left');
   const r = lay(88, 80, { vy: 0.5 }); assert.ok(until(r, met(EV.DRAIN), 4) >= 0); assert.equal(r.lost[0][0], 'right');
   const o = lay(46.5, 92, { vy: 1, ball: 3 }); assert.ok(until(o, met(EV.OVER), 3) >= 0); assert.ok(o.over); assert.equal(o.phase, OVER); assert.equal(press(o, 'l', 1), false); const t = o.t; step(o); assert.equal(o.t, t);
   const p = lay(46.5, 92, { vy: 1, ball: 9, practice: true }); assert.ok(until(p, met(EV.DRAIN), 3) >= 0); assert.equal(p.ball, 10); assert.ok(!p.over);
   const c = cradle(0); assert.equal(until(c, (q, ev) => ev.some(e => e[0] === EV.NUDGE || e[0] === EV.BACK), 15), -1, 'held as long as you like'); assert.ok(LANE.y > Y(85));
+});
+
+test('THE BOUNCE: two settings, a game\'s own; a top lane\'s gate lets a ball down and never up; the bumpers tire in one visit and are fresh below y42', () => {
+  assert.deepEqual(BOUNCE, ['calm', 'calmest']); assert.equal(createGame('b').bounce, 0); assert.equal(createGame('b', { bounce: 'calmest' }).bounce, 1); assert.notEqual(stateHash(createGame('b')), stateHash(createGame('b', { bounce: 'calmest' }))); for (const n of BOUNCE) assert.ok((BOUNCES[n].mat.rubber?.keep ?? MAT.rubber.keep) >= 0.5, 'never rubber under 0.5');
+  for (const x of [20, 28.5, 37]) { const d = lay(x, 13, { vy: 0.3, skillOn: 0 }); assert.ok(until(d, () => xy(d)[1] > 18, 2) > 0, `down at ${x}`); for (const v of [0.4, 1.5, 3.5]) { const u = lay(x, 19, { vy: -v, skillOn: 0 }); let top = 99, back = 0; for (let i = 0; i < 0.5 * HZ; i++) { const was = u.balls[0].vy; step(u); top = Math.min(top, xy(u)[1]); if (!back && was < 0 && u.balls[0].vy > 0) back = -u.balls[0].vy / was; } assert.ok(top > 15.6, `never up at ${x} with ${v}: ${top.toFixed(1)}`); if (v > 1) assert.ok(back > 0.28 && back < 0.42, `${back.toFixed(2)} of its speed`); } }
+  const g = lay(29.5, 24, { vy: 0.5, practice: true, skillOn: 0 }), b = g.balls[0], kicks = []; for (let n = 0; n < 9; n++) { b.x = X(29.5) * FINE; b.y = Y(25.5) * FINE; b.vx = 0; b.vy = 5e5; assert.ok(until(g, met(EV.BUMPER), 2) >= 0); kicks.push(-b.vy / 1e6); } for (let i = 1; i < 7; i++) assert.ok(kicks[i] < kicks[i - 1] - 0.02, kicks.map(v => v.toFixed(2)).join(' ')); assert.ok(Math.abs(kicks[0] - 1.3) < 0.1 && kicks[8] > 1.3 * 0.28, kicks.join(' ')); b.y = Y(43) * FINE; b.x = X(30) * FINE; step(g); assert.equal(b.tired, 0);
 });
 
 test('THE BOTS play whole games through the same presses: each ends, never off the table, the aimer makes more lit shots than the masher', () => {

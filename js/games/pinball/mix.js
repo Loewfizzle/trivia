@@ -14,6 +14,8 @@ export const lin = db => 10 ** (db / 20);
 /** how hard a hit was (m/s) → how loud, 0 … 1 on the way from its softest to its loudest: full from HARD on */
 export const SOFTEST = 0.15, HARD = 2.2;
 export const forceOf = v => Math.max(0, Math.min(1, (v - SOFTEST) / (HARD - SOFTEST)));
+/** slower than this (m/s) a tap on a wall or a rubber is silent */
+export const TAP_FROM = 0.5;
 /** a wall's tap at most every … steps (0.05 s), the roll's own speed: silent under the first, full from the second (m/s), its pitch from … to … */
 export const TAP_EVERY = 24, ROLL = Object.freeze({ from: 0.12, full: 2.4, slow: 0.8, fast: 1.25 });
 export const rollOf = v => Math.max(0, Math.min(1, (v - ROLL.from) / (ROLL.full - ROLL.from)));

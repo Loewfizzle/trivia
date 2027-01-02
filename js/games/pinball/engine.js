@@ -1,14 +1,18 @@
 // PINBALL — THE ENGINE (docs/pinball.md "THE ENGINE"). PURE, whole numbers, 480 steps a second, no library: the same seed + the same presses = the same game, on every phone and on a server.
-//   createGame(seed, { practice }) → press(g, 'l' | 'r', down) · plunge(g, down) → step(g) 480 times a second · replay({ seed, log }) · stateHash(g)
+//   createGame(seed, { practice, bounce }) → press(g, 'l' | 'r', down) · plunge(g, down) → step(g) 480 times a second · replay({ seed, log, bounce }) · stateHash(g)
 //   g.ev = what this step tells the view and the ears (emptied by the next step) · g.log = every press, by its step
 // The ball is moved in small parts of a step, never more than about a millimetre against a flipper and two against a wall: with a radius of 13.5 it can't get through anything.
 import { FINE, UNIT, TURN, rd, root, sin, cos, seedOf, roll } from './num.js';
-import { HZ, TABLE, PULL, DRAG, CAP, FLIP, MAT, SOFT, STILL, STRAY, RAMP, RAIL, LOOP, PLUNGE, KICKBACK, STUCK, BALLS, SAVE, PTS } from './tuning.js';
+import { HZ, TABLE, PULL, DRAG, CAP, FLIP, MAT, SOFT, STILL, STRAY, RAMP, RAIL, LOOP, PLUNGE, KICKBACK, STUCK, BALLS, SAVE, PTS, BOUNCES, TIRE, LANEGATE } from './tuning.js';
 import { FLOOR, LEFT, RIGHT, RAILS, HELD, BOW, GRID, CELL, COLS, ROWS, PIVOT, MOUTH, SHOTS, CREST, FOOT, LANE, LOST, OUTLANE, TOPLANES, ARCH, RAIL_LINES, WALLS, X, Y, MM, onRail } from './table.js';
 
 const V = v => rd(v * 1e6), T = s => rd(s * HZ);   // (m/s → µm a second · seconds → steps)
 const BALL = MM(TABLE.ball), G = rd(V(PULL) / HZ), TOP = V(CAP), DRAG1 = rd(DRAG * 1e6), SOFT1 = V(SOFT), STILL1 = V(STILL);
-const M = Object.fromEntries(Object.entries(MAT).map(([k, m]) => [k, { keep: rd(m.keep * 1000), less: rd(m.less * 1000), grip: rd(m.grip * 1000), kick: V(m.kick || 0), from: V(m.from || 0), turn: rd((m.turn || 0) * 1000) }]));
+const mat = m => ({ keep: rd(m.keep * 1000), less: rd(m.less * 1000), grip: rd(m.grip * 1000), kick: V(m.kick || 0), from: V(m.from || 0), turn: rd((m.turn || 0) * 1000) });
+/** the bounces by name + their materials in whole numbers ('still' = a flipper that doesn't turn) */
+export const BOUNCE = Object.freeze(Object.keys(BOUNCES));
+const MATS = BOUNCE.map(n => ({ ...Object.fromEntries(Object.entries(MAT).map(([k, m]) => [k, mat({ ...m, ...BOUNCES[n].mat[k] })])), still: mat({ keep: BOUNCES[n].still, less: 0, grip: 0 }) }));
+const TIRED = [1000]; while (TIRED[TIRED.length - 1] > TIRE.least * 1000) TIRED.push(Math.max(rd(TIRE.least * 1000), rd(TIRED[TIRED.length - 1] * rd(TIRE.by * 1000) / 1000)));
 const HILL = rd(V(9.81 * 5 / 7) * (MM(RAMP.high) / root((FOOT - CREST) ** 2 + MM(RAMP.high) ** 2)) / HZ), HILL_G = rd(G * (FOOT - CREST) / root((FOOT - CREST) ** 2 + MM(RAMP.high) ** 2));
 const FALL = rd(V(9.81 * 5 / 7) / HZ);
 export const EV = Object.freeze({ FLIP: 1, DROP: 2, WALL: 3, SLING: 4, BUMPER: 5, TARGET: 6, LANE: 7, KICKBACK: 8, DRAIN: 9, RAIL: 10, OFF: 11, SHOT: 12, SKILL: 13, SAVED: 14, OVER: 15, PULL: 16, LAUNCH: 17, BALL: 18, MET: 19, NUDGE: 20, BACK: 21, REST: 22 });
@@ -20,11 +24,11 @@ const FL = MM(FLIP.len), FB = MM(FLIP.base), FT = MM(FLIP.tip), SB = rd((FB - FT
 const SPIN = 8181;   // (one TURN part a step at 1 µm from the pivot = 0.008181 µm a second … × 1e-6)
 const FM = { keep: rd(FLIP.keep * 1000), less: 0, grip: rd(FLIP.grip * 1000), kick: 0, from: 0, turn: 0 };
 
-const newBall = id => ({ id, x: LANE.x * FINE, y: LANE.y * FINE, vx: 0, vy: 0, lay: FLOOR, side: 0, s: 0, sv: 0, gate: 0, loop: 0, still: 0, nudged: 0, fx: 0, fy: 0, hit: 0, aim: 0, lane: 1, out: 0, lanes: 0, touch: 0, metT: -1 });
+const newBall = id => ({ id, x: LANE.x * FINE, y: LANE.y * FINE, vx: 0, vy: 0, lay: FLOOR, side: 0, s: 0, sv: 0, gate: 0, loop: 0, still: 0, nudged: 0, fx: 0, fy: 0, hit: 0, aim: 0, lane: 1, out: 0, lanes: 0, touch: 0, metT: -1, tired: 0 });
 export const placeOf = b => [b.x / FINE, b.y / FINE];
 
-export function createGame(seed, { practice = false } = {}) {
-  const g = { seed: String(seed), practice: !!practice, t: 0, dice: seedOf(seed), flip: [{ a: REST, w: 0, d: 0, on: 0 }, { a: REST, w: 0, d: 0, on: 0 }], balls: [newBall(1)], phase: READY, pull: -1, wait: 0, ball: 1, score: 0, over: false,
+export function createGame(seed, { practice = false, bounce = BOUNCE[0] } = {}) {
+  const g = { seed: String(seed), practice: !!practice, bounce: Math.max(0, BOUNCE.indexOf(bounce)), t: 0, dice: seedOf(seed), flip: [{ a: REST, w: 0, d: 0, on: 0 }, { a: REST, w: 0, d: 0, on: 0 }], balls: [newBall(1)], phase: READY, pull: -1, wait: 0, ball: 1, score: 0, over: false,
     lit: 0, skill: 0, skillOn: 1, in: 0, next: [], saveTo: -1, saved: 0, kickback: 1, ev: [], log: [], made: [0, 0, 0, 0], tried: 0, litMade: 0, lost: [], untouched: 0, ballT: 0, hits: { bumper: 0, sling: 0, target: 0, lane: 0 }, shots: 0, skills: 0, saves: 0 };
   skillLane(g); return g;
 }
@@ -54,16 +58,17 @@ function turnFlip(f) {
 
 // ---- A HIT: the ball against a thing with the normal (nx, ny) (away from the thing) whose own surface moves with (sx, sy) → how hard it was (µm a second)
 const C = { v: 0 };
-function bounce(g, b, nx, ny, m, sx, sy) {
+function bounce(g, b, nx, ny, m, sx, sy, power = 1000) {
   const rx = b.vx - sx, ry = b.vy - sy, vn = rd((rx * nx + ry * ny) / UNIT); C.v = 0; if (vn >= 0) return 0;
   const into = -vn; let out = 0; if (into > SOFT1) out = rd(into * Math.max(100, m.keep - rd(m.less * into / 1e6)) / 1000);
   let tx = -ny, ty = nx, vt = rd((rx * tx + ry * ty) / UNIT);
-  if (m.kick && into > m.from && out < m.kick) { out = m.kick; const s = dice(g) % 2001 - 1000; vt += rd(m.kick * s / 1000 * STRAY); C.v = -1; }
+  if (m.kick && into > m.from) { const kick = rd(m.kick * power / 1000); if (out < kick) out = kick; const s = dice(g) % 2001 - 1000; vt += rd(kick * s / 1000 * STRAY); C.v = -1; }
   else if (m.turn && into > SOFT1) { const sp = root(rx * rx + ry * ry); if (Math.abs(vt) * 4 > sp) { vt = (vt < 0 ? -1 : 1) * rd(sp * m.turn / 1000); out = 0; } }   // (a smooth flared post: a ball that comes in beside its middle is led on, with most of its speed)
   else if (into > SOFT1 && m.grip) { const g1 = rd((into + out) * m.grip / 1000); vt = Math.abs(vt) <= g1 ? 0 : vt - (vt < 0 ? -g1 : g1); }
   b.vx = sx + rd((nx * out + tx * vt) / UNIT); b.vy = sy + rd((ny * out + ty * vt) / UNIT); return into;
 }
 
+const GATE0 = rd(LANEGATE.from * 1000), GATE1 = rd((LANEGATE.to - LANEGATE.from) * 1000) + 1;
 // ---- the nearest place of a wall / a flipper to the ball: how deep it is in (µm, ≤ 0 = not), the normal
 const N = { x: 0, y: 0, deep: 0, sx: 0, sy: 0 };
 function wallAt(w, x, y, b) {
@@ -71,11 +76,13 @@ function wallAt(w, x, y, b) {
   if (w.t === BOW) {
     px = x - w.cx; py = y - w.cy; if (w.d0[0] * py - w.d0[1] * px > 0 || px * w.d1[1] - py * w.d1[0] > 0) return -1;
     const d = root(px * px + py * py), deep = BALL - Math.abs(d - w.R);
-    if (w.gate) { if (deep <= 0) { b.gate = 0; return -1; } if (b.gate) return -1; if (d >= w.R) { b.gate = 1; return -1; } }   // (one way: from outside it lets the ball through, and until it is clear of it)
+    if (w.gate) { if (deep <= 0) { b.gate &= ~w.gate; return -1; } if (b.gate & w.gate) return -1; if (d >= w.R) { b.gate |= w.gate; return -1; } }   // (one way: from outside it lets the ball through, and until it is clear of it)
     if (deep <= 0 || !d) return -1; const s = d < w.R ? -1 : 1; N.x = s * rd(px * UNIT / d); N.y = s * rd(py * UNIT / d); N.deep = deep; return deep;
   }
   px = x - w.ax; py = y - w.ay; if (w.l2) { const k = px * w.dx + py * w.dy; if (k >= w.l2) { px = x - w.bx; py = y - w.by; } else if (k > 0) { px -= rd(w.dx * k / w.l2); py -= rd(w.dy * k / w.l2); } }
-  near = BALL + w.r; const d2 = px * px + py * py; if (d2 >= near * near || d2 === 0) return -1; const d = root(d2); N.x = rd(px * UNIT / d); N.y = rd(py * UNIT / d); N.deep = near - d; return N.deep;
+  near = BALL + w.r; const d2 = px * px + py * py;
+  if (w.gate) { if (d2 >= near * near) { b.gate &= ~w.gate; return -1; } if (b.gate & w.gate) return -1; if (y <= w.ay) { b.gate |= w.gate; return -1; } }   // (the top lanes' gates: from above it lets the ball through, until it is clear of it)
+  if (d2 >= near * near || d2 === 0) return -1; const d = root(d2); N.x = rd(px * UNIT / d); N.y = rd(py * UNIT / d); N.deep = near - d; return N.deep;
 }
 function flipAt(k, a, w, x, y) {
   const P = PIVOT[k], px = x - P[0], py = y - P[1]; if (px * px + py * py > NEAR * NEAR) return -1;
@@ -92,7 +99,7 @@ function flipAt(k, a, w, x, y) {
 
 /** the ball through one step, on the floor or on a ramp */
 function roam(g, b) {
-  const F = g.flip, x0 = b.x / FINE, y0 = b.y / FINE; if (b.lay === FLOOR) b.vy += G; else b.vy += HILL + HILL_G;
+  const F = g.flip, M = MATS[g.bounce], x0 = b.x / FINE, y0 = b.y / FINE; if (b.lay === FLOOR) b.vy += G; else b.vy += HILL + HILL_G;
   b.vx -= rd(b.vx * DRAG1 / 1e6); b.vy -= rd(b.vy * DRAG1 / 1e6);
   let sp = Math.max(Math.abs(b.vx), Math.abs(b.vy)), parts = sp > 2880000 ? 8 : sp > 1440000 ? 4 : sp > 720000 ? 2 : 1, close = 0;
   if (b.lay === FLOOR && y0 > 820000) for (const k of [0, 1]) { const px = x0 - PIVOT[k][0], py = y0 - PIVOT[k][1]; if (px * px + py * py < (NEAR + 12000) * (NEAR + 12000)) { close |= 1 << k; parts = F[k].d ? 16 : Math.max(parts, 4); } }
@@ -111,9 +118,10 @@ function roam(g, b) {
       }
       if (!best) break;
       b.x += rd(nx * best * FINE / UNIT); b.y += rd(ny * best * FINE / UNIT); if (ox || oy) { if (rd((nx * ox + ny * oy) / UNIT) < 60000) two = 1; } else { ox = nx; oy = ny; }
-      if (fk >= 0) { const v = bounce(g, b, nx, ny, FM, sx, sy); if (sx || sy) moved = 1; b.touch = 1; b.metT = g.t; b.aim = 1; if (v > 120000) say(g, EV.MET, fk, v); else soft |= 1 << fk; continue; }
-      const v = bounce(g, b, nx, ny, M[w.mat], 0, 0); if (!v) continue;
-      if (w.bumper >= 0) { if (C.v < 0) { b.hit = 1; score(g, PTS.bumper); g.hits.bumper++; say(g, EV.BUMPER, w.bumper, v); } } else if (w.sling >= 0) { if (C.v < 0) { b.hit = 2; score(g, PTS.sling); g.hits.sling++; say(g, EV.SLING, w.sling, v); } else if (v > 150000) say(g, EV.WALL, w.i, v, 1); }
+      if (fk >= 0) { const v = bounce(g, b, nx, ny, sx || sy ? FM : M.still, sx, sy); if (sx || sy) moved = 1; b.touch = 1; b.metT = g.t; b.aim = 1; if (v > 120000) say(g, EV.MET, fk, v); else soft |= 1 << fk; continue; }
+      if (w.gate === 2) { const v = -b.vy; if (v > 0) { const r = dice(g); b.vy = rd(v * (GATE0 + r % GATE1) / 1000); b.vx += rd(v * (rd(r / 101) % 2001 - 1000) / 1000 * LANEGATE.stray); if (v > 150000) say(g, EV.WALL, w.i, v, 0); } continue; }
+      const v = bounce(g, b, nx, ny, M[w.mat], 0, 0, w.bumper >= 0 ? TIRED[b.tired] : 1000); if (!v) continue;
+      if (w.bumper >= 0) { if (C.v < 0) { b.hit = 1; if (b.tired < TIRED.length - 1) b.tired++; score(g, PTS.bumper); g.hits.bumper++; say(g, EV.BUMPER, w.bumper, v); } } else if (w.sling >= 0) { if (C.v < 0) { b.hit = 2; score(g, PTS.sling); g.hits.sling++; say(g, EV.SLING, w.sling, v); } else if (v > 150000) say(g, EV.WALL, w.i, v, 1); }
       else if (w.target >= 0) { if (v > 250000) { b.hit = 3; score(g, PTS.target); g.hits.target++; say(g, EV.TARGET, w.target, v); } } else if (v > 150000) say(g, EV.WALL, w.i, v, w.mat === 'rubber' ? 1 : 0);
     }
   }
@@ -136,7 +144,7 @@ function ride(g, b) {
 const score = (g, n) => { g.score += n; };
 /** a made shot: k = its place in ALL (left ramp, right loop, left loop, right ramp) */
 function made(g, b, k) { g.made[k]++; g.shots++; const lit = k === g.lit; if (lit) { g.litMade++; if (b.aim === 1) { g.tried++; } g.lit = (g.lit + 1) % 4; } score(g, lit ? PTS.lit : PTS.shot); say(g, EV.SHOT, k, lit ? 1 : 0); b.aim = 0; b.loop = 0; }
-const CENTER = SHOTS.map(k => X((MOUTH[k][0] + MOUTH[k][1]) / 2)), LINE = Y(50), UPLINE = Y(34), SIDE_L = X(12.2), SIDE_R = X(82.8), INLANE = ARCH.y;
+const CENTER = SHOTS.map(k => X((MOUTH[k][0] + MOUTH[k][1]) / 2)), LINE = Y(50), FRESH = Y(TIRE.fresh), UPLINE = Y(34), SIDE_L = X(12.2), SIDE_R = X(82.8), INLANE = ARCH.y;
 /** what the ball has just passed: the lanes, the loops, the lost ball … */
 function watch(g, b, y0) {
   const x = b.x / FINE, y = b.y / FINE;
@@ -154,7 +162,7 @@ function watch(g, b, y0) {
     const k = x < TOPLANES.x[1] ? 0 : x < TOPLANES.x[2] ? 1 : 2; b.loop = 0;
     if (!(b.lanes & (1 << k))) { b.lanes |= 1 << k; g.hits.lane++; if (g.skillOn && k === g.skill) { score(g, PTS.skill); g.skills++; say(g, EV.SKILL, k); } else { score(g, PTS.lane); say(g, EV.LANE, k); } } g.skillOn = 0;
   }
-  if (y > Y(42)) b.lanes = 0;   // (each top lane counts once a visit: the bumpers throw the ball up there again and again)
+  if (y > FRESH) { b.lanes = 0; b.tired = 0; }   // (each top lane counts once a visit: the bumpers throw the ball up there again and again)
   if (g.skillOn && !b.lane && y > Y(20)) g.skillOn = 0;
   // a flipper's shot at the lit one: it passes the line in front of the mouths within its reach
   if (b.aim === 1 && y < LINE && y0 >= LINE && b.vy < 0) { if (Math.abs(x - CENTER[g.lit]) < X(8.5)) { g.tried++; b.aim = 2; } else b.aim = 3; }
@@ -188,16 +196,16 @@ export function step(g) {
 }
 
 /** a game again from its seed + its presses: up to `steps` (or its end) */
-export function replay({ seed, log, practice = false, steps = Infinity }) {
-  const g = createGame(seed, { practice }); let i = 0; const last = log.length ? log[log.length - 1][0] : 0;
+export function replay({ seed, log, practice = false, bounce = BOUNCE[0], steps = Infinity }) {
+  const g = createGame(seed, { practice, bounce }); let i = 0; const last = log.length ? log[log.length - 1][0] : 0;
   while (!g.over && g.t < steps) { while (i < log.length && log[i][0] === g.t) { const c = log[i++][1]; if (c === 'P' || c === 'p' || c === 'x') plunge(g, c === 'P' ? 1 : c === 'p' ? 0 : null); else press(g, c.toLowerCase(), c < 'a'); } step(g); if (steps === Infinity && i >= log.length && g.t > last + 120 * HZ) break; }
   return g;
 }
 /** one number for the whole state */
 export function stateHash(g) {
   let h = 2166136261; const add = n => { h = Math.imul(h ^ (n | 0), 16777619); h = Math.imul(h ^ (Math.floor(n / 4294967296) | 0), 16777619); };
-  for (const n of [g.t, g.score, g.ball, g.phase, g.dice, g.lit, g.skill, g.saveTo, g.saved, g.kickback, g.made[0], g.made[1], g.made[2], g.made[3], g.flip[0].a, g.flip[0].w, g.flip[1].a, g.flip[1].w, g.balls.length]) add(n);
-  for (const b of g.balls) for (const n of [b.x, b.y, b.vx, b.vy, b.lay, b.s, b.sv, b.gate, b.loop, b.still]) add(n); return h >>> 0;
+  for (const n of [g.bounce, g.t, g.score, g.ball, g.phase, g.dice, g.lit, g.skill, g.saveTo, g.saved, g.kickback, g.made[0], g.made[1], g.made[2], g.made[3], g.flip[0].a, g.flip[0].w, g.flip[1].a, g.flip[1].w, g.balls.length]) add(n);
+  for (const b of g.balls) for (const n of [b.x, b.y, b.vx, b.vy, b.lay, b.s, b.sv, b.gate, b.loop, b.still, b.tired]) add(n); return h >>> 0;
 }
 /** what the view asks: a flipper's angle in degrees, the size of things */
 export const flipAngle = f => f.a / TURN;

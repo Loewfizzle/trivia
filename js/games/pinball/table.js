@@ -39,7 +39,7 @@ const add = (id, form, mat, line, more = {}) => S.push({ id, form, mat, line, r:
 add('outside', 'wall', 'metal', [at(2, 100), at(2, 62.5), at(7.6, 59.6), at(8, 58.6), at(8, 54.4), { mat: 'flare' }, at(7.6, 53.4), at(2, 50), at(2, 45.6), at(4, 41), at(4, 34), { mat: 'metal' }, [L0, SHOULDER], bow(cl, CORNER, 180, 90 + SPLIT), bow(top, WIDE, 90 + SPLIT, 90 - MEET), bow(c2, R2, 90 - MEET, 0), at(99.5, 91.6)], { out: 1 });
 add('plunger', 'wall', 'metal', [at(93, 91.3), at(99.5, 91.3)], { see: 'plunger' });
 add('divider', 'solid', 'metal', [at(91, 100), at(91, 62.5), at(85.4, 59.6), at(85, 58.6), at(85, 54.4), { mat: 'flare' }, at(85.4, 53.4), at(91, 50), at(91, 34), { mat: 'metal' }, [R0, SHOULDER], at(91.35, 13.5), at(92.1, 15.4), at(93, 19), at(93, 100)]);
-add('gate', 'wall', 'gate', [bow(cr, CORNER, 90 - SPLIT, 0)], { gate: true, z: [0, 18] });
+add('gate', 'wall', 'gate', [bow(cr, CORNER, 90 - SPLIT, 0)], { gate: 1, z: [0, 18] });
 
 // ---- THE LEFT BLOCK: between the left loop and the top lanes, the bumpers, the left ramp
 add('left block', 'solid', 'metal', [{ mat: 'flare' }, at(12, 42.5), at(12, 34), { mat: 'metal' }, [L0 + X(8), SHOULDER], inL, at(16.1, 15), at(12.5, 30), at(24.5, 37), at(24.5, 44.6), at(24.3, 45.6), at(23.9, 45.6), at(23.9, 38), at(14.1, 38), at(14.1, 45.3)]);
@@ -55,7 +55,8 @@ for (const k of [0, 1, 2]) add(`target ${k}`, 'wall', 'target', [at(32.9 + 3.75 
 // ---- THE TOP LANES + THE BUMPERS
 add('lane post 0', 'wall', 'rubber', [at(24.35, 9), at(24.35, 14.6)], { r: MM(2.4) });
 add('lane post 1', 'wall', 'rubber', [at(32.65, 11.4), at(32.65, 14.6)], { r: MM(2.4) });
-for (const [k, x, y] of [[0, 19.5, 25], [1, 38, 24], [2, 29.5, 31.5]]) add(`bumper ${k}`, 'post', 'bumper', [at(x, y)], { r: X(5), bumper: k, z: [0, 34] });
+add('lane gate', 'wall', 'lanegate', [at(16, 15.6), at(43.9, 15.6)], { gate: 2, z: [10, 18] });   // (the three lanes' one-way gates, one line: down through it, never up)
+for (const [k, x, y] of [[0, 19.5, 25], [1, 40, 25], [2, 29.5, 31.5]]) add(`bumper ${k}`, 'post', 'bumper', [at(x, y)], { r: X(5), bumper: k, z: [0, 34] });
 
 // ---- THE LOWER THIRD
 for (const side of [0, 1]) {
@@ -98,7 +99,7 @@ const dir = a => [cos(a), -sin(a)];
 function wallsOf() {
   const out = [];
   for (const s of S) {
-    const base = { shape: s.id, mat: s.mat, layer: s.layer, r: s.r, gate: !!s.gate, target: s.target ?? -1, bumper: s.bumper ?? -1, sling: -1 };
+    const base = { shape: s.id, mat: s.mat, layer: s.layer, r: s.r, gate: s.gate || 0, target: s.target ?? -1, bumper: s.bumper ?? -1, sling: -1 };
     if (s.form === 'post') { const [x, y] = s.line[0]; out.push({ ...base, t: SEG, ax: x, ay: y, bx: x, by: y }); continue; }
     let last = null, first = null, n = 0, mat = s.mat;
     const seg = (a, b) => { if (a[0] === b[0] && a[1] === b[1]) return; const kick = s.face != null && n === s.face; out.push({ ...base, t: SEG, ax: a[0], ay: a[1], bx: b[0], by: b[1], mat, ...(kick ? { mat: 'sling', sling: s.sling } : {}) }); n++; };

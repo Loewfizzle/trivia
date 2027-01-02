@@ -1,8 +1,8 @@
 // PINBALL — THE LAB (/pinball-lab; docs/pinball.md "THE LAB"): one question, does it feel like a real pinball machine, and can you aim? OPEN, unlisted, NEVER COUNTS, ZERO SERVER CALLS:
-// the games live in this browser's localStorage only. SWITCHES: ?seed=word · ?fps=1 · ?sound=0 · ?auto=masher|aimer (a bot plays) · ?practice=1
+// the games live in this browser's localStorage only. SWITCHES: ?seed=word · ?fps=1 · ?sound=0 · ?auto=masher|aimer (a bot plays) · ?practice=1 · ?bounce=calm|calmest
 import { h } from '../../ui/dom.js';
 import { installAudio, audioHushed } from '../../audio/engine.js';
-import { createGame, step, press, plunge, powerOf, EV, READY, PULLING } from './engine.js';
+import { createGame, step, press, plunge, powerOf, EV, READY, PULLING, BOUNCE } from './engine.js';
 import { HZ, BALLS } from './tuning.js';
 import { createView } from './view.js';
 import { createHands, wireControls } from './controls.js';
@@ -19,7 +19,7 @@ if (pageBeacon) navigator.sendBeacon = (u, d) => (toApi(u) ? true : pageBeacon(u
 
 const kept = { get(k, d) { try { const v = localStorage.getItem(`pn:${k}`); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(`pn:${k}`, JSON.stringify(v)); } catch { /* private mode: this visit */ } } };
 const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), word36 = () => { const a = new Uint32Array(1); try { crypto.getRandomValues(a); } catch { a[0] = Date.now() * 7919; } return a[0].toString(36); };
-const MS = 1000 / HZ, LATE = 250, HOLD = 10, BEST = 'best1', KEEP = 20, RULES = 'P1';   // (ms a step · the most one picture makes up for · a tap lasts at least this many steps · BEST + RULES: a change of the rules or the table = new ones)
+const MS = 1000 / HZ, LATE = 250, HOLD = 10, BEST = 'best2', KEEP = 20, RULES = 'P2 the bounce';   // (ms a step · the most one picture makes up for · a tap lasts at least this many steps · BEST + RULES: a change of the rules or the table = new ones; each bounce has its own best)
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, num = n => n.toLocaleString('en-US');
 /** where the three top lanes lie on the plunger's bar (parts of it): measured by the proof, the widest piece of each */
 export const ZONES = [[0.7, 0.83], [0.42, 0.585], [0.12, 0.32]];
@@ -40,8 +40,11 @@ function boot() {
   // ---- the page
   const scoreText = document.createTextNode('0'), dots = Array.from({ length: BALLS }, () => h('i')), balls = h('div.pn-balls', ...dots), hud = h('div.pn-hud', h('div.pn-score', scoreText), balls), stop = h('button.pn-stop', { type: 'button', hidden: true }, 'STOP');
   const say = h('div.pn-say'), pullLine = h('p'), fill = h('div.pn-fill'), zone = h('div.pn-zone'), pull = h('div.pn-pull', { hidden: true }, pullLine, h('div.pn-bar', zone, fill)), count = h('div.pn-count', { hidden: true }), fpsEl = h('div.pn-fps', { hidden: q.get('fps') !== '1' });
-  const tap = h('p.pn-tap', 'LOADING'), prac = h('button.pn-second', { type: 'button' }, 'PRACTICE'), open = h('div.pn-card', tap, prac);
-  const over = h('p.pn-over', 'GAME OVER'), sum = h('p.pn-sum'), best = h('p.pn-best'), time = h('p.pn-time'), again = h('button.pn-main', { type: 'button' }, 'PLAY AGAIN'), prac2 = h('button.pn-second', { type: 'button' }, 'PRACTICE'), end = h('div.pn-card.is-end', { hidden: true }, over, sum, best, time, again, prac2);
+  // ---- THE BOUNCE: two settings, chosen before a game, kept on this phone, the same row on both cards
+  let bounce = BOUNCE.includes(q.get('bounce')) ? q.get('bounce') : kept.get('bounce', BOUNCE[0]); if (!BOUNCE.includes(bounce)) bounce = BOUNCE[0]; const bestKey = () => `${BEST}-${bounce}`, rows = [];
+  const bounceRow = () => { const B = BOUNCE.map(n => onPress(h('button', { type: 'button' }, n.toUpperCase()), () => { bounce = n; kept.set('bounce', n); rows.forEach(f => f()); })), f = () => B.forEach((b, i) => b.setAttribute('aria-pressed', String(BOUNCE[i] === bounce))); rows.push(f); f(); return h('div.pn-pick', h('span', 'BOUNCE'), ...B); };
+  const tap = h('p.pn-tap', 'LOADING'), prac = h('button.pn-second', { type: 'button' }, 'PRACTICE'), open = h('div.pn-card', tap, bounceRow(), prac);
+  const over = h('p.pn-over', 'GAME OVER'), sum = h('p.pn-sum'), best = h('p.pn-best'), time = h('p.pn-time'), again = h('button.pn-main', { type: 'button' }, 'PLAY AGAIN'), prac2 = h('button.pn-second', { type: 'button' }, 'PRACTICE'), end = h('div.pn-card.is-end', { hidden: true }, over, sum, best, time, again, bounceRow(), prac2);
   app.append(hud, stop, say, pull, count, fpsEl, open, end);
 
   // ---- the state of the page: open → run (→ held → count) → end
@@ -67,13 +70,13 @@ function boot() {
   const line = (t, s) => { if (say.textContent !== t) say.textContent = t; say.classList.add('is-on'); sayT = s; };
 
   function start(practice) {
-    if (!loaded) return; seed = q.get('seed') || word36(); g = createGame(seed, { practice: practice || q.get('practice') === '1' }); const who = q.get('auto'); bot = who === 'masher' ? createMasher(seed) : who === 'aimer' ? createAimer(seed) : null;
+    if (!loaded) return; seed = q.get('seed') || word36(); g = createGame(seed, { practice: practice || q.get('practice') === '1', bounce }); const who = q.get('auto'); bot = who === 'masher' ? createMasher(seed) : who === 'aimer' ? createAimer(seed) : null;
     Q.length = 0; mode = 'run'; simT = performance.now(); hint = g.practice ? 9 : 0; sayT = 0; say.classList.remove('is-on'); open.hidden = end.hidden = panel.hidden = labBtn.hidden = true; stop.hidden = !g.practice; balls.hidden = g.practice; shown = -1; shownBall = ''; if (ears) { sfx.rest(false); sfx.quiet(); ears.reset(); } paint();
   }
   const lostOf = r => { const n = { left: 0, right: 0, middle: 0 }; for (const k of r.lost) n[k]++; return Object.entries(n).filter(e => e[1]).map(([k, v]) => (v > 1 ? `${v} ${k}` : k)).join(', ') || '-'; };
   function finish() {
-    mode = 'end'; endAt = performance.now(); hands.empty(endAt); Q.length = 0; const was = kept.get(BEST, 0), s = g.score, secs = g.t / HZ, auto = !!bot, rec = { at: new Date().toISOString().slice(0, 16), seed, s, t: Math.round(secs), lost: g.lost.map(l => l[0]), tried: g.tried, lit: g.litMade, made: g.made, v: RULES };
-    if (!auto) { kept.set('runs', [...kept.get('runs', []), rec].slice(-KEEP)); if (s > was) kept.set(BEST, s); } sum.textContent = num(s); best.textContent = s > was && !auto ? 'NEW BEST' : `BEST ${num(was)}`; best.classList.toggle('is-new', s > was && !auto); time.textContent = `TIME ${clock(secs)}`;
+    mode = 'end'; endAt = performance.now(); hands.empty(endAt); Q.length = 0; const was = kept.get(bestKey(), 0), s = g.score, secs = g.t / HZ, auto = !!bot, rec = { at: new Date().toISOString().slice(0, 16), seed, s, t: Math.round(secs), lost: g.lost.map(l => l[0]), tried: g.tried, lit: g.litMade, made: g.made, b: BOUNCE[g.bounce], v: RULES };
+    if (!auto) { kept.set('runs', [...kept.get('runs', []), rec].slice(-KEEP)); if (s > was) kept.set(bestKey(), s); } sum.textContent = num(s); best.textContent = s > was && !auto ? 'NEW BEST' : `BEST ${num(was)}`; best.classList.toggle('is-new', s > was && !auto); time.textContent = `TIME ${clock(secs)}`;
     const it = g; setTimeout(() => { if (mode === 'end' && g === it) { end.hidden = false; labBtn.hidden = false; pull.hidden = true; say.classList.remove('is-on'); } }, 900);
   }
   /** practice stops: back to the start */
@@ -110,14 +113,14 @@ function boot() {
   window.addEventListener('blur', () => { if (!document.hasFocus || !document.hasFocus()) away(); }); window.addEventListener('focus', () => { if (!document.hidden) back(); });
 
   // ---- the buttons (a finger's lift on the start card starts: an iPhone unlocks the sound at the lift)
-  open.addEventListener('pointerup', e => { if (e.target !== prac && mode === 'open' && panel.hidden) start(false); }); onPress(prac, () => { if (mode === 'open') start(true); });
+  open.addEventListener('pointerup', e => { if (!e.target.closest('.pn-pick, button') && mode === 'open' && panel.hidden) start(false); }); onPress(prac, () => { if (mode === 'open') start(true); });
   onPress(again, () => { if (mode === 'end' && performance.now() - endAt > 1200) start(false); }); onPress(prac2, () => { if (mode === 'end') start(true); }); onPress(stop, leave);
 
   // ---- the LAB panel (never during play)
   const labBtn = onPress(h('button.pn-lab', { type: 'button' }, 'LAB'), () => { panel.hidden = !panel.hidden; note.textContent = ''; paintPanel(); }), out = h('textarea', { hidden: true, readonly: true }), note = h('p'), list = h('div'), hush = h('p', { hidden: true }, 'The site’s own sound is off on this phone: turn it on with the button at the top right of the city.');
   const toggle = (label, get, set) => { const b = onPress(h('button', { type: 'button' }, label), () => { set(!get()); paintPanel(); }); b.paint = () => b.setAttribute('aria-pressed', String(!!get())); return b; };
   const sws = [toggle('SOUND', () => soundOn, v => { soundOn = v; kept.set('sound', v ? 1 : 0); if (sfx) sfx.on = v; }), toggle('SHOW FPS', () => fps, v => { fps = v; fpsEl.hidden = !v; })];
-  const runsText = () => ['date, seed, score, seconds, balls lost (left / right outlane, middle), lit shots tried, lit shots made, made (left ramp, right loop, left loop, right ramp), rules', ...kept.get('runs', []).map(r => [r.at, r.seed, r.s, r.t, r.lost.join(' '), r.tried, r.lit, r.made.join(' '), r.v].join(', '))].join('\n');
+  const runsText = () => ['date, seed, bounce, score, seconds, balls lost (left / right outlane, middle), lit shots tried, lit shots made, made (left ramp, right loop, left loop, right ramp), rules', ...kept.get('runs', []).map(r => [r.at, r.seed, r.b || '-', r.s, r.t, r.lost.join(' '), r.tried, r.lit, r.made.join(' '), r.v].join(', '))].join('\n');
   const copy = onPress(h('button', { type: 'button' }, 'COPY MY RUNS'), () => { const t = runsText(), n = t.split('\n').length - 1, no = () => { out.hidden = false; out.value = t; out.focus(); out.select(); note.textContent = 'Copy it from the box.'; }; try { navigator.clipboard.writeText(t).then(() => { note.textContent = `${n} games copied.`; }, no); } catch { no(); } });
   const panel = h('div.pn-panel', { hidden: true }, h('h3', 'THE LAST 20 GAMES'), list, copy, note, out, h('h3', 'SWITCHES'), h('div.pn-row', ...sws), hush, h('p.pn-credits', 'A gray test table: no art yet. The sounds: generated with ElevenLabs.'));
   const paintPanel = () => {

@@ -7,8 +7,8 @@ import { X, Y, PIVOT, FLOOR } from './table.js';
 export const copyOf = g => ({ ...g, flip: g.flip.map(f => ({ ...f })), balls: g.balls.map(b => ({ ...b })), ev: [], next: [], log: [], made: [...g.made], lost: [...g.lost], hits: { ...g.hits } });
 const SIDE = ['l', 'r'];
 /** a game with its ball held still on a raised flipper */
-export function cradle(k, seed = 'cradle') {
-  const g = createGame(seed, { practice: true }), b = g.balls[0]; g.phase = PLAY; b.lane = 0; g.kickback = 0; g.skillOn = 0; b.x = X(k ? 93 - 20 : 20) * FINE; b.y = Y(83) * FINE; press(g, SIDE[k], 1); for (let i = 0; i < 6 * HZ; i++) step(g); return g;
+export function cradle(k, seed = 'cradle', bounce = 'calm') {
+  const g = createGame(seed, { practice: true, bounce }), b = g.balls[0]; g.phase = PLAY; b.lane = 0; g.kickback = 0; g.skillOn = 0; b.x = X(k ? 93 - 20 : 20) * FINE; b.y = Y(83) * FINE; press(g, SIDE[k], 1); for (let i = 0; i < 6 * HZ; i++) step(g); return g;
 }
 /** a flip at `wait` steps after the cradle is let go → what it makes: { shot, v, turn (degrees right of straight up), x0 } */
 export function flipAfter(base, k, wait) {
@@ -21,8 +21,8 @@ export function flipAfter(base, k, wait) {
   } return out;
 }
 /** every step a ball rolling off a cradle can be hit → a list of windows [{ shot, from, to, ms }] + the raw list */
-export function shotMap(k) {
-  const base = cradle(k), raw = []; for (let w = 1; w < 900; w++) { const r = flipAfter(base, k, w); if (!r) break; raw.push({ w, ...r }); }
+export function shotMap(k, bounce = 'calm') {
+  const base = cradle(k, 'cradle', bounce), raw = []; for (let w = 1; w < 900; w++) { const r = flipAfter(base, k, w); if (!r) break; raw.push({ w, ...r }); }
   const runs = []; for (const r of raw) { const l = runs[runs.length - 1]; if (l && l.shot === r.shot) { l.to = r.w; l.n++; } else runs.push({ shot: r.shot, from: r.w, to: r.w, n: 1 }); }
   return { raw, runs: runs.map(r => ({ ...r, ms: r.n * 1000 / HZ })) };
 }
@@ -63,4 +63,4 @@ export function createAimer(seed, { off = 0.03 } = {}) {
   return B;
 }
 /** a whole game with a bot at the flippers (`most` steps at most); watch(g) after every step */
-export function playOut(seed, bot, { most = 900 * HZ, watch = null, practice = false } = {}) { const g = createGame(seed, { practice }); while (!g.over && g.t < most) { bot.act(g); step(g); if (watch) watch(g); } return g; }
+export function playOut(seed, bot, { most = 900 * HZ, watch = null, practice = false, bounce = 'calm' } = {}) { const g = createGame(seed, { practice, bounce }); while (!g.over && g.t < most) { bot.act(g); step(g); if (watch) watch(g); } return g; }

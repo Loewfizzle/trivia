@@ -60,7 +60,7 @@ async function fingers(P) {
   [x, y] = await mid(P, '.pn-stop'); await P.tap(x, y); await P.wait("__pn.mode() === 'open'"); ok(await P.ev('__pn.runsText().split("\\n").length === 3'), say('STOP: back to the start; practice is not in the list'));
 }
 const gold = () => JSON.parse(readFileSync(new URL('../fixtures/pinball-golden.json', import.meta.url), 'utf8')).runs;
-async function hashes(P) { const G = gold(), got = await P.p.evaluate(async runs => { const { replay, stateHash } = await import('/js/games/pinball/engine.js'); return runs.map(r => stateHash(replay({ seed: r.seed, log: r.log.split(' ').map(s => [parseInt(s, 10), s.slice(-1)]) }))); }, G); ok(got.length === 10 && got.every((h, i) => h === G[i].hash), `${P.name}: ONE RESULT: ${got.filter((h, i) => h === G[i].hash).length} of 10 games end in the same state as in Node`); }
+async function hashes(P) { const G = gold(), got = await P.p.evaluate(async runs => { const { replay, stateHash } = await import('/js/games/pinball/engine.js'); return runs.map(r => stateHash(replay({ seed: r.seed, bounce: r.bounce, log: r.log.split(' ').map(s => [parseInt(s, 10), s.slice(-1)]) }))); }, G); ok(got.length === 10 && got.every((h, i) => h === G[i].hash), `${P.name}: ONE RESULT: ${got.filter((h, i) => h === G[i].hash).length} of 10 games end in the same state as in Node`); }
 
 const phones = []; if (has('touch') || has('hash')) { if (!has('wkonly')) phones.push(() => chrome('?seed=touch')); if (has('wk') || has('wkonly')) { W = await wkTouch(); if (W) phones.push(() => webkit('?seed=touch')); else console.log('skip  WebKit is not installed here'); } }
 for (const make of phones) { const P = await make(); if (has('hash')) await hashes(P); if (has('touch')) await fingers(P); await P.close(); }
