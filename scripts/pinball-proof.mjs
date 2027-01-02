@@ -46,7 +46,7 @@ function layDown({ from, to, bounce, beam }) {
 }
 /** is (x, y) on the open floor? a line straight up + down from it meets only what a ball could stand beside: asked of the closed blocks, by counting crossings */
 const BLOCKS = ['left block', 'right block', 'divider', 'left sling', 'right sling'];
-function open(x, y) {
+export function open(x, y) {
   if (x < X(2) || x > X(99.5)) return false; for (const id of BLOCKS) { let c = 0; for (const w of WALLS) if (w.shape === id) { const P = w.t === BOW ? arc(w) : [[w.ax, w.ay], [w.bx, w.by]]; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]]; if ((a[1] > y) !== (b[1] > y) && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])) c++; } } if (c % 2) return false; }
   const out = WALLS.filter(w => w.shape === 'outside' && w.t === BOW); for (const w of out) if (x > Math.min(w.ax, w.bx) && x < Math.max(w.ax, w.bx) && y < w.cy && root((x - w.cx) ** 2 + (y - w.cy) ** 2) > w.R) return false; return true;
 }

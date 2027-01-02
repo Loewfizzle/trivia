@@ -130,7 +130,7 @@ test('RAW ART OFF GIT: no NEW raw-source file (a model, a .psd, an audio master 
 const LARGE_KB = 500;
 const LARGE_BEFORE = new Set(fs.readFileSync(new URL('./fixtures/repo-large-before.txt', import.meta.url), 'utf8').split('\n').map(l => l.trim()).filter(Boolean));
 /** a NEW large file that truly belongs in git: its path → why (a new song: its station; a picture: why it can't be smaller) */
-const LARGE_ALLOWED = { 'tests/integration/server.test.mjs': 'the /api suite, one file: text that grows a test at a time (500 KB on Dec 26)' };
+const LARGE_ALLOWED = { 'assets/pinball/ship.glb': 'PINBALL: Ben\'s ship, 114 MB raw packed to 12,576 triangles + three pictures (scripts/build-pinball-models.py; its order allows 900 KB)', 'tests/integration/server.test.mjs': 'the /api suite, one file: text that grows a test at a time (500 KB on Dec 26)' };
 test('A NEW LARGE FILE ANYWHERE: past 500 KB outside docs/ + screenshots/ = the frozen Dec 26 list, or a named row with its reason', () => {
   const files = execSync('git ls-files', { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(f => f && !/^(docs|screenshots)\//.test(f));
   const large = files.filter(f => { try { return fs.statSync(f).size > LARGE_KB * 1024; } catch { return false; } });

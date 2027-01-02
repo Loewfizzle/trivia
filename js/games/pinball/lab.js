@@ -2,9 +2,10 @@
 // the games live in this browser's localStorage only. SWITCHES: ?seed=word · ?fps=1 · ?sound=0 · ?auto=masher|aimer (a bot plays) · ?practice=1 · ?bounce=calm|calmest · ?show=clamps|beam|two|jackpot|super|escape (practice, right at that moment) · ?talk=0
 import { h } from '../../ui/dom.js';
 import { installAudio, audioHushed } from '../../audio/engine.js';
+import * as REAL from './view.js';
+import { lazyImport } from '../../ui/lazy-import.js';
 import { createGame, step, press, plunge, powerOf, EV, READY, PULLING, BOUNCE, SHOWS, CLAMPS, BEAM, LIFT, JACKS, SUPER, ESCAPE, needs } from './engine.js';
 import { HZ, BALLS } from './tuning.js';
-import { createView } from './view.js';
 import { createHands, wireControls } from './controls.js';
 import { createSfx } from './sfx.js';
 import { createEars } from './ears.js';
@@ -34,9 +35,12 @@ function onPress(b, f) {
   b.addEventListener('pointerup', e => { if (id !== e.pointerId) return; id = null; const r = b.getBoundingClientRect(); if (e.clientX > r.left - 12 && e.clientX < r.right + 12 && e.clientY > r.top - 12 && e.clientY < r.bottom + 12) f(); }); b.addEventListener('click', e => { if (e.detail === 0 && !e.pointerType) f(); }); return b;
 }
 
-function boot() {
+/** THE LOOK: the real table, or ?look=gray = P2's picture. ?step=0..3 = a slow phone's steps, forced */
+const GRAY = q.get('look') === 'gray', STEP = /^[0-3]$/.test(q.get('step') || '') ? Number(q.get('step')) : null;
+
+async function boot() {
   app.textContent = ''; const stage = h('div.pn-stage'), notch = h('div.pn-notch'); app.append(stage, notch);
-  let view; try { view = createView(stage, { calm }); } catch { app.textContent = ''; app.append(h('p.pn-nogl', 'This browser has no WebGL: the lab needs it.')); document.body.dataset.ready = '1'; return; }
+  let view; try { const { createView } = GRAY ? await lazyImport(import('./gray.js'), './gray.js') : REAL; view = createView(stage, { calm, step: STEP }); } catch (e) { console.warn('no picture:', e && e.message); app.textContent = ''; app.append(h('p.pn-nogl', 'This browser has no WebGL: the lab needs it.')); document.body.dataset.ready = '1'; return; }
   // ---- THE SOUND: the site's own engine (the first lift of a finger wakes it), this game's player on it. Polish: whatever fails here, the game plays the same, silent
   let talk = q.has('talk') ? q.get('talk') !== '0' : kept.get('talk', 1) !== 0, sfx = null, ears = null, soundOn = q.has('sound') ? q.get('sound') !== '0' : kept.get('sound', 1) !== 0; try { installAudio(); sfx = createSfx(); sfx.on = soundOn; sfx.talk = talk; ears = createEars(sfx); } catch { sfx = ears = null; }
   const heard = sfx ? sfx.load().catch(() => 0) : Promise.resolve(0), sound = (n, f) => { if (sfx) sfx.play(n, f); };
@@ -101,7 +105,7 @@ function boot() {
   const times = []; let fpsT = 0, frames = 0, soft = 0;
   function frame(now) {
     requestAnimationFrame(frame); const raw = lastAt ? now - lastAt : 0, dt = Math.min(0.1, raw / 1000); lastAt = now;
-    if (fps) { times.push(raw); if (times.length > 120) times.shift(); if (now - fpsT > 500) { fpsT = now; const s = [...times].sort((a, b) => a - b), I = view.renderer.info.render; fpsEl.textContent = `${Math.round(1000 * s.length / s.reduce((a, b) => a + b, 0))} fps · slowest ${s[s.length - 1].toFixed(0)} ms · ${I.calls} draws · ${Math.round(I.triangles / 1000)}k`; } }
+    if (fps) { times.push(raw); if (times.length > 120) times.shift(); if (now - fpsT > 500) { fpsT = now; const s = [...times].sort((a, b) => a - b), I = view.renderer.info.render; fpsEl.textContent = `${Math.round(1000 * s.length / s.reduce((a, b) => a + b, 0))} fps · slowest ${s[s.length - 1].toFixed(0)} ms · ${view.draws ?? I.calls} draws · ${Math.round((view.tris ?? I.triangles) / 1000)}k · step ${view.step ?? '-'}`; } }
     if (mode === 'count') { countT -= dt; const n = Math.ceil(countT / 0.7); if (countT <= 0) { mode = 'run'; count.hidden = true; simT = performance.now(); if (sfx) sfx.rest(false); } else if (count.textContent !== String(n)) count.textContent = String(n); }
     if (mode === 'run') {
       let to = now; if (Q.length) to = Math.max(to, Math.min(performance.now(), Q[Q.length - 1][1] + MS)); if (to - simT > LATE) simT = to - LATE;   // (a picture that took far too long: the clock waits for the game, no step is skipped)
@@ -111,7 +115,7 @@ function boot() {
     }
     if (sayT > 0) { sayT -= dt; if (sayT <= 0) say.classList.remove('is-on'); }
     if (wantSize && (mode !== 'run' || g.phase !== 2)) size();   // (never while a ball moves)
-    paint(); view.draw(g, mode === 'held' || mode === 'count' ? 0 : dt);
+    paint(); view.attract = mode === 'open'; view.draw(g, mode === 'held' || mode === 'count' ? 0 : dt, mode === 'run' ? now : 0);
   }
 
   // ---- away = held; back = 3 2 1, not one step lost
@@ -146,6 +150,6 @@ function boot() {
   view.renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); away(); }); view.renderer.domElement.addEventListener('webglcontextrestored', () => { if (!document.hidden) back(); });
   // (the words on the floor are drawn with the page's own letters, as soon as they are here)
   const letters = Promise.resolve().then(() => document.fonts.load('900 40px Orbitron', 'BALL')).then(() => { if (mode === 'open' || mode === 'end') view.letters(); }).catch(() => 0);
-  Promise.race([Promise.all([heard, letters]), new Promise(r => setTimeout(r, 3000))]).then(() => { loaded = true; document.body.dataset.loaded = '1'; tap.textContent = 'TAP TO START'; if (q.get('auto') || q.get('show')) start(false); });
+  Promise.all([Promise.race([Promise.all([heard, letters]), new Promise(r => setTimeout(r, 3000))]), view.ready || 0]).then(() => { if (view.ready) view.warm(g); loaded = true; window.__ready = performance.now(); document.body.dataset.loaded = '1'; tap.textContent = 'TAP TO START'; if (q.get('auto') || q.get('show')) start(false); });
 }
 boot();
