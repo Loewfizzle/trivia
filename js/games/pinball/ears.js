@@ -8,8 +8,8 @@ import { TAP_EVERY, TAP_FROM, ROLL, AFTER, ALIEN_EVERY, forceOf, rollOf } from '
 /** one moment = its sounds, always the same loudness; the announcer's word last */
 const SAYS = new Map([
   [EV.LANE, ['lane-ding']], [EV.SKILL, ['skill-shot']], [EV.KICKBACK, ['kickback']], [EV.SAVED, ['ball-saved', 'say-saved']], [EV.DRAIN, ['drain']], [EV.OVER, ['game-over']],
-  [EV.UP, ['drop-reset']], [EV.CAUGHT, ['ball-lift']], [EV.MULTI, ['multiball-start', 'say-multiball']], [EV.JACKPOT, ['jackpot', 'ship-strain', 'say-jackpot']], [EV.SUPER, ['super-jackpot', 'say-super']],
-  [EV.FREE, ['door-open', 'say-free']], [EV.ARRIVE, ['ship-arrive']], [EV.LAND, ['clamp-lock']], [EV.LOCK, ['clamp-lock']], [EV.HOLE, ['hole-in']], [EV.KICK, ['hole-kick']],
+  [EV.UP, ['drop-reset']], [EV.CAUGHT, ['ball-lift']], [EV.MULTI, ['multiball-start', 'say-multiball']], [EV.JACKPOT, ['jackpot', 'ship-strain', 'say-jackpot']], [EV.SUPER, ['super-jackpot', 'door-open', 'say-super']],
+  [EV.FREE, ['say-free']], [EV.ARRIVE, ['ship-arrive']], [EV.LAND, ['clamp-lock']], [EV.LOCK, ['clamp-lock']], [EV.HOLE, ['hole-in']], [EV.KICK, ['hole-kick']],
 ]);
 /** THE ALIEN's voices, the more important one last: one of them a step */
 const ALIEN = ['alien-knock', 'alien-worried', 'alien-excited', 'alien-sad', 'alien-cheer'], CHEER = 4;

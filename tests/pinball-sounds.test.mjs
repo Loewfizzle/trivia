@@ -45,13 +45,13 @@ test('THE EARS in a real game: a harder hit is louder, a wall tap at most every 
 });
 test('EACH MOMENT ITS SOUND, each word of the announcer with its moment', () => {
   for (const [ev, want] of [[[EV.TARGET, 0, 1e6], ['drop-hit']], [[EV.SHOT, 0, 1], ['ramp-made']], [[EV.SKILL], ['skill-shot']], [[EV.KICKBACK], ['kickback']], [[EV.SAVED], ['ball-saved', 'say-saved']], [[EV.OFF, 0, 1e6], ['rail-drop']], [[EV.LANE], ['lane-ding']], [[EV.DRAIN], ['drain']], [[EV.OVER], ['game-over']], [[EV.UP], ['drop-reset']],
-    [[EV.OPEN, 0], ['beam-on']], [[EV.OPEN, 1], ['beam-on']], [[EV.CAUGHT, 0], ['ball-lift']], [[EV.MULTI], ['multiball-start', 'say-multiball']], [[EV.JACKPOT, 1, 20000, 2], ['jackpot', 'ship-strain', 'say-jackpot']], [[EV.SUPER], ['super-jackpot', 'say-super']], [[EV.FREE], ['door-open', 'say-free', 'ship-escape']],
+    [[EV.OPEN, 0], ['beam-on']], [[EV.OPEN, 1], ['beam-on']], [[EV.CAUGHT, 0], ['ball-lift']], [[EV.MULTI], ['multiball-start', 'say-multiball']], [[EV.JACKPOT, 1, 20000, 2], ['jackpot', 'ship-strain', 'say-jackpot']], [[EV.SUPER], ['super-jackpot', 'door-open', 'say-super']], [[EV.FREE], ['say-free', 'ship-escape']],
     [[EV.ARRIVE], ['ship-arrive']], [[EV.LAND], ['clamp-lock']], [[EV.LOCK], ['clamp-lock']], [[EV.HOLE], ['hole-in']], [[EV.KICK], ['hole-kick']], [[EV.SPIN, 1], ['spin-tick']], [[EV.CLACK, 0, 1e6], ['ball-clack']], [[EV.CLAMP, 0, 1, 2], ['laser-fire', 'clamp-break']], [[EV.CLAMP, 0, 0, 3], ['laser-fire']], [[EV.GIVE], []], [[EV.BALL, 2], []]]) assert.deepEqual(noAlien(book().at([ev], 2)), want, JSON.stringify(ev));
   const b = book(); b.at([[EV.PULL]]); assert.deepEqual(noAlien(b.at([[EV.LAUNCH, 500]])), ['stop', 'launch']);
 });
 test('WHAT COMES LATER is counted in steps: the clamp after the laser, the beam after the clamp, the escape after the door; a new game forgets all of it', () => {
   const when = (b, n) => b.L.find(x => x[0] === n)?.[1]; let b = book(); b.at([[EV.TARGET, 1, 1e6], [EV.CLAMP, 2, 1, 0], [EV.OPEN, 0]], 2); assert.equal(when(b, 'laser-fire'), 1001); assert.equal(when(b, 'clamp-break') - 1001, AFTER.break * SEC); assert.equal(when(b, 'beam-on') - 1001, AFTER.beam * SEC); assert.equal(when(b, 'drop-hit'), 1001);
-  b = book(); b.at([[EV.FREE]], 2); assert.equal(when(b, 'ship-escape') - when(b, 'door-open'), AFTER.escape * SEC);
+  b = book(); b.at([[EV.FREE]], 2); assert.equal(when(b, 'ship-escape') - when(b, 'say-free'), AFTER.escape * SEC);
   b = book(); b.at([[EV.CLAMP, 0, 1, 2], [EV.FREE]]); b.E.reset(); assert.deepEqual(b.at([], 3), []); b.g.t = 0; assert.deepEqual(b.at([[EV.LAUNCH]], 1), ['launch', 'alien-knock', 'alien-knock'], 'the next game starts from nothing');
   b = book(); b.at([[EV.PULL]]); b.E.reset(); assert.ok(!b.at([[EV.LAUNCH]]).includes('stop'));
 });

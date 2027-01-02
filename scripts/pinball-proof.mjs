@@ -34,8 +34,8 @@ function watcher() {
     if (g.twoT !== two0) { if (g.balls.length > 1) W.run = (W.run || 0) + 1; two0 = g.twoT; } if (W.run && g.balls.length < 2) { W.two.push(W.run / HZ); W.run = 0; }
   }; return W;
 }
-function playSome({ who, from, to, bounce }) {
-  const out = []; for (let i = from; i < to; i++) { const seed = `${who}-${i}`, W = watcher(), g = playOut(seed, who === 'masher' ? createMasher(seed) : createAimer(seed), { watch: W.see, bounce }); out.push({ over: g.over, t: g.t / HZ, score: g.score, lost: g.lost, made: g.made, cuts: g.cuts, beams: g.beams, multis: g.multis, jackpots: g.jackpots, freed: g.freed, holes: g.holes, spins: g.spins, tried: g.tried, lit: g.litMade, hits: g.hits, skills: g.skills, saves: g.saves, W: { ...W, see: 0 }, log: i < 5 ? g.log : null, seed, bounce }); } return out;
+function playSome({ who, from, to, bounce, want = 0 }) {
+  const out = []; let kept = 0; for (let i = from; i < to; i++) { const seed = `${who}-${i}`, W = watcher(), g = playOut(seed, who === 'masher' ? createMasher(seed) : createAimer(seed), { watch: W.see, bounce }); out.push({ over: g.over, t: g.t / HZ, score: g.score, lost: g.lost, made: g.made, cuts: g.cuts, beams: g.beams, multis: g.multis, jackpots: g.jackpots, freed: g.freed, holes: g.holes, spins: g.spins, tried: g.tried, lit: g.litMade, hits: g.hits, skills: g.skills, saves: g.saves, W: { ...W, see: 0 }, log: want && g.twoT && kept++ < want ? g.log : null, seed, bounce }); } return out;
 }
 /** a ball laid down everywhere: [x, y] of those that neither drain nor reach a flipper by themselves */
 function layDown({ from, to, bounce, beam }) {
@@ -88,7 +88,7 @@ else if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('pinbal
   }
   }
   const GOLD = new URL('../tests/fixtures/pinball-golden.json', import.meta.url);
-  if (has('golden')) { const R = (await run([['masher', 0, 3, 'calm'], ['masher', 3, 5, 'calmest'], ['aimer', 0, 3, 'calm'], ['aimer', 3, 5, 'calmest']].map(([who, from, to, bounce]) => ({ job: 'games', who, from, to, bounce })))).flat(); writeFileSync(GOLD, `{\n"what": "PINBALL: 10 games (seed, presses by step) and the state each must end in, the same in Node, Chromium and WebKit: node scripts/pinball-proof.mjs --golden",\n"runs": [\n${R.map(r => { const g = replay({ seed: r.seed, log: r.log, bounce: r.bounce }); return JSON.stringify({ seed: r.seed, bounce: r.bounce, t: g.t, score: g.score, hash: stateHash(g), log: r.log.map(([t, c]) => `${t}${c}`).join(' ') }); }).join(',\n')}\n]\n}\n`); console.log('the golden runs are written'); }
+  if (has('golden')) { const R = (await run([['masher', 0, 60, 'calm', 3], ['masher', 60, 120, 'calmest', 2], ['aimer', 0, 3, 'calm', 3], ['aimer', 3, 5, 'calmest', 2]].map(([who, from, to, bounce, want]) => ({ job: 'games', who, from, to, bounce, want })))).flat().filter(r => r.log);   /* (ten games, each with two balls in it) */ writeFileSync(GOLD, `{\n"what": "PINBALL: 10 games (seed, presses by step) and the state each must end in, the same in Node, Chromium and WebKit: node scripts/pinball-proof.mjs --golden",\n"runs": [\n${R.map(r => { const g = replay({ seed: r.seed, log: r.log, bounce: r.bounce }); return JSON.stringify({ seed: r.seed, bounce: r.bounce, two: g.twoT, t: g.t, score: g.score, hash: stateHash(g), log: r.log.map(([t, c]) => `${t}${c}`).join(' ') }); }).join(',\n')}\n]\n}\n`); console.log('the golden runs are written'); }
   if (only.includes('hash')) try { const G = JSON.parse(readFileSync(GOLD, 'utf8')).runs; ok(G.length === 10 && G.every(r => stateHash(replay({ seed: r.seed, bounce: r.bounce, log: r.log.split(' ').map(s => [parseInt(s, 10), s.slice(-1)]) })) === r.hash), 'ONE RESULT: the 10 golden runs end in their state'); } catch (e) { ok(false, `the golden runs: ${e.message}`); }
   console.log(`\n${red ? `${red} RED` : 'all green'} in ${((Date.now() - T0) / 1000).toFixed(0)} s`); process.exitCode = red ? 1 : 0;
 }
