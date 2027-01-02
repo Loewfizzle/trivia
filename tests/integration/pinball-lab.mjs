@@ -2,6 +2,7 @@
 //   node tests/integration/pinball-lab.mjs "<chromium>" --base http://localhost:5301 [--touch] [--wk] [--hash] [--shots <folder>] [--speed [--secs 20] [--cpu 4]]
 //   --touch  real fingers: the start, the plunger, both flippers, quick taps, a picture that takes too long, away + 3 2 1, the end, PLAY AGAIN, the panel, practice, the two rows of choices, the six moments
 //   --wk     (--wkonly = without Chromium) the same in Playwright's WebKit as an iPhone (skipped, and said so, where it isn't installed)
+//   --copy   COPY FOR CLAUDE: a whole real game played with real taps (about a minute and a half), the button, the copied text played again in Node: the same hash (WebKit too with --wk)
 //   --hash   the 10 golden games replayed in the page's own engine: the same state as in Node (WebKit too with --wk)
 //   --shots  every moment at 390 × 844 and 390 × 664, × 3
 //   --speed  390 × 844 × 3, the processor slowed, two balls, the aimer at the flippers: every frame counted (a timing run: it waits for a quiet machine)
@@ -21,7 +22,7 @@ async function chrome(query, { w = 390, h = 844, dpr = 2 } = {}) {
   /** the fingers on the glass: down(name, x, y) · move · up(name) */
   const send = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts }), all = () => [...on.values()];
   const T = { down(k, x, y) { ids.set(k, n++ % 10); on.set(k, { x, y, id: ids.get(k) }); return send('touchStart', all()); }, move(k, x, y) { on.set(k, { x, y, id: ids.get(k) }); return send('touchMove', all()); }, up(k) { const f = on.get(k); on.delete(k); return send('touchEnd', [f]); } };   // (a touchEnd names the LIFTED finger)
-  return { name: 'Chromium', p, T, tap: async (x, y) => { await T.down('tap', x, y); await T.up('tap'); }, ev: js => p.evaluate(js), wait: (js, ms = 8000) => p.waitForFunction(js, { timeout: ms }), close: () => ctx.close(), shot: f => p.screenshot({ path: f }), c };
+  return { name: 'Chromium', p, ctx, T, tap: async (x, y) => { await T.down('tap', x, y); await T.up('tap'); }, ev: js => p.evaluate(js), wait: (js, ms = 8000) => p.waitForFunction(js, { timeout: ms }), close: () => ctx.close(), shot: f => p.screenshot({ path: f }), c };
 }
 let W = null; async function webkit(query) {
   const { page, close } = await W.phone(`${BASE}/pinball-lab${query}`); listen(page); const on = new Map(); let n = 1; const wait = (js, ms = 20000) => page.waitForFunction(js, null, { timeout: ms }); await wait("document.body.dataset.loaded === '1' && !!window.__pn", 40000);
@@ -67,8 +68,19 @@ async function fingers(P) {
 const gold = () => JSON.parse(readFileSync(new URL('../fixtures/pinball-golden.json', import.meta.url), 'utf8')).runs;
 async function hashes(P) { const G = gold(), got = await P.p.evaluate(async runs => { const { replay, stateHash } = await import('/js/games/pinball/engine.js'); return runs.map(r => stateHash(replay({ seed: r.seed, bounce: r.bounce, log: r.log.split(' ').map(s => [parseInt(s, 10), s.slice(-1)]) }))); }, G); ok(got.length === 10 && got.every((h, i) => h === G[i].hash), `${P.name}: ONE RESULT: ${got.filter((h, i) => h === G[i].hash).length} of 10 games end in the same state as in Node`); }
 
-const phones = []; if (has('touch') || has('hash')) { if (!has('wkonly')) phones.push(() => chrome('?seed=touch')); if (has('wk') || has('wkonly')) { W = await wkTouch(); if (W) phones.push(() => webkit('?seed=touch')); else console.log('skip  WebKit is not installed here'); } }
-for (const make of phones) { const P = await make(); if (has('hash')) await hashes(P); if (has('touch')) await fingers(P); await P.close(); }
+/** a whole game with real taps, then COPY FOR CLAUDE with a real tap: what was copied must be the same game in Node */
+async function copied(P) {
+  const say = s => `${P.name}: ${s}`, { report } = await import('../../scripts/pinball-replay.mjs'), { RULES } = await import('../../js/games/pinball/tuning.js'), H = await P.ev('innerHeight'), low = H - 120, { T } = P; if (P.name === 'Chromium') await P.ctx.overridePermissions(new URL(BASE).origin, ['clipboard-read', 'clipboard-write', 'clipboard-sanitized-write']);
+  await T.down('a', ...await mid(P, '.pn-tap')); await T.up('a'); await P.wait("__pn.mode() === 'run'"); const t0 = Date.now(); let n = 0;
+  while (await P.ev("__pn.mode() !== 'end'")) { if (Date.now() - t0 > 240000) throw new Error('the game never ends'); const ph = await P.ev('__pn.game().phase'); if (ph === 0) { await T.down('p', 300, low); await sleep(250 + 150 * (n % 5)); await T.up('p'); await sleep(200); } else { const x = n % 3 ? 60 : 330; await T.down('f', x, low); await sleep(40 + 30 * (n % 4)); await T.up('f'); await sleep(90 + 70 * (n % 6)); } n++; }
+  await P.wait("!document.querySelector('.pn-card.is-end').hidden"); await sleep(300); const g = await P.ev('({ s: __pn.game().score, t: __pn.game().t, n: __pn.game().log.length })'), sel = '.pn-two .pn-second:nth-child(2)'; ok(await P.ev(`document.querySelector('${sel}').textContent === 'COPY FOR CLAUDE'`), say(`a whole game with real taps: ${g.s} points, ${Math.round(g.t / 480)} s, ${g.n} presses`)); await P.tap(...await mid(P, sel));
+  await P.wait(`document.querySelector('${sel}').textContent === '1 GAME COPIED' || !document.querySelector('.pn-panel textarea').hidden`, 4000); const box = await P.ev("!document.querySelector('.pn-panel textarea').hidden"), text = box ? await P.ev("document.querySelector('.pn-panel textarea').value") : P.name === 'Chromium' ? await P.ev('navigator.clipboard.readText()') : await P.ev('__pn.mineText().text'); const R = report(text);
+  ok(R.bad === 0 && R.games.length === 1 && R.games[0].s === g.s && R.games[0].n === g.n && R.games[0].v.startsWith(RULES), say(`COPY FOR CLAUDE${box ? ' (from its box)' : ''}: ${text.length} letters; played again in Node: the same hash`)); if (R.bad) console.log(R.out);
+  await P.p.reload(); await P.wait("document.body.dataset.loaded === '1' && !!window.__pn", 40000); ok(await P.ev('__pn.mineText().text') === text.replace(/\r/g, ''), say('the game is still there after a reload')); await P.tap(...await mid(P, '.pn-lab')); await P.wait("!document.querySelector('.pn-panel').hidden"); ok(await P.ev("[...document.querySelectorAll('.pn-panel button')].filter(b => /^COPY/.test(b.textContent)).map(b => b.textContent).join() === 'COPY FOR CLAUDE,COPY MY RUNS'"), say('the LAB has both buttons'));
+}
+
+const phones = []; if (has('touch') || has('hash') || has('copy')) { if (!has('wkonly')) phones.push(() => chrome('?seed=touch')); if (has('wk') || has('wkonly')) { W = await wkTouch(); if (W) phones.push(() => webkit('?seed=touch')); else console.log('skip  WebKit is not installed here'); } }
+for (const make of phones) { const P = await make(); if (has('hash')) await hashes(P); if (has('copy')) await copied(P); if (has('touch')) await fingers(P); await P.close(); }
 
 if (has('shots')) {
   const dir = opt('shots', 'shots'); mkdirSync(dir, { recursive: true });

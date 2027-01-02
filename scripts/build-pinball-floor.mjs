@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from '../tests/integration/kit/puppeteer.mjs';
-import { SHAPES, RAIL_LINES, ARCH, onBow } from '../js/games/pinball/table.js';
+import { SHAPES, BULGE, RAIL_LINES, ARCH, onBow } from '../js/games/pinball/table.js';
 import { TURN } from '../js/games/pinball/num.js';
 import * as PL from '../js/games/pinball/places.js';
 
@@ -29,7 +29,7 @@ const put = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true
 // ---- THE SHAPES as rings in mm
 const ringOf = s => { const out = [], add = p => { const q = [mm(p[0]), mm(p[1])], l = out[out.length - 1]; if (!l || Math.abs(l[0] - q[0]) + Math.abs(l[1] - q[1]) > 0.05) out.push(q); };
   for (const e of s.line) { if (e.mat) continue; if (!e.c) { add(e); continue; } const n = Math.max(2, Math.ceil(Math.abs(e.to - e.from) / TURN / 3)); for (let i = 0; i <= n; i++) add(onBow(e, Math.round(e.from + (e.to - e.from) * i / n))); } return out; };
-const RING = Object.fromEntries(SHAPES.filter(s => s.form !== 'post').map(s => [s.id, ringOf(s)])), DENT = [[2, 62.5], [7.6, 59.6], [8, 58.6], [8, 54.4], [7.6, 53.4], [2, 50]].map(p => [px(p[0]), py(p[1])]);
+const RING = Object.fromEntries(SHAPES.filter(s => s.form !== 'post').map(s => [s.id, ringOf(s)])), DENT = BULGE.map(p => [px(p[0]), py(p[1])]);
 const toSeg = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], k = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)); return Math.hypot(x - a[0] - dx * k, y - a[1] - dy * k); };
 const inside = (R, x, y) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 

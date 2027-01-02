@@ -6,7 +6,8 @@ import * as REAL from './view.js';
 import { dotLine } from './dots.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { createGame, step, press, plunge, powerOf, EV, READY, PULLING, BOUNCE, SHOWS, CLAMPS, BEAM, LIFT, JACKS, SUPER, ESCAPE, needs } from './engine.js';
-import { HZ, BALLS } from './tuning.js';
+import { HZ, BALLS, RULES } from './tuning.js';
+import { keep, add as addGame, textOf } from './record.js';
 import { createHands, wireControls } from './controls.js';
 import { createSfx } from './sfx.js';
 import { createEars } from './ears.js';
@@ -21,7 +22,7 @@ if (pageBeacon) navigator.sendBeacon = (u, d) => (toApi(u) ? true : pageBeacon(u
 
 const kept = { get(k, d) { try { const v = localStorage.getItem(`pn:${k}`); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(`pn:${k}`, JSON.stringify(v)); } catch { /* private mode: this visit */ } } };
 const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), word36 = () => { const a = new Uint32Array(1); try { crypto.getRandomValues(a); } catch { a[0] = Date.now() * 7919; } return a[0].toString(36); };
-const MS = 1000 / HZ, LATE = 250, HOLD = 10, BEST = 'best3', KEEP = 20, RULES = 'P2';   // (ms a step · the most one picture makes up for · a tap lasts at least this many steps · BEST + RULES: a change of the rules or the table = new ones; each bounce has its own best)
+const MS = 1000 / HZ, LATE = 250, HOLD = 10, BEST = 'best4', KEEP = 20;   // (ms a step · the most one picture makes up for · a tap lasts at least this many steps · BEST + tuning.js#RULES: a change of the rules or the table = new ones; each bounce has its own best)
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, num = n => n.toLocaleString('en-US');
 /** where the three top lanes lie on the plunger's bar (parts of it): measured by the proof, the widest piece of each */
 export const ZONES = [[0.7, 0.83], [0.42, 0.585], [0.12, 0.32]];
@@ -59,11 +60,11 @@ async function boot() {
   /** a headline: its words, and the same words in lit dots (the gray table: the words alone) */
   const headline = (sel, step, t, color) => { const d = GRAY ? null : dotLine('is-head', step / 2, { align: 'center', color, big: true }), s = h('span', ''), el = h(sel, s, d && d.el); return { el, set(v, c) { if (s.textContent !== v) s.textContent = v; if (d) d.set(v, c); } }; };
   const tap = headline('p.pn-tap', 4, 'LOADING'), prac = h('button.pn-second', { type: 'button' }, 'PRACTICE'), open = h('div.pn-card', tap.el, bounceRow(), talkRow(), prac);
-  tap.set('LOADING'); const over = headline('p.pn-over', 3.4), sum = headline('p.pn-sum', 6), best = h('p.pn-best'), ships = h('p.pn-ships'), time = h('p.pn-time'), again = h('button.pn-main', { type: 'button' }, 'PLAY AGAIN'), prac2 = h('button.pn-second', { type: 'button' }, 'PRACTICE'), end = h('div.pn-card.is-end', { hidden: true }, over.el, sum.el, best, ships, time, again, bounceRow(), prac2);
+  tap.set('LOADING'); const over = headline('p.pn-over', 3.4), sum = headline('p.pn-sum', 6), best = h('p.pn-best'), ships = h('p.pn-ships'), time = h('p.pn-time'), again = h('button.pn-main', { type: 'button' }, 'PLAY AGAIN'), prac2 = h('button.pn-second', { type: 'button' }, 'PRACTICE'), mine2 = h('button.pn-second', { type: 'button' }, 'COPY FOR CLAUDE'), end = h('div.pn-card.is-end', { hidden: true }, over.el, sum.el, best, ships, time, again, bounceRow(), h('div.pn-two', prac2, mine2));
   app.append(hud, stop, say, pull, count, fpsEl, open, end);
 
   // ---- the state of the page: open → run (→ held → count) → end
-  let loaded = false, mode = 'open', g = createGame('first'), bot = null, simT = 0, lastAt = 0, countT = 0, sayT = 0, endAt = 0, away1 = false, paceN = 0, paceT = 0, paceMost = 0, wantSize = false, seed = 'first', shown = -1, shownBall = '', shownGoal = '', hint = 0, fps = q.get('fps') === '1';
+  let loaded = false, mode = 'open', g = createGame('first'), bot = null, simT = 0, lastAt = 0, countT = 0, sayT = 0, endAt = 0, away1 = false, paceN = 0, paceT = 0, paceMost = 0, wantSize = false, seed = 'first', shown0 = '', shown = -1, shownBall = '', shownGoal = '', hint = 0, fps = q.get('fps') === '1';
   const Q = [], since = [0, 0];   // (the presses still to come into the game, in order: [code, its own time])
 
   // ---- THE FINGERS: every press goes into the queue with its own touch time; the flipper's sound is asked for right here, in the touch's own event
@@ -85,17 +86,19 @@ async function boot() {
   const line = (t, s) => { if (say.textContent !== t) say.textContent = t; say.classList.add('is-on'); sayT = s; };
 
   function start(practice, show = practice ? '' : q.get('show') || '') {
-    if (!loaded) return; seed = q.get('seed') || word36(); g = createGame(seed, { practice: practice || !!show || q.get('practice') === '1', bounce, show }); const who = q.get('auto'); bot = who === 'masher' ? createMasher(seed) : who === 'aimer' ? createAimer(seed) : null;
+    if (!loaded) return; seed = q.get('seed') || word36(); shown0 = show; g = createGame(seed, { practice: practice || !!show || q.get('practice') === '1', bounce, show }); const who = q.get('auto'); bot = who === 'masher' ? createMasher(seed) : who === 'aimer' ? createAimer(seed) : null;
     Q.length = 0; paceN = paceT = paceMost = 0; mode = 'run'; simT = performance.now(); hint = g.practice ? 9 : 0; sayT = 0; say.classList.remove('is-on'); open.hidden = end.hidden = panel.hidden = labBtn.hidden = true; stop.hidden = !g.practice; balls.hidden = g.practice; shown = -1; shownBall = shownGoal = ''; if (ears) { sfx.rest(false); sfx.quiet(); ears.reset(); } paint();
   }
   const lostOf = r => { const n = { left: 0, right: 0, middle: 0 }; for (const k of r.lost) n[k]++; return Object.entries(n).filter(e => e[1]).map(([k, v]) => (v > 1 ? `${v} ${k}` : k)).join(', ') || '-'; };
   function finish() {
-    mode = 'end'; endAt = performance.now(); hands.empty(endAt); Q.length = 0; const was = kept.get(bestKey(), 0), s = g.score, secs = g.t / HZ, auto = !!bot, rec = { at: new Date().toISOString().slice(0, 16), seed, s, t: Math.round(secs), lost: g.lost.map(l => l[0]), tried: g.tried, lit: g.litMade, made: g.made, b: BOUNCE[g.bounce], fps: paceT > 1000 ? Math.round(1000 * paceN / paceT) : null, slow: Math.round(paceMost), step: view.step ?? '-', cuts: g.cuts, beams: g.beams, jacks: g.jackpots, freed: g.freed, v: RULES };
+    mode = 'end'; keepGame(); endAt = performance.now(); hands.empty(endAt); Q.length = 0; const was = kept.get(bestKey(), 0), s = g.score, secs = g.t / HZ, auto = !!bot, rec = { at: new Date().toISOString().slice(0, 16), seed, s, t: Math.round(secs), lost: g.lost.map(l => l[0]), tried: g.tried, lit: g.litMade, made: g.made, b: BOUNCE[g.bounce], fps: paceT > 1000 ? Math.round(1000 * paceN / paceT) : null, slow: Math.round(paceMost), step: view.step ?? '-', cuts: g.cuts, beams: g.beams, jacks: g.jackpots, freed: g.freed, v: RULES };
     if (!auto) { kept.set('runs', [...kept.get('runs', []), rec].slice(-KEEP)); if (s > was) kept.set(bestKey(), s); } over.set('GAME OVER'); sum.set(num(s)); best.textContent = s > was && !auto ? 'NEW BEST' : `BEST ${num(was)}`; best.classList.toggle('is-new', s > was && !auto); ships.textContent = `SHIPS FREED ${g.freed}`; time.textContent = `TIME ${clock(secs)}`;
     const it = g; setTimeout(() => { if (mode === 'end' && g === it) { end.hidden = false; labBtn.hidden = false; pull.hidden = true; say.classList.remove('is-on'); if (ears && s > was && !auto) ears.best(); } }, 900);
   }
+  /** every game (never a bot's) is kept with all its presses: the last 10, a practice game goes first (record.js) */
+  function keepGame() { if (bot || !g.log.length) return; try { const r = keep(g, { at: new Date().toISOString().slice(0, 16), show: shown0 }); if (r.log.length < 60000) kept.set('games', addGame(kept.get('games', []), r)); } catch (e) { console.warn('this game is not kept:', e && e.message); } }
   /** practice stops: back to the start */
-  function leave() { mode = 'open'; hands.empty(performance.now()); Q.length = 0; g = createGame('first'); bot = null; stop.hidden = true; balls.hidden = false; open.hidden = labBtn.hidden = false; pull.hidden = true; say.classList.remove('is-on'); if (sfx) sfx.quiet(); shown = -1; shownBall = ''; paint(); }
+  function leave() { keepGame(); mode = 'open'; hands.empty(performance.now()); Q.length = 0; g = createGame('first'); bot = null; stop.hidden = true; balls.hidden = false; open.hidden = labBtn.hidden = false; pull.hidden = true; say.classList.remove('is-on'); if (sfx) sfx.quiet(); shown = -1; shownBall = ''; paint(); }
 
   /** the numbers + the plunger's bar: written only when they changed */
   function paint() {
@@ -139,9 +142,13 @@ async function boot() {
   const toggle = (label, get, set) => { const b = onPress(h('button', { type: 'button' }, label), () => { set(!get()); paintPanel(); }); b.paint = () => b.setAttribute('aria-pressed', String(!!get())); return b; };
   const sws = [toggle('SOUND', () => soundOn, v => { soundOn = v; kept.set('sound', v ? 1 : 0); if (sfx) sfx.on = v; }), toggle('ANNOUNCER', () => talk, v => { setTalk(v); rows.forEach(f => f()); }), toggle('SHOW FPS', () => fps, v => { fps = v; fpsEl.hidden = !v; })];
   const runsText = () => ['date, seed, bounce, score, seconds, balls lost (left / right outlane, middle), lit shots tried, lit shots made, made (left ramp, right loop, left loop, right ramp), clamps hit, beams, jackpots, ships freed, rules, pictures a second, slowest picture (ms), step', ...kept.get('runs', []).map(r => [r.at, r.seed, r.b || '-', r.s, r.t, r.lost.join(' '), r.tried, r.lit, r.made.join(' '), r.cuts ?? '-', r.beams ?? '-', r.jacks ?? '-', r.freed ?? '-', r.v, r.fps ?? '-', r.slow ?? '-', r.step ?? '-'].join(', '))].join('\n');
-  const copy = onPress(h('button', { type: 'button' }, 'COPY MY RUNS'), () => { const t = runsText(), n = t.split('\n').length - 1, no = () => { out.hidden = false; out.value = t; out.focus(); out.select(); note.textContent = 'Copy it from the box.'; }; try { navigator.clipboard.writeText(t).then(() => { note.textContent = `${n} games copied.`; }, no); } catch { no(); } });
+  const copyOut = (t, n, done) => { const no = () => { panel.hidden = false; paintPanel(); out.hidden = false; out.value = t; out.focus(); out.select(); note.textContent = 'Copy it from the box.'; }; try { navigator.clipboard.writeText(t).then(() => done(`${n} ${n === 1 ? 'GAME' : 'GAMES'} COPIED`), no); } catch { no(); } };
+  const copy = onPress(h('button', { type: 'button' }, 'COPY MY RUNS'), () => { const t = runsText(); copyOut(t, t.split('\n').length - 1, s => { note.textContent = s; }); });
+  // COPY FOR CLAUDE: his last three real games with every press; the button itself says what happened
+  const mineText = () => textOf(kept.get('games', [])), copyMine = b => { const { text, games } = mineText(); const say1 = s => { b.textContent = s; clearTimeout(b.back); b.back = setTimeout(() => { b.textContent = 'COPY FOR CLAUDE'; }, 2500); }; if (!games) say1('NO GAMES YET'); else copyOut(text, games, say1); };
+  const mine = onPress(h('button', { type: 'button' }, 'COPY FOR CLAUDE'), () => copyMine(mine)); onPress(mine2, () => { if (mode === 'end') copyMine(mine2); });
   const shows = SHOWS.map(n => onPress(h('button', { type: 'button' }, n === 'two' ? 'TWO BALLS' : n.toUpperCase()), () => start(true, n)));
-  const panel = h('div.pn-panel', { hidden: true }, h('h3', 'PRACTICE, RIGHT AT'), h('div.pn-row.is-three', ...shows), h('h3', 'THE LAST 20 GAMES'), list, copy, note, out, h('h3', 'SWITCHES'), h('div.pn-row', ...sws), hush, h('p.pn-credits', 'Ship model: Meshy. Concept art created with Grok. Letters: Orbitron and Chakra Petch (SIL Open Font License). The sounds and the announcer: generated with ElevenLabs.'));
+  const panel = h('div.pn-panel', { hidden: true }, h('h3', 'PRACTICE, RIGHT AT'), h('div.pn-row.is-three', ...shows), h('h3', 'THE LAST 20 GAMES'), list, h('div.pn-row', mine, copy), note, out, h('h3', 'SWITCHES'), h('div.pn-row', ...sws), hush, h('p.pn-credits', 'Ship model: Meshy. Concept art created with Grok. Letters: Orbitron and Chakra Petch (SIL Open Font License). The sounds and the announcer: generated with ElevenLabs.'));
   const paintPanel = () => {
     sws.forEach(b => b.paint()); hush.hidden = !(soundOn && sfx && audioHushed()); const R = [...kept.get('runs', [])].reverse(); list.textContent = '';
     list.append(R.length ? h('table.pn-runs', h('tr', h('th', 'Score'), h('th', 'Time'), h('th', 'Arrows hit'), h('th', 'Freed'), h('th', 'Balls lost')), ...R.map(r => h('tr', h('td', num(r.s)), h('td', clock(r.t)), h('td', `${r.lit} of ${r.tried}`), h('td', String(r.freed ?? '-')), h('td', lostOf(r))))) : h('p', 'No games on this phone yet.'));
@@ -150,7 +157,7 @@ async function boot() {
 
   new ResizeObserver(() => { const w = stage.clientWidth; if (mode === 'run' && g.phase === 2 && Math.abs(w - view.S.w) > 40) { away(); size(); back(); } else wantSize = true; }).observe(stage); size();
   // (tests: the game, the view, the page's mode)
-  window.__pn = { sfx, ears, view, game: () => g, mode: () => mode, start, runsText, queue: Q, hands, hold: on => { mode = on ? 'held' : 'run'; simT = performance.now(); }, set: x => { g = x; }, drive: b => { bot = b; }, frames: () => frames, step, EV };
+  window.__pn = { sfx, ears, view, game: () => g, mode: () => mode, start, runsText, mineText, queue: Q, hands, hold: on => { mode = on ? 'held' : 'run'; simT = performance.now(); }, set: x => { g = x; }, drive: b => { bot = b; }, frames: () => frames, step, EV };
   view.warm(g); requestAnimationFrame(frame); document.body.dataset.ready = '1';
   // (the phone took the picture away: the game waits, then 3 2 1)
   view.renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); away(); }); view.renderer.domElement.addEventListener('webglcontextrestored', () => { if (!document.hidden) back(); });

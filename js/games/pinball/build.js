@@ -1,6 +1,6 @@
 // PINBALL — THE TABLE THAT STANDS STILL (docs/pinball.md "WHAT STANDS WHERE"): walls, blocks, guides, ramps, rails, the cabinet round it, the apron, everything that only decorates. Made from table.js's own shapes, so no
 // wall of the picture can stand beside the wall the ball hits. LAW: decoration stands only inside table.js's solid shapes or outside the walls (tests/integration/pinball-look.mjs --seen).
-import { SHAPES, RAIL_LINES, LANE, FLOOR, FOOT, CREST, PIVOT, TOPLANES } from './table.js';
+import { SHAPES, BULGE, RAIL_LINES, LANE, FLOOR, FOOT, CREST, PIVOT, TOPLANES } from './table.js';
 import { RAMP } from './tuning.js';
 import { builder, lights, lineOf, round, hull, fat, band, beside, X, Z, PX, PZ } from './shapes.js';
 import { W, H } from './kit.js';
@@ -24,7 +24,7 @@ function floorAndBlocks(S, T, L) {
   L.line(beside(out, 2).map(p => [p[0], 20.7, p[1]]), 5, CYAN, G.wall);
   // the three blocks: steel sides, a bright rounded edge, their tops painted
   for (const id of ['left block', 'right block', 'divider']) { const I = S.block(lineOf(shape(id)), 0, 20, 'dark', null, 1.8, { edge: 'satin' }); T.lid(I, 20, 'concrete'); }
-  const dent = S.block([P2(1.2, 62.9), P2(2, 62.5), P2(7.6, 59.6), P2(8, 58.6), P2(8, 54.4), P2(7.6, 53.4), P2(2, 50), P2(1.2, 49.6)], 0, 20.1, 'dark', null, 1.8, { edge: 'satin' }); T.lid(dent, 20.1, 'concrete');
+  const dent = S.block([P2(1.2, BULGE[0][1] + 0.4), ...BULGE.map(p => P2(...p)), P2(1.2, BULGE[4][1] - 0.4)], 0, 20.1, 'dark', null, 1.8, { edge: 'satin' }); T.lid(dent, 20.1, 'concrete');
   // the divider's long thin top is a steel rail, bolted down
   S.block([P2(91.35, 64), P2(92.65, 64), P2(92.65, 99.4), P2(91.35, 99.4)], 20, 22.5, 'dark', 'plate', 1.2, { edge: 'rim' }); S.block([P2(91.35, 20), P2(92.65, 20), P2(92.65, 49.4), P2(91.35, 49.4)], 20, 22.5, 'dark', 'plate', 1.2, { edge: 'rim' });
   for (const y of [22, 30, 38, 46, 66, 74, 82, 90]) S.bolt(PX(92), 22.5, PZ(y), 2.4, 'chrome', 1.4);
@@ -80,6 +80,8 @@ function rampsAndRails(S, L, C, R) {
 function lanesAndPosts(S, L, C) {
   // the guides beside the slingshots: polished steel strips with a bolt at each bend
   for (const n of ['left', 'right']) { const g = lineOf(shape(`${n} guide`)); for (let i = 1; i < g.length; i++) S.block(hull([...round(g[i - 1][0], g[i - 1][1], 2, 12), ...round(g[i][0], g[i][1], 2, 12)]), 0, 20, 'steel', 'satin', 1.1, { edge: 'chrome' }); L.line(beside(g, 0).map(p => [p[0], 20.6, p[1]]), 3, CYAN, G.wall); }
+  // the soft posts at their upper ends, the side lanes' mouths: a dark rubber sleeve between two chrome caps
+  for (const n of ['left', 'right']) { const [p] = shape(`${n} guide post`).line, x = X(p[0]), z = Z(p[1]); S.lathe([[2.5, 0], [2.5, 2]], [x, 0, z], 'chrome', 16); S.lathe([[2.5, 2], [2.5, 19]], [x, 0, z], 'rubber', 16); S.lathe([[2.6, 19], [3.9, 20.5], [3.9, 22], [2.6, 23.6], [0, 24.4]], [x, 0, z], 'chrome', 16); }
   // the two round posts at the loops' mouths: steel, a dark rubber ring, a clear cap with a light in it
   for (const n of ['left', 'right']) { const [p] = shape(`${n} post`).line, x = X(p[0]), z = Z(p[1]); S.lathe([[4, 0], [4, 5], [5, 6.5], [5, 10.5], [4, 12], [4, 21], [2.6, 23.5], [0, 24.5]], [x, 0, z], [['rubber'], 0].length ? 'satin' : 'satin', 14); L.ring(x, 24, z, 2.4, 4.4, PALE, G.lane, 14); }
   // the top lanes' two posts: clear bars with a light inside, chrome ends
@@ -89,14 +91,14 @@ function lanesAndPosts(S, L, C) {
   for (let k = 0; k < 3; k++) { const x = X((TOPLANES.x[k] + TOPLANES.x[k + 1]) / 2), z = g[0][1]; C.flat([x - 9, 7, z + 2.5], [x + 9, 7, z + 2.5], [x + 9, 18, z], [x - 9, 18, z], [0xd6e4ea, 0.34, 0.4, 0, 0]); }
 }
 
-/** the apron a lost ball rolls under: dark painted steel, its edge polished; the two windows for the kickback's + the ball saver's lamp are drawn by lamps.js */
+/** the apron a lost ball rolls under: dark painted steel, its edge polished; the three windows for the kickbacks' + the ball saver's lamp are drawn by lamps.js */
 export const APRON = Object.freeze({ y: 32, ring: [[2, 94.5], [30, 93.2], [40, 96], [53, 96], [63, 93.2], [91, 94.5], [91, 100], [2, 100]] });
 function apron(S, L) {
   const r = APRON.ring.map(p => P2(...p)); S.block(r, 0, APRON.y, 'gun', 'paint', 2, { edge: 'satin' }); L.line(r.slice(0, 6).map(p => [p[0], APRON.y + 0.8, p[1] + 5]), 4, CYAN, G.apron);
   for (const [x, y] of [[4, 96], [28.5, 94.9], [64.5, 94.9], [89, 96]]) S.bolt(PX(x), APRON.y, PZ(y), 3, 'chrome', 1.6);
   // two thin steel frames on it: a lamp + its word in each; a strip of hazard paint along the front
-  for (const [x, y, w] of [[11.5, 97.6, 62], [46.5, 97.6, 62]]) S.box([PX(x), APRON.y, PZ(y)], [w, 1.2, 25], 'dark', { e: 0.8, edge: 'chrome', top: 'black' });
-  for (let x = PX(20.5); x < PX(37) ; x += 9) S.flat([x, APRON.y + 0.3, PZ(99.1) + 4], [x + 4.5, APRON.y + 0.3, PZ(99.1) + 4], [x + 8, APRON.y + 0.3, PZ(99.1) - 4], [x + 3.5, APRON.y + 0.3, PZ(99.1) - 4], [0x57460e, 0, 0.5, 0, 0]); for (let x = PX(56); x < PX(88); x += 9) S.flat([x, APRON.y + 0.3, PZ(99.1) + 4], [x + 4.5, APRON.y + 0.3, PZ(99.1) + 4], [x + 8, APRON.y + 0.3, PZ(99.1) - 4], [x + 3.5, APRON.y + 0.3, PZ(99.1) - 4], [0x57460e, 0, 0.5, 0, 0]);
+  for (const [x, y, w] of [[11.5, 97.6, 62], [46.5, 97.6, 62], [81.5, 97.6, 62]]) S.box([PX(x), APRON.y, PZ(y)], [w, 1.2, 25], 'dark', { e: 0.8, edge: 'chrome', top: 'black' });
+  for (let x = PX(20.5); x < PX(37) ; x += 9) S.flat([x, APRON.y + 0.3, PZ(99.1) + 4], [x + 4.5, APRON.y + 0.3, PZ(99.1) + 4], [x + 8, APRON.y + 0.3, PZ(99.1) - 4], [x + 3.5, APRON.y + 0.3, PZ(99.1) - 4], [0x57460e, 0, 0.5, 0, 0]); for (let x = PX(56); x < PX(72.5); x += 9) S.flat([x, APRON.y + 0.3, PZ(99.1) + 4], [x + 4.5, APRON.y + 0.3, PZ(99.1) + 4], [x + 8, APRON.y + 0.3, PZ(99.1) - 4], [x + 3.5, APRON.y + 0.3, PZ(99.1) - 4], [0x57460e, 0, 0.5, 0, 0]);
   // the plunger's housing at the end of its lane
   S.block([P2(93.3, 97.2), P2(99.3, 97.2), P2(99.3, 100), P2(93.3, 100)], 0, 26, 'gun', 'dark', 1.6, { edge: 'satin' });
 }

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { FINE, TURN } from './num.js';
 import { TABLE, FLIP, RAMP, FREED } from './tuning.js';
-import { SHAPES, PIVOT, RAIL_LINES, TOPLANES, LANE, LEFT, RIGHT, RAILS, HELD, FOOT, CREST, FLOOR, CLAMPS_AT, onBow } from './table.js';
+import { SHAPES, BULGE, PIVOT, RAIL_LINES, TOPLANES, LANE, LEFT, RIGHT, RAILS, HELD, FOOT, CREST, FLOOR, CLAMPS_AT, onBow } from './table.js';
 import { EV, READY, PULLING, PLAY, WAIT, BEAM, LIFT, SUPER, ESCAPE, needs, saveLeft, powerOf } from './engine.js';
 import { COLOR, PAINT } from './look.js';
 import { CAMERA, STREAK, WORDS, wordOf, layout, heldAt, highOf } from './frame.js';
@@ -57,7 +57,7 @@ export function createView(host, { calm = false } = {}) {
   }
   // the apron a lost ball rolls under, the closed hole (a stand-in), the ship: a see-only hull over its base
   B.block([[px(2) - W / 2, py(94.5) - H], [px(30) - W / 2, py(93.2) - H], [px(40) - W / 2, py(96) - H], [px(53) - W / 2, py(96) - H], [px(63) - W / 2, py(93.2) - H], [px(91) - W / 2, py(94.5) - H], [px(91) - W / 2, 0], [px(2) - W / 2, 0]], 0, 32, COLOR.apron, COLOR.apron);
-  B.block([[2, 62.5], [7.6, 59.6], [8, 58.6], [8, 54.4], [7.6, 53.4], [2, 50]].map(([x, y]) => [px(x) - W / 2, py(y) - H]), 0, 19, COLOR.block, COLOR.side);   // (the dent of the outside wall is solid, as on the right)
+  B.block(BULGE.map(([x, y]) => [px(x) - W / 2, py(y) - H]), 0, 19, COLOR.block, COLOR.side);   // (the dent of the outside wall is solid, as on the right)
   B.block(round(px(49) - W / 2, py(40.1) - H, 17, 28), 0, 0.5, COLOR.rim, COLOR.rim); B.block(round(px(49) - W / 2, py(40.1) - H, 14, 28), 0, 0.9, COLOR.hole, COLOR.hole);
   add(B.geo(), lit);
   // (the gates are wires: a ball that goes under one is seen whole)
@@ -113,7 +113,7 @@ export function createView(host, { calm = false } = {}) {
   /** left ramp, right loop, left loop, right ramp, the targets, the beam (the bits of engine.js's needs()): x, y in percent */
   const ARROWS = [[19, 50.3], [86.6, 43], [7, 43], [74, 50.3], [37, 46], [61, 46]], arrows = ARROWS.map(([x, y]) => { const m = add(arrowGeo, flat(COLOR.arrow), px(x) - W / 2, 0.8, py(y) - H); m.renderOrder = 1; return m; });
   // ---- the top lanes' lights, the kickback, the ball-saver's light between the flippers
-  const lanes = [0, 1, 2].map(k => add(new THREE.PlaneGeometry(16, 30).rotateX(-Math.PI / 2), flat(COLOR.laneOff), (X(TOPLANES.x[k]) + X(TOPLANES.x[k + 1])) / 2, 0.8, py(13) - H)), kick = add(new THREE.BoxGeometry(20, 10, 9), plain(COLOR.kick), px(5.5) - W / 2, 5, py(91.5) - H), save = add(new THREE.CircleGeometry(9, 24).rotateX(-Math.PI / 2), flat(COLOR.kickOff), px(46.5) - W / 2, 0.8, py(91.6) - H);
+  const lanes = [0, 1, 2].map(k => add(new THREE.PlaneGeometry(16, 30).rotateX(-Math.PI / 2), flat(COLOR.laneOff), (X(TOPLANES.x[k]) + X(TOPLANES.x[k + 1])) / 2, 0.8, py(13) - H)), kick = [5.5, 87.5].map(x => add(new THREE.BoxGeometry(20, 10, 9), plain(COLOR.kick), px(x) - W / 2, 5, py(91.5) - H)), save = add(new THREE.CircleGeometry(9, 24).rotateX(-Math.PI / 2), flat(COLOR.kickOff), px(46.5) - W / 2, 0.8, py(91.6) - H);
 
   // ---- what moves: flippers, bumpers, slingshots, targets, the plunger
   const flipGeo = (() => { const n = 12, L = FLIP.len, b = FLIP.base, t = FLIP.tip, tilt = Math.asin((b - t) / L), A = []; for (let i = 0; i <= n; i++) { const a = Math.PI / 2 - tilt + (Math.PI + 2 * tilt) * i / n; A.push([b * Math.cos(a), -b * Math.sin(a)]); } for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 - (-tilt) + (Math.PI - 2 * tilt) * i / n; A.push([L + t * Math.cos(a), -t * Math.sin(a)]); } const g = builder(); g.block(hull(A), 3, 21, COLOR.flipper, COLOR.flipper); g.block(round(0, 0, 4.4), 20, 23, COLOR.pivot, COLOR.pivot); return g.geo(); })();
@@ -182,7 +182,7 @@ export function createView(host, { calm = false } = {}) {
     for (let k = 0; k < 2; k++) { const h = shapesHot.sling[k] / HOT.sling, m = slings[k], u = m.userData; mix(m, COLOR.slingFace, COLOR.slingHot, h); m.position.x = u.x + u.nx * 6 * h; m.position.z = u.z + u.nz * 6 * h; }
     const beat = calm ? 1 : 0.5 + 0.5 * Math.cos(S.t * 7.5); const N = g.over ? 0 : needs(g); for (let k = 0; k < 6; k++) { const m = arrows[k]; if ((N >> k) & 1) m.material.color.copy(c1.setHex(k === 5 ? COLOR.beamLow : COLOR.litLow)).lerp(c2.setHex(k === 5 ? COLOR.beamArrow : COLOR.lit), k === 5 ? 0.45 + 0.55 * beat : 0.25 + 0.75 * beat); else m.material.color.setHex(COLOR.arrow); }
     story(g, dt, beat);
-    kick.material.color.setHex(g.kickback ? COLOR.kick : COLOR.kickOff); kick.position.y = g.kickback ? 5 : 1; const left = g.phase === READY || g.phase === PULLING || g.balls.some(b => b.lane && !b.saved) ? 9 : saveLeft(g) / 480; save.material.color.setHex(left > 3 || (left > 0 && Math.floor(S.t * 6) % 2 === 0) ? COLOR.save : COLOR.kickOff);
+    kick.forEach((m, k) => { const on = (g.kickback >> k) & 1; m.material.color.setHex(on ? COLOR.kick : COLOR.kickOff); m.position.y = on ? 5 : 1; }); const left = g.phase === READY || g.phase === PULLING || g.balls.some(b => b.lane && !b.saved) ? 9 : saveLeft(g) / 480; save.material.color.setHex(left > 3 || (left > 0 && Math.floor(S.t * 6) % 2 === 0) ? COLOR.save : COLOR.kickOff);
     const pw = powerOf(g) / 1000, over = g.phase === READY || g.phase === PULLING; rod.position.z = py(90) - H + R + 15 + (over ? pw * 26 : 0);
     for (let i = 0; i < 2; i++) { const b = g.balls.find(q => q.id === i + 1), o = balls[i], first = !!b && (b.ph !== WAIT || g.balls.find(q => q.ph === WAIT) === b), at = b && b.ph === PLAY && b.lay === HELD ? heldAt(b) : undefined; o.b.visible = o.s.visible = !!b && !g.over && first && at !== null; if (!b || !o.b.visible) { o.k.visible = false; o.was.length = 0; continue; } if (b.lay === RAILS || (at && at[2] < 0)) o.s.visible = false; const t = at ? at[2] : highOf(b); o.up = t >= o.up || b.lay !== FLOOR ? t : Math.max(t, o.up - dt * 260); const x = (at ? at[0] : mm(b.x / FINE)) - W / 2, z = (at ? at[1] : mm(b.y / FINE)) - H; o.b.material = z > py(93) - H && x < px(91) - W / 2 ? underMat : ballMat; const r = R * (1.25 + o.up / 90); o.b.position.set(x, o.up + R, z + (over ? pw * 26 : 0)); o.s.position.set(x + 3 + o.up * 0.25, 1.1, z + 3 + (over ? pw * 26 : 0)); o.s.scale.set(r, 1, r); if (dt > 0) streak(o, x, o.up + R, z, (b.lay === RAILS ? b.sv : Math.sqrt(b.vx * b.vx + b.vy * b.vy)) / 1e6, b.ph === PLAY && !at); }
     renderer.render(scene, cam);

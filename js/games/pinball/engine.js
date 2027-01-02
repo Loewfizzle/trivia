@@ -29,6 +29,7 @@ export const IN_BEAM = 1, IN_HOLE = 2, IN_SUPER = 3, IN_SHIP = 4, IN_SHOW = 5;
 // ---- THE FLIPPERS in whole numbers
 const REST = rd(FLIP.rest * TURN), UP = rd(FLIP.up * TURN), UPA = rd(2 * (UP - REST) / (FLIP.tUp * HZ) ** 2), DOWNA = rd(2 * (UP - REST) / (FLIP.tDown * HZ) ** 2);
 const FL = MM(FLIP.len), FB = MM(FLIP.base), FT = MM(FLIP.tip), SB = rd((FB - FT) * UNIT / FL), CB = root(UNIT * UNIT - SB * SB), NEAR = FL + FB + 2 * BALL;
+const MOST = V(FLIP.most);   // (no ball leaves a turning flipper faster)
 const SPIN = 8181;   // (one TURN part a step at 1 µm from the pivot = 0.008181 µm a second … × 1e-6)
 const FM = { keep: rd(FLIP.keep * 1000), less: 0, grip: rd(FLIP.grip * 1000), kick: 0, from: 0, turn: 0 };
 
@@ -37,8 +38,8 @@ export const placeOf = b => [b.x / FINE, b.y / FINE];
 
 export function createGame(seed, { practice = false, bounce = BOUNCE[0], show = '' } = {}) {
   const g = { seed: String(seed), practice: !!practice, bounce: Math.max(0, BOUNCE.indexOf(bounce)), t: 0, dice: seedOf(seed), flip: [{ a: REST, w: 0, d: 0, on: 0 }, { a: REST, w: 0, d: 0, on: 0 }], balls: [newBall(1)], phase: READY, pull: -1, ball: 1, score: 0, over: false,
-    mode: CLAMPS, ship: 1, clamp: [SHIP.first, SHIP.first, SHIP.first], one: 0, down: 0, rise: 0, pocket: 0, jack: 0, et: 0, keepTo: -1, spinV: 0, spinA: 0, spinPay: 0, rekick: 1, freed: 0, cuts: 0, beams: 0, multis: 0, jackpots: 0, holes: 0, spins: 0, twoT: 0, gone: 0,
-    skill: 0, skillOn: 1, in: 0, next: [], kickback: 1, ev: [], log: [], made: [0, 0, 0, 0], tried: 0, litMade: 0, lost: [], untouched: 0, ballT: 0, hits: { bumper: 0, sling: 0, target: 0, lane: 0 }, shots: 0, skills: 0, saves: 0 };
+    mode: CLAMPS, ship: 1, clamp: [SHIP.first, SHIP.first, SHIP.first], one: 0, down: 0, rise: 0, pocket: 0, jack: 0, et: 0, keepTo: -1, spinV: 0, spinA: 0, spinPay: 0, rekick: 3, freed: 0, cuts: 0, beams: 0, multis: 0, jackpots: 0, holes: 0, spins: 0, twoT: 0, gone: 0,
+    skill: 0, skillOn: 1, in: 0, next: [], kickback: 3, ev: [], log: [], made: [0, 0, 0, 0], tried: 0, litMade: 0, lost: [], untouched: 0, ballT: 0, hits: { bumper: 0, sling: 0, target: 0, lane: 0 }, shots: 0, skills: 0, saves: 0 };
   skillLane(g); if (show) showAt(g, show); return g;
 }
 const dice = g => { g.dice = roll(g.dice); return g.dice; };
@@ -121,8 +122,8 @@ function contacts(g, b, close, i, parts) {
       const e = flipAt(k, a, v, x, y); if (e > best) { best = e; w = null; fk = k; nx = N.x; ny = N.y; sx = N.sx; sy = N.sy; }
     }
     if (!best) return hit; hit = true;
-    b.x += rd(nx * best * FINE / UNIT); b.y += rd(ny * best * FINE / UNIT); if (K.ox || K.oy) { if (rd((nx * K.ox + ny * K.oy) / UNIT) < 60000) K.two = 1; } else { K.ox = nx; K.oy = ny; }
-    if (fk >= 0) { const v = bounce(g, b, nx, ny, sx || sy ? FM : M.still, sx, sy); if (sx || sy) K.moved = 1; b.touch = 1; b.metT = g.t; b.aim = 1; if (v > 120000) say(g, EV.MET, fk, v); else K.soft |= 1 << fk; continue; }
+    b.x += rd(nx * best * FINE / UNIT); b.y += rd(ny * best * FINE / UNIT); if (K.ox || K.oy) { if (nx * K.ox <= 0 && rd((nx * K.ox + ny * K.oy) / UNIT) < 60000) K.two = 1; } else { K.ox = nx; K.oy = ny; }
+    if (fk >= 0) { const v = bounce(g, b, nx, ny, sx || sy ? FM : M.still, sx, sy); if (sx || sy) { K.moved = 1; const s2 = b.vx * b.vx + b.vy * b.vy; if (s2 > MOST * MOST) { const s = root(s2); b.vx = rd(b.vx * MOST / s); b.vy = rd(b.vy * MOST / s); } } b.touch = 1; b.metT = g.t; b.aim = 1; if (v > 120000) say(g, EV.MET, fk, v); else K.soft |= 1 << fk; continue; }
     if (w.gate === 2) { const v = -b.vy; if (v > 0) { const r = dice(g); b.vy = rd(v * (GATE0 + r % GATE1) / 1000); b.vx += rd(v * (rd(r / 101) % 2001 - 1000) / 1000 * LANEGATE.stray); if (v > 150000) say(g, EV.WALL, w.i, v, 0); } continue; }
     const v = bounce(g, b, nx, ny, M[w.mat], 0, 0, w.bumper >= 0 ? TIRED[b.tired] : 1000); if (!v) continue;
     if (w.bumper >= 0) { if (C.v < 0) { b.hit = 1; if (b.tired < TIRED.length - 1) b.tired++; score(g, PTS.bumper); g.hits.bumper++; say(g, EV.BUMPER, w.bumper, v); } } else if (w.sling >= 0) { if (C.v < 0) { b.hit = 2; score(g, PTS.sling); g.hits.sling++; say(g, EV.SLING, w.sling, v); } else if (v > 150000) say(g, EV.WALL, w.i, v, 1); }
@@ -145,21 +146,23 @@ function roam(g, b) {
     contacts(g, b, close, i, parts);
   }
   sp = b.vx * b.vx + b.vy * b.vy; if (sp > TOP * TOP) { const s = root(sp); b.vx = rd(b.vx * TOP / s); b.vy = rd(b.vy * TOP / s); }
-  if (K.two && !K.moved && sp < STILL1 * STILL1 * 4) { b.vx = 0; b.vy = 0; b.x = rd(x0 * FINE); b.y = rd(y0 * FINE); }   // (between two things and next to no speed: it lies still, in the very same place)
+  if (K.two && !K.moved && sp < STILL1 * STILL1 * 4) { b.vx = 0; b.vy = 0; b.x = rd(x0 * FINE); b.y = rd(y0 * FINE); }   // (between two things, one holding it on the left, one on the right, and next to no speed: it lies still, in the very same place. Two that both push it the same way are only a corner it rolls out of)
   b.soft = K.soft;
 }
 
 // ---- THE RAMPS + THE RAILS
-const PT = [0, 0, 0, 0], DIAM = 2 * BALL;
+const PT = [0, 0, 0, 0], DIAM = 2 * BALL, BEHIND = (DIAM + 2000) * 480;   // (two on one rail: a ball + 2 mm of wire, for where it bends they are nearer than the wire is long)
 /** how high a ball's bottom is (µm) */
 export const highOf = b => (b.lay === RAILS ? (onRail(b.side, rd(b.s / 480), PT), PT[2]) : b.lay === LEFT || b.lay === RIGHT ? rampHigh(b.y / FINE) : 0);
 function ontoRail(g, b) { const side = b.lay === RIGHT ? 1 : 0; b.side = side; b.lay = RAILS; b.s = 0; b.sv = Math.min(TOP, root(b.vx * b.vx + b.vy * b.vy)); b.vx = b.vy = 0; say(g, EV.RAIL, side, b.sv); made(g, b, side ? 3 : 0); }
+/** a ball on a rail comes down on one that leans on it from above, between it and a slingshot: it squeezes that one up and out (or both would wait for the other for good) */
+function lean(b, o) { if (o.y < b.y) o.vy -= 3 * G; return true; }
 /** would a ball at (x, y), z high, touch the other one? */
-function blocked(g, b, x, y, z, now = Infinity) { for (const o of g.balls) { if (o === b || o.ph !== PLAY || o.lay === HELD || (o.lay === RAILS && o.side === b.side)) continue; const dx = o.x / FINE - x, dy = o.y / FINE - y; if (dx * dx + dy * dy > DIAM * DIAM) continue; const dz = highOf(o) - z; const d = dx * dx + dy * dy + dz * dz; if (d < DIAM * DIAM && (now === Infinity || d < (o.x / FINE - b.x / FINE) ** 2 + (o.y / FINE - b.y / FINE) ** 2 + (highOf(o) - now) ** 2)) return true; } return false; }
+function blocked(g, b, x, y, z, now = Infinity) { for (const o of g.balls) { if (o === b || o.ph !== PLAY || o.lay === HELD || (o.lay === RAILS && o.side === b.side)) continue; const dx = o.x / FINE - x, dy = o.y / FINE - y; if (dx * dx + dy * dy > DIAM * DIAM) continue; const dz = highOf(o) - z; const d = dx * dx + dy * dy + dz * dz; if (d < DIAM * DIAM && (now === Infinity || d < (o.x / FINE - b.x / FINE) ** 2 + (o.y / FINE - b.y / FINE) ** 2 + (highOf(o) - now) ** 2)) return o.lay === RAILS || lean(b, o); } return false; }
 function ride(g, b) {
   const R = RAIL_LINES[b.side]; onRail(b.side, rd(b.s / 480), PT); const p = R[PT[3]], q = R[PT[3] + 1], n = q[3] - p[3]; b.sv += rd((G * (q[1] - p[1]) - FALL * (q[2] - p[2])) / n);
   const most = V(RAIL.most), least = V(RAIL.least); if (b.sv > most) b.sv -= rd((b.sv - most) / RAIL.ease); if (b.sv < least) b.sv = least; let s = b.s + b.sv;   // (b.s in 1/480 µm)
-  for (const o of g.balls) if (o !== b && o.ph === PLAY && o.lay === RAILS && o.side === b.side && (o.s > b.s || (o.s === b.s && o.id < b.id)) && s > o.s - DIAM * 480) { s = Math.max(b.s, o.s - DIAM * 480); b.sv = Math.max(least, Math.min(b.sv, o.sv)); }   // (two on one rail stay a ball apart)
+  for (const o of g.balls) if (o !== b && o.ph === PLAY && o.lay === RAILS && o.side === b.side && (o.s > b.s || (o.s === b.s && o.id < b.id)) && s > o.s - BEHIND) { s = Math.max(b.s, o.s - BEHIND); b.sv = Math.max(least, Math.min(b.sv, o.sv)); }   // (two on one rail stay a ball apart)
   const end = R[R.length - 1];
   if (s / 480 >= end[3]) {
     if (g.balls.length > 1 && blocked(g, b, end[0], end[1], 0)) { b.sv = least; return; }   // (somebody lies where it would come off: it waits on the rail)
@@ -190,10 +193,12 @@ function meet(g, a, b) {
   const rest = 32 * (1 - hi); if (hi > 0) { if (!railA) { a.x = rd(START[0][0] + (a.x - START[0][0]) * hi + a.vx * rest); a.y = rd(START[0][1] + (a.y - START[0][1]) * hi + a.vy * rest); } if (!railB) { b.x = rd(START[1][0] + (b.x - START[1][0]) * hi + b.vx * rest); b.y = rd(START[1][1] + (b.y - START[1][1]) * hi + b.vy * rest); } }
   const soft = (a.soft || 0) | (b.soft || 0); a.soft = b.soft = soft;   // (a ball that lies on one that lies on a flipper lies there too)
   let ha = railA, hb = railB;
-  for (let n = 0; n < 10; n++) {
+  for (let n = 0; n < 60; n++) {
     const x = (a.x - b.x) / FINE, y = (a.y - b.y) / FINE, e = root(rd(x * x + y * y)) || 1, in1 = far - e; if (in1 > 0) { const ux = e > 1 ? x / e : 1, uy = e > 1 ? y / e : 0, pa = ha === hb && !railA && !railB ? 0.5 : ha ? 0 : 1, k = (in1 + 2) * FINE; if (!railA) { a.x = rd(a.x + ux * k * pa); a.y = rd(a.y + uy * k * pa); } if (!railB) { b.x = rd(b.x - ux * k * (1 - pa)); b.y = rd(b.y - uy * k * (1 - pa)); } }
     K.two = K.ox = K.oy = K.soft = K.moved = 0; ha = railA || contacts(g, a, reachOf(g, a), 1, 1); hb = railB || contacts(g, b, reachOf(g, b), 1, 1); if (K.soft) a.soft = b.soft = soft | K.soft; if (!(ha && !railA) && !(hb && !railB)) break;
   }
+  // (the free one is wedged between the one on the rail and a wall: then the one on the rail goes back up it, a little at a time, until they only touch)
+  if (railA !== railB) { const r = railA ? a : b, f = railA ? b : a; for (let n = 0, was = -1; n < 20; n++) { const dz = highOf(r) - highOf(f), now = root(rd(((r.x - f.x) / FINE) ** 2 + ((r.y - f.y) / FINE) ** 2 + dz * dz)); if (now >= DIAM - 20 || now <= was || r.s < 100000) break; was = now; r.s -= 96000; r.sv = V(RAIL.least); onRail(r.side, rd(r.s / 480), PT); r.x = PT[0] * FINE; r.y = PT[1] * FINE; } }
 }
 
 // ---- THE GAME
@@ -229,7 +234,7 @@ function watch(g, b, y0) {
   } else if (x > LANE.x0) b.lane = 1;
   // the beam's pocket + the bunker take a ball at any speed
   if (y < POCKET.y && x > POCKET.x0 && x < POCKET.x1 && y > CREST && (g.mode === BEAM || g.mode === SUPER) && g.pocket) { caught(g, b); return; }
-  if (y < HOLE.y && x > HOLE.x0 && x < HOLE.x1 && y > CREST && !g.balls.some(o => o.hk === IN_HOLE)) { hold(b, IN_HOLE, BUNKER.hold); g.holes++; score(g, PTS.hole); if (g.rekick && !g.kickback) { g.kickback = 1; g.rekick = 0; } say(g, EV.HOLE); return; }
+  if (y < HOLE.y && x > HOLE.x0 && x < HOLE.x1 && y > CREST && !g.balls.some(o => o.hk === IN_HOLE)) { hold(b, IN_HOLE, BUNKER.hold); g.holes++; score(g, PTS.hole); for (const k of [1, 2]) if (g.rekick & k && !(g.kickback & k)) { g.kickback |= k; g.rekick &= ~k; break; } say(g, EV.HOLE); return; }
   // the loops: up its lane, over the top, down the other one. Falling into the top lanes ends it
   if (y < UPLINE && y0 >= UPLINE && b.vy < 0) { if (x < SIDE_L) b.loop = 1; else if (x > SIDE_R && x < LANE.x0) b.loop = 2; }
   if (b.loop) { if (b.loop === 1 && x > SIDE_R && y > INLANE) made(g, b, 2); else if (b.loop === 2 && x < SIDE_L && y > INLANE) made(g, b, 1); else if (y > UPLINE) b.loop = 0; }
@@ -246,9 +251,9 @@ function watch(g, b, y0) {
   // a flipper's shot at a needed one: it passes the line in front of the mouths within its reach
   if (b.aim === 1 && y < LINE && y0 >= LINE && b.vy < 0) { const n = needs(g); b.aim = 3; for (let k = 0; k < 6; k++) if ((n >> k) & 1 && Math.abs(x - CENTER[k]) < X(8.5)) { g.tried++; b.aim = 2; break; } }
   if (y > Y(60) && b.aim > 1) b.aim = 0;
-  // the kickback, once a game (the bunker makes it ready again)
-  if (y > OUTLANE.y && y0 <= OUTLANE.y && x < OUTLANE.l && g.kickback && b.vy > 0) { if (!g.practice) g.kickback = 0; b.vy = -V(KICKBACK); b.vx = 0; say(g, EV.KICKBACK); }
-  if (y > Y(83) && !b.out) b.out = x < OUTLANE.l ? 1 : x > OUTLANE.r && x < LANE.x0 ? 2 : 0; else if (y < Y(80)) b.out = 0;
+  // the kickbacks, one a side (a bit each: 1 left, 2 right), once a game; the bunker makes them ready again, the left one first, each once a ball
+  if (y > OUTLANE.y && y0 <= OUTLANE.y && b.vy > 0 && (x < OUTLANE.l || (x > OUTLANE.r && x < LANE.x0))) { const k = x < OUTLANE.l ? 0 : 1; if (g.kickback & (1 << k)) { if (!g.practice) g.kickback &= ~(1 << k); b.vy = -V(KICKBACK); b.vx = 0; say(g, EV.KICKBACK, k); } }
+  if (y > Y(83)) { if (y0 <= Y(83)) b.out = x < OUTLANE.l ? 1 : x > OUTLANE.r && x < LANE.x0 ? 2 : 0; } else if (y < Y(80)) b.out = 0;   // (which way it goes down is told where it passes y83: one lost in the middle may still roll under a flipper to the side)
   // a ball that lies still where nobody can hit it
   const dx = x - b.fx, dy = y - b.fy, room = MM(STUCK.room); if (dx * dx + dy * dy > room * room || b.soft) { b.fx = rd(x); b.fy = rd(y); b.still = 0; if (b.soft || dx * dx + dy * dy > 25 * room * room) b.nudged = 0; }
   else if (++b.still >= T(STUCK.push)) { b.still = 0; if (b.nudged) { toPlunger(g, b); say(g, EV.BACK, 1); return; } b.nudged = 1; const s = dice(g) % 2 ? 1 : -1; b.vx += s * V(STUCK.speed); b.vy -= V(STUCK.speed) >> 1; say(g, EV.NUDGE); }
@@ -289,7 +294,7 @@ function drain(g, b) {
   const two = g.balls.length > 1, keep = g.t <= g.keepTo;
   if (keep || (b.saveTo >= 0 && g.t <= b.saveTo && !b.saved)) { if (!keep) b.saved = 1; g.saves++; say(g, EV.SAVED); toPlunger(g, b, false); return; }
   if (two) { g.gone++; say(g, EV.DRAIN, b.out, 1); g.balls.splice(g.balls.indexOf(b), 1); if (g.mode === JACKS || g.mode === SUPER) { g.mode = CLAMPS; g.clamp = [0, 0, 1]; g.one = 1; g.jack = 0; if (g.down) g.rise = 1; say(g, EV.LOCK); } g.keepTo = -1; sync(g); return; }   // (the ship drops back: one target cuts it loose again)
-  const how = b.out === 1 ? 'left' : b.out === 2 ? 'right' : 'middle'; g.lost.push([how, g.t - g.ballT, b.touch ? 1 : 0]); if (!b.touch) g.untouched++; say(g, EV.DRAIN, b.out); g.keepTo = -1; g.rekick = 1;
+  const how = b.out === 1 ? 'left' : b.out === 2 ? 'right' : 'middle'; g.lost.push([how, g.t - g.ballT, b.touch ? 1 : 0]); if (!b.touch) g.untouched++; say(g, EV.DRAIN, b.out); g.keepTo = -1; g.rekick = 3;
   if (!g.practice && g.ball >= BALLS) { g.over = true; g.balls.length = 0; g.flip[0].on = g.flip[1].on = 0; sync(g); say(g, EV.OVER); return; }
   g.ball++; g.ballT = g.t; if (g.practice) g.lost.length = Math.min(g.lost.length, 200); b.saveTo = -1; b.saved = 0; toPlunger(g, b); skillLane(g); say(g, EV.BALL, g.ball);
 }

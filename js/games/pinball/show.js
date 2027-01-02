@@ -29,7 +29,7 @@ export function createShow({ lamps, fx, moving, clamps, saucer, lines, calm }) {
       else if (w === EV.FREE) { T.free = 0; fx.burst(SHIP_AT.x, 50, SHIP_AT.z + 40, { n: 120, v: 620, up: 0.3, hot: 0, life: 0.45 }); fx.glow(SHIP_AT.x, 40, SHIP_AT.z + 60, 150, [0.2, 1.2, 1.4], 0.5); }
       else if (w === EV.LAND || w === EV.LOCK) { T.land = 0; for (let k = 0; k < 3; k++) { if (w === EV.LOCK && k !== 2) continue; const c = clamps.list[k]; clamps.shut(k); fx.burst(c.x, c.rim + 6, c.z + 10, { n: 26, v: 380, up: 0.6, life: 0.3 }); fx.flash(c.x, c.rim + 8, c.z + 12, 34, [1, 0.95, 0.7], 0.12); } fx.glow(SHIP_AT.x, 90, SHIP_AT.z + 70, 90, [1, 0.95, 0.75], 0.18); }
       else if (w === EV.SAVED) { T.saved = 0; fx.glow(PX(96.2), 40, PZ(90), 60, [0.15, 1, 1.25], 0.4); } else if (w === EV.DRAIN) { if (!b) lostNow = true; } else if (w === EV.HOLE || w === EV.KICK) { T.hole = 0; fx.glow(PX(49), 14, PZ(41), 42, [0.2, 0.95, 1.15], 0.3); } else if (w === EV.SKILL) T.skill = 0; else if (w === EV.LANE) T.lane[a] = 0;
-      else if (w === EV.KICKBACK) { T.kick = 0; fx.glow(PX(5.5), 20, PZ(89), 50, [0.3, 1.1, 0.5], 0.25); }
+      else if (w === EV.KICKBACK) { T.kick = 0; fx.glow(PX(a ? 87.5 : 5.5), 20, PZ(89), 50, [0.3, 1.1, 0.5], 0.25); }
     }
   }
   const cheerLight = c => fx.glow(PX(46.5), 260, PZ(45), 330, c, 0.6);

@@ -37,13 +37,16 @@ export const CLAMPS_AT = Object.freeze([[50, 21.5], [79, 21.5], [64.5, 30.6]]);
 export const TOPLANES = Object.freeze({ x: [X(16), X(24.35), X(32.65), X(41)], y: Y(12.5) });
 
 const m = x => 93 - x;   // (the lower half is a mirror image about x46.5)
-const LOW = [0, 20], S = [];
+const LOW = [0, 20], S = [], back = i => at(m(BULGE[i][0]), BULGE[i][1]);
 const add = (id, form, mat, line, more = {}) => S.push({ id, form, mat, line, r: 0, z: LOW, layer: FLOOR, ...more });
 
+/** THE BULGE of the left wall (the right one is its mirror image): over a side lane it stands out like a roof, 8 percent in: a ball that falls down along the wall lands on the flipper's side of the guide.
+ *  Its slanted under side is smooth (flare): it leads a kicked ball out of its lane, over the guide, back into play */
+export const BULGE = Object.freeze([[2, 69.9], [8, 66.8], [8, 54.4], [7.6, 53.4], [2, 50]]), POST = Object.freeze([9.11, 71]);
 // ---- THE OUTSIDE
-add('outside', 'wall', 'metal', [at(2, 100), at(2, 62.5), at(7.6, 59.6), at(8, 58.6), at(8, 54.4), { mat: 'flare' }, at(7.6, 53.4), at(2, 50), at(2, 45.6), at(4, 41), at(4, 34), { mat: 'metal' }, [L0, SHOULDER], bow(cl, CORNER, 180, 90 + SPLIT), bow(top, WIDE, 90 + SPLIT, 90 - MEET), bow(c2, R2, 90 - MEET, 0), at(99.5, 91.6)], { out: 1 });
+add('outside', 'wall', 'metal', [at(2, 100), at(...BULGE[0]), { mat: 'flare' }, at(...BULGE[1]), { mat: 'metal' }, at(...BULGE[2]), { mat: 'flare' }, at(...BULGE[3]), at(...BULGE[4]), at(2, 45.6), at(4, 41), at(4, 34), { mat: 'metal' }, [L0, SHOULDER], bow(cl, CORNER, 180, 90 + SPLIT), bow(top, WIDE, 90 + SPLIT, 90 - MEET), bow(c2, R2, 90 - MEET, 0), at(99.5, 91.6)], { out: 1 });
 add('plunger', 'wall', 'metal', [at(93, 91.3), at(99.5, 91.3)], { see: 'plunger' });
-add('divider', 'solid', 'metal', [at(91, 100), at(91, 62.5), at(85.4, 59.6), at(85, 58.6), at(85, 54.4), { mat: 'flare' }, at(85.4, 53.4), at(91, 50), at(91, 34), { mat: 'metal' }, [R0, SHOULDER], at(91.35, 13.5), at(92.1, 15.4), at(93, 19), at(93, 100)]);
+add('divider', 'solid', 'metal', [at(91, 100), back(0), { mat: 'flare' }, back(1), { mat: 'metal' }, back(2), { mat: 'flare' }, back(3), back(4), at(91, 34), { mat: 'metal' }, [R0, SHOULDER], at(91.35, 13.5), at(92.1, 15.4), at(93, 19), at(93, 100)]);
 add('gate', 'wall', 'gate', [bow(cr, CORNER, 90 - SPLIT, 0)], { gate: 1, z: [0, 18] });
 
 // ---- THE LEFT BLOCK: between the left loop and the top lanes, the bumpers, the left ramp
@@ -67,7 +70,8 @@ for (const [k, x, y] of [[0, 19.5, 25], [1, 40, 25], [2, 29.5, 31.5]]) add(`bump
 for (const side of [0, 1]) {
   const f = side ? m : x => x, n = side ? 'right' : 'left';
   add(`${n} sling`, 'solid', 'rubber', [at(f(19), 70), at(f(19), 79), at(f(29), 82)], { r: MM(3), sling: side, face: 2 });
-  add(`${n} guide`, 'wall', 'metal', [at(f(9.2), 71), at(f(10.3), 81.4), [side ? PIVOT[1][0] + MM(5.6) : PIVOT[0][0] - MM(5.6), PIVOT[0][1] - MM(10.6)]], { r: MM(2) });
+  add(`${n} guide`, 'wall', 'metal', [at(f(POST[0]), POST[1]), at(f(10.3), 81.4), [side ? PIVOT[1][0] + MM(5.6) : PIVOT[0][0] - MM(5.6), PIVOT[0][1] - MM(10.6)]], { r: MM(2) });
+  add(`${n} guide post`, 'post', 'post', [at(f(POST[0]), POST[1])], { r: MM(2.5), z: [0, 22] });   // (the side lane's mouth, between this post and the wall over it: 30 mm for a ball of 27)
 }
 /** THE RAMPS' own walls: a wide smooth mouth, then the lane. Only a ball on that layer meets them */
 for (const side of [0, 1]) {

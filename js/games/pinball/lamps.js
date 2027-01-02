@@ -23,7 +23,7 @@ const poly = ARROW.map(p => `vec2(${p[0].toFixed(1)}, ${p[1].toFixed(1)})`).join
 export function createLamps() {
   const list = []; const add = (kind, x, y, a, w, h, up = 0.7) => { list.push({ kind, x: x - W / 2, z: y - H, a, w, h, up }); return list.length - 1; };
   const run = LAMPS.map(l => add(KIND.round, l.x, l.y, l.a, 21, 21)), arrow = ARROW_AT.map(p => add(KIND.arrow, p.x, p.y, p.a, 34, 46)), lane = LANE_LAMPS.map(p => add(KIND.lane, p.x, p.y, 0, 20, 27)), pad = PAD_LAMPS.map(p => add(KIND.pad, p[0], p[1], 0, 11, 11, 20.6));
-  const save = add(KIND.window, 46.5 * 4.57, 97.6 * 11.2, 0, 40, 22, APRON.y + 1.8), kick = add(KIND.window, 11.5 * 4.57, 97.6 * 11.2, 0, 40, 22, APRON.y + 1.8), N = list.length;
+  const save = add(KIND.window, 46.5 * 4.57, 97.6 * 11.2, 0, 40, 22, APRON.y + 1.8), kick = [11.5, 81.5].map(x => add(KIND.window, x * 4.57, 97.6 * 11.2, 0, 40, 22, APRON.y + 1.8)), N = list.length;
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3)); g.setIndex([0, 2, 1, 0, 3, 2]); g.instanceCount = N;
   const A = new Float32Array(N * 4), D = new Float32Array(N * 4), K = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage); list.forEach((l, i) => { A.set([l.x, l.up, l.z, l.a], i * 4); D.set([l.w, l.h, l.kind, 0], i * 4); });
   g.setAttribute('aA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('aD', new THREE.InstancedBufferAttribute(D, 4)); g.setAttribute('aK', K);

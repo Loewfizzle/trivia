@@ -36,7 +36,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/lightsout.md` · `docs/bouncer.md` | **LIGHTS OUT** — worked on again (Dec 23), HIDDEN: the lab only · **THE BOUNCER** — PAUSED (Dec 15); neither is a game yet |
 | `docs/botblitz.md` | **BOT BLITZ** — HIDDEN on the site (Dec 25: the owner's phone + the friends of THE PRIVATE TEST (its link: /admin), solo, server-checked, every run kept 30 days) + /botblitz-lab; EVERY RULES CHANGE = A FRESH BOARD; every pass indexed there |
 | `docs/alienrun.md` | **THE ALIEN RUNNER** (no name yet) — R9: the lab only (/alien-lab) |
-| `docs/pinball.md` | **PINBALL** — P3: the lab only (/pinball-lab) |
+| `docs/pinball.md` | **PINBALL** — P3B: lab only (/pinball-lab) |
 | `docs/borderline.md` | **BORDERLINE** (LIVE in GAMES since Dec 26: matches pay, solo + STUDY = practice, NO board; its daily from Mon Dec 28; /borderline-lab) |
 | `docs/breach.md` | **BREACH** (THE DAILY ONLY — LIVE from Mon Dec 21, alternating with HIGH RISE; every pass indexed there) |
 | `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — the engine, THE MATCH, THE HOLD, THE DAY ROAD, JUMPS, THE COP CHASE, the HUD, /sideways-lab; every pass indexed there) |

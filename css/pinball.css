@@ -48,6 +48,8 @@
 .pn-main, .pn-second { width: min(320px, 100%); border-radius: 10px; font-family: var(--font-display); letter-spacing: 0.04em; cursor: pointer; touch-action: none; }
 .pn-main { min-height: 76px; border: 0; background: #eef3f9; color: #0a0d14; font-size: 26px; font-weight: 900; }
 .pn-second { min-height: 54px; border: 2px solid #8f9bab; background: #141821; color: #eef3f9; font-size: 18px; font-weight: 700; }
+.pn-two { width: min(320px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pn-two .pn-second { width: 100%; padding: 4px; font-size: 14px; }
 .pn-main:active, .pn-second:active { transform: scale(0.98); }
 
 /* the LAB panel */
