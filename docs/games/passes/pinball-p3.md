@@ -9,8 +9,8 @@ The painted airfield floor with its baked light, 43 lamps, six arrows, the chrom
 - The four frozen files: the same bytes. 20 of P2's games (1,875 s, eight with two balls) end in the same state, the 10 golden ones too.
 - 2,457 places a ball can reach, 10 mm apart: nothing new hides a ball's middle (the gray table hid 188 of them behind its rails and the saucer, this one 184; the ball is drawn on top in both).
 - In 40 random pictures of play a reviewer who built nothing found all 48 balls, every place right.
-- 53 draws of 90, 51,800 triangles of 120,000, 399 sparks of 400, 39.7 MB of pictures of 60, 1.1 MB over the wire of 3.
-- Speed in the biggest show, again and again, two balls in play, 390 x 844 x 3, the processor slowed 4 times, on the Beelink (not an iPhone): 59.9 pictures a second, none of 899 late, the slowest 16.9 ms, step 0.
+- 53 draws of 90, 54,100 triangles of 120,000, 399 sparks of 400, 39.7 MB of pictures of 60, 1.1 MB over the wire of 3.
+- Speed in the biggest show, again and again, two balls in play, 390 x 844 x 3, the processor slowed 4 times, on the Beelink (not an iPhone): 59.9 pictures a second, none of 899 late, the slowest 17.0 ms, step 0.
 - Ready 2.2 s after the page is asked for, nothing cached.
 
 ## WHAT MOVED FROM THE ORDER
