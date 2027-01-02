@@ -1,15 +1,8 @@
-// PINBALL — THE LAB (pinball-lab.html — docs/pinball.md): the page read as source, the fingers, the camera's numbers, the 20 sounds. The rules: tests/pinball-engine.test.mjs · in a browser: tests/integration/pinball-lab.mjs
+// PINBALL — THE LAB (pinball-lab.html — docs/pinball.md): the page read as source, the fingers, the camera's numbers. The rules: tests/pinball-engine.test.mjs · the sounds: tests/pinball-sounds.test.mjs · in a browser: tests/integration/pinball-lab.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { createHands, timeOf } from '../js/games/pinball/controls.js';
-import { SET } from '../js/games/pinball/sfx-set.js';
-import { MIX, MOST, VOICES, LOOP, CEIL, ceiling, forceOf, rollOf, TAP_EVERY } from '../js/games/pinball/mix.js';
-import { createEars } from '../js/games/pinball/ears.js';
-import { createSfx } from '../js/games/pinball/sfx.js';
-import { createGame, step, EV, PLAY } from '../js/games/pinball/engine.js';
-import { createMasher } from '../js/games/pinball/bot.js';
 import { FINE } from '../js/games/pinball/num.js';
 import { X, Y } from '../js/games/pinball/table.js';
 const url = p => new URL(`../${p}`, import.meta.url), read = p => readFileSync(url(p), 'utf8'), DIR = 'js/games/pinball/', bare = s => s.replace(/\/\*[\s\S]*?\*\/|(^|[^:'"`])\/\/.*$/gm, '$1');
@@ -48,26 +41,6 @@ test('THE CAMERA: 53 degrees down, 18.2 high: the table 390 points wide in front
   const S = fns.layout(390, 664, 0), a = at(S, 0, 0, 0), b = at(S, 457, 1120, 0); assert.ok(at(S, 228, 0, 20)[1] > 40, `under the score: ${at(S, 228, 0, 20)[1]}`); assert.ok(b[1] < 664 && at(S, 0, 1120)[0] > 0 && b[0] < 390 && a[0] > 0); near((b[0] - at(S, 0, 1120)[0]) / (at(S, 457, 0)[0] - a[0]), 390 / 321, 0.03, 'the same camera');
 });
 
-const PICKS = { 'flip-up': 1, 'flip-down': 2, 'plunger-pull': 2, launch: 2, 'ball-roll': 1, 'wall-tap': 2, sling: 3, 'bumper-1': 3, 'bumper-2': 2, 'bumper-3': 3, 'drop-hit': 2, 'lane-ding': 2, kickback: 1, drain: 3, 'rail-roll': 1, 'rail-drop': 3, 'ramp-made': 1, 'skill-shot': 2, 'ball-saved': 2, 'game-over': 3 };   // (the owner, Jan 1)
-test('THE FILES: the 20 the owner picked, as built, small; each has its place in the mix; the credit stands on the page', () => {
-  assert.deepEqual(Object.fromEntries(Object.entries(SET).map(([n, s]) => [n, s.take])), PICKS); assert.deepEqual(readdirSync(url('assets/pinball/sound/')).sort(), Object.keys(PICKS).map(n => `${n}.mp3`).sort()); assert.deepEqual(Object.keys(MIX).sort(), Object.keys(PICKS).sort());
-  let all = 0; for (const n in SET) { const b = readFileSync(url(`assets/pinball/sound/${n}.mp3`)); all += b.length; assert.equal(createHash('sha1').update(b).digest('hex').slice(0, 8), SET[n].h, n); assert.equal(!!SET[n].loop, MIX[n][0] === LOOP, n); } assert.ok(all < 400 * 1024, `${all}`);
-  assert.match(read(`${DIR}lab.js`), /generated with ElevenLabs/); assert.doesNotMatch(read('scripts/build-pinball-sounds.py'), /xi-api-key|sk_[a-z0-9]/i);
-});
-test('THE EARS: a harder hit is louder, a wall tap at most every 50 ms, each moment its sound; the two rolls follow the speed and are silent at rest', () => {
-  assert.ok(forceOf(0.1) === 0 && forceOf(1) < forceOf(2) && forceOf(5) === 1); assert.equal(rollOf(0), 0); assert.ok(rollOf(1) < rollOf(2)); for (const n of ['ball-roll', 'rail-roll']) for (const m in MIX) if (MIX[m][0] !== LOOP) assert.ok(MIX[n][1] <= MIX[m][1] - 8, `${n} under ${m}`);
-  const L = [], loops = {}, E = createEars({ play: (n, f) => { L.push([n, f]); return { stop: () => L.push(['stop']) }; }, loop: (n, v) => { loops[n] = v; } }), g = createGame('ears'), B = createMasher('ears'); let taps = [], seen = new Set(); while (!g.over && g.t < 480 * 300) { B.act(g); step(g); const n = L.length; E.step(g); for (const [s] of L.slice(n)) { seen.add(s); if (s === 'wall-tap') taps.push(g.t); } } for (let i = 1; i < taps.length; i++) assert.ok(taps[i] - taps[i - 1] >= TAP_EVERY);
-  for (const s of ['plunger-pull', 'launch', 'wall-tap', 'sling', 'bumper-1', 'bumper-2', 'bumper-3', 'lane-ding', 'drain', 'game-over']) assert.ok(seen.has(s), s); assert.ok(!seen.has('flip-up'), 'the flippers sound in the touch itself');
-  const q = createGame('roll'); q.phase = PLAY; E.roll(q); assert.deepEqual(loops, { 'ball-roll': 0, 'rail-roll': 0 }); q.balls[0].vy = 1e6; E.roll(q); assert.ok(loops['ball-roll'] > 0); E.roll(q, false); assert.equal(loops['ball-roll'], 0);
-  for (const [w, s] of [[EV.TARGET, 'drop-hit'], [EV.SHOT, 'ramp-made'], [EV.SKILL, 'skill-shot'], [EV.KICKBACK, 'kickback'], [EV.SAVED, 'ball-saved'], [EV.OFF, 'rail-drop']]) { L.length = 0; E.step({ t: 1e6, ev: [[w, 0, 1e6]], balls: [] }); assert.equal(L[0][0], s); }
-});
-test('THE PLAYER on a stand-in engine: locked, muted, off, held = nothing; never more than 14 voices; nothing leaves over -1 dB; without any engine nothing throws', async () => {
-  const S = { on: true, fx: true, started: 0, now: 0 }, P = () => ({ value: 1, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} }), N = () => ({ gain: P(), playbackRate: P(), threshold: P(), knee: P(), ratio: P(), attack: P(), release: P(), connect() {}, disconnect() {}, start() { S.started++; }, stop() {} });
-  const ctx = { get currentTime() { return S.now; }, createDynamicsCompressor: N, createGain: N, createWaveShaper: N, createBufferSource: N, destination: {} }, eng = { getContext: () => ctx, getSfxBus: () => null, isUnlocked: () => S.on, onRebuild() {}, onUnlock() {}, onHush() {}, holdBed() {}, effects: () => S.fx }, buf = { duration: 0.5, sampleRate: 44100, numberOfChannels: 1, length: 22050, getChannelData: () => new Float32Array(22050).fill(0.5) };
-  const X1 = createSfx({ eng, fetchFn: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }), decode: async () => buf }); assert.equal(await X1.load(), 20); assert.ok(X1.play('flip-up')); const n = S.started; S.on = false; assert.equal(X1.play('sling'), null); S.on = true; S.fx = false; assert.equal(X1.play('sling'), null); S.fx = true; X1.rest(true); assert.equal(X1.play('sling'), null); assert.equal(X1.loop('ball-roll', 1), false); X1.rest(false); X1.on = false; assert.equal(X1.play('sling'), null); assert.equal(S.started, n); X1.on = true;
-  for (let i = 0; i < 60; i++) { for (const k in MIX) if (MIX[k][0] !== LOOP) X1.play(k, 1); X1.loop('ball-roll', 1); } assert.ok(X1.stats().voices <= VOICES && X1.stats().most <= VOICES); assert.equal(MOST.length, 4); for (const v of [-9, -1, 0.3, 1, 6]) assert.ok(Math.abs(ceiling(v)) <= CEIL + 1e-9);
-  const dead = createSfx({ eng: { getContext() { throw new Error('no'); }, getSfxBus() {}, isUnlocked: () => true, onRebuild() {}, onUnlock() {}, onHush() {}, holdBed() {}, effects: () => true }, fetchFn: async () => { throw new Error('offline'); }, decode: async () => buf }); assert.equal(await dead.load(), 0); assert.equal(dead.play('sling'), null);
-});
 test('ONE SHORT LINE, NO SCORE POP-UPS: the picture needs the newest places of ball + flippers; the best is kept for these rules only', () => {
   const v = bare(read(`${DIR}view.js`)), lab = bare(read(`${DIR}lab.js`)); assert.doesNotMatch(v, /TextureLoader|CanvasTexture|THREE\.Points\b|new Points\(/, 'no textures, no particles'); assert.doesNotMatch(v + lab, /getBoundingClientRect[\s\S]{0,80}requestAnimationFrame/); assert.match(lab, /wantSize && \(mode !== 'run' \|\| g\.phase !== 2\)/, 'never resized while a ball moves'); assert.match(lab, /BEST = 'best2'/); assert.match(lab, /RULES = 'P2/); assert.match(lab, /\$\{BEST\}-\$\{bounce\}/, 'each bounce its own best'); assert.ok(FINE && X(1) && Y(1));
 });

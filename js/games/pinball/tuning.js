@@ -41,4 +41,17 @@ export const STUCK = Object.freeze({ push: 3, back: 3, speed: 0.35, room: 4 });
 
 /** THE GAME */
 export const BALLS = 3, SAVE = Object.freeze({ time: 20, grace: 2, wait: 0.5 });
-export const PTS = Object.freeze({ lit: 5000, shot: 1000, target: 500, lane: 500, bumper: 100, sling: 10, skill: 2000 });
+export const PTS = Object.freeze({ lit: 5000, shot: 1000, target: 500, lane: 500, bumper: 100, sling: 10, skill: 2000, jackpot: Object.freeze([10000, 15000, 20000]), super: 50000, hole: 1500, spin: 100 });
+
+/** FREE THE ALIEN: hits a clamp needs (ship 1, every later one) · things come up again only when no ball is this near (mm) */
+export const SHIP = Object.freeze({ first: 1, later: 2, near: 20 });
+/** THE BEAM: how long it lifts a ball · the ship lets a ball out: down, to the left (the first one), the second one this much later, none while a ball is this near (mm) */
+export const GIVE = Object.freeze({ lift: 1.2, down: 0.2, left: 0.15, gap: 0.8, room: 40 });
+/** TWO BALLS: what a hit of two keeps · every lost ball comes back for so long (+ the saver's grace) */
+export const TWO = Object.freeze({ keep: 0.8, save: 15 });
+/** HE IS FREE: door = the dome stands open, fly = he is gone, land = so much later the next ship stands */
+export const FREED = Object.freeze({ door: 0.7, fly: 2, land: 0.9 });
+/** THE BUNKER HOLE holds a ball, then throws it out: down, to the right */
+export const BUNKER = Object.freeze({ hold: 1, down: 0.3, right: 0.05 });
+/** THE SPINNER: what a ball keeps · turns a second for every m/s · winds down in about this many seconds · still under so many turns a second */
+export const TWIRL = Object.freeze({ keep: 0.96, turns: 5.4, down: 0.6, still: 0.4 });

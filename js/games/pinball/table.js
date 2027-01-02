@@ -24,11 +24,16 @@ const IN = CORNER - X(8), inL = bow(cl, IN, 180, 141), inR = bow(cr, IN, 98, 0);
 /** the two flippers' pivots (x, y in percent); the left one turns one way, the right one is its mirror image */
 export const PIVOT = Object.freeze([at(30, 87), at(63, 87)]);
 export const MOUTH = Object.freeze({ ll: [2, 12, 46], lr: [14, 24, 47], rr: [69, 79, 47], rl: [81, 91, 46] });
-export const SHOTS = Object.freeze(['lr', 'rl', 'll', 'rr']);   // (left ramp, right loop, left loop, right ramp: the order they light in)
+export const SHOTS = Object.freeze(['lr', 'rl', 'll', 'rr']);   // (left ramp, right loop, left loop, right ramp: the order of g.made + of the bits in needs())
 export const CREST = Y(34), FOOT = Y(47);
 /** the launch lane, the plunger's place, the middle of the lane */
 export const LANE = Object.freeze({ x0: X(93), x1: X(99.5), x: X(96.25), y: Y(90) });
 export const LOST = Y(98), OUTLANE = Object.freeze({ l: X(9.75), r: X(83.25), y: Y(86) });
+/** THE BEAM's pocket behind the ship's rubber face: caught above y · THE BUNKER HOLE: caught above y · where the two let a ball out again · THE SPINNER across the right loop · the targets' line (x from … to, y) */
+export const POCKET = Object.freeze({ x0: X(54.6), x1: X(67.4), y: Y(39.5), lid: Y(41.1), out: at(61, 42.8) }), HOLE = Object.freeze({ x0: X(44.2), x1: X(53.8), y: Y(39.9), mid: at(49, 40.1), out: at(49, 42.6) });
+export const SPINNER = Object.freeze({ x0: X(83), x1: X(91), y: Y(39) }), BANK = Object.freeze({ x0: X(32.9), x1: X(43.1), y: Y(41.35) });
+/** where the three clamps hold the ship (the view's + the laser's): x, y in percent, left, right, front */
+export const CLAMPS_AT = Object.freeze([[50, 21.5], [79, 21.5], [64.5, 30.6]]);
 export const TOPLANES = Object.freeze({ x: [X(16), X(24.35), X(32.65), X(41)], y: Y(12.5) });
 
 const m = x => 93 - x;   // (the lower half is a mirror image about x46.5)
@@ -46,10 +51,10 @@ add('left block', 'solid', 'metal', [{ mat: 'flare' }, at(12, 42.5), at(12, 34),
 add('left post', 'post', 'flare', [at(13, 45.3)], { r: MM(4) });
 add('left post wall', 'wall', 'flare', [at(12.1, 45.2), at(12, 42)], { see: '' });
 // ---- THE RIGHT BLOCK: the ship stands on it
-add('right block', 'solid', 'metal', [{ mat: 'flare' }, at(83, 42.5), at(83, 34), { mat: 'metal' }, [R0 - X(8), SHOULDER], { ...inR, from: inR.to, to: inR.from }, at(41, 10.5), at(44, 16), at(45, 30), at(32.5, 41), at(44, 41), at(44.3, 38.4), at(53.7, 38.4), at(54, 41), at(67.5, 41), at(68.5, 44.6), at(68.7, 45.6), at(69.1, 45.6), at(69.1, 38), at(78.9, 38), at(78.9, 45.3)]);
+add('right block', 'solid', 'metal', [{ mat: 'flare' }, at(83, 42.5), at(83, 34), { mat: 'metal' }, [R0 - X(8), SHOULDER], { ...inR, from: inR.to, to: inR.from }, at(41, 10.5), at(44, 16), at(45, 30), at(32.5, 41), at(44, 41), at(44.3, 37.6), at(53.7, 37.6), at(54, 41), at(54.6, 41), at(56, 36.5), at(66, 36.5), at(67.4, 41), at(68.5, 44.6), at(68.7, 45.6), at(69.1, 45.6), at(69.1, 38), at(78.9, 38), at(78.9, 45.3)]);
 add('right post', 'post', 'flare', [at(80, 45.3)], { r: MM(4) });
 add('right post wall', 'wall', 'flare', [at(80.9, 45.2), at(83, 42)], { see: '' });
-add('ship face', 'wall', 'rubber', [at(55, 41.1), at(67, 41.1)], { r: MM(2) });
+add('ship face', 'wall', 'rubber', [at(54.6, 41.1), at(67.4, 41.1)], { r: MM(2), lid: 1 });   // (the lid of the beam's pocket: it sinks when the beam is open)
 for (const k of [0, 1, 2]) add(`target ${k}`, 'wall', 'target', [at(32.9 + 3.75 * k, 41.35), at(35.6 + 3.75 * k, 41.35)], { r: MM(2), target: k, z: [0, 26] });
 
 // ---- THE TOP LANES + THE BUMPERS
@@ -99,7 +104,7 @@ const dir = a => [cos(a), -sin(a)];
 function wallsOf() {
   const out = [];
   for (const s of S) {
-    const base = { shape: s.id, mat: s.mat, layer: s.layer, r: s.r, gate: s.gate || 0, target: s.target ?? -1, bumper: s.bumper ?? -1, sling: -1 };
+    const base = { shape: s.id, mat: s.mat, layer: s.layer, r: s.r, gate: s.gate || 0, target: s.target ?? -1, lid: s.lid || 0, bumper: s.bumper ?? -1, sling: -1 };
     if (s.form === 'post') { const [x, y] = s.line[0]; out.push({ ...base, t: SEG, ax: x, ay: y, bx: x, by: y }); continue; }
     let last = null, first = null, n = 0, mat = s.mat;
     const seg = (a, b) => { if (a[0] === b[0] && a[1] === b[1]) return; const kick = s.face != null && n === s.face; out.push({ ...base, t: SEG, ax: a[0], ay: a[1], bx: b[0], by: b[1], mat, ...(kick ? { mat: 'sling', sling: s.sling } : {}) }); n++; };
