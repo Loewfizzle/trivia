@@ -135,11 +135,11 @@ export function createPilot(file) {
     if (slump > 0.001) { put(T, 0, yaw * 2, -6, 0); put(T, 3, 0.26 + br * 0.03, yaw * 0.25, 0.05); put(T, 6, 0.2 + up * 0.8 + br * 0.03, yaw * 0.45, 0.2); T[9] = -0.28; onGlass(T, 0, 0.74 + body, 28, 4.5, 0.1); onGlass(T, 1, -0.74 + body, 26, 4.5, 0.1); mixin(O, T, slump); }
     if (wave > 0.001) { const w = sin(t * 7.5) * live; put(T, 0, w * 1.2, 2, -3); put(T, 3, -0.12, yaw * 0.2, w * 0.05); put(T, 6, -0.3 + Math.min(0, Math.max(-0.45, up) + 0.3), yaw * 0.5, w * 0.08); T[9] = 0.35; hands(T, [32, 37, 5], [0.46, 0.89, -0.06], [0, 0.1, 1]); T[HAND + 3] += w * 0.3; T[HAND + 12] += w * 0.3; T[HAND] += w * 1.5; T[HAND + 9] += w * 1.5; mixin(O, T, wave); }
     if (cheer > 0.001) { const h = t * 13, u = Math.abs(sin(h)) * live, w = sin(h) * live; put(T, 0, w * 1.5, u * 5, 1); put(T, 3, 0, yaw * 0.25, w * 0.07); put(T, 6, pitch - 0.16 + u * 0.06, yaw * 0.6, w * 0.1); T[9] = 0.4; hands(T, [29, 45, 6], [0.1, 0.99, -0.05], [-0.1, 0.05, 1]); T[HAND + 1] += w * 4; T[HAND + 10] -= w * 4; mixin(O, T, cheer); }
-    if (duck > 0.001) { const w = sin(t * 47) * 0.25 * live; put(T, 0, yaw * 1.5 + w, -19, -3); put(T, 3, 0.22, yaw * 0.2, 0); put(T, 6, 0.42 + up * 0.4, yaw * 0.35, w * 0.05); T[9] = 0.5; hands(T, [23, 36, 10], [-0.62, 0.72, -0.1], [-0.72, -0.62, -0.25]); mixin(O, T, duck); }
+    if (duck > 0.001) { const w = sin(t * 47) * 0.25 * live; put(T, 0, yaw * 1.5 + w, -15, -2); put(T, 3, 0.16, yaw * 0.2, 0); put(T, 6, 0.1 + up * 0.85, yaw * 0.35, w * 0.05); T[9] = 0.5; hands(T, [33, 46, 8], [-0.5, 0.86, -0.1], [-0.86, -0.5, 0.1]); mixin(O, T, duck); }
     build(O);
     // HIS FACE: a blink every few seconds (sometimes two)
     const bs = t / 2.7, bn = Math.floor(bs), at = (bs - bn) * 2.7 - 0.4 - hash(bn + 91) * 1.6, two = hash(bn + 7) > 0.72, blink = Math.max(1 - Math.abs(at - 0.07) / 0.085, two ? 1 - Math.abs(at - 0.3) / 0.085 : 0), happy = Math.max(cheer, wave);
-    face.set(clamp(Math.max(smooth(blink * 1.5), 0.42 * slump, 0.95 * duck * smooth(duck * 1.5)), 0, 1), clamp(0.5 * happy + 0.1 * glass - slump, 0, 1), clamp(0.75 + 0.25 * happy - 1.6 * slump - 1.1 * duck, -1, 1), clamp(Math.max(happy * (0.9 + 0.1 * sin(t * 13) * live), glass * 0.18, duck * 0.2), 0, 1)); gaze.set(yaw * 0.012, -pitch * 0.02);
+    face.set(clamp(Math.max(smooth(blink * 1.5), 0.42 * slump, 0.3 * duck), 0, 1), clamp(0.5 * happy + 0.1 * glass - slump, 0, 1), clamp(0.75 + 0.25 * happy - 1.6 * slump - 1.1 * duck, -1, 1), clamp(Math.max(happy * (0.9 + 0.1 * sin(t * 13) * live), glass * 0.18, duck * 0.2), 0, 1)); gaze.set(yaw * 0.012, -pitch * 0.02);
   }
   update(0, { look: [0, 0, 400], t: 0 });
   return { group, update, flash, mesh, tris: g.index.count / 3 };

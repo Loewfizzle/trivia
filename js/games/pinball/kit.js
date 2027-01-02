@@ -54,7 +54,7 @@ vec3 pnLit(vec3 p, vec3 n, vec3 col, float metal, float rough, float mirror) {
   vec3 f0 = mix(vec3(0.045), col, metal), F = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0);
   vec3 c = col * (1.0 - metal) * (uCheap > 0.5 ? vec3(0.5, 0.56, 0.6) * (0.62 + 0.38 * n.y) : pnEnv(n, 6.0)) * (0.25 + 0.75 * L) * 1.15;
   c += pnEnv(r, uCheap > 0.5 ? 3.0 + rough * 3.0 : rough * 6.0) * F * (0.3 + 0.7 * L) * mirror;
-  vec3 body = col * (1.0 - metal) + col * metal * 0.3; c += body * uWash * (0.35 + 0.65 * max(n.y, 0.0)) + F * uWash * 0.5; c += (body + F * 0.35) * B * vec3(0.1, 0.9, 1.1) * (0.4 + 0.6 * max(n.y, 0.0)) * 1.6;
+  vec3 body = col * (1.0 - metal) + col * metal * 0.3; c += body * uWash * (0.2 + 0.4 * max(n.y, 0.0)) + F * uWash * 0.1; c += (body + F * 0.35) * B * vec3(0.1, 0.9, 1.1) * (0.4 + 0.6 * max(n.y, 0.0)) * 1.6;
   for (int i = 0; i < ${NF}; i++) { vec3 d = uFP[i].xyz - p; float q = dot(d, d) / (uFP[i].w * uFP[i].w); if (q > 9.0) continue; vec3 l = normalize(d), h = normalize(l + v); float a = 1.0 / (1.0 + 4.0 * q * q) * smoothstep(9.0, 4.0, q), nl = max(dot(n, l) * 0.85 + 0.15, 0.0); c += uFC[i] * a * (body * nl + F * pow(max(dot(n, h), 0.0), mix(90.0, 10.0, rough)) * 2.5); }
   return c; }
 `;

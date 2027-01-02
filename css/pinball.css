@@ -66,3 +66,36 @@
 .pn-panel textarea { width: 100%; height: 120px; box-sizing: border-box; font: 400 16px/1.3 var(--font-mono); background: #05060a; color: #fff; border: 1px solid #56606f; -webkit-user-select: text; user-select: text; }
 .pn-panel .pn-credits { margin-top: 6px; font-size: 13px; color: #aeb9c8; }
 @media (prefers-reduced-motion: reduce) { .pn-say { transition: none; } }
+
+/* THE SCREEN (P3): an old machine's dot display over the table, the switches on the apron. The gray table (?look=gray) keeps what is above */
+.pn-dots { display: block; }
+.pn-real { --pn-lit: #eafcff; --pn-cyan: #5fe8ff; --pn-steel: #7d929e; --pn-glass: #060c10; background: #05080c; }
+.pn-real .pn-score, .pn-real .pn-goal, .pn-real .pn-tap span, .pn-real .pn-over span, .pn-real .pn-sum span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pn-real .pn-hud { width: 100%; height: 38px; margin-left: -50%; box-sizing: border-box; padding: 0 12px; }
+.pn-real .pn-hud::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -60px; bottom: -2px; background: linear-gradient(#020406 40%, #071016); border-bottom: 1px solid var(--pn-steel); box-shadow: inset 0 -2px 0 #0d3a47; }
+.pn-real .pn-line { height: 21px; margin-bottom: 3px; }
+.pn-real .pn-balls i { width: 16px; height: 16px; }
+.pn-real .pn-stop, .pn-real .pn-lab { min-height: 44px; border: 1px solid var(--pn-steel); border-radius: 3px; background: linear-gradient(#22303a, #10181e); color: var(--pn-lit); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+.pn-real .pn-stop { min-width: 72px; }
+.pn-real .pn-bar { height: 20px; border-color: var(--pn-steel); border-radius: 2px; background: var(--pn-glass); }
+.pn-real .pn-fill { background: repeating-linear-gradient(90deg, #eafcff 0 5px, rgba(234, 252, 255, 0.35) 5px 7px); }
+.pn-real .pn-zone { background: var(--pn-cyan); opacity: 0.55; }
+.pn-real .pn-pull p, .pn-real .pn-say { font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--pn-lit); }
+.pn-real .pn-card { background: rgba(4, 8, 12, 0.3); isolation: isolate; }
+.pn-real .pn-card:not(.is-end) { display: grid; grid-template-columns: 1fr 1fr; align-content: end; justify-items: stretch; gap: 8px 12px; max-width: 430px; margin: 0 auto; padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 8px); background: none; }
+.pn-real .pn-card:not(.is-end)::before { content: ''; position: fixed; inset: 0; z-index: -1; background: rgba(4, 8, 12, 0.3); }
+.pn-real .pn-tap { position: absolute; left: 0; right: 0; top: 47%; margin: 0; padding: 15px 0; display: grid; place-items: center; background: rgba(4, 9, 13, 0.86); border: solid var(--pn-steel); border-width: 1px 0; }
+.pn-real .pn-card:not(.is-end) .pn-pick { grid-template-columns: 1fr 1fr; gap: 5px 4px; width: 100%; padding: 0; }
+.pn-real .pn-card:not(.is-end) .pn-pick span { grid-column: 1 / -1; font-size: 13px; color: #c5d6de; text-shadow: 0 1px 2px #000; }
+.pn-real .pn-pick button, .pn-real .pn-second { border: 1px solid var(--pn-steel); border-radius: 3px; background: linear-gradient(#1b262e, #0d1418); color: #d6e4ea; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+.pn-real .pn-pick button { min-height: 44px; font-size: 14px; letter-spacing: 0.02em; }
+.pn-real .pn-pick button[aria-pressed="true"] { border-color: #b9f5ff; background: linear-gradient(#bdf6ff, #58cfe6); color: #03161c; }
+.pn-real .pn-card:not(.is-end) .pn-second { grid-column: 1 / -1; width: 100%; min-height: 46px; }
+.pn-real .pn-card.is-end { background: rgba(4, 8, 12, 0.34); gap: 10px; }
+.pn-real .pn-card.is-end::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 22%; bottom: 20%; background: rgba(4, 9, 13, 0.76); border: solid var(--pn-steel); border-width: 1px 0; }
+.pn-real .pn-sum { padding: 6px 0 2px; }
+.pn-real .pn-best.is-new { color: var(--pn-cyan); }
+.pn-real .pn-main { border-radius: 4px; background: linear-gradient(#f2fdff, #b6dfe9); color: #04141a; }
+.pn-real .pn-panel { border-color: var(--pn-steel); border-radius: 4px; background: #0a1116; }
+.pn-real .pn-panel button { border-color: #4d626d; border-radius: 3px; background: #16222a; }
+.pn-real .pn-panel button[aria-pressed="true"] { background: #8be4f4; color: #03161c; }

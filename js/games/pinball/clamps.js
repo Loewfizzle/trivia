@@ -5,7 +5,7 @@ import { solid, still } from './kit.js';
 import { builder, PX, PZ } from './shapes.js';
 
 /** how far in front of the ship's rim the front clamp stands (mm): its arms lean that far */
-const REACH = 25, DARK = new THREE.Color(0x10151a);
+const REACH = 25, DARK = new THREE.Color(0x222c34);
 const Y = 'yellow', E = [0xffe27a, 0.15, 0.2, 0, 0], B = [0x0d1114, 0, 0.5, 0, 0], HOLE = [0x0a0f13, 0.3, 0.6, 0, 0];
 /** local: +x = toward the ship, 0 = the place the rules name; `rim` = how high the ship's rim stands there. → [the foot that stays, the jaw that flies] */
 function shapes(rim, flip) {
@@ -39,7 +39,7 @@ export function createClamps(scene, fx, rims) {
     /** holds(k) = how many hits it still needs (0 = cut), cracked(k); up = the ship's own small moves, so a jaw stays on its rim */
     update(dt, holds, cracked, up, t) {
       for (let k = 0; k < 3; k++) { const c = list[k], n = holds(k); c.hot = Math.max(0, c.hot - dt); c.end = Math.max(0, c.end - dt); c.gone = n > 0 ? 0 : Math.max(0, c.gone - dt); const q = 1 - c.gone / FLY, bent = n > 0 && cracked(k); c.bent += ((bent ? 1 : 0) - c.bent) * Math.min(1, dt / 0.05); const J = c.jaw;
-        c.jaw.visible = n > 0 || c.gone > 0; c.m1.uniforms.uTint.value.w = n > 0 ? 0 : 0.9; const e = c.end > 0 ? c.end / 1.1 : 0; c.m1.uniforms.uHot.value.set(0.5 * e * e, 0.34 * e * e, 0.12 * e * e);
+        c.jaw.visible = n > 0 || c.gone > 0; c.m1.uniforms.uTint.value.w = n > 0 ? 0 : 0.98; const e = c.end > 0 ? c.end / 1.1 : 0; c.m1.uniforms.uHot.value.set(0.26 * e * e, 0.26 * e * e, 0.15 * e * e);
         if (n > 0) { J.position.set(0, up * 0.5 - 2 * c.bent, 0); J.rotation.set(0, 0.1 * c.bent, (k === 1 ? -1 : 1) * 0.2 * c.bent); } else if (c.gone > 0) { const out = k === 2 ? 1 : 1; J.position.set((k === 1 ? 1 : -1) * 46 * q * out, 74 * q - 120 * q * q, k === 2 ? 0 : 34 * q); J.rotation.set(2.2 * q, 1.3 * q, (k === 1 ? -3.4 : 3.4) * q); }
         const h = c.hot > 0 ? c.hot / 0.34 : 0; c.m2.uniforms.uHot.value.set(0.55 * h * h, 0.5 * h * h, 0.25 * h * h);
         if (bent && dt > 0) { c.next -= dt; if (c.next <= 0) { c.next = 0.7 + ((t * 7.3 + k * 0.37) % 1) * 1.1; fx.burst(c.x, c.y - 10, c.z + (k === 2 ? 8 : 12), { n: 7, v: 190, up: 0.7, hot: 1, life: 0.28 }); fx.flash(c.x, c.y - 10, c.z + 12, 22, [0.9, 0.95, 0.7], 0.08); } } }

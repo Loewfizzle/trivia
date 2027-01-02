@@ -100,7 +100,7 @@ const AR = 'THE ALIEN RUNNER R3 — a PACKED file the lab loads (scripts/build-a
 const RAW_ALLOWED = Object.fromEntries([...['bare-tree', 'gravestone-a', 'gravestone-b', 'gravestone-c', 'jack-o-lantern', 'pumpkin'].map(n => [`assets/jaywalk/halloween/${n}.glb`, HW]),
   ...['trooper', 'walker', 'swarmer', 'brute', 'overlord', 'mothership', 'scout'].map(n => [`assets/lightsout/models/${n}.glb`, LO]),
   ['assets/sideways/models/car-e.glb', SWE], ['assets/sideways/models/cop.glb', SWE], ['assets/sideways/models/lamp.glb', SW2], ['assets/sideways/models/sign.glb', SW2],
-  ...['models/hero-bot.glb', 'models/ufo.glb', 'models/brute.glb', 'models/mothership.glb', 'models/megabot.glb', 'models/boss.glb', 'models/giant.glb'].map(f => [`assets/botblitz/${f}`, BB]), ...['alien', 'props'].map(n => [`assets/alienrun/models/${n}.glb`, AR])]);
+  ...['models/hero-bot.glb', 'models/ufo.glb', 'models/brute.glb', 'models/mothership.glb', 'models/megabot.glb', 'models/boss.glb', 'models/giant.glb'].map(f => [`assets/botblitz/${f}`, BB]), ...['alien', 'props'].map(n => [`assets/alienrun/models/${n}.glb`, AR]), ['assets/pinball/ship.glb', 'PINBALL: the baked ship the page loads, 557 KB (scripts/build-pinball-models.py)']]);
 
 test('RAW ART OFF GIT: no NEW raw-source file (a model, a .psd, an audio master …) and no new non-audio file over 2 MB in git — the frozen list or a named row; the bake + asset builders read their sources through the ONE path setting and stop loudly when one is missing', async () => {
   const files = execSync('git ls-files', { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(Boolean);
@@ -110,7 +110,7 @@ test('RAW ART OFF GIT: no NEW raw-source file (a model, a .psd, an audio master 
   assert.equal(RAW_BEFORE.size, 81, 'the frozen list is the Nov 26 one (a line may be deleted WITH its file, never added)');
   assert.ok(hits.filter(f => RAW_BEFORE.has(f)).length <= RAW_BEFORE.size);
   for (const [f, why] of Object.entries(RAW_ALLOWED)) { assert.ok(fs.existsSync(f), `${f}: it is there`); assert.ok(String(why).length > 12, `${f}: says why it is in git`); }
-  assert.ok(Object.keys(RAW_ALLOWED).length <= 26, 'the allow-list stays SHORT');   // (26: + THE ALIEN RUNNER's two packed files, 362 KB together, R3 — the owner's word · 25: + BOT BLITZ's boss, 250 KB packed, P3F · 26: + SIDEWAYS U2's two cars, 207 + 108 KB packed · 25: SIDEWAYS U3 took the old car.glb out · 24: + BOT BLITZ's giant, P4L; its two skies left the list: .webp under 2 MB, never asked about)
+  assert.ok(Object.keys(RAW_ALLOWED).length <= 27, 'the allow-list stays SHORT');   // (27: + PINBALL's ship, 557 KB packed, P3 (the order: under 900 KB) Â· 26: + THE ALIEN RUNNER's two packed files, 362 KB together, R3 — the owner's word · 25: + BOT BLITZ's boss, 250 KB packed, P3F · 26: + SIDEWAYS U2's two cars, 207 + 108 KB packed · 25: SIDEWAYS U3 took the old car.glb out · 24: + BOT BLITZ's giant, P4L; its two skies left the list: .webp under 2 MB, never asked about)
   // THE ONE PATH SETTING — node + Python; the bake tool + the three games' builders go through it
   const read = f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   assert.match(read('scripts/art-src.mjs'), /export const ART_SRC = process\.env\.NS_ART_SRC \|\| 'C:\\\\Users\\\\benja\\\\Downloads\\\\NEON\\\\art-src';/);

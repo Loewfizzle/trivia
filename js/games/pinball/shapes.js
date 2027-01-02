@@ -8,7 +8,7 @@ import { W, H, lin } from './kit.js';
 export const X = v => v / 1000 - W / 2, Z = v => v / 1000 - H, PX = p => p * W / 100 - W / 2, PZ = p => p * H / 100 - H;
 /** what a thing is made of: color, metal, rough, glow, brushed */
 export const MAT = Object.freeze({
-  steel: [0xaab4be, 1, 0.3, 0, 1], dark: [0x4a545e, 1, 0.36, 0, 1], chrome: [0xdde4ea, 1, 0.06, 0, 0], satin: [0xc2cad2, 1, 0.22, 0, 0.5], gun: [0x2a323a, 1, 0.42, 0, 0.6], paint: [0x1a242c, 0.25, 0.42, 0, 0], black: [0x0b0f13, 0, 0.5, 0, 0], rubber: [0x14181c, 0, 0.6, 0, 0], white: [0xe9eef2, 0, 0.25, 0, 0], red: [0xc01218, 0, 0.14, 0, 0], redSteel: [0xb0141a, 0.3, 0.3, 0, 0.3], yellow: [0xf2b705, 0.1, 0.3, 0, 0], bolt: [0xb9c2ca, 1, 0.2, 0, 0], concrete: [0x22343b, 0, 0.8, 0, 0],
+  steel: [0xaab4be, 1, 0.3, 0, 1], rim: [0x6f7c87, 1, 0.24, 0, 0.5], wire: [0x8d9aa5, 1, 0.1, 0, 0], plate: [0x2e3841, 1, 0.38, 0, 0.9], deck: [0x1b2229, 1, 0.42, 0, 0.6], dark: [0x4a545e, 1, 0.36, 0, 1], chrome: [0xdde4ea, 1, 0.06, 0, 0], satin: [0xc2cad2, 1, 0.22, 0, 0.5], gun: [0x2a323a, 1, 0.42, 0, 0.6], paint: [0x1a242c, 0.25, 0.42, 0, 0], black: [0x0b0f13, 0, 0.5, 0, 0], rubber: [0x14181c, 0, 0.6, 0, 0], white: [0xe9eef2, 0, 0.25, 0, 0], red: [0xc01218, 0, 0.14, 0, 0], redSteel: [0xb0141a, 0.3, 0.3, 0, 0.3], yellow: [0xf2b705, 0.1, 0.3, 0, 0], bolt: [0xb9c2ca, 1, 0.2, 0, 0], concrete: [0x22343b, 0, 0.8, 0, 0],
 });
 
 export function builder() {

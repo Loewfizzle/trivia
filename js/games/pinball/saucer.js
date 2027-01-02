@@ -63,5 +63,5 @@ export function createSaucer(scene) {
     /** where he looks: a place of the world in his own room */
     lookAt(x, y, z) { ship.updateMatrixWorld(true); const g = pilot ? pilot.group : tip; m.copy(g.matrixWorld).invert(); v.set(x, y, z).applyMatrix4(m); S.look[0] = v.x; S.look[1] = v.y; S.look[2] = v.z; },
     /** o = how far the dome stands open */
-    open(o) { dome.rotation.x = -1.75 * o; }, update(dt) { if (pilot) pilot.update(dt, S); } };
+    open(o) { dome.rotation.x = -1.75 * o; }, light(r, g, b) { if (pilot) pilot.flash.set(r, g, b); }, update(dt) { if (pilot) pilot.update(dt, S); } };
 }
