@@ -16,7 +16,7 @@ const W = TABLE.w, H = TABLE.h, R = TABLE.ball, DEG = Math.PI / 180, mm = v => v
 /** PURE: how the picture lies on a screen w × h (points), `notch` of them taken at the top → { s: its size (1 = 390 wide), x, y: where the 390 × 844 picture's corner is, top: the numbers' line } */
 export function layout(w, h, notch = 0) {
   const tall = h >= 760, up = tall ? Math.max(CAMERA.top, notch + 44) : 50 + notch, low = tall ? CAMERA.full - CAMERA.bottom : 34, s = Math.min(w / CAMERA.wide, (h - up - low) / (CAMERA.bottom - CAMERA.top));
-  const room = h - up - low - s * (CAMERA.bottom - CAMERA.top); return { s, x: (w - CAMERA.wide * s) / 2, y: up + room / 2 - CAMERA.top * s, hud: tall ? Math.max(48, notch + 2) : 4 + notch };
+  const room = h - up - low - s * (CAMERA.bottom - CAMERA.top); return { s, x: (w - CAMERA.wide * s) / 2, y: up + room / 2 - CAMERA.top * s, hud: tall ? Math.max(46, notch + 2) : 4 + notch };
 }
 /** PURE: a place on the table (mm, mm up) → points on the screen */
 export function spotOf(L, x, y, up = 0) {
@@ -61,9 +61,9 @@ export function heldAt(b) {
   return here;
 }
 /** THE WORDS that lie on the floor for a moment: one or two lines, and how much each matters (a smaller one never covers a bigger one) */
-export const WORDS = Object.freeze({ saved: ['BALL SAVED', 1], cut2: ['CLAMP CUT|2 TO GO', 2], cut1: ['CLAMP CUT|1 TO GO', 2], cut0: ['CLAMP CUT|SHOOT THE BEAM', 3], crack: ['CLAMP CRACKED|HIT IT AGAIN', 2], multi: ['MULTIBALL', 4], jackpot: ['JACKPOT', 4], super: ['SUPER|JACKPOT', 5], free: ['HE’S FREE', 5], lock: ['LOCKED AGAIN|HIT A TARGET', 3] });
+export const WORDS = Object.freeze({ saved: ['BALL SAVED', 1], cut2: ['CLAMP CUT|2 TO GO', 2], cut1: ['CLAMP CUT|1 TO GO', 2], cut0: ['CLAMP CUT|SHOOT THE BEAM', 3], crack: ['CLAMP CRACKED|HIT IT AGAIN', 2], multi: ['MULTIBALL', 4], jackpot: ['JACKPOT', 4], super: ['SUPER|JACKPOT', 5], free: ['HE’S FREE', 5], lock: ['LOCKED AGAIN|HIT THE ARROW', 3], ship: ['NEXT SHIP|2 HITS A CLAMP', 3] });
 /** which of them an event says, or '' */
-export const wordOf = ([w, a, b, c]) => (w === EV.CLAMP ? (b ? `cut${c}` : 'crack') : w === EV.MULTI ? 'multi' : w === EV.JACKPOT ? 'jackpot' : w === EV.SUPER ? 'super' : w === EV.FREE ? 'free' : w === EV.LOCK ? 'lock' : w === EV.SAVED ? 'saved' : '');
+export const wordOf = ([w, a, b, c]) => (w === EV.CLAMP ? (b ? `cut${c}` : 'crack') : w === EV.MULTI ? 'multi' : w === EV.JACKPOT ? 'jackpot' : w === EV.SUPER ? 'super' : w === EV.FREE ? 'free' : w === EV.LOCK ? 'lock' : w === EV.LAND ? 'ship' : w === EV.SAVED ? 'saved' : '');
 const WORD = { y: 59.6, wide: 352, line: 47, long: 0.8 };
 
 export function createView(host, { calm = false } = {}) {
@@ -188,7 +188,7 @@ export function createView(host, { calm = false } = {}) {
   function story(g, dt, beat) {
     const open = g.mode === BEAM || g.mode === SUPER, on = open || g.mode === LIFT || (g.mode === ESCAPE && g.et < 480 * FREED.door), et = g.et / 480, esc = g.mode === ESCAPE;
     // the lid, the beam
-    A.lid = ease(A.lid, g.pocket ? 1 : 0, dt / 0.07); lid.position.y = 10 - 21 * A.lid; cover.position.y = -21 * A.lid; cover.visible = A.lid < 0.98; beam.visible = pad.visible = on; if (on) { beam.material.opacity = 0.3 + 0.1 * beat; pad.material.opacity = 0.42 + 0.25 * beat; }
+    A.lid = ease(A.lid, g.pocket ? 1 : 0, dt / 0.07); lid.position.y = 10 - 21 * A.lid; cover.position.y = -21 * A.lid; cover.visible = A.lid < 0.98; beam.visible = on; pad.visible = on || (esc && g.balls.some(b => b.hk)); if (pad.visible) { beam.material.opacity = 0.3 + 0.1 * beat; pad.material.opacity = 0.42 + 0.25 * beat; }
     // the ship: up a little with every jackpot, away, the next one down
     A.lift = esc ? 0 : ease(A.lift, 15 * g.jack, dt / (g.jack ? 0.16 : 0.06)); A.bump = Math.max(0, A.bump - dt); const S3 = ship.position;
     if (esc && et < FREED.fly) { const u = Math.max(0, (et - FREED.door) / (FREED.fly - FREED.door)), k = u * u; S3.set(sx - 40 * k, 45 * Math.min(1, et / 0.3) + 2300 * k, sz + 1560 * k); ship.rotation.z = 0.22 * Math.sin(u * 5); ship.visible = u < 0.97; }

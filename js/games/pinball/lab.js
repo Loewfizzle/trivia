@@ -2,7 +2,7 @@
 // the games live in this browser's localStorage only. SWITCHES: ?seed=word · ?fps=1 · ?sound=0 · ?auto=masher|aimer (a bot plays) · ?practice=1 · ?bounce=calm|calmest · ?show=clamps|beam|two|jackpot|super|escape (practice, right at that moment) · ?talk=0
 import { h } from '../../ui/dom.js';
 import { installAudio, audioHushed } from '../../audio/engine.js';
-import { createGame, step, press, plunge, powerOf, EV, READY, PULLING, BOUNCE, SHOWS, CLAMPS, BEAM, LIFT, JACKS, SUPER, ESCAPE } from './engine.js';
+import { createGame, step, press, plunge, powerOf, EV, READY, PULLING, BOUNCE, SHOWS, CLAMPS, BEAM, LIFT, JACKS, SUPER, ESCAPE, needs } from './engine.js';
 import { HZ, BALLS } from './tuning.js';
 import { createView } from './view.js';
 import { createHands, wireControls } from './controls.js';
@@ -25,7 +25,9 @@ const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(
 export const ZONES = [[0.7, 0.83], [0.42, 0.585], [0.12, 0.32]];
 
 /** the one line under the score: what he has to do now */
-export const GOALS = Object.freeze({ [CLAMPS]: 'HIT THE WHITE ARROWS', [BEAM]: 'SHOOT THE BEAM', [LIFT]: 'TWO BALLS', [JACKS]: 'JACKPOT: RAMPS + LOOPS', [SUPER]: 'SUPER JACKPOT: THE BEAM', [ESCAPE]: 'HE’S FREE' });
+export const GOALS = Object.freeze({ [CLAMPS]: 'HIT THE WHITE ARROWS', [BEAM]: 'SHOOT THE BEAM', [LIFT]: 'TWO BALLS COMING', [JACKS]: 'JACKPOT: RAMPS + LOOPS', [SUPER]: 'SUPER JACKPOT: THE BEAM', [ESCAPE]: 'NEXT SHIP COMING' });
+/** the goal line: with one arrow left it says so */
+export const goalOf = g => { const n = needs(g); return g.mode === CLAMPS && !(n & (n - 1)) ? 'HIT THE WHITE ARROW' : GOALS[g.mode]; };
 /** a button acts on its own press + lift (after play a browser may send no click at all); a click counts only from the keyboard */
 function onPress(b, f) {
   let id = null; b.addEventListener('pointerdown', e => { id = e.pointerId; }); b.addEventListener('pointercancel', () => { id = null; });
@@ -90,7 +92,7 @@ function boot() {
   /** the numbers + the plunger's bar: written only when they changed */
   function paint() {
     if (g.score !== shown) { shown = g.score; scoreText.data = g.practice ? 'PRACTICE' : num(g.score); } const left = g.over ? 0 : BALLS - g.ball + 1, key = `${left}`; if (key !== shownBall) { shownBall = key; dots.forEach((d, i) => d.classList.toggle('is-gone', i >= left)); }
-    const goal = mode === 'open' || g.over ? '' : GOALS[g.mode]; if (goal !== shownGoal) { shownGoal = goal; goalText.data = goal; }
+    const goal = mode === 'open' || g.over ? '' : goalOf(g); if (goal !== shownGoal) { shownGoal = goal; goalText.data = goal; }
     const wait = mode !== 'open' && mode !== 'end' && (g.phase === READY || g.phase === PULLING) && !bot; if (pull.hidden === wait) { pull.hidden = !wait; if (wait) { const z = ZONES[g.skill]; zone.style.left = `${z[0] * 100}%`; zone.style.width = `${(z[1] - z[0]) * 100}%`; zone.hidden = !g.skillOn; pullLine.textContent = g.ball === 1 && !g.practice ? 'HOLD, THEN LET GO' : ''; } } if (wait) fill.style.transform = `scaleX(${powerOf(g) / 1000})`;
   }
   const size = () => { wantSize = false; const L = view.resize(notch.offsetHeight || 0); hud.style.top = `${L.hud}px`; stop.style.top = `${Math.max(0, L.hud - 9)}px`; say.style.bottom = view.S.h >= 760 ? '18px' : '5px'; };

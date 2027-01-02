@@ -14,7 +14,7 @@ test('THE PAGE: noindex, linked from nowhere, in no list of games, no server, no
   for (const f of files) assert.ok(!/firebase|\/api\/(?!')|report\.js|room\.js/.test(bare(read(DIR + f))), `${f} talks to no server`); assert.ok(/startsWith\('\/api\/'\)[\s\S]*Promise\.reject/.test(lab), 'the lab shuts the door on /api');
   for (const m of css.matchAll(/border-radius:\s*([^;}]+)/g)) assert.ok(m[1].trim() === '50%' || (/^\d+px$/.test(m[1].trim()) && parseInt(m[1], 10) <= 12), m[1]); assert.equal([...css.matchAll(/border-radius:\s*50%/g)].length, 1, 'only the steel balls are round');
   for (const c of bare(css).matchAll(/\.([a-z][a-z-]+)/g)) assert.ok(/^(pn-|is-)/.test(c[1]), `.${c[1]}`); assert.ok(!/PINBALL/i.test(bare(html).replace(/<!--[\s\S]*?-->/g, '').replace(/(css|js)\/[^"]*/g, ''))); assert.ok(!/['>][^'\n]*PINBALL[^'\n]*'/.test(bare(lab)), 'its label is never shown');
-  for (const w of ['TAP TO START', 'PRACTICE', 'HOLD, THEN LET GO', 'TAP LEFT OR RIGHT', 'HIT THE WHITE ARROWS', 'SHOOT THE BEAM', 'JACKPOT: RAMPS + LOOPS', 'SUPER JACKPOT: THE BEAM', 'GAME OVER', 'PLAY AGAIN', 'COPY MY RUNS']) assert.ok(lab.includes(`'${w}'`), w);
+  for (const w of ['TAP TO START', 'PRACTICE', 'HOLD, THEN LET GO', 'TAP LEFT OR RIGHT', 'HIT THE WHITE ARROWS', 'HIT THE WHITE ARROW', 'SHOOT THE BEAM', 'JACKPOT: RAMPS + LOOPS', 'SUPER JACKPOT: THE BEAM', 'GAME OVER', 'PLAY AGAIN', 'COPY MY RUNS']) assert.ok(lab.includes(`'${w}'`), w);
   for (const f of ['pinball-lab.html', 'css/pinball.css', ...files.map(x => DIR + x)]) assert.ok(!/\p{Extended_Pictographic}/u.test(read(f)), f);
 });
 

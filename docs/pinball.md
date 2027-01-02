@@ -51,7 +51,7 @@ Left half, right half, a finger keeps its side, a side falls with its last finge
 - TRAP: after play WebKit sometimes sends no `click` for a tap. Every button here acts on its own press + lift (`onPress`).
 
 ## THE VIEW (`view.js`, `look.js`)
-three.js 0.160, one fixed camera (`CAMERA`: Ben's numbers). `layout` + `spotOf` are pure: how the 390 x 844 picture lies on any screen; with Safari's bars it is the same camera, smaller. Never resized while a ball moves. @@DRAWS@@, no textures but the words on the floor (one canvas each, drawn before the start), no lights that move.
+three.js 0.160, one fixed camera (`CAMERA`: Ben's numbers). `layout` + `spotOf` are pure: how the 390 x 844 picture lies on any screen; with Safari's bars it is the same camera, smaller. Never resized while a ball moves. 78 draws with two balls, 13,700 triangles, no textures but the words on the floor (one canvas each, drawn before the start), no lights that move.
 - **A BALL IS NEVER COVERED**: both are drawn after everything but the rails (`renderOrder` 4.5, no depth question asked). The words lie on the floor under them (1.6).
 - **ONLY THE CLAMPS ARE YELLOW.** White arrow = shoot here. Cyan = the beam. Green = the alien and his laser.
 - `hear(ev)` = what the view learns from a step (laser, clamp, words, ship); `draw(g, dt)` eases toward the game's state, so a picture is right even when it missed the event.
