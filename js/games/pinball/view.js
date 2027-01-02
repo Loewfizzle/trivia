@@ -68,12 +68,14 @@ export function createView(host, { calm = false } = {}) {
   }
   // the apron a lost ball rolls under, the closed hole (a stand-in), the ship: a see-only hull over its base
   B.block([[px(2) - W / 2, py(94.5) - H], [px(30) - W / 2, py(93.2) - H], [px(40) - W / 2, py(96) - H], [px(53) - W / 2, py(96) - H], [px(63) - W / 2, py(93.2) - H], [px(91) - W / 2, py(94.5) - H], [px(91) - W / 2, 0], [px(2) - W / 2, 0]], 0, 32, COLOR.apron, COLOR.apron);
+  B.block([[2, 62.5], [7.6, 59.6], [8, 58.6], [8, 54.4], [7.6, 53.4], [2, 50]].map(([x, y]) => [px(x) - W / 2, py(y) - H]), 0, 19, COLOR.block, COLOR.side);   // (the dent of the outside wall is solid, as on the right)
   B.block(round(px(49) - W / 2, py(40.1) - H, 17, 28), 0, 0.5, COLOR.rim, COLOR.rim); B.block(round(px(49) - W / 2, py(40.1) - H, 14, 28), 0, 0.9, COLOR.hole, COLOR.hole);
   add(B.geo(), lit); const sx = px(64.5) - W / 2, sz = py(22.5) - H, half = px(20);
   const hullShape = [[px(13.5), 20], [px(13.5), 42], [half * 0.72, 56], [half, 68], [half, 73], [half * 0.62, 88], [half * 0.52, 90]], domeShape = Array.from({ length: 9 }, (_, i) => [half * 0.52 * Math.cos(i / 8 * Math.PI / 2), 90 + 60 * Math.sin(i / 8 * Math.PI / 2)]);
   const lathe = (A, hex) => { const m = plain(hex); m.side = THREE.DoubleSide; return add(new THREE.LatheGeometry(A.map(p => new THREE.Vector2(p[0], p[1])), 40), m, sx, 0, sz); }; lathe(hullShape, COLOR.hull); lathe(domeShape, COLOR.dome);
 
-  // ---- the ramps: a see-through bed with two low walls; the wire rails
+  // ---- the ramps: a see-through bed with two low walls; the wire rails (thin + half see-through: a ball in a loop's lane under them is seen whole)
+  const wire = new THREE.MeshLambertMaterial({ color: COLOR.rail, transparent: true, opacity: 0.5, depthWrite: false });
   const beds = builder();
   for (const side of [0, 1]) {
     const f = side ? v => 93 - v : v => v, x0 = px(side ? f(23.9) : 14.1) - W / 2, x1 = px(side ? f(14.1) : 23.9) - W / 2, y = [FOOT, CREST], a = [x0, 1, Z(y[0])], b = [x1, 1, Z(y[0])], c = [x1, RAMP.high, Z(y[1])], d = [x0, RAMP.high, Z(y[1])], k = beds.col(COLOR.ramp), e = py(31.6) - H, n = [0, 0.92, 0.39];
@@ -83,15 +85,15 @@ export function createView(host, { calm = false } = {}) {
     // (a bright lip where the ball goes up)
     beds.quad([x0, 1.4, Z(y[0]) + 3], [x1, 1.4, Z(y[0]) + 3], [x1, 3, Z(y[0]) - 3], [x0, 3, Z(y[0]) - 3], [0, 1, 0], k);
     const P = RAIL_LINES[side], ways = [[], []]; for (let i = 4; i < P.length; i += 2) { const p = P[i], q = P[Math.min(P.length - 1, i + 1)], o = P[i - 1], dx = q[0] - o[0], dy = q[1] - o[1], l = Math.sqrt(dx * dx + dy * dy) || 1; for (const [j, s] of [[0, 1], [1, -1]]) ways[j].push(new THREE.Vector3(X(p[0]) + s * dy / l * 10.5, mm(p[2]) + 3.5, Z(p[1]) - s * dx / l * 10.5)); }
-    for (const w of ways) add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(w), 90, 1.7, 6), plain(COLOR.rail));
-    for (let i = 4; i < ways[0].length - 1; i += 7) { const a1 = ways[0][i], b1 = ways[1][i], m = add(new THREE.CylinderGeometry(1.2, 1.2, a1.distanceTo(b1), 5), plain(COLOR.rail)); m.position.copy(a1).add(b1).multiplyScalar(0.5); m.position.y -= 2.5; m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b1.clone().sub(a1).normalize()); }
+    for (const w of ways) add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(w), 90, 1.5, 6), wire).renderOrder = 5;
+    for (let i = 4; i < ways[0].length - 1; i += 7) { const a1 = ways[0][i], b1 = ways[1][i], m = add(new THREE.CylinderGeometry(1.2, 1.2, a1.distanceTo(b1), 5), wire); m.renderOrder = 5; m.position.copy(a1).add(b1).multiplyScalar(0.5); m.position.y -= 2.5; m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b1.clone().sub(a1).normalize()); }
   }
-  const bedMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }), ramps = add(beds.geo(), bedMat); ramps.renderOrder = 4;
+  const bedMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }), ramps = add(beds.geo(), bedMat); ramps.renderOrder = 4;
 
   // ---- the four arrows on the floor: dark, the lit one white
-  const arrowGeo = (() => { const s = new THREE.Shape(); [[0, 27], [17, 5], [7.5, 5], [7.5, -27], [-7.5, -27], [-7.5, 5], [-17, 5]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); return g; })();
+  const arrowGeo = (() => { const s = new THREE.Shape(); [[0, 28.5], [17, 6], [7.5, 6], [7.5, -28.5], [-7.5, -28.5], [-7.5, 6], [-17, 6]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); return g; })();
   /** left ramp, right loop, left loop, right ramp (engine.js's order): x, y in percent */
-  const ARROWS = [[19, 50.3], [87, 40.2], [8, 40.2], [74, 50.3]], arrows = ARROWS.map(([x, y]) => { const m = add(arrowGeo, flat(COLOR.arrow), px(x) - W / 2, 0.8, py(y) - H); m.renderOrder = 1; return m; });
+  const ARROWS = [[19, 50.3], [86.6, 43], [7, 43], [74, 50.3]], arrows = ARROWS.map(([x, y]) => { const m = add(arrowGeo, flat(COLOR.arrow), px(x) - W / 2, 0.8, py(y) - H); m.renderOrder = 1; return m; });
   // ---- the top lanes' lights, the kickback, the ball-saver's light between the flippers
   const lanes = [0, 1, 2].map(k => add(new THREE.PlaneGeometry(16, 30).rotateX(-Math.PI / 2), flat(COLOR.laneOff), (X(TOPLANES.x[k]) + X(TOPLANES.x[k + 1])) / 2, 0.8, py(13) - H)), kick = add(new THREE.BoxGeometry(20, 10, 9), plain(COLOR.kick), px(5.5) - W / 2, 5, py(91.5) - H), save = add(new THREE.CircleGeometry(9, 24).rotateX(-Math.PI / 2), flat(COLOR.kickOff), px(46.5) - W / 2, 0.8, py(91.6) - H);
 
@@ -134,7 +136,7 @@ export function createView(host, { calm = false } = {}) {
     const beat = calm ? 1 : 0.5 + 0.5 * Math.cos(S.t * 7.5); for (let k = 0; k < 4; k++) { const on = k === g.lit && !g.over, h = shapesHot.shot[k], m = arrows[k]; if (h > 0) m.material.color.setHex(Math.floor(h * 9) % 2 ? COLOR.lit : COLOR.arrow); else if (on) m.material.color.copy(c1.setHex(COLOR.litLow)).lerp(c2.setHex(COLOR.lit), 0.25 + 0.75 * beat); else m.material.color.setHex(COLOR.arrow); }
     kick.material.color.setHex(g.kickback ? COLOR.kick : COLOR.kickOff); kick.position.y = g.kickback ? 5 : 1; const left = g.phase === READY || g.phase === PULLING ? 1 : g.saveTo < 0 ? (g.phase === PLAY ? 1 : 0) : g.saved ? 0 : (g.saveTo - g.t) / 480; save.material.color.setHex(left > 3 || (left > 0 && Math.floor(S.t * 6) % 2 === 0) ? COLOR.save : COLOR.kickOff);
     const pw = powerOf(g) / 1000, over = g.phase === READY || g.phase === PULLING; rod.position.z = py(90) - H + R + 15 + (over ? pw * 26 : 0);
-    for (let i = 0; i < 3; i++) { const b = g.balls[i], o = balls[i]; o.b.visible = o.s.visible = !!b && !g.over; if (!b) continue; const t = highOf(b); o.up = t >= o.up || b.lay !== FLOOR ? t : Math.max(t, o.up - dt * 260); const x = mm(b.x / FINE) - W / 2, z = mm(b.y / FINE) - H, r = R * (1.25 + o.up / 90); o.b.position.set(x, o.up + R, z + (over && i === 0 ? pw * 26 : 0)); o.s.position.set(x + 3 + o.up * 0.25, 1.1, z + 3 + (over ? pw * 26 : 0)); o.s.scale.set(r, 1, r); }
+    for (let i = 0; i < 3; i++) { const b = g.balls[i], o = balls[i]; o.b.visible = o.s.visible = !!b && !g.over; if (!b) continue; if (b.lay === RAILS) o.s.visible = false; const t = highOf(b); o.up = t >= o.up || b.lay !== FLOOR ? t : Math.max(t, o.up - dt * 260); const x = mm(b.x / FINE) - W / 2, z = mm(b.y / FINE) - H, r = R * (1.25 + o.up / 90); o.b.position.set(x, o.up + R, z + (over && i === 0 ? pw * 26 : 0)); o.s.position.set(x + 3 + o.up * 0.25, 1.1, z + 3 + (over ? pw * 26 : 0)); o.s.scale.set(r, 1, r); }
     renderer.render(scene, cam);
   }
   /** everything drawn once, unseen, so no program is left for a game */

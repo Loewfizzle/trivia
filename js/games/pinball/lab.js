@@ -128,7 +128,7 @@ function boot() {
 
   new ResizeObserver(() => { const w = stage.clientWidth; if (mode === 'run' && g.phase === 2 && Math.abs(w - view.S.w) > 40) { away(); size(); back(); } else wantSize = true; }).observe(stage); size();
   // (tests: the game, the view, the page's mode)
-  window.__pn = { sfx, ears, view, game: () => g, mode: () => mode, start, runsText, queue: Q, hands, hold: on => { mode = on ? 'held' : 'run'; simT = performance.now(); }, set: x => { g = x; }, frames: () => frames, step, EV };
+  window.__pn = { sfx, ears, view, game: () => g, mode: () => mode, start, runsText, queue: Q, hands, hold: on => { mode = on ? 'held' : 'run'; simT = performance.now(); }, set: x => { g = x; }, drive: b => { bot = b; }, frames: () => frames, step, EV };
   view.warm(g); requestAnimationFrame(frame); document.body.dataset.ready = '1';
   // (the phone took the picture away: the game waits, then 3 2 1)
   view.renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); away(); }); view.renderer.domElement.addEventListener('webglcontextrestored', () => { if (!document.hidden) back(); });
