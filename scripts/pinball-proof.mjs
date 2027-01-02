@@ -1,0 +1,83 @@
+// PINBALL — THE PROOF (docs/pinball.md "THE PROOF"): node scripts/pinball-proof.mjs [--games 500] [--jobs 12] [--only map,still,games,hash] [--golden]
+//   map    every step a ball rolling off a cradle can be hit: which shot it makes, each window in ms, per flipper
+//   still  a ball laid down every 10 mm over the whole open floor: it drains or reaches a flipper by itself
+//   games  the masher + the aimer: no ball through a wall, off the table or stuck for good; every game ends; how balls are lost; how long games last
+//   hash   10 logs → one hash each (tests/fixtures/pinball-golden.json; --golden writes it again, on purpose)
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createGame, step, replay, stateHash, EV, PLAY, READY, LIMITS } from '../js/games/pinball/engine.js';
+import { FINE, root } from '../js/games/pinball/num.js';
+import { HZ, FLIP } from '../js/games/pinball/tuning.js';
+import { X, Y, MM, FLOOR, LANE, PIVOT, WALLS, BOW, RAILS } from '../js/games/pinball/table.js';
+import { createMasher, createAimer, playOut, shotMap } from '../js/games/pinball/bot.js';
+
+const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : process.argv[i + 1]; }, has = k => process.argv.includes(`--${k}`);
+/** how deep a ball is in any wall of its layer (µm): checked with its own, slow sums, not the engine's */
+export function deepest(b) {
+  const x = b.x / FINE, y = b.y / FINE, R = LIMITS.BALL; let d = 0;
+  for (const w of WALLS) { if (w.layer !== b.lay || w.gate) continue; let e; if (w.t === BOW) { const px = x - w.cx, py = y - w.cy; if (w.d0[0] * py - w.d0[1] * px > 0 || px * w.d1[1] - py * w.d1[0] > 0) continue; e = R - Math.abs(Math.sqrt(px * px + py * py) - w.R); } else { const k = w.l2 ? Math.max(0, Math.min(1, ((x - w.ax) * w.dx + (y - w.ay) * w.dy) / w.l2)) : 0; e = R + w.r - Math.sqrt((x - w.ax - w.dx * k) ** 2 + (y - w.ay - w.dy * k) ** 2); } if (e > d) d = e; }
+  return d;
+}
+/** a place inside the table's open floor: nothing solid there (a walk over the ring of walls: how often a line to the left crosses a closed block) */
+function watcher() {
+  const W = { deep: 0, off: 0, back: 0, nudge: 0, jump: 0, lx: 0, ly: 0, down: 0, kicks: 0, kick: null, straight: 0, met: -1 };
+  W.see = g => {
+    for (const e of g.ev) { if (e[0] === EV.BACK && e[1] === 1) W.back++; if (e[0] === EV.NUDGE) W.nudge++; if (e[0] === EV.BUMPER || e[0] === EV.SLING) { W.kicks++; W.kick = { t: g.t, w: e[0] === EV.BUMPER ? 'bumper' : 'sling' }; } if (e[0] === EV.DRAIN && W.kick && W.met < W.kick.t && e[1] === 0) { W.straight++; W[W.kick.w] = (W[W.kick.w] || 0) + 1; } if (e[0] === EV.DRAIN || e[0] === EV.SAVED) W.kick = null; }
+    const b = g.balls[0]; if (!b || g.phase !== PLAY) { W.lx = 0; return; } const x = b.x / FINE, y = b.y / FINE; W.met = b.metT;
+    if (b.lay !== RAILS) { const d = deepest(b); if (d > W.deep) { W.deep = d; W.at = [x / 4570, y / 11200, b.lay]; } } if (x < X(2) || x > X(99.5) || y < MM(10) || y > Y(101)) W.off++;
+    if (W.lx && g.ev.every(e => e[0] !== EV.BACK && e[0] !== EV.DRAIN && e[0] !== EV.BALL)) { const j = Math.sqrt((x - W.lx) ** 2 + (y - W.ly) ** 2); if (j > W.jump) { W.jump = j; W.jat = [x / 4570, y / 11200, b.lay, g.seed, g.t]; } } W.lx = x; W.ly = y;
+  }; return W;
+}
+function playSome({ who, from, to }) {
+  const out = []; for (let i = from; i < to; i++) { const seed = `${who}-${i}`, W = watcher(), g = playOut(seed, who === 'masher' ? createMasher(seed) : createAimer(seed), { watch: W.see }); out.push({ over: g.over, t: g.t / HZ, score: g.score, lost: g.lost, made: g.made, tried: g.tried, lit: g.litMade, hits: g.hits, skills: g.skills, saves: g.saves, W: { ...W, see: 0 }, log: i < 5 ? g.log : null, seed }); } return out;
+}
+/** a ball laid down everywhere: [x, y] of those that neither drain nor reach a flipper by themselves */
+function layDown({ from, to }) {
+  const bad = []; let n = 0, slow = 0; for (let iy = from; iy < to; iy++) for (let ix = 1; ix < 46; ix++) {
+    const g = createGame('still', { practice: true }), b = g.balls[0]; g.kickback = 0; g.phase = PLAY; b.lane = ix * 10000 > LANE.x0 ? 1 : 0; b.x = ix * 10000 * FINE; b.y = iy * 10000 * FINE; if (deepest(b) > 1 || !open(ix * 10000, iy * 10000)) continue; n++; g.saveTo = 0; let t = 0, ok = false;
+    for (; t < 120 * HZ && !ok; t++) { step(g); for (const e of g.ev) { if (e[0] === EV.NUDGE) { bad.push([ix, iy, 'nudge', (b.x / FINE / 4570).toFixed(1), (b.y / FINE / 11200).toFixed(1)]); ok = true; } } if (g.lost.length || g.phase === READY || b.touch) ok = true; } if (!ok) bad.push([ix, iy, 'never']); slow = Math.max(slow, t / HZ);
+  } return { bad, n, slow };
+}
+/** is (x, y) on the open floor? a line straight up + down from it meets only what a ball could stand beside: asked of the closed blocks, by counting crossings */
+const BLOCKS = ['left block', 'right block', 'divider', 'left sling', 'right sling'];
+function open(x, y) {
+  if (x < X(2) || x > X(99.5)) return false; for (const id of BLOCKS) { let c = 0; for (const w of WALLS) if (w.shape === id) { const P = w.t === BOW ? arc(w) : [[w.ax, w.ay], [w.bx, w.by]]; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]]; if ((a[1] > y) !== (b[1] > y) && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])) c++; } } if (c % 2) return false; }
+  const out = WALLS.filter(w => w.shape === 'outside' && w.t === BOW); for (const w of out) if (x > Math.min(w.ax, w.bx) && x < Math.max(w.ax, w.bx) && y < w.cy && root((x - w.cx) ** 2 + (y - w.cy) ** 2) > w.R) return false; return true;
+}
+function arc(w) { const a = Math.atan2(w.cy - w.ay, w.ax - w.cx), b = Math.atan2(w.cy - w.by, w.bx - w.cx); return Array.from({ length: 41 }, (_, i) => [w.cx + w.R * Math.cos(a + (b - a) * i / 40), w.cy - w.R * Math.sin(a + (b - a) * i / 40)]).map((p, i) => (i === 0 ? [w.ax, w.ay] : i === 40 ? [w.bx, w.by] : p)); }
+
+if (!isMainThread) { const d = workerData; parentPort.postMessage(d.job === 'games' ? playSome(d) : d.job === 'still' ? layDown(d) : shotMap(d.k)); }
+else if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('pinball-proof.mjs')) {
+  const jobs = Number(arg('jobs', 12)), games = Number(arg('games', 500)), only = arg('only', 'map,still,games,hash').split(','), T0 = Date.now(); let red = 0;
+  const ok = (v, t) => { console.log(`${v ? 'ok  ' : 'RED '} ${t}`); if (!v) red++; };
+  const run = list => new Promise((yes, no) => { const out = new Array(list.length); let i = 0, left = list.length; const next = () => { if (i >= list.length) return; const k = i++, w = new Worker(new URL(import.meta.url), { workerData: list[k] }); w.on('message', m => { out[k] = m; if (!--left) yes(out); next(); }); w.on('error', no); }; for (let j = 0; j < jobs; j++) next(); });
+  const q = (a, p) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))], mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  if (only.includes('map')) {
+    const maps = await run([0, 1].map(k => ({ job: 'map', k }))); const AIM = { lr: 20, rr: 20, ll: 12, rl: 12 }, MIN = { lr: 15, rr: 15, ll: 10, rl: 10 }, NAME = { lr: 'left ramp', rr: 'right ramp', ll: 'left loop', rl: 'right loop', t0: 'target 1', t1: 'target 2', t2: 'target 3', bumpers: 'bumpers' };
+    maps.forEach((m, k) => {
+      const far = k ? ['lr', 'll'] : ['rr', 'rl']; console.log(`\nTHE SHOT MAP, the ${k ? 'RIGHT' : 'LEFT'} flipper (a ball rolling off a cradle; ms after it is let go)`);
+      for (const r of m.runs) if (r.shot && r.n > 1) { const A = m.raw.filter(x => x.w >= r.from && x.w <= r.to), t = A.filter(x => x.touched).length; console.log(`  ${NAME[r.shot].padEnd(11)} ${String(Math.round(r.from * 1000 / HZ)).padStart(4)} … ${String(Math.round(r.to * 1000 / HZ)).padStart(4)}  ${r.ms.toFixed(0).padStart(3)} ms  ${Math.min(...A.map(x => x.v)).toFixed(1)} to ${Math.max(...A.map(x => x.v)).toFixed(1)} m/s, ${A[0].turn.toFixed(0)} to ${A[A.length - 1].turn.toFixed(0)} degrees, ${A[0].at.toFixed(0)} to ${A[A.length - 1].at.toFixed(0)} mm along it`); }
+      for (const s of far) { const w = Math.max(0, ...m.runs.filter(r => r.shot === s).map(r => r.ms)); ok(w >= MIN[s], `the ${NAME[s]} from the ${k ? 'right' : 'left'} flipper: ${w.toFixed(0)} ms in one window (aim ${AIM[s]}, never under ${MIN[s]})`); }
+      let big = 0; m.raw.forEach((r, i) => { const p = m.raw[i - 1]; if (p && r.v > 1.3 && p.v > 1.3) big = Math.max(big, Math.abs(r.turn - p.turn)); }); ok(big < 3, `one step later turns a shot by ${big.toFixed(1)} degrees at most (< 3)`);
+    });
+  }
+  if (only.includes('still')) {
+    const r = await run(Array.from({ length: 12 }, (_, i) => ({ job: 'still', from: Math.round(2 + i * 108 / 12), to: Math.round(2 + (i + 1) * 108 / 12) }))); const bad = r.flatMap(x => x.bad), n = r.reduce((a, x) => a + x.n, 0);
+    ok(!bad.length, `NOTHING STUCK: a still ball laid down at ${n} places drains or reaches a flipper by itself (the slowest ${Math.max(...r.map(x => x.slow)).toFixed(1)} s)${bad.length ? ` NOT: ${bad.length} ${JSON.stringify(bad.slice(0, 12))}` : ''}`);
+  }
+  if (only.includes('games')) for (const who of arg('who', 'masher,aimer').split(',')) {
+    const size = Math.max(1, Math.ceil(games / (jobs * 3))), L = []; for (let i = 0; i < games; i += size) L.push({ job: 'games', who, from: i, to: Math.min(games, i + size) }); const R = (await run(L)).flat(), lost = R.flatMap(r => r.lost), T = R.map(r => r.t), S = R.map(r => r.score), sum = f => R.reduce((a, r) => a + f(r), 0), how = k => `${Math.round(100 * lost.filter(l => l[0] === k).length / lost.length)} % ${k}`;
+    console.log(`\n${who.toUpperCase()}, ${R.length} games`); ok(R.every(r => r.over), 'every game ends'); const deep = Math.max(...R.map(r => r.W.deep)); ok(deep < 3000, `never deeper than ${(deep / 1000).toFixed(2)} mm in a wall at a step's end ${JSON.stringify(R.find(r => r.W.deep === deep).W.at.map(v => +v.toFixed(1)))}`); ok(!sum(r => r.W.off), 'never off the table');
+    const jump = Math.max(...R.map(r => r.W.jump)); ok(jump < 15000, `never a jump: ${(jump / 1000).toFixed(1)} mm in one step at most ${JSON.stringify(R.find(r => r.W.jump === jump).W.jat)}`);
+    ok(sum(r => r.W.back) === 0, `stuck for good: ${sum(r => r.W.back)} times (the push after 3 s: ${sum(r => r.W.nudge)})`);
+    console.log(`     how long: the middle ${mmss(q(T, 0.5))}, a tenth under ${mmss(q(T, 0.1))}, a tenth over ${mmss(q(T, 0.9))} · a ball ${(T.reduce((a, b) => a + b, 0) / lost.length).toFixed(0)} s · score, the middle ${q(S, 0.5)}, best ${Math.max(...S)}`);
+    console.log(`     lost: ${['left', 'right', 'middle'].map(how).join(', ')} · without a flipper ever touching them: ${lost.filter(l => !l[2]).length} of ${lost.length} (${(100 * lost.filter(l => !l[2]).length / lost.length).toFixed(1)} %) · saved ${sum(r => r.saves)}`);
+    console.log(`     lost in the middle after a bumper's or a slingshot's kick, no flipper met in between: ${sum(r => r.W.straight)} of ${sum(r => r.W.kicks)} kicks (bumper ${sum(r => r.W.bumper || 0)}, slingshot ${sum(r => r.W.sling || 0)})`);
+    console.log(`     a game: lit shots ${(sum(r => r.lit) / R.length).toFixed(1)} made of ${(sum(r => r.tried) / R.length).toFixed(1)} tried · made LR RL LL RR ${[0, 1, 2, 3].map(k => (sum(r => r.made[k]) / R.length).toFixed(1)).join(' ')} · bumpers ${(sum(r => r.hits.bumper) / R.length).toFixed(0)}, slingshots ${(sum(r => r.hits.sling) / R.length).toFixed(0)}, targets ${(sum(r => r.hits.target) / R.length).toFixed(1)}, top lanes ${(sum(r => r.hits.lane) / R.length).toFixed(1)}, skill shots ${(sum(r => r.skills) / R.length).toFixed(2)}`);
+  }
+  const GOLD = new URL('../tests/fixtures/pinball-golden.json', import.meta.url);
+  if (has('golden')) { const R = (await run([{ job: 'games', who: 'masher', from: 0, to: 5 }, { job: 'games', who: 'aimer', from: 0, to: 5 }])).flat(); writeFileSync(GOLD, `{\n"what": "PINBALL: 10 games (seed, presses by step) and the state each must end in, the same in Node, Chromium and WebKit: node scripts/pinball-proof.mjs --golden",\n"runs": [\n${R.map(r => { const g = replay({ seed: r.seed, log: r.log }); return JSON.stringify({ seed: r.seed, t: g.t, score: g.score, hash: stateHash(g), log: r.log.map(([t, c]) => `${t}${c}`).join(' ') }); }).join(',\n')}\n]\n}\n`); console.log('the golden runs are written'); }
+  if (only.includes('hash')) try { const G = JSON.parse(readFileSync(GOLD, 'utf8')).runs; ok(G.length === 10 && G.every(r => stateHash(replay({ seed: r.seed, log: r.log.split(' ').map(s => [parseInt(s, 10), s.slice(-1)]) })) === r.hash), 'ONE RESULT: the 10 golden runs end in their state'); } catch (e) { ok(false, `the golden runs: ${e.message}`); }
+  console.log(`\n${red ? `${red} RED` : 'all green'} in ${((Date.now() - T0) / 1000).toFixed(0)} s`); process.exitCode = red ? 1 : 0;
+}
+void PIVOT; void FLIP; void FLOOR;
