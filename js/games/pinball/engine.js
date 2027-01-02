@@ -11,7 +11,7 @@ const BALL = MM(TABLE.ball), G = rd(V(PULL) / HZ), TOP = V(CAP), DRAG1 = rd(DRAG
 const M = Object.fromEntries(Object.entries(MAT).map(([k, m]) => [k, { keep: rd(m.keep * 1000), less: rd(m.less * 1000), grip: rd(m.grip * 1000), kick: V(m.kick || 0), from: V(m.from || 0), turn: rd((m.turn || 0) * 1000) }]));
 const HILL = rd(V(9.81 * 5 / 7) * (MM(RAMP.high) / root((FOOT - CREST) ** 2 + MM(RAMP.high) ** 2)) / HZ), HILL_G = rd(G * (FOOT - CREST) / root((FOOT - CREST) ** 2 + MM(RAMP.high) ** 2));
 const FALL = rd(V(9.81 * 5 / 7) / HZ);
-export const EV = Object.freeze({ FLIP: 1, DROP: 2, WALL: 3, SLING: 4, BUMPER: 5, TARGET: 6, LANE: 7, KICKBACK: 8, DRAIN: 9, RAIL: 10, OFF: 11, SHOT: 12, SKILL: 13, SAVED: 14, OVER: 15, PULL: 16, LAUNCH: 17, BALL: 18, MET: 19, NUDGE: 20, BACK: 21 });
+export const EV = Object.freeze({ FLIP: 1, DROP: 2, WALL: 3, SLING: 4, BUMPER: 5, TARGET: 6, LANE: 7, KICKBACK: 8, DRAIN: 9, RAIL: 10, OFF: 11, SHOT: 12, SKILL: 13, SAVED: 14, OVER: 15, PULL: 16, LAUNCH: 17, BALL: 18, MET: 19, NUDGE: 20, BACK: 21, REST: 22 });
 export const READY = 0, PULLING = 1, PLAY = 2, WAIT = 3, OVER = 4;   // (the ball lies on the plunger · is being pulled · is in play · comes back by itself · the game is over)
 
 // ---- THE FLIPPERS in whole numbers
@@ -34,10 +34,10 @@ const say = (g, w, a = 0, b = 0, c = 0) => { (g.in ? g.ev : g.next).push([w, a, 
 
 /** a side of the screen goes down (or its last finger lifts) → true when it changed something */
 export function press(g, side, down = 1) { const k = side === 'r' || side === 1 ? 1 : 0, f = g.flip[k]; down = down ? 1 : 0; if (g.over || f.on === down) return false; f.on = down; g.log.push([g.t, k ? (down ? 'R' : 'r') : down ? 'L' : 'l']); return true; }
-/** the plunger: pulled, let go */
+/** the plunger: pulled (1), let go (0), put back without a throw (null: the phone was locked, the system took the finger) */
 export function plunge(g, down = 1) {
   if (down) { if (g.phase !== READY || g.over) return false; g.phase = PULLING; g.pull = g.t; g.log.push([g.t, 'P']); say(g, EV.PULL); return true; }
-  if (g.phase !== PULLING) return false; g.log.push([g.t, 'p']); throwBall(g, g.balls[0], powerOf(g)); return true;
+  if (g.phase !== PULLING) return false; if (down === null) { g.log.push([g.t, 'x']); g.phase = READY; g.pull = -1; say(g, EV.REST); return true; } g.log.push([g.t, 'p']); throwBall(g, g.balls[0], powerOf(g)); return true;
 }
 /** how far the plunger is pulled, 0 … 1000 */
 export const powerOf = g => (g.phase === PULLING ? Math.min(1000, rd((g.t - g.pull) * 1000 / T(PLUNGE.full))) : 0);
@@ -190,7 +190,7 @@ export function step(g) {
 /** a game again from its seed + its presses: up to `steps` (or its end) */
 export function replay({ seed, log, practice = false, steps = Infinity }) {
   const g = createGame(seed, { practice }); let i = 0; const last = log.length ? log[log.length - 1][0] : 0;
-  while (!g.over && g.t < steps) { while (i < log.length && log[i][0] === g.t) { const c = log[i++][1]; if (c === 'P' || c === 'p') plunge(g, c === 'P'); else press(g, c.toLowerCase(), c < 'a'); } step(g); if (steps === Infinity && i >= log.length && g.t > last + 120 * HZ) break; }
+  while (!g.over && g.t < steps) { while (i < log.length && log[i][0] === g.t) { const c = log[i++][1]; if (c === 'P' || c === 'p' || c === 'x') plunge(g, c === 'P' ? 1 : c === 'p' ? 0 : null); else press(g, c.toLowerCase(), c < 'a'); } step(g); if (steps === Infinity && i >= log.length && g.t > last + 120 * HZ) break; }
   return g;
 }
 /** one number for the whole state */

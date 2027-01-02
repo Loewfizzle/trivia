@@ -1,0 +1,59 @@
+/* PINBALL, THE LAB (docs/pinball.md). Prefix pn-. The whole screen is ONE touch surface: nothing scrolls, selects or zooms under the fingers.
+   Motion: transform + opacity only. No pills: straight or 10-px corners. */
+.pn-lab-html, .pn-lab-on { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #0a0b10; }
+.pn-lab-on { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.pn-app { position: fixed; inset: 0; height: 100dvh; overflow: hidden; font-family: var(--font-ui); color: #fff; }
+.pn-wait, .pn-nogl { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; color: var(--text-dim); font-size: 16px; }
+.pn-stage { position: absolute; inset: 0; touch-action: none; }
+.pn-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.pn-notch { position: absolute; top: 0; left: 0; width: 0; height: env(safe-area-inset-top, 0px); visibility: hidden; }
+[hidden] { display: none !important; }
+
+/* the numbers: one line over the table */
+.pn-hud { position: absolute; left: 50%; top: 52px; width: min(390px, 100%); height: 36px; margin-left: calc(min(390px, 100%) / -2); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; pointer-events: none; contain: layout; }
+.pn-score { font: 700 44px/36px var(--font-num); letter-spacing: 0.01em; color: #fff; }
+.pn-balls { display: flex; gap: 6px; }
+.pn-balls i { width: 19px; height: 19px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff 0, #c9d2dc 34%, #69737f 72%, #39414b 100%); transition: opacity 0.25s; }
+.pn-balls i.is-gone { opacity: 0.14; }
+.pn-stop { position: absolute; right: 8px; top: 0; z-index: 4; min-width: 76px; min-height: 44px; border: 1px solid #56606f; border-radius: 6px; background: rgba(12, 14, 22, 0.9); color: #e6edf6; font: 700 15px/1 var(--font-ui); letter-spacing: 0.08em; touch-action: none; }
+
+/* one short line under the flippers · the plunger's bar */
+.pn-say { position: absolute; left: 0; right: 0; bottom: 20px; height: 26px; text-align: center; font: 700 21px/26px var(--font-ui); letter-spacing: 0.07em; opacity: 0; transition: opacity 0.16s; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+.pn-say.is-on { opacity: 1; }
+.pn-pull { position: absolute; left: 50%; top: 63%; width: 216px; margin-left: -108px; pointer-events: none; }
+.pn-pull p { margin: 0 0 10px; text-align: center; font: 700 22px/1.1 var(--font-ui); letter-spacing: 0.06em; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+.pn-bar { position: relative; height: 18px; border: 2px solid #d5dde8; border-radius: 3px; background: #0e1118; overflow: hidden; }
+.pn-fill { position: absolute; inset: 0; background: #f2c230; transform: scaleX(0); transform-origin: 0 50%; }
+.pn-zone { position: absolute; top: 0; bottom: 0; background: #67dcff; opacity: 0.5; }
+.pn-count { position: absolute; inset: 0; display: grid; place-items: center; font: 900 120px/1 var(--font-display); background: rgba(5, 6, 12, 0.45); pointer-events: none; }
+.pn-fps { position: absolute; left: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); font: 700 12px/1.3 var(--font-mono); color: #d8e2ee; text-shadow: 0 1px 3px #000; pointer-events: none; }
+
+/* the start + the end */
+.pn-card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 60px 24px 28px; text-align: center; background: rgba(6, 7, 13, 0.66); }
+.pn-card.is-end { background: rgba(6, 7, 13, 0.84); }
+.pn-tap { margin: 0 0 10px; font: 900 32px/1.1 var(--font-display); letter-spacing: 0.04em; }
+.pn-over { margin: 0; font: 900 30px/1.1 var(--font-display); letter-spacing: 0.04em; }
+.pn-sum { margin: 0; font: 700 64px/1 var(--font-num); }
+.pn-best { margin: 0; font: 700 20px/1.3 var(--font-ui); }
+.pn-best.is-new { color: #ffd94a; }
+.pn-time { margin: 0 0 14px; font: 600 17px/1.4 var(--font-ui); color: #d5dde8; }
+.pn-main, .pn-second { width: min(300px, 100%); border-radius: 10px; font-family: var(--font-display); letter-spacing: 0.04em; cursor: pointer; touch-action: none; }
+.pn-main { min-height: 76px; border: 0; background: #eef3f9; color: #0a0d14; font-size: 26px; font-weight: 900; }
+.pn-second { min-height: 54px; border: 2px solid #8f9bab; background: #141821; color: #eef3f9; font-size: 18px; font-weight: 700; }
+.pn-main:active, .pn-second:active { transform: scale(0.98); }
+
+/* the LAB panel */
+.pn-lab { position: absolute; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 10px); min-width: 58px; min-height: 44px; border: 1px solid #56606f; border-radius: 6px; background: rgba(12, 14, 22, 0.9); color: #d5dde8; font: 700 15px/1 var(--font-ui); letter-spacing: 0.08em; z-index: 5; }
+.pn-panel { position: absolute; left: 10px; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 62px); max-height: calc(100dvh - 90px); max-width: 560px; margin: 0 auto; box-sizing: border-box; overflow-y: auto; touch-action: pan-y; padding: 14px; border: 1px solid #56606f; border-radius: 10px; background: rgba(12, 14, 22, 0.98); z-index: 5; display: grid; gap: 8px; }
+.pn-panel h3 { margin: 4px 0 0; font: 700 14px/1.2 var(--font-ui); letter-spacing: 0.1em; color: #aeb9c8; }
+.pn-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
+.pn-panel button { min-height: 44px; border: 1px solid #56606f; border-radius: 6px; background: #1a1e2a; color: #fff; font: 700 15px/1.1 var(--font-ui); padding: 6px; }
+.pn-panel button[aria-pressed="true"] { background: #e6edf6; color: #0a0d14; }
+.pn-panel p { margin: 0; font: 500 14px/1.4 var(--font-ui); color: #c3ccd9; }
+.pn-runs { width: 100%; border-collapse: collapse; font: 500 14px/1.3 var(--font-ui); color: #e6edf6; }
+.pn-runs th { text-align: left; font-weight: 600; color: #aeb9c8; padding: 2px 6px 4px 0; }
+.pn-runs td { padding: 4px 6px 4px 0; border-top: 1px solid #2a3140; vertical-align: top; }
+.pn-runs td:first-child { font-family: var(--font-num); font-weight: 700; font-size: 17px; }
+.pn-panel textarea { width: 100%; height: 120px; box-sizing: border-box; font: 400 16px/1.3 var(--font-mono); background: #05060a; color: #fff; border: 1px solid #56606f; -webkit-user-select: text; user-select: text; }
+.pn-panel .pn-credits { margin-top: 6px; font-size: 13px; color: #aeb9c8; }
+@media (prefers-reduced-motion: reduce) { .pn-say, .pn-balls i { transition: none; } }

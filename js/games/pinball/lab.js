@@ -1,0 +1,137 @@
+// PINBALL — THE LAB (/pinball-lab; docs/pinball.md "THE LAB"): one question, does it feel like a real pinball machine, and can you aim? OPEN, unlisted, NEVER COUNTS, ZERO SERVER CALLS:
+// the games live in this browser's localStorage only. SWITCHES: ?seed=word · ?fps=1 · ?sound=0 · ?auto=masher|aimer (a bot plays) · ?practice=1
+import { h } from '../../ui/dom.js';
+import { installAudio, audioHushed } from '../../audio/engine.js';
+import { createGame, step, press, plunge, powerOf, EV, READY, PULLING } from './engine.js';
+import { HZ, BALLS } from './tuning.js';
+import { createView } from './view.js';
+import { createHands, wireControls } from './controls.js';
+import { createSfx } from './sfx.js';
+import { createEars } from './ears.js';
+import { createMasher, createAimer } from './bot.js';
+
+const q = new URLSearchParams(location.search), app = document.getElementById('app');
+// THE DOOR (the other labs'): a shared module may ask the server for something: on THIS page every request to /api/ stops here
+const toApi = u => { try { return new URL(String((u && u.url) || u), location.href).pathname.startsWith('/api/'); } catch { return false; } };
+const pageFetch = window.fetch.bind(window), pageBeacon = navigator.sendBeacon ? navigator.sendBeacon.bind(navigator) : null;
+window.fetch = (u, o) => (toApi(u) ? Promise.reject(new TypeError('this page never calls the server')) : pageFetch(u, o));
+if (pageBeacon) navigator.sendBeacon = (u, d) => (toApi(u) ? true : pageBeacon(u, d));
+
+const kept = { get(k, d) { try { const v = localStorage.getItem(`pn:${k}`); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(`pn:${k}`, JSON.stringify(v)); } catch { /* private mode: this visit */ } } };
+const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), word36 = () => { const a = new Uint32Array(1); try { crypto.getRandomValues(a); } catch { a[0] = Date.now() * 7919; } return a[0].toString(36); };
+const MS = 1000 / HZ, LATE = 250, HOLD = 10, BEST = 'best1', KEEP = 20, RULES = 'P1';   // (ms a step · the most one picture makes up for · a tap lasts at least this many steps · BEST + RULES: a change of the rules or the table = new ones)
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, num = n => n.toLocaleString('en-US');
+/** where the three top lanes lie on the plunger's bar (parts of it): measured by the proof, the widest piece of each */
+export const ZONES = [[0.7, 0.83], [0.42, 0.585], [0.12, 0.32]];
+
+/** a button acts on its own press + lift (after play a browser may send no click at all); a click counts only from the keyboard */
+function onPress(b, f) {
+  let id = null; b.addEventListener('pointerdown', e => { id = e.pointerId; }); b.addEventListener('pointercancel', () => { id = null; });
+  b.addEventListener('pointerup', e => { if (id !== e.pointerId) return; id = null; const r = b.getBoundingClientRect(); if (e.clientX > r.left - 12 && e.clientX < r.right + 12 && e.clientY > r.top - 12 && e.clientY < r.bottom + 12) f(); }); b.addEventListener('click', e => { if (e.detail === 0 && !e.pointerType) f(); }); return b;
+}
+
+function boot() {
+  app.textContent = ''; const stage = h('div.pn-stage'), notch = h('div.pn-notch'); app.append(stage, notch);
+  let view; try { view = createView(stage, { calm }); } catch { app.textContent = ''; app.append(h('p.pn-nogl', 'This browser has no WebGL: the lab needs it.')); document.body.dataset.ready = '1'; return; }
+  // ---- THE SOUND: the site's own engine (the first lift of a finger wakes it), this game's player on it. Polish: whatever fails here, the game plays the same, silent
+  let sfx = null, ears = null, soundOn = q.has('sound') ? q.get('sound') !== '0' : kept.get('sound', 1) !== 0; try { installAudio(); sfx = createSfx(); sfx.on = soundOn; ears = createEars(sfx); } catch { sfx = ears = null; }
+  const heard = sfx ? sfx.load().catch(() => 0) : Promise.resolve(0), sound = (n, f) => { if (sfx) sfx.play(n, f); };
+
+  // ---- the page
+  const scoreText = document.createTextNode('0'), dots = Array.from({ length: BALLS }, () => h('i')), balls = h('div.pn-balls', ...dots), hud = h('div.pn-hud', h('div.pn-score', scoreText), balls), stop = h('button.pn-stop', { type: 'button', hidden: true }, 'STOP');
+  const say = h('div.pn-say'), pullLine = h('p'), fill = h('div.pn-fill'), zone = h('div.pn-zone'), pull = h('div.pn-pull', { hidden: true }, pullLine, h('div.pn-bar', zone, fill)), count = h('div.pn-count', { hidden: true }), fpsEl = h('div.pn-fps', { hidden: q.get('fps') !== '1' });
+  const tap = h('p.pn-tap', 'LOADING'), prac = h('button.pn-second', { type: 'button' }, 'PRACTICE'), open = h('div.pn-card', tap, prac);
+  const over = h('p.pn-over', 'GAME OVER'), sum = h('p.pn-sum'), best = h('p.pn-best'), time = h('p.pn-time'), again = h('button.pn-main', { type: 'button' }, 'PLAY AGAIN'), prac2 = h('button.pn-second', { type: 'button' }, 'PRACTICE'), end = h('div.pn-card.is-end', { hidden: true }, over, sum, best, time, again, prac2);
+  app.append(hud, stop, say, pull, count, fpsEl, open, end);
+
+  // ---- the state of the page: open → run (→ held → count) → end
+  let loaded = false, mode = 'open', g = createGame('first'), bot = null, simT = 0, lastAt = 0, countT = 0, sayT = 0, endAt = 0, wantSize = false, seed = 'first', shown = -1, shownBall = '', hint = 0, hintT = 0, fps = q.get('fps') === '1';
+  const Q = [], since = [0, 0];   // (the presses still to come into the game, in order: [code, its own time])
+
+  // ---- THE FINGERS: every press goes into the queue with its own touch time; the flipper's sound is asked for right here, in the touch's own event
+  const hands = createHands({ plunger: () => mode === 'run' && !bot && (g.phase === READY) && !Q.some(e => e[0] === 'P'), put(code, t) {
+    if (mode !== 'run' || bot || g.over) { if (code === 'l' || code === 'r') Q.push([code, t]); return; } Q.push([code, t]); if (code === 'L' || code === 'R') { sound('flip-up'); if (hint === 1) hint = 2, hintT = 7; } else if (code === 'l' || code === 'r') sound('flip-down');
+  } });
+  wireControls(stage, { hands, live: () => mode === 'run' || mode === 'count' || mode === 'held', onTap: () => { if (mode === 'open' && panel.hidden) start(false); } });
+
+  /** the presses whose time has come (`to` ms): in order, one change a side a step, and a tap always lasts HOLD steps: none is ever lost */
+  function feed(to) {
+    let was = 0; for (let i = 0; i < Q.length && Q[i][1] < to;) {
+      const c = Q[i][0], k = c === 'L' || c === 'l' ? 0 : c === 'R' || c === 'r' ? 1 : 2, bit = 1 << k; if (was & bit) { i++; continue; }
+      if ((c === 'l' || c === 'r') && g.flip[k].on && g.t - since[k] < HOLD) { was |= bit; i++; continue; }
+      was |= bit; Q.splice(i, 1); if (k < 2) { if (press(g, k, c === 'L' || c === 'R' ? 1 : 0) && g.flip[k].on) since[k] = g.t; } else plunge(g, c === 'P' ? 1 : c === 'p' ? 0 : null);
+    }
+  }
+  const one = () => { simT += MS; feed(simT); if (bot) bot.act(g); step(g); if (g.ev.length) { view.hear(g.ev); hear(g.ev); } if (ears) ears.step(g); };
+  function hear(ev) { for (const [w, , b] of ev) { if (w === EV.SAVED) line('BALL SAVED', 1.5); else if (w === EV.LAUNCH && hint === 0) hint = 1; else if (w === EV.BALL) hint = 9; else if (w === EV.SHOT && b && hint === 2) hint = 9; else if (w === EV.FLIP && bot) sound('flip-up'); else if (w === EV.DROP && bot) sound('flip-down'); } }
+  const line = (t, s) => { if (say.textContent !== t) say.textContent = t; say.classList.add('is-on'); sayT = s; };
+
+  function start(practice) {
+    if (!loaded) return; seed = q.get('seed') || word36(); g = createGame(seed, { practice: practice || q.get('practice') === '1' }); const who = q.get('auto'); bot = who === 'masher' ? createMasher(seed) : who === 'aimer' ? createAimer(seed) : null;
+    Q.length = 0; mode = 'run'; simT = performance.now(); hint = g.practice ? 9 : 0; sayT = 0; say.classList.remove('is-on'); open.hidden = end.hidden = panel.hidden = labBtn.hidden = true; stop.hidden = !g.practice; balls.hidden = g.practice; shown = -1; shownBall = ''; if (ears) { sfx.rest(false); sfx.quiet(); ears.reset(); } paint();
+  }
+  const lostOf = r => { const n = { left: 0, right: 0, middle: 0 }; for (const k of r.lost) n[k]++; return Object.entries(n).filter(e => e[1]).map(([k, v]) => (v > 1 ? `${v} ${k}` : k)).join(', ') || '-'; };
+  function finish() {
+    mode = 'end'; endAt = performance.now(); hands.empty(endAt); Q.length = 0; const was = kept.get(BEST, 0), s = g.score, secs = g.t / HZ, auto = !!bot, rec = { at: new Date().toISOString().slice(0, 16), seed, s, t: Math.round(secs), lost: g.lost.map(l => l[0]), tried: g.tried, lit: g.litMade, made: g.made, v: RULES };
+    if (!auto) { kept.set('runs', [...kept.get('runs', []), rec].slice(-KEEP)); if (s > was) kept.set(BEST, s); } sum.textContent = num(s); best.textContent = s > was && !auto ? 'NEW BEST' : `BEST ${num(was)}`; best.classList.toggle('is-new', s > was && !auto); time.textContent = `TIME ${clock(secs)}`;
+    const it = g; setTimeout(() => { if (mode === 'end' && g === it) { end.hidden = false; labBtn.hidden = false; pull.hidden = true; say.classList.remove('is-on'); } }, 900);
+  }
+  /** practice stops: back to the start */
+  function leave() { mode = 'open'; hands.empty(performance.now()); Q.length = 0; g = createGame('first'); bot = null; stop.hidden = true; balls.hidden = false; open.hidden = labBtn.hidden = false; pull.hidden = true; say.classList.remove('is-on'); if (sfx) sfx.quiet(); shown = -1; shownBall = ''; paint(); }
+
+  /** the numbers + the plunger's bar: written only when they changed */
+  function paint() {
+    if (g.score !== shown) { shown = g.score; scoreText.data = g.practice ? 'PRACTICE' : num(g.score); } const left = g.over ? 0 : BALLS - g.ball + 1, key = `${left}`; if (key !== shownBall) { shownBall = key; dots.forEach((d, i) => d.classList.toggle('is-gone', i >= left)); }
+    const wait = mode !== 'open' && mode !== 'end' && (g.phase === READY || g.phase === PULLING) && !bot; if (pull.hidden === wait) { pull.hidden = !wait; if (wait) { const z = ZONES[g.skill]; zone.style.left = `${z[0] * 100}%`; zone.style.width = `${(z[1] - z[0]) * 100}%`; zone.hidden = !g.skillOn; pullLine.textContent = g.ball === 1 && !g.practice ? 'HOLD, THEN LET GO' : ''; } } if (wait) fill.style.transform = `scaleX(${powerOf(g) / 1000})`;
+  }
+  const size = () => { wantSize = false; const L = view.resize(notch.offsetHeight || 0); hud.style.top = `${L.hud}px`; stop.style.top = `${L.hud - 4}px`; say.style.bottom = view.S.h >= 760 ? '18px' : '5px'; };
+
+  // ---- one picture
+  const times = []; let fpsT = 0, frames = 0, soft = 0;
+  function frame(now) {
+    requestAnimationFrame(frame); const raw = lastAt ? now - lastAt : 0, dt = Math.min(0.1, raw / 1000); lastAt = now;
+    if (fps) { times.push(raw); if (times.length > 120) times.shift(); if (now - fpsT > 500) { fpsT = now; const s = [...times].sort((a, b) => a - b), I = view.renderer.info.render; fpsEl.textContent = `${Math.round(1000 * s.length / s.reduce((a, b) => a + b, 0))} fps · slowest ${s[s.length - 1].toFixed(0)} ms · ${I.calls} draws · ${Math.round(I.triangles / 1000)}k`; } }
+    if (mode === 'count') { countT -= dt; const n = Math.ceil(countT / 0.7); if (countT <= 0) { mode = 'run'; count.hidden = true; simT = performance.now(); if (sfx) sfx.rest(false); } else if (count.textContent !== String(n)) count.textContent = String(n); }
+    if (mode === 'run') {
+      let to = now; if (Q.length) to = Math.max(to, Math.min(performance.now(), Q[Q.length - 1][1] + MS)); if (to - simT > LATE) simT = to - LATE;   // (a picture that took far too long: the clock waits for the game, no step is skipped)
+      if (raw > 60 && !soft) soft = 6; if (soft) to = simT + (to - simT) / soft--;   // (after one long picture the browser draws BEFORE it hands over the touches that waited: caught up over six pictures, each still finds its own time)
+      while (simT + MS <= to && mode === 'run') { one(); if (g.over) finish(); } frames++; if (ears) ears.roll(g, mode === 'run');
+      if (mode === 'run' && !g.practice && g.ball === 1 && !bot) { if (hint === 1 && g.phase !== READY && g.phase !== PULLING) line('TAP LEFT OR RIGHT', 0.3); else if (hint === 2) { hintT -= dt; if (hintT > 0) line('HIT THE ARROW', 0.3); else hint = 9; } }
+    }
+    if (sayT > 0) { sayT -= dt; if (sayT <= 0) say.classList.remove('is-on'); }
+    if (wantSize && (mode !== 'run' || g.phase !== 2)) size();   // (never while a ball moves)
+    paint(); view.draw(g, mode === 'held' || mode === 'count' ? 0 : dt);
+  }
+
+  // ---- away = held; back = 3 2 1, not one step lost
+  function away() { if (sfx) sfx.rest(true); if (mode === 'run' || mode === 'count') { hands.empty(performance.now(), true); for (const e of Q) { const c = e[0]; if (c === 'P' || c === 'p' || c === 'x') plunge(g, c === 'P' ? 1 : c === 'p' ? 0 : null); else press(g, c.toLowerCase(), c < 'a' ? 1 : 0); } Q.length = 0; mode = 'held'; } }
+  function back() { if (mode !== 'held') { if (sfx) sfx.rest(false); return; } mode = 'count'; countT = 2.1; count.textContent = ''; count.hidden = false; lastAt = 0; }
+  document.addEventListener('visibilitychange', () => (document.hidden ? away() : back())); window.addEventListener('pagehide', away); window.addEventListener('pageshow', () => { if (!document.hidden) back(); });
+  window.addEventListener('blur', () => { if (!document.hasFocus || !document.hasFocus()) away(); }); window.addEventListener('focus', () => { if (!document.hidden) back(); });
+
+  // ---- the buttons (a finger's lift on the start card starts: an iPhone unlocks the sound at the lift)
+  open.addEventListener('pointerup', e => { if (e.target !== prac && mode === 'open' && panel.hidden) start(false); }); onPress(prac, () => { if (mode === 'open') start(true); });
+  onPress(again, () => { if (mode === 'end' && performance.now() - endAt > 1200) start(false); }); onPress(prac2, () => { if (mode === 'end') start(true); }); onPress(stop, leave);
+
+  // ---- the LAB panel (never during play)
+  const labBtn = onPress(h('button.pn-lab', { type: 'button' }, 'LAB'), () => { panel.hidden = !panel.hidden; note.textContent = ''; paintPanel(); }), out = h('textarea', { hidden: true, readonly: true }), note = h('p'), list = h('div'), hush = h('p', { hidden: true }, 'The site’s own sound is off on this phone: turn it on with the button at the top right of the city.');
+  const toggle = (label, get, set) => { const b = onPress(h('button', { type: 'button' }, label), () => { set(!get()); paintPanel(); }); b.paint = () => b.setAttribute('aria-pressed', String(!!get())); return b; };
+  const sws = [toggle('SOUND', () => soundOn, v => { soundOn = v; kept.set('sound', v ? 1 : 0); if (sfx) sfx.on = v; }), toggle('SHOW FPS', () => fps, v => { fps = v; fpsEl.hidden = !v; })];
+  const runsText = () => ['date, seed, score, seconds, balls lost (left / right outlane, middle), lit shots tried, lit shots made, made (left ramp, right loop, left loop, right ramp), rules', ...kept.get('runs', []).map(r => [r.at, r.seed, r.s, r.t, r.lost.join(' '), r.tried, r.lit, r.made.join(' '), r.v].join(', '))].join('\n');
+  const copy = onPress(h('button', { type: 'button' }, 'COPY MY RUNS'), () => { const t = runsText(), n = t.split('\n').length - 1, no = () => { out.hidden = false; out.value = t; out.focus(); out.select(); note.textContent = 'Copy it from the box.'; }; try { navigator.clipboard.writeText(t).then(() => { note.textContent = `${n} games copied.`; }, no); } catch { no(); } });
+  const panel = h('div.pn-panel', { hidden: true }, h('h3', 'THE LAST 20 GAMES'), list, copy, note, out, h('h3', 'SWITCHES'), h('div.pn-row', ...sws), hush, h('p.pn-credits', 'A gray test table: no art yet. The sounds: generated with ElevenLabs.'));
+  const paintPanel = () => {
+    sws.forEach(b => b.paint()); hush.hidden = !(soundOn && sfx && audioHushed()); const R = [...kept.get('runs', [])].reverse(); list.textContent = '';
+    list.append(R.length ? h('table.pn-runs', h('tr', h('th', 'Score'), h('th', 'Time'), h('th', 'Lit shots'), h('th', 'Balls lost')), ...R.map(r => h('tr', h('td', num(r.s)), h('td', clock(r.t)), h('td', `${r.lit} of ${r.tried}`), h('td', lostOf(r))))) : h('p', 'No games on this phone yet.'));
+  };
+  app.append(labBtn, panel); paintPanel();
+
+  new ResizeObserver(() => { const w = stage.clientWidth; if (mode === 'run' && g.phase === 2 && Math.abs(w - view.S.w) > 40) { away(); size(); back(); } else wantSize = true; }).observe(stage); size();
+  // (tests: the game, the view, the page's mode)
+  window.__pn = { sfx, ears, view, game: () => g, mode: () => mode, start, runsText, queue: Q, hands, hold: on => { mode = on ? 'held' : 'run'; simT = performance.now(); }, set: x => { g = x; }, frames: () => frames, step, EV };
+  view.warm(g); requestAnimationFrame(frame); document.body.dataset.ready = '1';
+  // (the phone took the picture away: the game waits, then 3 2 1)
+  view.renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); away(); }); view.renderer.domElement.addEventListener('webglcontextrestored', () => { if (!document.hidden) back(); });
+  Promise.race([heard, new Promise(r => setTimeout(r, 3000))]).then(() => { loaded = true; document.body.dataset.loaded = '1'; tap.textContent = 'TAP TO START'; if (q.get('auto')) start(false); });
+}
+boot();

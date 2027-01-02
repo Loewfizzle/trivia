@@ -24,9 +24,9 @@ export const RAMP = Object.freeze({ high: 64 }), RAIL = Object.freeze({ most: 0.
 /** THE LOOPS: coming down a loop's lane everything faster than this is braked softly, a part (1 / ease) of what is too much a step */
 export const LOOP = Object.freeze({ out: 1.25, ease: 36 });
 
-/** THE PLUNGER: from nothing to full in `full` seconds · throws = how far it is pulled (0 … 1) → how fast the ball goes: a wide middle for the top lanes, all of them lie between 1.276 and
- *  1.36 m/s · again = a saved ball is thrown somewhere in here */
-export const PLUNGE = Object.freeze({ full: 1.4, throws: [[0, 1.1], [0.12, 1.265], [0.8, 1.36], [1, 2.1]], again: [0.2, 0.75] });
+/** THE PLUNGER: from nothing to full in `full` seconds · throws = how far it is pulled (0 … 1) → how fast the ball goes: the three top lanes lie between
+ *  1.276 and 1.359 m/s, each gets its own flat piece (the right one first, then the middle, then the left) · again = a saved ball is thrown somewhere in here */
+export const PLUNGE = Object.freeze({ full: 1.4, throws: [[0, 1.1], [0.1, 1.272], [0.36, 1.32], [0.4, 1.3275], [0.6, 1.336], [0.68, 1.354], [0.84, 1.3585], [1, 2.1]], again: [0.12, 0.8] });
 /** the kickback in the left outlane */
 export const KICKBACK = 2.5;
 /** a ball that lies still where it can't be hit: a push after this long, back to the plunger after this long again */
