@@ -100,3 +100,4 @@
 .pn-real .pn-panel { border-color: var(--pn-steel); border-radius: 4px; background: #0a1116; }
 .pn-real .pn-panel button { border-color: #4d626d; border-radius: 3px; background: #16222a; }
 .pn-real .pn-panel button[aria-pressed="true"] { background: #8be4f4; color: #03161c; }
+@media (max-height: 790px) { .pn-real .pn-card.is-end::before { top: 15%; bottom: 12%; } }
