@@ -3014,3 +3014,10 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - FREE THE ALIEN: needed shots are lit by white arrows. Left ramp, right ramp, all three targets: each fires a laser that cuts one clamp. Then the beam, two balls, three jackpots, the super jackpot, he escapes, the next ship comes.
 - Clamps, targets and the open beam carry over to the next ball.
 - The announcer is in the lab with an ON / OFF switch; whether he stays is Ben's call.
+
+## PINBALL: THE LOOK (Ben, Jan 2 2027)
+- Lit 3D, not cel-shaded: steel, glass, lamps, packed like a top real machine. Spectacular: lasers, sparks, tractor beam.
+- The world: a secret 1980s desert air base at night, seen from the sky. The runways are the shots, their lamps are the aiming lights.
+- White = shoot here. Cyan = the beam, jackpots. Green = the ship, the alien, his laser. Yellow = the clamps (and dim hazard paint). Red = bumpers, targets. The rest teal night, dark asphalt, cool steel. No orange, purple, pink or brown.
+- The ball is always the brightest moving thing.
+- Ben has not judged P2 yet: bounce, announcer and difficulty stay as they are, with their switches.
