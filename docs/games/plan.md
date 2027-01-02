@@ -3021,3 +3021,8 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - White = shoot here. Cyan = the beam, jackpots. Green = the ship, the alien, his laser. Yellow = the clamps (and dim hazard paint). Red = bumpers, targets. The rest teal night, dark asphalt, cool steel. No orange, purple, pink or brown.
 - The ball is always the brightest moving thing.
 - Ben has not judged P2 yet: bounce, announcer and difficulty stay as they are, with their switches.
+
+## PINBALL: CALMER FLIPPERS, KINDER SIDES, MY GAMES REPLAYED (Ben, Jan 2 2027)
+- Ben: the ball comes off the flippers really fast, and he loses too many balls down the sides. Both get adjusted.
+- He wants his own games analyzed: every game's flips are saved on his phone and can be copied out.
+- The ball save stays at 20 s.
