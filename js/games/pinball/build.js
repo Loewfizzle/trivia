@@ -50,14 +50,13 @@ function cabinet(S, L) {
 
 /** both ramps (clear), their posts, the chrome wires behind them */
 function rampsAndRails(S, L, C, R) {
-  const clear = [0x2fa9c8, 0.05, 0.4, 0, 0], edge = [0x6fc6da, 0.24, 0.3, 0, 0], faint = [0xd8f6fb, 0.11, 0.3, 0, 0], h = RAMP.high, up = 15;
+  const clear = [0x2fa9c8, 0.05, 0.4, 0, 0], edge = [0x6fc6da, 0.24, 0.3, 0, 0], h = RAMP.high, up = 15;
   for (const side of [0, 1]) {
     const f = side ? v => 93 - v : v => v, x0 = PX(side ? f(23.9) : 14.1), x1 = PX(side ? f(14.1) : 23.9), z0 = Z(FOOT), z1 = Z(CREST), z2 = PZ(31.6), g = side ? G.rampR : G.rampL, hi = z => (z > z1 ? (z0 - z) / (z0 - z1) * h : h);
-    C.flat([x0, 1, z0], [x1, 1, z0], [x1, h, z1], [x0, h, z1], clear); C.flat([x0, h, z1], [x1, h, z1], [x1, h, z2], [x0, h, z2], clear);
+    // (one slope of light: dark at its foot, bright at its crest, so it reads as a way up)
+    const bed = k => [0x8fdcec, 0.02 + 0.17 * k ** 1.5, 0.4, 0, 0]; for (let q = 0; q < 16; q++) { const a = q / 16, b = (q + 1) / 16, za = z0 + (z1 - z0) * a, zb = z0 + (z1 - z0) * b; C.flat([x0, 1 + (h - 1) * a, za], [x1, 1 + (h - 1) * a, za], [x1, 1 + (h - 1) * b, zb], [x0, 1 + (h - 1) * b, zb], bed((a + b) / 2)); } C.flat([x0, h, z1], [x1, h, z1], [x1, h, z2], [x0, h, z2], bed(1));
     for (const x of [x0, x1]) { C.flat([x, 1, z0], [x, h, z1], [x, h + up, z1], [x, up, z0], clear); C.flat([x, h, z1], [x, h, z2], [x, h + up, z2], [x, h + up, z1], clear); }
     C.flat([x0, h, z2], [x1, h, z2], [x1, h + up, z2], [x0, h + up, z2], clear);
-    // (thin bright cross lines cut into the bed: it reads as a slope)
-    for (const k of [0.36, 0.72]) { const z = z0 + (z1 - z0) * k, y = hi(z) + 0.5; C.flat([x0 + 3, y, z + 0.7], [x1 - 3, y, z + 0.7], [x1 - 3, y + 0.6, z - 0.7], [x0 + 3, y + 0.6, z - 0.7], faint); }
     // (one soft gleam across the bed: five thin sheets, each a little narrower; the plastic's own thickness shows at its foot)
     { const at = (x, k) => [x, hi(z0 + (z1 - z0) * k) + 0.8, z0 + (z1 - z0) * k], gleam = [0xbfeaf5, 0.032, 0, 0, 0]; for (let q = 0; q < 5; q++) { const a = 0.05 + q * 0.035, b = 0.45 - q * 0.035; C.flat(at(x0 + 3, a), at(x0 + 3, b), at(x1 - 3, b + 0.34), at(x1 - 3, a + 0.34), gleam); } }
     for (const [x, d] of [[x0, 2.6], [x1, -2.6]]) C.flat([Math.min(x, x + d), 1.4, z0], [Math.max(x, x + d), 1.4, z0], [Math.max(x, x + d), h + 0.4, z1], [Math.min(x, x + d), h + 0.4, z1], [0x4fb7cc, 0.3, 0.3, 0, 0]);
@@ -70,7 +69,7 @@ function rampsAndRails(S, L, C, R) {
     for (const [x, z] of [[x0 + 4, PZ(36.4)], [x1 - 4, PZ(36.4)], [x0 + 4, PZ(32.6)], [x1 - 4, PZ(32.6)]]) S.lathe([[3.4, 20], [3.4, 23], [2.2, 24], [2.2, h - 1]], [x, 0, z], 'chrome', 10);
     const zc = PZ(33.6); S.tube([[x0 - 1.5, 21, zc], [x0 - 1.5, h + 32, zc], [x0 + 5, h + 40, zc], [x1 - 5, h + 40, zc], [x1 + 1.5, h + 32, zc], [x1 + 1.5, 21, zc]], 2, 'satin', 8);
     const P = RAIL_LINES[side], ways = [[], []]; for (let i = 4; i < P.length; i += 2) { const p = P[i], q = P[Math.min(P.length - 1, i + 1)], o = P[i - 1], dx = q[0] - o[0], dy = q[1] - o[1], l = Math.hypot(dx, dy) || 1; for (const [j, s] of [[0, 1], [1, -1]]) ways[j].push([X(p[0]) + s * dy / l * 10.5, p[2] / 1000 + 3.5, Z(p[1]) - s * dx / l * 10.5]); }
-    for (const w of ways) R.tube(w, 2.2, 'wire', 8);
+    for (const w of ways) R.tube(w, 3.1, 'wire', 10);
     L.line(P.filter((_, i) => i % 3 === 0 || i === P.length - 1).map(p => [X(p[0]), p[2] / 1000 + 1, Z(p[1])]), 9, 0x49e2ff, side ? G.railR : G.railL);   // (dark: only the light that runs with a ball is ever seen)
     // brackets: a small hoop under both wires, every one on a post where there is a wall to stand on
     for (let i = 3, n = 0; i < ways[0].length - 1; i += 5, n++) { const a = ways[0][i], b = ways[1][i], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], L2 = []; for (let k = 0; k <= 6; k++) { const t = k / 6, s = Math.sin(t * Math.PI); L2.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 11 * s, a[2] + (b[2] - a[2]) * t]); } R.tube(L2, 1.3, 'satin', 6);

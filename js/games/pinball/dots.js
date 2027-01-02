@@ -10,7 +10,7 @@ const ROWS = {
 const GLYPH = Object.fromEntries(Object.entries(ROWS).map(([k, v]) => [k, v.split(' ')])), of = c => GLYPH[c] || GLYPH[c.toUpperCase()] || GLYPH[' '];
 /** how many columns a line takes, one free column between two letters */
 const one = text => [...text].reduce((n, c) => n + of(c)[0].length + 1, -1);
-/** THE BIG LETTERS: the same ones with twice as many dots, three thick â†’ the places of their dots in half steps */
+/** THE BIG LETTERS: the same ones with twice as many dots, three thick → the places of their dots in half steps */
 export const wide = text => [...text].reduce((n, c) => n + of(c)[0].length * 2 + 4, -3);
 export function eachBig(text, f) { let x = 0; for (const c of text) { const g = of(c), w = g[0].length, on = (i, j) => i >= 0 && j >= 0 && i < w && j < 7 && g[j][i] === '1'; for (let r = 0; r < 15; r++) for (let i = 0; i <= w * 2; i++) { const a = i >> 1, b = r >> 1, u = i & 1 ? a : a - 1, v = r & 1 ? b : b - 1; if (on(a, b) || on(u, b) || on(a, v) || on(u, v)) f(x + i, r); } x += w * 2 + 4; } }
 /** every lit dot of a line: f(column, row) */

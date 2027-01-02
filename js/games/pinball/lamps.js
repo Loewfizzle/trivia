@@ -9,11 +9,11 @@ import { APRON } from './build.js';
 /** the floor: its picture times its light, the clear coat on it, the radar's slow sweep, what the quick lights + the beam throw on it */
 export const paintMat = () => new THREE.ShaderMaterial({ uniforms: own(), vertexShader: 'varying vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: `${LIT} uniform sampler2D uPaint; uniform float uSweep; varying vec3 vP;
-void main() { vec2 at = pnAt(vP); vec3 a = texture2D(uPaint, at).rgb, L = texture2D(uLight, at).rgb * 2.0; float B = texture2D(uBeamT, at).r * uBeam; vec3 v = normalize(uEye - vP); a = max(mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 1.18), 0.0); vec3 c = a * L * uRoom * 1.06; float y = dot(a, vec3(0.3, 0.55, 0.15)); c *= 1.0 - 0.45 * min(1.0, uWash.b * 1.6 + B);
+void main() { vec2 at = pnAt(vP); vec3 a = texture2D(uPaint, at).rgb, L = texture2D(uLight, at).rgb * 2.0; float B = texture2D(uBeamT, at).r * uBeam; vec3 v = normalize(uEye - vP); a = max(mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 1.18), 0.0); vec3 c = a * L * uRoom * 1.06; float y = dot(a, vec3(0.3, 0.55, 0.15)), tint = min(1.0, uWash.b * 1.6 + B * 1.5); c = mix(c, dot(c, vec3(0.3, 0.55, 0.15)) * vec3(0.25, 1.05, 1.3), tint * 0.9) * (1.0 - 0.45 * min(1.0, uWash.b * 1.6 + B));
   vec2 q = vP.xz - vec2(${(RADAR.x - W / 2).toFixed(1)}, ${(RADAR.y - H).toFixed(1)}); float d = length(q); if (d < ${RADAR.r}.0 && vP.y < 10.0) { float k = fract((atan(q.y, q.x) - uSweep) * 0.15915494); c += vec3(0.02, 0.16, 0.17) * pow(k, 7.0) * uRoom * (0.5 + 0.5 * smoothstep(${RADAR.r}.0, ${RADAR.r - 4}.0, d)); }
   vec3 r = reflect(-v, vec3(0.0, 1.0, 0.0)); c += pnEnv(r, uCheap > 0.5 ? 4.0 : 2.0) * 0.016 * uRoom * L;
   c += (y * 1.5 + 0.035) * uWash + (y * 2.4 + vec3(0.02, 0.05, 0.05)) * vec3(0.16, 0.95, 1.1) * B;
-  for (int i = 0; i < 4; i++) { vec3 e = uFP[i].xyz - vP; float s = dot(e, e) / (uFP[i].w * uFP[i].w); if (s > 9.0) continue; float nl = max(normalize(e).y * 0.8 + 0.2, 0.0), w2 = 1.0 / (1.0 + 4.0 * s * s) * smoothstep(9.0, 4.0, s); c += uFC[i] * w2 * nl * (a * 2.0 + 0.06); }
+  for (int i = 0; i < 4; i++) { vec3 e = uFP[i].xyz - vP; float s = dot(e, e) / (uFP[i].w * uFP[i].w); if (s > 9.0) continue; float nl = max(normalize(e).y * 0.8 + 0.2, 0.0), w2 = 1.0 / (1.0 + 4.0 * s * s) * smoothstep(9.0, 4.0, s); c += uFC[i] * w2 * nl * (y * 2.0 + 0.06); }
   gl_FragColor = vec4(c / (1.0 + max(max(c.r, max(c.g, c.b)) - 0.75, 0.0)), 0.0); }` });
 
 const WHITE = lin(0xffffff), CYAN = lin(0x3fe4ff), PALE = lin(0xbfe9f2), GREEN = lin(0x5dff6a);

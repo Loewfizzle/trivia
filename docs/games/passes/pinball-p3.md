@@ -21,15 +21,18 @@ The painted airfield floor with its baked light, 43 lamps, six arrows, the chrom
 - **The flash of a jackpot** colors the floor, the lamps and a little steel, never the ball.
 - **Letters made in code**, five by seven dots, no font file. While big words stand, the lamps behind them are off.
 - **While he flies off** the display's dark strip steps aside, so his head is not cut.
-- **Two dots fewer**: the vents in the far corners and most yellow stripes beside the runways went out again: too much small stuff.
+- **The floor got calmer** than table-v3: vents, rivets, fences and most yellow stripes beside the runways went out again: at phone size they were noise.
+- **The kickback's lamp is pale, not green**: green belongs to the ship, the alien and his laser.
 
 ## NOT BUILT
 Side plastics (second on the order's own cut list): over the few solid places they covered the floor and brought nothing.
 
-## FRESH EYES (two reviewers, each new)
+## FRESH EYES (three reviewers, each new)
 1. 6 of 10 beside table-v3 (9.5): the ball a bottle cap, cyan over everything, rails as white as the ball, too many stripes, ramps like ladders, the score half on the steel, flat side plates, the alien without a face in his best moment. All eight fixed.
 2. 6.5 of 10 beside v3 (9): the ramps' white bars (the plastic mirrored a whole lamp strip), a milky ball, his head cut off as he flies, closed eyes, a busy floor, a flat bottom third. The first five fixed, the last a little.
+3. 6.5 of 10 (all 48 balls found, 43 at once): the floor an even mesh of thin lines, the ball still a capsule, the ramps like glass doors, and a list of picture bugs. Fixed: no height lines, fences, rivets or hangar numbers, sand with half the contrast, darker lamps when off; a soft curved dark band on the ball, the red of a near bumper in it, a rim that fades away from the light; one slope of light up each ramp, wires half as thick again; the beam reaches its pad, yellow paint never turns lime or orange under colored light, the whole dome flies off, a steel plate under the start card's buttons, the targets' laser starts at the targets. He scored the state BEFORE these fixes; nobody new has scored the last one.
 ## TRAPS
+- `fx.ray()` may be asked for before `fx.update()`: the list is emptied after it is handed over, not before (the BALL SAVED beam was never seen until then).
 - A see-through thing mirrors a lamp strip at full strength: cap it (`kit.js#glass`), or plastic turns into a white bar.
 - Yellow paint under cyan light turns lime, the alien's color: the floor's flash takes the paint's brightness, not its color.
 - A file named in `git add` that does not exist stages nothing at all.
